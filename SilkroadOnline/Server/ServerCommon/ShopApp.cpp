@@ -174,6 +174,31 @@ void CShopAppGroup::AddStockPeriodItem(CPackageItem* pPackageItem)
 // ---------------------------------------------------------------------------------------------
 // CShopDataModel
 
+// sub_8669B0. The vectors are walked with checked iterators; the package items go through their
+// deleting destructor (slot 0 with 1); the map is emptied (its tree erase inlined), then
+// destroyed (sub_868020).
+CShopDataModel::~CShopDataModel()
+{
+    for (std::map<DWORD, ShopGoods*>::iterator it = m_mapGoods.begin(); it != m_mapGoods.end();
+         ++it)
+    {
+        ShopGoods* pGoods = it->second;
+        for (ShopGoods::iterator itTab = pGoods->begin(); itTab != pGoods->end(); ++itTab)
+        {
+            ShopTabGoods* pTab = *itTab;
+            for (ShopTabGoods::iterator itItem = pTab->begin(); itItem != pTab->end(); ++itItem)
+            {
+                if (*itItem)
+                    delete *itItem;
+            }
+            delete pTab;
+        }
+        delete pGoods;
+    }
+    m_mapGoods.clear();
+    g_pShopDataModel = NULL;
+}
+
 // sub_866BE0. BUG(GS-2730): the lists are cached by the _RefShop ID only. A row mapped to
 // several shop groups gets the package items of the first shop that asked (owner, group, NPC,
 // stock records), and CShopApp::ReleaseGoods of any of these shops empties the list of all.

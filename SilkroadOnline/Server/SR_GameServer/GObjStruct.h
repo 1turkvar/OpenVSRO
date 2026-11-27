@@ -97,6 +97,11 @@ public:
     // of the description is destroyed on both paths.
     static int AttachTeleportByCodeName(DWORD dwWorldID, const std::string& strCodeName,
                                         GOBJ_SPAWN_INFO info);
+    // sub_64A600 (__stdcall; TJ_PenaltyKeeper.cpp, CManager_D6A9F8::OpenGate): the same search
+    // with the description by pointer; slot 77's result for the structure found, 0 when no
+    // structure matches.
+    static int AttachTeleportByCodeNameRef(DWORD dwWorldID, const std::string& strCodeName,
+                                           const GOBJ_SPAWN_INFO* pInfo);    // 0x64A600
     // sub_605C60 (__stdcall; PublicInstance.cpp, chunk 60): a second copy of
     // DetachTeleportByCodeName in another object file that returns 1 whether a structure was
     // found or not.

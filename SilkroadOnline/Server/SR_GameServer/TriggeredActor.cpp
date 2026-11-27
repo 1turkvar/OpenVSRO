@@ -26,6 +26,18 @@
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameEventArg.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include <stdlib.h>
+#include "NavMesh_new/RegionManagerBody.h"      // IRegionManager::ResolveCell (slot 11)
+#include "ServerCommon/InstanceRecords.h"       // CInstanceStruct
+#include "ServerCommon/RefDataObj.h"            // RefObjCommon, RefTypeID_Is
+#include "ServerCommon/ReferenceData.h"         // CReferenceData::FindRefObj
+#include "ServerCommon/ShardDB.h"               // GetSingleton_CShardDB
+#include "SR_GameServer/EventArg.h"             // CGameWorldMgr::FindWorld / SpawnMonster
+#include "SR_GameServer/GameAI.h"               // CGameAI::FindForRef
+#include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameWorld.h"            // CGameWorld::GetWorldMap
+#include "SR_GameServer/GameWorldExtern.h"      // GameWorld_FindRegion, g_pRegionManager
+#include "SR_GameServer/GObjChar.h"             // DBTable_ReleaseRecord
 
 // EventHandlers.cpp: the leaf functions of the game event handlers (GS88): the handler object
 // CEVENTHandler (GObjMob.h) and the handler table CEventHandlers (GObj.h). The rest of both
@@ -65,15 +77,253 @@ void CTriggeredActor::Reset()
 }
 
 // sub_641160
-DWORD CTriggeredActor::PopQueued()
+TriggeredActorCommand* CTriggeredActor::PopQueued()
 {
-    DWORD dwResult = 0;
+    TriggeredActorCommand* pResult = NULL;
     if (!m_queue.empty())
     {
-        dwResult = m_queue.front();
+        pResult = m_queue.front();
         m_queue.pop_front();
     }
-    return dwResult;
+    return pResult;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 81: the actor's constructor and destructor, the actor types
+
+// sub_640A40
+CTriggeredActor::CTriggeredActor()
+{
+    m_dw90 = MAKELONG(1, 1);
+    Reset();
+}
+
+// CTriggeredActor::dtor. The step vector is walked with checked iterators (sub_641440 /
+// sub_641470), then emptied (sub_6412D0).
+// BUG(GS-2811): the trigger data still queued in m_queueData are not deleted.
+CTriggeredActor::~CTriggeredActor()
+{
+    for (std::vector<TriggeredActorStep*>::iterator it = m_vec4C.begin(); it != m_vec4C.end();
+         ++it)
+    {
+        if (*it)
+            delete *it;                                     // sub_640990
+    }
+    m_vec4C.erase(m_vec4C.begin(), m_vec4C.end());
+    for (TriggeredActorCommand* pCommand = PopQueued(); pCommand; pCommand = PopQueued())
+        delete pCommand;                                    // sub_63E5F0
+}
+
+// CTriggeredWaveSpawner::ctor
+CTriggeredWaveSpawner::CTriggeredWaveSpawner()
+{
+}
+
+// CTriggeredWaveSpawner::vf04
+CTriggeredActor* CTriggeredWaveSpawner::Clone()
+{
+    return new CTriggeredWaveSpawner;
+}
+
+// CTriggeredPortalSpawner::ctor
+CTriggeredPortalSpawner::CTriggeredPortalSpawner()
+{
+}
+
+// CTriggeredPortalSpawner::vf04
+CTriggeredActor* CTriggeredPortalSpawner::Clone()
+{
+    return new CTriggeredPortalSpawner;
+}
+
+// CTriggeredMsgSender::ctor
+CTriggeredMsgSender::CTriggeredMsgSender()
+{
+}
+
+// CTriggeredMsgSender::vf04
+CTriggeredActor* CTriggeredMsgSender::Clone()
+{
+    return new CTriggeredMsgSender;
+}
+
+// sub_640F90. The reference data is asserted before the lookup.
+BOOL CTriggeredWaveSpawner::CheckRefObjCodeName(const std::string& strCodeName)
+{
+    if (!strCodeName.size())
+        return FALSE;
+    if (!GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName))
+    {
+        LogPrintf(0x2000000, "TriggeredActor(validate): Reference data not exists! %s",
+                  strCodeName.c_str());
+        BSAssertFail();
+        return FALSE;
+    }
+    return TRUE;
+}
+
+// sub_644230 (asm: the radius is pushed as a float, the place as 0x18 bytes). The world is not
+// checked for NULL (FindWorld asserts first).
+CGObj* CTriggeredWaveSpawner::SpawnMonster(const DWORD* pdwWorldLayer, DWORD dwRefObjID,
+                                           float fRadius, GOBJ_PLACE place)
+{
+    const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
+        GetSingleton_CGameReferenceData())->FindRefObj((int)dwRefObjID);
+    if (!pRef)
+        return NULL;
+    if (!RefTypeID_Is(pRef->GetTypeID(), 1, 1, 2, 1))
+        return NULL;
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)*pdwWorldLayer);
+    const BYTE* pRegion = GameWorld_FindRegion(pWorld->GetWorldMap(), place.wRegionID);
+    if (!pRegion || !*(const DWORD*)(pRegion + 0x0C))
+        return NULL;
+    if (!place.dw00)
+    {
+        g_pRegionManager->ResolveCell(&place, NULL);
+        if (!place.dw00)
+            return NULL;
+    }
+    float fRandom = (float)((double)rand() / 32767.0);
+    BYTE byRarity = ((const BYTE*)pRef)[0x89];
+    float fAngle = (float)((fRandom * 360.0 + 0.0) * 0.01745329238474369);
+    void* pAI = GetSingleton_CGameAI()->FindForRef(pRef, byRarity);
+    return (CGObj*)GetSingleton_CGameWorldMgr()->SpawnMonster(
+        &place, *pdwWorldLayer, 0, (const BYTE*)pRef, 0, (int)(INT_PTR)pAI, fAngle, fRadius,
+        (BYTE)(byRarity & 0x0F), 0, 0, 0.0f, 1);
+}
+
+// sub_644020. The handler from operator new is used without a NULL check.
+int CTriggeredWaveSpawner::SpawnWave(CTriggerData* pData)
+{
+    const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
+        GetSingleton_CGameReferenceData())->FindRefObj((int)pData->m_dwRefObjID);
+    if (!pRef)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    WORD wRegionID = pData->m_wRegionID;
+    Vector3 vPos = pData->m_vPos;
+    for (DWORD i = 0; i < pData->m_dwCount; ++i)
+    {
+        GOBJ_PLACE place;
+        place.dw00 = 0;
+        place.dw04 = 0;
+        place.wRegionID = wRegionID;
+        place.w0A = 0;          // the original leaves the stack's high WORD here
+        place.x = vPos.x;
+        place.y = vPos.y;
+        place.z = vPos.z;
+        CGObj* pMonster = SpawnMonster(&pData->m_pActor->m_dw90, (DWORD)pRef->ID, 20.0f, place);
+        if (!pMonster)
+            return 0;
+        m_mapMonster.insert(std::map<DWORD, CGObj*>::value_type(pMonster->GetGameID(), pMonster));
+        WaveSpawnerEventHandler::OnDead* pHandler = new WaveSpawnerEventHandler::OnDead;
+        pHandler->m_pSpawner = this;
+        pMonster->GetEventHandlers()->AddHandler(0, 2, pHandler, &pData->m_Links);
+    }
+    return 1;
+}
+
+// sub_643580
+int CTriggeredPortalSpawner::SpawnPortal(CTriggerData* pData)
+{
+    if (CreatePortal(m_dw90, pData->m_wRegionID, pData->m_vPos.x, pData->m_vPos.y,
+                     pData->m_vPos.z, pData->m_dwTargetWorldLayer, pData->m_wTargetRegionID,
+                     pData->m_vTargetPos.x, pData->m_vTargetPos.y, pData->m_vTargetPos.z))
+        return 1;
+    BSAssertFail();
+    return 0;
+}
+
+// sub_6435F0. The table is instance table 27 (_STRUCT); the shard DB's table vector must hold
+// more than 0x1B entries (asserted, NULL). The NPC enters with the same place twice (slot
+// 172); slot 77 takes the spawn description.
+CGObjChar* CTriggeredPortalSpawner::CreatePortal(DWORD dwWorldLayer, WORD wRegionID, float x,
+                                                 float y, float z, DWORD dwTargetWorldLayer,
+                                                 WORD wTargetRegionID, float tx, float ty,
+                                                 float tz)
+{
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0x1B);
+    if (!pTable)
+        return NULL;
+    const BYTE* pRefObj;
+    {
+        std::string strCodeName("INS_QUEST_TELEPORT", 0x12);
+        pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                      strCodeName);
+    }
+    if (!pRefObj)
+        return NULL;
+    int nRefObjID = ((const RefObjCommon*)pRefObj)->ID;
+    CInstanceStruct* pRecord = static_cast<CInstanceStruct*>(DBTable_CreateBoundHelper(pTable));
+    pRecord->m_nRefObjID = nRefObjID;       // raw store, no setter
+    if (!nRefObjID)
+        BSAssertFail();
+    CGObjChar* pObj = CGObjFactory::CreateNPC(dwWorldLayer, pRecord, NULL, NULL, 1);
+    if (!pObj)
+    {
+        DBTable_ReleaseRecord(pTable, pRecord);
+        return NULL;
+    }
+    GOBJ_PLACE place;
+    place.dw00 = 0;
+    place.dw04 = 0;
+    place.wRegionID = wRegionID;
+    place.w0A = 0;          // the original leaves the stack's high WORD here
+    place.x = x;
+    place.y = y;
+    place.z = z;
+    float fRand = (float)((double)rand() / 32767.0);
+    float fAngle = (float)((fRand * 360.0 + 0.0) * 0.01745329238474369);
+    CGObj* pGObj = (CGObj*)pObj;
+    if (!pGObj->EnterWorld(dwWorldLayer, place, place, fAngle, 1))
+    {
+        GetSingleton_CGame()->RemoveObject(pGObj);
+        return NULL;
+    }
+    GOBJ_SPAWN_INFO info;
+    GAME_POINT aPoint[5];
+    for (int i = 0; i < 5; ++i)
+        GamePoint_InitTarget(&aPoint[i]);
+    aPoint[0].dw00 = 2;
+    aPoint[0].dw08 = dwTargetWorldLayer;
+    aPoint[0].wRegionID = wTargetRegionID;
+    aPoint[0].x = tx;
+    aPoint[0].y = ty;
+    aPoint[0].z = tz;
+    info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
+    info.vecPoint.push_back(aPoint[0]);
+    if (pGObj->AttachCustomTeleportCapability((DWORD)&info))
+        return pObj;
+    GetSingleton_CGame()->RemoveObject(pGObj);
+    return NULL;
+}
+
+// sub_6429D0. "ShardManager" / "Client" are compared with std::string::compare (case
+// sensitive). The player is looked up in the map of CGame + 0x2290 (MapFindValue, the game
+// asserted), as CGame::FindPCByJID does.
+BOOL CTriggeredMsgSender::CTriggerData::Send()
+{
+    if (!this)
+        return FALSE;
+    CMsg* pMsg = m_pMsg;
+    if (!m_strTarget.compare("ShardManager") && pMsg)
+    {
+        CMainProcess::SendToShardManager(pMsg);
+        m_dwJID = 0;
+        m_pMsg = NULL;
+        return TRUE;
+    }
+    if (m_strTarget.compare("Client") || !pMsg)
+        return FALSE;
+    CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
+    if (!pPC)
+        return FALSE;                                       // BUG(GS-2812)
+    pPC->SendMsgToPeer(pMsg);
+    m_dwJID = 0;
+    m_pMsg = NULL;
+    return TRUE;
 }
 
 // sub_641F40: the key is looked up twice.
@@ -725,8 +975,9 @@ void CTriggeredActorMgr::Update()
             pActor->m_dw94 = 4;
         }
         pActor->ProcessQueue();
-        for (DWORD dwQueued = pActor->PopQueued(); dwQueued; dwQueued = pActor->PopQueued())
-            m_queueCommand.push_back((TriggeredActorCommand*)dwQueued);
+        for (TriggeredActorCommand* pQueued = pActor->PopQueued(); pQueued;
+             pQueued = pActor->PopQueued())
+            m_queueCommand.push_back(pQueued);
         if (pActor->IsDone())
         {
             __int64 nKey = ((__int64)pActor->m_dw44 << 32) | pActor->m_dw40;

@@ -82,6 +82,16 @@ public:
     void SendServerEventDataForEnterGame(CGObjPC* pPC);
     void SendServerEventRemainRewardTimeForEnterGame(CGObjPC* pPC);
 
+    // sub_66F880 (middleman in eax, target pushed): the target is in m_map10 (finished; the
+    // shard manager's CServerEventMgr::OnDetectingNotify skips those).
+    BOOL IsTargetFinished(DWORD dwTarget);                                  // 0x66F880
+    // sub_66F8C0 / sub_66F940 (__stdcall middleman, target, value(s); the quest scripts): unless
+    // the target is finished, 0x3CF1 {DWORD target, BYTE type 1, DWORD value} / {target, BYTE
+    // type 2, DWORD value, DWORD count} to the shard manager (a failed allocation asserted). The
+    // binary returns al leftovers (the callers ignore them).
+    void NotifyDetecting(DWORD dwTarget, DWORD dwValue);                    // 0x66F8C0
+    void NotifyDetectingCount(DWORD dwTarget, DWORD dwValue, DWORD dwCount); // 0x66F940
+
     // sub_671500 (middleman in eax, ID pushed): the state of the event, NULL without one.
     ServerEventData* FindEventData(DWORD dwServerEventID);
     // sub_671400 (ID in eax, middleman in edi; two values pushed): the state of the event (a new
@@ -135,7 +145,7 @@ public:
 public:
     // +0x00 vftable 0xB06C0C
     EventDataMap            m_mapEventData;         // +04 by server event ID
-    std::map<DWORD, DWORD>  m_map10;                // +10 (sub_426FE0; stand-in type)
+    std::map<DWORD, DWORD>  m_map10;                // +10 the finished targets (sub_426FE0; stand-in type)
     RemainRewardTimeMap     m_mapRemainRewardTime;  // +1C by reward ID
 };
 

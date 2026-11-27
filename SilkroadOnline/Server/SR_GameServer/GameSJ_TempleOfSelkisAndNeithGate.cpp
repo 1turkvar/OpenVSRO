@@ -18,6 +18,8 @@
 #include "SR_GameServer/GObjRelationMgr.h"     // GameMsg_Alloc
 #include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess (m_ShardInfo)
 #include "SR_GameServer/SiegeFortressMgr.h"    // CSiegeFortressMgr::Broadcast
+#include "BSLib/BSDebug.h"
+#include "SR_GameServer/TJ_PenaltyKeeper.h"     // g_pRocTopManager
 
 namespace
 {
@@ -26,17 +28,26 @@ const WORD MSG_TEMPLE_WORLD_NOTIFY  = 0x300C;
 
 const WORD TEMPLE_WORLD_NOTIFY_KIND = 0x0C17;
 
-// The level of the schedule log lines: fatal (0x2000001) while the executor's m_dw14 (0xD16208)
-// is 1, else 0.
 inline DWORD ScheduleLogLevel()
+{
+    return GameSJ_ScheduleLogLevel();
+}
+
+inline void LogScheduleJob(const NewSchedule::IScheduleJob* pJob)
+{
+    GameSJ_LogSchedule(pJob);
+}
+
+}  // namespace
+
+// The level of the schedule log lines (rewrite helper; inlined in the binary).
+DWORD GameSJ_ScheduleLogLevel()
 {
     return g_dwD16208 != 1 ? 0 : 0x2000001;
 }
 
-// The _LogSchedule of a job (the slots 5 / 7 of the CGameSJ_* jobs): "SR_GameServer", the
-// server ID (-1 without the server body), the define, the schedule ID and "Start" / "End" by
-// bBegin. The strings are built in the binary's order (state, define, module).
-void LogScheduleJob(const NewSchedule::IScheduleJob* pJob)
+// The _LogSchedule of a job (rewrite helper; inlined in the binary).
+void GameSJ_LogSchedule(const NewSchedule::IScheduleJob* pJob)
 {
     const char* pszState = "Start";
     if (pJob->m_Info.bBegin != 1)
@@ -48,8 +59,6 @@ void LogScheduleJob(const NewSchedule::IScheduleJob* pJob)
     GetSingleton_CLogBuilder()->LogSchedule(strModule, dwServerID, strDefine,
                                             pJob->m_Info.dwScheduleID, strState);
 }
-
-}  // namespace
 
 // 0xD161F4 (dynamic initializer sub_674D70, atexit destructor sub_975750).
 CGame_ScheduleExecutor g_GameScheduleExecutor;
@@ -77,6 +86,50 @@ BOOL CGameSJ_ChinsTomb::OnBeginMsg(CMsg* pMsg, DWORD /*dwArg2*/)
     pMsg->Read(m_w70);
     pMsg->Read(m_w72);
     return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_Roc (chunk 81; ctor and slot 7 chunk 110)
+
+// CGameSJ_Roc::vf02
+NewSchedule::IScheduleJob* CGameSJ_Roc::CreateInstance()
+{
+    CGameSJ_Roc* pJob = new CGameSJ_Roc;
+    m_pInstance = pJob;
+    return pJob;
+}
+
+// CGameSJ_Roc::vf05
+BOOL CGameSJ_Roc::OnBegin()
+{
+    if (!g_pRocTopManager)
+        BSAssertFail();
+    g_pRocTopManager->Open(m_wLayer);
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGameSJ_Roc is Start !");
+    LogScheduleJob(this);
+    return TRUE;
+}
+
+// CGameSJ_Roc::vf08. CMsg::Read returns the message in the rewrite; the binary's al of the
+// read is not kept (1 here).
+BOOL CGameSJ_Roc::OnBeginMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    if (!pMsg)
+    {
+        return LogPrintf(0x1000000, "ScheduleJob : Msg is NULL - Start(State) %s(Define)",
+                         m_Info.strDefine.c_str());
+    }
+    pMsg->Read(m_wLayer);
+    return TRUE;
+}
+
+// CGameSJ_TempleOfHaroerisGate::vf02 (chunk 81; the other members are in
+// GameSJ_TempleOfHaroerisGate.cpp)
+NewSchedule::IScheduleJob* CGameSJ_TempleOfHaroerisGate::CreateInstance()
+{
+    CGameSJ_TempleOfHaroerisGate* pJob = new CGameSJ_TempleOfHaroerisGate;
+    m_pInstance = pJob;
+    return pJob;
 }
 
 // ---------------------------------------------------------------------------------------------

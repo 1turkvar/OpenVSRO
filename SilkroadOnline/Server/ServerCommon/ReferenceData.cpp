@@ -380,7 +380,14 @@ int CRefRow::Read(RefOptionalTeleport& r)
     Skip() >> wRegionID;
     RefRegionRow* pRegion = CReferenceData::GetInstance()->FindRegion(wRegionID);
     if (!pRegion)
+    {
         LogPrintf(0x2000001, "Invalid Region!![ID:%d][ObjName128:%s]", r.ID, r.ObjName128.c_str());
+#ifdef SR_GAMESERVER
+        // The game server's copy (sub_6AC880) rejects the row here (the region map +4 of the
+        // reference data through MapFindValue; AddRowUniqueStream frees it).
+        return 0;
+#endif
+    }
     r.dwRegion = (DWORD)(DWORD_PTR)pRegion;
     r.w24 = 0;
     *this >> r.Pos_X >> r.Pos_Y >> r.Pos_Z >> r.WorldID;

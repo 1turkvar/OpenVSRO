@@ -23,6 +23,7 @@
 #include "BSNet/IBSNet.h"
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet
 #include "NavMesh_new/RegionManagerBody.h"
+#include "SR_GameServer/MainProcess.h"                 // CMainProcess::SendToShardManager
 
 // ServerEvent.cpp: the members of CServerEvent_Middleman (ServerEvent.h) ported so far.
 
@@ -53,6 +54,61 @@ inline void ServerEvent_ClampBonus()
         g_fServerEventSPBonus = 1.0f;
 }
 
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 81: the detecting notifications (0x3CF1)
+
+namespace
+{
+
+const WORD MSG_SERVER_EVENT_DETECTING   = 0x3CF1;
+
+} // namespace
+
+// sub_66F880
+BOOL CServerEvent_Middleman::IsTargetFinished(DWORD dwTarget)
+{
+    return m_map10.find(dwTarget) != m_map10.end();
+}
+
+// sub_66F8C0
+void CServerEvent_Middleman::NotifyDetecting(DWORD dwTarget, DWORD dwValue)
+{
+    if (IsTargetFinished(dwTarget) == 1)
+        return;
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    if (!pMsg)
+    {
+        BSAssertFail();
+        return;
+    }
+    pMsg->SetOpcode(MSG_SERVER_EVENT_DETECTING);
+    BYTE byType = 1;
+    pMsg->WriteBytes(&dwTarget, 4);
+    pMsg->WriteBytes(&byType, 1);
+    pMsg->WriteBytes(&dwValue, 4);
+    CMainProcess::SendToShardManager(pMsg);
+}
+
+// sub_66F940
+void CServerEvent_Middleman::NotifyDetectingCount(DWORD dwTarget, DWORD dwValue, DWORD dwCount)
+{
+    if (IsTargetFinished(dwTarget) == 1)
+        return;
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    if (!pMsg)
+    {
+        BSAssertFail();
+        return;
+    }
+    pMsg->SetOpcode(MSG_SERVER_EVENT_DETECTING);
+    BYTE byType = 2;
+    pMsg->WriteBytes(&dwTarget, 4);
+    pMsg->WriteBytes(&byType, 1);
+    pMsg->WriteBytes(&dwValue, 4);
+    pMsg->WriteBytes(&dwCount, 4);
+    CMainProcess::SendToShardManager(pMsg);
 }
 
 // sub_671500

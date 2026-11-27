@@ -5,6 +5,7 @@
 #include "ServerCommon/RefRecords.h"
 #include "ServerCommon/ReferenceData.h"
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameReferenceData
+#include "SR_GameServer/GameTriggerAction.h"   // CGameTrigger::OnEvent
 
 // GameTriggerEvent_WORLD_ENTRANCE.cpp: the leaf events of the game triggers and the event
 // factory (0x698980 .. 0x69DA90). The members of the ported chunks only.
@@ -37,11 +38,34 @@ GAME_TRIGGER_DEFINE_CREATE(CGameTriggerEvent_MONSTER_KILL)          // sub_699B7
     }
 
 GAME_TRIGGER_DEFINE_LEAF(CGameTriggerEvent_MONSTER_KILL)            // 0x699900 / 0x699B80
+GAME_TRIGGER_DEFINE_LEAF(CGameTriggerEvent_WORLD_CREATE)            // 0x6995B0 / 0x699A40
 
 // The pool of the leaf (0xD16B70; its dynamic initializer, chunk 28, passes no init function and
 // 500 items per block).
 CChunkAllocatorST<CGameTriggerEvent_MONSTER_KILL> CGameTriggerEvent_MONSTER_KILL::s_Pool(
     NULL, 0, 500, "CGameTriggerEvent_MONSTER_KILL");
+
+// The pool of CGameTriggerEvent_WORLD_CREATE (0xD169F0; its dynamic initializer near 0x699EB0
+// sets 500 items per block like the one of 0xD16B70).
+CChunkAllocatorST<CGameTriggerEvent_WORLD_CREATE> CGameTriggerEvent_WORLD_CREATE::s_Pool(
+    NULL, 0, 500, "CGameTriggerEvent_WORLD_CREATE");
+
+// sub_6999F0: slot 3 of the five leaf events (one folded body): the trigger of the event (when
+// set) gets the event. The binary leaves the trigger's / the test's eax; FireEvents ignores it.
+#define GAME_TRIGGER_DEFINE_ON_EVENT(Class)                                                 \
+    int Class::OnEvent(const DWORD* pdwType, CGameEventArg* pArg)                           \
+    {                                                                                       \
+        CGameTrigger* pTrigger = m_pTrigger;                                                \
+        if (pTrigger)                                                                       \
+            pTrigger->OnEvent(pdwType, pArg);                                               \
+        return 0;                                                                           \
+    }
+
+GAME_TRIGGER_DEFINE_ON_EVENT(CGameTriggerEvent_WORLD_CREATE)
+GAME_TRIGGER_DEFINE_ON_EVENT(CGameTriggerEvent_WORLD_ENTRANCE)
+GAME_TRIGGER_DEFINE_ON_EVENT(CGameTriggerEvent_SELECT_TALK_WINDOW)
+GAME_TRIGGER_DEFINE_ON_EVENT(CGameTriggerEvent_POSITION_EVENTZONE)
+GAME_TRIGGER_DEFINE_ON_EVENT(CGameTriggerEvent_MONSTER_KILL)
 
 // sub_699DA0
 int CGameTriggerEventComposite::AddEvent(CGameTriggerEvent* pEvent)

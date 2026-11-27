@@ -1187,7 +1187,220 @@ inline const std::string& SiegeUpgrade_GetLevelCodeName(const BYTE* pEntry, BYTE
     return *(const std::string*)(pEntry + 0x3C + 0x1C * byLevel);
 }
 
+// The ItemRefID of a forge (sub_61C9F0, the GuildID getter folded for the DWORD +0x1C; the
+// record asserted, then read).
+inline DWORD SiegeForge_GetItemRefID(SiegeFortressItemForge* pForge)
+{
+    if (!pForge->m_pRecord)
+        BSAssertFail();
+    return (DWORD)pForge->GetRecord()->ItemRefID;
+}
+
+// The Amount of a forge (sub_61CA10, the TaxRatio getter folded for the WORD +0x20).
+inline WORD SiegeForge_GetAmount(SiegeFortressItemForge* pForge)
+{
+    if (!pForge->m_pRecord)
+        BSAssertFail();
+    return (WORD)pForge->GetRecord()->Amount;
+}
+
+// The guild checks of the forge jobs: the owner guild of the fortress is the player's guild
+// (else 0x2806) and the player is its master or has the siege authority bit (else 0x2817).
+// 0 when allowed.
+DWORD SiegeForgeJob_CheckGuild(CSiegeFortress* pFortress, CGObjPC* pPC, BYTE byAuthority)
+{
+    CGuild* pGuild = pFortress->GetOwnerGuild();
+    if (!pGuild || pGuild->GetID() != pPC->GetGuildID())
+        return 0x2806;
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()) &&               // slot 224
+        !(pGuild->GetMemberSiegeAuthority((DWORD)pPC->GetID64()) & byAuthority))
+        return 0x2817;
+    return 0;
+}
+
+// The body of sub_6324A0 / sub_632580: {kind, 1, fortress ID, the forge info} or {kind, 2,
+// WORD 3}.
+int SiegeForgeJob_SendInfo(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg, BYTE byKind,
+                           BOOL bForgeKind)
+{
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    pAck->WriteBytes(&byKind, 1);
+    DWORD dwFortressID;
+    *pMsg >> dwFortressID;
+    CSiegeFortress* pFortress = pMgr->FindFortress(dwFortressID);
+    if (pFortress)
+    {
+        BYTE byResult = 1;
+        pAck->WriteBytes(&byResult, 1);
+        pAck->WriteBytes(&dwFortressID, 4);
+        if (bForgeKind)
+            pFortress->WriteItemForgeInfo1(pAck);
+        else
+            pFortress->WriteItemForgeInfo0(pAck);
+    }
+    else
+    {
+        DWORD dwError = 3;
+        BYTE byResult = 2;
+        pAck->WriteBytes(&byResult, 1);
+        pAck->WriteBytes(&dwError, 2);
+    }
+    return pPC->SendMsgToPeer(pAck);
+}
+
+// The body of sub_632E50 / sub_632FE0: the fortress ID and the ItemRefID. While a siege runs
+// 0x2818; no fortress 3; the guild checks; no forge of the kind 0x2819; a forge of another item
+// 3. Else PostItemForgeRemove: its result when non-zero, else the error 2.
+int SiegeForgeJob_Remove(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg, BYTE byKind,
+                         BOOL bForgeKind, BYTE byAuthority)
+{
+    DWORD dwFortressID;
+    DWORD dwItemRefID;
+    *pMsg >> dwFortressID;
+    *pMsg >> dwItemRefID;
+    DWORD dwError;
+    if (pMgr->IsSiegeRunning())
+    {
+        dwError = 0x2818;
+    }
+    else
+    {
+        CSiegeFortress* pFortress = pMgr->FindFortress(dwFortressID);
+        if (!pFortress)
+            return SiegeJob_SendError(pPC, byKind, 3);
+        dwError = SiegeForgeJob_CheckGuild(pFortress, pPC, byAuthority);
+        if (!dwError)
+        {
+            SiegeFortressItemForge* pForge = pFortress->FindItemForge(bForgeKind);
+            if (!pForge)
+            {
+                dwError = 0x2819;
+            }
+            else if (SiegeForge_GetItemRefID(pForge) != dwItemRefID)
+            {
+                dwError = 3;
+            }
+            else
+            {
+                int nResult = pFortress->PostItemForgeRemove(pPC, (int)dwItemRefID);
+                if (nResult)
+                    return nResult;
+                dwError = 2;
+            }
+        }
+    }
+    return SiegeJob_SendError(pPC, byKind, dwError);
+}
+
+// The body of sub_633170 / sub_6333C0: the fortress ID, the ItemRefID and the count (WORD).
+// While a siege runs 0x2818; no fortress 3; the guild checks; no forge of the kind 0x2819; a
+// forge of another item 3; not Finished 0x281A; a count above the Amount or above the item's
+// MaxStack (unsigned) 0x281B; no empty inventory slot (slot 138 with 0 and the error's address)
+// 0x281C. Else PostItemForgeCollect: its result when non-zero, else the error 2. The item
+// reference is asserted, then read.
+int SiegeForgeJob_Collect(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg, BYTE byKind,
+                          BOOL bForgeKind, BYTE byAuthority)
+{
+    DWORD dwError = 1;
+    DWORD dwFortressID;
+    DWORD dwItemRefID;
+    WORD wCount;
+    *pMsg >> dwFortressID;
+    *pMsg >> dwItemRefID;
+    *pMsg >> wCount;
+    if (pMgr->IsSiegeRunning())
+    {
+        dwError = 0x2818;
+    }
+    else
+    {
+        CSiegeFortress* pFortress = pMgr->FindFortress(dwFortressID);
+        if (!pFortress)
+            return SiegeJob_SendError(pPC, byKind, 3);
+        dwError = SiegeForgeJob_CheckGuild(pFortress, pPC, byAuthority);
+        if (!dwError)
+        {
+            SiegeFortressItemForge* pForge = pFortress->FindItemForge(bForgeKind);
+            if (!pForge)
+            {
+                dwError = 0x2819;
+            }
+            else if (SiegeForge_GetItemRefID(pForge) != dwItemRefID)
+            {
+                dwError = 3;
+            }
+            else if (!pForge->GetFinished())
+            {
+                dwError = 0x281A;
+            }
+            else
+            {
+                const RefObjItem* pRef = (const RefObjItem*)reinterpret_cast<CReferenceData*>(
+                    GetSingleton_CGameReferenceData())->FindRefObj((int)dwItemRefID);
+                if (!pRef)
+                    BSAssertFail();
+                if (SiegeForge_GetAmount(pForge) < wCount ||
+                    (DWORD)pRef->MaxStack < (DWORD)wCount)
+                {
+                    dwError = 0x281B;
+                }
+                else if (!pPC->FindEmptySlotNum(0, (DWORD)&dwError))
+                {
+                    dwError = 0x281C;
+                }
+                else
+                {
+                    int nResult = pFortress->PostItemForgeCollect(pPC, pForge, wCount);
+                    if (nResult)
+                        return nResult;
+                    dwError = 2;
+                }
+            }
+        }
+    }
+    return SiegeJob_SendError(pPC, byKind, dwError);
+}
+
 } // namespace
+
+// sub_6324A0 (the job of the kind 13, 0xB05E; packet in eax, player in edi, manager pushed):
+// the info of the first item forge kind (WriteItemForgeInfo0). eax: the send's result.
+int CSiegeFortressMgr::Sub6324A0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    return SiegeForgeJob_SendInfo(this, pPC, pMsg, 13, FALSE);
+}
+
+// sub_632580 (kind 17): the twin of sub_6324A0 for the second forge kind.
+int CSiegeFortressMgr::Sub632580(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    return SiegeForgeJob_SendInfo(this, pPC, pMsg, 17, TRUE);
+}
+
+// sub_632E50 (the job of the kind 15, 0xB05E; packet in eax, player in edi, manager pushed):
+// the removal of the first forge kind; siege authority bit 8.
+int CSiegeFortressMgr::Sub632E50(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    return SiegeForgeJob_Remove(this, pPC, pMsg, 15, FALSE, 0x08);
+}
+
+// sub_632FE0 (kind 19): the twin for the second forge kind; siege authority bit 0x10.
+int CSiegeFortressMgr::Sub632FE0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    return SiegeForgeJob_Remove(this, pPC, pMsg, 19, TRUE, 0x10);
+}
+
+// sub_633170 (the job of the kind 16, 0xB05E; packet in eax; manager, player pushed): the
+// collection of the first forge kind; siege authority bit 8.
+int CSiegeFortressMgr::Sub633170(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    return SiegeForgeJob_Collect(this, pPC, pMsg, 16, FALSE, 0x08);
+}
+
+// sub_6333C0 (kind 20): the twin for the second forge kind; siege authority bit 0x10.
+int CSiegeFortressMgr::Sub6333C0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
+{
+    return SiegeForgeJob_Collect(this, pPC, pMsg, 20, TRUE, 0x10);
+}
 
 // sub_634020 (the job of the kind 23, 0xB05E; packet in eax, player in edi, manager and game ID
 // pushed): the fortress ID; the object of the game ID must be a barricade (slot 254, else

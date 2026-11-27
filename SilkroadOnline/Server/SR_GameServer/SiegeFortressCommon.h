@@ -441,9 +441,27 @@ public:
     // the fortress's guild (TempGuildID of the record when set, else GuildID) and slot 71 of the
     // player is 4; else *pwError 0x7C07 (another guild) / 0x7C06.
     BOOL CheckGuildMember(CGObjPC* pPC, WORD* pwError);
-    // sub_61D540 (chunk 27; the fortress info writer): the fortress for the guild into the
-    // stream; *pdwOut collects a value of the guild's fortresses.
+    // sub_61D540 (__thiscall; the fortress info writer of CSiegeFortressMgr::WriteGuildInfo):
+    // FortressID, the name of the owner guild (TempGuildID when set, else GuildID), the owner
+    // ID; for a known guild the master's name, the Introduction, the guild's CurCrestRev, the
+    // alliance ID and its CurCrestRev (0, 0 without an alliance), else two empty strings and
+    // three zero DWORDs. Then slot 41 / 42 and 44 / 45 of the fortress world (BYTE 0, or BYTE
+    // 1 and the DWORD). With a guild ID: *pdwOut takes the FortressID when the guild owns the
+    // fortress (GuildID or TempGuildID) or has a request.
     void WriteGuildInfo(CMsgStream* pStream, DWORD dwGuildID, DWORD* pdwOut);
+    // sub_61D3D0 (player in eax, fortress in edi, error out pushed): the player may enter the
+    // fortress world. Slot 71 of the player other than 4: 0x1C1A. While a siege runs: no guild
+    // 0x1C1C, a guild that neither owns the fortress (GuildID) nor has a request 0x1C1C; the
+    // owner guild and its alliance count against half the MaxAdmission (slot 40 of the world),
+    // the others need slot 41 of the world (else 0x1C1E) and count against the MaxAdmission,
+    // halved when the fortress has an owner (slot 39); a full side 0x1C1B. 1 when allowed.
+    int CheckAdmission(CGObjPC* pPC, WORD* pwError);                        // 0x61D3D0
+    // sub_61DC20 / sub_61DE10 (fortress in eax, message pushed; the answers 0xB05E kind 13 /
+    // 17): the item forge of the kind (FindItemForge FALSE / TRUE): BYTE 1, ItemRefID, Amount
+    // (WORD), Finished and the seconds to its FinishDate (__int64, 0 when Finished); BYTE 0
+    // without one. ax: the last write's leftover (the callers ignore it).
+    void WriteItemForgeInfo0(CMsg* pMsg);                                   // 0x61DC20
+    void WriteItemForgeInfo1(CMsg* pMsg);                                   // 0x61DE10
     // sub_61D980 (fortress in eax, message pushed): BYTE 1 when a request has the RequestType
     // 0, else 0. eax: the write's leftover.
     void WriteHasOpenRequest(CMsg* pMsg);

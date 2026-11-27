@@ -10,27 +10,75 @@
 #include <map>
 #include <vector>
 #include "EngineCommon/EngineMath.h"             // Vector3
+#include "SR_GameServer/EventHandlers.h"        // CEVENTHandler, CEventHandlerLinks
 
 // TriggeredActor.h: leaf functions of the triggered actors of a game world layer
 // (CTriggeredActor and its CTriggerData / CTriggerDataPrototype, CTriggeredMsgSender,
 // CTriggeredPortalSpawner, CTriggeredWaveSpawner). The classes come with later chunks. The
 // trigger data has a std::map<std::string, std::string> at +4 (its parameters).
 
-// CTriggeredActor (vftable 0xB04650, 7 slots; slots 4 and 5 pure). The full class comes with a
-// later chunk; declared here are the fields of its leaf functions.
-// CTriggeredActor::CTriggerDataPrototype (vftable 0xB04698): the base of the trigger data
-// (CTriggeredMsgSender::CTriggerData 0xB046A4, ...PortalSpawner 0xB046B0, ...WaveSpawner
-// 0xB04700); its members come with its chunk.
+class CGObj;
+
+class CGObjChar;
+
+class CMsg;
+
+class CTriggeredActor;
+
+struct GOBJ_PLACE;              // GObj.h
+
+// A command for the actors (operator new 0x38, ctor sub_411DA0 with an action and an actor
+// name, e.g. "Initialize" / "Chins_Floor6_East"; the field order comes with its ctor). Its
+// destructor is the pair<string, string> one (sub_63E5F0 = 0x4121C0).
+struct TriggeredActorCommand
+{
+    std::string     m_str00;        // +00
+    std::string     m_str1C;        // +1C
+};
+
+C_ASSERT(sizeof(TriggeredActorCommand) == 0x38);
+
+// CTriggeredActor::CTriggerDataPrototype (vftable 0xB04698, 0x18 bytes; ctor sub_6420D0 /
+// dtor sub_642140, chunk 87): the base of the trigger data (CTriggeredMsgSender::CTriggerData
+// 0xB046A4, ...PortalSpawner 0xB046B0, ...WaveSpawner 0xB04700).
 class CTriggerDataPrototype
 {
 public:
     virtual ~CTriggerDataPrototype();                           // 0
+
+public:
+    DWORD               m_dw04;             // +04 the ctor's second argument
+    CTriggeredActor*    m_pActor;           // +08 the actor of the data
+    CEventHandlerLinks  m_Links;            // +0C the event handlers the data registered
 };
 
+C_ASSERT(FIELD_OFFSET(CTriggerDataPrototype, m_Links) == 0x0C);
+
+C_ASSERT(sizeof(CTriggerDataPrototype) == 0x18);
+
+// The entries of the vector +0x4C of an actor (0x1C bytes, deleted with a non-virtual
+// destructor by ~CTriggeredActor, sub_640990: the maps +0x10 and +0x04). The filler and the
+// value types of the maps come with the chunk of their users (sub_641310 is the
+// map<std::string, DWORD> tree destructor).
+struct TriggeredActorStep
+{
+    DWORD                       m_dw00;     // +00
+    std::map<std::string, int>  m_map04;    // +04
+    std::map<std::string, int>  m_map10;    // +10 (value type open)
+};
+
+C_ASSERT(sizeof(TriggeredActorStep) == 0x1C);
+
+// CTriggeredActor (vftable 0xB04650, 7 slots; slots 4 and 5 pure; 0xA0 bytes).
 class CTriggeredActor
 {
 public:
-    // Slot 0 (0x640B20, the deleting destructor; the body comes with the class).
+    // sub_640A40 (__stdcall this): the strings, containers and maps empty, the world / layer
+    // +0x90 the WORDs 1 / 1, then Reset. +04 and +9C are not initialised.
+    CTriggeredActor();
+    // CTriggeredActor::dtor (0x640B90; deleting slot 0 0x640B20): every step of the vector +4C
+    // deleted and the vector emptied, every queued command (+70) deleted, then the members.
+    // BUG(GS-2811): the trigger data still queued in +5C are not deleted.
     virtual ~CTriggeredActor();                                 // 0
     // Slots 1 and 6: their signatures come with the class.
     virtual void Slot01();                                      // 1
@@ -60,9 +108,9 @@ public:
     // sub_640D30 (actor in eax; sub_640A40): the DWORDs +0x40 .. +0x48, +0x94 and +0x98 are
     // cleared and the vector +0x4C is emptied. The caller ignores eax (the erase's result).
     void Reset();                                               // 0x640D30
-    // sub_641160 (CTriggeredActor::dtor, sub_63F300): the first entry of the deque +0x70, taken
-    // out of it; 0 when the deque is empty.
-    DWORD PopQueued();                                          // 0x641160
+    // sub_641160 (CTriggeredActor::dtor, sub_63F300): the first command of the deque +0x70,
+    // taken out of it; NULL when the deque is empty.
+    TriggeredActorCommand* PopQueued();                                          // 0x641160
     // sub_63E7D0 (__fastcall, ecx unused, text in edx, actor pushed; CTriggeredActorMgr::
     // CreateActor): the type name (+08) from the text.
     void SetTypeName(const char* pszType);                      // 0x63E7D0
@@ -79,13 +127,14 @@ public:
     DWORD               m_dw40;             // +40 the low DWORD of the name hash (SetName)
     DWORD               m_dw44;             // +44 its high DWORD
     DWORD               m_dw48;             // +48
-    std::vector<DWORD>  m_vec4C;            // +4C (the element type comes with the class)
+    std::vector<TriggeredActorStep*> m_vec4C; // +4C owned
     std::deque<CTriggerDataPrototype*> m_queueData; // +5C the trigger data to process
-    std::deque<DWORD>   m_queue;            // +70 the queued entries
+    std::deque<TriggeredActorCommand*> m_queue; // +70 the commands for the manager (owned)
     std::map<std::string, int> m_mapCondition; // +84 the trigger names and their counters
-    DWORD               m_dw90;             // +90
+    DWORD               m_dw90;             // +90 the world / layer (WORDs 1 / 1 by the ctor)
     DWORD               m_dw94;             // +94 the state: 0 new, 1 waiting, 2 triggered, 4 done
     DWORD               m_dw98;             // +98
+    DWORD               m_dw9C;             // +9C not initialised
 };
 
 C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_strType) == 0x08);
@@ -104,35 +153,174 @@ C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_mapCondition) == 0x84);
 
 C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_dw94) == 0x94);
 
-// The three actor types the manager registers (operator new 0xB0 / 0xA0 / 0xA0; their members
-// come with the chunks of their constructors).
+C_ASSERT(sizeof(CTriggeredActor) == 0xA0);
+
+// The three actor types the manager registers (operator new 0xB0 / 0xA0 / 0xA0). Their
+// constructors: the base (sub_640A40), then the vftable. Slot 4 (Clone): a new actor of the
+// type (operator new; NULL when it fails).
+
+// CTriggeredWaveSpawner (vftable 0xB04580, 0xB0 bytes): spawns waves of monsters; the monsters
+// alive are kept by game ID (+A0), their OnDead handler takes them out.
 class CTriggeredWaveSpawner : public CTriggeredActor
 {
 public:
-    CTriggeredWaveSpawner();                                    // 0x63E880 (vftable 0xB04580)
+    // CTriggeredWaveSpawner::CTriggerData (vftable 0xB04700, 0x58 bytes; ctor 0x643960 / dtor
+    // 0x6439F0 and slot 1 0x643A90 come with chunks 87 / 110): one wave.
+    class CTriggerData : public CTriggerDataPrototype
+    {
+    public:
+        DWORD           m_dwRefObjID;   // +18 the monster
+        DWORD           m_dw1C;         // +1C
+        WORD            m_wRegionID;    // +20
+        Vector3         m_vPos;         // +24
+        DWORD           m_dwCount;      // +30 the monsters of the wave
+        DWORD           m_dwWorldLayer; // +34 WORDs 1 / 1 by the ctor
+        DWORD           m_dw38;         // +38
+        std::string     m_strCodeName;  // +3C
+    };
+
+    // CTriggeredWaveSpawner::ctor (0x63E880, __stdcall)
+    CTriggeredWaveSpawner();                                    // vftable 0xB04580
+    virtual int ProcessData(CTriggerDataPrototype* pData);      // 2 (0x643FB0, chunk 110)
+    // CTriggeredWaveSpawner::vf04 (0x63E960)
+    virtual CTriggeredActor* Clone();                           // 4
+    virtual int Initialize();                                   // 5 (0x643C50, chunk 110)
+
+    // sub_644020 (wave in esi, spawner pushed; slot 2): the m_dwCount monsters of the wave
+    // (the reference object asserted to exist, else 0) at its region / position within 20 of
+    // it in the world / layer of the wave's actor; each joins m_mapMonster by its game ID and
+    // gets an OnDead handler (event 2, kind 0) linked in the wave's m_Links. 0 when a spawn
+    // fails (the monsters spawned so far stay), else 1.
+    int SpawnWave(CTriggerData* pData);                         // 0x644020
+    // sub_644230 (world / layer in ebx; RefObjID, radius, place by value): a monster (TypeID
+    // 1-2-1-1 with the bionic bit) of the reference at the place: the world (FindWorld, not
+    // checked) must have the region of the place with its +0C set; a place without a cell
+    // (dw00 0) is resolved first (g_pRegionManager slot 11). The angle is random; the AI is the
+    // one of the reference's byte +89 (its low four bits are the spawn flags). The monster,
+    // NULL on failure.
+    static CGObj* SpawnMonster(const DWORD* pdwWorldLayer, DWORD dwRefObjID, float fRadius,
+                               GOBJ_PLACE place);               // 0x644230
+    // sub_640F90 (code name in eax; the wave set-up): FALSE for an empty name; an unknown
+    // object (GameReferenceData_FindObjByCodeName) is logged ("TriggeredActor(validate):
+    // Reference data not exists! %s") and asserted, FALSE. TRUE otherwise.
+    static BOOL CheckRefObjCodeName(const std::string& strCodeName);    // 0x640F90
+
+public:
+    std::map<DWORD, CGObj*> m_mapMonster;   // +A0 the alive monsters by game ID
+    DWORD                   m_dwAC;         // +AC not initialised
 };
 
+C_ASSERT(FIELD_OFFSET(CTriggeredWaveSpawner::CTriggerData, m_dwCount) == 0x30);
+
+C_ASSERT(sizeof(CTriggeredWaveSpawner::CTriggerData) == 0x58);
+
+C_ASSERT(sizeof(CTriggeredWaveSpawner) == 0xB0);
+
+// WaveSpawnerEventHandler::OnDead (vftable 0xB0470C, 2 slots, 0x28 bytes): the OnDead handler of
+// a spawned monster (CTriggeredWaveSpawner::SpawnWave).
+namespace WaveSpawnerEventHandler
+{
+
+class OnDead : public CEVENTHandler
+{
+public:
+    // WaveSpawnerEventHandler::OnDead::ctor (0x643E70, __stdcall; chunk 95's row, ported with
+    // its caller): the base, then no spawner.
+    OnDead() : m_pSpawner(NULL) {}
+    // WaveSpawnerEventHandler::OnDead::vf01 (0x643ED0, chunk 95).
+    virtual int Handle(CGameEventArg* pArg);                    // 1
+
+public:
+    CTriggeredWaveSpawner*  m_pSpawner;     // +24
+};
+
+C_ASSERT(sizeof(OnDead) == 0x28);
+
+}  // namespace WaveSpawnerEventHandler
+
+// CTriggeredPortalSpawner (vftable 0xB045A0, 0xA0 bytes): opens a portal (the teleport object
+// INS_QUEST_TELEPORT) to a target place.
 class CTriggeredPortalSpawner : public CTriggeredActor
 {
 public:
-    CTriggeredPortalSpawner();                                  // 0x63E9E0 (vftable 0xB045A0)
+    // CTriggeredPortalSpawner::CTriggerData (vftable 0xB046B0, 0x5C bytes; ctor 0x642EB0 /
+    // dtor 0x642F30, chunk 87; slot 1 0x642FD0, chunk 110).
+    class CTriggerData : public CTriggerDataPrototype
+    {
+    public:
+        DWORD           m_dw18;                 // +18 0 by the ctor
+        WORD            m_wRegionID;            // +1C the portal
+        Vector3         m_vPos;                 // +20
+        WORD            m_wTargetRegionID;      // +2C the target
+        Vector3         m_vTargetPos;           // +30
+        DWORD           m_dwTargetWorldLayer;   // +3C WORDs 1 / 1 by the ctor
+        std::string     m_str40;                // +40
+    };
+
+    // CTriggeredPortalSpawner::ctor (0x63E9E0, __stdcall)
+    CTriggeredPortalSpawner();                                  // vftable 0xB045A0
+    virtual int ProcessData(CTriggerDataPrototype* pData);      // 2 (0x643540, chunk 110)
+    // CTriggeredPortalSpawner::vf04 (0x63EA90)
+    virtual CTriggeredActor* Clone();                           // 4
+    virtual int Initialize();                                   // 5 (0x643300, chunk 110)
+
+    // sub_643580 (data in eax, actor pushed; slot 2): the portal of the data in the world /
+    // layer of the actor (+90). 1; 0 (asserted) when CreatePortal fails.
+    int SpawnPortal(CTriggerData* pData);                       // 0x643580
+    // sub_6435F0 (__stdcall): a teleport object INS_QUEST_TELEPORT (a new record of instance
+    // table 27 whose RefObjID is that of the reference; the table asserted to exist, the ID
+    // asserted) enters the world / layer at the place with a random angle and gets the custom
+    // teleport to the target (point kind 2; spawn condition GOBJ_SPAWN_NOT_IN_SET). NULL
+    // without the table or the reference object, when the NPC cannot be created (the record
+    // goes back to its table) or cannot enter / take the teleport (the object is removed).
+    static CGObjChar* CreatePortal(DWORD dwWorldLayer, WORD wRegionID, float x, float y,
+                                   float z, DWORD dwTargetWorldLayer, WORD wTargetRegionID,
+                                   float tx, float ty, float tz);   // 0x6435F0
 };
 
+C_ASSERT(FIELD_OFFSET(CTriggeredPortalSpawner::CTriggerData, m_dwTargetWorldLayer) == 0x3C);
+
+C_ASSERT(sizeof(CTriggeredPortalSpawner::CTriggerData) == 0x5C);
+
+C_ASSERT(sizeof(CTriggeredPortalSpawner) == 0xA0);
+
+// CTriggeredMsgSender (vftable 0xB045C0, 0xA0 bytes): sends a message to the shard manager or
+// to a player.
 class CTriggeredMsgSender : public CTriggeredActor
 {
 public:
-    CTriggeredMsgSender();                                      // 0x63EB10 (vftable 0xB045C0)
+    // CTriggeredMsgSender::CTriggerData (vftable 0xB046A4, 0x5C bytes; ctor 0x642400 / dtor
+    // 0x642490, chunk 87; slot 1 0x642560, chunk 110).
+    class CTriggerData : public CTriggerDataPrototype
+    {
+    public:
+        // sub_6429D0 (data in ebx; slot 2 0x642990): the message to the shard manager (target
+        // "ShardManager") or to the player of m_dwJID (target "Client"); the message and the
+        // JID are cleared then. 0 for a NULL data, no message, another target or a player that
+        // is not online (BUG(GS-2812): the message then stays and is lost with the data).
+        BOOL Send();                                            // 0x6429D0
+
+    public:
+        DWORD           m_dw18;         // +18 0 by the ctor
+        std::string     m_strTarget;    // +1C "ShardManager" / "Client"
+        std::string     m_str38;        // +38
+        CMsg*           m_pMsg;         // +54 0 by the ctor
+        DWORD           m_dwJID;        // +58
+    };
+
+    // CTriggeredMsgSender::ctor (0x63EB10, __stdcall)
+    CTriggeredMsgSender();                                      // vftable 0xB045C0
+    virtual int ProcessData(CTriggerDataPrototype* pData);      // 2 (0x642990, chunk 110)
+    // CTriggeredMsgSender::vf04 (0x63EBC0)
+    virtual CTriggeredActor* Clone();                           // 4
+    virtual int Initialize();                                   // 5 (0x6427A0, chunk 110)
 };
 
-// A command for the actors (operator new 0x38, ctor sub_411DA0 with an action and an actor
-// name, e.g. "Initialize" / "Chins_Floor6_East"; the field order comes with its ctor).
-struct TriggeredActorCommand
-{
-    std::string     m_str00;        // +00
-    std::string     m_str1C;        // +1C
-};
+C_ASSERT(FIELD_OFFSET(CTriggeredMsgSender::CTriggerData, m_pMsg) == 0x54);
 
-C_ASSERT(sizeof(TriggeredActorCommand) == 0x38);
+C_ASSERT(sizeof(CTriggeredMsgSender::CTriggerData) == 0x5C);
+
+C_ASSERT(sizeof(CTriggeredMsgSender) == 0xA0);
 
 // sub_63EC40 (__cdecl, the name by value): the djb2 hash of the name (h = h * 33 + c, start
 // 5381, signed chars, 64 bits): the key of the actor maps.

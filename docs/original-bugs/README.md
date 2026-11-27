@@ -600,3 +600,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2733](GS-2733.md) | SR_GameServer shop | minor | Gold reason of a shop purchase has uninitialised upper bytes |
 | [GS-2770](GS-2770.md) | SR_GameServer nav mesh | minor | Cell side values accepted up to a fourth entry, written into the cached triangle |
 | [GS-2790](GS-2790.md) | SR_GameServer training camp | minor | Manager Clear / Reload empty the camp map without deleting the camps |
+| [GS-2810](GS-2810.md) | SR_GameServer siege | crash | Fortress info writer copies the name of an owner guild that may be NULL |
+| [GS-2811](GS-2811.md) | SR_GameServer triggered actor | minor | Actor destructor drops the queued trigger data without deleting them |
+| [GS-2812](GS-2812.md) | SR_GameServer triggered actor | minor | Message sender keeps (leaks) its message when the player is offline |
+| [GS-2830](GS-2830.md) | SR_GameServer shop | minor | Package item build leaks the record of a scrap item that fails the pet scroll check |

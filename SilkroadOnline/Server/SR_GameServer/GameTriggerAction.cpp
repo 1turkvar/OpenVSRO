@@ -339,6 +339,29 @@ CGameTriggerVariable* CGameTrigger::FindVariable(const std::string& strName)
     return CGameTriggerVariable::Find(&m_mapVariable, strName);
 }
 
+// sub_67EA60
+BOOL CGameTrigger::TestConditions(CGameEventArg* pArg, const DWORD* pdwType)
+{
+    return m_Conditions.Test(pdwType, pArg) == 2;
+}
+
+// sub_67EA80
+int CGameTrigger::RunActions(CGameEventArg* pArg, const DWORD* pdwType)
+{
+    return m_Actions.Execute(pdwType, pArg);
+}
+
+// sub_67EA20
+void CGameTrigger::OnEvent(const DWORD* pdwType, CGameEventArg* pArg)
+{
+    if (m_dwIsActive && TestConditions(pArg, pdwType))
+    {
+        RunActions(pArg, pdwType);
+        if (!m_dwIsRepeat)
+            m_dwIsActive = 0;
+    }
+}
+
 // sub_67E510
 int CGameTrigger::ClearEventMap(GameTriggerEventMap* pMap)
 {

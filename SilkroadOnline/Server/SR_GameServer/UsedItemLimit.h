@@ -7,6 +7,7 @@
 
 class CMsg;
 class CTimedJob;
+class ITimedJobCommonData;
 
 // CompositeItemWork.h: CCompositeItemWork (vftable 0xB050DC, 7 slots), the base of the works of
 // a composite item keeper (CBuffItem, CBuffCharacterStatus, CUsedObjectLimit, ...). m_pJob is
@@ -79,7 +80,8 @@ public:
     // Data2} (sent also when none was allocated, see BUG(GS-2530)). eax: a leftover (the slot's
     // callers ignore it).
     virtual int Slot04();                                                   // 4
-    virtual int Slot07() = 0;                                               // 7
+    // Slot 7 (retn 4): the use of the item with the use message; the result code (1 used).
+    virtual WORD Use(CMsg* pMsg) = 0;                                       // 7
 
     // sub_653A10 (work in eax; vf01): the seconds left until Data4 of the job's record
     // (CTimedJob::GetRemainSeconds with time(NULL), taken before the record is read).
@@ -92,14 +94,32 @@ public:
 C_ASSERT(FIELD_OFFSET(CUsedObjectLimit, m_awOpcode) == 0x14);
 C_ASSERT(sizeof(CUsedObjectLimit) == 0x1C);
 
-// CUsedItemLimit (vftable 0xB05164, 8 slots, 0x1C bytes; ctor 0x653FA0 chunk 81): the opcodes
-// 0x3159 / 0x315B / 0x315A / 0x3161.
+// CUsedItemLimit (vftable 0xB05164, 8 slots, 0x1C bytes): a limited use item (the item of the
+// record's Data2): the opcodes 0x3159 / 0x315B / 0x315A / 0x3161.
 class CUsedItemLimit : public CUsedObjectLimit
 {
 public:
-    CUsedItemLimit();                                                       // 0x653FA0 (chunk 81)
-    virtual ~CUsedItemLimit();                                              // 0  0x654010 (chunk 81)
-    virtual int Slot07();                                                   // 7  0x654080 (chunk 81)
+    // CUsedItemLimit::ctor (0x653FA0, __stdcall): the base, then the opcodes.
+    CUsedItemLimit();
+    // 0x654010 (scalar deleting; the destructor 0x654030: the vftable, then the base).
+    virtual ~CUsedItemLimit();                                              // 0
+    // CUsedItemLimit::vf07 (0x654080): the item of the record's Data2 (asserted, 2) must be an
+    // expendable (TypeID 3-3 without the bionic bit, else 2); a dead player (GetLifeState 2)
+    // may only use a resurrection item 3-3-13-6 (else 0x1889). By TID3 / TID4: 13-6
+    // UseResurrection (Params 0 / 2 / 1), 3-1 UseResurrectScroll (Params 0 / 1, Descs 2 / 3),
+    // 3-3 UseReturnScroll with the message (Params 0 / 1), 1-8 the Hwan item: CheckHwanItem,
+    // then, when this is the last use (remaining count - 1 not above 0), the service of kind 5
+    // ('UIL1', the item) gets its TimeToKeep set to now and a kind 10 service (0x706874) must
+    // exist (logged "pTimedJob has NULL Pointer!" and asserted, 2) and answer its slot 11 (else
+    // asserted, 2); the item's cool time starts (when it has one); then UseHwanItem (Params[0]).
+    // Other types: 2. A result of 1 is logged (LogUse 1, remaining count - 1). The result.
+    virtual WORD Use(CMsg* pMsg);                                           // 7
+
+    // sub_6538D0 (__usercall: work in esi; vf07): the item log 122 of the use through the timed
+    // job manager (slot 5) when the owner is a player (slot 7), else asserted. The binary returns
+    // the log's / the assert's leftover (vf07 ignores it).
+    void LogUse(BYTE byFrom, BYTE byTo, int nJobID, int nData1, int nData2,
+                ITimedJobCommonData* pRecord);                              // 0x6538D0
 };
 
 C_ASSERT(sizeof(CUsedItemLimit) == 0x1C);
@@ -111,7 +131,7 @@ class CUsedQuestLimit : public CUsedObjectLimit
 public:
     CUsedQuestLimit();                                                      // 0x6543D0 (chunk 87)
     virtual ~CUsedQuestLimit();                                             // 0  0x654430 (chunk 87)
-    virtual int Slot07();                                                   // 7  0x6544A0 (chunk 87)
+    virtual WORD Use(CMsg* pMsg);                                           // 7  0x6544A0 (chunk 87)
 };
 
 C_ASSERT(sizeof(CUsedQuestLimit) == 0x1C);

@@ -539,6 +539,16 @@ public:
     // type gets slot 3 with the type and the argument (rewound: m_dwPos 0); a NULL entry is
     // asserted. eax: the iterator's leftover (the callers ignore it).
     static void FireEvents(GameTriggerEventMap* pMap, const DWORD* pdwType, CGameEventArg* pArg);
+    // sub_67EA20 (type in ebx, trigger in esi, argument in edi; the leaf events' slot 3
+    // 0x6999F0): an active trigger whose conditions pass runs its actions; a trigger that does
+    // not repeat becomes inactive then.
+    void OnEvent(const DWORD* pdwType, CGameEventArg* pArg);                // 0x67EA20
+    // sub_67EA60 (__fastcall trigger, argument; type pushed): the condition composite (slot 3)
+    // returns 2.
+    BOOL TestConditions(CGameEventArg* pArg, const DWORD* pdwType);         // 0x67EA60
+    // sub_67EA80 (__fastcall trigger, argument; type pushed): the action composite (slot 3);
+    // its result.
+    int RunActions(CGameEventArg* pArg, const DWORD* pdwType);              // 0x67EA80
     // sub_67EAF0 (trigger in eax, name in edi; CGameWorldLayer::FindTriggerVariable): the
     // variable of scope "Trigger" of the name, NULL without one.
     CGameTriggerVariable* FindVariable(const std::string& strName);         // 0x67EAF0

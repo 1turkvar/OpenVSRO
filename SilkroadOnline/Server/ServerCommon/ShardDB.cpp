@@ -9,6 +9,9 @@
 #include "ServerCommon/ReferenceData.h"
 #include "ServerCommon/RefInstanceGenerator.h"
 #include "ServerCommon/RefRecords.h"
+#include "ServerCommon/RefDataObj.h"            // RefObjCommon, RefTypeID_Is
+#include "ServerCommon/RefDataShop.h"           // RefPackageItem, RefScrapOfPackageItem
+#include "ServerCommon/TableKeeper.h"           // CDBObjectList_DetachAndClear
 
 static const char s_szShardDBFile[] =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\ServerCommon\\ShardDB.cpp";
@@ -672,6 +675,100 @@ CInstanceBindingOptionWithItem* CInstanceItem::FindBindingOption(BYTE bySlot)
 CPackageItem::CPackageItem()
     : m_pRef(NULL), m_pOwner(NULL), m_pRecord18(NULL), m_pStockPeriod(NULL)
 {
+}
+
+// CPackageItem::dtor
+CPackageItem::~CPackageItem()
+{
+    CPackageItem::Clear();
+}
+
+// CPackageItem::vf01
+int CPackageItem::Initialize(CShopApp* pOwner, const RefPackageItem* pRef)
+{
+    m_pRef = pRef;
+    m_pOwner = pOwner;
+    BuildRecords();
+    return 1;
+}
+
+// CPackageItem::vf02. The tables are slots 4 and 0x23 of the instance tables (GetTable asserts
+// and gives NULL for a short vector).
+void CPackageItem::Clear()
+{
+    CDBObjectList_DetachAndClear(&m_listRecord, GetSingleton_CShardDB()->GetTable(4));
+    if (m_pRecord18)
+        GetSingleton_CShardDB()->GetTable(0x23)->FreeRecord(m_pRecord18);   // sub_972210
+    m_pRecord18 = NULL;
+    m_pStockPeriod = NULL;
+}
+
+// sub_8658B0
+BOOL CPackageItem::CheckPetSummonScroll(CInstanceItem* pItem)
+{
+    if (!pItem->m_pRefObj)
+        BSAssertFail();
+    if (!RefTypeID_Is(pItem->m_pRefObj->GetTypeID(), 0, 3, 2) || !pItem->Data)
+        return TRUE;
+    BSAssertFail();
+    BSMessageBoxPrintf("can't assign overlap count greater than 1 to pet summon scroll ! "
+                       "[cur overlap count: %d]", pItem->Data);
+    return FALSE;
+}
+
+// sub_865910. The setters are the inlined column setters of CInstanceItem (the MagParam index
+// asserted below 12); the rent code is compared on its first three characters and its length.
+void CPackageItem::BuildRecords()
+{
+    if (!m_pRef)
+        BSAssertFail();
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(4);
+    const std::vector<RefScrapOfPackageItem*>& vecScrap = m_pRef->m_vecAssignedScrapOfPackageItems;
+    for (std::vector<RefScrapOfPackageItem*>::const_iterator it = vecScrap.begin();
+         it != vecScrap.end(); ++it)
+    {
+        const RefScrapOfPackageItem* pScrap = *it;
+        CInstanceItem* pItem = static_cast<CInstanceItem*>(pTable->CreateRecord());
+        pItem->InitData();
+        pItem->SetColumn(&InstanceItemData::ID64, (__int64)0);
+        pItem->SetColumn(&InstanceItemData::RefItemID, (int)pScrap->RefItemID);
+        pItem->SetColumn(&InstanceItemData::OptLevel, pScrap->OptLevel);
+        pItem->SetColumn(&InstanceItemData::Variance, pScrap->Variance);
+        pItem->SetColumn(&InstanceItemData::Data, (int)pScrap->m_dwData);
+        pItem->SetColumn(&InstanceItemData::MagParamNum, pScrap->m_btMagParamNum);
+        for (unsigned int i = 0; (int)i < (int)pItem->MagParamNum; ++i)
+        {
+            if (i >= 12)
+                BSAssertFail();
+            DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->MagParam[i],
+                               (__int64)pScrap->MagParam[i], 5);
+        }
+        pItem->ResolveRefObj();
+        pItem->m_qwDirty = 0;
+        if (!CheckPetSummonScroll(pItem))
+        {
+            // BUG(GS-2830): the record is neither listed nor given back to its table, and the
+            // remaining scrap items are not built.
+            BSAssertFail();
+            return;
+        }
+        m_listRecord.push_back(pItem);
+
+        std::string strRent(pScrap->aParam[0].Desc.c_str());
+        if (strRent.compare(0, 3, "xxx", 3) != 0 || strRent.size() != 3)
+        {
+            if (strRent.size())
+            {
+                const RefRentItem* pRent =
+                    CReferenceData::GetInstance()->FindRentItem(strRent.c_str());
+                if (pRent)
+                {
+                    m_mapRentItem.insert(std::map<DWORD, const RefRentItem*>::value_type(
+                        (DWORD)pItem->RefItemID, pRent));               // sub_865F60
+                }
+            }
+        }
+    }
 }
 
 // sub_865E80

@@ -6,11 +6,33 @@
 #include "SR_GameServer/TJ_PenaltyKeeper.h"
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/TJ_CharParamKeeper.h"
+#include "BSLib/BSDebug.h"
+#include "ServerCommon/RefDataObj.h"            // RefObjItem, RefTypeID_Is
+#include "ServerCommon/ReferenceData.h"         // CReferenceData::FindRefObj
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "SR_GameServer/GameServerExtern.h"     // GetSingleton_CGameReferenceData
+#include "SR_GameServer/GItemExpendable.h"      // CGItemExpendable::Use*
+#include "SR_GameServer/GObjPC.h"
 
 // 0x653890: the derived constructors call it with the work in eax.
 CCompositeItemWork::CCompositeItemWork()
 {
     CCompositeItemWork::Reset();
+}
+
+// CCompositeItemWork::vf02
+void CCompositeItemWork::AddValue(float fValue)
+{
+    m_fValue = fValue + m_fValue;
+}
+
+// CCompositeItemWork::vf03
+void CCompositeItemWork::Reset()
+{
+    m_pJob = NULL;
+    m_fValue = 0.0f;
+    m_dw0C = 1;
+    m_f04 = 3600.0f;                                        // flt_B45BA8
 }
 
 // sub_653920
@@ -101,6 +123,146 @@ int CUsedObjectLimit::Slot04()
     }
     SendMsg(pMsg);                                          // BUG(GS-2530)
     return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CUsedItemLimit (chunk 81)
+
+// CUsedItemLimit::ctor (m_awOpcode[1] is the message of CUsedObjectLimit::Slot04)
+CUsedItemLimit::CUsedItemLimit()
+{
+    m_awOpcode[0] = 0x3159;
+    m_awOpcode[1] = 0x315B;
+    m_awOpcode[2] = 0x315A;
+    m_awOpcode[3] = 0x3161;
+}
+
+// 0x654030
+CUsedItemLimit::~CUsedItemLimit()
+{
+}
+
+// sub_6538D0. The data DWORD is passed where the log takes the item pointer (the timed job
+// manager's slot 5 signature), the record where it takes the parameter.
+void CUsedItemLimit::LogUse(BYTE byFrom, BYTE byTo, int nJobID, int nData1, int nData2,
+                            ITimedJobCommonData* pRecord)
+{
+    if (!((CGObj*)m_pJob->m_pOwner)->IsPC())
+    {
+        BSAssertFail();
+        return;
+    }
+    m_pJob->m_pPeer->LogItem(122, byFrom, byTo, (DWORD)nJobID, nData1, NULL,
+                             (CGItem*)(INT_PTR)nData2, pRecord);
+}
+
+// CUsedItemLimit::vf07 (asm; the decompiler lost the message argument). The remaining count
+// is read as a BYTE.
+WORD CUsedItemLimit::Use(CMsg* pMsg)
+{
+    WORD wResult = 2;
+    CGObj* pOwner = (CGObj*)m_pJob->m_pOwner;
+    if (!pOwner->IsPC())
+    {
+        BSAssertFail();
+        return 2;
+    }
+    CGObjPC* pPC = static_cast<CGObjPC*>(pOwner);
+    int nRefItemID = WorkRecord(m_pJob)->GetData2();
+    const RefObjItem* pRef = (const RefObjItem*)reinterpret_cast<CReferenceData*>(
+        GetSingleton_CGameReferenceData())->FindRefObj(nRefItemID);
+    if (!pRef)
+    {
+        BSAssertFail();
+        return 2;
+    }
+    WORD wTypeID = pRef->GetTypeID();
+    if (!RefTypeID_Is(wTypeID, 0, 3, 3))
+        return 2;
+    if (pPC->GetLifeState() == 2 &&
+        ((pRef->GetTypeID() & 0x780) != 0x680 || (pRef->GetTypeID() & 0xF800) != 0x3000))
+        return 0x1889;
+    wTypeID = pRef->GetTypeID();
+    switch ((wTypeID >> 7) & 0x0F)
+    {
+    case 1:
+        if ((wTypeID & 0xF800) != 0x4000)
+            return wResult;
+        wResult = CGItemExpendable::CheckHwanItem((CGObjChar*)pPC);
+        if (wResult != 1)
+            return wResult;
+        {
+            ITimedJobCommonData* pRecord = WorkRecord(m_pJob);
+            if (!pRecord)
+            {
+                BSAssertFail();
+                return 2;
+            }
+            if ((int)(BYTE)GetRemainCount() - 1 <= 0)
+            {
+                if (pPC->HasServiceKind5('UIL1', pRecord->GetData2()))
+                    pRecord->SetTimeToKeep((int)time(NULL));
+                if (pPC->HasServiceKind10(0x706874))
+                {
+                    // The kind 10 service is a timed job (its slot 11).
+                    CTimedJob* pJob = reinterpret_cast<CTimedJob*>(pPC->FindKind10Service());
+                    if (!pJob)
+                    {
+                        LogPrintf(0x2000001, "pTimedJob has NULL Pointer!");
+                        BSAssertFail();
+                        return 2;
+                    }
+                    if (!pJob->Slot11())
+                    {
+                        BSAssertFail();
+                        return 2;
+                    }
+                }
+                if ((DWORD)pRef->CoolTime)
+                    pPC->m_Block1F40.StartItemCoolTime((DWORD)pRef->ID, pRef->CoolTimeID,
+                                                       pRef->CoolTime, 0);
+            }
+        }
+        wResult = CGItemExpendable::UseHwanItem((CGObjChar*)pPC, (BYTE)pRef->Params[0].Param);
+        break;
+    case 3:
+        if ((wTypeID >> 11) == 1)
+        {
+            wResult = CGItemExpendable::UseResurrectScroll(pPC, pRef->Params[0].Param,
+                                                           pRef->Params[1].Param,
+                                                           &pRef->Params[2].Desc,
+                                                           &pRef->Params[3].Desc);
+        }
+        else if ((wTypeID >> 11) == 3)
+        {
+            wResult = CGItemExpendable::UseReturnScroll(pMsg, pPC, pRef->Params[0].Param,
+                                                        pRef->Params[1].Param);
+        }
+        else
+        {
+            return wResult;
+        }
+        break;
+    case 13:
+        if ((wTypeID & 0xF800) != 0x3000)
+            return wResult;
+        wResult = CGItemExpendable::UseResurrection((DWORD)pRef->Params[0].Param,
+                                                    (CGObjChar*)pPC,
+                                                    (DWORD)pRef->Params[2].Param,
+                                                    (DWORD)pRef->Params[1].Param);
+        break;
+    default:
+        return wResult;
+    }
+    if (wResult == 1)
+    {
+        ITimedJobCommonData* pRecord = WorkRecord(m_pJob);
+        int nData2 = pRecord->GetData2();
+        int nData1 = WorkRecord(m_pJob)->GetData1();
+        int nJobID = WorkRecord(m_pJob)->GetJobID();
+        LogUse(1, (BYTE)(GetRemainCount() - 1), nJobID, nData1, nData2, pRecord);
+    }
+    return wResult;
 }
 
 // ---------------------------------------------------------------------------------------------

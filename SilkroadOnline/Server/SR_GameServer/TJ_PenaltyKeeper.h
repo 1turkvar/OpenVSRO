@@ -84,7 +84,13 @@ struct PC_BLOCK_1F40
     // sub_64CC40 (block in eax; sub_59A680 with the owner +0x1F40): the common and chain delays
     // (+0x50 .. +0x5C) cleared. Returns the block.
     PC_BLOCK_1F40* ResetDelays();
-    // Provided by a later chunk: sub_64C320 (in ecx; chunk 83) starts the cool time of an item.
+    // sub_64C320 (block in ecx; CUsedItemLimit::Use): the cool time of an item: nothing for
+    // a duration of 0. Below 5 minutes the item's entry (new from the pool when there is none)
+    // runs without a record; from 5 minutes on a free slot of a JobID 100 record (TimeToKeep
+    // bits 1 / 2: RefObjID, now, the duration and the serial into Data1 .. Data5 / Data6 ..
+    // Data8 and Serial64) keeps it and the record is written back (AQ_BrutalQuery); without
+    // such a record a new timed job (category 6, job ID 100) is added through the owner's slot
+    // 374. Every non-zero byte of the CoolTimeID points its group entry at the item's entry.
     void StartItemCoolTime(DWORD dwRefObjID, int nCoolTimeID, int nCoolTime, __int64 nSerial);
     // sub_64C700 (block in ecx, skill in edx; CheckSkillPreEngageCondition, the skill action
     // handlers, sub_6232C0): nothing without a skill. The reuse delay of the skill: for a chain
@@ -157,6 +163,31 @@ struct ROC_WORLD_KEY
 class CManager_D6A9F8
 {
 public:
+    // sub_649DA0 (the dynamic initializer of the static object 0xD159D0): asserts that
+    // g_pRocTopManager was NULL and sets it; the world key { 1, 1 }, the list empty (sub_649CE0),
+    // then m_dw00 1. +08 and +18 are not initialised (zero as a static object). The atexit
+    // destructor (sub_649E30, the list via sub_649D40) is the compiler's.
+    CManager_D6A9F8();
+
+    // sub_649E90 (__stdcall manager, layer; CGameSJ_Roc::vf05): the Roc top world INS_ROC_TOP
+    // (the reference; logged "Can't open RocTop instance!! reference data is not exists!!" and
+    // asserted without one) opens with the layer (OpenWorld); then the notice
+    // UIIT_MSG_QUEST_ROC_APPEAR to the shard manager (RocTop_SendNotice).
+    void Open(WORD wLayer);                                                 // 0x649E90
+    // sub_64A110 (layer in eax, world in ecx, manager in esi): OpenGate; on success the logs
+    // "RocTop gate is now opened!!" / "RocWorld opened!", m_dw00 0 and m_n18 8, 1. Else
+    // OpenGate's 0.
+    BOOL OpenWorld(DWORD dwWorldID, WORD wLayer);                           // 0x64A110
+    // sub_64A150 (__stdcall world, layer): the public instance of the world / layer (asserted
+    // without one; BindWorldLayer asserted to return the same) gets the gate: the teleport of the
+    // structure STORE_RC_TAHOMET_GATE whose link targets GATE_RC_ROC_GATE (case-insensitive;
+    // asserted without one) gives the region and position (Get48) of a point of kind 2 in the
+    // world / layer; the structure takes the custom teleport (AttachTeleportByCodeNameRef in
+    // world 1) and the instance's world object slot 47 gets the key. 1; 0 without the
+    // structure, its teleport or the link, or when no structure took the teleport. A world ID
+    // of 0xFFFF (low WORD) or above (the DWORD) is asserted.
+    static BOOL OpenGate(DWORD dwWorldID, WORD wLayer);                     // 0x64A150
+
     // sub_64A990 (out in eax, manager in ecx; CGameWorld_RocTop::vf16 and the OnUpdate /
     // OnTimer_Second_WorldClosed handlers): a copy of the world key +4. Returns pOut.
     ROC_WORLD_KEY* GetWorldKey(ROC_WORLD_KEY* pOut);
@@ -168,18 +199,23 @@ public:
     DWORD SetWorldKey(DWORD dwKey);
 
 public:
-    DWORD           m_dw00;         // +00 1 after sub_649DA0
+    DWORD           m_dw00;         // +00 1 after sub_649DA0, 0 once the world opened
     ROC_WORLD_KEY   m_WorldKey;     // +04 { 1, 1 } after sub_649DA0
-    BYTE            m_ab08[0x10];   // +08 built by sub_649CE0 (chunk 81; layout not known yet)
-    int             m_n18;          // +18
+    DWORD           m_dw08;         // +08 the first member of the object sub_649CE0 builds
+    std::list<DWORD> m_list0C;      // +0C (its element type comes with the chunk of its users)
+    int             m_n18;          // +18 8 once the world opened
 };
+
+C_ASSERT(FIELD_OFFSET(CManager_D6A9F8, m_list0C) == 0x0C);
 
 C_ASSERT(FIELD_OFFSET(CManager_D6A9F8, m_WorldKey) == 0x04);
 
 C_ASSERT(FIELD_OFFSET(CManager_D6A9F8, m_n18) == 0x18);
 
-// 0xD6A9F8 (Provided by chunk 81 with sub_649DA0).
+// 0xD6A9F8, set by the constructor of the static object g_RocTopManager (0xD159D0).
 extern CManager_D6A9F8* g_pRocTopManager;
+
+extern CManager_D6A9F8 g_RocTopManager;
 
 // sub_64AC80 (text in edi; CGameWorld_RocTop::vf16, the OnUpdate handler, sub_649E90,
 // sub_649FD0): 0x7808 to the shard manager carrying 0x300C, WORD 0x0C16 and the text (the notices

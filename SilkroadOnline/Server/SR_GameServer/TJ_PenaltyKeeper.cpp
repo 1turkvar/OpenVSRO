@@ -1,4 +1,5 @@
 #include "SR_GameServer/TJ_PenaltyKeeper.h"
+#include "SR_GameServer/UsedItemLimit.h"         // CCompositeItemWork
 
 #include <string>
 
@@ -51,6 +52,9 @@
 #include "SR_GameServer/GObjFactory.h"
 #include "SR_GameServer/GObjPoolT.h"
 #include "SR_GameServer/Game.h"                // CGame::FindPCByJID
+#include "SR_GameServer/AsyncJobMgr.h"         // AJ_POINT_RECORD::Get48
+#include "SR_GameServer/GameExtern.h"          // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/PublicInstance.h"      // CPublicInstanceWorldMgr
 
 namespace
 {
@@ -250,6 +254,153 @@ void CFlagWorldManager::OnParticipantLevelsReq(CMsg* pMsg)
         pOut->WriteBytes(&byResult, 1);
     }
     CMainProcess::SendToShardManager(pOut);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 81: the Roc top manager and the opening of the Roc top world
+
+// 0xD6A9F8
+CManager_D6A9F8* g_pRocTopManager = NULL;
+
+// 0xD159D0 (dynamic initializer sub_649DA0, atexit destructor sub_649E30).
+CManager_D6A9F8 g_RocTopManager;
+
+// sub_649DA0
+CManager_D6A9F8::CManager_D6A9F8()
+{
+    if (g_pRocTopManager)
+        BSAssertFail();
+    g_pRocTopManager = this;
+    m_WorldKey.wWorldID = 1;
+    m_WorldKey.wLayer = 1;
+    m_dw00 = 1;
+}
+
+// sub_649E90. The reference is the game world row (its first DWORD is passed as the world).
+void CManager_D6A9F8::Open(WORD wLayer)
+{
+    const BYTE* pWorldRef = GameReferenceData_FindWorldByCodeName(std::string("INS_ROC_TOP", 0x0B),
+                                                                  GetSingleton_CGameReferenceData());
+    if (!pWorldRef)
+    {
+        LogPrintf(0x2000000, "Can't open RocTop instance!! reference data is not exists!!");
+        BSAssertFail();
+        return;
+    }
+    if (OpenWorld(*(const DWORD*)pWorldRef, wLayer))
+        RocTop_SendNotice(std::string("UIIT_MSG_QUEST_ROC_APPEAR"));
+}
+
+// sub_64A110
+BOOL CManager_D6A9F8::OpenWorld(DWORD dwWorldID, WORD wLayer)
+{
+    BOOL bResult = OpenGate(dwWorldID, wLayer);
+    if (!bResult)
+        return bResult;
+    LogPrintf(0, "RocTop gate is now opened!!");
+    LogPrintf(0, "RocWorld opened!");
+    m_dw00 = 0;
+    m_n18 = 8;
+    return TRUE;
+}
+
+// sub_64A150. The teleport links are read through GetLink (the range and NULL checks of the
+// inlined code); the code name is copied into a second string for the lookup.
+BOOL CManager_D6A9F8::OpenGate(DWORD dwWorldID, WORD wLayer)
+{
+    if ((WORD)dwWorldID == 0xFFFF)
+        BSAssertFail();
+    DWORD dwKey = MAKELONG((WORD)dwWorldID, wLayer);
+    if (!g_pPublicInstanceWorldMgr)
+        BSAssertFail();
+    CPublicInstance* pInstance = g_pPublicInstanceWorldMgr->Find(&dwKey);
+    if (!pInstance)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    if (!g_pPublicInstanceWorldMgr)
+        BSAssertFail();
+    if (pInstance != g_pPublicInstanceWorldMgr->BindWorldLayer(LOWORD(dwKey), HIWORD(dwKey)))
+        BSAssertFail();
+
+    std::string strGate("STORE_RC_TAHOMET_GATE", 0x15);
+    const RefObjCommon* pRef = reinterpret_cast<const RefObjCommon*>(
+        GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                            std::string(strGate.c_str())));
+    if (!pRef || !pRef->pTeleport)
+        return FALSE;
+    RefTeleportRow* pTeleport = pRef->pTeleport;
+    int nCount = pTeleport->GetLinkCount();
+    RefTeleLink* pLink = NULL;
+    for (int i = 0; i < nCount; ++i)
+    {
+        RefTeleLink* pEntry = pRef->pTeleport->GetLink(i);
+        if (!pEntry || !pEntry->pTargetTeleport)
+            continue;
+        const char* pszName = pEntry->pTargetTeleport->CodeName128.c_str();
+        int nTargetLen = lstrlenA("GATE_RC_ROC_GATE");
+        int nNameLen = lstrlenA(pszName);
+        if (CompareStringA(0x400, 0x10001, pszName, nNameLen, "GATE_RC_ROC_GATE", nTargetLen) ==
+            CSTR_EQUAL)
+        {
+            pLink = pEntry;
+            break;
+        }
+    }
+    if (!pLink || !pLink->pTargetTeleport)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    Vector3 vPos;
+    WORD wRegionID = 0;
+    WORD wGenWorld;
+    reinterpret_cast<const AJ_POINT_RECORD*>(pLink->pTargetTeleport)->Get48(&vPos, &wRegionID,
+                                                                            &wGenWorld);
+    GOBJ_SPAWN_INFO info;
+    GAME_POINT aPoint[5];
+    for (int j = 0; j < 5; ++j)
+        GamePoint_InitTarget(&aPoint[j]);
+    info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
+    aPoint[0].dw00 = 2;
+    if (dwWorldID >= 0xFFFF)
+        BSAssertFail();
+    aPoint[0].dw08 = MAKELONG((WORD)dwWorldID, wLayer);
+    aPoint[0].wRegionID = wRegionID;
+    aPoint[0].x = vPos.x;
+    aPoint[0].y = vPos.y;
+    aPoint[0].z = vPos.z;
+    info.vecPoint.push_back(aPoint[0]);
+    if (!CGObjStruct::AttachTeleportByCodeNameRef(1, strGate, &info))
+        return FALSE;
+    if (pInstance->m_pWorldObj)
+        GameWorldInstanceObj_Slot47(pInstance->m_pWorldObj, &dwKey);
+    return TRUE;
+}
+
+// sub_64A600: the twin of sub_605B10 in this object file (the description by pointer).
+int CGObjStruct::AttachTeleportByCodeNameRef(DWORD dwWorldID, const std::string& strCodeName,
+                                             const GOBJ_SPAWN_INFO* pInfo)
+{
+    typedef CClassLink<CGObjStruct> StructLink;
+    for (StructLink* pLink = StructLink::IterFirst(); pLink; pLink = StructLink::IterNext())
+    {
+        CGObjStruct* pStruct = (CGObjStruct*)((BYTE*)pLink - FIELD_OFFSET(CGObjStruct, m_Link));
+        if (!pStruct->IsStruct())
+            continue;
+        GOBJ_POSITION pos;
+        if (*(const DWORD*)pStruct->GetWorldID(&pos) != dwWorldID)
+            continue;
+        const char* pszName = strCodeName.c_str();
+        const char* pszCodeName = pStruct->GetCodeName();
+        int nNameLen = lstrlenA(pszName);
+        int nCodeNameLen = lstrlenA(pszCodeName);
+        if (CompareStringA(0x400, 0x10001, pszCodeName, nCodeNameLen, pszName, nNameLen) ==
+            CSTR_EQUAL)
+            return pStruct->AttachCustomTeleportCapability((DWORD)pInfo);
+    }
+    return 0;
 }
 
 // sub_64A890
@@ -730,6 +881,107 @@ void sCoolTimeInfo::Set(DWORD dwNewKind, DWORD dwNewDuration, BYTE byNewGroup,
     pRecord = pNewRecord;
 }
 
+// sub_64C320 (__thiscall block; RefObjID, CoolTimeID, duration, the serial as two DWORDs). The
+// record loop is the one of StartSkillCoolTime with the JobID 100 records (TimeToKeep bits 1 /
+// 2; a record whose mask is 3 is skipped); the group bytes are set before the mask.
+void PC_BLOCK_1F40::StartItemCoolTime(DWORD dwRefObjID, int nCoolTimeID, int nCoolTime,
+                                      __int64 nSerial)
+{
+    DWORD dwDuration = (DWORD)nCoolTime;
+    if (!dwDuration)
+        return;
+    DWORD dwCoolTimeID = (DWORD)nCoolTimeID;
+    int nSerialLow = (int)(DWORD)nSerial;
+    int nSerialHigh = (int)(nSerial >> 32);
+    sCoolTimeInfo* pInfo = NULL;
+    CoolTimeMap::iterator itItem = m_mapItem.find(dwRefObjID);
+    if (itItem != m_mapItem.end())
+        pInfo = itItem->second;
+
+    if (dwDuration < 300000)
+    {
+        if (!pInfo)
+        {
+            pInfo = g_CoolTimeInfoPool.Alloc();     // sub_64CDD0
+            m_mapItem[dwRefObjID] = pInfo;
+        }
+        pInfo->Set(0, dwDuration, (BYTE)dwCoolTimeID, NULL);
+        for (int nShift = 0; nShift < 32; nShift += 8)
+        {
+            BYTE byGroup = (BYTE)(dwCoolTimeID >> nShift);
+            if (byGroup)
+                m_mapGroup[byGroup] = pInfo;        // sub_64D1B0
+        }
+        return;
+    }
+
+    for (std::set<CInstanceTimedJob*>::iterator it = m_setRecord.begin(); it != m_setRecord.end();
+         ++it)
+    {
+        CInstanceTimedJob* pRecord = *it;
+        int nMask = pRecord->GetTimeToKeep();
+        if (pRecord->GetJobID() != 100 || nMask == 3)
+            continue;
+        if (!pInfo)
+        {
+            pInfo = g_CoolTimeInfoPool.Alloc();
+            m_mapItem[dwRefObjID] = pInfo;
+        }
+        __time32_t tNow = 0;
+        DWORD dwKind;
+        if (!(nMask & 1))
+        {
+            nMask |= 1;
+            pRecord->SetData1((int)dwRefObjID);
+            _time32(&tNow);
+            pRecord->SetData2((int)tNow);
+            pRecord->SetData3((int)dwDuration);
+            pRecord->SetData4(nSerialHigh);
+            pRecord->SetData5(nSerialLow);
+            dwKind = 1;
+        }
+        else if (!(nMask & 2))
+        {
+            nMask |= 2;
+            pRecord->SetData6((int)dwRefObjID);
+            _time32(&tNow);
+            pRecord->SetData7((int)tNow);
+            pRecord->SetData8((int)dwDuration);
+            pRecord->SetSerial64(nSerial);
+            dwKind = 2;
+        }
+        else
+        {
+            // Both slots are used, but the mask has other bits set.
+            BSAssertFail();
+            continue;
+        }
+        pInfo->Set(dwKind, dwDuration, (BYTE)dwCoolTimeID, pRecord);
+        for (int nShift = 0; nShift < 32; nShift += 8)
+        {
+            BYTE byGroup = (BYTE)(dwCoolTimeID >> nShift);
+            if (byGroup)
+                m_mapGroup[byGroup] = pInfo;
+        }
+        pRecord->SetTimeToKeep(nMask);
+        std::string strQuery;
+        pRecord->BuildUpdate(strQuery, -1);
+        AQ_BrutalQuery::Post(strQuery.c_str());
+        return;
+    }
+
+    // No record with a free slot: a new timed job (category 6, job ID 100) keeps the cool time.
+    __time32_t tNow;
+    _time32(&tNow);
+    CGObjPC* pOwner = m_pOwner;
+    if (pOwner->vf374())
+    {
+        ((CTimedJobManager*)pOwner->vf374())->AddJob(6, 100, 1, (int)dwRefObjID, (int)tNow,
+                                                      (int)dwDuration, nSerialHigh, nSerialLow,
+                                                      0, 0, 0);
+    }
+}
+
 // sub_64C700. The x87 code: the action time is an unsigned sum stored as float, the rest of the
 // reuse delay a float, the scaled time a float (parameter * time / 100.0); both delays are
 // truncated through 64-bit integers.
@@ -866,6 +1118,29 @@ void PC_BLOCK_1F40::StartSkillCoolTime(const CSkillData* pSkill)
         ((CTimedJobManager*)pOwner->vf374())->AddJob(6, 200, 1, (int)dwSkillID, (int)tNow, 0, 0,
                                                       0, 0, 0, 0);
     }
+}
+
+// CCompositeItemWork::vf05 (UsedItemLimit.h; this .obj by the address): the job is asserted,
+// then tested again.
+BOOL CCompositeItemWork::BuildInsertQuery(std::string* pstrQuery)
+{
+    if (m_pJob)
+        return m_pJob->BuildInsertQuery(pstrQuery);
+    BSAssertFail();
+    if (m_pJob)
+        return m_pJob->BuildInsertQuery(pstrQuery);
+    return FALSE;
+}
+
+// CCompositeItemWork::vf06
+BOOL CCompositeItemWork::BuildDeleteQuery(std::string* pstrQuery)
+{
+    if (m_pJob)
+        return m_pJob->BuildDeleteQuery(pstrQuery);
+    BSAssertFail();
+    if (m_pJob)
+        return m_pJob->BuildDeleteQuery(pstrQuery);
+    return FALSE;
 }
 
 // sub_650930: the float first, then the vftable and the other fields.

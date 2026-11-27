@@ -30,6 +30,14 @@ extern CGame_ScheduleExecutor g_GameScheduleExecutor;
 
 class CMsg;
 
+// The level of the schedule log lines of the CGameSJ_* jobs: fatal (0x2000001) while the
+// executor's m_dw14 (0xD16208) is 1, else 0 (inlined in every slot 5 / 7).
+DWORD GameSJ_ScheduleLogLevel();
+// The _LogSchedule of a job (inlined in the slots 5 / 7 of the CGameSJ_* jobs): "SR_GameServer",
+// the server ID (-1 without the server body), the define, the schedule ID and "Start" / "End" by
+// bBegin. The strings are built in the binary's order (state, define, module).
+void GameSJ_LogSchedule(const NewSchedule::IScheduleJob* pJob);
+
 // ---------------------------------------------------------------------------------------------
 // IGame_ScheduleJob (vftable 0xB07310, 11 slots; ctor 0x674ED0, chunk 95): the base of the game
 // server's schedule jobs. Slots 0 / 1 are IScheduleJob's, 2 .. 7 pure; 8 .. 10 are empty
@@ -196,24 +204,106 @@ C_ASSERT(sizeof(CGameSJ_TempleOfAnubisAndIsisGate) == 0x90);
 // ---------------------------------------------------------------------------------------------
 // CGameSJ_TempleOfHaroerisGate (vftable 0xB074C8, 11 slots, 0x88 bytes; ctor 0x675730, chunk
 // 95, define SCHEDULE_DEF_EGYPT_TEMPLE_HAROERIS_AND_SETH): the gate of the temple of Haroeris and
-// Seth. The slots come with chunks 81 / 95 / 111.
+// Seth. Slots 2 / 5 / 10 and sub_67C6E0: chunk 81 (GameSJ_TempleOfHaroerisGate.cpp, slot 2 in
+// GameSJ_TempleOfSelkisAndNeithGate.cpp by the address); slots 7 / 9 chunks 95 / 111.
 
 class CGameSJ_TempleOfHaroerisGate : public IGame_ScheduleJob
 {
 public:
+    CGameSJ_TempleOfHaroerisGate();                                             // 0x675730 (chunk 95)
+
+    // CGameSJ_TempleOfHaroerisGate::vf02 (0x6757C0): a new job (operator new 0x88), kept in
+    // m_pInstance (NULL when new fails). Returns it.
+    virtual IScheduleJob* CreateInstance();                                     // 2
+    // 0x675400 (folded with SR_ShardManager's IShard_ScheduleJob::DeleteInstance).
+    virtual void DeleteInstance()                                               // 3
+    {
+        NewSchedule::IScheduleJob* pInstance = m_pInstance;
+        if (pInstance)
+        {
+            delete pInstance;
+            m_pInstance = NULL;
+        }
+    }
+    virtual BOOL CanBegin() { return TRUE; }                                    // 4 (0x5ECFD0)
+    // CGameSJ_TempleOfHaroerisGate::vf05 (0x67C1E0): the start log line and the schedule log;
+    // TRUE.
+    virtual BOOL OnBegin();                                                     // 5
+    virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
+    virtual void OnEnd(CDateTime& now);                                         // 7 (0x67C320, chunk 95)
+    virtual void OnTickParam(DWORD dwArg1, DWORD dwArg2);                       // 9 (0x67C470, chunk 111)
+    // CGameSJ_TempleOfHaroerisGate::vf10 (0x67C610): a BYTE (not kept), the world m_wWorld,
+    // the layer m_wLayer and the bytes m_by71 / m_by73 (CMsg::Read, which pops them from the end
+    // when the message reads backwards); without a message the log "ScheduleJob : Msg is NULL -
+    // End(State) %s(Define)" with the define of the info. Returns the last read's / the log's
+    // al (1 here after the reads).
+    virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2);                            // 10
+
+    // sub_67C6E0 (__stdcall job): when the game world INS_TEMPLE_DEFAULT exists and has its
+    // reference, 0x300C {WORD 0x0C17, m_by71, m_by72} goes to its layer 1 (slot 25).
+    void NotifyTempleWorld();                                                   // 0x67C6E0
     // 0x67D0C0 (IDA's CMsg::WriteBytes_wrap_2; job in eax, packet in ebx; sub_67C800): the two
     // rows of four gate bytes, byte by byte; nothing without a packet. The caller ignores ax.
     void WriteGateStates(CMsg* pMsg);
 
 public:
-    BYTE    ab70[0x0E];         // +70
+    BYTE    m_by70;             // +70
+    BYTE    m_by71;             // +71 from the end message
+    BYTE    m_by72;             // +72
+    BYTE    m_by73;             // +73 from the end message
+    BYTE    ab74[6];            // +74
+    WORD    m_wWorld;           // +7A the temple instance (end message)
+    WORD    m_wLayer;           // +7C
     BYTE    m_abGate[2][4];     // +7E
     BYTE    ab86[2];            // +86
 };
 
+C_ASSERT(FIELD_OFFSET(CGameSJ_TempleOfHaroerisGate, m_wWorld) == 0x7A);
+
 C_ASSERT(FIELD_OFFSET(CGameSJ_TempleOfHaroerisGate, m_abGate) == 0x7E);
 
 C_ASSERT(sizeof(CGameSJ_TempleOfHaroerisGate) == 0x88);
+
+// ---------------------------------------------------------------------------------------------
+// CGameSJ_Roc (vftable 0xB07408, 11 slots, 0x74 bytes; ctor 0x675300, chunk 110): the schedule
+// job of the Roc top world. The start message carries the layer of the world.
+
+class CGameSJ_Roc : public IGame_ScheduleJob
+{
+public:
+    CGameSJ_Roc();                                                              // 0x675300 (chunk 110)
+
+    // CGameSJ_Roc::vf02 (0x675390): a new job (operator new 0x74), kept in m_pInstance (NULL
+    // when new fails). Returns it.
+    virtual IScheduleJob* CreateInstance();                                     // 2
+    // 0x675400 (folded with SR_ShardManager's IShard_ScheduleJob::DeleteInstance).
+    virtual void DeleteInstance()                                               // 3
+    {
+        NewSchedule::IScheduleJob* pInstance = m_pInstance;
+        if (pInstance)
+        {
+            delete pInstance;
+            m_pInstance = NULL;
+        }
+    }
+    virtual BOOL CanBegin() { return TRUE; }                                    // 4 (0x5ECFD0)
+    // CGameSJ_Roc::vf05 (0x679010): the Roc top world opens with the layer m_wLayer
+    // (CManager_D6A9F8::Open; g_pRocTopManager asserted), then the start log line and the
+    // schedule log; TRUE.
+    virtual BOOL OnBegin();                                                     // 5
+    virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
+    virtual void OnEnd(CDateTime& now);                                         // 7 (0x679170, chunk 110)
+    // CGameSJ_Roc::vf08 (0x6792D0): the WORD m_wLayer of the message (CMsg::Read, which pops
+    // it from the end when the message reads backwards); without a message the log
+    // "ScheduleJob : Msg is NULL - Start(State) %s(Define)" with the define of the info.
+    // Returns the read's / the log's al (1 here after the read).
+    virtual BOOL OnBeginMsg(CMsg* pMsg, DWORD dwArg2);                          // 8
+
+public:
+    WORD    m_wLayer;       // +70
+};
+
+C_ASSERT(sizeof(CGameSJ_Roc) == 0x74);
 
 // ---------------------------------------------------------------------------------------------
 // CGameSJ_SiegeRequestPeriod (vftable 0xB07378, 11 slots, 0x90 bytes; ctor 0x675000 __stdcall,

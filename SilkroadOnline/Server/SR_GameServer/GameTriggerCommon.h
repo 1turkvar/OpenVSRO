@@ -21,18 +21,25 @@ public:
     // sub_67D100 (__stdcall; the constructors of CGameTriggerAction / ...Condition / ...Event):
     // the members, then Clear (slot 1, called directly).
     CGameTriggerCommon();
-    // 0x67D2D0 (scalar deleting)
+    // CGameTriggerCommon::dtor (0x67D180; scalar deleting 0x67D2D0): Clear (called directly),
+    // then the strings.
     virtual ~CGameTriggerCommon();                                          // 0
-    // 0x67D220
+    // CGameTriggerCommon::vf01 (0x67D220): both strings cleared, the TIDs 0.
     virtual void Clear();                                                   // 1
-    // CGameTriggerCommon::vf02 (0x67D250, chunk 81): the code name and the object name of the
-    // common row and its four TIDs (each up to 0x100, else asserted and 0); 1. 0 for NULL.
+    // CGameTriggerCommon::vf02 (0x67D250): the code name and the object name of the common row
+    // and the low bytes of its four TIDs; 1. A TID above 0x100 is asserted, then 0 (the names
+    // are copied already). 0 for NULL.
     virtual int SetFromRef(const RefTriggerCommon* pRef);                   // 2
 
 public:
-    std::string     m_strName;      // +04
-    std::string     m_str20;        // +20
-    DWORD           m_dw3C;         // +3C the event type of an event (key of the event map)
+    std::string     m_strName;      // +04 CodeName128
+    std::string     m_str20;        // +20 ObjName128
+    union
+    {
+        BYTE        m_abTID[4];     // +3C the four TIDs of the common row
+        DWORD       m_dw3C;         // +3C as one DWORD: the event type of an event (key of the
+                                    //     event map)
+    };
 };
 
 C_ASSERT(FIELD_OFFSET(CGameTriggerCommon, m_str20) == 0x20);

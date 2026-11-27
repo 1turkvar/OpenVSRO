@@ -182,6 +182,214 @@ BOOL CSiegeFortress::CheckGuildMember(CGObjPC* pPC, WORD* pwError)
     return TRUE;
 }
 
+// sub_61D3D0: the MaxAdmission is read as an unsigned WORD, the slot results as unsigned. The
+// guild check reads the record's GuildID only (not TempGuildID). eax on the refusals: 0.
+int CSiegeFortress::CheckAdmission(CGObjPC* pPC, WORD* pwError)
+{
+    if (!pPC)
+        BSAssertFail();
+    if (GObj_Cast(pPC)->GetJobState() != 4)
+    {
+        *pwError = 0x1C1A;
+        return 0;
+    }
+    if (!GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
+        return 1;
+    WORD wWorldID = m_w10;
+    if (wWorldID == 0xFFFF)
+        BSAssertFail();
+    DWORD dwWorldLayer = MAKELONG(wWorldID, 1);
+    DWORD dwGuildID = pPC->GetGuildID();
+    if (!dwGuildID)
+    {
+        *pwError = 0x1C1C;
+        return 0;
+    }
+    if ((!AssertedRecord(m_pRecord)->GuildID || GetGuildID() != dwGuildID) &&
+        !FindRequest(dwGuildID))
+    {
+        *pwError = 0x1C1C;
+        return 0;
+    }
+    const RefSiegeFortress* pRef = GetRef();
+    BOOL bFull;
+    if ((GetOwnerGuild() && dwGuildID == GetOwnerGuild()->GetID()) || IsAllianceGuild(dwGuildID))
+    {
+        bFull = (DWORD)((WORD)pRef->MaxAdmission >> 1) <= (DWORD)CallWorldSlot40();
+    }
+    else
+    {
+        if (!GetSingleton_CGameWorldMgr()->GetSiegeWorldSlot41(dwWorldLayer))
+        {
+            *pwError = 0x1C1E;
+            return 0;
+        }
+        DWORD dwMax = (WORD)pRef->MaxAdmission;
+        if (GetGuildID())
+            dwMax >>= 1;
+        bFull = dwMax <= (DWORD)CallWorldSlot39();
+    }
+    if (bFull)
+    {
+        *pwError = 0x1C1B;
+        return 0;
+    }
+    return 1;
+}
+
+// sub_61D540. The stream asserts and throws when it is full (CByteStream::Write).
+void CSiegeFortress::WriteGuildInfo(CMsgStream* pStream, DWORD dwGuildID, DWORD* pdwOut)
+{
+    std::string strGuildName;
+    DWORD dwOwnerID;
+    if (AssertedRecord(m_pRecord)->TempGuildID)
+        dwOwnerID = (DWORD)AssertedRecord(m_pRecord)->TempGuildID;
+    else
+        dwOwnerID = (DWORD)AssertedRecord(m_pRecord)->GuildID;
+    CGuild* pGuild = NULL;
+    if (dwOwnerID)
+    {
+        pGuild = GetSingleton_CGuildManager()->FindGuild(dwOwnerID);
+        // BUG(GS-2810): the guild is not checked; an owner ID without a loaded guild crashes.
+        pGuild->GetName(strGuildName);                                  // sub_5D0E60
+    }
+    pStream->Write<DWORD>((DWORD)AssertedRecord(m_pRecord)->FortressID);
+    pStream->WriteString(strGuildName.c_str());
+    pStream->Write<DWORD>(dwOwnerID);
+    if (pGuild)
+    {
+        std::string strMaster;
+        if (pGuild->m_pMasterRecord)
+            strMaster.assign(pGuild->m_pMasterRecord->CharName, 0, std::string::npos);
+        const char* pszIntroduction = m_pRecord ? m_pRecord->Introduction.c_str() : NULL;
+        pStream->WriteString(strMaster.c_str());
+        pStream->WriteString(pszIntroduction);
+        pStream->Write<DWORD>((DWORD)pGuild->m_pRecord->CurCrestRev);
+        CAlliance* pAlliance = GetSingleton_CGuildManager()->FindAlliance(
+            pGuild->GetAllianceIDChecked());
+        if (pAlliance)
+        {
+            DWORD dwCrestRev = (DWORD)pAlliance->GetCurCrestRevChecked();
+            pStream->Write<DWORD>(pGuild->GetAllianceIDChecked());
+            pStream->Write<DWORD>(dwCrestRev);
+        }
+        else
+        {
+            pStream->Write<DWORD>(0);
+            pStream->Write<DWORD>(0);
+        }
+    }
+    else
+    {
+        pStream->WriteString(NULL);
+        pStream->WriteString(NULL);
+        pStream->Write<DWORD>(0);
+        pStream->Write<DWORD>(0);
+        pStream->Write<DWORD>(0);
+    }
+
+    WORD wWorldID = m_w10;
+    if (wWorldID == 0xFFFF)
+        BSAssertFail();
+    DWORD dwWorldLayer = MAKELONG(wWorldID, 1);
+    if (GetSingleton_CGameWorldMgr()->GetSiegeWorldSlot41(dwWorldLayer))
+    {
+        pStream->Write<BYTE>(0);
+    }
+    else
+    {
+        DWORD dwValue = GetSingleton_CGameWorldMgr()->GetSiegeWorldSlot42(dwWorldLayer);
+        pStream->Write<BYTE>(1);
+        pStream->Write<DWORD>(dwValue);
+    }
+    if (GetSingleton_CGameWorldMgr()->Sub5F89E0(dwWorldLayer))
+    {
+        pStream->Write<BYTE>(0);
+    }
+    else
+    {
+        DWORD dwValue = GetSingleton_CGameWorldMgr()->GetSiegeWorldSlot45(dwWorldLayer);
+        pStream->Write<BYTE>(1);
+        pStream->Write<DWORD>(dwValue);
+    }
+
+    if (!dwGuildID)
+        return;
+    if ((DWORD)AssertedRecord(m_pRecord)->GuildID == dwGuildID ||
+        (DWORD)AssertedRecord(m_pRecord)->TempGuildID == dwGuildID)
+    {
+        *pdwOut = (DWORD)AssertedRecord(m_pRecord)->FortressID;
+    }
+    else if (FindRequest(dwGuildID))
+    {
+        *pdwOut = GetFortressID();
+    }
+}
+
+namespace
+{
+
+// The body of sub_61DC20 / sub_61DE10 (the record asserted before each read). The seconds are
+// those from now to the FinishDate (sub_975530 with the finish date first), sign-extended.
+void SiegeFortress_WriteItemForgeInfo(SiegeFortressItemForge* pForge, CMsg* pMsg)
+{
+    if (!pForge)
+    {
+        BYTE byNone = 0;
+        pMsg->WriteBytes(&byNone, 1);
+        return;
+    }
+    __int64 nRemain = 0;
+    if (!pForge->m_pRecord)
+        BSAssertFail();
+    if (!pForge->GetRecord()->Finished)
+    {
+        CDateTime dtCurrent = CDateTime::GetCurrent();
+        short nYear = (short)dtCurrent.GetYear();
+        WORD wMonth = (WORD)dtCurrent.GetMonth();
+        WORD wDay = (WORD)dtCurrent.GetDay();
+        WORD wHour = (WORD)dtCurrent.GetHour();
+        WORD wMinute = (WORD)dtCurrent.GetMinute();
+        WORD wSecond = (WORD)dtCurrent.GetSecond();
+        if (!pForge->m_pRecord)
+            BSAssertFail();
+        const TIMESTAMP_STRUCT& tsFinish = pForge->GetRecord()->FinishDate;
+        CDateTime dtNow(nYear, wMonth, wDay, wHour, wMinute, wSecond);
+        CDateTime dtFinish(tsFinish.year, tsFinish.month, tsFinish.day, tsFinish.hour,
+                           tsFinish.minute, tsFinish.second);
+        nRemain = (__int64)(dtFinish - dtNow).GetTotalSeconds();
+    }
+    if (!pForge->m_pRecord)
+        BSAssertFail();
+    BYTE byFinished = pForge->GetRecord()->Finished;
+    if (!pForge->m_pRecord)
+        BSAssertFail();
+    DWORD dwAmount = (WORD)pForge->GetRecord()->Amount;
+    if (!pForge->m_pRecord)
+        BSAssertFail();
+    DWORD dwItemRefID = (DWORD)pForge->GetRecord()->ItemRefID;
+    BYTE byFound = 1;
+    pMsg->WriteBytes(&byFound, 1);
+    pMsg->WriteBytes(&dwItemRefID, 4);
+    pMsg->WriteBytes(&dwAmount, 2);
+    pMsg->WriteBytes(&byFinished, 1);
+    pMsg->WriteBytes(&nRemain, 8);
+}
+
+}  // namespace
+
+// sub_61DC20
+void CSiegeFortress::WriteItemForgeInfo0(CMsg* pMsg)
+{
+    SiegeFortress_WriteItemForgeInfo(FindItemForge(FALSE), pMsg);
+}
+
+// sub_61DE10: the twin of sub_61DC20 for the other kind.
+void CSiegeFortress::WriteItemForgeInfo1(CMsg* pMsg)
+{
+    SiegeFortress_WriteItemForgeInfo(FindItemForge(TRUE), pMsg);
+}
+
 // sub_61D980
 void CSiegeFortress::WriteHasOpenRequest(CMsg* pMsg)
 {

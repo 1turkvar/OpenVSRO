@@ -116,6 +116,7 @@ CDBTable* ShardDB_GetLogTable(int nIndex);
 // records its scrap items are built from (sub_865910, chunk 82). The game server derives
 // CGPackageItem (SR_GameServer\GPackageItem.h) and keeps the item objects.
 
+class CInstanceItem;
 struct RefPackageItem;
 struct RefRentItem;
 struct RefShopItemStockPeriod;
@@ -127,12 +128,15 @@ public:
     // sub_865670 (__stdcall): the vftable, an empty record list and map; the reference, the
     // owner, +18 and +1C cleared.
     CPackageItem();
-    // CPackageItem::dtor (0x865760, chunk 82; slot 0 0x8656F0): Clear, the map and the list.
+    // CPackageItem::dtor (0x865760; slot 0 0x8656F0): Clear (called directly), the map and the
+    // list.
     virtual ~CPackageItem();                                                // 0
-    // CPackageItem::vf01 (0x865D30, chunk 82): stores the owner (+08) and the reference (+04),
-    // then builds the records (sub_865910). 1.
+    // CPackageItem::vf01 (0x865D30): stores the owner (+08) and the reference (+04), then
+    // builds the records (BuildRecords). 1.
     virtual int Initialize(CShopApp* pOwner, const RefPackageItem* pRef);   // 1
-    // CPackageItem::vf02 (0x8657E0, chunk 82): the records back to their tables.
+    // CPackageItem::vf02 (0x8657E0): the item records back to instance table 4, the stock
+    // quantity record (+18) back to table 0x23 (both tables asserted to exist); +18 and +1C
+    // cleared.
     virtual void Clear();                                                   // 2
     // CPackageItem::vf03 (0x865E60, chunk 119): the price of *pwCount items (sub_865DF0).
     // pBuyer is the buying player (the game server passes a CGObjPC*; the base ignores it).
@@ -141,6 +145,19 @@ public:
     // sub_865E80 (package item in eax, RefItemID pushed; CGShop::BuyItem): the rent row of the
     // scrap item's RefItemID (m_mapRentItem), NULL for an empty map or an unknown ID.
     const RefRentItem* FindRentItem(DWORD dwRefItemID);                     // 0x865E80
+    // sub_865910 (__thiscall; Initialize): per scrap item of the reference (m_pRef asserted) a
+    // new record of instance table 4 (_Items; InitData) takes the scrap item's RefItemID,
+    // OptLevel, Variance, Data, MagParamNum and the first MagParamNum MagParams through the
+    // column setters (an ID64 is cleared), resolves its reference object (slot 9) and loses its
+    // dirty bits; it must pass CheckPetSummonScroll (else the build stops, asserted) and joins
+    // m_listRecord. A rent code (the scrap item's first parameter description, not "xxx" and
+    // not empty) with a _RefRentItem row puts the row into m_mapRentItem by the RefItemID.
+    void BuildRecords();                                                    // 0x865910
+    // sub_8658B0 (record in esi; BuildRecords): FALSE (asserted, message box "can't assign
+    // overlap count greater than 1 to pet summon scroll ! [cur overlap count: %d]") for an item
+    // of TypeID 3-2 without the bionic bit whose Data is not 0; TRUE otherwise. The reference
+    // object is asserted, then read.
+    static BOOL CheckPetSummonScroll(CInstanceItem* pItem);                 // 0x8658B0
 
 public:
     const RefPackageItem*       m_pRef;         // +04 the _RefPackageItem row
