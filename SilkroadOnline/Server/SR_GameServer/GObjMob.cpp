@@ -1,4 +1,5 @@
 #include "SR_GameServer/GObjMob.h"
+#include "SR_GameServer/GEventDaemon.h"        // CGEventDaemon::KillByName
 
 #include <math.h>
 #include <stdlib.h>
@@ -575,7 +576,7 @@ CGEventDaemon* CGObjMob::FindEventDaemon()
     if (m_strDaemonName.size() == 0)
         return NULL;
     std::string strName = GetDaemonName();
-    GetSingleton_D6A9AC();
+    GetSingleton_CEventDaemonMgr();
     return EventDaemon_FindByName(&strName);
 }
 
@@ -586,8 +587,8 @@ void CGObjMob::KillEventDaemon()
         return;
     EventDaemon_EndSpawn(pDaemon);
     std::string strName = GetDaemonName();
-    GetSingleton_D6A9AC();
-    EventDaemon_KillByName(&strName);
+    GetSingleton_CEventDaemonMgr();
+    CGEventDaemon::KillByName(&strName);
 }
 
 void CGObjMob::RegisterSummonedMobDeadHandler()

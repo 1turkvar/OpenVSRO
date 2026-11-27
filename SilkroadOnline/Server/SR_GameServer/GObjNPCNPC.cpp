@@ -754,7 +754,7 @@ __int64 CGObjNPCNPC::CalcSellPrice(CGItem* pItem, CGObjChar* pSeller, int nCount
                     void* pTrijob = (BYTE*)pSeller + 0x1FB4;            // CGObjPC's trijob block
                     if (pTrijob && TrijobBlock_GetType(pTrijob) == 1)
                     {
-                        TrijobBlock_SetTraderValue20(pTrijob, 0);
+                        static_cast<PC_TRIJOB_BLOCK*>(pTrijob)->SetSafeTradeStatus(0);
                         static_cast<CGObjPC*>(pSeller)->SendTrijobState(0x40);
                     }
                 }

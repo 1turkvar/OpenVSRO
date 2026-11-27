@@ -149,6 +149,30 @@ struct PC_TRIJOB_BLOCK
     // sub_60E060 / sub_60E080: the Level / the Exp of the trijob record.
     BYTE GetLevel();                                                        // 0x60E060
     int GetExp();                                                           // 0x60E080
+    // Chunk 86: the safe trade record of a trader (the trijob record asserted; for another job
+    // type or without the safe trade record "I'm Not Trader, My JID is %d !!!" is logged).
+    // sub_60E4D0 (block in eax; the state 0x34D5, the trade checks): the low byte of Status;
+    // 0 when not a trader.
+    BYTE GetSafeTradeStatus();                                              // 0x60E4D0
+    // sub_60E520 (block in eax, status pushed; formerly TrijobBlock_SetTraderValue20): Status
+    // (update group 2). al: a leftover (ignored).
+    void SetSafeTradeStatus(BYTE byStatus);                                 // 0x60E520
+    // sub_60E5A0 (block in eax, out in edi): LastSafeTrade; the local time when not a trader.
+    // eax: pOut.
+    TIMESTAMP_STRUCT* GetLastSafeTrade(TIMESTAMP_STRUCT* pOut);             // 0x60E5A0
+    // sub_60E630 (block in eax, time in edi): LastSafeTrade (update group 3).
+    void SetLastSafeTrade(const TIMESTAMP_STRUCT* pTime);                   // 0x60E630
+    // sub_60E450 (block in eax; no caller in the binary): for a trader (the safe trade record
+    // asserted) AbleCount becomes TRADE_SAFETY_NUM, or AbleCount + 1 when the setting is
+    // above it: 1. 0 for another job type or without the setting.
+    int UpdateSafeTradeAbleCount();                                         // 0x60E450
+    // sub_60E690 (object in eax; block, packet pushed; formerly TrijobBlock_Sub60E690; the
+    // select answer of CGObjPC sub_52B040): a NULL object asserts; for an NPC (slot 9) with the
+    // interaction 12 and a trader block: TRADE_SAFETY_OPTION (0xFF without the setting) as
+    // BYTE; with option 0 a LastSafeTrade of another day clears AbleCount, becomes today
+    // 00:00:00 (the fraction stays) and the owner backs up (slot 157: 0x400, 0); then
+    // TRADE_SAFETY_NUM (0 without) and AbleCount as BYTEs. al: a leftover (ignored).
+    void WriteSafeTradeState(CGObjChar* pTarget, CMsg* pMsg);               // 0x60E690
 
     CGObjPC*                        m_pOwner;       // +00
     CInstanceCharTrijob*            m_pTrijob;      // +04

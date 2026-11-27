@@ -402,6 +402,23 @@ public:
     // into the map +0x20 ("LoadTrainingCamp Data Failed!! TrainingCampID[%d]" without the
     // record). The camp is not checked after slot 4.
     void OnCampCreated(CMsg* pMsg);
+    // sub_5E0790 (kind 2, __thiscall packet, manager pushed): camp ID (forward only), then a new
+    // member record from the packet (sub_5E2E10; the record table 0x17 of the shard), its buffs
+    // from the DB unless it is a mentor, AddMemberAndNotify and the CharID into the map +0x20
+    // (AddCampByChar). An unknown camp skips the packet.
+    void OnMemberAddedMsg(CMsg* pMsg);
+    // sub_5E0A30 (kind 21, __thiscall packet, manager pushed): camp ID (Read), the member as
+    // OnMemberAddedMsg (the map insert inline); its online player (by CharID) gets the camp
+    // (AttachPC), 0x3C80 {10, 1, the camp (slot 4, mask 0xFF)}, its relations are updated
+    // (CTrainingCamp::OnMemberMoved) and the char log 106 (camp ID). Nothing for an unknown camp.
+    void OnMemberJoinedMsg(CMsg* pMsg);
+    // sub_5E0190 (packet in eax, manager in ecx; CGame's 0x3C80): the kind BYTE: 0 OnCampCreated,
+    // 1 OnCampDisbanded, 2 OnMemberAddedMsg, 3 OnMemberDeletedMsg, 4 OnMemberGraduatedMsg,
+    // 5 OnMemberValueChanged, 6 OnChat, 7 OnCommentChanged, 8 Reload ("TrainingCamp Information
+    // Reloaded!!" when it returns 1), 9 OnMemberNameUpdated, 11 PostHonorRankQuery,
+    // 13 OnMemberPosition, 20 OnRequestAnswer, 21 OnMemberJoinedMsg; another kind asserts. The
+    // rest of the packet is skipped afterwards.
+    void OnShardMsg(CMsg* pMsg);
 
 public:
     DWORD                   m_dw10;             // +10
@@ -555,6 +572,10 @@ public:
 
     // CVoteResult::vf00 (0x5E76A0) Provided by chunk 46
     virtual void Release();                                                 // 0
+    // sub_5E7670 (pointer in esi; CVote::ClearResults, CVote::OnBallot): a ballot in use is
+    // cleared (vote ID, CharID 0, choice 0xFF) and goes back to the pool; the pointer becomes
+    // NULL. eax: the Free's result or the ballot (ignored).
+    static void FreePtr(CVoteResult*& pResult);
     // vector deleting dtor 0x5EA2E0
     virtual ~CVoteResult() {}                                               // 1
 

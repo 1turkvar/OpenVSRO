@@ -267,7 +267,7 @@ void CGObjPC::UpdateTraderState(int nMode, BYTE byFlag)
     SendTraderState(pPC, byValue);
     if (byValue != 1 && pPC)
     {
-        TrijobBlock_SetTraderValue20(&pPC->m_Trijob, 0);
+        pPC->m_Trijob.SetSafeTradeStatus(0);
         pPC->SendTrijobState(0x40);
     }
 }
@@ -1401,7 +1401,7 @@ WORD CGObjPC::StorageOp_PickItem(STORAGE_UPDATE* pUpdate)
             return 0x186E;
         if (pItem->IsSpecialtyType2())
         {
-            TrijobBlock_SetTraderValue20(&m_Trijob, 0);
+            m_Trijob.SetSafeTradeStatus(0);
             SendTrijobState(0x40);
         }
     }

@@ -48,7 +48,7 @@ struct Caravan
 // 0xD15458: the pool (its dynamic initializer comes with a later chunk).
 extern CChunkAllocatorST<Caravan> g_CaravanPool;
 
-// 0xCC3FC8: the caravans by game ID (its dynamic initializer comes with a later chunk).
+// 0xCC3FC8: the caravans by game ID (dynamic initializer sub_60C550, TrijobMgr.cpp).
 extern std::map<DWORD, Caravan*> g_mapCaravan;
 
 // The trade scale limits (0xC826C0: 0, then TRADESCALE1 .. 5_AMOUNT_MAX) and TRADE_MON_FACTOR

@@ -160,11 +160,17 @@ public:
     // event entry of the index (vector +84, checked): kind bit 0 with nA < nB, kind bit 1 with
     // nA > nB dispatch it (sub_98AC00); else 0. Provided by chunk 106 (C49 pending row).
     DWORD DispatchEdgeEvent(BYTE byIndex, BYTE byKind, int nA, int nB);    // 0x9B4CD0
+    // sub_9BA0E0 (__cdecl mesh, vector, index; edge in ecx; the builder, chunk 106): FALSE when
+    // an edge of m_avecEdge other than the one at (nVector, nIndex) has the same two corners as
+    // pEdge, in either direction (each squared distance, stored as float, below 0.0001); else
+    // TRUE. The elements are read through at() (out_of_range for a bad iterator).
+    BOOL IsEdgeUnique(const SNavBuildRecord3C* pEdge, int nVector, int nIndex);
 
 public:
-    // +14 .. +43: a vector and an array of two vectors (the constructor's eh vector iterator,
-    // 0x10 each); their element types come with chunk 106.
-    BYTE                        m_ab14[0x30];       // +14
+    // +14: a vector (its element type comes with chunk 106); +24: an array of two edge vectors
+    // (the constructor's eh vector iterator; IsEdgeUnique walks both).
+    BYTE                        m_ab14[0x10];       // +14
+    std::vector<SNavBuildRecord3C> m_avecEdge[2];   // +24
     std::vector<CRTNavCellTri>  m_vecCell;          // +44
     float                       m_fGridOriginX;     // +54 the grid (100-unit cells)
     float                       m_fGridOriginZ;     // +58
@@ -179,6 +185,7 @@ public:
     DWORD                       m_dwFlags98;        // +98 bit 3: FindEdgeCross flag 0x100
 };
 
+C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_avecEdge) == 0x24);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_vecCell) == 0x44);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_vecGrid) == 0x64);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_dwFlags98) == 0x98);

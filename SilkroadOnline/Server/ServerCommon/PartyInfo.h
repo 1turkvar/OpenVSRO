@@ -156,6 +156,9 @@ struct sPartyMatchEntryData
     // sub_470E70 (SR_GameServer; entry in ecx, packet in eax): ID, party ID, type, purpose,
     // levels, title (the mirror of PartyMatchEntry_ReadFromMsg).
     void WriteToMsg(CMsg* pMsg) const;
+    // PartyMatchEntry_ReadFromMsg (SR_ShardManager 0x455970, SR_GameServer 0x5c2e10): ID,
+    // party ID, type, purpose, levels, title.
+    void ReadFromMsg(CMsg* pMsg);
 
     DWORD       m_dwID;             // +0x00
     DWORD       m_dwPartyID;        // +0x04
@@ -168,3 +171,10 @@ struct sPartyMatchEntryData
 
 C_ASSERT(FIELD_OFFSET(sPartyMatchEntryData, m_strTitle) == 0x0C);
 C_ASSERT(sizeof(sPartyMatchEntryData) == 0x28);
+
+// PartyMemberInfo::Copy (SR_ShardManager 0x44df70, SR_GameServer 0x5bf740): every value and
+// both names.
+void PartyMemberInfo_Copy(sPartyMemberInfo* pDest, const sPartyMemberInfo* pSrc);
+// PartyMatch_IsJoinAllowed (SR_ShardManager 0x44f7f0, SR_GameServer 0x5bf240): whether a
+// request of type byType may join an entry of purpose byPurpose (another type asserts).
+BOOL PartyMatch_IsJoinAllowed(BYTE byType, BYTE byPurpose);

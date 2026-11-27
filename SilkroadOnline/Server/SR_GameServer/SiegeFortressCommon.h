@@ -20,6 +20,7 @@ class CGObj;
 
 class CGObjChar;
 
+class CByteStream;
 class CGObjPC;
 
 class CGObjSiegeObject;
@@ -654,6 +655,20 @@ public:
     // manager asserted), then PostSiegeFinished(TRUE) ("Failed Siege End[ApplySiegeFinished]"
     // when it fails). al: a leftover (the callers ignore it).
     void ApplySiegeFinished();                                              // 0x61F1E0
+
+    // Chunk 86: the fortress parts of a stream (the owner's state blocks; a full stream asserts
+    // and throws int 0, CByteStream::Write).
+    // sub_61FF80 (stream in eax, fortress in ecx): BYTE 16, the FortressID (record asserted),
+    // the count of m_map94 (BYTE) and its keys. eax: a leftover (ignored).
+    void WriteGuildListToStream(CByteStream* pStream);                      // 0x61FF80
+    // sub_620090 (fortress in eax, player in edi, stream pushed): for a player of the owner
+    // guild: BYTE 18, the FortressID and NPCHired (BYTE): 1. 0 without the player, an owner
+    // guild or a guild of the player, or for another guild.
+    int WriteOwnerStateToStream(CGObjPC* pPC, CByteStream* pStream);        // 0x620090
+    // sub_620110 (player in ecx, fortress in edi, stream pushed): the battle record of the
+    // player's CharID (the low half of slot 224): BYTE 17, the FortressID, KillCount and
+    // KilledCount (the records asserted): 1; 0 without one.
+    int WriteBattleRecordToStream(CGObjPC* pPC, CByteStream* pStream);      // 0x620110
 
 protected:
     DWORD                   m_dw78;         // +78

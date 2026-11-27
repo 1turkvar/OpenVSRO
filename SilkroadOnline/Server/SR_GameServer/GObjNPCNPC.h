@@ -256,10 +256,7 @@ C_ASSERT(sizeof(CGObjNPCNPC) == 0x1D34);
 // Provided by later parts (the quotations, GS30b; sub_4CC5A0 CInstanceQuot::SetCurStockAmount is
 // in GameRefDataLookup2.h).
 
-// sub_60E520 (trijob block in eax, BYTE pushed; sub_4C8D10, sub_51A960): for a trader (type 1)
-// the BYTE column +0x20 of the trijob record (+0x08, group 2); "I'm Not Trader" is logged for
-// another type. Asserts without the player (+0x04).
-void TrijobBlock_SetTraderValue20(void* pBlock, BYTE byValue);
+// sub_60E520: PC_TRIJOB_BLOCK::SetSafeTradeStatus (GObjPC.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS35 (CGObjPC) and the siege parts (the NPC requests, GS30b).

@@ -63,7 +63,10 @@ struct sTargetHitResult;
 
 }  // namespace Skill
 
-struct SKILL_PARAM_STATUS;
+namespace Skill
+{
+struct sAfterEngageSkillActor;     // the recovery parameters of an active skill
+}  // namespace Skill
 
 struct sGCharAbnormalStatus;
 
@@ -158,7 +161,7 @@ public:
     // move angle (slot 300 with 1). eax: the slot's result; no caller reads it.
     void UpdateCast();
     // sub_59BB80 (__stdcall; CGObjChar::UpdateStates): the recovery parameters (+0x274) run out
-    // or apply (SKILL_PARAM_STATUS::Update), the damage return blocks (+0x280) hit the owner (a
+    // or apply (sAfterEngageSkillActor::Update), the damage return blocks (+0x280) hit the owner (a
     // riding player's cart / vehicle / pet takes them), the returned hits (+0x28C) give their
     // abnormal states, the buffs (+0x268) run event 2 (a 'skc' bit 0 buff of a moving owner
     // ends first); last the ended actions are sent. eax 0; the caller ignores it.
@@ -377,7 +380,7 @@ public:
     // (sub_59A9D0, SkillBlock_LearnDefaultSkills of GObjNPC.h, is another function.)
     void ResetDefaultSkills(CGObjChar* pChar);
     // sub_59EC10 / sub_59EC50 (block in eax, value pushed): push_back to +0x274 / +0x280.
-    void AddParamStatus(SKILL_PARAM_STATUS* pStatus);
+    void AddParamStatus(Skill::sAfterEngageSkillActor* pStatus);
     void AddDamageReturn(Skill::sDamageReturnData* pData);
     // sub_5A02E0 (skill in eax, block pushed): the five parameters at +0x388 of the skill (up to
     // the first NULL) go into the map +0x240 by their first DWORD. eax: a leftover.
@@ -528,7 +531,7 @@ public:
                                                                 //      +0x20 the level)
     stdext::hash_map<DWORD, const DWORD*> m_mapParam;           // +240 the active parameters
     ActionList                          m_listBuff;             // +268
-    std::list<SKILL_PARAM_STATUS*>      m_listParamStatus;      // +274
+    std::list<Skill::sAfterEngageSkillActor*>      m_listParamStatus;      // +274
     std::list<Skill::sDamageReturnData*> m_listDamageReturn;    // +280 (Update)
     std::list<Skill::sTargetHitResult*> m_listReturnedHit;      // +28C
     std::vector<DWORD>                  m_vecEndedActionID;     // +298 (SendEndedActions)
@@ -581,7 +584,7 @@ BYTE SkillData_IsOverlap29Or35(const CSkillData* pSkill, const CSkillData* pOthe
 
 // sub_596960 (action in eax, character pushed): an action whose skill has one of the parameters
 // +0x338 .. +0x344 (each only when its +0x0C is not 2), +0x348 .. +0x350 or +0x364 gives the
-// character's block a SKILL_PARAM_STATUS (the skill, the eight parameter pointers, the tick).
+// character's block an sAfterEngageSkillActor (the skill, the eight parameter pointers, the tick).
 // eax: a leftover; the callers ignore it.
 void SkillAction_AddParamStatus(CSkillAction* pAction, CGObjChar* pChar);
 
@@ -728,13 +731,19 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
 
 class CGObjChar;
 
-// The recovery parameters of an active skill (pool 0xCE27B8, sub_5A9BC0; the type's name and its
-// slot 0 are not known): SkillAction_AddParamStatus fills it, the list +0x274 of the skill block
-// keeps it.
-struct SKILL_PARAM_STATUS
+namespace Skill
 {
-    SKILL_PARAM_STATUS() : byInUse(0) {}
-    virtual void Release();                     // 0 Provided by a later chunk
+
+// Skill::sAfterEngageSkillActor (vftable 0xAFE348, 0x34 bytes; pool 0xCE27B8, its array ctor
+// 0x5B0210, New sub_5A9BC0, Delete sub_5A9BF0): the recovery parameters of an active skill.
+// SkillAction_AddParamStatus fills it, the list +0x274 of the skill block keeps it.
+struct sAfterEngageSkillActor
+{
+    sAfterEngageSkillActor() : byInUse(0) {}
+    // Skill::sAfterEngageSkillActor::vf00 (0x5A9C10): a block in use goes back to
+    // g_SkillParamStatusPool; else "why do you about to delete already deleted !!!
+    // [sAfterEngageSkillActor]" and an assert.
+    virtual void Release();                     // 0
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
@@ -752,7 +761,10 @@ struct SKILL_PARAM_STATUS
     BOOL Update(CGObjChar* pChar);
 };
 
-C_ASSERT(FIELD_OFFSET(SKILL_PARAM_STATUS, apParam) == 0x14);
+C_ASSERT(FIELD_OFFSET(sAfterEngageSkillActor, apParam) == 0x14);
+C_ASSERT(sizeof(sAfterEngageSkillActor) == 0x34);
+
+}  // namespace Skill
 
 class CGObjChar;
 

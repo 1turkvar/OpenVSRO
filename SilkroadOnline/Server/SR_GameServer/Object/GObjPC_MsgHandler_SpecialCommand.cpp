@@ -28,7 +28,8 @@
 #include "SR_GameServer/GItemExpendable.h"
 #include "SR_GameServer/GObj.h"                // CGObjPC::GetPartyID
 #include "SR_GameServer/GObjChar.h"
-#include "SR_GameServer/GObjMob.h"             // GetSingleton_D6A9AC
+#include "SR_GameServer/GObjMob.h"             // GetSingleton_CEventDaemonMgr
+#include "SR_GameServer/GEventDaemon.h"        // CEventDaemonMgr
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPC_COSManager.h"   // RefDataMap238_Find
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"        // CGuildManager::FindGuildByName
@@ -919,8 +920,8 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         {
             GOBJ_POSITION pos;
             DWORD dwWorldLayer = *(const DWORD*)GetWorldID(&pos);
-            bRegistered = EventDaemonMgr_CheckEventJobValidity(pJob, GetSingleton_D6A9AC(),
-                                                               dwWorldLayer);
+            bRegistered = GetSingleton_CEventDaemonMgr()->CheckEventJobValidityWrap(pJob,
+                                                                                   dwWorldLayer);
         }
         if (bRegistered)
         {
@@ -938,7 +939,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
     {
         std::string strName;
         *pMsg >> strName;
-        EventDaemonMgr_UnregisterJob(GetSingleton_D6A9AC(), strName);
+        GetSingleton_CEventDaemonMgr()->UnregisterJob(strName);
         GMFormat(szLog, GM_LOG_SIZE, "EventDaemon Unregistered: [%s]", strName.c_str());
         WriteResult(pAck, 1, wCommand);
         break;

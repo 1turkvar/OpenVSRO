@@ -10,7 +10,6 @@ class CGObjPC;
 
 class CMsg;
 
-class CManager_D6A9AC;
 
 class CGameWorldMgr;
 
@@ -25,13 +24,8 @@ class CGameWorldMgr;
 
 class ED_Job;
 
-// CEventDaemonMgr::CheckEventJobValidity_wrap (job in eax; manager, world / layer pushed): the
-// job is registered; FALSE when it is not valid.
-BOOL EventDaemonMgr_CheckEventJobValidity(ED_Job* pJob, CManager_D6A9AC* pMgr,
-                                          DWORD dwWorldLayer);
-
-// sub_6120D0 (manager, name by value): the job of the name is unregistered.
-void EventDaemonMgr_UnregisterJob(CManager_D6A9AC* pMgr, std::string strName);
+// CEventDaemonMgr::CheckEventJobValidity_wrap / sub_6120D0: CEventDaemonMgr::
+// CheckEventJobValidityWrap / UnregisterJob (GEventDaemon.h).
 // sub_5F7520 (player in edi, key in esi, manager in ebx): the player enters the instance of
 // the key; 1 on success.
 // CGameWorldMgr::Sub5F7520: GameWorldMgr.h.

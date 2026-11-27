@@ -7,8 +7,10 @@
 #include <string>
 #include <vector>
 
+#include "BSLib/BSDebug.h"
 #include "BSLib/ChunkAllocator.h"
 #include "EngineCommon/EngineMath.h"             // Vector3
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/GSkillObject.h"    // SKILLOBJ_TARGET
 #include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/sTargetHitResult.h"
@@ -47,7 +49,7 @@ inline BYTE& Data_InUse(void* pData)
 struct sSkillMastery
 {
     sSkillMastery();                            // Provided by chunk 24 (the pool's array ctor)
-    virtual void Release();                     // 0 Provided by chunk 86
+    virtual void Release();                     // 0 (0x599E80)
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
@@ -63,7 +65,7 @@ C_ASSERT(sizeof(sSkillMastery) == 0x14);
 struct sSkill
 {
     sSkill();                                   // Provided by chunk 24 (the pool's array ctor)
-    virtual void Release();                     // 0 Provided by chunk 86
+    virtual void Release();                     // 0 (0x599EE0)
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
@@ -88,21 +90,21 @@ struct sHealData;
 // with chunks 24 / 25 / 81. Slots 0: 0x5AA360 / 0x5AA3C0 / 0x5AA420 / 0x5AA080.
 struct sProtectionWallData
 {
-    virtual void Release();                     // 0 Provided by chunk 45
+    virtual void Release();                     // 0 (0x5AA360)
 
     BYTE            byInUse;        // +04
 };
 
 struct sBuffOnOffData
 {
-    virtual void Release();                     // 0 Provided by chunk 45
+    virtual void Release();                     // 0 (0x5AA3C0)
 
     BYTE            byInUse;        // +04
 };
 
 struct sHawkAttackData
 {
-    virtual void Release();                     // 0 Provided by chunk 45
+    virtual void Release();                     // 0 (0x5AA420)
 
     BYTE            byInUse;        // +04
 };
@@ -319,7 +321,7 @@ C_ASSERT(sizeof(sMoveResult) == 0x14);
 struct sBowShotResult
 {
     sBowShotResult();                           // Provided by chunk 25 (the pool's array ctor)
-    virtual void Release();                     // 0 Provided by chunk 86
+    virtual void Release();                     // 0 (0x5AA300)
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
@@ -336,7 +338,7 @@ struct sAbnormalStatus;     // GCharAbnormalStatusMgr.h
 struct sHealData
 {
     sHealData();                                // Provided by chunk 24 (the pool's array ctor)
-    virtual void Release();                     // 0 Provided by chunk 45
+    virtual void Release();                     // 0 (0x5A9E30)
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
@@ -350,7 +352,7 @@ struct sHealData
 // neutral names; the size is not checked here.
 struct sTargetHitResult
 {
-    sTargetHitResult();                         // Provided by chunk 24 (the pool's array ctor)
+    sTargetHitResult();                         // sub_5A97D0
     virtual void Release();                     // 0 Provided by chunk 45
 
     // sub_597950 (the list +0x64 in ebx): a new abnormal status (SkillAbnormalStatus_New) at
@@ -424,7 +426,7 @@ C_ASSERT(FIELD_OFFSET(sTargetHitResult, pPartySplit) == 0x78);
 // the parameter block +0x50 (sub_585730 writes it). The size is not checked here.
 struct sHitResult
 {
-    sHitResult();                               // Provided by chunk 24 (the pool's array ctor)
+    sHitResult();                               // sub_5A99C0
     virtual void Release();                     // 0 Provided by chunk 45
 
     // sub_597A00 (the list +8 in ebx): a new target hit result (SkillTargetHitResult_New) at
@@ -477,7 +479,7 @@ extern CChunkAllocatorST<Skill::sMoveResult>         g_SkillMoveResultPool;     
 
 extern CChunkAllocatorST<Skill::sBowShotResult>       g_SkillBowShotResultPool;   // 0xCE2CF8
 
-extern CChunkAllocatorST<SKILL_PARAM_STATUS>          g_SkillParamStatusPool;     // 0xCE27B8
+extern CChunkAllocatorST<Skill::sAfterEngageSkillActor> g_SkillParamStatusPool;    // 0xCE27B8
 
 // Chunk 59: the pools of the parameter block and of its blocks (the Free addresses read with
 // rizin). Defined in chunk 60 with the arguments of their dynamic initializers
@@ -491,6 +493,24 @@ extern CChunkAllocatorST<Skill::sProtectionWallData>  g_SkillProtectionWallDataP
 extern CChunkAllocatorST<Skill::sBuffOnOffData>       g_SkillBuffOnOffDataPool;   // 0xCE2DB8
 
 extern CChunkAllocatorST<Skill::sHawkAttackData>      g_SkillHawkAttackDataPool;  // 0xCE2E18
+
+// The slot 0 (Release) of a block: a block in use goes back to its pool (the Free is a tail
+// jump); else "why do you about to delete already deleted !!! [<name>]" and an assert. eax (the
+// Free's or the assert's) is not read by the callers.
+template <class T>
+inline void SkillData_Release(CChunkAllocatorST<T>& pool, T* pData, const char* pszName)
+{
+    if (Skill::Data_InUse(pData))
+    {
+        Skill::Data_InUse(pData) = 0;
+        pool.Free(pData);
+    }
+    else
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]", pszName);
+        BSAssertFail();
+    }
+}
 
 // ---------------------------------------------------------------------------------------------
 // New / Delete (eax: the block; the Delete helpers leave the eax of the Free or the block)
@@ -547,11 +567,11 @@ void SkillAbnormalStatus_Delete(Skill::sAbnormalStatus** ppStatus);
 
 // sub_5A9BC0 (__thiscall; ecx not used): a recovery parameter block, its DWORDs +08 .. +1C and
 // +24 .. +30 cleared (+20 is left as it is).
-SKILL_PARAM_STATUS* SkillParamStatus_New();
+Skill::sAfterEngageSkillActor* SkillParamStatus_New();
 
 // sub_5A9BF0 (pointer in esi): the recovery parameter block back to its pool (0xCE27B8) while
 // in use, the pointer NULL.
-void SkillParamStatus_Delete(SKILL_PARAM_STATUS** ppData);
+void SkillParamStatus_Delete(Skill::sAfterEngageSkillActor** ppData);
 
 // sub_5AA330 / sub_5AA390 / sub_5AA3F0 (one template body with 0x5E3400; Provided by chunk 24 /
 // 25 with their pools): a Skill::sProtectionWallData / sBuffOnOffData / sHawkAttackData block

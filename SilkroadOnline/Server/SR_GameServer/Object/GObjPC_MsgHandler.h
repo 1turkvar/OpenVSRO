@@ -220,15 +220,8 @@ class CMsg;
 // Each is the only callee of its request handler.
 
 // sub_5D7620 (player in ecx, name in ebx): CMessenger::RequestAddFriend (Messenger.h).
-// sub_5D77D0 (player in eax, value in esi)
-WORD MessengerMgr_Sub5D77D0(CGObjPC* pPC, DWORD dwValue);
-
-// sub_5D7890 (player in ecx, the first name in edx, the second in eax)
-WORD MessengerMgr_Sub5D7890(CGObjPC* pPC, const std::string* pName1, const std::string* pName2);
-
-// sub_5D7900 (names in eax; player, text pushed): the guild mail.
-WORD MessengerMgr_SendGuildMail(std::vector<std::string>* pNames, CGObjPC* pPC,
-                                const std::string* pText);
+// sub_5D77D0 / sub_5D7890 / sub_5D7900: CMessengerMgr::RequestRemoveFriend / RequestSendMemo /
+// SendGuildMail (MessengerMgr.h).
 
 // sub_5D79C0 / sub_5D7A90: CMessengerMgr::ReadMemo / DeleteMemo (MessengerMgr.h).
 

@@ -217,7 +217,7 @@ void Skill::sSkillPreEngageData::Write(CMsg* pMsg)
 }
 
 // sub_5A9BF0
-void SkillParamStatus_Delete(SKILL_PARAM_STATUS** ppData)
+void SkillParamStatus_Delete(Skill::sAfterEngageSkillActor** ppData)
 {
     SkillData_Delete(g_SkillParamStatusPool, ppData);
 }
@@ -245,9 +245,9 @@ void SkillTargetHitResult_Delete(Skill::sTargetHitResult** ppResult)
 }
 
 // sub_5A9BC0
-SKILL_PARAM_STATUS* SkillParamStatus_New()
+Skill::sAfterEngageSkillActor* SkillParamStatus_New()
 {
-    SKILL_PARAM_STATUS* pData = g_SkillParamStatusPool.Alloc();
+    Skill::sAfterEngageSkillActor* pData = g_SkillParamStatusPool.Alloc();
     pData->dwTick = 0;
     pData->pSkill = NULL;
     pData->dw10 = 0;
@@ -389,6 +389,56 @@ void Skill::sStoneData::Release()
         LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]", "sStoneData");
         BSAssertFail();
     }
+}
+
+// sub_5A97D0: the vftable, the two lists, then the in-use byte.
+Skill::sTargetHitResult::sTargetHitResult()
+{
+    byInUse = 0;
+}
+
+// sub_5A99C0: the vftable, the list +8, then the in-use byte.
+Skill::sHitResult::sHitResult()
+{
+    byInUse = 0;
+}
+
+// Chunks 85 / 86: the slot 0 of the other blocks (SkillData_Release, SkillData.h).
+
+// Skill::sAfterEngageSkillActor::vf00 (0x5A9C10)
+void Skill::sAfterEngageSkillActor::Release()
+{
+    SkillData_Release(g_SkillParamStatusPool, this, "sAfterEngageSkillActor");
+}
+
+// Skill::sHealData::vf00 (0x5A9E30)
+void Skill::sHealData::Release()
+{
+    SkillData_Release(g_SkillHealDataPool, this, "sHealData");
+}
+
+// Skill::sBowShotResult::vf00 (0x5AA300)
+void Skill::sBowShotResult::Release()
+{
+    SkillData_Release(g_SkillBowShotResultPool, this, "sBowShotResult");
+}
+
+// Skill::sProtectionWallData::vf00 (0x5AA360)
+void Skill::sProtectionWallData::Release()
+{
+    SkillData_Release(g_SkillProtectionWallDataPool, this, "sProtectionWallData");
+}
+
+// Skill::sBuffOnOffData::vf00 (0x5AA3C0)
+void Skill::sBuffOnOffData::Release()
+{
+    SkillData_Release(g_SkillBuffOnOffDataPool, this, "sBuffOnOffData");
+}
+
+// Skill::sHawkAttackData::vf00 (0x5AA420)
+void Skill::sHawkAttackData::Release()
+{
+    SkillData_Release(g_SkillHawkAttackDataPool, this, "sHawkAttackData");
 }
 
 // sub_5AA060 (pointer in esi)

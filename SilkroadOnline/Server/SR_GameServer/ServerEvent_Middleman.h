@@ -3,6 +3,7 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <map>
+#include <set>
 
 #include "BSLib/ChunkAllocator.h"
 
@@ -82,7 +83,10 @@ public:
     void SendServerEventDataForEnterGame(CGObjPC* pPC);
     void SendServerEventRemainRewardTimeForEnterGame(CGObjPC* pPC);
 
-    // sub_66F880 (middleman in eax, target pushed): the target is in m_map10 (finished; the
+    // sub_66EF20 (middleman in eax, target pushed; the shard manager's detecting answer): 0 when
+    // the target is already finished, else it joins m_setFinished: 1.
+    int SetTargetFinished(DWORD dwTarget);                                  // 0x66EF20
+    // sub_66F880 (middleman in eax, target pushed): the target is in m_setFinished (finished; the
     // shard manager's CServerEventMgr::OnDetectingNotify skips those).
     BOOL IsTargetFinished(DWORD dwTarget);                                  // 0x66F880
     // sub_66F8C0 / sub_66F940 (__stdcall middleman, target, value(s); the quest scripts): unless
@@ -145,7 +149,7 @@ public:
 public:
     // +0x00 vftable 0xB06C0C
     EventDataMap            m_mapEventData;         // +04 by server event ID
-    std::map<DWORD, DWORD>  m_map10;                // +10 the finished targets (sub_426FE0; stand-in type)
+    std::set<DWORD>         m_setFinished;          // +10 the finished targets (insert sub_48F310)
     RemainRewardTimeMap     m_mapRemainRewardTime;  // +1C by reward ID
 };
 

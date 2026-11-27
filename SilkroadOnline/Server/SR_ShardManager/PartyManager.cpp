@@ -48,42 +48,6 @@ BOOL CParty::IsCompatibleType(BYTE byType, BYTE byOther)
     }
 }
 
-BOOL PartyMatch_IsJoinAllowed(BYTE byType, BYTE byPurpose)
-{
-    switch (byType)
-    {
-    case 1:
-    case 3:
-        return byPurpose == 2;
-    case 2:
-        return byPurpose == 3;
-    case 4:
-        return byPurpose != 2 && byPurpose != 3;
-    default:
-        BSAssertFail();
-        return FALSE;
-    }
-}
-
-void PartyMemberInfo_Copy(sPartyMemberInfo* pDest, const sPartyMemberInfo* pSrc)
-{
-    pDest->m_dwID = pSrc->m_dwID;
-    pDest->m_strName.assign(pSrc->m_strName, 0, std::string::npos);
-    pDest->m_strGuildName.assign(pSrc->m_strGuildName, 0, std::string::npos);
-    pDest->m_dwRefObjID = pSrc->m_dwRefObjID;
-    pDest->m_bLevel = pSrc->m_bLevel;
-    pDest->m_bPartyType = pSrc->m_bPartyType;
-    pDest->m_bHPMP = pSrc->m_bHPMP;
-    pDest->m_wRegion = pSrc->m_wRegion;
-    pDest->m_dwX = pSrc->m_dwX;
-    pDest->m_dwY = pSrc->m_dwY;
-    pDest->m_dwZ = pSrc->m_dwZ;
-    pDest->m_dwAngle = pSrc->m_dwAngle;
-    pDest->m_dwMastery1 = pSrc->m_dwMastery1;
-    pDest->m_dwMastery2 = pSrc->m_dwMastery2;
-    pDest->m_dwPartyID = pSrc->m_dwPartyID;
-}
-
 // ---------------------------------------------------------------------------------------------
 // Party
 
@@ -890,12 +854,6 @@ BYTE PartyMatchJoinRequest_ReadFromMsg(CMsg* pMsg, sPartyInfo* pInfo)
 {
     *pMsg >> pInfo->m_dwPartyID >> pInfo->m_dw04 >> pInfo->m_dw08 >> pInfo->m_bSetting;
     return pInfo->m_Member.Read(pMsg);
-}
-
-void PartyMatchEntry::ReadFromMsg(CMsg* pMsg)
-{
-    *pMsg >> m_dwID >> m_dwPartyID >> m_byPartyType >> m_byPurpose >> m_byMinLevel
-          >> m_byMaxLevel >> m_strTitle;
 }
 
 void CPartyManager::ExpireMatchEntries()

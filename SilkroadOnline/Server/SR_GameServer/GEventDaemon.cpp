@@ -3,6 +3,8 @@
 #include <vector>
 
 #include "BSLib/BSDebug.h"
+#include "BSLib/DB/Database.h"
+#include "ServerCommon/ShardDB.h"
 #include "BSLib/Util/TimeSpan.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
@@ -174,4 +176,85 @@ int CGEventDaemon::InitTickCount(const ED_Job* pJob)
     int nCount = nSeconds / nPeriod;
     m_dwTickCount = nCount;
     return nCount;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 86
+
+// sub_612240
+void CGEventDaemon::KillByName(const std::string* pName)
+{
+    for (CClassLink<CGEventDaemon>* pLink = CClassLink<CGEventDaemon>::IterFirst(); pLink;
+         pLink = CClassLink<CGEventDaemon>::IterNext())
+    {
+        CGEventDaemon* pDaemon =
+            (CGEventDaemon*)((BYTE*)pLink - FIELD_OFFSET(CGEventDaemon, m_Link));
+        const char* pszName = pName->c_str();
+        const char* pszJob = pDaemon->GetJobName();
+        int nName = lstrlenA(pszName);
+        int nJob = lstrlenA(pszJob);
+        if (CompareStringA(0x400, 0, pszJob, nJob, pszName, nName) == CSTR_EQUAL)
+        {
+            pDaemon->SetLifeState(3, 0xFF, 0.0f);
+            return;
+        }
+    }
+}
+
+// CEventDaemonMgr::CheckEventJobValidity (0x612410)
+BOOL CEventDaemonMgr::CheckEventJobValidity(ED_Job* pJob)
+{
+    if (m_mapDaemon.find(pJob->m_strName) != m_mapDaemon.end())
+    {
+        LogPrintf(0x2000000, "CEventDaemonMgr::CheckEventJobValidity() - Already Registered Job! [%s]",
+                  pJob->m_strName.c_str());
+        return FALSE;
+    }
+    DWORD dwKind = 0xFFFF;
+    for (std::vector<ED_Action*>::iterator it = pJob->m_vecAction.begin();
+         it != pJob->m_vecAction.end(); ++it)
+    {
+        ED_Action* pAction = *it;
+        if (!pAction)
+            BSAssertFail();
+        DWORD dwActionKind = (DWORD)pAction->m_nType;
+        if (dwKind != 0xFFFF)
+        {
+            if (dwKind == 1)
+            {
+                if (dwActionKind != 1)
+                    return FALSE;
+            }
+            else if (dwActionKind == 1)
+            {
+                return FALSE;
+            }
+        }
+        dwKind = dwActionKind;
+    }
+    return TRUE;
+}
+
+// CEventDaemonMgr::CheckEventJobValidity_wrap (0x6120B0)
+BOOL CEventDaemonMgr::CheckEventJobValidityWrap(ED_Job* pJob, DWORD /*dwWorldLayer*/)
+{
+    return CheckEventJobValidity(pJob) != 0;
+}
+
+// CEventDaemonMgr::GenerateEventDaemon (0x612360)
+CGObjChar* CEventDaemonMgr::GenerateEventDaemon(ED_Job* pJob, DWORD dwPlace)
+{
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0x1D);
+    CDBRecord* pRecord = pTable->CreateRecord();
+    pRecord->InitData();
+    CGObjChar* pDaemon = CGObjFactory::CreateNPC(dwPlace, pRecord, NULL, pJob, 1);
+    if (!pDaemon)
+    {
+        BSAssertFail();
+        LogPrintf(0x2000000, "CEventDaemonMgr::GenerateEventDaemon(): failed to create EventJob! [%s]",
+                  pJob->m_strName.c_str());
+        pTable->FreeRecord(pRecord);
+        return NULL;
+    }
+    return pDaemon;
 }

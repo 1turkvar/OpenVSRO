@@ -20,6 +20,8 @@
 #include "SR_GameServer/GObjExtern.h"
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/TrainingCamp.h"        // CTrainingCampManager::Load / Clear
+#include "SR_GameServer/Vote.h"                // CVoteManager::OnShardMsg
+#include "SR_GameServer/MessengerMgr.h"        // CMessengerMgr::OnShardMsg
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/GPackageItem.h"
 
@@ -709,11 +711,11 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GetSingleton_CGuildManager()->OnShardMsg(pMsg);
             break;
         case 0x3908:
-            GameMsg_5E8140(GetSingleton_CVoteManager(), pMsg);
+            GetSingleton_CVoteManager()->OnShardMsg(pMsg);
             break;
         case 0x3B07:
             GetSingleton_CMessengerMgr();
-            GameMsg_5D7D20(pMsg);
+            CMessengerMgr::OnShardMsg(pMsg);
             break;
         case 0x3C01:
             GameMsg_3C01_AuthorizeFailed(pMsg);
@@ -728,7 +730,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GetSingleton_CGameWorldMgr()->OnMsg3C15(pMsg);
             break;
         case 0x3C80:
-            GameMsg_5E0190(GetSingleton_CTrainingCampManager(), pMsg);
+            GetSingleton_CTrainingCampManager()->OnShardMsg(pMsg);
             break;
         case 0x3C90:
             GameMsg_OnChangeExpRatioEvent(pMsg);

@@ -494,3 +494,65 @@ CRTNavCellTri* CRTNavMeshObj::FindEdgeCross(const Vector3* pFrom, CRTNavCellTri*
     pTo->z = ptBest.z;
     return pCell0;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 85
+
+namespace
+{
+
+// The squared distances of the builder's corner checks: the differences and the sum are stored
+// as float (the order of the products as in the binary), the limit is the double 0.0001.
+inline float CornerDistSqXY(const Vector3* pA, const Vector3* pB)
+{
+    float fX = pA->x - pB->x;
+    float fY = pA->y - pB->y;
+    float fZ = pA->z - pB->z;
+    float fDist = fX * fX + fY * fY + fZ * fZ;
+    return fDist;
+}
+
+inline float CornerDistSqYX(const Vector3* pA, const Vector3* pB)
+{
+    float fX = pA->x - pB->x;
+    float fY = pA->y - pB->y;
+    float fZ = pA->z - pB->z;
+    float fDist = fY * fY + fX * fX + fZ * fZ;
+    return fDist;
+}
+
+// dbl_B45F28: the float 0.0001 widened to double (0.00009999999747378752).
+const double NAV_CORNER_EPSILON = (double)0.0001f;
+
+}  // namespace
+
+// sub_9BA0E0
+BOOL CRTNavMeshObj::IsEdgeUnique(const SNavBuildRecord3C* pEdge, int nVector, int nIndex)
+{
+    Vector3* pEdge0 = pEdge->GetVertex(0);
+    Vector3* pEdge1 = pEdge->GetVertex(1);
+    for (int nVec = 0; nVec < 2; ++nVec)
+    {
+        const std::vector<SNavBuildRecord3C>& vecEdge = m_avecEdge[nVec];
+        int nPos = 0;
+        for (std::vector<SNavBuildRecord3C>::const_iterator it = vecEdge.begin();
+             it != vecEdge.end(); ++it, ++nPos)
+        {
+            if (nVector == nVec && nIndex == nPos)
+                continue;
+            Vector3* pOther0 = it->GetVertex(0);
+            Vector3* pOther1 = it->GetVertex(1);
+            if (CornerDistSqXY(pEdge0, pOther0) < NAV_CORNER_EPSILON
+                && CornerDistSqYX(pEdge1, pOther1) < NAV_CORNER_EPSILON)
+            {
+                return FALSE;
+            }
+            if (CornerDistSqYX(pEdge0, pOther1) < NAV_CORNER_EPSILON
+                && CornerDistSqYX(pEdge1, pOther0) < NAV_CORNER_EPSILON)
+            {
+                return FALSE;
+            }
+        }
+    }
+    return TRUE;
+}

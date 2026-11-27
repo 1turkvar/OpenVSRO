@@ -21,6 +21,7 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/AsyncQuery.h"              // AQ_BrutalQuery
 #include "SR_GameServer/Game.h"                // CGame::FindPCByJID
+#include "SR_GameServer/GameExtern.h"          // GetSingleton_CMessengerMgr
 
 namespace
 {
@@ -198,6 +199,26 @@ void CMessenger::SetFriendState(DWORD dwFriendCharID, BYTE byState)
     pMsg->WriteBytes(&dwFriendCharID, 4);
     pMsg->WriteBytes(&byState, 1);
     m_pPC->SendMsgToPeer(pMsg);
+}
+
+// sub_5D6A30 (chunk 86). The friend's record is released twice (ReleaseRecord, then the pool's
+// reset); the second call finds it gone.
+void CMessenger::RemoveFriend(DWORD dwFriendCharID)
+{
+    FriendMap::iterator it = m_mapFriend.find(dwFriendCharID);
+    if (it == m_mapFriend.end())
+    {
+        BSAssertFail();
+        return;
+    }
+    CMsg* pMsg = m_pPC->AllocMsgForPeer(MSG_MESSENGER_NOTIFY);
+    Msg_WriteByte(pMsg, 3);
+    pMsg->WriteBytes(&dwFriendCharID, 4);
+    m_pPC->SendMsgToPeer(pMsg);
+    Friend* pFriend = it->second;
+    pFriend->ReleaseRecord();
+    PoolObject_FreePtr(pFriend);                                        // Friend_FreePtr
+    m_mapFriend.erase(it);
 }
 
 // sub_5D6B10
@@ -575,4 +596,272 @@ void CMessengerMgr::OnTrsFailed(transaction* pJob, WORD wError)
         BSAssertFail();
         break;
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 86: the messenger requests of a player and the shard manager's messenger message
+
+namespace
+{
+
+const WORD MSG_MESSENGER_B302_ACK           = 0xB302;
+const WORD MESSENGER_ERROR_NO_MESSENGER     = 0x6407;
+const WORD MESSENGER_ERROR_B302             = 0x640B;
+const WORD MESSENGER_ERROR_TEXT_LENGTH      = 0x6410;
+const size_t MESSENGER_MAX_TEXT             = 1000;
+
+}  // namespace
+
+// sub_5D7B30. The binary would write through the NULL result of a failed operator new.
+BYTE CMessengerMgr::SendJob(CGObjPC* pPC, BYTE byQueryType, const void* pArg,
+                            const char* pszText)
+{
+    trs_sm_messengerjob* pJob = new trs_sm_messengerjob(pPC->m_dwGameID);
+    pJob->m_byQueryType = byQueryType;
+    switch (byQueryType)
+    {
+    case 2:
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_dwParam1 = (DWORD)pArg;
+        break;
+    case 3:
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_strTo.assign((const char*)pArg, strlen((const char*)pArg));
+        pJob->m_strText.assign(pszText, strlen(pszText));
+        pJob->m_dwParam1 = pPC->GetRefObjID();
+        break;
+    case 7:
+        pJob->m_dwRequester = pPC->GetJID();
+        pJob->m_strText.assign(pszText, strlen(pszText));
+        pJob->m_vecName = *(const std::vector<std::string>*)pArg;      // sub_5D86D0
+        pJob->m_dwParam1 = pPC->GetRefObjID();
+        break;
+    default:
+        // The job stays allocated, as in the binary.
+        BSAssertFail();
+        return 0;
+    }
+    int nResult = GetSingleton_COverlappedJobMgr()->Start(pJob);
+    if (nResult != 1)
+    {
+        pJob->OnFailure(2);
+        delete pJob;
+        return 0;
+    }
+    return (BYTE)nResult;
+}
+
+// sub_5D77D0
+WORD CMessengerMgr::RequestRemoveFriend(CGObjPC* pPC, DWORD dwFriendCharID)
+{
+    if (!pPC || !dwFriendCharID)
+        return 2;
+    CMessenger* pMessenger = pPC->m_pMessenger;
+    if (!pMessenger)
+        return MESSENGER_ERROR_NO_MESSENGER;
+    if (!pMessenger->FindFriend(dwFriendCharID))
+        return 3;
+    return SendJob(pPC, 2, (const void*)dwFriendCharID, NULL) ? 1 : 2;
+}
+
+// sub_5D7890
+WORD CMessengerMgr::RequestSendMemo(CGObjPC* pPC, const std::string* pTo,
+                                    const std::string* pText)
+{
+    if (!pPC)
+        return 2;
+    if (!pTo->size())
+        return 3;
+    if (!pText->size() || pText->size() > MESSENGER_MAX_TEXT)
+        return MESSENGER_ERROR_TEXT_LENGTH;
+    return SendJob(pPC, 3, pTo->c_str(), pText->c_str()) ? 1 : 2;
+}
+
+// sub_5D7900
+WORD CMessengerMgr::SendGuildMail(const std::vector<std::string>* pNames, CGObjPC* pPC,
+                                  const std::string* pText)
+{
+    if (!pPC)
+        return 2;
+    if (pNames->empty())
+        return 3;
+    for (size_t i = 0; i < pNames->size(); ++i)
+    {
+        if (!pNames->at(i).size())
+            return 3;
+    }
+    if (!pText->size() || pText->size() > MESSENGER_MAX_TEXT)
+        return MESSENGER_ERROR_TEXT_LENGTH;
+    return SendJob(pPC, 7, pNames, pText->c_str()) ? 1 : 2;
+}
+
+// sub_5D7D20
+void CMessengerMgr::OnShardMsg(CMsg* pMsg)
+{
+    BYTE byKind;
+    *pMsg >> byKind;
+    switch (byKind)
+    {
+    case 1:
+    {
+        DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+        if (!pPC)
+            return;
+        WORD wResult = 2;
+        CMessenger* pMessenger = GetSingleton_CMessengerMgr()->Login(pPC, &wResult);
+        if (pMessenger && wResult == 1)
+        {
+            if (pPC->m_pMessenger)
+                BSAssertFail();
+            pPC->m_pMessenger = pMessenger;
+            CMessenger::SendShardRequest6(pPC);
+            break;
+        }
+        // The 64-bit ID goes to the last %d (only its low half is printed).
+        __int64 nID64 = pPC->GetID64();
+        LogPrintf(0x2000001,
+                  "%s Failed to Create Messenger!! error_code[%d]. JID : %d, CharID : %d",
+                  pPC->GetCharName(), (int)wResult, dwJID, nID64);
+        return;
+    }
+    case 2:
+    {
+        DWORD dwJID;
+        DWORD dwFriendCharID;
+        std::string strName;
+        DWORD dwRefObjID;
+        *pMsg >> dwJID;
+        *pMsg >> dwFriendCharID;
+        *pMsg >> strName;
+        *pMsg >> dwRefObjID;
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+        if (!pPC)
+            return;
+        CMessenger* pMessenger = pPC->m_pMessenger;
+        if (!pMessenger || pMessenger != GetSingleton_CMessengerMgr()->FindMessenger(dwJID, 0))
+            BSAssertFail();
+        if (!pMessenger)
+        {
+            BSAssertFail();
+            return;
+        }
+        pMessenger->AddFriend(dwFriendCharID, strName, (int)dwRefObjID);
+        break;
+    }
+    case 3:
+    {
+        DWORD dwJID;
+        DWORD dwFriendCharID;
+        *pMsg >> dwJID;
+        *pMsg >> dwFriendCharID;
+        if (!CGame::FindPCByJID(dwJID))
+            BSAssertFail();
+        CMessenger* pMessenger = GetSingleton_CMessengerMgr()->FindMessenger(dwJID, 0);
+        if (!pMessenger)
+        {
+            BSAssertFail();
+            return;
+        }
+        pMessenger->RemoveFriend(dwFriendCharID);
+        break;
+    }
+    case 4:
+    {
+        DWORD dwJID;
+        DWORD dwFriendCharID;
+        BYTE byState;
+        *pMsg >> dwJID;
+        *pMsg >> dwFriendCharID;
+        *pMsg >> byState;
+        CMessenger* pMessenger = GetSingleton_CMessengerMgr()->FindMessenger(dwJID, 0);
+        if (!pMessenger)
+            return;
+        pMessenger->SetFriendState(dwFriendCharID, byState);
+        break;
+    }
+    case 5:
+    {
+        DWORD dwJID;
+        std::string strName;
+        BYTE byValue;
+        *pMsg >> dwJID;
+        *pMsg >> strName;
+        *pMsg >> byValue;
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+        if (!pPC)
+            return;
+        CMsg* pAnswer = pPC->AllocMsgForPeer(MSG_MESSENGER_B302_ACK);
+        BYTE byResult = 2;
+        WORD wError = MESSENGER_ERROR_B302;
+        pAnswer->WriteBytes(&byResult, 1);
+        pAnswer->WriteBytes(&wError, 2);
+        pAnswer->WriteBytes(&byValue, 1);
+        *pAnswer << strName.c_str();
+        pPC->SendMsgToPeer(pAnswer);
+        break;
+    }
+    case 6:
+    {
+        DWORD dwJID;
+        DWORD dwValue;
+        std::string strName;
+        *pMsg >> dwJID;
+        *pMsg >> dwValue;
+        *pMsg >> strName;
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+        if (!pPC)
+            return;
+        CMsg* pNotify = pPC->AllocMsgForPeer(MSG_MESSENGER_NOTIFY);
+        Msg_WriteByte(pNotify, 6);
+        pNotify->WriteBytes(&dwValue, 4);
+        *pNotify << strName.c_str();
+        pPC->SendMsgToPeer(pNotify);
+        break;
+    }
+    case 7:
+    {
+        DWORD dwJID = pMsg->ReadForwardOnly<DWORD>();
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+        if (!pPC)
+            return;
+        CMessenger* pMessenger = pPC->m_pMessenger;
+        if (!pMessenger)
+        {
+            BSAssertFail();
+            return;
+        }
+        pMessenger->ReadFriendList(pMsg);
+        break;
+    }
+    case 8:
+    {
+        DWORD dwJID;
+        __int64 nID64;
+        std::string strFrom;
+        int nRefObjID;
+        std::string strText;
+        DWORD dwNo = 0;
+        *pMsg >> dwJID;
+        *pMsg >> nID64;
+        *pMsg >> strFrom;
+        *pMsg >> nRefObjID;
+        *pMsg >> strText;
+        *pMsg >> dwNo;
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+        if (!pPC)
+            return;
+        CMessenger* pMessenger = pPC->m_pMessenger;
+        if (!pMessenger)
+        {
+            BSAssertFail();
+            return;
+        }
+        pMessenger->ReceiveMemo(&nID64, &strFrom, nRefObjID, &strText, &dwNo);
+        break;
+    }
+    default:
+        break;
+    }
+    pMsg->SkipRemaining();
 }

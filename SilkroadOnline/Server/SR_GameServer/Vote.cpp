@@ -11,6 +11,9 @@
 #include "BSLib/BSDebug.h"
 #include "SR_GameServer/GameExtern.h"          // GetSingleton_CGuildManager
 #include "SR_GameServer/Guild.h"               // CGuild::OnVoteNotify (OnVoteValueChanged)
+#include "ServerCommon/PoolObject.h"         // PoolObject_Alloc
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "SR_GameServer/GObjRelationMgr.h"     // GameMsg_Alloc
 
 namespace
 {
@@ -145,4 +148,292 @@ BOOL CVoteManager::OnVoteValueChanged(CMsg* pMsg)
     if (!pGuild)
         return BSAssertFail();
     return pGuild->OnVoteNotify(pVote, 5, 0, 0);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 86
+
+namespace
+{
+
+const WORD MSG_GUILD_VOTE_NOTIFY    = 0x3908;
+
+}  // namespace
+
+// sub_5E74E0
+void CVote::Reset()
+{
+    m_dwID = 0;
+    m_byKind = 0;
+    m_dw10 = 0;
+    m_dw14 = 0;
+    m_mapResult.clear();
+    m_vecTally.erase(m_vecTally.begin(), m_vecTally.end());
+    m_vecCandidate.erase(m_vecCandidate.begin(), m_vecCandidate.end());
+}
+
+// CVote::vf00 (0x5E7620)
+void CVote::Release()
+{
+    if (m_bInUse)
+    {
+        m_bInUse = 0;
+        Reset();
+        s_Pool.Free(this);
+    }
+    else
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]", "CVote");
+        BSAssertFail();
+    }
+}
+
+// sub_5E75F0
+void CVote::FreePtr(CVote*& pVote)
+{
+    if (!pVote)
+        return;
+    if (pVote->m_bInUse)
+    {
+        pVote->m_bInUse = 0;
+        pVote->Reset();
+        s_Pool.Free(pVote);
+    }
+    pVote = NULL;
+}
+
+// sub_5E7670
+void CVoteResult::FreePtr(CVoteResult*& pResult)
+{
+    if (!pResult)
+        return;
+    if (pResult->m_bInUse)
+    {
+        pResult->m_bInUse = 0;
+        pResult->m_dwVoteID = 0;
+        pResult->m_dwCharID = 0;
+        pResult->m_byChoice = 0xFF;
+        s_Pool.Free(pResult);
+    }
+    pResult = NULL;
+}
+
+// CVote::vf02 (0x5E7850)
+DWORD CVote::Init(DWORD dwID, BYTE byKind, DWORD dw10, DWORD dw14)
+{
+    m_dwID = dwID;
+    m_byKind = byKind;
+    m_dw10 = dw10;
+    m_dw14 = dw14;
+    return dw10;
+}
+
+// CVote::vf04 (0x5E7870): each ballot is given back through a copy of its pointer; the map
+// keeps the stale pointers until it is emptied.
+void CVote::ClearResults()
+{
+    for (VoteResultMap::iterator it = m_mapResult.begin(); it != m_mapResult.end(); ++it)
+    {
+        CVoteResult* pResult = it->second;
+        CVoteResult::FreePtr(pResult);
+    }
+    m_mapResult.clear();
+}
+
+// sub_5E7A70
+// BUG(GS-2910): on the failure path the ballot goes back to its pool while the vote's map
+// still holds it (an existing ballot or the one just inserted): a dangling pointer.
+BOOL CVote::OnBallot(DWORD dwCharID, BYTE byChoice)
+{
+    BYTE byOldChoice = 0xFF;
+    CVoteResult* pResult = FindResult(dwCharID);
+    if (pResult)
+    {
+        byOldChoice = pResult->m_byChoice;
+        pResult->m_byChoice = byChoice;
+        if (!m_vecTally.at(byOldChoice))
+            BSAssertFail();
+        if (m_vecTally.at(byChoice) == 0xFF)
+            BSAssertFail();
+        --m_vecTally.at(byOldChoice);
+        ++m_vecTally.at(byChoice);
+    }
+    else
+    {
+        pResult = PoolObject_Alloc<CVoteResult>();
+        pResult->m_dwVoteID = 0;
+        pResult->m_dwCharID = 0;
+        pResult->m_byChoice = 0xFF;
+        pResult->m_dwVoteID = m_dwID;
+        pResult->m_dwCharID = dwCharID;
+        pResult->m_byChoice = byChoice;
+        ++m_vecTally.at(byChoice);
+        m_mapResult.insert(VoteResultMap::value_type(dwCharID, pResult));
+    }
+    CGuild* pGuild = NULL;
+    if (!m_byKind)
+        pGuild = GetSingleton_CGuildManager()->FindGuild(m_dw10);
+    if (!pGuild)
+    {
+        BSAssertFail();
+        CVoteResult::FreePtr(pResult);
+        return FALSE;
+    }
+    if (byChoice >= m_vecTally.size())
+        BSAssertFail();
+    BYTE byTally = m_vecTally.at(byChoice);
+    CMsg* pMsg = GameMsg_Alloc(MSG_GUILD_VOTE_NOTIFY);
+    BYTE byKind = 4;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&m_dwID, 4);
+    pMsg->WriteBytes(&byOldChoice, 1);
+    pMsg->WriteBytes(&byChoice, 1);
+    pMsg->WriteBytes(&byTally, 1);
+    return pGuild->BroadcastToLocalMember(pMsg, 0);
+}
+
+// sub_5E7E20
+CVote* CVoteManager::CreateVote(DWORD dwVoteID, BYTE byKind, DWORD dwGuildID)
+{
+    CVote* pVote = PoolObject_Alloc<CVote>();
+    pVote->Reset();
+    if (byKind)
+    {
+        BSAssertFail();
+        CVote::FreePtr(pVote);
+        return NULL;
+    }
+    pVote->Init(dwVoteID, 0, dwGuildID, 600000);
+    m_mapVote.insert(VoteMap::value_type(dwVoteID, pVote));
+    return pVote;
+}
+
+// sub_5E80B0
+void CVoteManager::RemoveVote(CVote* pVote)
+{
+    VoteMap::iterator it = m_mapVote.find(pVote->m_dwID);
+    if (it == m_mapVote.end())
+    {
+        BSAssertFail();
+        CVote::FreePtr(pVote);
+        return;
+    }
+    pVote->ClearResults();
+    CVote::FreePtr(pVote);
+    m_mapVote.erase(it);
+}
+
+// sub_5E82C0
+void CVoteManager::OnVoteCreatedMsg(CMsg* pMsg)
+{
+    DWORD dwVoteID;
+    BYTE byKind;
+    DWORD dwGuildID;
+    BYTE byCount;
+    *pMsg >> dwVoteID;
+    *pMsg >> byKind;
+    *pMsg >> dwGuildID;
+    *pMsg >> byCount;
+    CVote* pVote = CreateVote(dwVoteID, byKind, dwGuildID);
+    if (!pVote)
+    {
+        BSAssertFail();
+        return;
+    }
+    DWORD dwCharID = 0;
+    for (BYTE i = byCount; i; --i)
+    {
+        *pMsg >> dwCharID;
+        pVote->AddCandidate(dwCharID);
+    }
+    if (byKind)
+    {
+        BSAssertFail();
+        return;
+    }
+    CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(dwGuildID);
+    if (!pGuild)
+    {
+        BSAssertFail();
+        return;
+    }
+    pGuild->OnVoteNotify(pVote, 1, 0, 0);
+}
+
+// sub_5E8210
+void CVoteManager::OnBallotMsg(CMsg* pMsg)
+{
+    DWORD dwVoteID;
+    DWORD dwCharID;
+    BYTE byChoice;
+    *pMsg >> dwVoteID;
+    *pMsg >> dwCharID;
+    *pMsg >> byChoice;
+    CVote* pVote = FindVote(dwVoteID);
+    if (!pVote)
+    {
+        BSAssertFail();
+        return;
+    }
+    pVote->OnBallot(dwCharID, byChoice);
+}
+
+// sub_5E8400
+// BUG(GS-2911): for an unknown guild the vote is removed twice; the second call looks up the
+// reset vote (ID 0) and only asserts.
+void CVoteManager::OnVoteFinishedMsg(CMsg* pMsg)
+{
+    DWORD dwVoteID = pMsg->ReadForwardOnly<DWORD>();
+    BYTE byResult = pMsg->ReadForwardOnly<BYTE>();
+    CVote* pVote = FindVote(dwVoteID);
+    if (!pVote)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (pVote->m_byKind)
+    {
+        BSAssertFail();
+        RemoveVote(pVote);
+        return;
+    }
+    CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(pVote->m_dw10);
+    if (!pGuild)
+    {
+        RemoveVote(pVote);
+        BSAssertFail();
+        RemoveVote(pVote);
+        return;
+    }
+    DWORD dwValue = 0;
+    if (byResult == 1)
+        *pMsg >> dwValue;
+    pGuild->OnVoteNotify(pVote, 3, byResult, dwValue);
+    RemoveVote(pVote);
+}
+
+// sub_5E8140
+void CVoteManager::OnShardMsg(CMsg* pMsg)
+{
+    BYTE byKind;
+    *pMsg >> byKind;
+    switch (byKind)
+    {
+    case 1:
+        OnVoteCreatedMsg(pMsg);
+        break;
+    case 2:
+        OnBallotMsg(pMsg);
+        break;
+    case 3:
+        OnVoteFinishedMsg(pMsg);
+        break;
+    case 5:
+        OnVoteValueChanged(pMsg);
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    pMsg->SkipRemaining();
 }

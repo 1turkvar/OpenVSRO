@@ -302,6 +302,13 @@ public:
     {
         return static_cast<CGuild*>(CGuildMgrCommon::FindGuild(dwGuildID));
     }
+    // sub_5C7AA0 (manager in ecx, reason in ebx; guild ID, value, points pushed; the siege
+    // query answers sub_6232C0; linked inside GuildCommon.obj like SendShardGuildJob45): a
+    // change of the guild's gathered skill points goes to the shard manager (0x78F7 {53, guild
+    // ID, value, points, BYTE reason, BYTE 0}): 1. Asserted failures: 0x4C0D without the guild,
+    // 0x4C11 when GatheredSP is below nPoints (signed), 0x4C0B for a reason of 9 or more, 2 when
+    // no packet could be allocated.
+    WORD SendGatheredSPChange(int nReason, DWORD dwGuildID, DWORD dwValue, int nPoints);
 
     // sub_5C9BD0 (manager in ecx, packet in eax; Game.cpp 0x38F5, formerly GameMsg_5C9BD0): the
     // kind byte picks the handler below (9 and 10 both OnInfoChanged, 38 / 39 the guild crest,

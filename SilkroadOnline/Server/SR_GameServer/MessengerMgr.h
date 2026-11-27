@@ -69,6 +69,10 @@ public:
     // 0x3B07 {4, CharID, state} to the player; nothing for an unknown friend. The caller ignores
     // eax.
     void SetFriendState(DWORD dwFriendCharID, BYTE byState);
+    // sub_5D6A30 (messenger in eax, CharID pushed; OnShardMsg kind 3): an unknown friend is
+    // asserted; else 0x3B07 {3, CharID} to the player, the friend releases its record and goes
+    // back to its pool and leaves the map. eax: the erase's leftover (ignored).
+    void RemoveFriend(DWORD dwFriendCharID);
     // sub_5D6B10 (messenger in ebx; sub_5D6550): with a player and at most 20 friends, 0x3305
     // {count, the friends} to the player.
     void SendFriendList();
@@ -175,6 +179,38 @@ public:
     // formerly MessengerMgr_Sub5D7A90; no manager): the same checks, CMessenger::DeleteMemo; when
     // that gives 1, 0xB30A {1, index} to the player and 1.
     static WORD DeleteMemo(CGObjPC* pPC, BYTE byIndex);
+
+    // Chunk 86: the messenger requests of a player (formerly MessengerMgr_Sub5D77D0 / 5D7890 /
+    // SendGuildMail; no manager) and the shard manager's messenger message.
+    // sub_5D7B30 (player in edi, first argument in ecx; query type, second argument pushed): a
+    // trs_sm_messengerjob (0x7B06) of the player (requester his JID): 2 remove friend (m_dwParam1
+    // the friend's CharID pArg), 3 memo (m_strTo pArg, m_strText pszText, m_dwParam1 his
+    // RefObjID), 7 group memo (m_strText pszText, m_vecName the names pArg, m_dwParam1 his
+    // RefObjID); another type asserts: 0. Started in the overlapped job manager: 1; else the
+    // job's OnFailure(2), it is deleted, 0 (al).
+    static BYTE SendJob(CGObjPC* pPC, BYTE byQueryType, const void* pArg, const char* pszText);
+    // sub_5D77D0 (player in eax, CharID in esi; CGObjPC::OnMessengerReqB304): 2 without a player
+    // or CharID, 0x6407 without a messenger, 3 for an unknown friend, else SendJob 2: 1, or 2
+    // when it did not start (ax).
+    static WORD RequestRemoveFriend(CGObjPC* pPC, DWORD dwFriendCharID);       // 0x5D77D0
+    // sub_5D7890 (player in ecx, the recipient in edx, the text in eax; CGObjPC::
+    // OnMessengerReqB309): 2 without a player, 3 for an empty recipient, 0x6410 for a text of 0
+    // or more than 1000 characters, else SendJob 3: 1 or 2.
+    static WORD RequestSendMemo(CGObjPC* pPC, const std::string* pTo,
+                                const std::string* pText);                    // 0x5D7890
+    // sub_5D7900 (names in eax; player, text pushed; CGObjPC::OnGuildMailReq): 2 without a
+    // player, 3 without names or with an empty name, 0x6410 for a text of 0 or more than 1000
+    // characters, else SendJob 7: 1 or 2.
+    static WORD SendGuildMail(const std::vector<std::string>* pNames, CGObjPC* pPC,
+                              const std::string* pText);                      // 0x5D7900
+    // sub_5D7D20 (__fastcall packet; CGame's 0x3B07; the manager is taken as the singleton): the
+    // kind BYTE: 1 the login of the player of the JID (Login; the player keeps the messenger
+    // (asserted empty before) and SendShardRequest6; else "%s Failed to Create Messenger!!
+    // error_code[%d]. JID : %d, CharID : %d"), 2 AddFriend, 3 RemoveFriend, 4 SetFriendState, 5
+    // 0xB302 {2, WORD 0x640B, BYTE, name} to the player, 6 0x3B07 {6, DWORD, name} to the
+    // player, 7 ReadFriendList, 8 ReceiveMemo. The rest of the packet is skipped after a handled
+    // kind and for an unknown one; a missing player or messenger returns at once.
+    static void OnShardMsg(CMsg* pMsg);                                         // 0x5D7D20
 
     // Chunk 80: the answers of trs_sm_messengerjob (0x7B06 / 0xBB06; Transaction.h).
     // sub_5D82B0 (job in esi, error in edi; slots 1 / 3 of the job; this unused): asserts that

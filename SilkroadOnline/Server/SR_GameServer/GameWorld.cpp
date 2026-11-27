@@ -843,3 +843,57 @@ BYTE CGameWorld_BattleArena::OnPCLeave(CGObjPC* pPC, WORD wLayerID)
         GetSingleton_CBattleArenaManager()->OnMemberEvent(GObj_Cast(pPC), 2);
     return byResult;
 }
+
+// ---------------------------------------------------------------------------------------------
+// CGameWorld_Flag (chunk 86)
+
+// sub_5EE6B0 (folded with CGameWorld_RocTop::Slot10)
+int CGameWorld_Flag::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*a3*/, DWORD /*a4*/)
+{
+    if ((DWORD)*pwWorldID != (DWORD)m_pRef->ID)
+        return BSAssertFail();
+    return (int)(INT_PTR)m_pRef;
+}
+
+// CGameWorld_Flag::vf13
+CGameWorldLayer* CGameWorld_Flag::CreateLayer(DWORD dwInstanceID, WORD wLayerID,
+                                              const DWORD* pdw14,
+                                              const sGameWorldCreateParam* pParam,
+                                              BYTE* pbyResult)
+{
+    CGameWorldLayer* pLayer =
+        CGameWorld::CreateLayer(dwInstanceID, wLayerID, pdw14, pParam, pbyResult);
+    if (!pLayer)
+        return pLayer;
+    pLayer->GetEventHandlers()->AddHandler(
+        2, 19, new FLAG_WORLD_EVENT_HANDLERS::OnUpdate_InitialSpawn, NULL);
+    pLayer->GetEventHandlers()->AddHandler(
+        2, 19, new FLAG_WORLD_EVENT_HANDLERS::OnUpdate_OnPlayStarted, NULL);
+    pLayer->GetEventHandlers()->AddHandler(
+        2, 19, new FLAG_WORLD_EVENT_HANDLERS::OnUpdate_FlagChecker, NULL);
+    return pLayer;
+}
+
+// CGameWorld_Flag::vf14
+BYTE CGameWorld_Flag::OnObjectEnter(WORD wLayerID, CGObj* pObj)
+{
+    BYTE byResult = CGameWorld::OnObjectEnter(wLayerID, pObj);
+    CEventHandlers* pHandlers = pObj->GetEventHandlers();
+    if (!pHandlers)
+    {
+        BSAssertFail();
+        return byResult;
+    }
+    pHandlers->AddHandler(1, 25, new FLAG_WORLD_EVENT_HANDLERS::OnEventZoneEntered, NULL);
+    if (pObj->IsMonster() == 1)
+        pHandlers->AddHandler(0, 30, new FLAG_WORLD_EVENT_HANDLERS::OnDropItems, NULL);
+    if (pObj->IsPC())
+    {
+        pHandlers->AddHandler(0, 28, new FLAG_WORLD_EVENT_HANDLERS::OnSelectObj, NULL);
+        pHandlers->AddHandler(0, 2, new FLAG_WORLD_EVENT_HANDLERS::OnDead, NULL);
+        pHandlers->AddHandler(0, 29, new FLAG_WORLD_EVENT_HANDLERS::OnResurrectMyChar, NULL);
+        if (pObj->IsPC() == 1)
+            pObj->SetBodyMode(2, 0, 6.0f, 0);
+    }
+    return byResult;
+}

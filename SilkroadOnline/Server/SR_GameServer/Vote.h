@@ -20,23 +20,39 @@ class CVote;
 
 // ---------------------------------------------------------------------------------------------
 // CVote (vftable 0xAFF410, 5 slots, 0x44 bytes, pooled; RTTI CVote): one master vote of a guild.
-// The reset (sub_5E74E0) and the slots come with chunk 86.
+// The reset and the slots: chunk 86.
 
 typedef std::map<DWORD, CVoteResult*> VoteResultMap;    // CharID -> ballot
 
 class CVote
 {
 public:
-    // CVote::vf00 (0x5E7620, chunk 86): back to the pool after the reset ("why do you about to
-    // delete already deleted !!! [CVote]" when it is not taken).
+    // CVote::vf00 (0x5E7620): back to the pool after the reset ("why do you about to delete
+    // already deleted !!! [CVote]" and an assert when it is not taken).
     virtual void Release();                                                 // 0
     // vector deleting dtor 0x5EA280
     virtual ~CVote() {}                                                     // 1
-    // CVote::vf02 (0x5E7850, chunk 86): ID, kind, +0x10, +0x14; eax: the third argument.
+    // CVote::vf02 (0x5E7850): ID, kind, +0x10, +0x14; eax: the third argument.
     virtual DWORD Init(DWORD dwID, BYTE byKind, DWORD dw10, DWORD dw14);    // 2
     virtual void Slot03() {}                                                // 3 (nullsub_1)
-    // CVote::vf04 (0x5E7870, chunk 86)
-    virtual void* Slot04();                                                 // 4
+    // CVote::vf04 (0x5E7870; CVoteManager::RemoveVote): every ballot back to its pool
+    // (CVoteResult::FreePtr), then the map is emptied. eax: the map head (ignored).
+    virtual void ClearResults();                                            // 4
+
+    // sub_5E74E0 (vote in edi; Release, FreePtr, CVoteManager::CreateVote): ID, kind, +0x10,
+    // +0x14 0; the ballot map is emptied without giving its ballots back; the tally and the
+    // candidates are erased.
+    void Reset();
+    // sub_5E75F0 (pointer in esi; CreateVote, RemoveVote): a vote in use is reset and goes back
+    // to the pool; the pointer becomes NULL.
+    static void FreePtr(CVote*& pVote);
+    // sub_5E7A70 (vote in eax; CharID, choice pushed; CVoteManager::OnBallotMsg): the ballot of
+    // the CharID (a new one from the pool joins the map) gets the choice and the tally moves
+    // (asserted: an empty old tally, a full new one; at() on both). For a master vote (kind 0)
+    // of a known guild (m_dw10) the guild's local members get 0x3908 {4, vote ID, old choice
+    // (0xFF for a new ballot), choice, its tally} (a choice outside the tally is asserted).
+    // Otherwise an assert and the ballot goes back to its pool. See BUG(GS-2910).
+    BOOL OnBallot(DWORD dwCharID, BYTE byChoice);
 
     // sub_5E7580 (vote in eax, CharID pushed; sub_5E7A70): the ballot of the CharID, NULL
     // without one.
@@ -68,6 +84,10 @@ public:
     VoteResultMap       m_mapResult;    // +18
     std::vector<BYTE>   m_vecTally;     // +24
     std::vector<DWORD>  m_vecCandidate; // +34
+
+    // The pool of the votes (Alloc 0x5E75E0, Free 0x5E8D10; its dynamic initializer is not
+    // ported yet, like CVoteResult::s_Pool).
+    static CChunkAllocatorST<CVote> s_Pool;
 };
 
 C_ASSERT(FIELD_OFFSET(CVote, m_dwID) == 0x08);
@@ -84,7 +104,7 @@ C_ASSERT(sizeof(CVote) == 0x44);
 
 // ---------------------------------------------------------------------------------------------
 // CVoteManager (vftable 0xAFF434, 1 slot; the object 0xD6A9A0): the votes by ID. The
-// constructor, the destructor (vf00 0x5E7D50) and the message handlers come with chunk 86.
+// constructor and the destructor (vf00 0x5E7D50) come with a later chunk.
 
 typedef std::map<DWORD, CVote*> VoteMap;
 
@@ -115,6 +135,34 @@ public:
     // guild as CGuild::OnVoteNotify kind 5. An unknown vote, another kind or an unknown guild
     // asserts. eax: the notification's or the assert's result (the caller ignores it).
     BOOL OnVoteValueChanged(CMsg* pMsg);
+
+    // Chunk 86.
+    // sub_5E7E20 (ID in eax, pool in ecx; manager, kind, guild ID pushed): a vote from the pool
+    // (reset); a kind other than 0 asserts and gives it back (NULL); else Init (ID, kind 0, the
+    // guild ID, 600000) and it joins the map (insert, no replacement). eax: the vote.
+    CVote* CreateVote(DWORD dwVoteID, BYTE byKind, DWORD dwGuildID);
+    // sub_5E80B0 (__thiscall manager, vote; CGuildCommon::Clear, OnVoteFinishedMsg): a vote not
+    // in the map (find by its ID) is asserted and goes back to its pool; else its ballots are
+    // given back (slot 4), it goes back to its pool and leaves the map.
+    void RemoveVote(CVote* pVote);
+    // The answers of the shard manager's vote message (OnShardMsg):
+    // sub_5E82C0 (packet in edi, manager pushed; kind 1): vote ID, kind, guild ID, candidate
+    // count, the candidate CharIDs (AddCandidate); a failed CreateVote asserts and stops (the
+    // candidates stay unread); then a master vote of a known guild goes to the guild
+    // (CGuild::OnVoteNotify kind 1); else an assert.
+    void OnVoteCreatedMsg(CMsg* pMsg);
+    // sub_5E8210 (packet in esi, manager pushed; kind 2): vote ID, CharID, choice; OnBallot of a
+    // known vote, else an assert.
+    void OnBallotMsg(CMsg* pMsg);
+    // sub_5E8400 (packet in edi, manager pushed; kind 3): vote ID, result (forward only); for a
+    // known master vote of a known guild CGuild::OnVoteNotify kind 3 (result, and with result 1
+    // a DWORD read), then RemoveVote. Asserted: an unknown vote (nothing else), another kind
+    // (RemoveVote), an unknown guild (see BUG(GS-2911)).
+    void OnVoteFinishedMsg(CMsg* pMsg);
+    // sub_5E8140 (packet in eax, manager in ecx; CGame's 0x3908): the kind BYTE: 1
+    // OnVoteCreatedMsg, 2 OnBallotMsg, 3 OnVoteFinishedMsg, 5 OnVoteValueChanged; another kind
+    // asserts. The rest of the packet is skipped afterwards.
+    void OnShardMsg(CMsg* pMsg);
 
 public:
     VoteMap     m_mapVote;      // +04

@@ -364,3 +364,50 @@ int CEventHandlers::FireChecked(int nKind, int nEvent, CEventArg* pArg)
         BSAssertFail();
     return (int)nResult;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 84: the global event handlers of the game (0xD15908, 0x40 bytes, no vftable of its own)
+
+CEventHandlers* g_pGlobalEventHandlers = NULL;
+
+namespace
+{
+
+class CGlobalEventHandlers;
+
+// The singleton step of the global table: asserts that there is none yet and publishes the
+// handlers (the first member, at the address of the object) before the members are built;
+// cleared after they are gone.
+class CGlobalEventHandlersRegistrar
+{
+public:
+    CGlobalEventHandlersRegistrar();
+    ~CGlobalEventHandlersRegistrar()
+    {
+        g_pGlobalEventHandlers = NULL;
+    }
+};
+
+// The handlers fired around the quest events (17, 18) and the link list that follows them
+// (+0x34): AddBeforeHandler without a list links the quests' handlers there.
+class CGlobalEventHandlers : public CGlobalEventHandlersRegistrar
+{
+public:
+    CEventHandlers      m_Handlers;     // +00
+    CEventHandlerLinks  m_Links;        // +34
+};
+
+C_ASSERT(sizeof(CGlobalEventHandlers) == 0x40);
+
+CGlobalEventHandlersRegistrar::CGlobalEventHandlersRegistrar()
+{
+    if (g_pGlobalEventHandlers)
+        BSAssertFail();
+    g_pGlobalEventHandlers = &static_cast<CGlobalEventHandlers*>(this)->m_Handlers;
+}
+
+// sub_63E470: the static initialiser (singleton step, sub_63CE10, sub_63CD10 on +0x34). Its
+// atexit destructor sub_63E4F0: sub_63CD60 on +0x34, sub_63CEF0, the pointer cleared.
+CGlobalEventHandlers g_GlobalEventHandlers;
+
+}  // namespace

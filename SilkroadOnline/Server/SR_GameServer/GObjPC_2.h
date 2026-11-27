@@ -51,19 +51,14 @@ class CSiegeFortress;
 // CGObjPC slot 411 (sub_6676C0 BattleArenaManager_HasWorld is the one of slot 410).
 BOOL BattleArenaManager_Sub667700(CBattleArenaManager* pMgr, const DWORD* pdwWorldLayer);
 // sub_64A6F0: CFlagWorldManager::GetState (FlagWorld.h).
-// GS80: sub_60E4D0: the trijob state of the trijob block of a player (+0x1FB4).
-BYTE TrijobBlock_Sub60E4D0(void* pBlock);
+// sub_60E4D0: PC_TRIJOB_BLOCK::GetSafeTradeStatus (GObjPC.h).
 // GS77: sub_5F89E0 (manager in esi, the world pushed): a siege world allows the attack of the
 // fortress gate (CGObjPC slot 395, 0x3046 when not).
 // CGameWorldMgr::Sub5F89E0: GameWorldMgr.h.
 // GS77: sub_5F87E0 (manager in ecx, the world / instance pushed): the open state of an instance
 // world (the Seth temple teleport, sub_52B040).
 // CGameWorldMgr::GetLayerUserCount (sub_5F87E0): EventArg.h.
-// GS80: sub_60E690 (object in eax; the trijob block of the player and the packet pushed): the
-// trijob part of a select answer (sub_52B040).
-struct PC_TRIJOB_BLOCK;
-class CMsg;
-void TrijobBlock_Sub60E690(CGObjChar* pTarget, PC_TRIJOB_BLOCK* pBlock, CMsg* pMsg);
+// sub_60E690: PC_TRIJOB_BLOCK::WriteSafeTradeState (GObjPC.h).
 // GS85: the DWORD +0x0C of a fortress: CSiegeFortressCommon::GetDword0C (SiegeFortress.h).
 // sub_6560C0: CTimedJobManager::Update (TimedJob.h).
 

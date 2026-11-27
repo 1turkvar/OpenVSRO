@@ -2,6 +2,8 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <map>
+#include <string>
 #include <vector>
 
 #include "BSLib/ChunkAllocator.h"
@@ -67,6 +69,11 @@ public:
     // the packed time m_dw2C divided by m_dw28 (a negative or too short span asserts and gives
     // 0, the count stays). eax: the count (or 0).
     int InitTickCount(const ED_Job* pJob);
+    // sub_612240 (__stdcall name; CGObjMob::KillEventDaemon, the manager asserted by the
+    // caller): the first daemon of the class link whose job name equals the name
+    // (CompareStringA 0x400, flags 0) dies (slot 124: 3, 0xFF, 0.0). eax: slot 124's result or
+    // the iterator (ignored).
+    static void KillByName(const std::string* pName);
 
     // 0xD15588 (dynamic initializer sub_612C10 with the constructor arguments, 500 per block).
     static CChunkAllocatorST<CGEventDaemon> s_Pool;
@@ -95,3 +102,41 @@ C_ASSERT(FIELD_OFFSET(CGEventDaemon, m_dwTick) == 0x174);
 C_ASSERT(FIELD_OFFSET(CGEventDaemon, m_Scheduler) == 0x17C);
 
 C_ASSERT(sizeof(CGEventDaemon) == 0x190);
+
+// ---------------------------------------------------------------------------------------------
+// CEventDaemonMgr (vftable 0xB02894, 1 slot, 0x10 bytes; the object 0xD6A9AC, its getter
+// sub_4C27B0; formerly CManager_D6A9AC): the event daemons of the registered GM jobs by job
+// name. The destructor (vf00 0x6117E0, body sub_611770: the daemons leave the game (sub_612020),
+// then the map; the global is cleared) and UnregisterJob come with a later chunk.
+
+class CEventDaemonMgr
+{
+public:
+    typedef std::map<std::string, CGEventDaemon*> DaemonMap;
+
+    virtual ~CEventDaemonMgr();                                             // 0
+
+    // CEventDaemonMgr::CheckEventJobValidity (0x612410, manager in eax, job pushed): a job name
+    // already in the map is logged ("CEventDaemonMgr::CheckEventJobValidity() - Already
+    // Registered Job! [%s]") and refused; otherwise every action (a NULL action is asserted and
+    // read) must be of the same kind as to kind 1 (all kind 1 or none). TRUE when valid.
+    BOOL CheckEventJobValidity(ED_Job* pJob);
+    // CEventDaemonMgr::CheckEventJobValidity_wrap (0x6120B0; job in eax, manager and world /
+    // layer pushed; the GM's event job command; formerly EventDaemonMgr_CheckEventJobValidity):
+    // CheckEventJobValidity != 0. The world / layer is not used.
+    BOOL CheckEventJobValidityWrap(ED_Job* pJob, DWORD dwWorldLayer);
+    // CEventDaemonMgr::GenerateEventDaemon (0x612360; job in ebx, place pushed; no manager): a
+    // new record of the shard's table 0x1D (slot 5 of the record) becomes the event daemon of
+    // the job at the place (CGObjFactory::CreateNPC with the job as init data, 1). NULL:
+    // asserted, "CEventDaemonMgr::GenerateEventDaemon(): failed to create EventJob! [%s]" and
+    // the record goes back to its table.
+    static CGObjChar* GenerateEventDaemon(ED_Job* pJob, DWORD dwPlace);
+    // sub_6120D0 (__stdcall manager, name by value; later chunk; formerly
+    // EventDaemonMgr_UnregisterJob): the job of the name is unregistered.
+    void UnregisterJob(std::string strName);
+
+public:
+    DaemonMap           m_mapDaemon;        // +04 by job name
+};
+
+C_ASSERT(sizeof(CEventDaemonMgr) == 0x10);

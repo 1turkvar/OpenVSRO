@@ -94,8 +94,7 @@ struct PartyMatchEntry : public sPartyMatchEntryData
 
     // PartyMatchEntry::Reset (0x44dec0)
     void Reset();
-    // PartyMatchEntry_ReadFromMsg (0x455970): ID, party ID, type, purpose, levels, title.
-    void ReadFromMsg(CMsg* pMsg);
+    // PartyMatchEntry_ReadFromMsg (0x455970): sPartyMatchEntryData::ReadFromMsg (PartyInfo.h).
     // ID, registration time, the master's name, the member count and the settings (0x44f640). FALSE when the
     // master is not online (nothing written) or the party has lost its master (partly written).
     BOOL WriteToMsg(CMsg* pMsg);
@@ -109,10 +108,8 @@ struct PartyMatchEntry : public sPartyMatchEntryData
 C_ASSERT(FIELD_OFFSET(PartyMatchEntry, m_pParty) == 0x28);
 C_ASSERT(sizeof(PartyMatchEntry) == 56);
 
-// 0x44f7f0: whether a request of type byType may join an entry of purpose byPurpose.
-BOOL PartyMatch_IsJoinAllowed(BYTE byType, BYTE byPurpose);
-// PartyMemberInfo::Copy (0x44df70)
-void PartyMemberInfo_Copy(sPartyMemberInfo* pDest, const sPartyMemberInfo* pSrc);
+// PartyMatch_IsJoinAllowed (0x44f7f0) and PartyMemberInfo::Copy (0x44df70): ServerCommon
+// PartyInfo.h.
 
 typedef stdext::hash_map<DWORD, Party*> PartyHash;
 typedef std::map<DWORD, PartyMatchEntry*> PartyMatchMap;

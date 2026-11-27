@@ -332,6 +332,13 @@ sPartyMember::sPartyMember()
     m_dw00 = 0;
 }
 
+// sub_5BAE40
+void sPartyMember::Clear()
+{
+    m_dw00 = 0;
+    m_Info.Clear();
+}
+
 // sub_5BB0B0
 BYTE sPartyMember::ReadInfo(CMsg* pMsg)
 {
@@ -1821,4 +1828,128 @@ WORD CPartyManager::OnShardMsg(CMsg* pMsg)
     }
     pMsg->SkipRemaining();
     return pMsg->m_wReadPos;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 86: the party matching requests of a player
+
+// sub_5BF1F0
+BYTE CPartyManager::SendMatchingJoin(CGObjPC* pPC, sPartyInfo* pInfo)
+{
+    GetSingleton_COverlappedJobMgr();
+    CMsg* pMsg = Transaction_NewMsg7C00(pPC->GetJID(), 0x706D);
+    if (pInfo->m_Member.m_bPartyType != 4)
+        pInfo->m_Member.m_strGuildName.clear();
+    pInfo->Write(pMsg);
+    CMainProcess::SendToShardManager(pMsg);
+    return 1;
+}
+
+// sub_5BF2A0. The binary would write through the NULL result of a failed operator new.
+WORD CPartyManager::SendMatchingJob(CMsg* pMsg, CGObjPC* pPC, BYTE byQueryType)
+{
+    if (!pPC)
+        BSAssertFail();
+    trs_sm_partyjob* pJob = new trs_sm_partyjob(pPC->m_dwGameID);
+    pJob->m_byQueryType = byQueryType;
+    pJob->m_dwRequester = pPC->GetJID();
+    pJob->m_dwTarget = 0;
+    pJob->m_dwParam1 = 0;
+    WORD wResult = 1;
+    switch (byQueryType)
+    {
+    case 10:
+        pJob->m_Entry.ReadFromMsg(pMsg);
+        pJob->m_Entry.m_dwPartyID = pPC->GetPartyID();
+        if (!PartyMatch_IsJoinAllowed(pPC->GetJobState(), pJob->m_Entry.m_byPurpose))
+            wResult = 0x2C23;
+        if (!pPC->GetPartyID())
+            pJob->m_strText = pPC->GetNickName();
+        if (wResult != 1)
+        {
+            delete pJob;
+            return wResult;
+        }
+        break;
+    case 11:
+        pJob->m_Entry.ReadFromMsg(pMsg);
+        pJob->m_dwSubjectID = pJob->m_Entry.m_dwID;
+        pJob->m_Entry.m_dwPartyID = pPC->GetPartyID();
+        if (!PartyMatch_IsJoinAllowed(pPC->GetJobState(), pJob->m_Entry.m_byPurpose))
+        {
+            delete pJob;
+            return 0x2C23;
+        }
+        break;
+    case 12:
+        *pMsg >> pJob->m_dwSubjectID;
+        break;
+    case 13:
+        // The page byte is read into the query type parameter, as in the binary.
+        *pMsg >> byQueryType;
+        pJob->m_dwParam1 = byQueryType;
+        pJob->m_dwSubjectID = pPC->GetJID();
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    if (GetSingleton_COverlappedJobMgr()->Start(pJob) == 1)
+        return 1;
+    pJob->OnFailure(2);
+    delete pJob;
+    return 2;
+}
+
+// sub_5BF4D0
+WORD CPartyManager::RequestMatchingRegister(CGObjPC* pPC, CMsg* pMsg)
+{
+    WORD wResult = pPC->CheckPartyMatchingForm();
+    if (wResult == 1)
+        return SendMatchingJob(pMsg, pPC, 10);
+    return wResult;
+}
+
+// sub_5BF500
+WORD CPartyManager::RequestMatchingChange(CGObjPC* pPC, CMsg* pMsg)
+{
+    WORD wResult = pPC->CheckPartyMatchingMaster();
+    if (wResult == 1)
+        return SendMatchingJob(pMsg, pPC, 11);
+    return wResult;
+}
+
+// sub_5BF530
+WORD CPartyManager::RequestMatchingDelete(CGObjPC* pPC, CMsg* pMsg)
+{
+    WORD wResult = pPC->CheckPartyMatchingEntry();
+    if (wResult == 1)
+        return SendMatchingJob(pMsg, pPC, 12);
+    return wResult;
+}
+
+// sub_5BF560
+WORD CPartyManager::RequestMatchingList(CMsg* pMsg, CGObjPC* pPC)
+{
+    return SendMatchingJob(pMsg, pPC, 13);
+}
+
+// sub_5BF570. The request's destructor is sub_5BF6F0 (the implicit ~sPartyInfo).
+WORD CPartyManager::RequestMatchingJoin(CMsg* pMsg, CGObjPC* pPC)
+{
+    WORD wResult = pPC->CheckPartyMatchingJoin();
+    if (wResult != 1)
+        return wResult;
+    sPartyMember member;
+    member.FillFromPC(pPC);
+    sPartyInfo info;
+    *pMsg >> info.m_dwPartyID;
+    pPC->m_SkillBlock.GetTopMasteries(&info.m_dw04, &info.m_dw08);
+    info.m_bSetting = pPC->GetJobState();
+    PartyMemberInfo_Copy(&info.m_Member, &member.m_Info);
+    member.Clear();
+    if (!SendMatchingJoin(pPC, &info))
+        return 2;
+    pPC->m_pLifeState[PC_STATE_PARTY] = 1;
+    return 1;
 }

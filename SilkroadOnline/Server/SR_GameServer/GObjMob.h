@@ -246,18 +246,18 @@ public:
 // SkillGlobal.h (sub_5893E0): the RefObjID of MOB_AUTOMOB (0xC82628).
 extern DWORD g_dwAutoMobRefObjID;
 
-// GS81: the event daemon manager (0xD6A9AC); sub_4C27B0 is its getter.
-class CManager_D6A9AC;
+// The event daemon manager (0xD6A9AC, CEventDaemonMgr in GEventDaemon.h); sub_4C27B0 is its
+// getter.
+class CEventDaemonMgr;
 
-extern CManager_D6A9AC* g_pManager_D6A9AC;
+extern CEventDaemonMgr* g_pEventDaemonMgr;
 
-GAME_SINGLETON_GETTER(CManager_D6A9AC, GetSingleton_D6A9AC, g_pManager_D6A9AC)        // 0x4C27B0
+GAME_SINGLETON_GETTER(CEventDaemonMgr, GetSingleton_CEventDaemonMgr, g_pEventDaemonMgr) // 0x4C27B0
 
 // GS81: sub_6121A0 / sub_612240 (__stdcall name): the event daemon of the name in the class link
 // of the daemons (NULL: none) / the daemon of the name dies (slot 124 (3, 0xFF, 0)).
 CGEventDaemon* EventDaemon_FindByName(const std::string* pName);
-
-void EventDaemon_KillByName(const std::string* pName);
+// sub_612240: CGEventDaemon::KillByName (GEventDaemon.h).
 
 // GS80: sub_60F4A0 (daemon in eax): a daemon of kind 1 (+8 block +0x270) lets its spawned
 // object (+0x278) take its max HP as damage.

@@ -345,12 +345,12 @@ BOOL CheckTraderAgainstHunter(CGObjPC* pTarget, CGObjPC* pPC, WORD* pwError)
 {
     if (pPC->GetJobState() == 2 && pTarget->GetJobState() == 1)
     {
-        if (pTarget->IHaveTradeItem() && TrijobBlock_Sub60E4D0(&pTarget->m_Trijob) == 1 &&
+        if (pTarget->IHaveTradeItem() && pTarget->m_Trijob.GetSafeTradeStatus() == 1 &&
             GObjPC_GetTrijobValue(pTarget) <= 1)
             return Refuse(pwError, 0x3024);
     }
     else if (pPC->GetJobState() == 1 && pTarget->GetJobState() == 2 && pPC->IHaveTradeItem() &&
-             TrijobBlock_Sub60E4D0(&pPC->m_Trijob) == 1 && GObjPC_GetTrijobValue(pPC) <= 1)
+             pPC->m_Trijob.GetSafeTradeStatus() == 1 && GObjPC_GetTrijobValue(pPC) <= 1)
     {
         return Refuse(pwError, 0x3006);
     }
@@ -642,7 +642,7 @@ int CGObjPC::SelectObject(CGObjChar* pObj)
             DWORD dwTaxRate = pTarget->GetFortressTaxRate(0);                   // sub_4862A0
             pAck->WriteBytes(&dwTaxRate, 2);
         }
-        TrijobBlock_Sub60E690(pTarget, &m_Trijob, pAck);
+        m_Trijob.WriteSafeTradeState(pTarget, pAck);
     }
     else
     {

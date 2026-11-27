@@ -324,3 +324,57 @@ public:
 };
 
 C_ASSERT(sizeof(CGameWorld_BattleArena) == 0x4C);
+
+// ---------------------------------------------------------------------------------------------
+// The handlers the flag world adds (0x24 bytes each: the CEVENTHandler base and the vftable,
+// constructors 0x5F1600 .. 0x5F2120, the implicit destructors; their slot 1 comes with later
+// chunks).
+
+namespace FLAG_WORLD_EVENT_HANDLERS
+{
+BATTLE_ARENA_EVENT_HANDLER(OnUpdate_InitialSpawn)       // slot 1 0x5F0C00
+BATTLE_ARENA_EVENT_HANDLER(OnUpdate_OnPlayStarted)      // slot 1 0x5F0C90
+BATTLE_ARENA_EVENT_HANDLER(OnUpdate_FlagChecker)        // slot 1 0x5F0D40
+BATTLE_ARENA_EVENT_HANDLER(OnEventZoneEntered)          // slot 1 0x5F1A70
+BATTLE_ARENA_EVENT_HANDLER(OnDropItems)                 // slot 1 0x5F0BC0
+BATTLE_ARENA_EVENT_HANDLER(OnSelectObj)                 // slot 1 0x5F1BB0
+BATTLE_ARENA_EVENT_HANDLER(OnDead)                      // slot 1 0x5F1870
+BATTLE_ARENA_EVENT_HANDLER(OnResurrectMyChar)           // slot 1 0x5F1A00
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGameWorld_Flag (vftable 0xAFFF84, 55 slots, 0x54 bytes; ctor 0x5F0AF0: the base, the vftable,
+// +4C 0; dtor sub_5F0B70 only the base destructor, deleting slot 0 0x5F0B50): the flag (capture
+// the flag) worlds. The slots not listed are CGameWorld's; slot 15 (0x5F23B0) comes with a later
+// chunk.
+
+class CGameWorld_Flag : public CGameWorld
+{
+public:
+    CGameWorld_Flag()
+    {
+        m_dw4C = 0;
+    }
+    virtual ~CGameWorld_Flag() {}
+
+    // Slot 10 (sub_5EE6B0, the folded body of CGameWorld_RocTop::Slot10): the world ID must be
+    // the reference's (asserted otherwise, 0). eax: the reference.
+    virtual int Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DWORD a4);      // 10
+    // CGameWorld_Flag::vf13 (0x5F14D0): CGameWorld::CreateLayer; a new layer gets the handlers
+    // OnUpdate_InitialSpawn, OnUpdate_OnPlayStarted and OnUpdate_FlagChecker (kind 2, event
+    // 19). eax: the layer.
+    virtual CGameWorldLayer* CreateLayer(DWORD dwInstanceID, WORD wLayerID, const DWORD* pdw14,
+                                         const sGameWorldCreateParam* pParam,
+                                         BYTE* pbyResult);                          // 13
+    // CGameWorld_Flag::vf14 (0x5F1DB0): CGameWorld::OnObjectEnter; the object gets
+    // OnEventZoneEntered (kind 1, event 25), a monster OnDropItems (kind 0, event 30), a player
+    // OnSelectObj (28), OnDead (2) and OnResurrectMyChar (29), then slot 198 (2, 0, 6.0, 0). An
+    // object without handlers is asserted. al: the base's result.
+    virtual BYTE OnObjectEnter(WORD wLayerID, CGObj* pObj);                         // 14
+
+public:
+    DWORD               m_dw4C;             // +4C
+    DWORD               m_dw50;             // +50
+};
+
+C_ASSERT(sizeof(CGameWorld_Flag) == 0x54);

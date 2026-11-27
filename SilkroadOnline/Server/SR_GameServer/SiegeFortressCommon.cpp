@@ -1,4 +1,5 @@
 #include "SR_GameServer/SiegeFortressCommon.h"
+#include "ServerCommon/ByteStream.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -2765,4 +2766,59 @@ void CSiegeFortress::ApplySiegeFinished()
     GetSingleton_CGameWorldMgr()->Sub5F7400(wWorld, 3, 0);
     if (!PostSiegeFinished(TRUE))
         LogPrintf(0x2000000, "Failed Siege End[ApplySiegeFinished]");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 86: the fortress parts of a stream
+
+// sub_61FF80
+void CSiegeFortress::WriteGuildListToStream(CByteStream* pStream)
+{
+    DWORD dwFortressID = AssertedRecord(m_pRecord)->FortressID;
+    pStream->Write<BYTE>(16);
+    pStream->Write<DWORD>(dwFortressID);
+    pStream->Write<BYTE>((BYTE)m_map94.size());
+    for (std::map<DWORD, void*>::iterator it = m_map94.begin(); it != m_map94.end(); ++it)
+        pStream->Write<DWORD>(it->first);
+}
+
+// sub_620090
+int CSiegeFortress::WriteOwnerStateToStream(CGObjPC* pPC, CByteStream* pStream)
+{
+    if (!pPC)
+        return 0;
+    if (!GetOwnerGuild())
+        return 0;
+    if (!pPC->GetGuildID())
+        return 0;
+    DWORD dwOwnerID = GetOwnerGuild()->GetID();
+    if (dwOwnerID != pPC->GetGuildID())
+        return 0;
+    BYTE byNPCHired = GetNPCHired();
+    DWORD dwFortressID = GetFortressID();
+    pStream->Write<BYTE>(18);
+    pStream->Write<DWORD>(dwFortressID);
+    pStream->Write<BYTE>(byNPCHired);
+    return 1;
+}
+
+// sub_620110
+int CSiegeFortress::WriteBattleRecordToStream(CGObjPC* pPC, CByteStream* pStream)
+{
+    SiegeFortressBattleRecord* pBattle = FindBattleRecord((DWORD)pPC->GetID64());
+    if (!pBattle)
+        return 0;
+    if (!pBattle->GetRecord())
+        BSAssertFail();
+    CInstanceSiegeFortressBattleRecord* pRecord = pBattle->GetRecord();
+    int nKilledCount = pRecord->KilledCount;
+    if (!pRecord)
+        BSAssertFail();
+    int nKillCount = pBattle->GetRecord()->KillCount;
+    DWORD dwFortressID = AssertedRecord(m_pRecord)->FortressID;
+    pStream->Write<BYTE>(17);
+    pStream->Write<DWORD>(dwFortressID);
+    pStream->Write<int>(nKillCount);
+    pStream->Write<int>(nKilledCount);
+    return 1;
 }

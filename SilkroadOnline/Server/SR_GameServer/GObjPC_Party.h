@@ -24,9 +24,7 @@ WORD PartyManager_InviteToNewParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byT
 // sub_5BE2F0 (inviter in esi, target and party flags pushed): the invitation into the party of
 // the inviter.
 WORD PartyManager_InviteToParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byFlags);
-// sub_5BF560 / sub_5BF570 (request in ecx, player in ebx): the party matching requests.
-WORD PartyManager_Sub5BF560(CMsg* pMsg, CGObjPC* pPC);
-WORD PartyManager_Sub5BF570(CMsg* pMsg, CGObjPC* pPC);
+// sub_5BF560 / sub_5BF570: CPartyManager::RequestMatchingList / RequestMatchingJoin (Party.h).
 
 // The battle arena (sub_6675C0 / sub_662290): CBattleArenaManager::FindArena /
 // CBattleArenaInfo::GetTeam (BattleArena.h).

@@ -386,9 +386,9 @@ void GameMsg_38E9_SpecialGoodsSale(CMsg* pMsg);                 // 0x38E9 (GS4)
 
 // 0x38F5: CGuildManager::OnShardMsg (sub_5C9BD0, Guild.h).
 
-void GameMsg_5E8140(CVoteManager* pMgr, CMsg* pMsg);         // 0x3908
+// 0x3908: CVoteManager::OnShardMsg (sub_5E8140, Vote.h).
 
-void GameMsg_5D7D20(CMsg* pMsg);                                // 0x3B07 (manager 0xD6A998)
+// 0x3B07: CMessengerMgr::OnShardMsg (sub_5D7D20, MessengerMgr.h).
 
 void GameMsg_3C01_AuthorizeFailed(CMsg* pMsg);                  // 0x3C01 (GS4)
 
@@ -397,7 +397,7 @@ void GameMsg_3C03_ShardTime(CMsg* pMsg);                        // 0x3C03 (GS4)
 void GameMsg_3C04_Punishment(CMsg* pMsg);                       // 0x3C04 (GS4)
 
 // 0x3C15: CGameWorldMgr::OnMsg3C15 (sub_5F7B50, manager in ebx; GameWorldMgr.h)
-void GameMsg_5E0190(CTrainingCampManager* pMgr, CMsg* pMsg);    // 0x3C80
+// 0x3C80: CTrainingCampManager::OnShardMsg (sub_5E0190, TrainingCamp.h).
 
 void GameMsg_OnChangeExpRatioEvent(CMsg* pMsg);                 // 0x3C90 (GS4)
 

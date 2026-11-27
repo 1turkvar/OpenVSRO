@@ -1995,6 +1995,153 @@ void CTrainingCampManager::OnMemberGraduatedMsg(CMsg* pMsg)
     RemoveCampByChar(dwCharID);
 }
 
+// ---------------------------------------------------------------------------------------------
+// Chunk 85: the new members of the shard manager's camp messages and their dispatcher
+
+namespace
+{
+
+// The member record table of the shard (TrainingCamp member, slot 0x17).
+const unsigned int TABLE_TRAINING_CAMP_MEMBER = 0x17;
+
+// sub_5E2E10 (packet in eax, record in edi): the counterpart of
+// TrainingCampMemberRecord_WriteToMsg. ax: the last read's leftover (the callers ignore it).
+void TrainingCampMemberRecord_ReadFromMsg(CMsg* pMsg, CInstanceTrainingCampMember* pRecord)
+{
+    *pMsg >> pRecord->CampID;
+    *pMsg >> pRecord->CharID;
+    *pMsg >> pRecord->RefObjID;
+    *pMsg >> pRecord->CharName;
+    *pMsg >> pRecord->MemberClass;
+    *pMsg >> pRecord->CharJoinedLevel;
+    *pMsg >> pRecord->JoinDate;
+    *pMsg >> pRecord->CharCurLevel;
+    *pMsg >> pRecord->CharMaxLevel;
+    *pMsg >> pRecord->HonorPoint;
+}
+
+// A new member record of the packet (the shard's table asserted, a missing table asserted and
+// used as NULL), its buffs from the DB unless it is a mentor (class 1).
+CInstanceTrainingCampMember* NewMemberRecord(CMsg* pMsg, DWORD dwCampID,
+                                             CDBRecordList* pBuffs)
+{
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(TABLE_TRAINING_CAMP_MEMBER);
+    CInstanceTrainingCampMember* pRecord =
+        (CInstanceTrainingCampMember*)pTable->CreateRecord();
+    TrainingCampMemberRecord_ReadFromMsg(pMsg, pRecord);
+    if (pRecord->MemberClass != 1)
+        CTrainingCamp::DBLoadMemberBuffs(dwCampID, pBuffs, pRecord->CharID);
+    return pRecord;
+}
+
+}  // namespace
+
+// sub_5E0790 (__thiscall packet, manager pushed): camp ID (forward only); an unknown camp skips
+// the packet.
+void CTrainingCampManager::OnMemberAddedMsg(CMsg* pMsg)
+{
+    DWORD dwCampID = pMsg->ReadForwardOnly<DWORD>();
+    CTrainingCamp* pCamp = FindCampByID(dwCampID);
+    if (!pCamp)
+    {
+        pMsg->SkipRemaining();
+        return;
+    }
+    CDBRecordList listBuffs;
+    CInstanceTrainingCampMember* pRecord = NewMemberRecord(pMsg, dwCampID, &listBuffs);
+    pCamp->AddMemberAndNotify(pRecord, &listBuffs);
+    AddCampByChar(pRecord->CharID, pCamp);
+}
+
+// sub_5E0A30 (__thiscall packet, manager pushed): camp ID; nothing for an unknown camp. The
+// buff list is emptied after AddMemberAndNotify and again at the end.
+void CTrainingCampManager::OnMemberJoinedMsg(CMsg* pMsg)
+{
+    DWORD dwCampID;
+    *pMsg >> dwCampID;
+    CTrainingCamp* pCamp = FindCampByID(dwCampID);
+    if (!pCamp)
+        return;
+    CDBRecordList listBuffs;
+    CInstanceTrainingCampMember* pRecord = NewMemberRecord(pMsg, dwCampID, &listBuffs);
+    pCamp->AddMemberAndNotify(pRecord, &listBuffs);
+    listBuffs.clear();
+    m_mapCampByChar.insert(TrainingCampCharMap::value_type(pRecord->CharID, pCamp));
+    CGObjPC* pPC = CGame::FindPCByCharID(pRecord->CharID);
+    if (pPC)
+    {
+        pCamp->AttachPC(pPC);
+        CMsg* pNotify = pPC->AllocMsgForPeer(MSG_CAMP_NOTIFY);
+        BYTE byKind = 10;
+        BYTE byResult = 1;
+        pNotify->WriteBytes(&byKind, 1);
+        pNotify->WriteBytes(&byResult, 1);
+        pCamp->WriteToMsg(pNotify, 0xFF);
+        pPC->SendMsgToPeer(pNotify);
+        pCamp->OnMemberMoved(pPC);
+        GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 106, dwCampID, 0);
+    }
+    listBuffs.clear();
+}
+
+// sub_5E0190 (packet in eax, manager in ecx; CGame's 0x3C80): the kind BYTE, then the handler;
+// every kind skips the rest of the packet afterwards. al: a leftover (the caller ignores it).
+void CTrainingCampManager::OnShardMsg(CMsg* pMsg)
+{
+    BYTE byKind;
+    *pMsg >> byKind;
+    switch (byKind)
+    {
+    case 0:
+        OnCampCreated(pMsg);
+        break;
+    case 1:
+        OnCampDisbanded(pMsg);
+        break;
+    case 2:
+        OnMemberAddedMsg(pMsg);
+        break;
+    case 3:
+        OnMemberDeletedMsg(pMsg);
+        break;
+    case 4:
+        OnMemberGraduatedMsg(pMsg);
+        break;
+    case 5:
+        OnMemberValueChanged(pMsg);
+        break;
+    case 6:
+        OnChat(pMsg);
+        break;
+    case 7:
+        OnCommentChanged(pMsg);
+        break;
+    case 8:
+        if (Reload() == 1)
+            LogPrintf(0, "TrainingCamp Information Reloaded!!");
+        break;
+    case 9:
+        OnMemberNameUpdated(pMsg);
+        break;
+    case 11:
+        PostHonorRankQuery();
+        break;
+    case 13:
+        OnMemberPosition(pMsg);
+        break;
+    case 20:
+        OnRequestAnswer(pMsg);
+        break;
+    case 21:
+        OnMemberJoinedMsg(pMsg);
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    pMsg->SkipRemaining();
+}
+
 // sub_5E1B10
 int CTrainingCampManager::UpdateExpBuff(CGObjPC* pPC, DWORD dwCharID, BYTE byKind, int nValue,
                                         DWORD dwDonorCharID, DWORD* pnRemain)

@@ -69,7 +69,16 @@ const WORD MSG_SERVER_EVENT_DETECTING   = 0x3CF1;
 // sub_66F880
 BOOL CServerEvent_Middleman::IsTargetFinished(DWORD dwTarget)
 {
-    return m_map10.find(dwTarget) != m_map10.end();
+    return m_setFinished.find(dwTarget) != m_setFinished.end();
+}
+
+// sub_66EF20
+int CServerEvent_Middleman::SetTargetFinished(DWORD dwTarget)
+{
+    if (IsTargetFinished(dwTarget))
+        return 0;
+    m_setFinished.insert(dwTarget);
+    return 1;
 }
 
 // sub_66F8C0

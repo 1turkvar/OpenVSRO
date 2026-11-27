@@ -39,6 +39,10 @@ struct sPartyMember
     // position / world, 0x10 guild name, 0x20 top masteries, 0x40 name / RefObjID). Returns the
     // write mask of the parts (HP / MP only when a tenth changed).
     BYTE UpdateInfo(CGObjPC* pPC, BYTE byFlags);
+    // sub_5BAE40 (member in esi; the 0x7064 relay, CPartyManager::RequestMatchingJoin): +00 0,
+    // then m_Info.Clear (the guild name stays). Called before the destructor, so the player of
+    // the cleared ID 0 keeps his party.
+    void Clear();
 
     DWORD               m_dw00;     // +00 the party (CParty*)
     sPartyMemberInfo    m_Info;     // +04
@@ -325,6 +329,37 @@ public:
     // sub_5BDF50 (__cdecl kind): a new message 0x3864 with the kind BYTE (the shard manager's
     // party message; the caller sends it).
     static CMsg* NewShardMsg(BYTE byKind);
+
+    // The party matching requests of a player (chunk 86; the callers assert the manager, it is
+    // not passed). ax: 1 when the request went to the shard manager, else the error.
+    // sub_5BF2A0 (packet in ecx, player in ebx, query type pushed): a trs_sm_partyjob of the
+    // player (requester his JID): 10 new entry (from the packet; party ID the player's, 0x2C23
+    // when PartyMatch_IsJoinAllowed refuses his job state for the purpose; a player without a
+    // party puts his nick name into m_strText), 11 changed entry (subject the entry ID, the
+    // same check), 12 removed entry (subject ID from the packet), 13 the list (the page BYTE in
+    // m_dwParam1, subject his JID); another type asserts. Started in the overlapped job manager:
+    // 1; a failed start gives 2 (the job's OnFailure(2)); the job is deleted then. A NULL
+    // player is asserted and used.
+    static WORD SendMatchingJob(CMsg* pMsg, CGObjPC* pPC, BYTE byQueryType);   // 0x5BF2A0
+    // sub_5BF4D0 / sub_5BF500 / sub_5BF530 (player in eax, packet pushed; no caller in the
+    // binary): the check (CheckPartyMatchingForm / Master / Entry), then SendMatchingJob 10 / 11
+    // / 12. The check's error, else the job's result.
+    static WORD RequestMatchingRegister(CGObjPC* pPC, CMsg* pMsg);             // 0x5BF4D0
+    static WORD RequestMatchingChange(CGObjPC* pPC, CMsg* pMsg);               // 0x5BF500
+    static WORD RequestMatchingDelete(CGObjPC* pPC, CMsg* pMsg);               // 0x5BF530
+    // sub_5BF560 (packet in ecx, player in ebx; CGObjPC::OnPartyMatchingReqA): SendMatchingJob
+    // 13.
+    static WORD RequestMatchingList(CMsg* pMsg, CGObjPC* pPC);                 // 0x5BF560
+    // sub_5BF570 (packet in ecx, player in ebx; CGObjPC::OnPartyMatchingReqB): the join of a
+    // matching party: CheckPartyMatchingJoin, then the request (the entry ID from the packet,
+    // the player's top masteries, his job state as setting and his member info; the member is
+    // cleared before its destructor) goes out (SendMatchingJoin) and the player's party byte
+    // (+0x30 +7) becomes 1: 1. The check's error, or 2 when nothing was sent (cannot happen).
+    static WORD RequestMatchingJoin(CMsg* pMsg, CGObjPC* pPC);                 // 0x5BF570
+    // sub_5BF1F0 (player in eax, request in edi; the job manager singleton is only asserted):
+    // 0x7C00 {JID, 0x706D, the request} to the shard manager; the member's guild name is cleared
+    // first unless its party type is 4. al: 1.
+    static BYTE SendMatchingJoin(CGObjPC* pPC, sPartyInfo* pInfo);             // 0x5BF1F0
 
 public:
     PartyHashMap        m_hashParty;        // +04

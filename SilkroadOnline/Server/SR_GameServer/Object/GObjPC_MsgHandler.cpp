@@ -739,9 +739,7 @@ CFleaMarket* CGObjPC::GetStall()
 // sub_60E1E0 / sub_60E200: PC_TRIJOB_BLOCK::GetReward / ClearReward (GObjPC.h).
 // sub_60E3D0 (chunk 66): PC_TRIJOB_BLOCK::GetSafeTradeAbleCount (GObjPC.h; the state sends its
 // low byte).
-// Provided by GS80: sub_60E4D0 (block in eax): a BYTE value of the trader's trijob record for
-// the state 0x34D5 (0: no safe trade running).
-BYTE TrijobBlock_Sub60E4D0(void* pBlock);
+// sub_60E4D0: PC_TRIJOB_BLOCK::GetSafeTradeStatus (GObjPC.h).
 
 // sub_5B9750 (GuildWarManager.cpp; block in eax, index in dl, manager in ecx): the association
 // reputation values of the index (0, 1); FALSE on failure.
@@ -4019,7 +4017,7 @@ void CGObjPC::OnPartyKickReq(CMsg* pMsg)
 void CGObjPC::OnPartyMatchingReqA(CMsg* pMsg)
 {
     GetSingleton_CPartyManager();
-    WORD wResult = PartyManager_Sub5BF560(pMsg, this);
+    WORD wResult = CPartyManager::RequestMatchingList(pMsg, this);
     if (wResult != 1)
     {
         pMsg->SkipRemaining();
@@ -4030,7 +4028,7 @@ void CGObjPC::OnPartyMatchingReqA(CMsg* pMsg)
 void CGObjPC::OnPartyMatchingReqB(CMsg* pMsg)
 {
     GetSingleton_CPartyManager();
-    WORD wResult = PartyManager_Sub5BF570(pMsg, this);
+    WORD wResult = CPartyManager::RequestMatchingJoin(pMsg, this);
     if (wResult != 1)
     {
         pMsg->SkipRemaining();
@@ -4062,6 +4060,8 @@ void CGObjPC::OnPartyMatchingRelayReq(CMsg* pMsg)
         sPartyMember member;
         member.FillFromPC(this);
         member.m_Info.Write(pRelay, PARTY_MEMBER_ALL);
+        // sub_5BAE40: the member is cleared before its destructor (the player keeps his party).
+        member.Clear();
     }
     if (pMsg->GetUnreadSize())
         pRelay->CopyPayloadFrom(pMsg, 1);
@@ -5153,7 +5153,7 @@ void CGObjPC::OnMessengerReqB304(CMsg* pMsg)
 {
     DWORD dwValue = pMsg->ReadForwardOnly<DWORD>();
     GetSingleton_CMessengerMgr();
-    WORD wResult = MessengerMgr_Sub5D77D0(this, dwValue);
+    WORD wResult = CMessengerMgr::RequestRemoveFriend(this, dwValue);
     if (wResult != 1)
         SendError(MSG_MESSENGER_B304_ACK, wResult);
 }
@@ -5180,7 +5180,7 @@ void CGObjPC::OnMessengerReqB309(CMsg* pMsg)
         return;
     }
     GetSingleton_CMessengerMgr();
-    WORD wResult = MessengerMgr_Sub5D7890(this, &strName1, &strName2);
+    WORD wResult = CMessengerMgr::RequestSendMemo(this, &strName1, &strName2);
     if (wResult != 1)
         SendError(MSG_MESSENGER_B309_ACK, wResult);
 }
@@ -5243,7 +5243,7 @@ void CGObjPC::OnGuildMailReq(CMsg* pMsg)
     if (GetSingleton_CShardDB()->CheckSqlInjection(strText, strResult) == 1)
         return;
     GetSingleton_CMessengerMgr();
-    WORD wResult = MessengerMgr_SendGuildMail(&vecName, this, &strText);
+    WORD wResult = CMessengerMgr::SendGuildMail(&vecName, this, &strText);
     if (wResult != 1)
         SendError(MSG_MESSENGER_MAIL_ACK, wResult);
 }
@@ -5957,25 +5957,25 @@ void CGObjPC::SendTrijobState(DWORD dwMask)
     {
     case 0x40:
     case 0x41:
-        TrijobBlock_SetTraderValue20(pBlock, 0);
-        byState = TrijobBlock_Sub60E4D0(pBlock);
+        pBlock->SetSafeTradeStatus(0);
+        byState = pBlock->GetSafeTradeStatus();
         pMsg->WriteBytes(&byState, 1);
         pMsg->WriteBytes(&byMask, 1);
         break;
     case 0x50:
-        TrijobBlock_SetTraderValue20(pBlock, 1);
+        pBlock->SetSafeTradeStatus(1);
         byValue = (BYTE)pBlock->GetSafeTradeAbleCount();
-        byState = TrijobBlock_Sub60E4D0(pBlock);
+        byState = pBlock->GetSafeTradeStatus();
         pMsg->WriteBytes(&byState, 1);
         pMsg->WriteBytes(&byMask, 1);
         pMsg->WriteBytes(&byValue, 1);
         pMsg->WriteBytes(&bySafetyNum, 1);
         break;
     case 0x51:
-        if (TrijobBlock_Sub60E4D0(pBlock))
+        if (pBlock->GetSafeTradeStatus())
         {
             byValue = (BYTE)pBlock->GetSafeTradeAbleCount();
-            byState = TrijobBlock_Sub60E4D0(pBlock);
+            byState = pBlock->GetSafeTradeStatus();
             pMsg->WriteBytes(&byState, 1);
             pMsg->WriteBytes(&byMask, 1);
             pMsg->WriteBytes(&byValue, 1);
@@ -5983,14 +5983,14 @@ void CGObjPC::SendTrijobState(DWORD dwMask)
         }
         else
         {
-            byState = TrijobBlock_Sub60E4D0(pBlock);
+            byState = pBlock->GetSafeTradeStatus();
             pMsg->WriteBytes(&byState, 1);
             pMsg->WriteBytes(&byEnd, 1);
         }
         break;
     default:
-        TrijobBlock_SetTraderValue20(pBlock, 0);
-        byState = TrijobBlock_Sub60E4D0(pBlock);
+        pBlock->SetSafeTradeStatus(0);
+        byState = pBlock->GetSafeTradeStatus();
         pMsg->WriteBytes(&byState, 1);
         pMsg->WriteBytes(&byEnd, 1);
         BSAssertFail();

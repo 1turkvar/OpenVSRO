@@ -4888,6 +4888,12 @@ void SkillMastery_Delete(Skill::sSkillMastery** ppMastery)
     SkillData_Delete(g_SkillMasteryPool, ppMastery);
 }
 
+// Skill::sSkillMastery::vf00 (0x599E80, chunk 85)
+void Skill::sSkillMastery::Release()
+{
+    SkillData_Release(g_SkillMasteryPool, this, "sSkillMastery");
+}
+
 // sub_599EB0
 Skill::sSkill* Skill_New()
 {
@@ -4900,6 +4906,12 @@ Skill::sSkill* Skill_New()
 void Skill_Delete(Skill::sSkill** ppSkill)
 {
     SkillData_Delete(g_SkillPool, ppSkill);
+}
+
+// Skill::sSkill::vf00 (0x599EE0, chunk 85)
+void Skill::sSkill::Release()
+{
+    SkillData_Release(g_SkillPool, this, "sSkill");
 }
 
 // sub_593ED0
@@ -6459,7 +6471,7 @@ void CGCharSkillBlock::AddHarmonySkills()
 }
 
 // sub_59EC10
-void CGCharSkillBlock::AddParamStatus(SKILL_PARAM_STATUS* pStatus)
+void CGCharSkillBlock::AddParamStatus(Skill::sAfterEngageSkillActor* pStatus)
 {
     m_listParamStatus.push_back(pStatus);
 }
@@ -6583,7 +6595,7 @@ void SkillAction_AddParamStatus(CSkillAction* pAction, CGObjChar* pChar)
         || SkillData_Ptr(pSkill, SKILLPTR_pmp1) || SkillData_Ptr(pSkill, SKILLPTR_pao)
         || SkillData_Ptr(pSkill, SKILLPTR_pcdu))
     {
-        SKILL_PARAM_STATUS* pStatus = SkillParamStatus_New();
+        Skill::sAfterEngageSkillActor* pStatus = SkillParamStatus_New();
         pStatus->pSkill = pSkill;
         pStatus->apParam[0] = SkillData_Ptr(pSkill, SKILLPTR_pmhp);
         pStatus->apParam[1] = SkillData_Ptr(pSkill, SKILLPTR_pmmp);
@@ -7024,7 +7036,7 @@ WORD CGCharSkillBlock::WithdrawMastery(DWORD dwFlags, const char* pszCodeName, D
 
 // sub_596A40. The HP / MP of kind 0 are (unsigned)(percent * current) / 100.0 + amount,
 // truncated (_ftol2); the recovery values are the negated unsigned amounts as floats.
-BOOL SKILL_PARAM_STATUS::Update(CGObjChar* pChar)
+BOOL Skill::sAfterEngageSkillActor::Update(CGObjChar* pChar)
 {
     CParamKeeper& param = pChar->m_Param;
     DWORD dwKey = (DWORD)(DWORD_PTR)this;
@@ -7270,10 +7282,10 @@ void CGCharSkillBlock::Update()
 {
     if (m_listParamStatus.size())
     {
-        for (std::list<SKILL_PARAM_STATUS*>::iterator it = m_listParamStatus.begin();
+        for (std::list<Skill::sAfterEngageSkillActor*>::iterator it = m_listParamStatus.begin();
              it != m_listParamStatus.end();)
         {
-            SKILL_PARAM_STATUS* pStatus = *it;
+            Skill::sAfterEngageSkillActor* pStatus = *it;
             if (pStatus->Update(m_pOwner))
             {
                 ++it;

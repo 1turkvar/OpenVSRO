@@ -7,6 +7,7 @@
 #include <map>
 
 #include "BSLib/BSDebug.h"
+#include "BSLib/Util/DateTimeUtil.h"        // GM_GetLocalTimestamp
 #include "SR_GameServer/Formulae.h"            // CFormulae::GetLevelValue
 #include "SR_GameServer/Game.h"                // CGame::FindObject
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGame
@@ -27,7 +28,7 @@
 #include "SR_GameServer/InstanceItem.h"
 #include "SR_GameServer/GItemExpendable.h"
 #include "SR_GameServer/GObj.h"              // TrijobBlock_GetType
-// CGObjPC::SendTrijobState, TrijobBlock_SetTraderValue20
+// CGObjPC::SendTrijobState, PC_TRIJOB_BLOCK::SetSafeTradeStatus
 #include "SR_GameServer/GObjNPCNPC.h"
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/MainProcess.h"
@@ -157,6 +158,10 @@ BOOL Caravan::GetTrader(CGObjCOS** ppCOS, CGObjPC** ppPC) const
         return TRUE;
     return FALSE;
 }
+
+// 0xCC3FC8: the caravans by game ID (dynamic initializer sub_60C550, the map constructor
+// sub_60C810).
+std::map<DWORD, Caravan*> g_mapCaravan;
 
 // sub_60C5A0
 void Caravan::Add(DWORD dwGameID)
@@ -569,4 +574,131 @@ RefObjCommonRow* CReferenceData::PickThiefMonster(DWORD dwKind, int nLevel)
 RefObjCommonRow* CReferenceData::PickHunterMonster(DWORD dwKind, int nLevel)
 {
     return RefData_PickBandMonster(m_vecHunterMonster, dwKind, nLevel);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 86: the safe trade record of a trader
+
+namespace
+{
+
+const char* const TRIJOB_NOT_TRADER = "I'm Not Trader, My JID is %d !!!";
+
+}  // namespace
+
+// sub_60E4D0
+BYTE PC_TRIJOB_BLOCK::GetSafeTradeStatus()
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    if (m_pSafeTrade && GetJobType() == 1)
+        return (BYTE)m_pSafeTrade->Status;
+    LogPrintf(0x2000000, TRIJOB_NOT_TRADER, m_pOwner->GetJID());
+    return 0;
+}
+
+// sub_60E520: the BYTE is compared with and stored into the whole DWORD.
+void PC_TRIJOB_BLOCK::SetSafeTradeStatus(BYTE byStatus)
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    if (m_pSafeTrade && GetJobType() == 1)
+    {
+        m_pSafeTrade->SetColumn(&InstanceCharTrijobSafeTradeData::Status, byStatus);
+        return;
+    }
+    LogPrintf(0x2000000, TRIJOB_NOT_TRADER, m_pOwner->GetJID());
+}
+
+// sub_60E5A0
+TIMESTAMP_STRUCT* PC_TRIJOB_BLOCK::GetLastSafeTrade(TIMESTAMP_STRUCT* pOut)
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    if (m_pSafeTrade && GetJobType() == 1)
+    {
+        *pOut = m_pSafeTrade->LastSafeTrade;
+        return pOut;
+    }
+    LogPrintf(0x2000000, TRIJOB_NOT_TRADER, m_pOwner->GetJID());
+    TIMESTAMP_STRUCT now;
+    GM_GetLocalTimestamp(&now);
+    *pOut = now;
+    return pOut;
+}
+
+// sub_60E630 (the setter sub_60E950: update group 3)
+void PC_TRIJOB_BLOCK::SetLastSafeTrade(const TIMESTAMP_STRUCT* pTime)
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    if (m_pSafeTrade && GetJobType() == 1)
+    {
+        m_pSafeTrade->SetColumn(&InstanceCharTrijobSafeTradeData::LastSafeTrade, *pTime);
+        return;
+    }
+    LogPrintf(0x2000000, TRIJOB_NOT_TRADER, m_pOwner->GetJID());
+}
+
+// sub_60E450 (the setter sub_60E9D0: update group 2)
+int PC_TRIJOB_BLOCK::UpdateSafeTradeAbleCount()
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    if (GetJobType() != 1)
+        return 0;
+    if (!m_pSafeTrade)
+        BSAssertFail();
+    int nNum = 0;
+    GetSingleton_CGameReferenceData();
+    if (!GameReferenceData_GetConfigInt("TRADE_SAFETY_NUM", &nNum))
+        return 0;
+    int nAbleCount = m_pSafeTrade->AbleCount;
+    int nNew = nNum;
+    if (nNum > nAbleCount)
+        nNew = nAbleCount + 1;
+    m_pSafeTrade->SetColumn(&InstanceCharTrijobSafeTradeData::AbleCount, nNew);
+    return 1;
+}
+
+// sub_60E690
+void PC_TRIJOB_BLOCK::WriteSafeTradeState(CGObjChar* pTarget, CMsg* pMsg)
+{
+    if (!pTarget)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (!pTarget->IsNPCNPC() || !pTarget->HasAvailableInteraction(12) || GetJobType() != 1)
+        return;
+    int nOption = 0;
+    GetSingleton_CGameReferenceData();
+    int nSafetyOption = 0xFF;
+    if (GameReferenceData_GetConfigInt("TRADE_SAFETY_OPTION", &nOption))
+        nSafetyOption = nOption;
+    int nNum = 0;
+    GetSingleton_CGameReferenceData();
+    if (!GameReferenceData_GetConfigInt("TRADE_SAFETY_NUM", &nNum))
+        nNum = 0;
+    BYTE byOption = (BYTE)nSafetyOption;
+    pMsg->WriteBytes(&byOption, 1);
+    if (nSafetyOption)
+        return;
+    TIMESTAMP_STRUCT now;
+    GM_GetLocalTimestamp(&now);
+    TIMESTAMP_STRUCT last;
+    GetLastSafeTrade(&last);
+    if (last.day != now.day || last.month != now.month || last.year != now.year)
+    {
+        ClearSafeTradeAbleCount();
+        now.hour = 0;
+        now.minute = 0;
+        now.second = 0;
+        SetLastSafeTrade(&now);
+        m_pOwner->BackupData(0x400, 0);
+    }
+    BYTE byNum = (BYTE)nNum;
+    pMsg->WriteBytes(&byNum, 1);
+    BYTE byAbleCount = (BYTE)GetSafeTradeAbleCount();
+    pMsg->WriteBytes(&byAbleCount, 1);
 }
