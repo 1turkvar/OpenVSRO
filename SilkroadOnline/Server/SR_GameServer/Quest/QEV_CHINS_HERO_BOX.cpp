@@ -167,6 +167,39 @@ const sChinsBoxReward CQEV_CHINS_CHALLENGE_BOX::s_Reward =
 
 template class CQEVChinsBoxT<CQEV_CHINS_CHALLENGE_BOX>;
 
+// C140 porter: the values of CQEV_CHINS_HERO_BOX (vf21 0x914E90 above, the same values).
+const sChinsBoxConfig CQEV_CHINS_HERO_BOX::s_Config =
+{
+    10144,
+    "SN_QET_TQ_TREASUREBOX4",
+    "NPC_TQ_TREASUREBOX4",
+    "ITEM_ETC_TREASUREBOX_KEY_HERO",
+    0.025f,
+    "SN_NPC_TQ_TREASUREBOX4_QS",
+    { 2.2042f, 5.0f, 42.5f, 20.0f, 23.0f, 5.6666f, 1.0625f, 0.5666f, 0.0001f },
+};
+
+// vf25 (0x9151C0; C140 porter, diffed with CHALLENGE 0x914B70): the switch cases 0 .. 8; the
+// equipment of sub_914FC0 (flag, eighth argument, kind as pushed).
+const sChinsBoxReward CQEV_CHINS_HERO_BOX::s_Reward =
+{
+    40.0f,
+    400000,
+    50,
+    "ITEM_ETC_ALL_SPOTION_01",
+    "ITEM_ETC_ARCHEMY_REINFORCE_RECIPE_WEAPON_B",
+    { { 0, 7, 0 }, { 1, 4, 0 }, { 0, 0, 3 }, { 1, 0, 3 } },
+};
+
+// Reward 1: sub_9146E0 (the CHALLENGE box's one guard).
+int CQEV_CHINS_HERO_BOX::SpawnRewardGuards(IGObj* pPlayer)
+{
+    return CQEV_CHINS_CHALLENGE_BOX::SpawnRewardGuards(pPlayer);
+}
+
+// CQEV_CHINS_HERO_BOX::vf25 (0x9151C0) and GiveEquipment (sub_914FC0): QEVChinsBox.inl.
+template class CQEVChinsBoxT<CQEV_CHINS_HERO_BOX>;
+
 // sub_9146E0 (__stdcall; from the asm). CQEVChinsBox::SpawnGuards (QEV_CHINS_TRIAL_BOX.cpp) with
 // MOB_TQ_TREASURE_GUARD and one spawn: the guard's reference object; the player's position
 // (slot 61); one spawn in the world instance {1, 1} (kind 1, no tactics, the player's region

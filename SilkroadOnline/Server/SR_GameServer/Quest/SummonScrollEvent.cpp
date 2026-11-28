@@ -490,3 +490,19 @@ int CSummonScrollEvent::RegisterAtItem(const char* pszCodeName)
 {
     return RegisterAtRefObj(pszCodeName);
 }
+
+// CSummonScrollEvent::ctor (0x933560; C140 porter; the name in edx, the object pushed):
+// CQuestBase with the code name (sub_871AE0), the vftable, the ID 0 and both WORDs of
+// m_dwWorldInstance 1.
+CSummonScrollEvent::CSummonScrollEvent(const char* pszCodeName)
+    : CQuestBase(pszCodeName)
+{
+    m_dwID = 0;
+    m_dwWorldInstance = 0x00010001;     // WORD +2BC 1, WORD +2BE 1
+}
+
+// sub_9335F0 (the destructor; C140 porter, inline in the ledger): the vftable, then the members
+// (CQuestBase's).
+CSummonScrollEvent::~CSummonScrollEvent()
+{
+}

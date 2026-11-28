@@ -8,6 +8,7 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/QuestGameServer.h"
 #include "SR_GameServer/Quest/NormalEvent.h"    // g_pEventGameServer
+#include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009.h"  // sQuestReward (Slot04, C140)
 
 // QSP_ALL_POTION_1.cpp: the quest object of QSP_ALL_POTION_1 (0x88B0C0 .. 0x88CBF0).
 
@@ -199,4 +200,16 @@ int CQSP_ALL_POTION_1::UpdateContents(IGObj* pPlayer, DWORD dwArg)
 int CQSP_ALL_POTION_1::LoadReward(DWORD dwQuestID, CQSP_ALL_POTION_1* pQuest)
 {
     return LoadRewardGroups(dwQuestID, pQuest->m_pReward);
+}
+
+// vf04 (0x88B630; C140 porter). The reward block deleted (sQuestReward's destructor sub_871CF0) and
+// cleared. The binary returns nothing (0 here).
+int CQSP_ALL_POTION_1::Slot04()
+{
+    if (m_pReward)
+    {
+        delete m_pReward;
+        m_pReward = NULL;
+    }
+    return 0;
 }

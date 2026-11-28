@@ -34,6 +34,23 @@ QUEST_ON_INSTANCE_INVITATION_ANSWERED(QNO_EU_HWAN_2_5)
 // 0xC82778: the quest ID of QNO_EU_HWAN_2_5 (0 until a handler of the quest looks it up).
 DWORD QNO_EU_HWAN_2_5::g_dwQuestID;
 
+// C140 porter: the ghost handler set (diffed with QNO_CH_HWAN_2_5: the names, the place of the
+// ghost and the first item; the ghost is the CH MOB_QT_CH_CHARGHOST_02, the second item the CH
+// ITEM_QNO_CH_HWAN_2_5_02).
+// QNO_EU_HWAN_2_5::OnSetupQuest::vf01 (0x90A590).
+QUEST_ON_SETUP_INSTANCE_TIME(QNO_EU_HWAN_2_5)
+
+// QNO_EU_HWAN_2_5::OnEnterWorld::vf01 (0x90A120).
+QUEST_ON_ENTER_WORLD_HWAN(QNO_EU_HWAN_2_5)
+
+// QNO_EU_HWAN_2_5::OnDeadForGhost::vf01 (0x9097D0; template Q027).
+QUEST_ON_DEAD_FOR_GHOST(QNO_EU_HWAN_2_5, "MOB_QT_CH_CHARGHOST_02", "SN_TALK_QNO_EU_HWAN_2_5_09",
+                        "ITEM_QNO_EU_HWAN_2_5_01", "ITEM_QNO_CH_HWAN_2_5_02")
+
+// QNO_EU_HWAN_2_5::OnUpdate::vf01 (0x909A00; GS-3950 / GS-3990).
+QUEST_ON_UPDATE_HWAN_GHOST(QNO_EU_HWAN_2_5, "MOB_QT_CH_CHARGHOST_02", 27728, 1752.0f, 693.0f,
+                           1673.0f, 0, 0, "SN_TALK_QNO_EU_HWAN_2_5_10")
+
 // QNO_EU_HWAN_2_5::OnLeaveWorld::vf01 (0x90A070; template Q008).
 QUEST_ON_LEAVE_WORLD(QNO_EU_HWAN_2_5)
 

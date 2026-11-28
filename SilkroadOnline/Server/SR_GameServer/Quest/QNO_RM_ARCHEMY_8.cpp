@@ -1,11 +1,15 @@
 #include "SR_GameServer/Quest/QNO_RM_ARCHEMY_8.h"
 
+#include "SR_GameServer/Quest/QuestTemplates.h"
+
 #include <vector>
 
 #include "BSLib/BSDebug.h"
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/QuestGameServer.h"
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
+
+#include "SR_GameServer/Quest/QArchemy.inl"
 
 // QNO_RM_ARCHEMY_8.cpp: the quest objects of QNO_RM_ARCHEMY_4 .. QNO_RM_ARCHEMY_8.
 
@@ -83,3 +87,33 @@ int CBasicQuest::DropGatherQuest(IGObj* pPlayer, int /*nArg*/)
     pPlayer->ResetQuestBlock();
     return 0;   // the binary returns slot 165's eax (void)
 }
+
+// The pay item of CQArchemy<CQNO_RM_ARCHEMY_4> (C140 porter).
+const char* const CQNO_RM_ARCHEMY_4::s_pszItem = "ITEM_QNO_RM_ARCHEMY_4";
+
+// CQNO_RM_ARCHEMY_4::vf22 (0x910E40) and slot 63 (sub_9108B0): QArchemy.inl.
+template class CQArchemy<CQNO_RM_ARCHEMY_4>;
+
+// The pay item of CQArchemy<CQNO_RM_ARCHEMY_5> (C140 porter).
+const char* const CQNO_RM_ARCHEMY_5::s_pszItem = "ITEM_QNO_RM_ARCHEMY_5";
+
+// CQNO_RM_ARCHEMY_5::vf22 (0x9116D0) and slot 63 (sub_9108B0): QArchemy.inl.
+template class CQArchemy<CQNO_RM_ARCHEMY_5>;
+
+// The pay item of CQArchemy<CQNO_RM_ARCHEMY_6> (C140 porter).
+const char* const CQNO_RM_ARCHEMY_6::s_pszItem = "ITEM_QNO_RM_ARCHEMY_6";
+
+// CQNO_RM_ARCHEMY_6::vf22 (0x911F60) and slot 63 (sub_9108B0): QArchemy.inl.
+template class CQArchemy<CQNO_RM_ARCHEMY_6>;
+
+// The pay item of CQArchemy<CQNO_RM_ARCHEMY_7> (C140 porter).
+const char* const CQNO_RM_ARCHEMY_7::s_pszItem = "ITEM_QNO_RM_ARCHEMY_7";
+
+// CQNO_RM_ARCHEMY_7::vf22 (0x9127F0) and slot 63 (sub_9108B0): QArchemy.inl.
+template class CQArchemy<CQNO_RM_ARCHEMY_7>;
+
+// The pay item of CQArchemy<CQNO_RM_ARCHEMY_8> (C140 porter).
+const char* const CQNO_RM_ARCHEMY_8::s_pszItem = "ITEM_QNO_RM_ARCHEMY_8";
+
+// CQNO_RM_ARCHEMY_8::vf22 (0x913080) and slot 63 (sub_9108B0): QArchemy.inl.
+template class CQArchemy<CQNO_RM_ARCHEMY_8>;

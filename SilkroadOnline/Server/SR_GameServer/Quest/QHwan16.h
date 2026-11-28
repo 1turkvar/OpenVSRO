@@ -16,6 +16,11 @@ class IGObj;
 // second NPC's handler m_adwNPCHandler01[1] (CH) or the mission's m_adw93[10] (EU; from the
 // asm). The rewrite keeps the code once as the template CQHwan16<TQuest> (QHwan16.inl),
 // instantiated by each quest's .cpp; TQuest supplies s_Text (below).
+// C140 porter: CQNO_CH_HWAN_2_6 (vf55 0x905820; slot 103 sub_905AB0, folded with
+// CQNO_EU_HWAN_2_6; slot 22 sub_8F8610) is the same code with level 100, the item
+// ITEM_QNO_CH_HWAN_2_5_02, four first-list talk entries (m_adwC0[4] not set), the CH
+// m_vecMissionNPC with the mission's handler m_adw93[10] on the inventory-full page, and the
+// Hwan level update 2 (slot 197): the fields after bEU.
 
 // The texts of a HWAN_1_6 quest (the CH values in the comments).
 struct sQHwan16Text
@@ -26,12 +31,22 @@ struct sQHwan16Text
     const char* pszFirstTitle;      // "SN_NPC_CH_SHAMAN_QS"
     const char* pszSecondTitle;     // "SN_NPC_CH_GENARAL_QS"
     const char* pszContents;        // "SN_CON_QNO_CH_HWAN_1_6"
-    BOOL        bEU;                // EU: m_vecNPC2 and the mission's handler (see above)
+    BOOL        bEU;                // EU: m_vecNPC2 (else m_vecMissionNPC)
     const char* apszTalk[11];       // [n]: "SN_TALK_QNO_CH_HWAN_1_6_<nn>" (1 .. 10)
+    int         nLevel;             // 95 (HWAN_2_6: 100) the level and party level
+    const char* pszItem;            // "ITEM_QNO_CH_HWAN_1_5_02" (both 1_6 quests)
+    BOOL        bFifthTalk;         // m_adwC0[4] set (1_6) or not (2_6)
+    BOOL        bMissionHandler;    // the inventory-full page with the mission's m_adw93[10]
+                                    // (EU 1_6, CH 2_6) or m_adwNPCHandler01[1] (CH 1_6)
+    DWORD       dwHwanLevel;        // the argument of slot 197 (UpdateHwanLevel): 1 (2_6: 2)
 };
 
-// The s_Text of a HWAN_1_6 quest.
+// The s_Text of a HWAN_1_6 quest (QHWAN16_TEXT_EX: with the HWAN_2_6 fields).
 #define QHWAN16_TEXT(Class, Quest, PreQuest, FirstNPC, SecondNPC, EU)                       \
+    QHWAN16_TEXT_EX(Class, Quest, PreQuest, FirstNPC, SecondNPC, EU, 95,                    \
+                    "ITEM_QNO_CH_HWAN_1_5_02", TRUE, EU, 1)
+#define QHWAN16_TEXT_EX(Class, Quest, PreQuest, FirstNPC, SecondNPC, EU, Level, Item,       \
+                        FifthTalk, MissionHandler, HwanLevel)                             \
     const sQHwan16Text Class::s_Text =                                                      \
     {                                                                                       \
         PreQuest, FirstNPC, SecondNPC, "SN_" FirstNPC "_QS", "SN_" SecondNPC "_QS",         \
@@ -42,7 +57,8 @@ struct sQHwan16Text
             "SN_TALK_" Quest "_04", "SN_TALK_" Quest "_05", "SN_TALK_" Quest "_06",         \
             "SN_TALK_" Quest "_07", "SN_TALK_" Quest "_08", "SN_TALK_" Quest "_09",         \
             "SN_TALK_" Quest "_10"                                                          \
-        }                                                                                   \
+        },                                                                                  \
+        Level, Item, FifthTalk, MissionHandler, HwanLevel                                   \
     };
 
 template <class TQuest>

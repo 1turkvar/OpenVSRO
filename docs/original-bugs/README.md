@@ -718,3 +718,9 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3975](GS-3975.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYEOUNG_14 OnUpdate time-out messages the player once per user |
 | [GS-3990](GS-3990.md) | SR_GameServer quest | crash | The Hwan ghost instance OnUpdate spawns the ghost without its reference row |
 | [GS-3991](GS-3991.md) | SR_GameServer quest | crash | QNO_CH_HWAN_2_1 OnDeadForSoldier_2_2 uses the killer without a NULL check |
+| [GS-3992](GS-3992.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYOUNG_17 OnDeadForWhiteSnake counts the dungeon stage and attaches the teleport once per user |
+| [GS-3993](GS-3993.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYOUNG_17 OnUpdate takes the all-dead flag for a kill and moves the party on |
+| [GS-3994](GS-3994.md) | SR_GameServer quest | crash | QNO_TQ_BAEKRYOUNG_17 OnDeadForWhiteSnake uses the killer without a NULL check |
+| [GS-3995](GS-3995.md) | SR_GameServer quest | wrong | The Hwan soldier OnUpdate end check stops at the first user that keeps the instance |
+| [GS-3996](GS-3996.md) | SR_GameServer quest | crash | The Hwan soldier OnUpdate spawns a soldier without its reference row |
+| [GS-4010](GS-4010.md) | SR_GameServer quest rewards | minor | The quest reward destructor frees its items only when the maps are empty |

@@ -3,11 +3,22 @@
 #include "SR_GameServer/Quest/BasicQuest.h"
 #include "SR_GameServer/Quest/QuestTemplates.h"
 #include "SR_GameServer/Quest/QHwan2x.h"
+#include "SR_GameServer/Quest/QHwan16.h"
 
-// QNO_EU_HWAN_2_1.h: the quest QNO_CH_HWAN_2_6, a CBasicQuest with a vftable of its own.
-// Its own slots come with later chunks.
+// QNO_EU_HWAN_2_1.h: the quest QNO_CH_HWAN_2_6 (C140 porter; CQHwan16<TQuest>, QHwan16.h):
+// after QNO_CH_HWAN_2_5 (level and party level 100) NPC_CH_SHAMAN gives it, NPC_CH_GENARAL
+// takes ITEM_QNO_CH_HWAN_2_5_02 (a deliver mission with two talk pages; slot 103 pays the
+// quest and updates the Hwan level with 2).
+class CQNO_CH_HWAN_2_6 : public CQHwan16<CQNO_CH_HWAN_2_6>
+{
+public:
+    explicit CQNO_CH_HWAN_2_6(const char* pszCodeName)
+        : CQHwan16<CQNO_CH_HWAN_2_6>(pszCodeName)
+    {
+    }
 
-BASIC_QUEST_CLASS(CQNO_CH_HWAN_2_6)
+    static const sQHwan16Text s_Text;
+};
 
 // The global object (0xD5DE98; dynamic initializer sub_9057B0, template Q001).
 extern CQNO_CH_HWAN_2_6 g_QNO_CH_HWAN_2_6;
@@ -132,4 +143,15 @@ QUEST_EVENT_HANDLER(OnDeadForSoldier_2_1)
 // QNO_EU_HWAN_2_1::OnDeadForSoldier_2_2 (C139 porter): kind 0, event 2 of MOB_QT_EU_SOLDIER_02_2
 // (new'd by the OnUpdate); slot 1 0x906190 (template Q102, QUEST_ON_DEAD_FOR_SOLDIER_RESPAWN).
 QUEST_EVENT_HANDLER(OnDeadForSoldier_2_2)
+// QNO_EU_HWAN_2_1::OnEnterWorld (C140 porter): slot 1 0x906F10 (QUEST_ON_ENTER_WORLD_SOLDIER); new'd by the
+// OnSetupQuest (kind 0, event 3; slot 1 0x9073C0, QUEST_ON_SETUP_INSTANCE_TIME_WORLD).
+QUEST_EVENT_HANDLER(OnEnterWorld)
+// QNO_EU_HWAN_2_1::OnUpdate (C140 porter): the layer handler of event 19; slot 1 0x9062D0
+// (QUEST_ON_UPDATE_HWAN_SOLDIER).
+QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_EU_HWAN_2_1::OnEventZoneEntered: slot 1 ReturnConst_3 0x8DBAA0 (folded:
+// COnEventZoneEntered::Handle); kind 1, event 25 (new'd by the OnEnterWorld).
+class OnEventZoneEntered : public COnEventZoneEntered
+{
+};
 }  // namespace QNO_EU_HWAN_2_1

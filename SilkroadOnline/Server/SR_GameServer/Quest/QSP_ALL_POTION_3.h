@@ -52,7 +52,7 @@ public:
     // 3 (vf03 0x88F930): in progress (status 1 with quest data): the player handlers of the
     // events 4, 9, 15 and 21 registered again, then the contents.
     virtual int OnAccepted(CGObjPC* pPC);
-    // 4 (vf04 0x88EC90, chunk 120).
+    // 4 (vf04 0x88EC90; C140 porter): the reward block deleted and cleared.
     virtual int Slot04();
     // 17 (vf17 0x88E7C0): the quest ID, the talk tables, the merchants with the handlers of
     // their events 1, 10 and 11, their talk menus and the registration at their reference

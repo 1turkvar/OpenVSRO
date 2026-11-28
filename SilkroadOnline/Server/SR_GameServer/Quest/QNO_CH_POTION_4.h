@@ -2,8 +2,8 @@
 
 #include "SR_GameServer/Quest/BasicQuest.h"
 
-// QNO_CH_POTION_4.h: the quest QNO_CH_POTION_4, a CBasicQuest with a vftable of its own.
-// Its own slots come with later chunks.
+// QNO_CH_POTION_4.h: the quest QNO_CH_POTION_4, a CBasicQuest with a vftable of its own
+// (C140 porter: SetupConfig, vf55 0x8904A0; a deliver quest of the CH potion merchant).
 
 BASIC_QUEST_CLASS(CQNO_CH_POTION_4)
 

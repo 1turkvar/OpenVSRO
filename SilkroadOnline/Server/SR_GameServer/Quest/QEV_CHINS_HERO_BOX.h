@@ -8,14 +8,17 @@
 // with chunk 91, the other slots with chunk 105.
 //
 // C134: the base is CQEVChinsBox (QEVChinsBox.h: the folded slots 30 / 36 / 38, whose bodies are
-// in QEV_CHINS_HERO_BOX.cpp by address). Slot 25 (vf25 0x9151C0, chunk 140) looks like the
-// CQEVChinsBoxT one (its equipment copy sub_914FC0); SetupConfig has the template's shape too.
+// in QEV_CHINS_HERO_BOX.cpp by address).
+// C140 porter: slot 25 (vf25 0x9151C0) is CQEVChinsBoxT's (diffed: the constants; sub_914FC0
+// its GiveEquipment, its reward 1 CQEV_CHINS_CHALLENGE_BOX's one guard sub_9146E0): the box is
+// a CQEVChinsBoxT<CQEV_CHINS_HERO_BOX> now. SetupConfig stays its own (the binary's store
+// order; s_Config holds the same values for the template).
 
-class CQEV_CHINS_HERO_BOX : public CQEVChinsBox
+class CQEV_CHINS_HERO_BOX : public CQEVChinsBoxT<CQEV_CHINS_HERO_BOX>
 {
 public:
     explicit CQEV_CHINS_HERO_BOX(const char* pszCodeName)
-        : CQEVChinsBox(pszCodeName)
+        : CQEVChinsBoxT<CQEV_CHINS_HERO_BOX>(pszCodeName)
     {
     }
 
@@ -23,6 +26,14 @@ public:
     // texts, nine pay items (all ITEM_ETC_HP_SPOTION_01) with their ratios and the key as the
     // drop item (2.5 %). Returns 1.
     virtual int SetupConfig();                                              // 21
+
+    // Reward 1 of the template: CQEV_CHINS_CHALLENGE_BOX::SpawnRewardGuards (sub_9146E0, one
+    // guard; QEV_CHINS_HERO_BOX.cpp).
+    static int SpawnRewardGuards(IGObj* pPlayer);
+
+    // The set-up and the rewards of the box (QEV_CHINS_HERO_BOX.cpp).
+    static const sChinsBoxConfig s_Config;
+    static const sChinsBoxReward s_Reward;
 };
 
 // The global object (0xD66C28; dynamic initializer sub_914E20, template Q010).

@@ -12,7 +12,8 @@ class IGObj;
 // 0x90E9C0) with the item and its count of the quest; slot 63 is the shared
 // CBasicQuest::DropGatherQuest (sub_9108B0). The rewrite keeps the talk once as the template
 // CQMeetrocEct<TQuest> (QMeetrocEct.inl), instantiated by each quest's .cpp; TQuest supplies
-// s_pszItem and s_nItemCount (ECT_1: ITEM_QNO_RM_MEETROC_ECT_01, 7; ECT_3: _03, 15). The setup
+// s_pszItem and s_nItemCount (ECT_1: ITEM_QNO_RM_MEETROC_ECT_01, 7; ECT_2 (C140): _02, 10;
+// ECT_3: _03, 15). The setup
 // is template Q005 (QUEST_SETUP_GATHER_AT_NPC) in each class.
 template <class TQuest>
 class CQMeetrocEct : public CBasicQuest

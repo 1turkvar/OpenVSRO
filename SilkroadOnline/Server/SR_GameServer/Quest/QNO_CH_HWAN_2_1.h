@@ -174,4 +174,15 @@ QUEST_EVENT_HANDLER(OnDeadForSoldier_2_1)
 // QNO_CH_HWAN_2_1::OnDeadForSoldier_2_2 (C139 porter): kind 0, event 2 of MOB_QT_CH_SOLDIER_02_2 (new'd by the OnUpdate);
 // slot 1 0x9003D0 (template Q102, QUEST_ON_DEAD_FOR_SOLDIER_RESPAWN).
 QUEST_EVENT_HANDLER(OnDeadForSoldier_2_2)
+// QNO_CH_HWAN_2_1::OnEnterWorld (C140 porter): slot 1 0x901150 (QUEST_ON_ENTER_WORLD_SOLDIER); new'd by the
+// OnSetupQuest (kind 0, event 3; slot 1 0x901600, QUEST_ON_SETUP_INSTANCE_TIME_WORLD).
+QUEST_EVENT_HANDLER(OnEnterWorld)
+// QNO_CH_HWAN_2_1::OnUpdate (C140 porter): the layer handler of event 19; slot 1 0x900510
+// (QUEST_ON_UPDATE_HWAN_SOLDIER).
+QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_CH_HWAN_2_1::OnEventZoneEntered: slot 1 ReturnConst_3 0x8DBAA0 (folded:
+// COnEventZoneEntered::Handle); kind 1, event 25 (new'd by the OnEnterWorld).
+class OnEventZoneEntered : public COnEventZoneEntered
+{
+};
 }  // namespace QNO_CH_HWAN_2_1

@@ -188,37 +188,10 @@ GOBJ_POSITION QNO_TQ_BAEKRYEOUNG_14::g_InstanceWorld = { 1, 1 };
 // 0xC8273C: the quest ID of QNO_TQ_BAEKRYOUNG_14 (C138).
 DWORD QNO_TQ_BAEKRYEOUNG_14::g_dwQuestID;
 
-// QNO_TQ_BAEKRYEOUNG_14::OnSetupQuest::vf01 (0x8E8110; C138). {player, quest ID}: the quest's ID
-// looked up once (with a quest server; "QNO_TQ_BAEKRYOUNG_14"); another quest, a player without
-// quest data or with a status other than 1 / 7 / 8, or without handlers: 2. Else the player's
-// handlers get an OnEnterWorld (kind 0, event 3) and an OnInstanceInvitaionAnswered (kind 1,
-// event 24). 0.
-int QNO_TQ_BAEKRYEOUNG_14::OnSetupQuest::Handle(CGameEventArg* pArg)
-{
-    IGObj* pPlayer = NULL;
-    DWORD dwQuestID = 0;
-    pArg->Read(&pPlayer, 4);
-    pArg->Read(&dwQuestID, 4);
-    DWORD dwID = QNO_TQ_BAEKRYEOUNG_14::g_dwQuestID;
-    if (g_pEventGameServer && !QNO_TQ_BAEKRYEOUNG_14::g_dwQuestID)
-    {
-        dwID = g_pEventGameServer->GetQuestIDByCodeName("QNO_TQ_BAEKRYOUNG_14");
-        QNO_TQ_BAEKRYEOUNG_14::g_dwQuestID = dwID;
-    }
-    if (dwID != dwQuestID)
-        return 2;
-    if (!pPlayer->GetQuestData(dwID) ||
-        (pPlayer->GetQuestStatus(QNO_TQ_BAEKRYEOUNG_14::g_dwQuestID) != 1 &&
-         pPlayer->GetQuestStatus(QNO_TQ_BAEKRYEOUNG_14::g_dwQuestID) != 7 &&
-         pPlayer->GetQuestStatus(QNO_TQ_BAEKRYEOUNG_14::g_dwQuestID) != 8))
-        return 2;
-    CEventHandlers* pHandlers = pPlayer->GetEventHandlers();
-    if (!pHandlers)
-        return 2;
-    pHandlers->AddHandler(0, 3, new QNO_TQ_BAEKRYEOUNG_14::OnEnterWorld, NULL);
-    pHandlers->AddHandler(1, 24, new QNO_TQ_BAEKRYEOUNG_14::OnInstanceInvitaionAnswered, NULL);
-    return 0;
-}
+// QNO_TQ_BAEKRYEOUNG_14::OnSetupQuest::vf01 (0x8E8110; C138; the macro since C140). {player,
+// quest ID}: the quest's ID looked up once ("QNO_TQ_BAEKRYOUNG_14"); a status other than 1 / 7
+// / 8: 2.
+QUEST_ON_SETUP_INSTANCE_STATUS(QNO_TQ_BAEKRYEOUNG_14, "QNO_TQ_BAEKRYOUNG_14")
 
 // QNO_TQ_BAEKRYEOUNG_14::OnEnterWorld::vf01 (0x8E7C60; C138).
 QUEST_ON_ENTER_WORLD_SCRIPT_B14(QNO_TQ_BAEKRYEOUNG_14)
@@ -583,6 +556,18 @@ DWORD QNO_CH_HWAN_1_1::g_dwQuestID;
 // QNO_CH_HWAN_1_1::OnDeadForSoldier_1_1::vf01 (0x8F0FC0; C139 porter, template Q025).
 QUEST_ON_DEAD_FOR_SOLDIER(QNO_CH_HWAN_1_1, OnDeadForSoldier_1_1, "MOB_QT_CH_SOLDIER_01_1")
 
+// QNO_CH_HWAN_1_1::OnSetupQuest::vf01 (0x8F2130; C140 porter).
+QUEST_ON_SETUP_INSTANCE_TIME_WORLD(QNO_CH_HWAN_1_1)
+
+// QNO_CH_HWAN_1_1::OnEnterWorld::vf01 (0x8F1C80; C140 porter).
+QUEST_ON_ENTER_WORLD_SOLDIER(QNO_CH_HWAN_1_1, "ARCHER")
+
+// QNO_CH_HWAN_1_1::OnUpdate::vf01 (0x8F1130; C140 porter; GS-3950 / GS-3995 / GS-3996).
+QUEST_ON_UPDATE_HWAN_SOLDIER(QNO_CH_HWAN_1_1,
+    "MOB_QT_CH_SOLDIER_01_1", 22966, 893.0f, 52.0f, 1087.0f, QNO_CH_HWAN_1_1::OnDeadForSoldier_1_1,
+    "MOB_QT_CH_SOLDIER_01_2", 22966, 893.0f, 52.0f, 1087.0f, QNO_CH_HWAN_1_1::OnDeadForSoldier_1_1,
+    FALSE, 30000, "SN_TALK_QNO_CH_HWAN_1_1_11", "SN_TALK_QNO_CH_HWAN_1_1_09", "SN_TALK_QNO_CH_HWAN_1_1_08", TRUE, TRUE)
+
 // QNO_CH_HWAN_1_1::OnLeaveWorld::vf01 (0x8F1BD0; template Q008).
 QUEST_ON_LEAVE_WORLD(QNO_CH_HWAN_1_1)
 
@@ -686,6 +671,329 @@ DWORD QNO_TQ_BAEKRYEOUNG_16::g_dwQuestID;
 
 // QNO_TQ_BAEKRYEOUNG_16::OnLeaveWorld::vf01 (0x8EB0B0; template Q024).
 QUEST_ON_LEAVE_WORLD_STEP(QNO_TQ_BAEKRYEOUNG_16)
+
+// ---------------------------------------------------------------------------------------------
+// C140 porter: the rest of the handler sets of QNO_TQ_BAEKRYOUNG_15 and QNO_TQ_BAEKRYEOUNG_16.
+
+// QNO_TQ_BAEKRYOUNG_15::OnSetupQuest::vf01 (0x8E9850; asm identical to _13's but the names).
+QUEST_ON_SETUP_INSTANCE(QNO_TQ_BAEKRYOUNG_15)
+
+// QNO_TQ_BAEKRYOUNG_15::OnEnterWorld::vf01 (0x8E92C0; as _13's 0x8E5820): with an OnAfterActivated
+// (kind 1, event 23).
+QUEST_ON_ENTER_WORLD_SCRIPT(QNO_TQ_BAEKRYOUNG_15,
+    m_pHandlers->AddHandler(1, 23, new QNO_TQ_BAEKRYOUNG_15::OnAfterActivated, NULL))
+
+// QNO_TQ_BAEKRYOUNG_15::OnUpdate::vf01 (0x8E8EA0). {player}: 2 without one, in another world or
+// before the layer set-up. The ticks since _LastTime go to _ElapsedTime. Step 0: the player
+// enters the script mode (slot 196: "QNO_TQ_BAEKRYOUNG_15", 202; the result is not used), _Step
+// 1. Step 1: while the body mode (slot 64) is 2 nothing (0, no end check); else at 202 s step 2.
+// Step 2: the player's quest closed (CloseScriptInstanceQuest; without quest data nothing),
+// QNO_TQ_BAEKRYOUNG_16 offered (PrepareQuestData 1: RaiseEvent 16, 5, 0, the player) and step 3.
+// Then the end check: a user with no achievement count ends it (0) while its status is 1, else
+// it leaves; when none ended it the handler unlinks itself (the world is not closed). 0.
+// BUG(GS-3950): _Step 1 is an 8-byte value with an unwritten high DWORD.
+int QNO_TQ_BAEKRYOUNG_15::OnUpdate::Handle(CGameEventArg* pArg)
+{
+    IGObj* pPlayer = NULL;
+    pArg->Read(&pPlayer, 4);
+    if (!pPlayer)
+        return 2;
+    GOBJ_POSITION pos;
+    if (pPlayer->GetWorldID(&pos)->wGameWorldID != QNO_TQ_BAEKRYOUNG_15::g_InstanceWorld.wGameWorldID)
+        return 2;
+    DWORD* pInit = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYOUNG_15, "Initialized");
+    DWORD* pStep = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYOUNG_15, "Step");
+    if (!*pInit)
+        return 2;
+    GObjUserMap* pUsers = pPlayer->GetInstanceWorldUsers();
+    DWORD* pElapsed = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYOUNG_15, "ElapsedTime");
+    DWORD* pLast = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYOUNG_15, "LastTime");
+    *pElapsed += g_pEventGameServer->GetTick() - *pLast;
+    *pLast = g_pEventGameServer->GetTick();
+    if (*pStep == 0)
+    {
+        __int64 nStep = 1;
+        pPlayer->EnterScriptMode((DWORD)(DWORD_PTR)"QNO_TQ_BAEKRYOUNG_15", 202);
+        pPlayer->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_15_Step", &nStep);
+    }
+    else if (*pStep == 1)
+    {
+        if (pPlayer->GetBodyMode() == 2)
+            return 0;
+        if (*pElapsed >= 202000)
+            *pStep = 2;
+    }
+    else if (*pStep == 2)
+    {
+        sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(
+            QNO_TQ_BAEKRYOUNG_15::g_dwQuestID);
+        if (pData)
+        {
+            CloseScriptInstanceQuest(pPlayer, pData, QNO_TQ_BAEKRYOUNG_15::g_dwQuestID);
+            DWORD dwNext = g_pEventGameServer->GetQuestIDByCodeName("QNO_TQ_BAEKRYOUNG_16");
+            if (pPlayer->PrepareQuestData(dwNext, 0, 0) == 1)
+                pPlayer->RaiseEvent(dwNext, 5, 0, (DWORD)(DWORD_PTR)pPlayer);
+        }
+        *pStep = 3;
+    }
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pUser = it->second;
+        if (!pUser)
+            continue;
+        BYTE byStatus = pUser->GetQuestStatus(QNO_TQ_BAEKRYOUNG_15::g_dwQuestID);
+        if (pUser->GetQuestAchievementCount(QNO_TQ_BAEKRYOUNG_15::g_dwQuestID))
+            continue;
+        if (byStatus == 1)
+            return 0;
+        pUser->LeaveWorldReq();
+    }
+    Unlink();
+    return 0;
+}
+
+// QNO_TQ_BAEKRYEOUNG_16::OnSetupQuest::vf01 (0x8EB610; asm identical to _14's 0x8E8110).
+QUEST_ON_SETUP_INSTANCE_STATUS(QNO_TQ_BAEKRYEOUNG_16, "QNO_TQ_BAEKRYOUNG_16")
+
+// QNO_TQ_BAEKRYEOUNG_16::OnEnterWorld::vf01 (0x8EB160; asm identical to _14's 0x8E7C60).
+QUEST_ON_ENTER_WORLD_SCRIPT_B14(QNO_TQ_BAEKRYEOUNG_16)
+
+// QNO_TQ_BAEKRYEOUNG_16::OnUpdate::vf01 (0x8EA610; the shape of _14's 0x8E6E00 in another
+// order). {player}: 2 without one, in another world or before the layer set-up. The ticks since
+// _LastTime go to _ElapsedTime. The layer values: _Step, _ElapsedTime, _LastTime, _NextSwepTime
+// (the snakeman sweep, later the end of the script), _EventTimeStatus and _NextEventTime.
+// Step 0: NPC_CH_QT_MOONSHADOW_COS (kind 2, angle 0, radius 5, the player its owner) spawned at
+//   the player; a spawn the player cannot take as its COS (slot 121 with 0) or a failed spawn: 2.
+//   Else the COS says "_09", the quest data (when there) gets m_bStarted 2 and the remaining time
+//   30, the time limit 30 (slot 113), the sweep time += 60 s past now, _NextEventTime 20 min on,
+//   the player gets "_40", _EventTimeStatus goes on and step 1. The COS is not kept.
+// Step 1: the player within 500 of the gate (region 0x8003, 141 / -18 / -2584; IsInRange):
+//   step 2. Else at _NextEventTime by _EventTimeStatus: 1 / 2 the player gets "_38" / "_39",
+//   5 min on; 3 every user clears the state 13 and leaves (the player gets "_42" and RaiseEvent
+//   quest, 8 per user), the world is closed, the status goes on and the handler unlinks itself
+//   (and goes on); 5 nothing; another an assert. Then at the sweep time two MOB_QT_TQ_SNAKEMAN
+//   are spawned near the player (a random angle in radians truncated to a WORD, radius
+//   90 .. 100; not made active); no reference row: 9999; the sweep time 60 s on.
+// Step 2: the player enters the script mode (slot 196: "QNO_TQ_BAEKRYOUNG_16", 200; the result
+//   is not used), _Step 3, the sweep time 200 s on (the end of the script).
+// Step 3: while the body mode (slot 64) is 2 nothing (0, no end check); else at the sweep time
+//   step 4.
+// Step 4: without quest data an assert, the player leaves, 2. Else the reward key 1, status 8
+//   (UpdateQuestStatus 8, 1, 1), the pay step 1, saved; every user clears the state 13 and moves
+//   (slot 222, mode 2) to world / layer 1 / 1, region 25001 (860, 0, 1112); the world is closed
+//   and the handler unlinks itself; 0 (no end check; the quest stays at status 8 for the second
+//   NPC).
+// Then the end check: a user with no achievement count ends it (0) while its status is 1, else
+// it leaves and the player gets "_42"; when none ended it the world is closed and the handler
+// unlinks itself. 0.
+// BUG(GS-3950): _Step 3 is an 8-byte value with an unwritten high DWORD.
+// BUG(GS-3973): the reference row of the COS is not NULL-checked (as _14).
+// BUG(GS-3974): step 0 adds the time to the sweep time instead of setting it (as _14).
+// BUG(GS-3975): status 3 sends "_42" and the quest event 8 to the player once per user instead
+//   of to each user (as _14), and the step goes on after the unlink.
+int QNO_TQ_BAEKRYEOUNG_16::OnUpdate::Handle(CGameEventArg* pArg)
+{
+    IGObj* pPlayer = NULL;
+    pArg->Read(&pPlayer, 4);
+    if (!pPlayer)
+        return 2;
+    GOBJ_POSITION pos;
+    if (pPlayer->GetWorldID(&pos)->wGameWorldID != QNO_TQ_BAEKRYEOUNG_16::g_InstanceWorld.wGameWorldID)
+        return 2;
+    DWORD* pInit = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYEOUNG_16, "Initialized");
+    DWORD* pStep = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYEOUNG_16, "Step");
+    if (!*pInit)
+        return 2;
+    GObjUserMap* pUsers = pPlayer->GetInstanceWorldUsers();
+    DWORD* pElapsed = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYEOUNG_16, "ElapsedTime");
+    DWORD* pLast = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYEOUNG_16, "LastTime");
+    DWORD* pSwep = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYEOUNG_16, "NextSwepTime");
+    *pElapsed += g_pEventGameServer->GetTick() - *pLast;
+    *pLast = g_pEventGameServer->GetTick();
+    if (*pStep == 0)
+    {
+        GOBJ_PLACE place;
+        place.dw00 = 0;
+        place.dw04 = 0;
+        GOBJ_ENTRY_POINT entry;
+        pPlayer->GetPosInfo(&entry);
+        place.wRegionID = entry.wRegionID;
+        place.w0A = 0;      // not written by the binary (stack leftovers)
+        place.pos = entry.vPos;
+        const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
+            GetSingleton_CGameReferenceData(), std::string("NPC_CH_QT_MOONSHADOW_COS"));
+        DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(
+            std::string("NPC_CH_QT_MOONSHADOW_COS"), 0);
+        // BUG(GS-3973): pRef is not NULL-checked.
+        IGObj* pCOS = (IGObj*)(DWORD_PTR)g_pEventGameServer->SpawnMonster(
+            (const DWORD*)pPlayer->GetWorldID(&pos), 2, (DWORD)pRef->ID, dwAI, place, 0, 5.0f,
+            pPlayer, 0);
+        if (!pCOS || !pPlayer->SpawnCatchCOSForCatchQuest((DWORD)(DWORD_PTR)pCOS, 0))
+            return 2;
+        QUEST_MOB_TALK(pCOS, "SN_TALK_QNO_TQ_BAEKRYEONG_16_09")
+        sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(
+            QNO_TQ_BAEKRYEOUNG_16::g_dwQuestID);
+        if (pData)
+        {
+            pData->m_bStarted = 2;
+            pData->m_byRemainTime = 30;
+        }
+        pPlayer->UpdateQuestTimeLimit(QNO_TQ_BAEKRYEOUNG_16::g_dwQuestID, 0, 30, 0);
+        *pSwep += *pElapsed + 60000;    // BUG(GS-3974)
+        DWORD* pStatus = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYEOUNG_16, "EventTimeStatus");
+        *QUEST_LAYER_DWORD(QNO_TQ_BAEKRYEOUNG_16, "NextEventTime") = *pElapsed + 1200000;
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_16_40", 1, 0);
+        ++*pStatus;
+        *pStep = 1;
+    }
+    else if (*pStep == 1)
+    {
+        GOBJ_PLACE place;
+        place.dw00 = 0;
+        place.dw04 = 0;
+        place.wRegionID = 0;
+        place.w0A = 0;      // not written by the binary (stack leftovers)
+        place.x = place.y = place.z = 0.0f;
+        GOBJ_PLACE gate;
+        gate.dw00 = 0;
+        gate.dw04 = 0;
+        gate.w0A = 0;       // not written by the binary (stack leftovers)
+        GOBJ_ENTRY_POINT entry;
+        pPlayer->GetPosInfo(&entry);
+        place.wRegionID = entry.wRegionID;
+        place.pos = entry.vPos;
+        gate.wRegionID = 0x8003;
+        gate.x = 141.0f;
+        gate.y = -18.0f;
+        gate.z = -2584.0f;
+        if (g_pEventGameServer->IsInRange(&place, &gate, 500) == 1)
+        {
+            *pStep = 2;
+            goto EndCheck;
+        }
+        {
+            DWORD* pStatus = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYEOUNG_16, "EventTimeStatus");
+            DWORD* pNext = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYEOUNG_16, "NextEventTime");
+            if (*pNext <= *pElapsed)
+            {
+                switch (*pStatus)
+                {
+                case 1:
+                    *pNext = *pElapsed + 300000;
+                    pPlayer->SendQuestEventMessage(
+                        (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_16_38", 1, 0);
+                    ++*pStatus;
+                    break;
+                case 2:
+                    *pNext = *pElapsed + 300000;
+                    pPlayer->SendQuestEventMessage(
+                        (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_16_39", 1, 0);
+                    ++*pStatus;
+                    break;
+                case 3:
+                    QUEST_FOR_INSTANCE_USERS(
+                        pUser->SetCharacterState(13, 0);
+                        pUser->LeaveWorldReq();
+                        // BUG(GS-3975): the player, not the user.
+                        pPlayer->SendQuestEventMessage(
+                            (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_16_42", 1, 0);
+                        pPlayer->RaiseEvent(QNO_TQ_BAEKRYEOUNG_16::g_dwQuestID, 8, 0, 0))
+                    QUEST_CLOSE_INSTANCE_WORLD();
+                    ++*pStatus;
+                    Unlink();
+                    break;
+                case 5:
+                    break;
+                default:
+                    BSAssertFail();
+                    break;
+                }
+            }
+        }
+        if (*pSwep <= *pElapsed)
+        {
+            for (int nMob = 0; nMob < 2; ++nMob)
+            {
+                GOBJ_PLACE placeNear;
+                placeNear.dw00 = 0;
+                placeNear.dw04 = 0;
+                GOBJ_ENTRY_POINT here;
+                pPlayer->GetPosInfo(&here);
+                placeNear.wRegionID = here.wRegionID;
+                placeNear.w0A = 0;   // not written by the binary (stack leftovers)
+                placeNear.pos = here.vPos;
+                float fUnit = (float)((double)rand() / 32767.0);
+                float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
+                fUnit = (float)((double)rand() / 32767.0);
+                float fRadius = (float)(fUnit * 10.0 + 90.0);
+                std::string strMob;
+                const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
+                    GetSingleton_CGameReferenceData(), std::string("MOB_QT_TQ_SNAKEMAN"));
+                strMob = "MOB_QT_TQ_SNAKEMAN";
+                if (!pRef)
+                    return 9999;
+                DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(strMob, 0);
+                g_pEventGameServer->SpawnMonster(
+                    (const DWORD*)pPlayer->GetWorldID(&pos), 1, (DWORD)pRef->ID, dwAI, placeNear,
+                    (WORD)(int)fAngle, fRadius, NULL, 0);
+            }
+            *pSwep = *pElapsed + 60000;
+        }
+    }
+    else if (*pStep == 2)
+    {
+        __int64 nStep = 3;
+        pPlayer->EnterScriptMode((DWORD)(DWORD_PTR)"QNO_TQ_BAEKRYOUNG_16", 200);
+        pPlayer->SetWorldLayerData("QNO_TQ_BAEKRYEOUNG_16_Step", &nStep);
+        *pSwep = *pElapsed + 200000;
+    }
+    else if (*pStep == 3)
+    {
+        if (pPlayer->GetBodyMode() == 2)
+            return 0;
+        if (*pElapsed >= *pSwep)
+            *pStep = 4;
+    }
+    else if (*pStep == 4)
+    {
+        sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(
+            QNO_TQ_BAEKRYEOUNG_16::g_dwQuestID);
+        if (!pData)
+        {
+            BSAssertFail();
+            pPlayer->LeaveWorldReq();
+            return 2;
+        }
+        pData->m_byRewardKey = 1;
+        pPlayer->UpdateQuestStatus(QNO_TQ_BAEKRYEOUNG_16::g_dwQuestID, 8, 1, 1);
+        pData->m_byPayStep = 1;
+        pPlayer->SaveQuestNow(QNO_TQ_BAEKRYEOUNG_16::g_dwQuestID);
+        QUEST_FOR_INSTANCE_USERS(
+            pUser->SetCharacterState(13, 0);
+            DWORD dwWorld = 0x10001;            // world 1, layer 1
+            pUser->MoveTo(&dwWorld, 25001, 860.0f, 0.0f, 1112.0f, 2))
+        QUEST_CLOSE_INSTANCE_WORLD();
+        Unlink();
+        return 0;
+    }
+EndCheck:
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pUser = it->second;
+        if (!pUser)
+            continue;
+        BYTE byStatus = pUser->GetQuestStatus(QNO_TQ_BAEKRYEOUNG_16::g_dwQuestID);
+        if (pUser->GetQuestAchievementCount(QNO_TQ_BAEKRYEOUNG_16::g_dwQuestID))
+            continue;
+        if (byStatus == 1)
+            return 0;
+        pUser->LeaveWorldReq();
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_16_42", 1, 0);
+    }
+    QUEST_CLOSE_INSTANCE_WORLD();
+    Unlink();
+    return 0;
+}
 
 // ---------------------------------------------------------------------------------------------
 // CQNO_TQ_BAEKRYOUNG_17's slots (C128).
@@ -1749,3 +2057,676 @@ int CQNO_TQ_BAEKRYOUNG_16::EnterInstance(IGObj* pPlayer)
 {
     return QuestScript::RaiseInstance(this, pPlayer, FALSE);
 }
+
+// ---------------------------------------------------------------------------------------------
+// C140 porter: the handler set of QNO_TQ_BAEKRYOUNG_17 (three instance worlds; the dungeon
+// stage is m_bStarted of the quest data). The layer values (the low DWORDs of
+// QNO_TQ_BAEKRYOUNG_17_<name>): _CurrentUnique (0 FLAMEMASTER, 1 BLACKSNAKE, 2 WHITESNAKE),
+// _Step, _DungeonStage, _UniqueSpawned, _ElapsedTime, _LastTime, _MobKillTime, _TimeStage,
+// _CinematicTime, _EVENT_TIMER, _CURRENT_EVENT_STATE and _TOMBGENERAL (the unique).
+
+// 0xC82748: the quest ID of QNO_TQ_BAEKRYOUNG_17 (0 until a handler of the quest looks it up).
+DWORD QNO_TQ_BAEKRYOUNG_17::g_dwQuestID;
+
+namespace
+{
+// The world of a dungeon stage (1 .. 3): word_D24590[2 * stage], entry stage - 1 of the table.
+inline WORD Baek17StageWorld(BYTE byStage)
+{
+    return g_aBaekryoung17WorldLayer[byStage - 1].wWorldID;
+}
+
+// True when the world is one of the three of the table (the loop to 0xD245A0).
+inline BOOL IsBaek17World(WORD wWorldID)
+{
+    for (int i = 0; i < BAEKRYOUNG17_WORLD_LAYER_COUNT; ++i)
+        if (wWorldID == g_aBaekryoung17WorldLayer[i].wWorldID)
+            return TRUE;
+    return FALSE;
+}
+}  // namespace
+
+// A text of the unique by *pUnique (0 .. 2; another: no talk).
+#define QUEST_B17_UNIQUE_TALK(pObj, T0, T1, T2)                                             \
+    switch (*pUnique)                                                                       \
+    {                                                                                       \
+    case 0: QUEST_MOB_TALK(pObj, T0) break;                                                 \
+    case 1: QUEST_MOB_TALK(pObj, T1) break;                                                 \
+    case 2: QUEST_MOB_TALK(pObj, T2) break;                                                 \
+    default: break;                                                                         \
+    }
+
+// QNO_TQ_BAEKRYOUNG_17::OnInstanceInvitaionAnswered::vf01 (0x8EC790; Q011 with the stage
+// world). {player, world / layer}: a player without quest data: 0; a world other than the
+// stage's: 2; a shared party (slot 76, bits 1 and 2): 0; else UIIT_MSG_QUEST_INS_CONDITION and 3.
+int QNO_TQ_BAEKRYOUNG_17::OnInstanceInvitaionAnswered::Handle(CGameEventArg* pArg)
+{
+    GOBJ_POSITION pos;
+    pos.wGameWorldID = 1;
+    pos.wRegionID = 1;
+    IGObj* pPlayer = NULL;
+    pArg->Read(&pPlayer, 4);
+    pArg->Read(&pos, 4);
+    sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(g_dwQuestID);
+    if (!pData)
+        return 0;
+    if (pos.wGameWorldID != Baek17StageWorld(pData->m_bStarted))
+        return 2;
+    GOBJ_PARTY_INFO info;
+    if (pPlayer->GetPartyInfo((DWORD)(DWORD_PTR)&info) && (info.byFlags & 1)
+        && (info.byFlags & 2))
+        return 0;
+    pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"UIIT_MSG_QUEST_INS_CONDITION", 1, 0);
+    return 3;
+}
+
+// QNO_TQ_BAEKRYOUNG_17::OnDeadForFlameMaster / OnDeadForBlackSnake::vf01 (0x8EC9F0 / 0x8ECC50;
+// one shape, diffed: the monster, the text and the object whose layer gets the step). {dead
+// object, killer}: another monster than Mob: 0; without a killer 2. Else StepObj's layer gets
+// _Step 1, the monster says Talk, _MobKillTime takes _ElapsedTime (_EVENT_TIMER is fetched and
+// not used), _CurrentUnique and _DungeonStage go on, every user of the killer's instance world at
+// status 1 / 7 gets the time limit cleared (slot 113 with 0, 0, 0), the two values are set again
+// from themselves and the handler unlinks itself. 0. (Step 1 with a kill time: after 60 s
+// OnUpdate moves the party to the next world.)
+// BUG(GS-3950): _Step 1 is passed as an 8-byte value with an unwritten high DWORD.
+#define QUEST_B17_ON_DEAD_STAGE(Name, Mob, Talk, StepObj)                                   \
+    int QNO_TQ_BAEKRYOUNG_17::Name::Handle(CGameEventArg* pArg)                             \
+    {                                                                                       \
+        IGObj* pDead = NULL;                                                                \
+        IGObj* pKiller = NULL;                                                              \
+        pArg->Read(&pDead, 4);                                                              \
+        pArg->Read(&pKiller, 4);                                                            \
+        if (g_pEventGameServer->CompareText(pDead->GetCodeName(), Mob))                     \
+            return 0;                                                                       \
+        __int64 nStep = 1;                                                                  \
+        if (!pKiller)                                                                       \
+            return 2;                                                                       \
+        (StepObj)->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_Step", &nStep);                  \
+        QUEST_MOB_TALK(pDead, Talk)                                                         \
+        DWORD* pElapsed = (DWORD*)pKiller->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_ElapsedTime"); \
+        DWORD* pKillTime = (DWORD*)pKiller->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_MobKillTime"); \
+        pKiller->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_EVENT_TIMER");                     \
+        __int64* pUnique = pKiller->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_CurrentUnique"); \
+        __int64* pStage = pKiller->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_DungeonStage");  \
+        *pKillTime = *pElapsed;                                                             \
+        ++*(DWORD*)pUnique;                                                                 \
+        ++*(DWORD*)pStage;                                                                  \
+        GObjUserMap* pUsers = pKiller->GetInstanceWorldUsers();                             \
+        QUEST_FOR_INSTANCE_USERS(                                                           \
+            if (pUser->GetQuestStatus(g_dwQuestID) == 1 ||                                  \
+                pUser->GetQuestStatus(g_dwQuestID) == 7)                                    \
+                pUser->UpdateQuestTimeLimit(g_dwQuestID, 0, 0, 0))                          \
+        pKiller->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_CurrentUnique", pUnique);          \
+        pKiller->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_DungeonStage", pStage);            \
+        Unlink();                                                                           \
+        return 0;                                                                           \
+    }
+QUEST_B17_ON_DEAD_STAGE(OnDeadForFlameMaster, "MOB_QT_TQ_FLAMEMASTER",
+                        "SN_TALK_QNO_TQ_BAEKRYEONG_17_08", pKiller)
+// The step goes to the dead monster's layer (the binary's choice; the same world).
+QUEST_B17_ON_DEAD_STAGE(OnDeadForBlackSnake, "MOB_QT_TQ_BLACKSNAKE",
+                        "SN_TALK_QNO_TQ_BAEKRYEONG_17_11", pDead)
+#undef QUEST_B17_ON_DEAD_STAGE
+
+// QNO_TQ_BAEKRYOUNG_17::OnDeadForWhiteSnake::vf01 (0x8ECEB0; QUEST_ON_DEAD_FOR_GENERAL4's shape,
+// written out). {dead object, killer}: another monster than MOB_QT_TQ_WHITESNAKE: 0; without a
+// killer 2. Else the killer's layer gets _Step 3, the snake says "_14", the structure
+// INS_QUEST_TELEPORT enters the world near it (a missing structure 9999; a failed entry kills it
+// again, 9999). The teleport point: a teleport target (kind 2) to region 25001 (860, 0, 1112) of
+// world 1 / instance 1. Every user of the killer's instance world with quest data that is in
+// its stage's world clears the state 13, gets the kill (RaiseEvent quest, 4, 0, the snake) in a
+// shared party when the quest is not closed (4), joins the teleport's set, gets the time limit
+// cleared (slot 113 with 0, 1, 0) at status 8, then _MobKillTime is 0, _DungeonStage goes on,
+// the time limit is cleared again at status 1 / 7 and the teleport is attached (a failure
+// 9999). Then _EVENT_TIMER is _ElapsedTime + 60 s and the handler unlinks itself. 0.
+// BUG(GS-3950): _Step is passed as an 8-byte value with an unwritten high DWORD.
+// BUG(GS-3994): the killer is not NULL-checked (the other handlers return 2).
+// BUG(GS-3992): _DungeonStage goes on and the teleport is attached once per user in the
+// stage's world (GS-3970's shape): without such a user the teleport has no capability.
+int QNO_TQ_BAEKRYOUNG_17::OnDeadForWhiteSnake::Handle(CGameEventArg* pArg)
+{
+    IGObj* pDead = NULL;
+    IGObj* pKiller = NULL;
+    pArg->Read(&pDead, 4);
+    pArg->Read(&pKiller, 4);
+    if (g_pEventGameServer->CompareText(pDead->GetCodeName(), "MOB_QT_TQ_WHITESNAKE"))
+        return 0;
+    // BUG(GS-3994): pKiller is not NULL-checked.
+    DWORD* pTimer = (DWORD*)pKiller->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_EVENT_TIMER");
+    DWORD* pElapsed = (DWORD*)pKiller->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_ElapsedTime");
+    __int64 nStep = 3;
+    pKiller->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_Step", &nStep);
+    QUEST_MOB_TALK(pDead, "SN_TALK_QNO_TQ_BAEKRYEONG_17_14")
+    GOBJ_POSITION pos;
+    CGObjChar* pStruct = g_pEventGameServer->CreateNPCByCodeName(
+        std::string("INS_QUEST_TELEPORT"), *(DWORD*)pDead->GetWorldID(&pos));
+    if (!pStruct)
+        return 9999;
+    GOBJ_ENTRY_POINT entry;
+    pDead->GetPosInfo(&entry);
+    GOBJ_PLACE place;
+    QuestScript::ClearPlace(&place);
+    place.wRegionID = entry.wRegionID;
+    float fUnit = (float)((double)rand() / 32767.0);
+    place.x = (float)(fUnit * 80.0 + 20.0 + entry.vPos.x);
+    place.y = entry.vPos.y;
+    fUnit = (float)((double)rand() / 32767.0);
+    place.z = (float)(fUnit * 80.0 + 20.0 + entry.vPos.z);
+    fUnit = (float)((double)rand() / 32767.0);
+    float fAngle = (float)((fUnit * 360.0 + 0.0) * 0.01745329238474369);
+    if (!pStruct->EnterWorld(*(DWORD*)pDead->GetWorldID(&pos), place, place, fAngle, 1))
+    {
+        pStruct->SetLifeState(3, 0xFF, 0.0f);
+        return 9999;
+    }
+    GOBJ_SPAWN_INFO info;
+    GAME_POINT aPoint[5];
+    for (int i = 0; i < 5; ++i)
+        GamePoint_InitTarget(&aPoint[i]);
+    aPoint[0].dw00 = 2;
+    aPoint[0].dw04 = 0;
+    aPoint[0].dw08 = 0x10001;
+    aPoint[0].wRegionID = 25001;
+    aPoint[0].x = 860.0f;
+    aPoint[0].y = 0.0f;
+    aPoint[0].z = 1112.0f;
+    info.vecPoint.push_back(aPoint[0]);
+    info.x.nKind = GOBJ_SPAWN_IN_SET;
+    GObjUserMap* pUsers = pKiller->GetInstanceWorldUsers();
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pUser = it->second;
+        if (!pUser)
+            continue;
+        sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pUser->GetQuestData(g_dwQuestID);
+        if (!pData || pUser->GetWorldID(&pos)->wGameWorldID != Baek17StageWorld(pData->m_bStarted))
+            continue;
+        pUser->SetCharacterState(13, 0);
+        GOBJ_PARTY_INFO party;
+        if (pUser->GetPartyInfo((DWORD)(DWORD_PTR)&party) == 1 && (party.byFlags & 1)
+            && (party.byFlags & 2) && pUser->GetQuestStatus(g_dwQuestID) != 4)
+            pUser->RaiseEvent(g_dwQuestID, 4, 0, (DWORD)(DWORD_PTR)pDead);
+        info.x.setID.insert((DWORD)pUser->GetID64());
+        if (pUser->GetQuestStatus(g_dwQuestID) == 8)
+            pUser->UpdateQuestTimeLimit(g_dwQuestID, 0, 1, 0);
+        DWORD* pKillTime = (DWORD*)pKiller->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_MobKillTime");
+        DWORD* pStage = (DWORD*)pKiller->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_DungeonStage");
+        *pKillTime = 0;
+        ++*pStage;                                          // BUG(GS-3992)
+        if (pUser->GetQuestStatus(g_dwQuestID) == 1 || pUser->GetQuestStatus(g_dwQuestID) == 7)
+            pUser->UpdateQuestTimeLimit(g_dwQuestID, 0, 1, 0);
+        if (!pStruct->AttachCustomTeleportCapability((DWORD)(DWORD_PTR)&info))
+            return 9999;
+    }
+    *pTimer = *pElapsed + 60000;
+    Unlink();
+    return 0;
+}
+
+// QNO_TQ_BAEKRYOUNG_17::OnLeaveWorld::vf01 (0x8EEBB0; QUEST_ON_LEAVE_WORLD_TIMER_TQ with the table
+// of the worlds). {player}: 2 when the player is in none of the three worlds (no unlink); else
+// m_pTimer removed, the state 13 cleared, the handler unlinks itself: 0 at step 3, else 2.
+int QNO_TQ_BAEKRYOUNG_17::OnLeaveWorld::Handle(CGameEventArg* pArg)
+{
+    IGObj* pPlayer = NULL;
+    pArg->Read(&pPlayer, 4);
+    GOBJ_POSITION pos;
+    if (!IsBaek17World(pPlayer->GetWorldID(&pos)->wGameWorldID))
+        return 2;
+    m_pHandlers->RemoveHandler(m_pTimer, 1);
+    pPlayer->SetCharacterState(13, 0);
+    DWORD dwStep = *(DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_Step");
+    Unlink();
+    return dwStep == 3 ? 0 : 2;
+}
+
+// QNO_TQ_BAEKRYOUNG_17::OnPartyStatusChanged (sub_8D7270, folded with the TQ quests).
+QUEST_ON_PARTY_STATUS_CHANGED(QNO_TQ_BAEKRYOUNG_17, QUEST_PARTY_LEAVE_BAN)
+
+// QNO_TQ_BAEKRYOUNG_17::OnEnterWorld::vf01 (0x8EEC70; QUEST_ON_ENTER_WORLD_INSTANCE_TQ's shape
+// with the stage world, written out). {player}: 2 without quest data or outside the stage's
+// world. No place save. The first player of the layer (_Initialized 0) sets _CurrentUnique to
+// the stage - 1, _Step, _DungeonStage, _UniqueSpawned, _ElapsedTime 0, _LastTime the tick,
+// _MobKillTime, _TimeStage, _CinematicTime 0, marks the layer and gives the layer's handlers an
+// OnUpdate (kind 0, event 19). _EVENT_TIMER is fetched and not used; step 1 with the unique
+// spawned sets the character state 13. Then this handler's table gets an OnLeaveWorld (kind 0,
+// event 4) that holds a new OnPartyStatusChanged (kind 1, event 22), an OnAfterActivated (kind
+// 1, event 23) and an OnEventZoneEntered (kind 1, event 25); the handler unlinks itself. 0 after
+// the layer set-up, else 2.
+// BUG(GS-3950): the nine layer values are 8-byte values with unwritten high DWORDs.
+int QNO_TQ_BAEKRYOUNG_17::OnEnterWorld::Handle(CGameEventArg* pArg)
+{
+    int nResult = 2;
+    IGObj* pPlayer = NULL;
+    pArg->Read(&pPlayer, 4);
+    sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(g_dwQuestID);
+    GOBJ_POSITION pos;
+    if (!pData || pPlayer->GetWorldID(&pos)->wGameWorldID != Baek17StageWorld(pData->m_bStarted))
+        return 2;
+    DWORD* pInit = (DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_Initialized");
+    if (!*pInit)
+    {
+        sBasicQuestData* pStageData =
+            (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(g_dwQuestID);
+        __int64 nStep = 0;
+        __int64 nStage = 0;
+        __int64 nUnique = (DWORD)(pStageData->m_bStarted - 1);
+        __int64 nSpawned = 0;
+        __int64 nElapsed = 0;
+        __int64 nLast = g_pEventGameServer->GetTick();
+        __int64 nKillTime = 0;
+        __int64 nTimeStage = 0;
+        __int64 nCinematic = 0;
+        pPlayer->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_CurrentUnique", &nUnique);
+        pPlayer->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_Step", &nStep);
+        pPlayer->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_DungeonStage", &nStage);
+        pPlayer->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_UniqueSpawned", &nSpawned);
+        pPlayer->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_ElapsedTime", &nElapsed);
+        pPlayer->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_LastTime", &nLast);
+        pPlayer->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_MobKillTime", &nKillTime);
+        pPlayer->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_TimeStage", &nTimeStage);
+        pPlayer->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_CinematicTime", &nCinematic);
+        *pInit = 1;
+        CEventHandlers* pLayer = pPlayer->GetWorldLayerEventHandlers();
+        if (pLayer)
+            pLayer->AddHandler(0, 19, new QNO_TQ_BAEKRYOUNG_17::OnUpdate, NULL);
+        nResult = 0;
+    }
+    pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_EVENT_TIMER");
+    DWORD* pStep = (DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_Step");
+    DWORD* pSpawned = (DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_UniqueSpawned");
+    if (*pStep == 1 && *pSpawned == 1)
+        pPlayer->SetCharacterState(13, 1);
+    QNO_TQ_BAEKRYOUNG_17::OnPartyStatusChanged* pParty = new QNO_TQ_BAEKRYOUNG_17::OnPartyStatusChanged;
+    QNO_TQ_BAEKRYOUNG_17::OnLeaveWorld* pLeave = new QNO_TQ_BAEKRYOUNG_17::OnLeaveWorld;
+    pLeave->m_pTimer = pParty;
+    m_pHandlers->AddHandler(0, 4, pLeave, NULL);
+    m_pHandlers->AddHandler(1, 22, pParty, NULL);
+    m_pHandlers->AddHandler(1, 23, new QNO_TQ_BAEKRYOUNG_17::OnAfterActivated, NULL);
+    m_pHandlers->AddHandler(1, 25, new QNO_TQ_BAEKRYOUNG_17::OnEventZoneEntered, NULL);
+    Unlink();
+    return nResult;
+}
+
+// QNO_TQ_BAEKRYOUNG_17::OnSetupQuest::vf01 (0x8EF420; QUEST_ON_SETUP_INSTANCE with a stage test).
+// {player, quest ID}: the quest's ID looked up once; another quest, a player without quest data,
+// without handlers or with m_bStarted 0: 2. Else the player's handlers get an OnEnterWorld (kind
+// 0, event 3) and an OnInstanceInvitaionAnswered (kind 1, event 24). 0.
+int QNO_TQ_BAEKRYOUNG_17::OnSetupQuest::Handle(CGameEventArg* pArg)
+{
+    IGObj* pPlayer = NULL;
+    DWORD dwQuestID = 0;
+    pArg->Read(&pPlayer, 4);
+    pArg->Read(&dwQuestID, 4);
+    DWORD dwID = QNO_TQ_BAEKRYOUNG_17::g_dwQuestID;
+    if (g_pEventGameServer && !QNO_TQ_BAEKRYOUNG_17::g_dwQuestID)
+    {
+        dwID = g_pEventGameServer->GetQuestIDByCodeName("QNO_TQ_BAEKRYOUNG_17");
+        QNO_TQ_BAEKRYOUNG_17::g_dwQuestID = dwID;
+    }
+    if (dwID != dwQuestID)
+        return 2;
+    sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(dwID);
+    if (!pData)
+        return 2;
+    CEventHandlers* pHandlers = pPlayer->GetEventHandlers();
+    if (!pHandlers || !pData->m_bStarted)
+        return 2;
+    pHandlers->AddHandler(0, 3, new QNO_TQ_BAEKRYOUNG_17::OnEnterWorld, NULL);
+    pHandlers->AddHandler(1, 24, new QNO_TQ_BAEKRYOUNG_17::OnInstanceInvitaionAnswered, NULL);
+    return 0;
+}
+
+// QNO_TQ_BAEKRYOUNG_17::OnUpdate::vf01 (0x8ED660; QUEST_ON_UPDATE_TQ's shape for three uniques
+// over three worlds, written out from the pseudocode). {player}: 2 without one, in none of the
+// three worlds or before the layer set-up. Every call adds the ticks since _LastTime to
+// _ElapsedTime.
+// Step 0: 30 s after _MobKillTime (0 at the start of a world): step 1, not spawned.
+// Step 1 without the unique: the unique of _CurrentUnique (another: assert, 9999; no reference
+//   row: 9999) spawned near the player (the region and position of slot 61; a random angle in
+//   radians truncated to a WORD, radius 90 .. 100); a failed spawn asserts, 0. It gets its
+//   OnDeadFor<unique> (kind 0, event 2), is kept as _TOMBGENERAL, spawned 1, _CinematicTime 2000;
+//   every user in the stage's world of the PLAYER's quest data gets the state 13 (no quest data:
+//   assert, 2). 0.
+// Step 1 after a kill (_CurrentUnique and _MobKillTime set): 60 s after the kill the party of the
+//   player goes to the next world (the player's stage + 1 entry of the table; 23 / 33 min after
+//   the black / white snake, else 0; m_b4 6, m_b12 / m_b13 1, empty 60 s, m_b24 26): a member
+//   that is dead (slot 62 = 2) leaves; a member with an achievement count or the item
+//   ITEM_QNO_TQ_BAEKRYEONG_17_01 in the player's world gets its stage + 1 (saved) and joins.
+//   Without quest data: assert, 2; without a party: 2. Else 0.
+// Step 1 at _CinematicTime: state 0 the unique (when kept) says "_07" / "_10" / "_13", the state
+//   goes on, _CinematicTime +5 s; state 1 the unique becomes active (slot 125), _EVENT_TIMER
+//   20 min (the white snake) or 10 min, step 2, state 0, every user clears the state 13, gets the
+//   time limit 30 / 20 (status 1 / 7) and "_21".
+// Step 2 at _EVENT_TIMER (by _TimeStage): 0 / 1 every user gets "_19" / "_20", the timer +5 min;
+//   2 the unique (when kept) says "_09" / "_12" / "_15", its AI starts, the timer +10 s, the users
+//   get the state 13 and UIIT_MSG_QUEST_INS_CONDITION; 3 every user clears the state 13 and
+//   leaves, the world is closed.
+// Step 3 (the white snake dead) at _EVENT_TIMER: every user leaves and clears the state 13, the
+//   world is closed.
+// Then from step 1 on the end check of QUEST_ON_UPDATE_TQ (the unique's "_09" / "_12" / "_15").
+// BUG(GS-3950): _TOMBGENERAL is passed as an 8-byte value with an unwritten high DWORD.
+// BUG(GS-3971): the users of step 2 stages 0 / 1 are not NULL-checked.
+// BUG(GS-3993): the end check keeps its "all dead" flag in _MobKillTime (GS-3972): with the black
+//   or white snake alive a party that was all dead makes step 1 take the flag for a kill: after
+//   60 s the party goes to the next world (from the third world the table is read past its end,
+//   0xD245A0) without the kill.
+int QNO_TQ_BAEKRYOUNG_17::OnUpdate::Handle(CGameEventArg* pArg)
+{
+    IGObj* pPlayer = NULL;
+    pArg->Read(&pPlayer, 4);
+    if (!pPlayer)
+        return 2;
+    GOBJ_POSITION pos;
+    if (!IsBaek17World(pPlayer->GetWorldID(&pos)->wGameWorldID))
+        return 2;
+    if (!*(DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_Initialized"))
+        return 2;
+    GObjUserMap* pUsers = pPlayer->GetInstanceWorldUsers();
+    DWORD* pStep = (DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_Step");
+    DWORD* pUnique = (DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_CurrentUnique");
+    DWORD* pSpawned = (DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_UniqueSpawned");
+    DWORD* pElapsed = (DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_ElapsedTime");
+    DWORD* pLast = (DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_LastTime");
+    DWORD* pKillTime = (DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_MobKillTime");
+    *pElapsed += g_pEventGameServer->GetTick() - *pLast;
+    *pLast = g_pEventGameServer->GetTick();
+    if (*pStep == 0)
+    {
+        if (*pElapsed >= *pKillTime + 30000)
+        {
+            *pStep = 1;
+            *pSpawned = 0;
+        }
+    }
+    else if (*pStep == 1)
+    {
+        if (!*pSpawned)
+        {
+            GOBJ_PLACE place;
+            place.dw00 = 0;
+            place.dw04 = 0;
+            GOBJ_ENTRY_POINT entry;
+            pPlayer->GetPosInfo(&entry);
+            place.wRegionID = entry.wRegionID;
+            place.w0A = 0;      // not written by the binary (stack leftovers)
+            place.pos = entry.vPos;
+            float fUnit = (float)((double)rand() / 32767.0);
+            float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
+            fUnit = (float)((double)rand() / 32767.0);
+            float fRadius = (float)(fUnit * 10.0 + 90.0);
+            const char* pszMob;
+            switch (*pUnique)
+            {
+            case 0: pszMob = "MOB_QT_TQ_FLAMEMASTER"; break;
+            case 1: pszMob = "MOB_QT_TQ_BLACKSNAKE"; break;
+            case 2: pszMob = "MOB_QT_TQ_WHITESNAKE"; break;
+            default:
+                BSAssertFail();
+                return 9999;
+            }
+            const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
+                GetSingleton_CGameReferenceData(), std::string(pszMob));
+            if (!pRef)
+                return 9999;
+            std::string strMob;
+            switch (*pUnique)
+            {
+            case 0: strMob = "MOB_QT_TQ_FLAMEMASTER"; break;
+            case 1: strMob = "MOB_QT_TQ_BLACKSNAKE"; break;
+            case 2: strMob = "MOB_QT_TQ_WHITESNAKE"; break;
+            default: BSAssertFail(); break;
+            }
+            DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(strMob, 0);
+            IGObj* pMob = (IGObj*)(DWORD_PTR)g_pEventGameServer->SpawnMonster(
+                (const DWORD*)pPlayer->GetWorldID(&pos), 1, (DWORD)pRef->ID, dwAI, place,
+                (WORD)(int)fAngle, fRadius, NULL, 0);
+            if (!pMob)
+            {
+                BSAssertFail();
+                return 0;
+            }
+            CEVENTHandler* pDead = NULL;
+            switch (*pUnique)
+            {
+            case 0: pDead = new QNO_TQ_BAEKRYOUNG_17::OnDeadForFlameMaster; break;
+            case 1: pDead = new QNO_TQ_BAEKRYOUNG_17::OnDeadForBlackSnake; break;
+            case 2: pDead = new QNO_TQ_BAEKRYOUNG_17::OnDeadForWhiteSnake; break;
+            default: BSAssertFail(); break;
+            }
+            if (pDead)
+                pMob->GetEventHandlers()->AddHandler(0, 2, pDead, NULL);
+            __int64 nMob = (DWORD)(DWORD_PTR)pMob;
+            pPlayer->SetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_TOMBGENERAL", &nMob);
+            *pSpawned = 1;
+            *(DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_CinematicTime") = 2000;
+            for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+            {
+                CGObj* pUser = it->second;
+                if (!pUser)
+                    continue;
+                sBasicQuestData* pData =
+                    (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(g_dwQuestID);
+                if (!pData)
+                {
+                    BSAssertFail();
+                    return 2;
+                }
+                if (pUser->GetWorldID(&pos)->wGameWorldID == Baek17StageWorld(pData->m_bStarted))
+                    pUser->SetCharacterState(13, 1);
+            }
+            return 0;
+        }
+        if (*pUnique && *pKillTime)
+        {
+            if (*pElapsed > *pKillTime + 60000)
+            {
+                sBasicQuestData* pData =
+                    (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(g_dwQuestID);
+                if (!pData)
+                {
+                    BSAssertFail();
+                    return 2;
+                }
+                DWORD dwDuration = 0;
+                if (*pUnique == 1)
+                    dwDuration = 1380000;
+                else if (*pUnique == 2)
+                    dwDuration = 1980000;
+                GAMEWORLD_CREATE_REQUEST request;
+                // the next stage's world (BUG(GS-3993): stage 3 reads past the table)
+                request.wWorldID = g_aBaekryoung17WorldLayer[pData->m_bStarted].wWorldID;
+                request.wLayer = g_aBaekryoung17WorldLayer[pData->m_bStarted].wLayer;
+                request.Param.m_dw0 = pPlayer->GetJID();
+                request.Param.m_b4 = 6;
+                request.Param.m_dw8 = 0;
+                request.Param.m_b12 = 1;
+                request.Param.m_b13 = 1;
+                request.Param.m_dwDuration = dwDuration;
+                request.Param.m_dwEmptyRemainTime = 60000;
+                request.Param.m_b24 = 26;
+                GOBJ_PARTY_INFO info;
+                if (!pPlayer->GetPartyInfo((DWORD)(DWORD_PTR)&info))
+                    return 2;
+                for (std::vector<DWORD>::iterator it = info.vecMemberJID.begin();
+                     it != info.vecMemberJID.end(); ++it)
+                {
+                    IGObj* pMember = g_pEventGameServer->FindPCByJID(*it);
+                    if (!pMember)
+                        continue;
+                    if (pMember->GetLifeState() == 2)
+                        pMember->LeaveWorldReq();
+                    if (!pMember->GetQuestAchievementCount(g_dwQuestID) &&
+                        !QuestScript::InquireItem(pMember, "ITEM_QNO_TQ_BAEKRYEONG_17_01", 2,
+                                                  (DWORD)-1))
+                        continue;
+                    GOBJ_POSITION posMember;
+                    if (pPlayer->GetWorldID(&pos)->wGameWorldID !=
+                        pMember->GetWorldID(&posMember)->wGameWorldID)
+                        continue;
+                    sBasicQuestData* pMemberData =
+                        (sBasicQuestData*)(DWORD_PTR)pMember->GetQuestData(g_dwQuestID);
+                    if (pMemberData)
+                    {
+                        ++pMemberData->m_bStarted;
+                        pMember->SaveQuestNow(g_dwQuestID);
+                    }
+                    GOBJ_ENTRY_POINT entry;
+                    pPlayer->GetPosInfo(&entry);    // asked, not used
+                    request.Param.m_vecParam.push_back(*it);
+                }
+                g_pEventGameServer->CreateInstanceWorld((const DWORD*)&request);
+            }
+            return 0;
+        }
+        DWORD* pTimer = (DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_EVENT_TIMER");
+        DWORD* pCinematic = (DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_CinematicTime");
+        if (*pElapsed >= *pCinematic)
+        {
+            DWORD* pState = (DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_CURRENT_EVENT_STATE");
+            if (*pState == 0)
+            {
+                IGObj* pMob = (IGObj*)(DWORD_PTR)*(DWORD*)pPlayer->GetWorldLayerData(
+                    "QNO_TQ_BAEKRYOUNG_17_TOMBGENERAL");
+                if (pMob)
+                {
+                    QUEST_B17_UNIQUE_TALK(pMob, "SN_TALK_QNO_TQ_BAEKRYEONG_17_07",
+                                          "SN_TALK_QNO_TQ_BAEKRYEONG_17_10",
+                                          "SN_TALK_QNO_TQ_BAEKRYEONG_17_13")
+                    ++*pState;
+                    *pCinematic = *pElapsed + 5000;
+                }
+            }
+            else if (*pState == 1)
+            {
+                if (*pCinematic > *pElapsed)
+                    return 0;
+                IGObj* pMob = (IGObj*)(DWORD_PTR)*(DWORD*)pPlayer->GetWorldLayerData(
+                    "QNO_TQ_BAEKRYOUNG_17_TOMBGENERAL");
+                if (pMob)
+                {
+                    pMob->SetChangeObjActiveState();
+                    DWORD* pClear = (DWORD*)pPlayer->GetWorldLayerData(
+                        "QNO_TQ_BAEKRYOUNG_17_CURRENT_EVENT_STATE");
+                    *pTimer = *pElapsed + (*pUnique == 2 ? 1200000 : 600000);
+                    *pStep = 2;
+                    *pClear = 0;
+                    QUEST_FOR_INSTANCE_USERS(
+                        pUser->SetCharacterState(13, 0);
+                        if (pUser->GetQuestStatus(g_dwQuestID) == 1 ||
+                            pUser->GetQuestStatus(g_dwQuestID) == 7)
+                            pUser->UpdateQuestTimeLimit(g_dwQuestID, 0, *pUnique == 2 ? 30 : 20, 0);
+                        pUser->SendQuestEventMessage(
+                            (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_17_21", 1, 0))
+                }
+            }
+        }
+    }
+    else if (*pStep == 2)
+    {
+        DWORD* pTimer = (DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_EVENT_TIMER");
+        if (*pElapsed >= *pTimer)
+        {
+            pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_CURRENT_EVENT_STATE"); // not used
+            DWORD* pStage = (DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_TimeStage");
+            switch (*pStage)
+            {
+            case 0:
+                // BUG(GS-3971): no NULL check of the user.
+                for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+                    it->second->SendQuestEventMessage(
+                        (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_17_19", 1, 0);
+                *pTimer += 300000;
+                ++*pStage;
+                break;
+            case 1:
+                // BUG(GS-3971)
+                for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+                    it->second->SendQuestEventMessage(
+                        (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_17_20", 1, 0);
+                *pTimer += 300000;
+                ++*pStage;
+                break;
+            case 2:
+            {
+                IGObj* pMob = (IGObj*)(DWORD_PTR)*(DWORD*)pPlayer->GetWorldLayerData(
+                    "QNO_TQ_BAEKRYOUNG_17_TOMBGENERAL");
+                if (!pMob)
+                    break;
+                QUEST_B17_UNIQUE_TALK(pMob, "SN_TALK_QNO_TQ_BAEKRYEONG_17_09",
+                                      "SN_TALK_QNO_TQ_BAEKRYEONG_17_12",
+                                      "SN_TALK_QNO_TQ_BAEKRYEONG_17_15")
+                pMob->ActivateAI(0);
+                *pTimer += 10000;
+                ++*pStage;
+                QUEST_FOR_INSTANCE_USERS(
+                    pUser->SetCharacterState(13, 1);
+                    pUser->SendQuestEventMessage(
+                        (DWORD)(DWORD_PTR)"UIIT_MSG_QUEST_INS_CONDITION", 1, 0))
+                break;
+            }
+            case 3:
+                QUEST_FOR_INSTANCE_USERS(
+                    pUser->SetCharacterState(13, 0);
+                    pUser->LeaveWorldReq())
+                QUEST_CLOSE_INSTANCE_WORLD();
+                break;
+            default:
+                break;
+            }
+        }
+    }
+    else if (*pStep == 3)
+    {
+        if (*pElapsed >= *(DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_EVENT_TIMER"))
+        {
+            QUEST_FOR_INSTANCE_USERS(
+                pUser->LeaveWorldReq();
+                pUser->SetCharacterState(13, 0))
+            QUEST_CLOSE_INSTANCE_WORLD();
+        }
+    }
+    if (!*pStep)
+        return 0;
+    BOOL bKept = FALSE;
+    BOOL bAllDead = TRUE;
+    QUEST_FOR_INSTANCE_USERS(
+        BYTE byStatus = pUser->GetQuestStatus(g_dwQuestID);
+        WORD wCount = pUser->GetQuestAchievementCount(g_dwQuestID);
+        if (pUser->GetLifeState() != 2 && pUser->GetLifeState() != 3)
+        {
+            if (*pKillTime == 2)
+                *pKillTime = 1;
+            bAllDead = FALSE;
+        }
+        if (!wCount)
+        {
+            if (byStatus == 6)
+                pUser->LeaveWorldReq();
+            else
+                bKept = TRUE;
+        })
+    if (bAllDead && *pKillTime != 2)
+    {
+        IGObj* pMob = (IGObj*)(DWORD_PTR)*(DWORD*)pPlayer->GetWorldLayerData(
+            "QNO_TQ_BAEKRYOUNG_17_TOMBGENERAL");
+        if (!pMob)
+            return 2;
+        QUEST_B17_UNIQUE_TALK(pMob, "SN_TALK_QNO_TQ_BAEKRYEONG_17_09",
+                              "SN_TALK_QNO_TQ_BAEKRYEONG_17_12",
+                              "SN_TALK_QNO_TQ_BAEKRYEONG_17_15")
+        *pKillTime = 2;
+    }
+    if (bKept)
+        return 0;
+    QUEST_FOR_INSTANCE_USERS(
+        if (pUser->GetQuestStatus(g_dwQuestID) != 6)
+        {
+            pUser->SendQuestEventMessage(
+                (DWORD)(DWORD_PTR)"UIIT_MSG_QUEST_INS_CONDITION", 1, 0);
+            pUser->BanToDefaultWorld(0);
+        })
+    Unlink();
+    return 0;
+}
+#undef QUEST_B17_UNIQUE_TALK

@@ -245,9 +245,25 @@ QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC82740 the quest ID of QNO_TQ_BAEKRYOUNG_15 (0 until a handler of the quest looks it up).
 // QNO_TQ_BAEKRYOUNG_15::OnLeaveWorld (vftable 0xb3986c): slot 1 0x8E9210.
 QUEST_EVENT_HANDLER(OnLeaveWorld)
-// QNO_TQ_BAEKRYOUNG_15::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by chunk
-// 139: slot 1 0x8E9850).
+// QNO_TQ_BAEKRYOUNG_15::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; slot 1
+// 0x8E9850, QUEST_ON_SETUP_INSTANCE (C140 porter)).
 QUEST_EVENT_HANDLER(OnSetupQuest)
+// QNO_TQ_BAEKRYOUNG_15::OnEnterWorld (vftable 0xb39878; C140 porter): slot 1 0x8E92C0
+// (QUEST_ON_ENTER_WORLD_SCRIPT with OnAfterActivated); new'd by the OnSetupQuest (kind 0, event 3).
+QUEST_EVENT_HANDLER(OnEnterWorld)
+// QNO_TQ_BAEKRYOUNG_15::OnUpdate (vftable 0xb39860; C140 porter): the layer handler of event 19;
+// slot 1 0x8E8EA0.
+QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_TQ_BAEKRYOUNG_15::OnAfterActivated (vftable 0xb39854): slot 1 ReturnConst_0_4 0x537ED0
+// (folded: COnInstanceInvitaionAnswered::Handle, 0); kind 1, event 23.
+class OnAfterActivated : public COnInstanceInvitaionAnswered
+{
+};
+// QNO_TQ_BAEKRYOUNG_15::OnEventZoneEntered (vftable 0xb3983c): slot 1 ReturnConst_3 0x8DBAA0
+// (folded: COnEventZoneEntered::Handle).
+class OnEventZoneEntered : public COnEventZoneEntered
+{
+};
 }  // namespace QNO_TQ_BAEKRYOUNG_15
 
 // The event handlers of the quest scripts of QNO_TQ_BAEKRYEOUNG_16 (RTTI namespace QNO_TQ_BAEKRYEOUNG_16).
@@ -259,9 +275,20 @@ QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC82744 the quest ID of QNO_TQ_BAEKRYEOUNG_16 (0 until a handler of the quest looks it up).
 // QNO_TQ_BAEKRYEOUNG_16::OnLeaveWorld (vftable 0xb39a60): slot 1 0x8EB0B0.
 QUEST_EVENT_HANDLER(OnLeaveWorld)
-// QNO_TQ_BAEKRYEOUNG_16::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by chunk
-// 139: slot 1 0x8EB610).
+// QNO_TQ_BAEKRYEOUNG_16::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; slot 1
+// 0x8EB610, QUEST_ON_SETUP_INSTANCE_STATUS (C140 porter)).
 QUEST_EVENT_HANDLER(OnSetupQuest)
+// QNO_TQ_BAEKRYEOUNG_16::OnEnterWorld (vftable 0xb39a6c; C140 porter): slot 1 0x8EB160
+// (QUEST_ON_ENTER_WORLD_SCRIPT_B14); new'd by the OnSetupQuest (kind 0, event 3).
+QUEST_EVENT_HANDLER(OnEnterWorld)
+// QNO_TQ_BAEKRYEOUNG_16::OnUpdate (vftable 0xb39a54; C140 porter): the layer handler of event
+// 19; slot 1 0x8EA610.
+QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_TQ_BAEKRYEOUNG_16::OnEventZoneEntered (vftable 0xb39a3c): slot 1 ReturnConst_3 0x8DBAA0
+// (folded: COnEventZoneEntered::Handle).
+class OnEventZoneEntered : public COnEventZoneEntered
+{
+};
 }  // namespace QNO_TQ_BAEKRYEOUNG_16
 
 // The event handlers of the quest scripts of QNO_CH_HWAN_1_1 (RTTI namespace QNO_CH_HWAN_1_1).
@@ -279,6 +306,17 @@ QUEST_EVENT_HANDLER(OnSetupQuest)
 // QNO_CH_HWAN_1_1::OnDeadForSoldier_1_1 (C139 porter): kind 0, event 2 of MOB_QT_CH_SOLDIER_01_1 (new'd by the OnUpdate);
 // slot 1 0x8F0FC0 (template Q025, QUEST_ON_DEAD_FOR_SOLDIER).
 QUEST_EVENT_HANDLER(OnDeadForSoldier_1_1)
+// QNO_CH_HWAN_1_1::OnEnterWorld (C140 porter): slot 1 0x8F1C80 (QUEST_ON_ENTER_WORLD_SOLDIER); new'd by the
+// OnSetupQuest (kind 0, event 3; slot 1 0x8F2130, QUEST_ON_SETUP_INSTANCE_TIME_WORLD).
+QUEST_EVENT_HANDLER(OnEnterWorld)
+// QNO_CH_HWAN_1_1::OnUpdate (C140 porter): the layer handler of event 19; slot 1 0x8F1130
+// (QUEST_ON_UPDATE_HWAN_SOLDIER).
+QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_CH_HWAN_1_1::OnEventZoneEntered: slot 1 ReturnConst_3 0x8DBAA0 (folded:
+// COnEventZoneEntered::Handle); kind 1, event 25 (new'd by the OnEnterWorld).
+class OnEventZoneEntered : public COnEventZoneEntered
+{
+};
 }  // namespace QNO_CH_HWAN_1_1
 
 // The event handlers of the quest scripts of QNO_TQ_BAEKRYOUNG_17 (RTTI namespace QNO_TQ_BAEKRYOUNG_17).
@@ -286,7 +324,34 @@ namespace QNO_TQ_BAEKRYOUNG_17
 {
 // QNO_TQ_BAEKRYOUNG_17::OnAfterActivated (vftable 0xb39c44): slot 1 0x8EC8D0.
 QUEST_EVENT_HANDLER(OnAfterActivated)
-// QNO_TQ_BAEKRYOUNG_17::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; slot 1 0x8EF420
-// comes with chunk 139).
+// QNO_TQ_BAEKRYOUNG_17::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; slot 1
+// 0x8EF420 (C140 porter)).
 QUEST_EVENT_HANDLER(OnSetupQuest)
+// C140 porter: the rest of the handler set. The quest's worlds are g_aBaekryoung17WorldLayer;
+// the world of a player is entry m_bStarted - 1 of its quest data (m_bStarted is the dungeon
+// stage 1 .. 3 here).
+extern DWORD g_dwQuestID; // 0xC82748 the quest ID of QNO_TQ_BAEKRYOUNG_17 (0 until a handler of the quest looks it up).
+// QNO_TQ_BAEKRYOUNG_17::OnInstanceInvitaionAnswered (vftable 0xb39c38): slot 1 0x8EC790.
+QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
+// QNO_TQ_BAEKRYOUNG_17::OnEnterWorld (vftable 0xb39c98): slot 1 0x8EEC70.
+QUEST_EVENT_HANDLER(OnEnterWorld)
+// QNO_TQ_BAEKRYOUNG_17::OnLeaveWorld (vftable 0xb39c8c, 0x28 bytes): slot 1 0x8EEBB0.
+QUEST_EVENT_HANDLER_1(OnLeaveWorld, CEVENTHandler*, m_pTimer)            // +24 the OnPartyStatusChanged
+// QNO_TQ_BAEKRYOUNG_17::OnPartyStatusChanged (vftable 0xb39c50): slot 1 sub_8D7270 (folded;
+// QUEST_ON_PARTY_STATUS_CHANGED with BanToDefaultWorld).
+QUEST_EVENT_HANDLER(OnPartyStatusChanged)
+// QNO_TQ_BAEKRYOUNG_17::OnEventZoneEntered (vftable 0xb39c2c): slot 1 ReturnConst_3 0x8DBAA0
+// (folded: COnEventZoneEntered::Handle).
+class OnEventZoneEntered : public COnEventZoneEntered
+{
+};
+// QNO_TQ_BAEKRYOUNG_17::OnUpdate (vftable 0xb39c80): the layer handler of event 19; slot 1
+// 0x8ED660.
+QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_TQ_BAEKRYOUNG_17::OnDeadForFlameMaster / OnDeadForBlackSnake / OnDeadForWhiteSnake
+// (vftables 0xb39c5c / 0xb39c68 / 0xb39c74): kind 0, event 2 of the three uniques (new'd by
+// the OnUpdate); slot 1 0x8EC9F0 / 0x8ECC50 / 0x8ECEB0.
+QUEST_EVENT_HANDLER(OnDeadForFlameMaster)
+QUEST_EVENT_HANDLER(OnDeadForBlackSnake)
+QUEST_EVENT_HANDLER(OnDeadForWhiteSnake)
 }  // namespace QNO_TQ_BAEKRYOUNG_17

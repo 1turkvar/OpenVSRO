@@ -283,6 +283,8 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
 // started quest (m_bStarted 2) gets its time limit back (slot 113 with the remaining seconds as
 // minutes and seconds).
 #define QUEST_ON_SETUP_INSTANCE_TIME(NS)                                                    \
+    QUEST_ON_SETUP_INSTANCE_TIME_BODY(NS, (void)0)
+#define QUEST_ON_SETUP_INSTANCE_TIME_BODY(NS, WorldCheck)                                   \
     int NS::OnSetupQuest::Handle(CGameEventArg* pArg)                                       \
     {                                                                                       \
         IGObj* pPlayer = NULL;                                                              \
@@ -305,6 +307,7 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
             return 2;                                                                       \
         pHandlers->AddHandler(0, 3, new NS::OnEnterWorld, NULL);                            \
         pHandlers->AddHandler(1, 24, new NS::OnInstanceInvitaionAnswered, NULL);            \
+        WorldCheck;                                                                         \
         if (pData->m_bStarted == 2)                                                         \
             pPlayer->UpdateQuestTimeLimit(NS::g_dwQuestID, pData->m_byRemainTime / 60,      \
                                           pData->m_byRemainTime % 60, 0);                   \
@@ -569,7 +572,423 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
         return 2;                                                                           \
     }
 
-/ Q005 (10 copies, CQNO_RM_MEETROC_ECT_1 / 2, CQNO_RM_ARCHEMY_1 .. 8::vf55): SetupConfig of a
+// ---------------------------------------------------------------------------------------------
+// C140 porter: Q090 / Q091 (2 copies each): SetupConfig / OnEvent01 of CQNO_CH_HWAN_1_3
+// (0x8F31A0 / 0x8F3460, C135) and CQNO_EU_HWAN_1_3 (0x8FAF70 / 0x8FB230; diffed: the pre-quest,
+// the giver NPC and the texts; both take ITEM_QNO_CH_HWAN_1_3_01 at NPC_CH_PRIEST).
+// SetupConfig: The stores in the binary's order; the gather mission (kind 1): the item
+// from three monsters (50 % each), one needed, paid at the priest.
+// OnEvent01 (from the asm; pNPC, event, kind, player). The quest data is read once
+// (unused). Kind 0: status 4 the progress page 1 (two answers); running at Giver the
+// "cannot" text (page 2), at another NPC holding the item with a reward the reward window
+// (page 3, handler 1), else page 2 without a menu; status 2 the reward window. Kind 1: the
+// spots. Kind 2, status 4: page 1 with the answer 5 gives the mission items (kinds 8: result 2
+// ends), prepares the quest data, starts it with the accept text (saved when there is data)
+// and sends the deliver text; another answer the no-reward text; page 2 closes and updates the
+// spots. Kind 2 otherwise: page 2 closes (and the spots), page 3 pays (step 1, slot 65 with 1;
+// the logs as in the item quests, BUG(GS-2464)); then the menu closes, COMMON_END after a pay
+// (m_dw48C) and the spots. The binary returns void: eax is the last call's result here (the
+// status / kind / page values it leaves otherwise; 0 when not ready).
+#define QUEST_HWAN_1_3_SETUP(Class, Quest, PreQuest, Giver)                                 \
+int Class::SetupConfig()                                                                    \
+{                                                                                           \
+    m_pCondition->m_dwFlags |= 2;                                                           \
+    m_by2D = 1;                                                                             \
+    m_vecPreQuest.push_back(std::string(PreQuest));                                         \
+    m_pCondition->m_dwFlags |= 1;                                                           \
+    m_pCondition->m_dwPartyLevel = 95;                                                      \
+    m_pCondition->m_nMinLevel = 95;                                                         \
+    m_pCondition->m_by1D = 1;                                                               \
+    m_pNPCList->m_dwFlags |= 1;                                                             \
+    m_pNPCList->m_nCount = 2;                                                               \
+    m_pNPCList->m_apszNPC[0] = Giver;                                                       \
+    m_pNPCList->m_apszNPC[1] = "NPC_CH_PRIEST";                                             \
+    m_vecNPC2.push_back(std::string("NPC_CH_PRIEST"));                                      \
+    m_dw484 = 1;                                                                            \
+    sQuestMission1* pGather = new sQuestMission1;                                           \
+    pGather->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;                              \
+    pGather->m_afDropRatio[0] = 50.0f;                                                      \
+    pGather->m_afDropRatio[1] = 50.0f;                                                      \
+    pGather->m_dw09 = QUEST_MISSION_GATHER_FROM_MONSTER;                                    \
+    pGather->m_nItemNeed = 1;                                                               \
+    pGather->m_afDropRatio[2] = 50.0f;                                                      \
+    pGather->m_dw04 = m_dwID;                                                               \
+    pGather->m_by08 = 0;                                                                    \
+    pGather->m_dwNPCCodeName = (DWORD)(DWORD_PTR)"NPC_CH_PRIEST";                           \
+    pGather->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_" Quest;                                    \
+    pGather->m_nMonsterCount = 3;                                                           \
+    pGather->m_adwMonster[0] = (DWORD)(DWORD_PTR)"MOB_TQ_TOMBSTONEGHOST_CLON2";             \
+    pGather->m_adwMonster[1] = (DWORD)(DWORD_PTR)"MOB_TQ_TOMBSTONEGHOST_CLON";              \
+    pGather->m_adwMonster[2] = (DWORD)(DWORD_PTR)"MOB_TQ_TOMBSTONEGHOST";                   \
+    pGather->m_byPayKind = 0;                                                               \
+    pGather->m_dwItemCodeName = (DWORD)(DWORD_PTR)"ITEM_QNO_CH_HWAN_1_3_01";                \
+    m_vecMission.push_back(pGather);                                                        \
+    m_adwTalkMenuTitle[0] = (DWORD)(DWORD_PTR)"SN_" Giver "_QS";                            \
+    m_adwTalkMenuTitle[1] = (DWORD)(DWORD_PTR)"SN_NPC_CH_PRIEST_QS";                        \
+    m_pszTalkProgress = "SN_TALK_" Quest "_01";                                             \
+    m_pszTalkAccept = "SN_TALK_" Quest "_02";                                               \
+    m_pszTalkNoReward = "SN_TALK_" Quest "_03";                                             \
+    m_pszTalkCannot = "SN_TALK_" Quest "_04";                                               \
+    m_pszTalkReward = "SN_TALK_" Quest "_05";                                               \
+    m_pszChatDeliver = "SN_TALK_" Quest "_06";                                              \
+    m_pszChatComplete = "SN_TALK_" Quest "_07";                                             \
+    return LoadReward(m_dwID, 0) != 0;                                                      \
+}
+#define QUEST_HWAN_1_3_TALK(Class, Giver)                                                   \
+int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)                \
+{                                                                                           \
+    if (!m_bReady)                                                                          \
+        return 0;   /* eax not set */                                                       \
+    sQuestMenuContext* pContext = QuestScript::GetMenuContext(pPlayer);                     \
+    pPlayer->GetQuestData(m_dwID);                                                          \
+    if (nKind == 0)                                                                         \
+    {                                                                                       \
+        if (pPlayer->GetQuestStatus(m_dwID) == 4)                                           \
+        {                                                                                   \
+            pContext->m_dwPage = 1;                                                         \
+            return pPlayer->ShowMenu(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkProgress,        \
+                                     (DWORD)(DWORD_PTR)&m_apszAnswer[1], 2, m_adwNPCHandler01[0], 0, 0); \
+        }                                                                                   \
+        if (pPlayer->GetQuestStatus(m_dwID) == 1 || pPlayer->GetQuestStatus(m_dwID) == 7 || \
+            pPlayer->GetQuestStatus(m_dwID) == 8)                                           \
+        {                                                                                   \
+            if (!g_pEventGameServer->CompareText(Giver, pNPC->GetCodeName()))               \
+            {                                                                               \
+                pContext->m_dwPage = 2;                                                     \
+                return pPlayer->ShowMenu(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkCannot,      \
+                                         (DWORD)(DWORD_PTR)&m_apszAnswer[0], 1, m_adwNPCHandler01[0], \
+                                         0, 0);                                             \
+            }                                                                               \
+            if ((unsigned int)QuestScript::InquireItem(pPlayer, "ITEM_QNO_CH_HWAN_1_3_01", 2, \
+                                                       (DWORD)-1) < 1 ||                    \
+                !HasReward(pPlayer))                                                        \
+            {                                                                               \
+                pContext->m_dwPage = 2;                                                     \
+                return 0;   /* eax: InquireSameItem's / HasReward's 0 */                    \
+            }                                                                               \
+        }                                                                                   \
+        else if (pPlayer->GetQuestStatus(m_dwID) != 2)                                      \
+        {                                                                                   \
+            return 0;       /* eax: the status */                                           \
+        }                                                                                   \
+        pContext->m_dwPage = 3;                                                             \
+        return pPlayer->ShowRewardWindow(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkReward,      \
+                                         m_adwNPCHandler01[1]);                             \
+    }                                                                                       \
+    if (nKind == 1)                                                                         \
+        return UpdateSpots(pPlayer, pNPC);                                                  \
+    if (nKind != 2)                                                                         \
+        return 0;           /* eax: nKind - 2 */                                            \
+    if (pPlayer->GetQuestStatus(m_dwID) == 4)                                               \
+    {                                                                                       \
+        if (pContext->m_dwPage == 1)                                                        \
+        {                                                                                   \
+            int nAnswer = (int)pContext->m_dwResponse - 5;                                  \
+            pContext->m_dwPage = 2;                                                         \
+            if (nAnswer)                                                                    \
+                return pPlayer->ShowMenu(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkNoReward,    \
+                                         (DWORD)(DWORD_PTR)&m_apszAnswer[0], 1, m_adwNPCHandler01[0], \
+                                         0, 0);                                             \
+            BYTE byKinds = GetMissionKinds(pPlayer);                                        \
+            if ((byKinds & 8) &&                                                            \
+                GiveMissionItems(pPlayer, (IGObj*)(DWORD_PTR)m_adwNPCHandler01[0], byKinds) == 2) \
+                return 2;   /* eax: the result */                                           \
+            if (pPlayer->PrepareQuestData(m_dwID, 0, 0) == 1)                               \
+            {                                                                               \
+                StartQuest(pPlayer);                                                        \
+                pPlayer->ShowMenu(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkAccept,             \
+                                  (DWORD)(DWORD_PTR)&m_apszAnswer[0], 1, m_adwNPCHandler01[0], 0, 0); \
+                if (pPlayer->GetQuestData(m_dwID))                                          \
+                    pPlayer->SaveQuestNow(m_dwID);                                          \
+            }                                                                               \
+            return pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)m_pszChatDeliver, 1, 0); \
+        }                                                                                   \
+        if (pContext->m_dwPage != 2)                                                        \
+            return 0;       /* eax: the page - 1 */                                         \
+        pPlayer->TerminateMenu();                                                           \
+        return UpdateSpots(pPlayer, pNPC);                                                  \
+    }                                                                                       \
+    BOOL bPaid = FALSE;                                                                     \
+    if (pContext->m_dwPage == 2)                                                            \
+    {                                                                                       \
+        pPlayer->TerminateMenu();                                                           \
+        UpdateSpots(pPlayer, pNPC);                                                         \
+    }                                                                                       \
+    else if (pContext->m_dwPage == 3)                                                       \
+    {                                                                                       \
+        sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID); \
+        if (pData)                                                                          \
+        {                                                                                   \
+            pData->m_byPayStep = 1;                                                         \
+            pPlayer->SaveQuestNow(m_dwID);                                                  \
+            if (PayQuest(pPlayer, pNPC, 1))                                                 \
+                bPaid = TRUE;                                                               \
+            else                                                                            \
+                g_pEventGameServer->Log(0x2000000, "fail pay quest : %s[%d] -> %s",         \
+                                        m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName()); \
+        }                                                                                   \
+        else                                                                                \
+        {                                                                                   \
+            g_pEventGameServer->Log(0x2000000,                                              \
+                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s", \
+                                    m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName()); \
+        }                                                                                   \
+    }                                                                                       \
+    pPlayer->TerminateMenu();                                                               \
+    if (bPaid && m_dw48C)                                                                   \
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_COMMON_END", 1, 0);       \
+    return UpdateSpots(pPlayer, pNPC);                                                      \
+}
+
+// C140 porter: the rest of the Hwan soldier instance set (QNO_CH_HWAN_1_1 / QNO_EU_HWAN_1_1 /
+// QNO_CH_HWAN_2_1 / QNO_EU_HWAN_2_1; one copy per .obj, diffed: the names, the soldiers, their
+// places and texts, and the 2_x variants below). The layer values: _Step, _ElapsedTime,
+// _LastTime, _EVENT_TIMER, _bsNextSpawnObjTime, _SOLDIER (the escorted soldier) and
+// _SOLDIER_ARCHER (1_1, never used) / _SOLDIER_DOCTOR (2_1: the second soldier).
+
+// OnSetupQuest::Handle (0x8F2130 / 0x8F9DE0 / 0x901600; the three asm identical but the names):
+// QUEST_ON_SETUP_INSTANCE_TIME with a world test after the handlers: a player outside the
+// quest's instance world: 2 (the handlers stay), else the time limit given back.
+#define QUEST_ON_SETUP_INSTANCE_TIME_WORLD(NS)                                              \
+    QUEST_ON_SETUP_INSTANCE_TIME_BODY(NS,                                                   \
+        GOBJ_POSITION pos;                                                                  \
+        if (pPlayer->GetWorldID(&pos)->wGameWorldID != NS::g_InstanceWorld.wGameWorldID)    \
+            return 2;)
+
+// OnEnterWorld::Handle (0x8F1C80 / 0x8F9930 / 0x901150; asm identical but the names and the
+// second soldier's value): QUEST_ON_ENTER_WORLD_HWAN with three more layer values 0:
+// _bsNextSpawnObjTime, _SOLDIER and _SOLDIER_<Second>. Same GS-3950 (six values).
+#define QUEST_ON_ENTER_WORLD_SOLDIER(NS, Second)                                            \
+    QUEST_ON_ENTER_WORLD_SCRIPT_BODY(NS, (void)0,                                           \
+        {                                                                                   \
+            __int64 nNext = 0;                                                              \
+            __int64 nSoldier = 0;                                                           \
+            __int64 nSecond = 0;                                                            \
+            pPlayer->SetWorldLayerData(#NS "_bsNextSpawnObjTime", &nNext);                  \
+            pPlayer->SetWorldLayerData(#NS "_SOLDIER", &nSoldier);                          \
+            pPlayer->SetWorldLayerData(#NS "_SOLDIER_" Second, &nSecond);                   \
+        },                                                                                  \
+        (void)0)
+
+// A soldier spawned at a fixed place (Mob at wRegion fX / fY / fZ, cell 0; the player's place is
+// asked and not used; a random angle in radians truncated to a WORD, radius 90 .. 100; the AI of
+// GetAIOfCodeName(Mob, 1), the flags 1): it gets the handler Dead (kind 0, event 2) and becomes
+// active (slot 125); a failed spawn asserts and the player leaves. Before: ValueFetch (the
+// layer value that keeps it) and, with bRefCheck, a missing reference row asserts and the player
+// leaves (both copies go on with the row: BUG(GS-3996)). Kept: Keep (pMob).
+#define QUEST_SOLDIER_SPAWN(NS, Mob, wRegion, fX, fY, fZ, Dead, ValueFetch, bRefCheck, Keep)  \
+    {                                                                                       \
+        GOBJ_PLACE place;                                                                   \
+        place.dw00 = 0;                                                                     \
+        place.dw04 = 0;                                                                     \
+        GOBJ_ENTRY_POINT entry;                                                             \
+        pPlayer->GetPosInfo(&entry);                                                        \
+        place.x = (fX);                                                                     \
+        place.wRegionID = (wRegion);                                                        \
+        place.w0A = 0;      /* not written by the binary (stack leftovers) */               \
+        place.y = (fY);                                                                     \
+        place.z = (fZ);                                                                     \
+        float fUnit = (float)((double)rand() / 32767.0);                                    \
+        float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);                            \
+        fUnit = (float)((double)rand() / 32767.0);                                          \
+        float fRadius = (float)(fUnit * 10.0 + 90.0);                                       \
+        std::string strMob(Mob);                                                            \
+        const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName( \
+            GetSingleton_CGameReferenceData(), std::string(strMob.c_str()));                \
+        ValueFetch;                                                                         \
+        if ((bRefCheck) && !pRef)                                                           \
+        {                                                                                   \
+            BSAssertFail();                                                                 \
+            pPlayer->LeaveWorldReq();                                                       \
+        }                                                                                   \
+        DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(strMob, 1);                        \
+        /* BUG(GS-3996): pRef is not NULL-checked here. */                                  \
+        IGObj* pMob = (IGObj*)(DWORD_PTR)g_pEventGameServer->SpawnMonster(                  \
+            (const DWORD*)pPlayer->GetWorldID(&pos), 1, (DWORD)pRef->ID, dwAI, place,       \
+            (WORD)(int)fAngle, fRadius, NULL, 1);                                           \
+        if (pMob)                                                                           \
+        {                                                                                   \
+            pMob->GetEventHandlers()->AddHandler(0, 2, new Dead, NULL);                     \
+            pMob->SetChangeObjActiveState();                                                \
+            Keep;                                                                           \
+        }                                                                                   \
+        else                                                                                \
+        {                                                                                   \
+            BSAssertFail();                                                                 \
+            pPlayer->LeaveWorldReq();                                                       \
+        }                                                                                   \
+    }
+
+// OnUpdate::Handle (event 19 of the layer; 0x8F1130 / 0x8F8DE0 (1_1, one shape) and 0x900510 /
+// 0x9062D0 (2_1, one shape); diffed). {player}: 2 without one, in another world or before the
+// layer set-up. Every call adds the ticks since _LastTime to _ElapsedTime.
+// Step 0: after 10 s step 1.
+// Step 1: the quest data (when there) gets m_bStarted 2 and the remaining time 10; Mob1 spawned
+//   at place 1 with Dead1 (QUEST_SOLDIER_SPAWN without the reference test) and kept as _SOLDIER;
+//   _EVENT_TIMER 5 min on, the time limit 10 (slot 113), _bsNextSpawnObjTime 0, step 2.
+// Step 2: at _bsNextSpawnObjTime Mob2 spawned at place 2 with Dead2 (with the reference test;
+//   2_1 keeps it as _SOLDIER_DOCTOR), the next spawn nNextSpawn on. At _EVENT_TIMER the time
+//   limit 5, the player's Talk2, the timer 5 min on, step 3.
+// Step 3 at the timer (bWaitStep3: before it 0 without the end check): every user with quest
+//   data gets the reward key 1, status 8 (1, 1), the kill counter 1, the pay step 1, saved, and
+//   Talk3; then step 4 and the player's time limit 0 (slot 113 with 0, 0, 0).
+// Step 4 at the timer: the world is closed (slot 30).
+// Then the end check: per user (NULL skipped) a user that is not dead (slot 62 not 2 / 3) marks
+//   the party alive; (bCountTest: a user with an achievement count is skipped) a user whose
+//   quest is dropped (6) or closed (4) leaves; the first other user keeps the instance and ends
+//   the loop. A party that is all dead with the soldier alive (slot 62 not 3) before step 3: the
+//   soldier is killed (slot 124 with 3, 0xFF, 0), the timer 15 s, step 4, the player's TalkEnd
+//   (no soldier: assert, 2). When no user keeps the instance the world is closed and the handler
+//   unlinks itself. 0.
+// BUG(GS-3950): _SOLDIER and _SOLDIER_DOCTOR are set again from themselves (8 bytes, the high
+//   DWORD is the layer's own).
+// BUG(GS-3995): the loop ends at the first user that keeps the instance: the users after it are
+//   not looked at, so their life does not count (a party whose first keeper is dead fails while
+//   later users live; the later dropped users do not leave).
+// BUG(GS-3996): a missing reference row of the soldiers is dereferenced (step 2 asserts first).
+#define QUEST_ON_UPDATE_HWAN_SOLDIER(NS, Mob1, wReg1, fX1, fY1, fZ1, Dead1, Mob2, wReg2, fX2, \
+                                     fY2, fZ2, Dead2, bKeepSecond, nNextSpawn, Talk2, Talk3,  \
+                                     TalkEnd, bWaitStep3, bCountTest)                         \
+    int NS::OnUpdate::Handle(CGameEventArg* pArg)                                           \
+    {                                                                                       \
+        IGObj* pPlayer = NULL;                                                              \
+        pArg->Read(&pPlayer, 4);                                                            \
+        if (!pPlayer)                                                                       \
+            return 2;                                                                       \
+        GOBJ_POSITION pos;                                                                  \
+        if (pPlayer->GetWorldID(&pos)->wGameWorldID != NS::g_InstanceWorld.wGameWorldID)    \
+            return 2;                                                                       \
+        DWORD* pInit = QUEST_LAYER_DWORD(NS, "Initialized");                                \
+        DWORD* pStep = QUEST_LAYER_DWORD(NS, "Step");                                       \
+        if (!*pInit)                                                                        \
+            return 2;                                                                       \
+        GObjUserMap* pUsers = pPlayer->GetInstanceWorldUsers();                             \
+        DWORD* pTimer = QUEST_LAYER_DWORD(NS, "EVENT_TIMER");                               \
+        DWORD* pElapsed = QUEST_LAYER_DWORD(NS, "ElapsedTime");                             \
+        DWORD* pLast = QUEST_LAYER_DWORD(NS, "LastTime");                                   \
+        DWORD* pNext = QUEST_LAYER_DWORD(NS, "bsNextSpawnObjTime");                         \
+        *pElapsed += g_pEventGameServer->GetTick() - *pLast;                                \
+        *pLast = g_pEventGameServer->GetTick();                                             \
+        if (*pStep == 0)                                                                    \
+        {                                                                                   \
+            if (*pElapsed >= 10000)                                                         \
+                *pStep = 1;                                                                 \
+        }                                                                                   \
+        else if (*pStep == 1)                                                               \
+        {                                                                                   \
+            sBasicQuestData* pData =                                                        \
+                (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(NS::g_dwQuestID);        \
+            if (pData)                                                                      \
+            {                                                                               \
+                pData->m_bStarted = 2;                                                      \
+                pData->m_byRemainTime = 10;                                                 \
+            }                                                                               \
+            __int64* pSoldier = NULL;                                                       \
+            QUEST_SOLDIER_SPAWN(NS, Mob1, wReg1, fX1, fY1, fZ1, Dead1,                      \
+                pSoldier = pPlayer->GetWorldLayerData(#NS "_SOLDIER"), FALSE,               \
+                *(DWORD*)pSoldier = (DWORD)(DWORD_PTR)pMob;                                 \
+                pPlayer->SetWorldLayerData(#NS "_SOLDIER", pSoldier))                       \
+            *pTimer = *pElapsed + 300000;                                                   \
+            pPlayer->UpdateQuestTimeLimit(NS::g_dwQuestID, 0, 10, 0);                       \
+            *pNext = 0;                                                                     \
+            *pStep = 2;                                                                     \
+        }                                                                                   \
+        else if (*pStep == 2)                                                               \
+        {                                                                                   \
+            if (*pElapsed >= *pNext)                                                        \
+            {                                                                               \
+                __int64* pSecond = NULL;                                                    \
+                QUEST_SOLDIER_SPAWN(NS, Mob2, wReg2, fX2, fY2, fZ2, Dead2,                  \
+                    if (bKeepSecond)                                                        \
+                        pSecond = pPlayer->GetWorldLayerData(#NS "_SOLDIER_DOCTOR"), TRUE,  \
+                    if (bKeepSecond)                                                        \
+                    {                                                                       \
+                        *(DWORD*)pSecond = (DWORD)(DWORD_PTR)pMob;                          \
+                        pPlayer->SetWorldLayerData(#NS "_SOLDIER_DOCTOR", pSecond);         \
+                    })                                                                      \
+                *pNext = *pElapsed + (nNextSpawn);                                          \
+            }                                                                               \
+            if (*pElapsed >= *pTimer)                                                       \
+            {                                                                               \
+                pPlayer->UpdateQuestTimeLimit(NS::g_dwQuestID, 0, 5, 0);                    \
+                pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)(Talk2), 1, 0);            \
+                *pTimer = *pElapsed + 300000;                                               \
+                *pStep = 3;                                                                 \
+            }                                                                               \
+        }                                                                                   \
+        else if (*pStep == 3)                                                               \
+        {                                                                                   \
+            if ((bWaitStep3) && *pElapsed < *pTimer)                                        \
+                return 0;                                                                   \
+            if (*pElapsed >= *pTimer)                                                       \
+            {                                                                               \
+                QUEST_FOR_INSTANCE_USERS(                                                   \
+                    sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pUser->GetQuestData( \
+                        NS::g_dwQuestID);                                                   \
+                    if (pData)                                                              \
+                    {                                                                       \
+                        pData->m_byRewardKey = 1;                                           \
+                        pUser->UpdateQuestStatus(NS::g_dwQuestID, 8, 1, 1);                 \
+                        pData->m_w06 = 1;                                                   \
+                        pData->m_byPayStep = 1;                                             \
+                        pUser->SaveQuestNow(NS::g_dwQuestID);                               \
+                        pUser->SendQuestEventMessage((DWORD)(DWORD_PTR)(Talk3), 1, 0);      \
+                    })                                                                      \
+                *pStep = 4;                                                                 \
+                pPlayer->UpdateQuestTimeLimit(NS::g_dwQuestID, 0, 0, 0);                    \
+            }                                                                               \
+        }                                                                                   \
+        else if (*pStep == 4)                                                               \
+        {                                                                                   \
+            if (*pElapsed >= *pTimer)                                                       \
+                QUEST_CLOSE_INSTANCE_WORLD();                                               \
+        }                                                                                   \
+        BOOL bKept = FALSE;                                                                 \
+        BOOL bAllDead = TRUE;                                                               \
+        for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)         \
+        {                                                                                   \
+            CGObj* pUser = it->second;                                                      \
+            if (!pUser)                                                                     \
+                continue;                                                                   \
+            BYTE byStatus = pUser->GetQuestStatus(NS::g_dwQuestID);                         \
+            WORD wCount = pUser->GetQuestAchievementCount(NS::g_dwQuestID);                 \
+            if (pUser->GetLifeState() != 2 && pUser->GetLifeState() != 3)                   \
+                bAllDead = FALSE;                                                           \
+            if ((bCountTest) && wCount)                                                     \
+                continue;                                                                   \
+            if (byStatus == 6 || byStatus == 4)                                             \
+            {                                                                               \
+                pUser->LeaveWorldReq();                                                     \
+                continue;                                                                   \
+            }                                                                               \
+            bKept = TRUE;           /* BUG(GS-3995): the loop ends here */                  \
+            break;                                                                          \
+        }                                                                                   \
+        if (bAllDead)                                                                       \
+        {                                                                                   \
+            IGObj* pSoldier = QUEST_LAYER_OBJ(NS, "SOLDIER");                               \
+            if (!pSoldier)                                                                  \
+            {                                                                               \
+                BSAssertFail();                                                             \
+                return 2;                                                                   \
+            }                                                                               \
+            if (pSoldier->GetLifeState() != 3 && *pStep < 3)                                \
+            {                                                                               \
+                pSoldier->SetLifeState(3, 0xFF, 0.0f);                                      \
+                *pTimer = *pElapsed + 15000;                                                \
+                *pStep = 4;                                                                 \
+                pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)(TalkEnd), 1, 0);          \
+            }                                                                               \
+        }                                                                                   \
+        if (!bKept)                                                                         \
+        {                                                                                   \
+            QUEST_CLOSE_INSTANCE_WORLD();                                                   \
+            Unlink();                                                                       \
+        }                                                                                   \
+        return 0;                                                                           \
+    }
+
+// Q005 (10 copies, CQNO_RM_MEETROC_ECT_1 / 2, CQNO_RM_ARCHEMY_1 .. 8::vf55): SetupConfig of a
 // quest with one gather mission (kind 1) at one NPC: the start conditions (minimum level 80,
 // m_dwPartyLevel 100, the item Item among the items), the NPC, one monster with the drop ratio
 // 0 (the item comes from elsewhere), nItemNeed items, the talk texts SN_TALK_<Quest>_01 .. 07,
@@ -1021,6 +1440,38 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
             return 2;                                                                       \
         pHandlers->AddHandler(0, 3, new NS::OnEnterWorld, NULL);                            \
         AddInvitation;                                                                      \
+        return 0;                                                                           \
+    }
+
+// C140 porter: OnSetupQuest::Handle of QNO_TQ_BAEKRYEOUNG_14 (0x8E8110, C138) and _16 (0x8EB610;
+// asm identical but the names): QUEST_ON_SETUP_INSTANCE_NAMED with a status test: a player
+// without quest data or with a status other than 1 / 7 / 8 (slot 101, asked up to three times):
+// 2.
+#define QUEST_ON_SETUP_INSTANCE_STATUS(NS, CodeName)                                        \
+    int NS::OnSetupQuest::Handle(CGameEventArg* pArg)                                       \
+    {                                                                                       \
+        IGObj* pPlayer = NULL;                                                              \
+        DWORD dwQuestID = 0;                                                                \
+        pArg->Read(&pPlayer, 4);                                                            \
+        pArg->Read(&dwQuestID, 4);                                                          \
+        DWORD dwID = NS::g_dwQuestID;                                                       \
+        if (g_pEventGameServer && !NS::g_dwQuestID)                                         \
+        {                                                                                   \
+            dwID = g_pEventGameServer->GetQuestIDByCodeName(CodeName);                      \
+            NS::g_dwQuestID = dwID;                                                         \
+        }                                                                                   \
+        if (dwID != dwQuestID)                                                              \
+            return 2;                                                                       \
+        if (!pPlayer->GetQuestData(dwID) ||                                                 \
+            (pPlayer->GetQuestStatus(NS::g_dwQuestID) != 1 &&                               \
+             pPlayer->GetQuestStatus(NS::g_dwQuestID) != 7 &&                               \
+             pPlayer->GetQuestStatus(NS::g_dwQuestID) != 8))                                \
+            return 2;                                                                       \
+        CEventHandlers* pHandlers = pPlayer->GetEventHandlers();                            \
+        if (!pHandlers)                                                                     \
+            return 2;                                                                       \
+        pHandlers->AddHandler(0, 3, new NS::OnEnterWorld, NULL);                            \
+        pHandlers->AddHandler(1, 24, new NS::OnInstanceInvitaionAnswered, NULL);            \
         return 0;                                                                           \
     }
 

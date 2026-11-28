@@ -14,12 +14,20 @@
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
 #include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::HwanItemTalk, CreateJobInstance
 #include "SR_GameServer/Quest/QHwan2x.inl"
+#include "SR_GameServer/Quest/QHwan16.inl"
 
 // QNO_EU_HWAN_2_1.cpp: the quest objects of this .obj.
 
 // sub_9057B0 (the dynamic initializer; template Q001): CBasicQuest::ctor with "QNO_CH_HWAN_2_6", then
 // the vftable of the class.
 BASIC_QUEST_OBJECT(CQNO_CH_HWAN_2_6, g_QNO_CH_HWAN_2_6, "QNO_CH_HWAN_2_6")
+
+// The texts of CQNO_CH_HWAN_2_6 and the template's members for it (C140 porter: vf55 0x905820,
+// vf103 sub_905AB0 (folded with CQNO_EU_HWAN_2_6), vf22 sub_8F8610 (QNO_EU_HWAN_1_1.cpp)).
+QHWAN16_TEXT_EX(CQNO_CH_HWAN_2_6, "QNO_CH_HWAN_2_6", "QNO_CH_HWAN_2_5", "NPC_CH_SHAMAN",
+                "NPC_CH_GENARAL", FALSE, 100, "ITEM_QNO_CH_HWAN_2_5_02", FALSE, TRUE, 2)
+
+template class CQHwan16<CQNO_CH_HWAN_2_6>;
 
 // sub_904B80 (the dynamic initializer; template Q001): CBasicQuest::ctor with "QNO_CH_HWAN_2_5", then
 // the vftable of the class.
@@ -70,6 +78,18 @@ DWORD QNO_EU_HWAN_2_1::g_dwQuestID;
 
 // QNO_EU_HWAN_2_1::OnDeadForSoldier_2_1::vf01 (0x906020; C139 porter, template Q025).
 QUEST_ON_DEAD_FOR_SOLDIER(QNO_EU_HWAN_2_1, OnDeadForSoldier_2_1, "MOB_QT_EU_SOLDIER_02_1")
+
+// QNO_EU_HWAN_2_1::OnSetupQuest::vf01 (0x9073C0; C140 porter).
+QUEST_ON_SETUP_INSTANCE_TIME_WORLD(QNO_EU_HWAN_2_1)
+
+// QNO_EU_HWAN_2_1::OnEnterWorld::vf01 (0x906F10; C140 porter).
+QUEST_ON_ENTER_WORLD_SOLDIER(QNO_EU_HWAN_2_1, "DOCTOR")
+
+// QNO_EU_HWAN_2_1::OnUpdate::vf01 (0x9062D0; C140 porter; GS-3950 / GS-3995 / GS-3996).
+QUEST_ON_UPDATE_HWAN_SOLDIER(QNO_EU_HWAN_2_1,
+    "MOB_QT_EU_SOLDIER_02_1", 22454, 1102.0f, 91.0f, 704.0f, QNO_EU_HWAN_2_1::OnDeadForSoldier_2_1,
+    "MOB_QT_EU_SOLDIER_02_2", 22454, 1149.0f, 91.0f, 653.0f, QNO_EU_HWAN_2_1::OnDeadForSoldier_2_2,
+    TRUE, 600000, "SN_TALK_QNO_EU_HWAN_2_1_14", "SN_TALK_QNO_EU_HWAN_2_1_12", "SN_TALK_QNO_EU_HWAN_2_1_11", FALSE, FALSE)
 
 // QNO_EU_HWAN_2_1::OnDeadForSoldier_2_2::vf01 (0x906190; C139 porter, template Q102; GS-3991).
 QUEST_ON_DEAD_FOR_SOLDIER_RESPAWN(QNO_EU_HWAN_2_1, OnDeadForSoldier_2_2, "MOB_QT_EU_SOLDIER_02_2")

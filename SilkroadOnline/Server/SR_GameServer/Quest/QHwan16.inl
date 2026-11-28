@@ -10,9 +10,6 @@
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
 #include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::DeliverTalkAt, GetMenuContext
 
-// The pay item of both quests (the CH item also in the EU quest).
-static const char* const s_pszHwan16Item = "ITEM_QNO_CH_HWAN_1_5_02";
-
 // vf22 (sub_8F8610 / sub_90B7C0, folded with the HWAN_2_6 quests).
 template <class TQuest>
 int CQHwan16<TQuest>::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer)
@@ -31,8 +28,8 @@ int CQHwan16<TQuest>::SetupConfig()
     m_by2D = 1;
     m_vecPreQuest.push_back(std::string(t.pszPreQuest));
     m_pCondition->m_dwFlags |= 1;
-    m_pCondition->m_dwPartyLevel = 95;
-    m_pCondition->m_nMinLevel = 95;
+    m_pCondition->m_dwPartyLevel = t.nLevel;
+    m_pCondition->m_nMinLevel = t.nLevel;
     m_pNPCList->m_dwFlags |= 1;
     m_pNPCList->m_nCount = 2;
     m_pNPCList->m_apszNPC[0] = t.pszFirstNPC;
@@ -52,12 +49,13 @@ int CQHwan16<TQuest>::SetupConfig()
     pDeliver->m_by110 = 1;
     pDeliver->m_by19 = 1;
     pDeliver->m_adw1A[0] = 1;
-    pDeliver->m_adw42[0] = (DWORD)(DWORD_PTR)s_pszHwan16Item;
+    pDeliver->m_adw42[0] = (DWORD)(DWORD_PTR)t.pszItem;
     pDeliver->m_adwC0[0] = (DWORD)(DWORD_PTR)t.apszTalk[6];
     pDeliver->m_adwC0[1] = (DWORD)(DWORD_PTR)t.apszTalk[8];
     pDeliver->m_adwC0[2] = (DWORD)(DWORD_PTR)t.apszTalk[8];
     pDeliver->m_adwC0[3] = (DWORD)(DWORD_PTR)t.apszTalk[8];
-    pDeliver->m_adwC0[4] = (DWORD)(DWORD_PTR)t.apszTalk[8];
+    if (t.bFifthTalk)
+        pDeliver->m_adwC0[4] = (DWORD)(DWORD_PTR)t.apszTalk[8];
     pDeliver->m_byBF = 2;
     pDeliver->m_adwC0[10] = (DWORD)(DWORD_PTR)t.apszTalk[7];
     pDeliver->m_adwC0[11] = (DWORD)(DWORD_PTR)t.apszTalk[9];
@@ -81,7 +79,8 @@ int CQHwan16<TQuest>::SetupConfig()
 // else the free slots are tested, the items of list 1 taken (m_dw111), nothing given, the quest
 // data m_bStarted 2 (saved), the completion checked (slot 69 with 0), the pay step 1 (saved) and
 // the quest paid at pNPC (slot 65 with 1: COMMON_END, the menu closed, the spots; else the pay
-// log); then the Hwan level is updated (slot 197 with 1), the menu closed and 1 returned.
+// log); then the Hwan level is updated (slot 197 with dwHwanLevel), the menu closed and 1
+// returned.
 template <class TQuest>
 int CQHwan16<TQuest>::DeliverTalk(sQuestMission3* pMission, IGObj* pNPC, int /*nEvent*/,
                                   int nKind, IGObj* pPlayer)
@@ -165,7 +164,7 @@ int CQHwan16<TQuest>::DeliverTalk(sQuestMission3* pMission, IGObj* pNPC, int /*n
         {
             pMenu->m_dwPage = 9;
             const char* pszOK = "SN_TALK_COMMON_OK";
-            DWORD dwHandler = Text().bEU ? p->m_adw93[10] : m_adwNPCHandler01[1];
+            DWORD dwHandler = Text().bMissionHandler ? p->m_adw93[10] : m_adwNPCHandler01[1];
             pPlayer->ShowMenu(p->m_dw04, 4, p->m_adwC0[2], (DWORD)(DWORD_PTR)&pszOK, 1, dwHandler,
                               0, 0);
             return 0;
@@ -203,7 +202,7 @@ int CQHwan16<TQuest>::DeliverTalk(sQuestMission3* pMission, IGObj* pNPC, int /*n
                                     m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
         }
     }
-    pPlayer->UpdateHwanLevel(1);
+    pPlayer->UpdateHwanLevel(Text().dwHwanLevel);
     pPlayer->TerminateMenu();
     return 1;
 }

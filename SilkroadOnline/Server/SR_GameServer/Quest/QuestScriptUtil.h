@@ -2187,7 +2187,7 @@ inline int PartyGatherMissions(CBasicQuest* pQuest, IGObj* pPlayer, int nEvent, 
     return (int)(DWORD_PTR)&pQuest->m_vecMissionHandler;
 }
 
-/ CH sub_8F8610 (C135; slot 22 of CQNO_CH_HWAN_1_6 and, by identical code folding, of
+// CH sub_8F8610 (C135; slot 22 of CQNO_CH_HWAN_1_6 and, by identical code folding, of
 // CQNO_CH_HWAN_2_6; QNO_EU_HWAN_1_1.cpp by address) / EU sub_90B7C0 (CQNO_EU_HWAN_1_6 and
 // CQNO_EU_HWAN_2_6; QNO_EU_HWAN_2_5.cpp by address), the same code with the NPC pszNPC
 // (NPC_CH_GENARAL / NPC_EU_GENERAL): the menu context and the quest data are asked (not read);

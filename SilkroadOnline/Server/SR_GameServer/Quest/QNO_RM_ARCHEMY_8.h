@@ -1,17 +1,19 @@
 #pragma once
 
 #include "SR_GameServer/Quest/BasicQuest.h"
+#include "SR_GameServer/Quest/QArchemy.h"
 
 // QNO_RM_ARCHEMY_8.h: the quests QNO_RM_ARCHEMY_4 .. QNO_RM_ARCHEMY_8, CBasicQuests with a vftable
 // of their own each. The plan (files.tsv, low confidence) puts the range 0x9108B0 .. 0x9135C0 of
-// all five classes into one object file, QNO_RM_ARCHEMY_8.cpp. Their own slots come with later
-// chunks.
+// all five classes into one object file, QNO_RM_ARCHEMY_8.cpp. C140 porter: CQArchemy quests
+// (QArchemy.h; vf22 0x910E40 / 0x9116D0 / 0x911F60 / 0x9127F0 / 0x913080, slot 63
+// sub_9108B0, vf55 template Q005).
 
-BASIC_QUEST_CLASS(CQNO_RM_ARCHEMY_4)
-BASIC_QUEST_CLASS(CQNO_RM_ARCHEMY_5)
-BASIC_QUEST_CLASS(CQNO_RM_ARCHEMY_6)
-BASIC_QUEST_CLASS(CQNO_RM_ARCHEMY_7)
-BASIC_QUEST_CLASS(CQNO_RM_ARCHEMY_8)
+QARCHEMY_CLASS(CQNO_RM_ARCHEMY_4)
+QARCHEMY_CLASS(CQNO_RM_ARCHEMY_5)
+QARCHEMY_CLASS(CQNO_RM_ARCHEMY_6)
+QARCHEMY_CLASS(CQNO_RM_ARCHEMY_7)
+QARCHEMY_CLASS(CQNO_RM_ARCHEMY_8)
 
 // The global objects (dynamic initializers sub_910B40, sub_9113D0, sub_911C60, sub_9124F0,
 // sub_912D80; the exit functions sub_910AF0 .. sub_912D30 run CBasicQuest::dtor).

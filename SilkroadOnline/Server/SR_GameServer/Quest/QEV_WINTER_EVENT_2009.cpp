@@ -985,6 +985,11 @@ const sPandoraLevelMob s_aPandoraLevelMob[] =
 };
 }  // namespace
 
+// sub_872D50 (the dynamic initializer of 0xD239E0; C140 porter): CSummonScrollEvent's
+// constructor with "QEV_PANDORA_BOX_100LV", the vftable, the map (sub_528BD0). The exit
+// function sub_875E60 runs the destructor (the map, sub_528A70, then sub_9335F0).
+CQEV_PANDORA_BOX_100LV g_QEV_PANDORA_BOX_100LV("QEV_PANDORA_BOX_100LV");
+
 // vf21 (0x872DD0)
 int CQEV_PANDORA_BOX_100LV::SetupConfig()
 {
@@ -1141,4 +1146,79 @@ int CQEV_PANDORA_BOX_100LV::OnUseBox(IGObj* pPlayer, GOBJ_ENTRY_POINT* pPos)
 CEventAType::CEventAType(const char* pszCodeName)
     : CNormalEvent(pszCodeName)
 {
+}
+
+// ---------------------------------------------------------------------------------------------
+// CQEV_GUILD_SUPPORT (C140 porter)
+
+// sub_872B30 (the dynamic initializer): CSummonScrollEvent's constructor with
+// "QEV_GUILD_SUPPORT", the vftable.
+CQEV_GUILD_SUPPORT g_QEV_GUILD_SUPPORT("QEV_GUILD_SUPPORT");
+
+// vf21 (0x872BA0). The stores in the binary's order; the ratio +0x160 (index 13, past the
+// thirteen counted) is set too.
+int CQEV_GUILD_SUPPORT::SetupConfig()
+{
+    m_afRatio[0] = 42.0f;
+    m_nPayItemCount = 13;
+    m_nRatioCount = 13;
+    m_afRatio[1] = 13.0f;
+    m_afRatio[2] = 7.0f;
+    m_dwID = 11000;
+    m_afRatio[3] = 7.5f;
+    m_apszPayItem[0] = "ITEM_ETC_GOLD_03";
+    m_afRatio[4] = 7.5f;
+    m_apszPayItem[1] = "ITEM_ETC_SCROLL_RETURN_01";
+    m_afRatio[5] = 7.5f;
+    m_apszPayItem[2] = "ITEM_ETC_SCROLL_RETURN_02";
+    m_afRatio[6] = 7.5f;
+    m_apszPayItem[3] = "ITEM_ETC_E051123_EVATION_SCROLL";
+    m_apszPayItem[4] = "ITEM_ETC_E051123_HIT_SCROLL";
+    m_afRatio[7] = 0.2f;
+    m_apszPayItem[5] = "ITEM_ETC_E051123_SPEED_UP_SCROLL";
+    m_apszPayItem[6] = "ITEM_ETC_E051123_AGILITY_SCROLL";
+    m_afRatio[8] = 0.80000001f;
+    m_apszPayItem[7] = "ITEM_ETC_ARCHEMY_REINFORCE_RECIPE_WEAPON_B";
+    m_apszPayItem[8] = "ITEM_ETC_ARCHEMY_REINFORCE_RECIPE_ARMOR_B";
+    m_afRatio[9] = 1.0f;
+    m_apszPayItem[9] = "ITEM_ETC_ARCHEMY_REINFORCE_RECIPE_SHIELD_B";
+    m_afRatio[10] = 1.0f;
+    m_apszPayItem[10] = "ITEM_ETC_ARCHEMY_REINFORCE_RECIPE_ACCESSARY_B";
+    m_apszPayItem[11] = "ITEM_ETC_E051123_HP500_SCROLL";
+    m_afRatio[11] = 2.5f;
+    m_apszPayItem[12] = "ITEM_ETC_E051123_MP500_SCROLL";
+    m_afRatio[12] = 2.5f;
+    m_nDropItemCount = 1;
+    m_apszDropItem[0] = "ITEM_ETC_E060526_SUMMON_PARTY_SCROLL_A";
+    m_afRatio[13] = 1.0f;
+    return RegisterAtItem("ITEM_ETC_E060526_SUMMON_PARTY_SCROLL_A") != 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// sQuestReward's destructor (C140 porter)
+
+// sub_871CF0 (__stdcall; from the asm): the items of both maps freed (each sQuestRewardItem, and
+// each sQuestRewardGroupItem of every group vector; the vectors themselves are not freed), both
+// trees emptied, then the members (the maps, the string).
+// BUG(GS-4010): each free loop runs only when its map is empty (the asm tests the size with jnz
+// past the loop): the reward items and group items always leak.
+sQuestReward::~sQuestReward()
+{
+    if (m_mapItem.empty())
+    {
+        for (ItemMap::iterator it = m_mapItem.begin(); it != m_mapItem.end(); ++it)
+            delete it->second;
+    }
+    m_mapItem.clear();
+    if (m_mapGroup.empty())
+    {
+        for (GroupMap::iterator it = m_mapGroup.begin(); it != m_mapGroup.end(); ++it)
+        {
+            std::vector<sQuestRewardGroupItem*>* pGroup = it->second;
+            for (std::vector<sQuestRewardGroupItem*>::iterator v = pGroup->begin();
+                 v != pGroup->end(); ++v)
+                delete *v;
+        }
+    }
+    m_mapGroup.clear();
 }

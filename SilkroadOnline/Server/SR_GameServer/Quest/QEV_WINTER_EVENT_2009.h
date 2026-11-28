@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "SR_GameServer/Quest/NormalEvent.h"    // CNormalEvent (CEventAType, C136)
+#include "SR_GameServer/Quest/SummonScrollEvent.h"  // CSummonScrollEvent (CQEV_GUILD_SUPPORT, C140)
 
 // ---------------------------------------------------------------------------------------------
 // The data the quest scripts build for their quests.
@@ -138,3 +139,25 @@ public:
         return 1;
     }
 };
+
+// ---------------------------------------------------------------------------------------------
+// CQEV_GUILD_SUPPORT (vftable 0xB2AAD4, 34 slots; C140 porter): the summon event 11000, the guild
+// support scroll ITEM_ETC_E060526_SUMMON_PARTY_SCROLL_A. A CSummonScrollEvent with slot 21 of its
+// own (the other slots are the base's).
+class CQEV_GUILD_SUPPORT : public CSummonScrollEvent
+{
+public:
+    // sub_872B30 (the dynamic initializer of 0xD23720): CSummonScrollEvent's constructor, the
+    // vftable.
+    explicit CQEV_GUILD_SUPPORT(const char* pszCodeName)
+        : CSummonScrollEvent(pszCodeName)
+    {
+    }
+
+    // 21 (vf21 0x872BA0): the ID 11000, thirteen pay items with their ratios, the scroll as the
+    // drop item registered (slot 25). TRUE when it was registered.
+    virtual int SetupConfig();                                              // 21
+};
+
+// The global object (0xD23720; dynamic initializer sub_872B30).
+extern CQEV_GUILD_SUPPORT g_QEV_GUILD_SUPPORT;

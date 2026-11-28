@@ -2134,3 +2134,19 @@ bool QuestScript_RegisterFunctions()
     }
     return bResult;
 }
+
+// ---------------------------------------------------------------------------------------------
+// CQuestScriptHost (QuestManager.h; C140 porter, the engine link gap)
+
+// sub_869AE0 (__stdcall, the object pushed; the quest manager's member +04 and the local of
+// sub_916430): the quest scripts' state opened (CScriptState::Open, 0xD23718), the script
+// functions registered (sub_8706B0), then the quest script data 0xC826F4 set to 0 and created
+// anew (operator new 0x3804, sub_92CD90). m_dw00 is not written.
+// BUG(GS-2030): the data of the previous host is not freed (as CEventScriptHost).
+CQuestScriptHost::CQuestScriptHost()
+{
+    g_QuestScriptState.Open();
+    QuestScript_RegisterFunctions();
+    g_pQuestScriptData = NULL;
+    g_pQuestScriptData = new CQuestScriptData;
+}
