@@ -2,6 +2,7 @@
 
 #include "SR_GameServer/Quest/BasicQuest.h"
 #include "SR_GameServer/Quest/QuestTemplates.h"
+#include "SR_GameServer/Quest/QuestBase.h"         // COnEventZoneEntered
 
 // QNO_TQ_BAEKRYOUNG_10.h: the quest QNO_TQ_BAEKRYOUNG_11, a CBasicQuest with a vftable of its own.
 // Its own slots come with later chunks.
@@ -42,9 +43,20 @@ extern GOBJ_POSITION g_InstanceWorld; // 0xC676BC the instance world of the ques
 // QNO_TQ_BAEKRYEOUNG_10::OnInstanceInvitaionAnswered (vftable 0xb38f08): slot 1 0x8E3070.
 QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC82734 the quest ID of QNO_TQ_BAEKRYEOUNG_10 (0 until a handler of the quest looks it up).
-// QNO_TQ_BAEKRYEOUNG_10::OnLeaveWorld (vftable 0xb38f20): slot 1 0x8E33C0.
-QUEST_EVENT_HANDLER(OnLeaveWorld)
-// QNO_TQ_BAEKRYEOUNG_10::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by
-// chunk 138: slot 1 0x8E38F0).
+// QNO_TQ_BAEKRYEOUNG_10::OnLeaveWorld (vftable 0xb38f20): slot 1 0x8E33C0. C138: new'd with 0x28
+// bytes by the OnEnterWorld; its constructor leaves +24 unwritten (not read).
+QUEST_EVENT_HANDLER_1(OnLeaveWorld, DWORD, m_dw24)
+// QNO_TQ_BAEKRYEOUNG_10::OnEnterWorld (C138): slot 1 0x8E3470 (QUEST_ON_ENTER_WORLD_SCRIPT); new'd
+// by the OnSetupQuest (kind 0, event 3).
+QUEST_EVENT_HANDLER(OnEnterWorld)
+// QNO_TQ_BAEKRYEOUNG_10::OnUpdate (C138): the layer handler of event 19; slot 1 0x8E30D0.
+QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_TQ_BAEKRYEOUNG_10::OnEventZoneEntered (vftable 0xb38efc): slot 1 ReturnConst_3 0x8DBAA0
+// (folded: COnEventZoneEntered::Handle).
+class OnEventZoneEntered : public COnEventZoneEntered
+{
+};
+// QNO_TQ_BAEKRYEOUNG_10::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; C138: slot 1
+// 0x8E38F0, QUEST_ON_SETUP_INSTANCE_NAMED).
 QUEST_EVENT_HANDLER(OnSetupQuest)
 }  // namespace QNO_TQ_BAEKRYEOUNG_10

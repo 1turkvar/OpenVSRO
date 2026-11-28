@@ -2,6 +2,7 @@
 
 #include "SR_GameServer/Quest/BasicQuest.h"
 #include "SR_GameServer/Quest/QuestTemplates.h"
+#include "SR_GameServer/Quest/QuestBase.h"         // COnEventZoneEntered
 
 // QNO_TQ_GENERALORDER_4.h: the quest QNO_TQ_ORNAMENT_2, a CBasicQuest with a vftable of its own.
 // Its own slots come with later chunks.
@@ -51,7 +52,28 @@ QUEST_EVENT_HANDLER(OnAfterActivated)
 extern GOBJ_POSITION g_InstanceWorld; // 0xC676B0 the instance world of the quest (set by its SetupConfig).
 // QNO_TQ_GENERALORDER_4::OnInstanceInvitaionAnswered (vftable 0xb379b0): slot 1 0x8D2180.
 QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
-// QNO_TQ_GENERALORDER_4::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by
-// chunk 138: slot 1 0x8D4A90).
+// QNO_TQ_GENERALORDER_4::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; C138: slot 1
+// 0x8D4A90, QUEST_ON_SETUP_INSTANCE).
 QUEST_EVENT_HANDLER(OnSetupQuest)
+// C138: the rest of the instance handler set.
+extern DWORD g_dwQuestID; // 0xC82728 the quest ID of QNO_TQ_GENERALORDER_4 (0 until a handler of the quest looks it up).
+// QNO_TQ_GENERALORDER_4::OnEnterWorld: slot 1 0x8D4340 (C138: QUEST_ON_ENTER_WORLD_INSTANCE_TQ); new'd by the
+// OnSetupQuest (kind 0, event 3 of the player).
+QUEST_EVENT_HANDLER(OnEnterWorld)
+// QNO_TQ_GENERALORDER_4::OnLeaveWorld (0x28 bytes): slot 1 0x8D42A0 (C138: QUEST_ON_LEAVE_WORLD_TIMER_TQ).
+QUEST_EVENT_HANDLER_1(OnLeaveWorld, CEVENTHandler*, m_pTimer)            // +24 the OnPartyStatusChanged
+// QNO_TQ_GENERALORDER_4::OnPartyStatusChanged: slot 1 sub_8D7270 (folded; QUEST_ON_PARTY_STATUS_CHANGED with
+// QUEST_PARTY_LEAVE_BAN).
+QUEST_EVENT_HANDLER(OnPartyStatusChanged)
+// QNO_TQ_GENERALORDER_4::OnEventZoneEntered: its own vftable, slot 1 ReturnConst_3 0x8DBAA0 (folded:
+// COnEventZoneEntered::Handle); kind 1, event 25 (new'd by the OnEnterWorld).
+class OnEventZoneEntered : public COnEventZoneEntered
+{
+};
+// QNO_TQ_GENERALORDER_4::OnUpdate: the layer handler of event 19 (new'd by the OnEnterWorld); slot 1 0x8D2F00
+// is pending (C138 budget).
+QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_TQ_GENERALORDER_4::OnDeadForGeneral4: the fourth general's death; slot 1 0x8D27E0 is pending (C138
+// budget).
+QUEST_EVENT_HANDLER(OnDeadForGeneral4)
 }  // namespace QNO_TQ_GENERALORDER_4

@@ -44,6 +44,91 @@ DWORD QNO_TQ_BAEKRYEOUNG_10::g_dwQuestID;
 // QNO_TQ_BAEKRYEOUNG_10::OnLeaveWorld::vf01 (0x8E33C0; template Q024).
 QUEST_ON_LEAVE_WORLD_STEP(QNO_TQ_BAEKRYEOUNG_10)
 
+// QNO_TQ_BAEKRYEOUNG_10::OnSetupQuest::vf01 (0x8E38F0; C138; the code name QNO_TQ_BAEKRYOUNG_10).
+QUEST_ON_SETUP_INSTANCE_NAMED(QNO_TQ_BAEKRYEOUNG_10, "QNO_TQ_BAEKRYOUNG_10")
+
+// QNO_TQ_BAEKRYEOUNG_10::OnEnterWorld::vf01 (0x8E3470; C138).
+QUEST_ON_ENTER_WORLD_SCRIPT(QNO_TQ_BAEKRYEOUNG_10, (void)0)
+
+// QNO_TQ_BAEKRYEOUNG_10::OnUpdate::vf01 (0x8E30D0; C138). {player}: 2 without one, in another
+// world or before the layer set-up. The ticks since _LastTime go to _ElapsedTime. Step 0: the
+// player enters the script mode (slot 196: "QNO_TQ_BAEKRYOUNG_10", 39) and _Step 1. Step 1: while
+// the body mode (slot 64) is 2 nothing (0); else after 39 s step 2. Step 2: every user's quest
+// data gets m_bStarted 2 and the mission mask 0, is saved and the user leaves (no quest data:
+// an assert, the user leaves and 2); the world is closed (slot 30). Then the end check: a user
+// with no achievement count of the quest ends it (0) while its status is 1, else it leaves;
+// when none ended it the world is closed and the handler unlinks itself. 0.
+// BUG(GS-3950): _Step 1 is an 8-byte value with an unwritten high DWORD.
+int QNO_TQ_BAEKRYEOUNG_10::OnUpdate::Handle(CGameEventArg* pArg)
+{
+    IGObj* pPlayer = NULL;
+    pArg->Read(&pPlayer, 4);
+    if (!pPlayer)
+        return 2;
+    GOBJ_POSITION pos;
+    if (pPlayer->GetWorldID(&pos)->wGameWorldID != QNO_TQ_BAEKRYEOUNG_10::g_InstanceWorld.wGameWorldID)
+        return 2;
+    DWORD* pInit = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYEOUNG_10, "Initialized");
+    DWORD* pStep = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYEOUNG_10, "Step");
+    if (!*pInit)
+        return 2;
+    GObjUserMap* pUsers = pPlayer->GetInstanceWorldUsers();
+    DWORD* pElapsed = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYEOUNG_10, "ElapsedTime");
+    DWORD* pLast = QUEST_LAYER_DWORD(QNO_TQ_BAEKRYEOUNG_10, "LastTime");
+    *pElapsed += g_pEventGameServer->GetTick() - *pLast;
+    *pLast = g_pEventGameServer->GetTick();
+    if (*pStep == 0)
+    {
+        __int64 nStep = 1;
+        pPlayer->EnterScriptMode((DWORD)(DWORD_PTR)"QNO_TQ_BAEKRYOUNG_10", 39);
+        pPlayer->SetWorldLayerData("QNO_TQ_BAEKRYEOUNG_10_Step", &nStep);
+    }
+    else if (*pStep == 1)
+    {
+        if (pPlayer->GetBodyMode() == 2)
+            return 0;
+        if (*pElapsed >= 39000)
+            *pStep = 2;
+    }
+    else if (*pStep == 2)
+    {
+        for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+        {
+            CGObj* pUser = it->second;
+            if (!pUser)
+                continue;
+            sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pUser->GetQuestData(
+                QNO_TQ_BAEKRYEOUNG_10::g_dwQuestID);
+            if (!pData)
+            {
+                BSAssertFail();
+                pUser->LeaveWorldReq();
+                return 2;
+            }
+            pData->m_bStarted = 2;
+            pData->m_byMissionMask = 0;
+            pUser->SaveQuestNow(QNO_TQ_BAEKRYEOUNG_10::g_dwQuestID);
+            pUser->LeaveWorldReq();
+        }
+        QUEST_CLOSE_INSTANCE_WORLD();
+    }
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pUser = it->second;
+        if (!pUser)
+            continue;
+        BYTE byStatus = pUser->GetQuestStatus(QNO_TQ_BAEKRYEOUNG_10::g_dwQuestID);
+        if (pUser->GetQuestAchievementCount(QNO_TQ_BAEKRYEOUNG_10::g_dwQuestID))
+            continue;
+        if (byStatus == 1)
+            return 0;
+        pUser->LeaveWorldReq();
+    }
+    QUEST_CLOSE_INSTANCE_WORLD();
+    Unlink();
+    return 0;
+}
+
 // sub_8E3FB0 (C127; slot 43 of CQNO_RM_OLDWOMAN_6 and, by identical code folding, of
 // CQNO_CA_GORIA_7 / CQNO_CH_HWAN_1_1 / 1_5 / 2_1 / 2_5 / CQNO_EU_EASTEU_21, whose classes get it
 // with their chunks): event 26 (a DWORD value in the fourth argument) kept in the quest data

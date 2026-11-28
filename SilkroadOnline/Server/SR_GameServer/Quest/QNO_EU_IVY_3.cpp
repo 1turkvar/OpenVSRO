@@ -59,6 +59,14 @@ QUEST_ON_PARTY_STATUS_CHANGED(QNO_EU_IVY_3, QUEST_PARTY_LEAVE_REQ)
 // QNO_EU_IVY_3::OnDead::vf01 (0x8BBF10; C137).
 QUEST_ON_DEAD_TELEPORT(QNO_EU_IVY_3, "MOB_QT_01_IVY", "SN_TALK_QNO_EU_IVY_3_21", 0, 0)
 
+// QNO_EU_IVY_3::OnUpdate::vf01 (0x8BC5C0; C138: the talk chain of state 0, no time limit in step 2
+// state 3).
+QUEST_ON_UPDATE_INSTANCE(QNO_EU_IVY_3, "MOB_QT_01_IVY", "IVY", QUEST_UPDATE_FETCH_STATE2(QNO_EU_IVY_3),
+    QUEST_UPDATE_STATE0_TALK3(QNO_EU_IVY_3, "IVY", "SN_TALK_QNO_EU_IVY_3_11", "SN_TALK_QNO_EU_IVY_3_12",
+                              "SN_TALK_QNO_EU_IVY_3_13"), 0,
+    "SN_TALK_QNO_EU_IVY_3_24", "SN_TALK_QNO_EU_IVY_3_14", "SN_TALK_QNO_EU_IVY_3_15",
+    "SN_TALK_QNO_EU_IVY_3_22", QUEST_USER_STATE_LEAVE(QNO_EU_IVY_3), QUEST_USER_LEAVE_STATE(QNO_EU_IVY_3))
+
 // ---------------------------------------------------------------------------------------------
 // CQNO_EU_IVY_2's slots (C131; slots 3 / 37 are the folded bodies in QNO_CA_WAREHOUSE_1.cpp).
 

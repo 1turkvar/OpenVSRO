@@ -59,6 +59,189 @@ QUEST_ON_PARTY_STATUS_CHANGED(QNO_RM_OLDWOMAN_6, QUEST_PARTY_LEAVE_BAN)
 // QNO_RM_OLDWOMAN_6::OnDead::vf01 (0x8A1290; C137).
 QUEST_ON_DEAD_TELEPORT(QNO_RM_OLDWOMAN_6, "MOB_QT_01_TAHOMET", "SN_TALK_QNO_RM_OLDWOMAN_6_12", 2, 1)
 
+// QNO_RM_OLDWOMAN_6::OnUpdate::vf01 (0x8A1940; C138). QUEST_ON_UPDATE_INSTANCE's frame with other
+// timers: _ElapsedTime runs on (never reset); every timer is _ElapsedTime + n (step 1: 2 s
+// after the spawn, 5 s per talk, 10 min at state 1) or grows by n (step 2: 5 min, 5 min,
+// 10 s). Step 1 state 0 is a chain of five talks (TAHOMET, player, TAHOMET, player, TAHOMET;
+// the last one moves the state on); state 1 sets the users' time limit 20 only for status 1
+// or 7. Step 2 states 0 / 1 send their message to every user (no NULL check), state 2 talks
+// and starts the AI, state 3 sends everyone out (the state before the leave) and closes the
+// world. The end check: a user with no achievement count leaves when its quest is dropped (6),
+// else it keeps the world open; when none kept it, every user whose quest is not dropped gets
+// UIIT_MSG_QUEST_INS_CONDITION and is banned to the default world (slot 190), the world is
+// closed and the handler unlinks itself.
+int QNO_RM_OLDWOMAN_6::OnUpdate::Handle(CGameEventArg* pArg)
+{
+    IGObj* pPlayer = NULL;
+    pArg->Read(&pPlayer, 4);
+    GOBJ_POSITION pos;
+    if (!pPlayer ||
+        pPlayer->GetWorldID(&pos)->wGameWorldID != QNO_RM_OLDWOMAN_6::g_InstanceWorld.wGameWorldID ||
+        !*QUEST_LAYER_DWORD(QNO_RM_OLDWOMAN_6, "Initialized"))
+        return 2;
+    GObjUserMap* pUsers = pPlayer->GetInstanceWorldUsers();
+    DWORD* pStep = QUEST_LAYER_DWORD(QNO_RM_OLDWOMAN_6, "Step");
+    DWORD* pSpawned = QUEST_LAYER_DWORD(QNO_RM_OLDWOMAN_6, "UniqueSpawned");
+    DWORD* pElapsed = QUEST_LAYER_DWORD(QNO_RM_OLDWOMAN_6, "ElapsedTime");
+    DWORD* pLast = QUEST_LAYER_DWORD(QNO_RM_OLDWOMAN_6, "LastTime");
+    *pElapsed += g_pEventGameServer->GetTick() - *pLast;
+    *pLast = g_pEventGameServer->GetTick();
+    if (*pStep == 0)
+    {
+        if (*pElapsed < 30000)
+            return 0;
+        *pStep = 1;
+    }
+    else if (*pStep == 1)
+    {
+        if (!*pSpawned)
+        {
+            // BUG(GS-3950): the timer is an 8-byte value with an unwritten high DWORD.
+            QUEST_UPDATE_SPAWN_UNIQUE(QNO_RM_OLDWOMAN_6, "MOB_QT_01_TAHOMET", "TAHOMET",
+                {
+                    __int64 nTimer = *pElapsed + 2000;
+                    pPlayer->SetWorldLayerData("QNO_RM_OLDWOMAN_6_EVENT_TIMER", &nTimer);
+                })
+        }
+        DWORD* pTimer = QUEST_LAYER_DWORD(QNO_RM_OLDWOMAN_6, "EVENT_TIMER");
+        if (*pElapsed >= *pTimer)
+        {
+            DWORD* pState = QUEST_LAYER_DWORD(QNO_RM_OLDWOMAN_6, "CURRENT_EVENT_STATE");
+            DWORD* pState2 = QUEST_LAYER_DWORD(QNO_RM_OLDWOMAN_6, "CURRENT_EVENT_STATE2");
+            if (*pState == 0)
+            {
+                IGObj* pMob = QUEST_LAYER_OBJ(QNO_RM_OLDWOMAN_6, "TAHOMET");
+                if (pMob)
+                {
+                    switch (*pState2)
+                    {
+                    case 0:
+                        QUEST_MOB_TALK(pMob, "SN_TALK_QNO_RM_OLDWOMAN_6_25")
+                        ++*pState2;
+                        *pTimer = *pElapsed + 5000;
+                        break;
+                    case 1:
+                        QUEST_MOB_TALK(pPlayer, "SN_TALK_QNO_RM_OLDWOMAN_6_08")
+                        ++*pState2;
+                        *pTimer = *pElapsed + 5000;
+                        break;
+                    case 2:
+                        QUEST_MOB_TALK(pMob, "SN_TALK_QNO_RM_OLDWOMAN_6_09")
+                        ++*pState2;
+                        *pTimer = *pElapsed + 5000;
+                        break;
+                    case 3:
+                        QUEST_MOB_TALK(pPlayer, "SN_TALK_QNO_RM_OLDWOMAN_6_10")
+                        ++*pState2;
+                        *pTimer = *pElapsed + 5000;
+                        break;
+                    case 4:
+                        QUEST_MOB_TALK(pMob, "SN_TALK_QNO_RM_OLDWOMAN_6_11")
+                        ++*pState2;
+                        ++*pState;
+                        *pTimer = *pElapsed + 5000;
+                        break;
+                    default:
+                        BSAssertFail();
+                        break;
+                    }
+                }
+            }
+            else if (*pState == 1)
+            {
+                IGObj* pMob = QUEST_LAYER_OBJ(QNO_RM_OLDWOMAN_6, "TAHOMET");
+                if (pMob)
+                {
+                    pMob->SetChangeObjActiveState();
+                    DWORD* pClear = QUEST_LAYER_DWORD(QNO_RM_OLDWOMAN_6, "CURRENT_EVENT_STATE");
+                    *pTimer = *pElapsed + 600000;
+                    *pStep = 2;
+                    *pClear = 0;
+                    QUEST_FOR_INSTANCE_USERS(
+                        pUser->SetCharacterState(13, 0);
+                        if (pUser->GetQuestStatus(QNO_RM_OLDWOMAN_6::g_dwQuestID) == 1 ||
+                            pUser->GetQuestStatus(QNO_RM_OLDWOMAN_6::g_dwQuestID) == 7)
+                            pUser->UpdateQuestTimeLimit(QNO_RM_OLDWOMAN_6::g_dwQuestID, 0, 20, 0);
+                        pUser->SendQuestEventMessage(
+                            (DWORD)(DWORD_PTR)"SN_TALK_QNO_RM_OLDWOMAN_6_34", 1, 0))
+                }
+            }
+        }
+    }
+    else if (*pStep == 2)
+    {
+        DWORD* pTimer = QUEST_LAYER_DWORD(QNO_RM_OLDWOMAN_6, "EVENT_TIMER");
+        if (*pElapsed >= *pTimer)
+        {
+            DWORD* pState = QUEST_LAYER_DWORD(QNO_RM_OLDWOMAN_6, "CURRENT_EVENT_STATE");
+            switch (*pState)
+            {
+            case 0:
+                // BUG(GS-3951): no NULL check of the users here (states 0 and 1).
+                for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+                    it->second->SendQuestEventMessage(
+                        (DWORD)(DWORD_PTR)"SN_TALK_QNO_RM_OLDWOMAN_6_30", 1, 0);
+                *pTimer += 300000;
+                ++*pState;
+                break;
+            case 1:
+                for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+                    it->second->SendQuestEventMessage(
+                        (DWORD)(DWORD_PTR)"SN_TALK_QNO_RM_OLDWOMAN_6_31", 1, 0);
+                *pTimer += 300000;
+                ++*pState;
+                break;
+            case 2:
+            {
+                IGObj* pMob = QUEST_LAYER_OBJ(QNO_RM_OLDWOMAN_6, "TAHOMET");
+                if (pMob)
+                {
+                    QUEST_MOB_TALK(pMob, "SN_TALK_QNO_RM_OLDWOMAN_6_17")
+                    pMob->ActivateAI(0);
+                    *pTimer += 10000;
+                    ++*pState;
+                    QUEST_FOR_INSTANCE_USERS(pUser->SetCharacterState(13, 1))
+                }
+                break;
+            }
+            case 3:
+                QUEST_FOR_INSTANCE_USERS(QUEST_USER_STATE_LEAVE(QNO_RM_OLDWOMAN_6))
+                QUEST_CLOSE_INSTANCE_WORLD();
+                break;
+            }
+        }
+    }
+    else if (*pStep == 3)
+    {
+        if (*pElapsed >= *QUEST_LAYER_DWORD(QNO_RM_OLDWOMAN_6, "EVENT_TIMER"))
+        {
+            QUEST_FOR_INSTANCE_USERS(QUEST_USER_LEAVE_STATE(QNO_RM_OLDWOMAN_6))
+            QUEST_CLOSE_INSTANCE_WORLD();
+        }
+    }
+    if (*pStep < 1)
+        return 0;
+    bool bKeep = false;
+    QUEST_FOR_INSTANCE_USERS(
+        BYTE byStatus = pUser->GetQuestStatus(QNO_RM_OLDWOMAN_6::g_dwQuestID);
+        if (pUser->GetQuestAchievementCount(QNO_RM_OLDWOMAN_6::g_dwQuestID))
+            continue;
+        if (byStatus == 6)
+            pUser->LeaveWorldReq();
+        else
+            bKeep = true)
+    if (bKeep)
+        return 0;
+    QUEST_FOR_INSTANCE_USERS(
+        if (pUser->GetQuestStatus(QNO_RM_OLDWOMAN_6::g_dwQuestID) == 6)
+            continue;
+        pUser->SendQuestEventMessage((DWORD)(DWORD_PTR)"UIIT_MSG_QUEST_INS_CONDITION", 1, 0);
+        pUser->BanToDefaultWorld(0))
+    QUEST_CLOSE_INSTANCE_WORLD();
+    Unlink();
+    return 0;
+}
+
 // ---------------------------------------------------------------------------------------------
 // CQNO_RM_OLDWOMAN_6 (C127)
 

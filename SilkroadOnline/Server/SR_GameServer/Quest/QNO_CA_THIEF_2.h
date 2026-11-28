@@ -84,7 +84,8 @@ QUEST_EVENT_HANDLER_1(OnLeaveWorld, CEVENTHandler*, m_pTimer)            // +24 
 QUEST_EVENT_HANDLER(OnSetupQuest)
 // QNO_CA_GORIA_7::OnEnterWorld (C137): slot 1 0x8C3190 (QUEST_ON_ENTER_WORLD_INSTANCE).
 QUEST_EVENT_HANDLER(OnEnterWorld)
-// QNO_CA_GORIA_7::OnUpdate (C137): the layer handler of event 19; slot 1 0x8C25B0 is pending.
+// QNO_CA_GORIA_7::OnUpdate (C137): the layer handler of event 19; slot 1 0x8C25B0 (C138:
+// QUEST_ON_UPDATE_INSTANCE).
 QUEST_EVENT_HANDLER(OnUpdate)
 // QNO_CA_GORIA_7::OnDead (C137): slot 1 0x8C1EF0 (QUEST_ON_DEAD_TELEPORT).
 QUEST_EVENT_HANDLER(OnDead)

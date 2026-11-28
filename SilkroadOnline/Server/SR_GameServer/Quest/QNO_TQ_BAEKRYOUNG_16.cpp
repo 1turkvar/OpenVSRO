@@ -30,6 +30,128 @@ BASIC_QUEST_OBJECT(CQNO_CH_HWAN_1_2, g_QNO_CH_HWAN_1_2, "QNO_CH_HWAN_1_2")
 // the vftable of the class.
 BASIC_QUEST_OBJECT(CQNO_TQ_BAEKRYOUNG_12, g_QNO_TQ_BAEKRYOUNG_12, "QNO_TQ_BAEKRYOUNG_12")
 
+namespace
+{
+const char* const s_pszBaek11Item = "ITEM_QNO_TQ_BAEKRYEONG_11_03";
+const char* const s_pszBaek12Item = "ITEM_QNO_TQ_BAEKRYEONG_12_01";
+}  // namespace
+
+// vf55 (0x8E4AF0; C138). The stores in the binary's order: the change mission (kind 10: 100
+// _12_01 from _11_03), the NPC mission (kind 4, bit 1: 100 _11_03 at NPC_CH_GENARAL_SP), the kill
+// mission (kind 2, bit 2: MOB_TQ_SNAKEMAN, +149 100), the texts and the reward (slot 95 with 1).
+int CQNO_TQ_BAEKRYOUNG_12::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_vecPreQuest.push_back(std::string("QNO_TQ_BAEKRYOUNG_11"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 99;
+    m_pCondition->m_nMinLevel = 89;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 1;
+    m_pNPCList->m_apszNPC[0] = "NPC_CH_GENARAL_SP";
+    m_vecNPC2.push_back(std::string("NPC_CH_GENARAL_SP"));
+    m_dw484 = 3;
+    sQuestMission10* pChange = new sQuestMission10;
+    pChange->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pChange->m_dw04 = m_dwID;
+    pChange->m_by08 = 0;
+    pChange->m_dw09 = QUEST_MISSION_CHANGE_ITEM;
+    pChange->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_TQ_BAEKRYOUNG_12_01";
+    pChange->m_dwItem2CodeName = (DWORD)(DWORD_PTR)s_pszBaek11Item;
+    pChange->m_dw19 = 100;
+    pChange->m_dwItemCodeName = (DWORD)(DWORD_PTR)s_pszBaek12Item;
+    m_vecMission.push_back(pChange);
+    sQuestMission4* pBring = new sQuestMission4;
+    pBring->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pBring->m_dw04 = m_dwID;
+    pBring->m_by08 = 1;
+    pBring->m_dw09 = QUEST_MISSION_GATHER_FROM_NPC;
+    pBring->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_TQ_BAEKRYOUNG_12_01";
+    pBring->m_adw19[0] = 1;
+    pBring->m_dw15 = (DWORD)(DWORD_PTR)"NPC_CH_GENARAL_SP";
+    pBring->m_adw45[0] = (DWORD)(DWORD_PTR)s_pszBaek11Item;
+    pBring->m_adw19[1] = 100;
+    pBring->m_dw6D = 0;
+    m_vecMission.push_back(pBring);
+    sQuestMission2* pKill = new sQuestMission2;
+    pKill->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pKill->m_dw04 = m_dwID;
+    pKill->m_by08 = 2;
+    pKill->m_dw09 = QUEST_MISSION_KILL_MONSTER;
+    pKill->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_TQ_BAEKRYOUNG_12_01";
+    pKill->m_nMonsterCount = 1;
+    pKill->m_adwMonster[0] = (DWORD)(DWORD_PTR)"MOB_TQ_SNAKEMAN";
+    pKill->m_dw149 = 100;
+    pKill->m_dw14E = 0;
+    m_vecMission.push_back(pKill);
+    m_dwTalkMenuTitle = (DWORD)(DWORD_PTR)"SN_NPC_CH_GENARAL_SP_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_TQ_BAEKRYEONG_12_01";
+    m_pszTalkAccept = "SN_TALK_QNO_TQ_BAEKRYEONG_12_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_TQ_BAEKRYEONG_12_03";
+    m_pszTalkCannot = "SN_TALK_QNO_TQ_BAEKRYEONG_12_04";
+    m_pszTalkFail = "SN_TALK_QNO_TQ_BAEKRYEONG_12_05";
+    m_pszTalkReward = "SN_TALK_QNO_TQ_BAEKRYEONG_12_06";
+    m_pszChatComplete = "SN_TALK_QNO_TQ_BAEKRYEONG_12_07";
+    return LoadReward(m_dwID, 1) != 0;
+}
+
+// sub_8E4E70 (C138; player in esi, the quest pushed). With quest data and status 7 / 8, below 100
+// _12_01 and holding _11_03: one _11_03 of its first stack deleted as a test (DelItem_EXT with
+// 1), one _12_01 given, then the _11_03 deleted (the same slot); slot 69 (0, 0) and 1. A failed
+// test or deletion asserts (0); a failed give returns 0. One result DWORD serves the three calls.
+int CQNO_TQ_BAEKRYOUNG_12::ExchangeKillItem(IGObj* pPlayer)
+{
+    if (!pPlayer->GetQuestData(m_dwID) ||
+        (pPlayer->GetQuestStatus(m_dwID) != 7 && pPlayer->GetQuestStatus(m_dwID) != 8))
+        return 0;
+    DWORD dwResult = 0;
+    if ((unsigned int)QuestScript::InquireItem(pPlayer, s_pszBaek12Item, 2, (DWORD)-1) >= 100 ||
+        !QuestScript::InquireItem(pPlayer, s_pszBaek11Item, 2, (DWORD)-1))
+        return 0;
+    int nSlot = QuestScript::InquireItem(pPlayer, s_pszBaek11Item, 0, (DWORD)-1);
+    pPlayer->DelItem_EXT(0, (DWORD)nSlot, 1, (DWORD)(DWORD_PTR)&dwResult, 0, 1);
+    if ((WORD)dwResult != 1)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    pPlayer->AddItem_EXT(0, s_pszBaek12Item, 1, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+    if ((WORD)dwResult != 1)
+        return 0;
+    pPlayer->DelItem_EXT(0, (DWORD)nSlot, 1, (DWORD)(DWORD_PTR)&dwResult, 0, 0);
+    if ((WORD)dwResult != 1)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    CheckComplete(pPlayer, 0, 0, NULL, 0);
+    return 1;
+}
+
+// vf24 (0x8E4FC0; C138; player, event, kind, the monster). The party condition (slot 90; its 0
+// returned), then CQNO_CA_GORIA_2::OnEvent04's loop (diffed): every kill mission whose handler
+// counts the kill runs the item exchange (0 ends the slot with 0; no mission result). eax: the
+// handler vector.
+int CQNO_TQ_BAEKRYOUNG_12::OnEvent04(IGObj* pPlayer, int nEvent, int nKind, IGObj* pMob)
+{
+    int nResult = CheckParty(pPlayer);
+    if (!nResult)
+        return nResult;
+    unsigned int nMission = 0;
+    for (std::vector<CMissionBase*>::iterator it = m_vecMissionHandler.begin();
+         it != m_vecMissionHandler.end(); ++it, ++nMission)
+    {
+        if (m_vecMission.at(nMission)->m_dw09 != QUEST_MISSION_KILL_MONSTER)
+            continue;
+        if (!(*it)->OnEvent(m_vecMission.at(nMission), pPlayer, nEvent, nKind, pMob))
+            continue;
+        if (!ExchangeKillItem(pPlayer))
+            return 0;
+    }
+    return (int)(DWORD_PTR)&m_vecMissionHandler;
+}
+
 // sub_8E60A0 (the dynamic initializer; template Q001): CBasicQuest::ctor with "QNO_TQ_BAEKRYOUNG_13", then
 // the vftable of the class.
 BASIC_QUEST_OBJECT(CQNO_TQ_BAEKRYOUNG_13, g_QNO_TQ_BAEKRYOUNG_13, "QNO_TQ_BAEKRYOUNG_13")
@@ -63,6 +185,58 @@ QUEST_ON_INSTANCE_INVITATION_ANSWERED(QNO_TQ_BAEKRYEOUNG_13)
 // 0xC676C4: the instance world of the quest (set by its SetupConfig).
 GOBJ_POSITION QNO_TQ_BAEKRYEOUNG_14::g_InstanceWorld = { 1, 1 };
 
+// 0xC8273C: the quest ID of QNO_TQ_BAEKRYOUNG_14 (C138).
+DWORD QNO_TQ_BAEKRYEOUNG_14::g_dwQuestID;
+
+// QNO_TQ_BAEKRYEOUNG_14::OnSetupQuest::vf01 (0x8E8110; C138). {player, quest ID}: the quest's ID
+// looked up once (with a quest server; "QNO_TQ_BAEKRYOUNG_14"); another quest, a player without
+// quest data or with a status other than 1 / 7 / 8, or without handlers: 2. Else the player's
+// handlers get an OnEnterWorld (kind 0, event 3) and an OnInstanceInvitaionAnswered (kind 1,
+// event 24). 0.
+int QNO_TQ_BAEKRYEOUNG_14::OnSetupQuest::Handle(CGameEventArg* pArg)
+{
+    IGObj* pPlayer = NULL;
+    DWORD dwQuestID = 0;
+    pArg->Read(&pPlayer, 4);
+    pArg->Read(&dwQuestID, 4);
+    DWORD dwID = QNO_TQ_BAEKRYEOUNG_14::g_dwQuestID;
+    if (g_pEventGameServer && !QNO_TQ_BAEKRYEOUNG_14::g_dwQuestID)
+    {
+        dwID = g_pEventGameServer->GetQuestIDByCodeName("QNO_TQ_BAEKRYOUNG_14");
+        QNO_TQ_BAEKRYEOUNG_14::g_dwQuestID = dwID;
+    }
+    if (dwID != dwQuestID)
+        return 2;
+    if (!pPlayer->GetQuestData(dwID) ||
+        (pPlayer->GetQuestStatus(QNO_TQ_BAEKRYEOUNG_14::g_dwQuestID) != 1 &&
+         pPlayer->GetQuestStatus(QNO_TQ_BAEKRYEOUNG_14::g_dwQuestID) != 7 &&
+         pPlayer->GetQuestStatus(QNO_TQ_BAEKRYEOUNG_14::g_dwQuestID) != 8))
+        return 2;
+    CEventHandlers* pHandlers = pPlayer->GetEventHandlers();
+    if (!pHandlers)
+        return 2;
+    pHandlers->AddHandler(0, 3, new QNO_TQ_BAEKRYEOUNG_14::OnEnterWorld, NULL);
+    pHandlers->AddHandler(1, 24, new QNO_TQ_BAEKRYEOUNG_14::OnInstanceInvitaionAnswered, NULL);
+    return 0;
+}
+
+// QNO_TQ_BAEKRYEOUNG_14::OnEnterWorld::vf01 (0x8E7C60; C138).
+QUEST_ON_ENTER_WORLD_SCRIPT_B14(QNO_TQ_BAEKRYEOUNG_14)
+
+// QNO_TQ_BAEKRYEOUNG_14::OnLeaveWorld::vf01 (0x8E7BC0; C138). {player}: 2 when the player is not in
+// the quest's instance world; else the handler unlinks itself: 0 at steps 0 .. 6, else 2.
+int QNO_TQ_BAEKRYEOUNG_14::OnLeaveWorld::Handle(CGameEventArg* pArg)
+{
+    IGObj* pPlayer = NULL;
+    pArg->Read(&pPlayer, 4);
+    GOBJ_POSITION pos;
+    if (pPlayer->GetWorldID(&pos)->wGameWorldID != QNO_TQ_BAEKRYEOUNG_14::g_InstanceWorld.wGameWorldID)
+        return 2;
+    DWORD dwStep = *(DWORD*)pPlayer->GetWorldLayerData("QNO_TQ_BAEKRYEOUNG_14_Step");
+    Unlink();
+    return dwStep <= 6 ? 0 : 2;
+}
+
 // QNO_TQ_BAEKRYEOUNG_14::OnInstanceInvitaionAnswered::vf01 (0x8E6DA0; template Q003).
 QUEST_ON_INSTANCE_INVITATION_ANSWERED(QNO_TQ_BAEKRYEOUNG_14)
 
@@ -95,6 +269,14 @@ QUEST_ON_LEAVE_WORLD(QNO_CH_HWAN_1_1)
 
 // 0xC82738: the quest ID of QNO_TQ_BAEKRYEOUNG_13 (0 until a handler of the quest looks it up).
 DWORD QNO_TQ_BAEKRYEOUNG_13::g_dwQuestID;
+
+// QNO_TQ_BAEKRYEOUNG_13::OnSetupQuest::vf01 (0x8E5DB0; C138; the code name QNO_TQ_BAEKRYOUNG_13).
+QUEST_ON_SETUP_INSTANCE_NAMED(QNO_TQ_BAEKRYEOUNG_13, "QNO_TQ_BAEKRYOUNG_13")
+
+// QNO_TQ_BAEKRYEOUNG_13::OnEnterWorld::vf01 (0x8E5820; C138): with an OnAfterActivated (kind 1,
+// event 23).
+QUEST_ON_ENTER_WORLD_SCRIPT(QNO_TQ_BAEKRYEOUNG_13,
+    m_pHandlers->AddHandler(1, 23, new QNO_TQ_BAEKRYEOUNG_13::OnAfterActivated, NULL))
 
 // QNO_TQ_BAEKRYEOUNG_13::OnLeaveWorld::vf01 (0x8E5770; template Q024).
 QUEST_ON_LEAVE_WORLD_STEP(QNO_TQ_BAEKRYEOUNG_13)

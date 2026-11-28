@@ -13,6 +13,7 @@
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjChar.h"                // GOBJ_PARTY_INFO
 #include "SR_GameServer/QuestGameServer.h"
+#include "SR_GameServer/Quest/QuestBase.h"         // COnEventZoneEntered
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
 #include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::TombTalk / TimeBarItemRoll
 
@@ -43,6 +44,21 @@ GOBJ_POSITION QNO_TQ_ORNAMENT_4::g_InstanceWorld = { 1, 1 };
 
 // QNO_TQ_ORNAMENT_4::OnInstanceInvitaionAnswered::vf01 (0x8D7030; template Q011).
 QUEST_ON_INSTANCE_INVITATION_ANSWERED_PARTY(QNO_TQ_ORNAMENT_4)
+
+// 0xC8272C: the quest ID of QNO_TQ_ORNAMENT_4 (C138).
+DWORD QNO_TQ_ORNAMENT_4::g_dwQuestID;
+
+// QNO_TQ_ORNAMENT_4::OnSetupQuest::vf01 (0x8D9980; C138).
+QUEST_ON_SETUP_INSTANCE(QNO_TQ_ORNAMENT_4)
+
+// QNO_TQ_ORNAMENT_4::OnEnterWorld::vf01 (0x8D9230; C138).
+QUEST_ON_ENTER_WORLD_INSTANCE_TQ(QNO_TQ_ORNAMENT_4)
+
+// QNO_TQ_ORNAMENT_4::OnLeaveWorld::vf01 (0x8D9190; C138).
+QUEST_ON_LEAVE_WORLD_TIMER_TQ(QNO_TQ_ORNAMENT_4)
+
+// QNO_TQ_ORNAMENT_4::OnPartyStatusChanged::vf01 (sub_8D7270, folded; C138).
+QUEST_ON_PARTY_STATUS_CHANGED(QNO_TQ_ORNAMENT_4, QUEST_PARTY_LEAVE_BAN)
 
 // CQNO_TQ_ORNAMENT_3::vf29 (0x8D6F20; template Q012): slot 29 (OnEvent08).
 QUEST_DROP_TAKE_ITEMS(CQNO_TQ_ORNAMENT_3, "ITEM_QNO_TQ_ORNAMENT_3_01", "ITEM_QNO_TQ_ORNAMENT_3_02")

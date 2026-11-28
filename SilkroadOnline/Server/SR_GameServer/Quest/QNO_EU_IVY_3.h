@@ -82,7 +82,7 @@ QUEST_EVENT_HANDLER_1(OnLeaveWorld, CEVENTHandler*, m_pTimer)            // +24 
 // OnSetupQuest (kind 0, event 3 of the player).
 QUEST_EVENT_HANDLER(OnEnterWorld)
 // QNO_EU_IVY_3::OnUpdate (C137): the layer handler of event 19 (new'd by the OnEnterWorld); slot 1
-// 0x8BC5C0 is pending (C137 budget).
+// 0x8BC5C0 (C138: QUEST_ON_UPDATE_INSTANCE).
 QUEST_EVENT_HANDLER(OnUpdate)
 // QNO_EU_IVY_3::OnDead (C137): kind 0, event 2 of the unique monster (new'd by the OnUpdate); slot 1
 // 0x8BBF10 (QUEST_ON_DEAD_TELEPORT).

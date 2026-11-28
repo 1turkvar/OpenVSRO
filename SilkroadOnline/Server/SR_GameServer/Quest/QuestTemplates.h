@@ -8,6 +8,9 @@
 #include "SR_GameServer/QuestGameServer.h"         // Quest::CGameServer
 #include "SR_GameServer/Quest/BasicQuest.h"
 #include "SR_GameServer/Quest/NormalEvent.h"
+#include "ServerCommon/RefDataObj.h"               // RefObjCommon (QUEST_UPDATE_SPAWN_UNIQUE)
+#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData, GOBJ_ENTRY_POINT
 
 // 0xD6A9F0: the global event handlers (defined in EventHandlers.cpp; the quest setups add their
 // handlers to it). C128: declared here for the quest files that use it.
@@ -539,6 +542,83 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
         QUEST_LEAVE_WORLD_STEP_TAIL(NS)                                                     \
     }
 
+// C138 (QNO_TQ_GENERALORDER_4 / ORNAMENT_4 / STONEBOARD_4, 0x8D42A0 / 0x8D9190 / 0x8DDB70; diffed
+// with Q022): OnLeaveWorld::Handle: as QUEST_ON_LEAVE_WORLD_TIMER without the time limit call and
+// without the quest data reset: m_pTimer removed, state 13 cleared, then step 3: 0, else 2 (the
+// handler unlinks itself either way).
+#define QUEST_ON_LEAVE_WORLD_TIMER_TQ(NS)                                                   \
+    int NS::OnLeaveWorld::Handle(CGameEventArg* pArg)                                       \
+    {                                                                                       \
+        IGObj* pPlayer = NULL;                                                              \
+        pArg->Read(&pPlayer, 4);                                                            \
+        GOBJ_POSITION pos;                                                                  \
+        if (pPlayer->GetWorldID(&pos)->wGameWorldID != g_InstanceWorld.wGameWorldID)        \
+            return 2;                                                                       \
+        m_pHandlers->RemoveHandler(m_pTimer, 1);                                            \
+        pPlayer->SetCharacterState(13, 0);                                                  \
+        DWORD dwStep = *(DWORD*)pPlayer->GetWorldLayerData(#NS "_Step");                    \
+        Unlink();                                                                           \
+        return dwStep == 3 ? 0 : 2;                                                         \
+    }
+
+// C138 (QNO_TQ_BAEKRYEOUNG_10 0x8E3470 / _13 0x8E5820; diffed): OnEnterWorld::Handle of the
+// Baekryoung script instance quests: {player}: 2 when the player is not in the quest's instance
+// world. Else the place is saved as the last teleport position (slot 153); the first player of
+// the layer (<quest>_Initialized 0) sets _Step and _ElapsedTime 0 and _LastTime the tick, marks
+// the layer and gives the layer's handlers an OnUpdate (kind 0, event 19). Then this handler's
+// table gets an OnLeaveWorld (kind 0, event 4), ExtraHandler and an OnEventZoneEntered (kind 1,
+// event 25); the handler unlinks itself. 0 after the layer set-up, else 2.
+// BUG(GS-3950): the three layer values are 8-byte values with unwritten high DWORDs.
+// QUEST_ON_ENTER_WORLD_SCRIPT_B14 (QNO_TQ_BAEKRYEOUNG_14 0x8E7C60): no place save, and the layer
+// set-up also sets _NextSwepTime, _EventTimeStatus and _NextEventTime 0 (six values for
+// GS-3950).
+#define QUEST_ON_ENTER_WORLD_SCRIPT(NS, ExtraHandler)                                       \
+    QUEST_ON_ENTER_WORLD_SCRIPT_BODY(NS, pPlayer->SaveCurPosAsLastTelPosition(), (void)0,   \
+                                     ExtraHandler)
+#define QUEST_ON_ENTER_WORLD_SCRIPT_B14(NS)                                                 \
+    QUEST_ON_ENTER_WORLD_SCRIPT_BODY(NS, (void)0,                                           \
+        {                                                                                   \
+            __int64 nSwep = 0;                                                              \
+            __int64 nStatus = 0;                                                            \
+            __int64 nNext = 0;                                                              \
+            pPlayer->SetWorldLayerData(#NS "_NextSwepTime", &nSwep);                        \
+            pPlayer->SetWorldLayerData(#NS "_EventTimeStatus", &nStatus);                   \
+            pPlayer->SetWorldLayerData(#NS "_NextEventTime", &nNext);                       \
+        },                                                                                  \
+        (void)0)
+#define QUEST_ON_ENTER_WORLD_SCRIPT_BODY(NS, SavePos, ExtraInit, ExtraHandler)              \
+    int NS::OnEnterWorld::Handle(CGameEventArg* pArg)                                       \
+    {                                                                                       \
+        int nResult = 2;                                                                    \
+        IGObj* pPlayer = NULL;                                                              \
+        pArg->Read(&pPlayer, 4);                                                            \
+        GOBJ_POSITION pos;                                                                  \
+        if (pPlayer->GetWorldID(&pos)->wGameWorldID != NS::g_InstanceWorld.wGameWorldID)    \
+            return 2;                                                                       \
+        SavePos;                                                                            \
+        DWORD* pInit = (DWORD*)pPlayer->GetWorldLayerData(#NS "_Initialized");              \
+        if (!*pInit)                                                                        \
+        {                                                                                   \
+            __int64 nStep = 0;                                                              \
+            __int64 nElapsed = 0;                                                           \
+            __int64 nLast = g_pEventGameServer->GetTick();                                  \
+            pPlayer->SetWorldLayerData(#NS "_Step", &nStep);                                \
+            pPlayer->SetWorldLayerData(#NS "_ElapsedTime", &nElapsed);                      \
+            pPlayer->SetWorldLayerData(#NS "_LastTime", &nLast);                            \
+            ExtraInit;                                                                      \
+            *pInit = 1;                                                                     \
+            CEventHandlers* pLayer = pPlayer->GetWorldLayerEventHandlers();                 \
+            if (pLayer)                                                                     \
+                pLayer->AddHandler(0, 19, new NS::OnUpdate, NULL);                          \
+            nResult = 0;                                                                    \
+        }                                                                                   \
+        m_pHandlers->AddHandler(0, 4, new NS::OnLeaveWorld, NULL);                          \
+        ExtraHandler;                                                                       \
+        m_pHandlers->AddHandler(1, 25, new NS::OnEventZoneEntered, NULL);                   \
+        Unlink();                                                                           \
+        return nResult;                                                                     \
+    }
+
 // Q024 (4 copies, the Baekryoung instance quests 10 / 13 / 15 / 16): OnLeaveWorld::Handle:
 // {player}: 2 when the player is not in the quest's instance world, else the tail of the step.
 #define QUEST_ON_LEAVE_WORLD_STEP(NS)                                                       \
@@ -563,12 +643,17 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
 // quest data or without handlers: 2. Else the player's handlers get an OnEnterWorld (kind 0,
 // event 3) and (not QNO_CA_GORIA_7: QUEST_ON_SETUP_INSTANCE_NO_INVITATION) an
 // OnInstanceInvitaionAnswered (kind 1, event 24). 0.
+// C138: also the TQ quests GENERALORDER_4 / ORNAMENT_4 / STONEBOARD_4 (0x8D4A90 / 0x8D9980 /
+// 0x8DE360) and, with QUEST_ON_SETUP_INSTANCE_NAMED (the namespace is spelt BAEKRYEOUNG, the code
+// name BAEKRYOUNG), QNO_TQ_BAEKRYEOUNG_10 / _13 (0x8E38F0 / 0x8E5DB0); all diffed.
 #define QUEST_ON_SETUP_INSTANCE(NS)                                                         \
-    QUEST_ON_SETUP_INSTANCE_BODY(NS,                                                        \
+    QUEST_ON_SETUP_INSTANCE_NAMED(NS, #NS)
+#define QUEST_ON_SETUP_INSTANCE_NAMED(NS, CodeName)                                         \
+    QUEST_ON_SETUP_INSTANCE_BODY(NS, CodeName,                                              \
         pHandlers->AddHandler(1, 24, new NS::OnInstanceInvitaionAnswered, NULL))
 #define QUEST_ON_SETUP_INSTANCE_NO_INVITATION(NS)                                           \
-    QUEST_ON_SETUP_INSTANCE_BODY(NS, (void)0)
-#define QUEST_ON_SETUP_INSTANCE_BODY(NS, AddInvitation)                                     \
+    QUEST_ON_SETUP_INSTANCE_BODY(NS, #NS, (void)0)
+#define QUEST_ON_SETUP_INSTANCE_BODY(NS, CodeName, AddInvitation)                           \
     int NS::OnSetupQuest::Handle(CGameEventArg* pArg)                                       \
     {                                                                                       \
         IGObj* pPlayer = NULL;                                                              \
@@ -578,7 +663,7 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
         DWORD dwID = NS::g_dwQuestID;                                                       \
         if (g_pEventGameServer && !NS::g_dwQuestID)                                         \
         {                                                                                   \
-            dwID = g_pEventGameServer->GetQuestIDByCodeName(#NS);                           \
+            dwID = g_pEventGameServer->GetQuestIDByCodeName(CodeName);                      \
             NS::g_dwQuestID = dwID;                                                         \
         }                                                                                   \
         if (dwID != dwQuestID)                                                              \
@@ -604,7 +689,24 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
 // else 2.
 // BUG(GS-3950): the four layer values are 8-byte values with only their low DWORD written (the
 // high DWORDs are unwritten stack); 0 here.
+// C138: QUEST_ON_ENTER_WORLD_INSTANCE_TQ (QNO_TQ_GENERALORDER_4 / ORNAMENT_4 / STONEBOARD_4,
+// 0x8D4340 / 0x8D9230 / 0x8DDC10, one shape, diffed): the layer set-up also sets _MobKillTime,
+// _TimeStage and _CinematicTime 0, and the handler table also gets an OnEventZoneEntered (kind 1,
+// event 25) after the OnAfterActivated. Same GS-3950 (seven values).
 #define QUEST_ON_ENTER_WORLD_INSTANCE(NS)                                                   \
+    QUEST_ON_ENTER_WORLD_INSTANCE_BODY(NS, (void)0, (void)0)
+#define QUEST_ON_ENTER_WORLD_INSTANCE_TQ(NS)                                                \
+    QUEST_ON_ENTER_WORLD_INSTANCE_BODY(NS,                                                  \
+        {                                                                                   \
+            __int64 nKillTime = 0;                                                          \
+            __int64 nTimeStage = 0;                                                         \
+            __int64 nCinematic = 0;                                                         \
+            pPlayer->SetWorldLayerData(#NS "_MobKillTime", &nKillTime);                     \
+            pPlayer->SetWorldLayerData(#NS "_TimeStage", &nTimeStage);                      \
+            pPlayer->SetWorldLayerData(#NS "_CinematicTime", &nCinematic);                  \
+        },                                                                                  \
+        m_pHandlers->AddHandler(1, 25, new NS::OnEventZoneEntered, NULL))
+#define QUEST_ON_ENTER_WORLD_INSTANCE_BODY(NS, ExtraInit, ExtraHandler)                     \
     int NS::OnEnterWorld::Handle(CGameEventArg* pArg)                                       \
     {                                                                                       \
         int nResult = 2;                                                                    \
@@ -625,6 +727,7 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
             pPlayer->SetWorldLayerData(#NS "_UniqueSpawned", &nSpawned);                    \
             pPlayer->SetWorldLayerData(#NS "_ElapsedTime", &nElapsed);                      \
             pPlayer->SetWorldLayerData(#NS "_LastTime", &nLast);                            \
+            ExtraInit;                                                                      \
             *pInit = 1;                                                                     \
             CEventHandlers* pLayer = pPlayer->GetWorldLayerEventHandlers();                 \
             if (pLayer)                                                                     \
@@ -642,6 +745,7 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
         m_pHandlers->AddHandler(0, 4, pLeave, NULL);                                        \
         m_pHandlers->AddHandler(1, 22, pParty, NULL);                                       \
         m_pHandlers->AddHandler(1, 23, new NS::OnAfterActivated, NULL);                     \
+        ExtraHandler;                                                                       \
         Unlink();                                                                           \
         return nResult;                                                                     \
     }
@@ -763,7 +867,304 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
         return 0;                                                                           \
     }
 
-// Q105 (2 copies, C128: CQNO_CH_HWAN_2_1 / CQNO_EU_HWAN_2_1::vf29): slot 29 (OnEvent08, the
+/// ---------------------------------------------------------------------------------------------
+// C138: OnUpdate::Handle of the instance quest set (event 19 of the layer): QNO_EU_EASTEU_21
+// 0x8B3910 and QNO_CA_GORIA_7 0x8C25B0 (one shape, diffed: names and the order of two calls in
+// step 3), QNO_EU_IVY_3 0x8BC5C0 (a talk chain in state 0 of step 1, no time limit in step 2
+// state 3, the state pointer kept in state 1). QNO_RM_OLDWOMAN_6 0x8A1940 has other timers and
+// another end check: written out in QNO_RM_OLDWOMAN_5.cpp with the parts below.
+//
+// The layer values (the low DWORDs of <quest>_<name>): _Step, _UniqueSpawned, _ElapsedTime,
+// _LastTime, _EVENT_TIMER, _CURRENT_EVENT_STATE(2) and _<Unique> (the monster). Every call adds
+// the ticks since _LastTime to _ElapsedTime. Step 0: at 30 s step 1. Step 1 without the
+// monster: QUEST_UPDATE_SPAWN_UNIQUE. Step 1 at the timer: state 0 the talk(s) (State0), state
+// 1 the monster active (slot 125), the users' time limit and message, step 2 (10 min). Step 2
+// at the timer: states 0 / 1 the player's messages (15 / 20 min), 2 the monster talks and its
+// AI starts (20 min 10 s), 3 every user leaves and the world is closed (slot 30). Step 3 (the
+// monster dead, QUEST_ON_DEAD_TELEPORT) at the timer: every user leaves, the world is closed.
+// Then from step 1 on QUEST_UPDATE_INSTANCE_END_CHECK. Returns 2 (no player, another world, a
+// layer not initialised), 9999 (no reference row of the monster), else 0.
+
+// A layer value of the player as its low DWORD / as an object.
+#define QUEST_LAYER_DWORD(NS, Name)                                                         \
+    ((DWORD*)pPlayer->GetWorldLayerData(#NS "_" Name))
+#define QUEST_LAYER_OBJ(NS, Name)                                                           \
+    ((IGObj*)(DWORD_PTR)*QUEST_LAYER_DWORD(NS, Name))
+
+// The loop over the users of the player's instance world (pUsers; a NULL entry skipped; Body
+// uses pUser).
+#define QUEST_FOR_INSTANCE_USERS(Body)                                                      \
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)             \
+    {                                                                                       \
+        CGObj* pUser = it->second;                                                          \
+        if (!pUser)                                                                         \
+            continue;                                                                       \
+        Body;                                                                               \
+    }
+
+// The instance world of the player closed (Quest::CGameServer slot 30 with its world).
+#define QUEST_CLOSE_INSTANCE_WORLD()                                                        \
+    g_pEventGameServer->GameWorldMgrSub5F75F0((const WORD*)pPlayer->GetWorldID(&pos))
+
+// The talk of an object (ChattingByProxy with a std::string).
+#define QUEST_MOB_TALK(pObj, Talk)                                                          \
+    {                                                                                       \
+        std::string strTalk(Talk);                                                          \
+        (pObj)->ChattingByProxy((DWORD)(DWORD_PTR)&strTalk);                                \
+    }
+
+// Step 1 without the monster: the monster Mob (its reference row, else 9999; the AI of the code
+// name) spawned near the player (the region and position of slot 61, the navigation cell 0; a
+// random angle in radians truncated to a WORD, then a random radius 20 .. 100). A failed spawn:
+// 0. Else the monster gets an OnDead (kind 0, event 2, no list), is kept as <quest>_<Unique>,
+// _UniqueSpawned 1, then TimerSetup (_EVENT_TIMER), and every user in the quest's world gets the
+// character state 13. 0.
+// BUG(GS-3950): _<Unique> and _EVENT_TIMER are 8-byte values with an unwritten high DWORD.
+#define QUEST_UPDATE_SPAWN_UNIQUE(NS, Mob, Unique, TimerSetup)                              \
+    {                                                                                       \
+        GOBJ_PLACE place;                                                                   \
+        place.dw00 = 0;                                                                     \
+        place.dw04 = 0;                                                                     \
+        GOBJ_ENTRY_POINT entry;                                                             \
+        pPlayer->GetPosInfo(&entry);                                                        \
+        place.wRegionID = entry.wRegionID;                                                  \
+        place.w0A = 0;      /* not written by the binary (stack leftovers) */               \
+        place.pos = entry.vPos;                                                             \
+        float fUnit = (float)((double)rand() / 32767.0);                                    \
+        float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);                            \
+        fUnit = (float)((double)rand() / 32767.0);                                          \
+        float fRadius = (float)(fUnit * 80.0 + 20.0);                                       \
+        const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName( \
+            GetSingleton_CGameReferenceData(), std::string(Mob));                           \
+        if (!pRef)                                                                          \
+            return 9999;                                                                    \
+        DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(std::string(Mob), 0);              \
+        IGObj* pMob = (IGObj*)(DWORD_PTR)g_pEventGameServer->SpawnMonster(                  \
+            (const DWORD*)pPlayer->GetWorldID(&pos), 1, (DWORD)pRef->ID, dwAI, place,       \
+            (WORD)(int)fAngle, fRadius, NULL, 0);                                           \
+        if (!pMob)                                                                          \
+            return 0;                                                                       \
+        pMob->GetEventHandlers()->AddHandler(0, 2, new NS::OnDead, NULL);                   \
+        __int64 nMob = (DWORD)(DWORD_PTR)pMob;                                              \
+        pPlayer->SetWorldLayerData(#NS "_" Unique, &nMob);                                  \
+        *pSpawned = 1;                                                                      \
+        TimerSetup;                                                                         \
+        QUEST_FOR_INSTANCE_USERS(                                                           \
+            if (pUser->GetWorldID(&pos)->wGameWorldID == NS::g_InstanceWorld.wGameWorldID)  \
+                pUser->SetCharacterState(13, 1))                                            \
+        return 0;                                                                           \
+    }
+// TimerSetup of QNO_EU_EASTEU_21 / QNO_EU_IVY_3 / QNO_CA_GORIA_7: _ElapsedTime 0, the timer
+// nTime.
+#define QUEST_UPDATE_TIMER_RESET(NS, nTime)                                                 \
+    {                                                                                       \
+        *pElapsed = 0;                                                                      \
+        __int64 nTimer = (nTime);                                                           \
+        pPlayer->SetWorldLayerData(#NS "_EVENT_TIMER", &nTimer);                            \
+    }
+
+// The end check (from step 1 on): a user (of the instance world's map) with no achievement
+// count of the quest ends the check (0) unless its quest is dropped (6): then it gets
+// UIIT_MSG_QUEST_INS_CONDITION and leaves. When no user ended it every user gets the message,
+// the world is closed and the handler unlinks itself. 0.
+#define QUEST_UPDATE_INSTANCE_END_CHECK(NS)                                                 \
+    if (*pStep < 1)                                                                         \
+        return 0;                                                                           \
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)             \
+    {                                                                                       \
+        CGObj* pUser = it->second;                                                          \
+        if (!pUser)                                                                         \
+            continue;                                                                       \
+        BYTE byStatus = pUser->GetQuestStatus(NS::g_dwQuestID);                             \
+        if (pUser->GetQuestAchievementCount(NS::g_dwQuestID))                               \
+            continue;                                                                       \
+        if (byStatus != 6)                                                                  \
+            return 0;                                                                       \
+        pUser->SendQuestEventMessage((DWORD)(DWORD_PTR)"UIIT_MSG_QUEST_INS_CONDITION", 1, 0); \
+        pUser->LeaveWorldReq();                                                             \
+    }                                                                                       \
+    QUEST_FOR_INSTANCE_USERS(                                                               \
+        pUser->SendQuestEventMessage((DWORD)(DWORD_PTR)"UIIT_MSG_QUEST_INS_CONDITION", 1, 0)) \
+    QUEST_CLOSE_INSTANCE_WORLD();                                                           \
+    Unlink();                                                                               \
+    return 0;
+
+// State 0 of step 1, QNO_EU_EASTEU_21 / QNO_CA_GORIA_7: the monster (when kept) says Talk, the
+// state goes on, _ElapsedTime 0 and the timer 5 s.
+#define QUEST_UPDATE_STATE0_TALK(NS, Unique, Talk)                                          \
+    {                                                                                       \
+        IGObj* pMob = QUEST_LAYER_OBJ(NS, Unique);                                          \
+        if (pMob)                                                                           \
+        {                                                                                   \
+            QUEST_MOB_TALK(pMob, Talk)                                                      \
+            ++*pState;                                                                      \
+            *pElapsed = 0;                                                                  \
+            *pTimer = 5000;                                                                 \
+        }                                                                                   \
+    }
+// State 0 of step 1, QNO_EU_IVY_3 (pState2 = _CURRENT_EVENT_STATE2, asked before the state
+// test: PreState QUEST_UPDATE_FETCH_STATE2): without the monster nothing; by state 2: 0 the
+// monster says Talk0, 1 the player says Talk1, 2 the monster says Talk2 and the state goes on;
+// state 2 goes on, _ElapsedTime 0, the timer 5 s. Another state 2: an assert.
+#define QUEST_UPDATE_FETCH_STATE2(NS)                                                       \
+    DWORD* pState2 = QUEST_LAYER_DWORD(NS, "CURRENT_EVENT_STATE2")
+#define QUEST_UPDATE_STATE0_TALK3(NS, Unique, Talk0, Talk1, Talk2)                          \
+    {                                                                                       \
+        IGObj* pMob = QUEST_LAYER_OBJ(NS, Unique);                                          \
+        if (pMob)                                                                           \
+        {                                                                                   \
+            switch (*pState2)                                                               \
+            {                                                                               \
+            case 0:                                                                         \
+                QUEST_MOB_TALK(pMob, Talk0)                                                 \
+                ++*pState2;                                                                 \
+                *pElapsed = 0;                                                              \
+                *pTimer = 5000;                                                             \
+                break;                                                                      \
+            case 1:                                                                         \
+                QUEST_MOB_TALK(pPlayer, Talk1)                                              \
+                ++*pState2;                                                                 \
+                *pElapsed = 0;                                                              \
+                *pTimer = 5000;                                                             \
+                break;                                                                      \
+            case 2:                                                                         \
+                QUEST_MOB_TALK(pMob, Talk2)                                                 \
+                ++*pState2;                                                                 \
+                *pElapsed = 0;                                                              \
+                ++*pState;                                                                  \
+                *pTimer = 5000;                                                             \
+                break;                                                                      \
+            default:                                                                        \
+                BSAssertFail();                                                             \
+                break;                                                                      \
+            }                                                                               \
+        }                                                                                   \
+    }
+
+// The user bodies of step 2 state 3 and step 3 (pUser not NULL).
+#define QUEST_USER_STATE_LEAVE_TIME(NS)                                                     \
+    pUser->SetCharacterState(13, 0);                                                        \
+    pUser->LeaveWorldReq();                                                                 \
+    pUser->UpdateQuestTimeLimit(NS::g_dwQuestID, 0, 1, 0)
+#define QUEST_USER_STATE_LEAVE(NS)                                                          \
+    pUser->SetCharacterState(13, 0);                                                        \
+    pUser->LeaveWorldReq()
+#define QUEST_USER_LEAVE_STATE(NS)                                                          \
+    pUser->LeaveWorldReq();                                                                 \
+    pUser->SetCharacterState(13, 0)
+
+// The handler. PreState: (void)0 or QUEST_UPDATE_FETCH_STATE2(NS). State0: one of the
+// QUEST_UPDATE_STATE0_* blocks. bRefetchState: state 1 asks _CURRENT_EVENT_STATE again before
+// it clears it (QNO_EU_EASTEU_21 / QNO_CA_GORIA_7; QNO_EU_IVY_3 uses the pointer it has).
+// Talk1: the users' message of state 1 (the quest's time limit 20 first, slot 113); Talk20 /
+// Talk21: the player's messages of step 2; Talk22: the monster's talk of step 2 state 2.
+// Case3User / Step3User: the QUEST_USER_* bodies.
+#define QUEST_ON_UPDATE_INSTANCE(NS, Mob, Unique, PreState, State0, bRefetchState, Talk1,     \
+                                 Talk20, Talk21, Talk22, Case3User, Step3User)              \
+    int NS::OnUpdate::Handle(CGameEventArg* pArg)                                           \
+    {                                                                                       \
+        IGObj* pPlayer = NULL;                                                              \
+        pArg->Read(&pPlayer, 4);                                                            \
+        GOBJ_POSITION pos;                                                                  \
+        if (!pPlayer ||                                                                     \
+            pPlayer->GetWorldID(&pos)->wGameWorldID != NS::g_InstanceWorld.wGameWorldID ||  \
+            !*QUEST_LAYER_DWORD(NS, "Initialized"))                                         \
+            return 2;                                                                       \
+        GObjUserMap* pUsers = pPlayer->GetInstanceWorldUsers();                             \
+        DWORD* pStep = QUEST_LAYER_DWORD(NS, "Step");                                       \
+        DWORD* pSpawned = QUEST_LAYER_DWORD(NS, "UniqueSpawned");                           \
+        DWORD* pElapsed = QUEST_LAYER_DWORD(NS, "ElapsedTime");                             \
+        DWORD* pLast = QUEST_LAYER_DWORD(NS, "LastTime");                                   \
+        *pElapsed += g_pEventGameServer->GetTick() - *pLast;                                \
+        *pLast = g_pEventGameServer->GetTick();                                             \
+        if (*pStep == 0)                                                                    \
+        {                                                                                   \
+            if (*pElapsed < 30000)                                                          \
+                return 0;                                                                   \
+            *pElapsed = 0;                                                                  \
+            *pStep = 1;                                                                     \
+        }                                                                                   \
+        else if (*pStep == 1)                                                               \
+        {                                                                                   \
+            if (!*pSpawned)                                                                 \
+                QUEST_UPDATE_SPAWN_UNIQUE(NS, Mob, Unique, QUEST_UPDATE_TIMER_RESET(NS, 2000)) \
+            DWORD* pTimer = QUEST_LAYER_DWORD(NS, "EVENT_TIMER");                           \
+            if (*pElapsed >= *pTimer)                                                       \
+            {                                                                               \
+                DWORD* pState = QUEST_LAYER_DWORD(NS, "CURRENT_EVENT_STATE");               \
+                PreState;                                                                   \
+                if (*pState == 0)                                                           \
+                    State0                                                                  \
+                else if (*pState == 1)                                                      \
+                {                                                                           \
+                    IGObj* pMob = QUEST_LAYER_OBJ(NS, Unique);                              \
+                    if (pMob)                                                               \
+                    {                                                                       \
+                        pMob->SetChangeObjActiveState();                                    \
+                        DWORD* pClear = (bRefetchState)                                     \
+                            ? QUEST_LAYER_DWORD(NS, "CURRENT_EVENT_STATE") : pState;        \
+                        *pTimer = 600000;                                                   \
+                        *pElapsed = 0;                                                      \
+                        *pStep = 2;                                                         \
+                        *pClear = 0;                                                        \
+                        QUEST_FOR_INSTANCE_USERS(                                           \
+                            pUser->SetCharacterState(13, 0);                                \
+                            pUser->UpdateQuestTimeLimit(NS::g_dwQuestID, 0, 20, 0);         \
+                            pUser->SendQuestEventMessage((DWORD)(DWORD_PTR)(Talk1), 1, 0))  \
+                    }                                                                       \
+                }                                                                           \
+            }                                                                               \
+        }                                                                                   \
+        else if (*pStep == 2)                                                               \
+        {                                                                                   \
+            DWORD* pTimer = QUEST_LAYER_DWORD(NS, "EVENT_TIMER");                           \
+            if (*pElapsed >= *pTimer)                                                       \
+            {                                                                               \
+                DWORD* pState = QUEST_LAYER_DWORD(NS, "CURRENT_EVENT_STATE");               \
+                switch (*pState)                                                            \
+                {                                                                           \
+                case 0:                                                                     \
+                    pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)(Talk20), 1, 0);       \
+                    *pTimer = 900000;                                                       \
+                    ++*pState;                                                              \
+                    break;                                                                  \
+                case 1:                                                                     \
+                    pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)(Talk21), 1, 0);       \
+                    *pTimer = 1200000;                                                      \
+                    ++*pState;                                                              \
+                    break;                                                                  \
+                case 2:                                                                     \
+                {                                                                           \
+                    IGObj* pMob = QUEST_LAYER_OBJ(NS, Unique);                              \
+                    if (pMob)                                                               \
+                    {                                                                       \
+                        QUEST_MOB_TALK(pMob, Talk22)                                        \
+                        pMob->ActivateAI(0);                                                \
+                        *pTimer = 1210000;                                                  \
+                        ++*pState;                                                          \
+                        QUEST_FOR_INSTANCE_USERS(pUser->SetCharacterState(13, 1))           \
+                    }                                                                       \
+                    break;                                                                  \
+                }                                                                           \
+                case 3:                                                                     \
+                    QUEST_FOR_INSTANCE_USERS(Case3User)                                     \
+                    QUEST_CLOSE_INSTANCE_WORLD();                                           \
+                    break;                                                                  \
+                }                                                                           \
+            }                                                                               \
+        }                                                                                   \
+        else if (*pStep == 3)                                                               \
+        {                                                                                   \
+            if (*pElapsed >= *QUEST_LAYER_DWORD(NS, "EVENT_TIMER"))                         \
+            {                                                                               \
+                QUEST_FOR_INSTANCE_USERS(Step3User)                                         \
+                QUEST_CLOSE_INSTANCE_WORLD();                                               \
+            }                                                                               \
+        }                                                                                   \
+        QUEST_UPDATE_INSTANCE_END_CHECK(NS)                                                 \
+    }
+
+/ Q105 (2 copies, C128: CQNO_CH_HWAN_2_1 / CQNO_EU_HWAN_2_1::vf29): slot 29 (OnEvent08, the
 // quest dropped): as Q012 with a NULL check (0 without quest data), +06 also cleared and one
 // item: the quest data reset (m_bStarted 0, the missions 0xFF, the reward key 0, +C 0, +6 0)
 // and saved, slot 63 (DropQuest with 1); a ready quest updates the spots (no NPC), takes Item

@@ -13,6 +13,7 @@
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjChar.h"                // GOBJ_PARTY_INFO
 #include "SR_GameServer/QuestGameServer.h"
+#include "SR_GameServer/Quest/QuestBase.h"         // COnEventZoneEntered
 #include "SR_GameServer/Quest/MissionBase.h"       // CMissionBase::OnEvent
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
 #include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::CreatePartyInstance
@@ -48,6 +49,21 @@ GOBJ_POSITION QNO_TQ_GENERALORDER_4::g_InstanceWorld = { 1, 1 };
 
 // QNO_TQ_GENERALORDER_4::OnInstanceInvitaionAnswered::vf01 (0x8D2180; template Q011).
 QUEST_ON_INSTANCE_INVITATION_ANSWERED_PARTY(QNO_TQ_GENERALORDER_4)
+
+// 0xC82728: the quest ID of QNO_TQ_GENERALORDER_4 (C138).
+DWORD QNO_TQ_GENERALORDER_4::g_dwQuestID;
+
+// QNO_TQ_GENERALORDER_4::OnSetupQuest::vf01 (0x8D4A90; C138).
+QUEST_ON_SETUP_INSTANCE(QNO_TQ_GENERALORDER_4)
+
+// QNO_TQ_GENERALORDER_4::OnEnterWorld::vf01 (0x8D4340; C138).
+QUEST_ON_ENTER_WORLD_INSTANCE_TQ(QNO_TQ_GENERALORDER_4)
+
+// QNO_TQ_GENERALORDER_4::OnLeaveWorld::vf01 (0x8D42A0; C138).
+QUEST_ON_LEAVE_WORLD_TIMER_TQ(QNO_TQ_GENERALORDER_4)
+
+// QNO_TQ_GENERALORDER_4::OnPartyStatusChanged::vf01 (sub_8D7270, folded; C138).
+QUEST_ON_PARTY_STATUS_CHANGED(QNO_TQ_GENERALORDER_4, QUEST_PARTY_LEAVE_BAN)
 
 // ---------------------------------------------------------------------------------------------
 // CQNO_TQ_GENERALORDER_4's slots (C132).
