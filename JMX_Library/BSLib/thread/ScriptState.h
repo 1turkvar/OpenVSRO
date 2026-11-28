@@ -43,10 +43,15 @@ public:
     // lua_newstate with the default allocator, then the panic function sub_9C2680 stored in the
     // global state +0x58). Both members point to it. No caller reads eax.
     void Open();
-    // sub_976590 (state in esi; no caller in the binary): like Open, but only m_pMainState gets
-    // the new state (luaL_newstate inlined), and every standard library is opened into it
-    // (luaL_openlibs). Returns this.
-    CScriptState* OpenWithLibs();
+    // sub_976590 (state in esi, returns it): the constructor; its only callers are the dynamic
+    // initializers of the two global states (0xACF520 g_QuestScriptState, 0xAD1060
+    // g_EventScriptState). Like Open, but only m_pMainState gets the new state (luaL_newstate
+    // inlined), and every standard library is opened into it (luaL_openlibs). The members are
+    // not set first: the check relies on the zero-filled static storage of the globals.
+    CScriptState();
+    // sub_9765C0 (state in eax; the atexit destructors 0xAD3940 / 0xAD7AD0 of the two globals):
+    // lua_close of m_pMainState when there is one (m_pState is left alone).
+    ~CScriptState();
 
     // 0x976640 (__cdecl, only for the event scripts' state 0xD67548: the object is a constant
     // in the original): lua_close of m_pState. Members stay as they are. No caller reads eax.
@@ -94,11 +99,13 @@ public:
 
 C_ASSERT(sizeof(CScriptState) == 8);
 
-// 0xD67548: the event scripts' state (zero-filled, no initializer or destructor in the original).
+// 0xD67548: the event scripts' state (dynamic initializer 0xAD1060: constructed with the standard
+// libraries in m_pMainState; atexit destructor 0xAD7AD0).
 extern CScriptState g_EventScriptState;
 
-// 0xD23718: the quest scripts' state (zero-filled, no initializer or destructor in the
-// original; QuestManager / QuestScriptLua).
+// 0xD23718: the quest scripts' state (QuestManager / QuestScriptLua; dynamic initializer
+// 0xACF520: constructed with the standard libraries in m_pMainState; atexit destructor
+// 0xAD3940).
 extern CScriptState g_QuestScriptState;
 
 // sub_976670: the script file of a path: <drive><dir><name>.LUA when it exists, else

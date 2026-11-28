@@ -27,6 +27,15 @@ CGameServer g_GameServer;
 volatile LONG g_bGameServerWatchdogRun = 1;
 HANDLE g_hGameServerWatchdogThread;
 
+// _WinMain@16 (0x401110, between the destructor 0x4010f0 and vf02 0x401130): the application
+// object into g_pServerApp (0xC82788), then the framework start-up (0x936080) with the module
+// handle and the command line. The CRT entry WinMainCRTStartup (0x9DEEB7 -> 0x9DECD7) calls it.
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int)
+{
+    g_pServerApp = &g_GameServer;
+    return ServerFramework::CServerApp::Startup(hInstance, lpCmdLine);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Endless loop checker
 

@@ -559,12 +559,12 @@ $(BIN)\SR_ShardManager.exe: $(BIN) $(SHARD_LIBS) $(OBJ)\SR_ShardManager $(OBJ)\S
 	    /out:$@ $(OBJ)\SR_ShardManager\WinMain.obj $(SHARD_EXE_OBJS) $(SHARD_LIBS) $(SHARD_SYSLIBS)
 
 # SR_GameServer (SilkroadOnline\Server\SR_GameServer, the August 2011 game server), built by
-# "nmake gameserver" (not part of "servers" yet: the rewrite has no WinMain for it yet - the
-# original's _WinMain@16 has no address-map row - and the Lua 5.1 objects are pending, see the
-# TODO below). Every source - the shared libraries, ServerCommon, the game server and its quest
-# scripts - is compiled directly into the exe with GS_DEFS (no .lib; work\plan\README.md
-# decision 4), into build\obj\gs\<source folder>. GS_OBJS is the link order of the original
-# (the address order of the objs, work\LINKGAP_engine_objs.txt section A; the Quest\ objects in
+# "nmake gameserver" (not part of "servers" yet: the Lua 5.1 objects are pending, see the TODO
+# below; WinMain (0x401110) is in GameServer.cpp, the first object). Every source - the
+# shared libraries, ServerCommon, the game server and its quest scripts - is compiled directly
+# into the exe with GS_DEFS (no .lib; work\plan\README.md decision 4), into
+# build\obj\gs\<source folder>. GS_OBJS is the link order of the original (the address order
+# of the objs, work\LINKGAP_engine_objs.txt section A; the Quest\ objects in
 # their work\plan\files.tsv address order). The framework is the August 2011 one of
 # SR_ShardManager (SHARD_DEFS) plus SR_GAMESERVER. The compiler and linker command lines go
 # through inline response files: the object list is longer than a cmd.exe command line.
@@ -933,6 +933,7 @@ GS_OBJS = $(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameServer.obj \
 	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_HWAN_2_2.obj \
 	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_HWAN_2_3.obj \
 	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_HWAN_2_5.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_MEETROC_2.obj \
 	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_MEETROC_6.obj \
 	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_MEETROC_ECT_1.obj \
 	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_MEETROC_ECT_2.obj \
@@ -1057,10 +1058,11 @@ GS_OBJS = $(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameServer.obj \
 GS_LUA_OBJS =
 
 GS_EXE_OBJS = $(GS_OBJS) $(GS_LUA_OBJS)
-# Assumed like SR_ShardManager (ODBC, WinSock, the CGI calls of CCgiCallForMuiltiFarmMgr through
-# WinINet); not yet checked against the import table of the original. GFXFileManager.dll is
-# loaded at run time (CAutoFileManager::LoadDll).
-GS_SYSLIBS = $(SHARD_SYSLIBS)
+# The DLLs of the original's import table: ADVAPI32 GDI32 iphlpapi KERNEL32 ODBC32 ole32 SHELL32
+# (ShellExecuteA of the endless loop checker) USER32 WININET WS2_32. Unlike SR_ShardManager no
+# COMCTL32. GFXFileManager.dll, dbghelp.dll and ServerFrameworkRes.dll are loaded at run time.
+GS_SYSLIBS = kernel32.lib user32.lib gdi32.lib shell32.lib wininet.lib iphlpapi.lib ws2_32.lib \
+             advapi32.lib ole32.lib odbc32.lib
 
 $(GS_OBJ)\SilkroadOnline\Server\SR_GameServer \
 $(GS_OBJ)\SilkroadOnline\Server\ServerCommon \
