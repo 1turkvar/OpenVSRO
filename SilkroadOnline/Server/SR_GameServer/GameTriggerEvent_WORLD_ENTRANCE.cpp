@@ -54,7 +54,7 @@ void CGameTriggerEvent_POSITION_EVENTZONE::Release()
     PoolObject_Release(this, "CGameTriggerEvent_POSITION_EVENTZONE");
 }
 
-// sub_699700 / sub_6997E0 / sub_699970: the leaf destructors (CGameTriggerCommon's slot 1
+// sub_699620 / sub_699700 / sub_6997E0 / sub_699970: the leaf destructors (CGameTriggerCommon's slot 1
 // called directly, the trigger NULL, then ~CGameTriggerEvent sub_67D360).
 #define GAME_TRIGGER_DEFINE_LEAF_DTOR(Class)                                                \
     Class::~Class()                                                                         \
@@ -63,6 +63,7 @@ void CGameTriggerEvent_POSITION_EVENTZONE::Release()
         m_pTrigger = NULL;                                                                  \
     }
 
+GAME_TRIGGER_DEFINE_LEAF_DTOR(CGameTriggerEvent_WORLD_CREATE)       // sub_699620 (chunk 111)
 GAME_TRIGGER_DEFINE_LEAF_DTOR(CGameTriggerEvent_WORLD_ENTRANCE)     // sub_699700
 GAME_TRIGGER_DEFINE_LEAF_DTOR(CGameTriggerEvent_SELECT_TALK_WINDOW) // sub_6997E0
 GAME_TRIGGER_DEFINE_LEAF_DTOR(CGameTriggerEvent_MONSTER_KILL)       // sub_699970
@@ -201,4 +202,28 @@ CGameTriggerEvent* CGameTriggerEvent::Create(const RefTriggerEvent* pRef, CGameT
     if (!pEvent || pEvent->Init(pRef, pTrigger) != 1)
         return NULL;
     return pEvent;
+}
+
+// ---------------------------------------------------------------------------------------------
+// 0x699D80 (C111): one folded body "assert, retn 8" for CGameTriggerEventComposite's slot 3,
+// the slots 3 of CGameTriggerAction_CREATEOBJECT_STRUCT / _SWITCH_TELEPORT (and slot 223 of
+// CGObjMob / CGObjPC, inline in their headers). eax: the assert's (0 here).
+
+int CGameTriggerEventComposite::OnEvent(const DWORD* /*pdwType*/, CGameEventArg* /*pArg*/)
+{
+    BSAssertFail();
+    return 0;
+}
+
+int CGameTriggerAction_CREATEOBJECT_STRUCT::Execute(const DWORD* /*pdwType*/,
+                                                   CGameEventArg* /*pArg*/)
+{
+    BSAssertFail();
+    return 0;
+}
+
+int CGameTriggerAction_SWITCH_TELEPORT::Execute(const DWORD* /*pdwType*/, CGameEventArg* /*pArg*/)
+{
+    BSAssertFail();
+    return 0;
 }

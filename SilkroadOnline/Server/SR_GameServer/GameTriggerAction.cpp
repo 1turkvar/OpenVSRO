@@ -18,6 +18,8 @@
 #include "SR_GameServer/GameAI.h"              // CGameAI::FindNestInWorld / FindHive
 #include "SR_GameServer/GameExtern.h"          // GetSingleton_CGameAI
 #include "SR_GameServer/GameWorld.h"           // CGameWorld::GetLayer
+#include "SR_GameServer/EventHandlers.h"       // g_nRandLow / g_nRandHigh
+
 
 namespace
 {
@@ -98,11 +100,11 @@ CGameTriggerAction_MONSTER_LOAD_MONSTER::~CGameTriggerAction_MONSTER_LOAD_MONSTE
 void CGameTriggerAction_MONSTER_LOAD_MONSTER::Clear()
 {
     CGameTriggerAction::Clear();
-    m_byCount = 0;
+    m_byFlags = 0;
     m_strMonster.clear();
-    m_dwRadius = 0;
+    m_dwChance = 0;
     m_strTarget.clear();
-    m_nNum2 = 0;
+    m_nCount = 0;
 }
 
 // CGameTriggerAction_MONSTER_LOAD_MONSTER::vf04: the in-use byte goes, slot 1, the pool;
@@ -157,8 +159,18 @@ int CGameTriggerParam::GetFloat(float* pfOut) const
     return 1;
 }
 
+// sub_682670 (chunk 111)
+int CGameTriggerParam::GetInt(int* pnOut) const
+{
+    if (!TriggerString_Equals(m_strType.c_str(), "INT32"))
+        return 0;
+    *pnOut = atol(m_strValue.c_str());
+    return 1;
+}
+
 // sub_682750
 int CGameTriggerParam::GetString(std::string* pstrOut) const
+
 {
     if (!TriggerString_Equals(m_strType.c_str(), "STRING"))
         return 0;
@@ -316,8 +328,49 @@ CGameTrigger::CGameTrigger(const RefTrigger* pRef, DWORD dwWorldLayer)
     Init(pRef, dwWorldLayer);
 }
 
+// CGameTrigger::dtor (chunk 111). The variable map's own destructor (sub_5EB210) runs
+// ReleaseAll once more after the code name; the map is empty by then.
+CGameTrigger::~CGameTrigger()
+{
+    Clear();
+    CGameTriggerVariable::ReleaseAll(&m_mapVariable);
+}
+
+// sub_67E670 (chunk 111)
+void CGameTrigger::Clear()
+{
+    m_pEventMap = NULL;
+    m_Events.ReleaseEvents();
+    m_Conditions.ReleaseConditions();
+    m_Actions.ReleaseActions();
+    CGameTriggerVariable::ReleaseAll(&m_mapVariable);
+    m_nRefTriggerID = 0;
+    m_dwIsActive = 1;
+    m_dwIsRepeat = 0;
+}
+
+// sub_67EB20 (chunk 111; checked iterators in the binary)
+void CGameTrigger::ReleaseTriggers(std::map<DWORD, CGameTrigger*>* pMap)
+{
+    // BUG(GS-3412): the triggers are only cleared, never deleted: every trigger of a layer
+    // (operator new 0x198 in LoadTriggers) leaks when the layer is reset, re-initialised or
+    // destroyed.
+    for (std::map<DWORD, CGameTrigger*>::iterator it = pMap->begin(); it != pMap->end(); ++it)
+        it->second->Clear();
+    pMap->clear();
+}
+
+// NoOp_13 (chunk 111)
+int CGameTrigger::ClearTriggerMap(std::map<DWORD, CGameTrigger*>* pMap)
+{
+    if (pMap->size() > 0)
+        ReleaseTriggers(pMap);
+    return 1;
+}
+
 // sub_67E600 (chunk 96)
 int CGameTrigger::Reset()
+
 {
     m_pEventMap = NULL;
     int nResult;
@@ -803,6 +856,17 @@ CGameTriggerVariable::~CGameTriggerVariable()
     Reset();
 }
 
+// sub_67DAF0 (chunk 111)
+CGameTriggerVariable::CGameTriggerVariable()
+{
+    Reset();
+}
+
+// The pool of the variables (0xD16210 built by sub_67F3F0, named by sub_67FD30; chunk 111).
+CChunkAllocatorST<CGameTriggerVariable> CGameTriggerVariable::s_Pool(NULL, 0, 500,
+                                                                      "CGameTriggerVariable");
+
+
 // CGameTriggerVariable::vf01
 void CGameTriggerVariable::Release()
 {
@@ -1275,4 +1339,193 @@ CGameTrigger* CGameTrigger::FindByCodeName(std::map<DWORD, CGameTrigger*>* pMap,
             return pTrigger;
     }
     return NULL;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 111: the slots 5 (Init) of the leaf actions and the slots 3 of MONSTER_LOAD_MONSTER /
+// VARIABLE_SUBTRACTION. The parameters are looked up with the map's operator[] (sub_685C70,
+// which inserts a NULL entry for a missing name), all of them before the first test.
+
+// CGameTriggerAction_MONSTER_LOAD_MONSTER::vf05. The chance is FLOAT_INPUT * 1000000.0
+// (dbl_B45BC0) truncated to 64 bits (fistp under a truncating control word); its low DWORD,
+// at most 1000000 (unsigned).
+int CGameTriggerAction_MONSTER_LOAD_MONSTER::Init(const RefTriggerAction* pRef,
+                                                 CGameTrigger* pTrigger)
+{
+    if (!CGameTriggerAction::Init(pRef, pTrigger))
+        return 0;
+    CGameTriggerParam* pFlags = m_mapParam[std::string("NUM_INPUT_1", 0xB)];
+    CGameTriggerParam* pMonster = m_mapParam[std::string("MONSTER_SELECT", 0xE)];
+    CGameTriggerParam* pChance = m_mapParam[std::string("FLOAT_INPUT", 0xB)];
+    CGameTriggerParam* pTarget = m_mapParam[std::string("TARGET_PLAYER_INS_SELECT", 0x18)];
+    CGameTriggerParam* pCount = m_mapParam[std::string("NUM_INPUT_2", 0xB)];
+    if (!pFlags || !pMonster || !pChance || !pTarget || !pCount)
+        return 0;
+    int nFlags;
+    if (!pFlags->GetInt(&nFlags))
+        return 0;
+    m_byFlags = (BYTE)nFlags;
+    float fChance;
+    if (!pMonster->GetString(&m_strMonster) || !pChance->GetFloat(&fChance))
+        return 0;
+    DWORD dwChance = (DWORD)(__int64)((double)fChance * 1000000.0);
+    m_dwChance = dwChance;
+    if (dwChance >= 1000000)
+        dwChance = 1000000;
+    m_dwChance = dwChance;
+    return pTarget->GetString(&m_strTarget) && pCount->GetInt(&m_nCount) != 0;
+}
+
+// CGameTriggerAction_MONSTER_LOAD_MONSTER::vf03
+int CGameTriggerAction_MONSTER_LOAD_MONSTER::Execute(const DWORD* /*pdwType*/,
+                                                    CGameEventArg* pArg)
+{
+    DWORD dwWorldLayer = MAKELONG(1, 1);
+    pArg->Read(&dwWorldLayer, 4);
+    DWORD dwID;
+    pArg->Read(&dwID, 4);
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    int nMode = CGameWorldMgr::ToTargetMode(&m_strTarget);
+    if (!nMode)
+        return 0;
+    g_nRandLow = rand();
+    g_nRandHigh = rand();
+    DWORD dwDraw = (DWORD)g_nRandLow | ((DWORD)g_nRandHigh << 15);
+    int nResult = (int)(dwDraw / 1000000);
+    if (m_dwChance >= dwDraw % 1000000 + 1)
+    {
+        if (!g_pGameWorldMgr)
+            BSAssertFail();
+        nResult = g_pGameWorldMgr->SpawnMonstersAroundUsers(
+            nMode, dwID, m_strMonster.c_str(), m_byFlags, (BYTE)m_nCount,
+            (const WORD*)&dwWorldLayer, 300.0f);
+        if (!nResult)
+        {
+            // The binary returns the assert's eax.
+            BSAssertFail();
+            return 0;
+        }
+    }
+    return nResult;
+}
+
+// CGameTriggerAction_MONSTER_ACTIVE_NEST::vf05: NEST_MONSTER_SELECT (missing: asserted, 0).
+int CGameTriggerAction_MONSTER_ACTIVE_NEST::Init(const RefTriggerAction* pRef,
+                                                CGameTrigger* pTrigger)
+{
+    if (!CGameTriggerAction::Init(pRef, pTrigger))
+        return 0;
+    CGameTriggerParam* pNest = m_mapParam[std::string("NEST_MONSTER_SELECT", 0x13)];
+    if (!pNest)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    int nNestID;
+    if (!pNest->GetInt(&nNestID))
+        return 0;
+    m_dwNestID = (DWORD)nNestID;
+    return 1;
+}
+
+// CGameTriggerAction_CREATEOBJECT_TELEPORT::vf05: RUNTIME_POTAL_SELECT (the binary's spelling;
+// the code name), NUM_INPUT_1 (the region), FLOAT_INPUT_1 .. 3 (the place), NUM_INPUT_2 (the
+// destination region), FLOAT_INPUT_4 .. 6 (the destination). 0 when one is missing or of
+// another type; the members read so far stay.
+int CGameTriggerAction_CREATEOBJECT_TELEPORT::Init(const RefTriggerAction* pRef,
+                                                  CGameTrigger* pTrigger)
+{
+    if (!CGameTriggerAction::Init(pRef, pTrigger))
+        return 0;
+    CGameTriggerParam* pCodeName = m_mapParam[std::string("RUNTIME_POTAL_SELECT", 0x14)];
+    CGameTriggerParam* pRegion = m_mapParam[std::string("NUM_INPUT_1", 0xB)];
+    CGameTriggerParam* pX = m_mapParam[std::string("FLOAT_INPUT_1", 0xD)];
+    CGameTriggerParam* pY = m_mapParam[std::string("FLOAT_INPUT_2", 0xD)];
+    CGameTriggerParam* pZ = m_mapParam[std::string("FLOAT_INPUT_3", 0xD)];
+    CGameTriggerParam* pDestRegion = m_mapParam[std::string("NUM_INPUT_2", 0xB)];
+    CGameTriggerParam* pDestX = m_mapParam[std::string("FLOAT_INPUT_4", 0xD)];
+    CGameTriggerParam* pDestY = m_mapParam[std::string("FLOAT_INPUT_5", 0xD)];
+    CGameTriggerParam* pDestZ = m_mapParam[std::string("FLOAT_INPUT_6", 0xD)];
+    if (!pCodeName)
+        return 0;
+    if (!pRegion || !pX || !pY || !pZ || !pDestRegion || !pDestX || !pDestY || !pDestZ)
+        return 0;
+    if (!pCodeName->GetString(&m_strCodeName))
+        return 0;
+    int nRegion;
+    if (!pRegion->GetInt(&nRegion))
+        return 0;
+    m_wRegionID = (WORD)nRegion;
+    if (!pX->GetFloat(&m_fX) || !pY->GetFloat(&m_fY) || !pZ->GetFloat(&m_fZ))
+        return 0;
+    if (!pDestRegion->GetInt(&nRegion))
+        return 0;
+    m_wDestRegionID = (WORD)nRegion;
+    if (!pDestX->GetFloat(&m_fDestX) || !pDestY->GetFloat(&m_fDestY))
+        return 0;
+    return pDestZ->GetFloat(&m_fDestZ) != 0;
+}
+
+// CGameTriggerAction_SWITCH_TRIGGER::vf05: TRIGGER_SELECT (the trigger ID) and ON_OFF_SWITCH.
+int CGameTriggerAction_SWITCH_TRIGGER::Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger)
+{
+    if (!CGameTriggerAction::Init(pRef, pTrigger))
+        return 0;
+    CGameTriggerParam* pTriggerParam = m_mapParam[std::string("TRIGGER_SELECT", 0xE)];
+    CGameTriggerParam* pSwitch = m_mapParam[std::string("ON_OFF_SWITCH", 0xD)];
+    int nTriggerID;
+    if (!pTriggerParam || !pSwitch || !pTriggerParam->GetInt(&nTriggerID))
+        return 0;
+    m_dwTriggerID = (DWORD)nTriggerID;
+    return pSwitch->GetString(&m_strSwitch) != 0;
+}
+
+// The slots 5 of VARIABLE_VALUE / ADDITION / SUBTRACTION (three copies in the binary):
+// VARIABLE_SELECT (the variable's code name) and NUM_INPUT (the value). A missing parameter
+// or a variable name of another type is asserted: 0.
+#define GAME_TRIGGER_ACTION_VARIABLE_INIT(Class)                                            \
+    int Class::Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger)                   \
+    {                                                                                       \
+        if (!CGameTriggerAction::Init(pRef, pTrigger))                                      \
+            return 0;                                                                       \
+        CGameTriggerParam* pVariable = m_mapParam[std::string("VARIABLE_SELECT", 0xF)];     \
+        CGameTriggerParam* pValue = m_mapParam[std::string("NUM_INPUT", 9)];                \
+        if (pVariable && pValue && pVariable->GetString(&m_strVariable))                    \
+            return pValue->GetInt(&m_nValue) != 0;                                          \
+        BSAssertFail();                                                                     \
+        return 0;                                                                           \
+    }
+
+// CGameTriggerAction_VARIABLE_VALUE::vf05
+GAME_TRIGGER_ACTION_VARIABLE_INIT(CGameTriggerAction_VARIABLE_VALUE)
+// CGameTriggerAction_VARIABLE_ADDITION::vf05
+GAME_TRIGGER_ACTION_VARIABLE_INIT(CGameTriggerAction_VARIABLE_ADDITION)
+// CGameTriggerAction_VARIABLE_SUBTRACTION::vf05
+GAME_TRIGGER_ACTION_VARIABLE_INIT(CGameTriggerAction_VARIABLE_SUBTRACTION)
+
+#undef GAME_TRIGGER_ACTION_VARIABLE_INIT
+
+// CGameTriggerAction_VARIABLE_SUBTRACTION::vf03: as VARIABLE_ADDITION, but the variable's
+// m_nValue loses m_nValue. eax: the variable, or NULL.
+int CGameTriggerAction_VARIABLE_SUBTRACTION::Execute(const DWORD* /*pdwType*/,
+                                                    CGameEventArg* pArg)
+{
+    DWORD dwWorldLayer = MAKELONG(1, 1);
+    pArg->Read(&dwWorldLayer, 4);
+    DWORD dwUnused;
+    pArg->Read(&dwUnused, 4);
+    int nRefTriggerID = m_pTrigger->m_nRefTriggerID;
+    RefTriggerVariable* pRef =
+        TriggerRefData()->FindTriggerVariable(nRefTriggerID, m_strVariable);
+    if (!pRef)
+        return 0;
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    CGameTriggerVariable* pVariable = g_pGameWorldMgr->FindTriggerVariable(
+        m_pTrigger->m_dwWorldLayer, &pRef->CodeName128, &pRef->Type,
+        (DWORD)m_pTrigger->m_nRefTriggerID);
+    if (pVariable)
+        pVariable->m_nValue -= m_nValue;
+    return (int)(INT_PTR)pVariable;
 }

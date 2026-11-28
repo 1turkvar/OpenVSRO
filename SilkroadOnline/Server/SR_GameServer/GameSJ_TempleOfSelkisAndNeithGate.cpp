@@ -125,6 +125,81 @@ CGameSJ_SiegePeriod::CGameSJ_SiegePeriod()
     SetDefineName(std::string("SCHEDULE_DEF_SIEGE_PERIOD", 0x19));
 }
 
+// ---------------------------------------------------------------------------------------------
+// The constructors of chunk 111 (__stdcall in the binary: the base, the vftable, then the
+// define through NewSchedule::IScheduleJob::SetDefineName, the game server's copy 0x674B40).
+// No member is initialised.
+
+// CGameSJ_SpecialGoodsSelling::ctor (m_dtSellBegin / m_bSelling are set by slot 1)
+CGameSJ_SpecialGoodsSelling::CGameSJ_SpecialGoodsSelling()
+{
+    SetDefineName(std::string("SCHEDULE_DEF_SPECIAL_GOODS_SELL", 0x1F));
+}
+
+// CGameSJ_SiegeRequestPeriod::ctor (the two times are not initialised)
+CGameSJ_SiegeRequestPeriod::CGameSJ_SiegeRequestPeriod()
+{
+    SetDefineName(std::string("SCHEDULE_DEF_SIEGE_REQUEST_PERIOD", 0x21));
+}
+
+// CGame_SiegeTaxPeriod::ctor
+CGame_SiegeTaxPeriod::CGame_SiegeTaxPeriod()
+{
+    SetDefineName(std::string("SCHEDULE_DEF_SIEGE_TAX_PERIOD", 0x1D));
+}
+
+// CGmaeSJ_EUBusinessEventUpdate::ctor
+CGmaeSJ_EUBusinessEventUpdate::CGmaeSJ_EUBusinessEventUpdate()
+{
+    SetDefineName(std::string("SCHEDULE_DEF_EVENT_EUBUSINESS", 0x1D));
+}
+
+// CGameSJ_BattleArenaScheduleParticipation::ctor (0x675B30): the base and the vftable only.
+CGameSJ_BattleArenaScheduleParticipation::CGameSJ_BattleArenaScheduleParticipation()
+{
+}
+
+// CGame_BattleArenaSchedule::ctor (0x675CE0): the base and the vftable only.
+CGame_BattleArenaSchedule::CGame_BattleArenaSchedule()
+{
+}
+
+// The concrete battle arena jobs: ctor (define) and slot 2 (operator new of the class size).
+#define GAME_BATTLE_ARENA_JOB_BODY(Class, Define)                                              \
+Class::Class()                                                                                 \
+{                                                                                              \
+    SetDefineName(std::string(Define, sizeof(Define) - 1));                                    \
+}                                                                                              \
+NewSchedule::IScheduleJob* Class::CreateInstance()                                             \
+{                                                                                              \
+    Class* pJob = new Class;                                                                   \
+    m_pInstance = pJob;                                                                        \
+    return pJob;                                                                               \
+}
+
+// 0x675A30 / 0x675AC0
+GAME_BATTLE_ARENA_JOB_BODY(CGame_BattleArenaRandomParticipation,
+                           "SCHEDULE_DEF_BATTLE_ARENA_RANDOM_PARTICIPATION")
+// 0x675D90 / 0x675E20
+GAME_BATTLE_ARENA_JOB_BODY(CGame_BattleArenaPartyParticipation,
+                           "SCHEDULE_DEF_BATTLE_ARENA_PARTY_PARTICIPATION")
+// 0x675F90 / 0x676020
+GAME_BATTLE_ARENA_JOB_BODY(CGame_BattleArenaGuildParticipation,
+                           "SCHEDULE_DEF_BATTLE_ARENA_GUILD_PARTICIPATION")
+// 0x676190 / 0x676220
+GAME_BATTLE_ARENA_JOB_BODY(CGame_BattleArenaJobParticipation,
+                           "SCHEDULE_DEF_BATTLE_ARENA_JOB_PARTICIPATION")
+// 0x675BE0 / 0x675C70
+GAME_BATTLE_ARENA_JOB_BODY(CGame_BattleArenaRandom, "SCHEDULE_DEF_BATTLE_ARENA_RANDOM")
+// 0x675E90 / 0x675F20
+GAME_BATTLE_ARENA_JOB_BODY(CGame_BattleArenaParty, "SCHEDULE_DEF_BATTLE_ARENA_PARTY")
+// 0x676090 / 0x676120
+GAME_BATTLE_ARENA_JOB_BODY(CGame_BattleArenaGuild, "SCHEDULE_DEF_BATTLE_ARENA_GUILD")
+// 0x676290 / 0x676320
+GAME_BATTLE_ARENA_JOB_BODY(CGame_BattleArenaJob, "SCHEDULE_DEF_BATTLE_ARENA_JOB")
+
+#undef GAME_BATTLE_ARENA_JOB_BODY
+
 // 0xD161F4 (dynamic initializer sub_674D70, atexit destructor sub_975750).
 CGame_ScheduleExecutor g_GameScheduleExecutor;
 
@@ -625,7 +700,7 @@ void CGameSJ_TempleOfHaroerisGate::WriteGateStates(CMsg* pMsg)
 }
 
 // ---------------------------------------------------------------------------------------------
-// CGameSJ_SiegeRequestPeriod (chunk 80; the constructor comes with chunk 111)
+// CGameSJ_SiegeRequestPeriod (chunk 80; the constructor: chunk 111, above)
 
 namespace
 {
@@ -773,8 +848,47 @@ BOOL CGame_ScheduleExecutor::UpdateScheduleJob(NewSchedule::sScheduleInfo& info,
     return TRUE;
 }
 
+// sub_676AA0 (chunk 111)
+int CGame_ScheduleExecutor::OnMsg34FE(CMsg* pMsg)
+{
+    NewSchedule::sScheduleInfo info;
+    // The binary zeroes the whole info after the string constructors (VC8 strings survive it:
+    // size and capacity 0, the inline buffer).
+    memset(&info, 0, sizeof(info));
+    if (pMsg)
+    {
+        pMsg->Read(info.dwGroupID);
+        pMsg->Read(info.dwScheduleID);
+        pMsg->Read(info.dwBegin);
+        pMsg->Read(info.dwEnd);
+        pMsg->Read(info.bBegin);
+        *pMsg >> info.strDefine;
+    }
+    else
+    {
+        // BUG(GS-3410): without a packet the info is read raw (0x4C bytes) through
+        // CMassiveMsg::Read (sub_956160) on a NULL object, which crashes. The only caller
+        // passes the packet.
+        CMassiveMsg* pNoMsg = NULL;
+        pNoMsg->Read(&info, sizeof(info));
+    }
+    switch (info.bBegin)
+    {
+    case 0:
+        return g_GameScheduleExecutor.EndScheduleJob(info, pMsg);
+    case 1:
+        return g_GameScheduleExecutor.BeginScheduleJob(info, pMsg);
+    case 2:
+        return g_GameScheduleExecutor.UpdateScheduleJob(info, pMsg);
+    default:
+        BSAssertFail();
+        return 1;
+    }
+}
+
+
 // ---------------------------------------------------------------------------------------------
-// CGame_SiegeTaxPeriod (chunk 87; the constructor comes with chunk 111)
+// CGame_SiegeTaxPeriod (chunk 87; the constructor: chunk 111, above)
 
 namespace
 {
@@ -1019,7 +1133,7 @@ BOOL CGameSJ_SiegePeriod::OnEndMsg(CMsg* pMsg, DWORD /*dwArg2*/)
 }
 
 // ---------------------------------------------------------------------------------------------
-// CGameSJ_SpecialGoodsSelling (chunk 94; the constructor comes with chunk 111)
+// CGameSJ_SpecialGoodsSelling (chunk 94; the constructor: chunk 111, above)
 
 namespace
 {
@@ -1105,7 +1219,7 @@ void CGameSJ_SpecialGoodsSelling::OnEnd(CDateTime& /*now*/)
 
 // ---------------------------------------------------------------------------------------------
 // CGameSJ_BattleArenaScheduleParticipation / CGame_BattleArenaSchedule (chunk 94; the
-// constructors and the concrete jobs come with chunk 111)
+// constructors and the concrete jobs: chunk 111, above)
 
 // CGameSJ_BattleArenaScheduleParticipation::vf05
 BOOL CGameSJ_BattleArenaScheduleParticipation::OnBegin()
@@ -1210,7 +1324,7 @@ BOOL CGame_BattleArenaSchedule::OnEndMsg(CMsg* pMsg, DWORD /*dwArg2*/)
 }
 
 // ---------------------------------------------------------------------------------------------
-// CGmaeSJ_EUBusinessEventUpdate (chunk 94; the constructor comes with chunk 111)
+// CGmaeSJ_EUBusinessEventUpdate (chunk 94; the constructor: chunk 111, above)
 
 // CGmaeSJ_EUBusinessEventUpdate::vf02
 NewSchedule::IScheduleJob* CGmaeSJ_EUBusinessEventUpdate::CreateInstance()

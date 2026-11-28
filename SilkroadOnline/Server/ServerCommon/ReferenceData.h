@@ -2033,8 +2033,8 @@ const char* RefData_GetRegionName(WORD wRegionID);
 // CGlobalDB (vftable 0xB09020, 1 slot, 8 bytes; a CSingletonT-style singleton of the game
 // server): the static object 0xD16C4C, g_pGlobalDB 0xD6AA08. Its constructor is the dynamic
 // initializer sub_6A2790 (chunk 96: asserts that there is no object yet, sets g_pGlobalDB, the
-// DWORD +4 0); the destructor sub_6A2820 (scalar deleting 0x6A2800) clears g_pGlobalDB and
-// comes with chunk 111. No other member is known yet.
+// DWORD +4 0); the destructor sub_6A2820 (scalar deleting 0x6A2800, chunk 111) clears
+// g_pGlobalDB. No other member is known yet.
 class CGlobalDB
 {
 public:

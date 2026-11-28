@@ -59,7 +59,7 @@ C_ASSERT(sizeof(CGameTriggerEventComposite) == 0x54);
 
 // The same with the destructor of the leaf (chunk 87: 0x699700 / 0x6997E0 / 0x699970 call
 // CGameTriggerCommon's slot 1 directly and clear the trigger, then the base; 0x6998B0 only the
-// base). CGameTriggerEvent_WORLD_CREATE's (sub_699620) comes with chunk 111.
+// base). CGameTriggerEvent_WORLD_CREATE's (sub_699620) is the same (chunk 111).
 #define GAME_TRIGGER_EVENT_LEAF_D(Class)                                                    \
     class Class : public CGameTriggerEvent                                                  \
     {                                                                                       \
@@ -77,7 +77,7 @@ C_ASSERT(sizeof(CGameTriggerEventComposite) == 0x54);
     };                                                                                      \
     C_ASSERT(FIELD_OFFSET(Class, m_bInUse) == 0x44);
 
-GAME_TRIGGER_EVENT_LEAF(CGameTriggerEvent_WORLD_CREATE)         // 1-1-1 Create 0x699A30
+GAME_TRIGGER_EVENT_LEAF_D(CGameTriggerEvent_WORLD_CREATE)       // 1-1-1 Create 0x699A30
 GAME_TRIGGER_EVENT_LEAF_D(CGameTriggerEvent_WORLD_ENTRANCE)     // 1-1-2 Create 0x699A80
 GAME_TRIGGER_EVENT_LEAF_D(CGameTriggerEvent_SELECT_TALK_WINDOW) // 1-2-1 Create 0x699AD0
 GAME_TRIGGER_EVENT_LEAF_D(CGameTriggerEvent_POSITION_EVENTZONE) // 1-3-1 Create 0x699B20

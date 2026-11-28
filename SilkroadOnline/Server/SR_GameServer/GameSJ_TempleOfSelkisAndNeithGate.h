@@ -37,6 +37,15 @@ public:
     // message and 0. 0 (logged) without the job, else 1.
     BOOL UpdateScheduleJob(NewSchedule::sScheduleInfo& info, CMsg* pMsg);       // 0x676E30
 
+    // sub_676AA0 (__thiscall on the packet; the shard manager's 0x34FE, the jump sub_41B320):
+    // the info is built, zeroed whole (memset 0x4C over the two strings), then filled from the
+    // packet: the DWORDs dwGroupID, dwScheduleID, dwBegin, dwEnd, bBegin (CMsg::Read, which
+    // pops them from the end when the message reads backwards) and the string strDefine.
+    // bBegin 0 EndScheduleJob, 1 BeginScheduleJob, 2 UpdateScheduleJob of
+    // g_GameScheduleExecutor with the packet: their result; another value asserts: 1.
+    static int OnMsg34FE(CMsg* pMsg);
+
+
 public:
     DWORD   m_dw14;         // +14
 };
@@ -327,7 +336,13 @@ public:
     virtual BOOL OnBegin();                                                     // 5
     virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
     virtual void OnEnd(CDateTime& now);                                         // 7 (0x67C320, chunk 95)
-    virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                        // 9 (0x67C470, chunk 111)
+    // CGameSJ_TempleOfHaroerisGate::vf09 (0x67C470, chunk 111): the state BYTE m_by70
+    // (CMsg::Read, which pops from the end when the message reads backwards); state 1 the bytes
+    // m_by71 / m_by72 and NotifyTempleWorld, state 2 the world m_dwGateWorld, the layer
+    // m_wGateLayer, the gate kind m_by73 and the two rows of four gate bytes m_abGate, then
+    // OpenGates. Without a message "ScheduleJob : Msg is NULL - Update(State) %s(Define)".
+    virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                        // 9
+
     // CGameSJ_TempleOfHaroerisGate::vf10 (0x67C610): a BYTE (not kept), the world m_wWorld,
     // the layer m_wLayer and the bytes m_by71 / m_by73 (CMsg::Read, which pops them from the end
     // when the message reads backwards); without a message the log "ScheduleJob : Msg is NULL -
@@ -345,20 +360,46 @@ public:
     // 0x67D0C0 (IDA's CMsg::WriteBytes_wrap_2; job in eax, packet in ebx; sub_67C800): the two
     // rows of four gate bytes, byte by byte; nothing without a packet. The caller ignores ax.
     void WriteGateStates(CMsg* pMsg);
+    // sub_67C800 (__stdcall job; vf09 state 2, chunk 111): the one-instance twin of
+    // GameSJ_OpenTempleGates. The notice 0x300C {WORD 0x0C18} is allocated first; without the
+    // game world INS_TEMPLE_DEFAULT or its reference nothing else happens (BUG(GS-3411): the
+    // notice is not released here nor on any early end below). The gate kind m_by73 sets the
+    // condition of both gates: 1 trader or thief, 2 hunter, 3 everybody, but only when the
+    // shard is a teenage one (sShardInfo::bTeenage 1; else asserted, the end); another kind
+    // keeps the default. Kind 0 reads no gates; else the enter / leave gate of the world
+    // reference of m_dwGateWorld between the template (layer 1) and the instance (a missing
+    // parameter asserts, the end). The notice gets {BYTE 1, the kind, the gate bytes}. The
+    // public instance (m_dwGateWorld, m_wGateLayer) must exist (asserted, the end) and is bound
+    // to its layer (another result asserted); its world object (a CDataDrivenGameWorld) gets
+    // the teleports "INS_TEMPLE_TELEPORT" of the gates whose place has a cell (kind 0: none;
+    // the enter gate's one joins the layer objects), then its slot 47 with the key when it runs
+    // on this server. On the layer of the world (none: straight to the log) the actors
+    // "Temple_Of_Haroeris" (a WaveSpawner: one MOB_SD_HAROERIS at region -32754 (9919, 100,
+    // 24), trigger "Temple_Of_Seth_Create_Msg") and "Temple_Of_Seth_Create_Msg" (a MsgSender:
+    // 0x7CE6 {BYTE 1, WORD world, WORD layer} to the shard manager) are made (a missing one is
+    // asserted, the end) and "Initialize" of "Temple_Of_Haroeris" is queued. Then "[%s]
+    // Temple gate is now Opened!!" with the code name of the world reference at the schedule
+    // log level and the notice to every game world.
+    void OpenGates();                                                           // 0x67C800
 
 public:
-    BYTE    m_by70;             // +70
-    BYTE    m_by71;             // +71 from the end message
-    BYTE    m_by72;             // +72
-    BYTE    m_by73;             // +73 from the end message
-    BYTE    ab74[6];            // +74
+    BYTE    m_by70;             // +70 the update state
+    BYTE    m_by71;             // +71 from the end / update message
+    BYTE    m_by72;             // +72 from the update message
+    BYTE    m_by73;             // +73 from the end / update message: the gate condition kind
+    DWORD   m_dwGateWorld;      // +74 the instance the update opens (update message)
+    WORD    m_wGateLayer;       // +78
     WORD    m_wWorld;           // +7A the temple instance (end message)
+
     WORD    m_wLayer;           // +7C
     BYTE    m_abGate[2][4];     // +7E
     BYTE    ab86[2];            // +86
 };
 
+C_ASSERT(FIELD_OFFSET(CGameSJ_TempleOfHaroerisGate, m_dwGateWorld) == 0x74);
+
 C_ASSERT(FIELD_OFFSET(CGameSJ_TempleOfHaroerisGate, m_wWorld) == 0x7A);
+
 
 C_ASSERT(FIELD_OFFSET(CGameSJ_TempleOfHaroerisGate, m_abGate) == 0x7E);
 
@@ -726,6 +767,44 @@ C_ASSERT(FIELD_OFFSET(CGameSJ_BattleArenaScheduleParticipation, m_dwValue) == 0x
 C_ASSERT(sizeof(CGameSJ_BattleArenaScheduleParticipation) == 0x7C);
 
 // ---------------------------------------------------------------------------------------------
+// The concrete battle arena jobs (chunk 111). Each one adds only its constructor (the base, the
+// vftable, the define), slot 2 (a new job of its class, kept in m_pInstance, NULL when new
+// fails; returns it) and slot 3 (0x675400, folded with SR_ShardManager's
+// IShard_ScheduleJob::DeleteInstance). The members are the base's.
+
+#define GAME_BATTLE_ARENA_JOB(Class, Base)                                                     \
+class Class : public Base                                                                      \
+{                                                                                              \
+public:                                                                                        \
+    Class();                                                                                   \
+                                                                                               \
+    virtual IScheduleJob* CreateInstance();                                     /* 2 */        \
+    virtual void DeleteInstance()                                               /* 3 */        \
+    {                                                                                          \
+        NewSchedule::IScheduleJob* pInstance = m_pInstance;                                    \
+        if (pInstance)                                                                         \
+        {                                                                                      \
+            delete pInstance;                                                                  \
+            m_pInstance = NULL;                                                                \
+        }                                                                                      \
+    }                                                                                          \
+};                                                                                             \
+C_ASSERT(sizeof(Class) == sizeof(Base))
+
+// CGame_BattleArenaRandomParticipation (vftable 0xB075B8, 0x7C bytes; ctor 0x675A30, slot 2
+// 0x675AC0, define SCHEDULE_DEF_BATTLE_ARENA_RANDOM_PARTICIPATION).
+GAME_BATTLE_ARENA_JOB(CGame_BattleArenaRandomParticipation, CGameSJ_BattleArenaScheduleParticipation);
+// CGame_BattleArenaPartyParticipation (vftable 0xB07618; ctor 0x675D90, slot 2 0x675E20,
+// define SCHEDULE_DEF_BATTLE_ARENA_PARTY_PARTICIPATION).
+GAME_BATTLE_ARENA_JOB(CGame_BattleArenaPartyParticipation, CGameSJ_BattleArenaScheduleParticipation);
+// CGame_BattleArenaGuildParticipation (vftable 0xB07678; ctor 0x675F90, slot 2 0x676020,
+// define SCHEDULE_DEF_BATTLE_ARENA_GUILD_PARTICIPATION).
+GAME_BATTLE_ARENA_JOB(CGame_BattleArenaGuildParticipation, CGameSJ_BattleArenaScheduleParticipation);
+// CGame_BattleArenaJobParticipation (vftable 0xB076D8; ctor 0x676190, slot 2 0x676220, define
+// SCHEDULE_DEF_BATTLE_ARENA_JOB_PARTICIPATION).
+GAME_BATTLE_ARENA_JOB(CGame_BattleArenaJobParticipation, CGameSJ_BattleArenaScheduleParticipation);
+
+// ---------------------------------------------------------------------------------------------
 // CGame_BattleArenaSchedule (vftable 0xB07588, 11 slots, 0x74 bytes; ctor 0x675CE0 __stdcall,
 // chunk 111): the play period of a battle arena kind. Slots 2 / 3 are pure; CGame_BattleArena
 // Random / Party / Guild / Job (chunk 111) add slot 2 and their define.
@@ -765,6 +844,19 @@ public:
 
 C_ASSERT(FIELD_OFFSET(CGame_BattleArenaSchedule, m_byKind) == 0x71);
 C_ASSERT(sizeof(CGame_BattleArenaSchedule) == 0x74);
+
+// CGame_BattleArenaRandom (vftable 0xB075E8, 0x74 bytes; ctor 0x675BE0, slot 2 0x675C70, define
+// SCHEDULE_DEF_BATTLE_ARENA_RANDOM).
+GAME_BATTLE_ARENA_JOB(CGame_BattleArenaRandom, CGame_BattleArenaSchedule);
+// CGame_BattleArenaParty (vftable 0xB07648; ctor 0x675E90, slot 2 0x675F20, define
+// SCHEDULE_DEF_BATTLE_ARENA_PARTY).
+GAME_BATTLE_ARENA_JOB(CGame_BattleArenaParty, CGame_BattleArenaSchedule);
+// CGame_BattleArenaGuild (vftable 0xB076A8; ctor 0x676090, slot 2 0x676120, define
+// SCHEDULE_DEF_BATTLE_ARENA_GUILD).
+GAME_BATTLE_ARENA_JOB(CGame_BattleArenaGuild, CGame_BattleArenaSchedule);
+// CGame_BattleArenaJob (vftable 0xB07708; ctor 0x676290, slot 2 0x676320, define
+// SCHEDULE_DEF_BATTLE_ARENA_JOB).
+GAME_BATTLE_ARENA_JOB(CGame_BattleArenaJob, CGame_BattleArenaSchedule);
 
 // ---------------------------------------------------------------------------------------------
 // CGmaeSJ_EUBusinessEventUpdate (the binary's spelling; vftable 0xB07738, 11 slots, 0x70

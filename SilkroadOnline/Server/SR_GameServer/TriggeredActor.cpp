@@ -343,15 +343,24 @@ int TriggeredActorStep::FindValue(const std::string& strKey, __int64* pnValue)
     ValueMap::iterator it = m_mapValue.find(strKey);
     if (it == m_mapValue.end())
         return 0;
-    *pnValue = it->second.m_nValue;
+    *pnValue = it->second;
     return 1;
 }
+
 
 // sub_641FA0
 int TriggeredActorStep::GetMsgPtr(__int64* pnValue)
 {
     return FindValue(std::string("MsgPtr"), pnValue);
 }
+
+// sub_411E50 (chunk 111; the pair is built by sub_41D260, inserted by sub_41D0F0)
+void TriggeredActorStep::SetMsgPtr(const __int64* pnValue)
+{
+    std::string strKey("MsgPtr", 6);
+    m_mapValue.insert(ValueMap::value_type(strKey, *pnValue));
+}
+
 
 // sub_6420D0
 CTriggerDataPrototype::CTriggerDataPrototype(CTriggeredActor* pActor, TriggeredActorStep* pStep)

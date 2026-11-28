@@ -73,13 +73,18 @@ public:
 
     // sub_66F170 (the destructor; scalar deleting CServerEvent_Middleman::vf00 0x66F0B0):
     // Clear, the members, then g_pServerEventMiddleman NULL.
+    // sub_66F010: the constructor of the static object g_ServerEventMiddleman (0xD161CC); a
+    // second one asserts. Sets g_pServerEventMiddleman.
+    CServerEvent_Middleman();
     virtual ~CServerEvent_Middleman();
+
     // sub_66F220 (__stdcall middleman; the destructor): every event state and remaining reward
     // time goes back to its pool (slot 0; a NULL entry asserts), then both maps and the set of
     // the finished targets are emptied. eax: a leftover (void here).
     void Clear();                                                           // 0x66F220
 
-    // sub_66F200 (middleman in esi): FALSE on failure.
+    // sub_66F200 (middleman in esi; C111): LoadSyncData, then LoadRemainRewardTimes; 0 when
+    // the first fails, else 1 when the second succeeds (neg / sbb / neg), 0 otherwise.
     BOOL Initialize();
     // sub_66F3D0 (packet in eax, middleman in ecx; the shard manager's 0x34F2): the BYTE type
     // (jump table 0x66F40A): 1 OnCompletionAndReward, 2 OnSyncData, 3 OnSyncData2, 4

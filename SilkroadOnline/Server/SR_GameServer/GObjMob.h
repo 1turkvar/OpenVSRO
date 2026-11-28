@@ -85,8 +85,8 @@ public:
     virtual void Release() { CGObjNPC::Release(); }        // 214
     // CGObjMob::vf215 (0x4C1690): the speeds scaled by the rarity.
     virtual void PostInitialize();                          // 215
-    // 0x699D80 (a folded "retn 8")
-    virtual void SetID64(__int64 nID64) {}                  // 223
+    // 0x699D80 (folded: an assert, then retn 8; C111 - formerly an empty body)
+    virtual void SetID64(__int64 nID64) { BSAssertFail(); } // 223
     // sub_4DDCC0 (folded): the DWORD +0x20 of the record, the high DWORD 0.
     virtual __int64 GetID64()
     {

@@ -684,3 +684,9 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3831](GS-3831.md) | SR_GameServer quest | crash | CQNO_CA_THIEF_2's full-inventory path writes page 150 into the mission handler vector (corrupts a handler pointer) |
 | [GS-3850](GS-3850.md) | SR_GameServer quest | minor | CQNO_CA_GORIA_6's hand-in swaps the step and the seconds: the timer runs on and sends the time-over text |
 | [GS-3851](GS-3851.md) | SR_GameServer quest | minor | CQNO_CA_GORIA_6's talk enters the pay path with a reward key or the item instead of both |
+| [GS-3832](GS-3832.md) | SR_GameServer quest | wrong | CQNO_CA_WAREHOUSE_2's full-inventory path writes page 150 into the saved quest data and reads the NPC index from the handler object |
+| [GS-3852](GS-3852.md) | SR_GameServer quest | minor | CQNO_TQ_BAEKRYOUNG_16's lost-COS slot (folded with BAEKRYOUNG_14) compares BAEKRYOUNG_14's COS name |
+| [GS-3410](GS-3410.md) | SR_GameServer schedule | crash | the 0x34FE handler reads a NULL packet raw through CMassiveMsg::Read (unreachable) |
+| [GS-3411](GS-3411.md) | SR_GameServer schedule | minor | the Haroeris gate notice leaks on every early return of OpenGates |
+| [GS-3412](GS-3412.md) | SR_GameServer trigger | minor | the layer's triggers are only cleared, never deleted (leak per layer reset) |
+| [GS-3413](GS-3413.md) | SR_GameServer trigger | minor | MONSTER_RARITY_KILL / MONSTER_LEVEL_KILL run the base Init twice; the second LoadParams leaks its copies |

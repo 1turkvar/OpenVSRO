@@ -212,8 +212,9 @@ void SuspectUserManager_Register(CSuspectUserManager* pMgr, DWORD dwJID);
 
 void SuspectUserManager_Unregister(CSuspectUserManager* pMgr, DWORD dwJID);
 
-// sub_676AA0 (the jump target of sub_41B320): the 0x34FE packet.
-void ServerEvent_OnMsg34FE(CMsg* pMsg);
+// sub_676AA0 (the jump target of sub_41B320, the 0x34FE packet) is
+// CGame_ScheduleExecutor::OnMsg34FE (GameSJ_TempleOfSelkisAndNeithGate.h, chunk 111).
+
 
 // The value of the exp event: g_fExpRatio / g_fExpRatio2 (0xC82518 / 0xC8251C), GameConfig.h.
 

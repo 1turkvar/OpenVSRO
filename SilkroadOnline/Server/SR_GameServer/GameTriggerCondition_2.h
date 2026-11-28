@@ -230,7 +230,8 @@ public:
     // CGameTriggerCondition_MONSTER_HIVE_KILL::vf04 (0x691AE0): the release to the pool ("why do
     // you about to delete already deleted !!!" and an assert when it is not in use).
     virtual void Release();                                                 // 4
-    // CGameTriggerCondition_MONSTER_HIVE_KILL::vf05 (0x690980). Provided by chunk 111.
+    // CGameTriggerCondition_MONSTER_HIVE_KILL::vf05 (0x690980, chunk 111): HIVE_MONSTER_SELECT
+    // as m_dwHiveID (missing / not INT32: asserted, 0).
     virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5
     void ResetForPool() { Clear(); }
 
@@ -267,7 +268,8 @@ public:
     virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);          // 3
     // CGameTriggerCondition_MONSTER_RARITY_KILL::vf04 (0x691B30): the release to the pool.
     virtual void Release();                                                 // 4
-    // CGameTriggerCondition_MONSTER_RARITY_KILL::vf05 (0x690CD0). Provided by chunk 111.
+    // CGameTriggerCondition_MONSTER_RARITY_KILL::vf05 (0x690CD0, chunk 111): the base's set-up
+    // twice (BUG(GS-3413)), then NUM_INPUT as the rarity (missing / not INT32: asserted, 0).
     virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5
     void ResetForPool() { Clear(); }
 
@@ -297,11 +299,14 @@ public:
     // CGameTriggerCondition_MONSTER_LEVEL_KILL::vf01 (0x6911E0): the base's Clear, the sign
     // cleared, the level 0xFF. The binary returns the string clear's eax.
     virtual void Clear();                                                   // 1
-    // CGameTriggerCondition_MONSTER_LEVEL_KILL::vf03 (0x691110). Provided by chunk 111.
+    // CGameTriggerCondition_MONSTER_LEVEL_KILL::vf03 (0x691110, chunk 111): for the event 1-4-1
+    // the killed object (game ID of the argument): a monster whose level passes the sign
+    // against m_byLevel answers m_dwOnTrue, else m_dwOnFalse.
     virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);          // 3
     // CGameTriggerCondition_MONSTER_LEVEL_KILL::vf04 (0x691B80): the release to the pool.
     virtual void Release();                                                 // 4
-    // CGameTriggerCondition_MONSTER_LEVEL_KILL::vf05 (0x690F90). Provided by chunk 111.
+    // CGameTriggerCondition_MONSTER_LEVEL_KILL::vf05 (0x690F90, chunk 111): the base's set-up
+    // twice (BUG(GS-3413)), then SIGN_SELECT and NUM_INPUT.
     virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5
     void ResetForPool() { Clear(); }
 
@@ -333,11 +338,13 @@ public:
     // CGameTriggerCondition_VARIABLE_SINGLE::vf01 (0x691670): the base's Clear, no variable,
     // the sign cleared, the value 0. The binary returns the string clear's eax.
     virtual void Clear();                                                   // 1
-    // CGameTriggerCondition_VARIABLE_SINGLE::vf03 (0x691600). Provided by chunk 111.
+    // CGameTriggerCondition_VARIABLE_SINGLE::vf03 (0x691600, chunk 111): the variable's value
+    // against m_nValue with the sign (m_pVariable not checked): m_dwOnTrue / m_dwOnFalse.
     virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);          // 3
     // CGameTriggerCondition_VARIABLE_SINGLE::vf04 (0x691BD0): the release to the pool.
     virtual void Release();                                                 // 4
-    // CGameTriggerCondition_VARIABLE_SINGLE::vf05 (0x691330). Provided by chunk 111.
+    // CGameTriggerCondition_VARIABLE_SINGLE::vf05 (0x691330, chunk 111): VARIABLE_SELECT (the
+    // variable of the world / layer kept), SIGN_SELECT, NUM_INPUT.
     virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5
     void ResetForPool() { Clear(); }
 
@@ -355,8 +362,8 @@ C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_VARIABLE_SINGLE, m_strSign) == 0x80)
 C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_VARIABLE_SINGLE, m_nValue) == 0x9C);
 C_ASSERT(sizeof(CGameTriggerCondition_VARIABLE_SINGLE) == 0xA0);
 
-// 2-4-1 (vftable 0xB08674, 0x9C bytes; Create 0x691C10): the level condition, with a string and
-// a DWORD of its own (set by slot 5, chunk 111).
+// 2-4-1 (vftable 0xB08674, 0x9C bytes; Create 0x691C10): the level of the player of the
+// event's JID against NUM_INPUT with the sign SIGN_SELECT (slots 3 / 5: chunk 111).
 class CGameTriggerCondition_USER_LEVEL : public CGameTriggerCondition
 {
 public:
@@ -371,23 +378,26 @@ public:
     // CGameTriggerCondition_USER_LEVEL::vf01 (0x6919C0): the base's Clear, the string cleared,
     // +0x98 zero. The binary returns the string clear's eax.
     virtual void Clear();                                                   // 1
-    // CGameTriggerCondition_USER_LEVEL::vf03 (0x691940, chunk 111)
+    // CGameTriggerCondition_USER_LEVEL::vf03 (0x691940, chunk 111): the world / layer and the
+    // JID of the argument; the player's level (slot 73) passes the sign against m_nLevel:
+    // m_dwOnTrue, else (also without the player) m_dwOnFalse.
     virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);          // 3
     // CGameTriggerCondition_USER_LEVEL::vf04 (0x691C20): the release to the pool ("why do you
     // about to delete already deleted !!!" and an assert when it is not in use).
     virtual void Release();                                                 // 4
-    // CGameTriggerCondition_USER_LEVEL::vf05 (0x6917D0, chunk 111)
+    // CGameTriggerCondition_USER_LEVEL::vf05 (0x6917D0, chunk 111): SIGN_SELECT and NUM_INPUT
+    // (a missing one asserted, 0).
     virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5
     void ResetForPool() { Clear(); }
 
 public:
     BYTE        m_bInUse;           // +78
-    std::string m_str7C;            // +7C
-    DWORD       m_dw98;             // +98
+    std::string m_strSign;          // +7C SIGN_SELECT
+    int         m_nLevel;           // +98 NUM_INPUT
 
     static CChunkAllocatorST<CGameTriggerCondition_USER_LEVEL> s_Pool;
 };
 
-C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_USER_LEVEL, m_str7C) == 0x7C);
-C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_USER_LEVEL, m_dw98) == 0x98);
+C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_USER_LEVEL, m_strSign) == 0x7C);
+C_ASSERT(FIELD_OFFSET(CGameTriggerCondition_USER_LEVEL, m_nLevel) == 0x98);
 C_ASSERT(sizeof(CGameTriggerCondition_USER_LEVEL) == 0x9C);

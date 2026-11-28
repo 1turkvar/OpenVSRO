@@ -10,8 +10,8 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 
 // CgiCallForMuiltiFarmMgr.cpp: the billing calls of the game server's CCgiCallForMuiltiFarmMgr
-// (0x6A1090 .. 0x6A1750). The singleton object, its constructor, destructor and the base URL
-// setter (0x6A1060) come with later chunks.
+// (0x6A1090 .. 0x6A1750), the singleton object, its constructor and destructor (chunk 111). The
+// base URL setter (0x6A1060, C111).
 
 // The fixed key the binary appends to the silk data hash ("%d.%d.%d.%d.%s", the string pushed at
 // 0x6A19CE). It is a secret of the billing web pages and is not reproduced here: the build has
@@ -233,4 +233,35 @@ BOOL CCgiCallForMuiltiFarmMgr::GetSilkData(DWORD dwJID, int* pnSilk, int* pnSilk
               "Failed to getting silk data: received md5 string is invalid [recv: %s, gen: %s]",
               strThird.c_str(), strHash.c_str());
     return FALSE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The singleton (chunk 111)
+
+// 0xD6AA04
+CCgiCallForMuiltiFarmMgr* g_pCgiCallForMuiltiFarmMgr = NULL;
+
+// sub_6A0F30
+CCgiCallForMuiltiFarmMgr::CCgiCallForMuiltiFarmMgr()
+{
+    if (g_pCgiCallForMuiltiFarmMgr)
+        BSAssertFail();
+    g_pCgiCallForMuiltiFarmMgr = this;
+}
+
+// CCgiCallForMuiltiFarmMgr::dtor (0x6A0FE0)
+CCgiCallForMuiltiFarmMgr::~CCgiCallForMuiltiFarmMgr()
+{
+    m_strBaseURL.clear();
+    g_pCgiCallForMuiltiFarmMgr = NULL;
+}
+
+// 0xD16C2C
+CCgiCallForMuiltiFarmMgr g_CgiCallForMuiltiFarmMgr;
+
+// sub_6A1060
+BOOL CCgiCallForMuiltiFarmMgr::SetBaseURL(const char* pszURL)
+{
+    m_strBaseURL.assign(pszURL, strlen(pszURL));
+    return 1;
 }

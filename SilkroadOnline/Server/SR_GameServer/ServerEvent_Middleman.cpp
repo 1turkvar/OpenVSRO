@@ -1152,3 +1152,69 @@ int CServerEvent_Middleman::SpawnMonsters(DWORD dwServerEventID,
     }
     return 1;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 111: the constructor and the pools
+
+// sub_66F010 (the constructor of the static object 0xD161CC, built by its dynamic initializer):
+// a second middleman asserts; g_pServerEventMiddleman is set before the members are built
+// (sub_671BE0, sub_426FE0, sub_672000); here they are built first, which nobody can observe.
+CServerEvent_Middleman::CServerEvent_Middleman()
+{
+    if (g_pServerEventMiddleman)
+        BSAssertFail();
+    g_pServerEventMiddleman = this;
+}
+
+// 0xD161CC
+CServerEvent_Middleman g_ServerEventMiddleman;
+
+// The pools (0xD16110 built by sub_6721D0, 0xD16170 by its twin; 500 objects per block,
+// named after the class by sub_672CD0 / its twin).
+CChunkAllocatorST<ServerEventData> ServerEventData::s_Pool(NULL, 0, 500, "ServerEventData");
+CChunkAllocatorST<RemainServerEventRewardTime> RemainServerEventRewardTime::s_Pool(
+    NULL, 0, 500, "RemainServerEventRewardTime");
+
+// ServerEventData::vf00: a second release is logged and asserted; else the in-use byte is
+// cleared, the three values become -1 (+10, +0C, +08 in this order) and the object goes back
+// to its pool.
+void ServerEventData::Release()
+{
+    if (!m_bInUse)
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]",
+                  "ServerEventData");
+        BSAssertFail();
+        return;
+    }
+    m_bInUse = 0;
+    m_dwValue10 = (DWORD)-1;
+    m_dwValue0C = (DWORD)-1;
+    m_dwServerEventID = (DWORD)-1;
+    s_Pool.Free(this);
+}
+
+// RemainServerEventRewardTime::vf00: as ServerEventData::Release.
+void RemainServerEventRewardTime::Release()
+{
+    if (!m_bInUse)
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]",
+                  "RemainServerEventRewardTime");
+        BSAssertFail();
+        return;
+    }
+    m_bInUse = 0;
+    m_dwRemainTime = (DWORD)-1;
+    m_dwRewardID = (DWORD)-1;
+    m_dwServerEventID = (DWORD)-1;
+    s_Pool.Free(this);
+}
+
+// sub_66F200 (C111; the ledger matched it with SR_ShardManager's CServerEventMgr::LoadFromDB)
+BOOL CServerEvent_Middleman::Initialize()
+{
+    if (!LoadSyncData())
+        return FALSE;
+    return LoadRemainRewardTimes() != 0;
+}

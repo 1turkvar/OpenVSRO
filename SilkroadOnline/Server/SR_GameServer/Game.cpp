@@ -31,6 +31,8 @@
 #include "BSNet/Msg.h"
 #include "SR_GameServer/CmdSrcNet.h"
 #include "SR_GameServer/GameWorldExtern.h"
+#include "SR_GameServer/GameSJ_TempleOfSelkisAndNeithGate.h"   // CGame_ScheduleExecutor::OnMsg34FE
+
 #include "SR_GameServer/AssociationReputationMgr.h"
 #include <list>
 #include "SR_GameServer/GameEventArg.h"
@@ -2436,11 +2438,12 @@ void GameMsg_3CE8_GameWorldRemainTime(CMsg* pMsg)
     pWorld->SendToInstance(wInstanceID, pOut);
 }
 
-// sub_41B320: a jump to sub_676AA0 (0x34FE).
+// sub_41B320: a jump to sub_676AA0 (0x34FE). The caller ignores eax.
 void GameMsg_34FE_ScheduleNotify(CMsg* pMsg)
 {
-    ServerEvent_OnMsg34FE(pMsg);
+    CGame_ScheduleExecutor::OnMsg34FE(pMsg);
 }
+
 
 // sub_41B330 (code name in eax, game pushed): the objects in the order of the object map.
 CGObj* CGame::FindObjectByCodeName(const std::string& strCodeName)

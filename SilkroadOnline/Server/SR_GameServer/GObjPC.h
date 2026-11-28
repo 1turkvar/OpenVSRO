@@ -518,7 +518,8 @@ public:
     virtual int CanEnterProxyTerrain() { return 1; }        // 221 0x5ECFD0 ReturnConst_1_3
     // 222 0x4DF590
     virtual int MoveTo(DWORD* pdwWorldRegion, WORD wRegionID, float x, float y, float z, int nMode);
-    virtual void SetID64(__int64 nID64);                    // 223 0x699D80 sub_699D80
+    // 0x699D80 (folded: an assert, then retn 8; C111)
+    virtual void SetID64(__int64 nID64) { BSAssertFail(); } // 223
     virtual __int64 GetID64();                              // 224 0x4DDCC0 GObjPC.cpp
     virtual void WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg); // 227 0x4EF0C0
     virtual void SetRegion(void* pRegion);                  // 235 0x4E6FE0

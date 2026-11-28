@@ -18,6 +18,7 @@
 #include "SR_GameServer/GObjMob.h"            // CGObjMob::m_dw1D20
 #include "SR_GameServer/GameEventArg.h"       // CGameEventArg::Read
 #include "SR_GameServer/GObjNPCNPC.h"         // GameReferenceData_FindEventZoneByName
+#include "SR_GameServer/GObjPC.h"             // CGObjPC::GetLevel
 
 namespace
 {
@@ -276,24 +277,24 @@ CGameTriggerCondition* CGameTriggerCondition::Create(const RefTriggerCondition* 
 CGameTriggerCondition_USER_LEVEL::CGameTriggerCondition_USER_LEVEL()
 {
     CGameTriggerCondition::Clear();
-    m_str7C.clear();
-    m_dw98 = 0;
+    m_strSign.clear();
+    m_nLevel = 0;
 }
 
 // CGameTriggerCondition_USER_LEVEL::dtor
 CGameTriggerCondition_USER_LEVEL::~CGameTriggerCondition_USER_LEVEL()
 {
     CGameTriggerCondition::Clear();
-    m_str7C.clear();
-    m_dw98 = 0;
+    m_strSign.clear();
+    m_nLevel = 0;
 }
 
 // CGameTriggerCondition_USER_LEVEL::vf01
 void CGameTriggerCondition_USER_LEVEL::Clear()
 {
     CGameTriggerCondition::Clear();
-    m_str7C.clear();
-    m_dw98 = 0;
+    m_strSign.clear();
+    m_nLevel = 0;
 }
 
 // CGameTriggerCondition_USER_LEVEL::vf04
@@ -649,4 +650,246 @@ void CGameTriggerCondition_VARIABLE_SINGLE::Clear()
 void CGameTriggerCondition_VARIABLE_SINGLE::Release()
 {
     PoolObject_Release(this, "CGameTriggerCondition_VARIABLE_SINGLE");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 111: the slots 5 (Init) of the leaf conditions, the slots 3 of MONSTER_LEVEL_KILL /
+// VARIABLE_SINGLE / USER_LEVEL and the sign test. The parameters are looked up with the map's
+// operator[] (sub_692490, which inserts a NULL entry for a missing name).
+
+namespace
+{
+
+// The sign kinds of SIGN_SELECT (sub_691F50).
+enum
+{
+    TRIGGER_SIGN_LEFT_BIG           = 1,
+    TRIGGER_SIGN_RIGHT_BIG          = 2,
+    TRIGGER_SIGN_EQUAL              = 3,
+    TRIGGER_SIGN_NOT_EQUAL          = 4,
+    TRIGGER_SIGN_LEFT_BIG_EQUAL     = 5,
+    TRIGGER_SIGN_RIGHT_BIG_EQUAL    = 6
+};
+
+// sub_691F50 (__cdecl sign text): "SIGN_LEFT_BIG" 1, "SIGN_RIGHT_BIG" 2, "SIGN_EQUAL" 3,
+// "SIGN_NOT_EQUAL" 4, "SIGN_LEFT_BIG_EQUAL" 5, "SIGN_RIGHT_BIG_EQUAL" 6 (CompareStringA 0x400,
+// flags 0; the first four inlined, the last two through Util_StrCompareLocale); another text
+// asserts: 0.
+int TriggerSign_GetKind(const std::string& strSign)
+{
+    if (!Util_StrCompareLocale(strSign.c_str(), "SIGN_LEFT_BIG"))
+        return TRIGGER_SIGN_LEFT_BIG;
+    if (!Util_StrCompareLocale(strSign.c_str(), "SIGN_RIGHT_BIG"))
+        return TRIGGER_SIGN_RIGHT_BIG;
+    if (!Util_StrCompareLocale(strSign.c_str(), "SIGN_EQUAL"))
+        return TRIGGER_SIGN_EQUAL;
+    if (!Util_StrCompareLocale(strSign.c_str(), "SIGN_NOT_EQUAL"))
+        return TRIGGER_SIGN_NOT_EQUAL;
+    if (!Util_StrCompareLocale(strSign.c_str(), "SIGN_LEFT_BIG_EQUAL"))
+        return TRIGGER_SIGN_LEFT_BIG_EQUAL;
+    if (!Util_StrCompareLocale(strSign.c_str(), "SIGN_RIGHT_BIG_EQUAL"))
+        return TRIGGER_SIGN_RIGHT_BIG_EQUAL;
+    BSAssertFail();
+    return 0;
+}
+
+// sub_6920B0 (sign in eax, left in edi, right in esi): the signed compare of the sign kind.
+// Another kind asserts; the binary then returns the assert's eax (FALSE here).
+BOOL TriggerSign_Test(const std::string& strSign, int nLeft, int nRight)
+{
+    switch (TriggerSign_GetKind(strSign))
+    {
+    case TRIGGER_SIGN_LEFT_BIG:
+        return nLeft > nRight;
+    case TRIGGER_SIGN_RIGHT_BIG:
+        return nLeft < nRight;
+    case TRIGGER_SIGN_EQUAL:
+        return nLeft == nRight;
+    case TRIGGER_SIGN_NOT_EQUAL:
+        return nLeft != nRight;
+    case TRIGGER_SIGN_LEFT_BIG_EQUAL:
+        return nLeft >= nRight;
+    case TRIGGER_SIGN_RIGHT_BIG_EQUAL:
+        return nLeft <= nRight;
+    default:
+        BSAssertFail();
+        return FALSE;
+    }
+}
+
+}  // namespace
+
+// CGameTriggerCondition_MONSTER_HIVE_KILL::vf05: HIVE_MONSTER_SELECT (the hive ID); a missing
+// or non-INT32 parameter is asserted: 0.
+int CGameTriggerCondition_MONSTER_HIVE_KILL::Init(const RefTriggerCondition* pRef,
+                                                 CGameTrigger* pTrigger)
+{
+    if (!CGameTriggerCondition::Init(pRef, pTrigger))
+        return 0;
+    CGameTriggerParam* pHive = m_mapParam[std::string("HIVE_MONSTER_SELECT", 0x13)];
+    if (!pHive || !pHive->GetInt((int*)&m_dwHiveID))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    return 1;
+}
+
+// CGameTriggerCondition_MONSTER_RARITY_KILL::vf05: NUM_INPUT (the rarity); a missing or
+// non-INT32 parameter is asserted: 0.
+int CGameTriggerCondition_MONSTER_RARITY_KILL::Init(const RefTriggerCondition* pRef,
+                                                   CGameTrigger* pTrigger)
+{
+    // BUG(GS-3413): the base's set-up runs twice (the first result is ignored); the second
+    // LoadParams finds every name in the map already and leaks its parameter copies.
+    CGameTriggerCondition::Init(pRef, pTrigger);
+    if (!CGameTriggerCondition::Init(pRef, pTrigger))
+        return 0;
+    CGameTriggerParam* pRarity = m_mapParam[std::string("NUM_INPUT", 9)];
+    int nRarity;
+    if (!pRarity || !pRarity->GetInt(&nRarity))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    m_byRarity = (BYTE)nRarity;
+    return 1;
+}
+
+// CGameTriggerCondition_MONSTER_LEVEL_KILL::vf05: SIGN_SELECT and NUM_INPUT (the level). A
+// missing parameter or a non-INT32 level is asserted: 0; a non-STRING sign is 0 without one.
+int CGameTriggerCondition_MONSTER_LEVEL_KILL::Init(const RefTriggerCondition* pRef,
+                                                  CGameTrigger* pTrigger)
+{
+    // BUG(GS-3413): as MONSTER_RARITY_KILL, the base's set-up runs twice.
+    CGameTriggerCondition::Init(pRef, pTrigger);
+    if (!CGameTriggerCondition::Init(pRef, pTrigger))
+        return 0;
+    CGameTriggerParam* pSign = m_mapParam[std::string("SIGN_SELECT", 0xB)];
+    CGameTriggerParam* pLevel = m_mapParam[std::string("NUM_INPUT", 9)];
+    if (pSign && pLevel)
+    {
+        if (!pSign->GetString(&m_strSign))
+            return 0;
+        int nLevel;
+        if (pLevel->GetInt(&nLevel))
+        {
+            m_byLevel = (BYTE)nLevel;
+            return 1;
+        }
+    }
+    BSAssertFail();
+    return 0;
+}
+
+// CGameTriggerCondition_MONSTER_LEVEL_KILL::vf03: for the event 1-4-1 the argument's world /
+// layer DWORD (twice; 0x00010001 before), the game ID of the killed object and a BYTE (into
+// the first local); a living object (slot 10) whose level (slot 73) passes the sign against
+// m_byLevel answers m_dwOnTrue, else m_dwOnFalse.
+DWORD CGameTriggerCondition_MONSTER_LEVEL_KILL::Test(const DWORD* pdwType, CGameEventArg* pArg)
+{
+    if (!TriggerEvent_IsMonsterKill(pdwType))
+        return m_dwOnFalse;
+    DWORD dwWorldLayer = MAKELONG(1, 1);
+    pArg->Read(&dwWorldLayer, 4);
+    pArg->Read(&dwWorldLayer, 4);
+    DWORD dwGameID;
+    pArg->Read(&dwGameID, 4);
+    pArg->Read(&dwWorldLayer, 1);
+    CGObj* pObj = GetSingleton_CGame()->FindObject(dwGameID);
+    if (pObj && pObj->IsMonster())
+    {
+        int nLevel = m_byLevel;
+        if (TriggerSign_Test(m_strSign, pObj->GetLevel(), nLevel))
+            return m_dwOnTrue;
+    }
+    return m_dwOnFalse;
+}
+
+// CGameTriggerCondition_VARIABLE_SINGLE::vf05: VARIABLE_SELECT (the name of a variable of the
+// trigger's _RefTriggerVariable rows), SIGN_SELECT, NUM_INPUT. The variable of the row's
+// CodeName128 and Type in the trigger's world / layer is kept (CGameWorldMgr::
+// FindTriggerVariable). A missing parameter or a non-STRING name is asserted: 0; no trigger,
+// no row, no variable or a wrong sign / value type: 0.
+int CGameTriggerCondition_VARIABLE_SINGLE::Init(const RefTriggerCondition* pRef,
+                                               CGameTrigger* pTrigger)
+{
+    if (!CGameTriggerCondition::Init(pRef, pTrigger))
+        return 0;
+    CGameTriggerParam* pVariable = m_mapParam[std::string("VARIABLE_SELECT", 0xF)];
+    CGameTriggerParam* pSign = m_mapParam[std::string("SIGN_SELECT", 0xB)];
+    CGameTriggerParam* pValue = m_mapParam[std::string("NUM_INPUT", 9)];
+    if (!pVariable || !pSign || !pValue)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    std::string strName;
+    if (!pVariable->GetString(&strName))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    CGameTrigger* pOwner = m_pTrigger;
+    if (!pOwner)
+        return 0;
+    RefTriggerVariable* pRow = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+                                   ->FindTriggerVariable(pOwner->m_nRefTriggerID, strName);
+    if (!pRow)
+        return 0;
+    m_pVariable = GetSingleton_CGameWorldMgr()->FindTriggerVariable(
+        m_pTrigger->m_dwWorldLayer, &pRow->CodeName128, &pRow->Type,
+        (DWORD)m_pTrigger->m_nRefTriggerID);
+    if (!m_pVariable)
+        return 0;
+    if (pSign->GetString(&m_strSign) && pValue->GetInt(&m_nValue))
+        return 1;
+    return 0;
+}
+
+// CGameTriggerCondition_VARIABLE_SINGLE::vf03: two DWORDs of the argument (not used); the
+// variable's value against m_nValue with the sign (m_pVariable is not checked for NULL).
+DWORD CGameTriggerCondition_VARIABLE_SINGLE::Test(const DWORD* /*pdwType*/, CGameEventArg* pArg)
+{
+    DWORD dwWorldLayer = MAKELONG(1, 1);
+    pArg->Read(&dwWorldLayer, 4);
+    DWORD dwUnused;
+    pArg->Read(&dwUnused, 4);
+    if (TriggerSign_Test(m_strSign, m_pVariable->m_nValue, m_nValue))
+        return m_dwOnTrue;
+    return m_dwOnFalse;
+}
+
+// CGameTriggerCondition_USER_LEVEL::vf05: SIGN_SELECT and NUM_INPUT (the level). A missing
+// parameter is asserted: 0; a wrong type: 0.
+int CGameTriggerCondition_USER_LEVEL::Init(const RefTriggerCondition* pRef,
+                                          CGameTrigger* pTrigger)
+{
+    if (!CGameTriggerCondition::Init(pRef, pTrigger))
+        return 0;
+    CGameTriggerParam* pSign = m_mapParam[std::string("SIGN_SELECT", 0xB)];
+    CGameTriggerParam* pLevel = m_mapParam[std::string("NUM_INPUT", 9)];
+    if (!pSign || !pLevel)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    if (!pSign->GetString(&m_strSign))
+        return 0;
+    return pLevel->GetInt(&m_nLevel) != 0;
+}
+
+// CGameTriggerCondition_USER_LEVEL::vf03: the world / layer DWORD (1 / 1 before) and the JID
+// of the argument; the player of the JID (CGame::FindPCByJID) whose level (slot 73) passes the
+// sign against m_nLevel answers m_dwOnTrue, else m_dwOnFalse.
+DWORD CGameTriggerCondition_USER_LEVEL::Test(const DWORD* /*pdwType*/, CGameEventArg* pArg)
+{
+    DWORD dwWorldLayer = MAKELONG(1, 1);
+    pArg->Read(&dwWorldLayer, 4);
+    DWORD dwJID;
+    pArg->Read(&dwJID, 4);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+    if (pPC && TriggerSign_Test(m_strSign, pPC->GetLevel(), m_nLevel))
+        return m_dwOnTrue;
+    return m_dwOnFalse;
 }

@@ -9,12 +9,22 @@
 // g_pCgiCallForMuiltiFarmMgr 0xD6AA04): HTTP calls to the billing web server of a multi-farm
 // setup. The shard manager's copy of the class (only HttpGet / CheckBillingServerState) is
 // SR_ShardManager\CgiCallForMuiltiFarmMgr.h. The owner sets m_strBaseURL (the directory of the
-// .asp pages, with a trailing '/'; MainProcess.cpp, CgiCallForMuiltiFarmMgr_SetBaseURL).
+// .asp pages, with a trailing '/'; MainProcess.cpp, SetBaseURL).
 class CCgiCallForMuiltiFarmMgr
 {
 public:
-    // The destructor (slot 0) comes with a later chunk.
+    // sub_6A0F30 (the constructor of the static object g_CgiCallForMuiltiFarmMgr 0xD16C2C,
+    // its dynamic initializer; chunk 111): a second object asserts; sets
+    // g_pCgiCallForMuiltiFarmMgr, the base URL empty.
+    CCgiCallForMuiltiFarmMgr();
+    // CCgiCallForMuiltiFarmMgr::dtor (0x6A0FE0, scalar deleting 0x6A0FC0; chunk 111): the base
+    // URL, then g_pCgiCallForMuiltiFarmMgr NULL (the game server's own copy of the shard
+    // manager's 0x48C630).
     virtual ~CCgiCallForMuiltiFarmMgr();                                    // 0
+
+    // sub_6A1060 (__stdcall manager, URL in edx; CMainProcess's shard info 0x3C06, C111): the
+    // base URL takes the text. 1 (the caller ignores it).
+    BOOL SetBaseURL(const char* pszURL);                                    // 0x6A1060
 
     // sub_6A1090 (URL in eax; buffer, elapsed pushed): reads the page at pszURL into pBuffer
     // (at most 255 bytes, 0-terminated); pdwElapsed gets the time in ms. FALSE when the page

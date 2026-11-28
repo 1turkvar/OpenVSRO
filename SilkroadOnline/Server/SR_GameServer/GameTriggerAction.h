@@ -137,19 +137,24 @@ public:
     // TARGET_PLAYER_INS_SELECT and NUM_INPUT_2.
     virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
 
-    // Slot 3: CGameTriggerAction_MONSTER_LOAD_MONSTER::vf03 (0x682CB0, later chunk). Slot 4:
+    // Slot 3 (CGameTriggerAction_MONSTER_LOAD_MONSTER::vf03 0x682CB0, chunk 111): the world /
+    // layer (1 / 1 before) and an ID from the argument; with a target mode of m_strTarget
+    // (CGameWorldMgr::ToTargetMode, the manager asserted) and a draw (g_nRandHigh << 15 |
+    // g_nRandLow) % 1000000 + 1 of at most m_dwChance: m_nCount monsters m_strMonster with the
+    // flags m_byFlags around the targets in radius 300 (SpawnMonstersAroundUsers; 0 asserted).
+    // eax: the mode (0), the draw's quotient when it fails, else the spawn's result. Slot 4:
     // CGameTriggerAction_MONSTER_LOAD_MONSTER::vf04 (0x685420), the pool release.
     GAME_TRIGGER_ACTION_LEAF_BODY(CGameTriggerAction_MONSTER_LOAD_MONSTER)
 
 public:
-    BYTE            m_byCount;          // +71 NUM_INPUT_1
+    BYTE            m_byFlags;          // +71 NUM_INPUT_1 (the spawn flags)
     std::string     m_strMonster;       // +74 MONSTER_SELECT (the code name)
-    DWORD           m_dwRadius;         // +90 FLOAT_INPUT * 1000000
+    DWORD           m_dwChance;         // +90 FLOAT_INPUT * 1000000 (of 1000000)
     std::string     m_strTarget;        // +94 TARGET_PLAYER_INS_SELECT
-    int             m_nNum2;            // +B0 NUM_INPUT_2
+    int             m_nCount;           // +B0 NUM_INPUT_2 (the monster count)
 };
 
-C_ASSERT(FIELD_OFFSET(CGameTriggerAction_MONSTER_LOAD_MONSTER, m_byCount) == 0x71);
+C_ASSERT(FIELD_OFFSET(CGameTriggerAction_MONSTER_LOAD_MONSTER, m_byFlags) == 0x71);
 
 C_ASSERT(FIELD_OFFSET(CGameTriggerAction_MONSTER_LOAD_MONSTER, m_strMonster) == 0x74);
 
@@ -169,7 +174,8 @@ public:
     virtual ~CGameTriggerAction_MONSTER_ACTIVE_NEST();
     // CGameTriggerAction_MONSTER_ACTIVE_NEST::vf01 (0x683090): the base's Clear, m_dwNestID 0.
     virtual void Clear();                                                   // 1
-    // CGameTriggerAction_MONSTER_ACTIVE_NEST::vf05 (0x682EC0). Provided by chunk 111.
+    // CGameTriggerAction_MONSTER_ACTIVE_NEST::vf05 (0x682EC0, chunk 111): the base's set-up,
+    // then NEST_MONSTER_SELECT (missing: asserted, 0) as the nest ID.
     virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
 
     // Slot 3: CGameTriggerAction_MONSTER_ACTIVE_NEST::vf03 (0x682FB0): the argument's world /
@@ -220,8 +226,8 @@ public:
     // CGameTriggerAction_CREATEOBJECT_TELEPORT::vf01 (0x683A40): the base's Clear, then the
     // members (the string cleared). eax 0.
     virtual void Clear();                                                   // 1
-    // Slot 5 (CGameTriggerAction_CREATEOBJECT_TELEPORT::vf05 0x683290, later chunk): the
-    // base's set-up, then the parameters.
+    // Slot 5 (CGameTriggerAction_CREATEOBJECT_TELEPORT::vf05 0x683290, chunk 111): the
+    // base's set-up, then the code name, the place and the destination.
     virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
 
     // Slot 3: CGameTriggerAction_CREATEOBJECT_TELEPORT::vf03 (0x6838A0). Slot 4:
@@ -294,7 +300,8 @@ public:
     // Slot 1: sub_683EA0 (folded with CGameTriggerAction_SWITCH_EVENTZONE::Clear): the base's
     // Clear, no trigger, the switch text cleared.
     virtual void Clear();                                                   // 1
-    // CGameTriggerAction_SWITCH_TRIGGER::vf05 (0x683FF0). Provided by chunk 111.
+    // CGameTriggerAction_SWITCH_TRIGGER::vf05 (0x683FF0, chunk 111): the base's set-up, then
+    // TRIGGER_SELECT (the ID) and ON_OFF_SWITCH (the text); 0 when one is missing or wrong.
     virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
 
     // Slot 3: CGameTriggerAction_SWITCH_TRIGGER::vf03 (0x684160): the world / layer and one
@@ -383,7 +390,8 @@ public:
     virtual ~CGameTriggerAction_VARIABLE_VALUE();
     // Slot 1 (sub_6853F0, shared with VARIABLE_ADDITION / VARIABLE_SUBTRACTION).
     virtual void Clear();                                                   // 1
-    // CGameTriggerAction_VARIABLE_VALUE::vf05 (0x684B30). Provided by chunk 111.
+    // CGameTriggerAction_VARIABLE_VALUE::vf05 (0x684B30, chunk 111): the base's set-up, then
+    // VARIABLE_SELECT and NUM_INPUT (a missing one or a non-STRING name asserted, 0).
     virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
 
     // Slot 3: CGameTriggerAction_VARIABLE_VALUE::vf03 (0x684CA0): two DWORDs from the argument
@@ -418,7 +426,7 @@ public:
     virtual ~CGameTriggerAction_VARIABLE_ADDITION();
     // Slot 1 (sub_6853F0, shared with VARIABLE_VALUE / VARIABLE_SUBTRACTION).
     virtual void Clear();                                                   // 1
-    // CGameTriggerAction_VARIABLE_ADDITION::vf05 (0x684E80). Provided by chunk 111.
+    // CGameTriggerAction_VARIABLE_ADDITION::vf05 (0x684E80, chunk 111): as VARIABLE_VALUE.
     virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5
 
     // Slot 3: CGameTriggerAction_VARIABLE_ADDITION::vf03 (0x684FF0): as VARIABLE_VALUE, but the
@@ -480,7 +488,11 @@ C_ASSERT(sizeof(CGameTriggerAction_VARIABLE_SUBTRACTION) == 0x94);
 class CGameTriggerVariable
 {
 public:
-    // CGameTriggerVariable::dtor (0x67DB70; vector deleting 0x6806D0): Reset, then the
+    // sub_67DAF0 (__thiscall; the pool's object constructor, chunk 111): the vftable, the
+    // three strings, then Reset. The in-use byte is not set.
+    CGameTriggerVariable();
+    // CGameTriggerVariable::dtor
+ (0x67DB70; vector deleting 0x6806D0): Reset, then the
     // strings.
     virtual ~CGameTriggerVariable();                                        // 0
     // CGameTriggerVariable::vf01 (0x67DE40): the release to the pool (in-use byte 0, Reset,
@@ -543,8 +555,23 @@ public:
     // by sub_5EB1B0: the map, then CGameTriggerVariable::ClearMap; the world / layer WORDs 1 /
     // 1), Reset, then Init with the row.
     CGameTrigger(const RefTrigger* pRef, DWORD dwWorldLayer);
-    // 0x67DE10 (scalar deleting)
+    // CGameTrigger::dtor (0x67DD40, chunk 111; scalar deleting 0x67DE10): Clear, then the
+    // members (the variable map by sub_5EB210: ReleaseAll, then the map).
     virtual ~CGameTrigger();                                                // 0
+
+    // sub_67E670 (trigger in esi; the destructor, ReleaseTriggers, chunk 111): no event map;
+    // the events, conditions and actions released (ReleaseEvents / ReleaseConditions /
+    // ReleaseActions), the variables back to their pool (ReleaseAll); ID 0, IsActive 1,
+    // IsRepeat 0. Unlike Reset nothing is checked. eax: ReleaseAll's (the callers ignore it).
+    void Clear();                                                           // 0x67E670
+    // sub_67EB20 (map in eax; CGameWorldLayer::vf05, NoOp_13, the trigger map's destructor
+    // sub_5F2590, chunk 111): every trigger of the map is cleared (Clear; a NULL entry would
+    // crash), then the map is emptied. See BUG(GS-3412).
+    static void ReleaseTriggers(std::map<DWORD, CGameTrigger*>* pMap);      // 0x67EB20
+    // NoOp_13 (0x67EB00, map in eax; CGameWorldLayer::vf04, sub_5F2530, chunk 111):
+    // ReleaseTriggers when the map is not empty. 1.
+    static int ClearTriggerMap(std::map<DWORD, CGameTrigger*>* pMap);       // 0x67EB00
+
 
     // sub_67E600 (trigger in esi; the ctor): no event map; the events, conditions, actions and
     // variables emptied; then ID 0, IsActive 1, IsRepeat 0. 1; 0 (asserted, the three DWORDs

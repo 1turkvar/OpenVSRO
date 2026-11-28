@@ -2469,5 +2469,11 @@ CGlobalDB::CGlobalDB()
     m_dw04 = 0;
 }
 
+// sub_6A2820 (chunk 111)
+CGlobalDB::~CGlobalDB()
+{
+    g_pGlobalDB = NULL;
+}
+
 CGlobalDB g_GlobalDB;
 #endif

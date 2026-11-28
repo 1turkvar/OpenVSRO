@@ -50,14 +50,12 @@ C_ASSERT(sizeof(TriggeredActorCommand) == 0x38);
 // trigger data (CTriggerDataPrototype::m_pStep). The filler comes with the chunk of its user.
 struct TriggeredActorStep
 {
-    // The values of m_mapValue (0x10 bytes; the 8 bytes +08 are read, e.g. "MsgPtr").
-    struct Value
-    {
-        DWORD           m_dwType;           // +00
-        __int64         m_nValue;           // +08
-    };
+    // The values of m_mapValue are 8 bytes (e.g. "MsgPtr"): the pair is {string +00, __int64
+    // +20}, the node reads it at +0x30 (sub_642060) and sub_41D260 builds it from 8 bytes (C111;
+    // formerly a 0x10-byte struct with the value at +08).
     typedef std::map<std::string, std::string> ParamMap;
-    typedef std::map<std::string, Value> ValueMap;
+    typedef std::map<std::string, __int64> ValueMap;
+
 
     // sub_640920 (__stdcall this; CTriggeredActor::AddStep): the maps, then +00 zero.
     TriggeredActorStep() : m_dw00(0) {}
@@ -79,6 +77,11 @@ struct TriggeredActorStep
     // sub_641FA0 (__stdcall; CTriggeredMsgSender::CTriggerData slot 1, sub_6428C0): FindValue
     // of "MsgPtr" (the message of a message sender).
     int GetMsgPtr(__int64* pnValue);                                        // 0x641FA0
+    // sub_411E50 (__stdcall step, value; sub_419900, sub_67C800): the value "MsgPtr" takes the
+    // 8 bytes at pnValue unless the key is there already (sub_411F10: the pair sub_41D260, the
+    // insert sub_41D0F0).
+    void SetMsgPtr(const __int64* pnValue);                                 // 0x411E50
+
 
     DWORD               m_dw00;             // +00
     ParamMap            m_mapParam;         // +04 the text parameters

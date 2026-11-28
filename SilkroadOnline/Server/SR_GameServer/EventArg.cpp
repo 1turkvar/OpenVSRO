@@ -730,6 +730,90 @@ void CGameWorldLayer::Release()
     PoolObject_Release(this, "CGameWorldLayer");
 }
 
+// ---------------------------------------------------------------------------------------------
+// CGameWorldLayer: the constructor, the destructor, slots 4 / 5 and the pool (chunk 111)
+
+// CQue_CGameWorldLayer (0xD0B320; its dynamic initializer ends at 0x5F3974, the name is set
+// by sub_5F3EF0; 500 objects per block).
+CChunkAllocatorST<CGameWorldLayer> CGameWorldLayer::s_Pool(NULL, 0, 500, "CGameWorldLayer");
+
+// sub_5F26C0. The three trigger maps are wrapped in the binary: the event map's constructor
+// (sub_5F2420, inlined) runs CGameTrigger::ClearEventMap, the trigger map's (sub_5F2530)
+// CGameTrigger::ClearTriggerMap (NoOp_13), the variable map's (sub_5EB1B0)
+// CGameTriggerVariable::ClearMap; the body repeats the three. m_bInUse is not set.
+CGameWorldLayer::CGameWorldLayer()
+{
+    m_dw14 = 0;
+    CGameTrigger::ClearEventMap(&m_mapTriggerEvent);
+    CGameTrigger::ClearTriggerMap(&m_mapTrigger);
+    CGameTriggerVariable::ClearMap(&m_mapTriggerVariable);
+    m_dwInstanceID = 0;
+    m_wLayerID = 0;
+    m_dw14 = 0;
+    m_dwWorldID = 0;
+    m_dw6C = 0;
+    CGameTrigger::ClearEventMap(&m_mapTriggerEvent);
+    CGameTrigger::ClearTriggerMap(&m_mapTrigger);
+    CGameTriggerVariable::ClearMap(&m_mapTriggerVariable);
+}
+
+// sub_5F2820: no body; the members in reverse order. The wrapped maps run their clears: the
+// variables back to their pool (sub_5EB210: ReleaseAll), the triggers cleared (sub_5F2590:
+// CGameTrigger::ReleaseTriggers, see BUG(GS-3412)), the event map emptied (sub_5F2480).
+CGameWorldLayer::~CGameWorldLayer()
+{
+    CGameTriggerVariable::ReleaseAll(&m_mapTriggerVariable);
+    CGameTrigger::ReleaseTriggers(&m_mapTrigger);
+    m_mapTriggerEvent.clear();
+}
+
+// CGameWorldLayer::vf04. The hive slots and the trigger / variable loads are asserted; the
+// binary returns the variable load's eax (1), after a failed one whatever the assert leaves
+// (0 here).
+int CGameWorldLayer::Init(DWORD dwWorldID, DWORD dwInstanceID, WORD wLayerID, const DWORD* pdw14,
+                          const sGameWorldCreateParam* pParam)
+{
+    m_dwWorldID = dwWorldID;
+    m_dw6C = 0;
+    if (!GetSingleton_CGameAI()->CreateInstanceHiveSlots(this, (WORD)m_dwWorldID))
+        BSAssertFail();
+    m_wLayerID = wLayerID;
+    m_dwInstanceID = dwInstanceID;
+    m_dw14 = *pdw14;
+    pParam->CopyTo(m_Param);
+    m_mapUser.clear();
+    m_mapData.clear();
+    m_EventHandlers.Clear();
+    m_ActorMgr.Reset();
+    CGameTrigger::ClearEventMap(&m_mapTriggerEvent);
+    CGameTrigger::ClearTriggerMap(&m_mapTrigger);
+    CGameTriggerVariable::ClearMap(&m_mapTriggerVariable);
+    DWORD dwWorldLayer = GameWorld_MakeKey(m_dwWorldID, m_wLayerID);
+    if (CGameTrigger::LoadTriggers(&m_mapTrigger, dwWorldLayer, &m_mapTriggerEvent) != 1)
+        BSAssertFail();
+    int nResult = CGameTriggerVariable::LoadVariables(m_dwWorldID, &m_mapTriggerVariable, "Layer");
+    if (nResult != 1)
+        BSAssertFail();
+    return nResult;
+}
+
+// CGameWorldLayer::vf05: the layer ID and +0x14 0, the objects and the layer data emptied, the
+// actors reset, the event map emptied, the triggers cleared (unconditionally; see
+// BUG(GS-3412)) and the variables back to their pool. The event handlers and the hive slots
+// stay. eax: ReleaseAll's (the caller ignores it).
+void CGameWorldLayer::ResetForPool()
+{
+    m_wLayerID = 0;
+    m_dw14 = 0;
+    m_mapUser.clear();
+    m_mapData.clear();
+    m_ActorMgr.Reset();
+    m_mapTriggerEvent.clear();
+    CGameTrigger::ReleaseTriggers(&m_mapTrigger);
+    CGameTriggerVariable::ReleaseAll(&m_mapTriggerVariable);
+}
+
+
 // CGameWorldLayer::vf02 (0x5F2E70): find, else insert a 0 value and find again.
 __int64* CGameWorldLayer::GetData(const char* pszName)
 {

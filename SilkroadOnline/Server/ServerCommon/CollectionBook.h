@@ -29,6 +29,10 @@ DWORD* CollectionBookValue_Init(DWORD* pValue);
 class sThemeData
 {
 public:
+    // sub_69DFC0 (__thiscall; the pool's object constructor, chunk 111): the vftable, the
+    // vector empty, then Clear. The in-use byte is not set.
+    sThemeData() { Clear(); }
+
     // sThemeData::vf00 (0x69DF70, chunk 96): an object in use is cleared (Clear) and goes back
     // to the pool; a second release is logged ("sThemeData") and asserted.
     virtual void Release();                                                 // 0

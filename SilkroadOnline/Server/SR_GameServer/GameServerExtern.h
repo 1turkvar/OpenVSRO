@@ -191,8 +191,8 @@ namespace ServerFramework { class CServerChildWindowBase; }
 // DisplayWindow_New: new CDisplayWindow (CDisplayWindow::ctor), as the frame window's view.
 ServerFramework::CServerChildWindowBase* DisplayWindow_New();
 
-// sub_6A1060 (GS103, STL_string_AssignCStr_48C6B0): the base URL of the billing pages.
-void CgiCallForMuiltiFarmMgr_SetBaseURL(CCgiCallForMuiltiFarmMgr* pMgr, const char* pszURL);
+// sub_6A1060 (the base URL of the billing pages) is CCgiCallForMuiltiFarmMgr::SetBaseURL
+// (ServerCommon\CgiCallForMuiltiFarmMgr.h, C111).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS121 (the reference data object g_pGameReferenceData)

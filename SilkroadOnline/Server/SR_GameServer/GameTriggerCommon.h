@@ -71,6 +71,10 @@ struct CGameTriggerParam
     int GetFloat(float* pfOut) const;
     // sub_682750 (parameter in eax, string pushed): type "STRING": the value; 1, else 0.
     int GetString(std::string* pstrOut) const;
+    // sub_682670 (parameter in eax, int pushed; chunk 111): type "INT32" (CompareStringA 0x400,
+    // flags 0; the literal's length first): atol of the value; 1, else 0.
+    int GetInt(int* pnOut) const;
+
 
     std::string     m_strName;      // +00
     std::string     m_strValue;     // +1C

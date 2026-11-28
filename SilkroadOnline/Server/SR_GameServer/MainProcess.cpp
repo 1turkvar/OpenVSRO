@@ -5,6 +5,7 @@
 
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
+#include "ServerCommon/CgiCallForMuiltiFarmMgr.h"   // CCgiCallForMuiltiFarmMgr::SetBaseURL
 #include "ServerFramework/CertArch.h"
 #include "ServerFramework/OverlapJob.h"
 #include "ServerFramework/ServerBody.h"
@@ -620,8 +621,7 @@ void CMainProcess::OnShardInfo(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     sShardInfo_Read(&m_ShardInfo, pMsg);
     if (!g_pCgiCallForMuiltiFarmMgr)
         BSAssertFail();
-    CgiCallForMuiltiFarmMgr_SetBaseURL(g_pCgiCallForMuiltiFarmMgr,
-                                       m_ShardInfo.strBillingServerUrl.c_str());
+    g_pCgiCallForMuiltiFarmMgr->SetBaseURL(m_ShardInfo.strBillingServerUrl.c_str());
     BYTE byFirst = m_ShardInfo.byMeterRateFirstHour;
     BYTE bySecond = m_ShardInfo.byMeterRateSecondHour;
     BYTE* pMeterRate = MeterRateConfig_GetStatic();
