@@ -1089,6 +1089,15 @@ public:
     short GetRentCanRecharge() const;                       // 0x845CE0
     // sub_845E00: nPackingState and nPackingTime (no NULL check). Returns nPackingTime.
     int GetRentPacking(short* pnState, int* pnTime) const;  // 0x845E00
+    // sub_845A60 (record in eax, other in ecx; CGItem::IsSameRent): TRUE when both items have
+    // the same rent: this one has rent info, the other exists and has the same rent type; type
+    // bit 1: the same period and nCanDelete; bit 2: the same MeterRateTime, nCanRecharge and
+    // nCanDelete.
+    BOOL IsSameRent(const CInstanceItem* pOther) const;     // 0x845A60
+    // sub_846460 (record in edx, ID pushed as two DWORDs; AQ_StorageUpdater): nItemDBID of every
+    // binding option through its column setter (no update group; a table that cannot be
+    // updated asserts per option). The options are not NULL-checked.
+    void SetBindingOptionsDBID(__int64 nItemDBID);          // 0x846460
     // sub_845D00 (rent row in eax, rent info table in ecx, record pushed): a new record of the
     // table (InitData, SetFromRentItem) with the item's ID64 as nItemDBID becomes the item's
     // rent info. 1; 0 (asserted) without the table or the row. The new record replaces an

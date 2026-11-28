@@ -552,6 +552,37 @@ BYTE CInstanceItem::SetRentItemDBID(__int64 nItemDBID)
     return 1;
 }
 
+// sub_845A60. The other item's nCanDelete is read once, before the period check; the MeterRateTime
+// goes to the buffer of the period end.
+BOOL CInstanceItem::IsSameRent(const CInstanceItem* pOther) const
+{
+    const CInstanceRentItemInfo* pInfo = m_pRentItemInfo;
+    if (!pInfo || !pOther)
+        return FALSE;
+    int nRentType = GetRentType();
+    if (nRentType != pOther->GetRentType())
+        return FALSE;
+    WORD wCanDelete = (WORD)pOther->GetRentCanDelete();
+    TIMESTAMP_STRUCT tBegin;
+    TIMESTAMP_STRUCT tEnd;
+    if (nRentType & 1)
+    {
+        pOther->GetRentPeriod(&tBegin, &tEnd);
+        if (InstanceRecord_TimeDiffers(&tBegin, &pInfo->PeriodBeginTime)
+            || InstanceRecord_TimeDiffers(&tEnd, &pInfo->PeriodEndTime)
+            || (WORD)pInfo->nCanDelete != wCanDelete)
+            return FALSE;
+    }
+    if (nRentType & 2)
+    {
+        if (InstanceRecord_TimeDiffers(pOther->GetRentMeterRateTime(&tEnd), &pInfo->MeterRateTime)
+            || pInfo->nCanRecharge != pOther->GetRentCanRecharge()
+            || (WORD)pInfo->nCanDelete != wCanDelete)
+            return FALSE;
+    }
+    return TRUE;
+}
+
 // sub_845B70
 __int64 CInstanceItem::GetRentItemDBID() const
 {
@@ -776,6 +807,25 @@ CInstanceBindingOptionWithItem* CInstanceItem::FindBindingOption(BYTE bySlot)
             return *itOption;
     }
     return NULL;
+}
+
+// sub_846460. Every list of the map, empty ones included (the size test only skips the loop).
+void CInstanceItem::SetBindingOptionsDBID(__int64 nItemDBID)
+{
+    for (BindingOptionMap::iterator it = m_mapBindingOptions.begin();
+         it != m_mapBindingOptions.end(); ++it)
+    {
+        BindingOptionList& options = it->second;
+        if (!options.size())
+            continue;
+        for (BindingOptionList::iterator itOption = options.begin(); itOption != options.end();
+             ++itOption)
+        {
+            CInstanceBindingOptionWithItem* pOption = *itOption;
+            DBRecord_SetColumn(pOption, CInstanceBindingOptionWithItem::s_TableInfo,
+                               pOption->nItemDBID, nItemDBID, 0);
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

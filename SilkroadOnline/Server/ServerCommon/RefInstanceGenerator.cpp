@@ -33,6 +33,29 @@ RefTeleportRow* CReferenceData::FindTeleportByCodeName(const std::string& strCod
     return it->second;
 }
 
+// sub_6BF190. The grade is (ItemClass + 2) / 3 (an int division of the zero-extended byte); the
+// TypeID is cleared first and written last on every path; a Rarity other than 0 / 2 / 3 / 6
+// leaves byKind as it was.
+ITEM_GRADE_INFO* RefObjItem::GetGradeInfo(ITEM_GRADE_INFO* pInfo, BYTE byExtra) const
+{
+    pInfo->wTypeID = 0;
+    pInfo->byGrade = (BYTE)(((int)ItemClass + 2) / 3);
+    pInfo->byExtra = byExtra;
+    switch (Rarity)
+    {
+    case 0:
+    case 3:
+        pInfo->byKind = 1;
+        break;
+    case 2:
+    case 6:
+        pInfo->byKind = 2;
+        break;
+    }
+    pInfo->wTypeID = TypeID;
+    return pInfo;
+}
+
 // sub_6BF270. The grade is compared as an int: a grade of 0xFF never matches.
 bool RefObjItem::IsGradeItemOf(const ITEM_GRADE_INFO* pInfo) const
 {

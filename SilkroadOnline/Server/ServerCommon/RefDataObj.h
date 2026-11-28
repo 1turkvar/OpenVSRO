@@ -236,6 +236,10 @@ public:
     // CheckGradeKind is 1, the kind is the Rarity, the grade + 1 is the ItemClass and the extra
     // byte is the low byte of Params[7].
     bool IsGradeItemOf(const ITEM_GRADE_INFO* pInfo) const;
+    // The game server's sub_6BF190 (this in edi, info in esi, extra pushed; defined in
+    // ServerCommon\RefInstanceGenerator.cpp): the grade info of the item (ITEM_GRADE_INFO).
+    // Returns pInfo.
+    ITEM_GRADE_INFO* GetGradeInfo(ITEM_GRADE_INFO* pInfo, BYTE byExtra) const;
 
     int              MaxStack;                  // +198
     BYTE             ReqGender;                  // +19C

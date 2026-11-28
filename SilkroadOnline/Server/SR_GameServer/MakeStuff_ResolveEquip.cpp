@@ -486,7 +486,7 @@ BOOL CMakeStuff_ResolveEquip::CalcResult(ALCHEMY_RESOLVE_RESULT* pResult)
     if ((BYTE)nMerit)
     {
         ITEM_GRADE_INFO info;
-        RefObjItem_GetGradeInfo(GetRefItem(pItem), &info, (BYTE)nMerit);
+        GetRefItem(pItem)->GetGradeInfo(&info, (BYTE)nMerit);
         const RefObjItem* pGrade =
             ((CReferenceData*)GetSingleton_CGameReferenceData())->FindGradeItem(&info);
         if (!pGrade)

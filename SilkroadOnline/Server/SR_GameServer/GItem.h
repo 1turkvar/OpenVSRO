@@ -350,11 +350,9 @@ inline BOOL TypeID_Is3_3_13(const WORD* pwTypeID)
 
 // sub_845E50 / sub_8459B0: CInstanceItem::ReleaseBindingOptions / ReleaseRentInfo
 // (ServerCommon\InstanceRecords.h, chunk 97).
-// sub_845A60 (pRecord in eax, pOther in ecx): the rent info of both match.
-BOOL InstanceItem_IsSameRent(CInstanceItem* pRecord, CInstanceItem* pOther);
-// sub_8461A0 / sub_8460F0: CInstanceItem::FindBindingOptions / FindBindingOption
-// (ServerCommon\InstanceRecords.h); sub_845BA0; sub_8459E0 (record in eax, rent info in ecx).
-int InstanceItem_845BA0(CInstanceItem* pRecord);
+// sub_845A60 / sub_8461A0 / sub_8460F0 / sub_845BA0: CInstanceItem::IsSameRent (chunk 112) /
+// FindBindingOptions / FindBindingOption / CheckRentPeriod (ServerCommon\InstanceRecords.h);
+// sub_8459E0 (record in eax, rent info in ecx).
 BYTE InstanceItem_AttachRentInfo(CInstanceItem* pRecord, CInstanceRentItemInfo* pRentInfo);
 // sub_9742D0 (record in ecx; group, string pushed) is CDBRecord::BuildUpdate (BSLib/DB/Database.h):
 // the UPDATE statement of a dirty group (-1: all); 1 when one was built.

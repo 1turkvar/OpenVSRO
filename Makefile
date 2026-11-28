@@ -517,7 +517,7 @@ SHARD_SOCIAL_OBJS = $(OBJ)\ServerCommon\PoolObject.obj \
                     $(OBJ)\SR_ShardManager\CrestUploader.obj \
                     $(OBJ)\SR_ShardManager\Messenger.obj $(OBJ)\SR_ShardManager\PartyManager.obj \
                     $(OBJ)\SR_ShardManager\TrainingCamp.obj $(OBJ)\ServerCommon\TrainingCampCommon.obj \
-                    $(OBJ)\SR_ShardManager\GMLevelManager.obj $(OBJ)\SR_ShardManager\Vote.obj
+                    $(OBJ)\ServerCommon\GMLevelManager.obj $(OBJ)\SR_ShardManager\Vote.obj
 
 $(OBJ)\SR_ShardManager:
 	@if not exist $@ mkdir $@

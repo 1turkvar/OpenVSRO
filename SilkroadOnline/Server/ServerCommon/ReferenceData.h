@@ -1604,9 +1604,11 @@ public:
     typedef std::map<std::string, RefCollectionBookItem*>       RefCollectionBookItemMap;
     typedef CRefOwnerMap<std::map<DWORD, RefOptionalTeleport*> > RefOptionalTeleportMap;
 
-    // Static object of the original (dynamic initializer 0x50a9b0): sets g_pReferenceData.
+    // Static object of the original (dynamic initializer 0x50a9b0; SR_GameServer 0x7158F0, the
+    // object 0xD16C80): sets g_pReferenceData.
     CReferenceData();
-    // 0x4ec7a0 (the atexit destructor of the static object): frees the rows of the containers
+    // 0x4ec7a0 (the atexit destructor of the static object; SR_GameServer 0x6F8950, the same body
+    // and member order): frees the rows of the containers
     // that do not own them, then the members go in reverse order.
     ~CReferenceData();
 

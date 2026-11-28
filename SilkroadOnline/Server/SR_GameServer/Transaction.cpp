@@ -1274,15 +1274,15 @@ BOOL CLogBuilder::AppendRentInfo(CGItem* pFrom, CGItem* pItem, std::string* pstr
     }
     if (!pRentItem)
         return TRUE;
-    int nRentType = InstanceItem_GetRentType(pRentItem->GetRecord());
+    int nRentType = pRentItem->GetRecord()->GetRentType();
     CInstanceItem* pRecord = pRentItem->GetRecord();
     if (!nRentType)
         return TRUE;
 
     char szText[0x80];
     memset(szText, 0, sizeof(szText));
-    WORD wCanRecharge = InstanceItem_GetRentCanRecharge(pRecord);
-    WORD wCanDelete = InstanceItem_GetRentCanDelete(pRecord);
+    WORD wCanRecharge = pRecord->GetRentCanRecharge();
+    WORD wCanDelete = pRecord->GetRentCanDelete();
     if (StringCchPrintfA(szText, sizeof(szText), "@%d%d", wCanDelete, wCanRecharge) != S_OK)
         return AssertFalse();
     *pstrText += szText;
@@ -1293,7 +1293,7 @@ BOOL CLogBuilder::AppendRentInfo(CGItem* pFrom, CGItem* pItem, std::string* pstr
         memset(szDate, 0, sizeof(szDate));
         TIMESTAMP_STRUCT tsBegin;
         TIMESTAMP_STRUCT tsEnd;
-        InstanceItem_GetRentPeriod(pRecord, &tsBegin, &tsEnd);
+        pRecord->GetRentPeriod(&tsBegin, &tsEnd);
         if (StringCchPrintfA(szDate, sizeof(szDate), "@R%02d%02d%02d%02d%02d%02d%02d%02d%02d%02d",
                              tsBegin.year - 2000, tsBegin.month, tsBegin.day, tsBegin.hour,
                              tsBegin.minute, tsEnd.year - 2000, tsEnd.month, tsEnd.day,
@@ -1305,7 +1305,7 @@ BOOL CLogBuilder::AppendRentInfo(CGItem* pFrom, CGItem* pItem, std::string* pstr
     {
         memset(szDate, 0, sizeof(szDate));
         TIMESTAMP_STRUCT ts;
-        InstanceItem_GetRentMeterRateTime(pRecord, &ts);
+        pRecord->GetRentMeterRateTime(&ts);
         if (StringCchPrintfA(szDate, sizeof(szDate), "@N%02d%02d%02d%02d%02d", ts.year - 2000,
                              ts.month, ts.day, ts.hour, ts.minute) != S_OK)
             return AssertFalse();

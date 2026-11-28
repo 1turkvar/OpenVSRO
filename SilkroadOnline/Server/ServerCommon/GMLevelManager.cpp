@@ -1,7 +1,14 @@
-#include "SR_ShardManager/GMLevelManager.h"
+#include "ServerCommon/GMLevelManager.h"
 
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/CertData.h"
+
+// The same source is built into SR_ShardManager (static object 0x89bd14, ctor 0x61b880, dtor
+// 0x61b8f0, Init 0x61b9a0, FindGMLevelByIP 0x61be30) and SR_GameServer (static object 0xD17974,
+// g_pGMLevelManager 0xD6AA1C; ctor 0x829AC0, dtor 0x829B30, Init 0x829BE0, FindGMLevelByIP
+// 0x82A0E0). The game server's CGMLevelManager::HasCommandLevel is in SR_GameServer\CmdSrcNet.cpp.
+// In both binaries the constructor checks and sets g_pGMLevelManager before it builds the map
+// member, and the destructor clears it after the map is gone (not observable).
 
 CGMLevelManager* g_pGMLevelManager = NULL;
 

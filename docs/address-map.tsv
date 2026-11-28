@@ -13656,3 +13656,11 @@ SR_GameServer	0x8ec220	CQNO_TQ_BAEKRYOUNG_16::vf23	CQNO_TQ_BAEKRYOUNG_16::OnEven
 SR_GameServer	0x8ec2b0	sub_8EC2B0	QuestScript::InstanceCatchTick
 SR_GameServer	0x8ec3e0	sub_8EC3E0	QuestScript::InstanceCatchLost
 SR_GameServer	0x8ec4c0	sub_8EC4C0	QuestScript::InstanceCatchRespawn
+SR_GameServer	0x6bf190	sub_6BF190	RefObjItem::GetGradeInfo
+SR_GameServer	0x7158f0	sub_7158F0	CReferenceData::CReferenceData
+SR_GameServer	0x829ac0	sub_829AC0	CGMLevelManager::CGMLevelManager
+SR_GameServer	0x829b30	sub_829B30	CGMLevelManager::~CGMLevelManager
+SR_GameServer	0x829be0	sub_829BE0	CGMLevelManager::Init
+SR_GameServer	0x82a0e0	CGMLevelManager::FindGMLevelByIP	CGMLevelManager::FindGMLevelByIP
+SR_GameServer	0x845a60	sub_845A60	CInstanceItem::IsSameRent
+SR_GameServer	0x846460	sub_846460	CInstanceItem::SetBindingOptionsDBID

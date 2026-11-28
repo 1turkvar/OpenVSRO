@@ -182,37 +182,8 @@ inline DWORD CGStorage::GetTypeDword()
 
 BOOL GItem_SetRentItemID(CGItem* pItem, __int64 nID64);     // slot 325 (+0x514)
 
-// ---------------------------------------------------------------------------------------------
-// Provided by the CInstanceItem part of SR_GameServer (0x845A10 .., the rent info +0xD4 and the
-// binding options +0xC8 of the record)
-
-// sub_845A10 (record in eax): nItemDBID of the rent info (asserted to exist) through its
-// setter; false when the table cannot be updated.
-bool InstanceItem_SetRentItemDBID(CInstanceItem* pRecord, __int64 nItemDBID);
-
-// sub_846460 (record in edx): nItemDBID of every binding option.
-void InstanceItem_SetBindingOptionsDBID(CInstanceItem* pRecord, __int64 nItemDBID);
-
-// sub_845B70 / sub_845B90 / sub_845CC0 / sub_845CE0 (record in eax): the rent columns, 0 without
-// rent info.
-__int64 InstanceItem_GetRentItemDBID(CInstanceItem* pRecord);
-
-int InstanceItem_GetRentType(CInstanceItem* pRecord);
-
-WORD InstanceItem_GetRentCanDelete(CInstanceItem* pRecord);
-
-WORD InstanceItem_GetRentCanRecharge(CInstanceItem* pRecord);
-
-// sub_845BC0 (record in esi, pFirst in ecx, pSecond in eax): the period of the rent (2000-1-1
-// without rent info).
-void InstanceItem_GetRentPeriod(CInstanceItem* pRecord, TIMESTAMP_STRUCT* pFirst,
-                                TIMESTAMP_STRUCT* pSecond);
-
-// sub_845C50 (record in ecx, buffer in eax): MeterRateTime.
-void InstanceItem_GetRentMeterRateTime(CInstanceItem* pRecord, TIMESTAMP_STRUCT* pTime);
-
-// sub_845E00 (record in eax): nPackingState and nPackingTime (the rent info is not checked).
-void InstanceItem_GetRentPacking(CInstanceItem* pRecord, WORD* pwState, int* pnTime);
+// The rent info accessors and the binding option ID setter of the record are members of
+// CInstanceItem (ServerCommon\InstanceRecords.h, bodies in ServerCommon\ShardDB.cpp).
 
 class CGuildManager;
 

@@ -889,20 +889,20 @@ BOOL CGItem::GetMergeCount(CGItem* pSrc, int* pnCount)
 
 int CGItem::GetRentType()
 {
-    return InstanceItem_GetRentType(GetRecord());
+    return GetRecord()->GetRentType();
 }
 
 BOOL CGItem::IsSameRent(CGItem* pOther)
 {
     if (!this)
         return FALSE;
-    return InstanceItem_IsSameRent(pOther->GetRecord(), GetRecord());
+    return pOther->GetRecord()->IsSameRent(GetRecord());
 }
 
 // sub_492680
 int CGItem::GetRentState()
 {
-    return InstanceItem_845BA0(GetRecord());
+    return GetRecord()->CheckRentPeriod();
 }
 
 BYTE CGItem::AttachRentInfo(CInstanceRentItemInfo* pRentInfo)

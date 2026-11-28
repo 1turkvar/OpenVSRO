@@ -197,15 +197,15 @@ HRESULT AQ_FormatRentInfo(char* pszSql, CGItem* pItem)
     TIMESTAMP_STRUCT tFirst;
     TIMESTAMP_STRUCT tSecond;
     TIMESTAMP_STRUCT tMeterRate;
-    InstanceItem_GetRentPeriod(pRecord, &tFirst, &tSecond);
-    __int64 nItemDBID = InstanceItem_GetRentItemDBID(pRecord);
-    int nRentType = InstanceItem_GetRentType(pRecord);
-    InstanceItem_GetRentMeterRateTime(pRecord, &tMeterRate);
-    WORD wCanDelete = InstanceItem_GetRentCanDelete(pRecord);
-    WORD wCanRecharge = InstanceItem_GetRentCanRecharge(pRecord);
+    pRecord->GetRentPeriod(&tFirst, &tSecond);
+    __int64 nItemDBID = pRecord->GetRentItemDBID();
+    int nRentType = pRecord->GetRentType();
+    pRecord->GetRentMeterRateTime(&tMeterRate);
+    WORD wCanDelete = pRecord->GetRentCanDelete();
+    WORD wCanRecharge = pRecord->GetRentCanRecharge();
     WORD wPackingState;
     int nPackingTime;
-    InstanceItem_GetRentPacking(pRecord, &wPackingState, &nPackingTime);
+    pRecord->GetRentPacking((short*)&wPackingState, &nPackingTime);
     memset(pszSql, 0, STORAGE_SQL_SIZE);
     return StringCchPrintfA(pszSql, STORAGE_SQL_SIZE,
                             "{?=CALL _Rent_Info_Manager (%d, %I64d, %d, %d, %d, "
@@ -1503,7 +1503,7 @@ bool AQ_StorageUpdater::Execute()
         }
         if (GObj_Cast(pItem)->IsEquip())
         {
-            InstanceItem_SetBindingOptionsDBID(pItem->GetRecord(), m_nResult);
+            pItem->GetRecord()->SetBindingOptionsDBID(m_nResult);
             if (BuildBindingOptions(pItem) == 1 && !DoWorkAddBindingOption())
                 return false;
         }
@@ -1526,7 +1526,7 @@ bool AQ_StorageUpdater::Execute()
         }
         if (pItem->IsRentItem() == 1)
         {
-            if (!InstanceItem_SetRentItemDBID(pItem->GetRecord(), m_nResult))
+            if (!pItem->GetRecord()->SetRentItemDBID(m_nResult))
             {
                 LogPrintf(0x2000000, DOWORK_FAILED, 1856);
                 BSAssertFail();
@@ -1670,7 +1670,7 @@ BOOL AQ_StorageUpdater::SetItemDBID(CGStorage* pStorage)
     GObj_Cast(pItem)->SetID64(m_nResult);
     pItem->SetSerial(m_nSerial);
     if (m_Update.m_byOperation == 34 && m_Update.m_nValue > 0 && m_nResult != m_Update.m_nValue)
-        InstanceItem_SetBindingOptionsDBID(pItem->GetRecord(), m_nResult);
+        pItem->GetRecord()->SetBindingOptionsDBID(m_nResult);
     return TRUE;
 }
 
@@ -2234,7 +2234,7 @@ bool AQ_StorageUpdaterForPacakageItem::Execute()
         }
         if (pItem->IsRentItem() != 1)
             continue;
-        if (!InstanceItem_SetRentItemDBID(pItem->GetRecord(), pRow->nValue))
+        if (!pItem->GetRecord()->SetRentItemDBID(pRow->nValue))
         {
             LogPrintf(0x2000000, "AQ_StorageUpdater::DoWork() Failed!! - Line: %d", 2987);
             BSAssertFail();

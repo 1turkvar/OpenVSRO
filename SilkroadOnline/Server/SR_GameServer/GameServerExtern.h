@@ -67,7 +67,8 @@ extern CServerEvent_Middleman*      g_pServerEventMiddleman;    // 0xD6AA00 (GS9
 
 extern CCgiCallForMuiltiFarmMgr*    g_pCgiCallForMuiltiFarmMgr; // 0xD6AA04 (GS103)
 
-extern CGameReferenceData*          g_pGameReferenceData;       // 0xD6AA14 (GS121, 0x7158f0)
+// 0xD6AA14, = g_pReferenceData (set with it by CReferenceDataInstance, ServerCommon\ReferenceData.cpp)
+extern CGameReferenceData*          g_pGameReferenceData;       // 0xD6AA14 (0x7158f0, chunk 112)
 
 extern COpenMarketMgr*              g_pOpenMarketMgr;           // 0xD6A958 (GS17)
 

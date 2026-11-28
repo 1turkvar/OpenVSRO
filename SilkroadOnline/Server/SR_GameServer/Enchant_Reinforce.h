@@ -95,7 +95,5 @@ public:
 C_ASSERT(sizeof(CEnchant_UpperReinforce) == 0x48);
 
 // ---------------------------------------------------------------------------------------------
-// ITEM_GRADE_INFO and RefObjItem::CheckGradeKind (sub_6BF210) are in ServerCommon\RefDataObj.h.
-
-// Provided by chunk 113: sub_6BF190 (reference in edi, info in esi, extra pushed).
-void RefObjItem_GetGradeInfo(const RefObjItem* pRef, ITEM_GRADE_INFO* pInfo, BYTE byExtra);
+// ITEM_GRADE_INFO, RefObjItem::CheckGradeKind (sub_6BF210) and RefObjItem::GetGradeInfo
+// (sub_6BF190, chunk 112) are in ServerCommon\RefDataObj.h.

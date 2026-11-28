@@ -668,7 +668,7 @@ WORD CEnchant_UpperReinforce::Slot05()
     if (pList && pList->size())
         return REINFORCE_ERR_HAS_OPTION;
     ITEM_GRADE_INFO info;
-    RefObjItem_GetGradeInfo(pTargetRef, &info, 0);
+    pTargetRef->GetGradeInfo(&info, 0);
     WORD wResult = pStoneRef->CheckGradeKind(&info);
     if (wResult != 1)
         return wResult;
