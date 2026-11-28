@@ -6,6 +6,10 @@
 #include <list>
 #include <string>
 
+#ifdef SRO_CLIENT
+#include "BSLib/PoolStl.h"          // the client's containers use the pooled allocator
+#endif
+
 // Name filter of the August 2011 library (SR_ShardManager 0x6df010..0x6e1df0): a table of the
 // characters allowed in names (the "#allow_id_table" lines of a UTF-16 filter file) and per
 // column of the file a list of forbidden parts and a set of forbidden words. The text is read
@@ -115,6 +119,19 @@ C_ASSERT(sizeof(CStringLineReader) == 0x3C);
 // Lower-cases A..Z of a multibyte string into *pstrOut, double-byte characters as they are.
 void String_ToLowerMbcs(const char* psz, std::string* pstrOut);                // 0x6df010
 
+// The containers of CStringCheck. The game client's copy (sro_client 0x8C2720..0x8C5330,
+// vftable 0xDDF324) has the same layout but wide strings in pooled containers: list node 0x24
+// (LWString, capacity 7 when empty), hash node 0x28 (pair<const LWString, bool>).
+#ifdef SRO_CLIENT
+typedef LWString                                StringCheckString;
+typedef LList<LWString>::Type                   StringCheckList;
+typedef LHashMap<LWString, bool>::Type          StringCheckWordMap;
+#else
+typedef std::string                             StringCheckString;
+typedef std::list<std::string>                  StringCheckList;
+typedef stdext::hash_map<std::string, bool>     StringCheckWordMap;
+#endif
+
 // CStringCheck (vftable 0x79ad8c).
 class CStringCheck
 {
@@ -123,19 +140,27 @@ public:
     class CWordList
     {
     public:
-        CWordList() { Clear(); }                                                // 0x6df080
-        void Clear();                                                           // 0x6df0e0
+        CWordList() { Clear(); }                                                // 0x6df080 (client 0x8C2720)
+        void Clear();                                                           // 0x6df0e0 (client 0x8C1730)
 
     public:
         int                     m_nCount;       // +0
-        std::list<std::string>  m_listWord;     // +4
+        StringCheckList         m_listWord;     // +4
     };
 
+#ifdef SRO_CLIENT
+    // Client 0x8C46A0: the language column set comes from the caller (the server sets 0).
+    explicit CStringCheck(int nLanguage);
+#else
     CStringCheck();                                                             // 0x6df100
-    virtual ~CStringCheck();                                                    // 0 0x6df2d0
+#endif
+    virtual ~CStringCheck();                                                    // 0 0x6df2d0 (client 0x8C47D0, scalar deleting 0x8C5330)
 
     // Clears the word list, the first two part lists and the first two word sets.
-    void Reset();                                                               // 0x6df400
+    void Reset();                                                               // 0x6df400 (client 0x8C3C10)
+#ifndef SRO_CLIENT
+    // The client reads and checks with wide-string versions of these (CStringProcessW, a later
+    // client layer); only the members above are the same code.
     // Reads the filter file (UTF-16 with a BOM, converted to the ANSI code page). A line is
     // "#allow_id_table <first> <last>" (allowed character codes) or "<word> <c1> <c2> <c3> <c4>"
     // (1: the word is forbidden, 2: names may not contain it, per column); m_nLanguage
@@ -153,13 +178,14 @@ public:
     CWordList* SetWords(const std::string& strText);                            // 0x6df620
     // The words of psz into *pList (m_WordList for NULL).
     BOOL ParseWords(const char* psz, CWordList* pList);                         // 0x6df660
+#endif
 
 public:
     CWordList                           m_WordList;                 // +0004
     int                                 m_nLanguage;                // +0014
     BYTE                                m_byCharTable[0x2000];      // +0018 set = not allowed
-    std::list<std::string>              m_listForbiddenPart[4];     // +2018
-    stdext::hash_map<std::string, bool> m_mapForbiddenWord[4];      // +2048
+    StringCheckList                     m_listForbiddenPart[4];     // +2018
+    StringCheckWordMap                  m_mapForbiddenWord[4];      // +2048
 };
 
 C_ASSERT(sizeof(CStringCheck::CWordList) == 0x10);

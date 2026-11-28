@@ -402,6 +402,7 @@ CStringProcess* CStringLineReader::NextNonEmptyLine()
 // ---------------------------------------------------------------------------------------------
 // CStringCheck
 
+#ifndef SRO_CLIENT
 void String_ToLowerMbcs(const char* psz, std::string* pstrOut)
 {
     pstrOut->erase();
@@ -426,6 +427,7 @@ void String_ToLowerMbcs(const char* psz, std::string* pstrOut)
         ch = *psz;
     }
 }
+#endif
 
 void CStringCheck::CWordList::Clear()
 {
@@ -433,11 +435,19 @@ void CStringCheck::CWordList::Clear()
     m_listWord.clear();
 }
 
+#ifdef SRO_CLIENT
+CStringCheck::CStringCheck(int nLanguage)
+{
+    m_nLanguage = nLanguage;
+    Reset();
+}
+#else
 CStringCheck::CStringCheck()
 {
     m_nLanguage = 0;
     Reset();
 }
+#endif
 
 CStringCheck::~CStringCheck()
 {
@@ -453,6 +463,7 @@ void CStringCheck::Reset()
     m_mapForbiddenWord[1].clear();
 }
 
+#ifndef SRO_CLIENT
 BOOL CStringCheck::LoadFromFile(const char* pszFile)
 {
     memset(m_byCharTable, 0, sizeof(m_byCharTable));
@@ -675,3 +686,4 @@ BOOL CStringCheck::ParseWords(const char* psz, CWordList* pList)
         return TRUE;
     return ParseWords(psz, pList);
 }
+#endif

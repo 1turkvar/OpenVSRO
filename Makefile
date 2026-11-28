@@ -1480,10 +1480,12 @@ CL_OBJ = $(OBJ)\cl
 CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\BSLib\PoolAllocator.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IRMManager.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\Util\StringCheck.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ICScriptObjManager.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \
-$(CL_OBJ)\SilkroadOnline\Client\client:
+$(CL_OBJ)\SilkroadOnline\Client\client \
+$(CL_OBJ)\JMX_Library\BSLib\Util:
 	@if not exist $@ mkdir $@
 
 {JMX_Library\BSLib}.cpp{$(CL_OBJ)\JMX_Library\BSLib}.obj::
@@ -1496,9 +1498,14 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\ /Fd$(CL_OBJ)\
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\SilkroadOnline\Client\client\ /Fd$(CL_OBJ)\SilkroadOnline\Client\client\ $<
 <<
 
+{JMX_Library\BSLib\Util}.cpp{$(CL_OBJ)\JMX_Library\BSLib\Util}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\Util\ /Fd$(CL_OBJ)\JMX_Library\BSLib\Util\ $<
+<<
+
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 
