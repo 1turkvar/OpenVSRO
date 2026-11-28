@@ -28,7 +28,14 @@ nmake servers
 ```
 
 `nmake` builds the libraries (the base build and the per-module builds), `nmake servers` the
-server exes (`gateway download machine farm agent global shard`).
+server exes (`gateway download machine farm agent global shard`), `nmake gameserver`
+SR_GameServer.exe.
+
+Compiler and linker options follow the original binaries (PE headers, Rich headers, code
+patterns): `/O2 /GL /EHa /GS /MT`, link `/LTCG /DEBUG /INCREMENTAL:NO /RELEASE`, `/OPT:NOREF
+/OPT:NOICF` for the 2007-project servers and `/OPT:REF /OPT:ICF` for SR_ShardManager and
+SR_GameServer (plus `/LARGEADDRESSAWARE`), system libraries in the original import order and the
+empty `/MT` manifest embedded with `mt.exe` as the only resource. See the Makefile comments.
 
 The original source paths survive in assert strings (`D:\WORK2005\JMX_Library\BSLib\...`,
 `D:\WORK2005\JMX_ServerFramework\ServerFramework\...`, `D:\WORK2005\JMX_CommonServers\<Server>\...`);
