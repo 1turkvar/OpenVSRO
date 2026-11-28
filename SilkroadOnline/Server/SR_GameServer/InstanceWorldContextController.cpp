@@ -1,11 +1,12 @@
 #include "SR_GameServer/WorldContextController.h"
+#include "SR_GameServer/InstanceWorldContextController.h"
 
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjPC.h"
 
 // InstanceWorldContextController.cpp: the folded slot bodies 0x605310 / 0x605400 of the world
 // context controllers (0x605310 .. 0x605430 of SR_GameServer); CInstanceWorldContextController
-// itself (ctor 0x605330) comes with a later chunk.
+// itself is declared in InstanceWorldContextController.h.
 
 // NoOp_10 (slot 13; not empty: the player's select, sub_52B040, the object in edx, the target
 // in ecx).

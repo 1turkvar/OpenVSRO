@@ -163,10 +163,10 @@ int AJStateChanger::Update(float fElapsed)
             return 0;
         }
         break;
-    case AJ_STATE_PC_4E0B20:
+    case AJ_STATE_PC_JOB:
         if (m_pOwner && GObj_Cast(m_pOwner)->IsPC() == 1)
         {
-            m_pOwner->4E0B20(m_byValue);
+            m_pOwner->SetJobState(m_byValue);
             return 0;
         }
         break;
@@ -241,21 +241,21 @@ int AJStateChanger::Update(float fElapsed)
             GObj_Cast(pOwner)->LeaveWorldReq();
         else if (wRegion)
             GObj_Cast(pOwner)->MoveTo(&dwWorldRegion, wRegion, vPos.x, vPos.y, vPos.z, 2);
-        pOwner->4E0B50(0, 0, 0xFF, 0.0f, 0);
+        pOwner->SetTeleportState(0, 0, 0xFF, 0.0f, 0);
         return 0;
     }
-    case AJ_STATE_PC_4E0C10:
+    case AJ_STATE_PC_BYTE11:
         if (!m_pOwner || GObj_Cast(m_pOwner)->IsPC() != 1)
             return 0;
-        m_pOwner->4E0C10(m_byValue);
+        m_pOwner->SetStateByte11(m_byValue);
         return 0;
-    case AJ_STATE_4E0C60:
+    case AJ_STATE_PC_BYTE13:
     {
         CGObjChar* pOwner = m_pOwner;
         pOwner->ApplyJobEquipMove();
         if (m_byValue)
             BSAssertFail();
-        pOwner->4E0C60(m_byValue);
+        pOwner->SetStateByte13(m_byValue);
         return 0;
     }
     default:

@@ -1657,8 +1657,8 @@ BOOL SiegeFortressItemForge::CheckFinished()
 // sub_61EE00
 void CSiegeFortress::ClearGuildMaps()
 {
-    m_map94.clear();
-    m_map88.clear();
+    m_setOwnerGuild.clear();
+    m_setWarGuild.clear();
 }
 
 // sub_61FA80
@@ -2913,12 +2913,13 @@ void CSiegeFortress::OnOwnerGuildChanged(DWORD dwGuildID)
     CMsg* pList = GameMsg_Alloc(MSG_SIEGE_NOTIFY);
     DWORD dwFortressID2 = AssertedRecord(m_pRecord)->FortressID;
     BYTE byListKind = SIEGE_NOTIFY_GUILD_LIST;
-    BYTE byCount = (BYTE)m_map94.size();
+    BYTE byCount = (BYTE)m_setOwnerGuild.size();
     pList->WriteBytes(&byListKind, 1);
     pList->WriteBytes(&dwFortressID2, 4);
     pList->WriteBytes(&byCount, 1);
-    for (std::map<DWORD, void*>::iterator it = m_map94.begin(); it != m_map94.end(); ++it)
-        pList->WriteBytes(&it->first, 4);
+    for (std::set<DWORD>::iterator it = m_setOwnerGuild.begin(); it != m_setOwnerGuild.end();
+         ++it)
+        pList->WriteBytes(&*it, 4);
     SendToFortressWorld(pList);
 }
 
@@ -3011,9 +3012,10 @@ void CSiegeFortress::WriteGuildListToStream(CByteStream* pStream)
     DWORD dwFortressID = AssertedRecord(m_pRecord)->FortressID;
     pStream->Write<BYTE>(16);
     pStream->Write<DWORD>(dwFortressID);
-    pStream->Write<BYTE>((BYTE)m_map94.size());
-    for (std::map<DWORD, void*>::iterator it = m_map94.begin(); it != m_map94.end(); ++it)
-        pStream->Write<DWORD>(it->first);
+    pStream->Write<BYTE>((BYTE)m_setOwnerGuild.size());
+    for (std::set<DWORD>::iterator it = m_setOwnerGuild.begin(); it != m_setOwnerGuild.end();
+         ++it)
+        pStream->Write<DWORD>(*it);
 }
 
 // sub_620090
@@ -3055,4 +3057,117 @@ int CSiegeFortress::WriteBattleRecordToStream(CGObjPC* pPC, CByteStream* pStream
     pStream->Write<int>(nKillCount);
     pStream->Write<int>(nKilledCount);
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 108
+
+// sub_61CAE0 (fortress in esi; sub_6232C0, sub_62A4xx): Tax of the record (asserted, then read).
+__int64 CSiegeFortressCommon::GetTax()
+{
+    return AssertedRecord(m_pRecord)->Tax;
+}
+
+// sub_61EE70 (__stdcall fortress, flag). The owner is the record's GuildID for bFinal, else its
+// TempGuildID. Without an owner every requesting guild is a war guild. With one (the guild
+// manager asserted; an unknown owner guild asserts and stops) a requesting guild that is the
+// owner or in the owner's alliance joins the owner side, any other the war guilds (an unknown
+// requesting guild asserts and is skipped). Then with a GuildID in the record: bFinal adds the
+// owner to the owner side; else the GuildID goes to the owner side when it equals TempGuildID,
+// to the war guilds otherwise. The request records are asserted (and read).
+void CSiegeFortress::BuildWarGuilds(BOOL bFinal)
+{
+    ClearGuildMaps();                                                       // sub_61EE00
+    DWORD dwOwnerID = bFinal ? (DWORD)AssertedRecord(m_pRecord)->GuildID
+                             : (DWORD)AssertedRecord(m_pRecord)->TempGuildID;
+    if (!dwOwnerID)
+    {
+        for (RequestMap::iterator it = m_mapRequest.begin(); it != m_mapRequest.end(); ++it)
+        {
+            CInstanceSiegeFortressRequest* pRecord = it->second->GetRecord();
+            if (!pRecord)
+                BSAssertFail();
+            m_setWarGuild.insert((DWORD)pRecord->GuildID);                 // sub_48F310
+        }
+        return;
+    }
+    if (!g_pGuildManager)
+        BSAssertFail();
+    CGuild* pOwner = g_pGuildManager->FindGuild(dwOwnerID);                 // sub_411600
+    if (!pOwner)
+    {
+        BSAssertFail();
+        return;
+    }
+    for (RequestMap::iterator it = m_mapRequest.begin(); it != m_mapRequest.end(); ++it)
+    {
+        SiegeFortressRequest* pRequest = it->second;
+        CInstanceSiegeFortressRequest* pRecord = pRequest->GetRecord();
+        if (!pRecord)
+            BSAssertFail();
+        DWORD dwGuildID = (DWORD)pRecord->GuildID;
+        if (!g_pGuildManager)
+            BSAssertFail();
+        CGuild* pGuild = g_pGuildManager->FindGuild(dwGuildID);
+        if (!pGuild)
+        {
+            BSAssertFail();
+            continue;
+        }
+        if (!pRequest->GetRecord())
+            BSAssertFail();
+        if (pOwner->GetID() == (DWORD)pRequest->GetRecord()->GuildID)    // sub_5E4390
+        {
+            m_setOwnerGuild.insert((DWORD)pRequest->GetRecord()->GuildID);
+        }
+        else if (pOwner->GetAllianceIDChecked()
+                 && pGuild->GetAllianceIDChecked() == pOwner->GetAllianceIDChecked())
+        {
+            m_setOwnerGuild.insert((DWORD)pRequest->GetRecord()->GuildID); // sub_61C9F0
+        }
+        else
+        {
+            m_setWarGuild.insert((DWORD)pRequest->GetRecord()->GuildID);
+        }
+    }
+    if (!AssertedRecord(m_pRecord)->GuildID)
+        return;
+    if (bFinal)
+    {
+        m_setOwnerGuild.insert(dwOwnerID);
+        return;
+    }
+    DWORD dwGuildID = (DWORD)AssertedRecord(m_pRecord)->GuildID;
+    if (dwGuildID == (DWORD)AssertedRecord(m_pRecord)->TempGuildID)
+        m_setOwnerGuild.insert((DWORD)AssertedRecord(m_pRecord)->GuildID);
+    else
+        m_setWarGuild.insert((DWORD)AssertedRecord(m_pRecord)->GuildID);
+}
+
+// sub_61F130 (fortress in esi; CSiegeFortressMgr::OnGameWorldsCreated): the guild sets of the
+// final state; with a heart structure (type 1) and a temporal owner: a dead heart (HP 0) or one
+// whose State has bit 0 posts QUERY_SIEGE_TEMP_FINISHED (a failure is logged). Then slot 10 of
+// the fortress world with kind 2 (the game world manager asserted), +0x0C 1, and +0x0C back to
+// 0 when no type 2 structure has its State bit 0 clear. al: that count.
+BYTE CSiegeFortress::OnSiegeServerReady()
+{
+    BuildWarGuilds(TRUE);
+    CGObjSiegeStruct* pHeart = FindStructType1();                          // sub_62A750
+    if (pHeart)
+    {
+        if (AssertedRecord(m_pRecord)->TempGuildID
+            && (!pHeart->GetCurHP() || (pHeart->GetState() & 1))
+            && !PostSiegeFinished(FALSE))
+        {
+            LogPrintf(0x2000000, "Failed Siege Fortress Heart Broken[ApplySiegeFinished]");
+        }
+    }
+    DWORD dwWorld = m_w10;
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    g_pGameWorldMgr->Sub5F7400(dwWorld, 2, 0);
+    BYTE byCount = SetDword0C()->CountType2StructsStateBit0Clear();
+    if (!byCount)
+        m_dw0C = 0;
+    return byCount;
 }

@@ -163,7 +163,7 @@ void StartTeleport(CGObjPC* pPC, AJ_TELEPORT_POINT* pPoint, float fTimer)
 {
     pPC->SaveCurPosAsLastTelPosition();
     pPC->StopMove(pPC->GetMoveAngle(), 1);
-    ((CGObjChar*)pPC)->4E0B50((DWORD)pPoint, 1, 3, fTimer, AJ_TARGET_POINT);
+    ((CGObjChar*)pPC)->SetTeleportState((DWORD)pPoint, 1, 3, fTimer, AJ_TARGET_POINT);
 }
 
 const WORD MSG_TELEPORT_3833_ACK    = 0xB51C;
@@ -1159,7 +1159,7 @@ void CParty::GiveHwanPoints(CGObjChar* pTarget, DWORD dwCount)
             continue;
         DWORD dwMemberWorld = WorldOf(pMember);
         if (WorldOf(pTarget) == dwMemberWorld)
-            pMember->4E4D00((int)dwCount, (int)GObj_Cast(pTarget)->m_dwGameID);
+            pMember->AddHwanCount((int)dwCount, (int)GObj_Cast(pTarget)->m_dwGameID);
     }
 }
 

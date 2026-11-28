@@ -192,7 +192,7 @@ public:
     BOOL ShareKillExp(CGObjChar* pKiller, CGObjChar* pNPC, DWORD dwDamage, WORD* pwCount);
     // sub_5BCF30 (party in eax; target, count pushed; sub_593800): a party that shares the
     // experience (type bit 0, else an assert) gives every living member in the target's world
-    // the Hwan points (CGObjPC::4E4D00 with the target's game ID). eax: a leftover; the only
+    // the Hwan points (CGObjPC::AddHwanCount with the target's game ID). eax: a leftover; the only
     // caller ignores it.
     void GiveHwanPoints(CGObjChar* pTarget, DWORD dwCount);
     // sub_5BCFF0 (party in eax; job, player, vector pushed; sub_5BD180, sub_5BD510): the living

@@ -263,7 +263,7 @@ public:
     // Former free functions (R4b2, CGItem placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
     // sub_4E3760 (item in eax, owner pushed)
-    void 4E3760(CGObj* pOwner);                             // rewrite helper
+    void ApplyEquipToOwner(CGObj* pOwner);                  // rewrite helper
     DWORD Field14C();                                       // rewrite helper
     // sub_4925B0 (type in al, item in ecx): the binding options of the type
     // (CInstanceItem::FindBindingOptions of the record), NULL without one.

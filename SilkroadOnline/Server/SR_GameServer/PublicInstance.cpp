@@ -68,8 +68,8 @@ BOOL CGObjStruct::DetachTeleportByCodeNameAlways(DWORD dwWorldID, const std::str
 
 // sub_605640 (chunk 94)
 CPublicInstance::CPublicInstance()
-    : m_pWorldObj(NULL),
-      m_dw30(0),
+    : m_pWorld(NULL),
+      m_pLayer(NULL),
       m_w34(1),
       m_w36(1)
 {
@@ -102,6 +102,17 @@ CPublicInstance* CPublicInstance::FindLinked(std::string strName)
 
 // ---------------------------------------------------------------------------------------------
 // CPublicInstanceWorldMgr
+
+// 0xD1543C: sub_606A40 is its dynamic initializer.
+CPublicInstanceWorldMgr g_PublicInstanceWorldMgr;
+
+// sub_606A40: the maps are built after 0xD6A9A8 is set; nothing reads them in between.
+CPublicInstanceWorldMgr::CPublicInstanceWorldMgr()
+{
+    if (g_pPublicInstanceWorldMgr)
+        BSAssertFail();
+    g_pPublicInstanceWorldMgr = this;
+}
 
 // sub_606B90 (chunk 94): the binary clears 0xD6A9A8 after the maps; nothing runs in between.
 CPublicInstanceWorldMgr::~CPublicInstanceWorldMgr()

@@ -1091,10 +1091,9 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         *pMsg >> strName;
         GOBJ_POSITION pos;
         DWORD dwWorldLayer = *(const DWORD*)GetWorldID(&pos);
+        CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
         BYTE byResult =
-            GetSingleton_CGameWorldMgr()->Sub5F9A20(&strName, dwWorldLayer, GetJID()) == 1
-                ? 1
-                : 2;
+            pWorldMgr->RunTriggerByCodeName(&strName, dwWorldLayer, GetJID()) == 1 ? 1 : 2;
         pAck->WriteBytes(&byResult, 1);
         pAck->WriteBytes(&wCommand, 2);
         break;

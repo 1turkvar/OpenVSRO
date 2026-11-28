@@ -44,7 +44,8 @@ public:
                             DWORD dwArg4, DWORD dwArg5);                    // 212
     // CGEventDaemon::vf213 (0x611890): back to s_Pool when taken (+0x140), else logged.
     virtual void FreeToPool(CGObj** ppObj);                                 // 213
-    // CGEventDaemon::vf214 (0x611AA0, chunk 108)
+    // CGEventDaemon::vf214 (0x611AA0): the link, the job (unregistered at the manager, then
+    // deleted), the actions (released), the ticks and the scheduler entries go; CGObj's slot.
     virtual void Release();                                                 // 214
     virtual void SetID64(__int64 nID64) {}                                  // 223 0x9371F0
     // 224 0x52DB70 (xor eax, eax: the high DWORD is what edx holds; 0 here)
@@ -111,14 +112,18 @@ C_ASSERT(sizeof(CGEventDaemon) == 0x190);
 // ---------------------------------------------------------------------------------------------
 // CEventDaemonMgr (vftable 0xB02894, 1 slot, 0x10 bytes; the object 0xD6A9AC, its getter
 // sub_4C27B0; formerly CManager_D6A9AC): the event daemons of the registered GM jobs by job
-// name. The destructor (vf00 0x6117E0, body sub_611770: the daemons leave the game (sub_612020),
-// then the map; the global is cleared) and UnregisterJob come with a later chunk.
+// name. The constructor sub_6116F0 / destructor sub_611770 (vf00 0x6117E0) are in
+// EventDaemonMgr.cpp.
 
 class CEventDaemonMgr
 {
 public:
     typedef std::map<std::string, CGEventDaemon*> DaemonMap;
 
+    // sub_6116F0 (the dynamic initializer of the static object 0xD15574): asserted when the
+    // singleton is set already; 0xD6A9AC = this, then the map.
+    CEventDaemonMgr();
+    // sub_611770: RemoveAllDaemons, the map, 0xD6A9AC = NULL.
     virtual ~CEventDaemonMgr();                                             // 0
 
     // CEventDaemonMgr::CheckEventJobValidity (0x612410, manager in eax, job pushed): a job name
@@ -136,9 +141,12 @@ public:
     // asserted, "CEventDaemonMgr::GenerateEventDaemon(): failed to create EventJob! [%s]" and
     // the record goes back to its table.
     static CGObjChar* GenerateEventDaemon(ED_Job* pJob, DWORD dwPlace);
-    // sub_6120D0 (__stdcall manager, name by value; later chunk; formerly
-    // EventDaemonMgr_UnregisterJob): the job of the name is unregistered.
+    // sub_6120D0 (__stdcall manager, name by value; CGEventDaemon::Release, the GM command;
+    // formerly EventDaemonMgr_UnregisterJob): the job of the name leaves the map (find).
     void UnregisterJob(std::string strName);
+    // sub_612020 (manager in eax; the destructor): every daemon of the map leaves the game
+    // (Game_RemoveObject), then the map is emptied.
+    void RemoveAllDaemons();
 
 public:
     DaemonMap           m_mapDaemon;        // +04 by job name

@@ -2021,7 +2021,7 @@ void GameMsg_7C85_MentorExpBuff(CMsg* pMsg)
     pMsg->Read(dwSecond);
     CGObjPC* pPC = GetSingleton_CGame()->FindPCByName(strName.c_str());
     if (pPC)
-        pPC->4E4580(0, dwSecond, dwFirst);
+        pPC->UpdateTrainingCampExpBuff(0, dwSecond, dwFirst);
 }
 
 // sub_4186D0 (0xB11B, packet in eax): {DWORD JID, DWORD object ID, payload} relayed as 0xB11A to
@@ -2205,10 +2205,10 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
                                                                              HIWORD(dwKey6)))
             BSAssertFail();
         pInst5->LinkFloor6(pInst6);
-        if (pInst5->m_pWorldObj)
-            GameWorldInstanceObj_Slot47(pInst5->m_pWorldObj, &dwKey5);
-        if (pInst6->m_pWorldObj)
-            GameWorldInstanceObj_Slot47(pInst6->m_pWorldObj, &dwKey6);
+        if (pInst5->m_pWorld)
+            pInst5->m_pWorld->CheckWorldLayer((const WORD*)&dwKey5);
+        if (pInst6->m_pWorld)
+            pInst6->m_pWorld->CheckWorldLayer((const WORD*)&dwKey6);
         LogPrintf(0, "Chin's tomb gate is now opened!!");
         WORD wNotice = 0xC10;
         pOut->WriteBytes(&wNotice, 2);
@@ -2371,11 +2371,11 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
             BSAssertFail();
             return;
         }
-        if (pTarget->m_pWorldObj)
+        if (pTarget->m_pWorld)
         {
             GetSingleton_CGameWorldMgr()->CreateTeleport("INS_TEMPLE_SETH_TELEPORT", &aGate[0]);
             GetSingleton_CGameWorldMgr()->CreateTeleport("INS_TEMPLE_TELEPORT", &aGate[1]);
-            GameWorldInstanceObj_Slot47(pTarget->m_pWorldObj, &dwTargetKey);
+            pTarget->m_pWorld->CheckWorldLayer((const WORD*)&dwTargetKey);
         }
     }
     else if (byType == 5)
@@ -2640,7 +2640,7 @@ void CGame::Update(float fElapsed)
     {
         m_fFrameElapsed = fFrame - m_fFrameTime;
         UpdateObjects();
-        Game_Update60C610();
+        Caravan::UpdateAll();
         if (g_bDisplayWindowUpdate && g_pDisplayWindowGame)
             DisplayWindowGame_Update(GetSingleton_CDisplayWindowGame());
         m_Timer.Tick((DWORD)(int)(g_fGameUpdateElapsed * 1000.0));

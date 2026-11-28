@@ -129,6 +129,16 @@ struct PC_TRIJOB_BLOCK
     // sub_60E400 (block in eax): for a trader the AbleCount of the safe trade record (asserted)
     // becomes 0 (update group 2); the trijob record is asserted.
     void ClearSafeTradeAbleCount();
+    // Chunk 108 (block in eax unless noted):
+    // sub_60DD90 (amount pushed; CGObjPC::GainTrijobExp): the job exp (a level up below level 7,
+    // the contribution for a thief / hunter, _LogChar 90 / 91). al: 1, 0 for a loss at exp 0.
+    BYTE AddExp(int nAmount);                                               // 0x60DD90
+    // sub_60E890 (block in esi): the safe trade check of a trader: 1, 65 (the able count is used
+    // up) or 0x482D (no safe trade here).
+    WORD CheckSafeTrade();                                                  // 0x60E890
+    // sub_60E800 (NPC in edi; the end of a talk): a trader at an NPC with interaction 12 starts or
+    // ends the safe trade (CheckSafeTrade, the state 0x50 / 0x41 / 0x40), then BackupData.
+    void OnTalkEnd(CGObj* pNPC);                                            // 0x60E800
     // Chunk 80 (block in esi unless noted; the trijob record asserted):
     // sub_60DA10 (string in edi): "None" / "Trader" / "Robber" / "Hunter" by the JobType,
     // "UNKNOWN" for another value.
@@ -770,7 +780,7 @@ public:
     // sub_4E4140
     void PayGold500000();                                   // 0x4E4140
     // GObjPC_TrainingCamp.cpp (sub_4E4410 above)
-    // sub_4E4580: CGObjPC::4E4580 (GameWorldExtern.h).
+    // sub_4E4580: CGObjPC::UpdateTrainingCampExpBuff (GameWorldExtern.h).
     // sub_4E4170
     void Sub4E4170();                                       // 0x4E4170
     // sub_4E41F0
@@ -1034,7 +1044,7 @@ public:
     // sub_4F0E80 (player in eax; sub_4E3BB0), sub_4F14C0 (player in eax; CUsedItemLimit::vf07),
     // sub_4F14D0 (player in eax; CGObjPC::vf394), sub_4F1550 (player in eax; CGObjPC::vf365),
     // sub_4F1560 (player in esi; CGObjPC::vf367) (GObjPC_CharState.cpp). sub_4F0F00 / 0x4F0F20 are
-    // FleaMarket.h's CGObjPC::4F0F00 / CGObjPC::SetField21D4.
+    // FleaMarket.h's CGObjPC::GetAvatarNoticeParam / CGObjPC::SetField21D4.
     void SerializeClientConfig();                           // 0x4F0E80
     // sub_4F0E90 (__thiscall player, team pushed; sub_4F0C90), sub_4F1130 (player in edi, result
     // pushed; sub_58D480) (GObjPC_Cmd.cpp). sub_4F0A00 / sub_4F0C90 / sub_4F10D0 are FleaMarket.h's
@@ -1603,15 +1613,15 @@ public:
     // else see the comment at the definition (SR_ShardManager address).
     const std::string* GetBlock128Name(BOOL* pbFound);      // SM address at the definition
     // sub_4E4580 (player in eax; 0, the second DWORD, the first DWORD of the 0x7C85 packet).
-    void 4E4580(int nKind, DWORD dwValue, DWORD dwDonor);   // SM address at the definition
+    void UpdateTrainingCampExpBuff(int nKind, DWORD dwValue, DWORD dwDonor); // SM address at the definition
     // sub_4E4D00 (player in eax, value in esi, argument pushed; GObjPC_Exp.cpp): the Hwan count
     // (RemainHwanCount) offset by the signed value.
-    void 4E4D00(int nValue, int nArg);                      // SM address at the definition
+    void AddHwanCount(int nValue, int nArg);                // SM address at the definition
     // sub_4F0A00 (player in edi, kind pushed): 1 (after 0x3405 with the end time) while the command
     // source keeps a block time of the kind (0: extra 4, 1: extra 3); the requests are refused then.
     int NotifyIfBlocked(BYTE byKind);                       // 0x4F0A00
     // sub_4F0F00 (player in edx): the DWORD of the 0x30B8 notice (+0x21D4 when set).
-    DWORD 4F0F00();                                         // SM address at the definition
+    DWORD GetAvatarNoticeParam();                           // SM address at the definition
     CMsg* AllocClientMsg(WORD wOpcode);                     // SM address at the definition
     void ChangeGold(__int64 nAmount, int nReason, int n1, int n2); // SM address at the definition
     // SM address at the definition
@@ -1947,7 +1957,7 @@ struct STORAGE_UPDATE;
 // Msg_WriteStorageUpdate (GObjPC_StorageMsg.h).
 
 // GObjPC_Exp.cpp: CGObjPC slot 92 (OffsetExpPoint), slot 420 (GainKillExp; GObjNPC.h's
-// CGObjPC::GainKillExp calls it), sub_4E4D90 and sub_4E4D00 (CGObjPC::4E4D00, declared in
+// CGObjPC::GainKillExp calls it), sub_4E4D90 and sub_4E4D00 (CGObjPC::AddHwanCount, declared in
 // GItemExpendableUse.h).
 
 class CGObjPC;

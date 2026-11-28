@@ -102,6 +102,11 @@ public:
     // game world as 0x34BA {key, BYTE value} (the game world manager asserted). Nothing for an
     // unchanged value. The caller ignores eax.
     void OnMsg34BA(DWORD dwKey, BYTE byValue);
+    // sub_614800 (the dynamic initializer of the static object 0xD155E8): asserted when the
+    // singleton is set already; 0xD6A9B0 = this, then the map (sub_614B50).
+    CManager_D6A9B0();
+    // sub_614870 (the atexit destructor): the map (sub_614E60), then 0xD6A9B0 = NULL.
+    ~CManager_D6A9B0();
 
 public:
     std::map<DWORD, DWORD>  m_map;      // +00 key -> value (0: not written to the stream)

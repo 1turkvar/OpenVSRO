@@ -207,10 +207,8 @@ inline DWORD GameWorld_MakeKey(DWORD dwWorldID, WORD wInstanceID)
 // Chin's tomb (sub_605B10 / sub_605C60) are CGObjStruct::AttachTeleportByCodeName /
 // DetachTeleportByCodeNameAlways (GObjStruct.h).
 
-// The object +0x2C of a public instance; slot 47 (+0xBC) takes the key of the instance.
-class CGameWorldInstanceObj;
-
-void GameWorldInstanceObj_Slot47(CGameWorldInstanceObj* pObj, const DWORD* pdwKey);
+// The world +0x2C of a public instance (CPublicInstance::m_pWorld): its slot 47
+// (CGameWorld::CheckWorldLayer) takes the key of the instance.
 // sub_5F8D40 (code name in ecx, gate pushed; world manager asserted by the caller): the teleport
 // of the gate.
 // CGameWorldMgr::CreateTeleport: GameWorldMgr.h.

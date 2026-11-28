@@ -5,7 +5,8 @@
 #include <map>
 #include <string>
 
-class CGameWorldInstanceObj;
+class CGameWorld;
+class CGameWorldLayer;
 
 // PublicInstance.h: the public instances of the game worlds (PublicInstance.cpp, 0x605640 ..
 // 0x6082E0): CPublicInstance, one instance of a game world, and CPublicInstanceWorldMgr, the
@@ -38,15 +39,16 @@ public:
 public:
     std::string             m_strName;      // +04
     LinkMap                 m_mapLink;      // +20 the linked instances by name
-    CGameWorldInstanceObj*  m_pWorldObj;    // +2C its world object (slot 47 takes the key)
-    DWORD                   m_dw30;         // +30
+    CGameWorld*             m_pWorld;       // +2C its game world (CGameWorldMgr::OnMsg3C15;
+                                            //     slot 47 takes the key)
+    CGameWorldLayer*        m_pLayer;       // +30 its layer (CGameWorldMgr::OnMsg3C15)
     WORD                    m_w34;          // +34 1 (with +0x36: the key of the gate target)
     WORD                    m_w36;          // +36 1
 };
 
 C_ASSERT(FIELD_OFFSET(CPublicInstance, m_mapLink) == 0x20);
 
-C_ASSERT(FIELD_OFFSET(CPublicInstance, m_pWorldObj) == 0x2C);
+C_ASSERT(FIELD_OFFSET(CPublicInstance, m_pWorld) == 0x2C);
 
 C_ASSERT(FIELD_OFFSET(CPublicInstance, m_w34) == 0x34);
 
@@ -63,6 +65,9 @@ public:
     typedef std::map<DWORD, CPublicInstance*> InstanceMap;
     typedef std::map<WORD, WORD> BoundLayerMap;
 
+    // sub_606A40 (the dynamic initializer of the static object 0xD1543C): asserted when the
+    // singleton is set already; 0xD6A9A8 = this, then the two maps.
+    CPublicInstanceWorldMgr();
     // sub_606B90: the two maps, then 0xD6A9A8 = NULL.
     virtual ~CPublicInstanceWorldMgr();                                     // 0
 

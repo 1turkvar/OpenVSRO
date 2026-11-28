@@ -24,6 +24,11 @@
 #include "SR_GameServer/Party.h"
 #include "SR_GameServer/SiegeFortressCommon.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include "SR_GameServer/BoxOffice.h"             // CWicket::EnterInstance
+#include "SR_GameServer/GameWorldContextEX.h"    // GameWorldContextEX::FindInstanceData
+#include "SR_GameServer/GObjRelationMgr.h"       // GameMsg_Alloc
+#include "BSLib/Util/DateTimeUtil.h"           // GM_GetLocalTimestamp
+#include "BSNet/Msg.h"
 
 // DataDrivenGameWorld.cpp: the members of CDataDrivenGameWorld ported so far (chunk 50), and
 // two game server members of CReferenceData linked in this obj.
@@ -786,6 +791,7 @@ void CDataDrivenGameWorld::AddLayerObject(WORD wLayerID, CGObj* pObj)
     LayerObjectMap::iterator it = m_mapLayerObject.find(wLayerID);
     if (it == m_mapLayerObject.end())
     {
+        // BUG(GS-3350): the vector is never deleted (ReleaseLayerObjects only empties it).
         std::vector<CGObj*>* pVector = new std::vector<CGObj*>;
         pVector->push_back(pObj);
         m_mapLayerObject.insert(LayerObjectMap::value_type(wLayerID, pVector));
@@ -802,4 +808,185 @@ void CDataDrivenGameWorld::ReleaseLayerObjects(WORD wLayerID)
         return;
     ReleaseObjects(it->second);
     m_mapLayerObject.erase(it);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 108
+
+// CDataDrivenGameWorld::ctor (0x608370): the base, the map (sub_60ABE0) emptied once more and the
+// parameter defaults; the thief / hunter targets 0.
+CDataDrivenGameWorld::CDataDrivenGameWorld()
+{
+    m_dw3C = 0;
+    m_mapLayerObject.clear();
+    m_fEntryUntouchableTime = 6.0f;
+    m_bPartyMonsterSpawn = 0;
+    m_dwMaxSquadMember = 6;
+    m_strEnterLimit.assign("UNLIMITED", 9);
+    m_ThiefPoint.vPos.x = 0.0f;
+    m_ThiefPoint.vPos.y = 0.0f;
+    m_bLimitParty = 0;
+    m_ThiefPoint.vPos.z = 0.0f;
+    m_bLimitWorldAssigned = 0;
+    m_HunterPoint.vPos.x = 0.0f;
+    m_bLimitJobSuitOn = 0;
+    m_HunterPoint.vPos.y = 0.0f;
+    m_bLimitJobSuitOff = 0;
+    m_HunterPoint.vPos.z = 0.0f;
+    m_byLevelMin = 0;
+    m_byLevelMax = 0xFF;
+    m_byMaxLevelMin = 0;
+    m_byMaxLevelMax = 0xFF;
+    m_dwEntryMax = 0;
+    m_bLimitRiding = 0;
+    m_bLimitNotRiding = 0;
+    m_bLimitCart = 0;
+    m_bLimitNoCart = 0;
+    m_bLimitFreeBattleOn = 0;
+    m_bLimitFreeBattleOff = 0;
+    m_bLimitTemple = 0;
+    m_dwTempleMinimum = 0;
+    m_nTempleRateMerchantHunter = 0;
+    m_nTempleRateThief = 0;
+    m_bLimitStall = 0;
+    m_bLimitTrade = 0;
+    m_bWearTrijobEquip = 0;
+    m_bWearFreeBattleEquip = 0;
+    m_bSiegeDungeon = 0;
+    m_dwCoolTimeGroupID = 0;
+    m_bCoolTime = 0;
+    m_dwCoolTimeSeconds = 0;
+    m_bUserCountingTemple = 0;
+    m_bSpecialTarget = 0;
+    m_ThiefPoint.wRegionID = 0;
+    m_wThiefWorldID = 0;
+    m_HunterPoint.wRegionID = 0;
+    m_bNotifyUniqueSpawn = 0;
+    m_bNoSpawnOverMaxLevel = 0;
+}
+
+// CDataDrivenGameWorld::vf26 (0x60A650; CGameWorld_Normalize_A inherits it). The record's
+// LastEnterTime is compared by year / month and day only; a new day resets EnterCount (dirty
+// group 5; the column setter asserts on a read-only table).
+WORD CDataDrivenGameWorld::CreateEntry(CGObjPC* pPC, DWORD* pdwInstance)
+{
+    if (m_dwEntryMax)
+    {
+        DWORD dwWorldID = *(const WORD*)&m_pRef->ID;
+        CCharInstanceGameWorldData* pData =
+            pPC->m_WorldContext.FindInstanceData((const WORD*)&dwWorldID);     // sub_4844B0
+        if (pData)
+        {
+            TIMESTAMP_STRUCT now;
+            GM_GetLocalTimestamp(&now);
+            const TIMESTAMP_STRUCT& last = pData->LastEnterTime;
+            if (last.day != now.day || last.year != now.year || last.month != now.month)
+            {
+                if (pData->EnterCount)
+                    pData->SetColumn(&CharInstanceGameWorldData::EnterCount, 0);
+            }
+            if ((DWORD)pData->EnterCount >= m_dwEntryMax)
+                return 17;
+        }
+    }
+    if (m_bLimitParty == 1)
+        return CreatePartyEntry(pPC, pdwInstance);
+    return (BYTE)SetDefaultLayer((WORD*)pdwInstance);
+}
+
+// sub_60A7F0 (player in esi; world, result pushed; CreateEntry with ENTER_LIMIT_CONDITION_PARTY):
+// the party master opens a new layer of the world (CGameWorldMgr::CreateInstanceWorld with the
+// parameters {JID, 2, 0, 1, 0, WorldDurationTime, WorldEmptyRemainTime}): 15 on 1, after the
+// entry count of his record went up, 0xB05A {1} to him and 0x300C {0x0C1B, world ID} to the
+// local members; else its result. A member follows the master's world / layer (18 when the
+// master is in another world): the wicket of it (box office slot 6) takes him (slot 9), his
+// entry count up (back down when the wicket refuses); 1 with the layer in *pdwInstance. 2
+// without the party, the reference, the member (asserted), the master or the wicket.
+WORD CDataDrivenGameWorld::CreatePartyEntry(CGObjPC* pPC, DWORD* pdwInstance)
+{
+    DWORD dwJID = pPC->GetJID();
+    CParty* pParty = pPC->m_pParty;
+    if (!pParty)
+        return 2;
+    if (dwJID != pParty->m_dwMasterJID)
+    {
+        if (!pParty->GetMemberByJID(dwJID))
+        {
+            BSAssertFail();
+            return 2;
+        }
+        sPartyMember* pMaster = pParty->GetMemberByJID(pParty->m_dwMasterJID);
+        if (!pMaster)
+            return 2;
+        DWORD dwWorldLayer = pMaster->m_Info.m_dwAngle;
+        // BUG(GS-2193): the master's world is not tested for NULL.
+        WORD wWorldID = (WORD)GetSingleton_CGameWorldMgr()->FindWorld((WORD)dwWorldLayer)
+                            ->GetRefRow()->ID;
+        if (*(const WORD*)&m_pRef->ID != wWorldID)
+            return 18;
+        DWORD dwWorldID = wWorldID;
+        CCharInstanceGameWorldData* pData =
+            pPC->m_WorldContext.FindInstanceData((const WORD*)&dwWorldID);     // sub_4844B0
+        CWicket* pWicket = (CWicket*)GetSingleton_CGameWorldMgr()->Sub5F8F90(&dwWorldLayer);
+        if (!pWicket)
+            return 2;
+        if (pData)
+            pData->SetColumn(&CharInstanceGameWorldData::EnterCount, pData->EnterCount + 1);
+        if (pWicket->EnterInstance(pPC, 0))
+        {
+            *(WORD*)pdwInstance = HIWORD(dwWorldLayer);
+            return 1;
+        }
+        // BUG(GS-3352): the entry count goes back down through the record without the NULL
+        // test of the raise.
+        pData->SetColumn(&CharInstanceGameWorldData::EnterCount, pData->EnterCount - 1);
+        return 2;
+    }
+
+    const RefGameWorld* pRef = m_pRef;
+    if (!pRef)
+        return 2;
+    sGameWorldCreateParam param;
+    param.m_dw0 = dwJID;
+    param.m_b4 = 2;
+    param.m_dw8 = 0;
+    param.m_b12 = 1;
+    param.m_b13 = 0;
+    param.m_dwDuration = (DWORD)pRef->WorldDurationTime;
+    param.m_dwEmptyRemainTime = (DWORD)pRef->WorldEmptyRemainTime;
+    param.m_b24 = 0;
+    WORD wWorldID = *(const WORD*)&pRef->ID;
+    if (wWorldID == 0xFFFF)
+        BSAssertFail();
+    DWORD dwKey = MAKELONG(wWorldID, 1);
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    WORD wResult = g_pGameWorldMgr->CreateInstanceWorld(pPC, &dwKey, &param);
+    if (wResult != 1)
+        return wResult;
+    DWORD dwWorldID = *(const WORD*)&m_pRef->ID;
+    CCharInstanceGameWorldData* pData =
+        pPC->m_WorldContext.FindInstanceData((const WORD*)&dwWorldID);         // sub_4844B0
+    if (pData)
+        pData->SetColumn(&CharInstanceGameWorldData::EnterCount, pData->EnterCount + 1);
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05A);
+    BYTE byOne = 1;
+    pAck->WriteBytes(&byOne, 1);
+    pPC->SendMsgToPeer(pAck);
+    CMsg* pNotice = GameMsg_Alloc(0x300C);
+    WORD wNotice = 0x0C1B;
+    WORD wID = *(const WORD*)&m_pRef->ID;
+    pNotice->WriteBytes(&wNotice, 2);
+    pNotice->WriteBytes(&wID, 2);
+    pParty->BroadcastToLocalMember(pNotice, pPC->GetJID());                 // sub_5BB770
+    return 15;
+}
+
+// sub_60AAE0 (result in eax; CreateEntry without ENTER_LIMIT_CONDITION_PARTY; this unused): a
+// layer 0 becomes 1. al: 1.
+BYTE CDataDrivenGameWorld::SetDefaultLayer(WORD* pwLayer)
+{
+    if (!*pwLayer)
+        *pwLayer = 1;
+    return 1;
 }

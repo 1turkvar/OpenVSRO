@@ -815,7 +815,7 @@ void CGItemExpendable::UsePotion(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
                 *pwResult = 0x18CE;
                 return;
             }
-            static_cast<CGObjPC*>((CGObjChar*)OwnerPC())->4E4D00(5, 0);
+            static_cast<CGObjPC*>((CGObjChar*)OwnerPC())->AddHwanCount(5, 0);
             *pwResult = 1;
             return;
         }
@@ -3222,7 +3222,7 @@ WORD CGItemExpendable::UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, in
     }
 
     GObjChar_Slot300((CGObjChar*)pPC, pPC->PrepareWorldEntry(), 1);
-    ((CGObjChar*)pPC)->4E0B50((DWORD)pTeleport, (BYTE)((nParam1 == 0) + 1), 3,
+    ((CGObjChar*)pPC)->SetTeleportState((DWORD)pTeleport, (BYTE)((nParam1 == 0) + 1), 3,
                     (float)(DWORD)nParam0, byKind);
     GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 11, 4, byKind);
     return 1;
@@ -3281,7 +3281,7 @@ WORD CGItemExpendable::UseResurrectScroll(CGObjPC* pPC, int nParam0, int nParam1
     }
     GObj_Cast(pPC)->SaveCurPosAsLastTelPosition();
     GObjChar_Slot300((CGObjChar*)pPC, pPC->PrepareWorldEntry(), 1);
-    ((CGObjChar*)pPC)->4E0B50(dwTeleport, byState, 3, (float)(DWORD)nParam0,
+    ((CGObjChar*)pPC)->SetTeleportState(dwTeleport, byState, 3, (float)(DWORD)nParam0,
                     dwThiefDen);
     return 1;
 }
@@ -3305,7 +3305,7 @@ WORD CGItemExpendable::UseHwanItem(CGObjChar* pPC, BYTE byValue)
     if (wResult == 1)
     {
         GObjChar_Slot300(pPC, ((CGObjPC*)pPC)->PrepareWorldEntry(), 1);
-        static_cast<CGObjPC*>(pPC)->4E4D00(byValue, 0);
+        static_cast<CGObjPC*>(pPC)->AddHwanCount(byValue, 0);
     }
     return wResult;
 }

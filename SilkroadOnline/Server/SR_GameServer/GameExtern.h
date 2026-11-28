@@ -267,14 +267,13 @@ BOOL OverlappedMsgManager_Create();
 BOOL BattleArenaManager_Initialize(CBattleArenaManager* pMgr);
 
 // sub_5893E0 (skills), sub_829BE0 (security), sub_57FE70 (quests), sub_62E980 (after the game
-// worlds), sub_60C6C0, sub_60C610 (GS80). sub_6157E0: CManager_D6A9B4::Initialize.
+// worlds), sub_60C6C0, sub_60C610 (TrijobMgr.h). sub_6157E0: CManager_D6A9B4::Initialize.
 void SkillSystem_Initialize();
 
 void SecurityManager_Initialize();
 
 // sub_62E980: CSiegeFortressMgr::OnGameWorldsCreated (SiegeFortress.h).
-// GameInit_60C6C0: Caravan.h.
-void Game_Update60C610();
+// GameInit_60C6C0, Caravan::UpdateAll (sub_60C610): TrijobMgr.h.
 
 // The siege fortress manager's vf1 (Initialize): FALSE on failure.
 // CSiegeFortressMgr::Initialize (SiegeFortress.h).

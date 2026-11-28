@@ -23,6 +23,7 @@
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/MainProcess.h"
+#include "NavMesh_new/RegionManagerBody.h"      // IRegionManager::SetMemberCC
 #include "SR_GameServer/InstanceItem.h"
 #include "ServerCommon/ShardDB.h"               // GetSingleton_CShardDB
 #include "ServerCommon/RefDataObj.h"            // RefObjCommon
@@ -2833,4 +2834,49 @@ BOOL CSiegeFortressMgr::Sub635470(DWORD dwGuildID)
             return FALSE;
     }
     return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 108
+
+// sub_62E640 (__cdecl; the zone callback of the region manager while a siege runs; chunk 109).
+// Provided by chunk 109.
+BOOL __cdecl SiegeFortressMgr_ZoneCallback(void* pZone);
+
+// sub_62E980 (manager in eax; CGame start-up after the game worlds). With the shard's siege
+// running (bSiegeRunning 1) and +0x10 still 0: every fortress of this server gets
+// OnSiegeServerReady, +0x10 becomes 1 and the region manager's slot 8 the zone callback
+// sub_62E640. With the siege not running: a fortress of this server with a temporal owner (the
+// record asserted) ends its siege (ApplySiegeFinished); slot 8 gets 0. Otherwise nothing. al: the
+// slot's result, or the flag byte.
+BYTE CSiegeFortressMgr::OnGameWorldsCreated()
+{
+    if (!g_pMainProcess)
+        BSAssertFail();
+    BYTE bySiege = g_pMainProcess->m_ShardInfo.bSiegeRunning;
+    if (bySiege == 1 && !m_dw10)
+    {
+        for (FortressMap::iterator it = m_mapFortress.begin(); it != m_mapFortress.end(); ++it)
+        {
+            CSiegeFortress* pFortress = it->second;
+            if (pFortress->IsOnThisServer())
+                pFortress->OnSiegeServerReady();
+        }
+        m_dw10 = 1;
+        return (BYTE)g_pRegionManager->SetMemberCC(
+            (DWORD)(DWORD_PTR)&SiegeFortressMgr_ZoneCallback);
+    }
+    if (bySiege)
+        return bySiege;
+    for (FortressMap::iterator it = m_mapFortress.begin(); it != m_mapFortress.end(); ++it)
+    {
+        CSiegeFortress* pFortress = it->second;
+        if (!pFortress->IsOnThisServer())
+            continue;
+        if (!pFortress->GetRecord())
+            BSAssertFail();
+        if (pFortress->GetRecord()->TempGuildID)
+            pFortress->ApplySiegeFinished();                                // sub_61F1E0
+    }
+    return (BYTE)g_pRegionManager->SetMemberCC(0);
 }

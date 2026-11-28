@@ -711,6 +711,10 @@ public:
     // a player gets the respawn wait of the match of his world / layer (CFlagWorldMatch::
     // OnMemberResurrect); nothing without one.
     void OnResurrect(CGObj* pObj);
+    // sub_648080 (player in eax, manager in ecx; CGameWorld_Flag::OnPCLeave): a player leaving
+    // the flag world drops the flag (OnPlayerDead, ReleaseFlag) and leaves the team map of the
+    // match of his world / layer (CFlagWorldMatch::RemovePlayer). eax: a leftover (ignored).
+    void OnPlayerLeave(CGObj* pObj);
     // sub_646160 (owner in ebx, caster in esi, manager pushed): the two are enemies in a flag
     // world match: both at the same world / layer, the match of the caster's world / layer
     // exists and one of them is a monster, or both are players of different teams. 1, else 0.

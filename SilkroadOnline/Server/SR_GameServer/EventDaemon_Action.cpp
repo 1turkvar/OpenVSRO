@@ -7,6 +7,10 @@
 #include <vector>
 
 #include "BSLib/BSDebug.h"
+#include "BSNet/IBSNet.h"
+#include "BSNet/Msg.h"
+#include "BSNet/NetEngineLog.h"                 // the CLAMP log
+#include "Common/Framework/MassiveMsg.h"        // g_pBSNet
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "NavMesh_new/RegionManagerBody.h"      // IRegionManager
 #include "ServerCommon/InstanceRecords.h"       // CInstanceItem
@@ -442,6 +446,185 @@ int CEDA_ObjSpawner::SpawnItem(const ED_POS* pPos, const RefObjCommon* pRef, WOR
         if (!g_pShardDB)
             BSAssertFail();
         DBTable_ReleaseRecord(g_pShardDB->GetTable(4), pRecord);       // sub_972210
+        return 0;
+    }
+    if (!pItem->DropToGround(*(DWORD*)GetDaemon()->GetWorldID(&pos), 0, 0, pPos->wRegion,
+                             pPos->x, pPos->y, pPos->z, 6))
+    {
+        GetSingleton_CGame()->RemoveObject(GObj_Cast(pItem));
+        return 0;
+    }
+    return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 108
+
+// CEDA_MessageShower::vf03 (0x60EC90): the text (dwTick - 1) % count (signed) of the
+// description goes to every player as 0x300C {0x0C0B, text}. Without texts: asserted, nothing.
+// The binary returns the release's eax.
+int CEDA_MessageShower::vf03(DWORD dwTick, DWORD dwTickCount)
+{
+    EDA_ShowMsg* pShow = (EDA_ShowMsg*)m_dwParam2;
+    int nCount = (int)pShow->m_vecText.size();
+    if (nCount <= 0)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    int nIndex = ((int)dwTick - 1) % nCount;
+    const std::string& strText = pShow->m_vecText.at(nIndex);
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x300C);
+    WORD wNotice = 0x0C0B;
+    pMsg->WriteBytes(&wNotice, 2);
+    *pMsg << strText.c_str();                                            // CMsg::WriteString
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    g_pGameWorldMgr->Broadcast(pMsg);
+    // BUG(GS-2210): the broadcast released the packet already (0x60ED70).
+    return g_pBSNet->ReleaseMsg(pMsg);
+}
+
+// CEDA_ObjSpawner::vf03 (0x60EDD0): by the kind of the spawn description; another kind is
+// asserted. The binary returns the callee's / the assert's eax (no caller reads it).
+int CEDA_ObjSpawner::vf03(DWORD dwTick, DWORD dwTickCount)
+{
+    switch (GetSpawnData()->m_byKind)
+    {
+    case 0:
+        SpawnMonsters((int)dwTick, (int)dwTickCount);                      // sub_60F070
+        break;
+    case 1:
+        SpawnItems();                                                       // sub_60F710
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    return 0;
+}
+
+// sub_60F710 (__stdcall action; vf03 kind 1). The count m_by19 is clamped to 1 .. 100 in the
+// description first; an equipment item (TypeID item 3-1 with TID2 1) gets m_by280 as its plus
+// (clamped to 1 .. 8, stored back) and the flags m_by284, another item the stack m_w282
+// (clamped to 1 .. MaxStack, stored back; a MaxStack of 0 logs the CLAMP line 536 and takes 1).
+// Nothing for a missing reference, a Bionic object or one that is no item.
+void CEDA_ObjSpawner::SpawnItems()
+{
+    EDA_SpawnGObj* pSpawn = GetSpawnData();
+    if (pSpawn->m_byKind != 1)
+        BSAssertFail();
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    const RefObjItem* pRef = reinterpret_cast<const RefObjItem*>(
+        ((CReferenceData*)g_pGameReferenceData)->FindRefObj((int)pSpawn->m_dw27C));
+    if (!pRef)
+        return;
+    WORD wTypeID = pRef->TypeID;
+    if ((wTypeID & 2) || (wTypeID & 0x1C) != 0x0C)
+        return;
+    BYTE byCount = pSpawn->m_by19;
+    if (byCount < 1)
+        byCount = 1;
+    else if (byCount >= 100)
+        byCount = 100;
+    pSpawn->m_by19 = byCount;
+    wTypeID = pRef->TypeID;
+    if (!(wTypeID & 2) && (wTypeID & 0x1C) == 0x0C && (wTypeID & 0x60) == 0x20)
+    {
+        BYTE byPlus = pSpawn->m_by280;
+        if (byPlus < 1)
+            byPlus = 1;
+        else if (byPlus >= 8)
+            byPlus = 8;
+        pSpawn->m_by280 = byPlus;
+        if (!byCount)
+            return;
+        for (int i = 0; i < (int)pSpawn->m_by19; ++i)
+        {
+            SpawnEquipItem(&pSpawn->m_Pos, (const RefObjCommon*)pRef, pSpawn->m_by280,
+                           pSpawn->m_by284);
+        }
+        return;
+    }
+    WORD wMaxStack = (WORD)pRef->MaxStack;
+    if (wMaxStack < 1)
+    {
+        NetEngineLog(0x2000001,
+                     "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d",
+                     1.0, (double)(int)wMaxStack,
+                     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\"
+                     "EventDaemon_Action.cpp",
+                     536);
+        pSpawn->m_w282 = 1;
+    }
+    WORD wStack = pSpawn->m_w282;
+    if (wStack < 1)
+        wStack = 1;
+    else if (wStack >= (WORD)pRef->MaxStack)
+        wStack = (WORD)pRef->MaxStack;
+    pSpawn->m_w282 = wStack;
+    if (!pSpawn->m_by19)
+        return;
+    for (int i = 0; i < (int)pSpawn->m_by19; ++i)
+        SpawnItem(&pSpawn->m_Pos, (const RefObjCommon*)pRef, pSpawn->m_w282);
+}
+
+// sub_60F8A0 (plus in cl, reference in edx; action, position, flags pushed; sub_60F710): an
+// equipment item of the reference (a new record of instance table 4: the plus, no variance and
+// magic parameters, the durability the reference's lower bound truncated) dropped at the
+// position in the daemon's world. Flag 1 rolls the variance (CInstanceItem::InitVariance), flag
+// 2 adds MATTR_NOT_REPARABLE (level 1, its random value) as the only magic parameter. 1, or 0
+// on failure (the record released, or the item removed when it does not drop).
+// BUG(GS-3353): without MATTR_NOT_REPARABLE or its level 1 the new record is not released.
+int CEDA_ObjSpawner::SpawnEquipItem(const ED_POS* pPos, const RefObjCommon* pRef, BYTE byPlus,
+                                    BYTE byFlags)
+{
+    if (!g_pShardDB)
+        BSAssertFail();
+    CInstanceItem* pRecord = (CInstanceItem*)DBTable_CreateBoundHelper(g_pShardDB->GetTable(4));
+    pRecord->InitData();
+    const CDBTableInfo& info = CInstanceItem::s_TableInfo;
+    DBRecord_SetColumn(pRecord, info, pRecord->RefItemID, pRef->ID, 0);
+    DBRecord_SetColumn(pRecord, info, pRecord->OptLevel, byPlus, 3);
+    DBRecord_SetColumn(pRecord, info, pRecord->Variance, 0, 4);
+    DBRecord_SetColumn(pRecord, info, pRecord->MagParamNum, 0, 5);
+    int nDur = (int)reinterpret_cast<const RefObjItem*>(pRef)->Dur.L;
+    DBRecord_SetColumn(pRecord, info, pRecord->Data, nDur, 2);
+    if (byFlags & 1)
+    {
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        pRecord->InitVariance();                                            // sub_6BEA80
+    }
+    if (byFlags & 2)
+    {
+        std::string strName("MATTR_NOT_REPARABLE", 0x13);
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        RefMagicOptTables& magicOpt = ((CReferenceData*)g_pGameReferenceData)->m_MagicOpt;
+        RefMagicOptGroupByName* pGroup = magicOpt.FindMagicOptByCodeName(strName);
+        if (!pGroup)
+            return 0;
+        RefMagicOptLevel* pLevel = MagOptEachLevel_FindByID(pGroup, 1);    // sub_492730
+        if (!pLevel)
+            return 0;
+        DWORD dwValue = pLevel->pDesc->Random();
+        __int64 nParam = (__int64)(((unsigned __int64)dwValue << 32) | pLevel->ID);
+        DBRecord_SetColumn(pRecord, info, pRecord->MagParam[0], nParam, 5);
+        DBRecord_SetColumn(pRecord, info, pRecord->MagParamNum, 1, 5);
+    }
+    if (!g_pGObjFactory)
+        BSAssertFail();
+    GOBJ_POSITION pos;
+    CGItem* pItem = g_pGObjFactory->CreateItem(pRecord, *(DWORD*)GetDaemon()->GetWorldID(&pos),
+                                               0, 0, 1);
+    if (!pItem)
+    {
+        if (!g_pShardDB)
+            BSAssertFail();
+        DBTable_ReleaseRecord(g_pShardDB->GetTable(4), pRecord);           // sub_972210
         return 0;
     }
     if (!pItem->DropToGround(*(DWORD*)GetDaemon()->GetWorldID(&pos), 0, 0, pPos->wRegion,

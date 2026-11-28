@@ -83,8 +83,10 @@ public:
     // when a fortress has a structure on the spot whose state (slot 405) is not 0, else 0.
     int HasActiveStruct(DWORD dwSpotID);
 
-    // sub_62E980 (manager in eax; chunk 108): after the game worlds are created.
-    void OnGameWorldsCreated();
+    // sub_62E980 (manager in eax; CGame start-up): after the game worlds are created, the
+    // fortresses of this server take the siege state of the shard (see the definition). al:
+    // the region manager's slot 8 result or the flag.
+    BYTE OnGameWorldsCreated();
     // sub_6351F0 (manager in eax): a server cord closed.
     void OnServerClosed();
     // sub_631FE0 (ID in eax, BYTE in bl, manager pushed; the 0x3542 notice): the record's

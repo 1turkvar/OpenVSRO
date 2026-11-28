@@ -16,15 +16,19 @@ class CGObj;
 // (CDataDrivenGameWorld, vftable 0xB01CDC, 58 slots; CGameWorld_Normalize_A 0xB01DCC derives
 // from it). Slot 55 (LoadParams) reads the parameters; the entry checks (slots 20, 21, 27, 54),
 // the spawn rules (slots 6, 53) and the return points (slot 50) follow them. The constructor
-// 0x608370 and the members of slots 14, 16 and 26 come with chunks 107 / 108.
+// 0x608370 sets the parameter defaults.
 
 class CDataDrivenGameWorld : public CGameWorld
 {
 public:
-    // The monsters a layer spawned (by layer ID); the vectors are owned elsewhere (chunk 108).
+    // The objects a layer spawned (by layer ID). The vectors come from operator new in
+    // AddLayerObject and are never deleted (BUG(GS-3350)): ReleaseLayerObjects empties them
+    // and drops them with their map entries, the destructor only frees the map.
     typedef std::map<WORD, std::vector<CGObj*>*> LayerObjectMap;
 
-    // CDataDrivenGameWorld::ctor (0x608370, chunk 108).
+    // CDataDrivenGameWorld::ctor (0x608370): the base, the map (cleared once more), the
+    // defaults of the parameters (6.0 s untouchable, 6 squad members, "UNLIMITED", the level
+    // maxima 0xFF), everything else 0.
     CDataDrivenGameWorld();
     // CDataDrivenGameWorld::dtor (0x6085A0; slot 0 the scalar deleting 0x608530): the string,
     // the map, then the base.
@@ -62,7 +66,10 @@ public:
     // CDataDrivenGameWorld::vf21 (0x60A230): slot 20 with layer 0 is 1; else FALSE with 0x18F5
     // in the low WORD of *pdwResult.
     virtual BOOL CanEnter(CGObjPC* pPC, DWORD* pdwResult);                          // 21
-    // CDataDrivenGameWorld::vf26 (0x60A650, chunk 108).
+    // CDataDrivenGameWorld::vf26 (0x60A650): with ENTER_LIMIT_CONDITION_ENTRY_MAXIMUM_NUM the
+    // entry count of the player's record of the world (reset on a new day) must be below it
+    // (17 otherwise); then CreatePartyEntry with ENTER_LIMIT_CONDITION_PARTY, else
+    // SetDefaultLayer (1).
     virtual WORD CreateEntry(CGObjPC* pPC, DWORD* pdwInstance);                     // 26
     // CDataDrivenGameWorld::vf27 (0x60A5B0): the instance record the player entered last: 3
     // without one or when its layer is gone / not that instance; 1 with the layer in the low
@@ -118,6 +125,11 @@ public:
     // sub_60A370 (world in eax, layer pushed; slot 17): the same for one layer (its map entry
     // erased).
     void ReleaseLayerObjects(WORD wLayerID);
+    // sub_60A7F0 (player in esi; world, result pushed; slot 26): the party entry; see the
+    // definition. 1, 15 (a new layer requested), 18, 2 or CreateInstanceWorld's result.
+    WORD CreatePartyEntry(CGObjPC* pPC, DWORD* pdwInstance);
+    // sub_60AAE0 (result in eax; slot 26; this unused): layer 0 becomes 1; al 1.
+    static BYTE SetDefaultLayer(WORD* pwLayer);
 
 public:
     LayerObjectMap  m_mapLayerObject;               // +4C sub_60ABE0 (ctor), sub_608550 (dtor)

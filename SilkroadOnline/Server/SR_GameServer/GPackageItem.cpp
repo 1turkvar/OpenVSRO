@@ -46,6 +46,26 @@
 #include "SR_GameServer/ShopAppFactory.h"       // SpecialItemSet_Contains
 #include "SR_GameServer/Transaction.h"          // GetSingleton_CLogBuilder
 
+// 0xD6A9B0 (set by the constructor, cleared by the destructor).
+CManager_D6A9B0* g_pManager_D6A9B0 = NULL;
+
+// 0xD155E8: sub_614800 is its dynamic initializer, sub_614870 its destructor.
+CManager_D6A9B0 g_Manager_D6A9B0;
+
+// sub_614800: the map is built after 0xD6A9B0 is set; nothing reads it in between.
+CManager_D6A9B0::CManager_D6A9B0()
+{
+    if (g_pManager_D6A9B0)
+        BSAssertFail();
+    g_pManager_D6A9B0 = this;
+}
+
+// sub_614870: the binary clears 0xD6A9B0 after the map; nothing runs in between.
+CManager_D6A9B0::~CManager_D6A9B0()
+{
+    g_pManager_D6A9B0 = NULL;
+}
+
 // sub_6149E0
 void CManager_D6A9B0::WriteToPCDataStream()
 {
@@ -1408,4 +1428,54 @@ int CGShopAppGroup::SendStockInfo(CGObjPC* pPC)
     }
     pPC->SendMsgToPeer(pMsg);
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The shop groups and factories: construction (chunk 108; the shared classes CShopApp /
+// CShopAppGroup of ServerCommon\ShopApp.h have these bodies in this file's range)
+
+// sub_616760 (shop in eax; CShopAppGroup::HasRefItem / HasGoodsOfKey): the number of tabs of the
+// goods list (0 for an empty vector). The callers read ax.
+WORD CShopApp::GetTabCount() const
+{
+    if (m_pGoods->empty())
+        return 0;
+    return (WORD)m_pGoods->size();
+}
+
+// sub_616800 (__stdcall)
+CShopAppGroup::CShopAppGroup()
+    : m_pRef(NULL)
+{
+}
+
+// Slot 0 of the base (sub_5ECF80, the folded "assert, return 0" body CGameWorld shares).
+CShopApp* CShopAppGroup::CreateShopApp()
+{
+    BSAssertFail();
+    return NULL;
+}
+
+// sub_6169A0 (the first step of the dynamic initializer sub_619B10 of 0xD15604): the vftable
+// and the map.
+CShopAppFactory::CShopAppFactory()
+{
+}
+
+// CShopAppFactory::vf01 (0x616A60)
+CShopAppGroup* CShopAppFactory::CreateShopAppGroup()
+{
+    return new CShopAppGroup;
+}
+
+// CGShopAppGroup::ctor (0x616C40)
+CGShopAppGroup::CGShopAppGroup()
+    : m_pNPC(NULL)
+{
+}
+
+// CGShopFactory::vf01 (0x616D10)
+CShopAppGroup* CGShopFactory::CreateShopAppGroup()
+{
+    return new CGShopAppGroup;
 }

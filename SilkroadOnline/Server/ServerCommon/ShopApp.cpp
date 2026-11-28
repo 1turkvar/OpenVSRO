@@ -7,6 +7,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataObj.h"             // RefObjCommon::TypeID
 #include "ServerCommon/RefDataShop.h"
 #include "ServerCommon/ReferenceData.h"
 #include "ServerCommon/ShardDB.h"
@@ -248,4 +249,107 @@ ShopGoods* CShopDataModel::GetGoods(CShopApp* pShop)
     }
     m_mapGoods.insert(std::make_pair(pShop->m_pRefShop->ID, pGoods));
     return pGoods;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CShopAppGroup: the goods lookups (chunk 108)
+
+namespace
+{
+
+const char s_szShopAppFile[] =
+    "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\ServerCommon\\ShopApp.cpp";
+
+// The tab vector of the shop at the index; a NULL tab asserts in the dialog (line nLine) and
+// is used anyway.
+ShopTabGoods* GetCheckedTab(CShopApp* pShop, WORD wTab, int nLine)
+{
+    ShopGoods& goods = *pShop->m_pGoods;
+    ShopTabGoods* pTab = NULL;
+    if (!goods.empty() && wTab < (WORD)goods.size())
+        pTab = goods.at(wTab);
+    if (!pTab && !BSAssertDialog(nLine, s_szShopAppFile, "pvec_PackageItem"))
+        DebugBreak();
+    return pTab;
+}
+
+// One TypeID field of the key: 0 matches every value.
+inline BOOL TypeIDFieldMatches(WORD wKeyField, WORD wField)
+{
+    return !wKeyField || wKeyField == wField;
+}
+
+}  // namespace
+
+// sub_867660 (group in eax, RefItemID in ebx). The tabs are counted with GetTabCount (WORD).
+BOOL CShopAppGroup::HasRefItem(DWORD dwRefItemID)
+{
+    for (std::vector<CShopApp*>::iterator it = m_vecShopApp.begin(); it != m_vecShopApp.end();
+         ++it)
+    {
+        CShopApp* pShop = *it;
+        for (WORD wTab = 0; wTab < pShop->GetTabCount(); ++wTab)
+        {
+            ShopTabGoods* pTab = GetCheckedTab(pShop, wTab, 343);
+            for (ShopTabGoods::iterator itItem = pTab->begin(); itItem != pTab->end(); ++itItem)
+            {
+                CPackageItem* pPackageItem = *itItem;
+                if (!pPackageItem)
+                    continue;
+                const std::vector<RefScrapOfPackageItem*>& vecScrap =
+                    pPackageItem->m_pRef->m_vecAssignedScrapOfPackageItems;
+                for (std::vector<RefScrapOfPackageItem*>::const_iterator itScrap =
+                         vecScrap.begin();
+                     itScrap != vecScrap.end(); ++itScrap)
+                {
+                    if ((*itScrap)->RefItemID == dwRefItemID)
+                        return TRUE;
+                }
+            }
+        }
+    }
+    return FALSE;
+}
+
+// sub_867850 (group in eax, key pushed): the WORD at the key is a TypeID mask (TID1 bits 2-4,
+// TID2 5-6, TID3 7-10, TID4 11-15; a 0 field matches every value) compared with the TypeID of
+// the reference object of each scrap item.
+BOOL CShopAppGroup::HasGoodsOfKey(const DWORD* pdwKey)
+{
+    for (std::vector<CShopApp*>::iterator it = m_vecShopApp.begin(); it != m_vecShopApp.end();
+         ++it)
+    {
+        CShopApp* pShop = *it;
+        for (WORD wTab = 0; wTab < pShop->GetTabCount(); ++wTab)
+        {
+            ShopTabGoods* pTab = GetCheckedTab(pShop, wTab, 387);
+            for (ShopTabGoods::iterator itItem = pTab->begin(); itItem != pTab->end(); ++itItem)
+            {
+                CPackageItem* pPackageItem = *itItem;
+                if (!pPackageItem)
+                    continue;
+                const std::vector<RefScrapOfPackageItem*>& vecScrap =
+                    pPackageItem->m_pRef->m_vecAssignedScrapOfPackageItems;
+                DWORD dwCount = (DWORD)vecScrap.size();
+                if (!dwCount)
+                    continue;
+                WORD wKey = *(const WORD*)pdwKey;
+                for (DWORD i = 0; i < dwCount; ++i)
+                {
+                    WORD wTypeID = vecScrap.at(i)->m_pRefObjItem->TypeID;
+                    if (TypeIDFieldMatches((WORD)(((BYTE)wKey >> 2) & 7),
+                                           (WORD)(((BYTE)wTypeID >> 2) & 7))
+                        && TypeIDFieldMatches((WORD)(((BYTE)wKey >> 5) & 3),
+                                              (WORD)(((BYTE)wTypeID >> 5) & 3))
+                        && TypeIDFieldMatches((WORD)((wKey >> 7) & 0x0F),
+                                              (WORD)((wTypeID >> 7) & 0x0F))
+                        && TypeIDFieldMatches((WORD)(wKey >> 11), (WORD)(wTypeID >> 11)))
+                    {
+                        return TRUE;
+                    }
+                }
+            }
+        }
+    }
+    return FALSE;
 }

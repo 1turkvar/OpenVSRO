@@ -9,7 +9,7 @@ class CGObjChar;
 
 // GObjPCState.h: the bytes of the state block of a player (PC_STATE_BLOCK, CGObj +0x30) and
 // the free helpers of the CGObjPC bodies of GObjPC_State.cpp / GObjPC_Life.cpp / GObjPC_World.cpp.
-// The setters CGObjChar::4E0B20 / 4E0B50 / 4E0C10 / 4E0C60 are declared in GameServerExtern.h.
+// The setters CGObjChar::SetJobState / SetTeleportState / SetStateByte11 / SetStateByte13 are declared in GObjChar.h.
 
 enum PC_STATE_BYTE
 {

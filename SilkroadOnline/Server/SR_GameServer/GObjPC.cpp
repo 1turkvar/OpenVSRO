@@ -2580,7 +2580,7 @@ int CGObjPC::ReleaseCmdSource(BYTE byReason)
         byState = 3;
     else
         byState = 5;
-    4E0C10(byState);
+    SetStateByte11(byState);
     m_pCmdSource->Unregister();
     return 1;
 }
@@ -2788,7 +2788,7 @@ int CGObjPC::OnTownGuardCreated()
         return 0;
     }
     m_SkillBlock.EngagePassiveSkills();
-    4E0C10(1);
+    SetStateByte11(1);
     m_pCmdSource->Register();
     SendCharStats();
     if (IsGM())
@@ -2898,7 +2898,7 @@ int CGObjPC::OnTownGuardCreated()
                         pBuffMsg->WriteBytes(&pBuffRec->DonorCharID, 4);
                         pBuffMsg->WriteBytes(&pBuffRec->RemainBuffPoint, 4);
                         if (nLeft <= 0)
-                            4E4580(5, 0, pBuff->m_pRecord->DonorCharID);
+                            UpdateTrainingCampExpBuff(5, 0, pBuff->m_pRecord->DonorCharID);
                         if (nCount == ++nWritten)
                             break;
                     }
@@ -2978,7 +2978,7 @@ int CGObjPC::OnTownGuardCreated()
 
 // sub_4E0B20 (value in bl, player in esi; AJStateChanger::vf02, CGObjPC::vf171, sub_4E1120,
 // sub_4E9C40): the job state (byte 0x0F); the COS follow (kind 1) when it changes.
-void CGObjChar::4E0B20(BYTE byValue)
+void CGObjChar::SetJobState(BYTE byValue)
 {
     CGObjPC* pPC = AsPC(this);
     if (byValue == pPC->GetJobState())
@@ -2991,7 +2991,7 @@ void CGObjChar::4E0B20(BYTE byValue)
 // pushed): the teleport state (byte 0x10) changes and the state message (kind 11) goes out;
 // with a state below 4 a teleport job runs after the delay (at least 0.1 s). With the state
 // already set, target data of kind 5 (AJ_TARGET_POINT) is freed.
-void CGObjChar::4E0B50(DWORD dwData, BYTE b2, BYTE b3, float f, DWORD dw)
+void CGObjChar::SetTeleportState(DWORD dwData, BYTE b2, BYTE b3, float f, DWORD dw)
 {
     CGObjPC* pPC = AsPC(this);
     void* pTarget = (void*)dwData;
@@ -3021,7 +3021,7 @@ void CGObjChar::4E0B50(DWORD dwData, BYTE b2, BYTE b3, float f, DWORD dw)
 
 // sub_4E0C10 (player in eax, value in cl; AJStateChanger::vf02, CGObjPC::vf391, sub_4E0050,
 // sub_50EF70): byte 0x11.
-void CGObjChar::4E0C10(BYTE byValue)
+void CGObjChar::SetStateByte11(BYTE byValue)
 {
     BYTE* pState = m_pLifeState;
     if (pState[PC_STATE_11] != byValue)
@@ -3045,7 +3045,7 @@ void CGObjPC::SetStateByte12(BYTE byValue)
 // vf386, sub_4E1DF0, sub_51B7B0, sub_524950): byte 0x13. Set: a job of type 14 for 10 s.
 // Cleared: the storage update is reset and a running job of type 14 is removed with the
 // 0x3042 notice (game ID, the job's target byte) to the region.
-void CGObjChar::4E0C60(BYTE byValue)
+void CGObjChar::SetStateByte13(BYTE byValue)
 {
     CGObjPC* pPC = AsPC(this);
     if (byValue == pPC->m_pLifeState[PC_STATE_13])
@@ -3054,7 +3054,7 @@ void CGObjChar::4E0C60(BYTE byValue)
     {
         AJStateChanger* pJob = AJStateChanger::New(pPC);
         pJob->m_fTimer = 10.0f;
-        pJob->m_byType = AJ_STATE_4E0C60;
+        pJob->m_byType = AJ_STATE_PC_BYTE13;
         pJob->m_byValue = 0;
         pJob->m_nTarget = 0;
         pJob->m_pTarget = NULL;
@@ -3064,12 +3064,12 @@ void CGObjChar::4E0C60(BYTE byValue)
     }
 
     pPC->m_StorageUpdate.Reset();
-    AJStateChanger* pJob = (AJStateChanger*)pPC->m_AsyncJobMgr.FindJob(AJ_STATE_4E0C60);
+    AJStateChanger* pJob = (AJStateChanger*)pPC->m_AsyncJobMgr.FindJob(AJ_STATE_PC_BYTE13);
     if (pJob && pJob->m_fTimer > 0.0f)
     {
         CMsg* pMsg = GameMsg_Alloc(0x3042);
         BYTE byTarget = (BYTE)pJob->m_nTarget;
-        pPC->m_AsyncJobMgr.RemoveJob(AJ_STATE_4E0C60, AJ_STATE_4E0C60, 0);
+        pPC->m_AsyncJobMgr.RemoveJob(AJ_STATE_PC_BYTE13, AJ_STATE_PC_BYTE13, 0);
         pMsg->WriteBytes(4, &pPC->m_dwGameID);
         pMsg->WriteBytes(1, &byTarget);
         CGObj::SendToRegion(pPC, pMsg);
@@ -3085,7 +3085,7 @@ void CGObjPC::StartState13Job(void* pTarget)
         return;
     AJStateChanger* pJob = AJStateChanger::New(this);
     pJob->m_fTimer = 10.0f;
-    pJob->m_byType = AJ_STATE_4E0C60;
+    pJob->m_byType = AJ_STATE_PC_BYTE13;
     pJob->m_byValue = 0;
     pJob->m_nTarget = 2;
     pJob->m_pTarget = pTarget;
@@ -3248,16 +3248,16 @@ void CGObjPC::InitStates()
         }
     }
 
-    4E0B20(4);
+    SetJobState(4);
     CGItem* pSuit = m_Inventory.GetItem(8);
     if (!pSuit || !GObj_Cast(pSuit)->IsJobSuit())
         return;
     if (GObj_Cast(pSuit)->IsTraderSuit())
-        4E0B20(1);
+        SetJobState(1);
     else if (GObj_Cast(pSuit)->IsJobSuitType2())
-        4E0B20(2);
+        SetJobState(2);
     else if (GObj_Cast(pSuit)->IsJobSuitType3())
-        4E0B20(3);
+        SetJobState(3);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3434,7 +3434,7 @@ void CGObjPC::OnAttacked(CGObjChar* pAttacker)
     {
         SetStateByte0D(1);
         if (m_pLifeState[PC_STATE_13])
-            4E0C60(0);
+            SetStateByte13(0);
     }
     if (pAttacker && m_pLifeState[PC_STATE_PK] == 1 && pAttacker->IsPC())
         RefreshPartner(this, pAttacker->m_dwGameID);
@@ -3732,7 +3732,7 @@ void CGObjPC::OffsetTrijobExp(int nAmount)
         nAmount = (int)(fRate * nAmount);
     }
     void* pBlock = &m_Trijob;
-    if (TrijobBlock_OffsetExp(pBlock, nAmount))
+    if (m_Trijob.AddExp(nAmount))
     {
         CMsg* pMsg = AllocMsgForPeer(0x30E6);
         DWORD dwExp = TrijobBlock_GetExp(pBlock);
@@ -3849,7 +3849,7 @@ void CGObjPC::OnDamageDealt(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
         OnAttackPC(pTarget, 1);
     SetStateByte0D(1);
     if (m_pLifeState[PC_STATE_13])
-        4E0C60(0);
+        SetStateByte13(0);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -4503,7 +4503,7 @@ void CGObjPC::PostInitialize()
 // CGItemEquip::DetachAbilityByItemOptLevel): an equipment item the player may wear (a devil
 // spirit also needs the plus bonus 1) puts its stats and the abilities 1 / 2 / 3 onto him; a
 // weapon refreshes the ranges, an armour the speed.
-void CGItem::4E3760(CGObj* pOwner)
+void CGItem::ApplyEquipToOwner(CGObj* pOwner)
 {
     CGObjPC* pPC = static_cast<CGObjPC*>(pOwner);
     if (!this)
@@ -4781,7 +4781,7 @@ void CGObjPC::Sub4E4410(BYTE byKind)
 // sub_4E4580 (player in eax; kind, value, donor pushed; CGObjPC::vf391, sub_4E4170, the 0x7C85
 // packet): the manager handles the buff of the donor (sub_5E1E50); when it did, 0xB483 with the
 // kind, 1, its result, the donor and the value.
-void CGObjPC::4E4580(int nKind, DWORD dwValue, DWORD dwDonor)
+void CGObjPC::UpdateTrainingCampExpBuff(int nKind, DWORD dwValue, DWORD dwDonor)
 {
     DWORD dwResult = 0;
     if (!g_pTrainingCampManager)
@@ -4814,7 +4814,7 @@ void CGObjPC::Sub4E4170()
     {
         TrainingCampMemberBuffData* pBuff = pMember->FindDonorBuff();
         if (pBuff)
-            4E4580(8, 0, pBuff->m_pRecord->DonorCharID);
+            UpdateTrainingCampExpBuff(8, 0, pBuff->m_pRecord->DonorCharID);
     }
 }
 
@@ -5160,7 +5160,7 @@ int CGObjPC::CompareMyAndGuildMaster()
 
 // sub_4E4D00: the Hwan count (RemainHwanCount 0 .. 5) offset by nValue (a gain not while the
 // body mode is 1), then the stat update 4 (sub_4E3FB0) with nArg.
-void CGObjPC::4E4D00(int nValue, int nArg)
+void CGObjPC::AddHwanCount(int nValue, int nArg)
 {
     CGObjChar* pChar = this;
     CGObjPC* pPC = static_cast<CGObjPC*>(pChar);
@@ -5677,7 +5677,7 @@ void CGObjPC::WriteStateToStream(CByteStream* pStream, int nMode)
             if (m_pLifeState[6] != 4)
                 BSAssertFail();
             pStream->WriteString(((CFleaMarket*)m_pStall)->m_Info.m_strTitle.c_str());
-            pStream->Write<DWORD>(4F0F00());
+            pStream->Write<DWORD>(GetAvatarNoticeParam());
         }
 
         BYTE byValue = 0;
@@ -6127,7 +6127,7 @@ int CGObjPC::OffsetItemDurability(DWORD dwArg1, DWORD dwArg2)
             if (nNew)
             {
                 RemoveParamKeeperItemEntry_2(pItem, this, 0);
-                pItem->4E3760(this);
+                pItem->ApplyEquipToOwner(this);
                 m_SkillBlock.ReapplyItemBuffs();
                 SendCharStats();
             }
@@ -6814,7 +6814,7 @@ void CGObjPC::OnEquipMoved(STORAGE_UPDATE* pUpdate, std::vector<CGItem*>* pvecEq
             return;
         pvecUnequipped->push_back(pItem);
         if (pItem->IsJobSuit())
-            4E0B20(4);
+            SetJobState(4);
         return;
     }
 
@@ -6848,7 +6848,7 @@ void CGObjPC::OnEquipMoved(STORAGE_UPDATE* pUpdate, std::vector<CGItem*>* pvecEq
                     byJob = 2;
                 else
                     byJob = 3;
-                4E0B20(byJob);
+                SetJobState(byJob);
             }
         }
         // A swap: the item that was in the equipment slot is taken off.
@@ -6887,7 +6887,7 @@ void CGObjPC::OnEquipMoved(STORAGE_UPDATE* pUpdate, std::vector<CGItem*>* pvecEq
     pvecUnequipped->push_back(pItem);
     BindingOptionOP_OnUnequip(m_apBindingOptionOP[2], this, pItem);
     if (pItem->IsJobSuit())
-        4E0B20(4);
+        SetJobState(4);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -7150,7 +7150,7 @@ int CGObjPC::GainKillExp(CGObjChar* pTarget, DWORD dwDamage, float fRate, int nF
                     nSP += (int)nCampSP;
                 }
                 if (!dwCampDone)
-                    4E4580(5, 0, dwCampValue);
+                    UpdateTrainingCampExpBuff(5, 0, dwCampValue);
             }
         }
         OffsetExpPoint((int)pTarget->m_dwGameID, (DWORD)nExp, (int)(nExp >> 32), nSP, nSP >> 31,
@@ -8002,7 +8002,7 @@ void CGObjPC::NotifyTrainingCampBuffs(int bForce)
         }
         else
         {
-            4E4580(5, 0, pBuff->m_pRecord->DonorCharID);
+            UpdateTrainingCampExpBuff(5, 0, pBuff->m_pRecord->DonorCharID);
         }
 
         if (!pBuff->m_pRecord->m_qwDirty)
@@ -9593,7 +9593,7 @@ int CGObjPC::UseTeleport(const DWORD* pTarget, int nFlag)
         }
         if (!*pLink)
             BSAssertFail();
-        4E0B50(*pLink, 1, 3, 0.01f, 1);   // flt_B45DF8
+        SetTeleportState(*pLink, 1, 3, 0.01f, 1);   // flt_B45DF8
         return 0;
     }
     CMsg* pMsg = AllocMsgForPeer(0x300C);
@@ -10141,7 +10141,7 @@ WORD DB_Update_CHAR(DWORD dwRefObjID, CGObjPC* pPC, BYTE byScale)
     pPC->NotifyRelations(0x40);
     if (pPC->m_pTrainingCamp)
         CTrainingCamp::SendMemberChanged(pPC->m_pTrainingCamp, (DWORD)pPC->GetID64(), 7, dwRefObjID);
-    pPC->4E0B50(0, 1, 3, 1.0f, 4);
+    pPC->SetTeleportState(0, 1, 3, 1.0f, 4);
     return 1;
 }
 
@@ -10364,10 +10364,10 @@ BOOL CGObjPC::SetCharacterState(DWORD dwArg1, DWORD dwArg2)
         m_pLifeState[0x0E] = (BYTE)dwArg2;
         break;
     case 10:
-        4E0B20((BYTE)dwArg2);
+        SetJobState((BYTE)dwArg2);
         break;
     case 11:
-        4E0B50(0, (BYTE)dwArg2, 0xFF, 0.0f, 0);
+        SetTeleportState(0, (BYTE)dwArg2, 0xFF, 0.0f, 0);
         break;
     case 12:
         m_pLifeState[0x11] = (BYTE)dwArg2;
@@ -10512,7 +10512,7 @@ void CGObjPC::SetFreeBattleTeam(BYTE byTeam)
 
 // sub_4F0F00 (player in edx; CGObjPC::vf293, sub_4723C0): the DWORD of the 0x30B8 notice: +0x21D4
 // when set, else the parameter of the static avatar.
-DWORD CGObjPC::4F0F00()
+DWORD CGObjPC::GetAvatarNoticeParam()
 {
     DWORD dwValue = (DWORD)m_StaticAvatar.GetParam();
     if (m_dw21D4)
@@ -10647,7 +10647,7 @@ BOOL CGObjPC::BanToDefaultWorld(DWORD dwArg1)
         dwDelay = 1;
     else if (dwDelay >= 10)
         dwDelay = 10;
-    4E0B50(0, 2, 3, (float)dwDelay, 6);
+    SetTeleportState(0, 2, 3, (float)dwDelay, 6);
     // The original returns what sub_4E0B50 leaves in eax.
     return FALSE;
 }

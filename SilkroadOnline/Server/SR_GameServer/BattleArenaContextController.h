@@ -56,3 +56,22 @@ public:
 };
 
 C_ASSERT(sizeof(CBattleArenaContextController) == 4);
+
+// ---------------------------------------------------------------------------------------------
+// CDefaultWorldContextController (vftable 0xB013B4, 14 slots, 4 bytes; ctor 0x605030 / dtor
+// sub_6050B0, only the vftable and the base; deleting slot 0 0x605090): the controller of the
+// world "INS_DEFAULT" (CGameWorldMgr::Initialize). Kind 1; every other slot keeps the defaults.
+
+class CDefaultWorldContextController : public CWorldContextController
+{
+public:
+    CDefaultWorldContextController() {}
+    virtual ~CDefaultWorldContextController() {}                            // 0
+
+    // ReturnConst_1_3 (0x5ECFD0): 1.
+    virtual int GetKind() { return 1; }                                     // 1
+
+    WORLD_CONTEXT_CONTROLLER_FORWARD_SLOTS()                                // 3 .. 13
+};
+
+C_ASSERT(sizeof(CDefaultWorldContextController) == 4);

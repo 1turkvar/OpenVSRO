@@ -2579,7 +2579,7 @@ void CTrainingCampManager::OnTrsFailed(trs_wait_response* pJob, WORD wError)
     }
 }
 
-// sub_5E1E50 (player in esi; manager, kind, value, donor, out pushed; CGObjPC::4E4580, was
+// sub_5E1E50 (player in esi; manager, kind, value, donor, out pushed; CGObjPC::UpdateTrainingCampExpBuff, was
 // TrainingCampManager_Sub5E1E50): UpdateExpBuff for the player's CharID; 0 without a player.
 int CTrainingCampManager::UpdateExpBuffOfPC(CGObjPC* pPC, int nKind, int nValue,
                                             DWORD dwDonorCharID, DWORD* pnRemain)

@@ -14,11 +14,14 @@ class CGObjPC;
 // entries of the map 0xCC3FC8, std::map<DWORD, Caravan*>, filled by sub_60C5A0). The rest comes
 // with later chunks.
 
-// Caravan: only the fields sub_60C5A0 / sub_60BC00 set; the size comes with the pool's
-// AllocItemBlock (later chunk).
+// Caravan (vftable 0xB01F68, 1 slot; 0x14 bytes): a trader the raiders may come to.
 struct Caravan
 {
-    DWORD   m_dw00;         // +00
+    // Caravan::vf00 (0x60BC40): back to the pool (cleared); a released entry is logged ("why do
+    // you about to delete already deleted !!! [Caravan]") and asserted.
+    virtual void Release();                                 // 0
+
+    // +00 vftable 0xB01F68
     BYTE    m_bInUse;       // +04 set by Caravan::Alloc
     BYTE    m_pad05[3];     // +05
     DWORD   m_dwKey;        // +08 the key of the map
@@ -43,7 +46,16 @@ struct Caravan
     // sub_60C5A0 (__stdcall game ID; sub_418100): a new entry (a reset time) for the game ID when
     // the map has none. The caller ignores eax.
     static void Add(DWORD dwGameID);                        // 0x60C5A0
+    // sub_60BC80 (elapsed ms in eax, entry in ecx; UpdateAll): the time goes on; when it is up
+    // (ResetTime) a trader with goods in a battle field gets raiders (Trade_SpawnRaiders); 0
+    // when the entry has no trader with goods any more.
+    BOOL Update(int nElapsed);                              // 0x60BC80
+    // sub_60C610 (CGame::Update): Update of every entry with the elapsed ms of the game update;
+    // an entry that returns 0 is released and erased.
+    static void UpdateAll();                                // 0x60C610
 };
+
+C_ASSERT(sizeof(Caravan) == 0x14);
 
 // 0xD15458: the pool (its dynamic initializer comes with a later chunk).
 extern CChunkAllocatorST<Caravan> g_CaravanPool;
@@ -84,4 +96,10 @@ int Trade_RollCount(int nCount);
 // rand() % 100 below 2) plus the higher of the player's level and the highest mastery level,
 // minus 4 (at least 16), plus 0 .. 3 (rand() / 32767 as a float, times -4, truncated), minus 1.
 int Trade_RollLevel(CGObjPC* pPC, int nCount);
+// sub_60C330 (player in ecx; sub_60BF30, PC_TRIJOB_BLOCK::CheckSafeTrade): the step 0 .. 5 of the
+// goods scale of the player's cart among the trade scale limits (unsigned).
+BYTE Trade_GetScaleLevel(CGObjPC* pPC);
+// sub_60BF30 (cart in eax, player in esi; Caravan::Update): the thief / hunter monsters of the
+// trade around the cart (see the definition). 1; 0 without a count.
+int Trade_SpawnRaiders(CGObjCOS* pCOS, CGObjPC* pPC);
 

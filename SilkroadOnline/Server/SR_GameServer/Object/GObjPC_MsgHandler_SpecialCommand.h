@@ -31,7 +31,7 @@ class ED_Job;
 // CGameWorldMgr::Sub5F7520: GameWorldMgr.h.
 // sub_5F9A20 (name in ecx; world / layer, JID pushed; the manager is asserted by the caller):
 // 1 on success.
-// CGameWorldMgr::Sub5F9A20: GameWorldMgr.h.
+// CGameWorldMgr::RunTriggerByCodeName (sub_5F9A20): EventArg.h.
 
 class CMsg;
 

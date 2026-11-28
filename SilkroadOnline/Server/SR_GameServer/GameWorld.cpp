@@ -161,6 +161,84 @@ int GameWorld_AddLayerClients(CGameWorldLayer* pLayer, int nFilter, DWORD dwID,
 
 } // namespace
 
+// sub_5EB360: the controller +0x38 is not set here (CGameWorldMgr::Initialize sets it through
+// slot 22 right after the world is made).
+CGameWorld::CGameWorld()
+    : m_pRef(NULL), m_pWorldMap(NULL), m_dw3C(0)
+{
+    CGameTriggerVariable::ClearMap(&m_mapVariable);                     // sub_5EB1B0
+}
+
+// CGameWorld::dtor (0x5EB410): slot 4's body called directly, then the members.
+CGameWorld::~CGameWorld()
+{
+    CGameWorld::Release();
+}
+
+// CGameWorld::vf14 (0x5EC010). The slot vector is indexed checked (no WorldMaxCount test); the
+// user limit counts the objects of the layer; event 0x20101 of the layer's triggers gets
+// {world / layer, JID}.
+BYTE CGameWorld::OnObjectEnter(WORD wLayerID, CGObj* pObj)
+{
+    CGameWorldLayer* pLayer = m_vecLayer.at(wLayerID);
+    if (!pLayer)
+    {
+        BSAssertFail();
+        return 8;
+    }
+    if (pObj->IsPC() != 1)
+        return 1;
+    if (!wLayerID)
+        BSAssertFail();
+    WORD wMaxUser = (WORD)m_pRef->WorldMaxUserCount;
+    GObjUserMap* pUsers = pLayer->GetUsers();
+    if (wMaxUser && (DWORD)wMaxUser <= (DWORD)pUsers->size()
+        && static_cast<CGObjChar*>(pObj)->IsGM() != 1)
+    {
+        return 14;
+    }
+    if (pUsers->find(pObj->GetJID()) != pUsers->end())                  // STL_tree_LowerBound_3
+    {
+        BSAssertFail();
+        return 10;
+    }
+    pUsers->insert(GObjUserMap::value_type(pObj->GetJID(), pObj));      // sub_534D20
+    DWORD dwType = 0x20101;
+    if ((DWORD)m_pRef->ID >= 0xFFFF)
+        BSAssertFail();
+    DWORD dwWorldLayer = MAKELONG((WORD)m_pRef->ID, wLayerID);
+    CGameEventArg arg;
+    DWORD dwJID = pObj->GetJID();
+    arg.WriteDWORD(dwWorldLayer);
+    arg.WriteDWORD(dwJID);
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    CGameWorldMgr::FireTriggerEvent(dwWorldLayer, &dwType, &arg);
+    return 1;
+}
+
+// sub_5EC530 (world in esi; CGameWorldMgr::CreateInstanceWorld): 1 when the world may be
+// returned to (CGameWorldMgr::CanReturnTo) or a layer slot from 1 on is empty; 0 without the
+// reference (asserted) or a free slot.
+BOOL CGameWorld::HasFreeLayerSlot()
+{
+    if (!m_pRef)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    if (g_pGameWorldMgr->CanReturnTo((WORD)m_pRef->ID) == 1)
+        return TRUE;
+    for (DWORD i = 1; !m_vecLayer.empty() && i < (DWORD)m_vecLayer.size(); ++i)
+    {
+        if (!m_vecLayer.at(i))
+            return TRUE;
+    }
+    return FALSE;
+}
+
 // CGameWorld::vf01. Slots 2 and 3 are called through the vtable.
 int CGameWorld::Init(const RefGameWorld* pRef)
 {
@@ -913,11 +991,73 @@ BYTE CGameWorld_Flag::OnObjectEnter(WORD wLayerID, CGObj* pObj)
     return byResult;
 }
 
+// CGameWorld_Flag::vf15
+BYTE CGameWorld_Flag::OnPCLeave(CGObjPC* pPC, WORD wLayerID)
+{
+    BYTE byResult = CGameWorld::OnPCLeave(pPC, wLayerID);
+    if (GObj_Cast(pPC)->IsPC())
+    {
+        if (!g_pFlagWorldManager)
+            BSAssertFail();
+        g_pFlagWorldManager->OnPlayerLeave(GObj_Cast(pPC));
+    }
+    return byResult;
+}
+
 // ---------------------------------------------------------------------------------------------
 // BATTLE_ARENA_EVENT_HANDLERS / FLAG_WORLD_EVENT_HANDLERS (chunk 93)
 
 namespace BATTLE_ARENA_EVENT_HANDLERS
 {
+
+// BATTLE_ARENA_EVENT_HANDLERS::OnUpdate_OnPlayStarted::vf01 (0x5EE570). The binary reads into
+// its argument slot: when nothing is read, the event argument itself is taken as the object.
+// The manager is asserted before each use; the play start goes by the arena's +2C DWORD.
+int OnUpdate_OnPlayStarted::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = (DWORD)(DWORD_PTR)pArg;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj)
+        return 2;
+    if (!g_pBattleArenaManager)
+        BSAssertFail();
+    CBattleArenaManager* pManager = g_pBattleArenaManager;
+    GOBJ_POSITION pos;
+    CBattleArenaInfo* pArena = pManager->FindArena(*(DWORD*)pObj->GetWorldID(&pos));
+    if (!pArena)
+        return 2;
+    if (!g_pBattleArenaManager)
+        BSAssertFail();
+    BYTE byColumn = pArena->Get32();
+    BYTE byRow = pArena->GetKind();
+    if (g_pBattleArenaManager->IsSlotTimeOver(byRow, byColumn) != 1)
+        return 2;
+    if (!g_pBattleArenaManager)
+        BSAssertFail();
+    g_pBattleArenaManager->NotifyPlayStarted(*(const DWORD*)&pArena->m_w2C);
+    Unlink();
+    return 1;
+}
+
+// BATTLE_ARENA_EVENT_HANDLERS::OnUpdate_Arena::vf01 (0x5EE640): as OnUpdate_OnPlayStarted
+// for the argument.
+int OnUpdate_Arena::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = (DWORD)(DWORD_PTR)pArg;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj)
+        return 2;
+    if (!g_pBattleArenaManager)
+        BSAssertFail();
+    CBattleArenaManager* pManager = g_pBattleArenaManager;
+    GOBJ_POSITION pos;
+    int nResult = pManager->UpdateArena(*(DWORD*)pObj->GetWorldID(&pos));
+    if (!nResult)
+        Unlink();
+    return nResult;
+}
 
 // BATTLE_ARENA_EVENT_HANDLERS::OnDead::vf01
 int OnDead::Handle(CGameEventArg* pArg)

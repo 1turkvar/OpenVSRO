@@ -22,7 +22,7 @@ typedef std::vector<ShopTabGoods*>      ShopGoods;
 
 // ---------------------------------------------------------------------------------------------
 // CShopAppGroup (vftable 0xB029FC, 2 slots, 0x30 bytes; ctor sub_616800, dtor 0x616880 and
-// slot 0 0x5ECF80 of chunks 94 / 108): the shops of a _RefShopGroup row (one NPC). The game
+// slot 0 0x5ECF80): the shops of a _RefShopGroup row (one NPC). The game
 // server derives CGShopAppGroup (+0x30 the NPC). The plan puts the class in GPackageItem.h; it
 // is declared here because ShopApp.cpp (ServerCommon) uses its maps.
 
@@ -57,12 +57,14 @@ public:
     // sub_5236F0 (__fastcall, group in edx, index pushed; GObjPC_StorageManipulator.cpp): the
     // shop application at the index, NULL beyond the vector.
     CShopApp* GetShopApp(BYTE byIndex);                                     // 0x5236F0
-    // sub_867850 (group in eax, key pushed; CGObjNPCNPC::InitShop with 0x46C): a package item
-    // of the key in the goods of the shop applications.
-    BOOL HasGoodsOfKey(const DWORD* pdwKey);                                // Provided by chunk 108
+    // sub_867850 (group in eax, key pushed; CGObjNPCNPC::InitShop with 0x46C): a scrap item of
+    // a package item of the shops matches the TypeID mask (the WORD at the key; a 0 field
+    // matches all). A NULL tab vector asserts in the dialog and is read.
+    BOOL HasGoodsOfKey(const DWORD* pdwKey);
     // sub_867660 (group in eax, RefItemID in ebx; CGObjNPCNPC::IsShopItem / LoadQuotations): the
-    // item is in the goods of the shop applications (1 makes the sell price the normal one).
-    BOOL HasRefItem(DWORD dwRefItemID);                                     // Provided by chunk 108
+    // item is in the goods of the shop applications (1 makes the sell price the normal one). A NULL
+    // tab vector asserts in the dialog and is read.
+    BOOL HasRefItem(DWORD dwRefItemID);
 
 public:
     const RefShopGroup*                 m_pRef;                 // +04 the _RefShopGroup row
@@ -119,6 +121,9 @@ public:
     // package item's stock period, and the package item joins the group's stock period map.
     void LoadStockPeriod(CPackageItem* pPackageItem);                       // 0x867190
 
+    // sub_616760 (shop in eax; SR_GameServerGPackageItem.cpp by the address): the number of
+    // tabs of the goods list (ax).
+    WORD GetTabCount() const;                                               // 0x616760
     // Obj::GetField_0x4_2 (0x866FF0, eax in and out).
     CShopAppGroup* GetGroup() const { return m_pGroup; }
 

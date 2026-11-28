@@ -49,6 +49,13 @@
 #include "ServerFramework/ServerApp.h"            // CServerApp::SetServerState
 #include "ServerFramework/ServerBody.h"           // g_pSelfBody
 #include "ServerFramework/ServerFramework.h"      // g_pServerApp
+#include "SR_GameServer/BattleArenaContextController.h" // CDefaultWorldContextController
+#include "SR_GameServer/FlagWorldContextController.h"
+#include "SR_GameServer/SiegeWorldContextController.h"
+#include "SR_GameServer/InstanceWorldContextController.h"
+#include "SR_GameServer/GameWorld_Normalize_A.h"
+#include "SR_GameServer/EventHandlers.h"        // GameReferenceData_GetParamString
+#include "SR_GameServer/PublicInstance.h"         // CPublicInstanceWorldMgr::Create
 
 // GameWorldLayer.cpp: the members of CGameWorldLayer (GameWorld.h) ported so far.
 
@@ -1523,4 +1530,448 @@ int CGameWorldMgr::ToTargetMode(const std::string* pTarget)
     }
     BSAssertFail();
     return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 108: the construction, the game world instances and the shard manager's 0x3C15
+
+// 0xD6A9A4 (set by the constructor sub_5F5950, cleared by sub_5F5AC0).
+CGameWorldMgr* g_pGameWorldMgr = NULL;
+
+// 0xD0B380: sub_5F5950 is its dynamic initializer.
+CGameWorldMgr g_GameWorldMgr;
+
+// sub_5F5950: the members are built after g_pGameWorldMgr is set (the maps, the hash map, the
+// box office sub_602E30, the map +0x48); nothing reads them in between.
+CGameWorldMgr::CGameWorldMgr()
+{
+    if (g_pGameWorldMgr)
+        BSAssertFail();
+    g_pGameWorldMgr = this;
+}
+
+namespace
+{
+
+// The first six code names of sub_5F5B60: CompareStringA with the user locale, case and kana
+// ignored, the lengths by lstrlenA.
+BOOL IsWorldCodeName(const std::string& strCodeName, const char* pszName)
+{
+    const char* psz = strCodeName.c_str();
+    return CompareStringA(0x400, 0x10001, psz, lstrlenA(psz), pszName, lstrlenA(pszName))
+           == CSTR_EQUAL;
+}
+
+// The arena test of sub_5F5B60: the arena worlds of the area name belong to this server when
+// the area's associated server is this one.
+BOOL IsArenaOfThisServer(const char* pszAreaName)
+{
+    std::string strArea(pszAreaName);
+    CReferenceData* pRefData = (CReferenceData*)GetSingleton_CGameReferenceData();
+    BYTE byServer = (BYTE)pRefData->FindAssocServerByAreaName(strArea);   // sub_5FBA80
+    return *g_pThisServerID == CGame::GetGameServerIDByIndex(byServer);
+}
+
+} // namespace
+
+// sub_5F5B60 (__stdcall manager): one game world and one world context controller per
+// _RefGame_World row, by its code name. INS_DEFAULT a CGameWorld_Default, the fortresses a
+// CGameWorld_Siege, the Qin-Shi floors 5 / 6, the flag event, the Roc worlds and the arenas
+// their own worlds (the arenas of this server also go to the map +0x48); any other world is
+// a CGameWorld_Normalize_A for GAME_WORLD_NORMALIZE_TYPE "GAME_WORLD_NORMALIZE_TYPE_A" (its
+// slot 55 and the controller's slot 2 run here), a plain CGameWorld without the parameter.
+// A world with REF_SIEGE_FORTRESS and REF_REGION_BIND_ASSOC_SERVER gets its fortress (slot 59;
+// asserted without one). Then slot 1, the map +0x04 (an ID there already asserts, 0) and the
+// code name map +0x10. 1 when the box office's slot 1 says so (else asserted, 0).
+BYTE CGameWorldMgr::Initialize()
+{
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    CReferenceData* pRefData = (CReferenceData*)g_pGameReferenceData;
+    CReferenceData::RefGameWorldMap& mapRef = pRefData->m_mapGameWorld;
+    CReferenceData::RefGameWorldMap::iterator itRef = mapRef.begin();
+    DWORD dwCount = (DWORD)mapRef.size();
+    for (DWORD i = 0; i < dwCount; ++i, ++itRef)
+    {
+        const RefGameWorld* pRef = itRef->second;
+        const std::string& strCodeName = pRef->WorldCodeName128;
+        const char* pszCodeName = strCodeName.c_str();
+        CGameWorld* pWorld = NULL;
+        CWorldContextController* pController = NULL;
+        if (IsWorldCodeName(strCodeName, "INS_DEFAULT"))
+        {
+            pWorld = new CGameWorld_Default;
+            pController = new CDefaultWorldContextController;
+        }
+        else if (IsWorldCodeName(strCodeName, "INS_FORT_JA")
+                 || IsWorldCodeName(strCodeName, "INS_FORT_DW")
+                 || IsWorldCodeName(strCodeName, "INS_FORT_HT")
+                 || IsWorldCodeName(strCodeName, "INS_FORT_CT")
+                 || IsWorldCodeName(strCodeName, "INS_FORT_SK")
+                 || !Util_StrCmpNoCase(pszCodeName, "INS_FORT_BJ")
+                 || !Util_StrCmpNoCase(pszCodeName, "INS_FORT_HM")
+                 || !Util_StrCmpNoCase(pszCodeName, "INS_FORT_ER"))
+        {
+            pWorld = new CGameWorld_Siege;
+            pController = new CSiegeWorldContextController;
+        }
+        else if (!Util_StrCmpNoCase(pszCodeName, "INS_QNO_RM_OLDWOMAN_6")
+                 || !Util_StrCmpNoCase(pszCodeName, "INS_QNO_EU_EASTEU_21")
+                 || !Util_StrCmpNoCase(pszCodeName, "INS_QNO_EU_IVY_3")
+                 || !Util_StrCmpNoCase(pszCodeName, "INS_QNO_CA_GORIA_7"))
+        {
+            pWorld = new CGameWorld;
+            pController = new CInstanceWorldContextController;
+        }
+        else if (!Util_StrCmpNoCase(pszCodeName, "INS_QINSHI_FLOOR_5"))
+        {
+            pWorld = new CGameWorld_Chins_Floor5;
+            pController = new CInstanceWorldContextController;
+        }
+        else if (!Util_StrCmpNoCase(pszCodeName, "INS_QINSHI_FLOOR_6"))
+        {
+            pWorld = new CGameWorld_Chins_Floor6;
+            pController = new CInstanceWorldContextController;
+        }
+        else if (!Util_StrCmpNoCase(pszCodeName, "INS_EVENT_RANDOMMATCH"))
+        {
+            pWorld = new CGameWorld_Flag;
+            pController = new CFlagWorldContextController;
+        }
+        else if (!Util_StrCmpNoCase(pszCodeName, "INS_ROC_TOP"))
+        {
+            pWorld = new CGameWorld_RocTop;
+            pController = new CInstanceWorldContextController;
+        }
+        else if (!Util_StrCmpNoCase(pszCodeName, "INS_ROC_FRONT"))
+        {
+            pWorld = new CGameWorld_RocFront;
+            pController = new CInstanceWorldContextController;
+        }
+        else if (!Util_StrCmpNoCase(pszCodeName, "INS_ARENA_SCORE_8")
+                 || !Util_StrCmpNoCase(pszCodeName, "INS_ARENA_SCORE_16")
+                 || !Util_StrCmpNoCase(pszCodeName, "INS_ARENA_SCORE_32"))
+        {
+            pWorld = new CGameWorld_BattleArena;
+            pController = new CBattleArenaContextController;
+            if (IsArenaOfThisServer("ARENA_SCORE"))
+                m_map48.insert(WorldMap48::value_type((DWORD)pRef->ID, pWorld));  // sub_5F9C40
+        }
+        else if (!Util_StrCmpNoCase(pszCodeName, "INS_ARENA_FLAG_8")
+                 || !Util_StrCmpNoCase(pszCodeName, "INS_ARENA_FLAG_16")
+                 || !Util_StrCmpNoCase(pszCodeName, "INS_ARENA_FLAG_32"))
+        {
+            pWorld = new CGameWorld_BattleArena;
+            pController = new CBattleArenaContextController;
+            if (IsArenaOfThisServer("ARENA_FLAG"))
+                m_map48.insert(WorldMap48::value_type((DWORD)pRef->ID, pWorld));  // sub_5F9C40
+        }
+        else
+        {
+            std::string strType("");
+            if (GameReferenceData_GetParamString("GAME_WORLD_NORMALIZE_TYPE",
+                                                 GetSingleton_CGameReferenceData(),
+                                                 pRef->ConfigGroupCodeName128, strType) == 1)
+            {
+                // BUG(GS-3351): another normalize type leaves the world NULL; slot 22 below is
+                // called through it.
+                if (!Util_StrCmpNoCase(strType.c_str(), "GAME_WORLD_NORMALIZE_TYPE_A"))
+                {
+                    CGameWorld_Normalize_A* pNormal = new CGameWorld_Normalize_A;
+                    CDataDrivenWCC_NormalizeA* pNormalController = new CDataDrivenWCC_NormalizeA;
+                    pWorld = pNormal;
+                    pController = pNormalController;
+                    pNormal->LoadParams(pRef);
+                    if (!pNormalController->Init((WORD)pRef->ID))
+                    {
+                        LogPrintf(0x2000001,
+                                  "It has been failed to initialize World Context Controller "
+                                  "(World : %s)",
+                                  pszCodeName);
+                    }
+                }
+            }
+            else
+            {
+                pWorld = new CGameWorld;
+                pController = new CInstanceWorldContextController;
+            }
+        }
+
+        pWorld->SetWorldContextController(pController);
+        DWORD dwFortressID = 0;
+        int nAssocServer = 0;
+        std::string strFortress("", 0);
+        std::string strAssoc("", 0);
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        if (GameReferenceData_GetParamString("REF_SIEGE_FORTRESS", g_pGameReferenceData,
+                                             pRef->ConfigGroupCodeName128, strFortress) == 1)
+        {
+            if (!g_pGameReferenceData)
+                BSAssertFail();
+            dwFortressID = GameReferenceData_FindFortressID(g_pGameReferenceData, strFortress);
+        }
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        if (GameReferenceData_GetParamString("REF_REGION_BIND_ASSOC_SERVER", g_pGameReferenceData,
+                                             pRef->ConfigGroupCodeName128, strAssoc) == 1)
+        {
+            if (!g_pGameReferenceData)
+                BSAssertFail();
+            nAssocServer = ((CReferenceData*)g_pGameReferenceData)
+                               ->FindAssocServerByAreaName(strAssoc);         // sub_5FBA80
+        }
+        if (dwFortressID && nAssocServer)
+        {
+            if (!g_pSiegeFortressMgr)
+                BSAssertFail();
+            CSiegeFortress* pFortress = g_pSiegeFortressMgr->FindFortress(dwFortressID);
+            if (pFortress)
+            {
+                // Slot 59 is only in the vftable of CGameWorld_Siege.
+                CGameWorld_Siege* pSiege = static_cast<CGameWorld_Siege*>(pWorld);
+                pSiege->SetFortress(pFortress);
+                pFortress->SetWorldAndServer((WORD)pRef->ID, (DWORD)nAssocServer);
+                pSiege->ResetTimers();
+            }
+            else
+            {
+                BSAssertFail();
+            }
+        }
+        pWorld->Init(pRef);
+        if (m_mapWorld.find((DWORD)pRef->ID) != m_mapWorld.end())     // STL_tree_LowerBound_3
+        {
+            BSAssertFail();
+            return 0;
+        }
+        m_mapWorld.insert(WorldMap::value_type((DWORD)pRef->ID, pWorld));      // sub_5F9C40
+        m_hashWorldByCodeName.insert(WorldByCodeNameMap::value_type(strCodeName, pWorld));
+    }
+    if (m_BoxOffice.Slot01())
+        return 1;
+    BSAssertFail();
+    return 0;
+}
+
+// sub_5F6E20 (no manager: g_pGameWorldMgr is asserted and used).
+BOOL CGameWorldMgr::IsInstanceDataOpen(CCharInstanceGameWorldData* pData)
+{
+    if (!pData)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    WORD wWorldID = (WORD)pData->WorldID;
+    WORD wLayerID = (WORD)pData->LayerID;
+    if (wWorldID == 0xFFFF)
+        BSAssertFail();
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    CGameWorld* pWorld = g_pGameWorldMgr->FindWorld(wWorldID);
+    if (!pWorld)
+        return FALSE;
+    CGameWorldLayer* pLayer = pWorld->GetLayer(wLayerID);
+    if (!pLayer)
+        return FALSE;
+    DWORD dwOpened = 0;
+    RefObj_PackTypeID(dwOpened, (const WORD*)&pData->OpenedTime);
+    return pLayer->m_dw14 == dwOpened;
+}
+
+// sub_5F7440 (player in ecx, manager in edx, key and parameters pushed). The key {1, 1} is a
+// function static (guarded dynamic initializer); its address goes to Sub5F7520.
+WORD CGameWorldMgr::CreateInstanceWorld(CGObjChar* pPC, const DWORD* pdwKey,
+                                        sGameWorldCreateParam* pParam)
+{
+    if (!pPC)
+        return 2;
+    CGameWorld* pWorld = FindWorld(*(const WORD*)pdwKey);
+    if (!pWorld)
+        return 6;
+    static DWORD s_dwDefaultKey = MAKELONG(1, 1);                          // 0xD6DDA0
+    if (*pdwKey == s_dwDefaultKey)
+        return Sub5F7520(static_cast<CGObjPC*>(pPC), &s_dwDefaultKey);
+    if (!pWorld->HasFreeLayerSlot())
+        return 7;
+    return RequestCreateWorld(static_cast<CGObjPC*>(pPC), *(const WORD*)pdwKey, pParam) ? 1 : 2;
+}
+
+// sub_5F9890 (world / layer pushed, type in ebx, argument in esi; the manager singleton is
+// asserted and used): the trigger events of the type in the layer (sub_5F3210). Nothing without
+// the world or the layer. eax: FireEvents' (void here).
+void CGameWorldMgr::FireTriggerEvent(DWORD dwWorldLayer, const DWORD* pdwType,
+                                     CGameEventArg* pArg)
+{
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    CGameWorld* pWorld = g_pGameWorldMgr->FindWorld(LOWORD(dwWorldLayer));
+    if (!pWorld)
+        return;
+    CGameWorldLayer* pLayer = pWorld->GetLayer(HIWORD(dwWorldLayer));
+    if (!pLayer)
+        return;
+    pLayer->FireTriggerEvents(pdwType, pArg);
+}
+
+// sub_5F3210 (layer in edx, type in ebx, argument in esi)
+void CGameWorldLayer::FireTriggerEvents(const DWORD* pdwType, CGameEventArg* pArg)
+{
+    CGameTrigger::FireEvents(&m_mapTriggerEvent, pdwType, pArg);
+}
+
+// sub_5F9A20 (name in ecx; world / layer, JID pushed; the manager singleton is asserted and
+// used): the trigger of the code name in the layer runs its actions with type 3 and {world /
+// layer, JID}. 1; 0 without the world, the layer or the trigger.
+int CGameWorldMgr::RunTriggerByCodeName(const std::string* pName, DWORD dwWorldLayer,
+                                        DWORD dwJID)
+{
+    if (!g_pGameWorldMgr)
+        BSAssertFail();
+    CGameWorld* pWorld = g_pGameWorldMgr->FindWorld(LOWORD(dwWorldLayer));
+    if (!pWorld)
+        return 0;
+    CGameWorldLayer* pLayer = pWorld->GetLayer(HIWORD(dwWorldLayer));
+    if (!pLayer)
+        return 0;
+    CGameTrigger* pTrigger = pLayer->FindTriggerByCodeName(pName);
+    if (!pTrigger)
+        return 0;
+    DWORD dwType = 3;
+    CGameEventArg arg;
+    arg.WriteDWORD(dwWorldLayer);
+    arg.WriteDWORD(dwJID);
+    pTrigger->RunActions(&arg, &dwType);
+    return 1;
+}
+
+// sub_5F7B50 (manager in ebx, packet in esi; the jobs of kind 1 and 2 are the bodies 0x5F7BD0 /
+// 0x5F7FA0 the dispatcher jumps to). Kind 1 {WORD world, WORD layer, DWORD instance, DWORD +14,
+// the create parameters}: the layer is made (slot 13), its wicket opened (box office slot 4; a
+// refusal is logged), the event zones created, a public world gets its instance (the world and
+// the layer at +2C / +30) and the triggers of the layer get event 0x10101 {world / layer, the
+// first DWORD of the parameters, instance}. Kind 2 {WORD world, WORD layer}: the public
+// instance goes, a siege dungeon wicket closes the fortress dungeon and the layer closes (slot
+// 17; its wicket is deleted on 1). Kind 3: OnCloseLayer. Every failure is asserted.
+void CGameWorldMgr::OnMsg3C15(CMsg* pMsg)
+{
+    BYTE byKind;
+    *pMsg >> byKind;
+    switch (byKind)
+    {
+    case 1:
+    {
+        WORD awKey[2];
+        awKey[0] = 1;
+        awKey[1] = 1;
+        DWORD dwInstanceID;
+        DWORD dw14 = 0;
+        *pMsg >> awKey[0];
+        *pMsg >> awKey[1];
+        *pMsg >> dwInstanceID;
+        *pMsg >> dw14;
+        sGameWorldCreateParam param;
+        param.ReadFromMsg(pMsg);                                            // sub_5FB740
+        CGameWorld* pWorld = FindWorld(awKey[0]);
+        if (!pWorld)
+        {
+            BSAssertFail();
+            return;
+        }
+        BYTE byResult = 1;
+        CGameWorldLayer* pLayer = pWorld->CreateLayer(dwInstanceID, awKey[1], &dw14, &param,
+                                                      &byResult);
+        if (byResult != 1 || !pLayer)
+        {
+            BSAssertFail();
+            return;
+        }
+        if (awKey[0] == 0xFFFF)
+            BSAssertFail();
+        DWORD dwWorldLayer = MAKELONG(awKey[0], awKey[1]);
+        if (!g_pGame)
+            BSAssertFail();
+        g_pGame->ExpelObjectsOfWorld(&dwWorldLayer);                        // sub_4181D0
+        if (!m_BoxOffice.CreateWicket((const DWORD*)awKey, dwInstanceID, &param))
+        {
+            BSAssertFail();
+            LogPrintf(0x2000001, "Create Wicket Failed!!! WORDID(%d,%d)", awKey[0], awKey[1]);
+            return;
+        }
+        pLayer->CreateEventZoneObjects();
+        if (pWorld->m_dw3C == 1)
+        {
+            CPublicInstance* pInstance =
+                GetSingleton_CPublicInstanceWorldMgr()->Create((const DWORD*)awKey);
+            if (!pInstance)
+            {
+                BSAssertFail();
+                LogPrintf(0x2000000, "New instance failed!! that the.. world_id(%d, %d)",
+                          awKey[0], awKey[1]);
+                return;
+            }
+            pInstance->m_pWorld = pWorld;
+            pInstance->m_pLayer = pLayer;
+        }
+        DWORD dwType = 0x10101;
+        CGameEventArg arg;
+        arg.WriteDWORD(*(const DWORD*)awKey);
+        arg.WriteDWORD(*(const DWORD*)&param);
+        arg.WriteDWORD(dwInstanceID);
+        GetSingleton_CGameWorldMgr();
+        FireTriggerEvent(*(const DWORD*)awKey, &dwType, &arg);
+        break;
+    }
+    case 2:
+    {
+        WORD wWorldID;
+        WORD wLayerID;
+        *pMsg >> wWorldID;
+        *pMsg >> wLayerID;
+        if (wWorldID == 0xFFFF)
+            BSAssertFail();
+        WORD awKey[2];
+        awKey[0] = wWorldID;
+        awKey[1] = wLayerID;
+        CGameWorld* pWorld = FindWorld(wWorldID);
+        if (!pWorld)
+        {
+            BSAssertFail();
+            return;
+        }
+        if (pWorld->m_dw3C == 1)
+        {
+            if (!g_pPublicInstanceWorldMgr)
+                BSAssertFail();
+            g_pPublicInstanceWorldMgr->Remove((const DWORD*)awKey);         // sub_606D30
+        }
+        CWicket* pWicket = m_BoxOffice.FindWicket((const DWORD*)awKey, 0);
+        if (!pWicket)
+        {
+            BSAssertFail();
+            return;
+        }
+        if (pWicket->m_Param.m_b4 == 8)
+        {
+            if (!g_pSiegeFortressMgr)
+                BSAssertFail();
+            g_pSiegeFortressMgr->CloseDungeon(pWicket->m_Param.m_dw8);
+        }
+        if (pWorld->CloseLayer(awKey[1]) != 1)
+        {
+            BSAssertFail();
+            return;
+        }
+        m_BoxOffice.DeleteWicket((const DWORD*)awKey);
+        break;
+    }
+    case 3:
+        OnCloseLayer(pMsg);
+        break;
+    default:
+        BSAssertFail();
+        LogPrintf(0x2000001, "Unknow GameWorldJobNM [%d]", byKind);
+        break;
+    }
 }

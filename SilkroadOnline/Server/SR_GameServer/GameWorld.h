@@ -67,11 +67,11 @@ public:
     typedef std::vector<CGameWorldLayer*>   LayerVector;
     typedef std::list<CGameWorldLayer*>     LayerList;
 
-    // sub_5EB360 (__stdcall; chunk 108)
+    // sub_5EB360 (__stdcall): the members empty, reference / map / +3C 0 (the controller +38
+    // is left as it is).
     CGameWorld();
-    // CGameWorld::vf00 (scalar deleting, 0x5EB3F0) / CGameWorld::dtor (0x5EB410; the game
-    // server body is not ported yet: the carried ledger marks it "already" by the
-    // SR_ShardManager name)
+    // CGameWorld::vf00 (scalar deleting, 0x5EB3F0) / CGameWorld::dtor (0x5EB410): Release
+    // (slot 4's body, not virtual), then the members.
     virtual ~CGameWorld();                                                          // 0
     // CGameWorld::vf01 (0x5EB4D0): the reference, slots 2 and 3, then the variables of the
     // scope "Gameworld" (owner: the world ID); the result of LoadVariables.
@@ -122,8 +122,10 @@ public:
     virtual CGameWorldLayer* CreateLayer(DWORD dwInstanceID, WORD wLayerID, const DWORD* pdw14,
                                          const sGameWorldCreateParam* pParam,
                                          BYTE* pbyResult);                          // 13
-    // Slot 14 (CGameWorld::vf14 0x5EC010, chunk 108): the object enters the layer; the derived
-    // worlds add their handlers (CGameWorld_RocTop). al: the result.
+    // CGameWorld::vf14 (0x5EC010): a player enters the layer's object map (by JID) and the
+    // layer's triggers get event 0x20101 {world / layer, JID}; other objects only need the
+    // layer. 1; 8 without the layer, 14 at the user limit (not for a GM), 10 when the JID is
+    // there already (both asserted but 14). The derived worlds add their handlers.
     virtual BYTE OnObjectEnter(WORD wLayerID, CGObj* pObj);                         // 14
     // CGameWorld::vf15 (0x5EC290; CGameWorldMgr::OnPCLeave): the player leaves the layer's
     // object map; a kind 1 layer that becomes empty tells the shard manager (0x7C14: 3, world,
@@ -231,6 +233,9 @@ public:
             return NULL;
         return m_vecLayer.at(wLayerID);
     }
+    // sub_5EC530 (world in esi; CGameWorldMgr::CreateInstanceWorld): a new layer can be made:
+    // the world may be returned to (CanReturnTo) or a slot from 1 on is empty.
+    BOOL HasFreeLayerSlot();
     LayerVector* GetLayers() { return &m_vecLayer; }
     LayerList* GetLayerList() { return &m_listLayer; }
 
@@ -272,8 +277,25 @@ C_ASSERT(FIELD_OFFSET(CGameWorld, m_pController) == 0x38);
 C_ASSERT(sizeof(CGameWorld) == 0x4C);
 
 // ---------------------------------------------------------------------------------------------
+// CGameWorld_Default (vftable 0xAFFE54, 55 slots; ctor 0x5F0A20: the base and the vftable;
+// deleting slot 0 0x5F0A80, dtor sub_5F0AA0 only the base destructor; so 0x4C bytes): the
+// world "INS_DEFAULT" (CGameWorldMgr::Initialize). Only slot 16 differs: nullsub_1, the 300 ms
+// pass does nothing.
+
+class CGameWorld_Default : public CGameWorld
+{
+public:
+    CGameWorld_Default() {}
+    virtual ~CGameWorld_Default() {}
+
+    virtual void Update() {}                                                        // 16
+};
+
+C_ASSERT(sizeof(CGameWorld_Default) == 0x4C);
+
+// ---------------------------------------------------------------------------------------------
 // The handlers the battle arena world adds (0x24 bytes each: the CEVENTHandler base and the
-// vftable; their slot 1 comes with chunks 93 / 108).
+// vftable).
 
 #define BATTLE_ARENA_EVENT_HANDLER(Name)                                                    \
     class Name : public CEVENTHandler                                                       \
@@ -285,8 +307,13 @@ C_ASSERT(sizeof(CGameWorld) == 0x4C);
 
 namespace BATTLE_ARENA_EVENT_HANDLERS
 {
-BATTLE_ARENA_EVENT_HANDLER(OnUpdate_OnPlayStarted)      // slot 1 0x5EE570 (chunk 108)
-BATTLE_ARENA_EVENT_HANDLER(OnUpdate_Arena)              // slot 1 0x5EE640 (chunk 108)
+// OnUpdate_OnPlayStarted (0x5EE570): {player}: the arena of the player's world whose slot time
+// is over (CBattleArenaManager::IsSlotTimeOver 1) is told the play started (NotifyPlayStarted
+// with its +2C) and the handler unlinks itself; 1, else 2.
+BATTLE_ARENA_EVENT_HANDLER(OnUpdate_OnPlayStarted)      // slot 1 0x5EE570
+// OnUpdate_Arena (0x5EE640): {player}: CBattleArenaManager::UpdateArena of the player's world;
+// its 0 unlinks the handler. The result; 2 without a player.
+BATTLE_ARENA_EVENT_HANDLER(OnUpdate_Arena)              // slot 1 0x5EE640
 // OnSelectObj (0x5EEAE0): {player, NPC}: the arena of the player's world gets slot 6; 0, or 2
 // without a player / NPC / arena.
 BATTLE_ARENA_EVENT_HANDLER(OnSelectObj)                 // slot 1 0x5EEAE0 (chunk 93)
@@ -379,8 +406,7 @@ BATTLE_ARENA_EVENT_HANDLER(OnResurrectMyChar)           // slot 1 0x5F1A00
 // ---------------------------------------------------------------------------------------------
 // CGameWorld_Flag (vftable 0xAFFF84, 55 slots, 0x54 bytes; ctor 0x5F0AF0: the base, the vftable,
 // +4C 0; dtor sub_5F0B70 only the base destructor, deleting slot 0 0x5F0B50): the flag (capture
-// the flag) worlds. The slots not listed are CGameWorld's; slot 15 (0x5F23B0) comes with a later
-// chunk.
+// the flag) worlds. The slots not listed are CGameWorld's.
 
 class CGameWorld_Flag : public CGameWorld
 {
@@ -405,6 +431,9 @@ public:
     // OnSelectObj (28), OnDead (2) and OnResurrectMyChar (29), then slot 198 (2, 0, 6.0, 0). An
     // object without handlers is asserted. al: the base's result.
     virtual BYTE OnObjectEnter(WORD wLayerID, CGObj* pObj);                         // 14
+    // CGameWorld_Flag::vf15 (0x5F23B0): CGameWorld::OnPCLeave; a player then leaves the flag
+    // match (CFlagWorldManager::OnPlayerLeave; the manager asserted). al: the base's result.
+    virtual BYTE OnPCLeave(CGObjPC* pPC, WORD wLayerID);                            // 15
 
 public:
     DWORD               m_dw4C;             // +4C

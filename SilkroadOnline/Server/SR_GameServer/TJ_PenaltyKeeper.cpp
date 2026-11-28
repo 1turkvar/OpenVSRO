@@ -379,8 +379,8 @@ BOOL CManager_D6A9F8::OpenGate(DWORD dwWorldID, WORD wLayer)
     info.vecPoint.push_back(aPoint[0]);
     if (!CGObjStruct::AttachTeleportByCodeNameRef(1, strGate, &info))
         return FALSE;
-    if (pInstance->m_pWorldObj)
-        GameWorldInstanceObj_Slot47(pInstance->m_pWorldObj, &dwKey);
+    if (pInstance->m_pWorld)
+        pInstance->m_pWorld->CheckWorldLayer((const WORD*)&dwKey);
     return TRUE;
 }
 
@@ -2953,4 +2953,22 @@ void CFlagWorldManager::OnResurrect(CGObj* pObj)
     if (it == m_mapMatch.end() || !it->second)
         return;
     it->second->OnMemberResurrect(pObj);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 108
+
+// sub_648080 (player in eax, manager in ecx; CGameWorld_Flag::OnPCLeave): the match lookup is the
+// folded find of CPartyManager::FindParty (NULL without a match).
+void CFlagWorldManager::OnPlayerLeave(CGObj* pObj)
+{
+    if (!pObj || !pObj->IsPC())
+        return;
+    OnPlayerDead(pObj);
+    ReleaseFlag(pObj);
+    GOBJ_POSITION pos;
+    MatchMap::iterator it = m_mapMatch.find(*(DWORD*)pObj->GetWorldID(&pos));
+    if (it == m_mapMatch.end() || !it->second)
+        return;
+    it->second->RemovePlayer(pObj);
 }

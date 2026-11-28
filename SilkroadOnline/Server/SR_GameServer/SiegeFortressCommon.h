@@ -6,6 +6,7 @@
 
 #include <list>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -346,6 +347,8 @@ public:
     WORD GetTaxRatio();                                                     // 0x61CA10
     // sub_61CB00 (sub_620090, sub_6232C0, sub_632100): NPCHired.
     BYTE GetNPCHired();                                                     // 0x61CB00
+    // sub_61CAE0 (sub_6232C0, sub_62A4F1): Tax.
+    __int64 GetTax();                                                       // 0x61CAE0
     // sub_5C32B0 (sub_6232C0; linked inside GuildCommon.obj): TempGuildID.
     DWORD GetTempGuildID();                                                 // 0x5C32B0
     // Column setters of the record (fortress in edi, value in si / esi / bl; sub_6232C0,
@@ -355,6 +358,13 @@ public:
     void UpdateGuildID(DWORD dwGuildID);                                    // 0x61CB60
     void UpdateTempGuildID(DWORD dwTempGuildID);                            // 0x6211E0
     void UpdateNPCHired(BYTE byNPCHired);                                   // 0x623240
+    // CGameWorldMgr::Initialize writes the world ID (+10) and the server index (+14) of the
+    // fortress of a siege world directly.
+    void SetWorldAndServer(WORD wWorldID, DWORD dwServerIndex)
+    {
+        m_w10 = wWorldID;
+        m_dwServerIndex = dwServerIndex;
+    }
 
 protected:
     CInstanceSiegeFortress* m_pRecord;      // +04
@@ -440,10 +450,10 @@ public:
     // Introduction (sub_63C280, the column setter) when the fortress has a record.
     void SetIntroduction(const std::string* pText);
     SiegeFortressDungeon& GetDungeon() { return m_Dungeon; }
-    // The guilds kept by m_map88 (keys: guild IDs; CGameWorld_Siege::StartSiege / Slot39 / 40
-    // walk it) and the point ID m_dw78 (the key of the reference teleport map +0xB8,
+    // The guilds of the war (m_setWarGuild, guild IDs; CGameWorld_Siege::StartSiege / Slot39 /
+    // 40 walk it) and the point ID m_dw78 (the key of the reference teleport map +0xB8,
     // CGameWorld_Siege::GetFortressGatePos).
-    std::map<DWORD, void*>& GetGuildMap88() { return m_map88; }
+    std::set<DWORD>& GetWarGuilds() { return m_setWarGuild; }
     DWORD GetGatePointID() const { return m_dw78; }
     // sub_61CBA0 (fortress in eax; sub_62F940, the answer 0xB05E kind 25): the introduction
     // text of the record, NULL without a record.
@@ -612,8 +622,18 @@ public:
     bool IsDungeonCountOutdated();                                          // 0x62E230
 
     // Chunk 50.
-    // sub_61EE00 (fortress in edi): m_map88 and m_map94 emptied. eax: the head of m_map94.
+    // sub_61EE00 (fortress in edi): m_setWarGuild and m_setOwnerGuild emptied. eax: the head of
+    // m_setOwnerGuild.
     void ClearGuildMaps();                                                  // 0x61EE00
+    // Chunk 108.
+    // sub_61EE70 (__stdcall fortress, flag; OnSiegeServerReady, the siege jobs): the owner side
+    // (m_setOwnerGuild) and the war guilds (m_setWarGuild) from the requests and the owner
+    // (GuildID for bFinal, else TempGuildID); see the definition. eax: a leftover.
+    void BuildWarGuilds(BOOL bFinal);                                       // 0x61EE70
+    // sub_61F130 (fortress in esi; CSiegeFortressMgr::OnGameWorldsCreated during a siege): the
+    // final guild sets, a broken heart structure ends the temporal siege, the fortress world
+    // gets kind 2 and +0x0C follows the type 2 structures. al: their count.
+    BYTE OnSiegeServerReady();                                              // 0x61F130
     // sub_61FA80 (fortress in edi; CDataDrivenGameWorld::OnPCLeave): 0x385F {25, FortressID}
     // to the shard manager. al: the send's result (0 when no message was allocated).
     BYTE SendKind25ToShardManager();                                        // 0x61FA80
@@ -670,7 +690,7 @@ public:
     // the record's GuildID takes the guild. For a known guild: 0x385F {8, FortressID, guild
     // name, master name, Introduction, guild ID, CurCrestRev, alliance ID and its CurCrestRev
     // (0, 0 without an alliance)} to every game world (CSiegeFortressMgr::Broadcast), then
-    // {16, FortressID, the count and the keys of m_map94} to the fortress world. A guild
+    // {16, FortressID, the count and the keys of m_setOwnerGuild} to the fortress world. A guild
     // without a master record is logged ("%d guild master pointer NULL") and asserted; the
     // first message is not freed then.
     void OnOwnerGuildChanged(DWORD dwGuildID);                              // 0x61EA30
@@ -694,7 +714,7 @@ public:
     // Chunk 86: the fortress parts of a stream (the owner's state blocks; a full stream asserts
     // and throws int 0, CByteStream::Write).
     // sub_61FF80 (stream in eax, fortress in ecx): BYTE 16, the FortressID (record asserted),
-    // the count of m_map94 (BYTE) and its keys. eax: a leftover (ignored).
+    // the count of m_setOwnerGuild (BYTE) and its keys. eax: a leftover (ignored).
     void WriteGuildListToStream(CByteStream* pStream);                      // 0x61FF80
     // sub_620090 (fortress in eax, player in edi, stream pushed): for a player of the owner
     // guild: BYTE 18, the FortressID and NPCHired (BYTE): 1. 0 without the player, an owner
@@ -709,8 +729,8 @@ protected:
     DWORD                   m_dw78;         // +78
     DWORD                   m_dw7C;         // +7C not initialised
     __int64                 m_nTaxIncome;   // +80
-    std::map<DWORD, void*>  m_map88;        // +88
-    std::map<DWORD, void*>  m_map94;        // +94
+    std::set<DWORD>         m_setWarGuild;  // +88 the other guilds of the war (sub_48F310 inserts)
+    std::set<DWORD>         m_setOwnerGuild; // +94 the owner guild and its alliance in the war
     std::string             m_str;          // +A0 the last introduction text (PostModifyIntroduction)
     SiegeFortressDungeon    m_Dungeon;      // +BC
 };

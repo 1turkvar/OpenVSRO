@@ -16,20 +16,23 @@ struct RefShopGroup;
 // _RefShopGroup row with an NPC, made by CGObjNPCNPC::InitShop) by the WORD group ID. The game
 // server derives CGShopFactory (vftable 0xB02A40; the CSingletonT<CGShopFactory> step of its
 // constructor sets g_pShopFactory 0xD6A9E4, GameExtern.h), whose slot 1 makes CGShopAppGroup
-// objects. Chunk 79 declared the class (former item mall placeholder CSilkmall of g_pSilkmall
-// with SILKMALL_VIEW); the constructor and the destructor come with chunks 94 / 108.
+// objects (the static object 0xD15604). Chunk 79 declared the class (former item mall
+// placeholder CSilkmall of g_pSilkmall with SILKMALL_VIEW).
 
 class CShopAppFactory
 {
 public:
     typedef std::map<DWORD, CShopAppGroup*> ShopAppGroupMap;
 
+    // sub_6169A0 (inlined in the dynamic initializer of the static CGShopFactory): the
+    // vftable and the map.
+    CShopAppFactory();
     // sub_616A00 (deleting slot 0 0x616B70, shared body): the vftable, ReleaseGroups, then the
     // map.
     virtual ~CShopAppFactory();                             // 0
     // CShopAppFactory::vf01 (0x616A60): a new CShopAppGroup (operator new 0x30, sub_616800),
     // NULL when operator new fails.
-    virtual CShopAppGroup* CreateShopAppGroup();            // 1 Provided by chunk 108
+    virtual CShopAppGroup* CreateShopAppGroup();                            // 1
     // CShopAppFactory::vf02 (0x616AC0, both classes): every group is deleted (its deleting
     // slot 1), then the map is emptied.
     virtual void ReleaseGroups();                                           // 2
@@ -68,12 +71,15 @@ C_ASSERT(sizeof(CShopAppFactory) == 0x10);
 class CGShopFactory : public CShopAppFactory
 {
 public:
+    // sub_619B10 (the dynamic initializer of the static object 0xD15604): the base, then
+    // g_pShopFactory (asserted NULL before).
+    CGShopFactory();
     // sub_619BB0 (deleting slot 0 0x619B90): g_pShopFactory = NULL (the CSingletonT step),
     // then the base (sub_616A00).
     virtual ~CGShopFactory();                                               // 0
     // CGShopFactory::vf01 (0x616D10): a new CGShopAppGroup (operator new 0x34), NULL when
     // operator new fails.
-    virtual CShopAppGroup* CreateShopAppGroup();            // 1 Provided by chunk 108
+    virtual CShopAppGroup* CreateShopAppGroup();                            // 1
 };
 
 C_ASSERT(sizeof(CGShopFactory) == 0x10);

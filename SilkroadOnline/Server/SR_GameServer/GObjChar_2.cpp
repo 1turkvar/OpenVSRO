@@ -146,7 +146,7 @@ int CGObjChar::OnMoveRequest(CMsg* pMsg)
     if (!StartMove(&move))
         return 0;
     if (IsPC() == 1)
-        4E0C60(0);
+        SetStateByte13(0);
     m_SkillBlock.EndBuffsByFlags(1, NULL);
 
     CMsg* pAnswer = GameMsg_Alloc(0xB021);
@@ -632,7 +632,7 @@ int CGObjChar::OnSkillRequest(CMsg* pMsg)
 {
     m_SkillBlock.OnRequest(pMsg);
     if (IsPC() == 1)
-        4E0C60(0);
+        SetStateByte13(0);
     return 0;
 }
 

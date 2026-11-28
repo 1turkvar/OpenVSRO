@@ -200,10 +200,10 @@ BOOL CGameSJ_ChinsTomb::OnBegin()
                                                                          HIWORD(dwKey6)))
         BSAssertFail();
     pInst5->LinkFloor6(pInst6);
-    if (pInst5->m_pWorldObj)
-        GameWorldInstanceObj_Slot47(pInst5->m_pWorldObj, &dwKey5);
-    if (pInst6->m_pWorldObj)
-        GameWorldInstanceObj_Slot47(pInst6->m_pWorldObj, &dwKey6);
+    if (pInst5->m_pWorld)
+        pInst5->m_pWorld->CheckWorldLayer((const WORD*)&dwKey5);
+    if (pInst6->m_pWorld)
+        pInst6->m_pWorld->CheckWorldLayer((const WORD*)&dwKey6);
     WORD wNotice = 0x0C10;
     pNotice->WriteBytes(&wNotice, 2);
     GetSingleton_CGameWorldMgr()->Broadcast(pNotice);
@@ -430,9 +430,8 @@ BOOL TempleGate_ReadPair(GAME_GATE* pGates, GAME_POINT* pTargets, const BYTE* pW
 }
 
 // The public instance of the key is bound and its world object gets the teleports of its two
-// gates (rewrite helper; inlined twice). FALSE (asserted) without the instance. The object +0x2C
-// of the instance is the CDataDrivenGameWorld of the instance (AddLayerObject, slot 47
-// CheckWorldLayer); PublicInstance.h still types it CGameWorldInstanceObj.
+// gates (rewrite helper; inlined twice). FALSE (asserted) without the instance. The world +0x2C
+// of the instance is a CDataDrivenGameWorld here (AddLayerObject, slot 47 CheckWorldLayer).
 BOOL TempleGate_OpenInstance(GAME_GATE* pGates, DWORD dwKey, DWORD dwTemplateKey,
                              BOOL bTeleports)
 {
@@ -446,7 +445,7 @@ BOOL TempleGate_OpenInstance(GAME_GATE* pGates, DWORD dwKey, DWORD dwTemplateKey
                                                                               HIWORD(dwKey)))
         BSAssertFail();
     CDataDrivenGameWorld* pWorld =
-        reinterpret_cast<CDataDrivenGameWorld*>(pInstance->m_pWorldObj);
+        static_cast<CDataDrivenGameWorld*>(pInstance->m_pWorld);
     if (!pWorld)
         return TRUE;
     if (bTeleports)

@@ -70,10 +70,10 @@ enum
     AJ_STATE_SLOT198        = 4,
     AJ_STATE_SLOT342        = 5,
     AJ_STATE_PC_CLEAR_FLAGS = 6,
-    AJ_STATE_PC_4E0B20      = 10,
+    AJ_STATE_PC_JOB      = 10,
     AJ_STATE_TELEPORT       = 11,
-    AJ_STATE_PC_4E0C10      = 12,
-    AJ_STATE_4E0C60         = 14,
+    AJ_STATE_PC_BYTE11      = 12,
+    AJ_STATE_PC_BYTE13         = 14,
 };
 
 // The teleport targets of AJ_STATE_TELEPORT (m_nTarget).

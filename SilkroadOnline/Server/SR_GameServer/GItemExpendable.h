@@ -253,7 +253,7 @@ GOBJ_SERVICE_ENTRY* GObjServiceSet_FindKind5(GOBJ_SERVICE_SET* pSet, int nValue2
 
 class CGObjChar;
 
-// sub_4E4D00: CGObjPC::4E4D00 (GItemExpendableUse.h). sub_4A56C0 (the status block +0xD30):
+// sub_4E4D00: CGObjPC::AddHwanCount (GItemExpendableUse.h). sub_4A56C0 (the status block +0xD30):
 // CGCharAbnormalStatusMgr::CureStatus (GCharAbnormalStatusMgr.h).
 
 inline BYTE* GObjPC_GetStatusBlock(CGObjPC* pPC)                    // +0xD30

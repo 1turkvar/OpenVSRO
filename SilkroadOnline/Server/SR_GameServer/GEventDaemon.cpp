@@ -11,6 +11,10 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/EventDaemon_Action.h"
 #include "SR_GameServer/GObjPoolT.h"
+#include "SR_GameServer/Game.h"                 // CGame::RemoveObject
+#include "SR_GameServer/GameServerExtern.h"     // GetSingleton_CGame
+#include "SR_GameServer/GObjFactory.h"          // GObjPool_New5_3
+#include "SR_GameServer/GObjMob.h"              // g_pEventDaemonMgr
 #include "SR_GameServer/Object/GObjPC_MsgHandler_SpecialCommand.h"     // ED_Job
 
 namespace
@@ -275,4 +279,65 @@ CGObjChar* CEventDaemonMgr::GenerateEventDaemon(ED_Job* pJob, DWORD dwPlace)
         return NULL;
     }
     return pDaemon;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 108
+
+// sub_611850 (GObjIDAllocator, TypeID 5-3): an event daemon from the pool (the pool's Alloc
+// inlined), reset (slot 0) and marked in use (+0x140).
+CGObj* GObjPool_New5_3()
+{
+    return GObjPool_New(CGEventDaemon::s_Pool);
+}
+
+// CGEventDaemon::vf214 (0x611AA0): the link goes; a daemon with a job unregisters the job's name
+// at the manager (asserted), the tick counter is 0, every action is released (slot 4) and the
+// vector emptied, the job deleted, the life state bytes 0, the scheduler's entries emptied;
+// then CGObj's slot 214.
+void CGEventDaemon::Release()
+{
+    m_Link.Unlink();                                                        // sub_612560
+    if (m_pJob)
+    {
+        std::string strName(m_pJob->m_strName, 0, std::string::npos);    // sub_402090
+        if (!g_pEventDaemonMgr)
+            BSAssertFail();
+        g_pEventDaemonMgr->UnregisterJob(strName);
+    }
+    m_dwTick = 0;
+    for (std::vector<CEventDaemon_Action*>::iterator it = m_vecAction.begin();
+         it != m_vecAction.end(); ++it)
+    {
+        (*it)->Release();
+    }
+    m_vecAction.erase(m_vecAction.begin(), m_vecAction.end());
+    if (m_pJob)
+    {
+        delete m_pJob;
+        m_pJob = NULL;
+    }
+    m_byLifeState = 0;
+    m_by15D = 0;
+    m_Scheduler.m_vecEntry.erase(m_Scheduler.m_vecEntry.begin(),
+                                 m_Scheduler.m_vecEntry.end());            // sub_4AC550
+    CGObj::Release();
+}
+
+// sub_612020 (manager in eax; the destructor sub_611770): every daemon of the map leaves the
+// game (Game_RemoveObject), then the map is emptied. eax: the map head (ignored).
+void CEventDaemonMgr::RemoveAllDaemons()
+{
+    for (DaemonMap::iterator it = m_mapDaemon.begin(); it != m_mapDaemon.end(); ++it)
+        GetSingleton_CGame()->RemoveObject(GObj_Cast(it->second));         // sub_485E50
+    m_mapDaemon.clear();
+}
+
+// sub_6120D0 (__stdcall manager, name by value; CGEventDaemon::Release): the job of the name
+// leaves the map (find; nothing without it).
+void CEventDaemonMgr::UnregisterJob(std::string strName)
+{
+    DaemonMap::iterator it = m_mapDaemon.find(strName);                    // sub_612BA0
+    if (it != m_mapDaemon.end())
+        m_mapDaemon.erase(it);                                              // sub_6128A0
 }

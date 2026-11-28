@@ -2343,7 +2343,7 @@ NoHandler:
 }
 
 // sub_589C60
-int CGObjChar::589C60()
+int CGObjChar::IsMercenarySiegeOrMonster()
 {
     CGObj* pObj = GObj_Cast(this);
     // BUG(GS-1192): only the first test checks the pointer; NULL goes on to slot 242.
@@ -2362,7 +2362,7 @@ int CGObjChar::589C60()
 }
 
 // sub_589CC0
-int CGObjChar::589CC0()
+int CGObjChar::IsAliveSiegeOrMonster()
 {
     CGObj* pObj = GObj_Cast(this);
     // BUG(GS-1192): as sub_589C60.
@@ -3890,7 +3890,7 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParam
 
             // The threat: the damage, raised by 'tant' / 'tnt2', 'pwtt' / 'mwtt' and the
             // caster's parameter 187.
-            if (pTarget->589CC0())
+            if (pTarget->IsAliveSiegeOrMonster())
             {
                 pHit->dw1C += pSingle->dwDamage;
                 DWORD dwThreat = pHit->dw1C;
@@ -3941,7 +3941,7 @@ void EngageSkill(CGObjChar* pChar, CSkillAction* pAction)
     const CSkillData* pSkill = *(const CSkillData**)(pParams + 8);
     pChar->ConsumeHpMp(*(DWORD*)(pParams + 0x10), *(DWORD*)(pParams + 0x14), 4);
     if (SkillAction_Params(pAction)[0x18] && Obj(pChar)->IsPC())
-        static_cast<CGObjPC*>(pChar)->4E4D00(-(int)SkillAction_Params(pAction)[0x18], 0);
+        static_cast<CGObjPC*>(pChar)->AddHwanCount(-(int)SkillAction_Params(pAction)[0x18], 0);
     if (*(DWORD*)(pParams + 0x50))
     {
         SkillAttack_ApplyHitResult(SkillAction_Params(pAction), pChar,
@@ -4123,7 +4123,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
                         }
                         else
                         {
-                            static_cast<CGObjPC*>(pCaster)->4E4D00((int)dwCount, (int)pHit->dwTargetID);
+                            static_cast<CGObjPC*>(pCaster)->AddHwanCount((int)dwCount, (int)pHit->dwTargetID);
                         }
                     }
                 }
@@ -4174,7 +4174,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
         if (pHit->dw3C)
             pTarget->SetMotionState(pHit->byMoveKind, pHit->by45, pHit->fMoveTime);
 
-        if (pTarget->589C60())
+        if (pTarget->IsMercenarySiegeOrMonster())
         {
             SKILL_DAMAGE_EVENT ev;
             ev.dwDamage2 = 0;
@@ -4188,7 +4188,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
             else
                 ev.dwSourceID = GObj_Cast(pCaster)->m_dwGameID;
             ev.dwDamage = pHit->dwDamage;
-            if (pTarget->589CC0())
+            if (pTarget->IsAliveSiegeOrMonster())
             {
                 // The threat, less the skill's 'dtnt' and the weapon parts of 'pwdt' / 'mwdt'.
                 ev.dwDamage2 = pHit->dw1C;
@@ -4213,7 +4213,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
         }
         else if (GObj_Cast(pTarget)->IsPC() == 1)
         {
-            pTarget->4E0C60(0);
+            pTarget->SetStateByte13(0);
         }
     }
 }
@@ -4996,7 +4996,7 @@ void CGCharSkillBlock::OnStatus24End(sGCharAbnormalStatus* pStatus)
         pAttacker = CGame::FindObjectByID(pStatus->dwCasterID);
         GObjChar_TakeDamage(m_pOwner, pAttacker, pStatus->dw1C, pStatus->dw1C, 1,
                             pStatus);
-        if (m_pOwner->589C60())
+        if (m_pOwner->IsMercenarySiegeOrMonster())
         {
             SKILL_DAMAGE_EVENT ev;
             ev.dwDamage2 = 0;
@@ -5005,7 +5005,7 @@ void CGCharSkillBlock::OnStatus24End(sGCharAbnormalStatus* pStatus)
             ev.dw10 = 0;
             ev.dwSourceID = pStatus->dwCasterID;
             ev.dwDamage = pStatus->dw1C;
-            if (m_pOwner->589CC0())
+            if (m_pOwner->IsAliveSiegeOrMonster())
             {
                 ev.dwDamage2 = pStatus->dw1C;
                 if (pAttacker && GObj_Cast(pAttacker)->IsPC())
@@ -6622,7 +6622,7 @@ INT_PTR CGCharSkillBlock::OnHeal(CGObjChar* pChar, const CSkillData* pSkill, int
     for (DWORD n = 0; n < dwCount; ++n, ++it)
     {
         CGObjChar* pMember = it->second->m_pOwner;
-        if (pMember->589CC0())
+        if (pMember->IsAliveSiegeOrMonster())
             vecMember.push_back(pMember);
     }
     for (std::vector<CGObjChar*>::iterator itMember = vecMember.begin();

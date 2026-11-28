@@ -57,7 +57,8 @@ public:
     virtual ~CEDA_ObjSpawner() {}
     // CEDA_ObjSpawner::vf02 (0x60EDC0): both values 0 and the level -1; FALSE.
     virtual BOOL Reset();                                                   // 2
-    // CEDA_ObjSpawner::vf03 (0x60EDD0, chunk 108): kind 0 SpawnMonsters, kind 1 sub_60F710.
+    // CEDA_ObjSpawner::vf03 (0x60EDD0): kind 0 SpawnMonsters, kind 1 SpawnItems; another kind
+    // is asserted.
     virtual int vf03(DWORD dwTick, DWORD dwTickCount);                      // 3
     // CEDA_ObjSpawner::vf04 (0x60ED90): the in-use byte goes, then the pool (no reset);
     // "why do you about to delete already deleted !!! [CEDA_ObjSpawner]" and an assert when it
@@ -101,6 +102,14 @@ public:
     // of the reference object (a new record of instance table 4) dropped at the position in
     // the daemon's world. 1, or 0 (the record released or the item removed) on failure.
     int SpawnItem(const ED_POS* pPos, const RefObjCommon* pRef, WORD wCount);
+    // sub_60F710 (__stdcall action; vf03 kind 1): m_by19 items of the reference m_dw27C (the count
+    // 1 .. 100): SpawnEquipItem with the plus m_by280 (1 .. 8) and the flags m_by284 for an
+    // equipment item, else SpawnItem with the stack m_w282 (1 .. MaxStack); the clamped values
+    // are stored back. eax: a leftover (void here).
+    void SpawnItems();
+    // sub_60F8A0 (plus in cl, reference in edx; action, position, flags pushed): an equipment
+    // item dropped at the position (flag 1 variance, flag 2 MATTR_NOT_REPARABLE). 1 or 0.
+    int SpawnEquipItem(const ED_POS* pPos, const RefObjCommon* pRef, BYTE byPlus, BYTE byFlags);
     // sub_60EF40 (place in edi, out in esi, range pushed): a random place 0 .. fRange from the
     // place (the distance in three bands: 50 % the outer, 30 % the middle, 20 % the inner
     // third); TRUE when the move to it is free (ResolveMove 0), else the place itself and FALSE.
@@ -118,7 +127,7 @@ public:
 C_ASSERT(sizeof(CEDA_ObjSpawner) == 0x18);
 
 // CEDA_MessageShower (vftable 0xB022A8, 0x10 bytes; pooled, CQue_CEDA_MessageShower 0xB022D8):
-// the action that shows the texts of an EDA_ShowMsg. Slot 3 comes with chunk 108.
+// the action that shows the texts of an EDA_ShowMsg.
 class CEDA_MessageShower : public CEventDaemon_Action
 {
 public:
@@ -130,7 +139,9 @@ public:
     }
     // vector deleting 0x610D30: the vftables only.
     virtual ~CEDA_MessageShower() {}
-    // CEDA_MessageShower::vf03 (0x60EC90, chunk 108)
+    // CEDA_MessageShower::vf03 (0x60EC90): text (tick - 1) % count of the description to every
+    // player (0x300C {0x0C0B, text}, CGameWorldMgr::Broadcast; see BUG(GS-2210)). No text:
+    // asserted.
     virtual int vf03(DWORD dwTick, DWORD dwTickCount);                      // 3
     // CEDA_MessageShower::vf04 (0x60EC60): an action in use goes back to the pool (no reset);
     // else "why do you about to delete already deleted !!! [CEDA_MessageShower]" and an assert.

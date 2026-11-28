@@ -18,6 +18,7 @@
 #include "SR_GameServer/GObjRelationMgr.h"      // GameMsg_Alloc
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/SiegeFortressCommon.h"
+#include <list>
 #include <strsafe.h>
 #include "ServerCommon/RefDataObj.h"            // RefObjCommon::pTeleport
 #include "ServerCommon/ReferenceData.h"         // RefTeleportRow
@@ -38,8 +39,8 @@ CAgentMsg s_SiegeAgentMsg;
 // The guild of the player is one of the war (the fortress's guild map; an inlined find).
 BOOL IsWarGuild(CSiegeFortress* pFortress, CGObjPC* pPC)
 {
-    std::map<DWORD, void*>& mapGuild = pFortress->GetGuildMap88();
-    return mapGuild.find(pPC->GetGuildID()) != mapGuild.end();
+    std::set<DWORD>& setGuild = pFortress->GetWarGuilds();
+    return setGuild.find(pPC->GetGuildID()) != setGuild.end();
 }
 
 const AJ_POINT_RECORD* PickFortressStruct(WORD wValue, BYTE byMode, DWORD dwFortressID)
@@ -62,6 +63,21 @@ DWORD CGameWorld_Siege::ResetTimers()
     m_aTimer[0].bSet = 1;
     m_aTimer[0].dwTick = dwTick;
     return dwTick;
+}
+
+// CGameWorld_Siege::ctor (0x600C60): the timers cleared, no fortress, +84 1, +88 / +8C 0; the
+// DWORD +80 is left as it is.
+CGameWorld_Siege::CGameWorld_Siege()
+{
+    for (int i = 0; i < 6; ++i)
+    {
+        m_aTimer[i].bSet = 0;
+        m_aTimer[i].dwTick = 0;
+    }
+    m_pFortress = NULL;
+    m_dw84 = 1;
+    m_dw88 = 0;
+    m_dw8C = 0;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -394,9 +410,9 @@ int CGameWorld_Siege::StartSiege()
     }
     m_dw84 = 0;
     SetDword88(300);
-    std::map<DWORD, void*>& mapGuild = pFortress->GetGuildMap88();
-    for (std::map<DWORD, void*>::iterator it = mapGuild.begin(); it != mapGuild.end(); ++it)
-        GetSingleton_CGameWorldMgr()->SendFortressGuildInfo(0x10001, it->first);
+    std::set<DWORD>& setGuild = pFortress->GetWarGuilds();
+    for (std::set<DWORD>::iterator it = setGuild.begin(); it != setGuild.end(); ++it)
+        GetSingleton_CGameWorldMgr()->SendFortressGuildInfo(0x10001, *it);
     GObjUserMap* pUsers = pLayer->GetUsers();
     for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
     {
@@ -1233,6 +1249,166 @@ int OnSealStoneDead::Handle(CGameEventArg* pArg)
               pVictim->GetCodeName(), pszKiller);
     Unlink();
     return 4;
+}
+
+}  // namespace ROCTOP_WORLD_EVENT_HANDLERS
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 108
+
+namespace
+{
+
+// The respawn points of the four spirits (OnTimer; region, x, y, z as floats on the stack).
+const float s_afRocSpiritPoint[4][4] =
+{
+    { 26045.0f, 1339.62f, -0.52f, 1498.44f },
+    { 26045.0f, 715.95f, -27.52f, 1101.13f },
+    { 26045.0f, 714.96f, -23.86f, 1497.42f },
+    { 26045.0f, 1338.3f, -16.68f, 1101.78f },
+};
+
+// The order of sub_600880 (std::list::sort with a predicate): the layer value, unsigned.
+struct RocSpiritByValue
+{
+    bool operator()(const std::pair<int, DWORD>& a, const std::pair<int, DWORD>& b) const
+    {
+        return a.second < b.second;
+    }
+};
+
+}  // namespace
+
+namespace ROCTOP_WORLD_EVENT_HANDLERS
+{
+
+// ROCTOP_WORLD_EVENT_HANDLERS::OnTimer::vf01 (0x5FD840): on the Roc, the spirits whose layer
+// value "RocTop_<code name>" is set (the time they died, OnSoulDead) are sorted by it; 3 minus
+// the number of unset ones, the earliest first, are spawned again at their point (the object's
+// place with the point's region and position; CManager_D6A9F8::SpawnMonster) with OnSoulDead and
+// their value cleared. 0; 2 without an object, for another object, when a spawn fails ("Spirits
+// Spawn Filaed !!") or the list runs out ("Spirits List is Worng !!"), both asserted.
+int OnTimer::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj)
+        return 2;
+    std::string astrSpirit[4] =
+    {
+        "MOB_RM_SPIRITS", "MOB_RM_SPIRITS_CLON", "MOB_RM_SPIRITS_CLON2", "MOB_RM_SPIRITS_CLON3"
+    };
+    if (!IsRocCodeName(pObj, "MOB_RM_ROC"))
+        return 2;
+    int nUnset = 0;
+    std::list<std::pair<int, DWORD> > listSpirit;
+    for (int i = 0; i < 4; ++i)
+    {
+        char szName[255];
+        memset(szName, 0, sizeof(szName));
+        StringCchPrintfA(szName, 0xFF, "RocTop_%s", astrSpirit[i].c_str());
+        DWORD dwValue = *GetRocData(pObj, szName);
+        if (dwValue)
+            listSpirit.push_back(std::pair<int, DWORD>(i, dwValue));
+        else
+            ++nUnset;
+    }
+    listSpirit.sort(RocSpiritByValue());
+    int nSpawn = 3 - nUnset;
+    for (int k = 0; k < nSpawn; ++k)
+    {
+        if (listSpirit.empty())
+        {
+            BSAssertFail();
+            LogPrintf(0x2000001, "Spirits List is Worng !!");
+            return 2;
+        }
+        int nIndex = listSpirit.front().first;
+        GOBJ_PLACE place = pObj->GetPlace();
+        place.wRegionID = (WORD)(int)s_afRocSpiritPoint[nIndex][0];
+        place.x = s_afRocSpiritPoint[nIndex][1];
+        place.y = s_afRocSpiritPoint[nIndex][2];
+        place.z = s_afRocSpiritPoint[nIndex][3];
+        const std::string& strSpirit = astrSpirit[nIndex];
+        std::string strName(strSpirit, 0, std::string::npos);              // sub_402090
+        if (!g_pRocTopManager)
+            BSAssertFail();
+        GOBJ_POSITION pos;
+        CGObj* pSpirit = CManager_D6A9F8::SpawnMonster(
+            (const ROC_WORLD_KEY*)pObj->GetWorldID(&pos), strName, place);
+        if (!pSpirit)
+        {
+            BSAssertFail();
+            LogPrintf(0x2000001, "Spirits Spawn Filaed !!");
+            return 2;
+        }
+        pSpirit->GetEventHandlers()->AddHandler(0, 2, new OnSoulDead, NULL);
+        char szName[255];
+        memset(szName, 0, sizeof(szName));
+        StringCchPrintfA(szName, 0xFF, "RocTop_%s", strSpirit.c_str());
+        DWORD* pdwValue = GetRocData(pObj, szName);
+        *pdwValue = 0;
+        pObj->SetWorldLayerData(szName, (const __int64*)pdwValue);
+        listSpirit.pop_front();                                            // sub_600560
+    }
+    return 0;
+}
+
+// ROCTOP_WORLD_EVENT_HANDLERS::OnSealStoneSpawnMonsterDead::vf01 (0x5FE610; victim, killer):
+// logged; when the victim is dead (HP 0 or less) the manager's seal stone monster counter goes
+// down (DecrementCounter18; its NULL result asserted) and, once it is empty, the killer's layer
+// gets UIIT_MSG_QUEST_ROC_BREAK_STONE (SendToLayer kind 2), the victim's layer step 1 with the
+// next event 10 min after the elapsed time (logged): 4. Otherwise the handler unlinks itself:
+// 2. 2 without both objects.
+int OnSealStoneSpawnMonsterDead::Handle(CGameEventArg* pArg)
+{
+    DWORD dwVictim = 0;
+    DWORD dwKiller = 0;
+    pArg->Read(&dwVictim, 4);
+    pArg->Read(&dwKiller, 4);
+    CGObj* pVictim = (CGObj*)dwVictim;
+    if (!pVictim)
+        return 2;
+    CGObj* pKiller = (CGObj*)dwKiller;
+    if (!pKiller)
+        return 2;
+    const char* pszKiller = pKiller->GetCharName();
+    LogPrintf(0x3000000,
+              "RocWorldLog SealStoneSpawnMonster SealStoneSpawnMonsterCodeName: %s AttackerID : %s",
+              pVictim->GetCodeName(), pszKiller);
+    if (pVictim->GetCurHP() <= 0)
+    {
+        if (!g_pRocTopManager)
+            BSAssertFail();
+        CManager_D6A9F8* pMgr = g_pRocTopManager->DecrementCounter18();
+        if (!pMgr)
+        {
+            BSAssertFail();
+            pMgr = g_pRocTopManager;
+        }
+        if (pMgr->IsCounter18Empty() == 1)
+        {
+            std::string strText("UIIT_MSG_QUEST_ROC_BREAK_STONE");
+            GetSingleton_CRocTopManager();                                  // sub_5FCFC0
+            GOBJ_POSITION pos;
+            CManager_D6A9F8::SendToLayer(*(DWORD*)pKiller->GetWorldID(&pos), 2, 0, &strText);
+            DWORD* pdwElapsed = GetRocData(pVictim, "RocTop_ElapsedTime");
+            DWORD* pdwNext = GetRocData(pVictim, "RocTop_NextEventTime");
+            DWORD* pdwStep = GetRocData(pVictim, "RocTop_Step");
+            *pdwNext = *pdwElapsed + 600000;
+            *pdwStep = 1;
+            DWORD dwElapsed = *pdwElapsed;
+            pszKiller = pKiller->GetCharName();
+            LogPrintf(0x3000000,
+                      "RocWorldLog SealStoneSpawnMonsterAllDead "
+                      "LastSealStoneSpawnMonsterCodeName: %s AttackerID : %s ElasedTime : %d",
+                      pVictim->GetCodeName(), pszKiller, dwElapsed);
+            return 4;
+        }
+    }
+    Unlink();
+    return 2;
 }
 
 }  // namespace ROCTOP_WORLD_EVENT_HANDLERS

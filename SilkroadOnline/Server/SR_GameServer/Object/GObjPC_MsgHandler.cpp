@@ -196,7 +196,7 @@
 
 // GObjPC_FreeBattle.cpp: the free battle team request of a player (part 43, 0xB516). Joining a
 // team (1 .. 5) starts the state 0x13 job (CGObjPC::StartState13Job); team 0 while the state runs
-// ends it (CGObjChar::4E0C60). The team itself is set when the job is done (GObjPC_Cmd.cpp).
+// ends it (CGObjChar::SetStateByte13). The team itself is set when the job is done (GObjPC_Cmd.cpp).
 
 // GObjPC_UseItem.cpp: the item use request of a player (part 41, "PC::UseItem").
 
@@ -949,9 +949,7 @@ const WORD LOGOUT_ERR_TELEPORT      = 0x802;
 // sub_59EFF0 (buff in ecx, 0 pushed): the buff ends (Buff_End, GSkillObject.h).
 void Buff_End(void* pBuff, int nReason);
 
-// Provided by GS80: sub_60E800 (trijob block in eax, NPC in edi): the trijob part of the end of
-// a talk with the NPC.
-void TrijobBlock_OnTalkEnd(void* pBlock, CGObj* pNPC);
+// sub_60E800: PC_TRIJOB_BLOCK::OnTalkEnd (GObjPC.h).
 
 namespace
 {
@@ -1808,7 +1806,7 @@ int CGObjPC::vf422(DWORD dwArg1)
 void CGObjPC::Logout(BOOL bSave)
 {
     vf426();
-    4E0C10(4);
+    SetStateByte11(4);
     m_adw2018[5] = 5;
     if (!bSave)
     {
@@ -1932,7 +1930,7 @@ void CGObjPC::ApplyEquipChanges(STORAGE_UPDATE* pUpdate, WORD* pwResult)
     }
 
     for (size_t i = 0; i < vecEquipped.size(); ++i)
-        (vecEquipped[i])->4E3760(this);
+        (vecEquipped[i])->ApplyEquipToOwner(this);
     if (!vecEquipped.empty() || !vecUnequipped.empty())
     {
         m_SkillBlock.ReapplyItemBuffs();
@@ -2039,7 +2037,7 @@ void CGObjPC::StorageOperation(DWORD dwArg1)
     {
         if (m_pLifeState[0x13])
         {
-            4E0C60(0);
+            SetStateByte13(0);
             wResult = STORAGE_ERR_DENIED;
         }
         else
@@ -2421,7 +2419,7 @@ void CGObjPC::TerminateMenuReq()
         CGObj* pNPC = GetFirstTarget(this);
         if (pNPC)
         {
-            TrijobBlock_OnTalkEnd(GetTrijobBlock(), pNPC);
+            static_cast<PC_TRIJOB_BLOCK*>(GetTrijobBlock())->OnTalkEnd(pNPC);
             if (pNPC->IsNPCNPC() && !((CGObjNPCNPC*)pNPC)->m_mapQuotation.empty()
                 && IHaveTradeItem())
             {
@@ -3794,7 +3792,7 @@ void CGObjPC::OnTeleportCancelReq(CMsg* /*pMsg*/)
     if (!pJob || pJob->m_nTarget != AJ_TARGET_SLOT183)
     {
         m_AsyncJobMgr.RemoveJob(AJ_STATE_TELEPORT, AJ_STATE_TELEPORT, 0);
-        4E0B50(0, 0, 0xFF, 0.0f, 0);
+        SetTeleportState(0, 0, 0xFF, 0.0f, 0);
     }
 }
 
@@ -4477,7 +4475,7 @@ void CGObjPC::OnBerserkReq(CMsg* pMsg)
         return;
     }
     m_SkillBlock.EndBuffsByFlags(4, NULL);
-    4E4D00(-5, 0);
+    AddHwanCount(-5, 0);
     float fTime = m_Param.GetValue(PARAM_BERSERK_TIME);
     float fBonus = m_Param.GetValue(PARAM_BERSERK_TIME_BONUS);
     if (fBonus >= 0.0f && (fBonus >= 100.0 || fBonus != 0.0f))
@@ -6272,7 +6270,7 @@ void CGObjPC::OnFreeBattleTeamReq(CMsg* pMsg)
     if (m_pLifeState[0x13])
     {
         if (!byTeam)
-            4E0C60(0);
+            SetStateByte13(0);
         else
             RefuseFreeBattle(byTeam, byCurrentTeam);
         return;

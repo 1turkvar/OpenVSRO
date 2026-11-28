@@ -109,7 +109,7 @@ inline void GStorageOP_RefreshEquipParamEntry(CGStorage* pStorage, DWORD dwMode,
         if (dwMode == 1)
             RemoveParamKeeperItemEntry_2(pItem, pOwner, 0);
         if (pItem->GetRentState() == 1)
-            pItem->4E3760(pOwner);
+            pItem->ApplyEquipToOwner(pOwner);
     }
 }
 

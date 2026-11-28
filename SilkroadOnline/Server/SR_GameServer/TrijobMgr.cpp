@@ -33,6 +33,8 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/GObjChar.h"
+#include "SR_GameServer/GObjPC_COSManager.h"      // RefDataMap238_Find
+#include "SR_GameServer/EventArg.h"              // CGameWorldMgr::SpawnMonster
 #include "SR_GameServer/GObjExtern.h"          // CGObjChar::Sub5237A0
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"
 #include "SR_GameServer/Transaction.h"
@@ -701,4 +703,293 @@ void PC_TRIJOB_BLOCK::WriteSafeTradeState(CGObjChar* pTarget, CMsg* pMsg)
     pMsg->WriteBytes(&byNum, 1);
     BYTE byAbleCount = (BYTE)GetSafeTradeAbleCount();
     pMsg->WriteBytes(&byAbleCount, 1);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 108: the caravans, the trade raiders and the trijob experience
+
+// 0xD6A8EC: the elapsed time of the current game update in seconds (Game.cpp).
+extern float g_fGameUpdateElapsed;
+
+// Caravan::vf00 (0x60BC40): the release of the pool entry; a second release is logged and
+// asserted. The binary returns the pool's / the assert's eax.
+void Caravan::Release()
+{
+    if (m_bInUse)
+    {
+        m_bInUse = 0;
+        m_dwKey = 0;
+        m_dw0C = 0;
+        m_dw10 = 0;
+        g_CaravanPool.Free(this);                                          // sub_60CB80
+        return;
+    }
+    LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]", "Caravan");
+    BSAssertFail();
+}
+
+// sub_60BC80 (elapsed ms in eax, entry in ecx; UpdateAll): the time goes on; once it reached
+// m_dw10 (unsigned) the time is reset and the trader of the entry is looked up: 0 when he is
+// no trader with goods any more (a missing player or cart after a TRUE lookup is asserted); in
+// a battle field region of the cart the raiders come (Trade_SpawnRaiders); else 1.
+BOOL Caravan::Update(int nElapsed)
+{
+    m_dw0C += (DWORD)nElapsed;
+    if (m_dw0C < m_dw10)
+        return TRUE;
+    ResetTime();
+    CGObjCOS* pCOS = NULL;
+    CGObjPC* pPC = NULL;
+    if (!GetTrader(&pCOS, &pPC))
+        return FALSE;
+    if (!pPC || !pCOS)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    const RefRegionRow* pRegion = (const RefRegionRow*)((CRegion*)pCOS->m_pRegion)->m_pRef;
+    if (!pRegion->IsBattleField)
+        return TRUE;
+    return Trade_SpawnRaiders(pCOS, pPC);
+}
+
+// sub_60C610 (CGame::Update): every entry of the map gets the elapsed time of the update in
+// ms (truncated); an entry whose Update is 0 is released (through a copy of its pointer) and
+// erased. eax: a leftover (void here).
+void Caravan::UpdateAll()
+{
+    int nElapsed = (int)((double)g_fGameUpdateElapsed * 1000.0);
+    std::map<DWORD, Caravan*>::iterator it = g_mapCaravan.begin();
+    while (it != g_mapCaravan.end())
+    {
+        std::map<DWORD, Caravan*>::iterator itNext = it;
+        ++itNext;                                                          // sub_423D60
+        Caravan* pCaravan = it->second;
+        if (!pCaravan->Update(nElapsed))
+        {
+            Caravan::FreePtr(pCaravan);                                    // sub_60BC10
+            g_mapCaravan.erase(it);                                        // sub_422E00
+        }
+        it = itNext;
+    }
+}
+
+// sub_60C330 (player in ecx; sub_60BF30, PC_TRIJOB_BLOCK::CheckSafeTrade): the step of the
+// goods scale of the player's cart among the trade scale limits (0, TRADESCALE1 .. 4, unsigned):
+// 0 .. 4, 5 above TRADESCALE4_AMOUNT_MAX.
+BYTE Trade_GetScaleLevel(CGObjPC* pPC)
+{
+    DWORD dwScale = (DWORD)Trade_GetGoodsScale(NULL, pPC);
+    BYTE byLevel = 0;
+    while (dwScale > (DWORD)g_anTradeScaleAmountMax[byLevel])
+    {
+        if (++byLevel >= 5)
+            return 5;
+    }
+    return byLevel;
+}
+
+// sub_60BF30 (cart in eax, player in esi; Caravan::Update): Trade_RollCount of the monster
+// count; each of them a thief (job state 1) or hunter monster of the continent and the rolled
+// level (Trade_RollLevel with the scale step) at the cart's place within 150 with a random
+// angle and the tactics 2001 / 2011 plus 3 (rand() % 2 == 0) or rand() % 4 (RefDataMap238_Find
+// of the reference data +0x238); the flag byte 1 for rand() % 100 below 2. 1; 0 without a
+// count.
+int Trade_SpawnRaiders(CGObjCOS* pCOS, CGObjPC* pPC)
+{
+    BYTE byScale = Trade_GetScaleLevel(pPC);
+    int nCount = Trade_RollCount(Trade_GetMonsterCount(pPC));
+    if (!nCount)
+        return nCount;
+    GOBJ_PLACE place = pCOS->GetPlace();
+    int nTactics;
+    if (!(rand() % 2))
+        nTactics = 3;
+    else
+        nTactics = rand() % 4;
+    BYTE byFlags = 0;
+    int nBase = pPC->GetJobState() != 1 ? 2011 : 2001;
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    void* pTactics = RefDataMap238_Find((BYTE*)g_pGameReferenceData + 0x238,
+                                        (DWORD)(nTactics + nBase));
+    for (int i = nCount; i > 0; --i)
+    {
+        int nLevel = Trade_RollLevel(pPC, byScale);
+        int nSide = Trade_GetContinentSide(pPC);
+        RefObjCommonRow* pMonster;
+        if (pPC->GetJobState() == 1)
+        {
+            if (!g_pGameReferenceData)
+                BSAssertFail();
+            pMonster = ((CReferenceData*)g_pGameReferenceData)->PickThiefMonster(nSide, nLevel);
+        }
+        else
+        {
+            if (!g_pGameReferenceData)
+                BSAssertFail();
+            pMonster = ((CReferenceData*)g_pGameReferenceData)->PickHunterMonster(nSide, nLevel);
+        }
+        if (!pMonster)
+            continue;
+        float fUnit = (float)((double)rand() / 32767.0);
+        float fAngle = (float)((double)fUnit * 6.283185482025146 + 0.0);
+        byFlags = (BYTE)((byFlags & 0xF0) | ((rand() % 100 < 2) ? 1 : 0));
+        if (!g_pGameWorldMgr)
+            BSAssertFail();
+        CGameWorldMgr* pWorldMgr = g_pGameWorldMgr;
+        GOBJ_POSITION pos;
+        DWORD dwWorld = *(const DWORD*)pPC->GetWorldID(&pos);
+        pWorldMgr->SpawnMonster(&place, dwWorld, 0, (const BYTE*)pMonster, 0, (int)pTactics,
+                                fAngle, 150.0f, byFlags, 0, 0, 0.0f, 1);
+    }
+    return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// PC_TRIJOB_BLOCK (chunk 108)
+
+// sub_60DD90 (block in eax, amount pushed). The level row is m_vecLevel[level - 1] of the
+// reference data (NULL out of range, then read). Not for a trader the amount also goes to the
+// contribution. A gain below level 7 that reaches the job exp of the level (the sum as a
+// non-negative int compared unsigned) is a level up: Level + 1, Exp the rest; _LogChar 90 {job,
+// old | new level << 16}. Otherwise Exp moves (a loss stops at 0; nothing for a loss at 0: al
+// 0) and a change of the percentage (100 * exp / the job exp as a float, truncated) logs 91
+// {job, old | new percent << 16}. al: 1.
+BYTE PC_TRIJOB_BLOCK::AddExp(int nAmount)
+{
+    if (!m_pTrijob)
+        BSAssertFail();
+    if (!m_pTrijob->JobType)
+        BSAssertFail();
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    CReferenceData* pRefData = (CReferenceData*)g_pGameReferenceData;
+    int nIndex = m_pTrijob->Level - 1;
+    RefLevelData* pRow = NULL;
+    if (nIndex >= 0 && !pRefData->m_vecLevel.empty()
+        && (DWORD)nIndex < (DWORD)pRefData->m_vecLevel.size())
+    {
+        pRow = pRefData->m_vecLevel.at(nIndex);
+    }
+    DWORD dwJobExp = 0;
+    switch (m_pTrijob->JobType)
+    {
+    case 1:
+        dwJobExp = (DWORD)pRow->JobExp_Trader;
+        break;
+    case 2:
+        dwJobExp = (DWORD)pRow->JobExp_Robber;
+        break;
+    case 3:
+        dwJobExp = (DWORD)pRow->JobExp_Hunter;
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+    int nExp = m_pTrijob->Exp;
+    WORD wLevel = m_pTrijob->Level;
+    if (m_pTrijob->JobType != 1)
+        AddContribution(nAmount);
+    int nNewExp;
+    if (nAmount > 0)
+    {
+        if (wLevel < 7)
+        {
+            int nSum = nExp + nAmount;
+            if (nSum >= 0 && (DWORD)nSum >= dwJobExp)
+            {
+                m_pTrijob->SetColumn(&InstanceCharTrijobData::Level, (BYTE)(wLevel + 1));
+                m_pTrijob->SetColumn(&InstanceCharTrijobData::Exp,
+                                     (int)(nExp - dwJobExp + nAmount));    // sub_60EA00
+                CLogBuilder* pLog = GetSingleton_CLogBuilder();
+                pLog->LogChar(NULL, m_pOwner, 90, GetJobType(),
+                              MAKELONG(wLevel, (WORD)(wLevel + 1)));
+                return 1;
+            }
+        }
+        nNewExp = nExp + nAmount;
+    }
+    else
+    {
+        if (!nExp)
+            return 0;
+        nNewExp = nExp + nAmount <= 0 ? 0 : nExp + nAmount;
+    }
+    m_pTrijob->SetColumn(&InstanceCharTrijobData::Exp, nNewExp);
+    float fJobExp = (float)dwJobExp;
+    int nOldPercent = (int)((double)(100 * nExp) / fJobExp);
+    int nNewPercent = (int)((double)(100 * nNewExp) / fJobExp);
+    if (nOldPercent == nNewPercent)
+        return 1;
+    CLogBuilder* pLog = GetSingleton_CLogBuilder();
+    pLog->LogChar(NULL, m_pOwner, 91, GetJobType(),
+                  MAKELONG((WORD)nOldPercent, (WORD)nNewPercent));
+    return 1;
+}
+
+// sub_60E890 (block in esi; OnTalkEnd): the safe trade of a trader: 0x482D while the owner's
+// slot 188 is 1, his goods are not at scale step 1, a TRADE_SAFETY_OPTION / _NUM is missing or
+// the option is neither 0 nor 2. Option 0: 65 when the able count reached the number, else a
+// running safe trade keeps it and a new one counts (UpdateSafeTradeAbleCount); 1.
+WORD PC_TRIJOB_BLOCK::CheckSafeTrade()
+{
+    if (m_pOwner->GetWorldLayerEventHandlers2() == 1 || Trade_GetScaleLevel(m_pOwner) != 1)
+        return 0x482D;
+    int nOption = 0xFF;
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    if (!GameReferenceData_GetConfigInt("TRADE_SAFETY_OPTION", &nOption))
+        return 0x482D;
+    int nNum = 0;
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    if (!GameReferenceData_GetConfigInt("TRADE_SAFETY_NUM", &nNum))
+        return 0x482D;
+    switch (nOption)
+    {
+    case 0:
+        if (nNum <= GetSafeTradeAbleCount())
+            return 0x41;
+        if (!GetSafeTradeStatus())
+            UpdateSafeTradeAbleCount();
+        return 1;
+    case 2:
+        return 1;
+    default:
+        return 0x482D;
+    }
+}
+
+// sub_60E800 (block in eax, NPC in edi; the end of a talk, GObjPC_MsgHandler.cpp): for a
+// trader at an NPC (slot 9) with interaction 12 (slot 228): CheckSafeTrade 1 starts the safe
+// trade (status 1, state 0x50), 65 / another result ends it (status 0, state 0x41 / 0x40); then
+// the owner's BackupData(0x400, 0). A NULL NPC is asserted. The binary returns st0 (a leftover).
+void PC_TRIJOB_BLOCK::OnTalkEnd(CGObj* pNPC)
+{
+    if (!pNPC)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (GetJobType() != 1 || !pNPC->IsNPCNPC() || !pNPC->HasAvailableInteraction(12))
+        return;
+    WORD wResult = CheckSafeTrade();
+    if (wResult == 1)
+    {
+        SetSafeTradeStatus(1);
+        m_pOwner->SendTrijobState(0x50);
+    }
+    else if (wResult == 0x41)
+    {
+        SetSafeTradeStatus(0);
+        m_pOwner->SendTrijobState(0x41);
+    }
+    else
+    {
+        SetSafeTradeStatus(0);
+        m_pOwner->SendTrijobState(0x40);
+    }
+    m_pOwner->BackupData(0x400, 0);
 }

@@ -98,9 +98,8 @@ class CTrainingCampManager;
 // ---------------------------------------------------------------------------------------------
 // Provided by GS80 (the trijob block, +0x1FB4) and the party / guild parts
 
-// sub_60DD90 (block in eax, amount pushed; sub_4E2830): the trijob experience offset, nonzero
-// when the value changed. sub_60E080 (block in esi): the trijob experience.
-BOOL TrijobBlock_OffsetExp(void* pBlock, int nAmount);
+// sub_60DD90: PC_TRIJOB_BLOCK::AddExp (GObjPC.h). sub_60E080 (block in esi): the trijob
+// experience.
 DWORD TrijobBlock_GetExp(void* pBlock);
 // sub_5BD7F0: CParty::ShareTrijobExp (Party.h).
 // sub_5C6FB0: CGuildManager::OnWarKill (Guild.h).

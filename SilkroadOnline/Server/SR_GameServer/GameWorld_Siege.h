@@ -13,7 +13,7 @@ class CSiegeFortress;
 // ---------------------------------------------------------------------------------------------
 // CGameWorld_Siege (vftable 0xB00FDC, 62 slots, 0x90 bytes; ctor 0x600C60): the world of a
 // fortress war. Layer 1 is the battlefield; the fortress (slot 59) owns the structures and the
-// guilds of the war (CSiegeFortress::GetGuildMap88).
+// guilds of the war (CSiegeFortress::GetWarGuilds).
 
 // One timer of the siege world: set, and the tick it was set at.
 struct SIEGE_WORLD_TIMER
@@ -25,7 +25,8 @@ struct SIEGE_WORLD_TIMER
 class CGameWorld_Siege : public CGameWorld
 {
 public:
-    // CGameWorld_Siege::ctor (0x600C60)
+    // CGameWorld_Siege::ctor (0x600C60): the timers 0, no fortress, +84 1, +88 / +8C 0 (+80 is
+    // not set).
     CGameWorld_Siege();
     // sub_600D20 (scalar deleting CGameWorld_Siege::vf00 0x600D00): only the base destructor.
     virtual ~CGameWorld_Siege();
@@ -54,7 +55,7 @@ public:
     virtual void Slot38(DWORD dwPC);                                                // 38
     // CGameWorld_Siege::vf39 / vf40 (0x601A10 / 0x601B10): the players of layer 1 whose guild
     // is (39) / the objects of layer 1 minus the players whose guild is (40) in the war
-    // (GetGuildMap88). 0 (asserted) without layer 1 or the fortress.
+    // (GetWarGuilds). 0 (asserted) without layer 1 or the fortress.
     virtual int Slot39();                                                           // 39
     virtual int Slot40();                                                           // 40
     // CGameWorld_Siege::vf41 / vf42 (0x601C20 / 0x601C40): the DWORDs +0x84 / +0x88.
@@ -117,7 +118,7 @@ C_ASSERT(sizeof(CGameWorld_Siege) == 0x90);
 // ---------------------------------------------------------------------------------------------
 // The event handlers of the Roc top world (0x24 bytes each, base CEVENTHandler; the constructors
 // 0x5FF8B0 .. 0x600000 are the base constructor and the vftable, the destructors the base
-// destructor). Their slot 1 comes with chunks 94 / 95 / 108 / 110.
+// destructor). Their slot 1 comes with chunks 94 / 95 / 108 (OnTimer, OnSealStoneSpawnMonsterDead) / 110.
 
 #define ROCTOP_WORLD_EVENT_HANDLER(Name)                                                    \
     class Name : public CEVENTHandler                                                       \
@@ -132,7 +133,7 @@ namespace ROCTOP_WORLD_EVENT_HANDLERS
 ROCTOP_WORLD_EVENT_HANDLER(OnUpdate_InitialSpawn)                   // slot 1 0x5FE7D0
 ROCTOP_WORLD_EVENT_HANDLER(OnUpdate)                                // slot 1 0x5FEE10
 ROCTOP_WORLD_EVENT_HANDLER(OnTimer_Second)                          // slot 1 0x5FD6E0
-ROCTOP_WORLD_EVENT_HANDLER(OnTimer)                                 // slot 1 0x5FD840
+ROCTOP_WORLD_EVENT_HANDLER(OnTimer)                                 // slot 1 0x5FD840 (spirits)
 ROCTOP_WORLD_EVENT_HANDLER(OnTimer_Second_WorldClosed)              // slot 1 0x5FD220
 ROCTOP_WORLD_EVENT_HANDLER(OnRocDead)                               // slot 1 0x5FE000
 ROCTOP_WORLD_EVENT_HANDLER(OnTimer_Second_SendMessageTimeRemaining) // slot 1 0x5FD0B0

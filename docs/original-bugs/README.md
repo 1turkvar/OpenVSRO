@@ -658,3 +658,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3753](GS-3753.md) | SR_GameServer quests | wrong | QNO_EU_IVY_1 closes its fetch menu at once |
 | [GS-3754](GS-3754.md) | SR_GameServer quests | minor | QNO_EU_IVY_3 leaves the reward menu open without the proof item |
 | [GS-3790](GS-3790.md) | SR_GameServer quests | minor | LuaGetInsDungeon stores the player object address in the quest data |
+| [GS-3791](GS-3791.md) | SR_GameServer quests | crash | LuaMobSpawn reads the reference object of an unknown code name (NULL) without a check |
+| [GS-3350](GS-3350.md) | SR_GameServer game world | minor | The object vectors of a data driven world layer are never freed |
+| [GS-3351](GS-3351.md) | SR_GameServer game world | crash | An unknown game world normalize type crashes the start-up |
+| [GS-3352](GS-3352.md) | SR_GameServer game world | crash | A refused party entry lowers the entry count through a NULL record |
+| [GS-3353](GS-3353.md) | SR_GameServer event daemon | minor | The event daemon's equipment spawn leaks the item record |

@@ -25,6 +25,8 @@ class CGameTrigger;
 
 class CGameTriggerVariable;
 
+class CGameEventArg;
+
 // ---------------------------------------------------------------------------------------------
 // CGameWorldLayer (0xF4 bytes; ctor sub_5F26C0, dtor sub_5F2820, pooled: s_Pool)
 
@@ -73,6 +75,9 @@ public:
     // sub_5F34D0 (name in eax, layer in ecx; chunk 75): CGameTrigger::FindByCodeName on
     // m_mapTrigger.
     CGameTrigger* FindTriggerByCodeName(const std::string* pName);
+    // sub_5F3210 (layer in edx, type in ebx, argument in esi; CGameWorldMgr::FireTriggerEvent):
+    // CGameTrigger::FireEvents on m_mapTriggerEvent.
+    void FireTriggerEvents(const DWORD* pdwType, CGameEventArg* pArg);
     // sub_5F30D0 (player in eax, layer pushed; CDataDrivenGameWorld::GetEntryKind): the
     // DungeonKeyID of the instance record the player entered last equals m_dwInstanceID. 0
     // (the NULL record) without one.
@@ -176,7 +181,7 @@ struct sGameWorldCreateParam;
 //
 // Members whose binary function gets no manager (the callers assert the singleton and drop it):
 // RequestGameWorlds, IsInstanceDataOpen (uses g_pGameWorldMgr itself), OnPCLeave, CreateTeleport,
-// ToErrorCode, Sub5F9A20 (uses g_pGameWorldMgr itself).
+// ToErrorCode, RunTriggerByCodeName and FireTriggerEvent (use g_pGameWorldMgr themselves).
 
 class CGameWorldMgr
 {
@@ -185,7 +190,7 @@ public:
     typedef stdext::hash_map<std::string, CGameWorld*> WorldByCodeNameMap;  // +0x10
     typedef std::map<DWORD, void*> WorldMap48;                              // +0x48
 
-    CGameWorldMgr();                                        // sub_5F5950 (chunk 108)
+    CGameWorldMgr();                                        // sub_5F5950
     virtual ~CGameWorldMgr();                               // sub_5F5AC0 (chunk 75)
 
     // The worlds by ID (+0x04; CGameAI / CMap read it, the size as a WORD).
@@ -198,7 +203,10 @@ public:
         return &m_BoxOffice;
     }
 
-    // sub_5F5B60 (chunk 108): the game world instances; 0 on failure.
+    // sub_5F5B60 (__stdcall manager; CGame start-up): a game world and a world context
+    // controller per _RefGame_World row (by the code name; see the definition), the fortress of
+    // a siege world, slot 1; the maps +0x04 / +0x10 (+0x48 for the arenas of this server). 1;
+    // 0 (asserted) for a world ID there twice or when the box office refuses.
     BYTE Initialize();
     // sub_5F6B80 (world ID in ax): an ID 0 or above the world count is asserted like a missing
     // world; NULL then.
@@ -214,8 +222,9 @@ public:
     BOOL Sub5F6C90(DWORD dwWorldRegion);
     // sub_5F6DF0 (chunk 52): asks the shard manager for the game worlds (0x7C10) when connected.
     void RequestGameWorlds();
-    // sub_5F6E20 (record in eax; chunk 108): the world and the layer of the record are open (the
-    // layer's create time matches the record's OpenedTime).
+    // sub_5F6E20 (record in eax; GameWorldContextEX::AddInstanceData): the world and the layer
+    // of the record are open: the layer's DWORD +0x14 equals the record's OpenedTime packed
+    // (RefObj_PackTypeID). A NULL record and the world ID 0xFFFF are asserted (FALSE / used).
     BOOL IsInstanceDataOpen(CCharInstanceGameWorldData* pData);
     // sub_5F6EB0 (place in eax): spawns the object at a random place within fRadius (fitted to
     // the map); without an owner and argument 6 both places must get a cell. A refused move
@@ -237,8 +246,11 @@ public:
     // sub_5F6D80 (manager in ebx; sub_5F7730): slot 5 of every world of the map +0x04 (a NULL
     // entry is skipped), then slot 3 of the box office +0x38; its result.
     int ResetWorlds();
-    // sub_5F7440 (player in ecx, manager in edx; chunk 108): creates the instance world of the
-    // parameters and moves the player in; 1 on success, 7 when the world is full.
+    // sub_5F7440 (player in ecx, manager in edx; key, parameters pushed): the key {1, 1} enters
+    // the default world (Sub5F7520); else the shard manager is asked for a new layer of the
+    // world (RequestCreateWorld: 1, or 2 when it fails to start) when the world has a free
+    // layer slot (CGameWorld::HasFreeLayerSlot), 7 when it has none. 2 without a player, 6
+    // without the world.
     WORD CreateInstanceWorld(CGObjChar* pPC, const DWORD* pdwKey, sGameWorldCreateParam* pParam);
     // sub_5F7520 (player in edi, key in esi, manager in ebx): the player enters the world and
     // layer of the key (WORD world, WORD layer): 8 for a world or layer 0, 6 without the world,
@@ -416,12 +428,19 @@ public:
     // sub_5F9950 (result in eax, entry result in ecx): the error code of an entry result (the
     // WORD at pdwResult; eax: pwError, the callers ignore it).
     void ToErrorCode(WORD* pwError, const DWORD* pdwResult);
-    // sub_5F9A20 (name in ecx; world / layer, JID pushed; chunk 108): 1 on success.
-    int Sub5F9A20(const std::string* pName, DWORD dwWorldLayer, DWORD dwJID);
+    // sub_5F9A20 (name in ecx; world / layer, JID pushed; no manager): the trigger of the code
+    // name in the layer of the world runs its actions (type 3, {world / layer, JID}). 1; 0
+    // without the world, the layer or the trigger.
+    static int RunTriggerByCodeName(const std::string* pName, DWORD dwWorldLayer, DWORD dwJID);
+    // sub_5F9890 (world / layer pushed, type in ebx, argument in esi; no manager; CGameWorld::
+    // OnObjectEnter, OnMsg3C15): the trigger events of the type in the layer of the world
+    // (CGameWorldLayer::FireTriggerEvents); nothing without the world or the layer.
+    static void FireTriggerEvent(DWORD dwWorldLayer, const DWORD* pdwType, CGameEventArg* pArg);
     // sub_5F7390 (in eax): slot 16 of every world of the map +0x04 (a NULL entry is skipped).
     void Update();
     // The shard manager's packets (GameMsg.cpp): sub_5F7730 (chunk 94) 0xBC10, sub_5F7B50
-    // (manager in ebx; chunk 108) 0x3C15.
+    // (manager in ebx) 0x3C15: the game world jobs (kind 1 a new layer, 2 a closed layer, 3
+    // OnCloseLayer; see the definition).
     void OnMsgBC10(CMsg* pMsg);
     void OnMsg3C15(CMsg* pMsg);
 

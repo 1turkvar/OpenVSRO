@@ -1,6 +1,8 @@
 #include "SR_GameServer/ServiceCondition.h"
 #include "SR_GameServer/ShopAppFactory.h"
 
+#include "BSLib/BSDebug.h"
+
 #include "SR_GameServer/GObjNPCNPC.h"           // CGObjNPCNPC (GetRefObjID)
 #include "SR_GameServer/GPackageItem.h"         // CGShopAppGroup
 #include "SR_GameServer/GObjPC.h"               // CGObjPC::GetLevel, m_pGuildMember
@@ -8,6 +10,18 @@
 
 // 0xD6A9E4 (GameExtern.h): the CGShopFactory object (former placeholder g_pSilkmall).
 CGShopFactory* g_pShopFactory = NULL;
+
+// 0xD15604: sub_619B10 is its dynamic initializer.
+CGShopFactory g_ShopFactory;
+
+// sub_619B10: the base (sub_6169A0), then the CSingletonT step (asserted when the singleton is
+// set already, then 0xD6A9E4 = this) and the vftable.
+CGShopFactory::CGShopFactory()
+{
+    if (g_pShopFactory)
+        BSAssertFail();
+    g_pShopFactory = this;
+}
 
 // sub_619BB0 (chunk 94)
 CGShopFactory::~CGShopFactory()

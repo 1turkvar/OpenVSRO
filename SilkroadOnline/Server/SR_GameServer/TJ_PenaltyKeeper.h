@@ -6,6 +6,7 @@
 #include <map>
 #include <set>
 
+#include "BSLib/BSDebug.h"
 #include "BSLib/ChunkAllocator.h"
 #include <string>
 #include <list>
@@ -252,6 +253,15 @@ C_ASSERT(FIELD_OFFSET(CManager_D6A9F8, m_n18) == 0x18);
 extern CManager_D6A9F8* g_pRocTopManager;
 
 extern CManager_D6A9F8 g_RocTopManager;
+
+// sub_5FCFC0 (__cdecl; GameWorld_Siege.obj by the address; the Roc top handlers): the manager,
+// asserted (and returned NULL) without one.
+inline CManager_D6A9F8* GetSingleton_CRocTopManager()
+{
+    if (!g_pRocTopManager)
+        BSAssertFail();
+    return g_pRocTopManager;
+}
 
 // sub_64AC80 (text in edi; CGameWorld_RocTop::vf16, the OnUpdate handler, sub_649E90,
 // sub_649FD0): 0x7808 to the shard manager carrying 0x300C, WORD 0x0C16 and the text (the notices

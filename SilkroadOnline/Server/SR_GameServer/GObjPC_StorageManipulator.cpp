@@ -142,7 +142,7 @@ WORD CheckStorageNPC(CGObjPC* pPC, STORAGE_UPDATE* pUpdate, BYTE byInteraction)
 // the storage answer).
 WORD SendJobSuitChange(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
 {
-    pPC->4E0C60(1);
+    pPC->SetStateByte13(1);
     pPC->m_StorageUpdate = *pUpdate;
     CMsg* pMsg = GameMsg_Alloc(0x3041);
     BYTE abyState[2] = { 0x02, 0x0A };

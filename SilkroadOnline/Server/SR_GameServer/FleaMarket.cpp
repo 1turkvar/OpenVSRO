@@ -355,7 +355,7 @@ WORD CFleaMarket::Open(CGObjPC* pOwner, CMsg* pMsg)
 
     m_dwOwnerID = ((CGObjChar*)pOwner)->GetObjectID();
     CMsg* pNotice = GameMsg_Alloc(0x30B8);
-    DWORD dwValue = m_pOwner->4F0F00();
+    DWORD dwValue = m_pOwner->GetAvatarNoticeParam();
     WriteDWORD(pNotice, ((CGObjChar*)m_pOwner)->GetObjectID());
     *pNotice << m_Info.m_strTitle.c_str();
     WriteDWORD(pNotice, dwValue);
