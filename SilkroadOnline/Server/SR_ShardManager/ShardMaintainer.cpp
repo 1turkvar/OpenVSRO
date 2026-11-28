@@ -88,6 +88,11 @@ void CShardMaintainer::InitMsgHandlers()
     RegisterHandler(SHARD_MAINTAINER_MSG, &CShardMaintainer::OnMsg_380E);
 }
 
+void CShardMaintainer::OnUnhandledMsg(CMsg* pMsg, DWORD, DWORD, ServerFramework::CMassiveMsg*)
+{
+    LogPrintf(0x1000000, "CShardMaintainer::Unhandled Msg: 0x%x", *pMsg->m_pOpcode);
+}
+
 DWORD CShardMaintainer::Run(volatile LONG* pbStop, int nIndex)
 {
     if (*pbStop)

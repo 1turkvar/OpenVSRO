@@ -137,6 +137,9 @@ public:
     virtual DWORD Run(volatile LONG* pbStop, int nIndex);               // 3
     // 0x430f50: the framework handlers and 0x380E.
     virtual void InitMsgHandlers();                                     // 6
+    // 0x430f70: logs "CShardMaintainer::Unhandled Msg: 0x%x" with the opcode.
+    virtual void OnUnhandledMsg(CMsg* pMsg, DWORD dwRelayID, DWORD dwContext,
+                                ServerFramework::CMassiveMsg* pMassive);  // 9
 
     // 0x4310d0 (from CShardManager::vf11): loads _DeletedChar, deletes what is due and starts
     // the schedule.

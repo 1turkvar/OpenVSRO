@@ -82,20 +82,18 @@ LONG CMainProcess::ExceptionFilter(EXCEPTION_POINTERS* pInfo)
     return BSDebugWriteMiniDump(pInfo);
 }
 
+// Every original caller reads with CMsg::ReadStdString (0x403c40 = CMsg::operator>>: a pop-back
+// message asserts and reads nothing, a length past the end is cut to the unread size).
 void Msg_ReadString(CMsg* pMsg, std::string& str)
 {
-    WORD wLen = 0;
-    pMsg->Read(wLen);
-    str.resize(wLen);
-    if (wLen)
-        pMsg->ReadBytes(&str[0], wLen);
+    *pMsg >> str;
 }
 
+// The original callers write with CMsg::WriteString (0x403e90, lstrlenA) or CMsg::WriteString_2
+// (0x41b420, the std::string overload): both cut a string that does not fit the buffer.
 void Msg_WriteString(CMsg* pMsg, const char* psz)
 {
-    WORD wLen = (WORD)strlen(psz);
-    pMsg->WriteBytes(&wLen, 2);
-    pMsg->WriteBytes(psz, wLen);
+    *pMsg << psz;
 }
 
 void CMainProcess::CollectGameServerIDs()

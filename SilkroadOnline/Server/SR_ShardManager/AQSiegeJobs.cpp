@@ -101,7 +101,7 @@ void AQ_SiegeDataSelector::WriteFortressData(CDBRecordList* pFortresses,
             if (pGuild)
                 pGuild->GetName(strGuild);
         }
-        AQ_WriteText(pMsg, strGuild.size() ? strGuild.c_str() : "Not occupied yet");
+        AQ_WriteText(pMsg, strGuild.size() ? strGuild.c_str() : "(Not occupied yet)");
         pMsg->Write(&pFortress->TaxRatio, 2);
         pMsg->Write(&pFortress->Tax, 8);
         AQ_WriteText(pMsg, pFortress->Introduction.c_str());

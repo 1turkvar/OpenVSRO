@@ -71,7 +71,7 @@ bool AQ_SiegeDataUpdater::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
     }
     catch (...)
     {
-        LogPrintf(0x2000001, "UpdateSiegeData Request Message is invalid");
+        LogPrintf(0x2000001, "UpdateSiegeData Request Message is invalid!!");
         return false;
     }
 
@@ -176,32 +176,34 @@ bool AQ_CharDataEditor::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
     if (!AQ_Base::ReadRequest(pMsg, dwRelayID))
         return false;
 
-    CBaseCharDataEditor* pEditor;
     try
     {
         *pMsg >> m_byMode;
         if (m_byMode == 0)
-            pEditor = new CCharDataSelector;
+            m_pEditor = new CCharDataSelector;
         else if (m_byMode == 1)
-            pEditor = new CCharDataEditor;
+            m_pEditor = new CCharDataEditor;
         else
             throw 0;
+
+        // A failed allocation asserts and then calls through the NULL editor.
+        if (!m_pEditor)
+            BSAssertFail();
+        if (!m_pEditor->ReadRequest(pMsg, m_dwRequestID, &m_strOperator))
+        {
+            m_byResult = m_pEditor->m_byResult;
+            return false;
+        }
+        return true;
     }
     catch (...)
     {
-        pEditor = NULL;
-    }
-
-    m_pEditor = pEditor;
-    if (!pEditor)
-        BSAssertFail();
-    // BUG(SM-301): an unknown mode asserts and then calls through the NULL editor.
-    if (!m_pEditor->ReadRequest(pMsg, m_dwRequestID, &m_strOperator))
-    {
-        m_byResult = m_pEditor->m_byResult;
+        // AQ_CharDataEditor::vf09 catch block (0x46674f): an unknown mode, a short message or
+        // an exception of the editor's reader.
+        LogPrintf(0x1000000, "Invalid CharDataEdit Request Message Query Type!!");
+        m_byResult = AQ_RESULT_INJECTION;
         return false;
     }
-    return true;
 }
 
 bool AQ_CharDataEditor::Execute()

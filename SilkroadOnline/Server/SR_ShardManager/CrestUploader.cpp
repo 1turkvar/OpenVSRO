@@ -71,6 +71,11 @@ void CCrestUploader::InitMsgHandlers()
     RegisterHandler(CREST_MSG_UPLOAD, &CCrestUploader::OnMsg_380E);
 }
 
+void CCrestUploader::OnUnhandledMsg(CMsg* pMsg, DWORD, DWORD, ServerFramework::CMassiveMsg*)
+{
+    LogPrintf(0x1000000, "CrestUploader::Unhandled Msg: 0x%x", *pMsg->m_pOpcode);
+}
+
 BOOL CMainProcess_IsCrestFtpEnabled()
 {
     if (!g_pMainProcess)

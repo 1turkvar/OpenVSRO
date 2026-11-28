@@ -60,7 +60,7 @@ bool AQ_LogSelector::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
     }
     catch (...)
     {
-        LogPrintf(0x1000000, "Log Request Message is invalid");
+        LogPrintf(0x1000000, "Log Request Message is invalid!!");
         m_byResult = AQ_RESULT_INJECTION;
         return false;
     }
@@ -104,7 +104,7 @@ bool AQ_LogSelector::Execute()
             nCharID = 0;
         if (StringCchPrintfA(szQuery, 0xC00,
                 "SELECT TOP %d EventTime, EventID, Data1, Data2, EventPos, strDesc FROM "
-                "_LOGEVENTCHAR WITH (NOLOCK) \t\t\t\t\t\t\t  WHERE CharID = %d AND EventTime >= "
+                "_LOGEVENTCHAR WITH (NOLOCK) \t\t\t\t\t\t\t\t  WHERE CharID = %d AND EventTime >= "
                 "'%s' AND EventTime <= '%s' ",
                 50, nCharID, m_strFrom.c_str(), m_strTo.c_str()) != S_OK)
         {
@@ -140,7 +140,7 @@ bool AQ_LogSelector::Execute()
         char szFilter[0xC00];
         if (StringCchPrintfA(szQuery, 0xC00,
                 "SELECT TOP %d EventTime, EventID, Data1, Data2, EventPos, strDesc FROM "
-                "_LOGEVENTCHAR WITH (NOLOCK) \t\t\t\t\t\t\t  WHERE CharID = %d AND EventTime >= "
+                "_LOGEVENTCHAR WITH (NOLOCK) \t\t\t\t\t\t\t\t  WHERE CharID = %d AND EventTime >= "
                 "'%s' AND EventTime <= '%s' ",
                 50, nCharID, m_strFrom.c_str(), m_strTo.c_str()) != S_OK
             || StringCchPrintfA(szFilter, 0xC00,

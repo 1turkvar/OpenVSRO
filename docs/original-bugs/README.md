@@ -230,7 +230,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-276](SM-276.md) | SR_ShardManager training camps | minor | A failed camp disband removes the members from the character map |
 | [SM-277](SM-277.md) | SR_ShardManager votes | major | A reused vote keeps the tally of the previous vote |
 | [SM-300](SM-300.md) | SR_ShardManager admin queries | minor | The association reputation statement is used as a format string |
-| [SM-301](SM-301.md) | SR_ShardManager admin queries | major | A character data request with an unknown mode calls through a NULL editor |
+| [SM-301](SM-301.md) | SR_ShardManager admin queries | withdrawn | A character data request with an unknown mode calls through a NULL editor (withdrawn: the original catches it) |
 | [SM-302](SM-302.md) | SR_ShardManager shard maintainer | minor | A failed revive statement is reported as a restored character |
 | [SM-303](SM-303.md) | SR_ShardManager shard maintainer | none | Withdrawn: the delete buckets are searched with find (0x49E1A0); not a bug |
 | [SM-304](SM-304.md) | SR_ShardManager one-by-one processor | major | The job timeout check steps from an erased map node |
@@ -704,6 +704,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3892](GS-3892.md) | SR_GameServer quest | minor | The Qin-Shi tomb treasure boxes skip the key check when FindEmptySlotNum gives 0 or 1 |
 | [GS-4100](GS-4100.md) | SR_GameServer temple | minor | The 0x3CDE temple gate notice leaks on the paths that do not send it |
 | [GS-4101](GS-4101.md) | SR_GameServer temple | crash | The 0x3CDE handler reads the code name of a world row it did not check for NULL |
+| [GS-4120](GS-4120.md) | SR_GameServer siege | minor | The forged item insert log passes the 64-bit character ID for one %d |
 | [GS-3910](GS-3910.md) | SR_GameServer quest | wrong | QNO_EU_FERRY2_1 gives the reward item by an unchecked answer index |
 | [GS-3911](GS-3911.md) | SR_GameServer quest | minor | THIEF_5 drop passes a NULL code name to GetQuestIDByCodeName for a choice other than 0 / 1 / 2 |
 | [GS-3912](GS-3912.md) | SR_GameServer quest | crash | QNO_CA_TREASURE_5 item use registers the timer on an untested spawn result |

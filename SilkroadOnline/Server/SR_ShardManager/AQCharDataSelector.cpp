@@ -22,32 +22,42 @@ bool AQ_CharDataSelector::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
     if (!AQ_Base::ReadRequest(pMsg, dwRelayID))
         return false;
 
-    *pMsg >> m_byQueryTarget;
-    *pMsg >> m_strName;
-    switch (m_byQueryTarget)
+    try
     {
-    case 7:
-    case 10:
-    case 11:
-        *pMsg >> m_dwTargetID;
-        break;
-    case 16:
-    case 18:
-    case 20:
-        *pMsg >> m_qwItemSerial;
-        break;
-    case 21:
-        *pMsg >> m_dw98;
-        break;
-    case 23:
-        *pMsg >> m_byA1;
-        *pMsg >> m_strC0;
-        *pMsg >> m_strDC;
-        *pMsg >> m_dw9C;
-        *pMsg >> m_byA0;
-        break;
-    default:
-        break;
+        *pMsg >> m_byQueryTarget;
+        *pMsg >> m_strName;
+        switch (m_byQueryTarget)
+        {
+        case 7:
+        case 10:
+        case 11:
+            *pMsg >> m_dwTargetID;
+            break;
+        case 16:
+        case 18:
+        case 20:
+            *pMsg >> m_qwItemSerial;
+            break;
+        case 21:
+            *pMsg >> m_dw98;
+            break;
+        case 23:
+            *pMsg >> m_byA1;
+            *pMsg >> m_strC0;
+            *pMsg >> m_strDC;
+            *pMsg >> m_dw9C;
+            *pMsg >> m_byA0;
+            break;
+        default:
+            break;
+        }
+    }
+    catch (...)
+    {
+        // AQ_CharDataSelector::vf09 catch block (0x468a4c)
+        LogPrintf(0x1000000, "CharData Request Message is invalid!!");
+        m_byResult = AQ_RESULT_INJECTION;
+        return false;
     }
 
     std::string strFound;

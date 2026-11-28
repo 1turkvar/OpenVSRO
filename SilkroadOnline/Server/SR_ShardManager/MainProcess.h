@@ -317,7 +317,7 @@ bool Util_StrContainsAtSign(const std::string& str);
 HRESULT StringCchPrintfA_wrap(char* pszDest, size_t cchDest, const char* pszFormat, ...);
 
 // Msg_ReadString / Msg_WriteString: the WORD-length strings of the packets (CMsg::ReadStdString,
-// CMsg::WriteString of the shard; reads honour the read direction).
+// CMsg::WriteString of the shard = CMsg::operator>> / operator<<).
 void Msg_ReadString(CMsg* pMsg, std::string& str);
 void Msg_WriteString(CMsg* pMsg, const char* psz);
 

@@ -42,6 +42,9 @@ public:
     virtual DWORD Run(volatile LONG* pbStop, int nIndex);                  // 3
     // CCrestUploader::vf06 (0x40ac50): the base handlers and 0x380E.
     virtual void InitMsgHandlers();                                         // 6
+    // 0x40ac70: logs "CrestUploader::Unhandled Msg: 0x%x" with the opcode.
+    virtual void OnUnhandledMsg(CMsg* pMsg, DWORD dwRelayID, DWORD dwContext,
+                                ServerFramework::CMassiveMsg* pMassive);    // 9
 
     // CCrestUploader::OnMsg_380E (0x40b050)
     void OnMsg_380E(CMsg* pMsg, DWORD dwRelayID, DWORD dwContext,

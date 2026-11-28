@@ -82,6 +82,37 @@ inline void AQ_WriteString(ServerFramework::CMassiveMsg* pMsg, const std::string
 
 // The per-class part of an admin query job. TBase is AQ_Base, or COverlapJob_Local for the
 // jobs without a console response (AQ_CharDataEditor2).
+// The name of the class pool (CChunkAllocatorST_AQ_<class>::InitTypeName, e.g. 0x401f10 /
+// 0x465a30): the class name.
+template <class T> struct AQPoolName;
+#define AQ_POOL_NAME(T)                                                     \
+    class T;                                                                \
+    template <> struct AQPoolName<T>                                        \
+    {                                                                       \
+        static const char* Get() { return #T; }                             \
+    };
+AQ_POOL_NAME(AQ_SiegeDataUpdater)
+AQ_POOL_NAME(AQ_AssociationReputation)
+AQ_POOL_NAME(AQ_CharDataEditor)
+AQ_POOL_NAME(AQ_CharDataEditor2)
+AQ_POOL_NAME(AQ_CharDataSelector)
+AQ_POOL_NAME(AQ_LogSelector)
+AQ_POOL_NAME(AQ_ScheduleInit)
+AQ_POOL_NAME(AQ_ScheduleDefine)
+AQ_POOL_NAME(AQ_ScheduleChange)
+AQ_POOL_NAME(AQ_ScheduleLog)
+AQ_POOL_NAME(AQ_ScheduleInsertLog)
+AQ_POOL_NAME(AQ_StandardShardScheduleInfo)
+AQ_POOL_NAME(AQ_ScheduleChangeStandardShard)
+AQ_POOL_NAME(AQ_ServerEvent)
+AQ_POOL_NAME(AQ_ServerEventLog)
+AQ_POOL_NAME(AQ_SiegeDataSelector)
+AQ_POOL_NAME(AQ_SiegeLogSelector)
+AQ_POOL_NAME(AQ_Statistics)
+AQ_POOL_NAME(AQ_TrijobRanking)
+AQ_POOL_NAME(AQ_UserDataSelector)
+#undef AQ_POOL_NAME
+
 template <class T, class TBase = AQ_Base>
 class CAQJobT : public TBase
 {
@@ -111,12 +142,12 @@ public:
         return p;
     }
 
-    // CChunkAllocatorST_AQ_<class> (500 jobs per block).
+    // CChunkAllocatorST_AQ_<class> (500 jobs per block, named after the class).
     static CChunkAllocatorST<T> s_Pool;
 };
 
 template <class T, class TBase>
-CChunkAllocatorST<T> CAQJobT<T, TBase>::s_Pool;
+CChunkAllocatorST<T> CAQJobT<T, TBase>::s_Pool(NULL, 0, 500, AQPoolName<T>::Get());
 
 // The CDBQuery of the August 2011 build is 0x2828 bytes: the statement jobs keep the row
 // buffer at +0x2818 / +0x281C (m_dwParam / m_pUserData of CDBQuery), the connection index at

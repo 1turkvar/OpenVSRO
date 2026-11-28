@@ -189,7 +189,7 @@ bool AQ_ServerEventLog::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
     }
     catch (...)
     {
-        LogPrintf(0x2000001, "ServerEvent Log Request Message is invalid");
+        LogPrintf(0x2000001, "ServerEvent Log Request Message is invalid!!");
         m_byResult = AQ_RESULT_INJECTION;
         return false;
     }
