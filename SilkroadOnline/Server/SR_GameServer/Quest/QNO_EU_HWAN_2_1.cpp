@@ -48,11 +48,34 @@ QUEST_ON_INSTANCE_INVITATION_ANSWERED(QNO_EU_HWAN_2_1)
 // 0xC82770: the quest ID of QNO_CH_HWAN_2_5 (0 until a handler of the quest looks it up).
 DWORD QNO_CH_HWAN_2_5::g_dwQuestID;
 
+// QNO_CH_HWAN_2_5::OnSetupQuest::vf01 (0x904860; C139 porter).
+QUEST_ON_SETUP_INSTANCE_TIME(QNO_CH_HWAN_2_5)
+
+// QNO_CH_HWAN_2_5::OnEnterWorld::vf01 (0x9043F0; C139 porter).
+QUEST_ON_ENTER_WORLD_HWAN(QNO_CH_HWAN_2_5)
+
+// QNO_CH_HWAN_2_5::OnDeadForGhost::vf01 (0x903AA0; C139 porter, template Q027).
+QUEST_ON_DEAD_FOR_GHOST(QNO_CH_HWAN_2_5, "MOB_QT_CH_CHARGHOST_02", "SN_TALK_QNO_CH_HWAN_2_5_09", "ITEM_QNO_CH_HWAN_2_5_01",
+                        "ITEM_QNO_CH_HWAN_2_5_02")
+
+// QNO_CH_HWAN_2_5::OnUpdate::vf01 (0x903CD0; C139 porter, from the asm).
+QUEST_ON_UPDATE_HWAN_GHOST(QNO_CH_HWAN_2_5, "MOB_QT_CH_CHARGHOST_02", 25253, 177.0f, 233.0f, 684.0f, 0, 0,
+                           "SN_TALK_QNO_CH_HWAN_2_5_10")
+
 // QNO_CH_HWAN_2_5::OnLeaveWorld::vf01 (0x904340; template Q008).
 QUEST_ON_LEAVE_WORLD(QNO_CH_HWAN_2_5)
 
 // 0xC82774: the quest ID of QNO_EU_HWAN_2_1 (0 until a handler of the quest looks it up).
 DWORD QNO_EU_HWAN_2_1::g_dwQuestID;
+
+// QNO_EU_HWAN_2_1::OnDeadForSoldier_2_1::vf01 (0x906020; C139 porter, template Q025).
+QUEST_ON_DEAD_FOR_SOLDIER(QNO_EU_HWAN_2_1, OnDeadForSoldier_2_1, "MOB_QT_EU_SOLDIER_02_1")
+
+// QNO_EU_HWAN_2_1::OnDeadForSoldier_2_2::vf01 (0x906190; C139 porter, template Q102; GS-3991).
+QUEST_ON_DEAD_FOR_SOLDIER_RESPAWN(QNO_EU_HWAN_2_1, OnDeadForSoldier_2_2, "MOB_QT_EU_SOLDIER_02_2")
+
+// QNO_EU_HWAN_2_1::OnTimer_Second::vf01 (0x906230; C139 porter, template Q103).
+QUEST_ON_TIMER_WAKE_SOLDIER(QNO_EU_HWAN_2_1, "MOB_QT_EU_SOLDIER_02_1", "MOB_QT_EU_SOLDIER_02_2")
 
 // QNO_EU_HWAN_2_1::OnLeaveWorld::vf01 (0x906E60; template Q008).
 QUEST_ON_LEAVE_WORLD(QNO_EU_HWAN_2_1)

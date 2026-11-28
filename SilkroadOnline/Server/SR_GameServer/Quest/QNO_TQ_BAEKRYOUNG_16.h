@@ -181,9 +181,20 @@ QUEST_EVENT_HANDLER_1(OnLeaveWorld, DWORD, m_dw24)
 // QNO_TQ_BAEKRYEOUNG_13::OnEnterWorld (C138): slot 1 0x8E5820 (QUEST_ON_ENTER_WORLD_SCRIPT); new'd
 // by the OnSetupQuest (kind 0, event 3).
 QUEST_EVENT_HANDLER(OnEnterWorld)
-// QNO_TQ_BAEKRYEOUNG_13::OnUpdate (C138): the layer handler of event 19; slot 1 0x8E51A0 is
-// pending (C138 budget).
+// QNO_TQ_BAEKRYEOUNG_13::OnUpdate (C138): the layer handler of event 19; slot 1 0x8E51A0 (C139
+// porter).
 QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_TQ_BAEKRYEOUNG_13::OnScriptStarted (vftable 0xb39450; C139 porter): slot 1 ReturnConst_0_4
+// 0x537ED0 (folded: COnInstanceInvitaionAnswered::Handle, 0); kind 1, event 26 (new'd by the
+// OnUpdate).
+class OnScriptStarted : public COnInstanceInvitaionAnswered
+{
+};
+// QNO_TQ_BAEKRYEOUNG_13::OnBodyModeChanged (vftable 0xb3945c; C139 porter): slot 1
+// ReturnConst_0_4 (folded, 0); kind 1, event 27 (new'd by the OnUpdate).
+class OnBodyModeChanged : public COnInstanceInvitaionAnswered
+{
+};
 // QNO_TQ_BAEKRYEOUNG_13::OnAfterActivated (vftable 0xb39444): slot 1 ReturnConst_0_4 0x537ED0
 // (folded: COnInstanceInvitaionAnswered::Handle, 0); kind 1, event 23.
 class OnAfterActivated : public COnInstanceInvitaionAnswered
@@ -215,8 +226,8 @@ QUEST_EVENT_HANDLER(OnEnterWorld)
 // QNO_TQ_BAEKRYEOUNG_14::OnLeaveWorld (new'd with 0x28 bytes, +24 unwritten): slot 1 0x8E7BC0
 // (C138).
 QUEST_EVENT_HANDLER_1(OnLeaveWorld, DWORD, m_dw24)
-// QNO_TQ_BAEKRYEOUNG_14::OnUpdate: the layer handler of event 19; slot 1 0x8E6E00 is pending
-// (C138 budget).
+// QNO_TQ_BAEKRYEOUNG_14::OnUpdate: the layer handler of event 19; slot 1 0x8E6E00 (C139
+// porter).
 QUEST_EVENT_HANDLER(OnUpdate)
 // QNO_TQ_BAEKRYEOUNG_14::OnEventZoneEntered: slot 1 ReturnConst_3 0x8DBAA0 (folded:
 // COnEventZoneEntered::Handle).
@@ -265,6 +276,9 @@ QUEST_EVENT_HANDLER(OnLeaveWorld)
 // QNO_CH_HWAN_1_1::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by chunk
 // 139: slot 1 0x8F2130).
 QUEST_EVENT_HANDLER(OnSetupQuest)
+// QNO_CH_HWAN_1_1::OnDeadForSoldier_1_1 (C139 porter): kind 0, event 2 of MOB_QT_CH_SOLDIER_01_1 (new'd by the OnUpdate);
+// slot 1 0x8F0FC0 (template Q025, QUEST_ON_DEAD_FOR_SOLDIER).
+QUEST_EVENT_HANDLER(OnDeadForSoldier_1_1)
 }  // namespace QNO_CH_HWAN_1_1
 
 // The event handlers of the quest scripts of QNO_TQ_BAEKRYOUNG_17 (RTTI namespace QNO_TQ_BAEKRYOUNG_17).

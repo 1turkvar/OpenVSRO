@@ -85,16 +85,18 @@ extern CQNO_CH_HWAN_2_1 g_QNO_CH_HWAN_2_1;
 // The event handlers of the quest scripts of QNO_EU_HWAN_1_4_1 (RTTI namespace QNO_EU_HWAN_1_4_1).
 namespace QNO_EU_HWAN_1_4_1
 {
-// QNO_EU_HWAN_1_4_1::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by chunk
-// 139: slot 1 0x8FC950).
+// QNO_EU_HWAN_1_4_1::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; C139
+// porter: slot 1 0x8FC950, QUEST_ON_SETUP_PRE_USE_ITEM).
 QUEST_EVENT_HANDLER(OnSetupQuest)
-// QNO_EU_HWAN_1_4_1::OnAbortQuest (new'd with 0x24 bytes by the setup, event 18; Provided by chunk
-// 139: slot 1 0x8FCB30, template Q097).
+// QNO_EU_HWAN_1_4_1::OnAbortQuest (new'd with 0x24 bytes by the setup, event 18; C139
+// porter: slot 1 0x8FCB30, template Q097, QUEST_ON_ABORT_PRE_USE_ITEM3).
 QUEST_EVENT_HANDLER(OnAbortQuest)
-// QNO_EU_HWAN_1_4_1::OnPreUseItem (Provided by chunk 139: slot 1 0x8FC850, template Q096).
+// QNO_EU_HWAN_1_4_1::OnPreUseItem (C139 porter: slot 1 0x8FC850, template Q096,
+// QUEST_ON_PRE_USE_ITEM_SLOT).
 QUEST_EVENT_HANDLER(OnPreUseItem)
 // 0xC82760: the quest game server of the handlers (g_pEventGameServer, copied by the setup).
 extern Quest::CGameServer* g_pQuestServer;
+extern DWORD g_dwQuestID; // 0xC82764 the quest ID of QNO_EU_HWAN_1_4_1 (0 until a handler of the quest looks it up; C139).
 }  // namespace QNO_EU_HWAN_1_4_1
 
 // The quest QNO_EU_HWAN_1_4_1 (C133): the slots 1 / 22 / 41 / 55 / 70 are the template
@@ -130,9 +132,24 @@ QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC82768 the quest ID of QNO_EU_HWAN_1_5 (0 until a handler of the quest looks it up).
 // QNO_EU_HWAN_1_5::OnLeaveWorld (vftable 0xb3b6bc): slot 1 0x8FE610.
 QUEST_EVENT_HANDLER(OnLeaveWorld)
-// QNO_EU_HWAN_1_5::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by chunk
-// 139: slot 1 0x8FEB30).
+// QNO_EU_HWAN_1_5::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; C139 porter:
+// slot 1 0x8FEB30, QUEST_ON_SETUP_INSTANCE_TIME).
 QUEST_EVENT_HANDLER(OnSetupQuest)
+// C139 porter: the rest of the ghost instance handler set.
+// QNO_EU_HWAN_1_5::OnEnterWorld (vftable 0xb3b6c8): slot 1 0x8FE6C0 (QUEST_ON_ENTER_WORLD_HWAN); new'd by
+// the OnSetupQuest (kind 0, event 3).
+QUEST_EVENT_HANDLER(OnEnterWorld)
+// QNO_EU_HWAN_1_5::OnUpdate (vftable 0xb3b6b0): the layer handler of event 19; slot 1 0x8FDFA0
+// (QUEST_ON_UPDATE_HWAN_GHOST).
+QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_EU_HWAN_1_5::OnDeadForGhost (vftable 0xb3b6a4): kind 0, event 2 of the ghost; slot 1 0x8FDD70
+// (template Q027, QUEST_ON_DEAD_FOR_GHOST).
+QUEST_EVENT_HANDLER(OnDeadForGhost)
+// QNO_EU_HWAN_1_5::OnEventZoneEntered (vftable 0xb3b68c): slot 1 ReturnConst_3 0x8DBAA0 (folded:
+// COnEventZoneEntered::Handle); kind 1, event 25 (new'd by the OnEnterWorld).
+class OnEventZoneEntered : public COnEventZoneEntered
+{
+};
 }  // namespace QNO_EU_HWAN_1_5
 
 // The event handlers of the quest scripts of QNO_CH_HWAN_2_1 (RTTI namespace QNO_CH_HWAN_2_1).
@@ -148,7 +165,13 @@ QUEST_EVENT_HANDLER(OnLeaveWorld)
 // comes with chunk 139).
 QUEST_EVENT_HANDLER(OnSetupQuest)
 // QNO_CH_HWAN_2_1::OnTimer_Second (new'd with 0x24 bytes by slot 41: kind 1, event 31 of the
-// woken soldier, once after 10000 ms; slot 1 0x900470
-// comes with chunk 139).
+// woken soldier, once after 10000 ms; slot 1 0x900470, C139 porter: template Q103,
+// QUEST_ON_TIMER_WAKE_SOLDIER).
 QUEST_EVENT_HANDLER(OnTimer_Second)
+// QNO_CH_HWAN_2_1::OnDeadForSoldier_2_1 (C139 porter): kind 0, event 2 of MOB_QT_CH_SOLDIER_02_1 (new'd by the OnUpdate);
+// slot 1 0x900260 (template Q025, QUEST_ON_DEAD_FOR_SOLDIER).
+QUEST_EVENT_HANDLER(OnDeadForSoldier_2_1)
+// QNO_CH_HWAN_2_1::OnDeadForSoldier_2_2 (C139 porter): kind 0, event 2 of MOB_QT_CH_SOLDIER_02_2 (new'd by the OnUpdate);
+// slot 1 0x9003D0 (template Q102, QUEST_ON_DEAD_FOR_SOLDIER_RESPAWN).
+QUEST_EVENT_HANDLER(OnDeadForSoldier_2_2)
 }  // namespace QNO_CH_HWAN_2_1

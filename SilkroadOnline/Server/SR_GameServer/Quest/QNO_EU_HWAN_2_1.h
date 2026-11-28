@@ -90,9 +90,24 @@ QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC82770 the quest ID of QNO_CH_HWAN_2_5 (0 until a handler of the quest looks it up).
 // QNO_CH_HWAN_2_5::OnLeaveWorld (vftable 0xb3c154): slot 1 0x904340.
 QUEST_EVENT_HANDLER(OnLeaveWorld)
-// QNO_CH_HWAN_2_5::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by chunk
-// 139: slot 1 0x904860).
+// QNO_CH_HWAN_2_5::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; C139 porter:
+// slot 1 0x904860, QUEST_ON_SETUP_INSTANCE_TIME).
 QUEST_EVENT_HANDLER(OnSetupQuest)
+// C139 porter: the rest of the ghost instance handler set.
+// QNO_CH_HWAN_2_5::OnEnterWorld (vftable 0xb3c160): slot 1 0x9043F0 (QUEST_ON_ENTER_WORLD_HWAN); new'd by
+// the OnSetupQuest (kind 0, event 3).
+QUEST_EVENT_HANDLER(OnEnterWorld)
+// QNO_CH_HWAN_2_5::OnUpdate (vftable 0xb3c148): the layer handler of event 19; slot 1 0x903CD0
+// (QUEST_ON_UPDATE_HWAN_GHOST).
+QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_CH_HWAN_2_5::OnDeadForGhost (vftable 0xb3c13c): kind 0, event 2 of the ghost; slot 1 0x903AA0
+// (template Q027, QUEST_ON_DEAD_FOR_GHOST).
+QUEST_EVENT_HANDLER(OnDeadForGhost)
+// QNO_CH_HWAN_2_5::OnEventZoneEntered (vftable 0xb3c124): slot 1 ReturnConst_3 0x8DBAA0 (folded:
+// COnEventZoneEntered::Handle); kind 1, event 25 (new'd by the OnEnterWorld).
+class OnEventZoneEntered : public COnEventZoneEntered
+{
+};
 }  // namespace QNO_CH_HWAN_2_5
 
 // The event handlers of the quest scripts of QNO_EU_HWAN_2_1 (RTTI namespace QNO_EU_HWAN_2_1).
@@ -108,6 +123,13 @@ QUEST_EVENT_HANDLER(OnLeaveWorld)
 // 140: slot 1 0x9073C0).
 QUEST_EVENT_HANDLER(OnSetupQuest)
 // QNO_EU_HWAN_2_1::OnTimer_Second (new'd with 0x24 bytes by slot 41: kind 1, event 31 of the
-// woken soldier, once after 10000 ms; Provided by chunk 139: slot 1 0x906230).
+// woken soldier, once after 10000 ms; C139 porter: slot 1 0x906230, template Q103,
+// QUEST_ON_TIMER_WAKE_SOLDIER).
 QUEST_EVENT_HANDLER(OnTimer_Second)
+// QNO_EU_HWAN_2_1::OnDeadForSoldier_2_1 (C139 porter): kind 0, event 2 of MOB_QT_EU_SOLDIER_02_1
+// (new'd by the OnUpdate); slot 1 0x906020 (template Q025, QUEST_ON_DEAD_FOR_SOLDIER).
+QUEST_EVENT_HANDLER(OnDeadForSoldier_2_1)
+// QNO_EU_HWAN_2_1::OnDeadForSoldier_2_2 (C139 porter): kind 0, event 2 of MOB_QT_EU_SOLDIER_02_2
+// (new'd by the OnUpdate); slot 1 0x906190 (template Q102, QUEST_ON_DEAD_FOR_SOLDIER_RESPAWN).
+QUEST_EVENT_HANDLER(OnDeadForSoldier_2_2)
 }  // namespace QNO_EU_HWAN_2_1

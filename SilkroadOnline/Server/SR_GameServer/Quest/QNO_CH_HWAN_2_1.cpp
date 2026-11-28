@@ -57,11 +57,34 @@ QUEST_ON_INSTANCE_INVITATION_ANSWERED(QNO_CH_HWAN_2_1)
 // 0xC82768: the quest ID of QNO_EU_HWAN_1_5 (0 until a handler of the quest looks it up).
 DWORD QNO_EU_HWAN_1_5::g_dwQuestID;
 
+// QNO_EU_HWAN_1_5::OnSetupQuest::vf01 (0x8FEB30; C139 porter).
+QUEST_ON_SETUP_INSTANCE_TIME(QNO_EU_HWAN_1_5)
+
+// QNO_EU_HWAN_1_5::OnEnterWorld::vf01 (0x8FE6C0; C139 porter).
+QUEST_ON_ENTER_WORLD_HWAN(QNO_EU_HWAN_1_5)
+
+// QNO_EU_HWAN_1_5::OnDeadForGhost::vf01 (0x8FDD70; C139 porter, template Q027).
+QUEST_ON_DEAD_FOR_GHOST(QNO_EU_HWAN_1_5, "MOB_QT_CH_CHARGHOST_01", "SN_TALK_QNO_EU_HWAN_1_5_09", "ITEM_QNO_EU_HWAN_1_5_01",
+                        "ITEM_QNO_CH_HWAN_1_5_02")
+
+// QNO_EU_HWAN_1_5::OnUpdate::vf01 (0x8FDFA0; C139 porter, from the asm).
+QUEST_ON_UPDATE_HWAN_GHOST(QNO_EU_HWAN_1_5, "MOB_QT_CH_CHARGHOST_01", 27728, 1752.0f, 693.0f, 1673.0f, 1, 1,
+                           "SN_TALK_QNO_EU_HWAN_1_5_10")
+
 // QNO_EU_HWAN_1_5::OnLeaveWorld::vf01 (0x8FE610; template Q008).
 QUEST_ON_LEAVE_WORLD(QNO_EU_HWAN_1_5)
 
 // 0xC8276C: the quest ID of QNO_CH_HWAN_2_1 (0 until a handler of the quest looks it up).
 DWORD QNO_CH_HWAN_2_1::g_dwQuestID;
+
+// QNO_CH_HWAN_2_1::OnDeadForSoldier_2_1::vf01 (0x900260; C139 porter, template Q025).
+QUEST_ON_DEAD_FOR_SOLDIER(QNO_CH_HWAN_2_1, OnDeadForSoldier_2_1, "MOB_QT_CH_SOLDIER_02_1")
+
+// QNO_CH_HWAN_2_1::OnDeadForSoldier_2_2::vf01 (0x9003D0; C139 porter, template Q102).
+QUEST_ON_DEAD_FOR_SOLDIER_RESPAWN(QNO_CH_HWAN_2_1, OnDeadForSoldier_2_2, "MOB_QT_CH_SOLDIER_02_2")
+
+// QNO_CH_HWAN_2_1::OnTimer_Second::vf01 (0x900470; C139 porter, template Q103).
+QUEST_ON_TIMER_WAKE_SOLDIER(QNO_CH_HWAN_2_1, "MOB_QT_CH_SOLDIER_02_1", "MOB_QT_CH_SOLDIER_02_2")
 
 // QNO_CH_HWAN_2_1::OnLeaveWorld::vf01 (0x9010A0; template Q008).
 QUEST_ON_LEAVE_WORLD(QNO_CH_HWAN_2_1)
@@ -228,6 +251,20 @@ int CQNO_CH_HWAN_2_1::OnEvent14(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, I
 
 // 0xC82760: the quest game server of the handlers (copied by the setup).
 Quest::CGameServer* QNO_EU_HWAN_1_4_1::g_pQuestServer = NULL;
+
+// 0xC82764: the quest ID of QNO_EU_HWAN_1_4_1 (C139 porter).
+DWORD QNO_EU_HWAN_1_4_1::g_dwQuestID;
+
+// QNO_EU_HWAN_1_4_1::OnPreUseItem::vf01 (0x8FC850; C139 porter, template Q096, from the asm).
+QUEST_ON_PRE_USE_ITEM_SLOT(QNO_EU_HWAN_1_4_1, "ITEM_QNO_CH_HWAN_1_4_04", "SN_TALK_QNO_EU_HWAN_1_4_1_11",
+                           "ITEM_QNO_CH_HWAN_1_4_01")
+
+// QNO_EU_HWAN_1_4_1::OnSetupQuest::vf01 (0x8FC950; C139 porter).
+QUEST_ON_SETUP_PRE_USE_ITEM(QNO_EU_HWAN_1_4_1, "QNO_EU_HWAN_1_4_1")
+
+// QNO_EU_HWAN_1_4_1::OnAbortQuest::vf01 (0x8FCB30; C139 porter, template Q097).
+QUEST_ON_ABORT_PRE_USE_ITEM3(QNO_EU_HWAN_1_4_1, "QNO_EU_HWAN_1_4_1", "ITEM_QNO_CH_HWAN_1_4_01", "ITEM_QNO_CH_HWAN_1_4_02",
+                             "ITEM_QNO_CH_HWAN_1_4_04")
 
 const sQHwan141Text CQNO_EU_HWAN_1_4_1::s_Text =
 {

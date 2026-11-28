@@ -74,9 +74,9 @@ class OnEventZoneEntered : public COnEventZoneEntered
 {
 };
 // QNO_TQ_STONEBOARD_4::OnUpdate: the layer handler of event 19 (new'd by the OnEnterWorld); slot 1 0x8DC800
-// is pending (C138 budget).
+// (C139 porter: QUEST_ON_UPDATE_TQ).
 QUEST_EVENT_HANDLER(OnUpdate)
-// QNO_TQ_STONEBOARD_4::OnDeadForGeneral4: the fourth general's death; slot 1 0x8DC110 is pending (C138
-// budget).
+// QNO_TQ_STONEBOARD_4::OnDeadForGeneral4: the fourth general's death; slot 1 0x8DC110 (C139 porter:
+// QUEST_ON_DEAD_FOR_GENERAL4).
 QUEST_EVENT_HANDLER(OnDeadForGeneral4)
 }  // namespace QNO_TQ_STONEBOARD_4
