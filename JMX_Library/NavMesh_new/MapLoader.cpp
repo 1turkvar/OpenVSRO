@@ -18,6 +18,11 @@ static const char s_szMapLoaderFile[] =
 
 CMapLoader* g_pMapLoader = NULL;
 
+// 0x9A7BE0: the static constructor of the loader. It runs before the pools below (0x9AC3F0 ..)
+// in the binary as here, so the pools are destroyed first in both; the loader's Clear then
+// works on destroyed pools (no meshes are left at exit in practice).
+CMapLoader g_MapLoader;
+
 namespace
 {
 
@@ -401,6 +406,31 @@ BOOL CMapLoader::Initialize(IGFXFileManager* pFileManager, const char* pszPath)
     return TRUE;
 }
 
+// 0x9A7BE0 (IDA's CAutoFileManager::ctor). The members are the compiler's (the vectors empty,
+// the maps, the set, the cache, the list and the map +28D4); the stores follow the binary.
+CMapLoader::CMapLoader()
+{
+    g_pMapLoader = this;
+    m_ObjMeshCache.m_pfnLoad = &CMapLoader::LoadObjMesh;
+    m_ObjMeshCache.m_pfnUnload = &CMapLoader::UnloadMesh;
+    m_ObjMeshCache.m_pOwner = this;
+    m_pFileManager = NULL;
+    m_MapInfo.nHeight = 0;
+    m_MapInfo.nWidth = 0;
+    m_dw14 = 1;
+    m_bOwnFileManager = FALSE;
+    m_by2088 = 0;
+}
+
+// CMapLoader::dtor (0x9A7EB0). Clear, then the members (the map +28D4, the list, the cache,
+// the set, the dungeon maps, the objext map, the object vector, the CAutoFileManager member
+// with its "Ref != 0" check, the tile vector); the binary clears g_pMapLoader after all of them.
+CMapLoader::~CMapLoader()
+{
+    Clear();
+    g_pMapLoader = NULL;
+}
+
 BOOL CMapLoader::Clear()
 {
     FlushUnusedMeshes();
@@ -679,6 +709,292 @@ CRTNavMeshDungeon* CMapLoader::AcquireDungeonMesh(WORD wDungeonID)
 }
 
 // ---------------------------------------------------------------------------------------------
+// The loaders of the meshes (chunk 123)
+
+namespace
+{
+
+// The open of a mesh file (inline in every loader): the name as it is with m_dw14, else
+// "data\\" + name (std::operator+ sub_6E0130).
+BOOL OpenMeshArchive(CMapLoader* pLoader, CJArchiveFm* pArchive, const std::string* pstrName,
+                     std::string* pstrDataName)
+{
+    if (pLoader->m_dw14)
+        return pLoader->m_pFileManager->OpenArchive(pArchive, pstrName->c_str(), GENERIC_READ, 0);
+    *pstrDataName = "data\\" + *pstrName;
+    return pLoader->m_pFileManager->OpenArchive(pArchive, pstrDataName->c_str(), GENERIC_READ,
+                                                0);
+}
+
+// The close of the archive's file (inline): flush, close, no handle.
+void CloseMeshArchive(CJArchiveFm* pArchive)
+{
+    if (pArchive->m_hFile != INVALID_HANDLE_VALUE)
+    {
+        pArchive->Flush();
+        pArchive->m_pFileManager->Close(pArchive->m_hFile);
+    }
+    pArchive->m_hFile = INVALID_HANDLE_VALUE;
+}
+
+} // namespace
+
+// sub_9AA540. The switch on the last character of the name (read through the string's buffer).
+bool CMapLoader::LoadObjMesh(const std::string* pstrName, CRTNavMesh** ppMesh)
+{
+    switch (pstrName->c_str()[pstrName->size() - 1])
+    {
+    case 'd':
+        *ppMesh = LoadCompoundMesh(pstrName);
+        return *ppMesh != NULL;
+    case 'f':
+        *ppMesh = LoadDungeonMesh(pstrName);
+        return *ppMesh != NULL;
+    case 'r':
+        *ppMesh = LoadResourceMesh(pstrName);
+        return *ppMesh != NULL;
+    case 's':
+        *ppMesh = LoadBmsMesh(pstrName);
+        return *ppMesh != NULL;
+    default:
+        if (!BSAssertDialog(1325, s_szMapLoaderFile, "0"))
+            DebugBreak();
+        return *ppMesh != NULL;
+    }
+}
+
+// sub_9AA660
+CRTNavMesh* CMapLoader::LoadCompoundMesh(const std::string* pstrName)
+{
+    SNavCpdHeader header;
+    memcpy(header.szSignature, "JMXVCPD 0101", 12);
+    memset(header.adwValue, 0, sizeof(header.adwValue));
+    CJArchiveFm ar;
+    std::string strDataName;
+    if (!OpenMeshArchive(this, &ar, pstrName, &strDataName))
+        return NULL;
+    ar >> header;
+    DWORD dwOffset = header.adwValue[0];
+    if (!dwOffset)
+        return NULL;
+    ar.Flush();
+    ar.m_pFileManager->Seek(ar.m_hFile, dwOffset, FILE_BEGIN);
+    std::string strResName;
+    ar.ReadString(strResName);
+    CloseMeshArchive(&ar);
+    if (!strResName.size())
+        return NULL;
+    return LoadResourceMesh(&strResName);
+}
+
+// sub_9AA920
+CRTNavMesh* CMapLoader::LoadDungeonMesh(const std::string* pstrName)
+{
+    CJArchiveFm ar;
+    if (m_dw14)
+    {
+        if (!m_pFileManager->OpenArchive(&ar, pstrName->c_str(), GENERIC_READ, 0))
+            return NULL;
+    }
+    else
+    {
+        std::string strDataName = "data\\" + *pstrName;
+        if (!m_pFileManager->OpenArchive(&ar, strDataName.c_str(), GENERIC_READ, 0))
+        {
+            if (!BSAssertDialog(1416, s_szMapLoaderFile, "%s", strDataName.c_str()))
+                DebugBreak();
+            return NULL;
+        }
+    }
+    CRTNavMeshDungeon* pMesh = new CRTNavMeshDungeon;
+    // BUG(GS-3650): the result of Load is not checked; a file with a bad header gives a dungeon
+    // mesh without blocks and cells, which the cache keeps as loaded.
+    pMesh->Load(&ar);
+    return pMesh;
+}
+
+// sub_9AAED0
+CRTNavMesh* CMapLoader::LoadResourceMesh(const std::string* pstrName)
+{
+    SNavResHeader header;
+    memcpy(header.szSignature, "JMXVRES 0109", 12);
+    memset(header.adwValue, 0, sizeof(header.adwValue));
+    CJArchiveFm ar;
+    if (m_dw14)
+    {
+        if (!m_pFileManager->OpenArchive(&ar, pstrName->c_str(), GENERIC_READ, 0))
+            return NULL;
+    }
+    else
+    {
+        std::string strDataName = "data\\" + *pstrName;
+        if (!m_pFileManager->OpenArchive(&ar, strDataName.c_str(), GENERIC_READ, 0))
+        {
+            if (m_dw28C4 == 1)
+            {
+                m_list28C8.push_back(strDataName);
+            }
+            else if (!BSAssertDialog(1475, s_szMapLoaderFile, "%s", strDataName.c_str()))
+            {
+                DebugBreak();
+            }
+            return NULL;
+        }
+    }
+    ar >> header;
+    DWORD dwOffset = header.adwValue[7];
+    if (!dwOffset)
+        return NULL;
+    ar.Flush();
+    ar.m_pFileManager->Seek(ar.m_hFile, dwOffset, FILE_BEGIN);
+    std::string strMeshName;
+    ar.ReadString(strMeshName);
+    CloseMeshArchive(&ar);
+    CRTNavMesh* pMesh = LoadBmsMesh(&strMeshName);
+    if (pMesh && m_by2088 && m_set208C.find(strMeshName) == m_set208C.end())
+    {
+        m_set208C.insert(strMeshName);
+        static_cast<CRTNavMeshObj*>(pMesh)->Simplify();
+
+        char szFileName[0x30C];
+        char szDestination[0x30C];
+        char szExisting[0x30C];
+        m_pFileManager->GetRootDirectory(260, szFileName);
+        strcpy_s(szDestination, 0x30C, "data_simple_mesh\\");
+        strcat_s(szDestination, 0x30C, strMeshName.c_str());
+        strcpy_s(szExisting, 0x30C, szFileName);
+        strcat_s(szExisting, 0x30C, "data\\");
+        strcat_s(szExisting, 0x30C, strMeshName.c_str());
+        strcat_s(szFileName, 0x30C, szDestination);
+        DWORD dwAttributes = GetFileAttributesA(szFileName);
+        if (dwAttributes & FILE_ATTRIBUTE_READONLY)
+            SetFileAttributesA(szFileName, dwAttributes & ~FILE_ATTRIBUTE_READONLY);
+        std::string strDir = szFileName;
+        strDir = strDir.substr(0, strDir.rfind('\\') + 1);
+        // BUG(GS-3651): the two failures below return NULL for a mesh that was loaded; the mesh
+        // is neither cached nor given back to its pool.
+        if (!MakeDirectoryPath(std::string(strDir.c_str())))
+        {
+            // "Folder creation failed"
+            MessageBoxA(NULL, strDir.c_str(), "\xC6\xFA\xB4\xF5 \xBB\xFD\xBC\xBA \xBD\xC7\xC6\xD0",
+                        0);
+            return NULL;
+        }
+        if (!CopyFileA(szExisting, szFileName, FALSE))
+        {
+            // "Copy failed"
+            MessageBoxA(NULL, strMeshName.c_str(), "\xBA\xB9\xBB\xE7 \xBD\xC7\xC6\xD0", 0);
+            return NULL;
+        }
+        dwAttributes = GetFileAttributesA(szFileName);
+        if (dwAttributes & FILE_ATTRIBUTE_READONLY)
+            SetFileAttributesA(szFileName, dwAttributes & ~FILE_ATTRIBUTE_READONLY);
+        if (!CRTNavMeshObj::SaveFile(static_cast<CRTNavMeshObj*>(pMesh), m_pFileManager,
+                                     szDestination))
+        {
+            // "Save failed"
+            MessageBoxA(NULL, strMeshName.c_str(), "\xC0\xFA\xC0\xE5 \xBD\xC7\xC6\xD0", 0);
+        }
+    }
+    return pMesh;
+}
+
+// sub_9AB5D0
+CRTNavMesh* CMapLoader::LoadBmsMesh(const std::string* pstrName)
+{
+    CJArchiveFm ar;
+    std::string strDataName;
+    if (!OpenMeshArchive(this, &ar, pstrName, &strDataName))
+        return NULL;
+    SNavObjFileHeader header;
+    memset(&header, 0, sizeof(header));
+    memcpy(header.szSignature, "JMXVBMS 0110", 12);
+    ar.Read((char*)&header, sizeof(header));
+    if (!header.dwKeepSize)
+        return NULL;
+    ar.Flush();
+    ar.m_pFileManager->Seek(ar.m_hFile, header.dwKeepSize, FILE_BEGIN);
+    CRTNavMeshObj* pMesh = g_poolNavMeshObj.Alloc();
+    if (!pMesh->Load(&ar, this, header.dwFlags))
+    {
+        g_poolNavMeshObj.Free(pMesh);
+        return NULL;
+    }
+    CloseMeshArchive(&ar);
+    return pMesh;
+}
+
+// sub_9AA060
+CRTNavMeshTerrain* CMapLoader::LoadTerrainMesh(WORD wRegionID)
+{
+    if (!IsRegionEnabled(wRegionID))
+        return NULL;
+    CJArchiveFm ar;
+    char szPath[0x400];
+    sprintf_s(szPath, 0x400, "navmesh\\nv_%04x.nvm", wRegionID);
+    if (!m_pFileManager->OpenArchive(&ar, szPath, GENERIC_READ, 0))
+        return NULL;
+    // The 12-byte header is skipped (an inline refill and step of the read position).
+    if (ar.m_pCur + 12 > ar.m_pEnd)
+        ar.Refill((UINT)(ar.m_pCur - ar.m_pEnd + 12));
+    ar.m_pCur += 12;
+    CRTNavMeshTerrain* pMesh = g_poolNavMeshTerrain.Alloc();
+    pMesh->m_w08 = wRegionID;
+    if (!pMesh->Load(&ar))
+    {
+        g_poolNavMeshTerrain.Free(pMesh);
+        return NULL;
+    }
+    return pMesh;
+}
+
+// sub_9AA330. The index is asserted, then checked (at); the objext entry is looked up with
+// find (the end iterator asserts 1285, then is dereferenced as in the binary).
+SNavMeshInst* CMapLoader::LoadInstance(const SNvmObjEntry* pEntry)
+{
+    if (pEntry->dwObjIndex >= m_vecObjInfo.size()
+        && !BSAssertDialog(1247, s_szMapLoaderFile, "obj.dwID < m_sObjectInfo.size()"))
+    {
+        DebugBreak();
+    }
+    SObjInfo* pInfo = &m_vecObjInfo.at(pEntry->dwObjIndex);
+    bool bDungeon = pInfo->strName.c_str()[pInfo->strName.size() - 1] == 'f';
+    int nRef = 0;
+    int bFromUnused;
+    CRTNavMesh* pMesh = m_ObjMeshCache.AcquireEx(&pInfo->strName, &nRef, &bFromUnused);
+    if (!pMesh)
+    {
+        MessageBoxA(NULL, pInfo->strName.c_str(), "Load Fail(NavMesh Obj)", 0);
+        return NULL;
+    }
+    // The binary stores the SObjInfo address (its name is the first member).
+    pMesh->m_pstrName = &pInfo->strName;
+    SNavMeshInst* pInst = SNavMeshInst::Alloc();
+    pInst->m_pMesh = pMesh;
+    memcpy(&pInst->m_Entry, pEntry, sizeof(SNvmObjEntry));
+    Matrix44_RotationY(&pInst->m_matWorld, pEntry->fYaw);
+    pInst->m_matWorld._41 = pEntry->vPos.x;
+    pInst->m_matWorld._42 = pEntry->vPos.y;
+    pInst->m_matWorld._43 = pEntry->vPos.z;
+    Matrix44 matInv;
+    pInst->m_matInvWorld = *Matrix44_InverseAffine(&matInv, &pInst->m_matWorld);
+    if (bDungeon)
+    {
+        CRTNavMeshDungeon* pDungeon = static_cast<CRTNavMeshDungeon*>(pInst->m_pMesh);
+        DWORD dwKey = MAKELONG(pEntry->wUID, pEntry->wIDHigh);
+        pDungeon->SetDungeonID(GetDungeonInfo(&pInfo->strName)->wDungeonID);
+        ObjExtInfoMap::iterator it = m_sObjExtInfo.find(dwKey);
+        if (it == m_sObjExtInfo.end()
+            && !BSAssertDialog(1285, s_szMapLoaderFile, "it != m_sObjExtInfo.end()"))
+        {
+            DebugBreak();
+        }
+        pInst->m_pBlock = pDungeon->FindBlock(&it->second.strName2);
+    }
+    return pInst;
+}
+
+// ---------------------------------------------------------------------------------------------
 // The instances of the object meshes
 
 // sub_9AA520
@@ -715,6 +1031,27 @@ CMemPool<_SDunBlock> g_poolDunBlock(0x4E564D3030340000ui64, 1000);
 CMemPool<SNavCallBack2> g_poolNavCallBack2(0x4E564D3030350000ui64, 1000);
 // 0x9ACB00
 CMemPool<SNavCallBack> g_poolNavCallBack(0x4E564D3030360000ui64, 1000);
+
+// sub_9ACE50. The stores follow the binary (the vector is the member's constructor).
+SNavMeshInst::SNavMeshInst()
+{
+    memset(&m_matWorld, 0, sizeof(m_matWorld));
+    m_matWorld._44 = 1.0f;
+    m_matWorld._33 = 1.0f;
+    m_matWorld._22 = 1.0f;
+    m_matWorld._11 = 1.0f;
+    memset(&m_matInvWorld, 0, sizeof(m_matInvWorld));
+    m_matInvWorld._44 = 1.0f;
+    m_matInvWorld._33 = 1.0f;
+    m_matInvWorld._22 = 1.0f;
+    m_matInvWorld._11 = 1.0f;
+}
+
+// sub_9AC880
+SNavMeshInst* SNavMeshInst::Alloc()
+{
+    return g_poolNavMeshInst.New();
+}
 
 // sub_9AC8E0 (the instance in esi)
 void SNavMeshInst::Free(SNavMeshInst* pInst)

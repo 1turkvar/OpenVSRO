@@ -16,6 +16,7 @@
 
 class CJArchiveFm;
 class CRTNavMesh;
+class CRTNavMeshTerrain;    // NavMesh_new/RTNavMeshTerrain.h
 class IGFXFileManager;
 struct SNavMeshInst;        // NavMesh_new/RTNavMeshTerrain.h
 class __single_inheritance CMapLoader;
@@ -43,9 +44,9 @@ struct SMapInfo
 
 C_ASSERT(sizeof(SMapInfo) == 0x0C);
 
-// The header of a resource file ("JMXVRES 0109", 0x40 bytes) as the object loader of the
-// region manager (sub_9AAED0, chunk 123) reads it: the 12-byte signature, then 13 DWORDs (the
-// offsets of the file's parts; the one at +0x28 must not be 0).
+// The header of a resource file ("JMXVRES 0109", 0x40 bytes) as CMapLoader::LoadResourceMesh
+// reads it: the 12-byte signature, then 13 DWORDs (the offsets of the file's parts; the one at
+// +0x28, the offset of the mesh file name, must not be 0).
 struct SNavResHeader
 {
     char    szSignature[12];    // +00
@@ -54,8 +55,9 @@ struct SNavResHeader
 
 C_ASSERT(sizeof(SNavResHeader) == 0x40);
 
-// The header of a compound object file ("JMXVCPD 0101", 0x28 bytes; sub_9AA660, chunk 123): the
-// signature, then 7 DWORDs (the one at +0x0C must not be 0).
+// The header of a compound object file ("JMXVCPD 0101", 0x28 bytes; CMapLoader::
+// LoadCompoundMesh): the signature, then 7 DWORDs (the one at +0x0C, the offset of the resource
+// name, must not be 0).
 struct SNavCpdHeader
 {
     char    szSignature[12];    // +00
@@ -81,7 +83,8 @@ struct SNvmObjEntry
     WORD        w10;            // +10
     float       fYaw;           // +12 rotation about Y (radians)
     WORD        wUID;           // +16 the ID inside the region (low WORD of the objext.ifo ID)
-    BYTE        ab18[0x06];     // +18
+    BYTE        ab18[0x04];     // +18
+    WORD        wIDHigh;        // +1C the high WORD of the objext.ifo ID (the region)
 };
 #pragma pack(pop)
 
@@ -167,7 +170,7 @@ C_ASSERT(sizeof(SDungeonInfo) == 0x2C);
 // The object meshes by name (CMapLoader +0x209C, 0x28 bytes; constructor sub_9ABFD0 chunk 58,
 // destructor sub_9AC050). The same scheme as CRegionMeshCache of the region manager, but the
 // unused list holds pointers to the names (the keys of the map) and the limit is 1024. The
-// load callback (sub_9AA540, chunk 123) picks the mesh kind by the last letter of the name.
+// load callback (CMapLoader::LoadObjMesh) picks the mesh kind by the last letter of the name.
 
 class CNavObjMeshCache
 {
@@ -227,8 +230,12 @@ public:
     typedef std::map<WORD, SDungeonInfo*> DungeonInfoMap;
     typedef stdext::hash_map<std::string, SDungeonInfo*> DungeonInfoNameMap;
 
-    // 0x9A7BE0 (chunk 123) / 0x9A7EB0 (chunk 106; slot 0 0x9A7D50).
+    // The static constructor of g_MapLoader (0x9A7BE0, IDA's "CAutoFileManager::ctor"):
+    // g_pMapLoader, the members empty, the cache callbacks (LoadObjMesh / UnloadMesh), +14 1,
+    // no file manager, map size 0, +2088 0.
     CMapLoader();
+    // CMapLoader::dtor (0x9A7EB0; slot 0 0x9A7D50): Clear, then the members (the DLL of the
+    // CAutoFileManager member unloaded unless managers are alive); g_pMapLoader NULL at the end.
     virtual ~CMapLoader();                                                      // 0
 
     // sub_9A96F0 (loader in edx, file manager in ecx, path pushed; CRegionManagerBody::Load):
@@ -284,6 +291,41 @@ public:
     // mesh of the instance goes back to the cache (by its name +10), then the instance to its
     // pool (SNavMeshInst::Free).
     void ReleaseInstance(SNavMeshInst* pInst);
+    // sub_9AA540 (__thiscall; the load callback of m_ObjMeshCache): the mesh of the name by its
+    // last letter: 'd' compound (LoadCompoundMesh), 'f' dungeon (LoadDungeonMesh), 'r'
+    // resource (LoadResourceMesh), 's' object mesh (LoadBmsMesh); another letter asserts (1325)
+    // and *ppMesh is left as it is. al: *ppMesh is not NULL.
+    bool LoadObjMesh(const std::string* pstrName, CRTNavMesh** ppMesh);
+    // sub_9AA660 (__stdcall loader, name): a "JMXVCPD 0101" file (the name relative to "data\\"
+    // unless m_dw14): the resource file named at the header's offset, NULL when the file does
+    // not open, the offset is 0 or the name is empty.
+    CRTNavMesh* LoadCompoundMesh(const std::string* pstrName);
+    // sub_9AA920 (__thiscall): a new dungeon mesh loaded from the .dof file (CRTNavMeshDungeon::
+    // Load; see BUG(GS-3650)); NULL when the file does not open (assert 1416 with the "data\\"
+    // name).
+    CRTNavMesh* LoadDungeonMesh(const std::string* pstrName);
+    // sub_9AAED0 (__stdcall loader, name): a "JMXVRES 0109" file: the object mesh named at the
+    // header's offset (LoadBmsMesh). A missing file is listed in m_list28C8 when m_dw28C4 is 1,
+    // else asserts (1475). With m_by2088 every new mesh name (m_set208C) is simplified
+    // (CRTNavMeshObj::Simplify) and saved under "data_simple_mesh\\" (see BUG(GS-3651)).
+    CRTNavMesh* LoadResourceMesh(const std::string* pstrName);
+    // sub_9AB5D0 (__thiscall, retn 4): a "JMXVBMS 0110" object mesh from the pool, loaded behind
+    // the header's dwKeepSize with its flags (CRTNavMeshObj::Load); NULL (the mesh back to the
+    // pool) when the file does not open, dwKeepSize is 0 or the load fails.
+    CRTNavMesh* LoadBmsMesh(const std::string* pstrName);
+    // sub_9AA060 (__thiscall; CRegionManagerBody::LoadMesh): the terrain mesh of a field region
+    // from "navmesh\nv_<region>.nvm" (the 12-byte header skipped; CRTNavMeshTerrain::Load); NULL
+    // for a disabled region, a file that does not open or a failed load (the mesh back to the
+    // pool).
+    CRTNavMeshTerrain* LoadTerrainMesh(WORD wRegionID);
+    // sub_9AA330 (__stdcall loader, entry; CRTNavMeshTerrain::Load): a new instance of the object
+    // of the .nvm entry: the object mesh of the object.ifo name (asserts 1247 for a bad index;
+    // AcquireEx), the entry copied in, the world matrix (rotation about Y, then the position)
+    // and its inverse. A dungeon mesh (name ending in 'f') gets the dungeon ID of its name and
+    // the instance the block named by the objext.ifo entrance (asserts 1285 without the entry).
+    // NULL (and a "Load Fail(NavMesh Obj)" message box) when the mesh does not load.
+    SNavMeshInst* LoadInstance(const SNvmObjEntry* pEntry);
+
     // sub_9AA620 (__stdcall-like, this unused; the unload callback of m_ObjMeshCache): a
     // terrain mesh (type 1) or an object mesh (type 2) goes back to its instance pool, a
     // dungeon mesh (type 3) is deleted (slot 0 with 1). eax: the callee's result or the type
@@ -312,6 +354,8 @@ public:
 
 public:
     std::vector<STile2DInfo>    m_vecTile2D;        // +0004
+    // +0014: 1 (constructor, Initialize): the mesh names are opened as they are, else relative
+    // to "data\\".
     DWORD                       m_dw14;             // +0014 1
     BOOL                        m_bOwnFileManager;  // +0018 the DLL's manager (not the caller's)
     CAutoFileManager            m_AutoFileManager;  // +001C
@@ -322,14 +366,17 @@ public:
     ObjExtInfoMap               m_sObjExtInfo;      // +2048
     DungeonInfoMap              m_sDungeonInfo;     // +2054
     DungeonInfoNameMap          m_sDungeonInfoH;    // +2060
-    BYTE                        m_by2088;           // +2088
-    std::set<std::string>       m_set208C;          // +208C
+    BYTE                        m_by2088;           // +2088 simplify the resource meshes
+    std::set<std::string>       m_set208C;          // +208C the simplified mesh names
     DWORD                       m_dw2098;           // +2098
     CNavObjMeshCache            m_ObjMeshCache;     // +209C
     float                       m_afDir[256][2];    // +20C4 cos, -sin of index * 2 pi / 256
-    DWORD                       m_dw28C4;           // +28C4
-    std::list<std::string>      m_list28C8;         // +28C8
-    BYTE                        m_ab28D4[0x0C];     // +28D4 a std::map (node flag +0x61; chunk 58)
+    DWORD                       m_dw28C4;           // +28C4 1: list the missing resource files
+    std::list<std::string>      m_list28C8;         // +28C8 the missing resource files
+    // +28D4: a std::map with a std::string key and a 0x38-byte value (node flag +0x61; the node
+    // destructor sub_9ACD70, the erase sub_9B19D0, the destructor sub_9A7E60); not typed yet, so
+    // the rewrite does not destroy it (nothing ported fills it).
+    BYTE                        m_ab28D4[0x0C];     // +28D4
 };
 
 C_ASSERT(FIELD_OFFSET(CMapLoader, m_AutoFileManager) == 0x001C);

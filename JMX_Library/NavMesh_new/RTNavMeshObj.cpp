@@ -9,6 +9,7 @@
 #include "GFXFileManager/JArchiveFm.h"
 #include "NavMesh_new/MapLoader.h"              // CMapLoader::FindDirection, g_pMapLoader
 #include "NavMesh_new/RegionManagerBody.h"      // DispatchZoneEvent, g_pRegionManager
+#include "NavMesh_new/RTNavMeshDungeon.h"       // NavBox (GetBoundingBox)
 
 static const char s_szRTNavMeshObjFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavMeshObj.cpp";
@@ -1649,4 +1650,562 @@ int CRTNavMeshObj::Simplify()
     if (Validate())
         return nTotal;
     return -1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 123: the loader, the cell of a position and the move
+
+// sub_9B3270 (archive in eax; grid, edges pushed). The cell count is a DWORD of the file; the
+// edge of an entry is the edge of its WORD index (checked).
+void SNavObjGrid::Load(CJArchiveFm* pArchive, std::vector<SNavBuildRecord3C>* pEdges)
+{
+    pArchive->ReadValue(fOriginX);
+    pArchive->ReadValue(fOriginZ);
+    pArchive->ReadValue(nWidth);
+    pArchive->ReadValue(nHeight);
+    DWORD dwCellCount;
+    pArchive->ReadValue(dwCellCount);
+    vecCell.resize(dwCellCount);
+    for (std::vector<std::vector<SNavObjGridEdge> >::iterator itCell = vecCell.begin();
+         itCell != vecCell.end(); ++itCell)
+    {
+        DWORD dwCount;
+        pArchive->ReadValue(dwCount);
+        SNavObjGridEdge entry = {0};
+        itCell->resize(dwCount, entry);
+        for (std::vector<SNavObjGridEdge>::iterator it = itCell->begin(); it != itCell->end();
+             ++it)
+        {
+            pArchive->ReadValue(it->w04);
+            it->pEdge = &pEdges->at(it->w04);
+        }
+    }
+}
+
+// sub_9B36A0 (archive in ebx; mesh, loader, flags pushed; retn 0xC). The vector accesses are
+// checked as in the binary (the corner indexes in the order 2, 1, 0 of a cell and 1, 0 of an
+// edge, after its cells).
+BOOL CRTNavMeshObj::Load(CJArchiveFm* pArchive, CMapLoader* pLoader, DWORD dwFlags)
+{
+    m_dwFlags98 = dwFlags;
+    int nVertexCount;
+    pArchive->ReadValue(nVertexCount);
+    m_vecVertex.resize(nVertexCount);
+    for (int i = 0; i < nVertexCount; ++i)
+    {
+        SNavObjVertex& vertex = m_vecVertex.at(i);
+        pArchive->ReadValue(vertex.vPos);
+        BYTE byDir;
+        pArchive->ReadValue(byDir);
+        pLoader->GetDirection(byDir, vertex.afDir);
+    }
+
+    int nCellCount;
+    pArchive->ReadValue(nCellCount);
+    m_vecCell.resize(nCellCount);
+    DWORD dwCellIndex = 0;
+    for (std::vector<CRTNavCellTri>::iterator it = m_vecCell.begin(); it != m_vecCell.end();
+         ++it, ++dwCellIndex)
+    {
+        SNavObjCellRecord record;
+        pArchive->Read((char*)&record, sizeof(record));
+        Vector3* pV2 = &m_vecVertex.at(record.awVertex[2]).vPos;
+        Vector3* pV1 = &m_vecVertex.at(record.awVertex[1]).vPos;
+        Vector3* pV0 = &m_vecVertex.at(record.awVertex[0]).vPos;
+        it->Init(pV0, pV1, pV2, (DWORD)this, dwCellIndex, record.w20);
+        if (dwFlags & 2)
+        {
+            BYTE byEvent;
+            pArchive->ReadValue(byEvent);
+            it->m_by8B = byEvent;
+        }
+    }
+
+    for (int nVec = 0; nVec < 2; ++nVec)
+    {
+        std::vector<SNavBuildRecord3C>& vecEdge = m_avecEdge[nVec];
+        int nEdgeCount;
+        pArchive->ReadValue(nEdgeCount);
+        vecEdge.resize(nEdgeCount, SNavBuildRecord3C());
+        for (std::vector<SNavBuildRecord3C>::iterator it = vecEdge.begin(); it != vecEdge.end();
+             ++it)
+        {
+            SNavObjEdgeRecord record;
+            pArchive->Read((char*)&record, sizeof(record));
+            CRTNavCellTri* pCell0 = &m_vecCell.at(record.awCell[0]);
+            pCell0->AddSide((DWORD)&*it);
+            CRTNavCellTri* pCell1 = NULL;
+            if (record.awCell[1] != 0xFFFF)
+            {
+                pCell1 = &m_vecCell.at(record.awCell[1]);
+                pCell1->AddSide((DWORD)&*it);
+            }
+            Vector3* pV1 = &m_vecVertex.at(record.awVertex[1]).vPos;
+            Vector3* pV0 = &m_vecVertex.at(record.awVertex[0]).vPos;
+            it->Set(pV0, (DWORD)this, pV1, pCell0, pCell1, record.byKind);
+            if (dwFlags & 1)
+            {
+                BYTE byEvent;
+                pArchive->ReadValue(byEvent);
+                it->byUsed = byEvent;
+            }
+        }
+    }
+
+    if (dwFlags & 4)
+    {
+        int nEventCount;
+        pArchive->ReadValue(nEventCount);
+        if (g_pRegionManager->GetMemberC4())
+        {
+            m_vecEvent.resize(nEventCount);
+            std::string strName;
+            for (int i = 0; i < nEventCount; ++i)
+            {
+                DWORD dwLength;
+                pArchive->ReadValue(dwLength);
+                strName.resize(dwLength);
+                if (dwLength)
+                    pArchive->Read(&strName[0], dwLength);
+                m_vecEvent.at(i) = g_RegionManagerBody.RegisterObjectInfo(strName, 0);
+            }
+            // The test reads the cell count (not the vertex count) and the last name read.
+            if (nEventCount == 1 && nCellCount == 2 && (strName == "event" || strName == "EVENT"))
+                m_by94 = 1;
+        }
+        else
+        {
+            m_vecEvent.resize(nEventCount);
+            m_vecEventName.resize(nEventCount, std::string());
+            size_t nIndex = 0;
+            for (std::vector<std::string>::iterator it = m_vecEventName.begin();
+                 it != m_vecEventName.end(); ++it, ++nIndex)
+            {
+                pArchive->ReadString(*it);
+                m_vecEvent.at(nIndex) = g_RegionManagerBody.RegisterObjectInfo(*it, 0);
+            }
+            if (nEventCount == 1 && nCellCount == 2)
+            {
+                const std::string& strName = m_vecEvent.at(0)->m_strName;
+                if (strName == "event" || m_vecEvent.at(0)->m_strName == "EVENT")
+                    m_by94 = 1;
+            }
+        }
+    }
+    m_Grid.Load(pArchive, &m_avecEdge[0]);
+    return 1;
+}
+
+// CRTNavMeshObj::vf01 (0x9B4A90): the first cell whose triangle holds x / z sets pPos->y.
+BOOL CRTNavMeshObj::FindHeight(Vector3* pPos)
+{
+    for (std::vector<CRTNavCellTri>::iterator it = m_vecCell.begin(); it != m_vecCell.end(); ++it)
+    {
+        if (it->ProjectContains(pPos))
+            return 1;
+    }
+    return 0;
+}
+
+// sub_9B4C50 (position in eax, mesh pushed): a cell holds x / z of the position (the copy's y
+// is set by every hit; the loop does not stop).
+BOOL CRTNavMeshObj::ContainsPoint(const Vector3* pPos)
+{
+    Vector3 vPos = *pPos;
+    BOOL bResult = 0;
+    for (std::vector<CRTNavCellTri>::iterator it = m_vecCell.begin(); it != m_vecCell.end(); ++it)
+    {
+        if (it->ProjectContains(&vPos))
+            bResult = 1;
+    }
+    return bResult;
+}
+
+// sub_9B4B00 (position in eax, mesh pushed; retn 4)
+CRTNavCellTri* CRTNavMeshObj::FindCell(Vector3* pPos)
+{
+    float fBest = -1.0f;
+    CRTNavCellTri* pBest = NULL;
+    // The binary leaves the best position uninitialised and copies it back even without a hit;
+    // the rewrite starts from the position itself.
+    Vector3 vBest = *pPos;
+    Vector3 vPos = *pPos;
+    for (std::vector<CRTNavCellTri>::iterator it = m_vecCell.begin(); it != m_vecCell.end(); ++it)
+    {
+        if (!it->ProjectContains(&vPos))
+            continue;
+        float fDist = (float)fabs(vPos.y - pPos->y);
+        if (fDist < (double)fBest || !(fBest >= 0.0))
+        {
+            fBest = fDist;
+            pBest = &*it;
+            vBest = vPos;
+        }
+    }
+    *pPos = vBest;
+    if (pBest && (pBest->m_by8B & 0xC0))
+        DispatchEdgeEvent(pBest->m_by8B & 0x3F, pBest->m_by8B >> 6, -1, (int)pBest->m_dw08);
+    return pBest;
+}
+
+// sub_9B5800 (mesh in eax, edge index in ecx, position in ebx): the cell of the outline edge
+// (cell 0, cell 1 when cell 0 is not set); the position is moved to where the line from the
+// cell's centre to it crosses a side of the cell (stepped towards the centre), then its y is
+// set on the triangle.
+CRTNavCellTri* CRTNavMeshObj::EnterByEdge(size_t nEdge, Vector3* pPos)
+{
+    CRTNavCellTri* pCell = m_avecEdge[0].at(nEdge).GetOtherCell(NULL);
+    Point2D ptCross;
+    ptCross.x = pPos->x;
+    ptCross.z = pPos->z;
+    Line2D line;
+    line.p0.x = pCell->m_f18;
+    line.p0.z = pCell->m_f1C;
+    line.p1.x = ptCross.x;
+    line.p1.z = ptCross.z;
+    for (int i = 0; i < 3; ++i)
+    {
+        SNavBuildRecord3C* pSide = (SNavBuildRecord3C*)pCell->GetSideValue(i);
+        if (Line2D_Intersect(pSide->GetLine(), &ptCross, &line) == 2)
+        {
+            pCell->StepToCenter(&ptCross);
+            pPos->x = ptCross.x;
+            pPos->z = ptCross.z;
+            break;
+        }
+    }
+    pCell->ProjectContains(pPos);
+    return pCell;
+}
+
+// sub_9B5C10 (matrix in eax, mesh in ecx, box pushed): the box of the vertices, moved by the
+// matrix when one is given. eax is the vector address (void here).
+void CRTNavMeshObj::GetBoundingBox(const Matrix44* pMatrix, NavBox* pBox)
+{
+    pBox->Reset();
+    for (std::vector<SNavObjVertex>::iterator it = m_vecVertex.begin(); it != m_vecVertex.end();
+         ++it)
+    {
+        if (!pMatrix)
+        {
+            pBox->Extend(&it->vPos);
+            continue;
+        }
+        const Vector3& v = it->vPos;
+        Vector3 vWorld;
+        vWorld.x = pMatrix->_21 * v.y + v.x * pMatrix->_11 + pMatrix->_31 * v.z + pMatrix->_41;
+        vWorld.y = pMatrix->_22 * v.y + pMatrix->_12 * v.x + pMatrix->_32 * v.z + pMatrix->_42;
+        vWorld.z = pMatrix->_23 * v.y + pMatrix->_13 * v.x + pMatrix->_33 * v.z + pMatrix->_43;
+        pBox->Extend(&vWorld);
+    }
+}
+
+// sub_9B5380 (__thiscall, retn 0x1C). The segment pFrom -> *pTo against the sides of pCell
+// (pSkip, the edge it came over, is not tested); without a crossing the move ends in pCell.
+CRTNavCellTri* CRTNavMeshObj::MoveAcrossCells(CRTNavCellTri* pCell, const Point2D* pFrom,
+                                              Point2D* pTo, DWORD* pdwFlags, int nMode,
+                                              SNavMoveContext* pCtx, SNavBuildRecord3C* pSkip)
+{
+    Line2D line;
+    line.p0 = *pFrom;
+    line.p1 = *pTo;
+    Point2D ptCross;
+    SNavBuildRecord3C* pEdge = NULL;
+    int i;
+    for (i = 0; i < 3; ++i)
+    {
+        pEdge = (SNavBuildRecord3C*)pCell->GetSideValue(i);
+        if (pEdge != pSkip && Line2D_Intersect(pEdge->GetLine(), &ptCross, &line) == 2)
+            break;
+    }
+    if (i >= 3)
+        return pCell;
+    if (!pEdge)
+        return pCell;
+    pCtx->pHitEdge = pEdge;
+    if (!pCtx->nLimit)
+    {
+        *pdwFlags |= 0x20;
+        return pCell;
+    }
+    --pCtx->nLimit;
+    CRTNavCellTri* pOther = pEdge->GetOtherCell(pCell);
+
+    if (pEdge->byUsed & 0xC0)
+    {
+        DWORD dwResult = DispatchEdgeEvent(pEdge->byUsed & 0x3F, pEdge->byUsed >> 6,
+                                           (int)pCell->m_dw08,
+                                           pOther ? (int)pOther->m_dw08 : -1);
+        if (dwResult & 0x10000001)
+        {
+            pCell->StepToCenter(&ptCross);
+            *pTo = ptCross;
+            *pdwFlags |= dwResult;
+            return pCell;
+        }
+    }
+    BYTE byCellEvent = pCell->m_by8B;
+    if ((byCellEvent & 0xC0)
+        && (!pOther || !(pOther->m_by8B & 0xC0) || ((byCellEvent ^ pOther->m_by8B) & 0x3F)))
+    {
+        DWORD dwResult = DispatchEdgeEvent(byCellEvent & 0x3F, byCellEvent >> 6,
+                                           (int)pCell->m_dw08, -1);
+        if (dwResult & 0x10000001)
+        {
+            *pdwFlags |= dwResult;
+            return pCell;
+        }
+    }
+
+    BYTE byKind = pEdge->byKind;
+    if (byKind & 0x80)
+    {
+        *pdwFlags |= 0x80;
+        if (m_dwFlags98 & 8)
+            *pdwFlags |= 0x100;
+        g_vNavObjEdgeHit.x = ptCross.x;
+        g_vNavObjEdgeHit.z = ptCross.z;
+        pCell->CalcHeight(&g_vNavObjEdgeHit);
+    }
+    if (byKind & 0x20)
+        *pdwFlags |= 8;
+
+    if (byKind & 4)
+    {
+        // A passable edge: the event of the other cell, then on into it.
+        BYTE byOtherEvent = pOther->m_by8B;
+        if ((byOtherEvent & 0xC0)
+            && (!(pCell->m_by8B & 0xC0) || ((byOtherEvent ^ pCell->m_by8B) & 0x3F)))
+        {
+            DWORD dwResult = DispatchEdgeEvent(byOtherEvent & 0x3F, byOtherEvent >> 6, -1,
+                                               (int)pOther->m_dw08);
+            if (dwResult & 0x10000001)
+            {
+                pCell->StepToCenter(&ptCross);
+                *pTo = ptCross;
+                *pdwFlags |= dwResult;
+                return pCell;
+            }
+        }
+        if ((byKind & 2) && pEdge->GetCell(0) == pCell)
+            *pdwFlags |= 1;
+        if (!(*pdwFlags & 1) && (byKind & 1) && pEdge->GetCell(1) == pCell)
+            *pdwFlags |= 1;
+        if (*pdwFlags & 1)
+        {
+            pCell->StepToCenter(&ptCross);
+            *pTo = ptCross;
+            return pCell;
+        }
+        pOther->StepToCenter(&ptCross);
+        return MoveAcrossCells(pOther, &ptCross, pTo, pdwFlags, nMode, pCtx, pEdge);
+    }
+
+    if (byKind & 8)
+    {
+        *pdwFlags |= 2;
+        pCtx->dw00 = (WORD)SNavBuildRecord3C::IndexOf(&m_avecEdge[0], pEdge);
+    }
+    if (nMode && (byKind & 0x12))
+    {
+        *pdwFlags |= 1;
+        pCell->StepToCenter(&ptCross);
+        *pTo = ptCross;
+        return pCell;
+    }
+
+    // A wall: *pTo becomes the crossing moved past the nearer corner (its direction * 0.01).
+    *pdwFlags |= 0x10;
+    float fDX0 = pEdge->GetVertex(0)->x - ptCross.x;
+    float fDZ0 = pEdge->GetVertex(0)->z - ptCross.z;
+    float fDist0 = fDX0 * fDX0 + fDZ0 * fDZ0;
+    float fDX1 = pEdge->GetVertex(1)->x - ptCross.x;
+    float fDZ1 = pEdge->GetVertex(1)->z - ptCross.z;
+    float fDist1 = fDZ1 * fDZ1 + fDX1 * fDX1;
+    // The corner is the first member of its SNavObjVertex; the direction follows it.
+    const SNavObjVertex* pCorner;
+    if (fDist1 <= fDist0)
+        pCorner = reinterpret_cast<const SNavObjVertex*>(pEdge->GetVertex(1));
+    else
+        pCorner = reinterpret_cast<const SNavObjVertex*>(pEdge->GetVertex(0));
+    float fStepX = (float)(pCorner->afDir[0] * 0.009999999776482582);
+    float fStepZ = (float)(0.009999999776482582 * pCorner->afDir[1]);
+    pTo->x = ptCross.x + fStepX;
+    pTo->z = ptCross.z + fStepZ;
+    return NULL;
+}
+
+// CRTNavMeshObj::vf02 (0x9B5A80). A place on a cell of this mesh moves across the cells
+// (MoveAcrossCells; the start is first pulled into its cell); a place coming from another mesh
+// searches the crossing edge from pNew back to pCur (FindEdgeCross).
+DWORD CRTNavMeshObj::ResolveMove(int nArg1, int nArg2, NavPlace* pCur, NavPlace* pNew,
+                                 SNavMoveContext* pCtx)
+{
+    DWORD dwFlags = 0;
+    CRTNavCellTri* pCell = reinterpret_cast<CRTNavCellTri*>(pCur->dw00);
+    pNew->dw00 = (DWORD)pCell;
+    CRTNavCellTri* pResult;
+    if (pCell->m_dw04 == (DWORD)this)
+    {
+        Point2D ptFrom;
+        ptFrom.x = pCur->x;
+        ptFrom.z = pCur->z;
+        Point2D ptTo;
+        ptTo.x = pNew->x;
+        ptTo.z = pNew->z;
+        int nSide = pCell->ClassifyPointXZ(&ptFrom);
+        if (nSide == 0)
+        {
+            pCell->StepToCenter(&ptFrom);
+        }
+        else if (nSide == -1)
+        {
+            Line2D line;
+            line.p0 = ptFrom;
+            line.p1.x = pCell->m_f18;
+            line.p1.z = pCell->m_f1C;
+            for (int i = 0; i < 3; ++i)
+            {
+                SNavBuildRecord3C* pSide = (SNavBuildRecord3C*)pCell->GetSideValue(i);
+                if (Line2D_Intersect(pSide->GetLine(), &ptFrom, &line) == 2)
+                {
+                    pCell->StepToCenter(&ptFrom);
+                    break;
+                }
+            }
+        }
+        pResult = MoveAcrossCells(pCell, &ptFrom, &ptTo, &dwFlags, nArg2, pCtx, NULL);
+        pNew->x = ptTo.x;
+        pNew->z = ptTo.z;
+        if (pResult)
+            pResult->CalcHeight(&pNew->pos);
+        pNew->dw00 = (DWORD)pResult;
+        return dwFlags;
+    }
+
+    Vector3 vTo = pCur->pos;
+    pResult = FindEdgeCross(&pNew->pos, pCell, &vTo, &dwFlags, nArg2);
+    if (dwFlags & 5)
+    {
+        pNew->x = vTo.x;
+        pNew->z = vTo.z;
+        if (!pResult)
+        {
+            pNew->y = vTo.y;
+            pNew->dw00 = pCur->dw00;
+            return dwFlags;
+        }
+        if (pResult->m_dw04 == (DWORD)this)
+        {
+            pResult->CalcHeight(&pNew->pos);
+            pNew->dw00 = (DWORD)pResult;
+            return dwFlags;
+        }
+    }
+    pNew->dw00 = (DWORD)pResult;
+    return dwFlags;
+}
+
+// sub_9B5E40 (point in eax; out, edges pushed). The x87 values are stored as floats where the
+// binary stores them.
+BOOL CRTNavMeshObj::ProjectOnEdges(const Vector3* pPoint, Vector3* pOut,
+                                   std::vector<SNavBuildRecord3C>* pEdges)
+{
+    size_t nCount = pEdges->size();
+    if (!nCount)
+    {
+        pOut->x = 0.0f;
+        pOut->y = 0.0f;
+        pOut->z = 0.0f;
+        return 0;
+    }
+    float fPX = pPoint->x;
+    float fPZ = pPoint->z;
+    int nBest = -1;
+    float fBest = 0.0f;
+    int nIndex = 0;
+    for (std::vector<SNavBuildRecord3C>::iterator it = pEdges->begin(); it != pEdges->end();
+         ++it, ++nIndex)
+    {
+        const Vector3* pV0 = it->GetVertex(0);
+        const Vector3* pV1 = it->GetVertex(1);
+        float fX0 = pV0->x;
+        float fZ0 = pV0->z;
+        float fX1 = pV1->x;
+        float fZ1 = pV1->z;
+        float fDX = fX1 - fX0;
+        float fDZ = fZ1 - fZ0;
+        float fAX = fPX - fX0;
+        float fAZ = fPZ - fZ0;
+        float fBX = fPX - fX1;
+        float fBZ = fPZ - fZ1;
+        // The point lies between the two ends (both dot products positive).
+        float fDot = fAZ * fDZ + fAX * fDX;
+        if (!(0.0 < fDot))
+            continue;
+        fDot = fBZ * -fDZ + fBX * -fDX;
+        if (!(0.0 < fDot))
+            continue;
+        float fDistSq;
+        if (0.0 == fDX)
+        {
+            fDistSq = fAX * fAX;
+        }
+        else
+        {
+            float fSlope = fDZ / fDX;
+            float fOffset = (float)(fZ0 + fSlope * fPX - fPZ - fX0 * fSlope);
+            fDistSq = (float)(fOffset * fOffset / (fSlope * fSlope + 1.0));
+        }
+        if (!(fBest <= fDistSq) || nBest < 0)
+        {
+            nBest = nIndex;
+            fBest = fDistSq;
+        }
+    }
+
+    if (nBest < 0)
+    {
+        // No edge beside the point: the nearest corner.
+        float fNearest = -1.0f;
+        for (std::vector<SNavBuildRecord3C>::iterator it = pEdges->begin();
+             it != pEdges->end(); ++it)
+        {
+            for (int j = 0; j < 2; ++j)
+            {
+                const Vector3* pV = it->GetVertex(j);
+                float fVX = pV->x - fPX;
+                float fVZ = pV->z - fPZ;
+                float fDistSq = fVZ * fVZ + fVX * fVX;
+                if (fDistSq < fNearest || fNearest < 0.0)
+                {
+                    fNearest = fDistSq;
+                    *pOut = *pV;
+                }
+            }
+        }
+        return 1;
+    }
+
+    // The foot of the perpendicular on the edge.
+    SNavBuildRecord3C* pEdge = &pEdges->at(nBest);
+    const Vector3* pV0 = pEdge->GetVertex(0);
+    const Vector3* pV1 = pEdge->GetVertex(1);
+    float fX0 = pV0->x;
+    float fZ0 = pV0->z;
+    Point2D vDir;
+    vDir.x = pV1->x - fX0;
+    vDir.z = pV1->z - fZ0;
+    float fAX = fPX - fX0;
+    float fAZ = fPZ - fZ0;
+    NavEdgeLine::Normalize(&vDir);
+    float fHypSq = fAZ * fAZ + fAX * fAX;
+    float fAlongSq = fHypSq - fBest;
+    float fAlong = (float)sqrt(fAlongSq);
+    float fOX = vDir.x * fAlong;
+    float fOZ = fAlong * vDir.z;
+    pOut->x = fOX + fX0;
+    pOut->z = fOZ + fZ0;
+    pEdge->GetOtherCell(NULL)->CalcHeight(pOut);
+    return 1;
 }

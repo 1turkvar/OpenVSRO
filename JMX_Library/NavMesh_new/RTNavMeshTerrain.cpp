@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "BSLib/BSDebug.h"
+#include "GFXFileManager/JArchiveFm.h"
 #include "NavMesh_new/RegionID.h"
 #include "NavMesh_new/RTNavMeshDungeon.h"       // _SDunBlock
 #include "NavMesh_new/MapLoader.h"             // g_pMapLoader (ResetForPool)
@@ -423,4 +424,179 @@ int CRTNavMeshTerrain::Activate()
         }
     }
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 123: the loader
+
+// sub_99F370 (archive in eax, terrain pushed). Every index is checked (at) as in the binary.
+BOOL CRTNavMeshTerrain::Load(CJArchiveFm* pArchive)
+{
+    WORD wObjectCount;
+    pArchive->ReadValue(wObjectCount);
+    int nObjectCount = wObjectCount;
+    m_vecObject.resize(nObjectCount);
+    for (int i = 0; i < nObjectCount; ++i)
+    {
+        SNvmObjEntry entry;
+        pArchive->Read((char*)&entry, sizeof(entry));
+        SNavMeshInst* pInst = g_pMapLoader->LoadInstance(&entry);
+        // BUG(GS-3652): after the assert a NULL instance (an object mesh that does not load) is
+        // dereferenced.
+        if (!pInst && !BSAssertDialog(105, s_szRTNavMeshTerrainFile, "pNMI"))
+            DebugBreak();
+        pInst->m_pTerrain = this;
+        m_vecObject.at(i) = pInst;
+        if (pInst->m_pMesh->m_nType == 3)
+            pInst->m_pBlock->LoadMesh();
+        else
+            pInst->m_pMesh->m_pLinkedMesh = this;
+        WORD wLinkCount;
+        pArchive->ReadValue(wLinkCount);
+        if (wLinkCount)
+        {
+            SNavMeshInstLink link = {0};
+            pInst->m_vecLink.resize(wLinkCount, link);
+            SNavMeshInstLink* pFirst = &pInst->m_vecLink.at(0);
+            if (6 * wLinkCount)
+                pArchive->Read((char*)pFirst, 6 * wLinkCount);
+        }
+        else if (pInst->m_vecLink.size())
+        {
+            pInst->m_vecLink.erase(pInst->m_vecLink.begin(), pInst->m_vecLink.end());
+        }
+    }
+
+    int nCellCount;
+    pArchive->ReadValue(nCellCount);
+    pArchive->ReadValue(m_dw12058);
+    m_vecCell.resize(nCellCount);
+    for (int i = 0; i < nCellCount; ++i)
+    {
+        CRTNavCellQuad& cell = m_vecCell.at(i);
+        cell.m_dwEdgeCount = 0;
+        cell.m_fCenterX = 0.0f;
+        cell.m_fCenterZ = 0.0f;
+        cell.m_dw04 = (DWORD)this;
+        cell.m_dw08 = i;
+        cell.Load(pArchive);
+    }
+
+    int nGlobalCount;
+    pArchive->ReadValue(nGlobalCount);
+    m_vecEdgeGlobal.resize(nGlobalCount);
+    for (int i = 0; i < nGlobalCount; ++i)
+    {
+        CRTNavEdgeGlobal& edge = m_vecEdgeGlobal.at(i);
+        edge.ReadNavEdge(pArchive);
+        edge.m_pMesh = this;
+    }
+
+    int nInternalCount;
+    pArchive->ReadValue(nInternalCount);
+    m_vecEdgeInternal.resize(nInternalCount);
+    for (int i = 0; i < nInternalCount; ++i)
+    {
+        CRTNavEdgeInternal& edge = m_vecEdgeInternal.at(i);
+        edge.ReadNavEdge(pArchive);
+        edge.m_pMesh = this;
+    }
+    LinkEdges(1);
+
+    pArchive->Read((char*)m_aTile, sizeof(m_aTile));
+    pArchive->Read((char*)m_afHeight, sizeof(m_afHeight));
+    pArchive->Read((char*)m_abBlockFlag, sizeof(m_abBlockFlag));
+    pArchive->Read((char*)m_afBlockHeight, sizeof(m_afBlockHeight));
+
+    // The high WORD of a tile value is the index of its tile2d.ifo entry; it becomes the ID.
+    CMapLoader* pLoader = g_pMapLoader;
+    for (int z = 0; z < TILE_COUNT; ++z)
+    {
+        for (int x = 0; x < TILE_COUNT; ++x)
+        {
+            STile& tile = m_aTile[z * TILE_COUNT + x];
+            WORD wIndex = HIWORD(tile.dwValue);
+            tile.dwValue &= 0xFFFF;
+            tile.dwValue |= pLoader->m_vecTile2D.at(wIndex).dwID << 16;
+        }
+    }
+    return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 123: the cell of a place
+
+namespace
+{
+
+// The position in the space of the instance (m_matInvWorld; the binary's order of the
+// products: rows 1, 0, 2, then the translation).
+inline void ToInstanceSpace(Vector3* pOut, const Vector3* pPos, const SNavMeshInst* pInst)
+{
+    const Matrix44& m = pInst->m_matInvWorld;
+    pOut->x = m._21 * pPos->y + pPos->x * m._11 + m._31 * pPos->z + m._41;
+    pOut->y = m._22 * pPos->y + m._12 * pPos->x + m._32 * pPos->z + m._42;
+    pOut->z = m._23 * pPos->y + m._13 * pPos->x + m._33 * pPos->z + m._43;
+}
+
+}  // namespace
+
+// sub_99FCF0 (instance in eax, position in ecx)
+int SNavMeshInst::ContainsPoint(const Vector3* pPos) const
+{
+    Vector3 vLocal;
+    ToInstanceSpace(&vLocal, pPos, this);
+    if (m_pMesh->m_nType == 3)
+        return -1;
+    return static_cast<CRTNavMeshObj*>(m_pMesh)->ContainsPoint(&vLocal) == 1;
+}
+
+// sub_99FC30 (position in edi, instance in esi)
+CRTNavCellTri* SNavMeshInst::FindCell(Vector3* pPos) const
+{
+    Vector3 vLocal;
+    ToInstanceSpace(&vLocal, pPos, this);
+    if (m_pMesh->m_nType == 3)
+        return NULL;
+    CRTNavCellTri* pCell = static_cast<CRTNavMeshObj*>(m_pMesh)->FindCell(&vLocal);
+    if (!pCell)
+        return NULL;
+    Vector3 vWorld;
+    pPos->y = Vector3::TransformCoord(&vWorld, &vLocal, &m_matWorld)->y;
+    return pCell;
+}
+
+// CRTNavMeshTerrain::vf03 (0x99FD90)
+void CRTNavMeshTerrain::ResolveCell(NavPlace* pPlace)
+{
+    g_RegionManagerBody.m_pCurTerrain = this;
+    float fOrigY = pPlace->y;
+    Vector3 vSaved = pPlace->pos;
+    CRTNavCellQuad* pCell = FindCell(&vSaved);
+    pPlace->dw00 = (DWORD)pCell;
+    pPlace->dw04 = 0;
+    if (!pCell)
+        return;
+    float fBestDY = vSaved.y - fOrigY;
+    for (std::vector<SNavMeshInst*>::iterator it = pCell->m_vecObject.begin();
+         it != pCell->m_vecObject.end(); ++it)
+    {
+        SNavMeshInst* pInst = *it;
+        CRTNavCellTri* pHit = pInst->FindCell(&pPlace->pos);
+        if (pHit)
+        {
+            float fDY = pPlace->y - fOrigY;
+            if (fabs(fDY) < fabs(fBestDY))
+            {
+                fBestDY = fDY;
+                pPlace->dw00 = (DWORD)pHit;
+                pPlace->dw04 = (DWORD)pInst;
+            }
+        }
+    }
+    if (!pPlace->dw04)
+        pPlace->pos = vSaved;
+    pPlace->y = fBestDY + fOrigY;
+    if (!pPlace->dw04 && (GetTileValue(&pPlace->pos) & 1))
+        pPlace->dw00 = 0;
 }

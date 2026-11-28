@@ -72,6 +72,9 @@ public:
     // sub_9C0350 (position in edi, cell in esi): the y of the position on the plane of the
     // corners (0 for a horizontal plane normal, b == 0).
     void CalcHeight(Vector3* pPos);                                         // 0x9C0350
+    // sub_9C0330 (cell in esi, position pushed): the y of the position on the triangle's plane
+    // (NavTriangle::ProjectContains, the triangle computed once) and whether it lies inside.
+    BOOL ProjectContains(Vector3* pPos);                                    // 0x9C0330
 
     // Chunk 79: the setters of the mesh builder (cell in eax, corners in esi / edx / ecx).
     // sub_9C01D0 (retn 0x0C): +04 / +08, the corners, the centre (+18 / +1C: the x / z sums of

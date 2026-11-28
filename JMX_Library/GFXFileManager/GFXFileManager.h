@@ -45,7 +45,9 @@ public:
     virtual void Slot25() = 0;                                                  // 25
     virtual void Slot26() = 0;                                                  // 26
     virtual void Slot27() = 0;                                                  // 27
-    virtual void Slot28() = 0;                                                  // 28
+    // The root directory of the manager into pszOut (cchOut characters; CMapLoader::
+    // LoadResourceMesh).
+    virtual BOOL GetRootDirectory(DWORD cchOut, char* pszOut) = 0;              // 28
     // The base directory of the plain files (CMapLoader::Initialize: the data path + "data\\"
     // on its own file system manager); eax is not read. Name ours.
     virtual BOOL SetRootDirectory(const char* pszPath) = 0;                     // 29
@@ -53,7 +55,9 @@ public:
     virtual void Slot31() = 0;                                                  // 31
     virtual void Slot32() = 0;                                                  // 32
     virtual void Slot33() = 0;                                                  // 33
-    virtual void Slot34() = 0;                                                  // 34
+    // The name of the open file into pszOut (cchOut characters; CRTNavMeshDungeon::
+    // CheckHeader).
+    virtual BOOL GetFileName(HANDLE hFile, char* pszOut, DWORD cchOut) = 0;     // 34
     virtual DWORD GetFileSize(HANDLE hFile, DWORD* pdwSizeHigh) = 0;            // 35
     virtual void Slot36() = 0;                                                  // 36
     virtual void Slot37() = 0;                                                  // 37

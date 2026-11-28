@@ -697,3 +697,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3872](GS-3872.md) | SR_GameServer quest | minor | QNO_RM_SLAVE2_2 leaks the position block when the monster is missing |
 | [GS-3873](GS-3873.md) | SR_GameServer quest | minor | QNO_RM_SLAVE2_2 shows the text code SN_TALK_RM_SLAVE2_2_05 |
 | [GS-3890](GS-3890.md) | SR_GameServer quest | minor | QNO_WC_POTION_4 accepts with the text of QNO_WC_POTION_3 |
+| [GS-3650](GS-3650.md) | SR_GameServer navmesh | wrong | The dungeon mesh loader ignores the result of the dungeon file load |
+| [GS-3651](GS-3651.md) | SR_GameServer navmesh | minor | A simplified resource mesh is lost when its copy fails |
+| [GS-3652](GS-3652.md) | SR_GameServer navmesh | crash | The terrain loader dereferences a missing object instance |

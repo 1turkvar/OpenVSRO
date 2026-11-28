@@ -20,7 +20,7 @@ struct SDungeonEnterPos;    // NavMesh_new/MapLoader.h
 // RTNavMeshDungeon.h: the navigation mesh of a dungeon (CRTNavMeshDungeon, vftable 0xB43594 of
 // 6 slots; the IDungeon part +0x14 has the vftable 0xB435B4 of 15 slots). The constructor
 // 0x998AD0 (chunk 106) gives the layout below. The map loader creates the dungeon meshes of the
-// names ending in 'd' (sub_9AA660, chunk 123). A dungeon is either an instance dungeon
+// names ending in 'f' (.dof; CMapLoader::LoadDungeonMesh). A dungeon is either an instance dungeon
 // (m_wDungeonID DUNGEON_ID_NONE: the blocks of m_vecBlock, each an object mesh placed by its
 // matrix) or a grid of cells (m_vecCell / m_mapCell; a cell spans 320 x 3200000 x 320 units).
 
@@ -130,22 +130,40 @@ C_ASSERT(sizeof(_SDunBlock) == 0x134);
 extern CMemPool<_SDunBlock> g_poolDunBlock;    // 0xD67F00 (static constructor 0x9AC950)
 
 // The grid of a dungeon mesh (0x38 bytes, CRTNavMeshDungeon +0x44; constructor sub_99E6F0, the
-// implicit destructor sub_998BB0): cells of 200 units by their packed coordinates.
+// implicit destructor sub_998BB0): cells of 200 units by their packed coordinates, each the
+// indexes of the blocks over it (CRTNavMeshDungeon::Load).
 struct SNavDungeonGrid
 {
-    // The value type is not known yet (a trivial type; Find returns its address).
-    typedef stdext::hash_map<DWORD, DWORD> CellMap;
+    typedef stdext::hash_map<DWORD, std::vector<DWORD> > CellMap;
 
     // sub_99E6F0 (__stdcall): the empty map, then the four DWORDs cleared.
     SNavDungeonGrid();
 
-    // sub_99E290 (offset in ecx, grid in edi): the cell of an offset from the grid origin
-    // (x, y, z / 200 truncated; key y << 20 | z << 10 | x), NULL when there is none.
-    DWORD* Find(const Vector3* pOffset);
+    // sub_99E290 (offset in ecx, grid in edi): the block indexes of the cell of an offset from
+    // the grid origin (x, y, z / 200 truncated; key y << 20 | z << 10 | x), NULL when there is
+    // none.
+    std::vector<DWORD>* Find(const Vector3* pOffset);
 
+    // +00: the cell count of the file; +04 .. +0C three DWORDs read before it (not used by the
+    // ported code).
     DWORD       m_adw00[4];     // +00
     CellMap     m_mapCell;      // +10
 };
+
+// The header of a dungeon file ("JMXVDOF 0101", 0x2C bytes; CRTNavMeshDungeon::Load): the
+// signature, then 8 DWORDs: +0C the offset of the blocks, +10 of the linked blocks, +14 of the
+// grid, +28 of the box (0: the part is missing; the blocks and the box are always read).
+struct SNavDofHeader
+{
+    char    szSignature[12];    // +00
+    DWORD   adwValue[8];        // +0C
+};
+
+C_ASSERT(sizeof(SNavDofHeader) == 0x2C);
+
+// sub_99E950 (archive in eax, header in edi): the signature in one 12-byte read, then the
+// DWORDs one by one. Returns the archive.
+CJArchiveFm& operator>>(CJArchiveFm& ar, SNavDofHeader& header);
 
 C_ASSERT(FIELD_OFFSET(SNavDungeonGrid, m_mapCell) == 0x10);
 C_ASSERT(sizeof(SNavDungeonGrid) == 0x38);
@@ -199,10 +217,13 @@ public:
     // CRTNavMesh slots.
     // ReturnConst_0_4 (0x537ED0, shared body): 0.
     virtual BOOL FindHeight(Vector3* pPos) { return 0; }                        // 1
-    // Provided by chunk 123 (0x999CF0).
+    // sub_999CF0: the move in the space of the block of pCur (its object mesh, then the
+    // block's circles); bit 2 crosses into the linked block, bit 8 leaves through the block's
+    // entrance into the field; 0x10000000 when that fails or the circles refuse the move.
     virtual DWORD ResolveMove(int nArg1, int nArg2, NavPlace* pCur, NavPlace* pNew,
                               SNavMoveContext* pCtx);                           // 2
-    // Provided by chunk 123 (0x999AA0).
+    // sub_999AA0: the cell (dw00) and block (dw04) of the place from the blocks of its grid
+    // cell: the cell nearest in height (CRTNavMeshObj::FindCell in block space).
     virtual void ResolveCell(NavPlace* pPlace);                                 // 3
     // ReturnConst_1_3 (0x5ECFD0, shared body): 1.
     virtual int Activate() { return 1; }                                        // 4
@@ -232,6 +253,15 @@ public:
     // m_mapCell. eax: (this & 0xFFFF0000) | wDungeonID, or the map's head after the clear; both
     // callers (sub_9AA260, chunk 92, and a chunk 123 loader) ignore it.
     void SetDungeonID(WORD wDungeonID);
+    // sub_998DE0 (__thiscall on the archive, mesh pushed): the header (CheckHeader), the box,
+    // the blocks (_SDunBlock::Alloc / Load), the grid cells, the linked blocks (assert 573),
+    // then the cell grid of the box (320 x 3200000 x 320; assert 591 when the cell count
+    // overflows): a cell is listed (m_vecCell / m_mapCell) when the bounding box of a block's
+    // object mesh in dungeon space overlaps it. FALSE for a bad header.
+    BOOL Load(CJArchiveFm* pArchive);
+    // sub_998970 (header in ecx, archive in esi): the file is at least 0x2C bytes, the header
+    // reads "DOF " and "0101" behind "JMXV"; else a message box with the file name and FALSE.
+    static BOOL CheckHeader(SNavDofHeader* pHeader, CJArchiveFm* pArchive);
     // 0x99EAA0 (mesh in eax, index in edx; IDA j_STL_vector_Xran_300): m_vecBlock.at(nIndex) (an
     // index out of range throws out_of_range).
     _SDunBlock* GetValue7C(size_t nIndex);
@@ -243,7 +273,7 @@ public:
     _SDunBlock* FindBlock(const std::string* pstrName);
     // sub_99E220 (position in eax, mesh in ecx): the grid cell of the position (NULL below the
     // box minimum or when the grid has none).
-    DWORD* FindGridCell(const Vector3* pPos);
+    std::vector<DWORD>* FindGridCell(const Vector3* pPos);
     // sub_99A520 (place in eax, mesh in ecx; CRTNavCellTri::GetDungeonCellIndex): an instance
     // dungeon (DUNGEON_ID_NONE) gives the m_dwIndex of the place's block (NavPlace +04); a grid
     // the cell index of m_mapCell for the packed cell of the offset from m_Box.vMin

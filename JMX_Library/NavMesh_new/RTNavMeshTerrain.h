@@ -11,11 +11,14 @@
 #include "EngineCommon/EngineMath.h"
 #include "NavMesh_new/RTNavEdge.h"              // CRTNavCell, CRTNavCellQuad
 #include "NavMesh_new/RTNavEdgeGlobal.h"        // CRTNavEdgeInternal, CRTNavEdgeGlobal
+#include "NavMesh_new/MapLoader.h"              // SNvmObjEntry
 #include "NavMesh_new/RTNavMesh.h"
 
+class CJArchiveFm;          // GFXFileManager/JArchiveFm.h
 struct NavPlace;            // NavMesh_new/RegionID.h
 struct SNavMoveContext;     // NavMesh_new/RegionManagerBody.h
 struct _SDunBlock;          // NavMesh_new/RTNavMeshDungeon.h
+class CRTNavCellTri;        // NavMesh_new/RTNavCellTri.h
 class CRTNavMeshTerrain;
 
 // RTNavMeshTerrain.h: the navigation mesh of a field region (CRTNavMeshTerrain, vftable
@@ -38,25 +41,46 @@ C_ASSERT(sizeof(SNavMeshInstLink) == 6);
 
 // An object placed in a region (the map loader's instance, "pNMI" of the loader's assert;
 // RTTI CMemPool<SNavMeshInst>, the pool g_poolNavMeshInst 0xD67EB0 of 1000 items per block).
-// Only the members read so far are typed; the loader sub_99F370 / sub_9AA330 (chunk 123) gives
-// the rest. Not constructed by the pool (the loader sets it up); the implicit destructor
-// (sub_9ACF50) frees the link vector.
+// CMapLoader::LoadInstance (sub_9AA330) creates it: the .nvm entry copied to +02, the matrices
+// from it. The implicit destructor (sub_9ACF50) frees the link vector.
 #pragma pack(push, 2)
 struct SNavMeshInst
 {
+    // sub_9ACE50 (__stdcall, the instance pushed; eax: the instance): both matrices the
+    // identity (zeroed, then the diagonal 1.0), the link vector empty; the rest is not set.
+    SNavMeshInst();
+
+    // sub_9AC880 (MapLoader.cpp): a constructed instance from g_poolNavMeshInst (NULL when the
+    // pool has none).
+    static SNavMeshInst* Alloc();
     // sub_9AC8E0 (instance in esi; CMapLoader::ReleaseInstance): CheckFree, the destructor,
     // then back to g_poolNavMeshInst (the last item in use frees all pool blocks).
     static void Free(SNavMeshInst* pInst);
+    // sub_99FCF0 (instance in eax, position in ecx; RTNavMeshTerrain.cpp): the position (region
+    // space) lies on the instance's object mesh (CRTNavMeshObj::ContainsPoint in instance
+    // space); -1 for a dungeon mesh.
+    int ContainsPoint(const Vector3* pPos) const;
+    // sub_99FC30 (position in edi, instance in esi): the cell of the object mesh under the
+    // position (CRTNavMeshObj::FindCell in instance space; NULL for a dungeon mesh); pPos->y
+    // becomes the height found, back in region space.
+    CRTNavCellTri* FindCell(Vector3* pPos) const;
 
-    DWORD               m_dw00;         // +00
-    WORD                m_w04;          // +04
-    Vector3             m_vPos;         // +06 the position in the region (sub_9A15C0)
-    WORD                m_w12;          // +12
-    float               m_fYaw;         // +14 the rotation about Y (radians; the zone objects
+    WORD                m_w00;          // +00
+    union
+    {
+        SNvmObjEntry    m_Entry;        // +02 the entry of the region's .nvm (LoadInstance)
+        struct
+        {
+            DWORD       m_dwObjIndex;   // +02 index into CMapLoader::m_vecObjInfo
+            Vector3     m_vPos;         // +06 the position in the region (sub_9A15C0)
+            WORD        m_w12;          // +12
+            float       m_fYaw;         // +14 the rotation about Y (radians; the zone objects
                                         //     of RegisterInstanceZone add -pi / 2)
-    WORD                m_wIDLow;       // +18 the instance ID: low WORD (FindObject)
-    BYTE                m_ab1A[0x04];   // +1A
-    WORD                m_wIDHigh;      // +1E the instance ID: high WORD
+            WORD        m_wIDLow;       // +18 the instance ID: low WORD (FindObject)
+            BYTE        m_ab1A[0x04];   // +1A
+            WORD        m_wIDHigh;      // +1E the instance ID: high WORD
+        };
+    };
     // The placement of the instance: rows 0 .. 2 rotate the normals of its triangle cells
     // (CRTNavCellTri::GetWorldNormal).
     Matrix44            m_matWorld;     // +20
@@ -134,10 +158,13 @@ public:
     // into pPos->y (the diagonal flips per tile like a checkerboard); a block with flag bit 1
     // raises it to the block height. Always TRUE (no range check).
     virtual BOOL FindHeight(Vector3* pPos);                                     // 1
-    // CRTNavMeshTerrain::vf02 (0x9A0710, chunk 123).
+    // CRTNavMeshTerrain::vf02 (0x9A0710; with its helpers sub_9A0030 / sub_9A05A0): PENDING
+    // (C123 ran out of budget; no body yet).
     virtual DWORD ResolveMove(int nArg1, int nArg2, NavPlace* pCur, NavPlace* pNew,
                               SNavMoveContext* pCtx);                           // 2
-    // CRTNavMeshTerrain::vf03 (0x99FD90, chunk 123).
+    // CRTNavMeshTerrain::vf03 (0x99FD90): the cell of the tile (dw04 0) or, when an object
+    // instance over it has a cell nearer in height, that cell (dw04 the instance); y the height
+    // found. A tile with value bit 0 (blocked) gives no cell. eax is left over (void here).
     virtual void ResolveCell(NavPlace* pPlace);                                 // 3
     // CRTNavMeshTerrain::vf04 (0x9A1BF0): for every object instance, the event areas of its
     // object mesh (CollectEventAreas) become zone objects of the region manager
@@ -151,6 +178,14 @@ public:
     // instance through g_pMapLoader (when set; CMapLoader::ReleaseInstance) and empties the
     // instance vector. eax: memset's result / the erase result (no caller reads it).
     void ResetForPool(int nValue);
+    // sub_99F370 (archive in eax, terrain pushed; CMapLoader::LoadTerrainMesh): the object
+    // instances (per instance the 30-byte .nvm entry, CMapLoader::LoadInstance (asserts "pNMI",
+    // line 105), its terrain, the block mesh of a dungeon instance or the linked mesh of an
+    // object mesh, then a WORD count of 6-byte links), the cell count, +12058, the cells (slot
+    // 10, with their terrain, index and cleared counters), the global and internal edges (slot
+    // 8, with their terrain), LinkEdges(1), the tiles, the heights, the block flags and heights;
+    // the tile values get the tile2d.ifo ID of their high WORD index. 1.
+    BOOL Load(CJArchiveFm* pArchive);
     // sub_9A15C0 (__cdecl): the event areas of the object mesh of pInst (taken as a
     // CRTNavMeshObj): every cell with an event kind (+8B bits 6 / 7) adds to the area of its
     // index (bits 0 .. 5; the name m_vecEventName.at(index)). The name "event" / "EVENT" makes the

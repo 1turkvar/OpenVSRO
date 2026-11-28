@@ -126,14 +126,22 @@ C_ASSERT(sizeof(SNavEventZoneDef) == 0x32);
 // The context of a move (CRegionManagerBody +0x10C, 0x48 bytes), handed to the meshes.
 struct SNavMoveContext
 {
-    DWORD       dw00;       // +00 cleared before each move
-    int         nLimit;     // +04 *pnLimit of ResolveMove, 0x7FFFFFFF without
+    // +00: cleared before each move; the index of the edge with flag 8 that an object mesh
+    // move crossed (SNavBuildRecord3C::IndexOf in CRTNavMeshObj::MoveAcrossCells).
+    DWORD       dw00;       // +00
+    // +04: *pnLimit of ResolveMove, 0x7FFFFFFF without; each edge crossing of an object mesh
+    // takes one (0: the move stops, flag 0x20).
+    int         nLimit;     // +04
+    // +08 .. +10: the normal of the last blocked move along an object mesh edge (the dungeon
+    // move with flag bit 0 of the manager); QueryMove hands them out.
     DWORD       dw08;       // +08
     DWORD       dw0C;       // +0C
     DWORD       dw10;       // +10
     NavPlace    placeFrom;  // +14 the last move (flag bit 0 of the manager)
     NavPlace    placeTo;    // +2C
-    BOOL        bRecord;    // +44
+    // +44: the edge of an object mesh the move crossed last (CRTNavMeshObj::MoveAcrossCells);
+    // ResolveMove records the move only when it is set.
+    SNavBuildRecord3C* pHitEdge; // +44
 };
 
 C_ASSERT(FIELD_OFFSET(SNavMoveContext, placeFrom) == 0x14);
@@ -246,8 +254,8 @@ public:
     virtual const char* GetRegionInfoName(const NavPlace* pPlace) = 0;        // 25
     virtual BOOL ActivateMeshes(DWORD dwParam) = 0;                             // 26
     virtual int QueryLastMove(int nArg) = 0;                                    // 27
-    virtual BOOL Slot28(const NavPlace* pPlace, const NavPlace* pPlace2,
-                        DWORD dwValue) = 0;                                     // 28
+    // The place moved onto the border of an object zone (CRegionManagerBody::Slot28).
+    virtual BOOL Slot28(const NavPlace* pPlace, NavPlace* pOut, SNavCallBack* pZone) = 0; // 28
     virtual SNavCallBack* FindNearestZoneObject(const NavPlace* pPlace) = 0;  // 29
     virtual BOOL CanSee(NavPlace* pFrom, NavPlace* pTo, int nUnused) = 0;   // 30
     // The interface's table shows no function here (the dword after slot 30 is not code).
@@ -274,7 +282,8 @@ public:
     typedef std::map<DWORD, SRegionInfo> RegionInfoMap;
     typedef stdext::hash_map<DWORD, SNavEventZoneDef> ZoneDefMap;
 
-    // sub_98A1A0 (chunk 123) / 0x98A560 (chunk 92; slot 0 0x98A310).
+    // The static constructor of g_RegionManagerBody (sub_98A1A0) / 0x98A560 (chunk 92; slot 0
+    // 0x98A310).
     CRegionManagerBody();
     virtual ~CRegionManagerBody();                                              // 0
 
@@ -360,9 +369,12 @@ public:
     virtual BOOL ActivateMeshes(DWORD dwParam);                                 // 26
     // CRegionManagerBody::vf27 (0x98B730): slot 5 of the linked mesh of the last recorded move.
     virtual int QueryLastMove(int nArg);                                        // 27
-    // CRegionManagerBody::vf28 (0x98D660, chunk 123).
-    virtual BOOL Slot28(const NavPlace* pPlace, const NavPlace* pPlace2,
-                        DWORD dwValue);                                         // 28
+    // CRegionManagerBody::vf28 (0x98D660, __stdcall-like retn 0xC; this unused): *pOut is the
+    // place moved onto the border of the object zone: into the region of the zone's terrain,
+    // into the instance's space, CRTNavMeshObj::ProjectOnEdges against the zone's edges (+28,
+    // else the outline edges of the instance's object mesh), back into region space. FALSE
+    // for a zone without instance.
+    virtual BOOL Slot28(const NavPlace* pPlace, NavPlace* pOut, SNavCallBack* pZone); // 28
     // CRegionManagerBody::vf29 (0x98D760): the event zone object nearest to the place.
     virtual SNavCallBack* FindNearestZoneObject(const NavPlace* pPlace);      // 29
     // CRegionManagerBody::vf30 (0x98D880): pTo can be reached from pFrom in a straight line
@@ -406,9 +418,11 @@ protected:
     // (OnVisitMeshA: the result or the mesh) is not read by the cache.
     void OnVisitMeshA(CRTNavMesh* pMesh);       // 0x98AA70
     void OnVisitMeshB(CRTNavMesh* pMesh);       // 0x98AA50
-    // sub_98D2B0 (chunk 123): slot 4 of the mesh.
+    // sub_98D2B0 (__stdcall): slot 4 of the mesh.
     void ActivateMesh(CRTNavMesh* pMesh);
-    // sub_98A9A0 (chunk 123): the load callback of the cache.
+    // sub_98A9A0 (retn 8; this unused): the load callback of the cache: a dungeon region (bit
+    // 15) through CMapLoader::AcquireDungeonMesh, a field region through
+    // CMapLoader::LoadTerrainMesh; false when there is no mesh.
     bool LoadMesh(const WORD* pwRegionID, CRTNavMesh** ppMesh);
     // sub_98AA10 (__stdcall-like, this unused): the unload callback of the cache: a terrain
     // mesh (type 1) or an object mesh (type 2) goes back to its instance pool, a dungeon mesh
@@ -457,8 +471,12 @@ public:
     DWORD                       m_dwD4;             // +0D4
     DWORD                       m_dwD8;             // +0D8 1
     ZoneDefMap                  m_mapZoneDef;       // +0DC
-    DWORD                       m_dw104;            // +104
-    SNavMeshInst*               m_pCurInst;         // +108 read by DispatchZoneEvent
+    // +104: the terrain mesh of the running ResolveCell / ResolveMove (set by
+    // CRTNavMeshTerrain slots 2 / 3).
+    CRTNavMeshTerrain*          m_pCurTerrain;      // +104
+    // +108: the object instance of the running move (CRTNavMeshTerrain::MoveInInstance; NULL
+    // from the dungeon move), read by DispatchZoneEvent.
+    SNavMeshInst*               m_pCurInst;         // +108
     SNavMoveContext             m_MoveCtx;          // +10C
     DWORD                       m_dwFlags;          // +154 bit 0: record the last move
     DWORD                       m_dwNextObjectID;   // +158 0xFFFF0000

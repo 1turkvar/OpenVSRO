@@ -313,6 +313,22 @@ void CAllocPool::PushFree(void* pObj)
         FreeAll();
 }
 
+// Inline in sub_9AE300 (CInstPool<T>::~CInstPool): PushFree without the poisoning.
+void CAllocPool::ReleaseItem(void* pObj)
+{
+    DWORD* pItem = (DWORD*)pObj - 2;
+    pItem[1] = 0;
+    ++m_nFree;
+    pItem[0] = 0;
+    if (m_pFreeHead)
+        *m_pFreeTail = (DWORD)pItem;
+    else
+        m_pFreeHead = pItem;
+    m_pFreeTail = pItem;
+    if (--m_nAlloc == 0)
+        FreeAll();
+}
+
 void CAllocPool::DumpMemory(const BYTE* pData, char* pszOut, size_t cchOut,
                             const char* pszHeader, int nCount)
 {

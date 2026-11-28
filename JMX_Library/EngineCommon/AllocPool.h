@@ -58,6 +58,8 @@ protected:
     // The tail of every typed Delete (inline): the object is poisoned (0xFEEEFEEE), its item
     // goes back to the free list, and the last item in use frees all blocks.
     void PushFree(void* pObj);
+    // The same without the poisoning (inline in CInstPool<T>::~CInstPool, sub_9AE300).
+    void ReleaseItem(void* pObj);
 
 public:
     DWORD   m_dw04;             // +04
@@ -201,6 +203,29 @@ public:
         m_pInstTail = pItem;
         pItem->dwVftable = *reinterpret_cast<DWORD*>(p);
         *reinterpret_cast<DWORD*>(p) = 0xFEEEFEEE;
+    }
+
+    // CInstPool<CRTNavMeshTerrain>::dtor (0x9AC480) / CInstPool<CRTNavMeshObj>::dtor (0x9AC660;
+    // slot 0 0x9ACDF0 / 0x9ACE10), the body sub_9AE300 (pool in eax): every freed instance
+    // (CheckFree of its item first) gets its vftable back and is destroyed (slot 0 with 0), its
+    // item goes back to the free list (the last item in use frees all blocks); then the list
+    // is empty and the base destructor frees the blocks (FreeAll).
+    virtual ~CInstPool()
+    {
+        Item* pItem = m_pInstHead;
+        while (pItem)
+        {
+            Item* pCur = pItem;
+            pItem = pItem->pNext;
+            CheckFree(pCur);
+            T* p = reinterpret_cast<T*>(pCur + 1);
+            *reinterpret_cast<DWORD*>(p) = pCur->dwVftable;
+            p->~T();
+            ReleaseItem(pCur);
+        }
+        m_pInstTail = NULL;
+        m_pInstHead = NULL;
+        m_nInst = 0;
     }
 
 public:

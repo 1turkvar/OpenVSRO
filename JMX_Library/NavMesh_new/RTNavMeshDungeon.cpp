@@ -416,7 +416,7 @@ SNavDungeonGrid::SNavDungeonGrid()
     m_adw00[3] = 0;
 }
 
-DWORD* SNavDungeonGrid::Find(const Vector3* pOffset)
+std::vector<DWORD>* SNavDungeonGrid::Find(const Vector3* pOffset)
 {
     DWORD dwY = (DWORD)(__int64)(pOffset->y / 200.0);
     DWORD dwZ = (DWORD)(__int64)(pOffset->z / 200.0);
@@ -623,7 +623,7 @@ _SDunBlock* CRTNavMeshDungeon::FindBlock(const std::string* pstrName)
     return m_vecBlock.at(dwIndex);
 }
 
-DWORD* CRTNavMeshDungeon::FindGridCell(const Vector3* pPos)
+std::vector<DWORD>* CRTNavMeshDungeon::FindGridCell(const Vector3* pPos)
 {
     Vector3 vOffset;
     vOffset.x = pPos->x - m_Box.vMin.x;
@@ -727,4 +727,354 @@ void CRTNavMeshDungeon::LinkBlockEdges(size_t nBlock)
             }
         }
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 123: the dungeon file, the cell of a place and the move
+
+namespace
+{
+
+// The 12-byte signature read in one piece (as SFileSignature of MapLoader.cpp).
+struct SDofSignature
+{
+    char    sz[12];
+};
+
+// The four bytes at pBytes as a big-endian DWORD (the shift / or chain of sub_998970).
+inline DWORD DofTag(const char* pBytes)
+{
+    DWORD dw = *reinterpret_cast<const DWORD*>(pBytes);
+    DWORD dwTag = ((dw << 8) | (BYTE)pBytes[1]) << 8;
+    dwTag = (dwTag | (BYTE)pBytes[2]) << 8;
+    return dwTag | (dw >> 24);
+}
+
+// The row-vector transform by a matrix with the binary's order of the products (rows 1, 0,
+// 2, then the translation).
+inline void TransformPoint(Vector3* pOut, const Vector3* pIn, const Matrix44* pM)
+{
+    float x = pIn->x;
+    float y = pIn->y;
+    float z = pIn->z;
+    pOut->x = pM->_21 * y + pM->_11 * x + pM->_31 * z + pM->_41;
+    pOut->y = pM->_22 * y + pM->_12 * x + pM->_32 * z + pM->_42;
+    pOut->z = pM->_23 * y + pM->_13 * x + pM->_33 * z + pM->_43;
+}
+
+}  // namespace
+
+// sub_99E950 (archive in eax, header in edi): the signature in one 12-byte read, then the
+// DWORDs one by one. eax: the archive.
+CJArchiveFm& operator>>(CJArchiveFm& ar, SNavDofHeader& header)
+{
+    ar.ReadValue(*reinterpret_cast<SDofSignature*>(header.szSignature));
+    for (int i = 0; i < 8; ++i)
+        ar.ReadValue(header.adwValue[i]);
+    return ar;
+}
+
+// sub_998970 (header in ecx, archive in esi)
+BOOL CRTNavMeshDungeon::CheckHeader(SNavDofHeader* pHeader, CJArchiveFm* pArchive)
+{
+    char szName[0x400];
+    pArchive->m_pFileManager->GetFileName(pArchive->m_hFile, szName, 0x400);
+    if (pArchive->m_pFileManager->GetFileSize(pArchive->m_hFile, NULL) < 0x2C)
+    {
+        // "%s is not a Dungeon file!"
+        BSMessageBoxPrintf("%s \xB4\xC2 \xBF\xC3\xB9\xD9\xB8\xA5 Dungeon \xC8\xAD\xC0\xCF\xC0\xCC "
+                           "\xBE\xC6\xB4\xD4!", szName);
+        return 0;
+    }
+    *pArchive >> *pHeader;
+    if (DofTag(pHeader->szSignature + 4) != 0x444F4620)
+    {
+        BSMessageBoxPrintf("%s\xB4\xC2 Dungeon \xC8\xAD\xC0\xCF\xC0\xCC \xBE\xC6\xB4\xD4!", szName);
+        return 0;
+    }
+    if (DofTag(pHeader->szSignature + 8) != 0x30313031)
+    {
+        // "The file version of %s does not match. [current version: %d - data file
+        // version: %d]"
+        BSMessageBoxPrintf("%s\xC0\xC7 \xC8\xAD\xC0\xCF \xB9\xF6\xC0\xFC\xC0\xCC \xB8\xC2\xC1\xF6 "
+                           "\xBE\xCA\xBD\xC0\xB4\xCF\xB4\xD9. [\xC7\xF6\xC0\xE7 \xB9\xF6\xC0\xFC"
+                           ": %d - Data \xC8\xAD\xC0\xCF \xB9\xF6\xC0\xFC: %d]",
+                           szName, 0x30313031, DofTag(pHeader->szSignature + 8));
+        return 0;
+    }
+    return 1;
+}
+
+// sub_998DE0 (__thiscall on the archive, mesh pushed; CMapLoader::LoadDungeonMesh). The block
+// and vector accesses are checked as in the binary.
+BOOL CRTNavMeshDungeon::Load(CJArchiveFm* pArchive)
+{
+    SNavDofHeader header;
+    memcpy(header.szSignature, "JMXVDOF 0101", 12);
+    memset(header.adwValue, 0, sizeof(header.adwValue));
+    if (!CheckHeader(&header, pArchive))
+        return 0;
+    m_wDungeonID = 0x8000;
+    pArchive->Flush();
+    pArchive->m_pFileManager->Seek(pArchive->m_hFile, header.adwValue[7], FILE_BEGIN);
+    pArchive->Read((char*)&m_Box, sizeof(m_Box));
+    pArchive->Flush();
+    pArchive->m_pFileManager->Seek(pArchive->m_hFile, header.adwValue[0], FILE_BEGIN);
+
+    DWORD dwBlockCount;
+    pArchive->ReadValue(dwBlockCount);
+    m_vecBlock.resize(dwBlockCount);
+    DWORD dwIndex = 0;
+    for (std::vector<_SDunBlock*>::iterator it = m_vecBlock.begin(); it != m_vecBlock.end();
+         ++it, ++dwIndex)
+    {
+        *it = _SDunBlock::Alloc();
+        (*it)->m_dwIndex = dwIndex;
+        (*it)->m_pOwnerMesh = this;
+        (*it)->Load(pArchive);
+    }
+
+    if (header.adwValue[2])
+    {
+        pArchive->Flush();
+        pArchive->m_pFileManager->Seek(pArchive->m_hFile, header.adwValue[2], FILE_BEGIN);
+        pArchive->ReadValue(m_Grid.m_adw00[1]);
+        pArchive->ReadValue(m_Grid.m_adw00[2]);
+        pArchive->ReadValue(m_Grid.m_adw00[3]);
+        pArchive->ReadValue(m_Grid.m_adw00[0]);
+        if ((int)m_Grid.m_adw00[0] > 0)
+        {
+            std::vector<DWORD> vecIndex;
+            for (int i = 0; i < (int)m_Grid.m_adw00[0]; ++i)
+            {
+                DWORD dwKey;
+                DWORD dwCount;
+                pArchive->ReadValue(dwKey);
+                pArchive->ReadValue(dwCount);
+                vecIndex.resize(dwCount);
+                DWORD* pFirst = &vecIndex.at(0);
+                if (4 * dwCount)
+                    pArchive->Read((char*)pFirst, 4 * dwCount);
+                m_Grid.m_mapCell.insert(SNavDungeonGrid::CellMap::value_type(dwKey, vecIndex));
+            }
+        }
+    }
+
+    if (header.adwValue[1])
+    {
+        pArchive->Flush();
+        pArchive->m_pFileManager->Seek(pArchive->m_hFile, header.adwValue[1], FILE_BEGIN);
+        int nBlockCount;
+        pArchive->ReadValue(nBlockCount);
+        if (m_vecBlock.size() != (size_t)nBlockCount
+            && !BSAssertDialog(573, s_szRTNavMeshDungeonFile, "m_sBlocks.size() == iBlockCount"))
+        {
+            DebugBreak();
+        }
+        for (std::vector<_SDunBlock*>::iterator it = m_vecBlock.begin(); it != m_vecBlock.end();
+             ++it)
+        {
+            (*it)->ReadLinkedBlocks(pArchive);
+        }
+    }
+
+    // The grid of 320 x 3200000 x 320 cells over the box (the quotients in x87 precision).
+    float fDX = m_Box.vMax.x - m_Box.vMin.x;
+    float fDY = m_Box.vMax.y - m_Box.vMin.y;
+    float fDZ = m_Box.vMax.z - m_Box.vMin.z;
+    m_nSizeX = 1 - (int)(fDX / -320.0);
+    m_nSizeY = 1 - (int)(fDY / -3200000.0);
+    m_nSizeZ = 1 - (int)(fDZ / -320.0);
+    if (m_nSizeY * (__int64)m_nSizeZ * m_nSizeX > 0x7FFFFFFF
+        && !BSAssertDialog(591, s_szRTNavMeshDungeonFile, "0"))
+    {
+        DebugBreak();
+    }
+
+    std::vector<NavBox> vecBox;
+    for (size_t i = 0; i < m_vecBlock.size(); ++i)
+    {
+        _SDunBlock* pBlock = m_vecBlock[i];
+        pBlock->LoadMesh();
+        NavBox box;
+        static_cast<CRTNavMeshObj*>(pBlock->m_pNMO)->GetBoundingBox(&pBlock->m_matWorld, &box);
+        vecBox.push_back(box);
+    }
+    for (int z = 0; z < m_nSizeZ; ++z)
+    {
+        for (int y = 0; y < m_nSizeY; ++y)
+        {
+            double dY = (double)y * 3200000.0;
+            double dZ = (double)z * 320.0;
+            for (int x = 0; x < m_nSizeX; ++x)
+            {
+                NavBox cell;
+                cell.vMin.x = (float)((double)x * 320.0 + m_Box.vMin.x);
+                cell.vMin.y = (float)(m_Box.vMin.y + dY);
+                cell.vMin.z = (float)(m_Box.vMin.z + dZ);
+                cell.vMax.x = (float)(cell.vMin.x + 320.0);
+                cell.vMax.y = (float)(cell.vMin.y + 3200000.0);
+                cell.vMax.z = (float)(cell.vMin.z + 320.0);
+                for (size_t i = 0; i < vecBox.size(); ++i)
+                {
+                    const NavBox& box = vecBox[i];
+                    if (box.vMax.x >= (double)cell.vMin.x && box.vMax.y >= (double)cell.vMin.y
+                        && box.vMax.z >= (double)cell.vMin.z && box.vMin.x <= (double)cell.vMax.x
+                        && box.vMin.y <= (double)cell.vMax.y && box.vMin.z <= (double)cell.vMax.z)
+                    {
+                        DWORD dwKey = z + m_nSizeZ * (y + x * m_nSizeY);
+                        m_mapCell[dwKey] = (DWORD)m_vecCell.size();
+                        m_vecCell.push_back(dwKey);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    m_dwCellCount = (DWORD)m_vecCell.size();
+    return 1;
+}
+
+// sub_999AA0 (slot 3). Every block of the grid cell of the place is tried with the place in
+// its space; the cell whose height is nearest to the place's y wins (dw00 the cell, dw04 the
+// block, the position back in dungeon space). eax is left from the loop (void here).
+void CRTNavMeshDungeon::ResolveCell(NavPlace* pPlace)
+{
+    std::vector<DWORD>* pBlocks = FindGridCell(&pPlace->pos);
+    if (!pBlocks)
+        return;
+    float fBest = 9.9999997e37f;
+    Vector3 vPos = pPlace->pos;
+    for (std::vector<DWORD>::iterator it = pBlocks->begin(); it != pBlocks->end(); ++it)
+    {
+        _SDunBlock* pBlock = m_vecBlock.at(*it);
+        pBlock->LoadMesh();
+        const Matrix44& inv = pBlock->m_matInvWorld;
+        Vector3 vLocal;
+        vLocal.x = inv._31 * vPos.z + inv._21 * vPos.y + vPos.x * inv._11 + inv._41;
+        vLocal.y = inv._12 * vPos.x + inv._22 * vPos.y + inv._32 * vPos.z + inv._42;
+        vLocal.z = vPos.z * inv._33 + vPos.y * inv._23 + vPos.x * inv._13 + inv._43;
+        CRTNavCellTri* pCell = static_cast<CRTNavMeshObj*>(pBlock->m_pNMO)->FindCell(&vLocal);
+        if (!pCell)
+            continue;
+        const Matrix44& w = pBlock->m_matWorld;
+        float fY = w._22 * vLocal.y + w._12 * vLocal.x + w._32 * vLocal.z + w._42;
+        float fZ = vLocal.x * w._13 + vLocal.y * w._23 + vLocal.z * w._33 + w._43;
+        float fDist = fY - vPos.y;
+        if (fDist < 0.0)
+            fDist = -fDist;
+        if (fBest > fDist)
+        {
+            fBest = fDist;
+            pPlace->x = w._31 * vLocal.z + w._11 * vLocal.x + w._21 * vLocal.y + w._41;
+            pPlace->dw00 = (DWORD)pCell;
+            pPlace->y = fY;
+            pPlace->z = fZ;
+            pPlace->dw04 = (DWORD)pBlock;
+        }
+    }
+}
+
+// sub_999CF0 (slot 2). The move runs in the space of the block of the current place (dw04):
+// its object mesh moves the place, the circles of the block clip it (ClipMove); a crossed edge
+// with flag 8 (result bit 2) leads into the linked block (LinkBlockEdges map), flag 4 (result
+// bit 8) out through the block's entrance into the field (ResolveCell of the region manager).
+DWORD CRTNavMeshDungeon::ResolveMove(int nArg1, int nArg2, NavPlace* pCur, NavPlace* pNew,
+                                     SNavMoveContext* pCtx)
+{
+    CRegionManagerBody& rm = g_RegionManagerBody;
+    rm.m_pCurInst = NULL;
+    _SDunBlock* pBlock = reinterpret_cast<_SDunBlock*>(pCur->dw04);
+    NavPlace cur;
+    cur.dw00 = pCur->dw00;
+    cur.wRegionID = pCur->wRegionID;
+    cur.dw04 = pCur->dw04;
+    TransformPoint(&cur.pos, &pCur->pos, &pBlock->m_matInvWorld);
+    TransformPoint(&pNew->pos, &pNew->pos, &pBlock->m_matInvWorld);
+    pNew->dw04 = pCur->dw04;
+    Vector3 vSaved;     // set (and read) only with flag bit 0 of the manager
+    if (rm.m_dwFlags & 1)
+        vSaved = pNew->pos;
+
+    DWORD dwResult = pBlock->m_pNMO->ResolveMove(nArg1, nArg2, &cur, pNew, pCtx);
+    if (dwResult & 0x10000000)
+        return dwResult;
+    DWORD dwClip = pBlock->ClipMove(&cur.pos, &pNew->pos);
+    if (dwClip & 0x10000000)
+        return 0x10000000;
+    if ((dwResult & 1) && (rm.m_dwFlags & 1))
+    {
+        SNavBuildRecord3C* pEdge = pCtx->pHitEdge;
+        if (pEdge)
+        {
+            Vector3* pV0 = pEdge->GetVertex(0);
+            Vector3* pV1 = pEdge->GetVertex(1);
+            Vector3 vEdge;
+            vEdge.x = pV1->x - pV0->x;
+            vEdge.y = pV1->y - pV0->y;
+            vEdge.z = pV1->z - pV0->z;
+            vEdge.Normalize();
+            // The direction is taken from the saved local target to the current place in
+            // dungeon space, as in the binary.
+            Vector3 vDir;
+            vDir.x = vSaved.x - pCur->x;
+            vDir.y = vSaved.y - pCur->y;
+            vDir.z = vSaved.z - pCur->z;
+            Vector3 vUp;
+            vUp.x = 0.0f;
+            vUp.y = 1.0f;
+            vUp.z = 0.0f;
+            vDir.Normalize();
+            float fDot = vDir.y * vEdge.y + vDir.x * vEdge.x + vDir.z * vEdge.z;
+            if (fDot < 0.0)
+            {
+                vUp.x = -0.0f;
+                vUp.y = -1.0f;
+                vUp.z = -0.0f;
+            }
+            Vector3 vCross;
+            Vector3 vNormal;
+            Vector3::TransformCoord(&vNormal, Vector3::Cross(&vCross, &vEdge, &vUp),
+                                    &pBlock->m_matWorld);
+            pCtx->dw08 = *reinterpret_cast<DWORD*>(&vNormal.x);
+            pCtx->dw0C = *reinterpret_cast<DWORD*>(&vNormal.y);
+            pCtx->dw10 = *reinterpret_cast<DWORD*>(&vNormal.z);
+        }
+    }
+    if (dwClip & 1)
+        dwResult = pBlock->m_pNMO->ResolveMove(nArg1, nArg2, &cur, pNew, pCtx) | 1;
+    Vector3 vTmp;
+    pNew->pos = *Vector3::TransformCoord(&vTmp, &pNew->pos, &pBlock->m_matWorld);
+    if (dwResult & 2)
+    {
+        LinkBlockEdges(pBlock->m_dwIndex);
+        std::map<DWORD, DWORD>::iterator it = pBlock->m_pMapE8->find(pCtx->dw00);
+        if (it != pBlock->m_pMapE8->end())
+        {
+            DWORD dwLink = it->second;
+            _SDunBlock* pOther = GetValue7C(LOWORD(dwLink));
+            pNew->pos = *Vector3::TransformCoord(&vTmp, &pNew->pos, &pOther->m_matInvWorld);
+            pNew->dw00 = (DWORD)static_cast<CRTNavMeshObj*>(pOther->m_pNMO)->EnterByEdge(
+                HIWORD(dwLink), &pNew->pos);
+            pNew->dw04 = (DWORD)pOther;
+            pNew->pos = *Vector3::TransformCoord(&vTmp, &pNew->pos, &pOther->m_matWorld);
+            return dwResult;
+        }
+    }
+    else
+    {
+        if (!(dwResult & 8))
+            return dwResult;
+        SDungeonEnterPos* pEnter = GetBlockEnterPos(pBlock->m_dwIndex);
+        if (pEnter)
+        {
+            pNew->pos = *Vector3::TransformCoord(&vTmp, &pNew->pos, &pBlock->m_matInvWorld);
+            pNew->pos = *Vector3::TransformCoord(&vTmp, &pNew->pos, &pEnter->matWorld);
+            pNew->wRegionID = pEnter->wRegionID;
+            pNew->dw04 = 0;
+            if (g_pRegionManager->ResolveCell(pNew, NULL))
+                return dwResult;
+        }
+    }
+    return 0x10000000;
 }

@@ -16,6 +16,7 @@ class CJArchiveFm;          // GFXFileManager/JArchiveFm.h
 class CMapLoader;           // NavMesh_new/MapLoader.h
 class IGFXFileManager;      // GFXFileManager/GFXFileManager.h
 struct SNavCallBack2;       // NavMesh_new/RegionManagerBody.h
+struct NavBox;              // NavMesh_new/RTNavMeshDungeon.h
 
 // The helpers of the object mesh builder (the edge collapse CRTNavMeshObj::CollapseEdges,
 // sub_9B6DE0). SNavBuildRecord3C is the edge of the object mesh (60 bytes); the cells are
@@ -38,6 +39,9 @@ struct SNavBuildRecord3C
     CRTNavCellTri* GetCell(int nIndex) const;                               // 0x9C0130
     // sub_9C0150 (edge in ecx): the number of cells set (0, 1 or 2).
     int GetCellCount() const;                                               // 0x9C0150
+    // sub_9C04B0 (__thiscall, retn 4): the cell on the other side: cell 1 when pCell is cell 0,
+    // else cell 0.
+    CRTNavCellTri* GetOtherCell(CRTNavCellTri* pCell) const;                // 0x9C04B0
     // sub_9C00C0 (edge in eax): the X-Z line of the two corners, cached on first use (by18;
     // the normal flag is cleared then); eax: the line.
     Line2D* GetLine();                                                      // 0x9C00C0
@@ -93,6 +97,10 @@ struct SNavObjGrid
     // the cell count, then per cell the entry count and the WORD +04 of every entry (the edge
     // pointers are not written). eax: the cell vector (the caller ignores it).
     void Save(CJArchiveFm* pArchive) const;
+    // sub_9B3270 (archive in eax; grid, edges pushed; CRTNavMeshObj::Load): the origin, the
+    // size, the cell count, then per cell the entry count and the WORD index of every entry
+    // (its edge: &pEdges->at(index)). eax: the cell vector (void here).
+    void Load(CJArchiveFm* pArchive, std::vector<SNavBuildRecord3C>* pEdges);
 
     float                       fOriginX;           // +00
     float                       fOriginZ;           // +04
@@ -243,9 +251,12 @@ public:
     // the cells, the grid and both event vectors are emptied (their storage stays), +94 0 and
     // the mesh type 2 again.
     void ResetForPool(int nValue);
-    // CRTNavMeshObj::vf01 (0x9B4A90, chunk 123).
+    // CRTNavMeshObj::vf01 (0x9B4A90): the first cell whose triangle holds x / z sets pPos->y
+    // (CRTNavCellTri::ProjectContains).
     virtual BOOL FindHeight(Vector3* pPos);                                     // 1
-    // CRTNavMeshObj::vf02 (0x9B5A80, chunk 123).
+    // CRTNavMeshObj::vf02 (0x9B5A80): the move of a place over the cells (MoveAcrossCells),
+    // or from another mesh onto this one (FindEdgeCross from pNew back to pCur). The flags of
+    // the move; pNew gets the cell and the position reached.
     virtual DWORD ResolveMove(int nArg1, int nArg2, NavPlace* pCur, NavPlace* pNew,
                               SNavMoveContext* pCtx);                           // 2
     // nullsub_4 (0x9BF500, retn 4).
@@ -340,6 +351,45 @@ public:
     // pEdge, in either direction (each squared distance, stored as float, below 0.0001); else
     // TRUE. The elements are read through at() (out_of_range for a bad iterator).
     BOOL IsEdgeUnique(const SNavBuildRecord3C* pEdge, int nVector, int nIndex);
+
+    // sub_9B36A0 (archive in ebx; mesh, loader, flags pushed; CMapLoader::LoadBmsMesh): the
+    // mesh behind the header (the reverse of Save): the flags into +98, the vertices (position
+    // and direction index of pLoader), the cells (Init with this mesh and their index; the
+    // event byte with flag 2), both edge vectors (each edge a side of its cells; the event byte
+    // with flag 1), the event names with flag 4 (registered as object infos; while the region
+    // manager registers (slot 21) only the infos are kept), then the grid. +94 is set for one
+    // event named "event" / "EVENT" on a mesh of two cells. 1.
+    BOOL Load(CJArchiveFm* pArchive, CMapLoader* pLoader, DWORD dwFlags);
+    // sub_9B4C50 (position in eax, mesh pushed): a cell holds x / z of the position.
+    BOOL ContainsPoint(const Vector3* pPos);
+    // sub_9B4B00 (position in eax, mesh pushed; retn 4): the cell holding x / z whose height is
+    // nearest to pPos->y; *pPos becomes the position on it and the cell's event is dispatched
+    // (enter / leave with -1 and the cell index). NULL when no cell holds it.
+    CRTNavCellTri* FindCell(Vector3* pPos);
+    // sub_9B5800 (mesh in eax, edge index in ecx, position in ebx): the cell of the outline
+    // edge nEdge with the position pulled onto it (the side crossed by the line from the
+    // cell's centre, then towards the centre) and its y on the triangle.
+    CRTNavCellTri* EnterByEdge(size_t nEdge, Vector3* pPos);
+    // sub_9B5C10 (matrix in eax, mesh in ecx, box pushed): the bounding box of the vertices,
+    // through pMatrix when it is not NULL.
+    void GetBoundingBox(const Matrix44* pMatrix, NavBox* pBox);
+    // sub_9B5380 (__thiscall, retn 0x1C; recursive): the move pFrom -> *pTo from pCell over
+    // the cell sides (pSkip is the side it came over). A crossing takes one of pCtx->nLimit
+    // (none left: flag 0x20) and sets pCtx->pHitEdge; the events of the edge and the cells are
+    // dispatched (a result with 0x10000001 stops the move); edge kind 0x80 marks the crossing
+    // (g_vNavObjEdgeHit; 0x100 for mesh flag 8), 0x20 sets 8; kind 4 is passable (flag 1 when
+    // the edge is one-way against the move, else on into the next cell); kind 8 sets 2 and the
+    // edge index into pCtx->dw00; nMode with kind 0x12 sets 1; otherwise a wall (0x10: *pTo
+    // past the nearer corner, NULL). The cell where the move ends.
+    // sub_9B5E40 (point in eax; out, edges pushed; CRegionManagerBody::Slot28): *pOut becomes
+    // the foot of the perpendicular from the point (X-Z) on the nearest edge it lies beside
+    // (its y from the edge's cell, CRTNavCellTri::CalcHeight), else the nearest corner of the
+    // edges; 0 / 0 / 0 and FALSE without edges.
+    static BOOL ProjectOnEdges(const Vector3* pPoint, Vector3* pOut,
+                               std::vector<SNavBuildRecord3C>* pEdges);
+    CRTNavCellTri* MoveAcrossCells(CRTNavCellTri* pCell, const Point2D* pFrom, Point2D* pTo,
+                                   DWORD* pdwFlags, int nMode, SNavMoveContext* pCtx,
+                                   SNavBuildRecord3C* pSkip);
 
 public:
     std::vector<SNavObjVertex>  m_vecVertex;        // +14

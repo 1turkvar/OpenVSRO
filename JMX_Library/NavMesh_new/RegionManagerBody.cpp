@@ -22,6 +22,10 @@ static const char s_szRegionManagerBodyFile[] =
 
 // REGION_SIZE (the edge length of a region) comes from EngineCommon/EngineMath.h.
 
+// 0x98A1A0: the static constructor of the region manager (before the map loader 0x9A7BE0 in
+// the binary; across .cpp files the rewrite's order is the link order).
+CRegionManagerBody g_RegionManagerBody;
+
 IRegionManager* g_pRegionManager = NULL;
 
 namespace
@@ -452,7 +456,7 @@ DWORD CRegionManagerBody::ResolveMove(int nPCorCOS, DWORD dwArg, NavPlace* pCur,
     {
         m_MoveCtx.placeTo.dw00 = 0;
         m_MoveCtx.placeTo.dw04 = 0;
-        m_MoveCtx.bRecord = FALSE;
+        m_MoveCtx.pHitEdge = NULL;
     }
     m_MoveCtx.dw00 = 0;
     if (pnLimit)
@@ -525,7 +529,7 @@ DWORD CRegionManagerBody::ResolveMove(int nPCorCOS, DWORD dwArg, NavPlace* pCur,
         if (nStep > 6)
             return 0x10000000;
     }
-    if ((m_dwFlags & 1) && m_MoveCtx.bRecord)
+    if ((m_dwFlags & 1) && m_MoveCtx.pHitEdge)
     {
         m_MoveCtx.placeFrom = *pCur;
         m_MoveCtx.placeTo = *pNew;
@@ -546,7 +550,7 @@ DWORD CRegionManagerBody::ResolveMove(int nPCorCOS, DWORD dwArg, NavPlace* pCur,
 
 int CRegionManagerBody::QueryLastMove(int nArg)
 {
-    if ((m_dwFlags & 1) && m_MoveCtx.bRecord && m_MoveCtx.placeTo.dw00
+    if ((m_dwFlags & 1) && m_MoveCtx.pHitEdge && m_MoveCtx.placeTo.dw00
         && m_MoveCtx.placeTo.dw04)
     {
         CRTNavMesh* pLinked = Place_GetCellMesh(m_MoveCtx.placeTo.dw00)->m_pLinkedMesh;
@@ -1010,6 +1014,64 @@ CRegionManagerBody::~CRegionManagerBody()
     ReleaseAll();
 }
 
+// ---------------------------------------------------------------------------------------------
+// Chunk 123: the constructor and the mesh callbacks
+
+// sub_98A1A0. The members are the compiler's (the cache, the three hash maps, the name vector,
+// the region info map, the zone definitions); the places of the move context are cleared as in
+// the binary (their w0A and the rest of the context are not set).
+CRegionManagerBody::CRegionManagerBody()
+{
+    m_MoveCtx.placeFrom.z = 0.0f;
+    m_MoveCtx.placeFrom.dw00 = 0;
+    m_MoveCtx.placeFrom.y = 0.0f;
+    m_MoveCtx.placeFrom.dw04 = 0;
+    m_MoveCtx.placeFrom.x = 0.0f;
+    m_MoveCtx.placeFrom.wRegionID = 0;
+    m_MoveCtx.placeTo.z = 0.0f;
+    m_MoveCtx.placeTo.dw00 = 0;
+    m_MoveCtx.placeTo.y = 0.0f;
+    m_MoveCtx.placeTo.dw04 = 0;
+    m_MoveCtx.placeTo.x = 0.0f;
+    m_MoveCtx.placeTo.wRegionID = 0;
+    m_RegionCache.m_pfnLoad = &CRegionManagerBody::LoadMesh;
+    m_RegionCache.m_pfnUnload = &CRegionManagerBody::UnloadMesh;
+    m_RegionCache.m_pOwner = this;
+    m_dwD8 = 1;
+    m_pCurTerrain = NULL;
+    m_pCurInst = NULL;
+    m_pfnZoneCallback = NULL;
+    m_dwD0 = 0;
+    m_dwNextObjectID = 0xFFFF0000;
+    m_bSkipRegionInfo = TRUE;
+}
+
+// sub_98A9A0 (retn 8; this not used): a dungeon region (bit 15) from the dungeon infos of the
+// map loader, a field region from its .nvm file.
+bool CRegionManagerBody::LoadMesh(const WORD* pwRegionID, CRTNavMesh** ppMesh)
+{
+    WORD wRegionID = *pwRegionID;
+    if (wRegionID & 0x8000)
+    {
+        *ppMesh = g_pMapLoader->AcquireDungeonMesh(wRegionID);
+        if (!*ppMesh)
+            return false;
+    }
+    else
+    {
+        *ppMesh = g_pMapLoader->LoadTerrainMesh(wRegionID);
+        if (!*ppMesh)
+            return false;
+    }
+    return true;
+}
+
+// sub_98D2B0 (__stdcall): slot 4 of the mesh (its result is left in eax).
+void CRegionManagerBody::ActivateMesh(CRTNavMesh* pMesh)
+{
+    pMesh->Activate();
+}
+
 // CRegionManagerBody::vf17
 IDungeon* CRegionManagerBody::AcquireDungeon(const std::string* pstrName, WORD wDungeonID)
 {
@@ -1172,4 +1234,30 @@ void CRegionManagerBody::RegisterInstanceZone(CRTNavMeshTerrain* pTerrain, SNavM
     rm.m_mapObjectValue[dwKey] = &pObj->m_dwFlag;
     if (rm.m_dwD4)
         ((PFN_ZONE_REGISTERED)rm.m_dwD4)(pObj);
+}
+
+// CRegionManagerBody::vf28 (0x98D660). The region offset is computed from the bytes of the two
+// region IDs in x87 precision.
+BOOL CRegionManagerBody::Slot28(const NavPlace* pPlace, NavPlace* pOut, SNavCallBack* pZone)
+{
+    SNavMeshInst* pInst = pZone->m_pInst;
+    if (!pInst)
+        return FALSE;
+    CRTNavMesh* pMesh = pInst->m_pMesh;
+    *pOut = *pPlace;
+    WORD wRegionID = pInst->m_pTerrain->m_w08;
+    pOut->wRegionID = wRegionID;
+    pOut->x = (float)((double)((BYTE)pPlace->wRegionID - (BYTE)wRegionID) * REGION_SIZE
+                      + pOut->x);
+    pOut->z = (float)(REGION_SIZE * (double)(HIBYTE(pPlace->wRegionID) - HIBYTE(pOut->wRegionID))
+                      + pOut->z);
+    Vector3 vLocal;
+    Vector3::TransformCoord(&vLocal, &pOut->pos, &pInst->m_matInvWorld);
+    std::vector<SNavBuildRecord3C>* pEdges = pZone->m_pVec28;
+    if (!pEdges)
+        pEdges = &static_cast<CRTNavMeshObj*>(pMesh)->m_avecEdge[0];
+    CRTNavMeshObj::ProjectOnEdges(&vLocal, &pOut->pos, pEdges);
+    Vector3 vWorld;
+    pOut->pos = *Vector3::TransformCoord(&vWorld, &pOut->pos, &pInst->m_matWorld);
+    return TRUE;
 }

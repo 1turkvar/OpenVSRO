@@ -292,3 +292,22 @@ void NavBox::Extend(const Vector3* pPoint)
     if (pPoint->z > (double)vMax.z)
         vMax.z = pPoint->z;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 123: the triangle test and the other cell of an edge
+
+// sub_9C0330 (cell in esi, position pushed): ProjectContains of the triangle; eax: the bool
+// zero-extended.
+BOOL CRTNavCellTri::ProjectContains(Vector3* pPos)
+{
+    return (BYTE)GetTriangle()->ProjectContains(pPos);
+}
+
+// sub_9C04B0 (__thiscall): the cell on the other side of the edge (cell 1 when pCell is cell 0,
+// else cell 0).
+CRTNavCellTri* SNavBuildRecord3C::GetOtherCell(CRTNavCellTri* pCell) const
+{
+    if (apCell[0] == pCell)
+        return apCell[1];
+    return apCell[0];
+}

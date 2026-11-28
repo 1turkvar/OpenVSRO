@@ -10610,7 +10610,7 @@ BOOL CGObjChar::CanUseStructure(DWORD dwValue)
         return FALSE;
     CGObjPC* pPC = static_cast<CGObjPC*>(this);
     return g_pRegionManager->Slot28(&GetPlace(), &pPC->m_Place2284,
-                                    *(const DWORD*)(pRef + 0xDC)) ? TRUE : FALSE;
+                                    *(SNavCallBack* const*)(pRef + 0xDC)) ? TRUE : FALSE;
 }
 
 // sub_4F1130 (player in edi, result pushed; sub_58D480): 0x3047 unless the weapon's reference
