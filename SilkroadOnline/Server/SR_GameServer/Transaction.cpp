@@ -2219,7 +2219,8 @@ void trs_wait_response::Fail(WORD wError)
         break;
     case 2:
     case 3:
-        PartyManager_OnTrsFailed(GetSingleton_CPartyManager(), this, wError);
+        GetSingleton_CPartyManager();
+        CPartyManager::OnTrsFailed(this, wError);
         break;
     case 4:
     case 7:
@@ -2228,12 +2229,13 @@ void trs_wait_response::Fail(WORD wError)
     case 5:
     case 6:
     case 10:
-        GuildManager_OnTrsFailed(GetSingleton_CGuildManager(), this, wError);
+        GetSingleton_CGuildManager();
+        CGuildManager::OnTrsFailed(this, wError);
         break;
     case 9:
         // BUG(GS-311): the error is cut to its low byte (0x680E of the timeout becomes 0x0E).
-        TrainingCampManager_OnTrsFailed(GetSingleton_CTrainingCampManager(), this,
-                                        (WORD)(BYTE)wError);
+        GetSingleton_CTrainingCampManager();
+        CTrainingCampManager::OnTrsFailed(this, (WORD)(BYTE)wError);
         break;
     default:
         BSAssertFail();
@@ -2287,7 +2289,8 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
             break;
         case 2:
         case 3:
-            PartyManager_OnTrsFailed(GetSingleton_CPartyManager(), this, 3);
+            GetSingleton_CPartyManager();
+            CPartyManager::OnTrsFailed(this, 3);
             break;
         case 4:
         case 8:
@@ -2295,13 +2298,15 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
         case 5:
         case 6:
         case 10:
-            GuildManager_OnTrsFailed(GetSingleton_CGuildManager(), this, 3);
+            GetSingleton_CGuildManager();
+            CGuildManager::OnTrsFailed(this, 3);
             break;
         case 7:
             GetSingleton_CGameWorldMgr()->OnTrsFailed(this);
             break;
         case 9:
-            TrainingCampManager_OnTrsFailed(GetSingleton_CTrainingCampManager(), this, 3);
+            GetSingleton_CTrainingCampManager();
+            CTrainingCampManager::OnTrsFailed(this, 3);
             break;
         default:
             BSAssertFail();
@@ -2362,7 +2367,7 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
             }
             CTrainingCampCommon* pCamp = static_cast<CGObjPC*>(pTarget)->m_pTrainingCamp;
             if (pCamp && pCamp->IsMemberLeader(((CGObjPC*)pTarget)->GetCharID()) == 1)
-                TrainingCamp_5DD8B0(pCamp);
+                static_cast<CTrainingCamp*>(pCamp)->RefreshLeaderHonorBuffs();
         }
         break;
     case 5:
@@ -2482,12 +2487,14 @@ trs_sm_partyjob::~trs_sm_partyjob()
 
 void trs_sm_partyjob::OnTimeout()
 {
-    PartyManager_OnTrsFailed(GetSingleton_CPartyManager(), this, 0x2C10);
+    GetSingleton_CPartyManager();
+    CPartyManager::OnTrsFailed(this, 0x2C10);
 }
 
 void trs_sm_partyjob::OnFailure(WORD wError)
 {
-    PartyManager_OnTrsFailed(GetSingleton_CPartyManager(), this, wError);
+    GetSingleton_CPartyManager();
+    CPartyManager::OnTrsFailed(this, wError);
 }
 
 void trs_sm_partyjob::OnSuccess(CMsg* pMsg)
@@ -2648,12 +2655,14 @@ trs_sm_trainingcampjob::~trs_sm_trainingcampjob()
 
 void trs_sm_trainingcampjob::OnTimeout()
 {
-    TrainingCampManager_OnTrsFailed(GetSingleton_CTrainingCampManager(), this, 0x680E);
+    GetSingleton_CTrainingCampManager();
+    CTrainingCampManager::OnTrsFailed(this, 0x680E);
 }
 
 void trs_sm_trainingcampjob::OnFailure(WORD wError)
 {
-    TrainingCampManager_OnTrsFailed(GetSingleton_CTrainingCampManager(), this, wError);
+    GetSingleton_CTrainingCampManager();
+    CTrainingCampManager::OnTrsFailed(this, wError);
 }
 
 void trs_sm_trainingcampjob::OnSuccess(CMsg* pMsg)
@@ -2816,12 +2825,14 @@ trs_sm_guildjob::~trs_sm_guildjob()
 
 void trs_sm_guildjob::OnTimeout()
 {
-    GuildManager_OnTrsFailed(GetSingleton_CGuildManager(), this, 0x4C10);
+    GetSingleton_CGuildManager();
+    CGuildManager::OnTrsFailed(this, 0x4C10);
 }
 
 void trs_sm_guildjob::OnFailure(WORD wError)
 {
-    GuildManager_OnTrsFailed(GetSingleton_CGuildManager(), this, wError);
+    GetSingleton_CGuildManager();
+    CGuildManager::OnTrsFailed(this, wError);
 }
 
 void trs_sm_guildjob::OnSuccess(CMsg* pMsg)
@@ -3007,7 +3018,7 @@ void trs_sm_messengerjob::OnFailure(WORD wError)
 
 void trs_sm_messengerjob::OnSuccess(CMsg* pMsg)
 {
-    Manager_D6A998_OnJobResult(GetSingleton_CMessengerMgr(), this, pMsg);
+    GetSingleton_CMessengerMgr()->OnJobResult(this, pMsg);
 }
 
 int trs_sm_messengerjob::Request()

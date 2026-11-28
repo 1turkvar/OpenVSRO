@@ -237,6 +237,13 @@ public:
     // sub_5C5730 (__stdcall guild; the callers leave a pointer in ecx, unused): a siege
     // fortress belongs to the guild (CSiegeFortressMgr::FindFortressOfGuild).
     static BOOL HasFortress(CGuildCommon* pGuild);          // 0x5C5730
+    // sub_5C5760 (guild in esi; CGObjPC's siege world mask, was Guild_Sub5C5760; the guild
+    // requests 0xB103 / 0xB0FF): while a siege runs, a guild that holds a fortress or has a
+    // request at one (CSiegeFortressMgr::FindRequestOfGuild).
+    static BOOL IsInSiege(CGuildCommon* pGuild);            // 0x5C5760
+    // sub_5D0FF0 (guild in eax; sub_5C7900): two of the five mercenary attribute bits are set
+    // (more than two asserts).
+    static BOOL HasTwoMercenaryAttrs(CGuildCommon* pGuild); // 0x5D0FF0
     // sub_5C56C0 (guild in edi; AQ_COSManipulator::Init, CGObjPC_COSManager's mercenary summon,
     // TypeID4 5): the mercenaries the guild may summon by its level (the record is not
     // checked): 0 / 0 / 0 / 1 / 3 / 6 for levels 0 .. 5, 0 / 0 / 0 / 1 / 5 / 10 when the guild
@@ -276,6 +283,9 @@ typedef stdext::hash_map<std::string, CGuild*> GuildNameHashMap;
 class CGuildManager : public CGuildMgrCommon
 {
 public:
+    // Inlined in sub_5C5B90 (chunk 107): the base, the singleton step (g_pGuildManager), the
+    // vftable and the name map.
+    CGuildManager();
     // sub_5C5C90 (deleting destructor vf00): the name map, g_pGuildManager NULL, then
     // ~CGuildMgrCommon (sub_5D1750).
     virtual ~CGuildManager();                                               // 0
@@ -491,6 +501,26 @@ public:
     static void SendJoinFailed(DWORD dwKind, trs_wait_response* pJob, WORD wError); // 0x5CCBD0
     // sub_5CCC60 (error in eax, player in edx, opcode in ecx): the error when there is a player.
     static void SendErrorIfOnline(CGObjPC* pPC, WORD wOpcode, WORD wError); // 0x5CCC60
+    // sub_5CCB50 (error in eax, job in ebx; query type 0 of OnTrsFailed): 0xB0F0 to the
+    // requester when he is online, then the char log 62 of him or of the CharID +34.
+    static void SendCreateFailed(trs_wait_response* pJob, WORD wError); // 0x5CCB50
+    // sub_5CCE50 (job in ecx, error pushed; query type 36): 0xB250 {2, error} to the requester
+    // when he is online; with 0x4C48 also the CharName of the guild's lock member.
+    static void SendB250Failure(trs_wait_response* pJob, WORD wError); // 0x5CCE50
+    // sub_5CC8D0 (error in ax, job in ecx; was GuildManager_OnTrsFailed): the failed guild
+    // transaction (0x3080 types 5 / 6 / 10, 0xB8F7 types 0 .. 50); others assert.
+    static void OnTrsFailed(trs_wait_response* pJob, WORD wError);     // 0x5CC8D0
+    // The guild NPC requests of chunk 107 (player in a register; were the GuildManager_Sub5C6900
+    // / 5C7880 / 5C7900 / 5C7BB0 placeholders; 1 started, 2 not, else the error).
+    // sub_5C6900 (player in edi, CharID pushed; 0xB103): query type 19.
+    static WORD RequestB103(CGObjPC* pPC, DWORD dwCharID);              // 0x5C6900
+    // sub_5C7880 (amount in edi, player in esi; 0xB258): skill points, query type 42.
+    static WORD RequestB258(DWORD dwAmount, CGObjPC* pPC);              // 0x5C7880
+    // sub_5C7900 (attribute in bl, player in esi; 0xB259): mercenary attribute, query type 43.
+    static WORD RequestB259(BYTE byAttr, CGObjPC* pPC);                 // 0x5C7900
+    // sub_5C7BB0 (authority in bl; player, CharID pushed; 0xB0FF): siege authority, query
+    // type 46.
+    static WORD RequestB0FF(BYTE byAuthority, CGObjPC* pPC, DWORD dwCharID); // 0x5C7BB0
 
     // sub_5C80A0 (__fastcall value, argument; player, query type, value 2 pushed; the callers
     // take the guild manager singleton first, the function gets no object;
@@ -686,6 +716,9 @@ public:
 C_ASSERT(FIELD_OFFSET(CGuildManager, m_dw28) == 0x28);
 
 C_ASSERT(FIELD_OFFSET(CGuildManager, m_hashGuildByName) == 0x2C);
+
+// 0xCF6F68: the static object (dynamic initializer sub_5C5B90).
+extern CGuildManager g_GuildManager;
 
 // ---------------------------------------------------------------------------------------------
 // Readers of the shard manager's guild messages (GuildManagerMsg.cpp)

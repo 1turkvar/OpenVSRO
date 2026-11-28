@@ -287,9 +287,7 @@ class CTrainingCampManager;
 
 class CGameWorldMgr;
 
-// sub_5E1390 (job in esi): the answer of a training camp job.
-void TrainingCampManager_OnQueryDone(AQ_TrainingCampQuery* pJob, CTrainingCampManager* pMgr,
-                                     BOOL bSucceeded);
+// sub_5E1390: CTrainingCampManager::OnQueryDone (TrainingCamp.h).
 
 // sub_5C7F10: CGuildManager::OnQueryDone (Guild.h).
 

@@ -17,7 +17,7 @@ struct sDamageReturnData
 {
     // sub_5A96A0: the two lists and the in-use byte.
     sDamageReturnData() : byInUse(0) {}
-    virtual void Release();                     // 0 Provided by chunk 45
+    virtual void Release();                     // 0 (sTargetHitResult.cpp)
     // sub_587430 (source in eax, this in ecx; sub_593800): the compiler-generated copy
     // assignment; the in-use byte stays (it belongs to the pool block). eax is the result of the
     // second list's insert; the only caller ignores it.
@@ -49,7 +49,7 @@ struct sParasiteData
 {
     // sub_5A9770: the set and the in-use byte. sub_5AF900: the implicit destructor (the set).
     sParasiteData() : byInUse(0) {}
-    virtual void Release();                     // 0 Provided by chunk 45
+    virtual void Release();                     // 0 (sTargetHitResult.cpp)
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
@@ -69,7 +69,7 @@ struct sLinkSkillData
 {
     // sub_5A9710: the string and the in-use byte.
     sLinkSkillData() : byInUse(0) {}
-    virtual void Release();                     // 0 Provided by chunk 45
+    virtual void Release();                     // 0 (sTargetHitResult.cpp)
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05

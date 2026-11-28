@@ -894,6 +894,12 @@ public:
     // ITEM_ETC_GUILD_RECALL's second parameter} to the shard manager. 1; 0 (asserted) without
     // the message or the item. BUG(GS-2250): the message leaks without the item.
     BOOL RequestGuildRecall();                              // 0x5B9E00
+    // sub_5B9F70 (__thiscall, JID pushed; the call of a party member, the call user manager
+    // asserted by the caller; Party.cpp, was CallUserMgr_Sub5B9F70): the transaction message
+    // 0x751A {the JID, world and layer, a random start position of the world, 5} to the shard
+    // manager. 1; 0 (asserted) without the message, the world or a start position.
+    // BUG(GS-3333): the message leaks on those paths.
+    BOOL RequestUserRecall(DWORD dwJID);                    // 0x5B9F70
     // sub_4EA590 (__thiscall): the player is the master of his guild
     // (CGuildCommon::IsMemberMaster),
     // 0 without a guild.

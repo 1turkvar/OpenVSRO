@@ -27,6 +27,9 @@ typedef std::map<DWORD, CVoteResult*> VoteResultMap;    // CharID -> ballot
 class CVote
 {
 public:
+    // sub_5E76E0 (the pool's blocks): the vftable, the ballot map and both vectors (empty); the
+    // in-use byte and the values are left to the pool and the reset.
+    CVote() {}
     // CVote::vf00 (0x5E7620): back to the pool after the reset ("why do you about to delete
     // already deleted !!! [CVote]" and an assert when it is not taken).
     virtual void Release();                                                 // 0
@@ -103,14 +106,19 @@ C_ASSERT(FIELD_OFFSET(CVote, m_vecCandidate) == 0x34);
 C_ASSERT(sizeof(CVote) == 0x44);
 
 // ---------------------------------------------------------------------------------------------
-// CVoteManager (vftable 0xAFF434, 1 slot; the object 0xD6A9A0): the votes by ID. The
-// constructor and the destructor (vf00 0x5E7D50) come with a later chunk.
+// CVoteManager (vftable 0xAFF434, 1 slot; g_pVoteManager 0xD6A9A0, the static object
+// 0xD01304): the votes by ID.
 
 typedef std::map<DWORD, CVote*> VoteMap;
 
 class CVoteManager
 {
 public:
+    // Inlined in sub_5E7CC0 (the dynamic initializer of 0xD01304): the singleton step (an
+    // existing g_pVoteManager asserts), the vftable, the map (sub_5E8710), then s_dwC8257C 0.
+    CVoteManager();
+    // sub_5E7DC0 (deleting destructor vf00 0x5E7D50): the vftable, the map (sub_5E7D70), then
+    // g_pVoteManager 0.
     virtual ~CVoteManager();                                                // 0
 
     // sub_5E7F90 (manager in eax, ID pushed; the folded copy of SR_ShardManager 0x6BEE00): the
@@ -166,6 +174,12 @@ public:
 
 public:
     VoteMap     m_mapVote;      // +04
+
+    // 0xC8257C: set to 0 by the constructor; nothing else in the binary uses it.
+    static DWORD s_dwC8257C;
 };
+
+// 0xD01304: the static object (dynamic initializer sub_5E7CC0).
+extern CVoteManager g_VoteManager;
 
 C_ASSERT(FIELD_OFFSET(CVoteManager, m_mapVote) == 0x04);

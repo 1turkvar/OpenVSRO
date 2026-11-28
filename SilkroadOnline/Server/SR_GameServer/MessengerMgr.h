@@ -31,8 +31,12 @@ class CMessenger : public CMessengerCommon
 public:
     CMessenger();                                                   // 0x5D6230
     virtual ~CMessenger();                                          // 0 (0x5D6300)
-    // CMessenger::vf01 (0x5D6200, chunk 107)
+    // CMessenger::vf01 (0x5D6200, chunk 107; Messenger.cpp): back to the pool, or logged
+    // "CMessenger" and asserted when it is not taken.
     virtual void Release();                                         // 1
+    // sub_5D6BC0 (messenger in eax, packet pushed; sub_5D7820): the memo count (BYTE), then
+    // every memo (Memo::WriteToMsg).
+    void WriteMemoList(CMsg* pMsg);
 
     // sub_5D61E0 (pointer in esi, ecx passed to the pool; sub_5D7410, sub_5D7580): a taken
     // messenger goes back to the pool (no reset), the pointer is cleared. The callers ignore
@@ -160,7 +164,20 @@ typedef std::map<DWORD, CMessenger*> MessengerMap;      // JID -> messenger
 class CMessengerMgr
 {
 public:
-    virtual ~CMessengerMgr();                                       // 0 (later chunk)
+    // Inlined in sub_5D72C0 (chunk 107): the singleton step, the vftable, the map.
+    CMessengerMgr();
+    // sub_5D73B0 (deleting destructor vf00): the map, then g_pMessengerMgr 0.
+    virtual ~CMessengerMgr();                                       // 0
+    // sub_5D82F0 (job in eax, manager in ecx, packet pushed; was Manager_D6A998_OnJobResult):
+    // the answer of a trs_sm_messengerjob: query type 2 0xB304 {1, CharID} after RemoveFriend,
+    // 3 0xB309 {1}, 7 OnGroupMemoResult; another type (and no requester / messenger) asserts.
+    void OnJobResult(trs_sm_messengerjob* pJob, CMsg* pMsg);               // 0x5D82F0
+    // sub_5D7820 (player in esi; no manager): 0xB30B {1, the memo list}; 2 (asserted) without a
+    // player, 0x6407 without a messenger, else 1.
+    static WORD SendMemoList(CGObjPC* pPC);                                 // 0x5D7820
+    // sub_5D7580 (__thiscall player, manager pushed; was GObjPC_MessengerSub5D7580): the
+    // player's messenger leaves the map, is cleared and freed.
+    void Logout(CGObjPC* pPC);                                              // 0x5D7580
 
     // sub_5D74F0 (manager in eax; JID, remove pushed; AQ_CharDataLoader, sub_5D7580): the
     // messenger of the JID, NULL without one; with bRemove 1 it also leaves the map.
@@ -236,3 +253,6 @@ public:
 C_ASSERT(FIELD_OFFSET(CMessengerMgr, m_mapMessenger) == 0x04);
 
 C_ASSERT(sizeof(CMessengerMgr) == 0x10);
+
+// 0xCF707C: the static object (dynamic initializer sub_5D72C0).
+extern CMessengerMgr g_MessengerMgr;

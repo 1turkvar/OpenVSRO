@@ -6,6 +6,7 @@
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet
+#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/ShardDB.h"
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // AQ_CharDataLoader
 #include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager
@@ -26,6 +27,23 @@ CMessenger::CMessenger()
 
 CMessenger::~CMessenger()
 {
+}
+
+// CMessenger::vf01 (0x5D6200): a taken messenger goes back to the pool (the Free is a tail
+// jump; no reset); else "why do you about to delete already deleted !!! [CMessenger]" and an
+// assert. eax is not read by the callers.
+void CMessenger::Release()
+{
+    if (m_bInUse)
+    {
+        m_bInUse = 0;
+        s_Pool.Free(this);
+    }
+    else
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]", "CMessenger");
+        BSAssertFail();
+    }
 }
 
 // sub_5D61E0

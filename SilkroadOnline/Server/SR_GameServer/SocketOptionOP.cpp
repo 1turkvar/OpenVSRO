@@ -8,8 +8,7 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/ZoeZoeRnd.h"            // CGCharSkillBlock::RemoveGrantedSkill
 
-// SocketOptionOP.cpp: CSocketOptionOP (0x66E150 .. 0x66EAA0). The other slots come with
-// chunks 74 and 107.
+// SocketOptionOP.cpp: CSocketOptionOP (0x66E150 .. 0x66EAA0).
 
 // The pool's dynamic initializer (sub_66E300; the AUTO pass took it for an STL instance).
 CChunkAllocatorST<CSocketOptionOP> CSocketOptionOP::s_Pool(NULL, 0, 500, "CSocketOptionOP");
@@ -75,5 +74,33 @@ void CSocketOptionOP::PutoutTheBindingItem(CGObjPC* pOwner, CGItem* pItem)
         DWORD dwSkillID = (DWORD)(*it)->nOptID;
         if (dwSkillID)
             ((CGObjChar*)pOwner)->m_SkillBlock.RemoveGrantedSkill(dwSkillID);
+    }
+}
+
+// CSocketOptionOP::vf06 (0x66E200, __stdcall): every socket option (binding options of type 1)
+// of the item with an option ID grants its skill to the owner (CGCharSkillBlock::GrantSkill);
+// an unknown skill asserts and is logged. The checked list iterators are walked as plain
+// iterators. eax: a leftover (no caller reads it).
+void CSocketOptionOP::PutOnTheBindingItem(CGObjPC* pOwner, CGItem* pItem)
+{
+    CInstanceItem::BindingOptionList* pList = pItem->FindBindingOptions(1);
+    if (!pList)
+        return;
+    for (CInstanceItem::BindingOptionList::iterator it = pList->begin(); it != pList->end(); ++it)
+    {
+        CInstanceBindingOptionWithItem* pOpt = *it;
+        if (!pOpt->nOptID)
+            continue;
+        if (((CGObjChar*)pOwner)->m_SkillBlock.GrantSkill((DWORD)pOpt->nOptID))
+            continue;
+        BSAssertFail();
+        // BUG(GS-3332): the format names an instance ID the call does not pass: the slot and
+        // the item DB ID fill the two 64-bit fields, the file name and the function shift into
+        // the %s, and the last %s reads the line number 91 as a string.
+        LogPrintf(0x2000000,
+                  "## Invalid Skill ID[%d] is used!! [InstanceID:%i64d][ItemDBID:%i64d] ## %s, %s, %d",
+                  pOpt->nOptID, (DWORD)pOpt->nSlot, pOpt->nItemDBID,
+                  "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\SocketOptionOP.cpp",
+                  "CSocketOptionOP::PutonTheBindingItem", 91);
     }
 }

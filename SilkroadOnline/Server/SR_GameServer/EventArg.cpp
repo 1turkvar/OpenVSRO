@@ -895,6 +895,36 @@ int CGameWorldMgr::Sub5F8890(DWORD dwWorld)
 // ---------------------------------------------------------------------------------------------
 // Chunk 50
 
+// sub_5F3100 (layer in eax; CDataDrivenGameWorld::Update with ENTER_LIMIT_CONDITION_PARTY): every
+// player of the layer without a party leaves the world: the DungeonKeyID of the instance record
+// he entered last is cleared (column 2), the record becomes the active one and is backed up
+// (0x200), then CGameWorldMgr::LeaveWorld. The checked tree iterator is walked as a plain
+// iterator; it is advanced after LeaveWorld (as in the binary). eax: a leftover; the caller
+// ignores it.
+void CGameWorldLayer::RemovePCsWithoutParty()
+{
+    if (!m_mapUser.size())
+        return;
+    for (GObjUserMap::iterator it = m_mapUser.begin(); it != m_mapUser.end(); ++it)
+    {
+        CGObj* pObj = it->second;
+        if (!pObj || pObj->IsPC() != 1)
+            continue;
+        CGObjPC* pPC = (CGObjPC*)pObj;
+        if (pPC->m_pParty)
+            continue;
+        CCharInstanceGameWorldData* pData = pPC->m_WorldContext.FindLastEnteredInstanceData();
+        if (pData)
+        {
+            DBRecord_SetColumn(pData, CCharInstanceGameWorldData::s_TableInfo,
+                               pData->DungeonKeyID, 0, 2);
+            pPC->m_WorldContext.m_pActiveData = pData;
+            pPC->BackupData(0x200, 0);
+        }
+        GetSingleton_CGameWorldMgr()->LeaveWorld(pPC);
+    }
+}
+
 // sub_5F30D0
 BOOL CGameWorldLayer::IsLastEnteredInstance(CGObjPC* pPC)
 {

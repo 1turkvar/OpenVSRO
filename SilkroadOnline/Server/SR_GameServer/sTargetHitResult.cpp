@@ -643,3 +643,111 @@ void Skill::sSkillActorData::Release()
         BSAssertFail();
     }
 }
+
+// Chunk 107: the slot 0 of the remaining blocks (SkillData_Release, SkillData.h; the Free calls
+// are tail jumps, eax is not read by the callers).
+
+// Skill::sDamageReturnData::vf00 (0x5A9C90)
+void Skill::sDamageReturnData::Release()
+{
+    SkillData_Release(g_SkillDamageReturnDataPool, this, "sDamageReturnData");
+}
+
+// Skill::sParasiteData::vf00 (0x5A9D30)
+void Skill::sParasiteData::Release()
+{
+    SkillData_Release(g_SkillParasiteDataPool, this, "sParasiteData");
+}
+
+// Skill::sLinkSkillData::vf00 (0x5A9DC0)
+void Skill::sLinkSkillData::Release()
+{
+    SkillData_Release(g_SkillLinkSkillDataPool, this, "sLinkSkillData");
+}
+
+// Skill::sSkillRecoveryStatus::vf00 (0x5AA020): the slot 0 of the resistance entries.
+void SKILL_STATUS_RESIST_ENTRY::Release()
+{
+    SkillData_Release(g_SkillRecoveryStatusPool, this, "sSkillRecoveryStatus");
+}
+
+// Skill::sSingleHitResult::vf00 (0x5AA160)
+void Skill::sSingleHitResult::Release()
+{
+    SkillData_Release(g_SkillSingleHitResultPool, this, "sSingleHitResult");
+}
+
+// Skill::sAbnormalStatus::vf00 (0x5AA1C0; sGCharAbnormalStatus inherits it unchanged)
+void Skill::sAbnormalStatus::Release()
+{
+    SkillData_Release(g_SkillAbnormalStatusPool, this, "sAbnormalStatus");
+}
+
+// Skill::sMoveResult::vf00 (0x5AA2A0)
+void Skill::sMoveResult::Release()
+{
+    SkillData_Release(g_SkillMoveResultPool, this, "sMoveResult");
+}
+
+// Skill::sHitResult::vf00 (0x5AA230): the targets go back first (ClearTargets).
+void Skill::sHitResult::Release()
+{
+    if (byInUse)
+    {
+        byInUse = 0;
+        ClearTargets();
+        g_SkillHitResultPool.Free(this);
+    }
+    else
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]", "sHitResult");
+        BSAssertFail();
+    }
+}
+
+// Skill::sSkillActor::vf00 (0x5A9EB0): ReleaseData inlined (both pairs, +0x10 cleared), then
+// back to g_SkillActorPool.
+void Skill::sSkillActor::Release()
+{
+    if (byInUse)
+    {
+        byInUse = 0;
+        ReleaseData();
+        g_SkillActorPool.Free(this);
+    }
+    else
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]", "sSkillActor");
+        BSAssertFail();
+    }
+}
+
+// sub_5A95A0 (block in edi): both vectors are emptied with erase(begin, end) (sub_48E200 /
+// sub_5ADB00, the STL instances), the flags and the position +18 .. +20 cleared. eax: the
+// erase's leftover; the callers ignore it.
+void Skill::sSkillPreEngageData::Clear()
+{
+    vecTargets.erase(vecTargets.begin(), vecTargets.end());
+    vecPos.erase(vecPos.begin(), vecPos.end());
+    byFlag = 0;
+    fX = 0.0f;
+    fY = 0.0f;
+    fZ = 0.0f;
+}
+
+// Skill::sSkillPreEngageData::vf00 (0x5AA0F0)
+void Skill::sSkillPreEngageData::Release()
+{
+    if (byInUse)
+    {
+        byInUse = 0;
+        Clear();
+        g_SkillPreEngageDataPool.Free(this);
+    }
+    else
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]",
+                  "sSkillPreEngageData");
+        BSAssertFail();
+    }
+}

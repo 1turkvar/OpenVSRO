@@ -86,6 +86,7 @@ namespace
 const BYTE FLAG_NOTIFY_TAKEN_OWN    = 0x80;     // + the carrier's name
 const BYTE FLAG_NOTIFY_TAKEN_OTHER  = 0x81;
 const BYTE FLAG_NOTIFY_CAPTURE      = 0x82;
+const BYTE FLAG_NOTIFY_DROPPED      = 0x83;
 const BYTE FLAG_NOTIFY_DELIVERED    = 0x84;     // + team, name
 const BYTE FLAG_NOTIFY_FLAP_BUSY    = 0x85;
 const BYTE FLAG_NOTIFY_POLE_BUSY    = 0x86;
@@ -130,9 +131,144 @@ inline CGObjPC* AsPC(CGObj* pObj)
 
 }  // namespace
 
+// CBattleArenaInfoFlag::ctor (0x664030): the base, the flag map (sub_666100), the carrier map
+// (sub_528BD0) and the list; the score tick, the pending flag and both scores 0 (m_pFlagSkill
+// is left as it is).
+CBattleArenaInfoFlag::CBattleArenaInfoFlag()
+{
+    m_dwScoreTick = 0;
+    m_bScorePending = 0;
+    m_wBlueScore = 0;
+    m_wRedScore = 0;
+}
+
 // 0x664150
 CBattleArenaInfoFlag::~CBattleArenaInfoFlag()
 {
+}
+
+// sub_6656A0 (player in eax, arena pushed): a carrier drops his flag: a flag object
+// ("NPC_BATTLE_ARENA_FLAGWAR_FLAG", radius 0, flags 0xFF) spawns at his place (asserted when
+// the spawn fails) and joins the dropped flags, the JID leaves the carrier map, every member
+// online gets 0x34D2 {0xFF, 0x83}. Nothing for NULL or a player without a flag. eax: a leftover
+// (the callers ignore it).
+void CBattleArenaInfoFlag::DropFlag(CGObj* pPC)
+{
+    if (!pPC)
+        return;
+    std::map<DWORD, DWORD>::iterator itCarrier = m_mapCarrier.find(pPC->GetJID());
+    if (itCarrier == m_mapCarrier.end())
+        return;
+    GetSingleton_CBattleArenaManager();
+    CGObj* pFlag = CBattleArenaManager::SpawnArenaMonster("NPC_BATTLE_ARENA_FLAGWAR_FLAG",
+                                                          &pPC->GetPlace(), &m_w2C, 0.0f, 0xFF);
+    if (!pFlag)
+    {
+        BSAssertFail();
+        return;
+    }
+    m_listDropped.push_back(pFlag);
+    m_mapCarrier.erase(itCarrier);
+    for (std::list<DWORD>::iterator it = m_listMember.begin(); it != m_listMember.end(); ++it)
+    {
+        CGObjPC* pMember = CGame::FindPCByJID(*it);
+        if (pMember)
+            SendFlagNotify(GObj_Cast(pMember), FLAG_NOTIFY_DROPPED);
+    }
+}
+
+// sub_665510 (__stdcall; slot 4): the carriers who are gone leave the carrier map; the ones who
+// carried their flag for more than 60 seconds are collected and drop it (DropFlag), and their
+// capture ends (CancelCapture). The checked iterators are walked as plain iterators.
+void CBattleArenaInfoFlag::DropExpiredFlags()
+{
+    std::vector<CGObjPC*> vecExpired;
+    for (std::map<DWORD, DWORD>::iterator it = m_mapCarrier.begin(); it != m_mapCarrier.end();)
+    {
+        DWORD dwTick = it->second;
+        CGObjPC* pPC = CGame::FindPCByJID(it->first);
+        if (!pPC)
+        {
+            it = m_mapCarrier.erase(it);
+            continue;
+        }
+        if (GetTickCount() - dwTick > 60000)
+            vecExpired.push_back(pPC);
+        ++it;
+    }
+    for (std::vector<CGObjPC*>::iterator it = vecExpired.begin(); it != vecExpired.end(); ++it)
+    {
+        CGObjPC* pPC = *it;
+        DropFlag(GObj_Cast(pPC));
+        CancelCapture(GObj_Cast(pPC));
+    }
+}
+
+// CBattleArenaInfoFlag::vf04 (0x664FB0): for a world the manager (asserted) knows: the base
+// update, the captures, the expired carriers, then a pending score (at most every 3 seconds).
+// eax: a leftover of the last call (0 without the world); the caller ignores it.
+int CBattleArenaInfoFlag::Update()
+{
+    GetSingleton_CBattleArenaManager();
+    if (!BattleArena_HasGameWorld(m_w2C))
+        return 0;
+    CBattleArenaInfo::Update();
+    UpdateCaptures();
+    DropExpiredFlags();
+    if (m_bScorePending)
+    {
+        DWORD dwTick = GetTickCount();
+        if (dwTick - m_dwScoreTick > 3000)
+        {
+            SendScore();
+            m_dwScoreTick = dwTick;
+            m_bScorePending = 0;
+        }
+    }
+    return 0;
+}
+
+// CBattleArenaInfoFlag::vf05 (0x6658B0): event 4 goes to the base; any other event drops the
+// member's flag and ends his capture.
+void CBattleArenaInfoFlag::OnMemberEvent(CGObj* pObj, BYTE byEvent)
+{
+    if (!pObj)
+        return;
+    if (byEvent == 4)
+    {
+        CBattleArenaInfo::OnMemberEvent(pObj, 4);
+        return;
+    }
+    DropFlag(pObj);
+    CancelCapture(pObj);
+}
+
+// CBattleArenaInfoFlag::vf07 (0x665BD0): a killed player drops his flag and ends his capture;
+// the ticket may drop (m_byTicketDropRate set); the other team scores (a red victim: blue, a
+// blue one: red); the score goes out at most every 3 seconds, else it is marked pending.
+void CBattleArenaInfoFlag::OnPlayerKilled(CGObj* pVictim, CGObj* pKiller)
+{
+    if (!pVictim || !pVictim->IsPC())
+        return;
+    DropFlag(pVictim);
+    CancelCapture(pVictim);
+    if (m_byTicketDropRate)
+        DropTicket(pVictim, pKiller);
+    BYTE byTeam = GetTeam(pVictim->GetJID());
+    if (byTeam == 0)
+        ++m_wBlueScore;
+    else if (byTeam == 1)
+        ++m_wRedScore;
+    DWORD dwTick = GetTickCount();
+    if (dwTick - m_dwScoreTick <= 3000)
+    {
+        m_bScorePending = 1;
+    }
+    else
+    {
+        SendScore();
+        m_dwScoreTick = dwTick;
+    }
 }
 
 // CBattleArenaInfoFlag::vf01. The NPC data record is read for its region and short position;

@@ -52,13 +52,11 @@ int SpotManager_Clear(CGObjPC_SpotManager* pMgr);
 // ---------------------------------------------------------------------------------------------
 // Provided by the guild, training camp, messenger, battle arena, skill and game world parts
 
-// sub_5D7580 (__thiscall on the player, the messenger manager pushed; sub_4DF050).
-void GObjPC_MessengerSub5D7580(CGObjPC* pPC, CMessengerMgr* pMgr);
+// sub_5D7580: CMessengerMgr::Logout (MessengerMgr.h).
 // sub_669C20 (player in esi; manager, 4 pushed; sub_4DF050): the battle arena game of the
 // player ends.
 void BattleArenaMgr_Sub669C20(CBattleArenaManager* pMgr, int nReason, CGObjPC* pPC);
-// sub_59ACD0 (__stdcall, the skill block +0xA30; sub_4DF290, CGObjPC::vf391).
-void SkillBlock_Sub59ACD0(void* pBlock);
+// sub_59ACD0: CGCharSkillBlock::EngagePassiveSkills (ZoeZoeRnd.h).
 // CGameWorld slot 36 (+0x90): CGameWorld::GetReturnPoint (GameWorld.h).
 
 // ---------------------------------------------------------------------------------------------

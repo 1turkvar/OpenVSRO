@@ -67,6 +67,7 @@
 #include "SR_GameServer/QuestManager.h"
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/MainProcess.h"
+#include "SR_GameServer/TrainingCamp.h"           // CTrainingCamp::RefreshLeaderHonorBuffs
 
 namespace
 {
@@ -2524,7 +2525,7 @@ void CGItemExpendable::UseSiegeSkillOnEnemy(CMsg* pMsg, WORD* pwResult, DWORD dw
     const RefObjItem* pRef =
         static_cast<const RefObjItem*>(GetRecord()->m_pRefObj);
     int nSkillID = pRef ? pRef->Params[0].Param : 0;
-    if (!GObjChar_UseSiegeSkill(nSkillID, (BYTE*)OwnerPC() + 0xA30, dwTargetID))
+    if (!OwnerPC()->m_SkillBlock.UseSkillOnTarget((DWORD)nSkillID, dwTargetID))
         return;
     *pwResult = 1;
 }
@@ -2619,7 +2620,7 @@ void CGItemExpendable::UseSiegeSkillOnStruct(CMsg* pMsg, WORD* pwResult, DWORD d
         return;
     }
     int nSkillID = pRef->Params[0].Param;
-    if (!GObjChar_UseSiegeSkill(nSkillID, (BYTE*)OwnerPC() + 0xA30, dwTargetID))
+    if (!OwnerPC()->m_SkillBlock.UseSkillOnTarget((DWORD)nSkillID, dwTargetID))
         return;
     *pwResult = 1;
 }
@@ -3147,7 +3148,7 @@ WORD CGItemExpendable::UseResurrection(DWORD dwAmount, CGObjChar* pPC, DWORD dwE
 
     CTrainingCampCommon* pCamp = static_cast<CGObjPC*>(pPC)->m_pTrainingCamp;
     if (pCamp && pCamp->IsMemberLeader((DWORD)GObj_Cast(pPC)->GetID64()) == 1)
-        TrainingCamp_5DD8B0(pCamp);
+        static_cast<CTrainingCamp*>(pCamp)->RefreshLeaderHonorBuffs();
     return 1;
 }
 

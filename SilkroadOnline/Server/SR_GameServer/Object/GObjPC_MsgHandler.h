@@ -47,21 +47,17 @@ class CGuildManager;
 
 // sub_5C6480 / sub_5C67A0: CGuildManager::RequestNotice / RequestKickAllianceGuild (Guild.h).
 
-// sub_5C6900 (player in edi, value pushed): 0xB103.
-WORD GuildManager_Sub5C6900(CGObjPC* pPC, DWORD dwValue);
+// sub_5C6900: CGuildManager::RequestB103 (Guild.h).
 
 // sub_5C69F0: CGuildManager::RequestPermissions (Guild.h).
 
 // sub_5C7560 (0xB256): CGuildManager::RequestB256 (Guild.h).
 
-// sub_5C7880 (value in edi, player in esi): 0xB258.
-WORD GuildManager_Sub5C7880(DWORD dwValue, CGObjPC* pPC);
+// sub_5C7880: CGuildManager::RequestB258 (Guild.h).
 
-// sub_5C7900 (value in bl, player in esi): 0xB259.
-WORD GuildManager_Sub5C7900(BYTE byValue, CGObjPC* pPC);
+// sub_5C7900: CGuildManager::RequestB259 (Guild.h).
 
-// sub_5C7BB0 (BYTE in bl; player, DWORD pushed): 0xB0FF.
-WORD GuildManager_Sub5C7BB0(BYTE byValue, CGObjPC* pPC, DWORD dwValue);
+// sub_5C7BB0: CGuildManager::RequestB0FF (Guild.h).
 
 // sub_5C6B60: CGuildManager::RequestWar (Guild.h).
 
@@ -193,9 +189,7 @@ class CMsg;
 
 // GetMemberByJID (0x5BC5B0): CParty::GetMemberByJID (Party.h, chunk 50).
 
-// sub_5B9F70 (player in ecx, JID pushed; the call user manager is asserted by the caller): the
-// member of the JID is called; FALSE on failure.
-BOOL CallUserMgr_Sub5B9F70(CGObjPC* pPC, DWORD dwJID);
+// sub_5B9F70: CGObjPC::RequestUserRecall (GObjPC.h, Party.cpp).
 
 class CGObjPC;
 

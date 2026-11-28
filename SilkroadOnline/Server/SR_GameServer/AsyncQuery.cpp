@@ -303,7 +303,7 @@ bool AQ_TrainingCampQuery::OnComplete()
 {
     if (!g_pTrainingCampManager)
         BSAssertFail();
-    TrainingCampManager_OnQueryDone(this, g_pTrainingCampManager, TRUE);
+    g_pTrainingCampManager->OnQueryDone(this, TRUE);
     return true;
 }
 
@@ -311,7 +311,7 @@ bool AQ_TrainingCampQuery::OnFail()
 {
     if (!g_pTrainingCampManager)
         BSAssertFail();
-    TrainingCampManager_OnQueryDone(this, g_pTrainingCampManager, FALSE);
+    g_pTrainingCampManager->OnQueryDone(this, FALSE);
     return true;
 }
 

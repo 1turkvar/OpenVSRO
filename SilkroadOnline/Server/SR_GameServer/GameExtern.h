@@ -141,7 +141,7 @@ class CBattleArenaManager;      // 0xD6A9FC sub_41D0B0
 
 class CDisplayWindow;           // 0xD6A980 sub_41CEC0 (DisplayWindow.h)
 
-class CManager_D6A98C;          // 0xD6A98C sub_41CEE0
+class CCallUserMgr;             // 0xD6A98C sub_41CEE0 (CallUserMgr.h)
 
 class CVoteManager;          // 0xD6A9A0 sub_41CE80
 
@@ -203,9 +203,9 @@ extern CFlagWorldManager* g_pFlagWorldManager;  // 0xD6A9F4
 
 extern CBattleArenaManager* g_pBattleArenaManager;      // 0xD6A9FC
 
-extern CManager_D6A98C* g_pManager_D6A98C;      // 0xD6A98C
+extern CCallUserMgr* g_pCallUserMgr;           // 0xD6A98C (CallUserMgr.cpp)
 
-extern CVoteManager* g_pManager_D6A9A0;      // 0xD6A9A0
+extern CVoteManager* g_pVoteManager;           // 0xD6A9A0 (Vote.cpp)
 
 extern CMessengerMgr* g_pMessengerMgr;      // 0xD6A998
 
@@ -213,7 +213,7 @@ extern CLobby*          g_pLobby;               // 0xD6A900 (Lobby.cpp)
 
 GAME_SINGLETON_GETTER(CMessengerMgr, GetSingleton_CMessengerMgr, g_pMessengerMgr)  // 0x41CE60
 
-GAME_SINGLETON_GETTER(CVoteManager, GetSingleton_CVoteManager, g_pManager_D6A9A0)   // 0x41CE80
+GAME_SINGLETON_GETTER(CVoteManager, GetSingleton_CVoteManager, g_pVoteManager)       // 0x41CE80
 
 GAME_SINGLETON_GETTER(CTrainingCampManager, GetSingleton_CTrainingCampManager,
                       g_pTrainingCampManager)                                           // 0x41CEA0
@@ -221,7 +221,7 @@ GAME_SINGLETON_GETTER(CTrainingCampManager, GetSingleton_CTrainingCampManager,
 GAME_SINGLETON_GETTER(CDisplayWindow, GetSingleton_CDisplayWindowGame,
                       g_pDisplayWindowGame)                                             // 0x41CEC0
 
-GAME_SINGLETON_GETTER(CManager_D6A98C, GetSingleton_CCallUserMgr, g_pManager_D6A98C)   // 0x41CEE0
+GAME_SINGLETON_GETTER(CCallUserMgr, GetSingleton_CCallUserMgr, g_pCallUserMgr)        // 0x41CEE0
 
 GAME_SINGLETON_GETTER(CGShopFactory, GetSingleton_CGShopFactory, g_pShopFactory)       // 0x41D050
 

@@ -16,8 +16,7 @@ class trs_wait_response;
 // ---------------------------------------------------------------------------------------------
 // Provided by GS68 (CPartyManager; the callers assert the manager, it is not passed)
 
-// sub_5BE1A0 (JID in ebx, party and mode pushed): the member of the JID leaves the party.
-void PartyManager_RemoveMember(DWORD dwJID, void* pParty, int nMode);
+// sub_5BE1A0: CPartyManager::RemoveMember (Party.h).
 // sub_5BE280 / sub_5BE2F0: CPartyManager::InviteToNewParty / InviteToParty (Party.h).
 // sub_5BDF50: CPartyManager::NewShardMsg (Party.h).
 // sub_5BF560 / sub_5BF570: CPartyManager::RequestMatchingList / RequestMatchingJoin (Party.h).

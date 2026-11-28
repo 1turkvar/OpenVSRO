@@ -119,6 +119,7 @@
 #include "SR_GameServer/QuestManager.h"
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/BattleArenaInfoFlag.h"    // IBindingOptionOP
+#include "SR_GameServer/MessengerMgr.h"           // CMessengerMgr::Logout
 
 // GObjPC_Quest.cpp: the quest, spot and catch slots of CGObjPC (0x4ECE50 .. 0x4ED660, 0x4ED100
 // .. 0x4ED160, 0x4EF030, 0x4F03B0 .. 0x4F0400). Most of them hand their arguments to the quest
@@ -2650,7 +2651,7 @@ void CGObjPC::Disconnect(int nReason)
             BSAssertFail();
         ReleaseCmdSource(byReason);
     }
-    GObjPC_MessengerSub5D7580(this, GetSingleton_CMessengerMgr());
+    GetSingleton_CMessengerMgr()->Logout(this);
 }
 
 // GObjPC_Enter.cpp: the end of the world entry of a player (CGame::EnterWorld, slot 391): the
@@ -2786,7 +2787,7 @@ int CGObjPC::OnTownGuardCreated()
         BSAssertFail();
         return 0;
     }
-    SkillBlock_Sub59ACD0(&m_SkillBlock);
+    m_SkillBlock.EngagePassiveSkills();
     4E0C10(1);
     m_pCmdSource->Register();
     SendCharStats();
@@ -2858,7 +2859,7 @@ int CGObjPC::OnTownGuardCreated()
         pCamp->WriteToMsg(pMsg, 0xFF);
         SendMsgToPeer(pMsg);
         if (pCamp->IsMemberLeader((DWORD)GetID64()) == 1)
-            TrainingCamp_5DD8B0(pCamp);
+            static_cast<CTrainingCamp*>(pCamp)->RefreshLeaderHonorBuffs();
         static_cast<CTrainingCamp*>(pCamp)->ReloadMemberBuffs(((CInstancePC*)m_pRecord)->CharID);
         TrainingCampMember* pMember = pCamp->FindMember((DWORD)GetID64());
         if (pMember && pMember->m_pRecord)
@@ -3500,7 +3501,7 @@ void CGObjChar::ReturnToTown(int nZero)
                       ? 11.0f : 6.0f;
         pPC->SetBodyMode(2, 0, fTime, 0);
         pPC->Recover(1, 0, 8);
-        SkillBlock_Sub59ACD0(&pPC->m_SkillBlock);
+        pPC->m_SkillBlock.EngagePassiveSkills();
         return;
     }
 
@@ -3887,7 +3888,7 @@ BYTE CGObjPC::GetRelationMask(DWORD* pdwLast)
     CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
     GOBJ_POSITION pos;
     if (pWorldMgr->IsSiegeWorld(*(const DWORD*)GetWorldID(&pos)) && pGuild &&
-        Guild_Sub5C5760(pGuild))
+        CGuild::IsInSiege((CGuildCommon*)pGuild))
     {
         byMask |= 1;
         if (pdwLast)
@@ -4785,8 +4786,8 @@ void CGObjPC::4E4580(int nKind, DWORD dwValue, DWORD dwDonor)
     DWORD dwResult = 0;
     if (!g_pTrainingCampManager)
         BSAssertFail();
-    if (!TrainingCampManager_Sub5E1E50(g_pTrainingCampManager, nKind, dwValue, dwDonor,
-                                       &dwResult))
+    if (!g_pTrainingCampManager->UpdateExpBuffOfPC(this, nKind, (int)dwValue, dwDonor,
+                                                   &dwResult))
         return;
     CMsg* pMsg = AllocMsgForPeer(0xB483);
     BYTE byKind = (BYTE)nKind;

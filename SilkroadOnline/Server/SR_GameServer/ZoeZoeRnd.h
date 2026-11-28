@@ -82,7 +82,7 @@ struct SKILL_STATUS_RESIST_ENTRY
     // sub_5A9510 (the class is Skill::sSkillRecoveryStatus; sTargetHitResult.cpp): the vftable,
     // mapValue built, then emptied in the body. byInUse is not touched (the pool's New sets it).
     SKILL_STATUS_RESIST_ENTRY();
-    // 0x5AA020 (Provided by chunk 57): back to the pool, logged "sSkillRecoveryStatus" when it
+    // 0x5AA020 (sTargetHitResult.cpp): back to the pool, logged "sSkillRecoveryStatus" when it
     // is not in use.
     virtual void Release();                 // 0
 
@@ -218,9 +218,26 @@ public:
     // owner, motion 18 or a cast with 'ao'; else the request's target block is read and
     // engaged. eax: 0 or PreEngage's result.
     int OnRequest(CMsg* pMsg);
-    // sub_59B480 (__stdcall block, target block; Provided by chunk 17): the skill of the target
-    // block is engaged.
+    // sub_59B840 (skill ID in edi, block and target ID pushed; CGItemExpendable's siege skill
+    // items, was GObjChar_UseSiegeSkill): the checks of OnRequest, then a target block of the
+    // skill and the target is engaged. 0 or PreEngage's result.
+    int UseSkillOnTarget(DWORD dwSkillID, DWORD dwTargetID);
+    // sub_59B480 (__stdcall block, target block; chunk 107): the skill of the target block is
+    // engaged: an unknown skill sends 0x3003 (the block freed, 0). A parameter block and an
+    // action take the block; 'fitp' turns the owner to the place of the first target; without
+    // the abnormal mask +0xA08 a skill with 'nmf' and 'curl' sends 0x3049 (0). A riding player
+    // target hands the cast to his cart / vehicle / pet; Activity 2 stops the owner; the chain
+    // skill goes to the parameter block +0x78 (m_dw224). The buffs of flag 2 end, the action
+    // runs event 0, a non-player's command source gets event 4 with the cast delay, and a
+    // handled action that is no buff is deleted. 1.
     int PreEngage(BYTE* pTargets);
+    // sub_59ACD0 (__stdcall; CGObjPC::vf391 and the revival, was SkillBlock_Sub59ACD0): every
+    // learned passive skill (Activity 0) is engaged again (event 3).
+    void EngagePassiveSkills();
+    // sub_5A1C10 (skill ID in eax, block pushed; CSocketOptionOP::PutonTheBindingItem): the skill
+    // of a binding option joins m_mapSkill in state 3, a passive one is engaged, the lists are
+    // rebuilt. 0 for an unknown ID, else 1.
+    int GrantSkill(DWORD dwSkillID);
     // sub_59BFE0 (__thiscall; skill ID; the learn request of a player, no caller ported yet):
     // CanLearnSkill (0x340C: the abuser is logged and disconnected); the lower level of the
     // group ends and leaves (record, map), the new level gets a record, the lists are rebuilt,

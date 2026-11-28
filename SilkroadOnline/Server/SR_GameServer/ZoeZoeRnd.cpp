@@ -7373,6 +7373,188 @@ int CGCharSkillBlock::OnRequest(CMsg* pMsg)
     return PreEngage(pTargets);
 }
 
+// sub_59B840 (skill ID in edi, block and target ID pushed): the checks of OnRequest, then a new
+// target block with the target (SkillTargetBlock_Init, flag 1) is engaged.
+int CGCharSkillBlock::UseSkillOnTarget(DWORD dwSkillID, DWORD dwTargetID)
+{
+    if (GObj_Cast(m_pOwner)->GetLifeState() == 2)
+        return 0;
+    if (GObj_Cast(m_pOwner)->GetLifeState() == 3)
+        return 0;
+    if (m_pOwner->GetMotionState() == 18)
+        return 0;
+    if (m_pCasting)
+    {
+        BYTE* pParams = Action_Params(m_pCasting);
+        if (pParams)
+        {
+            const CSkillData* pSkill = *(const CSkillData**)(pParams + 8);
+            if (pSkill && SkillData_Ptr(pSkill, SKILLPTR_ao))
+                return 0;
+        }
+    }
+    BYTE* pTargets = SkillTargetBlock_New();
+    SkillTargetBlock_Init(pTargets, dwSkillID, dwTargetID, 1);
+    return PreEngage(pTargets);
+}
+
+// sub_59B480. The first target is read through the checked vector access (Xinvarg / Xran).
+int CGCharSkillBlock::PreEngage(BYTE* pTargetBlock)
+{
+    Skill::sSkillPreEngageData* pTargets = (Skill::sSkillPreEngageData*)pTargetBlock;
+    const CSkillData* pSkill = FindRefSkill(pTargets->dwSkillID);
+    if (!pSkill)
+    {
+        SendError(0x3003);
+        SkillTargetBlock_Delete(&pTargetBlock);
+        return 0;
+    }
+
+    BYTE* pParams = SkillParamBlock_New();
+    *(const CSkillData**)(pParams + 8) = pSkill;
+    CSkillAction* pAction = SkillAction_New();
+    *(BYTE**)((BYTE*)pAction + 0x14) = pTargetBlock;
+    *(BYTE**)((BYTE*)pAction + 0x18) = pParams;
+
+    // 'fitp': the cast takes the place of its first target and turns the owner to it; the
+    // target flag becomes a place flag (0x40 marks the block as done).
+    if (SkillData_Ptr(pSkill, SKILLPTR_fitp) && !(pTargets->byFlag & 0x40))
+    {
+        CGObjChar* pTarget = CGame::FindObjectByID(pTargets->vecTargets[0].dwGameID);
+        // BUG(GS-3331): a target that is gone (NULL) is read.
+        pTargets->place = GObj_Cast(pTarget)->GetPlace();
+        float fAngle = GObj_Cast(m_pOwner)->GetAngleTo(&pTargets->place.pos,
+                                                      pTargets->place.wRegionID);
+        GObj_Cast(m_pOwner)->SetDirection(fAngle);
+        pTargets->byFlag = (BYTE)((pTargets->byFlag ^ 1) | 0x40);
+    }
+
+    if (!m_pOwner->m_dwLastAbnormal && SkillData_Ptr(pSkill, SKILLPTR_nmf)
+        && SkillData_Ptr(pSkill, SKILLPTR_curl))
+    {
+        SendError(0x3049);
+        // BUG(GS-3330): the action and its parameter block are not given back to their pools,
+        // and the action keeps the target block that is freed here.
+        SkillTargetBlock_Delete(&pTargetBlock);
+        return 0;
+    }
+
+    // A single target that is a riding player (not for MOB_AUTOMOB casters): the cast goes to
+    // his cart / vehicle / pet instead.
+    if ((pTargets->byFlag & 1) && pTargets->vecTargets.size() == 1
+        && GObj_Cast(m_pOwner)->GetRefObjID() != g_dwAutoMobRefObjID)
+    {
+        CGObjChar* pTarget = CGame::FindObjectByID(pTargets->vecTargets.front().dwGameID);
+        if (pTarget && GObj_Cast(pTarget)->IsPC() && pTarget->IsRiding() == 1)
+        {
+            CGObjChar* pRide = GObjPC_GetRide(pTarget);
+            if (!pRide)
+            {
+                BSAssertFail();
+            }
+            else if (GObj_Cast(pRide)->IsCart() || GObj_Cast(pRide)->IsVehicle()
+                     || GObj_Cast(pRide)->IsPet())
+            {
+                pTargets->vecTargets.clear();
+                SKILLOBJ_TARGET target;
+                target.dwGameID = GObj_Cast(pRide)->m_dwGameID;
+                target.by04 = 0;
+                target.by05 = 100;
+                pTargets->vecTargets.push_back(target);
+            }
+        }
+    }
+
+    if (Row(pSkill)->Basic_Activity == 2 && m_pOwner->IsMoving())
+        m_pOwner->StopMove(m_pOwner->GetMoveAngle(), 1);
+
+    // The chain: the skill of the linked action (+0x1E4) goes to the new parameter block
+    // (+0x78); m_dw224 keeps it for the chained skills (SKILLDATA_CHAINED_FROM).
+    Skill::sSkillActorData* pData = (Skill::sSkillActorData*)pParams;
+    if (m_pLinkedAction)
+    {
+        BYTE* pLinked = (BYTE*)m_pLinkedAction;
+        if (Data_DWORD(pLinked, 0x14) && Data_DWORD(pLinked, 0x18))
+        {
+            DWORD dwLinkedSkill = Data_DWORD(Data_Ptr(pLinked, 0x18), 8);
+            pData->dw78 = dwLinkedSkill;
+            if (Row(pSkill)->Basic_ChainCode && !SkillData_Ptr(pSkill, SKILLDATA_CHAINED_FROM))
+                m_dw224 = dwLinkedSkill;
+        }
+        else
+        {
+            m_pLinkedAction = NULL;
+        }
+    }
+    else if (SkillData_Ptr(pSkill, SKILLDATA_CHAINED_FROM) && m_dw224)
+    {
+        pData->dw78 = m_dw224;
+    }
+    if (!Row(pSkill)->Basic_ChainCode && SkillData_Ptr(pSkill, SKILLDATA_CHAINED_FROM))
+        m_dw224 = 0;
+
+    EndBuffsByFlags(2, pSkill);
+    int nResult = SkillActionHandler(0, m_pOwner, pAction);
+    if (!GObj_Cast(m_pOwner)->IsPC())
+        m_pOwner->m_pCmdSource->OnEvent(4, (DWORD)GetCastDelay(pSkill), 0);
+    if (nResult && !RemoveBuff(pAction))
+        SkillAction_Delete(&pAction);
+    return 1;
+}
+
+// sub_59ACD0 (__stdcall; CGObjPC::vf391, the revival of a player): every learned passive skill
+// (Basic_Activity 0) is engaged again (event 3 of a new action). The checked tree iterators
+// are walked as plain iterators. eax: a leftover; the callers ignore it.
+void CGCharSkillBlock::EngagePassiveSkills()
+{
+    for (std::map<DWORD, Skill::sSkill*>::iterator it = m_mapSkill.begin();
+         it != m_mapSkill.end(); ++it)
+    {
+        const CSkillData* pSkill = it->second->pSkill;
+        if (Row(pSkill)->Basic_Activity)
+            continue;
+        BYTE* pAction = (BYTE*)SkillAction_New();
+        BYTE* pTargets = SkillTargetBlock_New();
+        *(BYTE**)(pAction + 0x14) = pTargets;
+        Data_DWORD(pTargets, 8) = Row(pSkill)->ID;
+        pTargets[0x0C] = 0;
+        BYTE* pParams = SkillParamBlock_New();
+        *(BYTE**)(pAction + 0x18) = pParams;
+        *(const CSkillData**)(pParams + 8) = pSkill;
+        SkillActionHandler(3, m_pOwner, (CSkillAction*)pAction);
+    }
+}
+
+// sub_5A1C10 (skill ID in eax, block pushed; CSocketOptionOP::PutonTheBindingItem): the skill
+// of a binding option: a skill entry in state 3 without record joins m_mapSkill (map::insert:
+// an entry of the ID already there stays, the new one stays taken in its pool like GS-1350), a
+// passive skill is engaged (event 3), then RebuildSkillLists. 0 for an unknown ID, else 1.
+int CGCharSkillBlock::GrantSkill(DWORD dwSkillID)
+{
+    const CSkillData* pRef = FindRefSkill(dwSkillID);
+    if (!pRef)
+        return 0;
+    Skill::sSkill* pSkill = Skill_New();
+    pSkill->dw08 = 0;
+    pSkill->byState = 3;
+    pSkill->pSkill = pRef;
+    m_mapSkill.insert(std::make_pair(dwSkillID, pSkill));
+    if (!Row(pRef)->Basic_Activity)
+    {
+        BYTE* pAction = (BYTE*)SkillAction_New();
+        BYTE* pTargets = SkillTargetBlock_New();
+        *(BYTE**)(pAction + 0x14) = pTargets;
+        Data_DWORD(pTargets, 8) = Row(pRef)->ID;
+        pTargets[0x0C] = 0;
+        BYTE* pParams = SkillParamBlock_New();
+        *(BYTE**)(pAction + 0x18) = pParams;
+        *(const CSkillData**)(pParams + 8) = pRef;
+        SkillActionHandler(3, m_pOwner, (CSkillAction*)pAction);
+    }
+    RebuildSkillLists();
+    return 1;
+}
+
 // sub_59BB80. The checked list iterators are walked as plain iterators. A riding player without
 // a ride asserts and takes the damage itself.
 void CGCharSkillBlock::Update()

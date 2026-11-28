@@ -77,6 +77,9 @@ public:
     // DungeonKeyID of the instance record the player entered last equals m_dwInstanceID. 0
     // (the NULL record) without one.
     BOOL IsLastEnteredInstance(CGObjPC* pPC);
+    // sub_5F3100 (layer in eax; CDataDrivenGameWorld::Update, chunk 107): the players of the layer
+    // without a party leave the world (their last instance record cleared and backed up first).
+    void RemovePCsWithoutParty();
 
     WORD GetLayerID() const { return m_wLayerID; }
     GObjUserMap* GetUsers() { return &m_mapUser; }

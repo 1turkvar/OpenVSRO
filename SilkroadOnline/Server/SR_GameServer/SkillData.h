@@ -10,6 +10,7 @@
 #include "BSLib/BSDebug.h"
 #include "BSLib/ChunkAllocator.h"
 #include "EngineCommon/EngineMath.h"             // Vector3
+#include "NavMesh_new/RegionID.h"                // NavPlace
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/GSkillObject.h"    // SKILLOBJ_TARGET
 #include "SR_GameServer/ZoeZoeRnd.h"
@@ -186,7 +187,7 @@ C_ASSERT(sizeof(sSkillActorData) == 0x7C);
 struct sSkillActor
 {
     sSkillActor();                              // Provided by chunk 24 (the pool's array ctor)
-    virtual void Release();                     // 0 Provided by chunk 123
+    virtual void Release();                     // 0 (sTargetHitResult.cpp)
     // sub_5A9AA0 (actor in edi): the target block +0x14 and the parameter block +0x18 back to
     // their pools, the second pair +0x1C / +0x20 only when set; +0x10 cleared. eax: a Delete
     // helper's leftover (the callers ignore it).
@@ -238,9 +239,9 @@ struct sSkillPreEngageData
         fY = 0.0f;
         fZ = 0.0f;
     }
-    virtual void Release();                     // 0 Provided by chunk 45
+    virtual void Release();                     // 0 (sTargetHitResult.cpp)
 
-    // sub_5A95A0 (block in edi; Provided by chunk 18): the block is emptied before it goes back to
+    // sub_5A95A0 (block in edi): the block is emptied before it goes back to
     // its pool.
     void Clear();
     // sub_5AA480 (message in edi; block, bFromRequest pushed): without bFromRequest the skill ID,
@@ -264,13 +265,21 @@ struct sSkillPreEngageData
     float           fX;             // +18
     float           fY;             // +1C
     float           fZ;             // +20
-    DWORD           dw24;           // +24
-    DWORD           dw28;           // +28
-    WORD            w2C;            // +2C
-    WORD            w2E;            // +2E
-    DWORD           dw30;           // +30
-    DWORD           dw34;           // +34
-    DWORD           dw38;           // +38
+    union
+    {
+        struct
+        {
+            DWORD   dw24;           // +24
+            DWORD   dw28;           // +28
+            WORD    w2C;            // +2C
+            WORD    w2E;            // +2E
+            DWORD   dw30;           // +30
+            DWORD   dw34;           // +34
+            DWORD   dw38;           // +38
+        };
+        // The place of the first target (CGObj +0x7C) when the skill has 'fitp' (PreEngage).
+        NavPlace    place;          // +24
+    };
     std::vector<SKILLOBJ_TARGET> vecTargets;    // +3C (sub_48DBB0 appends)
     std::vector<SKILL_TARGET_POS> vecPos;       // +4C
 };
@@ -286,7 +295,7 @@ C_ASSERT(sizeof(sSkillPreEngageData) == 0x5C);
 struct sSingleHitResult
 {
     sSingleHitResult();                         // Provided by chunk 24 (the pool's array ctor)
-    virtual void Release();                     // 0 Provided by chunk 45
+    virtual void Release();                     // 0 (sTargetHitResult.cpp)
 
     BYTE            byInUse;        // +04
     BYTE            byKind;         // +05 0 hit, 2 blocked, 4 knocked down, 5 knocked back,
@@ -323,7 +332,7 @@ C_ASSERT(FIELD_OFFSET(sSingleHitResult, dwDamage) == 0x20);
 struct sMoveResult
 {
     sMoveResult();                              // Provided by chunk 25 (the pool's array ctor)
-    virtual void Release();                     // 0 Provided by chunk 45
+    virtual void Release();                     // 0 (sTargetHitResult.cpp)
 
     BYTE            byInUse;        // +04
     BYTE            by05;           // +05
@@ -450,7 +459,7 @@ C_ASSERT(FIELD_OFFSET(sTargetHitResult, pPartySplit) == 0x78);
 struct sHitResult
 {
     sHitResult();                               // sub_5A99C0
-    virtual void Release();                     // 0 Provided by chunk 45
+    virtual void Release();                     // 0 (sTargetHitResult.cpp)
 
     // sub_597A00 (the list +8 in ebx): a new target hit result (SkillTargetHitResult_New) at
     // the end of listTarget; eax the target.

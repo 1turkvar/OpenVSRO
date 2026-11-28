@@ -207,6 +207,13 @@ void Friend::ReadFromMsg(CMsg* pMsg)
     m_nState = byState;
 }
 
+// Friend::vf00 (0x5DB0E0): the in-use byte (+8) cleared, ReleaseRecord (ResetForPool), back to
+// the pool; else logged "Friend" and asserted.
+void Friend::Release()
+{
+    PoolObject_Release(this, "Friend");
+}
+
 // Memo::vf00 (0x5DB160)
 void Memo::Release()
 {
@@ -2322,3 +2329,280 @@ int CTrainingCampManager::UpdateExpBuff(CGObjPC* pPC, DWORD dwCharID, BYTE byKin
     LogPrintf(0x1000000, "Failed TO Post AQ_TrainingCamp!");
     return 0;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 107: the honor ranks, the manager object and the failed camp jobs
+
+// sub_5DD8B0 (camp in edi; the resurrection / world entry of a camp leader, the honor rank
+// change; was TrainingCamp_5DD8B0): with a record and a leader record, the online player of
+// the leader's member loses the honor buffs and gets those of the camp's rank again.
+void CTrainingCamp::RefreshLeaderHonorBuffs()
+{
+    if (!m_pCamp || !m_pLeader)
+        return;
+    TrainingCampMember* pMember = FindMember((DWORD)m_pLeader->CharID);
+    if (!pMember)
+        return;
+    CGObjPC* pPC = (CGObjPC*)pMember->m_pUser;
+    if (!pPC)
+        return;
+    CancelHonorBuffs(pPC);
+    EngageHonorBuffs(pPC);
+}
+
+// sub_5DD830 (camp in eax, rank pushed; UpdateHonorRanks): a new honor rank goes into the record
+// (dirty group 2), the leader's honor buffs follow it and the local members get 0x3C80 {12,
+// rank}. eax: the broadcast's result or the record (the callers ignore it).
+void CTrainingCamp::SetHonorRank(BYTE byRank)
+{
+    CInstanceTrainingCamp* pRecord = m_pCamp;
+    if (byRank == pRecord->Rank)
+        return;
+    DBRecord_SetColumn(pRecord, CInstanceTrainingCamp::s_TableInfo, pRecord->Rank, byRank, 2);
+    RefreshLeaderHonorBuffs();
+    CMsg* pMsg = GameMsg_Alloc(0x3C80);
+    BYTE byKind = 12;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&byRank, 1);
+    BroadcastToLocalMember(pMsg, 0);
+}
+
+// sub_5E1410 (__stdcall manager, rank records; OnQueryDone kind 0): the camps that have a rank
+// (GetRank below 5) are collected; every record sets its rank on its camp (a camp in the
+// collection only when its rank changes, then it leaves the collection; another one by the
+// map +0x14 when its ID is not 0); the camps left in the collection lose their rank (5). The
+// checked iterators are walked as plain iterators. eax: the collection's destructor (ignored).
+void CTrainingCampManager::UpdateHonorRanks(CDBRecordList* pList)
+{
+    std::map<DWORD, CTrainingCampCommon*> mapRanked;
+    for (std::map<DWORD, void*>::iterator it = m_mapCampByID.begin(); it != m_mapCampByID.end();
+         ++it)
+    {
+        CTrainingCampCommon* pCamp = (CTrainingCampCommon*)it->second;
+        if (pCamp && pCamp->GetRank() < 5)
+            mapRanked.insert(std::make_pair(it->first, pCamp));
+    }
+    for (CDBRecordList::iterator it = pList->begin(); it != pList->end(); ++it)
+    {
+        CInstanceTrainingCampHonorRank* pRank = (CInstanceTrainingCampHonorRank*)*it;
+        DWORD dwCampID = (DWORD)pRank->CampID;
+        BYTE byRank = pRank->Rank;
+        std::map<DWORD, CTrainingCampCommon*>::iterator itRanked = mapRanked.find(dwCampID);
+        if (itRanked == mapRanked.end())
+        {
+            if (dwCampID)
+            {
+                std::map<DWORD, void*>::iterator itCamp = m_mapCampByID.find(dwCampID);
+                if (itCamp != m_mapCampByID.end() && itCamp->second)
+                    static_cast<CTrainingCamp*>((CTrainingCampCommon*)itCamp->second)
+                        ->SetHonorRank(byRank);
+            }
+        }
+        else
+        {
+            CTrainingCampCommon* pCamp = itRanked->second;
+            if (pCamp && pCamp->GetRank() != byRank)
+                static_cast<CTrainingCamp*>(pCamp)->SetHonorRank(byRank);
+            mapRanked.erase(itRanked);
+        }
+    }
+    for (std::map<DWORD, CTrainingCampCommon*>::iterator it = mapRanked.begin();
+         it != mapRanked.end(); ++it)
+    {
+        CTrainingCampCommon* pCamp = it->second;
+        if (pCamp && pCamp->GetRank() != 5)
+            static_cast<CTrainingCamp*>(pCamp)->SetHonorRank(5);
+    }
+}
+
+// sub_5E16A0 (job in eax, manager in ecx): the done training camp query. Kind 0 (the honor
+// ranks): UpdateHonorRanks, then the ranking packet m_pBoardMsg is built again (the old one
+// released): the count, then WriteRankingEntry per record of a known camp; when camps were
+// missing, the count byte (payload byte 0; a capacity of 6 or less asserts) is set to the
+// written ones. "TrainingCamp Ranking Updated!!"; more than 255 records are logged ("trainingcamp
+// rank max count error [%d]") and asserted. Kinds 1 / 2 (the buff updates): the char log 114 /
+// 115 of the CharID (the description m_str44, the buff type) unless the buff type is 10.
+void CTrainingCampManager::OnQueryCompleted(AQ_TrainingCampQuery* pJob)
+{
+    if (!pJob)
+        return;
+    switch (pJob->m_nKind)
+    {
+    case 0:
+    {
+        CDBRecordList* pList = &pJob->m_listHonorRank;
+        UpdateHonorRanks(pList);
+        if (m_pBoardMsg)
+        {
+            g_pBSNet->ReleaseMsg(m_pBoardMsg);
+            m_pBoardMsg = NULL;
+        }
+        DWORD dwCount = (DWORD)pList->size();
+        if (dwCount > 0xFF)
+        {
+            LogPrintf(0x2000001, "trainingcamp rank max count error [%d]", dwCount);
+            BSAssertFail();
+            return;
+        }
+        BYTE byCount = (BYTE)dwCount;
+        m_pBoardMsg = g_pBSNet->AllocMsg(FALSE);
+        m_pBoardMsg->WriteBytes(&byCount, 1);
+        for (CDBRecordList::iterator it = pList->begin(); it != pList->end(); ++it)
+        {
+            CInstanceTrainingCampHonorRank* pRank = (CInstanceTrainingCampHonorRank*)*it;
+            if (!pRank)
+                continue;
+            CTrainingCampCommon* pCamp =
+                (CTrainingCampCommon*)Map14_GetAtLowerBound(this, (DWORD)pRank->CampID);
+            if (pCamp)
+            {
+                static_cast<CTrainingCamp*>(pCamp)->WriteRankingEntry(
+                    m_pBoardMsg, (DWORD)pRank->Ranking, pRank->Rank);
+            }
+            else
+            {
+                --byCount;
+            }
+        }
+        if (pList->size() != byCount)
+        {
+            CMsg* pMsg = m_pBoardMsg;
+            if (pMsg->m_nCapacity <= 6)
+                BSAssertFail();
+            pMsg->m_pData[6] = byCount;
+        }
+        LogPrintf(0x1000000, "TrainingCamp Ranking Updated!!");
+        break;
+    }
+    case 1:
+        if (pJob->m_byBuffType != 10)
+        {
+            GetSingleton_CLogBuilder()->LogCharByID(pJob->m_str44.c_str(), pJob->m_dwCharID, 114,
+                                                    pJob->m_byBuffType, 0);
+        }
+        break;
+    case 2:
+        if (pJob->m_byBuffType != 10)
+        {
+            GetSingleton_CLogBuilder()->LogCharByID(pJob->m_str44.c_str(), pJob->m_dwCharID, 115,
+                                                    pJob->m_byBuffType, 0);
+        }
+        break;
+    }
+}
+
+// sub_5E1390 (job in esi; manager, result pushed; AQ_TrainingCampQuery::OnComplete / OnFail, was
+// TrainingCampManager_OnQueryDone): the job type 21 is asserted; OnQueryCompleted on success,
+// else AQ_TrainingCampQuery::LogUpdateFailure.
+void CTrainingCampManager::OnQueryDone(AQ_TrainingCampQuery* pJob, BOOL bSucceeded)
+{
+    if (pJob->m_nType != AQ_TYPE_TRAINING_CAMP_QUERY)
+        BSAssertFail();
+    if (bSucceeded == TRUE)
+        OnQueryCompleted(pJob);
+    else
+        pJob->LogUpdateFailure();
+}
+
+// sub_5E1140 (error in eax, job in ebx; query type 0): the failed camp creation: an online
+// requester gets 0xB470 with the error and the char log 105 (the error); without him the char
+// log 105 of the CharID +34.
+void CTrainingCampManager::SendCreateFailed(trs_wait_response* pJob, WORD wError)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (pPC)
+    {
+        pPC->SendError(0xB470, wError);
+        GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 105, wError, 0);
+    }
+    else
+    {
+        GetSingleton_CLogBuilder()->LogCharByID(NULL, pJob->m_dwParam1, 105, wError, 0);
+    }
+}
+
+// sub_5E0FA0 (error in ax, job in ecx; trs_wait_response::Fail with query type 9,
+// trs_sm_trainingcampjob's timeout / failure; was TrainingCampManager_OnTrsFailed): 0x3080 type
+// 9: SendJoinFailed kind 0; 0xBC80: 0 SendCreateFailed, 1 0xB471, 2 SendJoinFailed kind 1, 3
+// 0xB474 / 0xB473, 4 0xB475 / 0xB476, 7 0xB477, 16 .. 19 0xB47A .. 0xB47D. Any other pair
+// asserts.
+void CTrainingCampManager::OnTrsFailed(trs_wait_response* pJob, WORD wError)
+{
+    if (pJob->m_wOpcode == 0x3080)
+    {
+        if (pJob->m_byQueryType == 9)
+            SendJoinFailed(0, pJob, wError);
+        else
+            BSAssertFail();
+        return;
+    }
+    if (pJob->m_wOpcode != 0xBC80)
+    {
+        BSAssertFail();
+        return;
+    }
+    switch (pJob->m_byQueryType)
+    {
+    case 0:
+        SendCreateFailed(pJob, wError);
+        break;
+    case 1:
+        WaitResponse_SendError<0xB471>(pJob, wError);
+        break;
+    case 2:
+        SendJoinFailed(1, pJob, wError);
+        break;
+    case 3:
+        WaitResponse_SendErrorByParam2<0xB474, 0xB473>(pJob, wError);
+        break;
+    case 4:
+        WaitResponse_SendErrorByParam2<0xB475, 0xB476>(pJob, wError);
+        break;
+    case 7:
+        WaitResponse_SendError<0xB477>(pJob, wError);
+        break;
+    case 16:
+        WaitResponse_SendError<0xB47A>(pJob, wError);
+        break;
+    case 17:
+        WaitResponse_SendError<0xB47B>(pJob, wError);
+        break;
+    case 18:
+        WaitResponse_SendError<0xB47C>(pJob, wError);
+        break;
+    case 19:
+        WaitResponse_SendError<0xB47D>(pJob, wError);
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+}
+
+// sub_5E1E50 (player in esi; manager, kind, value, donor, out pushed; CGObjPC::4E4580, was
+// TrainingCampManager_Sub5E1E50): UpdateExpBuff for the player's CharID; 0 without a player.
+int CTrainingCampManager::UpdateExpBuffOfPC(CGObjPC* pPC, int nKind, int nValue,
+                                            DWORD dwDonorCharID, DWORD* pnRemain)
+{
+    if (!pPC)
+        return 0;
+    return UpdateExpBuff(pPC, (DWORD)pPC->GetID64(), (BYTE)nKind, nValue, dwDonorCharID,
+                         pnRemain);
+}
+
+// 0xD6A99C
+CTrainingCampManager* g_pTrainingCampManager;
+
+// Inlined in sub_5DE900 (the dynamic initializer of 0xD01154): the base (sub_5E45B0), the
+// singleton step (an existing g_pTrainingCampManager asserts), the vftable, the two maps
+// (sub_5E2180) and the ranking packet NULL.
+CTrainingCampManager::CTrainingCampManager()
+{
+    if (g_pTrainingCampManager)
+        BSAssertFail();
+    g_pTrainingCampManager = this;
+    m_pBoardMsg = NULL;
+}
+
+// 0xD01154
+CTrainingCampManager g_TrainingCampManager;

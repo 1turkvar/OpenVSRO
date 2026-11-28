@@ -18,6 +18,7 @@
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameWorldMgr
 #include "SR_GameServer/GObj.h"                // GObj_Cast
 #include "SR_GameServer/GObjPC.h"              // AllocMsgForPeer / SendMsgToPeer
+#include "SR_GameServer/GObjSiegeObject.h"            // CGObjSiegeObject (Sub633EC0)
 #include "SR_GameServer/GObjSiegeStruct.h"
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/Transaction.h"
@@ -1176,6 +1177,23 @@ CSiegeFortress* CSiegeFortressMgr::FindFortressOfGuild(DWORD dwGuildID)
     return NULL;
 }
 
+// sub_5C3380 (manager in eax, guild ID in ebx; the jobs of the kinds 6 / 7 / 8): the request of
+// the guild at the first fortress that has one (each fortress asserted), NULL without one. The
+// checked tree iterators are walked as plain iterators.
+SiegeFortressRequest* CSiegeFortressMgr::FindRequestOfGuild(DWORD dwGuildID)
+{
+    for (FortressMap::iterator it = m_mapFortress.begin(); it != m_mapFortress.end(); ++it)
+    {
+        CSiegeFortress* pFortress = it->second;
+        if (!pFortress)
+            BSAssertFail();
+        SiegeFortressRequest* pRequest = pFortress->FindRequest(dwGuildID);
+        if (pRequest)
+            return pRequest;
+    }
+    return NULL;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Chunk 58: the structure jobs of the NPC request 0x705E and the structure hooks.
 
@@ -1501,6 +1519,227 @@ int CSiegeFortressMgr::Sub634020(CGObjPC* pPC, CMsg* pMsg, DWORD dwGameID)
         }
     }
     return SiegeJob_SendError(pPC, 23, dwError);
+}
+
+// sub_633610 (the job of the kind 6, __stdcall manager, player): the request state of the
+// player's guild: {6, 1, the month / day / hour / minute bytes of the siege begin, the siege
+// end, the period begin and the period end of the shard information, then 1, the FortressID
+// and the RequestType of the guild's request (FindRequestOfGuild; its record asserted), or
+// 0}; without a guild {6, 2, WORD 0x280B}. eax: the send's result.
+int CSiegeFortressMgr::Sub633610(CGObjPC* pPC, CMsg* /*pMsg*/, CGObjChar* /*pNPC*/)
+{
+    CGuild* pGuild = pPC->m_pGuildMember;
+    if (!pGuild)
+        return SiegeJob_SendError(pPC, 6, 0x280B);
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
+    BYTE byValue = 6;
+    pAck->WriteBytes(&byValue, 1);
+    BYTE byResult = 1;
+    pAck->WriteBytes(&byResult, 1);
+    const sShardInfo& info = GetSingleton_CMainProcess()->GetShardInfo();
+    const SYSTEMTIME* apTime[4] =
+    {
+        &info.stSiegeBegin, &info.stSiegeEnd, &info.stPeriodBegin, &info.stPeriodEnd,
+    };
+    for (int i = 0; i < 4; ++i)
+    {
+        // One byte per write, like the binary.
+        byValue = (BYTE)apTime[i]->wMonth;
+        pAck->WriteBytes(&byValue, 1);
+        byValue = (BYTE)apTime[i]->wDay;
+        pAck->WriteBytes(&byValue, 1);
+        byValue = (BYTE)apTime[i]->wHour;
+        pAck->WriteBytes(&byValue, 1);
+        byValue = (BYTE)apTime[i]->wMinute;
+        pAck->WriteBytes(&byValue, 1);
+    }
+    SiegeFortressRequest* pRequest = FindRequestOfGuild(pGuild->GetID());
+    if (!pRequest)
+    {
+        byValue = 0;
+        pAck->WriteBytes(&byValue, 1);
+    }
+    else
+    {
+        if (!pRequest->GetRecord())
+            BSAssertFail();
+        BYTE byType = pRequest->GetRecord()->RequestType;
+        if (!pRequest->GetRecord())
+            BSAssertFail();
+        DWORD dwFortressID = (DWORD)pRequest->GetRecord()->FortressID;
+        byValue = 1;
+        pAck->WriteBytes(&byValue, 1);
+        pAck->WriteBytes(&dwFortressID, 4);
+        pAck->WriteBytes(&byType, 1);
+    }
+    return pPC->SendMsgToPeer(pAck);
+}
+
+// sub_633910 (the job of the kind 7; packet in edx, NPC in ecx, player in edi, manager pushed):
+// the fortress ID and the request type. A guild asks to take part in the siege: outside the
+// request period 0x2814, no fortress 3, an NPC that is not the fortress's request NPC 0x283A,
+// no guild 0x280B, a guild that holds a fortress or this one 0x2811, a type that is not its
+// alliance state with the fortress 0x2812, not the master 0x2807, a guild level below 3
+// 0x280C, fewer than 7 members (the low byte of the count) 0x280D, for type 0 less gold than
+// the fortress's RequestFee 0x280F, a request already made 0x2810; else the request job
+// (PostRequestAdd; 2 when it fails). The error: {7, 2, WORD error}. eax: a leftover on success
+// (the dispatcher ignores it).
+int CSiegeFortressMgr::Sub633910(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC)
+{
+    DWORD dwFortressID;
+    BYTE byType;
+    *pMsg >> dwFortressID;
+    *pMsg >> byType;
+    if (!IsRequestPeriod())
+        return SiegeJob_SendError(pPC, 7, 0x2814);
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+        return SiegeJob_SendError(pPC, 7, 3);
+    std::string strName(pNPC->GetCodeName());
+    if (!GameReferenceData_IsFortressRequestNPC(GetSingleton_CGameReferenceData(), dwFortressID,
+                                                strName))
+    {
+        return SiegeJob_SendError(pPC, 7, 0x283A);
+    }
+    DWORD dwError;
+    CGuild* pGuild = pPC->m_pGuildMember;
+    if (!pGuild)
+        dwError = 0x280B;
+    else if (CGuild::HasFortress(pGuild))
+        dwError = 0x2811;
+    else if (pFortress->GetGuildID() == pGuild->GetID())
+        dwError = 0x2811;
+    else if ((DWORD)byType != (DWORD)pFortress->IsAllianceGuild(pGuild->GetID()))
+        dwError = 0x2812;
+    else if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        dwError = 0x2807;
+    else if (CGuild::GetLevelChecked(pGuild) < 3)
+        dwError = 0x280C;
+    else if ((BYTE)pGuild->m_mapMember.size() < 7)
+        dwError = 0x280D;
+    else
+    {
+        BOOL bGold = TRUE;
+        if (!byType)
+        {
+            const RefSiegeFortress* pRef = pFortress->GetRef();
+            if (!pRef)
+                BSAssertFail();
+            bGold = pPC->GetPCRecord()->RemainGold >= (__int64)(DWORD)pRef->RequestFee;
+        }
+        if (!bGold)
+            dwError = 0x280F;
+        else if (FindRequestOfGuild(pGuild->GetID()))
+            dwError = 0x2810;
+        else if (pFortress->PostRequestAdd(pGuild->GetID(), pPC, byType))
+            return 1;
+        else
+            dwError = 2;
+    }
+    return SiegeJob_SendError(pPC, 7, dwError);
+}
+
+// sub_633C40 (the job of the kind 8; NPC in ecx, player in edi; manager, packet pushed): the
+// fortress ID. The guild's request is withdrawn: outside the request period 0x2814, no fortress
+// 3, not the fortress's request NPC 0x283B, no guild 0x280B, not the master 0x2807, the
+// fortress's own guild 0x2811, no request 0x2813, a request for another fortress 3; else the
+// remove job (PostRequestRemove with the player's guild ID; 2 when it fails). The error: {8, 2,
+// WORD error}. eax: a leftover on success.
+int CSiegeFortressMgr::Sub633C40(CGObjPC* pPC, CMsg* pMsg, CGObjChar* pNPC)
+{
+    DWORD dwFortressID;
+    *pMsg >> dwFortressID;
+    if (!IsRequestPeriod())
+        return SiegeJob_SendError(pPC, 8, 0x2814);
+    CSiegeFortress* pFortress = FindFortress(dwFortressID);
+    if (!pFortress)
+        return SiegeJob_SendError(pPC, 8, 3);
+    std::string strName(pNPC->GetCodeName());
+    if (!GameReferenceData_IsFortressRequestNPC(GetSingleton_CGameReferenceData(), dwFortressID,
+                                                strName))
+    {
+        return SiegeJob_SendError(pPC, 8, 0x283B);
+    }
+    DWORD dwError;
+    CGuild* pGuild = pPC->m_pGuildMember;
+    if (!pGuild)
+    {
+        dwError = 0x280B;
+    }
+    else if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+    {
+        dwError = 0x2807;
+    }
+    else if (pFortress->GetGuildID() == pGuild->GetID())
+    {
+        dwError = 0x2811;
+    }
+    else
+    {
+        SiegeFortressRequest* pRequest = FindRequestOfGuild(pGuild->GetID());
+        if (!pRequest)
+        {
+            dwError = 0x2813;
+        }
+        else
+        {
+            // sub_627B80 folded: the FortressID of the request's record (asserted).
+            if (!pRequest->GetRecord())
+                BSAssertFail();
+            if ((DWORD)pRequest->GetRecord()->FortressID != pFortress->GetFortressID())
+                dwError = 3;
+            else if (pFortress->PostRequestRemove(pPC->GetGuildID(), pPC))
+                return 1;
+            else
+                dwError = 2;
+        }
+    }
+    return SiegeJob_SendError(pPC, 8, dwError);
+}
+
+// sub_633EC0 (the job of the kind 22; packet in eax, player in esi; manager, game ID pushed): the
+// fortress ID. A siege object of the player's guild is removed: no object or not a siege object
+// (slot 241) 0x282A, another guild's object 0x282C, a member (asserted) who is neither the
+// commander nor authority 4 0x282E, no fortress 3; else PostObjectRemove of the object's ID
+// (its result is returned). The error: {22, 2, WORD error} and the send's result.
+int CSiegeFortressMgr::Sub633EC0(CGObjPC* pPC, CMsg* pMsg, DWORD dwGameID)
+{
+    DWORD dwFortressID;
+    *pMsg >> dwFortressID;
+    DWORD dwError;
+    CGObjChar* pObj = CGame::FindObjectByID(dwGameID);
+    if (!pObj || !pObj->IsSiegeObject())
+    {
+        dwError = 0x282A;
+    }
+    else
+    {
+        CGObjSiegeObject* pSiegeObj = static_cast<CGObjSiegeObject*>(pObj);
+        DWORD dwOwnerGuildID = pSiegeObj->GetOwnerGuildID();
+        if (pPC->GetGuildID() != dwOwnerGuildID)
+        {
+            dwError = 0x282C;
+        }
+        else
+        {
+            CGuild* pGuild = pPC->m_pGuildMember;
+            CGuildMember* pMember = pGuild->FindMember((DWORD)pPC->GetID64());
+            if (!pMember)
+                BSAssertFail();
+            if (!pMember->IsSiegeCommander() && !pMember->IsSiegeAuthority4())
+            {
+                dwError = 0x282E;
+            }
+            else
+            {
+                CSiegeFortress* pFortress = FindFortress(dwFortressID);
+                if (pFortress)
+                    return pFortress->PostObjectRemove(pSiegeObj->GetSiegeObjectID(), pPC);
+                dwError = 3;
+            }
+        }
+    }
+    return SiegeJob_SendError(pPC, 22, dwError);
 }
 
 // sub_6341B0 (the job of the kind 10, 0xB05E; packet in eax, player in ebx, manager pushed): the

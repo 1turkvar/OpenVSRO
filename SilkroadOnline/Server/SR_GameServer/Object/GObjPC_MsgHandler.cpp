@@ -3948,7 +3948,7 @@ void CGObjPC::LeaveParty(int nMode)
     if (!m_pParty)
         return;
     GetSingleton_CPartyManager();
-    PartyManager_RemoveMember(GetJID(), m_pParty, nMode);
+    CPartyManager::RemoveMember(GetJID(), m_pParty, (BYTE)nMode);
     SetParty(NULL);
 }
 
@@ -4009,7 +4009,7 @@ void CGObjPC::OnPartyKickReq(CMsg* pMsg)
     if (dwJID == GetJID())
         return;
     GetSingleton_CPartyManager();
-    PartyManager_RemoveMember(dwJID, m_pParty, PARTY_LEAVE_KICKED);
+    CPartyManager::RemoveMember(dwJID, m_pParty, (BYTE)PARTY_LEAVE_KICKED);
 }
 
 void CGObjPC::OnPartyMatchingReqA(CMsg* pMsg)
@@ -4972,7 +4972,7 @@ void CGObjPC::OnGuildReqB103(CMsg* pMsg)
     DWORD dwValue;
     *pMsg >> dwValue;
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C6900(this, dwValue);
+    WORD wResult = CGuildManager::RequestB103(this, dwValue);
     if (wResult != 1)
         SendError(MSG_GUILD_B103_ACK, wResult);
 }
@@ -5081,7 +5081,7 @@ void CGObjPC::OnGuildReqB258(CMsg* pMsg)
 {
     DWORD dwValue = pMsg->ReadForwardOnly<DWORD>();
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C7880(dwValue, this);
+    WORD wResult = CGuildManager::RequestB258(dwValue, this);
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_GUILD_B258_ACK, wResult);
 }
@@ -5096,7 +5096,7 @@ void CGObjPC::OnGuildReqB259(CMsg* pMsg)
     }
     BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C7900(byValue, this);
+    WORD wResult = CGuildManager::RequestB259(byValue, this);
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_GUILD_B259_ACK, wResult);
 }
@@ -5106,7 +5106,7 @@ void CGObjPC::OnGuildReqB0FF(CMsg* pMsg)
     DWORD dwValue = pMsg->ReadForwardOnly<DWORD>();
     BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
     GetSingleton_CGuildManager();
-    WORD wResult = GuildManager_Sub5C7BB0(byValue, this, dwValue);
+    WORD wResult = CGuildManager::RequestB0FF(byValue, this, dwValue);
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_GUILD_B0FF_ACK, wResult);
 }
@@ -6421,7 +6421,7 @@ void CGObjPC::OnPartyCallMemberReq(CMsg* pMsg)
         return;
     }
     GetSingleton_CCallUserMgr();
-    if (!CallUserMgr_Sub5B9F70(this, dwJID))
+    if (!RequestUserRecall(dwJID))
     {
         SendRefused(this, pMsg, MSG_PARTY_CALL_MEMBER_ACK, CALL_ERROR_FAILED);
         return;

@@ -265,6 +265,58 @@ void CAlliance::WriteToMsg(CMsg* pMsg)
 // 0xD6A988
 CGuildWarManager* g_pGuildWarManager;
 
+// Inlined in sub_5B94A0: the singleton step (an existing g_pGuildWarManager asserts), the nine
+// bytes and the two DWORDs of both reputations zeroed, the three lists built (sub_5B95D0).
+CGuildWarManager::CGuildWarManager()
+{
+    for (int i = 0; i < 2; ++i)
+    {
+        for (int n = 0; n < 9; ++n)
+            m_aReputation[i].ab[n] = 0;
+        m_aReputation[i].dw0C = 0;
+        m_aReputation[i].dw10 = 0;
+    }
+}
+
+// 0xCE2E78: sub_5B94A0 is its dynamic initializer, sub_5B9740 registers the destructor
+// (sub_5B9850) with atexit.
+CGuildWarManager g_GuildWarManager;
+
+// sub_5B9880 (manager in eax, player pushed; CDataDrivenGameWorld::vf14, the world entry of a
+// temple): the player joins the end of the temple user list of his job. FALSE for a non-player
+// or job 0; &pPC->m_Trijob NULL is asserted (FALSE). A job above 3 leaves the list NULL and
+// crashes on it like RemoveTempleUser. TRUE.
+BOOL CGuildWarManager::AddTempleUser(CGObjPC* pPC)
+{
+    if (pPC->IsPC() != 1)
+        return FALSE;
+    PC_TRIJOB_BLOCK* pTrijob = &pPC->m_Trijob;
+    if (!pTrijob)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    GuildWarTempleUserList* pList = NULL;
+    switch (pTrijob->GetJobType())
+    {
+    case 0:
+        return FALSE;
+    case 1:
+        pList = &m_listMerchant;
+        break;
+    case 2:
+        pList = &m_listThief;
+        break;
+    case 3:
+        pList = &m_listHunter;
+        break;
+    default:
+        break;
+    }
+    pList->push_back(pPC);
+    return TRUE;
+}
+
 // sub_5B96E0: the lists go (sub_5B9640), then the singleton base clears g_pGuildWarManager.
 CGuildWarManager::~CGuildWarManager()
 {

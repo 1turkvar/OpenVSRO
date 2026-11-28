@@ -269,7 +269,7 @@ class CGuildCommon;
 
 class CGuildManager;
 
-class CManager_D6A98C;
+class CCallUserMgr;
 
 inline CGuildCommon* GObjPC_GetGuild(CGObjPC* pPC)                  // +0x1CBC
 {
@@ -375,9 +375,7 @@ int GObjChar_Slot270(CGObj* pObj);
 
 // CGObjChar slot 405 (+0x654): GObjChar_Slot405 (GSkillObject.h).
 
-// sub_59B840 (skill ID in edi, the rest pushed; GS63): the skill from the block +0xA30 on the
-// target; FALSE when it cannot be used.
-BOOL GObjChar_UseSiegeSkill(int nSkillID, BYTE* pBlockA30, DWORD dwTargetID);
+// sub_59B840: CGCharSkillBlock::UseSkillOnTarget (ZoeZoeRnd.h).
 
 // ---------------------------------------------------------------------------------------------
 // The checks of the data stream items, for sub_49F590 (GS24).

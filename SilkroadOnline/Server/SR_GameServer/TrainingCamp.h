@@ -93,6 +93,13 @@ public:
     // found). "m_pTrainingCampData is NULL!!" without a record (al: the log result). al: the rank
     // when the loop stops at it, else the low byte of the table address (0x18).
     BYTE EngageHonorBuffs(CGObjPC* pPC);
+    // sub_5DD8B0 (camp in edi; was TrainingCamp_5DD8B0; chunk 107): the online leader loses the
+    // honor buffs (CancelHonorBuffs) and gets those of the camp's rank (EngageHonorBuffs);
+    // nothing without a record, a leader record, its member or its player.
+    void RefreshLeaderHonorBuffs();
+    // sub_5DD830 (camp in eax, rank pushed; chunk 107): a new honor rank into the record (dirty
+    // group 2), RefreshLeaderHonorBuffs, 0x3C80 {12, rank} to the local members.
+    void SetHonorRank(BYTE byRank);
     // sub_5DE080 (record in ebx; camp, buffs pushed; sub_5E0790, sub_5E0A30): slot 3 (AddMember,
     // status 1, no player), then 0x3C80 {2, the member, the player's name (GetCharName when its
     // job state is 4, else GetNickName; empty when offline)} to the local members except the new
@@ -214,6 +221,9 @@ typedef std::map<DWORD, CTrainingCampCommon*> TrainingCampCharMap;
 class CTrainingCampManager : public CTrainingCampMgrCommon
 {
 public:
+    // Inlined in sub_5DE900 (chunk 107): the base, the singleton step (g_pTrainingCampManager),
+    // the vftable, the maps +0x14 / +0x20 and m_pBoardMsg NULL.
+    CTrainingCampManager();
     virtual ~CTrainingCampManager();                                        // 0 (0x5DE9B0)
     virtual BOOL Load();                                                    // 1 (0x5DEAA0)
     virtual void Clear();                                                   // 2 (0x5DEC40)
@@ -313,6 +323,25 @@ public:
     // sub_5DF9B0 (job in eax, manager in ecx): by the query type (0 .. 4, 7, 16 .. 19; others
     // assert).
     void OnJobResult(trs_sm_trainingcampjob* pJob);                         // 0x5DF9B0
+    // sub_5E0FA0 (error in ax, job in ecx; was TrainingCampManager_OnTrsFailed; chunk 107): the
+    // failed camp transaction (0x3080 type 9, 0xBC80 types 0 .. 4, 7, 16 .. 19); others assert.
+    static void OnTrsFailed(trs_wait_response* pJob, WORD wError);          // 0x5E0FA0
+    // sub_5E1140 (error in eax, job in ebx; query type 0): 0xB470 and the char log 105 for an
+    // online requester, else the char log 105 of the CharID +34.
+    static void SendCreateFailed(trs_wait_response* pJob, WORD wError);     // 0x5E1140
+    // sub_5E1390 (job in esi; manager, result pushed; was TrainingCampManager_OnQueryDone):
+    // the job type 21 asserted; OnQueryCompleted, else LogUpdateFailure.
+    void OnQueryDone(AQ_TrainingCampQuery* pJob, BOOL bSucceeded);          // 0x5E1390
+    // sub_5E16A0 (job in eax, manager in ecx): kind 0 UpdateHonorRanks and the ranking packet
+    // m_pBoardMsg; kinds 1 / 2 the char log 114 / 115 (not for buff type 10).
+    void OnQueryCompleted(AQ_TrainingCampQuery* pJob);                      // 0x5E16A0
+    // sub_5E1410 (__stdcall manager, rank records): the honor ranks of the records go to their
+    // camps (CTrainingCamp::SetHonorRank); the ranked camps without a record get rank 5.
+    void UpdateHonorRanks(CDBRecordList* pList);                            // 0x5E1410
+    // sub_5E1E50 (player in esi; manager, kind, value, donor, out pushed; was
+    // TrainingCampManager_Sub5E1E50): UpdateExpBuff for the player's CharID; 0 without one.
+    int UpdateExpBuffOfPC(CGObjPC* pPC, int nKind, int nValue, DWORD dwDonorCharID,
+                          DWORD* pnRemain);                                 // 0x5E1E50
     // sub_5DFCC0 (__stdcall manager, job; type 0, the camp created): the requester pays (the
     // char log 104 "Gold: %I64d ==> %I64d"), 0xB470 {1, the new camp (slot 4, mask 0xFF; the
     // camp of Param2 asserted)} and the camp takes the player; without the player the char log
@@ -445,6 +474,9 @@ C_ASSERT(FIELD_OFFSET(CTrainingCampManager, m_mapCampByChar) == 0x20);
 
 C_ASSERT(FIELD_OFFSET(CTrainingCampManager, m_pBoardMsg) == 0x2C);
 
+// 0xD01154: the static object (dynamic initializer sub_5DE900).
+extern CTrainingCampManager g_TrainingCampManager;
+
 // Messenger.h: the game server's messenger data (the friends and memos of a character; manager
 // 0xD6A998, GetSingleton_CMessengerMgr). The classes mirror SR_ShardManager's (SR_ShardManager\
 // Messenger.h) with the player instead of the user; the memo carries one more DWORD. The pools
@@ -466,7 +498,7 @@ public:
         m_nState = 1;
     }
 
-    // Friend::vf00 (0x5DB0E0) Provided by chunk 46
+    // Friend::vf00 (0x5DB0E0, chunk 107; TrainingCamp.cpp)
     virtual void Release();                                         // 0
 
     // sub_5DB080 (the same body as CGuildMember::Alloc, another pool): a friend from the pool,
@@ -578,7 +610,8 @@ public:
         m_byChoice = 0xFF;
     }
 
-    // CVoteResult::vf00 (0x5E76A0) Provided by chunk 46
+    // CVoteResult::vf00 (0x5E76A0, chunk 107; Vote.cpp): a ballot in use is cleared (vote ID,
+    // CharID 0, choice 0xFF) and goes back to the pool; else logged "CVoteResult" and asserted.
     virtual void Release();                                                 // 0
     // sub_5E7670 (pointer in esi; CVote::ClearResults, CVote::OnBallot): a ballot in use is
     // cleared (vote ID, CharID 0, choice 0xFF) and goes back to the pool; the pointer becomes

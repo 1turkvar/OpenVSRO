@@ -60,6 +60,10 @@ public:
     // the first fortress whose record names the guild: TempGuildID while it is set, else
     // GuildID (the record asserted after it was read). NULL without one.
     CSiegeFortress* FindFortressOfGuild(DWORD dwGuildID);              // 0x5C32D0
+    // sub_5C3380 (manager in eax, guild ID in ebx; the jobs of the kinds 6 / 7 / 8): the request
+    // of the guild at the first fortress that has one (CSiegeFortress::FindRequest; a NULL
+    // fortress asserted), NULL without one.
+    SiegeFortressRequest* FindRequestOfGuild(DWORD dwGuildID);         // 0x5C3380
 
     // sub_62EB50 / sub_62EB80 / sub_62EBB0 (the manager is only asserted by the callers): the
     // shard information's siege flags (+0x25 the siege runs, +0x24 the request period, +0x26

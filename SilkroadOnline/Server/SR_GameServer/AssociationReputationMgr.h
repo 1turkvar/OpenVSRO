@@ -42,6 +42,9 @@ public:
     // leaves the temple user list of his job (by the game ID); TRUE when he was in it. FALSE for
     // a non-player or job 0; &pPC->m_Trijob NULL is asserted (FALSE).
     BOOL RemoveTempleUser(CGObjPC* pPC);
+    // sub_5B9880 (manager in eax, player pushed; CDataDrivenGameWorld::vf14): the player joins
+    // the end of the temple user list of his job; FALSE for a non-player or job 0.
+    BOOL AddTempleUser(CGObjPC* pPC);
 
 public:
     ASSOCIATION_REPUTATION  m_aReputation[2];   // +04 / +18
@@ -54,3 +57,6 @@ C_ASSERT(FIELD_OFFSET(CGuildWarManager, m_aReputation) == 0x04);
 C_ASSERT(FIELD_OFFSET(CGuildWarManager, m_listMerchant) == 0x2C);
 C_ASSERT(FIELD_OFFSET(CGuildWarManager, m_listThief) == 0x44);
 C_ASSERT(sizeof(CGuildWarManager) == 0x50);
+
+// 0xCE2E78: the static object (dynamic initializer sub_5B94A0).
+extern CGuildWarManager g_GuildWarManager;

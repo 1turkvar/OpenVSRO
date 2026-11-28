@@ -548,6 +548,133 @@ BOOL CMessengerMgr::OnGroupMemoResult(CMsg* pMsg, trs_sm_messengerjob* pJob)
     return pPC->SendMsgToPeer(pAck);
 }
 
+// sub_5D82F0 (job in eax, manager in ecx, packet pushed; trs_sm_messengerjob::OnSuccess, was
+// Manager_D6A998_OnJobResult): query type 2 (remove friend): the requester (asserted online;
+// his messenger asserted to be the manager's) loses the friend m_dwParam1 and gets 0xB304 {1,
+// the CharID}; 3 (memo): 0xB309 {1}; 7: OnGroupMemoResult. Another type, or no requester or
+// messenger, asserts. eax: the send's result or the assert's (the caller ignores it).
+void CMessengerMgr::OnJobResult(trs_sm_messengerjob* pJob, CMsg* pMsg)
+{
+    switch (pJob->m_byQueryType)
+    {
+    case 2:
+    {
+        CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+        if (pPC)
+        {
+            CMessenger* pMessenger = pPC->m_pMessenger;
+            if (!pMessenger || pMessenger != FindMessenger(pPC->GetJID(), 0))
+                BSAssertFail();
+            if (pMessenger)
+            {
+                pMessenger->RemoveFriend(pJob->m_dwParam1);
+                CMsg* pAck = pPC->AllocMsgForPeer(MSG_MESSENGER_ADD_FRIEND_ACK);
+                BYTE byResult = 1;
+                pAck->WriteBytes(&byResult, 1);
+                pAck->WriteBytes(&pJob->m_dwParam1, 4);
+                pPC->SendMsgToPeer(pAck);
+                return;
+            }
+        }
+        BSAssertFail();
+        return;
+    }
+    case 3:
+    {
+        CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+        if (!pPC)
+        {
+            BSAssertFail();
+            return;
+        }
+        CMessenger* pMessenger = pPC->m_pMessenger;
+        if (!pMessenger || pMessenger != FindMessenger(pPC->GetJID(), 0))
+            BSAssertFail();
+        if (!pMessenger)
+        {
+            BSAssertFail();
+            return;
+        }
+        CMsg* pAck = pPC->AllocMsgForPeer(MSG_MESSENGER_SEND_MEMO_ACK);
+        BYTE byResult = 1;
+        pAck->WriteBytes(&byResult, 1);
+        pPC->SendMsgToPeer(pAck);
+        return;
+    }
+    case 7:
+        OnGroupMemoResult(pMsg, pJob);
+        return;
+    default:
+        BSAssertFail();
+        return;
+    }
+}
+
+// sub_5D6BC0 (messenger in eax, packet pushed; sub_5D7820): the memo count (BYTE), then every
+// memo (Memo::WriteToMsg), through checked vector iterators. eax: the vector end (ignored).
+void CMessenger::WriteMemoList(CMsg* pMsg)
+{
+    BYTE byCount = (BYTE)m_vecMemo.size();
+    pMsg->WriteBytes(&byCount, 1);
+    for (std::vector<Memo*>::iterator it = m_vecMemo.begin(); it != m_vecMemo.end(); ++it)
+        (*it)->WriteToMsg(pMsg);
+}
+
+// sub_5D7820 (player in esi; the memo list request 0x730B, no caller ported yet): 2 (asserted)
+// without a player, 0x6407 without a messenger; else 0xB30B {1, WriteMemoList} and 1.
+WORD CMessengerMgr::SendMemoList(CGObjPC* pPC)
+{
+    if (!pPC)
+    {
+        BSAssertFail();
+        return 2;
+    }
+    CMessenger* pMessenger = pPC->m_pMessenger;
+    if (!pMessenger)
+        return 0x6407;
+    CMsg* pAck = pPC->AllocMsgForPeer(0xB30B);
+    BYTE byResult = 1;
+    pAck->WriteBytes(&byResult, 1);
+    pMessenger->WriteMemoList(pAck);
+    pPC->SendMsgToPeer(pAck);
+    return 1;
+}
+
+// sub_5D7580 (__thiscall player, manager pushed; CGObjPC's logout, was
+// GObjPC_MessengerSub5D7580): the messenger of the player's JID leaves the map, is cleared and
+// goes back to its pool. eax: a leftover (the caller ignores it).
+void CMessengerMgr::Logout(CGObjPC* pPC)
+{
+    CMessenger* pMessenger = FindMessenger(pPC->GetJID(), 1);
+    if (!pMessenger)
+        return;
+    pMessenger->Clear();
+    CMessenger::FreePtr(pMessenger);
+}
+
+// 0xD6A998
+CMessengerMgr* g_pMessengerMgr;
+
+// Inlined in sub_5D72C0 (the dynamic initializer of 0xCF707C): the singleton step (an existing
+// g_pMessengerMgr asserts), the vftable and the map (sub_5D8D10).
+CMessengerMgr::CMessengerMgr()
+{
+    if (g_pMessengerMgr)
+        BSAssertFail();
+    g_pMessengerMgr = this;
+}
+
+// sub_5D73B0 (deleting destructor vf00): the vftable, the map (sub_5D7360), then
+// g_pMessengerMgr 0.
+CMessengerMgr::~CMessengerMgr()
+{
+    m_mapMessenger.clear();
+    g_pMessengerMgr = NULL;
+}
+
+// 0xCF707C
+CMessengerMgr g_MessengerMgr;
+
 // sub_5D8640
 BOOL CMessengerMgr::SendFailB304(trs_wait_response* pJob, WORD wError)
 {

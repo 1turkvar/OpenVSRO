@@ -276,7 +276,8 @@ public:
 
     typedef std::map<CGObj*, FLAG_ENTRY> FlagMap;
 
-    CBattleArenaInfoFlag();                                                 // 0x664030
+    // CBattleArenaInfoFlag::ctor (0x664030, chunk 107)
+    CBattleArenaInfoFlag();
     // 0x664150 (deleting destructor vf00 0x6640E0): the list, the carrier map and the flag map,
     // then the base.
     virtual ~CBattleArenaInfoFlag();                                        // 0
@@ -346,6 +347,13 @@ public:
     // sub_665810 (arena in eax, player in ebx): the capture of the player ends, his lock is
     // cleared and he stops. The callers ignore eax.
     void CancelCapture(CGObj* pPC);
+    // sub_6656A0 (player in eax, arena pushed; slots 4 / 5 / 7): a carrier drops his flag (a
+    // flag object at his place joins m_listDropped, the JID leaves the carrier map, the members
+    // get 0x34D2 {0xFF, 0x83}).
+    void DropFlag(CGObj* pPC);
+    // sub_665510 (__stdcall; slot 4): the gone carriers leave the map, the ones who carried the
+    // flag for more than 60 seconds drop it and their capture ends.
+    void DropExpiredFlags();
 
 public:
     const RefSkill*         m_pFlagSkill;   // +60 SKILL_BATTLE_ARENA_FLAG_GET_01 (not initialised)

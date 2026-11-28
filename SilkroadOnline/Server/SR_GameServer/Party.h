@@ -88,6 +88,10 @@ public:
     // s_Pool.
     virtual void Release();                                                 // 0
 
+    // sub_5BAA60 (inlined in the pool's sub_5C1DD0; chunk 107): type, master JID and ID 0, the
+    // lists and the share map built, then type, master JID, ID and both levels 0 (the in-use
+    // byte is left to the pool).
+    CParty();
     // CParty::dtor (0x5BAB00; the pool's blocks): ResetForPool, then the members.
     ~CParty();
 
@@ -284,6 +288,8 @@ typedef stdext::hash_map<DWORD, CParty*> PartyHashMap;      // party ID -> party
 class CPartyManager : public CGameSingletonT<CPartyManager, &g_pPartyManager>
 {
 public:
+    // Inlined in sub_5BDE00 (chunk 107): the singleton step, the hash map (sub_5C0390).
+    CPartyManager() {}
     // CPartyManager::vf00 (0x5BDE80): the scalar deleting destructor of sub_5BDEF0 (the hash
     // map, sub_5BDEA0, then the singleton pointer).
     virtual ~CPartyManager();                                               // 0
@@ -444,6 +450,15 @@ public:
     // sub_5BE490 (__cdecl party, JID, reason; sub_5BE1A0): 0x3864 {3, party ID, JID, reason}
     // to the shard manager. eax: the send result.
     static int SendLeaveRequest(CParty* pParty, DWORD dwJID, BYTE byReason);
+    // sub_5BE1A0 (JID in ebx; party, mode pushed; CGObjPC::LeaveParty / the kick, was
+    // PartyManager_RemoveMember; chunk 107): the member leaves the party: mode 1 clears his last
+    // dungeon key, modes 2 / 4 tell the shard manager (SendLeaveRequest); then the shares
+    // (CParty::RemoveMemberFromShares) and slot 10 of his game world (kind 1, the player).
+    static void RemoveMember(DWORD dwJID, CParty* pParty, BYTE byMode);
+    // sub_5BEAC0 (job in eax, error in ecx; was PartyManager_OnTrsFailed; chunk 107): the failed
+    // party transaction: 0x3080 with type 2 / 3, 0xB866 with type 0 / 2 / 10 .. 13 (the
+    // Send*Failed / SendJobError* answers); anything else asserts.
+    static void OnTrsFailed(trs_wait_response* pJob, WORD wError);
     // sub_5BE4F0 (kind in cl, requester in edx; question, target pushed): a trs_sm_partyjob of
     // the kind (0 create: the two members filled from the players into +38 / +3C; 2 join: the
     // party ID of the question; others assert) with both JIDs and the question's +34, started
@@ -454,6 +469,9 @@ public:
 };
 
 C_ASSERT(FIELD_OFFSET(CPartyManager, m_hashParty) == 0x04);
+
+// 0xCE2ECC: the static object (dynamic initializer sub_5BDE00).
+extern CPartyManager g_PartyManager;
 
 class CGObjPC;
 

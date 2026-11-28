@@ -367,15 +367,13 @@ CMsg* Transaction_NewMsg7C00(DWORD dwID, WORD wValue);
 // (sPartyMember::FillFromPC, Party.h).
 class CParty;
 
-// sub_5BEAC0 (job in eax, error in ecx): the failed party transaction.
-void PartyManager_OnTrsFailed(CPartyManager* pMgr, transaction* pJob, WORD wError);
+// sub_5BEAC0: CPartyManager::OnTrsFailed (Party.h).
 
 // sub_5BE350: CPartyManager::OnWaitResponse (Party.h).
 
 // sub_5BE680: CPartyManager::OnJobResult (Party.h).
 
-// sub_5CC8D0 (job in ecx, error in eax)
-void GuildManager_OnTrsFailed(CGuildManager* pMgr, transaction* pJob, WORD wError);
+// sub_5CC8D0: CGuildManager::OnTrsFailed (Guild.h).
 
 // sub_5C8510: CGuildManager::OnWaitResponse (Guild.h).
 
@@ -390,18 +388,15 @@ struct GUILD_JOB_PAIR
 
 typedef std::vector<GUILD_JOB_PAIR> GuildJobPairVector;
 
-// sub_5E0FA0 (job in ecx, error in ax)
-void TrainingCampManager_OnTrsFailed(CTrainingCampManager* pMgr, transaction* pJob, WORD wError);
+// sub_5E0FA0: CTrainingCampManager::OnTrsFailed (TrainingCamp.h).
 
 // sub_5DF910: CTrainingCampManager::OnWaitResponse (TrainingCamp.h).
 
 // sub_5DF9B0: CTrainingCampManager::OnJobResult (TrainingCamp.h).
 
-// sub_5DD8B0 (camp in edi): after the resurrection of a camp leader.
-void TrainingCamp_5DD8B0(CTrainingCampCommon* pCamp);
+// sub_5DD8B0: CTrainingCamp::RefreshLeaderHonorBuffs (TrainingCamp.h).
 
-// sub_5D82F0 (job in eax, manager in ecx, packet pushed)
-void Manager_D6A998_OnJobResult(CMessengerMgr* pMgr, trs_sm_messengerjob* pJob, CMsg* pMsg);
+// sub_5D82F0: CMessengerMgr::OnJobResult (MessengerMgr.h).
 
 // sub_5F8510 (job in esi)
 // CGameWorldMgr::OnTrsFailed: GameWorldMgr.h.

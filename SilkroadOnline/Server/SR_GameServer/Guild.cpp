@@ -4232,3 +4232,328 @@ void CGuildCommon::Clear()
         m_pRecord = NULL;
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 107: the guild manager object, the last guild requests and the failed guild jobs
+
+// 0xD6A994
+CGuildManager* g_pGuildManager;
+
+// Inlined in sub_5C5B90 (the dynamic initializer of 0xCF6F68): the base (sub_5D15C0), the
+// singleton step (an existing g_pGuildManager asserts), the vftable and the name map
+// (sub_5CDAA0).
+CGuildManager::CGuildManager()
+{
+    if (g_pGuildManager)
+        BSAssertFail();
+    g_pGuildManager = this;
+}
+
+// 0xCF6F68
+CGuildManager g_GuildManager;
+
+// sub_5C5760 (guild in esi; CGObjPC's siege world mask, the guild requests): while a siege runs
+// (the siege manager asserted) TRUE for a guild that holds a fortress or has a request at one.
+BOOL CGuild::IsInSiege(CGuildCommon* pGuild)
+{
+    CSiegeFortressMgr* pSiegeMgr = GetSingleton_CSiegeFortressMgr();
+    if (!pSiegeMgr->IsSiegeRunning())
+        return FALSE;
+    if (HasFortress(pGuild))
+        return TRUE;
+    return GetSingleton_CSiegeFortressMgr()->FindRequestOfGuild(pGuild->GetID()) != NULL;
+}
+
+// sub_5D0FF0 (guild in eax; sub_5C7900): the guild has two of the five mercenary attributes
+// (bits 0 .. 4 of MercenaryAttr); more than two asserts (and count).
+BOOL CGuild::HasTwoMercenaryAttrs(CGuildCommon* pGuild)
+{
+    BYTE byAttr = pGuild->m_pRecord->MercenaryAttr;
+    int nCount = (byAttr & 1) != 0;
+    if (byAttr & 2)
+        ++nCount;
+    if (byAttr & 4)
+        ++nCount;
+    if (byAttr & 8)
+        ++nCount;
+    if (byAttr & 0x10)
+        ++nCount;
+    if (nCount > 2)
+        BSAssertFail();
+    return nCount >= 2;
+}
+
+// sub_5C6900 (player in edi, CharID pushed; 0xB103): 2 without a player, 3 for the player's
+// own CharID (the 64-bit ID), 0x4C0D without a guild, 0x4C1E with a master vote running or
+// when the player is not the master, 0x4C5D while the guild is in a siege, 0x4C55 while the
+// player holds the entry kind 2 / 4, 0x4C1D for a CharID that is no member; else query type 19
+// with the CharID.
+WORD CGuildManager::RequestB103(CGObjPC* pPC, DWORD dwCharID)
+{
+    if (!pPC)
+        return 2;
+    if (pPC->GetID64() == (__int64)dwCharID)
+        return 3;
+    CGuildCommon* pGuild = pPC->Guild();
+    if (!pGuild)
+        return 0x4C0D;
+    if (pGuild->HasMasterCandidate(0) == 1)
+        return 0x4C1E;
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        return 0x4C1E;
+    if (CGuild::IsInSiege(pGuild))
+        return 0x4C5D;
+    if (GObjChar_HasEntry(pPC, 2, 4) == 1)
+        return 0x4C55;
+    if (!pGuild->FindMember(dwCharID))
+        return 0x4C1D;
+    return SendGuildJobReq(dwCharID, NULL, pPC, 19, 0) ? 1 : 2;
+}
+
+// sub_5C7880 (amount in edi, player in esi; 0xB258): skill points for the guild: 2 for no
+// amount or no player, 0x4C07 for a player who is not alive, 0x4C0D without a guild, 2 above
+// guild level 5, 0x4C32 for more than the player's remaining skill points; else query type 42
+// with the player's CharID and the amount.
+WORD CGuildManager::RequestB258(DWORD dwAmount, CGObjPC* pPC)
+{
+    if (!dwAmount || !pPC)
+        return 2;
+    if (pPC->GetLifeState() != 1)
+        return 0x4C07;
+    CGuildCommon* pGuild = pPC->Guild();
+    if (!pGuild)
+        return 0x4C0D;
+    if (CGuild::GetLevelChecked(pGuild) > 5)
+        return 2;
+    if (dwAmount > (DWORD)pPC->GetRemainSkillPoint())
+        return 0x4C32;
+    return SendGuildJobReq((DWORD)pPC->GetID64(), NULL, pPC, 42, dwAmount) ? 1 : 2;
+}
+
+// sub_5C7900 (attribute in bl, player in esi; 0xB259): the mercenary attribute of the guild:
+// 0x4C0D without a guild, 0x4C52 below guild level 4, 0x4C1E when the player is not the
+// master, 0x4C0C with less gold or 0x4C32 with fewer gathered GP than the attribute costs
+// (GetMercenaryAttrCost), 2 for the attribute the guild has; a new bit: 0x4C54 when the bits
+// overlap, 2 with two attributes already. Else query type 43 with the CharID, the old
+// attributes and the new one.
+WORD CGuildManager::RequestB259(BYTE byAttr, CGObjPC* pPC)
+{
+    CGuildCommon* pGuild = pPC->Guild();
+    if (!pGuild)
+        return 0x4C0D;
+    if (CGuild::GetLevelChecked(pGuild) < 4)
+        return 0x4C52;
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        return 0x4C1E;
+    DWORD dwGP;
+    DWORD dwGold;
+    CGuild::GetMercenaryAttrCost(&dwGP, byAttr, &dwGold);
+    if (pPC->GetPCRecord()->RemainGold < (__int64)dwGold)
+        return 0x4C0C;
+    if ((DWORD)pGuild->m_pRecord->GatheredSP < dwGP)
+        return 0x4C32;
+    BYTE byCur = pGuild->m_pRecord->MercenaryAttr;
+    if (byCur == byAttr)
+        return 2;
+    if (byAttr)
+    {
+        if (byCur & byAttr)
+            return 0x4C54;
+        if (CGuild::HasTwoMercenaryAttrs(pGuild) || byCur == (BYTE)(byAttr | byCur))
+            return 2;
+    }
+    BYTE byOld = pGuild->m_pRecord->MercenaryAttr;
+    return SendGuildJobReq((DWORD)pPC->GetID64(), (void*)(DWORD_PTR)byOld, pPC, 43, byAttr)
+               ? 1 : 2;
+}
+
+// sub_5C7BB0 (authority in bl; player, CharID pushed; 0xB0FF): the siege authority of a
+// member: 0x4C0D without a guild, 0x4C1E when the player is not the master, 0x4C5D while the
+// guild is in a siege, 3 for an unknown member (0xFF). A new authority: 0x4C5A when the member
+// has one, 0x4C58 for 1 (the commander), 0x4C5B for one other than 2 / 32 without a fortress,
+// 0x4C59 when the guild has the limit (1; 2: 4, 32: 10) of it. Authority 0 (taken away):
+// 0x4C58 from the commander, 0x4C5C from a member without one. Else query type 46.
+WORD CGuildManager::RequestB0FF(BYTE byAuthority, CGObjPC* pPC, DWORD dwCharID)
+{
+    CGuildCommon* pGuild = pPC->Guild();
+    if (!pGuild)
+        return 0x4C0D;
+    if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
+        return 0x4C1E;
+    if (CGuild::IsInSiege(pGuild))
+        return 0x4C5D;
+    BYTE byCur = pGuild->GetMemberSiegeAuthority(dwCharID);
+    if (byCur == 0xFF)
+        return 3;
+    if (byAuthority)
+    {
+        if (byCur)
+            return 0x4C5A;
+        if (byAuthority == 1)
+            return 0x4C58;
+        if (byAuthority != 2 && byAuthority != 32 && !CGuild::HasFortress(pGuild))
+            return 0x4C5B;
+        DWORD dwLimit = 1;
+        if (byAuthority == 2)
+            dwLimit = 4;
+        else if (byAuthority == 32)
+            dwLimit = 10;
+        if (pGuild->CountMembersWithSiegeAuthority(byAuthority) >= dwLimit)
+            return 0x4C59;
+    }
+    else
+    {
+        if (byCur == 1)
+            return 0x4C58;
+        if (!byCur)
+            return 0x4C5C;
+    }
+    return SendGuildJobReq(dwCharID, NULL, pPC, 46, byAuthority) ? 1 : 2;
+}
+
+// sub_5CCB50 (error in eax, job in ebx; query type 0): the failed guild creation: 0xB0F0 with
+// the error to the requester (+2C, a JID) when he is online, then the char log 62 (the error)
+// of the player or, when he is gone, of the CharID +34.
+void CGuildManager::SendCreateFailed(trs_wait_response* pJob, WORD wError)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    SendErrorIfOnline(pPC, 0xB0F0, wError);
+    if (pPC)
+        GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 62, wError, 0);
+    else
+        GetSingleton_CLogBuilder()->LogCharByID(NULL, pJob->m_dwParam1, 62, wError, 0);
+}
+
+// sub_5CCE50 (job in ecx, error pushed; query type 36): 0xB250 {2, error} to the requester when
+// he is online; with 0x4C48 (the guild is locked) also the CharName of the member who holds
+// the lock of the guild +24 (empty without the guild or the lock). eax: the send's result, or
+// NULL without the player.
+void CGuildManager::SendB250Failure(trs_wait_response* pJob, WORD wError)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(pJob->m_dwRequester);
+    if (!pPC)
+        return;
+    CMsg* pMsg = pPC->AllocMsgForPeer(0xB250);
+    BYTE byResult = 2;
+    pMsg->WriteBytes(&byResult, 1);
+    pMsg->WriteBytes(&wError, 2);
+    if (wError == 0x4C48)
+    {
+        std::string strName;
+        CGuildCommon* pGuild = GetSingleton_CGuildManager()->FindGuild(pJob->m_dwSubjectID);
+        if (pGuild && pGuild->m_pLockMember)
+            strName.assign(pGuild->m_pLockMember->m_pRecord->CharName, 0, std::string::npos);
+        *pMsg << strName.c_str();
+    }
+    pPC->SendMsgToPeer(pMsg);
+}
+
+// sub_5CC8D0 (error in ax, job in ecx; trs_wait_response::Fail with query types 5 / 6 / 10,
+// trs_sm_guildjob's timeout / failure; was GuildManager_OnTrsFailed): the failed guild
+// transaction answers the requester by its opcode and query type. 0x3080 (the questions): 5
+// SendJoinFailed kind 0, 6 0xB0FB, 10 0xB110. 0xB8F7 (the shard manager's guild jobs): see
+// the cases. Any other pair asserts.
+void CGuildManager::OnTrsFailed(trs_wait_response* pJob, WORD wError)
+{
+    if (pJob->m_wOpcode == 0x3080)
+    {
+        switch (pJob->m_byQueryType)
+        {
+        case 5:
+            SendJoinFailed(0, pJob, wError);
+            break;
+        case 6:
+            WaitResponse_SendError<0xB0FB>(pJob, wError);
+            break;
+        case 10:
+            WaitResponse_SendError<0xB110>(pJob, wError);
+            break;
+        default:
+            BSAssertFail();
+            break;
+        }
+        return;
+    }
+    if (pJob->m_wOpcode != 0xB8F7)
+    {
+        BSAssertFail();
+        return;
+    }
+    switch (pJob->m_byQueryType)
+    {
+    case 0:
+        SendCreateFailed(pJob, wError);
+        break;
+    case 1:
+        WaitResponse_SendError<0xB0F1>(pJob, wError);
+        break;
+    case 2:
+        SendJoinFailed(1, pJob, wError);
+        break;
+    case 3:
+        WaitResponse_SendErrorByParam2<0xB0F2, 0xB0F4>(pJob, wError);
+        break;
+    case 9:
+        WaitResponse_SendError<0xB0FA>(pJob, wError);
+        break;
+    case 10:
+        WaitResponse_SendError<0xB0F9>(pJob, wError);
+        break;
+    case 11:
+        WaitResponse_SendError<0xB0FB>(pJob, wError);
+        break;
+    case 16:
+        WaitResponse_SendError<0xB0FC>(pJob, wError);
+        break;
+    case 17:
+        WaitResponse_SendError<0xB0FD>(pJob, wError);
+        break;
+    case 19:
+        WaitResponse_SendError<0xB103>(pJob, wError);
+        break;
+    case 20:
+        WaitResponse_SendError<0xB104>(pJob, wError);
+        break;
+    case 30:
+        WaitResponse_SendError<0xB113>(pJob, wError);
+        break;
+    case 33:
+        WaitResponse_SendError<0xB115>(pJob, wError);
+        break;
+    case 36:
+        SendB250Failure(pJob, wError);
+        break;
+    case 37:
+        WaitResponse_SendFailure<0xB256>(pJob, wError);
+        break;
+    case 38:
+        LogGuildCrestRegisterFailed(pJob);
+        break;
+    case 39:
+        LogGuildCrestUnregisterFailed(pJob);
+        break;
+    case 40:
+        LogCrestRegisterFailed(pJob);
+        break;
+    case 41:
+        LogCrestUnregisterFailed(pJob);
+        break;
+    case 42:
+        WaitResponse_SendFailure<0xB258>(pJob, wError);
+        break;
+    case 43:
+        WaitResponse_SendFailure<0xB259>(pJob, wError);
+        break;
+    case 44:
+        break;
+    case 46:
+        WaitResponse_SendFailure<0xB0FF>(pJob, wError);
+        break;
+    case 50:
+        WaitResponse_SendError<0xB110>(pJob, wError);
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+}

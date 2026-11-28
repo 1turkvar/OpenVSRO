@@ -33,6 +33,51 @@ const BYTE SM_VOTE_BALLOT           = 2;
 CChunkAllocatorST<CVote> CVote::s_Pool(NULL, 0, 500, "CVote");
 CChunkAllocatorST<CVoteResult> CVoteResult::s_Pool(NULL, 0, 500, "CVoteResult");
 
+// CVoteResult::vf00 (0x5E76A0): the Free is a tail jump; eax is not read by the callers.
+void CVoteResult::Release()
+{
+    if (m_bInUse)
+    {
+        m_bInUse = 0;
+        m_dwVoteID = 0;
+        m_dwCharID = 0;
+        m_byChoice = 0xFF;
+        s_Pool.Free(this);
+    }
+    else
+    {
+        LogPrintf(0x2000000, "why do you about to delete already deleted !!! [%s]", "CVoteResult");
+        BSAssertFail();
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// CVoteManager: the object (chunk 107)
+
+// 0xD6A9A0
+CVoteManager* g_pVoteManager;
+
+// 0xC8257C
+DWORD CVoteManager::s_dwC8257C;
+
+CVoteManager::CVoteManager()
+{
+    if (g_pVoteManager)
+        BSAssertFail();
+    g_pVoteManager = this;
+    s_dwC8257C = 0;
+}
+
+// sub_5E7DC0: the map is destroyed before the pointer is cleared.
+CVoteManager::~CVoteManager()
+{
+    m_mapVote.clear();
+    g_pVoteManager = NULL;
+}
+
+// 0xD01304
+CVoteManager g_VoteManager;
+
 // ---------------------------------------------------------------------------------------------
 // CVote
 

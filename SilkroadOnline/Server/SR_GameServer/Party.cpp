@@ -1,8 +1,10 @@
 #include "SR_GameServer/Party.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include <algorithm>
+#include <vector>
 
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
@@ -551,6 +553,13 @@ int CParty::RemoveMemberFromShares(DWORD dwJID)
 
 // ---------------------------------------------------------------------------------------------
 // CPartyManager
+
+// 0xD6A990
+CPartyManager* g_pPartyManager;
+
+// 0xCE2ECC: sub_5BDE00 is its dynamic initializer (the singleton step, the vftable, the hash
+// map).
+CPartyManager g_PartyManager;
 
 // sub_5BDEF0: the hash map goes (sub_5BDEA0), then the singleton base clears g_pPartyManager.
 CPartyManager::~CPartyManager()
@@ -1459,6 +1468,98 @@ int CPartyManager::SendLeaveRequest(CParty* pParty, DWORD dwJID, BYTE byReason)
     return CMainProcess::SendToShardManager(pMsg);
 }
 
+// sub_5BE1A0 (JID in ebx; party, mode pushed; CGObjPC's leave / kick, the callers assert the
+// manager): a member of the party leaves it: mode 1 clears the DungeonKeyID of the instance
+// record the player entered last (sub_449160, column 2), which becomes the active one and is
+// backed up (0x200); modes 2 / 4 go to the shard manager (SendLeaveRequest). Then the JID
+// leaves the shares and an online player gets slot 10 of his game world (kind 1). A NULL party
+// is asserted. eax: a leftover (the callers ignore it).
+void CPartyManager::RemoveMember(DWORD dwJID, CParty* pParty, BYTE byMode)
+{
+    if (!pParty)
+    {
+        BSAssertFail();
+        return;
+    }
+    if (!pParty->GetMemberByJID(dwJID))
+        return;
+    if (byMode == 1)
+    {
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+        if (pPC)
+        {
+            CCharInstanceGameWorldData* pData = pPC->m_WorldContext.FindLastEnteredInstanceData();
+            if (pData)
+            {
+                DBRecord_SetColumn(pData, CCharInstanceGameWorldData::s_TableInfo,
+                                   pData->DungeonKeyID, 0, 2);
+                pPC->m_WorldContext.m_pActiveData = pData;
+                pPC->BackupData(0x200, 0);
+            }
+        }
+    }
+    else if (byMode == 2 || byMode == 4)
+    {
+        SendLeaveRequest(pParty, dwJID, byMode);
+    }
+    pParty->RemoveMemberFromShares(dwJID);
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+    if (pPC)
+    {
+        CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
+        GOBJ_POSITION pos;
+        pWorldMgr->Sub5F7400(*(DWORD*)pPC->GetWorldID(&pos), 1, (DWORD)(DWORD_PTR)pPC);
+    }
+}
+
+// sub_5BEAC0 (job in eax, error in ecx; trs_wait_response::Fail with query types 2 / 3,
+// trs_sm_partyjob's timeout / failure; the manager is only asserted by the callers): the failed
+// party transaction answers the players by its opcode and query type: 0x3080 (the question)
+// with type 2 / 3: SendCreateFailed / SendJoinFailed of kind 0; 0xB866 (the shard manager's
+// job) with type 0 / 2: kind 1; types 10 .. 13: SendJobErrorB069 .. B06C. Any other pair asserts.
+void CPartyManager::OnTrsFailed(trs_wait_response* pJob, WORD wError)
+{
+    if (pJob->m_wOpcode == 0x3080)
+    {
+        if (pJob->m_byQueryType == 2)
+            SendCreateFailed(pJob, wError, 0);
+        else if (pJob->m_byQueryType == 3)
+            SendJoinFailed(pJob, wError, 0);
+        else
+            BSAssertFail();
+        return;
+    }
+    if (pJob->m_wOpcode != 0xB866)
+    {
+        BSAssertFail();
+        return;
+    }
+    switch (pJob->m_byQueryType)
+    {
+    case 0:
+        SendCreateFailed(pJob, wError, 1);
+        break;
+    case 2:
+        SendJoinFailed(pJob, wError, 1);
+        break;
+    case 10:
+        SendJobErrorB069(pJob, wError);
+        break;
+    case 11:
+        SendJobErrorB06A(pJob, wError);
+        break;
+    case 12:
+        SendJobErrorB06B(pJob, wError);
+        break;
+    case 13:
+        SendJobErrorB06C(pJob, wError);
+        break;
+    default:
+        BSAssertFail();
+        break;
+    }
+}
+
 // sub_5BE4F0. The binary writes through the NULL result of a failed operator new. Kind 0 owns
 // the job by the requester, kind 2 by the target.
 int CPartyManager::PostPartyJob(BYTE byKind, CGObjPC* pRequester, trs_wait_response* pQuestion,
@@ -1600,6 +1701,50 @@ BOOL CGObjPC::RequestGuildRecall()
     DWORD dwSeconds = (DWORD)(static_cast<const RefObjItem*>((const RefObjCommonRow*)pItem)
                                   ->Params[1].Param / 1000);
     pMsg->WriteBytes(&dwSeconds, 4);
+    CMainProcess::SendToShardManager(pMsg);
+    return TRUE;
+}
+
+// sub_5B9F70 (__thiscall player, JID pushed; CGObjPC's call of a party member, the call user
+// manager asserted by the caller): the transaction message 0x751A (Transaction_NewMsg7C00 with
+// the player's JID) {the JID, the player's world and layer, a random start position of the
+// world (region, the integer position as floats), 5} to the shard manager. 1; 0 (asserted)
+// without the message, the world or a start position.
+BOOL CGObjPC::RequestUserRecall(DWORD dwJID)
+{
+    GetSingleton_COverlappedJobMgr();
+    CMsg* pMsg = Transaction_NewMsg7C00(GetJID(), 0x751A);
+    if (!pMsg)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    pMsg->WriteBytes(&dwJID, 4);
+    DWORD dwWorld = MAKELONG(m_WorldContext.m_wWorldID, m_WorldContext.m_wLayerID);
+    CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld((WORD)dwWorld);
+    if (!pWorld)
+    {
+        // BUG(GS-3333): pMsg is neither sent nor released (also below without a start position).
+        BSAssertFail();
+        return FALSE;
+    }
+    std::vector<RefInstanceWorldStartPosData*> vecStartPos(pWorld->m_vecStartPos);
+    if (vecStartPos.empty())
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    DWORD dwIndex = (DWORD)rand() % (DWORD)vecStartPos.size();
+    pMsg->WriteBytes(&dwWorld, 4);
+    pMsg->WriteBytes(&vecStartPos.at(dwIndex)->RegionID, 2);
+    float fValue = (float)vecStartPos.at(dwIndex)->PosX;
+    pMsg->WriteBytes(&fValue, 4);
+    fValue = (float)vecStartPos.at(dwIndex)->PosY;
+    pMsg->WriteBytes(&fValue, 4);
+    fValue = (float)vecStartPos.at(dwIndex)->PosZ;
+    pMsg->WriteBytes(&fValue, 4);
+    DWORD dwFive = 5;
+    pMsg->WriteBytes(&dwFive, 4);
     CMainProcess::SendToShardManager(pMsg);
     return TRUE;
 }
@@ -2265,6 +2410,20 @@ void CParty::Release()
     m_bInUse = 0;
     ResetForPool();
     s_Pool.Free(this);
+}
+
+// sub_5BAA60 (inlined in the pool's sub_5C1DD0): the binary clears type, master JID and ID
+// before and after the lists and the share map (sub_5BFE20) are built.
+CParty::CParty()
+{
+    m_byType = 0;
+    m_dwMasterJID = 0;
+    m_dwID = 0;
+    m_byType = 0;
+    m_dwMasterJID = 0;
+    m_dwID = 0;
+    m_dwMaxLevel = 0;
+    m_dwAvgLevel = 0;
 }
 
 // CParty::dtor

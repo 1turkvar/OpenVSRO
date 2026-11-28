@@ -65,9 +65,7 @@ extern GAME_DATA_BUFFER g_GuildDataBuffer;
 // sub_5DD350: CTrainingCampCommon::GetFirstWeekSecondsLeft (TrainingCampCommon.h).
 class CTrainingCampManager;
 // sub_5E1870: CTrainingCampManager::OnSaveUpBuffChanged (TrainingCamp.h).
-// sub_5E1E50 (__stdcall manager, kind, value, donor, out; sub_4E4580).
-BOOL TrainingCampManager_Sub5E1E50(CTrainingCampManager* pMgr, int nKind, DWORD dwValue,
-                                   DWORD dwDonor, DWORD* pdwResult);
+// sub_5E1E50: CTrainingCampManager::UpdateExpBuffOfPC (TrainingCamp.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the siege fortress and game world parts
@@ -106,8 +104,7 @@ BOOL TrijobBlock_OffsetExp(void* pBlock, int nAmount);
 DWORD TrijobBlock_GetExp(void* pBlock);
 // sub_5BD7F0: CParty::ShareTrijobExp (Party.h).
 // sub_5C6FB0: CGuildManager::OnWarKill (Guild.h).
-// sub_5C5760 (guild in esi; sub_4E2260): the guild takes part in the siege of the world.
-BOOL Guild_Sub5C5760(void* pGuild);
+// sub_5C5760: CGuild::IsInSiege (Guild.h).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the quest, serialisation and manager parts (sub_4E3BB0)

@@ -247,6 +247,68 @@ int CDataDrivenGameWorld::Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DW
     return CGameWorld::Slot10(pwWorldID, wKind, a3, a4);
 }
 
+// CDataDrivenGameWorld::vf14 (0x60A070; CGameWorld_Normalize_A inherits it): CGameWorld's entry,
+// then for a player: the temple user list (USER_COUNTING_ON_TEMPLE_ASSOCIATION) and the group
+// cool time: a player with the entry of the group must have it for this layer's instance (31),
+// else the entry is registered (timed job kind 12, the group's seconds, the instance ID). 2
+// (asserted) without the layer or when the registration fails. The world ID 0xFFFF asserts.
+BYTE CDataDrivenGameWorld::OnObjectEnter(WORD wLayerID, CGObj* pObj)
+{
+    BYTE byResult = CGameWorld::OnObjectEnter(wLayerID, pObj);
+    if (byResult != 1)
+        return byResult;
+    if ((WORD)m_pRef->ID >= 0xFFFF)
+        BSAssertFail();
+    if (pObj->IsPC() != 1 || !m_pRef)
+        return 1;
+    CGObjPC* pPC = (CGObjPC*)pObj;
+    if (m_bUserCountingTemple == 1)
+        GetSingleton_CGuildWarManager()->AddTempleUser(pPC);
+    if (!m_dwCoolTimeGroupID || m_bCoolTime != 1)
+        return 1;
+    if (GObjChar_HasEntry(pPC, 12, m_dwCoolTimeGroupID) == 1)
+    {
+        CGObjCharEntry* pEntry = GObjChar_FindEntry12(pPC, m_dwCoolTimeGroupID);
+        if (!pEntry)
+            return 31;
+        CGameWorldLayer* pLayer = GetLayer(wLayerID);
+        if (!pLayer)
+        {
+            BSAssertFail();
+            return 2;
+        }
+        if (GObjCharEntry_GetInstanceID(pEntry) != pLayer->m_dwInstanceID)
+            return 31;
+        return 1;
+    }
+    CGameWorldLayer* pLayer = GetLayer(wLayerID);
+    if (!pLayer
+        || !pPC->RegisterTimedJob(12, m_dwCoolTimeGroupID, m_dwCoolTimeSeconds,
+                                  (int)pLayer->m_dwInstanceID, 0, 0, 0, 0, 0, 0))
+    {
+        BSAssertFail();
+        return 2;
+    }
+    return 1;
+}
+
+// CDataDrivenGameWorld::vf16 (0x609850): CGameWorld::Update; with ENTER_LIMIT_CONDITION_PARTY
+// every layer (checked index) removes its players without a party.
+void CDataDrivenGameWorld::Update()
+{
+    CGameWorld::Update();
+    if (m_bLimitParty != 1)
+        return;
+    LayerVector* pLayers = GetLayers();
+    DWORD dwCount = (DWORD)pLayers->size();
+    for (DWORD i = 0; i < dwCount; ++i)
+    {
+        CGameWorldLayer* pLayer = pLayers->at(i);
+        if (pLayer)
+            pLayer->RemovePCsWithoutParty();
+    }
+}
+
 // CDataDrivenGameWorld::vf15
 BYTE CDataDrivenGameWorld::OnPCLeave(CGObjPC* pPC, WORD wLayerID)
 {
