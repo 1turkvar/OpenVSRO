@@ -26,6 +26,8 @@ BASIC_QUEST_OBJECT(CQNO_EU_IVY_1, g_QNO_EU_IVY_1, "QNO_EU_IVY_1")
 
 // 0xC82714: the quest game server of the handlers (set by the setup).
 Quest::CGameServer* QNO_EU_IVY_1::g_pQuestServer = NULL;
+// 0xC82718: the quest ID (looked up by the handlers; C137).
+DWORD QNO_EU_IVY_1::g_dwQuestID = 0;
 
 namespace
 {
@@ -395,3 +397,15 @@ int CQNO_EU_EASTEU_14_1::OnEvent30(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/
 {
     return QuestScript::ResendCatchTime(this, pPlayer);
 }
+
+// ---------------------------------------------------------------------------------------------
+// The handlers of the quest scripts of QNO_EU_IVY_1 (C137; QuestTemplates.h).
+
+// QNO_EU_IVY_1::OnPreUseItem slot 1 (0x8B93A0; from the asm).
+QUEST_ON_PRE_USE_ITEM(QNO_EU_IVY_1, "ITEM_QNO_EU_IVY_2_01", "SN_TALK_QNO_EU_IVY_1_08", "ITEM_QNO_EU_IVY_1_01", "SN_TALK_QNO_EU_IVY_1_13")
+
+// QNO_EU_IVY_1::OnSetupQuest slot 1 (0x8B94C0).
+QUEST_ON_SETUP_PRE_USE_ITEM(QNO_EU_IVY_1, "QNO_EU_IVY_1")
+
+// QNO_EU_IVY_1::OnAbortQuest slot 1 (0x8B96A0).
+QUEST_ON_ABORT_PRE_USE_ITEM(QNO_EU_IVY_1, "QNO_EU_IVY_1", "ITEM_QNO_EU_IVY_2_01", "ITEM_QNO_EU_IVY_1_01")

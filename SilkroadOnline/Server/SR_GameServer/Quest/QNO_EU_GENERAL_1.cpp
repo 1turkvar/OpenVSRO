@@ -2,13 +2,18 @@
 
 #include "SR_GameServer/Quest/QuestTemplates.h"
 
+#include <stdlib.h>
 #include <string>
 
-#include "SR_GameServer/EventHandlers.h"           // CEventHandlers::AddBeforeHandler
+#include "BSLib/BSDebug.h"
+#include "SR_GameServer/EventHandlers.h"           // CEventHandlers::AddHandler / AddBeforeHandler
+#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/QuestGameServer.h"
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
 #include "SR_GameServer/Quest/QNO_EU_EASTEU_5.h"   // CQNO_EU_EASTEU_5::SaveGameDayEvent05
+#include "SR_GameServer/Quest/QNO_EU_IVY_1.h"      // QNO_EU_GENERAL_2::OnTimer
 #include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::TimedItemTick, HandInTimedItem
 
 // QNO_EU_GENERAL_1.cpp: the quest objects of this .obj.
@@ -23,6 +28,8 @@ BASIC_QUEST_OBJECT(CQNO_EU_GENERAL_1, g_QNO_EU_GENERAL_1, "QNO_EU_GENERAL_1")
 
 // 0xC8270C: the quest game server of the handlers (set by the setup).
 Quest::CGameServer* QNO_EU_GENERAL_1::g_pQuestServer = NULL;
+// 0xC82710: the quest ID (looked up by the handlers; C137).
+DWORD QNO_EU_GENERAL_1::g_dwQuestID = 0;
 
 // ---------------------------------------------------------------------------------------------
 // CQNO_EU_GENERAL_1's slots (C132).
@@ -284,3 +291,189 @@ int CQNO_EU_GENERAL_1::OnEvent30(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, 
 {
     return QuestScript::ResendCatchTime(this, pPlayer);
 }
+
+// ---------------------------------------------------------------------------------------------
+// CQNO_EU_GENERAL_2's slots (C136 porter, chunk 135).
+
+namespace
+{
+const char* const s_pszGeneral2Item1 = "ITEM_QNO_EU_GENERAL_2_01";
+const char* const s_pszGeneral2Item3 = "ITEM_QNO_EU_GENERAL_2_03";
+const char* const s_pszGeneral2Mob = "MOB_QT_01_ROGUE";
+const char* const s_pszGeneral2Clone = "MOB_QT_01_ROGUE_CLON";
+
+// A spawned monster of CheckRaise gets its OnTimer (kind 1, event 20, once after 300000 ms).
+void General2AddTimer(IGObj* pMob)
+{
+    QNO_EU_GENERAL_2::OnTimer* pTimer = new QNO_EU_GENERAL_2::OnTimer;
+    pTimer->SetTimer(300000, 0);
+    pMob->GetEventHandlers()->AddHandler(1, 20, pTimer, NULL);
+}
+}  // namespace
+
+// vf55 (0x8B8960). The stores in the binary's order; the two gather missions (kind 1) are built
+// by a loop over m_dw484 (2; an index past 1 would push a mission with only the head set).
+int CQNO_EU_GENERAL_2::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_vecPreQuest.push_back(std::string("QNO_EU_GENERAL_1"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 23;
+    m_pCondition->m_nMinLevel = 13;
+    m_pCondition->m_dwFlags |= 0x10000;
+    m_by2E = 1;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 1;
+    m_pNPCList->m_apszNPC[0] = "NPC_EU_GENERAL";
+    m_vecNPC2.push_back(std::string("NPC_EU_GENERAL"));
+    m_dw484 = 2;
+    for (int i = 0; i < (int)m_dw484; ++i)
+    {
+        sQuestMission1* pGather = new sQuestMission1;
+        pGather->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+        pGather->m_dw04 = m_dwID;
+        pGather->m_dw09 = QUEST_MISSION_GATHER_FROM_MONSTER;
+        pGather->m_dwNPCCodeName = (DWORD)(DWORD_PTR)"NPC_EU_GENERAL";
+        pGather->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_EU_GENERAL_2";
+        if (i == 0 || i == 1)
+        {
+            float fRatio;
+            if (i == 0)
+            {
+                fRatio = 100.0f;
+                pGather->m_by08 = 0;
+                pGather->m_adwMonster[0] = (DWORD)(DWORD_PTR)s_pszGeneral2Mob;
+                pGather->m_dwItemCodeName = (DWORD)(DWORD_PTR)s_pszGeneral2Item3;
+            }
+            else
+            {
+                fRatio = 25.0f;
+                pGather->m_by08 = 1;
+                pGather->m_adwMonster[0] = (DWORD)(DWORD_PTR)"MOB_AM_ROGUE";
+                pGather->m_dwItemCodeName = (DWORD)(DWORD_PTR)s_pszGeneral2Item1;
+                pGather->m_dw10D = 1;
+                pGather->m_ab111[0] = 1;
+                pGather->m_bTakeAll = 0;
+            }
+            pGather->m_afDropRatio[0] = fRatio;
+            pGather->m_nItemNeed = 1;
+            pGather->m_nMonsterCount = 1;
+        }
+        m_vecMission.push_back(pGather);
+    }
+    m_dwTalkMenuTitle = (DWORD)(DWORD_PTR)"SN_NPC_EU_GENERAL_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_EU_GENERAL_2_01";
+    m_pszTalkAccept = "SN_TALK_QNO_EU_GENERAL_2_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_EU_GENERAL_2_03";
+    m_pszTalkCannot = "SN_TALK_QNO_EU_GENERAL_2_04";
+    m_pszTalkFail = "SN_TALK_QNO_EU_GENERAL_2_05";
+    m_pszTalkReward = "SN_TALK_QNO_EU_GENERAL_2_06";
+    m_pszTalkParty = "SN_TALK_QNO_EU_GENERAL_2_10";
+    return LoadReward(m_dwID, 1) != 0;
+}
+
+// vf01 (0x8B8C40; player, item; from the asm, x87). The item _01 used by a player with the
+// running quest (7 / 1); with the party condition (m_by2E; else "_08") and within 700 of the
+// spot (region 25690, 773 / 124 / 110; else "_09"): MOB_QT_01_ROGUE is spawned in the player's
+// world at the player's place, then four MOB_QT_01_ROGUE_CLON (the reference row looked up
+// once), each with a random angle (rand() / 32767 * 2 pi, as a WORD) and distance (20 .. 100)
+// and, when the spawn succeeded, an OnTimer. A missing reference row asserts: 0. Else 1 (also
+// when spawns fail). The messages go with 1, 0.
+int CQNO_EU_GENERAL_2::CheckRaise(DWORD dwPlayer, DWORD dwItem)
+{
+    IGObj* pPlayer = (IGObj*)(DWORD_PTR)dwPlayer;
+    IGObj* pItem = (IGObj*)(DWORD_PTR)dwItem;
+    if (g_pEventGameServer->CompareText(s_pszGeneral2Item1, pItem->GetCodeName()) ||
+        !pPlayer->GetQuestData(m_dwID) ||
+        (pPlayer->GetQuestStatus(m_dwID) != 7 && pPlayer->GetQuestStatus(m_dwID) != 1))
+        return 0;
+    if (m_by2E == 1 && !CheckParty(pPlayer))
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_EU_GENERAL_2_08", 1, 0);
+        return 0;
+    }
+    GOBJ_PLACE placePlayer;
+    GOBJ_PLACE placeSpot;
+    QuestScript::ClearPlace(&placePlayer);
+    QuestScript::ClearPlace(&placeSpot);
+    GetObjPlace(pPlayer, &placePlayer);
+    placeSpot.x = 773.0f;
+    placeSpot.y = 124.0f;
+    placeSpot.z = 110.0f;
+    placeSpot.wRegionID = 25690;
+    if (!g_pEventGameServer->IsInRange(&placePlayer, &placeSpot, 700))
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_EU_GENERAL_2_09", 1, 0);
+        return 0;
+    }
+    const BYTE* pRefMob = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                              std::string(s_pszGeneral2Mob));
+    if (!pRefMob)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(std::string(s_pszGeneral2Mob), 0);
+    float fUnit = (float)((double)rand() / 32767.0);
+    float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
+    fUnit = (float)((double)rand() / 32767.0);
+    float fRadius = (float)(fUnit * 80.0 + 20.0);
+    GOBJ_POSITION pos;
+    IGObj* pMob = (IGObj*)(DWORD_PTR)g_pEventGameServer->SpawnMonster(
+        (const DWORD*)pPlayer->GetWorldID(&pos), 1, *(const DWORD*)(pRefMob + 0x08), dwAI,
+        placePlayer, (WORD)(int)fAngle, fRadius, NULL, 0);
+    if (pMob)
+        General2AddTimer(pMob);
+    const BYTE* pRefClone = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                                std::string(s_pszGeneral2Clone));
+    if (!pRefClone)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    DWORD dwCloneAI = g_pEventGameServer->GetAIOfCodeName(std::string(s_pszGeneral2Clone), 0);
+    for (int nLeft = 4; nLeft; --nLeft)
+    {
+        fUnit = (float)((double)rand() / 32767.0);
+        fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
+        fUnit = (float)((double)rand() / 32767.0);
+        fRadius = (float)(fUnit * 80.0 + 20.0);
+        GOBJ_POSITION posClone;
+        IGObj* pClone = (IGObj*)(DWORD_PTR)g_pEventGameServer->SpawnMonster(
+            (const DWORD*)pPlayer->GetWorldID(&posClone), 1, *(const DWORD*)(pRefClone + 0x08),
+            dwCloneAI, placePlayer, (WORD)(int)fAngle, fRadius, NULL, 0);
+        if (pClone)
+            General2AddTimer(pClone);
+    }
+    return 1;
+}
+
+// sub_8B73B0 (slot 24, folded with CQNO_EU_FERRY2_1).
+int CQNO_EU_GENERAL_2::OnEvent04(IGObj* pPlayer, int nEvent, int nKind, IGObj* pMob)
+{
+    return QuestScript::PartyGatherMissions(this, pPlayer, nEvent, nKind, pMob);
+}
+
+// vf27 (0x8B91C0; event 9: the deleted item in the fourth argument; no NULL tests): _01 sends
+// "_07", _03 "_11"; then CBasicQuest::OnEvent09 (its result).
+int CQNO_EU_GENERAL_2::OnEvent09(IGObj* pPlayer, int nEvent, int nKind, IGObj* pItem)
+{
+    if (!g_pEventGameServer->CompareText(s_pszGeneral2Item1, pItem->GetCodeName()))
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_EU_GENERAL_2_07", 1, 0);
+    else if (!g_pEventGameServer->CompareText(s_pszGeneral2Item3, pItem->GetCodeName()))
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_EU_GENERAL_2_11", 1, 0);
+    return CBasicQuest::OnEvent09(pPlayer, nEvent, nKind, pItem);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The handlers of the quest scripts of QNO_EU_GENERAL_1 (C137; QuestTemplates.h).
+
+// QNO_EU_GENERAL_1::OnPreUseItem slot 1 (0x8B7570; from the asm).
+QUEST_ON_PRE_USE_ITEM(QNO_EU_GENERAL_1, "ITEM_QNO_EU_GENERAL_1_01", "SN_TALK_QNO_EU_GENERAL_1_12", "ITEM_QNO_EU_GENERAL_1_02", "SN_TALK_QNO_EU_GENERAL_1_17")
+
+// QNO_EU_GENERAL_1::OnSetupQuest slot 1 (0x8B7690).
+QUEST_ON_SETUP_PRE_USE_ITEM(QNO_EU_GENERAL_1, "QNO_EU_GENERAL_1")
+
+// QNO_EU_GENERAL_1::OnAbortQuest slot 1 (0x8B7870).
+QUEST_ON_ABORT_PRE_USE_ITEM(QNO_EU_GENERAL_1, "QNO_EU_GENERAL_1", "ITEM_QNO_EU_GENERAL_1_01", "ITEM_QNO_EU_GENERAL_1_02")

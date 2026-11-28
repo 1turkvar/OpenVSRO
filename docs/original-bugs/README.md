@@ -707,3 +707,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3910](GS-3910.md) | SR_GameServer quest | wrong | QNO_EU_FERRY2_1 gives the reward item by an unchecked answer index |
 | [GS-3911](GS-3911.md) | SR_GameServer quest | minor | THIEF_5 drop passes a NULL code name to GetQuestIDByCodeName for a choice other than 0 / 1 / 2 |
 | [GS-3912](GS-3912.md) | SR_GameServer quest | crash | QNO_CA_TREASURE_5 item use registers the timer on an untested spawn result |
+| [GS-3930](GS-3930.md) | SR_GameServer quest | wrong | QTUTORIAL2_EU_5 gives the step weapon twice on the accepted page |

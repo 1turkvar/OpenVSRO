@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "SR_GameServer/Quest/NormalEvent.h"    // CNormalEvent (CEventAType, C136)
+
 // ---------------------------------------------------------------------------------------------
 // The data the quest scripts build for their quests.
 
@@ -117,3 +119,22 @@ C_ASSERT(sizeof(CGetHaveQuestID) == 4);
 // 0xC6769C
 extern CGetHaveQuestID g_GetHaveQuestID;
 
+// ---------------------------------------------------------------------------------------------
+// CEventAType (vftable 0xB2A854, 46 slots, 0x8E4 bytes; C136): the event object of an event
+// script without a C++ class of its own (new'd by its creator, chunk 140). CNormalEvent with
+// slot 21 (SetupConfig) = ReturnConst_1_3 (0x5ECFD0, mov eax, 1). Its other slots are
+// CNormalEvent's.
+class CEventAType : public CNormalEvent
+{
+public:
+    // 0x872220 (__stdcall): CNormalEvent::ctor, then the vftable. The binary's CNormalEvent::ctor
+    // takes the code name in edx (CQuestBase::ctor), which CEventAType::ctor does not set: the
+    // creator's leftover edx (the caller passes it here).
+    explicit CEventAType(const char* pszCodeName);
+
+    // 21 (ReturnConst_1_3 0x5ECFD0): 1.
+    virtual int SetupConfig()
+    {
+        return 1;
+    }
+};

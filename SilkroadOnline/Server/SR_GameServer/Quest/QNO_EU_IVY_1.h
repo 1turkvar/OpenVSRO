@@ -36,7 +36,7 @@ BASIC_QUEST_CLASS_END()
 extern CQNO_EU_IVY_1 g_QNO_EU_IVY_1;
 
 // The event handlers of the quest scripts of QNO_EU_IVY_1 (RTTI namespace QNO_EU_IVY_1). Their
-// slots 1 come with chunk 137 (Provided by chunk 137: 0x8B94C0 OnSetupQuest, 0x8B96A0
+// slots 1: C137 (0x8B94C0 OnSetupQuest, 0x8B96A0
 // OnAbortQuest, 0x8B93A0 OnPreUseItem).
 namespace QNO_EU_IVY_1
 {
@@ -48,4 +48,17 @@ QUEST_EVENT_HANDLER(OnAbortQuest)
 QUEST_EVENT_HANDLER(OnPreUseItem)
 // 0xC82714: the quest game server of the handlers (g_pEventGameServer, copied by the setup).
 extern Quest::CGameServer* g_pQuestServer;
+// 0xC82718: the quest ID of QNO_EU_IVY_1 (0 until a handler of the quest looks it up; C137).
+extern DWORD g_dwQuestID;
 }  // namespace QNO_EU_IVY_1
+
+// The event handler of the quest scripts of QNO_EU_GENERAL_2 (RTTI namespace QNO_EU_GENERAL_2;
+// C136 porter, chunk 135).
+namespace QNO_EU_GENERAL_2
+{
+// QNO_EU_GENERAL_2::OnTimer (vftable 0xb340f4; new'd with 0x24 bytes by CQNO_EU_GENERAL_2::
+// CheckRaise, constructor inlined: kind 1, event 20 of the spawned monster, once after 300000
+// ms). Its slot 1 is sub_8BBBE0 (folded with the other quest OnTimers;
+// C137, QNO_EU_IVY_3.cpp).
+QUEST_EVENT_HANDLER(OnTimer)
+}  // namespace QNO_EU_GENERAL_2

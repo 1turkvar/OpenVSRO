@@ -13,6 +13,7 @@
 #include "SR_GameServer/QuestGameServer.h"
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
 #include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::HwanItemTalk, CreateJobInstance
+#include "SR_GameServer/Quest/QHwan2x.inl"
 
 // QNO_EU_HWAN_2_1.cpp: the quest objects of this .obj.
 
@@ -302,3 +303,7 @@ int CQNO_CH_HWAN_2_5::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, I
 {
     return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
 }
+
+// vf55 0x903410, vf01 0x903730, vf38 0x9038D0 (C136), slot 37 sub_8C8770: CQHwan24<CQNO_CH_HWAN_2_4> (QHwan2x.inl).
+QHWAN2X_TEXT(CQNO_CH_HWAN_2_4, "QNO_CH_HWAN_2_4", "QNO_CH_HWAN_2_3", "NPC_CH_SHAMAN")
+template class CQHwan24<CQNO_CH_HWAN_2_4>;

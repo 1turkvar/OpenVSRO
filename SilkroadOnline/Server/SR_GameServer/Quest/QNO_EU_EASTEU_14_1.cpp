@@ -21,6 +21,8 @@ BASIC_QUEST_OBJECT(CQNO_EU_EASTEU_14_1, g_QNO_EU_EASTEU_14_1, "QNO_EU_EASTEU_14_
 
 // 0xC82700: the quest game server of the handlers (set by the setup).
 Quest::CGameServer* QNO_EU_EASTEU_14_1::g_pQuestServer = NULL;
+// 0xC82704: the quest ID (looked up by the handlers; C137).
+DWORD QNO_EU_EASTEU_14_1::g_dwQuestID = 0;
 
 namespace
 {
@@ -319,3 +321,15 @@ int CQNO_EU_EASTEU_14_1::CheckRaise(DWORD dwPlayer, DWORD dwItem)
         SendEast14Message(pPlayer, "SN_TALK_QNO_EU_EASTEU_14_1_18");
     return 0;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The handlers of the quest scripts of QNO_EU_EASTEU_14_1 (C137; QuestTemplates.h).
+
+// QNO_EU_EASTEU_14_1::OnPreUseItem slot 1 (0x8AF3C0; from the asm).
+QUEST_ON_PRE_USE_ITEM(QNO_EU_EASTEU_14_1, "ITEM_QNO_EU_EASTEU_14_02", "SN_TALK_QNO_EU_EASTEU_14_1_10", "ITEM_QNO_EU_EASTEU_14_1_02", "SN_TALK_QNO_EU_EASTEU_14_1_18")
+
+// QNO_EU_EASTEU_14_1::OnSetupQuest slot 1 (0x8AF4E0).
+QUEST_ON_SETUP_PRE_USE_ITEM(QNO_EU_EASTEU_14_1, "QNO_EU_EASTEU_14_1")
+
+// QNO_EU_EASTEU_14_1::OnAbortQuest slot 1 (0x8AF6C0).
+QUEST_ON_ABORT_PRE_USE_ITEM(QNO_EU_EASTEU_14_1, "QNO_EU_EASTEU_14_1", "ITEM_QNO_EU_EASTEU_14_02", "ITEM_QNO_EU_EASTEU_14_1_02")

@@ -82,7 +82,7 @@ QUEST_EVENT_HANDLER_1(OnLeaveWorld, CEVENTHandler*, m_pTimer)            // +24 
 // and slot 1 come with chunk 137).
 QUEST_EVENT_HANDLER(OnSetupQuest)
 // QNO_EU_IVY_3::OnTimer (new'd with 0x24 bytes by CheckRaise: kind 1, event 20 of the spawned
-// monster, fires once after 300000 ms; Provided by chunk 137: its constructor and slot 1).
+// monster, fires once after 300000 ms; constructor inlined; slot 1 sub_8BBBE0, C137).
 QUEST_EVENT_HANDLER(OnTimer)
 // QNO_EU_IVY_3::OnDeadForEventMonster (0x40 bytes; constructor 0x8BF7F0, chunk 137: kind 0,
 // event 2 of the spawned monster; its slot 1 comes with chunk 137).
@@ -95,3 +95,14 @@ public:
 };
 C_ASSERT(sizeof(OnDeadForEventMonster) == 0x40);
 }  // namespace QNO_EU_IVY_3
+
+// The event handler of the quest scripts of QNO_CA_TREASURE_5 (RTTI namespace QNO_CA_TREASURE_5;
+// C136 porter, chunk 135).
+namespace QNO_CA_TREASURE_5
+{
+// QNO_CA_TREASURE_5::OnTimer (vftable 0xb358fc; new'd with 0x24 bytes by
+// CQNO_CA_TREASURE_5::CheckRaise, constructor 0x8C7C80 inlined: kind 1, event 20 of the spawned
+// monster, once after 300000 ms). Its slot 1 is sub_8BBBE0 (folded with the other quest
+// OnTimers; C137, QNO_EU_IVY_3.cpp).
+QUEST_EVENT_HANDLER(OnTimer)
+}  // namespace QNO_CA_TREASURE_5

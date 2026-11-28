@@ -492,7 +492,8 @@ struct sQuestScriptBlock
     IGObj*                      m_pPlayer;          // +2FD0 the player the quest script runs for
     IGObj*                      m_pObject;          // +2FD4 the other object of the event (C63x)
     int                         m_nKind;            // +2FD8 the kind of the event
-    BYTE                        m_ab2FDC[0x04];     // +2FDC
+    DWORD                       m_dwHandlers;       // +2FDC the CEventHandlers* of the running
+                                                    //       COnEnterWorld (C136; was m_ab2FDC[4])
 };
 
 C_ASSERT(FIELD_OFFSET(sQuestScriptBlock, m_str50) == 0x50);

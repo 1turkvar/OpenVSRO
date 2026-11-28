@@ -2,10 +2,12 @@
 #include "SR_GameServer/Quest/QuestTemplates.h"
 
 #include "BSLib/BSDebug.h"
+#include "SR_GameServer/GameServerExtern.h"        // GOBJ_ENTRY_POINT (C136)
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/QuestGameServer.h"
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
 #include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::InquireItem, sQuestMenuContext
+#include "SR_GameServer/Quest/QEVChinsBox.inl"    // CQEVChinsBoxT<CQEV_CHINS_CHALLENGE_BOX> (C136)
 
 // QEV_CHINS_HERO_BOX.cpp: the event QEV_CHINS_HERO_BOX (0x914420 .. 0x915420) and the folded
 // CQEVChinsBox slots of this range (C134).
@@ -135,3 +137,68 @@ QUEST_SCRIPT_OBJECT(CQEV_CHINS_HERO_BOX, g_QEV_CHINS_HERO_BOX, "QEV_CHINS_HERO_B
 // sub_914550 (the dynamic initializer; template Q010): CNormalEvent::ctor with "QEV_CHINS_CHALLENGE_BOX", then
 // the vftable of the class.
 QUEST_SCRIPT_OBJECT(CQEV_CHINS_CHALLENGE_BOX, g_QEV_CHINS_CHALLENGE_BOX, "QEV_CHINS_CHALLENGE_BOX")
+
+// ---------------------------------------------------------------------------------------------
+// CQEV_CHINS_CHALLENGE_BOX (C136).
+
+// vf21 (0x9145C0): the ratios as the binary's floats.
+const sChinsBoxConfig CQEV_CHINS_CHALLENGE_BOX::s_Config =
+{
+    10143,
+    "SN_QET_TQ_TREASUREBOX3",
+    "NPC_TQ_TREASUREBOX3",
+    "ITEM_ETC_TREASUREBOX_KEY_CHALLENGE",
+    0.16666667f,
+    "SN_NPC_TQ_TREASUREBOX3_QS",
+    { 8.6398001f, 30.0f, 30.0f, 20.0f, 10.0f, 1.02f, 0.21250001f, 0.1275f, 0.00019999999f },
+};
+
+// vf25 (0x914B70): the switch cases 0 .. 8; the equipment of sub_9147F0 (flag, eighth
+// argument, kind as pushed).
+const sChinsBoxReward CQEV_CHINS_CHALLENGE_BOX::s_Reward =
+{
+    30.0f,
+    110000,
+    10,
+    "ITEM_ETC_MP_SPOTION_01",
+    "ITEM_ETC_ARCHEMY_REINFORCE_RECIPE_ARMOR_B",
+    { { 0, 6, 0 }, { 1, 3, 0 }, { 0, 0, 2 }, { 1, 0, 2 } },
+};
+
+template class CQEVChinsBoxT<CQEV_CHINS_CHALLENGE_BOX>;
+
+// sub_9146E0 (__stdcall; from the asm). CQEVChinsBox::SpawnGuards (QEV_CHINS_TRIAL_BOX.cpp) with
+// MOB_TQ_TREASURE_GUARD and one spawn: the guard's reference object; the player's position
+// (slot 61); one spawn in the world instance {1, 1} (kind 1, no tactics, the player's region
+// and position in a place with zero cell / mesh, angle 0, radius 30, no owner, flags 6), then
+// the text _03: 1. No monster or a failed spawn: asserted, 0.
+int CQEV_CHINS_CHALLENGE_BOX::SpawnRewardGuards(IGObj* pPlayer)
+{
+    DWORD dwRefObjID = g_pEventGameServer->GetRefObjIDByCodeName("MOB_TQ_TREASURE_GUARD");
+    if (dwRefObjID)
+    {
+        GOBJ_ENTRY_POINT pos;
+        pPlayer->GetPosInfo(&pos);
+        WORD awWorld[2] = { 1, 1 };
+        GOBJ_PLACE place;
+        place.dw00 = 0;
+        place.dw04 = 0;
+        place.wRegionID = pos.wRegionID;
+        place.w0A = 0;      // not written by the binary (stack leftovers)
+        place.pos = pos.vPos;
+        BYTE byCount = 0;
+        for (;;)
+        {
+            if (!g_pEventGameServer->SpawnMonster((const DWORD*)awWorld, 1, dwRefObjID, 0, place,
+                                                  0, 30.0f, NULL, 6))
+                break;
+            if (++byCount >= 1)
+            {
+                pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QET_TQ_TREASUREBOX_03", 1, 0);
+                return 1;
+            }
+        }
+    }
+    BSAssertFail();
+    return 0;
+}

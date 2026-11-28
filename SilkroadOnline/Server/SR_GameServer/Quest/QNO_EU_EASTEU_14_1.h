@@ -36,7 +36,7 @@ BASIC_QUEST_CLASS_END()
 extern CQNO_EU_EASTEU_14_1 g_QNO_EU_EASTEU_14_1;
 
 // The event handlers of the quest scripts of QNO_EU_EASTEU_14_1 (RTTI namespace
-// QNO_EU_EASTEU_14_1). Their slots 1 come with chunk 137 (Provided by chunk 137: 0x8AF4E0
+// QNO_EU_EASTEU_14_1). Their slots 1 come with chunk 137 (C137: 0x8AF4E0
 // OnSetupQuest, 0x8AF6C0 OnAbortQuest, 0x8AF3C0 OnPreUseItem).
 namespace QNO_EU_EASTEU_14_1
 {
@@ -48,4 +48,6 @@ QUEST_EVENT_HANDLER(OnAbortQuest)
 QUEST_EVENT_HANDLER(OnPreUseItem)
 // 0xC82700: the quest game server of the handlers (g_pEventGameServer, copied by the setup).
 extern Quest::CGameServer* g_pQuestServer;
+// 0xC82704: the quest ID of QNO_EU_EASTEU_14_1 (0 until a handler of the quest looks it up; C137).
+extern DWORD g_dwQuestID;
 }  // namespace QNO_EU_EASTEU_14_1

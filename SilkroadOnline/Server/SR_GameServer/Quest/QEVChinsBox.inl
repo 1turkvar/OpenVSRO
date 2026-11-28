@@ -1,7 +1,8 @@
 #pragma once
 
 // QEVChinsBox.inl (C134): the bodies of CQEVChinsBoxT<TBox> (QEVChinsBox.h), included by the
-// .cpp of each box (QEV_CHINS_COURAGE_BOX.cpp, QEV_CHINS_TRIAL_BOX.cpp).
+// .cpp of each box (QEV_CHINS_COURAGE_BOX.cpp, QEV_CHINS_TRIAL_BOX.cpp; C136:
+// QEV_CHINS_HERO_BOX.cpp for CQEV_CHINS_CHALLENGE_BOX).
 
 #include <stdlib.h>
 #include <list>
@@ -15,7 +16,7 @@
 #include "SR_GameServer/Quest/QEVChinsBox.h"
 #include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::InquireItem
 
-// vf21 (COURAGE 0x913680, TRIAL 0x913CC0): the binary stores the values one by one (the ratios
+// vf21 (COURAGE 0x913680, TRIAL 0x913CC0, CHALLENGE 0x9145C0): the binary stores the values one by one (the ratios
 // and pay items interleaved); the same values here.
 template <class TBox>
 int CQEVChinsBoxT<TBox>::SetupConfig()
@@ -42,7 +43,7 @@ int CQEVChinsBoxT<TBox>::SetupConfig()
     return 1;
 }
 
-// vf25 (COURAGE 0x9139A0, TRIAL 0x9141E0; checked in the asm, the two differ only in the
+// vf25 (COURAGE 0x9139A0, TRIAL 0x9141E0, CHALLENGE 0x914B70; checked in the asm, the two differ only in the
 // constants). The draw of 0 .. 100 against the summed ratios of the m_nRatioCount rewards (the
 // first sum not below the draw; index 0 when none is): 0 HurtPlayer, 1 SpawnGuards, 2 the gold
 // (OffsetGold reason 1, then BackupData(128, 0)), 3 the potions, 4 one recipe, 5 .. 8 the
@@ -80,7 +81,7 @@ int CQEVChinsBoxT<TBox>::GiveEventItems(IGObj* pObj)
         nResult = HurtPlayer(pObj, reward.fHurtPercent);
         break;
     case 1:
-        nResult = SpawnGuards(pObj);
+        nResult = TBox::SpawnRewardGuards(pObj);
         break;
     case 2:
         pObj->OffsetGold(reward.dwGold, 1, 1, 1);
@@ -122,7 +123,7 @@ int CQEVChinsBoxT<TBox>::GiveEventItems(IGObj* pObj)
     return nResult;
 }
 
-// sub_9137A0 (COURAGE) / sub_913EF0 (TRIAL), identical (checked in the asm; player in esi,
+// sub_9137A0 (COURAGE) / sub_913EF0 (TRIAL) / sub_9147F0 (CHALLENGE), identical (checked in the asm; player in esi,
 // the flag, AddItem_EXT's eighth argument and the kind pushed). The option list is built only
 // after the slot test; GetRandomRowNameByKind's empty name ends without an assert.
 template <class TBox>

@@ -352,6 +352,11 @@ public:
     // EU ones (one body, identical code folding): UpdateSpots whose in-progress mark of a quest
     // with several NPCs goes to the second NPC (3) with a reward, else to the first one (2).
     int UpdateHwanSpots(IGObj* pPlayer, IGObj* pNPC);
+    // sub_9108B0 (C136; QNO_RM_ARCHEMY_8.cpp): slot 63 of CQNO_RM_MEETROC_ECT_1 .. 3 and
+    // CQNO_RM_ARCHEMY_1 .. 8 (one body, identical code folding): DropQuest without the script and
+    // the item removal: the timer, event 17 and gather handlers unregistered, the achievement,
+    // status 6, saved, logged 202, the quest block reset.
+    int DropGatherQuest(IGObj* pPlayer, int nArg);
     // 71 (vf71 0x9262A0): the player may start the quest (the start conditions).
     virtual int CanStart(IGObj* pPlayer, IGObj* pNPC, int bTimerFree);     // 71
     // 72 / 73 (vf72 0x926ED0): the NPCs of m_pNPCList found, their handlers and talk menu. 1.

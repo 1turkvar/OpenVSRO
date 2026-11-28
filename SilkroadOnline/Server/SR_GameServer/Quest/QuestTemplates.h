@@ -144,6 +144,82 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
         return pos.wGameWorldID != g_InstanceWorld.wGameWorldID ? 2 : 0;                    \
     }
 
+// C137: the catch-item handlers of QNO_EU_EASTEU_14_1, QNO_EU_GENERAL_1 and QNO_EU_IVY_1 (one
+// copy each per .obj, diffed: the code names and texts). NS::g_pQuestServer (set by the setup)
+// and NS::g_dwQuestID (0 until a handler looks it up) are the namespace's globals.
+// OnSetupQuest::Handle (event 17): {player, quest ID}: the quest's ID looked up once; another
+// quest: 2. Else an OnPreUseItem (kind 0, event 12, no list) added to the player's handlers (a
+// player without handlers asserts; the binary goes on with NULL). 0.
+#define QUEST_ON_SETUP_PRE_USE_ITEM(NS, Quest)                                              \
+    int NS::OnSetupQuest::Handle(CGameEventArg* pArg)                                       \
+    {                                                                                       \
+        IGObj* pPlayer = NULL;                                                              \
+        DWORD dwQuestID = 0;                                                                \
+        pArg->Read(&pPlayer, 4);                                                            \
+        pArg->Read(&dwQuestID, 4);                                                          \
+        if (NS::g_pQuestServer && !NS::g_dwQuestID)                                         \
+            NS::g_dwQuestID = NS::g_pQuestServer->GetQuestIDByCodeName(Quest);              \
+        if (NS::g_dwQuestID != dwQuestID)                                                   \
+            return 2;                                                                       \
+        CEventHandlers* pHandlers = pPlayer->GetEventHandlers();                            \
+        if (!pHandlers)                                                                     \
+            BSAssertFail();                                                                 \
+        pHandlers->AddHandler(0, 12, new NS::OnPreUseItem, NULL);                           \
+        return 0;                                                                           \
+    }
+
+// OnAbortQuest::Handle (event 18): {player, quest ID}: the quest's ID looked up once; another
+// quest: 2. Else (a player without handlers asserts) the event 12 handler leaves this
+// handler's list (CEventHandlerLinks::UnlinkEvent12) and every Item1 / Item2 is removed. 0.
+#define QUEST_ON_ABORT_PRE_USE_ITEM(NS, Quest, Item1, Item2)                                \
+    int NS::OnAbortQuest::Handle(CGameEventArg* pArg)                                       \
+    {                                                                                       \
+        IGObj* pPlayer = NULL;                                                              \
+        DWORD dwQuestID = 0;                                                                \
+        pArg->Read(&pPlayer, 4);                                                            \
+        pArg->Read(&dwQuestID, 4);                                                          \
+        if (NS::g_pQuestServer && !NS::g_dwQuestID)                                         \
+            NS::g_dwQuestID = NS::g_pQuestServer->GetQuestIDByCodeName(Quest);              \
+        if (NS::g_dwQuestID != dwQuestID)                                                   \
+            return 2;                                                                       \
+        if (!pPlayer->GetEventHandlers())                                                   \
+            BSAssertFail();                                                                 \
+        m_pList->UnlinkEvent12();                                                           \
+        QuestScript_RemoveItems((DWORD)(DWORD_PTR)(Item1), pPlayer);                        \
+        QuestScript_RemoveItems((DWORD)(DWORD_PTR)(Item2), pPlayer);                        \
+        return 0;                                                                           \
+    }
+
+// OnPreUseItem::Handle (event 12; from the asm): {player, item}: 2 before the quest's ID is
+// known. Only the item Item of a player with quest data (else 0): without a free slot
+// NoSlotText, with a Held already HeldText (both 1, 0): 3; else 2.
+#define QUEST_ON_PRE_USE_ITEM(NS, Item, NoSlotText, Held, HeldText)                        \
+    int NS::OnPreUseItem::Handle(CGameEventArg* pArg)                                       \
+    {                                                                                       \
+        if (!NS::g_dwQuestID)                                                               \
+            return 2;                                                                       \
+        IGObj* pPlayer = NULL;                                                              \
+        IGObj* pItem = NULL;                                                                \
+        pArg->Read(&pPlayer, 4);                                                            \
+        pArg->Read(&pItem, 4);                                                              \
+        if (NS::g_pQuestServer->CompareText(Item, pItem->GetCodeName()))                    \
+            return 0;                                                                       \
+        if (!pPlayer->GetQuestData(NS::g_dwQuestID))                                        \
+            return 0;                                                                       \
+        DWORD dwSlot = 0;                                                                   \
+        if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwSlot))                       \
+        {                                                                                   \
+            pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)(NoSlotText), 1, 0);           \
+            return 3;                                                                       \
+        }                                                                                   \
+        if (pPlayer->InquireSameItem(0, (DWORD)(DWORD_PTR)(Held), 2, (DWORD)-1, 1))         \
+        {                                                                                   \
+            pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)(HeldText), 1, 0);             \
+            return 3;                                                                       \
+        }                                                                                   \
+        return 2;                                                                           \
+    }
+
 // Q005 (10 copies, CQNO_RM_MEETROC_ECT_1 / 2, CQNO_RM_ARCHEMY_1 .. 8::vf55): SetupConfig of a
 // quest with one gather mission (kind 1) at one NPC: the start conditions (minimum level 80,
 // m_dwPartyLevel 100, the item Item among the items), the NPC, one monster with the drop ratio

@@ -1133,3 +1133,12 @@ int CQEV_PANDORA_BOX_100LV::OnUseBox(IGObj* pPlayer, GOBJ_ENTRY_POINT* pPos)
     }
     return 1;
 }
+
+// ---------------------------------------------------------------------------------------------
+// CEventAType (C136).
+
+// 0x872220: see QEV_WINTER_EVENT_2009.h.
+CEventAType::CEventAType(const char* pszCodeName)
+    : CNormalEvent(pszCodeName)
+{
+}

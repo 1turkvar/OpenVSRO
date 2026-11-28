@@ -1334,6 +1334,40 @@ int LuaEventRegister(lua_State* L)
     return 0;
 }
 
+// sub_86E5F0 "LuaFixEventRegister" (quest ID, kind; C136): the quest data of the ID is asked
+// (not read), then by the kind a new handler added to the player's handlers (slot 181; COnUpdate:
+// the world layer handlers, slot 182) without a list: 1 COnEnterWorld (kind 0, event 3), 2
+// COnInstanceInvitaionAnswered (1, 24), 3 COnUpdate (0, 19), 4 COnLeaveWorld (0, 4), 5
+// COnEventZoneEntered (1, 25); another kind adds nothing. 0 results.
+int LuaFixEventRegister(lua_State* L)
+{
+    DWORD dwQuestID = ArgI64(1);
+    int nKind = ArgInt(2);
+    IGObj* pPlayer = Block().m_pPlayer;
+    pPlayer->GetQuestData(dwQuestID);
+    switch (nKind)
+    {
+    case 1:
+        pPlayer->GetEventHandlers()->AddHandler(0, 3, new COnEnterWorld, NULL);
+        break;
+    case 2:
+        pPlayer->GetEventHandlers()->AddHandler(1, 24, new COnInstanceInvitaionAnswered, NULL);
+        break;
+    case 3:
+        pPlayer->GetWorldLayerEventHandlers()->AddHandler(0, 19, new COnUpdate, NULL);
+        break;
+    case 4:
+        pPlayer->GetEventHandlers()->AddHandler(0, 4, new COnLeaveWorld, NULL);
+        break;
+    case 5:
+        pPlayer->GetEventHandlers()->AddHandler(1, 25, new COnEventZoneEntered, NULL);
+        break;
+    default:
+        break;
+    }
+    return 0;
+}
+
 // sub_86EC70 "LuaQuestTimeSet" (quest ID, divisor): with m_bStarted 2 (the quest data is not
 // checked) the time limit of the seconds left (m_byRemainTime / divisor, % divisor). 0 results.
 int LuaQuestTimeSet(lua_State* L)
@@ -1503,6 +1537,72 @@ int COnDead::Handle(CGameEventArg* pArg)
     FindQuestByID(346, NULL);
     if (!g_QuestScriptState.DoString(szText))
         BSAssertFail();
+    return 0;
+}
+
+// COnUpdate::vf01 (0x869740; C136). The player is read into an uninitialised local in the
+// binary (0 here). The text buffer is 260 bytes; StringCchPrintfA gets 0x100.
+int COnUpdate::Handle(CGameEventArg* pArg)
+{
+    DWORD dwPlayer = 0;
+    pArg->Read(&dwPlayer, 4);
+    if (!dwPlayer)
+        return 2;
+    char szText[260];
+    StringCchPrintfA(szText, 0x100, "HandlerOnUpdate_%s()", g_pEventGameServer->GetQuestName(346));
+    Block().m_pPlayer = (IGObj*)(DWORD_PTR)dwPlayer;
+    FindQuestByID(346, NULL);
+    if (!g_QuestScriptState.DoString(szText))
+        BSAssertFail();
+    return 0;
+}
+
+// COnLeaveWorld::vf01 (0x869840; C136). The world layer value is not tested for NULL (as the
+// binary); its low DWORD is compared.
+int COnLeaveWorld::Handle(CGameEventArg* pArg)
+{
+    DWORD dwPlayer = 0;
+    pArg->Read(&dwPlayer, 4);
+    IGObj* pPlayer = (IGObj*)(DWORD_PTR)dwPlayer;
+    if (*(const DWORD*)pPlayer->GetWorldLayerData("QNO_CH_HWAN_1_1_Step") <= 4)
+    {
+        sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(346);
+        if (pData)
+        {
+            pData->m_bStarted = 0;
+            pPlayer->SaveQuestNow(346);
+        }
+    }
+    Unlink();
+    return 0;
+}
+
+// COnEnterWorld::vf01 (0x8698C0; C136). The binary asks the world twice, the first time into the
+// player's local (its value is already copied); the slot 182 result is not used. The text
+// buffer is 256 bytes; StringCchPrintfA gets 0x100.
+int COnEnterWorld::Handle(CGameEventArg* pArg)
+{
+    DWORD dwPlayer = 0;
+    pArg->Read(&dwPlayer, 4);
+    IGObj* pPlayer = (IGObj*)(DWORD_PTR)dwPlayer;
+    GOBJ_POSITION pos;
+    pPlayer->GetWorldID(&pos);
+    const char* pszName = g_pEventGameServer->GetQuestName(346);
+    WORD wWorld = pPlayer->GetWorldID(&pos)->wGameWorldID;
+    char szText[256];
+    StringCchPrintfA(szText, 0x100, "HandlerOnEnterWorld_%s(%d)", pszName, wWorld);
+    Block().m_pPlayer = pPlayer;
+    pPlayer->GetWorldLayerEventHandlers();
+    Block().m_dwHandlers = (DWORD)(DWORD_PTR)m_pHandlers;
+    g_QuestScriptState.DoString(szText);
+    Unlink();
+    return 0;
+}
+
+// COnInstanceInvitaionAnswered slot 1 (ReturnConst_0_4 0x537ED0, folded with other return-0
+// slots outside Quest\; C136).
+int COnInstanceInvitaionAnswered::Handle(CGameEventArg* /*pArg*/)
+{
     return 0;
 }
 

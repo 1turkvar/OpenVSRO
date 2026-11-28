@@ -28,17 +28,26 @@ public:
 // The global object (0xD66C28; dynamic initializer sub_914E20, template Q010).
 extern CQEV_CHINS_HERO_BOX g_QEV_CHINS_HERO_BOX;
 
-// QEV_CHINS_CHALLENGE_BOX (vftable 0xB3E7A4): C134 derives it from CQEVChinsBox (the folded
-// slots 30 / 36 / 38). Its slots 21 (vf21 0x9145C0) / 25 (vf25 0x914B70) and the helper copies
-// sub_9146E0 (spawn) / sub_9147F0 (equipment) come with chunk 136: likely CQEVChinsBoxT<> (check
-// the asm).
-class CQEV_CHINS_CHALLENGE_BOX : public CQEVChinsBox
+// QEV_CHINS_CHALLENGE_BOX (vftable 0xB3E7A4; ID 10143): the challenge treasure box
+// NPC_TQ_TREASUREBOX3 of the tomb of Qin-Shi, opened with ITEM_ETC_TREASUREBOX_KEY_CHALLENGE
+// (1/6 %). C136: slots 21 (vf21 0x9145C0) / 25 (vf25 0x914B70) are the template CQEVChinsBoxT
+// (diffed: other constants; sub_9147F0 its GiveEquipment); 30 / 36 / 38 the folded
+// CQEVChinsBox ones. Its reward 1 is one guard (sub_9146E0).
+class CQEV_CHINS_CHALLENGE_BOX : public CQEVChinsBoxT<CQEV_CHINS_CHALLENGE_BOX>
 {
 public:
     explicit CQEV_CHINS_CHALLENGE_BOX(const char* pszCodeName)
-        : CQEVChinsBox(pszCodeName)
+        : CQEVChinsBoxT<CQEV_CHINS_CHALLENGE_BOX>(pszCodeName)
     {
     }
+
+    // sub_9146E0 (__stdcall; from the asm): SpawnGuards with one MOB_TQ_TREASURE_GUARD (hides
+    // CQEVChinsBox::SpawnRewardGuards for the template's reward 1).
+    static int SpawnRewardGuards(IGObj* pPlayer);
+
+    // The set-up and the rewards of the box (QEV_CHINS_HERO_BOX.cpp).
+    static const sChinsBoxConfig s_Config;
+    static const sChinsBoxReward s_Reward;
 };
 
 // The global object (0xD66340; dynamic initializer sub_914550, template Q010).

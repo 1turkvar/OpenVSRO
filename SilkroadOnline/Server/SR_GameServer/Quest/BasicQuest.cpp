@@ -3464,6 +3464,49 @@ int CBasicQuest::GiveItem(IGObj* pPlayer, const char* pszCodeName, int nCount,
     return 0;
 }
 
+// sub_929540 (C136; slot 100 of CBasicQuest, by identical code folding also slot 34 of
+// CNormalEvent / CEventAType; the object is not used): nCount items of the code name taken
+// from pObj stack by stack (InquireSameItem 1: the first stack's count, 0: its slot). 1 when
+// nCount is not above 0 or all are taken; 0 when the player has no more stacks (no assert) or a
+// deletion's WORD result is not 1 (asserts).
+static int TakeItemStacks(IGObj* pObj, const char* pszCodeName, int nCount)
+{
+    DWORD dwResult = 0;
+    while (nCount > 0)
+    {
+        int nStack = pObj->InquireSameItem(0, (DWORD)(DWORD_PTR)pszCodeName, 1, (DWORD)-1, 1);
+        if (!nStack)
+            return 0;
+        int nSlot = pObj->InquireSameItem(0, (DWORD)(DWORD_PTR)pszCodeName, 0, (DWORD)-1, 1);
+        if (nCount < nStack)
+        {
+            pObj->DelItem_EXT(0, (DWORD)nSlot, (DWORD)nCount, (DWORD)(DWORD_PTR)&dwResult, 0, 0);
+            if ((WORD)dwResult == 1)
+                return 1;
+            BSAssertFail();
+            return 0;
+        }
+        pObj->DelItem_EXT(0, (DWORD)nSlot, (DWORD)nStack, (DWORD)(DWORD_PTR)&dwResult, 0, 0);
+        if ((WORD)dwResult != 1)
+        {
+            BSAssertFail();
+            return 0;
+        }
+        nCount -= nStack;
+    }
+    return 1;
+}
+
+int CBasicQuest::TakeItems(IGObj* pObj, const char* pszCodeName, int nCount)
+{
+    return TakeItemStacks(pObj, pszCodeName, nCount);
+}
+
+int CNormalEvent::TakeItems(IGObj* pObj, const char* pszCodeName, int nCount)
+{
+    return TakeItemStacks(pObj, pszCodeName, nCount);
+}
+
 // vf101: the choice marks of the reward items cleared (no node check). eax: the item map's
 // address (0 without a reward).
 int CBasicQuest::ClearRewardSelection(IGObj* pPlayer)

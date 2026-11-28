@@ -12,9 +12,10 @@ class IGObj;
 // (sub_914A60), 36 (sub_877A00) and 38 (sub_914420): the base CQEVChinsBox. COURAGE / TRIAL
 // repeat their slots 21 / 25 with other constants: the template CQEVChinsBoxT<TBox>
 // (QEVChinsBox.inl), instantiated by each box's .cpp; TBox supplies s_Config and s_Reward.
-// CHALLENGE (chunk 136: vf21 0x9145C0, vf25 0x914B70, sub_9146E0 / sub_9147F0 the copies of the
-// spawn / equipment helpers) and HERO (chunk 140: vf25 0x9151C0, sub_914FC0) look the same:
-// check their asm against the template when they are ported.
+// CHALLENGE (C136: vf21 0x9145C0, vf25 0x914B70 diffed: the template with other constants;
+// sub_9147F0 its GiveEquipment; its reward 1 spawns one MOB_TQ_TREASURE_GUARD, sub_9146E0: the
+// template calls TBox::SpawnRewardGuards) and HERO (chunk 140: vf25 0x9151C0, sub_914FC0) look
+// the same: check its asm against the template when it is ported.
 
 // The set-up of a box (slot 21; the COURAGE values in the comments). The binary stores nine
 // pay items (all ITEM_ETC_HP_SPOTION_01, never given: slot 25 has its own rewards) with nine
@@ -77,6 +78,12 @@ public:
     // sub_913DE0 (__stdcall; QEV_CHINS_TRIAL_BOX.cpp): two MOB_TQ_TREASURE_GUARD_CLON at the
     // player with the text _03. 1; asserted, 0 without the monster or when a spawn fails.
     static int SpawnGuards(IGObj* pPlayer);
+    // The guards of reward 1 of CQEVChinsBoxT<TBox>::GiveEventItems (C136): SpawnGuards for
+    // COURAGE / TRIAL; CQEV_CHINS_CHALLENGE_BOX hides it with its own copy (sub_9146E0).
+    static int SpawnRewardGuards(IGObj* pPlayer)
+    {
+        return SpawnGuards(pPlayer);
+    }
     // sub_9149F0 (count in edi, player in esi, the code name pushed; chunk 136,
     // QEV_CHINS_HERO_BOX.cpp): nCount items given. 1; 0 for no count or no free slot,
     // asserted 0 when AddItem_EXT fails.

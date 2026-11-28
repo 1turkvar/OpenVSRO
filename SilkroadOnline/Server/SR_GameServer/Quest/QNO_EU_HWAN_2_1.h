@@ -2,6 +2,7 @@
 
 #include "SR_GameServer/Quest/BasicQuest.h"
 #include "SR_GameServer/Quest/QuestTemplates.h"
+#include "SR_GameServer/Quest/QHwan2x.h"
 
 // QNO_EU_HWAN_2_1.h: the quest QNO_CH_HWAN_2_6, a CBasicQuest with a vftable of its own.
 // Its own slots come with later chunks.
@@ -64,7 +65,18 @@ BASIC_QUEST_CLASS_END()
 // The global object (0xD5E410; dynamic initializer sub_9076E0, template Q001).
 extern CQNO_EU_HWAN_2_1 g_QNO_EU_HWAN_2_1;
 
-BASIC_QUEST_CLASS(CQNO_CH_HWAN_2_4)
+// The quest QNO_CH_HWAN_2_4 (C136; CQHwan24<TQuest>, QHwan2x.h): after QNO_CH_HWAN_2_3, level 100, at
+// NPC_CH_SHAMAN (the CH items).
+class CQNO_CH_HWAN_2_4 : public CQHwan24<CQNO_CH_HWAN_2_4>
+{
+public:
+    explicit CQNO_CH_HWAN_2_4(const char* pszCodeName)
+        : CQHwan24<CQNO_CH_HWAN_2_4>(pszCodeName)
+    {
+    }
+
+    static const sQHwan2xText s_Text;
+};
 
 // The global object (0xD5D3A8; dynamic initializer sub_9033A0, template Q001).
 extern CQNO_CH_HWAN_2_4 g_QNO_CH_HWAN_2_4;

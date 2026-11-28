@@ -18,6 +18,8 @@
 #include "SR_GameServer/Quest/MissionBase.h"       // CMissionBase::OnEvent
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
 #include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::CreatePartyInstance
+#include "SR_GameServer/Quest/QNO_EU_IVY_1.h"      // QNO_EU_GENERAL_2::OnTimer (C137)
+#include "SR_GameServer/GameEventArg.h"
 
 // QNO_EU_IVY_3.cpp: the quest objects of this .obj.
 
@@ -903,4 +905,37 @@ int CQNO_EU_IVY_3::CheckRaise(DWORD dwPlayer, DWORD dwItem)
     else
         SendIvy3Message(pPlayer, "SN_TALK_QNO_EU_IVY_3_09");
     return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// sub_8BBBE0 (C137): slot 1 of QNO_EU_IVY_3::OnTimer, QNO_EU_GENERAL_2::OnTimer and
+// QNO_CA_TREASURE_5::OnTimer (one body, identical code folding). {monster}: 2 without one; else
+// the spawned monster dies (SetLifeState 3, 255, 0.0) and the handler unlinks itself. 0.
+namespace
+{
+int QuestMonsterTimeOut(CEVENTHandler* pHandler, CGameEventArg* pArg)
+{
+    IGObj* pMob = NULL;
+    pArg->Read(&pMob, 4);
+    if (!pMob)
+        return 2;
+    pMob->SetLifeState(3, 255, 0.0f);
+    pHandler->Unlink();
+    return 0;
+}
+}  // namespace
+
+int QNO_EU_IVY_3::OnTimer::Handle(CGameEventArg* pArg)
+{
+    return QuestMonsterTimeOut(this, pArg);
+}
+
+int QNO_EU_GENERAL_2::OnTimer::Handle(CGameEventArg* pArg)
+{
+    return QuestMonsterTimeOut(this, pArg);
+}
+
+int QNO_CA_TREASURE_5::OnTimer::Handle(CGameEventArg* pArg)
+{
+    return QuestMonsterTimeOut(this, pArg);
 }

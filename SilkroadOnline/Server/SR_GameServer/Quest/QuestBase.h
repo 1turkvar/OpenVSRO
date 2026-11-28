@@ -297,6 +297,47 @@ public:
     virtual int Handle(CGameEventArg* pArg);
 };
 
+// The quest script handlers LuaFixEventRegister (sub_86E5F0) adds to the player (C136; new'd
+// with 0x24 bytes, constructors inlined: CEVENTHandler + the vftable; QuestBase.cpp).
+
+// COnEnterWorld (vftable 0xB13980): kind 0, event 3 of the player's handlers.
+class COnEnterWorld : public CEVENTHandler
+{
+public:
+    // 1 (vf01 0x8698C0): {player}: "HandlerOnEnterWorld_<quest 346's name>(<the player's game
+    // world ID>)" run in the quest scripts' state (the result not tested) with the block's
+    // player and m_dwHandlers = this handler's table; the handler unlinks itself. 0.
+    virtual int Handle(CGameEventArg* pArg);
+};
+
+// COnInstanceInvitaionAnswered (vftable 0xB13944): kind 1, event 24 of the player's handlers.
+class COnInstanceInvitaionAnswered : public CEVENTHandler
+{
+public:
+    // 1 (ReturnConst_0_4 0x537ED0, folded; defined in QuestBase.cpp): 0, the argument is not
+    // read.
+    virtual int Handle(CGameEventArg* pArg);
+};
+
+// COnUpdate (vftable 0xB13968): kind 0, event 19 of the player's world layer handlers.
+class COnUpdate : public CEVENTHandler
+{
+public:
+    // 1 (vf01 0x869740): {player}: 2 without one; else "HandlerOnUpdate_<quest 346's name>()"
+    // run in the quest scripts' state with the block's player (a failure asserts). 0. The
+    // search of g_vecBasicQuest for the quest 346 has no use.
+    virtual int Handle(CGameEventArg* pArg);
+};
+
+// COnLeaveWorld (vftable 0xB13974): kind 0, event 4 of the player's handlers.
+class COnLeaveWorld : public CEVENTHandler
+{
+public:
+    // 1 (vf01 0x869840): {player}: with the world layer value "QNO_CH_HWAN_1_1_Step" at most 4
+    // the quest 346's m_bStarted cleared (with quest data; saved); the handler unlinks itself. 0.
+    virtual int Handle(CGameEventArg* pArg);
+};
+
 // COnEventZoneEntered (vftable 0xB13950, 2 slots; C127): a quest script handler of the event
 // "zone entered" (its constructor / registration are not ported yet).
 class COnEventZoneEntered : public CEVENTHandler
