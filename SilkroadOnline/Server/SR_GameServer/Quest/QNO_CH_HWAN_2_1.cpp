@@ -163,11 +163,8 @@ QUEST_DROP_RESET_TAKE_ITEM(CQNO_CH_HWAN_2_1, s_pszHwan21Item)
 // vf01 (0x902480, group Q106).
 QUEST_CHECK_RAISE_ASK_DATA(CQNO_CH_HWAN_2_1, s_pszHwan21Item)
 
-// vf41 (0x9024D0; event 29: the player, the killed monster in the fourth argument). With quest
-// data and the status 7 or 1: for MOB_QT_CH_SOLDIER_02_1 / _02_2 the object kept in the world
-// layer data QNO_CH_HWAN_2_1_SOLDIER / _SOLDIER_DOCTOR (its low DWORD) gets ActivateAI(0) and
-// an OnTimer_Second (kind 1, event 31, once after 10000 ms). eax: AddHandler's 0, else the
-// last value the binary computed (the quest data, the status, the compare or the layer data).
+// vf41 (0x9024D0; event 29): QuestScript::WakeLayerSoldier (C132 moved the body there; the
+// shape of CQNO_EU_HWAN_2_1's vf41 0x9081E0).
 int CQNO_CH_HWAN_2_1::OnEvent29(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pMob)
 {
     static const char* const s_apszMob[2] = { "MOB_QT_CH_SOLDIER_02_1", "MOB_QT_CH_SOLDIER_02_2" };
@@ -175,32 +172,20 @@ int CQNO_CH_HWAN_2_1::OnEvent29(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, I
     {
         "QNO_CH_HWAN_2_1_SOLDIER", "QNO_CH_HWAN_2_1_SOLDIER_DOCTOR"
     };
-    int nResult = pPlayer->GetQuestData(m_dwID);
-    if (!nResult)
-        return 0;
-    if (pPlayer->GetQuestStatus(m_dwID) != 7)
-    {
-        BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
-        if (byStatus != 1)
-            return byStatus;
-    }
-    int i = 0;
-    for (;;)
-    {
-        nResult = g_pEventGameServer->CompareText(pMob->GetCodeName(), s_apszMob[i]);
-        if (!nResult)
-            break;
-        if (++i >= 2)
-            return nResult;
-    }
-    __int64* pLayerData = pPlayer->GetWorldLayerData(s_apszLayer[i]);
-    IGObj* pSoldier = (IGObj*)(DWORD_PTR)*(const DWORD*)pLayerData;
-    if (!pSoldier)
-        return (int)(DWORD_PTR)pLayerData;
-    pSoldier->ActivateAI(0);
-    QNO_CH_HWAN_2_1::OnTimer_Second* pTimer = new QNO_CH_HWAN_2_1::OnTimer_Second;
-    pTimer->SetTimer(10000, 0);
-    return pSoldier->GetEventHandlers()->AddHandler(1, 31, pTimer, NULL);
+    return QuestScript::WakeLayerSoldier<QNO_CH_HWAN_2_1::OnTimer_Second>(this, pPlayer, pMob,
+                                                                          s_apszMob, s_apszLayer);
+}
+
+// sub_908350 (slot 42, folded; QNO_EU_HWAN_2_1.cpp by address; C132 class fix).
+int CQNO_CH_HWAN_2_1::OnEvent30(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::ResendInstanceTime(this, pPlayer);
+}
+
+// sub_8E3FB0 (slot 43, folded; QNO_TQ_BAEKRYOUNG_10.cpp by address; C132 class fix).
+int CQNO_CH_HWAN_2_1::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
 }
 
 // vf32 (0x902640; event 14). In the quest's instance world (the WORD of the player's world

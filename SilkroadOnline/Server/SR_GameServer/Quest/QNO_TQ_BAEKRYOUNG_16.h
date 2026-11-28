@@ -69,7 +69,25 @@ BASIC_QUEST_CLASS_END()
 // The global object (0xD56648; dynamic initializer sub_8EF710, template Q001).
 extern CQNO_TQ_BAEKRYOUNG_17 g_QNO_TQ_BAEKRYOUNG_17;
 
-BASIC_QUEST_CLASS(CQNO_CH_HWAN_1_1)
+// The quest QNO_CH_HWAN_1_1 (C132): level and party level 95, the country flag (country 0) at
+// NPC_CH_GENARAL; an instance quest (INS_QNO_CH_HWAN_1_1, 12 minutes, job state 4) with one
+// kill of MOB_QT_CH_SOLDIER_01_1 (kind 2).
+BASIC_QUEST_CLASS_BEGIN(CQNO_CH_HWAN_1_1)
+    // 22 (vf22 0x8F27E0, group Q088): QuestScript::HwanItemTalk without an item.
+    virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 29 (sub_8FA980, folded): QuestScript::ResetDialogQuest without an item.
+    virtual int OnEvent08(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 29
+    // 32 (sub_90B300, folded): QuestScript::CountDownInWorld.
+    virtual int OnEvent14(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 32
+    // 42 (sub_908350, folded): QuestScript::ResendInstanceTime.
+    virtual int OnEvent30(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 42
+    // 43 (sub_8E3FB0, folded): QuestScript::KeepEvent26Value.
+    virtual int OnEvent26(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 43
+    // 103 (vf103 0x8F2BA0, group Q026): QuestScript::CreateJobInstance (12 minutes).
+    virtual BOOL CreateInstance(IGObj* pPlayer);                            // 103
+    // 104 (sub_902360, folded): QuestScript::RaiseInstance.
+    virtual int EnterInstance(IGObj* pPlayer);                              // 104
+BASIC_QUEST_CLASS_END()
 
 // The global object (0xD56BC0; dynamic initializer sub_8F2470, template Q001).
 extern CQNO_CH_HWAN_1_1 g_QNO_CH_HWAN_1_1;
@@ -124,6 +142,9 @@ QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC8274C the quest ID of QNO_CH_HWAN_1_1 (0 until a handler of the quest looks it up).
 // QNO_CH_HWAN_1_1::OnLeaveWorld (vftable 0xb39e90): slot 1 0x8F1BD0.
 QUEST_EVENT_HANDLER(OnLeaveWorld)
+// QNO_CH_HWAN_1_1::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by chunk
+// 139: slot 1 0x8F2130).
+QUEST_EVENT_HANDLER(OnSetupQuest)
 }  // namespace QNO_CH_HWAN_1_1
 
 // The event handlers of the quest scripts of QNO_TQ_BAEKRYOUNG_17 (RTTI namespace QNO_TQ_BAEKRYOUNG_17).

@@ -510,3 +510,104 @@ int CQNO_TQ_BAEKRYOUNG_17::GiveRing(IGObj* pPlayer)
     }
     return 1;
 }
+
+// ---------------------------------------------------------------------------------------------
+// CQNO_CH_HWAN_1_1's slots (C132).
+
+// vf55 (0x8F24E0). The stores in the binary's order; without the instance world 0 before the
+// handler and the mission.
+int CQNO_CH_HWAN_1_1::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 95;
+    m_pCondition->m_nMinLevel = 95;
+    m_pCondition->m_byTimerKind = 1;
+    m_pCondition->m_dwFlags |= 0x100;
+    m_pCondition->m_byCountry = 0;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 1;
+    m_pNPCList->m_apszNPC[0] = "NPC_CH_GENARAL";
+    m_by56C = 1;
+    const RefGameWorld* pWorld;
+    {
+        std::string strWorld("INS_QNO_CH_HWAN_1_1");
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        pWorld = ((CReferenceData*)g_pGameReferenceData)->FindGameWorldByCodeName(strWorld);
+    }
+    if (!pWorld)
+        return 0;
+    m_570.wValue = (WORD)pWorld->ID;
+    m_570.wSet = 1;
+    g_pGlobalEventHandlers->AddBeforeHandler(17, new QNO_CH_HWAN_1_1::OnSetupQuest,
+                                             &m_HandlerLinks);
+    QNO_CH_HWAN_1_1::g_InstanceWorld.wGameWorldID = (WORD)pWorld->ID;
+    QNO_CH_HWAN_1_1::g_InstanceWorld.wRegionID = 1;
+    m_vecNPC2.push_back(std::string("NPC_CH_GENARAL"));
+    m_dw484 = 1;
+    sQuestMission2* pKill = new sQuestMission2;
+    pKill->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pKill->m_dw04 = m_dwID;
+    pKill->m_dw09 = QUEST_MISSION_KILL_MONSTER;
+    pKill->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_CH_HWAN_1_1";
+    pKill->m_nMonsterCount = 1;
+    pKill->m_adwMonster[0] = (DWORD)(DWORD_PTR)"MOB_QT_CH_SOLDIER_01_1";
+    pKill->m_dw109 = 1;
+    pKill->m_ab10D[0] = 1;
+    pKill->m_dw149 = 1;
+    pKill->m_by08 = 0;
+    m_vecMission.push_back(pKill);
+    m_dwTalkMenuTitle = (DWORD)(DWORD_PTR)"SN_NPC_CH_GENARAL_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_CH_HWAN_1_1_01";
+    m_pszTalkAccept = "SN_TALK_QNO_CH_HWAN_1_1_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_CH_HWAN_1_1_03";
+    m_pszTalkCannot = "SN_TALK_QNO_CH_HWAN_1_1_04";
+    m_pszTalkReward = "SN_TALK_QNO_CH_HWAN_1_1_07";
+    m_pszChatComplete = "SN_TALK_QNO_CH_HWAN_1_1_09";
+    return LoadReward(m_dwID, 0) != 0;
+}
+
+// vf22 (0x8F27E0, group Q088).
+int CQNO_CH_HWAN_1_1::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
+{
+    return QuestScript::HwanItemTalk(this, pNPC, nKind, pPlayer, NULL, 0,
+                                     "SN_TALK_QNO_CH_HWAN_1_1_05");
+}
+
+// vf103 (0x8F2BA0, group Q026): 12 minutes.
+BOOL CQNO_CH_HWAN_1_1::CreateInstance(IGObj* pPlayer)
+{
+    return QuestScript::CreateJobInstance(this, pPlayer, 720000, "SN_TALK_QNO_CH_HWAN_1_1_10");
+}
+
+// sub_902360 (slot 104, folded; QNO_CH_HWAN_2_1.cpp).
+int CQNO_CH_HWAN_1_1::EnterInstance(IGObj* pPlayer)
+{
+    return QuestScript::RaiseInstance(this, pPlayer);
+}
+
+// sub_8FA980 (slot 29, folded; QNO_EU_HWAN_1_1.cpp).
+int CQNO_CH_HWAN_1_1::OnEvent08(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::ResetDialogQuest(this, pPlayer, NULL);
+}
+
+// sub_90B300 (slot 32, folded; QNO_EU_HWAN_2_5.cpp).
+int CQNO_CH_HWAN_1_1::OnEvent14(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::CountDownInWorld(this, pPlayer);
+}
+
+// sub_908350 (slot 42, folded; QNO_EU_HWAN_2_1.cpp).
+int CQNO_CH_HWAN_1_1::OnEvent30(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::ResendInstanceTime(this, pPlayer);
+}
+
+// sub_8E3FB0 (slot 43, folded; QNO_TQ_BAEKRYOUNG_10.cpp).
+int CQNO_CH_HWAN_1_1::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
+}

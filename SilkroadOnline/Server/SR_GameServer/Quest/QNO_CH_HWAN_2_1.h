@@ -34,8 +34,14 @@ BASIC_QUEST_CLASS_BEGIN(CQNO_CH_HWAN_2_1)
     // 32 (vf32 0x902640): event 14 in the instance world: the mission mask and the seconds
     // counted down (each saved).
     virtual int OnEvent14(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 32
-    // 41 (vf41 0x9024D0): event 29: a soldier of the layer woken.
+    // 41 (vf41 0x9024D0): event 29: a soldier of the layer woken (QuestScript::WakeLayerSoldier).
     virtual int OnEvent29(IGObj* pPlayer, int nEvent, int nKind, IGObj* pMob);  // 41
+    // 42 (sub_908350, folded; QNO_EU_HWAN_2_1.cpp): QuestScript::ResendInstanceTime. C132
+    // class fix (the slot was missing).
+    virtual int OnEvent30(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 42
+    // 43 (sub_8E3FB0, folded): QuestScript::KeepEvent26Value. C132 class fix (the slot was
+    // missing).
+    virtual int OnEvent26(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 43
     // 103 (vf103 0x902230, group Q026): QuestScript::CreateJobInstance.
     virtual BOOL CreateInstance(IGObj* pPlayer);                            // 103
     // 104 (sub_902360, folded with the other Hwan quests; defined here by address):

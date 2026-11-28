@@ -18,7 +18,32 @@ BASIC_QUEST_CLASS_END()
 // The global object (0xD5D920; dynamic initializer sub_904B80, template Q001).
 extern CQNO_CH_HWAN_2_5 g_QNO_CH_HWAN_2_5;
 
-BASIC_QUEST_CLASS(CQNO_EU_HWAN_2_1)
+// The quest QNO_EU_HWAN_2_1 (C132): CQNO_CH_HWAN_2_1 with the Europe texts (diffed): after
+// QNO_EU_HWAN_1_6 (level and party level 100) at NPC_EU_GENERAL; an instance quest
+// (INS_QNO_EU_HWAN_2_1, 15 minutes, job state 4). One kill of MOB_QT_EU_SOLDIER_02_1 (kind 2)
+// and the catch-style mission (kind 8: 50 x ITEM_QNO_EU_WHAN_2_1_01; its NPC and contents are
+// the CH ones, as in the binary). Killing MOB_QT_EU_SOLDIER_02_1 / _02_2 wakes the soldier of
+// the world layer.
+BASIC_QUEST_CLASS_BEGIN(CQNO_EU_HWAN_2_1)
+    // 1 (vf01 0x908190, group Q106).
+    virtual int CheckRaise(DWORD dwPlayer, DWORD dwItem);                   // 1
+    // 22 (vf22 0x907B40, group Q104): QuestScript::HwanItemTalk.
+    virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 29 (vf29 0x908100, group Q105).
+    virtual int OnEvent08(IGObj* pObj, int nEvent, int nKind, IGObj* pOther);   // 29
+    // 32 (sub_90B300, folded; QNO_EU_HWAN_2_5.cpp): QuestScript::CountDownInWorld.
+    virtual int OnEvent14(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 32
+    // 41 (vf41 0x9081E0): QuestScript::WakeLayerSoldier.
+    virtual int OnEvent29(IGObj* pPlayer, int nEvent, int nKind, IGObj* pMob);  // 41
+    // 42 (sub_908350, folded; defined here by address): QuestScript::ResendInstanceTime.
+    virtual int OnEvent30(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 42
+    // 43 (sub_8E3FB0, folded): QuestScript::KeepEvent26Value.
+    virtual int OnEvent26(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 43
+    // 103 (vf103 0x907FD0, group Q026): QuestScript::CreateJobInstance.
+    virtual BOOL CreateInstance(IGObj* pPlayer);                            // 103
+    // 104 (sub_902360, folded): QuestScript::RaiseInstance.
+    virtual int EnterInstance(IGObj* pPlayer);                              // 104
+BASIC_QUEST_CLASS_END()
 
 // The global object (0xD5E410; dynamic initializer sub_9076E0, template Q001).
 extern CQNO_EU_HWAN_2_1 g_QNO_EU_HWAN_2_1;
@@ -48,4 +73,10 @@ QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC82774 the quest ID of QNO_EU_HWAN_2_1 (0 until a handler of the quest looks it up).
 // QNO_EU_HWAN_2_1::OnLeaveWorld (vftable 0xb3c510): slot 1 0x906E60.
 QUEST_EVENT_HANDLER(OnLeaveWorld)
+// QNO_EU_HWAN_2_1::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by chunk
+// 140: slot 1 0x9073C0).
+QUEST_EVENT_HANDLER(OnSetupQuest)
+// QNO_EU_HWAN_2_1::OnTimer_Second (new'd with 0x24 bytes by slot 41: kind 1, event 31 of the
+// woken soldier, once after 10000 ms; Provided by chunk 139: slot 1 0x906230).
+QUEST_EVENT_HANDLER(OnTimer_Second)
 }  // namespace QNO_EU_HWAN_2_1
