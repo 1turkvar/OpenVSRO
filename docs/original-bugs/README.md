@@ -654,3 +654,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3331](GS-3331.md) | SR_GameServer skill | crash | A 'fitp' cast on a target that is gone reads a NULL object |
 | [GS-3332](GS-3332.md) | SR_GameServer items | crash | The invalid socket skill log passes the line number to a %s |
 | [GS-3333](GS-3333.md) | SR_GameServer party | minor | A refused party member recall leaks its transaction message |
+| [GS-3752](GS-3752.md) | SR_GameServer quests | minor | QNO_EU_EASTEU_14_1 shows the "cannot pay" text of QNO_EU_IVY_1 |
+| [GS-3753](GS-3753.md) | SR_GameServer quests | wrong | QNO_EU_IVY_1 closes its fetch menu at once |

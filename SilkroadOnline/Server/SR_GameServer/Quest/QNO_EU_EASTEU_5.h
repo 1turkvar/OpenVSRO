@@ -48,6 +48,14 @@ public:
     // 55 (vf55 0x8ABE60): the configuration (one catch mission, kind 8), the reward, the catch
     // monster (slot 91 with 15).
     virtual int SetupConfig();                                              // 55
+
+    // The bodies of the folded slots (C127; QNO_EU_EASTEU_12.cpp / QNO_TQ_BAEKRYOUNG_4.cpp by
+    // address): sub_8AEC40 (slot 23 of this class and of CQNO_CA_GORIA_6 / CQNO_EU_EASTEU_11_1 /
+    // 14_1 / 17_1 / 19) and sub_8E1450 (slot 42 of this class and of CQNO_EU_EASTEU_17_1 /
+    // CQNO_TQ_BAEKRYOUNG_4 / CQNO_TQ_FINDTHIEF_2); those slots forward here.
+    static int SaveGameDayEvent05(CBasicQuest* pQuest, IGObj* pObj, int nEvent, int nKind,
+                                  IGObj* pPlayer);
+    static int RespawnCatchCOS(CBasicQuest* pQuest, IGObj* pPlayer);
 };
 
 // The global object (0xD3E778; dynamic initializer sub_8ABDF0, template Q001).

@@ -2,6 +2,8 @@
 
 #include "SR_GameServer/Quest/QuestTemplates.h"
 
+#include "SR_GameServer/Quest/QNO_EU_EASTEU_11_1.h"
+#include "SR_GameServer/Quest/QNO_EU_EASTEU_14_1.h"
 #include "SR_GameServer/Quest/QNO_EU_EASTEU_5.h"
 
 // QNO_EU_EASTEU_12.cpp: the quest objects of this .obj.
@@ -12,14 +14,32 @@ BASIC_QUEST_OBJECT(CQNO_EU_EASTEU_12, g_QNO_EU_EASTEU_12, "QNO_EU_EASTEU_12")
 
 // sub_8AEC40 (C126; slot 23 of CQNO_EU_EASTEU_5 and, by identical code folding, of
 // CQNO_CA_GORIA_6 / CQNO_EU_EASTEU_11_1 / 14_1 / 17_1 / 19, whose classes get it with their
-// chunks): the game day into the quest data of the player (saved), then the base slot.
-int CQNO_EU_EASTEU_5::OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
+// chunks): the game day into the quest data of the player (saved), then the base slot. C127:
+// the body is the static CQNO_EU_EASTEU_5::SaveGameDayEvent05 the folded slots forward to.
+int CQNO_EU_EASTEU_5::SaveGameDayEvent05(CBasicQuest* pQuest, IGObj* pObj, int nEvent, int nKind,
+                                         IGObj* pPlayer)
 {
-    sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(m_dwID);
+    sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(pQuest->m_dwID);
     if (pData)
     {
         pData->m_w0C = (WORD)g_pEventGameServer->GetGameDay();
-        pPlayer->SaveQuestNow(m_dwID);
+        pPlayer->SaveQuestNow(pQuest->m_dwID);
     }
-    return CBasicQuest::OnEvent05(pObj, nEvent, nKind, pPlayer);
+    return pQuest->CBasicQuest::OnEvent05(pObj, nEvent, nKind, pPlayer);
+}
+
+int CQNO_EU_EASTEU_5::OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
+{
+    return SaveGameDayEvent05(this, pObj, nEvent, nKind, pPlayer);
+}
+
+// sub_8AEC40: slot 23 of CQNO_EU_EASTEU_11_1 / 14_1 (C127; the same folded body).
+int CQNO_EU_EASTEU_11_1::OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
+{
+    return CQNO_EU_EASTEU_5::SaveGameDayEvent05(this, pObj, nEvent, nKind, pPlayer);
+}
+
+int CQNO_EU_EASTEU_14_1::OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
+{
+    return CQNO_EU_EASTEU_5::SaveGameDayEvent05(this, pObj, nEvent, nKind, pPlayer);
 }

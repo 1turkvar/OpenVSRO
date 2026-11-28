@@ -2,6 +2,7 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <stdlib.h>
 #include <string>
 #include <vector>
 
@@ -406,9 +407,11 @@ inline int CanPaySlotReward(CBasicQuest* pQuest, IGObj* pPlayer, int nExtraItems
 // (AddListValue with the party DWORD +0x0D). bDataFirst (OLDWOMAN_6 / STONEBOARD_4): the
 // member's quest data is asked first and a member without one is skipped; else it is asked
 // after the world test and a member without one is added unmarked. Then
-// Quest::CGameServer::CreateInstanceWorld (its result is not read): 1.
+// Quest::CGameServer::CreateInstanceWorld (its result is not read): 1. pszItem2 (C127,
+// CQNO_TQ_STONEBOARD_4): a member without an earlier run needs both items.
 inline BOOL CreatePartyInstance(CBasicQuest* pQuest, IGObj* pLeader, DWORD dwDuration,
-                                const char* pszFullText, const char* pszItem, BOOL bDataFirst)
+                                const char* pszFullText, const char* pszItem, BOOL bDataFirst,
+                                const char* pszItem2 = NULL)
 {
     GAMEWORLD_CREATE_REQUEST request;
     request.wWorldID = pQuest->m_570.wValue;
@@ -454,7 +457,8 @@ inline BOOL CreatePartyInstance(CBasicQuest* pQuest, IGObj* pLeader, DWORD dwDur
         if (nMember)
             continue;
         if (!pMember->GetQuestAchievementCount(pQuest->m_dwID) &&
-            !InquireItem(pMember, pszItem, 2, (DWORD)-1))
+            (!InquireItem(pMember, pszItem, 2, (DWORD)-1) ||
+             (pszItem2 && !InquireItem(pMember, pszItem2, 2, (DWORD)-1))))
             continue;
         GOBJ_POSITION posMember;
         GOBJ_POSITION posLeader;
@@ -473,6 +477,242 @@ inline BOOL CreatePartyInstance(CBasicQuest* pQuest, IGObj* pLeader, DWORD dwDur
     }
     g_pEventGameServer->CreateInstanceWorld((const DWORD*)&request);
     return 1;
+}
+
+// The pay page (3) of the talk of the item quests (slot 22 of CQNO_EU_EASTEU_1 (inline there),
+// CQNO_CA_WAREHOUSE_3, ...; one copy per quest in the binary, C127): without quest data the log
+// "don`t have QuestData" (BUG(GS-2464): the code name with %d); else pay step 1, saved, slot 65
+// (pNPC, 1): a failure logs "fail pay quest", a success takes the quest items (the class's own
+// slot 103, TakeQuestItems; a failure logs "fail Delete quest item"). TRUE when slot 65 paid.
+template <class TQuest>
+inline BOOL PayAndTakeItems(TQuest* pQuest, IGObj* pPlayer, IGObj* pNPC)
+{
+    sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
+    if (!pData)
+    {
+        g_pEventGameServer->Log(0x2000000, "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                pQuest->m_strCodeName.c_str(), pQuest->m_dwID, pPlayer->GetCharName());
+        return FALSE;
+    }
+    pData->m_byPayStep = 1;
+    pPlayer->SaveQuestNow(pQuest->m_dwID);
+    if (!pQuest->PayQuest(pPlayer, pNPC, 1))
+    {
+        g_pEventGameServer->Log(0x2000000, "fail pay quest : %s[%d] -> %s",
+                                pQuest->m_strCodeName.c_str(), pQuest->m_dwID, pPlayer->GetCharName());
+        return FALSE;
+    }
+    if (!pQuest->TakeQuestItems(pPlayer))
+        g_pEventGameServer->Log(0x2000000, "fail Delete quest item : %s[%d] -> %s",
+                                pQuest->m_strCodeName.c_str(), pQuest->m_dwID, pPlayer->GetCharName());
+    return TRUE;
+}
+
+// Event 14 of the catch quests (slot 32, group Q075: CQNO_EU_EASTEU_11_1 / 17_1; one copy per
+// quest in the binary, C127; CQNO_EU_EASTEU_5's also resets the time limit): the BYTE +2 (the
+// fetch countdown) and the catch seconds (+4) counted down. At 0 pszEnd, the COS deleted (a
+// missing one logs "don`t have Catch Mob", BUG(GS-2464) %d), m_w0A 5, the status 1 (1, 1) and
+// slot 69; at 10 / 5 seconds psz10 / psz5. Every 10 seconds the time limit is resent. The binary
+// returns a char: 0 without quest data or catch time, else SaveQuestNow's low byte.
+// bClearTimeLimit (CQNO_TQ_FINDTHIEF_2, the CQNO_EU_EASTEU_5 shape): at 0 the time limit is
+// reset (0, 0) before the status.
+inline int CatchTimerTick(CBasicQuest* pQuest, IGObj* pPlayer, const char* pszEnd,
+                          const char* psz10, const char* psz5, BOOL bClearTimeLimit = FALSE)
+{
+    sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
+    if (!pData)
+        return 0;
+    if (pData->m_byMissionMask)
+    {
+        --pData->m_byMissionMask;
+        pPlayer->SaveQuestNow(pQuest->m_dwID);
+    }
+    if (!pData->m_byRemainTime)
+        return 0;
+    BYTE byLeft = --pData->m_byRemainTime;
+    if (!byLeft)
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszEnd, 1, 0);
+        if (!pPlayer->SearchHaveCatchMob(pQuest->m_pCatchMonster->m_dwRefObjID))
+        {
+            g_pEventGameServer->Log(0x2000000,
+                                    "fail pay quest. because don`t have Catch Mob : %d[%d] - >%s",
+                                    pQuest->m_strCodeName.c_str(), pQuest->m_dwID,
+                                    pPlayer->GetCharName());
+        }
+        pPlayer->DeleteCatchCOS(pQuest->m_pCatchMonster->m_dwRefObjID);
+        pData->m_w0A = 5;
+        if (bClearTimeLimit)
+            pPlayer->UpdateQuestTimeLimit(pQuest->m_dwID, 0, 0, 0);
+        pPlayer->UpdateQuestStatus(pQuest->m_dwID, 1, 1, 1);
+        pQuest->CheckComplete(pPlayer, 0, 0, NULL, 0);
+    }
+    else if (byLeft == 10)
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)psz10, 1, 0);
+    }
+    else if (byLeft == 5)
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)psz5, 1, 0);
+    }
+    BYTE byTime = pData->m_byRemainTime;
+    if (!(byTime % 10))
+        pPlayer->UpdateQuestTimeLimit(pQuest->m_dwID, byTime / 60, byTime % 60, 0);
+    return (BYTE)pPlayer->SaveQuestNow(pQuest->m_dwID);
+}
+
+// Event 25 of the catch quests (slot 39, group Q038: CQNO_EU_EASTEU_11_1 / 17_1; C127): the
+// COS gone. pOther a PC (the catch handed in): with the COS it is deleted, m_w0A 5, the time
+// 0, saved, the time limit 0, the status 1 and slot 69; pszPC sent with (0, 1). pOther the COS
+// pszCOS (it died): deleted, pszLost, m_w0A 5 (the time is not cleared), slot 69, the time
+// limit 0, the status 1, saved. eax: the failing check's result or the last call's.
+// bClearTimeOnLost (CQNO_TQ_FINDTHIEF_2): the lost COS also clears the time (after m_w0A).
+inline int CatchOnEvent25(CBasicQuest* pQuest, IGObj* pPlayer, IGObj* pOther, const char* pszCOS,
+                          const char* pszPC, const char* pszLost, BOOL bClearTimeOnLost = FALSE)
+{
+    sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
+    if (!pData)
+        return 0;
+    if (pOther->IsPC())
+    {
+        int nResult = pPlayer->SearchHaveCatchMob(pQuest->m_pCatchMonster->m_dwRefObjID);
+        if (nResult != 1)
+            return nResult;
+        pPlayer->DeleteCatchCOS(pQuest->m_pCatchMonster->m_dwRefObjID);
+        pData->m_w0A = 5;
+        pData->m_byRemainTime = 0;
+        pPlayer->SaveQuestNow(pQuest->m_dwID);
+        pPlayer->UpdateQuestTimeLimit(pQuest->m_dwID, 0, 0, 0);
+        pPlayer->UpdateQuestStatus(pQuest->m_dwID, 1, 1, 1);
+        pQuest->CheckComplete(pPlayer, 0, 0, NULL, 0);
+        return pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszPC, 0, 1);
+    }
+    int nResult = pOther->IsCOS();
+    if (!nResult)
+        return nResult;
+    nResult = g_pEventGameServer->CompareText(pOther->GetCodeName(), pszCOS);
+    if (nResult)
+        return nResult;
+    pPlayer->DeleteCatchCOS(pQuest->m_pCatchMonster->m_dwRefObjID);
+    pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszLost, 1, 0);
+    pData->m_w0A = 5;
+    if (bClearTimeOnLost)
+        pData->m_byRemainTime = 0;
+    pQuest->CheckComplete(pPlayer, 0, 0, NULL, 0);
+    pPlayer->UpdateQuestTimeLimit(pQuest->m_dwID, 0, 0, 0);
+    pPlayer->UpdateQuestStatus(pQuest->m_dwID, 1, 1, 1);
+    return pPlayer->SaveQuestNow(pQuest->m_dwID);
+}
+
+// sub_8BA940 (C127; slot 42 of CQNO_EU_EASTEU_14_1 / CQNO_EU_IVY_1 / CQNO_CA_GORIA_6 /
+// CQNO_EU_GENERAL_1, one body by identical code folding; the slots forward here): event 30
+// of a running quest (1 / 7 / 8) while the timed step runs (m_w0A 10): the time left resent
+// (UpdateQuestTimeLimit). eax: the third status read, the quest data, or the call's result.
+inline int ResendCatchTime(CBasicQuest* pQuest, IGObj* pPlayer)
+{
+    if (pPlayer->GetQuestStatus(pQuest->m_dwID) != 1 && pPlayer->GetQuestStatus(pQuest->m_dwID) != 7)
+    {
+        BYTE byStatus = pPlayer->GetQuestStatus(pQuest->m_dwID);
+        if (byStatus != 8)
+            return byStatus;    // eax: the status (the high bytes are the callee's)
+    }
+    sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
+    if (!pData || pData->m_w0A != 10)
+        return (int)(DWORD_PTR)pData;
+    return pPlayer->UpdateQuestTimeLimit(pQuest->m_dwID, pData->m_byRemainTime / 60,
+                                         pData->m_byRemainTime % 60, 0);
+}
+
+// Event 25 of the timed item quests (slot 39, group Q041: CQNO_EU_EASTEU_14_1 / CQNO_EU_IVY_1;
+// one copy per quest, C127): pOther a PC and the player holds pszItem: every stack of it removed
+// (QuestScript_RemoveItems), m_w0A 5, the time 0, the time limit 0, the status 1 (1, 1), saved,
+// slot 69, pszText. eax: the failing check's result, else the message's.
+inline int HandInTimedItem(CBasicQuest* pQuest, IGObj* pPlayer, IGObj* pOther, const char* pszItem,
+                           const char* pszText)
+{
+    sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
+    if (!pData)
+        return 0;
+    int nResult = pOther->IsPC();
+    if (!nResult)
+        return nResult;
+    nResult = InquireItem(pPlayer, pszItem, 2, (DWORD)-1);
+    if (!nResult)
+        return nResult;
+    QuestScript_RemoveItems((DWORD)(DWORD_PTR)pszItem, pPlayer);
+    pData->m_w0A = 5;
+    pData->m_byRemainTime = 0;
+    pPlayer->UpdateQuestTimeLimit(pQuest->m_dwID, 0, 0, 0);
+    pPlayer->UpdateQuestStatus(pQuest->m_dwID, 1, 1, 1);
+    pPlayer->SaveQuestNow(pQuest->m_dwID);
+    pQuest->CheckComplete(pPlayer, 0, 0, NULL, 0);
+    return pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszText, 1, 0);
+}
+
+// Event 29 of the timed item quests (slot 41: CQNO_EU_EASTEU_14_1 (group Q077 with
+// CQNO_CA_GORIA_6), CQNO_EU_IVY_1; one copy per quest, C127): pOther the killed monster. Quest
+// data, the status 7 or 1, pOther pszMob; without a free slot pszNoSlot, with the timer
+// running pszRunning. The chance: rand() % 101 below 50 less 3 per level the catch monster
+// (m_pCatchMonster) is above the player. A hit gives one pszItem (a WORD result other than 1:
+// BSAssertFail and its eax), bySeconds and m_w0A 10, the time limit, slot 69, the monster's
+// REH_OnTrapped (the third event argument, then 0, 0: the stack slot the asm reads; the
+// decompiler shows the fourth) and pszHit (NULL: none); a miss pszMiss. Then saved. eax: the
+// failing check's result, the message's, or SaveQuestNow's.
+inline int TryTimedItemDrop(CBasicQuest* pQuest, IGObj* pPlayer, int nKind, IGObj* pOther,
+                            const char* pszMob, const char* pszItem, BYTE bySeconds,
+                            const char* pszNoSlot, const char* pszRunning, const char* pszMiss,
+                            const char* pszHit)
+{
+    sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
+    if (!pData)
+        return 0;
+    if (pPlayer->GetQuestStatus(pQuest->m_dwID) != 7)
+    {
+        BYTE byStatus = pPlayer->GetQuestStatus(pQuest->m_dwID);
+        if (byStatus != 1)
+            return byStatus;    // eax: the status (the high bytes are the callee's)
+    }
+    int nResult = g_pEventGameServer->CompareText(pOther->GetCodeName(), pszMob);
+    if (nResult)
+        return nResult;
+    DWORD dwSlots;
+    if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwSlots))
+        return pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszNoSlot, 1, 0);
+    if (pData->m_byRemainTime)
+        return pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszRunning, 1, 0);
+    int nRoll = rand() % 101;
+    int nLevelDiff = (int)pQuest->m_pCatchMonster->m_byLevel - (int)pPlayer->GetLevel();
+    if (nLevelDiff < 0)
+        nLevelDiff = 0;
+    if (nRoll < 50 - 3 * nLevelDiff)
+    {
+        DWORD dwResult = 0;
+        pPlayer->AddItem_EXT(0, pszItem, 1, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+        if ((WORD)dwResult != 1)
+            return BSAssertFail();
+        pData->m_byRemainTime = bySeconds;
+        pData->m_w0A = 10;
+        pPlayer->UpdateQuestTimeLimit(pQuest->m_dwID, 0, bySeconds, 0);
+        pQuest->CheckComplete(pPlayer, 0, 0, NULL, 0);
+        pOther->REH_OnTrapped((DWORD)nKind, 0, 0);
+        if (pszHit)
+            pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszHit, 1, 0);
+    }
+    else
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszMiss, 1, 0);
+    }
+    return pPlayer->SaveQuestNow(pQuest->m_dwID);
+}
+
+// sub_8E15E0 (C127; slot 23 of CQNO_TQ_BAEKRYOUNG_4 / CQNO_TQ_FINDTHIEF_2, one body by
+// identical code folding; the slots forward here): a player with quest data has it saved,
+// then CBasicQuest::OnEvent05; its result.
+inline int SaveThenEvent05(CBasicQuest* pQuest, IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
+{
+    if (pPlayer->GetQuestData(pQuest->m_dwID))
+        pPlayer->SaveQuestNow(pQuest->m_dwID);
+    return pQuest->CBasicQuest::OnEvent05(pObj, nEvent, nKind, pPlayer);
 }
 
 }  // namespace QuestScript
