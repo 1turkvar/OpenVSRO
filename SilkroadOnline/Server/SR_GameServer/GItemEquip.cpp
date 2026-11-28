@@ -607,12 +607,12 @@ int CGItemEquip::CanRepair()
 {
     if (!IsEquip() || IsAccessory() || IsJobEquip() || !CGObj::CanRepair())
         return FALSE;
-    BYTE byOut;
+    WORD wOut;
     DWORD dwCount = 0;
-    DWORD dwOutEdi = 0;
-    if (FindMagParam(MAGPARAM_NREP, &byOut, &dwCount, NULL, &dwOutEdi) != -1)
+    WORD wOutEdi = 0;
+    if (FindMagParam(MAGPARAM_NREP, &wOut, &dwCount, NULL, &wOutEdi) != -1)
         return FALSE;
-    if (FindMagParam(MAGPARAM_REP, &byOut, &dwCount, NULL, &dwOutEdi) == -1)
+    if (FindMagParam(MAGPARAM_REP, &wOut, &dwCount, NULL, &wOutEdi) == -1)
         return TRUE;
     return dwCount > 1;
 }

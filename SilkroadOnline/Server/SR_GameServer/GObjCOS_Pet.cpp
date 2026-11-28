@@ -1212,6 +1212,10 @@ CGObjChar* CGObjCOS_GoldPet::DistributeExp(DWORD dwArg1)
         float fRate = 1.0f;
         if (pChar->IsPC() == 1 && static_cast<CGObjPC*>(pChar)->GetParty())
         {
+            // BUILD: the first two lines were lost in restructure R4a (375c825); restored from
+            // acc63b7 with the member form of GObjPC_GetPartyMemberCount (0x4EA230).
+            fRate = (float)((double)(static_cast<CGObjPC*>(
+                                (CGObjChar*)itShare->second.pKey)->GetPartyMemberCount() - 1)
                             * 0.029999999329447746 + 1.0);
         }
         if (pChar->IsPC() == 1)

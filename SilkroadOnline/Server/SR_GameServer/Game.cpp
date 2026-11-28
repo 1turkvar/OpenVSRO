@@ -109,6 +109,11 @@
 // ---------------------------------------------------------------------------------------------
 // The lookups of the game world (CGame, g_pGame) and of the object factory
 
+// The monitor values (defined below, with the 1 s job and the update timings).
+extern DWORD g_dwQueryCountShown;
+extern DWORD g_dwUpdateAverage;
+extern DWORD g_dwMsgAverage;
+
 // The GM commands the shard manager passes on (0x780B): {DWORD, DWORD JID of the GM, WORD
 // command, arguments}. The answer 0xB80B {DWORD, JID, command, result} goes back for the
 // commands 1, 8 and 31 when they found their target; every command with a log text is written
@@ -168,6 +173,8 @@ void ReserveGameBuffer(CStreamBuffer* pBuffer, int nSize)
     pBuffer->m_nReadPos = 0;
 }
 
+}  // namespace
+
 // sub_411F90 (TriggeredActor.h; chunk 110). sub_4120A0 is the insert-if-absent of the pair (find
 // with the checked iterators, then insert); the key string is built after the value string.
 void TriggeredActorStep::SetParam(const char* pszValue, const char* pszKey)
@@ -190,6 +197,9 @@ RefRegionDataMap& GameReferenceData_GetRegionMap(CGameReferenceData* pRef)
 {
     return *(RefRegionDataMap*)&((CReferenceData*)pRef)->m_mapRegion;
 }
+
+namespace
+{
 
 // The monitor callbacks (__cdecl): the value to fValue (+8) of the counter; al 1.
 // sub_4122E0

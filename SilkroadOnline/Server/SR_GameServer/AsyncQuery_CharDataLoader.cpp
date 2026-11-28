@@ -292,7 +292,7 @@ AQ_GuildQuery::AQ_GuildQuery()
 {
     m_nType = AQ_TYPE_GUILD_QUERY;
     m_nKind = 1;
-    m_dw2C = 0;
+    m_dwGuildID = 0;
     m_dw30 = 0;
     m_nResult = 0;
     m_dw3C = 0;

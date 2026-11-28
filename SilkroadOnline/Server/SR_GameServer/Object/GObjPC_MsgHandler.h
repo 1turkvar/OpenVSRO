@@ -37,7 +37,7 @@ class CGuildManager;
 // sub_5C5F90 / sub_5C84B0 / sub_5C60B0: CGuildManager::CreateGuild / Invite / RemoveMember
 // (Guild.h).
 
-// sub_5C6870: CGuildManager::RequestB471 (Guild.h).
+// sub_5C6870: CGuildManager::RequestDisband (Guild.h).
 
 // sub_5C63D0 / sub_5C6AC0: CGuildManager::RequestLevelUp / RequestMasterElection (Guild.h);
 // sub_5C72A0 (0xB114): Guild.cpp.

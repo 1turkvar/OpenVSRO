@@ -73,7 +73,7 @@ BOOL ReadParamFloat(const char* pszName, const RefGameWorld* pRef, float* pfValu
 void ReadParamOn(const char* pszName, const RefGameWorld* pRef, std::string& strValue,
                  DWORD* pbFlag)
 {
-    strValue.assign("", 0);
+    strValue.assign("", (size_t)0);
     if (ReadParamString(pszName, pRef, strValue) == 1 && IsEqualLocale(strValue.c_str(), "ON"))
         *pbFlag = 1;
 }
@@ -136,7 +136,7 @@ void ReadSpecialTarget(const RefGameWorld* pRef, std::string& strValue, const ch
                        const char* pszRegion, const char* pszX, const char* pszY,
                        const char* pszZ, WORD* pwWorldID, GOBJ_ENTRY_POINT* pPoint)
 {
-    strValue.assign("", 0);
+    strValue.assign("", (size_t)0);
     if (ReadParamString(pszWorld, pRef, strValue) == 1)
     {
         const BYTE* pWorld = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName(strValue);
@@ -621,7 +621,7 @@ void CDataDrivenGameWorld::LoadParams(const RefGameWorld* pRef)
     else if (pRef->Type == 1)
         m_dw3C = 1;
     std::string strValue;
-    strValue.assign("", 0);
+    strValue.assign("", (size_t)0);
     ReadParamOn("PARTYMONSTER_SPAWN", pRef, strValue, &m_bPartyMonsterSpawn);
     float fValue = 6.0f;
     if (ReadParamFloat("GAMEWORLD_ENTRY_UNTOUCHABLE_TIME", pRef, &fValue) == 1)
@@ -645,7 +645,7 @@ void CDataDrivenGameWorld::LoadParams(const RefGameWorld* pRef)
         m_dwEntryMax = (DWORD)nValue;
     for (i = 0; i < sizeof(s_aEnterFlags2) / sizeof(s_aEnterFlags2[0]); ++i)
         ReadParamOn(s_aEnterFlags2[i].pszName, pRef, strValue, &(this->*s_aEnterFlags2[i].pMember));
-    strValue.assign("", 0);
+    strValue.assign("", (size_t)0);
     if (ReadParamString("ENTER_LIMIT_CONDITION_TEMPLE_ASSOCIATION", pRef, strValue) == 1)
     {
         if (IsEqualLocale(strValue.c_str(), "ON"))
@@ -667,7 +667,7 @@ void CDataDrivenGameWorld::LoadParams(const RefGameWorld* pRef)
         }
     }
     ReadParamOn("USER_COUNTING_ON_TEMPLE_ASSOCIATION", pRef, strValue, &m_bUserCountingTemple);
-    strValue.assign("", 0);
+    strValue.assign("", (size_t)0);
     if (ReadParamString("FAILED_ENTER_WORLD_TO_SPECIAL_TARGET_SWITCH", pRef, strValue) == 1
         && IsEqualLocale(strValue.c_str(), "ON"))
     {
@@ -689,7 +689,7 @@ void CDataDrivenGameWorld::LoadParams(const RefGameWorld* pRef)
     }
     for (i = 0; i < sizeof(s_aSpawnFlags) / sizeof(s_aSpawnFlags[0]); ++i)
         ReadParamOn(s_aSpawnFlags[i].pszName, pRef, strValue, &(this->*s_aSpawnFlags[i].pMember));
-    strValue.assign("", 0);
+    strValue.assign("", (size_t)0);
     if (ReadParamString("DO_NOT_SPAWN_MONSTER_OVER_MAX_SERVICE_LEVEL", pRef, strValue) == 1
         && IsEqualLocale(strValue.c_str(), "ON"))
     {

@@ -1011,6 +1011,9 @@ void* CGObjPC::GetBuffC1C()
 // 8-byte member pointers; zero in the image, filled by the dynamic initializer below).
 typedef WORD (CGObjPC::*PFN_PC_STORAGE_OP)(STORAGE_UPDATE* pUpdate);
 
+// The table (defined below, after the handlers).
+extern PFN_PC_STORAGE_OP g_apfnPCStorageOp[0x36];
+
 namespace
 {
 
@@ -4287,7 +4290,7 @@ void CGObjPC::OnGuildDisbandReq(CMsg* pMsg)
         return;
     }
     GetSingleton_CGuildManager();
-    WORD wResult = CGuildManager::RequestB471(this);
+    WORD wResult = CGuildManager::RequestDisband(this);    // sub_5C6870 (0x51545c)
     if (wResult != 1)
         SendRefused(this, pMsg, MSG_GUILD_DISBAND_ACK, wResult);
 }

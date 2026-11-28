@@ -52,12 +52,12 @@ CGStorageOP* CGStorage::FindOP(const char* pszFunc, int nLine)
 // The common start of the calls: the owner is asserted (return vNoOwner), an unknown storage
 // type is logged and asserted (return vNoOP). Void functions pass nothing for both.
 #define GSTORAGE_DISPATCH(pszFunc, nLine, vNoOwner, vNoOP)                                  \
-    if (!pStorage->GetOwner())                                                       \
+    if (!GetOwner())                                                                        \
     {                                                                                       \
         BSAssertFail();                                                                     \
         return vNoOwner;                                                                    \
     }                                                                                       \
-    CGStorageOP* pOP = pStorage->FindOP(pszFunc, nLine);                           \
+    CGStorageOP* pOP = FindOP(pszFunc, nLine);                                              \
     if (!pOP)                                                                               \
     {                                                                                       \
         BSAssertFail();                                                                     \

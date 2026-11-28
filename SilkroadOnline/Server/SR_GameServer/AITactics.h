@@ -121,8 +121,8 @@ public:
     // AI::CTactics::dtor (0x53F130, deleting 0x54E640): Reset, then the states and the skills.
     virtual ~CTactics();                                                        // 0
 
-    // nullsub_4 (0x9BF500)
-    virtual void Slot03() {}                                                    // 3
+    // nullsub_4 (0x9BF500, retn 4: one argument)
+    virtual void Slot03(DWORD /*dwArg*/) {}                                     // 3
     // vf05 (0x53FD70): a command message of CGameAI's pool with the opcode.
     virtual CMsg* AllocCmdMsg(WORD wOpcode);                                    // 5
     // vf06 (0x53FDA0): the message back to CGameAI's pool (what the pool leaves in eax).

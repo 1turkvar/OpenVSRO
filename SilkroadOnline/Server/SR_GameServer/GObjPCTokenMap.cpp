@@ -6,6 +6,7 @@
 #include "ServerCommon/ReferenceData.h"
 #include "SR_GameServer/GameTime.h"
 #include "SR_GameServer/GObjPC.h"
+#include "SR_ShardManager/PackedDateTime.h"      // PackedDateTime_GetLocal (copy below)
 
 #include <hash_map>
 #include <string>
@@ -534,4 +535,18 @@ void COSData::Destroy(COSData** ppData)
         s_Pool.Free(*ppData);
     }
     *ppData = NULL;
+}
+
+// The game server's copy of PackedDateTime_GetLocal (SR_ShardManager/PackedDateTime.h; the
+// shard manager's is 0x43F8C0): sub_4F9320 lies in this range (0x4F3DD0 .. 0x4F9B50) with the
+// same arithmetic (GetLocalTime; year - 16, month, day, hour, minute, second; retn 4).
+void PackedDateTime_GetLocal(DWORD* pdwOut)
+{
+    SYSTEMTIME st;
+    GetLocalTime(&st);
+    *pdwOut = ((BYTE)st.wYear - 16) & 0x3F
+            | (((st.wMonth & 0xF)
+                | (16 * ((st.wDay & 0x1F)
+                         | (32 * ((st.wHour & 0x1F)
+                                  | (32 * ((st.wSecond << 6) | (st.wMinute & 0x3F)))))))) << 6);
 }

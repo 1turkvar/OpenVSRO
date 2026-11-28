@@ -502,8 +502,12 @@ private:
     // second form starts from a total the caller already asked for.
     BOOL DeleteItemStacks(IGObj* pPlayer, const char* pszCodeName, DWORD dwArg6);
     BOOL DeleteItemStacks(IGObj* pPlayer, const char* pszCodeName, DWORD dwArg6, int nTotal);
-    // The index of the NPC the code name of pNPC is (m_pNPCList), m_nCount without one.
+protected:
+    // The index of the NPC the code name of pNPC is (m_pNPCList), m_nCount without one
+    // (also used by CQNO_RM_OLDWOMAN_4).
     int FindNPCIndex(IGObj* pNPC);
+
+private:
     // The quest's code name as a C string (the short-string buffer below 16 characters).
     const char* CodeName() const
     {

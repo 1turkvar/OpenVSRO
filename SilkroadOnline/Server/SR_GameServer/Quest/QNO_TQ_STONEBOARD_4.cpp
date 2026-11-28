@@ -280,7 +280,10 @@ int CQNO_TQ_STONEBOARD_4::OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* p
     }
     if ((GetMissionKinds(pPlayer) & 1) || (GetMissionKinds(pPlayer) & 4) ||
         (GetMissionKinds(pPlayer) & 8) || m_pCondition->m_byResetBlock == 1)
-        return pPlayer->ResetQuestBlock();
+    {
+        pPlayer->ResetQuestBlock();
+        return 0;   // eax: ResetQuestBlock's (void; the tail jump of the original)
+    }
     return (int)(DWORD_PTR)m_pCondition;
 }
 

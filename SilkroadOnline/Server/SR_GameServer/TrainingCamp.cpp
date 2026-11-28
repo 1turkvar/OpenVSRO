@@ -1393,7 +1393,7 @@ void CTrainingCamp::NotifyDisbanded()
     {
         TrainingCampMember* pMember = it->second;
         CLogBuilder* pLog = GetSingleton_CLogBuilder();
-        DWORD dwRank0 = pMember->IsRank0();
+        DWORD dwRank0 = pMember->IsLeader();
         pLog->LogCharByID(NULL, pMember->GetCharID(), 102, dwRank0, 0);
         if (!pMember)
         {
@@ -1404,7 +1404,7 @@ void CTrainingCamp::NotifyDisbanded()
         if (pPC)
         {
             pPC->m_pTrainingCamp = NULL;
-            if (pMember->IsRank0())
+            if (pMember->IsLeader())
                 CancelHonorBuffs(pPC);
         }
     }

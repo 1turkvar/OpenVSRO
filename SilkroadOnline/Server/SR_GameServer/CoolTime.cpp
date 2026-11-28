@@ -642,7 +642,7 @@ void PC_BLOCK_1F40::StartItemCoolTime(DWORD dwRefObjID, int nCoolTimeID, int nCo
     {
         ((CTimedJobManager*)pOwner->vf374())->AddJob(6, 100, 1, (int)dwRefObjID, (int)tNow,
                                                       (int)dwDuration, nSerialHigh, nSerialLow,
-                                                      0, 0, 0);
+                                                      0, 0);
     }
 }
 
@@ -780,7 +780,7 @@ void PC_BLOCK_1F40::StartSkillCoolTime(const CSkillData* pSkill)
     if (pOwner->vf374())
     {
         ((CTimedJobManager*)pOwner->vf374())->AddJob(6, 200, 1, (int)dwSkillID, (int)tNow, 0, 0,
-                                                      0, 0, 0, 0);
+                                                      0, 0, 0);
     }
 }
 

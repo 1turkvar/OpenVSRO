@@ -17,6 +17,7 @@
 #include "SR_GameServer/BoxOffice.h"           // Wicket_IsOnThisServer
 #include "SR_GameServer/DataDrivenGameWorld.h" // CDataDrivenGameWorld::AddLayerObject
 #include "SR_GameServer/Game.h"                // GAME_GATE
+#include "SR_GameServer/GObjChar.h"            // CGObjChar (AddLayerObject takes a CGObj)
 #include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess (m_ShardInfo)
 #include "SR_GameServer/TriggeredActor.h"      // CTriggeredActorMgr
 

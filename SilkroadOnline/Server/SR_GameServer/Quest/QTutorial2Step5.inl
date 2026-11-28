@@ -3,6 +3,7 @@
 // 24 sub_8818F0 (folded with EU_5). The step 3 helpers (TutorialQuestData, ShowTutorialMenu)
 // come with QTutorial2Step3.inl.
 
+#include "SR_GameServer/Quest/QTutorial2Step3.h"     // the template the .inl defines members of
 #include "SR_GameServer/Quest/QTutorial2Step3.inl"
 
 // vf22 (pNPC, event, the answer kind, player; the weapon type call checked in the asm). As

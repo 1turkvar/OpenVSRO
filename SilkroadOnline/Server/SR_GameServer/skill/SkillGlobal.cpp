@@ -45,6 +45,8 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPCState.h"
 #include "SR_GameServer/ZoeZoeRnd.h"
+#include "SR_GameServer/SkillData.h"              // Skill::sSkillActorData, sHealData, SkillLinkData_New
+#include "SR_GameServer/sTargetHitResult.h"       // Skill::sLinkSkillData
 #include <set>
 #include "SR_GameServer/Formulae.h"
 #include "SR_GameServer/GObjPC_Calls.h"
@@ -549,7 +551,7 @@ void SkillAction_SummonTick(CGObjChar* pChar, CSkillAction* pAction)
 
     CGObj* pObj = GObj_Cast(pChar);
     CGCharSkillBlock* pSkillBlock = &pChar->m_SkillBlock;
-    const CSkillData* pSkill = pSkillBlock->FindUsableSkill(pObj->vf347());
+    const CSkillData* pSkill = pSkillBlock->FindUsableSkill(pChar->vf347());
     if (!pSkill)
         BSAssertFail();
     const FORMULA_FIXED_DAMAGE* pDamage = (const FORMULA_FIXED_DAMAGE*)SkillData_Ptr(

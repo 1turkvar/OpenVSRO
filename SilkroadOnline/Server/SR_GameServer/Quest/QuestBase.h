@@ -232,8 +232,8 @@ int LuaSetQuestCurPage(lua_State* L);                   // 0x8704E0
 int LuaSetDisableQuest(lua_State* L);                   // 0x870530
 
 // The quest script functions of 0x86D8F0 .. 0x86F680 (C129: QuestBase.cpp; still Provided by
-// chunk 136: LuaFixEventRegister, by a later chunk:
-// LuaCloseInstanceDungeonInQuest; registered by sub_8706B0 under these names). One body
+// chunk 136: LuaFixEventRegister; LuaCloseInstanceDungeonInQuest ported in the build phase;
+// registered by sub_8706B0 under these names). One body
 // serves several names: 0x86EDA0 (LuaGetQuestStep, LuaGetElapsedTime, LuaGetNextSpawnObjTime,
 // LuaGetNextEventTime, LuaGetLastTime) and 0x86EE50 (LuaSetEventNextTime,
 // LuaSetNextSpawnObjTime, LuaSetLastTime, LuaSetElapsedTime).

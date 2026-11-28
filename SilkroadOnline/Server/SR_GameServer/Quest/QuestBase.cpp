@@ -1669,6 +1669,18 @@ int LuaForceComplete(lua_State* L)
     return 0;
 }
 
+// sub_86F680 "LuaCloseInstanceDungeonInQuest" (no arguments; ported from the bytes, the
+// function is not in the asm dumps): the world / region of the script's player (slot 5,
+// GetWorldID into a 4-byte local) to slot 30 of the quest game server
+// (GameWorldMgrSub5F75F0, the result ignored). 0 results.
+int LuaCloseInstanceDungeonInQuest(lua_State* L)
+{
+    GOBJ_POSITION pos;
+    g_pEventGameServer->GameWorldMgrSub5F75F0(
+        (const WORD*)Block().m_pPlayer->GetWorldID(&pos));
+    return 0;
+}
+
 // sub_86F6C0 "LuaQuestChk" (quest ID, boss name, text, -, value, value name, state name): the
 // users of the player's instance world: one without an achievement whose status is not 6 / 4
 // ends the check with 1; one with no achievement and status 6 / 4 leaves the world

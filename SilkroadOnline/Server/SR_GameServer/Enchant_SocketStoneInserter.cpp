@@ -40,14 +40,13 @@ const WORD MSG_AVATAR_ENCHANT       = 0x34A8;
 
 const WORD MSG_BLESS_AVATAR         = 0x34AA;
 
-// The results of the requests.
+// The results of the requests (ENCHANT_ERR_NOT_EQUIP 0x5408: Enchant_EnchantAvatarItem.h).
 enum
 {
-    MAKESTUFF_ERR_NOT_EQUIP         = 0x5408,
-    MAKESTUFF_ERR_DEVIL_SPIRIT      = 0x540F,
-    MAKESTUFF_ERR_NO_COUNT          = 0x5413,   // a request with no item
-    MAKESTUFF_ERR_INVALID_SLOT      = 0x5414,
-    MAKESTUFF_ERR_DB_JOB            = 0x5428,   // result flag 0x40
+    ENCHANT_ERR_DEVIL_SPIRIT        = 0x540F,
+    ENCHANT_ERR_NO_COUNT            = 0x5413,   // a request with no item
+    ENCHANT_ERR_INVALID_SLOT        = 0x5414,
+    ENCHANT_ERR_DB_JOB              = 0x5428,   // result flag 0x40
 };
 
 // The character state the requests set and clear (slot 171).
@@ -473,7 +472,7 @@ void CGObjPC::PrepareMakeStuff(BYTE byKind, CMsg* pMsg)
     WORD wResult;
     if (!byCount)
     {
-        wResult = MAKESTUFF_ERR_NO_COUNT;
+        wResult = ENCHANT_ERR_NO_COUNT;
     }
     else
     {
@@ -483,7 +482,7 @@ void CGObjPC::PrepareMakeStuff(BYTE byKind, CMsg* pMsg)
             BYTE bySlot = pMsg->ReadForwardOnly<BYTE>();
             if (bySlot < 13 || bySlot >= 0x70)
             {
-                wResult = MAKESTUFF_ERR_INVALID_SLOT;
+                wResult = ENCHANT_ERR_INVALID_SLOT;
                 break;
             }
             CGItem* pItem = GetInventoryItem(bySlot);
@@ -524,13 +523,13 @@ void CGObjPC::PrepareMakeStuff(BYTE byKind, CMsg* pMsg)
 WORD CMakeStuff::CheckTarget(CGItem* pItem)
 {
     if (!pItem->IsEquip() || pItem->IsJobEquip() == 1)
-        return MAKESTUFF_ERR_NOT_EQUIP;
+        return ENCHANT_ERR_NOT_EQUIP;
     if (pItem->IsDevilSpirit() != 1)
         return 1;
     const RefObjItem* pRef = static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj);
     if (pRef && pRef->Params[1].Param == 1)
         return 1;
-    return MAKESTUFF_ERR_DEVIL_SPIRIT;
+    return ENCHANT_ERR_DEVIL_SPIRIT;
 }
 
 void CGObjPC::OnBlessAvatarItemReq(CMsg* pMsg)

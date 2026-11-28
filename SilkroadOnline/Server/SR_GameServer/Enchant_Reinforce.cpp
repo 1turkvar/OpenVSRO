@@ -377,7 +377,7 @@ int CEnchant_Reinforce::GetItemRatio(CGItem* pItem, int nOptLevel)
 
 int CEnchant_Reinforce::GetSuccessRatio()
 {
-    int nOptLevel = GItem_GetRecordGetTarget()->OptLevel;
+    int nOptLevel = GetTarget()->GetRecord()->OptLevel;
     int nRatio = GetItemRatio(GetStone(), nOptLevel);
     CGItem* pProb = (CGItem*)GetEntry(3)->dw4;
     if (pProb)
@@ -553,7 +553,7 @@ void CEnchant_Reinforce::DecreaseMaxDurability()
 
 void CEnchant_Reinforce::OnFail(DWORD* pdwFlags)
 {
-    int nOptLevel = GItem_GetRecordGetTarget()->OptLevel;
+    int nOptLevel = GetTarget()->GetRecord()->OptLevel;
     *pdwFlags = 8;
     if (nOptLevel >= 5)
     {

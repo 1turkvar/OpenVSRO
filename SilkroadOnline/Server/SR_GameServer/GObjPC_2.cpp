@@ -423,6 +423,8 @@ const int  EVENT_KIND_PC            = 0;
 // The select of an object through the world controller (GS45)
 
 
+}  // namespace
+
 // 0x426F30 (first string in edi, second in esi): CompareStringA(0x400, 0) - 2, 0 when equal.
 int Util_StrCompareLocale(const char* psz1, const char* psz2)
 {
@@ -430,6 +432,9 @@ int Util_StrCompareLocale(const char* psz1, const char* psz2)
     int n1 = lstrlenA(psz1);
     return CompareStringA(0x400, 0, psz1, n1, psz2, n2) - 2;
 }
+
+namespace
+{
 
 // The error answer of the select; the original returns what sub_4E7250 leaves.
 int RefuseSelect(CGObjPC* pPC, WORD wError)

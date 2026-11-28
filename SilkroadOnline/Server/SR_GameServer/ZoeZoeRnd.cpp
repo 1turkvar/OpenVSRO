@@ -150,7 +150,7 @@ struct MasteryLevelGreater
 
 typedef std::list<Skill::sTargetHitResult*> SkillHitList;
 
-typedef std::list<BYTE*> PartyMemberList;
+typedef std::list<BYTE*> PartyMemberPtrList;     // Party.h PartyMemberList, as raw members
 
 // The roll kinds (top byte of the flags of CGCharSkillBlock::Roll).
 const DWORD SKILL_ROLL_DAMAGE_RETURN    = 70 << 24;     // 'dmgr'
@@ -848,6 +848,10 @@ WORD CheckPKRelation(CGObjChar* pChar, CGObjChar* pTarget, const CSkillData* pSk
     BYTE byMaskOther = ((CGObjPC*)pOther)->GetRelationMask(&dwLastOther);
     int nRelation =
         ((CGObjPC*)pChar)->GetCommonRelation(byMaskSelf, byMaskOther, (CGObjPC*)pOther);
+    // BUILD: the first line of the condition was lost in restructure R4a (375c825); restored
+    // from its parent.
+    if (static_cast<CGObjPC*>(Obj(pOther))->GetPartyID() ==
+            static_cast<CGObjPC*>(Obj(pChar))->GetPartyID()
         && static_cast<CGObjPC*>(Obj(pOther))->GetPartyID())
     {
         return 0;
@@ -2955,7 +2959,11 @@ WORD Skill_CheckTargets(CGObjChar* pChar, BYTE* pTarget, const CSkillData* pSkil
             {
                 if ((pReqc[0] & 1) && Obj(pTargetChar)->GetMotionState() != 8)
                     return 0x3006;
+                // BUILD: the second line of the condition was lost in restructure R4a (375c825);
+                // restored from SkillEngage.cpp of f992bba^.
                 if ((*(const BYTE*)Ptr(pSkill, SKILLPTR_reqc) & 8)
+                    && static_cast<CGObjPC*>(Obj(pChar))->GetPartyID() !=
+                           static_cast<CGObjPC*>(Obj(pTargetChar))->GetPartyID())
                 {
                     return 0x3006;
                 }
@@ -5955,9 +5963,9 @@ void CGCharSkillBlock::ApplyDefenderBuffs(CGObjChar* pAttacker, const CSkillData
                                   * (double)pSingle->dwDamage);
                 if (!pHit->pPartySplit)
                 {
-                    PartyMemberList& members = *(PartyMemberList*)(pParty + 0x14);
+                    PartyMemberPtrList& members = *(PartyMemberPtrList*)(pParty + 0x14);
                     DWORD dwCount = 0;
-                    for (PartyMemberList::iterator it = members.begin(); it != members.end();
+                    for (PartyMemberPtrList::iterator it = members.begin(); it != members.end();
                          ++it)
                     {
                         CGObjPC* pMember = CGame::FindPCByJID(*(DWORD*)(*it + 4));

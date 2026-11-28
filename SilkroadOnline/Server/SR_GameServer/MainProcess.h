@@ -173,9 +173,9 @@ C_ASSERT(FIELD_OFFSET(CMainProcess, m_Lobby) == 0x423B0);
 C_ASSERT(FIELD_OFFSET(CMainProcess, m_pMainTask) == 0x423E0);
 C_ASSERT(FIELD_OFFSET(CMainProcess, m_apOverlapTask) == 0x423E4);
 C_ASSERT(FIELD_OFFSET(CMainProcess, m_ShardInfo) == 0x42400);
-// BUILD: 0x424B0 (was 0x424AC): CGame (+400D0) is 8-byte aligned (CGameTime +18 __int64), so
-// the size is a multiple of 8; every member offset above matches.
-C_ASSERT(sizeof(CMainProcess) == 0x424B0);
+// RTC_CMainProcess (0xADEBEC) gives the object size 0x424A8: m_ShardInfo +42400 + 0xA8 (the
+// game server's sShardInfo has no dwOsTimeChangeState); CGame is 8-byte aligned.
+C_ASSERT(sizeof(CMainProcess) == 0x424A8);
 
 // sub_401D30
 inline CMainProcess* GetSingleton_CMainProcess()

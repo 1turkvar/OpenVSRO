@@ -28,6 +28,8 @@ void SkillTargetBlock_Init(BYTE* pBlock, DWORD dwSkillID, DWORD dwTargetID, BYTE
 // 0xC82624: 1 while the dead skill of a seal stone is logged.
 DWORD g_bLogDeadSkill = 0;
 
+using AI::CTactics;
+
 namespace
 {
 

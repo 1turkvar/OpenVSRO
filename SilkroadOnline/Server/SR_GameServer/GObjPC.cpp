@@ -658,10 +658,15 @@ inline CMsg* PC_AllocNetMsg()
     return g_pBSNet->AllocMsg(FALSE);
 }
 
+}  // namespace
+
 // 0xCD3A80 (PCClientConfig.h). The original's object is plain zero-filled .bss (no initializer,
 // no atexit destructor); here the zeroing constructor runs and the destructor asserts at exit
 // when a buffer is still attached (never: every use detaches).
 CMsgStream g_PCDataStream;
+
+namespace
+{
 
 // The stream 0xCD3A80 (g_PCDataStream) as the game server's CMsgStream.
 inline CMsgStream& PC_DataMsgStream()
@@ -1958,9 +1963,6 @@ inline const Vector3* Obj_Pos(const void* pObj)
 {
     return (const Vector3*)((const BYTE*)pObj + 0x88);
 }
-
-// The members (+4 their JID) of the party list +0x14.
-typedef std::list<BYTE*> PartyMemberList;
 
 }  // namespace
 
@@ -11587,7 +11589,7 @@ void CGObjPC::OnTeleportRequest(CMsg* pMsg)
                             for (PartyMemberList::iterator it = lstMember.begin();
                                  it != lstMember.end(); ++it)
                             {
-                                BYTE* pMember = *it;
+                                BYTE* pMember = (BYTE*)*it;
                                 if (pMember)
                                     request.Param.m_vecParam.push_back(
                                         *(const DWORD*)(pMember + 4));

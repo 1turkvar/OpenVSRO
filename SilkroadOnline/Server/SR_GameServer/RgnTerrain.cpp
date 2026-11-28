@@ -6,6 +6,7 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/ReferenceData.h"         // RefRegionRow
 #include "EngineCommon/EngineMath.h"                // RegionID::GetNeighborIndex
+#include "NavMesh_new/RegionID.h"                // RegionID::GetNeighborIndex
 #include "SR_GameServer/GameServerExtern.h"        // g_pMap
 #include "SR_GameServer/GObj.h"                    // CMap::FindRegion
 
@@ -581,7 +582,7 @@ CMsgBlock* CRgnTerrain::GetNeighbourBlock(int nZ, int nX)
 {
     int nCellZ = (nZ + 6) % 6;
     int nCellX = (nX + 6) % 6;
-    int nDir = GetNeighborIndex((nX + 6) / 6 - 1, (nZ + 6) / 6 - 1);
+    int nDir = RegionID::GetNeighborIndex((nX + 6) / 6 - 1, (nZ + 6) / 6 - 1);
     CRegion* pRegion = GetNeighbourRegion(nDir);
     if (!pRegion || !pRegion->m_dw0C)
         return NULL;

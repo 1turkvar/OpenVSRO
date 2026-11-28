@@ -575,7 +575,7 @@ BYTE QuestScripts_Initialize()
     QuestScripts_LoadLists(pServer);
     QuestScripts_InitializeAll(pServer);
     std::sort(g_vecBasicQuest.begin(), g_vecBasicQuest.end(), QuestEntry_LessByLevel);
-    pServer->SetQuestEventHandler((IQuestEventHandler*)(void*)&g_GetHaveQuestID);
+    pServer->SetQuestEventHandler((Quest::IQuestEventHandler*)(void*)&g_GetHaveQuestID);
     return 1;
 }
 

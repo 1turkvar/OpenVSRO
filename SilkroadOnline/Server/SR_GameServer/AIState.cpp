@@ -4,6 +4,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSNet/Msg.h"
+#include "BSNet/IBSNet.h"                  // IBSNet::ReleaseMsg
 #include "ServerCommon/ReferenceData.h"         // RefTacticsRow
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/AITactics.h"

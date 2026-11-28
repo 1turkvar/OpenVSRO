@@ -38,7 +38,8 @@ public:
     {
         m_pOwner = pOwner;
     }
-    virtual void Slot03() = 0;                                              // 3
+    // One stack argument (both kinds: nullsub_4 0x9BF500, retn 4).
+    virtual void Slot03(DWORD dwArg) = 0;                                   // 3
     // vf04 (0x40aa50): every queued command to the owner (slot 358), then released (slot 6).
     virtual void ProcessCmds();                                             // 4
     // A message for a command of the source / its release.
@@ -142,6 +143,9 @@ public:
     // sub_40B470 (vf00 0x40b450): handles what is queued and unregisters the JID.
     virtual ~CCmdSrcNet();                                                  // 0
 
+    // nullsub_4 (0x9BF500)
+    virtual void Slot03(DWORD /*dwArg*/) {}                                 // 3
+
     // vf05 (0x40b750): a message of the network engine with the opcode.
     virtual CMsg* AllocCmdMsg(WORD wOpcode);                                // 5
     // vf06 (0x40b770)
@@ -149,6 +153,11 @@ public:
     // vf08 (0x40b510): deletes the source; returns the pointer (what the deleting destructor
     // leaves in eax).
     virtual DWORD_PTR Destroy();                                            // 8
+    // ReturnConst_0_6 (0x559C70)
+    virtual DWORD Slot09()                                                  // 9
+    {
+        return 0;
+    }
     // vf10 (0x40b6c0): the source of the JID at the dispatcher (FALSE when the JID has one).
     virtual BOOL Register();                                                // 10
     // vf11 (0x40b6f0): TRUE when the dispatcher had a source for the JID.

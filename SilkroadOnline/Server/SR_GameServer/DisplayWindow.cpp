@@ -48,8 +48,8 @@ BOOL Gdi_DrawEllipseFillOutline(HDC hDC, int x, int y, int cx, int cy, COLORREF 
 namespace
 {
 
-// The size of a region in world units.
-const double REGION_SIZE = 1920.0;
+// The size of a region in world units: REGION_SIZE of EngineCommon/EngineMath.h (1920.0; the
+// copy that was here made the name ambiguous).
 
 // The names of the states of a character (0xC63F80 .. 0xC64058), by their values. The tables
 // keep the sizes of the binary (the rest is NULL).

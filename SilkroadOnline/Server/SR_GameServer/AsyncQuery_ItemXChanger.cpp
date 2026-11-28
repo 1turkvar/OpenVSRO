@@ -12,6 +12,7 @@
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/TradeMgr.h"
+#include "SR_GameServer/FMarketManager.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GItem.h"

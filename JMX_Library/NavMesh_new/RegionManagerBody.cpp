@@ -862,7 +862,7 @@ BOOL CRegionManagerBody::LoadRegionInfo(IGFXFileManager* pFileManager)
         pLine->ReadToken(&strToken, &separators);
         if (!_stricmp(strToken.c_str(), "#TOWN"))
         {
-            strName.assign("", 0);
+            strName.assign("", (size_t)0);
             REGIONINFO_READ_TOKEN(906);
             byType = 2;
             nIndexName = (int)m_sRegionName.size();
@@ -870,7 +870,7 @@ BOOL CRegionManagerBody::LoadRegionInfo(IGFXFileManager* pFileManager)
         }
         else if (!_stricmp(strToken.c_str(), "#FIELD"))
         {
-            strName.assign("", 0);
+            strName.assign("", (size_t)0);
             REGIONINFO_READ_TOKEN(919);
             byType = 1;
             nIndexName = (int)m_sRegionName.size();

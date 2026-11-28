@@ -303,7 +303,8 @@ int CQNO_TQ_BAEKRYOUNG_10::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGO
         break;
     }
     case 2:
-        return pPlayer->TerminateMenu();
+        pPlayer->TerminateMenu();
+        return 0;   // eax: TerminateMenu's (void; the tail jump of the original)
     case 3:
     {
         sBasicQuestData* pPayData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);

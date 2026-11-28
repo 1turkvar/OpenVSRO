@@ -1786,8 +1786,8 @@ BYTE CGameWorldMgr::Initialize()
         pWorld->SetWorldContextController(pController);
         DWORD dwFortressID = 0;
         int nAssocServer = 0;
-        std::string strFortress("", 0);
-        std::string strAssoc("", 0);
+        std::string strFortress("", (size_t)0);
+        std::string strAssoc("", (size_t)0);
         if (!g_pGameReferenceData)
             BSAssertFail();
         if (GameReferenceData_GetParamString("REF_SIEGE_FORTRESS", g_pGameReferenceData,

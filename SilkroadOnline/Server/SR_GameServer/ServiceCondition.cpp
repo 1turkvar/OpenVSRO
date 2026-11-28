@@ -12,6 +12,7 @@
 #include "SR_GameServer/Game.h"                // CGame::GetGameServerIDByIndex
 #include "SR_GameServer/GObjPC.h"              // AllocMsgForPeer / SendMsgToPeer
 #include "ServerCommon/RefDataShop.h"
+#include "SR_GameServer/ShopAppFactory.h"       // SCNothing, SCUserLevelLimit, SCGuildLevelLimit
 #include "SR_GameServer/MapFind.h"
 #include "SR_GameServer/ZoeZoeRnd.h"             // CGCharSkillBlock::UseSkill (sub_61F580)
 

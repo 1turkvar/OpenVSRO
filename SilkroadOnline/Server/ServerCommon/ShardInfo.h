@@ -62,7 +62,11 @@ struct sShardInfo
     WORD        wBattleArenaFlags;      // +A4 bit 0 random, 1 party, 2 guild, 3 job
     BYTE        bServerEventSystem;     // +A6
     BYTE        bA7;                    // +A7
+#ifndef SR_GAMESERVER
+    // SR_ShardManager only: the game server's copy ends at +A8 (RTC_CMainProcess 0xADEBEC gives
+    // the object size 0x424A8 = m_ShardInfo +42400 + 0xA8; its ctor 0x404e70 stops at +A6).
     DWORD       dwOsTimeChangeState;    // +A8 SR_ShardManager: 1 after its main process is built
+#endif
 };
 
 C_ASSERT(FIELD_OFFSET(sShardInfo, strCrestFtpUrl) == 0x08);
@@ -70,7 +74,11 @@ C_ASSERT(FIELD_OFFSET(sShardInfo, stPrevSiegeBegin) == 0x28);
 C_ASSERT(FIELD_OFFSET(sShardInfo, strBillingServerUrl) == 0x78);
 C_ASSERT(FIELD_OFFSET(sShardInfo, bFlagEvent) == 0x98);
 C_ASSERT(FIELD_OFFSET(sShardInfo, wBattleArenaFlags) == 0xA4);
+#ifdef SR_GAMESERVER
+C_ASSERT(sizeof(sShardInfo) == 0xA8);
+#else
 C_ASSERT(sizeof(sShardInfo) == 0xAC);
+#endif
 
 // MeterRateConfig_GetStatic (SR_ShardManager 0x41b9b0, SR_GameServer 0x404820): the hours of
 // the meter rate, {BYTE first hour, BYTE second hour}, a function-local static.

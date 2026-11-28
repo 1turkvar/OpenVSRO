@@ -891,7 +891,7 @@ int CGame_ScheduleExecutor::OnMsg34FE(CMsg* pMsg)
         // BUG(GS-3410): without a packet the info is read raw (0x4C bytes) through
         // CMassiveMsg::Read (sub_956160) on a NULL object, which crashes. The only caller
         // passes the packet.
-        CMassiveMsg* pNoMsg = NULL;
+        ServerFramework::CMassiveMsg* pNoMsg = NULL;
         pNoMsg->Read(&info, sizeof(info));
     }
     switch (info.bBegin)
