@@ -3,10 +3,49 @@
 #include "SR_GameServer/Quest/BasicQuest.h"
 #include "SR_GameServer/Quest/QuestTemplates.h"
 
-// QNO_RM_OLDWOMAN_5.h: the quest QNO_RM_OLDWOMAN_6, a CBasicQuest with a vftable of its own.
-// Its own slots come with later chunks.
+class IGObj;
 
-BASIC_QUEST_CLASS(CQNO_RM_OLDWOMAN_6)
+// QNO_RM_OLDWOMAN_5.h: the quests QNO_RM_OLDWOMAN_6 and QNO_RM_OLDWOMAN_5 of this .obj.
+
+// CQNO_RM_OLDWOMAN_6 (vftable 0xB3073C; C127): a party instance quest (after
+// QNO_RM_OLDWOMAN_5; level 10, party level 20, NPC_RM_SLAVE2). The leader of a shared party
+// opens the instance world INS_QNO_RM_OLDWOMAN_6 (slot 103, 22 minutes); killing
+// MOB_QT_01_TAHOMET with ITEM_QNO_RM_OLDWOMAN_7_03 turns it into ITEM_QNO_RM_OLDWOMAN_7_01,
+// which is gathered at the NPC (mission kind 4). Own virtual slots 103 / 104 (beyond
+// CBasicQuest's 0 .. 102).
+class CQNO_RM_OLDWOMAN_6 : public CBasicQuest
+{
+public:
+    explicit CQNO_RM_OLDWOMAN_6(const char* pszCodeName)
+        : CBasicQuest(pszCodeName)
+    {
+    }
+
+    // 22 (vf22 0x8A3690): the talk of NPC_RM_SLAVE2 (the instance entry pages 1 / 4 / 10 / 20,
+    // the gather page 2, the pay page 3).
+    virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 23 (vf23 0x8A4260): event 5: the game day stored, then CBasicQuest::OnEvent05; the page 0.
+    virtual int OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer);  // 23
+    // 24 (vf24 0x8A3480): event 4 (a kill) in a party: the kill missions; a counted kill
+    // completes the quest and turns ITEM_QNO_RM_OLDWOMAN_7_03 into _7_01.
+    virtual int OnEvent04(IGObj* pPlayer, int nEvent, int nKind, IGObj* pMob); // 24
+    // 29 (vf29 0x8A42F0, group Q069): event 8: the quest data reset, the quest dropped, the
+    // marks and the items _7_01 removed, one repeat given back.
+    virtual int OnEvent08(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 29
+    // 43 (sub_8E3FB0, QNO_TQ_BAEKRYOUNG_10.cpp by address; identical code folding with slot 43
+    // of CQNO_CA_GORIA_7, CQNO_CH_HWAN_1_1 / 1_5 / 2_1 / 2_5, CQNO_EU_EASTEU_21): event 26: the
+    // first world / layer value kept in m_w0A / m_w0C.
+    virtual int OnEvent26(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 43
+    // 55 (vf55 0x8A30A0): the configuration, the instance world, the OnSetupQuest handler and
+    // the two missions; the reward (slot 95 with 1).
+    virtual int SetupConfig();                                              // 55
+    // 103 (vf103 0x8A3E40): the instance world created for the leader's party
+    // (QuestScript::CreatePartyInstance). TRUE when the request was sent.
+    virtual BOOL CreateInstance(IGObj* pLeader);                            // 103
+    // 104 (vf104 0x8A4110): a running quest of the leader of a shared party in the world 1
+    // that is not teleporting creates the instance (slot 103). 0.
+    virtual int TryCreateInstance(IGObj* pPlayer);                          // 104
+};
 
 // The global object (0xD38508; dynamic initializer sub_8A3030, template Q001).
 extern CQNO_RM_OLDWOMAN_6 g_QNO_RM_OLDWOMAN_6;
@@ -25,6 +64,9 @@ extern GOBJ_POSITION g_InstanceWorld; // 0xC676A0 the instance world of the ques
 // QNO_RM_OLDWOMAN_6::OnInstanceInvitaionAnswered (vftable 0xb306dc): slot 1 0x8A1050.
 QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC826FC the quest ID of QNO_RM_OLDWOMAN_6 (0 until a handler of the quest looks it up).
+// QNO_RM_OLDWOMAN_6::OnSetupQuest (vftable 0xb30730): slot 1 0x8A2D40 (Provided by chunk 137);
+// its constructor is inlined (C127: CQNO_RM_OLDWOMAN_6::SetupConfig news it).
+QUEST_EVENT_HANDLER(OnSetupQuest)
 // QNO_RM_OLDWOMAN_6::OnLeaveWorld (vftable 0xb30718): slot 1 0x8A2660.
 QUEST_EVENT_HANDLER_1(OnLeaveWorld, CEVENTHandler*, m_pTimer)            // +24 the timer handler
 }  // namespace QNO_RM_OLDWOMAN_6

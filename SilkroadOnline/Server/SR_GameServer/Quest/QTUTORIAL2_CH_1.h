@@ -58,6 +58,22 @@ public:
     // 134): the pages of a dialog mission of the NPC; TRUE when the mission was done.
     static int TalkDialogMission(IGObj* pPlayer, sQuestMission6* pMission, CMissionBase* pHandler,
                                  IGObj* pNPC, int nKind);
+
+protected:
+    // The texts of the next tutorial step vf85 starts (CQTUTORIAL2_CH_1 / CQTUTORIAL2_EU_1).
+    struct sTutorialTalk
+    {
+        const char* pszQuest;       // this quest's code name (its achievement count)
+        const char* pszNextQuest;   // the next step (status 4: not taken yet)
+        const char* pszPaidTalk;    // the menu after the paid dialog mission
+        const char* pszNextTalk;    // the menu after the next step was given
+    };
+
+    // The bodies CQTUTORIAL2_EU_1 shares with its own texts (C127; the binary has one copy per
+    // class): group Q055 (slot 58), group Q056 (slot 49) and the vf85 shape.
+    int ResumeTutorial(IGObj* pPlayer, const char* pszContents);
+    int OnTutorialObject(IGObj* pPlayer, IGObj* pOther, const char* pszContents);
+    int TalkTutorialMissions(IGObj* pNPC, int nKind, IGObj* pPlayer, const sTutorialTalk& talk);
 };
 
 // The global object (0xD29EB8; dynamic initializer sub_87C520, template Q001).

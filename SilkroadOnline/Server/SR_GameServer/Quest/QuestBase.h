@@ -282,3 +282,14 @@ public:
     // failure asserts). 0. The search of g_vecBasicQuest for the quest 346 has no use.
     virtual int Handle(CGameEventArg* pArg);
 };
+
+// COnEventZoneEntered (vftable 0xB13950, 2 slots; C127): a quest script handler of the event
+// "zone entered" (its constructor / registration are not ported yet).
+class COnEventZoneEntered : public CEVENTHandler
+{
+public:
+    // 1 (ReturnConst_3 0x8DBAA0, QNO_TQ_STONEBOARD_4.cpp by address; identical code folding with
+    // slot 1 of QNO_CH_HWAN_1_1 / 1_5 / 2_1 / 2_5::OnEventZoneEntered and
+    // QNO_EU_HWAN_1_1::OnEventZoneEntered): 3, the argument is not read.
+    virtual int Handle(CGameEventArg* pArg);
+};

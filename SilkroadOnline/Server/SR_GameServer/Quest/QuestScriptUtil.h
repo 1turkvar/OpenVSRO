@@ -11,6 +11,8 @@
 #include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"     // g_pGameReferenceData
 #include "SR_GameServer/GObj.h"
+#include "SR_GameServer/GObjChar.h"               // GOBJ_PARTY_INFO
+#include "SR_GameServer/GObjPC.h"                 // GAMEWORLD_CREATE_REQUEST, CGObjPC
 #include "SR_GameServer/QuestGameServer.h"    // Quest::CGameServer::LogChar
 #include "SR_GameServer/Quest/BasicQuest.h"     // CBasicQuest (UpdateKindContents, GiveSlotReward)
 #include "SR_GameServer/Quest/NormalEvent.h"    // g_pEventGameServer
@@ -225,6 +227,44 @@ inline BOOL DeleteAllItems(IGObj* pObj, const char* pszCodeName)
     return TRUE;
 }
 
+// sub_8C8620 (C127): the slot 3 (OnAccepted) of CQNO_EU_EASTEU_1, CQNO_CA_WAREHOUSE_1 / 3,
+// CQNO_EU_EASTEU_19, CQNO_EU_IVY_2 and CQNO_TQ_ORNAMENT_3 (one body in the binary, identical
+// code folding; each class's slot 3 forwards here): a running quest (1 / 7 / 8) clears the
+// data +4 (the time bar), saves and resumes (slot 58). eax: the third status read when not
+// running, 0 without quest data, else slot 58's.
+inline int ResumeWithoutTimeBar(CBasicQuest* pQuest, IGObj* pPlayer)
+{
+    if (pPlayer->GetQuestStatus(pQuest->m_dwID) != 1 && pPlayer->GetQuestStatus(pQuest->m_dwID) != 7)
+    {
+        BYTE byStatus = pPlayer->GetQuestStatus(pQuest->m_dwID);
+        if (byStatus != 8)
+            return byStatus;    // eax: the status (the high bytes are the callee's)
+    }
+    sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
+    if (!pData)
+        return 0;
+    pData->m_byRemainTime = 0;
+    pPlayer->SaveQuestNow(pQuest->m_dwID);
+    return pQuest->ResumeQuest(pPlayer);
+}
+
+// Every stack of the item deleted from the player by the stack counts (slot 103 of
+// CQNO_EU_EASTEU_1 / CQNO_CA_WAREHOUSE_1 / 3, group Q037; one copy per quest in the binary,
+// C127): while InquireSameItem 1 gives a count, the slot of a stack (0) loses that count
+// (DelItem_EXT). TRUE when no stack is left, FALSE when a deletion fails.
+inline BOOL DeleteStacksByCount(IGObj* pObj, const char* pszCodeName)
+{
+    int nCount = InquireItem(pObj, pszCodeName, 1, (DWORD)-1);
+    while (nCount)
+    {
+        int nSlot = InquireItem(pObj, pszCodeName, 0, (DWORD)-1);
+        if (DeleteItem(pObj, nSlot, nCount, 0) != 1)
+            return FALSE;
+        nCount = InquireItem(pObj, pszCodeName, 1, (DWORD)-1);
+    }
+    return TRUE;
+}
+
 // The contents strings of the quest's missions of one kind (the handler loop of the kill quests
 // CQNO_RM_MEETROC_6, CQNO_RM_FLYSHIP1_3, ...: m_vecMissionHandler gives the count, m_vecMission.at
 // the mission; inlined in each slot): UpdateQuestContentsString(quest, argument 2, the mission's
@@ -353,6 +393,86 @@ inline int CanPaySlotReward(CBasicQuest* pQuest, IGObj* pPlayer, int nExtraItems
         ++nStacks;
     }
     return pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult) >= nStacks + nExtraItems;
+}
+
+// The instance world of a party quest created (slot 103 of the instance quests
+// CQNO_RM_OLDWOMAN_6, CQNO_EU_IVY_3 (group Q042), CQNO_TQ_STONEBOARD_4, ...; one copy per quest
+// in the binary, C127): the request for the quest's world (m_570, world / layer) with the
+// leader's JID and the fixed parameters (kind 6, 0, 2, 1, dwDuration ms, 60000 ms empty time,
+// 26). The leader must be able to start the quest (GetStartState 0; 5 sends pszFullText) and be
+// in a party, else 0. Every member of the party found by JID that can start the quest and has
+// done it before or holds pszItem, and is in the leader's game world, is marked started
+// (m_bStarted, saved), added to the request and to the quest's value list of the party
+// (AddListValue with the party DWORD +0x0D). bDataFirst (OLDWOMAN_6 / STONEBOARD_4): the
+// member's quest data is asked first and a member without one is skipped; else it is asked
+// after the world test and a member without one is added unmarked. Then
+// Quest::CGameServer::CreateInstanceWorld (its result is not read): 1.
+inline BOOL CreatePartyInstance(CBasicQuest* pQuest, IGObj* pLeader, DWORD dwDuration,
+                                const char* pszFullText, const char* pszItem, BOOL bDataFirst)
+{
+    GAMEWORLD_CREATE_REQUEST request;
+    request.wWorldID = pQuest->m_570.wValue;
+    request.wLayer = pQuest->m_570.wSet;
+    request.Param.m_dw0 = pLeader->GetJID();
+    request.Param.m_b4 = 6;
+    request.Param.m_dw8 = 0;
+    request.Param.m_b12 = 2;
+    request.Param.m_b13 = 1;
+    request.Param.m_dwDuration = dwDuration;
+    request.Param.m_dwEmptyRemainTime = 60000;
+    request.Param.m_b24 = 26;
+    int nState = pQuest->GetStartState(pLeader, 1);
+    if (nState)
+    {
+        if (nState == 5)
+            pLeader->SendQuestEventMessage((DWORD)(DWORD_PTR)pszFullText, 1, 0);
+        return 0;
+    }
+    GOBJ_PARTY_INFO info;
+    if (!pLeader->GetPartyInfo((DWORD)(DWORD_PTR)&info))
+        return 0;
+    DWORD dwParty = *(const DWORD*)info.ab0D;
+    for (std::vector<DWORD>::iterator it = info.vecMemberJID.begin();
+         it != info.vecMemberJID.end(); ++it)
+    {
+        IGObj* pMember = g_pEventGameServer->FindPCByJID(*it);
+        if (!pMember)
+            continue;
+        sBasicQuestData* pData = NULL;
+        if (bDataFirst)
+        {
+            pData = GetQuestData<sBasicQuestData>(pMember, pQuest->m_dwID);
+            if (!pData)
+                continue;
+        }
+        int nMember = pQuest->GetStartState(pMember, 1);
+        if (nMember == 5)
+        {
+            pMember->SendQuestEventMessage((DWORD)(DWORD_PTR)pszFullText, 1, 0);
+            continue;
+        }
+        if (nMember)
+            continue;
+        if (!pMember->GetQuestAchievementCount(pQuest->m_dwID) &&
+            !InquireItem(pMember, pszItem, 2, (DWORD)-1))
+            continue;
+        GOBJ_POSITION posMember;
+        GOBJ_POSITION posLeader;
+        WORD wMemberWorld = pMember->GetWorldID(&posMember)->wGameWorldID;
+        if (pLeader->GetWorldID(&posLeader)->wGameWorldID != wMemberWorld)
+            continue;
+        if (!bDataFirst)
+            pData = GetQuestData<sBasicQuestData>(pMember, pQuest->m_dwID);
+        if (pData)
+        {
+            pData->m_bStarted = 1;
+            pMember->SaveQuestNow(pQuest->m_dwID);
+        }
+        request.Param.m_vecParam.push_back(*it);
+        pQuest->AddListValue(dwParty, *it);
+    }
+    g_pEventGameServer->CreateInstanceWorld((const DWORD*)&request);
+    return 1;
 }
 
 }  // namespace QuestScript

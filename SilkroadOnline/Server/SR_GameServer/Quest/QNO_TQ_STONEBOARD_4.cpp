@@ -1,6 +1,7 @@
 #include "SR_GameServer/Quest/QNO_TQ_STONEBOARD_4.h"
 
 #include "SR_GameServer/Quest/QuestTemplates.h"
+#include "SR_GameServer/Quest/QuestBase.h"         // COnEventZoneEntered
 
 // QNO_TQ_STONEBOARD_4.cpp: the quest objects of this .obj.
 
@@ -29,3 +30,9 @@ GOBJ_POSITION QNO_TQ_STONEBOARD_4::g_InstanceWorld = { 1, 1 };
 
 // QNO_TQ_STONEBOARD_4::OnInstanceInvitaionAnswered::vf01 (0x8DBAB0; template Q011).
 QUEST_ON_INSTANCE_INVITATION_ANSWERED_PARTY(QNO_TQ_STONEBOARD_4)
+
+// ReturnConst_3 (0x8DBAA0; C127): COnEventZoneEntered::Handle (QuestBase.h).
+int COnEventZoneEntered::Handle(CGameEventArg* /*pArg*/)
+{
+    return 3;
+}

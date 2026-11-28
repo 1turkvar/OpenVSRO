@@ -833,11 +833,21 @@ C_ASSERT(sizeof(sQuestMission9) == 0x1D);
 // The mission of kind 10 (change an item).
 struct sQuestMission10 : public sQuestMissionHead
 {
+    // Inlined in the quest setups (operator new(0x26), C127 CQNO_EU_EASTEU_1): the head, +19 0,
+    // +21 1, +25 0.
+    sQuestMission10()
+        : m_dw19(0), m_dw21(1), m_by25(0)
+    {
+    }
+
     DWORD       m_dwItem2CodeName;  // +15
-    DWORD       m_dw19;             // +19
+    DWORD       m_dw19;             // +19 the count of +15 (5 in CQNO_EU_EASTEU_1)
     DWORD       m_dwItemCodeName;   // +1D
-    DWORD       m_dw21;             // +21
+    DWORD       m_dw21;             // +21 1
+    BYTE        m_by25;             // +25 0
 };
+
+C_ASSERT(sizeof(sQuestMission10) == 0x26);
 
 // The mission of kind 11 (the time limit; C124m). Its builder is not ported yet (not
 // BuildMissions); CMissionTimeCheck reads only the contents flag +0x21, the rest is kept by

@@ -1,6 +1,8 @@
 #include "SR_GameServer/Quest/QNO_TQ_BAEKRYOUNG_10.h"
 
 #include "SR_GameServer/Quest/QuestTemplates.h"
+#include "SR_GameServer/GObj.h"
+#include "SR_GameServer/Quest/QNO_RM_OLDWOMAN_5.h"   // CQNO_RM_OLDWOMAN_6 (slot 43, C127)
 
 // QNO_TQ_BAEKRYOUNG_10.cpp: the quest objects of this .obj.
 
@@ -27,3 +29,19 @@ DWORD QNO_TQ_BAEKRYEOUNG_10::g_dwQuestID;
 
 // QNO_TQ_BAEKRYEOUNG_10::OnLeaveWorld::vf01 (0x8E33C0; template Q024).
 QUEST_ON_LEAVE_WORLD_STEP(QNO_TQ_BAEKRYEOUNG_10)
+
+// sub_8E3FB0 (C127; slot 43 of CQNO_RM_OLDWOMAN_6 and, by identical code folding, of
+// CQNO_CA_GORIA_7 / CQNO_CH_HWAN_1_1 / 1_5 / 2_1 / 2_5 / CQNO_EU_EASTEU_21, whose classes get it
+// with their chunks): event 26 (a DWORD value in the fourth argument) kept in the quest data
+// when m_w0A and m_w0C are both 0: the high WORD in m_w0A, the low WORD in m_w0C, then saved.
+// The quest data is not checked for NULL. eax: the save result, else the quest data.
+int CQNO_RM_OLDWOMAN_6::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(m_dwID);
+    if (pData->m_w0A || pData->m_w0C)
+        return (int)(DWORD_PTR)pData;
+    DWORD dwValue = (DWORD)(DWORD_PTR)pOther;
+    pData->m_w0A = HIWORD(dwValue);
+    pData->m_w0C = LOWORD(dwValue);
+    return pPlayer->SaveQuestNow(m_dwID);
+}
