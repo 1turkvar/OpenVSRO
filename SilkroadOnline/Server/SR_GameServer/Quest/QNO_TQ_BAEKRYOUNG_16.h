@@ -48,7 +48,22 @@ BASIC_QUEST_CLASS(CQNO_TQ_BAEKRYOUNG_14)
 // The global object (0xD555E0; dynamic initializer sub_8E8440, template Q001).
 extern CQNO_TQ_BAEKRYOUNG_14 g_QNO_TQ_BAEKRYOUNG_14;
 
-BASIC_QUEST_CLASS(CQNO_TQ_BAEKRYOUNG_15)
+// The quest QNO_TQ_BAEKRYOUNG_15 (C135): after QNO_TQ_BAEKRYOUNG_14 (level 88, party level 98) at
+// NPC_CH_GENARAL_SP; an instance quest (INS_QNO_TQ_BAEKRYEONG_15, 5 minutes): a dialog mission
+// (kind 6) at NPC_CH_SINMU; the event 17 handler OnSetupQuest.
+BASIC_QUEST_CLASS_BEGIN(CQNO_TQ_BAEKRYOUNG_15)
+    // 22 (vf22 0x8E9F20; from the asm): the talk of NPC_CH_GENARAL_SP.
+    virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 29 (sub_8FA980, folded; QNO_EU_HWAN_1_1.cpp): QuestScript::ResetDialogQuest without an
+    // item.
+    virtual int OnEvent08(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 29
+    // 43 (sub_8E3FB0, folded): QuestScript::KeepEvent26Value.
+    virtual int OnEvent26(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 43
+    // 103 (vf103 0x8EA390, group Q044): QuestScript::CreateInstanceUnchecked, 5 minutes.
+    virtual BOOL CreateInstance(IGObj* pPlayer);                            // 103
+    // 104 (sub_902360, folded): QuestScript::RaiseInstance.
+    virtual int EnterInstance(IGObj* pPlayer);                              // 104
+BASIC_QUEST_CLASS_END()
 
 // The global object (0xD55B58; dynamic initializer sub_8E9B40, template Q001).
 extern CQNO_TQ_BAEKRYOUNG_15 g_QNO_TQ_BAEKRYOUNG_15;
@@ -172,6 +187,9 @@ QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC82740 the quest ID of QNO_TQ_BAEKRYOUNG_15 (0 until a handler of the quest looks it up).
 // QNO_TQ_BAEKRYOUNG_15::OnLeaveWorld (vftable 0xb3986c): slot 1 0x8E9210.
 QUEST_EVENT_HANDLER(OnLeaveWorld)
+// QNO_TQ_BAEKRYOUNG_15::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by chunk
+// 139: slot 1 0x8E9850).
+QUEST_EVENT_HANDLER(OnSetupQuest)
 }  // namespace QNO_TQ_BAEKRYOUNG_15
 
 // The event handlers of the quest scripts of QNO_TQ_BAEKRYEOUNG_16 (RTTI namespace QNO_TQ_BAEKRYEOUNG_16).

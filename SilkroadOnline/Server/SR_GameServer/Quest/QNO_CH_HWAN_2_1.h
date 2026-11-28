@@ -3,13 +3,25 @@
 #include "SR_GameServer/Quest/BasicQuest.h"
 #include "SR_GameServer/Quest/QuestTemplates.h"
 #include "SR_GameServer/Quest/QHwan141.h"
+#include "SR_GameServer/Quest/QHwan16.h"
 
 namespace Quest { class CGameServer; }
 
-// QNO_CH_HWAN_2_1.h: the quest QNO_EU_HWAN_1_6, a CBasicQuest with a vftable of its own.
-// Its own slots come with later chunks.
+// QNO_CH_HWAN_2_1.h: the quests of this .obj.
 
-BASIC_QUEST_CLASS(CQNO_EU_HWAN_1_6)
+// The quest QNO_EU_HWAN_1_6 (C135; CQHwan16<TQuest>, QHwan16.h): after QNO_EU_HWAN_1_5 (level and
+// party level 95) NPC_EU_WITCH gives it, NPC_EU_GENERAL takes ITEM_QNO_CH_HWAN_1_5_02 (a deliver
+// mission with two talk pages; slot 103 pays the quest).
+class CQNO_EU_HWAN_1_6 : public CQHwan16<CQNO_EU_HWAN_1_6>
+{
+public:
+    explicit CQNO_EU_HWAN_1_6(const char* pszCodeName)
+        : CQHwan16<CQNO_EU_HWAN_1_6>(pszCodeName)
+    {
+    }
+
+    static const sQHwan16Text s_Text;
+};
 
 // The global object (0xD5BDC8; dynamic initializer sub_8FF9F0, template Q001).
 extern CQNO_EU_HWAN_1_6 g_QNO_EU_HWAN_1_6;

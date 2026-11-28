@@ -1,16 +1,14 @@
 #pragma once
 
-#include "SR_GameServer/Quest/BasicQuest.h"
-#include "SR_GameServer/Quest/QuestTemplates.h"
+#include "SR_GameServer/Quest/QTradeSpecial.h"
 
-// QNO_TRADE_RM_SPECIAL_1.h: the quest QNO_TRADE_RM_SPECIAL_1, a CBasicQuest with a vftable of its own.
-// Its own slots come with later chunks.
+class IGObj;
 
-BASIC_QUEST_CLASS_BEGIN(CQNO_TRADE_RM_SPECIAL_1)
-    // sub_8CDE60 (quest in esi, player in edi; not ported yet): the talk of m_apszNPC[0].
-    int TalkFirstNPC(IGObj* pPlayer, IGObj* pNPC, int nKind);
-    virtual int OnEvent01(IGObj* pObj, int nEvent, int nKind, IGObj* pOther); // 22
-BASIC_QUEST_CLASS_END()
+// QNO_TRADE_RM_SPECIAL_1.h: the quest QNO_TRADE_RM_SPECIAL_1, a special trade quest (C135: CQTradeSpecial<TQuest>,
+// QTradeSpecial.h): level 70, job 1; NPC_RM_SPECIAL gives it, NPC_RM_YOUNGWOMAN1 takes ITEM_QNO_TRADE_RM_SPECIAL_1_01;
+// 20 kills of MOB_RM_FEATHERMASK_CLON.
+// Slots: 22 (0x8CDDD0; template Q018), 55 (0x8CD790), 70 (0x8CDAC0); the first NPC's talk sub_8CDE60.
+QTRADE_SPECIAL_CLASS(CQNO_TRADE_RM_SPECIAL_1)
 
 // The global object (0xD4C238; dynamic initializer sub_8CD720, template Q001).
 extern CQNO_TRADE_RM_SPECIAL_1 g_QNO_TRADE_RM_SPECIAL_1;

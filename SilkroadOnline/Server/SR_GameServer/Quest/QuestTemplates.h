@@ -390,15 +390,11 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
         return LoadReward(m_dwID, 0) != 0;                                                  \
     }
 
-// sub_8CC8D0 (quest in esi; QNO_TRADE_TK_SPECIAL_1.cpp, not ported yet - QT2 open point): the
-// talk of the second NPC of the special trade quests (CQNO_TRADE_*_SPECIAL*_1 slot 22).
-int QuestTrade_TalkSecondNPC(CBasicQuest* pQuest, IGObj* pNPC, int nEvent, int nKind,
-                             IGObj* pPlayer);
-
 // Q018 (5 copies, CQNO_TRADE_CH_SPECIAL2_1 / WC_SPECIAL2_1 / TK / RM / AM_SPECIAL_1::vf22): slot
 // 22 (OnEvent01, the talk): the NPC m_apszNPC[0] gets the quest's own talk (TalkFirstNPC, the
 // quest in esi; 0 when the quest is not ready), the NPC m_apszNPC[1] the shared
-// QuestTrade_TalkSecondNPC; another NPC returns CompareText's non-zero result.
+// CQTradeSpecialBase::TalkSecondNPC (sub_8CC8D0, QTradeSpecial.h; C135); another NPC returns
+// CompareText's non-zero result.
 #define QUEST_TRADE_ONEVENT01(Class)                                                        \
     int Class::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer)                \
     {                                                                                       \
@@ -413,7 +409,7 @@ int QuestTrade_TalkSecondNPC(CBasicQuest* pQuest, IGObj* pNPC, int nEvent, int n
         nResult = g_pEventGameServer->CompareText(pszCodeName, m_pNPCList->m_apszNPC[1]);   \
         if (nResult)                                                                        \
             return nResult;                                                                 \
-        return QuestTrade_TalkSecondNPC(this, pNPC, nEvent, nKind, pPlayer);                \
+        return TalkSecondNPC(pNPC, nEvent, nKind, pPlayer);                                 \
     }
 
 // A quest event handler with one member of its own (0x28 bytes): Name, then the member.

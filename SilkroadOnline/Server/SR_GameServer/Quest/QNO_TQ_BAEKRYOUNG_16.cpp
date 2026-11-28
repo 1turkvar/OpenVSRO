@@ -857,6 +857,209 @@ int CQNO_TQ_BAEKRYOUNG_13::EnterInstance(IGObj* pPlayer)
 }
 
 // ---------------------------------------------------------------------------------------------
+// CQNO_TQ_BAEKRYOUNG_15's slots (C135).
+
+// vf55 (0x8E9BB0). The stores in the binary's order: the instance world INS_QNO_TQ_BAEKRYEONG_15
+// (the map find of CReferenceData::FindGameWorldByCodeName is inlined): a missing one or one
+// of another type ends the setup with 0; else its ID goes to m_570 and g_InstanceWorld, the
+// OnSetupQuest handler is added (event 17), then one dialog mission (kind 6) at NPC_CH_SINMU and
+// the texts.
+int CQNO_TQ_BAEKRYOUNG_15::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_vecPreQuest.push_back(std::string("QNO_TQ_BAEKRYOUNG_14"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 98;
+    m_pCondition->m_nMinLevel = 88;
+    m_pCondition->m_byTimerKind = 2;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 2;
+    m_pNPCList->m_apszNPC[0] = "NPC_CH_GENARAL_SP";
+    m_pNPCList->m_apszNPC[1] = "NPC_CH_SINMU";
+    m_by56C = 1;
+    const RefGameWorld* pWorld;
+    {
+        std::string strWorld("INS_QNO_TQ_BAEKRYEONG_15");
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        pWorld = ((CReferenceData*)g_pGameReferenceData)->FindGameWorldByCodeName(strWorld);
+    }
+    if (!pWorld || pWorld->Type != 1)
+        return 0;
+    m_570.wValue = (WORD)pWorld->ID;
+    m_570.wSet = 1;
+    g_pGlobalEventHandlers->AddBeforeHandler(17, new QNO_TQ_BAEKRYOUNG_15::OnSetupQuest,
+                                             &m_HandlerLinks);
+    QNO_TQ_BAEKRYOUNG_15::g_InstanceWorld.wGameWorldID = (WORD)pWorld->ID;
+    QNO_TQ_BAEKRYOUNG_15::g_InstanceWorld.wRegionID = 1;
+    m_vecMissionNPC.push_back(std::string("NPC_CH_SINMU"));
+    m_vecNPC2.push_back(std::string("NPC_CH_GENARAL_SP"));
+    m_dw484 = 1;
+    sQuestMission6* pDialog = new sQuestMission6;
+    pDialog->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pDialog->m_dw04 = m_dwID;
+    pDialog->m_by08 = 0;
+    pDialog->m_dw09 = QUEST_MISSION_DIALOG;
+    pDialog->m_dw15 = (DWORD)(DWORD_PTR)"NPC_CH_SINMU";
+    pDialog->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_TQ_BAEKRYOUNG_15_01";
+    m_vecMission.push_back(pDialog);
+    m_adwTalkMenuTitle[0] = (DWORD)(DWORD_PTR)"SN_NPC_CH_GENARAL_SP_QS";
+    m_adwTalkMenuTitle[1] = (DWORD)(DWORD_PTR)"SN_NPC_CH_SINMU_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_TQ_BAEKRYEONG_15_01";
+    m_pszTalkAccept = "SN_TALK_QNO_TQ_BAEKRYEONG_15_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_TQ_BAEKRYEONG_15_16";
+    m_pszTalkReward = "SN_TALK_QNO_TQ_BAEKRYEONG_15_09";
+    return LoadReward(m_dwID, 0) != 0;
+}
+
+// vf22 (0x8E9F20; from the asm: IDA lost the stack arguments; pNPC, event, the answer kind,
+// player). Handler 0; the quest data is asked and not read. Kind 0: status 4 the progress
+// page 1 (two answers); running "_36" with the answer "_03" (page 0; HasReward is asked and both
+// branches show the same); status 2 the reward text with REWARD (page 3). Kind 1: the spots.
+// Kind 2, status 4: page 1 (page 2) with the answer 5 prepares the quest data and starts the
+// quest with the accept text, another answer the no-reward text; page 2 closes and updates
+// the spots. Kind 2 otherwise, by page: 0 (page 2) closes the menu, saves the position as the
+// last teleport position and raises the instance (slot 104); 2 only closes; 3 pays (step 1,
+// slot 65 with 1; the logs as in the item quests, BUG(GS-2464)); 20 "_11" with "_12" (page 30);
+// 30 the reward window "_13" (page 3); 0, 3 and the other pages then close the menu, send
+// COMMON_END after a pay (m_dw48C) and update the spots. The binary returns void: eax is the
+// last call's result here (0 not ready, the page / status values otherwise).
+int CQNO_TQ_BAEKRYOUNG_15::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
+{
+    if (!m_bReady)
+        return 0;   // eax not set
+    sQuestMenuContext* pMenu = QuestScript::GetMenuContext(pPlayer);
+    pPlayer->GetQuestData(m_dwID);
+    if (nKind == 0)
+    {
+        if (pPlayer->GetQuestStatus(m_dwID) == 4)
+        {
+            pMenu->m_dwPage = 1;
+            return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkProgress, &m_apszAnswer[1], 2,
+                                         m_adwNPCHandler01[0]);
+        }
+        if (pPlayer->GetQuestStatus(m_dwID) == 1 || pPlayer->GetQuestStatus(m_dwID) == 7 ||
+            pPlayer->GetQuestStatus(m_dwID) == 8)
+        {
+            HasReward(pPlayer);     // both branches of the binary show the same page
+            pMenu->m_dwPage = 0;
+            const char* pszAnswer = "SN_TALK_QNO_TQ_BAEKRYEONG_15_03";
+            return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_TQ_BAEKRYEONG_15_36",
+                                         &pszAnswer, 1, m_adwNPCHandler01[0]);
+        }
+        if (pPlayer->GetQuestStatus(m_dwID) != 2)
+            return 0;       // eax: the status (its low byte)
+        pMenu->m_dwPage = 3;
+        return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkReward, &m_apszAnswer[5], 1,
+                                     m_adwNPCHandler01[0]);
+    }
+    if (nKind == 1)
+        return UpdateSpots(pPlayer, pNPC);
+    if (nKind != 2)
+        return 0;           // eax: nKind - 2
+    if (pPlayer->GetQuestStatus(m_dwID) == 4)
+    {
+        if (pMenu->m_dwPage == 1)
+        {
+            int nAnswer = (int)pMenu->m_dwResponse - 5;
+            pMenu->m_dwPage = 2;
+            if (nAnswer)
+                return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkNoReward, &m_apszAnswer[0],
+                                             1, m_adwNPCHandler01[0]);
+            int nResult = pPlayer->PrepareQuestData(m_dwID, 0, 0);
+            if (nResult != 1)
+                return nResult;
+            StartQuest(pPlayer);
+            return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkAccept, &m_apszAnswer[0], 1,
+                                         m_adwNPCHandler01[0]);
+        }
+        if (pMenu->m_dwPage != 2)
+            return 0;       // eax: the page - 2
+        pPlayer->TerminateMenu();
+        return UpdateSpots(pPlayer, pNPC);
+    }
+    BOOL bPaid = FALSE;
+    switch (pMenu->m_dwPage)
+    {
+    case 0:
+        pMenu->m_dwPage = 2;
+        pPlayer->TerminateMenu();
+        pPlayer->SaveCurPosAsLastTelPosition();
+        EnterInstance(pPlayer);
+        break;
+    case 2:
+        pPlayer->TerminateMenu();
+        return 0;           // eax: TerminateMenu's (void)
+    case 3:
+    {
+        sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
+        if (pData)
+        {
+            pData->m_byPayStep = 1;
+            pPlayer->SaveQuestNow(m_dwID);
+            if (PayQuest(pPlayer, pNPC, 1))
+                bPaid = TRUE;
+            else
+                g_pEventGameServer->Log(0x2000000, "fail pay quest : %s[%d] -> %s",
+                                        m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
+        }
+        else
+        {
+            // BUG(GS-2464): %d with the code name.
+            g_pEventGameServer->Log(0x2000000,
+                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
+        }
+        break;
+    }
+    case 20:
+    {
+        pMenu->m_dwPage = 30;
+        const char* pszAnswer = "SN_TALK_QNO_TQ_BAEKRYEONG_15_12";
+        return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_TQ_BAEKRYEONG_15_11",
+                                     &pszAnswer, 1, m_adwNPCHandler01[0]);
+    }
+    case 30:
+        pMenu->m_dwPage = 3;
+        return pPlayer->ShowRewardWindow(m_dwID, 4,
+                                         (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_15_13",
+                                         m_adwNPCHandler01[0]);
+    default:
+        break;
+    }
+    pPlayer->TerminateMenu();
+    if (bPaid && m_dw48C)
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_COMMON_END", 1, 0);
+    return UpdateSpots(pPlayer, pNPC);
+}
+
+// sub_8FA980 (slot 29, folded; QNO_EU_HWAN_1_1.cpp).
+int CQNO_TQ_BAEKRYOUNG_15::OnEvent08(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/,
+                                     IGObj* /*pOther*/)
+{
+    return QuestScript::ResetDialogQuest(this, pPlayer, NULL);
+}
+
+// sub_8E3FB0 (slot 43, folded; QNO_TQ_BAEKRYOUNG_10.cpp).
+int CQNO_TQ_BAEKRYOUNG_15::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
+}
+
+// vf103 (0x8EA390, group Q044): 5 minutes.
+BOOL CQNO_TQ_BAEKRYOUNG_15::CreateInstance(IGObj* pPlayer)
+{
+    return QuestScript::CreateInstanceUnchecked(this, pPlayer, 300000);
+}
+
+// sub_902360 (slot 104, folded; QNO_CH_HWAN_2_1.cpp).
+int CQNO_TQ_BAEKRYOUNG_15::EnterInstance(IGObj* pPlayer)
+{
+    return QuestScript::RaiseInstance(this, pPlayer);
+}
+
+// ---------------------------------------------------------------------------------------------
 // CQNO_TQ_BAEKRYOUNG_16's slots (C133 porter).
 
 // vf55 (0x8EB9B0). The stores in the binary's order (CQNO_TQ_BAEKRYOUNG_14's setup with its

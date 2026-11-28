@@ -17,6 +17,7 @@
 #include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::HwanItemTalk, HwanKillMissions
 
 #include "SR_GameServer/Quest/QHwan141.inl"
+#include "SR_GameServer/Quest/QHwan16.inl"
 
 // QNO_EU_HWAN_1_1.cpp: the quest objects of this .obj.
 
@@ -31,6 +32,12 @@ BASIC_QUEST_OBJECT(CQNO_CH_HWAN_1_5, g_QNO_CH_HWAN_1_5, "QNO_CH_HWAN_1_5")
 // sub_8F8310 (the dynamic initializer; template Q001): CBasicQuest::ctor with "QNO_CH_HWAN_1_6", then
 // the vftable of the class.
 BASIC_QUEST_OBJECT(CQNO_CH_HWAN_1_6, g_QNO_CH_HWAN_1_6, "QNO_CH_HWAN_1_6")
+
+// The texts of CQNO_CH_HWAN_1_6 and the template's members for it
+// (C135: vf55 0x8F8380, vf103 0x8F8700, vf22 sub_8F8610).
+QHWAN16_TEXT(CQNO_CH_HWAN_1_6, "QNO_CH_HWAN_1_6", "QNO_CH_HWAN_1_5", "NPC_CH_SHAMAN", "NPC_CH_GENARAL", FALSE)
+
+template class CQHwan16<CQNO_CH_HWAN_1_6>;
 
 // sub_8FA120 (the dynamic initializer; template Q001): CBasicQuest::ctor with "QNO_EU_HWAN_1_1", then
 // the vftable of the class.

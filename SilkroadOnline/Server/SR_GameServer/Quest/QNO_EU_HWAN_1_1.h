@@ -3,6 +3,7 @@
 #include "SR_GameServer/Quest/BasicQuest.h"
 #include "SR_GameServer/Quest/QuestTemplates.h"
 #include "SR_GameServer/Quest/QHwan141.h"
+#include "SR_GameServer/Quest/QHwan16.h"
 
 namespace Quest { class CGameServer; }
 
@@ -37,7 +38,19 @@ BASIC_QUEST_CLASS_END()
 // The global object (0xD58C90; dynamic initializer sub_8F75D0, template Q001).
 extern CQNO_CH_HWAN_1_5 g_QNO_CH_HWAN_1_5;
 
-BASIC_QUEST_CLASS(CQNO_CH_HWAN_1_6)
+// The quest QNO_CH_HWAN_1_6 (C135; CQHwan16<TQuest>, QHwan16.h): after QNO_CH_HWAN_1_5 (level and
+// party level 95) NPC_CH_SHAMAN gives it, NPC_CH_GENARAL takes ITEM_QNO_CH_HWAN_1_5_02 (a deliver
+// mission with two talk pages; slot 103 pays the quest).
+class CQNO_CH_HWAN_1_6 : public CQHwan16<CQNO_CH_HWAN_1_6>
+{
+public:
+    explicit CQNO_CH_HWAN_1_6(const char* pszCodeName)
+        : CQHwan16<CQNO_CH_HWAN_1_6>(pszCodeName)
+    {
+    }
+
+    static const sQHwan16Text s_Text;
+};
 
 // The global object (0xD59208; dynamic initializer sub_8F8310, template Q001).
 extern CQNO_CH_HWAN_1_6 g_QNO_CH_HWAN_1_6;

@@ -704,3 +704,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3892](GS-3892.md) | SR_GameServer quest | minor | The Qin-Shi tomb treasure boxes skip the key check when FindEmptySlotNum gives 0 or 1 |
 | [GS-4100](GS-4100.md) | SR_GameServer temple | minor | The 0x3CDE temple gate notice leaks on the paths that do not send it |
 | [GS-4101](GS-4101.md) | SR_GameServer temple | crash | The 0x3CDE handler reads the code name of a world row it did not check for NULL |
+| [GS-3910](GS-3910.md) | SR_GameServer quest | wrong | QNO_EU_FERRY2_1 gives the reward item by an unchecked answer index |

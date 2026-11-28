@@ -2156,4 +2156,61 @@ inline int InstanceCatchRespawn(CBasicQuest* pQuest, IGObj* pPlayer)
     return pPlayer->UpdateQuestTimeLimit(dwID, pData->m_byRemainTime / 60,
                                          pData->m_byRemainTime % 60, 0);
 }
+
+/// sub_8B73B0 (C135; slot 24 of CQNO_EU_FERRY2_1 and CQNO_EU_GENERAL_2, one body by identical
+// code folding, QNO_EU_GENERAL_1.cpp by address; the slots forward here): event 4: the result
+// info of the quest cleared (slot 128 with 0, 0); with the party condition (slot 90) the first
+// gather mission (kind 1; vector::at checks) whose handler counts the event checks the
+// completion (slot 69 with 0, 1); the loop goes on to the end without calling the others. eax:
+// CheckParty's 0, else the handler vector (the loop's end test).
+inline int PartyGatherMissions(CBasicQuest* pQuest, IGObj* pPlayer, int nEvent, int nKind,
+                               IGObj* pMob)
+{
+    BOOL bCounted = FALSE;
+    pPlayer->SetEventResultInfo(pQuest->m_dwID, 0, 0);
+    int nResult = pQuest->CheckParty(pPlayer);
+    if (!nResult)
+        return nResult;
+    unsigned int nMission = 0;
+    for (std::vector<CMissionBase*>::iterator it = pQuest->m_vecMissionHandler.begin();
+         it != pQuest->m_vecMissionHandler.end(); ++it, ++nMission)
+    {
+        if (pQuest->m_vecMission.at(nMission)->m_dw09 != QUEST_MISSION_GATHER_FROM_MONSTER ||
+            bCounted)
+            continue;
+        if ((*it)->OnEvent(pQuest->m_vecMission.at(nMission), pPlayer, nEvent, nKind, pMob))
+        {
+            pQuest->CheckComplete(pPlayer, 0, 1, NULL, 0);
+            bCounted = TRUE;
+        }
+    }
+    return (int)(DWORD_PTR)&pQuest->m_vecMissionHandler;
+}
+
+/ CH sub_8F8610 (C135; slot 22 of CQNO_CH_HWAN_1_6 and, by identical code folding, of
+// CQNO_CH_HWAN_2_6; QNO_EU_HWAN_1_1.cpp by address) / EU sub_90B7C0 (CQNO_EU_HWAN_1_6 and
+// CQNO_EU_HWAN_2_6; QNO_EU_HWAN_2_5.cpp by address), the same code with the NPC pszNPC
+// (NPC_CH_GENARAL / NPC_EU_GENERAL): the menu context and the quest data are asked (not read);
+// at pszNPC the first deliver mission (3) of m_vecMission goes to the quest's slot 103
+// (DeliverTalk); without one, or at another NPC, CBasicQuest's slot 22. Not ready: eax is not
+// set (0 here). The binary returns void: eax is the slot's result.
+template <class TQuest>
+inline int DeliverTalkAt(TQuest* pQuest, const char* pszNPC, IGObj* pNPC, int nEvent, int nKind,
+                         IGObj* pPlayer)
+{
+    if (!pQuest->m_bReady)
+        return 0;   // eax not set
+    pPlayer->GetMenuContext();
+    pPlayer->GetQuestData(pQuest->m_dwID);
+    if (!g_pEventGameServer->CompareText(pNPC->GetCodeName(), pszNPC))
+    {
+        for (std::vector<sQuestMissionHead*>::iterator it = pQuest->m_vecMission.begin();
+             it != pQuest->m_vecMission.end(); ++it)
+        {
+            if ((*it)->m_dw09 == QUEST_MISSION_DELIVER_ITEM)
+                return pQuest->DeliverTalk((sQuestMission3*)*it, pNPC, nEvent, nKind, pPlayer);
+        }
+    }
+    return pQuest->CBasicQuest::OnEvent01(pNPC, nEvent, nKind, pPlayer);
+}
 }  // namespace QuestScript
