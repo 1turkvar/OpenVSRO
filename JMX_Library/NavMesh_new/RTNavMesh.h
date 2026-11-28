@@ -18,6 +18,8 @@ struct Vector3;                 // EngineCommon/EngineMath.h
 class CRTNavMesh
 {
 public:
+    // sub_9C09D0 (mesh in eax): +04 0, +08 0xFFFF, +0C 0 (+0A and +10 are left as they are).
+    CRTNavMesh();
     // CRTNavMesh::scalar_deleting_dtor (0x9C09F0).
     virtual ~CRTNavMesh() {}                                                    // 0
     // The height of the mesh at x / z of the position into its y (CRTNavMeshTerrain 0x9A1150);
@@ -41,7 +43,7 @@ public:
 public:
     // +04: the mesh that resolves the moves of this one (CRegionManagerBody::ResolveMove).
     CRTNavMesh* m_pLinkedMesh;
-    // The base constructor sub_9C09D0 (mesh in eax, chunk 106) sets +04 0, +08 0xFFFF, +0C 0.
+    // +08: the region ID of a terrain mesh (RegisterInstanceZone); 0xFFFF from the constructor.
     WORD        m_w08;          // +08
     WORD        m_w0A;          // +0A
     int         m_nType;        // +0C 1 terrain, 2 object, 3 dungeon (set by the derived class)

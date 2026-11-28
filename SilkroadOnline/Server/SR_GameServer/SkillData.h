@@ -138,9 +138,16 @@ struct sSkillActorData
     BYTE                    ab05[3];            // +05
     const CSkillData*       pSkill;             // +08
     DWORD                   dwActionID;         // +0C
-    BYTE                    ab10[0x10];         // +10
+    DWORD                   dw10;               // +10
+    DWORD                   dw14;               // +14
+    BYTE                    by18;               // +18
+    BYTE                    ab19[7];            // +19
     BYTE                    by20;               // +20 1 after the pool's ctor
-    BYTE                    ab21[0x2F];         // +21
+    BYTE                    ab21[3];            // +21
+    DWORD                   adw24[8];           // +24 cleared by SkillParamBlock_New
+    BYTE                    ab44[8];            // +44
+    BYTE                    by4C;               // +4C
+    BYTE                    ab4D[3];            // +4D
     sHitResult*             pHitResult;         // +50
     sMoveResult*            pMoveResult;        // +54 SkillPlace_New
     sBowShotResult*         pBowShotResult;     // +58 SkillFlight_New
@@ -155,6 +162,7 @@ struct sSkillActorData
 };
 
 C_ASSERT(FIELD_OFFSET(sSkillActorData, by20) == 0x20);
+C_ASSERT(FIELD_OFFSET(sSkillActorData, by4C) == 0x4C);
 
 C_ASSERT(FIELD_OFFSET(sSkillActorData, pHitResult) == 0x50);
 

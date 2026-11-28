@@ -161,10 +161,7 @@ C_ASSERT(sizeof(CGObjNPC) == 0x1CD8);
 // ---------------------------------------------------------------------------------------------
 // Provided by other parts: what GObjNPC.cpp and the siege classes call.
 
-// GS62: sub_59A9D0 (__stdcall): the default skills of the reference object (+0x260, ten) into
-// the skill block of the character; FALSE on failure (the character cannot be initialised).
-// CGObjNPC::Initialize and both siege Initialize slots call it.
-BOOL __stdcall SkillBlock_LearnDefaultSkills(CGCharSkillBlock* pBlock, CGObjChar* pChar);
+// sub_59A9D0: CGCharSkillBlock::LearnDefaultSkills (ZoeZoeRnd.h, C106).
 // CGObjPC slot 420 (+0x690, CGObjPC::GainKillExp): the experience of a killed NPC for the
 // damage, scaled by fRate.
 // sub_5BCA60: CParty::ShareKillExp (Party.h; the argument is the WORD* member count).

@@ -218,6 +218,9 @@ BOOL SkillData_589D20(const CSkillData* pSkill);
 CSkillAction* SkillAction_New();
 void SkillAction_Delete(CSkillAction** ppAction);
 BYTE* SkillTargetBlock_New();
+// sub_5A9AE0 (sTargetHitResult.cpp): a parameter block (Skill::sSkillActorData) from its pool
+// with a new action ID (SkillActionIDPool_Pop), +20 and the in-use byte 1, the counters, the
+// block pointers +50 .. +74 and +78 cleared.
 BYTE* SkillParamBlock_New();
 // sub_5A9B50 (pointer pushed; Provided by chunk 18): the parameter block back to its pool, the
 // pointer NULL.

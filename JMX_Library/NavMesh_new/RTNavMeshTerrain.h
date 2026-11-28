@@ -3,8 +3,11 @@
 #include <winsock2.h>
 #include <windows.h>
 
+#include <map>
+#include <set>
 #include <vector>
 
+#include "EngineCommon/AllocPool.h"
 #include "EngineCommon/EngineMath.h"
 #include "NavMesh_new/RTNavEdge.h"              // CRTNavCell, CRTNavCellQuad
 #include "NavMesh_new/RTNavEdgeGlobal.h"        // CRTNavEdgeInternal, CRTNavEdgeGlobal
@@ -24,16 +27,33 @@ class CRTNavMeshTerrain;
 // sub_99F370 (chunk 123) fills it.
 
 // ---------------------------------------------------------------------------------------------
-// An object placed in a region (the map loader's instance, "pNMI" of the loader's assert; name
-// ours). Only the members read so far are typed; the loader sub_99F370 / sub_9AA330 (chunk 123)
-// gives the rest.
-#pragma pack(push, 2)
-struct SNavObjInstance
+// A 6-byte link of an object instance (the vector +A0; the loader, chunk 123, gives the
+// meaning).
+struct SNavMeshInstLink
 {
+    WORD    aw[3];          // +0
+};
+
+C_ASSERT(sizeof(SNavMeshInstLink) == 6);
+
+// An object placed in a region (the map loader's instance, "pNMI" of the loader's assert;
+// RTTI CMemPool<SNavMeshInst>, the pool g_poolNavMeshInst 0xD67EB0 of 1000 items per block).
+// Only the members read so far are typed; the loader sub_99F370 / sub_9AA330 (chunk 123) gives
+// the rest. Not constructed by the pool (the loader sets it up); the implicit destructor
+// (sub_9ACF50) frees the link vector.
+#pragma pack(push, 2)
+struct SNavMeshInst
+{
+    // sub_9AC8E0 (instance in esi; CMapLoader::ReleaseInstance): CheckFree, the destructor,
+    // then back to g_poolNavMeshInst (the last item in use frees all pool blocks).
+    static void Free(SNavMeshInst* pInst);
+
     DWORD               m_dw00;         // +00
     WORD                m_w04;          // +04
     Vector3             m_vPos;         // +06 the position in the region (sub_9A15C0)
-    BYTE                m_ab12[0x06];   // +12
+    WORD                m_w12;          // +12
+    float               m_fYaw;         // +14 the rotation about Y (radians; the zone objects
+                                        //     of RegisterInstanceZone add -pi / 2)
     WORD                m_wIDLow;       // +18 the instance ID: low WORD (FindObject)
     BYTE                m_ab1A[0x04];   // +1A
     WORD                m_wIDHigh;      // +1E the instance ID: high WORD
@@ -42,21 +62,36 @@ struct SNavObjInstance
     Matrix44            m_matWorld;     // +20
     // The inverse of m_matWorld (CRTNavMeshTerrain::FindNearestObjectHit).
     Matrix44            m_matInvWorld;  // +60
-    // +A0 .. +AF: a vector of 6-byte links (the loader, chunk 123).
-    BYTE                m_abA0[0x10];   // +A0
+    std::vector<SNavMeshInstLink> m_vecLink; // +A0
     CRTNavMeshTerrain*  m_pTerrain;     // +B0 the region mesh holding the instance
     CRTNavMesh*         m_pMesh;        // +B4 the object mesh (a dungeon mesh: m_nType 3)
     _SDunBlock*         m_pBlock;       // +B8 the dungeon block of a dungeon mesh
 };
 #pragma pack(pop)
 
-C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_vPos) == 0x06);
-C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_wIDLow) == 0x18);
-C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_wIDHigh) == 0x1E);
-C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_matWorld) == 0x20);
-C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_matInvWorld) == 0x60);
-C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_pTerrain) == 0xB0);
-C_ASSERT(FIELD_OFFSET(SNavObjInstance, m_pMesh) == 0xB4);
+C_ASSERT(FIELD_OFFSET(SNavMeshInst, m_vPos) == 0x06);
+C_ASSERT(FIELD_OFFSET(SNavMeshInst, m_wIDLow) == 0x18);
+C_ASSERT(FIELD_OFFSET(SNavMeshInst, m_wIDHigh) == 0x1E);
+C_ASSERT(FIELD_OFFSET(SNavMeshInst, m_matWorld) == 0x20);
+C_ASSERT(FIELD_OFFSET(SNavMeshInst, m_matInvWorld) == 0x60);
+C_ASSERT(FIELD_OFFSET(SNavMeshInst, m_pTerrain) == 0xB0);
+C_ASSERT(FIELD_OFFSET(SNavMeshInst, m_fYaw) == 0x14);
+C_ASSERT(FIELD_OFFSET(SNavMeshInst, m_vecLink) == 0xA0);
+C_ASSERT(FIELD_OFFSET(SNavMeshInst, m_pMesh) == 0xB4);
+C_ASSERT(sizeof(SNavMeshInst) == 0xBC);
+
+extern CMemPool<SNavMeshInst> g_poolNavMeshInst;    // 0xD67EB0 ("NVM003", static ctor 0x9AC7A0)
+
+// An event area of an object instance (the value of CRTNavMeshTerrain::EventAreaMap, 0x18
+// bytes): the centre and the edges bordering the area (the side values of its cells: edges
+// shared by two cells of the area cancel out).
+struct SNavEventArea
+{
+    Vector3             vCenter;        // +00
+    std::set<DWORD>     setEdge;        // +0C SNavBuildRecord3C* of the object mesh
+};
+
+C_ASSERT(sizeof(SNavEventArea) == 0x18);
 
 // ---------------------------------------------------------------------------------------------
 // CRTNavMeshTerrain
@@ -87,7 +122,10 @@ public:
         DWORD   dwValue;        // +4
     };
 
-    // 0x99EE40 (__stdcall; chunk 106).
+    // The event areas of an object instance by event index (CollectEventAreas).
+    typedef std::map<DWORD, SNavEventArea> EventAreaMap;
+
+    // 0x99EE40 (__stdcall): the vectors, +44 and the tile normals cleared, the mesh type 1.
     CRTNavMeshTerrain();
     // CRTNavMeshTerrain::dtor (0x99F080, chunk 92); slot 0 is the scalar deleting destructor
     // 0x99EF00.
@@ -101,8 +139,26 @@ public:
                               SNavMoveContext* pCtx);                           // 2
     // CRTNavMeshTerrain::vf03 (0x99FD90, chunk 123).
     virtual void ResolveCell(NavPlace* pPlace);                                 // 3
-    // CRTNavMeshTerrain::vf04 (0x9A1BF0, chunk 106).
+    // CRTNavMeshTerrain::vf04 (0x9A1BF0): for every object instance, the event areas of its
+    // object mesh (CollectEventAreas) become zone objects of the region manager
+    // (CRegionManagerBody::RegisterInstanceZone with the mesh's event entry of the index; a
+    // checked index). The mesh is taken as a CRTNavMeshObj whatever its type. 1.
     virtual int Activate();                                                     // 4
+
+    // sub_99F130 (terrain in eax, value pushed; CInstPool<CRTNavMeshTerrain>): a nonzero value
+    // only clears the done flags of the tile normals (when allocated); 0 empties the global
+    // and internal edges and the cells (erase, the storage stays), releases every object
+    // instance through g_pMapLoader (when set; CMapLoader::ReleaseInstance) and empties the
+    // instance vector. eax: memset's result / the erase result (no caller reads it).
+    void ResetForPool(int nValue);
+    // sub_9A15C0 (__cdecl): the event areas of the object mesh of pInst (taken as a
+    // CRTNavMeshObj): every cell with an event kind (+8B bits 6 / 7) adds to the area of its
+    // index (bits 0 .. 5; the name m_vecEventName.at(index)). The name "event" / "EVENT" makes the
+    // area the instance position without edges; otherwise the first cell sets the centre (the
+    // cell's centroid) and its three side values, each further cell halves the sum of the
+    // centre and its centroid and toggles its side values in the set. eax: the vector end
+    // (the only caller ignores it).
+    static void CollectEventAreas(SNavMeshInst* pInst, EventAreaMap* pAreas);
 
     // sub_99F280 (terrain in eax, kind in ecx): LinkCells (slot 7) of every internal edge
     // (kind 1) or global edge (kind 0). eax: the address of the walked vector; this for
@@ -129,7 +185,7 @@ public:
     CRTNavCellQuad* GetCell(WORD wIndex);                                   // 0x9C0F90
     // sub_99FBB0 (terrain in eax, ID in edi): the object instance of the ID (high WORD +1E,
     // low WORD +18), NULL without one.
-    SNavObjInstance* FindObject(DWORD dwID);
+    SNavMeshInst* FindObject(DWORD dwID);
     // sub_9A1310 (terrain in eax, pTo in ebx, pFrom in edi): for every object instance, the
     // segment pFrom -> pTo (region coordinates) in the instance's space against the triangle
     // cells of its object mesh (a dungeon mesh: its block's object mesh); a hit nearer to
@@ -139,7 +195,7 @@ public:
                               float* pfDist);
 
 public:
-    std::vector<SNavObjInstance*>       m_vecObject;        // +14 the instances of the region
+    std::vector<SNavMeshInst*>       m_vecObject;        // +14 the instances of the region
     std::vector<CRTNavEdgeInternal>     m_vecEdgeInternal;  // +24 (LinkEdges kind 1)
     std::vector<CRTNavEdgeGlobal>       m_vecEdgeGlobal;    // +34 (LinkEdges kind 0)
     DWORD                               m_dw44;             // +44
@@ -164,3 +220,6 @@ C_ASSERT(FIELD_OFFSET(CRTNavMeshTerrain, m_abBlockFlag) == 0x1B360);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshTerrain, m_afBlockHeight) == 0x1B384);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshTerrain, m_pTileNormals) == 0x1B414);
 C_ASSERT(sizeof(CRTNavMeshTerrain) == 0x1B418);
+
+// 0xD67DF0 ("NVM001", 10 items per block; static constructor 0x9AC3F0, MapLoader.cpp).
+extern CInstPool<CRTNavMeshTerrain> g_poolNavMeshTerrain;

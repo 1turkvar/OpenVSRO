@@ -34,6 +34,46 @@ static const char s_szNotInPool[] =
     "\xC6\xF7\xC0\xCE\xC5\xCD(%s:<flag>0x%08X != <pm>0x%08X) "
     "\xB1\xD9\xBB\xE7(<arg>0x%08X != <near>0x%08X) Header(0x%08X) \n%s";
 
+// sub_9B26E0. The type name is stored with its most significant byte first ("NVM001" for
+// 0x4E564D3030310000), then a terminator at +30.
+CAllocPool::CAllocPool(DWORDLONG qwTypeName, int nObjSize, int nGrow)
+{
+    m_dw04 = 0;
+    m_dw08 = 0;
+    m_nAlloc = 0;
+    m_dw10 = 0;
+    m_nObjSize = 0;
+    m_nStride = 0;
+    m_nGrow = 0;
+    m_nObjOffset = 0;
+    m_nObjSize2 = 0;
+    m_pLastBlock = NULL;
+    m_pFirstBlock = NULL;
+    m_nBlock = 0;
+    m_pFreeTail = NULL;
+    m_pFreeHead = NULL;
+    m_nFree = 0;
+    for (int i = 0; i < 8; ++i)
+        m_chTypeName[i] = (char)(BYTE)(qwTypeName >> (56 - 8 * i));
+    m_chTypeName[8] = 0;
+    if (!m_chTypeName[0] && !BSAssertDialog(244, s_szIMemoryFile, "m_chTypeName[0]"))
+        DebugBreak();
+    m_nObjSize = nObjSize;
+    m_nObjSize2 = nObjSize;
+    m_bDebug = FALSE;
+    m_nAlloc = 0;
+    m_nStride = nObjSize + 8;
+    m_nObjOffset = 0;
+    m_nGrow = nGrow;
+}
+
+// The destructor of CAllocPool and of every CMemPool<T> / CInstPool<T> (0x9ACAA0, 0x9ACB70 ...;
+// scalar deleting destructor 0x9B26B0): FreeAll.
+CAllocPool::~CAllocPool()
+{
+    FreeAll();
+}
+
 void* CAllocPool::Alloc()
 {
     DWORD* pItem = m_pFreeHead;

@@ -17,6 +17,10 @@ class CGObj;
 class CRTNavMesh;
 class IDungeon;             // NavMesh_new/RTNavMeshDungeon.h
 class IGFXFileManager;
+class CRTNavMeshTerrain;    // NavMesh_new/RTNavMeshTerrain.h
+struct SNavBuildRecord3C;   // NavMesh_new/RTNavMeshObj.h
+struct SNavEventArea;       // NavMesh_new/RTNavMeshTerrain.h
+struct SNavMeshInst;        // NavMesh_new/RTNavMeshTerrain.h
 class __single_inheritance CRegionManagerBody;
 
 // RegionManagerBody.h: the region manager of the navigation data (JMX_Library\NavMesh_new\
@@ -56,7 +60,8 @@ C_ASSERT(FIELD_OFFSET(SRegionInfo, strName) == 0x14);
 C_ASSERT(sizeof(SRegionInfo) == 0x30);
 
 // The object info of an object name (CMemPool<SNavCallBack2> 0xD67F50, 0x28 bytes): the name
-// without its "_r<degrees>" suffix and the rotation. The implicit constructor (sub_98EE80) and
+// without its "_r<degrees>" suffix and the rotation. The event entries of the object meshes
+// (CRTNavMeshObj::m_vecEvent) are object infos too. The implicit constructor (sub_98EE80) and
 // destructor (sub_98EF50) only touch the string.
 struct SNavCallBack2
 {
@@ -72,21 +77,27 @@ C_ASSERT(sizeof(SNavCallBack2) == 0x28);
 struct SNavEventZoneDef;
 
 // The object of an event zone (CMemPool<SNavCallBack> 0xD67FA0, 0x30 bytes, not constructed;
-// CreateZoneObject / LoadEventZones set it up, the pool's Map.cpp caller sets the gate flag).
+// CreateZoneObject / LoadEventZones / RegisterInstanceZone set it up, the pool's Map.cpp caller
+// sets the gate flag).
 struct SNavCallBack
 {
     DWORD                   m_dwFlag;   // +00 (m_mapObjectValue points here)
     DWORD                   m_dwZoneID; // +04
-    const SNavEventZoneDef* m_pZoneDef; // +08 the definition (LoadEventZones), else NULL
+    // +08: the definition (LoadEventZones), else NULL. An object zone (RegisterInstanceZone,
+    // DispatchZoneEvent) points at a name instead: the definition begins with its name.
+    const SNavEventZoneDef* m_pZoneDef; // +08
     WORD                    m_wRegionID; // +0C 0xFFFF without a position
     WORD                    m_w0E;      // +0E
     float                   m_fX;       // +10
     float                   m_fY;       // +14
     float                   m_fZ;       // +18
-    float                   m_fRadius;  // +1C
-    DWORD                   m_dw20;     // +20
-    DWORD                   m_dw24;     // +24
-    std::vector<DWORD>*     m_pVec28;   // +28 deleted by Clear (element type not known)
+    float                   m_fRadius;  // +1C an object zone: the rotation (radians) instead
+    BYTE                    m_byObject; // +20 1: the zone of an object instance
+    BYTE                    m_ab21[3];  // +21
+    SNavMeshInst*           m_pInst;    // +24 the instance of an object zone, else NULL
+    // +28: the border edges of an object zone (copies of the object mesh's edges; owned,
+    // deleted by Clear), NULL without.
+    std::vector<SNavBuildRecord3C>* m_pVec28;
     DWORD                   m_dwGate;   // +2C 1 for a "GATE" zone (Map.cpp)
 };
 
@@ -397,9 +408,36 @@ protected:
     void OnVisitMeshB(CRTNavMesh* pMesh);       // 0x98AA50
     // sub_98D2B0 (chunk 123): slot 4 of the mesh.
     void ActivateMesh(CRTNavMesh* pMesh);
-    // sub_98A9A0 / sub_98AA10 (chunks 123 / 106): the load and unload callbacks of the cache.
+    // sub_98A9A0 (chunk 123): the load callback of the cache.
     bool LoadMesh(const WORD* pwRegionID, CRTNavMesh** ppMesh);
+    // sub_98AA10 (__stdcall-like, this unused): the unload callback of the cache: a terrain
+    // mesh (type 1) or an object mesh (type 2) goes back to its instance pool, a dungeon mesh
+    // (type 3) is released in the object mesh cache of g_pMapLoader. eax: the callee's result
+    // or the type - 3 (the cache ignores it).
     void UnloadMesh(CRTNavMesh* pMesh);
+
+public:
+    // sub_98AC00 (info in eax, flag pushed; the global object is used directly;
+    // CRTNavMeshObj::DispatchEdgeEvent): the event of an object info for the object of the
+    // running move (m_pCurObj; 0 without it or without the zone callback). The key is -1 for
+    // a rotated name (high WORD 0xFFFF; then the object values are skipped), else the info's
+    // ID, else the ID of m_pCurInst, else 0x80000000. A zone object among the object values
+    // goes to the zone callback (m_pCurObj -1: to the callback +CC, 0 without it); otherwise
+    // the zone object of the info's name (0 when none; with m_bSkipRegionInfo set it gets the
+    // name as its definition when it has none).
+    static int DispatchZoneEvent(SNavCallBack2* pInfo, int nEnter);
+    // sub_98D2C0 (__stdcall; the global object is used directly; CRTNavMeshTerrain::Activate):
+    // the zone object of an event area of an object instance. An info with an ID uses the ID
+    // and its name; an info named "event" / "EVENT" without ID the zone definition of the
+    // instance ID (nothing without one); other infos are ignored. The zone object of the name
+    // (a new one from the pool) gets the name, the object flag, the position (with an ID: the
+    // area centre through the instance matrix, NormalizePlace on the terrain's region, and the
+    // copies of the area's border edges; else the instance position), the rotation (instance
+    // + info - pi / 2) and the instance; it is registered by name and as the object value of
+    // the key, then the callback +D4 (ActivateMeshes) gets it. eax: that callback's result or
+    // a leftover (no caller reads it).
+    static void RegisterInstanceZone(CRTNavMeshTerrain* pTerrain, SNavMeshInst* pInst,
+                                     SNavCallBack2* pInfo, SNavEventArea* pArea);
 
 public:
     CRegionMeshCache            m_RegionCache;      // +008
@@ -410,13 +448,17 @@ public:
     RegionInfoMap               m_mapRegionInfo;    // +0B8
     DWORD                       m_dwC4;             // +0C4
     PFN_ZONE_CALLBACK           m_pfnZoneCallback;  // +0C8
+    // +0CC (SetMemberCC): a callback (zone object, flag) of DispatchZoneEvent for the object
+    // -1; stored as the DWORD of the interface slot.
     DWORD                       m_dwCC;             // +0CC
     DWORD                       m_dwD0;             // +0D0 nonzero: CreateZoneObject flag 1
-    DWORD                       m_dwD4;             // +0D4 ActivateMeshes
+    // +0D4 (ActivateMeshes): a callback (zone object) of RegisterInstanceZone; stored as the
+    // DWORD of the interface slot.
+    DWORD                       m_dwD4;             // +0D4
     DWORD                       m_dwD8;             // +0D8 1
     ZoneDefMap                  m_mapZoneDef;       // +0DC
     DWORD                       m_dw104;            // +104
-    DWORD                       m_dw108;            // +108
+    SNavMeshInst*               m_pCurInst;         // +108 read by DispatchZoneEvent
     SNavMoveContext             m_MoveCtx;          // +10C
     DWORD                       m_dwFlags;          // +154 bit 0: record the last move
     DWORD                       m_dwNextObjectID;   // +158 0xFFFF0000

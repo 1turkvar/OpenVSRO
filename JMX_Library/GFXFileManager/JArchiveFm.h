@@ -5,7 +5,7 @@
 
 #include <string>
 
-class IGFXFileManager;
+#include "GFXFileManager/GFXFileManager.h"      // Skip (IGFXFileManager::Seek)
 
 // JArchiveFm.h: CJArchiveFm (vftable 0xB43420, 1 slot, 0x1028 bytes; jmx_library\enginecommon),
 // a file of the file manager read or written through a 4 KB buffer. The callers build it on
@@ -56,6 +56,32 @@ public:
             Refill((UINT)(m_pCur - m_pEnd + sizeof(T)));
         value = *reinterpret_cast<const T*>(m_pCur);
         m_pCur += sizeof(T);
+    }
+    // The inline writes of the savers (rewrite helper; CRTNavMeshObj::Save): Flush when fewer
+    // than sizeof(T) bytes are free in the buffer (with no file the value still goes behind the
+    // buffer end, as in the binary), then the value.
+    template <class T>
+    void WriteValue(const T& value)
+    {
+        if (m_pCur + sizeof(T) > m_pEnd)
+            Flush();
+        *reinterpret_cast<T*>(m_pCur) = value;
+        m_pCur += sizeof(T);
+    }
+    // The inline skip of the loaders (rewrite helper; CMapLoader::FindNvmObject,
+    // _SDunBlock::Load): inside the buffer only the read position moves; otherwise (or when
+    // writing) the buffer is flushed and the file position moves.
+    void Skip(int nSize)
+    {
+        if (m_bWrite || nSize < 0 || nSize > m_pEnd - m_pCur)
+        {
+            Flush();
+            m_pFileManager->Seek(m_hFile, nSize, FILE_CURRENT);
+        }
+        else
+        {
+            m_pCur += nSize;
+        }
     }
 
 public:

@@ -124,7 +124,7 @@ BOOL CGObjNPC::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRec
     BOOL bResult = CGObjChar::Initialize(dwWorldLayer, dwGameID, pRecord, dwArg4, dwArg5);
     if (!bResult)
         return bResult;
-    return SkillBlock_LearnDefaultSkills(&m_SkillBlock, this) != 0;
+    return m_SkillBlock.LearnDefaultSkills(this) != 0;
 }
 
 void CGObjNPC::Release()

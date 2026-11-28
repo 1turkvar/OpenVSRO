@@ -42,7 +42,7 @@ bool AQ_SkillManager::OnComplete()
 {
     CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar)
-        SkillBlock_OnSkillManage((BYTE*)pChar + 0xA30, m_nOp, TRUE, m_dwSkillID, m_dwValue);
+        pChar->m_SkillBlock.OnSkillManage(m_nOp, TRUE, m_dwSkillID, m_dwValue);
     return true;
 }
 
@@ -50,6 +50,6 @@ bool AQ_SkillManager::OnFail()
 {
     CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar)
-        SkillBlock_OnSkillManage((BYTE*)pChar + 0xA30, m_nOp, FALSE, m_dwSkillID, m_dwValue);
+        pChar->m_SkillBlock.OnSkillManage(m_nOp, FALSE, m_dwSkillID, m_dwValue);
     return true;
 }

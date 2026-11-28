@@ -23,6 +23,14 @@ static float RTNavMesh_DistanceYXZ(const Vector3* pA, const Vector3* pB)
     return (float)sqrt(fSq);
 }
 
+// sub_9C09D0
+CRTNavMesh::CRTNavMesh()
+{
+    m_pLinkedMesh = NULL;
+    m_w08 = 0xFFFF;
+    m_nType = 0;
+}
+
 BOOL CRTNavMesh::IsSameEdge(const Vector3* pEdgeA, const Vector3* pEdgeB)
 {
     if (RTNavMesh_DistanceXYZ(&pEdgeA[0], &pEdgeB[0]) >= 5.0)

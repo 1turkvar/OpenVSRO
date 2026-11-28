@@ -14,9 +14,12 @@
 class CAllocPool
 {
 public:
-    // sub_9B26E0 (pool in esi; chunk 106): the type name (8 characters, must not be empty),
-    // the object size and the items per block (-1: 1 / 50 / 100 by the block count).
+    // sub_9B26E0 (pool in esi): the type name (8 characters, most significant byte first, must
+    // not be empty), the object size and the items per block (-1: 1 / 50 / 100 by the block
+    // count). The navigation pools pass "NVM001" .. "NVM006" (0x4E564D3030310000 ...).
     CAllocPool(DWORDLONG qwTypeName, int nObjSize, int nGrow);
+    // FreeAll (CAllocPool::scalar_deleting_dtor 0x9B26B0; the typed pools' destructors such as
+    // 0x9ACAA0 / 0x9ACB70 only reset the vftable first).
     virtual ~CAllocPool();                                                      // 0
 
     // sub_996DB0 (pool in eax): an item from the free list (one more block when it is empty);
@@ -115,8 +118,8 @@ public:
 // CInstPool<CRTNavMeshObj> 0xB43ACC, the pool 0xD67E50 of the object meshes): a CAllocPool of
 // items holding one T behind a 12-byte header; freed instances are not destroyed but reset and
 // kept on a list of their own for reuse (their vftable saved in the header, the object
-// poisoned). The static constructor (0x9AC5C0) and the allocation (sub_9AC6D0) come with
-// chunk 106.
+// poisoned). The pools themselves are defined in NavMesh_new\MapLoader.cpp (static constructors
+// 0x9AC3F0 / 0x9AC5C0).
 template <class T>
 class CInstPool : public CAllocPool
 {
@@ -141,7 +144,44 @@ public:
         m_nObjSize2 = sizeof(T);
     }
 
-    // CInstPool<CRTNavMeshObj>::Free (0x98E9A0, __thiscall on the object): an instance not
+    // CInstPool<CRTNavMeshTerrain>::Alloc (sub_9AC4F0) / CInstPool<CRTNavMeshObj>::Alloc
+    // (sub_9AC6D0): a freed instance is taken first (its vftable restored when the object is
+    // still poisoned; the guard checked in debug mode), else a new item is constructed; both
+    // are marked in use, then T::ResetForPool(1).
+    T* Alloc()
+    {
+        Item* pItem = m_pInstHead;
+        T* p;
+        if (pItem)
+        {
+            Item* pNext = pItem->pNext;
+            m_pInstHead = pNext;
+            if (!pNext)
+                m_pInstTail = pNext;
+            --m_nInst;
+            p = reinterpret_cast<T*>(pItem + 1);
+            DWORD* pdwVftable = reinterpret_cast<DWORD*>(p);
+            if (*pdwVftable == 0xFEEEFEEE)
+                *pdwVftable = pItem->dwVftable;
+            if (m_bDebug)
+                CheckGuard(pItem);
+            pItem->byInUse = 1;
+            pItem->pNext = NULL;
+        }
+        else
+        {
+            // CAllocPool::Alloc never returns NULL (a failed block crashes there).
+            pItem = static_cast<Item*>(CAllocPool::Alloc());
+            pItem->byInUse = 1;
+            pItem->pNext = NULL;
+            p = new (pItem + 1) T;
+        }
+        p->ResetForPool(1);
+        return p;
+    }
+
+    // CInstPool<CRTNavMeshObj>::Free (0x98E9A0) / CInstPool<CRTNavMeshTerrain>::Free
+    // (sub_98E820), __thiscall on the object: an instance not
     // marked in use asserts; then the mark is cleared, the object is reset (T::ResetForPool(0)),
     // its item checked against the pool and appended to the freed instances.
     void Free(T* p)

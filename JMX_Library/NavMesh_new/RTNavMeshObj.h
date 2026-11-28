@@ -5,10 +5,16 @@
 #include <string>
 #include <vector>
 
+#include "EngineCommon/AllocPool.h"
 #include "EngineCommon/EngineMath.h"
 #include "NavMesh_new/RTNavCellTri.h"
 #include "NavMesh_new/RTNavEdgeGlobal.h"        // NavEdgeLine
 #include "NavMesh_new/RTNavMesh.h"
+
+class CJArchiveFm;          // GFXFileManager/JArchiveFm.h
+class CMapLoader;           // NavMesh_new/MapLoader.h
+class IGFXFileManager;      // GFXFileManager/GFXFileManager.h
+struct SNavCallBack2;       // NavMesh_new/RegionManagerBody.h
 
 // NavMeshBuild.h: small helpers of the navigation mesh builder of the map loader (sub_9B6DE0,
 // chunk 106). The two record types are elements of the builder's vectors (60 and 140 bytes);
@@ -78,6 +84,54 @@ struct SNavObjGridEdge
 
 C_ASSERT(sizeof(SNavObjGridEdge) == 6);
 
+// The edge grid of CRTNavMeshObj (+54, 0x20 bytes): 100-unit cells from the origin, each the
+// edges lying over it (FindEdgeCross).
+struct SNavObjGrid
+{
+    // sub_9B3480 (archive in eax, grid in ecx; CRTNavMeshObj::Save): the origin, the size and
+    // the cell count, then per cell the entry count and the WORD +04 of every entry (the edge
+    // pointers are not written). eax: the cell vector (the caller ignores it).
+    void Save(CJArchiveFm* pArchive) const;
+
+    float                       fOriginX;           // +00
+    float                       fOriginZ;           // +04
+    int                         nWidth;             // +08
+    int                         nHeight;            // +0C
+    std::vector<std::vector<SNavObjGridEdge> > vecCell; // +10 width * height cells
+};
+
+C_ASSERT(sizeof(SNavObjGrid) == 0x20);
+
+// A vertex of CRTNavMeshObj (the vector +14, 0x14 bytes): the corners of the cells and edges
+// point at vPos; afDir is a direction of the map loader's table (Save writes its index,
+// CMapLoader::FindDirection).
+struct SNavObjVertex
+{
+    Vector3                     vPos;               // +00
+    float                       afDir[2];           // +0C cos, -sin
+};
+
+C_ASSERT(sizeof(SNavObjVertex) == 0x14);
+
+// The 60-byte header of an object mesh file ("JMXVBMS 0110"; CRTNavMeshObj::SaveFile). Save
+// sets the flags.
+struct SNavObjFileHeader
+{
+    char                        szSignature[13];    // +00 12 characters and the terminator
+    BYTE                        by0D;               // +0D
+    WORD                        w0E;                // +0E
+    DWORD                       adw10[6];           // +10
+    // +28: the bytes at the start of the file kept by SaveFile (the header included).
+    DWORD                       dwKeepSize;         // +28
+    DWORD                       adw2C[3];           // +2C
+    // +38: bit 0 the edges have events (one more byte per edge), bit 1 the cells have events
+    // (one more byte per cell), bit 2 the event names follow the edges.
+    DWORD                       dwFlags;            // +38
+};
+
+C_ASSERT(FIELD_OFFSET(SNavObjFileHeader, dwKeepSize) == 0x28);
+C_ASSERT(sizeof(SNavObjFileHeader) == 0x3C);
+
 // A 140-byte record of the builder (vector of 0x8C-byte elements). Its +20 / +8B and size
 // match CRTNavCellTri (the builder checks in NavBuild_* below take the cells as
 // std::vector<CRTNavCellTri>); merged with that class when the builder (chunk 106) is ported.
@@ -131,26 +185,24 @@ BOOL NavBuild_MoveKeepsMinAngles(const std::vector<CRTNavCellTri>* pCells,
                                  const Vector3* pNew);
 
 // ---------------------------------------------------------------------------------------------
-// CRTNavMeshObj (vftable 0xB43EBC, 6 slots; constructor 0x9B2E10 chunk 106, destructor
-// 0x9B2F20 chunk 106): the navigation mesh of an object (a building, a dungeon block), loaded
-// by the map loader's object mesh cache. Declared with the members read so far.
+// CRTNavMeshObj (vftable 0xB43EBC, 6 slots, 0x9C bytes; constructor 0x9B2E10, destructor
+// 0x9B2F20): the navigation mesh of an object (a building, a dungeon block), loaded by the map
+// loader's object mesh cache; the instances come from g_poolNavMeshObj. The layout is complete
+// from the constructor (the grid size and origin are not initialized there).
 
 class CRTNavMeshObj : public CRTNavMesh
 {
 public:
-    // 20-byte element of the vector +14 (its members come with chunk 106).
-    struct SRecord14
-    {
-        BYTE    ab00[0x14];
-    };
-
-    // CRTNavMeshObj::ctor (0x9B2E10, chunk 106) / dtor (0x9B2F20; slot 0 0x9B2F00).
+    // CRTNavMeshObj::ctor (0x9B2E10, __stdcall): the vectors empty, the mesh type 2, +94 and
+    // +98 0.
     CRTNavMeshObj();
+    // CRTNavMeshObj::dtor (0x9B2F20; slot 0 0x9B2F00): the linked mesh cleared, the vertices,
+    // the edges, the cells and the grid emptied, then the members and the base.
     virtual ~CRTNavMeshObj();                                                   // 0
-    // sub_9B30B0 (mesh in edi, value pushed; CInstPool<CRTNavMeshObj>::Free and the object
-    // mesh loader sub_9AC6D0): nothing for a nonzero value; else the linked mesh is cleared,
-    // the vectors +14, the two edge vectors, the cells, the grid, +74 and +84 are emptied (their
-    // storage stays), +94 0 and the mesh type 2 again.
+    // sub_9B30B0 (mesh in edi, value pushed; CInstPool<CRTNavMeshObj>::Alloc / Free): nothing
+    // for a nonzero value; else the linked mesh is cleared, the vertices, the two edge vectors,
+    // the cells, the grid and both event vectors are emptied (their storage stays), +94 0 and
+    // the mesh type 2 again.
     void ResetForPool(int nValue);
     // CRTNavMeshObj::vf01 (0x9B4A90, chunk 123).
     virtual BOOL FindHeight(Vector3* pPos);                                     // 1
@@ -178,9 +230,45 @@ public:
     CRTNavCellTri* FindEdgeCross(const Vector3* pFrom, CRTNavCellTri* pCell, Vector3* pTo,
                                  DWORD* pdwFlags, int nMode);
     // sub_9B4CD0 (this in ecx, kind in bl, nA in edi, nB in esi, index pushed; retn 4): the
-    // event entry of the index (vector +84, checked): kind bit 0 with nA < nB, kind bit 1 with
-    // nA > nB dispatch it (sub_98AC00); else 0. Provided by chunk 106 (C49 pending row).
+    // event entry of the index (m_vecEvent, checked): kind bit 0 with nA < nB dispatches it as
+    // an enter (1), kind bit 1 with nA > nB as a leave (0) (CRegionManagerBody::
+    // DispatchZoneEvent, a tail jump); else 0.
     DWORD DispatchEdgeEvent(BYTE byIndex, BYTE byKind, int nA, int nB);    // 0x9B4CD0
+    // sub_9B49E0 (mesh in eax): an edge of either edge vector has an event (byUsed).
+    BOOL HasEdgeEvents();
+    // sub_9B4A40 (mesh in eax): a cell has an event (+8B).
+    BOOL HasCellEvents();
+    // sub_9B43B0 (__fastcall mesh, header; archive and loader pushed): the mesh into the
+    // archive: the header flags (HasEdgeEvents, HasCellEvents, event names), the vertices
+    // (position, direction index of pLoader), the cells (three vertex indexes and +20, the
+    // event byte with flag 2), both edge vectors (vertex indexes, the index +08 of both cells
+    // (0xFFFF without cell 1; cell 0 must exist), the kind, the event byte with flag 1), the
+    // event names with flag 4 (asserts that the region manager does not register:
+    // IRegionManager slot 21), then the grid. 1.
+    int Save(SNavObjFileHeader* pHeader, CJArchiveFm* pArchive, CMapLoader* pLoader);
+    // sub_9BA770 (__fastcall mesh, file manager; path pushed): rewrites the mesh of the file:
+    // the header and the first dwKeepSize bytes of the old file are kept, Save writes the mesh
+    // behind them, then the header (with the new flags) again at the start. FALSE for no mesh
+    // or when a file does not open (see BUG(GS-3310)).
+    static BOOL SaveFile(CRTNavMeshObj* pMesh, IGFXFileManager* pFileManager,
+                         const char* pszPath);
+    // sub_9B9EF0 (pC in ebx, pB in edi, pA in esi; the builder): the triangle is good: A and B
+    // differ (compared twice), A and C differ, every edge is at least 0.01 long and every
+    // corner angle (Vector3::Angle) is at least 0.0001745329 rad (a NaN passes). B and C are
+    // not compared.
+    static BOOL IsGoodTriangle(const Vector3* pC, const Vector3* pB, const Vector3* pA);
+    // sub_9BA300 (__stdcall mesh): the mesh is consistent: every cell is a good triangle and no
+    // other vertex lies on its plane within 5 units straight above / below the triangle; every
+    // edge is unique (IsEdgeUnique); every cell has its three side values; and there are
+    // cells, edges and vertices.
+    BOOL Validate();
+    // sub_9B6DE0 (__stdcall mesh): one pass of the edge collapse of the builder; the number of
+    // vertices merged, 0 when none is left, below 0 on an error. Provided by a later chunk (C106
+    // left it pending: 0x2BD6 bytes of vertex / edge / cell maps).
+    int CollapseEdges();
+    // sub_9B62C0 (mesh in ebx): Validate, CollapseEdges until it finds nothing (at most 999
+    // passes), Validate again; the edges collapsed, -1 when a check or a pass fails.
+    int Simplify();
     // sub_9BA0E0 (__cdecl mesh, vector, index; edge in ecx; the builder, chunk 106): FALSE when
     // an edge of m_avecEdge other than the one at (nVector, nIndex) has the same two corners as
     // pEdge, in either direction (each squared distance, stored as float, below 0.0001); else
@@ -188,20 +276,16 @@ public:
     BOOL IsEdgeUnique(const SNavBuildRecord3C* pEdge, int nVector, int nIndex);
 
 public:
-    std::vector<SRecord14>      m_vec14;            // +14
+    std::vector<SNavObjVertex>  m_vecVertex;        // +14
     // +24: an array of two edge vectors (the constructor's eh vector iterator; IsEdgeUnique
     // walks both).
     std::vector<SNavBuildRecord3C> m_avecEdge[2];   // +24
     std::vector<CRTNavCellTri>  m_vecCell;          // +44
-    float                       m_fGridOriginX;     // +54 the grid (100-unit cells)
-    float                       m_fGridOriginZ;     // +58
-    int                         m_nGridWidth;       // +5C
-    int                         m_nGridHeight;      // +60
-    std::vector<std::vector<SNavObjGridEdge> > m_vecGrid; // +64 width * height cells
-    // +74: names (the destructor destroys strings); +84: the event entries of
-    // DispatchEdgeEvent (4 bytes each, handed to sub_98AC00; chunk 106 types them).
-    std::vector<std::string>    m_vec74;            // +74
-    std::vector<DWORD>          m_vecEvent;         // +84
+    SNavObjGrid                 m_Grid;             // +54
+    // +74: the event names by index (the index of an edge's / cell's event, bits 0 .. 5);
+    // +84: the event entries by index (DispatchEdgeEvent, CRTNavMeshTerrain::Activate).
+    std::vector<std::string>    m_vecEventName;     // +74
+    std::vector<SNavCallBack2*> m_vecEvent;         // +84
     BYTE                        m_by94;             // +94
     BYTE                        m_ab95[0x03];       // +95
     DWORD                       m_dwFlags98;        // +98 bit 3: FindEdgeCross flag 0x100
@@ -209,11 +293,14 @@ public:
 
 C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_avecEdge) == 0x24);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_vecCell) == 0x44);
-C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_vecGrid) == 0x64);
-C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_vec74) == 0x74);
+C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_Grid) == 0x54);
+C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_vecEventName) == 0x74);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_vecEvent) == 0x84);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_dwFlags98) == 0x98);
 C_ASSERT(sizeof(CRTNavMeshObj) == 0x9C);
+
+// 0xD67E50 ("NVM002", 1000 items per block; static constructor 0x9AC5C0, MapLoader.cpp).
+extern CInstPool<CRTNavMeshObj> g_poolNavMeshObj;
 
 // 0xD67DDC: the crossing point of FindEdgeCross (x and z; y from the first cell's plane); also
 // read by CRTNavMeshObj::vf02 (chunk 123).

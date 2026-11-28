@@ -17,6 +17,7 @@
 class CJArchiveFm;
 class CRTNavMesh;
 class IGFXFileManager;
+struct SNavMeshInst;        // NavMesh_new/RTNavMeshTerrain.h
 class __single_inheritance CMapLoader;
 
 // MapLoader.h: the loader of the navigation data (JMX_Library\NavMesh_new\MapLoader.cpp; RTTI
@@ -278,6 +279,16 @@ public:
     // sub_9AA000 (__fastcall, ecx unused, loader in edx): the field region lies inside the map
     // and its bit is set (FALSE for a dungeon region).
     BOOL IsRegionEnabled(WORD wRegionID);
+
+    // sub_9AA520 (loader in ecx, instance in eax; CRTNavMeshTerrain::ResetForPool): the object
+    // mesh of the instance goes back to the cache (by its name +10), then the instance to its
+    // pool (SNavMeshInst::Free).
+    void ReleaseInstance(SNavMeshInst* pInst);
+    // sub_9AA620 (__stdcall-like, this unused; the unload callback of m_ObjMeshCache): a
+    // terrain mesh (type 1) or an object mesh (type 2) goes back to its instance pool, a
+    // dungeon mesh (type 3) is deleted (slot 0 with 1). eax: the callee's result or the type
+    // - 3 (the cache ignores it).
+    void UnloadMesh(CRTNavMesh* pMesh);
 
     // sub_9AA320 (loader in eax): FlushUnused of the object meshes. eax is left from it; the
     // only caller (sub_9A9C50) ignores it.

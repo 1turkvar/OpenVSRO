@@ -328,3 +328,47 @@ Vector3* Vector3::Cross(Vector3* pOut, const Vector3* pA, const Vector3* pB)
     pOut->z = pB->y * pA->x - pB->x * pA->y;
     return pOut;
 }
+
+// 0x9BF8B0: in the binary linked in NavMesh_new (RTNavCellTri.cpp range).
+BOOL Vector3::IsEqual(const Vector3* pA, const Vector3* pB)
+{
+    return pA->x == pB->x && pA->y == pB->y && pA->z == pB->z;
+}
+
+namespace
+{
+
+// One edge test of NavTriangle::ProjectContains: (normal x (pTo - pFrom)) . (pPos - pFrom), the
+// products in the order of the binary, every value stored as float.
+float ProjectEdgeSide(const NavTriangle* pTri, const Vector3* pFrom, const Vector3* pTo,
+                      const Vector3* pPos)
+{
+    float fEdgeX = pTo->x - pFrom->x;
+    float fEdgeY = pTo->y - pFrom->y;
+    float fEdgeZ = pTo->z - pFrom->z;
+    float fSideX = fEdgeZ * pTri->normal.y - pTri->normal.z * fEdgeY;
+    float fSideY = pTri->normal.z * fEdgeX - fEdgeZ * pTri->normal.x;
+    float fSideZ = fEdgeY * pTri->normal.x - fEdgeX * pTri->normal.y;
+    float fDX = pPos->x - pFrom->x;
+    float fDY = pPos->y - pFrom->y;
+    float fDZ = pPos->z - pFrom->z;
+    float fDot = fDY * fSideY + fDX * fSideX + fDZ * fSideZ;
+    return fDot;
+}
+
+}  // namespace
+
+// 0x9C0620: in the binary linked in NavMesh_new (RTNavCellTri.cpp range).
+bool NavTriangle::ProjectContains(Vector3* pPos) const
+{
+    if (0.0 == this->plane.b)
+        pPos->y = 0.0f;
+    else
+        pPos->y = -((this->plane.c * pPos->z + this->plane.a * pPos->x + this->plane.d)
+                    / this->plane.b);
+    if (ProjectEdgeSide(this, &this->v[0], &this->v[1], pPos) < 0.0)
+        return false;
+    if (ProjectEdgeSide(this, &this->v[1], &this->v[2], pPos) < 0.0)
+        return false;
+    return !(ProjectEdgeSide(this, &this->v[2], &this->v[0], pPos) < 0.0);
+}

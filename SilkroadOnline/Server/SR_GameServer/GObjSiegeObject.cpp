@@ -101,7 +101,7 @@ BOOL CGObjSiegeObject::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceO
 {
     if (!CGObjNPC::Initialize(dwWorldLayer, dwGameID, pRecord, dwArg4, dwArg5))
         return FALSE;
-    if (!SkillBlock_LearnDefaultSkills(&m_SkillBlock, this))
+    if (!m_SkillBlock.LearnDefaultSkills(this))
         return FALSE;
     LoadRefParams(1);
     PostInitialize();

@@ -299,6 +299,33 @@ void SkillRecoveryStatus_Delete(SKILL_STATUS_RESIST_ENTRY** ppEntry)
     SkillData_Delete(g_SkillRecoveryStatusPool, ppEntry);
 }
 
+// sub_5A9AE0. The stores follow the order of the binary.
+BYTE* SkillParamBlock_New()
+{
+    Skill::sSkillActorData* pData = g_SkillActorDataPool.Alloc();
+    pData->dw10 = 0;
+    pData->dw14 = 0;
+    pData->by18 = 0;
+    pData->by4C = 0;
+    pData->dwActionID = SkillActionIDPool_Pop();
+    pData->by20 = 1;
+    pData->byInUse = 1;
+    pData->dw78 = 0;
+    for (int i = 0; i < 8; ++i)
+        pData->adw24[i] = 0;
+    pData->pHitResult = NULL;
+    pData->pMoveResult = NULL;
+    pData->pBowShotResult = NULL;
+    pData->pProtectionWall = NULL;
+    pData->pBuffOnOff = NULL;
+    pData->pHawkAttack = NULL;
+    pData->pLinkSkill = NULL;
+    pData->pParasite = NULL;
+    pData->pHeal = NULL;
+    pData->pStone = NULL;
+    return (BYTE*)pData;
+}
+
 // sub_5AA0B0
 BYTE* SkillTargetBlock_New()
 {

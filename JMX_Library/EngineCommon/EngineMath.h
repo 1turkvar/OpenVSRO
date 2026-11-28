@@ -48,6 +48,9 @@ struct Vector3
     // matrix (rotation rows 0 .. 2, translation row 3; no division by w); returns pOut.
     // 0x997330
     static Vector3* TransformCoord(Vector3* pOut, const Vector3* pVec, const Matrix44* pMatrix);
+    // sub_9BF8B0 (__fastcall; the copy in the binary lies in the RTNavCellTri.cpp range): the
+    // three components are equal.
+    static BOOL IsEqual(const Vector3* pA, const Vector3* pB);              // 0x9BF8B0
 };
 
 C_ASSERT(sizeof(Vector3) == 0x0C);
@@ -150,6 +153,10 @@ struct NavTriangle
     // sub_9BF780 (pC in eax, pA in edx, pB in ecx, triangle pushed): the corners pA, pB, pC,
     // then ComputePlane.
     void SetCorners(const Vector3* pA, const Vector3* pB, const Vector3* pC); // 0x9BF780
+    // sub_9C0620 (__fastcall triangle, position; RTNavCellTri.cpp range): the y of the position
+    // on the plane (0 for b == 0), then the position lies inside the triangle: on the inner
+    // side of each edge (normal x edge, a NaN passes).
+    bool ProjectContains(Vector3* pPos) const;                              // 0x9C0620
 };
 
 C_ASSERT(sizeof(NavTriangle) == 0x40);

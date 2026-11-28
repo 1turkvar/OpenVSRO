@@ -6511,6 +6511,56 @@ void CGCharSkillBlock::ResetDefaultSkills(CGObjChar* pChar)
     }
 }
 
+// sub_59A9D0. As in ResetDefaultSkills, a skill whose ID is already in the map stays taken in its
+// pool (BUG(GS-1350)).
+BOOL CGCharSkillBlock::LearnDefaultSkills(CGObjChar* pChar)
+{
+    const RefObjChar* pRef =
+        *(const RefObjChar* const*)((const BYTE*)GObj_Cast(pChar)->m_pRecord + 0x18);
+    for (int i = 0; i < 10; ++i)
+    {
+        DWORD dwSkillID = (DWORD)pRef->DefaultSkill[i];
+        if (!dwSkillID)
+            continue;
+        Skill::sSkill* pSkill = Skill_New();
+        pSkill->dw08 = 0;
+        pSkill->pSkill = FindRefSkill(dwSkillID);
+        pSkill->byState = 0;
+        if (pSkill->pSkill)
+            m_mapSkill.insert(std::make_pair((DWORD)Row(pSkill->pSkill)->ID, pSkill));
+        else
+            Skill_Delete(&pSkill);
+    }
+
+    const CReferenceData::RefObjCharExtraSkillMap& extra =
+        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+            ->m_mapObjCharExtraSkill;
+    CReferenceData::RefObjCharExtraSkillMap::const_iterator it = extra.find(pRef->ID);
+    if (it != extra.end() && it->second)
+    {
+        const RefObjCharExtraSkill* pExtra = it->second;
+        for (int i = 0; i < 20; ++i)
+        {
+            DWORD dwSkillID = (DWORD)pExtra->aSkillID[i];
+            if (!dwSkillID)
+                continue;
+            Skill::sSkill* pSkill = Skill_New();
+            pSkill->dw08 = 0;
+            pSkill->pSkill = FindRefSkill(dwSkillID);
+            pSkill->byState = 0;
+            if (pSkill->pSkill)
+                m_mapSkill.insert(std::make_pair((DWORD)Row(pSkill->pSkill)->ID, pSkill));
+            else
+                Skill_Delete(&pSkill);
+        }
+    }
+
+    m_pOwner = pChar;
+    for (int i = 0; i < 4; ++i)
+        m_aqwOverlap[i] = 0;
+    return TRUE;
+}
+
 // sub_59AC40
 void CGCharSkillBlock::AddHarmonySkills()
 {
@@ -8024,4 +8074,57 @@ BOOL CGCharSkillBlock::LoadPCSkills(CDBRecordList* pSkillList, CGObjChar* pOwner
     RebuildSkillLists();
     static_cast<CGObjPC*>(m_pOwner)->m_Block1F40.ResetDelays();
     return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 106
+
+// sub_59EDC0. The messages are built as in the binary (the value as a DWORD for operations 0 /
+// 2, as a BYTE for operations 1 / 3).
+void CGCharSkillBlock::OnSkillManage(int nOp, BOOL bSuccess, DWORD dwSkillID, DWORD dwValue)
+{
+    CGObjChar* pOwner = m_pOwner;
+    WORD wOpcode;
+    switch (nOp)
+    {
+    case 0:
+        wOpcode = 0xB0A1;
+        break;
+    case 1:
+        wOpcode = 0xB0A2;
+        break;
+    case 2:
+        wOpcode = 0xB202;
+        break;
+    case 3:
+        wOpcode = 0xB203;
+        break;
+    default:
+        BSAssertFail();
+        return;
+    }
+    if (!bSuccess)
+    {
+        static_cast<CGObjPC*>(pOwner)->Disconnect(4);
+        return;
+    }
+    CMsg* pMsg = pOwner->AllocMsgForPeer(wOpcode);
+    BYTE byOne = 1;
+    pMsg->WriteBytes(&byOne, 1);
+    if (nOp == 1 || nOp == 3)
+    {
+        BYTE byValue = (BYTE)dwValue;
+        pMsg->WriteBytes(&dwSkillID, 4);
+        pMsg->WriteBytes(&byValue, 1);
+    }
+    else if (nOp == 0 || dwValue)
+    {
+        pMsg->WriteBytes(&dwValue, 4);
+    }
+    else
+    {
+        pMsg->WriteBytes(&dwSkillID, 4);
+    }
+    pOwner->SendMsgToPeer(pMsg);
+    pOwner->SendCharStats();
 }

@@ -19,7 +19,8 @@ public:
     // sub_44D270 (shared with AQ_CollectionBook): AQ_ExecuteQuery28(m_szQuery).
     virtual bool Execute();                                                 // 6
     // AQ_SkillManager::vf07 (0x458870) / vf08 (0x4588b0): the object m_dwOwnerID, when it
-    // still exists, gets the answer in its skill block (sub_59EDC0 with 1 / 0). Always true.
+    // still exists, gets the answer in its skill block (CGCharSkillBlock::OnSkillManage with
+    // 1 / 0). Always true.
     virtual bool OnComplete();                                              // 7
     virtual bool OnFail();                                                  // 8
     // nullsub_1 (0x66b100)
@@ -34,7 +35,7 @@ public:
 public:
     char    m_szQuery[0xC00];   // +028
     DWORD   m_dwOwnerID;        // +C28 the object ID of the player
-    int     m_nOp;              // +C2C the operation (the switch of sub_59EDC0)
+    int     m_nOp;              // +C2C the operation (CGCharSkillBlock::OnSkillManage)
     DWORD   m_dwSkillID;        // +C30 written as a DWORD into the answer
     DWORD   m_dwValue;          // +C34 written as a BYTE into the answer
     DWORD   m_adwC38[2];        // +C38 not used by the code of this part
@@ -50,7 +51,3 @@ C_ASSERT(sizeof(AQ_SkillManager) == 0xC40);
 
 AQ_JOB_POOL_DECL(AQ_SkillManager);
 
-// Provided by GS63: sub_59EDC0 (operation in eax, skill block in edx, success in cl, skill and
-// value on the stack): the answer of a _skill_manage to the player of the block.
-void SkillBlock_OnSkillManage(void* pBlock, int nOp, BOOL bSuccess, DWORD dwSkillID,
-                              DWORD dwValue);

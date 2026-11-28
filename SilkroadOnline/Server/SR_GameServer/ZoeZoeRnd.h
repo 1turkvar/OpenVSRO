@@ -198,6 +198,14 @@ public:
     // or for a COS). 0xB0BC kind 1 {skill ID, 0x80 when lethal, the owner's game ID, the count
     // and three bytes of every amount} to the region. eax: the region send; no caller reads it.
     void ApplyDamageReturn(Skill::sDamageReturnData* pData);
+
+    // sub_59EDC0 (operation in eax, block in edx, success in cl; skill and value pushed;
+    // AQ_SkillManager::OnComplete / OnFail): the answer of a _skill_manage to the owner (taken
+    // as a player). A failure disconnects the owner (reason 4); a success sends {1, value}
+    // (0xB0A1, operation 0), {1, skill, (BYTE)value} (0xB0A2 / 0xB203, operations 1 / 3) or
+    // {1, value or, when it is 0, skill} (0xB202, operation 2), then slot 334 of the owner. An
+    // unknown operation asserts. eax: the callee's result (the callers ignore it).
+    void OnSkillManage(int nOp, BOOL bSuccess, DWORD dwSkillID, DWORD dwValue);
     // sub_59B7C0 (block in ebx, message in edi; CGObjChar::vf383): nothing for a dead (2 / 3)
     // owner, motion 18 or a cast with 'ao'; else the request's target block is read and
     // engaged. eax: 0 or PreEngage's result.
@@ -394,8 +402,13 @@ public:
     void RemoveSkill(DWORD dwSkillID);
     // sub_59EB30 (block in eax, character pushed): the map +0x228 holds the ten default skills of
     // the character's reference object (+0x34 -> +0x18 -> +0x260); unknown IDs are dropped.
-    // (sub_59A9D0, SkillBlock_LearnDefaultSkills of GObjNPC.h, is another function.)
+    // (sub_59A9D0, LearnDefaultSkills, is another function.)
     void ResetDefaultSkills(CGObjChar* pChar);
+    // sub_59A9D0 (__stdcall block, character; CGObjNPC::Initialize and both siege Initialize
+    // slots): the ten default skills of the character's reference object and the 20 skills of
+    // its RefObjCharExtraSkill row (when there is one) join the map +0x228 (unknown IDs are
+    // dropped); then the owner is pChar and the overlap bits are cleared. TRUE.
+    BOOL LearnDefaultSkills(CGObjChar* pChar);
     // sub_59EC10 / sub_59EC50 (block in eax, value pushed): push_back to +0x274 / +0x280.
     void AddParamStatus(Skill::sAfterEngageSkillActor* pStatus);
     void AddDamageReturn(Skill::sDamageReturnData* pData);

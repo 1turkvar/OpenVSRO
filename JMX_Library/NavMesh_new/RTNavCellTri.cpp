@@ -4,7 +4,7 @@
 
 #include "NavMesh_new/RegionID.h"               // NavPlace
 #include "NavMesh_new/RTNavMeshDungeon.h"       // _SDunBlock, CRTNavMeshDungeon
-#include "NavMesh_new/RTNavMeshTerrain.h"       // SNavObjInstance
+#include "NavMesh_new/RTNavMeshTerrain.h"       // SNavMeshInst
 #include "NavMesh_new/RTNavMeshObj.h"           // SNavBuildRecord3C (NavEdgeLine)
 
 // RTNavCellTri.cpp (0x9BD100 .. 0x9C0860): CRTNavCellTri.
@@ -97,7 +97,7 @@ Vector3* CRTNavCellTri::GetWorldNormal(const NavPlace* pPlace)
     }
     else
     {
-        const Matrix44& m = ((SNavObjInstance*)pPlace->dw04)->m_matWorld;
+        const Matrix44& m = ((SNavMeshInst*)pPlace->dw04)->m_matWorld;
         x = m._21 * n.y + m._11 * n.x + m._31 * n.z;
         y = m._22 * n.y + m._12 * n.x + m._32 * n.z;
         z = m._23 * n.y + m._13 * n.x + m._33 * n.z;
@@ -274,4 +274,21 @@ void SNavBuildRecord3C::SetCells(CRTNavCellTri* pCell0, CRTNavCellTri* pCell1)
 {
     apCell[0] = pCell0;
     apCell[1] = pCell1;
+}
+
+// sub_9BFC40 (the point in ecx, the box in edx)
+void NavBox::Extend(const Vector3* pPoint)
+{
+    if (pPoint->x < (double)vMin.x)
+        vMin.x = pPoint->x;
+    if (pPoint->y < (double)vMin.y)
+        vMin.y = pPoint->y;
+    if (pPoint->z < (double)vMin.z)
+        vMin.z = pPoint->z;
+    if (pPoint->x > (double)vMax.x)
+        vMax.x = pPoint->x;
+    if (pPoint->y > (double)vMax.y)
+        vMax.y = pPoint->y;
+    if (pPoint->z > (double)vMax.z)
+        vMax.z = pPoint->z;
 }

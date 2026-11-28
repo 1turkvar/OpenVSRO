@@ -1,9 +1,14 @@
 #include "NavMesh_new/RTNavMeshObj.h"
 
 #include <math.h>
+#include <string.h>
 
 #include "BSLib/BSDebug.h"
 #include "BSNet/NetEngineLog.h"                 // NetEngineLog (the CLAMP() log)
+#include "GFXFileManager/GFXFileManager.h"
+#include "GFXFileManager/JArchiveFm.h"
+#include "NavMesh_new/MapLoader.h"              // CMapLoader::FindDirection, g_pMapLoader
+#include "NavMesh_new/RegionManagerBody.h"      // DispatchZoneEvent, g_pRegionManager
 
 static const char s_szRTNavMeshObjFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavMeshObj.cpp";
@@ -371,15 +376,15 @@ static int ClampGridIndex(int nValue, int nCount, int nLine)
 CRTNavCellTri* CRTNavMeshObj::FindEdgeCross(const Vector3* pFrom, CRTNavCellTri* pCell,
                                             Vector3* pTo, DWORD* pdwFlags, int nMode)
 {
-    int nMinX = (int)((pTo->x - m_fGridOriginX) / 100.0);
-    int nMinZ = (int)((pTo->z - m_fGridOriginZ) / 100.0);
-    float fFromZ = pFrom->z - m_fGridOriginZ;
-    int nMaxX = (int)((pFrom->x - m_fGridOriginX) / 100.0);
+    int nMinX = (int)((pTo->x - m_Grid.fOriginX) / 100.0);
+    int nMinZ = (int)((pTo->z - m_Grid.fOriginZ) / 100.0);
+    float fFromZ = pFrom->z - m_Grid.fOriginZ;
+    int nMaxX = (int)((pFrom->x - m_Grid.fOriginX) / 100.0);
     int nMaxZ = (int)(fFromZ / 100.0);
-    nMinX = ClampGridIndex(nMinX, m_nGridWidth, 720);
-    nMinZ = ClampGridIndex(nMinZ, m_nGridHeight, 721);
-    nMaxX = ClampGridIndex(nMaxX, m_nGridWidth, 723);
-    nMaxZ = ClampGridIndex(nMaxZ, m_nGridHeight, 724);
+    nMinX = ClampGridIndex(nMinX, m_Grid.nWidth, 720);
+    nMinZ = ClampGridIndex(nMinZ, m_Grid.nHeight, 721);
+    nMaxX = ClampGridIndex(nMaxX, m_Grid.nWidth, 723);
+    nMaxZ = ClampGridIndex(nMaxZ, m_Grid.nHeight, 724);
     if (nMinX > nMaxX)
     {
         int nSwap = nMinX;
@@ -405,12 +410,12 @@ CRTNavCellTri* CRTNavMeshObj::FindEdgeCross(const Vector3* pFrom, CRTNavCellTri*
     {
         for (int x = nMinX; x <= nMaxX; ++x)
         {
-            if (x < 0 || z < 0 || x >= m_nGridWidth || z >= m_nGridHeight)
+            if (x < 0 || z < 0 || x >= m_Grid.nWidth || z >= m_Grid.nHeight)
                 continue;
-            size_t nIndex = (size_t)(x + z * m_nGridWidth);
-            if (nIndex >= m_vecGrid.size())
+            size_t nIndex = (size_t)(x + z * m_Grid.nWidth);
+            if (nIndex >= m_Grid.vecCell.size())
                 continue;
-            std::vector<SNavObjGridEdge>& vecEdges = m_vecGrid[nIndex];
+            std::vector<SNavObjGridEdge>& vecEdges = m_Grid.vecCell[nIndex];
             for (std::vector<SNavObjGridEdge>::iterator it = vecEdges.begin();
                  it != vecEdges.end(); ++it)
             {
@@ -563,13 +568,424 @@ void CRTNavMeshObj::ResetForPool(int nValue)
     if (nValue)
         return;
     m_pLinkedMesh = NULL;
-    m_vec14.erase(m_vec14.begin(), m_vec14.end());
+    m_vecVertex.erase(m_vecVertex.begin(), m_vecVertex.end());
     for (int i = 0; i < 2; ++i)
         m_avecEdge[i].erase(m_avecEdge[i].begin(), m_avecEdge[i].end());
     m_vecCell.erase(m_vecCell.begin(), m_vecCell.end());
-    m_vecGrid.clear();
-    m_vec74.erase(m_vec74.begin(), m_vec74.end());
+    m_Grid.vecCell.clear();
+    m_vecEventName.erase(m_vecEventName.begin(), m_vecEventName.end());
     m_vecEvent.erase(m_vecEvent.begin(), m_vecEvent.end());
     m_by94 = 0;
     m_nType = 2;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Construction (chunk 106)
+
+// 0x9B2E10
+CRTNavMeshObj::CRTNavMeshObj()
+{
+    m_nType = 2;
+    m_by94 = 0;
+    m_dwFlags98 = 0;
+}
+
+// 0x9B2F20. The members are then destroyed in reverse order (event entries, names, grid, cells,
+// edges, vertices) and the base.
+CRTNavMeshObj::~CRTNavMeshObj()
+{
+    m_pLinkedMesh = NULL;
+    m_vecVertex.clear();
+    for (int i = 0; i < 2; ++i)
+        m_avecEdge[i].clear();
+    m_vecCell.clear();
+    m_Grid.vecCell.clear();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Events
+
+// sub_9B4CD0
+DWORD CRTNavMeshObj::DispatchEdgeEvent(BYTE byIndex, BYTE byKind, int nA, int nB)
+{
+    SNavCallBack2* pInfo = m_vecEvent.at(byIndex);
+    if ((byKind & 1) && nA < nB)
+        return CRegionManagerBody::DispatchZoneEvent(pInfo, 1);
+    if ((byKind & 2) && nA > nB)
+        return CRegionManagerBody::DispatchZoneEvent(pInfo, 0);
+    return 0;
+}
+
+// sub_9B49E0. The binary walks the vectors with checked iterators.
+BOOL CRTNavMeshObj::HasEdgeEvents()
+{
+    for (int i = 0; i < 2; ++i)
+    {
+        for (std::vector<SNavBuildRecord3C>::iterator it = m_avecEdge[i].begin();
+             it != m_avecEdge[i].end(); ++it)
+        {
+            if (it->byUsed)
+                return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+// sub_9B4A40
+BOOL CRTNavMeshObj::HasCellEvents()
+{
+    for (std::vector<CRTNavCellTri>::iterator it = m_vecCell.begin(); it != m_vecCell.end();
+         ++it)
+    {
+        if (it->m_by8B)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Saving
+
+namespace
+{
+
+// The index of a corner in the vertex vector (the byte distance divided by 20, as an int).
+inline WORD VertexIndex(const Vector3* pPos, const SNavObjVertex* pFirst)
+{
+    return (WORD)(((const BYTE*)pPos - (const BYTE*)pFirst) / (int)sizeof(SNavObjVertex));
+}
+
+#pragma pack(push, 1)
+// The record of a cell (8 bytes) and of an edge (9 bytes) as Save writes them.
+struct SNavObjCellRecord
+{
+    WORD    awVertex[3];
+    WORD    w20;
+};
+
+struct SNavObjEdgeRecord
+{
+    WORD    awVertex[2];
+    WORD    awCell[2];
+    BYTE    byKind;
+};
+#pragma pack(pop)
+
+}  // namespace
+
+// sub_9B3480
+void SNavObjGrid::Save(CJArchiveFm* pArchive) const
+{
+    pArchive->WriteValue(fOriginX);
+    pArchive->WriteValue(fOriginZ);
+    pArchive->WriteValue(nWidth);
+    pArchive->WriteValue(nHeight);
+    pArchive->WriteValue((int)vecCell.size());
+    for (std::vector<std::vector<SNavObjGridEdge> >::const_iterator itCell = vecCell.begin();
+         itCell != vecCell.end(); ++itCell)
+    {
+        pArchive->WriteValue((int)itCell->size());
+        for (std::vector<SNavObjGridEdge>::const_iterator it = itCell->begin();
+             it != itCell->end(); ++it)
+        {
+            pArchive->WriteValue(it->w04);
+        }
+    }
+}
+
+// sub_9B43B0. The elements are read through checked iterators / at() as in the binary.
+int CRTNavMeshObj::Save(SNavObjFileHeader* pHeader, CJArchiveFm* pArchive, CMapLoader* pLoader)
+{
+    if (HasEdgeEvents())
+        pHeader->dwFlags |= 1;
+    else
+        pHeader->dwFlags &= ~1;
+    if (HasCellEvents())
+        pHeader->dwFlags |= 2;
+    else
+        pHeader->dwFlags &= ~2;
+    if (m_vecEventName.size())
+        pHeader->dwFlags |= 4;
+    else
+        pHeader->dwFlags &= ~4;
+
+    pArchive->WriteValue((int)m_vecVertex.size());
+    for (std::vector<SNavObjVertex>::iterator it = m_vecVertex.begin(); it != m_vecVertex.end();
+         ++it)
+    {
+        BYTE byDir = pLoader->FindDirection(it->afDir);
+        pArchive->WriteValue(it->vPos);
+        pArchive->WriteValue(byDir);
+    }
+
+    int nCellCount = (int)m_vecCell.size();
+    pArchive->WriteValue(nCellCount);
+    const SNavObjVertex* pFirst = &m_vecVertex.at(0);
+    char byEvent = 0;
+    for (int i = 0; i < nCellCount; ++i)
+    {
+        CRTNavCellTri& cell = m_vecCell.at(i);
+        SNavObjCellRecord record;
+        record.awVertex[0] = VertexIndex(cell.GetVertex(0), pFirst);
+        record.awVertex[1] = VertexIndex(cell.GetVertex(1), pFirst);
+        record.awVertex[2] = VertexIndex(cell.GetVertex(2), pFirst);
+        record.w20 = cell.m_w20;
+        pArchive->Write((const char*)&record, sizeof(record));
+        if (pHeader->dwFlags & 2)
+        {
+            byEvent = (char)cell.m_by8B;
+            pArchive->Write(&byEvent, 1);
+        }
+    }
+
+    for (int nVec = 0; nVec < 2; ++nVec)
+    {
+        std::vector<SNavBuildRecord3C>& vecEdge = m_avecEdge[nVec];
+        pArchive->WriteValue((int)vecEdge.size());
+        for (std::vector<SNavBuildRecord3C>::iterator it = vecEdge.begin(); it != vecEdge.end();
+             ++it)
+        {
+            SNavObjEdgeRecord record;
+            record.awVertex[0] = VertexIndex(it->GetVertex(0), pFirst);
+            record.awVertex[1] = VertexIndex(it->GetVertex(1), pFirst);
+            CRTNavCellTri* pCell1 = it->GetCell(1);
+            record.awCell[0] = (WORD)it->GetCell(0)->m_dw08;
+            record.awCell[1] = pCell1 ? (WORD)pCell1->m_dw08 : 0xFFFF;
+            record.byKind = it->byKind;
+            pArchive->Write((const char*)&record, sizeof(record));
+            if (pHeader->dwFlags & 1)
+            {
+                byEvent = (char)it->byUsed;
+                pArchive->Write(&byEvent, 1);
+            }
+        }
+    }
+
+    if (pHeader->dwFlags & 4)
+    {
+        if (g_pRegionManager->GetMemberC4()
+            && !BSAssertDialog(457, s_szRTNavMeshObjFile, "REGIONMGR.IsEnableRegist() == FALSE"))
+        {
+            DebugBreak();
+        }
+        pArchive->WriteValue((int)m_vecEventName.size());
+        for (std::vector<std::string>::iterator it = m_vecEventName.begin();
+             it != m_vecEventName.end(); ++it)
+        {
+            const char* pszName = it->c_str();
+            int nLength = lstrlenA(pszName);
+            pArchive->Write((const char*)&nLength, 4);
+            pArchive->Write(pszName, nLength);
+        }
+    }
+    m_Grid.Save(pArchive);
+    return 1;
+}
+
+// sub_9BA770
+BOOL CRTNavMeshObj::SaveFile(CRTNavMeshObj* pMesh, IGFXFileManager* pFileManager,
+                             const char* pszPath)
+{
+    if (!pMesh)
+        return FALSE;
+    CJArchiveFm arRead;
+    CJArchiveFm arWrite;
+    if (!pFileManager->OpenArchive(&arRead, pszPath, GENERIC_READ, 0))
+        return FALSE;
+
+    SNavObjFileHeader header;
+    memset(&header, 0, sizeof(header));
+    strcpy(header.szSignature, "JMXVBMS 0110");
+    arRead.Read((char*)&header, sizeof(header));
+    arRead.Flush();
+    arRead.m_pFileManager->Seek(arRead.m_hFile, 0, FILE_BEGIN);
+    char* pKeep = (char*)::operator new(header.dwKeepSize);
+    if (header.dwKeepSize)
+        arRead.Read(pKeep, header.dwKeepSize);
+    if (arRead.m_hFile != INVALID_HANDLE_VALUE)
+    {
+        arRead.Flush();
+        arRead.m_pFileManager->Close(arRead.m_hFile);
+    }
+    arRead.m_hFile = INVALID_HANDLE_VALUE;
+
+    if (!pFileManager->OpenArchive(&arWrite, pszPath, GENERIC_WRITE, 0))
+    {
+        // BUG(GS-3310): the kept bytes (pKeep) are not freed on this path.
+        return FALSE;
+    }
+    arWrite.Write(pKeep, header.dwKeepSize);
+    ::operator delete(pKeep);
+    pMesh->Save(&header, &arWrite, g_pMapLoader);
+    arWrite.Flush();
+    arWrite.m_pFileManager->Seek(arWrite.m_hFile, 0, FILE_BEGIN);
+    arWrite.Write((const char*)&header, sizeof(header));
+    if (arWrite.m_hFile != INVALID_HANDLE_VALUE)
+    {
+        arWrite.Flush();
+        arWrite.m_pFileManager->Close(arWrite.m_hFile);
+    }
+    arWrite.m_hFile = INVALID_HANDLE_VALUE;
+    return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Checks of the builder
+
+namespace
+{
+
+// flt_B45DF8 / dbl_B45DF0
+const float NAV_MIN_EDGE_LENGTH = 0.01f;
+const double NAV_MIN_CORNER_ANGLE = 0.0001745329;
+
+}  // namespace
+
+// sub_9B9EF0. The compares are x87 "below" tests: a NaN does not fail them.
+BOOL CRTNavMeshObj::IsGoodTriangle(const Vector3* pC, const Vector3* pB, const Vector3* pA)
+{
+    if (pB->x == pA->x && pB->y == pA->y && pB->z == pA->z)
+        return FALSE;
+    if (pA->x == pB->x && pA->y == pB->y && pA->z == pB->z)
+        return FALSE;
+    if (Vector3::IsEqual(pA, pC))
+        return FALSE;
+
+    Vector3 vAB;                            // B - A
+    vAB.x = pB->x - pA->x;
+    vAB.y = pB->y - pA->y;
+    vAB.z = pB->z - pA->z;
+    Vector3 vBA;
+    vBA.x = -vAB.x;
+    vBA.y = -vAB.y;
+    vBA.z = -vAB.z;
+    Vector3 vBC;                            // C - B
+    vBC.x = pC->x - pB->x;
+    vBC.y = pC->y - pB->y;
+    vBC.z = pC->z - pB->z;
+    Vector3 vCB;
+    vCB.x = -vBC.x;
+    vCB.y = -vBC.y;
+    vCB.z = -vBC.z;
+    Vector3 vCA;                            // A - C
+    vCA.x = pA->x - pC->x;
+    vCA.y = pA->y - pC->y;
+    vCA.z = pA->z - pC->z;
+    Vector3 vAC;
+    vAC.x = -vCA.x;
+    vAC.y = -vCA.y;
+    vAC.z = -vCA.z;
+
+    float fLengthSq = vAB.x * vAB.x + vAB.y * vAB.y + vAB.z * vAB.z;
+    if (sqrt(fLengthSq) < NAV_MIN_EDGE_LENGTH)
+        return FALSE;
+    if (vBC.Length() < NAV_MIN_EDGE_LENGTH)
+        return FALSE;
+    if (vCA.Length() < NAV_MIN_EDGE_LENGTH)
+        return FALSE;
+    if (Vector3::Angle(&vAC, &vAB) < NAV_MIN_CORNER_ANGLE)
+        return FALSE;
+    if (Vector3::Angle(&vBC, &vBA) < NAV_MIN_CORNER_ANGLE)
+        return FALSE;
+    if (Vector3::Angle(&vCB, &vCA) < NAV_MIN_CORNER_ANGLE)
+        return FALSE;
+    return TRUE;
+}
+
+// sub_9BA300. The vertices and cells are read through checked iterators / at().
+BOOL CRTNavMeshObj::Validate()
+{
+    int nVertexCount = (int)m_vecVertex.size();
+    for (std::vector<CRTNavCellTri>::iterator itCell = m_vecCell.begin();
+         itCell != m_vecCell.end(); ++itCell)
+    {
+        Vector3* pV0 = itCell->GetVertex(0);
+        Vector3* pV1 = itCell->GetVertex(1);
+        Vector3* pV2 = itCell->GetVertex(2);
+        Vector3 v0 = *pV0;
+        Vector3 v1 = *pV1;
+        Vector3 v2 = *pV2;
+        if (!IsGoodTriangle(&v2, &v1, &v0))
+            return FALSE;
+        NavTriangle tri;
+        tri.v[0] = v0;
+        tri.v[1] = v1;
+        tri.v[2] = v2;
+        tri.ComputePlane();
+        for (int i = 0; i < nVertexCount; ++i)
+        {
+            SNavObjVertex& vertex = m_vecVertex.at(i);
+            if (pV0 == &vertex.vPos || pV1 == &vertex.vPos || pV2 == &vertex.vPos)
+                continue;
+            Vector3 vPos = vertex.vPos;
+            Vector3 vTop;
+            vTop.x = vPos.x;
+            vTop.y = 100000.0f;
+            vTop.z = vPos.z;
+            Vector3 vBottom;
+            vBottom.x = vPos.x;
+            vBottom.y = -100000.0f;
+            vBottom.z = vPos.z;
+            Vector3 vHit;
+            if (tri.IntersectSegment(&vHit, &vTop, &vBottom))
+            {
+                float fX = vHit.x - vPos.x;
+                float fY = vHit.y - vPos.y;
+                float fZ = vHit.z - vPos.z;
+                float fDistSq = fY * fY + fX * fX + fZ * fZ;
+                if (fDistSq < 25.0)
+                    return FALSE;
+            }
+        }
+    }
+
+    for (int nVec = 0; nVec < 2; ++nVec)
+    {
+        int nIndex = 0;
+        for (std::vector<SNavBuildRecord3C>::iterator it = m_avecEdge[nVec].begin();
+             it != m_avecEdge[nVec].end(); ++it, ++nIndex)
+        {
+            if (!IsEdgeUnique(&*it, nVec, nIndex))
+                return FALSE;
+        }
+    }
+
+    int nCellCount = (int)m_vecCell.size();
+    for (int i = 0; i < nCellCount; ++i)
+    {
+        CRTNavCellTri& cell = m_vecCell.at(i);
+        for (int nSide = 0; nSide < 3; ++nSide)
+        {
+            if (!cell.GetSideValue(nSide))
+                return FALSE;
+        }
+    }
+    int nEdgeCount = (int)m_avecEdge[0].size() + (int)m_avecEdge[1].size();
+    return nCellCount > 0 && nEdgeCount > 0 && (int)m_vecVertex.size() > 0;
+}
+
+// sub_9B62C0
+int CRTNavMeshObj::Simplify()
+{
+    if (!Validate())
+        return -1;
+    int nTotal = 0;
+    int nPass = 0;
+    for (;;)
+    {
+        int nCollapsed = CollapseEdges();
+        if (nCollapsed <= 0)
+        {
+            if (nCollapsed)
+                return -1;
+            break;
+        }
+        ++nPass;
+        nTotal += nCollapsed;
+        if (nPass >= 999)
+            break;
+    }
+    if (Validate())
+        return nTotal;
+    return -1;
 }

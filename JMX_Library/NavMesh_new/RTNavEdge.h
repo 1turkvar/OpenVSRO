@@ -9,7 +9,7 @@
 
 class CRTNavEdge;
 struct NavPlace;            // NavMesh_new/RegionID.h
-struct SNavObjInstance;     // NavMesh_new/RTNavMeshTerrain.h
+struct SNavMeshInst;     // NavMesh_new/RTNavMeshTerrain.h
 class CJArchiveFm;          // GFXFileManager/JArchiveFm.h
 
 // RTNavCell.h: the cells of the server's navigation mesh. CRTNavCell (vftable 0xB43750, 9 slots)
@@ -94,7 +94,7 @@ public:
     BOOL StepTowardCenter(Point2D* pPoint) const;                           // 0x9C1050
 
 public:
-    std::vector<SNavObjInstance*> m_vecObject;  // +0C the object instances over the cell (Load)
+    std::vector<SNavMeshInst*> m_vecObject;  // +0C the object instances over the cell (Load)
     // The number of edges linked to the cell (CRTNavEdgeInternal / CRTNavEdgeGlobal::LinkCells).
     DWORD   m_dwEdgeCount;  // +1C
     float   m_fCenterX;     // +20

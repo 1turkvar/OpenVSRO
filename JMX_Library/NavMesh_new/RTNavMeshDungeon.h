@@ -35,6 +35,9 @@ struct NavBox
 
     // sub_99E6A0 (box in eax): the empty box; eax: the box.
     NavBox* Reset();
+    // sub_9BFC40 (__fastcall point, box; RTNavCellTri.cpp range): the box grows to hold the
+    // point (each bound compared on its own).
+    void Extend(const Vector3* pPoint);                                     // 0x9BFC40
 };
 
 C_ASSERT(sizeof(NavBox) == 0x18);
@@ -50,8 +53,8 @@ struct SDunCircle
 C_ASSERT(sizeof(SDunCircle) == 0x10);
 
 // A block of an instance dungeon (_SDunBlock, 0x134 bytes, CMemPool<_SDunBlock> 0xD67F00 with
-// 1000 items per pool block; constructor sub_99E080, destructor body sub_9975B0). The loader
-// sub_997780 (chunk 106) reads it from the dungeon file.
+// 1000 items per pool block; constructor sub_99E080, destructor body sub_9975B0). Load reads it
+// from the dungeon file.
 struct _SDunBlock
 {
     // sub_99E080 (__stdcall): index -1, empty names and box, identity matrices, no mesh.
@@ -65,6 +68,16 @@ struct _SDunBlock
     // in use frees all pool blocks).
     static void Free(_SDunBlock* pBlock);
 
+    // sub_997780 (archive in eax, block pushed; the dungeon loader sub_998DE0, chunk 123): the
+    // object mesh name and the entrance name, a skipped DWORD, the position, the rotation, the
+    // flags, the box, then skipped data (20 bytes, 16 / 28 bytes behind a flag byte each, a
+    // block, 8 bytes), the lists +104 / +114, the objects of the block (each: two skipped
+    // blocks, the position, 24 skipped bytes, flags, 4 skipped bytes, a radius, 4 more skipped
+    // bytes with flag 4; flag 2 makes it the next circle, asserted against the circle count of
+    // the file, lines 157 / 164), skipped records (a sized block and 60 bytes each); then the
+    // world matrix (rotation about Y and the position), its inverse, and the circles moved
+    // into block space. 1.
+    BOOL Load(CJArchiveFm* pArchive);
     // sub_997F60 (archive in eax, block pushed): the count and the DWORDs of m_vecLinkedBlock.
     // eax 1.
     BOOL ReadLinkedBlocks(CJArchiveFm* pArchive);
@@ -91,7 +104,7 @@ struct _SDunBlock
     std::string                 m_strName;          // +020 the entrance name (flag bit 0)
     DWORD                       m_dwFlags;          // +03C bit 0: an entrance
     Vector3                     m_vPos;             // +040
-    DWORD                       m_dw4C;             // +04C
+    float                       m_fYaw;             // +04C the rotation about Y (radians)
     NavBox                      m_Box;              // +050
     Matrix44                    m_matWorld;         // +068
     Matrix44                    m_matInvWorld;      // +0A8 the inverse of m_matWorld
@@ -173,6 +186,11 @@ class CRTNavMeshDungeon : public CRTNavMesh, public IDungeon
 public:
     // The dungeon ID of the instance mesh (the "no dungeon" ID).
     enum { DUNGEON_ID_NONE = 0x8001 };
+
+    // CRTNavMeshDungeon::ctor (0x998AD0, __stdcall): the vectors, the maps and the grid empty,
+    // the box reset (NavBox::Reset), the mesh type 3; the counts and the dungeon ID are not
+    // set.
+    CRTNavMeshDungeon();
 
     // sub_998C00 (slot 0 is the scalar deleting destructor 0x998B90): the blocks go back to
     // their pool; then the members and the base.

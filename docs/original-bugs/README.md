@@ -641,3 +641,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3694](GS-3694.md) | SR_GameServer quest missions | minor | the catch-monster mission clears its done bit only for mission 0 |
 | [GS-3695](GS-3695.md) | SR_GameServer quest missions | minor | the talisman mission tests bit 0 instead of its own bit |
 | [GS-3710](GS-3710.md) | SR_GameServer quest scripts | crash | QTUTORIAL2_CH_1 reads the country of a missing reference object |
+| [GS-3310](GS-3310.md) | SR_GameServer navigation mesh | minor | saving an object mesh leaks the kept file head when the file cannot be rewritten |

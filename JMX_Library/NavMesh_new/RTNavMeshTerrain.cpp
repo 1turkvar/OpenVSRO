@@ -6,10 +6,12 @@
 #include "BSLib/BSDebug.h"
 #include "NavMesh_new/RegionID.h"
 #include "NavMesh_new/RTNavMeshDungeon.h"       // _SDunBlock
+#include "NavMesh_new/MapLoader.h"             // g_pMapLoader (ResetForPool)
+#include "NavMesh_new/RegionManagerBody.h"     // RegisterInstanceZone (Activate)
 #include "NavMesh_new/RTNavMeshObj.h"
 
-// RTNavMeshTerrain.cpp: the members of CRTNavMeshTerrain ported so far (the constructor,
-// destructor and slots 2 .. 4 come with chunks 92 / 106 / 123).
+// RTNavMeshTerrain.cpp: the members of CRTNavMeshTerrain ported so far (slots 2 / 3 come with
+// chunk 123).
 
 static const char s_szRTNavMeshTerrainFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavMeshTerrain.cpp";
@@ -22,10 +24,10 @@ BOOL CRTNavMeshTerrain::FindNearestObjectHit(const Vector3* pTo, const Vector3* 
                                              NavPlace* pOut, float* pfDist)
 {
     BOOL bResult = FALSE;
-    for (std::vector<SNavObjInstance*>::iterator it = m_vecObject.begin();
+    for (std::vector<SNavMeshInst*>::iterator it = m_vecObject.begin();
          it != m_vecObject.end(); ++it)
     {
-        SNavObjInstance* pInst = *it;
+        SNavMeshInst* pInst = *it;
         const Matrix44& matInv = pInst->m_matInvWorld;
         CRTNavMesh* pMesh = pInst->m_pMesh;
         if (pMesh->m_nType == 3)
@@ -162,12 +164,12 @@ CRTNavCellQuad* CRTNavMeshTerrain::FindCell(Vector3* pPos)
     return &m_vecCell.at(wCell);
 }
 
-SNavObjInstance* CRTNavMeshTerrain::FindObject(DWORD dwID)
+SNavMeshInst* CRTNavMeshTerrain::FindObject(DWORD dwID)
 {
-    for (std::vector<SNavObjInstance*>::iterator it = m_vecObject.begin();
+    for (std::vector<SNavMeshInst*>::iterator it = m_vecObject.begin();
          it != m_vecObject.end(); ++it)
     {
-        SNavObjInstance* pObj = *it;
+        SNavMeshInst* pObj = *it;
         if (dwID == (DWORD)(pObj->m_wIDLow | (pObj->m_wIDHigh << 16)))
             return pObj;
     }
@@ -280,12 +282,43 @@ Vector3* CRTNavMeshTerrain::GetTerrainNormal(const NavPlace* pPlace)
 // ---------------------------------------------------------------------------------------------
 // Destructor and the cell edge cleanup
 
+// 0x99EE40
+CRTNavMeshTerrain::CRTNavMeshTerrain()
+{
+    m_nType = 1;
+    m_pTileNormals = NULL;
+    m_dw44 = 0;
+}
+
 // CRTNavMeshTerrain::dtor: the tile normals (operator new), then the members (cells, edges,
 // instances) and the base.
 CRTNavMeshTerrain::~CRTNavMeshTerrain()
 {
     if (m_pTileNormals)
         operator delete(m_pTileNormals);
+}
+
+// sub_99F130. The vectors are emptied with erase(begin, end) as in the binary; the instances are
+// released one by one first (through checked iterators).
+void CRTNavMeshTerrain::ResetForPool(int nValue)
+{
+    if (nValue)
+    {
+        if (m_pTileNormals)
+            memset(m_pTileNormals->abDone, 0, sizeof(m_pTileNormals->abDone));
+        return;
+    }
+    m_vecEdgeGlobal.erase(m_vecEdgeGlobal.begin(), m_vecEdgeGlobal.end());
+    m_vecEdgeInternal.erase(m_vecEdgeInternal.begin(), m_vecEdgeInternal.end());
+    m_vecCell.erase(m_vecCell.begin(), m_vecCell.end());
+    for (std::vector<SNavMeshInst*>::iterator it = m_vecObject.begin(); it != m_vecObject.end();
+         ++it)
+    {
+        SNavMeshInst* pInst = *it;
+        if (g_pMapLoader)
+            g_pMapLoader->ReleaseInstance(pInst);
+    }
+    m_vecObject.erase(m_vecObject.begin(), m_vecObject.end());
 }
 
 // sub_99F320. The binary checks the iterators (_Xinvarg / _Xran).
@@ -297,4 +330,97 @@ void* CRTNavMeshTerrain::RemoveNonInternalCellEdges()
         it->RemoveNonInternalEdges();
     }
     return &m_vecCell;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The event areas of the object instances
+
+// sub_9A15C0. The checked accesses of the binary (_Xran / _Xinvarg) are at() and iterators.
+void CRTNavMeshTerrain::CollectEventAreas(SNavMeshInst* pInst, EventAreaMap* pAreas)
+{
+    CRTNavMeshObj* pMesh = static_cast<CRTNavMeshObj*>(pInst->m_pMesh);
+    for (std::vector<CRTNavCellTri>::iterator itCell = pMesh->m_vecCell.begin();
+         itCell != pMesh->m_vecCell.end(); ++itCell)
+    {
+        BYTE byEvent = itCell->m_by8B;
+        if (!(byEvent >> 6))
+            continue;
+        DWORD dwIndex = byEvent & 0x3F;
+        const std::string& strName = pMesh->m_vecEventName.at(dwIndex);
+        if (strName == "event" || strName == "EVENT")
+        {
+            std::set<DWORD> setEmpty;
+            SNavEventArea& area = (*pAreas)[dwIndex];
+            area.vCenter = pInst->m_vPos;
+            area.setEdge = setEmpty;
+            continue;
+        }
+
+        // The centroid of the cell (the sums in the order of the binary).
+        const Vector3* pV0 = itCell->GetVertex(0);
+        Vector3 vCenter;
+        vCenter.x = pV0->x;
+        vCenter.y = pV0->y;
+        vCenter.z = pV0->z;
+        const Vector3* pV1 = itCell->GetVertex(1);
+        vCenter.x = vCenter.x + pV1->x;
+        vCenter.y = pV1->y + vCenter.y;
+        vCenter.z = pV1->z + vCenter.z;
+        const Vector3* pV2 = itCell->GetVertex(2);
+        vCenter.x = pV2->x + vCenter.x;
+        vCenter.y = pV2->y + vCenter.y;
+        vCenter.z = pV2->z + vCenter.z;
+        vCenter.x = (float)(vCenter.x / 3.0);
+        vCenter.y = (float)(vCenter.y / 3.0);
+        vCenter.z = (float)(vCenter.z / 3.0);
+
+        EventAreaMap::iterator itArea = pAreas->find(dwIndex);
+        if (itArea == pAreas->end())
+        {
+            SNavEventArea area;
+            area.vCenter = vCenter;
+            area.setEdge.insert(itCell->GetSideValue(0));
+            area.setEdge.insert(itCell->GetSideValue(1));
+            area.setEdge.insert(itCell->GetSideValue(2));
+            (*pAreas)[dwIndex] = area;
+        }
+        else
+        {
+            SNavEventArea& area = itArea->second;
+            float fSumX = area.vCenter.x + vCenter.x;
+            float fSumY = area.vCenter.y + vCenter.y;
+            float fSumZ = area.vCenter.z + vCenter.z;
+            area.vCenter.x = (float)(fSumX * 0.5);
+            area.vCenter.y = (float)(fSumY * 0.5);
+            area.vCenter.z = (float)(0.5 * fSumZ);
+            for (int i = 0; i < 3; ++i)
+            {
+                std::set<DWORD>::iterator itEdge = area.setEdge.find(itCell->GetSideValue(i));
+                if (itEdge == area.setEdge.end())
+                    area.setEdge.insert(itCell->GetSideValue(i));
+                else
+                    area.setEdge.erase(itEdge);
+            }
+        }
+    }
+}
+
+// 0x9A1BF0. The event index is a checked index of the mesh's event entries (_Xran).
+int CRTNavMeshTerrain::Activate()
+{
+    for (std::vector<SNavMeshInst*>::iterator it = m_vecObject.begin(); it != m_vecObject.end();
+         ++it)
+    {
+        SNavMeshInst* pInst = *it;
+        CRTNavMeshObj* pMesh = static_cast<CRTNavMeshObj*>(pInst->m_pMesh);
+        EventAreaMap mapArea;
+        CollectEventAreas(pInst, &mapArea);
+        for (EventAreaMap::iterator itArea = mapArea.begin(); itArea != mapArea.end(); ++itArea)
+        {
+            CRegionManagerBody::RegisterInstanceZone(this, pInst,
+                                                     pMesh->m_vecEvent.at(itArea->first),
+                                                     &itArea->second);
+        }
+    }
+    return 1;
 }

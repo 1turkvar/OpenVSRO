@@ -116,6 +116,128 @@ void _SDunBlock::Free(_SDunBlock* pBlock)
     g_poolDunBlock.Delete(pBlock);
 }
 
+// sub_997780. The reads, skips and checks of the binary are inline (CJArchiveFm::ReadValue /
+// Skip, checked vector indexes).
+BOOL _SDunBlock::Load(CJArchiveFm* pArchive)
+{
+    pArchive->ReadString(m_strObjName).ReadString(m_strName);
+    pArchive->Skip(4);
+    pArchive->ReadValue(m_vPos);
+    pArchive->ReadValue(m_fYaw);
+    pArchive->ReadValue(m_dwFlags);
+    pArchive->Read(reinterpret_cast<char*>(&m_Box), sizeof(m_Box));
+    pArchive->Skip(20);
+    BYTE byHas;
+    pArchive->ReadValue(byHas);
+    if (byHas)
+        pArchive->Skip(16);
+    pArchive->ReadValue(byHas);
+    if (byHas)
+        pArchive->Skip(28);
+    pArchive->SkipBlock();
+    pArchive->Skip(8);
+
+    int nCount;
+    pArchive->ReadValue(nCount);
+    if (nCount > 0)
+    {
+        m_vec104.resize(nCount);
+        DWORD* pDst = &m_vec104.at(0);
+        if (4 * nCount)
+            pArchive->Read(reinterpret_cast<char*>(pDst), 4 * nCount);
+    }
+    pArchive->ReadValue(nCount);
+    if (nCount > 0)
+    {
+        m_vec114.resize(nCount);
+        DWORD* pDst = &m_vec114.at(0);
+        if (4 * nCount)
+            pArchive->Read(reinterpret_cast<char*>(pDst), 4 * nCount);
+    }
+
+    DWORD dwObjCount;
+    pArchive->ReadValue(dwObjCount);
+    DWORD dwColObjCount;
+    pArchive->ReadValue(dwColObjCount);
+    m_vecCircle.resize(dwColObjCount);
+    DWORD dwCurColObj = 0;
+    for (DWORD i = 0; i < dwObjCount; ++i)
+    {
+        pArchive->SkipBlock();
+        pArchive->SkipBlock();
+        Vector3 vPos;
+        pArchive->ReadValue(vPos);
+        pArchive->Skip(24);
+        DWORD dwObjFlags;
+        pArchive->ReadValue(dwObjFlags);
+        pArchive->Skip(4);
+        float fRadius;
+        pArchive->ReadValue(fRadius);
+        if (dwObjFlags & 4)
+            pArchive->Skip(4);
+        if (dwObjFlags & 2)
+        {
+            if (dwCurColObj >= dwColObjCount
+                && !BSAssertDialog(157, s_szRTNavMeshDungeonFile, "dwCurColObj < dwColObjCount"))
+            {
+                DebugBreak();
+            }
+            SDunCircle& circle = m_vecCircle.at(dwCurColObj);
+            ++dwCurColObj;
+            circle.vCenter = vPos;
+            circle.fRadiusSq = fRadius;
+        }
+    }
+    if (dwCurColObj != dwColObjCount
+        && !BSAssertDialog(164, s_szRTNavMeshDungeonFile, "dwCurColObj == dwColObjCount"))
+    {
+        DebugBreak();
+    }
+
+    DWORD dwSkipCount;
+    pArchive->ReadValue(dwSkipCount);
+    if (dwSkipCount)
+    {
+        do
+        {
+            int nSize;
+            pArchive->ReadValue(nSize);
+            pArchive->Skip(nSize);
+            pArchive->Skip(60);
+        }
+        while (--dwSkipCount);
+    }
+
+    float fSin = (float)sin(m_fYaw);
+    float fCos = (float)cos(m_fYaw);
+    memset(&m_matWorld, 0, sizeof(m_matWorld));
+    m_matWorld._44 = 1.0f;
+    m_matWorld._22 = 1.0f;
+    m_matWorld._11 = fCos;
+    m_matWorld._13 = fSin;
+    m_matWorld._31 = -fSin;
+    m_matWorld._33 = fCos;
+    m_matWorld._41 = m_vPos.x;
+    m_matWorld._42 = m_vPos.y;
+    m_matWorld._43 = m_vPos.z;
+    Matrix44 matInv;
+    m_matInvWorld = *Matrix44_InverseAffine(&matInv, &m_matWorld);
+
+    const Matrix44& m = m_matInvWorld;
+    for (std::vector<SDunCircle>::iterator it = m_vecCircle.begin(); it != m_vecCircle.end();
+         ++it)
+    {
+        Vector3& v = it->vCenter;
+        float fX = m._21 * v.y + m._11 * v.x + m._31 * v.z + m._41;
+        float fY = m._12 * v.x + m._22 * v.y + m._32 * v.z + m._42;
+        float fZ = m._13 * v.x + m._23 * v.y + m._33 * v.z + m._43;
+        v.x = fX;
+        v.y = fY;
+        v.z = fZ;
+    }
+    return TRUE;
+}
+
 BOOL _SDunBlock::ReadLinkedBlocks(CJArchiveFm* pArchive)
 {
     DWORD dwCount;
@@ -308,6 +430,13 @@ DWORD* SNavDungeonGrid::Find(const Vector3* pOffset)
 
 // ---------------------------------------------------------------------------------------------
 // CRTNavMeshDungeon
+
+// 0x998AD0
+CRTNavMeshDungeon::CRTNavMeshDungeon()
+{
+    m_Box.Reset();
+    m_nType = 3;
+}
 
 CRTNavMeshDungeon::~CRTNavMeshDungeon()
 {

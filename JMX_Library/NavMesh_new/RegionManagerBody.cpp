@@ -14,6 +14,7 @@
 #include "NavMesh_new/RTNavEdge.h"
 #include "NavMesh_new/RTNavMesh.h"
 #include "NavMesh_new/RTNavMeshDungeon.h"       // _SDunBlock::FindNearestHit
+#include "NavMesh_new/RTNavMeshObj.h"            // SNavBuildRecord3C, g_poolNavMeshObj
 #include "NavMesh_new/RTNavMeshTerrain.h"        // CRTNavMeshTerrain::LinkEdges
 
 static const char s_szRegionManagerBodyFile[] =
@@ -600,7 +601,7 @@ SNavCallBack* CRegionManagerBody::CreateZoneObject(DWORD dwZoneID, const std::st
         pObj->m_fX = 0.0f;
         pObj->m_pZoneDef = NULL;
         pObj->m_fRadius = 0.0f;
-        pObj->m_dw24 = 0;
+        pObj->m_pInst = NULL;
         pObj->m_pVec28 = NULL;
         pObj->m_wRegionID = 0xFFFF;
         m_mapZoneObject[*pCodeName] = pObj;
@@ -984,7 +985,7 @@ BOOL CRegionManagerBody::LoadEventZones(IGFXFileManager* pFileManager, BOOL bNoZ
         pObj->m_pVec28 = NULL;
         pObj->m_dwZoneID = 0;
         pObj->m_dwFlag = 0;
-        pObj->m_dw24 = 0;
+        pObj->m_pInst = NULL;
         pObj->m_wRegionID = pDef->wRegionID;
         pObj->m_fX = pDef->fX;
         pObj->m_fY = pDef->fY;
@@ -1016,4 +1017,159 @@ IDungeon* CRegionManagerBody::AcquireDungeon(const std::string* pstrName, WORD w
     if (pMesh)
         return static_cast<IDungeon*>(pMesh);
     return NULL;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The mesh unload callback and the zones of the object instances (chunk 106)
+
+// sub_98AA10
+void CRegionManagerBody::UnloadMesh(CRTNavMesh* pMesh)
+{
+    if (pMesh->m_nType == 1)
+        g_poolNavMeshTerrain.Free(static_cast<CRTNavMeshTerrain*>(pMesh));
+    else if (pMesh->m_nType == 2)
+        g_poolNavMeshObj.Free(static_cast<CRTNavMeshObj*>(pMesh));
+    else if (pMesh->m_nType == 3)
+        g_pMapLoader->m_ObjMeshCache.Release(pMesh->m_pstrName);
+}
+
+namespace
+{
+
+// The two callbacks kept as DWORDs (m_dwCC / m_dwD4).
+typedef int (__cdecl* PFN_ZONE_EVENT_NO_OBJECT)(void* pZone, int nEnter);
+typedef int (__cdecl* PFN_ZONE_REGISTERED)(SNavCallBack* pZone);
+
+}  // namespace
+
+// sub_98AC00. The hash map lookups check their iterators (_Xinvarg) as in the binary.
+int CRegionManagerBody::DispatchZoneEvent(SNavCallBack2* pInfo, int nEnter)
+{
+    CRegionManagerBody& rm = g_RegionManagerBody;
+    if (!rm.m_pCurObj || !rm.m_pfnZoneCallback)
+        return 0;
+    BOOL bRotated = FALSE;
+    DWORD dwKey;
+    if (HIWORD(pInfo->m_dwID) == 0xFFFF)
+    {
+        dwKey = 0xFFFFFFFF;
+        bRotated = TRUE;
+    }
+    else if (pInfo->m_dwID)
+    {
+        dwKey = pInfo->m_dwID;
+    }
+    else if (rm.m_pCurInst)
+    {
+        dwKey = MAKELONG(rm.m_pCurInst->m_wIDLow, rm.m_pCurInst->m_wIDHigh);
+    }
+    else
+    {
+        dwKey = 0x80000000;
+    }
+
+    ObjectValueMap::iterator itValue = rm.m_mapObjectValue.find(dwKey);
+    if (itValue != rm.m_mapObjectValue.end() && !bRotated)
+    {
+        void* pZone = itValue->second;
+        if (rm.m_pCurObj == (CGObj*)-1)
+        {
+            if (rm.m_dwCC)
+                return ((PFN_ZONE_EVENT_NO_OBJECT)rm.m_dwCC)(pZone, nEnter);
+            return 0;
+        }
+        return rm.m_pfnZoneCallback(pZone, nEnter, rm.m_pCurObj);
+    }
+
+    ZoneObjectMap::iterator itZone = rm.m_mapZoneObject.find(pInfo->m_strName);
+    if (itZone == rm.m_mapZoneObject.end())
+        return 0;
+    SNavCallBack* pZone = itZone->second;
+    if (rm.m_bSkipRegionInfo && !pZone->m_pZoneDef)
+        pZone->m_pZoneDef = reinterpret_cast<const SNavEventZoneDef*>(&pInfo->m_strName);
+    return rm.m_pfnZoneCallback(pZone, nEnter, rm.m_pCurObj);
+}
+
+// sub_98D2C0. The map lookups check their iterators; the edge copies are checked indexes.
+void CRegionManagerBody::RegisterInstanceZone(CRTNavMeshTerrain* pTerrain, SNavMeshInst* pInst,
+                                              SNavCallBack2* pInfo, SNavEventArea* pArea)
+{
+    CRegionManagerBody& rm = g_RegionManagerBody;
+    DWORD dwKey = MAKELONG(pInst->m_wIDLow, pInst->m_wIDHigh);
+    const std::string* pstrName;
+    if (pInfo->m_dwID)
+    {
+        dwKey = pInfo->m_dwID;
+        pstrName = &pInfo->m_strName;
+    }
+    else
+    {
+        if (pInfo->m_strName != "event" && pInfo->m_strName != "EVENT")
+            return;
+        ZoneDefMap::iterator itDef = rm.m_mapZoneDef.find(dwKey);
+        if (itDef == rm.m_mapZoneDef.end())
+            return;
+        pstrName = &itDef->second.strName;
+    }
+
+    SNavCallBack* pObj;
+    ZoneObjectMap::iterator itZone = rm.m_mapZoneObject.find(*pstrName);
+    if (itZone == rm.m_mapZoneObject.end())
+    {
+        pObj = g_poolNavCallBack.AllocRaw();
+        pObj->m_dwZoneID = 0;
+        pObj->m_pVec28 = NULL;
+        pObj->m_dwFlag = 0;
+        pObj->m_pZoneDef = NULL;
+        pObj->m_pInst = NULL;
+    }
+    else
+    {
+        pObj = itZone->second;
+    }
+    // The definition begins with its name: the name stands in for it.
+    pObj->m_pZoneDef = reinterpret_cast<const SNavEventZoneDef*>(pstrName);
+    pObj->m_byObject = 1;
+    if (pInfo->m_dwID)
+    {
+        NavPlace place;
+        place.dw00 = 0;
+        place.dw04 = 0;
+        place.wRegionID = pTerrain->m_w08;
+        place.w0A = 0;      // not set by the binary
+        Vector3 vPos;
+        place.pos = *Vector3::TransformCoord(&vPos, &pArea->vCenter, &pInst->m_matWorld);
+        rm.NormalizePlace(&place);
+        pObj->m_wRegionID = place.wRegionID;
+        pObj->m_fX = place.pos.x;
+        pObj->m_fY = place.pos.y;
+        pObj->m_fZ = place.pos.z;
+        if (pArea->setEdge.size())
+        {
+            if (!pObj->m_pVec28)
+                pObj->m_pVec28 = new std::vector<SNavBuildRecord3C>;
+            pObj->m_pVec28->clear();
+            pObj->m_pVec28->resize(pArea->setEdge.size());
+            size_t i = 0;
+            for (std::set<DWORD>::iterator it = pArea->setEdge.begin();
+                 it != pArea->setEdge.end(); ++it, ++i)
+            {
+                pObj->m_pVec28->at(i) = *reinterpret_cast<const SNavBuildRecord3C*>(*it);
+            }
+        }
+    }
+    else
+    {
+        pObj->m_wRegionID = pTerrain->m_w08;
+        pObj->m_fX = pInst->m_vPos.x;
+        pObj->m_fY = pInst->m_vPos.y;
+        pObj->m_fZ = pInst->m_vPos.z;
+    }
+    // The float pi / 2 widened to double (1.570796370506287).
+    pObj->m_fRadius = (float)(pInst->m_fYaw - (double)1.5707964f + pInfo->m_fYaw);
+    pObj->m_pInst = pInst;
+    rm.m_mapZoneObject[*pstrName] = pObj;
+    rm.m_mapObjectValue[dwKey] = &pObj->m_dwFlag;
+    if (rm.m_dwD4)
+        ((PFN_ZONE_REGISTERED)rm.m_dwD4)(pObj);
 }

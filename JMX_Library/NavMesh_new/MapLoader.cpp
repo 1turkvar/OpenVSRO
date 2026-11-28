@@ -8,7 +8,10 @@
 #include "BSLib/Util/StringCheck.h"             // CStringLineReader, CStringProcess
 #include "GFXFileManager/GFXFileManager.h"
 #include "GFXFileManager/JArchiveFm.h"
+#include "NavMesh_new/RegionManagerBody.h"     // SNavCallBack / SNavCallBack2 (the pools)
 #include "NavMesh_new/RTNavMeshDungeon.h"
+#include "NavMesh_new/RTNavMeshObj.h"
+#include "NavMesh_new/RTNavMeshTerrain.h"
 
 static const char s_szMapLoaderFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\MapLoader.cpp";
@@ -63,21 +66,6 @@ void Archive_SkipBuffered(CJArchiveFm* pArchive, UINT nSize)
     if (pArchive->m_pCur + nSize > pArchive->m_pEnd)
         pArchive->Refill((UINT)(pArchive->m_pCur - pArchive->m_pEnd + nSize));
     pArchive->m_pCur += nSize;
-}
-
-// The inline skip of the link lists (FindNvmObject): inside the buffer only the read position
-// moves; otherwise (or when writing) the buffer is flushed and the file position moves.
-void Archive_Skip(CJArchiveFm* pArchive, int nSize)
-{
-    if (pArchive->m_bWrite || nSize < 0 || nSize > pArchive->m_pEnd - pArchive->m_pCur)
-    {
-        pArchive->Flush();
-        pArchive->m_pFileManager->Seek(pArchive->m_hFile, nSize, FILE_CURRENT);
-    }
-    else
-    {
-        pArchive->m_pCur += nSize;
-    }
 }
 
 } // namespace
@@ -467,7 +455,7 @@ BOOL CMapLoader::FindNvmObject(SNvmObjEntry* pOut, DWORD dwID)
             return TRUE;
         WORD wLinks;
         ar.ReadValue(wLinks);
-        Archive_Skip(&ar, 6 * (int)wLinks);
+        ar.Skip(6 * (int)wLinks);
     }
     return FALSE;
 }
@@ -688,4 +676,48 @@ CRTNavMeshDungeon* CMapLoader::AcquireDungeonMesh(WORD wDungeonID)
     if (it == m_sDungeonInfo.end())
         return NULL;
     return AcquireDungeonMesh(&it->second->m_sDofName, wDungeonID, TRUE);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The instances of the object meshes
+
+// sub_9AA520
+void CMapLoader::ReleaseInstance(SNavMeshInst* pInst)
+{
+    m_ObjMeshCache.Release(pInst->m_pMesh->m_pstrName);
+    SNavMeshInst::Free(pInst);
+}
+
+// sub_9AA620
+void CMapLoader::UnloadMesh(CRTNavMesh* pMesh)
+{
+    if (pMesh->m_nType == 1)
+        g_poolNavMeshTerrain.Free(static_cast<CRTNavMeshTerrain*>(pMesh));
+    else if (pMesh->m_nType == 2)
+        g_poolNavMeshObj.Free(static_cast<CRTNavMeshObj*>(pMesh));
+    else if (pMesh->m_nType == 3)
+        delete pMesh;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The pools of the navigation data (IMemory.h; their static constructors 0x9AC3F0 .. 0x9ACB00
+// lie in this object's range, in this order). The type names are "NVM001" .. "NVM006".
+
+// 0x9AC3F0
+CInstPool<CRTNavMeshTerrain> g_poolNavMeshTerrain(0x4E564D3030310000ui64, 10);
+// 0x9AC5C0
+CInstPool<CRTNavMeshObj> g_poolNavMeshObj(0x4E564D3030320000ui64, 1000);
+// 0x9AC7A0
+CMemPool<SNavMeshInst> g_poolNavMeshInst(0x4E564D3030330000ui64, 1000);
+// 0x9AC950
+CMemPool<_SDunBlock> g_poolDunBlock(0x4E564D3030340000ui64, 1000);
+// 0x9ACA30
+CMemPool<SNavCallBack2> g_poolNavCallBack2(0x4E564D3030350000ui64, 1000);
+// 0x9ACB00
+CMemPool<SNavCallBack> g_poolNavCallBack(0x4E564D3030360000ui64, 1000);
+
+// sub_9AC8E0 (the instance in esi)
+void SNavMeshInst::Free(SNavMeshInst* pInst)
+{
+    g_poolNavMeshInst.Delete(pInst);
 }
