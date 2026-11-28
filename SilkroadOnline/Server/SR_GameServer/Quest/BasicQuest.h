@@ -449,6 +449,12 @@ public:
     int CallSlot70(DWORD dwFirst, DWORD dwSecond);
     // sub_928780 (quest in ecx, value in edx; sub_86E060): slot 59 (value); its result.
     int CallSlot59(DWORD dwValue);
+    // sub_927A30 (quest in ecx, player in edx; C129, chunk 140): slot 61 (StartQuest) of the
+    // player; its result.
+    int CallSlot61(IGObj* pPlayer);
+    // sub_9286B0 (quest in ecx, NPC in edx, player pushed; C129, chunk 134): slot 65 (PayQuest)
+    // (player, NPC, 1); its result.
+    int CallSlot65(DWORD dwNPC, IGObj* pPlayer);
     // sub_928790 (quest in ecx, value in edx; sub_86E120): slot 63 (value, 0); its result.
     int CallSlot63(DWORD dwValue);
     // Obj::GetField_0x308 / Obj::GetField_0x300 (quest in eax; sub_86E120): +0x308 / +0x300.

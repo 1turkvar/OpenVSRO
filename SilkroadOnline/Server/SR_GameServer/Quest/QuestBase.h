@@ -231,10 +231,12 @@ int LuaSetupCompleteProviso(lua_State* L);              // 0x8703A0
 int LuaSetQuestCurPage(lua_State* L);                   // 0x8704E0
 int LuaSetDisableQuest(lua_State* L);                   // 0x870530
 
-// The quest script functions of 0x86D8F0 .. 0x86F680 (Provided by chunk 129; registered by
-// sub_8706B0 under these names). One body serves several names: 0x86EDA0 (LuaGetQuestStep,
-// LuaGetElapsedTime, LuaGetNextSpawnObjTime, LuaGetNextEventTime, LuaGetLastTime) and 0x86EE50
-// (LuaSetEventNextTime, LuaSetNextSpawnObjTime, LuaSetLastTime, LuaSetElapsedTime).
+// The quest script functions of 0x86D8F0 .. 0x86F680 (C129: QuestBase.cpp; still Provided by
+// chunk 129: LuaMobSpawn, by chunk 136: LuaFixEventRegister, by a later chunk:
+// LuaCloseInstanceDungeonInQuest; registered by sub_8706B0 under these names). One body
+// serves several names: 0x86EDA0 (LuaGetQuestStep, LuaGetElapsedTime, LuaGetNextSpawnObjTime,
+// LuaGetNextEventTime, LuaGetLastTime) and 0x86EE50 (LuaSetEventNextTime,
+// LuaSetNextSpawnObjTime, LuaSetLastTime, LuaSetElapsedTime).
 int LuaGetCurRegionID(lua_State* L);                    // 0x86D8F0
 int LuaCmpCodeName(lua_State* L);                       // 0x86D990
 int LuaQuestAddItem_EXT(lua_State* L);                  // 0x86DA50
@@ -280,6 +282,18 @@ public:
     // 1 (vf01 0x869640): the object and the player of the event (two DWORDs) into the quest
     // script block, then "HandlerOnDead_<quest 346's name>()" run in the quest scripts' state (a
     // failure asserts). 0. The search of g_vecBasicQuest for the quest 346 has no use.
+    virtual int Handle(CGameEventArg* pArg);
+};
+
+// COnSetupQuest (vftable 0xB1398C, 2 slots; QuestBase.cpp): the quest script handler of the
+// global event 17 (setup quest) that LuaEventRegister adds (new'd with 0x24 bytes).
+class COnSetupQuest : public CEVENTHandler
+{
+public:
+    // 1 (vf01 0x8699A0): {object, quest ID}: 2 for another quest than 346; else
+    // "HandlerSetupQuest_<quest 346's name>(<the object's game world ID>)" run in the quest
+    // scripts' state with the block's quest ID 346 and player = the object (a failure
+    // asserts). 0. The search of g_vecBasicQuest for the quest 346 has no use.
     virtual int Handle(CGameEventArg* pArg);
 };
 

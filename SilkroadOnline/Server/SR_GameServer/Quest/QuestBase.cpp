@@ -20,6 +20,10 @@
 #include "SR_GameServer/Quest/QuestScriptUtil.h"  // sQuestMenuContext
 #include "SR_GameServer/GameEventArg.h"           // CGameEventArg (COnDead)
 #include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009.h"  // sQuestReward
+#include "SR_GameServer/EventHandlers.h"         // CEventHandlers::AddBeforeHandler (C129)
+
+// 0xD6A9F0 (EventHandlers.cpp): the global event handlers (LuaEventRegister).
+extern CEventHandlers* g_pGlobalEventHandlers;
 
 // sub_871AE0 (C124; the name in edx, the object pushed).
 CQuestBase::CQuestBase(const char* pszCodeName)
@@ -1083,6 +1087,323 @@ int LuaQuestSetStartHandler(lua_State* L)
 }
 
 // ---------------------------------------------------------------------------------------------
+// C129: the quest script functions of 0x86D8F0 .. 0x86EF50 (declared in QuestBase.h).
+
+// sub_86D8F0 "LuaGetCurRegionID" (a number, the kind): for "PLAYER" the region of the player's
+// position (slot 61 into a local block; its first WORD). 1 result. Another kind pushes the
+// uninitialised WORD of the binary's stack block (0 here).
+int LuaGetCurRegionID(lua_State* L)
+{
+    ArgNum(1);
+    const char* pszKind = ArgStr(2);
+    WORD awPos[8] = { 0 };
+    if (IsKey("PLAYER", pszKind))
+        Block().m_pPlayer->GetPosInfo(awPos);
+    g_QuestScriptState.PushNumber((double)awPos[0]);
+    return 1;
+}
+
+// sub_86D990 "LuaCmpCodeName" (kind, code name): for "UNIQUE_MOB" CompareStringA (0x400, 0) of
+// the event object's code name and the name, minus 2 (0: equal); else 0. 1 result.
+int LuaCmpCodeName(lua_State* L)
+{
+    int nResult = 0;
+    const char* pszKind = ArgStr(1);
+    const char* pszName = ArgStr(2);
+    if (IsKey(pszKind, "UNIQUE_MOB"))
+    {
+        const char* pszCode = Block().m_pObject->GetCodeName();
+        int nNameLen = lstrlenA(pszName);
+        nResult = CompareStringA(0x400, 0, pszCode, lstrlenA(pszCode), pszName, nNameLen) -
+                  CSTR_EQUAL;
+    }
+    g_QuestScriptState.PushNumber((double)nResult);
+    return 1;
+}
+
+// sub_86DA50 "LuaQuestAddItem_EXT" (quest ID, kind, code name, count, the fifth .. eighth
+// values): IGObj::AddItem_EXT of the player with them (the fifth as a BYTE; the eighth is read,
+// not used; the quest search has no use). 1 when the result is 1, else 0. 1 result.
+int LuaQuestAddItem_EXT(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    int nResult = 1;
+    DWORD dwResult = 0;
+    int nID = ArgInt(1);
+    int nKind = ArgInt(2);
+    const char* pszCodeName = ArgStr(3);
+    int nCount = ArgInt(4);
+    BYTE by5 = (BYTE)ArgInt(5);
+    int n6 = ArgInt(6);
+    int n7 = ArgInt(7);
+    ArgNum(8);
+    FindQuestByID((DWORD)nID, NULL);
+    // The binary passes the BYTE in a register whose upper bytes are a stack value.
+    pPlayer->AddItem_EXT(nKind, pszCodeName, nCount, &dwResult, by5, n6, n7, 0, 0, 1, 0, 0);
+    if ((WORD)dwResult != 1)
+        nResult = 0;
+    g_QuestScriptState.PushNumber((double)nResult);
+    return 1;
+}
+
+// sub_86DC30 "LuaGoInstanceDungeonInQuest" (quest ID): the world request of the script data
+// (LuaSetInstanceWorldConfig) sent (Quest::CGameServer::CreateInstanceWorld; the quest search
+// has no use). 0 results.
+int LuaGoInstanceDungeonInQuest(lua_State* L)
+{
+    double dID = ArgNum(1);
+    FindQuestByID((DWORD)(__int64)dID, NULL);
+    g_pEventGameServer->CreateInstanceWorld((const DWORD*)&g_pQuestScriptData->m_WorldReq);
+    return 0;
+}
+
+// sub_86DCD0 "LuaPrepareQuestData" (quest ID, value): IGObj::PrepareQuestData (ID, 0, value).
+// 1 result.
+int LuaPrepareQuestData(lua_State* L)
+{
+    DWORD dwQuestID = ArgI64(1);
+    int nValue = ArgInt(2);
+    int nResult = Block().m_pPlayer->PrepareQuestData(dwQuestID, 0, (DWORD)nValue);
+    g_QuestScriptState.PushNumber((double)nResult);
+    return 1;
+}
+
+// sub_86DD70 "LuaSaveCurPosAsLastTelPosition". 0 results.
+int LuaSaveCurPosAsLastTelPosition(lua_State* L)
+{
+    Block().m_pPlayer->SaveCurPosAsLastTelPosition();
+    return 0;
+}
+
+// sub_86DD90 "LuabSetPayQuest" (quest ID): with quest data the pay step 1 (saved), then slot 65
+// of the quest (sub_9286B0: PayQuest (player, event object, 1)); 1 when it paid. 1 result.
+int LuabSetPayQuest(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    IGObj* pObject = Block().m_pObject;
+    int nResult = 0;
+    DWORD dwQuestID = ArgI64(1);
+    CBasicQuest* pQuest = FindQuestByID(dwQuestID, (CBasicQuest*)pObject);  // GS-3670
+    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, dwQuestID);
+    if (pData)
+    {
+        pData->m_byPayStep = 1;
+        pPlayer->SaveQuestNow(dwQuestID);
+        if (pQuest->CallSlot65((DWORD)(DWORD_PTR)pObject, pPlayer))
+            nResult = 1;
+    }
+    g_QuestScriptState.PushNumber((double)nResult);
+    return 1;
+}
+
+// sub_86DEB0 "LuaGObjAppearedInSight" (quest ID): the spots of the quest for the player and
+// the event object (sub_928760, slot 70). 0 results.
+int LuaGObjAppearedInSight(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    IGObj* pObject = Block().m_pObject;
+    double dID = ArgNum(1);
+    CBasicQuest* pQuest = FindQuestByID((DWORD)(__int64)dID, (CBasicQuest*)pObject);  // GS-3670
+    pQuest->CallSlot70((DWORD)(DWORD_PTR)pObject, (DWORD)(DWORD_PTR)pPlayer);
+    return 0;
+}
+
+// sub_86DF70 "LuaGetWorldID": the game world ID of the player (a WORD). 1 result.
+int LuaGetWorldID(lua_State* L)
+{
+    GOBJ_POSITION pos;
+    WORD wWorld = Block().m_pPlayer->GetWorldID(&pos)->wGameWorldID;
+    g_QuestScriptState.PushNumber((double)wWorld);
+    return 1;
+}
+
+// sub_86DFC0 "LuaGetInsDungeon": the quest data of the script data's quest ID (+0x758, not
+// checked for NULL) gets, while +0A and +0C are both 0, the player object's address (high WORD
+// at +0A, low WORD at +0C; GS-3790) and is saved. 0 results.
+int LuaGetInsDungeon(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    DWORD dwQuestID = g_pQuestScriptData->m_dw758;
+    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, dwQuestID);
+    if (!pData->m_w0A && !pData->m_w0C)
+    {
+        // BUG(GS-3790): the pointer of the player object is stored in the saved quest data.
+        DWORD dwPlayer = (DWORD)(DWORD_PTR)pPlayer;
+        pData->m_w0A = (WORD)(dwPlayer >> 16);
+        pData->m_w0C = (WORD)dwPlayer;
+        pPlayer->SaveQuestNow(dwQuestID);
+    }
+    return 0;
+}
+
+// sub_86E010 "LuaGetTeleportState". 1 result.
+int LuaGetTeleportState(lua_State* L)
+{
+    BYTE byState = Block().m_pPlayer->GetTeleportState();
+    g_QuestScriptState.PushNumber((double)byState);
+    return 1;
+}
+
+// sub_86E060 "LuaCheckQuestAchieveCondition" (quest ID): slot 59 (HasReward) of the quest for
+// the player (sub_928780). 1 result.
+int LuaCheckQuestAchieveCondition(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    double dID = ArgNum(1);
+    CBasicQuest* pQuest = FindQuestByID((DWORD)(int)dID, (CBasicQuest*)pPlayer);  // GS-3670
+    int nResult = pQuest->CallSlot59((DWORD)(DWORD_PTR)pPlayer);
+    g_QuestScriptState.PushNumber((double)nResult);
+    return 1;
+}
+
+// sub_86E120 "LuaSetAbortQuest" (+C, m_bStarted, the mission mask, the reward key): the quest
+// data of the script data's quest ID (+0x758, not checked) gets the four values (BYTEs, +C a
+// WORD) and is saved; then slot 63 (DropQuest with 0; sub_928790) and, ready, the spots without
+// an NPC and a counted start given back. 0 results.
+int LuaSetAbortQuest(lua_State* L)
+{
+    int nW0C = ArgInt(1);
+    int nStarted = ArgInt(2);
+    int nMask = ArgInt(3);
+    int nKey = ArgInt(4);
+    IGObj* pPlayer = Block().m_pPlayer;
+    DWORD dwQuestID = g_pQuestScriptData->m_dw758;
+    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, dwQuestID);
+    pData->m_byMissionMask = (BYTE)nMask;
+    pData->m_byRewardKey = (BYTE)nKey;
+    pData->m_w0C = (WORD)nW0C;
+    pData->m_bStarted = (BYTE)nStarted;
+    pPlayer->SaveQuestNow(dwQuestID);
+    CBasicQuest* pQuest = FindQuestByID(dwQuestID, (CBasicQuest*)(DWORD_PTR)nKey);  // GS-3670
+    pQuest->CallSlot63((DWORD)(DWORD_PTR)pPlayer);
+    if (pQuest->Get300())
+    {
+        pQuest->CallSlot70(0, (DWORD)(DWORD_PTR)pPlayer);
+        sQuestCondition* pCond = pQuest->Get308();
+        if (pCond->m_nRepeatMax > 0 && pCond->m_nRepeatLeft < pCond->m_nRepeatMax)
+            ++pCond->m_nRepeatLeft;
+    }
+    return 0;
+}
+
+// sub_86E2A0 "LuaGetQuestStatus" (quest ID): the ID becomes the block's quest ID; the status.
+// 1 result.
+int LuaGetQuestStatus(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    int nID = ArgInt(1);
+    Block().m_dwQuestID = (DWORD)nID;
+    BYTE byStatus = pPlayer->GetQuestStatus((DWORD)nID);
+    g_QuestScriptState.PushNumber((double)byStatus);
+    return 1;
+}
+
+// sub_86E310 "LuaQuestStart" (quest ID): slot 61 (StartQuest) of the quest for the player
+// (sub_927A30). BUG(GS-3670): without the quest the player itself is used as the quest (its
+// slot 61 runs with the player as the argument). 0 results.
+int LuaQuestStart(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    double dID = ArgNum(1);
+    CBasicQuest* pQuest = FindQuestByID((DWORD)(__int64)dID, (CBasicQuest*)pPlayer);
+    pQuest->CallSlot61(pPlayer);
+    return 0;
+}
+
+// sub_86E3E0 "LuaInQuireSameItem" (four values): IGObj::InquireSameItem with them and 1. 1
+// result.
+int LuaInQuireSameItem(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    int n1 = ArgInt(1);
+    const char* pszCodeName = ArgStr(2);
+    int n3 = ArgInt(3);
+    double d4 = ArgNum(4);
+    int nResult = pPlayer->InquireSameItem((DWORD)n1, (DWORD)(DWORD_PTR)pszCodeName, (DWORD)n3,
+                                           (DWORD)(int)d4, 1);
+    g_QuestScriptState.PushNumber((double)nResult);
+    return 1;
+}
+
+// sub_86E4A0 "LuaEventRegister": a COnSetupQuest added to event 17 of the global handlers
+// (sub_63E5A0 without a list). 0 results.
+int LuaEventRegister(lua_State* L)
+{
+    g_pGlobalEventHandlers->AddBeforeHandler(17, new COnSetupQuest, NULL);
+    return 0;
+}
+
+// sub_86EC70 "LuaQuestTimeSet" (quest ID, divisor): with m_bStarted 2 (the quest data is not
+// checked) the time limit of the seconds left (m_byRemainTime / divisor, % divisor). 0 results.
+int LuaQuestTimeSet(lua_State* L)
+{
+    DWORD dwQuestID = ArgI64(1);
+    int nDivisor = ArgInt(2);
+    IGObj* pPlayer = Block().m_pPlayer;
+    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, dwQuestID);
+    if (pData->m_bStarted == 2)
+        pPlayer->UpdateQuestTimeLimit(dwQuestID, (DWORD)(pData->m_byRemainTime / nDivisor),
+                                      (DWORD)(pData->m_byRemainTime % nDivisor), 0);
+    return 0;
+}
+
+// sub_86ED20 "LuaIndeonUpdateInitializeData": the seven arguments are read, nothing else. 0
+// results.
+int LuaIndeonUpdateInitializeData(lua_State* L)
+{
+    ArgNum(1);
+    for (int i = 2; i <= 7; ++i)
+        ArgStr(i);
+    return 0;
+}
+
+// sub_86EDA0 "LuaGetQuestStep" / "LuaGetElapsedTime" / "LuaGetNextSpawnObjTime" /
+// "LuaGetNextEventTime" / "LuaGetLastTime" (name): the low DWORD of the player's world layer
+// data of the name (fild: signed). 1 result.
+int LuaGetQuestStep(lua_State* L)
+{
+    const char* pszName = ArgStr(1);
+    const __int64* pValue = Block().m_pPlayer->GetWorldLayerData(pszName);
+    g_QuestScriptState.PushNumber((double)*(const int*)pValue);
+    return 1;
+}
+
+// sub_86EE00 "LuaGetTickCount": Quest::CGameServer slot 10 (unsigned). 1 result.
+int LuaGetTickCount(lua_State* L)
+{
+    DWORD dwTick = g_pEventGameServer->GetTick();
+    g_QuestScriptState.PushNumber((double)dwTick);
+    return 1;
+}
+
+// sub_86EE50 "LuaSetEventNextTime" / "LuaSetNextSpawnObjTime" / "LuaSetLastTime" /
+// "LuaSetElapsedTime" (value, name): the low DWORD of the world layer data of the name set
+// (the 64-bit store's low half; the high DWORD is kept), then slot 151 with it. 0 results.
+int LuaSetEventNextTime(lua_State* L)
+{
+    DWORD dwValue = ArgI64(1);
+    const char* pszName = ArgStr(2);
+    IGObj* pPlayer = Block().m_pPlayer;
+    __int64* pValue = pPlayer->GetWorldLayerData(pszName);
+    *(DWORD*)pValue = dwValue;
+    pPlayer->SetWorldLayerData(pszName, pValue);
+    return 0;
+}
+
+// sub_86EEE0 "LuaSetQuestStep" (value, name): as LuaSetEventNextTime with the value truncated
+// to an int. 0 results.
+int LuaSetQuestStep(lua_State* L)
+{
+    int nValue = ArgInt(1);
+    const char* pszName = ArgStr(2);
+    IGObj* pPlayer = Block().m_pPlayer;
+    __int64* pValue = pPlayer->GetWorldLayerData(pszName);
+    *(int*)pValue = nValue;
+    pPlayer->SetWorldLayerData(pszName, pValue);
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
 // C126: the quest script functions of 0x86F450 .. 0x870530, the reset of the script data, the
 // registration sub_8706B0, COnDead and the reward block constructor sub_869410.
 
@@ -1124,6 +1445,30 @@ int COnDead::Handle(CGameEventArg* pArg)
     Block().m_pPlayer = (IGObj*)(DWORD_PTR)dwPlayer;
     Block().m_pObject = (IGObj*)(DWORD_PTR)dwObject;
     FindQuestByID(346, NULL);
+    if (!g_QuestScriptState.DoString(szText))
+        BSAssertFail();
+    return 0;
+}
+
+// COnSetupQuest::vf01 (0x8699A0; C129). The text buffer is 260 bytes; StringCchPrintfA gets
+// 0x100. The binary reads the world ID into the object's local (its value is already copied).
+int COnSetupQuest::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObject = 0;
+    DWORD dwQuestID = 0;
+    pArg->Read(&dwObject, 4);
+    pArg->Read(&dwQuestID, 4);
+    if (dwQuestID != 346)
+        return 2;
+    const char* pszName = g_pEventGameServer->GetQuestName(346);
+    IGObj* pObject = (IGObj*)(DWORD_PTR)dwObject;
+    GOBJ_POSITION pos;
+    WORD wWorld = pObject->GetWorldID(&pos)->wGameWorldID;
+    char szText[260];
+    StringCchPrintfA(szText, 0x100, "HandlerSetupQuest_%s(%d)", pszName, wWorld);
+    FindQuestByID(346, NULL);
+    Block().m_dwQuestID = 346;
+    Block().m_pPlayer = pObject;
     if (!g_QuestScriptState.DoString(szText))
         BSAssertFail();
     return 0;

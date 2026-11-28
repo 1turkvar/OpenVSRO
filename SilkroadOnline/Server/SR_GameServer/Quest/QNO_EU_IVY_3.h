@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include "SR_GameServer/Quest/BasicQuest.h"
 #include "SR_GameServer/Quest/QuestTemplates.h"
 
@@ -11,7 +13,28 @@ BASIC_QUEST_CLASS(CQNO_EU_IVY_2)
 // The global object (0xD44F60; dynamic initializer sub_8BABE0, template Q001).
 extern CQNO_EU_IVY_2 g_QNO_EU_IVY_2;
 
-BASIC_QUEST_CLASS(CQNO_EU_IVY_3)
+// The quest QNO_EU_IVY_3 (C127): after QNO_EU_IVY_1 (level 20, party level 30) at NPC_EU_GENERAL;
+// a party instance quest (INS_QNO_EU_IVY_3, 21 minutes). Five gather missions (kind 1): the
+// item ITEM_QNO_EU_IVY_3_08 of MOB_QT_01_IVY and _02 .. _05 of MOB_QT_01_SOLDIER_CLON,
+// MOB_QT_03_PUNISHER_CLON, MOB_QT_01_PUNISHER (100 %) and MOB_AM_PUNISHER (5 %), then 5 x _01
+// at the NPC (kind 4). Raising _01 near one of three places spawns the monster of the place
+// (an OnTimer and an OnDeadForEventMonster handler at it); _05 turns _02 .. _04 into _06;
+// raising _06 near the gate (party leader) creates the instance world.
+BASIC_QUEST_CLASS_BEGIN(CQNO_EU_IVY_3)
+    // 1 (vf01 0x8BEF10; player, item): the raise of _01 / _05 / _06.
+    virtual int CheckRaise(DWORD dwPlayer, DWORD dwItem);                   // 1
+    // 22 (vf22 0x8BE530): the talk of NPC_EU_GENERAL.
+    virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 24 (vf24 0x8BE2B0): the first gather mission that counts the kill; MOB_QT_01_IVY turns
+    // _01 / _06 into _08.
+    virtual int OnEvent04(IGObj* pPlayer, int nEvent, int nKind, IGObj* pMob); // 24
+    // 26 (vf26 0x8BE090): the gather missions of MOB_AM_PUNISHER only.
+    virtual int OnEvent06(IGObj* pMob, int nEvent, int nKind, IGObj* pPlayer); // 26
+    // 29 (vf29 0x8BEC10): _06 removed, then CBasicQuest::OnEvent08.
+    virtual int OnEvent08(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 29
+    // 103 (vf103 0x8BEC40, group Q042): QuestScript::CreatePartyInstance.
+    virtual BOOL CreateInstance(IGObj* pLeader);                            // 103
+BASIC_QUEST_CLASS_END()
 
 // The global object (0xD454D8; dynamic initializer sub_8BDB30, template Q001).
 extern CQNO_EU_IVY_3 g_QNO_EU_IVY_3;
@@ -27,4 +50,20 @@ QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC8271C the quest ID of QNO_EU_IVY_3 (0 until a handler of the quest looks it up).
 // QNO_EU_IVY_3::OnLeaveWorld (vftable 0xb3466c): slot 1 0x8BD160.
 QUEST_EVENT_HANDLER_1(OnLeaveWorld, CEVENTHandler*, m_pTimer)            // +24 the timer handler
+// QNO_EU_IVY_3::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; its constructor
+// and slot 1 come with chunk 137).
+QUEST_EVENT_HANDLER(OnSetupQuest)
+// QNO_EU_IVY_3::OnTimer (new'd with 0x24 bytes by CheckRaise: kind 1, event 20 of the spawned
+// monster, fires once after 300000 ms; Provided by chunk 137: its constructor and slot 1).
+QUEST_EVENT_HANDLER(OnTimer)
+// QNO_EU_IVY_3::OnDeadForEventMonster (0x40 bytes; constructor 0x8BF7F0, chunk 137: kind 0,
+// event 2 of the spawned monster; its slot 1 comes with chunk 137).
+class OnDeadForEventMonster : public CEVENTHandler
+{
+public:
+    virtual int Handle(CGameEventArg* pArg);
+
+    std::string m_strItem;      // +24 the item code name of the place (_04 / _03 / _02)
+};
+C_ASSERT(sizeof(OnDeadForEventMonster) == 0x40);
 }  // namespace QNO_EU_IVY_3

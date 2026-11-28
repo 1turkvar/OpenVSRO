@@ -131,6 +131,18 @@ int CBasicQuest::CallSlot70(DWORD dwFirst, DWORD dwSecond)
     return UpdateSpots((IGObj*)(DWORD_PTR)dwSecond, (IGObj*)(DWORD_PTR)dwFirst);
 }
 
+// sub_927A30 (C129)
+int CBasicQuest::CallSlot61(IGObj* pPlayer)
+{
+    return StartQuest(pPlayer);
+}
+
+// sub_9286B0 (C129)
+int CBasicQuest::CallSlot65(DWORD dwNPC, IGObj* pPlayer)
+{
+    return PayQuest(pPlayer, (IGObj*)(DWORD_PTR)dwNPC, 1);
+}
+
 // sub_928780
 int CBasicQuest::CallSlot59(DWORD dwValue)
 {

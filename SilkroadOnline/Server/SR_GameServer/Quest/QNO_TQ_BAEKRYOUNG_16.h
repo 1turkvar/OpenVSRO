@@ -36,7 +36,29 @@ BASIC_QUEST_CLASS(CQNO_TQ_BAEKRYOUNG_16)
 // The global object (0xD560D0; dynamic initializer sub_8EB940, template Q001).
 extern CQNO_TQ_BAEKRYOUNG_16 g_QNO_TQ_BAEKRYOUNG_16;
 
-BASIC_QUEST_CLASS(CQNO_TQ_BAEKRYOUNG_17)
+// The quest QNO_TQ_BAEKRYOUNG_17 (C128): after QNO_TQ_BAEKRYOUNG_16 (level 90, party level 100)
+// at NPC_CH_MOONSHADOW; a party instance quest over three instance worlds
+// (INS_QNO_TQ_BAEKRYEONG_17_1 .. 3, g_aBaekryoung17WorldLayer; 23 minutes). One kill of
+// MOB_QT_TQ_WHITESNAKE (kind 2) turns ITEM_QNO_TQ_BAEKRYEONG_17_01 into _02; the pay gives exp
+// and a ring with two magic options (slot 105).
+BASIC_QUEST_CLASS_BEGIN(CQNO_TQ_BAEKRYOUNG_17)
+    // 22 (vf22 0x8EFE00): the talk of NPC_CH_MOONSHADOW.
+    virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 24 (vf24 0x8EFBD0): the kill mission; _01 turns into _02.
+    virtual int OnEvent04(IGObj* pPlayer, int nEvent, int nKind, IGObj* pMob); // 24
+    // 29 (vf29 0x8F0AF0): the quest dropped (m_bStarted 1, as the binary).
+    virtual int OnEvent08(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 29
+    // 103 (vf103 0x8F0680): QuestScript::CreatePartyInstance with world 0 of the table.
+    virtual BOOL CreateInstance(IGObj* pLeader);                            // 103
+    // 104 (vf104 0x8F0970, group Q081): QuestScript::LeaderRaiseInstance.
+    virtual int EnterInstance(IGObj* pPlayer);                              // 104
+    // 105 (vf105 0x8F0B90): GiveRing.
+    virtual int PayRing(IGObj* pPlayer);                                    // 105
+
+    // sub_8F0BA0 (player in esi): the ring of the player's country with MATTR_LUCK and
+    // MATTR_ATHANASIA (value 3, set). 1 when it was added.
+    static int GiveRing(IGObj* pPlayer);
+BASIC_QUEST_CLASS_END()
 
 // The global object (0xD56648; dynamic initializer sub_8EF710, template Q001).
 extern CQNO_TQ_BAEKRYOUNG_17 g_QNO_TQ_BAEKRYOUNG_17;
@@ -103,4 +125,7 @@ namespace QNO_TQ_BAEKRYOUNG_17
 {
 // QNO_TQ_BAEKRYOUNG_17::OnAfterActivated (vftable 0xb39c44): slot 1 0x8EC8D0.
 QUEST_EVENT_HANDLER(OnAfterActivated)
+// QNO_TQ_BAEKRYOUNG_17::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; slot 1 0x8EF420
+// comes with chunk 139).
+QUEST_EVENT_HANDLER(OnSetupQuest)
 }  // namespace QNO_TQ_BAEKRYOUNG_17

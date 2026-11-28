@@ -409,13 +409,18 @@ inline int CanPaySlotReward(CBasicQuest* pQuest, IGObj* pPlayer, int nExtraItems
 // after the world test and a member without one is added unmarked. Then
 // Quest::CGameServer::CreateInstanceWorld (its result is not read): 1. pszItem2 (C127,
 // CQNO_TQ_STONEBOARD_4): a member without an earlier run needs both items.
+//
+// C128 (CQNO_TQ_BAEKRYOUNG_17::vf103): pWorld (default NULL: m_570) gives the world / layer of
+// the request; bSaveTelPos marks each added member with SaveCurPosAsLastTelPosition (slot 153)
+// after AddListValue.
 inline BOOL CreatePartyInstance(CBasicQuest* pQuest, IGObj* pLeader, DWORD dwDuration,
                                 const char* pszFullText, const char* pszItem, BOOL bDataFirst,
-                                const char* pszItem2 = NULL)
+                                const char* pszItem2 = NULL,
+                                const sQuestWorldLayer* pWorld = NULL, BOOL bSaveTelPos = FALSE)
 {
     GAMEWORLD_CREATE_REQUEST request;
-    request.wWorldID = pQuest->m_570.wValue;
-    request.wLayer = pQuest->m_570.wSet;
+    request.wWorldID = pWorld ? pWorld->wWorldID : pQuest->m_570.wValue;
+    request.wLayer = pWorld ? pWorld->wLayer : pQuest->m_570.wSet;
     request.Param.m_dw0 = pLeader->GetJID();
     request.Param.m_b4 = 6;
     request.Param.m_dw8 = 0;
@@ -474,6 +479,8 @@ inline BOOL CreatePartyInstance(CBasicQuest* pQuest, IGObj* pLeader, DWORD dwDur
         }
         request.Param.m_vecParam.push_back(*it);
         pQuest->AddListValue(dwParty, *it);
+        if (bSaveTelPos)
+            pMember->SaveCurPosAsLastTelPosition();
     }
     g_pEventGameServer->CreateInstanceWorld((const DWORD*)&request);
     return 1;
@@ -713,6 +720,213 @@ inline int SaveThenEvent05(CBasicQuest* pQuest, IGObj* pObj, int nEvent, int nKi
     if (pPlayer->GetQuestData(pQuest->m_dwID))
         pPlayer->SaveQuestNow(pQuest->m_dwID);
     return pQuest->CBasicQuest::OnEvent05(pObj, nEvent, nKind, pPlayer);
+}
+
+// sub_902360 (C128; slot 104 of CQNO_CH_HWAN_1_1 / 1_5 / 2_1 / 2_5, CQNO_EU_HWAN_1_1 / 1_5, one
+// body by identical code folding; the slots forward here): a player with quest data, the quest
+// running, not teleporting and in the default world (1) starts the instance (the quest's slot
+// 103, its result not read). Always 0.
+template <class TQuest>
+inline int RaiseInstance(TQuest* pQuest, IGObj* pPlayer)
+{
+    if (!pPlayer->GetQuestData(pQuest->m_dwID) || !IsInProgress(pPlayer, pQuest->m_dwID) ||
+        pPlayer->GetTeleportState())
+        return 0;
+    GOBJ_POSITION pos;
+    if (pPlayer->GetWorldID(&pos)->wGameWorldID == 1)
+        pQuest->CreateInstance(pPlayer);
+    return 0;
+}
+
+// Group Q081 (C128; slot 104 of CQNO_TQ_BAEKRYOUNG_17 / CQNO_TQ_GENERALORDER_4, one copy per
+// quest): as RaiseInstance, then in a shared party (slot 94; else pszNoParty) only the party
+// leader (the party DWORD +0x0D against the JID; else pszNotLeader) starts the instance (slot
+// 103). Always 0.
+template <class TQuest>
+inline int LeaderRaiseInstance(TQuest* pQuest, IGObj* pPlayer, const char* pszNotLeader,
+                               const char* pszNoParty)
+{
+    if (!pPlayer->GetQuestData(pQuest->m_dwID) || !IsInProgress(pPlayer, pQuest->m_dwID) ||
+        pPlayer->GetTeleportState())
+        return 0;
+    GOBJ_POSITION pos;
+    if (pPlayer->GetWorldID(&pos)->wGameWorldID != 1)
+        return 0;
+    if (!pQuest->IsInSharedParty(pPlayer))
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszNoParty, 1, 0);
+        return 0;
+    }
+    GOBJ_PARTY_INFO info;
+    if (pPlayer->GetPartyInfo((DWORD)(DWORD_PTR)&info))
+    {
+        if (*(const DWORD*)info.ab0D != pPlayer->GetJID())
+        {
+            pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszNotLeader, 1, 0);
+            return 0;
+        }
+        pQuest->CreateInstance(pPlayer);
+    }
+    return 0;
+}
+
+// Group Q026 (C128; slot 103 of CQNO_CH_HWAN_1_1 / 2_1, CQNO_EU_HWAN_1_1 / 2_1, one copy per
+// quest): the request for the quest's world (m_570) with the player's JID and the fixed
+// parameters (kind 6, 0, 2, 1, dwDuration ms, 60000 ms empty time, 26). A player whose start
+// state is 5 or whose job state (slot 71) is not 4 gets pszText: 0 (a start state other than
+// 5 does not stop it). Else Quest::CGameServer::CreateInstanceWorld (its result not read): 1.
+// The binary returns a char.
+inline BOOL CreateJobInstance(CBasicQuest* pQuest, IGObj* pPlayer, DWORD dwDuration,
+                              const char* pszText)
+{
+    GAMEWORLD_CREATE_REQUEST request;
+    request.wWorldID = pQuest->m_570.wValue;
+    request.wLayer = pQuest->m_570.wSet;
+    request.Param.m_dw0 = pPlayer->GetJID();
+    request.Param.m_b4 = 6;
+    request.Param.m_dw8 = 0;
+    request.Param.m_b12 = 2;
+    request.Param.m_b13 = 1;
+    request.Param.m_dwDuration = dwDuration;
+    request.Param.m_dwEmptyRemainTime = 60000;
+    request.Param.m_b24 = 26;
+    int nState = pQuest->GetStartState(pPlayer, 1);
+    BYTE byJob = pPlayer->GetJobState();
+    if (nState == 5 || byJob != 4)
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszText, 1, 0);
+        return 0;
+    }
+    g_pEventGameServer->CreateInstanceWorld((const DWORD*)&request);
+    return 1;
+}
+
+// Group Q104 (C128; slot 22 of CQNO_CH_HWAN_2_1 / CQNO_EU_HWAN_2_1, one copy per quest; from the
+// asm): the talk of the single NPC (handler 0). Kind 0: status 4 the progress page 1; running
+// with a reward the reward window at once (page 3; no pay step, no CanPayQuest), else the
+// "cannot" text with the answer pszCannotAnswer (page 0); status 2 the reward window. Kind 1:
+// the spots. Kind 2, status 4: page 1 accepts (the answer 5) with a free slot (else the fail
+// text): nCount x pszItem given (a failed AddItem_EXT is logged and ends), the quest started
+// and the accept text; page 2 closes. Kind 2 otherwise: page 0 (page 2 after) with the answer 5
+// closes, marks the teleport position and enters the instance (the quest's slot 104), page 2
+// only closes the menu (no spots), page 3 pays (slot 65 with 1); then the menu is closed, the
+// COMMON_END text after a pay (m_dw48C) and the spots. The binary returns void: eax is the last
+// call's result here (the status / kind / page values the binary leaves otherwise).
+template <class TQuest>
+inline int HwanItemTalk(TQuest* pQuest, IGObj* pNPC, int nKind, IGObj* pPlayer,
+                        const char* pszItem, int nCount, const char* pszCannotAnswer)
+{
+    if (!pQuest->m_bReady)
+        return 0;
+    DWORD dwID = pQuest->m_dwID;
+    sQuestMenuContext* pMenu = GetMenuContext(pPlayer);
+    pPlayer->GetQuestData(dwID);
+    DWORD dwHandler = pQuest->m_adwNPCHandler01[0];
+    if (nKind == 0)
+    {
+        if (pPlayer->GetQuestStatus(dwID) == 4)
+        {
+            pMenu->m_dwPage = 1;
+            return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkProgress, &pQuest->m_apszAnswer[1], 2,
+                            dwHandler);
+        }
+        if (IsInProgress(pPlayer, dwID))
+        {
+            if (pQuest->HasReward(pPlayer))
+            {
+                pMenu->m_dwPage = 3;
+                return pPlayer->ShowRewardWindow(dwID, 4, (DWORD)(DWORD_PTR)pQuest->m_pszTalkReward,
+                                                 dwHandler);
+            }
+            pMenu->m_dwPage = 0;
+            const char* pszAnswer = pszCannotAnswer;
+            return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkCannot, &pszAnswer, 1, dwHandler);
+        }
+        BYTE byStatus = pPlayer->GetQuestStatus(dwID);
+        if (byStatus != 2)
+            return byStatus;
+        pMenu->m_dwPage = 3;
+        return pPlayer->ShowRewardWindow(dwID, 4, (DWORD)(DWORD_PTR)pQuest->m_pszTalkReward,
+                                         dwHandler);
+    }
+    if (nKind == 1)
+        return pQuest->UpdateSpots(pPlayer, pNPC);
+    if (nKind != 2)
+        return nKind - 2;
+    if (pPlayer->GetQuestStatus(dwID) == 4)
+    {
+        if (pMenu->m_dwPage != 1)
+        {
+            if (pMenu->m_dwPage != 2)
+                return (int)pMenu->m_dwPage - 2;
+            pPlayer->TerminateMenu();
+            return pQuest->UpdateSpots(pPlayer, pNPC);
+        }
+        DWORD dwResponse = pMenu->m_dwResponse;
+        pMenu->m_dwPage = 2;
+        if (dwResponse != 5)
+            return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkNoReward, &pQuest->m_apszAnswer[0], 1,
+                            dwHandler);
+        DWORD dwResult = 0;     // the free slot count, then the AddItem_EXT result
+        if (!(BYTE)pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult))
+            return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkFail, &pQuest->m_apszAnswer[0], 1,
+                            dwHandler);
+        pPlayer->AddItem_EXT(0, pszItem, nCount, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+        if ((WORD)dwResult != 1)
+            return g_pEventGameServer->Log(0x2000000, "Failed to add item to player [JID: %d]",
+                                           pPlayer->GetJID());
+        int nResult = pPlayer->PrepareQuestData(dwID, 0, 0);
+        if (nResult != 1)
+            return nResult;
+        pQuest->StartQuest(pPlayer);
+        return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkAccept, &pQuest->m_apszAnswer[0], 1,
+                        dwHandler);
+    }
+    BOOL bPaid = FALSE;
+    switch (pMenu->m_dwPage)
+    {
+    case 0:
+    {
+        DWORD dwResponse = pMenu->m_dwResponse;
+        pMenu->m_dwPage = 2;
+        pPlayer->TerminateMenu();
+        if (dwResponse == 5)
+        {
+            pPlayer->SaveCurPosAsLastTelPosition();
+            pQuest->EnterInstance(pPlayer);
+        }
+        break;
+    }
+    case 2:
+        pPlayer->TerminateMenu();
+        return 0;   // the binary's eax: TerminateMenu's (void)
+    case 3:
+    {
+        sBasicQuestData* pPayData = GetQuestData<sBasicQuestData>(pPlayer, dwID);
+        if (!pPayData)
+        {
+            // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
+            g_pEventGameServer->Log(0x2000000,
+                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    pQuest->m_strCodeName.c_str(), dwID, pPlayer->GetCharName());
+            break;
+        }
+        pPayData->m_byPayStep = 1;
+        pPlayer->SaveQuestNow(dwID);
+        if (pQuest->PayQuest(pPlayer, pNPC, 1))
+            bPaid = TRUE;
+        else
+            g_pEventGameServer->Log(0x2000000, "fail pay quest : %s[%d] -> %s",
+                                    pQuest->m_strCodeName.c_str(), dwID, pPlayer->GetCharName());
+        break;
+    }
+    default:
+        break;
+    }
+    pPlayer->TerminateMenu();
+    if (bPaid && pQuest->m_dw48C)
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_COMMON_END", 1, 0);
+    return pQuest->UpdateSpots(pPlayer, pNPC);
 }
 
 }  // namespace QuestScript
