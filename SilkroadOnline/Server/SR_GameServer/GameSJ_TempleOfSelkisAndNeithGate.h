@@ -371,7 +371,9 @@ C_ASSERT(sizeof(CGameSJ_TempleOfHaroerisGate) == 0x88);
 class CGameSJ_Roc : public IGame_ScheduleJob
 {
 public:
-    CGameSJ_Roc();                                                              // 0x675300 (chunk 110)
+    // CGameSJ_Roc::ctor (0x675300, __stdcall): the base, the vftable, the define
+    // SCHEDULE_DEF_MEET_ROC.
+    CGameSJ_Roc();                                                              // 0x675300
 
     // CGameSJ_Roc::vf02 (0x675390): a new job (operator new 0x74), kept in m_pInstance (NULL
     // when new fails). Returns it.
@@ -392,7 +394,10 @@ public:
     // schedule log; TRUE.
     virtual BOOL OnBegin();                                                     // 5
     virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
-    virtual void OnEnd(CDateTime& now);                                         // 7 (0x679170, chunk 110)
+    // CGameSJ_Roc::vf07 (0x679170): the Roc top world closes with the layer m_wLayer
+    // (CManager_D6A9F8::Close; g_pRocTopManager asserted), then the end log line and the
+    // schedule log.
+    virtual void OnEnd(CDateTime& now);                                         // 7
     // CGameSJ_Roc::vf08 (0x6792D0): the WORD m_wLayer of the message (CMsg::Read, which pops
     // it from the end when the message reads backwards); without a message the log
     // "ScheduleJob : Msg is NULL - Start(State) %s(Define)" with the define of the info.

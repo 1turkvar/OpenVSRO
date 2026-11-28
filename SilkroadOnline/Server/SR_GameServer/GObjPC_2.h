@@ -47,9 +47,7 @@ class CGameWorldMgr;
 class CGObjPC;
 class CSiegeFortress;
 
-// GS96: sub_667700 (world / layer in eax, manager in ecx): the arena world check of slot 396 /
-// CGObjPC slot 411 (sub_6676C0 BattleArenaManager_HasWorld is the one of slot 410).
-BOOL BattleArenaManager_Sub667700(CBattleArenaManager* pMgr, const DWORD* pdwWorldLayer);
+// sub_667700 is CBattleArenaManager::IsArenaInPlay (BattleArenaInfoFlag.h, chunk 110).
 // sub_64A6F0: CFlagWorldManager::GetState (FlagWorld.h).
 // sub_60E4D0: PC_TRIJOB_BLOCK::GetSafeTradeStatus (GObjPC.h).
 // GS77: sub_5F89E0 (manager in esi, the world pushed): a siege world allows the attack of the

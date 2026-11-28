@@ -13,6 +13,8 @@
 #include "SR_GameServer/GameServerExtern.h"     // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GItemExpendable.h"      // CGItemExpendable::Use*
 #include "SR_GameServer/GObjPC.h"
+#include "BSLib/Util/TimeSpan.h"            // CDateTime, CTimeSpan
+#include "SR_GameServer/AsyncQuery.h"       // AQ_BrutalQuery::Post
 
 // 0x653890: the derived constructors call it with the work in eax.
 CCompositeItemWork::CCompositeItemWork()
@@ -97,6 +99,140 @@ int CUsedObjectLimit::GetRemainSeconds()
     return CTimedJob::GetRemainSeconds(pRecord->GetData4(), nNow);
 }
 
+// sub_653A40. The period count is an unsigned division truncated to a BYTE.
+void CUsedObjectLimit::RenewPeriod(int nRemainSeconds)
+{
+    if (nRemainSeconds > 0)
+    {
+        BSAssertFail();
+        return;
+    }
+    ITimedJobCommonData* pRecord = WorkRecord(m_pJob);
+    BYTE byPeriods = (BYTE)((DWORD)-nRemainSeconds / (DWORD)pRecord->GetData3());
+    CDateTime dtEnd((__time32_t)pRecord->GetData4());
+    CTimeSpan span((LONG)((byPeriods + 1) * pRecord->GetData3()));
+    pRecord->SetData4((int)(dtEnd + span).GetTime());
+    WORD wMax = (WORD)pRecord->GetData5();
+    pRecord->SetData5((int)(wMax | ((DWORD)wMax << 16)));
+    ITimedJobCommonData* pLogRecord = WorkRecord(m_pJob);
+    int nData2 = pLogRecord->GetData2();
+    int nData1 = pLogRecord->GetData1();
+    int nJobID = pLogRecord->GetJobID();
+    LogUse(2, (BYTE)GetRemainCount(), nJobID, nData1, nData2, pRecord);
+}
+
+// CUsedObjectLimit::vf01
+int CUsedObjectLimit::Slot01()
+{
+    ITimedJobCommonData* pRecord = WorkRecord(m_pJob);
+    int nRemain = GetRemainSeconds();
+    if (nRemain <= 0)
+    {
+        RenewPeriod(nRemain);
+        nRemain = 0;                // the binary: RenewPeriod's leftover
+    }
+    if (!m_dw0C)
+        return nRemain;
+    CMsg* pMsg = AllocMsg(m_awOpcode[0]);
+    if (pMsg)
+    {
+        BYTE byRemain = (BYTE)GetRemainCount();
+        int nData2 = WorkRecord(m_pJob)->GetData2();
+        int nNow = (int)time(NULL);
+        int nLeft = CTimedJob::GetRemainSeconds(pRecord->GetTimeToKeep(), nNow);
+        int nJobID = WorkRecord(m_pJob)->GetJobID();
+        pMsg->WriteBytes(&nJobID, 4);
+        pMsg->WriteBytes(&nLeft, 4);
+        pMsg->WriteBytes(&nData2, 4);
+        pMsg->WriteBytes(&byRemain, 1);
+    }
+    SendMsg(pMsg);                                          // BUG(GS-3392)
+    return 0;
+}
+
+// CUsedObjectLimit::vf02. x87: m_f04 <= m_fValue (fcompp, a NaN fails), then m_fValue - m_f04.
+void CUsedObjectLimit::AddValue(float fValue)
+{
+    CCompositeItemWork::AddValue(fValue);
+    ITimedJobCommonData* pRecord = WorkRecord(m_pJob);
+    int nNow = (int)time(NULL);
+    int nRemain = CTimedJob::GetRemainSeconds(pRecord->GetData4(), nNow);
+    if (nRemain <= 0)
+    {
+        RenewPeriod(nRemain);
+        std::string strQuery;
+        m_pJob->BuildSaveQuery(&strQuery);
+        AQ_BrutalQuery::Post(strQuery.c_str());
+        if (m_dw0C)
+        {
+            CMsg* pMsg = AllocMsg(m_awOpcode[3]);
+            if (pMsg)
+            {
+                int nData2 = WorkRecord(m_pJob)->GetData2();
+                int nJobID = WorkRecord(m_pJob)->GetJobID();
+                pMsg->WriteBytes(&nJobID, 4);
+                pMsg->WriteBytes(&nData2, 4);
+            }
+            SendMsg(pMsg);                                  // BUG(GS-3392)
+        }
+    }
+    if (m_f04 <= m_fValue)
+    {
+        BOOL bNotify = m_dw0C != 0;
+        m_fValue = m_fValue - m_f04;
+        ITimedJobCommonData* pNowRecord = WorkRecord(m_pJob);
+        if (bNotify)
+        {
+            CMsg* pMsg = AllocMsg(m_awOpcode[2]);
+            if (pMsg)
+            {
+                BYTE byRemain = (BYTE)GetRemainCount();
+                int nData2 = WorkRecord(m_pJob)->GetData2();
+                int nTime = (int)time(NULL);
+                int nLeft = CTimedJob::GetRemainSeconds(pNowRecord->GetTimeToKeep(), nTime);
+                int nJobID = WorkRecord(m_pJob)->GetJobID();
+                pMsg->WriteBytes(&nJobID, 4);
+                pMsg->WriteBytes(&nLeft, 4);
+                pMsg->WriteBytes(&nData2, 4);
+                pMsg->WriteBytes(&byRemain, 1);
+                SendMsg(pMsg);
+            }
+        }
+    }
+}
+
+// sub_654790 (UsedItemLimit.cpp by the address). The item ID is Data2 of the record (the whole
+// DWORD is pushed).
+WORD CUsedObjectLimit::UseAvatarNotice()
+{
+    WORD wResult = 2;
+    if (!((CGObj*)m_pJob->m_pOwner)->IsPC())
+    {
+        BSAssertFail();
+        return 2;
+    }
+    CGObjPC* pPC = (CGObjPC*)m_pJob->m_pOwner;
+    int nItemID = WorkRecord(m_pJob)->GetData2();
+    const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
+        GetSingleton_CGameReferenceData())->FindRefObj(nItemID);
+    if (!pRef)
+    {
+        BSAssertFail();
+        return 2;
+    }
+    if (RefTypeID_Is(pRef->TypeID, 0, 3, 3, 3, 4))
+    {
+        pPC->SetField21D4((DWORD)WorkRecord(m_pJob)->GetData2());
+        ITimedJobCommonData* pRecord = WorkRecord(m_pJob);
+        wResult = 1;
+        int nData2 = pRecord->GetData2();
+        int nData1 = WorkRecord(m_pJob)->GetData1();
+        int nJobID = WorkRecord(m_pJob)->GetJobID();
+        LogUse(1, 0xFF, nJobID, nData1, nData2, pRecord);
+    }
+    return wResult;
+}
+
 // CUsedObjectLimit::vf03
 void CUsedObjectLimit::Reset()
 {
@@ -144,8 +280,8 @@ CUsedItemLimit::~CUsedItemLimit()
 
 // sub_6538D0. The data DWORD is passed where the log takes the item pointer (the timed job
 // manager's slot 5 signature), the record where it takes the parameter.
-void CUsedItemLimit::LogUse(BYTE byFrom, BYTE byTo, int nJobID, int nData1, int nData2,
-                            ITimedJobCommonData* pRecord)
+void CUsedObjectLimit::LogUse(BYTE byFrom, BYTE byTo, int nJobID, int nData1, int nData2,
+                              ITimedJobCommonData* pRecord)
 {
     if (!((CGObj*)m_pJob->m_pOwner)->IsPC())
     {

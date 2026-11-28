@@ -279,6 +279,23 @@ BOOL CGameSJ_ChinsTomb::OnBeginMsg(CMsg* pMsg, DWORD /*dwArg2*/)
 // ---------------------------------------------------------------------------------------------
 // CGameSJ_Roc (chunk 81; ctor and slot 7 chunk 110)
 
+// CGameSJ_Roc::ctor (chunk 110). m_wLayer is not initialised.
+CGameSJ_Roc::CGameSJ_Roc()
+{
+    SetDefineName(std::string("SCHEDULE_DEF_MEET_ROC", 0x15));
+}
+
+// CGameSJ_Roc::vf07 (chunk 110): the Roc top world closes (CManager_D6A9F8::Close with m_wLayer;
+// g_pRocTopManager asserted), then the end log line and the schedule log. The binary returns 1.
+void CGameSJ_Roc::OnEnd(CDateTime& /*now*/)
+{
+    if (!g_pRocTopManager)
+        BSAssertFail();
+    g_pRocTopManager->Close(m_wLayer);
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGameSJ_Roc is End !");
+    LogScheduleJob(this);
+}
+
 // CGameSJ_Roc::vf02
 NewSchedule::IScheduleJob* CGameSJ_Roc::CreateInstance()
 {

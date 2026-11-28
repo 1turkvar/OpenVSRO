@@ -84,7 +84,7 @@ public:
     virtual int Slot04();                                                   // 4
     // CBuffCharacterStatusForPet::vf05 (0x660360): CTimedJob::BuildPetInsertQuery of the job.
     virtual BOOL BuildInsertQuery(std::string* pstrQuery);                  // 5
-    // CBuffCharacterStatusForPet::vf06 (0x660380): Provided by chunk 110.
+    // CBuffCharacterStatusForPet::vf06 (0x660380): CTimedJob::BuildPetDeleteQuery of the job.
     virtual BOOL BuildDeleteQuery(std::string* pstrQuery);                  // 6
 };
 
@@ -110,7 +110,7 @@ public:
     // sub_6600F0 (one body with CTJ_CompositeItemKeeperForPet's slot 6): the
     // _ADDTIMEDJOBFORPET query (CTimedJob::BuildPetInsertQuery).
     virtual BOOL BuildInsertQuery(std::string* pstrQuery);                  // 6
-    virtual BOOL BuildDeleteQuery(std::string* pstrQuery);                  // 7 (0x660100, chunk 110)
+    virtual BOOL BuildDeleteQuery(std::string* pstrQuery);                  // 7 (0x660100)
     // CTJ_SkillKeeperForPet::vf10 (0x65FE70): slot 9, then back to g_TJSkillKeeperForPetPool.
     virtual void __stdcall ReturnToPool();                                  // 10
 };
@@ -127,7 +127,7 @@ public:
 
     // sub_6600F0 (see CTJ_SkillKeeperForPet).
     virtual BOOL BuildInsertQuery(std::string* pstrQuery);                  // 6
-    virtual BOOL BuildDeleteQuery(std::string* pstrQuery);                  // 7 (0x660100, chunk 110)
+    virtual BOOL BuildDeleteQuery(std::string* pstrQuery);                  // 7 (0x660100)
     // CTJ_CompositeItemKeeperForPet::vf10 (0x65FF70): slot 9, then back to
     // g_TJCompositeItemKeeperForPetPool.
     virtual void __stdcall ReturnToPool();                                  // 10

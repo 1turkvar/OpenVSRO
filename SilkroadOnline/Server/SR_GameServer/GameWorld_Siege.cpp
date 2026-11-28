@@ -1130,6 +1130,49 @@ int CGameWorld_RocTop::Slot48()
     return nResult;
 }
 
+// CGameWorld_RocTop::vf16 (chunk 110): CGameWorld::Update; while the Roc top world is open
+// (the manager's m_dw00 0) and the close time (m_dwCloseTick) has passed, it closes without
+// closing the world (CloseWorld with the flag 0; the world of the first key copy, the layer of
+// the second) and the shard manager gets UIIT_MSG_QUEST_ROC_DISAPPEAR. The manager is asserted
+// before each use.
+void CGameWorld_RocTop::Update()
+{
+    CGameWorld::Update();
+    if (!g_pRocTopManager)
+        BSAssertFail();
+    if (g_pRocTopManager->m_dw00 || m_dwCloseTick > GetTickCount())
+        return;
+    CManager_D6A9F8* pMgr = g_pRocTopManager;
+    if (!pMgr)
+    {
+        BSAssertFail();
+        pMgr = g_pRocTopManager;
+    }
+    CManager_D6A9F8* pMgr2 = pMgr;
+    if (!pMgr)
+    {
+        BSAssertFail();
+        pMgr = g_pRocTopManager;
+    }
+    CManager_D6A9F8* pMgr1 = pMgr;
+    if (!pMgr)
+    {
+        BSAssertFail();
+        pMgr = g_pRocTopManager;
+    }
+    ROC_WORLD_KEY key1;
+    ROC_WORLD_KEY key2;
+    WORD wWorldID = pMgr1->GetWorldKey(&key1)->wWorldID;
+    WORD wLayer = pMgr2->GetWorldKey(&key2)->wLayer;
+    if (pMgr->CloseWorld(wWorldID, wLayer, 0) == 1)
+    {
+        std::string strNotice("UIIT_MSG_QUEST_ROC_DISAPPEAR");
+        if (!g_pRocTopManager)
+            BSAssertFail();
+        RocTop_SendNotice(strNotice);
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // ROCTOP_WORLD_EVENT_HANDLERS (chunks 94 / 95)
 
@@ -1542,6 +1585,151 @@ int OnSealStoneSpawnMonsterDead::Handle(CGameEventArg* pArg)
     }
     Unlink();
     return 2;
+}
+
+// The remaining minutes of the crazy messages (stack bytes 1E 0F 0A 05 03 01 00 of OnUpdate;
+// indexed with the message step minus one).
+static const BYTE s_abyRocTopCrazyMinutes[7] = { 30, 15, 10, 5, 3, 1, 0 };
+
+// The next event delays of the crazy message steps 0 .. 7 (ms).
+static const DWORD s_adwRocTopCrazyDelay[8] =
+{
+    1800000, 900000, 300000, 300000, 120000, 120000, 60000, 1800000
+};
+
+// ROCTOP_WORLD_EVENT_HANDLERS::OnUpdate::vf01 (0x5FEE10, chunk 110): {object of the layer}: once
+// the layer is set up (RocTop_Initialstage) the elapsed time goes up by the ticks since
+// RocTop_LastTime. After one hour, while the manager's counter +0x18 is above 0, every user is
+// expelled to the mountain gate. Then by RocTop_Step:
+// 1: at the event time the layer gets the script "roc_entrance" (kind 3, 42), the next event
+//    is 42 s later, step 2, and the gate closes (CloseWorld flag 0) with the notice
+//    UIIT_MSG_QUEST_ROC_DISAPPEAR.
+// 2: at the event time MOB_RM_ROC appears at region 26045 (1028.9, -7.29, 1769.52) (the
+//    object's place otherwise): step 3; a failed spawn is asserted.
+// 3: at the event time the crazy message step: 0 waits 30 min; 1 .. 7 send the remaining
+//    minutes (kind 0) and wait; from 8 on 0xFF is sent and the step counts up to 12 (step 4)
+//    with 30 min waits.
+// 5: at the event time the users are expelled (step 6).
+// Steps 0, 4 and 6 do nothing; another step is asserted. Always 2.
+int OnUpdate::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj || !*GetRocData(pObj, "RocTop_Initialstage"))
+        return 2;
+    DWORD* pdwElapsed = GetRocData(pObj, "RocTop_ElapsedTime");
+    DWORD* pdwLast = GetRocData(pObj, "RocTop_LastTime");
+    DWORD* pdwNext = GetRocData(pObj, "RocTop_NextEventTime");
+    DWORD* pdwStep = GetRocData(pObj, "RocTop_Step");
+    DWORD* pdwCrazy = GetRocData(pObj, "RocTop_CrazyMessageStep");
+    GetRocData(pObj, "RocTop_EscapeMessageStep");
+    *pdwElapsed += GetTickCount() - *pdwLast;
+    *pdwLast = GetTickCount();
+    GOBJ_POSITION pos;
+    if (*pdwElapsed >= 3600000)
+    {
+        if (!g_pRocTopManager)
+            BSAssertFail();
+        if (!g_pRocTopManager->IsCounter18Empty())
+        {
+            GetSingleton_CRocTopManager();
+            CManager_D6A9F8::ExpelUsersToMountainGate(
+                (const ROC_WORLD_KEY*)pObj->GetWorldID(&pos));
+        }
+    }
+    switch (*pdwStep)
+    {
+    case 0:
+    case 4:
+    case 6:
+        return 2;
+    case 1:
+    {
+        if (*pdwNext > *pdwElapsed)
+            return 2;
+        {
+            std::string strScript("roc_entrance");
+            GetSingleton_CRocTopManager();
+            CManager_D6A9F8::SendToLayer(*(DWORD*)pObj->GetWorldID(&pos), 3, 0x2A, &strScript);
+        }
+        *pdwNext = *pdwElapsed + 42000;
+        LogPrintf(0x3000000, "RocWorldLog RodWorldStep : %d", *pdwStep);
+        *pdwStep = 2;
+        ROC_WORLD_KEY key1;
+        ROC_WORLD_KEY key2;
+        WORD wWorldID = GetSingleton_CRocTopManager()->GetWorldKey(&key1)->wWorldID;
+        WORD wLayer = GetSingleton_CRocTopManager()->GetWorldKey(&key2)->wLayer;
+        if (GetSingleton_CRocTopManager()->CloseWorld(wWorldID, wLayer, 0) == 1)
+        {
+            std::string strNotice("UIIT_MSG_QUEST_ROC_DISAPPEAR");
+            GetSingleton_CRocTopManager();
+            RocTop_SendNotice(strNotice);
+        }
+        return 2;
+    }
+    case 2:
+    {
+        if (*pdwNext > *pdwElapsed)
+            return 2;
+        LogPrintf(0x3000000, "RocWorldLog RodWorldStep : %d", 2);
+        GOBJ_PLACE place = pObj->GetPlace();
+        place.x = 1028.9f;
+        place.y = -7.29f;
+        place.z = 1769.52f;
+        place.wRegionID = 26045;
+        GetSingleton_CRocTopManager();
+        if (!CManager_D6A9F8::SpawnMonster((const ROC_WORLD_KEY*)pObj->GetWorldID(&pos),
+                                           std::string("MOB_RM_ROC"), place))
+        {
+            BSAssertFail();
+            return 2;
+        }
+        *pdwStep = 3;
+        return 2;
+    }
+    case 3:
+    {
+        if (*pdwNext > *pdwElapsed)
+            return 2;
+        DWORD dwCrazy = *pdwCrazy;
+        if (dwCrazy == 0)
+        {
+            *pdwNext = *pdwElapsed + s_adwRocTopCrazyDelay[0];
+            *pdwCrazy = 1;
+            return 2;
+        }
+        std::string strText("");
+        GetSingleton_CRocTopManager();
+        DWORD dwWorldLayer = *(DWORD*)pObj->GetWorldID(&pos);
+        if (dwCrazy <= 7)
+        {
+            CManager_D6A9F8::SendToLayer(dwWorldLayer, 0, s_abyRocTopCrazyMinutes[dwCrazy - 1],
+                                         &strText);
+            *pdwNext = *pdwElapsed + s_adwRocTopCrazyDelay[dwCrazy];
+            *pdwCrazy = dwCrazy + 1;
+            return 2;
+        }
+        CManager_D6A9F8::SendToLayer(dwWorldLayer, 0, 0xFF, &strText);
+        if (++*pdwCrazy == 12)
+            *pdwStep = 4;
+        else
+            *pdwNext = *pdwElapsed + 1800000;
+        LogPrintf(0x3000000, "RocWorldLog RodWorldStep : %d", *pdwStep);
+        return 2;
+    }
+    case 5:
+        if (*pdwElapsed < *pdwNext)
+            return 2;
+        LogPrintf(0x3000000, "RocWorldLog RodWorldStep : %d", 5);
+        GetSingleton_CRocTopManager();
+        CManager_D6A9F8::ExpelUsersToMountainGate((const ROC_WORLD_KEY*)pObj->GetWorldID(&pos));
+        *pdwStep = 6;
+        return 2;
+    default:
+        BSAssertFail();
+        return 2;
+    }
 }
 
 }  // namespace ROCTOP_WORLD_EVENT_HANDLERS

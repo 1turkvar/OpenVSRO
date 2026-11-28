@@ -2,6 +2,7 @@
 #include "SR_GameServer/WorldContextController.h"
 #include "SR_GameServer/GPackageItem.h"          // CGShopAppGroup::SendStockInfo
 #include "SR_GameServer/ShopAppFactory.h"        // CGShopFactory
+#include "SR_GameServer/UsedItemLimit.h"         // CUsedObjectLimit (service objects)
 
 #include <hash_map>
 #include <string>
@@ -426,21 +427,12 @@ void Msg_ReadString(std::string* pstrOut, CMsg* pMsg);
 // game's CGShopFactory (ShopAppFactory.h); the groups are CGShopAppGroup objects
 // (CGShopAppGroup::SendStockInfo sub_6199A0, GPackageItem.h).
 
-// Provided by GS91 / GS92: the service objects of the service set of a player (+0x1DFC):
-// sub_653F70 (object in eax) its count byte, sub_653F20 (object in eax) one use, slot 7 (+0x1C)
-// the request with the message, sub_654790 (object in eax) the second request; 1 or the error.
-BYTE ServiceObj_GetCount(void* pObj);
+// The service objects of the service set of a player (+0x1DFC, the entry's +0x14) are the
+// limited use works (CUsedObjectLimit, UsedItemLimit.h; chunk 110 replaced the placeholders):
+// sub_653F70 the count byte (GetRemainCount), sub_653F20 one use (UseOnce), slot 7 (+0x1C) the
+// request with the message (Use), sub_654790 the second request (UseAvatarNotice).
 
-void ServiceObj_Use(void* pObj);
-
-WORD ServiceObj_OnRequest(void* pObj, CMsg* pMsg);
-
-WORD ServiceObj_OnRequest2(void* pObj);
-
-// Provided by GS95: sub_669350 (manager in ebx, JID in ecx, BYTE in al, request in edi): the
-// battle arena request of the player.
-void BattleArenaManager_Sub669350(CBattleArenaManager* pMgr, DWORD dwJID, BYTE byValue,
-                                  CMsg* pMsg);
+// sub_669350 is CBattleArenaManager::OnPlayerRequest (BattleArenaInfoFlag.h, chunk 110).
 
 namespace
 {
@@ -2818,12 +2810,13 @@ void CGObjPC::OnServiceUseReq(CMsg* pMsg)
         void* pObj = *(void**)((BYTE*)pEntry + 0x14);
         if (pObj)
         {
-            if (ServiceObj_GetCount(pObj))
+            CUsedObjectLimit* pWork = (CUsedObjectLimit*)pObj;
+            if ((BYTE)pWork->GetRemainCount())
             {
-                wResult = ServiceObj_OnRequest(pObj, pMsg);
+                wResult = pWork->Use(pMsg);
                 if (wResult == 1)
                 {
-                    ServiceObj_Use(pObj);
+                    pWork->UseOnce();
                     CMsg* pAck = AllocMsgForPeer(MSG_SERVICE_USE_ACK);
                     BYTE byOk = 1;
                     pAck->WriteBytes(&byOk, 1);
@@ -2862,7 +2855,7 @@ void CGObjPC::OnServiceUse2Req(CMsg* pMsg)
         SendError(MSG_SERVICE_USE2_ACK, wResult);
         return;
     }
-    wResult = ServiceObj_OnRequest2(pObj);
+    wResult = ((CUsedObjectLimit*)pObj)->UseAvatarNotice();
     if (wResult != 1)
     {
         SendError(MSG_SERVICE_USE2_ACK, wResult);
@@ -5895,7 +5888,7 @@ void CGObjPC::OnBattleArenaReq(CMsg* pMsg)
     if (!g_pBattleArenaManager)
         BSAssertFail();
     CBattleArenaManager* pMgr = g_pBattleArenaManager;
-    BattleArenaManager_Sub669350(pMgr, GetJID(), byValue, pMsg);
+    pMgr->OnPlayerRequest(GetJID(), byValue, pMsg);
 }
 
 void CGObjPC::OnServiceEntryReq(CMsg* pMsg)

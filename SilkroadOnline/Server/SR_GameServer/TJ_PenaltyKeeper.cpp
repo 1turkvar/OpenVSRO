@@ -60,6 +60,7 @@
 #include "SR_GameServer/GameAI.h"              // CGameAI::FindForRef
 #include "SR_GameServer/GameWorld.h"           // CGameWorld::GetLayer
 #include "SR_GameServer/GObjChar.h"            // DBTable_ReleaseRecord
+#include "SR_GameServer/Transaction.h"         // GetSingleton_CLogBuilder
 
 namespace
 {
@@ -382,6 +383,55 @@ BOOL CManager_D6A9F8::OpenGate(DWORD dwWorldID, WORD wLayer)
     if (pInstance->m_pWorld)
         pInstance->m_pWorld->CheckWorldLayer((const WORD*)&dwKey);
     return TRUE;
+}
+
+// sub_649FD0 (chunk 110)
+void CManager_D6A9F8::Close(WORD wLayer)
+{
+    const BYTE* pWorldRef = GameReferenceData_FindWorldByCodeName(std::string("INS_ROC_TOP", 0x0B),
+                                                                  GetSingleton_CGameReferenceData());
+    if (!pWorldRef)
+    {
+        LogPrintf(0x2000000, "Can't open RocTop instance!! reference data is not exists!!");
+        BSAssertFail();
+        return;
+    }
+    if (CloseWorld(*(const DWORD*)pWorldRef, wLayer, 1))
+        RocTop_SendNotice(std::string("UIIT_MSG_QUEST_ROC_DISAPPEAR"));
+}
+
+// sub_64A700 (chunk 110)
+BOOL CManager_D6A9F8::CloseWorld(DWORD dwWorldID, WORD wLayer, int bCloseWorld)
+{
+    if (!CloseGate(dwWorldID, wLayer, bCloseWorld) || m_dw00 == 1)
+        return FALSE;
+    LogPrintf(0, "RocTop gate is now closed!!");
+    m_dw00 = 1;
+    return TRUE;
+}
+
+// sub_64A740 (chunk 110). The structure lookup uses the world key { 1, 0 }.
+BOOL CManager_D6A9F8::CloseGate(DWORD dwWorldID, WORD wLayer, int bCloseWorld)
+{
+    if (dwWorldID >= 0xFFFF)
+        BSAssertFail();
+    DWORD dwKey = MAKELONG((WORD)dwWorldID, wLayer);
+    if (!g_pPublicInstanceWorldMgr)
+        BSAssertFail();
+    if (!g_pPublicInstanceWorldMgr->Find(&dwKey))
+        return FALSE;
+    if (bCloseWorld == 1)
+    {
+        if (!g_pGameWorldMgr)
+            BSAssertFail();
+        g_pGameWorldMgr->Sub5F75F0((const WORD*)&dwKey);
+        if (!g_pPublicInstanceWorldMgr)
+            BSAssertFail();
+        g_pPublicInstanceWorldMgr->UnbindWorldLayer(LOWORD(dwKey), HIWORD(dwKey));
+        LogPrintf(0, "RocWorld Closed!");
+    }
+    return CGObjStruct::DetachTeleportByCodeName(MAKELONG(1, 0),
+                                                 std::string("STORE_RC_TAHOMET_GATE", 0x15));
 }
 
 // sub_64A600: the twin of sub_605B10 in this object file (the description by pointer).
@@ -2971,4 +3021,137 @@ void CFlagWorldManager::OnPlayerLeave(CGObj* pObj)
     if (it == m_mapMatch.end() || !it->second)
         return;
     it->second->RemovePlayer(pObj);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 110: the flag poles of a match and the end of the flag world (files.tsv puts 0x646850 ..
+// 0x647CA0 in this file's range)
+
+// sub_646860. The team object getter / setter are CFlagWorldMatch::GetTeamObject /
+// SetTeamObject (sub_644580 / sub_644590); the spot is a local FlagWorldTeamSpot used as the
+// place (the same 0x18 byte layout as GOBJ_PLACE).
+void CFlagWorldManager::ResetFlagPoles(const DWORD* pdwWorldLayer, int nTeam, int nKind)
+{
+    MatchMap::iterator it = m_mapMatch.find(*pdwWorldLayer);
+    CFlagWorldMatch* pMatch = it != m_mapMatch.end() ? it->second : NULL;
+    if (!pMatch)
+    {
+        BSAssertFail();
+        return;
+    }
+    for (int i = 0; i < 3; ++i)
+    {
+        int nPoleKind = (i == nTeam && nKind == 1) ? 0 : 1;
+        if (pMatch->GetTeamObject(i))
+        {
+            pMatch->GetTeamObject(i)->SetLifeState(3, 0xFF, 0.0f);
+            pMatch->SetTeamObject(i, NULL);
+            pMatch->m_aState[i].m_dw00 = 1;
+        }
+        if (pMatch->GetTeamObject(i))
+            continue;
+        FlagWorldTeamSpot spot;
+        GOBJ_PLACE* pPlace = reinterpret_cast<GOBJ_PLACE*>(spot.SetForTeam(i));
+        CGObj* pPole = SpawnMonsterAt(GetFlagPoleCodeName(i, nPoleKind), pPlace,
+                                      (const WORD*)pdwWorldLayer, 0.0f);
+        if (!pPole)
+            BSAssertFail();
+        pMatch = pMatch->SetTeamObject(i, pPole);
+        pMatch->m_aState[i].m_dw00 = nPoleKind;
+    }
+}
+
+// sub_646850
+int CFlagWorldManager::SpawnInitialFlagPoles(const DWORD* pdwWorldLayer)
+{
+    ResetFlagPoles(pdwWorldLayer, 0, 1);
+    return 1;
+}
+
+// sub_647CA0. The lengths are taken second string first.
+int CFlagWorldManager::GetWinningTeam(const DWORD* pdwWorldLayer)
+{
+    MatchMap::iterator it = m_mapMatch.find(*pdwWorldLayer);
+    CFlagWorldMatch* pMatch = it != m_mapMatch.end() ? it->second : NULL;
+    if (!pMatch)
+    {
+        BSAssertFail();
+        return -1;
+    }
+    for (int i = 0; i < 3; ++i)
+    {
+        if (!pMatch->GetTeamObject(i))
+            continue;
+        CGObj* pPole = pMatch->GetTeamObject(i);
+        const char* pszFlap = GetFlagPoleCodeName(i, 0);
+        const char* pszCodeName = pPole->GetCodeName();
+        int nFlap = lstrlenA(pszFlap);
+        int nCodeName = lstrlenA(pszCodeName);
+        if (CompareStringA(0x400, 0x10001, pszCodeName, nCodeName, pszFlap, nFlap) ==
+            CSTR_EQUAL)
+            return i;
+    }
+    return -1;
+}
+
+// sub_646BE0. The game world manager is asserted before the broadcast; the item add result is
+// not checked.
+void CFlagWorldManager::AwardWinners()
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x34B1);
+    BYTE byKind = 9;
+    pMsg->WriteBytes(&byKind, 1);
+    GetSingleton_CGameWorldMgr()->Broadcast(pMsg);
+    m_bEntryOpen = 0;
+    for (MatchMap::iterator it = m_mapMatch.begin(); it != m_mapMatch.end(); ++it)
+    {
+        CFlagWorldMatch* pMatch = it->second;
+        if (!pMatch)
+            continue;
+        DWORD dwWorldLayer = pMatch->GetWorldLayer();
+        int nWinner = GetWinningTeam(&dwWorldLayer);
+        BYTE byWinnerTeam;
+        if (nWinner == 1)
+            byWinnerTeam = 0;
+        else if (nWinner == 2)
+            byWinnerTeam = 1;
+        else
+            byWinnerTeam = 0xFF;
+        for (CFlagWorldMatch::TeamByJIDMap::iterator itTeam = pMatch->m_mapTeam.begin();
+             itTeam != pMatch->m_mapTeam.end(); ++itTeam)
+        {
+            CGObjPC* pPC = CGame::FindPCByJID(itTeam->first);
+            if (!pPC)
+                continue;
+            GOBJ_POSITION pos;
+            if (pMatch->GetWorldLayer() != *(DWORD*)pPC->GetWorldID(&pos))
+                continue;
+            BYTE byFF = 0xFF;
+            if (byWinnerTeam == pMatch->GetTeamOfJID(pPC->GetJID()))
+            {
+                DWORD dwResult = 0;
+                pPC->AddItem_EXT(0, "ITEM_ETC_E080723_ICETROPHY", 1, &dwResult, 1, 0, 0, 0, 0, 1,
+                                 0, 0);
+                DWORD dwTime = (DWORD)m_dt60.GetTime();
+                CLogBuilder* pLog = GetSingleton_CLogBuilder();
+                DWORD dwLevel = (DWORD)pPC->GetLevel() << 8;
+                pLog->LogChar(NULL, pPC, 0xEA, dwTime, dwLevel | 4);
+                CMsg* pNotice = pPC->AllocMsgForPeer(0x34B1);
+                BYTE byNotice = 0x11;
+                pNotice->WriteBytes(&byFF, 1);
+                pNotice->WriteBytes(&byNotice, 1);
+                pPC->SendMsgToPeer(pNotice);
+            }
+            else
+            {
+                CMsg* pNotice = pPC->AllocMsgForPeer(0x34B1);
+                pNotice->WriteBytes(&byFF, 1);
+                BYTE byNotice = (nWinner == 1 || nWinner == 2) ? 0x16 : 0x17;
+                pNotice->WriteBytes(&byNotice, 1);
+                pPC->SendMsgToPeer(pNotice);
+                pPC->LeaveWorldReq();
+            }
+        }
+    }
 }

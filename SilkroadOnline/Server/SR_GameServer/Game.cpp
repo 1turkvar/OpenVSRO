@@ -144,6 +144,16 @@ void ReserveGameBuffer(GAME_BUFFER* pBuffer, int nSize)
     pBuffer->nPos04 = 0;
 }
 
+// sub_411F90 (TriggeredActor.h; chunk 110). sub_4120A0 is the insert-if-absent of the pair (find
+// with the checked iterators, then insert); the key string is built after the value string.
+void TriggeredActorStep::SetParam(const char* pszValue, const char* pszKey)
+{
+    std::string strValue(pszValue);
+    std::string strKey(pszKey);
+    if (m_mapParam.find(strKey) == m_mapParam.end())
+        m_mapParam.insert(ParamMap::value_type(strKey, strValue));
+}
+
 // The monitor callbacks (__cdecl): the value to the float +8 of the record.
 // sub_4122E0
 BYTE ReadObjectCount(GAME_MONITOR* pMonitor)

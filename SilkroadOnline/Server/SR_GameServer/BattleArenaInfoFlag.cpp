@@ -2040,3 +2040,185 @@ void CBattleArenaManager::OnMemberEvent(CGObj* pObj, BYTE byEvent)
     pArena->OnMemberEvent(pObj, byEvent);
     pArena->EraseRespawnTick(pObj);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 110: the manager object, the arena state check of the attack checks and the
+// registration request of a player
+
+// 0xD6A9FC
+CBattleArenaManager* g_pBattleArenaManager = NULL;
+
+// 0xD15ED8 (dynamic initializer sub_6673E0, atexit destructor sub_667520).
+CBattleArenaManager g_BattleArenaManager;
+
+// sub_6673E0: the binary sets g_pBattleArenaManager before it builds the members (nothing runs
+// in between).
+CBattleArenaManager::CBattleArenaManager()
+{
+    if (g_pBattleArenaManager)
+        BSAssertFail();
+    g_pBattleArenaManager = this;
+    for (int i = 0; i < 4; ++i)
+    {
+        for (int j = 0; j < 3; ++j)
+        {
+            m_ab00[i * 3 + j] = 0;
+            m_ab00[0x0C + i * 3 + j] = 0;
+            m_abTable[i][j] = 0;
+            m_adwD0[i] = 0;
+        }
+    }
+    m_w10C = 0;
+    m_w10E = 4;
+    m_dw114 = 0;
+}
+
+// sub_667520: the binary clears g_pBattleArenaManager after the members are destroyed, the
+// body here before.
+CBattleArenaManager::~CBattleArenaManager()
+{
+    g_pBattleArenaManager = NULL;
+}
+
+// sub_667700
+BOOL CBattleArenaManager::IsArenaInPlay(const DWORD* pdwWorld)
+{
+    CBattleArenaInfo* pArena = FindArena(*pdwWorld);
+    if (!pArena)
+        return FALSE;
+    if (!IsSlotTimeOver(pArena->GetKind(), pArena->Get32()))
+        return FALSE;
+    return GetTableValue(pArena->GetKind(), pArena->Get32()) != 1;
+}
+
+// sub_669350. The two BYTEs are read with the direction flag of the packet.
+void CBattleArenaManager::OnPlayerRequest(DWORD dwJID, BYTE byRequest, CMsg* pMsg)
+{
+    if (byRequest == 1)
+    {
+        if (IsRegistered(dwJID))
+        {
+            BattleArena_SendNotify(CGame::FindPCByJID(dwJID), 2);
+            pMsg->SkipRemaining();
+            return;
+        }
+        BYTE byKind;
+        BYTE byValue;
+        *pMsg >> byKind;
+        *pMsg >> byValue;
+        RequestRegistration(pMsg, dwJID, byKind, byValue);
+    }
+    else if (byRequest == 2 && !SendRegistration(dwJID))
+    {
+        BattleArena_SendNotify(CGame::FindPCByJID(dwJID), 1);
+    }
+}
+
+// sub_669480. The game is asserted before the player lookup (CGame::FindPCByJID).
+int CBattleArenaManager::RequestRegistration(CMsg* pMsg, DWORD dwJID, BYTE byKind,
+                                             BYTE byValue)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+    if (!pPC)
+    {
+        pMsg->SkipRemaining();
+        return 0;
+    }
+    BYTE byMaxLevel = pPC->GetMaxLevel();
+    if (byMaxLevel < 20)
+    {
+        BattleArena_SendNotify(pPC, 5);
+        pMsg->SkipRemaining();
+        return 0;
+    }
+    // BUG(GS-3395): byKind comes from the client and is not checked against the 4 entries.
+    if (!((const DWORD*)((const BYTE*)this + FIELD_OFFSET(CBattleArenaManager, m_adwD0)))[byKind])
+    {
+        BattleArena_SendNotify(pPC, 4);
+        pMsg->SkipRemaining();
+        return 0;
+    }
+    if (byKind == 1)
+    {
+        if (!pPC->IsPartyMaster())
+        {
+            BattleArena_SendNotify(pPC, 11);
+            pMsg->SkipRemaining();
+            return 0;
+        }
+    }
+    else if (byKind == 2 && !pPC->IsGuildMaster())
+    {
+        BattleArena_SendNotify(pPC, 12);
+        pMsg->SkipRemaining();
+        return 0;
+    }
+    BYTE byError = CanJoin(dwJID, byKind);
+    if (byError)
+    {
+        BattleArena_SendNotify(pPC, byError);
+        pMsg->SkipRemaining();
+        return 0;
+    }
+    CMsg* pReq = g_pBSNet->AllocMsg(FALSE);
+    pReq->SetOpcode(0x74D0);
+    BYTE byOne = 1;
+    switch (byKind)
+    {
+    case 0:
+        pReq->WriteBytes(&byOne, 1);
+        pReq->WriteBytes(&dwJID, 4);
+        pReq->WriteBytes(&byKind, 1);
+        pReq->WriteBytes(&byValue, 1);
+        pReq->WriteBytes(&byMaxLevel, 1);
+        break;
+    case 1:
+    {
+        DWORD dwPartyID = pPC->GetPartyID();
+        pReq->WriteBytes(&byOne, 1);
+        pReq->WriteBytes(&dwJID, 4);
+        pReq->WriteBytes(&byKind, 1);
+        pReq->WriteBytes(&byValue, 1);
+        pReq->WriteBytes(&dwPartyID, 4);
+        break;
+    }
+    case 2:
+    {
+        if (pMsg->GetUnreadSize() < 4)
+        {
+            pMsg->SkipRemaining();
+            BattleArena_SendNotify(pPC, 1);
+            return 0;                                       // BUG(GS-3394)
+        }
+        DWORD dwGuildID = pPC->GetGuildID();
+        pReq->WriteBytes(&byOne, 1);
+        pReq->WriteBytes(&dwJID, 4);
+        pReq->WriteBytes(&byKind, 1);
+        pReq->WriteBytes(&byValue, 1);
+        pReq->WriteBytes(&dwGuildID, 4);
+        while (pMsg->GetUnreadSize() >= 4)
+        {
+            DWORD dwMember;
+            *pMsg >> dwMember;
+            pReq->WriteBytes(&dwMember, 4);
+        }
+        break;
+    }
+    case 3:
+    {
+        BYTE byJobState = pPC->GetJobState();
+        pReq->WriteBytes(&byOne, 1);
+        pReq->WriteBytes(&dwJID, 4);
+        pReq->WriteBytes(&byKind, 1);
+        pReq->WriteBytes(&byValue, 1);
+        pReq->WriteBytes(&byMaxLevel, 1);
+        pReq->WriteBytes(&byJobState, 1);
+        break;
+    }
+    default:
+        break;
+    }
+    CMainProcess::SendToShardManager(pReq);
+    pMsg->SkipRemaining();
+    return 1;
+}

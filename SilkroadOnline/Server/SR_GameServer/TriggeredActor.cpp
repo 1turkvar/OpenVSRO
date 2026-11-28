@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 #include <algorithm>
 #include <list>
 #include <string>
@@ -40,6 +41,9 @@
 #include "SR_GameServer/GameWorld.h"            // CGameWorld::GetWorldMap
 #include "SR_GameServer/GameWorldExtern.h"      // GameWorld_FindRegion, g_pRegionManager
 #include "SR_GameServer/GObjChar.h"             // DBTable_ReleaseRecord
+#include "SR_GameServer/MapFind.h"              // MapFindValue
+#include "SR_GameServer/PublicInstance.h"       // CPublicInstanceWorldMgr::Find, FindLinked
+#include "SR_GameServer/Transaction.h"          // GetSingleton_CLogBuilder
 
 // EventHandlers.cpp: the leaf functions of the game event handlers (GS88): the handler object
 // CEVENTHandler (GObjMob.h) and the handler table CEventHandlers (GObj.h). The rest of both
@@ -387,10 +391,10 @@ CTriggeredWaveSpawner::CTriggerData::CTriggerData(CTriggeredActor* pActor,
 {
     m_dwWorldLayer = MAKELONG(1, 1);
     m_dwRefObjID = 0;
-    m_dw1C = 0;
+    m_dwDelay = 0;
     m_wRegionID = 0;
     m_dwCount = 0;
-    m_dw38 = 0;
+    m_dwState = 0;
 }
 
 // CTriggeredWaveSpawner::CTriggerData::dtor
@@ -404,7 +408,7 @@ CTriggeredPortalSpawner::CTriggerData::CTriggerData(CTriggeredActor* pActor,
     : CTriggerDataPrototype(pActor, pStep)
 {
     m_dwTargetWorldLayer = MAKELONG(1, 1);
-    m_dw18 = 0;
+    m_dwDelay = 0;
 }
 
 // CTriggeredPortalSpawner::CTriggerData::dtor
@@ -417,7 +421,7 @@ CTriggeredMsgSender::CTriggerData::CTriggerData(CTriggeredActor* pActor,
                                                 TriggeredActorStep* pStep)
     : CTriggerDataPrototype(pActor, pStep)
 {
-    m_dw18 = 0;
+    m_dwDelay = 0;
     m_pMsg = NULL;
 }
 
@@ -1304,6 +1308,702 @@ int OnDead::Handle(CGameEventArg* pArg)
 }
 
 }  // namespace WaveSpawnerEventHandler
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 110: the steps, the set-up of the actors and their trigger data, the data processing
+
+// sub_641E90
+std::string* TriggeredActorStep::FindParam(const char* pszKey)
+{
+    return FindParam(std::string(pszKey));
+}
+
+// sub_640F10. The step's m_dw00 takes the actor's m_dw48 after the constructor cleared it.
+TriggeredActorStep* CTriggeredActor::AddStep()
+{
+    TriggeredActorStep* pStep = new TriggeredActorStep;
+    pStep->m_dw00 = m_dw48;
+    m_vec4C.push_back(pStep);
+    return pStep;
+}
+
+// sub_640FF0
+void CTriggeredActor::AddCondition(const std::string& strName)
+{
+    if (m_mapCondition.find(strName) != m_mapCondition.end())
+    {
+        BSAssertFail();
+        return;
+    }
+    m_mapCondition.insert(std::map<std::string, int>::value_type(strName, 0));
+}
+
+// CTriggeredActor::CTriggerDataPrototype::vf01. The parameter is looked up twice.
+int CTriggerDataPrototype::Load()
+{
+    if (!m_pStep || !m_pActor)
+        return 0;
+    for (int i = 1; i < 50; ++i)
+    {
+        char szKey[40];
+        sprintf_s(szKey, sizeof(szKey), "NeededTrigger%d", i);
+        if (!m_pStep->FindParam(szKey))
+            break;
+        m_pActor->AddCondition(*m_pStep->FindParam(szKey));
+    }
+    return 1;
+}
+
+// sub_643920
+int CTriggerDataPrototype::GetParamWord(const char* pszKey, WORD* pwValue)
+{
+    __int64 nValue = 0;
+    int nResult = GetParamInt64(pszKey, &nValue);
+    if (nResult != 1)
+        return 0;
+    *pwValue = (WORD)nValue;
+    return nResult;
+}
+
+// The region of the reference data (sub_404CC0 on the region map; the reference data asserted).
+static BOOL TriggerData_IsKnownRegion(WORD wRegionID)
+{
+    return MapFindValue(GameReferenceData_GetRegionMap(GetSingleton_CGameReferenceData()),
+                        (DWORD)wRegionID) != NULL;
+}
+
+// The "Delay" of the message / portal data (the 64-bit value's low DWORD; kept when the
+// conversion fails, 0 without the parameter).
+static void TriggerData_LoadDelay(CTriggerDataPrototype* pData, DWORD* pdwDelay)
+{
+    if (pData->m_pStep->FindParam("Delay"))
+    {
+        __int64 nValue = 0;
+        if (pData->GetParamInt64("Delay", &nValue) == 1)
+            *pdwDelay = (DWORD)nValue;
+    }
+    else
+    {
+        *pdwDelay = 0;
+    }
+}
+
+// The optional "Trigger" of a data (copied, looked up twice).
+static void TriggerData_LoadTrigger(CTriggerDataPrototype* pData, std::string* pstrTrigger)
+{
+    if (pData->m_pStep->FindParam("Trigger"))
+        pstrTrigger->assign(*pData->m_pStep->FindParam("Trigger"), 0, std::string::npos);
+}
+
+// CTriggeredMsgSender::CTriggerData::vf01. Every failure after the base's Load is asserted. The
+// target is compared case sensitively (std::string::compare); "MsgPtr" holds the message
+// pointer in its low DWORD.
+int CTriggeredMsgSender::CTriggerData::Load()
+{
+    if (!CTriggerDataPrototype::Load())
+        return 0;
+    TriggerData_LoadDelay(this, &m_dwDelay);
+    if (!m_pStep->FindParam("Target"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    std::string strTarget(*m_pStep->FindParam("Target"), 0, std::string::npos);
+    if (strTarget.compare("ShardManager") && strTarget.compare("Client"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    m_strTarget.assign(strTarget, 0, std::string::npos);
+    if (m_pStep->FindParam("UserJID"))
+    {
+        if (strTarget.compare("Client"))
+        {
+            BSAssertFail();
+            return 0;
+        }
+        GetParamDword("UserJID", &m_dwJID);
+    }
+    else if (!strTarget.compare("Client"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    __int64 nMsg = 0;
+    if (!m_pStep->GetMsgPtr(&nMsg))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    CMsg* pMsg = (CMsg*)(DWORD_PTR)(DWORD)nMsg;
+    if (strTarget.compare("Client") || pMsg->GetOpcode() != 0x2209)
+    {
+        if (strTarget.compare("ShardManager"))
+        {
+            BSAssertFail();
+            return 0;
+        }
+    }
+    m_pMsg = pMsg;
+    TriggerData_LoadTrigger(this, &m_strTrigger);
+    return 1;
+}
+
+// CTriggeredPortalSpawner::CTriggerData::vf01. The code name is copied first; the positions
+// are read with GetParamFloat (its result is not checked).
+int CTriggeredPortalSpawner::CTriggerData::Load()
+{
+    if (!CTriggerDataPrototype::Load())
+        return 0;
+    TriggerData_LoadDelay(this, &m_dwDelay);
+    if (!m_pStep->FindParam("CodeName"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    std::string strCodeName(*m_pStep->FindParam("CodeName"), 0, std::string::npos);
+    if (!m_pStep->FindParam("Pos_RegionID"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    GetParamWord("Pos_RegionID", &m_wRegionID);
+    if (!TriggerData_IsKnownRegion(m_wRegionID) || !m_pStep->FindParam("Pos_X"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    GetParamFloat("Pos_X", &m_vPos.x);
+    if (!m_pStep->FindParam("Pos_Y"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    GetParamFloat("Pos_Y", &m_vPos.y);
+    if (!m_pStep->FindParam("Pos_Z"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    GetParamFloat("Pos_Z", &m_vPos.z);
+    if (!m_pStep->FindParam("DestPos_RegionID"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    GetParamWord("DestPos_RegionID", &m_wTargetRegionID);
+    if (!TriggerData_IsKnownRegion(m_wTargetRegionID) || !m_pStep->FindParam("DestPos_X"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    GetParamFloat("DestPos_X", &m_vTargetPos.x);
+    if (!m_pStep->FindParam("DestPos_Y"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    GetParamFloat("DestPos_Y", &m_vTargetPos.y);
+    if (!m_pStep->FindParam("DestPos_Z"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    GetParamFloat("DestPos_Z", &m_vTargetPos.z);
+    TriggerData_LoadTrigger(this, &m_strTrigger);
+    CPublicInstance* pInstance = GetSingleton_CPublicInstanceWorldMgr()->Find(&m_pActor->m_dw90);
+    if (!pInstance)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    CPublicInstance* pTarget = pInstance->FindLinked(strCodeName);
+    if (!pTarget)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    m_dwTargetWorldLayer = MAKELONG(pTarget->m_w34, pTarget->m_w36);
+    return 1;
+}
+
+// CTriggeredWaveSpawner::CTriggerData::vf01. The code name is looked up again for the log.
+int CTriggeredWaveSpawner::CTriggerData::Load()
+{
+    if (!CTriggerDataPrototype::Load() || !m_pStep)
+        return 0;
+    if (m_pStep->FindParam("Delay"))
+        GetParamDword("Delay", &m_dwDelay);
+    else
+        m_dwDelay = 0;
+    if (!m_pStep->FindParam("CodeName"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                              *m_pStep->FindParam("CodeName"));
+    if (!pRefObj)
+    {
+        LogPrintf(0x2000000, "CTriggerData(CTriggeredWaveSpawner): Reference data not exists! %s",
+                  m_pStep->FindParam("CodeName")->c_str());
+        BSAssertFail();
+        return 0;
+    }
+    m_dwRefObjID = *(const DWORD*)(pRefObj + 0x08);
+    if (!m_pStep->FindParam("Pos_RegionID"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    GetParamWord("Pos_RegionID", &m_wRegionID);
+    if (!TriggerData_IsKnownRegion(m_wRegionID) || !m_pStep->FindParam("Pos_X"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    GetParamFloat("Pos_X", &m_vPos.x);
+    if (!m_pStep->FindParam("Pos_Y"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    GetParamFloat("Pos_Y", &m_vPos.y);
+    if (!m_pStep->FindParam("Pos_Z"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    GetParamFloat("Pos_Z", &m_vPos.z);
+    if (!m_pStep->FindParam("Count"))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    GetParamDword("Count", &m_dwCount);
+    TriggerData_LoadTrigger(this, &m_strTrigger);
+    return 1;
+}
+
+// The slot 5 of the three actor types (0x6427A0 / 0x643300 / 0x643C50, one shape): every step
+// of the type name becomes a trigger data through pfnAdd. The end of the step vector is taken
+// once (checked iterators).
+template <class TActor>
+static int TriggeredActor_InitializeSteps(TActor* pActor, const char* pszType,
+                                          int (TActor::*pfnAdd)(TriggeredActorStep*))
+{
+    std::vector<TriggeredActorStep*>::iterator itEnd = pActor->m_vec4C.end();
+    for (std::vector<TriggeredActorStep*>::iterator it = pActor->m_vec4C.begin(); it != itEnd;
+         ++it)
+    {
+        TriggeredActorStep* pStep = *it;
+        if (!pStep)
+            continue;
+        if (!pStep->FindParam("Type"))
+        {
+            BSAssertFail();
+            return 0;
+        }
+        if (!pStep->FindParam("Type")->compare(pszType) && !(pActor->*pfnAdd)(pStep))
+            return 0;
+    }
+    pActor->m_dw94 = 1;
+    return 1;
+}
+
+// sub_6428C0. The data's slot 1 runs, its result is not checked.
+int CTriggeredMsgSender::AddMsgData(TriggeredActorStep* pStep)
+{
+    if (!pStep)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    __int64 nMsg;
+    if (!pStep->FindParam("Target") || !pStep->GetMsgPtr(&nMsg))
+        return 0;
+    CTriggerData* pData = new CTriggerData(this, pStep);
+    pData->Load();
+    m_queueData.push_back(pData);
+    return 1;
+}
+
+// CTriggeredMsgSender::vf05
+int CTriggeredMsgSender::Initialize()
+{
+    return TriggeredActor_InitializeSteps(this, "SendMsg", &CTriggeredMsgSender::AddMsgData);
+}
+
+// CTriggeredMsgSender::vf02
+int CTriggeredMsgSender::ProcessData(CTriggerDataPrototype* pData)
+{
+    if (!pData)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    CTriggerData* pMsgData = static_cast<CTriggerData*>(pData);
+    if (pMsgData->Send() != 1)
+        return 0;
+    QueueCommand(m_strName, pMsgData->m_strTrigger);
+    return 1;
+}
+
+// sub_643420
+int CTriggeredPortalSpawner::AddPortalData(TriggeredActorStep* pStep)
+{
+    if (!pStep)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    if (!pStep->FindParam("Pos_RegionID") || !pStep->FindParam("Pos_X") ||
+        !pStep->FindParam("Pos_Y") || !pStep->FindParam("Pos_Z") ||
+        !pStep->FindParam("DestPos_RegionID") || !pStep->FindParam("DestPos_X") ||
+        !pStep->FindParam("DestPos_Y") || !pStep->FindParam("DestPos_Z"))
+        return 0;
+    CTriggerData* pData = new CTriggerData(this, pStep);
+    pData->Load();
+    m_queueData.push_back(pData);
+    return 1;
+}
+
+// CTriggeredPortalSpawner::vf05
+int CTriggeredPortalSpawner::Initialize()
+{
+    return TriggeredActor_InitializeSteps(this, "RuntimePortal",
+                                          &CTriggeredPortalSpawner::AddPortalData);
+}
+
+// CTriggeredPortalSpawner::vf02
+int CTriggeredPortalSpawner::ProcessData(CTriggerDataPrototype* pData)
+{
+    if (!pData)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    CTriggerData* pPortalData = static_cast<CTriggerData*>(pData);
+    if (SpawnPortal(pPortalData) != 1)
+        return 0;
+    QueueCommand(m_strName, pPortalData->m_strTrigger);
+    return 1;
+}
+
+// sub_643D70
+int CTriggeredWaveSpawner::AddWaveData(TriggeredActorStep* pStep)
+{
+    if (!pStep)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    // BUG(GS-3390): the code name is not checked for NULL before CheckRefObjCodeName reads it.
+    if (!CheckRefObjCodeName(*pStep->FindParam("CodeName")) ||
+        !pStep->FindParam("Pos_RegionID") || !pStep->FindParam("Pos_X") ||
+        !pStep->FindParam("Pos_Y") || !pStep->FindParam("Pos_Z"))
+        return 0;
+    CTriggerData* pData = new CTriggerData(this, pStep);
+    pData->Load();
+    m_queueData.push_back(pData);
+    return 1;
+}
+
+// CTriggeredWaveSpawner::vf05
+int CTriggeredWaveSpawner::Initialize()
+{
+    return TriggeredActor_InitializeSteps(this, "MobShower", &CTriggeredWaveSpawner::AddWaveData);
+}
+
+// CTriggeredWaveSpawner::vf02
+int CTriggeredWaveSpawner::ProcessData(CTriggerDataPrototype* pData)
+{
+    if (!pData)
+    {
+        BSAssertFail();
+        return 1;
+    }
+    CTriggerData* pWave = static_cast<CTriggerData*>(pData);
+    if (pWave->m_dwState == 0)
+    {
+        if (SpawnWave(pWave) != 1)
+            return 1;
+        pWave->m_dwState = 1;
+        return 0;
+    }
+    if (pWave->m_dwState != 1 || m_mapMonster.size())
+        return 0;
+    if (!m_strName.size() || !pWave->m_strTrigger.size())
+        return 1;
+    QueueCommand(m_strName, pWave->m_strTrigger);
+    return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 110: the flag world (the shard manager's 0x34B1, the participation request, the event
+// monsters, the flag pole names)
+
+// sub_644630
+const char* CFlagWorldManager::GetFlagPoleCodeName(int nTeam, int nKind)
+{
+    if (nKind == 0)
+    {
+        if (nTeam == 0)
+            return "NPC_EVENT_FLAGWAR_FLAP_FLAGPOLE_WHITE";
+        if (nTeam == 1)
+            return "NPC_EVENT_FLAGWAR_FLAP_FLAGPOLE_RED";
+        if (nTeam == 2)
+            return "NPC_EVENT_FLAGWAR_FLAP_FLAGPOLE_BLUE";
+    }
+    else if (nKind == 1)
+    {
+        if (nTeam == 0)
+            return "NPC_EVENT_FLAGWAR_FLAGPOLE_WHITE";
+        if (nTeam == 1)
+            return "NPC_EVENT_FLAGWAR_FLAGPOLE_RED";
+        if (nTeam == 2)
+            return "NPC_EVENT_FLAGWAR_FLAGPOLE_BLUE";
+    }
+    BSAssertFail();
+    return "";
+}
+
+// sub_645C90. The game is asserted before the player lookup (CGame::FindPCByJID).
+int CFlagWorldManager::RequestParticipation(DWORD dwJID)
+{
+    CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+    if (!pPC)
+        return 0;
+    BYTE byMaxLevel = pPC->GetMaxLevel();
+    if (byMaxLevel < 20)
+    {
+        CMsg* pMsg = pPC->AllocMsgForPeer(0x34B1);
+        BYTE byFF = 0xFF;
+        BYTE byKind = 5;
+        pMsg->WriteBytes(&byFF, 1);
+        pMsg->WriteBytes(&byKind, 1);
+        pPC->SendMsgToPeer(pMsg);
+        return 0;
+    }
+    if (!CanParticipate(dwJID))
+    {
+        CMsg* pMsg = pPC->AllocMsgForPeer(0x34B1);
+        BYTE byFF = 0xFF;
+        BYTE byKind = 0x15;
+        pMsg->WriteBytes(&byFF, 1);
+        pMsg->WriteBytes(&byKind, 1);
+        pPC->SendMsgToPeer(pMsg);
+        return 0;
+    }
+    DWORD dwTime = (DWORD)m_dt60.GetTime();
+    CLogBuilder* pLog = GetSingleton_CLogBuilder();
+    DWORD dwLevel = (DWORD)pPC->GetLevel() << 8;
+    pLog->LogChar(NULL, pPC, 0xEA, dwTime, dwLevel | 1);
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(0x74B0);
+    BYTE byKind = 1;
+    pMsg->WriteBytes(&byKind, 1);
+    pMsg->WriteBytes(&dwJID, 4);
+    pMsg->WriteBytes(&byMaxLevel, 1);
+    CMainProcess::SendToShardManager(pMsg);
+    return 1;
+}
+
+// sub_645E80
+int CFlagWorldManager::OnParticipationReq(DWORD dwJID)
+{
+    if (IsParticipant(dwJID))
+        return SendShardResult74B0(dwJID);
+    return RequestParticipation(dwJID);
+}
+
+namespace FLAG_WORLD_EVENT_HANDLERS
+{
+
+// FLAG_WORLD_EVENT_HANDLERS::OnDead_Monster::vf01
+int OnDead_Monster::Handle(CGameEventArg* pArg)
+{
+    DWORD dwVictim = 0;
+    DWORD dwKiller = 0;
+    pArg->Read(&dwVictim, 4);
+    pArg->Read(&dwKiller, 4);
+    if (!dwVictim || !dwKiller)
+        return 2;
+    if (!((CGObj*)dwVictim)->IsChar())
+    {
+        BSAssertFail();
+        return 2;
+    }
+    return 3;
+}
+
+}  // namespace FLAG_WORLD_EVENT_HANDLERS
+
+// sub_646510. The match is looked up again for each place; the key monster index is
+// rand() % 10 per place.
+int CFlagWorldManager::SpawnEventMonsters(const DWORD* pdwWorldLayer)
+{
+    for (int nPlace = 0; nPlace < 2; ++nPlace)
+    {
+        MatchMap::iterator itMatch = m_mapMatch.find(*pdwWorldLayer);
+        CFlagWorldMatch* pMatch = itMatch != m_mapMatch.end() ? itMatch->second : NULL;
+        if (!pMatch)
+            break;
+        DWORD dwKeyIndex = (DWORD)(rand() % 10);
+        for (DWORD i = 0; i < 10; ++i)
+        {
+            CGObj* pMonster;
+            {
+                std::string strCodeName = pMatch->GetEventMonsterCodeName();
+                GOBJ_PLACE place = GetEventMonsterPlace(nPlace);
+                pMonster = SpawnMonsterAt(strCodeName.c_str(), &place,
+                                          (const WORD*)pdwWorldLayer, 300.0f);
+            }
+            // BUG(GS-3391): a failed spawn (NULL) is not checked.
+            CEventHandlers* pHandlers = pMonster->GetEventHandlers();
+            if (!pHandlers)
+            {
+                BSAssertFail();
+                return 0;
+            }
+            if (i == dwKeyIndex)
+                pHandlers->AddHandler(0, 2, new FLAG_WORLD_EVENT_HANDLERS::OnDead_Monster_Key,
+                                      NULL);
+            pHandlers->AddHandler(2, 2, new FLAG_WORLD_EVENT_HANDLERS::OnDead_Monster, NULL);
+        }
+    }
+    return 1;
+}
+
+// sub_644FA0. The kind is read with the direction flag of the packet (CMsg::operator>>); the
+// kind 1 world / layer WORDs start at 1. The kinds 10 and 15 .. 254 are asserted.
+void CFlagWorldManager::OnMsg34B1(CMsg* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    switch (byKind)
+    {
+    case 1:     // a member's team: move him to the team's start, then the team / level class
+    {
+        DWORD dwJID = 0;
+        WORD awWorldLayer[2] = { 1, 1 };
+        BYTE byTeam = 0;
+        BYTE byLevelClass = 0;
+        *pMsg >> dwJID;
+        *pMsg >> awWorldLayer[0];
+        *pMsg >> awWorldLayer[1];
+        *pMsg >> byTeam;
+        *pMsg >> byLevelClass;
+        if (byTeam != 0 && byTeam != 1)
+        {
+            BSAssertFail();
+            LogPrintf(0x2000001, "Abnormal Team Number!!. TeamNo : %d", byTeam);
+            return;
+        }
+        int nResult = MovePlayerToTeam(dwJID, (DWORD*)awWorldLayer, byTeam);
+        if (nResult == 1)
+        {
+            CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+            if (!pPC)
+                return;
+            CMsg* pNotice = pPC->AllocMsgForPeer(0x34B1);
+            BYTE byFF = 0xFF;
+            BYTE byNotice = 1;
+            pNotice->WriteBytes(&byFF, 1);
+            pNotice->WriteBytes(&byNotice, 1);
+            pPC->SendMsgToPeer(pNotice);
+            return;
+        }
+        if (nResult != 0 && nResult != 2)
+        {
+            BSAssertFail();
+            return;
+        }
+        MatchMap::iterator it = m_mapMatch.find(*(DWORD*)awWorldLayer);
+        CFlagWorldMatch* pMatch = it != m_mapMatch.end() ? it->second : NULL;
+        if (!pMatch)
+        {
+            BSAssertFail();
+            return;
+        }
+        if (byLevelClass > 6)
+            BSAssertFail();
+        pMatch->m_by8C = byLevelClass;
+        pMatch->SetTeamOfJID(dwJID, byTeam);
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+        if (!pPC)
+            return;
+        DWORD dwTime = (DWORD)m_dt60.GetTime();
+        CLogBuilder* pLog = GetSingleton_CLogBuilder();
+        DWORD dwLevel = (DWORD)pPC->GetLevel() << 8;
+        pLog->LogChar(NULL, pPC, 0xEA, dwTime, dwLevel | 2);
+        return;
+    }
+    case 2:     // the event time
+    {
+        DWORD dwTime = 0;
+        *pMsg >> dwTime;
+        m_dt60.m_time = (__time32_t)dwTime;     // CDateTime(__time32_t) on the member
+        OnMsgKind2();
+        return;
+    }
+    case 3:
+        EndParticipation();
+        return;
+    case 4:
+        OnStarted();
+        return;
+    case 5:
+        OnFinished();
+        return;
+    case 6:
+        CreateMatch(pMsg);
+        return;
+    case 7:
+        AddMatchMember(pMsg);
+        return;
+    case 8:
+        SendRandomMatchWorld();
+        return;
+    case 9:
+        AwardWinners();
+        return;
+    case 11:
+        RemoveMatchMember(pMsg);
+        return;
+    case 12:    // the entry time is over
+        m_dwTickBase = GetTickCount() - 1210000;
+        return;
+    case 13:
+    case 14:    // relayed to every game world (the world manager asserted)
+    {
+        CMsg* pRelay = g_pBSNet->AllocMsg(FALSE);
+        pRelay->SetOpcode(0x34B1);
+        pRelay->WriteBytes(&byKind, 1);
+        GetSingleton_CGameWorldMgr()->Broadcast(pRelay);
+        return;
+    }
+    case 0xFF:  // a notice for one player
+    {
+        DWORD dwJID = 0;
+        BYTE byNotice = 0;
+        *pMsg >> dwJID;
+        *pMsg >> byNotice;
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+        if (!pPC)
+            return;
+        CMsg* pNotice = pPC->AllocMsgForPeer(0x34B1);
+        BYTE byFF = 0xFF;
+        pNotice->WriteBytes(&byFF, 1);
+        pNotice->WriteBytes(&byNotice, 1);
+        pPC->SendMsgToPeer(pNotice);
+        return;
+    }
+    default:
+        BSAssertFail();
+        return;
+    }
+}
 
 // ---------------------------------------------------------------------------------------------
 // CFlagWorldManager: the static object and its construction (chunk 95)

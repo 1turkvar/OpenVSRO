@@ -38,17 +38,23 @@ public:
     // 0x663490 (deleting destructor CBattleArenaInfoPoint::vf00 0x663420)
     virtual ~CBattleArenaInfoPoint();                                       // 0
 
-    // CBattleArenaInfoPoint::vf01 (0x663530; pending: sub_669F70 of chunk 12, SpawnMonsters):
-    // the scores are reset; for an arena world the reward rates and the ticket drop rate come
-    // from the reference data and the NPC data of the team spawns.
+    // CBattleArenaInfoPoint::vf01 (0x663530, chunk 110): the scores, the top count and the
+    // score board state are reset; for a world of the battle arena (BattleArena_HasGameWorld;
+    // the manager asserted) the reward rates (BATTLE_ARENA_REWARD_WIN / _LOSE / _DRAW) and the
+    // ticket drop rate come from the parameters of the world reference ("Invalid RefGameWorld
+    // in Battle Arena %d!!" asserted without one), then every NPC data record of the world's code
+    // name ("No NPC Data in Battle Arena %s!!" asserted without one, BUG(GS-3393)) of the
+    // arena's team (m_by30) spawns its m_dwCount monsters (SpawnMonsters).
     virtual void Initialize();                                              // 1
     // CBattleArenaInfoPoint::vf02 (0x663B60): a pending score board goes out now.
     virtual void FlushScore();                                              // 2
     // CBattleArenaInfoPoint::vf03 (0x663B90): team 0 with more points: al 0; team 1 with more:
     // al 1; a draw: al 2. The upper bits of eax are those of team 0's score (+1 for team 1).
     virtual int GetWinner();                                                // 3
-    // CBattleArenaInfoPoint::vf04 (0x663BB0; pending: sub_669F70, SpawnMonsters): the base
-    // update, the pending score board after 3 seconds and the due respawns.
+    // CBattleArenaInfoPoint::vf04 (0x663BB0, chunk 110): for a world of the battle arena the base
+    // update, a pending score board once 3 s passed since the last one, then every due respawn
+    // (one monster each, SpawnMonsters) leaves the list. eax: a leftover (0 here; no caller
+    // reads it).
     virtual int Update();                                                   // 4
     // CBattleArenaInfoPoint::vf07 (0x663DC0): a player killed by a player: 6 points, then the
     // ticket roll.
@@ -57,9 +63,11 @@ public:
     // waits for its respawn, its points go to the killer, then the ticket roll.
     virtual void OnMonsterKilled(CGObj* pMonster, CGObj* pKiller);          // 8
 
-    // sub_6636D0 (count in ecx, NPC data in esi, arena pushed; pending: sub_669A00
-    // CBattleArenaManager::SpawnArenaMonster of chunk 60, BATTLE_ARENA_EVENT_HANDLERS::OnDead_Monster of chunk 59): nCount monsters of the NPC
-    // data spawn and get the dead handler; each goes into m_mapMonster. Always 1.
+    // sub_6636D0 (count in ecx, NPC data in esi, arena pushed; chunk 110): nCount monsters of
+    // the NPC data spawn at its place (CBattleArenaManager::SpawnArenaMonster with its radius
+    // and BYTE +0x34; the manager asserted each time; a NULL data is asserted, then read); each
+    // gets BATTLE_ARENA_EVENT_HANDLERS::OnDead_Monster (kind 0, event 2) and goes into
+    // m_mapMonster (a monster without handlers is asserted). Always 1.
     int SpawnMonsters(int nCount, const SBattleArenaNPCData* pData);
     // sub_663910 (__thiscall): the score board (0x34D2 {0xFF, 0x41, the two scores, the top
     // count, per entry the team, the name and the points}) to every member online.

@@ -194,6 +194,20 @@ public:
     // structure, its teleport or the link, or when no structure took the teleport. A world ID
     // of 0xFFFF (low WORD) or above (the DWORD) is asserted.
     static BOOL OpenGate(DWORD dwWorldID, WORD wLayer);                     // 0x64A150
+    // sub_649FD0 (__stdcall manager, layer; CGameSJ_Roc::vf07, chunk 110): the Roc top world
+    // INS_ROC_TOP (the reference; logged "Can't open RocTop instance!! reference data is not
+    // exists!!" and asserted without one) closes with the layer (CloseWorld, the world closed
+    // too); then the notice UIIT_MSG_QUEST_ROC_DISAPPEAR to the shard manager.
+    void Close(WORD wLayer);                                                // 0x649FD0
+    // sub_64A700 (flag in eax, layer in cx, manager in esi, world pushed): CloseGate; when it
+    // worked and m_dw00 is not 1 the log "RocTop gate is now closed!!", m_dw00 1 and 1. Else 0.
+    BOOL CloseWorld(DWORD dwWorldID, WORD wLayer, int bCloseWorld);         // 0x64A700
+    // sub_64A740 (__fastcall world, edx unused; layer and flag pushed): nothing (0) without the
+    // public instance of the world / layer. With bCloseWorld 1 the layer is closed in the game
+    // world manager (Sub5F75F0) and unbound from the instance ("RocWorld Closed!"). Then the
+    // gate teleport of STORE_RC_TAHOMET_GATE in world 1 is detached: its result. A world ID of
+    // 0xFFFF or above is asserted.
+    static BOOL CloseGate(DWORD dwWorldID, WORD wLayer, int bCloseWorld);   // 0x64A740
 
     // sub_64A990 (out in eax, manager in ecx; CGameWorld_RocTop::vf16 and the OnUpdate /
     // OnTimer_Second_WorldClosed handlers): a copy of the world key +4. Returns pOut.

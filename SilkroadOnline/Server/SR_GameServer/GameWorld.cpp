@@ -1,6 +1,8 @@
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameEventArg.h"
 
+#include <stdio.h>
+#include <stdlib.h>
 #include <hash_map>
 #include <map>
 
@@ -871,6 +873,271 @@ int CGameWorld_Chins::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*a3*/
 }
 
 // ---------------------------------------------------------------------------------------------
+// CGameWorld_Chins_Floor5 / CGameWorld_Chins_Floor6: slot 47 builds the trigger script of the
+// floor in the actor manager of the layer (chunk 110). The binary sets every parameter with
+// TriggeredActorStep::SetParam (sub_411F90) in the order the helpers below use.
+
+// A step of the type "MobShower": the monster, the count and the place.
+static TriggeredActorStep* ChinsFloor_AddMobShower(CTriggeredActor* pActor,
+                                                   const char* pszCodeName,
+                                                   const char* pszCount, const char* pszRegion,
+                                                   const char* pszX, const char* pszY,
+                                                   const char* pszZ)
+{
+    TriggeredActorStep* pStep = pActor->AddStep();
+    pStep->SetParam("MobShower", "Type");
+    pStep->SetParam(pszCodeName, "CodeName");
+    pStep->SetParam(pszCount, "Count");
+    pStep->SetParam(pszRegion, "Pos_RegionID");
+    pStep->SetParam(pszX, "Pos_X");
+    pStep->SetParam(pszY, "Pos_Y");
+    pStep->SetParam(pszZ, "Pos_Z");
+    return pStep;
+}
+
+// A step of the type "RuntimePortal": the target instance, the place and the target place.
+static TriggeredActorStep* ChinsFloor_AddPortal(CTriggeredActor* pActor, const char* pszTarget,
+                                                const char* pszRegion, const char* pszX,
+                                                const char* pszY, const char* pszZ,
+                                                const char* pszDestRegion, const char* pszDestX,
+                                                const char* pszDestY, const char* pszDestZ)
+{
+    TriggeredActorStep* pStep = pActor->AddStep();
+    pStep->SetParam("RuntimePortal", "Type");
+    pStep->SetParam(pszTarget, "CodeName");
+    pStep->SetParam("1", "Count");
+    pStep->SetParam(pszRegion, "Pos_RegionID");
+    pStep->SetParam(pszX, "Pos_X");
+    pStep->SetParam(pszY, "Pos_Y");
+    pStep->SetParam(pszZ, "Pos_Z");
+    pStep->SetParam(pszDestRegion, "DestPos_RegionID");
+    pStep->SetParam(pszDestX, "DestPos_X");
+    pStep->SetParam(pszDestY, "DestPos_Y");
+    pStep->SetParam(pszDestZ, "DestPos_Z");
+    return pStep;
+}
+
+// The "Initialize" command of each actor name, in order (operator new 0x38; a failed new
+// queues NULL, which PushCommand asserts).
+static void ChinsFloor_PushInitialize(CTriggeredActorMgr* pMgr, const char* const* ppszActor,
+                                      int nCount)
+{
+    for (int i = 0; i < nCount; ++i)
+        pMgr->PushCommand(new TriggeredActorCommand("Initialize", ppszActor[i]));
+}
+
+// CGameWorld_Chins_Floor5::vf47 (0x5EF090): the four guardians (east, south, west, north, one
+// each) trigger the flame master; the flame master opens three portals to Chins_Floor6 at the
+// three spots in one of the six orders (rand() % 6). A missing layer or actor is asserted: 0
+// (the actors made so far stay). Else 1.
+BYTE CGameWorld_Chins_Floor5::CheckWorldLayer(const WORD* pwWorldLayer)
+{
+    CGameWorldLayer* pLayer = GetLayer(pwWorldLayer[1]);
+    if (!pLayer)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    CTriggeredActorMgr* pMgr = &pLayer->m_ActorMgr;
+    DWORD dwWorldLayer = *(const DWORD*)pwWorldLayer;
+
+    static const struct
+    {
+        const char* pszActor;
+        const char* pszCodeName;
+        const char* pszX;
+        const char* pszY;
+        const char* pszZ;
+    } s_aGuardian[4] = {
+        { "Chins_Floor5_East",  "MOB_TQ_EASTGUARDIAN",  "16203",  "-75", "-396"   },
+        { "Chins_Floor5_South", "MOB_TQ_SOUTHGUARDIAN", "222",    "-38", "-15928" },
+        { "Chins_Floor5_West",  "MOB_TQ_WESTGUARDIAN",  "-15163", "-10", "1733"   },
+        { "Chins_Floor5_North", "MOB_TQ_NORTHGUARDIAN", "267",    "-10", "15848"  },
+    };
+    for (int i = 0; i < 4; ++i)
+    {
+        CTriggeredActor* pActor = pMgr->CreateActor(dwWorldLayer, "WaveSpawner",
+                                                    s_aGuardian[i].pszActor);
+        if (!pActor)
+        {
+            BSAssertFail();
+            return 0;
+        }
+        TriggeredActorStep* pStep = ChinsFloor_AddMobShower(
+            pActor, s_aGuardian[i].pszCodeName, "1", "-32765", s_aGuardian[i].pszX,
+            s_aGuardian[i].pszY, s_aGuardian[i].pszZ);
+        pStep->SetParam("Chins_Floor5_FlameMaster", "Trigger");
+    }
+
+    CTriggeredActor* pActor = pMgr->CreateActor(dwWorldLayer, "WaveSpawner",
+                                                "Chins_Floor5_FlameMaster");
+    if (!pActor)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    TriggeredActorStep* pStep = ChinsFloor_AddMobShower(pActor, "MOB_TQ_FLAMEMASTER", "1",
+                                                        "-32765", "-1210", "-51", "-932");
+    pStep->SetParam("Chins_Floor5_East", "NeededTrigger1");
+    pStep->SetParam("Chins_Floor5_West", "NeededTrigger2");
+    pStep->SetParam("Chins_Floor5_North", "NeededTrigger3");
+    pStep->SetParam("Chins_Floor5_South", "NeededTrigger4");
+    pStep->SetParam("Chins_Floor5_Portal", "Trigger");
+
+    // The three portal spots and the six orders (a stack table in the binary; the entry
+    // index is 3 * (rand() % 6)). rand() runs before the portal actor is created.
+    static const int s_aSpot[3][3] = {
+        { 1498, 59, 1650 }, { 1815, 68, -1334 }, { -1349, 68, 1101 },
+    };
+    static const int s_aOrder[6][3] = {
+        { 0, 1, 2 }, { 0, 2, 1 }, { 1, 2, 0 }, { 1, 0, 2 }, { 2, 0, 1 }, { 2, 1, 0 },
+    };
+    // The targets of the three portals, in this order.
+    static const char* const s_aDest[3][3] = {
+        { "7086", "140", "73" }, { "69", "140", "-7092" }, { "-7089", "140", "-71" },
+    };
+    int nOrder = rand() % 6;
+    char szX[12];
+    char szY[12];
+    char szZ[12];
+    sprintf_s(szX, sizeof(szX), "%d", s_aSpot[s_aOrder[nOrder][0]][0]);
+    sprintf_s(szY, sizeof(szY), "%d", s_aSpot[s_aOrder[nOrder][0]][1]);
+    sprintf_s(szZ, sizeof(szZ), "%d", s_aSpot[s_aOrder[nOrder][0]][2]);
+    CTriggeredActor* pPortal = pMgr->CreateActor(dwWorldLayer, "PortalSpawner",
+                                                 "Chins_Floor5_Portal");
+    if (!pPortal)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    for (int i = 0; i < 3; ++i)
+    {
+        if (i)
+        {
+            sprintf_s(szX, sizeof(szX), "%d", s_aSpot[s_aOrder[nOrder][i]][0]);
+            sprintf_s(szY, sizeof(szY), "%d", s_aSpot[s_aOrder[nOrder][i]][1]);
+            sprintf_s(szZ, sizeof(szZ), "%d", s_aSpot[s_aOrder[nOrder][i]][2]);
+        }
+        ChinsFloor_AddPortal(pPortal, "Chins_Floor6", "-32765", szX, szY, szZ, "-32766",
+                             s_aDest[i][0], s_aDest[i][1], s_aDest[i][2]);
+    }
+
+    static const char* const s_aStart[4] = {
+        "Chins_Floor5_East", "Chins_Floor5_West", "Chins_Floor5_North", "Chins_Floor5_South",
+    };
+    ChinsFloor_PushInitialize(pMgr, s_aStart, 4);
+    return 1;
+}
+
+// CGameWorld_Chins_Floor6::vf47 (0x5EF9B0): the black snake (east) opens portal 1, the snake
+// general and his three clones (south) portal 2, fifteen groups of five (west) portal 3, the
+// white snake (north) portal 5; portals 1, 2, 3 and 5 lead to the centre ("this" instance) and
+// trigger portal 4 there. A missing layer or actor is asserted: 0. Else 1.
+BYTE CGameWorld_Chins_Floor6::CheckWorldLayer(const WORD* pwWorldLayer)
+{
+    CGameWorldLayer* pLayer = GetLayer(pwWorldLayer[1]);
+    if (!pLayer)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    CTriggeredActorMgr* pMgr = &pLayer->m_ActorMgr;
+    DWORD dwWorldLayer = *(const DWORD*)pwWorldLayer;
+
+    CTriggeredActor* pActor = pMgr->CreateActor(dwWorldLayer, "WaveSpawner",
+                                                "Chins_Floor6_East");
+    if (!pActor)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    ChinsFloor_AddMobShower(pActor, "MOB_TQ_BLACKSNAKE", "1", "-32766", "8207", "132", "-10")
+        ->SetParam("Chins_Floor6_Portal1", "Trigger");
+
+    pActor = pMgr->CreateActor(dwWorldLayer, "WaveSpawner", "Chins_Floor6_South");
+    if (!pActor)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    static const char* const s_aSouth[4] = {
+        "MOB_TQ_SNAKEGENERAL", "MOB_TQ_SNAKEGENERAL_CLON", "MOB_TQ_SNAKEGENERAL_CLON2",
+        "MOB_TQ_SNAKEGENERAL_CLON3",
+    };
+    TriggeredActorStep* pStep = NULL;
+    for (int i = 0; i < 4; ++i)
+        pStep = ChinsFloor_AddMobShower(pActor, s_aSouth[i], "1", "-32766", "-17", "132",
+                                        "-8213");
+    pStep->SetParam("Chins_Floor6_Portal2", "Trigger");
+
+    pActor = pMgr->CreateActor(dwWorldLayer, "WaveSpawner", "Chins_Floor6_West");
+    if (!pActor)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    static const char* const s_aWest[15] = {
+        "MOB_TQ_TOMBBUGGHOST_CLON2", "MOB_TQ_SNAKESLAVE_CLON2", "MOB_TQ_TOMBBUGGHOST_CLON",
+        "MOB_TQ_SNAKEWOMAN_CLON2",   "MOB_TQ_TOMBBUGGHOST",     "MOB_TQ_SNAKESLAVE_CLON",
+        "MOB_TQ_SNAKEWOMAN_CLON",    "MOB_TQ_SNAKEDEMON_CLON2", "MOB_TQ_SNAKESLAVE",
+        "MOB_TQ_SNAKEDEMON_CLON",    "MOB_TQ_SNAKEMAN_CLON2",   "MOB_TQ_SNAKEWOMAN",
+        "MOB_TQ_SNAKEMAN_CLON",      "MOB_TQ_SNAKEDEMON",       "MOB_TQ_SNAKEMAN",
+    };
+    for (int i = 0; i < 15; ++i)
+        pStep = ChinsFloor_AddMobShower(pActor, s_aWest[i], "5", "-32766", "-8199", "132",
+                                        "25");
+    pStep->SetParam("Chins_Floor6_Portal3", "Trigger");
+
+    pActor = pMgr->CreateActor(dwWorldLayer, "WaveSpawner", "Chins_Floor6_North");
+    if (!pActor)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    ChinsFloor_AddMobShower(pActor, "MOB_TQ_WHITESNAKE", "1", "-32766", "37", "132", "8199")
+        ->SetParam("Chins_Floor6_Portal5", "Trigger");
+
+    static const struct
+    {
+        const char* pszActor;
+        const char* pszX;
+        const char* pszZ;
+    } s_aPortal[4] = {
+        { "Chins_Floor6_Portal1", "4585",  "39"    },
+        { "Chins_Floor6_Portal2", "37",    "-4586" },
+        { "Chins_Floor6_Portal3", "-4587", "-40"   },
+        { "Chins_Floor6_Portal5", "-42",   "4584"  },
+    };
+    for (int i = 0; i < 4; ++i)
+    {
+        pActor = pMgr->CreateActor(dwWorldLayer, "PortalSpawner", s_aPortal[i].pszActor);
+        if (!pActor)
+        {
+            BSAssertFail();
+            return 0;
+        }
+        ChinsFloor_AddPortal(pActor, "this", "-32766", s_aPortal[i].pszX, "-49",
+                             s_aPortal[i].pszZ, "-32766", "0", "1785", "59")
+            ->SetParam("Chins_Floor6_Portal4", "Trigger");
+    }
+
+    pActor = pMgr->CreateActor(dwWorldLayer, "PortalSpawner", "Chins_Floor6_Portal4");
+    if (!pActor)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    ChinsFloor_AddPortal(pActor, "this", "-32766", "-131", "1890", "2535", "-32766", "-73",
+                         "140", "7089");
+
+    static const char* const s_aStart[4] = {
+        "Chins_Floor6_East", "Chins_Floor6_West", "Chins_Floor6_North", "Chins_Floor6_South",
+    };
+    ChinsFloor_PushInitialize(pMgr, s_aStart, 4);
+    return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
 // CGameWorld_BattleArena (chunk 75)
 
 // sub_5EE6B0 (folded with CGameWorld_RocTop::Slot10)
@@ -1239,6 +1506,338 @@ int OnResurrectMyChar::Handle(CGameEventArg* pArg)
         BSAssertFail();
     g_pFlagWorldManager->OnResurrect(pObj);
     return 3;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chunk 110: the update handlers of a flag world layer and the selection of a flag world NPC
+
+// The match of the world / layer of the object (the folded hash map find of
+// CPartyManager::FindParty), NULL without one.
+static CFlagWorldMatch* FlagWorld_FindMatch(CFlagWorldManager* pMgr, CGObj* pObj)
+{
+    GOBJ_POSITION pos;
+    CFlagWorldManager::MatchMap::iterator it =
+        pMgr->m_mapMatch.find(*(DWORD*)pObj->GetWorldID(&pos));
+    return it != pMgr->m_mapMatch.end() ? it->second : NULL;
+}
+
+// The head {0xFF, byKind} of a 0x34B1 notice.
+static void FlagWorld_WriteKind(CMsg* pMsg, BYTE byKind)
+{
+    BYTE byFF = 0xFF;
+    pMsg->WriteBytes(&byFF, 1);
+    pMsg->WriteBytes(&byKind, 1);
+}
+
+// FLAG_WORLD_EVENT_HANDLERS::OnSelectObj::vf01 (0x5F1BB0): {player, NPC}: the master key NPC
+// scores the player's gate (CFlagWorldManager::OnGateSelected) and dies (slot 124: 3, 0xFF,
+// 0.0); the flag NPC is taken (TakeFlagNPC); both 0. Otherwise the match of the player's world
+// / layer (asserted: 2) checks the three poles: without a holder the waving pole of a team takes
+// the flag (TakeFlag), with a holder the bare pole returns it (ReturnFlag). 0; 2 without both, a
+// player or an NPC.
+int OnSelectObj::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    DWORD dwTarget = 0;
+    pArg->Read(&dwObj, 4);
+    pArg->Read(&dwTarget, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj)
+        return 2;
+    CGObj* pNPC = (CGObj*)dwTarget;
+    if (!pNPC || !pObj->IsPC() || !pNPC->IsNPC())
+        return 2;
+    if (!Util_StrCmpNoCase(pNPC->GetCodeName(), "NPC_EVENT_FLAGWAR_MASTERKEY"))
+    {
+        GetSingleton_CFlagWorldManager()->OnGateSelected(pObj);
+        pNPC->SetLifeState(3, 0xFF, 0.0f);
+        return 0;
+    }
+    if (!Util_StrCmpNoCase(pNPC->GetCodeName(), "NPC_EVENT_FLAGWAR_FLAG"))
+    {
+        GetSingleton_CFlagWorldManager()->TakeFlagNPC(pNPC, pObj);
+        return 0;
+    }
+    CFlagWorldMatch* pMatch = FlagWorld_FindMatch(GetSingleton_CFlagWorldManager(), pObj);
+    if (!pMatch)
+    {
+        BSAssertFail();
+        return 2;
+    }
+    for (int i = 0; i < 3; ++i)
+    {
+        if (!pMatch->m_dwHolderJID)
+        {
+            const char* pszFlap = CFlagWorldManager::GetFlagPoleCodeName(i, 0);
+            if (!Util_StrCmpNoCase(pNPC->GetCodeName(), pszFlap))
+            {
+                GetSingleton_CFlagWorldManager()->TakeFlag(pNPC, pObj);
+                continue;
+            }
+            if (!pMatch->m_dwHolderJID)
+                continue;
+        }
+        const char* pszPole = CFlagWorldManager::GetFlagPoleCodeName(i, 1);
+        if (!Util_StrCmpNoCase(pNPC->GetCodeName(), pszPole))
+            GetSingleton_CFlagWorldManager()->ReturnFlag(pNPC, pObj);
+    }
+    return 0;
+}
+
+// FLAG_WORLD_EVENT_HANDLERS::OnUpdate_OnPlayStarted::vf01 (0x5F0C90): {player}: 10 s after the
+// start (m_dwTickBase) the event monsters of the player's world / layer appear
+// (SpawnEventMonsters), the entry opens (OpenEntry) and the handler unlinks itself: 1. 2 before
+// that or without a player. The manager is asserted before each use.
+int OnUpdate_OnPlayStarted::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj)
+        return 2;
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    if (g_pFlagWorldManager->m_dwTickBase + 10000 > GetTickCount())
+        return 2;
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    CFlagWorldManager* pMgr = g_pFlagWorldManager;
+    GOBJ_POSITION pos;
+    pMgr->SpawnEventMonsters((const DWORD*)pObj->GetWorldID(&pos));
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    g_pFlagWorldManager->OpenEntry();
+    Unlink();
+    return 1;
+}
+
+// FLAG_WORLD_EVENT_HANDLERS::OnUpdate_InitialSpawn::vf01 (0x5F0C00): {player}: while the flag
+// world runs (state 1) the flag poles of the player's world / layer appear
+// (SpawnInitialFlagPoles) and the handler unlinks itself: 1. 2 otherwise.
+int OnUpdate_InitialSpawn::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj)
+        return 2;
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    if (g_pFlagWorldManager->GetState() != 1)
+        return 2;
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    GOBJ_POSITION pos;
+    g_pFlagWorldManager->SpawnInitialFlagPoles((const DWORD*)pObj->GetWorldID(&pos));
+    Unlink();
+    return 1;
+}
+
+// FLAG_WORLD_EVENT_HANDLERS::OnUpdate_FlagChecker::vf01 (0x5F0D40): {player}: the periodic
+// update of the match of the player's world / layer while the flag world runs (2 otherwise or
+// without a match):
+// 1. every respawn entry (m_map28) that is due: a dead player in the match's world / layer is
+//    revived (ReturnToTown 1, the HP / MP params, SendVitalChange) and moved to his team's start
+//    in region 0x8009; a player elsewhere or alive leaves the respawn map (RemovePlayer), which
+//    ends the walk.
+// 2. before 10 s after the start: 2. After 1210 s: the entry closes (CloseEntry), the handler
+//    unlinks itself: 0. Every 10 s (IsIntervalElapsed) the players of the team map in the
+//    player's world / layer get 0x34B1 {0xFF, 0x0E, the last tick}.
+// 3. per team state with a take time that is due: the players of the team map in the match's
+//    world / layer get {0xFF, 0x10, the holder's team, his name} (no take running), {0xFF, 9,
+//    the holder's name} (same team as the taker) or {0xFF, 10} while the holder is online; then
+//    the poles are reset (ResetFlagPoles with the team, kind 1 when m_dw04 is 0), the taker
+//    becomes the holder (SetFlagHolder) and the state is {m_dw04, 1, 0, 0}.
+// 4. a holder who carried the flag for 60 s (m_dwC4) in the player's world / layer drops it
+//    (OnPlayerDead, ReleaseFlag).
+// Then 2.
+int OnUpdate_FlagChecker::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObj = 0;
+    pArg->Read(&dwObj, 4);
+    CGObj* pObj = (CGObj*)dwObj;
+    if (!pObj)
+        return 2;
+    CFlagWorldManager* pMgr = g_pFlagWorldManager;
+    if (!pMgr)
+    {
+        BSAssertFail();
+        pMgr = g_pFlagWorldManager;
+    }
+    if (!pMgr->GetState())
+        return 2;
+    if (!pMgr)
+    {
+        BSAssertFail();
+        pMgr = g_pFlagWorldManager;
+    }
+    CFlagWorldMatch* pMatch = FlagWorld_FindMatch(pMgr, pObj);
+    if (!pMatch)
+        return 2;
+
+    // 1. the respawns
+    for (std::map<DWORD, DWORD>::iterator it = pMatch->m_map28.begin();
+         it != pMatch->m_map28.end(); ++it)
+    {
+        DWORD dwJID = it->first;
+        if (it->second > GetTickCount())
+            continue;
+        CGObjPC* pPC = CGame::FindPCByJID(dwJID);
+        if (!pPC)
+            continue;
+        GOBJ_POSITION posPC;
+        GOBJ_POSITION posObj;
+        DWORD dwPCWorld = *(DWORD*)pPC->GetWorldID(&posPC);
+        if (*(DWORD*)pObj->GetWorldID(&posObj) != dwPCWorld || pPC->GetLifeState() != 2)
+        {
+            pMatch->RemovePlayer(pPC);
+            break;
+        }
+        pPC->ReturnToTown(1);
+        int nHP = (int)pPC->GetParam(3);
+        int nMP = (int)pPC->GetParam(4);
+        pPC->Recover(nHP, nMP, 8);
+        pPC->SendVitalChange();
+        BYTE byTeam = pMatch->GetTeamOfJID(dwJID);
+        GetSingleton_CFlagWorldManager();
+        Vector3 vPos;
+        CFlagWorldManager::GetTeamPosition(&vPos, byTeam);
+        pPC->MoveTo((DWORD*)&pMatch->m_wWorldID, 0x8009, vPos.x, vPos.y, vPos.z, 2);
+    }
+
+    // 2. the start / end times and the periodic tick notice
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    if (g_pFlagWorldManager->m_dwTickBase + 10000 > GetTickCount())
+        return 2;
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    if (g_pFlagWorldManager->m_dwTickBase + 1210000 <= GetTickCount())
+    {
+        if (!g_pFlagWorldManager)
+            BSAssertFail();
+        g_pFlagWorldManager->CloseEntry();
+        Unlink();
+        return 0;
+    }
+    if (!g_pFlagWorldManager)
+        BSAssertFail();
+    if (g_pFlagWorldManager->IsIntervalElapsed())
+    {
+        for (CFlagWorldMatch::TeamByJIDMap::iterator it = pMatch->m_mapTeam.begin();
+             it != pMatch->m_mapTeam.end(); ++it)
+        {
+            CGObjPC* pPC = CGame::FindPCByJID(it->first);
+            if (!pPC)
+                continue;
+            GOBJ_POSITION posPC;
+            GOBJ_POSITION posObj;
+            DWORD dwPCWorld = *(DWORD*)pPC->GetWorldID(&posPC);
+            if (*(DWORD*)pObj->GetWorldID(&posObj) != dwPCWorld)
+                continue;
+            CMsg* pMsg = pPC->AllocMsgForPeer(0x34B1);
+            if (!g_pFlagWorldManager)
+                BSAssertFail();
+            DWORD dwLastTick = g_pFlagWorldManager->GetLastTick();
+            BYTE byFF = 0xFF;
+            BYTE byKind = 0x0E;
+            pMsg->WriteBytes(&byFF, 1);
+            pMsg->WriteBytes(&byKind, 1);
+            pMsg->WriteBytes(&dwLastTick, 4);
+            pPC->SendMsgToPeer(pMsg);
+        }
+    }
+
+    // 3. the flag takes that are due
+    for (int nTeam = 0; nTeam < 3; ++nTeam)
+    {
+        FlagWorldTeamState* pState = &pMatch->m_aState[nTeam];
+        if (!pState->m_dw0C || pState->m_dw0C > GetTickCount())
+            continue;
+        CGObjPC* pHolder = CGame::FindPCByJID(pMatch->m_dwHolderJID);
+        if (pHolder)
+        {
+            for (CFlagWorldMatch::TeamByJIDMap::iterator it = pMatch->m_mapTeam.begin();
+                 it != pMatch->m_mapTeam.end(); ++it)
+            {
+                CGObjPC* pPC = CGame::FindPCByJID(it->first);
+                if (!pPC)
+                    continue;
+                GOBJ_POSITION pos;
+                if (pMatch->GetWorldLayer() != *(DWORD*)pPC->GetWorldID(&pos))
+                    continue;
+                CMsg* pMsg;
+                if (!pState->m_dw04)
+                {
+                    pMsg = pPC->AllocMsgForPeer(0x34B1);
+                    BYTE byHolderTeam = pMatch->GetTeamOfJID(pHolder->GetJID());
+                    BYTE byFF = 0xFF;
+                    BYTE byKind = 0x10;
+                    pMsg->WriteBytes(&byFF, 1);
+                    pMsg->WriteBytes(&byKind, 1);
+                    pMsg->WriteBytes(&byHolderTeam, 1);
+                    *pMsg << pHolder->GetCharName();
+                }
+                else
+                {
+                    pMsg = pPC->AllocMsgForPeer(0x34B1);
+                    BYTE byTeam = pMatch->GetTeamOfJID(pPC->GetJID());
+                    if (byTeam == pMatch->GetTeamOfJID(pState->m_dw08))
+                    {
+                        FlagWorld_WriteKind(pMsg, 9);
+                        *pMsg << pHolder->GetCharName();
+                    }
+                    else
+                    {
+                        FlagWorld_WriteKind(pMsg, 10);
+                    }
+                }
+                pPC->SendMsgToPeer(pMsg);
+            }
+        }
+        if (!g_pFlagWorldManager)
+            BSAssertFail();
+        int nKind = pState->m_dw04 == 0;
+        GOBJ_POSITION posReset;
+        g_pFlagWorldManager->ResetFlagPoles((const DWORD*)pObj->GetWorldID(&posReset), nTeam,
+                                            nKind);
+        if (!g_pFlagWorldManager)
+            BSAssertFail();
+        DWORD dwTaker = pState->m_dw08;
+        GOBJ_POSITION posHolder;
+        g_pFlagWorldManager->SetFlagHolder((const DWORD*)pObj->GetWorldID(&posHolder), dwTaker);
+        pState->m_dw00 = pState->m_dw04;
+        pState->m_dw04 = 1;
+        pState->m_dw0C = 0;
+        pState->m_dw08 = 0;
+    }
+
+    // 4. the flag carried too long
+    if (!pMatch->m_dwC4)
+        return 2;
+    for (CFlagWorldMatch::TeamByJIDMap::iterator it = pMatch->m_mapTeam.begin();
+         it != pMatch->m_mapTeam.end(); ++it)
+    {
+        CGObjPC* pPC = CGame::FindPCByJID(it->first);
+        if (!pPC)
+            continue;
+        GOBJ_POSITION posPC;
+        GOBJ_POSITION posObj;
+        DWORD dwPCWorld = *(DWORD*)pPC->GetWorldID(&posPC);
+        if (*(DWORD*)pObj->GetWorldID(&posObj) != dwPCWorld)
+            continue;
+        if (pMatch->m_dwHolderJID != pPC->GetJID())
+            continue;
+        if (pMatch->m_dwC4 + 60000 > GetTickCount())
+            continue;
+        if (!g_pFlagWorldManager)
+            BSAssertFail();
+        g_pFlagWorldManager->OnPlayerDead(pPC);
+        if (!g_pFlagWorldManager)
+            BSAssertFail();
+        g_pFlagWorldManager->ReleaseFlag(pPC);
+    }
+    return 2;
 }
 
 }  // namespace FLAG_WORLD_EVENT_HANDLERS

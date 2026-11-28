@@ -4,6 +4,7 @@
 #include <hash_map>
 #include <list>
 #include <map>
+#include <vector>
 #include <string>
 #include "BSLib/ChunkAllocator.h"
 #include "SR_GameServer/BattleArenaInfo.h"
@@ -51,6 +52,33 @@ class CMsg;
 class CBattleArenaManager
 {
 public:
+    // sub_6673E0 (the dynamic initializer of the static object 0xD15ED8, chunk 110): asserted
+    // when g_pBattleArenaManager is set already; g_pBattleArenaManager = this, the hash map, the
+    // map and the vector empty, the three BYTE tables (+00, +0C, +18) and m_adwD0 zero, m_w10C 0,
+    // m_w10E 4, m_dw114 0. The other members are not written (zero as a static object).
+    CBattleArenaManager();
+    // sub_667520 (the atexit destructor, chunk 110): the vector freed, the map, the hash map,
+    // then g_pBattleArenaManager = NULL.
+    ~CBattleArenaManager();
+
+    // sub_667700 (world / layer DWORD pointer in eax, manager in ecx; CGObjChar::vf396,
+    // CGObjPC::vf411, chunk 110): the arena of the world has its slot (kind, m_by32) time over
+    // (IsSlotTimeOver) and the table value of the slot is not 1. 0 without the arena.
+    BOOL IsArenaInPlay(const DWORD* pdwWorld);                              // 0x667700
+    // sub_669350 (manager in ebx, JID in ecx, request in al, packet in edi; CGObjPC::
+    // OnBattleArenaReq, chunk 110): request 1 registers the player (RequestRegistration with the
+    // BYTE kind and value of the packet; a registered JID gets the notice 2 and the packet is
+    // skipped); request 2 cancels it (SendRegistration; an unregistered JID gets the notice 1).
+    void OnPlayerRequest(DWORD dwJID, BYTE byRequest, CMsg* pMsg);          // 0x669350
+    // sub_669480 (__stdcall manager, packet, JID, kind, value; chunk 110): the registration of
+    // an online player: max level 20 (notice 5), the participation of the kind open (notice 4;
+    // BUG(GS-3395): the kind of the client indexes m_adwD0 without a bound), kind 1 a party
+    // master (11), kind 2 a guild master (12), CanJoin (its code). Then 0x74D0 {1, JID, kind,
+    // value, ...} to the shard manager: kind 0 the max level, 1 the party ID, 2 the guild ID and
+    // the DWORDs left in the packet (a packet with fewer than 4 bytes left: notice 1 and
+    // BUG(GS-3394): the allocated message is lost), 3 the max level and the job state; another
+    // kind nothing more. The rest of the packet is skipped on every path. 1 when sent, else 0.
+    int RequestRegistration(CMsg* pMsg, DWORD dwJID, BYTE byKind, BYTE byValue); // 0x669480
     // sub_6675C0 (manager in edi, world / layer DWORD pushed; CGObjPC::CheckPartyInvitee, the
     // game world ...): the arena of the world, NULL without one.
     CBattleArenaInfo* FindArena(DWORD dwWorld);
@@ -224,7 +252,9 @@ public:
     BYTE                                        m_abTable[4][3];    // +18
     stdext::hash_map<DWORD, CBattleArenaInfo*>  m_hmArena;          // +24 world -> arena
     std::map<DWORD, DWORD>                      m_mapRegistered;    // +4C JID -> value
-    BYTE                                        m_ab58[0x10];       // +58
+    std::vector<DWORD>                          m_vec58;            // +58 (only freed by the
+                                                                    //     destructor; element
+                                                                    //     type open)
     DWORD                                       m_adw68[12];        // +68 [row * 3 + col]
     DWORD                                       m_adw98[4][3];      // +98 0 by
                                                                     //     OnParticipationStarted

@@ -81,6 +81,19 @@ BOOL CTJ_CompositeItemKeeperForPet::BuildInsertQuery(std::string* pstrQuery)
     return BuildPetInsertQuery(this, pstrQuery);
 }
 
+// DB_Delete_TIMEDJOBFORPET_wrap (0x660100, slot 7 of both pet keepers; chunk 110): the
+// _TIMEDJOBFORPET delete statement (CTimedJob::BuildPetDeleteQuery, job in esi).
+BOOL CTJ_SkillKeeperForPet::BuildDeleteQuery(std::string* pstrQuery)
+{
+    return BuildPetDeleteQuery(this, pstrQuery);
+}
+
+// DB_Delete_TIMEDJOBFORPET_wrap (0x660100)
+BOOL CTJ_CompositeItemKeeperForPet::BuildDeleteQuery(std::string* pstrQuery)
+{
+    return BuildPetDeleteQuery(this, pstrQuery);
+}
+
 // ---------------------------------------------------------------------------------------------
 // CTimedJobManagerForPet
 
@@ -260,4 +273,10 @@ int CBuffCharacterStatusForPet::Slot04()
 BOOL CBuffCharacterStatusForPet::BuildInsertQuery(std::string* pstrQuery)
 {
     return CTimedJob::BuildPetInsertQuery(m_pJob, pstrQuery);
+}
+
+// CBuffCharacterStatusForPet::vf06 (chunk 110): CTimedJob::BuildPetDeleteQuery of the job.
+BOOL CBuffCharacterStatusForPet::BuildDeleteQuery(std::string* pstrQuery)
+{
+    return CTimedJob::BuildPetDeleteQuery(m_pJob, pstrQuery);
 }

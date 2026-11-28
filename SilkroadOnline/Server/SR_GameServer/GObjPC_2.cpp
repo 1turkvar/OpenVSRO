@@ -1725,7 +1725,7 @@ int CGObjChar::CheckAttackableInBattleArena(int nArg1, int nArg2, int nArg3)
         return Refuse(pwError, 0x3006);
     CBattleArenaManager* pMgr = GetSingleton_CBattleArenaManager();
     GOBJ_POSITION pos;
-    if (!BattleArenaManager_Sub667700(pMgr, (const DWORD*)pTarget->GetWorldID(&pos)))
+    if (!pMgr->IsArenaInPlay((const DWORD*)pTarget->GetWorldID(&pos)))
         return Refuse(pwError, 0x3006);
     if (IsSafeBodyMode(pTarget))
         return Refuse(pwError, 0x3020);
@@ -2083,7 +2083,7 @@ int CGObjPC::vf411(DWORD dwArg1, DWORD dwArg2)
         return Refuse(pwError, 0x3006);
     CBattleArenaManager* pMgr = GetSingleton_CBattleArenaManager();
     GOBJ_POSITION pos;
-    if (!BattleArenaManager_Sub667700(pMgr, (const DWORD*)pTarget->GetWorldID(&pos)))
+    if (!pMgr->IsArenaInPlay((const DWORD*)pTarget->GetWorldID(&pos)))
         return Refuse(pwError, 0x3006);
     if (GetSingleton_CBattleArenaManager()->AreEnemies(pTarget, this))
         return Refuse(pwError, 0x3006);

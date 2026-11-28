@@ -184,6 +184,9 @@ public:
 
     // CTJ_CharParamKeeper::ctor (0x650660): the four slots cleared, the map empty.
     CTJ_CharParamKeeper();
+    // sub_650730 (the destructor body of the deleting slot 0 and of sub_65B7F0; chunk 110): the
+    // map +0x24 (sub_6506E0), then ~CTimedJob.
+    virtual ~CTJ_CharParamKeeper() {}
 
     // CTJ_CharParamKeeper::vf03 (0x654F30): a NULL manager, owner or record is logged
     // ("CTJ_CharParamKeeper::Create() Parameter has NULL Pointer") and asserted (0); else

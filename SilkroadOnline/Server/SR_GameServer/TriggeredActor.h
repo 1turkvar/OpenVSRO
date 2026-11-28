@@ -33,8 +33,14 @@ struct GOBJ_PLACE;              // GObj.h
 // destructor is the pair<string, string> one (sub_63E5F0 = 0x4121C0).
 struct TriggeredActorCommand
 {
-    std::string     m_str00;        // +00
-    std::string     m_str1C;        // +1C
+    TriggeredActorCommand() {}
+    // sub_411DA0 (the pair<string, string> constructor of two texts; the Chins floor set-up):
+    // the trigger name, then the actor name.
+    TriggeredActorCommand(const char* pszTrigger, const char* pszActor)
+        : m_str00(pszTrigger), m_str1C(pszActor) {}
+
+    std::string     m_str00;        // +00 the trigger name (CTriggeredActorMgr::Trigger)
+    std::string     m_str1C;        // +1C the actor name
 };
 
 C_ASSERT(sizeof(TriggeredActorCommand) == 0x38);
@@ -53,6 +59,16 @@ struct TriggeredActorStep
     typedef std::map<std::string, std::string> ParamMap;
     typedef std::map<std::string, Value> ValueMap;
 
+    // sub_640920 (__stdcall this; CTriggeredActor::AddStep): the maps, then +00 zero.
+    TriggeredActorStep() : m_dw00(0) {}
+
+    // sub_641E90 (__fastcall, ecx unused, key in edx, step pushed; chunk 110): FindParam of a
+    // temporary string of the key.
+    std::string* FindParam(const char* pszKey);                            // 0x641E90
+    // sub_411F90 (value in ecx; step and key pushed; the Chins floor set-up, sub_419900): the
+    // parameter pszKey takes pszValue unless the key is there already (sub_4120A0: find, then
+    // insert).
+    void SetParam(const char* pszValue, const char* pszKey);              // 0x411F90
     // sub_641F40 (key in eax, step in ecx; sub_641E90, sub_6421A0, sub_642D20; formerly
     // TriggerData_FindValue): the text of the parameter strKey, NULL without one. The key is
     // looked up twice.
@@ -84,7 +100,15 @@ public:
     CTriggerDataPrototype(CTriggeredActor* pActor, TriggeredActorStep* pStep);
     // sub_642140 (__thiscall): the step pointer cleared, then the links.
     virtual ~CTriggerDataPrototype();                           // 0
+    // CTriggeredActor::CTriggerDataPrototype::vf01 (0x642340): the set-up of the data from its
+    // step. 0 without the step or the actor; else the parameters "NeededTrigger1" ..
+    // "NeededTrigger49" (up to the first missing one) become conditions of the actor
+    // (CTriggeredActor::AddCondition) and 1.
+    virtual int Load();                                         // 1
 
+    // sub_643920 (__fastcall data, key; out pushed; the portal / wave data's slot 1):
+    // GetParamInt64; on 1 the low WORD goes to *pwValue. 1, else 0.
+    int GetParamWord(const char* pszKey, WORD* pwValue);        // 0x643920
     // sub_6421A0 (__fastcall data, key; out pushed; the data's slot 1, sub_642CE0, sub_643920):
     // the parameter of the key (TriggeredActorStep::FindParam, the key built twice) as a 64-bit
     // number (_atoi64). 0 without the step (asserted), without the parameter or when errno is
@@ -162,6 +186,14 @@ public:
     // 110): a new command {strFirst, strSecond} (e.g. the actor name and "Initialize") goes to
     // the back of m_queue. eax: the push's; the callers ignore it.
     void QueueCommand(const std::string& strFirst, const std::string& strSecond); // 0x6410B0
+    // sub_640FF0 (name in ecx, actor in edx; CTriggerDataPrototype::Load): the name joins the
+    // condition map with the counter 0; a name that is there already is asserted. eax: the
+    // pair destructor's / BSAssertFail's leftover (the caller ignores it).
+    void AddCondition(const std::string& strName);                          // 0x640FF0
+    // sub_640F10 (__thiscall; the Chins floor set-up, sub_419900): a new step (NULL from
+    // operator new is dereferenced) with m_dw00 the actor's m_dw48 goes to the back of m_vec4C.
+    // Returns the step.
+    TriggeredActorStep* AddStep();                                          // 0x640F10
 
 public:
     DWORD               m_dw04;             // +04
@@ -218,22 +250,43 @@ public:
         // CTriggeredWaveSpawner::CTriggerData::dtor (0x6439F0)
         virtual ~CTriggerData();
 
+        // CTriggeredWaveSpawner::CTriggerData::vf01 (0x643A90): the base's Load (0 without the
+        // step), then "Delay" (0 without it), "CodeName" (the monster reference: its ID; an
+        // unknown one is logged "CTriggerData(CTriggeredWaveSpawner): Reference data not
+        // exists! %s"), "Pos_RegionID" (a known region), "Pos_X" / "_Y" / "_Z", "Count" and the
+        // optional "Trigger". A missing or bad one is asserted: 0. Else 1.
+        virtual int Load();                                     // 1
+
         DWORD           m_dwRefObjID;   // +18 the monster
-        DWORD           m_dw1C;         // +1C
+        DWORD           m_dwDelay;      // +1C "Delay"
         WORD            m_wRegionID;    // +20
         Vector3         m_vPos;         // +24
         DWORD           m_dwCount;      // +30 the monsters of the wave
         DWORD           m_dwWorldLayer; // +34 WORDs 1 / 1 by the ctor
-        DWORD           m_dw38;         // +38
-        std::string     m_strCodeName;  // +3C
+        DWORD           m_dwState;      // +38 0 waiting, 1 spawned (ProcessData)
+        std::string     m_strTrigger;   // +3C the actor triggered once the wave is dead
     };
 
     // CTriggeredWaveSpawner::ctor (0x63E880, __stdcall)
     CTriggeredWaveSpawner();                                    // vftable 0xB04580
-    virtual int ProcessData(CTriggerDataPrototype* pData);      // 2 (0x643FB0, chunk 110)
+    // CTriggeredWaveSpawner::vf02 (0x643FB0): a NULL data is asserted: 1. A waiting wave is
+    // spawned (SpawnWave; a failure gives 1, else the wave is spawned: 0). A spawned wave waits
+    // (0) while monsters are alive; then 1, after queueing the command {actor name, trigger}
+    // when both are set. Another state: 0.
+    virtual int ProcessData(CTriggerDataPrototype* pData);      // 2
     // CTriggeredWaveSpawner::vf04 (0x63E960)
     virtual CTriggeredActor* Clone();                           // 4
-    virtual int Initialize();                                   // 5 (0x643C50, chunk 110)
+    // CTriggeredWaveSpawner::vf05 (0x643C50): every step of m_vec4C (NULL ones skipped) of the
+    // "Type" "MobShower" becomes a wave (AddWaveData); a step without a type is asserted: 0, a
+    // failed wave 0. Then the state 1 (waiting) and 1.
+    virtual int Initialize();                                   // 5
+
+    // sub_643D70 (step in ecx, spawner in edi; slot 5): a NULL step is asserted: 0. The step
+    // needs a valid "CodeName" (CheckRefObjCodeName; BUG(GS-3390): a step without it is read
+    // through NULL) and "Pos_RegionID", "Pos_X" / "_Y" / "_Z" (else 0); then a new wave data
+    // (NULL from operator new is dereferenced) is loaded (slot 1, its result ignored) and
+    // queued in m_queueData. 1.
+    int AddWaveData(TriggeredActorStep* pStep);                 // 0x643D70
 
     // sub_644020 (wave in esi, spawner pushed; slot 2): the m_dwCount monsters of the wave
     // (the reference object asserted to exist, else 0) at its region / position within 20 of
@@ -308,6 +361,19 @@ public:
 
 C_ASSERT(sizeof(OnDead_Monster_Key) == 0x24);
 
+// FLAG_WORLD_EVENT_HANDLERS::OnDead_Monster (vftable 0xB049F4, 0x24 bytes; built inline by
+// CFlagWorldManager::SpawnEventMonsters: the base and the vftable): the death of an event
+// monster of the flag world.
+class OnDead_Monster : public CEVENTHandler
+{
+public:
+    // FLAG_WORLD_EVENT_HANDLERS::OnDead_Monster::vf01 (0x6464A0): {victim, killer}: 2 without
+    // both, 2 (asserted) for a victim that is no character, else 3.
+    virtual int Handle(CGameEventArg* pArg);                    // 1
+};
+
+C_ASSERT(sizeof(OnDead_Monster) == 0x24);
+
 }  // namespace FLAG_WORLD_EVENT_HANDLERS
 
 // CTriggeredPortalSpawner (vftable 0xB045A0, 0xA0 bytes): opens a portal (the teleport object
@@ -325,22 +391,38 @@ public:
         CTriggerData(CTriggeredActor* pActor, TriggeredActorStep* pStep);
         // CTriggeredPortalSpawner::CTriggerData::dtor (0x642F30)
         virtual ~CTriggerData();
+        // CTriggeredPortalSpawner::CTriggerData::vf01 (0x642FD0): the base's Load (0), then
+        // "Delay" (0 without it), "CodeName" (the target instance: "this" or a linked one),
+        // "Pos_RegionID" / "DestPos_RegionID" (known regions), "Pos_X" .. "DestPos_Z" and the
+        // optional "Trigger"; the target world / layer is the key of the instance the actor's
+        // world / layer links to by the code name (CPublicInstance::FindLinked). A missing or
+        // bad one is asserted: 0. Else 1.
+        virtual int Load();                                     // 1
 
-        DWORD           m_dw18;                 // +18 0 by the ctor
+        DWORD           m_dwDelay;              // +18 "Delay" (0 by the ctor)
         WORD            m_wRegionID;            // +1C the portal
         Vector3         m_vPos;                 // +20
         WORD            m_wTargetRegionID;      // +2C the target
         Vector3         m_vTargetPos;           // +30
         DWORD           m_dwTargetWorldLayer;   // +3C WORDs 1 / 1 by the ctor
-        std::string     m_str40;                // +40
+        std::string     m_strTrigger;           // +40 the actor triggered once the portal is up
     };
 
     // CTriggeredPortalSpawner::ctor (0x63E9E0, __stdcall)
     CTriggeredPortalSpawner();                                  // vftable 0xB045A0
-    virtual int ProcessData(CTriggerDataPrototype* pData);      // 2 (0x643540, chunk 110)
+    // CTriggeredPortalSpawner::vf02 (0x643540): a NULL data is asserted: 0. The portal of the
+    // data (SpawnPortal; 0 when it fails), then the command {actor name, trigger}: 1.
+    virtual int ProcessData(CTriggerDataPrototype* pData);      // 2
     // CTriggeredPortalSpawner::vf04 (0x63EA90)
     virtual CTriggeredActor* Clone();                           // 4
-    virtual int Initialize();                                   // 5 (0x643300, chunk 110)
+    // CTriggeredPortalSpawner::vf05 (0x643300): as the wave spawner's for the "Type"
+    // "RuntimePortal" (AddPortalData).
+    virtual int Initialize();                                   // 5
+
+    // sub_643420 (step in ecx, spawner in edi; slot 5): a NULL step is asserted: 0. The step
+    // needs "Pos_RegionID", "Pos_X" .. "Pos_Z", "DestPos_RegionID", "DestPos_X" .. "DestPos_Z"
+    // (else 0); then a new portal data is loaded (slot 1, its result ignored) and queued. 1.
+    int AddPortalData(TriggeredActorStep* pStep);               // 0x643420
 
     // sub_643580 (data in eax, actor pushed; slot 2): the portal of the data in the world /
     // layer of the actor (+90). 1; 0 (asserted) when CreatePortal fails.
@@ -384,21 +466,36 @@ public:
         // JID are cleared then. 0 for a NULL data, no message, another target or a player that
         // is not online (BUG(GS-2812): the message then stays and is lost with the data).
         BOOL Send();                                            // 0x6429D0
+        // CTriggeredMsgSender::CTriggerData::vf01 (0x642560): the base's Load (0), then "Delay"
+        // (0 without it), "Target" ("ShardManager" or "Client"), "UserJID" (only with and
+        // needed for "Client"), "MsgPtr" (for "Client" a message 0x2209, else the target must be
+        // "ShardManager") and the optional "Trigger". A missing or bad one is asserted: 0.
+        // Else 1.
+        virtual int Load();                                     // 1
 
     public:
-        DWORD           m_dw18;         // +18 0 by the ctor
+        DWORD           m_dwDelay;      // +18 "Delay" (0 by the ctor)
         std::string     m_strTarget;    // +1C "ShardManager" / "Client"
-        std::string     m_str38;        // +38
+        std::string     m_strTrigger;   // +38 the actor triggered once the message is sent
         CMsg*           m_pMsg;         // +54 0 by the ctor
         DWORD           m_dwJID;        // +58
     };
 
     // CTriggeredMsgSender::ctor (0x63EB10, __stdcall)
     CTriggeredMsgSender();                                      // vftable 0xB045C0
-    virtual int ProcessData(CTriggerDataPrototype* pData);      // 2 (0x642990, chunk 110)
+    // CTriggeredMsgSender::vf02 (0x642990): a NULL data is asserted: 0. The message of the data
+    // (Send; 0 when it is not sent), then the command {actor name, trigger}: 1.
+    virtual int ProcessData(CTriggerDataPrototype* pData);      // 2
     // CTriggeredMsgSender::vf04 (0x63EBC0)
     virtual CTriggeredActor* Clone();                           // 4
-    virtual int Initialize();                                   // 5 (0x6427A0, chunk 110)
+    // CTriggeredMsgSender::vf05 (0x6427A0): as the wave spawner's for the "Type" "SendMsg"
+    // (AddMsgData).
+    virtual int Initialize();                                   // 5
+
+    // sub_6428C0 (step in ecx, sender in edi; slot 5): a NULL step is asserted: 0. The step
+    // needs "Target" and "MsgPtr" (else 0); then a new message data is loaded (slot 1, its
+    // result ignored) and queued. 1.
+    int AddMsgData(TriggeredActorStep* pStep);                  // 0x6428C0
 };
 
 C_ASSERT(FIELD_OFFSET(CTriggeredMsgSender::CTriggerData, m_pMsg) == 0x54);
@@ -418,6 +515,8 @@ class CTriggeredActorMgr
 public:
     typedef std::map<__int64, CTriggeredActor*> ActorMap;
 
+    // sub_63ED10 (__stdcall this; the layer's constructor): the deque, then the two maps.
+    CTriggeredActorMgr() {}
     // sub_63EE20 (__stdcall): the members in reverse order (the implicit destructor).
     ~CTriggeredActorMgr() {}
 
@@ -616,7 +715,14 @@ public:
     // "SKILL_EVENT_FLAG_GET_01" to both +0x58 and +0x5C (the binary
     // looks the same name up twice; no second name exists). FALSE (logged) without a skill.
     BOOL Initialize();
-    // sub_644FA0 (manager in ecx; chunk 110): the shard manager's 0x34B1.
+    // sub_644FA0 (packet in eax, manager in ecx; chunk 110): the shard manager's 0x34B1 by its
+    // BYTE kind: 1 a member's team (MovePlayerToTeam; a failed move gets {0xFF, 1}; else the
+    // level class m_by8C (asserted above 6), SetTeamOfJID and the log 0xEA {2, level}; a team
+    // above 1 is logged "Abnormal Team Number!!. TeamNo : %d"), 2 the event time (m_dt60) and
+    // OnMsgKind2, 3 EndParticipation, 4 OnStarted, 5 OnFinished, 6 CreateMatch, 7
+    // AddMatchMember, 8 SendRandomMatchWorld, 9 AwardWinners, 11 RemoveMatchMember, 12 the entry
+    // time over (m_dwTickBase now - 1210000), 13 / 14 relayed to every game world, 0xFF
+    // {JID, notice} to the player. Another kind is asserted.
     void OnMsg34B1(CMsg* pMsg);
     // sub_6454B0 (__stdcall this, JID, world / layer, team; the 0x34B1 kind 8): the player of the
     // JID moves to the start position of the team in the region +0x30 (CGObj slot 222, mode 2).
@@ -806,6 +912,50 @@ public:
     // sub_6454B0): the start position of the team: team 0 (2104, 0, -8), team 1 (-183, 0, 5),
     // otherwise (0, 0, 0). Returns pfPos.
     static Vector3* GetTeamPosition(Vector3* pPos, BYTE byTeam); // 0x645740
+
+    // Chunk 110
+    // sub_644630 (team in eax, kind in ecx; the flag pole handlers): the code name of the flag
+    // pole of the team (0 white, 1 red, 2 blue): kind 0 the waving pole
+    // NPC_EVENT_FLAGWAR_FLAP_FLAGPOLE_<colour>, kind 1 the bare pole
+    // NPC_EVENT_FLAGWAR_FLAGPOLE_<colour>. Another team or kind is asserted: "".
+    static const char* GetFlagPoleCodeName(int nTeam, int nKind);          // 0x644630
+    // sub_645C90 (__stdcall manager, JID; sub_645E80): the participation request of an online
+    // player. Below max level 20 the player gets 0x34B1 {0xFF, 5}: 0; a player that may not take
+    // part (CanParticipate) gets {0xFF, 0x15}: 0. Else it is logged (LogChar 0xEA, m_dt60's
+    // time, {1, level}) and 0x74B0 {1, JID, max level} goes to the shard manager: 1. 0 for a
+    // player that is not online.
+    int RequestParticipation(DWORD dwJID);                                  // 0x645C90
+    // sub_645E80 (JID in eax, manager in esi; no caller found): a participant gives
+    // SendShardResult74B0 of the JID, anyone else RequestParticipation. The result.
+    int OnParticipationReq(DWORD dwJID);                                    // 0x645E80
+    // sub_646510 (__stdcall manager, world / layer; OnUpdate_OnPlayStarted::vf01): for both spawn
+    // places of the match of the world / layer, ten event monsters of the match's level class
+    // within 300 of the place (SpawnMonsterAt), each with an OnDead_Monster handler (kind 2,
+    // event 2); one random monster of each place also carries the master key (OnDead_Monster_Key,
+    // kind 0, event 2). BUG(GS-3391): a failed spawn is used through NULL. A monster without
+    // handlers is asserted: 0. Else 1 (also without a match).
+    int SpawnEventMonsters(const DWORD* pdwWorldLayer);                     // 0x646510
+    // sub_646860 (manager in edx; world / layer, team and kind pushed; OnUpdate_FlagChecker,
+    // sub_646850): every flag pole object of the match of the world / layer is replaced: an
+    // existing one dies (slot 124: 3, 0xFF, 0.0; its team state m_dw00 1), then a new pole at
+    // the team's spot (FlagWorldTeamSpot::SetForTeam): the waving pole for nTeam when nKind is
+    // 1 (m_dw00 0), the bare pole otherwise (m_dw00 1). A failed spawn is asserted (the team
+    // object becomes NULL). A missing match is asserted.
+    void ResetFlagPoles(const DWORD* pdwWorldLayer, int nTeam, int nKind);  // 0x646860
+    // sub_646850 (world / layer in eax, manager in edx; OnUpdate_InitialSpawn::vf01):
+    // ResetFlagPoles(team 0, kind 1). 1.
+    int SpawnInitialFlagPoles(const DWORD* pdwWorldLayer);                  // 0x646850
+    // sub_647CA0 (world / layer in eax, manager in edx; sub_646BE0): the first team whose pole
+    // object is the waving pole (CompareStringA 0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE),
+    // -1 without one; a missing match is asserted: -1.
+    int GetWinningTeam(const DWORD* pdwWorldLayer);                         // 0x647CA0
+    // sub_646BE0 (__stdcall manager; the 0x34B1 kind 9): 0x34B1 {9} to every game world, the
+    // entry closed (m_bEntryOpen 0); then per match the winners (team 0 for a waving pole of
+    // team 1, team 1 for team 2) in the match's world / layer get an
+    // ITEM_ETC_E080723_ICETROPHY, a log (LogChar 0xEA, {4, level}) and 0x34B1 {0xFF, 0x11};
+    // every other player there gets {0xFF, 0x16} (a winner exists) or {0xFF, 0x17} and leaves
+    // the world (slot 183). eax: the list walk's leftover (the caller ignores it).
+    void AwardWinners();                                                    // 0x646BE0
 };
 
 C_ASSERT(FIELD_OFFSET(CFlagWorldManager, m_mapMatch) == 0x08);
