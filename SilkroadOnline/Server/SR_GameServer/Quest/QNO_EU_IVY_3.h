@@ -5,10 +5,32 @@
 #include "SR_GameServer/Quest/BasicQuest.h"
 #include "SR_GameServer/Quest/QuestTemplates.h"
 
-// QNO_EU_IVY_3.h: the quest QNO_EU_IVY_2, a CBasicQuest with a vftable of its own.
-// Its own slots come with later chunks.
+class CGObjPC;
 
-BASIC_QUEST_CLASS(CQNO_EU_IVY_2)
+// QNO_EU_IVY_3.h: the quests QNO_EU_IVY_2 and QNO_EU_IVY_3.
+
+// CQNO_EU_IVY_2 (C131): the repeatable time bar item quest after QNO_EU_IVY_1 (level 20, party
+// level 30) at NPC_EU_ADVENTURER: 500 ITEM_QNO_EU_IVY_2_03 from MOB_AM_SOLDIER (25 %, paid at
+// NPC_CA_HORSE), each used within 600 of the place (region 25950, 253 / 85 / 449) starts a
+// 10-second time bar; then at least 50 of rand() % 101 gives one ITEM_QNO_EU_IVY_2_02 (14 from
+// ITEM_QNO_EU_IVY_2_01, change-item mission kind 10). After a run the NPC gives five _01 again
+// once a game day (the WORD m_w0C); the pay takes _01 .. _03.
+BASIC_QUEST_CLASS_BEGIN(CQNO_EU_IVY_2)
+    // 1 (vf01 0x8BB6C0; player, item): the use of _03 while running (1 / 7), no time bar,
+    // at the place, below 20 _02, with a free slot: the time bar of 10 (data +4). TRUE when it
+    // started.
+    virtual int CheckRaise(DWORD dwPlayer, DWORD dwItem);                   // 1
+    // 3 (sub_8C8620, folded): QuestScript::ResumeWithoutTimeBar.
+    virtual int OnAccepted(CGObjPC* pPC);                                   // 3
+    // 22 (vf22 0x8BAF60): the talk of NPC_EU_ADVENTURER.
+    virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 37 (sub_8C8770, folded): QuestScript::ClearTimeBar.
+    virtual int OnEvent23(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 37
+    // 38 (vf38 0x8BB5F0): QuestScript::TimeBarItemRoll (at least 50, "_10").
+    virtual int OnEvent24(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 38
+    // 103 (vf103 0x8BB5A0): five _01 given; a failed AddItem_EXT asserts. TRUE when given.
+    virtual int GiveSourceItems(IGObj* pPlayer);                            // 103
+BASIC_QUEST_CLASS_END()
 
 // The global object (0xD44F60; dynamic initializer sub_8BABE0, template Q001).
 extern CQNO_EU_IVY_2 g_QNO_EU_IVY_2;
@@ -25,6 +47,9 @@ BASIC_QUEST_CLASS_BEGIN(CQNO_EU_IVY_3)
     virtual int CheckRaise(DWORD dwPlayer, DWORD dwItem);                   // 1
     // 22 (vf22 0x8BE530): the talk of NPC_EU_GENERAL.
     virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 23 (sub_8B5F90, folded; QNO_EU_EASTEU_21.cpp): QuestScript::StampDayThenEvent05.
+    // C131 class fix (the slot was missing).
+    virtual int OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer);  // 23
     // 24 (vf24 0x8BE2B0): the first gather mission that counts the kill; MOB_QT_01_IVY turns
     // _01 / _06 into _08.
     virtual int OnEvent04(IGObj* pPlayer, int nEvent, int nKind, IGObj* pMob); // 24
@@ -32,6 +57,9 @@ BASIC_QUEST_CLASS_BEGIN(CQNO_EU_IVY_3)
     virtual int OnEvent06(IGObj* pMob, int nEvent, int nKind, IGObj* pPlayer); // 26
     // 29 (vf29 0x8BEC10): _06 removed, then CBasicQuest::OnEvent08.
     virtual int OnEvent08(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 29
+    // 43 (sub_8E3FB0, folded; QNO_TQ_BAEKRYOUNG_10.cpp): QuestScript::KeepEvent26Value.
+    // C131 class fix (the slot was missing).
+    virtual int OnEvent26(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 43
     // 103 (vf103 0x8BEC40, group Q042): QuestScript::CreatePartyInstance.
     virtual BOOL CreateInstance(IGObj* pLeader);                            // 103
 BASIC_QUEST_CLASS_END()

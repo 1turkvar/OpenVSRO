@@ -45,6 +45,300 @@ DWORD QNO_EU_IVY_3::g_dwQuestID;
 QUEST_ON_LEAVE_WORLD_TIMER(QNO_EU_IVY_3)
 
 // ---------------------------------------------------------------------------------------------
+// CQNO_EU_IVY_2's slots (C131; slots 3 / 37 are the folded bodies in QNO_CA_WAREHOUSE_1.cpp).
+
+namespace
+{
+const char* const s_pszIvy2Source = "ITEM_QNO_EU_IVY_2_01";
+const char* const s_pszIvy2Item = "ITEM_QNO_EU_IVY_2_02";
+const char* const s_pszIvy2Drop = "ITEM_QNO_EU_IVY_2_03";
+}  // namespace
+
+// vf55 (0x8BAC50). The stores in the binary's order.
+int CQNO_EU_IVY_2::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_bRepeatable = 1;
+    m_vecRunningQuest.push_back(std::string("QNO_EU_IVY_1"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 30;
+    m_pCondition->m_nMinLevel = 20;
+    m_pCondition->m_byTimerKind = 2;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 1;
+    m_pNPCList->m_apszNPC[0] = "NPC_EU_ADVENTURER";
+    m_vecNPC2.push_back(std::string("NPC_EU_ADVENTURER"));
+    m_dw484 = 2;
+    sQuestMission10* pChange = new sQuestMission10;
+    pChange->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pChange->m_dw04 = m_dwID;
+    pChange->m_by08 = 0;
+    pChange->m_dw09 = QUEST_MISSION_CHANGE_ITEM;
+    pChange->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_EU_IVY_2";
+    pChange->m_dwItem2CodeName = (DWORD)(DWORD_PTR)s_pszIvy2Source;
+    pChange->m_dw19 = 14;
+    pChange->m_dwItemCodeName = (DWORD)(DWORD_PTR)s_pszIvy2Item;
+    m_vecMission.push_back(pChange);
+    sQuestMission1* pGather = new sQuestMission1;
+    pGather->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pGather->m_afDropRatio[0] = 25.0f;
+    pGather->m_dw04 = m_dwID;
+    pGather->m_by08 = 1;
+    pGather->m_dw09 = QUEST_MISSION_GATHER_FROM_MONSTER;
+    pGather->m_dwNPCCodeName = (DWORD)(DWORD_PTR)"NPC_CA_HORSE";
+    pGather->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_EU_IVY_2";
+    pGather->m_nMonsterCount = 1;
+    pGather->m_adwMonster[0] = (DWORD)(DWORD_PTR)"MOB_AM_SOLDIER";
+    pGather->m_nItemNeed = 500;
+    pGather->m_dwItemCodeName = (DWORD)(DWORD_PTR)s_pszIvy2Drop;
+    pGather->m_bTakeAll = 0;
+    m_vecMission.push_back(pGather);
+    m_dwTalkMenuTitle = (DWORD)(DWORD_PTR)"SN_NPC_EU_ADVENTURER_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_EU_IVY_2_01";
+    m_pszTalkAccept = "SN_TALK_QNO_EU_IVY_2_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_EU_IVY_2_03";
+    m_pszTalkCannot = "SN_TALK_QNO_EU_IVY_2_04";
+    m_pszTalkFail = "SN_TALK_QNO_EU_IVY_2_06";
+    m_pszTalkReward = "SN_TALK_QNO_EU_IVY_2_07";
+    m_pszChatComplete = "SN_TALK_QNO_EU_IVY_2_08";
+    return LoadReward(m_dwID, 1) != 0;
+}
+
+// vf22 (0x8BAF60; pNPC, event, the answer kind, player). One NPC (handler 0). Kind 0: status 4
+// the progress page 1 for a first run; after a run (achievement count): holding _01 "_13",
+// without a free slot "_14", the same game day (the WORD m_w0C) "_16" (page 2 each), else the
+// give-again page 10 ("_05", the answer "_11"); running: with a reward pay step 1, saved, the
+// reward window (page 3) or the fail text, without one the "cannot" text (page 0); status 2
+// the reward window. Kind 1: the spots. Kind 2, status 4 by page: 1 accepts (the answer 5; the
+// game day in m_w0C), 2 closes, 10 shows "_12" (page 20), 20 gives five _01 (slot 103; the day,
+// closed, the spots); otherwise: pages 0 / 2 close and update the spots, page 3 pays (the day
+// first) and removes _01 .. _03; then the menu closed, COMMON_END after a pay and the spots.
+// The quest data of the top is not NULL-checked (as in the binary). The binary returns void:
+// eax is the last call's result here (0 otherwise).
+int CQNO_EU_IVY_2::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
+{
+    if (!m_bReady)
+        return 0;
+    sQuestMenuContext* pMenu = QuestScript::GetMenuContext(pPlayer);
+    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
+    DWORD dwHandler = m_adwNPCHandler01[0];
+    if (nKind == 0)
+    {
+        if (pPlayer->GetQuestStatus(m_dwID) == 4)
+        {
+            if (!pPlayer->GetQuestAchievementCount(m_dwID))
+            {
+                pMenu->m_dwPage = 1;
+                return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkProgress, &m_apszAnswer[1],
+                                             2, dwHandler);
+            }
+            if (QuestScript::InquireItem(pPlayer, s_pszIvy2Source, 2, (DWORD)-1))
+            {
+                pMenu->m_dwPage = 2;
+                return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_EU_IVY_2_13",
+                                             &m_apszAnswer[0], 1, dwHandler);
+            }
+            DWORD dwSlots = 0;
+            if (!(BYTE)pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwSlots))
+            {
+                pMenu->m_dwPage = 2;
+                return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_EU_IVY_2_14",
+                                             &m_apszAnswer[0], 1, dwHandler);
+            }
+            if (pData->m_w0C == (WORD)g_pEventGameServer->GetGameDay())
+            {
+                pMenu->m_dwPage = 2;
+                return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_EU_IVY_2_16",
+                                             &m_apszAnswer[0], 1, dwHandler);
+            }
+            pMenu->m_dwPage = 10;
+            const char* pszAnswer = "SN_TALK_QNO_EU_IVY_2_11";
+            return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_EU_IVY_2_05", &pszAnswer, 1,
+                                         dwHandler);
+        }
+        if (QuestScript::IsInProgress(pPlayer, m_dwID))
+        {
+            const char* pszText;
+            if (HasReward(pPlayer))
+            {
+                pData->m_byPayStep = 1;
+                pPlayer->SaveQuestNow(m_dwID);
+                if (CanPayQuest(pPlayer))
+                {
+                    int nResult = pPlayer->ShowRewardWindow(m_dwID, 4,
+                                                            (DWORD)(DWORD_PTR)m_pszTalkReward,
+                                                            dwHandler);
+                    pMenu->m_dwPage = 3;
+                    return nResult;
+                }
+                pMenu->m_dwPage = 0;
+                pszText = m_pszTalkFail;
+            }
+            else
+            {
+                pMenu->m_dwPage = 0;
+                pszText = m_pszTalkCannot;
+            }
+            return QuestScript::ShowMenu(pPlayer, m_dwID, pszText, &m_apszAnswer[0], 1, dwHandler);
+        }
+        if (pPlayer->GetQuestStatus(m_dwID) != 2)
+            return 0;
+        pMenu->m_dwPage = 3;
+        return pPlayer->ShowRewardWindow(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkReward, dwHandler);
+    }
+    if (nKind == 1)
+        return UpdateSpots(pPlayer, pNPC);
+    if (nKind != 2)
+        return 0;
+    if (pPlayer->GetQuestStatus(m_dwID) == 4)
+    {
+        switch (pMenu->m_dwPage)
+        {
+        case 1:
+        {
+            DWORD dwResponse = pMenu->m_dwResponse;
+            pMenu->m_dwPage = 2;
+            if (dwResponse != 5)
+                return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkNoReward, &m_apszAnswer[0],
+                                             1, dwHandler);
+            if (pPlayer->PrepareQuestData(m_dwID, 0, 0) != 1)
+                return 0;
+            StartQuest(pPlayer);
+            int nResult = QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkAccept, &m_apszAnswer[0],
+                                                1, dwHandler);
+            sBasicQuestData* pNew = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
+            if (!pNew)
+                return nResult;
+            pNew->m_w0C = (WORD)g_pEventGameServer->GetGameDay();
+            return pPlayer->SaveQuestNow(m_dwID);
+        }
+        case 2:
+            pPlayer->TerminateMenu();
+            return UpdateSpots(pPlayer, pNPC);
+        case 10:
+            pMenu->m_dwPage = 20;
+            return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_EU_IVY_2_12",
+                                         &m_apszAnswer[0], 1, dwHandler);
+        case 20:
+        {
+            int nGiven = GiveSourceItems(pPlayer);
+            if (!nGiven)
+                return nGiven;
+            pData->m_w0C = (WORD)g_pEventGameServer->GetGameDay();
+            pPlayer->SaveQuestNow(m_dwID);
+            pPlayer->TerminateMenu();
+            return UpdateSpots(pPlayer, pNPC);
+        }
+        default:
+            return 0;
+        }
+    }
+    BOOL bPaid = FALSE;
+    DWORD dwPage = pMenu->m_dwPage;
+    if (dwPage == 0 || dwPage == 2)
+    {
+        pPlayer->TerminateMenu();
+        UpdateSpots(pPlayer, pNPC);
+    }
+    else if (dwPage == 3)
+    {
+        sBasicQuestData* pPayData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
+        if (!pPayData)
+        {
+            // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
+            g_pEventGameServer->Log(0x2000000,
+                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
+        }
+        else
+        {
+            pPayData->m_w0C = (WORD)g_pEventGameServer->GetGameDay();
+            pPayData->m_byPayStep = 1;
+            pPlayer->SaveQuestNow(m_dwID);
+            if (PayQuest(pPlayer, pNPC, 1))
+            {
+                QuestScript_RemoveItems((DWORD)(DWORD_PTR)s_pszIvy2Source, pPlayer);
+                QuestScript_RemoveItems((DWORD)(DWORD_PTR)s_pszIvy2Item, pPlayer);
+                QuestScript_RemoveItems((DWORD)(DWORD_PTR)s_pszIvy2Drop, pPlayer);
+                bPaid = TRUE;
+            }
+            else
+            {
+                g_pEventGameServer->Log(0x2000000, "fail pay quest : %s[%d] -> %s",
+                                        m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
+            }
+        }
+    }
+    pPlayer->TerminateMenu();
+    if (bPaid && m_dw48C)
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_COMMON_END", 1, 0);
+    return UpdateSpots(pPlayer, pNPC);
+}
+
+// vf103 (0x8BB5A0): five _01 given; a failed AddItem_EXT (the WORD result not 1) asserts.
+int CQNO_EU_IVY_2::GiveSourceItems(IGObj* pPlayer)
+{
+    DWORD dwResult = 0;
+    pPlayer->AddItem_EXT(0, s_pszIvy2Source, 5, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+    if ((WORD)dwResult == 1)
+        return 1;
+    BSAssertFail();
+    return 0;
+}
+
+// vf38 (0x8BB5F0; event 24): the item when the roll is at least 50.
+int CQNO_EU_IVY_2::OnEvent24(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::TimeBarItemRoll(this, pPlayer, 50, s_pszIvy2Item, "SN_TALK_QNO_EU_IVY_2_10",
+                                        TRUE);
+}
+
+// vf01 (0x8BB6C0; player, item). The "cannot use" message goes with the flags 0, 1; the place's
+// WORD +0x0A is not set by the binary (a stack value; 0 here).
+int CQNO_EU_IVY_2::CheckRaise(DWORD dwPlayer, DWORD dwItem)
+{
+    IGObj* pPlayer = (IGObj*)(DWORD_PTR)dwPlayer;
+    IGObj* pItem = (IGObj*)(DWORD_PTR)dwItem;
+    if (g_pEventGameServer->CompareText(s_pszIvy2Drop, pItem->GetCodeName()))
+        return 0;
+    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
+    if (!pData || (pPlayer->GetQuestStatus(m_dwID) != 1 && pPlayer->GetQuestStatus(m_dwID) != 7))
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"UIIT_MSG_QUEST_ERR_CANNOT_USE_ITEM", 0, 1);
+        return 0;
+    }
+    if (pData->m_byRemainTime)
+        return 0;
+    GOBJ_PLACE placePlayer;
+    GOBJ_PLACE placeTarget;
+    QuestScript::ClearPlace(&placePlayer);
+    QuestScript::ClearPlace(&placeTarget);
+    GetObjPlace(pPlayer, &placePlayer);
+    placeTarget.x = 253.0f;
+    placeTarget.y = 85.0f;
+    placeTarget.z = 449.0f;
+    placeTarget.wRegionID = 25950;
+    if (!g_pEventGameServer->IsInRange(&placePlayer, &placeTarget, 600))
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_EU_IVY_2_09", 1, 0);
+        return 0;
+    }
+    if ((unsigned int)QuestScript::InquireItem(pPlayer, s_pszIvy2Item, 2, (DWORD)-1) >= 20)
+        return 0;
+    DWORD dwSlots = 0;
+    if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwSlots))
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_EU_IVY_2_15", 1, 0);
+        return 0;
+    }
+    pPlayer->SendQuestStartTimeBar(m_dwID, 10);
+    pData->m_byRemainTime = 10;
+    pPlayer->SaveQuestNow(m_dwID);
+    return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
 // CQNO_EU_IVY_3's slots (C127 rest, third porter).
 
 // Util_StrCompareLocale (0x426F30; defined in GObjPC_2.cpp): 0 when the strings are equal.

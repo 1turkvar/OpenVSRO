@@ -16,6 +16,7 @@
 #include "SR_GameServer/GObjPC.h"                 // GAMEWORLD_CREATE_REQUEST, CGObjPC
 #include "SR_GameServer/QuestGameServer.h"    // Quest::CGameServer::LogChar
 #include "SR_GameServer/Quest/BasicQuest.h"     // CBasicQuest (UpdateKindContents, GiveSlotReward)
+#include "SR_GameServer/Quest/MissionBase.h"    // CMissionBase::OnEvent (TombKill)
 #include "SR_GameServer/Quest/NormalEvent.h"    // g_pEventGameServer
 #include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009.h"  // sQuestReward
 
@@ -413,10 +414,15 @@ inline int CanPaySlotReward(CBasicQuest* pQuest, IGObj* pPlayer, int nExtraItems
 // C128 (CQNO_TQ_BAEKRYOUNG_17::vf103): pWorld (default NULL: m_570) gives the world / layer of
 // the request; bSaveTelPos marks each added member with SaveCurPosAsLastTelPosition (slot 153)
 // after AddListValue.
+//
+// C131 (CQNO_TQ_ORNAMENT_4::vf103 0x8DA980): bSameRegion also needs the member in the leader's
+// region (the places of slot 86, leader first, both asked before the world IDs; the region IDs
+// compared with & 0x7FFF).
 inline BOOL CreatePartyInstance(CBasicQuest* pQuest, IGObj* pLeader, DWORD dwDuration,
                                 const char* pszFullText, const char* pszItem, BOOL bDataFirst,
                                 const char* pszItem2 = NULL,
-                                const sQuestWorldLayer* pWorld = NULL, BOOL bSaveTelPos = FALSE)
+                                const sQuestWorldLayer* pWorld = NULL, BOOL bSaveTelPos = FALSE,
+                                BOOL bSameRegion = FALSE)
 {
     GAMEWORLD_CREATE_REQUEST request;
     request.wWorldID = pWorld ? pWorld->wWorldID : pQuest->m_570.wValue;
@@ -465,10 +471,26 @@ inline BOOL CreatePartyInstance(CBasicQuest* pQuest, IGObj* pLeader, DWORD dwDur
             (!InquireItem(pMember, pszItem, 2, (DWORD)-1) ||
              (pszItem2 && !InquireItem(pMember, pszItem2, 2, (DWORD)-1))))
             continue;
+        GOBJ_PLACE placeLeader;
+        GOBJ_PLACE placeMember;
+        if (bSameRegion)
+        {
+            // w0A is a stack value in the binary (0 here).
+            placeLeader.dw00 = 0;
+            placeLeader.dw04 = 0;
+            placeLeader.wRegionID = 0;
+            placeLeader.w0A = 0;
+            placeLeader.x = placeLeader.y = placeLeader.z = 0.0f;
+            placeMember = placeLeader;
+            pQuest->GetObjPlace(pLeader, &placeLeader);
+            pQuest->GetObjPlace(pMember, &placeMember);
+        }
         GOBJ_POSITION posMember;
         GOBJ_POSITION posLeader;
         WORD wMemberWorld = pMember->GetWorldID(&posMember)->wGameWorldID;
         if (pLeader->GetWorldID(&posLeader)->wGameWorldID != wMemberWorld)
+            continue;
+        if (bSameRegion && ((placeLeader.wRegionID ^ placeMember.wRegionID) & 0x7FFF) != 0)
             continue;
         if (!bDataFirst)
             pData = GetQuestData<sBasicQuestData>(pMember, pQuest->m_dwID);
@@ -722,6 +744,39 @@ inline int SaveThenEvent05(CBasicQuest* pQuest, IGObj* pObj, int nEvent, int nKi
     if (pPlayer->GetQuestData(pQuest->m_dwID))
         pPlayer->SaveQuestNow(pQuest->m_dwID);
     return pQuest->CBasicQuest::OnEvent05(pObj, nEvent, nKind, pPlayer);
+}
+
+// sub_8B5F90 (C131; slot 23 of CQNO_EU_EASTEU_21, CQNO_TQ_ORNAMENT_4, CQNO_EU_IVY_3,
+// CQNO_TQ_BAEKRYOUNG_17, CQNO_CA_GORIA_7, CQNO_TQ_GENERALORDER_4: one body by identical code
+// folding, QNO_EU_EASTEU_21.cpp by address; the slots forward here): event 5 (the player in the
+// fourth argument): with quest data the game day in m_by09, saved; then CBasicQuest::OnEvent05
+// and its result.
+inline int StampDayThenEvent05(CBasicQuest* pQuest, IGObj* pObj, int nEvent, int nKind,
+                               IGObj* pPlayer)
+{
+    sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
+    if (pData)
+    {
+        pData->m_by09 = (BYTE)g_pEventGameServer->GetGameDay();
+        pPlayer->SaveQuestNow(pQuest->m_dwID);
+    }
+    return pQuest->CBasicQuest::OnEvent05(pObj, nEvent, nKind, pPlayer);
+}
+
+// sub_8E3FB0 (C127 CQNO_RM_OLDWOMAN_6::OnEvent26, QNO_TQ_BAEKRYOUNG_10.cpp by address; slot 43
+// of the instance quests by identical code folding, C131 moved here so the slots forward):
+// event 26 (a DWORD value in the fourth argument) kept in the quest data when m_w0A and m_w0C
+// are both 0: the high WORD in m_w0A, the low WORD in m_w0C, then saved. The quest data is not
+// checked for NULL. eax: the save result, else the quest data.
+inline int KeepEvent26Value(CBasicQuest* pQuest, IGObj* pPlayer, IGObj* pOther)
+{
+    sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(pQuest->m_dwID);
+    if (pData->m_w0A || pData->m_w0C)
+        return (int)(DWORD_PTR)pData;
+    DWORD dwValue = (DWORD)(DWORD_PTR)pOther;
+    pData->m_w0A = HIWORD(dwValue);
+    pData->m_w0C = LOWORD(dwValue);
+    return pPlayer->SaveQuestNow(pQuest->m_dwID);
 }
 
 // sub_902360 (C128; slot 104 of CQNO_CH_HWAN_1_1 / 1_5 / 2_1 / 2_5, CQNO_EU_HWAN_1_1 / 1_5, one
@@ -1131,6 +1186,315 @@ inline int CatchRaiseOnce(CBasicQuest* pQuest, DWORD dwPlayer, DWORD dwItem, con
     // The binary passes the BYTE in a DWORD slot whose upper bytes are stack values.
     pPlayer->SendQuestCatchMobResult(pQuest->m_dwID, byResult);
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The tomb instance quests (C127 CQNO_TQ_STONEBOARD_4, C131 CQNO_TQ_ORNAMENT_4 and, for the
+// talk, CQNO_EU_EASTEU_21: one copy per
+// quest in the binary, only the texts / items and the accept page differ; diffed with
+// C131_tmp\C131_diff.py). The accept gives the key item and the use item; a counted kill in
+// the instance swaps them for the done item, which the pay takes.
+struct sTombQuestTexts
+{
+    const char* pszKeyItem;         // _01: given at the accept, needed for the instance
+    const char* pszDoneItem;        // _02: given by the kill, taken by the pay
+    const char* pszUseItem;         // STONEBOARD_4 _03 / ORNAMENT_4 _04: opens the instance
+    const char* pszOnceADay;        // _11: the give-again page (once a game day)
+    const char* pszOnceADayAnswer;  // _17: its answer (page 20)
+    const char* pszGiveAgain;       // _18: page 20's next page (10)
+    // The accept answer with page 30 (STONEBOARD_4 "_03"); NULL (ORNAMENT_4): the answer
+    // m_apszAnswer[0], the page stays 2.
+    const char* pszAcceptAnswer;
+    // Page 30's text (STONEBOARD_4 "_04", then page 2); NULL: no page 30.
+    const char* pszPage30;
+    // C131 CQNO_EU_EASTEU_21 (vf22 0x8B53D0, the same talk otherwise): the accept gives no
+    // items; with mission kind 2 (GetMissionKinds) GiveMissionItems must not return 2.
+    BOOL bMissionAccept;
+    // C131 CQNO_EU_EASTEU_21: the pay deletes the key item one at a time (DelItem_EXT of one,
+    // while the WORD result is 1 and a stack is left) instead of removing the done item.
+    BOOL bPayDeletesKey;
+};
+
+// Slot 24 (event 4; group Q083: STONEBOARD_4 vf24 0x8DEA40, ORNAMENT_4 vf24 0x8DA060). As
+// CQNO_RM_OLDWOMAN_6::OnEvent04: a counted kill marks the missions (100), completes the quest
+// and updates the result of mission kind 4; while the player holds the key item it and the
+// use item are removed and the done item given (a failed AddItem_EXT is logged with the JID).
+// eax: 0 without quest data or party, else the handler vector (the loop's end test).
+inline int TombKill(CBasicQuest* pQuest, IGObj* pPlayer, int nEvent, int nKind, IGObj* pMob,
+                    const sTombQuestTexts& t)
+{
+    sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
+    if (!pData)
+        return 0;
+    pPlayer->SetEventResultInfo(pQuest->m_dwID, 0, 0);
+    if (!pQuest->CheckParty(pPlayer))
+        return 0;
+    unsigned int nMission = 0;
+    for (std::vector<CMissionBase*>::iterator it = pQuest->m_vecMissionHandler.begin();
+         it != pQuest->m_vecMissionHandler.end(); ++it, ++nMission)
+    {
+        if (pQuest->m_vecMission.at(nMission)->m_dw09 != QUEST_MISSION_KILL_MONSTER)
+            continue;
+        sQuestMissionHead* pMission = pQuest->m_vecMission.at(nMission);
+        if (!(*it)->OnEvent(pMission, pPlayer, nEvent, nKind, pMob))
+            continue;
+        pData->m_byMissionMask = 100;
+        pPlayer->SaveQuestNow(pQuest->m_dwID);
+        pQuest->CheckComplete(pPlayer, 0, 1, NULL, 0);
+        pQuest->UpdateMissionResult(pPlayer, 4, pMission->m_by08, 1);
+        if (InquireItem(pPlayer, t.pszKeyItem, 2, (DWORD)-1))
+        {
+            DWORD dwResult = 0;
+            QuestScript_RemoveItems((DWORD)(DWORD_PTR)t.pszKeyItem, pPlayer);
+            QuestScript_RemoveItems((DWORD)(DWORD_PTR)t.pszUseItem, pPlayer);
+            pPlayer->AddItem_EXT(0, t.pszDoneItem, 1, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+            if ((WORD)dwResult != 1)
+                g_pEventGameServer->Log(0x2000000, "Failed to add item to player [JID: %d]",
+                                        pPlayer->GetJID());
+        }
+    }
+    return (int)(DWORD_PTR)&pQuest->m_vecMissionHandler;
+}
+
+// Slot 22 (the talk of the quest's NPC, handler 0; STONEBOARD_4 vf22 0x8DEC80, ORNAMENT_4
+// vf22 0x8DA2A0). Kind 0: status 4 the progress page 1 in a valid party (slot 90), else the
+// party text (page 2); in progress without a reward: holding the key item the "cannot" text,
+// else once a game day (the BYTE m_by09 against the WORD of the day) the page 20; with a
+// reward the reward window (page 3) or the fail text; status 2 the reward window. Kind 2:
+// status 4 page 1 accepts with two free slots (the key and the use item given, the accept
+// page (t.pszAcceptAnswer), the game day); else by page. eax: the call results; the paths the
+// binary leaves without a call return 0. C131 CQNO_EU_EASTEU_21 (bMissionAccept /
+// bPayDeletesKey): the void slot's paths return 0 or the last call's result here.
+inline int TombTalk(CBasicQuest* pQuest, IGObj* pNPC, int nKind, IGObj* pPlayer,
+                    const sTombQuestTexts& t)
+{
+    if (!pQuest->m_bReady)
+        return 0;
+    DWORD dwID = pQuest->m_dwID;
+    sQuestMenuContext* pMenu = GetMenuContext(pPlayer);
+    sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, dwID);
+    DWORD dwHandler = pQuest->m_adwNPCHandler01[0];
+    if (nKind == 0)
+    {
+        if (pPlayer->GetQuestStatus(dwID) == 4)
+        {
+            if (pQuest->CheckParty(pPlayer))
+            {
+                pMenu->m_dwPage = 1;
+                return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkProgress, &pQuest->m_apszAnswer[1],
+                                2, dwHandler);
+            }
+            pMenu->m_dwPage = 2;
+            return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkParty, &pQuest->m_apszAnswer[0], 1,
+                            dwHandler);
+        }
+        if (IsInProgress(pPlayer, dwID))
+        {
+            if (!pQuest->HasReward(pPlayer))
+            {
+                if (InquireItem(pPlayer, t.pszKeyItem, 2, (DWORD)-1))
+                {
+                    pMenu->m_dwPage = 0;
+                    return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkCannot,
+                                    &pQuest->m_apszAnswer[0], 1, dwHandler);
+                }
+                WORD wDay = (WORD)g_pEventGameServer->GetGameDay();
+                if (pData->m_by09 == wDay)
+                {
+                    pMenu->m_dwPage = 0;
+                    return ShowMenu(pPlayer, dwID, t.pszOnceADay, &pQuest->m_apszAnswer[0], 1,
+                                    dwHandler);
+                }
+                pMenu->m_dwPage = 20;
+                const char* pszAnswer = t.pszOnceADayAnswer;
+                ShowMenu(pPlayer, dwID, t.pszOnceADay, &pszAnswer, 1, dwHandler);
+                pData->m_by09 = (BYTE)wDay;
+                return pPlayer->SaveQuestNow(dwID);
+            }
+            pData->m_byPayStep = 1;
+            pPlayer->SaveQuestNow(dwID);
+            if (pQuest->CanPayQuest(pPlayer))
+            {
+                int nResult = pPlayer->ShowRewardWindow(dwID, 4,
+                                                        (DWORD)(DWORD_PTR)pQuest->m_pszTalkReward,
+                                                        dwHandler);
+                pMenu->m_dwPage = 3;
+                return nResult;
+            }
+            pMenu->m_dwPage = 0;
+            return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkFail, &pQuest->m_apszAnswer[0], 1,
+                            dwHandler);
+        }
+        if (pPlayer->GetQuestStatus(dwID) != 2)
+            return 0;
+        pMenu->m_dwPage = 3;
+        return pPlayer->ShowRewardWindow(dwID, 4, (DWORD)(DWORD_PTR)pQuest->m_pszTalkReward,
+                                         dwHandler);
+    }
+    if (nKind == 1)
+        return pQuest->UpdateSpots(pPlayer, pNPC);
+    if (nKind != 2)
+        return 0;
+    if (pPlayer->GetQuestStatus(dwID) == 4)
+    {
+        if (pMenu->m_dwPage != 1)
+        {
+            if (pMenu->m_dwPage != 2)
+                return 0;
+            pPlayer->TerminateMenu();
+            return pQuest->UpdateSpots(pPlayer, pNPC);
+        }
+        DWORD dwResponse = pMenu->m_dwResponse;
+        pMenu->m_dwPage = 2;
+        if (dwResponse != 5)
+            return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkNoReward, &pQuest->m_apszAnswer[0], 1,
+                            dwHandler);
+        if (t.bMissionAccept)
+        {
+            BYTE byKinds = pQuest->GetMissionKinds(pPlayer);
+            if ((byKinds & 2) &&
+                pQuest->GiveMissionItems(pPlayer, (IGObj*)(DWORD_PTR)dwHandler, byKinds) == 2)
+                return 0;
+        }
+        else
+        {
+            DWORD dwSlots = 0;
+            if ((BYTE)pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwSlots) < 2)
+                return ShowMenu(pPlayer, dwID, pQuest->m_pszTalkFail, &pQuest->m_apszAnswer[0], 1,
+                                dwHandler);
+            DWORD dwResult = 0;
+            pPlayer->AddItem_EXT(0, t.pszKeyItem, 1, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+            if ((WORD)dwResult == 1)
+                pPlayer->AddItem_EXT(0, t.pszUseItem, 1, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+            if ((WORD)dwResult != 1)
+                return g_pEventGameServer->Log(0x2000000, "Failed to add item to player [JID: %d]",
+                                               pPlayer->GetJID());
+        }
+        if (pPlayer->PrepareQuestData(dwID, 0, 0) != 1)
+            return 0;
+        pQuest->StartQuest(pPlayer);
+        if (t.pszAcceptAnswer)
+        {
+            pMenu->m_dwPage = 30;
+            const char* pszAnswer = t.pszAcceptAnswer;
+            ShowMenu(pPlayer, dwID, pQuest->m_pszTalkAccept, &pszAnswer, 1, dwHandler);
+        }
+        else
+        {
+            ShowMenu(pPlayer, dwID, pQuest->m_pszTalkAccept, &pQuest->m_apszAnswer[0], 1,
+                     dwHandler);
+        }
+        sBasicQuestData* pNew = GetQuestData<sBasicQuestData>(pPlayer, dwID);
+        if (!pNew)
+            return 0;
+        pNew->m_by09 = (BYTE)g_pEventGameServer->GetGameDay();
+        return pPlayer->SaveQuestNow(dwID);
+    }
+    BOOL bPaid = FALSE;
+    DWORD dwPage = pMenu->m_dwPage;
+    if (dwPage == 30 && t.pszPage30)
+    {
+        pMenu->m_dwPage = 2;
+        return ShowMenu(pPlayer, dwID, t.pszPage30, &pQuest->m_apszAnswer[0], 1, dwHandler);
+    }
+    switch (dwPage)
+    {
+    case 0:
+        pPlayer->TerminateMenu();
+        pQuest->UpdateSpots(pPlayer, pNPC);
+        break;
+    case 2:
+        pData->m_by09 = (BYTE)g_pEventGameServer->GetGameDay();
+        pPlayer->SaveQuestNow(dwID);
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pQuest->m_pszChatDeliver, 1, 0);
+        pPlayer->TerminateMenu();
+        pQuest->UpdateSpots(pPlayer, pNPC);
+        break;
+    case 3:
+    {
+        sBasicQuestData* pPayData = GetQuestData<sBasicQuestData>(pPlayer, dwID);
+        if (!pPayData)
+        {
+            // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
+            g_pEventGameServer->Log(0x2000000,
+                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    pQuest->m_strCodeName.c_str(), dwID, pPlayer->GetCharName());
+            break;
+        }
+        pPayData->m_byPayStep = 1;
+        pPlayer->SaveQuestNow(dwID);
+        if (!pQuest->PayQuest(pPlayer, pNPC, 1))
+        {
+            g_pEventGameServer->Log(0x2000000, "fail pay quest : %s[%d] -> %s",
+                                    pQuest->m_strCodeName.c_str(), dwID, pPlayer->GetCharName());
+            break;
+        }
+        if (t.bPayDeletesKey)
+        {
+            if (InquireItem(pPlayer, t.pszKeyItem, 1, (DWORD)-1))
+            {
+                WORD wResult;
+                do
+                {
+                    int nSlot = InquireItem(pPlayer, t.pszKeyItem, 0, (DWORD)-1);
+                    wResult = DeleteItem(pPlayer, nSlot, 1, 0);
+                } while (wResult == 1 && InquireItem(pPlayer, t.pszKeyItem, 1, (DWORD)-1));
+            }
+        }
+        else
+        {
+            QuestScript_RemoveItems((DWORD)(DWORD_PTR)t.pszDoneItem, pPlayer);
+        }
+        bPaid = TRUE;
+        break;
+    }
+    case 10:
+        if (pQuest->GiveMissionItems(pPlayer, (IGObj*)(DWORD_PTR)dwHandler, 8) == 2)
+        {
+            pMenu->m_dwPage = 0;
+        }
+        else
+        {
+            pPlayer->TerminateMenu();
+            pQuest->UpdateSpots(pPlayer, pNPC);
+        }
+        break;
+    case 20:
+        pMenu->m_dwPage = 10;
+        return ShowMenu(pPlayer, dwID, t.pszGiveAgain, &pQuest->m_apszAnswer[0], 1, dwHandler);
+    default:
+        break;
+    }
+    pPlayer->TerminateMenu();
+    if (bPaid && pQuest->m_dw48C)
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_COMMON_END", 1, 0);
+    return pQuest->UpdateSpots(pPlayer, pNPC);
+}
+
+// Slot 29 (event 8; group Q084: STONEBOARD_4 vf29 0x8DFAE0, ORNAMENT_4 vf29 0x8DAFE0; the shape
+// of group Q069 with three items, removed in the order given). The quest data is not checked
+// for NULL. eax: slot 63's result when the quest is not ready, else the condition block (read
+// by the repeat test).
+inline int TombDropReset(CBasicQuest* pQuest, IGObj* pPlayer, const char* pszItemA,
+                         const char* pszItemB, const char* pszItemC)
+{
+    sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
+    pData->m_w0C = 0;
+    pData->m_bStarted = 0;
+    pData->m_byMissionMask = 0xFF;
+    pData->m_byRewardKey = 0;
+    pPlayer->SaveQuestNow(pQuest->m_dwID);
+    int nResult = pQuest->DropQuest(pPlayer, 1);
+    if (!pQuest->m_bReady)
+        return nResult;
+    pQuest->UpdateSpots(pPlayer, NULL);
+    QuestScript_RemoveItems((DWORD)(DWORD_PTR)pszItemA, pPlayer);
+    QuestScript_RemoveItems((DWORD)(DWORD_PTR)pszItemB, pPlayer);
+    QuestScript_RemoveItems((DWORD)(DWORD_PTR)pszItemC, pPlayer);
+    sQuestCondition* pCond = pQuest->m_pCondition;
+    if (pCond->m_nRepeatMax > 0 && pCond->m_nRepeatLeft < pCond->m_nRepeatMax)
+        ++pCond->m_nRepeatLeft;
+    return (int)(DWORD_PTR)pCond;
 }
 
 }  // namespace QuestScript

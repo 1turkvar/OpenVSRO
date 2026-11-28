@@ -3,6 +3,11 @@
 #include "SR_GameServer/Quest/QuestTemplates.h"
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/Quest/QNO_RM_OLDWOMAN_5.h"   // CQNO_RM_OLDWOMAN_6 (slot 43, C127)
+#include "SR_GameServer/Quest/QNO_EU_EASTEU_21.h"    // CQNO_EU_EASTEU_21 (slot 43, C131)
+#include "SR_GameServer/Quest/QNO_EU_IVY_3.h"        // CQNO_EU_IVY_3 (slot 43)
+#include "SR_GameServer/Quest/QNO_TQ_BAEKRYOUNG_16.h" // CQNO_TQ_BAEKRYOUNG_17 (slot 43)
+#include "SR_GameServer/Quest/QNO_TQ_ORNAMENT_4.h"   // CQNO_TQ_ORNAMENT_4 (slot 43, C131)
+#include "SR_GameServer/Quest/QuestScriptUtil.h"     // QuestScript::KeepEvent26Value
 
 // QNO_TQ_BAEKRYOUNG_10.cpp: the quest objects of this .obj.
 
@@ -35,13 +40,30 @@ QUEST_ON_LEAVE_WORLD_STEP(QNO_TQ_BAEKRYEOUNG_10)
 // with their chunks): event 26 (a DWORD value in the fourth argument) kept in the quest data
 // when m_w0A and m_w0C are both 0: the high WORD in m_w0A, the low WORD in m_w0C, then saved.
 // The quest data is not checked for NULL. eax: the save result, else the quest data.
+// C131: the body is QuestScript::KeepEvent26Value; the other classes' slots forward there too.
 int CQNO_RM_OLDWOMAN_6::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
 {
-    sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(m_dwID);
-    if (pData->m_w0A || pData->m_w0C)
-        return (int)(DWORD_PTR)pData;
-    DWORD dwValue = (DWORD)(DWORD_PTR)pOther;
-    pData->m_w0A = HIWORD(dwValue);
-    pData->m_w0C = LOWORD(dwValue);
-    return pPlayer->SaveQuestNow(m_dwID);
+    return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
+}
+
+// sub_8E3FB0: slot 43 of CQNO_EU_EASTEU_21, CQNO_TQ_ORNAMENT_4 (C131), CQNO_EU_IVY_3 (C127) and
+// CQNO_TQ_BAEKRYOUNG_17 (C128; the class fix of C131).
+int CQNO_EU_EASTEU_21::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
+}
+
+int CQNO_TQ_ORNAMENT_4::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
+}
+
+int CQNO_EU_IVY_3::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
+}
+
+int CQNO_TQ_BAEKRYOUNG_17::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
 }

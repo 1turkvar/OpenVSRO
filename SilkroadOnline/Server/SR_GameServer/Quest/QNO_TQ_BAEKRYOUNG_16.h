@@ -44,10 +44,16 @@ extern CQNO_TQ_BAEKRYOUNG_16 g_QNO_TQ_BAEKRYOUNG_16;
 BASIC_QUEST_CLASS_BEGIN(CQNO_TQ_BAEKRYOUNG_17)
     // 22 (vf22 0x8EFE00): the talk of NPC_CH_MOONSHADOW.
     virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 23 (sub_8B5F90, folded; QNO_EU_EASTEU_21.cpp): QuestScript::StampDayThenEvent05.
+    // C131 class fix (the slot was missing).
+    virtual int OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer);  // 23
     // 24 (vf24 0x8EFBD0): the kill mission; _01 turns into _02.
     virtual int OnEvent04(IGObj* pPlayer, int nEvent, int nKind, IGObj* pMob); // 24
     // 29 (vf29 0x8F0AF0): the quest dropped (m_bStarted 1, as the binary).
     virtual int OnEvent08(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 29
+    // 43 (sub_8E3FB0, folded; QNO_TQ_BAEKRYOUNG_10.cpp): QuestScript::KeepEvent26Value.
+    // C131 class fix (the slot was missing).
+    virtual int OnEvent26(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 43
     // 103 (vf103 0x8F0680): QuestScript::CreatePartyInstance with world 0 of the table.
     virtual BOOL CreateInstance(IGObj* pLeader);                            // 103
     // 104 (vf104 0x8F0970, group Q081): QuestScript::LeaderRaiseInstance.

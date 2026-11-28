@@ -550,7 +550,7 @@ public:
     const char*                 m_pszTalkNoReward;  // +4C8 [306] the reward does not fit
     const char*                 m_pszTalkCannot;    // +4CC [307] cannot pay the missions
     const char*                 m_pszTalkReward;    // +4D0 [308] the reward window
-    DWORD                       m_dw4D4;            // +4D4
+    const char*                 m_pszTalkGiveAgain; // +4D4 [309] the give-again page (C131)
     const char*                 m_pszTalkFail;      // +4D8 [310] the items do not fit
     DWORD                       m_dw4DC;            // +4DC
     DWORD                       m_dwTalkMenuTitle;  // +4E0 [312] the single NPC's title
@@ -564,7 +564,10 @@ public:
     // +500: "SN_TALK_COMMON_OK", "_ACCEPT", "_DENY", "_PREVIOUS", "_NEXT", "_REWARD" (the
     // answer lists of the menus start here: one answer at +500, two at +504).
     const char*                 m_apszAnswer[6];
-    BYTE                        m_ab518[0x28];      // +518
+    // +518 [326]: a text CQNO_TQ_ORNAMENT_3's setup stores ("_06", the give-again answer its
+    // talk passes as a literal; no reader known yet; C131 split of m_ab518[0x28]).
+    const char*                 m_psz518;           // +518
+    BYTE                        m_ab51C[0x24];      // +51C
     DWORD                       m_bRepeatable;      // +540 the start ignores the achievement
     DWORD                       m_bRetryAfterDrop;  // +544 a dropped quest may start again
     BYTE                        m_ab548[0x20];      // +548

@@ -7,6 +7,9 @@
 #include "SR_GameServer/Quest/QNO_EU_EASTEU_1.h"   // CQNO_EU_EASTEU_1 (slot 3, C127)
 #include "SR_GameServer/Quest/QuestScriptUtil.h"  // QuestScript::ResumeWithoutTimeBar
 #include "SR_GameServer/Quest/QNO_RM_OLDWOMAN_5.h"   // CQNO_RM_OLDWOMAN_5 (slot 37, C131)
+#include "SR_GameServer/Quest/QNO_EU_EASTEU_21.h"    // CQNO_EU_EASTEU_19 (slots 3 / 37, C131)
+#include "SR_GameServer/Quest/QNO_EU_IVY_3.h"        // CQNO_EU_IVY_2 (slots 3 / 37, C131)
+#include "SR_GameServer/Quest/QNO_TQ_ORNAMENT_4.h"   // CQNO_TQ_ORNAMENT_3 (slots 3 / 37, C131)
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
 #include "SR_GameServer/QuestGameServer.h"
 
@@ -58,6 +61,39 @@ int CQNO_EU_EASTEU_1::OnEvent23(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, I
 }
 
 int CQNO_RM_OLDWOMAN_5::OnEvent23(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::ClearTimeBar(this, pPlayer);
+}
+
+// sub_8C8620 / sub_8C8770: slots 3 and 37 of CQNO_EU_EASTEU_19 (C131; the same folded bodies).
+int CQNO_EU_EASTEU_19::OnAccepted(CGObjPC* pPC)
+{
+    return QuestScript::ResumeWithoutTimeBar(this, pPC);
+}
+
+int CQNO_EU_EASTEU_19::OnEvent23(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::ClearTimeBar(this, pPlayer);
+}
+
+// sub_8C8620 / sub_8C8770: slots 3 and 37 of CQNO_EU_IVY_2 (C131; the same folded bodies).
+int CQNO_EU_IVY_2::OnAccepted(CGObjPC* pPC)
+{
+    return QuestScript::ResumeWithoutTimeBar(this, pPC);
+}
+
+int CQNO_EU_IVY_2::OnEvent23(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::ClearTimeBar(this, pPlayer);
+}
+
+// sub_8C8620 / sub_8C8770: slots 3 and 37 of CQNO_TQ_ORNAMENT_3 (C131; the same folded bodies).
+int CQNO_TQ_ORNAMENT_3::OnAccepted(CGObjPC* pPC)
+{
+    return QuestScript::ResumeWithoutTimeBar(this, pPC);
+}
+
+int CQNO_TQ_ORNAMENT_3::OnEvent23(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
 {
     return QuestScript::ClearTimeBar(this, pPlayer);
 }
