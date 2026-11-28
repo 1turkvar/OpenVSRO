@@ -289,3 +289,25 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
               ((const std::string*)(pRef + 8))->c_str());
     GetSingleton_CGameWorldMgr()->Broadcast(pMsg);
 }
+
+namespace
+{
+
+void WriteTempleGateRows(const BYTE (*pabGate)[4], CMsg* pMsg)
+{
+    if (!pMsg)
+        return;
+    for (int nRow = 0; nRow < 2; ++nRow)
+    {
+        for (int i = 0; i < 4; ++i)
+            pMsg->WriteBytes(&pabGate[nRow][i], 1);
+    }
+}
+
+}  // namespace
+
+// 0x67D0C0
+void CGameSJ_TempleOfHaroerisGate::WriteGateStates(CMsg* pMsg)
+{
+    WriteTempleGateRows(m_abGate, pMsg);
+}

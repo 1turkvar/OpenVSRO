@@ -479,7 +479,7 @@ public:
     virtual DWORD SetTaxIncome(__int64 nValue);                             // 5
 
     // sub_61E5A0 (fortress in eax): TRUE when the game server of the index +0x14 is this server
-    // (the WORD at g_pThisServerID).
+    // (g_pSelfBody->wID, the framework's self body 0xC8279C).
     BOOL IsOnThisServer();
     // sub_61D0F0 (fortress in eax, packet pushed; chunk 66): the packet to the players of the
     // fortress world (m_w10, 0xFFFF asserted), layer 1 (CGameWorldMgr::SendToWorldLayer; the

@@ -722,38 +722,6 @@ BOOL CGameSJ_TempleOfSelkisAndNeithGate::OnEndMsg(CMsg* pMsg, DWORD /*dwArg2*/)
 }
 
 // ---------------------------------------------------------------------------------------------
-// The gate bytes of the temples of Anubis and Isis / Haroeris and Seth (chunk 70; the rest of
-// both classes comes with later chunks). One code each in the binary.
-
-namespace
-{
-
-void WriteTempleGateRows(const BYTE (*pabGate)[4], CMsg* pMsg)
-{
-    if (!pMsg)
-        return;
-    for (int nRow = 0; nRow < 2; ++nRow)
-    {
-        for (int i = 0; i < 4; ++i)
-            pMsg->WriteBytes(&pabGate[nRow][i], 1);
-    }
-}
-
-}  // namespace
-
-// 0x67C1A0
-void CGameSJ_TempleOfAnubisAndIsisGate::WriteGateStates(CMsg* pMsg)
-{
-    WriteTempleGateRows(m_abGate, pMsg);
-}
-
-// 0x67D0C0
-void CGameSJ_TempleOfHaroerisGate::WriteGateStates(CMsg* pMsg)
-{
-    WriteTempleGateRows(m_abGate, pMsg);
-}
-
-// ---------------------------------------------------------------------------------------------
 // CGameSJ_SiegeRequestPeriod (chunk 80; the constructor: chunk 111, above)
 
 namespace
@@ -939,7 +907,6 @@ int CGame_ScheduleExecutor::OnMsg34FE(CMsg* pMsg)
         return 1;
     }
 }
-
 
 // ---------------------------------------------------------------------------------------------
 // CGame_SiegeTaxPeriod (chunk 87; the constructor: chunk 111, above)

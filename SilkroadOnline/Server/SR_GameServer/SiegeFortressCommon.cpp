@@ -92,54 +92,6 @@ BOOL RefData_FindItemOptLevelRows(CReferenceData::RefItemOptLevelMap& map, BYTE 
 
 }  // namespace
 
-// sub_61BB60 (chunk 94)
-CServiceConditionMgr::CServiceConditionMgr()
-{
-    if (g_pServiceConditionMgr)
-        BSAssertFail();
-    g_pServiceConditionMgr = this;
-    Register(0);
-    Register(SC_CODE_USER_LEVEL);
-    Register(SC_CODE_GUILD_LEVEL);
-}
-
-// 0xD15618
-CServiceConditionMgr g_ServiceConditionMgr;
-
-// sub_61BD40 (chunk 94)
-SCBase* CServiceConditionMgr::Register(DWORD dwCode)
-{
-    SCBase* pCond;
-    if (dwCode == 0)
-        pCond = new SCNothing;
-    else if (dwCode == SC_CODE_GUILD_LEVEL)
-        pCond = new SCGuildLevelLimit;
-    else if (dwCode == SC_CODE_USER_LEVEL)
-        pCond = new SCUserLevelLimit;
-    else
-    {
-        BSAssertFail();
-        return NULL;
-    }
-    ConditionMap& map = g_ServiceConditionMgr.m_mapCondition;
-    if (map.find(dwCode) != map.end())
-        BSAssertFail();
-    map.insert(ConditionMap::value_type(dwCode, pCond));
-    return pCond;
-}
-
-// sub_61BE20
-WORD CServiceConditionMgr::Check(const SC_CONDITION_HEAD* pCond, CGObjPC** ppPC)
-{
-    ConditionMap::iterator it = m_mapCondition.find(pCond->dwCode);
-    if (it == m_mapCondition.end() || !it->second->IsValid(pCond))
-    {
-        BSAssertFail();
-        return 2;
-    }
-    return it->second->Check(pCond, ppPC);
-}
-
 // sub_61CBA0
 const char* CSiegeFortress::GetGuildIntroduction()
 {
@@ -637,12 +589,6 @@ WORD CSiegeFortressCommon::GetTaxRatio()
 BYTE CSiegeFortressCommon::GetNPCHired()
 {
     return AssertedRecord(m_pRecord)->NPCHired;
-}
-
-// sub_5C32B0
-DWORD CSiegeFortressCommon::GetTempGuildID()
-{
-    return (DWORD)AssertedRecord(m_pRecord)->TempGuildID;
 }
 
 // sub_61CB20

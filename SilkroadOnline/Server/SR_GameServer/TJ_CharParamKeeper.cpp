@@ -486,15 +486,6 @@ void CharParamKeeper_Insert(CTJ_CharParamKeeper::ParamMap& mapParam, DWORD dwCod
 
 }  // namespace
 
-// CTJ_CharParamKeeper::ctor (the map is built by sub_656A10)
-CTJ_CharParamKeeper::CTJ_CharParamKeeper()
-{
-    m_adwActive[0] = 0;
-    m_adwActive[1] = 0;
-    m_adwActive[2] = 0;
-    m_adwActive[3] = 0;
-}
-
 // CTJ_CharParamKeeper::vf03
 int CTJ_CharParamKeeper::Initialize(CTimedJobManager* pMgr, CGObjChar* pOwner,
                                     ITimedJobCommonData* pRecord, int /*nArg4*/)
@@ -658,16 +649,6 @@ int CTJ_CharParamKeeper::GetSecondsLeft(int nEnd, int nNow)
 
 // ---------------------------------------------------------------------------------------------
 // CTJ_EnterWorldGroupKeeper
-
-// CTJ_EnterWorldGroupKeeper::ctor
-CTJ_EnterWorldGroupKeeper::CTJ_EnterWorldGroupKeeper()
-{
-}
-
-// sub_6508A0
-CTJ_EnterWorldGroupKeeper::~CTJ_EnterWorldGroupKeeper()
-{
-}
 
 // CTJ_EnterWorldGroupKeeper::vf03: now (time(0)) plus the span of TimeToKeep seconds
 // (CTimeSpan::operator+=), as PenaltyKeeper does.

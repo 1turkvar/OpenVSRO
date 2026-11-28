@@ -658,7 +658,7 @@ void CGameWorldMgr::OnMsgBC10(CMsg* pMsg)
             }
         }
     }
-    // 0xC8279C is the framework's g_pSelfBody (GameExtern.h reads its WORD as g_pThisServerID).
+    // 0xC8279C is the framework's g_pSelfBody (GameExtern.h; the server ID is its wID).
     if (g_pSelfBody->nState == 3)
         g_pServerApp->SetServerState(4);
     GetSingleton_CQuestManager()->OnQuestDataJob(0, NULL, 0, NULL, 28, 1);

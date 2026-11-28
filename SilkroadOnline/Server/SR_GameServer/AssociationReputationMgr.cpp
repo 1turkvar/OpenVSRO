@@ -17,6 +17,8 @@
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/GObjPC.h"              // m_Trijob
 #include "SR_GameServer/AssociationReputationMgr.h"
+#include "BSLib/DB/Database.h"
+#include "ServerCommon/ShardDB.h"           // g_pShardDB
 
 // Alliance.cpp: the game server's members of CAlliance (GuildCommon.h). The guild of a slot is
 // looked up in the guild manager, which is asserted for every slot that holds a guild.
@@ -405,4 +407,31 @@ BOOL CGuildWarManager::RemoveTempleUser(CGObjPC* pPC)
         }
     }
     return FALSE;
+}
+
+namespace
+{
+
+const unsigned int GUILD_TABLE_ALLIEDCLANS  = 0x0D;
+
+// The inlined table lookup: g_pShardDB is asserted (and used anyway), a short vector asserts and
+// gives NULL (CShardDB::GetTable).
+CDBTable* GuildTable(unsigned int nIndex)
+{
+    if (!g_pShardDB)
+        BSAssertFail();
+    return g_pShardDB->GetTable(nIndex);
+}
+
+}  // namespace
+
+// CAlliance::ReleaseRecord (0x5B8BF0; alliance in esi): returns the record to the allied clans
+// table. Without the shard DB the assert is followed by the NULL read; a short table vector
+// asserts and frees through a NULL table.
+void CAlliance::ReleaseRecord()
+{
+    if (!m_pRecord)
+        return;
+    GuildTable(GUILD_TABLE_ALLIEDCLANS)->FreeRecord(m_pRecord);
+    m_pRecord = NULL;
 }

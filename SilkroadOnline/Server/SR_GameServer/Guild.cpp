@@ -51,6 +51,8 @@
 #include "SR_GameServer/PCClientConfig.h"     // g_PCDataStream
 #include "SR_GameServer/AgentMsg.h"           // CAgentMsg (CGuild::BroadcastToLocalMember)
 #include "SR_ShardManager/PackedDateTime.h"   // PackedDateTime_GetLocal (game server copy)
+#include "SR_GameServer/SiegeFortressCommon.h"
+#include "SR_GameServer/ZoeZoeRnd.h"             // CGCharSkillBlock::UseSkill (sub_61F580)
 
 // GuildManagerMsg.cpp: the guild manager's answers to the shard manager's guild messages and
 // the readers of the records they carry (Guild.h).
@@ -128,10 +130,9 @@ template void WaitResponse_SendError<0xB0FB>(trs_wait_response* pJob, WORD wErro
 
 template void WaitResponse_SendError<0xB110>(trs_wait_response* pJob, WORD wError);
 
-// sub_5C5C90 (files.tsv puts 0x5C3210 .. 0x5D15C0 into ServerCommon\GuildCommon.cpp; the
-// CGuildManager members stay here). The binary destroys the name map (sub_5C5C40) before it
-// clears g_pGuildManager, then runs the base destructor (sub_5D1750); nothing reads the pointer
-// in between.
+// sub_5C5C90 (Guild.obj 0x5C3210 .. 0x5CFE30 in files.tsv). The binary destroys the name map
+// (sub_5C5C40) before it clears g_pGuildManager, then runs the base destructor (sub_5D1750);
+// nothing reads the pointer in between.
 CGuildManager::~CGuildManager()
 {
     g_pGuildManager = NULL;
@@ -279,7 +280,6 @@ namespace
 
 // ---------------------------------------------------------------------------------------------
 // CGuild
-
 
 const WORD MSG_GUILD_NOTIFY             = 0x38F5;
 
@@ -1668,17 +1668,6 @@ void GuildWarRecord_WriteToMsg(const CInstanceGuildWar* pWar, CMsg* pMsg, DWORD 
     pMsg->WriteBytes(&pWar->PointGain[1], 4);
 }
 
-void GuildGPHistory_WriteToMsgShort(const CInstanceGPHistory* pRecord, CMsg* pMsg)
-{
-    const TIMESTAMP_STRUCT& t = pRecord->UsedTime;
-    CDateTime dt(t.year, t.month, t.day, t.hour, t.minute, t.second);
-    DWORD dwTime = (DWORD)dt.GetTime();
-    pMsg->WriteBytes(&dwTime, 4);
-    *pMsg << pRecord->CharName.c_str();
-    pMsg->WriteBytes(&pRecord->UsedGP, 4);
-    pMsg->WriteBytes(&pRecord->Reason, 1);
-}
-
 // ---------------------------------------------------------------------------------------------
 // The members
 
@@ -2968,8 +2957,8 @@ void CGuildManager::OnElectionCheckFailed(AQ_GuildQuery* pJob)
         pPC->SendError(MSG_GUILD_ELECTION_ACK, GUILD_ERROR_FAILED);
 }
 
-// sub_5D1560 (files.tsv: ServerCommon\GuildCommon.cpp; defined here because the entries are
-// written by the game server's GuildGPHistory_WriteToMsgShort). The size goes as a BYTE.
+// sub_5D1560 (files.tsv: ServerCommon\GuildCommon.cpp, the game server copy; defined here because
+// the entries are written by the game server's GuildGPHistory_WriteToMsgShort). The size goes as a BYTE.
 void CGuildCommon::WriteGPHistoryList(CMsg* pMsg)
 {
     BYTE byCount = (BYTE)m_listGPHistory.size();
@@ -4625,4 +4614,68 @@ void CGuildManager::OnTrsFailed(trs_wait_response* pJob, WORD wError)
         BSAssertFail();
         break;
     }
+}
+
+namespace
+{
+
+// The record of the fortress (+0x04; the callers assert it before each read).
+inline CInstanceSiegeFortress* AssertedRecord(CInstanceSiegeFortress* pRecord)
+{
+    if (!pRecord)
+        BSAssertFail();
+    return pRecord;
+}
+
+}  // namespace
+
+// sub_5C32B0
+DWORD CSiegeFortressCommon::GetTempGuildID()
+{
+    return (DWORD)AssertedRecord(m_pRecord)->TempGuildID;
+}
+
+// sub_5C32D0
+CSiegeFortress* CSiegeFortressMgr::FindFortressOfGuild(DWORD dwGuildID)
+{
+    for (FortressMap::iterator it = m_mapFortress.begin(); it != m_mapFortress.end(); ++it)
+    {
+        CSiegeFortress* pFortress = it->second;
+        CInstanceSiegeFortress* pRecord = pFortress->GetRecord();
+        if (!pRecord)
+            BSAssertFail();
+        BOOL bMatch;
+        if (pFortress->GetRecord()->TempGuildID)
+        {
+            if (!pFortress->GetRecord())
+                BSAssertFail();
+            bMatch = (DWORD)pFortress->GetRecord()->TempGuildID == dwGuildID;
+        }
+        else
+        {
+            if (!pFortress->GetRecord())
+                BSAssertFail();
+            bMatch = (DWORD)pFortress->GetRecord()->GuildID == dwGuildID;
+        }
+        if (bMatch)
+            return pFortress;
+    }
+    return NULL;
+}
+
+// sub_5C3380 (manager in eax, guild ID in ebx; the jobs of the kinds 6 / 7 / 8): the request of
+// the guild at the first fortress that has one (each fortress asserted), NULL without one. The
+// checked tree iterators are walked as plain iterators.
+SiegeFortressRequest* CSiegeFortressMgr::FindRequestOfGuild(DWORD dwGuildID)
+{
+    for (FortressMap::iterator it = m_mapFortress.begin(); it != m_mapFortress.end(); ++it)
+    {
+        CSiegeFortress* pFortress = it->second;
+        if (!pFortress)
+            BSAssertFail();
+        SiegeFortressRequest* pRequest = pFortress->FindRequest(dwGuildID);
+        if (pRequest)
+            return pRequest;
+    }
+    return NULL;
 }

@@ -12,6 +12,10 @@
 #include "BSLib/DB/Database.h"
 #include "ServerCommon/ShardDB.h"           // g_pShardDB
 #include "ServerCommon/TableKeeper.h"       // CDBObjectList_DetachAndClear
+#include "SR_GameServer/Guild.h"
+#include "BSLib/Util/TimeSpan.h"
+#include "BSNet/Msg.h"
+#include "SR_GameServer/ZoeZoeRnd.h"             // CGCharSkillBlock::UseSkill (sub_61F580)
 
 namespace
 {
@@ -209,13 +213,14 @@ BOOL CGuildMgrCommon::RemoveAlliance(DWORD dwAllianceID)
 // ---------------------------------------------------------------------------------------------
 // CAlliance
 
-// CAlliance::ReleaseRecord (0x5B8BF0; alliance in esi): returns the record to the allied clans
-// table. Without the shard DB the assert is followed by the NULL read; a short table vector
-// asserts and frees through a NULL table.
-void CAlliance::ReleaseRecord()
+// sub_5D6090
+void GuildGPHistory_WriteToMsgShort(const CInstanceGPHistory* pRecord, CMsg* pMsg)
 {
-    if (!m_pRecord)
-        return;
-    GuildTable(GUILD_TABLE_ALLIEDCLANS)->FreeRecord(m_pRecord);
-    m_pRecord = NULL;
+    const TIMESTAMP_STRUCT& t = pRecord->UsedTime;
+    CDateTime dt(t.year, t.month, t.day, t.hour, t.minute, t.second);
+    DWORD dwTime = (DWORD)dt.GetTime();
+    pMsg->WriteBytes(&dwTime, 4);
+    *pMsg << pRecord->CharName.c_str();
+    pMsg->WriteBytes(&pRecord->UsedGP, 4);
+    pMsg->WriteBytes(&pRecord->Reason, 1);
 }

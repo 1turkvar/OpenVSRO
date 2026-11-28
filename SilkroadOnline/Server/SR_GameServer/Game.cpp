@@ -3599,3 +3599,10 @@ BOOL CGame::Initialize()
     }
     return TRUE;
 }
+
+// sub_411E50 (chunk 111; the pair is built by sub_41D260, inserted by sub_41D0F0)
+void TriggeredActorStep::SetMsgPtr(const __int64* pnValue)
+{
+    std::string strKey("MsgPtr", 6);
+    m_mapValue.insert(ValueMap::value_type(strKey, *pnValue));
+}

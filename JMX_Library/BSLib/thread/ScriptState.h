@@ -62,19 +62,19 @@ public:
     // (lua_pcall inlined: no arguments, LUA_MULTRET, no error function) in the main state.
     // true when both succeed (al 1), else false.
     bool DoFile(const char* pszFullPath);
-    // sub_976B70 (state in eax, text in edi; CBasicQuest's script functions; SynchObject.cpp):
+    // sub_976B70 (state in eax, text in edi; CBasicQuest's script functions):
     // the text is loaded as the chunk "?" (luaL_loadbuffer inlined: lua_load with the string
     // reader) and run like DoFile in the main state. true when both succeed (al).
     bool DoString(const char* pszText);
     // sub_976C40 (state in eax, argument in ecx; the quest script functions sub_869D70 ..;
-    // SynchObject.cpp): the string argument of the main state, NULL for none / nil
+    // ScriptState.cpp): the string argument of the main state, NULL for none / nil
     // (luaL_optlstring inlined: anything else that is no string raises "string expected").
     const char* OptString(int nArg);
     // sub_976C90 (state in eax, argument in esi, default pushed; the quest script functions;
-    // SynchObject.cpp): the number argument, dDefault for none / nil (luaL_optnumber inlined;
+    // ScriptState.cpp): the number argument, dDefault for none / nil (luaL_optnumber inlined;
     // the result in st0).
     double OptNumber(int nArg, double dDefault);
-    // sub_976CC0 (state in eax, number pushed; the quest script functions; SynchObject.cpp): the
+    // sub_976CC0 (state in eax, number pushed; the quest script functions): the
     // number goes onto the main state's stack (lua_pushnumber inlined). eax: the lua_State.
     void PushNumber(double dValue);
     // sub_9765D0 (__cdecl, only for the event scripts' state 0xD67548; chunk 60): a new Lua

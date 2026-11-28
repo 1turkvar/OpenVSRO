@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <string>
 
 CScriptState g_EventScriptState;    // 0xD67548
@@ -97,4 +98,31 @@ std::string ScriptState_ResolveFileName(const char* pszFullPath)
     }
     fclose(pFile);
     return strPath;
+}
+
+// sub_976B70: the pcall is the inlined lua_pcall of DoFile (no arguments, LUA_MULTRET, no
+// error function).
+bool CScriptState::DoString(const char* pszText)
+{
+    if (luaL_loadbuffer(m_pMainState, pszText, strlen(pszText), "?") != 0)
+        return false;
+    return lua_pcall(m_pMainState, 0, LUA_MULTRET, 0) == 0;
+}
+
+// sub_976C40
+const char* CScriptState::OptString(int nArg)
+{
+    return luaL_optlstring(m_pMainState, nArg, NULL, NULL);
+}
+
+// sub_976C90
+double CScriptState::OptNumber(int nArg, double dDefault)
+{
+    return luaL_optnumber(m_pMainState, nArg, dDefault);
+}
+
+// sub_976CC0
+void CScriptState::PushNumber(double dValue)
+{
+    lua_pushnumber(m_pMainState, dValue);
 }

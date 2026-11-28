@@ -12,6 +12,7 @@
 #include "SR_GameServer/GameWorldExtern.h"     // GetSingleton_CPublicInstanceWorldMgr
 #include "SR_GameServer/GObj.h"                // GameReferenceData_FindWorldRef
 #include "SR_GameServer/PublicInstance.h"      // CPublicInstanceWorldMgr::UnbindWorldLayer
+#include "SR_GameServer/SiegeFortressMgr.h"    // CSiegeFortressMgr::Broadcast
 
 // GameSJ_TempleOfAnubisAndIsisGate.cpp: CGameSJ_TempleOfAnubisAndIsisGate (0x67B140 ..
 // 0x67C1A0; the class is declared in GameSJ_TempleOfSelkisAndNeithGate.h, its slot 2 lives in
@@ -143,4 +144,26 @@ int CGameSJ_TempleOfAnubisAndIsisGate::CloseGates()
     pMsg->WriteBytes(&by73, 1);
     GetSingleton_CGameWorldMgr()->Broadcast(pMsg);
     return 0;
+}
+
+namespace
+{
+
+void WriteTempleGateRows(const BYTE (*pabGate)[4], CMsg* pMsg)
+{
+    if (!pMsg)
+        return;
+    for (int nRow = 0; nRow < 2; ++nRow)
+    {
+        for (int i = 0; i < 4; ++i)
+            pMsg->WriteBytes(&pabGate[nRow][i], 1);
+    }
+}
+
+}  // namespace
+
+// 0x67C1A0
+void CGameSJ_TempleOfAnubisAndIsisGate::WriteGateStates(CMsg* pMsg)
+{
+    WriteTempleGateRows(m_abGate, pMsg);
 }
