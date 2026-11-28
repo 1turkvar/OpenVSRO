@@ -560,3 +560,24 @@ int CQSP_ALL_POTION_2::ExchangeGroupItems(IGObj* pPlayer)
     }
     return 1;
 }
+
+// sub_88E5A0 (C137; count in ebx, player in edi, code name and rent code name pushed): CBasicQuest::
+// GiveItem's code (vf99) without the test flag: AddItem_EXT with the rent code name only when it
+// is a known binding option entry; 1 on the WORD result 1, else logged and 0. The result slot
+// is the stack slot of the code name argument (its low WORD is read when AddItem_EXT does not
+// write it).
+int QSP_GivePotionItem(int nCount, IGObj* pPlayer, const char* pszCodeName,
+                       const char* pszRentCodeName)
+{
+    DWORD dwResult = (DWORD)(DWORD_PTR)pszCodeName;
+    if (!GameReferenceData_FindB0CByName(pszRentCodeName, GetSingleton_CGameReferenceData()))
+        pPlayer->AddItem_EXT(0, pszCodeName, nCount, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+    else
+        pPlayer->AddItem_EXT(0, pszCodeName, nCount, &dwResult, 0, 0, 0, 0, 0, 1, 0,
+                             (int)(DWORD_PTR)pszRentCodeName);
+    if ((WORD)dwResult == 1)
+        return 1;
+    g_pEventGameServer->Log(0x1000000, " don`t have QuestItem! CharName[%s] PayQuestItem code[%d]",
+                            pPlayer->GetCharName(), (WORD)dwResult);
+    return 0;
+}

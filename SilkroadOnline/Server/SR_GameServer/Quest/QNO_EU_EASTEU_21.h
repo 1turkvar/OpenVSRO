@@ -70,7 +70,7 @@ extern CQNO_EU_EASTEU_19 g_QNO_EU_EASTEU_19;
 // The event handlers of the quest scripts of QNO_EU_EASTEU_21 (RTTI namespace QNO_EU_EASTEU_21).
 namespace QNO_EU_EASTEU_21
 {
-// QNO_EU_EASTEU_21::OnSetupQuest (vftable 0xb33894): slot 1 0x8B4AE0 (Provided by chunk 137);
+// QNO_EU_EASTEU_21::OnSetupQuest (vftable 0xb33894): slot 1 0x8B4AE0 (C137: QUEST_ON_SETUP_INSTANCE);
 // new'd (0x24 bytes) by CQNO_EU_EASTEU_21::SetupConfig (C131), event 17.
 QUEST_EVENT_HANDLER(OnSetupQuest)
 // QNO_EU_EASTEU_21::OnAfterActivated (vftable 0xb3384c): slot 1 0x8B3160.
@@ -81,4 +81,16 @@ QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC82708 the quest ID of QNO_EU_EASTEU_21 (0 until a handler of the quest looks it up).
 // QNO_EU_EASTEU_21::OnLeaveWorld (vftable 0xb3387c): slot 1 0x8B4400.
 QUEST_EVENT_HANDLER_1(OnLeaveWorld, CEVENTHandler*, m_pTimer)            // +24 the timer handler
+// QNO_EU_EASTEU_21::OnEnterWorld (C137): slot 1 0x8B44F0 (QUEST_ON_ENTER_WORLD_INSTANCE); new'd by the
+// OnSetupQuest (kind 0, event 3 of the player).
+QUEST_EVENT_HANDLER(OnEnterWorld)
+// QNO_EU_EASTEU_21::OnUpdate (C137): the layer handler of event 19 (new'd by the OnEnterWorld); slot 1
+// 0x8B3910 is pending (C137 budget).
+QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_EU_EASTEU_21::OnDead (C137): kind 0, event 2 of the unique monster (new'd by the OnUpdate); slot 1
+// 0x8B3280 (QUEST_ON_DEAD_TELEPORT).
+QUEST_EVENT_HANDLER(OnDead)
+// QNO_EU_EASTEU_21::OnPartyStatusChanged (C137): kind 1, event 22 (new'd by the OnEnterWorld, held by
+// the OnLeaveWorld); slot 1 sub_8BBB40 (folded; QUEST_ON_PARTY_STATUS_CHANGED).
+QUEST_EVENT_HANDLER(OnPartyStatusChanged)
 }  // namespace QNO_EU_EASTEU_21

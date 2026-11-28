@@ -2213,4 +2213,9 @@ inline int DeliverTalkAt(TQuest* pQuest, const char* pszNPC, IGObj* pNPC, int nE
     }
     return pQuest->CBasicQuest::OnEvent01(pNPC, nEvent, nKind, pPlayer);
 }
+
+// sub_8A5CA0 (C137; slot 22 of CQNO_KT_ACCESSORY_2, CQNO_KT_ACCESSORY_3 and CQNO_KT_SMITH_3, one
+// body by identical code folding; QNO_KT_ACCESSORY_2.cpp): the talk of a quest with one NPC
+// from the quest's texts, without script, mission talks or a party test.
+int PlainTalk(CBasicQuest* pQuest, IGObj* pNPC, int nKind, IGObj* pPlayer);
 }  // namespace QuestScript

@@ -95,9 +95,21 @@ extern GOBJ_POSITION g_InstanceWorld; // 0xC676A0 the instance world of the ques
 // QNO_RM_OLDWOMAN_6::OnInstanceInvitaionAnswered (vftable 0xb306dc): slot 1 0x8A1050.
 QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC826FC the quest ID of QNO_RM_OLDWOMAN_6 (0 until a handler of the quest looks it up).
-// QNO_RM_OLDWOMAN_6::OnSetupQuest (vftable 0xb30730): slot 1 0x8A2D40 (Provided by chunk 137);
+// QNO_RM_OLDWOMAN_6::OnSetupQuest (vftable 0xb30730): slot 1 0x8A2D40 (C137: QUEST_ON_SETUP_INSTANCE);
 // its constructor is inlined (C127: CQNO_RM_OLDWOMAN_6::SetupConfig news it).
 QUEST_EVENT_HANDLER(OnSetupQuest)
 // QNO_RM_OLDWOMAN_6::OnLeaveWorld (vftable 0xb30718): slot 1 0x8A2660.
 QUEST_EVENT_HANDLER_1(OnLeaveWorld, CEVENTHandler*, m_pTimer)            // +24 the timer handler
+// QNO_RM_OLDWOMAN_6::OnEnterWorld (C137): slot 1 0x8A2750 (QUEST_ON_ENTER_WORLD_INSTANCE); new'd by the
+// OnSetupQuest (kind 0, event 3 of the player).
+QUEST_EVENT_HANDLER(OnEnterWorld)
+// QNO_RM_OLDWOMAN_6::OnUpdate (C137): the layer handler of event 19 (new'd by the OnEnterWorld); slot 1
+// 0x8A1940 is pending (C137 budget).
+QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_RM_OLDWOMAN_6::OnDead (C137): kind 0, event 2 of the unique monster (new'd by the OnUpdate); slot 1
+// 0x8A1290 (QUEST_ON_DEAD_TELEPORT).
+QUEST_EVENT_HANDLER(OnDead)
+// QNO_RM_OLDWOMAN_6::OnPartyStatusChanged (C137): kind 1, event 22 (new'd by the OnEnterWorld, held by
+// the OnLeaveWorld); slot 1 sub_8D7270 (folded; QUEST_ON_PARTY_STATUS_CHANGED).
+QUEST_EVENT_HANDLER(OnPartyStatusChanged)
 }  // namespace QNO_RM_OLDWOMAN_6

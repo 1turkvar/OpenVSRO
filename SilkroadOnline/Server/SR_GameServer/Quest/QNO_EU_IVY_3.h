@@ -78,17 +78,33 @@ QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC8271C the quest ID of QNO_EU_IVY_3 (0 until a handler of the quest looks it up).
 // QNO_EU_IVY_3::OnLeaveWorld (vftable 0xb3466c): slot 1 0x8BD160.
 QUEST_EVENT_HANDLER_1(OnLeaveWorld, CEVENTHandler*, m_pTimer)            // +24 the timer handler
-// QNO_EU_IVY_3::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; its constructor
-// and slot 1 come with chunk 137).
+// QNO_EU_IVY_3::OnEnterWorld (C137): slot 1 0x8BD250 (QUEST_ON_ENTER_WORLD_INSTANCE); new'd by the
+// OnSetupQuest (kind 0, event 3 of the player).
+QUEST_EVENT_HANDLER(OnEnterWorld)
+// QNO_EU_IVY_3::OnUpdate (C137): the layer handler of event 19 (new'd by the OnEnterWorld); slot 1
+// 0x8BC5C0 is pending (C137 budget).
+QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_EU_IVY_3::OnDead (C137): kind 0, event 2 of the unique monster (new'd by the OnUpdate); slot 1
+// 0x8BBF10 (QUEST_ON_DEAD_TELEPORT).
+QUEST_EVENT_HANDLER(OnDead)
+// QNO_EU_IVY_3::OnPartyStatusChanged (C137): kind 1, event 22 (new'd by the OnEnterWorld, held by
+// the OnLeaveWorld); slot 1 sub_8BBB40 (folded; QUEST_ON_PARTY_STATUS_CHANGED).
+QUEST_EVENT_HANDLER(OnPartyStatusChanged)
+// QNO_EU_IVY_3::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; constructor inlined;
+// slot 1 0x8BD840: QUEST_ON_SETUP_INSTANCE, C137).
 QUEST_EVENT_HANDLER(OnSetupQuest)
 // QNO_EU_IVY_3::OnTimer (new'd with 0x24 bytes by CheckRaise: kind 1, event 20 of the spawned
 // monster, fires once after 300000 ms; constructor inlined; slot 1 sub_8BBBE0, C137).
 QUEST_EVENT_HANDLER(OnTimer)
-// QNO_EU_IVY_3::OnDeadForEventMonster (0x40 bytes; constructor 0x8BF7F0, chunk 137: kind 0,
-// event 2 of the spawned monster; its slot 1 comes with chunk 137).
+// QNO_EU_IVY_3::OnDeadForEventMonster (0x40 bytes; constructor 0x8BF7F0: kind 0, event 2 of the
+// spawned monster; C137).
 class OnDeadForEventMonster : public CEVENTHandler
 {
 public:
+    // 0x8BF7F0 (C137): CEVENTHandler, the vftable, the string empty.
+    OnDeadForEventMonster();
+
+    // 1 (0x8BBC40, C137): the item of the place dropped for the party members near the monster.
     virtual int Handle(CGameEventArg* pArg);
 
     std::string m_strItem;      // +24 the item code name of the place (_04 / _03 / _02)

@@ -143,14 +143,28 @@ int CQTUTORIAL2_CH_1::StartQuest(IGObj* pPlayer)
 // order, with these differences: a talk at an NPC other than the first two (more than one NPC)
 // fails; there is no daily reset of a real-time quest; the achievement limit applies without
 // the flag 0x100000 test. The country lookup is inlined (a missing row asserts and reads
-// NULL + 0x88, as the base).
+// NULL + 0x88, as the base). C137: the body is CBasicQuest::CanStartTutorial2 (EU_7 has the
+// same code with the third NPC).
 int CQTUTORIAL2_EU_1::CanStart(IGObj* pPlayer, IGObj* pNPC, int bTimerFree)
+{
+    return CanStartTutorial2(pPlayer, pNPC, bTimerFree, 2);
+}
+
+// C137: CQTUTORIAL2_EU_1's (0x882C10, nGivers 2) and CQTUTORIAL2_EU_7's (0x888640, nGivers 3)
+// slot 71. The NPC tests run in the list's order and stop at the first match (the binary
+// unrolls them).
+int CBasicQuest::CanStartTutorial2(IGObj* pPlayer, IGObj* pNPC, int bTimerFree, int nGivers)
 {
     sQuestNPCList* pList = m_pNPCList;
     if ((pList->m_dwFlags & 1) && pList->m_nCount > 1 && pNPC)
     {
-        if (g_pEventGameServer->CompareText(m_pNPCList->m_apszNPC[0], pNPC->GetCodeName()) &&
-            g_pEventGameServer->CompareText(m_pNPCList->m_apszNPC[1], pNPC->GetCodeName()))
+        int nNPC = 0;
+        for (; nNPC < nGivers; ++nNPC)
+        {
+            if (!g_pEventGameServer->CompareText(m_pNPCList->m_apszNPC[nNPC], pNPC->GetCodeName()))
+                break;
+        }
+        if (nNPC == nGivers)
             return 0;
     }
     if (pPlayer->GetQuestStatus(m_dwID) == 6)

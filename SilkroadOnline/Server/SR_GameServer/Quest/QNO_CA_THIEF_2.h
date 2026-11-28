@@ -79,9 +79,18 @@ extern GOBJ_POSITION g_InstanceWorld; // 0xC676AC the instance world of the ques
 extern DWORD g_dwQuestID; // 0xC82724 the quest ID of QNO_CA_GORIA_7 (0 until a handler of the quest looks it up).
 // QNO_CA_GORIA_7::OnLeaveWorld (vftable 0xb350a4): slot 1 0x8C30A0.
 QUEST_EVENT_HANDLER_1(OnLeaveWorld, CEVENTHandler*, m_pTimer)            // +24 the timer handler
-// QNO_CA_GORIA_7::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by chunk
-// 138: slot 1 0x8C3780).
+// QNO_CA_GORIA_7::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; slot 1 0x8C3780:
+// QUEST_ON_SETUP_INSTANCE_NO_INVITATION, C137).
 QUEST_EVENT_HANDLER(OnSetupQuest)
+// QNO_CA_GORIA_7::OnEnterWorld (C137): slot 1 0x8C3190 (QUEST_ON_ENTER_WORLD_INSTANCE).
+QUEST_EVENT_HANDLER(OnEnterWorld)
+// QNO_CA_GORIA_7::OnUpdate (C137): the layer handler of event 19; slot 1 0x8C25B0 is pending.
+QUEST_EVENT_HANDLER(OnUpdate)
+// QNO_CA_GORIA_7::OnDead (C137): slot 1 0x8C1EF0 (QUEST_ON_DEAD_TELEPORT).
+QUEST_EVENT_HANDLER(OnDead)
+// QNO_CA_GORIA_7::OnPartyStatusChanged (C137): slot 1 sub_8BBB40 (folded;
+// QUEST_ON_PARTY_STATUS_CHANGED).
+QUEST_EVENT_HANDLER(OnPartyStatusChanged)
 }  // namespace QNO_CA_GORIA_7
 
 // The event handlers of the quest scripts of QNO_CA_GORIA_6 (RTTI namespace QNO_CA_GORIA_6). Both

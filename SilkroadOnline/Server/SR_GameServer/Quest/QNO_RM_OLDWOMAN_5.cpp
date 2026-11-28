@@ -47,6 +47,18 @@ DWORD QNO_RM_OLDWOMAN_6::g_dwQuestID;
 // QNO_RM_OLDWOMAN_6::OnLeaveWorld::vf01 (0x8A2660; template Q022).
 QUEST_ON_LEAVE_WORLD_TIMER(QNO_RM_OLDWOMAN_6)
 
+// QNO_RM_OLDWOMAN_6::OnSetupQuest::vf01 (0x8A2D40; C137, diffed with the other instance quests).
+QUEST_ON_SETUP_INSTANCE(QNO_RM_OLDWOMAN_6)
+
+// QNO_RM_OLDWOMAN_6::OnEnterWorld::vf01 (0x8A2750; C137).
+QUEST_ON_ENTER_WORLD_INSTANCE(QNO_RM_OLDWOMAN_6)
+
+// QNO_RM_OLDWOMAN_6::OnPartyStatusChanged::vf01 (sub_8D7270, folded; C137).
+QUEST_ON_PARTY_STATUS_CHANGED(QNO_RM_OLDWOMAN_6, QUEST_PARTY_LEAVE_BAN)
+
+// QNO_RM_OLDWOMAN_6::OnDead::vf01 (0x8A1290; C137).
+QUEST_ON_DEAD_TELEPORT(QNO_RM_OLDWOMAN_6, "MOB_QT_01_TAHOMET", "SN_TALK_QNO_RM_OLDWOMAN_6_12", 2, 1)
+
 // ---------------------------------------------------------------------------------------------
 // CQNO_RM_OLDWOMAN_6 (C127)
 

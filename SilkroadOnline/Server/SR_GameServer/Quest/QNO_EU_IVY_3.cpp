@@ -14,6 +14,7 @@
 #include "SR_GameServer/GameServerExtern.h"        // g_pGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjChar.h"                // GOBJ_PARTY_INFO
+#include "SR_GameServer/GObjPC.h"                  // FindPCByJID (OnDeadForEventMonster)
 #include "SR_GameServer/QuestGameServer.h"
 #include "SR_GameServer/Quest/MissionBase.h"       // CMissionBase::OnEvent
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
@@ -45,6 +46,18 @@ DWORD QNO_EU_IVY_3::g_dwQuestID;
 
 // QNO_EU_IVY_3::OnLeaveWorld::vf01 (0x8BD160; template Q022).
 QUEST_ON_LEAVE_WORLD_TIMER(QNO_EU_IVY_3)
+
+// QNO_EU_IVY_3::OnSetupQuest::vf01 (0x8BD840; C137, diffed with the other instance quests).
+QUEST_ON_SETUP_INSTANCE(QNO_EU_IVY_3)
+
+// QNO_EU_IVY_3::OnEnterWorld::vf01 (0x8BD250; C137).
+QUEST_ON_ENTER_WORLD_INSTANCE(QNO_EU_IVY_3)
+
+// QNO_EU_IVY_3::OnPartyStatusChanged::vf01 (sub_8BBB40, folded; C137).
+QUEST_ON_PARTY_STATUS_CHANGED(QNO_EU_IVY_3, QUEST_PARTY_LEAVE_REQ)
+
+// QNO_EU_IVY_3::OnDead::vf01 (0x8BBF10; C137).
+QUEST_ON_DEAD_TELEPORT(QNO_EU_IVY_3, "MOB_QT_01_IVY", "SN_TALK_QNO_EU_IVY_3_21", 0, 0)
 
 // ---------------------------------------------------------------------------------------------
 // CQNO_EU_IVY_2's slots (C131; slots 3 / 37 are the folded bodies in QNO_CA_WAREHOUSE_1.cpp).
@@ -938,4 +951,70 @@ int QNO_EU_GENERAL_2::OnTimer::Handle(CGameEventArg* pArg)
 int QNO_CA_TREASURE_5::OnTimer::Handle(CGameEventArg* pArg)
 {
     return QuestMonsterTimeOut(this, pArg);
+}
+
+// ---------------------------------------------------------------------------------------------
+// QNO_EU_IVY_3::OnDeadForEventMonster (C137).
+
+// 0x8BF7F0 (__stdcall): CEVENTHandler::CEVENTHandler (GetTickCount_wrap_8), the vftable, the
+// string empty.
+QNO_EU_IVY_3::OnDeadForEventMonster::OnDeadForEventMonster()
+{
+}
+
+// 0x8BBC40 (from the asm): {dead monster, killer}: 2 without one of them or when the killer's
+// party information fails (slot 76). Every member JID of the party (FindPCByJID; members not
+// found are skipped) in the killer's game world whose place is within 1000 of the monster's
+// (the monster's position read once) and who holds neither ITEM_QNO_EU_IVY_3_06 nor the item
+// of the place (m_strItem) gets that item dropped by the monster (ForceDropItem: 1, the
+// member's game ID). The handler unlinks itself; 0.
+int QNO_EU_IVY_3::OnDeadForEventMonster::Handle(CGameEventArg* pArg)
+{
+    IGObj* pDead = NULL;
+    IGObj* pKiller = NULL;
+    pArg->Read(&pDead, 4);
+    pArg->Read(&pKiller, 4);
+    if (!pDead || !pKiller)
+        return 2;
+    GOBJ_PARTY_INFO party;
+    if (!pKiller->GetPartyInfo((DWORD)(DWORD_PTR)&party))
+        return 2;
+    GOBJ_ENTRY_POINT entryDead;
+    pDead->GetPosInfo(&entryDead);
+    for (std::vector<DWORD>::iterator it = party.vecMemberJID.begin(); it != party.vecMemberJID.end();
+         ++it)
+    {
+        IGObj* pMember = g_pEventGameServer->FindPCByJID(*it);
+        if (!pMember)
+            continue;
+        GOBJ_POSITION posMember;
+        GOBJ_POSITION posKiller;
+        WORD wMemberWorld = pMember->GetWorldID(&posMember)->wGameWorldID;
+        if (pKiller->GetWorldID(&posKiller)->wGameWorldID != wMemberWorld)
+            continue;
+        GOBJ_ENTRY_POINT entryMember;
+        pMember->GetPosInfo(&entryMember);
+        GOBJ_PLACE placeDead;
+        GOBJ_PLACE placeMember;
+        QuestScript::ClearPlace(&placeDead);
+        QuestScript::ClearPlace(&placeMember);
+        placeDead.wRegionID = entryDead.wRegionID;
+        placeDead.x = entryDead.vPos.x;
+        placeDead.y = entryDead.vPos.y;
+        placeDead.z = entryDead.vPos.z;
+        placeMember.wRegionID = entryMember.wRegionID;
+        placeMember.x = entryMember.vPos.x;
+        placeMember.y = entryMember.vPos.y;
+        placeMember.z = entryMember.vPos.z;
+        if (g_pEventGameServer->IsInRange(&placeDead, &placeMember, 1000) != 1)
+            continue;
+        if (QuestScript::InquireItem(pMember, "ITEM_QNO_EU_IVY_3_06", 2, (DWORD)-1))
+            continue;
+        if (QuestScript::InquireItem(pMember, m_strItem.c_str(), 2, (DWORD)-1))
+            continue;
+        pDead->ForceDropItem((DWORD)(DWORD_PTR)m_strItem.c_str(), 1, pMember->GetGameID(), 0, 0, 0, 0,
+                             0);
+    }
+    Unlink();
+    return 0;
 }

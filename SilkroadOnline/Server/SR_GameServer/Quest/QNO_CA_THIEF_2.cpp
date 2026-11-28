@@ -2,6 +2,7 @@
 
 #include "SR_GameServer/Quest/QuestTemplates.h"
 
+#include <stdlib.h>
 #include <string>
 #include <vector>
 
@@ -44,6 +45,19 @@ DWORD QNO_CA_GORIA_7::g_dwQuestID;
 
 // QNO_CA_GORIA_7::OnLeaveWorld::vf01 (0x8C30A0; template Q022).
 QUEST_ON_LEAVE_WORLD_TIMER(QNO_CA_GORIA_7)
+
+// QNO_CA_GORIA_7::OnSetupQuest::vf01 (0x8C3780; C137: the instance quests' copy without the
+// OnInstanceInvitaionAnswered).
+QUEST_ON_SETUP_INSTANCE_NO_INVITATION(QNO_CA_GORIA_7)
+
+// QNO_CA_GORIA_7::OnEnterWorld::vf01 (0x8C3190; C137).
+QUEST_ON_ENTER_WORLD_INSTANCE(QNO_CA_GORIA_7)
+
+// QNO_CA_GORIA_7::OnPartyStatusChanged::vf01 (sub_8BBB40, folded; C137).
+QUEST_ON_PARTY_STATUS_CHANGED(QNO_CA_GORIA_7, QUEST_PARTY_LEAVE_REQ)
+
+// QNO_CA_GORIA_7::OnDead::vf01 (0x8C1EF0; C137).
+QUEST_ON_DEAD_TELEPORT(QNO_CA_GORIA_7, "MOB_QT_01_HUNLANCER", "SN_TALK_QNO_CA_GORIA_7_15", 1, 0)
 
 // ---------------------------------------------------------------------------------------------
 // CQNO_CA_THIEF_2's slots (C131 rest).

@@ -359,6 +359,11 @@ public:
     int DropGatherQuest(IGObj* pPlayer, int nArg);
     // 71 (vf71 0x9262A0): the player may start the quest (the start conditions).
     virtual int CanStart(IGObj* pPlayer, IGObj* pNPC, int bTimerFree);     // 71
+    // C137: the slot 71 of CQTUTORIAL2_EU_1 (0x882C10) and CQTUTORIAL2_EU_7 (0x888640; the same
+    // code, one more quest giver): a talk at an NPC other than the first nGivers (more than
+    // one NPC) fails, then CBasicQuest::CanStart's checks without the daily reset
+    // (QTUTORIAL2_EU_1.cpp).
+    int CanStartTutorial2(IGObj* pPlayer, IGObj* pNPC, int bTimerFree, int nGivers);
     // 72 / 73 (vf72 0x926ED0): the NPCs of m_pNPCList found, their handlers and talk menu. 1.
     virtual int SetupNPCs();                                                // 72
     virtual int SetupNPCs73()                                               // 73 vf72

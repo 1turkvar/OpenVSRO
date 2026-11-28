@@ -552,6 +552,217 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
         QUEST_LEAVE_WORLD_STEP_TAIL(NS)                                                     \
     }
 
+// ---------------------------------------------------------------------------------------------
+// C137: the handler set of the party instance quests QNO_RM_OLDWOMAN_6, QNO_EU_EASTEU_21,
+// QNO_EU_IVY_3 and QNO_CA_GORIA_7 (one copy per .obj; diffed: code names, monsters, texts and
+// the variants named below). NS::g_InstanceWorld and NS::g_dwQuestID are the namespace's
+// globals; the handlers are 0x24 bytes (OnLeaveWorld 0x28, QUEST_EVENT_HANDLER_1).
+
+// OnSetupQuest::Handle (event 17; 0x8A2D40 / 0x8B4AE0 / 0x8BD840 / 0x8C3780): {player, quest
+// ID}: the quest's ID looked up once (with a quest server); another quest, a player without
+// quest data or without handlers: 2. Else the player's handlers get an OnEnterWorld (kind 0,
+// event 3) and (not QNO_CA_GORIA_7: QUEST_ON_SETUP_INSTANCE_NO_INVITATION) an
+// OnInstanceInvitaionAnswered (kind 1, event 24). 0.
+#define QUEST_ON_SETUP_INSTANCE(NS)                                                         \
+    QUEST_ON_SETUP_INSTANCE_BODY(NS,                                                        \
+        pHandlers->AddHandler(1, 24, new NS::OnInstanceInvitaionAnswered, NULL))
+#define QUEST_ON_SETUP_INSTANCE_NO_INVITATION(NS)                                           \
+    QUEST_ON_SETUP_INSTANCE_BODY(NS, (void)0)
+#define QUEST_ON_SETUP_INSTANCE_BODY(NS, AddInvitation)                                     \
+    int NS::OnSetupQuest::Handle(CGameEventArg* pArg)                                       \
+    {                                                                                       \
+        IGObj* pPlayer = NULL;                                                              \
+        DWORD dwQuestID = 0;                                                                \
+        pArg->Read(&pPlayer, 4);                                                            \
+        pArg->Read(&dwQuestID, 4);                                                          \
+        DWORD dwID = NS::g_dwQuestID;                                                       \
+        if (g_pEventGameServer && !NS::g_dwQuestID)                                         \
+        {                                                                                   \
+            dwID = g_pEventGameServer->GetQuestIDByCodeName(#NS);                           \
+            NS::g_dwQuestID = dwID;                                                         \
+        }                                                                                   \
+        if (dwID != dwQuestID)                                                              \
+            return 2;                                                                       \
+        if (!pPlayer->GetQuestData(dwID))                                                   \
+            return 2;                                                                       \
+        CEventHandlers* pHandlers = pPlayer->GetEventHandlers();                            \
+        if (!pHandlers)                                                                     \
+            return 2;                                                                       \
+        pHandlers->AddHandler(0, 3, new NS::OnEnterWorld, NULL);                            \
+        AddInvitation;                                                                      \
+        return 0;                                                                           \
+    }
+
+// OnEnterWorld::Handle (event 3; 0x8A2750 / 0x8B44F0 / 0x8BD250): {player}: 2 when the player is
+// not in the quest's instance world. Else the place is saved as the last teleport position
+// (slot 153); the first player of the layer (<quest>_Initialized 0) sets _Step, _UniqueSpawned,
+// _ElapsedTime 0 and _LastTime the tick, marks the layer initialised and gives the layer's
+// handlers an OnUpdate (kind 0, event 19). _EVENT_TIMER is fetched and not used; step 1 with
+// the unique spawned sets the character state 13. Then this handler's table gets an
+// OnLeaveWorld (kind 0, event 4) that holds a new OnPartyStatusChanged (kind 1, event 22) and
+// an OnAfterActivated (kind 1, event 23); the handler unlinks itself. 0 after the layer set-up,
+// else 2.
+// BUG(GS-3950): the four layer values are 8-byte values with only their low DWORD written (the
+// high DWORDs are unwritten stack); 0 here.
+#define QUEST_ON_ENTER_WORLD_INSTANCE(NS)                                                   \
+    int NS::OnEnterWorld::Handle(CGameEventArg* pArg)                                       \
+    {                                                                                       \
+        int nResult = 2;                                                                    \
+        IGObj* pPlayer = NULL;                                                              \
+        pArg->Read(&pPlayer, 4);                                                            \
+        GOBJ_POSITION pos;                                                                  \
+        if (pPlayer->GetWorldID(&pos)->wGameWorldID != NS::g_InstanceWorld.wGameWorldID)    \
+            return 2;                                                                       \
+        pPlayer->SaveCurPosAsLastTelPosition();                                             \
+        DWORD* pInit = (DWORD*)pPlayer->GetWorldLayerData(#NS "_Initialized");              \
+        if (!*pInit)                                                                        \
+        {                                                                                   \
+            __int64 nStep = 0;                                                              \
+            __int64 nSpawned = 0;                                                           \
+            __int64 nElapsed = 0;                                                           \
+            __int64 nLast = g_pEventGameServer->GetTick();                                  \
+            pPlayer->SetWorldLayerData(#NS "_Step", &nStep);                                \
+            pPlayer->SetWorldLayerData(#NS "_UniqueSpawned", &nSpawned);                    \
+            pPlayer->SetWorldLayerData(#NS "_ElapsedTime", &nElapsed);                      \
+            pPlayer->SetWorldLayerData(#NS "_LastTime", &nLast);                            \
+            *pInit = 1;                                                                     \
+            CEventHandlers* pLayer = pPlayer->GetWorldLayerEventHandlers();                 \
+            if (pLayer)                                                                     \
+                pLayer->AddHandler(0, 19, new NS::OnUpdate, NULL);                          \
+            nResult = 0;                                                                    \
+        }                                                                                   \
+        pPlayer->GetWorldLayerData(#NS "_EVENT_TIMER");                                     \
+        DWORD* pStep = (DWORD*)pPlayer->GetWorldLayerData(#NS "_Step");                     \
+        DWORD* pSpawned = (DWORD*)pPlayer->GetWorldLayerData(#NS "_UniqueSpawned");         \
+        if (*pStep == 1 && *pSpawned == 1)                                                  \
+            pPlayer->SetCharacterState(13, 1);                                              \
+        NS::OnPartyStatusChanged* pParty = new NS::OnPartyStatusChanged;                    \
+        NS::OnLeaveWorld* pLeave = new NS::OnLeaveWorld;                                    \
+        pLeave->m_pTimer = pParty;                                                          \
+        m_pHandlers->AddHandler(0, 4, pLeave, NULL);                                        \
+        m_pHandlers->AddHandler(1, 22, pParty, NULL);                                       \
+        m_pHandlers->AddHandler(1, 23, new NS::OnAfterActivated, NULL);                     \
+        Unlink();                                                                           \
+        return nResult;                                                                     \
+    }
+
+// OnPartyStatusChanged::Handle (event 22): {player, the party status BYTE, a JID}: status 1, or
+// 3 with the player's own JID: UIIT_MSG_QUEST_INS_CONDITION (1, 0), then Leave (the player is
+// sent out of the world) and the handler unlinks itself. 0. Two bodies by identical code
+// folding: sub_8D7270 (QNO_RM_OLDWOMAN_6 and the TQ quests BAEKRYOUNG_17 / GENERALORDER_4 /
+// ORNAMENT_4 / STONEBOARD_4: BanToDefaultWorld(0), slot 190) and sub_8BBB40 (QNO_EU_EASTEU_21 /
+// QNO_EU_IVY_3 / QNO_CA_GORIA_7: LeaveWorldReq, slot 183).
+#define QUEST_ON_PARTY_STATUS_CHANGED(NS, Leave)                                            \
+    int NS::OnPartyStatusChanged::Handle(CGameEventArg* pArg)                               \
+    {                                                                                       \
+        IGObj* pPlayer = NULL;                                                              \
+        BYTE byStatus = 0;                                                                  \
+        DWORD dwJID = 0;                                                                    \
+        pArg->Read(&pPlayer, 4);                                                            \
+        pArg->Read(&byStatus, 1);                                                           \
+        pArg->Read(&dwJID, 4);                                                              \
+        if (byStatus != 1 && (byStatus != 3 || dwJID != pPlayer->GetJID()))                 \
+            return 0;                                                                       \
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"UIIT_MSG_QUEST_INS_CONDITION", 1, 0); \
+        Leave;                                                                              \
+        Unlink();                                                                           \
+        return 0;                                                                           \
+    }
+#define QUEST_PARTY_LEAVE_BAN   pPlayer->BanToDefaultWorld(0)
+#define QUEST_PARTY_LEAVE_REQ   pPlayer->LeaveWorldReq()
+
+// OnDead::Handle (kind 0, event 2 of the quest's unique monster; 0x8A1290 / 0x8B3280 /
+// 0x8BBF10): {dead object, killer}: another monster than Mob: 0. Without a killer 2. Else the
+// killer's layer gets <quest>_Step 3, the monster says Talk and a structure INS_QUEST_TELEPORT
+// (CreateNPCByCodeName in the monster's world) enters the world near the monster (x and z
+// rand() / 32767 * 80 + 20 off, a random angle in radians); a missing structure: 9999; a failed
+// entry kills it again (SetLifeState 3, 0xFF, 0) and 9999. Every user of the killer's instance
+// world that is in the quest's world clears the character state 13, gets the kill (RaiseEvent
+// quest, 4, 0, monster) when it is in a shared party and the quest is not closed (4), joins the
+// teleport's set (the low DWORD of slot 224) and, by nTimeLimit (1 always, 2 at status 8 only, 0
+// never), the time limit cleared (UpdateQuestTimeLimit quest, 0, 1, 0). Then _EVENT_TIMER is
+// _ElapsedTime + 60000 (bKeepElapsed) or _ElapsedTime 0 and _EVENT_TIMER 60000; the teleport
+// (one zero point, kind GOBJ_SPAWN_IN_SET) is attached (a failure: 9999) and the handler unlinks
+// itself; 0.
+// BUG(GS-3950): <quest>_Step is passed as an 8-byte value with an unwritten high DWORD.
+#define QUEST_ON_DEAD_TELEPORT(NS, Mob, Talk, nTimeLimit, bKeepElapsed)                     \
+    int NS::OnDead::Handle(CGameEventArg* pArg)                                             \
+    {                                                                                       \
+        IGObj* pDead = NULL;                                                                \
+        IGObj* pKiller = NULL;                                                              \
+        pArg->Read(&pDead, 4);                                                              \
+        pArg->Read(&pKiller, 4);                                                            \
+        if (g_pEventGameServer->CompareText(pDead->GetCodeName(), Mob))                     \
+            return 0;                                                                       \
+        __int64 nStep = 3;                                                                  \
+        if (!pKiller)                                                                       \
+            return 2;                                                                       \
+        pKiller->SetWorldLayerData(#NS "_Step", &nStep);                                    \
+        {                                                                                   \
+            std::string strTalk(Talk);                                                      \
+            pDead->ChattingByProxy((DWORD)(DWORD_PTR)&strTalk);                             \
+        }                                                                                   \
+        GOBJ_POSITION pos;                                                                  \
+        CGObjChar* pStruct = g_pEventGameServer->CreateNPCByCodeName(                       \
+            std::string("INS_QUEST_TELEPORT"), *(DWORD*)pDead->GetWorldID(&pos));           \
+        if (!pStruct)                                                                       \
+            return 9999;                                                                    \
+        GOBJ_ENTRY_POINT entry;                                                             \
+        pDead->GetPosInfo(&entry);                                                          \
+        GOBJ_PLACE place;                                                                   \
+        QuestScript::ClearPlace(&place);                                                    \
+        place.wRegionID = entry.wRegionID;                                                  \
+        float fUnit = (float)((double)rand() / 32767.0);                                    \
+        place.x = (float)(fUnit * 80.0 + 20.0 + entry.vPos.x);                              \
+        place.y = entry.vPos.y;                                                             \
+        fUnit = (float)((double)rand() / 32767.0);                                          \
+        place.z = (float)(fUnit * 80.0 + 20.0 + entry.vPos.z);                              \
+        fUnit = (float)((double)rand() / 32767.0);                                          \
+        float fAngle = (float)((fUnit * 360.0 + 0.0) * 0.01745329238474369);                \
+        if (!pStruct->EnterWorld(*(DWORD*)pDead->GetWorldID(&pos), place, place, fAngle, 1)) \
+        {                                                                                   \
+            pStruct->SetLifeState(3, 0xFF, 0.0f);                                           \
+            return 9999;                                                                    \
+        }                                                                                   \
+        GOBJ_SPAWN_INFO info;                                                               \
+        GAME_POINT aPoint[5];                                                               \
+        for (int i = 0; i < 5; ++i)                                                         \
+            GamePoint_InitTarget(&aPoint[i]);                                               \
+        aPoint[0].dw00 = 0;                                                                 \
+        info.vecPoint.push_back(aPoint[0]);                                                 \
+        info.x.nKind = GOBJ_SPAWN_IN_SET;                                                   \
+        GObjUserMap* pUsers = pKiller->GetInstanceWorldUsers();                             \
+        for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)         \
+        {                                                                                   \
+            CGObj* pUser = it->second;                                                      \
+            if (!pUser ||                                                                   \
+                pUser->GetWorldID(&pos)->wGameWorldID != NS::g_InstanceWorld.wGameWorldID)  \
+                continue;                                                                   \
+            pUser->SetCharacterState(13, 0);                                                \
+            GOBJ_PARTY_INFO party;                                                          \
+            if (pUser->GetPartyInfo((DWORD)(DWORD_PTR)&party) == 1 && (party.byFlags & 1)   \
+                && (party.byFlags & 2) && pUser->GetQuestStatus(NS::g_dwQuestID) != 4)      \
+                pUser->RaiseEvent(NS::g_dwQuestID, 4, 0, (DWORD)(DWORD_PTR)pDead);          \
+            info.x.setID.insert((DWORD)pUser->GetID64());                                   \
+            if ((nTimeLimit) == 1 ||                                                        \
+                ((nTimeLimit) == 2 && pUser->GetQuestStatus(NS::g_dwQuestID) == 8))         \
+                pUser->UpdateQuestTimeLimit(NS::g_dwQuestID, 0, 1, 0);                      \
+        }                                                                                   \
+        DWORD* pElapsed = (DWORD*)pKiller->GetWorldLayerData(#NS "_ElapsedTime");           \
+        DWORD* pTimer = (DWORD*)pKiller->GetWorldLayerData(#NS "_EVENT_TIMER");             \
+        if (bKeepElapsed)                                                                   \
+            *pTimer = *pElapsed + 60000;                                                    \
+        else                                                                                \
+        {                                                                                   \
+            *pElapsed = 0;                                                                  \
+            *pTimer = 60000;                                                                \
+        }                                                                                   \
+        if (!pStruct->AttachCustomTeleportCapability((DWORD)(DWORD_PTR)&info))              \
+            return 9999;                                                                    \
+        Unlink();                                                                           \
+        return 0;                                                                           \
+    }
+
 // Q105 (2 copies, C128: CQNO_CH_HWAN_2_1 / CQNO_EU_HWAN_2_1::vf29): slot 29 (OnEvent08, the
 // quest dropped): as Q012 with a NULL check (0 without quest data), +06 also cleared and one
 // item: the quest data reset (m_bStarted 0, the missions 0xFF, the reward key 0, +C 0, +6 0)

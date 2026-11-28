@@ -116,8 +116,8 @@ extern CQSP_ALL_POTION_2 g_QSP_ALL_POTION_2;
 // deletion asserts and returns FALSE, with the return address overwritten.
 BOOL QSP_DeleteItemCount(int nCount, IGObj* pObj, const char* pszCodeName);
 
-// sub_88E5A0 (count in ebx, player in edi, code name and rent code name pushed; Provided by
-// chunk 137): nCount of the item given (with the binding option of the rent code name when it
+// sub_88E5A0 (count in ebx, player in edi, code name and rent code name pushed; C137,
+// QSP_ALL_POTION_2.cpp): nCount of the item given (with the binding option of the rent code name when it
 // is one); 1, else logged " don`t have QuestItem! ..." and 0.
 int QSP_GivePotionItem(int nCount, IGObj* pPlayer, const char* pszCodeName,
                        const char* pszRentCodeName);

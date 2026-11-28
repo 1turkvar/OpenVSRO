@@ -51,6 +51,18 @@ DWORD QNO_EU_EASTEU_21::g_dwQuestID;
 // QNO_EU_EASTEU_21::OnLeaveWorld::vf01 (0x8B4400; template Q022).
 QUEST_ON_LEAVE_WORLD_TIMER(QNO_EU_EASTEU_21)
 
+// QNO_EU_EASTEU_21::OnSetupQuest::vf01 (0x8B4AE0; C137, diffed with the other instance quests).
+QUEST_ON_SETUP_INSTANCE(QNO_EU_EASTEU_21)
+
+// QNO_EU_EASTEU_21::OnEnterWorld::vf01 (0x8B44F0; C137).
+QUEST_ON_ENTER_WORLD_INSTANCE(QNO_EU_EASTEU_21)
+
+// QNO_EU_EASTEU_21::OnPartyStatusChanged::vf01 (sub_8BBB40, folded; C137).
+QUEST_ON_PARTY_STATUS_CHANGED(QNO_EU_EASTEU_21, QUEST_PARTY_LEAVE_REQ)
+
+// QNO_EU_EASTEU_21::OnDead::vf01 (0x8B3280; C137).
+QUEST_ON_DEAD_TELEPORT(QNO_EU_EASTEU_21, "MOB_QT_01_KERBEROS", "SN_TALK_QNO_EU_EASTEU_21_15", 1, 0)
+
 // ---------------------------------------------------------------------------------------------
 // CQNO_EU_EASTEU_19's slots (C131; slots 3 / 37 are the folded bodies in QNO_CA_WAREHOUSE_1.cpp,
 // slot 23 the one in QNO_EU_EASTEU_12.cpp).
