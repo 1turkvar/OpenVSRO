@@ -2,6 +2,7 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -16,9 +17,9 @@ class CMapLoader;           // NavMesh_new/MapLoader.h
 class IGFXFileManager;      // GFXFileManager/GFXFileManager.h
 struct SNavCallBack2;       // NavMesh_new/RegionManagerBody.h
 
-// NavMeshBuild.h: small helpers of the navigation mesh builder of the map loader (sub_9B6DE0,
-// chunk 106). The two record types are elements of the builder's vectors (60 and 140 bytes);
-// their other members and real names come with that chunk.
+// The helpers of the object mesh builder (the edge collapse CRTNavMeshObj::CollapseEdges,
+// sub_9B6DE0). SNavBuildRecord3C is the edge of the object mesh (60 bytes); the cells are
+// CRTNavCellTri.
 
 // A 60-byte record of the builder (vector of 0x3C-byte elements; the region manager's
 // sub_98D2C0 resizes one, chunk 106): an edge of the object mesh (two corners, two cells, the
@@ -132,21 +133,59 @@ struct SNavObjFileHeader
 C_ASSERT(FIELD_OFFSET(SNavObjFileHeader, dwKeepSize) == 0x28);
 C_ASSERT(sizeof(SNavObjFileHeader) == 0x3C);
 
-// A 140-byte record of the builder (vector of 0x8C-byte elements). Its +20 / +8B and size
-// match CRTNavCellTri (the builder checks in NavBuild_* below take the cells as
-// std::vector<CRTNavCellTri>); merged with that class when the builder (chunk 106) is ported.
-struct SNavBuildRecord8C
-{
-    BYTE    ab00[0x20];     // +00
-    WORD    wLink;          // +20
-    BYTE    ab22[0x69];     // +22
-    BYTE    byUsed;         // +8B
+// ---------------------------------------------------------------------------------------------
+// The working data of the edge collapse (CRTNavMeshObj::CollapseEdges, sub_9B6DE0; all of it
+// lives on that function's stack in the binary). The 140-byte builder record of the earlier
+// chunks is CRTNavCellTri (its IsFree is CRTNavCellTri::IsFree now).
 
-    // sub_9B6750 (record in eax): +20 and +8B are both 0.
-    BOOL IsFree() const;
+// The links of one vertex (the value of mapVLinks; the implicit constructor 0x9B9B00, copy
+// 0x9BB070 and destructor 0x9B9B70 are the compiler's).
+struct SNavVertexLinks
+{
+    std::vector<DWORD>          dwInEdgeIDs;        // +00 the inner edges (m_avecEdge[1]) at it
+    std::vector<DWORD>          dwOutEdgeIDs;       // +10 the outline edges (m_avecEdge[0])
+    std::vector<DWORD>          dwCellIDs;          // +20 the cells with it as a corner
 };
 
-C_ASSERT(sizeof(SNavBuildRecord8C) == 0x8C);
+C_ASSERT(sizeof(SNavVertexLinks) == 0x30);
+
+// An inner edge of the rebuild (EdgeIdDatas, 12 bytes; resized with a zeroed value): the new
+// indexes of its corners and its index in the rebuilt m_avecEdge[1] (-1: collapsed).
+struct SNavEdgeIdData
+{
+    DWORD                       adwVertex[2];       // +00
+    DWORD                       dwNewIndex;         // +08
+};
+
+C_ASSERT(sizeof(SNavEdgeIdData) == 0x0C);
+
+// A cell of the rebuild (32 bytes; resized with a zeroed value): the new indexes of its corners,
+// the new indexes of its inner edges (-1: collapsed or an outline edge), its index in the rebuilt
+// m_vecCell (-1: dropped) and whether one of its sides is not an inner edge.
+struct SNavCellIdData
+{
+    DWORD                       adwVertex[3];       // +00
+    DWORD                       adwEdge[3];         // +0C
+    DWORD                       dwNewIndex;         // +18
+    BYTE                        byOuter;            // +1C
+    BYTE                        ab1D[0x03];         // +1D
+};
+
+C_ASSERT(sizeof(SNavCellIdData) == 0x20);
+
+// The maps of one collapse pass. The address keys are the DWORD values of vertex / cell / edge
+// pointers (all four maps are one std::map<DWORD, DWORD> instance in the binary: insert
+// sub_528020, destructor sub_9B9AB0).
+struct SNavCollapseState
+{
+    std::map<DWORD, SNavVertexLinks> mapVLinks;     // vertex index -> its links
+    std::map<DWORD, DWORD>      mapVFindID;         // vertex address -> vertex index
+    std::map<DWORD, DWORD>      mapCellID;          // cell address -> cell index (never read)
+    std::map<DWORD, DWORD>      mapEdgeID;          // inner edge address -> edge index
+    // Vertex index -> the vertex it merges with (-1: none yet); only the vertices that may move.
+    std::map<DWORD, DWORD>      mapMerge;
+    std::vector<DWORD>          VNewMapsV;          // old vertex index -> new vertex index
+};
 
 // sub_9B6310 (a0 in ecx, b2 in ebx, a2 in edi, a1 in esi, b0 / b1 pushed): meant as "the two
 // triangles have the same corners". See BUG(GS-1970).
@@ -262,10 +301,37 @@ public:
     // edge is unique (IsEdgeUnique); every cell has its three side values; and there are
     // cells, edges and vertices.
     BOOL Validate();
-    // sub_9B6DE0 (__stdcall mesh): one pass of the edge collapse of the builder; the number of
-    // vertices merged, 0 when none is left, below 0 on an error. Provided by a later chunk (C106
-    // left it pending: 0x2BD6 bytes of vertex / edge / cell maps).
+    // sub_9B6DE0 (__stdcall mesh): one pass of the edge collapse of the builder. Every inner
+    // vertex (no outline edge, only free inner edges and free cells) merges with its nearest
+    // inner neighbour when the collapse of the edge between them to its middle keeps the cells
+    // turned the same way and their angles and crosses no edge; then the vertices, the inner
+    // edges and the cells are rebuilt and the edges relinked to the cells. The number of
+    // vertices removed (0: none, the mesh is left as it is). The binary's phases are the
+    // Collapse* helpers below.
     int CollapseEdges();
+    // Phase 1 (assert lines 2097 .. 2157): mapVFindID / mapVLinks of the vertices, the edge IDs
+    // of both edge vectors into the links (mapEdgeID for the inner edges), the cell IDs
+    // (mapCellID).
+    void CollapseLinkVertices(SNavCollapseState* pState);
+    // Phase 2 (assert lines 2179 .. 2339): the movable vertices into mapMerge (-1), then per
+    // movable vertex the partner over its shortest collapsible inner edge; both move to the
+    // middle.
+    void CollapsePickMerges(SNavCollapseState* pState);
+    // Phase 3 (assert line 2370): VNewMapsV and the new vertex array (a merged vertex takes the
+    // index of its partner with the lower index). The vertices removed; with 0 m_vecVertex is
+    // not touched.
+    int CollapseRebuildVertices(SNavCollapseState* pState);
+    // Phase 4 (assert lines 2414 .. 2418): the edges onto the new vertices; the inner edges
+    // rebuilt without the collapsed and the doubled ones (pEdgeIdDatas: one per old inner edge).
+    void CollapseRebuildEdges(SNavCollapseState* pState,
+                              std::vector<SNavEdgeIdData>* pEdgeIdDatas);
+    // Phase 5 (assert lines 2520 .. 2562): the cells onto the new vertices and edges; the cells
+    // rebuilt without the degenerate ones.
+    void CollapseRebuildCells(SNavCollapseState* pState,
+                              const std::vector<SNavEdgeIdData>* pEdgeIdDatas);
+    // Phase 6 (assert lines 2681 .. 2703): the cell indexes (+08), the cells of every edge again,
+    // and the checks of the linked cell counts (outline 1, inner 2).
+    void CollapseRelinkCells();
     // sub_9B62C0 (mesh in ebx): Validate, CollapseEdges until it finds nothing (at most 999
     // passes), Validate again; the edges collapsed, -1 when a check or a pass fails.
     int Simplify();

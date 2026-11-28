@@ -53,9 +53,10 @@ short SNavBuildRecord3C::IndexOf(const std::vector<SNavBuildRecord3C>* pVec,
     return -1;
 }
 
-BOOL SNavBuildRecord8C::IsFree() const
+// sub_9B6750 (in the RTNavMeshObj.cpp range; declared with CRTNavCellTri)
+BOOL CRTNavCellTri::IsFree() const
 {
-    return !wLink && !byUsed;
+    return !m_w20 && !m_by8B;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -302,6 +303,666 @@ BOOL NavBuild_SameCorners(DWORD dwA0, DWORD dwA1, DWORD dwA2, DWORD dwB0, DWORD 
     return dwB0 == dwA0 && dwB0 == dwA1 && dwB0 == dwA2
         && dwB1 == dwA0 && dwB1 == dwA1 && dwB1 == dwA2
         && dwB2 == dwA0 && dwB2 == dwA1 && dwB2 == dwA2;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The edge collapse of the builder (sub_9B6DE0, chunk 106b). One function in the binary; the
+// phases are split into the Collapse* members below in the binary's order. Every container
+// access is a checked one there (at(), checked iterators); at() is kept where the binary
+// checks an index. All vertex addresses stay valid through the pass: m_vecVertex is cleared and
+// resized to fewer elements (its storage stays), so the address keys of mapVFindID still name
+// the slots the edges and cells point at.
+
+static const DWORD NAV_NO_ID = (DWORD)-1;
+
+// sub_9B6DE0
+int CRTNavMeshObj::CollapseEdges()
+{
+    SNavCollapseState state;
+    CollapseLinkVertices(&state);
+    CollapsePickMerges(&state);
+    int nRemoved = CollapseRebuildVertices(&state);
+    if (!nRemoved)
+        return 0;
+    std::vector<SNavEdgeIdData> EdgeIdDatas;
+    CollapseRebuildEdges(&state, &EdgeIdDatas);
+    CollapseRebuildCells(&state, &EdgeIdDatas);
+    CollapseRelinkCells();
+    return nRemoved;
+}
+
+void CRTNavMeshObj::CollapseLinkVertices(SNavCollapseState* pState)
+{
+    DWORD dwVID = 0;
+    for (std::vector<SNavObjVertex>::iterator it = m_vecVertex.begin(); it != m_vecVertex.end();
+         ++it, ++dwVID)
+    {
+        pState->mapVFindID.insert(std::make_pair((DWORD)&*it, dwVID));
+        pState->mapVLinks.insert(std::make_pair(dwVID, SNavVertexLinks()));
+    }
+
+    for (int nVec = 0; nVec < 2; ++nVec)
+    {
+        DWORD dwEdgeID = 0;
+        for (std::vector<SNavBuildRecord3C>::iterator it = m_avecEdge[nVec].begin();
+             it != m_avecEdge[nVec].end(); ++it, ++dwEdgeID)
+        {
+            Vector3* pV1 = it->GetVertex(1);
+            Vector3* pV0 = it->GetVertex(0);
+            std::map<DWORD, DWORD>::iterator itFindID1 = pState->mapVFindID.find((DWORD)pV0);
+            std::map<DWORD, DWORD>::iterator itFindID2 = pState->mapVFindID.find((DWORD)pV1);
+            if (itFindID1 == pState->mapVFindID.end()
+                && !BSAssertDialog(2097, s_szRTNavMeshObjFile, "itFindID1 != mapVFindID.end()"))
+            {
+                DebugBreak();
+            }
+            if (itFindID2 == pState->mapVFindID.end()
+                && !BSAssertDialog(2098, s_szRTNavMeshObjFile, "itFindID2 != mapVFindID.end()"))
+            {
+                DebugBreak();
+            }
+            DWORD dwVID1 = itFindID1->second;
+            DWORD dwVID2 = itFindID2->second;
+            std::map<DWORD, SNavVertexLinks>::iterator itVData1 = pState->mapVLinks.find(dwVID1);
+            std::map<DWORD, SNavVertexLinks>::iterator itVData2 = pState->mapVLinks.find(dwVID2);
+            if (itVData1 == pState->mapVLinks.end()
+                && !BSAssertDialog(2105, s_szRTNavMeshObjFile, "itVData1 != mapVLinks.end()"))
+            {
+                DebugBreak();
+            }
+            if (itVData2 == pState->mapVLinks.end()
+                && !BSAssertDialog(2106, s_szRTNavMeshObjFile, "itVData2 != mapVLinks.end()"))
+            {
+                DebugBreak();
+            }
+            SNavVertexLinks& VData1 = itVData1->second;
+            SNavVertexLinks& VData2 = itVData2->second;
+            switch (nVec)
+            {
+            case 0:
+                VData1.dwOutEdgeIDs.push_back(dwEdgeID);
+                VData2.dwOutEdgeIDs.push_back(dwEdgeID);
+                break;
+            case 1:
+                VData1.dwInEdgeIDs.push_back(dwEdgeID);
+                VData2.dwInEdgeIDs.push_back(dwEdgeID);
+                pState->mapEdgeID.insert(std::make_pair((DWORD)&*it, dwEdgeID));
+                break;
+            default:
+                if (!BSAssertDialog(2124, s_szRTNavMeshObjFile, "NULL"))
+                    DebugBreak();
+                break;
+            }
+        }
+    }
+
+    DWORD dwCellID = 0;
+    for (std::vector<CRTNavCellTri>::iterator it = m_vecCell.begin(); it != m_vecCell.end();
+         ++it, ++dwCellID)
+    {
+        Vector3* pV1 = it->GetVertex(1);
+        Vector3* pV2 = it->GetVertex(2);
+        Vector3* pV0 = it->GetVertex(0);
+        std::map<DWORD, DWORD>::iterator itFindID1 = pState->mapVFindID.find((DWORD)pV0);
+        std::map<DWORD, DWORD>::iterator itFindID2 = pState->mapVFindID.find((DWORD)pV1);
+        std::map<DWORD, DWORD>::iterator itFindID3 = pState->mapVFindID.find((DWORD)pV2);
+        if (itFindID1 == pState->mapVFindID.end()
+            && !BSAssertDialog(2144, s_szRTNavMeshObjFile, "itFindID1 != mapVFindID.end()"))
+        {
+            DebugBreak();
+        }
+        if (itFindID2 == pState->mapVFindID.end()
+            && !BSAssertDialog(2145, s_szRTNavMeshObjFile, "itFindID2 != mapVFindID.end()"))
+        {
+            DebugBreak();
+        }
+        if (itFindID3 == pState->mapVFindID.end()
+            && !BSAssertDialog(2146, s_szRTNavMeshObjFile, "itFindID3 != mapVFindID.end()"))
+        {
+            DebugBreak();
+        }
+        DWORD dwVID1 = itFindID1->second;
+        DWORD dwVID2 = itFindID2->second;
+        DWORD dwVID3 = itFindID3->second;
+        std::map<DWORD, SNavVertexLinks>::iterator itVData1 = pState->mapVLinks.find(dwVID1);
+        std::map<DWORD, SNavVertexLinks>::iterator itVData2 = pState->mapVLinks.find(dwVID2);
+        std::map<DWORD, SNavVertexLinks>::iterator itVData3 = pState->mapVLinks.find(dwVID3);
+        if (itVData1 == pState->mapVLinks.end()
+            && !BSAssertDialog(2155, s_szRTNavMeshObjFile, "itVData1 != mapVLinks.end()"))
+        {
+            DebugBreak();
+        }
+        if (itVData2 == pState->mapVLinks.end()
+            && !BSAssertDialog(2156, s_szRTNavMeshObjFile, "itVData2 != mapVLinks.end()"))
+        {
+            DebugBreak();
+        }
+        if (itVData3 == pState->mapVLinks.end()
+            && !BSAssertDialog(2157, s_szRTNavMeshObjFile, "itVData3 != mapVLinks.end()"))
+        {
+            DebugBreak();
+        }
+        SNavVertexLinks& VData1 = itVData1->second;
+        SNavVertexLinks& VData2 = itVData2->second;
+        SNavVertexLinks& VData3 = itVData3->second;
+        VData1.dwCellIDs.push_back(dwCellID);
+        VData2.dwCellIDs.push_back(dwCellID);
+        VData3.dwCellIDs.push_back(dwCellID);
+        pState->mapCellID.insert(std::make_pair((DWORD)&*it, dwCellID));
+    }
+}
+
+void CRTNavMeshObj::CollapsePickMerges(SNavCollapseState* pState)
+{
+    // The movable vertices: no outline edge, at least one inner edge, every inner edge free and
+    // at least one cell, every one free.
+    DWORD dwVID = 0;
+    for (std::vector<SNavObjVertex>::iterator it = m_vecVertex.begin(); it != m_vecVertex.end();
+         ++it, ++dwVID)
+    {
+        std::map<DWORD, SNavVertexLinks>::iterator itVData = pState->mapVLinks.find(dwVID);
+        if (itVData == pState->mapVLinks.end()
+            && !BSAssertDialog(2179, s_szRTNavMeshObjFile, "itVData != mapVLinks.end()"))
+        {
+            DebugBreak();
+        }
+        const SNavVertexLinks& VLinkData = itVData->second;
+        if (VLinkData.dwOutEdgeIDs.size() || !VLinkData.dwInEdgeIDs.size())
+            continue;
+        BOOL bFree = TRUE;
+        for (std::vector<DWORD>::const_iterator itEdge = VLinkData.dwInEdgeIDs.begin();
+             itEdge != VLinkData.dwInEdgeIDs.end(); ++itEdge)
+        {
+            if (!m_avecEdge[1].at(*itEdge).IsFree())
+            {
+                bFree = FALSE;
+                break;
+            }
+        }
+        if (!bFree || !VLinkData.dwCellIDs.size())
+            continue;
+        for (std::vector<DWORD>::const_iterator itCell = VLinkData.dwCellIDs.begin();
+             itCell != VLinkData.dwCellIDs.end(); ++itCell)
+        {
+            if (!m_vecCell.at(*itCell).IsFree())
+            {
+                bFree = FALSE;
+                break;
+            }
+        }
+        if (bFree)
+            pState->mapMerge.insert(std::make_pair(dwVID, NAV_NO_ID));
+    }
+
+    // In key order: the partner of a vertex that has none yet.
+    for (std::map<DWORD, DWORD>::iterator itMerge = pState->mapMerge.begin();
+         itMerge != pState->mapMerge.end(); ++itMerge)
+    {
+        DWORD dwVIndex = itMerge->first;
+        if (itMerge->second != NAV_NO_ID)
+            continue;
+        std::map<DWORD, SNavVertexLinks>::iterator itFind = pState->mapVLinks.find(dwVIndex);
+        if (itFind == pState->mapVLinks.end()
+            && !BSAssertDialog(2244, s_szRTNavMeshObjFile, "itFind != mapVLinks.end()"))
+        {
+            DebugBreak();
+        }
+        SNavVertexLinks& VLinkData = itFind->second;
+        if (!VLinkData.dwInEdgeIDs.size()
+            && !BSAssertDialog(2247, s_szRTNavMeshObjFile, "VLinkData.dwInEdgeIDs.size() > 0"))
+        {
+            DebugBreak();
+        }
+        Vector3* pV = &m_vecVertex.at(dwVIndex).vPos;
+        float fMinDistSq = 0.0f;
+        DWORD dwMinEdgeID = NAV_NO_ID;
+        DWORD dwMergeVIndex = NAV_NO_ID;
+        for (std::vector<DWORD>::iterator itEdge = VLinkData.dwInEdgeIDs.begin();
+             itEdge != VLinkData.dwInEdgeIDs.end(); ++itEdge)
+        {
+            DWORD dwEdgeID = *itEdge;
+            SNavBuildRecord3C* pEdge = &m_avecEdge[1].at(dwEdgeID);
+            Vector3* pV2 = pEdge->GetVertex(0);
+            if (pV2 == pV)
+                pV2 = pEdge->GetVertex(1);
+            std::map<DWORD, DWORD>::iterator itFindID = pState->mapVFindID.find((DWORD)pV2);
+            if (itFindID == pState->mapVFindID.end()
+                && !BSAssertDialog(2265, s_szRTNavMeshObjFile, "itFindID != mapVFindID.end()"))
+            {
+                DebugBreak();
+            }
+            DWORD dwVIndex2 = itFindID->second;
+            std::map<DWORD, DWORD>::iterator itMerge2 = pState->mapMerge.find(dwVIndex2);
+            if (itMerge2 == pState->mapMerge.end() || itMerge2->second != NAV_NO_ID)
+                continue;
+
+            // The middle of the edge (the sums stored as float, then * 0.5).
+            float fSumX = pV2->x + pV->x;
+            float fSumY = pV2->y + pV->y;
+            float fSumZ = pV2->z + pV->z;
+            Vector3 vMid;
+            vMid.x = (float)(fSumX * 0.5);
+            vMid.y = (float)(fSumY * 0.5);
+            vMid.z = (float)(fSumZ * 0.5);
+
+            std::map<DWORD, SNavVertexLinks>::iterator itFindV2 =
+                pState->mapVLinks.find(dwVIndex2);
+            if (itFindV2 == pState->mapVLinks.end()
+                && !BSAssertDialog(2285, s_szRTNavMeshObjFile, "itFindV2 != mapVLinks.end()"))
+            {
+                DebugBreak();
+            }
+            SNavVertexLinks& LinkEdges2 = itFindV2->second;
+            if (!LinkEdges2.dwInEdgeIDs.size()
+                && !BSAssertDialog(2288, s_szRTNavMeshObjFile,
+                                   "LinkEdges2.dwInEdgeIDs.size() > 0"))
+            {
+                DebugBreak();
+            }
+            if (!NavBuild_CollapseKeepsOrientation(&m_vecCell, &VLinkData.dwCellIDs, pEdge,
+                                                   &vMid)
+                || !NavBuild_CollapseKeepsOrientation(&m_vecCell, &LinkEdges2.dwCellIDs, pEdge,
+                                                      &vMid)
+                || !NavBuild_MoveKeepsMinAngles(&m_vecCell, &VLinkData.dwCellIDs, pEdge, pV,
+                                                &vMid)
+                || !NavBuild_MoveKeepsMinAngles(&m_vecCell, &LinkEdges2.dwCellIDs, pEdge, pV2,
+                                                &vMid)
+                || !NavBuild_CanCollapseEdge(&m_avecEdge[1], &m_avecEdge[0],
+                                             &VLinkData.dwInEdgeIDs, pEdge, &vMid)
+                || !NavBuild_CanCollapseEdge(&m_avecEdge[1], &m_avecEdge[0],
+                                             &LinkEdges2.dwInEdgeIDs, pEdge, &vMid))
+            {
+                continue;
+            }
+            float fDX = pV->x - pV2->x;
+            float fDY = pV->y - pV2->y;
+            float fDZ = pV->z - pV2->z;
+            float fDistSq = fDX * fDX + fDY * fDY + fDZ * fDZ;
+            // fucom / fcom: a NaN is neither 0 nor below the minimum.
+            if (fMinDistSq == 0.0f || fDistSq < fMinDistSq)
+            {
+                fMinDistSq = fDistSq;
+                dwMinEdgeID = dwEdgeID;
+                dwMergeVIndex = dwVIndex2;
+            }
+        }
+        if (dwMinEdgeID == NAV_NO_ID)
+            continue;
+
+        // Both vertices move to the middle and name each other.
+        Vector3* pV2 = &m_vecVertex.at(dwMergeVIndex).vPos;
+        float fSumX = pV->x + pV2->x;
+        float fSumY = pV2->y + pV->y;
+        float fSumZ = pV2->z + pV->z;
+        Vector3 vMid;
+        vMid.x = (float)(fSumX * 0.5);
+        vMid.y = (float)(fSumY * 0.5);
+        vMid.z = (float)(fSumZ * 0.5);
+        *pV2 = vMid;
+        *pV = vMid;
+        itMerge->second = dwMergeVIndex;
+        std::map<DWORD, DWORD>::iterator itFindV2 = pState->mapMerge.find(dwMergeVIndex);
+        if (itFindV2->second != NAV_NO_ID
+            && !BSAssertDialog(2339, s_szRTNavMeshObjFile, "(*itFindV2).second == -1"))
+        {
+            DebugBreak();
+        }
+        itFindV2->second = dwVIndex;
+    }
+}
+
+int CRTNavMeshObj::CollapseRebuildVertices(SNavCollapseState* pState)
+{
+    // The count is taken at the start of the binary's function (nothing changes it before).
+    pState->VNewMapsV.resize(m_vecVertex.size());
+    std::vector<SNavObjVertex> vecNewVertex;
+    DWORD dwVID = 0;
+    for (std::vector<SNavObjVertex>::iterator it = m_vecVertex.begin(); it != m_vecVertex.end();
+         ++it, ++dwVID)
+    {
+        std::map<DWORD, DWORD>::iterator itFind = pState->mapMerge.find(dwVID);
+        if (itFind != pState->mapMerge.end())
+        {
+            DWORD dwMergeVIndex = itFind->second;
+            if (dwVID == dwMergeVIndex
+                && !BSAssertDialog(2370, s_szRTNavMeshObjFile, "dwVID != dwMergeVIndex"))
+            {
+                DebugBreak();
+            }
+            // The partner with the lower index keeps the vertex (unsigned: -1 keeps it too).
+            if (dwVID > dwMergeVIndex)
+            {
+                DWORD dwNewIndex = pState->VNewMapsV.at(dwMergeVIndex);
+                pState->VNewMapsV.at(dwVID) = dwNewIndex;
+                continue;
+            }
+        }
+        DWORD dwNewIndex = (DWORD)vecNewVertex.size();
+        pState->VNewMapsV.at(dwVID) = dwNewIndex;
+        vecNewVertex.push_back(*it);
+    }
+
+    int nRemoved = (int)m_vecVertex.size() - (int)vecNewVertex.size();
+    if (!nRemoved)
+        return 0;
+    m_vecVertex.erase(m_vecVertex.begin(), m_vecVertex.end());
+    // The binary passes an uninitialised SNavObjVertex as the fill value (sub_9BB2A0); every
+    // element is overwritten below.
+    m_vecVertex.resize(vecNewVertex.size());
+    DWORD dwIndex = 0;
+    for (std::vector<SNavObjVertex>::iterator it = vecNewVertex.begin();
+         it != vecNewVertex.end(); ++it, ++dwIndex)
+    {
+        m_vecVertex.at(dwIndex) = *it;
+    }
+    vecNewVertex.erase(vecNewVertex.begin(), vecNewVertex.end());
+    return nRemoved;
+}
+
+void CRTNavMeshObj::CollapseRebuildEdges(SNavCollapseState* pState,
+                                         std::vector<SNavEdgeIdData>* pEdgeIdDatas)
+{
+    SNavEdgeIdData zero = { { 0, 0 }, 0 };
+    pEdgeIdDatas->resize(m_avecEdge[1].size(), zero);
+    for (int nVec = 0; nVec < 2; ++nVec)
+    {
+        DWORD dwEdgeID = 0;
+        for (std::vector<SNavBuildRecord3C>::iterator it = m_avecEdge[nVec].begin();
+             it != m_avecEdge[nVec].end(); ++it, ++dwEdgeID)
+        {
+            Vector3* pV1 = it->GetVertex(1);
+            Vector3* pV0 = it->GetVertex(0);
+            std::map<DWORD, DWORD>::iterator itFind1 = pState->mapVFindID.find((DWORD)pV0);
+            std::map<DWORD, DWORD>::iterator itFind2 = pState->mapVFindID.find((DWORD)pV1);
+            if (itFind1 == pState->mapVFindID.end()
+                && !BSAssertDialog(2414, s_szRTNavMeshObjFile, "itFind1 != mapVFindID.end()"))
+            {
+                DebugBreak();
+            }
+            if (itFind2 == pState->mapVFindID.end()
+                && !BSAssertDialog(2415, s_szRTNavMeshObjFile, "itFind2 != mapVFindID.end()"))
+            {
+                DebugBreak();
+            }
+            if (itFind1->second >= pState->VNewMapsV.size()
+                && !BSAssertDialog(2417, s_szRTNavMeshObjFile,
+                                   "(*itFind1).second < VNewMapsV.size()"))
+            {
+                DebugBreak();
+            }
+            if (itFind2->second >= pState->VNewMapsV.size()
+                && !BSAssertDialog(2418, s_szRTNavMeshObjFile,
+                                   "(*itFind2).second < VNewMapsV.size()"))
+            {
+                DebugBreak();
+            }
+            DWORD dwNewV0 = pState->VNewMapsV.at(itFind1->second);
+            DWORD dwNewV1 = pState->VNewMapsV.at(itFind2->second);
+            if (nVec == 1)
+            {
+                pEdgeIdDatas->at(dwEdgeID).adwVertex[0] = dwNewV0;
+                pEdgeIdDatas->at(dwEdgeID).adwVertex[1] = dwNewV1;
+                pEdgeIdDatas->at(dwEdgeID).dwNewIndex = NAV_NO_ID;
+            }
+            SNavObjVertex* pVertex0 = &m_vecVertex.at(dwNewV0);
+            SNavObjVertex* pVertex1 = &m_vecVertex.at(dwNewV1);
+            it->SetVertices(&pVertex0->vPos, &pVertex1->vPos);
+        }
+    }
+
+    // The inner edges again: the collapsed ones (both corners one vertex) and the second of two
+    // with the same corners (either way round) are left out.
+    std::vector<SNavBuildRecord3C> vecEdgeCopy;
+    vecEdgeCopy.resize(m_avecEdge[1].size());
+    DWORD dwIndex = 0;
+    for (std::vector<SNavBuildRecord3C>::iterator it = m_avecEdge[1].begin();
+         it != m_avecEdge[1].end(); ++it, ++dwIndex)
+    {
+        vecEdgeCopy.at(dwIndex) = *it;
+    }
+    m_avecEdge[1].erase(m_avecEdge[1].begin(), m_avecEdge[1].end());
+    dwIndex = 0;
+    for (std::vector<SNavEdgeIdData>::iterator it = pEdgeIdDatas->begin();
+         it != pEdgeIdDatas->end(); ++it, ++dwIndex)
+    {
+        DWORD dwV0 = it->adwVertex[0];
+        DWORD dwV1 = it->adwVertex[1];
+        if (dwV0 == dwV1)
+        {
+            it->dwNewIndex = NAV_NO_ID;
+            continue;
+        }
+        const SNavEdgeIdData* pSame = NULL;
+        for (DWORD dwPrev = 0; dwPrev < dwIndex; ++dwPrev)
+        {
+            const SNavEdgeIdData& prev = pEdgeIdDatas->at(dwPrev);
+            if (prev.dwNewIndex != NAV_NO_ID
+                && ((dwV0 == prev.adwVertex[0] && dwV1 == prev.adwVertex[1])
+                    || (dwV0 == prev.adwVertex[1] && dwV1 == prev.adwVertex[0])))
+            {
+                pSame = &prev;
+                break;
+            }
+        }
+        if (pSame)
+        {
+            it->dwNewIndex = pSame->dwNewIndex;
+            continue;
+        }
+        it->dwNewIndex = (DWORD)m_avecEdge[1].size();
+        m_avecEdge[1].push_back(vecEdgeCopy.at(dwIndex));
+    }
+    vecEdgeCopy.erase(vecEdgeCopy.begin(), vecEdgeCopy.end());
+}
+
+void CRTNavMeshObj::CollapseRebuildCells(SNavCollapseState* pState,
+                                         const std::vector<SNavEdgeIdData>* pEdgeIdDatas)
+{
+    std::vector<SNavCellIdData> CellIdDatas;
+    SNavCellIdData zero;
+    memset(&zero, 0, sizeof(zero));
+    CellIdDatas.resize(m_vecCell.size(), zero);
+    std::vector<CRTNavCellTri> vecCellCopy;
+    vecCellCopy.resize(m_vecCell.size());
+
+    DWORD dwCellID = 0;
+    for (std::vector<CRTNavCellTri>::iterator itCell = m_vecCell.begin();
+         itCell != m_vecCell.end(); ++itCell, ++dwCellID)
+    {
+        Vector3* pV1 = itCell->GetVertex(1);
+        Vector3* pV2 = itCell->GetVertex(2);
+        Vector3* pV0 = itCell->GetVertex(0);
+        std::map<DWORD, DWORD>::iterator itFind1 = pState->mapVFindID.find((DWORD)pV0);
+        std::map<DWORD, DWORD>::iterator itFind2 = pState->mapVFindID.find((DWORD)pV1);
+        std::map<DWORD, DWORD>::iterator itFind3 = pState->mapVFindID.find((DWORD)pV2);
+        if (itFind1 == pState->mapVFindID.end()
+            && !BSAssertDialog(2520, s_szRTNavMeshObjFile, "itFind1 != mapVFindID.end()"))
+        {
+            DebugBreak();
+        }
+        if (itFind2 == pState->mapVFindID.end()
+            && !BSAssertDialog(2521, s_szRTNavMeshObjFile, "itFind2 != mapVFindID.end()"))
+        {
+            DebugBreak();
+        }
+        if (itFind3 == pState->mapVFindID.end()
+            && !BSAssertDialog(2522, s_szRTNavMeshObjFile, "itFind3 != mapVFindID.end()"))
+        {
+            DebugBreak();
+        }
+        if (itFind1->second >= pState->VNewMapsV.size()
+            && !BSAssertDialog(2524, s_szRTNavMeshObjFile,
+                               "(*itFind1).second < VNewMapsV.size()"))
+        {
+            DebugBreak();
+        }
+        if (itFind2->second >= pState->VNewMapsV.size()
+            && !BSAssertDialog(2525, s_szRTNavMeshObjFile,
+                               "(*itFind2).second < VNewMapsV.size()"))
+        {
+            DebugBreak();
+        }
+        if (itFind3->second >= pState->VNewMapsV.size()
+            && !BSAssertDialog(2526, s_szRTNavMeshObjFile,
+                               "(*itFind3).second < VNewMapsV.size()"))
+        {
+            DebugBreak();
+        }
+        DWORD dwNewV0 = pState->VNewMapsV.at(itFind1->second);
+        DWORD dwNewV1 = pState->VNewMapsV.at(itFind2->second);
+        DWORD dwNewV2 = pState->VNewMapsV.at(itFind3->second);
+        SNavCellIdData& data = CellIdDatas.at(dwCellID);
+        data.adwVertex[0] = dwNewV0;
+        data.adwVertex[1] = dwNewV1;
+        data.adwVertex[2] = dwNewV2;
+        data.dwNewIndex = NAV_NO_ID;
+        data.byOuter = 0;
+        SNavObjVertex* pVertex0 = &m_vecVertex.at(dwNewV0);
+        SNavObjVertex* pVertex1 = &m_vecVertex.at(dwNewV1);
+        SNavObjVertex* pVertex2 = &m_vecVertex.at(dwNewV2);
+        itCell->SetVertices(&pVertex0->vPos, &pVertex1->vPos, &pVertex2->vPos);
+
+        // The sides: an inner edge takes its rebuilt address (0 when it collapsed); a side not
+        // in mapEdgeID (an outline edge) keeps its value and marks the cell.
+        DWORD adwSide[3];
+        for (int nSide = 0; nSide < 3; ++nSide)
+        {
+            adwSide[nSide] = itCell->GetSideValue(nSide);
+            DWORD dwNewEdge = NAV_NO_ID;
+            std::map<DWORD, DWORD>::iterator itFind = pState->mapEdgeID.find(adwSide[nSide]);
+            if (itFind == pState->mapEdgeID.end())
+            {
+                data.byOuter = 1;
+            }
+            else
+            {
+                if (itFind->second >= pEdgeIdDatas->size()
+                    && !BSAssertDialog(2562, s_szRTNavMeshObjFile,
+                                       "(*itFind).second < EdgeIdDatas.size()"))
+                {
+                    DebugBreak();
+                }
+                dwNewEdge = pEdgeIdDatas->at(itFind->second).dwNewIndex;
+                if (dwNewEdge == NAV_NO_ID)
+                    adwSide[nSide] = 0;
+                else
+                    adwSide[nSide] = (DWORD)&m_avecEdge[1].at(dwNewEdge);
+            }
+            data.adwEdge[nSide] = dwNewEdge;
+        }
+        itCell->SetSides(adwSide[0], adwSide[1], adwSide[2]);
+        vecCellCopy.at(dwCellID) = *itCell;
+    }
+
+    // The cells again: a marked cell is always kept; another one only with three different
+    // inner edges and three different corners, and not when an earlier kept cell has the same
+    // corners (NavBuild_SameCorners, see BUG(GS-1970)).
+    m_vecCell.clear();
+    dwCellID = 0;
+    for (std::vector<SNavCellIdData>::iterator it = CellIdDatas.begin();
+         it != CellIdDatas.end(); ++it, ++dwCellID)
+    {
+        if (!it->byOuter)
+        {
+            DWORD dwE0 = it->adwEdge[0];
+            DWORD dwE1 = it->adwEdge[1];
+            DWORD dwE2 = it->adwEdge[2];
+            if (dwE0 == NAV_NO_ID || dwE1 == NAV_NO_ID || dwE2 == NAV_NO_ID || dwE0 == dwE1
+                || dwE1 == dwE2 || dwE2 == dwE0)
+            {
+                continue;
+            }
+            DWORD dwV0 = it->adwVertex[0];
+            DWORD dwV1 = it->adwVertex[1];
+            DWORD dwV2 = it->adwVertex[2];
+            if (dwV0 == NAV_NO_ID || dwV0 == dwV1 || dwV1 == dwV2 || dwV2 == dwV0)
+                continue;
+            const SNavCellIdData* pSame = NULL;
+            for (DWORD dwPrev = 0; dwPrev < dwCellID; ++dwPrev)
+            {
+                const SNavCellIdData& prev = CellIdDatas.at(dwPrev);
+                if (prev.dwNewIndex != NAV_NO_ID
+                    && NavBuild_SameCorners(prev.adwVertex[0], prev.adwVertex[1],
+                                            prev.adwVertex[2], dwV0, dwV1, dwV2))
+                {
+                    pSame = &prev;
+                    break;
+                }
+            }
+            if (pSame)
+            {
+                it->dwNewIndex = pSame->dwNewIndex;
+                continue;
+            }
+        }
+        it->dwNewIndex = (DWORD)m_vecCell.size();
+        m_vecCell.push_back(vecCellCopy.at(dwCellID));
+    }
+    vecCellCopy.clear();
+}
+
+void CRTNavMeshObj::CollapseRelinkCells()
+{
+    for (int nVec = 0; nVec < 2; ++nVec)
+    {
+        for (std::vector<SNavBuildRecord3C>::iterator it = m_avecEdge[nVec].begin();
+             it != m_avecEdge[nVec].end(); ++it)
+        {
+            it->SetCells(NULL, NULL);
+        }
+    }
+
+    DWORD dwCellID = 0;
+    for (std::vector<CRTNavCellTri>::iterator itCell = m_vecCell.begin();
+         itCell != m_vecCell.end(); ++itCell, ++dwCellID)
+    {
+        // CGObj::SetField_0x8 (cell in eax, value in ecx; a shared setter body): the index.
+        itCell->m_dw08 = dwCellID;
+        for (int nSide = 0; nSide < 3; ++nSide)
+        {
+            // A side of a kept cell is an edge (a 0 side, a collapsed edge, only in a cell with
+            // an outline side, which the merge rules exclude; the binary would crash there).
+            SNavBuildRecord3C* pEdge = (SNavBuildRecord3C*)itCell->GetSideValue(nSide);
+            CRTNavCellTri* pCell1 = pEdge->GetCell(0);
+            CRTNavCellTri* pCell2 = pEdge->GetCell(1);
+            if (!pCell1)
+            {
+                pEdge->SetCells(&*itCell, pCell2);
+            }
+            else
+            {
+                if (pCell2 && !BSAssertDialog(2681, s_szRTNavMeshObjFile, "pCell2 == NULL"))
+                    DebugBreak();
+                pEdge->SetCells(pCell1, &*itCell);
+            }
+        }
+    }
+
+    for (int nVec = 0; nVec < 2; ++nVec)
+    {
+        for (std::vector<SNavBuildRecord3C>::iterator it = m_avecEdge[nVec].begin();
+             it != m_avecEdge[nVec].end(); ++it)
+        {
+            if (nVec == 0)
+            {
+                if (it->GetCellCount() != 1
+                    && !BSAssertDialog(2699, s_szRTNavMeshObjFile,
+                                       "edge.GetLinkedCellCount() == 1"))
+                {
+                    DebugBreak();
+                }
+            }
+            else if (nVec == 1)
+            {
+                if (it->GetCellCount() != 2
+                    && !BSAssertDialog(2703, s_szRTNavMeshObjFile,
+                                       "edge.GetLinkedCellCount() == 2"))
+                {
+                    DebugBreak();
+                }
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

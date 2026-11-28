@@ -144,6 +144,14 @@ struct SKILL_DAMAGE_EVENT
     BYTE    by14;           // +14
 };
 
+// The NPC data of an 'efr3' skill (sub_485E70's init data: the stack slots of sub_59B8D0's
+// second and third arguments; sub_5830B0 builds it the same way).
+struct SKILL_SUMMON_INIT
+{
+    DWORD       dwSkillID;  // +00
+    CGObjChar*  pOwner;     // +04
+};
+
 // ---------------------------------------------------------------------------------------------
 // CGCharSkillBlock (CGObjChar +0xA30)
 

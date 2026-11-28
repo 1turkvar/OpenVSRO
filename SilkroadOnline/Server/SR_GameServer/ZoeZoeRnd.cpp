@@ -259,14 +259,6 @@ inline void PushAction(CGCharSkillBlock::ActionList& list, CSkillAction* pAction
         list.push_back(pAction);
 }
 
-// The NPC data of an 'efr3' skill (sub_485E70's init data: the stack slots of sub_59B8D0's
-// second and third arguments).
-struct SKILL_SUMMON_INIT
-{
-    DWORD       dwSkillID;  // +00
-    CGObjChar*  pOwner;     // +04
-};
-
 // The mastery record of a mastery entry of the map +0x234 (+8).
 inline CInstanceSkillMastery* MasteryRecord(BYTE* pMastery)
 {

@@ -74,7 +74,7 @@ Skill::sParasiteData* SkillParasiteData_New()
     pData->dw0C = 0;
     pData->dw08 = 0;
     pData->dw10 = 0;
-    pData->map14.clear();
+    pData->setTarget.clear();
     pData->byInUse = 1;
     return pData;
 }

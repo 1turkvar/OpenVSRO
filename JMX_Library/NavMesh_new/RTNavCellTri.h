@@ -85,6 +85,9 @@ public:
     // sub_9C0300 (value in edx): a non-zero value joins the side values at the count +24, which
     // grows. See BUG(GS-2770). eax: this.
     CRTNavCellTri* AddSide(DWORD dwSide);                                   // 0x9C0300
+    // sub_9B6750 (cell in eax; RTNavMeshObj.cpp range, the edge collapse of the builder): +20
+    // and the event byte +8B are both 0 (was SNavBuildRecord8C::IsFree, chunk 106b).
+    BOOL IsFree() const;                                                    // 0x9B6750
 
 public:
     Vector3*    m_apVertex[3];      // +0C the corners (the vertex array of the mesh)

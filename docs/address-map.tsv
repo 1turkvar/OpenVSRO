@@ -10413,7 +10413,7 @@ SR_GameServer	0x9b2b40	sub_9B2B40	CAutoFileManager::CreateObject
 SR_GameServer	0x9b2c90	sub_9B2C90	CAutoFileManager::LoadDll
 SR_GameServer	0x9b6310	sub_9B6310	NavBuild_SameCorners
 SR_GameServer	0x9b6730	sub_9B6730	SNavBuildRecord3C::IsFree
-SR_GameServer	0x9b6750	sub_9B6750	SNavBuildRecord8C::IsFree
+SR_GameServer	0x9b6750	sub_9B6750	CRTNavCellTri::IsFree
 SR_GameServer	0x9b6770	sub_9B6770	Triangle_HasMinAngles
 SR_GameServer	0x9bfb30	sub_9BFB30	Plane_IntersectSegment
 SR_GameServer	0x9bf8f0	sub_9BF8F0	Triangle_IntersectSegment
@@ -13030,3 +13030,5 @@ SR_GameServer	0x86fdf0	sub_86FDF0	LuaPayQuest
 SR_GameServer	0x870180	NoOp_14	LuaIndeonRelease
 SR_GameServer	0x869410	sub_869410	sQuestReward::sQuestReward
 SR_GameServer	0x8703a0	sub_8703A0	LuaSetupCompleteProviso
+SR_GameServer	0x9b6de0	sub_9B6DE0	CRTNavMeshObj::CollapseEdges
+SR_GameServer	0x5830b0	sub_5830B0	SkillActionHandler_Kind3

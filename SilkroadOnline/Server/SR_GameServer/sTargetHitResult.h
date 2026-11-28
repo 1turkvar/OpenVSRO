@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <list>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -46,16 +47,18 @@ C_ASSERT(sizeof(sDamageReturnData) == 0x30);
 // Skill::sParasiteData (slot 0 0x5A9D30, chunk 45; 0x20 bytes).
 struct sParasiteData
 {
-    // sub_5A9770: the map and the in-use byte. sub_5AF900: the implicit destructor (the map).
+    // sub_5A9770: the set and the in-use byte. sub_5AF900: the implicit destructor (the set).
     sParasiteData() : byInUse(0) {}
     virtual void Release();                     // 0 Provided by chunk 45
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
-    DWORD           dw08;           // +08
-    DWORD           dw0C;           // +0C
-    DWORD           dw10;           // +10
-    std::map<DWORD, DWORD> map14;   // +14
+    // Chunk 106b (sub_5830B0): the range, the last tick, the owner and the holders of the buff
+    // (a std::set: its insert is sub_48F310; was a map).
+    DWORD           dw08;           // +08 the range ('efr2' [2] plus 'MUER' / 'DSER')
+    DWORD           dw0C;           // +0C the last 'puls' tick
+    DWORD           dw10;           // +10 the game ID of the owner
+    std::set<DWORD> setTarget;      // +14 the game IDs of the holders
 };
 
 C_ASSERT(sizeof(sParasiteData) == 0x20);

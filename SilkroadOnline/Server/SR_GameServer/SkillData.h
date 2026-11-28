@@ -87,12 +87,15 @@ struct sHealData;
 
 // The blocks +0x5C / +0x60 / +0x64 / +0x74 of the parameter block (sSkillActorData): only the
 // slot 0 and the in-use byte are declared here; their layouts (and the pool constructors) come
-// with chunks 24 / 25 / 81. Slots 0: 0x5AA360 / 0x5AA3C0 / 0x5AA420 / 0x5AA080.
+// with chunks 24 / 25 / 81. Slots 0: 0x5AA360 / 0x5AA3C0 / 0x5AA420 / 0x5AA080. Chunk 106b
+// added the members the kind 3 handler reads (the sizes are still not known).
 struct sProtectionWallData
 {
     virtual void Release();                     // 0 (0x5AA360)
 
     BYTE            byInUse;        // +04
+    BYTE            ab05[3];        // +05
+    DWORD           dwHitsLeft;     // +08 0: the shield is used up (sub_5830B0 ends the buff)
 };
 
 struct sBuffOnOffData
@@ -100,6 +103,8 @@ struct sBuffOnOffData
     virtual void Release();                     // 0 (0x5AA3C0)
 
     BYTE            byInUse;        // +04
+    BYTE            ab05[3];        // +05
+    DWORD           dwLastTick;     // +08 the last MP payment of an 'onff' buff (sub_5830B0)
 };
 
 struct sHawkAttackData
@@ -116,6 +121,12 @@ struct sStoneData
     virtual void Release();                     // 0
 
     BYTE            byInUse;        // +04
+    BYTE            ab05[3];        // +05
+    // The tick of sub_5830B0: the first damage after 'stns'[0] from +08 (then 0), the next
+    // ones every 'stns'[2] from +0C; +10 the damage passed on.
+    DWORD           dwStartTime;    // +08
+    DWORD           dwLastTick;     // +0C
+    DWORD           dwDamage;       // +10
 };
 
 // Skill::sSkillActorData (vftable 0xAFE338; pool 0xCE2758, 0x7C bytes; the pool's array ctor in

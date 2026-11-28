@@ -7,6 +7,10 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GSkillObject.h"
 #include "SR_GameServer/GObjRelationMgr.h"
+#include "ServerCommon/ShardDB.h"              // GetSingleton_CShardDB (kind 3 summon)
+#include "SR_GameServer/CmdSrcNet.h"           // CCmdSource::OnEvent
+#include "SR_GameServer/Party.h"               // CParty, sPartyMember
+#include "SR_GameServer/Transaction.h"         // GObjCOS_GetOwner
 #include "SR_GameServer/skill/SkillGlobal.h"
 
 #include <string.h>
@@ -845,6 +849,1250 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
     if (pOvl2 && *pOvl2)
         pSkillBlock->SetOverlapBits(*pOvl2, 1);
     return 3;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The handler of the action kind 3 (sub_5830B0, chunk 106b): the buffs and the lasting effects.
+// One function in the binary; the stages of event 2 (+0x0C of the action: 0 the end of the
+// casting, 1 the start, 2 the tick) are split into the Kind3_* helpers below. CSkillAction is
+// the view of SkillGlobal.h (never declared), so its members are read by offset as in the other
+// handlers: +06 the state, +08 the start tick, +0C the stage, +10 a flag, +14 / +18 the target
+// and parameter blocks, +1C / +20 the second pair (the attack of a link or a parasite).
+
+namespace
+{
+
+inline DWORD& ActionDword(CSkillAction* pAction, int nOffset)
+{
+    return *(DWORD*)((BYTE*)pAction + nOffset);
+}
+
+inline BYTE*& ActionBlock(CSkillAction* pAction, int nOffset)
+{
+    return *(BYTE**)((BYTE*)pAction + nOffset);
+}
+
+inline Skill::sSkillActorData* ActorData(BYTE* pParams)
+{
+    return (Skill::sSkillActorData*)pParams;
+}
+
+inline Skill::sSkillPreEngageData* TargetData(BYTE* pTargets)
+{
+    return (Skill::sSkillPreEngageData*)pTargets;
+}
+
+// A new action with fresh blocks (the binary writes the same stores at every site; the pool
+// allocations keep their order): stage dwStage (+0C), the target block (the skill ID, flags 0,
+// +10 / +14 0) and the parameter block (the skill, the costs and +18 cleared).
+CSkillAction* Kind3_NewAction(const CSkillData* pSkill, DWORD dwStage)
+{
+    CSkillAction* pNew = SkillAction_New();
+    ActionDword(pNew, 0x0C) = dwStage;
+    ActionBlock(pNew, 0x14) = SkillTargetBlock_New();
+    ActionBlock(pNew, 0x18) = SkillParamBlock_New();
+    Skill::sSkillPreEngageData* pTargets = TargetData(ActionBlock(pNew, 0x14));
+    pTargets->byFlag = 0;
+    pTargets->dw14 = 0;
+    pTargets->dwTargetID = 0;
+    pTargets->dwSkillID = SkillData_GetID(pSkill);
+    BYTE* pParams = ActionBlock(pNew, 0x18);
+    ActorData(pParams)->pSkill = pSkill;
+    ParamDword(pParams, 0x10) = 0;
+    ParamDword(pParams, 0x14) = 0;
+    pParams[0x18] = 0;
+    return pNew;
+}
+
+// The 'reqi' walk of the tick (inlined in sub_5830B0): HasEquippedRequiredItems (ZoeZoeRnd.cpp)
+// without the 'reqn' count. The slots 399 / 400 are called on any character (CGObjPC's slots).
+BOOL Kind3_HasRequiredItems(CGObjChar* pChar, const CSkillData* pSkill)
+{
+    WORD wSlot7;
+    WORD wWeapon;
+    pChar->GetSlot7TypeID(&wSlot7);
+    pChar->GetWeaponTypeID(&wWeapon);
+    BOOL bMatched = FALSE;
+    const DWORD* const* ppReqi = (const DWORD* const*)((const BYTE*)pSkill + SKILLPTR_reqi);
+    for (int i = 0; i < 5; ++i)
+    {
+        const DWORD* pReq = ppReqi[i];
+        if (!pReq || bMatched)
+            break;
+        switch (pReq[0])
+        {
+        case 1:
+        case 2:
+        case 3:
+        case 9:
+        case 10:
+        case 11:
+            if (pReq[1])
+            {
+                WORD wArmor;
+                pChar->GetArmorTypeID((int)pReq[1], &wArmor);
+                if ((DWORD)(wArmor >> 11) == pReq[1] && ((CGObjPC*)pChar)->vf400(pReq[1]))
+                    bMatched = TRUE;
+            }
+            else
+            {
+                for (int n = 1; n <= 6; ++n)
+                {
+                    WORD wArmor;
+                    pChar->GetArmorTypeID(n, &wArmor);
+                    if (pReq[0] != (DWORD)((wArmor >> 7) & 0x0F))
+                    {
+                        bMatched = FALSE;
+                        break;
+                    }
+                    if (((CGObjPC*)pChar)->vf400(n))
+                        bMatched = TRUE;
+                }
+            }
+            break;
+        case 4:
+            if ((DWORD)(wSlot7 >> 11) == pReq[1] && ((CGObjPC*)pChar)->vf399())
+                bMatched = TRUE;
+            break;
+        case 6:
+            if ((DWORD)(wWeapon >> 11) == pReq[1] && pChar->vf372())
+                bMatched = TRUE;
+            break;
+        case 14:
+            if (pReq[1] == 1)
+            {
+                CGItem* pItem = pChar->GetAvatarInventoryItem(4);
+                if (pItem && pItem->IsAvatarPeriodValid())
+                    bMatched = TRUE;
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    return bMatched;
+}
+
+// A cost lowered by a parameter of the block: (1 - value / 100) * cost, truncated (fistp in
+// chop mode; the low DWORD of the 64-bit result).
+inline DWORD Kind3_ReduceCost(const DWORD* pParam, DWORD dwCost)
+{
+    return (DWORD)(__int64)((1.0 - UnsignedToDouble(pParam[1]) / 100.0)
+                            * UnsignedToDouble(dwCost));
+}
+
+// Event 2, stage 0 (the end of the casting): the buff goes to its targets. 0 while the casting
+// lasts, else 2.
+int Kind3_Engage(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* pSkill)
+{
+    CGObj* pObj = GObj_Cast(pChar);
+    CGCharSkillBlock* pSkillBlock = &pChar->m_SkillBlock;
+    const RefSkill* pRow = SkillRow(pSkill);
+
+    if ((DWORD)SkillRow(SkillAction_GetSkill(pAction))->Action_CastingTime > 0
+        && (CheckSkillPreEngageCondition_2_wrap(pAction, pChar, 0x1C)
+            || !ActionDword(pAction, 0x10)))
+    {
+        pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0x0C), 0);
+        pSkillBlock->m_pCasting = NULL;
+        return 2;
+    }
+    if (GetTickCount() - ActionDword(pAction, 8) <= (DWORD)pRow->Action_CastingTime)
+        return 0;
+    pSkillBlock->m_pCasting = NULL;
+
+    // A buff with a required target: every listed target.
+    if (pRow->Target_Required && TargetsOf(SkillAction_Targets(pAction)).size() > 0)
+    {
+        const DWORD* pEfr1 = SkillData_Ptr(pSkill, SKILLPTR_efr1);
+        if (pEfr1
+            && SkillArea_CollectTargets(pChar, SkillAction_Targets(pAction), pSkill,
+                                        (const SKILL_AREA*)pEfr1, 2))
+        {
+            pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0x0C), 0);
+            pSkillBlock->m_pCasting = NULL;
+            return 2;
+        }
+        BYTE* pParams = SkillAction_Params(pAction);
+        pObj->ConsumeHpMp(ParamDword(pParams, 0x10), ParamDword(pParams, 0x14), 4);
+        ParamDword(SkillAction_Params(pAction), 0x10) = 0;
+        ParamDword(SkillAction_Params(pAction), 0x14) = 0;
+        SkillAction_Params(pAction)[0x18] = 0;
+        pSkillBlock->SendResult(1, 0, ParamDword(SkillAction_Params(pAction), 0x0C),
+                                (DWORD)pRow->Action_PreparingTime > 0);
+        SkillTargetVector& vecTarget = TargetsOf(SkillAction_Targets(pAction));
+        for (SkillTargetVector::iterator it = vecTarget.begin(); it != vecTarget.end(); ++it)
+        {
+            CGObjChar* pTarget = CGame::FindObjectByID(it->dwGameID);
+            if (!pTarget)
+                continue;
+            CGObj* pTargetObj = GObj_Cast(pTarget);
+            if (!pTargetObj->IsChar() || !pTarget->m_SkillBlock.CanApplyBuff(pSkill, pChar))
+                continue;
+            if (GetSingleton_D6A9B4()->HasRefObj(pTargetObj->GetRefObjID()) == 1)
+                continue;
+
+            CSkillAction* pBuff = Kind3_NewAction(pSkill, 1);
+            BYTE* pBuffParams = ActionBlock(pBuff, 0x18);
+            pBuffParams[0x20] = 2;
+            ParamDword(pBuffParams, 0x24) = ParamDword(SkillAction_Params(pAction), 0x24);
+            if (SkillData_Ptr(pSkill, SKILLPTR_stns))
+            {
+                pTarget->StopActions(0);
+                if (pTargetObj->IsPC())
+                    ((CGObjPC*)pTarget)->m_dw22A0 = pObj->m_dwGameID;
+            }
+            const DWORD* pHlbp = SkillData_Ptr(pSkill, SKILLPTR_GET_HLBP);
+            if (pHlbp)
+            {
+                const DWORD* pParam = pSkillBlock->FindParam(*pHlbp);
+                if (pParam)
+                    ParamDword(ActionBlock(pBuff, 0x18), 0x34) = pParam[1];
+            }
+            else
+            {
+                const DWORD* pHlsm = SkillData_Ptr(pSkill, SKILLPTR_GET_HLSM);
+                if (pHlsm)
+                {
+                    const DWORD* pParam = pSkillBlock->FindParam(*pHlsm);
+                    if (pParam)
+                        ParamDword(ActionBlock(pBuff, 0x18), 0x38) = pParam[1];
+                }
+            }
+            if (SkillData_Ptr(pSkill, SKILLPTR_heal) && !SkillData_Ptr(pSkill, SKILLPTR_eshp))
+            {
+                ActorData(ActionBlock(pBuff, 0x18))->pHeal =
+                    (Skill::sHealData*)SkillHealData_New();
+                pTarget->m_SkillBlock.ApplyHeal(
+                    pSkill, pChar, (BYTE*)ActorData(ActionBlock(pBuff, 0x18))->pHeal);
+            }
+            if (SkillData_Ptr(pSkill, SKILLPTR_hitm) && pTargetObj->IsPC()
+                && pTargetObj->GetLifeState() == 1)
+            {
+                // The filter is a WORD 0 in a DWORD slot (the upper half is a stack leftover).
+                CGObjChar* pFound = NULL;
+                if (pTarget->FindTarget(pObj->m_dwGameID, &pFound, 0) == 1)
+                {
+                    pTarget->TakeDamage((int)pChar, 0, 0, 1, 0);
+                    ParamDword(ActionBlock(pBuff, 0x18), 0x28) = pObj->m_dwGameID;
+                    CGObj* pFoundObj = GObj_Cast(pFound);
+                    if (pFoundObj->IsChar() == 1 || pFoundObj->IsStruct())
+                    {
+                        CGObjRelationMgr* pRelationMgr = &pTarget->m_RelationMgr;
+                        pRelationMgr->DetachFirst(0);
+                        if (pFound != pTarget && pFoundObj->IsChar() && !pFoundObj->IsPet())
+                        {
+                            // The index is the 0 IsPet left in eax.
+                            CGObjRelation* pRelation = pRelationMgr->GetRelation(0);
+                            pRelation->Observe(pFound, 2, 0x140);
+                        }
+                    }
+                }
+            }
+            if (SkillData_Ptr(pSkill, SKILLPTR_lnks))
+            {
+                // The caster keeps a link action to the buff.
+                CSkillAction* pLinkAction = SkillAction_New();
+                ActionDword(pLinkAction, 0x0C) = 1;
+                ActionBlock(pLinkAction, 0x14) = SkillTargetBlock_New();
+                ActionBlock(pLinkAction, 0x18) = SkillParamBlock_New();
+                BYTE* pLinkParams = ActionBlock(pLinkAction, 0x18);
+                Skill::sLinkSkillData* pLink = SkillLinkData_New();
+                ActorData(pLinkParams)->pLinkSkill = pLink;
+                pLink->dw0C = pObj->m_dwGameID;
+                pLink->dw10 = pTargetObj->m_dwGameID;
+                pLink->dw14 = ParamDword(pLinkParams, 0x0C);
+                pLink->dw18 = ParamDword(ActionBlock(pBuff, 0x18), 0x0C);
+                if (pTargetObj->IsPC())
+                {
+                    const char* pszName = pTargetObj->GetJobState() == 4
+                                              ? pTargetObj->GetCharName()
+                                              : pTargetObj->GetNickName();
+                    pLink->strName.assign(pszName);
+                }
+                const DWORD* pHlat = SkillData_Ptr(pSkill, SKILLPTR_GET_HLAT);
+                if (pHlat)
+                {
+                    const DWORD* pParam = pSkillBlock->FindParam(*pHlat);
+                    if (pParam)
+                        ParamDword(ActionBlock(pBuff, 0x18), 0x2C) = pParam[1];
+                }
+                const DWORD* pHlfs = SkillData_Ptr(pSkill, SKILLPTR_GET_HLFS);
+                if (pHlfs)
+                {
+                    const DWORD* pParam = pSkillBlock->FindParam(*pHlfs);
+                    if (pParam)
+                        ParamDword(ActionBlock(pBuff, 0x18), 0x30) = pParam[1];
+                }
+                Skill::sSkillPreEngageData* pLinkTargets =
+                    TargetData(ActionBlock(pLinkAction, 0x14));
+                pLinkTargets->byFlag = 0;
+                pLinkTargets->dw14 = 0;
+                pLinkTargets->dwTargetID = 0;
+                pLinkTargets->dwSkillID = SkillData_GetID(pSkill);
+                ActorData(pLinkParams)->pSkill = pSkill;
+                ParamDword(pLinkParams, 0x10) = 0;
+                ParamDword(pLinkParams, 0x14) = 0;
+                pLinkParams[0x18] = 0;
+                ParamDword(pLinkParams, 0x24) = ParamDword(SkillAction_Params(pAction), 0x24);
+                pSkillBlock->AddAction(pLinkAction);
+                ActorData(ActionBlock(pBuff, 0x18))->pLinkSkill = pLink;
+            }
+            if (SkillData_Ptr(pSkill, SKILLPTR_terd) || SkillData_Ptr(pSkill, SKILLPTR_thrd))
+            {
+                // The target takes notice of the caster (a hit of 0).
+                if (pTargetObj->IsPC())
+                {
+                    pTarget->TakeDamage((int)pChar, 0, 0, 1, 0);
+                }
+                else if (pTargetObj->IsCOS())
+                {
+                    CGObjChar* pOwner = GObjCOS_GetOwner(pTargetObj);
+                    if (pOwner)
+                        pOwner->TakeDamage((int)pChar, 0, 0, 1, 0);
+                }
+                else
+                {
+                    SKILL_DAMAGE_EVENT ev;
+                    ev.dwSourceID = pObj->m_dwGameID;
+                    ev.dwDamage = 0;
+                    ev.dwDamage2 = 1;
+                    ev.dw0C = 0;
+                    ev.dw10 = 0;
+                    ev.by14 = 0;
+                    pTarget->m_pCmdSource->OnEvent(2, (DWORD)&ev, 0);
+                }
+            }
+            // 'msch' 2: the caster keeps the buff, the target's ID in the target block +20.
+            CGObjChar* pHolder = pTarget;
+            const DWORD* pMsch = SkillData_Ptr(pSkill, SKILLPTR_msch);
+            if (pMsch && *pMsch == 2)
+            {
+                *(DWORD*)(ActionBlock(pBuff, 0x14) + 0x20) = pTargetObj->m_dwGameID;
+                pHolder = pChar;
+            }
+            pHolder->m_SkillBlock.AddAction(pBuff);
+            if (pHolder == pChar)
+                ActionBlock(pBuff, 0x18)[0x20] = 1;
+        }
+        return 2;
+    }
+
+    // 'efr3': an NPC of table 0x1C is summoned at the caster's world.
+    if (SkillData_Ptr(pSkill, SKILLPTR_efr3))
+    {
+        CDBRecord* pRecord =
+            DBTable_CreateBoundHelper(ShardDB_GetConnAt(GetSingleton_CShardDB(), 0x1C));
+        pRecord->InitData();
+        BYTE* pParams = SkillAction_Params(pAction);
+        pObj->ConsumeHpMp(ParamDword(pParams, 0x10), ParamDword(pParams, 0x14), 4);
+        ParamDword(SkillAction_Params(pAction), 0x10) = 0;
+        ParamDword(SkillAction_Params(pAction), 0x14) = 0;
+        SkillAction_Params(pAction)[0x18] = 0;
+        SKILL_SUMMON_INIT init;
+        init.dwSkillID = SkillData_GetID(pSkill);
+        init.pOwner = pChar;
+        GOBJ_POSITION pos;
+        DWORD dwPlace = *(const DWORD*)pObj->GetWorldID(&pos);
+        CGObjChar* pNPC = CGObjFactory::CreateNPC(dwPlace, pRecord, NULL, &init, 1);
+        if (!pNPC)
+        {
+            pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0x0C), 0);
+            pSkillBlock->m_pCasting = NULL;
+            return 2;
+        }
+        pSkillBlock->SendResult(1, 0, ParamDword(SkillAction_Params(pAction), 0x0C), 0);
+        if (!SkillData_Ptr(pSkill, SKILLPTR_lnks))
+        {
+            pSkillBlock->m_pCasting = NULL;
+            return 2;
+        }
+        CSkillAction* pLinkAction = SkillAction_New();
+        ActionDword(pLinkAction, 0x0C) = 2;
+        ActionBlock(pLinkAction, 0x14) = SkillTargetBlock_New();
+        ActionBlock(pLinkAction, 0x18) = SkillParamBlock_New();
+        BYTE* pLinkParams = ActionBlock(pLinkAction, 0x18);
+        Skill::sLinkSkillData* pLink = SkillLinkData_New();
+        ActorData(pLinkParams)->pLinkSkill = pLink;
+        pLink->dw0C = pObj->m_dwGameID;
+        pLink->dw10 = GObj_Cast(pNPC)->m_dwGameID;
+        pLink->dw14 = ParamDword(pLinkParams, 0x0C);
+        pLink->dw18 = 0;
+        pLink->strName.clear();
+        Skill::sSkillPreEngageData* pLinkTargets = TargetData(ActionBlock(pLinkAction, 0x14));
+        pLinkTargets->byFlag = 0;
+        pLinkTargets->dw14 = 0;
+        pLinkTargets->dwTargetID = 0;
+        pLinkTargets->dwSkillID = SkillData_GetID(pSkill);
+        ActorData(pLinkParams)->pSkill = pSkill;
+        ParamDword(pLinkParams, 0x10) = 0;
+        ParamDword(pLinkParams, 0x14) = 0;
+        pLinkParams[0x18] = 0;
+        ParamDword(pLinkParams, 0x24) = ParamDword(SkillAction_Params(pAction), 0x24);
+        pSkillBlock->SendLinkData(pSkill, pLink);
+        pSkillBlock->AddAction(pLinkAction);
+        return 2;
+    }
+
+    // An area buff ('efr1', not a passive skill): every target the area holds.
+    const DWORD* pEfr1 = SkillData_Ptr(pSkill, SKILLPTR_efr1);
+    if (pEfr1 && pRow->Basic_Activity != 1)
+    {
+        if (SkillArea_CollectTargets(pChar, SkillAction_Targets(pAction), pSkill,
+                                     (const SKILL_AREA*)pEfr1, 2))
+        {
+            pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0x0C), 0);
+            pSkillBlock->m_pCasting = NULL;
+            return 2;
+        }
+        BYTE* pParams = SkillAction_Params(pAction);
+        pObj->ConsumeHpMp(ParamDword(pParams, 0x10), ParamDword(pParams, 0x14), 4);
+        ParamDword(SkillAction_Params(pAction), 0x10) = 0;
+        ParamDword(SkillAction_Params(pAction), 0x14) = 0;
+        SkillAction_Params(pAction)[0x18] = 0;
+        pSkillBlock->SendResult(1, 0, ParamDword(SkillAction_Params(pAction), 0x0C), 0);
+        SkillTargetVector& vecTarget = TargetsOf(SkillAction_Targets(pAction));
+        for (SkillTargetVector::iterator it = vecTarget.begin(); it != vecTarget.end(); ++it)
+        {
+            CGObjChar* pTarget = CGame::FindObjectByID(it->dwGameID);
+            if (!pTarget)
+                continue;
+            CGCharSkillBlock* pTargetBlock = &pTarget->m_SkillBlock;
+            if (!pTargetBlock->CanApplyBuff(pSkill, pChar))
+                continue;
+            // 'dttp' 1 / 2: only a target in body mode 6 / 7.
+            const DWORD* pDttp = SkillData_Ptr(pSkill, SKILLPTR_dttp);
+            if (pDttp)
+            {
+                if (*pDttp == 1 && GObj_Cast(pTarget)->GetBodyMode() != 6)
+                    continue;
+                if (*SkillData_Ptr(pSkill, SKILLPTR_dttp) == 2
+                    && GObj_Cast(pTarget)->GetBodyMode() != 7)
+                {
+                    continue;
+                }
+            }
+            CSkillAction* pBuff = Kind3_NewAction(pSkill, 1);
+            if (SkillData_Ptr(pSkill, SKILLPTR_heal) && !SkillData_Ptr(pSkill, SKILLPTR_eshp))
+            {
+                ActorData(ActionBlock(pBuff, 0x18))->pHeal =
+                    (Skill::sHealData*)SkillHealData_New();
+                pTargetBlock->ApplyHeal(pSkill, pChar,
+                                        (BYTE*)ActorData(ActionBlock(pBuff, 0x18))->pHeal);
+            }
+            if (pTarget != pChar && !SkillData_Ptr(pSkill, SKILLPTR_hide))
+                ActionBlock(pBuff, 0x18)[0x20] = 2;
+            ParamDword(ActionBlock(pBuff, 0x18), 0x24) =
+                ParamDword(SkillAction_Params(pAction), 0x24);
+            pTargetBlock->AddAction(pBuff);
+        }
+        return 2;
+    }
+
+    // A buff of the caster: the overlaps must be free.
+    const DWORD* pOvl2 = SkillData_Ptr(pSkill, SKILLPTR_ovl2);
+    if ((pOvl2 && pSkillBlock->HasOverlap(*pOvl2))
+        || pSkillBlock->HasOverlap(pRow->Action_Overlap))
+    {
+        pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0x0C), 0);
+        pSkillBlock->m_pCasting = NULL;
+        return 2;
+    }
+    BYTE* pParams = SkillAction_Params(pAction);
+    pObj->ConsumeHpMp(ParamDword(pParams, 0x10), ParamDword(pParams, 0x14), 4);
+    ActionDword(pAction, 0x0C) = 1;
+    ParamDword(SkillAction_Params(pAction), 0x10) = 0;
+    ParamDword(SkillAction_Params(pAction), 0x14) = 0;
+    SkillAction_Params(pAction)[0x18] = 0;
+    pSkillBlock->SendResult(1, 0, ParamDword(SkillAction_Params(pAction), 0x0C), 0);
+    CSkillAction* pBuff = Kind3_NewAction(pSkill, 1);
+    ParamDword(ActionBlock(pBuff, 0x18), 0x24) = ParamDword(SkillAction_Params(pAction), 0x24);
+    const DWORD* pEfr2 = SkillData_Ptr(pSkill, SKILLPTR_efr2);
+    if (pEfr2 && !SkillData_Ptr(pSkill, SKILLPTR_dtt))
+    {
+        // 'efr2': a parasite around the caster (its range raised by 'MUER' / 'DSER').
+        *(WORD*)((BYTE*)pBuff + 6) = 0x3000;
+        Skill::sParasiteData* pParasite = SkillParasiteData_New();
+        ActorData(ActionBlock(pBuff, 0x18))->pParasite = pParasite;
+        pParasite->dw10 = pObj->m_dwGameID;
+        pParasite->dw08 = SkillData_Ptr(pSkill, SKILLPTR_efr2)[2];
+        if (SkillData_Ptr(pSkill, SKILLPTR_efr2)[5] & 1)
+            pParasite->setTarget.insert(pObj->m_dwGameID);
+        const DWORD* pMuer = SkillData_Ptr(pSkill, SKILLPTR_GET_MUER);
+        if (pMuer)
+        {
+            const DWORD* pParam = pSkillBlock->FindParam(*pMuer);
+            if (pParam)
+                pParasite->dw08 += pParam[1];
+        }
+        const DWORD* pDser = SkillData_Ptr(pSkill, SKILLPTR_GET_DSER);
+        if (pDser)
+        {
+            const DWORD* pParam = pSkillBlock->FindParam(*pDser);
+            if (pParam)
+                pParasite->dw08 += pParam[1];
+        }
+    }
+    pSkillBlock->AddAction(pBuff);
+    pSkillBlock->m_pCasting = pBuff;
+    return 2;
+}
+
+// Event 2, stage 1: the buff starts (the overlaps, EngageSkill, stage 2). 2 when it may not, else
+// 0 (the binary leaves the compare result 0 of the battle arena flag in eax either way).
+int Kind3_Start(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* pSkill)
+{
+    CGCharSkillBlock* pSkillBlock = &pChar->m_SkillBlock;
+    const RefSkill* pRow = SkillRow(pSkill);
+    pSkillBlock->m_pCasting = NULL;
+    if (SkillData_Ptr(pSkill, SKILLPTR_ao) && pChar->GetMotionState() == 0x0F)
+        return 2;
+    ActionDword(pAction, 8) = GetTickCount();
+    DWORD dwOverlap = pRow->Action_Overlap;
+    if (SkillData_Ptr(pSkill, SKILLPTR_lnks) && SkillAction_Params(pAction)[0x20] == 1)
+    {
+        dwOverlap = 0;
+        pSkillBlock->SendLinkData(pSkill, ActorData(SkillAction_Params(pAction))->pLinkSkill);
+    }
+    else
+    {
+        if (pSkillBlock->HasOverlap(dwOverlap))
+            return 2;
+        if (SkillAction_Params(pAction)[0x20] == 2)
+        {
+            const DWORD* pOvl2 = SkillData_Ptr(pSkill, SKILLPTR_ovl2);
+            if (pOvl2)
+                dwOverlap = *pOvl2;
+            else if (SkillData_Ptr(pSkill, SKILLPTR_dttp))
+                dwOverlap = 0;
+        }
+        pSkillBlock->SendBuffData(SkillAction_Params(pAction), pSkill);
+    }
+    const DWORD* pScls = SkillData_Ptr(pSkill, SKILLPTR_scls);
+    if (pScls && *pScls)
+        pSkillBlock->UpdateFlags(*pScls, SkillAction_Params(pAction));
+    if (dwOverlap)
+        pSkillBlock->SetOverlapBits(dwOverlap, 0);
+    const DWORD* pOvl2 = SkillData_Ptr(pSkill, SKILLPTR_ovl2);
+    if (pOvl2 && *pOvl2)
+        pSkillBlock->SetOverlapBits(*pOvl2, 0);
+    if (!SkillData_Ptr(pSkill, SKILLPTR_dtt) && SkillData_589D20(pSkill))
+    {
+        ActionBlock(pAction, 0x1C) = SkillTargetBlock_New();
+        ActionBlock(pAction, 0x20) = SkillParamBlock_New();
+    }
+    if (SkillData_Ptr(pSkill, SKILLPTR_mom))
+    {
+        ParamDword(SkillAction_Params(pAction), 0x44) = GetTickCount();
+        ParamDword(SkillAction_Params(pAction), 0x48) = 0;
+    }
+    EngageSkill(pChar, pAction);
+    BYTE* pTargets = SkillAction_Targets(pAction);
+    ActionDword(pAction, 0x0C) = 2;
+    if (*(void**)(pTargets + 0x1C))
+    {
+        // The listener of the target block (slot 1: the start, the action).
+        void** pListener = *(void***)(pTargets + 0x1C);
+        typedef void (__thiscall* LISTENER_EVENT)(void*, int, CSkillAction*);
+        ((LISTENER_EVENT)(*(void***)pListener)[1])(pListener, 0, pAction);
+    }
+    if (SkillData_Ptr(pSkill, SKILLPTR_ao))
+        pChar->SetMotionState(0x0F, 0xFF, 0.0f);
+    if (SkillData_Ptr(pSkill, SKILLPTR_pola))
+        pChar->SetModifier(TRUE, (void*)pSkill);
+    if (!Util_StrCmpNoCase(pRow->Basic_Code.c_str(), "SKILL_BATTLE_ARENA_FLAG_GET_01"))
+        pSkillBlock->m_pAction218 = pAction;
+    return 0;
+}
+
+// The distance of pTo from pFrom across their regions (RegionID::GetOffset, Vector3::Length).
+float Kind3_Distance(CGObj* pTo, CGObj* pFrom)
+{
+    Vector3 vTo = PlaceOf(pTo)->pos;
+    Vector3 vFrom = PlaceOf(pFrom)->pos;
+    WORD wToRegion;
+    WORD wFromRegion;
+    const WORD* pToRegion = pTo->GetRegionID(&wToRegion);
+    const WORD* pFromRegion = pFrom->GetRegionID(&wFromRegion);
+    Vector3 vOffset;
+    RegionID::GetOffset(&vOffset, &vTo, &vFrom, pFromRegion, pToRegion);
+    return vOffset.Length();
+}
+
+// The parasite tick of a skill without an attack (stage 2, the parameter block's +6C on its
+// owner): the set lists the characters holding the buff. A holder of another party, too far or
+// in another world loses it (the owner keeps its own); the holder with the lowest HP share
+// ('eshp') is healed on a tick. Then the party members of the owner in range that are not in
+// the set get the buff.
+void Kind3_SpreadParasite(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* pSkill,
+                          Skill::sParasiteData* pParasite, BOOL bTick)
+{
+    CGObj* pObj = GObj_Cast(pChar);
+    std::set<DWORD>& setTarget = pParasite->setTarget;
+    float fMinRatio = 0.0f;
+    CGObjChar* pMinChar = NULL;
+    std::set<DWORD>::iterator it = setTarget.begin();
+    while (it != setTarget.end())
+    {
+        CGObjChar* pHolder = CGame::FindObjectByID(*it);
+        if (!pHolder)
+        {
+            it = setTarget.erase(it);
+            continue;
+        }
+        CGObj* pHolderObj = GObj_Cast(pHolder);
+        BOOL bKeep = FALSE;
+        if (((CGObjPC*)pChar)->GetPartyID()
+            && ((CGObjPC*)pHolder)->GetPartyID() == ((CGObjPC*)pChar)->GetPartyID())
+        {
+            WORD wHolderRegion;
+            WORD wCharRegion;
+            const WORD* pHolderRegion = pHolderObj->GetRegionID(&wHolderRegion);
+            const WORD* pCharRegion = pObj->GetRegionID(&wCharRegion);
+            if (!RegionID::IsNear(pCharRegion, pHolderRegion))
+            {
+                bKeep = TRUE;
+            }
+            else
+            {
+                GOBJ_POSITION posChar;
+                GOBJ_POSITION posHolder;
+                const DWORD* pCharWorld = (const DWORD*)pObj->GetWorldID(&posChar);
+                if (*pCharWorld == *(const DWORD*)pHolderObj->GetWorldID(&posHolder))
+                {
+                    // fcompp: out of range when the range is below the distance (NaN: in range).
+                    if (!(UnsignedToDouble(pParasite->dw08) < Kind3_Distance(pHolderObj, pObj)))
+                    {
+                        bKeep = TRUE;
+                    }
+                    else
+                    {
+                        const DWORD* pOvl2 = SkillData_Ptr(pSkill, SKILLPTR_ovl2);
+                        if (pOvl2)
+                            pHolder->m_SkillBlock.SetOverlapBits(*pOvl2, 1);
+                    }
+                }
+            }
+        }
+        if (!bKeep)
+        {
+            if (pHolder != pChar)
+            {
+                void* pBuff = pHolder->m_SkillBlock.FindBuff(SkillData_GetID(pSkill), 0);
+                if (pBuff)
+                    Buff_End(pBuff, 0);
+                ++it;
+                continue;
+            }
+        }
+        if (SkillData_Ptr(pSkill, SKILLPTR_eshp))
+        {
+            double dHP = (double)pHolderObj->GetCurHP();
+            float fRatio = (float)(dHP / (double)pHolderObj->GetMaxHP() * 100.0);
+            // fucom / fcom: a NaN share is never taken after the first.
+            if (fMinRatio == 0.0f || fRatio < fMinRatio)
+            {
+                fMinRatio = fRatio;
+                pMinChar = pHolder;
+            }
+        }
+        ++it;
+    }
+    if (bTick && pMinChar)
+        pMinChar->m_SkillBlock.ApplyHeal(pSkill, pChar, NULL);
+
+    // BUG(GS-3312): the party (+0x1CB8 of a player) is read from any caster, as GetPartyID
+    // above; a non-player caster gives another member of its own class.
+    CParty* pParty = ((CGObjPC*)pChar)->m_pParty;
+    if (!pParty)
+        return;
+    for (PartyMemberList::iterator itMember = pParty->m_listMember.begin();
+         itMember != pParty->m_listMember.end(); ++itMember)
+    {
+        CGObjPC* pMember = CGame::FindPCByJID((*itMember)->m_Info.m_dwID);
+        if (!pMember || pMember == pChar)
+            continue;
+        CGObj* pMemberObj = GObj_Cast(pMember);
+        if (pMemberObj->GetLifeState() == 2)
+            continue;
+        if (!SkillData_Ptr(pSkill, SKILLPTR_efr2))
+        {
+            LogPrintf(0x2000001, "RefSkill parasite param empty[name:%s-skillid:%d]",
+                      pObj->GetCharName(), SkillData_GetID(pSkill));
+            continue;
+        }
+        if (setTarget.find(pMemberObj->m_dwGameID) != setTarget.end())
+            continue;
+        WORD wMemberRegion;
+        WORD wCharRegion;
+        const WORD* pMemberRegion = pMemberObj->GetRegionID(&wMemberRegion);
+        const WORD* pCharRegion = pObj->GetRegionID(&wCharRegion);
+        if (!RegionID::IsNear(pCharRegion, pMemberRegion))
+            continue;
+        GOBJ_POSITION posMember;
+        GOBJ_POSITION posChar;
+        const DWORD* pMemberWorld = (const DWORD*)pMemberObj->GetWorldID(&posMember);
+        if (*(const DWORD*)pObj->GetWorldID(&posChar) != *pMemberWorld)
+            continue;
+        // fcompp, C0: too far when the range is below the distance (NaN too).
+        if (!(UnsignedToDouble(pParasite->dw08) >= Kind3_Distance(pMemberObj, pObj)))
+            continue;
+        CGCharSkillBlock* pMemberBlock = &pMember->m_SkillBlock;
+        if (!pMemberBlock->CanApplyBuff(pSkill, pChar))
+            continue;
+        CSkillAction* pBuff = Kind3_NewAction(pSkill, 1);
+        ActionBlock(pBuff, 0x18)[0x20] = 2;
+        ActorData(ActionBlock(pBuff, 0x18))->pParasite = pParasite;
+        if (SkillData_589D20(pSkill))
+        {
+            *(WORD*)((BYTE*)pBuff + 6) = 0x3000;
+            ActionBlock(pBuff, 0x1C) = SkillTargetBlock_New();
+            ActionBlock(pBuff, 0x20) = SkillParamBlock_New();
+        }
+        pMemberBlock->AddAction(pBuff);
+        setTarget.insert(pMemberObj->m_dwGameID);
+        const DWORD* pOvl2 = SkillData_Ptr(pSkill, SKILLPTR_ovl2);
+        if (pOvl2)
+            pMemberBlock->SetOverlapBits(*pOvl2, 0);
+    }
+}
+
+// The attack of a link or a parasite on a tick (the second pair of blocks of the action).
+void Kind3_SecondAttack(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* pSkill)
+{
+    BYTE* pTargets2 = ActionBlock(pAction, 0x1C);
+    BYTE* pParams2 = ActionBlock(pAction, 0x20);
+    SkillAttack_HitTargets(pChar, pTargets2, pParams2);
+    pChar->m_SkillBlock.SendSkillResult(
+        (BYTE*)ActorData(ActionBlock(pAction, 0x20))->pHitResult, pSkill);
+    SkillAttack_ApplyHitResult(ActionBlock(pAction, 0x20), pChar, ActionBlock(pAction, 0x1C));
+}
+
+// Event 2, stage 2: the tick of a running buff. SkillAction_End's 3 when it ends, 3 when a
+// shield wall is used up, else 0.
+int Kind3_Update(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* pSkill)
+{
+    CGObj* pObj = GObj_Cast(pChar);
+    CGCharSkillBlock* pSkillBlock = &pChar->m_SkillBlock;
+    const RefSkill* pRow = SkillRow(pSkill);
+    BOOL bEnd = !ActionDword(pAction, 0x10);
+    const DWORD* pReqc = SkillData_Ptr(pSkill, SKILLPTR_reqc);
+    if (pReqc && SkillAction_Params(pAction)[0x20] == 1 && (*(const BYTE*)pReqc & 0x20)
+        && !pSkillBlock->IsFlag0Set())
+    {
+        bEnd = TRUE;
+    }
+
+    do
+    {
+        if (SkillData_Ptr(pSkill, SKILLPTR_reqi) && SkillAction_Params(pAction)[0x20] == 1
+            && !Kind3_HasRequiredItems(pChar, pSkill)
+            && !strstr(pRow->Basic_Code.c_str(), "SKILL_CH_FIRE_SHIELD_"))
+        {
+            bEnd = TRUE;
+            break;
+        }
+        if (bEnd)
+            break;
+
+        // 'stns': the stone passes its damage on (a damage return block of the caster).
+        Skill::sStoneData* pStone = ActorData(SkillAction_Params(pAction))->pStone;
+        if (pStone)
+        {
+            BOOL bHit = FALSE;
+            if (pStone->dwStartTime)
+            {
+                if (GetTickCount() - pStone->dwStartTime
+                    >= SkillData_Ptr(pSkill, SKILLPTR_stns)[0])
+                {
+                    pStone->dwStartTime = 0;
+                    bHit = TRUE;
+                }
+            }
+            else if (GetTickCount() - pStone->dwLastTick
+                     >= SkillData_Ptr(pSkill, SKILLPTR_stns)[2])
+            {
+                bHit = TRUE;
+            }
+            if (bHit)
+            {
+                pStone->dwLastTick = GetTickCount();
+                Skill::sDamageReturnData* pReturn = SkillDamageReturnData_New();
+                pReturn->dwTargetID = pObj->m_dwGameID;
+                pReturn->dwSkillID = SkillData_GetID(pSkill);
+                pReturn->dwSourceID = 0;
+                pReturn->dwDamage = pStone->dwDamage;
+                pReturn->listDamage.push_back(pReturn->dwDamage);
+                pSkillBlock->AddDamageReturn(pReturn);
+            }
+        }
+
+        // 'mom': the parameters grow with every interval.
+        const DWORD* pMom = SkillData_Ptr(pSkill, SKILLPTR_mom);
+        if (pMom)
+        {
+            BYTE* pParams = SkillAction_Params(pAction);
+            if (GetTickCount() - ParamDword(pParams, 0x44) >= pMom[0]
+                || !ParamDword(pParams, 0x48))
+            {
+                ParamDword(SkillAction_Params(pAction), 0x44) = GetTickCount();
+                ++ParamDword(SkillAction_Params(pAction), 0x48);
+                pMom = SkillData_Ptr(pSkill, SKILLPTR_mom);
+                DWORD dwValue = ParamDword(SkillAction_Params(pAction), 0x48) * pMom[3] * pMom[1];
+                float fValue = (float)UnsignedToDouble(dwValue);
+                DWORD dwKey = (DWORD)pAction;
+                pChar->m_Param.Set(0x80, 0, dwKey, fValue);
+                pChar->m_Param.Set(0x81, 0, dwKey, fValue);
+                pChar->m_Param.Set(0x82, 0, dwKey, fValue);
+                pChar->m_Param.Set(0x83, 0, dwKey, fValue);
+                pChar->m_Param.Set(5, 1, dwKey, fValue);
+                pChar->m_Param.Set(6, 1, dwKey, fValue);
+                pChar->m_Param.Set(9, 0, dwKey, fValue);
+                pChar->m_Param.Set(9, 1, dwKey, fValue);
+                pChar->m_Param.Set(0x0B, 1, dwKey, fValue);
+                pChar->m_Param.Set(0x0B, 0, dwKey, fValue);
+            }
+        }
+
+        // 'hitm' on a player: the buff ends once its source (+28) is gone.
+        if (pObj->IsPC() && SkillData_Ptr(pSkill, SKILLPTR_hitm)
+            && SkillAction_Params(pAction)[0x20] == 2
+            && !CGame::FindObjectByID(ParamDword(SkillAction_Params(pAction), 0x28)))
+        {
+            Buff_End(pAction, 0);
+        }
+
+        // The heal block: HP / MP every 'puls' interval.
+        Skill::sHealData* pHeal = ActorData(SkillAction_Params(pAction))->pHeal;
+        if (pHeal)
+        {
+            BOOL bHeal = TRUE;
+            const DWORD* pPuls = SkillData_Ptr(pSkill, SKILLPTR_puls);
+            if (pPuls)
+            {
+                if (GetTickCount() - pHeal->dw08 < pPuls[0])
+                    bHeal = FALSE;
+                else
+                    pHeal->dw08 = GetTickCount();
+            }
+            if (bHeal && (pHeal->nHP || pHeal->nMP))
+                pChar->Recover(pHeal->nHP, pHeal->nMP, 0x40);
+        }
+
+        Skill::sLinkSkillData* pLink = ActorData(SkillAction_Params(pAction))->pLinkSkill;
+        Skill::sParasiteData* pParasite = ActorData(SkillAction_Params(pAction))->pParasite;
+        if (pLink)
+        {
+            if (SkillAction_Params(pAction)[0x20] != 1)
+            {
+                // The holder's side: the caster (+0C) must still be there.
+                if (!CGame::FindObjectByID(pLink->dw0C))
+                {
+                    pLink->dw0C = 0;
+                    bEnd = TRUE;
+                }
+                break;
+            }
+            CGObjChar* pPartner = CGame::FindObjectByID(pLink->dw10);
+            if (!pPartner)
+            {
+                pLink->dw10 = 0;
+                bEnd = TRUE;
+                break;
+            }
+            CGObj* pPartnerObj = GObj_Cast(pPartner);
+            if (pPartnerObj->IsChar() && SkillData_589D20(pSkill)
+                && !SkillData_Ptr(pSkill, SKILLPTR_hntp))
+            {
+                // The caster's side of an attack link: the partner is hit every 'puls'.
+                BOOL bTick = TRUE;
+                const DWORD* pPuls = SkillData_Ptr(pSkill, SKILLPTR_puls);
+                if (pPuls)
+                {
+                    if (GetTickCount() - pLink->dw08 >= pPuls[0])
+                        pLink->dw08 = GetTickCount();
+                    else
+                        bTick = FALSE;
+                }
+                if (SkillData_Ptr(pSkill, SKILLPTR_hitm) || !bTick)
+                    break;
+                BYTE* pTargets2 = ActionBlock(pAction, 0x1C);
+                SkillTargetVector& vecTarget2 = TargetsOf(pTargets2);
+                vecTarget2.clear();
+                SKILLOBJ_TARGET target;
+                target.dwGameID = pPartnerObj->m_dwGameID;
+                target.by04 = 0;
+                target.by05 = 0x64;
+                target.w06 = 0;     // not set in the binary (a stack leftover)
+                vecTarget2.push_back(target);
+                TargetData(ActionBlock(pAction, 0x1C))->byFlag = 0;
+                TargetData(ActionBlock(pAction, 0x1C))->dw14 = 0;
+                TargetData(ActionBlock(pAction, 0x1C))->dwSkillID = SkillData_GetID(pSkill);
+                // BUG(GS-3311): the target ID of the first target block is cleared, not the one
+                // of the second block the attack uses.
+                TargetData(SkillAction_Targets(pAction))->dwTargetID = 0;
+                BYTE* pParams2 = ActionBlock(pAction, 0x20);
+                ActorData(pParams2)->pSkill = pSkill;
+                ParamDword(pParams2, 0x10) = 0;
+                ParamDword(pParams2, 0x14) = 0;
+                pParams2[0x18] = 0;
+                Kind3_SecondAttack(pChar, pAction, pSkill);
+                break;
+            }
+            // A plain link: it breaks when the partner leaves the world or the 'lnks' range.
+            if (!SkillData_Ptr(pSkill, SKILLPTR_lnks)[1])
+                break;
+            GOBJ_POSITION posPartner;
+            GOBJ_POSITION posChar;
+            const DWORD* pPartnerWorld = (const DWORD*)pPartnerObj->GetWorldID(&posPartner);
+            if (*(const DWORD*)pObj->GetWorldID(&posChar) != *pPartnerWorld)
+            {
+                bEnd = TRUE;
+                break;
+            }
+            Vector3 vOffset;
+            RegionID::GetOffset(&vOffset, &PlaceOf(pPartnerObj)->pos, &PlaceOf(pObj)->pos,
+                                &PlaceOf(pObj)->wRegionID, &PlaceOf(pPartnerObj)->wRegionID);
+            // fcompp: broken when the range is below the length (NaN keeps it).
+            if (UnsignedToDouble(SkillData_Ptr(pSkill, SKILLPTR_lnks)[1]) < vOffset.Length())
+                bEnd = TRUE;
+            break;
+        }
+        if (!pParasite)
+            break;
+        if (SkillAction_Params(pAction)[0x20] != 1)
+        {
+            // A holder: the owner (+10) must still be there.
+            if (!CGame::FindObjectByID(pParasite->dw10))
+                bEnd = TRUE;
+            break;
+        }
+        BOOL bTick = TRUE;
+        const DWORD* pPuls = SkillData_Ptr(pSkill, SKILLPTR_puls);
+        if (pPuls)
+        {
+            if (GetTickCount() - pParasite->dw0C >= pPuls[0])
+                pParasite->dw0C = GetTickCount();
+            else
+                bTick = FALSE;
+        }
+        if (!SkillData_589D20(pSkill))
+        {
+            Kind3_SpreadParasite(pChar, pAction, pSkill, pParasite, bTick);
+            break;
+        }
+        if (!bTick)
+            break;
+        // The owner's attack on the 'efr2' area.
+        BYTE* pTargets2 = ActionBlock(pAction, 0x1C);
+        if (!pTargets2)
+        {
+            LogPrintf(0x2000001, "parasite attack data empty[skillid:%d]",
+                      SkillData_GetID(pSkill));
+            break;
+        }
+        TargetsOf(pTargets2).clear();
+        TargetData(pTargets2)->byFlag = 0;
+        TargetData(ActionBlock(pAction, 0x1C))->dw14 = 0;
+        TargetData(ActionBlock(pAction, 0x1C))->dwSkillID = SkillData_GetID(pSkill);
+        TargetData(ActionBlock(pAction, 0x1C))->dwTargetID = 0;
+        BYTE* pParams2 = ActionBlock(pAction, 0x20);
+        ActorData(pParams2)->pSkill = pSkill;
+        ParamDword(pParams2, 0x10) = 0;
+        ParamDword(pParams2, 0x14) = 0;
+        pParams2[0x18] = 0;
+        if (SkillArea_CollectTargets(pChar, ActionBlock(pAction, 0x1C), pSkill,
+                                     (const SKILL_AREA*)SkillData_Ptr(pSkill, SKILLPTR_efr2),
+                                     0))
+        {
+            break;
+        }
+        if (!TargetsOf(ActionBlock(pAction, 0x1C)).size())
+            break;
+        Kind3_SecondAttack(pChar, pAction, pSkill);
+    }
+    while (false);
+
+    // The end tests: the time of a timed target block (flags 4 and 8), the duration ('dura'
+    // plus +24), the MP of an on / off buff ('onff', checked every interval) or the summon.
+    if (!SkillData_Ptr(pSkill, SKILLPTR_efr3))
+    {
+        Skill::sSkillPreEngageData* pTargets = TargetData(SkillAction_Targets(pAction));
+        if ((pTargets->byFlag & 4) && (pTargets->byFlag & 8))
+        {
+            if (GetTickCount() - ActionDword(pAction, 8)
+                > *(DWORD*)(SkillAction_Targets(pAction) + 0x18))
+            {
+                return SkillAction_End(pChar, pAction);
+            }
+            if (bEnd)
+                return SkillAction_End(pChar, pAction);
+        }
+        else
+        {
+            if (bEnd)
+                return SkillAction_End(pChar, pAction);
+            const DWORD* pOnff = SkillData_Ptr(pSkill, SKILLPTR_onff);
+            const DWORD* pDura = SkillData_Ptr(pSkill, SKILLPTR_dura);
+            if (!pOnff && pDura)
+            {
+                if (GetTickCount() - ActionDword(pAction, 8)
+                    > ParamDword(SkillAction_Params(pAction), 0x24) + pDura[0])
+                {
+                    return SkillAction_End(pChar, pAction);
+                }
+            }
+            else if (pOnff && !pDura && SkillAction_Params(pAction)[0x20] == 1)
+            {
+                Skill::sBuffOnOffData* pOnOff =
+                    ActorData(SkillAction_Params(pAction))->pBuffOnOff;
+                if (!pOnOff)
+                    BSAssertFail();
+                pOnOff = ActorData(SkillAction_Params(pAction))->pBuffOnOff;
+                if (GetTickCount() - pOnOff->dwLastTick > pOnff[0])
+                {
+                    int nCost = (int)pOnff[1];
+                    if (pObj->GetCurMP() < nCost)
+                        return SkillAction_End(pChar, pAction);
+                    const DWORD* pBdmd = SkillData_Ptr(pSkill, SKILLPTR_GET_BDMD);
+                    if (pBdmd)
+                    {
+                        const DWORD* pParam = pSkillBlock->FindParam(*pBdmd);
+                        if (pParam)
+                        {
+                            nCost = (int)((1.0 - UnsignedToDouble(pParam[1]) / 100.0)
+                                          * (double)nCost);
+                        }
+                    }
+                    pObj->ConsumeHpMp(0, (DWORD)nCost, 4);
+                    ActorData(SkillAction_Params(pAction))->pBuffOnOff->dwLastTick =
+                        GetTickCount();
+                }
+            }
+            else
+            {
+                const DWORD* pSumm = SkillData_Ptr(pSkill, SKILLPTR_summ);
+                if (pSumm && GetTickCount() - ActionDword(pAction, 8) > pSumm[0])
+                    return SkillAction_End(pChar, pAction);
+            }
+        }
+    }
+    else if (bEnd)
+    {
+        return SkillAction_End(pChar, pAction);
+    }
+
+    // A shield wall without hits left ends the shield (state 3).
+    Skill::sProtectionWallData* pWall = ActorData(SkillAction_Params(pAction))->pProtectionWall;
+    if (pWall && !pWall->dwHitsLeft)
+    {
+        DWORD dwOverlap = pRow->Action_Overlap;
+        if (SkillAction_Params(pAction)[0x20] == 2)
+        {
+            const DWORD* pOvl2 = SkillData_Ptr(pSkill, SKILLPTR_ovl2);
+            if (pOvl2)
+                dwOverlap = *pOvl2;
+            if (dwOverlap)
+                pSkillBlock->SetOverlapBits(dwOverlap, 1);
+        }
+        else if (!SkillData_Ptr(pSkill, SKILLPTR_lnks) && dwOverlap)
+        {
+            pSkillBlock->SetOverlapBits(dwOverlap, 1);
+        }
+        pSkillBlock->m_pShieldBuff = NULL;
+        pChar->SetMotionState(0, 0xFF, 0.0f);
+        return 3;
+    }
+    if (ActorData(SkillAction_Params(pAction))->pHawkAttack)
+        SkillAction_SummonTick(pChar, pAction);
+    return 0;
+}
+
+} // namespace
+
+// sub_5830B0: event 0 checks the request and takes the costs (the casting starts; without
+// casting time and 'onff' the buff is applied at once), event 2 runs the stage of the action,
+// event 4 writes the skill ID and the time the buff runs to pMsg, event 5 restores a buff of a
+// migrated character from pMsg, event 6 ends it; other events are asserted (1). The fourth
+// argument is the message of events 4 / 5 (0 from SkillActionHandler).
+int __cdecl SkillActionHandler_Kind3(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
+                                     int nMsg)
+{
+    CGObj* pObj = GObj_Cast(pChar);
+    CGCharSkillBlock* pSkillBlock = &pChar->m_SkillBlock;
+    const CSkillData* pSkill = SkillAction_GetSkill(pAction);
+    CMsg* pMsg = (CMsg*)(INT_PTR)nMsg;
+
+    switch (nEvent)
+    {
+    case 0:
+    {
+        WORD wError = CheckSkillPreEngageCondition_2_wrap(
+            pAction, pChar, SkillData_589D20(pSkill) ? 0x5F : 0x1F);
+        if (wError)
+        {
+            pSkillBlock->SendError(wError);
+            return 2;
+        }
+        const RefSkill* pRow = SkillRow(pSkill);
+        ParamDword(SkillAction_Params(pAction), 0x10) = (WORD)pRow->Consume_HP;
+        ParamDword(SkillAction_Params(pAction), 0x14) = (WORD)pRow->Consume_MP;
+        SkillAction_Params(pAction)[0x18] = pRow->Consume_WHAN;
+        // The ratios in x87 (the value times ratio / 100.0, truncated).
+        if ((WORD)pRow->Consume_HPRatio > 0)
+        {
+            DWORD& dwHP = ParamDword(SkillAction_Params(pAction), 0x10);
+            dwHP += (DWORD)(__int64)((double)pObj->GetCurHP()
+                                     * ((double)(WORD)pRow->Consume_HPRatio / 100.0));
+        }
+        if ((WORD)pRow->Consume_MPRatio > 0)
+        {
+            DWORD& dwMP = ParamDword(SkillAction_Params(pAction), 0x14);
+            dwMP += (DWORD)(__int64)((double)pObj->GetCurMP()
+                                     * ((double)(WORD)pRow->Consume_MPRatio / 100.0));
+        }
+        if (pObj->IsPC())
+        {
+            DWORD& dwMP = ParamDword(SkillAction_Params(pAction), 0x14);
+            dwMP = (DWORD)(__int64)(pObj->GetParam(0x8D) / 100.0 * UnsignedToDouble(dwMP));
+        }
+        const DWORD* pWimd = SkillData_Ptr(pSkill, SKILLPTR_GET_WIMD);
+        if (pWimd)
+        {
+            const DWORD* pParam = pSkillBlock->FindParam(*pWimd);
+            if (pParam)
+            {
+                DWORD& dwMP = ParamDword(SkillAction_Params(pAction), 0x14);
+                dwMP = Kind3_ReduceCost(pParam, dwMP);
+            }
+        }
+        const DWORD* pBdmd = SkillData_Ptr(pSkill, SKILLPTR_GET_BDMD);
+        if (pBdmd)
+        {
+            const DWORD* pParam = pSkillBlock->FindParam(*pBdmd);
+            if (pParam)
+            {
+                DWORD& dwMP = ParamDword(SkillAction_Params(pAction), 0x14);
+                dwMP = Kind3_ReduceCost(pParam, dwMP);
+            }
+        }
+        const DWORD* pHlmd = SkillData_Ptr(pSkill, SKILLPTR_GET_HLMD);
+        if (pHlmd)
+        {
+            const DWORD* pParam = pSkillBlock->FindParam(*pHlmd);
+            if (pParam)
+            {
+                DWORD& dwMP = ParamDword(SkillAction_Params(pAction), 0x14);
+                dwMP = Kind3_ReduceCost(pParam, dwMP);
+            }
+        }
+        // +24: the duration bonus ('RPBU' / 'STDU' add a value, else 'DTDR' a share of 'dura').
+        const DWORD* pDurBonus = SkillData_Ptr(pSkill, SKILLPTR_GET_RPBU);
+        if (!pDurBonus)
+            pDurBonus = SkillData_Ptr(pSkill, SKILLPTR_GET_STDU);
+        if (pDurBonus)
+        {
+            const DWORD* pParam = pSkillBlock->FindParam(*pDurBonus);
+            if (pParam)
+                ParamDword(SkillAction_Params(pAction), 0x24) += pParam[1];
+        }
+        else
+        {
+            const DWORD* pDtdr = SkillData_Ptr(pSkill, SKILLPTR_GET_DTDR);
+            if (pDtdr)
+            {
+                const DWORD* pParam = pSkillBlock->FindParam(*pDtdr);
+                if (pParam)
+                {
+                    ParamDword(SkillAction_Params(pAction), 0x24) =
+                        (DWORD)(__int64)(UnsignedToDouble(pParam[1]) / 100.0
+                                         * UnsignedToDouble(
+                                               *SkillData_Ptr(pSkill, SKILLPTR_dura)));
+                }
+            }
+        }
+        if (pSkillBlock->m_pAction2F8 && pObj->IsPC())
+        {
+            double dChance = pChar->m_Param.GetValue(0xC4);
+            int nRoll = rand() % 100;
+            if ((double)nRoll < dChance)
+            {
+                DWORD& dwMP = ParamDword(SkillAction_Params(pAction), 0x14);
+                double dMP = UnsignedToDouble(dwMP);
+                dwMP = (DWORD)(__int64)(dMP - pChar->m_Param.GetValue(0xC5) / 100.0
+                                               * UnsignedToDouble(dwMP));
+            }
+        }
+        *(WORD*)((BYTE*)pAction + 6) = 0x3000;
+        ActionDword(pAction, 8) = GetTickCount();
+        ActionDword(pAction, 0x0C) = 0;
+        pSkillBlock->AddAction(pAction);
+        if (pObj->IsPC())
+            ((CGObjPC*)pChar)->m_Block1F40.StartSkillCoolTime(pSkill);
+        pSkillBlock->SendCastStart(SkillAction_Params(pAction), *(WORD*)((BYTE*)pAction + 6),
+                                   SkillAction_Targets(pAction));
+        if ((DWORD)pRow->Action_CastingTime > 0 || SkillData_Ptr(pSkill, SKILLPTR_onff))
+        {
+            pSkillBlock->m_pCasting = pAction;
+            return 0;
+        }
+    }
+    // An event 0 without casting time goes on as event 2.
+    case 2:
+        switch (ActionDword(pAction, 0x0C))
+        {
+        case 0:
+            return Kind3_Engage(pChar, pAction, pSkill);
+        case 1:
+            return Kind3_Start(pChar, pAction, pSkill);
+        case 2:
+            return Kind3_Update(pChar, pAction, pSkill);
+        default:
+            return 0;
+        }
+    case 4:
+        if (ActionDword(pAction, 0x0C) == 2)
+        {
+            // The skill ID goes out as a WORD (as the 0 below).
+            DWORD dwSkillID = (WORD)TargetData(SkillAction_Targets(pAction))->dwSkillID;
+            pMsg->WriteBytes(&dwSkillID, 2);
+            int nElapsed = (int)(GetTickCount() - ActionDword(pAction, 8));
+            if (nElapsed < 0)
+                nElapsed = 0;
+            pMsg->WriteBytes(&nElapsed, 4);
+        }
+        else
+        {
+            DWORD dwZero = 0;
+            pMsg->WriteBytes(&dwZero, 2);
+        }
+        return 1;
+    case 5:
+        if (!pSkill)
+            return 1;
+        if (pSkillBlock->HasOverlap(SkillRow(pSkill)->Action_Overlap))
+        {
+            if (pObj->IsPC())
+                ((CGObjPC*)pChar)->Disconnect(4);
+            LogPrintf(0x2000001, "SAS_PopMigrationData! CharName:%s", pObj->GetCharName());
+            return 1;
+        }
+        else
+        {
+            DWORD dwElapsed;
+            pMsg->Read(dwElapsed);
+            EngageSkill(pChar, pAction);
+            ActionDword(pAction, 0x0C) = 2;
+            ActionDword(pAction, 8) = GetTickCount() - dwElapsed;
+            pSkillBlock->AddAction(pAction);
+            return 1;
+        }
+    case 6:
+        return SkillAction_End(pChar, pAction);
+    default:
+        BSAssertFail();
+        return 1;
+    }
 }
 
 // sub_5857B0: event 0 checks the request and takes the costs (without casting time the hit is
