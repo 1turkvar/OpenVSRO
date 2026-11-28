@@ -327,7 +327,7 @@ void CGItemCOSSummoner::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD nArg
         *pwResult = 5;
         return;
     }
-    if (GObjPC_IsCasting(pPC) || pPC->GetC0C())
+    if (pPC->IsCasting() || pPC->GetC0C())
     {
         *pwResult = 5;
         return;

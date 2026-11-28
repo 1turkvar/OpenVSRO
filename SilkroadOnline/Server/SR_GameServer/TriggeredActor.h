@@ -146,18 +146,20 @@ public:
     // deleted and the vector emptied, every queued command (+70) deleted, then the members.
     // BUG(GS-2811): the trigger data still queued in +5C are not deleted.
     virtual ~CTriggeredActor();                                 // 0
-    // Slots 1 and 6: their signatures come with the class.
-    virtual void Slot01();                                      // 1
+    // Slot 1 (all three actor types): ReturnConst_1_3 (0x5ECFD0, no arguments); no caller seen.
+    virtual int Slot01() { return 1; }                          // 1
     // Slot 2 (CTriggeredWaveSpawner 0x643FB0, ...PortalSpawner 0x643540): one queued trigger
     // data; 1 when it is done and may be deleted.
-    virtual int ProcessData(CTriggerDataPrototype* pData);      // 2
+    // The base slot is ReturnConst_1_4 (0x677A00): 1.
+    virtual int ProcessData(CTriggerDataPrototype* /*pData*/) { return 1; } // 2
     // CTriggeredActor::vf03 (0x63E680, all three actor types): the state is 4 (done).
     virtual BOOL IsDone() { return m_dw94 == 4; }               // 3
     // Slot 4 (pure): a new actor of the prototype's type (CTriggeredActorMgr::CreateActor).
     virtual CTriggeredActor* Clone() = 0;                       // 4
     // Slot 5 (CTriggeredWaveSpawner 0x643C50): the set-up of the actor; 0 on failure.
     virtual int Initialize() = 0;                               // 5
-    virtual void Slot06();                                      // 6
+    // Slot 6 (all three actor types): Obj::GetField_0x26 (0x978DB0): the DWORD +0x98.
+    virtual DWORD Slot06() { return m_dw98; }                   // 6
 
     // sub_640D50 (__stdcall actor, name; CTriggeredActorMgr::Trigger): an actor in state 0 is
     // set up first (slot 5; a failure is asserted and gives state 4). The counter of the name

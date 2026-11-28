@@ -530,7 +530,7 @@ void CGObjNPCNPC::LoadQuotations()
             BSAssertFail();
         // A missing reference item is not checked (the original reads +0x9C of NULL).
         DWORD dwRefPrice =
-            *(const DWORD*)(GameReferenceData_FindObj(g_pGameReferenceData, pRecord->RefItemID)
+            *(const DWORD*)((const BYTE*)((CReferenceData*)(g_pGameReferenceData))->FindRefObj(pRecord->RefItemID)
                             + 0x9C);
 
         NPC_ITEM_QUOTATION quot;
@@ -1147,27 +1147,27 @@ BOOL CGObjNPC::Sub4C95C0(CGObjChar* pNPC, WORD* pwOut)
     return 1;
 }
 
-void CMsgStream::AttachBuffer(GAME_DATA_BUFFER* pBuffer)
+void CMsgStream::AttachBuffer(CStreamBuffer* pBuffer)
 {
     m_pSource = pBuffer;
-    m_nWritePos = pBuffer->nSize;
-    m_nReadPos = (int)pBuffer->dw08;
+    m_nWritePos = pBuffer->m_nWritePos;
+    m_nReadPos = pBuffer->m_nReadPos;
     m_dw08 = 0;
-    m_nCapacity = pBuffer->nCapacity;
-    if (pBuffer->nCapacity <= 0)
+    m_nCapacity = pBuffer->m_nCapacity;
+    if (pBuffer->m_nCapacity <= 0)
         BSAssertFail();
-    m_pBuffer = pBuffer->pData;
+    m_pBuffer = pBuffer->m_pBuffer;
 }
 
-void CMsgStream::DetachBuffer(GAME_DATA_BUFFER* pBuffer)
+void CMsgStream::DetachBuffer(CStreamBuffer* pBuffer)
 {
-    if ((DWORD)m_nReadPos != pBuffer->dw08)
-        pBuffer->dw08 = (DWORD)m_nReadPos;
-    if (m_nWritePos != pBuffer->nSize)
+    if (m_nReadPos != pBuffer->m_nReadPos)
+        pBuffer->m_nReadPos = m_nReadPos;
+    if (m_nWritePos != pBuffer->m_nWritePos)
     {
-        if (m_nWritePos < 0 || m_nWritePos >= pBuffer->nCapacity)
+        if (m_nWritePos < 0 || m_nWritePos >= pBuffer->m_nCapacity)
             BSAssertFail();
-        pBuffer->nSize = m_nWritePos;
+        pBuffer->m_nWritePos = m_nWritePos;
     }
     m_pSource = NULL;
     m_nWritePos = 0;

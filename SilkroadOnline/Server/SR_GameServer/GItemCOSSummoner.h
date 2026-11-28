@@ -117,5 +117,5 @@ C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemCOSSummoner>, m_FreeQue) == 0x10);
 // GItem.h.
 
 // slot 360 (+0x5A0)
-int GObjPC_IsCasting(CGObjPC* pPC);
+// GObjPC_IsCasting: CGObjChar::IsCasting (slot 360).
 

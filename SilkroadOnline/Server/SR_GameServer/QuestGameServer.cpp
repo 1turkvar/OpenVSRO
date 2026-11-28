@@ -439,8 +439,7 @@ int Quest::CGameServer::SpawnMonster(const DWORD* pdwWorldInstance, BYTE byKind,
                                      DWORD dwRefObjID, DWORD dwTacticsID, GOBJ_PLACE place,
                                      DWORD dwAngle, float fRadius, IGObj* pOwner, BYTE byFlags)
 {
-    const BYTE* pRefObj = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(),
-                                                    dwRefObjID);
+    const BYTE* pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefObjID);
     if (!pRefObj)
         return 0;
     WORD wTypeID = *(const WORD*)(pRefObj + 0x80);

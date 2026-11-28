@@ -1,4 +1,6 @@
 #include "SR_GameServer/SiegeFortressCommon.h"
+
+#include "ServerFramework/ServerBody.h"           // g_pSelfBody
 #include "ServerCommon/ByteStream.h"
 
 #include <math.h>
@@ -470,7 +472,7 @@ void CSiegeFortress::WriteTaxInfo(CMsg* pMsg)
 // sub_61E5A0
 BOOL CSiegeFortress::IsOnThisServer()
 {
-    return *g_pThisServerID == CGame::GetGameServerIDByIndex((BYTE)m_dwServerIndex);
+    return g_pSelfBody->wID == CGame::GetGameServerIDByIndex((BYTE)m_dwServerIndex);
 }
 
 // sub_61D0F0

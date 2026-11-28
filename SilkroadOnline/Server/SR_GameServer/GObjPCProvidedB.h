@@ -19,7 +19,7 @@ class CTimedJobManagerForPC;
 class CTrainingCampCommon;
 class TrainingCampMember;
 class TrainingCampMemberBuffData;
-struct GAME_DATA_BUFFER;
+class CStreamBuffer;
 struct PC_BLOCK_1F40;
 struct STORAGE_UPDATE;
 
@@ -45,12 +45,12 @@ void Guild_WriteSlot8(CGuild* pGuild, CMsg* pMsg);
 // CGuildManager slot 9: CGuildMgrCommon::FindAlliance (GuildCommon.h).
 // sub_5B8EB0: CAlliance::WriteToMsg (GuildCommon.h, SR_GameServer\AssociationReputationMgr.cpp).
 // sub_5C4BA0 is CGuild::GetChestSize (Guild.h).
-// The data buffer 0xC66A00 that g_PCDataStream (0xCD3A80) attaches to; its +08 / +0C are
-// cleared before the attach.
-extern GAME_DATA_BUFFER g_PCDataBuffer;
-// The data buffer 0xC66A14 (the one after it) that CGuildManager::OnGuildJoined (sub_5C8D40)
-// attaches g_PCDataStream to.
-extern GAME_DATA_BUFFER g_GuildDataBuffer;
+// The data buffer 0xC66A00 that g_PCDataStream (0xCD3A80) attaches to; its positions are
+// cleared before the attach. CGame::InitializeGame reserves 10000000 bytes (Game.cpp).
+extern CStreamBuffer g_PCDataBuffer;
+// The data buffer 0xC66A14 (the one after it, 10000 bytes) that CGuildManager::OnGuildJoined
+// (sub_5C8D40) attaches g_PCDataStream to.
+extern CStreamBuffer g_GuildDataBuffer;
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS74 (the training camp of the game server)

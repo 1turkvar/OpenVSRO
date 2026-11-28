@@ -155,6 +155,7 @@ C_ASSERT(sizeof(CPCClientConfig) == 0x2F);
 // there is one; nothing for a NULL record.
 void ClientConfig_AppendUpdate(SqlStatementList* pList, CInstanceClientConfig* pRecord);
 
-// 0xCD3A80: the stream the player data is serialised into. Provided by the part that owns its
-// dynamic initializer (the CGObjPC serialisation, sub_4F0E80).
-extern CByteStream g_PCDataStream;
+// 0xCD3A80: the stream the player data is serialised into, a CMsgStream (InstanceItem.h; its
+// +0x14 0xCD3A94 is the attached packet / buffer). Defined in GObjPC.cpp.
+class CMsgStream;
+extern CMsgStream g_PCDataStream;

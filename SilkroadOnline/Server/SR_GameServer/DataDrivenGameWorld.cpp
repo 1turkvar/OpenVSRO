@@ -139,8 +139,7 @@ void ReadSpecialTarget(const RefGameWorld* pRef, std::string& strValue, const ch
     strValue.assign("", 0);
     if (ReadParamString(pszWorld, pRef, strValue) == 1)
     {
-        const BYTE* pWorld = GameReferenceData_FindWorldByCodeName(
-            strValue, GetSingleton_CGameReferenceData());
+        const BYTE* pWorld = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName(strValue);
         if (pWorld)
             *pwWorldID = *(const WORD*)pWorld;
     }

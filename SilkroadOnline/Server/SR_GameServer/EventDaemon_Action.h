@@ -21,7 +21,8 @@ struct NavPlace;
 class CEventDaemon_Action
 {
 public:
-    virtual ~CEventDaemon_Action();                                         // 0 (0x60EA80)
+    // 0x60EA80 (scalar deleting): only the vftable store.
+    virtual ~CEventDaemon_Action() {}                                       // 0 (0x60EA80)
     // CEventDaemon_Action::vf01 (0x60EC30): stores both values; TRUE.
     virtual BOOL Init(DWORD dwParam1, DWORD dwParam2);                      // 1
     // CEventDaemon_Action::vf02 (0x60EA70): clears both values; FALSE.

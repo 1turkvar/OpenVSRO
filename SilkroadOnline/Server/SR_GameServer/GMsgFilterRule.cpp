@@ -321,6 +321,6 @@ BOOL CGMsgFilter::Filter(CMsg* pMsg, CGObjChar* pChar)
             }
         }
     }
-    GObjChar_OnCmd(pChar, pMsg);
+    pChar->OnCmd(pMsg);
     return FALSE;
 }

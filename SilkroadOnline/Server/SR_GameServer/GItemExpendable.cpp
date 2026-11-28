@@ -946,7 +946,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             *pwResult = 5;
             return;
         }
-        if (GObjPC_IsCasting(pPC) || pPC->GetC0C())
+        if (pPC->IsCasting() || pPC->GetC0C())
         {
             *pwResult = 5;
             return;
@@ -1100,7 +1100,7 @@ DWORD CGItemExpendable::FindSummonerItem(BYTE bySlot, CGItem** ppItem, WORD* pwR
         *pwResult = 3;
         return 0;
     }
-    CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)OwnerPC(), bySlot);
+    CGItem* pItem = ((CGObjChar*)OwnerPC())->GetInventoryItem(bySlot);
     *ppItem = pItem;
     if (pItem && pItem->IsContainerSummonerItem())
     {
@@ -1349,7 +1349,7 @@ void CGItemExpendable::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg
         *pwResult = 5;
         return;
     }
-    if (GObjPC_IsCasting(pPC) || pPC->GetC0C())
+    if (pPC->IsCasting() || pPC->GetC0C())
     {
         *pwResult = 5;
         return;
@@ -1745,7 +1745,7 @@ void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
         return;
     }
     const BYTE* pMonster =
-        GameReferenceData_FindObj(GetSingleton_CGameReferenceData(), *(const DWORD*)(pSummon + 4));
+        (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(*(const DWORD*)(pSummon + 4));
     if (!pMonster)
     {
         BSAssertFail();
@@ -1929,7 +1929,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
         int nSlots = *(const int*)((const BYTE*)pPC + 0x1C2C);
         for (int i = 0; i < nSlots; ++i)
         {
-            CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)pPC, i);
+            CGItem* pItem = ((CGObjChar*)pPC)->GetInventoryItem(i);
             if (!pItem || !pItem->IsEquip() || !pItem->CanRepair())
                 continue;
             int nDur = *(const int*)((const BYTE*)pItem + 0x194);
@@ -1953,7 +1953,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
             *pwResult = 0x1882;
             return;
         }
-        CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)pPC, bySlot);
+        CGItem* pItem = ((CGObjChar*)pPC)->GetInventoryItem(bySlot);
         if (!pItem || !pItem->IsEquip() || !pItem->IsArmor())
         {
             *pwResult = 0x1884;
@@ -2020,7 +2020,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
             *pwResult = 0x1882;
             return;
         }
-        CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)pPC, bySlot);
+        CGItem* pItem = ((CGObjChar*)pPC)->GetInventoryItem(bySlot);
         WORD wItemTypeID;
         if (!pItem || !InstanceItem_IsTypeID(*pItem->GetTID(&wItemTypeID), 1, 14))
         {
@@ -2458,7 +2458,7 @@ void CGItemExpendable::UseSiegeSkillOnEnemy(CMsg* pMsg, WORD* pwResult, DWORD dw
         *pwResult = 0x18ED;
         return;
     }
-    if (GObjPC_IsRiding(OwnerPC()) == 1)
+    if ((OwnerPC())->IsRiding() == 1)
     {
         *pwResult = 0x183E;
         return;
@@ -3221,7 +3221,7 @@ WORD CGItemExpendable::UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, in
             return 6386;
     }
 
-    GObjChar_Slot300((CGObjChar*)pPC, pPC->PrepareWorldEntry(), 1);
+    ((CGObjChar*)pPC)->StopMove(pPC->PrepareWorldEntry(), 1);
     ((CGObjChar*)pPC)->SetTeleportState((DWORD)pTeleport, (BYTE)((nParam1 == 0) + 1), 3,
                     (float)(DWORD)nParam0, byKind);
     GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 11, 4, byKind);
@@ -3280,7 +3280,7 @@ WORD CGItemExpendable::UseResurrectScroll(CGObjPC* pPC, int nParam0, int nParam1
         GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 11, 1, 0);
     }
     GObj_Cast(pPC)->SaveCurPosAsLastTelPosition();
-    GObjChar_Slot300((CGObjChar*)pPC, pPC->PrepareWorldEntry(), 1);
+    ((CGObjChar*)pPC)->StopMove(pPC->PrepareWorldEntry(), 1);
     ((CGObjChar*)pPC)->SetTeleportState(dwTeleport, byState, 3, (float)(DWORD)nParam0,
                     dwThiefDen);
     return 1;
@@ -3304,7 +3304,7 @@ WORD CGItemExpendable::UseHwanItem(CGObjChar* pPC, BYTE byValue)
     WORD wResult = CGItemExpendable::CheckHwanItem(pPC);
     if (wResult == 1)
     {
-        GObjChar_Slot300(pPC, ((CGObjPC*)pPC)->PrepareWorldEntry(), 1);
+        pPC->StopMove(((CGObjPC*)pPC)->PrepareWorldEntry(), 1);
         static_cast<CGObjPC*>(pPC)->AddHwanCount(byValue, 0);
     }
     return wResult;
@@ -3385,8 +3385,7 @@ void __stdcall CGItemExpendable::EnterInstanceWorld(CGItem* pItem, CGObjChar* pP
 
     const RefObjItem* pRef = pItem->GetRefItem();
     const BYTE* pWorld =
-        GameReferenceData_FindWorldByCodeName(pRef->Params[1].Desc,
-                                              GetSingleton_CGameReferenceData());
+        (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName(pRef->Params[1].Desc);
     if (!pWorld || !pRef)
     {
         *pwResult = 6206;
@@ -3477,7 +3476,7 @@ const BYTE* GameReferenceData_FindA34ByName(CGameReferenceData* pRef, const std:
 DWORD GameReferenceData_FindFortressIDOfWorld(CGameReferenceData* pRef,
                                               const std::string& strWorldCodeName)
 {
-    const BYTE* pWorld = GameReferenceData_FindWorldByCodeName(strWorldCodeName, pRef);
+    const BYTE* pWorld = (const BYTE*)((CReferenceData*)(pRef))->FindGameWorldByCodeName(strWorldCodeName);
     if (!pWorld)
         return 0;
     std::string strFortress("");

@@ -861,6 +861,146 @@ WORD CGameWorld::CreateRelayEntry(CGObjPC* pPC, DWORD* pdwInstance)
 }
 
 // ---------------------------------------------------------------------------------------------
+// The slots of CGameWorld (vftable 0xAFF5E4) that are shared stubs of the binary (folded with
+// other classes' bodies): nullsub_7 0x934DA0 (ret 0xC), ReturnConst_1_4 0x677A00 (1, ret 4),
+// ReturnConst_0_6 0x559C70 (0), ReturnConst_1_5 0x9856E0 (1, ret 8), Obj::GetField_0xE
+// 0x8240B0 (the DWORD +0x38), sub_5ECF60 (jmp to the assert), nullsub_4 0x9BF500 (ret 4),
+// sub_5ECF80 (assert, 0), ReturnConst_1_3 0x5ECFD0 (1), ReturnConst_0 0x4A66C0 (0, ret 0xC).
+
+// Slots 11 / 12: nullsub_7. The binary leaves eax as the caller (slot 10) had it; 0 here.
+int CGameWorld::Slot11(const WORD* /*pwWorldID*/, DWORD /*a2*/, DWORD /*a3*/)
+{
+    return 0;
+}
+
+int CGameWorld::Slot12(const WORD* /*pwWorldID*/, DWORD /*a2*/, DWORD /*a3*/)
+{
+    return 0;
+}
+
+// Slot 18: ReturnConst_1_4.
+BOOL CGameWorld::CheckEquipItem(CGItem* /*pItem*/)
+{
+    return 1;
+}
+
+// Slot 19: ReturnConst_0_6.
+int CGameWorld::Slot19()
+{
+    return 0;
+}
+
+// Slot 21: ReturnConst_1_5 (*pdwResult is not written).
+BOOL CGameWorld::CanEnter(CGObjPC* /*pPC*/, DWORD* /*pdwResult*/)
+{
+    return 1;
+}
+
+// Slot 23: Obj::GetField_0xE (0x8240B0).
+void* CGameWorld::GetWorldContextController()
+{
+    return m_pController;
+}
+
+// Slots 30 / 31 / 32: ReturnConst_0_6.
+BOOL CGameWorld::Slot30()
+{
+    return 0;
+}
+
+int CGameWorld::Slot31()
+{
+    return 0;
+}
+
+int CGameWorld::Slot32()
+{
+    return 0;
+}
+
+// Slot 37: sub_5ECF60 (jmp to the assert; eax: its result).
+int CGameWorld::Slot37()
+{
+    return BSAssertFail();
+}
+
+// Slot 38: nullsub_4 (ret 4).
+void CGameWorld::Slot38(DWORD /*a1*/)
+{
+}
+
+// Slots 39 / 40 / 42 / 44 / 45: sub_5ECF80 (asserted; 0).
+int CGameWorld::Slot39()
+{
+    BSAssertFail();
+    return 0;
+}
+
+int CGameWorld::Slot40()
+{
+    BSAssertFail();
+    return 0;
+}
+
+// Slot 41: ReturnConst_1_3.
+int CGameWorld::Slot41()
+{
+    return 1;
+}
+
+int CGameWorld::Slot42()
+{
+    BSAssertFail();
+    return 0;
+}
+
+int CGameWorld::Slot44()
+{
+    BSAssertFail();
+    return 0;
+}
+
+DWORD CGameWorld::Slot45()
+{
+    BSAssertFail();
+    return 0;
+}
+
+// CGameWorld::vf47 (0x5EB300): mov al, 1 (the upper bytes of eax are left; BYTE here).
+BYTE CGameWorld::CheckWorldLayer(const WORD* /*pwWorldLayer*/)
+{
+    return 1;
+}
+
+// Slot 48: ReturnConst_1_3; slot 49: ReturnConst_0_6.
+int CGameWorld::Slot48()
+{
+    return 1;
+}
+
+int CGameWorld::Slot49()
+{
+    return 0;
+}
+
+// Slot 50: ReturnConst_0 (0x4A66C0, ret 0xC).
+int CGameWorld::GetEntryPoint(CGObjPC* /*pPC*/, WORD* /*pwWorldID*/, GOBJ_ENTRY_POINT* /*pPoint*/)
+{
+    return 0;
+}
+
+// Slots 52 / 53: ReturnConst_0_6.
+int CGameWorld::Slot52()
+{
+    return 0;
+}
+
+int CGameWorld::Slot53()
+{
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
 // CGameWorld_Chins (chunk 93; the constructor 0x5EEFC0 and destructor 0x5EF040 are inline)
 
 // sub_5EE6B0 (folded with CGameWorld_RocTop::Slot10)

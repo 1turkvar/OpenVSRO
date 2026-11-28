@@ -1,5 +1,7 @@
 #include "SR_GameServer/GPCInventoryOP.h"
 
+#include "ServerCommon/ReferenceData.h"            // CReferenceData
+
 #include <stdlib.h>
 
 #include "ServerCommon/InstanceRecords.h"
@@ -111,8 +113,7 @@ BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
             return 0;
         }
         CInstanceItem* pRecord = pItem->GetRecord();
-        const RefObjCommon* pRefObj = (const RefObjCommon*)GameReferenceData_FindObj(
-            GetSingleton_CGameReferenceData(), pRecord->RefItemID);
+        const RefObjCommon* pRefObj = (const RefObjCommon*)(const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(pRecord->RefItemID);
         if (pRecord->m_pRefObj != pRefObj)
         {
             BSAssertFail();

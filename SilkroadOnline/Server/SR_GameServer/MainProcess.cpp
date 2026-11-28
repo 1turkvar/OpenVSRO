@@ -217,6 +217,19 @@ void CMainProcess::OnServerBodyStateChanged(SERVER_BODY* pBody, int nOldState)
     }
 }
 
+// 0x402bf0 (body ID in esi): the session of the cord that routes to the running (state 5) body
+// wBodyID, 0 otherwise.
+DWORD CMainProcess::GetBodySession(WORD wBodyID)
+{
+    SERVER_BODY* pBody = ServerBodyInfo_Find(wBodyID);
+    if (!pBody || pBody->nState != 5)
+        return 0;
+    SERVER_CORD* pCord = ServerBody_Find(wBodyID);
+    if (!pCord)
+        return 0;
+    return pCord->dwSessionID;
+}
+
 // 0x6208 (agent): the client moved to another agent session; 1 when the lobby entry is in the
 // prepared state with that session, otherwise 2 and the entry is removed.
 void CMainProcess::OnSwitchSessionReq(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)

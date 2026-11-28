@@ -234,7 +234,7 @@ extern std::vector<std::string> g_vecFMarketTitleSuffix;
 // ---------------------------------------------------------------------------------------------
 // Defined by GS36 / GS34 (CGObjPC, CGObjChar, CGItem)
 
-void GObjPC_Slot426(CGObjPC* pPC);                              // slot 426 (+0x6A8)
+// GObjPC_Slot426: CGObjPC::vf426 (slot 426).
 
 // sub_4E00C0 (player in eax): the client context of the player (CAgentMsg), NULL without one.
 struct AGENT_CLIENT_CONTEXT;

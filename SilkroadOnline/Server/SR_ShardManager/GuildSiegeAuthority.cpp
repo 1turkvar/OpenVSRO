@@ -30,40 +30,6 @@ enum
     GUILD_MEMBER_GROUP_SIEGE_AUTHORITY = 10,
 };
 
-BYTE CGuildMember::GetSiegeAuthority() const
-{
-    if (!m_pRecord)
-        return 0xFF;
-    return m_pRecord->SiegeAuthority;
-}
-
-void CGuildMember::SetSiegeAuthority(BYTE byAuthority)
-{
-    CInstanceGuildMember* pRecord = m_pRecord;
-    if (pRecord)
-        pRecord->SetColumn(&InstanceGuildMemberData::SiegeAuthority, byAuthority);
-}
-
-BYTE CGuildCommon::GetMemberSiegeAuthority(DWORD dwCharID)
-{
-    CGuildMember* pMember = FindMember(dwCharID);
-    if (!pMember)
-        BSAssertFail();
-    return pMember->GetSiegeAuthority();
-}
-
-DWORD CGuildCommon::CountMembersWithSiegeAuthority(BYTE byAuthority)
-{
-    DWORD dwCount = 0;
-    for (GuildMemberMap::iterator it = m_mapMember.begin();
-         it != m_mapMember.end(); ++it)
-    {
-        if (it->second->GetSiegeAuthority() == byAuthority)
-            ++dwCount;
-    }
-    return dwCount;
-}
-
 void CGuild::ResetSiegeAuthority()
 {
     char szQuery[0xC00];

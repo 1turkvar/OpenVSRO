@@ -476,9 +476,9 @@ BOOL SendStorage(CGObjPC* pPC, CGStorage* pStorage, const __int64* pnGold, WORD 
     CMsg* pMsg = pPC->AllocMsgForPeer(wGoldOpcode);
     pMsg->WriteBytes(pnGold, 8);
     pPC->SendMsgToPeer(pMsg);
-    g_PCDataBuffer.nSize = 0;
-    g_PCDataBuffer.dw08 = 0;
-    CMsgStream& stream = static_cast<CMsgStream&>(g_PCDataStream);
+    g_PCDataBuffer.m_nWritePos = 0;
+    g_PCDataBuffer.m_nReadPos = 0;
+    CMsgStream& stream = g_PCDataStream;
     stream.AttachBuffer(&g_PCDataBuffer);
     pStorage->WriteToStream(&stream, 1);
     stream.DetachBuffer(&g_PCDataBuffer);
@@ -653,10 +653,15 @@ inline CMsg* PC_AllocNetMsg()
     return g_pBSNet->AllocMsg(FALSE);
 }
 
+// 0xCD3A80 (PCClientConfig.h). The original's object is plain zero-filled .bss (no initializer,
+// no atexit destructor); here the zeroing constructor runs and the destructor asserts at exit
+// when a buffer is still attached (never: every use detaches).
+CMsgStream g_PCDataStream;
+
 // The stream 0xCD3A80 (g_PCDataStream) as the game server's CMsgStream.
 inline CMsgStream& PC_DataMsgStream()
 {
-    return static_cast<CMsgStream&>(g_PCDataStream);
+    return g_PCDataStream;
 }
 
 // Every field of the look back to 0.
@@ -783,7 +788,7 @@ const WORD PARAM_PREMIUM_SP = 0xC2;
 // The shared stream 0xCD3A80 attached to a packet (sub_42C8F0 on it).
 CMsgStream& AttachPCDataStream(CMsg* pMsg)
 {
-    CMsgStream& stream = static_cast<CMsgStream&>(g_PCDataStream);
+    CMsgStream& stream = g_PCDataStream;
     new (&stream) CMsgStream(pMsg);
     return stream;
 }
@@ -1594,8 +1599,7 @@ QUERY_RESULT OnItemQuotationLoaded(CGObjPC* pPC, AQ_Base* pBase)
         WORD wPercent = 0;
         if (!g_pGameReferenceData)
             BSAssertFail();
-        const RefObjCommon* pRefItem = (const RefObjCommon*)GameReferenceData_FindObj(
-            g_pGameReferenceData, pQuot->RefItemID);
+        const RefObjCommon* pRefItem = (const RefObjCommon*)(const BYTE*)((CReferenceData*)(g_pGameReferenceData))->FindRefObj(pQuot->RefItemID);
         if (!pRefItem)
         {
             BSAssertFail();
@@ -2821,9 +2825,9 @@ int CGObjPC::OnTownGuardCreated()
         {
             pGuild->AttachPC(this);
             SendMsgToPeer(AllocMsgForPeer(0x34B3));
-            g_PCDataBuffer.nSize = 0;
-            g_PCDataBuffer.dw08 = 0;
-            CMsgStream& stream = static_cast<CMsgStream&>(g_PCDataStream);
+            g_PCDataBuffer.m_nWritePos = 0;
+            g_PCDataBuffer.m_nReadPos = 0;
+            CMsgStream& stream = g_PCDataStream;
             stream.AttachBuffer(&g_PCDataBuffer);
             Guild_WriteToStream(pGuild, &stream, 0xFF);
             stream.DetachBuffer(&g_PCDataBuffer);
@@ -3605,7 +3609,7 @@ void CGObjPC::GetReturnPoint(WORD* pwRegion, Vector3* pPos, DWORD* pdwWorld)
     }
 
     int nGate = PCRecord(m_pRecord)->AppointedTeleport;
-    const BYTE* pRefObj = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(), nGate);
+    const BYTE* pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(nGate);
     if (pRefObj)
     {
         const void* pTeleport = *(const void* const*)(pRefObj + 0x190);
@@ -4637,9 +4641,9 @@ void RemoveParamKeeperItemEntry_2(CGItem* pItem, CGObj* pOwner, int nMode)
 // sub_6149E0; sent as 0x34A5, the data in parts (0x3013), 0x34A6.
 void CGObjPC::PrepareEnterWorld()
 {
-    g_PCDataBuffer.nSize = 0;
-    g_PCDataBuffer.dw08 = 0;
-    CMsgStream& stream = static_cast<CMsgStream&>(g_PCDataStream);
+    g_PCDataBuffer.m_nWritePos = 0;
+    g_PCDataBuffer.m_nReadPos = 0;
+    CMsgStream& stream = g_PCDataStream;
     stream.AttachBuffer(&g_PCDataBuffer);
     DWORD dwNow = 0;
     PackedDateTime_GetLocal(&dwNow);
@@ -6635,8 +6639,7 @@ void CGObjPC::SendStorageUpdate(DWORD dwOwnerID, STORAGE_UPDATE* pUpdate)
     case 0x09:
     {
         DWORD dwRefObjID = pUpdate->m_adwParam[1];
-        const RefObjCommon* pRefObj = (const RefObjCommon*)GameReferenceData_FindObj(
-            GetSingleton_CGameReferenceData(), dwRefObjID);
+        const RefObjCommon* pRefObj = (const RefObjCommon*)(const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefObjID);
         if (pRefObj && InstanceItem_IsTypeID(pRefObj->TypeID, 3, 9))
             RaiseEvent2(0x15, 0, (void*)pRefObj->CodeName128.c_str());
         break;
@@ -10098,7 +10101,7 @@ WORD CGObjPC::MutateCOS(CGObjCOS* pCOS, const BYTE* pRefObj, CGObjChar* pOwner)
 // for a wrong model or a statement that does not fit (asserted).
 WORD DB_Update_CHAR(DWORD dwRefObjID, CGObjPC* pPC, BYTE byScale)
 {
-    const BYTE* pRef = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(), dwRefObjID);
+    const BYTE* pRef = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefObjID);
     if (!pRef)
         return 2;
     WORD wTypeID = Ref_GetTypeID(pRef);
@@ -11514,8 +11517,7 @@ void CGObjPC::OnTeleportRequest(CMsg* pMsg)
                 return;
             }
 
-            const RefObjCommon* pRefObj = (const RefObjCommon*)GameReferenceData_FindObj(
-                GetSingleton_CGameReferenceData(), pNPC->GetRefObjID());
+            const RefObjCommon* pRefObj = (const RefObjCommon*)(const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(pNPC->GetRefObjID());
             // BUG(GS-735): the world of the target is not checked for NULL.
             CGameWorld* pWorld =
                 GetSingleton_CGameWorldMgr()->FindWorld(LOWORD(dwKey));

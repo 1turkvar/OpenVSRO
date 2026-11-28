@@ -1,5 +1,7 @@
 #include "SR_GameServer/GObjRelationMgr.h"
 
+#include "ServerCommon/ReferenceData.h"            // CStreamBuffer
+
 #include <math.h>
 
 #include "ServerFramework/ServerDataExtern.h"
@@ -111,9 +113,9 @@ CMsg* GameMsg_Alloc(WORD wOpcode)
     return pMsg;
 }
 
-void CGObjPC::SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, WORD wOpcode)
+void CGObjPC::SendBufferSplit(const CStreamBuffer* pBuffer, WORD wOpcode)
 {
-    int nLeft = pBuffer->nSize;
+    int nLeft = pBuffer->m_nWritePos;
     int nOffset = 0;
     while (nLeft > 0)
     {
@@ -124,9 +126,9 @@ void CGObjPC::SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, WORD wOpcode)
         WORD wRoom = (WORD)((WORD)pMsg->m_nCapacity - pMsg->m_wWritePos - 0x20);
         if ((int)wRoom <= nLeft)
             wChunk = wRoom;
-        if (nOffset < 0 || nOffset >= pBuffer->nCapacity)
+        if (nOffset < 0 || nOffset >= pBuffer->m_nCapacity)
             BSAssertFail();
-        pMsg->WriteBytes(pBuffer->pData + nOffset, wChunk);
+        pMsg->WriteBytes(pBuffer->m_pBuffer + nOffset, wChunk);
         SendClientMsg(pMsg);
         nLeft -= wChunk;
         nOffset += wChunk;
@@ -300,7 +302,7 @@ CChunkAllocatorST<CGObjRelation> CGObjRelation::s_Pool(NULL, 0, 500, "CGObjRelat
 void CGObjRelation::Detach(DWORD dwArg)
 {
     if (m_pPublisher && m_pPublisher->m_pOwner)
-        GObjChar_OnObserverLeft(m_pPublisher->m_pOwner, m_pOwner, dwArg);
+        m_pPublisher->m_pOwner->OnRelationDetached((DWORD)m_pOwner, dwArg);
     CObserver::Detach(dwArg);
 }
 
@@ -309,7 +311,7 @@ void CGObjRelation::OnNotify(CGObjChar* pSource, DWORD dwFlags)
 {
     DWORD dwBits = dwFlags & m_dwMask;
     if (dwBits && m_pOwner)
-        GObjChar_OnRelationNotify(m_pOwner, pSource, dwBits);
+        m_pOwner->OnRelationNotify(pSource, dwBits);
 }
 
 // CGObjRelation::vf03 (0x432c70)

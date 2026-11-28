@@ -215,7 +215,7 @@ void COpenMarketMgr::OnPutonGoodsReq(DWORD dwObjectID, CMsg* pMsg)
                         if (wResult == 1)
                         {
                             GObj_Cast(pPC)->BackupData(0xC0, 0);
-                            GObjPC_Slot426(pPC);
+                            pPC->vf426();
                             if (!pAgent->PutonGoods(&list, pPC))
                             {
                                 LogPrintf(0x2000000,
@@ -282,7 +282,7 @@ void COpenMarketMgr::OnPutoutGoodsReq(DWORD dwObjectID, CMsg* pMsg)
                 else
                 {
                     GObj_Cast(pPC)->BackupData(0x80, 0);
-                    GObjPC_Slot426(pPC);
+                    pPC->vf426();
                     wResult = PostAsyncQeury(pPC, &list, nOperation, 0);
                     if (wResult == 1)
                         return;
@@ -345,7 +345,7 @@ void COpenMarketMgr::OnPurchaseGoodsReq(DWORD dwObjectID, CMsg* pMsg)
                     pGoods->SetStatus(1);
                     OpenMarket_ToTimestamp(&pGoods->EndDate, &dtEnd);
                     GObj_Cast(pPC)->BackupData(0x80, 0);
-                    GObjPC_Slot426(pPC);
+                    pPC->vf426();
                     list.push_back(pGoods);
                     wResult = PostAsyncQeury(pPC, &list, OPEN_MARKET_OP_PURCHASE, 0);
                     if (wResult == 1)
@@ -521,7 +521,7 @@ void COpenMarketMgr::OnReceiptReq(DWORD dwObjectID, CMsg* pMsg)
         else
         {
             GObj_Cast(pPC)->BackupData(0x80, 0);
-            GObjPC_Slot426(pPC);
+            pPC->vf426();
             BYTE byCount = pMsg->ReadForwardOnly<BYTE>();
             COpenMarketAgent* pAgent = pPC->GetOpenMarketAgent();
             DWORD dwPersnalID = 0;
@@ -759,7 +759,7 @@ void COpenMarketMgr::WriteGoodsList(CMsg* pMsg, WORD wOpcode, GoodsList* pGoods,
             {
                 openmarket_goods* pEntry = *it;
                 pEntry->WriteTo(wOpcode, pMsg);
-                CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)pPC, pEntry->m_bySlot);
+                CGItem* pItem = ((CGObjChar*)pPC)->GetInventoryItem(pEntry->m_bySlot);
                 if (!pItem)
                 {
                     pPC->Disconnect(4);

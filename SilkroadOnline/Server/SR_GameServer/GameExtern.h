@@ -27,51 +27,17 @@ class CLobby;
 // ---------------------------------------------------------------------------------------------
 // Provided by GS20 / GS34 (CGObj, the base of every object): virtual slots in the comments.
 
-void GObj_OnRemoveRequested(CGObj* pObj);                   // slot 390 (+0x618)
+// GObj_OnRemoveRequested: CGObjChar::OnRemoveRequested (slot 390).
 
-void GObj_OnTownGuardCreated(CGObj* pObj);                  // slot 391 (+0x61C)
+// GObj_OnTownGuardCreated: CGObjChar::OnTownGuardCreated (slot 391).
 
 // +0x14C of an item (CGItem::Field14C, GItem.h).
 
 void __stdcall GObjPC_OnTimer10Min(CGObjPC* pPC);
 
-// The global object lists (0x18 bytes each): intrusive lists of the objects with a cursor, so
-// that the visited object may leave its list (flag bit 0: the cursor already moved on).
-struct GOBJ_LIST
-{
-    DWORD   dw00;           // +00
-    DWORD   dw04;           // +04
-    BYTE*   pFirst;         // +08 the link of the first object
-    DWORD   dw0C;           // +0C
-    BYTE*   pCursor;        // +10
-    DWORD   dwFlags;        // +14
-};
-
-extern GOBJ_LIST g_GObjListA;       // 0xC825D8 (links at object + 0x14C)
-
-extern GOBJ_LIST g_GObjListPC;      // 0xC825F0 (links at object + 0x178)
-
-extern GOBJ_LIST g_GObjListB;       // 0xC82608 (links at object + 0x14C)
-
-extern GOBJ_LIST g_GObjListC;       // 0xC826DC (links at object + 0x14C)
-
-// The cursor moves to the next link (+0xC of a link) unless the visited object left already.
-inline BYTE* GObjList_Begin(GOBJ_LIST* pList)
-{
-    pList->pCursor = pList->pFirst;
-    pList->dwFlags &= ~1u;
-    return pList->pCursor;
-}
-
-// sub_41D460 (list in eax)
-inline BYTE* GObjList_Next(GOBJ_LIST* pList)
-{
-    if (pList->dwFlags & 1)
-        pList->dwFlags &= ~1u;
-    else
-        pList->pCursor = *(BYTE**)(pList->pCursor + 0x0C);
-    return pList->pCursor;
-}
+// The object lists of the update are the class links (BSNet\Session.h): CClassLink<CGObjChar>
+// 0xC825F0 (the characters, link +0x178), CClassLink<CGSkillObject> 0xC825D8,
+// CClassLink<CGObjStruct> 0xC82608 and CClassLink<CGEventDaemon> 0xC826DC (link +0x14C).
 
 // The last object the update reached (written by the objects; 0xC825C4 .. 0xC825CC).
 extern DWORD        g_dwLatestUpdatedTID;       // 0xC825C4
@@ -83,39 +49,27 @@ extern const char*  g_pszLatestCodename;        // 0xC825CC
 // ---------------------------------------------------------------------------------------------
 // Provided by the settings part of the game server (globals of the start-up)
 
-extern char         g_szGameDataPath[];         // 0xD6769C
+// The data path 0xD6769C is g_ServerGlobals.szModuleDir (ServerFramework\ServerConfig.h, block
+// 0xD67550), 0xC82794 the framework's g_pServerFrameWindow and 0xC8279C its g_pSelfBody (the
+// server ID is its wID).
 
+// 0xC82514: the 1-based position of this game server (CGame::GetGameServerIndex; Game.cpp).
 extern WORD         g_wGameServerIndex;         // 0xC82514
-
-extern BYTE*        g_pC82794;                  // 0xC82794 (DWORD +0xC4 gets bit 4)
-
-extern const WORD*  g_pThisServerID;            // 0xC8279C (this server's body: its WORD +0 is the server ID)
 
 // g_bGObjCountEnabled, g_bDisplayWindowUpdate, g_bEnableScheduleJobLogFatal, GameConfig_GetValue and GameConfig_LoadRates
 // (sub_427050): GameConfig.h.
 // sub_4B3960 (GParamKeeper.cpp): the parameter definitions into g_mapParamDef.
 void GameInit_ParamDefs();
 
-// The two start-up buffers 0xC66A04 (10000000 bytes) and 0xC66A18 (10000 bytes): pointer, two
-// positions, capacity.
-struct GAME_BUFFER
-{
-    BYTE*   pData;          // +00
-    int     nPos04;         // +04
-    int     nPos08;         // +08
-    int     nCapacity;      // +0C
-};
-
-extern GAME_BUFFER  g_GameBufferLarge;          // 0xC66A04
-
-extern GAME_BUFFER  g_GameBufferSmall;          // 0xC66A18
+// The two start-up buffers are g_PCDataBuffer 0xC66A00 (10000000 bytes) and g_GuildDataBuffer
+// 0xC66A14 (10000 bytes), CStreamBuffer objects (GObjPCProvidedB.h, defined in Game.cpp).
 
 // 0xD161F4 / 0xD16208, sub_9757C0 and sub_676490 are g_GameScheduleExecutor, its m_dw14,
 // CScheduleExecutor::CreateJobList and CGame_ScheduleExecutor::RegisterDefaultJobs
 // (GameSJ_TempleOfSelkisAndNeithGate.h).
 
-// Counter of the queries (the "DBQuery Count" monitor; summed by the 1 s job).
-extern volatile LONG g_lQueryCount;
+// Counter of the queries (the "DBQuery Count" monitor; summed by the 1 s job). Game.cpp.
+extern volatile LONG g_lQueryCount;             // 0xC825D4
 
 // ---------------------------------------------------------------------------------------------
 // Singletons of later parts (getter in the comment; every getter asserts without the object)
@@ -316,17 +270,8 @@ CDBRecord* DBTable_CreateBoundHelper(void* pConn);
 
 // ShardInfo_IsBattleArenaEnabled (sub_426410): GameConfig.h.
 // sub_66F200 (middleman in esi): CServerEvent_Middleman::Initialize (ServerEvent.h).
-// sub_94EAB0: a monitor value of the server window (record of 0x1C bytes, callback +0x18).
-struct GAME_MONITOR
-{
-    DWORD   adw[6];         // +00
-    BYTE    (*pfnRead)(GAME_MONITOR* pMonitor);   // +18 writes the float at +8
-};
-
-void ServerMonitor_Register(DWORD dwID, const char* pszName, GAME_MONITOR* pMonitor);
-
-// AgentServer_ReadUserCount: the "DBQuery Count" monitor.
-BYTE AgentServer_ReadUserCount(GAME_MONITOR* pMonitor);
+// sub_94EAB0 (a monitor value of the server window) is MonitorGraph_AddCounterLocked and the
+// record MONITOR_COUNTER (ServerFramework\MonitorGraph.h); the callbacks are in Game.cpp.
 
 // The timing record of a pass (Game.cpp; the slow pass at 0xC669AC). The update and the
 // message pass keep the same shape in single globals (0xC669C8 / 0xC669E4, inlined).
@@ -422,6 +367,9 @@ void GameMsg_BD1B_InstanceEnterCheckAck(CMsg* pMsg);            // 0xBD1B
 // sub_5F8620: the packet to every player of the game worlds.
 // CGameWorldMgr::Broadcast: GameWorldMgr.h.
 // RefData_HashFindAt108: the reference object of the ID (std::string code name at +0x10).
+// RefData_HashFindAt108 is CReferenceData::FindRefObj (the game reference data starts with
+// CReferenceData); the engine calls it directly. This forwarder (Game.cpp) stays for the quest
+// scripts (Quest\).
 const BYTE* GameReferenceData_FindObj(CGameReferenceData* pRef, DWORD dwRefObjID);
 
 // sub_435DB0 (the block +0x1FC0 of the player, the name by value): 2 = the sender is blocked.

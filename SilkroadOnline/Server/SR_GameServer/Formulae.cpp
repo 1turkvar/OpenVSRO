@@ -962,8 +962,8 @@ unsigned __int64 CFormulae::CalcExp(CGObjChar* pSource, float* pfFull, CGObjChar
     double dExp;
     if (GObj_Cast(pReceiver)->IsPC() == 1)
     {
-        float fBase = (float)(double)GObjChar_GetSlot332(pSource);
-        float fFull = (float)(GObjChar_GetSlot359(pSource) * fBase);
+        float fBase = (float)(double)(DWORD)pSource->GetRefObjDword250();
+        float fFull = (float)(pSource->vf359() * fBase);
         fDamage = (float)(fDamage / fMaxHP);
         float fLevelRate = GetExpLevelRate(pReceiver, pSource);
         float fExpRate = static_cast<CGObjPC*>(pReceiver)->m_fExpRate;
@@ -975,8 +975,8 @@ unsigned __int64 CFormulae::CalcExp(CGObjChar* pSource, float* pfFull, CGObjChar
     }
     else if (GObj_Cast(pReceiver)->IsGoldPet() == 1)
     {
-        float fBase = (float)(double)GObjChar_GetSlot332(pSource);
-        float fFull = (float)(GObjChar_GetSlot359(pSource) * fBase);
+        float fBase = (float)(double)(DWORD)pSource->GetRefObjDword250();
+        float fFull = (float)(pSource->vf359() * fBase);
         fDamage = (float)(fDamage / fMaxHP);
         float fLevelRate = GetExpLevelRate(pReceiver, pSource);
         float fBonus = GetExpBonusRate(pSource, pReceiver);
@@ -1103,8 +1103,8 @@ int CFormulae::CalcSkillExp(CGObjChar* pReceiver, CGObjChar* pSource, float fDam
     // The level data is used without the NULL check of CalcPCExp.
     CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
     const BYTE* pLevelData = GameReferenceData_GetLevelData(pRef, GObj_Cast(pReceiver)->GetLevel());
-    float fRate = (float)(GObjChar_GetSlot359(pSource) * 100.0);
-    float fResult = (float)((double)GObjChar_GetSlot332(pSource) * fRate
+    float fRate = (float)(pSource->vf359() * 100.0);
+    float fResult = (float)((double)(DWORD)pSource->GetRefObjDword250() * fRate
                             / (double)*(const DWORD*)(pLevelData + 0x1C)
                             * fDamage * fLevelRate * fSpRate * fBonus);
     if (!(fResult < 1.0))
@@ -1384,7 +1384,7 @@ float CFormulae::GetReachedRate(int nA, int nB)
 // sub_411000
 int CFormulae::CalcWeaponPhyValue(CGObjChar* pChar, DWORD dwPercent) const
 {
-    CGItem* pItem = GObjChar_GetEquippedItem(pChar, 6);
+    CGItem* pItem = pChar->GetInventoryItem(6);
     if (!pItem)
         return 0;
     float fRate = GetStrRate(pChar);
@@ -1396,7 +1396,7 @@ int CFormulae::CalcWeaponPhyValue(CGObjChar* pChar, DWORD dwPercent) const
 // sub_411080
 int CFormulae::CalcWeaponMagValue(CGObjChar* pChar, DWORD dwPercent) const
 {
-    CGItem* pItem = GObjChar_GetEquippedItem(pChar, 6);
+    CGItem* pItem = pChar->GetInventoryItem(6);
     if (!pItem)
         return 0;
     float fRate = GetIntRate(pChar);

@@ -48,7 +48,7 @@ void LogAbuser(const char* pszFunction, int nLine, CGObjPC* pPC)
 // The stream 0xCD3A80 is the game server's 0x18-byte CMsgStream (+14 the source, 0xCD3A94).
 CMsgStream& GetPCDataMsgStream()
 {
-    return static_cast<CMsgStream&>(g_PCDataStream);
+    return g_PCDataStream;
 }
 
 // The distance limit of an established trade (0xB460DC).
@@ -433,7 +433,7 @@ void CTradeMgr::EstablishTradeSession(DWORD dwTargetID, DWORD dwTradeID)
                             wError = 0x1811;
                             break;
                         }
-                        GObjPC_Slot426(pPC);
+                        pPC->vf426();
                         pState[6] = 2;
                         pPC->SetTradeID(dwTradeID);
                         CMsg* pMsg;

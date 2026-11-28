@@ -1653,7 +1653,7 @@ BOOL IsArenaOfThisServer(const char* pszAreaName)
     std::string strArea(pszAreaName);
     CReferenceData* pRefData = (CReferenceData*)GetSingleton_CGameReferenceData();
     BYTE byServer = (BYTE)pRefData->FindAssocServerByAreaName(strArea);   // sub_5FBA80
-    return *g_pThisServerID == CGame::GetGameServerIDByIndex(byServer);
+    return g_pSelfBody->wID == CGame::GetGameServerIDByIndex(byServer);
 }
 
 } // namespace

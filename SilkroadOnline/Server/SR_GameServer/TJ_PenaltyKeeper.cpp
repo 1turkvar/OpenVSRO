@@ -285,8 +285,7 @@ CManager_D6A9F8::CManager_D6A9F8()
 // sub_649E90. The reference is the game world row (its first DWORD is passed as the world).
 void CManager_D6A9F8::Open(WORD wLayer)
 {
-    const BYTE* pWorldRef = GameReferenceData_FindWorldByCodeName(std::string("INS_ROC_TOP", 0x0B),
-                                                                  GetSingleton_CGameReferenceData());
+    const BYTE* pWorldRef = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_ROC_TOP", 0x0B)));
     if (!pWorldRef)
     {
         LogPrintf(0x2000000, "Can't open RocTop instance!! reference data is not exists!!");
@@ -388,8 +387,7 @@ BOOL CManager_D6A9F8::OpenGate(DWORD dwWorldID, WORD wLayer)
 // sub_649FD0 (chunk 110)
 void CManager_D6A9F8::Close(WORD wLayer)
 {
-    const BYTE* pWorldRef = GameReferenceData_FindWorldByCodeName(std::string("INS_ROC_TOP", 0x0B),
-                                                                  GetSingleton_CGameReferenceData());
+    const BYTE* pWorldRef = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_ROC_TOP", 0x0B)));
     if (!pWorldRef)
     {
         LogPrintf(0x2000000, "Can't open RocTop instance!! reference data is not exists!!");

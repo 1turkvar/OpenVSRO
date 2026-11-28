@@ -54,7 +54,7 @@ void CCmdSource::ProcessCmds()
     while (m_CmdQue.Pop(pMsg) == TRUE)
     {
         if (m_pOwner)
-            GObjChar_OnCmd(m_pOwner, pMsg);
+            m_pOwner->OnCmd(pMsg);
         pMsg->m_wReadPos = pMsg->m_wWritePos;
         ReleaseCmdMsg(pMsg);
     }

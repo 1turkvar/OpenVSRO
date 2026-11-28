@@ -740,7 +740,6 @@ void GuildWarRecord_ReadFromMsg(CInstanceGuildWar* pWar, CMsg* pMsg);
 // packed local time as a timestamp (fraction 0). Returns pTime.
 TIMESTAMP_STRUCT* PackedDateTime_ToTimestamp(TIMESTAMP_STRUCT* pTime, const DWORD* pdwPacked);
 
-void GuildWarRecord_SetPointGain(CInstanceGuildWar* pWar, DWORD nIndex, int nValue);
 
 // ---------------------------------------------------------------------------------------------
 // The guild and its record

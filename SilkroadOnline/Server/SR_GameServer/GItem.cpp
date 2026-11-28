@@ -630,7 +630,7 @@ int CGItem::PickUp(BYTE bySlot, CGObjChar* pPicker)
     }
     else if (IsExpendables() == 1)
     {
-        CGItem* pStack = GObjChar_GetInventoryItem(pPicker, bySlot);
+        CGItem* pStack = pPicker->GetInventoryItem(bySlot);
         if (pStack)
         {
             if (!pStack->GetRecord()->ID64)
@@ -780,8 +780,7 @@ void CGItem::SetOwner(CGObj* pOwner)
 // magic parameters of an equipment (by the reference object of its RefItemID).
 void CGItem::AppendText(std::string* pstrText)
 {
-    const RefObjCommonRow* pRef = (const RefObjCommonRow*)GameReferenceData_FindObj(
-        GetSingleton_CGameReferenceData(), GetRecord()->RefItemID);
+    const RefObjCommonRow* pRef = (const RefObjCommonRow*)(const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(GetRecord()->RefItemID);
     if (!pRef)
         return;
     WORD wTypeID = pRef->TypeID;

@@ -1,5 +1,16 @@
 #include "SR_GameServer/Game.h"
 
+#include "ServerFramework/MonitorGraph.h"          // MonitorGraph_AddCounterLocked
+
+#include "ServerFramework/ServerFrameWindow.h"     // g_pServerFrameWindow
+
+#include "ServerFramework/ServerConfig.h"          // g_ServerGlobals
+
+#include "SR_GameServer/GEventDaemon.h"        // CClassLink<CGEventDaemon>
+#include "SR_GameServer/GSkillObject.h"        // CClassLink<CGSkillObject>
+
+#include "SR_GameServer/GObjPCProvidedB.h"    // g_PCDataBuffer / g_GuildDataBuffer
+
 #include <algorithm>
 #include <direct.h>
 #include <stdio.h>
@@ -130,22 +141,22 @@ void WriteFatalLogUpdate()
 }
 
 // The start-up buffers: at least nSize bytes, both positions 0.
-void ReserveGameBuffer(GAME_BUFFER* pBuffer, int nSize)
+void ReserveGameBuffer(CStreamBuffer* pBuffer, int nSize)
 {
-    if (pBuffer->nCapacity < nSize)
+    if (pBuffer->m_nCapacity < nSize)
     {
-        if (pBuffer->pData)
+        if (pBuffer->m_pBuffer)
         {
-            operator delete(pBuffer->pData);
-            pBuffer->pData = NULL;
+            operator delete(pBuffer->m_pBuffer);
+            pBuffer->m_pBuffer = NULL;
         }
-        pBuffer->pData = (BYTE*)operator new(nSize);
-        pBuffer->nCapacity = nSize;
+        pBuffer->m_pBuffer = (BYTE*)operator new(nSize);
+        pBuffer->m_nCapacity = nSize;
     }
-    if (!pBuffer->pData)
+    if (!pBuffer->m_pBuffer)
         BSAssertFail();
-    pBuffer->nPos08 = 0;
-    pBuffer->nPos04 = 0;
+    pBuffer->m_nWritePos = 0;
+    pBuffer->m_nReadPos = 0;
 }
 
 // sub_411F90 (TriggeredActor.h; chunk 110). sub_4120A0 is the insert-if-absent of the pair (find
@@ -158,35 +169,53 @@ void TriggeredActorStep::SetParam(const char* pszValue, const char* pszKey)
         m_mapParam.insert(ParamMap::value_type(strKey, strValue));
 }
 
-// The monitor callbacks (__cdecl): the value to the float +8 of the record.
-// sub_4122E0
-BYTE ReadObjectCount(GAME_MONITOR* pMonitor)
+// Rewrite helper (GameExtern.h) for the quest scripts: CReferenceData::FindRefObj.
+const BYTE* GameReferenceData_FindObj(CGameReferenceData* pRef, DWORD dwRefObjID)
 {
-    *(float*)&pMonitor->adw[2] = (float)(int)GetSingleton_CGame()->m_mapObject.size();
-    return 1;
+    return (const BYTE*)((CReferenceData*)pRef)->FindRefObj(dwRefObjID);
+}
+
+// The monitor callbacks (__cdecl): the value to fValue (+8) of the counter; al 1.
+// sub_4122E0
+bool ReadObjectCount(MONITOR_COUNTER* pCounter)
+{
+    pCounter->fValue = (float)(int)GetSingleton_CGame()->m_mapObject.size();
+    return true;
+}
+
+// 0x412310 (the "DBQuery Count" monitor): the
+// count of the last 10 s period, unsigned (fild, + 2^32 when negative).
+bool ReadQueryCount(MONITOR_COUNTER* pCounter)
+{
+    pCounter->fValue = (float)g_dwQueryCountShown;
+    return true;
 }
 
 // 0x412340
-BYTE ReadUpdateAverage(GAME_MONITOR* pMonitor)
+bool ReadUpdateAverage(MONITOR_COUNTER* pCounter)
 {
-    *(float*)&pMonitor->adw[2] = (float)(int)g_dwUpdateAverage;
-    return 1;
+    pCounter->fValue = (float)(int)g_dwUpdateAverage;
+    return true;
 }
 
 // 0x412350
-BYTE ReadMsgAverage(GAME_MONITOR* pMonitor)
+bool ReadMsgAverage(MONITOR_COUNTER* pCounter)
 {
-    *(float*)&pMonitor->adw[2] = (float)(int)g_dwMsgAverage;
-    return 1;
+    pCounter->fValue = (float)(int)g_dwMsgAverage;
+    return true;
 }
 
-GAME_MONITOR* NewMonitor(BYTE (*pfnRead)(GAME_MONITOR*))
+MONITOR_COUNTER* NewMonitor(PFN_MONITOR_COUNTER_UPDATE pfnUpdate)
 {
-    GAME_MONITOR* pMonitor = new GAME_MONITOR;
-    for (int i = 0; i < 6; ++i)
-        pMonitor->adw[i] = 0;
-    pMonitor->pfnRead = pfnRead;
-    return pMonitor;
+    MONITOR_COUNTER* pCounter = new MONITOR_COUNTER;
+    pCounter->dwMaxSamples = 0;
+    pCounter->dw4 = 0;
+    pCounter->fValue = 0.0f;
+    pCounter->dwSampleCount = 0;
+    pCounter->dwID = 0;
+    pCounter->dw14 = 0;
+    pCounter->pfnUpdate = pfnUpdate;
+    return pCounter;
 }
 
 // The unread part of the packet (no room check).
@@ -538,6 +567,25 @@ DWORD g_dwMsgAveragePeriod = 0;                 // 0xC669F8 (set by the settings
 
 DWORD g_dwMsgAverageCopy = 0;                   // 0xC669FC
 
+// 0xC82514 (GameExtern.h)
+WORD g_wGameServerIndex = 0;
+
+// 0xC825D4 (GameExtern.h): the queries since the last 1 s pass (InterlockedExchange there).
+volatile LONG g_lQueryCount = 0;
+
+// The last object the update reached (GameExtern.h; .bss 0xC825C4 .. 0xC825CC).
+DWORD g_dwLatestUpdatedTID = 0;                 // 0xC825C4
+
+DWORD g_dwLatestProcessedMsgID = 0;             // 0xC825C8
+
+const char* g_pszLatestCodename = NULL;         // 0xC825CC
+
+// The data buffers of the player / guild data (GObjPCProvidedB.h): static vftable 0xAE0828 in
+// .data, the destructors 0xAD1660 / 0xAD16A0 registered by the initializers 0xACB0D0 / 0xACB0E0.
+CStreamBuffer g_PCDataBuffer;                   // 0xC66A00
+
+CStreamBuffer g_GuildDataBuffer;                // 0xC66A14
+
 // ---------------------------------------------------------------------------------------------
 // The game server index table
 
@@ -600,6 +648,31 @@ CGame::~CGame()
     Shutdown();
 }
 
+// The class links the update walks (GameExtern.h): the object of a link.
+typedef CClassLink<CGObjChar>   CharLink;
+typedef CClassLink<CGObjStruct> StructLink;
+
+template <class T>
+inline CGObj* LinkedObject(CClassLink<T>* pLink)
+{
+    return (T*)((BYTE*)pLink - FIELD_OFFSET(T, m_Link));
+}
+
+// One of the loops of CGame::UpdateObjects over the objects linked at +0x14C: slot Update, and
+// an object in life state 3 is removed.
+template <class T>
+void UpdateLinkedObjects(CGame* pGame, float fElapsed)
+{
+    for (CClassLink<T>* pLink = CClassLink<T>::IterFirst(); pLink;
+         pLink = CClassLink<T>::IterNext())
+    {
+        CGObj* pObj = LinkedObject<T>(pLink);
+        GObj_Cast(pObj)->Update(fElapsed);
+        if (GObj_Cast(pObj)->GetLifeState() == 3)
+            pGame->RemoveObject(pObj);
+    }
+}
+
 // sub_4129F0
 void CGame::Shutdown()
 {
@@ -609,9 +682,9 @@ void CGame::Shutdown()
     std::list<std::string> lstQuery;
     CollectCharDataQueries(&lstQuery);
 
-    for (BYTE* pLink = GObjList_Begin(&g_GObjListPC); pLink; pLink = GObjList_Next(&g_GObjListPC))
+    for (CharLink* pLink = CharLink::IterFirst(); pLink; pLink = CharLink::IterNext())
     {
-        CGObj* pObj = (CGObj*)(pLink - 0x178);
+        CGObj* pObj = LinkedObject<CGObjChar>(pLink);
         if (!pObj)
             BSAssertFail();
         RemoveObject(pObj);
@@ -944,8 +1017,7 @@ void CGame::OnShardMsg_300C_Notice(CMsg* pMsg)
         pOut->WriteBytes(&wType, 2);
         pOut->WriteBytes(&dwRefObjID, 4);
         std::string strName("UnknownUnique");
-        const BYTE* pRefObj = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(),
-                                                        dwRefObjID);
+        const BYTE* pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefObjID);
         if (pRefObj)
             strName.assign(((const std::string*)(pRefObj + 0x10))->c_str());
         LogPrintf(0x2000001, "Unique Monster Entered! UNIQUE[%s] POS[rid:%d (%.2f,%.2f,%.2f)]",
@@ -964,8 +1036,7 @@ void CGame::OnShardMsg_300C_Notice(CMsg* pMsg)
         pOut->WriteBytes(&dwRefObjID, 4);
         *pOut << strKiller.c_str();
         std::string strName("UnknownUnique");
-        const BYTE* pRefObj = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(),
-                                                        dwRefObjID);
+        const BYTE* pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefObjID);
         if (pRefObj)
             strName.assign(((const std::string*)(pRefObj + 0x10))->c_str());
         LogPrintf(0x2000001, "Unique Monster Killed! UNIQUE[%s] by [%s]", strName.c_str(),
@@ -1783,7 +1854,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
         std::string strName2(pPC->GetName2());
         m_mapPCByName2.insert(GamePCNameMap::value_type(strName2, pPC));
     }
-    if (GObjPC_IsGM(pPC) == 1)
+    if (pPC->IsGM() == 1)
     {
         MapInsertIfAbsent(m_map22A8, *(DWORD*)((BYTE*)pPC + 8), pPC);
         pPC->m_SkillBlock.AddHarmonySkills();
@@ -1903,9 +1974,9 @@ void CGame::RemoveItem(CGItem* pItem)
 // sub_417E10 (list in edi): the save queries of every player of the player list.
 void CGame::CollectCharDataQueries(std::list<std::string>* pList)
 {
-    for (BYTE* pLink = GObjList_Begin(&g_GObjListPC); pLink; pLink = GObjList_Next(&g_GObjListPC))
+    for (CharLink* pLink = CharLink::IterFirst(); pLink; pLink = CharLink::IterNext())
     {
-        CGObj* pObj = (CGObj*)(pLink - 0x178);
+        CGObj* pObj = LinkedObject<CGObjChar>(pLink);
         if (GObj_Cast(pObj)->IsPC() == 1)
             GObjPC_CollectSaveQueries((CGObjPC*)pObj, pList, -1, 0);
     }
@@ -1979,9 +2050,9 @@ void CGame::OnGameServerDown(WORD wBodyID)
 void CGame::ExpelObjectsOfWorld(const DWORD* pdwWorldRegion)
 {
     GOBJ_POSITION pos;
-    for (BYTE* pLink = GObjList_Begin(&g_GObjListPC); pLink; pLink = GObjList_Next(&g_GObjListPC))
+    for (CharLink* pLink = CharLink::IterFirst(); pLink; pLink = CharLink::IterNext())
     {
-        CGObj* pObj = (CGObj*)(pLink - 0x178);
+        CGObj* pObj = LinkedObject<CGObjChar>(pLink);
         ((CGObjChar*)pObj)->GetPosition(&pos);
         if (*(DWORD*)&pos == *pdwWorldRegion)
             GObj_Cast(pObj)->SetLifeState(3, 0xFF, 0.0f);
@@ -1996,9 +2067,9 @@ void CGame::ExpelObjectsOfWorld(const DWORD* pdwWorldRegion)
                 GObj_Cast(pObj)->SetLifeState(2, 0xFF, *(const float*)(pData + 0x84));
         }
     }
-    for (BYTE* pLink = GObjList_Begin(&g_GObjListB); pLink; pLink = GObjList_Next(&g_GObjListB))
+    for (StructLink* pLink = StructLink::IterFirst(); pLink; pLink = StructLink::IterNext())
     {
-        CGObj* pObj = (CGObj*)(pLink - 0x14C);
+        CGObj* pObj = LinkedObject<CGObjStruct>(pLink);
         ((CGObjChar*)pObj)->GetPosition(&pos);
         if (*(DWORD*)&pos == *pdwWorldRegion)
             GObj_Cast(pObj)->SetLifeState(3, 0xFF, 0.0f);
@@ -2012,9 +2083,9 @@ CGObj* CGame::FindListBObject(const DWORD* pdwWorldRegion, int nValue)
     if (!nValue)
         return NULL;
     GOBJ_POSITION pos;
-    for (BYTE* pLink = GObjList_Begin(&g_GObjListB); pLink; pLink = GObjList_Next(&g_GObjListB))
+    for (StructLink* pLink = StructLink::IterFirst(); pLink; pLink = StructLink::IterNext())
     {
-        CGObj* pObj = (CGObj*)(pLink - 0x14C);
+        CGObj* pObj = LinkedObject<CGObjStruct>(pLink);
         ((CGObjChar*)pObj)->GetPosition(&pos);
         if (*(DWORD*)&pos == *pdwWorldRegion && GObj_Cast(pObj)->IsEventZone() == 1 &&
             GObj_Cast(pObj)->GetEventZoneID() == nValue)
@@ -2215,10 +2286,8 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
     pMsg->Read(wInstance5);
     pMsg->Read(wInstance6);
 
-    const BYTE* pFloor5 = GameReferenceData_FindWorldByCodeName(std::string("INS_QINSHI_FLOOR_5"),
-                                                                GetSingleton_CGameReferenceData());
-    const BYTE* pFloor6 = GameReferenceData_FindWorldByCodeName(std::string("INS_QINSHI_FLOOR_6"),
-                                                                GetSingleton_CGameReferenceData());
+    const BYTE* pFloor5 = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_5")));
+    const BYTE* pFloor6 = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_6")));
     if (!pFloor5 || !pFloor6)
     {
         // BUG(GS-061): the notice is not released on this path.
@@ -3117,22 +3186,22 @@ void CGame::UpdateObjects()
     g_dwMsgStartTick = GetTickCount();
     try
     {
-        for (BYTE* pLink = GObjList_Begin(&g_GObjListPC); pLink; )
+        for (CharLink* pLink = CharLink::IterFirst(); pLink; )
         {
-            CGObj* pObj = (CGObj*)(pLink - 0x178);
+            CGObj* pObj = LinkedObject<CGObjChar>(pLink);
             ((CGObjPC*)pObj)->PumpNetMsg();
             if (GObj_Cast(pObj)->GetLifeState() == 3)
             {
-                GObj_OnRemoveRequested(pObj);
+                ((CGObjChar*)pObj)->OnRemoveRequested();
                 if (GObj_Cast((CGObjChar*)pObj)->IsPC() == 1)
                 {
                     OnPCDisconnected((CGObjPC*)pObj);
-                    pLink = GObjList_Next(&g_GObjListPC);
+                    pLink = CharLink::IterNext();
                     continue;
                 }
                 RemoveObject(pObj);
             }
-            pLink = GObjList_Next(&g_GObjListPC);
+            pLink = CharLink::IterNext();
         }
     }
     catch (...)
@@ -3152,25 +3221,25 @@ void CGame::UpdateObjects()
     g_dwUpdateStartTick = GetTickCount();
     try
     {
-        for (BYTE* pLink = GObjList_Begin(&g_GObjListPC); pLink; )
+        for (CharLink* pLink = CharLink::IterFirst(); pLink; )
         {
-            CGObj* pObj = (CGObj*)(pLink - 0x178);
+            CGObj* pObj = LinkedObject<CGObjChar>(pLink);
             if (pObj)
             {
                 GObj_Cast(pObj)->Update(fElapsed);
                 if (GObj_Cast(pObj)->GetLifeState() == 3)
                 {
-                    GObj_OnRemoveRequested(pObj);
+                    ((CGObjChar*)pObj)->OnRemoveRequested();
                     if (GObj_Cast((CGObjChar*)pObj)->IsPC() == 1)
                     {
                         OnPCDisconnected((CGObjPC*)pObj);
-                        pLink = GObjList_Next(&g_GObjListPC);
+                        pLink = CharLink::IterNext();
                         continue;
                     }
                     RemoveObject(pObj);
                 }
             }
-            pLink = GObjList_Next(&g_GObjListPC);
+            pLink = CharLink::IterNext();
         }
     }
     catch (...)
@@ -3178,18 +3247,10 @@ void CGame::UpdateObjects()
         WriteFatalLogUpdate();
     }
 
-    // The other objects.
-    GOBJ_LIST* apList[] = { &g_GObjListA, &g_GObjListC, &g_GObjListB };
-    for (int i = 0; i < _countof(apList); ++i)
-    {
-        for (BYTE* pLink = GObjList_Begin(apList[i]); pLink; pLink = GObjList_Next(apList[i]))
-        {
-            CGObj* pObj = (CGObj*)(pLink - 0x14C);
-            GObj_Cast(pObj)->Update(fElapsed);
-            if (GObj_Cast(pObj)->GetLifeState() == 3)
-                RemoveObject(pObj);
-        }
-    }
+    // The other objects: the skill objects, the event daemons, the structures.
+    UpdateLinkedObjects<CGSkillObject>(this, fElapsed);
+    UpdateLinkedObjects<CGEventDaemon>(this, fElapsed);
+    UpdateLinkedObjects<CGObjStruct>(this, fElapsed);
 
     g_dwUpdateTickSum += GetTickCount() - g_dwUpdateStartTick;
     if (++g_dwUpdateCount >= g_dwUpdateAveragePeriod)
@@ -3257,17 +3318,17 @@ void CGame::UpdateSlow()
 // sub_413590
 void CGame::InitializeMonitors()
 {
-    ServerMonitor_Register(0x3020001, "Obj Count", NewMonitor(ReadObjectCount));
-    ServerMonitor_Register(0x3020002, "DBQuery Count", NewMonitor(AgentServer_ReadUserCount));
-    ServerMonitor_Register(0x3020003, "Game Update", NewMonitor(ReadUpdateAverage));
-    ServerMonitor_Register(0x3020004, "Msg Dispatch", NewMonitor(ReadMsgAverage));
+    MonitorGraph_AddCounterLocked(0x3020001, "Obj Count", NewMonitor(ReadObjectCount));
+    MonitorGraph_AddCounterLocked(0x3020002, "DBQuery Count", NewMonitor(ReadQueryCount));
+    MonitorGraph_AddCounterLocked(0x3020003, "Game Update", NewMonitor(ReadUpdateAverage));
+    MonitorGraph_AddCounterLocked(0x3020004, "Msg Dispatch", NewMonitor(ReadMsgAverage));
 }
 
 // sub_413670
 BOOL CGame::LoadInitialResources()
 {
     // The data path of the map.
-    std::string strPath(g_szGameDataPath);
+    std::string strPath(g_ServerGlobals.szModuleDir);
     strPath.append("\\");
 
     if (!m_Map.Initialize(strPath.c_str()))
@@ -3337,13 +3398,13 @@ BOOL CGame::Initialize()
     g_wGameServerIndex = GetGameServerIndex(g_pSelfBody->wID);
     GameInit_ParamDefs();
     GameConfig_LoadRates();
-    if (g_pC82794 && g_bGObjCountEnabled == 1)
-        *(DWORD*)(g_pC82794 + 0xC4) |= 4;
+    if (g_pServerFrameWindow && g_bGObjCountEnabled == 1)
+        g_pServerFrameWindow->m_dwDumpFlags |= 4;
 
-    if (g_GameBufferLarge.pData)
+    if (g_PCDataBuffer.m_pBuffer)
         BSAssertFail();
-    ReserveGameBuffer(&g_GameBufferLarge, 10000000);
-    ReserveGameBuffer(&g_GameBufferSmall, 10000);
+    ReserveGameBuffer(&g_PCDataBuffer, 10000000);
+    ReserveGameBuffer(&g_GuildDataBuffer, 10000);
 
     m_fFrameTime = 0.033333335f;
     m_nFPS = 30;
@@ -3474,7 +3535,7 @@ BOOL CGame::Initialize()
     if (!m_pTownGuard)
         LogPrintf(0x2000000, "Can't instantiate town guard [NPC_CH_SOLDIER_MOVE_EM1]");
     // BUG(GS-043): the guard is used after the log even when it could not be made.
-    GObj_OnTownGuardCreated((CGObj*)m_pTownGuard);
+    ((CGObjChar*)((CGObj*)m_pTownGuard))->OnTownGuardCreated();
     charData.Clear();
 
     g_GameScheduleExecutor.m_dw14 = g_bEnableScheduleJobLogFatal;

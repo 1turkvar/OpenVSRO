@@ -72,8 +72,8 @@ inline CMsgStream& BlockStream_Attach(CMsg* pMsg)
 // sub_4CBDE0).
 inline CMsgStream& BlockStream_AttachBuffer()
 {
-    g_PCDataBuffer.nSize = 0;
-    g_PCDataBuffer.dw08 = 0;
+    g_PCDataBuffer.m_nWritePos = 0;
+    g_PCDataBuffer.m_nReadPos = 0;
     CMsgStream& stream = BlockStream();
     stream.AttachBuffer(&g_PCDataBuffer);
     return stream;

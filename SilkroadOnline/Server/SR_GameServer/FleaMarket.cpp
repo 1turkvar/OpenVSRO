@@ -110,7 +110,7 @@ BOOL IsSlot303Flag2(CGItem* pItem)
 // The stream 0xCD3A80 is the game server's 0x18-byte CMsgStream (+14 the source, 0xCD3A94).
 CMsgStream& GetPCDataMsgStream()
 {
-    return static_cast<CMsgStream&>(g_PCDataStream);
+    return g_PCDataStream;
 }
 
 }  // namespace
@@ -170,7 +170,7 @@ CFMarketManager* g_pFMarketManager = NULL;              // 0xD6A954
 WORD FMARKET_SLOT::Set(CGObjPC* pOwner, BYTE byInvSlot, const FMARKET_INFO* pInfo, CMsg* pMsg)
 {
     WORD wResult;
-    CGItem* pGItem = GObjChar_GetEquippedItem((CGObjChar*)pOwner, byInvSlot);
+    CGItem* pGItem = ((CGObjChar*)pOwner)->GetInventoryItem(byInvSlot);
     if (!pGItem)
     {
         wResult = 0x3C06;
@@ -322,7 +322,7 @@ void FMARKET_INFO::RelinkItems(CGObjPC* pOwner)
     for (int i = 0; i < SLOT_COUNT; ++i)
     {
         FMARKET_SLOT& slot = m_aSlot[i];
-        CGItem* pItem = GObjChar_GetEquippedItem((CGObjChar*)pOwner, slot.bySlot);
+        CGItem* pItem = ((CGObjChar*)pOwner)->GetInventoryItem(slot.bySlot);
         if (pItem && GObj_Cast(pItem)->GetID64() == slot.nSerial)
             slot.pItem = pItem;
         else
@@ -423,8 +423,8 @@ WORD CFleaMarket::SellFMarketItem(BYTE byIndex, CGObjPC* pBuyer)
 
     GObj_Cast(m_pOwner)->BackupData(0x80, 0);
     GObj_Cast(pBuyer)->BackupData(0x80, 0);
-    GObjPC_Slot426(m_pOwner);
-    GObjPC_Slot426(pBuyer);
+    m_pOwner->vf426();
+    pBuyer->vf426();
     m_Trade.Reset();
     m_Trade.dwContextID = m_dwOwnerID;
     m_Trade.dwSlotIndex = byIndex;

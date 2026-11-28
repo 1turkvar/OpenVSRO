@@ -66,7 +66,7 @@ inline void SkipMsg(CMsg* pMsg)
 // The stream 0xCD3A80 (g_PCDataStream) attached to a packet (sub_42C8F0).
 inline CMsgStream& PCDataStream_Attach(CMsg* pMsg)
 {
-    CMsgStream& stream = static_cast<CMsgStream&>(g_PCDataStream);
+    CMsgStream& stream = g_PCDataStream;
     new (&stream) CMsgStream(pMsg);
     return stream;
 }

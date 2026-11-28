@@ -821,6 +821,12 @@ int CGObjCOS_Captured::DieDefault()
     return BSAssertFail();
 }
 
+// Slot 307: sub_5ECF60 (the stub CGameWorld::Slot37 shares; jmp to the assert, eax its result).
+int CGObjCOS_Captured::DieInSiege()
+{
+    return BSAssertFail();
+}
+
 // CGObjSiegeObject::vf306 (0x52D260, slot 307 too): the fortress removes the object.
 int CGObjSiegeObject::DieDefault()
 {

@@ -187,10 +187,10 @@ C_ASSERT(sizeof(CGObjRelationMgr) == 0x38);
 // Provided by GS34 / GS36 (CGObjChar) and GS19
 
 // slot 316 (+0x4F0): a notice of a relation (the source character, the bits of the mask).
-void GObjChar_OnRelationNotify(CGObjChar* pChar, CGObjChar* pSource, DWORD dwFlags);
+// GObjChar_OnRelationNotify: CGObjChar::OnRelationNotify (slot 316).
 
 // slot 369 (+0x5C4): an observer of the character leaves (its character, the argument).
-void GObjChar_OnObserverLeft(CGObjChar* pChar, CGObjChar* pObserver, DWORD dwArg);
+// GObjChar_OnObserverLeft: CGObjChar::OnRelationDetached (slot 369).
 
 // sub_485C10 (buffer in eax, object in ecx): the region ID of the object, written to the
 // buffer.
@@ -208,14 +208,8 @@ class CGObjPC;
 // sub_430A00 (__cdecl): a new packet of the network engine with the opcode.
 CMsg* GameMsg_Alloc(WORD wOpcode);
 
-// A data buffer object (e.g. 0xC66A00, the source of g_PCDataStream): vtable +0, data +4, size
-// +C, capacity +10. The owner of the class (the CGObjPC serialisation part) replaces this view.
-struct GAME_DATA_BUFFER
-{
-    void*   pVtbl;          // +00
-    BYTE*   pData;          // +04
-    DWORD   dw08;           // +08
-    int     nSize;          // +0C
-    int     nCapacity;      // +10
-};
+// The data buffers (g_PCDataBuffer 0xC66A00, the source of g_PCDataStream, and g_GuildDataBuffer
+// 0xC66A14) are CStreamBuffer objects (ServerCommon\ReferenceData.h): data +4, read position +8,
+// write position (the size) +C, capacity +10.
+class CStreamBuffer;
 

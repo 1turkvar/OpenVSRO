@@ -245,8 +245,9 @@ public:
     // Former free functions (R4b, CParty placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own. The static ones
     // take no CParty.
-    // 0x44ed20: party types 1 and 3 go together, 2 and 4 only with themselves.
-    static BOOL IsCompatibleType(BYTE byType, BYTE byOther); // 0x44ED20
+    // 0x5bc1c0 (types in al / cl; SR_ShardManager 0x44ed20 has the same code): party types 1 and 3
+    // go together, 2 and 4 only with themselves.
+    static BOOL IsCompatibleType(BYTE byType, BYTE byOther); // 0x5BC1C0
     // sub_4D4840 (party in eax; sub_4D5510, sub_525DC0): the member list of the party (+0x20, a
     // std::list of member pointers) is turned by one: the first member goes to the end; its DWORD
     // +4 (the JID) is returned, 0 for an empty list.

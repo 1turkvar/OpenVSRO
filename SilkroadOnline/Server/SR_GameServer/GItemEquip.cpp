@@ -659,7 +659,7 @@ BOOL CGItemEquip::CheckUnequip(WORD* pwResult)
             *pwResult = 0x18CD;
             return FALSE;
         }
-        if (GObjPC_IsRiding(pPC))
+        if (pPC->IsRiding())
         {
             *pwResult = 0x18CA;
             return FALSE;
@@ -718,7 +718,7 @@ BOOL CGItemEquip::CheckEquip(WORD* pwResult)
             *pwResult = 0x18CD;
             return FALSE;
         }
-        if (GObjPC_IsRiding(pPC))
+        if (pPC->IsRiding())
         {
             *pwResult = 0x18CA;
             return FALSE;

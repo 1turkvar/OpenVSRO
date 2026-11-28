@@ -271,4 +271,4 @@ inline CGMLevelManager* GetSingleton_CGMLevelManager()
 // Provided by GS34 / GS36.
 
 // CGObjChar slot 358 (+0x598): a command of the character's source.
-void GObjChar_OnCmd(CGObjChar* pChar, CMsg* pMsg);
+// GObjChar_OnCmd: CGObjChar::OnCmd (slot 358).

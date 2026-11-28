@@ -187,8 +187,7 @@ BOOL GameReferenceData_GetParamFloat(const char* pszName, CGameReferenceData* pR
 
 // CRefGameWorldMgr::FindByCodeName (code name, reference data): the world reference (WORD +0
 // the world ID, DWORD +0x34).
-const BYTE* GameReferenceData_FindWorldByCodeName(const std::string& strCodeName,
-                                                  CGameReferenceData* pRef);
+// GameReferenceData_FindWorldByCodeName: CReferenceData::FindGameWorldByCodeName (CRefGameWorldMgr::FindByCodeName; the game reference data starts with CReferenceData).
 
 // sub_4257E0 (map +0x92C of the reference data in eax, ID pushed; GameRefData.cpp): the world
 // reference of the ID (std::string code name at +8), NULL without one.

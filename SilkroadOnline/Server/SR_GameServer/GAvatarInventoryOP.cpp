@@ -1,5 +1,7 @@
 #include "SR_GameServer/GAvatarInventoryOP.h"
 
+#include "ServerCommon/ReferenceData.h"            // CReferenceData
+
 #include <map>
 
 #include "BSNet/Msg.h"
@@ -55,8 +57,7 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
             return 0;
         }
         CInstanceItem* pRecord = pItem->GetRecord();
-        const RefObjCommon* pRefObj = (const RefObjCommon*)GameReferenceData_FindObj(
-            GetSingleton_CGameReferenceData(), pRecord->RefItemID);
+        const RefObjCommon* pRefObj = (const RefObjCommon*)(const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(pRecord->RefItemID);
         if (pRecord->m_pRefObj != pRefObj)
         {
             BSAssertFail();

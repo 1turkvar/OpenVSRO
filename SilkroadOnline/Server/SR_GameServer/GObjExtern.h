@@ -27,11 +27,11 @@ class CGItem;
 // GObj_Cast(pChar)->OutputChatMsg(...) at the call sites.
 void GObjChar_DebugPrintf(CGObjChar* pChar, const char* pszFormat, ...);
 
-DWORD GObjChar_GetSlot332(CGObjChar* pChar);                // slot 332 (+0x530)
+// GObjChar_GetSlot332: CGObjChar::GetRefObjDword250 (slot 332).
 
-CGItem* GObjChar_GetEquippedItem(CGObjChar* pChar, int nSlot);    // slot 350 (+0x578)
+// GObjChar_GetEquippedItem: CGObjChar::GetInventoryItem (slot 350).
 
-float GObjChar_GetSlot359(CGObjChar* pChar);                // slot 359 (+0x59C)
+// GObjChar_GetSlot359: CGObjChar::vf359 (slot 359).
 
 // sub_5A0330: the active parameter (buff value) with the ID in the list at +0xA30, NULL when
 // there is none.

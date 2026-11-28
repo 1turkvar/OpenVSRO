@@ -36,6 +36,13 @@
 #include "SR_GameServer/GObjExtern.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GStorageOP.h"
+#include "SR_GameServer/GAvatarInventoryOP.h"
+#include "SR_GameServer/GCOSInventoryOP.h"
+#include "SR_GameServer/GChestOP.h"
+#include "SR_GameServer/GGuildChestOP.h"
+#include "SR_GameServer/GMagicCubeStorageOP.h"
+#include "SR_GameServer/GNPCInventoryOP.h"
+#include "SR_GameServer/GPCInventoryOP.h"
 #include "SR_GameServer/FleaMarket.h"
 #include "SR_GameServer/FMarketManager.h"
 #include "ServerCommon/ByteStream.h"
@@ -1409,6 +1416,28 @@ void CGItem::SetCreaterName(const char* pszName)
 {
     std::string strName(pszName, strlen(pszName));
     GItemRecord_SetCreaterName(this, strName);                         // sub_42FC40
+}
+
+// The static storage operators (GObjChar.h): initialised in .data (the vftable, the rest 0), no
+// dynamic initializer; this .obj's data block (after the header strings 0xC66A60 / 0xC66A7C).
+CGStorageOP          g_StorageOP;               // 0xC66A98 vftable 0xAEC6EC
+CGPCInventoryOP      g_PCInventoryOP;           // 0xC66AA0 vftable 0xAEC7A4
+CGNPCInventoryOP     g_NPCInventoryOP;          // 0xC66AAC vftable 0xAEC85C
+CGCOSInventoryOP     g_COSInventoryOP;          // 0xC66AB8 vftable 0xAEC914
+CGAvatarInventoryOP  g_AvatarInventoryOP;       // 0xC66AC4 vftable 0xAEC9CC
+CGChestOP            g_ChestOP;                 // 0xC66AD0 vftable 0xAECA84
+CGGuildChestOP       g_GuildChestOP;            // 0xC66ADC vftable 0xAECB3C
+CGMagicCubeStorageOP g_MagicCubeStorageOP;      // 0xC66AE8 vftable 0xAECBF4
+
+// Rewrite helpers (GParamKeeper.h): the slots 314 / 334 for GStorageOPPool.h.
+void GObjChar_UpdateSpeed(CGObjChar* pChar)
+{
+    pChar->UpdateSpeed();
+}
+
+void GObjChar_SendCharStats(CGObjChar* pChar)
+{
+    pChar->SendCharStats();
 }
 
 CGStorageOP* CGStorageOP::GetByType(int nType)

@@ -1,5 +1,7 @@
 #include "SR_GameServer/GameSJ_TempleOfSelkisAndNeithGate.h"
 
+#include "ServerCommon/ReferenceData.h"            // CReferenceData
+
 #include <string.h>
 #include <string>
 
@@ -8,7 +10,8 @@
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/EventArg.h"            // CGameWorldMgr::FindByCodeName
-#include "SR_GameServer/GameExtern.h"          // g_pThisServerID
+#include "SR_GameServer/GameExtern.h"
+#include "ServerFramework/ServerBody.h"           // g_pSelfBody
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameWorldMgr
 #include "SR_GameServer/GameWorld.h"           // CGameWorld::SendToInstance
 #include "SR_GameServer/GameWorldExtern.h"     // GetSingleton_CPublicInstanceWorldMgr
@@ -61,7 +64,7 @@ void GameSJ_LogSchedule(const NewSchedule::IScheduleJob* pJob)
     const char* pszState = "Start";
     if (pJob->m_Info.bBegin != 1)
         pszState = "End";
-    DWORD dwServerID = g_pThisServerID ? *g_pThisServerID : (DWORD)-1;
+    DWORD dwServerID = g_pSelfBody ? g_pSelfBody->wID : (DWORD)-1;
     std::string strState(pszState, strlen(pszState));
     std::string strDefine(pJob->m_Info.strDefine, 0, std::string::npos);
     std::string strModule("SR_GameServer", 13);
@@ -277,10 +280,8 @@ BOOL CGameSJ_ChinsTomb::OnBegin()
 {
     CMsg* pNotice = g_pBSNet->AllocMsg(FALSE);
     pNotice->SetOpcode(0x300C);
-    const BYTE* pFloor5 = GameReferenceData_FindWorldByCodeName(
-        std::string("INS_QINSHI_FLOOR_5", 18), GetSingleton_CGameReferenceData());
-    const BYTE* pFloor6 = GameReferenceData_FindWorldByCodeName(
-        std::string("INS_QINSHI_FLOOR_6", 0x12), GetSingleton_CGameReferenceData());
+    const BYTE* pFloor5 = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_5", 18)));
+    const BYTE* pFloor6 = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_6", 0x12)));
     if (!pFloor5 || !pFloor6)
     {
         LogPrintf(0x2000000, "Can't open chin's tomb instance!! reference data is not exists!!");
@@ -350,10 +351,8 @@ void CGameSJ_ChinsTomb::OnEnd(CDateTime& /*now*/)
 {
     CMsg* pNotice = g_pBSNet->AllocMsg(FALSE);
     pNotice->SetOpcode(0x300C);
-    const BYTE* pFloor5 = GameReferenceData_FindWorldByCodeName(
-        std::string("INS_QINSHI_FLOOR_5", 18), GetSingleton_CGameReferenceData());
-    const BYTE* pFloor6 = GameReferenceData_FindWorldByCodeName(
-        std::string("INS_QINSHI_FLOOR_6", 0x12), GetSingleton_CGameReferenceData());
+    const BYTE* pFloor5 = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_5", 18)));
+    const BYTE* pFloor6 = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_6", 0x12)));
     if (!pFloor5 || !pFloor6)
     {
         LogPrintf(0x2000000, "Can't open chin's tomb instance!! reference data is not exists!!");

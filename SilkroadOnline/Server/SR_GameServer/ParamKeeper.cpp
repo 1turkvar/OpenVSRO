@@ -200,10 +200,10 @@ void CParamKeeper::Remove(WORD wID, DWORD dwKey)
             m_bDirty = 1;
             return;
         }
-        GObjChar_UpdateSpeed(m_pOwner);
+        m_pOwner->UpdateSpeed();
     }
     if (bRemoved && GObj_Cast(m_pOwner)->IsPC())
-        GObjChar_SendCharStats(m_pOwner);
+        m_pOwner->SendCharStats();
     m_bDirty = 1;
 }
 
@@ -232,9 +232,9 @@ void CParamKeeper::RemoveFromAllAndNotify(DWORD dwKey)
             bChanged = 1;
     }
     if (bChanged17)
-        GObjChar_UpdateSpeed(m_pOwner);
+        m_pOwner->UpdateSpeed();
     if (bChanged && GObj_Cast(m_pOwner)->IsPC())
-        GObjChar_SendCharStats(m_pOwner);
+        m_pOwner->SendCharStats();
     m_bDirty = 1;
 }
 

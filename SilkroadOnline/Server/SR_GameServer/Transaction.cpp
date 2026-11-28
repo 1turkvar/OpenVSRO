@@ -1971,8 +1971,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     {
         if (!pItem)
             break;
-        const BYTE* pRefObj = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(),
-                                                        GObj_Cast(pItem)->IsBolt());
+        const BYTE* pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(GObj_Cast(pItem)->IsBolt());
         pLog->m_dwRefItemID = GObj_Cast(pItem)->IsBolt();
         pLog->m_dwData = GObj_Cast(pItem)->IsMPPotion();
         DWORD dwPacked;

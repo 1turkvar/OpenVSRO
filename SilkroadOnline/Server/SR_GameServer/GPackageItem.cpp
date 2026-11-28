@@ -161,6 +161,12 @@ DWORD CManager_D6A9B4::GetTotalWeight()
     return 100;
 }
 
+// 0xD6A9B4 (set by the constructor, cleared by the destructor).
+CManager_D6A9B4* g_pManager_D6A9B4 = NULL;
+
+// 0xD155F4: sub_6156F0 is its dynamic initializer (the constructor with this = 0xD155F4).
+CManager_D6A9B4 g_Manager_D6A9B4;
+
 // sub_6156F0
 CManager_D6A9B4::CManager_D6A9B4()
 {

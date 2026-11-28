@@ -210,7 +210,7 @@ void GMSummonMonster(CMsg* pMsg, CGObjPC* pPC, CMsg* pAck, WORD wCommand, char* 
     }
     if (!g_pGameReferenceData)
         BSAssertFail();
-    const BYTE* pRefObj = GameReferenceData_FindObj(g_pGameReferenceData, dwRefObjID);
+    const BYTE* pRefObj = (const BYTE*)((CReferenceData*)(g_pGameReferenceData))->FindRefObj(dwRefObjID);
     WORD wTypeID;
     if (!pRefObj || ((wTypeID = *(const WORD*)(pRefObj + 0x80)), (wTypeID & 2) == 0) ||
         (wTypeID & 0x1C) != 4 || (wTypeID & 0x60) != 0x40 ||
@@ -687,7 +687,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         DWORD dwRefItemID = pMsg->ReadForwardOnly<DWORD>();
         BYTE byCount = pMsg->ReadForwardOnly<BYTE>();
         const BYTE* pRefObj =
-            GameReferenceData_FindObj(GetSingleton_CGameReferenceData(), dwRefItemID);
+            (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefItemID);
         if (pRefObj)
         {
             WORD wTypeID = *(const WORD*)(pRefObj + 0x80);
@@ -991,7 +991,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
             break;
         }
         const BYTE* pRefObj =
-            GameReferenceData_FindObj(GetSingleton_CGameReferenceData(), *pRent);
+            (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(*pRent);
         if (!pRefObj || !RefObj_TypeIdIsClass0C(*(const WORD*)(pRefObj + 0x80)))
         {
             WriteResult(pAck, 2, wCommand);

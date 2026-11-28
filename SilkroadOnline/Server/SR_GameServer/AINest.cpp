@@ -196,7 +196,7 @@ BOOL AI::CNest::LoadRefs()
         return FALSE;
     }
     m_pTacticsRef = pTactics;
-    m_pRefObj = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(), m_pTacticsRef->dw04);
+    m_pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(m_pTacticsRef->dw04);
     if (!m_pRefObj)
     {
         BSAssertFail();
@@ -326,8 +326,7 @@ DWORD AI::CNest::Spawn(WORD wWorldID, WORD wInstanceID, AI_NEST_SLOT* pSlot)
                 if (fSum >= fTarget)
                 {
                     byKind = (byKind & 0xF0) | (pEntry->byKind & 0x0F);
-                    pRefObj = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(),
-                                                        pEntry->dwRefObjID);
+                    pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(pEntry->dwRefObjID);
                     if (!pRefObj)
                     {
                         LogPrintf(0x2000001, "pRefSpawnChar == REFDATA_MGR.GetRefObj(%d)",

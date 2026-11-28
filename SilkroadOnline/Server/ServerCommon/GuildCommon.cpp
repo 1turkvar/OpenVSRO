@@ -103,6 +103,14 @@ void GuildGPHistory_WriteToMsg(const CInstanceGPHistory* pRecord, CMsg* pMsg)
     pMsg->WriteBytes(&pRecord->Reason, 1);
 }
 
+// GuildWarRecord::SetSlotValue (game server 0x5CF790, SR_ShardManager 0x4359D0; same code).
+void GuildWarRecord_SetPointGain(CInstanceGuildWar* pWar, DWORD nIndex, int nValue)
+{
+    if (nIndex >= 2)
+        BSAssertFail();
+    DBRecord_SetColumn(pWar, CInstanceGuildWar::s_TableInfo, pWar->PointGain[nIndex], nValue, 3);
+}
+
 // ---------------------------------------------------------------------------------------------
 // CGuildMember
 
@@ -127,6 +135,21 @@ void CGuildMember::SetNickname(const std::string& strNickname)
         m_pRecord->SetColumn(&InstanceGuildMemberData::Nickname, std::string(strNickname));
     else
         BSAssertFail();
+}
+
+// Game server 0x5CFFE0 / 0x5D0000, SR_ShardManager 0x43FC30 / 0x43FC50 (same code).
+BYTE CGuildMember::GetSiegeAuthority() const
+{
+    if (!m_pRecord)
+        return 0xFF;
+    return m_pRecord->SiegeAuthority;
+}
+
+void CGuildMember::SetSiegeAuthority(BYTE byAuthority)
+{
+    CInstanceGuildMember* pRecord = m_pRecord;
+    if (pRecord)
+        pRecord->SetColumn(&InstanceGuildMemberData::SiegeAuthority, byAuthority);
 }
 
 void CGuildMember::WriteToMsg(CMsg* pMsg) const
@@ -262,6 +285,28 @@ void CGuildCommon::SetLockMember(DWORD dwCharID)
         m_pLockMember = pMember;
         m_dwLockCharID = dwCharID;
     }
+}
+
+// Game server 0x5D12B0 / 0x5D12D0, SR_ShardManager 0x440E70 / 0x440E90 (same code; the shard
+// manager passes byAuthority in bl, the game server on the stack).
+BYTE CGuildCommon::GetMemberSiegeAuthority(DWORD dwCharID)
+{
+    CGuildMember* pMember = FindMember(dwCharID);
+    if (!pMember)
+        BSAssertFail();
+    return pMember->GetSiegeAuthority();
+}
+
+DWORD CGuildCommon::CountMembersWithSiegeAuthority(BYTE byAuthority)
+{
+    DWORD dwCount = 0;
+    for (GuildMemberMap::iterator it = m_mapMember.begin();
+         it != m_mapMember.end(); ++it)
+    {
+        if (it->second->GetSiegeAuthority() == byAuthority)
+            ++dwCount;
+    }
+    return dwCount;
 }
 
 GUILD_HOSTILE_ENTRY* CGuildCommon::FindHostileEntry(DWORD dwGuildID)

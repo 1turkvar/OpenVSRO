@@ -1,5 +1,7 @@
 #include "SR_GameServer/PCClientConfig.h"
 
+#include "SR_GameServer/InstanceItem.h"          // CMsgStream g_PCDataStream
+
 #include "BSNet/Msg.h"
 #include "ServerCommon/ShardDB.h"
 #include "ServerFramework/ServerDataExtern.h"

@@ -204,7 +204,7 @@ CDBRecord* DBRecord_Clone(CDBRecord* pRecord);
 
 class CMsg;
 
-struct GAME_DATA_BUFFER;
+class CStreamBuffer;
 
 // The byte stream of the game server that works on the buffer of another object: a packet
 // (the constructor below) or a data buffer such as the one of g_PCDataStream (0xCD3A80, whose
@@ -217,6 +217,17 @@ public:
     // sub_42C8F0 (stream in edi, packet in esi): the stream reads / writes the packet's buffer
     // (asserts a packet without capacity and takes its buffer anyway).
     explicit CMsgStream(CMsg* pMsg);
+    // Rewrite helper for the global g_PCDataStream (0xCD3A80, zero-filled .bss in the original
+    // without an initializer or destructor): everything 0.
+    CMsgStream()
+    {
+        m_nReadPos = 0;
+        m_nWritePos = 0;
+        m_dw08 = 0;
+        m_nCapacity = 0;
+        m_pBuffer = NULL;
+        m_pSource = NULL;
+    }
     // 0x42F7D0 (inlined at every use): asserts that the stream gave the buffer back.
     ~CMsgStream()
     {
@@ -232,11 +243,11 @@ public:
     // sub_4CBDE0 (stream in edi, buffer in esi; CGObjPC::vf391): the stream works on the data
     // buffer (its read position +8, size +C, capacity +10; asserts a buffer without capacity
     // and takes its data anyway).
-    void AttachBuffer(GAME_DATA_BUFFER* pBuffer);
+    void AttachBuffer(CStreamBuffer* pBuffer);
     // sub_4CBE20 (buffer in ebx, stream in esi; CGObjPC::vf391, sub_5C8D40): the positions go
     // back to the buffer (a size out of 0 .. capacity - 1 is asserted and stored anyway), and the
     // stream lets everything go.
-    void DetachBuffer(GAME_DATA_BUFFER* pBuffer);
+    void DetachBuffer(CStreamBuffer* pBuffer);
 
 public:
     void*   m_pSource;      // +14 the packet / buffer object

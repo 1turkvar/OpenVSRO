@@ -1195,8 +1195,7 @@ int CFlagWorldManager::OnFinished()
 // read.
 void CFlagWorldManager::SendRandomMatchWorld()
 {
-    const BYTE* pWorld = GameReferenceData_FindWorldByCodeName(
-        std::string("INS_EVENT_RANDOMMATCH"), GetSingleton_CGameReferenceData());
+    const BYTE* pWorld = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_EVENT_RANDOMMATCH")));
     if (!pWorld)
         BSAssertFail();
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);

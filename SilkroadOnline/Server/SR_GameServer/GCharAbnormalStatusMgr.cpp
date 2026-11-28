@@ -55,7 +55,7 @@ namespace
 void CGObjChar::RefreshIfPC()
 {
     if (GObj_Cast(this)->IsPC())
-        GObjChar_SendCharStats(this);
+        this->SendCharStats();
 }
 
 // The life state 2 / 3 of the caster: it is dead or gone, the damage gets no attacker.
@@ -490,7 +490,7 @@ void CGCharAbnormalStatusMgr::OnStatus00(BYTE byEvent, sGCharAbnormalStatus* pSt
 {
     if (byEvent == EVENT_START)
     {
-        GObjChar_StopActions(m_pOwner, 0);
+        m_pOwner->StopActions(0);
         GObjChar_SetMotionState(m_pOwner, 10, 0xFF, 0.0f);
     }
     else if (byEvent == EVENT_END)
@@ -506,8 +506,8 @@ void CGCharAbnormalStatusMgr::OnStatus01(BYTE byEvent, sGCharAbnormalStatus* pSt
         ParamKeeper_SetEntry(23, m_pOwner->GetParamBlock(), 3, (void*)5, 50.0f);
         ParamKeeper_SetEntry(24, m_pOwner->GetParamBlock(), 3, (void*)5, 50.0f);
         ParamKeeper_SetEntry(140, m_pOwner->GetParamBlock(), 0, (void*)0, 200.0f);
-        GObjChar_UpdateSpeed(m_pOwner);
-        GObjChar_SendParam140(m_pOwner);
+        m_pOwner->UpdateSpeed();
+        m_pOwner->SendParam140();
         m_bySpeedState = 1;
     }
     else if (byEvent == EVENT_END)
@@ -515,8 +515,8 @@ void CGCharAbnormalStatusMgr::OnStatus01(BYTE byEvent, sGCharAbnormalStatus* pSt
         ParamKeeper_SetEntry(23, m_pOwner->GetParamBlock(), 3, (void*)5, 100.0f);
         ParamKeeper_SetEntry(24, m_pOwner->GetParamBlock(), 3, (void*)5, 100.0f);
         ParamKeeper_SetEntry(140, m_pOwner->GetParamBlock(), 0, (void*)0, 100.0f);
-        GObjChar_UpdateSpeed(m_pOwner);
-        GObjChar_SendParam140(m_pOwner);
+        m_pOwner->UpdateSpeed();
+        m_pOwner->SendParam140();
     }
 }
 
@@ -609,7 +609,7 @@ void CGCharAbnormalStatusMgr::OnStatus06(BYTE byEvent, sGCharAbnormalStatus* pSt
 {
     if (byEvent == EVENT_START)
     {
-        GObjChar_StopActions(m_pOwner, 0);
+        m_pOwner->StopActions(0);
         GObjChar_SetMotionState(m_pOwner, 19, 0xFF, 0.0f);
     }
     else if (byEvent == EVENT_END)
@@ -621,7 +621,7 @@ void CGCharAbnormalStatusMgr::OnStatus06(BYTE byEvent, sGCharAbnormalStatus* pSt
 void CGCharAbnormalStatusMgr::OnStatus07(BYTE byEvent, sGCharAbnormalStatus* pStatus)
 {
     if (byEvent == EVENT_START && GObjChar_Slot304(m_pOwner))
-        GObjChar_Slot300(m_pOwner, ((CGObjPC*)m_pOwner)->PrepareWorldEntry(), 1);
+        m_pOwner->StopMove(((CGObjPC*)m_pOwner)->PrepareWorldEntry(), 1);
 }
 
 void CGCharAbnormalStatusMgr::OnStatus08(BYTE byEvent, sGCharAbnormalStatus* pStatus)
@@ -633,8 +633,8 @@ void CGCharAbnormalStatusMgr::OnStatus08(BYTE byEvent, sGCharAbnormalStatus* pSt
         ParamKeeper_SetEntry(23, m_pOwner->GetParamBlock(), 3, (void*)5, 100.0f);
         ParamKeeper_SetEntry(24, m_pOwner->GetParamBlock(), 3, (void*)5, 100.0f);
         ParamKeeper_SetEntry(140, m_pOwner->GetParamBlock(), 3, (void*)5, 100.0f);
-        GObjChar_UpdateSpeed(m_pOwner);
-        GObjChar_SendParam140(m_pOwner);
+        m_pOwner->UpdateSpeed();
+        m_pOwner->SendParam140();
         return;
     }
     if (byEvent == EVENT_TICK)
@@ -652,8 +652,8 @@ void CGCharAbnormalStatusMgr::OnStatus08(BYTE byEvent, sGCharAbnormalStatus* pSt
     ParamKeeper_SetEntry(23, m_pOwner->GetParamBlock(), 3, (void*)5, 75.0f);
     ParamKeeper_SetEntry(24, m_pOwner->GetParamBlock(), 3, (void*)5, 75.0f);
     ParamKeeper_SetEntry(140, m_pOwner->GetParamBlock(), 3, (void*)5, 125.0f);
-    GObjChar_UpdateSpeed(m_pOwner);
-    GObjChar_SendParam140(m_pOwner);
+    m_pOwner->UpdateSpeed();
+    m_pOwner->SendParam140();
     m_bySpeedState = 8;
 }
 
@@ -751,7 +751,7 @@ void CGCharAbnormalStatusMgr::OnStatus14(BYTE byEvent, sGCharAbnormalStatus* pSt
 {
     if (byEvent == EVENT_START)
     {
-        GObjChar_StopActions(m_pOwner, 1);
+        m_pOwner->StopActions(1);
         GObjChar_SetMotionState(m_pOwner, 9, 0xFF, 0.0f);
     }
     else if (byEvent == EVENT_END)

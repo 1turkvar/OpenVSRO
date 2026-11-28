@@ -159,12 +159,9 @@ public:
     // sub_403730: a login (mode 1) in a game world: the world decides whether the player may stay
     // (slot 20); otherwise the player goes to the world's entry point (slot 50).
     static void CheckLoginGameWorld(CGObjPC* pPC, BYTE byMode); // 0x403730
-    static void CollectGameServerIDs();                     // 0x40C030
-    // CMainProcess_GetGameServerIDByIndex (0x40c200): the ID at position byIndex, -1 if none.
-    static WORD GetGameServerIDByIndex(BYTE byIndex);       // 0x40C200
-    // CMainProcess_GetServerBodyField13 (0x40ded0): the route cord session of the body wBodyID in
-    // state 5, 0 without one.
-    static DWORD GetBodySession(WORD wBodyID);              // 0x40DED0
+    // CMainProcess_GetServerBodyField13 (0x402bf0, body ID in esi; SR_ShardManager 0x40ded0 has the
+    // same code): the route cord session of the body wBodyID in state 5, 0 without one.
+    static DWORD GetBodySession(WORD wBodyID);              // 0x402BF0
     // sub_430990 (GameNet.cpp): sends the message to the shard manager session and releases it;
     // without a session it is logged and only marked read (GS-120). eax: see GameNet.cpp.
     static int SendToShardManager(CMsg* pMsg);              // 0x430990

@@ -1131,8 +1131,7 @@ int CServerEvent_Middleman::SpawnMonsters(DWORD dwServerEventID,
             BSAssertFail();
             return 0;
         }
-        const BYTE* pRefObj = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(),
-                                                        pReward->dw10);
+        const BYTE* pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(pReward->dw10);
         if (!pRefObj)
         {
             LogPrintf(0x2000001, "Not found Monster[%d]. ServerEventID[%d]", pReward->dw10,

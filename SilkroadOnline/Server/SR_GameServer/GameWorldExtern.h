@@ -62,7 +62,7 @@ inline void GObjEventHandler_Fire(CEventHandlers* pHandlers, int nKind, int nEve
 
 // slot 335 (+0x53C): 1 for a player of the +0x22A8 map; then CGCharSkillBlock::AddHarmonySkills
 // (sub_59AC40) on its block +0xA30.
-int GObjPC_IsGM(CGObjPC* pPC);
+// GObjPC_IsGM: CGObjPC::IsGM (slot 335).
 
 // The place of an object (+0x7C = m_WorldContext +0x08, GameWorldContext::m_Place): GOBJ_PLACE
 // (GObj.h).

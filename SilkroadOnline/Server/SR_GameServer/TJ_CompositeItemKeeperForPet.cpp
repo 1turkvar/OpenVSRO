@@ -238,7 +238,7 @@ int CBuffCharacterStatusForPet::Slot01()
     pMsg->WriteBytes(&dwGameID, 4);
     pMsg->WriteBytes(&byKind, 1);
     pMsg->WriteBytes(&bySize, 1);
-    CMsgStream& stream = static_cast<CMsgStream&>(g_PCDataStream);
+    CMsgStream& stream = g_PCDataStream;
     new (&stream) CMsgStream(pMsg);
     pInventory->WriteRangeToPCData(nOldSize, pInventory->m_nSize);
     stream.Detach(pMsg);

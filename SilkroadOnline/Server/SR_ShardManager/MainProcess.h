@@ -137,6 +137,14 @@ public:
     static int BroadcastToGameServers(CMsg* pMsg, DWORD dwExceptSession);     // 0x412120
     static int BroadcastToAllGameServers(CMsg* pMsg);                         // 0x4121e0
     static BOOL SendToServerBody(CMsg* pMsg, WORD wBodyID, DWORD dwJID);      // 0x412290
+    // CMainProcess_CollectGameServerIDs (0x40c030): g_mapGameServerIndex, the 1-based position of
+    // every SR_GameServer body by ID.
+    static void CollectGameServerIDs();                                       // 0x40C030
+    // CMainProcess_GetGameServerIDByIndex (0x40c200): the ID at position byIndex, -1 if none.
+    static WORD GetGameServerIDByIndex(BYTE byIndex);                         // 0x40C200
+    // CMainProcess_GetServerBodyField13 (0x40ded0): the route cord session of the body wBodyID in
+    // state 5, 0 without one.
+    static DWORD GetBodySession(WORD wBodyID);                                // 0x40DED0
     // CMainProcess::DisconnectUser (0x40e140): byFlags 1 logs the user out of its game server
     // (0x7804), 4 removes it, 2 has the agent close the client (0x2206).
     static void DisconnectUser(DWORD dwJID, BYTE byFlags);

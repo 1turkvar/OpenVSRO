@@ -160,17 +160,17 @@ C_ASSERT(sizeof(CGCharAbnormalStatusMgr) == 0xE90);
 // Provided by GS34 .. GS37 / GS64 (CGObjChar, CGObjPC, the skill part): the calls of the
 // manager into its owner. Virtual slots in the comments. Slots 314 / 334: GParamKeeper.h.
 
-void GObjChar_Slot300(CGObjChar* pChar, float f, int n);                     // +0x4B0
+// GObjChar_Slot300: CGObjChar::StopMove (slot 300).
 
 BOOL GObjChar_Slot304(CGObjChar* pChar);                                     // +0x4C0
 
-void GObjChar_SendParam140(CGObjChar* pChar);                                // +0x4EC
+// GObjChar_SendParam140: CGObjChar::SendParam140 (slot 315).
 
 // +0x4FC: the damage of a state (attacker, amount twice, 2, the status).
 void GObjChar_TakeDamage(CGObjChar* pChar, CGObjChar* pAttacker, int nDamage, int nDamage2,
                       int nKind, sGCharAbnormalStatus* pStatus);
 
-void GObjChar_StopActions(CGObjChar* pChar, BYTE byValue);                   // +0x570
+// GObjChar_StopActions: CGObjChar::StopActions (slot 348).
 
 // The object at +0x188 of a character and its slot 7 (+0x1C; monsters only here).
 void GObjChar_CmdSourceOnEvent(CGObjChar* pChar, int nEvent, int nStatus, DWORD dwCasterID);

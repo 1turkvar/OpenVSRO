@@ -20,8 +20,8 @@ public:
     // 0x653890 (work in eax; the constructors of the derived works): the vftable, then the
     // body of Reset (slot 3, called directly).
     CCompositeItemWork();
-    // 0x650640 (scalar deleting)
-    virtual ~CCompositeItemWork();                                          // 0
+    // 0x650640 (scalar deleting): only the vftable store.
+    virtual ~CCompositeItemWork() {}                                        // 0
 
     virtual int Slot01() = 0;                                               // 1
     // 0x6538A0: m_fValue += fValue.

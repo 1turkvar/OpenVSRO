@@ -71,8 +71,6 @@ typedef std::vector<std::pair<DWORD, DWORD> > GuildPermissionVector;
 // GuildWarRecord::Update (0x435a10): a new war of dwGuild1 against dwGuild2.
 void GuildWarRecord_Update(CInstanceGuildWar* pWar, DWORD dwGuild1,
                            const GUILD_WAR_REQUEST& request, DWORD dwGuild2);
-// GuildWarRecord::SetSlotValue (0x4359d0): PointGain[nIndex] (asserts for an index above 1).
-void GuildWarRecord_SetPointGain(CInstanceGuildWar* pWar, DWORD nIndex, int nValue);
 // GuildMember_WriteInfo (0x435c10, misnamed): ID, packed end time (0 when unset), victory
 // point index, lodged gold, the two guilds and their points.
 void GuildWarRecord_WriteToMsg(const CInstanceGuildWar* pWar, CMsg* pMsg);

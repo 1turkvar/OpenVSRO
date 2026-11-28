@@ -30,6 +30,9 @@ class CVote;
 void GuildMemberRecord_WriteToMsg(CMsg* pMsg, const CInstanceGuildMember* pRecord);
 // GuildMemberRecord_Serialize (0x445b90): the same fields into a byte stream.
 void GuildMemberRecord_Serialize(const CInstanceGuildMember* pRecord, CByteStream* pStream);
+// GuildWarRecord::SetSlotValue (game server 0x5CF790, SR_ShardManager 0x4359d0): PointGain[nIndex]
+// (asserts for an index above 1).
+void GuildWarRecord_SetPointGain(CInstanceGuildWar* pWar, DWORD nIndex, int nValue);
 // GuildRecord_Serialize (0x445ca0) / GuildRecord_WriteToMsg (0x445db0): the fields selected by
 // bFlag: 1 ID, 2 name, 4 level, 8 gathered SP, 0x10 notice title and text, 0x20 current crest
 // revision, 0x40 mercenary abilities.
@@ -119,14 +122,11 @@ public:
     // take no CGuildMember.
     // CGuildMember::FreePtr (0x43fb10): returns a taken member to the pool and clears the pointer.
     static void FreePtr(CGuildMember*& pMember);            // 0x43FB10
-    // CGuildMember::GetSiegeAuthority (0x43fc30): 0xFF without record.
-    // CGuildMember::GetSiegeAuthority (game server 0x5CFFE0, SR_ShardManager 0x43fc30).
+    // CGuildMember::GetSiegeAuthority (game server 0x5CFFE0, SR_ShardManager 0x43fc30): 0xFF
+    // without record.
     BYTE GetSiegeAuthority() const;                         // 0x43FC30
-    // CGuildMember::SetSiegeAuthority (0x43fc50): the record column (update group 10).
-    // CGuildMember::SetSiegeAuthority (game server 0x5D0000) and GuildWarRecord_SetPointGain
-    // (GuildWarRecord::SetSlotValue, game server 0x5CF790) are the shard manager's functions
-    // (SR_ShardManager\GuildSiegeAuthority.cpp / SR_ShardManager\Guild.cpp, same source); declared here
-    // for the game server until they move to ServerCommon.
+    // CGuildMember::SetSiegeAuthority (game server 0x5D0000, SR_ShardManager 0x43fc50): the record
+    // column (update group 10).
     void SetSiegeAuthority(BYTE byAuthority);               // 0x43FC50
     // GuildMember_GetSiegeAuthority_wrap / _wrap_2 / _wrap_3 (0x5CFFB0 / 0x5CFFC0 / 0x5CFFD0, member
     // in eax; the siege code 0x633EC0 ..): the siege authority is 1 (commander) / 2 (deputy) / 4.
@@ -286,9 +286,10 @@ public:
 public:
     // Former free functions (R4b, CGuildCommon placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
-    // Guild_GetMemberSiegeAuthority (0x440e70): asserts when the member is missing.
+    // Guild_GetMemberSiegeAuthority (game server 0x5D12B0, SR_ShardManager 0x440e70): asserts when
+    // the member is missing.
     BYTE GetMemberSiegeAuthority(DWORD dwCharID);           // 0x440E70
-    // CGuildCommon::CountMembersWithSiegeAuthority (0x440e90)
+    // CGuildCommon::CountMembersWithSiegeAuthority (game server 0x5D12D0, SR_ShardManager 0x440e90)
     DWORD CountMembersWithSiegeAuthority(BYTE byAuthority); // 0x440E90
 };
 

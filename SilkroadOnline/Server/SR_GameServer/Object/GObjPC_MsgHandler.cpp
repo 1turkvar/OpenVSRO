@@ -419,10 +419,6 @@ CGuildCommon* CGObjPC::Guild()
     return (CGuildCommon*)m_pGuildMember;
 }
 
-// Provided by GS1: sub_404B60 (string in eax, message in ecx): a string of the message (WORD
-// length, characters).
-void Msg_ReadString(std::string* pstrOut, CMsg* pMsg);
-
 // The shop groups: CShopAppFactory::FindGroup (0x411C60) / FindGroupByNPC (sub_619C10) of the
 // game's CGShopFactory (ShopAppFactory.h); the groups are CGShopAppGroup objects
 // (CGShopAppGroup::SendStockInfo sub_6199A0, GPackageItem.h).
@@ -2985,7 +2981,7 @@ void CGObjPC::OnCOSRenameReq(CMsg* pMsg)
 {
     DWORD dwGameID = pMsg->ReadForwardOnly<DWORD>();
     std::string strName;
-    Msg_ReadString(&strName, pMsg);
+    *pMsg >> strName;                               // sub_404B60 (CMsg::operator>>)
     if (strName.size() == 0 || strName.size() > COS_NAME_MAX)
     {
         SendError(MSG_COS_RENAME_ACK, 5);
@@ -3232,7 +3228,7 @@ void CGObjPC::OnTrijobNickNameReq(CMsg* pMsg)
     DWORD dwTargetID = pMsg->ReadForwardOnly<DWORD>();
     BYTE byKind = pMsg->ReadForwardOnly<BYTE>();
     std::string strName;
-    Msg_ReadString(&strName, pMsg);
+    *pMsg >> strName;                               // sub_404B60 (CMsg::operator>>)
     CGObjChar* pNPC = NULL;
     if (FindInteractionNPC(&pNPC, dwTargetID) != 1)
     {
@@ -3533,7 +3529,7 @@ WORD CGObjPC::CheckTeleportLink(const RefTeleLink* pLink)
             if (it->Data1)
             {
                 const BYTE* pRef =
-                    GameReferenceData_FindObj(GetSingleton_CGameReferenceData(), it->Data1);
+                    (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(it->Data1);
                 if (!pRef)
                     nResult = TELEPORT_ERROR_INVALID;
                 // A missing reference object is searched as NULL all the same.
@@ -4314,7 +4310,7 @@ void CGObjPC::OnTradeReq(CMsg* pMsg)
         SendRefused(this, pMsg, MSG_TRADE_REQUEST_ACK, TRADE_ERROR_BLOCKED);
         return;
     }
-    GObjPC_Slot426(this);
+    this->vf426();
     DWORD dwTargetID;
     *pMsg >> dwTargetID;
     if (dwTargetID == m_dwGameID)
@@ -4385,14 +4381,14 @@ void CGObjPC::OnTradeReq(CMsg* pMsg)
 
 void CGObjPC::OnTradeConfirmReq(CMsg* pMsg)
 {
-    GObjPC_Slot426(this);
+    this->vf426();
     WORD wResult = GetSingleton_CTradeMgr()->ConfirmTrade(this);
     FinishTradeStep(pMsg, MSG_TRADE_CONFIRM_ACK, wResult);
 }
 
 void CGObjPC::OnTradeExchangeReq(CMsg* pMsg)
 {
-    GObjPC_Slot426(this);
+    this->vf426();
     WORD wResult = GetSingleton_CTradeMgr()->Exchange(this);
     FinishTradeStep(pMsg, MSG_TRADE_EXCHANGE_ACK, wResult);
 }
@@ -4597,7 +4593,7 @@ void CGObjPC::OnFMarketOpenReq(CMsg* pMsg)
     }
     if (GetMotionState() == MOTION_STATE_SIT)
         ChangeMotion(MOTION_STATE_SIT);
-    GObjPC_Slot426(this);
+    this->vf426();
     CFleaMarket* pMarket = NULL;
     WORD wResult = GetSingleton_CFMarketManager()->Open(this, pMsg, &pMarket);
     if (wResult != 1)
@@ -4692,7 +4688,7 @@ void CGObjPC::OnFMarketEnterReq(CMsg* pMsg)
             }
             else
             {
-                GObjPC_Slot426(this);
+                this->vf426();
                 if (StateBlock()[6] || m_pStall)
                     BSAssertFail();
                 CFleaMarket* pMarket = pOwner->GetStall();
@@ -4841,7 +4837,7 @@ void CGObjPC::OnSkillRestoreReq(CMsg* pMsg)
     *pMsg >> dwRefItemID;
     *pMsg >> dwValue;
     *pMsg >> byValue;
-    const BYTE* pRef = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(), dwRefItemID);
+    const BYTE* pRef = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefItemID);
     if (!pRef)
         return;
     int nKind = GetRestoreKind(RefObj_GetCodeName(pRef));
@@ -4861,7 +4857,7 @@ void CGObjPC::OnSkillRestore2Req(CMsg* pMsg)
     *pMsg >> dwRefItemID;
     *pMsg >> dwValue;
     *pMsg >> byValue;
-    const BYTE* pRef = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(), dwRefItemID);
+    const BYTE* pRef = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefItemID);
     if (!pRef)
         return;
     int nKind = GetRestoreKind(RefObj_GetCodeName(pRef));

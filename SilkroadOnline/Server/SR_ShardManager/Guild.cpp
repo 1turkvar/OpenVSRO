@@ -127,13 +127,6 @@ void GuildWarRecord_Update(CInstanceGuildWar* pWar, DWORD dwGuild1,
     DBRecord_SetColumn(pWar, info, pWar->Data2, 0, 4);
 }
 
-void GuildWarRecord_SetPointGain(CInstanceGuildWar* pWar, DWORD nIndex, int nValue)
-{
-    if (nIndex >= 2)
-        BSAssertFail();
-    DBRecord_SetColumn(pWar, CInstanceGuildWar::s_TableInfo, pWar->PointGain[nIndex], nValue, 3);
-}
-
 void GuildWarRecord_WriteToMsg(const CInstanceGuildWar* pWar, CMsg* pMsg)
 {
     pMsg->WriteBytes(&pWar->ID, 4);

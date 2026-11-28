@@ -716,6 +716,23 @@ void CParty::NotifyDismiss(WORD wReason)
     CallMembersSlot419(1, 0);
 }
 
+// Party_IsCompatibleType (0x5bc1c0, the game server's copy of SR_ShardManager's 0x44ed20).
+BOOL CParty::IsCompatibleType(BYTE byType, BYTE byOther)
+{
+    switch (byType)
+    {
+    case 1:
+    case 3:
+        return byOther == 3 || byOther == 1;
+    case 2:
+        return byOther == 2;
+    case 4:
+        return byOther == 4;
+    default:
+        return FALSE;
+    }
+}
+
 // sub_5BC210 (party in edi, member pushed). The 0x3864 notice goes out before the member is in
 // the lists.
 WORD CParty::AddMember(sPartyMember* pMember)

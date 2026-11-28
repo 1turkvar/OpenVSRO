@@ -363,7 +363,7 @@ class CPCInventory;
 // GS34: CGObjPC::GetField_0x1C58 (player in eax).
 BYTE GObjPC_GetField1C58(CGObjChar* pPC);
 // slot 350 (+0x578) of a character: the item in the inventory slot, NULL for an empty one.
-CGItem* GObjChar_GetInventoryItem(CGObjChar* pChar, BYTE bySlot);
+// GObjChar_GetInventoryItem: CGObjChar::GetInventoryItem (slot 350).
 
 // sub_47ED60 (TypeID in eax; sub_510980): an item (TypeID1 3, not bionic) with the cash bit
 // (bit 0) set.

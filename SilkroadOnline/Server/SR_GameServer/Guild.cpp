@@ -1,5 +1,7 @@
 #include "SR_GameServer/Guild.h"
 
+#include "ServerCommon/ReferenceData.h"            // CStreamBuffer
+
 #include <math.h>
 #include <stdio.h>
 #include <set>
@@ -3563,9 +3565,9 @@ void CGuildManager::OnGuildJoined(trs_sm_guildjob* pJob)
     GetSingleton_CLogBuilder()->LogChar(strGuild.c_str(), pPC, 68, 0, 0);
     pGuild->AttachPC(pPC);
     pPC->SendMsgToPeer(pPC->AllocMsgForPeer(0x34B3));
-    g_GuildDataBuffer.nSize = 0;
-    g_GuildDataBuffer.dw08 = 0;
-    CMsgStream& stream = static_cast<CMsgStream&>(g_PCDataStream);
+    g_GuildDataBuffer.m_nWritePos = 0;
+    g_GuildDataBuffer.m_nReadPos = 0;
+    CMsgStream& stream = g_PCDataStream;
     stream.AttachBuffer(&g_GuildDataBuffer);
     pGuild->Serialize(&stream, 0xFF);
     stream.DetachBuffer(&g_GuildDataBuffer);

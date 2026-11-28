@@ -1,5 +1,7 @@
 #include "SR_GameServer/WhisperManager.h"
 
+#include "SR_GameServer/InstanceItem.h"          // CMsgStream g_PCDataStream
+
 #include "ServerCommon/ShardDB.h"
 #include "SR_GameServer/PCClientConfig.h"
 #include "SR_GameServer/GameServerExtern.h"

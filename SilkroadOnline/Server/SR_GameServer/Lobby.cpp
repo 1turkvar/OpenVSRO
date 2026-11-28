@@ -21,14 +21,10 @@
 #include "ServerCommon/ByteStream.h"
 #include "SR_GameServer/GObjPC.h"
 
-// Provided by the server framework part: CMainProcess_GetServerBodyField13 (agent server ID in
-// esi), the code of SR_ShardManager's 0x40ded0 (CMainProcess::GetBodySession there): the session
-// of the cord to the running body, 0 without one.
-
 // Provided by GS34 / GS36 (CGObjPC): slot 292 (+0x490) writes the data the next server of the
 // player needs (the buy-back list among it) for the mode of the entry. The original passes the
 // mode in the low byte of a DWORD whose upper bytes are left from the lobby pointer.
-void GObjPC_WriteMoveData(CGObjPC* pPC, CMsg* pMsg, BYTE byMode);
+// GObjPC_WriteMoveData: CGObjPC::WriteMoveState (slot 292).
 
 // The character record of a player (+0x34).
 CInstancePC* CGObjPC::GetPCRecord()
@@ -516,7 +512,7 @@ void CLobby::OnCharDataSavingCompleted(DWORD dwJID, BOOL bSucceeded)
         pMsg->WriteBytes(&dwJID, 4);
         pMsg->WriteBytes(&byMode, 1);
         if (byMode != 4)
-            GObjPC_WriteMoveData(pPC, pMsg, byMode);
+            pPC->WriteMoveState(pMsg, byMode);
     }
     else
     {

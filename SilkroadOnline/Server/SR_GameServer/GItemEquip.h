@@ -144,7 +144,7 @@ C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemEquip>, m_FreeQue) == 0x10);
 // Provided by the player parts (CGObjPC)
 
 // slot 336 (+0x540)
-int GObjPC_IsRiding(CGObjPC* pPC);
+// GObjPC_IsRiding: CGObjChar::IsRiding (slot 336).
 
 // ---------------------------------------------------------------------------------------------
 // The abilities and magic options by the plus of the item (RefAbilityByItemOptLevel /

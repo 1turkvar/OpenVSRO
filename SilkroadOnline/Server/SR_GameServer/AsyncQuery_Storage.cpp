@@ -1803,13 +1803,13 @@ BOOL AQ_SlotUpdater::Init(STORAGE_UPDATE* pUpdate)
             break;
         case 9:
         case 20:
-            pItem = GObjChar_GetEquippedItem((CGObjChar*)pOwner, m_Update.m_bySrcSlot);
+            pItem = ((CGObjChar*)pOwner)->GetInventoryItem(m_Update.m_bySrcSlot);
             break;
         case 6:
         case 17:
         case 28:
             // A stack that is not full yet keeps no statement.
-            pItem = GObjChar_GetEquippedItem((CGObjChar*)pOwner, m_Update.m_bySlot);
+            pItem = ((CGObjChar*)pOwner)->GetInventoryItem(m_Update.m_bySlot);
             if (pItem && !GObj_Cast(pItem)->IsCashItem() && !GObj_Cast(pItem)->IsQuest_n_EventItem() && !GObj_Cast(pItem)->IsGoldType1() &&
                 (WORD)pItem->GetStockCount() < pItem->GetMaxStack())
             {

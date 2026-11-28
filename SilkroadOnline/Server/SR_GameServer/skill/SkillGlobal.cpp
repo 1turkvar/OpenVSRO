@@ -1,5 +1,7 @@
 
 #include <list>
+
+#include "BSLib/thread/ScriptState.h"           // g_QuestScriptState
 #include <map>
 
 #include "BSLib/BSDebug.h"
@@ -397,10 +399,7 @@ int QuestScriptData_Reset();
 
 // sub_869B60: QuestScript_LoadFiles (QuestScriptLua.h).
 
-// 0xD23718: the script state; sub_976B70 (state in eax, text in edi, GS203): runs the text.
-extern void* g_pScriptState;
-
-bool ScriptState_DoString(void** ppState, const char* pszText);
+// 0xD23718 is g_QuestScriptState; sub_976B70 is CScriptState::DoString (BSLib\thread\ScriptState.h).
 
 // 0xC82624 (AISkill.cpp): the skill traces are logged.
 extern DWORD g_bLogDeadSkill;
@@ -502,7 +501,7 @@ int Quest::CQuestManager::ResetScripts()
     LogPrintf(0x1000000, "Quest Script Data Reset Start");
     QuestScriptData_Reset();
     QuestScript_LoadFiles();
-    ScriptState_DoString(&g_pScriptState, "QUEST_LIST()");
+    g_QuestScriptState.DoString("QUEST_LIST()");
     int nCount = g_pQuestScriptData->m_ListB.m_nCount;
     for (int i = 0; i < nCount; ++i)
     {

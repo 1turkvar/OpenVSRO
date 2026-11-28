@@ -475,8 +475,9 @@ public:
     virtual int RegisterNPCInteractionBlock(DWORD dwArg1, DWORD dwArg2); // 166 0x4F03C0
     virtual int UnregisterNPCInteractionBlock(DWORD dwArg1, DWORD dwArg2); // 167 0x4F03E0
     virtual int IsInteractionAble(DWORD dwArg1);            // 168 0x4F0400
-    virtual BOOL ChattingByProxy(DWORD dwArg1);             // 169 0x4C48D0 sub_4C48D0
-    virtual BOOL ChattingByProxyArg(DWORD dwArg1, DWORD dwArg2); // 170 0x4C4940 sub_4C4940
+    // Slots 169 / 170: CGObjNPC's bodies (0x4C48D0 / 0x4C4940, folded; GObjNPC.cpp).
+    virtual BOOL ChattingByProxy(DWORD dwText);             // 169 0x4C48D0 sub_4C48D0
+    virtual BOOL ChattingByProxyArg(DWORD dwText, DWORD dwArgs); // 170 0x4C4940 sub_4C4940
     virtual BOOL SetCharacterState(DWORD dwArg1, DWORD dwArg2); // 171 0x4F0AD0
     virtual WORD ExpandInventory(DWORD dwArg1, DWORD dwArg2); // 173 0x4E1910
     virtual WORD ExpandInventory2(DWORD dwArg1);            // 174 0x4E19D0
@@ -651,7 +652,7 @@ public:
     // take no CGObjPC.
     // sub_430A20 (__cdecl): sends the size bytes of the buffer to the player's client in packets of
     // the opcode (slots 158 / 159), each filled up to 0x20 bytes below its capacity.
-    void SendBufferSplit(const GAME_DATA_BUFFER* pBuffer, WORD wOpcode); // 0x430A20
+    void SendBufferSplit(const CStreamBuffer* pBuffer, WORD wOpcode); // 0x430A20
     // sub_4959D0 (player in eax): the player is in a free battle team (+0x21EC 1 .. 5).
     BOOL IsInFreeBattleTeam();                              // 0x4959D0
     // sub_49A390 (player in esi, 11 arguments): CTimedJobManager::AddJob (sub_655BE0) on the

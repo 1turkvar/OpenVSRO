@@ -561,8 +561,7 @@ WORD COpenMarketAgent::PutoutItemOverTime(CGObjPC* pPC, GoodsList* pOut)
 
 BOOL COpenMarketAgent::OnServiceEnded(GoodsList* pOut, DWORD dwServiceRefID)
 {
-    const BYTE* pRef = GameReferenceData_FindObj(GetSingleton_CGameReferenceData(),
-                                                 dwServiceRefID);
+    const BYTE* pRef = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwServiceRefID);
     if (!pRef)
         return FALSE;
     CTimeSpan spanService(0, 0, 0, reinterpret_cast<const RefObjItem*>(pRef)->Params[1].Param);
