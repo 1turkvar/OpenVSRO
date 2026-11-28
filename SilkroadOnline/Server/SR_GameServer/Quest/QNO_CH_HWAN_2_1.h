@@ -2,6 +2,9 @@
 
 #include "SR_GameServer/Quest/BasicQuest.h"
 #include "SR_GameServer/Quest/QuestTemplates.h"
+#include "SR_GameServer/Quest/QHwan141.h"
+
+namespace Quest { class CGameServer; }
 
 // QNO_CH_HWAN_2_1.h: the quest QNO_EU_HWAN_1_6, a CBasicQuest with a vftable of its own.
 // Its own slots come with later chunks.
@@ -11,8 +14,23 @@ BASIC_QUEST_CLASS(CQNO_EU_HWAN_1_6)
 // The global object (0xD5BDC8; dynamic initializer sub_8FF9F0, template Q001).
 extern CQNO_EU_HWAN_1_6 g_QNO_EU_HWAN_1_6;
 
+// The quest QNO_EU_HWAN_1_5 (C133): QNO_CH_HWAN_1_5 after QNO_EU_HWAN_1_4_1 at NPC_EU_WITCH,
+// INS_QNO_EU_HWAN_1_5, ITEM_QNO_EU_HWAN_1_5_01 and the EU texts (the CH ghost and pay item
+// ITEM_QNO_CH_HWAN_1_5_02 kept).
 BASIC_QUEST_CLASS_BEGIN(CQNO_EU_HWAN_1_5)
+    // 22 (vf22 0x8FF280, group Q028): QuestScript::HwanItemTalk.
+    virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 24 (sub_8F7E70, folded): QuestScript::HwanKillMissions.
+    virtual int OnEvent04(IGObj* pPlayer, int nEvent, int nKind, IGObj* pMob); // 24
     virtual int OnEvent08(IGObj* pObj, int nEvent, int nKind, IGObj* pOther); // 29
+    // 32 (sub_9055D0, folded): QuestScript::CountDownInWorld (tick text).
+    virtual int OnEvent14(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 32
+    // 43 (sub_8E3FB0, folded): QuestScript::KeepEvent26Value.
+    virtual int OnEvent26(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 43
+    // 103 (vf103 0x8FF6F0, group Q029): QuestScript::CreateJobInstance without the job test.
+    virtual BOOL CreateInstance(IGObj* pPlayer);                            // 103
+    // 104 (sub_902360, folded): QuestScript::RaiseInstance.
+    virtual int EnterInstance(IGObj* pPlayer);                              // 104
 BASIC_QUEST_CLASS_END()
 
 // The global object (0xD5B850; dynamic initializer sub_8FEE50, template Q001).
@@ -52,7 +70,41 @@ BASIC_QUEST_CLASS_END()
 // The global object (0xD5C340; dynamic initializer sub_901940, template Q001).
 extern CQNO_CH_HWAN_2_1 g_QNO_CH_HWAN_2_1;
 
-BASIC_QUEST_CLASS(CQNO_EU_HWAN_1_4_1)
+// The event handlers of the quest scripts of QNO_EU_HWAN_1_4_1 (RTTI namespace QNO_EU_HWAN_1_4_1).
+namespace QNO_EU_HWAN_1_4_1
+{
+// QNO_EU_HWAN_1_4_1::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by chunk
+// 139: slot 1 0x8FC950).
+QUEST_EVENT_HANDLER(OnSetupQuest)
+// QNO_EU_HWAN_1_4_1::OnAbortQuest (new'd with 0x24 bytes by the setup, event 18; Provided by chunk
+// 139: slot 1 0x8FCB30, template Q097).
+QUEST_EVENT_HANDLER(OnAbortQuest)
+// QNO_EU_HWAN_1_4_1::OnPreUseItem (Provided by chunk 139: slot 1 0x8FC850, template Q096).
+QUEST_EVENT_HANDLER(OnPreUseItem)
+// 0xC82760: the quest game server of the handlers (g_pEventGameServer, copied by the setup).
+extern Quest::CGameServer* g_pQuestServer;
+}  // namespace QNO_EU_HWAN_1_4_1
+
+// The quest QNO_EU_HWAN_1_4_1 (C133): the slots 1 / 22 / 41 / 55 / 70 are the template
+// CQHwan141 (QHwan141.h), shared with QNO_CH_HWAN_1_4_1.
+class CQNO_EU_HWAN_1_4_1 : public CQHwan141<CQNO_EU_HWAN_1_4_1>
+{
+public:
+    explicit CQNO_EU_HWAN_1_4_1(const char* pszCodeName)
+        : CQHwan141<CQNO_EU_HWAN_1_4_1>(pszCodeName)
+    {
+    }
+
+    typedef QNO_EU_HWAN_1_4_1::OnSetupQuest CSetupHandler;
+    typedef QNO_EU_HWAN_1_4_1::OnAbortQuest CAbortHandler;
+    static Quest::CGameServer*& QuestServer()
+    {
+        return QNO_EU_HWAN_1_4_1::g_pQuestServer;
+    }
+
+    // The texts of the quest (sQHwan141Text; QNO_CH_HWAN_2_1.cpp).
+    static const sQHwan141Text s_Text;
+};
 
 // The global object (0xD5B2D8; dynamic initializer sub_8FCBF0, template Q001).
 extern CQNO_EU_HWAN_1_4_1 g_QNO_EU_HWAN_1_4_1;
@@ -66,6 +118,9 @@ QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC82768 the quest ID of QNO_EU_HWAN_1_5 (0 until a handler of the quest looks it up).
 // QNO_EU_HWAN_1_5::OnLeaveWorld (vftable 0xb3b6bc): slot 1 0x8FE610.
 QUEST_EVENT_HANDLER(OnLeaveWorld)
+// QNO_EU_HWAN_1_5::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by chunk
+// 139: slot 1 0x8FEB30).
+QUEST_EVENT_HANDLER(OnSetupQuest)
 }  // namespace QNO_EU_HWAN_1_5
 
 // The event handlers of the quest scripts of QNO_CH_HWAN_2_1 (RTTI namespace QNO_CH_HWAN_2_1).

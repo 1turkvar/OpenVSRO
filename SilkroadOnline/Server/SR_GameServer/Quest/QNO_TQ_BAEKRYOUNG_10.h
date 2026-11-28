@@ -16,7 +16,21 @@ BASIC_QUEST_CLASS(CQNO_TQ_BAEKRYOUNG_9)
 // The global object (0xD53A88; dynamic initializer sub_8E2C80, template Q001).
 extern CQNO_TQ_BAEKRYOUNG_9 g_QNO_TQ_BAEKRYOUNG_9;
 
-BASIC_QUEST_CLASS(CQNO_TQ_BAEKRYOUNG_10)
+// The quest QNO_TQ_BAEKRYOUNG_10 (C133): after QNO_TQ_BAEKRYOUNG_9 (level 88, party level 98) at
+// NPC_CH_GENARAL_SP; a dialog mission at NPC_CH_SINMU; an instance quest
+// (INS_QNO_TQ_BAEKRYEONG_10, 45 s).
+BASIC_QUEST_CLASS_BEGIN(CQNO_TQ_BAEKRYOUNG_10)
+    // 22 (vf22 0x8E4000): the talk.
+    virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 29 (sub_8FA980, folded): QuestScript::ResetDialogQuest without an item.
+    virtual int OnEvent08(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 29
+    // 43 (sub_8E3FB0, folded; this .obj): QuestScript::KeepEvent26Value.
+    virtual int OnEvent26(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 43
+    // 103 (vf103 0x8E4480, group Q044): QuestScript::CreateInstanceUnchecked (45 s).
+    virtual BOOL CreateInstance(IGObj* pPlayer);                            // 103
+    // 104 (sub_902360, folded): QuestScript::RaiseInstance.
+    virtual int EnterInstance(IGObj* pPlayer);                              // 104
+BASIC_QUEST_CLASS_END()
 
 // The global object (0xD54000; dynamic initializer sub_8E3BE0, template Q001).
 extern CQNO_TQ_BAEKRYOUNG_10 g_QNO_TQ_BAEKRYOUNG_10;
@@ -30,4 +44,7 @@ QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC82734 the quest ID of QNO_TQ_BAEKRYEOUNG_10 (0 until a handler of the quest looks it up).
 // QNO_TQ_BAEKRYEOUNG_10::OnLeaveWorld (vftable 0xb38f20): slot 1 0x8E33C0.
 QUEST_EVENT_HANDLER(OnLeaveWorld)
+// QNO_TQ_BAEKRYEOUNG_10::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by
+// chunk 138: slot 1 0x8E38F0).
+QUEST_EVENT_HANDLER(OnSetupQuest)
 }  // namespace QNO_TQ_BAEKRYEOUNG_10

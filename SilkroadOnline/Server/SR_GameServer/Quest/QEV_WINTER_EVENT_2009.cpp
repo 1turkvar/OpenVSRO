@@ -1,4 +1,5 @@
 #include "SR_GameServer/Quest/QEV_CH_EVENT_KISAENG_070919.h"
+#include "SR_GameServer/Quest/QEV_PANDORA_BOX_100LV.h"
 #include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009_Event.h"
 #include "SR_GameServer/Quest/QEV_CH_EVENT_KISAENG_081201.h"
 #include "SR_GameServer/Quest/BasicQuest.h"
@@ -22,6 +23,14 @@
 #include "SR_GameServer/QuestGameServer.h"
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
 #include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::InquireItem, sQuestMenuContext
+#include <strsafe.h>
+#include "SR_GameServer/EDA_ShowMsg.h"            // EDA_SpawnGObj
+#include "SR_GameServer/EventArg.h"               // CGameWorldMgr::SpawnMonster
+#include "SR_GameServer/GEventDaemon.h"           // CEventDaemonMgr::GenerateEventDaemon
+#include "SR_GameServer/GObjMob.h"                // GetSingleton_CEventDaemonMgr
+#include "SR_GameServer/GObjPCProvidedB.h"        // DateTime_GetCurrent
+#include "SR_GameServer/Object/GObjPC_MsgHandler_SpecialCommand.h"  // ED_Job
+#include "SR_ShardManager/PackedDateTime.h"       // PackedDateTime_GetLocal (game server copy 0x4F9320)
 
 // sub_871BF0
 sQuestRewardItem::sQuestRewardItem()
@@ -651,4 +660,264 @@ int CQEV_WINTER_EVENT_2009::OnEvent06(IGObj* pObj, int /*nEvent*/, int /*nKind*/
     pObj->ForceDropItem((DWORD)(DWORD_PTR)m_apszDropItem[0], (DWORD)m_nDropItemCount2,
                         pPlayer->GetGameID(), 0, 0, 0, 0, 0);
     return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CQEV_PANDORA_BOX_100LV (C133; QEV_PANDORA_BOX_100LV.h).
+
+namespace
+{
+const char* const s_pszPandoraBoxItem = "ITEM_ETC_E060517_MON_GENERATION_BOX";
+
+// vf22's (level, monster) pairs in the binary's order (generated from the pseudocode by
+// work\C133_tmp\C133b_pandora.py).
+struct sPandoraLevelMob
+{
+    int         nLevel;
+    const char* pszMob;
+};
+
+const sPandoraLevelMob s_aPandoraLevelMob[] =
+{
+    {  21, "MOB_EVE_STRONG_AM_CRAB_CLON" },
+    {  22, "MOB_EVE_STRONG_WC_DEVILBUG" },
+    {  23, "MOB_EVE_STRONG_AM_CRAB" },
+    {  24, "MOB_EVE_STRONG_AM_WOLF_CLON" },
+    {  25, "MOB_EVE_STRONG_WC_DEMONHORSE" },
+    {  26, "MOB_EVE_STRONG_AM_ARCHER_CLON" },
+    {  27, "MOB_EVE_STRONG_WC_EARTHGHOST" },
+    {  28, "MOB_EVE_STRONG_WC_EARTHGHOST_CLON" },
+    {  28, "MOB_EVE_STRONG_AM_SOLDIER" },
+    {  29, "MOB_EVE_STRONG_AM_PUNISHER_CLON" },
+    {  30, "MOB_EVE_STRONG_WC_HYEONGCHEON" },
+    {  31, "MOB_EVE_STRONG_CA_PERYTON_CLON" },
+    {  32, "MOB_EVE_STRONG_OA_SCORPION" },
+    {  33, "MOB_EVE_STRONG_CA_ONG_CLON" },
+    {  34, "MOB_EVE_STRONG_CA_ONG" },
+    {  35, "MOB_EVE_STRONG_OA_YEOWA_CLON" },
+    {  36, "MOB_EVE_STRONG_OA_BLACKROBBERARCHER" },
+    {  37, "MOB_EVE_STRONG_CA_MONKEY_CLON" },
+    {  38, "MOB_EVE_STRONG_OA_BLACKROBBER" },
+    {  39, "MOB_EVE_STRONG_CA_GOLEM_CLON" },
+    {  40, "MOB_EVE_STRONG_OA_REDSCORPION" },
+    {  41, "MOB_EVE_STRONG_OA_REDEYEGHOST" },
+    {  42, "MOB_EVE_STRONG_OA_REDEYEGHOST_CLON" },
+    {  43, "MOB_EVE_STRONG_KT_ONG_CLON2" },
+    {  44, "MOB_EVE_STRONG_KT_BUNWANG_CLON" },
+    {  45, "MOB_EVE_STRONG_KT_BUNWANG" },
+    {  46, "MOB_EVE_STRONG_KT_DESERTTRUNKZ_CLON" },
+    {  47, "MOB_EVE_STRONG_KT_WHITESPIDER_CLON" },
+    {  48, "MOB_EVE_STRONG_KT_WHITESPIDER" },
+    {  49, "MOB_EVE_STRONG_KT_MUJIGI" },
+    {  50, "MOB_EVE_STRONG_KT_MUJIGI_CLON" },
+    {  51, "MOB_EVE_STRONG_KK_ISHADE" },
+    {  52, "MOB_EVE_STRONG_KK_SPIDER_CLON" },
+    {  53, "MOB_EVE_STRONG_KK_SPIDER" },
+    {  54, "MOB_EVE_STRONG_KK_PENON_F" },
+    {  55, "MOB_EVE_STRONG_KK_PENON_W" },
+    {  56, "MOB_EVE_STRONG_KK_PLANAR" },
+    {  57, "MOB_EVE_STRONG_KK_PLANAR_CLON" },
+    {  58, "MOB_EVE_STRONG_KK_GWHITESPIDER" },
+    {  59, "MOB_EVE_STRONG_KK_YETI" },
+    {  60, "MOB_EVE_STRONG_KK_YETI_CLON" },
+    {  61, "MOB_EVE_STRONG_DH_BUGGHOST_CLON" },
+    {  62, "MOB_EVE_STRONG_DH_WORKEARTHGHOST_CLON" },
+    {  63, "MOB_EVE_STRONG_DH_BUGGHOST" },
+    {  64, "MOB_EVE_STRONG_DH_WORKEARTHGHOST" },
+    {  65, "MOB_EVE_STRONG_DH_SOLDIEREARTHGHOST_CLON" },
+    {  66, "MOB_EVE_STRONG_DH_SOLDIEREARTHGHOST" },
+    {  67, "MOB_EVE_STRONG_DH_BLINDMON_CLON" },
+    {  68, "MOB_EVE_STRONG_DH_BLINDMON" },
+    {  69, "MOB_EVE_STRONG_DH_YACHA_CLON" },
+    {  70, "MOB_EVE_STRONG_RM_FEATHERMASK_CLON" },
+    {  71, "MOB_EVE_STRONG_TK_BONESOLDIER_CLON" },
+    {  72, "MOB_EVE_STRONG_RM_ROCKY_CLON" },
+    {  73, "MOB_EVE_STRONG_RM_FEATHERMASK" },
+    {  74, "MOB_EVE_STRONG_TK_BONEHUNTER_CLON" },
+    {  75, "MOB_EVE_STRONG_RM_GOAT_CLON" },
+    {  76, "MOB_EVE_STRONG_TK_BONEHUNTER" },
+    {  77, "MOB_EVE_STRONG_TK_BONEMAGE_CLON" },
+    {  78, "MOB_EVE_STRONG_RM_WINGTRIBE_CLON" },
+    {  79, "MOB_EVE_STRONG_TK_BONEGENERAL_CLON" },
+    {  80, "MOB_EVE_STRONG_RM_WINGTRIBE" },
+    {  81, "MOB_EVE_STRONG_TQ_TOMBSOLDIER_CLON2" },
+    {  82, "MOB_EVE_STRONG_RM_ANTELOPE_CLON" },
+    {  83, "MOB_EVE_STRONG_TQ_QINSHITOMBSTONE_CLON" },
+    {  84, "MOB_EVE_STRONG_TQ_TOMBARCHER_CLON2" },
+    {  85, "MOB_EVE_STRONG_RM_WINGTRIBESPEAR_CLON" },
+    {  86, "MOB_EVE_STRONG_TQ_TOMBSTONEGHOST_CLON2" },
+    {  87, "MOB_EVE_STRONG_RM_WINGTRIBESPEAR" },
+    {  88, "MOB_EVE_STRONG_TQ_ROYALSOLDIER_CLON2" },
+    {  89, "MOB_EVE_STRONG_TQ_ROYALSOLDIER_CLON" },
+    {  90, "MOB_EVE_STRONG_TQ_TOMBBUGGHOST_CLON2" },
+    {  91, "MOB_EVE_STRONG_TQ_SNAKESLAVE_CLON2" },
+    {  92, "MOB_EVE_STRONG_TQ_SNAKEWOMAN_CLON2" },
+    {  93, "MOB_EVE_STRONG_TQ_SNAKESLAVE_CLON" },
+    {  94, "MOB_EVE_STRONG_TQ_SNAKEDEMON_CLON2" },
+    {  95, "MOB_EVE_STRONG_TQ_SNAKESLAVE" },
+    {  96, "MOB_EVE_STRONG_TQ_SNAKEDEMON_CLON" },
+    {  97, "MOB_EVE_STRONG_TQ_SNAKEMAN_CLON2" },
+    {  98, "MOB_EVE_STRONG_TQ_SNAKEMAN_CLON" },
+    {  99, "MOB_EVE_STRONG_TQ_SNAKEMAN" },
+    { 100, "MOB_EVE_STRONG_TQ_MANGNYANG" },
+    { 101, "MOB_EVE_STRONG_SD_WENEG" },
+    { 102, "MOB_EVE_STRONG_SD_KEISAS" },
+    { 103, "MOB_EVE_STRONG_SD_SAND_HYENA" },
+    { 104, "MOB_EVE_STRONG_SD_RERET" },
+    { 105, "MOB_EVE_STRONG_SD_MUMMY_RAGE" },
+    { 106, "MOB_EVE_STRONG_SD_TELBASTA" },
+    { 107, "MOB_EVE_STRONG_SD_EVILBUG" },
+    { 108, "MOB_EVE_STRONG_SD_BLOODKHEPRI" },
+    { 109, "MOB_EVE_STRONG_SD_AKERU" },
+    { 110, "MOB_EVE_STRONG_SD_SOPEDU" }
+};
+}  // namespace
+
+// vf21 (0x872DD0)
+int CQEV_PANDORA_BOX_100LV::SetupConfig()
+{
+    m_dwID = 10100;
+    m_nDropItemCount = 1;
+    m_apszDropItem[0] = s_pszPandoraBoxItem;
+    if (!RegisterAtItem(s_pszPandoraBoxItem))
+    {
+        BSAssertFail();
+        return 0;
+    }
+    m_nDaemonSerial = (int)GetTickCount();
+    SetupLevelMonsters();
+    return 1;
+}
+
+// vf22 (0x872E20): one std::string, a g_pGameReferenceData assert and a reference lookup per
+// pair (a missing code name is dereferenced as in the binary), then std::map::insert.
+// BUG(GS-3854): level 28 is listed twice; the map keeps MOB_EVE_STRONG_WC_EARTHGHOST_CLON and
+// drops MOB_EVE_STRONG_AM_SOLDIER.
+void CQEV_PANDORA_BOX_100LV::SetupLevelMonsters()
+{
+    for (size_t i = 0; i < sizeof(s_aPandoraLevelMob) / sizeof(s_aPandoraLevelMob[0]); ++i)
+    {
+        std::string strMob(s_aPandoraLevelMob[i].pszMob);
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(g_pGameReferenceData, strMob);
+        DWORD dwRefObjID = *(const DWORD*)(pRefObj + 0x08);
+        m_mapLevelMob.insert(std::map<int, DWORD>::value_type(s_aPandoraLevelMob[i].nLevel,
+                                                              dwRefObjID));
+    }
+}
+
+// vf23 (0x8758F0): the first entry of a level not below nLevel (110 at most; lower_bound, the
+// binary's inlined tree walk; none: BSAssertFail and its eax) and up to nine after it (any
+// level); with fewer than ten the list starts with copies of the last one, then the found
+// ones from the last to the first. *pbyCount and eax: the number written (10).
+int CQEV_PANDORA_BOX_100LV::GetLevelMonsters(int nLevel, DWORD* pdwRefObj, BYTE* pbyCount)
+{
+    *pbyCount = 0;
+    if (nLevel >= 110)
+        nLevel = 110;
+    std::map<int, DWORD>::iterator it = m_mapLevelMob.lower_bound(nLevel);
+    if (it == m_mapLevelMob.end())
+        return BSAssertFail();
+    DWORD adwFound[10];
+    memset(adwFound, 0, sizeof(adwFound));
+    int nFound = 0;
+    for (; it != m_mapLevelMob.end() && nFound < 10; ++it)
+        adwFound[nFound++] = it->second;
+    int nCount = 0;
+    if (nFound < 10 && 10 - nFound > 0)
+    {
+        for (int i = 0; i < 10 - nFound; ++i)
+            pdwRefObj[i] = adwFound[nFound - 1];
+        nCount = 10 - nFound;
+    }
+    for (int i = nFound - 1; i >= 0; --i)
+        pdwRefObj[nCount++] = adwFound[i];
+    *pbyCount = (BYTE)nCount;
+    return nCount;
+}
+
+// sub_875A20 (place in ecx, player pushed). The place's WORD +0A is not set by the binary (0
+// here).
+IGObj* CQEV_PANDORA_BOX_100LV::SpawnPandoraBox(GOBJ_ENTRY_POINT* pPos, IGObj* pPlayer)
+{
+    float fUnit = (float)((double)rand() / 32767.0);
+    float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
+    GOBJ_PLACE place;
+    QuestScript::ClearPlace(&place);
+    place.wRegionID = pPos->wRegionID;
+    place.x = pPos->vPos.x;
+    place.y = pPos->vPos.y;
+    place.z = pPos->vPos.z;
+    const BYTE* pRefObj;
+    {
+        std::string strMob("MOB_EVENT_PANDORA");
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        pRefObj = GameReferenceData_FindObjByCodeName(g_pGameReferenceData, strMob);
+    }
+    if (!pRefObj)
+        return NULL;
+    CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
+    GOBJ_POSITION pos;
+    DWORD dwWorld = *(const DWORD*)pPlayer->GetWorldID(&pos);
+    IGObj* pBox = (IGObj*)pWorldMgr->SpawnMonster(&place, dwWorld, 0, pRefObj, 0, 0, fAngle,
+                                                  20.0f, 0, 0, 0, 0.0f, 1);
+    if (pBox)
+        pBox->SetBodyMode(2, 255, 0.0f, 0);
+    return pBox;
+}
+
+// vf24 (0x875BB0; from the asm): the box spawned at pPos (sub_875A20; none: 0); a job
+// "E060517_PANDORA_BOX_LV100_<serial>" (+20 1, the local packed time, 5, 240 s) with one
+// EDA_SpawnGObj at the box's position (the region of pPos; kind 0, 4, mode 1, the list mode,
+// 7, 100, 1, the box) and the ten monsters of the player's level (slot 23). A refused job is
+// destroyed and the box removed (life state 3); 0, else 1. The CDateTime::GetCurrent result
+// is not used. A failed operator new is used as the binary does (NULL dereferenced).
+int CQEV_PANDORA_BOX_100LV::OnUseBox(IGObj* pPlayer, GOBJ_ENTRY_POINT* pPos)
+{
+    GS_DATETIME now;
+    DateTime_GetCurrent(&now);
+    DWORD dwPackedTime = 0;
+    PackedDateTime_GetLocal(&dwPackedTime);
+    IGObj* pBox = SpawnPandoraBox(pPos, pPlayer);
+    if (!pBox)
+        return 0;
+    ED_Job* pJob = new ED_Job;
+    char szName[200];
+    StringCchPrintfA(szName, 200, "E060517_PANDORA_BOX_LV100_%d", m_nDaemonSerial++);
+    pJob->m_strName.assign(szName, strlen(szName));
+    pJob->m_by20 = 1;
+    pJob->m_dw24 = dwPackedTime;
+    pJob->m_dw28 = 5;
+    pJob->m_dw2C = 240;
+    EDA_SpawnGObj* pSpawn = new EDA_SpawnGObj;
+    pSpawn->m_nType = 0;
+    GOBJ_ENTRY_POINT boxPos;
+    pBox->GetPosInfo(&boxPos);
+    pSpawn->m_Pos.wRegion = pPos->wRegionID;
+    pSpawn->m_Pos.x = boxPos.vPos.x;
+    pSpawn->m_Pos.y = boxPos.vPos.y;
+    pSpawn->m_dw278 = (DWORD)(DWORD_PTR)pBox;
+    pSpawn->m_Pos.z = boxPos.vPos.z;
+    pSpawn->m_byKind = 0;
+    pSpawn->m_by19 = 4;
+    pSpawn->m_dwMode = 1;
+    pSpawn->m_by20 = 1;
+    pSpawn->m_byPosMode = 1;
+    pSpawn->m_by26C = 7;
+    pSpawn->m_w26E = 100;
+    pSpawn->m_dw270 = 1;
+    GetLevelMonsters(pPlayer->GetLevel(), pSpawn->m_adwRefObj, &pSpawn->m_byCount);
+    pJob->m_vecAction.push_back(pSpawn);
+    GetSingleton_CEventDaemonMgr();     // the binary asserts 0xD6A9AC only
+    GOBJ_POSITION pos;
+    DWORD dwPlace = *(const DWORD*)pBox->GetWorldID(&pos);
+    if (!CEventDaemonMgr::GenerateEventDaemon(pJob, dwPlace))
+    {
+        delete pJob;
+        pBox->SetLifeState(3, 255, 0.0f);
+        return 0;
+    }
+    return 1;
 }

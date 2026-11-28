@@ -42,12 +42,15 @@ public:
 
     // 21: pure; the set-up of the derived event (ID, counts, ratios, items).
     virtual int SetupConfig() = 0;                                          // 21
-    // 22 (nullsub_1 0x66B100, ret).
-    virtual void Slot22()
+    // 22 (nullsub_1 0x66B100, ret): the level -> monster table of the derived event (C133:
+    // CQEV_PANDORA_BOX_100LV's slot 21 calls it; the name from its override).
+    virtual void SetupLevelMonsters()
     {
     }
-    // 23 (nullsub_7 0x934DA0, ret 0xC): eax is not set; 0 here.
-    virtual int Slot23(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3)
+    // 23 (nullsub_7 0x934DA0, ret 0xC): the monsters of a level (C133: the arguments from
+    // CQEV_PANDORA_BOX_100LV's slot 24, which fills an EDA_SpawnGObj's list and count); eax is
+    // not set; 0 here.
+    virtual int GetLevelMonsters(int nLevel, DWORD* pdwRefObj, BYTE* pbyCount)
     {
         return 0;
     }

@@ -16,6 +16,8 @@
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
 #include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::HwanItemTalk, HwanKillMissions
 
+#include "SR_GameServer/Quest/QHwan141.inl"
+
 // QNO_EU_HWAN_1_1.cpp: the quest objects of this .obj.
 
 // sub_8FABE0 (the dynamic initializer; template Q001): CBasicQuest::ctor with "QNO_EU_HWAN_1_2", then
@@ -182,3 +184,142 @@ int CQNO_CH_HWAN_1_5::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, I
 {
     return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
 }
+
+// ---------------------------------------------------------------------------------------------
+// CQNO_EU_HWAN_1_1's slots (C133): CQNO_CH_HWAN_1_1 with the EU texts (diffed).
+
+// vf55 (0x8FA190). The stores in the binary's order; without the instance world 0 before the
+// handler and the mission.
+int CQNO_EU_HWAN_1_1::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 95;
+    m_pCondition->m_nMinLevel = 95;
+    m_pCondition->m_byTimerKind = 1;
+    m_pCondition->m_dwFlags |= 0x100;
+    m_pCondition->m_byCountry = 1;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 1;
+    m_pNPCList->m_apszNPC[0] = "NPC_EU_GENERAL";
+    m_by56C = 1;
+    const RefGameWorld* pWorld;
+    {
+        std::string strWorld("INS_QNO_EU_HWAN_1_1");
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        pWorld = ((CReferenceData*)g_pGameReferenceData)->FindGameWorldByCodeName(strWorld);
+    }
+    if (!pWorld)
+        return 0;
+    m_570.wValue = (WORD)pWorld->ID;
+    m_570.wSet = 1;
+    g_pGlobalEventHandlers->AddBeforeHandler(17, new QNO_EU_HWAN_1_1::OnSetupQuest,
+                                             &m_HandlerLinks);
+    QNO_EU_HWAN_1_1::g_InstanceWorld.wGameWorldID = (WORD)pWorld->ID;
+    QNO_EU_HWAN_1_1::g_InstanceWorld.wRegionID = 1;
+    m_vecNPC2.push_back(std::string("NPC_EU_GENERAL"));
+    m_dw484 = 1;
+    sQuestMission2* pKill = new sQuestMission2;
+    pKill->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pKill->m_dw04 = m_dwID;
+    pKill->m_dw09 = QUEST_MISSION_KILL_MONSTER;
+    pKill->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_EU_HWAN_1_1";
+    pKill->m_nMonsterCount = 1;
+    pKill->m_adwMonster[0] = (DWORD)(DWORD_PTR)"MOB_QT_EU_SOLDIER_01_1";
+    pKill->m_dw109 = 1;
+    pKill->m_ab10D[0] = 1;
+    pKill->m_dw149 = 1;
+    pKill->m_by08 = 0;
+    m_vecMission.push_back(pKill);
+    m_dwTalkMenuTitle = (DWORD)(DWORD_PTR)"SN_NPC_EU_GENERAL_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_EU_HWAN_1_1_01";
+    m_pszTalkAccept = "SN_TALK_QNO_EU_HWAN_1_1_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_EU_HWAN_1_1_03";
+    m_pszTalkCannot = "SN_TALK_QNO_EU_HWAN_1_1_04";
+    m_pszTalkReward = "SN_TALK_QNO_EU_HWAN_1_1_07";
+    m_pszChatComplete = "SN_TALK_QNO_EU_HWAN_1_1_09";
+    return LoadReward(m_dwID, 0) != 0;
+}
+
+// vf22 (0x8FA490, group Q088).
+int CQNO_EU_HWAN_1_1::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
+{
+    return QuestScript::HwanItemTalk(this, pNPC, nKind, pPlayer, NULL, 0,
+                                     "SN_TALK_QNO_EU_HWAN_1_1_05");
+}
+
+// vf103 (0x8FA850, group Q026): 12 minutes.
+BOOL CQNO_EU_HWAN_1_1::CreateInstance(IGObj* pPlayer)
+{
+    // BUG(GS-3870): the "no job" text of QNO_CH_HWAN_1_1, not this quest's.
+    return QuestScript::CreateJobInstance(this, pPlayer, 720000, "SN_TALK_QNO_CH_HWAN_1_1_10");
+}
+
+// sub_902360 (slot 104, folded; QNO_CH_HWAN_2_1.cpp).
+int CQNO_EU_HWAN_1_1::EnterInstance(IGObj* pPlayer)
+{
+    return QuestScript::RaiseInstance(this, pPlayer);
+}
+
+// sub_8FA980 (slot 29, folded; this .obj).
+int CQNO_EU_HWAN_1_1::OnEvent08(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::ResetDialogQuest(this, pPlayer, NULL);
+}
+
+// vf32 (0x8FAA00; event 14): sub_9055D0's body (the empty tick text byte_AE07FC) without the 5 s
+// tick.
+int CQNO_EU_HWAN_1_1::OnEvent14(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::CountDownInWorld(this, pPlayer, "", FALSE);
+}
+
+// sub_908350 (slot 42, folded; QNO_EU_HWAN_2_1.cpp).
+int CQNO_EU_HWAN_1_1::OnEvent30(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::ResendInstanceTime(this, pPlayer);
+}
+
+// sub_8E3FB0 (slot 43, folded; QNO_TQ_BAEKRYOUNG_10.cpp).
+int CQNO_EU_HWAN_1_1::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CQNO_CH_HWAN_1_4_1 (C133): the template CQHwan141 (QHwan141.inl) with these texts.
+
+// 0xC82750: the quest game server of the handlers (copied by the setup).
+Quest::CGameServer* QNO_CH_HWAN_1_4_1::g_pQuestServer = NULL;
+
+const sQHwan141Text CQNO_CH_HWAN_1_4_1::s_Text =
+{
+    "QNO_CH_HWAN_1_4",
+    "NPC_CH_GENARAL_SW",
+    "NPC_CH_SHAMAN",
+    "SN_CON_QNO_CH_HWAN_1_4_1",
+    "SN_NPC_CH_GENARAL_SW_QS",
+    "SN_NPC_CH_SHAMAN_QS",
+    {
+        NULL,
+        "SN_TALK_QNO_CH_HWAN_1_4_1_01",
+        "SN_TALK_QNO_CH_HWAN_1_4_1_02",
+        "SN_TALK_QNO_CH_HWAN_1_4_1_03",
+        "SN_TALK_QNO_CH_HWAN_1_4_1_04",
+        "SN_TALK_QNO_CH_HWAN_1_4_1_05",
+        "SN_TALK_QNO_CH_HWAN_1_4_1_06",
+        "SN_TALK_QNO_CH_HWAN_1_4_1_07",
+        "SN_TALK_QNO_CH_HWAN_1_4_1_08",
+        "SN_TALK_QNO_CH_HWAN_1_4_1_09",
+        "SN_TALK_QNO_CH_HWAN_1_4_1_10",
+        "SN_TALK_QNO_CH_HWAN_1_4_1_11",
+        "SN_TALK_QNO_CH_HWAN_1_4_1_12",
+        "SN_TALK_QNO_CH_HWAN_1_4_1_13",
+        "SN_TALK_QNO_CH_HWAN_1_4_1_14"
+    },
+    "SN_TALK_QNO_EU_EASTEU_14_1_10",
+    "ITEM_QNO_CH_HWAN_1_4_10",
+    FALSE
+};

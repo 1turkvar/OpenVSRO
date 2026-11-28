@@ -1777,8 +1777,10 @@ inline int ResendInstanceTime(CBasicQuest* pQuest, IGObj* pPlayer)
 //
 // sub_9055D0 (C132; slot 32 of CQNO_CH_HWAN_1_5 / 2_5 and CQNO_EU_HWAN_1_5, folded, in
 // QNO_EU_HWAN_2_1.cpp by address) is the same with pszTick: the seconds left 0, 10 or 5 after
-// the count send it (the binary's text is byte_AE07FC, the empty string).
-inline int CountDownInWorld(CBasicQuest* pQuest, IGObj* pPlayer, const char* pszTick = NULL)
+// the count send it (the binary's text is byte_AE07FC, the empty string). C133: CQNO_EU_HWAN_1_1's
+// own vf32 (0x8FAA00) sends it at 0 and 10 only (bTick5 FALSE).
+inline int CountDownInWorld(CBasicQuest* pQuest, IGObj* pPlayer, const char* pszTick = NULL,
+                            BOOL bTick5 = TRUE)
 {
     sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
     if (!pData)
@@ -1798,7 +1800,7 @@ inline int CountDownInWorld(CBasicQuest* pQuest, IGObj* pPlayer, const char* psz
     {
         BYTE byLeft = byTime - 1;
         pData->m_byRemainTime = byLeft;
-        if (pszTick && (!byLeft || byLeft == 10 || byLeft == 5))
+        if (pszTick && (!byLeft || byLeft == 10 || (bTick5 && byLeft == 5)))
             pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszTick, 1, 0);
         nResult = pPlayer->SaveQuestNow(pQuest->m_dwID);
     }
