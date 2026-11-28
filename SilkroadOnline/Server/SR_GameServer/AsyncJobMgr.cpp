@@ -5,7 +5,8 @@
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GObjChar.h"
 
-CChunkAllocatorST<AJStateChanger> g_AJStateChangerPool;
+// Named "AJStateChanger" (the SetName clone 0x406B80 of the initializer sub_406850).
+CChunkAllocatorST<AJStateChanger> g_AJStateChangerPool(NULL, 0, 500, "AJStateChanger");
 
 // ---------------------------------------------------------------------------------------------
 // CAsyncJobMgr

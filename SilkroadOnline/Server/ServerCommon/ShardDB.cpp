@@ -163,7 +163,15 @@ void CShardDB::Disconnect()
 // original order (record class, slot, bMT, bDescribe; the comment is the original instance).
 // The results are not checked, as in the original.
 
-typedef BOOL (CTableKeeper::*PFN_REGISTER_TABLE)(BOOL bMT, BOOL bDescribe);
+// CTableKeeper::RegisterTable takes the sample record by value (a default argument), so the
+// tables hold this two-argument call of each instance.
+typedef BOOL (*PFN_REGISTER_TABLE)(CTableKeeper& keeper, BOOL bMT, BOOL bDescribe);
+
+template <class T, unsigned int nIndex>
+static BOOL ShardDB_RegisterTable(CTableKeeper& keeper, BOOL bMT, BOOL bDescribe)
+{
+    return keeper.RegisterTable<T, nIndex>(bMT, bDescribe);
+}
 
 struct SHARD_TABLE_DEF
 {
@@ -173,7 +181,7 @@ struct SHARD_TABLE_DEF
 };
 
 #define SHARD_TABLE(record_class, slot, mt, describe) \
-    { &CTableKeeper::RegisterTable<record_class, slot>, mt, describe }
+    { &ShardDB_RegisterTable<record_class, slot>, mt, describe }
 
 // RegisterRefTables, always first.
 static const SHARD_TABLE_DEF s_aRefClimate[] =
@@ -434,7 +442,7 @@ template <int nCount>
 static void ShardDB_RegisterTables(CTableKeeper& keeper, const SHARD_TABLE_DEF (&aTable)[nCount])
 {
     for (int i = 0; i < nCount; ++i)
-        (keeper.*aTable[i].pfnRegister)(aTable[i].bMT, aTable[i].bDescribe);
+        aTable[i].pfnRegister(keeper, aTable[i].bMT, aTable[i].bDescribe);
 }
 
 BOOL CShardDB::RegisterRefTables()

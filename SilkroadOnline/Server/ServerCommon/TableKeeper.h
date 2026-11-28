@@ -33,9 +33,13 @@ public:
     // the columns are described on the keeper's session for bDescribe == 1 only. A slot out of
     // range or already taken asserts and fails; a failed open shows "DBTable Registering
     // Failed: <table>", deletes the table and fails. The original takes a sample T by value as
-    // well (only to pick the instance; it is destroyed again).
+    // well: the caller constructs it in the argument slot (the default argument here), the
+    // callee destroys it (ret 0x28 for a 32-byte record). The body is inside a catch(...): an
+    // exception shows "DBTable Registering Failed: <table> (exception catched... maybe code's
+    // table define differ with DB's one)" with the sample's table name and fails (a table
+    // already made leaks, as in the original).
     template <class T, unsigned int nIndex>
-    BOOL RegisterTable(BOOL bMT, BOOL bDescribe);
+    BOOL RegisterTable(BOOL bMT, BOOL bDescribe, T sample = T());
 
     // 0x61ac50: one RefTableEntry per registered slot of vecEntries (resized to the slot count,
     // empty slots NULL), filled with SelectAll on connection 0. The first table that cannot be
@@ -86,31 +90,42 @@ inline const char* TableKeeper_GetTableName(CDBTable* pTable)
 void RefTableVector_DeleteAll(CReferenceData* pData);
 
 template <class T, unsigned int nIndex>
-BOOL CTableKeeper::RegisterTable(BOOL bMT, BOOL bDescribe)
+BOOL CTableKeeper::RegisterTable(BOOL bMT, BOOL bDescribe, T sample)
 {
-    if (m_vecTables.empty() || m_vecTables.size() <= nIndex || m_vecTables[nIndex] != NULL)
+    try
     {
-        BSAssertFail();
-        return FALSE;
+        if (m_vecTables.empty() || m_vecTables.size() <= nIndex || m_vecTables[nIndex] != NULL)
+        {
+            BSAssertFail();
+            return FALSE;
+        }
+        if (!m_pSession)
+            BSAssertFail();
+
+        CDBTable* pTable = new CDBTable;
+        CDBSessionMgr* pSession = (bDescribe == 1) ? m_pSession : NULL;
+        _record_allocator* pAllocator;
+        if (bMT == 1)
+            pAllocator = new CCustomAllocator<T, CChunkAllocatorMT<T> >(pTable, &T::s_TableInfo);
+        else
+            pAllocator = new CCustomAllocator<T, CChunkAllocatorST<T> >(pTable, &T::s_TableInfo);
+
+        if (!pTable->Open(&T::s_TableInfo, pSession, pAllocator))
+        {
+            BSMessageBoxPrintf("DBTable Registering Failed: %s",
+                               T::s_TableInfo.m_strTable.c_str());
+            if (pTable)
+                delete pTable;
+            return FALSE;
+        }
+        m_vecTables[nIndex] = pTable;
+        return TRUE;
     }
-    if (!m_pSession)
-        BSAssertFail();
-
-    CDBTable* pTable = new CDBTable;
-    CDBSessionMgr* pSession = (bDescribe == 1) ? m_pSession : NULL;
-    _record_allocator* pAllocator;
-    if (bMT == 1)
-        pAllocator = new CCustomAllocator<T, CChunkAllocatorMT<T> >(pTable, &T::s_TableInfo);
-    else
-        pAllocator = new CCustomAllocator<T, CChunkAllocatorST<T> >(pTable, &T::s_TableInfo);
-
-    if (!pTable->Open(&T::s_TableInfo, pSession, pAllocator))
+    catch (...)
     {
-        BSMessageBoxPrintf("DBTable Registering Failed: %s", T::s_TableInfo.m_strTable.c_str());
-        if (pTable)
-            delete pTable;
-        return FALSE;
+        // The sample's GetTableName (slot 2, called directly).
+        BSMessageBoxPrintf("DBTable Registering Failed: %s (exception catched... maybe code's "
+                           "table define differ with DB's one)", sample.GetTableName());
     }
-    m_vecTables[nIndex] = pTable;
-    return TRUE;
+    return FALSE;
 }

@@ -265,7 +265,10 @@ int CTimedJob::Slot09()
             if (pTable)
                 pTable->FreeRecord(pRecord);                            // sub_972210
             else
-                LogPrintf(0x2000000, "TimedJob ");
+                LogPrintf(0x2000000,
+                    "TimedJob \xb0\xb4\xc3\xbc \xbb\xe8\xc1\xa6\xc7\xcf\xb7\xc1 \xc7\xcf\xb4\xc2\xb5\xa5 "
+                    "m_pData\xb4\xc2 NULL \xc0\xcc \xbe\xc6\xb4\xcf\xc1\xf6\xb8\xb8 OwnerTable\xc0\xbb "
+                    "\xc3\xa3\xc0\xbb \xbc\xf6 \xbe\xf8\xb4\xd9!");
         }
         m_pRecord = NULL;
     }

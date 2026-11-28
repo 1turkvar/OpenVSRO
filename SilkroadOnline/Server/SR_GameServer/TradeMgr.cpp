@@ -769,7 +769,10 @@ WORD CTradeMgr::CloseTradeSession(DWORD dwObjectID, DWORD dwTradeID, WORD wError
         if (wError == 1)
             BSAssertFail();
         wResult = 0x182A;
-        LogPrintf(0x1000000, "CloseTradeSession() ");
+        LogPrintf(0x1000000,
+                  "CloseTradeSession() \xc8\xa3\xc3\xe2\x89\xe7\xb4\xc2\xb5\xa5 \xc0\xcc\xb9\xcc \xb5"
+                  "\xc7\xb5\xc9\xb8\xb1 \xbc\xf6 \xbe\xf8\xb4\xc2 \xbb\xf3\xc5\xc2\xb6\xf3\xbc\xad \xb5"
+                  "\xd1\xb4\xd9 \xb2\xf7\xb4\xc2\xb4\xd9");
         // The trade ID is cleared first, so the disconnect does not close the trade again.
         for (int i = 0; i < 2; ++i)
         {

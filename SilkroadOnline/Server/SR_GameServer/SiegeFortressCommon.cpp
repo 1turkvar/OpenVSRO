@@ -1033,8 +1033,21 @@ BOOL AQ_Siege::InsertCollectForgedItemToInventory()
         int nMin;
         pRef->GetDurabilityRange(nMin, nData);
     }
-    // The binary tests &pPC->m_Inventory for NULL here; its other branch ("..., ObjDBID : %d,
-    // RefItemID : %d, FortressID : %d") cannot be reached.
+    // 0x61CFFD: the binary tests &pPC->m_Inventory for NULL (never true). Its branch passes
+    // the 64-bit ID as two arguments (BUG(GS-4120): RefItemID prints the high half of the ID,
+    // FortressID the item ID).
+    if (!&pPC->m_Inventory)
+    {
+        BSAssertFail();
+        DWORD dwFortressID = m_dwFortressID;
+        if (!pForge->m_pRecord)
+            BSAssertFail();
+        LogPrintf(0x2000001,
+                  "Failed to InsertCollectForgedItemToInventory, ObjDBID : %d, RefItemID : %d, "
+                  "FortressID : %d",
+                  pPC->GetID64(), pForge->GetRecord()->ItemRefID, dwFortressID);
+        return 0;
+    }
     BYTE bySlot = m_byOut4;
     if (!pForge->m_pRecord)
         BSAssertFail();

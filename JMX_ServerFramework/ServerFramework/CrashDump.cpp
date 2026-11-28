@@ -57,19 +57,16 @@ struct CRASHDUMP_REQUEST
 
 static const char s_szExceptionLog[] = "ExceptionHandlerInfo.log";
 
-static void CopyLogged(char* pszDst, const char* pszSrc, int nStep)
-{
-    if (StringCchCopyA(pszDst, MAX_PATH, pszSrc))
-        LogFile_AppendTimestampedLine(s_szExceptionLog, "Cannot make string - szDumpPath, (%d)",
-                                      nStep);
-}
+// Each step logs a literal text of its own ("... szDumpPath, (0)" .. "(10)" in every original).
+#define CopyLogged(pszDst, pszSrc, nStep)                                                     \
+    if (StringCchCopyA(pszDst, MAX_PATH, pszSrc))                                             \
+        LogFile_AppendTimestampedLine(s_szExceptionLog,                                       \
+                                      "Cannot make string - szDumpPath, (" #nStep ")")
 
-static void CatLogged(char* pszDst, const char* pszSrc, int nStep)
-{
-    if (StringCchCatA(pszDst, MAX_PATH, pszSrc))
-        LogFile_AppendTimestampedLine(s_szExceptionLog, "Cannot make string - szDumpPath, (%d)",
-                                      nStep);
-}
+#define CatLogged(pszDst, pszSrc, nStep)                                                      \
+    if (StringCchCatA(pszDst, MAX_PATH, pszSrc))                                              \
+        LogFile_AppendTimestampedLine(s_szExceptionLog,                                       \
+                                      "Cannot make string - szDumpPath, (" #nStep ")")
 
 // BUG(SRVFW-001): the error text is written only when the .txt could NOT be opened, through the
 // FILE* of the failed open (the variable that held the request before).

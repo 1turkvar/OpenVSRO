@@ -12,7 +12,7 @@ class CMsg;
 class CGObjPC;
 
 // The flea market manager (0xCCECC8, a static object of FleaMarket.cpp; g_pFMarketManager
-// 0xD6A954): the stalls are pool objects (CChunkAllocatorST, 500 per block, "Unknown"), the map
+// 0xD6A954): the stalls are pool objects (CChunkAllocatorST, 500 per block, "FleaMarket"), the map
 // finds them by the object ID of their owner.
 class CFMarketManager : public CGameSingletonT<CFMarketManager, &g_pFMarketManager>
 {

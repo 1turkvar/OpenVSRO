@@ -38,12 +38,23 @@ BOOL CTableKeeper::LoadAllTables(RefTableVector& vecEntries)
     {
         if (!m_vecTables[i])
             continue;
-        RefTableEntry* pEntry = new RefTableEntry;
-        pEntry->m_pTable = m_vecTables.at(i);
-        vecEntries.at(i) = pEntry;
-        if (!m_vecTables.at(i)->SelectAll(0, &vecEntries.at(i)->m_listRows))
+        // 0x82912c: each table's load is inside a catch(...) of its own (0x8291e3): the
+        // exception text names the table, then the function fails like a failed read.
+        try
         {
-            BSMessageBoxPrintf("DBTable Loading Failed: %s",
+            RefTableEntry* pEntry = new RefTableEntry;
+            pEntry->m_pTable = m_vecTables.at(i);
+            vecEntries.at(i) = pEntry;
+            if (!m_vecTables.at(i)->SelectAll(0, &vecEntries.at(i)->m_listRows))
+            {
+                BSMessageBoxPrintf("DBTable Loading Failed: %s",
+                                   TableKeeper_GetTableName(m_vecTables.at(i)));
+                return FALSE;
+            }
+        }
+        catch (...)
+        {
+            BSMessageBoxPrintf("DBTable Loading Failed: %s(exception catched)",
                                TableKeeper_GetTableName(m_vecTables.at(i)));
             return FALSE;
         }

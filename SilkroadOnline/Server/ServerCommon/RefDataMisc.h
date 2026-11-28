@@ -210,7 +210,8 @@ public:
     // (asserted) for any other (al).
     BYTE GetStatusKind() const;
 
-    DWORD            m_dw04;                     // +4   not initialised
+    DWORD            m_dw04;                     // +4   the stream tag (UIU1 .. BCS1), set by the
+                                                 //      constructor of each stream class
     std::string      m_strName;                  // +8
     int              m_nTarget;                  // +24  TARGET_*, not initialised
 };
@@ -226,18 +227,32 @@ public:
 
 class UIU : public UsedObjectUnLimit
 {
+public:
+    // 0x654ca0
+    UIU()
+    {
+        m_dw04 = 'UIU1';
+    }
 };
 
 class USU : public UsedObjectUnLimit
 {
+public:
+    // 0x654e40
+    USU()
+    {
+        m_dw04 = 'USU1';
+    }
 };
 
 // "[NAME,VALUE]" (0x655790): m_nTarget = TARGET_P.
 class PSU : public UsedObjectUnLimit
 {
 public:
+    // 0x654f10
     PSU()
     {
+        m_dw04 = 'PSU1';
     }
 
     virtual BOOL Parse(const std::string& strData, int* pnPos);
@@ -261,20 +276,44 @@ C_ASSERT(sizeof(UsedObjectLimit) == 0x30);
 
 class UIL : public UsedObjectLimit
 {
+public:
+    // 0x654fe0
+    UIL()
+    {
+        m_dw04 = 'UIL1';
+    }
 };
 
 class USL : public UsedObjectLimit
 {
+public:
+    // 0x655180
+    USL()
+    {
+        m_dw04 = 'USL1';
+    }
 };
 
 class UQL : public UsedObjectLimit
 {
+public:
+    // 0x655250
+    UQL()
+    {
+        m_dw04 = 'UQL1';
+    }
 };
 
 // "[NAME,A|P,VALUE]" (0x655ac0).
 class BUFF_ITEM : public sDataStream
 {
 public:
+    // 0x655320
+    BUFF_ITEM()
+    {
+        m_dw04 = 'BFI1';
+    }
+
     virtual BOOL Parse(const std::string& strData, int* pnPos);
 
     int              m_nValue;                   // +28
@@ -286,6 +325,12 @@ C_ASSERT(sizeof(BUFF_ITEM) == 0x2C);
 class BUF_CHARACTER_STATUS : public sDataStream
 {
 public:
+    // 0x6553f0
+    BUF_CHARACTER_STATUS()
+    {
+        m_dw04 = 'BCS1';
+    }
+
     virtual BOOL Parse(const std::string& strData, int* pnPos);
 
     int              m_nValue;                   // +28

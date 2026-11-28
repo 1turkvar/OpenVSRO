@@ -2,6 +2,14 @@
 
 #include <strsafe.h>
 
+// The 2011 servers break through the DebugBreak import (CMassiveMsg::Read of AgentServer,
+// GlobalManager, SR_ShardManager 0x6846a0).
+#ifdef JMX_FRAMEWORK_2011
+#define MASSIVE_ASSERT_BREAK() DebugBreak()
+#else
+#define MASSIVE_ASSERT_BREAK() __debugbreak()
+#endif
+
 IBSNet* g_pBSNet = NULL;
 
 namespace ServerFramework
@@ -127,7 +135,11 @@ void CMassiveMsg::Read(void* pDst, int nLen)
     if (pCur->m_wWritePos == pCur->m_wReadPos)
     {
         ++m_nCurrentReadMsg;
-        BS_ASSERT_DIALOG((size_t)m_nCurrentReadMsg < m_MsgList.size());
+        // The original file name and line (0x9561BE).
+        if (!((size_t)m_nCurrentReadMsg < m_MsgList.size())
+            && !BSAssertDialog(89, "D:\\WORK2005\\Source\\Common\\Framework\\MassiveMsg.cpp",
+                               "(size_t)m_nCurrentReadMsg < m_MsgList.size()"))
+            MASSIVE_ASSERT_BREAK();
         m_pCurMsg = m_MsgList[m_nCurrentReadMsg];
         m_pCurMsg->ReadBytes(pDst, (WORD)nLen);
         return;
@@ -136,7 +148,11 @@ void CMassiveMsg::Read(void* pDst, int nLen)
     WORD wFirst = pCur->GetUnreadSize();
     pCur->ReadBytes(pDst, wFirst);
     ++m_nCurrentReadMsg;
-    BS_ASSERT_DIALOG((size_t)m_nCurrentReadMsg < m_MsgList.size());
+    // 0x956247: line 99.
+    if (!((size_t)m_nCurrentReadMsg < m_MsgList.size())
+        && !BSAssertDialog(99, "D:\\WORK2005\\Source\\Common\\Framework\\MassiveMsg.cpp",
+                           "(size_t)m_nCurrentReadMsg < m_MsgList.size()"))
+        MASSIVE_ASSERT_BREAK();
     m_pCurMsg = m_MsgList[m_nCurrentReadMsg];
     m_pCurMsg->ReadBytes((BYTE*)pDst + wFirst, (WORD)(nLen - wFirst));
 }

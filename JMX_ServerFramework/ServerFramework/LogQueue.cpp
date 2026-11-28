@@ -93,7 +93,12 @@ void LogQueue_PostToIOCP(CMsg* pMsg)
 
 void __cdecl CServerApp::LogMsgPoolEntry(DWORD dwOpcode, DWORD dwCount)
 {
+#ifdef JMX_FRAMEWORK_2011
+    // Upper-case hex in the 2011 framework (Agent, Global, SM, GS 0x935720).
+    LogPrintf(0x2000001, "[MsgID: 0x%X >> Count: %d]", dwOpcode, dwCount);
+#else
     LogPrintf(0x2000001, "[MsgID: 0x%x >> Count: %d]", dwOpcode, dwCount);
+#endif
 }
 
 int __cdecl Console_WriteLogLine(DWORD dwFlags, const char* pszText)

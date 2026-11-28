@@ -31,7 +31,9 @@
 // ---------------------------------------------------------------------------------------------
 // CFMarketManager
 
+// The pool is named "FleaMarket" (0x474650, its SetName clone 0x475130).
 CFMarketManager::CFMarketManager()
+    : m_Pool(NULL, 0, 500, "FleaMarket")
 {
     static const char* const s_apszSuffix[] =
     {

@@ -1271,12 +1271,12 @@ BOOL __stdcall AddMagicOptions(const RefObjItem* pRefItem, CInstanceItem* pItem,
 {
     if (!pRefItem)
     {
-        LogPrintf(0x2000000, "_AddMagicOptions() pRefItem is Null Pointer Error");
+        LogPrintf(0x2000000, "_AddMagicOptions() pRefItem is Null Pointer Error!");
         BSAssertFail();
     }
     if (!pItem)
     {
-        LogPrintf(0x2000000, "_AddMagicOptions() pItem is Null Pointer Error");
+        LogPrintf(0x2000000, "_AddMagicOptions() pItem is Null Pointer Error!");
         BSAssertFail();
     }
     DBRecord_SetColumn(pItem, CInstanceItem::s_TableInfo, pItem->MagParamNum, (BYTE)0, 5);
@@ -1483,7 +1483,7 @@ void ItemVariance_SetDurability(const RefObjItem* pRef, CInstanceItem* pItem,
     {
         NetEngineLog(0x2000001, "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d",
                      (double)dwMin, (double)dwMax,
-                     "D:\WORK2005\Source\SilkroadOnline\Server\ServerCommon\RefItemDrop.cpp",
+                     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\ServerCommon\\RefItemDrop.cpp",
                      3592);
         dwValue = (DWORD)(__int64)fMin;
     }

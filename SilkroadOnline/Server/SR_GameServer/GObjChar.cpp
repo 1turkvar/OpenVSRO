@@ -259,7 +259,9 @@ void CGObjChar::Update(float fElapsed)
     {
         WORD wRegionID;
         GetRegionID(&wRegionID);
-        LogPrintf(0x2000001, "[%s:%d-%f-%f-%f] update ", GetCharName(), wRegionID,
+        LogPrintf(0x2000001,
+                  "[%s:%d-%f-%f-%f] update \xc7\xcf\xb4\xd9\xb0\xa1 \xb8\xc0\xb0\xa1\xb9\xf6\xb7\xc8"
+                  "\xbe\xee!!", GetCharName(), wRegionID,
                   (double)GetPlace().x, (double)GetPlace().y,
                   (double)GetPlace().z);
         if (IsMonster() == 1)
@@ -1291,7 +1293,11 @@ void CGObjChar::UpdateStates()
     }
     catch (...)
     {
-        LogPrintf(0x2000001, "[%s:%d]", GetCharName(), m_AbnormalStatus.m_dwMask);
+        LogPrintf(0x2000001,
+                  "[%s:%d]\xbb\xf3\xc5\xc2\xc0\xcc\xbb\xf3 update\xc7\xcf\xb4\xd9\xb0\xa1 \xb8\xc0\xb0"
+                  "\xa1\xbc\xad(\xbe\xc6\xb8\xb6\xb5\xb5 m_pOwner\xb0\xa1 invalid\xb0\xda\xc1\xf6) \xb0"
+                  "\xad\xc1\xa6 logout\xbd\xc3\xc5\xb2\xb4\xd9!",
+                  GetCharName(), m_AbnormalStatus.m_dwMask);
         if (IsMonster() == 1)
             SetLifeState(3, 0xFF, 0.0f);
         else if (IsPC() == 1)

@@ -18,7 +18,11 @@ static const char s_szDatabaseCpp[] =
     "D:\\WORK2005\\Source\\JMX_Library\\BSLib\\DB\\Database.cpp";
 #define DB_ASSERT_LINE_STRING_SIZE  1571
 #define DB_ASSERT_LINE_OFFSET       1587
+// The January 2011 tree breaks through the DebugBreak import (GlobalManager / SR_ShardManager /
+// SR_GameServer DescribeColumns); the older one with an int 3.
+#define DB_ASSERT_BREAK()           DebugBreak()
 #else
+#define DB_ASSERT_BREAK()           __debugbreak()
 static const char s_szDatabaseCpp[] = "D:\\WORK2005\\JMX_Library\\BSLib\\DB\\Database.cpp";
 #define DB_ASSERT_LINE_STRING_SIZE  1524
 #define DB_ASSERT_LINE_OFFSET       1540
@@ -1762,7 +1766,7 @@ int CDBTable::DescribeColumns()
                                             "[TblName:%s, ColName:%s]",
                                             m_pInfo->m_strTable.c_str(), szColumn))
                         {
-                            __debugbreak();
+                            DB_ASSERT_BREAK();
                         }
                     }
                     pCol->nSize = nBufferLength;
@@ -1789,7 +1793,7 @@ int CDBTable::DescribeColumns()
                                             "\xc6\xd0\xc7\xdf\xb4\xd9!\n",
                                             m_pInfo->m_strTable.c_str(), szColumn))
                         {
-                            __debugbreak();
+                            DB_ASSERT_BREAK();
                         }
                     }
                     nPrevSize = DB_ColumnTypeSize(pCol->nType);

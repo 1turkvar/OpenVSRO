@@ -493,7 +493,7 @@ void PC_TRIJOB_BLOCK::AddContribution(int nOffset)
         NetEngineLog(0x2000001,
                      "CLAMP() ==> min(%.3f) exceeded max(%.3f) value), File: %s, Line: %d",
                      (double)nSum, 2000000000.0,
-                     "D:\WORK2005\Source\SilkroadOnline\Server\SR_GameServer\TrijobMgr.cpp",
+                     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\TrijobMgr.cpp",
                      306);
         // BUG(GS-2510): the sum takes the place of the old value and the offset is added again
         // below (stored truncated to 32 bits); a negative offset that leaves a positive sum is
