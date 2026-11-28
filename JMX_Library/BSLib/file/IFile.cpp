@@ -149,6 +149,16 @@ int IFile::Open(const std::string& strPath, DWORD dwSize, DWORD dwContext)
     return 0;
 }
 
+void IFile::SetMode(int nMode)
+{
+    m_nMode = nMode;
+}
+
+void IFile::SetFileHandle(DWORD dwHandle)
+{
+    m_dwHandle = dwHandle;
+}
+
 void* IFile::GetMemory()
 {
     return NULL;

@@ -83,14 +83,14 @@ There are no other credentials or keys in these sources; the billing server's ad
 | `GlobalManagerSvcFwd.h` | the job functions the service manager calls |
 | `GlobalManagerSlave.h/.cpp` | the slave task |
 | `IPCountryTable.h/.cpp` | IP to country table from the RIR files |
-| `CASChat.h/.cpp` | CAS chat manager (only constructed; the rest of it is dead code) |
+| `CASChat.h/.cpp` | CAS chat manager (only constructed; the sessions and their senders are dead code in the binary, ported because /OPT:NOREF keeps them) |
 | `Billing\` | `IBillingMgr`, `CDummyBillingMgr`, `CBaseBillingMgr`, `CStandardBillingMgr`, IOCP and worker threads |
 
 ## Notable bugs of the original
 
-GM-001 .. GM-027 (`docs\original-bugs`), among them: the shard status job divides by a shard
+GM-001 .. GM-029 (`docs\original-bugs`), among them: the shard status job divides by a shard
 user limit of 0 (GM-010), security data leaks on failed queries (GM-012, GM-026), the punishment timer steps on an erased iterator
 (GM-015), the billing heartbeat timeout neither closes nor reconnects (GM-017), the RIR files never
 load because the summary type does not fit (GM-020), a failed silk history poll repeats on every
-loop pass (GM-025), and the 0x620C billing message leaks for unknown shards (GM-027). The default
+loop pass (GM-025), and the 0x620C billing message leaks for unknown shards (GM-027); in the dead CAS chat code the chats of a session are closed by index (GM-028) and the user notices leak (GM-029). The default
 description of the OTP check is spelled "MOTPPunishmenDescription" in the original and kept.

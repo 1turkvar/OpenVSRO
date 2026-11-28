@@ -221,14 +221,10 @@ public:
     // Dirty bits of the update groups (inlined helpers of BuildUpdate).
     BOOL IsDirty(int nGroup) const;                     // 0x476880
     void ClearDirty(int nGroup);                        // 0x4768b0
-    void ClearAllDirty()                                // Obj_ClearFields8_C (0x4768a0)
-    {
-        m_qwDirty = 0;
-    }
-    void SetOwner(CDBTable* pOwner)                     // Obj::SetField_0x10 (0x476860)
-    {
-        m_pOwner = pOwner;
-    }
+    // Obj_ClearFields8_C (0x4768a0) / Obj::SetField_0x10 (0x476860), in Database.cpp: the
+    // GlobalManager keeps both although nothing calls them (/OPT:NOREF).
+    void ClearAllDirty();
+    void SetOwner(CDBTable* pOwner);
     CDBTable* GetOwner() const                          // Obj::GetField_0x10_13 (0x476870)
     {
         return m_pOwner;
@@ -485,6 +481,12 @@ public:
 #endif
     // DBConnMap53BA0C_RemoveAndDelete (0x476da0).
     static void DestroySession(CDBSessionMgr* pSession);
+    // GatewayServer 0x476e20 / 0x476e50 / 0x476e90 (nothing calls them; the NOREF servers keep
+    // them with their SQLSetConnectOption / SQLEndTran imports): manual commit on, commit / roll
+    // back and auto-commit again. TRUE when the ODBC calls succeeded, FALSE without connection.
+    static BOOL BeginTrans(CDBSessionMgr* pSession, int nConn);
+    static BOOL CommitTrans(CDBSessionMgr* pSession, int nConn);
+    static BOOL Rollback(CDBSessionMgr* pSession, int nConn);
     // DBConnMap_DestroyAll (0x476bf0): closes and deletes every pool, then frees g_hDBEnv.
     static void DestroyAllSessions();
 

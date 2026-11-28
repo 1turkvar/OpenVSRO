@@ -131,15 +131,15 @@ static std::list<T*>* ReadDataList(CMassiveMsg* pMsg)
 {
     std::list<T*>* pList = new std::list<T*>;
     BYTE bFlag;
-    pMsg->Read(&bFlag, 1);
-    pMsg->Read(&bFlag, 1);
+    *pMsg >> bFlag;
+    *pMsg >> bFlag;
     if (bFlag == 1)
     {
         do
         {
             T* pRec = (T*)operator new(sizeof(T));
-            pMsg->Read(pRec, sizeof(T));
-            pMsg->Read(&bFlag, 1);
+            *pMsg >> *pRec;
+            *pMsg >> bFlag;
             pList->push_back(pRec);
         } while (bFlag == 1);
     }

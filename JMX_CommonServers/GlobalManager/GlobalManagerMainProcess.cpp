@@ -466,14 +466,14 @@ void CGlobalManagerMainProcess::OnMsg_6200(CMsg* pMsg, DWORD dwRelayID, DWORD, C
 void CGlobalManagerMainProcess::OnMsg_6202(CMsg*, DWORD dwRelayID, DWORD, CMassiveMsg* pMassive)
 {
     WORD wCount;
-    pMassive->Read(&wCount, 2);
+    *pMassive >> wCount;
     CMassiveMsg* pReply = CMassiveMsg::Alloc(MASSIVE_MODE_WRITE);
     pReply->SetOpcode(GM_MSG_USER_LOGOUT_ACK);
     pReply->Write(&wCount, 2);
     if (wCount == 1)
     {
         DWORD dwJID;
-        pMassive->Read(&dwJID, 4);
+        *pMassive >> dwJID;
         pReply->Write(&dwJID, 4);
         CMsg* pBilling = NewMsg(GM_MSG_USER_LOGOUT_REQ);
         WriteByte(pBilling, 1);
@@ -496,7 +496,7 @@ void CGlobalManagerMainProcess::OnMsg_6202(CMsg*, DWORD dwRelayID, DWORD, CMassi
             for (int i = wPart; i > 0; --i)
             {
                 DWORD dwJID;
-                pMassive->Read(&dwJID, 4);
+                *pMassive >> dwJID;
                 pReply->Write(&dwJID, 4);
                 pBilling->WriteBytes(&dwJID, 4);
                 DWORD dwIP;
@@ -520,8 +520,8 @@ void CGlobalManagerMainProcess::OnMsg_620C(CMsg*, DWORD dwRelayID, DWORD, CMassi
     CMsg* pBilling = NewMsg(GM_MSG_SHARD_USERS_REQ);
     WORD wShardID;
     WORD wCount;
-    pMassive->Read(&wShardID, 2);
-    pMassive->Read(&wCount, 2);
+    *pMassive >> wShardID;
+    *pMassive >> wCount;
     LogPrintf(0x2000001, "shard id(%d) count(%d)", wShardID, wCount);
     std::map<WORD, CERT_SHARD*>::iterator itShard = g_mapCertShard.find(wShardID);
     CERT_SHARD* pShard = itShard != g_mapCertShard.end() ? itShard->second : NULL;
@@ -539,13 +539,13 @@ void CGlobalManagerMainProcess::OnMsg_620C(CMsg*, DWORD dwRelayID, DWORD, CMassi
         {
             BYTE abyMAC[6] = { 0 };
             sContentUser user;
-            pMassive->Read(&user.dwIP, 4);
-            pMassive->Read(&user.dwJID, 4);
+            *pMassive >> user.dwIP;
+            *pMassive >> user.dwJID;
             ReadMassiveString(pMassive, &user.strID);
-            pMassive->Read(&user.wAgentBodyID, 2);
-            pMassive->Read(abyMAC, 6);
+            *pMassive >> user.wAgentBodyID;
+            *pMassive >> abyMAC;
             WORD wPlayTime;
-            pMassive->Read(&wPlayTime, 2);
+            *pMassive >> wPlayTime;
             user.PlayTime.dwTime = CDateTime::GetCurrent().GetTime();
             user.wShardID = wShardID;
             user.PlayTime.wPlayTime = wPlayTime;

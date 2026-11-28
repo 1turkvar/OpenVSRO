@@ -106,6 +106,13 @@ public:
     int SendMsg(CMsg* pMsg);
     int SendFile(IFile* pFile, BOOL bSeek);
 
+    // Obj::GetField_0x13C / SetField_0x13C / GetField_0x130 / GetField_0x14C (AgentServer
+    // 0x463880, 0x4841d0, 0x463890, 0x484290; unreferenced, kept by /OPT:NOREF).
+    CSession* GetSession();
+    void SetSession(CSession* pSession);
+    DWORD GetCloseState();
+    LONG GetPendingSends();
+
     // send functions (+0x230)
     int SendQueued(CMsg* pMsg);
     int SendQueuedWithLimit(CMsg* pMsg);

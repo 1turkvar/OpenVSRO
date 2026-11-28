@@ -41,6 +41,19 @@ public:
     CRITICAL_SECTION m_cs;      // +36
 };
 
+// Semaphore (MFC's CSemaphore). Nothing in the six NOREF servers creates one: only its
+// Unlock(LONG, LPLONG) is in the exes (GatewayServer 0x47d540, kept by /OPT:NOREF); without a
+// constructor its vtable is never emitted.
+class CSemaphoreBS : public CSynchObject
+{
+public:
+    virtual BOOL Unlock()
+    {
+        return Unlock(1, NULL);
+    }
+    virtual BOOL Unlock(LONG lCount, LPLONG lpPrevCount = NULL);
+};
+
 // Scoped lock, inlined everywhere in the originals.
 class CSingleLockBS
 {

@@ -1,5 +1,11 @@
 #include "SynchObject.h"
 
+// GatewayServer 0x47d540 (no reference in the originals; the first function of the object).
+BOOL CSemaphoreBS::Unlock(LONG lCount, LPLONG lpPrevCount)
+{
+    return ReleaseSemaphore(m_hObject, lCount, lpPrevCount);
+}
+
 CSynchObject::CSynchObject()
 {
     m_hObject = NULL;

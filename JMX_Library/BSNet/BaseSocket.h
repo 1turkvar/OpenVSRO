@@ -125,19 +125,12 @@ struct SOCK_OVERLAPPED : public BS_OVERLAPPED
     // IOBuffer_Consume: a receive block gains nBytes, a send block drops its first nBytes.
     void Consume(int nBytes);
 
-    // Buffer8K_GetWritePtr.
-    BYTE* GetWritePtr(int* pnFree)
-    {
-        *pnFree = SOCK_IO_BUFFER_SIZE - nUsed;
-        return pBuffer + nUsed;
-    }
-
-    // Obj_GetPair52_56.
-    BYTE* GetBuffer(int* pnUsed)
-    {
-        *pnUsed = nUsed;
-        return pBuffer;
-    }
+    // Buffer8K_GetWritePtr / Obj_GetPair52_56 (BaseSocket.cpp; nothing calls them, the NOREF
+    // servers keep them).
+    BYTE* GetWritePtr(int* pnFree);
+    BYTE* GetBuffer(int* pnUsed);
+    // Obj::GetField_0x34 (AgentServer 0x4634f0, BaseSocket.cpp)
+    BYTE* GetBufferPtr();
 
     // Obj_DiffField38_3C.
     int GetUnread() const
@@ -205,6 +198,9 @@ public:
 
     // getsockname_wrap: the local address of the socket (zeroed first).
     sockaddr_in* GetLocalAddr(sockaddr_in* pAddr);
+
+    // Obj::GetField_0x4C (AgentServer 0x463840; unreferenced, kept by /OPT:NOREF)
+    int GetKind();
 
 public:
     SOCKET              m_hSocket;      // +4

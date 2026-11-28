@@ -32,6 +32,21 @@ enum
 // CBaseSocket::m_nRole (0 accepted, 1 connected).
 struct NETENGINE_SOCKET_CONFIG
 {
+    // Struct9Dw_Init_43EE10 / Struct9Dw_Init_43EE40 (GatewayServer; nothing calls them, the
+    // BSNET_INIT_PARAM constructor has them inlined).
+    NETENGINE_SOCKET_CONFIG()
+    {
+        dw0 = 1;
+        dw4 = 1;
+        dw8[0] = 0;
+        dw8[1] = 0;
+        dw8[2] = 1;
+        dw8[3] = 1;
+        dwSessionParam = 0;
+        dwSendMode = 1;
+        nSendQueueLimit = -1;
+    }
+
     DWORD   dw0;                // +0   1
     DWORD   dw4;                // +4   1: the original calls an empty hook on connect/accept
     DWORD   dw8[4];             // +8   0, 0, 1, 1
@@ -59,19 +74,6 @@ struct BSNET_INIT_PARAM
         nRecvFileType = -1;
         pfnLog = NULL;
         pfnDumpMsgPool = BSNET_INIT_PARAM::DefaultDumpMsgPool;
-        for (int i = 0; i < 2; ++i)
-        {
-            NETENGINE_SOCKET_CONFIG& c = aSocket[i];
-            c.dw0 = 1;
-            c.dw4 = 1;
-            c.dw8[0] = 0;
-            c.dw8[1] = 0;
-            c.dw8[2] = 1;
-            c.dw8[3] = 1;
-            c.nSendQueueLimit = -1;
-            c.dwSessionParam = 0;
-            c.dwSendMode = 1;
-        }
 #ifdef JMX_FRAMEWORK_2011
         // AgentServer 0x430f40
         memset(szMsgPoolName, 0, sizeof(szMsgPoolName));

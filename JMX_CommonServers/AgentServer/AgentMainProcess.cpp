@@ -742,7 +742,7 @@ void CAgentMainProcess::OnMsg_A204(CMsg* pMsg, DWORD, DWORD dwContext, CMassiveM
 void CAgentMainProcess::OnMsg_A202(CMsg*, DWORD, DWORD, CMassiveMsg* pMassive)
 {
     WORD w;
-    pMassive->Read(&w, 2);
+    *pMassive >> w;
 }
 
 // 0xA205 (nullsub_14): the game server's answer to 0x6205, ignored.

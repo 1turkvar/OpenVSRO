@@ -329,6 +329,34 @@ void CDatabase::DestroySession(CDBSessionMgr* pSession)
         delete pSession;
 }
 
+BOOL CDatabase::BeginTrans(CDBSessionMgr* pSession, int nConn)
+{
+    SQLHDBC hDbc = CDBSessionMgr::GetConnection(pSession, nConn);
+    if (!hDbc)
+        return FALSE;
+    return SQL_SUCCEEDED(SQLSetConnectOption(hDbc, SQL_AUTOCOMMIT, SQL_AUTOCOMMIT_OFF));
+}
+
+BOOL CDatabase::CommitTrans(CDBSessionMgr* pSession, int nConn)
+{
+    SQLHDBC hDbc = CDBSessionMgr::GetConnection(pSession, nConn);
+    if (!hDbc)
+        return FALSE;
+    if (!SQL_SUCCEEDED(SQLEndTran(SQL_HANDLE_DBC, hDbc, SQL_COMMIT)))
+        return FALSE;
+    return SQL_SUCCEEDED(SQLSetConnectOption(hDbc, SQL_AUTOCOMMIT, SQL_AUTOCOMMIT_ON));
+}
+
+BOOL CDatabase::Rollback(CDBSessionMgr* pSession, int nConn)
+{
+    SQLHDBC hDbc = CDBSessionMgr::GetConnection(pSession, nConn);
+    if (!hDbc)
+        return FALSE;
+    if (!SQL_SUCCEEDED(SQLEndTran(SQL_HANDLE_DBC, hDbc, SQL_ROLLBACK)))
+        return FALSE;
+    return SQL_SUCCEEDED(SQLSetConnectOption(hDbc, SQL_AUTOCOMMIT, SQL_AUTOCOMMIT_ON));
+}
+
 void CDatabase::DestroyAllSessions()
 {
 #ifdef JMX_FRAMEWORK_2011_01
@@ -797,9 +825,19 @@ static unsigned __int64 DirtyBit(int nGroup)
     return (unsigned __int64)1 << nShift;
 }
 
+void CDBRecord::SetOwner(CDBTable* pOwner)
+{
+    m_pOwner = pOwner;
+}
+
 BOOL CDBRecord::IsDirty(int nGroup) const
 {
     return (m_qwDirty & DirtyBit(nGroup)) != 0;
+}
+
+void CDBRecord::ClearAllDirty()
+{
+    m_qwDirty = 0;
 }
 
 void CDBRecord::ClearDirty(int nGroup)

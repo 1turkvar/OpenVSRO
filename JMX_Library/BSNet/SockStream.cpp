@@ -72,6 +72,16 @@ CSockStream::CSockStream()
     m_nKind = SOCK_KIND_STREAM;
 }
 
+CSession* CSockStream::GetSession()
+{
+    return m_pSession;
+}
+
+DWORD CSockStream::GetCloseState()
+{
+    return m_dwCloseState;
+}
+
 CSockStream::~CSockStream()
 {
     Close();
@@ -431,7 +441,7 @@ int CSockStream::EncodeOutgoingPacket(CMsg** ppMsg)
                          "\xB0\xC5\xB3\xC4? \xC0\xCC\xB7\xB1\xB0\xC7 \xBE\xCF\xC8\xA3\xC8\xAD "
                          "\xC7\xCF\xC1\xF6 \xB8\xBB\xB6\xF5\xB8\xBB\xBE\xDF! [msgid: 0x%x]",
                          (*ppMsg)->GetOpcode());
-            *(*ppMsg)->m_pSize &= MSG_SIZE_MASK;
+            (*ppMsg)->ClearEncryptFlag();
             return nResult;
         }
 
@@ -459,7 +469,7 @@ int CSockStream::EncodeOutgoingPacket(CMsg** ppMsg)
                      "\xBE\xCF\xC8\xA3\xC8\xAD \xC7\xCF\xB6\xF3\xB1\xB8 \xB1\xD7\xB7\xAF"
                      "\xB4\xC2 \xB0\xC5\xB3\xC4 \xB4\xEB\xC3\xBC! [msgid: 0x%x]",
                      (*ppMsg)->GetOpcode());
-        *(*ppMsg)->m_pSize &= MSG_SIZE_MASK;
+        (*ppMsg)->ClearEncryptFlag();
     }
     return nResult;
 }
@@ -492,13 +502,13 @@ int CSockStream::DecodeRecvPacket(WORD* pwSize)
 
     if (m_nRole == SOCK_ROLE_ACCEPTED)
     {
-        BYTE bCount = *m_pRecvMsg->m_pCount;
+        BYTE bCount = m_pRecvMsg->GetCountByte();
         if (bCount != Security_NextCountByte(&m_Security))
             return SOCK_ERR_BAD_COUNT;
 
         BYTE* pData = m_pRecvMsg->PtrAt(0);
-        BYTE bCrc = *m_pRecvMsg->m_pCrc;
-        *m_pRecvMsg->m_pCrc = 0;
+        BYTE bCrc = m_pRecvMsg->GetCrcByte();
+        m_pRecvMsg->SetCrcByte(0);
         WORD wLen = (WORD)((*m_pRecvMsg->m_pSize & MSG_SIZE_MASK) + MSG_HEADER_SIZE);
         if (bCrc != Security_ComputeCrcByte(pData, &m_Security.Crc, wLen))
             return SOCK_ERR_BAD_CRC;
@@ -506,9 +516,9 @@ int CSockStream::DecodeRecvPacket(WORD* pwSize)
     }
 
     // Packets to the client carry no count/CRC.
-    if (*m_pRecvMsg->m_pCount)
+    if (m_pRecvMsg->GetCountByte())
         return SOCK_ERR_BAD_COUNT;
-    if (*m_pRecvMsg->m_pCrc)
+    if (m_pRecvMsg->GetCrcByte())
         return SOCK_ERR_BAD_CRC;
     return 0;
 }
@@ -789,7 +799,7 @@ int CSockStream::PostRecv()
     }
     else
     {
-        int nRest = o.nUsed - o.nRead;
+        int nRest = o.GetUnread();
         memmove(o.pBuffer, o.pBuffer + o.nRead, nRest);
         o.nUsed = nRest;
     }
@@ -853,7 +863,7 @@ int CSockStream::ProcessRecvData(LPOVERLAPPED, DWORD dwBytes)
                 }
                 else
                 {
-                    int nAvail = o.nUsed - o.nRead;
+                    int nAvail = o.GetUnread();
                     if (nNeed > nAvail)
                         nCopy = nAvail;
                     memcpy(pDst, o.pBuffer + o.nRead, nCopy);
@@ -889,7 +899,7 @@ int CSockStream::ProcessRecvData(LPOVERLAPPED, DWORD dwBytes)
             m_nRecvMsgOffset = 0;
         }
 
-        if (o.nUsed - o.nRead < MSG_HEADER_SIZE)
+        if (o.GetUnread() < MSG_HEADER_SIZE)
             return PostRecv();
 
         // Next packet: its header first.
@@ -903,7 +913,7 @@ int CSockStream::ProcessRecvData(LPOVERLAPPED, DWORD dwBytes)
         }
         else
         {
-            int nAvail = o.nUsed - o.nRead;
+            int nAvail = o.GetUnread();
             if (nAvail < MSG_HEADER_SIZE)
                 nCopy = nAvail;
             memcpy(pDst, o.pBuffer + o.nRead, nCopy);
@@ -1137,6 +1147,16 @@ void CSockStream::ClearCloseStateLocked()
 }
 
 // Session_SetProactorLocked
+void CSockStream::SetSession(CSession* pSession)
+{
+    m_pSession = pSession;
+}
+
+LONG CSockStream::GetPendingSends()
+{
+    return m_nPendingSends;
+}
+
 void CSockStream::SetTask(CTask* pTask)
 {
     CSingleLockBS lock(&m_cs, TRUE);

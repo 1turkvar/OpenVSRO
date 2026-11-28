@@ -72,6 +72,10 @@ public:
     DWORD GetRemainingSize(DWORD* pdwPos);
 
     DWORD GetFileHandle() const { return m_dwHandle; }
+    // Obj::SetField_0x4 / Obj::SetField_0xC (AgentServer 0x479060 / 0x479080; unreferenced,
+    // kept by /OPT:NOREF)
+    void SetMode(int nMode);
+    void SetFileHandle(DWORD dwHandle);
     DWORD GetSize() const { return m_dwSize; }
     int GetMode() const { return m_nMode; }
     const std::string& GetPath() const { return m_strPath; }

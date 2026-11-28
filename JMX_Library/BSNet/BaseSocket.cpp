@@ -28,6 +28,26 @@ void SOCK_OVERLAPPED::Consume(int nBytes)
     }
 }
 
+// Buffer8K_GetWritePtr (GatewayServer 0x46d7b0): free space and write position.
+BYTE* SOCK_OVERLAPPED::GetWritePtr(int* pnFree)
+{
+    *pnFree = SOCK_IO_BUFFER_SIZE - nUsed;
+    return pBuffer + nUsed;
+}
+
+// Obj_GetPair52_56 (GatewayServer 0x46d7d0): used bytes and the buffer.
+BYTE* SOCK_OVERLAPPED::GetBuffer(int* pnUsed)
+{
+    *pnUsed = nUsed;
+    return pBuffer;
+}
+
+// Obj::GetField_0x34 (AgentServer 0x4634f0): the I/O buffer.
+BYTE* SOCK_OVERLAPPED::GetBufferPtr()
+{
+    return pBuffer;
+}
+
 CBaseSocket::CBaseSocket()
 {
     m_hSocket = INVALID_SOCKET;
@@ -42,6 +62,11 @@ CBaseSocket::~CBaseSocket()
 }
 
 // nullsub_991
+int CBaseSocket::GetKind()
+{
+    return m_nKind;
+}
+
 void CBaseSocket::OnIdle()
 {
 }

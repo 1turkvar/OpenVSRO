@@ -456,6 +456,13 @@ bool CServerApp::InitMonitorCounters()
     return true;
 }
 
+void ThreadAffinity_InitDefault(THREAD_AFFINITY* pAffinity)
+{
+    pAffinity->bRandom = FALSE;
+    pAffinity->nMinCPU = -1;
+    pAffinity->nMaxCPU = -1;
+}
+
 bool CServerApp::Shutdown()
 {
     DWORD dwStart = GetTickCount();

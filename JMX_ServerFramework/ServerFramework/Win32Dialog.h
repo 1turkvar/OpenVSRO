@@ -37,6 +37,12 @@ public:
     virtual LRESULT ComboResetContent(int nID);                            // 16
     virtual LRESULT ComboGetCurSel(int nID);                               // 17
 
+    // 0x46cf70: DialogBoxParamA with the template m_dwParam of the module m_hInstance.
+    INT_PTR DoModal();
+    // 0x46cfe0 / 0x46d030: CreateDialogParamA (owner: the parent, else the desktop).
+    bool Create(HINSTANCE hInstance, WORD wTemplateID, CWindowBase* pParent);
+    bool Create(HINSTANCE hInstance, WORD wTemplateID, HWND hParent);
+
     // EndDialog_wrap (0x46d0a0)
     BOOL EndDialogWith(INT_PTR nResult);
 

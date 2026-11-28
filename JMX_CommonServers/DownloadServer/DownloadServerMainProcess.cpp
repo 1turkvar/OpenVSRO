@@ -79,7 +79,7 @@ void CDownloadServerMainProcess::OnFileFailed(DWORD)
 void CDownloadServerMainProcess::OnMsg_A306(CMsg*, DWORD, DWORD, CMassiveMsg* pMassive)
 {
     BYTE b;
-    pMassive->Read(&b, 1);
+    *pMassive >> b;
     if (b == 2)
     {
         LogPrintf(0x2000000, "cannot retrieve module version data from divisionmanager");
@@ -87,21 +87,21 @@ void CDownloadServerMainProcess::OnMsg_A306(CMsg*, DWORD, DWORD, CMassiveMsg* pM
     }
     ModuleVersionList* pModules = new ModuleVersionList;
     ModuleVersionFileList* pFiles = new ModuleVersionFileList;
-    pMassive->Read(&b, 1);
+    *pMassive >> b;
     while (b)
     {
         MODULE_VERSION* pVersion = (MODULE_VERSION*)operator new(sizeof(MODULE_VERSION));
-        pMassive->Read(pVersion, sizeof(MODULE_VERSION));
-        pMassive->Read(&b, 1);
+        *pMassive >> *pVersion;
+        *pMassive >> b;
         pModules->push_back(pVersion);
     }
-    pMassive->Read(&b, 1);
+    *pMassive >> b;
     while (b)
     {
         MODULE_VERSION_FILE* pFile =
             (MODULE_VERSION_FILE*)operator new(sizeof(MODULE_VERSION_FILE));
-        pMassive->Read(pFile, sizeof(MODULE_VERSION_FILE));
-        pMassive->Read(&b, 1);
+        *pMassive >> *pFile;
+        *pMassive >> b;
         pFiles->push_back(pFile);
     }
     ModuleVersion_FreeAllData();

@@ -374,30 +374,32 @@ void CServerProcessMain::OnMsg_2005(CMsg*, DWORD, DWORD, CMassiveMsg* pMassive)
     pMassive->Read((BYTE*)&wFlags + 1, 1);
     if (wFlags & 0x100)
     {
-        pMassive->Read(&bMark, 1);
-        pMassive->Read(&bMark, 1);
+        *pMassive >> bMark;
+        *pMassive >> bMark;
         while (bMark != 2)
         {
             WORD wBodyID;
             int nState;
-            pMassive->Read(&wBodyID, 2);
-            pMassive->Read(&nState, 4);
-            pMassive->Read(&bMark, 1);
+            *pMassive >> wBodyID;
+            *pMassive >> nState;
+            *pMassive >> bMark;
             if (wBodyID != g_pSelfBody->wID)
                 ServerBody_SetStateAndBroadcast2005(nState, wBodyID, pMassive->m_dw36);
         }
     }
     if (wFlags & 0x200)
     {
-        pMassive->Read(&bMark, 1);
-        pMassive->Read(&bMark, 1);
+        *pMassive >> bMark;
+        *pMassive >> bMark;
         while (bMark != 2)
         {
             DWORD dwCordID;
-            DWORD dwStatus;
-            pMassive->Read(&dwCordID, 4);
-            pMassive->Read(&dwStatus, 4);
-            pMassive->Read(&bMark, 1);
+            // UINT: the binary has three operator>> instances of 4 bytes (int, DWORD and one
+            // more) for these reads.
+            UINT dwStatus;
+            *pMassive >> dwCordID;
+            *pMassive >> dwStatus;
+            *pMassive >> bMark;
             SERVER_CORD* pCord = ServerCordMap_FindById(dwCordID);
             if (pCord && pCord->wToID != g_pSelfBody->wID && pCord->wFromID != g_pSelfBody->wID)
                 ServerBody_UpdateStatusAndNotify(dwCordID, dwStatus, pMassive->m_dw36);

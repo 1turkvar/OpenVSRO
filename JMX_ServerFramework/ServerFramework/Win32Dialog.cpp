@@ -37,6 +37,50 @@ CWin32Dialog::~CWin32Dialog()
 {
 }
 
+// GatewayServer 0x46cf70 (unreferenced in all six NOREF servers, kept by /OPT:NOREF): modal
+// dialog. m_hInstance is the module of the template, the low word of m_dwParam the template ID.
+// WM_INITDIALOG, IDOK and IDCANCEL go to the virtual handlers.
+INT_PTR CWin32Dialog::DoModal()
+{
+    if (!m_hInstance)
+        BSAssertFail();
+    if (!m_dwParam)
+        BSAssertFail();
+    InsertMsgHandler(WM_INITDIALOG, &CWin32Dialog::OnInitDialog);
+    InsertCommandHandler(IDOK, &CWin32Dialog::OnOK);
+    InsertCommandHandler(IDCANCEL, &CWin32Dialog::OnCancel);
+    m_nResult = DialogBoxParamA(m_hInstance, MAKEINTRESOURCEA((WORD)m_dwParam), m_hParent,
+                                (DLGPROC)CWindowBase::StaticWndProc, (LPARAM)this);
+    return m_nResult;
+}
+
+// GatewayServer 0x46cfe0 (unreferenced): modeless dialog owned by the parent window (the
+// desktop without one); the children get the font of height 11.
+bool CWin32Dialog::Create(HINSTANCE hInstance, WORD wTemplateID, CWindowBase* pParent)
+{
+    m_hInstance = hInstance;
+    m_hWnd = CreateDialogParamA(hInstance, MAKEINTRESOURCEA(wTemplateID),
+                                pParent ? pParent->m_hWnd : GetDesktopWindow(),
+                                (DLGPROC)CWindowBase::StaticWndProc, (LPARAM)this);
+    if (!m_hWnd)
+        return false;
+    SetChildFonts(11);
+    return true;
+}
+
+// GatewayServer 0x46d030 (unreferenced): the same with a parent window handle.
+bool CWin32Dialog::Create(HINSTANCE hInstance, WORD wTemplateID, HWND hParent)
+{
+    m_hInstance = hInstance;
+    m_hWnd = CreateDialogParamA(hInstance, MAKEINTRESOURCEA(wTemplateID),
+                                hParent ? hParent : GetDesktopWindow(),
+                                (DLGPROC)CWindowBase::StaticWndProc, (LPARAM)this);
+    if (!m_hWnd)
+        return false;
+    SetChildFonts(11);
+    return true;
+}
+
 LRESULT CWin32Dialog::OnInitDialog(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
     SetChildFonts(11);

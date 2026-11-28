@@ -193,13 +193,8 @@ DWORD FindOtherProcessByExeName(const char* pszExeName);
 // PatchFile_BuildFullPath (0x427530, not referenced): local path of a patch file record.
 bool PatchFile_BuildFullPath(std::string* pPath, const char* pszSubDir, DWORD dwFileID);
 
-// Struct12_Init_0_FF_FF (0x43ed10, not referenced)
-inline void ThreadAffinity_InitDefault(THREAD_AFFINITY* pAffinity)
-{
-    pAffinity->bRandom = FALSE;
-    pAffinity->nMinCPU = -1;
-    pAffinity->nMaxCPU = -1;
-}
+// Struct12_Init_0_FF_FF (0x43ed10, not referenced; ServerApp.cpp, kept by /OPT:NOREF)
+void ThreadAffinity_InitDefault(THREAD_AFFINITY* pAffinity);
 
 // ServerProcess_SendFileTo (0x45a260): sends the file pszName of the directory
 // <module dir>\<g_strFileTransDir>\<pszSubDir>\<pszPath> (empty parts left out) to the session,

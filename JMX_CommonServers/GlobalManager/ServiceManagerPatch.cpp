@@ -68,16 +68,16 @@ void CServiceManagerProcess::OnMsg_7100(CMsg*, DWORD, DWORD, CMassiveMsg* pMassi
     if (!FindUser(dwSessionID))
         return;
     ModuleVersion_FreeAllData();
-    pMassive->Read(&m_PatchModule, sizeof(m_PatchModule));
+    *pMassive >> m_PatchModule;
     WORD wCount;
-    pMassive->Read(&wCount, 2);
+    *pMassive >> wCount;
     m_wPatchFileCount = wCount;
     ModuleVersionList* pModules = new ModuleVersionList;
     ModuleVersionFileList* pFiles = new ModuleVersionFileList;
     for (int i = wCount; i > 0; --i)
     {
         MODULE_VERSION_FILE* pFile = (MODULE_VERSION_FILE*)operator new(sizeof(*pFile));
-        pMassive->Read(pFile, sizeof(*pFile));
+        *pMassive >> *pFile;
         pFiles->push_back(pFile);
     }
     ModuleVersion_StoreAndIndexLists(pFiles, pModules);
