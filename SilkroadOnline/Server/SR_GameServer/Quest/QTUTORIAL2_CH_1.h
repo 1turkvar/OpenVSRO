@@ -54,8 +54,8 @@ public:
     // start QTUTORIAL2_CH_2 with 1000 gold.
     virtual int OnMissionTalk(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer); // 85
 
-    // sub_87D910 (player in edi, mission in esi; handler, NPC, kind pushed; Provided by chunk
-    // 134): the pages of a dialog mission of the NPC; TRUE when the mission was done.
+    // sub_87D910 (player in edi, mission in esi; handler, NPC, kind pushed; C134, this .obj):
+    // the pages of a dialog mission of the NPC; TRUE when the mission was done.
     static int TalkDialogMission(IGObj* pPlayer, sQuestMission6* pMission, CMissionBase* pHandler,
                                  IGObj* pNPC, int nKind);
 

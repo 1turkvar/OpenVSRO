@@ -6,8 +6,23 @@
 // QNO_EU_HWAN_2_5.h: the quest QNO_EU_HWAN_2_5, a CBasicQuest with a vftable of its own.
 // Its own slots come with later chunks.
 
+// The quest QNO_EU_HWAN_2_5 (C134): CQNO_CH_HWAN_2_5 (diffed) after QNO_EU_HWAN_2_4 at
+// NPC_EU_WITCH with INS_QNO_EU_HWAN_2_5, ITEM_QNO_EU_HWAN_2_5_01 and the EU texts (the CH ghost,
+// the CH pay item ITEM_QNO_CH_HWAN_2_5_02 and the CH "no job" text kept, as the binary).
 BASIC_QUEST_CLASS_BEGIN(CQNO_EU_HWAN_2_5)
+    // 22 (vf22 0x90ACD0, group Q028): QuestScript::HwanItemTalk.
+    virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 24 (sub_8F7E70, folded): QuestScript::HwanKillMissions.
+    virtual int OnEvent04(IGObj* pPlayer, int nEvent, int nKind, IGObj* pMob); // 24
     virtual int OnEvent08(IGObj* pObj, int nEvent, int nKind, IGObj* pOther); // 29
+    // 32 (sub_90B300, folded; this .obj): QuestScript::CountDownInWorld (no tick text).
+    virtual int OnEvent14(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 32
+    // 43 (sub_8E3FB0, folded): QuestScript::KeepEvent26Value.
+    virtual int OnEvent26(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 43
+    // 103 (vf103 0x90B140, group Q029): QuestScript::CreateJobInstance without the job test.
+    virtual BOOL CreateInstance(IGObj* pPlayer);                            // 103
+    // 104 (sub_902360, folded): QuestScript::RaiseInstance.
+    virtual int EnterInstance(IGObj* pPlayer);                              // 104
 BASIC_QUEST_CLASS_END()
 
 // The global object (0xD5F9F0; dynamic initializer sub_90A8B0, template Q001).
@@ -27,4 +42,7 @@ QUEST_EVENT_HANDLER(OnInstanceInvitaionAnswered)
 extern DWORD g_dwQuestID; // 0xC82778 the quest ID of QNO_EU_HWAN_2_5 (0 until a handler of the quest looks it up).
 // QNO_EU_HWAN_2_5::OnLeaveWorld (vftable 0xb3cbec): slot 1 0x90A070.
 QUEST_EVENT_HANDLER(OnLeaveWorld)
+// QNO_EU_HWAN_2_5::OnSetupQuest (new'd with 0x24 bytes by the setup, event 17; Provided by chunk
+// 140: slot 1 0x90A590).
+QUEST_EVENT_HANDLER(OnSetupQuest)
 }  // namespace QNO_EU_HWAN_2_5

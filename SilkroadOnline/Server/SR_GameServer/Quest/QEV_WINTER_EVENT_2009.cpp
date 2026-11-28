@@ -104,6 +104,47 @@ BASIC_QUEST_OBJECT(CQEV_ALL_BASIC_0, g_QEV_ALL_BASIC_0, "QEV_ALL_BASIC_0")
 // CQEV_ALL_BASIC_0::vf23 (0x878600; template Q002): slot 23 (OnEvent05).
 QEV_ALL_BASIC_ONEVENT05(CQEV_ALL_BASIC_0, "SN_TALK_QEV_ALL_BASIC_0_03")
 
+// CQEV_ALL_BASIC_0::vf31 (0x878470, C134; event 11, the player in the fourth argument; checked
+// in the asm). At the quest's first NPC (strcmp, case-sensitive) the talk menu item is disabled.
+// Elsewhere sub_87BE20's status test (a dropped quest that may not start again goes back to 4,
+// saved) gives the flag, then the quest data (when there is one) gets the reward key and the
+// mission mask 1 and is saved, and the menu item is set. eax: EnableTalkMenuItem's result (the
+// binary returns void).
+int CQEV_ALL_BASIC_0::OnEvent11(IGObj* pObj, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    if (!m_bReady)
+        return 0;
+    IGObj* pPlayer = pOther;
+    if (!strcmp(pObj->GetCodeName(), m_pNPCList->m_apszNPC[0]))
+        return pPlayer->EnableTalkMenuItem((DWORD)(DWORD_PTR)g_pEventGameServer->GetQuestName(m_dwID),
+                                           0);
+    DWORD bEnable = 0;
+    if (pPlayer->GetQuestStatus(m_dwID) != 4)
+    {
+        if (pPlayer->GetQuestStatus(m_dwID) == 1 || pPlayer->GetQuestStatus(m_dwID) == 7 ||
+            pPlayer->GetQuestStatus(m_dwID) == 8)
+        {
+            bEnable = 1;
+        }
+        else if (pPlayer->GetQuestStatus(m_dwID) == 6 && !m_bRetryAfterDrop)
+        {
+            pPlayer->GetQuestData(m_dwID);
+            pPlayer->UpdateQuestStatus(m_dwID, 4, 1, 1);
+            pPlayer->SaveQuestNow(m_dwID);
+            bEnable = 1;
+        }
+    }
+    sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(m_dwID);
+    if (pData)
+    {
+        pData->m_byRewardKey = 1;
+        pData->m_byMissionMask = 1;
+        pPlayer->SaveQuestNow(m_dwID);
+    }
+    return pPlayer->EnableTalkMenuItem((DWORD)(DWORD_PTR)g_pEventGameServer->GetQuestName(m_dwID),
+                                       bEnable);
+}
+
 // sub_8764C0 (the dynamic initializer; template Q010): CNormalEvent::ctor with "QEV_CH_EVENT_KISAENG_081201", then
 // the vftable of the class.
 QUEST_SCRIPT_OBJECT(CQEV_CH_EVENT_KISAENG_081201, g_QEV_CH_EVENT_KISAENG_081201, "QEV_CH_EVENT_KISAENG_081201")

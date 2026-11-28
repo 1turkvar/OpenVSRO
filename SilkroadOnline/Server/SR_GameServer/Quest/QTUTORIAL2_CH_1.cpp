@@ -404,3 +404,101 @@ int CQTUTORIAL2_CH_1::TalkTutorialMissions(IGObj* pNPC, int nKind, IGObj* pPlaye
 // sub_87C520 (the dynamic initializer; template Q001): CBasicQuest::ctor with "QTUTORIAL2_CH_1", then
 // the vftable of the class.
 BASIC_QUEST_OBJECT(CQTUTORIAL2_CH_1, g_QTUTORIAL2_CH_1, "QTUTORIAL2_CH_1")
+
+// ---------------------------------------------------------------------------------------------
+// sub_87D910 (C134): the pages of a dialog mission (6) of the NPC (checked in the asm; CQTUTORIAL2_CH_3::
+// TalkDialogMission without the quest: the mission without pages opens with REWARD at once).
+// The game server is the mission head's +00; the open / reward pages go out with quest ID 0,
+// the "not yet" page (the bit not set or m_w0A not 1) with the mission's quest. Page 10 marks
+// the mission done (m_dw6B: the data 2, the bit cleared, saved, the contents): TRUE.
+int CQTUTORIAL2_CH_1::TalkDialogMission(IGObj* pPlayer, sQuestMission6* pMission,
+                                CMissionBase* pHandler, IGObj* pNPC, int nKind)
+{
+    Quest::CGameServer* pServer = pMission->GetServer();
+    sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(pMission->m_dw04);
+    if (!pData)
+        return 0;
+    if (pMission->m_adw6F[3])
+    {
+        BOOL bFound = FALSE;
+        for (int i = 0; i < 10; ++i)
+        {
+            const char* pszName = (const char*)(DWORD_PTR)pMission->m_adw6F[4 + i];
+            if (pszName && !pServer->CompareText(pNPC->GetCodeName(), pszName))
+                bFound = TRUE;
+        }
+        if (!bFound)
+            return 0;
+    }
+    else if (pServer->CompareText(pNPC->GetCodeName(), (const char*)(DWORD_PTR)pMission->m_dw15))
+    {
+        return 0;
+    }
+    sQuestMenuContext* pMenu = (sQuestMenuContext*)(DWORD_PTR)pPlayer->GetMenuContext();
+    const char* pszOK = "SN_TALK_COMMON_OK";
+    if (nKind == 0)
+    {
+        if (!((BYTE)(1 << pMission->m_by08) & pData->m_byMissionMask) || pData->m_w0A != 1)
+        {
+            pMenu->m_dwPage = 9;
+            pPlayer->ShowMenu(pMission->m_dw04, 4, pMission->m_adw1E[1], (DWORD)(DWORD_PTR)&pszOK, 1,
+                              pMission->m_dw19, 0, 0);
+            return 0;
+        }
+        const char* pszReward = "SN_TALK_COMMON_REWARD";
+        const char* const* ppszAnswer;
+        if (pMission->m_by1D)
+        {
+            pMenu->m_dwPage = 40;
+            pMenu->m_by00 = 1;
+            ppszAnswer = (const char* const*)&pMission->m_adw1E[10];
+        }
+        else
+        {
+            pMenu->m_dwPage = 10;
+            ppszAnswer = &pszReward;
+        }
+        pPlayer->ShowMenu(0, 4, pMission->m_adw1E[0], (DWORD)(DWORD_PTR)ppszAnswer, 1,
+                          pMission->m_dw19, 0, 0);
+        return 0;
+    }
+    if (nKind != 2)
+        return 0;
+    DWORD dwPage = pMenu->m_dwPage;
+    if (dwPage == 40)
+    {
+        BYTE byPage = pMenu->m_by00;
+        BYTE byCount = pMission->m_by1D;
+        if (byPage == byCount)
+        {
+            pMenu->m_dwPage = 10;
+            pPlayer->ShowMenu(0, 4, pMission->m_adw1E[byPage + 1], (DWORD)(DWORD_PTR)&pszOK, 1,
+                              pMission->m_dw19, 0, 0);
+            return 0;
+        }
+        if (byPage >= byCount)
+        {
+            BSAssertFail();
+            return 0;
+        }
+        pMenu->m_by00 = byPage + 1;
+        pMenu->m_dwPage = 40;
+        pPlayer->ShowMenu(0, 4, pMission->m_adw1E[byPage + 1],
+                          (DWORD)(DWORD_PTR)&pMission->m_adw1E[10 + byPage], 1, pMission->m_dw19, 0, 0);
+        return 0;
+    }
+    if (dwPage == 10)
+    {
+        pMenu->m_dwPage = 20;
+        if (pMission->m_dw6B)
+        {
+            pData->m_bStarted = 2;
+            pData->m_byMissionMask &= (BYTE)~(1 << pMission->m_by08);
+            pPlayer->SaveQuestNow(pMission->m_dw04);
+            pHandler->UpdateContents(pMission, pPlayer, 0, 0, 0);
+        }
+        return 1;
+    }
+    pMenu->m_dwPage = 21;
+    return 0;
+}

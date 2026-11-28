@@ -57,8 +57,8 @@ public:
     // once takes an HP potion; a refused talk may start QTUTORIAL2_CH_3 with its necklace.
     virtual int OnMissionTalk(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer); // 85
 
-    // sub_8850D0 (player in edi, mission in esi; quest, handler, NPC, kind pushed; Provided by
-    // chunk 134, QTUTORIAL2_EU_2.cpp, the slot 85 helper of CH_2 / EU_2): the pages of a dialog
+    // sub_8850D0 (player in edi, mission in esi; quest, handler, NPC, kind pushed; C134,
+    // QTUTORIAL2_EU_2.cpp, the slot 85 helper of CH_2 / EU_2): the pages of a dialog
     // mission of the NPC; TRUE when the mission was done on page 10 (as
     // CQTUTORIAL2_CH_3::TalkDialogMission).
     static int TalkDialogMission(IGObj* pPlayer, sQuestMission6* pMission, CQTUTORIAL2_CH_2* pQuest,

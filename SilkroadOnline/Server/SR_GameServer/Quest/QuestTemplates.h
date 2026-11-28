@@ -25,8 +25,9 @@ extern CEventHandlers* g_pGlobalEventHandlers;
 #define BASIC_QUEST_OBJECT(Class, Object, CodeName)                                         \
     Class Object(CodeName);
 
-// The CQEV_ALL_BASIC_0 .. 12 classes: SetupConfig (slot 55, groups Q014 / Q015, later) and the
-// slot 23 of template Q002.
+// The CQEV_ALL_BASIC_0 .. 12 classes: SetupConfig (slot 55, groups Q014 / Q015, later), the
+// slot 23 of template Q002 and slot 31 (C134: event 11, the talk menu item; CQEV_ALL_BASIC_0's
+// own vf31 0x878470, the others QEV_ALL_BASIC_ONEVENT11).
 #define QEV_ALL_BASIC_CLASS(Class)                                                          \
     class Class : public CBasicQuest                                                        \
     {                                                                                       \
@@ -37,7 +38,22 @@ extern CEventHandlers* g_pGlobalEventHandlers;
         }                                                                                   \
         virtual int SetupConfig();                                                          \
         virtual int OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pOther);           \
+        virtual int OnEvent11(IGObj* pObj, int nEvent, int nKind, IGObj* pOther);           \
     };
+
+// sub_87BE20 (C134; slot 31 of CQEV_ALL_BASIC_1 .. 12, one body by identical code folding,
+// QEV_ALL_BASIC_12.cpp by address): event 11 (the player in the fourth argument). The talk menu
+// item of the quest is enabled for the player while the quest is not closed (4): running (1, 7,
+// 8), or dropped (6) when the quest may not start again (then status 4 (1, 1) and saved first;
+// the quest data is asked and not read). A quest that is not ready: 0 (the binary returns void;
+// eax is EnableTalkMenuItem's result here).
+int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
+
+#define QEV_ALL_BASIC_ONEVENT11(Class)                                                      \
+    int Class::OnEvent11(IGObj* /*pObj*/, int /*nEvent*/, int /*nKind*/, IGObj* pOther)     \
+    {                                                                                       \
+        return QEV_AllBasicTalkMenu(this, pOther);                                          \
+    }
 
 // Q002 (13 copies, CQEV_ALL_BASIC_0 .. 12::vf23): CBasicQuest's slot 23, then for kind 0 the
 // player's quest data gets the mission mask and the reward key 1, the quest is saved and the
