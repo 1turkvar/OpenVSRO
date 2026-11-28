@@ -21,6 +21,7 @@
 #include "SR_GameServer/GameEventArg.h"           // CGameEventArg (COnDead)
 #include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009.h"  // sQuestReward
 #include "SR_GameServer/EventHandlers.h"         // CEventHandlers::AddBeforeHandler (C129)
+#include "SR_GameServer/GameExtern.h"            // GameReferenceData_FindObjByCodeName (C129)
 
 // 0xD6A9F0 (EventHandlers.cpp): the global event handlers (LuaEventRegister).
 extern CEventHandlers* g_pGlobalEventHandlers;
@@ -1401,6 +1402,61 @@ int LuaSetQuestStep(lua_State* L)
     *(int*)pValue = nValue;
     pPlayer->SetWorldLayerData(pszName, pValue);
     return 0;
+}
+
+// sub_86EF50 "LuaMobSpawn" (code name, layer data name, kind, region, x, y, z): a monster of the
+// code name (Quest::CGameServer slot 5: the player's game world, flag 1, the AI of slot 43 with
+// the kind, the place {0, 0, region, position}, a random angle of 0 .. 2 pi as a WORD, a random
+// radius of 90 .. 100, no owner, the kind as the last BYTE). A spawned monster gets a COnDead
+// (kind 0, event 2), slot 125, and is stored in the low DWORD of the player's world layer data of
+// the name (slot 151 after it; the high DWORD is kept). Pushes 1 when spawned, else 0. 1 result.
+// The order of the original: the reference object, slot 150, slot 43, slot 5, the spawn.
+int LuaMobSpawn(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    const char* pszCodeName = ArgStr(1);
+    const char* pszName = ArgStr(2);
+    BYTE byKind = (BYTE)ArgInt(3);
+    WORD wRegionID = (WORD)ArgInt(4);
+    Vector3 vPos;
+    vPos.x = (float)ArgNum(5);
+    vPos.y = (float)ArgNum(6);
+    vPos.z = (float)ArgNum(7);
+    float fUnit = (float)((double)rand() / 32767.0);
+    float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
+    fUnit = (float)((double)rand() / 32767.0);
+    float fRadius = (float)(fUnit * 10.0 + 90.0);
+    std::string strCodeName(pszCodeName);
+    // BUG(GS-3791): the reference object is not checked; an unknown code name reads +8 of NULL.
+    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
+                                                              std::string(strCodeName.c_str()));
+    __int64* pValue = pPlayer->GetWorldLayerData(pszName);
+    DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(strCodeName, byKind);
+    GOBJ_PLACE place;
+    place.dw00 = 0;
+    place.dw04 = 0;
+    place.wRegionID = wRegionID;
+    place.w0A = 0;      // not set in the binary (stack value)
+    place.x = vPos.x;
+    place.y = vPos.y;
+    place.z = vPos.z;
+    DWORD dwAngle = (WORD)(int)fAngle;
+    GOBJ_POSITION pos;
+    const DWORD* pdwWorld = (const DWORD*)pPlayer->GetWorldID(&pos);
+    IGObj* pMob = (IGObj*)(DWORD_PTR)g_pEventGameServer->SpawnMonster(
+        pdwWorld, 1, *(const DWORD*)(pRefObj + 0x08), dwAI, place, dwAngle, fRadius, NULL, byKind);
+    int nResult = 0;
+    if (pMob)
+    {
+        COnDead* pDead = new COnDead;
+        pMob->GetEventHandlers()->AddHandler(0, 2, pDead, NULL);
+        pMob->SetChangeObjActiveState();
+        *(DWORD*)pValue = (DWORD)(DWORD_PTR)pMob;
+        pPlayer->SetWorldLayerData(pszName, pValue);
+        nResult = 1;
+    }
+    g_QuestScriptState.PushNumber((double)nResult);
+    return 1;
 }
 
 // ---------------------------------------------------------------------------------------------

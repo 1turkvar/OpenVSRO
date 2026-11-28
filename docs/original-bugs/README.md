@@ -663,3 +663,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3351](GS-3351.md) | SR_GameServer game world | crash | An unknown game world normalize type crashes the start-up |
 | [GS-3352](GS-3352.md) | SR_GameServer game world | crash | A refused party entry lowers the entry count through a NULL record |
 | [GS-3353](GS-3353.md) | SR_GameServer event daemon | minor | The event daemon's equipment spawn leaks the item record |
+| [GS-3810](GS-3810.md) | SR_GameServer quests | crash | LuaShowMenu / LuaShowMenuCommon overflow a 5-entry stack array with the script's answer count |
+| [GS-3811](GS-3811.md) | SR_GameServer quests | wrong | LuaNpcMethodCanAchieveEvent gives the NPC a stack buffer address as its talk menu title |
+| [GS-3812](GS-3812.md) | SR_GameServer quests | crash | LuaSpawnObject reads the reference object of an unknown code name (NULL) without a check |

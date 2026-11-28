@@ -9,7 +9,7 @@ BASIC_QUEST_CLASS(CQTUTORIAL2_CH_5)
 
 class IGObj;
 
-// sub_8821A0 (player in esi; Provided by chunk 130, QTUTORIAL2_CH_5.cpp's range): the weapon of
+// sub_8821A0 (player in esi; C130, QTUTORIAL2_CH_5.cpp): the weapon of
 // the player's equipped weapon type (slot 154: 3 blade, 4 spear, 5 glaive, 6 bow, else sword;
 // ITEM_CH_*_01_C) given (declared for CQTUTORIAL2_CH_6::OnEvent01, C125).
 int QTutorial2_GiveWeapon(IGObj* pPlayer);

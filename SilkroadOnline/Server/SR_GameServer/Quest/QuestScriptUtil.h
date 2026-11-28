@@ -929,4 +929,32 @@ inline int HwanItemTalk(TQuest* pQuest, IGObj* pNPC, int nKind, IGObj* pPlayer,
     return pQuest->UpdateSpots(pPlayer, pNPC);
 }
 
+
+// Template Q035 (C130; sub_8859D0 CQTUTORIAL2_EU_3::GiveHelmet, partners sub_880E00
+// CQTUTORIAL2_CH_4 / sub_887110 CQTUTORIAL2_EU_4, chunk 134; player in esi, result in edi): the
+// armour piece of the player's gender (147: 1 man, 0 woman; another gives nothing) and armour
+// type (146: 9 clothes, 10 light, else heavy) is given (AddItem_EXT kind 0, 1 piece, flag 1).
+// apszItem: man clothes / light / heavy, woman clothes / light / heavy. TRUE when the WORD
+// result is 1.
+inline BOOL GiveArmorPiece(DWORD* pdwResult, IGObj* pPlayer, const char* const* apszItem)
+{
+    BYTE byArmor = pPlayer->GetCurArmorType(0);
+    int nBase = -1;
+    if (pPlayer->GetGender())
+    {
+        if (pPlayer->GetGender() == 1)
+            nBase = 0;
+    }
+    else
+    {
+        nBase = 3;
+    }
+    if (nBase >= 0)
+    {
+        int nIndex = byArmor == 9 ? 0 : (byArmor == 10 ? 1 : 2);
+        pPlayer->AddItem_EXT(0, apszItem[nBase + nIndex], 1, pdwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+    }
+    return (WORD)*pdwResult == 1;
+}
+
 }  // namespace QuestScript

@@ -28,7 +28,7 @@ int CQEV_CHINS_HERO_BOX::SetupConfig()
     m_dwTalkMenuItem = (DWORD)(DWORD_PTR)"SN_QET_TQ_TREASUREBOX4";
     m_afRatio[7] = 0.5666f;
     m_byGlobalEvent = 1;
-    m_pszNPCCodeName = "NPC_TQ_TREASUREBOX4";
+    m_apszNPCCodeName[0] = "NPC_TQ_TREASUREBOX4";
     m_afRatio[8] = 0.0001f;
     m_apszDropItem[0] = "ITEM_ETC_TREASUREBOX_KEY_HERO";
     m_adw878[0] = (DWORD)(DWORD_PTR)"SN_TALK_QEV_CH_EVENT_KISAENG_070214_B";

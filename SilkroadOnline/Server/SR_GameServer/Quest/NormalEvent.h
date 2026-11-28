@@ -92,11 +92,12 @@ C_ASSERT(sizeof(CEventScriptHost) == 4);
 class CNormalEvent : public CQuestBase
 {
 public:
-    // CNormalEvent::ctor (0x92DDD0, chunk 98).
+    // CNormalEvent::ctor (0x92DDD0, C130; the name in edx, the object pushed): the members, then
+    // a new Lua state for the event scripts (g_EventScriptState.OpenLibState) and the reward
+    // cleared.
     explicit CNormalEvent(const char* pszCodeName);
-    // CNormalEvent::dtor (0x92DF00, chunk 98; its body starts with g_EventScriptState.Close(),
-    // 0x976640); slot 20 is the scalar deleting destructor
-    // (CNormalEvent::vf20 0x92DEE0).
+    // CNormalEvent::dtor (0x92DF00, C130): g_EventScriptState.Close(), then the members; slot 20
+    // is the scalar deleting destructor (CNormalEvent::vf20 0x92DEE0).
     virtual ~CNormalEvent();                                                // 20
 
     // 2 (vf02 0x92E800)
@@ -110,8 +111,10 @@ public:
     virtual int Slot16(DWORD dwValue, DWORD dwObj);
     // 17 (vf17 0x92E380)
     virtual int Slot17();
-    // 18 (vf18 0x92E540, chunk 74)
-    virtual int Slot18(const char* pszArg);
+    // 18 (vf18 0x92E540, C130): the event set up from its script function pszScript (run by
+    // InsertScriptData): the flags, the script data copied, the pay items checked, the NPCs,
+    // the cumulative ratios and the first drop item.
+    virtual int Slot18(const char* pszScript);
 
     // 21: pure here; the set-up of the derived event (CEventAType: return 1).
     virtual int SetupConfig() = 0;                                          // 21
@@ -142,7 +145,7 @@ public:
     {
         return 0;
     }
-    // 30 (vf30 0x92EB60, chunk 74)
+    // 30 (vf30 0x92EB60, C130): the talk of the event NPC (event 1 with m_nEvent01Mode 0).
     virtual int OnEvent30(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer);
     // 31 (vf31 0x92F880)
     virtual int LoadReward(DWORD dwEventID);
@@ -164,6 +167,8 @@ public:
     {
         return 0;
     }
+    // 40 (vf40 0x92F280, C130): the talk menu item of the event enabled for the object (or
+    // the script function GET_AVAILABLE_INTERACTION run).
     virtual int OnEvent11(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer);  // 40 vf40
     virtual int OnEvent15(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)   // 41
     {
@@ -215,22 +220,32 @@ public:
     int PickPayItemIndex(IGObj* pPlayer);
     // sub_92FD10 (event in ecx, source in edx, player pushed): GiveReward == 1.
     BOOL GiveRewardOk(IGObj* pSource, IGObj* pObj);
+    // sub_92DFD0 (event in ecx, name in edx): the script function "<name>()" run in the event
+    // scripts' state (the script files loaded first), then the event script data copied into
+    // the event. 1; 0 (logged or a message box, asserted) when the script fails.
+    int InsertScriptData(const char* pszScript);
+    // The pay item check of slots 17 / 18 (the same code in both): every pay item code name
+    // must name a reference object and have a count (when counts were given). 1, else 0
+    // (asserted and logged).
+    int CheckPayItems();
 
     CEventScriptHost m_ScriptHost;          // +030
-    BYTE            m_ab034[0x194];         // +034
-    const char*     m_pszFunction;          // +1C8 the script function of event 11
-    BYTE            m_ab1CC[0x20];          // +1CC
-    int             m_nNpcMode;             // +1EC
+    const char*     m_apszMenu[100];        // +034 the menu texts of the NPCs, 10 per NPC
+                                            //      (InsertScriptData: [10 * n + k] is the
+                                            //      script data's m_aapszMenu[n][k])
+    const char*     m_apszFunction[10];     // +1C4 the script functions (as the script data's)
+    int             m_nFunctionCount;       // +1EC
     DWORD           m_dwTalkMenuItem;       // +1F0
-    const char*     m_pszNPCCodeName;       // +1F4
-    BYTE            m_ab1F8[0x24];          // +1F8
+    const char*     m_apszNPCCodeName[5];   // +1F4 [0]: the NPCs SetupNPCs uses
+    BYTE            m_ab208[0x14];          // +208
     DWORD           m_aadwNPCHandler[5][8]; // +21C per NPC: the handlers of the events 1, 11
                                             //       and 60, then free DWORDs
     const char*     m_pszTalk;              // +2BC "SN_TALK_COMMON_OK"
     int             m_nPayItemCount;        // +2C0
     std::vector<int> m_vecPayItemCount;     // +2C4 -1: an item without a count
     int             m_nRatioCount;          // +2D4
-    DWORD           m_dw2D8;                // +2D8
+    int             m_nDropItemCount2;      // +2D8 the script's drop item count (slot 18
+                                            //      checks the first drop item only with it)
     int             m_nDropItemCount;       // +2DC 1
     float           m_afCumRatio[100];      // +2E0
     float           m_afDropRatio[20];      // +470
@@ -238,23 +253,38 @@ public:
     float           m_afRatio[100];         // +4E0
     const char*     m_apszPayItem[100];     // +670
     const char*     m_apszDropItem[20];     // +800
-    DWORD           m_dwTalkMenuTitle;      // +850
-    const char*     m_psz854;               // +854 a talk text of the event (SetupConfig)
-    const char*     m_psz858;               // +858 a talk text of the event (SetupConfig)
-    BYTE            m_ab85C[0x1C];          // +85C
-    DWORD           m_adw878[20];           // +878
+    union
+    {
+        const char* m_apszMenu0[10];        // +850 the menu texts of the first NPC
+                                            //      (InsertScriptData)
+        struct
+        {
+            DWORD       m_dwTalkMenuTitle;  // +850 [0] EVENT_MENUSTRING_GREETING
+            const char* m_psz854;           // +854 [1] EVENT_MENUSTRING_NOT_ACHIEVED
+            const char* m_psz858;           // +858 [2] EVENT_MENUSTRING_INVENTORY_FULL
+            const char* m_psz85C;           // +85C [3] EVENT_MENUSTRING_ACHIEVED
+            DWORD       m_dw860;            // +860 [4]
+            const char* m_psz864;           // +864 [5] EVENT_MENUSTRING_REQUEST_ACCEPT_QUEST
+            DWORD       m_adw868[4];        // +868 [6 .. 9]
+        };
+    };
+    DWORD           m_adw878[20];           // +878 [0 .. 5]: the menu answers (SetEventTwo;
+                                            //      the texts as DWORDs, ShowMenu gets &[0])
     std::vector<CGObjChar*> m_vecNPC;       // +8C8
     int             m_nEvent01Mode;         // +8D8 1: event 1 goes to slot 29, else slot 30
-    DWORD           m_dw8DC;                // +8DC
+    DWORD           m_dw8DC;                // +8DC 1: the reward of the reference data
+                                            //      (GiveReward), else the pay items
     WORD            m_w8E0;                 // +8E0 1
     WORD            m_w8E2;                 // +8E2 1
 };
 
-C_ASSERT(FIELD_OFFSET(CNormalEvent, m_pszFunction) == 0x1C8);
+C_ASSERT(FIELD_OFFSET(CNormalEvent, m_apszFunction) == 0x1C4);
 
-C_ASSERT(FIELD_OFFSET(CNormalEvent, m_nNpcMode) == 0x1EC);
+C_ASSERT(FIELD_OFFSET(CNormalEvent, m_nFunctionCount) == 0x1EC);
 
-C_ASSERT(FIELD_OFFSET(CNormalEvent, m_pszNPCCodeName) == 0x1F4);
+C_ASSERT(FIELD_OFFSET(CNormalEvent, m_apszNPCCodeName) == 0x1F4);
+
+C_ASSERT(FIELD_OFFSET(CNormalEvent, m_psz864) == 0x864);
 
 C_ASSERT(FIELD_OFFSET(CNormalEvent, m_aadwNPCHandler) == 0x21C);
 
@@ -285,6 +315,10 @@ C_ASSERT(sizeof(CNormalEvent) == 0x8E4);
 // 0xC8277C: the quest game server the event scripts use (a copy of g_pQuestGameServer, set by
 // sub_915470).
 extern Quest::CGameServer* g_pEventGameServer;
+
+// 0xC82784: the quest game server sub_916430 (the event list, a later chunk) stores; the log of
+// LuaGiveEventPoint_EXP_Gold goes through it (C130).
+extern Quest::CGameServer* g_pEventListGameServer;
 
 // sub_930820 (__cdecl; chunk 60): every "./Script/VIETNAM/*.sct" file is run in the event
 // scripts' state 0xD67548 (CScriptState::DoFile); a file that fails asserts and returns 0. 1
@@ -498,20 +532,45 @@ public:
     CQuestScriptData();
 
     GAMEWORLD_CREATE_REQUEST    m_WorldReq;         // +0000
-    BYTE                        m_ab030[0x728];     // +0030
+    // C130: +0x30 .. +0x7A8 is the event block the event script functions fill (SetEventOne,
+    // InsertPayItemCodeName, ...) and CNormalEvent::InsertScriptData copies into the event.
+    const char*                 m_pszTalkMenuItem;  // +0030 SetEventOne -> event +1F0
+    const char*                 m_apszNPC[5];       // +0034 LuaInsertNpc / InsertMenuStringList
+    const char*                 m_apszPayItem[100]; // +0048 InsertPayItemCodeName
+    const char*                 m_apszDropItem[20]; // +01D8 LuaInsertDropItem
+    const char*                 m_aapszMenu[5][10]; // +0228 InsertMenuStringList, per NPC
+    DWORD                       m_dw2F0;            // +02F0
+    const char*                 m_apszAnswer[6];    // +02F4 SetEventTwo -> event +878
+    const char*                 m_apszFunction[10]; // +030C LuaInsertFunctionStringList: 0
+                                                    //       CONVERSATION_SINGLE, 1
+                                                    //       GET_AVAILABLE_INTERACTION, 2
+                                                    //       EVENT_NPC_SPWAN, 3 EVENT_TIMER
+    int                         m_nFunctionCount;   // +0334
+    DWORD                       m_aadwNPCHandler[5][8]; // +0338 the NPC handlers (per NPC)
+    int                         m_nPayItemCount;    // +03D8
+    int                         m_nRatioCount;      // +03DC InsertPayItemRatio
+    int                         m_nDropItemCount;   // +03E0 SetEventOne
+    DWORD                       m_dw3E4;            // +03E4
+    float                       m_afCumRatio[100];  // +03E8
+    float                       m_afDropRatio[20];  // +0578
+    float                       m_afRatio[100];     // +05C8 InsertPayItemRatio
     // +0758 (C126: split of m_ab030, offsets kept): the quest ID LuaLocalTimer /
-    // LuaSetUpdateQuestTimeLimit work on (its writer is not ported yet).
+    // LuaSetUpdateQuestTimeLimit work on; the event ID of SetEventOne.
     DWORD                       m_dw758;            // +0758
-    BYTE                        m_ab75C[0x14];      // +075C
+    BYTE                        m_byGlobalEvent;    // +075C SetEventOne -> event +2F
+    BYTE                        m_ab75D[3];         // +075D
+    int                         m_nAutoQuest;       // +0760 SetEventOne -> event +24
+    DWORD                       m_dw764;            // +0764
+    BYTE                        m_by768;            // +0768 -> event +2D
+    BYTE                        m_ab769[7];         // +0769
     IGObj*                      m_pPlayer;          // +0770 the player of the event script
     IGObj*                      m_pObject;          // +0774 the object of the event (NPC)
-    BYTE                        m_ab778[0x08];      // +0778
-    DWORD                       m_dw780;            // +0780
-    DWORD                       m_dw784;            // +0784
-    WORD                        m_w788;             // +0788
-    WORD                        m_w78A;             // +078A
-    Vector3                     m_vPos;             // +078C
-    BYTE                        m_ab798[0x08];      // +0798 (QT2: split, offsets kept)
+    DWORD                       m_dwEventKind;      // +0778 the talk kind (LuaGetEventID)
+    int                         m_nNPCIndex;        // +077C the NPC's index (LuaNpcHandlerNum)
+    GOBJ_PLACE                  m_Place;            // +0780 the place LuaSpawnObject may use
+                                                    //       (C130: was m_dw780 .. m_vPos)
+    int                         m_nNPCCount;        // +0798 LuaInsertNpc
+    int                         m_nMenuNPC;         // +079C the NPC InsertMenuStringList fills
     int                         m_nOtherEventFlag;  // +07A0 "LuaOtherEventFlag"
     int                         m_nNpcSpawnCount;   // +07A4 "LuaNpcSpownCount"
     sQuestScriptBlock           m_Block;            // +07A8
@@ -521,13 +580,27 @@ public:
     std::vector<DWORD>          m_vec37F4;          // +37F4 element type not known yet
 };
 
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_apszPayItem) == 0x48);
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_aapszMenu) == 0x228);
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_apszFunction) == 0x30C);
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_aadwNPCHandler) == 0x338);
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_afDropRatio) == 0x578);
+
 C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_dw758) == 0x758);
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_by768) == 0x768);
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_nNPCIndex) == 0x77C);
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_nMenuNPC) == 0x79C);
 
 C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_pPlayer) == 0x770);
 
-C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_dw780) == 0x780);
-
-C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_vPos) == 0x78C);
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_Place) == 0x780);
 
 C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_nNpcSpawnCount) == 0x7A4);
 
@@ -574,7 +647,7 @@ CQuestScriptData* EventScriptData_ResetListCounts();
 // fMinDist.
 void EventScript_RandomizeSpawnPos(Vector3* pPos, float fRange, WORD* pRegion, float fMinDist);
 
-// Provided by chunk 74: the other script functions of the table (named by their script names;
+// The other script functions of the table (C130, NormalEvent.cpp; named by their script names;
 // sub_930D90 is registered as LuabChkHiSilkEvent, LuaChkCurTimeEventItem and LuabEnableTalkMenu).
 int SetEventOne(lua_State* L);  // 0x930A30
 int SetEventTwo(lua_State* L);  // 0x930B70
