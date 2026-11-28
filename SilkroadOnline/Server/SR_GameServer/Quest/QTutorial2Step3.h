@@ -32,6 +32,22 @@ struct sQTutorial2Step3Text
     BYTE        byCountry;          // the start condition's country (CH 0, EU 1)
 };
 
+// The reward code the step 3 and step 4 quests share (C134: the binary has one copy per quest
+// that differs only in the armour piece; QTUTORIAL2_CH_3.cpp).
+namespace QTutorial2
+{
+// The armour piece of the quest (GiveHelmet / GiveShoulder: player, WORD result in *pdwResult).
+typedef BOOL (*PFN_GIVE_ARMOR)(DWORD* pdwResult, IGObj* pPlayer);
+
+// slot 67: the reward slot items (pay step 1 only), the armour piece, exp / SP, gold, the
+// inventory expansion; logged 204. 1 without a reward, 0 when an item does not fit.
+int GiveReward(CBasicQuest* pQuest, IGObj* pPlayer, IGObj* pNPC, PFN_GIVE_ARMOR pfnGiveArmor);
+
+// sub_87F2C0 (slot 66): the reward slots can be given (test flag) and the inventory has a free
+// slot per given item plus one (the armour piece).
+int CanPayReward(CBasicQuest* pQuest, IGObj* pPlayer);
+}  // namespace QTutorial2
+
 template <class TQuest>
 class CQTutorial2Step3 : public CBasicQuest
 {

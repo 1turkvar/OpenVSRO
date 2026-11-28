@@ -9,6 +9,23 @@ class CMissionBase;
 class IGObj;
 struct sQuestMission6;
 
+// The texts of a step 2 quest (C134; the CH_2 values in the comments).
+struct sQTutorial2Step2Text
+{
+    const char* pszCodeName;        // "QTUTORIAL2_CH_2"
+    const char* pszPreQuest;        // "QTUTORIAL2_CH_1"
+    const char* pszNextQuest;       // "QTUTORIAL2_CH_3"
+    const char* pszNecklace;        // "ITEM_CH_NECKLACE_01_A"
+    const char* pszContents;        // "SN_CON_QTUTORIAL2_CH_2"
+    const char* pszFirstNPC;        // "NPC_CH_SOLDIER_SO1" (EU: "NPC_EU_ADVICE3")
+    const char* pszSecondNPC;       // "NPC_CH_ACCESSORY"
+    const char* pszFirstTitle;      // "SN_NPC_CH_SOLDIER_SO1_QS"
+    const char* pszSecondTitle;     // "SN_NPC_CH_ACCESSORY_QS"
+    const char* apszTalk[10];       // [n]: "SN_TALK_QTUTORIAL2_CH_2_0<n>" (the used ones)
+    const char* apszNextTalk[7];    // [n]: "SN_TALK_QTUTORIAL2_CH_3_0<n>" (01, 02, 06)
+    BYTE        byCountry;          // the start condition's country (CH 0, EU 1)
+};
+
 // QTUTORIAL2_CH_2.h: the quest QTUTORIAL2_CH_2 (vftable 0xB2C4F4, 103 slots), a CBasicQuest
 // with the overrides 22, 50, 55, 58, 61, 62, 63, 70 and 85 (no members of its own; the object
 // 0xD2A430, dynamic initializer sub_87DC30, template Q001). The Chinese tutorial step 2 (after
@@ -17,8 +34,9 @@ struct sQuestMission6;
 // talk takes one potion, pays the quest and may start QTUTORIAL2_CH_3 with its necklace.
 //
 // C125: the slots 22, 61, 62 and 63 are the same code as CQTUTORIAL2_EU_2's (identical code
-// folding; 61 lies in QTUTORIAL2_EU_2.cpp's range and is defined there); EU_2's class gets
-// them with its own chunk. Slot 70 is CBasicQuest::UpdateTutorialSpots (sub_87F5D0, shared with
+// folding; 61 lies in QTUTORIAL2_EU_2.cpp's range and is defined there). C134: EU_2 derives
+// from this class (no members) for the folded slots; the per-quest copies 50 / 55 / 58 / 85
+// take their texts from a sQTutorial2Step2Text (the *Text members). Slot 70 is CBasicQuest::UpdateTutorialSpots (sub_87F5D0, shared with
 // CH_3 / EU_2 / EU_3).
 class CQTUTORIAL2_CH_2 : public CBasicQuest
 {
@@ -63,6 +81,17 @@ public:
     // CQTUTORIAL2_CH_3::TalkDialogMission).
     static int TalkDialogMission(IGObj* pPlayer, sQuestMission6* pMission, CQTUTORIAL2_CH_2* pQuest,
                                  CMissionBase* pHandler, IGObj* pNPC, int nKind);
+
+    // The texts of the quest (QTUTORIAL2_CH_2.cpp).
+    static const sQTutorial2Step2Text s_Text;
+
+protected:
+    // The bodies of the slots 55, 58, 50 and 85 with the texts of the quest (C134).
+    int SetupConfigText(const sQTutorial2Step2Text& T);
+    int ResumeQuestText(IGObj* pPlayer, const sQTutorial2Step2Text& T);
+    int OnEvent39Text(IGObj* pPlayer, IGObj* pItem, const sQTutorial2Step2Text& T);
+    int OnMissionTalkText(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer,
+                          const sQTutorial2Step2Text& T);
 };
 
 // The global object (0xD2A430; dynamic initializer sub_87DC30, template Q001).

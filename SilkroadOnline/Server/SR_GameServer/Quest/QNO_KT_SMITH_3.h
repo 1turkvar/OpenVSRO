@@ -40,7 +40,19 @@ BASIC_QUEST_CLASS_END()
 // The global object (0xD3A5D8; dynamic initializer sub_8A6450, template Q001).
 extern CQNO_KT_HORSE_1 g_QNO_KT_HORSE_1;
 
-BASIC_QUEST_CLASS(CQNO_KT_SMITH_2)
+// The quest QNO_KT_SMITH_2 (C134): after QNO_KT_ACCESSORY_1 (achievement count 3), level 55
+// (party level 68) at NPC_KT_SMITH: one gather mission (kind 1) of 100 ITEM_QNO_KT_SMITH_2_01
+// from MOB_TK_DEVILEYE / _CLON (20 %). The offer has two choices (the answers 3 / 4 are the
+// quest's _02 / _04): accepting also reopens QNO_KT_ACCESSORY_2 / _3, the other choice
+// reopens this quest and QNO_KT_SMITH_3. The drop reopens QNO_KT_ACCESSORY_2 / _3 (status 4).
+BASIC_QUEST_CLASS_BEGIN(CQNO_KT_SMITH_2)
+    // 22 (vf22 0x8A77A0; from the asm): the talk (no mission talk, no script; the first NPC's
+    // handler for every page).
+    virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 63 (vf63 0x8A7D60): the drop: the gather items taken, status 6, the accessory quests
+    // back to status 4, logged 202.
+    virtual int DropQuest(IGObj* pPlayer, int nArg);                        // 63
+BASIC_QUEST_CLASS_END()
 
 // The global object (0xD3AB50; dynamic initializer sub_8A7490, template Q001).
 extern CQNO_KT_SMITH_2 g_QNO_KT_SMITH_2;

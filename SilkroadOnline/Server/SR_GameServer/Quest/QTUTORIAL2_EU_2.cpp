@@ -15,6 +15,66 @@
 // the vftable of the class.
 BASIC_QUEST_OBJECT(CQTUTORIAL2_EU_2, g_QTUTORIAL2_EU_2, "QTUTORIAL2_EU_2")
 
+// The texts of the quest (sQTutorial2Step2Text).
+const sQTutorial2Step2Text CQTUTORIAL2_EU_2::s_Text =
+{
+    "QTUTORIAL2_EU_2",
+    "QTUTORIAL2_EU_1",
+    "QTUTORIAL2_EU_3",
+    "ITEM_EU_NECKLACE_01_A",
+    "SN_CON_QTUTORIAL2_EU_2",
+    "NPC_EU_ADVICE3",
+    "NPC_EU_ACCESSORY",
+    "SN_NPC_EU_ADVICE3_QS",
+    "SN_NPC_EU_ACCESSORY_QS",
+    {
+        NULL,
+        "SN_TALK_QTUTORIAL2_EU_2_01",
+        "SN_TALK_QTUTORIAL2_EU_2_02",
+        "SN_TALK_QTUTORIAL2_EU_2_03",
+        "SN_TALK_QTUTORIAL2_EU_2_04",
+        NULL,
+        NULL,
+        "SN_TALK_QTUTORIAL2_EU_2_07",
+        "SN_TALK_QTUTORIAL2_EU_2_08",
+        "SN_TALK_QTUTORIAL2_EU_2_09",
+    },
+    {
+        NULL,
+        "SN_TALK_QTUTORIAL2_EU_3_01",
+        "SN_TALK_QTUTORIAL2_EU_3_02",
+        NULL,
+        NULL,
+        NULL,
+        "SN_TALK_QTUTORIAL2_EU_3_06",
+    },
+    1,
+};
+
+// vf55 (0x884780)
+int CQTUTORIAL2_EU_2::SetupConfig()
+{
+    return SetupConfigText(s_Text);
+}
+
+// vf58 (0x8849D0)
+int CQTUTORIAL2_EU_2::ResumeQuest(IGObj* pPlayer)
+{
+    return ResumeQuestText(pPlayer, s_Text);
+}
+
+// vf50 (0x884A90)
+int CQTUTORIAL2_EU_2::OnEvent39(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pItem)
+{
+    return OnEvent39Text(pPlayer, pItem, s_Text);
+}
+
+// vf85 (0x884B70)
+int CQTUTORIAL2_EU_2::OnMissionTalk(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer)
+{
+    return OnMissionTalkText(pNPC, nEvent, nKind, pPlayer, s_Text);
+}
+
 // sub_884A50 (C125; CQTUTORIAL2_CH_2 slot 61, also CQTUTORIAL2_EU_2's): the event 39 handler
 // into the volatile quest data, then CBasicQuest::StartQuest.
 int CQTUTORIAL2_CH_2::StartQuest(IGObj* pPlayer)

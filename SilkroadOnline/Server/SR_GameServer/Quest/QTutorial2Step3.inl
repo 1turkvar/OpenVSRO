@@ -47,108 +47,18 @@ inline const char* RewardSlotItem(const sQuestReward* pReward, int nSlot, int nI
 }
 }  // namespace
 
-// vf67: without a reward 1. The slot items are given only in the pay step 1 (a WORD result
-// other than 1 ends the slot with 0); kind 1 gives entry 0 of the slot, kind 2 the entry of
-// the equipped weapon type.
+// vf67 (QTutorial2::GiveReward, QTUTORIAL2_CH_3.cpp) with the helmet of the quest.
 template <class TQuest>
 int CQTutorial2Step3<TQuest>::GiveReward(IGObj* pPlayer, IGObj* pNPC)
 {
-    sBasicQuestData* pData = TutorialQuestData(pPlayer, m_dwID);
-    DWORD dwResult = 0;
-    sQuestReward* pReward = GetReward(pPlayer);
-    if (!pReward)
-        return 1;
-    for (int nSlot = 0; nSlot < 10; ++nSlot)
-    {
-        int nCount = (int)pReward->m_adw38B[nSlot];
-        if (nCount <= 0 || pData->m_byPayStep != 1)
-            continue;
-        DWORD dwKind = pReward->m_adw3B3[nSlot];
-        if (dwKind == 1)
-        {
-            pPlayer->AddItem_EXT(0, RewardSlotItem(pReward, nSlot, 0), nCount, &dwResult, 0, 0, 0, 0,
-                                 0, 1, 0, 0);
-        }
-        else if (dwKind == 2)
-        {
-            BYTE abWeapon[4];
-            int nIndex = 0;
-            pPlayer->GetEquipedWeaponType((DWORD)(DWORD_PTR)abWeapon, (DWORD)(DWORD_PTR)&nIndex);
-            pPlayer->AddItem_EXT(0, RewardSlotItem(pReward, nSlot, nIndex), nCount, &dwResult, 0, 0,
-                                 0, 0, 0, 1, 0, 0);
-        }
-        else
-        {
-            continue;
-        }
-        if ((WORD)dwResult != 1)
-            return 0;
-    }
-    if (!TQuest::GiveHelmet(&dwResult, pPlayer))
-        return 0;
-    pData->m_byPayStep = 2;
-    if (pReward->m_nExp > 0 || pReward->m_nSPExp > 0)
-        pPlayer->OffsetExpPoint((int)pNPC->GetGameID(), (DWORD)pReward->m_nExp, pReward->m_nExp >> 31,
-                                pReward->m_nSPExp, pReward->m_nSPExp >> 31, 0);
-    pData->m_byPayStep = 3;
-    int nGold = pReward->m_nGold;
-    if (nGold > 0)
-    {
-        if (nGold >= 10000000)
-            nGold = 10000000;
-        pReward->m_nGold = nGold;
-        pPlayer->OffsetGold((__int64)nGold, 1, 1, 1);
-    }
-    pData->m_byPayStep = 4;
-    if (pReward->m_by3DB)
-        pPlayer->ExpandInventory2(pReward->m_by3DB);
-    pData->m_byPayStep = 8;
-    pPlayer->BackupData(128, 0);
-    g_pEventGameServer->LogChar(pPlayer, 204, m_dwID, 0, 0);
-    return 1;
+    return QTutorial2::GiveReward(this, pPlayer, pNPC, &TQuest::GiveHelmet);
 }
 
-// sub_87F2C0: the dry run of the slot items (AddItem_EXT with the test flag 1; every slot with
-// a count counts one stack, a failing one ends with 0), then the free slots against the
-// stacks plus the helmet.
+// sub_87F2C0 (QTutorial2::CanPayReward, QTUTORIAL2_CH_3.cpp).
 template <class TQuest>
 int CQTutorial2Step3<TQuest>::CanPayQuest(IGObj* pPlayer)
 {
-    pPlayer->GetQuestData(m_dwID);
-    DWORD dwResult = 0;
-    int nStacks = 0;
-    sQuestReward* pReward = GetReward(pPlayer);
-    if (!pReward)
-        return 0;
-    for (int nSlot = 0; nSlot < 10; ++nSlot)
-    {
-        int nCount = (int)pReward->m_adw38B[nSlot];
-        if (nCount <= 0)
-            continue;
-        DWORD dwKind = pReward->m_adw3B3[nSlot];
-        if (dwKind == 1)
-        {
-            pPlayer->AddItem_EXT(0, RewardSlotItem(pReward, nSlot, 0), nCount, &dwResult, 0, 0, 1, 0,
-                                 0, 1, 0, 0);
-        }
-        else if (dwKind == 2)
-        {
-            BYTE abWeapon[4];
-            int nIndex = 0;
-            pPlayer->GetEquipedWeaponType((DWORD)(DWORD_PTR)abWeapon, (DWORD)(DWORD_PTR)&nIndex);
-            pPlayer->AddItem_EXT(0, RewardSlotItem(pReward, nSlot, nIndex), nCount, &dwResult, 0, 0,
-                                 1, 0, 0, 1, 0, 0);
-        }
-        else
-        {
-            ++nStacks;
-            continue;
-        }
-        if ((WORD)dwResult != 1)
-            return 0;
-        ++nStacks;
-    }
-    return pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult) >= nStacks + 1;
+    return QTutorial2::CanPayReward(this, pPlayer);
 }
 
 // sub_87F3F0
