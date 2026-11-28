@@ -138,9 +138,19 @@ public:
     // quantity record (+18) back to table 0x23 (both tables asserted to exist); +18 and +1C
     // cleared.
     virtual void Clear();                                                   // 2
-    // CPackageItem::vf03 (0x865E60, chunk 119): the price of *pwCount items (sub_865DF0).
-    // pBuyer is the buying player (the game server passes a CGObjPC*; the base ignores it).
+    // CPackageItem::vf03 (0x865E60, chunk 119): the gold price (currency 0) of *pwCount items
+    // (CalcCurrencyPrice). pBuyer is the buying player (the game server passes a CGObjPC*; the
+    // base ignores it). ax: 1.
     virtual WORD CalcPrice(__int64* pnPrice, WORD* pwCount, void* pBuyer);  // 3
+
+    // sub_865DF0 (currency in eax, package item in edi, price / count pushed; chunk 119):
+    // asserts a reference without scrap items, a currency >= 16 (twice) and a currency that is
+    // not in the reference's price mask, then *pnPrice = GetCurrencyCost; ax: 1.
+    WORD CalcCurrencyPrice(int nCurrency, __int64* pnPrice, WORD wCount);   // 0x865DF0
+    // sub_865D90 (count in ax, currency in esi, package item pushed; chunk 119): the
+    // reference's cost of the currency times the count (sign-extended: movsx); a product of
+    // 0x7FFFFFFFFFFFFFFF is asserted (and returned).
+    __int64 GetCurrencyCost(int nCurrency, WORD wCount) const;              // 0x865D90
 
     // sub_865E80 (package item in eax, RefItemID pushed; CGShop::BuyItem): the rent row of the
     // scrap item's RefItemID (m_mapRentItem), NULL for an empty map or an unknown ID.

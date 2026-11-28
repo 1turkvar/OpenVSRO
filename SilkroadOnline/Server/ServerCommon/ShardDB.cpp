@@ -9,6 +9,7 @@
 #include "ServerCommon/ReferenceData.h"
 #include "ServerCommon/RefInstanceGenerator.h"
 #include "ServerCommon/RefRecords.h"
+#include "ServerCommon/RefDataMisc.h"           // sDataStream
 #include "ServerCommon/RefDataObj.h"            // RefObjCommon, RefTypeID_Is
 #include "ServerCommon/RefDataShop.h"           // RefPackageItem, RefScrapOfPackageItem
 #include "ServerCommon/TableKeeper.h"           // CDBObjectList_DetachAndClear
@@ -861,6 +862,55 @@ void CPackageItem::Clear()
         GetSingleton_CShardDB()->GetTable(0x23)->FreeRecord(m_pRecord18);   // sub_972210
     m_pRecord18 = NULL;
     m_pStockPeriod = NULL;
+}
+
+// ---------------------------------------------------------------------------------------------
+// sDataStream (RefDataMisc.h)
+
+// sub_864AA0
+BYTE sDataStream::GetStatusKind() const
+{
+    if (!m_strName.compare("INC_INVENTORY_SIZE"))
+        return 1;
+    BSAssertFail();
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CPackageItem prices (chunk 119)
+
+// sub_865D90. The product is computed twice (once for the assert); __allmul, no overflow test.
+__int64 CPackageItem::GetCurrencyCost(int nCurrency, WORD wCount) const
+{
+    __int64 nCount = (short)wCount;
+    if (m_pRef->Price.aCost[nCurrency] * nCount == 0x7FFFFFFFFFFFFFFFi64)
+        BSAssertFail();
+    return m_pRef->Price.aCost[nCurrency] * nCount;
+}
+
+// sub_865DF0. The currency table is fetched (RefPrice::GetCurrencyTypeTable, sub_462690) and
+// not used; the mask is read before it.
+WORD CPackageItem::CalcCurrencyPrice(int nCurrency, __int64* pnPrice, WORD wCount)
+{
+    if (m_pRef->m_vecAssignedScrapOfPackageItems.empty())
+        BSAssertFail();
+    DWORD dwMask = m_pRef->Price.dwMask;
+    RefPrice::GetCurrencyTypeTable();
+    if (nCurrency >= REF_PRICE_CURRENCY_COUNT)
+    {
+        BSAssertFail();
+        BSAssertFail();
+    }
+    if (!((1 << nCurrency) & dwMask))
+        BSAssertFail();
+    *pnPrice = GetCurrencyCost(nCurrency, wCount);
+    return 1;
+}
+
+// CPackageItem::vf03
+WORD CPackageItem::CalcPrice(__int64* pnPrice, WORD* pwCount, void* pBuyer)
+{
+    return CalcCurrencyPrice(0, pnPrice, *pwCount);
 }
 
 // sub_8658B0

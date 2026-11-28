@@ -694,3 +694,5 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3854](GS-3854.md) | SR_GameServer quest | minor | CQEV_PANDORA_BOX_100LV lists level 28 twice; the second monster is never used |
 | [GS-3870](GS-3870.md) | SR_GameServer quest | minor | QNO_EU_HWAN_1_1 shows the "no job" text of QNO_CH_HWAN_1_1 |
 | [GS-3871](GS-3871.md) | SR_GameServer quest | wrong | QNO_EU_HWAN_1_4_1 reacts to every item but the fetch item |
+| [GS-3872](GS-3872.md) | SR_GameServer quest | minor | QNO_RM_SLAVE2_2 leaks the position block when the monster is missing |
+| [GS-3873](GS-3873.md) | SR_GameServer quest | minor | QNO_RM_SLAVE2_2 shows the text code SN_TALK_RM_SLAVE2_2_05 |

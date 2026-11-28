@@ -169,3 +169,5 @@ C_ASSERT(sizeof(CShopDataModel) == 0x10);
 
 // 0xD6AA20 (the object 0xD23708).
 extern CShopDataModel* g_pShopDataModel;
+// 0xD23708: the static object (dynamic initializer sub_8668C0, chunk 119).
+extern CShopDataModel g_ShopDataModel;

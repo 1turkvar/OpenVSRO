@@ -205,6 +205,10 @@ public:
 
     // sDataStream_ParseTargetAP (0x655650): "A" or "P" into m_nTarget; anything else asserts.
     void ParseTarget(const std::string& strToken);
+    // sub_864AA0 (stream in eax; SR_GameServer, chunk 119; ServerCommon\ShardDB.cpp by the
+    // address): the status kind of a BCS1 stream by its name: 1 for "INC_INVENTORY_SIZE", 0
+    // (asserted) for any other (al).
+    BYTE GetStatusKind() const;
 
     DWORD            m_dw04;                     // +4   not initialised
     std::string      m_strName;                  // +8

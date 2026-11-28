@@ -2678,7 +2678,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
         case 'BCS1':
         {
             // INC_INVENTORY_SIZE (1): the inventory grows by the first value.
-            int nKind = DataStream_GetBCSKind(pStream);
+            int nKind = pStream->GetStatusKind();
             if (!nKind)
                 return 2;
             if (pPC->HasServiceKind5('BCS1', nKind))
@@ -2953,7 +2953,7 @@ WORD CGItemExpendable::UseDataStreams(CGObjPC* pPC, int* pnMinutes)
         case DATA_STREAM_BCS1:
         {
             const BUF_CHARACTER_STATUS* pStatus = (const BUF_CHARACTER_STATUS*)pStream;
-            BYTE byKind = BufCharacterStatus_GetKind(pStream);
+            BYTE byKind = pStream->GetStatusKind();
             dwID = byKind;
             if (!byKind)
                 return 2;

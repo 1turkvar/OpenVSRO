@@ -70,6 +70,44 @@ int CShopApp::ReleaseGoods()
     return 1;
 }
 
+// CShopApp::vf05 (0x867480). The shop itself is not used. Per currency of the reference's
+// price mask (read again every round; the currency table fetched and unused, the index assert
+// never fires): gold through the package item's slot 3, currency 4 costs 0, the others through
+// CalcCurrencyPrice; a result 1 stores the cost into *pPrice (RefPrice::SetCost). The cost
+// variable is shared by the rounds (only currency 4 clears it). ax: 1.
+WORD CShopApp::CalcPrice(CPackageItem* pPackageItem, RefPrice* pPrice, WORD* pwCount,
+                         void* pBuyer)
+{
+    __int64 nCost = 0;
+    for (int i = 0; i < REF_PRICE_CURRENCY_COUNT; ++i)
+    {
+        DWORD dwMask = pPackageItem->m_pRef->Price.dwMask;
+        RefPrice::GetCurrencyTypeTable();
+        if (i >= REF_PRICE_CURRENCY_COUNT)
+        {
+            BSAssertFail();
+            BSAssertFail();
+        }
+        if (!((1 << i) & dwMask))
+            continue;
+        if (i == 0)
+        {
+            if (pPackageItem->CalcPrice(&nCost, pwCount, pBuyer) != 1)
+                continue;
+        }
+        else if (i == 4)
+        {
+            nCost = 0;
+        }
+        else if (pPackageItem->CalcCurrencyPrice(i, &nCost, *pwCount) != 1)
+        {
+            continue;
+        }
+        pPrice->SetCost(i, nCost);
+    }
+    return 1;
+}
+
 // sub_867420
 int CShopApp::BuildGoods()
 {
@@ -174,6 +212,18 @@ void CShopAppGroup::AddStockPeriodItem(CPackageItem* pPackageItem)
 
 // ---------------------------------------------------------------------------------------------
 // CShopDataModel
+
+// Inlined in sub_8668C0 (the dynamic initializer of the static object 0xD23708): asserts an
+// existing model, then g_pShopDataModel (set before the vftable and the map, sub_867B80).
+CShopDataModel::CShopDataModel()
+{
+    if (g_pShopDataModel)
+        BSAssertFail();
+    g_pShopDataModel = this;
+}
+
+// 0xD23708 (sub_8668C0 constructs it; the unwind 0x867B70 clears g_pShopDataModel).
+CShopDataModel g_ShopDataModel;
 
 // sub_8669B0. The vectors are walked with checked iterators; the package items go through their
 // deleting destructor (slot 0 with 1); the map is emptied (its tree erase inlined), then

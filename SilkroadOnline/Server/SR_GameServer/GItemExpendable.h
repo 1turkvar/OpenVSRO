@@ -389,8 +389,7 @@ namespace Quest { class CQuestManager; }
 // sub_411440 (set in eax; Game.cpp, chunk 77): the set holds an entry of the kind for the ID.
 BOOL GObjServiceSet_HasEntry(GOBJ_SERVICE_SET* pSet, BYTE byKind, int nID);
 
-// sub_864AA0 (stream in eax): 1 for the BCS1 name INC_INVENTORY_SIZE, else asserted 0.
-BYTE DataStream_GetBCSKind(const sDataStream* pStream);
+// sub_864AA0 is sDataStream::GetStatusKind (ServerCommon\RefDataMisc.h, chunk 119).
 
 // sub_650D40 (skill ID in eax, target in ebx): the target may take the skill.
 BOOL GObjChar_CanTakeSkill(DWORD dwSkillID, CGObj* pTarget);
@@ -444,9 +443,8 @@ namespace Quest { class CQuestManager; }
 // sub_49F090 CGItemExpendable::CheckDataStreams, sub_49EF00 CGItemExpendable::GetRentExtension:
 // GItemExpendable.h.
 
-// Provided by GS161: sub_864AA0 (stream in eax): the status kind of a BCS1 tag by its name
-// ("INC_INVENTORY_SIZE"), 0 (asserted) for any other.
-BYTE BufCharacterStatus_GetKind(const sDataStream* pStream);
+// sub_864AA0 (the status kind of a BCS1 stream by its name): sDataStream::GetStatusKind
+// (ServerCommon\RefDataMisc.h, chunk 119).
 
 // sub_495690 GameReferenceData_FindSkillByCodeName (the skill: DWORD +4 its ID, +0x280 the
 // pointer to its duration in ms): GItemMonsterCapsule.h. sub_4B84F0 (inventory +0x1C10 in esi):
