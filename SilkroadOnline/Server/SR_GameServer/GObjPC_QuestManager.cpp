@@ -23,6 +23,7 @@
 #include "SR_GameServer/QuestManager.h"
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"
 #include "SR_GameServer/GObjPCProvidedA.h"
+#include "BSLib/DB/Database.h"
 
 // ---------------------------------------------------------------------------------------------
 // Defined in part 57 (at the end of this file).
@@ -365,7 +366,7 @@ void CGObjPC_QuestManager::Clear()
             }
             pData->m_mapContents.clear();
             pData->m_vecNpcID.clear();
-            DBTable_ReleaseRecord(pTable, (CDBRecord*)pData->m_pRecord);
+            ((CDBTable*)pTable)->FreeRecord((CDBRecord*)pData->m_pRecord);
             QuestManagerData_Delete(&pData);
         }
     }
@@ -728,8 +729,7 @@ int QuestMgr_AddNewQuest(CGObjPC_QuestManager* pMgr, DWORD dwQuestID, BYTE byOp,
     if (QuestMgr_FindQuestData(pMgr, dwQuestID))
         return 1;
 
-    CInstanceQuest* pRecord = (CInstanceQuest*)DBTable_CreateBoundHelper(
-        GetSingleton_CShardDB()->GetTable(10));
+    CInstanceQuest* pRecord = (CInstanceQuest*)GetSingleton_CShardDB()->GetTable(10)->CreateRecord();
     pRecord->InitData();
     pRecord->SetColumn(&InstanceQuestData::CharID, (int)pMgr->m_pOwner->GetID64());
     pRecord->SetColumn(&InstanceQuestData::QuestID, (int)dwQuestID);

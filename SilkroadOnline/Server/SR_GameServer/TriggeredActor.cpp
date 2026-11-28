@@ -44,6 +44,7 @@
 #include "SR_GameServer/MapFind.h"              // MapFindValue
 #include "SR_GameServer/PublicInstance.h"       // CPublicInstanceWorldMgr::Find, FindLinked
 #include "SR_GameServer/Transaction.h"          // GetSingleton_CLogBuilder
+#include "BSLib/DB/Database.h"
 
 // EventHandlers.cpp: the leaf functions of the game event handlers (GS88): the handler object
 // CEVENTHandler (GObjMob.h) and the handler table CEventHandlers (GObj.h). The rest of both
@@ -256,14 +257,14 @@ CGObjChar* CTriggeredPortalSpawner::CreatePortal(DWORD dwWorldLayer, WORD wRegio
     if (!pRefObj)
         return NULL;
     int nRefObjID = ((const RefObjCommon*)pRefObj)->ID;
-    CInstanceStruct* pRecord = static_cast<CInstanceStruct*>(DBTable_CreateBoundHelper(pTable));
+    CInstanceStruct* pRecord = static_cast<CInstanceStruct*>(((CDBTable*)pTable)->CreateRecord());
     pRecord->m_nRefObjID = nRefObjID;       // raw store, no setter
     if (!nRefObjID)
         BSAssertFail();
     CGObjChar* pObj = CGObjFactory::CreateNPC(dwWorldLayer, pRecord, NULL, NULL, 1);
     if (!pObj)
     {
-        DBTable_ReleaseRecord(pTable, pRecord);
+        ((CDBTable*)pTable)->FreeRecord(pRecord);
         return NULL;
     }
     GOBJ_PLACE place;

@@ -35,12 +35,14 @@
 #include "SR_GameServer/GObjPCProvidedA.h"
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/GameAI.h"
+#include "ServerCommon/RefDataObj.h"
+#include "BSLib/DB/Database.h"
 
 // ---------------------------------------------------------------------------------------------
 // Defined elsewhere
 
 // sub_44B4B0 (GItemExpendable.h): the TypeID of a summonable COS.
-BOOL TypeID_Is44B4B0(const WORD* pwTypeID);
+// TypeID_Is44B4B0: RefTypeID_Is (bionic, 1, 2, 3; sub_44B4B0 is its instance, rizin: bit 1, 0x1C = 4, 0x60 = 0x40, 0x780 = 0x180; LINKGAP pass 3).
 
 // sub_501AC0 (GObjPC_COSManager.h): the row of the key in the map (here the tactics +0x238 of
 // the game reference data), NULL without one.
@@ -457,7 +459,7 @@ int Quest::CGameServer::SpawnMonster(const DWORD* pdwWorldInstance, BYTE byKind,
     }
     else if (byKind == 2)
     {
-        if (!TypeID_Is44B4B0(&wTypeID) || !pOwner)
+        if (!RefTypeID_Is(wTypeID, 1, 1, 2, 3) || !pOwner)
             return 0;
     }
 
@@ -734,14 +736,14 @@ CGObjChar* Quest::CGameServer::CreateNPCByCodeName(const std::string& strCodeNam
     if (!pRef)
         return NULL;
     DWORD dwRefObjID = *(const DWORD*)(pRef + 8);
-    CDBRecord* pRecord = DBTable_CreateBoundHelper(pTable);
+    CDBRecord* pRecord = ((CDBTable*)pTable)->CreateRecord();
     *(DWORD*)((BYTE*)pRecord + 0x20) = dwRefObjID;                  // the RefObjID column
     if (!dwRefObjID)
         BSAssertFail();
     CGObjChar* pObj = CGObjFactory::CreateNPC(dwPlace, pRecord, NULL, NULL, 1);
     if (!pObj)
     {
-        DBTable_ReleaseRecord(pTable, pRecord);
+        ((CDBTable*)pTable)->FreeRecord(pRecord);
         return NULL;
     }
     return pObj;

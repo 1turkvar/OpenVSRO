@@ -37,6 +37,8 @@
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/GameAI.h"
+#include "SR_GameServer/GObjExtern.h"
+#include "BSLib/DB/Database.h"
 
 namespace
 {
@@ -340,7 +342,7 @@ void CGObjPC_COSManager::AddCOS(COSData* pData)
         {
             if (!g_pGame)
                 BSAssertFail();
-            Game_OnTraderCart(m_pOwner->m_dwGameID);
+            CGame::AddCaravan(m_pOwner->m_dwGameID);
             m_pOwner->UpdateTraderState(1, 0);
         }
     }
@@ -553,7 +555,7 @@ WORD CGObjPC_COSManager::OnCOSJob(AQ_COSManipulator* pJob)
             BSAssertFail();
             return 0x4412;
         }
-        void* pConn = ShardDB_GetConnAt(GetSingleton_CShardDB(), 7);
+        CDBTable* pConn = GetSingleton_CShardDB()->GetTable(7);
         if (!pConn)
             BSAssertFail();
         WORD wTypeID = pRef->TypeID;
@@ -565,7 +567,7 @@ WORD CGObjPC_COSManager::OnCOSJob(AQ_COSManipulator* pJob)
         }
         for (BYTE i = 0; i < byCount; ++i)
         {
-            CDBRecord* pRecord = DBTable_CreateBoundHelper(pConn);
+            CDBRecord* pRecord = ((CDBTable*)pConn)->CreateRecord();
             pRecord->InitData();
             pJob->m_COS.CopyTo(pRecord);
             static_cast<CInstanceCOS*>(pRecord)->SetColumn(&InstanceCOSData::ID,
@@ -1318,8 +1320,8 @@ void CGObjPC_COSManager::ShareGoldExp(CGObjChar* pKilled)
             byLevel = GObj_Cast(pKilled)->GetLevel();
         else
             byLevel = pData->m_pCOS->GetLevel();
-        int nExp = *(const int*)(GameRefData_GetLevelEntry(GetSingleton_CGameReferenceData(),
-                                                               byLevel) + 0x1C);
+        int nExp = *(const int*)(GameReferenceData_GetLevelData(GetSingleton_CGameReferenceData(),
+                                                                 byLevel) + 0x1C);
         if (nExp)
         {
             if (pKilled->m_pLifeState[0x0C] == 2)

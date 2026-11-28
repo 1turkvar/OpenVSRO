@@ -906,7 +906,7 @@ int CGItem::GetRentState()
 
 BYTE CGItem::AttachRentInfo(CInstanceRentItemInfo* pRentInfo)
 {
-    return InstanceItem_AttachRentInfo(GetRecord(), pRentInfo);
+    return GetRecord()->AttachRentInfo(pRentInfo);
 }
 
 WORD* TypeID_Make(WORD* pwOut, BYTE byTypeID1, WORD wTypeID4, BYTE byTypeID3, BYTE byBionic,
@@ -1150,7 +1150,7 @@ BOOL CGItem::CheckReqLevel(CGObjChar* pChar, WORD* pwError)
             if (nType == 0x301)
             {
                 dwRequired |= 4;
-                if (byLevel > GObjPC_GetField1C58(pChar))
+                if (byLevel > pChar->GetHwanLevel())
                 {
                     *pwError = 0x18F7;
                     return FALSE;

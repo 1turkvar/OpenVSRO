@@ -53,6 +53,8 @@
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/ShopAppFactory.h"       // CShopAppFactory
+#include "SR_GameServer/TrijobMgr.h"
+#include "BSLib/DB/Database.h"
 
 // GObjPC_StorageManipulator.cpp: the storage operation handlers of a player (the members of
 // g_apfnPCStorageOp, GObjPC_StorageOp.cpp) and their helpers: the moves inside and between the
@@ -252,7 +254,7 @@ CShopApp* CShopAppFactory::FindShopApp(WORD wGroupID, BYTE byIndex)
 BYTE CGObjChar::Sub5237A0(int nValue)
 {
     if (nValue)
-        return GObjPC_GetTrijobValue(this);
+        return Trade_GetScaleLevel((CGObjPC*)this);
     return 0;
 }
 
@@ -1684,8 +1686,8 @@ WORD CGObjPC::StorageOp_DropGold(STORAGE_UPDATE* pUpdate)
     if (nAmount > GetRecord()->RemainGold)
         return 0x180F;
 
-    void* pTable = ShardDB_GetConnAt(GetSingleton_CShardDB(), 4);
-    CInstanceItem* pRecord = (CInstanceItem*)DBTable_CreateBoundHelper(pTable);
+    CDBTable* pTable = GetSingleton_CShardDB()->GetTable(4);
+    CInstanceItem* pRecord = (CInstanceItem*)((CDBTable*)pTable)->CreateRecord();
     pRecord->InitData();
     const CDBTableInfo& info = CInstanceItem::s_TableInfo;
     DBRecord_SetColumn(pRecord, info, pRecord->Data, (int)pUpdate->m_List.anValue[0], 2);
@@ -1702,7 +1704,7 @@ WORD CGObjPC::StorageOp_DropGold(STORAGE_UPDATE* pUpdate)
     CGObjChar* pObj = CGObjFactory::CreateNPC(*(DWORD*)GetWorldID(&pos), pRecord, NULL, NULL, 1);
     if (!pObj)
     {
-        DBTable_ReleaseRecord((CDBTable*)pTable, pRecord);
+        pTable->FreeRecord(pRecord);
         return 2;
     }
     pUpdate->m_adwParam[1] = 0;

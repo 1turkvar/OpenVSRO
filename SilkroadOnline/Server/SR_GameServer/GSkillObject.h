@@ -238,20 +238,17 @@ void Buff_End(void* pBuff, int nReason);
 // ---------------------------------------------------------------------------------------------
 // CMap::CollectCells: Map.cpp; provided by GS47 (the region cells)
 
-// sub_534740 / sub_534770 (object in eax, cell in ecx, out in esi; count pushed): the characters
-// / the other objects of the cell in the layer of the object (+0x7A): the first one and the count.
-GObjUserMap::iterator* RegionCell_GetChars(CGObj* pObj, void* pCell, GObjUserMap::iterator* pOut,
-                                           DWORD* pdwCount);
-GObjUserMap::iterator* RegionCell_GetObjects(CGObj* pObj, void* pCell,
-                                             GObjUserMap::iterator* pOut, DWORD* pdwCount);
+// RegionCell_GetChars / RegionCell_GetObjects: CMsgBlock::GetObjLayerPCs / GetObjLayerObjs
+// (sub_534740 / sub_534770; the cells of g_vecSkillCells are message blocks; LINKGAP pass 3).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS36 (CGObjChar) and the monster part
 
 // slots 355 (+0x58C), 393 (+0x624) and 405 (+0x654) of a character.
-BOOL GObjChar_IsEnemy(CGObjChar* pChar, CGObjChar* pTarget, int nOne);
-BOOL GObjChar_CheckAttackable(CGObjChar* pChar, CGObjChar* pTarget, int nOne, bool* pbOut);
-WORD GObjChar_Slot405(CGObjChar* pChar);
+// GObjChar_IsEnemy: CGObjChar::IsEnemy (slot 355, 0x4A98A0; LINKGAP pass 3).
+// GObjChar_CheckAttackable: CGObjChar::CheckAttackable (slot 393, 0x4AA640; LINKGAP pass 3).
+// GObjChar_Slot405: slot 405 of a siege struct (CGObjSiegeStruct::GetState) / siege object
+// (CGObjSiegeObject::GetOwnerLevel) by the callers' type tests (LINKGAP pass 3).
 // The object +0x188 of a monster (its owner's game ID at +0xBC), NULL without one.
 inline const BYTE* GObjMonster_Get188(CGObjChar* pMonster)
 {

@@ -17,7 +17,6 @@
 #include "SR_ShardManager/AQServerEvent.h"
 #include "SR_ShardManager/ShardExtern.h"
 #include "SR_ShardManager/ShardLogJobs.h"
-#include "SR_GameServer/MainProcess.h"
 
 enum
 {

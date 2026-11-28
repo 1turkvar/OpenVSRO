@@ -39,8 +39,8 @@ struct STORAGE_UPDATE;
 
 // sub_5C3770: CGuild::AttachPC (Guild.h).
 // CGuild slot 5 (+0x14; stream, mask pushed) / slot 8 (+0x20; message pushed).
-void Guild_WriteToStream(CGuild* pGuild, CByteStream* pStream, BYTE byMask);
-void Guild_WriteSlot8(CGuild* pGuild, CMsg* pMsg);
+// Guild_WriteToStream: CGuild::Serialize (slot 5, 0x5C37A0; LINKGAP pass 3).
+// Guild_WriteSlot8: CGuild::WriteHostileWars (slot 8, 0x5C38A0; LINKGAP pass 3).
 // The byte +0x44 of a guild: CGuild::GetByte44 (Guild.h).
 // CGuildManager slot 9: CGuildMgrCommon::FindAlliance (GuildCommon.h).
 // sub_5B8EB0: CAlliance::WriteToMsg (GuildCommon.h, SR_GameServer\AssociationReputationMgr.cpp).
@@ -129,10 +129,7 @@ struct GS_DATETIME
 {
     BYTE    ab[0x28];
 };
-// CDateTime::GetCurrent_4B51D0 (out in esi): now.
+// CDateTime::GetCurrent_4B51D0 (out in esi): now. LINKGAP pass 3: the engine uses BSLib's
+// CDateTime (BSLib\Util\TimeSpan.h, the same 0x28 bytes); this forwarder (GObjPC.cpp) stays for
+// the quest caller. DateTime_FromTime / DateTime_Diff: CDateTime(__time32_t) / operator-.
 void DateTime_GetCurrent(GS_DATETIME* pOut);
-// IDA's CTJ_PenaltyKeeper::SetField_0x24 (out in eax, time in ecx): the date-time of a time.
-void DateTime_FromTime(GS_DATETIME* pOut, __time32_t tTime);
-// sub_975530 (out in eax, the first in ecx, the second in edx): the seconds from the second to
-// the first (IDA's CTJ_PenaltyKeeper::GetField_0x0 reads them).
-void DateTime_Diff(int* pnOut, const GS_DATETIME* pA, const GS_DATETIME* pB);

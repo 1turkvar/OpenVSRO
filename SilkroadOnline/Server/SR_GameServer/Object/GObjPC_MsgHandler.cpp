@@ -13,7 +13,7 @@
 #include "ServerCommon/GuildCommon.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/ShardDB.h"
-#include "SR_ShardManager/Guild.h"             // GUILD_WAR_REQUEST, GuildWarRequest_ReadFromMsg
+#include "ServerCommon/GuildCommon.h"          // GUILD_WAR_REQUEST, GuildWarRequest_ReadFromMsg
 #include "SR_GameServer/AsyncQuery_CharDataLoader.h"          // CGObjPC::GetGuildID
 #include "SR_GameServer/FleaMarket.h"          // CGObjPC::NotifyIfBlocked
 #include "SR_GameServer/FMarketManager.h"
@@ -2412,10 +2412,10 @@ void CGObjPC::TerminateMenuReq()
                 && IHaveTradeItem())
             {
                 GetSingleton_CGame();
-                Game_OnTraderCart(m_dwGameID);
+                CGame::AddCaravan(m_dwGameID);
                 char szDesc[0x100];
                 sprintf_s(szDesc, 0x100, "Trader Registered, TradeRisk: %d",
-                          GObjPC_GetTrijobValue(this));
+                          Trade_GetScaleLevel((CGObjPC*)this));
                 GetSingleton_CLogBuilder()->LogChar(szDesc, this, 98, 0, 0);
                 RenewTradeTimedJob(this);
             }
@@ -4072,12 +4072,11 @@ WORD CGObjPC::CheckGuildCreate(DWORD* pdwPenalty)
         GObjServiceSet_FindEntry(ServiceSet(), TIMED_JOB_PENALTY, TIMED_JOB_GUILD_PENALTY);
     if (!pEntry)
         return m_pGuildMember ? GUILD_ERROR_IN_GUILD : 1;
-    GS_DATETIME now;
-    DateTime_GetCurrent(&now);
-    GS_DATETIME end;
-    DateTime_FromTime(&end, pEntry->GetTimeToKeep());
-    int nSpan;
-    DateTime_Diff(&nSpan, &end, &now);
+    // CDateTime::GetCurrent (0x4B51D0), CDateTime(__time32_t) (IDA's CTJ_PenaltyKeeper::
+    // SetField_0x24), CDateTime::operator- (sub_975530): the seconds from now to the end.
+    CDateTime now = CDateTime::GetCurrent();
+    CDateTime end(pEntry->GetTimeToKeep());
+    int nSpan = (int)(end - now).GetTotalSeconds();
     *pdwPenalty = nSpan < 0 ? 0 : nSpan;
     return GUILD_ERROR_PENALTY;
 }
@@ -6294,7 +6293,7 @@ void CGObjPC::OnFreeBattleTeamReq(CMsg* pMsg)
         return;
     }
     if (GetSingleton_CFlagWorldManager()->HasWorld((const DWORD*)&pos) ||
-        BattleArenaManager_HasWorld(GetSingleton_CBattleArenaManager(), (const DWORD*)&pos) ||
+        (GetSingleton_CBattleArenaManager())->IsArenaSlotTimeOver((const DWORD*)&pos) ||
         m_COSManager.m_pRide || m_COSManager.GetCart())
     {
         RefuseFreeBattle(byTeam, byCurrentTeam);

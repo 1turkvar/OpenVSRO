@@ -10,6 +10,7 @@
 #include "SR_GameServer/Game.h"
 
 #include <strsafe.h>
+#include "SR_GameServer/GObjPC.h"                // CGObjPC::OnAsyncQueryResult
 
 AQ_JOB_POOL(AQ_MutatedItem);
 
@@ -99,7 +100,7 @@ bool AQ_MutatedItem::OnComplete()
 {
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjPC_OnCharDataLoaded(pPC, this, TRUE);
+        pPC->OnAsyncQueryResult((DWORD)this, TRUE);
     return true;
 }
 
@@ -107,7 +108,7 @@ bool AQ_MutatedItem::OnFail()
 {
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjPC_OnCharDataLoaded(pPC, this, FALSE);
+        pPC->OnAsyncQueryResult((DWORD)this, FALSE);
     return true;
 }
 

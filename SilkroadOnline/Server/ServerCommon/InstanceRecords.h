@@ -1042,11 +1042,14 @@ public:
     // called by sub_4E9480): the rent info (modes 1 and 4).
     void WriteRentItemInfo(CByteStream* pStream, int nMode);
 
+public:
+    // 0x637980 (SR_ShardManager; game server copy sub_846280, called by CBuyBackItem::WriteToMsg
+    // too, hence public): count and options of the types 1 and 2.
+    void WriteBindingOptions(CByteStream* pStream, int nMode);
+
 private:
     // 0x637900: adds the option values of type 2 to bySum (sets it to 0 when there is none).
     void SumBindingOptionValues(BYTE& bySum);
-    // 0x637980: count and options of the types 1 and 2.
-    void WriteBindingOptions(CByteStream* pStream, int nMode);
     // MagParamNum and the magic parameters (inline in Write).
     void WriteMagParams(CByteStream* pStream);
 
@@ -1114,6 +1117,10 @@ public:
     // sub_8459B0 (record in esi; CGItem::vf214, chunk 97): the rent info back to its table and
     // NULL; nothing without rent info or its table.
     void ReleaseRentInfo();                                 // 0x8459B0
+    // 0x8459E0 (record in eax, rent info in ecx; CGItem::AttachRentInfo, game server): the rent
+    // info becomes the item's when it has none and the info's nItemDBID is the item's ID64. 1;
+    // else 0.
+    BYTE AttachRentInfo(CInstanceRentItemInfo* pRentInfo);  // 0x8459E0
     // sub_845E50 (record in eax; CGItem::vf214, chunk 97): with binding options, every option of
     // every list back to its table (NULL in the list; an option without its table asserts and
     // stays), each list emptied, then the map. eax: a leftover (void here).

@@ -441,6 +441,8 @@ public:
     // sub_4A9050 (ID in eax, character in ecx; result, range, out pushed): the item on the ground a
     // character (or a pet for its owner) may pick up; the callers read *pwResult (1: yes).
     BOOL CanPickItem(DWORD dwItemID, WORD* pwResult, float fRange, CGObj** ppItem); // 0x4A9050
+    // 0x4AA5A0 (IDA's CGObjPC::GetField_0x1C58; character in eax): m_byHwanLevel (+0x1C58).
+    BYTE GetHwanLevel();                                    // 0x4AA5A0
     // sub_4AB100 (flag in eax, __stdcall character and object; sub_5829D0, sub_5830B0): adds or
     // removes an object that changes the character (its +0x304: mask, level).
     void SetModifier(BOOL bAdd, void* pObj);                // 0x4AB100
@@ -633,9 +635,9 @@ const std::vector<GOBJ_HWAN_BONUS>* GameReferenceData_GetHwanBonus(CGameReferenc
 // GS6 / DB: sub_42FC40 (the CreaterName column of the item record +0x34), sub_845D00 (list in
 // eax, table in ecx, record pushed: the binding options of a new item), sub_972210 (table in
 // ecx, record pushed: the record back to its table).
-void GItemRecord_SetCreaterName(CGItem* pItem, std::string strName);
-BOOL BindingOptionList_Apply(void* pList, CDBTable* pTable, CDBRecord* pRecord);
-void DBTable_ReleaseRecord(CDBTable* pTable, CDBRecord* pRecord);
+// GItemRecord_SetCreaterName: CInstanceItem::SetColumn of CreaterName (sub_42FC40, record +0x34; LINKGAP pass 3).
+// BindingOptionList_Apply: CInstanceItem::CreateRentInfo (sub_845D00: rent row in eax, table in ecx, record pushed; asm 0x4AA98F; LINKGAP pass 3).
+// DBTable_ReleaseRecord: CDBTable::FreeRecord (sub_972210 = GatewayServer 0x477CA0; LINKGAP pass 3).
 // GS27: the static storage operators (0xC66A98 .. 0xC66AE8).
 class CGPCInventoryOP;
 class CGNPCInventoryOP;

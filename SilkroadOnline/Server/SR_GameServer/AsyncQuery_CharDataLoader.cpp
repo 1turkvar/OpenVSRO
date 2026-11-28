@@ -414,7 +414,7 @@ bool AQ_CharDataLoader::OnComplete()
 
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjPC_OnCharDataLoaded(pPC, this, TRUE);
+        pPC->OnAsyncQueryResult((DWORD)this, TRUE);
     return true;
 }
 
@@ -457,7 +457,7 @@ bool AQ_CharDataLoader::OnFail()
     {
         CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
         if (pPC)
-            GObjPC_OnCharDataLoaded(pPC, this, FALSE);
+            pPC->OnAsyncQueryResult((DWORD)this, FALSE);
     }
     return true;
 }

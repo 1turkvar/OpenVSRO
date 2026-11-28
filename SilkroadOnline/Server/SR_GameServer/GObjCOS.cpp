@@ -39,6 +39,7 @@
 #include "SR_GameServer/Region.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/Party.h"
+#include "SR_GameServer/TrijobMgr.h"
 
 namespace
 {
@@ -290,7 +291,7 @@ void CGObjCOS::SendOwnerState(BYTE byMask)
         }
         if (byMask & 4)
         {
-            byTrijob = GObjPC_GetTrijobValue(m_pOwner);
+            byTrijob = Trade_GetScaleLevel((CGObjPC*)m_pOwner);
             *pMsg << byTrijob;
         }
     }

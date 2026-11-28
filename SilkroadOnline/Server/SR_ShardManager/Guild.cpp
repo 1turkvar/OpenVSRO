@@ -1580,13 +1580,7 @@ void CGuildManager::SendVoteStarted(CVote* pVote)
 // ---------------------------------------------------------------------------------------------
 // Guild, alliance and guild war DB functions (SM_social2)
 
-void GuildWarRequest_ReadFromMsg(GUILD_WAR_REQUEST& request, CMsg* pMsg)
-{
-    *pMsg >> request.b00;
-    *pMsg >> request.dwDuration;
-    *pMsg >> request.bVictoryPointIndex;
-    *pMsg >> request.dwLodgedGold;
-}
+// GuildWarRequest_ReadFromMsg (0x43f5a0): inline in ServerCommon\GuildCommon.h.
 
 // Ability 0 resets the abilities; the single abilities cost the same.
 void CGuild::GetMercenaryAbilityCost(DWORD* pdwGP, BYTE bAbility, DWORD* pdwGold)

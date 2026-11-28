@@ -85,7 +85,7 @@ BOOL AQ_CharDataSaver::Init(CGObjPC* pPC, int nArg1, int nArg2)
     m_listQuery.clear();
     m_nNotifyPC = pPC->IsSaveReportedToPC() ? 1 : 0;
     m_dwJID = GObj_Cast(pPC)->GetJID();
-    GObjPC_BuildSaveQueries(pPC, &m_listQuery, nArg1, nArg2);
+    pPC->BackupDB((int)&m_listQuery, nArg1, nArg2);
     return (BOOL)m_listQuery.size();
 }
 
@@ -126,7 +126,7 @@ void AQ_CharDataSaver::Report(BOOL bSucceeded)
     }
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjPC_OnCharDataLoaded(pPC, this, bSucceeded);
+        pPC->OnAsyncQueryResult((DWORD)this, bSucceeded);
 }
 
 bool AQ_CharDataSaver::OnComplete()
@@ -671,8 +671,7 @@ BOOL AQ_COSManipulator::Init(DWORD_PTR dwSubject, int nKind, CGObjPC* pPC, DWORD
                 m_listQuery.clear();
             }
             pCOS = COSTarget_GetCOS(dwTarget);
-            GObjPC_BuildSaveQueries((CGObjPC*)pCOS, &m_listQuery, 12,
-                                    GameObj_GetID((DWORD_PTR)pCOS));
+            ((CGObjPC*)pCOS)->BackupDB((int)&m_listQuery, 12, GameObj_GetID((DWORD_PTR)pCOS));
             return TRUE;
         }
 
@@ -993,7 +992,7 @@ bool AQ_COSManipulator::OnComplete()
     }
     CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar)
-        GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, TRUE);
+        ((CGObjPC*)pChar)->OnAsyncQueryResult((DWORD)this, TRUE);
     return true;
 }
 
@@ -1006,7 +1005,7 @@ bool AQ_COSManipulator::OnFail()
     }
     CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar)
-        GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, FALSE);
+        ((CGObjPC*)pChar)->OnAsyncQueryResult((DWORD)this, FALSE);
     return true;
 }
 

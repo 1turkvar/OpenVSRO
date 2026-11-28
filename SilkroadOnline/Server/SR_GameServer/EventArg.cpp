@@ -56,6 +56,7 @@
 #include "SR_GameServer/GameWorld_Normalize_A.h"
 #include "SR_GameServer/EventHandlers.h"        // GameReferenceData_GetParamString
 #include "SR_GameServer/PublicInstance.h"         // CPublicInstanceWorldMgr::Create
+#include "BSLib/DB/Database.h"
 
 // GameWorldLayer.cpp: the members of CGameWorldLayer (GameWorld.h) ported so far.
 
@@ -127,14 +128,14 @@ CGObjChar* CGameWorldLayer::CreateEventZoneObject(const RefTeleportLinkedEvent* 
     if (!pTable)
         return NULL;
     DWORD dwRefObjID = *(const DWORD*)(pRefObj + 0x08);
-    CDBRecord* pRecord = DBTable_CreateBoundHelper(pTable);
+    CDBRecord* pRecord = ((CDBTable*)pTable)->CreateRecord();
     *(DWORD*)((BYTE*)pRecord + 0x20) = dwRefObjID;          // CInstanceStruct::m_nRefObjID
     if (!dwRefObjID)
         BSAssertFail();
     CGObjChar* pObj = CGObjFactory::CreateNPC(dwWorldLayer, pRecord, NULL, (void*)pZone, 1);
     if (!pObj)
     {
-        DBTable_ReleaseRecord(pTable, pRecord);
+        ((CDBTable*)pTable)->FreeRecord(pRecord);
         return NULL;
     }
 
@@ -1067,14 +1068,14 @@ CGObjChar* CGameWorldMgr::SpawnGateStruct(const char* pszCodeName, GAME_GATE* pG
     if (!pRefObj)
         return NULL;
     int nRefObjID = ((const RefObjCommon*)pRefObj)->ID;
-    CInstanceStruct* pRecord = static_cast<CInstanceStruct*>(DBTable_CreateBoundHelper(pTable));
+    CInstanceStruct* pRecord = static_cast<CInstanceStruct*>(((CDBTable*)pTable)->CreateRecord());
     pRecord->m_nRefObjID = nRefObjID;       // raw store, no setter
     if (!nRefObjID)
         BSAssertFail();
     CGObjChar* pObj = CGObjFactory::CreateNPC(pGate->point.dw00, pRecord, NULL, NULL, 1);
     if (!pObj)
     {
-        DBTable_ReleaseRecord(pTable, pRecord);
+        ((CDBTable*)pTable)->FreeRecord(pRecord);
         return NULL;
     }
     CGObj* pGObj = GObj_Cast((CGObj*)pObj);
@@ -1121,14 +1122,14 @@ CGObjChar* CGameWorldMgr::CreateTeleport(const char* pszCodeName, GAME_GATE* pGa
     if (!pRefObj)
         return NULL;
     int nRefObjID = ((const RefObjCommon*)pRefObj)->ID;
-    CInstanceStruct* pRecord = static_cast<CInstanceStruct*>(DBTable_CreateBoundHelper(pTable));
+    CInstanceStruct* pRecord = static_cast<CInstanceStruct*>(((CDBTable*)pTable)->CreateRecord());
     pRecord->m_nRefObjID = nRefObjID;       // raw store, no setter
     if (!nRefObjID)
         BSAssertFail();
     CGObjChar* pObj = CGObjFactory::CreateNPC(pGate->point.dw00, pRecord, NULL, NULL, 1);
     if (!pObj)
     {
-        DBTable_ReleaseRecord(pTable, pRecord);
+        ((CDBTable*)pTable)->FreeRecord(pRecord);
         return NULL;
     }
     GOBJ_PLACE place;

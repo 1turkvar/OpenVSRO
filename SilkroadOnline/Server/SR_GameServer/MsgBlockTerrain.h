@@ -73,12 +73,6 @@ C_ASSERT(sizeof(CMsgBlockTerrain) == 0x98);
 // the first terrain block (sub_537800).
 extern std::vector<int> g_avecTerrainBlockDirs[9];
 
-// ---------------------------------------------------------------------------------------------
-// Provided by the owner of the navigation data (0xCC387C, see Map.cpp): slot 6 (+0x18) of the
-// navigation cell of a place (GOBJ_PLACE::dw00) gives the cell index in its region (< 0: none).
-
-int NavCell_GetCellIndex(void* pCell, const GOBJ_PLACE* pPlace);
-
-// Slot 7 (+0x1C) of the navigation data of a region for a cell: a 12-byte result the caller
-// drops; returns what the call leaves in eax.
-void* NavRegion_Slot7(void* pNav, BYTE* pabResult, DWORD dwCell);
+// NavCell_GetCellIndex: CRTNavCell::GetDungeonCellIndex (slot 6, +0x18) of the place's cell;
+// NavRegion_Slot7: IDungeon::GetCellPos (slot 7, +0x1C) of the region's navigation data
+// (LINKGAP pass 3).

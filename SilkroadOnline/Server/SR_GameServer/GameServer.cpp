@@ -286,7 +286,7 @@ bool CGameServer::OnShutdown()
         CloseHandle(g_hGameServerWatchdogThread);
         g_hGameServerWatchdogThread = NULL;
     }
-    GameDB_Disconnect(GetSingleton_CShardDB());
+    GetSingleton_CShardDB()->Disconnect();
     return true;
 }
 

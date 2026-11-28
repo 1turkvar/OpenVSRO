@@ -18,6 +18,7 @@
 #include "SR_GameServer/GPackageItem.h"
 #include "SR_GameServer/Region.h"
 #include "NavMesh_new/RegionManagerBody.h"
+#include "NavMesh_new/RTNavEdge.h"               // CRTNavCell
 
 // AINest.cpp: AI::CNest (0x560380 .. 0x561020): the nests of a hive and the spawn of their
 // monsters.
@@ -35,8 +36,7 @@ void* RefDataMap238_Find(void* pMap, DWORD dwKey);
 // the game world (0 without one); with NoOp_9 set a monster above level 110 is not spawned.
 // CGameWorldMgr::Sub5F9930: GameWorldMgr.h.
 // CGameWorldMgr::Sub5F9910: GameWorldMgr.h.
-// The navigation cell of a place (GOBJ_PLACE +0): vf02 (+8), called once the place is valid.
-void NavCell_Slot02(void* pCell);
+// NavCell_Slot02: CRTNavCell::Slot02 (slot 2, +8) of the place's cell (LINKGAP pass 3).
 
 // The spawn table of the special monsters: CManager_D6A9B4 (Manager_D6A9B4.h).
 
@@ -178,7 +178,8 @@ BYTE AI::CNest::Init(CAIHive* pHive, const RefNestRow* pRef, DWORD dwIndex)
     m_Place.z = m_pRef->LocalPosZ;
     if (!g_pRegionManager->ResolveCell(&m_Place, 0))
         return 0;
-    NavCell_Slot02((void*)(DWORD_PTR)m_Place.dw00);
+    // The navigation cell of the place: slot 2 (+8), the result unused.
+    ((CRTNavCell*)(DWORD_PTR)m_Place.dw00)->Slot02();
     m_dw30 = 0;
     return 1;
 }

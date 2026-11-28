@@ -14,6 +14,8 @@
 #include "SR_GameServer/GObjPC.h"
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/Game.h"
+#include "SR_GameServer/GObjSiegeStruct.h"       // CGObjSiegeStruct::GetState
+#include "SR_GameServer/WorldLayerObjContainer.h" // CMsgBlock::GetObjLayerPCs
 
 CChunkAllocatorST<CGSkillObject> g_SkillObjectPool(NULL, 0, 500, "CGSkillObject");
 
@@ -192,7 +194,7 @@ void CGSkillObject::Update(float fElapsed)
     }
 
     if ((GObj_Cast(pCaster)->IsSiegeStructType2() || GObj_Cast(pCaster)->IsSiegeStructType4()) &&
-        GObjChar_Slot405(pCaster) == 1)
+        ((CGObjSiegeStruct*)pCaster)->GetState() == 1)
     {
         // The caster cannot keep the object up: the buffs of the targets end.
         if (!m_setTarget.empty())
@@ -267,12 +269,12 @@ void CGSkillObject::Update(float fElapsed)
         if (!bContinue)
             break;
 
-        GObjUserMap::iterator itChar;
-        GObjUserMap::iterator itObj;
+        LayerPCMap::iterator itChar;
+        LayerObjMap::iterator itObj;
         DWORD dwChars;
         DWORD dwObjs;
-        itChar = *RegionCell_GetChars(this, pCell, &itChar, &dwChars);
-        itObj = *RegionCell_GetObjects(this, pCell, &itObj, &dwObjs);
+        ((CMsgBlock*)pCell)->GetObjLayerPCs(this, &itChar, &dwChars);
+        ((CMsgBlock*)pCell)->GetObjLayerObjs(this, &itObj, &dwObjs);
 
         for (DWORD n = 0; n < dwChars; ++n, ++itChar)
         {
@@ -354,12 +356,12 @@ void CGSkillObject::Update(float fElapsed)
             CGObjChar* pTarget = (CGObjChar*)itObj->second;
             BOOL bApply;
             bool bOut;
-            if (SkillData_589D20(m_pSkill) && GObjChar_IsEnemy(pCaster, pTarget, 1))
+            if (SkillData_589D20(m_pSkill) && pCaster->IsEnemy((int)pTarget, 1))
             {
                 // The original calls slot 10 of a caster that is no player and drops the result.
                 if (!GObj_Cast(pCaster)->IsPC())
                     GObj_Cast(pCaster)->IsMonster();
-                bApply = GObjChar_CheckAttackable(pCaster, pTarget, 1, &bOut);
+                bApply = pCaster->CheckAttackable((int)pTarget, 1, (int)&bOut);
             }
             else if (SkillData_Get3D0(m_pSkill))
             {

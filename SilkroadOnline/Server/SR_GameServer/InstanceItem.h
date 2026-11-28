@@ -147,7 +147,7 @@ C_ASSERT(sizeof(CBuyBackList) == 0x10);
 // sub_846280 (item in eax; stream, mode): the parts of an item after its columns. Its call in
 // CInstanceItem slot 10 (0x42E230) shows it is CInstanceItem::WriteBindingOptions
 // (SR_ShardManager 0x637980, private in ServerCommon).
-void InstanceItem_WriteExtra(CInstanceItem* pItem, CByteStream* pStream, int nMode);
+// InstanceItem_WriteExtra: CInstanceItem::WriteBindingOptions (sub_846280; LINKGAP pass 3).
 
 // ---------------------------------------------------------------------------------------------
 // The storage update of an inventory operation (0x22: buy back) goes to an AQ_StorageUpdater

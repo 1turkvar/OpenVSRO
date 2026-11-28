@@ -167,4 +167,4 @@ C_ASSERT(sizeof(CGObjNPC) == 0x1CD8);
 // sub_5BCA60: CParty::ShareKillExp (Party.h; the argument is the WORD* member count).
 // The AI part: slot 15 (+0x3C) of the command source of an NPC (AI::CTactics::vf15 0x53F4D0;
 // CCmdSource itself has 12 slots).
-void CmdSource_Slot15(CCmdSource* pSource);
+// CmdSource_Slot15: AI::CTactics::Start (slot 15, 0x53F4D0; LINKGAP pass 3).

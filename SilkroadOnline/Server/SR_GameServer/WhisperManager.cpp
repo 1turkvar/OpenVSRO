@@ -8,6 +8,7 @@
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/AsyncQuery_WhisperBlockingJob.h"
 
 namespace WMGR
 {
@@ -16,14 +17,14 @@ namespace WMGR
 // (the job released) when it could not be made or posted.
 static int WhisperManager_PostJob(int nOp, const std::string& strName, CGObjPC* pOwner)
 {
-    ServerFramework::COverlapJob_Local* pJob = WhisperJob_Alloc();
-    if (WhisperJob_Init(nOp, strName.c_str(), pOwner, pJob))
+    AQ_WhisperBlockingJob* pJob = AQ_WhisperBlockingJob::Alloc();
+    if (pJob->Init(nOp, strName.c_str(), pOwner))
     {
         CTask* pTask = GetSingleton_CMainProcess()->m_apOverlapTask[1];
         if (GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask))
             return 0;
     }
-    WhisperJob_Release(pJob);
+    pJob->ReturnToPool();
     return 4;
 }
 

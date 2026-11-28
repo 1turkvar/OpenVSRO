@@ -12,6 +12,8 @@
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GObjPC.h"
+#include "ServerCommon/InstanceRecords.h"
+#include "BSLib/DB/Database.h"
 
 // The binding options of an item are records of table slot 51 (_BindingOptionWithItem).
 static const int BUYBACK_BINDING_OPTION_TABLE = 0x33;
@@ -53,7 +55,7 @@ void CBuyBackItem::WriteToMsg(CMsg* pMsg)
     pMsg->WriteBytes(&m_nValue, 8);
     CMsgStream stream(pMsg);
     Write(&stream, 3);
-    InstanceItem_WriteExtra(this, &stream, 3);
+    WriteBindingOptions(&stream, 3);
     stream.Detach(pMsg);
 }
 
@@ -71,8 +73,7 @@ void CBuyBackItem::ReadFromMsg(CMsg* pMsg)
         stream.Read(byCount);
         for (BYTE i = 0; i < byCount; ++i)
         {
-            CDBRecord* pRecord = DBTable_CreateBoundHelper(
-                ShardDB_GetConnAt(GetSingleton_CShardDB(), BUYBACK_BINDING_OPTION_TABLE));
+            CDBRecord* pRecord = GetSingleton_CShardDB()->GetTable(BUYBACK_BINDING_OPTION_TABLE)->CreateRecord();
             CInstanceBindingOptionWithItem* pOption =
                 static_cast<CInstanceBindingOptionWithItem*>(pRecord);
             pOption->InitData();

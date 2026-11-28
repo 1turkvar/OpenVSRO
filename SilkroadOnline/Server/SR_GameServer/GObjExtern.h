@@ -25,7 +25,7 @@ class CGItem;
 // slot 87 (+0x15C, __cdecl): the debug message of the character.
 // A wrapper cannot forward the variadic slot (OutputChatMsg): the owner calls
 // GObj_Cast(pChar)->OutputChatMsg(...) at the call sites.
-void GObjChar_DebugPrintf(CGObjChar* pChar, const char* pszFormat, ...);
+// GObjChar_DebugPrintf: IGObj::OutputChatMsg (slot 87; nullsub_1 0x66B100 for the characters; LINKGAP pass 3).
 
 // GObjChar_GetSlot332: CGObjChar::GetRefObjDword250 (slot 332).
 
@@ -41,7 +41,7 @@ struct GOBJ_PARAM_VALUE
     DWORD   dwValue;        // +4
 };
 
-const GOBJ_PARAM_VALUE* GObjChar_FindParamValue(CGObjChar* pChar, DWORD dwID);
+// GObjChar_FindParamValue: CGCharSkillBlock::FindParam (sub_5A0330 on +0xA30; asm 0x40F60D; LINKGAP pass 3).
 
 // Fields of the monster and the player the formulas read.
 inline BYTE GObjMob_Field1CD8(CGObjChar* pChar)

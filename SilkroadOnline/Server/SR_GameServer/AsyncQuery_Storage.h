@@ -180,7 +180,7 @@ inline DWORD CGStorage::GetTypeDword()
 
 // sub_4FC0C0 (the pet of a player with the object ID): CGObjPC_COSManager::FindCOS.
 
-BOOL GItem_SetRentItemID(CGItem* pItem, __int64 nID64);     // slot 325 (+0x514)
+// GItem_SetRentItemID: CGItemStorage::LoadEmptyStorage (slot 325, 0x4A2F90; operation 42; LINKGAP pass 3).
 
 // The rent info accessors and the binding option ID setter of the record are members of
 // CInstanceItem (ServerCommon\InstanceRecords.h, bodies in ServerCommon\ShardDB.cpp).
@@ -408,14 +408,13 @@ DWORD PackageOrder_GetValue(const BYTE* pOrder);
 
 // sub_5C7AA0 (manager in ecx, kind in ebx; guild ID, JID, amount): a change of a guild value
 // (kind 6 by the package item job).
-void GuildManager_ChangeValue(CGuildManager* pMgr, int nKind, DWORD dwGuildID, DWORD dwJID,
-                              int nAmount);
+// GuildManager_ChangeValue: CGuildManager::SendGatheredSPChange (sub_5C7AA0: reason, guild ID, value, points; LINKGAP pass 3).
 
 // The record of a player at +0x21D8 (CGObjPC::m_pRecord21D8, kind 3 of AQ_StorageExpander) and
 // its slot 9 (+0x24, the amount pushed).
 class CDBRecord;
 
-void DBRecord21D8_Slot9(CDBRecord* pRecord, int nAmount);
+// DBRecord21D8_Slot9: CInstanceChestInfo::AddChestSize (slot 9; the record +0x21D8 is the chest info; LINKGAP pass 3).
 
 enum
 {

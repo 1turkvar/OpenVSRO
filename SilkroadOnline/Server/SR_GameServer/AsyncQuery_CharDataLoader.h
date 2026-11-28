@@ -125,10 +125,10 @@ void ItemEntry_SetSlots(PCDATA_ITEM_ENTRY* pEntry, CDBRecordList* pSlots);
 // CMessenger::TakeMemos and CMessenger::NotifyUnreadMemos (MessengerMgr.h, chunk 75).
 
 // slot 373 (+0x5D4) of the player: the answer of a load or save job (job, TRUE / FALSE).
-void GObjPC_OnCharDataLoaded(CGObjPC* pPC, AQ_Base* pJob, BOOL bSucceeded);
+// GObjPC_OnCharDataLoaded: CGObjPC::OnAsyncQueryResult (slot 373, 0x4E9440; LINKGAP pass 3).
 
 // slot 320 (+0x500) of the player: appends its save statements to pList.
-void GObjPC_BuildSaveQueries(CGObjPC* pPC, std::list<std::string>* pList, int nArg1, int nArg2);
+// GObjPC_BuildSaveQueries: CGObjPC::BackupDB (slot 320, 0x4E63F0; list, mask, game ID; LINKGAP pass 3).
 
 class CMsg;
 

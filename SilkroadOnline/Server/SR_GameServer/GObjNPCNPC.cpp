@@ -44,6 +44,7 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GPackageItem.h"         // CGShopAppGroup
 #include "SR_GameServer/ShopAppFactory.h"       // CGShopFactory
+#include "BSLib/DB/Database.h"
 
 // CGObjNPCNPC: the NPC parts of the player's requests (0x4C7A10 .. 0x4C8180, 0x4C90D0, 0x4C9110)
 // and the talk helpers of GObjChar.h (0x4C93D0, 0x4C95C0).
@@ -520,7 +521,7 @@ void CGObjNPCNPC::LoadQuotations()
         {
             if (!g_pShardDB)
                 BSAssertFail();
-            DBTable_ReleaseRecord(g_pShardDB->GetTable(9), pRecord);        // sub_972210
+            g_pShardDB->GetTable(9)->FreeRecord(pRecord);        // sub_972210
             continue;
         }
 
@@ -985,7 +986,7 @@ void CGObjNPCNPC::Release()
         {
             if (!it->second.pRecord)
                 BSAssertFail();
-            DBTable_ReleaseRecord(pTable, it->second.pRecord);          // sub_972210
+            ((CDBTable*)pTable)->FreeRecord(it->second.pRecord);          // sub_972210
         }
         m_mapQuotation.clear();
     }

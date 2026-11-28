@@ -270,4 +270,4 @@ WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate);
 
 // Provided by the CGItemExpendable part: slot 325 (+0x514) of the stack item (CGItem has 325
 // slots; GItem.h).
-int GItem_Slot325(CGItem* pItem);
+// GItem_Slot325: CGItemExpendable::IsFullStack (slot 325, 0x4A0740; LINKGAP pass 3).

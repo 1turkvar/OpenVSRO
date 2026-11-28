@@ -168,15 +168,15 @@ struct GOBJ_ENTRY_POINT
 
 class CGObjChar;
 
-void GObjChar_SetMotionState(CGObjChar* pChar, BYTE byValue, BYTE byFF, float f);  // +0x55C
+// GObjChar_SetMotionState: CGObjChar::SetMotionState (slot 343, 0x4A9D00; LINKGAP pass 3).
 
 // The state block of a player (+0x30): BYTE +4 (1: dead), +6, +7, DWORD +8.
-BYTE* GObjChar_GetStateBlock(CGObjChar* pChar);
+// GObjChar_GetStateBlock: CGObj::m_pLifeState (+0x30; asm 0x406029 / 0x406141; LINKGAP pass 3).
 
 // +0x84 WORD region, +0x88 position: the place the character was created at.
-WORD GObjChar_GetHomeRegion(CGObjChar* pChar);
+// GObjChar_GetHomeRegion: the region of the place, CGObj::m_WorldContext.m_wRegionID (+0x84; asm 0x406215; LINKGAP pass 3).
 
-const Vector3* GObjChar_GetHomePos(CGObjChar* pChar);
+// GObjChar_GetHomePos: the position of the place, &CGObj::m_WorldContext.m_vPos (+0x88; asm 0x40621C; LINKGAP pass 3).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS76 / GS85 / GS96 / GS46 / GS17
@@ -204,14 +204,16 @@ struct RefRegionData;
 
 typedef std::map<DWORD, RefRegionData*> RefRegionDataMap;
 
+// Rewrite helper (Game.cpp, LINKGAP pass 3): CReferenceData::m_mapRegion (+4), seen with the
+// record pointers as RefRegionData* (the quest scripts call it too).
 RefRegionDataMap& GameReferenceData_GetRegionMap(CGameReferenceData* pRef);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS125 (the database object g_pShardDB)
 
-// CShardDB::Disconnect (sub_731540 is CShardDB::Connect, built with SR_GAMESERVER; sub_731630
-// is CShardDB::RegisterRefTables and sub_7389F0 CShardDB::RegisterInstanceTables, ShardDB.cpp).
-void GameDB_Disconnect(CShardDB* pDB);
+// GameDB_Disconnect: CShardDB::Disconnect (sub_731540 is CShardDB::Connect, built with
+// SR_GAMESERVER; sub_731630 is CShardDB::RegisterRefTables and sub_7389F0 CShardDB::
+// RegisterInstanceTables, ShardDB.cpp; LINKGAP pass 3).
 
 // ---------------------------------------------------------------------------------------------
 // The game server's copy of Util_StrCmpNoCase (0x41C0B0 as SR_ShardManager's, ShardData.cpp;

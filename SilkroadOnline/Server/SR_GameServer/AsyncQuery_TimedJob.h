@@ -118,4 +118,4 @@ inline CInstanceCOS* GObjCOS_GetRecord(CGObj* pObj)
 
 // slot 375 (+0x5DC): the pet of the player with the COS ID, NULL without one. Slot 373 of the
 // result takes the answer.
-CGObjPC* GObjPC_FindCOS(CGObjPC* pPC, DWORD dwCOSID);
+// GObjPC_FindCOS: CGObjPC::vf375 (slot 375, 0x4DDBA0; LINKGAP pass 3).

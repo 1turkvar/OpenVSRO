@@ -935,7 +935,7 @@ class CGObjFactory;
 // 0x484040; its class is not identified yet)
 
 // slot 6 (+0x18): the packet for the region of the object.
-void GObjRegionLink_Slot6(void* pLink, WORD wRegionID, CMsg* pMsg);
+// GObjRegionLink_Slot6: CMsgBlock::SendToLayer (slot 6, 0x534150; LINKGAP pass 3).
 
 // ---------------------------------------------------------------------------------------------
 // The event handler list of slots 78 .. 83 (CGObj +0x144): GObjEventHandler.cpp
@@ -992,11 +992,11 @@ int GameRegion_Slot11(void* pRegion);
 // Provided by the owner of the region link (the object at +0x12C): slots 2 (+8, enter: object,
 // old link, reason), 3 (+0xC, leave: object, new link), 4 (+0x10, 0 when the place is not in it)
 
-void GObjRegionLink_Enter(void* pLink, CGObj* pObj, void* pOldLink, BYTE byReason);
+// GObjRegionLink_Enter: CMsgBlock::AddObject (slot 2, 0x534340; the region link +0x12C is the message block; LINKGAP pass 3).
 
-void GObjRegionLink_Leave(void* pLink, CGObj* pObj, void* pNewLink);
+// GObjRegionLink_Leave: CMsgBlock::RemoveObject (slot 3, 0x5344B0; LINKGAP pass 3).
 
-int GObjRegionLink_Slot4(void* pLink, GOBJ_PLACE place);
+// GObjRegionLink_Slot4: CMsgBlock::Contains (slot 4; LINKGAP pass 3).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS83 / GS74 (the siege fortresses, the guilds)

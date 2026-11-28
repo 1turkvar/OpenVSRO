@@ -23,6 +23,9 @@
 #include "SR_GameServer/WorldLayerObjContainer.h"
 #include "SR_GameServer/AINavDataManager.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include "NavMesh_new/RTNavEdge.h"               // CRTNavCell
+#include "NavMesh_new/RTNavMeshDungeon.h"         // IDungeon
+#include "BSLib/DB/Database.h"
 
 namespace
 {
@@ -63,7 +66,7 @@ BOOL CRgnObject::Initialize(const void* pRef, DWORD dwLayerCount)
         BSAssertFail();
         return FALSE;
     }
-    UINT nCells = NavRegion_GetCellCount(m_pNav);
+    UINT nCells = (UINT)static_cast<IDungeon*>(m_pNav)->GetCellCount();
     if (!nCells)
         BSAssertFail();
     m_vecBlock.resize(nCells);
@@ -79,7 +82,7 @@ CMsgBlock* CRgnObject::FindBlock(GOBJ_PLACE place)
 {
     if (!(place.wRegionID & 0x8000))
         BSAssertFail();
-    int nCell = NavCell_GetCellIndex((void*)place.dw00, &place);
+    int nCell = (int)((CRTNavCell*)(DWORD_PTR)place.dw00)->GetDungeonCellIndex(&place);
     if (nCell < 0 || (UINT)nCell >= m_vecBlock.size())
         return NULL;
     return &m_vecBlock[nCell];
@@ -101,7 +104,7 @@ DWORD CRgnObject::CollectBlocks(const DWORD* /*pdwWorldLayer*/, const GOBJ_PLACE
         BSAssertFail();
     if ((short)pPlace->wRegionID >= 0)
         BSAssertFail();
-    DWORD dwCell = (DWORD)NavCell_GetCellIndex((void*)pPlace->dw00, pPlace);
+    DWORD dwCell = ((CRTNavCell*)(DWORD_PTR)pPlace->dw00)->GetDungeonCellIndex(pPlace);
     if (dwCell & 0x80000000)
         return dwCell;
     DWORD dwCount = (DWORD)m_vecBlock.size();
@@ -167,9 +170,9 @@ DWORD CRgnObject::LinkNeighbours(const WORD* pwWorldLayer)
         BSAssertFail();
     for (UINT i = 0; i < m_vecBlock.size(); ++i)
     {
-        if (!NavRegion_IsCellLinked(m_pNav, i))
+        if (!static_cast<IDungeon*>(m_pNav)->Slot08((int)i))
             continue;
-        const BYTE* pLink = NavRegion_GetCellLink(m_pNav, i);
+        const BYTE* pLink = (const BYTE*)static_cast<IDungeon*>(m_pNav)->GetBlockEnterPos(i);
         if (!pLink)
             continue;
         if (!g_pMap)
@@ -188,14 +191,14 @@ void CRgnObject::BuildBlocks()
     std::vector<UINT> vecLinkedCell;
     for (UINT i = 0; i < m_vecBlock.size(); ++i)
     {
-        if (NavRegion_IsCellLinked(m_pNav, i) == 1)
+        if (static_cast<IDungeon*>(m_pNav)->Slot08((int)i) == 1)
             vecLinkedCell.push_back(i);
         CMsgBlockObject* pBlock = &m_vecBlock[i];
-        std::vector<int> vecNeighbour;
-        NavRegion_GetNeighbourCells(m_pNav, i, &vecNeighbour);
+        std::vector<DWORD> vecNeighbour;
+        static_cast<IDungeon*>(m_pNav)->GetNeighbors(i, &vecNeighbour);
         for (UINT k = 0; k < vecNeighbour.size(); ++k)
         {
-            int nCell = vecNeighbour[k];
+            int nCell = (int)vecNeighbour[k];
             if (nCell < 0 || (UINT)nCell >= m_vecBlock.size())
                 BSAssertFail();
             pBlock->Link(&m_vecBlock[nCell]);
@@ -204,7 +207,7 @@ void CRgnObject::BuildBlocks()
 
     for (std::vector<UINT>::iterator it = vecLinkedCell.begin(); it != vecLinkedCell.end(); ++it)
     {
-        const BYTE* pLink = NavRegion_GetCellLink(m_pNav, *it);
+        const BYTE* pLink = (const BYTE*)static_cast<IDungeon*>(m_pNav)->GetBlockEnterPos(*it);
         if (!pLink)
             continue;
         DWORD dwWorldLayer = 0x00010001;
@@ -267,7 +270,7 @@ BOOL CRegion::CreateRefNPCs(WORD wWorldLayer)
         const BYTE* pSpawn = vecSpawn[i];
         if (!pSpawn)
             BSAssertFail();
-        CDBRecord* pRecord = DBTable_CreateBoundHelper(pTable);
+        CDBRecord* pRecord = ((CDBTable*)pTable)->CreateRecord();
         DWORD dwID = *(const DWORD*)(pSpawn + 8);
         *(DWORD*)((BYTE*)pRecord + 0x20) = dwID;
         if (!dwID)
@@ -277,7 +280,7 @@ BOOL CRegion::CreateRefNPCs(WORD wWorldLayer)
         CGObjChar* pNPC = CGObjFactory::CreateNPC(wWorldLayer, pRecord, NULL, NULL, 1);
         if (!pNPC)
         {
-            DBTable_ReleaseRecord(pTable, pRecord);
+            ((CDBTable*)pTable)->FreeRecord(pRecord);
             return FALSE;
         }
 

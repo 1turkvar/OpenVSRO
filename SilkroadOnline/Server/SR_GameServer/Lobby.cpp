@@ -341,7 +341,7 @@ void CLobby::OnCharDataLoadingCompleted(AQ_CharDataLoader* pLoader, BOOL bSuccee
                               dwJID, pLoader->m_dwCharID);
                     delete pSource;
                 }
-                else if (!GObjPC_AttachCmdSource(pPC, pSource))
+                else if (!pPC->SetCmdSource(pSource))
                 {
                     LogPrintf(0x1000000,
                               "CharDataLoadingCompleted:: Char CommandSource Attach failed!"

@@ -2083,9 +2083,9 @@ void __stdcall TrijobBlock_Sub60DB70(PC_TRIJOB_BLOCK* pBlock);
 
 // The binding option operator 2 of a character (+0x1C64): slot 6 (+0x18) the options of an
 // item put on, slot 7 (+0x1C) of an item taken off (__thiscall; character, item).
-void BindingOptionOP_OnEquip(void* pOP, CGObjChar* pChar, CGItem* pItem);
+// BindingOptionOP_OnEquip: IBindingOptionOP::PutOnTheBindingItem (slot 6; LINKGAP pass 3).
 
-void BindingOptionOP_OnUnequip(void* pOP, CGObjChar* pChar, CGItem* pItem);
+// BindingOptionOP_OnUnequip: IBindingOptionOP::PutoutTheBindingItem (slot 7; LINKGAP pass 3).
 
 
 // GObjPC_Social.cpp: the party, guild, training camp, trade and murder (PK) helpers of CGObjPC
@@ -2126,14 +2126,14 @@ BOOL Trs_Start(transaction* pJob);
 // GS34: sub_4E2940 CGObjPC::SetPKState (GObjPCState.h). GS38: sub_4FDC70 is
 // CGObjPC_COSManager::ApplyMercenaryGuildBonus.
 
-DWORD Alliance_GetCurCrestRev(CAlliance* pAlliance);
+// Alliance_GetCurCrestRev: CAlliance::GetCurCrestRevChecked (sub_5B9350; the calls 0x4E5E18 / 0x4EA3EE; LINKGAP pass 3).
 
 // Slot 9 (+0x24) of the guild manager is CGuildMgrCommon::FindAlliance (GuildCommon.h).
 // sub_5D0070: CGuildMember::GetNickname (GuildCommon.h).
 // sub_648220 / sub_646160: CFlagWorldManager::HasWorld / Sub646160 (FlagWorld.h).
 // GS96: sub_6676C0 (world / layer in eax, manager in ecx): an arena world. sub_669C80 is
 // CBattleArenaManager::AreEnemies (BattleArena.h).
-BOOL BattleArenaManager_HasWorld(CBattleArenaManager* pMgr, const DWORD* pdwWorldLayer);
+// BattleArenaManager_HasWorld: CBattleArenaManager::IsArenaSlotTimeOver (sub_6676C0; LINKGAP pass 3).
 
 // GObjPC_Stream.cpp: CGObjPC slots 291 .. 294 and 310.
 

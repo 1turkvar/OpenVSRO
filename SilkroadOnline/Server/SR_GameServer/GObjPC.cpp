@@ -120,6 +120,11 @@
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/BattleArenaInfoFlag.h"    // IBindingOptionOP
 #include "SR_GameServer/MessengerMgr.h"           // CMessengerMgr::Logout
+#include "ServerCommon/RefDataDrop.h"
+#include "SR_GameServer/AITactics.h"
+#include "SR_GameServer/TrijobMgr.h"
+#include "SR_GameServer/EventArg.h"
+#include "BSLib/DB/Database.h"
 
 // GObjPC_Quest.cpp: the quest, spot and catch slots of CGObjPC (0x4ECE50 .. 0x4ED660, 0x4ED100
 // .. 0x4ED160, 0x4EF030, 0x4F03B0 .. 0x4F0400). Most of them hand their arguments to the quest
@@ -1243,7 +1248,7 @@ QUERY_RESULT OnItemMutated(CGObjPC* pPC, AQ_Base* pBase)
         CGObjChar* pNew = CGObjFactory::CreateNPC(dwPlace, pNewRecord, NULL, NULL, 1);
         if (!pNew)
         {
-            DBTable_ReleaseRecord(GetSingleton_CShardDB()->GetTable(4), pNewRecord);
+            GetSingleton_CShardDB()->GetTable(4)->FreeRecord(pNewRecord);
             return QUERY_FAILED;
         }
         pPC->m_Inventory.RemoveItem(pJob->m_bySlot);
@@ -2473,7 +2478,7 @@ void CGObjPC::Release()
             BSAssertFail();
         CDBTable* pTable = g_pShardDB->GetTable(SHARDDB_SLOT_CHEST_INFO);
         if (pTable)
-            DBTable_ReleaseRecord(pTable, m_pRecord21D8);
+            ((CDBTable*)pTable)->FreeRecord(m_pRecord21D8);
         else
             LogPrintf(0x2000000,
                       "Can't find ChestInfo's OwnerTable to delete(PermanentData is not NULL)!");
@@ -2612,7 +2617,7 @@ void CGObjPC::Disconnect(int nReason)
         {
             CGameWorldMgr* pMgr = GetSingleton_CGameWorldMgr();
             if (pMgr->Sub5F6C90(WorldLayerOf(this)))
-                BattleArenaMgr_Sub669C20(GetSingleton_CBattleArenaManager(), 4, this);
+                (GetSingleton_CBattleArenaManager())->OnMemberEvent(this, (BYTE)4);
         }
 
         EndOpenMarketSearch();
@@ -2829,7 +2834,7 @@ int CGObjPC::OnTownGuardCreated()
             g_PCDataBuffer.m_nReadPos = 0;
             CMsgStream& stream = g_PCDataStream;
             stream.AttachBuffer(&g_PCDataBuffer);
-            Guild_WriteToStream(pGuild, &stream, 0xFF);
+            pGuild->Serialize(&stream, 0xFF);
             stream.DetachBuffer(&g_PCDataBuffer);
             SendBufferSplit(&g_PCDataBuffer, 0x3101);
             SendMsgToPeer(AllocMsgForPeer(0x34B4));
@@ -2844,7 +2849,7 @@ int CGObjPC::OnTownGuardCreated()
             if (pGuild->GetByte44() > 0)
             {
                 CMsg* pMsg = AllocMsgForPeer(0x3109);
-                Guild_WriteSlot8(pGuild, pMsg);
+                pGuild->WriteHostileWars(pMsg);
                 SendMsgToPeer(pMsg);
             }
             SendGuildInfo();
@@ -3918,7 +3923,7 @@ BYTE CGObjPC::GetRelationMask(DWORD* pdwLast)
         BSAssertFail();
     CBattleArenaManager* pArenaMgr = g_pBattleArenaManager;
     GOBJ_POSITION pos3;
-    if (BattleArenaManager_HasWorld(pArenaMgr, (const DWORD*)GetWorldID(&pos3)))
+    if (pArenaMgr->IsArenaSlotTimeOver((const DWORD*)GetWorldID(&pos3)))
     {
         byMask |= 0x40;
         if (pdwLast)
@@ -4949,14 +4954,21 @@ WORD CGObjPC::CheckCreateCamp(DWORD* pdwOut)
     CTimedJob* pEntry = GObjServiceSet_FindEntry(ServiceSet(), 2, 7);
     if (!pEntry)
         return 1;
-    GS_DATETIME now;
-    DateTime_GetCurrent(&now);
-    GS_DATETIME end;
-    DateTime_FromTime(&end, pEntry->GetTimeToKeep());
-    int nSpan;
-    DateTime_Diff(&nSpan, &end, &now);
+    // CDateTime::GetCurrent (0x4B51D0), CDateTime(__time32_t) (IDA's CTJ_PenaltyKeeper::
+    // SetField_0x24), CDateTime::operator- (sub_975530): the seconds from now to the end.
+    CDateTime now = CDateTime::GetCurrent();
+    CDateTime end(pEntry->GetTimeToKeep());
+    int nSpan = (int)(end - now).GetTotalSeconds();
     *pdwOut = nSpan < 0 ? 0 : nSpan;
     return 0x681C;
+}
+
+// Rewrite helper (LINKGAP pass 3; GObjPCProvidedB.h): CDateTime::GetCurrent (0x4B51D0) into the
+// GS_DATETIME view of the quest code.
+void DateTime_GetCurrent(GS_DATETIME* pOut)
+{
+    C_ASSERT(sizeof(GS_DATETIME) == sizeof(CDateTime));
+    *(CDateTime*)pOut = CDateTime::GetCurrent();
 }
 
 // sub_4E4780 (player in esi, out pushed; sub_519120): busy / not alive, no camp (3), not its
@@ -5633,11 +5645,11 @@ void CGObjPC::WriteStateToStream(CByteStream* pStream, int nMode)
     {
         BYTE byStall = m_pLifeState[6];
         pStream->Write<BYTE>(GetTeleportState()).Write<BYTE>(byStall);
-        pStream->Write<BYTE>(GObjPC_GetTrijobValue(this));
+        pStream->Write<BYTE>(Trade_GetScaleLevel((CGObjPC*)this));
 
         std::string strGuildName;
         if (m_pGuildMember)
-            Guild_GetName((CGuild*)m_pGuildMember, &strGuildName);
+            ((CGuild*)m_pGuildMember)->GetName(strGuildName);
         pStream->WriteString(strGuildName.c_str());
 
         if (GetJobState() == 4)
@@ -5664,7 +5676,7 @@ void CGObjPC::WriteStateToStream(CByteStream* pStream, int nMode)
                     CAlliance* pAlliance =
                         GetSingleton_CGuildManager()->FindAlliance(dwAllianceID);
                     if (pAlliance)
-                        dwAllianceCrest = Alliance_GetCurCrestRev(pAlliance);
+                        dwAllianceCrest = (DWORD)pAlliance->GetCurCrestRevChecked();
                 }
                 byFlag = *((BYTE*)m_pGuildMember + 0x44) == 0;
             }
@@ -6587,7 +6599,7 @@ void CGObjPC::SendStorageUpdate(DWORD dwOwnerID, STORAGE_UPDATE* pUpdate)
             if (IHaveCart())
             {
                 GetSingleton_CGame();
-                Game_OnTraderCart(m_dwGameID);
+                CGame::AddCaravan(m_dwGameID);
             }
             bPetNotice = TRUE;
         }
@@ -6736,8 +6748,7 @@ void CGObjPC::ApplyUpdatePrice(STORAGE_UPDATE* pUpdate)
             BSAssertFail();
         if (!g_pGuildManager)
             BSAssertFail();
-        GuildManager_ChangeValue(g_pGuildManager, 6, pUpdate->m_dwGuildID, GetJID(),
-                                 -(int)price.aCost[3]);
+        g_pGuildManager->SendGatheredSPChange(6, pUpdate->m_dwGuildID, GetJID(), -(int)price.aCost[3]);
         return;
     }
 
@@ -6839,7 +6850,7 @@ void CGObjPC::OnEquipMoved(STORAGE_UPDATE* pUpdate, std::vector<CGItem*>* pvecEq
         if (pItem->IsEquip() == 1)
         {
             pvecEquipped->push_back(pItem);
-            BindingOptionOP_OnEquip(m_apBindingOptionOP[2], this, pItem);
+            m_apBindingOptionOP[2]->PutOnTheBindingItem(this, pItem);
             RaiseEvent2(0x0C, 0, pItem);
             if (pItem->IsJobSuit())
             {
@@ -6867,7 +6878,7 @@ void CGObjPC::OnEquipMoved(STORAGE_UPDATE* pUpdate, std::vector<CGItem*>* pvecEq
         if (!pFrom->IsEquip())
             return;
         pvecUnequipped->push_back(pFrom);
-        BindingOptionOP_OnUnequip(m_apBindingOptionOP[2], this, pFrom);
+        m_apBindingOptionOP[2]->PutoutTheBindingItem(this, pFrom);
         return;
     }
 
@@ -6888,7 +6899,7 @@ void CGObjPC::OnEquipMoved(STORAGE_UPDATE* pUpdate, std::vector<CGItem*>* pvecEq
     if (pItem->IsEquip() != 1)
         return;
     pvecUnequipped->push_back(pItem);
-    BindingOptionOP_OnUnequip(m_apBindingOptionOP[2], this, pItem);
+    m_apBindingOptionOP[2]->PutoutTheBindingItem(this, pItem);
     if (pItem->IsJobSuit())
         SetJobState(4);
 }
@@ -7327,7 +7338,7 @@ BOOL CGObjPC::GetGuildName(std::string* pstrName)
 {
     pstrName->erase();
     if (m_pGuildMember)
-        Guild_GetName((CGuild*)m_pGuildMember, pstrName);
+        ((CGuild*)m_pGuildMember)->GetName(*pstrName);
     return (BOOL)m_pGuildMember;
 }
 
@@ -7340,7 +7351,7 @@ void CGObjPC::SendGuildInfo()
         return;
 
     std::string strGuildName;
-    Guild_GetName((CGuild*)m_pGuildMember, &strGuildName);
+    ((CGuild*)m_pGuildMember)->GetName(strGuildName);
     std::string strNickname;
     DWORD dwAllianceID = ((CGuild*)m_pGuildMember)->GetAllianceIDChecked();
     DWORD dwAllianceCrest = 0;
@@ -7355,7 +7366,7 @@ void CGObjPC::SendGuildInfo()
             BSAssertFail();
         CAlliance* pAlliance = g_pGuildManager->FindAlliance(dwAllianceID);
         if (pAlliance)
-            dwAllianceCrest = Alliance_GetCurCrestRev(pAlliance);
+            dwAllianceCrest = (DWORD)pAlliance->GetCurCrestRevChecked();
     }
 
     CMsg* pMsg = GameMsg_Alloc(MSG_GUILD_INFO);
@@ -7599,7 +7610,7 @@ DWORD CGObjPC::GetAbnormalPvPValue(CGObjChar* pCaster, CGObjChar* pOwner)
     CBattleArenaManager* pArenaMgr = g_pBattleArenaManager;
     {
         GOBJ_POSITION pos;
-        if (BattleArenaManager_HasWorld(pArenaMgr, (const DWORD*)pOwner->GetWorldID(&pos)))
+        if (pArenaMgr->IsArenaSlotTimeOver((const DWORD*)pOwner->GetWorldID(&pos)))
         {
             if (!g_pBattleArenaManager)
                 BSAssertFail();
@@ -9095,7 +9106,7 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
     update.m_bySlot = bySlot;
 
     CInstanceItem* pRecord =
-        (CInstanceItem*)DBTable_CreateBoundHelper(PC_ShardTable(SHARDDB_TABLE_ITEMS));
+        (CInstanceItem*)((CDBTable*)(PC_ShardTable(SHARDDB_TABLE_ITEMS)))->CreateRecord();
     pRecord->InitData();
     if (dwOptLevel >= 12)
         dwOptLevel = 12;
@@ -9131,7 +9142,7 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
     DBRecord_SetColumn(pRecord, info, pRecord->MagParamNum, 0, 5);           // sub_42EC80
     pRecord->ResolveRefObj();
     if (bRandomOpt == 1)
-        GameReferenceData_RollMagicOptions(GetSingleton_CGameReferenceData(), pRecord);
+        pRecord->InitVariance();
 
     if (pMagicOpts && pMagicOpts->size())
     {
@@ -9170,8 +9181,7 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
 
     CGItem* pItem = NULL;
     if (!pBindingOptions ||
-        BindingOptionList_Apply(pBindingOptions, PC_ShardTable(SHARDDB_TABLE_BINDING_OPTIONS),
-                                pRecord))
+        ((CInstanceItem*)pRecord)->CreateRentInfo(PC_ShardTable(SHARDDB_TABLE_BINDING_OPTIONS), (const RefRentItem*)pBindingOptions))
     {
         GOBJ_POSITION pos;
         pItem = GetSingleton_CGObjFactory()->CreateItem(pRecord, 
@@ -9179,7 +9189,7 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
     }
     if (!pItem)
     {
-        DBTable_ReleaseRecord(PC_ShardTable(SHARDDB_TABLE_ITEMS), pRecord);  // sub_972210
+        ((CDBTable*)(PC_ShardTable(SHARDDB_TABLE_ITEMS)))->FreeRecord(pRecord);  // sub_972210
         *pwResult = 0x1842;
         return 0;
     }
@@ -9547,7 +9557,7 @@ int CGObjPC::UseTeleport(const DWORD* pTarget, int nFlag)
     arg.WriteDWORD(pTarget[0]);
     EventArg_WriteBYTE(arg, (BYTE)nFlag);
     GetSingleton_CGameWorldMgr();
-    GameWorld_RaiseEvent(*(DWORD*)&pos, &arg, &dwEvent);
+    CGameWorldMgr::FireTriggerEvent(*(DWORD*)&pos, &dwEvent, &arg);
 
     const std::string& strType = *(const std::string*)((const BYTE*)pTarget + 0x24);
     LPCSTR pszType = strType.c_str();
@@ -9766,7 +9776,7 @@ BOOL CGObjPC::Sub4ED910()
         }
         if (!g_pGameReferenceData)
             BSAssertFail();
-        ItemMutation_Apply(pRecord, &mutation);
+        CRefDropData::InitItemOptions(pRecord, &mutation);
         // BUG(GS-714): a message of the network engine is taken for every capsule and never
         // used or released.
         g_pBSNet->AllocMsg(FALSE);
@@ -10082,8 +10092,8 @@ WORD CGObjPC::MutateCOS(CGObjCOS* pCOS, const BYTE* pRefObj, CGObjChar* pOwner)
     pRecord->SetColumn(&InstanceCOSData::HGP, (short)10000);                       // sub_44A770
     pOwner->BackupData(8, (int)pCOS->m_dwGameID);
     pCOS->InitParams();
-    SkillBlock_ResetForOwner(&pCOS->m_SkillBlock, pCOS);
-    CmdSource_Slot16(pCOS->m_pCmdSource);
+    ((CGCharSkillBlock*)(&pCOS->m_SkillBlock))->ResetDefaultSkills(pCOS);
+    ((AI::CTactics*)pCOS->m_pCmdSource)->InitSkills();
     CMsg* pMsg = GameMsg_Alloc(0x30C9);
     BYTE byKind = 7;
     pMsg->WriteBytes(&pCOS->m_dwGameID, 4);
@@ -10548,7 +10558,7 @@ int CGObjPC::UseQuestByCompositeItem(DWORD dwArg1)
         return 0;
     void* pJob = ServiceEntry_GetTimedJob(pEntry);
     if (!pJob || !(BYTE)((CCompositeItemWork*)pJob)->GetRemainCount()
-        || TimedJob_Slot7(pJob, 0) != 1)
+        || ((CUsedObjectLimit*)pJob)->Use(NULL) != 1)
         return 0;
     ((CCompositeItemWork*)pJob)->UseOnce();
     return 1;

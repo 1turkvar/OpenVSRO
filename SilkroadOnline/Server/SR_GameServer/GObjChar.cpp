@@ -71,6 +71,7 @@
 #include "SR_GameServer/GObjPC_2.h"
 #include "SR_GameServer/GSkillObject.h"
 #include "SR_GameServer/BattleArenaInfoFlag.h"    // IBindingOptionOP
+#include "BSLib/DB/Database.h"
 
 // GObjCharMsg.cpp: the message slots of CGObjChar (376 .. 385; 0x4B0D70 .. 0x4B22A2, with the
 // chat text reader sub_4B16A0), the scheduler callbacks the constructor registers (0x4AC6B0 ..
@@ -1298,6 +1299,12 @@ void CGObjChar::UpdateStates()
     }
 }
 
+// 0x4AA5A0 (LINKGAP pass 3): mov al, [eax+1C58h].
+BYTE CGObjChar::GetHwanLevel()
+{
+    return m_byHwanLevel;
+}
+
 // ---------------------------------------------------------------------------------------------
 // The modifiers and the binding option operators
 
@@ -1415,7 +1422,7 @@ IBindingOptionOP* CGObjChar::GetBindingOptionOP(int nIndex)
 void CGItem::SetCreaterName(const char* pszName)
 {
     std::string strName(pszName, strlen(pszName));
-    GItemRecord_SetCreaterName(this, strName);                         // sub_42FC40
+    GetRecord()->SetColumn(&InstanceItemData::CreaterName, strName);                         // sub_42FC40
 }
 
 // The static storage operators (GObjChar.h): initialised in .data (the vftable, the rest 0), no
@@ -1560,8 +1567,7 @@ int CGObjChar::ForceDropItem(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwA
 
     if (!g_pShardDB)
         BSAssertFail();
-    CInstanceItem* pRecord = (CInstanceItem*)DBTable_CreateBoundHelper(
-        g_pShardDB->GetTable(4));
+    CInstanceItem* pRecord = (CInstanceItem*)g_pShardDB->GetTable(4)->CreateRecord();
     pRecord->InitData();
     const CDBTableInfo& info = CInstanceItem::s_TableInfo;
     DBRecord_SetColumn(pRecord, info, pRecord->RefItemID, pRef->ID, 0);
@@ -1596,7 +1602,7 @@ int CGObjChar::ForceDropItem(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwA
 
     CGItem* pItem = NULL;
     if (!pBindingOptions ||
-        BindingOptionList_Apply(pBindingOptions, g_pShardDB->GetTable(0x34), pRecord))
+        ((CInstanceItem*)pRecord)->CreateRentInfo(g_pShardDB->GetTable(0x34), (const RefRentItem*)pBindingOptions))
     {
         if (!g_pGObjFactory)
             BSAssertFail();
@@ -1609,7 +1615,7 @@ int CGObjChar::ForceDropItem(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwA
         // The record goes back to its table.
         if (!g_pShardDB)
             BSAssertFail();
-        DBTable_ReleaseRecord(g_pShardDB->GetTable(4), pRecord);       // sub_972210
+        g_pShardDB->GetTable(4)->FreeRecord(pRecord);       // sub_972210
         return 0;
     }
 

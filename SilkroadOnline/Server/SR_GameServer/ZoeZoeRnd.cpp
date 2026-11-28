@@ -71,6 +71,7 @@
 #include "SR_GameServer/MapFind.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "NavMesh_new/RegionID.h"
+#include "BSLib/DB/Database.h"
 
 // GCharSkillBlock.cpp: the leaf functions of the skill block of a character (GCharSkillBlock.h
 // lists the members they use).
@@ -533,12 +534,12 @@ BOOL CollectTargets(CGObjChar* pCaster, CGObjChar* pExcluded, const CSkillData* 
     for (; !g_vecSkillCells.empty() && i < g_vecSkillCells.size(); ++i)
     {
         void* pCell = g_vecSkillCells[i];
-        GObjUserMap::iterator itChar;
-        GObjUserMap::iterator itObj;
+        LayerPCMap::iterator itChar;
+        LayerObjMap::iterator itObj;
         DWORD dwChars;
         DWORD dwObjs;
-        itChar = *RegionCell_GetChars(pCasterObj, pCell, &itChar, &dwChars);
-        itObj = *RegionCell_GetObjects(pCasterObj, pCell, &itObj, &dwObjs);
+        ((CMsgBlock*)pCell)->GetObjLayerPCs(pCasterObj, &itChar, &dwChars);
+        ((CMsgBlock*)pCell)->GetObjLayerObjs(pCasterObj, &itObj, &dwObjs);
 
         for (DWORD n = 0; n < dwChars; ++n, ++itChar)
         {
@@ -1732,7 +1733,7 @@ int AttackerStateLevel(CGObjChar* pAttacker)
 {
     CGObj* pObj = GObj_Cast(pAttacker);
     if (pObj->IsSiegeObjectType2())
-        return (BYTE)GObjChar_Slot405(pAttacker);
+        return ((CGObjSiegeObject*)pAttacker)->GetOwnerLevel();
     return pObj->GetLevel() / 10;
 }
 
@@ -2654,12 +2655,12 @@ DWORD SkillArea_CollectChain(CGObjChar* pCaster, CGObjChar* pTarget, const CSkil
         for (DWORD i = 0; !g_vecSkillCells.empty() && i < g_vecSkillCells.size(); ++i)
         {
             void* pCell = g_vecSkillCells[i];
-            GObjUserMap::iterator itChar;
-            GObjUserMap::iterator itObj;
+            LayerPCMap::iterator itChar;
+            LayerObjMap::iterator itObj;
             DWORD dwChars;
             DWORD dwObjs;
-            itChar = *RegionCell_GetChars(pCasterObj, pCell, &itChar, &dwChars);
-            itObj = *RegionCell_GetObjects(pCasterObj, pCell, &itObj, &dwObjs);
+            ((CMsgBlock*)pCell)->GetObjLayerPCs(pCasterObj, &itChar, &dwChars);
+            ((CMsgBlock*)pCell)->GetObjLayerObjs(pCasterObj, &itObj, &dwObjs);
             for (DWORD n = 0; n < dwChars; ++n, ++itChar)
             {
                 CGObj* pObj = itChar->second;
@@ -2875,7 +2876,7 @@ WORD Skill_CheckTargets(CGObjChar* pChar, BYTE* pTarget, const CSkillData* pSkil
                 }
                 if (Obj(pTargetChar)->IsSiegeStruct())
                 {
-                    if (GObjChar_Slot405(pTargetChar))
+                    if (((CGObjSiegeStruct*)pTargetChar)->GetState())
                         return 0x3006;
                     if (Obj(pChar)->IsPC() == 1)
                     {
@@ -4132,7 +4133,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
                 DWORD dwAmount = pHit->dwDamage;
                 if (pHit->dw40)
                     dwAmount = (DWORD)pTarget->GetCurHP();
-                GObjChar_TakeDamage(pTarget, pCaster, (int)dwAmount, (int)pHit->dw1C, 1, NULL);
+                pTarget->TakeDamage((int)pCaster, (int)dwAmount, (int)pHit->dw1C, 1, 0);
                 if (GObj_Cast(pCaster)->IsPC() && dwAmount > 1)
                     pCaster->m_SkillBlock.RecoverLinks(dwAmount);
                 DWORD dwMask = pTarget->m_AbnormalStatus.m_dwMask;
@@ -4996,8 +4997,7 @@ void CGCharSkillBlock::OnStatus24End(sGCharAbnormalStatus* pStatus)
     if (m_pOwner->GetCurHP() > (int)pStatus->dw1C)
     {
         pAttacker = CGame::FindObjectByID(pStatus->dwCasterID);
-        GObjChar_TakeDamage(m_pOwner, pAttacker, pStatus->dw1C, pStatus->dw1C, 1,
-                            pStatus);
+        m_pOwner->TakeDamage((int)pAttacker, pStatus->dw1C, pStatus->dw1C, 1, (int)pStatus);
         if (m_pOwner->IsMercenarySiegeOrMonster())
         {
             SKILL_DAMAGE_EVENT ev;
@@ -5024,7 +5024,7 @@ void CGCharSkillBlock::OnStatus24End(sGCharAbnormalStatus* pStatus)
         int nHP2 = pOwner->GetCurHP();
         int nHP = pOwner->GetCurHP();
         pAttacker = CGame::FindObjectByID(pStatus->dwCasterID);
-        GObjChar_TakeDamage(m_pOwner, pAttacker, nHP, nHP2, 1, pStatus);
+        m_pOwner->TakeDamage((int)pAttacker, nHP, nHP2, 1, (int)pStatus);
         byFlag = 0x80;
     }
 
@@ -6757,7 +6757,7 @@ BOOL CGCharSkillBlock::UseSkill(const CSkillData* pSkill, __int64 nItemSerial, D
         // BUG(GS-1370): the target block is neither used nor given back to its pool (the
         // binary overwrites its stack slot with the world position below).
         CDBRecord* pRecord =
-            DBTable_CreateBoundHelper(ShardDB_GetConnAt(GetSingleton_CShardDB(), 0x1C));
+            GetSingleton_CShardDB()->GetTable(0x1C)->CreateRecord();
         pRecord->InitData();
         SKILL_SUMMON_INIT init;
         init.dwSkillID = SkillData_GetID(pSkill);
@@ -7030,14 +7030,14 @@ WORD CGCharSkillBlock::WithdrawSkill(const char* pszCodeName, DWORD dwSkillID, B
         SkillAction_Delete(&pAction);
         it = m_listBuff.erase(it);
     }
-    DBTable_ReleaseRecord(pTable, (CDBRecord*)pLearned->dw08);
+    ((CDBTable*)pTable)->FreeRecord((CDBRecord*)pLearned->dw08);
     pLearned->dw08 = 0;
     Skill_Delete(&pLearned);
     m_mapSkill.erase(dwSkillID);
 
     if (pNewSkill)
     {
-        CInstanceSkill* pRecord = (CInstanceSkill*)DBTable_CreateBoundHelper(pTable);
+        CInstanceSkill* pRecord = (CInstanceSkill*)((CDBTable*)pTable)->CreateRecord();
         pRecord->InitData();
         pRecord->SetColumn(&InstanceSkillData::CharID, (int)GObj_Cast(m_pOwner)->GetID64());
         pRecord->SetColumn(&InstanceSkillData::SkillID, Row(pNewSkill)->ID);
@@ -7713,13 +7713,13 @@ void CGCharSkillBlock::LearnSkill(DWORD dwSkillID)
                 SkillAction_Delete(&pAction);
                 it = m_listBuff.erase(it);
             }
-            DBTable_ReleaseRecord(pTable, (CDBRecord*)pLearned->dw08);
+            ((CDBTable*)pTable)->FreeRecord((CDBRecord*)pLearned->dw08);
             pLearned->dw08 = 0;
             Skill_Delete(&pLearned);
             m_mapSkill.erase(dwPrevID);
         }
 
-        CInstanceSkill* pRecord = (CInstanceSkill*)DBTable_CreateBoundHelper(pTable);
+        CInstanceSkill* pRecord = (CInstanceSkill*)((CDBTable*)pTable)->CreateRecord();
         pRecord->InitData();
         pRecord->SetColumn(&InstanceSkillData::CharID, (int)GObj_Cast(m_pOwner)->GetID64());
         pRecord->SetColumn(&InstanceSkillData::SkillID, (int)dwSkillID);

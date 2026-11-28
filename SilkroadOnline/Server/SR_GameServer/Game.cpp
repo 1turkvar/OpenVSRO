@@ -81,6 +81,10 @@
 #include "SR_GameServer/ShopAppFactory.h"         // CGShopFactory, CShopAppGroup
 #include "SR_GameServer/Party.h"                 // CPartyManager::RejoinParty
 #include <strsafe.h>
+#include "SR_GameServer/GObjNPCNPC.h"
+#include "SR_GameServer/WhisperManager.h"
+#include "SR_GameServer/GParamKeeper.h"          // g_mapParamDef
+#include "BSLib/DB/Database.h"
 
 // The packets of the shard manager CGame::OnUnhandledMsg passes to free handlers: the relay to
 // the players' clients, the time and the notices of the shard, the GM answers and the events.
@@ -173,6 +177,13 @@ void TriggeredActorStep::SetParam(const char* pszValue, const char* pszKey)
 const BYTE* GameReferenceData_FindObj(CGameReferenceData* pRef, DWORD dwRefObjID)
 {
     return (const BYTE*)((CReferenceData*)pRef)->FindRefObj(dwRefObjID);
+}
+
+// Rewrite helper (GameServerExtern.h, LINKGAP pass 3): the region map +4 of the reference data
+// (std::map<DWORD, RefRegionRow*> under the CRefOwnerMap wrapper; the same tree).
+RefRegionDataMap& GameReferenceData_GetRegionMap(CGameReferenceData* pRef)
+{
+    return *(RefRegionDataMap*)&((CReferenceData*)pRef)->m_mapRegion;
 }
 
 // The monitor callbacks (__cdecl): the value to fValue (+8) of the counter; al 1.
@@ -702,7 +713,7 @@ void CGame::Shutdown()
     }
 
     RunCharDataQueries(&lstQuery);
-    GameServer_ClearGlobalMap();
+    g_mapParamDef.clear();                                          // 0x4B40A0
     GetSingleton_CMap()->Clear();
     if (!g_pTrainingCampManager)
         BSAssertFail();
@@ -1080,7 +1091,7 @@ void CGame::OnShardMsg_7025_Chat(CMsg* pMsg, WORD wOpcode)
             std::string strSender;
             std::string strText;
             *pMsg >> strSender >> strText;
-            if (GObjPC_CheckMessenger((BYTE*)&pPC->m_WhisperMgr, strSender) != 2)
+            if (pPC->m_WhisperMgr.Find(strSender) != 2)
             {
                 CMsg* pOut = pPC->AllocClientMsg(0x3026);
                 BYTE byOutType = 2;
@@ -1314,7 +1325,7 @@ void CGame::OnGMCommand(CMsg* pMsg)
         {
             DWORD dwWorldRegion = MAKELONG(1, 1);
             pGuild->Recall(&pos, &dwWorldRegion, wRegionID);
-            Guild_GetName(pGuild, &strGuild);
+            pGuild->GetName(strGuild);
             FormatChecked(szLog, 0x400, "Recall Guild[%s] To REGION[%d] POS[%.2f,%.2f,%.2f]",
                           strGuild.c_str(), wRegionID, (double)pos.x, (double)pos.y,
                           (double)pos.z);
@@ -1838,7 +1849,7 @@ BOOL CGame::EnterWorld(LobbyEntry* pEntry)
                   (double)place.x, (double)place.y, (double)place.z);
         return FALSE;
     }
-    if (!GObjPC_Activate(pPC))
+    if (!pPC->OnTownGuardCreated())
     {
         LogPrintf(0x2000000, "CGame::EnterWorld() -> ActivatePC() Failed!! [JID: %d]",
                   pEntry->m_Info.dwJID);
@@ -1978,7 +1989,7 @@ void CGame::CollectCharDataQueries(std::list<std::string>* pList)
     {
         CGObj* pObj = LinkedObject<CGObjChar>(pLink);
         if (GObj_Cast(pObj)->IsPC() == 1)
-            GObjPC_CollectSaveQueries((CGObjPC*)pObj, pList, -1, 0);
+            ((CGObjPC*)pObj)->BackupDB((int)pList, -1, 0);
     }
 }
 
@@ -2001,8 +2012,7 @@ void CGame::RunCharDataQueries(std::list<std::string>* pList)
         {
             if (!g_pShardDB)
                 BSAssertFail();
-            DWORD dwResult = DBConn_ExecDirect(ShardDB_GetQueryConn(g_pShardDB), 0, it->c_str(),
-                                               0, 0);
+            DWORD dwResult = (DWORD)CDatabase::ExecDirectWithReturnValue((CDBSessionMgr*)g_pShardDB->m_pSession, 0, it->c_str(), 0, (SQLPOINTER)0);
             if (dwResult & 0xFFFFFFFE)
                 LogPrintf(0x2000000, "DB Query Error(%d): %s", dwResult, it->c_str());
             ++nDone;
@@ -2096,6 +2106,12 @@ CGObj* CGame::FindListBObject(const DWORD* pdwWorldRegion, int nValue)
     return NULL;
 }
 
+// 0x418100 (LINKGAP pass 3): push ecx; push eax; call sub_60C5A0; pop ecx.
+void CGame::AddCaravan(DWORD dwGameID)
+{
+    Caravan::Add(dwGameID);
+}
+
 // sub_418110 (character in esi): slot 6 of the character (no argument; ecx is the object),
 // then slot 309 with the reference entry (+0xD0 map of the reference data); 0 when one of them
 // is missing.
@@ -2106,7 +2122,7 @@ int CGame::ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg)
     const BYTE* pRef = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwRefID);
     if (!pRef)
         return 0;
-    return GObjChar_UseTeleport(pChar, pRef, dwArg);
+    return pChar->UseTeleport((const DWORD*)pRef, (int)dwArg);
 }
 
 // sub_418170 (__stdcall): TRUE for a reference entry of kind 3 (+0x3C) whose fortress (+0) the
@@ -3033,6 +3049,25 @@ void CScheduledCallbacker::AddJob(const GAME_TIMER_JOB& job)
     m_vecJob.push_back(job);
 }
 
+// CMainProcess_TickTimers (0x41BFA0, this in ebx; LINKGAP pass 3): nothing for 0 ms; else every
+// job (vector::at, 0x420740 throws out of range) adds the time and runs its member once its
+// interval is reached, keeping the remainder (the 8-byte member pointer adds its this offset).
+void CScheduledCallbacker::Tick(DWORD dwElapsedMs)
+{
+    if (!dwElapsedMs)
+        return;
+    for (size_t i = 0; i < m_vecJob.size(); ++i)
+    {
+        GAME_TIMER_JOB& job = m_vecJob.at(i);
+        job.dwElapsed += dwElapsedMs;
+        if (job.dwElapsed >= job.dwInterval)
+        {
+            job.dwElapsed -= job.dwInterval;
+            (job.pObject->*job.pfn)();
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // Timer jobs
 
@@ -3103,7 +3138,7 @@ void CGame::OnTimer_10min()
     {
         CGObjPC* pPC = m_vecPC[i];
         if (pPC->Field1CF0())
-            GObjPC_OnTimer10Min(pPC);
+            ((CGObjNPCNPC*)pPC)->UpdateQuotationStock();
     }
 
     SYSTEMTIME stPrevious = m_LocalTime;
@@ -3163,7 +3198,7 @@ void CGame::Update(float fElapsed)
         if (g_bDisplayWindowUpdate && g_pDisplayWindowGame)
             DisplayWindowGame_Update(GetSingleton_CDisplayWindowGame());
         m_Timer.Tick((DWORD)(int)(g_fGameUpdateElapsed * 1000.0));
-        GameSchedule_TickAllJobs();
+        g_GameScheduleExecutor.TickAllJobs();                       // 0x9759D0
         g_fGameUpdateElapsed = 0.0f;
     }
 
@@ -3483,8 +3518,7 @@ BOOL CGame::Initialize()
 
     SkillSystem_Initialize();
     LogPrintf(0, "Skill System is successfully initialized");
-    GetSingleton_CGMLevelManager();
-    SecurityManager_Initialize();
+    GetSingleton_CGMLevelManager()->Init();                         // sub_829BE0
     LogPrintf(0, "Security Manager is successfully initialized");
     GetSingleton_CPartyManager();
     LogPrintf(0, "Party Manager is successfully created");
@@ -3526,7 +3560,7 @@ BOOL CGame::Initialize()
     }
     CharData charData;
     CInstanceCOS* pCOS = static_cast<CInstanceCOS*>(
-        DBTable_CreateBoundHelper(ShardDB_GetConnAt(GetSingleton_CShardDB(), 7)));
+        GetSingleton_CShardDB()->GetTable(7)->CreateRecord());
     pCOS->InitData();
     pCOS->SetColumn(&InstanceCOSData::RefCharID, *(const int*)(pRefObj + 0x08));
     pCOS->SetColumn(&InstanceCOSData::HP, *(const int*)(pRefObj + 0x19C));

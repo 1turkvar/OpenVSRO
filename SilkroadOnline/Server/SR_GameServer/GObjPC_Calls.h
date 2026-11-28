@@ -155,11 +155,11 @@ BOOL BindingOptionList_Sub6AD800(void* pList);
 // a new item record.
 class CInstanceItem;
 
-void GameReferenceData_RollMagicOptions(CGameReferenceData* pRef, CInstanceItem* pRecord);
+// GameReferenceData_RollMagicOptions: CInstanceItem::InitVariance (sub_6BEA80; the reference data argument is not passed; LINKGAP pass 3).
 
 // GS123: sub_725720 (record in esi, values pushed; the reference data asserted by the caller):
 // the values of a gacha capsule (ITEM_OPTION_BLOCK, GObjPCRecord.h) go into the record.
-void ItemMutation_Apply(CInstanceItem* pRecord, const ITEM_OPTION_BLOCK* pMutation);
+// ItemMutation_Apply: CRefDropData::InitItemOptions (sub_725720, ServerCommon\RefDataDrop.h; LINKGAP pass 3).
 
 // The teleport rows of the reference data (RefTeleportRow::GetLinkCount, GameRefDataLookup2.h);
 // sub_513A70 CGObjPC::CheckTeleportLink (GS42) is declared in GObjPC_Teleport.h.
@@ -169,24 +169,24 @@ struct RefTeleportRow;
 // asserted by the caller): the event of the world (CGObjPC::vf309, 0x10301).
 class CGameEventArg;
 
-void GameWorld_RaiseEvent(DWORD dwWorld, CGameEventArg* pArg, const DWORD* pdwEvent);
+// GameWorld_RaiseEvent: CGameWorldMgr::FireTriggerEvent (sub_5F9890: world, event type, argument; LINKGAP pass 3).
 
 // The work of a service entry (+0x14): sub_653F70 / sub_653F90 / sub_653F20 are
 // CCompositeItemWork::GetRemainCount / GetMaxCount / UseOnce (CompositeItemWork.h), sub_653510
 // CTJ_PremiumKeeper::IsBonusTime (TimedJob.h); slot 7 (+0x1C) of the work (sub_653540) is still
 // a placeholder; slot 32 (+0x80) of a service record is ITimedJobCommonData::GetData4.
-WORD TimedJob_Slot7(void* pJob, int nZero);
+// TimedJob_Slot7: CUsedObjectLimit::Use (slot 7; the work of the UQL1 service is a CUsedQuestLimit, 0x6544A0; asm 0x4F0F9C; LINKGAP pass 3).
 
 // sub_59E650 / sub_59E770: CGCharSkillBlock::GetWeaponSkillID / GetSkillMasteryLevel
 // (GObjChar.h).
 // GS63: sub_59EB30 (block in eax, character pushed; sub_4EFD10): the skills of a COS that
 // became another reference object.
-void SkillBlock_ResetForOwner(void* pBlock, CGObjChar* pChar);
+// SkillBlock_ResetForOwner: CGCharSkillBlock::ResetDefaultSkills (sub_59EB30; LINKGAP pass 3).
 
 // GS49: slot 16 (+0x40) of the command source of a COS (sub_4EFD10).
 class CCmdSource;
 
-void CmdSource_Slot16(CCmdSource* pSource);
+// CmdSource_Slot16: AI::CTactics::InitSkills (slot 16, 0x53FB90; LINKGAP pass 3).
 
 // sub_5E3A20: TrainingCampMember::CountDonorBuffs (TrainingCampCommon.h).
 

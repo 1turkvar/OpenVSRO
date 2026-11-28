@@ -28,6 +28,7 @@
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/Party.h"
+#include "SR_GameServer/WhisperManager.h"
 
 // GObjCharMsg.cpp: the message slots of CGObjChar (376 .. 385; 0x4B0D70 .. 0x4B22A2, with the
 // chat text reader sub_4B16A0), the scheduler callbacks the constructor registers (0x4AC6B0 ..
@@ -443,7 +444,7 @@ int CGObjChar::OnChatRequest(CMsg* pMsg)
                 BYTE* pMessenger = (BYTE*)&static_cast<CGObjPC*>(pTarget)->m_WhisperMgr;
                 if (!pMessenger)
                     BSAssertFail();
-                if (GObjPC_CheckMessenger(pMessenger, strName) == 2)
+                if (((WMGR::CWhisperManager*)pMessenger)->Find(strName) == 2)
                 {
                     // Blocked by the target: the sender is told it went through.
                     wResult = 1;

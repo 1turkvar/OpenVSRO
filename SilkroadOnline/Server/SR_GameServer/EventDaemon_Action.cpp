@@ -31,6 +31,7 @@
 #include "SR_GameServer/GObjChar.h"             // DBTable_ReleaseRecord
 #include "SR_GameServer/GObjMob.h"
 #include "SR_GameServer/ZoeZoeRnd.h"            // CGCharSkillBlock::UseSkill
+#include "BSLib/DB/Database.h"
 
 // CEventDaemon_Action::vf01
 BOOL CEventDaemon_Action::Init(DWORD dwParam1, DWORD dwParam2)
@@ -428,7 +429,7 @@ int CEDA_ObjSpawner::SpawnItem(const ED_POS* pPos, const RefObjCommon* pRef, WOR
 {
     if (!g_pShardDB)
         BSAssertFail();
-    CInstanceItem* pRecord = (CInstanceItem*)DBTable_CreateBoundHelper(g_pShardDB->GetTable(4));
+    CInstanceItem* pRecord = (CInstanceItem*)g_pShardDB->GetTable(4)->CreateRecord();
     pRecord->InitData();
     const CDBTableInfo& info = CInstanceItem::s_TableInfo;
     DBRecord_SetColumn(pRecord, info, pRecord->RefItemID, pRef->ID, 0);
@@ -445,7 +446,7 @@ int CEDA_ObjSpawner::SpawnItem(const ED_POS* pPos, const RefObjCommon* pRef, WOR
     {
         if (!g_pShardDB)
             BSAssertFail();
-        DBTable_ReleaseRecord(g_pShardDB->GetTable(4), pRecord);       // sub_972210
+        g_pShardDB->GetTable(4)->FreeRecord(pRecord);       // sub_972210
         return 0;
     }
     if (!pItem->DropToGround(*(DWORD*)GetDaemon()->GetWorldID(&pos), 0, 0, pPos->wRegion,
@@ -583,7 +584,7 @@ int CEDA_ObjSpawner::SpawnEquipItem(const ED_POS* pPos, const RefObjCommon* pRef
 {
     if (!g_pShardDB)
         BSAssertFail();
-    CInstanceItem* pRecord = (CInstanceItem*)DBTable_CreateBoundHelper(g_pShardDB->GetTable(4));
+    CInstanceItem* pRecord = (CInstanceItem*)g_pShardDB->GetTable(4)->CreateRecord();
     pRecord->InitData();
     const CDBTableInfo& info = CInstanceItem::s_TableInfo;
     DBRecord_SetColumn(pRecord, info, pRecord->RefItemID, pRef->ID, 0);
@@ -624,7 +625,7 @@ int CEDA_ObjSpawner::SpawnEquipItem(const ED_POS* pPos, const RefObjCommon* pRef
     {
         if (!g_pShardDB)
             BSAssertFail();
-        DBTable_ReleaseRecord(g_pShardDB->GetTable(4), pRecord);           // sub_972210
+        g_pShardDB->GetTable(4)->FreeRecord(pRecord);           // sub_972210
         return 0;
     }
     if (!pItem->DropToGround(*(DWORD*)GetDaemon()->GetWorldID(&pos), 0, 0, pPos->wRegion,

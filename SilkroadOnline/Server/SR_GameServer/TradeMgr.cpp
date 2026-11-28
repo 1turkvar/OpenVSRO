@@ -221,7 +221,7 @@ BOOL TRADE_INFO::VerifyLoadedItemValidity() const
             {
                 WORD wTypeID4 = (WORD)(wTypeID >> 11);
                 if ((wTypeID4 == 2 || wTypeID4 == 1)
-                    && GObjPC_FindCOS(pPC, (DWORD)pItem->GetRecord()->Data))
+                    && ((CGObjPC*)pPC->vf375((DWORD)pItem->GetRecord()->Data)))
                 {
                     LogFile_AppendTimestampedLine("InteractionAbuser.log",
                                    "%s, %s, %d, CharID:%d", "trade_p2p::VerifyLoadedItemValidity",
@@ -354,9 +354,9 @@ WORD CTradeMgr::OpenTradeSession(CGObjPC* pRequester, DWORD dwTargetID, DWORD* p
     }
     m_mapTrade.insert(TradeMap::value_type(*pdwTradeID, pTrade));
 
-    GObjChar_GetStateBlock((CGObjChar*)pRequester)[6] = 1;
+    ((CGObjChar*)pRequester)->m_pLifeState[6] = 1;
     pRequester->SetTradeID(*pdwTradeID);
-    GObjChar_GetStateBlock(pTargetChar)[6] = 1;
+    pTargetChar->m_pLifeState[6] = 1;
     pTarget->SetTradeID(*pdwTradeID);
     GetSingleton_CLogBuilder()->LogItem((CGObjChar*)pRequester, pTargetChar, 50, 0xFF, 0xFF, 0,
                                         0, NULL, NULL, 0);
@@ -426,7 +426,7 @@ void CTradeMgr::EstablishTradeSession(DWORD dwTargetID, DWORD dwTradeID)
                     {
                         CGObjPC* pPC = apPC[i];
                         pTrade->aSide[i].dwStep = 2;
-                        BYTE* pState = GObjChar_GetStateBlock((CGObjChar*)pPC);
+                        BYTE* pState = ((CGObjChar*)pPC)->m_pLifeState;
                         if (pState[6] != 1)
                         {
                             LogAbuser("CTradeMgr::EstablishTradeSession", 377, pPC);
@@ -548,12 +548,12 @@ WORD CTradeMgr::Exchange(CGObjPC* pPC)
         return 1;
     if (!pTrade->VerifyLoadedItemValidity())
         return 0x1841;
-    if (GObjChar_GetStateBlock((CGObjChar*)pPC)[6] != 2)
+    if (((CGObjChar*)pPC)->m_pLifeState[6] != 2)
     {
         LogAbuser("CTradeMgr::Exchange", 538, pPC);
         return 0x1811;
     }
-    if (GObjChar_GetStateBlock((CGObjChar*)pOther)[6] != 2)
+    if (((CGObjChar*)pOther)->m_pLifeState[6] != 2)
     {
         LogAbuser("CTradeMgr::Exchange", 544, pOther);
         return 0x1811;
@@ -681,7 +681,7 @@ BOOL CTradeMgr::DealIt(TRADE_INFO* pTrade)
             {
                 WORD wTypeID4 = (WORD)(wTypeID >> 11);
                 if ((wTypeID4 == 2 || wTypeID4 == 1)
-                    && GObjPC_FindCOS(pGiver, (DWORD)pItem->GetRecord()->Data))
+                    && ((CGObjPC*)pGiver->vf375((DWORD)pItem->GetRecord()->Data)))
                 {
                     __int64 nReceiverCharID = pReceiver->GetCharID64();
                     __int64 nGiverCharID = pGiver->GetCharID64();
@@ -794,7 +794,7 @@ WORD CTradeMgr::CloseTradeSession(DWORD dwObjectID, DWORD dwTradeID, WORD wError
             CGObjPC* pPC = (CGObjPC*)CGame::FindObjectByID(pTrade->aSide[i].dwID);
             if (!pPC)
                 continue;
-            GObjChar_GetStateBlock((CGObjChar*)pPC)[6] = 0;
+            ((CGObjChar*)pPC)->m_pLifeState[6] = 0;
             pPC->SetTradeID(0);
             CMsg* pMsg;
             if (wError == 1)

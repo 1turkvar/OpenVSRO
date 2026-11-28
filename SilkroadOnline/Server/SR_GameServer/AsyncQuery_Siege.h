@@ -159,12 +159,12 @@ AQ_JOB_POOL_DECL(AQ_Siege);
 // CSiegeFortress::BuildFinished (SiegeFortress.h).
 // The virtual slots 406 / 407 / 409 / 408 (+0x658 / +0x65C / +0x664 / +0x660) of the object or
 // struct: OBJECT_REMOVE, OBJECT_UPDATE, STRUCT_UPDATE, STRUCT_REMOVE.
-BOOL SiegeSubject_Slot406(void* pSubject, std::string* pstrQuery);
+// SiegeSubject_Slot406: CGObjSiegeObject::BuildDeleteQuery (slot 406, 0x4CD3F0; LINKGAP pass 3).
 
-BOOL SiegeSubject_Slot407(void* pSubject, std::string* pstrQuery);
+// SiegeSubject_Slot407: CGObjSiegeObject::BuildUpdateQuery (slot 407, 0x4CFCE0; LINKGAP pass 3).
 
-BOOL SiegeSubject_Slot408(void* pSubject, std::string* pstrQuery);
+// SiegeSubject_Slot408: CGObjSiegeStruct::BuildDeleteQuery (slot 408, 0x4CFC40; LINKGAP pass 3).
 
-BOOL SiegeSubject_Slot409(void* pSubject, std::string* pstrQuery);
+// SiegeSubject_Slot409: CGObjSiegeStruct::BuildUpdateQuery (slot 409, 0x4CFCE0; LINKGAP pass 3).
 // sub_623280 (fortress in edi, job in esi): the answer of the job to the fortress.
 // CSiegeFortress::OnQueryDone (SiegeFortress.h).

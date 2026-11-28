@@ -52,7 +52,7 @@ struct sGameWorldCreateParam;
 
 // Slot 0 (deleting, argument 1) of the world context controller (CGameWorld +0x38;
 // CWorldContextController, WorldContextController.h; the member pointers are still void*).
-void WorldContextController_Delete(void* pController);
+// WorldContextController_Delete: the deleting destructor of CWorldContextController (slot 0, 0x6049C0; LINKGAP pass 3).
 
 // ---------------------------------------------------------------------------------------------
 // CGameWorld (0x4C bytes; ctor sub_5EB360, dtor CGameWorld::dtor 0x5EB410)

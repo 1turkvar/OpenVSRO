@@ -24,6 +24,8 @@
 #include "SR_GameServer/AITactics_ExtRoutine.h"
 #include "SR_GameServer/MsgBlockTerrain.h"
 #include "NavMesh_new/RegionManagerBody.h"
+#include "NavMesh_new/RTNavEdge.h"               // CRTNavCell
+#include "SR_GameServer/Region.h"                  // CRegion::GetCellData
 #include "SR_GameServer/AIState.h"
 #include "SR_GameServer/AISTATE_CUSTOM_SPAWN_SUMMON_SHYTAN.h"
 #include "SR_GameServer/AIState_BATTLE.h"
@@ -132,16 +134,10 @@ void PushByteCmd(AI::CTactics* pTactics, WORD wOpcode, BYTE byValue, BOOL bAsser
     }
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the owner of the navigation data (0xCC387C): the dungeon regions and the cells,
-// as MoveInDungeon calls them.
-
-// Region vf13 (+0x34): the position of the point of the block, NULL without one.
-const Vector3* DungeonRegion_GetPoint(void* pRegion, DWORD dwBlockID, DWORD dwPointID);
-
-// The navigation cell of a place (+0): vf00 its ID, vf05 (+0x14) the block of the place's +4.
-DWORD NavCell_GetID(void* pCell);
-
-DWORD NavCell_GetBlockID(void* pCell, DWORD dw04);
+// MoveInDungeon (LINKGAP pass 3): DungeonRegion_GetPoint is CRegion::GetCellData (slot 13, +0x34;
+// row = block, column = point; the 12-byte item is the point), NavCell_GetID CRTNavCell::
+// GetMember08 (slot 0), NavCell_GetBlockID CRTNavCell slot 5 (+0x14) with the place's +4 (the
+// mesh object) pushed: CRTNavCellTri::GetPlaceCell reads its +0 (the block ID).
 
 namespace
 {
@@ -1760,16 +1756,18 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
     }
     if (!(pPlace->wRegionID & 0x8000))
         BSAssertFail();
-    DWORD dwCurBlock = NavCell_GetBlockID((void*)(DWORD_PTR)pPlace->dw00, pPlace->dw04);
+    DWORD dwCurBlock = ((CRTNavCell*)(DWORD_PTR)pPlace->dw00)->GetPlaceCell(
+        (const NavPlace*)(DWORD_PTR)pPlace->dw04);
     if (!(pDest->wRegionID & 0x8000))
         BSAssertFail();
-    DWORD dwDestBlock = NavCell_GetBlockID((void*)(DWORD_PTR)pDest->dw00, pDest->dw04);
+    DWORD dwDestBlock = ((CRTNavCell*)(DWORD_PTR)pDest->dw00)->GetPlaceCell(
+        (const NavPlace*)(DWORD_PTR)pDest->dw04);
     DWORD dwCurCell = 0;
     DWORD dwDestCell = 0;
     if (pPlace->dw00)
-        dwCurCell = NavCell_GetID((void*)(DWORD_PTR)pPlace->dw00);
+        dwCurCell = ((CRTNavCell*)(DWORD_PTR)pPlace->dw00)->GetMember08();
     if (pDest->dw00)
-        dwDestCell = NavCell_GetID((void*)(DWORD_PTR)pDest->dw00);
+        dwDestCell = ((CRTNavCell*)(DWORD_PTR)pDest->dw00)->GetMember08();
 
     if (dwCurBlock != dwDestBlock)
     {
@@ -1800,8 +1798,8 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
         if (dwCurCell == pPortal->wCellID)
         {
             // In the portal cell: straight to the portal point.
-            const Vector3* pPoint = DungeonRegion_GetPoint(pRegion, pPortal->wBlockID,
-                                                         pPortal->wPointID);
+            const Vector3* pPoint = (const Vector3*)((CRegion*)pRegion)->GetCellData(
+                pPortal->wBlockID, pPortal->wPointID);
             // BUG(GS-970): a missing portal point is asserted, then read through NULL.
             if (!pPoint)
                 BSAssertFail();
@@ -1834,7 +1832,8 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
     DWORD dwPoints = pBlock->GetPortalPoints(dwCurCell, dwDestCell);
     if (dwPoints != 0xFFFFFFFF)
     {
-        const Vector3* pPoint = DungeonRegion_GetPoint(pRegion, dwDestBlock, dwPoints >> 16);
+        const Vector3* pPoint =
+            (const Vector3*)((CRegion*)pRegion)->GetCellData(dwDestBlock, dwPoints >> 16);
         if (pPoint)
         {
             pDest->x = pPoint->x;
@@ -1849,7 +1848,7 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
             if (dwResult & 1)
             {
                 // The first point is blocked: the second one.
-                pPoint = DungeonRegion_GetPoint(pRegion, dwDestBlock, (WORD)dwPoints);
+                pPoint = (const Vector3*)((CRegion*)pRegion)->GetCellData(dwDestBlock, (WORD)dwPoints);
                 if (pPoint)
                 {
                     pDest->x = pPoint->x;

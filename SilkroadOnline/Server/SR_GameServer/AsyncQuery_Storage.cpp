@@ -39,6 +39,8 @@
 #include "SR_GameServer/OpenMarketAgent.h"
 #include "SR_GameServer/OpenMarketMgr.h"
 #include "SR_GameServer/TradeMgr.h"
+#include "SR_GameServer/GItemStorage.h"
+#include "SR_GameServer/Guild.h"
 
 using ServerFramework::CClassTrigger;
 
@@ -1666,7 +1668,7 @@ BOOL AQ_StorageUpdater::SetItemDBID(CGStorage* pStorage)
         return FALSE;
     }
     if (m_Update.m_byOperation == 42)
-        return GItem_SetRentItemID(pItem, m_nResult) ? TRUE : FALSE;
+        return ((CGItemStorage*)pItem)->LoadEmptyStorage(m_nResult) ? TRUE : FALSE;
     GObj_Cast(pItem)->SetID64(m_nResult);
     pItem->SetSerial(m_nSerial);
     if (m_Update.m_byOperation == 34 && m_Update.m_nValue > 0 && m_nResult != m_Update.m_nValue)
@@ -1721,7 +1723,7 @@ bool AQ_StorageUpdater::OnComplete()
             }
         }
         if (pPC && GObj_Cast(pPC)->GetJID() == m_dwJID)
-            GObjPC_OnCharDataLoaded(pPC, this, TRUE);
+            pPC->OnAsyncQueryResult((DWORD)this, TRUE);
     }
     return true;
 }
@@ -1742,7 +1744,7 @@ bool AQ_StorageUpdater::OnFail()
     }
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC && GObj_Cast((CGObjChar*)pPC)->IsPC() && GObj_Cast(pPC)->GetJID() == m_dwJID)
-        GObjPC_OnCharDataLoaded(pPC, this, FALSE);
+        pPC->OnAsyncQueryResult((DWORD)this, FALSE);
     return true;
 }
 
@@ -1867,7 +1869,7 @@ bool AQ_SlotUpdater::OnComplete()
     m_Update.m_pPC = pPC;
     m_Update.m_pPC2 = (CGObjPC*)pOwner;
     if (pPC)
-        GObjPC_OnCharDataLoaded(pPC, this, TRUE);
+        pPC->OnAsyncQueryResult((DWORD)this, TRUE);
     return true;
 }
 
@@ -1875,7 +1877,7 @@ bool AQ_SlotUpdater::OnFail()
 {
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC && GObj_Cast((CGObjChar*)pPC)->IsPC() && GObj_Cast(pPC)->GetJID() == m_dwJID)
-        GObjPC_OnCharDataLoaded(pPC, this, FALSE);
+        pPC->OnAsyncQueryResult((DWORD)this, FALSE);
     return true;
 }
 
@@ -1915,7 +1917,7 @@ BOOL AQ_StorageExpander::Init(CGObjPC* pPC, int nAmount, int nKind)
     else if (nKind == 3)
     {
         CDBRecord* pRecord = pPC->m_pRecord21D8;
-        DBRecord21D8_Slot9(pRecord, nAmount);
+        ((CInstanceChestInfo*)pRecord)->AddChestSize((BYTE)nAmount);
         if (!pRecord->BuildUpdate(m_strQuery, 2))
             return FALSE;
     }
@@ -1946,7 +1948,7 @@ bool AQ_StorageExpander::OnComplete()
 {
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjPC_OnCharDataLoaded(pPC, this, TRUE);
+        pPC->OnAsyncQueryResult((DWORD)this, TRUE);
     return true;
 }
 
@@ -1954,7 +1956,7 @@ bool AQ_StorageExpander::OnFail()
 {
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjPC_OnCharDataLoaded(pPC, this, FALSE);
+        pPC->OnAsyncQueryResult((DWORD)this, FALSE);
     return true;
 }
 
@@ -2288,7 +2290,7 @@ bool AQ_StorageUpdaterForPacakageItem::OnComplete()
     m_Update.m_pPC2 = (CGObjPC*)pOwner;
     if (pPC)
     {
-        GObjPC_OnCharDataLoaded(pPC, this, TRUE);
+        pPC->OnAsyncQueryResult((DWORD)this, TRUE);
         return true;
     }
     const RefPrice& price = StorageUpdate_GetPrice(m_Update);
@@ -2300,8 +2302,7 @@ bool AQ_StorageUpdaterForPacakageItem::OnComplete()
             BSAssertFail();
         if (!g_pGuildManager)
             BSAssertFail();
-        GuildManager_ChangeValue(g_pGuildManager, 6, m_Update.m_dwGuildID, m_dwJID,
-                                 -(int)price.aCost[3]);
+        g_pGuildManager->SendGatheredSPChange(6, m_Update.m_dwGuildID, m_dwJID, -(int)price.aCost[3]);
     }
     return true;
 }
@@ -2310,7 +2311,7 @@ bool AQ_StorageUpdaterForPacakageItem::OnFail()
 {
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
-        GObjPC_OnCharDataLoaded(pPC, this, FALSE);
+        pPC->OnAsyncQueryResult((DWORD)this, FALSE);
     return true;
 }
 

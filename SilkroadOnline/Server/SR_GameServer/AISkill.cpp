@@ -437,8 +437,8 @@ BYTE AI::CAISkill_Basic::CanUseSkill(CTactics* pTactics, CGObjChar* pTarget, DWO
     if (!pOwner)
         BSAssertFail();
     BYTE byCheck = 1;
-    BOOL bTargetMoves = GObjChar_Slot304(pTarget);
-    BOOL bOwnerMoves = GObjChar_Slot304(pOwner);
+    BOOL bTargetMoves = pTarget->IsMoving();
+    BOOL bOwnerMoves = pOwner->IsMoving();
     if (!m_bPathMode || bTargetMoves == 1 || (!bTargetMoves && !bOwnerMoves))
         byCheck = 0;
     return (this->*m_apfnCheck[byCheck])(pTactics, pTarget, dwSkill);
@@ -459,7 +459,7 @@ BYTE AI::CAISkill_Basic::CheckAhead(CTactics* pTactics, CGObjChar* pTarget, DWOR
     place.dw00 = 0;
     place.dw04 = 0;
     place.wRegionID = 0;
-    if (!GObjChar_Slot304(pTactics->m_pOwner))
+    if (!pTactics->m_pOwner->IsMoving())
         return 0;
     // The move target of the owner (CGObjChar +156 the region, +158 .. +160 the integer
     // position).

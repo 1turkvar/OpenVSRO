@@ -353,7 +353,7 @@ inline BOOL TypeID_Is3_3_13(const WORD* pwTypeID)
 // sub_845A60 / sub_8461A0 / sub_8460F0 / sub_845BA0: CInstanceItem::IsSameRent (chunk 112) /
 // FindBindingOptions / FindBindingOption / CheckRentPeriod (ServerCommon\InstanceRecords.h);
 // sub_8459E0 (record in eax, rent info in ecx).
-BYTE InstanceItem_AttachRentInfo(CInstanceItem* pRecord, CInstanceRentItemInfo* pRentInfo);
+// InstanceItem_AttachRentInfo: CInstanceItem::AttachRentInfo (0x8459E0, ServerCommon\ShardDB.cpp; LINKGAP pass 3).
 // sub_9742D0 (record in ecx; group, string pushed) is CDBRecord::BuildUpdate (BSLib/DB/Database.h):
 // the UPDATE statement of a dirty group (-1: all); 1 when one was built.
 // sub_4B84F0 (CGStorage::FindItemSlot from a first slot): CGStorage::FindItemSlotFrom, GStorageOP.h.
@@ -361,7 +361,7 @@ BYTE InstanceItem_AttachRentInfo(CInstanceItem* pRecord, CInstanceRentItemInfo* 
 class CPCInventory;
 // sub_59E750: CGCharSkillBlock::GetMasteryLevel (GObjChar.h).
 // GS34: CGObjPC::GetField_0x1C58 (player in eax).
-BYTE GObjPC_GetField1C58(CGObjChar* pPC);
+// GObjPC_GetField1C58: CGObjChar::GetHwanLevel (0x4AA5A0, IDA CGObjPC::GetField_0x1C58; LINKGAP pass 3).
 // slot 350 (+0x578) of a character: the item in the inventory slot, NULL for an empty one.
 // GObjChar_GetInventoryItem: CGObjChar::GetInventoryItem (slot 350).
 

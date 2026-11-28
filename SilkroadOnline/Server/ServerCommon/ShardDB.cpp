@@ -509,6 +509,17 @@ void CInstanceItem::ReleaseRentInfo()
     m_pRentItemInfo = NULL;
 }
 
+// 0x8459E0 (LINKGAP pass 3; rizin): the two halves of the IDs compared.
+BYTE CInstanceItem::AttachRentInfo(CInstanceRentItemInfo* pRentInfo)
+{
+    if (m_pRentItemInfo)
+        return 0;
+    if (ID64 != pRentInfo->nItemDBID)
+        return 0;
+    m_pRentItemInfo = pRentInfo;
+    return 1;
+}
+
 // sub_845E50 (chunk 97)
 void CInstanceItem::ReleaseBindingOptions()
 {

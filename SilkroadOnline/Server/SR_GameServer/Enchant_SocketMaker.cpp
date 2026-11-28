@@ -23,6 +23,7 @@
 #include "ServerCommon/RefDataShop.h"
 #include "SR_GameServer/AsyncQuery.h"
 #include "SR_GameServer/GItemEquip.h"
+#include "BSLib/DB/Database.h"
 
 namespace
 {
@@ -215,7 +216,7 @@ WORD CEnchant_SocketMaker::BlessItem(DWORD* pdwFlags)
     if (!pTable)
         return 2;
     CInstanceBindingOptionWithItem* pOption =
-        (CInstanceBindingOptionWithItem*)DBTable_CreateBoundHelper(pTable);
+        (CInstanceBindingOptionWithItem*)((CDBTable*)pTable)->CreateRecord();
     pOption->InitData();
     CGItem* pTarget = (CGItem*)m_aEntry[0].dw4;
     pOption->SetColumn(&InstanceBindingOptionWithItemData::nItemDBID, pTarget->GetID64());
@@ -226,7 +227,7 @@ WORD CEnchant_SocketMaker::BlessItem(DWORD* pdwFlags)
     if (!pJob->Init(m_pPC, BIND_OPTION_KIND_0, pOption))
     {
         pJob->ReturnToPool();
-        DBTable_ReleaseRecord(pTable, pOption);
+        ((CDBTable*)pTable)->FreeRecord(pOption);
         return 2;
     }
     if (!GameDBJob_Post(pJob, 1))

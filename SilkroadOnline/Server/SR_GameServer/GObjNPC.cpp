@@ -28,6 +28,7 @@
 #include "SR_GameServer/OpenMarketAgent.h"
 #include "SR_GameServer/Party.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include "SR_GameServer/AITactics.h"
 
 // The slots of CGObjNPC in the GS30 range (0x4C3F60 .. 0x4C4BE0): the death of an NPC (slot
 // 311), the drop of its inventory (398), the experience of its damage map (399) and the chat by
@@ -189,7 +190,7 @@ BOOL CGObjNPC::SetCmdSource(CCmdSource* pSource)
         return bResult;
     if (m_WorldContext.m_wRegionID == 0)            // +0x84
         BSAssertFail();
-    CmdSource_Slot15(pSource);
+    ((AI::CTactics*)pSource)->Start();
     return TRUE;
 }
 

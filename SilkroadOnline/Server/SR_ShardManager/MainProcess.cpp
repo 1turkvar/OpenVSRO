@@ -20,7 +20,6 @@
 #include "SR_ShardManager/Guild.h"
 #include "SR_ShardManager/CgiCallForMuiltiFarmMgr.h"
 #include "SR_ShardManager/OneByOneProcessor.h"
-#include "SR_GameServer/MainProcess.h"
 
 using namespace ServerFramework;
 

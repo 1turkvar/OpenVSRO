@@ -542,14 +542,14 @@ CGObjChar* CManager_D6A9F8::CreateStruct(const std::string* pCodeName, DWORD dwW
     if (!pRef)
         return NULL;
     int nRefObjID = pRef->ID;
-    CInstanceStruct* pRecord = static_cast<CInstanceStruct*>(DBTable_CreateBoundHelper(pTable));
+    CInstanceStruct* pRecord = static_cast<CInstanceStruct*>(((CDBTable*)pTable)->CreateRecord());
     pRecord->m_nRefObjID = nRefObjID;       // raw store, no setter
     if (!nRefObjID)
         BSAssertFail();
     CGObjChar* pObj = CGObjFactory::CreateNPC(dwWorldLayer, pRecord, NULL, NULL, 1);
     if (!pObj)
     {
-        DBTable_ReleaseRecord(pTable, pRecord);
+        ((CDBTable*)pTable)->FreeRecord(pRecord);
         return NULL;
     }
     return pObj;

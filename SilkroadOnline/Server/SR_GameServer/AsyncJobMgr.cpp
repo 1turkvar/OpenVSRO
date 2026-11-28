@@ -134,17 +134,17 @@ int AJStateChanger::Update(float fElapsed)
         GObj_Cast(m_pOwner)->SetLifeState(m_byValue, 0xFF, 0.0f);
         return 0;
     case AJ_STATE_SLOT343:
-        GObjChar_SetMotionState(m_pOwner, m_byValue, 0xFF, 0.0f);
+        m_pOwner->SetMotionState(m_byValue, 0xFF, 0.0f);
         return 0;
     case AJ_STATE_PC_BYTE6:
         if (GObj_Cast(m_pOwner)->IsPC() != 1)
             BSAssertFail();
-        GObjChar_GetStateBlock(m_pOwner)[6] = m_byValue;
+        m_pOwner->m_pLifeState[6] = m_byValue;
         return 0;
     case AJ_STATE_PC_BYTE7:
         if (GObj_Cast(m_pOwner)->IsPC() != 1)
             BSAssertFail();
-        GObjChar_GetStateBlock(m_pOwner)[7] = m_byValue;
+        m_pOwner->m_pLifeState[7] = m_byValue;
         return 0;
     case AJ_STATE_SLOT198:
         if (GObj_Cast(m_pOwner)->GetBodyMode() == 4)
@@ -158,7 +158,7 @@ int AJStateChanger::Update(float fElapsed)
         if (GObj_Cast(m_pOwner)->IsPC() == 1)
         {
             // The byte is cleared and stored as a DWORD (the three bytes after it become 0).
-            BYTE* pState = GObjChar_GetStateBlock(m_pOwner);
+            BYTE* pState = m_pOwner->m_pLifeState;
             *(DWORD*)(pState + 8) = (DWORD)pState[8] & ~(DWORD)m_byValue;
             return 0;
         }
@@ -175,7 +175,7 @@ int AJStateChanger::Update(float fElapsed)
         if (!GObj_Cast(m_pOwner)->IsPC())
             break;
         CGObjChar* pOwner = m_pOwner;
-        if (GObjChar_GetStateBlock(pOwner)[4] == 1)
+        if (pOwner->m_pLifeState[4] == 1)
         {
             // A dead player waits.
             m_fTimer = 1.0f;
@@ -208,8 +208,8 @@ int AJStateChanger::Update(float fElapsed)
             break;
         case AJ_TARGET_HOME:
         {
-            wRegion = GObjChar_GetHomeRegion(pOwner);
-            const Vector3* pHome = GObjChar_GetHomePos(pOwner);
+            wRegion = pOwner->m_WorldContext.m_wRegionID;
+            const Vector3* pHome = &pOwner->m_WorldContext.m_vPos;
             vPos.x = pHome->x;
             vPos.y = pHome->y;
             vPos.z = pHome->z;

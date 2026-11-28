@@ -17,7 +17,6 @@
 #include "SR_ShardManager/Guild.h"
 #include "SR_ShardManager/TrainingCamp.h"
 #include "SR_ShardManager/ClientManagerWorld1.h"
-#include "SR_GameServer/MainProcess.h"
 
 namespace
 {

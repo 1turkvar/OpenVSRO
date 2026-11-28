@@ -31,6 +31,7 @@
 #include "SR_GameServer/Enchant_EnchantAvatarItem.h"
 #include "SR_GameServer/Enchant_SocketMaker.h"
 #include "SR_GameServer/GameWorldExtern.h"
+#include "BSLib/DB/Database.h"
 
 namespace
 {
@@ -700,7 +701,7 @@ WORD CEnchant_UpperReinforce::BlessItem(DWORD* pdwFlags)
         return 2;
     }
     if (!m_pOption)
-        m_pOption = (CInstanceBindingOptionWithItem*)DBTable_CreateBoundHelper(pTable);
+        m_pOption = (CInstanceBindingOptionWithItem*)((CDBTable*)pTable)->CreateRecord();
     m_pOption->InitData();
     m_pOption->SetColumn(&InstanceBindingOptionWithItemData::nItemDBID, pTarget->GetID64());
     m_pOption->SetColumn(&InstanceBindingOptionWithItemData::nOptID, (int)pStone->GetRefObjID());
@@ -713,7 +714,7 @@ WORD CEnchant_UpperReinforce::BlessItem(DWORD* pdwFlags)
     const BOOL bAdded = TRUE;
     if (!bAdded)
     {
-        DBTable_ReleaseRecord(pTable, m_pOption);
+        ((CDBTable*)pTable)->FreeRecord(m_pOption);
         return 2;
     }
     *pdwFlags = 1;

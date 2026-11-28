@@ -32,6 +32,7 @@
 #include "SR_GameServer/GSkillObject.h"        // Buff_End, SkillParamBlock_New
 #include "SR_GameServer/SkillData.h"
 #include "SR_GameServer/skill/SkillGlobal.h"         // EngageSkill, SKILLPTR_*
+#include "BSLib/DB/Database.h"
 
 namespace
 {
@@ -230,7 +231,7 @@ void* CTimedJobManagerForPC::CreateRecord()
 {
     if (!g_pShardDB)
         BSAssertFail();
-    return DBTable_CreateBoundHelper(g_pShardDB->GetTable(TABLE_TIMEDJOB));
+    return g_pShardDB->GetTable(TABLE_TIMEDJOB)->CreateRecord();
 }
 
 // CTimedJobManagerForPC::vf03 (0x656930 -> 0x462FF0)

@@ -57,6 +57,8 @@
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/BuyBackItem.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include "SR_GameServer/TrijobMgr.h"
+#include "SR_GameServer/EventArg.h"
 
 // GObjCombat.cpp: the death (306 / 307), damage (317 / 318), enemy (356 / 357) and attack check
 // (394 .. 396) slots of the characters other than the player (GObjPC_Combat.cpp has those).
@@ -347,11 +349,11 @@ BOOL CheckTraderAgainstHunter(CGObjPC* pTarget, CGObjPC* pPC, WORD* pwError)
     if (pPC->GetJobState() == 2 && pTarget->GetJobState() == 1)
     {
         if (pTarget->IHaveTradeItem() && pTarget->m_Trijob.GetSafeTradeStatus() == 1 &&
-            GObjPC_GetTrijobValue(pTarget) <= 1)
+            Trade_GetScaleLevel((CGObjPC*)pTarget) <= 1)
             return Refuse(pwError, 0x3024);
     }
     else if (pPC->GetJobState() == 1 && pTarget->GetJobState() == 2 && pPC->IHaveTradeItem() &&
-             pPC->m_Trijob.GetSafeTradeStatus() == 1 && GObjPC_GetTrijobValue(pPC) <= 1)
+             pPC->m_Trijob.GetSafeTradeStatus() == 1 && Trade_GetScaleLevel((CGObjPC*)pPC) <= 1)
     {
         return Refuse(pwError, 0x3006);
     }
@@ -940,7 +942,7 @@ int CGObjChar::TakeDamageDefault(int nArg1, int nArg2, int nArg3, int nArg4, int
         GetSingleton_CGameWorldMgr();
         GetWorldID(&pos);
         DWORD dwEvent = 0x10401;
-        GameWorld_RaiseEvent(*(DWORD*)&pos, &arg, &dwEvent);
+        CGameWorldMgr::FireTriggerEvent(*(DWORD*)&pos, &dwEvent, &arg);
         RaisePartyEvent(pAttacker, 6);
     }
     return 0;
@@ -2072,7 +2074,7 @@ int CGObjPC::vf410(DWORD dwArg1)
         return 0;
     CBattleArenaManager* pMgr = GetSingleton_CBattleArenaManager();
     GOBJ_POSITION pos;
-    if (!BattleArenaManager_HasWorld(pMgr, (const DWORD*)pTarget->GetWorldID(&pos)))
+    if (!pMgr->IsArenaSlotTimeOver((const DWORD*)pTarget->GetWorldID(&pos)))
         return 0;
     if (pTarget->IsMonster())
         return 1;

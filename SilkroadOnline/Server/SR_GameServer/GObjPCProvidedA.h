@@ -55,7 +55,7 @@ int SpotManager_Clear(CGObjPC_SpotManager* pMgr);
 // sub_5D7580: CMessengerMgr::Logout (MessengerMgr.h).
 // sub_669C20 (player in esi; manager, 4 pushed; sub_4DF050): the battle arena game of the
 // player ends.
-void BattleArenaMgr_Sub669C20(CBattleArenaManager* pMgr, int nReason, CGObjPC* pPC);
+// BattleArenaMgr_Sub669C20: CBattleArenaManager::OnMemberEvent (sub_669C20; LINKGAP pass 3).
 // sub_59ACD0: CGCharSkillBlock::EngagePassiveSkills (ZoeZoeRnd.h).
 // CGameWorld slot 36 (+0x90): CGameWorld::GetReturnPoint (GameWorld.h).
 

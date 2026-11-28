@@ -161,18 +161,10 @@ C_ASSERT(FIELD_OFFSET(CRgnObject, m_vecBlock) == 0x34);
 C_ASSERT(sizeof(CRgnObject) == 0x44);
 
 // ---------------------------------------------------------------------------------------------
-// Provided by the owner of the navigation data (0xCC387C, see Map.cpp)
-
-// The navigation data of a region: slot 1 (+4) the cell count, slot 5 (+0x14) the neighbour
-// cells, slot 8 (+0x20) the cell links to another region, slot 9 (+0x24) that link (+0 the
-// region ID, +8 / +C / +10 the position; NULL without).
-UINT NavRegion_GetCellCount(void* pNav);
-
-void NavRegion_GetNeighbourCells(void* pNav, UINT nCell, std::vector<int>* pVec);
-
-int NavRegion_IsCellLinked(void* pNav, UINT nCell);
-
-const BYTE* NavRegion_GetCellLink(void* pNav, UINT nCell);
+// The navigation data of an object region (m_pNav) is the IDungeon part (+0x14) of its dungeon
+// mesh: slot 1 (+4) the cell count, slot 5 (+0x14) the neighbour cells, slot 8 (+0x20) the cell
+// links to another region, slot 9 (+0x24) that link (+0 the region ID, +8 / +C / +10 the
+// position; NULL without). LINKGAP pass 3: the NavRegion_* placeholders are these members.
 
 // RgnProxyTerrain.cpp: CRgnProxyTerrain, the stand-in of a terrain region (type 1): no blocks,
 // disabled (m_dw0C 0), only objects that allow it (CGObj slot 221) may enter. CWorldMap::

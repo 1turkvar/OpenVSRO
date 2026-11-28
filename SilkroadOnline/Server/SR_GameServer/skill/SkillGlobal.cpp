@@ -51,6 +51,7 @@
 #include "SR_GameServer/GPackageItem.h"
 #include "SR_GameServer/GItem.h"
 #include "NavMesh_new/RegionID.h"
+#include "BSLib/DB/Database.h"
 
 // ---------------------------------------------------------------------------------------------
 // Defined elsewhere
@@ -1176,7 +1177,7 @@ int Kind3_Engage(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* pSki
     if (SkillData_Ptr(pSkill, SKILLPTR_efr3))
     {
         CDBRecord* pRecord =
-            DBTable_CreateBoundHelper(ShardDB_GetConnAt(GetSingleton_CShardDB(), 0x1C));
+            GetSingleton_CShardDB()->GetTable(0x1C)->CreateRecord();
         pRecord->InitData();
         BYTE* pParams = SkillAction_Params(pAction);
         pObj->ConsumeHpMp(ParamDword(pParams, 0x10), ParamDword(pParams, 0x14), 4);

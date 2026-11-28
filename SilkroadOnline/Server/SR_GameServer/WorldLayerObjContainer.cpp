@@ -21,6 +21,8 @@
 #include "SR_GameServer/Region.h"
 #include "SR_GameServer/RgnTerrain.h"
 #include "SR_GameServer/AINavDataManager.h"
+#include "NavMesh_new/RTNavEdge.h"               // CRTNavCell
+#include "NavMesh_new/RTNavMeshDungeon.h"         // IDungeon
 #include <math.h>
 #include <stdlib.h>
 #include <string>
@@ -991,16 +993,17 @@ BOOL CMsgBlockObject::Initialize(CRegion* pRegion, DWORD dwID, WORD wLayerCount)
 BOOL CMsgBlockObject::Contains(GOBJ_PLACE place)
 {
     return (short)place.wRegionID < 0 &&
-           (DWORD)NavCell_GetCellIndex((void*)place.dw00, &place) == m_dwID;
+           ((CRTNavCell*)(DWORD_PTR)place.dw00)->GetDungeonCellIndex(&place) == m_dwID;
 }
 
 DWORD CMsgBlockObject::CollectObjectRegionBlocks(MsgBlockVector* pOut)
 {
-    // The 12-byte result of slot 7 is not used. The return value is what the original leaves
-    // in eax: the result of slot 7 without linked blocks, else their count.
-    BYTE abResult[12];
-    void* pNav = static_cast<CRgnObject*>(m_pRegion)->m_pNav;
-    DWORD dwResult = (DWORD)(DWORD_PTR)NavRegion_Slot7(pNav, abResult, m_dwID);
+    // The cell position (slot 7, IDungeon::GetCellPos) is not used. The return value is what the
+    // original leaves in eax: the hidden result pointer of slot 7 without linked blocks, else
+    // their count.
+    IDungeon* pNav = static_cast<IDungeon*>(static_cast<CRgnObject*>(m_pRegion)->m_pNav);
+    Vector3 vCellPos = pNav->GetCellPos(m_dwID);
+    DWORD dwResult = (DWORD)(DWORD_PTR)&vCellPos;
     for (UINT i = 0; i < m_vecLinked.size(); ++i)
     {
         dwResult = (DWORD)m_vecLinked.size();

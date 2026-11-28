@@ -32,6 +32,7 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/MainProcess.h"
+#include "SR_GameServer/GItemCOSSummoner.h"
 
 namespace
 {
@@ -789,7 +790,7 @@ void COpenMarketMgr::WriteGoodsList(CMsg* pMsg, WORD wOpcode, GoodsList* pGoods,
             {
                 CDBRecord* pCOS = pEntry->m_listCOS.front();
                 ((CInstanceCOS*)pCOS)->ResolveRefObj();
-                GItem_Slot327(pItem, pCOS);
+                ((CGItemCOSSummoner*)pItem)->SetEngagedCOSforOpenMarket((CInstanceCOS*)pCOS);
                 pEntry->m_listCOS.clear();
             }
             pGoods->front()->m_listItem.clear();
@@ -1085,7 +1086,7 @@ void COpenMarketMgr::AsyncQuerySucceeded(AQ_OpenMarket* pJob)
             {
                 CDBRecord* pCOS = pEntry->m_listCOS.front();
                 ((CInstanceCOS*)pCOS)->ResolveRefObj();
-                GItem_Slot326(pItem, pCOS);
+                ((CGItemCOSSummoner*)pItem)->SetEngagedCOS((CInstanceCOS*)pCOS);
                 pEntry->m_listCOS.clear();
             }
             WriteGoodsList(pMsg, 0xB50A, pGoods, pPC);

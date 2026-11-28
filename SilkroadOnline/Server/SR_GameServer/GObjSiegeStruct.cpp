@@ -227,7 +227,7 @@ void CGObjSiegeStruct::WriteToStream(CByteStream* pStream, int nMode)
     if (!pGuild)
         return;
     std::string strGuildName;
-    Guild_GetName(pGuild, &strGuildName);
+    pGuild->GetName(strGuildName);
     pStream->WriteString(strGuildName.c_str());
 }
 
@@ -396,7 +396,7 @@ void CGObjSiegeStruct::SendState()
         if (pGuild)
         {
             std::string strGuildName;
-            Guild_GetName(pGuild, &strGuildName);
+            pGuild->GetName(strGuildName);
             *pMsg << strGuildName.c_str();
         }
     }

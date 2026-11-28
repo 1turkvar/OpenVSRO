@@ -305,18 +305,18 @@ BOOL CGMsgFilter::Filter(CMsg* pMsg, CGObjChar* pChar)
         if (GObj_Cast(pChar)->IsPC() != 1)
             return TRUE;
         CGObjPC* pPC = (CGObjPC*)pChar;
-        const BYTE* pState = GObjChar_GetStateBlock(pChar);
+        const BYTE* pState = pChar->m_pLifeState;
         if (m_aEntry[2].Check(pMsg->GetOpcode(), pState[6])
-            && m_aEntry[3].Check(pMsg->GetOpcode(), GObjChar_GetStateBlock(pChar)[7]))
+            && m_aEntry[3].Check(pMsg->GetOpcode(), pChar->m_pLifeState[7]))
         {
             wOpcode = pMsg->GetOpcode();
             if (m_aEntry[4].Check(wOpcode, GObj_Cast(pChar)->GetBodyMode()))
             {
                 wOpcode = pMsg->GetOpcode();
                 if (m_aEntry[11].Check(wOpcode, GObj_Cast(pPC)->GetTeleportState())
-                    && m_aEntry[12].Check(pMsg->GetOpcode(), GObjChar_GetStateBlock(pChar)[0x11])
-                    && m_aEntry[13].Check(pMsg->GetOpcode(), GObjChar_GetStateBlock(pChar)[0x12])
-                    && m_aEntry[15].Check(pMsg->GetOpcode(), GObjChar_GetStateBlock(pChar)[0x14]))
+                    && m_aEntry[12].Check(pMsg->GetOpcode(), pChar->m_pLifeState[0x11])
+                    && m_aEntry[13].Check(pMsg->GetOpcode(), pChar->m_pLifeState[0x12])
+                    && m_aEntry[15].Check(pMsg->GetOpcode(), pChar->m_pLifeState[0x14]))
                     return TRUE;
             }
         }

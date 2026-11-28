@@ -44,7 +44,7 @@ public:
     void Register(DWORD dwInterval, CGame* pObject, GAME_TIMER_FN pfn);
     // sub_41E690 (the vector +4 in eax): appends the job.
     void AddJob(const GAME_TIMER_JOB& job);
-    // CMainProcess_TickTimers (this in ebx): runs the jobs whose time passed.
+    // CMainProcess_TickTimers (0x41BFA0, this in ebx): runs the jobs whose time passed.
     void Tick(DWORD dwElapsedMs);
 
     std::vector<GAME_TIMER_JOB> m_vecJob;       // +04
@@ -245,6 +245,9 @@ public:
     static WORD GetGameServerIDByIndex(BYTE byIndex);       // 0x412590
     // sub_416F80 (GameCord.cpp): a cord to a peer closed.
     void OnCordClosed(SERVER_BODY* pPeer);                  // 0x416F80
+    // 0x418100 (game ID in eax; the callers take the CGame singleton first): Caravan::Add of
+    // the game ID (sub_60C5A0).
+    static void AddCaravan(DWORD dwGameID);                 // 0x418100
     // sub_418110
     static int ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg); // 0x418110
     // sub_418170

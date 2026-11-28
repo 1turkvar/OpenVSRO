@@ -2433,7 +2433,7 @@ int trs_wait_response::Request()
         std::string strName;
         CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(m_dwSubjectID);
         if (pGuild)
-            Guild_GetName(pGuild, &strName);
+            pGuild->GetName(strName);
         *pMsg << strName.c_str();
         m_GuildJob.Write(pMsg);
         break;

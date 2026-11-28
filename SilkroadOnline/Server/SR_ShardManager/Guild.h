@@ -305,9 +305,8 @@ public:
     static void SendVoteStarted(CVote* pVote);
 };
 
-// GuildWarRequest_ReadFromMsg (0x43f5a0): BYTE, DWORD duration, BYTE victory point index,
-// DWORD gold.
-void GuildWarRequest_ReadFromMsg(GUILD_WAR_REQUEST& request, CMsg* pMsg);
+// GuildWarRequest_ReadFromMsg (0x43f5a0): ServerCommon\GuildCommon.h (inline; the game server
+// has the same copy, LINKGAP pass 3).
 
 C_ASSERT(sizeof(CGuildManager) == 0x28);
 

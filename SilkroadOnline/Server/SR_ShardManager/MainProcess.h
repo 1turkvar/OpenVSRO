@@ -145,6 +145,12 @@ public:
     // CMainProcess_GetServerBodyField13 (0x40ded0): the route cord session of the body wBodyID in
     // state 5, 0 without one.
     static DWORD GetBodySession(WORD wBodyID);                                // 0x40DED0
+    // CMainProcess_GetServerBodyIDIfGameServer (0x40dea0): the peer body of the session's cord
+    // when it runs (state 5), 0 otherwise.
+    static WORD GetServerBodyIDIfGameServer(DWORD dwSessionID);               // 0x40DEA0
+    // 0x40D790: the exception filter of the main loop (a mini dump for a fault within 10 s of
+    // the last one let through).
+    static LONG ExceptionFilter(EXCEPTION_POINTERS* pInfo);                   // 0x40D790
     // CMainProcess::DisconnectUser (0x40e140): byFlags 1 logs the user out of its game server
     // (0x7804), 4 removes it, 2 has the agent close the client (0x2206).
     static void DisconnectUser(DWORD dwJID, BYTE byFlags);

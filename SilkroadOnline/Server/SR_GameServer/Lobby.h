@@ -148,4 +148,4 @@ void GameUserInfo_Read(GAME_USER_INFO* pInfo, CMsg* pMsg);
 // Provided by GS34 / GS36 (CGObjPC)
 
 // slot 308 (+0x4D0) of the player: takes the command source; FALSE on failure.
-BOOL GObjPC_AttachCmdSource(CGObjPC* pPC, CCmdSrcNet* pSource);
+// GObjPC_AttachCmdSource: CGObjChar::SetCmdSource (slot 308, 0x4A72B0; LINKGAP pass 3).

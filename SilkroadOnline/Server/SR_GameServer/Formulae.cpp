@@ -32,7 +32,7 @@ const GOBJ_PARAM_VALUE* FindSkillParam(CGObjChar* pChar, const CSkillData* pSkil
     const DWORD* pdwID = SkillData_GetParamID(pSkill, dwOffset);
     if (!pdwID)
         return NULL;
-    return GObjChar_FindParamValue(pChar, *pdwID);
+    return (const GOBJ_PARAM_VALUE*)pChar->m_SkillBlock.FindParam(*pdwID);
 }
 
 // value x (1 + parameter / 100) for the parameter the skill field points to.
@@ -94,7 +94,7 @@ float LowDamageInt(float fPower)
 void SendLowDamageMessage(CGObjChar* pChar)
 {
     if (g_bFormulaDebugMessage)
-        GObjChar_DebugPrintf(pChar, FORMULAE_LOW_DAMAGE_MSG);
+        GObj_Cast(pChar)->OutputChatMsg(FORMULAE_LOW_DAMAGE_MSG);
 }
 
 // The random spread of the attack power: the smallest of three random values 0 .. 100.
@@ -642,7 +642,7 @@ int CFormulae::CalcLevelReducedValue(const DWORD* pdwParamID, CGObjChar* pTarget
     int nValue = *pnBase;
     if (pdwParamID)
     {
-        const GOBJ_PARAM_VALUE* pValue = GObjChar_FindParamValue(pAttacker, *pdwParamID);
+        const GOBJ_PARAM_VALUE* pValue = (const GOBJ_PARAM_VALUE*)pAttacker->m_SkillBlock.FindParam(*pdwParamID);
         if (pValue)
             nValue += pValue->dwValue;
     }

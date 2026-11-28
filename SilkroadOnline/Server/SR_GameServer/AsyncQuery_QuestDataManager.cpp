@@ -9,6 +9,7 @@
 #include "SR_GameServer/GObjChar.h"
 
 #include <strsafe.h>
+#include "SR_GameServer/GObjPC.h"                // CGObjPC::OnAsyncQueryResult
 
 AQ_JOB_POOL(AQ_QuestDataManager);
 
@@ -47,7 +48,7 @@ bool AQ_QuestDataManager::OnComplete()
 {
     CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar && GObj_Cast(pChar)->IsPC())
-        GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, TRUE);
+        ((CGObjPC*)pChar)->OnAsyncQueryResult((DWORD)this, TRUE);
     return true;
 }
 
@@ -55,6 +56,6 @@ bool AQ_QuestDataManager::OnFail()
 {
     CGObjChar* pChar = CGame::FindObjectByID(m_dwOwnerID);
     if (pChar && GObj_Cast(pChar)->IsPC())
-        GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, FALSE);
+        ((CGObjPC*)pChar)->OnAsyncQueryResult((DWORD)this, FALSE);
     return true;
 }

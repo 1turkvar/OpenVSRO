@@ -530,3 +530,14 @@ struct GUILD_WAR_REQUEST
 };
 
 C_ASSERT(sizeof(GUILD_WAR_REQUEST) == 12);
+
+// GuildWarRequest_ReadFromMsg (SR_ShardManager 0x43f5a0, SR_GameServer 0x51c980: the same code
+// in the object of each caller, so an inline of this header): BYTE, DWORD duration, BYTE
+// victory point index, DWORD gold.
+inline void GuildWarRequest_ReadFromMsg(GUILD_WAR_REQUEST& request, CMsg* pMsg)
+{
+    *pMsg >> request.b00;
+    *pMsg >> request.dwDuration;
+    *pMsg >> request.bVictoryPointIndex;
+    *pMsg >> request.dwLodgedGold;
+}

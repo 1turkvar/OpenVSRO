@@ -352,7 +352,7 @@ bool AQ_ItemXChanger::OnComplete()
             CGObjChar* pChar = CGame::FindObjectByID(m_Trade.dwContextID);
             if (!pChar)
                 return false;
-            GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, TRUE);
+            ((CGObjPC*)pChar)->OnAsyncQueryResult((DWORD)this, TRUE);
             return true;
         }
     default:
@@ -387,7 +387,7 @@ bool AQ_ItemXChanger::OnFail()
             CGObjChar* pChar = CGame::FindObjectByID(m_Trade.dwContextID);
             if (!pChar)
                 return false;
-            GObjPC_OnCharDataLoaded((CGObjPC*)pChar, this, FALSE);
+            ((CGObjPC*)pChar)->OnAsyncQueryResult((DWORD)this, FALSE);
             return true;
         }
     default:

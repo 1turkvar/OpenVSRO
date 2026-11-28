@@ -279,7 +279,7 @@ inline CGuildCommon* GObjPC_GetGuild(CGObjPC* pPC)                  // +0x1CBC
 // sub_5B9E00: CGObjPC::RequestGuildRecall (GObjPC.h, Party.cpp).
 
 // CMsg_ReadStruct323_Either (buffer in eax, packet in esi): the 0x104-byte block of the packet.
-void GuildMsg_ReadStruct323(BYTE* pBuffer, CMsg* pMsg);
+// GuildMsg_ReadStruct323: CMsg::Read<CDE_ITEM> (CMsg_ReadStruct323_Either 0x4A1B20, the 0x104-byte block; LINKGAP pass 3).
 
 // sub_5C7600 / sub_5C7690 / sub_5C7710 / sub_5C77D0: CGuildManager::RegisterGuildCrest /
 // UnregisterGuildCrest / RegisterAllianceCrest / UnregisterAllianceCrest, sub_5C7CC0
@@ -292,7 +292,7 @@ class CGuildMember;
 // GItemCOSSummoner.h. sub_4959D0 CGObjPC::IsInFreeBattleTeam, slot 336: GItemEquip.h.
 
 // sub_44B4B0 (TypeID pointer): the TypeID of a summonable COS.
-BOOL TypeID_Is44B4B0(const WORD* pwTypeID);
+// TypeID_Is44B4B0: RefTypeID_Is (bionic, 1, 2, 3; sub_44B4B0 is its instance, rizin: bit 1, 0x1C = 4, 0x60 = 0x40, 0x780 = 0x180; LINKGAP pass 3).
 
 class CGuild;
 
@@ -364,7 +364,7 @@ WORD DB_Update_CHAR(DWORD dwRefObjID, CGObjPC* pPC, BYTE byScale);
 
 // Provided by GS35 .. GS41 (CGObjChar / CGObjPC) for slot 327.
 // CGObjChar slot 270 (+0x438); slot 271 (+0x43C): CGObjChar::IsSilkPet (AQGameJobs.h).
-int GObjChar_Slot270(CGObj* pObj);
+// GObjChar_Slot270: CGObj::IsGoldPet (slot 270, 0x4838E0; LINKGAP pass 3).
 
 // sub_4FC0C0 (the COS list +0x1CE8): CGObjPC_COSManager::FindCOS.
 
@@ -450,9 +450,7 @@ namespace Quest { class CQuestManager; }
 
 // Provided by GS91: slot 5 (+0x14) of the timed job manager of a player (8 arguments pushed):
 // the notice of an item timed job (0x79 / 0x6E).
-void TimedJobMgr_NotifyItemJob(void* pMgr, DWORD dwOp, BYTE bySlot, BYTE byValue,
-                               DWORD dwRefObjID, DWORD dwTag, DWORD dwZero, DWORD dwID,
-                               DWORD dwZero2);
+// TimedJobMgr_NotifyItemJob: CTimedJobManager::LogItem (slot 5, CTimedJobManagerForPC 0x6568A0; asm 0x49FDBC: 0x79 / 0x6E, slot, value, reference ID, tag, 0, ID, 0; LINKGAP pass 3).
 // Provided by GS76: sub_5F6C90 (manager in ecx, position DWORD pushed): slot 30 (+0x78) of the
 // game world of the position's world ID (asserted FALSE without one); a world the item may not
 // be used in.

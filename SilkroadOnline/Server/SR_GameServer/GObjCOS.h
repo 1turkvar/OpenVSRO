@@ -149,7 +149,7 @@ C_ASSERT(sizeof(CGObjCOS) == 0x1CE0);
 // GS35 .. GS36 (CGObjPC): the slots of the owner beyond CGObjChar's and its ride (+0x1D18,
 // GObjPC_GetRide of GObjChar.h).
 // sub_60C330 (GS80; player in ecx): the trijob value of slot 402 bit 2.
-BYTE GObjPC_GetTrijobValue(CGObjChar* pPC);
+// GObjPC_GetTrijobValue: Trade_GetScaleLevel (sub_60C330, TrijobMgr.h; LINKGAP pass 3).
 // GS62 / GS63: sub_5A0240 / sub_5A16C0 are CGCharSkillBlock::RemoveOwnerBuffs /
 // EndBuffsByFlags (GCharSkillBlock.h).
 

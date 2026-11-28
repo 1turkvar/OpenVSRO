@@ -296,6 +296,6 @@ CTimedJob* GObjServiceSet_FindByKind(CTimedJobManager* pSet, BYTE byKind);
 // sub_4B7F10 / sub_4B7E90 (CGStorage::PopItem / SetItem): CGStorage::PopItem / CGStorage::PutItem,
 // GStorage.h.
 
-void GItem_Slot326(CGItem* pItem, CDBRecord* pCOS);         // slot 326 (+0x518) the COS record
+// GItem_Slot326: CGItemCOSSummoner::SetEngagedCOS (slot 326, 0x493440; LINKGAP pass 3).
 
-void GItem_Slot327(CGItem* pItem, CDBRecord* pCOS);         // slot 327 (+0x51C) the COS record
+// GItem_Slot327: CGItemCOSSummoner::SetEngagedCOSforOpenMarket (slot 327, 0x493590; LINKGAP pass 3).

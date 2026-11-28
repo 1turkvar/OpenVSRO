@@ -162,18 +162,17 @@ C_ASSERT(sizeof(CGCharAbnormalStatusMgr) == 0xE90);
 
 // GObjChar_Slot300: CGObjChar::StopMove (slot 300).
 
-BOOL GObjChar_Slot304(CGObjChar* pChar);                                     // +0x4C0
+// GObjChar_Slot304: CGObjMobile::IsMoving (slot 304; CGObjPC 0x4EF380; LINKGAP pass 3).
 
 // GObjChar_SendParam140: CGObjChar::SendParam140 (slot 315).
 
 // +0x4FC: the damage of a state (attacker, amount twice, 2, the status).
-void GObjChar_TakeDamage(CGObjChar* pChar, CGObjChar* pAttacker, int nDamage, int nDamage2,
-                      int nKind, sGCharAbnormalStatus* pStatus);
+// GObjChar_TakeDamage: CGObjChar::TakeDamage (slot 319, 0x4A7500; LINKGAP pass 3).
 
 // GObjChar_StopActions: CGObjChar::StopActions (slot 348).
 
 // The object at +0x188 of a character and its slot 7 (+0x1C; monsters only here).
-void GObjChar_CmdSourceOnEvent(CGObjChar* pChar, int nEvent, int nStatus, DWORD dwCasterID);
+// GObjChar_CmdSourceOnEvent: CCmdSource::OnEvent (slot 7) of CGObjChar::m_pCmdSource (+0x188; LINKGAP pass 3).
 
 class CInstanceStaticAvatar;
 

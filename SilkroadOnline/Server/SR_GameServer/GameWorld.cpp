@@ -43,6 +43,7 @@
 #include "SR_GameServer/TriggeredActor.h"        // CFlagWorldManager
 #include "SR_GameServer/Transaction.h"           // GetSingleton_CLogBuilder
 #include "SR_GameServer/GObjChar.h"              // CGObjChar::StopMove
+#include "SR_GameServer/WorldContextController.h"
 
 // sub_5ECFB0. Not a CWicket member (the wicket's +8 is its world key); the object's +8 is read
 // through the pointer until its class is known.
@@ -296,7 +297,7 @@ int CGameWorld::Release()
     m_listLayer.clear();
     if (m_pController)
     {
-        WorldContextController_Delete(m_pController);
+        delete (CWorldContextController*)m_pController;
         m_pController = NULL;
     }
     m_pWorldMap = NULL;
@@ -390,14 +391,14 @@ void* CGameWorld::SpawnObject(DWORD dwWorldRegion, int nOwner, const BYTE* pRefO
     }
     else
     {
-        void* pConn = ShardDB_GetConnAt(GetSingleton_CShardDB(), 7);
+        CDBTable* pConn = GetSingleton_CShardDB()->GetTable(7);
         if (!pData)
         {
             WORD wTypeID = pRef->TypeID;
             float fFactor = 1.0f;
             if (TypeID_Is1_2_1(&wTypeID) == 1)
                 fFactor = (float)AI::NestSpawnKind_GetFactor(&byKind);
-            CInstanceCOS* pCOS = static_cast<CInstanceCOS*>(DBTable_CreateBoundHelper(pConn));
+            CInstanceCOS* pCOS = static_cast<CInstanceCOS*>(((CDBTable*)pConn)->CreateRecord());
             localData.m_pRecord = pCOS;
             pCOS->InitData();
             pCOS->SetColumn(&InstanceCOSData::RefCharID, pRef->ID);

@@ -40,6 +40,7 @@
 #include "BSLib/DB/Database.h"
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/Guild.h"
+#include "SR_GameServer/WorldLayerObjContainer.h"
 
 // ---------------------------------------------------------------------------------------------
 // The lookups of the game world (CGame, g_pGame) and of the object factory
@@ -156,7 +157,7 @@ void CGObj::SendToRegion(CGObjChar* pObj, CMsg* pMsg)
     {
         GOBJ_POSITION pos;
         WORD wRegionID = pObj->GetPosition(&pos)->wRegionID;
-        GObjRegionLink_Slot6(pLink, wRegionID, pMsg);
+        ((CMsgBlock*)pLink)->SendToLayer(wRegionID, pMsg);
     }
     pMsg->SkipRemaining();
     g_pBSNet->ReleaseMsg(pMsg);
@@ -478,12 +479,12 @@ BOOL CGObj::UpdatePlace(GOBJ_PLACE place, BYTE byReason)
         {
             if (byReason == 3)
                 goto Commit;
-            if (GObjRegionLink_Slot4(m_pRegionLink, place))
+            if (((CMsgBlock*)m_pRegionLink)->Contains(place))
                 BSAssertFail();
         }
         if (byReason == 3)
             goto Commit;
-        if (GObjRegionLink_Slot4(m_pRegionLink, place))
+        if (((CMsgBlock*)m_pRegionLink)->Contains(place))
             goto Commit;
     }
     bEnterRegion = TRUE;
@@ -536,9 +537,9 @@ Commit:
 BOOL CGObj::ChangeRegionLink(void* pLink, DWORD dwArg2, BYTE byReason)
 {
     if (m_pRegionLink)
-        GObjRegionLink_Leave(m_pRegionLink, this, pLink);
+        ((CMsgBlock*)m_pRegionLink)->RemoveObject(this, (CMsgBlock*)pLink);
     if (pLink)
-        GObjRegionLink_Enter(pLink, this, m_pRegionLink, byReason);
+        ((CMsgBlock*)pLink)->AddObject(this, (CMsgBlock*)m_pRegionLink, byReason);
     SetRegionLink(pLink, dwArg2);
     return TRUE;
 }

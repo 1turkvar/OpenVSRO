@@ -142,7 +142,7 @@ void* CTimedJobManagerForPet::CreateRecord()
 {
     if (!g_pShardDB)
         BSAssertFail();
-    return DBTable_CreateBoundHelper(g_pShardDB->GetTable(TABLE_TIMEDJOB_FOR_PET));
+    return g_pShardDB->GetTable(TABLE_TIMEDJOB_FOR_PET)->CreateRecord();
 }
 
 // CTimedJobManagerForPet::vf03 (0x660700 -> 0x463330)

@@ -15,6 +15,8 @@
 
 #include <map>
 #include <strsafe.h>
+#include "SR_GameServer/GObjSiegeObject.h"
+#include "SR_GameServer/GObjSiegeStruct.h"
 
 AQ_JOB_POOL(AQ_Siege);
 
@@ -196,10 +198,10 @@ BOOL AQ_Siege::Init(void* pSubject, CGObjPC* pPC, int nKind, DWORD dwFortressID,
         return TRUE;
     }
     case QUERY_SIEGE_OBJECT_REMOVE:
-        bOk = SiegeSubject_Slot406(pSubject, &m_strQuery);
+        bOk = ((CGObjSiegeObject*)pSubject)->BuildDeleteQuery(&m_strQuery);
         break;
     case QUERY_SIEGE_OBJECT_UPDATE:
-        bOk = SiegeSubject_Slot407(pSubject, &m_strQuery);
+        bOk = ((CGObjSiegeObject*)pSubject)->BuildUpdateQuery(&m_strQuery);
         break;
     case QUERY_SIEGE_STRUCT_ADD:
     case QUERY_SIEGE_STRUCT_UPGRADE:
@@ -230,10 +232,10 @@ BOOL AQ_Siege::Init(void* pSubject, CGObjPC* pPC, int nKind, DWORD dwFortressID,
         return TRUE;
     }
     case QUERY_SIEGE_STRUCT_UPDATE:
-        bOk = SiegeSubject_Slot409(pSubject, &m_strQuery);
+        bOk = ((CGObjSiegeStruct*)pSubject)->BuildUpdateQuery(&m_strQuery);
         break;
     case QUERY_SIEGE_STRUCT_REMOVE:
-        bOk = SiegeSubject_Slot408(pSubject, &m_strQuery);
+        bOk = ((CGObjSiegeStruct*)pSubject)->BuildDeleteQuery(&m_strQuery);
         break;
     case QUERY_SIEGE_BATTLE_RECORD_ADD:
         bOk = ((SiegeFortressBattleRecord*)pSubject)->BuildAdd(&m_strQuery);

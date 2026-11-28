@@ -41,9 +41,7 @@ namespace ServerFramework
 BOOL Gdi_DrawEllipseFillOutline(HDC hDC, int x, int y, int cx, int cy, COLORREF clrFill,
                                 COLORREF clrLine);
 
-// sub_9523B0 (y in eax, cx in edx, x in ecx): Gdi_DrawRectFillOutline of x, y, cx, cy.
-BOOL Gdi_DrawRectFillOutlineXYWH(HDC hDC, int x, int y, int cx, int cy, COLORREF clrFill,
-                                 COLORREF clrLine);
+// Gdi_DrawRectFillOutlineXYWH: Gdi_DrawRectFillOutlineXY (sub_9523B0, GdiUtil.h; LINKGAP pass 3).
 
 }  // namespace ServerFramework
 
@@ -655,7 +653,7 @@ void CDisplayWindow::DrawFrame()
     ExecuteCommands();
     ServerFramework::CGdiScopedArialFont font(m_hMemDC, 9);
     SelectObject(m_hMemDC, m_hBitmap);
-    ServerFramework::Gdi_DrawRectFillOutlineXYWH(m_hMemDC, 0, 0, m_nWidth, m_nHeight, 0, 0);
+    ServerFramework::Gdi_DrawRectFillOutlineXY(m_hMemDC, 0, 0, m_nWidth, m_nHeight, 0, 0);
     UpdateScale();
     for (std::list<DISPLAY_DRAWER*>::iterator it = m_listDrawer.begin();
          it != m_listDrawer.end(); ++it)

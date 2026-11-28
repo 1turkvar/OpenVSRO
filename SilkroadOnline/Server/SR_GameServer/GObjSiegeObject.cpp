@@ -150,7 +150,7 @@ void CGObjSiegeObject::WriteToStream(CByteStream* pStream, int nMode)
     if (!pGuild)
         BSAssertFail();
     std::string strGuildName;
-    Guild_GetName(pGuild, &strGuildName);
+    pGuild->GetName(strGuildName);
     pStream->WriteString(strGuildName.c_str());
 }
 

@@ -33,7 +33,7 @@ class CLobby;
 
 // +0x14C of an item (CGItem::Field14C, GItem.h).
 
-void __stdcall GObjPC_OnTimer10Min(CGObjPC* pPC);
+// GObjPC_OnTimer10Min: CGObjNPCNPC::UpdateQuotationStock (sub_4C8B90; asm 0x41400A: the entries of CGame +0x2224 with a quotation list (+0x1CF0) are NPCs; LINKGAP pass 3).
 
 // The object lists of the update are the class links (BSNet\Session.h): CClassLink<CGObjChar>
 // 0xC825F0 (the characters, link +0x178), CClassLink<CGSkillObject> 0xC825D8,
@@ -210,16 +210,23 @@ inline CGObjFactory* GetSingleton_CGObjFactory()
 }
 
 // sub_644CB0: CFlagWorldManager::Initialize (FlagWorld.h).
-// 0x5ECFD0 (a folded "return TRUE"): the overlapped message manager and the battle arena.
-BOOL OverlappedMsgManager_Create();
+// ReturnConst_1_3 (a folded "return TRUE"; the calls 0x4130A4 / 0x41350F): the overlapped message
+// manager and the battle arena are created by these empty initializers (LINKGAP pass 3: bodies).
+inline BOOL OverlappedMsgManager_Create()
+{
+    return TRUE;
+}
 
-BOOL BattleArenaManager_Initialize(CBattleArenaManager* pMgr);
+inline BOOL BattleArenaManager_Initialize(CBattleArenaManager* /*pMgr*/)
+{
+    return TRUE;
+}
 
 // sub_5893E0 (skills), sub_829BE0 (security), sub_57FE70 (quests), sub_62E980 (after the game
 // worlds), sub_60C6C0, sub_60C610 (TrijobMgr.h). sub_6157E0: CManager_D6A9B4::Initialize.
 void SkillSystem_Initialize();
 
-void SecurityManager_Initialize();
+// SecurityManager_Initialize: CGMLevelManager::Init (sub_829BE0, asm 0x413217; LINKGAP pass 3).
 
 // sub_62E980: CSiegeFortressMgr::OnGameWorldsCreated (SiegeFortress.h).
 // GameInit_60C6C0, Caravan::UpdateAll (sub_60C610): TrijobMgr.h.
@@ -242,12 +249,10 @@ BOOL GameAI_Initialize();
 // sub_565C10 (__stdcall).
 void __stdcall DisplayWindowGame_Update(CDisplayWindow* pWindow);
 
-// STL_tree_EraseSubtree_Proactor_wrap_2 (from CGame::Shutdown): clears a global map of the
-// game.
-void GameServer_ClearGlobalMap();
-
-// The game's schedule executor (NewSchedule::CScheduleExecutor::TickAllJobs of its object).
-void GameSchedule_TickAllJobs();
+// GameServer_ClearGlobalMap: g_mapParamDef.clear() (STL_tree_EraseSubtree_Proactor_wrap_2
+// 0x4B40A0, rizin: the map 0xCD3110; LINKGAP pass 3).
+// GameSchedule_TickAllJobs: g_GameScheduleExecutor.TickAllJobs() (0x9759D0, the GS instance
+// with the object 0xD161F4 built in; LINKGAP pass 3).
 
 // sub_93B220 is the server body list of the framework (g_pServerBodyList).
 
@@ -264,9 +269,9 @@ const BYTE* GameReferenceData_FindObjByCodeName(CGameReferenceData* pRef,
 // (RefCharID, HP, MP; CDBRecordT::SetColumn).
 class CDBRecord;
 
-void* ShardDB_GetConnAt(CShardDB* pDB, int nIndex);
+// ShardDB_GetConnAt: CShardDB::GetTable (CDBConnPool_GetConnAt 0x4077F0 = SR_ShardManager 0x4013D0; LINKGAP pass 3).
 
-CDBRecord* DBTable_CreateBoundHelper(void* pConn);
+// DBTable_CreateBoundHelper: CDBTable::CreateRecord (0x9721E0 = SR_ShardManager 0x6B25F0; LINKGAP pass 3).
 
 // ShardInfo_IsBattleArenaEnabled (sub_426410): GameConfig.h.
 // sub_66F200 (middleman in esi): CServerEvent_Middleman::Initialize (ServerEvent.h).
@@ -373,4 +378,4 @@ void GameMsg_BD1B_InstanceEnterCheckAck(CMsg* pMsg);            // 0xBD1B
 const BYTE* GameReferenceData_FindObj(CGameReferenceData* pRef, DWORD dwRefObjID);
 
 // sub_435DB0 (the block +0x1FC0 of the player, the name by value): 2 = the sender is blocked.
-int GObjPC_CheckMessenger(BYTE* pBlock, std::string strName);
+// GObjPC_CheckMessenger: WMGR::CWhisperManager::Find (sub_435DB0; LINKGAP pass 3).

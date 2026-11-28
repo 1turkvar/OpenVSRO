@@ -68,6 +68,7 @@
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/TrainingCamp.h"           // CTrainingCamp::RefreshLeaderHonorBuffs
+#include "SR_GameServer/TJ_CharParamKeeper.h"
 
 namespace
 {
@@ -273,10 +274,10 @@ DWORD CGItemExpendable::WorldRegion(CGObj* pObj)
 // inventory slot (from 13 on), then slot 5 of the manager.
 void CGItem::NotifyTimedJob(CGObjPC* pPC, DWORD dwOp, DWORD dwTag, BYTE byValue, DWORD dwID)
 {
-    void* pMgr = pPC->vf374();
+    CTimedJobManager* pMgr = pPC->vf374();
     DWORD dwRefObjID = GObj_Cast(this)->GetRefObjID();
     BYTE bySlot = ((CGStorage*)((BYTE*)pPC + 0x1C10))->FindItemSlotFrom(this, 13);
-    TimedJobMgr_NotifyItemJob(pMgr, dwOp, bySlot, byValue, dwRefObjID, dwTag, 0, dwID, 0);
+    pMgr->LogItem((BYTE)dwOp, bySlot, byValue, dwRefObjID, (int)dwTag, NULL, (CGItem*)dwID, NULL);
 }
 
 // sub_49A390 with the 64-bit ID of the item (CGItem slot 319) and 0 as the last argument.
@@ -952,7 +953,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             return;
         }
         WORD wObjTypeID = *(const WORD*)(pObj + 0x80);
-        if (TypeID_Is44B4B0(&wObjTypeID) != 1)
+        if (RefTypeID_Is(wObjTypeID, 1, 1, 2, 3) != 1)
             BSAssertFail();
         WORD wResult = pPC->CanSummonCOS((const RefObjCommon*)pObj);
         *pwResult = wResult;
@@ -1008,12 +1009,14 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             return;
         }
         WORD wResult = 2;
+        // The 0x104-byte block of the packet (CMsg::Read<CDE_ITEM>, 0x4A1B20).
+        struct CDE_ITEM { BYTE ab[0x104]; };
         BYTE abBlock[0x104];
         if (nOp1 == 1)
         {
             if (nOp2 == 1)
             {
-                GuildMsg_ReadStruct323(abBlock, pMsg);
+                pMsg->Read(*(CDE_ITEM*)abBlock);
                 wResult = GetSingleton_CGuildManager()->RegisterGuildCrest(pPC, abBlock);
             }
             else if (nOp2 == 2)
@@ -1025,7 +1028,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
         {
             if (nOp2 == 1)
             {
-                GuildMsg_ReadStruct323(abBlock, pMsg);
+                pMsg->Read(*(CDE_ITEM*)abBlock);
                 wResult = GetSingleton_CGuildManager()->RegisterAllianceCrest(pPC, abBlock);
             }
             else if (nOp2 == 2)
@@ -1360,7 +1363,7 @@ void CGItemExpendable::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg
     if (pObjC1C)
         *(DWORD*)(pObjC1C + 0x10) = 0;
     wObjTypeID = *(const WORD*)(pObj + 0x80);
-    if (TypeID_Is44B4B0(&wObjTypeID) == 1)
+    if (RefTypeID_Is(wObjTypeID, 1, 1, 2, 3) == 1)
     {
         // A COS (horse, pet, ...).
         WORD wResult = OwnerPC()->CanSummonCOS((const RefObjCommon*)pObj);
@@ -2002,7 +2005,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
         DWORD dwData = FindSummonerItem(bySlot, &pSummoner, pwResult);
         if (*pwResult != 1)
             return;
-        CGObj* pCOS = GObj_Cast(GObjPC_FindCOS(pPC, *(const DWORD*)(dwData + 0x20)));
+        CGObj* pCOS = GObj_Cast(((CGObjPC*)pPC->vf375(*(const DWORD*)(dwData + 0x20))));
         if (!pCOS)
         {
             *pwResult = 0x18B8;
@@ -2315,7 +2318,7 @@ void CGItemExpendable::UsePetItem(CMsg* pMsg, WORD* pwResult, DWORD dwArg3)
         if (GObj_CastOwnerPC()->IsPC() != 1)
             BSAssertFail();
         CGObj* pCOSObj = GObj_Cast((CGObjChar*)OwnerPC()->m_COSManager.FindCOS(dwCOSID));
-        if (!pCOSObj || !GObjChar_Slot270(pCOSObj))
+        if (!pCOSObj || !pCOSObj->IsGoldPet())
         {
             *pwResult = 3;
             return;
@@ -2547,7 +2550,7 @@ void CGItemExpendable::UseSiegeSkillOnStruct(CMsg* pMsg, WORD* pwResult, DWORD d
         *pwResult = 3;
         return;
     }
-    if (!pTarget->IsSiegeStruct() || (GObjChar_Slot405((CGObjChar*)pTarget) & 1) ||
+    if (!pTarget->IsSiegeStruct() || (((CGObjSiegeStruct*)pTarget)->GetState() & 1) ||
         pTarget->GetMaxHP() == pTarget->GetCurHP())
     {
         *pwResult = 0x18ED;
@@ -2683,7 +2686,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
                 return 2;
             if (pPC->HasServiceKind5('BCS1', nKind))
                 return 0x1894;
-            if (GObjChar_Slot270(pTarget))
+            if (pTarget->IsGoldPet())
             {
                 if (!CGItemExpendable::Is3_3_13_15(*GetTID(&wTypeID)) ||
                     !(pRef->Params[5].Param & 1))
@@ -2749,7 +2752,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
             }
             else
             {
-                if (!GObjChar_Slot270(pTarget))
+                if (!pTarget->IsGoldPet())
                 {
                     BSAssertFail();
                     return 2;

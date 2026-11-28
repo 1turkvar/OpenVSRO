@@ -56,10 +56,10 @@ bool AQ_TimedJobForPet::Answer(BOOL bSucceeded)
     CGObjPC* pPC = CGame::FindPCByJID(m_dwJID);
     if (pPC)
     {
-        CGObjPC* pCOS = GObjPC_FindCOS(pPC, m_dwCOSID);
+        CGObjPC* pCOS = ((CGObjPC*)pPC->vf375(m_dwCOSID));
         if (!pCOS)
             return false;
-        GObjPC_OnCharDataLoaded(pCOS, this, bSucceeded);
+        pCOS->OnAsyncQueryResult((DWORD)this, bSucceeded);
     }
     return true;
 }

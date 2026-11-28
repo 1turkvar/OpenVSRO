@@ -8,7 +8,6 @@
 #include "SR_ShardManager/MainProcess.h"
 #include "SR_ShardManager/ShardExtern.h"
 #include "SR_ShardManager/GMLevelManager.h"
-#include "SR_GameServer/MainProcess.h"
 
 namespace
 {

@@ -42,8 +42,7 @@ class CGObjFactory;
 // Provided by GS34 / GS36 / GS41 (CGObj, CGObjChar, CGObjPC)
 
 // slot 320 (+0x500): appends the save queries of the player to the list (-1, 0).
-void GObjPC_CollectSaveQueries(CGObjPC* pPC, std::list<std::string>* pList, int nMinusOne,
-                               int nZero);
+// GObjPC_CollectSaveQueries: CGObjPC::BackupDB (slot 320, 0x4E63F0; asm 0x417E46: list, -1, 0; LINKGAP pass 3).
 
 // slot 181 (+0x2D4): the event handlers of the object (CEventHandlers, GObj.h); sub_63D190
 // fires the event (0, 1, argument).
@@ -72,7 +71,7 @@ inline GOBJ_PLACE& CGObj::GetPlace()
 }
 
 // slot 391 (+0x61C): ActivatePC; FALSE on failure.
-BOOL GObjPC_Activate(CGObjPC* pPC);
+// GObjPC_Activate: CGObjPC::OnTownGuardCreated (slot 391, 0x4DF9E0, the ActivatePC of the log; LINKGAP pass 3).
 
 // The item data of an object (+0x34, then +0x18) and its float +0x84.
 inline const BYTE* CGObj::Field34_18()
@@ -80,7 +79,7 @@ inline const BYTE* CGObj::Field34_18()
     return *(const BYTE**)((BYTE*)m_pRecord + 0x18);
 }
 
-int GObjChar_UseTeleport(CGObjChar* pChar, const BYTE* pRef, DWORD dwValue);
+// GObjChar_UseTeleport: CGObjChar::UseTeleport (slot 309; CGObjPC 0x4EF480; LINKGAP pass 3).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS85 / GS76 / GS20 and the instance part (0xD6A9A8)
@@ -135,9 +134,9 @@ BOOL GameReferenceData_GetConfigIntStr(std::string strName, int* pnValue);
 BOOL GameReferenceData_GetConfigInt(const char* pszName, int* pnValue);
 
 // sub_9724C0 (connection, 0, query, 0, 0): runs the query; bit 1 up: an error.
-DWORD DBConn_ExecDirect(void* pConn, int nZero, const char* pszQuery, int nZero2, int nZero3);
+// DBConn_ExecDirect: CDatabase::ExecDirectWithReturnValue (sub_9724C0 = SR_ShardManager 0x6B28D0; asm 0x417F37: session, 0, query, 0, 0; LINKGAP pass 3).
 
-void* ShardDB_GetQueryConn(CShardDB* pDB);                              // +8 of the object
+// ShardDB_GetQueryConn: CShardDB::m_pSession (+8; LINKGAP pass 3).
 
 // sub_7312F0 (name in ecx, database pushed, a result string in edx): the game server's copy of
 // CShardDB::CheckSqlInjection (ServerCommon/ShardDB.h).
@@ -244,4 +243,4 @@ extern IRegionManager* g_pRegionManager;
 // (guild in eax, string in ecx): its name.
 class CGuild;
 
-void Guild_GetName(CGuild* pGuild, std::string* pName);
+// Guild_GetName: CGuildCommon::GetName (sub_5D0E60 = the string assign of SR_ShardManager's Guild_GetName 0x4409A0; LINKGAP pass 3).
