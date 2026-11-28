@@ -727,3 +727,18 @@ int CQNO_WC_SOLDIER_SO_1::RegisterAtNPC(const char* pszCodeName)
 {
     return RegisterAtRefObj(pszCodeName);
 }
+
+// vf04 (0x89A590; C141). Both vectors emptied (erase of begin .. end, sub_46FD20), then the reward
+// block deleted (sQuestReward's destructor sub_871CF0) and cleared. The binary returns nothing
+// (0 here).
+int CQNO_WC_SOLDIER_SO_1::Slot04()
+{
+    m_vecNPCName.erase(m_vecNPCName.begin(), m_vecNPCName.end());
+    m_vecNPCName2.erase(m_vecNPCName2.begin(), m_vecNPCName2.end());
+    if (m_pReward)
+    {
+        delete m_pReward;
+        m_pReward = NULL;
+    }
+    return 0;
+}

@@ -656,3 +656,81 @@ int CQNO_KT_SMITH_2::DropQuest(IGObj* pPlayer, int /*nArg*/)
     g_pEventGameServer->LogChar(pPlayer, 202, m_dwID, 0, 0);
     return 0;
 }
+
+// vf55 (0x8A6160; C141). The stores in the binary's order.
+int CQNO_KT_ACCESSORY_3::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_vecPreQuest.push_back(std::string("QNO_KT_ACCESSORY_2"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 71;
+    m_pCondition->m_nMinLevel = 55;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 1;
+    m_pNPCList->m_apszNPC[0] = "NPC_KT_ACCESSORY";
+    m_vecNPC2.push_back(std::string("NPC_KT_ACCESSORY"));
+    m_dw484 = 1;
+    sQuestMission1* pGather = new sQuestMission1;
+    pGather->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pGather->m_afDropRatio[0] = 20.0f;
+    pGather->m_dw09 = QUEST_MISSION_GATHER_FROM_MONSTER;
+    pGather->m_afDropRatio[1] = 20.0f;
+    pGather->m_dw04 = m_dwID;
+    pGather->m_by08 = 0;
+    pGather->m_dwNPCCodeName = (DWORD)(DWORD_PTR)"NPC_KT_ACCESSORY";
+    pGather->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_KT_ACCESSORY_3";
+    pGather->m_nMonsterCount = 2;
+    pGather->m_adwMonster[0] = (DWORD)(DWORD_PTR)"MOB_TK_BONESOLDIER_CLON";
+    pGather->m_adwMonster[1] = (DWORD)(DWORD_PTR)"MOB_TK_BONESOLDIER";
+    pGather->m_nItemNeed = 100;
+    pGather->m_dwItemCodeName = (DWORD)(DWORD_PTR)"ITEM_QNO_KT_ACCESSORY_3_01";
+    m_vecMission.push_back(pGather);
+    m_dwTalkMenuTitle = (DWORD)(DWORD_PTR)"SN_NPC_KT_ACCESSORY_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_KT_ACCESSORY_3_01";
+    m_pszTalkAccept = "SN_TALK_QNO_KT_ACCESSORY_3_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_KT_ACCESSORY_3_03";
+    m_pszTalkCannot = "SN_TALK_QNO_KT_ACCESSORY_3_04";
+    m_pszTalkReward = "SN_TALK_QNO_KT_ACCESSORY_3_05";
+    m_pszChatComplete = "SN_TALK_QNO_KT_ACCESSORY_3_06";
+    return LoadReward(m_dwID, 0) != 0;
+}
+
+// vf55 (0x8A8130; C141). The stores in the binary's order.
+int CQNO_KT_SMITH_3::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_vecPreQuest.push_back(std::string("QNO_KT_SMITH_2"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 71;
+    m_pCondition->m_nMinLevel = 55;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 1;
+    m_pNPCList->m_apszNPC[0] = "NPC_KT_SMITH";
+    m_vecNPC2.push_back(std::string("NPC_KT_SMITH"));
+    m_dw484 = 1;
+    sQuestMission1* pGather = new sQuestMission1;
+    pGather->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pGather->m_afDropRatio[0] = 20.0f;
+    pGather->m_dw09 = QUEST_MISSION_GATHER_FROM_MONSTER;
+    pGather->m_afDropRatio[1] = 20.0f;
+    pGather->m_dw04 = m_dwID;
+    pGather->m_by08 = 0;
+    pGather->m_dwNPCCodeName = (DWORD)(DWORD_PTR)"NPC_KT_SMITH";
+    pGather->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_KT_SMITH_3";
+    pGather->m_nMonsterCount = 2;
+    pGather->m_adwMonster[0] = (DWORD)(DWORD_PTR)"MOB_TK_BONESOLDIER_CLON";
+    pGather->m_adwMonster[1] = (DWORD)(DWORD_PTR)"MOB_TK_BONESOLDIER";
+    pGather->m_nItemNeed = 100;
+    pGather->m_dwItemCodeName = (DWORD)(DWORD_PTR)"ITEM_QNO_KT_SMITH_3_01";
+    m_vecMission.push_back(pGather);
+    m_dwTalkMenuTitle = (DWORD)(DWORD_PTR)"SN_NPC_KT_SMITH_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_KT_SMITH_3_01";
+    m_pszTalkAccept = "SN_TALK_QNO_KT_SMITH_3_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_KT_SMITH_3_03";
+    m_pszTalkCannot = "SN_TALK_QNO_KT_SMITH_3_04";
+    m_pszTalkReward = "SN_TALK_QNO_KT_SMITH_3_05";
+    m_pszChatComplete = "SN_TALK_QNO_KT_SMITH_3_06";
+    return LoadReward(m_dwID, 0) != 0;
+}

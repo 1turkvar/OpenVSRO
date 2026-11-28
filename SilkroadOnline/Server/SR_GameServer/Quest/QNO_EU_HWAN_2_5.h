@@ -3,6 +3,7 @@
 #include "SR_GameServer/Quest/BasicQuest.h"
 #include "SR_GameServer/Quest/QuestTemplates.h"
 #include "SR_GameServer/Quest/QHwan2x.h"
+#include "SR_GameServer/Quest/QHwan16.h"           // CQHwan16 (CQNO_EU_HWAN_2_6, C141)
 
 // QNO_EU_HWAN_2_5.h: the quest QNO_EU_HWAN_2_5, a CBasicQuest with a vftable of its own.
 // Its own slots come with later chunks.
@@ -44,6 +45,25 @@ public:
 
 // The global object (0xD5F478; dynamic initializer sub_9090D0, template Q001).
 extern CQNO_EU_HWAN_2_4 g_QNO_EU_HWAN_2_4;
+
+// The quest QNO_EU_HWAN_2_6 (C141; CQHwan16<TQuest>, QHwan16.h): CQNO_CH_HWAN_2_6 with the Europe
+// texts (vf55 0x90B530 diffed: only the strings): after QNO_EU_HWAN_2_5 (level and party level
+// 100) NPC_EU_WITCH gives it, NPC_EU_GENERAL takes ITEM_QNO_CH_HWAN_2_5_02 (the CH item, as the
+// binary). Slot 22 sub_90B7C0 (QuestScript::DeliverTalkAt), slot 103 sub_905AB0 (folded with
+// CQNO_CH_HWAN_2_6). The vftable 0xB3CDBC.
+class CQNO_EU_HWAN_2_6 : public CQHwan16<CQNO_EU_HWAN_2_6>
+{
+public:
+    explicit CQNO_EU_HWAN_2_6(const char* pszCodeName)
+        : CQHwan16<CQNO_EU_HWAN_2_6>(pszCodeName)
+    {
+    }
+
+    static const sQHwan16Text s_Text;
+};
+
+// The global object (0xD5FF68; dynamic initializer sub_90B4C0, template Q001).
+extern CQNO_EU_HWAN_2_6 g_QNO_EU_HWAN_2_6;
 
 // The event handlers of the quest scripts of QNO_EU_HWAN_2_5 (RTTI namespace QNO_EU_HWAN_2_5).
 namespace QNO_EU_HWAN_2_5

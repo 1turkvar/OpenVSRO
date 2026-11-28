@@ -924,24 +924,48 @@ extern sQuestWorldLayer g_aBaekryoung17WorldLayer[BAEKRYOUNG17_WORLD_LAYER_COUNT
 
 class IGObj;
 
-// 0xD6750C (first 0xD67510): the quest objects of the quest scripts. Its dynamic initializer is
-// not identified yet (defined in BasicQuest.cpp).
-extern std::vector<CBasicQuest*> g_vecBasicQuest;
+// 0xD6750C (first 0xD67510): the quest and event objects of the quest scripts (C141: CQuestBase*,
+// the registry pushes the events and the boxes too; QuestScripts_Initialize). Its dynamic
+// initializer is not identified yet (defined in BasicQuest.cpp).
+extern std::vector<CQuestBase*> g_vecBasicQuest;
 
 // sub_9186A0: the number of quests of g_vecBasicQuest (0 when it never held a block).
 int BasicQuest_GetCount();
 
-// The element sub_9154E0 compares (a DWORD, then a quest code name; the std::string at +4).
-struct sQuestCodeNameEntry
-{
-    DWORD           m_dw00;             // +00
-    std::string     m_strCodeName;      // +04
-};
+// sub_9154E0 (cdecl; C141: the sort predicate of QuestScripts_Initialize over g_vecBasicQuest; the
+// second argument is read at [esp+8] after a push, the ebx IDA saw is only saved): the quest level
+// (slot 14 of g_pEventGameServer, as a BYTE) of A's code name is below the one of B's.
+bool QuestEntry_LessByLevel(CQuestBase* pA, CQuestBase* pB);
 
-// sub_9154E0 (cdecl; no caller found, a sort predicate): the quest level (slot 14 of
-// g_pEventGameServer, as a BYTE) of A is below the one of B. The second argument is not read.
-bool QuestEntry_LessByLevel(const sQuestCodeNameEntry* pA, DWORD dwUnused,
-                            const sQuestCodeNameEntry* pB);
+namespace Quest { class CGameServer; }
+
+// 0xC826F8: the quest game server sub_916430 stores after the quest list (C141; not read by
+// the ported code yet).
+extern Quest::CGameServer* g_pQuestListGameServer;
+
+// The quest script registry (C141; BasicQuest.cpp, 0x915470 .. 0x916A30).
+// sub_9155B0 (server in eax): the event objects first: the guild support and Pandora scrolls,
+// the four Chinese boxes; the 2008 Kisaeng event with the shard's flag event (slot 39 +0x98)
+// and the winter event 2009 with g_bWinterEvent2009 (slot 38's block +0x4C).
+void QuestScripts_RegisterEvents(Quest::CGameServer* pServer);
+// sub_915680: the 190 quest / event objects with a C++ class (the binary's order).
+void QuestScripts_RegisterObjects();
+// sub_916330 (code name pushed, passed on in edx): a new CQuestAType pushed. TRUE.
+BOOL QuestScripts_CreateQuest(const char* pszCodeName);
+// sub_9163B0 (code name pushed, passed on in edx): a new CEventAType pushed. TRUE.
+BOOL QuestScripts_CreateEvent(const char* pszCodeName);
+// sub_916430 (__cdecl): the event scripts loaded and "EVENT_LIST()" run: a CEventAType per
+// listed event; then the quest scripts and "QUEST_LIST()": a CQuestAType per listed quest. 0.
+int QuestScripts_LoadLists(Quest::CGameServer* pServer);
+// sub_916710 (__cdecl): both script states loaded again and both lists run; every object of
+// g_vecBasicQuest (slot 15 for the first) set up from the event list (slot 18) / quest list
+// (slot 19) or itself (slot 17), then registered at the quest manager (Quest::CGameServer slot
+// 19) and logged. eax: &g_vecBasicQuest.
+std::vector<CQuestBase*>* QuestScripts_InitializeAll(Quest::CGameServer* pServer);
+// sub_915470 (Quest::Initialize): the registry with g_pQuestGameServer (also copied to
+// g_pEventGameServer), sorted by level, and g_GetHaveQuestID as the quest manager's event
+// handler (slot 33). 1.
+BYTE QuestScripts_Initialize();
 
 // sub_915530 (item in ebx, object in esi; the quest scripts of 0x8A3000 ..): while the object
 // has items of the kind (slot 137 InquireSameItem with 1), the slot of one (slot 137 with 0)

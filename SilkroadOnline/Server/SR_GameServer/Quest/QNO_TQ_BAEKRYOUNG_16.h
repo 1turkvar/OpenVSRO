@@ -55,7 +55,34 @@ BASIC_QUEST_CLASS_END()
 // The global object (0xD55068; dynamic initializer sub_8E60A0, template Q001).
 extern CQNO_TQ_BAEKRYOUNG_13 g_QNO_TQ_BAEKRYOUNG_13;
 
-BASIC_QUEST_CLASS(CQNO_TQ_BAEKRYOUNG_14)
+// The quest QNO_TQ_BAEKRYOUNG_14 (C141): after QNO_TQ_BAEKRYOUNG_13 (level 89, party level 99) at
+// NPC_CH_GENARAL_SP; the catch mission (kind 8, 30) of NPC_CH_QT_FLAMEMASTER_COS (15) in the
+// instance INS_QNO_TQ_BAEKRYEONG_14 (32 minutes); the event 17 handler OnSetupQuest. The shape of
+// CQNO_TQ_BAEKRYOUNG_16 (slots 32 / 39 / 42 / 104 are the same bodies by identical code folding;
+// slots 22 / 23 / 29 / 103 are one copy per quest of the QuestScript helpers).
+BASIC_QUEST_CLASS_BEGIN(CQNO_TQ_BAEKRYOUNG_14)
+    // 22 (vf22 0x8E8890): QuestScript::InstanceRewardTalk.
+    virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 23 (vf23 0x8E8C80): QuestScript::RestartThenEvent05 (not started again after the base).
+    virtual int OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer);  // 23
+    // 28 (vf28 0x8E8C60, group Q087; __stdcall, this is not read): "_09" to the object.
+    virtual int OnEvent07(IGObj* pObj, int nEvent, int nKind, IGObj* pOther);   // 28
+    // 29 (vf29 0x8E8B80): QuestScript::ResetInstancePair with QNO_TQ_BAEKRYOUNG_13.
+    virtual int OnEvent08(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 29
+    // 32 (sub_8EC2B0, folded with BAEKRYOUNG_16): QuestScript::InstanceCatchTick.
+    virtual int OnEvent14(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 32
+    // 39 (sub_8EC3E0, folded with BAEKRYOUNG_16): QuestScript::InstanceCatchLost.
+    virtual int OnEvent25(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 39
+    // 42 (sub_8EC4C0, folded with BAEKRYOUNG_16): QuestScript::InstanceCatchRespawn.
+    virtual int OnEvent30(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 42
+    // 43 (sub_8E3FB0, folded): QuestScript::KeepEvent26Value.
+    virtual int OnEvent26(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 43
+    // 103 (vf103 0x8E87B0, group Q044): QuestScript::CreateInstanceUnchecked, 32 minutes.
+    virtual BOOL CreateInstance(IGObj* pPlayer);                            // 103
+    // 104 (sub_8EBDB0, folded with BAEKRYOUNG_16): QuestScript::RaiseInstance without the
+    // world test.
+    virtual int EnterInstance(IGObj* pPlayer);                              // 104
+BASIC_QUEST_CLASS_END()
 
 // The global object (0xD555E0; dynamic initializer sub_8E8440, template Q001).
 extern CQNO_TQ_BAEKRYOUNG_14 g_QNO_TQ_BAEKRYOUNG_14;

@@ -1149,6 +1149,15 @@ CEventAType::CEventAType(const char* pszCodeName)
 }
 
 // ---------------------------------------------------------------------------------------------
+// CQuestAType (C141)
+
+// 0x8722F0
+CQuestAType::CQuestAType(const char* pszCodeName)
+    : CBasicQuest(pszCodeName)
+{
+}
+
+// ---------------------------------------------------------------------------------------------
 // CQEV_GUILD_SUPPORT (C140 porter)
 
 // sub_872B30 (the dynamic initializer): CSummonScrollEvent's constructor with

@@ -14,6 +14,7 @@
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
 #include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::HwanItemTalk, CreateJobInstance
 #include "SR_GameServer/Quest/QHwan2x.inl"
+#include "SR_GameServer/Quest/QHwan16.inl"
 
 // QNO_EU_HWAN_2_5.cpp: the quest objects of this .obj.
 
@@ -24,6 +25,17 @@ BASIC_QUEST_OBJECT(CQNO_EU_HWAN_2_5, g_QNO_EU_HWAN_2_5, "QNO_EU_HWAN_2_5")
 // sub_9090D0 (the dynamic initializer; template Q001): CBasicQuest::ctor with "QNO_EU_HWAN_2_4", then
 // the vftable of the class.
 BASIC_QUEST_OBJECT(CQNO_EU_HWAN_2_4, g_QNO_EU_HWAN_2_4, "QNO_EU_HWAN_2_4")
+
+// sub_90B4C0 (the dynamic initializer; template Q001; C141): CBasicQuest::ctor with
+// "QNO_EU_HWAN_2_6", then the vftable of the class.
+BASIC_QUEST_OBJECT(CQNO_EU_HWAN_2_6, g_QNO_EU_HWAN_2_6, "QNO_EU_HWAN_2_6")
+
+// The texts of CQNO_EU_HWAN_2_6 and the template's members for it (C141: vf55 0x90B530; vf22
+// sub_90B7C0; vf103 sub_905AB0, folded with CQNO_CH_HWAN_2_6, QNO_EU_HWAN_2_1.cpp).
+QHWAN16_TEXT_EX(CQNO_EU_HWAN_2_6, "QNO_EU_HWAN_2_6", "QNO_EU_HWAN_2_5", "NPC_EU_WITCH",
+                "NPC_EU_GENERAL", FALSE, 100, "ITEM_QNO_CH_HWAN_2_5_02", FALSE, TRUE, 2)
+
+template class CQHwan16<CQNO_EU_HWAN_2_6>;
 
 // 0xC676EC: the instance world of the quest (set by its SetupConfig).
 GOBJ_POSITION QNO_EU_HWAN_2_5::g_InstanceWorld = { 1, 1 };

@@ -14,6 +14,7 @@
 #include "SR_GameServer/GObjPC.h"               // GameReferenceData_FindB0CByName
 #include "SR_GameServer/QuestGameServer.h"
 #include "SR_GameServer/Quest/NormalEvent.h"    // g_pEventGameServer
+#include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009.h"  // sQuestReward (Slot04, C141)
 
 // QNO_WC_PRIEST3_1.cpp: the quest object of QNO_WC_PRIEST3_1 (0x8982D0 .. 0x89A0C0).
 
@@ -612,4 +613,19 @@ int CQNO_WC_PRIEST3_1::LoadReward(DWORD dwQuestID, CQNO_WC_PRIEST3_1* pQuest)
         pReward->m_mapItem.insert(sQuestReward::ItemMap::value_type(pItemRow->ItemObjID, pItem));
     }
     return 1;
+}
+
+// vf04 (0x8989F0; C141). Both vectors emptied (erase of begin .. end, sub_46FD20), then the reward
+// block deleted (sQuestReward's destructor sub_871CF0) and cleared. The binary returns nothing
+// (0 here).
+int CQNO_WC_PRIEST3_1::Slot04()
+{
+    m_vecNPCName2.erase(m_vecNPCName2.begin(), m_vecNPCName2.end());
+    m_vecNPCName.erase(m_vecNPCName.begin(), m_vecNPCName.end());
+    if (m_pReward)
+    {
+        delete m_pReward;
+        m_pReward = NULL;
+    }
+    return 0;
 }

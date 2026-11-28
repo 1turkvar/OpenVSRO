@@ -41,7 +41,7 @@ public:
     // fails).
     explicit CQSP_ALL_POTION_1(const char* pszCodeName);
 
-    // 2 (vf02 0x88B760, chunk 120): the event raise.
+    // 2 (vf02 0x88B760; C141): the event raise (the shape of CQSP_ALL_POTION_2::RaiseEvent).
     virtual int RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWORD dwPlayer);
     // 3 (vf03 0x88C100): in progress (status 1 with quest data): the player handlers of the
     // events 4, 9 and 21 registered again, then the contents. eax: the status / data / contents.
@@ -81,6 +81,12 @@ public:
     // sub_88C4A0 (quest ID in ecx, quest pushed): QuestScript::LoadRewardGroups into the
     // reward block of the quest.
     static int LoadReward(DWORD dwQuestID, CQSP_ALL_POTION_1* pQuest);
+    // sub_88C980 (quest in eax, player pushed; C141): CQSP_ALL_POTION_2::ExchangeGroupItems
+    // (sub_88E330) with reward group 5: every item of the group exchanges the units of its code
+    // name (m_dw1C per unit, capped by 30 minus the ITEM_QSP_ALL_POTION_1_01 held) stack by stack
+    // (MaxStack of the reward item's object) for the reward item. 1; 0 without the reward block
+    // or group 5, an unknown object, no free slot or a failed give.
+    int ExchangeGroupItems(IGObj* pPlayer);
 
 public:
     CGObjChar*                  m_apNPC[QSP_POTION_NPC_COUNT];              // +030

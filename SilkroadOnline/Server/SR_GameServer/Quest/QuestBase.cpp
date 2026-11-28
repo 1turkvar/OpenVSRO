@@ -122,11 +122,12 @@ sQuestScriptBlock& Block()
 // and use it as the quest.
 CBasicQuest* FindQuestByID(DWORD dwID, CBasicQuest* pNotFound)
 {
-    for (std::vector<CBasicQuest*>::iterator it = g_vecBasicQuest.begin();
+    // C141: the vector holds CQuestBase* (events too); the binary uses the match as a quest.
+    for (std::vector<CQuestBase*>::iterator it = g_vecBasicQuest.begin();
          it != g_vecBasicQuest.end(); ++it)
     {
         if ((*it)->GetID() == dwID)
-            return *it;
+            return static_cast<CBasicQuest*>(*it);
     }
     return pNotFound;
 }
@@ -341,7 +342,7 @@ int LuaSetWorldConfig(lua_State* L)
 int LuaGetNameQuestID(lua_State* L)
 {
     const char* pszCodeName = ArgStr(1);
-    for (std::vector<CBasicQuest*>::iterator it = g_vecBasicQuest.begin();
+    for (std::vector<CQuestBase*>::iterator it = g_vecBasicQuest.begin();
          it != g_vecBasicQuest.end(); ++it)
     {
         if (IsKey((*it)->GetName(), pszCodeName))

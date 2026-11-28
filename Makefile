@@ -933,6 +933,7 @@ GS_OBJS = $(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameServer.obj \
 	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_HWAN_2_2.obj \
 	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_HWAN_2_3.obj \
 	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_HWAN_2_5.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_MEETROC_1.obj \
 	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_MEETROC_2.obj \
 	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_MEETROC_6.obj \
 	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_MEETROC_ECT_1.obj \

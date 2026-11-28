@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "SR_GameServer/Quest/NormalEvent.h"    // CNormalEvent (CEventAType, C136)
+#include "SR_GameServer/Quest/BasicQuest.h"     // CBasicQuest (CQuestAType, C141)
 #include "SR_GameServer/Quest/SummonScrollEvent.h"  // CSummonScrollEvent (CQEV_GUILD_SUPPORT, C140)
 
 // ---------------------------------------------------------------------------------------------
@@ -134,6 +135,24 @@ public:
     explicit CEventAType(const char* pszCodeName);
 
     // 21 (ReturnConst_1_3 0x5ECFD0): 1.
+    virtual int SetupConfig()
+    {
+        return 1;
+    }
+};
+
+// CQuestAType (vftable 0xB2A914, 103 slots, 0x574 bytes; C141): the quest object of a quest script
+// without a C++ class of its own (new'd by QuestScripts_CreateQuest, sub_916330). CBasicQuest with
+// slot 55 (SetupConfig) = ReturnConst_1_3 (0x5ECFD0, mov eax, 1); slot 20 the deleting
+// destructor (0x872350, the compiler's).
+class CQuestAType : public CBasicQuest
+{
+public:
+    // 0x8722F0 (__stdcall): CBasicQuest::ctor, then the vftable. The code name is the creator's
+    // edx (CBasicQuest::ctor takes it there; the caller passes it here).
+    explicit CQuestAType(const char* pszCodeName);
+
+    // 55 (ReturnConst_1_3 0x5ECFD0): 1.
     virtual int SetupConfig()
     {
         return 1;

@@ -591,3 +591,44 @@ int CQNO_TQ_BAEKRYOUNG_17::OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* 
 {
     return QuestScript::StampDayThenEvent05(this, pObj, nEvent, nKind, pPlayer);
 }
+
+// vf55 (0x8B61A0; C141). The stores in the binary's order.
+int CQNO_CA_HORSE_3::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_vecPreQuest.push_back(std::string("QNO_CA_HORSE_2"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 29;
+    m_pCondition->m_nMinLevel = 19;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 2;
+    m_pNPCList->m_apszNPC[0] = "NPC_CA_HORSE";
+    m_pNPCList->m_apszNPC[1] = "NPC_CA_WAREHOUSE";
+    m_apszAnswer[5] = "SN_TALK_COMMON_OK";
+    m_vecMissionNPC.push_back(std::string("NPC_CA_WAREHOUSE"));
+    m_vecNPC2.push_back(std::string("NPC_CA_HORSE"));
+    m_dw484 = 1;
+    sQuestMission3* pDeliver = new sQuestMission3;
+    pDeliver->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pDeliver->m_dw09 = QUEST_MISSION_DELIVER_ITEM;
+    pDeliver->m_dw04 = m_dwID;
+    pDeliver->m_by08 = 0;
+    pDeliver->m_dw15 = (DWORD)(DWORD_PTR)"NPC_CA_WAREHOUSE";
+    pDeliver->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_CA_HORSE_3";
+    pDeliver->m_by19 = 1;
+    pDeliver->m_adw1A[0] = 30;
+    pDeliver->m_adw42[0] = (DWORD)(DWORD_PTR)"ITEM_QNO_CA_HORSE_2_01";
+    pDeliver->m_by110 = 1;
+    pDeliver->m_adwC0[0] = (DWORD)(DWORD_PTR)"SN_TALK_QNO_CA_HORSE_3_06";
+    m_vecMission.push_back(pDeliver);
+    m_adwTalkMenuTitle[0] = (DWORD)(DWORD_PTR)"SN_NPC_CA_HORSE_QS";
+    m_adwTalkMenuTitle[1] = (DWORD)(DWORD_PTR)"SN_NPC_CA_WAREHOUSE_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_CA_HORSE_3_01";
+    m_pszTalkAccept = "SN_TALK_QNO_CA_HORSE_3_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_CA_HORSE_3_03";
+    m_pszTalkCannot = "SN_TALK_QNO_CA_HORSE_3_04";
+    m_pszTalkFail = "SN_TALK_QNO_CA_HORSE_3_05";
+    m_pszChatDeliver = "SN_TALK_QNO_CA_HORSE_3_07";
+    return LoadReward(m_dwID, 0) != 0;
+}

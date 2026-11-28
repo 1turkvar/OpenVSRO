@@ -1944,6 +1944,117 @@ int CQNO_TQ_BAEKRYOUNG_15::EnterInstance(IGObj* pPlayer)
 }
 
 // ---------------------------------------------------------------------------------------------
+// CQNO_TQ_BAEKRYOUNG_14's slots (C141).
+
+// vf55 (0x8E84B0). The stores in the binary's order (CQNO_TQ_BAEKRYOUNG_16's shape with one NPC and
+// no title list). The catch monster is needed too.
+int CQNO_TQ_BAEKRYOUNG_14::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_vecPreQuest.push_back(std::string("QNO_TQ_BAEKRYOUNG_13"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 99;
+    m_pCondition->m_nMinLevel = 89;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 1;
+    m_pCondition->m_byTimerKind = 1;
+    m_pNPCList->m_apszNPC[0] = "NPC_CH_GENARAL_SP";
+    m_by56C = 1;
+    const RefGameWorld* pWorld;
+    {
+        std::string strWorld("INS_QNO_TQ_BAEKRYEONG_14");
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        pWorld = ((CReferenceData*)g_pGameReferenceData)->FindGameWorldByCodeName(strWorld);
+    }
+    if (!pWorld || pWorld->Type != 1)
+        return 0;
+    m_570.wValue = (WORD)pWorld->ID;
+    m_570.wSet = 1;
+    g_pGlobalEventHandlers->AddBeforeHandler(17, new QNO_TQ_BAEKRYEOUNG_14::OnSetupQuest,
+                                             &m_HandlerLinks);
+    QNO_TQ_BAEKRYEOUNG_14::g_InstanceWorld.wGameWorldID = (WORD)pWorld->ID;
+    QNO_TQ_BAEKRYEOUNG_14::g_InstanceWorld.wRegionID = 1;
+    m_vecNPC2.push_back(std::string("NPC_CH_GENARAL_SP"));
+    m_dw484 = 1;
+    sQuestMission8* pCatch = new sQuestMission8;
+    pCatch->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pCatch->m_dw04 = m_dwID;
+    pCatch->m_by08 = 0;
+    pCatch->m_dw09 = QUEST_MISSION_CATCH_MONSTER;
+    pCatch->m_dw15 = (DWORD)(DWORD_PTR)"NPC_CH_GENARAL_SP";
+    pCatch->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_TQ_BAEKRYOUNG_14_01";
+    pCatch->m_dw6D = 30;
+    m_vecMission.push_back(pCatch);
+    m_dwTalkMenuTitle = (DWORD)(DWORD_PTR)"SN_NPC_CH_GENARAL_SP_QS";
+    m_pszTalkFail = "SN_TALK_QNO_TQ_BAEKRYEONG_14_20";
+    m_pszTalkReward = "SN_TALK_QNO_TQ_BAEKRYEONG_14_19";
+    return LoadReward(m_dwID, 0) && SetCatchMonster("NPC_CH_QT_FLAMEMASTER_COS", 15) != 0;
+}
+
+// vf103 (0x8E87B0, group Q044): 32 minutes.
+BOOL CQNO_TQ_BAEKRYOUNG_14::CreateInstance(IGObj* pPlayer)
+{
+    return QuestScript::CreateInstanceUnchecked(this, pPlayer, 1920000);
+}
+
+// vf22 (0x8E8890; = CQNO_TQ_BAEKRYOUNG_16's 0x8EBE30 with "_14_20").
+int CQNO_TQ_BAEKRYOUNG_14::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
+{
+    return QuestScript::InstanceRewardTalk(this, pNPC, nKind, pPlayer,
+                                           "SN_TALK_QNO_TQ_BAEKRYEONG_14_20");
+}
+
+// vf29 (0x8E8B80; = CQNO_TQ_BAEKRYOUNG_16's 0x8EC120 with QNO_TQ_BAEKRYOUNG_13).
+int CQNO_TQ_BAEKRYOUNG_14::OnEvent08(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::ResetInstancePair(this, pPlayer, "QNO_TQ_BAEKRYOUNG_13");
+}
+
+// vf28 (0x8E8C60, event 7; group Q087).
+int CQNO_TQ_BAEKRYOUNG_14::OnEvent07(IGObj* pObj, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return pObj->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_14_09", 1, 0);
+}
+
+// vf23 (0x8E8C80): not started again after the base (BAEKRYOUNG_16 is).
+int CQNO_TQ_BAEKRYOUNG_14::OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
+{
+    return QuestScript::RestartThenEvent05(this, pObj, nEvent, nKind, pPlayer, FALSE);
+}
+
+// sub_8EC2B0 (slot 32, folded with CQNO_TQ_BAEKRYOUNG_16).
+int CQNO_TQ_BAEKRYOUNG_14::OnEvent14(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::InstanceCatchTick(this, pPlayer);
+}
+
+// sub_8EC3E0 (slot 39, folded with CQNO_TQ_BAEKRYOUNG_16; its own COS here).
+int CQNO_TQ_BAEKRYOUNG_14::OnEvent25(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    return QuestScript::InstanceCatchLost(this, pPlayer, pOther, "NPC_CH_QT_FLAMEMASTER_COS");
+}
+
+// sub_8EC4C0 (slot 42, folded with CQNO_TQ_BAEKRYOUNG_16).
+int CQNO_TQ_BAEKRYOUNG_14::OnEvent30(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::InstanceCatchRespawn(this, pPlayer);
+}
+
+// sub_8E3FB0 (slot 43, folded; QNO_TQ_BAEKRYOUNG_10.cpp).
+int CQNO_TQ_BAEKRYOUNG_14::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
+}
+
+// sub_8EBDB0 (slot 104, folded with CQNO_TQ_BAEKRYOUNG_16): no world test.
+int CQNO_TQ_BAEKRYOUNG_14::EnterInstance(IGObj* pPlayer)
+{
+    return QuestScript::RaiseInstance(this, pPlayer, FALSE);
+}
+
+// ---------------------------------------------------------------------------------------------
 // CQNO_TQ_BAEKRYOUNG_16's slots (C133 porter).
 
 // vf55 (0x8EB9B0). The stores in the binary's order (CQNO_TQ_BAEKRYOUNG_14's setup with its
@@ -2730,3 +2841,38 @@ int QNO_TQ_BAEKRYOUNG_17::OnUpdate::Handle(CGameEventArg* pArg)
     return 0;
 }
 #undef QUEST_B17_UNIQUE_TALK
+
+// vf55 (0x8F2E80; C141). The stores in the binary's order.
+int CQNO_CH_HWAN_1_2::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_vecPreQuest.push_back(std::string("QNO_CH_HWAN_1_1"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 95;
+    m_pCondition->m_nMinLevel = 95;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 2;
+    m_pNPCList->m_apszNPC[0] = "NPC_CH_GENARAL";
+    m_pNPCList->m_apszNPC[1] = "NPC_CH_SHAMAN";
+    m_vecMissionNPC.push_back(std::string("NPC_CH_SHAMAN"));
+    m_dw484 = 1;
+    sQuestMission6* pDialog = new sQuestMission6;
+    pDialog->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pDialog->m_dw04 = m_dwID;
+    pDialog->m_by08 = 0;
+    pDialog->m_dw09 = QUEST_MISSION_DIALOG;
+    pDialog->m_dw15 = (DWORD)(DWORD_PTR)"NPC_CH_SHAMAN";
+    pDialog->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_CH_HWAN_1_2";
+    pDialog->m_by6A = 1;
+    pDialog->m_adw1E[0] = (DWORD)(DWORD_PTR)"SN_TALK_QNO_CH_HWAN_1_2_05";
+    m_vecMission.push_back(pDialog);
+    m_adwTalkMenuTitle[0] = (DWORD)(DWORD_PTR)"SN_NPC_CH_GENARAL_QS";
+    m_adwTalkMenuTitle[1] = (DWORD)(DWORD_PTR)"SN_NPC_CH_SHAMAN_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_CH_HWAN_1_2_01";
+    m_pszTalkAccept = "SN_TALK_QNO_CH_HWAN_1_2_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_CH_HWAN_1_2_03";
+    m_pszTalkCannot = "SN_TALK_QNO_CH_HWAN_1_2_04";
+    m_pszChatDeliver = "SN_TALK_QNO_CH_HWAN_1_2_06";
+    return LoadReward(m_dwID, 0) != 0;
+}

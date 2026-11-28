@@ -34,6 +34,8 @@
 #include "ServerCommon/ShardInfo.h"                // sShardInfo
 #include "BSLib/thread/ScriptState.h"              // g_QuestScriptState
 #include "BSLib/Util/TimeSpan.h"                   // CDateTime
+#include "SR_GameServer/Quest/QuestScriptObjects.h"  // the registry objects (C141)
+#include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009.h"  // CQuestAType, CEventAType, g_GetHaveQuestID
 
 // 0xD6A9F0: the global event handlers (GameServer_2.cpp).
 extern CEventHandlers* g_pGlobalEventHandlers;
@@ -190,7 +192,7 @@ sQuestWorldLayer g_aBaekryoung17WorldLayer[BAEKRYOUNG17_WORLD_LAYER_COUNT];
 // Chunk 59
 
 // 0xD6750C
-std::vector<CBasicQuest*> g_vecBasicQuest;
+std::vector<CQuestBase*> g_vecBasicQuest;
 
 // sub_9186A0
 int BasicQuest_GetCount()
@@ -199,8 +201,7 @@ int BasicQuest_GetCount()
 }
 
 // sub_9154E0: the code names as C strings (the short-string buffer below 16 characters).
-bool QuestEntry_LessByLevel(const sQuestCodeNameEntry* pA, DWORD /*dwUnused*/,
-                            const sQuestCodeNameEntry* pB)
+bool QuestEntry_LessByLevel(CQuestBase* pA, CQuestBase* pB)
 {
     BYTE byLevelA = (BYTE)g_pEventGameServer->GetQuestLevelByCodeName(pA->m_strCodeName.c_str());
     BYTE byLevelB = (BYTE)g_pEventGameServer->GetQuestLevelByCodeName(pB->m_strCodeName.c_str());
@@ -222,6 +223,360 @@ int QuestScript_RemoveItems(DWORD dwItem, IGObj* pObj)
         nResult = pObj->InquireSameItem(0, dwItem, 1, (DWORD)-1, 1);
     }
     return nResult;
+}
+
+// ---------------------------------------------------------------------------------------------
+// C141: the quest script registry (0x915470 .. 0x916A30).
+
+// 0xC826F8
+Quest::CGameServer* g_pQuestListGameServer = NULL;
+
+// sub_9155B0. The two tests read the settings the server's slots 38 / 39 return.
+void QuestScripts_RegisterEvents(Quest::CGameServer* pServer)
+{
+    // Slot 38 returns &g_fExpRatio (0xC82518); +0x4C of it is g_bWinterEvent2009 (0xC82564).
+    // The settings are separate globals (GameTime.h), not one struct: read by offset.
+    const BYTE* pSettings = (const BYTE*)pServer->GetExpRatio();
+    g_vecBasicQuest.push_back(&g_QEV_GUILD_SUPPORT);
+    g_vecBasicQuest.push_back(&g_QEV_PANDORA_BOX_100LV);
+    g_vecBasicQuest.push_back(&g_QEV_CHINS_COURAGE_BOX);
+    g_vecBasicQuest.push_back(&g_QEV_CHINS_TRIAL_BOX);
+    g_vecBasicQuest.push_back(&g_QEV_CHINS_CHALLENGE_BOX);
+    g_vecBasicQuest.push_back(&g_QEV_CHINS_HERO_BOX);
+    if (pServer->GetShardInfo()->bFlagEvent == 1)
+        g_vecBasicQuest.push_back(&g_QEV_CH_EVENT_KISAENG_081201);
+    if (*(const int*)(pSettings + 0x4C) == 1)
+        g_vecBasicQuest.push_back(&g_QEV_WINTER_EVENT_2009);
+}
+
+// sub_915680. eax: push_back's (no caller reads it).
+void QuestScripts_RegisterObjects()
+{
+    g_vecBasicQuest.push_back(&g_QEVENT_GUIDE);                              // 0xD2EB44
+    g_vecBasicQuest.push_back(&g_QSP_ALL_POTION_3);                          // 0xD2F040
+    g_vecBasicQuest.push_back(&g_QNO_CH_PRIEST_1);                           // 0xD31FD8
+    g_vecBasicQuest.push_back(&g_QNO_CH_SHAMAN_1);                           // 0xD32550
+    g_vecBasicQuest.push_back(&g_QNO_CH_POTION_2);                           // 0xD2FEC8
+    g_vecBasicQuest.push_back(&g_QNO_CH_SHAMAN_2);                           // 0xD309B8
+    g_vecBasicQuest.push_back(&g_QNO_CH_POTION_4);                           // 0xD2F3D8
+    g_vecBasicQuest.push_back(&g_QNO_CH_LOTTERY_1);                          // 0xD30F30
+    g_vecBasicQuest.push_back(&g_QNO_CH_POTION_5);                           // 0xD2F950
+    g_vecBasicQuest.push_back(&g_QNO_CH_EUROPE_3);                           // 0xD30440
+    g_vecBasicQuest.push_back(&g_QNO_CH_BIGMAN_1);                           // 0xD31A20
+    g_vecBasicQuest.push_back(&g_QNO_CH_LOTTERY_2);                          // 0xD314A8
+    g_vecBasicQuest.push_back(&g_QNO_WC_SMITH_3);                            // 0xD340A8
+    g_vecBasicQuest.push_back(&g_QNO_WC_SOLDIER_EA2_3);                      // 0xD32AC8
+    g_vecBasicQuest.push_back(&g_QNO_WC_WAREHOUSE_W_2);                      // 0xD335B8
+    g_vecBasicQuest.push_back(&g_QNO_WC_POTION_3);                           // 0xD33B30
+    g_vecBasicQuest.push_back(&g_QNO_WC_POTION_4);                           // 0xD34B98
+    g_vecBasicQuest.push_back(&g_QNO_WC_ACCESSORY_3);                        // 0xD33040
+    g_vecBasicQuest.push_back(&g_QNO_WC_WAREHOUSE_W_3);                      // 0xD34620
+    g_vecBasicQuest.push_back(&g_QNO_WC_ARMOR_1);                            // 0xD35110
+    g_vecBasicQuest.push_back(&g_QNO_WC_PRIEST1_1);                          // 0xD35688
+    g_vecBasicQuest.push_back(&g_QNO_WC_SOLDIER_SO_1);                       // 0xD35CE0
+    g_vecBasicQuest.push_back(&g_QNO_WC_PRIEST3_1);                          // 0xD35C00
+    g_vecBasicQuest.push_back(&g_QNO_KT_SMITH_2);                            // 0xD3AB50
+    g_vecBasicQuest.push_back(&g_QNO_KT_ACCESSORY_2);                        // 0xD39AE8
+    g_vecBasicQuest.push_back(&g_QNO_KT_SMITH_3);                            // 0xD3B0C8
+    g_vecBasicQuest.push_back(&g_QNO_KT_ACCESSORY_3);                        // 0xD3A060
+    g_vecBasicQuest.push_back(&g_QNO_KT_HORSE_1);                            // 0xD3A5D8
+    g_vecBasicQuest.push_back(&g_QSP_ALL_POTION_1);                          // 0xD2EB78
+    g_vecBasicQuest.push_back(&g_QNO_RM_FLYSHIP2_2);                         // 0xD369B0
+    g_vecBasicQuest.push_back(&g_QNO_RM_FLYSHIP1_2);                         // 0xD35EC0
+    g_vecBasicQuest.push_back(&g_QNO_RM_FLYSHIP1_3);                         // 0xD36438
+    g_vecBasicQuest.push_back(&g_QNO_RM_SLAVE1_3);                           // 0xD38FF8
+    g_vecBasicQuest.push_back(&g_QNO_RM_SLAVE2_2);                           // 0xD39570
+    g_vecBasicQuest.push_back(&g_QNO_RM_OLDWOMAN_2);                         // 0xD36F28
+    g_vecBasicQuest.push_back(&g_QNO_RM_OLDWOMAN_3);                         // 0xD374A0
+    g_vecBasicQuest.push_back(&g_QNO_RM_OLDWOMAN_4);                         // 0xD37A18
+    g_vecBasicQuest.push_back(&g_QNO_RM_OLDWOMAN_5);                         // 0xD37F90
+    g_vecBasicQuest.push_back(&g_QNO_RM_OLDWOMAN_6);                         // 0xD38508
+    g_vecBasicQuest.push_back(&g_QNO_RM_OLDWOMAN_7);                         // 0xD38A80
+    g_vecBasicQuest.push_back(&g_QSP_ALL_POTION_2);                          // 0xD2EEC8
+    g_vecBasicQuest.push_back(&g_QNO_EU_CONS_2);                             // 0xD3B640
+    g_vecBasicQuest.push_back(&g_QNO_EU_CONS_3_1);                           // 0xD3BBB8
+    g_vecBasicQuest.push_back(&g_QNO_EU_CONS_4);                             // 0xD3C130
+    g_vecBasicQuest.push_back(&g_QNO_EU_CONS_6);                             // 0xD3C6A8
+    g_vecBasicQuest.push_back(&g_QNO_EU_CONS_7);                             // 0xD3CC20
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_1);                           // 0xD3D198
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_2);                           // 0xD3D710
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_3);                           // 0xD3DC88
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_4);                           // 0xD3E200
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_5);                           // 0xD3E778
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_8);                           // 0xD3ECF0
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_9);                           // 0xD3F268
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_11);                          // 0xD3F7E0
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_11_1);                        // 0xD3FD58
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_12);                          // 0xD402D0
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_14);                          // 0xD40848
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_14_1);                        // 0xD40DC0
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_15);                          // 0xD41338
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_17);                          // 0xD418B0
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_17_1);                        // 0xD41E28
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_19);                          // 0xD423A0
+    g_vecBasicQuest.push_back(&g_QNO_EU_EASTEU_21);                          // 0xD42918
+    g_vecBasicQuest.push_back(&g_QNO_CA_HORSE_3);                            // 0xD42E90
+    g_vecBasicQuest.push_back(&g_QNO_EU_ADVENTURER_1);                       // 0xD43408
+    g_vecBasicQuest.push_back(&g_QNO_EU_FERRY2_1);                           // 0xD43980
+    g_vecBasicQuest.push_back(&g_QNO_EU_GENERAL_1);                          // 0xD43EF8
+    g_vecBasicQuest.push_back(&g_QNO_EU_GENERAL_2);                          // 0xD44470
+    g_vecBasicQuest.push_back(&g_QNO_EU_IVY_1);                              // 0xD449E8
+    g_vecBasicQuest.push_back(&g_QNO_EU_IVY_2);                              // 0xD44F60
+    g_vecBasicQuest.push_back(&g_QNO_EU_IVY_3);                              // 0xD454D8
+    g_vecBasicQuest.push_back(&g_QNO_EU_WITCH_1);                            // 0xD45A50
+    g_vecBasicQuest.push_back(&g_QNO_EU_WITCH_1_1);                          // 0xD45FC8
+    g_vecBasicQuest.push_back(&g_QNO_CA_GORIA_2);                            // 0xD46540
+    g_vecBasicQuest.push_back(&g_QNO_CA_GORIA_3);                            // 0xD46AB8
+    g_vecBasicQuest.push_back(&g_QNO_CA_GORIA_6);                            // 0xD47030
+    g_vecBasicQuest.push_back(&g_QNO_CA_GORIA_7);                            // 0xD475A8
+    g_vecBasicQuest.push_back(&g_QNO_CA_THIEF_2);                            // 0xD47B20
+    g_vecBasicQuest.push_back(&g_QNO_CA_THIEF_4);                            // 0xD48098
+    g_vecBasicQuest.push_back(&g_QNO_CA_THIEF_5);                            // 0xD48610
+    g_vecBasicQuest.push_back(&g_QNO_CA_TREASURE_4);                         // 0xD48B88
+    g_vecBasicQuest.push_back(&g_QNO_CA_TREASURE_5);                         // 0xD49100
+    g_vecBasicQuest.push_back(&g_QNO_CA_WAREHOUSE_1);                        // 0xD49678
+    g_vecBasicQuest.push_back(&g_QNO_CA_WAREHOUSE_2);                        // 0xD49BF0
+    g_vecBasicQuest.push_back(&g_QNO_CA_WAREHOUSE_3);                        // 0xD4A168
+    g_vecBasicQuest.push_back(&g_QNO_CA_WAREHOUSE_4);                        // 0xD4A6E0
+    g_vecBasicQuest.push_back(&g_QNO_EU_CONS_11);                            // 0xD4AC58
+    g_vecBasicQuest.push_back(&g_QNO_TQ_FINDTHIEF_1);                        // 0xD4EDF8
+    g_vecBasicQuest.push_back(&g_QNO_TQ_FINDTHIEF_2);                        // 0xD4F370
+    g_vecBasicQuest.push_back(&g_QNO_TQ_GENERALORDER_1);                     // 0xD4F8E8
+    g_vecBasicQuest.push_back(&g_QNO_TQ_GENERALORDER_4);                     // 0xD4FE60
+    g_vecBasicQuest.push_back(&g_QNO_TQ_ORNAMENT_2);                         // 0xD503D8
+    g_vecBasicQuest.push_back(&g_QNO_TQ_ORNAMENT_3);                         // 0xD50950
+    g_vecBasicQuest.push_back(&g_QNO_TQ_ORNAMENT_4);                         // 0xD50EC8
+    g_vecBasicQuest.push_back(&g_QNO_TQ_STONEBOARD_1);                       // 0xD51440
+    g_vecBasicQuest.push_back(&g_QNO_TQ_STONEBOARD_2);                       // 0xD519B8
+    g_vecBasicQuest.push_back(&g_QNO_TQ_STONEBOARD_4);                       // 0xD51F30
+    g_vecBasicQuest.push_back(&g_QNO_TQ_BAEKRYOUNG_2);                       // 0xD524A8
+    g_vecBasicQuest.push_back(&g_QNO_TQ_BAEKRYOUNG_4);                       // 0xD52A20
+    g_vecBasicQuest.push_back(&g_QNO_TQ_BAEKRYOUNG_5);                       // 0xD52F98
+    g_vecBasicQuest.push_back(&g_QNO_TQ_BAEKRYOUNG_6);                       // 0xD53510
+    g_vecBasicQuest.push_back(&g_QNO_TQ_BAEKRYOUNG_9);                       // 0xD53A88
+    g_vecBasicQuest.push_back(&g_QNO_TQ_BAEKRYOUNG_10);                      // 0xD54000
+    g_vecBasicQuest.push_back(&g_QNO_TQ_BAEKRYOUNG_11);                      // 0xD54578
+    g_vecBasicQuest.push_back(&g_QNO_TQ_BAEKRYOUNG_12);                      // 0xD54AF0
+    g_vecBasicQuest.push_back(&g_QNO_TQ_BAEKRYOUNG_13);                      // 0xD55068
+    g_vecBasicQuest.push_back(&g_QNO_TQ_BAEKRYOUNG_14);                      // 0xD555E0
+    g_vecBasicQuest.push_back(&g_QNO_TQ_BAEKRYOUNG_15);                      // 0xD55B58
+    g_vecBasicQuest.push_back(&g_QNO_TQ_BAEKRYOUNG_16);                      // 0xD560D0
+    g_vecBasicQuest.push_back(&g_QNO_TQ_BAEKRYOUNG_17);                      // 0xD56648
+    g_vecBasicQuest.push_back(&g_QNO_CH_HWAN_1_1);                           // 0xD56BC0
+    g_vecBasicQuest.push_back(&g_QNO_CH_HWAN_1_2);                           // 0xD57138
+    g_vecBasicQuest.push_back(&g_QNO_CH_HWAN_1_3);                           // 0xD576B0
+    g_vecBasicQuest.push_back(&g_QNO_CH_HWAN_1_3_1);                         // 0xD57C28
+    g_vecBasicQuest.push_back(&g_QNO_CH_HWAN_1_4);                           // 0xD581A0
+    g_vecBasicQuest.push_back(&g_QNO_CH_HWAN_1_4_1);                         // 0xD58718
+    g_vecBasicQuest.push_back(&g_QNO_CH_HWAN_1_5);                           // 0xD58C90
+    g_vecBasicQuest.push_back(&g_QNO_CH_HWAN_1_6);                           // 0xD59208
+    g_vecBasicQuest.push_back(&g_QNO_EU_HWAN_1_1);                           // 0xD59780
+    g_vecBasicQuest.push_back(&g_QNO_EU_HWAN_1_2);                           // 0xD59CF8
+    g_vecBasicQuest.push_back(&g_QNO_EU_HWAN_1_3);                           // 0xD5A270
+    g_vecBasicQuest.push_back(&g_QNO_EU_HWAN_1_3_1);                         // 0xD5A7E8
+    g_vecBasicQuest.push_back(&g_QNO_EU_HWAN_1_4);                           // 0xD5AD60
+    g_vecBasicQuest.push_back(&g_QNO_EU_HWAN_1_4_1);                         // 0xD5B2D8
+    g_vecBasicQuest.push_back(&g_QNO_EU_HWAN_1_5);                           // 0xD5B850
+    g_vecBasicQuest.push_back(&g_QNO_EU_HWAN_1_6);                           // 0xD5BDC8
+    g_vecBasicQuest.push_back(&g_QNO_CH_HWAN_2_1);                           // 0xD5C340
+    g_vecBasicQuest.push_back(&g_QNO_CH_HWAN_2_2);                           // 0xD5C8B8
+    g_vecBasicQuest.push_back(&g_QNO_CH_HWAN_2_3);                           // 0xD5CE30
+    g_vecBasicQuest.push_back(&g_QNO_CH_HWAN_2_4);                           // 0xD5D3A8
+    g_vecBasicQuest.push_back(&g_QNO_CH_HWAN_2_5);                           // 0xD5D920
+    g_vecBasicQuest.push_back(&g_QNO_CH_HWAN_2_6);                           // 0xD5DE98
+    g_vecBasicQuest.push_back(&g_QNO_EU_HWAN_2_1);                           // 0xD5E410
+    g_vecBasicQuest.push_back(&g_QNO_EU_HWAN_2_2);                           // 0xD5E988
+    g_vecBasicQuest.push_back(&g_QNO_EU_HWAN_2_3);                           // 0xD5EF00
+    g_vecBasicQuest.push_back(&g_QNO_EU_HWAN_2_4);                           // 0xD5F478
+    g_vecBasicQuest.push_back(&g_QNO_EU_HWAN_2_5);                           // 0xD5F9F0
+    g_vecBasicQuest.push_back(&g_QNO_EU_HWAN_2_6);                           // 0xD5FF68
+    g_vecBasicQuest.push_back(&g_QNO_RM_MEETROC_1);                          // 0xD604E0
+    g_vecBasicQuest.push_back(&g_QNO_RM_MEETROC_2);                          // 0xD60A58
+    g_vecBasicQuest.push_back(&g_QNO_RM_MEETROC_6);                          // 0xD60FD0
+    g_vecBasicQuest.push_back(&g_QNO_RM_MEETROC_ECT_1);                      // 0xD61548
+    g_vecBasicQuest.push_back(&g_QNO_RM_MEETROC_ECT_2);                      // 0xD61AC0
+    g_vecBasicQuest.push_back(&g_QNO_RM_MEETROC_ECT_3);                      // 0xD62038
+    g_vecBasicQuest.push_back(&g_QNO_RM_ARCHEMY_1);                          // 0xD625B0
+    g_vecBasicQuest.push_back(&g_QNO_RM_ARCHEMY_2);                          // 0xD62B28
+    g_vecBasicQuest.push_back(&g_QNO_RM_ARCHEMY_3);                          // 0xD630A0
+    g_vecBasicQuest.push_back(&g_QNO_RM_ARCHEMY_4);                          // 0xD63618
+    g_vecBasicQuest.push_back(&g_QNO_RM_ARCHEMY_5);                          // 0xD63B90
+    g_vecBasicQuest.push_back(&g_QNO_RM_ARCHEMY_6);                          // 0xD64108
+    g_vecBasicQuest.push_back(&g_QNO_RM_ARCHEMY_7);                          // 0xD64680
+    g_vecBasicQuest.push_back(&g_QNO_RM_ARCHEMY_8);                          // 0xD64BF8
+    g_vecBasicQuest.push_back(&g_QEV_ALL_BASIC_0);                           // 0xD25780
+    g_vecBasicQuest.push_back(&g_QEV_ALL_BASIC_1);                           // 0xD25D00
+    g_vecBasicQuest.push_back(&g_QEV_ALL_BASIC_2);                           // 0xD26280
+    g_vecBasicQuest.push_back(&g_QEV_ALL_BASIC_3);                           // 0xD26800
+    g_vecBasicQuest.push_back(&g_QEV_ALL_BASIC_4);                           // 0xD26D80
+    g_vecBasicQuest.push_back(&g_QEV_ALL_BASIC_5);                           // 0xD272F8
+    g_vecBasicQuest.push_back(&g_QEV_ALL_BASIC_6);                           // 0xD27870
+    g_vecBasicQuest.push_back(&g_QEV_ALL_BASIC_7);                           // 0xD27DE8
+    g_vecBasicQuest.push_back(&g_QEV_ALL_BASIC_8);                           // 0xD28360
+    g_vecBasicQuest.push_back(&g_QEV_ALL_BASIC_9);                           // 0xD288D8
+    g_vecBasicQuest.push_back(&g_QEV_ALL_BASIC_10);                          // 0xD28E50
+    g_vecBasicQuest.push_back(&g_QEV_ALL_BASIC_11);                          // 0xD293C8
+    g_vecBasicQuest.push_back(&g_QEV_ALL_BASIC_12);                          // 0xD29940
+    g_vecBasicQuest.push_back(&g_QNO_TRADE_CH_SPECIAL2_1);                   // 0xD4B1D0
+    g_vecBasicQuest.push_back(&g_QNO_TRADE_WC_SPECIAL2_1);                   // 0xD4B748
+    g_vecBasicQuest.push_back(&g_QNO_TRADE_TK_SPECIAL_1);                    // 0xD4BCC0
+    g_vecBasicQuest.push_back(&g_QNO_TRADE_RM_SPECIAL_1);                    // 0xD4C238
+    g_vecBasicQuest.push_back(&g_QNO_TRADE_AM_SPECIAL_1);                    // 0xD4C7B0
+    g_vecBasicQuest.push_back(&g_QSP_CH_EXINVENTORY_1);                      // 0xD4CD28
+    g_vecBasicQuest.push_back(&g_QSP_WC_EXINVENTORY_2);                      // 0xD4D2A0
+    g_vecBasicQuest.push_back(&g_QSP_KT_EXINVENTORY_3);                      // 0xD4D818
+    g_vecBasicQuest.push_back(&g_QSP_RM_EXINVENTORY_4);                      // 0xD4DD90
+    g_vecBasicQuest.push_back(&g_QSP_EU_EXINVENTORY_1);                      // 0xD4E308
+    g_vecBasicQuest.push_back(&g_QSP_CA_EXINVENTORY_2);                      // 0xD4E880
+    g_vecBasicQuest.push_back(&g_QTUTORIAL2_CH_1);                           // 0xD29EB8
+    g_vecBasicQuest.push_back(&g_QTUTORIAL2_CH_2);                           // 0xD2A430
+    g_vecBasicQuest.push_back(&g_QTUTORIAL2_CH_3);                           // 0xD2A9A8
+    g_vecBasicQuest.push_back(&g_QTUTORIAL2_CH_4);                           // 0xD2AF20
+    g_vecBasicQuest.push_back(&g_QTUTORIAL2_CH_5);                           // 0xD2B498
+    g_vecBasicQuest.push_back(&g_QTUTORIAL2_CH_7);                           // 0xD2BA10
+    g_vecBasicQuest.push_back(&g_QTUTORIAL2_EU_1);                           // 0xD2BF88
+    g_vecBasicQuest.push_back(&g_QTUTORIAL2_EU_2);                           // 0xD2C500
+    g_vecBasicQuest.push_back(&g_QTUTORIAL2_EU_3);                           // 0xD2CA78
+    g_vecBasicQuest.push_back(&g_QTUTORIAL2_EU_4);                           // 0xD2CFF0
+    g_vecBasicQuest.push_back(&g_QTUTORIAL2_EU_5);                           // 0xD2D568
+    g_vecBasicQuest.push_back(&g_QTUTORIAL2_EU_7);                           // 0xD2DAE0
+    g_vecBasicQuest.push_back(&g_QTUTORIAL2_CH_6);                           // 0xD2E058
+    g_vecBasicQuest.push_back(&g_QTUTORIAL2_EU_6);                           // 0xD2E5D0
+}
+
+// sub_916330
+BOOL QuestScripts_CreateQuest(const char* pszCodeName)
+{
+    g_vecBasicQuest.push_back(new CQuestAType(pszCodeName));
+    return TRUE;
+}
+
+// sub_9163B0
+BOOL QuestScripts_CreateEvent(const char* pszCodeName)
+{
+    g_vecBasicQuest.push_back(new CEventAType(pszCodeName));
+    return TRUE;
+}
+
+// sub_916430. The names are copied (at(), a missing one throws) into a local vector first, the
+// objects are made from the copy; the copy is emptied between the lists. BUG(GS-2030): the
+// script hosts are locals of the function (both script states opened again, the old data leaks).
+int QuestScripts_LoadLists(Quest::CGameServer* pServer)
+{
+    CEventScriptHost eventHost;
+    EventScriptData_ResetListCounts();
+    EventScript_LoadFiles();
+    g_EventScriptState.DoString("EVENT_LIST()");
+    int nCount = g_pEventScriptData->m_ListA.m_nCount;
+    g_pEventListGameServer = pServer;
+    std::vector<std::string> vecName;
+    for (int i = 0; i < nCount; ++i)
+        vecName.push_back(g_pEventScriptData->m_ListA.m_vecName.at(i));
+    for (int i = 0; i < nCount; ++i)
+        QuestScripts_CreateEvent(vecName.at(i).c_str());
+    vecName.erase(vecName.begin(), vecName.end());
+    CQuestScriptHost questHost;
+    QuestScriptData_Reset();
+    QuestScript_LoadFiles();
+    g_QuestScriptState.DoString("QUEST_LIST()");
+    nCount = g_pQuestScriptData->m_ListB.m_nCount;
+    g_pQuestListGameServer = pServer;
+    for (int i = 0; i < nCount; ++i)
+        vecName.push_back(g_pQuestScriptData->m_ListB.m_vecName.at(i));
+    for (int i = 0; i < nCount; ++i)
+        QuestScripts_CreateQuest(vecName.at(i).c_str());
+    vecName.erase(vecName.begin(), vecName.end());
+    return 0;
+}
+
+// sub_916710. Every event list entry of the object's name calls slot 18 (all of them, not the
+// first); the quest list stops at the first. The registration flag set by an event match is
+// cleared only after a registration (it never carries over: an event match always registers).
+std::vector<CQuestBase*>* QuestScripts_InitializeAll(Quest::CGameServer* pServer)
+{
+    BOOL bRegister = FALSE;
+    CEventScriptHost eventHost;
+    EventScriptData_ResetListCounts();
+    EventScript_LoadFiles();
+    g_EventScriptState.DoString("EVENT_LIST()");
+    int nEvents = g_pEventScriptData->m_ListA.m_nCount;
+    CQuestScriptHost questHost;
+    QuestScriptData_Reset();
+    QuestScript_LoadFiles();
+    g_QuestScriptState.DoString("QUEST_LIST()");
+    int nQuests = g_pQuestScriptData->m_ListB.m_nCount;
+    for (size_t n = 0; n < g_vecBasicQuest.size(); ++n)
+    {
+        CQuestBase* pQuest = g_vecBasicQuest.at(n);
+        if (!n)
+            pQuest->Slot15();
+        BOOL bEvent = FALSE;
+        for (int i = 0; i < nEvents; ++i)
+        {
+            if (!strcmp(g_pEventScriptData->m_ListA.m_vecName.at(i).c_str(), pQuest->GetName()))
+            {
+                pQuest->Slot18(pQuest->GetName());
+                bEvent = TRUE;
+                bRegister = TRUE;
+            }
+        }
+        BOOL bQuestList = FALSE;
+        for (int i = 0; i < nQuests; ++i)
+        {
+            if (!strcmp(g_pQuestScriptData->m_ListB.m_vecName.at(i).c_str(), pQuest->GetName()))
+            {
+                bQuestList = TRUE;
+                break;
+            }
+        }
+        BOOL bDoRegister;
+        if (bQuestList)
+        {
+            pQuest->Slot19();
+            bDoRegister = TRUE;
+        }
+        else if (bEvent)
+        {
+            bDoRegister = bRegister;
+        }
+        else if (pQuest->Slot17())
+        {
+            bDoRegister = TRUE;
+        }
+        else
+        {
+            const char* pszName = pQuest->GetName();
+            DWORD dwID = pQuest->GetID();
+            pServer->Log(0x1000000, "quest initialize fail [%d][%s] : basic skill play", dwID,
+                         pszName);
+            bDoRegister = bRegister;
+        }
+        if (bDoRegister)
+        {
+            pServer->QuestMgrSub57FFE0(pQuest->GetID(), (DWORD)(DWORD_PTR)pQuest);
+            const char* pszName = pQuest->GetName();
+            DWORD dwID = pQuest->GetID();
+            pServer->Log(0, "quest initialize [%d][%s]", dwID, pszName);
+            bRegister = FALSE;
+        }
+    }
+    return &g_vecBasicQuest;
+}
+
+// sub_915470. std::sort is the binary's sub_91B330 (VC8 std::_Sort with the element count). The
+// handler is the .data object g_GetHaveQuestID: CGetHaveQuestID has the six slots of
+// IQuestEventHandler (QuestManager.h) but is typed on its own (cast).
+BYTE QuestScripts_Initialize()
+{
+    Quest::CGameServer* pServer = g_pQuestGameServer;
+    g_pEventGameServer = g_pQuestGameServer;
+    QuestScripts_RegisterEvents(pServer);
+    QuestScripts_RegisterObjects();
+    QuestScripts_LoadLists(pServer);
+    QuestScripts_InitializeAll(pServer);
+    std::sort(g_vecBasicQuest.begin(), g_vecBasicQuest.end(), QuestEntry_LessByLevel);
+    pServer->SetQuestEventHandler((IQuestEventHandler*)(void*)&g_GetHaveQuestID);
+    return 1;
 }
 
 // ---------------------------------------------------------------------------------------------

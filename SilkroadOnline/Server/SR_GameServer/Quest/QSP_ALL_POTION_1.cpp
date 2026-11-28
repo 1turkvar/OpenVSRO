@@ -9,6 +9,10 @@
 #include "SR_GameServer/QuestGameServer.h"
 #include "SR_GameServer/Quest/NormalEvent.h"    // g_pEventGameServer
 #include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009.h"  // sQuestReward (Slot04, C140)
+#include "ServerCommon/RefDataObj.h"            // RefObjItem::MaxStack (C141)
+#include "ServerCommon/ReferenceData.h"         // CReferenceData::FindRefObj (C141)
+#include "SR_GameServer/GameServerExtern.h"     // g_pGameReferenceData (C141)
+#include "SR_GameServer/Quest/QSP_ALL_POTION_2.h"   // QSP_DeleteItemCount, QSP_GivePotionItem
 
 // QSP_ALL_POTION_1.cpp: the quest object of QSP_ALL_POTION_1 (0x88B0C0 .. 0x88CBF0).
 
@@ -18,6 +22,8 @@ namespace
 {
 
 const char* const s_pszItem02 = "ITEM_QSP_ALL_POTION_1_02";
+const char* const s_pszItem01 = "ITEM_QSP_ALL_POTION_1_01";
+const char* const s_pszFirstTalk = "SN_TALK_QSP_ALL_POTION_1_00";
 
 // The talk texts of every merchant (slot 17 writes them one by one).
 const char* const s_aapszTalk[QSP_POTION_NPC_COUNT][6] =
@@ -212,4 +218,322 @@ int CQSP_ALL_POTION_1::Slot04()
         m_pReward = NULL;
     }
     return 0;
+}
+
+// vf02 (C141). The objects of the events: 1 / 11 / 18 (NPC, player), 4 (player, monster), 5 (-,
+// player), 6 (monster, player), 8 / 9 / 21 (player). Every talk needs level 20. The binary
+// returns a char (the callers read al); the rewrite returns the whole value of the call.
+int CQSP_ALL_POTION_1::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWORD dwPlayer)
+{
+    IGObj* pArg1 = (IGObj*)(DWORD_PTR)dwArg1;
+    IGObj* pArg4 = (IGObj*)(DWORD_PTR)dwPlayer;
+    switch (dwEvent)
+    {
+    case 1:
+    {
+        IGObj* pNPC = pArg1;
+        IGObj* pPlayer = pArg4;
+        sQuestMenuContext* pCtx = GetMenuContext(pPlayer);
+        // eax: the menu context (kind 0: the talk starts with event 18).
+        if (!dwKind)
+            return (int)(DWORD_PTR)pCtx;
+        if (pPlayer->GetLevel() < 20)
+        {
+            pPlayer->TerminateMenu();
+            return 0;
+        }
+        const char* pszOk = "SN_TALK_COMMON_OK";
+        switch (pCtx->m_dwPage)
+        {
+        case 0:
+        {
+            if (dwKind != 2)
+            {
+                pPlayer->TerminateMenu();
+                return 0;
+            }
+            DWORD dwResponse = pCtx->m_dwResponse;
+            if (dwResponse == 5)
+            {
+                if (!IsInProgress(pPlayer, m_dwID))
+                {
+                    pCtx->m_dwPage = 2;
+                    const char* apszAnswer[2] = { "SN_TALK_COMMON_ACCEPT", "SN_TALK_COMMON_DENY" };
+                    DWORD dwHandler = GetTalkHandler(pNPC);
+                    return ShowMenu(pPlayer, m_dwID, GetTalkText(pNPC, 0), apszAnswer, 2, dwHandler);
+                }
+                if ((unsigned int)InquireItem(pPlayer, s_pszItem01, 2, (DWORD)-1) > 29)
+                {
+                    pCtx->m_dwPage = 1;
+                    DWORD dwHandler = GetTalkHandler(pNPC);
+                    return ShowMenu(pPlayer, m_dwID, GetTalkText(pNPC, 5), &pszOk, 1, dwHandler);
+                }
+                int nHerb = InquireItem(pPlayer, s_pszItem02, 2, (DWORD)-1);
+                if (nHerb < 10)
+                {
+                    pCtx->m_dwPage = 1;
+                    DWORD dwHandler = GetTalkHandler(pNPC);
+                    return ShowMenu(pPlayer, m_dwID, GetTalkText(pNPC, 1), &pszOk, 1, dwHandler);
+                }
+                int nUnits = nHerb / 10;
+                if (nUnits)
+                {
+                    int nHeld = InquireItem(pPlayer, s_pszItem01, 2, (DWORD)-1);
+                    if (nHeld + nUnits > 30)
+                        nUnits = 30 - nHeld;
+                }
+                // BUG(GS-3711): the potions are added with AddItem_EXT's dry-run mode (argument
+                // 7 = 1): the herbs are taken and no potion is given (as CQSP_ALL_POTION_2).
+                BOOL bOk = TRUE;
+                int nDelete = 10 * nUnits;
+                DWORD dwCursor = 0;
+                while (nDelete > 0)
+                {
+                    int nStack = InquireItem(pPlayer, s_pszItem02, 1, dwCursor);
+                    int nSlot = InquireItem(pPlayer, s_pszItem02, 0, dwCursor);
+                    dwCursor = (DWORD)nSlot;
+                    if (!nStack)
+                    {
+                        bOk = FALSE;
+                        break;
+                    }
+                    if (nStack <= nDelete)
+                    {
+                        if (DeleteItem(pPlayer, nSlot, nStack, 1) != 1)
+                        {
+                            bOk = FALSE;
+                            break;
+                        }
+                        nDelete -= nStack;
+                    }
+                    else
+                    {
+                        if (DeleteItem(pPlayer, nSlot, nDelete, 1) != 1)
+                        {
+                            bOk = FALSE;
+                            break;
+                        }
+                        nDelete = 0;
+                    }
+                }
+                for (int nLeft = nUnits; bOk && nLeft > 0; )
+                {
+                    int nCount = nLeft >= 5 ? 5 : nLeft;
+                    DWORD dwResult = 0;
+                    pPlayer->AddItem_EXT(0, s_pszItem01, nCount, &dwResult, 0, 0, 1, 0, 0, 1, 0, 0);
+                    if ((WORD)dwResult != 1)
+                        bOk = FALSE;
+                    nLeft -= nCount;
+                }
+                if (!bOk)
+                {
+                    pCtx->m_dwPage = 1;
+                    DWORD dwHandler = GetTalkHandler(pNPC);
+                    return ShowMenu(pPlayer, m_dwID, GetTalkText(pNPC, 2), &pszOk, 1, dwHandler);
+                }
+                pCtx->m_dwPage = 4;
+                DWORD dwHandler = GetTalkHandler(pNPC);
+                return pPlayer->ShowRewardWindow(m_dwID, 4, (DWORD)(DWORD_PTR)GetTalkText(pNPC, 3),
+                                                 dwHandler);
+            }
+            if (dwResponse != 6)
+                return (int)(dwResponse - 6);
+            if (InquireItem(pPlayer, s_pszItem01, 2, (DWORD)-1))
+            {
+                CMsg* pMsg = pPlayer->AllocMsgForPeer(0x3204);
+                return pPlayer->SendMsgToPeer(pMsg);
+            }
+            pCtx->m_dwPage = 3;
+            DWORD dwHandler = GetTalkHandler(pNPC);
+            return ShowMenu(pPlayer, m_dwID, GetTalkText(pNPC, 4), &pszOk, 1, dwHandler);
+        }
+        case 1:
+            pPlayer->TerminateMenu();
+            return 0;
+        case 2:
+        {
+            if (dwKind == 1)
+            {
+                pPlayer->TerminateMenu();
+                return 0;
+            }
+            DWORD dwResponse = pCtx->m_dwResponse;
+            if (dwResponse == 5)
+            {
+                int nResult = pPlayer->PrepareQuestData(m_dwID, 0, 0);
+                if (nResult != 1)
+                    return nResult;
+                StartQuest(pPlayer);
+                pPlayer->TerminateMenu();
+                return 0;
+            }
+            if (dwResponse != 6)
+                return (int)(dwResponse - 6);
+            // fall through to page 3
+        }
+        case 3:
+        {
+            pCtx->m_dwPage = 0;
+            const char* apszAnswer[2] = { "SN_QSP_ALL_POTION_1", "SN_TALK_QSP_ALL_POTION_1_07" };
+            return ShowMenu(pPlayer, m_dwID, s_pszFirstTalk, apszAnswer, 2, GetTalkHandler(pNPC));
+        }
+        case 4:
+        {
+            int nResult = ExchangeGroupItems(pPlayer);
+            if (!nResult)
+                return 0;
+            return CloseQuest(pPlayer);
+        }
+        default:
+            return (int)pCtx->m_dwPage;
+        }
+    }
+    case 4:
+    {
+        // A monster killed: below 300 herbs the drop chance is 5% of the experience level rate
+        // (Zoe with percent * 100); a hit gives the monster a handler of its event 6 and the
+        // result 1, else the result 2.
+        IGObj* pPlayer = pArg1;
+        IGObj* pMonster = pArg4;
+        if (!pPlayer->GetQuestData(m_dwID))
+            return 0;
+        if (pPlayer->GetQuestStatus(m_dwID) != 1 && pPlayer->GetQuestStatus(m_dwID) != 7)
+        {
+            BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+            if (byStatus != 8)
+                return byStatus;
+        }
+        if ((unsigned int)InquireItem(pPlayer, s_pszItem02, 2, (DWORD)-1) >= 300)
+            return pPlayer->SetEventResultInfo(m_dwID, 6, 2);
+        // The constant is the double of the float 0.05 (dbl_B45F60); x87 precision is not
+        // reproduced.
+        float fRate = (float)((double)g_pEventGameServer->GetExpLevelRate(
+                                  (CGObjChar*)pPlayer, (CGObjChar*)pMonster) * (double)0.05f);
+        if (pPlayer->Zoe(2, 0, m_dwID, (DWORD)(int)(fRate * 100.0)))
+        {
+            pMonster->RegisterEventHandler(1, m_dwID, 6);
+            return pPlayer->SetEventResultInfo(m_dwID, 6, 1);
+        }
+        return pPlayer->SetEventResultInfo(m_dwID, 6, 2);
+    }
+    case 5:
+        StartQuest(pArg4);
+        pArg4->TerminateMenu();
+        return 0;
+    case 6:
+    {
+        // The monster drops one herb for a player of level 20 and up in progress.
+        IGObj* pMonster = pArg1;
+        IGObj* pPlayer = pArg4;
+        if (!pPlayer->GetQuestData(m_dwID))
+            return 0;
+        if (pPlayer->GetQuestStatus(m_dwID) != 1 && pPlayer->GetQuestStatus(m_dwID) != 7)
+        {
+            BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+            if (byStatus != 8)
+                return byStatus;
+        }
+        BYTE byLevel = pPlayer->GetLevel();
+        if (byLevel < 20)
+            return byLevel;
+        return pMonster->ForceDropItem((DWORD)(DWORD_PTR)s_pszItem02, 1, pPlayer->GetGameID(), 0, 0,
+                                       0, 0, 0);
+    }
+    case 8:
+        return DropQuest(pArg1);
+    case 9:
+    case 21:
+        return UpdateContents(pArg1, 0);
+    case 11:
+    {
+        BYTE byLevel = pArg4->GetLevel();
+        if (byLevel < 20)
+            return byLevel;
+        return pArg1->SetAvailableInteractionPerGObj(10);
+    }
+    case 18:
+    {
+        IGObj* pNPC = pArg1;
+        IGObj* pPlayer = pArg4;
+        if (pPlayer->GetLevel() < 20)
+        {
+            pPlayer->TerminateMenu();
+            return 0;
+        }
+        sQuestMenuContext* pCtx = GetMenuContext(pPlayer);
+        pCtx->m_dwPage = 0;
+        const char* apszAnswer[2] = { "SN_QSP_ALL_POTION_1", "SN_TALK_QSP_ALL_POTION_1_07" };
+        return ShowMenu(pPlayer, m_dwID, s_pszFirstTalk, apszAnswer, 2, GetTalkHandler(pNPC));
+    }
+    case 60:
+    {
+        if (!m_pReward)
+            return 0;
+        // BUG(GS-2455): the chosen reward item is looked up by the quest ID (find, 0x5A2090), as
+        // in QNO_WC_PRIEST3_1 and CQSP_ALL_POTION_2 / 3.
+        sQuestReward::ItemMap::iterator it = m_pReward->m_mapItem.find(m_dwID);
+        if (it == m_pReward->m_mapItem.end())
+            return 1;   // eax: the iterator compare's TRUE
+        sQuestRewardItem* pItem = it->second;
+        if (pItem && m_pReward->m_byType == 1)
+            pItem->m_dw08 = 1;
+        return (int)(DWORD_PTR)pItem;
+    }
+    default:
+        // eax: dwEvent - 1 (its low byte is returned).
+        return (int)(dwEvent - 1);
+    }
+}
+
+// sub_88C980 (C141). Group 5 is looked up with find (0x5A2090, named STL_tree_LowerBound_3 in the
+// database). The result of QSP_DeleteItemCount is not checked (BUG(GS-2456) makes it FALSE).
+int CQSP_ALL_POTION_1::ExchangeGroupItems(IGObj* pPlayer)
+{
+    if (!m_pReward)
+        return 0;
+    sQuestReward::GroupMap::iterator it = m_pReward->m_mapGroup.find(5);
+    if (it == m_pReward->m_mapGroup.end())
+        return 0;
+    std::vector<sQuestRewardGroupItem*>* pVec = it->second;
+    for (std::vector<sQuestRewardGroupItem*>::iterator itItem = pVec->begin();
+         itItem != pVec->end(); ++itItem)
+    {
+        sQuestRewardGroupItem* pItem = *itItem;
+        const char* pszCodeName = pItem->m_str00.c_str();
+        const char* pszRentCodeName = pItem->m_strRentCodeName.c_str();
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        const RefObjItem* pRef = (const RefObjItem*)((CReferenceData*)g_pGameReferenceData)
+                                     ->FindRefObj((int)pItem->m_dwItemObjID);
+        if (!pRef)
+            return 0;
+        const char* pszItem = pRef->CodeName128.c_str();
+        int nMaxStack = pRef->MaxStack;
+        int nPerUnit = (int)pItem->m_dw1C;
+        int nUnits = InquireItem(pPlayer, pszCodeName, 2, (DWORD)-1) / nPerUnit;
+        int nHeld = InquireItem(pPlayer, s_pszItem01, 2, (DWORD)-1);
+        if (nUnits >= 30 - nHeld)
+            nUnits = 30 - nHeld;
+        int nStacks = nUnits / nMaxStack;
+        int nRest = nUnits % nMaxStack;
+        for (int i = 0; i < nStacks; ++i)
+        {
+            DWORD dwSlot;
+            if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwSlot))
+                return 0;
+            QSP_DeleteItemCount(nMaxStack * nPerUnit, pPlayer, pszCodeName);
+            if (!QSP_GivePotionItem(nMaxStack, pPlayer, pszItem, pszRentCodeName))
+                return 0;
+        }
+        if (nRest)
+        {
+            DWORD dwSlot;
+            if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwSlot))
+                return 0;
+            QSP_DeleteItemCount(nPerUnit * nRest, pPlayer, pszCodeName);
+            if (!QSP_GivePotionItem(nRest, pPlayer, pszItem, pszRentCodeName))
+                return 0;
+        }
+    }
+    return 1;
 }

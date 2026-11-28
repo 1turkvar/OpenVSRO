@@ -367,3 +367,93 @@ int CQNO_TQ_GENERALORDER_4::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKin
 {
     return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
 }
+
+// vf55 (0x8D1E90; C141). The stores in the binary's order.
+int CQNO_TQ_GENERALORDER_1::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 98;
+    m_pCondition->m_nMinLevel = 88;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 2;
+    m_pNPCList->m_apszNPC[0] = "NPC_CH_GENARAL";
+    m_pNPCList->m_apszNPC[1] = "NPC_CH_INDIA";
+    m_vecMissionNPC.push_back(std::string("NPC_CH_INDIA"));
+    m_vecNPC2.push_back(std::string("NPC_CH_GENARAL"));
+    m_dw484 = 1;
+    sQuestMission3* pDeliver = new sQuestMission3;
+    pDeliver->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pDeliver->m_adw6B[0] = 1;
+    pDeliver->m_dw04 = m_dwID;
+    pDeliver->m_by08 = 0;
+    pDeliver->m_dw09 = QUEST_MISSION_DELIVER_ITEM;
+    pDeliver->m_dw15 = (DWORD)(DWORD_PTR)"NPC_CH_INDIA";
+    pDeliver->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_TQ_GENERALORDER_1_01";
+    pDeliver->m_by19 = 0;
+    pDeliver->m_adw1A[0] = 0;
+    pDeliver->m_adw42[0] = 0;
+    pDeliver->m_by6A = 1;
+    pDeliver->m_adw93[0] = (DWORD)(DWORD_PTR)"ITEM_QNO_TQ_GENERALORDER_1_01";
+    pDeliver->m_adwC0[0] = (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_GENERALORDER_1_05";
+    pDeliver->m_adwC0[1] = (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_GENERALORDER_1_06";
+    pDeliver->m_adwC0[2] = (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_GENERALORDER_1_07";
+    m_vecMission.push_back(pDeliver);
+    m_adwTalkMenuTitle[0] = (DWORD)(DWORD_PTR)"SN_NPC_CH_GENARAL_QS";
+    m_adwTalkMenuTitle[1] = (DWORD)(DWORD_PTR)"SN_NPC_CH_INDIA_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_TQ_GENERALORDER_1_01";
+    m_pszTalkAccept = "SN_TALK_QNO_TQ_GENERALORDER_1_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_TQ_GENERALORDER_1_03";
+    m_pszTalkCannot = "SN_TALK_QNO_TQ_GENERALORDER_1_04";
+    m_pszTalkReward = "SN_TALK_QNO_TQ_GENERALORDER_1_08";
+    m_pszChatDeliver = "SN_TALK_QNO_TQ_GENERALORDER_1_09";
+    m_pszChatComplete = "SN_TALK_QNO_TQ_GENERALORDER_1_10";
+    return LoadReward(m_dwID, 0) != 0;
+}
+
+// vf55 (0x8D5EE0; C141). The stores in the binary's order.
+int CQNO_TQ_ORNAMENT_2::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_vecPreQuest.push_back(std::string("QNO_TQ_ORNAMENT_1"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 94;
+    m_pCondition->m_nMinLevel = 84;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 2;
+    m_pNPCList->m_apszNPC[0] = "NPC_CH_ACCESSORY";
+    m_pNPCList->m_apszNPC[1] = "NPC_CH_POTION";
+    m_vecMissionNPC.push_back(std::string("NPC_CH_POTION"));
+    m_vecNPC2.push_back(std::string("NPC_CH_ACCESSORY"));
+    m_dw484 = 1;
+    sQuestMission3* pDeliver = new sQuestMission3;
+    pDeliver->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pDeliver->m_adw1A[0] = 1;
+    pDeliver->m_adw6B[0] = 1;
+    pDeliver->m_dw04 = m_dwID;
+    pDeliver->m_by08 = 0;
+    pDeliver->m_dw09 = QUEST_MISSION_DELIVER_ITEM;
+    pDeliver->m_dw15 = (DWORD)(DWORD_PTR)"NPC_CH_POTION";
+    pDeliver->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_TQ_ORNAMENT_2_01";
+    pDeliver->m_by19 = 1;
+    pDeliver->m_adw42[0] = (DWORD)(DWORD_PTR)"ITEM_QNO_TQ_ORNAMENT_2_01";
+    pDeliver->m_by6A = 1;
+    pDeliver->m_adw93[0] = (DWORD)(DWORD_PTR)"ITEM_QNO_TQ_ORNAMENT_2_02";
+    pDeliver->m_adwC0[0] = (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_ORNAMENT_2_06";
+    pDeliver->m_adwC0[1] = (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_ORNAMENT_2_07";
+    pDeliver->m_adwC0[2] = (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_ORNAMENT_2_08";
+    m_vecMission.push_back(pDeliver);
+    m_adwTalkMenuTitle[0] = (DWORD)(DWORD_PTR)"SN_NPC_CH_ACCESSORY_QS";
+    m_adwTalkMenuTitle[1] = (DWORD)(DWORD_PTR)"SN_NPC_CH_POTION_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_TQ_ORNAMENT_2_01";
+    m_pszTalkAccept = "SN_TALK_QNO_TQ_ORNAMENT_2_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_TQ_ORNAMENT_2_03";
+    m_pszTalkCannot = "SN_TALK_QNO_TQ_ORNAMENT_2_04";
+    m_pszTalkFail = "SN_TALK_QNO_TQ_ORNAMENT_2_05";
+    m_pszTalkReward = "SN_TALK_QNO_TQ_ORNAMENT_2_09";
+    m_pszChatComplete = "SN_TALK_QNO_TQ_ORNAMENT_2_11";
+    m_pszChatDeliver = "SN_TALK_QNO_TQ_ORNAMENT_2_10";
+    return LoadReward(m_dwID, 0) != 0;
+}

@@ -292,3 +292,79 @@ int CQNO_TQ_STONEBOARD_4::OnEvent08(IGObj* pPlayer, int /*nEvent*/, int /*nKind*
     return QuestScript::TombDropReset(this, pPlayer, s_pszStone4Item1, s_pszStone4Item2,
                                       s_pszStone4Item3);
 }
+
+// vf55 (0x8DB5A0; C141). The stores in the binary's order.
+int CQNO_TQ_STONEBOARD_2::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_vecPreQuest.push_back(std::string("QNO_TQ_STONEBOARD_1"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 90;
+    m_pCondition->m_nMinLevel = 80;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 1;
+    m_pNPCList->m_apszNPC[0] = "NPC_CH_GENARAL_SW";
+    m_vecNPC2.push_back(std::string("NPC_CH_GENARAL_SW"));
+    m_dw484 = 4;
+    sQuestMission1* pGather = new sQuestMission1;
+    pGather->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pGather->m_afDropRatio[0] = 1.0f;
+    pGather->m_dw04 = m_dwID;
+    pGather->m_by08 = 0;
+    pGather->m_dw09 = QUEST_MISSION_GATHER_FROM_MONSTER;
+    pGather->m_dwNPCCodeName = (DWORD)(DWORD_PTR)"NPC_CH_GENARAL_SW";
+    pGather->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_TQ_STONEBOARD_2_01";
+    pGather->m_nMonsterCount = 1;
+    pGather->m_adwMonster[0] = (DWORD)(DWORD_PTR)"MOB_TQ_ROYALSOLDIER";
+    pGather->m_nItemNeed = 1;
+    pGather->m_dwItemCodeName = (DWORD)(DWORD_PTR)"ITEM_QNO_TQ_STONEBOARD_2_01";
+    m_vecMission.push_back(pGather);
+    pGather = new sQuestMission1;
+    pGather->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pGather->m_afDropRatio[0] = 1.0f;
+    pGather->m_dw04 = m_dwID;
+    pGather->m_by08 = 1;
+    pGather->m_dw09 = QUEST_MISSION_GATHER_FROM_MONSTER;
+    pGather->m_dwNPCCodeName = (DWORD)(DWORD_PTR)"NPC_CH_GENARAL_SW";
+    pGather->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_TQ_STONEBOARD_2_02";
+    pGather->m_nMonsterCount = 1;
+    pGather->m_adwMonster[0] = (DWORD)(DWORD_PTR)"MOB_TQ_ROYALSOLDIER";
+    pGather->m_nItemNeed = 1;
+    pGather->m_dwItemCodeName = (DWORD)(DWORD_PTR)"ITEM_QNO_TQ_STONEBOARD_2_02";
+    m_vecMission.push_back(pGather);
+    pGather = new sQuestMission1;
+    pGather->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pGather->m_afDropRatio[0] = 1.0f;
+    pGather->m_dw04 = m_dwID;
+    pGather->m_by08 = 2;
+    pGather->m_dw09 = QUEST_MISSION_GATHER_FROM_MONSTER;
+    pGather->m_dwNPCCodeName = (DWORD)(DWORD_PTR)"NPC_CH_GENARAL_SW";
+    pGather->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_TQ_STONEBOARD_2_03";
+    pGather->m_nMonsterCount = 1;
+    pGather->m_adwMonster[0] = (DWORD)(DWORD_PTR)"MOB_TQ_ROYALSOLDIER";
+    pGather->m_nItemNeed = 1;
+    pGather->m_dwItemCodeName = (DWORD)(DWORD_PTR)"ITEM_QNO_TQ_STONEBOARD_2_03";
+    m_vecMission.push_back(pGather);
+    pGather = new sQuestMission1;
+    pGather->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pGather->m_afDropRatio[0] = 1.0f;
+    pGather->m_dw04 = m_dwID;
+    pGather->m_by08 = 3;
+    pGather->m_dw09 = QUEST_MISSION_GATHER_FROM_MONSTER;
+    pGather->m_dwNPCCodeName = (DWORD)(DWORD_PTR)"NPC_CH_GENARAL_SW";
+    pGather->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_TQ_STONEBOARD_2_04";
+    pGather->m_nMonsterCount = 1;
+    pGather->m_adwMonster[0] = (DWORD)(DWORD_PTR)"MOB_TQ_ROYALSOLDIER";
+    pGather->m_nItemNeed = 1;
+    pGather->m_dwItemCodeName = (DWORD)(DWORD_PTR)"ITEM_QNO_TQ_STONEBOARD_2_04";
+    m_vecMission.push_back(pGather);
+    m_dwTalkMenuTitle = (DWORD)(DWORD_PTR)"SN_NPC_CH_SMITH_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_TQ_STONEBOARD_2_01";
+    m_pszTalkAccept = "SN_TALK_QNO_TQ_STONEBOARD_2_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_TQ_STONEBOARD_2_03";
+    m_pszTalkCannot = "SN_TALK_QNO_TQ_STONEBOARD_2_04";
+    m_pszTalkReward = "SN_TALK_QNO_TQ_STONEBOARD_2_05";
+    m_pszChatComplete = "SN_TALK_QNO_TQ_STONEBOARD_2_06";
+    return LoadReward(m_dwID, 0) != 0;
+}

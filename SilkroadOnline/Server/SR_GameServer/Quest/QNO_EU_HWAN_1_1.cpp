@@ -373,3 +373,38 @@ const sQHwan141Text CQNO_CH_HWAN_1_4_1::s_Text =
     "ITEM_QNO_CH_HWAN_1_4_10",
     FALSE
 };
+
+// vf55 (0x8FAC50; C141). The stores in the binary's order.
+int CQNO_EU_HWAN_1_2::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_vecPreQuest.push_back(std::string("QNO_EU_HWAN_1_1"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 95;
+    m_pCondition->m_nMinLevel = 95;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 2;
+    m_pNPCList->m_apszNPC[0] = "NPC_EU_GENERAL";
+    m_pNPCList->m_apszNPC[1] = "NPC_EU_WITCH";
+    m_vecMissionNPC.push_back(std::string("NPC_EU_WITCH"));
+    m_dw484 = 1;
+    sQuestMission6* pDialog = new sQuestMission6;
+    pDialog->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pDialog->m_dw04 = m_dwID;
+    pDialog->m_by08 = 0;
+    pDialog->m_dw09 = QUEST_MISSION_DIALOG;
+    pDialog->m_dw15 = (DWORD)(DWORD_PTR)"NPC_EU_WITCH";
+    pDialog->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_EU_HWAN_1_2";
+    pDialog->m_by6A = 1;
+    pDialog->m_adw1E[0] = (DWORD)(DWORD_PTR)"SN_TALK_QNO_EU_HWAN_1_2_05";
+    m_vecMission.push_back(pDialog);
+    m_adwTalkMenuTitle[0] = (DWORD)(DWORD_PTR)"SN_NPC_EU_GENERAL_QS";
+    m_adwTalkMenuTitle[1] = (DWORD)(DWORD_PTR)"SN_NPC_EU_WITCH_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_EU_HWAN_1_2_01";
+    m_pszTalkAccept = "SN_TALK_QNO_EU_HWAN_1_2_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_EU_HWAN_1_2_03";
+    m_pszTalkCannot = "SN_TALK_QNO_EU_HWAN_1_2_04";
+    m_pszChatDeliver = "SN_TALK_QNO_EU_HWAN_1_2_06";
+    return LoadReward(m_dwID, 0) != 0;
+}
