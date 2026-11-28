@@ -19,7 +19,6 @@
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/InstanceItem.h"
 #include "SR_GameServer/AsyncQuery_Storage.h"
-#include "SR_ShardManager/AQBase.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GItemExpendable.h"

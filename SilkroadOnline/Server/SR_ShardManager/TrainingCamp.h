@@ -203,6 +203,16 @@ public:
     WORD DBMemberGraduate(DWORD dwCampID, DWORD dwCharID, int nHonor);
     // 0x456ca0
     WORD UpdateTextFields(std::string strTitle, std::string strComment);
+
+    // CTrainingCamp::DBCreateCamp (0x459090): _TRAINING_CAMP_CREATE, *pdwCampID on success.
+    static WORD DBCreateCamp(DWORD* pdwCampID, DWORD dwCharID);
+    // CTrainingCamp::DBAddMember (0x459240): _TRAINING_CAMP_ADDMEMBER
+    static WORD DBAddMember(DWORD dwCampID, DWORD dwCharID);
+    // CTrainingCamp::DBIsHonorUpdateNeeded (0x459990): TRUE when the procedure returns 0; FALSE also
+    // when the query fails.
+    static BOOL DBIsHonorUpdateNeeded();
+    // CTrainingCamp::DBUpdateHonorRank (0x459a00): _TRAINING_CAMP_UPDATEHONORRANK, 0x3C80 subtype 11.
+    static void DBUpdateHonorRank();
 };
 
 C_ASSERT(sizeof(CTrainingCamp) == 0x18);

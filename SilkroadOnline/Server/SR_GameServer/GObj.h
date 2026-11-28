@@ -15,6 +15,8 @@
 #include "NavMesh_new/RegionID.h"                // NavPlace (GOBJ_PLACE)
 #include "SR_GameServer/GameSingleton.h"
 #include "SR_GameServer/GameWorldContextEX.h"
+#include "SR_GameServer/EventHandlers.h"         // CEventHandlers (CGObj +0x40)
+#include "SR_GameServer/GObjEventHandler.h"      // CGObjEventHandler (inline owner setter)
 
 class CGameReferenceData;
 

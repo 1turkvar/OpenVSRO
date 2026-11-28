@@ -45,6 +45,7 @@
 #include "SR_GameServer/GPackageItem.h"         // CGShopAppGroup
 #include "SR_GameServer/ShopAppFactory.h"       // CGShopFactory
 #include "BSLib/DB/Database.h"
+#include "SR_GameServer/EventArg.h"
 
 // CGObjNPCNPC: the NPC parts of the player's requests (0x4C7A10 .. 0x4C8180, 0x4C90D0, 0x4C9110)
 // and the talk helpers of GObjChar.h (0x4C93D0, 0x4C95C0).

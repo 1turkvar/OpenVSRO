@@ -32,6 +32,7 @@
 #include "SR_GameServer/TrainingCamp.h"
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/MessengerMgr.h"        // CMessengerMgr::OnTrsFailed
+#include "SR_GameServer/EventArg.h"
 
 namespace
 {

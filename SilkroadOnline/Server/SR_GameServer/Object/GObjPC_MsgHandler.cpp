@@ -118,6 +118,8 @@
 #include "SR_GameServer/TJ_PremiumKeeper.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "SR_GameServer/QuestManager.h"
+#include "SR_GameServer/BattleArenaInfoFlag.h"
+#include "SR_GameServer/EventArg.h"
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/MessengerMgr.h"
 

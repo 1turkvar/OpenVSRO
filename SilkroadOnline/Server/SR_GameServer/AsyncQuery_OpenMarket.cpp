@@ -18,6 +18,7 @@
 #include "SR_GameServer/GObjPC.h"
 
 #include <strsafe.h>
+#include "ServerFramework/ServerDataExtern.h"
 
 AQ_JOB_POOL(AQ_OpenMarket);
 

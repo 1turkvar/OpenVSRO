@@ -3,6 +3,8 @@
 #include <string>
 #include "SR_GameServer/GStorageOP.h"
 #include "SR_GameServer/TradeMgr.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
+#include "SR_GameServer/InstanceItem.h"        // STORAGE_UPDATE
 
 // AQ_ItemXChanger (vftable 0xAE3544, 0x208 bytes): the database part of a trade between two
 // players.

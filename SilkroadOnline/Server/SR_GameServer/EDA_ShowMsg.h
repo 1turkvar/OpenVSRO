@@ -26,6 +26,7 @@ public:
     BYTE    m_by19;                     // +019
     DWORD   m_dwMode;                   // +01C kind 0: 0 or 1
     BYTE    m_by20;                     // +020 kind 0, mode 0
+    BYTE    m_ab21[3];                  // +021 (BUILD: layout, m_byCount is at +024)
     BYTE    m_byCount;                  // +024 mode 1: the number of m_adwRefObj; mode 0: a value
     BYTE    m_by25;                     // +025 mode 0
     DWORD   m_adwRefObj[MAX_REF_OBJ];   // +028 mode 1

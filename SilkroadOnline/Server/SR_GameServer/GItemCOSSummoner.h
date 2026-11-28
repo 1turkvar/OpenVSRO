@@ -6,6 +6,7 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "SR_GameServer/InstanceCOS.h"
+#include "SR_GameServer/GItem.h"                // CGItem
 #include "SR_GameServer/AsyncQuery_SkillManager.h"
 
 // GItemContainer.cpp: the container items (CGItemContainer: COS summoners, monster capsules,

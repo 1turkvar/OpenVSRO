@@ -136,6 +136,7 @@ public:
     std::map<DWORD, BYTE>   m_mapTeamByJID;     // +10 JID -> team
     std::map<DWORD, DWORD>  m_mapRespawnTick;   // +1C JID -> GetTickCount() of the revival
     BYTE                    m_by28;             // +28 UpdatePlayTime's count (to 10)
+    BYTE                    m_ab29[3];          // +29 .. +2B not used by the port (BUILD: layout)
     WORD                    m_w2C;              // +2C 1
     WORD                    m_w2E;              // +2E 1
     BYTE                    m_by30;             // +30 (the team of the arena's NPC data)

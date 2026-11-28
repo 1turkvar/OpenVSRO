@@ -69,6 +69,8 @@
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/TrainingCamp.h"           // CTrainingCamp::RefreshLeaderHonorBuffs
 #include "SR_GameServer/TJ_CharParamKeeper.h"
+#include "SR_GameServer/EventArg.h"
+#include "SR_GameServer/SiegeFortressMgr.h"
 
 namespace
 {

@@ -6,6 +6,7 @@
 #include "BSLib/DB/Database.h"
 #include "SR_GameServer/OpenMarketAgent.h"
 #include "SR_GameServer/GObj.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 
 class CGObjPC;
 

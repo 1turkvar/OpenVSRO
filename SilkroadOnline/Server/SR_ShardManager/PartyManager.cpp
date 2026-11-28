@@ -4,7 +4,6 @@
 
 #include "BSLib/Util/TimeSpan.h"
 #include "BSNet/NetEngine.h"
-#include "SR_GameServer/Party.h"
 
 CPartyManager* g_pPartyManager = NULL;
 
@@ -32,7 +31,7 @@ void SendMatchJoinResult(DWORD dwSessionID, DWORD dwJID, BYTE byKind, WORD wCode
 // ---------------------------------------------------------------------------------------------
 // helpers
 
-BOOL CParty::IsCompatibleType(BYTE byType, BYTE byOther)
+BOOL Party::IsCompatibleType(BYTE byType, BYTE byOther)
 {
     switch (byType)
     {
@@ -423,7 +422,7 @@ void CPartyManager::OnCreateParty(CMsg* pMsg)
     {
         dwResult = PARTY_ERR_TARGET_IN_PARTY;
     }
-    else if (!CParty::IsCompatibleType(infoMaster.m_bPartyType, infoInvitee.m_bPartyType))
+    else if (!Party::IsCompatibleType(infoMaster.m_bPartyType, infoInvitee.m_bPartyType))
     {
         dwResult = PARTY_ERR_TYPE;
     }
@@ -499,7 +498,7 @@ void CPartyManager::OnJoinParty(CMsg* pMsg)
         {
             dwResult = PARTY_ERR_NO_PARTY;
         }
-        else if (!CParty::IsCompatibleType(pMaster->GetPartyMemberInfo().m_bPartyType,
+        else if (!Party::IsCompatibleType(pMaster->GetPartyMemberInfo().m_bPartyType,
                                          info.m_bPartyType))
         {
             dwResult = PARTY_ERR_TYPE;
@@ -643,7 +642,7 @@ WORD CPartyManager::OnPartyMatchJoinRequest(DWORD dwRequesterJID, DWORD dwOpcode
                 wResult = PARTY_ERR_NO_MATCH_ENTRY;
                 goto release;
             }
-            if (!CParty::IsCompatibleType(pMaster->GetPartyMemberInfo().m_bPartyType,
+            if (!Party::IsCompatibleType(pMaster->GetPartyMemberInfo().m_bPartyType,
                                         pInfo->m_bSetting))
             {
                 wResult = PARTY_ERR_TYPE;

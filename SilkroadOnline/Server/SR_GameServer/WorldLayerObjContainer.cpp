@@ -39,6 +39,7 @@
 #include "SR_GameServer/GameEventArg.h"
 #include "NavMesh_new/RegionManagerBody.h"
 #include "SR_GameServer/WorldMap.h"
+#include "SR_GameServer/EventArg.h"
 
 // ---------------------------------------------------------------------------------------------
 // CWorldLayerObjContainer

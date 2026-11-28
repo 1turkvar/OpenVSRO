@@ -30,6 +30,7 @@
 #include "ServerCommon/ReferenceData.h"        // CReferenceData::FindTeleportByCodeName
 
 #include <stdlib.h>
+#include "SR_GameServer/EventArg.h"
 
 // sub_661FC0 (__stdcall): the ticket roll's bias map is emptied once more after its
 // construction (an inlined clear).

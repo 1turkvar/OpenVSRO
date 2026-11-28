@@ -16,6 +16,34 @@ class CObserver;
 
 class CGObjChar;
 
+class CPublisher;
+
+// The base of the observers (vftable 0xAE0BE0; CGObjRelation derives from it).
+class CObserver
+{
+public:
+    // Inlined in CGObjRelation::ctor (0x432ca0).
+    CObserver()
+    {
+        m_pOwner = NULL;
+        m_pPublisher = NULL;
+    }
+    // CObserver::scalar_deleting_dtor (0x432940): stores the vtable only (no detach).
+    virtual ~CObserver() {}                                                 // 0
+    // CObserver::vf01 (0x429F50): leaves the publisher it observes; the argument is not used.
+    virtual void Detach(DWORD dwArg);                                       // 1
+    // Slot 2 (pure): the publisher's character notifies the observer.
+    virtual void OnNotify(CGObjChar* pSource, DWORD dwFlags) = 0;           // 2
+
+public:
+    CGObjChar*      m_pOwner;       // +04 the character the observer belongs to
+    CPublisher*     m_pPublisher;   // +08
+};
+
+C_ASSERT(FIELD_OFFSET(CObserver, m_pOwner) == 0x04);
+
+C_ASSERT(FIELD_OFFSET(CObserver, m_pPublisher) == 0x08);
+
 // The object the observers are registered with (RTTI CPublisher, vftable 0xAE0BD8, 0x14 bytes):
 // a member of the relation manager of a character (CGObjRelationMgr + 0x18).
 class CPublisher

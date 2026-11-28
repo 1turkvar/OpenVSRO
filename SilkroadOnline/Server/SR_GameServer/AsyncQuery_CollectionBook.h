@@ -1,4 +1,5 @@
 #pragma once
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 
 
 // AQ_CollectionBook (vftable 0xAE3930, 0xCBC bytes): registers an item in a theme of the

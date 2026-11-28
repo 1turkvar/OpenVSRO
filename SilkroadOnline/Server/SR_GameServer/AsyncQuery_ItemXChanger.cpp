@@ -20,6 +20,7 @@
 #include <strsafe.h>
 
 #include <algorithm>
+#include "ServerFramework/ServerDataExtern.h"
 
 // The equipment slots of an inventory (0 .. 12) cannot be traded.
 static const BYTE TRADE_FIRST_INVENTORY_SLOT = 0x0D;

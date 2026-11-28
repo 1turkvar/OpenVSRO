@@ -3,6 +3,7 @@
 #include "BSLib/BSDebug.h"
 #include "BSLib/ChunkAllocator.h"
 #include "ServerFramework/LogQueue.h"
+#include "ServerFramework/ServerDataExtern.h"    // LogPrintf
 #include "ServerCommon/RefDataObj.h"
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GItem.h"

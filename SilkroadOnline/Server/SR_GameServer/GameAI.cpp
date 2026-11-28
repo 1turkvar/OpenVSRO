@@ -18,6 +18,7 @@
 #include "SR_GameServer/GameWorldExtern.h"         // CGObj::GetPlace
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameEventArg.h"
+#include "SR_GameServer/EventArg.h"
 
 // ---------------------------------------------------------------------------------------------
 // AI::CSquad

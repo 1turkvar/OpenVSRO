@@ -8,6 +8,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/ChunkAllocator.h"
+#include "ServerFramework/Trigger.h"            // ServerFramework::CClassTrigger
 #include <string>
 #include <list>
 #include <vector>

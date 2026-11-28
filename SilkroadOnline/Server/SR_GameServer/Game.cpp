@@ -85,6 +85,11 @@
 #include "SR_GameServer/WhisperManager.h"
 #include "SR_GameServer/GParamKeeper.h"          // g_mapParamDef
 #include "BSLib/DB/Database.h"
+#include "SR_GameServer/BattleArenaInfoFlag.h"
+#include "ServerCommon/GMLevelManager.h"
+#include "SR_GameServer/EventArg.h"
+#include "SR_GameServer/WorldLayerObjContainer.h"
+#include "SR_GameServer/OverlappedJobMgr.h"
 
 // The packets of the shard manager CGame::OnUnhandledMsg passes to free handlers: the relay to
 // the players' clients, the time and the notices of the shard, the GM answers and the events.
@@ -3019,18 +3024,18 @@ void GameMsg_3542_SiegeFortressIntroduction(CMsg* pMsg)
 // CScheduledCallbacker<CGame>
 
 // sub_41BE90
-CScheduledCallbacker::CScheduledCallbacker()
+CScheduledCallbackerG::CScheduledCallbackerG()
 {
 }
 
 // CScheduledCallbacker_CGame_K::dtor (0x41bee0)
-CScheduledCallbacker::~CScheduledCallbacker()
+CScheduledCallbackerG::~CScheduledCallbackerG()
 {
 }
 
 // sub_41BF50 (interval in esi): asserts on a zero interval and adds the job anyway. The DWORD
 // +0C of the job is left as it is on the stack.
-void CScheduledCallbacker::Register(DWORD dwInterval, CGame* pObject, GAME_TIMER_FN pfn)
+void CScheduledCallbackerG::Register(DWORD dwInterval, CGame* pObject, GAME_TIMER_FN pfn)
 {
     if (!dwInterval)
         BSAssertFail();
@@ -3044,7 +3049,7 @@ void CScheduledCallbacker::Register(DWORD dwInterval, CGame* pObject, GAME_TIMER
 }
 
 // sub_41E690: push_back of the vector.
-void CScheduledCallbacker::AddJob(const GAME_TIMER_JOB& job)
+void CScheduledCallbackerG::AddJob(const GAME_TIMER_JOB& job)
 {
     m_vecJob.push_back(job);
 }
@@ -3052,7 +3057,7 @@ void CScheduledCallbacker::AddJob(const GAME_TIMER_JOB& job)
 // CMainProcess_TickTimers (0x41BFA0, this in ebx; LINKGAP pass 3): nothing for 0 ms; else every
 // job (vector::at, 0x420740 throws out of range) adds the time and runs its member once its
 // interval is reached, keeping the remainder (the 8-byte member pointer adds its this offset).
-void CScheduledCallbacker::Tick(DWORD dwElapsedMs)
+void CScheduledCallbackerG::Tick(DWORD dwElapsedMs)
 {
     if (!dwElapsedMs)
         return;

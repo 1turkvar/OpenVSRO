@@ -148,7 +148,7 @@ public:
     virtual ~trade_item() {}                                                // 0
 
 public:
-    DWORD       m_dw04;         // +04
+    // +04: padding after the vfptr (8-byte aligned class: __int64 m_nDBID)
     BYTE        m_bySlot;       // +08
     BYTE        m_byDestSlot;   // +09 the slot in the receiver's inventory
     DWORD       m_dw0C;         // +0C

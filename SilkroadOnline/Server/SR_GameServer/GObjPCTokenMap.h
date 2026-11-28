@@ -8,6 +8,7 @@
 #include <vector>
 
 class CInstanceItem;
+#include "BSLib/ChunkAllocator.h"
 #include "EngineCommon/EngineMath.h"             // Vector3
 #include "ServerCommon/RefDataDrop.h"           // ITEM_OPTION_BLOCK
 

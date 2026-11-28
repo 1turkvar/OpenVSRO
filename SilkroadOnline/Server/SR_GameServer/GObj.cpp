@@ -41,6 +41,9 @@
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/WorldLayerObjContainer.h"
+#include "SR_GameServer/EventArg.h"             // CGameWorldMgr, CGameWorldLayer
+#include "SR_GameServer/SiegeFortressMgr.h"
+#include "Common/Framework/MassiveMsg.h"        // g_pBSNet
 
 // ---------------------------------------------------------------------------------------------
 // The lookups of the game world (CGame, g_pGame) and of the object factory

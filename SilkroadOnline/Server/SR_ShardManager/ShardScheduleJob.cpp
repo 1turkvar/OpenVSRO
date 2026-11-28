@@ -14,7 +14,6 @@
 #include "SR_ShardManager/ShardExtern.h"
 #include "SR_ShardManager/SiegeFortress.h"
 #include "SR_ShardManager/TrainingCamp.h"
-#include "SR_GameServer/TrainingCamp.h"
 
 // ---------------------------------------------------------------------------------------------
 // IShard_ScheduleJob

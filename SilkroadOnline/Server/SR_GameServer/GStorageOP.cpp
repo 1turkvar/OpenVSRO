@@ -18,6 +18,7 @@
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/Game.h"
+#include "SR_GameServer/GObj.h"
 
 // Provided by GS19 (GObj.cpp sub_485E50, object in esi): CGame::RemoveObject.
 

@@ -5,6 +5,7 @@
 
 #include "ServerCommon/RefRecords.h"            // RefSkill
 #include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/GObjChar.h"              // CGObjChar (GObjPC_RefField88)
 
 // The calls the formulas and the game world (CGame) make into the game objects and the data
 // they read. The classes belong to later parts; the free functions stand for their virtual slots

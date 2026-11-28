@@ -15,6 +15,7 @@
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GObjChar.h"
+#include "ServerFramework/ServerDataExtern.h"
 
 namespace
 {

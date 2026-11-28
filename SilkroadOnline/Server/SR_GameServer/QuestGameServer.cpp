@@ -37,6 +37,7 @@
 #include "SR_GameServer/GameAI.h"
 #include "ServerCommon/RefDataObj.h"
 #include "BSLib/DB/Database.h"
+#include "SR_GameServer/EventArg.h"
 
 // ---------------------------------------------------------------------------------------------
 // Defined elsewhere

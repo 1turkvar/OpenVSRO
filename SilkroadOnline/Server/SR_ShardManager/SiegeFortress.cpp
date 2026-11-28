@@ -14,7 +14,6 @@
 #include "SR_ShardManager/GuildSiegeAuthority.h"
 #include "SR_ShardManager/ShardSchedule.h"
 #include "SR_ShardManager/ShardExtern.h"
-#include "SR_GameServer/Guild.h"
 
 enum
 {

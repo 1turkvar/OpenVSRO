@@ -6,6 +6,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefDataObj.h"           // RefObjCommon (CInstanceObj::GetTypeID)
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GStorage.h"
 #include "SR_GameServer/GStorageOP.h"

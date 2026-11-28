@@ -129,6 +129,7 @@ public:
 
 public:
     BYTE                    m_bInUse;       // +04 the pool's in-use byte
+    BYTE                    m_ab05[3];      // +05 (BUILD: the key is at +08 in the original)
     WICKET_WORLD_KEY        m_Key;          // +08
     DWORD                   m_dw0C;         // +0C
     sGameWorldCreateParam   m_Param;        // +10 m_dw0 an object ID, m_b4 the kind (vf10),

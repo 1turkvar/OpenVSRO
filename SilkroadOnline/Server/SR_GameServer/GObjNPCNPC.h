@@ -244,7 +244,9 @@ C_ASSERT(FIELD_OFFSET(CGObjNPCNPC, m_pShop) == 0x1D1C);
 
 C_ASSERT(FIELD_OFFSET(CGObjNPCNPC, m_vecTalkMenu) == 0x1D24);
 
-C_ASSERT(sizeof(CGObjNPCNPC) == 0x1D34);
+// BUILD: 0x1D38 (was 0x1D34): the pool of the class allocates 0x1D38-byte items (0x4CAB66
+// mov edx, 1D38h / 0x4CABA7 push 1D38h); the class is 8-byte aligned (CGCharSkillBlock +1B0).
+C_ASSERT(sizeof(CGObjNPCNPC) == 0x1D38);
 
 // ---------------------------------------------------------------------------------------------
 // The shop of the NPC is a CGShopAppGroup (GPackageItem.h; made by CShopAppFactory::AddGroup,

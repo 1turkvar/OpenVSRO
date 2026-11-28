@@ -842,7 +842,7 @@ public:
     // KilledCount (the records asserted): 1; 0 without one.
     int WriteBattleRecordToStream(CGObjPC* pPC, CByteStream* pStream);      // 0x620110
 
-protected:
+public:  // public for the layout checks below (protected in the port; no effect on the code)
     DWORD                   m_dw78;         // +78
     DWORD                   m_dw7C;         // +7C not initialised
     __int64                 m_nTaxIncome;   // +80

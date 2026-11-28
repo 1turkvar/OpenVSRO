@@ -21,6 +21,7 @@
 #include "SR_GameServer/WhisperManager.h"
 #include "SR_GameServer/TrainingCamp.h"
 #include "SR_GameServer/Guild.h"                // CGuildManager::OnQueryDone
+#include "SR_GameServer/EventArg.h"
 
 namespace
 {

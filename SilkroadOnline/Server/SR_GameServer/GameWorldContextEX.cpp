@@ -38,6 +38,7 @@
 #include <vector>
 #include <strsafe.h>
 #include "BSLib/DB/Database.h"
+#include "SR_GameServer/EventArg.h"
 
 // ---------------------------------------------------------------------------------------------
 // The lookups of the game world (CGame, g_pGame) and of the object factory

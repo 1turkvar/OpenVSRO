@@ -82,7 +82,7 @@ namespace AI
 
 class __single_inheritance CTactics;
 
-class CSquad;
+class __single_inheritance CSquad;
 
 // ---------------------------------------------------------------------------------------------
 // A target of a tactics (20 bytes; +BC the current one, +D0 the one in reserve). sub_545550 is
@@ -468,7 +468,7 @@ C_ASSERT(FIELD_OFFSET(CTactics, m_pCurState) == 0x90);
 
 C_ASSERT(FIELD_OFFSET(CTactics, m_adwSquadData) == 0xBC);
 
-C_ASSERT(FIELD_OFFSET(CTactics, m_aTarget[1]) == 0xD0);
+C_ASSERT(FIELD_OFFSET(CTactics, m_aTarget) + sizeof(AI_TARGET) == 0xD0);  // m_aTarget[1]
 
 C_ASSERT(FIELD_OFFSET(CTactics, m_dwE4) == 0xE4);
 

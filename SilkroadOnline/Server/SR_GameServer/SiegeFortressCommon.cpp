@@ -57,6 +57,7 @@
 #include "NavMesh_new/RegionID.h"                // RegionID::GetOffsetXZ (sub_61F3C0)
 #include "SR_GameServer/BoxOffice.h"             // CWicket::EnterInstance (sub_6232C0)
 #include <stdio.h>                               // sprintf_s
+#include "BSLib/Util/DateTimeUtil.h"
 
 namespace
 {

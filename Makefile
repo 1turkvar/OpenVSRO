@@ -5,10 +5,11 @@
 #   nmake gameserver build SR_GameServer.exe (not in "servers" yet, see the SR_GameServer block)
 #   nmake clean
 
-# The inference rules are batch rules (::) and /MP compiles each batch on all cores.
+# The inference rules are batch rules (::) and /MP compiles each batch on all cores. /Z7 (debug
+# info in each .obj, no shared PDB): /MP with /Zi deadlocks on mspdbsrv; the code is the same.
 # _SECURE_SCL_THROWS=1: the originals' checked iterators throw out_of_range / invalid_argument
 # ("invalid vector<T> subscript") instead of calling _invalid_parameter.
-CFLAGS  = /nologo /c /MP /O2 /MT /EHsc /GS /W3 /Zi /DWIN32 /DNDEBUG /D_WINDOWS \
+CFLAGS  = /nologo /c /MP /O2 /MT /EHsc /GS /W3 /Z7 /DWIN32 /DNDEBUG /D_WINDOWS \
           /D_WIN32_WINNT=0x0500 /DWIN32_LEAN_AND_MEAN /D_SECURE_SCL_THROWS=1 \
           /IJMX_Library /IJMX_ServerFramework /IJMX_CommonServers /I.
 LIBFLAGS = /nologo
@@ -559,8 +560,8 @@ $(BIN)\SR_ShardManager.exe: $(BIN) $(SHARD_LIBS) $(OBJ)\SR_ShardManager $(OBJ)\S
 	    /out:$@ $(OBJ)\SR_ShardManager\WinMain.obj $(SHARD_EXE_OBJS) $(SHARD_LIBS) $(SHARD_SYSLIBS)
 
 # SR_GameServer (SilkroadOnline\Server\SR_GameServer, the August 2011 game server), built by
-# "nmake gameserver" (not part of "servers" yet: the Lua 5.1 objects are pending, see the TODO
-# below; WinMain (0x401110) is in GameServer.cpp, the first object). Every source - the
+# "nmake gameserver" (not part of "servers" yet; the Lua 5.1.4 objects are GS_LUA_OBJS below;
+# WinMain (0x401110) is in GameServer.cpp, the first object). Every source - the
 # shared libraries, ServerCommon, the game server and its quest scripts - is compiled directly
 # into the exe with GS_DEFS (no .lib; work\plan\README.md decision 4), into
 # build\obj\gs\<source folder>. GS_OBJS is the link order of the original (the address order
@@ -1031,32 +1032,48 @@ GS_OBJS = $(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameServer.obj \
 	$(GS_OBJ)\JMX_Library\NavMesh_new\RTNavMesh.obj \
 	$(GS_OBJ)\JMX_Library\NavMesh_new\RTNavEdge.obj
 
-# TODO (Lua source decision pending with the user): the Lua 5.1 objects of the original
-# (work\plan\files.tsv 0x9C1500 .. 0x9DC3BA, after RTNavEdge.obj, the last objs before the CRT),
-# in link order. ThirdParty\lua-5.1 is not in the repository; once the source is decided, set
-# GS_LUA_OBJS to this list and enable the inference rule below.
-#GS_LUA_OBJS = $(GS_OBJ)\ThirdParty\lua-5.1\src\lauxlib.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\lbaselib.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\lstrlib.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\ltablib.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\ldebug.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\ldblib.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\liolib.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\loslib.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\loadlib.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\ltable.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\llex.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\lmem.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\ldo.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\lparser.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\lundump.obj \
-#	$(GS_OBJ)\ThirdParty\lua-5.1\src\lcode.obj
-#
-#{ThirdParty\lua-5.1\src}.c{$(GS_OBJ)\ThirdParty\lua-5.1\src}.obj::
-#	cl @<<
-#$(CFLAGS) $(GS_DEFS) /Fo$(GS_OBJ)\ThirdParty\lua-5.1\src\ /Fd$(GS_OBJ)\ThirdParty\lua-5.1\src\ $<
-#<<
-GS_LUA_OBJS =
+# Lua 5.1.4 (ThirdParty\lua-5.1\src, the official source; the exe carries "Lua 5.1.4"), the
+# library code of the original (0x9C1500 .. 0x9DC3BA, after RTNavEdge.obj, the last objs
+# before the CRT). Every library file is linked (the binary has the strings of all standard
+# libraries, math, io, os, debug and package included); lua.c, luac.c and print.c are not.
+# luaconf.h is unchanged: double numbers, LUA_IDSIZE 60, LUAI_MAXCCALLS 200, LUAL_BUFFERSIZE
+# BUFSIZ all match the binary (work\BUILD_log.txt). Order: the files of work\plan\files.tsv in
+# their address order (linit after lauxlib: luaL_openlibs is 0x9C26E0), then the core files
+# whose place in the original is not known.
+GS_LUA_OBJS = $(GS_OBJ)\ThirdParty\lua-5.1\src\lauxlib.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\linit.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lbaselib.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lstrlib.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\ltablib.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\ldebug.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\ldblib.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\liolib.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\loslib.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\loadlib.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\ltable.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\llex.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lmem.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\ldo.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lparser.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lundump.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lcode.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lapi.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\ldump.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lfunc.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lgc.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lmathlib.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lobject.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lopcodes.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lstate.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lstring.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\ltm.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lvm.obj \
+	$(GS_OBJ)\ThirdParty\lua-5.1\src\lzio.obj
+
+{ThirdParty\lua-5.1\src}.c{$(GS_OBJ)\ThirdParty\lua-5.1\src}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) /Fo$(GS_OBJ)\ThirdParty\lua-5.1\src\ /Fd$(GS_OBJ)\ThirdParty\lua-5.1\src\ $<
+<<
 
 GS_EXE_OBJS = $(GS_OBJS) $(GS_LUA_OBJS)
 # The DLLs of the original's import table: ADVAPI32 GDI32 iphlpapi KERNEL32 ODBC32 ole32 SHELL32
@@ -1082,7 +1099,8 @@ $(GS_OBJ)\JMX_Library\BSLib\NewSchedule \
 $(GS_OBJ)\JMX_Library\BSNet\security \
 $(GS_OBJ)\JMX_Library\BSLib\file \
 $(GS_OBJ)\JMX_Library\EngineCommon \
-$(GS_OBJ)\JMX_Library\GFXFileManager:
+$(GS_OBJ)\JMX_Library\GFXFileManager \
+$(GS_OBJ)\ThirdParty\lua-5.1\src:
 	@if not exist $@ mkdir $@
 
 {SilkroadOnline\Server\SR_GameServer}.cpp{$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer}.obj::
@@ -1197,6 +1215,7 @@ $(BIN)\SR_GameServer.exe: $(BIN) $(GS_OBJ)\SilkroadOnline\Server\SR_GameServer \
                           $(GS_OBJ)\JMX_Library\BSLib\file \
                           $(GS_OBJ)\JMX_Library\EngineCommon \
                           $(GS_OBJ)\JMX_Library\GFXFileManager \
+                          $(GS_OBJ)\ThirdParty\lua-5.1\src \
                           $(GS_EXE_OBJS)
 	link @<<
 /nologo /DEBUG /SUBSYSTEM:WINDOWS /out:$@ $(GS_EXE_OBJS) $(GS_SYSLIBS)

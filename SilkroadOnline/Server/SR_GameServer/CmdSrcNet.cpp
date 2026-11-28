@@ -4,6 +4,7 @@
 #include "BSNet/Msg.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GObjChar.h"
+#include "ServerCommon/GMLevelManager.h"
 
 extern IBSNet* g_pBSNet;
 

@@ -1,4 +1,5 @@
 #pragma once
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 
 
 // AQ_GDBSelector (vftable 0xAE3AD8, 0x38 bytes): the silk of a player read from the billing

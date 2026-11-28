@@ -13,6 +13,7 @@
 #include "NavMesh_new/RegionManagerBody.h"
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/Game.h"
+#include "SR_GameServer/AISquad.h"
 
 // AISquad.cpp: AI::CSquad, the monsters that attack one target from the 8 places around it
 // (0x55DB40 .. 0x55E3B0), and the place helpers of the squads.

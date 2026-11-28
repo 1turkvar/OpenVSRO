@@ -611,13 +611,16 @@ int CInstanceItem::GetRentType() const
     return 0;
 }
 
-// sub_845BA0
+#ifdef SR_GAMESERVER
+// sub_845BA0 (game server only: CInstanceRentItemInfo::CheckPeriod is in SR_GameServer\GItem.cpp;
+// SR_ShardManager's copy of this file has no rent period check)
 int CInstanceItem::CheckRentPeriod() const
 {
     if (m_pRentItemInfo)
         return m_pRentItemInfo->CheckPeriod();
     return 1;
 }
+#endif
 
 // sub_845BC0
 TIMESTAMP_STRUCT* CInstanceItem::GetRentPeriod(TIMESTAMP_STRUCT* pBegin,
@@ -692,7 +695,8 @@ int CInstanceItem::GetRentPacking(short* pnState, int* pnTime) const
 // include server headers): the local time of pTime into the timestamp, fraction 0.
 void OpenMarket_ToTimestamp(TIMESTAMP_STRUCT* pStamp, CDateTime* pTime);
 
-// sub_845D00
+#ifdef SR_GAMESERVER
+// sub_845D00 (game server only, like SetFromRentItem below)
 BYTE CInstanceItem::CreateRentInfo(CDBTable* pTable, const RefRentItem* pRent)
 {
     if (!pTable || !pRent)
@@ -708,7 +712,7 @@ BYTE CInstanceItem::CreateRentInfo(CDBTable* pTable, const RefRentItem* pRent)
     return 1;
 }
 
-// sub_85FB80
+// sub_85FB80 (game server only: OpenMarket_ToTimestamp is in SR_GameServer\OpenMarketAgent.cpp)
 void CInstanceRentItemInfo::SetFromRentItem(const RefRentItem* pRent)
 {
     DBRecord_SetColumn(this, s_TableInfo, nRentType, (int)pRent->dwFlags, 2);
@@ -728,6 +732,7 @@ void CInstanceRentItemInfo::SetFromRentItem(const RefRentItem* pRent)
         DBRecord_SetColumn(this, s_TableInfo, nCanRecharge, (short)pRent->b05, 2);
     }
 }
+#endif
 
 // sub_845D80
 BYTE CInstanceItem::CreatePackedRentInfo(CDBTable* pTable, const RefRentItem* pRent)

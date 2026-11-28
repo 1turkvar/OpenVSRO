@@ -53,7 +53,7 @@ public:
     }
 
 public:
-    std::vector<SCHEDULE, BSAlloc<SCHEDULE>::Type> m_vecSchedules;  // +4
+    std::vector<SCHEDULE, typename BSAlloc<SCHEDULE>::Type> m_vecSchedules;  // +4
 };
 
 // One periodic job: dwPeriod in milliseconds, dwParam passed to the job.

@@ -35,6 +35,7 @@
 #include "SR_GameServer/GameWorld.h"           // CGameWorld::GetLayer
 #include "SR_GameServer/GObjChar.h"            // DBTable_ReleaseRecord
 #include "SR_GameServer/CmdSrcNet.h"            // CCmdSource
+#include "SR_GameServer/GameWorldExtern.h"
 
 // RocTopManager.cpp: the Roc top manager (CManager_D6A9F8, TJ_PenaltyKeeper.h) and the opening of
 // the Roc top world (chunk 81). The .obj 0x649DA0 .. 0x64B120 (files.tsv, cleanup pass); the file

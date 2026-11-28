@@ -24,6 +24,7 @@
 
 #include "SR_GameServer/GObjSiegeObject.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include "SR_GameServer/EventArg.h"
 
 // The SQL statement buffer of slot 408 (StringCchPrintfA_wrap, 0xC00 characters).
 static const int SIEGE_STRUCT_SQL_SIZE = 0xC00;

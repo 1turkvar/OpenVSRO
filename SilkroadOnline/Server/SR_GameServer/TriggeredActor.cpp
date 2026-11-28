@@ -50,6 +50,7 @@
 #include "SR_GameServer/CmdSrcNet.h"            // CCmdSource
 #include "SR_GameServer/GObjMoverByCmd.h"       // GOBJ_MOVE_INFO, MoveInfo_Write
 #include "NavMesh_new/RegionID.h"               // RegionID::GetOffsetXZ
+#include <strsafe.h>
 
 // EventHandlers.cpp: the leaf functions of the game event handlers (GS88): the handler object
 // CEVENTHandler (GObjMob.h) and the handler table CEventHandlers (GObj.h). The rest of both

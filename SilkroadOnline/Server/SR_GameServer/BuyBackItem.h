@@ -34,28 +34,4 @@ C_ASSERT(FIELD_OFFSET(CBuyBackItem, m_nValue) == 0xE0);
 
 C_ASSERT(sizeof(CBuyBackItem) == 0xE8);
 
-// The base of the observers (vftable 0xAE0BE0; CGObjRelation derives from it).
-class CObserver
-{
-public:
-    // Inlined in CGObjRelation::ctor (0x432ca0).
-    CObserver()
-    {
-        m_pOwner = NULL;
-        m_pPublisher = NULL;
-    }
-    // CObserver::scalar_deleting_dtor (0x432940): stores the vtable only (no detach).
-    virtual ~CObserver() {}                                                 // 0
-    // CObserver::vf01 (0x429F50): leaves the publisher it observes; the argument is not used.
-    virtual void Detach(DWORD dwArg);                                       // 1
-    // Slot 2 (pure): the publisher's character notifies the observer.
-    virtual void OnNotify(CGObjChar* pSource, DWORD dwFlags) = 0;           // 2
-
-public:
-    CGObjChar*      m_pOwner;       // +04 the character the observer belongs to
-    CPublisher*     m_pPublisher;   // +08
-};
-
-C_ASSERT(FIELD_OFFSET(CObserver, m_pOwner) == 0x04);
-
-C_ASSERT(FIELD_OFFSET(CObserver, m_pPublisher) == 0x08);
+// CObserver (the base of the observers, vftable 0xAE0BE0): GObjRelationMgr.h.

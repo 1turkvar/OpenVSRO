@@ -477,17 +477,17 @@ void CGObjChar::SendStateChange(int nKind, BYTE byValue)
     if (nKind == 4 && byValue == 1)
     {
         byKind = 4;
-        pMsg->WriteBytes(4, &m_dwGameID);
-        pMsg->WriteBytes(1, &byKind);
-        pMsg->WriteBytes(1, &byValue);
-        pMsg->WriteBytes(1, &m_pLifeState[5]);
+        pMsg->WriteBytes(&m_dwGameID, 4);
+        pMsg->WriteBytes(&byKind, 1);
+        pMsg->WriteBytes(&byValue, 1);
+        pMsg->WriteBytes(&m_pLifeState[5], 1);
     }
     else
     {
         byKind = (BYTE)nKind;
-        pMsg->WriteBytes(4, &m_dwGameID);
-        pMsg->WriteBytes(1, &byKind);
-        pMsg->WriteBytes(1, &byValue);
+        pMsg->WriteBytes(&m_dwGameID, 4);
+        pMsg->WriteBytes(&byKind, 1);
+        pMsg->WriteBytes(&byValue, 1);
     }
     SendToRegion(this, pMsg);
 }
@@ -537,8 +537,8 @@ BYTE CGObjChar::SendVitalChange()
             return byChanged;
     }
     CMsg* pMsg = GameMsg_Alloc(0x3057);
-    pMsg->WriteBytes(4, &m_dwGameID);
-    pMsg->WriteBytes(2, &m_wDirty);
+    pMsg->WriteBytes(&m_dwGameID, 4);
+    pMsg->WriteBytes(&m_wDirty, 2);
     WriteVitalInfo(byMode, pMsg);
     SendToRegion(this, pMsg);
     return byChanged;
@@ -636,8 +636,8 @@ void CGObjChar::OnRelationNotify(CGObjChar* pChar, DWORD dwFlags)
         CMsg* pMsg = AllocMsgForPeer(0x3057);
         DWORD dwGameID = pChar->m_dwGameID;
         DWORD dwDirty = pChar->m_wDirty;
-        pMsg->WriteBytes(4, &dwGameID);
-        pMsg->WriteBytes(2, &dwDirty);
+        pMsg->WriteBytes(&dwGameID, 4);
+        pMsg->WriteBytes(&dwDirty, 2);
         pChar->WriteVitalInfo(7, pMsg);
         SendMsgToPeer(pMsg);
     }
@@ -932,7 +932,7 @@ void CGObjChar::StopMove(float fAngle, int nArg2)
     if (nArg2 && (!IsPC() || !IsRiding()))
     {
         CMsg* pMsg = GameMsg_Alloc(0xB023);
-        pMsg->WriteBytes(4, &m_dwGameID);
+        pMsg->WriteBytes(&m_dwGameID, 4);
         WritePosition(pMsg);
         SendToRegion(this, pMsg);
     }
@@ -985,9 +985,9 @@ void CGObjChar::UpdateSpeed()
     if (!bRiding)
     {
         CMsg* pMsg = GameMsg_Alloc(0x30D0);
-        pMsg->WriteBytes(4, &m_dwGameID);
-        pMsg->WriteBytes(4, &m_fWalkSpeed);
-        pMsg->WriteBytes(4, &m_fRunSpeed);
+        pMsg->WriteBytes(&m_dwGameID, 4);
+        pMsg->WriteBytes(&m_fWalkSpeed, 4);
+        pMsg->WriteBytes(&m_fRunSpeed, 4);
         SendToRegion(this, pMsg);
     }
 }
@@ -996,8 +996,8 @@ void CGObjChar::SendParam140()
 {
     CMsg* pMsg = GameMsg_Alloc(0x3200);
     float fValue = GetParam(140);
-    pMsg->WriteBytes(4, &m_dwGameID);
-    pMsg->WriteBytes(4, &fValue);
+    pMsg->WriteBytes(&m_dwGameID, 4);
+    pMsg->WriteBytes(&fValue, 4);
     SendToRegion(this, pMsg);
 }
 
@@ -1098,8 +1098,8 @@ void CGObjChar::SendHwanLevel(BYTE byLevel)
     if (!m_pCmdSource)
         return;
     CMsg* pMsg = GameMsg_Alloc(0x30DF);
-    pMsg->WriteBytes(4, &m_dwGameID);
-    pMsg->WriteBytes(1, &byLevel);
+    pMsg->WriteBytes(&m_dwGameID, 4);
+    pMsg->WriteBytes(&byLevel, 1);
     SendToRegion(this, pMsg);
 }
 
@@ -1515,28 +1515,28 @@ void CGObjChar::WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg)
     }
     WriteVitalInfo(1, pMsg);
     BYTE byCount = (BYTE)m_setInteractionPerGObj.size();
-    pMsg->WriteBytes(1, &byCount);
+    pMsg->WriteBytes(&byCount, 1);
     for (std::set<BYTE>::iterator it = m_setInteractionPerGObj.begin();
          it != m_setInteractionPerGObj.end(); ++it)
     {
-        pMsg->WriteBytes(1, &*it);
+        pMsg->WriteBytes(&*it, 1);
     }
     WORD wValue = 0;
     if (CGObjNPC::Sub4C95C0(this, &wValue))
-        pMsg->WriteBytes(2, &wValue);
+        pMsg->WriteBytes(&wValue, 2);
     if (IsNPCNPC())
     {
         if (!g_pFlagWorldManager)
             BSAssertFail();
         BYTE byFlag = g_pFlagWorldManager->GetKisaengFlag(this, pPC);
-        pMsg->WriteBytes(1, &byFlag);
+        pMsg->WriteBytes(&byFlag, 1);
     }
     if (IsNPCNPC() && strstr(GetCodeName(), "NPC_BATTLE_ARENA_MANAGER"))
     {
         if (!g_pBattleArenaManager)
             BSAssertFail();
         DWORD dwValue = g_pBattleArenaManager->GetNPCFlags(pPC, this);
-        pMsg->WriteBytes(2, &dwValue);
+        pMsg->WriteBytes(&dwValue, 2);
     }
 }
 
@@ -2173,6 +2173,9 @@ BOOL CGObjChar::CanPickItem(DWORD dwItemID, WORD* pwResult, float fRange, CGObj*
         return FALSE;
     }
     DWORD dwOwnerParty = static_cast<CGObjPC*>(pPickOwner)->GetPartyID();
+    // BUILD: the condition was lost in restructure R4a (375c825); restored from a228d6d.
+    if (static_cast<CGObjPC*>(pPicker)->GetPartyID() != dwOwnerParty ||
+        !(static_cast<CGObjPC*>(pPicker)->GetPartyFlags() & 2))
     {
         *pwResult = 0x1812;
         return FALSE;

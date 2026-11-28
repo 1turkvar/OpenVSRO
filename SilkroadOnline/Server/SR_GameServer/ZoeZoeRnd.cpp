@@ -72,6 +72,8 @@
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "NavMesh_new/RegionID.h"
 #include "BSLib/DB/Database.h"
+#include "SR_GameServer/EventArg.h"
+#include "SR_GameServer/AISquad.h"
 
 // GCharSkillBlock.cpp: the leaf functions of the skill block of a character (GCharSkillBlock.h
 // lists the members they use).

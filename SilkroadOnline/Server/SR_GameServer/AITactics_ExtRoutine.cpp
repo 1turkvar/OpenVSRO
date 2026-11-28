@@ -35,6 +35,7 @@
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameEventArg.h"
 #include "SR_GameServer/Region.h"
+#include "SR_GameServer/AISquad.h"
 
 // AITacticsExtRoutine.cpp (the original AITactics_ExtRoutine.cpp): the actions of AI::CTactics
 // (the member pointers +E8 that SetupActions and slots 18 .. 21 choose) and the slots that

@@ -25,6 +25,8 @@ class CGObjPC;
 
 class CTrainingCampManager;
 
+class AQ_TrainingCampQuery;
+
 // The failure answers of sub_5E0FA0 (job in eax / edi, error pushed / in ebx), Transaction.h:
 //   sub_5E1110 WaitResponse_SendError<0xB471>, sub_5E10B0 WaitResponse_SendErrorByParam2<0xB474,
 //   0xB473>, sub_5E10E0 <0xB475, 0xB476>, sub_5E12A0 <0xB477>, sub_5E12D0 <0xB47A>, sub_5E1300

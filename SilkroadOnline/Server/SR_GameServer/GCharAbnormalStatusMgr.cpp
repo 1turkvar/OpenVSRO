@@ -901,7 +901,7 @@ void CGCharAbnormalStatusMgr::SendUpdate()
     if (!pOwner->IsPC())
         return;
     CMsg* pMsg = pOwner->AllocMsgForPeer(0x30D2);
-    pMsg->WriteBytes(4, &m_dwMask);
+    pMsg->WriteBytes(&m_dwMask, 4);
     if (m_dwMask)
     {
         for (int i = 0; i < STATUS_COUNT; ++i)
@@ -912,18 +912,18 @@ void CGCharAbnormalStatusMgr::SendUpdate()
             DWORD dwDuration = (DWORD)(__int64)((double)pStatus->dwDuration / 100.0);
             DWORD dwElapsed = (WORD)(int)((double)(DWORD)(GetTickCount() - pStatus->dwStartTick)
                                           / 100.0);
-            pMsg->WriteBytes(4, &dwDuration);
-            pMsg->WriteBytes(2, &dwElapsed);
+            pMsg->WriteBytes(&dwDuration, 4);
+            pMsg->WriteBytes(&dwElapsed, 2);
             if (pStatus->dwMask & m_dwMask)
             {
                 if (pStatus->byKind == 2)
                 {
                     DWORD dwLevel = pStatus->byLevel;
-                    pMsg->WriteBytes(2, &dwLevel);
+                    pMsg->WriteBytes(&dwLevel, 2);
                 }
                 else
                 {
-                    pMsg->WriteBytes(2, &pStatus->wLevel2);
+                    pMsg->WriteBytes(&pStatus->wLevel2, 2);
                 }
             }
             else

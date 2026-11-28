@@ -14,6 +14,7 @@
 #include "SR_GameServer/GObjIDAllocator.h"
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameSingleton.h"
+#include "SR_GameServer/WorldLayerObjContainer.h"   // CMap (CGame +0x4C)
 #include <string.h>
 #include <hash_set>
 #include <set>
@@ -35,11 +36,11 @@ struct GAME_TIMER_JOB
     GAME_TIMER_FN   pfn;            // +10 (8 bytes: CGame has two bases)
 };
 
-class CScheduledCallbacker
+class CScheduledCallbackerG
 {
 public:
-    CScheduledCallbacker();                     // sub_41BE90
-    virtual ~CScheduledCallbacker();            // 0 CScheduledCallbacker_CGame_K::dtor
+    CScheduledCallbackerG();                     // sub_41BE90
+    virtual ~CScheduledCallbackerG();            // 0 CScheduledCallbacker_CGame_K::dtor
     // sub_41BF50 (interval in esi): a job of the object (asserts without one).
     void Register(DWORD dwInterval, CGame* pObject, GAME_TIMER_FN pfn);
     // sub_41E690 (the vector +4 in eax): appends the job.
@@ -50,7 +51,7 @@ public:
     std::vector<GAME_TIMER_JOB> m_vecJob;       // +04
 };
 
-C_ASSERT(sizeof(CScheduledCallbacker) == 0x14);
+C_ASSERT(sizeof(CScheduledCallbackerG) == 0x14);
 
 // A gate of an instance world (0x68 bytes): its place and the description of the teleport.
 struct GAME_GATE
@@ -221,7 +222,7 @@ public:
     COverlappedJobMgr       m_OverlappedJobMgr; // +00E4
     CGObjChar*              m_pTownGuard;       // +0114
     CStringCheck            m_NameFilter;       // +0118
-    CScheduledCallbacker    m_Timer;            // +2200
+    CScheduledCallbackerG    m_Timer;            // +2200
     std::vector<DWORD>      m_vecGameServer;    // +2214 the game servers that are up
     std::vector<CGObjPC*>   m_vecPC;            // +2224
     GameItemMap             m_mapItem;          // +2234
@@ -304,13 +305,4 @@ extern std::map<WORD, int> g_mapShardGameServerIndex;
 // opcode, the rest} to the shard manager.
 void GameMsg_SendBC00(CMsg* pMsg, WORD wOpcode);
 
-// CEventArg: the base of the arguments the game passes to the event handlers of its objects
-// (CGame::RemoveObject builds one on the stack). Only the vtable is set by the constructor
-// (sub_411260, inlined in many callers) and the destructor (scalar deleting 0x411270); the
-// members of the argument classes are of the event part.
-class CEventArg
-{
-public:
-    CEventArg() {}                              // sub_411260
-    virtual ~CEventArg() {}                     // 0 (0x411270)
-};
+// CEventArg (the base of the event arguments, sub_411260): EventHandlers.h.

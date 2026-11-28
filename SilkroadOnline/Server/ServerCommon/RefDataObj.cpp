@@ -1263,16 +1263,14 @@ int CRefInstanceGenerator::BuildUnique(RefTableEntry* pTable)
 
 int CRefInstanceGenerator::BuildRefSkillMastery(RefTableEntry* pTable, unsigned int)
 {
-    CReferenceData* pData = this;
-    return &CRefInstanceGenerator::BuildUnique<CRefSkillMastery, RefSkillMasteryData,
-        CReferenceData::RefSkillMasteryMap, &CReferenceData::m_mapSkillMastery>(pData, pTable);
+    return BuildUnique<CRefSkillMastery, RefSkillMasteryData,
+        CReferenceData::RefSkillMasteryMap, &CReferenceData::m_mapSkillMastery>(pTable);
 }
 
 int CRefInstanceGenerator::BuildRefSkill(RefTableEntry* pTable, unsigned int)
 {
-    CReferenceData* pData = this;
-    &CRefInstanceGenerator::BuildUnique<CRefSkill, RefSkill, CReferenceData::RefSkillMap,
-        &CReferenceData::m_mapSkill>(pData, pTable);
+    BuildUnique<CRefSkill, RefSkill, CReferenceData::RefSkillMap,
+        &CReferenceData::m_mapSkill>(pTable);
     BuildRefSkillByCodename();
     return 1;
 }

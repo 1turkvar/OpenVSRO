@@ -6,6 +6,7 @@
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GObjPC.h"                // CGObjPC::OnAsyncQueryResult
+#include "ServerFramework/ServerDataExtern.h"
 
 AQ_JOB_POOL(AQ_GDBSelector);
 

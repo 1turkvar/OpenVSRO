@@ -22,10 +22,27 @@ class CMsg;
 // The pooled quick slot (15 bytes, RTTI _QuickSlotData). The member pointer of the pool's init
 // function has the multiple-inheritance size (8 bytes): every member of the pool after it is
 // 4 bytes further than in the other pools (items per block +0x0C, name +0x44 of 0xCC3F00).
-struct __multiple_inheritance _QuickSlotData;
-
+// The RTTI has one base, _QuickSlot (class hierarchy descriptor 0xB52D88, base class
+// descriptor 0xB52DA4: mdisp 4), a struct without virtual functions under the vfptr. With that
+// one base VC2005 /vmb still picks the 4-byte representation, and a __multiple_inheritance
+// declaration is rejected (C2292). BUILD: the pool fields are a second base
+// (_QuickSlotPoolState) so that the best case is multiple_inheritance (8 bytes) with the same
+// layout; only the RTTI differs from the original (work\BUILD_log.txt).
 #pragma pack(push, 1)
-struct _QuickSlotData
+struct _QuickSlot
+{
+    BYTE                    m_bySlotSeq;    // +04 SlotSeq of the record
+    BYTE                    m_bySlotType;   // +05
+    DWORD                   m_dwData;       // +06
+};
+
+struct _QuickSlotPoolState
+{
+    BYTE                    m_bInUse;       // +0A
+    CInstanceClientConfig*  m_pRecord;      // +0B
+};
+
+struct _QuickSlotData : public _QuickSlot, public _QuickSlotPoolState
 {
     // Inlined in CChunkAllocatorST::AllocItemBlock (0x408e70): m_bInUse is not set.
     _QuickSlotData()
@@ -48,11 +65,8 @@ struct _QuickSlotData
         m_pRecord = NULL;
     }
 
-    BYTE                    m_bySlotSeq;    // +04 SlotSeq of the record
-    BYTE                    m_bySlotType;   // +05
-    DWORD                   m_dwData;       // +06
-    BYTE                    m_bInUse;       // +0A
-    CInstanceClientConfig*  m_pRecord;      // +0B
+    // +04 .. +09 _QuickSlot: m_bySlotSeq, m_bySlotType, m_dwData
+    // +0A .. +0E _QuickSlotPoolState: m_bInUse, m_pRecord
 
     // 0xCC3F00 (dynamic initializer 0x408640, atexit 0x408710).
     static CChunkAllocatorST<_QuickSlotData> s_Pool;

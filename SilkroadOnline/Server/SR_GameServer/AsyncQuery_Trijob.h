@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 
 
 class CGObjPC;

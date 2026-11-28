@@ -751,21 +751,19 @@ int CRefInstanceGenerator::InsertUnique(T* pRow, typename TMap::key_type key)
 template <class TRec, class T, class TMap, TMap CReferenceData::*pMap>
 int CRefInstanceGenerator::AddRowUnique(CDBRecord* pRecord)
 {
-    CReferenceData* pData = this;
     T* pRow = new T;
     typename TMap::key_type key = RefRec_Read(*static_cast<TRec*>(pRecord), *pRow);
-    return &CRefInstanceGenerator::InsertUnique<T, TMap, pMap>(pData, pRow, key);
+    return InsertUnique<T, TMap, pMap>(pRow, key);
 }
 
 // For a stream table.
 template <class T, class TMap, TMap CReferenceData::*pMap>
 int CRefInstanceGenerator::AddRowUniqueStream(CDBRecord* pRecord)
 {
-    CReferenceData* pData = this;
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     T* pRow = new T;
     typename TMap::key_type key = row.Read(*pRow);
-    return &CRefInstanceGenerator::InsertUnique<T, TMap, pMap>(pData, pRow, key);
+    return InsertUnique<T, TMap, pMap>(pRow, key);
 }
 
 // CRefInstanceGenerator::LoadServerEvent (0x4a69a0): rows in service that have not ended; a
@@ -902,8 +900,8 @@ int CRefInstanceGenerator::LoadQuestReward(CDBRecord* pRecord)
 int CRefInstanceGenerator::BuildGameWorld(RefTableEntry* pTable, unsigned int nSlot)
 {
     CReferenceData* pData = this;
-    int nResult = &CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::AddRowUnique<CRefGameWorld, RefGameWorld,
-        CReferenceData::RefGameWorldMap, &CReferenceData::m_mapGameWorld> >(pData, pTable, nSlot);
+    int nResult = BuildLoaded<&CRefInstanceGenerator::AddRowUnique<CRefGameWorld, RefGameWorld,
+        CReferenceData::RefGameWorldMap, &CReferenceData::m_mapGameWorld> >(pTable, nSlot);
     if (nResult == 1)
     {
         for (CReferenceData::RefGameWorldMap::iterator it = pData->m_mapGameWorld.begin();

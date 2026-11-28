@@ -201,7 +201,7 @@ public:
     void BroadcastToParticipants(CMsg* pMsg);
 
 public:
-    DWORD           m_dw04;         // +004
+    // +004: padding after the vfptr (8-byte aligned class)
     DWORD           m_dwOwnerID;    // +008 the object ID of the owner
     CGObjPC*        m_pOwner;       // +00C
     FMARKET_INFO    m_Info;         // +010

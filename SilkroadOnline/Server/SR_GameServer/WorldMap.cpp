@@ -29,6 +29,7 @@
 #include "SR_GameServer/GameEventArg.h"
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/EventArg.h"
 
 // ---------------------------------------------------------------------------------------------
 // CWorldMap

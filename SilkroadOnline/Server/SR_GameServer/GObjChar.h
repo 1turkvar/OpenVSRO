@@ -45,6 +45,12 @@ struct sTargetHitResult;
 // The pointers to members of CGObjChar (scheduler callbacks) are 8 bytes (two bases).
 class __multiple_inheritance CGObjChar;
 
+class CMsg;
+
+// The message handlers of a character, indexed by the low 11 bits of the opcode (0xCCF110, 8-byte
+// member pointers; zero in the image, filled at run time by code outside the dumps).
+typedef int (CGObjChar::*PFN_CHAR_MSG_HANDLER)(CMsg* pMsg);
+
 // The characters are linked in CClassLink<CGObjChar> (0xC825F0 .. 0xC82604); its Unlink
 // (sub_4AB4B0) asserts a list without a head.
 template <>

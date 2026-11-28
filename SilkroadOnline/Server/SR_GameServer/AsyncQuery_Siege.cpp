@@ -17,6 +17,7 @@
 #include <strsafe.h>
 #include "SR_GameServer/GObjSiegeObject.h"
 #include "SR_GameServer/GObjSiegeStruct.h"
+#include "SR_GameServer/SiegeFortressMgr.h"
 
 AQ_JOB_POOL(AQ_Siege);
 

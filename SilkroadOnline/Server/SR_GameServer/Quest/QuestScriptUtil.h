@@ -1161,8 +1161,8 @@ inline int CatchRaiseOnce(CBasicQuest* pQuest, DWORD dwPlayer, DWORD dwItem, con
         return 0;
     }
     // The places with the members the binary zeroes (w0A is a stack value there; 0 here).
-    GOBJ_PLACE placePlayer = { 0 };
-    GOBJ_PLACE placeTarget = { 0 };
+    GOBJ_PLACE placePlayer; memset(&placePlayer, 0, sizeof(placePlayer));  // BUILD: not an aggregate (base NavPlace)
+    GOBJ_PLACE placeTarget; memset(&placeTarget, 0, sizeof(placeTarget));  // BUILD: not an aggregate (base NavPlace)
     pQuest->GetObjPlace(pPlayer, &placePlayer);
     pQuest->GetObjPlace(pTarget, &placeTarget);
     if (!g_pEventGameServer->IsInRange(&placePlayer, &placeTarget, 300))
@@ -1184,7 +1184,7 @@ inline int CatchRaiseOnce(CBasicQuest* pQuest, DWORD dwPlayer, DWORD dwItem, con
     BYTE byResult;
     if (bHit)
     {
-        GOBJ_PLACE place = { 0 };
+        GOBJ_PLACE place; memset(&place, 0, sizeof(place));  // BUILD: not an aggregate (base NavPlace)
         DWORD dwAngle = 0;
         byResult = 1;
         IGObj* pTrapped = (IGObj*)(DWORD_PTR)pPlayer->GetCurSelectedObj();

@@ -2,7 +2,6 @@
 
 #include "BSNet/NetEngine.h"
 #include "SR_ShardManager/Guild.h"
-#include "SR_GameServer/Vote.h"
 
 CVoteManager* g_pVoteManager = NULL;
 

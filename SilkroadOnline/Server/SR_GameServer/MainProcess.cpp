@@ -1,4 +1,6 @@
 #include "SR_GameServer/MainProcess.h"
+#include "SR_GameServer/EventArg.h"             // CGameWorldMgr
+#include "SR_GameServer/SiegeFortressMgr.h"
 
 #include <stdlib.h>
 #include <time.h>
@@ -18,6 +20,7 @@
 #include "SR_GameServer/OpenMarketAgent.h"
 #include "SR_GameServer/OpenMarketMgr.h"
 #include "SR_GameServer/WorldLayerObjContainer.h"
+#include "SR_GameServer/Game.h"
 
 using namespace ServerFramework;
 
@@ -64,7 +67,7 @@ BOOL CMainProcess::InitGame()
 {
     if (!PreInitGame())
         return FALSE;
-    if (!&m_Game->Initialize())
+    if (!m_Game.Initialize())
         return FALSE;
     GetSingleton_CGameWorldMgr()->RequestGameWorlds();
     return TRUE;

@@ -20,6 +20,7 @@
 #include "Common/Framework/MassiveMsg.h"
 #include "ServerCommon/ByteStream.h"
 #include "SR_GameServer/GObjPC.h"
+#include "SR_GameServer/CmdSrcNet.h"
 
 // Provided by GS34 / GS36 (CGObjPC): slot 292 (+0x490) writes the data the next server of the
 // player needs (the buy-back list among it) for the mode of the entry. The original passes the

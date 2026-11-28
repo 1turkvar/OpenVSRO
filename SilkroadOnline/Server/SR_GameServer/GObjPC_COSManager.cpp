@@ -39,6 +39,8 @@
 #include "SR_GameServer/GameAI.h"
 #include "SR_GameServer/GObjExtern.h"
 #include "BSLib/DB/Database.h"
+#include "ServerFramework/ServerDataExtern.h"
+#include "SR_GameServer/EventArg.h"
 
 namespace
 {

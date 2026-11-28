@@ -22,8 +22,13 @@
 #include "SR_GameServer/WhisperManager.h"
 #include <string>
 #include "SR_GameServer/CollectionBook.h"
+#include "SR_GameServer/QuestGameServer.h"         // CGObjPC_SpotManager (+0x1DE8)
 
 class AlchemyMeritOp;
+
+class CPCInventory;
+
+class CCmdSrcNet;
 
 class CByteStream;
 

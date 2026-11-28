@@ -10,6 +10,7 @@
 
 #include <strsafe.h>
 #include "SR_GameServer/GObjPC.h"                // CGObjPC::OnAsyncQueryResult
+#include "ServerFramework/ServerDataExtern.h"
 
 AQ_JOB_POOL(AQ_QuestDataManager);
 

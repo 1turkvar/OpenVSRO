@@ -14,6 +14,7 @@
 #include "SR_GameServer/GObjPC.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "BSLib/DB/Database.h"
+#include "SR_GameServer/GObj.h"
 
 // The binding options of an item are records of table slot 51 (_BindingOptionWithItem).
 static const int BUYBACK_BINDING_OPTION_TABLE = 0x33;

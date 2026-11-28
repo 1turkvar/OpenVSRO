@@ -59,6 +59,7 @@
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "SR_GameServer/TrijobMgr.h"
 #include "SR_GameServer/EventArg.h"
+#include "SR_GameServer/BattleArenaInfoFlag.h"
 
 // GObjCombat.cpp: the death (306 / 307), damage (317 / 318), enemy (356 / 357) and attack check
 // (394 .. 396) slots of the characters other than the player (GObjPC_Combat.cpp has those).

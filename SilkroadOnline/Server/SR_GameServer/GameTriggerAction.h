@@ -491,8 +491,7 @@ public:
     // sub_67DAF0 (__thiscall; the pool's object constructor, chunk 111): the vftable, the
     // three strings, then Reset. The in-use byte is not set.
     CGameTriggerVariable();
-    // CGameTriggerVariable::dtor
- (0x67DB70; vector deleting 0x6806D0): Reset, then the
+    // CGameTriggerVariable::dtor (0x67DB70; vector deleting 0x6806D0): Reset, then the
     // strings.
     virtual ~CGameTriggerVariable();                                        // 0
     // CGameTriggerVariable::vf01 (0x67DE40): the release to the pool (in-use byte 0, Reset,

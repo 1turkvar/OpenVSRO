@@ -255,8 +255,6 @@ public:
     STile                               m_aTile[TILE_COUNT * TILE_COUNT];   // +58
     DWORD                               m_dw12058;          // +12058
     float                               m_afHeight[HEIGHT_COUNT * HEIGHT_COUNT]; // +1205C
-    // +1B320 .. +1B35F: not read by the ported code yet (the loader, chunk 123).
-    BYTE                                m_ab1B320[0x40];    // +1B320
     BYTE                                m_abBlockFlag[BLOCK_COUNT * BLOCK_COUNT];  // +1B360
     float                               m_afBlockHeight[BLOCK_COUNT * BLOCK_COUNT]; // +1B384
     STileNormals*                       m_pTileNormals;     // +1B414 GetTerrainNormal; freed by the destructor

@@ -7,6 +7,7 @@
 #include "SR_GameServer/TJ_PenaltyKeeper.h"
 #include "SR_GameServer/BuffCharacterStatus.h"
 #include "SR_GameServer/TJ_CompositeItemKeeper.h"
+#include "SR_GameServer/TJ_CharParamKeeper.h"    // CTimedJobManager
 
 class CMsg;
 

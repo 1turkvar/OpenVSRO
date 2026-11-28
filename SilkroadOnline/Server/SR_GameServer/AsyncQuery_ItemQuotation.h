@@ -1,6 +1,7 @@
 #pragma once
 
 #include "BSLib/DB/Database.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"
 
 // AQ_ItemQuotation (vftable 0xAE3B4C, 0x3C bytes): the _Quot records (shard table 9) of an NPC
 // selected for a player; the answer (slot 373) takes them from GetRecords.

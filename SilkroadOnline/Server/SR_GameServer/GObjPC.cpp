@@ -3079,8 +3079,8 @@ void CGObjChar::SetStateByte13(BYTE byValue)
         CMsg* pMsg = GameMsg_Alloc(0x3042);
         BYTE byTarget = (BYTE)pJob->m_nTarget;
         pPC->m_AsyncJobMgr.RemoveJob(AJ_STATE_PC_BYTE13, AJ_STATE_PC_BYTE13, 0);
-        pMsg->WriteBytes(4, &pPC->m_dwGameID);
-        pMsg->WriteBytes(1, &byTarget);
+        pMsg->WriteBytes(&pPC->m_dwGameID, 4);
+        pMsg->WriteBytes(&byTarget, 1);
         CGObj::SendToRegion(pPC, pMsg);
     }
     pPC->m_pLifeState[PC_STATE_13] = byValue;

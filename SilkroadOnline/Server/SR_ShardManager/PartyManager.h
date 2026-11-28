@@ -49,6 +49,9 @@ public:
     Party();                                    // 0x44e000
     ~Party();                                   // 0x44dda0
 
+    // 0x44ed20: party types 1 and 3 go together, 2 and 4 only with themselves.
+    static BOOL IsCompatibleType(BYTE byType, BYTE byOther);
+
     // Resets every member's party data and empties the member list (0x44e070).
     void Clear();
     // 0x44de10

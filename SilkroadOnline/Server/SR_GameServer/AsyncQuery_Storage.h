@@ -10,6 +10,7 @@
 #include <sqltypes.h>
 #include "SR_GameServer/GObjPCProvidedB.h"
 #include "SR_GameServer/GStorage.h"
+#include "SR_GameServer/InstanceItem.h"        // STORAGE_UPDATE
 
 class CGObjPC;
 

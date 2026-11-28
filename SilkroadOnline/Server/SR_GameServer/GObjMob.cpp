@@ -37,6 +37,7 @@
 #include "SR_GameServer/GObjNPC.h"
 #include <string.h>
 #include "SR_GameServer/GItemEquip.h"
+#include "SR_GameServer/EventArg.h"
 
 // The source file the CLAMP line of slot 362 names.
 static const char s_szGObjMobFile[] =

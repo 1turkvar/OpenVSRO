@@ -19,6 +19,7 @@
 #include "SR_GameServer/Region.h"
 #include "NavMesh_new/RegionManagerBody.h"
 #include "NavMesh_new/RTNavEdge.h"               // CRTNavCell
+#include "SR_GameServer/EventArg.h"
 
 // AINest.cpp: AI::CNest (0x560380 .. 0x561020): the nests of a hive and the spawn of their
 // monsters.

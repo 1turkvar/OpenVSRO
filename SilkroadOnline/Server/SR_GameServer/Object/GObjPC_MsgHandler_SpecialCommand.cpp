@@ -36,6 +36,7 @@
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/MainProcess.h"
+#include "SR_GameServer/EventArg.h"
 
 // GObjPC_GMCommand.cpp: the GM commands of a player (part 43, request 0x7010, answer 0xB010).
 // The GM commands the shard manager passes on (0x780B) are CGame::OnGMCommand (GameGM.cpp).

@@ -43,6 +43,7 @@
 #include <list>
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameEventArg.h"
+#include "SR_GameServer/AISquad.h"
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the skill part (CSkillData) and GS104 (the reference tactics).

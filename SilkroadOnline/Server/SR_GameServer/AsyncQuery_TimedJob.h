@@ -3,6 +3,7 @@
 #include <string>
 
 #include "SR_GameServer/GObj.h"
+#include "SR_GameServer/AsyncQuery_LogWriter.h"   // CGameAQJobT
 
 class CGObj;
 

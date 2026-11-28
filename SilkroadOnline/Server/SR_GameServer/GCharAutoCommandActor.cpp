@@ -25,6 +25,7 @@
 #include "SR_GameServer/GObjMoverByCmd.h"          // Provided by GS20b (branch wt/gs20b)
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/Game.h"
+#include "SR_GameServer/EventArg.h"
 
 namespace
 {

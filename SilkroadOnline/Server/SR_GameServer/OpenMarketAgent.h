@@ -77,7 +77,7 @@ public:
     void WriteTo(WORD wOpcode, CMsg* pMsg);
 
 public:
-    DWORD               m_dw04;                 // +04
+    // +04: padding after the vfptr (the class is 8-byte aligned: __int64 members)
     BYTE                m_byInUse;              // +08 taken from the pool
     BYTE                m_bySlot;               // +09 the inventory slot
     WORD                m_w0A;                  // +0A

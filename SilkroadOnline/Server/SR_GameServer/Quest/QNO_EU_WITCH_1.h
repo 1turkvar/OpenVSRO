@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SR_GameServer/Quest/BasicQuest.h"
+#include "SR_GameServer/Quest/QuestTemplates.h"   // BASIC_QUEST_CLASS_BEGIN
 
 class IGObj;
 

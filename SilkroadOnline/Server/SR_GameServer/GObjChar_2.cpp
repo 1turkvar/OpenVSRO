@@ -35,9 +35,7 @@
 // 0x4AC710) and the hwan bonus lookup of the reference data. The class is declared in GObjChar.h
 // (GS25).
 
-// The message handlers of a character, indexed by the low 11 bits of the opcode (0xCCF110, 8-byte
-// member pointers; zero in the image, filled at run time by code outside the dumps).
-typedef int (CGObjChar::*PFN_CHAR_MSG_HANDLER)(CMsg* pMsg);
+// PFN_CHAR_MSG_HANDLER (the handler table 0xCCF110): GObjChar.h.
 
 namespace
 {

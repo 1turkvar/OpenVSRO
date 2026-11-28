@@ -133,6 +133,12 @@ public:
     WORD SetMercenaryAttr(BYTE bAbility, DWORD* pdwGold, DWORD* pdwGP);
     // CGuild::BroadcastToOnlineMembers (0x437e70)
     void BroadcastToOnlineMembers(transaction* pTransaction);
+    // CGuild::ResetSiegeAuthority (0x437b00, GuildSiegeAuthority.cpp): _Guild_ResetSiegeAuthority,
+    // then the authorities above 2 are cleared in the records (not saved again).
+    void ResetSiegeAuthority();
+    // CGuild::SetMemberSiegeAuthority (0x437cb0, GuildSiegeAuthority.cpp): checks the change, sets
+    // the record and saves it.
+    WORD SetMemberSiegeAuthority(DWORD dwCharID, BYTE byAuthority);
 
     // CGuild::GetMercenaryAbilityCost (0x440940, second guild group)
     static void GetMercenaryAbilityCost(DWORD* pdwGP, BYTE bAbility, DWORD* pdwGold);
@@ -249,6 +255,13 @@ public:
     static WORD DBCreateGuild(DWORD dwCharID, DWORD* pdwGuildID, const char* pszName);
     // CGuildManager::DBAddMember (0x43ca00): member class 10.
     static WORD DBAddMember(DWORD dwGuildID, DWORD dwCharID);
+    // CGuildManager::ResetSiegeAuthority (0x43c5a0, CSiegeFortressMgr::OnMsg_385F; in
+    // GuildSiegeAuthority.cpp) on GetSingleton_CGuildManager: the reset and 0x38F5 subtype 47.
+    static void ResetSiegeAuthority(DWORD dwGuildID);
+    // CGuildManager::SendSiegeAuthorityResult (0x43dc70) / SendSiegeAuthorityReset (0x43dd00)
+    // (GuildSiegeAuthority.cpp).
+    static void SendSiegeAuthorityResult(DWORD dwGuildID, DWORD dwCharID, BYTE byAuthority);
+    static void SendSiegeAuthorityReset(DWORD dwGuildID);
     // CGuildManager::DBCreateUnion (0x43bb60)
     WORD DBCreateUnion(CGuild* pMaster, CGuild* pMember, DWORD* pdwAllianceID);
     // CGuildManager::DisbandUnion (0x43be50): _AllianceRemove (result ignored) and removal.
