@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "SR_GameServer/EventHandlers.h"           // CEVENTHandler (COnDead)
+
 class CGObjPC;
 
 // The quest / event IDs registered at a reference object (key: the reference object ID; the
@@ -206,3 +208,77 @@ int LuaSetInstanceWorldConfig(lua_State* L);            // 0x86D3A0
 int LuaGetMenuResponse(lua_State* L);                   // 0x86D6C0 (also LuaGetQuestMenuResponse)
 int LuaQuestSetDeleteHandler(lua_State* L);             // 0x86D700
 int LuaQuestSetStartHandler(lua_State* L);              // 0x86D7C0
+
+// ---------------------------------------------------------------------------------------------
+// C126: the quest script functions of 0x86F450 .. 0x870530 (QuestBase.cpp), the reset of the
+// script data and the registration sub_8706B0.
+int LuaSetOrgUpdateTimeLimit(lua_State* L);             // 0x86F450
+int LuaForceComplete(lua_State* L);                     // 0x86F500
+int LuaQuestChk(lua_State* L);                          // 0x86F6C0
+int LuaSetUpdateQuestTimeLimit(lua_State* L);           // 0x86F9B0
+int LuaLocalTimer(lua_State* L);                        // 0x86FAB0
+int LuaSetPayStep(lua_State* L);                        // 0x86FBA0
+int LuaEnablePayQuestItem(lua_State* L);                // 0x86FC10
+int LuaDelItemEXT(lua_State* L);                        // 0x86FCD0
+int LuaPayQuest(lua_State* L);                          // 0x86FDF0
+int LuaSendAchieveMessage(lua_State* L);                // 0x86FEB0
+int LuaFindCharName(lua_State* L);                      // 0x86FF60
+int LuaIndeonAllUserRelease(lua_State* L);              // 0x870020
+int LuaIndeonRelease(lua_State* L);                     // 0x870180 (IDA NoOp_14)
+int LuaIndeonInitializeData(lua_State* L);              // 0x8701A0
+int LuaSetStep(lua_State* L);                           // 0x870330
+int LuaSetupCompleteProviso(lua_State* L);              // 0x8703A0
+int LuaSetQuestCurPage(lua_State* L);                   // 0x8704E0
+int LuaSetDisableQuest(lua_State* L);                   // 0x870530
+
+// The quest script functions of 0x86D8F0 .. 0x86F680 (Provided by chunk 129; registered by
+// sub_8706B0 under these names). One body serves several names: 0x86EDA0 (LuaGetQuestStep,
+// LuaGetElapsedTime, LuaGetNextSpawnObjTime, LuaGetNextEventTime, LuaGetLastTime) and 0x86EE50
+// (LuaSetEventNextTime, LuaSetNextSpawnObjTime, LuaSetLastTime, LuaSetElapsedTime).
+int LuaGetCurRegionID(lua_State* L);                    // 0x86D8F0
+int LuaCmpCodeName(lua_State* L);                       // 0x86D990
+int LuaQuestAddItem_EXT(lua_State* L);                  // 0x86DA50
+int LuaGoInstanceDungeonInQuest(lua_State* L);          // 0x86DC30
+int LuaPrepareQuestData(lua_State* L);                  // 0x86DCD0
+int LuaSaveCurPosAsLastTelPosition(lua_State* L);       // 0x86DD70
+int LuabSetPayQuest(lua_State* L);                      // 0x86DD90
+int LuaGObjAppearedInSight(lua_State* L);               // 0x86DEB0
+int LuaGetWorldID(lua_State* L);                        // 0x86DF70
+int LuaGetInsDungeon(lua_State* L);                     // 0x86DFC0
+int LuaGetTeleportState(lua_State* L);                  // 0x86E010
+int LuaCheckQuestAchieveCondition(lua_State* L);        // 0x86E060
+int LuaSetAbortQuest(lua_State* L);                     // 0x86E120
+int LuaGetQuestStatus(lua_State* L);                    // 0x86E2A0
+int LuaQuestStart(lua_State* L);                        // 0x86E310
+int LuaInQuireSameItem(lua_State* L);                   // 0x86E3E0
+int LuaEventRegister(lua_State* L);                     // 0x86E4A0
+int LuaFixEventRegister(lua_State* L);                  // 0x86E5F0
+int LuaQuestTimeSet(lua_State* L);                      // 0x86EC70
+int LuaIndeonUpdateInitializeData(lua_State* L);        // 0x86ED20
+int LuaGetQuestStep(lua_State* L);                      // 0x86EDA0
+int LuaGetTickCount(lua_State* L);                      // 0x86EE00
+int LuaSetEventNextTime(lua_State* L);                  // 0x86EE50
+int LuaSetQuestStep(lua_State* L);                      // 0x86EEE0
+int LuaMobSpawn(lua_State* L);                          // 0x86EF50
+int LuaCloseInstanceDungeonInQuest(lua_State* L);       // 0x86F680
+
+// sub_870590 (__cdecl; the quest manager before a quest script, SkillGlobal.cpp declares it):
+// the members of the quest script block a script sets back to 0 (the flags, the start
+// conditions, the per-mission counts, the dependency list, the quest list count). 0.
+int QuestScriptData_Reset();
+// sub_8706B0 (__cdecl): every quest script function registered into the quest scripts' state
+// (CScriptState::Register, 111 names in the binary's order). The last Register result.
+bool QuestScript_RegisterFunctions();
+
+// COnDead (vftable 0xB1395C, 2 slots; QuestBase.cpp): the quest script handler of the event
+// "dead" of the quest 346 (its constructor / registration are not ported yet).
+class CGameEventArg;
+
+class COnDead : public CEVENTHandler
+{
+public:
+    // 1 (vf01 0x869640): the object and the player of the event (two DWORDs) into the quest
+    // script block, then "HandlerOnDead_<quest 346's name>()" run in the quest scripts' state (a
+    // failure asserts). 0. The search of g_vecBasicQuest for the quest 346 has no use.
+    virtual int Handle(CGameEventArg* pArg);
+};

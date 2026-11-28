@@ -498,7 +498,11 @@ public:
     CQuestScriptData();
 
     GAMEWORLD_CREATE_REQUEST    m_WorldReq;         // +0000
-    BYTE                        m_ab030[0x740];     // +0030
+    BYTE                        m_ab030[0x728];     // +0030
+    // +0758 (C126: split of m_ab030, offsets kept): the quest ID LuaLocalTimer /
+    // LuaSetUpdateQuestTimeLimit work on (its writer is not ported yet).
+    DWORD                       m_dw758;            // +0758
+    BYTE                        m_ab75C[0x14];      // +075C
     IGObj*                      m_pPlayer;          // +0770 the player of the event script
     IGObj*                      m_pObject;          // +0774 the object of the event (NPC)
     BYTE                        m_ab778[0x08];      // +0778
@@ -516,6 +520,8 @@ public:
     std::string                 m_strKind;          // +37D8 "Event"
     std::vector<DWORD>          m_vec37F4;          // +37F4 element type not known yet
 };
+
+C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_dw758) == 0x758);
 
 C_ASSERT(FIELD_OFFSET(CQuestScriptData, m_pPlayer) == 0x770);
 

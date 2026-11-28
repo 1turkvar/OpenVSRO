@@ -11,6 +11,9 @@
 #include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"     // g_pGameReferenceData
 #include "SR_GameServer/GObj.h"
+#include "SR_GameServer/QuestGameServer.h"    // Quest::CGameServer::LogChar
+#include "SR_GameServer/Quest/BasicQuest.h"     // CBasicQuest (UpdateKindContents, GiveSlotReward)
+#include "SR_GameServer/Quest/NormalEvent.h"    // g_pEventGameServer
 #include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009.h"  // sQuestReward
 
 // QuestScriptUtil.h: shapes the C++ quest objects of the quest scripts repeat (CQNO_WC_SOLDIER_SO_1,
@@ -220,6 +223,136 @@ inline BOOL DeleteAllItems(IGObj* pObj, const char* pszCodeName)
         nTotal -= nCount;
     }
     return TRUE;
+}
+
+// The contents strings of the quest's missions of one kind (the handler loop of the kill quests
+// CQNO_RM_MEETROC_6, CQNO_RM_FLYSHIP1_3, ...: m_vecMissionHandler gives the count, m_vecMission.at
+// the mission; inlined in each slot): UpdateQuestContentsString(quest, argument 2, the mission's
+// contents, 1, its bit of wMask done, 0, 0, argument 8, dwArg9). Argument 2 is the mission's
+// m_by08 (bByIndex: the loop index); argument 8 is nArg8, or for -1 "the bit not done". The
+// binary passes the BYTE values in registers whose high bytes hold other values (the callee
+// reads the low byte); the rewrite passes the plain values.
+inline void UpdateKindContents(IGObj* pPlayer, CBasicQuest* pQuest, DWORD dwKind, WORD wMask,
+                               BOOL bByIndex, int nArg8, DWORD dwArg9)
+{
+    for (size_t i = 0; i < pQuest->m_vecMissionHandler.size(); ++i)
+    {
+        sQuestMissionHead* pMission = pQuest->m_vecMission.at(i);
+        if (pMission->m_dw09 != dwKind)
+            continue;
+        BOOL bDone = (wMask & (1 << pMission->m_by08)) != 0;
+        DWORD dwArg8 = nArg8 < 0 ? (DWORD)!bDone : (DWORD)nArg8;
+        pPlayer->UpdateQuestContentsString(pQuest->m_dwID, bByIndex ? (DWORD)i : pMission->m_by08,
+                                           pMission->m_dw0D, 1, (DWORD)bDone, 0, 0, dwArg8, dwArg9);
+    }
+}
+
+// The reward of the tutorial quests with reward slots (slot 67 of CQTUTORIAL2_CH_3 / CH_6 and the
+// copies of group Q016: one body each in the binary, only the extra items differ): without a
+// reward 1. The slot items are given only in the pay step 1 (a WORD result other than 1 ends with
+// 0); kind 1 gives entry 0 of the slot, kind 2 the entry of the equipped weapon type. Then the
+// extra items (pfnGiveExtra; FALSE ends with 0), the pay steps 2 (exp / SP with the NPC's game
+// ID), 3 (gold, at most 10000000), 4 (the inventory expansion) and 8, the backup and log 204.
+typedef BOOL (*PFN_GIVE_EXTRA_ITEMS)(DWORD* pdwResult, IGObj* pPlayer);
+
+inline int GiveSlotReward(CBasicQuest* pQuest, IGObj* pPlayer, IGObj* pNPC,
+                          PFN_GIVE_EXTRA_ITEMS pfnGiveExtra)
+{
+    sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(pQuest->m_dwID);
+    DWORD dwResult = 0;
+    sQuestReward* pReward = pQuest->GetReward(pPlayer);
+    if (!pReward)
+        return 1;
+    for (int nSlot = 0; nSlot < 10; ++nSlot)
+    {
+        int nCount = (int)pReward->m_adw38B[nSlot];
+        if (nCount <= 0 || pData->m_byPayStep != 1)
+            continue;
+        DWORD dwKind = pReward->m_adw3B3[nSlot];
+        if (dwKind == 1)
+        {
+            pPlayer->AddItem_EXT(0, (const char*)(DWORD_PTR)pReward->m_aadwSlotItem[nSlot][0], nCount,
+                                 &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+        }
+        else if (dwKind == 2)
+        {
+            BYTE abWeapon[4];
+            int nIndex = 0;
+            pPlayer->GetEquipedWeaponType((DWORD)(DWORD_PTR)abWeapon, (DWORD)(DWORD_PTR)&nIndex);
+            pPlayer->AddItem_EXT(0, (const char*)(DWORD_PTR)pReward->m_aadwSlotItem[nSlot][nIndex],
+                                 nCount, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+        }
+        else
+        {
+            continue;
+        }
+        if ((WORD)dwResult != 1)
+            return 0;
+    }
+    if (!pfnGiveExtra(&dwResult, pPlayer))
+        return 0;
+    pData->m_byPayStep = 2;
+    if (pReward->m_nExp > 0 || pReward->m_nSPExp > 0)
+        pPlayer->OffsetExpPoint((int)pNPC->GetGameID(), (DWORD)pReward->m_nExp, pReward->m_nExp >> 31,
+                                pReward->m_nSPExp, pReward->m_nSPExp >> 31, 0);
+    pData->m_byPayStep = 3;
+    int nGold = pReward->m_nGold;
+    if (nGold > 0)
+    {
+        if (nGold >= 10000000)
+            nGold = 10000000;
+        pReward->m_nGold = nGold;
+        pPlayer->OffsetGold((__int64)nGold, 1, 1, 1);
+    }
+    pData->m_byPayStep = 4;
+    if (pReward->m_by3DB)
+        pPlayer->ExpandInventory2(pReward->m_by3DB);
+    pData->m_byPayStep = 8;
+    pPlayer->BackupData(128, 0);
+    g_pEventGameServer->LogChar(pPlayer, 204, pQuest->m_dwID, 0, 0);
+    return 1;
+}
+
+// The pay check of the same quests (slot 66): the dry run of the slot items (AddItem_EXT with the
+// test flag 1; every slot with a count counts one stack, a failing one ends with 0), then the
+// free slots against the stacks plus nExtraItems (the extra items of slot 67).
+inline int CanPaySlotReward(CBasicQuest* pQuest, IGObj* pPlayer, int nExtraItems)
+{
+    pPlayer->GetQuestData(pQuest->m_dwID);
+    DWORD dwResult = 0;
+    int nStacks = 0;
+    sQuestReward* pReward = pQuest->GetReward(pPlayer);
+    if (!pReward)
+        return 0;
+    for (int nSlot = 0; nSlot < 10; ++nSlot)
+    {
+        int nCount = (int)pReward->m_adw38B[nSlot];
+        if (nCount <= 0)
+            continue;
+        DWORD dwKind = pReward->m_adw3B3[nSlot];
+        if (dwKind == 1)
+        {
+            pPlayer->AddItem_EXT(0, (const char*)(DWORD_PTR)pReward->m_aadwSlotItem[nSlot][0], nCount,
+                                 &dwResult, 0, 0, 1, 0, 0, 1, 0, 0);
+        }
+        else if (dwKind == 2)
+        {
+            BYTE abWeapon[4];
+            int nIndex = 0;
+            pPlayer->GetEquipedWeaponType((DWORD)(DWORD_PTR)abWeapon, (DWORD)(DWORD_PTR)&nIndex);
+            pPlayer->AddItem_EXT(0, (const char*)(DWORD_PTR)pReward->m_aadwSlotItem[nSlot][nIndex],
+                                 nCount, &dwResult, 0, 0, 1, 0, 0, 1, 0, 0);
+        }
+        else
+        {
+            ++nStacks;
+            continue;
+        }
+        if ((WORD)dwResult != 1)
+            return 0;
+        ++nStacks;
+    }
+    return pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult) >= nStacks + nExtraItems;
 }
 
 }  // namespace QuestScript

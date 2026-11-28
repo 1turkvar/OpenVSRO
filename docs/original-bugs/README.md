@@ -642,3 +642,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3695](GS-3695.md) | SR_GameServer quest missions | minor | the talisman mission tests bit 0 instead of its own bit |
 | [GS-3710](GS-3710.md) | SR_GameServer quest scripts | crash | QTUTORIAL2_CH_1 reads the country of a missing reference object |
 | [GS-3310](GS-3310.md) | SR_GameServer navigation mesh | minor | saving an object mesh leaks the kept file head when the file cannot be rewritten |
+| [GS-3711](GS-3711.md) | SR_GameServer quest scripts | wrong | QSP_ALL_POTION_2 takes the herbs but only dry-runs the potions |
+| [GS-3712](GS-3712.md) | SR_GameServer quest scripts | minor | QSP_ALL_POTION_2 exchanges reward group 0, which is never loaded |
+| [GS-3730](GS-3730.md) | SR_GameServer quest scripts | wrong | LuaSetStep reads the quest ID twice and stores it as the step |
+| [GS-3731](GS-3731.md) | SR_GameServer quest scripts | minor | LuaQuestChk returns two results without pushing them |

@@ -144,7 +144,8 @@ struct sBasicQuestHandlers
                                     //    EU_1 quests
     DWORD   m_dwEvent39;            // +44 (C125: m_adw40[3] split) the event 39 handler of the
                                     //    CQTUTORIAL2_CH_2 / EU_2 quests (the potion used)
-    DWORD   m_dw48;                 // +48
+    DWORD   m_dwEvent40;            // +48 (C125: was m_dw48) the event 40 handler of the
+                                    //    CQTUTORIAL2_CH_6 / EU_6 quests (the armour worn)
     DWORD   m_dwEvent12;            // +4C (the CQTUTORIAL2_* quests)
     DWORD   m_dwEvent53;            // +50
     DWORD   m_dw54;                 // +54

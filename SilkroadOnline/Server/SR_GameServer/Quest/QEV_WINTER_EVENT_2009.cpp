@@ -8,6 +8,13 @@
 #include "SR_GameServer/Quest/QEV_ALL_BASIC_0.h"
 #include "SR_GameServer/Quest/QuestTemplates.h"
 
+#include <algorithm>
+#include <set>
+#include <string.h>
+
+#include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameServerExtern.h"     // g_pGameReferenceData
+
 // sub_871BF0
 sQuestRewardItem::sQuestRewardItem()
 {
@@ -94,3 +101,89 @@ QUEST_SCRIPT_OBJECT(CQEV_CH_EVENT_KISAENG_070919, g_QEV_CH_EVENT_KISAENG_070919,
 
 // CQEV_ALL_BASIC_0::vf55 (0x8780C0; template Q014): SetupConfig.
 QEV_ALL_BASIC_SETUP(CQEV_ALL_BASIC_0, "QEV_ALL_BASIC_0", 1)
+
+// ---------------------------------------------------------------------------------------------
+// C126: CGetHaveQuestID (0x8723C0 .. 0x872AE0).
+
+// BasicQuest.cpp: 0xD26274 / 0xD267F4 / 0xD26D74.
+extern RefObjQuestIDMap g_mapRefObjItemQuestIDs;
+extern std::set<DWORD> g_setQuestID7F4;
+extern std::set<DWORD> g_setQuestIDD74;
+
+namespace
+{
+// The ID list of the reference object of the code name in the map (the string copy, the hash
+// lookup GameReferenceData_FindObjByCodeName asserted on a NULL reference data, then find);
+// NULL without the object or its entry.
+std::vector<DWORD>* FindRefObjIDs(RefObjQuestIDMap& map, const char* pszCodeName)
+{
+    std::string strCodeName;
+    strCodeName.assign(pszCodeName, strlen(pszCodeName));
+    if (!g_pGameReferenceData)
+        BSAssertFail();
+    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(g_pGameReferenceData, strCodeName);
+    if (!pRefObj)
+        return NULL;
+    RefObjQuestIDMap::iterator it = map.find(*(const DWORD*)(pRefObj + 0x08));
+    if (it == map.end())
+        return NULL;
+    return it->second;
+}
+
+BOOL HasID(RefObjQuestIDMap& map, const char* pszCodeName, DWORD dwID)
+{
+    std::vector<DWORD>* pIDs = FindRefObjIDs(map, pszCodeName);
+    if (!pIDs)
+        return FALSE;
+    return std::find(pIDs->begin(), pIDs->end(), dwID) != pIDs->end();
+}
+}  // namespace
+
+// 0xC6769C
+CGetHaveQuestID g_GetHaveQuestID;
+
+// vf00
+BOOL CGetHaveQuestID::HasEventID(DWORD dwEventID, IGObj* pObj)
+{
+    return HasID(g_mapRefObjEventIDs, pObj->GetCodeName(), dwEventID);
+}
+
+// vf01
+int CGetHaveQuestID::GetEventIDs(IGObj* pObj, std::vector<DWORD>* pOut)
+{
+    std::vector<DWORD>* pIDs = FindRefObjIDs(g_mapRefObjEventIDs, pObj->GetCodeName());
+    if (!pIDs)
+        return 0;
+    for (std::vector<DWORD>::iterator it = pIDs->begin(); it != pIDs->end(); ++it)
+        pOut->push_back(*it);
+    return 1;
+}
+
+// vf02
+BOOL CGetHaveQuestID::HasQuestID(DWORD dwQuestID, IGObj* pObj)
+{
+    return HasID(g_mapRefObjQuestIDs, pObj->GetCodeName(), dwQuestID);
+}
+
+// vf03
+BOOL CGetHaveQuestID::HasItemQuestID(DWORD dwQuestID, int nEvent, DWORD dwSource)
+{
+    const char* pszCodeName = nEvent == 21 ? (const char*)(DWORD_PTR)dwSource
+                                           : ((IGObj*)(DWORD_PTR)dwSource)->GetCodeName();
+    return HasID(g_mapRefObjItemQuestIDs, pszCodeName, dwQuestID);
+}
+
+// vf04
+BOOL CGetHaveQuestID::GetKillPlayerQuestIDs(std::vector<DWORD>* pOut)
+{
+    for (std::set<DWORD>::iterator it = g_setQuestID7F4.begin(); it != g_setQuestID7F4.end(); ++it)
+        pOut->push_back(*it);
+    return !pOut->empty();
+}
+
+// vf05: find (IDA STL_tree_LowerBound_10, compared with end).
+BOOL CGetHaveQuestID::IsReputationQuest(DWORD dwQuestID)
+{
+    return g_setQuestIDD74.find(dwQuestID) != g_setQuestIDD74.end();
+}
+

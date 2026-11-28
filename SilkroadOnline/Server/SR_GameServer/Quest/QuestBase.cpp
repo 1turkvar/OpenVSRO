@@ -4,6 +4,7 @@
 #include <stdlib.h>
 
 #include <string.h>
+#include <strsafe.h>
 #include <string>
 
 #include "BSLib/BSDebug.h"
@@ -17,6 +18,8 @@
 #include "SR_GameServer/Quest/BasicQuest.h"       // CBasicQuest, g_vecBasicQuest
 #include "SR_GameServer/Quest/NormalEvent.h"      // CQuestScriptData, g_pEventGameServer
 #include "SR_GameServer/Quest/QuestScriptUtil.h"  // sQuestMenuContext
+#include "SR_GameServer/GameEventArg.h"           // CGameEventArg (COnDead)
+#include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009.h"  // sQuestReward
 
 // sub_871AE0 (C124; the name in edx, the object pushed).
 CQuestBase::CQuestBase(const char* pszCodeName)
@@ -1077,4 +1080,556 @@ int LuaQuestSetStartHandler(lua_State* L)
             (DWORD)nEvent, dwQuestID, (DWORD)(__int64)dValue);
     }
     return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// C126: the quest script functions of 0x86F450 .. 0x870530, the reset of the script data, the
+// registration sub_8706B0, COnDead and the reward block constructor sub_869410.
+
+// sub_869410 (__stdcall): the string and both maps constructed (sub_870D40 / sub_870DC0), the
+// thirteen DWORDs zero, the string cleared, the three BYTEs zero, both maps emptied without
+// freeing their values, the slot items (0x320 bytes), counts and kinds zero, +0x3DB zero.
+sQuestReward::sQuestReward()
+{
+    memset(m_adw00, 0, sizeof(m_adw00));
+    m_nGold = 0;
+    m_nExp = 0;
+    m_nSPExp = 0;
+    m_dwSkillPoint = 0;
+    m_n30 = 0;
+    m_strQuestCodeName.clear();
+    m_by50 = 0;
+    m_byItemCount = 0;
+    m_byType = 0;
+    m_mapItem.clear();
+    m_mapGroup.clear();
+    memset(m_aadwSlotItem, 0, sizeof(m_aadwSlotItem));
+    for (int i = 0; i < 10; ++i)
+    {
+        m_adw3B3[i] = 0;
+        m_adw38B[i] = 0;
+    }
+    m_by3DB = 0;
+}
+
+// vf01 (0x869640). The text buffer is 260 bytes; StringCchPrintfA gets 0x100.
+int COnDead::Handle(CGameEventArg* pArg)
+{
+    DWORD dwObject = 0;
+    DWORD dwPlayer = 0;
+    pArg->Read(&dwObject, 4);
+    pArg->Read(&dwPlayer, 4);
+    char szText[260];
+    StringCchPrintfA(szText, 0x100, "HandlerOnDead_%s()", g_pEventGameServer->GetQuestName(346));
+    Block().m_pPlayer = (IGObj*)(DWORD_PTR)dwPlayer;
+    Block().m_pObject = (IGObj*)(DWORD_PTR)dwObject;
+    FindQuestByID(346, NULL);
+    if (!g_QuestScriptState.DoString(szText))
+        BSAssertFail();
+    return 0;
+}
+
+// sub_86F450 "LuaSetOrgUpdateTimeLimit" (quest ID, minutes, seconds): IGObj::UpdateQuestTimeLimit.
+int LuaSetOrgUpdateTimeLimit(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    DWORD dwQuestID = ArgI64(1);
+    int nMinutes = ArgInt(2);
+    double dSeconds = ArgNum(3);
+    pPlayer->UpdateQuestTimeLimit(dwQuestID, (DWORD)nMinutes, (DWORD)(int)dSeconds, 0);
+    return 0;
+}
+
+// sub_86F500 "LuaForceComplete" (quest ID, status, kill mask, pay step): every user of the
+// player's instance world with quest data gets the reward key 1, the status, the WORD +6 and
+// the pay step, and is saved. The status is passed as a BYTE.
+int LuaForceComplete(lua_State* L)
+{
+    DWORD dwQuestID = ArgI64(1);
+    BYTE byStatus = (BYTE)ArgInt(2);
+    int nMask = ArgInt(3);
+    int nPayStep = ArgInt(4);
+    GObjUserMap* pUsers = Block().m_pPlayer->GetInstanceWorldUsers();
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        IGObj* pUser = (IGObj*)it->second;
+        if (!pUser)
+            continue;
+        sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pUser->GetQuestData(dwQuestID);
+        if (!pData)
+            continue;
+        pData->m_byRewardKey = 1;
+        pUser->UpdateQuestStatus(dwQuestID, byStatus, 1, 1);
+        pData->m_w06 = (WORD)nMask;
+        pData->m_byPayStep = (BYTE)nPayStep;
+        pUser->SaveQuestNow(dwQuestID);
+    }
+    return 0;
+}
+
+// sub_86F6C0 "LuaQuestChk" (quest ID, boss name, text, -, value, value name, state name): the
+// users of the player's instance world: one without an achievement whose status is not 6 / 4
+// ends the check with 1; one with no achievement and status 6 / 4 leaves the world
+// (LeaveWorldReq). When every user is dead (life state 2 / 3), the boss object of the world layer
+// value of the boss name is killed (SetLifeState 3, 255, 0.0) unless it is dead already or the
+// state value is 3 or more; then the value and the state 4 are stored and the text is sent.
+// 1 result (0 / 1). Argument 4 is read and not used.
+// BUG(GS-3731): without the boss object the original asserts and returns 2 results without
+// pushing any.
+int LuaQuestChk(lua_State* L)
+{
+    DWORD dwQuestID = (DWORD)ArgI64(1);
+    const char* pszBoss = ArgStr(2);
+    const char* pszText = ArgStr(3);
+    ArgNum(4);
+    DWORD dwValue = ArgI64(5);
+    const char* pszValue = ArgStr(6);
+    const char* pszState = ArgStr(7);
+    IGObj* pPlayer = Block().m_pPlayer;
+    GObjUserMap* pUsers = pPlayer->GetInstanceWorldUsers();
+    BYTE bAllDead = 1;
+    BYTE byResult = 0;
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        IGObj* pUser = (IGObj*)it->second;
+        if (!pUser)
+            continue;
+        BYTE byStatus = pUser->GetQuestStatus(dwQuestID);
+        WORD wCount = pUser->GetQuestAchievementCount(dwQuestID);
+        if (pUser->GetLifeState() != 2 && pUser->GetLifeState() != 3)
+            bAllDead = 0;
+        if (wCount)
+            continue;
+        if (byStatus != 6 && byStatus != 4)
+        {
+            byResult = 1;
+            break;
+        }
+        pUser->LeaveWorldReq();
+    }
+    if (bAllDead == 1)
+    {
+        IGObj* pBoss = (IGObj*)(DWORD_PTR)*(DWORD*)pPlayer->GetWorldLayerData(pszBoss);
+        if (!pBoss)
+        {
+            BSAssertFail();
+            return 2;
+        }
+        if (pBoss->GetLifeState() != 3 && *(DWORD*)pPlayer->GetWorldLayerData(pszState) < 3)
+        {
+            pBoss->SetLifeState(3, 255, 0.0f);
+            __int64* pValue = pPlayer->GetWorldLayerData(pszValue);
+            *(DWORD*)pValue = dwValue;
+            pPlayer->SetWorldLayerData(pszValue, pValue);
+            __int64* pState = pPlayer->GetWorldLayerData(pszState);
+            *(DWORD*)pState = 4;
+            pPlayer->SetWorldLayerData(pszState, pState);
+            pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszText, 1, 0);
+        }
+    }
+    g_QuestScriptState.PushNumber((double)byResult);
+    return 1;
+}
+
+// sub_86F9B0 "LuaSetUpdateQuestTimeLimit" (step): with quest data of the quest m_dw758 whose
+// BYTE +0 is the step, in the quest's world (WORD +0x570): the time left (+4) as minutes /
+// seconds (UpdateQuestTimeLimit). GS-3670: without the quest the original uses the step value
+// as the quest; NULL here.
+int LuaSetUpdateQuestTimeLimit(lua_State* L)
+{
+    int nStep = ArgInt(1);
+    IGObj* pPlayer = Block().m_pPlayer;
+    DWORD dwQuestID = g_pQuestScriptData->m_dw758;
+    sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(dwQuestID);
+    if (!pData)
+        return 0;
+    CBasicQuest* pQuest = FindQuestByID(dwQuestID, NULL);
+    if (pData->m_bStarted != nStep)
+        return 0;
+    GOBJ_POSITION pos;
+    BASIC_QUEST_570 value;
+    if (*(WORD*)pPlayer->GetWorldID(&pos) == pQuest->Get570(&value)->wValue)
+        pPlayer->UpdateQuestTimeLimit(dwQuestID, pData->m_byRemainTime / 60,
+                                      pData->m_byRemainTime % 60, 0);
+    return 0;
+}
+
+// sub_86FAB0 "LuaLocalTimer": in the quest's world, the BYTEs +2 and +4 of the quest data of
+// the quest m_dw758 count down (each saved). GS-3670: without the quest the original uses an
+// uninitialised local; NULL here.
+int LuaLocalTimer(lua_State* L)
+{
+    DWORD dwQuestID = g_pQuestScriptData->m_dw758;
+    IGObj* pPlayer = Block().m_pPlayer;
+    sBasicQuestData* pData = (sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData(dwQuestID);
+    CBasicQuest* pQuest = FindQuestByID(dwQuestID, NULL);
+    if (!pData)
+        return 0;
+    GOBJ_POSITION pos;
+    BASIC_QUEST_570 value;
+    if (*(WORD*)pPlayer->GetWorldID(&pos) != pQuest->Get570(&value)->wValue)
+        return 0;
+    if (pData->m_byMissionMask)
+    {
+        --pData->m_byMissionMask;
+        pPlayer->SaveQuestNow(dwQuestID);
+    }
+    if (pData->m_byRemainTime)
+    {
+        --pData->m_byRemainTime;
+        pPlayer->SaveQuestNow(dwQuestID);
+    }
+    return 0;
+}
+
+// sub_86FBA0 "LuaSetPayStep" (quest ID, step): the pay step of the quest data (not checked for
+// NULL).
+int LuaSetPayStep(lua_State* L)
+{
+    int nQuestID = ArgInt(1);
+    int nStep = ArgInt(2);
+    IGObj* pPlayer = Block().m_pPlayer;
+    ((sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData((DWORD)nQuestID))->m_byPayStep = (BYTE)nStep;
+    return 0;
+}
+
+// sub_86FC10 "LuaEnablePayQuestItem" (quest ID): the quest's slot 66 (CanPayQuest, through
+// sub_9286A0) for the player. 1 result. GS-3670: without the quest the original uses the player
+// as the quest.
+int LuaEnablePayQuestItem(lua_State* L)
+{
+    double dID = ArgNum(1);
+    IGObj* pPlayer = Block().m_pPlayer;
+    CBasicQuest* pQuest = FindQuestByID((DWORD)(int)dID, (CBasicQuest*)pPlayer);
+    int nResult = pQuest->CanPayQuest(pPlayer);
+    g_QuestScriptState.PushNumber((double)nResult);
+    return 1;
+}
+
+// sub_86FCD0 "LuaDelItemEXT" (arguments 1 .. 5 of DelItem_EXT without the result pointer;
+// the second as a BYTE).
+int LuaDelItemEXT(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    int nArg1 = ArgInt(1);
+    BYTE bySlot = (BYTE)ArgInt(2);
+    int nCount = ArgInt(3);
+    int nArg5 = ArgInt(4);
+    double dArg6 = ArgNum(5);
+    DWORD dwResult = 0;
+    // The BYTE goes in a DWORD whose upper bytes are a stack value in the original.
+    pPlayer->DelItem_EXT((DWORD)nArg1, bySlot, (DWORD)nCount, (DWORD)(DWORD_PTR)&dwResult,
+                         (DWORD)nArg5, (DWORD)(int)dArg6);
+    return 0;
+}
+
+// sub_86FDF0 "LuaPayQuest" (quest ID): the quest's slot 65 (PayQuest(player, object, 1),
+// through sub_9286B0). 1 result. GS-3670: without the quest the original uses the object as the
+// quest.
+int LuaPayQuest(lua_State* L)
+{
+    double dID = ArgNum(1);
+    IGObj* pPlayer = Block().m_pPlayer;
+    IGObj* pObject = Block().m_pObject;
+    CBasicQuest* pQuest = FindQuestByID((DWORD)(int)dID, (CBasicQuest*)pObject);
+    int nResult = pQuest->PayQuest(pPlayer, pObject, 1);
+    g_QuestScriptState.PushNumber((double)nResult);
+    return 1;
+}
+
+// sub_86FEB0 "LuaSendAchieveMessage" (quest ID): the quest's +0x48C (Obj::GetField_0x48C). 1
+// result. GS-3670: without the quest the original uses an uninitialised local; NULL here.
+int LuaSendAchieveMessage(lua_State* L)
+{
+    double dID = ArgNum(1);
+    CBasicQuest* pQuest = FindQuestByID((DWORD)(int)dID, NULL);
+    DWORD dwValue = pQuest->Get48C();
+    g_QuestScriptState.PushNumber((double)(int)dwValue);
+    return 1;
+}
+
+// sub_86FF60 "LuaFindCharName" (count, names ...): 1 when the code name of the event's object
+// is one of the names (Quest::CGameServer::CompareText). 1 result.
+int LuaFindCharName(lua_State* L)
+{
+    IGObj* pObject = Block().m_pObject;
+    int nResult = 0;
+    int nEnd = ArgInt(1) + 2;
+    for (int nArg = 2; nArg < nEnd; ++nArg)
+    {
+        const char* pszName = ArgStr(nArg);
+        if (!g_pEventGameServer->CompareText(pObject->GetCodeName(), pszName))
+        {
+            nResult = 1;
+            break;
+        }
+    }
+    g_QuestScriptState.PushNumber((double)nResult);
+    return 1;
+}
+
+// sub_870020 "LuaIndeonAllUserRelease" (quest ID, source, target, state name): the world layer
+// value of the target gets the one of the source (DWORDs), the state 3; every user of the
+// object's instance world with the quest in progress (1 / 7) gets the time limit 0.
+int LuaIndeonAllUserRelease(lua_State* L)
+{
+    IGObj* pObject = Block().m_pObject;
+    DWORD dwQuestID = ArgI64(1);
+    const char* pszSource = ArgStr(2);
+    const char* pszTarget = ArgStr(3);
+    const char* pszState = ArgStr(4);
+    __int64* pSource = pObject->GetWorldLayerData(pszSource);
+    __int64* pTarget = pObject->GetWorldLayerData(pszTarget);
+    *(DWORD*)pObject->GetWorldLayerData(pszState) = 3;
+    *(DWORD*)pTarget = *(DWORD*)pSource;
+    GObjUserMap* pUsers = pObject->GetInstanceWorldUsers();
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        IGObj* pUser = (IGObj*)it->second;
+        if (pUser && (pUser->GetQuestStatus(dwQuestID) == 1 || pUser->GetQuestStatus(dwQuestID) == 7))
+            pUser->UpdateQuestTimeLimit(dwQuestID, 0, 0, 0);
+    }
+    return 0;
+}
+
+// 0x870180 "LuaIndeonRelease" (IDA NoOp_14): the player's event handlers cleared
+// (CEventHandlers::Clear).
+int LuaIndeonRelease(lua_State* L)
+{
+    Block().m_pPlayer->GetEventHandlers()->Clear();
+    return 0;
+}
+
+// sub_8701A0 "LuaIndeonInitializeData" (-, flag name, six value names): when the world layer
+// value of the flag name is 0, the six values are set (0, 0, the tick, 0, 0, 0) and the flag
+// becomes 1. Argument 1 is read and not used. The original writes only the low DWORDs of its
+// 8-byte locals (the high DWORDs are stack values); 0 here.
+int LuaIndeonInitializeData(lua_State* L)
+{
+    IGObj* pPlayer = Block().m_pPlayer;
+    ArgNum(1);
+    const char* pszFlag = ArgStr(2);
+    const char* apszName[6];
+    for (int i = 0; i < 6; ++i)
+        apszName[i] = ArgStr(3 + i);
+    DWORD* pFlag = (DWORD*)pPlayer->GetWorldLayerData(pszFlag);
+    if (*pFlag)
+        return 0;
+    __int64 aValue[6] = { 0, 0, 0, 0, 0, 0 };
+    aValue[2] = (__int64)g_pEventGameServer->GetTick();
+    for (int i = 0; i < 6; ++i)
+        pPlayer->SetWorldLayerData(apszName[i], &aValue[i]);
+    *pFlag = 1;
+    return 0;
+}
+
+// sub_870330 "LuaSetStep" (quest ID, step): the BYTE +0 of the quest data (not checked for
+// NULL). BUG(GS-3730): both values are read from argument 1 (the index register is not
+// advanced): the step stored is the low byte of the quest ID.
+int LuaSetStep(lua_State* L)
+{
+    int nQuestID = ArgInt(1);
+    int nStep = ArgInt(1);
+    IGObj* pPlayer = Block().m_pPlayer;
+    ((sBasicQuestData*)(DWORD_PTR)pPlayer->GetQuestData((DWORD)nQuestID))->m_bStarted = (BYTE)nStep;
+    return 0;
+}
+
+// sub_8703A0 "LuaSetupCompleteProviso" (quest ID, exp): a new reward block with the exp is
+// added to the quest (sub_9286E0). GS-3670: without the quest the original uses the exp value as
+// the quest.
+int LuaSetupCompleteProviso(lua_State* L)
+{
+    DWORD dwQuestID = ArgI64(1);
+    double dExp = ArgNum(2);
+    CBasicQuest* pQuest = FindQuestByID(dwQuestID, (CBasicQuest*)(DWORD_PTR)(int)dExp);
+    sQuestReward* pReward = new sQuestReward;
+    pReward->m_nExp = (int)dExp;
+    pQuest->AddReward(pReward);
+    return 0;
+}
+
+// sub_8704E0 "LuaSetQuestCurPage" (page): the page of the player's menu context.
+int LuaSetQuestCurPage(lua_State* L)
+{
+    sQuestMenuContext* pContext = QuestScript::GetMenuContext(Block().m_pPlayer);
+    pContext->m_dwPage = (DWORD)ArgInt(1);
+    return 0;
+}
+
+// sub_870530 "LuaSetDisableQuest" (value): the block's +0xBC (the quest's +0x304).
+int LuaSetDisableQuest(lua_State* L)
+{
+    Block().m_dwBC = ArgI64(1);
+    return 0;
+}
+
+// sub_870590. The stores in the binary's order.
+int QuestScriptData_Reset()
+{
+    CQuestScriptData* pData = g_pQuestScriptData;
+    sQuestScriptBlock& block = pData->m_Block;
+    pData->m_ListB.m_nCount = 0;
+    block.m_dwFlags = 0;
+    block.m_byJob = 0;
+    block.m_bJobEqual = 0;
+    memset(block.m_abA8, 0, sizeof(block.m_abA8));
+    block.m_byOtherStart = 0;
+    block.m_dwStartMethod = 0;
+    block.m_nNPCHandlerCount = 0;
+    memset(block.m_abF4, 0, 4);
+    block.m_byCountry = 0;
+    block.m_dwBC = 0;
+    block.m_nTimeLimit = 0;
+    memset(block.m_abyExtended, 0, sizeof(block.m_abyExtended));
+    block.m_nDependencyCount = 0;
+    memset(block.m_anDependency, 0, sizeof(block.m_anDependency));
+    block.m_nTimeKind = 0;
+    block.m_nRepeatMax = 0;
+    memset(block.m_anMonster880Count, 0, sizeof(block.m_anMonster880Count));
+    memset(block.m_anTalkCount, 0, sizeof(block.m_anTalkCount));
+    memset(block.m_anMission1F90, 0, sizeof(block.m_anMission1F90));
+    return 0;
+}
+
+namespace
+{
+
+struct sQuestScriptFunction
+{
+    lua_CFunction   fn;
+    const char*     pszName;
+};
+
+// The registration order of sub_8706B0 (LuaSetJobTypeStartCondition and the menu response are
+// registered twice, as in the binary).
+const sQuestScriptFunction s_aQuestScriptFunction[] =
+{
+    { LuaSetStartCodition,                 "LuaSetStartCodition" },
+    { LuaSetJobTypeStartCondition,         "LuaSetJobTypeStartCondition" },
+    { LuaSetStartMethod,                   "LuaSetStartMethod" },
+    { LuaInsertMissionOrCompleteNpc,       "LuaInsertMissionOrCompleteNpc" },
+    { LuaSetMissionDataSize,               "LuaSetMissionDataSize" },
+    { LuaSetMissionData,                   "LuaSetMissionData" },
+    { LuaSetMissionCompleteNum,            "LuaSetMissionCompleteNum" },
+    { LuaSetAchievedItem,                  "LuaSetAchievedItem" },
+    { InsertQuestMenuStringList,           "InsertQuestMenuStringList" },
+    { LuaInsertQuest,                      "LuaInsertQuest" },
+    { LuaQuestShowMenu,                    "LuaQuestShowMenu" },
+    { LuaQuestShowMenuCommon,              "LuaQuestShowMenuCommon" },
+    { LuaInsertQuestNeedItem,              "LuaInsertQuestNeedItem" },
+    { LuaGetQuestCurPage,                  "LuaGetQuestCurPage" },
+    { LuaGetMenuResponse,                  "LuaGetMenuResponse" },
+    { LuaSaveQuestNow,                     "LuaSaveQuestNow" },
+    { LuaTerminateQuestMenu,               "LuaTerminateQuestMenu" },
+    { LuaSendQuestEventMessage,            "LuaSendQuestEventMessage" },
+    { LuaGetQuestStatus,                   "LuaGetQuestStatus" },
+    { LuaInsertQuestFunctionStringList,    "LuaInsertQuestFunctionStringList" },
+    { LuaInsertDependancyQuests,           "LuaInsertDependancyQuests" },
+    { LuaSetMissionDifferentQuestData,     "LuaSetMissionDifferentQuestData" },
+    { LuaInQuireSameItem,                  "LuaInQuireSameItem" },
+    { LuaSetPayStep,                       "LuaSetPayStep" },
+    { LuaSaveLocalQuestNow,                "LuaSaveLocalQuestNow" },
+    { LuaEnablePayQuestItem,               "LuaEnablePayQuestItem" },
+    { LuaSetStep,                          "LuaSetStep" },
+    { LuaPayQuest,                         "LuaPayQuest" },
+    { LuaDelItemEXT,                       "LuaDelItemEXT" },
+    { LuaSendAchieveMessage,               "LuaSendAchieveMessage" },
+    { LuaSetupCompleteProviso,             "LuaSetupCompleteProviso" },
+    { LuaSetOtherStartCondition,           "LuaSetOtherStartCondition" },
+    { LuaSetInstanceWorldConfig,           "LuaSetInstanceWorldConfig" },
+    { LuaCheckEntranceCondition,           "LuaCheckEntranceCondition" },
+    { LuaGetJobState,                      "LuaGetJobState" },
+    { LuaGoInstanceDungeonInQuest,         "LuaGoInstanceDungeonInQuest" },
+    { LuaGetWorldID,                       "LuaGetWorldID" },
+    { LuaCheckQuestAchieveCondition,       "LuaCheckQuestAchieveCondition" },
+    { LuaPrepareQuestData,                 "LuaPrepareQuestData" },
+    { LuaSaveCurPosAsLastTelPosition,      "LuaSaveCurPosAsLastTelPosition" },
+    { LuabSetPayQuest,                     "LuabSetPayQuest" },
+    { LuaGObjAppearedInSight,              "LuaGObjAppearedInSight" },
+    { LuaGetInsDungeon,                    "LuaGetInsDungeon" },
+    { LuaGetTeleportState,                 "LuaGetTeleportState" },
+    { LuaSetAbortQuest,                    "LuaSetAbortQuest" },
+    { LuaSetUpdateQuestTimeLimit,          "LuaSetUpdateQuestTimeLimit" },
+    { LuaLocalTimer,                       "LuaLocalTimer" },
+    { LuaGetQuestID,                       "LuaGetQuestID" },
+    { LuaEventRegister,                    "LuaEventRegister" },
+    { LuaGetNameQuestID,                   "LuaGetNameQuestID" },
+    { LuaQuestStart,                       "LuaQuestStart" },
+    { LuaSetWorldConfig,                   "LuaSetWorldConfig" },
+    { LuaFixEventRegister,                 "LuaFixEventRegister" },
+    { LuaQuestTimeSet,                     "LuaQuestTimeSet" },
+    { LuaIndeonInitializeData,             "LuaIndeonInitializeData" },
+    { LuaIndeonAllUserRelease,             "LuaIndeonAllUserRelease" },
+    { LuaFindCharName,                     "LuaFindCharName" },
+    { LuaIndeonRelease,                    "LuaIndeonRelease" },
+    { LuaIndeonUpdateInitializeData,       "LuaIndeonUpdateInitializeData" },
+    { LuaGetQuestStep,                     "LuaGetQuestStep" },
+    { LuaGetQuestStep,                     "LuaGetElapsedTime" },
+    { LuaGetQuestStep,                     "LuaGetNextSpawnObjTime" },
+    { LuaGetQuestStep,                     "LuaGetNextEventTime" },
+    { LuaSetQuestStep,                     "LuaSetQuestStep" },
+    { LuaMobSpawn,                         "LuaMobSpawn" },
+    { LuaSetEventNextTime,                 "LuaSetEventNextTime" },
+    { LuaSetOrgUpdateTimeLimit,            "LuaSetOrgUpdateTimeLimit" },
+    { LuaSetEventNextTime,                 "LuaSetNextSpawnObjTime" },
+    { LuaForceComplete,                    "LuaForceComplete" },
+    { LuaCloseInstanceDungeonInQuest,      "LuaCloseInstanceDungeonInQuest" },
+    { LuaQuestChk,                         "LuaQuestChk" },
+    { LuaGetQuestStep,                     "LuaGetLastTime" },
+    { LuaGetTickCount,                     "LuaGetTickCount" },
+    { LuaSetEventNextTime,                 "LuaSetLastTime" },
+    { LuaSetEventNextTime,                 "LuaSetElapsedTime" },
+    { LuaSetAchievementLimit,              "LuaSetAchievementLimit" },
+    { LuaQuestInsertNpc,                   "LuaQuestInsertNpc" },
+    { LuaSetCollectionItemMissionData,     "LuaSetCollectionItemMissionData" },
+    { LuaSetDialLogMissionData,            "LuaSetDialLogMissionData" },
+    { LuaSetDeliverMissionData,            "LuaSetDeliverMissionData" },
+    { LuaSetDeliverMissionData_EX,         "LuaSetDeliverMissionData_EX" },
+    { LuaInsertMissionNPC,                 "LuaInsertMissionNPC" },
+    { LuaSetLimitTimeStartCondition,       "LuaSetLimitTimeStartCondition" },
+    { LuaGetQuestAchievementCount,         "LuaGetQuestAchievementCount" },
+    { LuaSetDifferentString,               "LuaSetDifferentString" },
+    { LuaSetCollectionItemMissionData_EX,  "LuaSetCollectionItemMissionData_EX" },
+    { LuaSetDependencyQuestCount,          "LuaSetDependencyQuestCount" },
+    { LuaSetDayOrNight,                    "LuaSetDayOrNight" },
+    { LuaStartDayLimit,                    "LuaStartDayLimit" },
+    { LuaGetStep,                          "LuaGetStep" },
+    { LuaSetMissionData_EX,                "LuaSetMissionData_EX" },
+    { LuaQuestGiveEventPoint_EXP_Gold,     "LuaQuestGiveEventPoint_EXP_Gold" },
+    { LuaSetJobTypeStartCondition,         "LuaSetJobTypeStartCondition" },
+    { LuaSetHwanLevel,                     "LuaSetHwanLevel" },
+    { LuaSetKillPlayerMissionData,         "LuaSetKillPlayerMissionData" },
+    { LuaSetAchievedPoint,                 "LuaSetAchievedPoint" },
+    { LuaSetAchievedSkillPont,             "LuaSetAchievedSkillPont" },
+    { LuaInsertDependancyQuestsOneClear,   "LuaInsertDependancyQuestsOneClear" },
+    { LuaSetRaceStartCodition,             "LuaSetRaceStartCodition" },
+    { LuaGetMenuResponse,                  "LuaGetQuestMenuResponse" },
+    { LuaQuestAddItem_EXT,                 "LuaQuestAddItem_EXT" },
+    { LuaGetCurRegionID,                   "LuaGetCurRegionID" },
+    { LuaCmpCodeName,                      "LuaCmpCodeName" },
+    { LuaQuestSetStartHandler,             "LuaQuestSetStartHandler" },
+    { LuaQuestSetDeleteHandler,            "LuaQuestSetDeleteHandler" },
+    { LuaSetQuestCurPage,                  "LuaSetQuestCurPage" },
+    { LuaQuestShowRewardWindow,            "LuaQuestShowRewardWindow" },
+    { LuaSetRealTime,                      "LuaSetRealTime" },
+    { LuaSetTalismanMissionData,           "LuaSetTalismanMissionData" },
+    { LuaSetDivideType,                    "LuaSetDivideType" },
+    { LuaSetDisableQuest,                  "LuaSetDisableQuest" },
+};
+
+C_ASSERT(_countof(s_aQuestScriptFunction) == 111);
+
+}  // namespace
+
+// sub_8706B0
+bool QuestScript_RegisterFunctions()
+{
+    bool bResult = false;
+    for (size_t i = 0; i < _countof(s_aQuestScriptFunction); ++i)
+    {
+        bResult = g_QuestScriptState.Register(s_aQuestScriptFunction[i].fn,
+                                              s_aQuestScriptFunction[i].pszName);
+    }
+    return bResult;
 }

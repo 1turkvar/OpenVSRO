@@ -83,3 +83,37 @@ C_ASSERT(FIELD_OFFSET(sQuestReward, m_mapItem) == 0x53);
 C_ASSERT(FIELD_OFFSET(sQuestReward, m_aadwSlotItem) == 0x6B);
 C_ASSERT(FIELD_OFFSET(sQuestReward, m_by3DB) == 0x3DB);
 C_ASSERT(sizeof(sQuestReward) == 0x3DC);
+
+// ---------------------------------------------------------------------------------------------
+// C126: CGetHaveQuestID (vftable 0xB2AAB4, 6 slots; bases CHaveQuestBase / IHaveQuest per RTTI,
+// not declared): the lookups of the quest / event IDs registered at reference objects. The one
+// object is 0xC6769C, a .data object holding only the vftable (no constructor; sub_915470,
+// chunk 140, hands it to a quest manager slot). The slots do not use this.
+class IGObj;
+
+class CGetHaveQuestID
+{
+public:
+    // 0 (vf00 0x8723C0): the event ID is one of g_mapRefObjEventIDs (0xD24E84) at the reference
+    // object of pObj's code name. FALSE without the object or its entry.
+    virtual BOOL HasEventID(DWORD dwEventID, IGObj* pObj);
+    // 1 (vf01 0x872540): every event ID of g_mapRefObjEventIDs at pObj's reference object pushed
+    // to pOut. 1; 0 without the object or its entry.
+    virtual int GetEventIDs(IGObj* pObj, std::vector<DWORD>* pOut);
+    // 2 (vf02 0x8726B0): as slot 0 with g_mapRefObjQuestIDs (0xD25CF4).
+    virtual BOOL HasQuestID(DWORD dwQuestID, IGObj* pObj);
+    // 3 (vf03 0x872830): as slot 0 with g_mapRefObjItemQuestIDs (0xD26274); for event 21 the
+    // third argument is the code name itself, else an object (its code name).
+    virtual BOOL HasItemQuestID(DWORD dwQuestID, int nEvent, DWORD dwSource);
+    // 4 (vf04 0x872A40): every quest ID of g_setQuestID7F4 (0xD267F4, the kill-player quests)
+    // pushed to pOut; TRUE when pOut is not empty.
+    virtual BOOL GetKillPlayerQuestIDs(std::vector<DWORD>* pOut);
+    // 5 (vf05 0x872AE0): the quest ID is in g_setQuestIDD74 (0xD26D74, the reputation quests).
+    virtual BOOL IsReputationQuest(DWORD dwQuestID);
+};
+
+C_ASSERT(sizeof(CGetHaveQuestID) == 4);
+
+// 0xC6769C
+extern CGetHaveQuestID g_GetHaveQuestID;
+
