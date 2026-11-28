@@ -1474,6 +1474,43 @@ public:
     void OnReturnToSavedPlaceReq(CMsg* pMsg);               // 0x51C050
     // sub_51DE90 (__thiscall player, request pushed)
     void OnGMCommandReq(CMsg* pMsg);                        // 0x51DE90
+    // The default entry of the message table (j_CGObjChar::vf376) and the requests only the
+    // message table reaches (GObjPC_MsgHandler.cpp; filler sub_50D0C0).
+    int DefaultMsgHandler(CMsg* pMsg);                      // 0x50EF60
+    void OnLogoutCancelReq(CMsg* /*pMsg*/);                 // 0x50F130
+    void OnPartyLeaveReq(CMsg* /*pMsg*/);                   // 0x514530
+    void OnPartyMatchingRegisterReq(CMsg* pMsg);            // 0x514750
+    void OnPartyMatchingChangeReq(CMsg* pMsg);              // 0x5147C0
+    void OnPartyMatchingDeleteReq(CMsg* pMsg);              // 0x514810
+    void OnPartyMatchingCancelReq(CMsg* /*pMsg*/);          // 0x514AF0
+    void OnCampBoardRegisterReq(CMsg* pMsg);                // 0x519B80
+    void OnCampBoardChangeReq(CMsg* pMsg);                  // 0x519BD0
+    void OnCampBoardRemoveReq(CMsg* pMsg);                  // 0x519C20
+    void OnCampRelayReq(CMsg* pMsg);                        // 0x519D10
+    void OnFlagWorldParticipationReq(CMsg* /*pMsg*/);       // 0x51A7B0
+    void OnGuildLeaveAllianceReq(CMsg* /*pMsg*/);           // 0x5171D0
+    void OnGuildWarHostileReq(CMsg* pMsg);                  // 0x518930
+    void OnGuildVoteCandidatesReq(CMsg* pMsg);              // 0x5176D0
+    void OnReleaseMercenariesReq(CMsg* pMsg);               // 0x517D20
+    void OnOverlappedJobResultReq(CMsg* pMsg);              // 0x5157F0
+    void OnLearnSkillReq(CMsg* pMsg);                       // 0x515A60
+    void OnFMarketCloseReq(CMsg* pMsg);                     // 0x516130
+    void OnFMarketBuyReq(CMsg* pMsg);                       // 0x516560
+    void OnNoOpReq(CMsg* /*pMsg*/);                         // 0x9BF500
+    void OnQuestReqB0D8(CMsg* pMsg);                        // 0x516780
+    void OnQuestReqB0DB(CMsg* pMsg);                        // 0x516820
+    void OnShardLocaleCheckReq(CMsg* pMsg);                 // 0x516960
+    void OnSkippedReq70ED(CMsg* pMsg);                      // 0x5169A0
+    void OnMessengerRelayReq(CMsg* pMsg);                   // 0x518080
+    void OnMemoListReq(CMsg* /*pMsg*/);                     // 0x5180F0
+    void OnResolveEquipCheckedReq(CMsg* pMsg);              // 0x50C140
+    void OnOpenMarketGoodsDetailReq(CMsg* pMsg);            // 0x51B780
+    void OnOpenMarketPutonReq(CMsg* pMsg);                  // 0x51B6C0
+    void OnOpenMarketPutoutReq(CMsg* pMsg);                 // 0x51B6F0
+    void OnOpenMarketPurchaseReq(CMsg* pMsg);               // 0x51B660
+    void OnOpenMarketReceiptReq(CMsg* pMsg);                // 0x51B750
+    void OnOpenMarketSearchReq(CMsg* pMsg);                 // 0x51B720
+    void OnOpenMarketSelectReq(CMsg* pMsg);                 // 0x51B690
     // sub_5237B0 (owner in ecx, mode in eax, flag pushed; GObjPC_Trijob.cpp): the trader state of
     // the owner: on a change 0x30E8 {state}; a player who is no trader any more loses value +0x20.
     void UpdateTraderState(int nMode, BYTE byFlag);         // 0x5237B0

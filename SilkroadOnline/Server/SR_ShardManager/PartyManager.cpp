@@ -237,6 +237,10 @@ CPartyManager::~CPartyManager()
     g_pPartyManager = NULL;
 }
 
+// 0x89A558: the static instance (dynamic initializer 0x7790B0 = the inlined constructor 0x44E560,
+// atexit 0x77C150). It was missing: g_pPartyManager stayed NULL.
+CPartyManager g_PartyManager;
+
 PartyMatchEntry* CPartyManager::FindMatchEntry(DWORD dwEntryID)
 {
     PartyMatchMap::iterator it = m_mapMatchEntry.find(dwEntryID);

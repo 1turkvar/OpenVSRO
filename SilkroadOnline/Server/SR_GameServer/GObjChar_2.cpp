@@ -65,6 +65,49 @@ extern PFN_CHAR_MSG_HANDLER g_apfnCharMsgHandler[0x800];
 
 extern WORD g_wLastCharMsgIndex;
 
+namespace
+{
+
+// The slot of the opcode must still hold the default entry (or be empty) before its handler
+// goes in.
+void RegisterCharMsgHandler(WORD wOpcode, PFN_CHAR_MSG_HANDLER pfnHandler)
+{
+    PFN_CHAR_MSG_HANDLER& slot = g_apfnCharMsgHandler[wOpcode & 0x7FF];
+    if (slot != &CGObjChar::OnUnhandledMsg && slot != NULL)
+        BSAssertFail();
+    slot = pfnHandler;
+}
+
+// The empty static object 0xCCF10C (right before the table) whose constructor fills the table
+// (sub_4B0B70, reached from the dynamic initializer 0xACB790; it returns the object): every slot
+// gets OnUnhandledMsg, then the ten requests of a character. The handlers are virtual: the
+// entries are the compiler's vcall thunks (0x4B23C0 .. 0x4B2440 jmp [vftable + slot * 4]; the
+// storage operation 0x7034 shares the thunk 0x51CB30 with the player's table).
+struct CHAR_MSG_TABLE_INIT
+{
+    CHAR_MSG_TABLE_INIT()
+    {
+        for (int i = 0; i < 0x800; ++i)
+            g_apfnCharMsgHandler[i] = &CGObjChar::OnUnhandledMsg;
+        RegisterCharMsgHandler(0x7021, &CGObjChar::OnMoveRequest);          // slot 377 0x4B23E0
+        RegisterCharMsgHandler(0x7022, &CGObjChar::OnMoveToPlaceRequest);   // slot 378 0x4B2410
+        RegisterCharMsgHandler(0x7023, &CGObjChar::OnStopRequest);          // slot 379 0x4B2430
+        RegisterCharMsgHandler(0x7024, &CGObjChar::OnTurnRequest);          // slot 380 0x4B23C0
+        RegisterCharMsgHandler(0x7025, &CGObjChar::OnChatRequest);          // slot 382 0x4B2420
+        RegisterCharMsgHandler(0x7070, &CGObjChar::OnSkillRequest);         // slot 383 0x4B2440
+        RegisterCharMsgHandler(0x704F, &CGObjChar::OnMotionRequest);        // slot 381 0x4B23F0
+        RegisterCharMsgHandler(0x7091, &CGObjChar::OnEmotionRequest);       // slot 384 0x4B23D0
+        RegisterCharMsgHandler(0x7034,
+                               reinterpret_cast<PFN_CHAR_MSG_HANDLER>(
+                                   &CGObjChar::StorageOperation));          // slot 386 0x51CB30
+        RegisterCharMsgHandler(0x7074, &CGObjChar::OnAutoCommandRequest);   // slot 385 0x4B2400
+    }
+};
+
+CHAR_MSG_TABLE_INIT g_CharMsgTableInit;
+
+}  // namespace
+
 // ---------------------------------------------------------------------------------------------
 // Slot 376 and the unknown messages
 

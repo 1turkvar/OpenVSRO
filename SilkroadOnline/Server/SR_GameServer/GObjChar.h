@@ -48,7 +48,7 @@ class __multiple_inheritance CGObjChar;
 class CMsg;
 
 // The message handlers of a character, indexed by the low 11 bits of the opcode (0xCCF110, 8-byte
-// member pointers; zero in the image, filled at run time by code outside the dumps).
+// member pointers; zero in the image, filled by CHAR_MSG_TABLE_INIT in GObjChar_2.cpp).
 typedef int (CGObjChar::*PFN_CHAR_MSG_HANDLER)(CMsg* pMsg);
 
 // The characters are linked in CClassLink<CGObjChar> (0xC825F0 .. 0xC82604); its Unlink

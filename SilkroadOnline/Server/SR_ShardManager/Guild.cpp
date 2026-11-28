@@ -740,6 +740,11 @@ CGuildManager::~CGuildManager()
     g_pGuildManager = NULL;
 }
 
+// 0x89A398: the static instance (dynamic initializer 0x778FF0 = the inlined constructor 0x437F10,
+// atexit 0x77C0F0). It was missing: g_pGuildManager stayed NULL and every
+// GetSingleton_CGuildManager asserted.
+CGuildManager g_GuildManager;
+
 BOOL CGuildManager::Load()
 {
     return CGuildMgrCommon::Load();

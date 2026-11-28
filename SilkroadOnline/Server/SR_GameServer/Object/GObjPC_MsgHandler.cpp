@@ -919,7 +919,7 @@ const BYTE GUILD_MAIL_ANY           = 2;
 }  // namespace
 
 // The message handlers of a player, indexed by the low 11 bits of the opcode (0xCD3D08, 8-byte
-// member pointers; zero in the image, filled at run time by code outside the dumps).
+// member pointers; zero in the image, filled by the dynamic initializer PC_MSG_TABLE_INIT below).
 typedef int (CGObjPC::*PFN_PC_MSG_HANDLER)(CMsg* pMsg);
 
 namespace
@@ -1778,9 +1778,588 @@ int CGObjPC::DispatchMsg(CMsg* pMsg)
     WORD wIndex = wOpcode & 0x7FF;
     g_wLastPCMsgIndex = wIndex;
     if ((wOpcode & 0xFFF) != wIndex)
-        return CGObjChar::DispatchMsg(pMsg);
+        return DefaultMsgHandler(pMsg);
     return (this->*g_apfnPCMsgHandler[wIndex])(pMsg);
 }
+
+namespace
+{
+
+// The answers of the requests below.
+const WORD MSG_LOGOUT_CANCEL_ACK            = 0xB006;
+
+const WORD MSG_PARTY_MATCHING_REGISTER_ACK  = 0xB069;
+
+const WORD MSG_PARTY_MATCHING_CHANGE_ACK    = 0xB06A;
+
+const WORD MSG_PARTY_MATCHING_DELETE_ACK    = 0xB06B;
+
+const WORD MSG_CAMP_BOARD_REGISTER_ACK      = 0xB47A;
+
+const WORD MSG_CAMP_BOARD_CHANGE_ACK        = 0xB47B;
+
+const WORD MSG_CAMP_BOARD_REMOVE_ACK        = 0xB47C;
+
+const WORD MSG_GUILD_LEAVE_ALLIANCE_ACK     = 0xB0FC;
+
+const WORD GUILD_ERROR_SIEGE_B0FC           = 0x4C76;
+
+const WORD MSG_GUILD_WAR_HOSTILE_ACK        = 0xB112;
+
+const WORD MSG_GUILD_VOTE_CANDIDATES_ACK    = 0xB106;
+
+const WORD MSG_RELEASE_MERCENARIES_ACK      = 0xB25A;
+
+const WORD MSG_FMARKET_CLOSE_ACK            = 0xB0B2;
+
+const WORD MSG_FMARKET_BUY_ACK              = 0xB0B4;
+
+const WORD MSG_MEMO_LIST_ACK                = 0xB30B;
+
+}  // namespace
+
+// sub_50EF60 (j_CGObjChar::vf376): the default entry of every message table slot and the
+// dispatch of the opcodes with bit 0x800: the character's dispatch, called directly (not through
+// the vftable).
+int CGObjPC::DefaultMsgHandler(CMsg* pMsg)
+{
+    return CGObjChar::DispatchMsg(pMsg);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The requests only the message table reaches (IDA made no functions of them: the table filler
+// 0x50D0C0 is their only reference).
+
+// sub_50F130 (__thiscall player): the logout countdown is cancelled (0xB006 {1}); a player that
+// is not logging out (state block +0x11 != 4) gets {2, 0}.
+void CGObjPC::OnLogoutCancelReq(CMsg* /*pMsg*/)
+{
+    if (m_pLifeState[0x11] != 4)
+    {
+        SendError(MSG_LOGOUT_CANCEL_ACK, 0);
+        return;
+    }
+    SetStateByte11(1);
+    m_adw2018[5] = 0;
+    CMsg* pAns = AllocMsgForPeer(MSG_LOGOUT_CANCEL_ACK);
+    BYTE byResult = 1;
+    pAns->WriteBytes(&byResult, 1);
+    SendMsgToPeer(pAns);
+}
+
+// sub_514530 (__thiscall player): a player in a party leaves it (mode 2). The JID goes to
+// nullsub_1 (0x66B100) first.
+void CGObjPC::OnPartyLeaveReq(CMsg* /*pMsg*/)
+{
+    if (!m_pParty)
+        return;
+    GetJID();
+    LeaveParty(2);
+}
+
+// sub_514750 (__thiscall player): the party matching entry of the player is registered
+// (0xB069 on a refusal); a caller that is not a player is logged first.
+void CGObjPC::OnPartyMatchingRegisterReq(CMsg* pMsg)
+{
+    if (!IsPC())
+        LogPrintf(0x2000001, "OnRegisterPartyReq:: Is not a PC[%s] ", GetCodeName());
+    GetSingleton_CPartyManager();
+    WORD wResult = CPartyManager::RequestMatchingRegister(this, pMsg);
+    if (wResult != 1)
+        SendRefused(this, pMsg, MSG_PARTY_MATCHING_REGISTER_ACK, wResult);
+}
+
+// sub_5147C0 (__thiscall player): the party matching entry changes (0xB06A on a refusal).
+void CGObjPC::OnPartyMatchingChangeReq(CMsg* pMsg)
+{
+    GetSingleton_CPartyManager();
+    WORD wResult = CPartyManager::RequestMatchingChange(this, pMsg);
+    if (wResult != 1)
+        SendRefused(this, pMsg, MSG_PARTY_MATCHING_CHANGE_ACK, wResult);
+}
+
+// sub_514810 (__thiscall player): the party matching entry is deleted (0xB06B on a refusal).
+void CGObjPC::OnPartyMatchingDeleteReq(CMsg* pMsg)
+{
+    GetSingleton_CPartyManager();
+    WORD wResult = CPartyManager::RequestMatchingDelete(this, pMsg);
+    if (wResult != 1)
+        SendRefused(this, pMsg, MSG_PARTY_MATCHING_DELETE_ACK, wResult);
+}
+
+// sub_514AF0 (player in ecx): a player without a party leaves the matching state (state block
+// +7 == 4 back to 0, the matching ID cleared). No answer.
+void CGObjPC::OnPartyMatchingCancelReq(CMsg* /*pMsg*/)
+{
+    if (GetPartyID())
+        return;
+    if (m_pLifeState[7] != 4)
+        return;
+    m_pLifeState[7] = 0;
+    if (m_dwPartyMatchingID)
+        m_dwPartyMatchingID = 0;
+}
+
+// sub_519B80 (__thiscall player): the recruit board entry of the camp is registered (0xB47A on
+// a refusal).
+void CGObjPC::OnCampBoardRegisterReq(CMsg* pMsg)
+{
+    AssertCampManager();
+    WORD wResult = CTrainingCampManager::RegisterBoardEntry(this, pMsg);
+    if (wResult != 1)
+        SendRefused(this, pMsg, MSG_CAMP_BOARD_REGISTER_ACK, wResult);
+}
+
+// sub_519BD0 (__thiscall player): the recruit board entry changes (0xB47B on a refusal).
+void CGObjPC::OnCampBoardChangeReq(CMsg* pMsg)
+{
+    AssertCampManager();
+    WORD wResult = CTrainingCampManager::ChangeBoardEntry(this, pMsg);
+    if (wResult != 1)
+        SendRefused(this, pMsg, MSG_CAMP_BOARD_CHANGE_ACK, wResult);
+}
+
+// sub_519C20 (__thiscall player): the recruit board entry is removed (0xB47C on a refusal).
+void CGObjPC::OnCampBoardRemoveReq(CMsg* pMsg)
+{
+    AssertCampManager();
+    WORD wResult = CTrainingCampManager::RemoveBoardEntry(this, pMsg);
+    if (wResult != 1)
+        SendRefused(this, pMsg, MSG_CAMP_BOARD_REMOVE_ACK, wResult);
+}
+
+// sub_519D10 (__thiscall player): the 0x747F request goes to the shard manager (0xBC00 relay).
+// BUG(GS-877): the relay carries the opcode of the 0x747E answer (0xB47E), not 0xB47F.
+void CGObjPC::OnCampRelayReq(CMsg* pMsg)
+{
+    GetSingleton_CGame();
+    GameMsg_SendBC00(pMsg, MSG_CAMP_B47E_ACK);
+}
+
+// sub_51A7B0 (__thiscall player): the participation request of the flag world (no answer
+// here).
+void CGObjPC::OnFlagWorldParticipationReq(CMsg* /*pMsg*/)
+{
+    CFlagWorldManager* pMgr = GetSingleton_CFlagWorldManager();
+    pMgr->OnParticipationReq(GetJID());
+}
+
+// sub_5171D0 (__thiscall player): the guild leaves its alliance (0xB0FC on a refusal; 0x4C76
+// while a siege runs and the guild may not change).
+void CGObjPC::OnGuildLeaveAllianceReq(CMsg* /*pMsg*/)
+{
+    if (GetSingleton_CSiegeFortressMgr()->IsSiegeRunning())
+    {
+        DWORD dwGuildID = GetGuildID();
+        if (!GetSingleton_CSiegeFortressMgr()->Sub635470(dwGuildID))
+        {
+            SendError(MSG_GUILD_LEAVE_ALLIANCE_ACK, GUILD_ERROR_SIEGE_B0FC);
+            return;
+        }
+    }
+    GetSingleton_CGuildManager();
+    WORD wResult = CGuildManager::RequestLeaveAlliance(this);
+    if (wResult != 1)
+        SendError(MSG_GUILD_LEAVE_ALLIANCE_ACK, wResult);
+}
+
+// sub_518930 (__thiscall player): {war ID}: the hostile war request (0xB112 on a refusal).
+void CGObjPC::OnGuildWarHostileReq(CMsg* pMsg)
+{
+    DWORD dwWarID;
+    *pMsg >> dwWarID;
+    WORD wResult = GetSingleton_CGuildManager()->RequestWarHostile(this, dwWarID);
+    if (wResult != 1)
+        SendError(MSG_GUILD_WAR_HOSTILE_ACK, wResult);
+}
+
+// sub_5176D0 (__thiscall player): {vote ID}: the candidates of the vote (0xB106 on a refusal).
+void CGObjPC::OnGuildVoteCandidatesReq(CMsg* pMsg)
+{
+    DWORD dwVoteID;
+    *pMsg >> dwVoteID;
+    CVoteManager* pVoteMgr = GetSingleton_CVoteManager();
+    WORD wResult = pVoteMgr->SendCandidates(dwVoteID, this);
+    if (wResult != 1)
+        SendError(MSG_GUILD_VOTE_CANDIDATES_ACK, wResult);
+}
+
+// sub_517D20 (__thiscall player): the living mercenaries are released (0xB25A on a refusal).
+void CGObjPC::OnReleaseMercenariesReq(CMsg* pMsg)
+{
+    WORD wResult = m_COSManager.ReleaseMercenaries();
+    if (wResult != 1)
+        SendRefused(this, pMsg, MSG_RELEASE_MERCENARIES_ACK, wResult);
+}
+
+// sub_5157F0 (__thiscall player): the answer to the overlapped job of the player (job ID = the
+// game ID).
+void CGObjPC::OnOverlappedJobResultReq(CMsg* pMsg)
+{
+    COverlappedJobMgr* pMgr = GetSingleton_COverlappedJobMgr();
+    pMgr->OnJobResult(m_dwGameID, pMsg);
+}
+
+// sub_515A60 (__thiscall player): {skill ID}: the skill is learned (the skill block answers).
+void CGObjPC::OnLearnSkillReq(CMsg* pMsg)
+{
+    DWORD dwSkillID;
+    *pMsg >> dwSkillID;
+    m_SkillBlock.LearnSkill(dwSkillID);
+}
+
+// sub_516130 (__thiscall player): the owner closes his stall (0x3C17; 0xB0B2 {1}); a player
+// who owns none gets {2, 0x3C2A}.
+void CGObjPC::OnFMarketCloseReq(CMsg* pMsg)
+{
+    if (!IsFMarketOwner())
+    {
+        SendRefused(this, pMsg, MSG_FMARKET_CLOSE_ACK, FMARKET_ERROR_CLOSED);
+        return;
+    }
+    CloseOwnFMarket(FMARKET_CLOSE_BY_OWNER);
+    CMsg* pAns = AllocMsgForPeer(MSG_FMARKET_CLOSE_ACK);
+    BYTE byResult = 1;
+    pAns->WriteBytes(&byResult, 1);
+    SendMsgToPeer(pAns);
+}
+
+// sub_516560 (__thiscall player): {slot}: a visitor buys the item of the stall slot (0xB0B4
+// on a refusal; 0x3C0F without a stall or for the owner).
+void CGObjPC::OnFMarketBuyReq(CMsg* pMsg)
+{
+    if (!m_pStall || IsFMarketOwner() == 1)
+    {
+        SendRefused(this, pMsg, MSG_FMARKET_BUY_ACK, FMARKET_ERROR_NOT_IN);
+        return;
+    }
+    BYTE bySlot = pMsg->ReadForwardOnly<BYTE>();
+    WORD wResult = m_pStall->SellFMarketItem(bySlot, this);
+    if (wResult != 1)
+        SendRefused(this, pMsg, MSG_FMARKET_BUY_ACK, wResult);
+}
+
+// nullsub_4 (0x9BF500, ret 4): the requests 0x700F and 0x70C0 are ignored.
+void CGObjPC::OnNoOpReq(CMsg* /*pMsg*/)
+{
+}
+
+// sub_516780 (__thiscall player): {quest ID} to the quest manager (sub_571A80).
+void CGObjPC::OnQuestReqB0D8(CMsg* pMsg)
+{
+    DWORD dwQuestID;
+    *pMsg >> dwQuestID;
+    QuestMgr_RequestB0D8(&m_QuestManager, dwQuestID);
+}
+
+// sub_516820 (__thiscall player): {quest ID} to the quest manager (sub_571970).
+void CGObjPC::OnQuestReqB0DB(CMsg* pMsg)
+{
+    DWORD dwQuestID;
+    *pMsg >> dwQuestID;
+    QuestMgr_RequestB0DB(&m_QuestManager, dwQuestID);
+}
+
+// sub_516960: the 0x700D request is skipped while the shard information has locale 0;
+// otherwise it is left unread.
+void CGObjPC::OnShardLocaleCheckReq(CMsg* pMsg)
+{
+    if (!GetSingleton_CMainProcess()->m_ShardInfo.nLocale)
+        pMsg->SkipRemaining();
+}
+
+// sub_5169A0: the 0x70ED request is skipped (the original has a stack cookie for an unused
+// local).
+void CGObjPC::OnSkippedReq70ED(CMsg* pMsg)
+{
+    pMsg->SkipRemaining();
+}
+
+// sub_518080 (__thiscall player): the 0x7303 request goes to the shard manager (0xBC00 relay).
+// BUG(GS-878): the relay carries the opcode 0xB302 (the answer of 0x7302), not 0xB303.
+void CGObjPC::OnMessengerRelayReq(CMsg* pMsg)
+{
+    GetSingleton_CGame();
+    GameMsg_SendBC00(pMsg, MSG_MESSENGER_B302_ACK);
+}
+
+// sub_5180F0 (__thiscall player): the memo list of the player (0xB30B on a refusal).
+void CGObjPC::OnMemoListReq(CMsg* /*pMsg*/)
+{
+    GetSingleton_CMessengerMgr();
+    WORD wResult = CMessengerMgr::SendMemoList(this);
+    if (wResult != 1)
+        SendError(MSG_MEMO_LIST_ACK, wResult);
+}
+
+// sub_50C140 (__thiscall player): the equipment resolution request runs unless a make-stuff
+// job is active (make-stuff block +2 == 1; then the request stays unread).
+void CGObjPC::OnResolveEquipCheckedReq(CMsg* pMsg)
+{
+    if (m_MakeStuff.dw02 != 1)
+        OnResolveEquipReq(pMsg);
+}
+
+// sub_51B780 / 51B6C0 / 51B6F0 / 51B660 / 51B750 / 51B720 / 51B690 (__thiscall player): the
+// open market requests go to COpenMarketMgr with the game ID of the player.
+void CGObjPC::OnOpenMarketGoodsDetailReq(CMsg* pMsg)
+{
+    DWORD dwID = m_dwGameID;
+    if (!g_pOpenMarketMgr)
+        BSAssertFail();
+    g_pOpenMarketMgr->OnGoodsDetailDataReq(dwID, pMsg);
+}
+
+void CGObjPC::OnOpenMarketPutonReq(CMsg* pMsg)
+{
+    DWORD dwID = m_dwGameID;
+    if (!g_pOpenMarketMgr)
+        BSAssertFail();
+    g_pOpenMarketMgr->OnPutonGoodsReq(dwID, pMsg);
+}
+
+void CGObjPC::OnOpenMarketPutoutReq(CMsg* pMsg)
+{
+    DWORD dwID = m_dwGameID;
+    if (!g_pOpenMarketMgr)
+        BSAssertFail();
+    g_pOpenMarketMgr->OnPutoutGoodsReq(dwID, pMsg);
+}
+
+void CGObjPC::OnOpenMarketPurchaseReq(CMsg* pMsg)
+{
+    DWORD dwID = m_dwGameID;
+    if (!g_pOpenMarketMgr)
+        BSAssertFail();
+    g_pOpenMarketMgr->OnPurchaseGoodsReq(dwID, pMsg);
+}
+
+void CGObjPC::OnOpenMarketReceiptReq(CMsg* pMsg)
+{
+    DWORD dwID = m_dwGameID;
+    if (!g_pOpenMarketMgr)
+        BSAssertFail();
+    g_pOpenMarketMgr->OnReceiptReq(dwID, pMsg);
+}
+
+void CGObjPC::OnOpenMarketSearchReq(CMsg* pMsg)
+{
+    DWORD dwID = m_dwGameID;
+    if (!g_pOpenMarketMgr)
+        BSAssertFail();
+    g_pOpenMarketMgr->OnSearchReq(dwID, pMsg);
+}
+
+void CGObjPC::OnOpenMarketSelectReq(CMsg* pMsg)
+{
+    DWORD dwID = m_dwGameID;
+    if (!g_pOpenMarketMgr)
+        BSAssertFail();
+    g_pOpenMarketMgr->OnSelectGoodsReq(dwID, pMsg);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The message table filler
+
+namespace
+{
+
+// The slot of the opcode must still hold the default entry (or be empty) before its handler
+// goes in; every handler has this-adjustment 0.
+void RegisterPCMsgHandler(WORD wOpcode, PFN_PC_MSG_HANDLER pfnHandler)
+{
+    PFN_PC_MSG_HANDLER& slot = g_apfnPCMsgHandler[wOpcode & 0x7FF];
+    if (slot != &CGObjPC::DefaultMsgHandler && slot != NULL)
+        BSAssertFail();
+    slot = pfnHandler;
+}
+
+// The handlers return void, WORD or int; the dispatch returns whatever eax holds.
+#define PC_MSG_HANDLER(opcode, handler) \
+    RegisterPCMsgHandler(opcode, reinterpret_cast<PFN_PC_MSG_HANDLER>(&CGObjPC::handler))
+
+// The empty static object 0xCD3B55 (after the storage table's 0xCD3B54) whose constructor fills
+// the message table (sub_50D0C0, reached from the dynamic initializer 0xACBC60; it returns the
+// object): every slot gets the default entry, then the handlers in the original's order. The
+// opcodes 0x703E / 0x703F share the repair handler, 0x700F / 0x70C0 the empty one; 0x702A and
+// 0x7034 are virtual (the compiler's vcall thunks 0x51CB20 / 0x51CB30).
+struct PC_MSG_TABLE_INIT
+{
+    PC_MSG_TABLE_INIT()
+    {
+        for (int i = 0; i < 0x800; ++i)
+            g_apfnPCMsgHandler[i] = &CGObjPC::DefaultMsgHandler;
+        PC_MSG_HANDLER(0x7005, OnLogoutReq);                             // 0x50EFF0
+        PC_MSG_HANDLER(0x7006, OnLogoutCancelReq);                       // 0x50F130
+        PC_MSG_HANDLER(0x702A, vf422);                                   // vcall slot 422 0x51CB20
+        PC_MSG_HANDLER(0x7034, StorageOperation);                        // vcall slot 386 0x51CB30
+        PC_MSG_HANDLER(0x703C, OnChestReq);                              // 0x511910
+        PC_MSG_HANDLER(0x7053, OnResurrectReq);                          // 0x50FEE0
+        PC_MSG_HANDLER(0x7045, OnWorldSelectReq);                        // 0x50FE50
+        PC_MSG_HANDLER(0x70C4, OnSelectTargetOfReq);                     // 0x50FAF0
+        PC_MSG_HANDLER(0x7046, OnNPCTalkReq);                            // 0x510250
+        PC_MSG_HANDLER(0x704B, OnCloseNPCReq);                           // 0x510660
+        PC_MSG_HANDLER(0x704C, OnUseItemReq);                            // 0x510980
+        PC_MSG_HANDLER(0x7050, OnStrPointReq);                           // 0x5112F0
+        PC_MSG_HANDLER(0x7051, OnIntPointReq);                           // 0x5113B0
+        PC_MSG_HANDLER(0x703E, OnRepairReq);                             // 0x513250
+        PC_MSG_HANDLER(0x703F, OnRepairReq);                             // 0x513250
+        PC_MSG_HANDLER(0x7059, OnDesignateReq);                          // 0x513410
+        PC_MSG_HANDLER(0x705A, OnTeleportRelayReq);                      // 0x513590
+        PC_MSG_HANDLER(0x7060, OnPartyCreateReq);                        // 0x5143B0
+        PC_MSG_HANDLER(0x7061, OnPartyLeaveReq);                         // 0x514530
+        PC_MSG_HANDLER(0x7062, OnPartyInviteReq);                        // 0x514560
+        PC_MSG_HANDLER(0x7063, OnPartyKickReq);                          // 0x5146D0
+        PC_MSG_HANDLER(0x7069, OnPartyMatchingRegisterReq);              // 0x514750
+        PC_MSG_HANDLER(0x706A, OnPartyMatchingChangeReq);                // 0x5147C0
+        PC_MSG_HANDLER(0x706B, OnPartyMatchingDeleteReq);                // 0x514810
+        PC_MSG_HANDLER(0x706C, OnPartyMatchingReqA);                     // 0x514860
+        PC_MSG_HANDLER(0x706D, OnPartyMatchingReqB);                     // 0x5148B0
+        PC_MSG_HANDLER(0x706E, OnPartyMatchingRelayReq);                 // 0x514900
+        PC_MSG_HANDLER(0x706F, OnPartyMatchingCancelReq);                // 0x514AF0
+        PC_MSG_HANDLER(0x7470, OnCampCreateReq);                         // 0x518FD0
+        PC_MSG_HANDLER(0x7471, OnCampReqB471);                           // 0x519120
+        PC_MSG_HANDLER(0x7472, OnCampInviteReq);                         // 0x519230
+        PC_MSG_HANDLER(0x7473, OnCampKickReq);                           // 0x5193A0
+        PC_MSG_HANDLER(0x7474, OnCampLeaveReq);                          // 0x519510
+        PC_MSG_HANDLER(0x7475, OnCampGraduateReq);                       // 0x519600
+        PC_MSG_HANDLER(0x7476, OnCampGraduateMemberReq);                 // 0x519770
+        PC_MSG_HANDLER(0x7477, OnCampReqB477);                           // 0x519900
+        PC_MSG_HANDLER(0x7478, OnCampReqB478);                           // 0x519AD0
+        PC_MSG_HANDLER(0x747A, OnCampBoardRegisterReq);                  // 0x519B80
+        PC_MSG_HANDLER(0x747B, OnCampBoardChangeReq);                    // 0x519BD0
+        PC_MSG_HANDLER(0x747C, OnCampBoardRemoveReq);                    // 0x519C20
+        PC_MSG_HANDLER(0x747D, OnCampReqB47D);                           // 0x519C70
+        PC_MSG_HANDLER(0x747E, OnCampReqB47E);                           // 0x519CC0
+        PC_MSG_HANDLER(0x747F, OnCampRelayReq);                          // 0x519D10
+        PC_MSG_HANDLER(0x7483, OnCampBuffNoticeReq);                     // 0x519D40
+        PC_MSG_HANDLER(0x74B2, OnFlagWorldParticipationReq);             // 0x51A7B0
+        PC_MSG_HANDLER(0x74D3, OnBattleArenaReq);                        // 0x51A7E0
+        PC_MSG_HANDLER(0x70F0, OnGuildCreateReq);                        // 0x514CE0
+        PC_MSG_HANDLER(0x70F2, OnGuildLeaveReq);                         // 0x515070
+        PC_MSG_HANDLER(0x70F3, OnGuildInviteReq);                        // 0x514F10
+        PC_MSG_HANDLER(0x70F4, OnGuildKickReq);                          // 0x5151D0
+        PC_MSG_HANDLER(0x70F1, OnGuildDisbandReq);                       // 0x515340
+        PC_MSG_HANDLER(0x70FA, OnGuildReqB0FA);                          // 0x516DA0
+        PC_MSG_HANDLER(0x70F9, OnGuildReqB0F9);                          // 0x516EA0
+        PC_MSG_HANDLER(0x7103, OnGuildReqB103);                          // 0x517300
+        PC_MSG_HANDLER(0x7104, OnGuildReqB104);                          // 0x5173E0
+        PC_MSG_HANDLER(0x70FB, OnGuildReqB0FB);                          // 0x5170B0
+        PC_MSG_HANDLER(0x70FC, OnGuildLeaveAllianceReq);                 // 0x5171D0
+        PC_MSG_HANDLER(0x70FD, OnGuildReqB0FD);                          // 0x517250
+        PC_MSG_HANDLER(0x7110, OnGuildWarReq);                           // 0x518820
+        PC_MSG_HANDLER(0x7112, OnGuildWarHostileReq);                    // 0x518930
+        PC_MSG_HANDLER(0x7114, OnGuildReqB114);                          // 0x5189A0
+        PC_MSG_HANDLER(0x7113, OnGuildReqB113);                          // 0x518A80
+        PC_MSG_HANDLER(0x7105, OnGuildReqB105);                          // 0x517600
+        PC_MSG_HANDLER(0x7106, OnGuildVoteCandidatesReq);                // 0x5176D0
+        PC_MSG_HANDLER(0x7107, OnGuildVoteReq);                          // 0x517730
+        PC_MSG_HANDLER(0x7250, OnGuildReqB250);                          // 0x5178B0
+        PC_MSG_HANDLER(0x7251, OnGuildReqB251);                          // 0x517980
+        PC_MSG_HANDLER(0x7252, OnGuildStorageReq);                       // 0x517A50
+        PC_MSG_HANDLER(0x7256, OnGuildReqB256);                          // 0x517B70
+        PC_MSG_HANDLER(0x7258, OnGuildReqB258);                          // 0x517CC0
+        PC_MSG_HANDLER(0x725A, OnReleaseMercenariesReq);                 // 0x517D20
+        PC_MSG_HANDLER(0x7259, OnGuildReqB259);                          // 0x517D60
+        PC_MSG_HANDLER(0x70FF, OnGuildReqB0FF);                          // 0x517E30
+        PC_MSG_HANDLER(0x7501, OnGuildInfoReq);                          // 0x517E90
+        PC_MSG_HANDLER(0x7081, OnTradeReq);                              // 0x5154E0
+        PC_MSG_HANDLER(0x7010, OnGMCommandReq);                          // 0x51DE90
+        PC_MSG_HANDLER(0x7080, OnOverlappedJobResultReq);                // 0x5157F0
+        PC_MSG_HANDLER(0x7082, OnTradeConfirmReq);                       // 0x515820
+        PC_MSG_HANDLER(0x7083, OnTradeExchangeReq);                      // 0x5158F0
+        PC_MSG_HANDLER(0x7084, OnTradeCancelReq);                        // 0x5159C0
+        PC_MSG_HANDLER(0x70A1, OnLearnSkillReq);                         // 0x515A60
+        PC_MSG_HANDLER(0x70A2, OnMasteryReq);                            // 0x515AB0
+        PC_MSG_HANDLER(0x70A7, OnBerserkReq);                            // 0x515B30
+        PC_MSG_HANDLER(0x70B1, OnFMarketOpenReq);                        // 0x515F10
+        PC_MSG_HANDLER(0x70B2, OnFMarketCloseReq);                       // 0x516130
+        PC_MSG_HANDLER(0x70BA, OnFMarketChangeReq);                      // 0x5161B0
+        PC_MSG_HANDLER(0x70B6, OnSkippedReq);                            // 0x516250
+        PC_MSG_HANDLER(0x70B3, OnFMarketEnterReq);                       // 0x516270
+        PC_MSG_HANDLER(0x70B5, OnFMarketLeaveReq);                       // 0x5164C0
+        PC_MSG_HANDLER(0x70B4, OnFMarketBuyReq);                         // 0x516560
+        PC_MSG_HANDLER(0x70C0, OnNoOpReq);                               // 0x9BF500
+        PC_MSG_HANDLER(0x70C5, OnCOSCommandReq);                         // 0x511DE0
+        PC_MSG_HANDLER(0x70C6, OnCOSReleaseReq);                         // 0x511E00
+        PC_MSG_HANDLER(0x70C7, OnCOSSellReq);                            // 0x511F40
+        PC_MSG_HANDLER(0x70CB, OnMountReq);                              // 0x5119B0
+        PC_MSG_HANDLER(0x7116, OnCOSStoreReq);                           // 0x511A60
+        PC_MSG_HANDLER(0x7117, OnCOSRenameReq);                          // 0x511BB0
+        PC_MSG_HANDLER(0x7420, OnPetOptionReq);                          // 0x511D10
+        PC_MSG_HANDLER(0x705B, OnTeleportCancelReq);                     // 0x513EA0
+        PC_MSG_HANDLER(0x70D4, OnTalkMenuSelectReq);                     // 0x516670
+        PC_MSG_HANDLER(0x70D8, OnQuestReqB0D8);                          // 0x516780
+        PC_MSG_HANDLER(0x70D9, OnQuestReq5167D0);                        // 0x5167D0
+        PC_MSG_HANDLER(0x70DB, OnQuestReqB0DB);                          // 0x516820
+        PC_MSG_HANDLER(0x70EA, OnEventGuideReq);                         // 0x516870
+        PC_MSG_HANDLER(0x70E1, OnTrijobJoinReq);                         // 0x5120F0
+        PC_MSG_HANDLER(0x70E2, OnTrijobLeaveReq);                        // 0x5122B0
+        PC_MSG_HANDLER(0x70E3, OnTrijobNickNameReq);                     // 0x512540
+        PC_MSG_HANDLER(0x70E4, OnTrijobRankingReq);                      // 0x512C20
+        PC_MSG_HANDLER(0x70E5, OnTrijobRewardReq);                       // 0x512E70
+        PC_MSG_HANDLER(0x70E6, OnTrijobOldDataReq);                      // 0x513190
+        PC_MSG_HANDLER(0x7118, OnGachaReq);                              // 0x511570
+        PC_MSG_HANDLER(0x7119, OnInteraction18Req);                      // 0x5115E0
+        PC_MSG_HANDLER(0x702F, RelayRequestB02E);                        // 0x4EE090
+        PC_MSG_HANDLER(0x7031, RelayRequestB030);                        // 0x4EE1D0
+        PC_MSG_HANDLER(0x715F, OnServiceUseReq);                         // 0x511640
+        PC_MSG_HANDLER(0x7160, OnServiceUse2Req);                        // 0x511730
+        PC_MSG_HANDLER(0x7121, OnSilkmallShopReq);                       // 0x511800
+        PC_MSG_HANDLER(0x7168, OnBuyBackReq);                            // 0x5118A0
+        PC_MSG_HANDLER(0x716A, OnSocketReq);                             // 0x506FA0
+        PC_MSG_HANDLER(0x700D, OnShardLocaleCheckReq);                   // 0x516960
+        PC_MSG_HANDLER(0x70ED, OnSkippedReq70ED);                        // 0x5169A0
+        PC_MSG_HANDLER(0x7202, OnSkillRestoreReq);                       // 0x5169D0
+        PC_MSG_HANDLER(0x7203, OnSkillRestore2Req);                      // 0x516BB0
+        PC_MSG_HANDLER(0x7150, OnReinforceReq);                          // 0x506E20
+        PC_MSG_HANDLER(0x7302, OnMessengerReqB302);                      // 0x517F90
+        PC_MSG_HANDLER(0x7303, OnMessengerRelayReq);                     // 0x518080
+        PC_MSG_HANDLER(0x7304, OnMessengerReqB304);                      // 0x5180B0
+        PC_MSG_HANDLER(0x730B, OnMemoListReq);                           // 0x5180F0
+        PC_MSG_HANDLER(0x7309, OnMessengerReqB309);                      // 0x518120
+        PC_MSG_HANDLER(0x7308, OnMessengerReqB308);                      // 0x518780
+        PC_MSG_HANDLER(0x730A, OnMessengerReqB30A);                      // 0x5187D0
+        PC_MSG_HANDLER(0x730C, OnGuildMailReq);                          // 0x518330
+        PC_MSG_HANDLER(0x7402, OnAutoInvestReq);                         // 0x518B50
+        PC_MSG_HANDLER(0x7151, OnStoneEnchantReq);                       // 0x506EE0
+        PC_MSG_HANDLER(0x7155, OnMakeStuffReq);                          // 0x50A100
+        PC_MSG_HANDLER(0x7157, OnResolveEquipCheckedReq);                // 0x50C140
+        PC_MSG_HANDLER(0x74A7, OnAvatarEnchantReq);                      // 0x507910
+        PC_MSG_HANDLER(0x74A9, OnBlessAvatarItemReq);                    // 0x5079C0
+        PC_MSG_HANDLER(0x7158, OnClientConfigRequest);                   // 0x518C20
+        PC_MSG_HANDLER(0x711A, RelayRequest711B);                        // 0x518CD0
+        PC_MSG_HANDLER(0x7506, OnOpenMarketGoodsDetailReq);              // 0x51B780
+        PC_MSG_HANDLER(0x7507, OnOpenMarketSearchEndReq);                // 0x51B610
+        PC_MSG_HANDLER(0x7508, OnOpenMarketPutonReq);                    // 0x51B6C0
+        PC_MSG_HANDLER(0x7509, OnOpenMarketPutoutReq);                   // 0x51B6F0
+        PC_MSG_HANDLER(0x750A, OnOpenMarketPurchaseReq);                 // 0x51B660
+        PC_MSG_HANDLER(0x750B, OnOpenMarketReceiptReq);                  // 0x51B750
+        PC_MSG_HANDLER(0x750C, OnOpenMarketSearchReq);                   // 0x51B720
+        PC_MSG_HANDLER(0x750E, OnOpenMarketSelectReq);                   // 0x51B690
+        PC_MSG_HANDLER(0x700F, OnNoOpReq);                               // 0x9BF500
+        PC_MSG_HANDLER(0x730D, OnWhisperBlockReq);                       // 0x518DB0
+        PC_MSG_HANDLER(0x705E, OnSiegeNPCReq);                           // 0x519E60
+        PC_MSG_HANDLER(0x705D, OnFortressTeleportReq);                   // 0x51A5B0
+        PC_MSG_HANDLER(0x74BF, OnServiceEntryReq);                       // 0x51A840
+        PC_MSG_HANDLER(0x74D4, OnItemQuotationReq);                      // 0x51A8C0
+        PC_MSG_HANDLER(0x74DF, OnAssociationInfoReq);                    // 0x51AD80
+        PC_MSG_HANDLER(0x74E0, OnAssociationReputationReq);              // 0x51B240
+        PC_MSG_HANDLER(0x7515, OnRewardSelectReq);                       // 0x51B370
+        PC_MSG_HANDLER(0x7516, OnFreeBattleTeamReq);                     // 0x51B7B0
+        PC_MSG_HANDLER(0x7518, OnCallUserNPCReq);                        // 0x51BA80
+        PC_MSG_HANDLER(0x7519, OnPartyCallReq);                          // 0x51BB70
+        PC_MSG_HANDLER(0x751A, OnPartyCallMemberReq);                    // 0x51BD60
+        PC_MSG_HANDLER(0x751C, RelayRequestB51A);                        // 0x51BF10
+        PC_MSG_HANDLER(0x751D, OnReturnToSavedPlaceReq);                 // 0x51C050
+    }
+};
+
+#undef PC_MSG_HANDLER
+
+PC_MSG_TABLE_INIT g_PCMsgTableInit;
+
+}  // namespace
 
 // The message is dropped (asserted unless this is a player in a region).
 int CGObjPC::vf422(DWORD dwArg1)

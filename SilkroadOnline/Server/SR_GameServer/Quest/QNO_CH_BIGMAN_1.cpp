@@ -175,6 +175,12 @@ BOOL CQNO_CH_BIGMAN_1::TakeAllBetItems(IGObj* pPlayer)
 //      "_42" after the success tail and slot 105 (a failure asserts); else as page 1.
 //   2: "_34", closed, the spots. 11: closed, the spots.
 // The binary returns void: eax is the last call's result here (0 / the status otherwise).
+// C4700 is off for this function on purpose: page 3 reads nSlot (var_C) without a write on its
+// path, as the binary does (0x893EFA cmp word ptr [esp+var_C], 1; var_C is only written on the
+// page 1 path 0x893CDB and the lottery path 0x893DB8): the value is whatever the stack holds
+// (GS-3813).
+#pragma warning(push)
+#pragma warning(disable: 4700)
 int CQNO_CH_BIGMAN_1::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer)
 {
     if (!m_bReady)
@@ -345,3 +351,4 @@ int CQNO_CH_BIGMAN_1::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlay
     pPlayer->TerminateMenu();
     return UpdateSpots(pPlayer, pNPC);
 }
+#pragma warning(pop)

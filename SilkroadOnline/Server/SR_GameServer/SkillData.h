@@ -396,7 +396,11 @@ struct sBowShotResult
 
 C_ASSERT(sizeof(sBowShotResult) == 0x10);
 
-struct sAbnormalStatus;     // GCharAbnormalStatusMgr.h
+// The definition is in Object/GObjPC_MsgHandler.h. __single_inheritance fixes the member
+// pointer of the incomplete type at 4 bytes: CChunkAllocatorST<sAbnormalStatus>::m_pfnInit is one
+// DWORD (the pool 0xCE2BD8: +4 m_dw4, +8 the block size), also in the units that instantiate the
+// pool before the definition (sTargetHitResult.cpp had the 16-byte general form, C4742).
+struct __single_inheritance sAbnormalStatus;
 
 // Skill::sHealData (slot 0 0x5A9E30; pool 0xCE2938): the heal of the parameter block +0x70
 // (CGCharSkillBlock::ApplyHeal writes the amounts). The size is not checked here.

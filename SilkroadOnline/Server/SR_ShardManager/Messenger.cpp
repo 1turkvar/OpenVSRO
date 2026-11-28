@@ -9,6 +9,10 @@
 CMessengerMgr* g_pMessengerMgr = NULL;
 
 CChunkAllocatorST<CMessenger> CMessenger::s_Pool(NULL, 0, 500, "CMessenger");     // 0x449790
+// 0x89A484: the static instance (dynamic initializer 0x779050 = the inlined constructor 0x446FE0,
+// atexit 0x77C120), between the pools as in the original. It was missing: g_pMessengerMgr stayed
+// NULL.
+CMessengerMgr g_MessengerMgr;
 CChunkAllocatorST<Friend> Friend::s_Pool(NULL, 0, 500, "Friend");                 // 0x44cb40
 CChunkAllocatorST<Memo> Memo::s_Pool(NULL, 0, 500, "Memo");                       // 0x44cd70
 
@@ -417,6 +421,8 @@ WORD CMessenger::SendMemo(__int64* pllMemoID, const char* pszText, const char* p
 
 CMessengerMgr::CMessengerMgr()
 {
+    if (g_pMessengerMgr)
+        BSAssertFail();
     g_pMessengerMgr = this;
 }
 
