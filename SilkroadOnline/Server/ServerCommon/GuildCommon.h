@@ -302,7 +302,8 @@ C_ASSERT(FIELD_OFFSET(CGuildCommon, m_dwMaxLevel) == 0x48);
 C_ASSERT(sizeof(CGuildCommon) == 0x50);
 
 // An alliance (union) of up to eight guilds (8 bytes, stored by value in the alliance map).
-// The DB functions are the shard manager's (SR_ShardManager\Guild.cpp).
+// The DB functions are the shard manager's (SR_ShardManager\Guild.cpp) and the game server's
+// (ReleaseRecord: SR_GameServer\GuildMgrCommon.cpp).
 class CAlliance
 {
 public:
@@ -464,7 +465,7 @@ public:
     // CGuildMgrCommon::vf09 (0x442030): NULL for ID 0 or an unknown alliance.
     virtual CAlliance* FindAlliance(DWORD dwAllianceID);                    // 9
     // CGuildMgrCommon::vf10 (0x4420f0, GuildCommonShard.cpp): releases the record and erases.
-    virtual void RemoveAlliance(DWORD dwAllianceID);                        // 10
+    virtual BOOL RemoveAlliance(DWORD dwAllianceID);                        // 10
     // CGuildMgrCommon::vf11 (0x442090): the alliance has the guild (FALSE when unknown).
     virtual BOOL AllianceHasGuild(DWORD dwAllianceID, DWORD dwGuildID);    // 11
 

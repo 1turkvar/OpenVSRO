@@ -2,6 +2,7 @@
 // functions of CGuildMgrCommon that use the shard DB tables (GuildMgrCommon.obj, 0x5D15C0 ..
 // 0x5D6120 of SR_GameServer). The code is the same as the shard manager's
 // (SR_ShardManager\GuildCommonShard.cpp), which cannot be compiled here (vote manager).
+// CAlliance::ReleaseRecord (0x5B8BF0) sits apart in the binary but uses the same tables.
 
 #include "ServerCommon/GuildCommon.h"
 
@@ -21,6 +22,9 @@ const unsigned int GUILD_TABLE_GUILD        = 0x0B;
 const unsigned int GUILD_TABLE_ALLIEDCLANS  = 0x0D;
 
 const unsigned int GUILD_TABLE_GUILDWAR     = 0x0E;
+
+// The record select of LoadGuildById.
+const DWORD GUILD_SQL_SIZE = 0xC00;
 
 // The select connection of the guild statements.
 const int GUILD_DB_SELECT_CONN = 6;
@@ -139,4 +143,79 @@ BOOL CGuildMgrCommon::Reset()
 {
     Clear();
     return Load();
+}
+
+// CGuildMgrCommon::RemoveGuildWar (0x5D1FD0; manager in edi): unlinks the hostile guilds (slot
+// 6), erases and frees the war record; FALSE for an unknown war or a short table vector
+// (asserted twice). Without the shard DB the assert is followed by the NULL read.
+BOOL CGuildMgrCommon::RemoveGuildWar(CInstanceGuildWar* pWar)
+{
+    GuildWarMap::iterator it = m_mapGuildWar.find(pWar->ID);
+    if (it == m_mapGuildWar.end())
+        return FALSE;
+    RemoveHostileGuilds(pWar);
+    m_mapGuildWar.erase(it);
+    CDBTable* pTable = GuildTable(GUILD_TABLE_GUILDWAR);
+    if (!pTable)
+    {
+        BSAssertFail();
+        return FALSE;
+    }
+    pTable->FreeRecord(pWar);
+    return TRUE;
+}
+
+// CGuildMgrCommon::LoadGuildById (0x5D20B0): the guild record of the ID from the DB ("WHERE
+// ID = %d", select connection 6); more than one row asserts and the first is returned, NULL
+// (asserted) when the table or the select fails.
+CInstanceGuild* CGuildMgrCommon::LoadGuildById(DWORD dwGuildID)
+{
+    CDBTable* pTable = GuildTable(GUILD_TABLE_GUILD);
+    if (!pTable)
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    CDBRecordList list;
+    char szSql[GUILD_SQL_SIZE];
+    if (StringCchPrintfA(szSql, GUILD_SQL_SIZE, "WHERE ID = %d", dwGuildID))
+    {
+        BSAssertFail();
+        return NULL;
+    }
+    if (!pTable->SelectWhere(szSql, GUILD_DB_SELECT_CONN, &list, 0))
+    {
+        CDBObjectList_DetachAndClear(&list, pTable);
+        BSAssertFail();
+        return NULL;
+    }
+    if (list.size() > 1)
+        BSAssertFail();
+    return static_cast<CInstanceGuild*>(list.front());
+}
+
+// CGuildMgrCommon::vf10 (0x5D2480): releases the alliance's record and erases it; al: 0 for
+// an unknown alliance, else 1.
+BOOL CGuildMgrCommon::RemoveAlliance(DWORD dwAllianceID)
+{
+    AllianceMap::iterator it = m_mapAlliance.find(dwAllianceID);
+    if (it == m_mapAlliance.end())
+        return FALSE;
+    it->second.ReleaseRecord();
+    m_mapAlliance.erase(it);
+    return TRUE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CAlliance
+
+// CAlliance::ReleaseRecord (0x5B8BF0; alliance in esi): returns the record to the allied clans
+// table. Without the shard DB the assert is followed by the NULL read; a short table vector
+// asserts and frees through a NULL table.
+void CAlliance::ReleaseRecord()
+{
+    if (!m_pRecord)
+        return;
+    GuildTable(GUILD_TABLE_ALLIEDCLANS)->FreeRecord(m_pRecord);
+    m_pRecord = NULL;
 }

@@ -28,12 +28,16 @@
 
 // One column of a table description: the name (with nIndex > 0 the decimal index is appended,
 // "MagParam" 1 -> "MagParam1"), the member offset in the record object and the field group.
+// nSize (omitted = 0) is a DBColumnInfo::nSize the original stores with the column (_Memo
+// Message: 1000, GS 0x84fdb0 / SM 0x6413d0); the initializer reuses one DBColumnInfo, so the
+// value stays in the columns that follow, as in the binaries.
 struct DBRecordColumnDef
 {
     const char* pszName;
     int         nIndex;
     int         nOffset;
     int         nGroup;
+    int         nSize;
 };
 
 // The table description initializer: table name, flags, the empty field groups 0 and 1, one
@@ -68,6 +72,8 @@ int DBRecord_InitTableInfo(CDBTableInfo& info, const char* pszTable, DWORD dwFla
             column.strName.assign(def.pszName, strlen(def.pszName));
         }
         column.nOffset = def.nOffset;
+        if (def.nSize != 0)
+            column.nSize = def.nSize;
         info.m_mapGroups[def.nGroup].vecColumns.push_back(column);
     }
     info.m_pRecordClass = pRecordClass;

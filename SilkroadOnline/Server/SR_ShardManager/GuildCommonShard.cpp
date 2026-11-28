@@ -344,13 +344,15 @@ BOOL CGuildMgrCommon::Reset()
     return Load();
 }
 
-void CGuildMgrCommon::RemoveAlliance(DWORD dwAllianceID)
+// al: 0 for an unknown alliance, else 1 (0x4420f0; the callers ignore it).
+BOOL CGuildMgrCommon::RemoveAlliance(DWORD dwAllianceID)
 {
     AllianceMap::iterator it = m_mapAlliance.find(dwAllianceID);
     if (it == m_mapAlliance.end())
-        return;
+        return FALSE;
     it->second.ReleaseRecord();
     m_mapAlliance.erase(it);
+    return TRUE;
 }
 
 BOOL CGuildMgrCommon::RemoveGuildWar(CInstanceGuildWar* pWar)

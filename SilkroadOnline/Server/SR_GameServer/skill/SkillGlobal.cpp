@@ -90,12 +90,7 @@ inline RefSkill* SkillRow(CSkillData* pSkill)
 
 inline const DWORD*& SkillPtr(CSkillData* pSkill, int nOffset)
 {
-    return *(const DWORD**)((BYTE*)pSkill + nOffset);
-}
-
-inline CSkillData*& SkillLink(CSkillData* pSkill, int nOffset)
-{
-    return *(CSkillData**)((BYTE*)pSkill + nOffset);
+    return SkillRow(pSkill)->ParamValueAt(nOffset);
 }
 
 // The codes of sub_587630 with a fixed place (the compare tree of the original, sorted): the
@@ -2882,9 +2877,10 @@ SKILL_ACTION_HANDLER g_apfnSkillActionHandler[7] =
 // sub_587630
 INT_PTR SkillData_ParseParams(CSkillData* pSkill)
 {
-    memset((BYTE*)pSkill + SKILLDATA_PTR_FIRST, 0, SKILLDATA_PTR_SIZE);
+    // The parameter pointers and the four links (0x37C bytes from +0x230).
+    memset(SkillRow(pSkill)->m_apParamValue, 0, SKILLDATA_PTR_SIZE);
     DWORD nCount = 1;
-    const DWORD* pPos = (const DWORD*)((BYTE*)pSkill + SKILLDATA_PARAM_FIRST);
+    const DWORD* pPos = (const DWORD*)&SkillRow(pSkill)->Param[1];
     g_nSkillParamCount = 1;
     g_pSkillParamPos = pPos;
     do
@@ -3101,10 +3097,10 @@ void SkillSystem_Initialize()
             if (!dwValue || dwValue > 0x8C)
                 BSAssertFail();
         }
-        SkillLink(pSkill, 0x5A4) = NULL;
-        SkillLink(pSkill, 0x5A8) = NULL;
-        SkillLink(pSkill, 0x5A0) = NULL;
-        SkillLink(pSkill, 0x59C) = NULL;
+        pRow->m_pChain = NULL;
+        pRow->m_pChainedFrom = NULL;
+        pRow->m_pNextLevel = NULL;
+        pRow->m_pPrevLevel = NULL;
         if (pRow->GroupID)
             lstGroup.push_back(pSkill);
     }
@@ -3126,9 +3122,9 @@ void SkillSystem_Initialize()
             CReferenceData::RefSkillMap& skills = RefSkills();
             CReferenceData::RefSkillMap::iterator itChain = skills.find(pRow->Basic_ChainCode);
             CSkillData* pChain = itChain == skills.end() ? NULL : (CSkillData*)itChain->second;
-            SkillLink(pSkill, SKILLDATA_CHAIN) = pChain;
+            pRow->m_pChain = SkillRow(pChain);
             // BUG(GS-1193): an unknown chain code writes through NULL.
-            SkillLink(pChain, SKILLDATA_CHAINED_FROM) = pSkill;
+            SkillRow(pChain)->m_pChainedFrom = pRow;
         }
         for (std::list<CSkillData*>::iterator itOther = lstGroup.begin();
              itOther != lstGroup.end(); ++itOther)
@@ -3137,15 +3133,13 @@ void SkillSystem_Initialize()
             const RefSkill* pOtherRow = SkillRow(pOther);
             if (pOtherRow->GroupID && pOtherRow->GroupID == pRow->GroupID)
             {
-                if (!SkillLink(pSkill, SKILLDATA_NEXT_LEVEL)
-                    && pOtherRow->Basic_Level == pRow->Basic_Level + 1)
+                if (!pRow->m_pNextLevel && pOtherRow->Basic_Level == pRow->Basic_Level + 1)
                 {
-                    SkillLink(pSkill, SKILLDATA_NEXT_LEVEL) = pOther;
+                    pRow->m_pNextLevel = SkillRow(pOther);
                 }
-                if (!SkillLink(pSkill, SKILLDATA_PREV_LEVEL)
-                    && pOtherRow->Basic_Level + 1 == pRow->Basic_Level)
+                if (!pRow->m_pPrevLevel && pOtherRow->Basic_Level + 1 == pRow->Basic_Level)
                 {
-                    SkillLink(pSkill, SKILLDATA_PREV_LEVEL) = pOther;
+                    pRow->m_pPrevLevel = SkillRow(pOther);
                 }
             }
         }

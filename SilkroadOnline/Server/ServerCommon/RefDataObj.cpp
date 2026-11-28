@@ -1277,7 +1277,7 @@ int RefRec_Read(const CRefSkill& rec, RefSkill& r)
 {
     if (!rec.m_Data.Service)
         return 0;
-    r = rec.m_Data;
+    static_cast<RefSkillRow&>(r) = rec.m_Data;              // the row part only (560 bytes)
     return r.ID;
 }
 

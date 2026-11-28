@@ -35,15 +35,16 @@ inline const RefSkill* SkillRow(const CSkillData* pSkill)
     return reinterpret_cast<const RefSkill*>(pSkill);
 }
 
+// A parameter pointer (RefSkill::m_apParamValue, SKILLPTR_* place nOffset) as a DWORD.
 inline DWORD SkillExt(const CSkillData* pSkill, int nOffset)
 {
-    return *(const DWORD*)((const BYTE*)pSkill + nOffset);
+    return (DWORD)SkillRow(pSkill)->ParamValueAt(nOffset);
 }
 
 // +0x250 / +0x4E8 / +0x50C: a pointer to a DWORD (a parameter ID or a range bonus), NULL without.
 inline const DWORD* SkillExtPtr(const CSkillData* pSkill, int nOffset)
 {
-    return *(const DWORD* const*)((const BYTE*)pSkill + nOffset);
+    return SkillRow(pSkill)->ParamValueAt(nOffset);
 }
 
 // sub_404CA0 + sub_46C1F0: the skill of the reference data, NULL for an unknown ID.

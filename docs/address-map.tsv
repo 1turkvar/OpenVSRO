@@ -13698,3 +13698,12 @@ SR_GameServer	0x8fda40	CQNO_EU_HWAN_1_4_1::vf01	CQNO_EU_HWAN_1_4_1::CheckRaise
 SR_GameServer	0x8feec0	CQNO_EU_HWAN_1_5::vf55	CQNO_EU_HWAN_1_5::SetupConfig
 SR_GameServer	0x8ff280	CQNO_EU_HWAN_1_5::vf22	CQNO_EU_HWAN_1_5::OnEvent01
 SR_GameServer	0x8ff6f0	CQNO_EU_HWAN_1_5::vf103	CQNO_EU_HWAN_1_5::CreateInstance
+SR_GameServer	0x84fdb0	sub_84FDB0	CInstanceMemo::InitTableInfo
+SR_GameServer	0x5d1060	sub_5D1060	CGuildCommon::HasMasterCandidate
+SR_GameServer	0x5d10b0	sub_5D10B0	CGuildCommon::RemoveMasterCandidate
+SR_GameServer	0x5d1490	sub_5D1490	CGuildCommon::PopGPHistory
+SR_GameServer	0x5d20b0	sub_5D20B0	CGuildMgrCommon::LoadGuildById
+SR_GameServer	0x5d1fd0	sub_5D1FD0	CGuildMgrCommon::RemoveGuildWar
+SR_GameServer	0x5b8bf0	CAlliance::ReleaseRecord	CAlliance::ReleaseRecord
+SR_GameServer	0x5cff00	GuildMember::ReleaseRecord	CGuildMember::ReleaseRecord
+SR_GameServer	0x5d2480	CGuildMgrCommon::vf10	CGuildMgrCommon::RemoveAlliance

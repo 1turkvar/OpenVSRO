@@ -5,6 +5,8 @@
 #include <deque>
 #include <list>
 
+#include "ServerCommon/RefRecords.h"    // RefSkill
+
 class CGObjChar;
 
 class CSkillData;
@@ -17,10 +19,12 @@ class CSkillAction;
 // tests of a skill's parameters.
 
 // ---------------------------------------------------------------------------------------------
-// The parameters of a skill. CSkillData is the _RefSkill row (RefRecords.h, 0x230 bytes; Param1
-// at +0x168 is the action kind, Param2 .. Param50 the coded parameters) followed by the pointers
-// sub_587630 sets: for every known code the pointer to its values (the DWORD after the code) at
-// a fixed offset, NULL when the skill has no such parameter.
+// The parameters of a skill. CSkillData is the RefSkill of the reference data (RefRecords.h,
+// 0x5AC bytes): the _RefSkill row (0x230 bytes; Param1 at +0x168 is the action kind, Param2 ..
+// Param50 the coded parameters) followed by the pointers sub_587630 sets
+// (RefSkill::m_apParamValue: for every known code the pointer to its values, the DWORD after the
+// code, at a fixed offset, NULL when the skill has no such parameter) and the four links. The
+// offsets below name the places; the readers go through the RefSkill members.
 
 enum
 {
@@ -249,9 +253,29 @@ enum
     SKILLPTR_nmh             = 0x598,
 };
 
+// The parameter pointer of the SKILLPTR_* place nOffset.
 inline const DWORD* SkillData_Ptr(const CSkillData* pSkill, int nOffset)
 {
-    return *(const DWORD* const*)((const BYTE*)pSkill + nOffset);
+    return reinterpret_cast<const RefSkill*>(pSkill)->ParamValueAt(nOffset);
+}
+
+// The links of a skill (RefSkill +0x59C .. +0x5A8).
+inline const CSkillData* SkillData_PrevLevel(const CSkillData* pSkill)
+{
+    return reinterpret_cast<const CSkillData*>(
+        reinterpret_cast<const RefSkill*>(pSkill)->m_pPrevLevel);
+}
+
+inline const CSkillData* SkillData_NextLevel(const CSkillData* pSkill)
+{
+    return reinterpret_cast<const CSkillData*>(
+        reinterpret_cast<const RefSkill*>(pSkill)->m_pNextLevel);
+}
+
+inline const CSkillData* SkillData_ChainedFrom(const CSkillData* pSkill)
+{
+    return reinterpret_cast<const CSkillData*>(
+        reinterpret_cast<const RefSkill*>(pSkill)->m_pChainedFrom);
 }
 
 // The kinds of a parsed code (the table of sub_587630).

@@ -3,6 +3,7 @@
 #include <winsock2.h>
 #include <windows.h>
 
+#include "ServerCommon/RefRecords.h"            // RefSkill
 #include "SR_GameServer/GameServerExtern.h"
 
 // The calls the formulas and the game world (CGame) make into the game objects and the data
@@ -83,20 +84,26 @@ enum
 
 inline const SKILL_ATTACK* SkillData_GetAttack(const CSkillData* pSkill)
 {
-    return *(const SKILL_ATTACK* const*)((const BYTE*)pSkill + 0x230);
+    return (const SKILL_ATTACK*)reinterpret_cast<const RefSkill*>(pSkill)->ParamValueAt(0x230);
 }
 
 // The pointers to parameter IDs at +0x400 .. +0x560 (the parameters that change the formulas;
 // NULL without one).
 inline const DWORD* SkillData_GetParamID(const CSkillData* pSkill, DWORD dwOffset)
 {
-    return *(const DWORD* const*)((const BYTE*)pSkill + dwOffset);
+    return reinterpret_cast<const RefSkill*>(pSkill)->ParamValueAt((int)dwOffset);
 }
 
 // The chain of the skill's lower levels (+0x59C) and the fields the cost sums read.
-inline const BYTE* SkillData_GetLower(const BYTE* pSkill)   { return *(const BYTE* const*)(pSkill + 0x59C); }
+inline const BYTE* SkillData_GetLower(const BYTE* pSkill)
+{
+    return (const BYTE*)reinterpret_cast<const RefSkill*>(pSkill)->m_pPrevLevel;
+}
 
-inline BYTE SkillData_GetLevel(const BYTE* pSkill)          { return pSkill[0x64]; }
+inline BYTE SkillData_GetLevel(const BYTE* pSkill)
+{
+    return reinterpret_cast<const RefSkill*>(pSkill)->Basic_Level;
+}
 
 // g_bFormulaDebugMessage (0xC82530): GameConfig.h.
 

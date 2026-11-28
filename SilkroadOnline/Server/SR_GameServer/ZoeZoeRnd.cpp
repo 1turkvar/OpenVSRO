@@ -432,7 +432,7 @@ inline Skill::sSkillMastery* MasteryEntry(BYTE* pEntry)
 
 inline const CSkillData* NextLevelSkill(const CSkillData* pSkill)
 {
-    return *(const CSkillData* const*)((const BYTE*)pSkill + SKILLDATA_NEXT_LEVEL);
+    return SkillData_NextLevel(pSkill);
 }
 
 typedef std::vector<SKILLOBJ_TARGET> SkillTargetVector;
@@ -1496,9 +1496,11 @@ inline RefSkill* SkillRow(CSkillData* pSkill)
     return reinterpret_cast<RefSkill*>(pSkill);
 }
 
+// The parameter pointer of the DWORD place nIndex of the skill (140 .. 358: the SKILLPTR_*
+// place nIndex * 4) as a DWORD.
 inline DWORD SkillDword(const CSkillData* pSkill, int nIndex)
 {
-    return ((const DWORD*)pSkill)[nIndex];
+    return (DWORD)SkillRow(pSkill)->ParamValueAt(nIndex * 4);
 }
 
 // The parameters sub_589D20 / sub_589F10 test (DWORD indices of the skill), in their order.
@@ -2312,7 +2314,7 @@ int SkillActionHandler(int nEvent, CGObjChar* pChar, CSkillAction* pAction)
                   pObj->m_pRecord->m_pRefObj->CodeName128.c_str());
     }
     const CSkillData* pSkill = SkillAction_GetSkill(pAction);
-    g_dwSkillActionKind = SkillDword(pSkill, 0x168 / 4);
+    g_dwSkillActionKind = SkillRow(pSkill)->Param[0];
     if (g_dwSkillActionKind == 4)
     {
         if (!nEvent)
@@ -6991,13 +6993,12 @@ WORD CGCharSkillBlock::WithdrawSkill(const char* pszCodeName, DWORD dwSkillID, B
         return 0x7803;
     if (byLevel)
     {
-        pNewSkill = *(const CSkillData* const*)((const BYTE*)pSkill + SKILLDATA_PREV_LEVEL);
+        pNewSkill = SkillData_PrevLevel(pSkill);
         if (!pNewSkill)
             return 0x7803;
         while (Row(pNewSkill)->Basic_Level != byLevel)
         {
-            pNewSkill =
-                *(const CSkillData* const*)((const BYTE*)pNewSkill + SKILLDATA_PREV_LEVEL);
+            pNewSkill = SkillData_PrevLevel(pNewSkill);
             if (!pNewSkill)
                 return 0x7803;
         }
@@ -7478,7 +7479,7 @@ int CGCharSkillBlock::PreEngage(BYTE* pTargetBlock)
         {
             DWORD dwLinkedSkill = Data_DWORD(Data_Ptr(pLinked, 0x18), 8);
             pData->dw78 = dwLinkedSkill;
-            if (Row(pSkill)->Basic_ChainCode && !SkillData_Ptr(pSkill, SKILLDATA_CHAINED_FROM))
+            if (Row(pSkill)->Basic_ChainCode && !SkillData_ChainedFrom(pSkill))
                 m_dw224 = dwLinkedSkill;
         }
         else
@@ -7486,11 +7487,11 @@ int CGCharSkillBlock::PreEngage(BYTE* pTargetBlock)
             m_pLinkedAction = NULL;
         }
     }
-    else if (SkillData_Ptr(pSkill, SKILLDATA_CHAINED_FROM) && m_dw224)
+    else if (SkillData_ChainedFrom(pSkill) && m_dw224)
     {
         pData->dw78 = m_dw224;
     }
-    if (!Row(pSkill)->Basic_ChainCode && SkillData_Ptr(pSkill, SKILLDATA_CHAINED_FROM))
+    if (!Row(pSkill)->Basic_ChainCode && SkillData_ChainedFrom(pSkill))
         m_dw224 = 0;
 
     EndBuffsByFlags(2, pSkill);
@@ -7685,12 +7686,10 @@ void CGCharSkillBlock::LearnSkill(DWORD dwSkillID)
         const CSkillData* pRefSkill =
             reinterpret_cast<const CSkillData*>(skills.find(dwSkillID)->second);
         DWORD dwPrevID = 0;
-        const CSkillData* pPrev =
-            *(const CSkillData* const*)((const BYTE*)pRefSkill + SKILLDATA_PREV_LEVEL);
+        const CSkillData* pPrev = SkillData_PrevLevel(pRefSkill);
         if (pPrev && FindLearnedSkill(SkillData_GetID(pPrev)))
         {
-            dwPrevID = SkillData_GetID(*(const CSkillData* const*)((const BYTE*)pRefSkill
-                                                                   + SKILLDATA_PREV_LEVEL));
+            dwPrevID = SkillData_GetID(SkillData_PrevLevel(pRefSkill));
             Skill::sSkill* pLearned = FindLearnedSkill(dwPrevID);
             pLearned->byState = 2;
             for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end();)

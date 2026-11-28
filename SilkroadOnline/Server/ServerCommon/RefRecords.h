@@ -23,9 +23,10 @@
 //   to the stream buffer and parsed by the reference data readers. Some classes keep a parsed
 //   row (m_Row) or bytes no constructor touches after the CDBRecStream part.
 
-// _RefSkill row (560 bytes): RefSkill::InitMembers 0x4a43d0 / DestroyMembers 0x515670 are the
-// implicit constructor / destructor; RefSkill::CopyFrom (0x4971d0) shows the offsets.
-struct RefSkill
+// _RefSkill row (560 bytes, the data of the CRefSkill record): RefSkill::InitMembers 0x4a43d0 /
+// DestroyMembers 0x515670 are the implicit constructor / destructor; RefSkill::CopyFrom
+// (0x4971d0) shows the offsets.
+struct RefSkillRow
 {
     BYTE             Service;                    // +0
     int              ID;                         // +4
@@ -96,6 +97,43 @@ struct RefSkill
     short            AI_AttackChance;            // +164
     BYTE             AI_SkillType;               // +166
     int              Param[50];                  // +168  Param1..Param50
+};
+
+C_ASSERT(sizeof(RefSkillRow) == 560);
+
+// The skill of the reference data (m_mapSkill): both servers allocate 0x5AC bytes per skill
+// (CRefInstanceGenerator::LoadSkill SM 0x4a42a0 / GS 0x6B52B0; the ctor, SM 0x4a43d0 / GS
+// 0x6B5390, constructs only the row, the dtor GS 0x71FFA0 destroys only the row) and copy the
+// row into the first 560 bytes. The rest is the game server's parsed skill data
+// (SkillData_ParseParams GS 0x587630 clears all 0x37C bytes; skill\SkillGlobal.cpp sets the
+// level / chain links); the shard manager never writes it.
+struct RefSkill : RefSkillRow
+{
+    enum
+    {
+        PARAM_VALUE_FIRST = 0x230,              // byte offset of m_apParamValue[0]
+        PARAM_VALUE_COUNT = 0xDB,
+    };
+
+    // The pointer to the values of a parsed code (the DWORD after the code in Param2 ..
+    // Param50), NULL when the skill has no such code. The game server names the places by
+    // their byte offset in the object (SKILLPTR_* of skill\SkillGlobal.h, 0x230 .. 0x598).
+    const DWORD*     m_apParamValue[PARAM_VALUE_COUNT];  // +230
+    RefSkill*        m_pPrevLevel;               // +59C  the skill of the group one level lower
+    RefSkill*        m_pNextLevel;               // +5A0  the skill of the group one level higher
+    RefSkill*        m_pChain;                   // +5A4  the skill of Basic_ChainCode
+    RefSkill*        m_pChainedFrom;             // +5A8  the skill whose Basic_ChainCode this is
+
+    // The parameter pointer at the byte offset nOffset (a SKILLPTR_* place).
+    const DWORD*& ParamValueAt(int nOffset)
+    {
+        return m_apParamValue[(nOffset - PARAM_VALUE_FIRST) / 4];
+    }
+
+    const DWORD* ParamValueAt(int nOffset) const
+    {
+        return m_apParamValue[(nOffset - PARAM_VALUE_FIRST) / 4];
+    }
 
     // Former free functions (R4b, RefSkill placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
@@ -103,7 +141,12 @@ struct RefSkill
     DWORD GetID() const;                                    // rewrite helper
 };
 
-C_ASSERT(sizeof(RefSkill) == 560);
+C_ASSERT(FIELD_OFFSET(RefSkill, m_apParamValue) == 0x230);
+C_ASSERT(FIELD_OFFSET(RefSkill, m_pPrevLevel) == 0x59C);
+C_ASSERT(FIELD_OFFSET(RefSkill, m_pNextLevel) == 0x5A0);
+C_ASSERT(FIELD_OFFSET(RefSkill, m_pChain) == 0x5A4);
+C_ASSERT(FIELD_OFFSET(RefSkill, m_pChainedFrom) == 0x5A8);
+C_ASSERT(sizeof(RefSkill) == 0x5AC);
 
 // AvailItemGroupN / ReqClassN pair of _RefMagicOpt (0x52e9d0 / 0x52ea20).
 struct RefMagicOptParam
@@ -578,7 +621,7 @@ C_ASSERT(sizeof(CRefObjCharExtraSkill) == 0x30);
 // _REFSKILL
 struct RefSkillData
 {
-    RefSkill         m_Data;                     // +18  the row (GetData)
+    RefSkillRow      m_Data;                     // +18  the row (GetData)
 };
 
 SR_RECORD(CRefSkill, CDBRecord, RefSkillData)

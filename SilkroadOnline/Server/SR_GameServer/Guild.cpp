@@ -4233,6 +4233,73 @@ void CGuildCommon::Clear()
     }
 }
 
+// CGuildCommon::HasMasterCandidate (0x5D1060): a candidate vote of the kind. The game server's
+// copy takes no argument: every caller passes 0 and the binary compares the kind with 0.
+BOOL CGuildCommon::HasMasterCandidate(BYTE bKey)
+{
+    for (std::vector<CVote*>::iterator it = m_vecCandidate.begin(); it != m_vecCandidate.end();
+         ++it)
+    {
+        if ((*it)->m_byKind == bKey)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// CGuildCommon::RemoveMasterCandidate (0x5D10B0; guild in eax, vote ID in edi): the first
+// candidate vote with that ID.
+void CGuildCommon::RemoveMasterCandidate(DWORD dwVoteID)
+{
+    for (std::vector<CVote*>::iterator it = m_vecCandidate.begin(); it != m_vecCandidate.end();
+         ++it)
+    {
+        if ((*it)->m_dwID == dwVoteID)
+        {
+            m_vecCandidate.erase(it);
+            return;
+        }
+    }
+}
+
+// CGuildCommon::PopGPHistory (0x5D1490): releases the bCount oldest entries (the back). The
+// whole list size is tested for 0, its low byte against bCount.
+void CGuildCommon::PopGPHistory(BYTE bCount)
+{
+    if (!bCount)
+    {
+        BSAssertFail();
+        return;
+    }
+    size_t nSize = m_listGPHistory.size();
+    if (!nSize || bCount > (BYTE)nSize)
+    {
+        BSAssertFail();
+        return;
+    }
+    for (BYTE i = 0; i < bCount; ++i)
+    {
+        ShardTable(GUILD_TABLE_GPHISTORY)->FreeRecord(m_listGPHistory.back());
+        m_listGPHistory.pop_back();
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// CGuildMember
+
+// GuildMember::ReleaseRecord (0x5CFF00; member in edi): clears the user and the state and
+// returns the record to the guild member table (nothing without the shard DB, the record
+// pointer is cleared anyway).
+void CGuildMember::ReleaseRecord()
+{
+    m_pUser = NULL;
+    m_dwState = (DWORD)-1;
+    if (!m_pRecord)
+        return;
+    if (g_pShardDB)
+        g_pShardDB->GetTable(GUILD_TABLE_GUILDMEMBER)->FreeRecord(m_pRecord);
+    m_pRecord = NULL;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Chunk 107: the guild manager object, the last guild requests and the failed guild jobs
 

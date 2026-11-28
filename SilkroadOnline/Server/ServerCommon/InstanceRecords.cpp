@@ -2026,7 +2026,7 @@ static const DBRecordColumnDef s_aColumnsCInstanceMemo[] =
 {
     { "ID64", 0, FIELD_OFFSET(CInstanceMemo, ID64), 0 },
     { "FromCharName", 0, FIELD_OFFSET(CInstanceMemo, FromCharName), 1 },
-    { "Message", 0, FIELD_OFFSET(CInstanceMemo, Message), 1 },
+    { "Message", 0, FIELD_OFFSET(CInstanceMemo, Message), 1, 1000 },
     { "Date", 0, FIELD_OFFSET(CInstanceMemo, Date), 1 },
     { "Status", 0, FIELD_OFFSET(CInstanceMemo, Status), 2 },
     { "RefObjID", 0, FIELD_OFFSET(CInstanceMemo, RefObjID), 1 },
