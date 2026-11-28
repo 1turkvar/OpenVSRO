@@ -700,3 +700,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3650](GS-3650.md) | SR_GameServer navmesh | wrong | The dungeon mesh loader ignores the result of the dungeon file load |
 | [GS-3651](GS-3651.md) | SR_GameServer navmesh | minor | A simplified resource mesh is lost when its copy fails |
 | [GS-3652](GS-3652.md) | SR_GameServer navmesh | crash | The terrain loader dereferences a missing object instance |
+| [GS-3891](GS-3891.md) | SR_GameServer quest | minor | QNO_KT_SMITH_2 checks the quest data of quest ID 42 when it reopens QNO_KT_SMITH_3 |
+| [GS-3892](GS-3892.md) | SR_GameServer quest | minor | The Qin-Shi tomb treasure boxes skip the key check when FindEmptySlotNum gives 0 or 1 |
+| [GS-4100](GS-4100.md) | SR_GameServer temple | minor | The 0x3CDE temple gate notice leaks on the paths that do not send it |
+| [GS-4101](GS-4101.md) | SR_GameServer temple | crash | The 0x3CDE handler reads the code name of a world row it did not check for NULL |

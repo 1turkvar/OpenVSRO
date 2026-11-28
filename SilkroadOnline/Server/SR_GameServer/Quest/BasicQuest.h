@@ -348,6 +348,10 @@ public:
     // (one body, identical code folding): UpdateSpots with the in-progress marks only at the
     // first NPC (2) and the second one (3 with a reward, else 2).
     int UpdateTutorialSpots(IGObj* pPlayer, IGObj* pNPC);
+    // sub_8F4770 (C135; QNO_CH_HWAN_1_4.cpp): slot 70 of CQNO_CH_HWAN_1_3 / 1_3_1 / 1_4_1 and the
+    // EU ones (one body, identical code folding): UpdateSpots whose in-progress mark of a quest
+    // with several NPCs goes to the second NPC (3) with a reward, else to the first one (2).
+    int UpdateHwanSpots(IGObj* pPlayer, IGObj* pNPC);
     // 71 (vf71 0x9262A0): the player may start the quest (the start conditions).
     virtual int CanStart(IGObj* pPlayer, IGObj* pNPC, int bTimerFree);     // 71
     // 72 / 73 (vf72 0x926ED0): the NPCs of m_pNPCList found, their handlers and talk menu. 1.

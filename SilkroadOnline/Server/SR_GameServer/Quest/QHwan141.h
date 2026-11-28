@@ -48,8 +48,8 @@ public:
     virtual int OnEvent29(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 41
     // 55 (CH 0x8F53E0 / EU 0x8FCC60): the configuration.
     virtual int SetupConfig();                                              // 55
-    // 70 (sub_8F4770, one body for CQNO_CH_HWAN_1_3 and the 1_3_1 / 1_4_1 quests; Provided by
-    // chunk 135, to be defined in QHwan141.inl as a forwarder): the spots.
+    // 70 (sub_8F4770, one body for CQNO_CH_HWAN_1_3 and the 1_3_1 / 1_4_1 quests; C135: the
+    // forwarder to CBasicQuest::UpdateHwanSpots in QHwan141.inl): the spots.
     virtual int UpdateSpots(IGObj* pPlayer, IGObj* pNPC);                  // 70
 
 protected:

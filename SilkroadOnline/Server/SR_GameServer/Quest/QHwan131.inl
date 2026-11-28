@@ -297,3 +297,10 @@ int CQHwan131<TQuest>::OnEvent04(IGObj* pPlayer, int nEvent, int nKind, IGObj* p
     CBasicQuest::OnEvent04(pPlayer, nEvent, nKind, pMob);
     return CheckComplete(pPlayer, 0, 0, NULL, 0);
 }
+
+// 70 (sub_8F4770, folded; C135, QNO_CH_HWAN_1_4.cpp): CBasicQuest::UpdateHwanSpots.
+template <class TQuest>
+int CQHwan131<TQuest>::UpdateSpots(IGObj* pPlayer, IGObj* pNPC)
+{
+    return UpdateHwanSpots(pPlayer, pNPC);
+}

@@ -371,3 +371,10 @@ int CQHwan141<TQuest>::CheckRaise(DWORD dwPlayer, DWORD dwItem)
         pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)t.pszFetchHeld, 1, 0);
     return 0;
 }
+
+// 70 (sub_8F4770, folded; C135, QNO_CH_HWAN_1_4.cpp): CBasicQuest::UpdateHwanSpots.
+template <class TQuest>
+int CQHwan141<TQuest>::UpdateSpots(IGObj* pPlayer, IGObj* pNPC)
+{
+    return UpdateHwanSpots(pPlayer, pNPC);
+}

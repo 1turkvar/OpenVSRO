@@ -41,8 +41,8 @@ public:
     virtual int OnEvent04(IGObj* pPlayer, int nEvent, int nKind, IGObj* pMob); // 24
     // 55 (CH 0x8F39A0 / EU 0x8FB770, group Q092): the configuration.
     virtual int SetupConfig();                                              // 55
-    // 70 (sub_8F4770, one body for CQNO_CH_HWAN_1_3 and both 1_3_1 quests; Provided by chunk
-    // 135, to be defined in QHwan131.inl): the spots.
+    // 70 (sub_8F4770, one body for CQNO_CH_HWAN_1_3 and both 1_3_1 quests; C135: the forwarder to
+    // CBasicQuest::UpdateHwanSpots in QHwan131.inl): the spots.
     virtual int UpdateSpots(IGObj* pPlayer, IGObj* pNPC);                  // 70
 
 protected:
