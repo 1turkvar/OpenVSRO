@@ -112,6 +112,6 @@ inline BYTE SkillData_GetLevel(const BYTE* pSkill)
 
 // sub_7243E0 is RefMagicOptTables::GetDropGoldMin (ServerCommon\ReferenceData.h), reached
 // through CReferenceData::m_MagicOpt (+0x268).
-// 0x411130 (CGameReferenceData::GetLevelData): the record of the level (vector +0x14, index
+// 0x411130 (Formulae.cpp; CReferenceData::m_vecLevel): the record of the level (index
 // level - 1), NULL out of range. Records: DWORD +0x10, DWORD +0x1C.
 const BYTE* GameReferenceData_GetLevelData(CGameReferenceData* pRef, int nLevel);

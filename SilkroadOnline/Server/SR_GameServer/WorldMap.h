@@ -73,6 +73,8 @@ public:
     // "rewrite helper" where the original has no function of its own.
     // +0xC
     RegionMap* GetRegions();                                // rewrite helper
+    // sub_411660 (region in ax, map in ecx; Game.cpp): the region of the ID, NULL without one.
+    CRegion* FindRegion(WORD wRegionID);                    // 0x411660
     // WORD +4
     WORD GetWorldID();                                      // rewrite helper
 };

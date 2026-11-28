@@ -59,6 +59,8 @@
 #include "SR_GameServer/SiegeFortressMgr.h"       // CSiegeFortressMgr::OnShardMsg
 #include "SR_GameServer/OpenMarketAgent.h"
 #include "SR_GameServer/GItemExpendable.h"      // GObjServiceSet_HasEntry
+#include "SR_GameServer/BoxOffice.h"           // Wicket_IsOnThisServer
+#include "SR_GameServer/DataDrivenGameWorld.h" // CDataDrivenGameWorld::AddLayerObject
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/ReferenceData.h"
@@ -406,6 +408,59 @@ int GObjChar_HasEntry(CGObjPC* pPC, int nKind, DWORD dwRefID)
     if (!pPC->vf374())
         return 0;
     return GObjServiceSet_HasEntry((GOBJ_SERVICE_SET*)pPC->vf374(), (BYTE)nKind, (int)dwRefID);
+}
+
+// sub_4114D0 (set in eax; kind, ID pushed): the loop of sub_411440; the first entry whose
+// service item has the kind (slot 26) and the ID (slot 27), NULL when there is none.
+CGObjCharEntry* GObjServiceSet_FindEntry(GOBJ_SERVICE_SET* pSet, BYTE byKind, int nID)
+{
+    for (std::set<GOBJ_SERVICE_ENTRY*>::iterator it = pSet->setEntry.begin();
+         it != pSet->setEntry.end(); ++it)
+    {
+        CGServiceItem* pItem = (*it)->pItem;
+        if (GServiceItem_GetKind(pItem) == byKind && GServiceItem_Slot27(pItem) == nID)
+            return (CGObjCharEntry*)*it;
+    }
+    return NULL;
+}
+
+// sub_4115A0 (player in esi; ID pushed): NULL without a service set (slot 374), else
+// GObjServiceSet_FindEntry of kind 12 on it (slot 374 called again).
+CGObjCharEntry* GObjChar_FindEntry12(CGObjPC* pPC, DWORD dwRefID)
+{
+    if (!pPC->vf374())
+        return NULL;
+    return GObjServiceSet_FindEntry((GOBJ_SERVICE_SET*)pPC->vf374(), 12, (int)dwRefID);
+}
+
+// sub_411660 (region in ax, map in ecx; declared in WorldMap.h): find on the regions (+0xC);
+// the region, NULL without one.
+CRegion* CWorldMap::FindRegion(WORD wRegionID)
+{
+    RegionMap::iterator it = m_mapRegion.find(wRegionID);
+    if (it == m_mapRegion.end())
+        return NULL;
+    return it->second;
+}
+
+// Rewrite helper (GameWorldExtern.h): the byte view of CWorldMap::FindRegion.
+const BYTE* GameWorld_FindRegion(void* pRegions, WORD wRegionID)
+{
+    return (const BYTE*)((CWorldMap*)pRegions)->FindRegion(wRegionID);
+}
+
+// sub_411CC0 (manager in eax; CGame::OnShardManagerClosed): the bound layers are emptied, every
+// instance is deleted (slot 0 with 1, NULL entries skipped), then the instance map is emptied.
+// eax: the instance map's head node; the caller ignores it.
+void CPublicInstanceWorldMgr::Clear()
+{
+    m_mapBoundLayer.clear();
+    for (InstanceMap::iterator it = m_mapInstance.begin(); it != m_mapInstance.end(); ++it)
+    {
+        if (it->second)
+            delete it->second;
+    }
+    m_mapInstance.clear();
 }
 
 #pragma warning(push)
@@ -756,7 +811,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GameMsg_3CC3_SuspectedUser(pMsg);
             break;
         case 0x3CDE:
-            GameMsg_419900(pMsg);
+            GameMsg_3CDE_TempleGate(pMsg);
             break;
         case 0x3CE8:
             GameMsg_3CE8_GameWorldRemainTime(pMsg);
@@ -2300,6 +2355,387 @@ void GameMsg_34BB_SpawnMonster(CMsg* pMsg)
                                                0, 0.0f, 60.0f, 3, 0, 0, 0.0f, 1);
 }
 
+// Util_StrCompareLocale (0x426F30, defined in GObjPC_2.cpp): CompareStringA(0x400, 0); 0 when
+// the strings are equal.
+int Util_StrCompareLocale(const char* psz1, const char* psz2);
+
+namespace
+{
+
+// The code name of a world reference row (std::string +8).
+inline const char* TempleWorldName(const BYTE* pWorldRef)
+{
+    return ((const std::string*)(pWorldRef + 8))->c_str();
+}
+
+// The public instance of the key, bound to its layer (rewrite helper; inlined twice). NULL
+// without the instance (the caller asserts).
+CPublicInstance* TempleGate_Bind(DWORD* pdwKey)
+{
+    CPublicInstance* pInstance = GetSingleton_CPublicInstanceWorldMgr()->Find(pdwKey);
+    if (!pInstance)
+        return NULL;
+    if (pInstance != GetSingleton_CPublicInstanceWorldMgr()->BindWorldLayer(LOWORD(*pdwKey),
+                                                                              HIWORD(*pdwKey)))
+        BSAssertFail();
+    return pInstance;
+}
+
+// The world object of the instance gets the teleports of the two gates (bTeleports) and checks
+// its layer (rewrite helper; inlined twice). The world +0x2C of the instance is a
+// CDataDrivenGameWorld here (AddLayerObject, slot 47 CheckWorldLayer).
+void TempleGate_AddTeleports(CPublicInstance* pInstance, GAME_GATE* pGates, DWORD* pdwKey,
+                             WORD wTemplateWorld, BOOL bTeleports)
+{
+    CDataDrivenGameWorld* pWorld = static_cast<CDataDrivenGameWorld*>(pInstance->m_pWorld);
+    if (!pWorld)
+        return;
+    if (bTeleports)
+    {
+        for (int i = 0; i < 2; ++i)
+        {
+            // The place of a gate point starts at its +4.
+            if (!g_pRegionManager->ResolveCell((NavPlace*)&pGates[i].point.dw04, NULL))
+                continue;
+            CGObjChar* pTeleport =
+                GetSingleton_CGameWorldMgr()->CreateTeleport("INS_TEMPLE_TELEPORT", &pGates[i]);
+            if (GameWorld_MakeKey(wTemplateWorld, 1) == pGates[i].point.dw00)
+                pWorld->AddLayerObject(HIWORD(*pdwKey), pTeleport);
+        }
+    }
+    if (Wicket_IsOnThisServer(pWorld) == 1)
+        pWorld->CheckWorldLayer((const WORD*)pdwKey);
+}
+
+// The enter / leave gate pair of one temple world (rewrite helper; inlined three times): the
+// enter gate leads from the template (layer 1) into the instance, the leave gate back. 1 when
+// the enter gate fails, 2 when the leave gate fails, 0 on success.
+int TempleGate_ReadGates(GAME_GATE* pGates, GAME_POINT* pTargets, const BYTE* pWorldRef,
+                         WORD wTemplateWorld, DWORD dwWorld, WORD wLayer)
+{
+    if (!GameGate_ReadEnterGate(&pTargets[0], pWorldRef, &pGates[0].point))
+        return 1;
+    pGates[0].point.dw00 = GameWorld_MakeKey(wTemplateWorld, 1);
+    pTargets[0].dw00 = 2;
+    pTargets[0].dw08 = GameWorld_MakeKey((WORD)dwWorld, wLayer);
+    pGates[0].info.vecPoint.push_back(pTargets[0]);
+    if (!GameGate_ReadLeaveGate(&pTargets[1], pWorldRef, &pGates[1].point))
+        return 2;
+    pGates[1].point.dw00 = GameWorld_MakeKey((WORD)dwWorld, wLayer);
+    pTargets[1].dw00 = 2;
+    pTargets[1].dw08 = GameWorld_MakeKey(wTemplateWorld, 1);
+    pGates[1].info.vecPoint.push_back(pTargets[1]);
+    return 0;
+}
+
+// The spawn kind of the gate kind of the message (1 trader / thief, 2 hunter, 3 no set); -1
+// keeps the gates' kind.
+int TempleGate_SpawnKind(BYTE byGateKind)
+{
+    switch (byGateKind)
+    {
+    case 1:
+        return GOBJ_SPAWN_TRADER_THIEF;
+    case 2:
+        return GOBJ_SPAWN_HUNTER;
+    case 3:
+        return GOBJ_SPAWN_NOT_IN_SET;
+    }
+    return -1;
+}
+
+// The wave spawner of Haroeris and the shard manager message of its creation in the layer of
+// the temple (the triggered actors of CGameSJ_TempleOfHaroerisGate::OpenGates). FALSE (the
+// caller asserts) when an actor cannot be made.
+BOOL TempleGate_StartHaroeris(CGameWorldLayer* pLayer, DWORD dwKey, DWORD dwWorld, WORD wLayer)
+{
+    CTriggeredActorMgr* pMgr = &pLayer->m_ActorMgr;
+    CTriggeredActor* pSpawner = pMgr->CreateActor(dwKey, "WaveSpawner", "Temple_Of_Haroeris");
+    if (!pSpawner)
+        return FALSE;
+    TriggeredActorStep* pStep = pSpawner->AddStep();
+    pStep->SetParam("MobShower", "Type");
+    pStep->SetParam("MOB_SD_HAROERIS", "CodeName");
+    pStep->SetParam("1", "Count");
+    pStep->SetParam("-32754", "Pos_RegionID");
+    pStep->SetParam("9919.0", "Pos_X");
+    pStep->SetParam("100.0", "Pos_Y");
+    pStep->SetParam("24.0", "Pos_Z");
+    pStep->SetParam("Temple_Of_Seth_Create_Msg", "Trigger");
+    CTriggeredActor* pSender = pMgr->CreateActor(dwKey, "MsgSender", "Temple_Of_Seth_Create_Msg");
+    if (!pSender)
+        return FALSE;
+    CMsg* pCreateMsg = g_pBSNet->AllocMsg(FALSE);
+    pCreateMsg->SetOpcode(0x7CE6);
+    BYTE byOne = 1;
+    pCreateMsg->WriteBytes(&byOne, 1);
+    DWORD dwWorldID = (WORD)dwWorld;
+    pCreateMsg->WriteBytes(&dwWorldID, 2);
+    pCreateMsg->WriteBytes(&wLayer, 2);
+    // The 8 bytes of the value: the message pointer, then the second world DWORD of the
+    // handler, which is 0 on the Haroeris path.
+    __int64 nMsgPtr = (__int64)(DWORD_PTR)pCreateMsg;
+    TriggeredActorStep* pSendStep = pSender->AddStep();
+    pSendStep->SetParam("SendMsg", "Type");
+    pSendStep->SetParam("ShardManager", "Target");
+    pSendStep->SetMsgPtr(&nMsgPtr);
+    pMgr->PushCommand(new TriggeredActorCommand("Initialize", "Temple_Of_Haroeris"));
+    return TRUE;
+}
+
+}  // namespace
+
+// sub_419900 (0x3CDE, __thiscall on the packet): the temple gates by hand from the shard
+// manager. The notice (0x300C) is allocated first; then {BYTE kind}:
+// 1: {BYTE temple 0 .. 2, BYTE state}: the notice 0xC17 to layer 1 of INS_TEMPLE_DEFAULT.
+// 2: {DWORD world A, WORD layer A}: INS_TEMPLE_HARO then {BYTE gate kind, 8 state BYTEs}, the
+//    other temples {DWORD world B, WORD layer B, BYTE gate kind} and for Anubis / Isis the 8
+//    state BYTEs: the gates are built, the instances bound and given their teleports (Haroeris
+//    also its wave spawner), the notice 0xC18 goes to every player.
+// 3: {WORD world A, WORD layer A} (and {WORD world B, WORD layer B} but for Haroeris), {BYTE
+//    temple, BYTE state}: the layers are unbound; the notice 0xC19 for the temples 0 / 1.
+// BUG(GS-4100): the notice leaks on every path that does not send it (kind 2 / 3 failures, the
+// close of Selkis and Neith, an unknown kind).
+// BUG(GS-4101): the world reference rows of the message are not checked for NULL before their
+// code names are compared (an unknown world ID crashes).
+void GameMsg_3CDE_TempleGate(CMsg* pMsg)
+{
+    CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
+    pOut->SetOpcode(0x300C);
+    BYTE byKind = 0;
+    pMsg->Read(byKind);
+    CGameWorld* pTemplate =
+        GetSingleton_CGameWorldMgr()->FindByCodeName(std::string("INS_TEMPLE_DEFAULT", 18));
+    if (!pTemplate || !pTemplate->GetRefRow())
+        return;
+    WORD wTemplateWorld = pTemplate->GetID();
+
+    if (byKind == 1)
+    {
+        BYTE byTemple = 0xFF;
+        BYTE byState = 0;
+        pMsg->Read(byTemple);
+        pMsg->Read(byState);
+        if (byTemple > 2)
+        {
+            BSAssertFail();
+            return;
+        }
+        WORD wNotice = 0xC17;
+        pOut->WriteBytes(&wNotice, 2);
+        pOut->WriteBytes(&byTemple, 1);
+        pOut->WriteBytes(&byState, 1);
+        pTemplate->SendToInstance(1, pOut);
+        return;
+    }
+
+    if (byKind == 2)
+    {
+        DWORD dwWorldA = 0;
+        DWORD dwWorldB = 0;
+        WORD wLayerA = 0;
+        WORD wLayerB = 0;
+        BYTE byGateKind = 0;
+        BYTE abState[8] = { 0 };
+        const BYTE* pRefB = NULL;
+        GAME_GATE aGate[4];
+        GAME_POINT aTarget[4];
+        for (int i = 0; i < 4; ++i)
+            GamePoint_InitTarget(&aTarget[i]);
+        WORD wNotice = 0xC18;
+        pOut->WriteBytes(&wNotice, 2);
+        pMsg->Read(dwWorldA);
+        pMsg->Read(wLayerA);
+        const BYTE* pRefA =
+            GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(), dwWorldA);
+        BOOL bHaroeris = !Util_StrCompareLocale(TempleWorldName(pRefA), "INS_TEMPLE_HARO");
+        if (bHaroeris)
+        {
+            pMsg->Read(byGateKind);
+            int nKind = -1;
+            switch (byGateKind)
+            {
+            case 1:
+                nKind = GOBJ_SPAWN_TRADER_THIEF;
+                break;
+            case 2:
+                nKind = GOBJ_SPAWN_HUNTER;
+                break;
+            case 3:
+                if (GetSingleton_CMainProcess()->m_ShardInfo.bTeenage != 1)
+                {
+                    BSAssertFail();
+                    return;
+                }
+                nKind = GOBJ_SPAWN_NOT_IN_SET;
+                break;
+            }
+            if (nKind != -1)
+            {
+                aGate[0].info.x.nKind = nKind;
+                aGate[1].info.x.nKind = nKind;
+            }
+            if (byGateKind
+                && TempleGate_ReadGates(&aGate[0], &aTarget[0], pRefA, wTemplateWorld, dwWorldA,
+                                        wLayerA))
+            {
+                BSAssertFail();
+                return;
+            }
+            BYTE byNotifyKind = 1;
+            pOut->WriteBytes(&byNotifyKind, 1);
+            pOut->WriteBytes(&byGateKind, 1);
+            for (int i = 0; i < 8; ++i)
+            {
+                pMsg->Read(abState[i]);
+                pOut->WriteBytes(&abState[i], 1);
+            }
+        }
+        else
+        {
+            pMsg->Read(dwWorldB);
+            pMsg->Read(wLayerB);
+            pMsg->Read(byGateKind);
+            pRefB = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(), dwWorldB);
+            if (byGateKind == 0)
+            {
+                BSAssertFail();
+                return;
+            }
+            int nKind = TempleGate_SpawnKind(byGateKind);
+            if (nKind != -1)
+            {
+                for (int i = 0; i < 4; ++i)
+                    aGate[i].info.x.nKind = nKind;
+            }
+            if (TempleGate_ReadGates(&aGate[0], &aTarget[0], pRefA, wTemplateWorld, dwWorldA,
+                                     wLayerA)
+                || TempleGate_ReadGates(&aGate[2], &aTarget[2], pRefB, wTemplateWorld, dwWorldB,
+                                        wLayerB))
+            {
+                BSAssertFail();
+                return;
+            }
+            if (!Util_StrCompareLocale(TempleWorldName(pRefA), "INS_TEMPLE_SELK")
+                && !Util_StrCompareLocale(TempleWorldName(pRefB), "INS_TEMPLE_NEIT"))
+            {
+                BYTE byNotifyKind = 2;
+                pOut->WriteBytes(&byNotifyKind, 1);
+                pOut->WriteBytes(&byGateKind, 1);
+            }
+            else if (!Util_StrCompareLocale(TempleWorldName(pRefA), "INS_TEMPLE_ANUB")
+                     && !Util_StrCompareLocale(TempleWorldName(pRefB), "INS_TEMPLE_ISIS"))
+            {
+                BYTE byNotifyKind = 0;
+                pOut->WriteBytes(&byNotifyKind, 1);
+                pOut->WriteBytes(&byGateKind, 1);
+                for (int i = 0; i < 8; ++i)
+                {
+                    pMsg->Read(abState[i]);
+                    pOut->WriteBytes(&abState[i], 1);
+                }
+            }
+            else
+            {
+                BSAssertFail();
+                return;
+            }
+        }
+
+        DWORD dwKeyA = GameWorld_MakeKey((WORD)dwWorldA, wLayerA);
+        if (!g_pPublicInstanceWorldMgr)
+            BSAssertFail();
+        CPublicInstance* pInstA = TempleGate_Bind(&dwKeyA);
+        if (!pInstA)
+        {
+            BSAssertFail();
+            return;
+        }
+        TempleGate_AddTeleports(pInstA, &aGate[0], &dwKeyA, wTemplateWorld, byGateKind != 0);
+        if (!Util_StrCompareLocale(TempleWorldName(pRefA), "INS_TEMPLE_HARO"))
+        {
+            // The world object is not checked again here (NULL crashes in GetLayer).
+            CGameWorldLayer* pLayer = pInstA->m_pWorld->GetLayer(wLayerA);
+            if (pLayer && !TempleGate_StartHaroeris(pLayer, dwKeyA, dwWorldA, wLayerA))
+            {
+                BSAssertFail();
+                return;
+            }
+        }
+        else
+        {
+            DWORD dwKeyB = GameWorld_MakeKey((WORD)dwWorldB, wLayerB);
+            CPublicInstance* pInstB = TempleGate_Bind(&dwKeyB);
+            if (!pInstB)
+            {
+                BSAssertFail();
+                return;
+            }
+            TempleGate_AddTeleports(pInstB, &aGate[2], &dwKeyB, wTemplateWorld, TRUE);
+        }
+        // CompareStringA(0x400, 0) inlined here: the same test as Util_StrCompareLocale.
+        if (!Util_StrCompareLocale(TempleWorldName(pRefA), "INS_TEMPLE_HARO"))
+            LogPrintf(0, "[%s] Temple gate is now Opened!!", TempleWorldName(pRefA));
+        else
+            LogPrintf(0, "[%s] And [%s] Temple gate is now Opened!!", TempleWorldName(pRefA),
+                      TempleWorldName(pRefB));
+        // The broadcast (sub_5F8620) releases the notice.
+        GetSingleton_CGameWorldMgr()->Broadcast(pOut);
+        return;
+    }
+
+    if (byKind == 3)
+    {
+        WORD wWorldA = 0;
+        WORD wWorldB = 0;
+        WORD wLayerA = 0;
+        WORD wLayerB = 0;
+        pMsg->Read(wWorldA);
+        pMsg->Read(wLayerA);
+        const BYTE* pRefA =
+            GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(), wWorldA);
+        GetSingleton_CPublicInstanceWorldMgr()->UnbindWorldLayer(wWorldA, wLayerA);
+        if (Util_StrCompareLocale(TempleWorldName(pRefA), "INS_TEMPLE_HARO"))
+        {
+            pMsg->Read(wWorldB);
+            pMsg->Read(wLayerB);
+            // The row of the second world is looked up and not used.
+            GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(), wWorldB);
+            GetSingleton_CPublicInstanceWorldMgr()->UnbindWorldLayer(wWorldB, wLayerB);
+        }
+        std::string strName("Unknown");
+        BYTE byTemple = 0xFF;
+        BYTE byState = 0;
+        pMsg->Read(byTemple);
+        pMsg->Read(byState);
+        switch (byTemple)
+        {
+        case 0:
+        case 1:
+        {
+            strName = byTemple == 0 ? "Anubis And Isis" : "Haroeris";
+            WORD wNotice = 0xC19;
+            pOut->WriteBytes(&wNotice, 2);
+            pOut->WriteBytes(&byTemple, 1);
+            pOut->WriteBytes(&byState, 1);
+            LogPrintf(0, "[%s] Temple gate is now closed!!", strName.c_str());
+            GetSingleton_CGameWorldMgr()->Broadcast(pOut);
+            break;
+        }
+        case 2:
+            strName = "Selkis And Neith";
+            LogPrintf(0, "[%s] Temple gate is now closed!!", strName.c_str());
+            break;
+        default:
+            BSAssertFail();
+            break;
+        }
+        return;
+    }
+
+    BSAssertFail();
+}
+
 // sub_41A9C0 (0xBCE6): {BYTE 2: WORD world, WORD instance, WORD target world, WORD target
 // instance}: the teleports between a temple instance and its target (enter and leave gates of
 // the target's reference); {BYTE 5: BYTE result, DWORD JID}: the teleport answer of a player.
@@ -3041,9 +3477,9 @@ BOOL CGame::Initialize()
     GObj_OnTownGuardCreated((CGObj*)m_pTownGuard);
     charData.Clear();
 
-    g_dwD16208 = g_bEnableScheduleJobLogFatal;
-    GameInit_9757C0(g_D161F4);
-    GameInit_676490(g_D161F4);
+    g_GameScheduleExecutor.m_dw14 = g_bEnableScheduleJobLogFatal;
+    g_GameScheduleExecutor.CreateJobList();                         // sub_9757C0
+    g_GameScheduleExecutor.RegisterDefaultJobs();                   // sub_676490
 
     if (GetSingleton_CMainProcess()->GetShardInfo().bFlagEvent == 1
         && !GetSingleton_CFlagWorldManager()->Initialize())

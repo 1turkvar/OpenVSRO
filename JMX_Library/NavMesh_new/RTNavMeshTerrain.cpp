@@ -11,8 +11,7 @@
 #include "NavMesh_new/RegionManagerBody.h"     // RegisterInstanceZone (Activate)
 #include "NavMesh_new/RTNavMeshObj.h"
 
-// RTNavMeshTerrain.cpp: the members of CRTNavMeshTerrain ported so far (slots 2 / 3 come with
-// chunk 123).
+// RTNavMeshTerrain.cpp: the members of CRTNavMeshTerrain (slot 2 and its helpers at the end).
 
 static const char s_szRTNavMeshTerrainFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavMeshTerrain.cpp";
@@ -288,7 +287,7 @@ CRTNavMeshTerrain::CRTNavMeshTerrain()
 {
     m_nType = 1;
     m_pTileNormals = NULL;
-    m_dw44 = 0;
+    m_pSkipInst = NULL;
 }
 
 // CRTNavMeshTerrain::dtor: the tile normals (operator new), then the members (cells, edges,
@@ -599,4 +598,397 @@ void CRTNavMeshTerrain::ResolveCell(NavPlace* pPlace)
     pPlace->y = fBestDY + fOrigY;
     if (!pPlace->dw04 && (GetTileValue(&pPlace->pos) & 1))
         pPlace->dw00 = 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The move on a terrain mesh (CRTNavMeshTerrain::vf02 and its helpers)
+
+namespace
+{
+
+// flt_B462F0 / dbl_B462E8 (the same value as a double) and flt_B45DF8: the clamp of a crossing
+// point that leaves a region over a global edge.
+const float NAVTERRAIN_EDGE_MAX = 1919.99f;
+const float NAVTERRAIN_EDGE_MIN = 0.01f;
+
+// One coordinate of the crossing point of a global edge (when the regions are apart on that
+// axis): at or past the far side it becomes 0, at or below 0.01 the far side.
+inline void ClampGlobalCross(float* pfValue)
+{
+    if (*pfValue < (double)NAVTERRAIN_EDGE_MAX)
+    {
+        if (*pfValue <= NAVTERRAIN_EDGE_MIN)
+            *pfValue = NAVTERRAIN_EDGE_MAX;
+    }
+    else
+    {
+        *pfValue = 0.0f;
+    }
+}
+
+// The region step of a place copy: x / z move by whole regions from the place's region to
+// wRegionID (the index bytes subtracted, times 1920), then the place takes the region ID.
+inline void ShiftToRegion(NavPlace* pPlace, WORD wRegionID)
+{
+    int nDX = (pPlace->wRegionID & 0xFF) - (wRegionID & 0xFF);
+    int nDZ = (pPlace->wRegionID >> 8) - (wRegionID >> 8);
+    pPlace->wRegionID = wRegionID;
+    pPlace->x = (float)((double)nDX * NAVTERRAIN_REGION_SIZE + pPlace->x);
+    pPlace->z = (float)(NAVTERRAIN_REGION_SIZE * nDZ + pPlace->z);
+}
+
+}  // namespace
+
+// sub_9A0030 (pCur in eax, instance in ecx; terrain, nArg1, bRestore, nArg2, pNew, pCtx
+// pushed). Both positions go into the instance's space (the inlined transform of
+// Vector3::TransformCoord) and the instance becomes the running instance of the region manager
+// (0xD67D88).
+DWORD CRTNavMeshTerrain::MoveInInstance(NavPlace* pCur, SNavMeshInst* pInst, int nArg1,
+                                        int bRestore, int nArg2, NavPlace* pNew,
+                                        SNavMoveContext* pCtx)
+{
+    Vector3 vCurSaved = pCur->pos;
+    Vector3 vNewSaved = pNew->pos;
+    Vector3 vTmp;
+    Vector3::TransformCoord(&pCur->pos, &vCurSaved, &pInst->m_matInvWorld);
+    Vector3::TransformCoord(&pNew->pos, &vNewSaved, &pInst->m_matInvWorld);
+    g_RegionManagerBody.m_pCurInst = pInst;
+
+    if (pInst->m_pMesh->m_nType == 3)
+    {
+        // A dungeon instance: the object mesh of its block resolves the move (no bRestore
+        // test: a failed move always restores both positions).
+        DWORD dwResult = pInst->m_pBlock->m_pNMO->ResolveMove(nArg1, nArg2, pCur, pNew, pCtx);
+        if (!dwResult)
+        {
+            pCur->pos = vCurSaved;
+            pNew->pos = vNewSaved;
+            return 0;
+        }
+        if (!(dwResult & 8))
+        {
+            pNew->pos = *Vector3::TransformCoord(&vTmp, &pNew->pos, &pInst->m_matWorld);
+            pNew->dw04 = 0;
+            return 0x10000000;
+        }
+        pNew->wRegionID = static_cast<CRTNavMeshDungeon*>(pInst->m_pMesh)->m_wDungeonID;
+        pInst->m_pBlock->ToWorld(&pNew->pos);
+        pNew->dw04 = (DWORD)pInst->m_pBlock;
+        return dwResult;
+    }
+
+    DWORD dwResult = pInst->m_pMesh->ResolveMove(nArg1, nArg2, pCur, pNew, pCtx);
+    if (dwResult & 0x80)
+        g_vNavObjEdgeHit = *Vector3::TransformCoord(&vTmp, &g_vNavObjEdgeHit, &pInst->m_matWorld);
+    if (!dwResult && bRestore)
+    {
+        pCur->pos = vCurSaved;
+        pNew->pos = vNewSaved;
+        return 0;
+    }
+    // pCur stays in the instance's space from here on (as in the binary).
+    if (dwResult & 4)
+        pNew->dw04 = (DWORD)pInst;
+    pNew->pos = *Vector3::TransformCoord(&vTmp, &pNew->pos, &pInst->m_matWorld);
+
+    if (dwResult & 2)
+    {
+        // The move left the object mesh over the outline edge pCtx->dw00: the link of that
+        // edge names the instance (index into m_vecObject) and its edge where the move goes on.
+        int nEdge = (int)pCtx->dw00;
+        if (nEdge < 0 || nEdge >= 0xFFFF)
+            return 0x10000000;
+        std::vector<SNavMeshInstLink>::iterator it = pInst->m_vecLink.begin();
+        for (;; ++it)
+        {
+            if (it == pInst->m_vecLink.end())
+                return 0x10000000;
+            if (it->aw[2] == pCtx->dw00)
+                break;
+        }
+        if (it->aw[0] == 0xFFFF)
+            return 0x10000000;
+        SNavMeshInst* pTarget = m_vecObject.at(it->aw[0]);
+        if (!pTarget)
+            return 0x10000000;
+        Vector3 vPos = pNew->pos;
+        pNew->pos = *Vector3::TransformCoord(&vTmp, &vPos, &pTarget->m_matInvWorld);
+        if (pTarget->m_pMesh->m_nType == 3)
+        {
+            if (!BSAssertDialog(507, s_szRTNavMeshTerrainFile, "0"))
+                DebugBreak();
+        }
+        else
+        {
+            pNew->dw00 = (DWORD)static_cast<CRTNavMeshObj*>(pTarget->m_pMesh)->EnterByEdge(
+                it->aw[1], &pNew->pos);
+        }
+        pNew->pos = *Vector3::TransformCoord(&vTmp, &pNew->pos, &pTarget->m_matWorld);
+        pNew->dw04 = (DWORD)pTarget;
+        pInst = pTarget;
+    }
+
+    CRTNavMeshTerrain* pTerrain = this;
+    BOOL bOnTerrain = FALSE;
+    if (pNew->StepRegion())
+    {
+        // The place left the region: the mesh of the new region, and the same instance (by its
+        // ID) there.
+        pTerrain = static_cast<CRTNavMeshTerrain*>(g_pRegionManager->GetRegionMesh(pNew->wRegionID));
+        if (!pTerrain)
+            return 0x10000000;
+        if (!pNew->dw00)
+        {
+            bOnTerrain = TRUE;
+        }
+        else
+        {
+            SNavMeshInst* pObj = pTerrain->FindObject(MAKELONG(pInst->m_wIDLow, pInst->m_wIDHigh));
+            if (!pObj)
+                return 0x10000000;
+            Vector3 vBefore = pNew->pos;
+            CRTNavCellTri* pObjCell = pObj->FindCell(&pNew->pos);
+            pNew->dw00 = (DWORD)pObjCell;
+            if (!pObjCell)
+                return pObj->ContainsPoint(&pNew->pos) != 0 ? 0x10000000 : 0x20000000;
+            Vector3 vDiff;
+            vDiff.x = vBefore.x - pNew->pos.x;
+            vDiff.y = vBefore.y - pNew->pos.y;
+            vDiff.z = vBefore.z - pNew->pos.z;
+            if (vDiff.LengthSq() > 1.0f)
+                return 0x10000000;
+            pNew->dw04 = (DWORD)pObj;
+        }
+    }
+    if (!bOnTerrain)
+    {
+        // A cell whose slot 2 is false (a triangle cell of an object mesh) keeps the place.
+        CRTNavCell* pCell = (CRTNavCell*)pNew->dw00;
+        if (pCell && !pCell->Slot02())
+            return dwResult;
+    }
+    if (pTerrain->GetTileValue(&pNew->pos) & 1)
+        return 0x10000000;
+    pTerrain->FindHeight(&pNew->pos);
+    pNew->dw00 = (DWORD)pTerrain->FindCell(&pNew->pos);
+    pNew->dw04 = 0;
+    return dwResult;
+}
+
+// sub_9A05A0 (pTo in edi, pFrom in esi; terrain, nArg1, skip pushed). The context is the
+// binary's local one: nLimit 0x7FFFFFFF and both places 0; the binary leaves dw00, dw08 ..
+// dw10, pHitEdge and the places' w0A uninitialised, the rewrite clears them. The same context
+// serves every instance.
+BOOL CRTNavMeshTerrain::HitsCellInstance(NavPlace* pTo, const NavPlace* pFrom, int nArg1,
+                                         SNavMeshInst* pSkip)
+{
+    SNavMoveContext ctx;
+    memset(&ctx, 0, sizeof(ctx));
+    ctx.nLimit = 0x7FFFFFFF;
+    CRTNavCellQuad* pCell = (CRTNavCellQuad*)pFrom->dw00;
+    for (std::vector<SNavMeshInst*>::iterator it = pCell->m_vecObject.begin();
+         it != pCell->m_vecObject.end(); ++it)
+    {
+        if (*it == pSkip)
+            continue;
+        NavPlace from = *pFrom;
+        NavPlace to = *pTo;
+        if (MoveInInstance(&from, *it, nArg1, 1, 1, &to, &ctx))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// CRTNavMeshTerrain::vf02 (0x9A0710). The terrain becomes the running terrain of the region
+// manager (0xD67D84). A pass: the instances over the cell of pCur (but m_pSkipInst) try the
+// move (MoveInInstance with bRestore); the hit whose end lies nearest to pCur wins (its places
+// are taken). Then, from the cell of pCur: an end inside the cell takes the cell; else the segment
+// against the cell's sides (CrossEdge): 0 the end moves towards the centre of the cell, 1 the
+// end takes the next cell, 2 an edge: a border edge stops the move in the cell, an internal
+// edge moves pCur into the next cell (another pass, or the instance path when pCur is on an
+// instance), a global edge hands the move to the mesh of the next region. The binary's place
+// copies leave w0A uninitialised; the rewrite copies it.
+DWORD CRTNavMeshTerrain::ResolveMove(int nArg1, int nArg2, NavPlace* pCur, NavPlace* pNew,
+                                     SNavMoveContext* pCtx)
+{
+    g_RegionManagerBody.m_pCurTerrain = this;
+    DWORD dwBest = 0;
+    if (!pCur->dw04)
+    {
+        for (;;)
+        {
+            NavPlace cur = *pCur;           // the places at the start of the pass
+            NavPlace next = *pNew;
+            dwBest = 0;
+            float fBestDist = 0.0f;         // set with the first hit (uninitialised before)
+            CRTNavCellQuad* pStart = (CRTNavCellQuad*)cur.dw00;
+            for (std::vector<SNavMeshInst*>::iterator it = pStart->m_vecObject.begin();
+                 it != pStart->m_vecObject.end(); ++it)
+            {
+                SNavMeshInst* pInst = *it;
+                if (m_pSkipInst == pInst)
+                    continue;
+                NavPlace curTry = cur;
+                NavPlace newTry = next;
+                DWORD dwResult = MoveInInstance(&curTry, pInst, nArg1, 1, nArg2, &newTry, pCtx);
+                if (!dwResult || dwResult == 0x20000000)
+                    continue;
+                float fDX = cur.x - newTry.x;
+                float fDY = cur.y - newTry.y;
+                float fDZ = cur.z - newTry.z;
+                float fDist = fDX * fDX + fDY * fDY + fDZ * fDZ;
+                if (dwBest && !(fDist < fBestDist))
+                    continue;
+                fBestDist = fDist;
+                *pNew = newTry;
+                dwBest = dwResult;
+                *pCur = curTry;
+            }
+            if (dwBest)
+            {
+                if ((dwBest & 0x10000000) || !(dwBest & 1) || !(nArg1 & 1))
+                    return dwBest;
+                if (HitsCellInstance(pNew, &cur, nArg1, NULL))
+                    return 0x10000000;
+                *pCur = cur;
+            }
+
+            pNew->dw04 = 0;
+            CRTNavCellQuad* pCell = (CRTNavCellQuad*)pCur->dw00;
+            if (pCell->m_ptMin.x <= pNew->x && pCell->m_ptMax.x > pNew->x
+                && pCell->m_ptMin.z <= pNew->z && pCell->m_ptMax.z > pNew->z)
+            {
+                pNew->dw00 = (DWORD)pCell;
+                FindHeight(&pNew->pos);
+                return dwBest;
+            }
+            // The binary's segment is the head of a 0x1C-byte local whose byte +0x18 is
+            // cleared; CrossEdge reads the 16-byte segment only.
+            Line2D line;
+            line.p0.x = pCur->x;
+            line.p0.z = pCur->z;
+            line.p1.x = pNew->x;
+            line.p1.z = pNew->z;
+            CRTNavCellQuad* pNextCell = pCell;
+            CRTNavEdge* pEdge;
+            Point2D ptCross;
+            int nCross = pCell->CrossEdge(&line, &pNextCell, &pEdge, &ptCross);
+            if (nCross == 0)
+            {
+                ptCross.x = pCur->x;
+                ptCross.z = pCur->z;
+                ((CRTNavCellQuad*)pCur->dw00)->StepTowardCenter(&ptCross);
+                pNew->x = ptCross.x;
+                pNew->z = ptCross.z;
+                FindHeight(&pNew->pos);
+                pNew->dw00 = pCur->dw00;
+                return dwBest;
+            }
+            if (nCross == 1)
+            {
+                pNew->dw00 = (DWORD)pNextCell;
+                return dwBest;
+            }
+            if (nCross == 2)
+            {
+                if (!pCtx->nLimit)
+                    return 0x20;
+                --pCtx->nLimit;
+                if (pEdge->IsBorder())
+                {
+                    // A border edge: the end stays in the cell, short of the edge.
+                    ((CRTNavCellQuad*)pCur->dw00)->StepTowardCenter(&ptCross);
+                    pNew->x = ptCross.x;
+                    pNew->z = ptCross.z;
+                    pNew->dw00 = pCur->dw00;
+                    if (HitsCellInstance(pNew, pCur, nArg1, NULL))
+                    {
+                        pNew->x = pCur->x;
+                        pNew->y = pCur->y;
+                        pNew->z = pCur->z;
+                    }
+                    else
+                    {
+                        FindHeight(&pNew->pos);
+                    }
+                    return 1;
+                }
+                if (pEdge->IsGlobal())
+                {
+                    // A global edge: the next region's mesh resolves the rest of the move.
+                    pCur->x = ptCross.x;
+                    pCur->z = ptCross.z;
+                    if (!pNextCell)
+                        return 0x10000000;
+                    WORD wNextRegion = ((CRTNavMesh*)pNextCell->m_dw04)->m_w08;
+                    WORD wCurRegion =
+                        ((CRTNavMesh*)((CRTNavCellQuad*)pCur->dw00)->m_dw04)->m_w08;
+                    Vector3 vOffset;
+                    g_pRegionManager->GetRegionOffset(wCurRegion, wNextRegion, &vOffset);
+                    if ((float)fabs(vOffset.x) > 1.0f)
+                        ClampGlobalCross(&ptCross.x);
+                    if ((float)fabs(vOffset.z) > 1.0f)
+                        ClampGlobalCross(&ptCross.z);
+                    NavPlace target = *pNew;
+                    pNextCell->StepTowardCenter(&ptCross);
+                    pNew->x = ptCross.x;
+                    pNew->z = ptCross.z;
+                    WORD wRegion = ((CRTNavMesh*)pNextCell->m_dw04)->m_w08;
+                    pNew->dw00 = (DWORD)pNextCell;
+                    pNew->wRegionID = wRegion;
+                    if (wRegion != target.wRegionID)
+                        ShiftToRegion(&target, wRegion);
+                    CRTNavMeshTerrain* pNextMesh =
+                        static_cast<CRTNavMeshTerrain*>(g_pRegionManager->GetRegionMesh(wRegion));
+                    if (!pNextMesh)
+                        return 0xFFFF;
+                    if (nArg1 & 1)
+                    {
+                        NavPlace from = *pCur;
+                        from.dw00 = (DWORD)pNextCell;
+                        if (from.wRegionID != pNew->wRegionID)
+                            ShiftToRegion(&from, pNew->wRegionID);
+                        if (pNextMesh->HitsCellInstance(pNew, &from, nArg1, NULL))
+                            return 0x10000000;
+                    }
+                    DWORD dwResult = pNextMesh->ResolveMove(nArg1, nArg2, pNew, &target, pCtx);
+                    *pNew = target;
+                    return dwResult;
+                }
+                // An internal edge: pCur moves into the next cell and the pass starts again.
+                pNextCell->StepTowardCenter(&ptCross);
+                pCur->x = ptCross.x;
+                pCur->z = ptCross.z;
+                if ((nArg1 & 1) && HitsCellInstance(pCur, &cur, nArg1, m_pSkipInst))
+                    return 0x10000000;
+                pCur->dw00 = (DWORD)pNextCell;
+            }
+            else
+            {
+                if (!BSAssertDialog(829, s_szRTNavMeshTerrainFile, "0"))
+                    DebugBreak();
+            }
+            if (pCur->dw04)
+                break;
+        }
+    }
+
+    // pCur lies on an object instance.
+    SNavMeshInst* pInst = (SNavMeshInst*)pCur->dw04;
+    if (!static_cast<CRTNavMeshObj*>(pInst->m_pMesh)->m_by94)
+        return MoveInInstance(pCur, pInst, nArg1, 0, nArg2, pNew, pCtx);
+    // An instance whose mesh has +0x94 set (read as a CRTNavMeshObj whatever its type): the
+    // move is first tried on the terrain under it (that instance skipped, a copy of the
+    // context); a blocked or ending move stops here.
+    NavPlace from = *pCur;
+    NavPlace to = *pNew;
+    from.dw00 = (DWORD)FindCell(&from.pos);
+    from.dw04 = 0;
+    SNavMoveContext ctx = *pCtx;
+    m_pSkipInst = pInst;
+    DWORD dwResult = ResolveMove(nArg1, nArg2, &from, &to, &ctx);
+    m_pSkipInst = NULL;
+    if (dwResult & 0x10000001)
+        return 0x10000000;
+    return MoveInInstance(pCur, pInst, nArg1, 0, nArg2, pNew, pCtx);
 }

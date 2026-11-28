@@ -1411,3 +1411,15 @@ int CFormulae::GetLevelValue(CGameReferenceData* pRef, int nLevel)
     int nValue = ((CReferenceData*)pRef)->m_MagicOpt.GetDropGoldMin(nLevel);
     return (int)((double)(10 * nValue) * 0.125);
 }
+
+// j_STL_vector_Xran_12 (0x411130; level in eax, reference data in ecx; declared in
+// GObjExtern.h): the level record of the level (CReferenceData::m_vecLevel, index level - 1);
+// NULL for a level below 1, an empty vector or an index past the end.
+const BYTE* GameReferenceData_GetLevelData(CGameReferenceData* pRef, int nLevel)
+{
+    const CReferenceData::RefLevelVector& vecLevel = ((CReferenceData*)pRef)->m_vecLevel;
+    int nIndex = nLevel - 1;
+    if (nIndex < 0 || vecLevel.empty() || nIndex >= (int)vecLevel.size())
+        return NULL;
+    return (const BYTE*)vecLevel[nIndex];
+}

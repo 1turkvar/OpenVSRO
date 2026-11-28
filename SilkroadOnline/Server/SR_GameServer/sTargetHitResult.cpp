@@ -334,6 +334,36 @@ BYTE* SkillTargetBlock_New()
     return (BYTE*)pBlock;
 }
 
+// sub_5AA050 / sub_5AA330 / sub_5AA390 / sub_5AA3F0 (one template body with 0x5E3400): a block
+// from its pool (CChunkAllocatorST::Alloc), the in-use byte +4 set.
+BYTE* SkillStoneData_New()
+{
+    Skill::sStoneData* pData = g_SkillStoneDataPool.Alloc();
+    pData->byInUse = 1;
+    return (BYTE*)pData;
+}
+
+BYTE* SkillProtectionWallData_New()
+{
+    Skill::sProtectionWallData* pData = g_SkillProtectionWallDataPool.Alloc();
+    pData->byInUse = 1;
+    return (BYTE*)pData;
+}
+
+BYTE* SkillBuffOnOffData_New()
+{
+    Skill::sBuffOnOffData* pData = g_SkillBuffOnOffDataPool.Alloc();
+    pData->byInUse = 1;
+    return (BYTE*)pData;
+}
+
+BYTE* SkillHawkAttackData_New()
+{
+    Skill::sHawkAttackData* pData = g_SkillHawkAttackDataPool.Alloc();
+    pData->byInUse = 1;
+    return (BYTE*)pData;
+}
+
 // sub_5AA140
 void SkillSingleHitResult_Delete(Skill::sSingleHitResult** ppResult)
 {

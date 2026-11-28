@@ -97,8 +97,8 @@ public:
     // sub_606EE0 (manager in esi, layer in ax, world pushed; Game.cpp, chunks 70 / 95 / 110):
     // a world bound to wLayerID is unbound (eax: the erased count, 1); else BSAssertFail's eax.
     int UnbindWorldLayer(WORD wWorldID, WORD wLayerID);
-    // sub_411CC0 (manager in eax; CGame's shard manager loss; Provided by a later chunk): the
-    // instances are cleared.
+    // sub_411CC0 (manager in eax; CGame's shard manager loss; Game.cpp by the address): the
+    // bound layers are emptied, every instance is deleted, then the instance map is emptied.
     void Clear();
 
 public:

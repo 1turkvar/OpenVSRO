@@ -8,7 +8,7 @@
 #include "Common/Framework/MassiveMsg.h"     // g_pBSNet
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/EventArg.h"            // CGameWorldMgr::FindByCodeName
-#include "SR_GameServer/GameExtern.h"          // g_dwD16208, g_pThisServerID
+#include "SR_GameServer/GameExtern.h"          // g_pThisServerID
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameWorldMgr
 #include "SR_GameServer/GameWorld.h"           // CGameWorld::SendToInstance
 #include "SR_GameServer/GameWorldExtern.h"     // GetSingleton_CPublicInstanceWorldMgr
@@ -52,7 +52,7 @@ inline void LogScheduleJob(const NewSchedule::IScheduleJob* pJob)
 // The level of the schedule log lines (rewrite helper; inlined in the binary).
 DWORD GameSJ_ScheduleLogLevel()
 {
-    return g_dwD16208 != 1 ? 0 : 0x2000001;
+    return g_GameScheduleExecutor.m_dw14 != 1 ? 0 : 0x2000001;
 }
 
 // The _LogSchedule of a job (rewrite helper; inlined in the binary).
@@ -200,8 +200,63 @@ GAME_BATTLE_ARENA_JOB_BODY(CGame_BattleArenaJob, "SCHEDULE_DEF_BATTLE_ARENA_JOB"
 
 #undef GAME_BATTLE_ARENA_JOB_BODY
 
-// 0xD161F4 (dynamic initializer sub_674D70, atexit destructor sub_975750).
-CGame_ScheduleExecutor g_GameScheduleExecutor;
+// ---------------------------------------------------------------------------------------------
+// The default jobs of the executor (sub_676490)
+
+namespace
+{
+
+// One step of sub_676490: a new job of the class (NULL when new fails), registered at the
+// executor (sub_975A80: 0 for a NULL job, else 1); a failed registration is logged. eax: the
+// registration's 1 or the log's result.
+template <class T>
+int RegisterDefaultJob(CGame_ScheduleExecutor* pExecutor, const char* pszName)
+{
+    T* pJob = new T;
+    int nResult = pExecutor->RegisterJob(pJob);
+    if (!nResult)
+    {
+        nResult = LogPrintf(0x2000001,
+                            "ScheduleExecutor : %s Default ScheduleJob Register Failed !!!",
+                            pszName);
+    }
+    return nResult;
+}
+
+}  // namespace
+
+// sub_676490 (executor in esi; InitializeGame after CreateJobList): the prototypes of the
+// twenty game schedule jobs, in the binary's order. eax: the last step's.
+int CGame_ScheduleExecutor::RegisterDefaultJobs()
+{
+    RegisterDefaultJob<CGameSJ_SpecialGoodsSelling>(this, "CGameSJ_SpecialGoodsSelling");
+    RegisterDefaultJob<CGameSJ_SiegeRequestPeriod>(this, "CGameSJ_SiegeRequestPeriod");
+    RegisterDefaultJob<CGameSJ_SiegePeriod>(this, "CGameSJ_SiegePeriod");
+    RegisterDefaultJob<CGame_SiegeTaxPeriod>(this, "CGame_SiegeTaxPeriod");
+    RegisterDefaultJob<CGameSJ_Roc>(this, "CGameSJ_Roc");
+    RegisterDefaultJob<CGameSJ_ChinsTomb>(this, "CGameSJ_ChinsTomb");
+    RegisterDefaultJob<CGameSJ_TempleOfSelkisAndNeithGate>(this,
+                                                           "CGameSJ_TempleOfSelkisAndNeithGate");
+    RegisterDefaultJob<CGameSJ_TempleOfAnubisAndIsisGate>(this,
+                                                          "CGameSJ_TempleOfAnubisAndIsisGate");
+    RegisterDefaultJob<CGameSJ_TempleOfHaroerisGate>(this, "CGameSJ_TempleOfHaroerisGate");
+    RegisterDefaultJob<CGameSJ_FlagWorldParticipation>(this, "CGameSJ_FlagWorldParticipation");
+    RegisterDefaultJob<CGameSJ_FlagWorld>(this, "CGameSJ_FlagWorld");
+    RegisterDefaultJob<CGame_BattleArenaRandomParticipation>(
+        this, "CGame_BattleArenaRandomParticipation");
+    RegisterDefaultJob<CGame_BattleArenaRandom>(this, "CGame_BattleArenaRandom");
+    RegisterDefaultJob<CGame_BattleArenaPartyParticipation>(
+        this, "CGame_BattleArenaPartyParticipation");
+    RegisterDefaultJob<CGame_BattleArenaParty>(this, "CGame_BattleArenaParty");
+    RegisterDefaultJob<CGame_BattleArenaGuildParticipation>(
+        this, "CGame_BattleArenaGuildParticipation");
+    RegisterDefaultJob<CGame_BattleArenaGuild>(this, "CGame_BattleArenaGuild");
+    RegisterDefaultJob<CGame_BattleArenaJobParticipation>(this,
+                                                          "CGame_BattleArenaJobParticipation");
+    RegisterDefaultJob<CGame_BattleArenaJob>(this, "CGame_BattleArenaJob");
+    return RegisterDefaultJob<CGmaeSJ_EUBusinessEventUpdate>(this,
+                                                             "CGmaeSJ_EUBusinessEventUpdate");
+}
 
 // ---------------------------------------------------------------------------------------------
 // CGameSJ_ChinsTomb (chunk 60)

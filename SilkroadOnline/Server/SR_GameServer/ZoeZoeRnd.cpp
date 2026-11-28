@@ -6807,7 +6807,7 @@ BOOL CGCharSkillBlock::UseSkill(const CSkillData* pSkill, __int64 nItemSerial, D
     SendResult(1, 0, Data_DWORD(Data_Ptr(pAction, 0x18), 0x0C), 0);
     BYTE* pNewParams = SkillParamBlock_New();
     InitBuffParams(pNewParams, pSkill);
-    SkillParamBlock_Delete((BYTE**)(pAction + 0x18));
+    SkillActorData_Delete((Skill::sSkillActorData**)(pAction + 0x18));
     *(BYTE**)(pAction + 0x18) = pNewParams;
     return TRUE;
 }

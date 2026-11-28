@@ -25,7 +25,7 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjNPCNPC.h"
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/GObjPCProvidedB.h"     // GObjServiceSet_FindEntry, GS_DATETIME
+#include "SR_GameServer/GObjPCProvidedB.h"     // GS_DATETIME
 #include "SR_GameServer/Vote.h"                // CVoteManager::Vote
 
 #include "ServerFramework/ServerDataExtern.h"

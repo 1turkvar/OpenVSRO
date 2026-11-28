@@ -158,8 +158,10 @@ public:
     // into pPos->y (the diagonal flips per tile like a checkerboard); a block with flag bit 1
     // raises it to the block height. Always TRUE (no range check).
     virtual BOOL FindHeight(Vector3* pPos);                                     // 1
-    // CRTNavMeshTerrain::vf02 (0x9A0710; with its helpers sub_9A0030 / sub_9A05A0): PENDING
-    // (C123 ran out of budget; no body yet).
+    // CRTNavMeshTerrain::vf02 (0x9A0710): the move of pCur to pNew over the cells of the region,
+    // through the object instances over them (MoveInInstance), into the next cell or region;
+    // the flags of the move (0x10000000 blocked, 0x20 out of crossings, 0xFFFF no mesh for the
+    // next region).
     virtual DWORD ResolveMove(int nArg1, int nArg2, NavPlace* pCur, NavPlace* pNew,
                               SNavMoveContext* pCtx);                           // 2
     // CRTNavMeshTerrain::vf03 (0x99FD90): the cell of the tile (dw04 0) or, when an object
@@ -194,6 +196,19 @@ public:
     // centre and its centroid and toggles its side values in the set. eax: the vector end
     // (the only caller ignores it).
     static void CollectEventAreas(SNavMeshInst* pInst, EventAreaMap* pAreas);
+    // sub_9A0030 (pCur in eax, instance in ecx, this pushed; ResolveMove, HitsCellInstance):
+    // the move inside the instance's object mesh (its space; a dungeon instance through its
+    // block's mesh). A failed move (0) restores both positions (bRestore for an object mesh);
+    // a move over a linked outline edge (flag 2) enters the linked instance; a place that
+    // leaves the region takes the region's mesh and the same instance there; a place off the
+    // object meshes takes the terrain cell (a blocked tile: 0x10000000). The mesh's flags.
+    DWORD MoveInInstance(NavPlace* pCur, SNavMeshInst* pInst, int nArg1, int bRestore,
+                         int nArg2, NavPlace* pNew, SNavMoveContext* pCtx);            // 0x9A0030
+    // sub_9A05A0 (pTo in edi, pFrom in esi; this, nArg1, skip pushed): TRUE when the move
+    // pFrom -> pTo hits one of the instances over the cell of pFrom (pSkip excepted;
+    // MoveInInstance with bRestore on copies and a fresh context).
+    BOOL HitsCellInstance(NavPlace* pTo, const NavPlace* pFrom, int nArg1,
+                          SNavMeshInst* pSkip);                                       // 0x9A05A0
 
     // sub_99F280 (terrain in eax, kind in ecx): LinkCells (slot 7) of every internal edge
     // (kind 1) or global edge (kind 0). eax: the address of the walked vector; this for
@@ -233,7 +248,9 @@ public:
     std::vector<SNavMeshInst*>       m_vecObject;        // +14 the instances of the region
     std::vector<CRTNavEdgeInternal>     m_vecEdgeInternal;  // +24 (LinkEdges kind 1)
     std::vector<CRTNavEdgeGlobal>       m_vecEdgeGlobal;    // +34 (LinkEdges kind 0)
-    DWORD                               m_dw44;             // +44
+    // +44: the instance a move skips (set by ResolveMove around its terrain try of an instance
+    // with m_by94).
+    SNavMeshInst*                       m_pSkipInst;        // +44
     std::vector<CRTNavCellQuad>         m_vecCell;          // +48
     STile                               m_aTile[TILE_COUNT * TILE_COUNT];   // +58
     DWORD                               m_dw12058;          // +12058

@@ -73,7 +73,7 @@ public:
     // job (slot 1) that is not empty is appended to the list.
     void CollectUpdateQueries(TimedJobQueryList* pQueries);
     // sub_656370 (manager in esi, result in ebx, timed job in edi; slot 373 for AQ type 10;
-    // Provided by chunk 59): the inserted timed job gets its record ID.
+    // TJ_CharParamKeeper.cpp): the inserted timed job gets its record ID.
     BOOL OnJobInserted(DWORD dwResult, CTimedJob* pTimedJob);
     // sub_6508F0 (manager in eax, job pushed; OnJobInserted; TJ_PenaltyKeeper.cpp by the
     // address): the job is in m_setJobs (find).
@@ -151,7 +151,7 @@ public:
 
 C_ASSERT(sizeof(CTimedJobManagerForPC) == 0x124);
 
-// Provided by chunks 67 / 76 (the classes and their pools; category 5 is
+// TJ_PenaltyKeeper.cpp / TJ_CharParamKeeper.cpp (the classes and their pools; category 5 is
 // g_TJCompositeItemKeeperPool, TJ_CompositeItemKeeper.h): CChunkAllocatorST<T>::Alloc
 // of the pools CreateJob reaches through the ICF thunks (0x651540 /
 // 0x651870 / 0x654BF0 / 0x6554C0; the pool's free list address read with rizin).

@@ -388,6 +388,11 @@ namespace Quest { class CQuestManager; }
 // GameReferenceData_FindSkillByCodeName: GItemMonsterCapsule.h).
 // sub_411440 (set in eax; Game.cpp, chunk 77): the set holds an entry of the kind for the ID.
 BOOL GObjServiceSet_HasEntry(GOBJ_SERVICE_SET* pSet, BYTE byKind, int nID);
+// sub_4114D0 (set in eax; kind, ID pushed; Game.cpp): the entry of the kind for the ID, NULL
+// without one (the same loop as sub_411440; the entry is the timed job, CGObjCharEntry its
+// stand-in name).
+class CGObjCharEntry;
+CGObjCharEntry* GObjServiceSet_FindEntry(GOBJ_SERVICE_SET* pSet, BYTE byKind, int nID);
 
 // sub_864AA0 is sDataStream::GetStatusKind (ServerCommon\RefDataMisc.h, chunk 119).
 

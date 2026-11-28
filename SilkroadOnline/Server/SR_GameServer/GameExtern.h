@@ -110,14 +110,9 @@ extern GAME_BUFFER  g_GameBufferLarge;          // 0xC66A04
 
 extern GAME_BUFFER  g_GameBufferSmall;          // 0xC66A18
 
-// 0xD161F4 / 0xD16208 and sub_9757C0 (__stdcall), sub_676490 (in esi).
-extern BYTE         g_D161F4[];
-
-extern DWORD        g_dwD16208;
-
-void __stdcall GameInit_9757C0(BYTE* pObject);
-
-void GameInit_676490(BYTE* pObject);
+// 0xD161F4 / 0xD16208, sub_9757C0 and sub_676490 are g_GameScheduleExecutor, its m_dw14,
+// CScheduleExecutor::CreateJobList and CGame_ScheduleExecutor::RegisterDefaultJobs
+// (GameSJ_TempleOfSelkisAndNeithGate.h).
 
 // Counter of the queries (the "DBQuery Count" monitor; summed by the 1 s job).
 extern volatile LONG g_lQueryCount;
@@ -401,7 +396,7 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg);                    // 0x3C92 (GS4)
 
 void GameMsg_3CC3_SuspectedUser(CMsg* pMsg);                    // 0x3CC3
 
-void GameMsg_419900(CMsg* pMsg);                                // 0x3CDE
+void GameMsg_3CDE_TempleGate(CMsg* pMsg);                       // 0x3CDE (sub_419900)
 
 void GameMsg_3CE8_GameWorldRemainTime(CMsg* pMsg);              // 0x3CE8
 

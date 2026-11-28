@@ -44,8 +44,9 @@ struct GAME_POINT
 
 C_ASSERT(sizeof(GAME_POINT) == 0x1C);
 
-// The point arrays on the stack of the handlers: kind -1, the rest 0 (the WORDs 1, 1 written
-// at +8 are overwritten by the DWORD 0).
+// sub_411290 (point in ecx; CWicket::vf10 and, inlined, the point arrays on the stack of the
+// handlers): kind -1, the rest 0 (the WORDs 1, 1 written at +8 are overwritten by the DWORD 0;
+// w0E is left as it is).
 inline void GamePoint_InitTarget(GAME_POINT* pPoint)
 {
     pPoint->dw00 = 0xFFFFFFFF;

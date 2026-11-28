@@ -1701,7 +1701,7 @@ void CTJ_SkillKeeper::Start()
                         SkillAction_Targets(pAction));
     block.SendResult(1, 0, *(DWORD*)(SkillAction_Params(pAction) + 0x0C), 0);
     BYTE* pNewParams = NewSkillParams(pSkill);
-    SkillParamBlock_Delete((BYTE**)((BYTE*)pAction + 0x18));
+    SkillActorData_Delete((Skill::sSkillActorData**)((BYTE*)pAction + 0x18));
     *(BYTE**)((BYTE*)pAction + 0x18) = pNewParams;
     block.SendBuffData(pNewParams, pSkill);
     CMsg* pMsg = m_pPeer->AllocMsg(0x3206);

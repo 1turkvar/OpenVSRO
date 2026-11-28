@@ -221,8 +221,8 @@ void SuspectUserManager_Unregister(CSuspectUserManager* pMgr, DWORD dwJID);
 // ---------------------------------------------------------------------------------------------
 // The instance handlers (GameInstance.cpp)
 
-// sub_411660 (GS59; region in ax, the region map +8 of a world in ecx): the region (its +0xC
-// must be set), NULL when there is none.
+// Rewrite helper (Game.cpp): CWorldMap::FindRegion (sub_411660) of the world map in pRegions,
+// seen as bytes by the callers that read the region's +0xC; NULL when there is none.
 const BYTE* GameWorld_FindRegion(void* pRegions, WORD wRegionID);
 
 // 0xCC387C: the region manager of the navigation data (NavMesh_new/RegionManagerBody.h).
