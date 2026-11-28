@@ -22,6 +22,8 @@ class CCmdSource;
 class CGItem;
 class IBindingOptionOP;
 class CSkillAction;
+
+class CTimedJobManager;
 class CSkillData;
 class CGStorageOP;
 class CInstanceChar;
@@ -290,7 +292,8 @@ public:
     virtual int HasAmmo() { return 1; }                     // 371 (0x5ECFD0)
     virtual int vf372() { return 1; }                       // 372 (0x5ECFD0)
     virtual void OnAsyncQueryResult(DWORD dwArg1, DWORD dwArg2) {} // 373 (nullsub 0x9371F0)
-    virtual int vf374() { return 0; }                       // 374 (0x559C70)
+    // 374 (0x559C70): the timed job manager (CGObjPC / CGObjCOS_Pet), NULL here.
+    virtual CTimedJobManager* vf374() { return NULL; }
     virtual int vf375(DWORD dwArg1) { return 0; }           // 375 (0x537ED0)
     // GObjCharMsg.cpp (GS26, 0x4B0D70 .. 0x4B21E0): the message slots; 0 where the original
     // leaves eax.

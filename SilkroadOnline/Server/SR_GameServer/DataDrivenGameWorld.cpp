@@ -273,7 +273,7 @@ BYTE CDataDrivenGameWorld::OnObjectEnter(WORD wLayerID, CGObj* pObj)
         return 1;
     if (GObjChar_HasEntry(pPC, 12, m_dwCoolTimeGroupID) == 1)
     {
-        CGObjCharEntry* pEntry = GObjChar_FindEntry12(pPC, m_dwCoolTimeGroupID);
+        CTimedJob* pEntry = GObjChar_FindEntry12(pPC, m_dwCoolTimeGroupID);
         if (!pEntry)
             return 31;
         CGameWorldLayer* pLayer = GetLayer(wLayerID);
@@ -282,7 +282,7 @@ BYTE CDataDrivenGameWorld::OnObjectEnter(WORD wLayerID, CGObj* pObj)
             BSAssertFail();
             return 2;
         }
-        if (GObjCharEntry_GetInstanceID(pEntry) != pLayer->m_dwInstanceID)
+        if ((DWORD)pEntry->GetData1() != pLayer->m_dwInstanceID)
             return 31;
         return 1;
     }
@@ -434,7 +434,7 @@ DWORD CDataDrivenGameWorld::CheckEnter(CGObjPC* pPC, WORD wLayerID)
     if (m_dwCoolTimeGroupID && m_bCoolTime == 1
         && GObjChar_HasEntry(pPC, 12, m_dwCoolTimeGroupID) == 1)
     {
-        CGObjCharEntry* pEntry = GObjChar_FindEntry12(pPC, m_dwCoolTimeGroupID);
+        CTimedJob* pEntry = GObjChar_FindEntry12(pPC, m_dwCoolTimeGroupID);
         if (!pEntry)
             return 31;
         CGameWorldLayer* pLayer = GetLayer(wLayerID);
@@ -443,7 +443,7 @@ DWORD CDataDrivenGameWorld::CheckEnter(CGObjPC* pPC, WORD wLayerID)
             BSAssertFail();
             return 2;
         }
-        if (GObjCharEntry_GetInstanceID(pEntry) != pLayer->m_dwInstanceID)
+        if ((DWORD)pEntry->GetData1() != pLayer->m_dwInstanceID)
             return 31;
     }
     BYTE byState = pPC->m_pLifeState[6];

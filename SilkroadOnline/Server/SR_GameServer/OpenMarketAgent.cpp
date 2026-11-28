@@ -382,9 +382,9 @@ BYTE COpenMarketAgent::CalcFreeSlots(CGObjPC* pPC)
 {
     DWORD dwCount = (DWORD)m_listGoods.size();
     DWORD dwLimit = 10;
-    GOBJ_SERVICE_ENTRY* pEntry = GObjServiceSet_FindByKind(GObjPC_GetServiceSet(pPC), 11);
+    CTimedJob* pEntry = GObjServiceSet_FindByKind(pPC->vf374(), 11);
     if (pEntry)
-        dwLimit = GServiceItem_Slot29(pEntry->pItem) + 10;
+        dwLimit = pEntry->GetRecord()->GetData1() + 10;
     if (dwCount >= dwLimit)
         return 0;
     DWORD dwPage = 10 * (dwCount / 10);
@@ -423,11 +423,11 @@ BOOL COpenMarketAgent::RegisterGoods(CGObjPC* pPC, openmarket_goods* pGoods)
 {
     LONG lExtra = 0;
     int nUseCash = 0;
-    GOBJ_SERVICE_ENTRY* pEntry = GObjServiceSet_FindByKind(GObjPC_GetServiceSet(pPC), 11);
+    CTimedJob* pEntry = GObjServiceSet_FindByKind(pPC->vf374(), 11);
     if (pEntry)
     {
-        lExtra = GServiceItem_Slot30(pEntry->pItem);
-        nUseCash = GServiceItem_Slot27(pEntry->pItem);
+        lExtra = pEntry->GetRecord()->GetData2();
+        nUseCash = pEntry->GetRecord()->GetJobID();
     }
     pGoods->UseCash = nUseCash;
     if (!g_pOpenMarketMgr)
@@ -661,13 +661,13 @@ WORD COpenMarketAgent::ReceiptGoods(DWORD dwPersnalID, __int64* pnGold, GoodsLis
 // ---------------------------------------------------------------------------------------------
 // The services of the player
 
-GOBJ_SERVICE_ENTRY* GObjServiceSet_FindByKind(GOBJ_SERVICE_SET* pSet, BYTE byKind)
+CTimedJob* GObjServiceSet_FindByKind(CTimedJobManager* pSet, BYTE byKind)
 {
-    std::set<GOBJ_SERVICE_ENTRY*>& set = pSet->setEntry;
-    for (std::set<GOBJ_SERVICE_ENTRY*>::iterator it = set.begin(); it != set.end(); ++it)
+    std::set<CTimedJob*>& set = pSet->m_setJobs;
+    for (std::set<CTimedJob*>::iterator it = set.begin(); it != set.end(); ++it)
     {
-        GOBJ_SERVICE_ENTRY* pEntry = *it;
-        if (GServiceItem_GetKind(pEntry->pItem) == byKind)
+        CTimedJob* pEntry = *it;
+        if (pEntry->GetRecord()->GetCategory() == byKind)
             return pEntry;
     }
     return NULL;

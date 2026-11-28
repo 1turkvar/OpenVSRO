@@ -97,7 +97,8 @@ struct SKILL_STATUS_RESIST_ENTRY
 
 C_ASSERT(FIELD_OFFSET(SKILL_STATUS_RESIST_ENTRY, mapValue) == 0x08);
 
-// The pool of the entries (0xCE2A58; Provided by chunk 24 / 25 like the other skill pools).
+// The pool of the entries (0xCE2A58, "sSkillRecoveryStatus"; defined in sTargetHitResult.cpp with
+// the other skill pools).
 template <class T> class CChunkAllocatorST;
 
 extern CChunkAllocatorST<SKILL_STATUS_RESIST_ENTRY> g_SkillRecoveryStatusPool;

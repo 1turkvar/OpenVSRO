@@ -992,3 +992,9 @@ void CMessengerMgr::OnShardMsg(CMsg* pMsg)
     }
     pMsg->SkipRemaining();
 }
+
+// ---------------------------------------------------------------------------------------------
+// The pool of the messengers (LINKGAP pass; no init function, 500 per block, the name from its
+// SetName instance 0x5D9960).
+CChunkAllocatorST<CMessenger> CMessenger::s_Pool(NULL, 0, 500,
+    "CMessenger");                                                  // 0xCF7020, initializer 0x5D9130

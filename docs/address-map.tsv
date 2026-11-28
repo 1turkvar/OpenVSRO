@@ -13846,3 +13846,94 @@ SR_GameServer	0x8f4770	sub_8F4770	CBasicQuest::UpdateHwanSpots
 SR_GameServer	0x902c60	CQNO_CH_HWAN_2_3::vf55	CQNO_CH_HWAN_2_3::SetupConfig
 SR_GameServer	0x902f80	CQNO_CH_HWAN_2_3::vf01	CQNO_CH_HWAN_2_3::CheckRaise
 SR_GameServer	0x9032a0	CQNO_CH_HWAN_2_3::vf27	CQNO_CH_HWAN_2_3::OnEvent09
+SR_GameServer	0x8b6c30	CQNO_EU_FERRY2_1::vf55	CQNO_EU_FERRY2_1::SetupConfig
+SR_GameServer	0x8b6e70	CQNO_EU_FERRY2_1::vf22	CQNO_EU_FERRY2_1::OnEvent01
+SR_GameServer	0x8b73b0	sub_8B73B0	QuestScript::PartyGatherMissions
+SR_GameServer	0x8cb1d0	CQNO_TRADE_CH_SPECIAL2_1::vf55	CQTradeSpecial<CQNO_TRADE_CH_SPECIAL2_1>::SetupConfig
+SR_GameServer	0x8cb500	CQNO_TRADE_CH_SPECIAL2_1::vf70	CQTradeSpecial<CQNO_TRADE_CH_SPECIAL2_1>::UpdateSpots
+SR_GameServer	0x8cb8a0	sub_8CB8A0	CQTradeSpecial<CQNO_TRADE_CH_SPECIAL2_1>::TalkFirstNPC
+SR_GameServer	0x8cbdc0	CQNO_TRADE_WC_SPECIAL2_1::vf55	CQTradeSpecial<CQNO_TRADE_WC_SPECIAL2_1>::SetupConfig
+SR_GameServer	0x8cc0f0	CQNO_TRADE_WC_SPECIAL2_1::vf70	CQTradeSpecial<CQNO_TRADE_WC_SPECIAL2_1>::UpdateSpots
+SR_GameServer	0x8cc490	sub_8CC490	CQTradeSpecial<CQNO_TRADE_WC_SPECIAL2_1>::TalkFirstNPC
+SR_GameServer	0x8cc8d0	sub_8CC8D0	CQTradeSpecialBase::TalkSecondNPC
+SR_GameServer	0x8ccba0	CQNO_TRADE_TK_SPECIAL_1::vf55	CQTradeSpecial<CQNO_TRADE_TK_SPECIAL_1>::SetupConfig
+SR_GameServer	0x8cced0	CQNO_TRADE_TK_SPECIAL_1::vf70	CQTradeSpecial<CQNO_TRADE_TK_SPECIAL_1>::UpdateSpots
+SR_GameServer	0x8cd270	sub_8CD270	CQTradeSpecial<CQNO_TRADE_TK_SPECIAL_1>::TalkFirstNPC
+SR_GameServer	0x8cd790	CQNO_TRADE_RM_SPECIAL_1::vf55	CQTradeSpecial<CQNO_TRADE_RM_SPECIAL_1>::SetupConfig
+SR_GameServer	0x8cdac0	CQNO_TRADE_RM_SPECIAL_1::vf70	CQTradeSpecial<CQNO_TRADE_RM_SPECIAL_1>::UpdateSpots
+SR_GameServer	0x8cde60	sub_8CDE60	CQTradeSpecial<CQNO_TRADE_RM_SPECIAL_1>::TalkFirstNPC
+SR_GameServer	0x8ce380	CQNO_TRADE_AM_SPECIAL_1::vf55	CQTradeSpecial<CQNO_TRADE_AM_SPECIAL_1>::SetupConfig
+SR_GameServer	0x8ce6b0	CQNO_TRADE_AM_SPECIAL_1::vf70	CQTradeSpecial<CQNO_TRADE_AM_SPECIAL_1>::UpdateSpots
+SR_GameServer	0x8cea50	sub_8CEA50	CQTradeSpecial<CQNO_TRADE_AM_SPECIAL_1>::TalkFirstNPC
+SR_GameServer	0x8e1710	CQNO_TQ_BAEKRYOUNG_5::vf55	CQNO_TQ_BAEKRYOUNG_5::SetupConfig
+SR_GameServer	0x8e19a0	CQNO_TQ_BAEKRYOUNG_5::vf103	CQNO_TQ_BAEKRYOUNG_5::OnFirstNPCTalk
+SR_GameServer	0x8e1c30	CQNO_TQ_BAEKRYOUNG_5::vf104	CQNO_TQ_BAEKRYOUNG_5::OnSecondNPCTalk
+SR_GameServer	0x8e9bb0	CQNO_TQ_BAEKRYOUNG_15::vf55	CQNO_TQ_BAEKRYOUNG_15::SetupConfig
+SR_GameServer	0x8e9f20	CQNO_TQ_BAEKRYOUNG_15::vf22	CQNO_TQ_BAEKRYOUNG_15::OnEvent01
+SR_GameServer	0x8ea390	CQNO_TQ_BAEKRYOUNG_15::vf103	CQNO_TQ_BAEKRYOUNG_15::CreateInstance
+SR_GameServer	0x8f8380	CQNO_CH_HWAN_1_6::vf55	CQHwan16<CQNO_CH_HWAN_1_6>::SetupConfig
+SR_GameServer	0x8f8610	sub_8F8610	QuestScript::DeliverTalkAt
+SR_GameServer	0x8f8700	CQNO_CH_HWAN_1_6::vf103	CQHwan16<CQNO_CH_HWAN_1_6>::DeliverTalk
+SR_GameServer	0x8ffa60	CQNO_EU_HWAN_1_6::vf55	CQHwan16<CQNO_EU_HWAN_1_6>::SetupConfig
+SR_GameServer	0x8ffcf0	CQNO_EU_HWAN_1_6::vf103	CQHwan16<CQNO_EU_HWAN_1_6>::DeliverTalk
+SR_GameServer	0x90b7c0	sub_90B7C0	QuestScript::DeliverTalkAt
+SR_GameServer	0x8b8960	CQNO_EU_GENERAL_2::vf55	CQNO_EU_GENERAL_2::SetupConfig
+SR_GameServer	0x8b8c40	CQNO_EU_GENERAL_2::vf01	CQNO_EU_GENERAL_2::CheckRaise
+SR_GameServer	0x8b91c0	CQNO_EU_GENERAL_2::vf27	CQNO_EU_GENERAL_2::OnEvent09
+SR_GameServer	0x8c5f00	CQNO_CA_THIEF_5::vf55	CQNO_CA_THIEF_5::SetupConfig
+SR_GameServer	0x8c6180	CQNO_CA_THIEF_5::vf22	CQNO_CA_THIEF_5::OnEvent01
+SR_GameServer	0x8c6640	CQNO_CA_THIEF_5::vf63	CQNO_CA_THIEF_5::DropQuest
+SR_GameServer	0x8c6f40	CQNO_CA_TREASURE_5::vf55	CQNO_CA_TREASURE_5::SetupConfig
+SR_GameServer	0x8c7260	CQNO_CA_TREASURE_5::vf22	CQNO_CA_TREASURE_5::OnEvent01
+SR_GameServer	0x8c7910	CQNO_CA_TREASURE_5::vf01	CQNO_CA_TREASURE_5::CheckRaise
+SR_GameServer	0x426c40	sub_426C40	Util_StrCmpNoCase
+SR_GameServer	0x60d940	sub_60D940	PC_TRIJOB_BLOCK::PC_TRIJOB_BLOCK
+SR_GameServer	0x5a2c40	sub_5A2C40	g_SkillMasteryPool (dynamic initializer)
+SR_GameServer	0x5a2ec0	sub_5A2EC0	g_SkillPool (dynamic initializer)
+SR_GameServer	0x5aaae0	sub_5AAAE0	g_SkillParamStatusPool (dynamic initializer)
+SR_GameServer	0x5aad60	sub_5AAD60	g_SkillDamageReturnDataPool (dynamic initializer)
+SR_GameServer	0x5aafe0	sub_5AAFE0	g_SkillParasiteDataPool (dynamic initializer)
+SR_GameServer	0x5ab260	sub_5AB260	g_SkillLinkSkillDataPool (dynamic initializer)
+SR_GameServer	0x5ab4e0	sub_5AB4E0	g_SkillHealDataPool (dynamic initializer)
+SR_GameServer	0x5ab760	sub_5AB760	g_SkillActorPool (dynamic initializer)
+SR_GameServer	0x5ab9e0	sub_5AB9E0	g_SkillTargetHitResultPool (dynamic initializer)
+SR_GameServer	0x5abc60	sub_5ABC60	g_SkillRecoveryStatusPool (dynamic initializer)
+SR_GameServer	0x5ac160	sub_5AC160	g_SkillPreEngageDataPool (dynamic initializer)
+SR_GameServer	0x5ac3e0	sub_5AC3E0	g_SkillSingleHitResultPool (dynamic initializer)
+SR_GameServer	0x5ac660	sub_5AC660	g_SkillAbnormalStatusPool (dynamic initializer)
+SR_GameServer	0x5ac8e0	sub_5AC8E0	g_SkillHitResultPool (dynamic initializer)
+SR_GameServer	0x5acb60	sub_5ACB60	g_SkillMoveResultPool (dynamic initializer)
+SR_GameServer	0x5acde0	sub_5ACDE0	g_SkillBowShotResultPool (dynamic initializer)
+SR_GameServer	0x657000	sub_657000	g_TJSkillKeeperPool (dynamic initializer)
+SR_GameServer	0x657fc0	sub_657FC0	g_TJCharParamKeeperPool (dynamic initializer)
+SR_GameServer	0x658440	sub_658440	g_TJEnterWorldGroupKeeperPool (dynamic initializer)
+SR_GameServer	0x64cc50	sub_64CC50	g_CoolTimeInfoPool (dynamic initializer)
+SR_GameServer	0x5db3b0	sub_5DB3B0	Friend::s_Pool (pool constructor; dynamic initializer 0xACC3F4)
+SR_GameServer	0x5db5e0	sub_5DB5E0	Memo::s_Pool (dynamic initializer)
+SR_GameServer	0x6036d0	sub_6036D0	CWicket::s_Pool (dynamic initializer)
+SR_GameServer	0x5d9130	sub_5D9130	CMessenger::s_Pool (dynamic initializer)
+SR_GameServer	0x60c9a0	sub_60C9A0	g_CaravanPool (dynamic initializer)
+SR_GameServer	0x636290	sub_636290	g_SiegeQuestPCStatusPool (dynamic initializer)
+SR_GameServer	0x636510	sub_636510	g_SiegeQuestAccumulateDamagePool (dynamic initializer)
+SR_GameServer	0x69eff0	sub_69EFF0	sThemeData::s_Pool (dynamic initializer)
+SR_GameServer	0x69a120	sub_69A120	CGameTriggerEvent_WORLD_ENTRANCE::s_Pool (dynamic initializer)
+SR_GameServer	0x685f60	sub_685F60	CGameTriggerAction_MONSTER_LOAD_MONSTER::s_Pool (dynamic initializer)
+SR_GameServer	0x6861e0	sub_6861E0	CGameTriggerAction_MONSTER_ACTIVE_NEST::s_Pool (dynamic initializer)
+SR_GameServer	0x686460	sub_686460	CGameTriggerAction_CREATEOBJECT_STRUCT::s_Pool (dynamic initializer)
+SR_GameServer	0x6866e0	sub_6866E0	CGameTriggerAction_CREATEOBJECT_TELEPORT::s_Pool (dynamic initializer)
+SR_GameServer	0x686960	sub_686960	CGameTriggerAction_SWITCH_EVENTZONE::s_Pool (dynamic initializer)
+SR_GameServer	0x686be0	sub_686BE0	CGameTriggerAction_SWITCH_TRIGGER::s_Pool (dynamic initializer)
+SR_GameServer	0x686e60	sub_686E60	CGameTriggerAction_SWITCH_TELEPORT::s_Pool (dynamic initializer)
+SR_GameServer	0x6870e0	sub_6870E0	CGameTriggerAction_MESSAGE_NOTIFY_WINDOW::s_Pool (dynamic initializer)
+SR_GameServer	0x687360	sub_687360	CGameTriggerAction_MESSAGE_SYSTEM_WINDOW::s_Pool (dynamic initializer)
+SR_GameServer	0x6875e0	sub_6875E0	CGameTriggerAction_VARIABLE_VALUE::s_Pool (dynamic initializer)
+SR_GameServer	0x687860	sub_687860	CGameTriggerAction_VARIABLE_ADDITION::s_Pool (dynamic initializer)
+SR_GameServer	0x687ae0	sub_687AE0	CGameTriggerAction_VARIABLE_SUBTRACTION::s_Pool (dynamic initializer)
+SR_GameServer	0x6926d0	sub_6926D0	CGameTriggerCondition_POSITION_EVENTZONE_IN::s_Pool (dynamic initializer)
+SR_GameServer	0x692950	sub_692950	CGameTriggerCondition_POSITION_EVENTZONE_OUT::s_Pool (dynamic initializer)
+SR_GameServer	0x692bd0	sub_692BD0	CGameTriggerCondition_MONSTER_KILL::s_Pool (dynamic initializer)
+SR_GameServer	0x692e50	sub_692E50	CGameTriggerCondition_MONSTER_HIVE_KILL::s_Pool (dynamic initializer)
+SR_GameServer	0x6930d0	sub_6930D0	CGameTriggerCondition_MONSTER_RARITY_KILL::s_Pool (dynamic initializer)
+SR_GameServer	0x693350	sub_693350	CGameTriggerCondition_MONSTER_LEVEL_KILL::s_Pool (dynamic initializer)
+SR_GameServer	0x6935d0	sub_6935D0	CGameTriggerCondition_VARIABLE_SINGLE::s_Pool (dynamic initializer)
+SR_GameServer	0x693850	sub_693850	CGameTriggerCondition_USER_LEVEL::s_Pool (dynamic initializer)

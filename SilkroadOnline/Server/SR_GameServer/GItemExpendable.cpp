@@ -273,7 +273,7 @@ DWORD CGItemExpendable::WorldRegion(CGObj* pObj)
 // inventory slot (from 13 on), then slot 5 of the manager.
 void CGItem::NotifyTimedJob(CGObjPC* pPC, DWORD dwOp, DWORD dwTag, BYTE byValue, DWORD dwID)
 {
-    void* pMgr = GObjPC_GetServiceSet(pPC);
+    void* pMgr = pPC->vf374();
     DWORD dwRefObjID = GObj_Cast(this)->GetRefObjID();
     BYTE bySlot = ((CGStorage*)((BYTE*)pPC + 0x1C10))->FindItemSlotFrom(this, 13);
     TimedJobMgr_NotifyItemJob(pMgr, dwOp, bySlot, byValue, dwRefObjID, dwTag, 0, dwID, 0);
@@ -574,39 +574,39 @@ WORD CGItemExpendable::CheckEquipSlot(CGObjPC* pPC, BYTE bySlot)
 // ---------------------------------------------------------------------------------------------
 // Searches of the service set
 
-BOOL GObjServiceSet_HasOtherKind11(GOBJ_SERVICE_SET* pSet, int nValue)
+BOOL GObjServiceSet_HasOtherKind11(CTimedJobManager* pSet, int nValue)
 {
-    for (std::set<GOBJ_SERVICE_ENTRY*>::iterator it = pSet->setEntry.begin();
-         it != pSet->setEntry.end(); ++it)
+    for (std::set<CTimedJob*>::iterator it = pSet->m_setJobs.begin();
+         it != pSet->m_setJobs.end(); ++it)
     {
-        CGServiceItem* pItem = (*it)->pItem;
-        if (GServiceItem_GetKind(pItem) == 11 && GServiceItem_Slot27(pItem) != nValue)
+        ITimedJobCommonData* pItem = (*it)->GetRecord();
+        if (pItem->GetCategory() == 11 && pItem->GetJobID() != nValue)
             return TRUE;
     }
     return FALSE;
 }
 
-BOOL GObjServiceSet_HasKind10(GOBJ_SERVICE_SET* pSet, int nValue)
+BOOL GObjServiceSet_HasKind10(CTimedJobManager* pSet, int nValue)
 {
-    for (std::set<GOBJ_SERVICE_ENTRY*>::iterator it = pSet->setEntry.begin();
-         it != pSet->setEntry.end(); ++it)
+    for (std::set<CTimedJob*>::iterator it = pSet->m_setJobs.begin();
+         it != pSet->m_setJobs.end(); ++it)
     {
-        CGServiceItem* pItem = (*it)->pItem;
-        if (GServiceItem_GetKind(pItem) == 10 && GServiceItem_Slot29(pItem) == nValue)
+        ITimedJobCommonData* pItem = (*it)->GetRecord();
+        if (pItem->GetCategory() == 10 && pItem->GetData1() == nValue)
             return TRUE;
     }
     return FALSE;
 }
 
-GOBJ_SERVICE_ENTRY* GObjServiceSet_FindKind5(GOBJ_SERVICE_SET* pSet, int nValue29, int nValue30)
+CTimedJob* GObjServiceSet_FindKind5(CTimedJobManager* pSet, int nValue29, int nValue30)
 {
-    for (std::set<GOBJ_SERVICE_ENTRY*>::iterator it = pSet->setEntry.begin();
-         it != pSet->setEntry.end(); ++it)
+    for (std::set<CTimedJob*>::iterator it = pSet->m_setJobs.begin();
+         it != pSet->m_setJobs.end(); ++it)
     {
-        GOBJ_SERVICE_ENTRY* pEntry = *it;
-        if (GServiceItem_GetKind(pEntry->pItem) == 5 &&
-            GServiceItem_Slot29(pEntry->pItem) == nValue29 &&
-            GServiceItem_Slot30(pEntry->pItem) == nValue30)
+        CTimedJob* pEntry = *it;
+        if (pEntry->GetRecord()->GetCategory() == 5 &&
+            pEntry->GetRecord()->GetData1() == nValue29 &&
+            pEntry->GetRecord()->GetData2() == nValue30)
         {
             return pEntry;
         }
@@ -617,33 +617,33 @@ GOBJ_SERVICE_ENTRY* GObjServiceSet_FindKind5(GOBJ_SERVICE_SET* pSet, int nValue2
 int CGObjPC::RegisterTimedJob(int nKind, DWORD dwRefID, DWORD dwEndTime, int nArg5, int nArg6,
                               int nArg7, int nArg8, int nArg9, __int64 nItemID, int nArg12)
 {
-    if (!GObjPC_GetServiceSet(this))
+    if (!vf374())
         return 0;
-    return ((CTimedJobManager*)GObjPC_GetServiceSet(this))->AddJob(
+    return ((CTimedJobManager*)vf374())->AddJob(
         nKind, (int)dwRefID, (int)dwEndTime, nArg5, nArg6, nArg7, nArg8, nArg9, nItemID, nArg12);
 }
 
 // sub_49A400
 int CGObjPC::HasServiceOfKind(BYTE byKind)
 {
-    if (!GObjPC_GetServiceSet(this))
+    if (!vf374())
         return 0;
-    CTimedJobManager* pMgr = reinterpret_cast<CTimedJobManager*>(GObjPC_GetServiceSet(this));
+    CTimedJobManager* pMgr = reinterpret_cast<CTimedJobManager*>(vf374());
     return pMgr->HasJobOfCategory(byKind);
 }
 
 BOOL CGObjPC::HasServiceKind10(int nValue)
 {
-    if (!GObjPC_GetServiceSet(this))
+    if (!vf374())
         return FALSE;
-    return GObjServiceSet_HasKind10(GObjPC_GetServiceSet(this), nValue);
+    return GObjServiceSet_HasKind10(vf374(), nValue);
 }
 
 BOOL CGObjPC::HasServiceKind5(int nValue29, int nValue30)
 {
-    if (!GObjPC_GetServiceSet(this))
+    if (!vf374())
         return FALSE;
-    return GObjServiceSet_FindKind5(GObjPC_GetServiceSet(this), nValue29, nValue30) != NULL;
+    return GObjServiceSet_FindKind5(vf374(), nValue29, nValue30) != NULL;
 }
 
 DWORD CGCharSkillBlock::Sub49A1B0() const
@@ -2096,8 +2096,8 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
             return;
         }
         int nID = pRef->ID;
-        if (GObjPC_GetServiceSet(pPC) &&
-            GObjServiceSet_HasOtherKind11(GObjPC_GetServiceSet(pPC), nID) == 1)
+        if (pPC->vf374() &&
+            GObjServiceSet_HasOtherKind11(pPC->vf374(), nID) == 1)
         {
             *pwResult = 0x1894;
             return;
@@ -2106,20 +2106,20 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
         int nParam2 = pRef->Params[2].Param;
         int nParam3 = pRef->Params[3].Param;
         int nParam1 = pRef->Params[1].Param;
-        GOBJ_SERVICE_ENTRY* pEntry = GObjServiceSet_FindByKind(GObjPC_GetServiceSet(pPC), 11);
+        CTimedJob* pEntry = GObjServiceSet_FindByKind(pPC->vf374(), 11);
         if (pEntry)
         {
-            CGServiceItem* pService = pEntry->pItem;
+            ITimedJobCommonData* pService = pEntry->GetRecord();
             if (!pService)
             {
                 *pwResult = 2;
                 return;
             }
-            GServiceItem_Slot13(pService, GServiceItem_Slot28(pService) + nSeconds);
+            pService->SetTimeToKeep(pService->GetTimeToKeep() + nSeconds);
             CMsg* pOut = pOwner->AllocMsgForPeer(0x3531);
             __time32_t tNow = (__time32_t)time(NULL);
-            DWORD dwLeft = GServiceItem_GetRemain(GServiceItem_Slot28(pService), (int)tNow);
-            DWORD dwValue = (DWORD)GServiceItem_Slot27(pService);
+            DWORD dwLeft = CTimedJob::GetRemainSeconds(pService->GetTimeToKeep(), (int)tNow);
+            DWORD dwValue = (DWORD)pService->GetJobID();
             pOut->WriteBytes(&dwValue, 4);
             pOut->WriteBytes(&dwLeft, 4);
             pOwner->SendMsgToPeer(pOut);
@@ -2138,9 +2138,9 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
                 return;
             }
             *pwResult = 1;
-            pEntry = GObjServiceSet_FindByKind(GObjPC_GetServiceSet(pPC), 11);
+            pEntry = GObjServiceSet_FindByKind(pPC->vf374(), 11);
         }
-        CGServiceItem* pService = pEntry->pItem;
+        ITimedJobCommonData* pService = pEntry->GetRecord();
         GetSingleton_CLogBuilder()->LogItem((CGObjChar*)pPC, NULL, 0xAA, 0xFF, 0xFF, 0, 0, this,
                                             pService, 0);
         return;
@@ -2661,8 +2661,8 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
     const RefObjItem* pRef =
         static_cast<const RefObjItem*>(GObj_Cast(this)->m_pRecord->m_pRefObj);
     CGObjPC* pPC = (CGObjPC*)pTarget;
-    if (GObjPC_GetServiceSet(pPC) &&
-        GObjServiceSet_HasEntry(GObjPC_GetServiceSet(pPC), 5, pRef->ID))
+    if (pPC->vf374() &&
+        GObjServiceSet_HasEntry(pPC->vf374(), 5, pRef->ID))
     {
         return 0x1894;
     }
@@ -3084,7 +3084,7 @@ WORD CGItemExpendable::UseDataStreams(CGObjPC* pPC, int* pnMinutes)
             return 2;
         }
 
-        if (!dwID || !GObjPC_GetServiceSet(pPC))
+        if (!dwID || !pPC->vf374())
         {
             BSAssertFail();
             return 2;
@@ -3322,8 +3322,8 @@ void CGItemExpendable::UseTimedJobItem(CGItem* pItem, WORD* pwResult)
     dtEnd += CTimeSpan(nSeconds);
 
     CGObjPC* pOwner = (CGObjPC*)pItem->GetOwner();
-    if (GObjPC_GetServiceSet(pOwner) &&
-        GObjServiceSet_HasKind10(GObjPC_GetServiceSet(pOwner), nJobID))
+    if (pOwner->vf374() &&
+        GObjServiceSet_HasKind10(pOwner->vf374(), nJobID))
     {
         *pwResult = 6292;
         return;

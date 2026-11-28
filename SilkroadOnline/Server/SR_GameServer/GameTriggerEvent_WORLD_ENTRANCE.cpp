@@ -227,3 +227,9 @@ int CGameTriggerAction_SWITCH_TELEPORT::Execute(const DWORD* /*pdwType*/, CGameE
     BSAssertFail();
     return 0;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The pool of CGameTriggerEvent_WORLD_ENTRANCE (LINKGAP pass; no init function, 500 per block,
+// the name from its SetName instance 0x69AE80).
+CChunkAllocatorST<CGameTriggerEvent_WORLD_ENTRANCE> CGameTriggerEvent_WORLD_ENTRANCE::s_Pool(NULL, 0, 500,
+    "CGameTriggerEvent_WORLD_ENTRANCE");                            // 0xD16A50, initializer 0x69A120

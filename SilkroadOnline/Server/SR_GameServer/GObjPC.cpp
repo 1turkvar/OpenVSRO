@@ -642,7 +642,7 @@ const WORD ERROR_NO_INTERACTION = 0x1C0D;
 const int SERVICE_COMPOSITE_QUEST = 0x55514C31;
 
 // The timed job of a service entry (+0x14).
-inline void* ServiceEntry_GetTimedJob(GOBJ_SERVICE_ENTRY* pEntry)
+inline void* ServiceEntry_GetTimedJob(CTimedJob* pEntry)
 {
     return *(void**)((BYTE*)pEntry + 0x14);
 }
@@ -1818,9 +1818,9 @@ void CGObjPC::SendRideState(BYTE byRiding, CGObjChar* pRide)
     SendToRegion(this, pMsg);
 }
 
-GOBJ_SERVICE_SET* CGObjPC::ServiceSet()
+CTimedJobManager* CGObjPC::ServiceSet()
 {
-    return (GOBJ_SERVICE_SET*)&m_TimedJobMgr;
+    return (CTimedJobManager*)&m_TimedJobMgr;
 }
 
 // slot 372 / 399 / 400: the item of the slot is missing or not broken.
@@ -2112,10 +2112,10 @@ BOOL CGObjPC::InventoryHasItem()
     return m_Inventory.ItemExists(13);
 }
 
-// CGObjPC::vf374 (0x4DDD50): the timed job manager (GOBJ_SERVICE_SET of OpenMarket.h).
-int CGObjPC::vf374()
+// CGObjPC::vf374 (0x4DDD50): the timed job manager.
+CTimedJobManager* CGObjPC::vf374()
 {
-    return (int)&m_TimedJobMgr;
+    return &m_TimedJobMgr;
 }
 
 // CGObjPC::vf375 (0x4DDBA0): the COS with the ID (+0x0C of its entry), 0 without one.
@@ -2225,14 +2225,14 @@ BOOL Map20_HasLowerBound(void* pObj, DWORD dwKey)
     return map.find(dwKey) != map.end();
 }
 
-GOBJ_SERVICE_ENTRY* GObjServiceSet_FindKind10Entry(GOBJ_SERVICE_SET* pSet)
+CTimedJob* GObjServiceSet_FindKind10Entry(CTimedJobManager* pSet)
 {
-    for (std::set<GOBJ_SERVICE_ENTRY*>::iterator it = pSet->setEntry.begin();
-         it != pSet->setEntry.end(); ++it)
+    for (std::set<CTimedJob*>::iterator it = pSet->m_setJobs.begin();
+         it != pSet->m_setJobs.end(); ++it)
     {
-        GOBJ_SERVICE_ENTRY* pEntry = *it;
-        if (GServiceItem_GetKind(pEntry->pItem) == 10 &&
-            GServiceItem_Slot29(pEntry->pItem) == SERVICE_KIND10_VALUE)
+        CTimedJob* pEntry = *it;
+        if (pEntry->GetRecord()->GetCategory() == 10 &&
+            pEntry->GetRecord()->GetData1() == SERVICE_KIND10_VALUE)
             return pEntry;
     }
     return NULL;
@@ -4942,13 +4942,13 @@ WORD CGObjPC::CheckCreateCamp(DWORD* pdwOut)
         return 0x680A;
     if (m_pTrainingCamp)
         return 0x6812;
-    CGObjCharEntry* pEntry = GObjServiceSet_FindEntry(ServiceSet(), 2, 7);
+    CTimedJob* pEntry = GObjServiceSet_FindEntry(ServiceSet(), 2, 7);
     if (!pEntry)
         return 1;
     GS_DATETIME now;
     DateTime_GetCurrent(&now);
     GS_DATETIME end;
-    DateTime_FromTime(&end, GObjCharEntry_GetTime(pEntry));
+    DateTime_FromTime(&end, pEntry->GetTimeToKeep());
     int nSpan;
     DateTime_Diff(&nSpan, &end, &now);
     *pdwOut = nSpan < 0 ? 0 : nSpan;
@@ -10531,7 +10531,7 @@ int CGObjPC::IsQuestByCompositeItem(DWORD dwArg1)
 {
     if (!vf374())
         return 0;
-    return GObjServiceSet_FindKind5((GOBJ_SERVICE_SET*)vf374(), SERVICE_COMPOSITE_QUEST,
+    return GObjServiceSet_FindKind5((CTimedJobManager*)vf374(), SERVICE_COMPOSITE_QUEST,
                                     (int)dwArg1) != NULL;
 }
 
@@ -10539,7 +10539,7 @@ int CGObjPC::IsQuestByCompositeItem(DWORD dwArg1)
 // allows it (1).
 int CGObjPC::UseQuestByCompositeItem(DWORD dwArg1)
 {
-    GOBJ_SERVICE_ENTRY* pEntry =
+    CTimedJob* pEntry =
         GObjServiceSet_FindKind5(ServiceSet(), SERVICE_COMPOSITE_QUEST, (int)dwArg1);
     if (!pEntry)
         return 0;
@@ -10554,7 +10554,7 @@ int CGObjPC::UseQuestByCompositeItem(DWORD dwArg1)
 // 179 (0x4F0FD0): the uses left of the quest service of the ID, 0 without one.
 BYTE CGObjPC::GetRemainCountOfQuestByCompositeItem(DWORD dwArg1)
 {
-    GOBJ_SERVICE_ENTRY* pEntry =
+    CTimedJob* pEntry =
         GObjServiceSet_FindKind5(ServiceSet(), SERVICE_COMPOSITE_QUEST, (int)dwArg1);
     if (!pEntry)
         return 0;
@@ -10567,7 +10567,7 @@ BYTE CGObjPC::GetRemainCountOfQuestByCompositeItem(DWORD dwArg1)
 // 180 (0x4F1000): the uses the quest service of the ID started with, 0 without one.
 BYTE CGObjPC::GetMaxCountOfQuestByCompositeItem(DWORD dwArg1)
 {
-    GOBJ_SERVICE_ENTRY* pEntry =
+    CTimedJob* pEntry =
         GObjServiceSet_FindKind5(ServiceSet(), SERVICE_COMPOSITE_QUEST, (int)dwArg1);
     if (!pEntry)
         return 0;
@@ -10582,7 +10582,7 @@ int CGObjPC::IsUsingBunusTimeOfGoldTimeItem()
 {
     if (!vf374() || !reinterpret_cast<CTimedJobManager*>(vf374())->HasJobOfCategory(3))
         return 0;
-    GOBJ_SERVICE_ENTRY* pEntry = GObjServiceSet_FindByKind(ServiceSet(), 3);
+    CTimedJob* pEntry = GObjServiceSet_FindByKind(ServiceSet(), 3);
     if (!pEntry)
         return 0;
     return reinterpret_cast<CTJ_PremiumKeeper*>(pEntry)->IsBonusTime();
@@ -10594,10 +10594,10 @@ int CGObjPC::IsPremiumItemPlayState()
 {
     if (!vf374() || !reinterpret_cast<CTimedJobManager*>(vf374())->HasJobOfCategory(3))
         return 0;
-    GOBJ_SERVICE_ENTRY* pEntry = GObjServiceSet_FindByKind(ServiceSet(), 3);
+    CTimedJob* pEntry = GObjServiceSet_FindByKind(ServiceSet(), 3);
     if (!pEntry)
         return 0;
-    return GServiceItem_Slot32(pEntry->pItem) == 0;
+    return pEntry->GetRecord()->GetData4() == 0;
 }
 
 // sub_4F10D0 (character in eax, the structure value pushed; sub_4AD8E0): the reference of the
@@ -10690,9 +10690,9 @@ int CGObjPC::EnterScriptMode(DWORD dwArg1, DWORD dwArg2)
 
 // sub_4F14C0 (player in eax; CUsedItemLimit::vf07): sub_4DD620 on the service set of the timed
 // job manager (+0x1DFC).
-GOBJ_SERVICE_ENTRY* CGObjPC::FindKind10Service()
+CTimedJob* CGObjPC::FindKind10Service()
 {
-    return GObjServiceSet_FindKind10Entry((GOBJ_SERVICE_SET*)&m_TimedJobMgr);
+    return GObjServiceSet_FindKind10Entry((CTimedJobManager*)&m_TimedJobMgr);
 }
 
 // sub_4F14D0 (player in eax; CGObjPC::vf394): the second DWORDs of the map +0x2030 add up to 1.
@@ -11215,11 +11215,11 @@ int CGObjPC::IsRegisteredCollectionBook_Item2(DWORD dwArg1)
 // sub_4F2B10: the time of the first service of kind 11 in whole days.
 int CGObjPC::GetService11Days()
 {
-    GOBJ_SERVICE_ENTRY* pEntry =
-        GObjServiceSet_FindByKind((GOBJ_SERVICE_SET*)&m_TimedJobMgr, SERVICE_KIND_11);
+    CTimedJob* pEntry =
+        GObjServiceSet_FindByKind((CTimedJobManager*)&m_TimedJobMgr, SERVICE_KIND_11);
     if (!pEntry)
         return 0;
-    return GServiceItem_Slot30(pEntry->pItem) / SECONDS_PER_DAY;
+    return pEntry->GetRecord()->GetData2() / SECONDS_PER_DAY;
 }
 
 void CGObjPC::OnTeleportRequest(CMsg* pMsg)

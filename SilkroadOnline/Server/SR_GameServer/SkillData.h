@@ -49,7 +49,11 @@ inline BYTE& Data_InUse(void* pData)
 // the skill block (the entries of CGCharSkillBlock::m_mapMastery; layout from sub_59A680).
 struct sSkillMastery
 {
-    sSkillMastery();                            // Provided by chunk 24 (the pool's array ctor)
+    // The pool's array ctor (0x5A5F30, CChunkAllocatorST::AllocItemBlock) stores the vftable
+    // only.
+    sSkillMastery()
+    {
+    }
     virtual void Release();                     // 0 (0x599E80)
 
     BYTE            byInUse;        // +04
@@ -65,7 +69,10 @@ C_ASSERT(sizeof(sSkillMastery) == 0x14);
 // Skill::sSkill (vftable 0xAFE158; slot 0 0x599EE0, chunk 86; 0x14 bytes): a learned skill.
 struct sSkill
 {
-    sSkill();                                   // Provided by chunk 24 (the pool's array ctor)
+    // The pool's array ctor (0x5A61E0) stores the vftable only.
+    sSkill()
+    {
+    }
     virtual void Release();                     // 0 (0x599EE0)
 
     BYTE            byInUse;        // +04
@@ -186,7 +193,17 @@ C_ASSERT(sizeof(sSkillActorData) == 0x7C);
 // of the handlers; SkillAction.h reads +0x14 / +0x18 through its own view).
 struct sSkillActor
 {
-    sSkillActor();                              // Provided by chunk 24 (the pool's array ctor)
+    // The pool's array ctor (CChunkAllocatorST<sSkillActor>::AllocItemBlock): the in-use byte
+    // and +0x10 .. +0x20 cleared; +08 / +0C stay as they are.
+    sSkillActor()
+    {
+        byInUse = 0;
+        dw10 = 0;
+        pTargetBlock = NULL;
+        pData = NULL;
+        pTargetBlock2 = NULL;
+        pData2 = NULL;
+    }
     virtual void Release();                     // 0 (sTargetHitResult.cpp)
     // sub_5A9AA0 (actor in edi): the target block +0x14 and the parameter block +0x18 back to
     // their pools, the second pair +0x1C / +0x20 only when set; +0x10 cleared. eax: a Delete
@@ -294,7 +311,15 @@ C_ASSERT(sizeof(sSkillPreEngageData) == 0x5C);
 #pragma pack(push, 2)
 struct sSingleHitResult
 {
-    sSingleHitResult();                         // Provided by chunk 24 (the pool's array ctor)
+    // The pool's array ctor (CChunkAllocatorST<sSingleHitResult>::AllocItemBlock, 0x2C bytes
+    // each): the position and the in-use byte cleared; the rest stays as it is.
+    sSingleHitResult()
+    {
+        nZ = 0;
+        nY = 0;
+        nX = 0;
+        byInUse = 0;
+    }
     virtual void Release();                     // 0 (sTargetHitResult.cpp)
 
     BYTE            byInUse;        // +04
@@ -331,7 +356,15 @@ C_ASSERT(FIELD_OFFSET(sSingleHitResult, dwDamage) == 0x20);
 // (+6 region, +8 .. +10 the integer position).
 struct sMoveResult
 {
-    sMoveResult();                              // Provided by chunk 25 (the pool's array ctor)
+    // The pool's array ctor (CChunkAllocatorST<sMoveResult>::AllocItemBlock): the position and
+    // the in-use byte cleared.
+    sMoveResult()
+    {
+        nZ = 0;
+        nY = 0;
+        nX = 0;
+        byInUse = 0;
+    }
     virtual void Release();                     // 0 (sTargetHitResult.cpp)
 
     BYTE            byInUse;        // +04
@@ -348,7 +381,11 @@ C_ASSERT(sizeof(sMoveResult) == 0x14);
 // block.
 struct sBowShotResult
 {
-    sBowShotResult();                           // Provided by chunk 25 (the pool's array ctor)
+    // The pool's array ctor (0x5B2AC0): the in-use byte cleared.
+    sBowShotResult()
+    {
+        byInUse = 0;
+    }
     virtual void Release();                     // 0 (0x5AA300)
 
     BYTE            byInUse;        // +04
@@ -365,7 +402,11 @@ struct sAbnormalStatus;     // GCharAbnormalStatusMgr.h
 // (CGCharSkillBlock::ApplyHeal writes the amounts). The size is not checked here.
 struct sHealData
 {
-    sHealData();                                // Provided by chunk 24 (the pool's array ctor)
+    // The pool's array ctor (0x5B0D80, 0x14 bytes each): the in-use byte cleared.
+    sHealData()
+    {
+        byInUse = 0;
+    }
     virtual void Release();                     // 0 (0x5A9E30)
 
     BYTE            byInUse;        // +04
@@ -481,7 +522,9 @@ C_ASSERT(FIELD_OFFSET(sHitResult, listTarget) == 0x08);
 }  // namespace Skill
 
 // ---------------------------------------------------------------------------------------------
-// The pools (Provided by chunk 24 / 25: the dynamic initializers and the atexit destructors).
+// The pools, defined with the arguments of their dynamic initializers (no init function, 500
+// per block, the name; LINKGAP pass): g_SkillMasteryPool / g_SkillPool in ZoeZoeRnd.cpp
+// (0x5A2C40 / 0x5A2EC0), the others in sTargetHitResult.cpp (0x5AA860 .. 0x5AD560).
 
 extern CChunkAllocatorST<Skill::sSkillMastery>        g_SkillMasteryPool;         // 0xCE2698
 

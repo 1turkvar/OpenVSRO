@@ -320,6 +320,14 @@ int Trade_RollLevel(CGObjPC* pPC, int nCount)
 }
 
 // sub_60D950
+// sub_60D940 (block in eax; LINKGAP pass): the three members NULL.
+PC_TRIJOB_BLOCK::PC_TRIJOB_BLOCK()
+{
+    m_pOwner = NULL;
+    m_pTrijob = NULL;
+    m_pSafeTrade = NULL;
+}
+
 PC_TRIJOB_BLOCK::~PC_TRIJOB_BLOCK()
 {
     Release();
@@ -992,4 +1000,59 @@ void PC_TRIJOB_BLOCK::OnTalkEnd(CGObj* pNPC)
         m_pOwner->SendTrijobState(0x40);
     }
     m_pOwner->BackupData(0x400, 0);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The pool of the caravans (LINKGAP pass; no init function, 500 per block, the name from its
+// SetName instance 0x60CEB0).
+CChunkAllocatorST<Caravan> g_CaravanPool(NULL, 0, 500,
+    "Caravan");                                                     // 0xD15458, initializer 0x60C9A0
+
+// ---------------------------------------------------------------------------------------------
+// LINKGAP pass: the former free placeholders of the trijob block (GObj.h, GObjPC.h,
+// GObjPCProvidedB.h, Transaction.h) forward to the ported members; their callers still pass the
+// block +0x1FB4 of the player.
+
+// sub_60E040
+BYTE TrijobBlock_GetType(void* pBlock)
+{
+    return ((PC_TRIJOB_BLOCK*)pBlock)->GetJobType();
+}
+
+// sub_60E060
+BYTE TrijobBlock_GetLevel(void* pBlock)
+{
+    return ((PC_TRIJOB_BLOCK*)pBlock)->GetLevel();
+}
+
+// sub_60E080
+DWORD TrijobBlock_GetExp(void* pBlock)
+{
+    return (DWORD)((PC_TRIJOB_BLOCK*)pBlock)->GetExp();
+}
+
+// sub_60DA10
+void TrijobBlock_GetJobName(PC_TRIJOB_BLOCK* pBlock, std::string* pstrName)
+{
+    pBlock->GetJobTypeName(*pstrName);
+}
+
+// sub_60DAC0
+void TrijobBlock_SetJob(PC_TRIJOB_BLOCK* pBlock, BYTE byType, BYTE byLevel, DWORD dwExp)
+{
+    pBlock->SetJob(byType, byLevel, (int)dwExp);
+}
+
+// sub_60DA90
+void TrijobBlock_SetTraderJob(PC_TRIJOB_BLOCK* pBlock, BYTE byType, BYTE byLevel, DWORD dwExp,
+                              CDBRecord* pSafeTrade)
+{
+    pBlock->SetTraderJob(byType, byLevel, (int)dwExp,
+                         static_cast<CInstanceCharTrijobSafeTrade*>(pSafeTrade));
+}
+
+// sub_60DB70
+void __stdcall TrijobBlock_Sub60DB70(PC_TRIJOB_BLOCK* pBlock)
+{
+    pBlock->ResetJob();
 }

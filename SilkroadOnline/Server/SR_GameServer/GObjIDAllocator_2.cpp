@@ -18,7 +18,8 @@
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/ReferenceData.h"
 
-CChunkAllocatorST<CGSkillObject> g_SkillObjectPool(NULL, 0, 500, "CGSkillObject");
+// g_SkillObjectPool (0xCCEE70) is defined in GSkillObject.cpp: its pool ctor 0x48DEB0 lies in
+// that file's range (LINKGAP pass: the second definition here was removed).
 
 // sub_48C950 (sub_489DE0, TypeID 5-2): a skill object from the pool, Reset (slot 0) and taken
 // (+0x140).

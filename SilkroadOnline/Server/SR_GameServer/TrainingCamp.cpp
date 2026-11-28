@@ -2606,3 +2606,14 @@ CTrainingCampManager::CTrainingCampManager()
 
 // 0xD01154
 CTrainingCampManager g_TrainingCampManager;
+
+// ---------------------------------------------------------------------------------------------
+// The pools of the friends and memos (LINKGAP pass; the game server copies of SR_ShardManager's
+// 0x44CB40 / 0x44CD70). The Friend pool is built by the pool ctor 0x5DB3B0 with an 8-byte
+// init member pointer (the dynamic initializer 0xACC3F4 passes 0, 0), so its fields sit 4 bytes
+// later than the Memo pool's; the values are the same: no init function, 500 per block, the
+// name from SetName 0x5DB8F0 / 0x5DBA70.
+CChunkAllocatorST<Friend> Friend::s_Pool(NULL, 0, 500,
+    "Friend");                                                      // 0xCF7090, initializer 0x5DB3B0
+CChunkAllocatorST<Memo> Memo::s_Pool(NULL, 0, 500,
+    "Memo");                                                        // 0xCF70F0, initializer 0x5DB5E0

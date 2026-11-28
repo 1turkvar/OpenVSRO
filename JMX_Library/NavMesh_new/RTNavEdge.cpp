@@ -9,6 +9,45 @@
 #include "BSLib/BSDebug.h"
 #include "GFXFileManager/JArchiveFm.h"
 
+// The base slots of CRTNavCell (LINKGAP pass): bodies folded with unrelated classes, named by
+// the header.
+
+// Slot 0 (Obj::GetField_0x2, 0x404050): the DWORD +08.
+DWORD CRTNavCell::GetMember08()
+{
+    return m_dw08;
+}
+
+// Slot 1 (sub_9A7330): fld1.
+float CRTNavCell::GetSlope()
+{
+    return 1.0f;
+}
+
+// Slot 2 (ReturnConst_1, 0x455EB0): mov al, 1.
+bool CRTNavCell::Slot02()
+{
+    return true;
+}
+
+// Slot 3 (ReturnConst_0_4, 0x537ED0, retn 4): 0.
+DWORD CRTNavCell::GetTileValue(const Vector3* /*pPos*/)
+{
+    return 0;
+}
+
+// Slot 4 (ReturnConst_0_4, 0x537ED0, retn 4): NULL.
+Vector3* CRTNavCell::GetWorldNormal(const NavPlace* /*pPlace*/)
+{
+    return NULL;
+}
+
+// Slot 7 (ReturnConst_0_2, 0x4C5D50): xor al, al (only al is set).
+BYTE CRTNavCell::Slot07()
+{
+    return 0;
+}
+
 // CRTNavCell::vf05 (0x9C1450): slots 5 and 6 share the body.
 DWORD CRTNavCell::GetPlaceCell(const NavPlace* /*pPlace*/)
 {

@@ -423,12 +423,35 @@ void SkillTargetBlock_Init(BYTE* pBlock, DWORD dwSkillID, DWORD dwTargetID, BYTE
 }
 
 // ---------------------------------------------------------------------------------------------
-// Chunk 60: the pools of the parameter block and of four of its blocks. The dynamic initializers
-// (0x5AA860, 0x5ABEE0, 0x5AD060, 0x5AD2E0, 0x5AD560; read with rizin) construct each pool
-// without an init function, 500 per block, and name it (the atexit destructors follow each
-// initializer).
+// Chunk 60 / LINKGAP: the skill block pools of this file in the order of their dynamic
+// initializers (0x5AA860 .. 0x5AD560, 0x280 apart; the atexit destructor follows each one).
+// Each constructs its pool without an init function, 500 per block, and names it (the name is
+// the immediate of the pool's SetName instance, read from the exe).
 CChunkAllocatorST<Skill::sSkillActorData> g_SkillActorDataPool(NULL, 0, 500, "sSkillActorData");
+CChunkAllocatorST<Skill::sAfterEngageSkillActor> g_SkillParamStatusPool(NULL, 0, 500,     // 0x5AAAE0
+                                                                       "sAfterEngageSkillActor");
+CChunkAllocatorST<Skill::sDamageReturnData> g_SkillDamageReturnDataPool(NULL, 0, 500,     // 0x5AAD60
+                                                                        "sDamageReturnData");
+CChunkAllocatorST<Skill::sParasiteData> g_SkillParasiteDataPool(NULL, 0, 500, "sParasiteData");
+CChunkAllocatorST<Skill::sLinkSkillData> g_SkillLinkSkillDataPool(NULL, 0, 500,           // 0x5AB260
+                                                                  "sLinkSkillData");
+CChunkAllocatorST<Skill::sHealData> g_SkillHealDataPool(NULL, 0, 500, "sHealData");     // 0x5AB4E0
+CChunkAllocatorST<Skill::sSkillActor> g_SkillActorPool(NULL, 0, 500, "sSkillActor");    // 0x5AB760
+CChunkAllocatorST<Skill::sTargetHitResult> g_SkillTargetHitResultPool(NULL, 0, 500,       // 0x5AB9E0
+                                                                      "sTargetHitResult");
+CChunkAllocatorST<SKILL_STATUS_RESIST_ENTRY> g_SkillRecoveryStatusPool(NULL, 0, 500,      // 0x5ABC60
+                                                                       "sSkillRecoveryStatus");
 CChunkAllocatorST<Skill::sStoneData> g_SkillStoneDataPool(NULL, 0, 500, "sStoneData");
+CChunkAllocatorST<Skill::sSkillPreEngageData> g_SkillPreEngageDataPool(NULL, 0, 500,      // 0x5AC160
+                                                                       "sSkillPreEngageData");
+CChunkAllocatorST<Skill::sSingleHitResult> g_SkillSingleHitResultPool(NULL, 0, 500,       // 0x5AC3E0
+                                                                      "sSingleHitResult");
+CChunkAllocatorST<Skill::sAbnormalStatus> g_SkillAbnormalStatusPool(NULL, 0, 500,         // 0x5AC660
+                                                                    "sAbnormalStatus");
+CChunkAllocatorST<Skill::sHitResult> g_SkillHitResultPool(NULL, 0, 500, "sHitResult");  // 0x5AC8E0
+CChunkAllocatorST<Skill::sMoveResult> g_SkillMoveResultPool(NULL, 0, 500, "sMoveResult"); // 0x5ACB60
+CChunkAllocatorST<Skill::sBowShotResult> g_SkillBowShotResultPool(NULL, 0, 500,           // 0x5ACDE0
+                                                                  "sBowShotResult");
 CChunkAllocatorST<Skill::sProtectionWallData> g_SkillProtectionWallDataPool(NULL, 0, 500,
                                                                             "sProtectionWallData");
 CChunkAllocatorST<Skill::sBuffOnOffData> g_SkillBuffOnOffDataPool(NULL, 0, 500, "sBuffOnOffData");

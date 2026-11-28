@@ -893,3 +893,24 @@ DWORD CGameTriggerCondition_USER_LEVEL::Test(const DWORD* /*pdwType*/, CGameEven
         return m_dwOnTrue;
     return m_dwOnFalse;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The pools of the leaves (LINKGAP pass). Each dynamic initializer constructs its pool without
+// an init function, 500 per block, and names it (the immediate of its SetName instance, read
+// from the exe); the atexit destructor follows each initializer.
+CChunkAllocatorST<CGameTriggerCondition_POSITION_EVENTZONE_IN> CGameTriggerCondition_POSITION_EVENTZONE_IN::s_Pool(NULL, 0, 500,
+    "CGameTriggerCondition_POSITION_EVENTZONE_IN");                 // 0xD166F0, initializer 0x6926D0
+CChunkAllocatorST<CGameTriggerCondition_POSITION_EVENTZONE_OUT> CGameTriggerCondition_POSITION_EVENTZONE_OUT::s_Pool(NULL, 0, 500,
+    "CGameTriggerCondition_POSITION_EVENTZONE_OUT");                // 0xD16750, initializer 0x692950
+CChunkAllocatorST<CGameTriggerCondition_MONSTER_KILL> CGameTriggerCondition_MONSTER_KILL::s_Pool(NULL, 0, 500,
+    "CGameTriggerCondition_MONSTER_KILL");                          // 0xD167B0, initializer 0x692BD0
+CChunkAllocatorST<CGameTriggerCondition_MONSTER_HIVE_KILL> CGameTriggerCondition_MONSTER_HIVE_KILL::s_Pool(NULL, 0, 500,
+    "CGameTriggerCondition_MONSTER_HIVE_KILL");                     // 0xD16810, initializer 0x692E50
+CChunkAllocatorST<CGameTriggerCondition_MONSTER_RARITY_KILL> CGameTriggerCondition_MONSTER_RARITY_KILL::s_Pool(NULL, 0, 500,
+    "CGameTriggerCondition_MONSTER_RARITY_KILL");                   // 0xD16870, initializer 0x6930D0
+CChunkAllocatorST<CGameTriggerCondition_MONSTER_LEVEL_KILL> CGameTriggerCondition_MONSTER_LEVEL_KILL::s_Pool(NULL, 0, 500,
+    "CGameTriggerCondition_MONSTER_LEVEL_KILL");                    // 0xD168D0, initializer 0x693350
+CChunkAllocatorST<CGameTriggerCondition_VARIABLE_SINGLE> CGameTriggerCondition_VARIABLE_SINGLE::s_Pool(NULL, 0, 500,
+    "CGameTriggerCondition_VARIABLE_SINGLE");                       // 0xD16930, initializer 0x6935D0
+CChunkAllocatorST<CGameTriggerCondition_USER_LEVEL> CGameTriggerCondition_USER_LEVEL::s_Pool(NULL, 0, 500,
+    "CGameTriggerCondition_USER_LEVEL");                            // 0xD16990, initializer 0x693850

@@ -173,13 +173,9 @@ void GameWorld_RaiseEvent(DWORD dwWorld, CGameEventArg* pArg, const DWORD* pdwEv
 
 // The work of a service entry (+0x14): sub_653F70 / sub_653F90 / sub_653F20 are
 // CCompositeItemWork::GetRemainCount / GetMaxCount / UseOnce (CompositeItemWork.h), sub_653510
-// CTJ_PremiumKeeper::IsBonusTime (TimedJob.h); slot 7 (+0x1C) of the work and slot 32 (+0x80)
-// of a service item (sub_653540) are still placeholders.
+// CTJ_PremiumKeeper::IsBonusTime (TimedJob.h); slot 7 (+0x1C) of the work (sub_653540) is still
+// a placeholder; slot 32 (+0x80) of a service record is ITimedJobCommonData::GetData4.
 WORD TimedJob_Slot7(void* pJob, int nZero);
-
-class CGServiceItem;
-
-int GServiceItem_Slot32(CGServiceItem* pItem);
 
 // sub_59E650 / sub_59E770: CGCharSkillBlock::GetWeaponSkillID / GetSkillMasteryLevel
 // (GObjChar.h).

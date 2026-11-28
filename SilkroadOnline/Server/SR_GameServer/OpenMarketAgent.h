@@ -276,39 +276,19 @@ C_ASSERT(sizeof(COpenMarketAgent) == 0x10);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS36 (the services of the player)
 
-// An entry of the service set of a player; pItem is the service object (slot 26 its kind,
-// slot 29 / 30 values).
-class CGServiceItem;
+// The service set of a player is its timed job manager (slot 374 (+0x5D8), CGObjPC::vf374;
+// CTimedJobManager, TJ_CharParamKeeper.h): the jobs (CTimedJob) of m_setJobs, each with its
+// record (+8, ITimedJobCommonData: slot 26 the category, 27 the job ID, 29 .. 32 Data1 ..
+// Data4; Data3 of the open market service is the sell fee rate). LINKGAP pass: the former
+// stand-ins CTimedJobManager / CTimedJob / ITimedJobCommonData and their slot wrappers are
+// gone.
+class CTimedJobManager;
 
-struct GOBJ_SERVICE_ENTRY
-{
-    BYTE            ab00[8];        // +00
-    CGServiceItem*  pItem;          // +08
-};
-
-// The container of slot 374 (+0x5D8) of the player.
-struct GOBJ_SERVICE_SET
-{
-    BYTE                                ab00[8];    // +00
-    std::set<GOBJ_SERVICE_ENTRY*>       setEntry;   // +08
-};
-
-GOBJ_SERVICE_SET* GObjPC_GetServiceSet(CGObjPC* pPC);                // slot 374 (+0x5D8)
-
-BYTE GServiceItem_GetKind(CGServiceItem* pItem);                     // slot 26 (+0x68)
-
-int GServiceItem_Slot27(CGServiceItem* pItem);                       // slot 27 (+0x6C)
-
-int GServiceItem_Slot29(CGServiceItem* pItem);                       // slot 29 (+0x74)
-
-int GServiceItem_Slot30(CGServiceItem* pItem);                       // slot 30 (+0x78)
-
-// slot 31 (+0x7C): the sell fee rate of the open market service (CalcSellFee).
-int GServiceItem_Slot31(CGServiceItem* pItem);
+class CTimedJob;
 
 // sub_477520 (set in eax, kind in bl; CGObjPC::vf175 / vf176, CGItemExpendable::vf309, the
 // open market ...): the first entry whose service has the kind, NULL when there is none.
-GOBJ_SERVICE_ENTRY* GObjServiceSet_FindByKind(GOBJ_SERVICE_SET* pSet, BYTE byKind);
+CTimedJob* GObjServiceSet_FindByKind(CTimedJobManager* pSet, BYTE byKind);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS27 (CGame, CGStorage)

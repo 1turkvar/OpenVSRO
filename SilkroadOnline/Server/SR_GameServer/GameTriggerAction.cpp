@@ -1529,3 +1529,32 @@ int CGameTriggerAction_VARIABLE_SUBTRACTION::Execute(const DWORD* /*pdwType*/,
         pVariable->m_nValue -= m_nValue;
     return (int)(INT_PTR)pVariable;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The pools of the leaves (LINKGAP pass). Each dynamic initializer constructs its pool without
+// an init function, 500 per block, and names it (the immediate of its SetName instance, read
+// from the exe); the atexit destructor follows each initializer.
+CChunkAllocatorST<CGameTriggerAction_MONSTER_LOAD_MONSTER> CGameTriggerAction_MONSTER_LOAD_MONSTER::s_Pool(NULL, 0, 500,
+    "CGameTriggerAction_MONSTER_LOAD_MONSTER");                     // 0xD16270, initializer 0x685F60
+CChunkAllocatorST<CGameTriggerAction_MONSTER_ACTIVE_NEST> CGameTriggerAction_MONSTER_ACTIVE_NEST::s_Pool(NULL, 0, 500,
+    "CGameTriggerAction_MONSTER_ACTIVE_NEST");                      // 0xD162D0, initializer 0x6861E0
+CChunkAllocatorST<CGameTriggerAction_CREATEOBJECT_STRUCT> CGameTriggerAction_CREATEOBJECT_STRUCT::s_Pool(NULL, 0, 500,
+    "CGameTriggerAction_CREATEOBJECT_STRUCT");                      // 0xD16330, initializer 0x686460
+CChunkAllocatorST<CGameTriggerAction_CREATEOBJECT_TELEPORT> CGameTriggerAction_CREATEOBJECT_TELEPORT::s_Pool(NULL, 0, 500,
+    "CGameTriggerAction_CREATEOBJECT_TELEPORT");                    // 0xD16390, initializer 0x6866E0
+CChunkAllocatorST<CGameTriggerAction_SWITCH_EVENTZONE> CGameTriggerAction_SWITCH_EVENTZONE::s_Pool(NULL, 0, 500,
+    "CGameTriggerAction_SWITCH_EVENTZONE");                         // 0xD163F0, initializer 0x686960
+CChunkAllocatorST<CGameTriggerAction_SWITCH_TRIGGER> CGameTriggerAction_SWITCH_TRIGGER::s_Pool(NULL, 0, 500,
+    "CGameTriggerAction_SWITCH_TRIGGER");                           // 0xD16450, initializer 0x686BE0
+CChunkAllocatorST<CGameTriggerAction_SWITCH_TELEPORT> CGameTriggerAction_SWITCH_TELEPORT::s_Pool(NULL, 0, 500,
+    "CGameTriggerAction_SWITCH_TELEPORT");                          // 0xD164B0, initializer 0x686E60
+CChunkAllocatorST<CGameTriggerAction_MESSAGE_NOTIFY_WINDOW> CGameTriggerAction_MESSAGE_NOTIFY_WINDOW::s_Pool(NULL, 0, 500,
+    "CGameTriggerAction_MESSAGE_NOTIFY_WINDOW");                    // 0xD16510, initializer 0x6870E0
+CChunkAllocatorST<CGameTriggerAction_MESSAGE_SYSTEM_WINDOW> CGameTriggerAction_MESSAGE_SYSTEM_WINDOW::s_Pool(NULL, 0, 500,
+    "CGameTriggerAction_MESSAGE_SYSTEM_WINDOW");                    // 0xD16570, initializer 0x687360
+CChunkAllocatorST<CGameTriggerAction_VARIABLE_VALUE> CGameTriggerAction_VARIABLE_VALUE::s_Pool(NULL, 0, 500,
+    "CGameTriggerAction_VARIABLE_VALUE");                           // 0xD165D0, initializer 0x6875E0
+CChunkAllocatorST<CGameTriggerAction_VARIABLE_ADDITION> CGameTriggerAction_VARIABLE_ADDITION::s_Pool(NULL, 0, 500,
+    "CGameTriggerAction_VARIABLE_ADDITION");                        // 0xD16630, initializer 0x687860
+CChunkAllocatorST<CGameTriggerAction_VARIABLE_SUBTRACTION> CGameTriggerAction_VARIABLE_SUBTRACTION::s_Pool(NULL, 0, 500,
+    "CGameTriggerAction_VARIABLE_SUBTRACTION");                     // 0xD16690, initializer 0x687AE0

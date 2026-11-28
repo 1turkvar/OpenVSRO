@@ -147,7 +147,7 @@ C_ASSERT(FIELD_OFFSET(PC_BLOCK_1F40, m_dwCommonTick) == 0x50);
 C_ASSERT(sizeof(PC_BLOCK_1F40) == 0x60);
 
 // The pool of the cool time entries (0xD159F8; its free list is the CQue<sCoolTimeInfo> of
-// 0xD15A04). Provided by a later chunk with its initializer.
+// 0xD15A04; "CoolTimeInfo"). Defined in TJ_PenaltyKeeper.cpp (initializer 0x64CC50).
 extern CChunkAllocatorST<sCoolTimeInfo> g_CoolTimeInfoPool;
 
 // RocTop.h: leaf functions of the Roc top world (CGameWorld_RocTop, ROCTOP_WORLD_EVENT_HANDLERS,
@@ -428,8 +428,8 @@ C_ASSERT(FIELD_OFFSET(CTJ_SkillKeeper, m_Trigger) == 0x20);
 
 C_ASSERT(sizeof(CTJ_SkillKeeper) == 0x30);
 
-// The pool of the skill keepers (0xD15A58; Provided by chunk 59 with its initializer, the
-// AllocItemBlock body 0x65A210 is the template's).
+// The pool of the skill keepers (0xD15A58; defined in TJ_CharParamKeeper.cpp with its initializer
+// 0x657000; the AllocItemBlock body 0x65A210 is the template's).
 extern CChunkAllocatorST<CTJ_SkillKeeper> g_TJSkillKeeperPool;
 
 // ---------------------------------------------------------------------------------------------
@@ -604,7 +604,7 @@ extern CChunkAllocatorST<CTJ_PenaltyKeeper> g_TJPenaltyKeeperPool;
 // of sub_655970, 0x10 each) hold the jobs by kind. Slot 1 (0x6565F0) creates a job by kind,
 // slots 2 .. 9 are pure (the CMsg / log slots 5 .. 8 are the ones CTimedJob::m_pPeer calls).
 // CTimedJobManagerForPC (ctor 0x6566D0, dtor sub_656750) is the player's (CGObjPC +0x1DFC, slot
-// 374; OpenMarket.h reads it as GOBJ_SERVICE_SET); CTimedJobManagerForPet (GObjCOS_Pet.h) is the
+// 374; OpenMarket.h reads it as CTimedJobManager); CTimedJobManagerForPet (GObjCOS_Pet.h) is the
 // pet's (COS slot 374).
 
 const int TIMED_JOB_KIND_COUNT = 17;

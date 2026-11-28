@@ -1011,7 +1011,7 @@ WORD CGShop::OnItemBought(CGItem* pItem, CGObjPC* pPC, BYTE byTraderFlag)
     if (pItem->IsSpecialtyType2() == 1)
     {
         if (!pPC->vf374() ||
-            !GObjServiceSet_HasEntry((GOBJ_SERVICE_SET*)pPC->vf374(), 7, 0))
+            !GObjServiceSet_HasEntry((CTimedJobManager*)pPC->vf374(), 7, 0))
         {
             if (!pPC->RegisterTimedJob(7, 0, 0, 0, 0, 0, 0, 0, 0, 0))
                 BSAssertFail();

@@ -41,9 +41,9 @@ class CInstanceShopItemStockQuantity;
 
 class RefObjCommon;
 
-struct GOBJ_SERVICE_ENTRY;
+class CTimedJob;
 
-struct GOBJ_SERVICE_SET;
+class CTimedJobManager;
 
 // Parameter types of the R4a members (CGObjPC former free functions).
 struct AGENT_CLIENT_CONTEXT;
@@ -75,7 +75,7 @@ struct RefGachaItemSetRow;
 // CGObjPC_SpotManager (+0x1DE8, 0x14): GObjPC_SpotManager.h (included above).
 
 // CTimedJobManagerForPC (+0x1DFC, 0x124): TimedJob.h (included above). Slot 374 returns it
-// (OpenMarket.h reads it as GOBJ_SERVICE_SET).
+// (OpenMarket.h reads it as CTimedJobManager).
 
 // The cool time block (+0x1F40, 0x60): PC_BLOCK_1F40 (CoolTime.h, included above).
 
@@ -576,7 +576,7 @@ public:
     virtual int HasAmmo();                                  // 371 0x4EC510
     virtual int vf372();                                    // 372 0x4EC5A0
     virtual void OnAsyncQueryResult(DWORD dwArg1, DWORD dwArg2); // 373 0x4E9440
-    virtual int vf374();                                    // 374 0x4DDD50 GObjPC.cpp
+    virtual CTimedJobManager* vf374();                      // 374 0x4DDD50 GObjPC.cpp
     virtual int vf375(DWORD dwArg1);                        // 375 0x4DDBA0 GObjPC.cpp
     virtual int DispatchMsg(CMsg* pMsg);                    // 376 0x50EEE0
     virtual void StorageOperation(DWORD dwArg1);            // 386 0x50F5C0
@@ -1055,7 +1055,7 @@ public:
     // Obj::SetField_0x21D4 (0x4F0F20, player in eax, value in ecx)
     void SetField21D4(DWORD dwValue);                       // 0x4F0F20
     void CheckSiegeWeaponAuthority(WORD* pwResult);         // 0x4F1130
-    GOBJ_SERVICE_ENTRY* FindKind10Service();                // 0x4F14C0
+    CTimedJob* FindKind10Service();                // 0x4F14C0
     BOOL IsMap2030Total1();                                 // 0x4F14D0
     void CheckAvatarRentalItems();                          // 0x4F1550
     void SendLocalTime();                                   // 0x4F1560
@@ -1534,7 +1534,7 @@ public:
     void OnGuildNPCRequest(CMsg* pMsg, const GUILD_NPC_REQUEST& request); // rewrite helper
     void SendRideState(BYTE byRiding, CGObjChar* pRide);    // rewrite helper
     void SendTransform();                                   // rewrite helper
-    GOBJ_SERVICE_SET* ServiceSet();                         // rewrite helper
+    CTimedJobManager* ServiceSet();                         // rewrite helper
 
     static CChunkAllocatorST<CGObjPC>   s_Pool;                 // 0xCD3A20
 
@@ -1752,7 +1752,7 @@ BOOL Map20_HasLowerBound(void* pObj, DWORD dwKey);
 
 // sub_4DD620 (set in eax; sub_4F14C0): the first entry whose service has kind 10 (slot 26) and
 // the value 0x706874 (slot 29), NULL when there is none.
-GOBJ_SERVICE_ENTRY* GObjServiceSet_FindKind10Entry(GOBJ_SERVICE_SET* pSet);
+CTimedJob* GObjServiceSet_FindKind10Entry(CTimedJobManager* pSet);
 
 // sub_4DD6B0 (stream in eax, look in ecx; CGObjPC::vf294, sub_4F0040, sub_4F00F0): the ID of
 // the reference object; for a player look (1-1-1 with bit 1) also +05 and the nonzero DWORDs of

@@ -449,3 +449,14 @@ void CGameTime::Advance()
     m_wDay = (WORD)(qwSeconds / 86400);
     m_dwUpdateTick = GetTickCount();
 }
+
+// Util_StrCmpNoCase (0x426C40; LINKGAP pass: the ledger's "already" pointed at SR_ShardManager's
+// copy 0x41C0B0 in ShardData.cpp, which the game server does not link; the bytes are the same):
+// 0 when the strings are equal ignoring case (locale 0x400, flags 0x10001).
+int Util_StrCmpNoCase(const char* psz1, const char* psz2)
+{
+    int nLen2 = lstrlenA(psz2);
+    int nLen1 = lstrlenA(psz1);
+    return CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE | NORM_IGNOREKANATYPE, psz1, nLen1,
+                          psz2, nLen2) - CSTR_EQUAL;
+}

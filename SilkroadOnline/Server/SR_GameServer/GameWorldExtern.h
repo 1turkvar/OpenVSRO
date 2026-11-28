@@ -152,13 +152,10 @@ class CCmdSrcNet;
 // the reference ID; sub_4115A0: that entry (vf4 +0x10: its time, vf5 +0x14: its instance).
 int GObjChar_HasEntry(CGObjPC* pPC, int nKind, DWORD dwRefID);
 
-class CGObjCharEntry;
+// The entry is the timed job: vf4 / vf5 are CTimedJob::GetTimeToKeep / GetData1 (LINKGAP pass).
+class CTimedJob;
 
-CGObjCharEntry* GObjChar_FindEntry12(CGObjPC* pPC, DWORD dwRefID);
-
-__time32_t GObjCharEntry_GetTime(CGObjCharEntry* pEntry);                  // vf4
-
-DWORD GObjCharEntry_GetInstanceID(CGObjCharEntry* pEntry);                 // vf5
+CTimedJob* GObjChar_FindEntry12(CGObjPC* pPC, DWORD dwRefID);
 
 // sub_425E10 (world ID, reference data): the reference ID of the game world (0 without one);
 // sub_425E30: the reference entry of the game world (its DWORD +8 is the ID). GameRefData.cpp.

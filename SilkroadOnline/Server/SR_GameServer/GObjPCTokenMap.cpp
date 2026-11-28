@@ -12,7 +12,7 @@
 #include <vector>
 #include "BSNet/Msg.h"
 #include "SR_GameServer/Transaction.h"
-#include "SR_GameServer/OpenMarketAgent.h"          // GOBJ_SERVICE_SET
+#include "SR_GameServer/OpenMarketAgent.h"          // CTimedJobManager
 #include "SR_GameServer/GObjPC_COSManager.h"
 #include <math.h>
 #include <new>

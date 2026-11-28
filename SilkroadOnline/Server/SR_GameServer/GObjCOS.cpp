@@ -740,9 +740,9 @@ const char* CGObjCOS_Pet::GetCharName()
     return ((CInstanceCOS*)m_pRecord)->CharName.c_str();
 }
 
-int CGObjCOS_Pet::vf374()
+CTimedJobManager* CGObjCOS_Pet::vf374()
 {
-    return (int)&m_TimedJobMgr;
+    return &m_TimedJobMgr;
 }
 
 DWORD CParty::RotateMembers(BYTE* pParty)

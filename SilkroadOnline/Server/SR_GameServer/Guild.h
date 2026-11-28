@@ -200,8 +200,6 @@ public:
     // CGuild::ResetSiegeAuthority (0x437b00): _Guild_ResetSiegeAuthority, then the authorities
     // above 2 are cleared in the records (not saved again).
     void ResetSiegeAuthority();                             // 0x437B00
-    // CGuild::SetMemberSiegeAuthority (0x437cb0): checks the change, sets the record and saves it.
-    WORD SetMemberSiegeAuthority(DWORD dwCharID, BYTE byAuthority); // 0x437CB0
     // sub_5C36C0 (text in eax, sender name in ecx; guild, type pushed; CGObjChar::vf382): the guild
     // (5) / alliance (11) chat to the shard manager: 0x78FE {7, the guild ID, the type, the name,
     // the text}. al: the send result; the caller ignores it.
@@ -465,10 +463,6 @@ public:
     // CGuildManager::ResetSiegeAuthority (0x43c5a0, CSiegeFortressMgr::OnMsg_385F) on
     // GetSingleton_CGuildManager: the reset and 0x38F5 subtype 47.
     static void ResetSiegeAuthority(DWORD dwGuildID);       // 0x43C5A0
-    // CGuildManager::SendSiegeAuthorityResult (0x43dc70) / SendSiegeAuthorityReset (0x43dd00).
-    // 0x43DC70
-    static void SendSiegeAuthorityResult(DWORD dwGuildID, DWORD dwCharID, BYTE byAuthority);
-    static void SendSiegeAuthorityReset(DWORD dwGuildID);   // 0x43DD00
     // sub_51DD40 (name in eax, manager in esi; sub_51DE90, sub_5C6B60; part 43): the guild of the
     // name in the hash map +0x2C of the guild manager, NULL without one.
     void* FindGuildByName(const std::string& strName);      // 0x51DD40

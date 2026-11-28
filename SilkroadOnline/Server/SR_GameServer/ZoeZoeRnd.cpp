@@ -8301,3 +8301,10 @@ void CGCharSkillBlock::OnSkillManage(int nOp, BOOL bSuccess, DWORD dwSkillID, DW
     pOwner->SendMsgToPeer(pMsg);
     pOwner->SendCharStats();
 }
+
+// ---------------------------------------------------------------------------------------------
+// The mastery and skill pools of the skill block (LINKGAP pass): the dynamic initializers 0x5A2C40
+// / 0x5A2EC0 construct them without an init function, 500 per block, and name them (the
+// immediates of their SetName instances 0x5A48A0 / 0x5A4A10); the atexit destructors follow.
+CChunkAllocatorST<Skill::sSkillMastery> g_SkillMasteryPool(NULL, 0, 500, "sSkillMastery");
+CChunkAllocatorST<Skill::sSkill> g_SkillPool(NULL, 0, 500, "sSkill");

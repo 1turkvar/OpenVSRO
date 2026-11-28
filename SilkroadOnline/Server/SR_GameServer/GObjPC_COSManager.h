@@ -249,7 +249,7 @@ class CGameAI;
 
 class CGameWorldMgr;
 
-class CGObjCharEntry;
+class CTimedJob;
 
 // sub_501AC0 (map in eax, key pushed; GObjPC_COSManager.cpp): the value of the key (the map
 // at the reference data +0x238; key 1001 is the default AI).

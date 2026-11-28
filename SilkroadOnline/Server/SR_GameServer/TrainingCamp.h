@@ -141,15 +141,6 @@ public:
     // Former free functions (R4b, CTrainingCamp placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own. The static ones
     // take no CTrainingCamp.
-    // CTrainingCamp::DBCreateCamp (0x459090): _TRAINING_CAMP_CREATE, *pdwCampID on success.
-    static WORD DBCreateCamp(DWORD* pdwCampID, DWORD dwCharID); // 0x459090
-    // CTrainingCamp::DBAddMember (0x459240): _TRAINING_CAMP_ADDMEMBER
-    static WORD DBAddMember(DWORD dwCampID, DWORD dwCharID); // 0x459240
-    // CTrainingCamp::DBIsHonorUpdateNeeded (0x459990): TRUE when the procedure returns 0; FALSE also
-    // when the query fails.
-    static BOOL DBIsHonorUpdateNeeded();                    // 0x459990
-    // CTrainingCamp::DBUpdateHonorRank (0x459a00): _TRAINING_CAMP_UPDATEHONORRANK, 0x3C80 subtype 11.
-    static void DBUpdateHonorRank();                        // 0x459A00
     // CTrainingCamp::DBLoadMember (0x45e630): the member record of dwCharID in dwCampID, NULL for 0 or
     // a failed query.
     static CInstanceTrainingCampMember* DBLoadMember(DWORD dwCharID, DWORD dwCampID); // 0x45E630
@@ -526,7 +517,7 @@ public:
     CInstanceFriend*    m_pRecord;      // +0x0C
     CGObjPC*            m_pPC;          // +0x10
 
-    static CChunkAllocatorST<Friend> s_Pool;        // Provided by chunk 25
+    static CChunkAllocatorST<Friend> s_Pool;        // 0xCF7090 (TrainingCamp.cpp)
 };
 
 C_ASSERT(FIELD_OFFSET(Friend, m_pRecord) == 0x0C);
@@ -578,7 +569,7 @@ public:
     CInstanceMemo*  m_pRecord;      // +0x08
     DWORD           m_dwNo;         // +0x0C
 
-    static CChunkAllocatorST<Memo> s_Pool;          // Provided by chunk 25
+    static CChunkAllocatorST<Memo> s_Pool;          // 0xCF70F0 (TrainingCamp.cpp)
 };
 
 C_ASSERT(FIELD_OFFSET(Memo, m_pRecord) == 0x08);

@@ -3439,3 +3439,11 @@ int CSiegeFortressMgr::Sub630450(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
     pPC->SendMsgToPeer(pAck);
     return 0;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The pools of the siege quest entries (LINKGAP pass; no init function, 500 per block, the
+// names from their SetName instances 0x637600 / 0x637770).
+CChunkAllocatorST<sSiegeQuestPCStatus> g_SiegeQuestPCStatusPool(NULL, 0, 500,
+    "sSiegeQuestPCStatus");                                         // 0xD15808, initializer 0x636290
+CChunkAllocatorST<sSiegeQuestAccumulateDamage> g_SiegeQuestAccumulateDamagePool(NULL, 0, 500,
+    "sSiegeQuestAccumulateDamage");                                 // 0xD15868, initializer 0x636510

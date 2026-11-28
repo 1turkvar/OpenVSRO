@@ -162,11 +162,6 @@ public:
     static void CollectGameServerIDs();                     // 0x40C030
     // CMainProcess_GetGameServerIDByIndex (0x40c200): the ID at position byIndex, -1 if none.
     static WORD GetGameServerIDByIndex(BYTE byIndex);       // 0x40C200
-    // CMainProcess_ThrottledLog (0x40d790): the exception filter of the message loop.
-    static LONG ExceptionFilter(EXCEPTION_POINTERS* pInfo); // 0x40D790
-    // CMainProcess_GetServerBodyIDIfGameServer (0x40dea0): the peer body of the session's cord
-    // when its state is 5 (running).
-    static WORD GetServerBodyIDIfGameServer(DWORD dwSessionID); // 0x40DEA0
     // CMainProcess_GetServerBodyField13 (0x40ded0): the route cord session of the body wBodyID in
     // state 5, 0 without one.
     static DWORD GetBodySession(WORD wBodyID);              // 0x40DED0

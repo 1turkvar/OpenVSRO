@@ -741,3 +741,9 @@ int ItemVariance_InitTwoStats(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pI
     pItem->SetColumn(&InstanceItemData::Data, 1);
     return 1;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The pool of the themes (LINKGAP pass; no init function, 500 per block, the name from its
+// SetName instance 0x69F6C0). Only the game server links this file.
+CChunkAllocatorST<sThemeData> sThemeData::s_Pool(NULL, 0, 500,
+    "sThemeData");                                                  // 0xD16BD0, initializer 0x69EFF0

@@ -828,3 +828,14 @@ int CTJ_OpenMarketTicketKeeper::End()
                                         0xFF, 0xFF, 0, 0, NULL, m_pRecord, 0);
     return 1;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The pools of the skill, char param and enter world group keepers (LINKGAP pass; their dynamic
+// initializers sit in this file's range): no init function, 500 per block, the names from their
+// SetName instances 0x658D50 / 0x6597D0 / 0x659AD0.
+CChunkAllocatorST<CTJ_SkillKeeper> g_TJSkillKeeperPool(NULL, 0, 500,
+    "CTJ_SkillKeeper");                                             // 0xD15A58, initializer 0x657000
+CChunkAllocatorST<CTJ_CharParamKeeper> g_TJCharParamKeeperPool(NULL, 0, 500,
+    "CTJ_CharParamKeeper");                                         // 0xD15CF8, initializer 0x657FC0
+CChunkAllocatorST<CTJ_EnterWorldGroupKeeper> g_TJEnterWorldGroupKeeperPool(NULL, 0, 500,
+    "CTJ_EnterWorldGroupKeeper");                                   // 0xD15DB8, initializer 0x658440

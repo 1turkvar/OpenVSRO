@@ -3155,3 +3155,16 @@ void CFlagWorldManager::AwardWinners()
         }
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// The pool of the cool time entries (LINKGAP pass; no init function, 500 per block, the name
+// "CoolTimeInfo" from its SetName instance 0x64D360).
+CChunkAllocatorST<sCoolTimeInfo> g_CoolTimeInfoPool(NULL, 0, 500,
+    "CoolTimeInfo");                                                // 0xD159F8, initializer 0x64CC50
+
+// LINKGAP pass: the former placeholder of GItemExpendable.h is CTJ_SkillKeeper::CanEngage
+// (sub_650D40, skill ID in eax, target in ebx).
+BOOL GObjChar_CanTakeSkill(DWORD dwSkillID, CGObj* pTarget)
+{
+    return CTJ_SkillKeeper::CanEngage(dwSkillID, static_cast<CGObjChar*>(pTarget));
+}

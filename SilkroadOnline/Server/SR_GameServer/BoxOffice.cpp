@@ -582,3 +582,9 @@ void CBoxOffice::OnAnswer(DWORD dwObjID, DWORD dwWorldKey, BYTE byAnswer)
     else
         BSAssertFail();
 }
+
+// ---------------------------------------------------------------------------------------------
+// The pool of the wickets (LINKGAP pass; no init function, 500 per block, the name from its
+// SetName instance 0x603C10).
+CChunkAllocatorST<CWicket> CWicket::s_Pool(NULL, 0, 500,
+    "CWicket");                                                     // 0xD153E0, initializer 0x6036D0

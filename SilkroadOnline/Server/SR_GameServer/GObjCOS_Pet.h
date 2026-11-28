@@ -39,8 +39,8 @@ public:
     virtual void BackupDB(int nArg1, int nArg2, DWORD dwGameID); // 320 (0x4D4A70)
     virtual void OnTick1s();                                // 364 (0x4D4A30)
     virtual void OnAsyncQueryResult(DWORD dwArg1, DWORD dwArg2); // 373 (0x4D4AB0)
-    // 0x4D4810: the timed job manager of the pet (the GOBJ_SERVICE_SET of OpenMarket.h).
-    virtual int vf374();                                    // 374
+    // 0x4D4810: the timed job manager of the pet (the CTimedJobManager of OpenMarket.h).
+    virtual CTimedJobManager* vf374();                      // 374
     // 0x4D4F60: the pick-up of an item (operation 0x11 of the storage update in the message).
     virtual void StorageOperation(DWORD dwArg1);            // 386
     // 0x4D4EE0: an item the pet may pick up (1), a speciality good (0x18B1) or the check result.

@@ -389,13 +389,13 @@ GOBJ_PLACE CopyPlace(CGObj* pObj)
 
 // sub_411440 (set in eax; kind, ID pushed): the first entry whose service item has the kind
 // (slot 26) and the ID (slot 27).
-BOOL GObjServiceSet_HasEntry(GOBJ_SERVICE_SET* pSet, BYTE byKind, int nID)
+BOOL GObjServiceSet_HasEntry(CTimedJobManager* pSet, BYTE byKind, int nID)
 {
-    for (std::set<GOBJ_SERVICE_ENTRY*>::iterator it = pSet->setEntry.begin();
-         it != pSet->setEntry.end(); ++it)
+    for (std::set<CTimedJob*>::iterator it = pSet->m_setJobs.begin();
+         it != pSet->m_setJobs.end(); ++it)
     {
-        CGServiceItem* pItem = (*it)->pItem;
-        if (GServiceItem_GetKind(pItem) == byKind && GServiceItem_Slot27(pItem) == nID)
+        ITimedJobCommonData* pItem = (*it)->GetRecord();
+        if (pItem->GetCategory() == byKind && pItem->GetJobID() == nID)
             return TRUE;
     }
     return FALSE;
@@ -407,30 +407,30 @@ int GObjChar_HasEntry(CGObjPC* pPC, int nKind, DWORD dwRefID)
 {
     if (!pPC->vf374())
         return 0;
-    return GObjServiceSet_HasEntry((GOBJ_SERVICE_SET*)pPC->vf374(), (BYTE)nKind, (int)dwRefID);
+    return GObjServiceSet_HasEntry((CTimedJobManager*)pPC->vf374(), (BYTE)nKind, (int)dwRefID);
 }
 
 // sub_4114D0 (set in eax; kind, ID pushed): the loop of sub_411440; the first entry whose
 // service item has the kind (slot 26) and the ID (slot 27), NULL when there is none.
-CGObjCharEntry* GObjServiceSet_FindEntry(GOBJ_SERVICE_SET* pSet, BYTE byKind, int nID)
+CTimedJob* GObjServiceSet_FindEntry(CTimedJobManager* pSet, BYTE byKind, int nID)
 {
-    for (std::set<GOBJ_SERVICE_ENTRY*>::iterator it = pSet->setEntry.begin();
-         it != pSet->setEntry.end(); ++it)
+    for (std::set<CTimedJob*>::iterator it = pSet->m_setJobs.begin();
+         it != pSet->m_setJobs.end(); ++it)
     {
-        CGServiceItem* pItem = (*it)->pItem;
-        if (GServiceItem_GetKind(pItem) == byKind && GServiceItem_Slot27(pItem) == nID)
-            return (CGObjCharEntry*)*it;
+        ITimedJobCommonData* pItem = (*it)->GetRecord();
+        if (pItem->GetCategory() == byKind && pItem->GetJobID() == nID)
+            return (CTimedJob*)*it;
     }
     return NULL;
 }
 
 // sub_4115A0 (player in esi; ID pushed): NULL without a service set (slot 374), else
 // GObjServiceSet_FindEntry of kind 12 on it (slot 374 called again).
-CGObjCharEntry* GObjChar_FindEntry12(CGObjPC* pPC, DWORD dwRefID)
+CTimedJob* GObjChar_FindEntry12(CGObjPC* pPC, DWORD dwRefID)
 {
     if (!pPC->vf374())
         return NULL;
-    return GObjServiceSet_FindEntry((GOBJ_SERVICE_SET*)pPC->vf374(), 12, (int)dwRefID);
+    return GObjServiceSet_FindEntry((CTimedJobManager*)pPC->vf374(), 12, (int)dwRefID);
 }
 
 // sub_411660 (region in ax, map in ecx; declared in WorldMap.h): find on the regions (+0xC);
@@ -1376,9 +1376,9 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
                                                         GetSingleton_CGameReferenceData());
         if (dwRefID && GObjChar_HasEntry(pPC, 12, dwRefID) == 1)
         {
-            CGObjCharEntry* pTicket = GObjChar_FindEntry12(pPC, dwRefID);
+            CTimedJob* pTicket = GObjChar_FindEntry12(pPC, dwRefID);
             if (pTicket &&
-                GObjCharEntry_GetInstanceID(pTicket) != pInstance->m_dwInstanceID)
+                (DWORD)pTicket->GetData1() != pInstance->m_dwInstanceID)
             {
                 SendInstanceEnterError(dwJID2, 0x1C32);
                 return;
@@ -1457,12 +1457,12 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
         DWORD dwMinutes = 0;
         if (dwRefID && GObjChar_HasEntry(pPC, 12, dwRefID) == 1)
         {
-            CGObjCharEntry* pTicket = GObjChar_FindEntry12(pPC, dwRefID);
+            CTimedJob* pTicket = GObjChar_FindEntry12(pPC, dwRefID);
             if (!pTicket)
                 return;
             CDateTime dtNow = CDateTime::GetCurrent();
             CDateTime dtTicket;
-            dtTicket.m_time = GObjCharEntry_GetTime(pTicket);
+            dtTicket.m_time = pTicket->GetTimeToKeep();
             CTimeSpan span = dtTicket - dtNow;
             dwMinutes = (WORD)span.GetTotalMinutes();
         }
