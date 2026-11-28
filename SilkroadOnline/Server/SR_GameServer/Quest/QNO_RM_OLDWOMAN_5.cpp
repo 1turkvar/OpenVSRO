@@ -2,6 +2,7 @@
 
 #include "SR_GameServer/Quest/QuestTemplates.h"
 
+#include <stdlib.h>
 #include <string>
 #include <vector>
 
@@ -20,7 +21,8 @@
 // 0xD6A9F0: the global event handlers (GameServer_2.cpp).
 extern CEventHandlers* g_pGlobalEventHandlers;
 
-// QNO_RM_OLDWOMAN_5.cpp: the quest objects of this .obj and CQNO_RM_OLDWOMAN_6's slots (C127).
+// QNO_RM_OLDWOMAN_5.cpp: the quest objects of this .obj and CQNO_RM_OLDWOMAN_6's slots (C127);
+// CQNO_RM_OLDWOMAN_5's slots (C131).
 
 // sub_8A3030 (the dynamic initializer; template Q001): CBasicQuest::ctor with "QNO_RM_OLDWOMAN_6", then
 // the vftable of the class.
@@ -420,4 +422,367 @@ int CQNO_RM_OLDWOMAN_6::OnEvent08(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/,
     if (pCond->m_nRepeatMax > 0 && pCond->m_nRepeatLeft < pCond->m_nRepeatMax)
         ++pCond->m_nRepeatLeft;
     return (int)(DWORD_PTR)pCond;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CQNO_RM_OLDWOMAN_5 (C131)
+
+namespace
+{
+const char* const s_pszOldwoman5Dig = "ITEM_QNO_RM_OLDWOMAN_5_08";
+const char* const s_pszOldwoman5Found = "ITEM_QNO_RM_OLDWOMAN_7_03";
+const char* const s_pszOldwoman5Contents = "SN_CON_QNO_RM_OLDWOMAN_5_08";
+
+// The dig spots of vf01 (a stack table there): the region, the position, the range and the
+// seconds of the time bar.
+struct sOldwoman5Spot
+{
+    int nRegion;
+    int nX;
+    int nY;
+    int nZ;
+    int nRange;
+    int nSeconds;
+};
+
+const sOldwoman5Spot s_aOldwoman5Spot[7] = {
+    { 24180, 1081, 5775, 1631, 270,  5 },
+    { 24427, 1282, 5590,  285, 280, 10 },
+    { 23664,   44, 4767, 1898, 300, 15 },
+    { 23153, 1825, 4689, 1871, 270, 20 },
+    { 22893, 1322, 4378, 1761, 270, 25 },
+    { 22132, 1023, 5785, 1845, 270, 30 },
+    { 22379, 1013, 5910,   85, 280, 40 },
+};
+
+// vf38's chance per spot (rand() % 101 at most this).
+const int s_anOldwoman5Chance[7] = { 25, 30, 40, 50, 60, 75, 100 };
+
+inline int ShowOldwoman5Menu(IGObj* pPlayer, DWORD dwQuestID, const char* pszText,
+                             const char* const* ppszAnswer, int nAnswerCount, DWORD dwHandler)
+{
+    return pPlayer->ShowMenu(dwQuestID, 4, (DWORD)(DWORD_PTR)pszText,
+                             (DWORD)(DWORD_PTR)ppszAnswer, (DWORD)nAnswerCount, dwHandler, 0, 0);
+}
+}  // namespace
+
+// vf55 (0x8A00D0). The stores in the binary's order.
+int CQNO_RM_OLDWOMAN_5::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_vecPreQuest.push_back(std::string("QNO_RM_OLDWOMAN_4"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 89;
+    m_pCondition->m_nMinLevel = 79;
+    m_pCondition->m_byTimerKind = 2;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 1;
+    m_pNPCList->m_apszNPC[0] = s_pszOldwoman6NPC;
+    m_vecNPC2.push_back(std::string(s_pszOldwoman6NPC));
+    m_dw484 = 2;
+    sQuestMission10* pChange = new sQuestMission10;
+    pChange->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pChange->m_dw04 = m_dwID;
+    pChange->m_by08 = 0;
+    pChange->m_dw09 = QUEST_MISSION_CHANGE_ITEM;
+    pChange->m_dw0D = (DWORD)(DWORD_PTR)s_pszOldwoman5Contents;
+    pChange->m_dwItem2CodeName = (DWORD)(DWORD_PTR)s_pszOldwoman5Dig;
+    pChange->m_dw19 = 7;
+    pChange->m_dwItemCodeName = (DWORD)(DWORD_PTR)s_pszOldwoman5Found;
+    pChange->m_dw21 = 1;
+    m_vecMission.push_back(pChange);
+    sQuestMission1* pGather = new sQuestMission1;
+    pGather->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pGather->m_afDropRatio[0] = 100.0f;
+    pGather->m_dw04 = m_dwID;
+    pGather->m_by08 = 1;
+    pGather->m_dw09 = QUEST_MISSION_GATHER_FROM_MONSTER;
+    pGather->m_dwNPCCodeName = (DWORD)(DWORD_PTR)s_pszOldwoman6NPC;
+    pGather->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_RM_OLDWOMAN_2";
+    pGather->m_nMonsterCount = 1;
+    pGather->m_dw10D = 1;
+    pGather->m_ab111[0] = 4;
+    pGather->m_adwMonster[0] = (DWORD)(DWORD_PTR)"MOB_RM_ROCKY";
+    pGather->m_nItemNeed = 1000;
+    pGather->m_dw245 = 5;
+    pGather->m_dwItemCodeName = (DWORD)(DWORD_PTR)s_pszOldwoman5Dig;
+    pGather->m_bTakeAll = 0;
+    m_vecMission.push_back(pGather);
+    m_dwTalkMenuTitle = (DWORD)(DWORD_PTR)"SN_NPC_RM_SLAVE2_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_RM_OLDWOMAN_5_09";
+    m_pszTalkAccept = "SN_TALK_QNO_RM_OLDWOMAN_5_10";
+    m_pszTalkNoReward = "SN_TALK_QNO_RM_OLDWOMAN_5_11";
+    m_pszTalkCannot = "SN_TALK_QNO_RM_OLDWOMAN_5_12";
+    m_pszTalkReward = "SN_TALK_QNO_RM_OLDWOMAN_5_13";
+    m_pszChatComplete = "SN_TALK_QNO_RM_OLDWOMAN_5_15";
+    return LoadReward(m_dwID, 1) != 0;
+}
+
+// sub_8A0E60.
+int CQNO_RM_OLDWOMAN_5::UpdateDigState(IGObj* pPlayer)
+{
+    BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+    if (byStatus == 4)
+        return byStatus;
+    byStatus = pPlayer->GetQuestStatus(m_dwID);
+    if (byStatus == 5)
+        return byStatus;
+    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
+    if (!pData)
+        return pPlayer->UpdateQuestContentsString(m_dwID, 1, (DWORD)(DWORD_PTR)s_pszOldwoman5Contents,
+                                                  0, 0, 0, 0, 1, 0);
+    if ((BYTE)(pData->m_bStarted - 1) > 6)
+    {
+        pData->m_byRewardKey = 1;
+        pData->m_byPayStep = 1;
+        pPlayer->SaveQuestNow(m_dwID);
+        return CheckComplete(pPlayer, 0, 0, NULL, 0);
+    }
+    pPlayer->UpdateQuestContentsString(m_dwID, 1, (DWORD)(DWORD_PTR)s_pszOldwoman5Contents, 0, 0, 0, 0,
+                                       1, 0);
+    return pPlayer->SaveQuestNow(m_dwID);
+}
+
+// vf03 (0x8A08E0). eax: the third status read when not running, 0 without quest data, else
+// slot 58's.
+int CQNO_RM_OLDWOMAN_5::OnAccepted(CGObjPC* pPC)
+{
+    IGObj* pPlayer = (IGObj*)pPC;
+    if (pPlayer->GetQuestStatus(m_dwID) != 1 && pPlayer->GetQuestStatus(m_dwID) != 7)
+    {
+        BYTE byStatus = pPlayer->GetQuestStatus(m_dwID);
+        if (byStatus != 8)
+            return byStatus;    // eax: the status (the high bytes are the callee's)
+    }
+    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
+    if (!pData)
+        return 0;
+    pData->m_byMissionMask = 0;
+    pData->m_byRemainTime = 0;
+    pPlayer->SaveQuestNow(m_dwID);
+    return ResumeQuest(pPlayer);
+}
+
+// vf01 (0x8A0AA0; the player, the item used). retn 8. The spot test is the asm's: the spot
+// index must be m_bStarted - 1, the player within its range and below 7 found items.
+int CQNO_RM_OLDWOMAN_5::CheckRaise(DWORD dwPlayer, DWORD dwItem)
+{
+    IGObj* pPlayer = (IGObj*)(DWORD_PTR)dwPlayer;
+    IGObj* pItem = (IGObj*)(DWORD_PTR)dwItem;
+    if (g_pEventGameServer->CompareText(s_pszOldwoman5Dig, pItem->GetCodeName()))
+        return 0;
+    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
+    if (!pData || (pPlayer->GetQuestStatus(m_dwID) != 7 && pPlayer->GetQuestStatus(m_dwID) != 8))
+        return 0;
+    GOBJ_PLACE placePlayer;
+    GOBJ_PLACE placeSpot;
+    QuestScript::ClearPlace(&placePlayer);
+    QuestScript::ClearPlace(&placeSpot);
+    GetObjPlace(pPlayer, &placePlayer);
+    int nSpot = 0;
+    for (;; ++nSpot)
+    {
+        if (nSpot >= 7)
+        {
+            pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_RM_OLDWOMAN_5_17", 1, 0);
+            return 0;
+        }
+        const sOldwoman5Spot& spot = s_aOldwoman5Spot[nSpot];
+        placeSpot.wRegionID = (WORD)spot.nRegion;
+        placeSpot.x = (float)spot.nX;
+        placeSpot.y = (float)spot.nY;
+        placeSpot.z = (float)spot.nZ;
+        if (nSpot == pData->m_bStarted - 1 &&
+            g_pEventGameServer->IsInRange(&placePlayer, &placeSpot, (DWORD)spot.nRange) &&
+            (unsigned int)QuestScript::InquireItem(pPlayer, s_pszOldwoman5Found, 2, (DWORD)-1) < 7)
+            break;
+    }
+    DWORD dwSlots = 0;
+    if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwSlots))
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_RM_OLDWOMAN_5_16", 1, 0);
+        return 0;
+    }
+    int nSeconds = s_aOldwoman5Spot[nSpot].nSeconds;
+    pPlayer->SendQuestStartTimeBar(m_dwID, (DWORD)nSeconds);
+    pData->m_byMissionMask = (BYTE)nSpot;
+    pData->m_byRemainTime = (BYTE)nSeconds;
+    return 1;
+}
+
+// vf22 (0x8A03F0; pNPC, event, the answer kind, player). One NPC (handler 0). Kind 0: status 4
+// the intro page 10 ("_01" / "_02"); running with a reward the reward window (page 3, pay step
+// 1), else "cannot" (page 0); status 2 the reward window. Kind 1: the spots. Kind 2, status 4:
+// the intro pages 10 -> 20 -> 30 -> 40 -> 1 (the progress page with accept / deny), page 1
+// accepts (the answer 5: started, the accept text) and updates the state, page 2 closes.
+// Otherwise page 3 pays (slot 65 with 1); pages 0 / 2 close the menu and update the spots
+// twice (the binary falls into the common tail); then the menu closed, COMMON_END after a pay
+// and the spots. The binary returns void: eax is the last call's result here (0 otherwise).
+int CQNO_RM_OLDWOMAN_5::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
+{
+    if (!m_bReady)
+        return 0;
+    sQuestMenuContext* pMenu = QuestScript::GetMenuContext(pPlayer);
+    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
+    DWORD dwHandler = m_adwNPCHandler01[0];
+    if (nKind == 0)
+    {
+        if (pPlayer->GetQuestStatus(m_dwID) == 4)
+        {
+            pMenu->m_dwPage = 10;
+            const char* pszAnswer = "SN_TALK_QNO_RM_OLDWOMAN_5_02";
+            return ShowOldwoman5Menu(pPlayer, m_dwID, "SN_TALK_QNO_RM_OLDWOMAN_5_01", &pszAnswer, 1,
+                                     dwHandler);
+        }
+        if (QuestScript::IsInProgress(pPlayer, m_dwID))
+        {
+            if (HasReward(pPlayer))
+            {
+                // The quest data is not NULL-checked (as in the binary).
+                pData->m_byPayStep = 1;
+                pPlayer->SaveQuestNow(m_dwID);
+                int nResult = pPlayer->ShowRewardWindow(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkReward,
+                                                        dwHandler);
+                pMenu->m_dwPage = 3;
+                return nResult;
+            }
+            pMenu->m_dwPage = 0;
+            return ShowOldwoman5Menu(pPlayer, m_dwID, m_pszTalkCannot, &m_apszAnswer[0], 1, dwHandler);
+        }
+        if (pPlayer->GetQuestStatus(m_dwID) != 2)
+            return 0;
+        pMenu->m_dwPage = 3;
+        return pPlayer->ShowRewardWindow(m_dwID, 4, (DWORD)(DWORD_PTR)m_pszTalkReward, dwHandler);
+    }
+    if (nKind == 1)
+        return UpdateSpots(pPlayer, pNPC);
+    if (nKind != 2)
+        return 0;
+    if (pPlayer->GetQuestStatus(m_dwID) == 4)
+    {
+        const char* pszAnswer;
+        switch (pMenu->m_dwPage)
+        {
+        case 1:
+        {
+            DWORD dwResponse = pMenu->m_dwResponse;
+            pMenu->m_dwPage = 2;
+            if (dwResponse != 5)
+                return ShowOldwoman5Menu(pPlayer, m_dwID, m_pszTalkNoReward, &m_apszAnswer[0], 1,
+                                         dwHandler);
+            if (pPlayer->PrepareQuestData(m_dwID, 0, 0) == 1)
+            {
+                StartQuest(pPlayer);
+                ShowOldwoman5Menu(pPlayer, m_dwID, m_pszTalkAccept, &m_apszAnswer[0], 1, dwHandler);
+            }
+            return UpdateDigState(pPlayer);
+        }
+        case 2:
+            pPlayer->TerminateMenu();
+            return UpdateSpots(pPlayer, pNPC);
+        case 10:
+            pMenu->m_dwPage = 20;
+            pszAnswer = "SN_TALK_QNO_RM_OLDWOMAN_5_04";
+            return ShowOldwoman5Menu(pPlayer, m_dwID, "SN_TALK_QNO_RM_OLDWOMAN_5_03", &pszAnswer, 1,
+                                     dwHandler);
+        case 20:
+            pMenu->m_dwPage = 30;
+            pszAnswer = "SN_TALK_QNO_RM_OLDWOMAN_5_06";
+            return ShowOldwoman5Menu(pPlayer, m_dwID, "SN_TALK_QNO_RM_OLDWOMAN_5_05", &pszAnswer, 1,
+                                     dwHandler);
+        case 30:
+            pMenu->m_dwPage = 40;
+            pszAnswer = "SN_TALK_QNO_RM_OLDWOMAN_5_08";
+            return ShowOldwoman5Menu(pPlayer, m_dwID, "SN_TALK_QNO_RM_OLDWOMAN_5_07", &pszAnswer, 1,
+                                     dwHandler);
+        case 40:
+            pMenu->m_dwPage = 1;
+            return ShowOldwoman5Menu(pPlayer, m_dwID, "SN_TALK_QNO_RM_OLDWOMAN_5_09", &m_apszAnswer[1],
+                                     2, dwHandler);
+        default:
+            return 0;
+        }
+    }
+    BOOL bPaid = FALSE;
+    switch (pMenu->m_dwPage)
+    {
+    case 0:
+    case 2:
+        pPlayer->TerminateMenu();
+        UpdateSpots(pPlayer, pNPC);
+        break;
+    case 3:
+    {
+        sBasicQuestData* pPayData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
+        if (!pPayData)
+        {
+            // BUG(GS-2464): the code name is formatted with %d (as GS-2463).
+            g_pEventGameServer->Log(0x2000000,
+                                    "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                    m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
+            break;
+        }
+        pPayData->m_byPayStep = 1;
+        pPlayer->SaveQuestNow(m_dwID);
+        if (PayQuest(pPlayer, pNPC, 1))
+            bPaid = TRUE;
+        else
+            g_pEventGameServer->Log(0x2000000, "fail pay quest : %s[%d] -> %s",
+                                    m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
+        break;
+    }
+    default:
+        break;
+    }
+    pPlayer->TerminateMenu();
+    if (bPaid && m_dw48C)
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_COMMON_END", 1, 0);
+    return UpdateSpots(pPlayer, pNPC);
+}
+
+// vf23 (0x8A0F60; event 5). Without quest data only CBasicQuest's slot (its result); else the
+// game day into +9 (a BYTE), saved, CBasicQuest's slot, then the state (its result).
+int CQNO_RM_OLDWOMAN_5::OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
+{
+    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
+    if (!pData)
+        return CBasicQuest::OnEvent05(pObj, nEvent, nKind, pPlayer);
+    pData->m_by09 = (BYTE)g_pEventGameServer->GetGameDay();
+    pPlayer->SaveQuestNow(m_dwID);
+    CBasicQuest::OnEvent05(pObj, nEvent, nKind, pPlayer);
+    return UpdateDigState(pPlayer);
+}
+
+// vf38 (0x8A0970; event 24, the time bar). The quest data is not NULL-checked. At 0 the roll
+// (rand() % 101 at most the spot's chance) gives ITEM_QNO_RM_OLDWOMAN_7_03 (a WORD result 1
+// marks the change mission: slot 69 with 2 and the item as the fifth argument), the next spot
+// and the state; a miss sends _18. The binary returns a char: the time BYTE, or the last
+// call's result.
+int CQNO_RM_OLDWOMAN_5::OnEvent24(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
+    BYTE byTime = pData->m_byRemainTime;
+    if (!byTime)
+        return 0;
+    pData->m_byRemainTime = --byTime;
+    if (byTime)
+        return byTime;
+    if (rand() % 101 > s_anOldwoman5Chance[pData->m_byMissionMask])
+        return (char)pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_RM_OLDWOMAN_5_18", 1,
+                                                    0);
+    DWORD dwResult = 0;
+    pPlayer->AddItem_EXT(0, s_pszOldwoman5Found, 1, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+    if ((WORD)dwResult == 1)
+        CheckComplete(pPlayer, 2, 0, NULL, (int)(DWORD_PTR)s_pszOldwoman5Found);
+    ++pData->m_bStarted;
+    return (char)UpdateDigState(pPlayer);
+}
+
+// vf58 (0x8A0F40).
+int CQNO_RM_OLDWOMAN_5::ResumeQuest(IGObj* pPlayer)
+{
+    int nResult = CBasicQuest::ResumeQuest(pPlayer);
+    UpdateDigState(pPlayer);
+    return nResult;
 }

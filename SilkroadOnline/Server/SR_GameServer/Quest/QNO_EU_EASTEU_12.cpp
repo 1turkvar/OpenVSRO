@@ -4,6 +4,7 @@
 
 #include "SR_GameServer/Quest/QNO_EU_EASTEU_11_1.h"
 #include "SR_GameServer/Quest/QNO_EU_EASTEU_14_1.h"
+#include "SR_GameServer/Quest/QNO_EU_EASTEU_17_1.h"
 #include "SR_GameServer/Quest/QNO_EU_EASTEU_5.h"
 
 // QNO_EU_EASTEU_12.cpp: the quest objects of this .obj.
@@ -40,6 +41,12 @@ int CQNO_EU_EASTEU_11_1::OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pP
 }
 
 int CQNO_EU_EASTEU_14_1::OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
+{
+    return CQNO_EU_EASTEU_5::SaveGameDayEvent05(this, pObj, nEvent, nKind, pPlayer);
+}
+
+// sub_8AEC40: slot 23 of CQNO_EU_EASTEU_17_1 (C131; the same folded body).
+int CQNO_EU_EASTEU_17_1::OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
 {
     return CQNO_EU_EASTEU_5::SaveGameDayEvent05(this, pObj, nEvent, nKind, pPlayer);
 }

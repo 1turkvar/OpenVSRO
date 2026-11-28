@@ -22,6 +22,9 @@ BASIC_QUEST_CLASS_BEGIN(CQNO_CA_WAREHOUSE_3)
     virtual int OnAccepted(CGObjPC* pPC);                                   // 3
     // 22 (vf22 0x8CA170): the talk (the pay page deletes the _01 items, slot 103).
     virtual int OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer);  // 22
+    // 37 (sub_8C8770, folded; QNO_CA_WAREHOUSE_1.cpp; C131: the slot was missing):
+    // QuestScript::ClearTimeBar.
+    virtual int OnEvent23(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 37
     // 38 (vf38 0x8CA6E0, the group Q073 shape): event 24 (the time bar tick): the data +4
     // counted down; at 0 a 50 % chance of ITEM_QNO_CA_WAREHOUSE_3_02 (then slot 69), else "_08".
     virtual int OnEvent24(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther); // 38

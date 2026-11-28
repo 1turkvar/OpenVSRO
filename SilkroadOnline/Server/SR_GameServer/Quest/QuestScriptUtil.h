@@ -522,9 +522,11 @@ inline BOOL PayAndTakeItems(TQuest* pQuest, IGObj* pPlayer, IGObj* pNPC)
 // slot 69; at 10 / 5 seconds psz10 / psz5. Every 10 seconds the time limit is resent. The binary
 // returns a char: 0 without quest data or catch time, else SaveQuestNow's low byte.
 // bClearTimeLimit (CQNO_TQ_FINDTHIEF_2, the CQNO_EU_EASTEU_5 shape): at 0 the time limit is
-// reset (0, 0) before the status.
+// reset (0, 0) before the status. byResendEvery (C131, CQNO_TQ_BAEKRYOUNG_4 vf32 0x8E0640: the
+// CQNO_EU_EASTEU_5 shape with 5): the time limit is resent every byResendEvery seconds.
 inline int CatchTimerTick(CBasicQuest* pQuest, IGObj* pPlayer, const char* pszEnd,
-                          const char* psz10, const char* psz5, BOOL bClearTimeLimit = FALSE)
+                          const char* psz10, const char* psz5, BOOL bClearTimeLimit = FALSE,
+                          BYTE byResendEvery = 10)
 {
     sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
     if (!pData)
@@ -563,7 +565,7 @@ inline int CatchTimerTick(CBasicQuest* pQuest, IGObj* pPlayer, const char* pszEn
         pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)psz5, 1, 0);
     }
     BYTE byTime = pData->m_byRemainTime;
-    if (!(byTime % 10))
+    if (!(byTime % byResendEvery))
         pPlayer->UpdateQuestTimeLimit(pQuest->m_dwID, byTime / 60, byTime % 60, 0);
     return (BYTE)pPlayer->SaveQuestNow(pQuest->m_dwID);
 }
@@ -955,6 +957,180 @@ inline BOOL GiveArmorPiece(DWORD* pdwResult, IGObj* pPlayer, const char* const* 
         pPlayer->AddItem_EXT(0, apszItem[nBase + nIndex], 1, pdwResult, 0, 0, 0, 0, 0, 1, 0, 0);
     }
     return (WORD)*pdwResult == 1;
+}
+
+// sub_8C8770 (C131; slot 37 of CQNO_CA_WAREHOUSE_1 / 3, CQNO_EU_EASTEU_1 / 19, CQNO_EU_IVY_2,
+// CQNO_RM_OLDWOMAN_5, CQNO_CH_HWAN_2_4, CQNO_EU_HWAN_2_4: one body by identical code folding,
+// QNO_CA_WAREHOUSE_1.cpp by address; the slots forward here): event 23: the time bar (+4)
+// cleared and saved. A missing quest data asserts (the store then goes to address 4).
+// SaveQuestNow's result.
+inline int ClearTimeBar(CBasicQuest* pQuest, IGObj* pPlayer)
+{
+    sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
+    if (!pData)
+        BSAssertFail();
+    pData->m_byRemainTime = 0;
+    return pPlayer->SaveQuestNow(pQuest->m_dwID);
+}
+
+// Event 24 of the time bar item quests (slot 38, group Q073: CQNO_EU_EASTEU_1 (inline there,
+// C127), CQNO_TQ_ORNAMENT_3, C131 CQNO_CA_WAREHOUSE_1; one copy per quest): the time bar (+4)
+// counted down and saved; at 0 rand() % 101 at most nChance gives one pszItem (a WORD result 1:
+// slot 69 with the item code name in its fifth, unread argument), else pszMiss. The binary
+// returns a BYTE in al over the quest data pointer: eax is (pData & ~0xFF) | the low byte of the
+// last call's result. nChance -1 (C131 CQNO_EU_EASTEU_19): no roll, the item always;
+// bAtLeast (C131 CQNO_EU_IVY_2, the CQNO_CA_WAREHOUSE_3 test): the item when the roll is at
+// least nChance.
+inline int TimeBarItemRoll(CBasicQuest* pQuest, IGObj* pPlayer, int nChance, const char* pszItem,
+                           const char* pszMiss, BOOL bAtLeast = FALSE)
+{
+    DWORD dwResult = 0;
+    sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
+    if (!pData)
+        return 0;
+    DWORD dwHigh = (DWORD)(DWORD_PTR)pData & ~0xFFu;
+    BYTE byLeft = pData->m_byRemainTime;
+    if (!byLeft)
+        return (int)dwHigh;
+    pData->m_byRemainTime = byLeft - 1;
+    BYTE byLow = (BYTE)pPlayer->SaveQuestNow(pQuest->m_dwID);
+    if (pData->m_byRemainTime)
+        return (int)(dwHigh | byLow);
+    BOOL bHit = TRUE;
+    if (nChance >= 0)
+    {
+        int nRoll = rand() % 101;
+        bHit = bAtLeast ? nRoll >= nChance : nRoll <= nChance;
+    }
+    if (bHit)
+    {
+        byLow = (BYTE)pPlayer->AddItem_EXT(0, pszItem, 1, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+        if ((WORD)dwResult == 1)
+            byLow = (BYTE)pQuest->CheckComplete(pPlayer, 0, 0, NULL, (int)(DWORD_PTR)pszItem);
+    }
+    else
+    {
+        byLow = (BYTE)pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszMiss, 1, 0);
+    }
+    return (int)(dwHigh | byLow);
+}
+
+// A place with the members the catch quests zero (w0A is a stack value in the binary; 0 here).
+inline void ClearPlace(GOBJ_PLACE* pPlace)
+{
+    pPlace->dw00 = 0;
+    pPlace->dw04 = 0;
+    pPlace->wRegionID = 0;
+    pPlace->w0A = 0;
+    pPlace->x = 0.0f;
+    pPlace->y = 0.0f;
+    pPlace->z = 0.0f;
+}
+
+// Slot 1 (CheckRaise) of the catch quests with a fetch countdown (C131: CQNO_EU_EASTEU_17_1
+// vf01 0x8B1C30, CQNO_TQ_BAEKRYOUNG_4 vf01 0x8E1030; one copy per quest in the binary, only
+// the texts, the seconds and the "too far" message flags differ; CQNO_EU_EASTEU_11_1's has the
+// volatile data test instead of the countdown): the item pszItem used, with quest data and the
+// reference monster pszMob (missing: assert, 0). A held COS sends pszHeld, a running countdown
+// (m_byMissionMask) pszBusy, no selected target UIIT_SKILL_USE_FAIL_NONESELECTETARGET, a target
+// beyond 300 UIIT_MSG_QUEST_ERR_TOO_FAR_FROM_CATCH_MONSTER (dwFarArg2, dwFarArg3), one that
+// is not pszMob pszNotCatchable (all 0). Status 7 or 1: the chance of TryTimedItemDrop; a hit
+// traps the target, spawns the catch COS (m_pCatchMonster) at the trap place and gives
+// bySeconds (m_w0A 10, saved, the time limit, slot 69); a miss sends pszMissed. Then
+// SendQuestCatchMobResult (1 hit / 2 miss): 1. A failing trap / spawn returns 0.
+inline int CatchRaiseOnce(CBasicQuest* pQuest, DWORD dwPlayer, DWORD dwItem, const char* pszItem,
+                          const char* pszMob, const char* pszHeld, const char* pszBusy,
+                          const char* pszNotCatchable, const char* pszMissed, BYTE bySeconds,
+                          DWORD dwFarArg2, DWORD dwFarArg3)
+{
+    IGObj* pPlayer = (IGObj*)(DWORD_PTR)dwPlayer;
+    IGObj* pItem = (IGObj*)(DWORD_PTR)dwItem;
+    if (g_pEventGameServer->CompareText(pszItem, pItem->GetCodeName()))
+        return 0;
+    sBasicQuestData* pData = GetQuestData<sBasicQuestData>(pPlayer, pQuest->m_dwID);
+    if (!pData)
+        return 0;
+    {
+        std::string strMob(pszMob);
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        if (!GameReferenceData_FindObjByCodeName(g_pGameReferenceData, strMob))
+        {
+            BSAssertFail();
+            return 0;
+        }
+    }
+    if (pPlayer->SearchHaveCatchMob(pQuest->m_pCatchMonster->m_dwRefObjID) == 1)
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszHeld, 1, 0);
+        return 0;
+    }
+    if (pData->m_byMissionMask)
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszBusy, 1, 0);
+        return 0;
+    }
+    IGObj* pTarget = (IGObj*)(DWORD_PTR)pPlayer->GetCurSelectedObj();
+    if (!pTarget)
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"UIIT_SKILL_USE_FAIL_NONESELECTETARGET", 1, 0);
+        return 0;
+    }
+    // The places with the members the binary zeroes (w0A is a stack value there; 0 here).
+    GOBJ_PLACE placePlayer = { 0 };
+    GOBJ_PLACE placeTarget = { 0 };
+    pQuest->GetObjPlace(pPlayer, &placePlayer);
+    pQuest->GetObjPlace(pTarget, &placeTarget);
+    if (!g_pEventGameServer->IsInRange(&placePlayer, &placeTarget, 300))
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"UIIT_MSG_QUEST_ERR_TOO_FAR_FROM_CATCH_MONSTER",
+                                       dwFarArg2, dwFarArg3);
+        return 0;
+    }
+    if (!pPlayer->IsCatchMob((DWORD)(DWORD_PTR)pszMob))
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszNotCatchable, 1, 0);
+        return 0;
+    }
+    if (pPlayer->GetQuestStatus(pQuest->m_dwID) != 7 && pPlayer->GetQuestStatus(pQuest->m_dwID) != 1)
+        return 0;
+    int nRoll = rand() % 101;
+    int nLevelDiff = (int)pQuest->m_pCatchMonster->m_byLevel - (int)pPlayer->GetLevel();
+    BOOL bHit = nLevelDiff < 0 ? nRoll < 50 - 3 * nLevelDiff : nRoll < 50;
+    BYTE byResult;
+    if (bHit)
+    {
+        GOBJ_PLACE place = { 0 };
+        DWORD dwAngle = 0;
+        byResult = 1;
+        IGObj* pTrapped = (IGObj*)(DWORD_PTR)pPlayer->GetCurSelectedObj();
+        if (!pTrapped)
+            return 0;
+        if (pTrapped->REH_OnTrapped(0, (DWORD)(DWORD_PTR)&place, (DWORD)(DWORD_PTR)&dwAngle) != 1)
+            return 0;
+        sQuestCatchMonster* pCatch = pQuest->m_pCatchMonster;
+        GOBJ_POSITION pos;
+        const DWORD* pdwWorld = (const DWORD*)pPlayer->GetWorldID(&pos);
+        int nCOS = g_pEventGameServer->SpawnMonster(pdwWorld, 2, pCatch->m_dwRefObjID, pCatch->m_dwAI,
+                                                    place, 0, 0.0f, pPlayer, 0);
+        if (!nCOS)
+            return 0;
+        if (!pPlayer->SpawnCatchCOSForCatchQuest((DWORD)nCOS, pQuest->m_pCatchMonster->m_byArg))
+            return 0;
+        pData->m_byRemainTime = bySeconds;
+        pData->m_w0A = 10;
+        pPlayer->SaveQuestNow(pQuest->m_dwID);
+        pPlayer->UpdateQuestTimeLimit(pQuest->m_dwID, bySeconds / 60, bySeconds % 60, 0);
+        pQuest->CheckComplete(pPlayer, 0, 0, NULL, 0);
+    }
+    else
+    {
+        pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)pszMissed, 1, 0);
+        byResult = 2;
+    }
+    // The binary passes the BYTE in a DWORD slot whose upper bytes are stack values.
+    pPlayer->SendQuestCatchMobResult(pQuest->m_dwID, byResult);
+    return 1;
 }
 
 }  // namespace QuestScript
