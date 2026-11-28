@@ -5,6 +5,7 @@
 #include <map>
 
 #include "BSLib/BSDebug.h"
+#include "ServerCommon/GameReferenceData.h"   // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/SiegeFortressCommon.h"    // CSiegeFortressMgr (g_pSiegeFortressMgr)
 
@@ -130,13 +131,7 @@ inline CServerEvent_Middleman* GetSingleton_CServerEventMiddleman()
     return g_pServerEventMiddleman;
 }
 
-// sub_404CA0
-inline CGameReferenceData* GetSingleton_CGameReferenceData()
-{
-    if (!g_pGameReferenceData)
-        BSAssertFail();
-    return g_pGameReferenceData;
-}
+// GetSingleton_CGameReferenceData (sub_404CA0): ServerCommon\GameReferenceData.h.
 
 // sub_401D50 is GetSingleton_CShardDB of ServerCommon/ShardDB.h (the same code as
 // SR_ShardManager's 0x401c10); g_pShardDB is the database object 0x730120 (GS125).

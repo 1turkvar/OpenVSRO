@@ -1078,3 +1078,26 @@ DWORD CRTNavMeshDungeon::ResolveMove(int nArg1, int nArg2, NavPlace* pCur, NavPl
     }
     return 0x10000000;
 }
+
+CRTNavMesh* CNavObjMeshCache::Acquire(const std::string* pstrName)
+{
+    EntryMap::iterator it = m_mapMesh.find(*pstrName);
+    if (it == m_mapMesh.end())
+    {
+        // The entry is built on the stack (nRef 1, the iterator cleared; the original leaves
+        // pMesh to the load callback) and only inserted when the load succeeds.
+        Entry entry;
+        entry.nRef = 1;
+        entry.pMesh = NULL;
+        entry.itUnused = std::list<const std::string*>::iterator();
+        if (!(m_pOwner->*m_pfnLoad)(pstrName, &entry.pMesh))
+            return NULL;
+        m_mapMesh.insert(EntryMap::value_type(*pstrName, entry));
+        return entry.pMesh;
+    }
+    Entry& entry = it->second;
+    if (!entry.nRef)
+        m_listUnused.erase(entry.itUnused);
+    ++entry.nRef;
+    return entry.pMesh;
+}

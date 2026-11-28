@@ -9,6 +9,7 @@
 
 class CInstanceItem;
 #include "EngineCommon/EngineMath.h"             // Vector3
+#include "ServerCommon/RefDataDrop.h"           // ITEM_OPTION_BLOCK
 
 class CInstancePC;
 
@@ -21,28 +22,7 @@ class CGameReferenceData;
 // sub_4F97D0 TelPosZ / Y / X, sub_4F9920 LatestRegion, sub_4F9950 WorldID) are
 // CDBRecordT<CInstancePC>::SetColumn.
 
-// The magic option block of an item operation (0x78 bytes, a local of sub_4ED910): a mask of
-// the set fields (GS36: bit 0 the variance, 1 the magic parameters, 2 the plus, 3 the data),
-// then the values and the 12 magic parameters.
-struct ITEM_OPTION_BLOCK
-{
-    DWORD       dwFlags;            // +00
-    BYTE        byOptLevel;         // +04
-    __int64     nVariance;          // +08
-    DWORD       dwData;             // +10
-    BYTE        byMagParamNum;      // +14
-    __int64     anMagParam[12];     // +18
-};
-
-C_ASSERT(FIELD_OFFSET(ITEM_OPTION_BLOCK, nVariance) == 0x08);
-
-C_ASSERT(FIELD_OFFSET(ITEM_OPTION_BLOCK, dwData) == 0x10);
-
-C_ASSERT(FIELD_OFFSET(ITEM_OPTION_BLOCK, byMagParamNum) == 0x14);
-
-C_ASSERT(FIELD_OFFSET(ITEM_OPTION_BLOCK, anMagParam) == 0x18);
-
-C_ASSERT(sizeof(ITEM_OPTION_BLOCK) == 0x78);
+// ITEM_OPTION_BLOCK (the magic option block of an item operation): ServerCommon\RefDataDrop.h.
 
 // sub_4F8E90 (block in eax; sub_4ED910): every field 0 (the mask is set field by field and
 // cleared at the end).

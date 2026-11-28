@@ -158,7 +158,7 @@ RefObjCommonRow* CReferenceData::PickEventItem(int nKey, BYTE byKind)
 // The game server's item helper in this .obj range (chunk 97)
 
 #include "ServerCommon/InstanceRecords.h"
-#include "SR_GameServer/EventHandlers.h"    // ItemVariance_Init
+#include "ServerCommon/RefDataDrop.h"      // ItemVariance_Init
 
 // sub_6BEA80
 int CInstanceItem::InitVariance()

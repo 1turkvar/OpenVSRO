@@ -158,19 +158,6 @@ BOOL CSockListener::AttachToProactor(CServiceObjectSock* pProactor, HANDLE hHand
     return pProactor->AssociateHandle(hHandle, this);
 }
 
-BOOL CSockListener::PostOneAccept(IBSNet* pEngine)
-{
-    CSockStream* pSock = NetEngine_GetAcceptPool(pEngine)->Alloc();
-    if (!pSock)
-        return FALSE;
-    if (!pSock->PrepareAccept(NetEngine_GetListener(pEngine)->m_hSocket))
-    {
-        Sock_ReleaseToAcceptPool(pSock, g_pNetEngine);
-        return FALSE;
-    }
-    return TRUE;
-}
-
 int Listener_ForwardHandlerClosed(CSockListener* pListener, CBaseSocket* pSock, DWORD dwReason)
 {
     CSingleLockBS lock(&pListener->m_cs, TRUE);

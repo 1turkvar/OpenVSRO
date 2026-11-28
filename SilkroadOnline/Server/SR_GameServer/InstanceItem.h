@@ -189,14 +189,7 @@ inline WORD CInstanceObj::GetTypeID() const
     return m_pRefObj->GetTypeID();
 }
 
-// sub_42ECB0 (index in edi, item in esi): magic parameter nIndex (asserts nIndex < 12 and
-// stores anyway); update group 5.
-inline void CInstanceItem::SetMagParam(unsigned int nIndex, __int64 nValue)
-{
-    if (nIndex >= 12)
-        BSAssertFail();
-    DBRecord_SetColumn(this, CInstanceItem::s_TableInfo, this->MagParam[nIndex], nValue, 5);
-}
+// CInstanceItem::SetMagParam (sub_42ECB0): ServerCommon\InstanceRecords.h.
 
 // sub_42F770 (record in esi): a new record of the record's table with the columns copied
 // (slot 8); NULL when the table description has no table.

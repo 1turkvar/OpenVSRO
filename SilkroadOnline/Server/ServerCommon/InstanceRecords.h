@@ -1150,6 +1150,15 @@ C_ASSERT(FIELD_OFFSET(CInstanceItem, m_mapBindingOptions) == 0xC8);
 C_ASSERT(FIELD_OFFSET(CInstanceItem, m_pRentItemInfo) == 0xD4);
 C_ASSERT(sizeof(CInstanceItem) == 0xD8);
 
+// sub_42ECB0 (index in edi, item in esi): magic parameter nIndex (asserts nIndex < 12 and
+// stores anyway); update group 5.
+inline void CInstanceItem::SetMagParam(unsigned int nIndex, __int64 nValue)
+{
+    if (nIndex >= 12)
+        BSAssertFail();
+    DBRecord_SetColumn(this, CInstanceItem::s_TableInfo, this->MagParam[nIndex], nValue, 5);
+}
+
 // _TIMEDJOB
 struct InstanceTimedJobData
 {

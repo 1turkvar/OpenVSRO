@@ -311,3 +311,25 @@ CRTNavCellTri* SNavBuildRecord3C::GetOtherCell(CRTNavCellTri* pCell) const
         return apCell[1];
     return apCell[0];
 }
+
+// In the binary linked in the RTNavCellTri.cpp range (0x9C0050).
+SNavBuildRecord3C::SNavBuildRecord3C()
+{
+    m_Line.bNormal = false;
+    dw14 = 0;
+    apVertex[0] = NULL;
+    apVertex[1] = NULL;
+    apCell[0] = NULL;
+    apCell[1] = NULL;
+    byUsed = 0;
+}
+
+// In the binary linked in the RTNavCellTri.cpp range (0x9C0110).
+Vector3* SNavBuildRecord3C::GetVertex(int nIndex) const
+{
+    if (!nIndex)
+        return apVertex[0];
+    if (nIndex == 1)
+        return apVertex[1];
+    return NULL;
+}

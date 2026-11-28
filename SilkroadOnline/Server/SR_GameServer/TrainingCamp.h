@@ -140,15 +140,8 @@ public:
 public:
     // Former free functions (R4b, CTrainingCamp placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own. The static ones
-    // take no CTrainingCamp.
-    // CTrainingCamp::DBLoadMember (0x45e630): the member record of dwCharID in dwCampID, NULL for 0 or
-    // a failed query.
-    static CInstanceTrainingCampMember* DBLoadMember(DWORD dwCharID, DWORD dwCampID); // 0x45E630
-    // CTrainingCamp::DBLoadMemberBuffs (0x45e780): the buff records of a member by slot; TRUE when
-    // there is at least one.
-    static BOOL DBLoadMemberBuffs(DWORD dwCampID, CDBRecordList* pList, DWORD dwCharID); // 0x45E780
-    // CTrainingCamp::DBLoadCamp (0x45ebf0)
-    static CInstanceTrainingCamp* DBLoadCamp(DWORD dwCampID); // 0x45EBF0
+    // take no CTrainingCamp. DBLoadMember / DBLoadMemberBuffs / DBLoadCamp are static members
+    // of CTrainingCampCommon (ServerCommon\TrainingCampCommon.h).
     // sub_5DD8F0 (__stdcall player; sub_5DD8B0, sub_5DDAF0): every honor buff skill of
     // g_astrTrainingCampHonorBuffSkill ends on the player (CGCharSkillBlock::EndBuff);
     // "[CancelHonorBuffSkill] pOfferingSkill is NULL!! (%s)" for a named skill that is not found.

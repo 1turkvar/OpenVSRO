@@ -1261,3 +1261,33 @@ BOOL CRegionManagerBody::Slot28(const NavPlace* pPlace, NavPlace* pOut, SNavCall
     pOut->pos = *Vector3::TransformCoord(&vWorld, &pOut->pos, &pInst->m_matWorld);
     return TRUE;
 }
+
+int CNavObjMeshCache::Release(const std::string* pstrName)
+{
+    EntryMap::iterator it = m_mapMesh.find(*pstrName);
+    Entry& entry = it->second;
+    if (m_nMaxUnused)
+    {
+        if (entry.nRef == 1)
+        {
+            // The list keeps the address of the key in the map.
+            entry.itUnused = m_listUnused.insert(m_listUnused.end(), &it->first);
+            while (m_listUnused.size() >= m_nMaxUnused)
+            {
+                std::list<const std::string*>::iterator itOldest = m_listUnused.begin();
+                EntryMap::iterator itMesh = m_mapMesh.find(**itOldest);
+                (m_pOwner->*m_pfnUnload)(itMesh->second.pMesh);
+                m_mapMesh.erase(itMesh);
+                m_listUnused.erase(itOldest);
+            }
+        }
+        return --entry.nRef;
+    }
+    if (entry.nRef == 1)
+    {
+        (m_pOwner->*m_pfnUnload)(entry.pMesh);
+        m_mapMesh.erase(it);
+        return 0;
+    }
+    return --entry.nRef;
+}

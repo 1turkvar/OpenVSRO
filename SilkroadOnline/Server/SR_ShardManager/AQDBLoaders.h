@@ -4,6 +4,7 @@
 #include <string>
 
 #include "BSLib/DB/Database.h"
+#include "ServerCommon/TrainingCampCommon.h"   // SHARD_TABLE_TRAINING_CAMP*
 #include "SR_ShardManager/SocialExtern.h"
 
 // Shard DB readers of the character data queries (AQ_CharDataSelector). The loaders fill
@@ -13,7 +14,7 @@
 // is freed.
 
 // Registered tables of the shard DB used here (index in the table list; the training camp
-// tables SHARD_TABLE_TRAINING_CAMP* are those of SocialExtern.h).
+// tables SHARD_TABLE_TRAINING_CAMP* are those of ServerCommon\TrainingCampCommon.h).
 enum
 {
     SHARD_TABLE_INVENTORY           = 2,

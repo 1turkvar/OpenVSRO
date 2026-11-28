@@ -82,14 +82,6 @@ RefObjCommon::RefObjCommon()
     }
 }
 
-// GS sub_6B2BE0: Link and the ID 0, the teleport flags emptied, then the members.
-RefObjCommon::~RefObjCommon()
-{
-    Link = 0;
-    ID = 0;
-    TeleportFlags.clear();
-}
-
 int RefObjCommon::Read(CRefRow& row, int)
 {
     if (!row.Service())
@@ -866,47 +858,6 @@ CDBRecStream* CRefInstanceGenerator::FindRowInTableByID(unsigned int nSlot, int 
         }
     }
     return NULL;
-}
-
-int RefObjCommon::ReadAndCreate(CReferenceData* pData, CDBRecord* pRecord)
-{
-    CDBRecStream* pStream = static_cast<CDBRecStream*>(pRecord);
-    CRefRow row(pStream);
-    if (!row.Service())
-        return 1;
-    int nID;
-    row >> nID;
-    if (!nID)
-        return 1;
-    row.Skip().Skip().Skip().Skip().Skip();
-    BYTE btCash, btBionic, btTID1, btTID2, btTID3, btTID4;
-    row >> btCash >> btBionic >> btTID1 >> btTID2 >> btTID3 >> btTID4;
-    WORD w = RefTypeID_Pack(btCash, btBionic, btTID1, btTID2, btTID3, btTID4);
-    BOOL bBionic = (w & 2) != 0;
-
-    RefObjCommon* pObj = NULL;
-    if ((bBionic && (w & 0x1C) == 4) || RefTypeID_Is(w, 1, 1, 2, 5) || RefTypeID_Is(w, 1, 1, 2, 4))
-        pObj = new RefObjChar;
-    else if (RefObj_TypeIdIsClass0C(w))
-        pObj = new RefObjItem;
-    else if (bBionic || (!RefTypeID_Is(w, 0, 4, 1) && !RefTypeID_Is(w, 0, 4, 2)))
-        BSAssertFail();
-    else
-        pObj = new RefObjStruct;
-
-    pStream->m_nFieldCount = 0;
-    pStream->m_nReadPos = 0;
-    if (!pObj)
-        return 1;
-    int nObjID = pObj->Read(row, 0);
-    if ((unsigned int)nObjID == 0)
-    {
-        delete pObj;
-        return 0;
-    }
-    // BUG(SM-040): an ID that is already in the map is not inserted and the object leaks.
-    pData->m_hashRefObj.insert(std::make_pair(nObjID, pObj));
-    return 1;
 }
 
 int CRefInstanceGenerator::BuildRefObjCommon(RefTableEntry* pTable, unsigned int)

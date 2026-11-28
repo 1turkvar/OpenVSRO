@@ -2,6 +2,7 @@
 #
 #   nmake            build all libraries (the base build and the module builds)
 #   nmake servers    build all server exes (gateway download machine farm agent global shard)
+#   nmake gameserver build SR_GameServer.exe (not in "servers" yet, see the SR_GameServer block)
 #   nmake clean
 
 # The inference rules are batch rules (::) and /MP compiles each batch on all cores.
@@ -311,7 +312,7 @@ AGENT_APP_DEFS = /DAGENT_XTRAP_DETECTION_OFF
 
 # JMX_Library\GFXFileManager\AutoFileManager.cpp is one source for two builds (see its header).
 # The launcher (SilkroadOnline\Client\Launcher, no target here yet) compiles it with
-# LAUNCHER_DEFS; SR_GameServer (no target here yet) compiles it without the define.
+# LAUNCHER_DEFS; SR_GameServer (GS_OBJS) compiles it without the define.
 LAUNCHER_DEFS = /DAUTOFILEMANAGER_LAUNCHER
 
 # SR_ShardManager game worlds (SilkroadOnline\Server\SR_ShardManager): the climate, the game worlds
@@ -556,6 +557,647 @@ $(BIN)\SR_ShardManager.exe: $(BIN) $(SHARD_LIBS) $(OBJ)\SR_ShardManager $(OBJ)\S
                             $(SHARD_EXE_OBJS) $(OBJ)\SR_ShardManager\WinMain.obj
 	link /nologo /DEBUG /SUBSYSTEM:WINDOWS /INCLUDE:?NTService_HandleCommandLine@@YAHXZ \
 	    /out:$@ $(OBJ)\SR_ShardManager\WinMain.obj $(SHARD_EXE_OBJS) $(SHARD_LIBS) $(SHARD_SYSLIBS)
+
+# SR_GameServer (SilkroadOnline\Server\SR_GameServer, the August 2011 game server), built by
+# "nmake gameserver" (not part of "servers" yet: the rewrite has no WinMain for it yet - the
+# original's _WinMain@16 has no address-map row - and the Lua 5.1 objects are pending, see the
+# TODO below). Every source - the shared libraries, ServerCommon, the game server and its quest
+# scripts - is compiled directly into the exe with GS_DEFS (no .lib; work\plan\README.md
+# decision 4), into build\obj\gs\<source folder>. GS_OBJS is the link order of the original
+# (the address order of the objs, work\LINKGAP_engine_objs.txt section A; the Quest\ objects in
+# their work\plan\files.tsv address order). The framework is the August 2011 one of
+# SR_ShardManager (SHARD_DEFS) plus SR_GAMESERVER. The compiler and linker command lines go
+# through inline response files: the object list is longer than a cmd.exe command line.
+GS_DEFS = /DJMX_FRAMEWORK_2011 /DJMX_FRAMEWORK_2011_01 /DJMX_FRAMEWORK_2011_08 /DSR_GAMESERVER \
+          /DSERVER_MODULE_NAME=\"SR_GameServer\" \
+          /DSERVER_CONFIG_MODULE_NAME=\"SR_GameServer\"
+GS_APP_INC = /ISilkroadOnline\Server
+GS_OBJ = $(OBJ)\gs
+GS_OBJS = $(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameServer.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\MainProcess.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\ShardInfo.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AgentMsg.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncJobMgr.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\PCClientConfig.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\PoolObject.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\CmdDispatcher.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\CmdSrcNet.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\OpcodeFilterMap.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Formulae.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Game.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameTime.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GMsgFilterRule.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\BuyBackItem.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\InstanceItem.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Silkmall.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjRelationMgr.obj \
+	$(GS_OBJ)\JMX_Library\NavMesh_new\RegionID.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\WhisperManager.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Lobby.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\Util\DateTimeUtil.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_LogWriter.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_CharDataLoader.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_ItemXChanger.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\InstanceCOS.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\PCData.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_BindOptionWithItem.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_CollectionBook.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_WhisperBlockingJob.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_MutatedItem.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_GDBSelector.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_ItemQuotation.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_OpenMarket.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_QuestDataManager.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_Siege.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_SkillManager.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_Storage.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_TimedJob.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_TimedJobForPet.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AsyncQuery_Trijob.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Transaction.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\OverlappedJobMgr.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\FleaMarket.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\PartyInfo.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\FMarketManager.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\OpenMarketAgent.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\OpenMarketMgr.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\TradeMgr.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameWorldContextEX.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObj.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\GameWorldCommon.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjIDAllocator.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjMoverByCmd.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjMoverByDest.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjIDAllocator_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GSkillObject.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GItem.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GItemCOSSummoner.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GItemMonsterCapsule.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GItemEquip.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\PotionRecovery.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GItemExpendable.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GItemStorage.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GCharAbnormalStatusMgr.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjChar.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GCharAutoCommandActor.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjChar_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GParamKeeper.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\ParamKeeper.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GStorage.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GStorageOP.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GPCInventoryOP.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GNPCInventoryOP.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GCOSInventoryOP.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GAvatarInventoryOP.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GChestOP.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GGuildChestOP.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GMagicCubeStorageOP.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjMob.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjNPC.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjNPCNPC.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjSiegeObject.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjSiegeStruct.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjCOS.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjCOS_Pet.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjCOS_Mercenary.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjPC.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjPCTokenMap.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjPC_COSManager.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Enchant.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Enchant_EnchantAvatarItem.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Enchant_SocketMaker.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Bless_AvatarItemWithNPC.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Enchant_Reinforce.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Enchant_SocketStoneInserter.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\MakeStuff.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\MakeStuff_ResolveEquip.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Object\GObjPC_MsgHandler.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Object\GObjPC_MsgHandler_SpecialCommand.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\EDA_ShowMsg.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\ED_Job.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjPC_StorageManipulator.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\UserMsgDumpMgr.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjPC_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjStruct.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\WorldLayerObjContainer.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\MsgBlockTerrain.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Region.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\RgnTerrain.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\WorldMap.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AITimeManager.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AITactics.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AITactics_ExtRoutine.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AIFactoryObj.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AIMsg.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AISquadManager.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameAI.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Positioner.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\RefBlock.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AINavDataManager.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AIState.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AIState_BATTLE.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AIState_PICKITEM.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AISTATE_CUSTOM_SPAWN_SUMMON_SHYTAN.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AIStateManager.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AISquad.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AIHive.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AINest.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AISkill.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\DisplayWindow.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjEventHandler.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GObjPC_QuestManager.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\QuestGameServer.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\QuestManager.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameServer_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\skill\SkillGlobal.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\ZoeZoeRnd.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\sTargetHitResult.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\AssociationReputationMgr.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\CallUserMgr.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Party.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Guild.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\GuildCommon.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GuildMgrCommon.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Messenger.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\MessengerMgr.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\TrainingCamp.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\TrainingCampCommon.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Vote.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameWorld.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\EventArg.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameWorld_Siege.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\BoxOffice.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\DataDrivenWorldContextController.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\DataDrivenWCC_NormalizeA.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\BattleArenaContextController.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\FlagWorldContextController.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\InstanceWorldContextController.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\SiegeWorldContextController.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\PublicInstance.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\DataDrivenGameWorld.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameWorld_Normalize_A.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\TrijobMgr.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\EventDaemon_Action.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\EventDaemonMgr.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GEventDaemon.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GPackageItem.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\ShopAppFactory.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\ServiceCondition.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\SiegeFortressCommon.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\SiegeFortress.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\SiegeFortressMgr.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\EventHandlers.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\TriggeredActor.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\RocTopManager.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\CoolTime.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\TJ_PenaltyKeeper.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\TJ_PremiumKeeper.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\TJ_CoolTimeKeeper.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\UsedItemLimit.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\BuffCharacterStatus.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\TJ_CompositeItemKeeper.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\TJ_CharParamKeeper.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\TJ_SkillKeeperForPet.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\TJ_CompositeItemKeeperForPet.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\BattleArenaInfo.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\BattleArenaInfoOccupy.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\BattleArenaInfoPoint.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\BattleArenaInfoFlag.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\SocketOptionOP.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\ServerEvent_Middleman.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameSJ_TempleOfSelkisAndNeithGate.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameSJ_TempleOfAnubisAndIsisGate.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameSJ_TempleOfHaroerisGate.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameTriggerCommon.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameTriggerEvent.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameTriggerCondition.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameTriggerAction.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameTriggerCondition_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\GameTriggerEvent_WORLD_ENTRANCE.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\CollectionBook.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\CgiCallForMuiltiFarmMgr.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\ReferenceData.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\RefDataDrop.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\RefDataGacha.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\RefDataQuest.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\RefDataObj.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\RefDataShop.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\RefInstanceGenerator.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\RefDataTeleport.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\RefItemDrop.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\ShardDB.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\InstanceRecords.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\TableKeeper.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\GMLevelManager.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\RefRecords.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\RefDataMisc.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\ShopApp.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QuestBase.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_WINTER_EVENT_2009.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_ALL_BASIC_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_ALL_BASIC_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_ALL_BASIC_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_ALL_BASIC_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_ALL_BASIC_5.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_ALL_BASIC_6.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_ALL_BASIC_7.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_ALL_BASIC_8.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_ALL_BASIC_9.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_ALL_BASIC_10.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_ALL_BASIC_12.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QTUTORIAL2_CH_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QTUTORIAL2_CH_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QTUTORIAL2_CH_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QTUTORIAL2_CH_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QTUTORIAL2_CH_5.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QTUTORIAL2_CH_7.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QTUTORIAL2_EU_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QTUTORIAL2_EU_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QTUTORIAL2_EU_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QTUTORIAL2_EU_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QTUTORIAL2_EU_5.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QTUTORIAL2_EU_7_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QTUTORIAL2_EU_6.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEVENT_GUIDE.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QSP_ALL_POTION_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QSP_ALL_POTION_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QSP_ALL_POTION_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_POTION_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_POTION_5.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_POTION_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_EUROPE_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_SHAMAN_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_LOTTERY_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_LOTTERY_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_BIGMAN_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_PRIEST_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_SHAMAN_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_WC_SOLDIER_EA2_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_WC_ACCESSORY_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_WC_WAREHOUSE_W_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_WC_POTION_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_WC_SMITH_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_WC_WAREHOUSE_W_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_WC_POTION_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_WC_ARMOR_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_WC_PRIEST1_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_WC_PRIEST3_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_WC_SOLDIER_SO_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_FLYSHIP1_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_FLYSHIP1_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_FLYSHIP2_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_OLDWOMAN_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_OLDWOMAN_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_OLDWOMAN_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_OLDWOMAN_5.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_OLDWOMAN_7.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_SLAVE1_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_SLAVE2_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_KT_ACCESSORY_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_KT_SMITH_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_CONS_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_CONS_3_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_CONS_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_CONS_6.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_CONS_7.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_5.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_8.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_9.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_11.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_11_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_12.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_14.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_14_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_15.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_17.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_17_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_EASTEU_21.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_ADVENTURER_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_FERRY2_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_GENERAL_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_IVY_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_IVY_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_WITCH_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_WITCH_1_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CA_GORIA_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CA_GORIA_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CA_THIEF_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CA_THIEF_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CA_THIEF_5.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CA_TREASURE_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CA_TREASURE_5.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CA_WAREHOUSE_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CA_WAREHOUSE_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CA_WAREHOUSE_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CA_WAREHOUSE_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_CONS_11.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TRADE_CH_SPECIAL2_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TRADE_WC_SPECIAL2_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TRADE_TK_SPECIAL_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TRADE_RM_SPECIAL_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TRADE_AM_SPECIAL_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QSP_CH_EXINVENTORY_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QSP_WC_EXINVENTORY_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QSP_KT_EXINVENTORY_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QSP_RM_EXINVENTORY_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QSP_EU_EXINVENTORY_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QSP_CA_EXINVENTORY_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TQ_FINDTHIEF_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TQ_FINDTHIEF_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TQ_GENERALORDER_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TQ_ORNAMENT_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TQ_STONEBOARD_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TQ_STONEBOARD_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TQ_BAEKRYOUNG_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TQ_BAEKRYOUNG_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TQ_BAEKRYOUNG_5.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TQ_BAEKRYOUNG_6.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TQ_BAEKRYOUNG_10.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_TQ_BAEKRYOUNG_16.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_HWAN_1_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_HWAN_1_3_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_HWAN_1_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_HWAN_1_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_HWAN_1_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_HWAN_1_3_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_HWAN_1_4.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_HWAN_2_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_HWAN_2_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_CH_HWAN_2_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_HWAN_2_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_HWAN_2_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_HWAN_2_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_EU_HWAN_2_5.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_MEETROC_6.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_MEETROC_ECT_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_MEETROC_ECT_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_MEETROC_ECT_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_ARCHEMY_1.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_ARCHEMY_2.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_ARCHEMY_3.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QNO_RM_ARCHEMY_8.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_CHINS_COURAGE_BOX.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_CHINS_TRIAL_BOX.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\QEV_CHINS_HERO_BOX.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\BasicQuest.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\NormalEvent.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\SummonScrollEvent.obj \
+	$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\MissionBase.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\ServerApp.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\CertArch.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\LogQueue.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\ServerFramework.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\ServerFrameWindow.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\ServerBody.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\ModuleVersion.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\ServerProcessMain.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\ServerProcess.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\MonitorGraph.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\OverlapJob.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\DB\DBQuery.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\ServerConfig.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\GdiUtil.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\WindowBase.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\Win32Control.obj \
+	$(GS_OBJ)\Common\Framework\MassiveMsg.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\CertData.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\FileTransMgr.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\CrashDump.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\Win32SizeRuler.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\ServerArchitectureView.obj \
+	$(GS_OBJ)\JMX_ServerFramework\ServerFramework\ServerMoniterView.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\BSDebug.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\Util\StringUtil.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\BaseSocket.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\SockStream.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\SockListener.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\FileTransfer.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\SockDatagram.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\SessionTable.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\NetEngine.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\NetEngineGlobals.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\KeepAlive.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\SockPool.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\NetEngineLog.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\MsgPool.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\Msg.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\DB\Database.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\Util\TimeSpan.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\Util\FStream.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\thread\SynchObject.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\thread\ScriptState.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\NewSchedule\ScheduleExecutor.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\security\MD5.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\security\BlowFish.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\security\Security.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\security\SecurityConstants.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\security\KeyExchange.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\SockSystem.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\file\IFile.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\file\FileMem.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\file\FileLegacy.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\file\FileMM.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\file\FileSystem.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\Session.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\Util\Registry.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\thread\Task.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\thread\System.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\thread\ServiceObject.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\Proactor.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\Maintainer.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\thread\threadmanager.obj \
+	$(GS_OBJ)\JMX_Library\BSNet\PeerProcess.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\thread\SimpleThread.obj \
+	$(GS_OBJ)\JMX_Library\BSLib\Util\StringCheck.obj \
+	$(GS_OBJ)\JMX_Library\NavMesh_new\IRegionManager.obj \
+	$(GS_OBJ)\JMX_Library\NavMesh_new\RegionManagerBody.obj \
+	$(GS_OBJ)\JMX_Library\NavMesh_new\RTNavMeshDungeon.obj \
+	$(GS_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
+	$(GS_OBJ)\JMX_Library\GFXFileManager\JArchiveFm.obj \
+	$(GS_OBJ)\JMX_Library\NavMesh_new\RTNavMeshTerrain.obj \
+	$(GS_OBJ)\JMX_Library\NavMesh_new\RTNavEdgeGlobal.obj \
+	$(GS_OBJ)\JMX_Library\NavMesh_new\MapLoader.obj \
+	$(GS_OBJ)\JMX_Library\GFXFileManager\AutoFileManager.obj \
+	$(GS_OBJ)\JMX_Library\NavMesh_new\RTNavMeshObj.obj \
+	$(GS_OBJ)\JMX_Library\NavMesh_new\RTNavCellTri.obj \
+	$(GS_OBJ)\JMX_Library\EngineCommon\EngineMath.obj \
+	$(GS_OBJ)\JMX_Library\NavMesh_new\RTNavMesh.obj \
+	$(GS_OBJ)\JMX_Library\NavMesh_new\RTNavEdge.obj
+
+# TODO (Lua source decision pending with the user): the Lua 5.1 objects of the original
+# (work\plan\files.tsv 0x9C1500 .. 0x9DC3BA, after RTNavEdge.obj, the last objs before the CRT),
+# in link order. ThirdParty\lua-5.1 is not in the repository; once the source is decided, set
+# GS_LUA_OBJS to this list and enable the inference rule below.
+#GS_LUA_OBJS = $(GS_OBJ)\ThirdParty\lua-5.1\src\lauxlib.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\lbaselib.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\lstrlib.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\ltablib.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\ldebug.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\ldblib.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\liolib.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\loslib.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\loadlib.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\ltable.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\llex.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\lmem.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\ldo.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\lparser.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\lundump.obj \
+#	$(GS_OBJ)\ThirdParty\lua-5.1\src\lcode.obj
+#
+#{ThirdParty\lua-5.1\src}.c{$(GS_OBJ)\ThirdParty\lua-5.1\src}.obj::
+#	cl @<<
+#$(CFLAGS) $(GS_DEFS) /Fo$(GS_OBJ)\ThirdParty\lua-5.1\src\ /Fd$(GS_OBJ)\ThirdParty\lua-5.1\src\ $<
+#<<
+GS_LUA_OBJS =
+
+GS_EXE_OBJS = $(GS_OBJS) $(GS_LUA_OBJS)
+# Assumed like SR_ShardManager (ODBC, WinSock, the CGI calls of CCgiCallForMuiltiFarmMgr through
+# WinINet); not yet checked against the import table of the original. GFXFileManager.dll is
+# loaded at run time (CAutoFileManager::LoadDll).
+GS_SYSLIBS = $(SHARD_SYSLIBS)
+
+$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer \
+$(GS_OBJ)\SilkroadOnline\Server\ServerCommon \
+$(GS_OBJ)\JMX_Library\NavMesh_new \
+$(GS_OBJ)\JMX_Library\BSLib\Util \
+$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Object \
+$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\skill \
+$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest \
+$(GS_OBJ)\JMX_ServerFramework\ServerFramework \
+$(GS_OBJ)\JMX_Library\BSLib\DB \
+$(GS_OBJ)\Common\Framework \
+$(GS_OBJ)\JMX_Library\BSLib \
+$(GS_OBJ)\JMX_Library\BSNet \
+$(GS_OBJ)\JMX_Library\BSLib\thread \
+$(GS_OBJ)\JMX_Library\BSLib\NewSchedule \
+$(GS_OBJ)\JMX_Library\BSNet\security \
+$(GS_OBJ)\JMX_Library\BSLib\file \
+$(GS_OBJ)\JMX_Library\EngineCommon \
+$(GS_OBJ)\JMX_Library\GFXFileManager:
+	@if not exist $@ mkdir $@
+
+{SilkroadOnline\Server\SR_GameServer}.cpp{$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\ /Fd$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\ $<
+<<
+
+{SilkroadOnline\Server\ServerCommon}.cpp{$(GS_OBJ)\SilkroadOnline\Server\ServerCommon}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\ /Fd$(GS_OBJ)\SilkroadOnline\Server\ServerCommon\ $<
+<<
+
+{JMX_Library\NavMesh_new}.cpp{$(GS_OBJ)\JMX_Library\NavMesh_new}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\JMX_Library\NavMesh_new\ /Fd$(GS_OBJ)\JMX_Library\NavMesh_new\ $<
+<<
+
+{JMX_Library\BSLib\Util}.cpp{$(GS_OBJ)\JMX_Library\BSLib\Util}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\JMX_Library\BSLib\Util\ /Fd$(GS_OBJ)\JMX_Library\BSLib\Util\ $<
+<<
+
+{SilkroadOnline\Server\SR_GameServer\Object}.cpp{$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Object}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Object\ /Fd$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Object\ $<
+<<
+
+{SilkroadOnline\Server\SR_GameServer\skill}.cpp{$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\skill}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\skill\ /Fd$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\skill\ $<
+<<
+
+{SilkroadOnline\Server\SR_GameServer\Quest}.cpp{$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\ /Fd$(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest\ $<
+<<
+
+{JMX_ServerFramework\ServerFramework}.cpp{$(GS_OBJ)\JMX_ServerFramework\ServerFramework}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\JMX_ServerFramework\ServerFramework\ /Fd$(GS_OBJ)\JMX_ServerFramework\ServerFramework\ $<
+<<
+
+{JMX_Library\BSLib\DB}.cpp{$(GS_OBJ)\JMX_Library\BSLib\DB}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\JMX_Library\BSLib\DB\ /Fd$(GS_OBJ)\JMX_Library\BSLib\DB\ $<
+<<
+
+{Common\Framework}.cpp{$(GS_OBJ)\Common\Framework}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\Common\Framework\ /Fd$(GS_OBJ)\Common\Framework\ $<
+<<
+
+{JMX_Library\BSLib}.cpp{$(GS_OBJ)\JMX_Library\BSLib}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\JMX_Library\BSLib\ /Fd$(GS_OBJ)\JMX_Library\BSLib\ $<
+<<
+
+{JMX_Library\BSNet}.cpp{$(GS_OBJ)\JMX_Library\BSNet}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\JMX_Library\BSNet\ /Fd$(GS_OBJ)\JMX_Library\BSNet\ $<
+<<
+
+{JMX_Library\BSLib\thread}.cpp{$(GS_OBJ)\JMX_Library\BSLib\thread}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\JMX_Library\BSLib\thread\ /Fd$(GS_OBJ)\JMX_Library\BSLib\thread\ $<
+<<
+
+{JMX_Library\BSLib\NewSchedule}.cpp{$(GS_OBJ)\JMX_Library\BSLib\NewSchedule}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\JMX_Library\BSLib\NewSchedule\ /Fd$(GS_OBJ)\JMX_Library\BSLib\NewSchedule\ $<
+<<
+
+{JMX_Library\BSNet\security}.cpp{$(GS_OBJ)\JMX_Library\BSNet\security}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\JMX_Library\BSNet\security\ /Fd$(GS_OBJ)\JMX_Library\BSNet\security\ $<
+<<
+
+{JMX_Library\BSLib\file}.cpp{$(GS_OBJ)\JMX_Library\BSLib\file}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\JMX_Library\BSLib\file\ /Fd$(GS_OBJ)\JMX_Library\BSLib\file\ $<
+<<
+
+{JMX_Library\EngineCommon}.cpp{$(GS_OBJ)\JMX_Library\EngineCommon}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\JMX_Library\EngineCommon\ /Fd$(GS_OBJ)\JMX_Library\EngineCommon\ $<
+<<
+
+{JMX_Library\GFXFileManager}.cpp{$(GS_OBJ)\JMX_Library\GFXFileManager}.obj::
+	cl @<<
+$(CFLAGS) $(GS_DEFS) $(GS_APP_INC) /Fo$(GS_OBJ)\JMX_Library\GFXFileManager\ /Fd$(GS_OBJ)\JMX_Library\GFXFileManager\ $<
+<<
+
+gameserver: $(BIN)\SR_GameServer.exe
+
+# GUI exe like the original. No NTService /INCLUDE: the game server imports no service API
+# (NTService.cpp is not linked, work\LINKGAP_engine_objs.txt section C).
+$(BIN)\SR_GameServer.exe: $(BIN) $(GS_OBJ)\SilkroadOnline\Server\SR_GameServer \
+                          $(GS_OBJ)\SilkroadOnline\Server\ServerCommon \
+                          $(GS_OBJ)\JMX_Library\NavMesh_new \
+                          $(GS_OBJ)\JMX_Library\BSLib\Util \
+                          $(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Object \
+                          $(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\skill \
+                          $(GS_OBJ)\SilkroadOnline\Server\SR_GameServer\Quest \
+                          $(GS_OBJ)\JMX_ServerFramework\ServerFramework \
+                          $(GS_OBJ)\JMX_Library\BSLib\DB \
+                          $(GS_OBJ)\Common\Framework \
+                          $(GS_OBJ)\JMX_Library\BSLib \
+                          $(GS_OBJ)\JMX_Library\BSNet \
+                          $(GS_OBJ)\JMX_Library\BSLib\thread \
+                          $(GS_OBJ)\JMX_Library\BSLib\NewSchedule \
+                          $(GS_OBJ)\JMX_Library\BSNet\security \
+                          $(GS_OBJ)\JMX_Library\BSLib\file \
+                          $(GS_OBJ)\JMX_Library\EngineCommon \
+                          $(GS_OBJ)\JMX_Library\GFXFileManager \
+                          $(GS_EXE_OBJS)
+	link @<<
+/nologo /DEBUG /SUBSYSTEM:WINDOWS /out:$@ $(GS_EXE_OBJS) $(GS_SYSLIBS)
+<<
 
 {JMX_CommonServers\GlobalManager}.cpp{$(OBJ)\GlobalManager}.obj::
 	cl $(CFLAGS) $(GLOBAL_DEFS) /Fo$(OBJ)\GlobalManager\ /Fd$(OBJ)\GlobalManager\ $<

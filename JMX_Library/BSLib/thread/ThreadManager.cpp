@@ -5,6 +5,7 @@
 #include <process.h>
 
 #include "BSNet/NetEngineLog.h"
+#include "BSLib/BSDebug.h"
 
 #if defined(JMX_FRAMEWORK_2007_CLIENT) && !defined(JMX_FRAMEWORK_2007)
 #error JMX_FRAMEWORK_2007_CLIENT needs JMX_FRAMEWORK_2007 (the launcher's framework)
@@ -324,4 +325,27 @@ BOOL CThreadManager::ResumeThreads(CTask* pOwner)
 BOOL CThreadManager::StopThreads(CTask* pOwner)
 {
     return ForEachThread(pOwner, &CThreadManager::StopOne);
+}
+
+// Entered from the thunk with (this, argument) on the stack. The original jumps straight into
+// Run, so the thread's return value is whatever Run left in eax; Run returns nothing here and
+// the value is 0.
+unsigned __stdcall CSimpleThread::ThunkProc(CSimpleThread* pThis, void* pArg)
+{
+    pThis->Run(pArg);
+    return 0;
+}
+
+// Waits for the thread and closes the handle. After an assert dialog (or when the engine was
+// told to shut down fast) the wait is limited to 100 ms.
+BOOL CSimpleThread::Close()
+{
+    if (!m_hThread)
+        return FALSE;
+
+    WaitForSingleObject(m_hThread, g_bBSDebugAsserted ? 100 : INFINITE);
+    CloseHandle(m_hThread);
+    m_hThread = NULL;
+    m_bSuspended = TRUE;
+    return TRUE;
 }

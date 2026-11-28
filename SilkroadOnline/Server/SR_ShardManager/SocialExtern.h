@@ -30,7 +30,5 @@ enum
 {
     SHARD_TABLE_FRIEND  = 0x14,
     SHARD_TABLE_MEMO    = 0x15,
-    SHARD_TABLE_TRAINING_CAMP           = 0x16,
-    SHARD_TABLE_TRAINING_CAMP_MEMBER    = 0x17,
-    SHARD_TABLE_TRAINING_CAMP_BUFF      = 0x19,
+    // 0x16 / 0x17 / 0x19: the training camp slots (ServerCommon\TrainingCampCommon.h).
 };

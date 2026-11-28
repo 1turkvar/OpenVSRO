@@ -16,6 +16,8 @@
 #include "BSNet/security/Security.h"
 #ifdef JMX_FRAMEWORK_2011
 #include "BSLib/Util/Registry.h"
+#include "BSNet/NetEngine.h"
+#include "BSNet/SockStream.h"
 #endif
 
 const GUID IID_IBSNet =
@@ -744,4 +746,17 @@ void CNetEngine::ReapExpiredSessions(DWORD dwTimeout)
 DWORD CNetEngine::CreateNewSession(CSockStream* pSock, DWORD dwTaskID)
 {
     return m_SessionTable.CreateNewSession(pSock, dwTaskID);
+}
+
+BOOL CSockListener::PostOneAccept(IBSNet* pEngine)
+{
+    CSockStream* pSock = NetEngine_GetAcceptPool(pEngine)->Alloc();
+    if (!pSock)
+        return FALSE;
+    if (!pSock->PrepareAccept(NetEngine_GetListener(pEngine)->m_hSocket))
+    {
+        Sock_ReleaseToAcceptPool(pSock, g_pNetEngine);
+        return FALSE;
+    }
+    return TRUE;
 }

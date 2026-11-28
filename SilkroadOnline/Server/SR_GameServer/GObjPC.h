@@ -21,7 +21,7 @@
 #include "SR_GameServer/TJ_CharParamKeeper.h"
 #include "SR_GameServer/WhisperManager.h"
 #include <string>
-#include "ServerCommon/CollectionBook.h"
+#include "SR_GameServer/CollectionBook.h"
 
 class AlchemyMeritOp;
 

@@ -5,7 +5,6 @@
 
 #include "BSNet/NetEngine.h"
 #include "ServerFramework/ServerDataExtern.h"
-#include "SR_GameServer/TrainingCamp.h"
 
 CTrainingCampManager* g_pTrainingCampManager = NULL;
 

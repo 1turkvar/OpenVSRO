@@ -1312,7 +1312,7 @@ struct RefMagicOptGroupByName
     DWORD            dwParam10;                  // +48
 
     // The game server's sub_72F410 (group in edi; _AddMagicOptions; defined in
-    // SR_GameServer\GameRefDataLookup.cpp): a level picked by dwProb (running total against
+    // ServerCommon\RefItemDrop.cpp): a level picked by dwProb (running total against
     // (rand2 << 15 | rand1) % 1000000), NULL when the total stays below the draw.
     RefMagicOptLevel* PickLevelByProb() const;
 
@@ -1428,16 +1428,16 @@ public:
     // unknown one); its MLevel goes to *pdwMLevel when given.
     mfunc_desc* FindMagicOption(WORD wID, DWORD* pdwMLevel);
     // The game server's sub_7243E0 (level in eax, this pushed; defined in
-    // SR_GameServer\GameRefDataLookup.cpp): GoldMin of the _RefDropGold row of the level, 0 without
+    // ServerCommon\RefItemDrop.cpp): GoldMin of the _RefDropGold row of the level, 0 without
     // one. The formulas use it as the value of a level.
     int GetDropGoldMin(DWORD dwLevel);
     // The game server's sub_727EF0 (name in eax, this in ecx, object pushed; defined in
-    // SR_GameServer\GameRefDataLookup.cpp): level 1 of the magic option of the code name applies to
+    // ServerCommon\RefItemDrop.cpp): level 1 of the magic option of the code name applies to
     // the object (RefMagicOptLevel::CountApplicableParams); FALSE for an unknown option or without a
     // level 1.
     BOOL IsApplicableByName(const std::string& strName, const RefObjCommonRow* pObj);
     // The game server's sub_724400 (__stdcall this; sub_726A70; defined in
-    // ServerCommon\CollectionBook.cpp): the option level of a drop from m_mapDropOptLevelSel by
+    // ServerCommon\RefItemDrop.cpp): the option level of a drop from m_mapDropOptLevelSel by
     // a (rand2 << 15 | rand1) % 1000000 draw (g_nRandLow / g_nRandHigh): the first row in key
     // order whose Prob is not below the draw gives Level (1 .. 8) - 1; 0 otherwise.
     int PickDropOptLevel();                                                 // 0x724400

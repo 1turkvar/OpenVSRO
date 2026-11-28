@@ -303,6 +303,19 @@ public:
     // 0 when they have passed or without a record.
     DWORD GetFirstWeekSecondsLeft();
 
+    // The DB loads of TrainingCampCommon.obj (free functions of the original, SR_ShardManager
+    // 0x45e630 / 0x45e780 / 0x45ebf0; the game server has its copies in its training camp
+    // range). Static members of the shared base, so that the CTrainingCamp::DBLoad* calls of
+    // both modules reach them.
+    // TrainingCamp_DBLoadMember (0x45e630): the member record of dwCharID in dwCampID, NULL for
+    // 0 or a failed query.
+    static CInstanceTrainingCampMember* DBLoadMember(DWORD dwCharID, DWORD dwCampID);
+    // TrainingCamp_DBLoadMemberBuffs (0x45e780): the buff records of a member by slot; TRUE when
+    // there is at least one.
+    static BOOL DBLoadMemberBuffs(DWORD dwCampID, CDBRecordList* pList, DWORD dwCharID);
+    // TrainingCamp_DBLoadCamp (0x45ebf0)
+    static CInstanceTrainingCamp* DBLoadCamp(DWORD dwCampID);
+
 public:
     CInstanceTrainingCamp*          m_pCamp;        // +04
     CInstanceTrainingCampMember*    m_pLeader;      // +08
@@ -359,4 +372,13 @@ C_ASSERT(sizeof(CTrainingCampMgrCommon) == 0x10);
 
 // ---------------------------------------------------------------------------------------------
 // DB loads
+
+// The instance table slots of the training camp records (CShardDB::GetTable /
+// GetInstanceTables; the same slots in both modules).
+enum
+{
+    SHARD_TABLE_TRAINING_CAMP           = 0x16,
+    SHARD_TABLE_TRAINING_CAMP_MEMBER    = 0x17,
+    SHARD_TABLE_TRAINING_CAMP_BUFF      = 0x19,
+};
 

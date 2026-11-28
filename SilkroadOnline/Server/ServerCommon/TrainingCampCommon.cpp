@@ -2,8 +2,9 @@
 
 #include <strsafe.h>
 
-#include "SR_ShardManager/SocialExtern.h"
-#include "SR_GameServer/TrainingCamp.h"
+#include "BSLib/BSDebug.h"
+#include "ServerCommon/ShardDB.h"           // g_pShardDB
+#include "ServerCommon/TableKeeper.h"       // CDBObjectList_DetachAndClear
 
 CChunkAllocatorST<TrainingCampMemberBuffData> TrainingCampMemberBuffData::s_Pool(
     NULL, 0, 500, "TrainingCampMemberBuffData");
@@ -256,7 +257,7 @@ BOOL CTrainingCampCommon::Load(CInstanceTrainingCamp* pCamp)
         CDBRecordList listBuffs;
         CInstanceTrainingCampMember* pMember = (CInstanceTrainingCampMember*)*it;
         if (pMember->MemberClass != TRAINING_CAMP_CLASS_MENTOR)
-            CTrainingCamp::DBLoadMemberBuffs(m_pCamp->ID, &listBuffs, pMember->CharID);
+            DBLoadMemberBuffs(m_pCamp->ID, &listBuffs, pMember->CharID);
         AddMember(1, pMember, NULL, &listBuffs);
         if (pMember->MemberClass == TRAINING_CAMP_CLASS_LEADER)
         {
@@ -407,7 +408,7 @@ void CTrainingCampMgrCommon::Clear()
 // ---------------------------------------------------------------------------------------------
 // DB loads
 
-CInstanceTrainingCampMember* CTrainingCamp::DBLoadMember(DWORD dwCharID, DWORD dwCampID)
+CInstanceTrainingCampMember* CTrainingCampCommon::DBLoadMember(DWORD dwCharID, DWORD dwCampID)
 {
     if (!dwCampID || !dwCharID)
         return NULL;
@@ -439,7 +440,7 @@ CInstanceTrainingCampMember* CTrainingCamp::DBLoadMember(DWORD dwCharID, DWORD d
     return (CInstanceTrainingCampMember*)listRows.front();
 }
 
-BOOL CTrainingCamp::DBLoadMemberBuffs(DWORD dwCampID, CDBRecordList* pList, DWORD dwCharID)
+BOOL CTrainingCampCommon::DBLoadMemberBuffs(DWORD dwCampID, CDBRecordList* pList, DWORD dwCharID)
 {
     if (!dwCampID || !dwCharID)
         return FALSE;
@@ -464,7 +465,7 @@ BOOL CTrainingCamp::DBLoadMemberBuffs(DWORD dwCampID, CDBRecordList* pList, DWOR
     return pList->size() != 0;
 }
 
-CInstanceTrainingCamp* CTrainingCamp::DBLoadCamp(DWORD dwCampID)
+CInstanceTrainingCamp* CTrainingCampCommon::DBLoadCamp(DWORD dwCampID)
 {
     CDBRecordList listRows;
     if (!g_pShardDB)

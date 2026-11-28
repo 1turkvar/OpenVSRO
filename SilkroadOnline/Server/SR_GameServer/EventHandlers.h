@@ -8,6 +8,8 @@
 #include <vector>
 #include <hash_map>
 
+#include "ServerCommon/RefDataDrop.h"     // the drop helpers, g_nRandLow / g_nRandHigh
+
 class CEventArg;
 
 class CEVENTHandler;                        // GObjMob.h
@@ -153,13 +155,6 @@ struct RefOptionalTeleport;
 
 struct ITEM_OPTION_BLOCK;
 
-// 0xC82580 / 0xC82584: the two rand() values of the last (rand2 << 15 | rand1) % 1000000 draw
-// (RefMagicOptGroupByName::PickLevelByProb; the same inlined draw in sub_724400, sub_724A00,
-// sub_724E30 and CGameTriggerAction_MONSTER_LOAD_MONSTER::vf03 writes them too).
-extern int g_nRandLow;      // 0xC82580
-
-extern int g_nRandHigh;     // 0xC82584
-
 // GameRefDataLookup.cpp: lookups of the game server's reference data (CGameReferenceData,
 // GS121) used by the expendable items, the quests and the siege. The containers are reached by
 // their offsets until the class is ported (as in GameRefData.cpp).
@@ -255,58 +250,5 @@ const BYTE* GameReferenceData_FindItemForge(CGameReferenceData* pRef, DWORD dwRe
 // are those of the found entry pointer or of the map (what the binary leaves there).
 DWORD GameReferenceData_IsSiegeBlessBuff(CGameReferenceData* pRef, DWORD dwRefBuffID);
 
-// _AddMagicOptions (0x7276A0, __stdcall; callers sub_725720 and sub_726A70): rolls the magic
-// options of pItem from the assign table of its reference item (g_aMagOptEachLevelTable of the
-// Country, key TID3 | TID4 << 16), or takes them from pBlock when its flag 2 is set. MagParamNum
-// is cleared first and set to the number added at the end. FALSE when the item gets no option
-// (rand() % 101 > 30 for an item that is not equipment of Rarity 2 and has no given parameters,
-// no assign entry, a given value out of range), TRUE otherwise.
-BOOL __stdcall AddMagicOptions(const RefObjItem* pRefItem, CInstanceItem* pItem,
-                               const ITEM_OPTION_BLOCK* pBlock);
-
-// The item creation helpers of the drops (ServerCommon\CollectionBook.cpp, the game server's
-// RefItemDrop.obj code).
-class CDBRecord;
-
-class CDBTable;
-
-struct RefObjItemRange;
-
-// sub_725820 (__cdecl; sub_725990, sub_726020): the return scroll ITEM_ETC_SCROLL_RETURN_02 as a
-// new item record (Data 1) at the end of the list.
-void ItemDrop_AddReturnScroll(CDBTable* pTable, std::list<CDBRecord*>* pList);    // 0x725820
-// sub_728EB0 (__thiscall block; sub_727590): 1 when the block gives no variance, else 0
-// (asserted).
-int ItemOptionBlock_CheckNoVariance(const ITEM_OPTION_BLOCK* pBlock);            // 0x728EB0
-// sub_729280: the smallest of three rand() / 32767 draws (asserted above 1.0).
-float ItemVariance_RandLow();                                                     // 0x729280
-// sub_728ED0 (stat in al, range in esi): the part byStat / 31 of the range's width.
-float ItemVariance_ScaleRange(BYTE byStat, const RefObjItemRange* pRange);       // 0x728ED0
-// sub_728D50 (block in eax, record in esi; sub_727590): the block's variance or two random
-// 5-bit stats, then Data 1. Returns 1.
-int ItemVariance_InitTwoStats(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem); // 0x728D50
-
-class RefObjItem;
-
-// The white stats of a new item (chunk 97; ServerCommon\RefItemDrop.cpp).
-// sub_728470 (reference in eax; record, durability pushed): a durability that is not valid for
-// the item asserts. The value clamped into the durability range (a range with its minimum above
-// the maximum is logged "CLAMP() ==> ..." line 3592 and ends at the maximum) becomes Data; its
-// stat (Data - min) / (max - min) * 31 is ORed into the variance bits 0 .. 4 of an armor, a
-// weapon of TypeID 3-1-6 or a shield.
-void ItemVariance_SetDurability(const RefObjItem* pRef, CInstanceItem* pItem,
-                                DWORD dwDurability);                               // 0x728470
-// sub_7286C0 / sub_7289E0 (block in eax, record in edi, reference pushed): the block's
-// variance (bit 0; Data from its durability stat through SetDurability), the block's Data (bit
-// 3, SetDurability), else six (armor, shield) / seven (weapon) random 5-bit stats
-// (ItemVariance_RandLow * 31, all drawn first) and Data from the first one (not clamped). 1.
-int ItemVariance_InitSixStats(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem,
-                              const RefObjItem* pRef);                              // 0x7286C0
-int ItemVariance_InitSevenStats(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem,
-                                const RefObjItem* pRef);                            // 0x7289E0
-// sub_727590 (block in eax, record in ecx, reference pushed): only equipment (TypeID 3-1): the
-// variance 0, then by the type armor / weapon / shield / accessory (InitTwoStats) / 3-1-13-4
-// (ItemOptionBlock_CheckNoVariance); another type asserts. 0 without a reference or for no
-// equipment, else the callee's result.
-int ItemVariance_Init(const ITEM_OPTION_BLOCK* pBlock, CInstanceItem* pItem,
-                      const RefObjItem* pRef);                                      // 0x727590
+// _AddMagicOptions, ItemDrop_AddReturnScroll and the ItemVariance_* helpers of the drops
+// (RefItemDrop.obj): ServerCommon\RefDataDrop.h.
