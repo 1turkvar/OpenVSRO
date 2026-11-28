@@ -690,3 +690,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3411](GS-3411.md) | SR_GameServer schedule | minor | the Haroeris gate notice leaks on every early return of OpenGates |
 | [GS-3412](GS-3412.md) | SR_GameServer trigger | minor | the layer's triggers are only cleared, never deleted (leak per layer reset) |
 | [GS-3413](GS-3413.md) | SR_GameServer trigger | minor | MONSTER_RARITY_KILL / MONSTER_LEVEL_KILL run the base Init twice; the second LoadParams leaks its copies |
+| [GS-3853](GS-3853.md) | SR_GameServer quest | minor | QEV_WINTER_EVENT_2009's talk shows the "not enough" page and goes on to the exchange (several menus) |

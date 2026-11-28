@@ -14,6 +14,14 @@
 
 #include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"     // g_pGameReferenceData
+#include <stdlib.h>
+#include "BSLib/BSDebug.h"
+#include "ServerCommon/ShardInfo.h"             // sShardInfo::bServerEventSystem
+#include "SR_GameServer/GObj.h"
+#include "SR_GameServer/ServerEvent_Middleman.h"  // NotifyDetecting / NotifyDetectingCount
+#include "SR_GameServer/QuestGameServer.h"
+#include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
+#include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::InquireItem, sQuestMenuContext
 
 // sub_871BF0
 sQuestRewardItem::sQuestRewardItem()
@@ -187,3 +195,460 @@ BOOL CGetHaveQuestID::IsReputationQuest(DWORD dwQuestID)
     return g_setQuestIDD74.find(dwQuestID) != g_setQuestIDD74.end();
 }
 
+// ---------------------------------------------------------------------------------------------
+// C133 porter: CQEV_CH_EVENT_KISAENG_070919's slots (0x875F30 .. 0x876450).
+
+// vf21 (0x875F30). The stores in the binary's order (the ratios in percent).
+int CQEV_CH_EVENT_KISAENG_070919::SetupConfig()
+{
+    m_afRatio[0] = 0.3f;
+    m_nPayItemCount = 16;
+    m_nRatioCount = 16;
+    m_afRatio[1] = 0.7f;
+    m_dwID = 10077;
+    m_dwTalkMenuItem = (DWORD)(DWORD_PTR)"SN_QEV_CH_EVENT_KISAENG_070919";
+    m_afRatio[2] = 5.0f;
+    m_apszPayItem[0] = "ITEM_ETC_ARCHEMY_MAGICSTONE_LUCK_09";
+    m_apszPayItem[1] = "ITEM_ETC_ARCHEMY_MAGICSTONE_LUCK_08";
+    m_afRatio[3] = 1.0f;
+    m_apszPayItem[2] = "ITEM_ETC_ARCHEMY_MAGICSTONE_LUCK_07";
+    m_apszPayItem[3] = "ITEM_ETC_ARCHEMY_REINFORCE_RECIPE_WEAPON_B";
+    m_apszPayItem[4] = "ITEM_ETC_ARCHEMY_REINFORCE_RECIPE_SHIELD_B";
+    m_afRatio[4] = 5.0f;
+    m_apszPayItem[5] = "ITEM_ETC_ARCHEMY_REINFORCE_RECIPE_ARMOR_B";
+    m_apszPayItem[6] = "ITEM_ETC_ARCHEMY_REINFORCE_RECIPE_ACCESSARY_B";
+    m_afRatio[5] = 3.0f;
+    m_apszPayItem[7] = "ITEM_ETC_E051123_EVATION_SCROLL";
+    m_apszPayItem[8] = "ITEM_ETC_E051123_HIT_SCROLL";
+    m_afRatio[6] = 5.0f;
+    m_apszPayItem[9] = "ITEM_ETC_E051123_SPEED_UP_SCROLL";
+    m_apszPayItem[10] = "ITEM_ETC_E051123_AGILITY_SCROLL";
+    m_afRatio[7] = 7.0f;
+    m_apszPayItem[11] = "ITEM_ETC_E051123_HP500_SCROLL";
+    m_afRatio[8] = 7.0f;
+    m_apszPayItem[12] = "ITEM_ETC_E051123_MP500_SCROLL";
+    m_afRatio[9] = 7.0f;
+    m_apszPayItem[13] = "ITEM_ETC_HP_SPOTION_01";
+    m_afRatio[10] = 7.0f;
+    m_apszPayItem[14] = "ITEM_ETC_MP_SPOTION_01";
+    m_apszPayItem[15] = "ITEM_ETC_ALL_SPOTION_01";
+    m_afRatio[11] = 10.0f;
+    m_apszNPCCodeName[0] = "NPC_CH_EVENT_KISAENG1";
+    m_afRatio[12] = 10.0f;
+    m_apszDropItem[0] = "ITEM_ETC_E070919_TROPHY";
+    m_adw878[0] = (DWORD)(DWORD_PTR)"SN_TALK_QEV_CH_EVENT_KISAENG_070910_B";
+    m_afRatio[13] = 13.0f;
+    m_adw878[1] = (DWORD)(DWORD_PTR)"SN_TALK_COMMON_EXIT";
+    m_afRatio[14] = 13.0f;
+    m_dwTalkMenuTitle = (DWORD)(DWORD_PTR)"SN_NPC_CH_EVENT_KISAENG1_QS";
+    m_psz864 = "SN_TALK_QEV_CH_EVENT_KISAENG_070919_A";
+    m_afRatio[15] = 6.0f;
+    m_psz854 = "SN_TALK_QEV_CH_EVENT_KISAENG_070919_E";
+    m_psz858 = "SN_TALK_QEV_CH_EVENT_KISAENG_070919_D";
+    m_afDropRatio[0] = 0.0f;
+    m_psz85C = "SN_TALK_QEV_CH_EVENT_KISAENG_070919_C";
+    return 1;
+}
+
+// vf30 (0x8760F0; the NPC, event, kind, player). Kind 0 (page 0, the answer m_adw878[1]): ten
+// trophies and a free slot: slot 25 gives the pay item (the done text _C; another result than 1
+// asserts and closes the menu); no free slot: the inventory-full text _D; fewer trophies: _E.
+// Kind 2 closes the menu. eax: the call's, else nKind - 2.
+int CQEV_CH_EVENT_KISAENG_070919::OnEvent30(IGObj* pObj, int /*nEvent*/, int nKind, IGObj* pPlayer)
+{
+    sQuestMenuContext* pContext = QuestScript::GetMenuContext(pPlayer);
+    int nIndex = FindNPCIndex((DWORD)(DWORD_PTR)pObj);
+    if (nKind != 0)
+    {
+        if (nKind == 2)
+        {
+            pPlayer->TerminateMenu();
+            return 0;   // eax: TerminateMenu's (void)
+        }
+        return nKind - 2;
+    }
+    DWORD dwHandler = m_aadwNPCHandler[nIndex][0];
+    DWORD dwResult = 0;
+    const char* pszText;
+    if ((unsigned int)QuestScript::InquireItem(pPlayer, m_apszDropItem[0], 2, (DWORD)-1) < 10)
+    {
+        pszText = m_psz854;
+    }
+    else if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult))
+    {
+        pszText = m_psz858;
+    }
+    else if (GiveEventItems(pPlayer) == 1)
+    {
+        pszText = m_psz85C;
+    }
+    else
+    {
+        BSAssertFail();
+        pPlayer->TerminateMenu();
+        return 0;   // eax: TerminateMenu's (void)
+    }
+    pContext->m_dwPage = 0;
+    return pPlayer->ShowMenu(m_dwID, 4, (DWORD)(DWORD_PTR)pszText, (DWORD)(DWORD_PTR)&m_adw878[1], 1,
+                             dwHandler, 0, 0);
+}
+
+// vf25 (0x876240; from the asm, Hex-Rays lost the arguments). More than one free slot needs ten
+// trophies (0; with one free slot or none the count is not asked). A pay item by a draw of
+// 0 .. 100 against the summed ratios (the first sum not below the draw; index 0 when none is):
+// one, ten of the items 13 .. 15 (AddItem_EXT; another result than 1 asserts: 0). Then ten
+// trophies are deleted, stack by stack (a failed deletion asserts and is logged: 0). 1.
+int CQEV_CH_EVENT_KISAENG_070919::GiveEventItems(IGObj* pObj)
+{
+    DWORD dwResult = 0;
+    if (pObj->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult) > 1 &&
+        (unsigned int)QuestScript::InquireItem(pObj, m_apszDropItem[0], 2, (DWORD)-1) < 10)
+        return 0;
+    float fDraw = (float)(rand() / 32767.0);
+    float fRoll = (float)(fDraw * 100.0 + 0.0);
+    float fSum = 0.0f;
+    unsigned int nIndex = 0;
+    int nCount = 1;
+    for (unsigned int i = 0; (int)i < m_nRatioCount; ++i)
+    {
+        fSum = (float)(fSum + m_afRatio[i]);
+        if (fSum >= fRoll)
+        {
+            nIndex = i;
+            if (i >= 13 && i <= 15)
+                nCount = 10;
+            break;
+        }
+    }
+    pObj->AddItem_EXT(0, m_apszPayItem[nIndex], nCount, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+    if ((WORD)dwResult != 1)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    unsigned int nLeft = 10;
+    do
+    {
+        // The slot is a BYTE written into the argument slot of pObj; DelItem_EXT gets that DWORD
+        // (its high bytes are the float bits the draw left there; the slot is the low byte).
+        BYTE bySlot = (BYTE)QuestScript::InquireItem(pObj, m_apszDropItem[0], 0, 0);
+        unsigned int nStack = (unsigned int)QuestScript::InquireItem(pObj, m_apszDropItem[0], 1, 0);
+        if (nStack > nLeft)
+        {
+            pObj->DelItem_EXT(0, bySlot, nLeft, (DWORD)(DWORD_PTR)&dwResult, 0, 0);
+            nLeft = 0;
+        }
+        else
+        {
+            pObj->DelItem_EXT(0, bySlot, (DWORD)-1, (DWORD)(DWORD_PTR)&dwResult, 0, 0);
+            nLeft -= nStack;
+        }
+        if ((WORD)dwResult != 1)
+        {
+            BSAssertFail();
+            g_pEventGameServer->Log(0x1000000, " don`t have EventItem! CharName[%s] QuestID[%d] code[%d]",
+                                    pObj->GetCharName(), m_dwID, (WORD)dwResult);
+            return 0;
+        }
+    }
+    while (nLeft);
+    return 1;
+}
+
+// sub_877A00 (slot 36, folded; mov / jmp): the event 1 to slot 30.
+int CQEV_CH_EVENT_KISAENG_070919::OnEvent01(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
+{
+    return OnEvent30(pObj, nEvent, nKind, pPlayer);
+}
+
+// ---------------------------------------------------------------------------------------------
+// C133 porter: CQEV_WINTER_EVENT_2009's slots (0x876DF0 .. 0x877FE0).
+
+namespace
+{
+// The pay items of QEV_WINTER_EVENT_2009 and their ratios (percent; the binary stores them one
+// by one, each with its count 1).
+const int WINTER2009_PAY_ITEM_COUNT = 35;
+
+const char* const s_apszWinter2009Item[WINTER2009_PAY_ITEM_COUNT] =
+{
+    "ITEM_EVENT_AVATAR_M_NEWHALLOWEEN", "ITEM_EVENT_AVATAR_M_NEWHALLOWEEN_ATTACH",
+    "ITEM_EVENT_AVATAR_M_NEWHALLOWEEN_HAT", "ITEM_EVENT_AVATAR_W_NEWHALLOWEEN",
+    "ITEM_EVENT_AVATAR_W_NEWHALLOWEEN_ATTACH", "ITEM_EVENT_AVATAR_W_NEWHALLOWEEN_HAT",
+    "ITEM_EU_AXE_11_A", "ITEM_EU_CROSSBOW_11_A", "ITEM_EU_DAGGER_11_A", "ITEM_EU_DARKSTAFF_11_A",
+    "ITEM_EU_HARP_11_A", "ITEM_EU_STAFF_11_A", "ITEM_EU_SWORD_11_A", "ITEM_EU_TSTAFF_11_A",
+    "ITEM_EU_TSWORD_11_A", "ITEM_CH_BLADE_11_A", "ITEM_CH_BOW_11_A", "ITEM_CH_SPEAR_11_A",
+    "ITEM_CH_SWORD_11_A", "ITEM_CH_TBLADE_11_A", "ITEM_EVENT_BALLOON_A_EDENP_DMG_ABS",
+    "ITEM_EVENT_BALLOON_A_EDENP_DMG_UP", "ITEM_EVENT_BALLOON_B_EDENP_INT",
+    "ITEM_EVENT_BALLOON_B_EDENP_STR", "ITEM_EVENT_DAMAGE_ABS_20P_SCROLL",
+    "ITEM_EVENT_DAMAGE_INC_20P_SCROLL", "ITEM_EVENT_GLOBAL_CHATTING",
+    "ITEM_EVENT_REVERSE_RETURN_SCROLL", "ITEM_EVENT_RETURN_SCROLL_HIGH_SPEED",
+    "ITEM_EVENT_REPAIR_HAMMER", "ITEM_EVENT_COS_C_SCARABAEUS_SCROLL",
+    "ITEM_EVENT_COS_C_WILDPIG_SCROLL", "ITEM_EVENT_COS_C_OSTRICH_SCROLL",
+    "ITEM_EVENT_COS_C_PEGASUS_SCROLL", "ITEM_EVENT_COS_C_RUDOLPH"
+};
+
+const float s_afWinter2009Ratio[WINTER2009_PAY_ITEM_COUNT] =
+{
+    0.05f, 0.045f, 0.045f, 0.045f, 0.045f, 0.045f, 0.045f, 0.045f, 0.045f, 0.045f,
+    0.045f, 0.045f, 0.045f, 0.045f, 0.045f, 0.045f, 0.045f, 0.045f, 0.045f, 0.045f,
+    5.0f, 5.0f, 5.0f, 5.0f, 5.0f, 5.0f, 5.0f, 4.095f, 15.0f, 15.0f,
+    6.0f, 6.0f, 6.0f, 6.0f, 6.0f
+};
+}  // namespace
+
+// vf21 (0x876DF0). The pay item counts resized to 35 (-1), then per item: an index at or above
+// m_nPayItemCount asserts, the code name, the count 1 (vector::at: out_of_range past the end),
+// the ratio. Then the drop items, the NPC, the texts and the snowman.
+int CQEV_WINTER_EVENT_2009::SetupConfig()
+{
+    m_dwID = 20000;
+    m_dwTalkMenuItem = (DWORD)(DWORD_PTR)"SN_QEV_SERVER_EVENT_QUEST_A";
+    m_nRatioCount = WINTER2009_PAY_ITEM_COUNT;
+    m_nPayItemCount = WINTER2009_PAY_ITEM_COUNT;
+    m_vecPayItemCount.resize(WINTER2009_PAY_ITEM_COUNT, -1);
+    for (int i = 0; i < WINTER2009_PAY_ITEM_COUNT; ++i)
+    {
+        if (m_nPayItemCount <= i)
+            BSAssertFail();
+        m_apszPayItem[i] = s_apszWinter2009Item[i];
+        m_vecPayItemCount.at(i) = 1;
+        m_afRatio[i] = s_afWinter2009Ratio[i];
+    }
+    m_afDropRatio[0] = 50.0f;
+    m_afDropRatio[1] = 0.0f;
+    m_nDropItemCount2 = 1;
+    m_apszDropItem[0] = "ITEM_ETC_E091216_SNOWFLAKE";
+    m_apszDropItem[1] = "ITEM_ETC_E091216_PINE";
+    m_apszNPCCodeName[0] = "NPC_CH_EVENT_KISAENG1";
+    m_adw878[0] = (DWORD)(DWORD_PTR)"SN_TALK_QEV_SERVER_EVENT_QUEST_B";
+    m_adw878[1] = (DWORD)(DWORD_PTR)"SN_TALK_COMMON_EXIT";
+    m_dwTalkMenuTitle = (DWORD)(DWORD_PTR)"SN_NPC_CH_EVENT_KISAENG1_QS";
+    m_psz864 = "SN_TALK_QEV_SERVER_EVENT_QUEST_A";
+    m_psz854 = "SN_TALK_QEV_SERVER_EVENT_QUEST_E";
+    m_psz858 = "SN_TALK_QEV_SERVER_EVENT_QUEST_D";
+    m_psz85C = "SN_TALK_QEV_SERVER_EVENT_QUEST_C";
+    const BYTE* pRefMob;
+    {
+        std::string strMob("MOB_EV_WINTER_SNOWMAN");
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        pRefMob = GameReferenceData_FindObjByCodeName(g_pGameReferenceData, strMob);
+    }
+    if (!pRefMob)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    m_dwSnowmanRefObjID = *(const DWORD*)(pRefMob + 0x08);     // the object's ID
+    m_dwFlakesPerItem = 10;
+    m_byServerEventSystem = g_pEventGameServer->GetShardInfo()->bServerEventSystem;
+    return 1;
+}
+
+// vf30 (0x877A10; the NPC, event, kind, player; checked in the asm). No NPC or no menu context:
+// an assert. Kind 0: the offer _A with the answers _B / exit (page 0). Kind 2, page 0 with the
+// answer 5: fewer than ten snowflakes or no pine show _E (page 1) and the talk goes on
+// (BUG(GS-3853)); a full inventory (the FindEmptySlotNum DWORD 0x1807) _D; else slot 25: _C when
+// it gave, else _E (page 1). Page 0 with the answer 6 or page 1 close the menu. eax: the call's,
+// else the value tested last (0 here).
+int CQEV_WINTER_EVENT_2009::OnEvent30(IGObj* pObj, int /*nEvent*/, int nKind, IGObj* pPlayer)
+{
+    sQuestMenuContext* pContext = QuestScript::GetMenuContext(pPlayer);
+    if (!pObj || !pContext)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    int nIndex = FindNPCIndex((DWORD)(DWORD_PTR)pObj);
+    DWORD dwHandler = m_aadwNPCHandler[nIndex][0];
+    const DWORD dwAnswer = (DWORD)(DWORD_PTR)&m_adw878[1];
+    if (nKind == 0)
+    {
+        pContext->m_dwPage = 0;
+        return pPlayer->ShowMenu(m_dwID, 4, (DWORD)(DWORD_PTR)m_psz864, (DWORD)(DWORD_PTR)&m_adw878[0],
+                                 2, dwHandler, 0, 0);
+    }
+    if (nKind != 2)
+        return 0;
+    if (pContext->m_dwPage != 0 || pContext->m_dwResponse != 5)
+    {
+        if ((pContext->m_dwPage == 0 && pContext->m_dwResponse == 6) || pContext->m_dwPage == 1)
+            pPlayer->TerminateMenu();
+        return 0;
+    }
+    // The FindEmptySlotNum DWORD is the argument slot of pPlayer in the binary (zeroed first).
+    DWORD dwResult = 0;
+    if (m_dwFlakesPerItem >
+        (unsigned int)QuestScript::InquireItem(pPlayer, m_apszDropItem[0], 2, (DWORD)-1))
+    {
+        pContext->m_dwPage = 1;
+        pPlayer->ShowMenu(m_dwID, 4, (DWORD)(DWORD_PTR)m_psz854, dwAnswer, 1, dwHandler, 0, 0);
+    }
+    if (!QuestScript::InquireItem(pPlayer, m_apszDropItem[1], 2, (DWORD)-1))
+    {
+        pContext->m_dwPage = 1;
+        pPlayer->ShowMenu(m_dwID, 4, (DWORD)(DWORD_PTR)m_psz854, dwAnswer, 1, dwHandler, 0, 0);
+    }
+    pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult);
+    if ((WORD)dwResult == 0x1807)
+    {
+        pContext->m_dwPage = 1;
+        return pPlayer->ShowMenu(m_dwID, 4, (DWORD)(DWORD_PTR)m_psz858, dwAnswer, 1, dwHandler, 0, 0);
+    }
+    int nGiven = GiveEventItems(pPlayer);
+    pContext->m_dwPage = 1;
+    const char* pszText = nGiven == 1 ? m_psz85C : m_psz854;
+    return pPlayer->ShowMenu(m_dwID, 4, (DWORD)(DWORD_PTR)pszText, dwAnswer, 1, dwHandler, 0, 0);
+}
+
+// vf25 (0x877C50; from the asm, Hex-Rays mixed up the slot locals). No player: an assert, 0.
+// Fewer snowflakes than m_dwFlakesPerItem: 0. Then while the player has that many: stop at a
+// full inventory (the FindEmptySlotNum DWORD 0x1807) or without a pine; one pine deleted, ten
+// snowflakes deleted stack by stack (each search starts at the slot found before), one pay item
+// by a draw of 0 .. 100 against the summed ratios of the m_nPayItemCount items (no sum reaching
+// the draw: the index m_nPayItemCount, vector::at out_of_range) with its count. A failed
+// deletion or AddItem_EXT is logged and asserted: 0. 0 when nothing was given; else, with the
+// server event system, the middleman is told the count. 1.
+int CQEV_WINTER_EVENT_2009::GiveEventItems(IGObj* pObj)
+{
+    if (!pObj)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    DWORD dwSlot = 0;           // the snowflake slot (the low byte; the rest stays 0)
+    int nGiven = 0;
+    unsigned int nTotal = (unsigned int)QuestScript::InquireItem(pObj, m_apszDropItem[0], 2, 0);
+    if (nTotal < m_dwFlakesPerItem)
+        return 0;
+    do
+    {
+        DWORD dwResult = 0;
+        pObj->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult);
+        if ((WORD)dwResult == 0x1807)
+            break;
+        // The pine slot is a BYTE written into an otherwise unset DWORD (its high bytes are
+        // stack leftovers in the binary).
+        BYTE byPine = (BYTE)QuestScript::InquireItem(pObj, m_apszDropItem[1], 0, (DWORD)-1);
+        if (byPine == 0xFF)
+            break;
+        pObj->DelItem_EXT(0, byPine, 1, (DWORD)(DWORD_PTR)&dwResult, 0, 0);
+        if ((WORD)dwResult != 1)
+        {
+            g_pEventGameServer->Log(0x2000001, "Failed to del item. CharName[%s] QuestID[%d] ErrorCode[%d]",
+                                    pObj->GetCharName(), m_dwID, (WORD)dwResult);
+            BSAssertFail();
+            return 0;
+        }
+        unsigned int nLeft = 10;
+        do
+        {
+            BYTE bySlot = (BYTE)QuestScript::InquireItem(pObj, m_apszDropItem[0], 0, (BYTE)dwSlot);
+            dwSlot = (dwSlot & ~0xFFu) | bySlot;
+            if (bySlot == 0xFF)
+                break;
+            unsigned int nCount = (unsigned int)QuestScript::InquireItem(pObj, m_apszDropItem[0], 1, bySlot);
+            if (nCount >= nLeft)
+                nCount = nLeft;
+            pObj->DelItem_EXT(0, dwSlot, nCount, (DWORD)(DWORD_PTR)&dwResult, 0, 0);
+            if ((WORD)dwResult != 1)
+            {
+                g_pEventGameServer->Log(0x2000001,
+                                        "Failed to del item. CharName[%s] QuestID[%d] ErrorCode[%d]",
+                                        pObj->GetCharName(), m_dwID, (WORD)dwResult);
+                BSAssertFail();
+                return 0;
+            }
+            nTotal -= nCount;
+            nLeft -= nCount;
+        }
+        while (nLeft);
+        float fDraw = (float)(rand() / 32767.0);
+        float fRoll = (float)(fDraw * 100.0 + 0.0);
+        float fSum = 0.0f;
+        int nIndex = 0;
+        for (; nIndex < m_nPayItemCount; ++nIndex)
+        {
+            fSum = (float)(fSum + m_afRatio[nIndex]);
+            if (fSum >= fRoll)
+                break;
+        }
+        int nItemCount = m_vecPayItemCount.at(nIndex);
+        pObj->AddItem_EXT(0, m_apszPayItem[nIndex], nItemCount, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+        if ((WORD)dwResult != 1)
+        {
+            g_pEventGameServer->Log(0x2000001, "Failed to add item. CharName[%s] QuestID[%d] ErrorCode[%d]",
+                                    pObj->GetCharName(), m_dwID, (WORD)dwResult);
+            BSAssertFail();
+            return 0;
+        }
+        ++nGiven;
+    }
+    while (nTotal >= m_dwFlakesPerItem);
+    if (!nGiven)
+        return 0;
+    if (m_byServerEventSystem == 1)
+        GetSingleton_CServerEventMiddleman()->NotifyDetectingCount(m_dwID, pObj->GetJID(), (DWORD)nGiven);
+    return 1;
+}
+
+// sub_877A00 (slot 36, folded; mov / jmp): the event 1 to slot 30.
+int CQEV_WINTER_EVENT_2009::OnEvent01(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
+{
+    return OnEvent30(pObj, nEvent, nKind, pPlayer);
+}
+
+// vf37 (0x877950, event 4; the player, event, kind, the monster; checked in the asm). No player
+// or no monster: an assert; another class than a monster: logged and asserted. A snowman gets
+// the quest's event 6 handler (RegisterEventHandler(1, ID, 6)); with the server event system the
+// middleman is told the player's JID. The binary returns a char: the value it tested last (0
+// here).
+int CQEV_WINTER_EVENT_2009::OnEvent04(IGObj* pObj, int /*nEvent*/, int /*nKind*/, IGObj* pPlayer)
+{
+    IGObj* pMob = pPlayer;
+    if (!pObj || !pMob)
+    {
+        BSAssertFail();
+        return 0;
+    }
+    if (!pMob->IsMonster())
+    {
+        g_pEventGameServer->Log(0x2000001,
+                                "OnEVENT_KILL_MONSTER!! Winter_Event_2009. Monster[%d] is not monster class.",
+                                pMob->GetRefObjID());
+        BSAssertFail();
+        return 0;
+    }
+    if (m_dwSnowmanRefObjID != pMob->GetRefObjID())
+        return 0;
+    pMob->RegisterEventHandler(1, m_dwID, 6);
+    if (m_byServerEventSystem == 1)
+        GetSingleton_CServerEventMiddleman()->NotifyDetecting(m_dwID, pObj->GetJID());
+    return 0;
+}
+
+// vf38 (0x877870, event 6; the monster, event, kind, the player; checked in the asm). With the
+// drop item, a monster and a player: another class than a monster is logged and asserted; a
+// snowman drops m_nDropItemCount2 snowflakes for the player by m_afDropRatio[0] (CheckPercent).
+// The binary returns void (0 here).
+int CQEV_WINTER_EVENT_2009::OnEvent06(IGObj* pObj, int /*nEvent*/, int /*nKind*/, IGObj* pPlayer)
+{
+    if (!m_apszDropItem[0] || !pObj || !pPlayer)
+        return 0;
+    if (!pObj->IsMonster())
+    {
+        g_pEventGameServer->Log(0x2000001,
+                                "OnEVENT_MONSTER_DROP_ITEM!! Winter Event 2009. Monster[%d] is not monster class.",
+                                pObj->GetRefObjID());
+        BSAssertFail();
+        return 0;
+    }
+    if (m_dwSnowmanRefObjID != pObj->GetRefObjID())
+        return 0;
+    if (!g_pEventGameServer->CheckPercent(m_afDropRatio[0]))
+        return 0;
+    pObj->ForceDropItem((DWORD)(DWORD_PTR)m_apszDropItem[0], (DWORD)m_nDropItemCount2,
+                        pPlayer->GetGameID(), 0, 0, 0, 0, 0);
+    return 0;
+}

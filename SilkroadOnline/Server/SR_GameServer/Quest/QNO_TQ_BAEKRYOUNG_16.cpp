@@ -19,7 +19,8 @@
 #include "SR_GameServer/Quest/NormalEvent.h"       // g_pEventGameServer
 #include "SR_GameServer/Quest/QuestScriptUtil.h"   // QuestScript::CreatePartyInstance
 
-// QNO_TQ_BAEKRYOUNG_16.cpp: the quest objects of this .obj (C128: CQNO_TQ_BAEKRYOUNG_17's slots).
+// QNO_TQ_BAEKRYOUNG_16.cpp: the quest objects of this .obj (C128: CQNO_TQ_BAEKRYOUNG_17's slots; C133:
+// CQNO_TQ_BAEKRYOUNG_13 / 16).
 
 // sub_8F2E10 (the dynamic initializer; template Q001): CBasicQuest::ctor with "QNO_CH_HWAN_1_2", then
 // the vftable of the class.
@@ -610,4 +611,362 @@ int CQNO_CH_HWAN_1_1::OnEvent30(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, I
 int CQNO_CH_HWAN_1_1::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
 {
     return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CQNO_TQ_BAEKRYOUNG_13's slots (C133 porter).
+
+namespace
+{
+const char* const s_pszBaek13Item = "ITEM_QNO_TQ_BAEKRYEONG_13_01";
+}  // namespace
+
+// vf55 (0x8E6110). The stores in the binary's order; the instance world (type 1) is needed.
+int CQNO_TQ_BAEKRYOUNG_13::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_vecPreQuest.push_back(std::string("QNO_TQ_BAEKRYOUNG_12"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 99;
+    m_pCondition->m_nMinLevel = 89;
+    m_pCondition->m_byTimerKind = 2;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 2;
+    m_pNPCList->m_apszNPC[0] = "NPC_CH_GENARAL_SP";
+    m_pNPCList->m_apszNPC[1] = "NPC_CH_QT_FLAMEMASTER";
+    m_by56C = 1;
+    const RefGameWorld* pWorld;
+    {
+        std::string strWorld("INS_QNO_TQ_BAEKRYEONG_13");
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        pWorld = ((CReferenceData*)g_pGameReferenceData)->FindGameWorldByCodeName(strWorld);
+    }
+    if (!pWorld || pWorld->Type != 1)
+        return 0;
+    m_570.wValue = (WORD)pWorld->ID;
+    m_570.wSet = 1;
+    g_pGlobalEventHandlers->AddBeforeHandler(17, new QNO_TQ_BAEKRYEOUNG_13::OnSetupQuest,
+                                             &m_HandlerLinks);
+    QNO_TQ_BAEKRYEOUNG_13::g_InstanceWorld.wGameWorldID = (WORD)pWorld->ID;
+    QNO_TQ_BAEKRYEOUNG_13::g_InstanceWorld.wRegionID = 1;
+    m_vecNPC2.push_back(std::string("NPC_CH_QT_FLAMEMASTER"));
+    m_dw484 = 1;
+    sQuestMission3* pDeliver = new sQuestMission3;
+    pDeliver->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pDeliver->m_dw09 = QUEST_MISSION_DELIVER_ITEM;
+    pDeliver->m_dw04 = m_dwID;
+    pDeliver->m_by08 = 0;
+    pDeliver->m_dw15 = (DWORD)(DWORD_PTR)"NPC_CH_QT_FLAMEMASTER";
+    pDeliver->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_TQ_BAEKRYOUNG_13_01";
+    pDeliver->m_by19 = 1;
+    pDeliver->m_adw1A[0] = 1;
+    pDeliver->m_adw42[0] = (DWORD)(DWORD_PTR)s_pszBaek13Item;
+    pDeliver->m_by110 = 1;
+    pDeliver->m_adwC0[0] = (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_13_08";
+    m_vecMission.push_back(pDeliver);
+    m_adwTalkMenuTitle[0] = (DWORD)(DWORD_PTR)"SN_NPC_CH_GENARAL_SP_QS";
+    m_adwTalkMenuTitle[1] = (DWORD)(DWORD_PTR)"SN_NPC_CH_QT_FLAMEMASTER_QS";
+    m_pszTalkProgress = "SN_TALK_QNO_TQ_BAEKRYEONG_13_01";
+    m_pszTalkAccept = "SN_TALK_QNO_TQ_BAEKRYEONG_13_02";
+    m_pszTalkNoReward = "SN_TALK_QNO_TQ_BAEKRYEONG_13_04";
+    m_pszTalkFail = "SN_TALK_QNO_TQ_BAEKRYEONG_13_12";
+    return LoadReward(m_dwID, 0) != 0;
+}
+
+// sub_8E6440 (slot 22, folded with five other quests; this .obj by address).
+int CQNO_TQ_BAEKRYOUNG_13::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlayer)
+{
+    return QuestScript::TwoNPCTalk(this, pNPC, nEvent, nKind, pPlayer);
+}
+
+// vf28 (0x8E6C40, event 7; group Q087 with CQNO_TQ_BAEKRYOUNG_16's 0x8EC200).
+int CQNO_TQ_BAEKRYOUNG_13::OnEvent07(IGObj* pObj, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return pObj->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_13_09", 1, 0);
+}
+
+// sub_8FA980 (slot 29, folded; QNO_EU_HWAN_1_1.cpp).
+int CQNO_TQ_BAEKRYOUNG_13::OnEvent08(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::ResetDialogQuest(this, pPlayer, NULL);
+}
+
+// sub_8E3FB0 (slot 43, folded; QNO_TQ_BAEKRYOUNG_10.cpp).
+int CQNO_TQ_BAEKRYOUNG_13::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
+}
+
+// vf103 (0x8E64C0; pNPC, event, the answer kind, player; from the asm, Hex-Rays lost the
+// arguments). One handler (0). Kind 0: status 4 the progress page with accept / deny (page 1);
+// running: "SN_TALK_QNO_TQ_BAEKRYEONG_10_15" (sic, quest 10's text) with the answer "_03"
+// (page 0; HasReward is asked and not read: both branches show the same menu); status 2 the
+// accept text with "_03" / deny (page 0). Kind 1: the spots. Kind 2, status 4: page 1 accept
+// (response 5) gives _01 with a free slot (else the fail text; a failed AddItem_EXT is logged
+// and ends) and starts the quest (the accept text), another answer the no-reward text; page 2
+// closes and the spots. Kind 2 otherwise: page 0 with the answer 5 deletes one _01 (its slot;
+// a failure asserts, is logged and ends), marks the teleport position and enters the instance
+// (slot 106); page 2 only closes the menu; then closed and the spots. The binary returns void:
+// eax is the last call's here (0 where it ends on a test).
+int CQNO_TQ_BAEKRYOUNG_13::OnFirstNPCTalk(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
+{
+    if (!m_bReady)
+        return 0;
+    sQuestMenuContext* pMenu = QuestScript::GetMenuContext(pPlayer);
+    pPlayer->GetQuestData(m_dwID);
+    DWORD dwHandler = m_adwNPCHandler01[0];
+    if (nKind == 0)
+    {
+        if (pPlayer->GetQuestStatus(m_dwID) == 4)
+        {
+            pMenu->m_dwPage = 1;
+            return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkProgress, &m_apszAnswer[1], 2,
+                                         dwHandler);
+        }
+        if (QuestScript::IsInProgress(pPlayer, m_dwID))
+        {
+            HasReward(pPlayer);
+            pMenu->m_dwPage = 0;
+            const char* pszAnswer = "SN_TALK_QNO_TQ_BAEKRYEONG_13_03";
+            return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_TQ_BAEKRYEONG_10_15", &pszAnswer,
+                                         1, dwHandler);
+        }
+        if (pPlayer->GetQuestStatus(m_dwID) != 2)
+            return 0;
+        pMenu->m_dwPage = 0;
+        const char* apszAnswer[2] = { "SN_TALK_QNO_TQ_BAEKRYEONG_13_03", "SN_TALK_COMMON_DENY" };
+        return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkAccept, apszAnswer, 2, dwHandler);
+    }
+    if (nKind == 1)
+        return UpdateSpots(pPlayer, pNPC);
+    if (nKind != 2)
+        return 0;
+    DWORD dwPage = pMenu->m_dwPage;
+    if (pPlayer->GetQuestStatus(m_dwID) == 4)
+    {
+        if (dwPage == 1)
+        {
+            DWORD dwResponse = pMenu->m_dwResponse;
+            pMenu->m_dwPage = 2;
+            if (dwResponse != 5)
+                return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkNoReward, &m_apszAnswer[0], 1,
+                                             dwHandler);
+            // The FindEmptySlotNum count and the AddItem_EXT result share one DWORD (the
+            // argument slot of pNPC in the binary; IDA's sp delta is off by 0x10 at the push).
+            DWORD dwResult = 0;
+            if (!pPlayer->FindEmptySlotNum(0, (DWORD)(DWORD_PTR)&dwResult))
+                return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkFail, &m_apszAnswer[0], 1,
+                                             dwHandler);
+            pPlayer->AddItem_EXT(0, s_pszBaek13Item, 1, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
+            if ((WORD)dwResult != 1)
+                return g_pEventGameServer->Log(0x2000000, "Failed to add item to player [JID: %d]",
+                                               pPlayer->GetJID());
+            int nResult = pPlayer->PrepareQuestData(m_dwID, 0, 0);
+            if (nResult != 1)
+                return nResult;
+            StartQuest(pPlayer);
+            return QuestScript::ShowMenu(pPlayer, m_dwID, m_pszTalkAccept, &m_apszAnswer[0], 1,
+                                         dwHandler);
+        }
+        if (dwPage != 2)
+            return 0;
+        pPlayer->TerminateMenu();
+        return UpdateSpots(pPlayer, pNPC);
+    }
+    if (dwPage == 0)
+    {
+        DWORD dwResponse = pMenu->m_dwResponse;
+        pMenu->m_dwPage = 2;
+        if (dwResponse == 5)
+        {
+            pPlayer->TerminateMenu();
+            int nSlot = QuestScript::InquireItem(pPlayer, s_pszBaek13Item, 0, 0);
+            if (QuestScript::DeleteItem(pPlayer, nSlot, 1, 0) != 1)
+            {
+                BSAssertFail();
+                return g_pEventGameServer->Log(0x2000000, "fail Delete Item : %s[%d] -> %s",
+                                               m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
+            }
+            pPlayer->SaveCurPosAsLastTelPosition();
+            EnterInstance(pPlayer);
+        }
+        else
+        {
+            pPlayer->TerminateMenu();
+        }
+    }
+    else if (dwPage == 2)
+    {
+        pPlayer->TerminateMenu();
+        return 0;
+    }
+    pPlayer->TerminateMenu();
+    return UpdateSpots(pPlayer, pNPC);
+}
+
+// vf104 (0x8E6900; pNPC, event, the answer kind, player; checked in the asm). Kind 0: running
+// with a reward the pay step 1 and the reward window "_08" (handler 0, page 3). Kind 2 (any
+// page and status): the pay step 1, saved, slot 65 with 1; paid: "_09", else logged (or
+// "don`t have QuestData" without quest data). The binary returns void: eax is the last call's
+// here (0 where it ends on a test).
+int CQNO_TQ_BAEKRYOUNG_13::OnSecondNPCTalk(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
+{
+    if (!m_bReady)
+        return 0;
+    sQuestMenuContext* pMenu = QuestScript::GetMenuContext(pPlayer);
+    sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
+    if (nKind == 0)
+    {
+        if (!QuestScript::IsInProgress(pPlayer, m_dwID) || !HasReward(pPlayer))
+            return 0;
+        pData->m_byPayStep = 1;
+        pPlayer->SaveQuestNow(m_dwID);
+        int nResult = pPlayer->ShowRewardWindow(m_dwID, 4,
+                                                (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_13_08",
+                                                m_adwNPCHandler01[0]);
+        pMenu->m_dwPage = 3;
+        return nResult;
+    }
+    if (nKind != 2)
+        return 0;
+    sBasicQuestData* pPay = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, m_dwID);
+    if (!pPay)
+        return g_pEventGameServer->Log(0x2000000,
+                                       "fail pay quest. because don`t have QuestData : %d[%d] - >%s",
+                                       m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
+    pPay->m_byPayStep = 1;
+    pPlayer->SaveQuestNow(m_dwID);
+    if (!PayQuest(pPlayer, pNPC, 1))
+        return g_pEventGameServer->Log(0x2000000, "fail pay quest : %s[%d] -> %s",
+                                       m_strCodeName.c_str(), m_dwID, pPlayer->GetCharName());
+    return pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_13_09", 1, 0);
+}
+
+// vf105 (0x8E6AD0, group Q044): one minute.
+BOOL CQNO_TQ_BAEKRYOUNG_13::CreateInstance(IGObj* pPlayer)
+{
+    return QuestScript::CreateInstanceUnchecked(this, pPlayer, 60000);
+}
+
+// vf106 (0x8E6BB0, group Q086 with sub_902360): the instance by slot 105.
+int CQNO_TQ_BAEKRYOUNG_13::EnterInstance(IGObj* pPlayer)
+{
+    return QuestScript::RaiseInstance(this, pPlayer);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CQNO_TQ_BAEKRYOUNG_16's slots (C133 porter).
+
+// vf55 (0x8EB9B0). The stores in the binary's order (CQNO_TQ_BAEKRYOUNG_14's setup with its
+// own texts; the NPC count is 1 with two NPC names, as the binary). The catch monster is
+// needed too.
+int CQNO_TQ_BAEKRYOUNG_16::SetupConfig()
+{
+    m_pCondition->m_dwFlags |= 2;
+    m_by2D = 1;
+    m_vecPreQuest.push_back(std::string("QNO_TQ_BAEKRYOUNG_15"));
+    m_pCondition->m_dwFlags |= 1;
+    m_pCondition->m_dwPartyLevel = 99;
+    m_pCondition->m_nMinLevel = 89;
+    m_pNPCList->m_dwFlags |= 1;
+    m_pNPCList->m_nCount = 1;
+    m_pCondition->m_byTimerKind = 1;
+    m_pNPCList->m_apszNPC[0] = "NPC_CH_MOONSHADOW";
+    m_pNPCList->m_apszNPC[1] = "NPC_CH_GENARAL_SP";
+    m_by56C = 1;
+    const RefGameWorld* pWorld;
+    {
+        std::string strWorld("INS_QNO_TQ_BAEKRYEONG_16_1");
+        if (!g_pGameReferenceData)
+            BSAssertFail();
+        pWorld = ((CReferenceData*)g_pGameReferenceData)->FindGameWorldByCodeName(strWorld);
+    }
+    if (!pWorld || pWorld->Type != 1)
+        return 0;
+    m_570.wValue = (WORD)pWorld->ID;
+    m_570.wSet = 1;
+    g_pGlobalEventHandlers->AddBeforeHandler(17, new QNO_TQ_BAEKRYEOUNG_16::OnSetupQuest,
+                                             &m_HandlerLinks);
+    QNO_TQ_BAEKRYEOUNG_16::g_InstanceWorld.wGameWorldID = (WORD)pWorld->ID;
+    QNO_TQ_BAEKRYEOUNG_16::g_InstanceWorld.wRegionID = 1;
+    m_vecNPC2.push_back(std::string("NPC_CH_MOONSHADOW"));
+    m_dw484 = 1;
+    sQuestMission8* pCatch = new sQuestMission8;
+    pCatch->m_dwQuest = (DWORD)(DWORD_PTR)g_pEventGameServer;
+    pCatch->m_dw04 = m_dwID;
+    pCatch->m_by08 = 0;
+    pCatch->m_dw09 = QUEST_MISSION_CATCH_MONSTER;
+    pCatch->m_dw15 = (DWORD)(DWORD_PTR)"NPC_CH_MOONSHADOW";
+    pCatch->m_dw0D = (DWORD)(DWORD_PTR)"SN_CON_QNO_TQ_BAEKRYOUNG_16_01";
+    pCatch->m_dw6D = 30;
+    m_vecMission.push_back(pCatch);
+    m_adwTalkMenuTitle[0] = (DWORD)(DWORD_PTR)"SN_NPC_CH_MOONSHADOW_QS";
+    m_adwTalkMenuTitle[1] = (DWORD)(DWORD_PTR)"SN_NPC_CH_GENARAL_SP_QS";
+    m_dwTalkMenuTitle = (DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_16_01";
+    m_pszTalkFail = "SN_TALK_QNO_TQ_BAEKRYEONG_16_20";
+    m_pszTalkReward = "SN_TALK_QNO_TQ_BAEKRYEONG_16_19";
+    return LoadReward(m_dwID, 0) && SetCatchMonster("NPC_CH_QT_MOONSHADOW_COS", 15) != 0;
+}
+
+// vf22 (0x8EBE30; = CQNO_TQ_BAEKRYOUNG_14's 0x8E8890 with "_16_41").
+int CQNO_TQ_BAEKRYOUNG_16::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)
+{
+    return QuestScript::InstanceRewardTalk(this, pNPC, nKind, pPlayer,
+                                           "SN_TALK_QNO_TQ_BAEKRYEONG_16_41");
+}
+
+// vf23 (0x8EC220; checked in the asm: slot 61 again after the base).
+int CQNO_TQ_BAEKRYOUNG_16::OnEvent05(IGObj* pObj, int nEvent, int nKind, IGObj* pPlayer)
+{
+    return QuestScript::RestartThenEvent05(this, pObj, nEvent, nKind, pPlayer, TRUE);
+}
+
+// vf28 (0x8EC200, event 7; group Q087).
+int CQNO_TQ_BAEKRYOUNG_16::OnEvent07(IGObj* pObj, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return pObj->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_TQ_BAEKRYEONG_16_09", 1, 0);
+}
+
+// vf29 (0x8EC120; = CQNO_TQ_BAEKRYOUNG_14's 0x8E8B80 with QNO_TQ_BAEKRYOUNG_15).
+int CQNO_TQ_BAEKRYOUNG_16::OnEvent08(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::ResetInstancePair(this, pPlayer, "QNO_TQ_BAEKRYOUNG_15");
+}
+
+// sub_8EC2B0 (slot 32, folded with CQNO_TQ_BAEKRYOUNG_14).
+int CQNO_TQ_BAEKRYOUNG_16::OnEvent14(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::InstanceCatchTick(this, pPlayer);
+}
+
+// sub_8EC3E0 (slot 39, folded with CQNO_TQ_BAEKRYOUNG_14: BAEKRYOUNG_14's COS, BUG(GS-3852)).
+int CQNO_TQ_BAEKRYOUNG_16::OnEvent25(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    return QuestScript::InstanceCatchLost(this, pPlayer, pOther, "NPC_CH_QT_FLAMEMASTER_COS");
+}
+
+// sub_8EC4C0 (slot 42, folded with CQNO_TQ_BAEKRYOUNG_14).
+int CQNO_TQ_BAEKRYOUNG_16::OnEvent30(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* /*pOther*/)
+{
+    return QuestScript::InstanceCatchRespawn(this, pPlayer);
+}
+
+// sub_8E3FB0 (slot 43, folded; QNO_TQ_BAEKRYOUNG_10.cpp).
+int CQNO_TQ_BAEKRYOUNG_16::OnEvent26(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGObj* pOther)
+{
+    return QuestScript::KeepEvent26Value(this, pPlayer, pOther);
+}
+
+// vf103 (0x8EBCD0, group Q044): 35 minutes.
+BOOL CQNO_TQ_BAEKRYOUNG_16::CreateInstance(IGObj* pPlayer)
+{
+    return QuestScript::CreateInstanceUnchecked(this, pPlayer, 2100000);
+}
+
+// sub_8EBDB0 (slot 104, folded with CQNO_TQ_BAEKRYOUNG_14): no world test.
+int CQNO_TQ_BAEKRYOUNG_16::EnterInstance(IGObj* pPlayer)
+{
+    return QuestScript::RaiseInstance(this, pPlayer, FALSE);
 }
