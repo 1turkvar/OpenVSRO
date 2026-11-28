@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 
 // The divisions of DIVISIONINFO.TXT (Media.pk2), read by CBSClientDlg::LoadDivisionInfo. The
 // user picks one in the division window (CDivisionManager); the launcher then connects to one

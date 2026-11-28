@@ -6,7 +6,7 @@
 #include "BSNet/Msg.h"
 #include "BSNet/QueMT.h"
 #include "Launcher/FileTransMgrFM.h"
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 #include "Launcher/PeerTable.h"
 
 // A file of the patch list of 0xA100 (0x324 bytes). szLocalPath and ftLastWrite are filled

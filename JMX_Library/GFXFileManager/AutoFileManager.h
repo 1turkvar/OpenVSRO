@@ -18,7 +18,7 @@ class IGFXFileManager;
 // - the launcher (Client\Launcher, vftable 0x492b44: one owner for Media.pk2, one for the pack
 //   file set of the file transfer manager, CPackFileManager in Launcher\FileTransMgrFM.h). Its
 //   build defines AUTOFILEMANAGER_LAUNCHER. Its strings are the launcher's LString
-//   (Launcher\LauncherStl.h, which the launcher includes before this header), FreeDll and
+//   (BSLib\PoolStl.h, which the launcher includes before this header), FreeDll and
 //   ReleaseObject are members, the destructor is inline and CreateObject takes its parameters in
 //   another order.
 

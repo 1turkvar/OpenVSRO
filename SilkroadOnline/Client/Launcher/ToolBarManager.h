@@ -1,7 +1,7 @@
 #pragma once
 
 #include "BSLib/SingletonT.h"
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 
 class CToolBarButton;
 

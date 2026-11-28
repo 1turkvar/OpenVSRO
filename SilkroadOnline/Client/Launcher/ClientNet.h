@@ -5,7 +5,7 @@
 #include <utility>
 
 #include "BSNet/NetEngine.h"
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 #include "Launcher/ClientNetData.h"
 
 class CMsg;

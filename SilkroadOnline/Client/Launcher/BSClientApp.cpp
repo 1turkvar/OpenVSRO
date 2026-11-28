@@ -14,7 +14,7 @@
 #include "Launcher/ClientNet.h"
 #include "Launcher/GFXFileManager.h"
 #include "Launcher/LauncherConfig.h"
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 
 CBSClientApp theApp;
 

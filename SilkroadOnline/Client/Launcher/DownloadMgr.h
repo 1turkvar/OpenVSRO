@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Launcher/ClientNetData.h"
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 
 class CDownloadWindow;
 class CFStream;

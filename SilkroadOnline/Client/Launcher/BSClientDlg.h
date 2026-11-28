@@ -5,7 +5,7 @@
 #include "Launcher/DivisionInfo.h"
 #include "Launcher/DlgHoverButton.h"
 #include "Launcher/DownloadMgr.h"
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 #include "Launcher/resource.h"
 
 class CConfigWindow;

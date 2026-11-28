@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 
 // Tokenizer of the launcher's text files (type.txt, launcher\refresources.txt,
 // launcher\reflinkurl.txt and the UTF-16 text tables after their conversion to ANSI). The

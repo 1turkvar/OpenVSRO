@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Launcher/DIB.h"
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 
 // The launcher's images: the bitmaps of Media.pk2 (\Launcher\*.dat, \Launcher_Europe\*.dat) are
 // loaded once at start-up (CBSClientDlg::OnInitDialog) into a list of DIBs, and every window

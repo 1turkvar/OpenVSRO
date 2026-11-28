@@ -2,7 +2,7 @@
 
 #include "Launcher/ArticleWindow.h"
 #include "Launcher/ClientNetData.h"
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 
 class CImgStaticWnd;
 

@@ -12,6 +12,16 @@
 struct Matrix44;
 struct Vector3i;
 
+// A 2D vector (0x08): texture coordinates of the client's interface resources (u = x, v = y;
+// the client's D3DXVECTOR2 has the same layout). Added for sro_client; the servers do not use it.
+struct Vector2
+{
+    float   x;              // +0
+    float   y;              // +4
+};
+
+C_ASSERT(sizeof(Vector2) == 0x08);
+
 // A 3D vector (0x0C): positions, directions and offsets everywhere (the client's D3DXVECTOR3 has
 // the same layout).
 struct Vector3

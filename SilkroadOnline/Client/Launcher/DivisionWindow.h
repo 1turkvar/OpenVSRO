@@ -6,7 +6,7 @@
 #include "Launcher/DivisionInfo.h"
 #include "Launcher/DivisionStatus.h"
 #include "Launcher/ImgScrollBar.h"
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 #include "Launcher/resource.h"
 
 class CDivisionInfoButton;

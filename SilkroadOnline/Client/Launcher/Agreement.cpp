@@ -7,7 +7,7 @@
 #include "Launcher/BSClientApp.h"
 #include "Launcher/DialogUtil.h"
 #include "Launcher/GFXFileManager.h"
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 
 CAgreement::CAgreement(CWnd* pParent)
     : CDialog(CAgreement::IDD, pParent)

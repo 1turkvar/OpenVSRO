@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 
 // Entry of the division window: one per division, shown by a CDivisionInfoButton (0x40 bytes;
 // the copy constructor is 0x450f70). The division window owns the vector of entries and fills

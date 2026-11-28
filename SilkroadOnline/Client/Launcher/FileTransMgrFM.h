@@ -2,7 +2,7 @@
 
 #include <windows.h>
 
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 #include "ServerFramework/FileTransMgr.h"
 
 // CAutoFileManager: the shared source (AUTOFILEMANAGER_LAUNCHER, set by the launcher build).

@@ -1,4 +1,4 @@
-#include "Launcher/PoolAllocator.h"
+#include "BSLib/PoolAllocator.h"
 
 #include <stdlib.h>
 
@@ -22,14 +22,20 @@ namespace
     };
 }
 
+// SRO_CLIENT: the game client's copy of the pool (sro_client 0x401ED0 Allocate, 0x4021B0 Refill,
+// 0x402220 ChunkAlloc, 0x402AE0 Deallocate) takes no lock; the rest of the code is the same.
 CPoolAlloc::CLockGuard::CLockGuard()
 {
+#ifndef SRO_CLIENT
     SpinLock(&s_lLock);
+#endif
 }
 
 CPoolAlloc::CLockGuard::~CLockGuard()
 {
+#ifndef SRO_CLIENT
     s_lLock = 0;
+#endif
 }
 
 void CPoolAlloc::SpinLock(volatile LONG* pLock)

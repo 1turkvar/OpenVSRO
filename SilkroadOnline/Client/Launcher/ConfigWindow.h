@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Launcher/DlgHoverButton.h"
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 #include "Launcher/resource.h"
 
 class CBitmapCheckButton;

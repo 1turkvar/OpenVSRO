@@ -3,7 +3,7 @@
 #include <windows.h>
 
 #include "BSLib/thread/ServiceObject.h"
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 
 class CPackFileManager;
 class CMsg;

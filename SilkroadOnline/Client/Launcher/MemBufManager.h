@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 
 // Owner of memory blocks (vftable 0x49454c, 0x10 bytes). The launcher has one global instance
 // and never adds a block to it.

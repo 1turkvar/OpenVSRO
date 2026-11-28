@@ -1,0 +1,42 @@
+#pragma once
+
+// ICScriptObjManager.h: CICScriptObjManager. Original obj: D:\vss-od\Silkroad\Client\client\
+// icscriptobj.cpp (0x9E2320..0x9E9B60; the manager's create / delete 0x9E36F0 / 0x9E48C0 lie inside
+// the anchored range, its constructor and table 0x9E5240..0x9E9AB0 right after it). One class per
+// file: the script object class itself gets ICScriptObj.h.
+
+#include <windows.h>
+
+#include "BSLib/PoolStl.h"      // the client's containers use the pooled allocator
+
+class CICScriptObj;             // ICScriptObj.h (later layer): the value type of m_mapObj
+
+// CICScriptObjManager (vftable 0xDE4648, 1 slot), size 0x3C. One global instance
+// (g_ICScriptObjManager 0xEF1CF8, dynamic initializer 0xD76800, atexit 0xD7D130). It keeps the
+// live script objects by id and the table of the animation names (ANI_*) a script can use.
+class CICScriptObjManager
+{
+public:
+    // 0x9E9A10
+    CICScriptObjManager();
+    // 0x9E9910 (scalar deleting dtor 0x9E9AB0): the members' dtors (hash_map, then map).
+    virtual ~CICScriptObjManager();                                             // 0
+
+    // 0x9E5240: fills m_hashAnimationID with the 171 animation names and their ids, in the
+    // insert order of the binary (insert keeps the first entry of a name).
+    void InitAnimationTable();
+
+public:
+    // +04: the live script objects by id (node size 0x18). The value is the +0x30 member of the
+    // entity that 0x9E36F0 creates (that method comes with CICScriptObj).
+    LMap<int, CICScriptObj*>::Type m_mapObj;
+    // +10: the next id 0x9E36F0 hands out (0 from the constructor; -1 blocks creation).
+    int m_nNextObjID;
+    // +14: animation name -> animation id (list node 0x28 = pair<const wstring, int>).
+    LHashMap<LWString, int>::Type m_hashAnimationID;
+};
+
+C_ASSERT(sizeof(CICScriptObjManager) == 0x3C);
+
+// 0xEF1CF8
+extern CICScriptObjManager g_ICScriptObjManager;

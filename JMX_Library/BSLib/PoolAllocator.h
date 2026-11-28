@@ -10,6 +10,8 @@
 // 8-byte size classes, refilled 20 objects at a time from chunks taken with malloc and guarded
 // by a spin lock; larger requests go to malloc / free directly. The chunks are counted and all
 // of them are freed when the number of live small blocks drops back to 0.
+// The game client (sro_client) links the same pool for all of its containers, without the spin
+// lock (SRO_CLIENT, see PoolAllocator.cpp): Allocate 0x401ED0, Deallocate 0x402AE0.
 class CPoolAlloc
 {
 public:
@@ -178,9 +180,9 @@ inline bool operator!=(const CPoolAllocator<T>&, const CPoolAllocator<U>&) throw
 
 // The framework's own containers (BSLib/BSAlloc.h) allocate through the pool as well. Every
 // object of the launcher link, the framework libraries included, is compiled with
-// /DBS_CONTAINER_ALLOCATOR_HEADER=<Launcher/PoolAllocator.h> so that all of them see the same
+// /DBS_CONTAINER_ALLOCATOR_HEADER=<BSLib/PoolAllocator.h> so that all of them see the same
 // container types.
 #ifndef BS_CONTAINER_ALLOCATOR_HEADER
-#error The launcher is built with BS_CONTAINER_ALLOCATOR_HEADER (see BSLib/BSAlloc.h).
+#error The launcher and the client are built with BS_CONTAINER_ALLOCATOR_HEADER (see BSLib/BSAlloc.h).
 #endif
 #define BS_CONTAINER_ALLOCATOR CPoolAllocator

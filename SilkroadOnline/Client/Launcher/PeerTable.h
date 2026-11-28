@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "BSLib/ChunkAllocator.h"
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 
 // A peer of the launcher's datagram peer table (60 bytes, pooled). The generated destructor
 // is 0x407910.

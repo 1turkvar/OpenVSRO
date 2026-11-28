@@ -18648,3 +18648,20 @@ SR_GameServer	0x47c6e0	sub_47C6E0	`dynamic initializer for 'g_OpenMarketGoodsPoo
 SR_GameServer	0x62a9f0	sub_62A9F0	`dynamic initializer for 'SiegeFortressRequest::s_Pool''
 SR_GameServer	0x62abb0	sub_62ABB0	`dynamic initializer for 'SiegeFortressItemForge::s_Pool''
 SR_GameServer	0x6e1130	sub_6E1130	CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::LoadSiegeLvlSummonMonster>
+sro_client	0x401ed0	sub_401ED0	CPoolAlloc::Allocate
+sro_client	0x4021b0	sub_4021B0	CPoolAlloc::Refill
+sro_client	0x402220	sub_402220	CPoolAlloc::ChunkAlloc
+sro_client	0x402ae0	sub_402AE0	CPoolAlloc::Deallocate
+sro_client	0x403940	sub_403940	CRTNavMeshTerrain::GetTileValue
+sro_client	0x40f2b0	sub_40F2B0	NavEdgeLine::Classify
+sro_client	0x45da10	sub_45DA10	SNavBuildRecord3C::GetLine
+sro_client	0x45e1e0	sub_45E1E0	NavTriangle::ProjectContains
+sro_client	0x827c50	sub_827C50	SIRMResource::~SIRMResource
+sro_client	0x82be30	sub_82BE30	CIRMManager::CIRMManager
+sro_client	0x82be60	sub_82BE60	CIRMManager::Clear
+sro_client	0x82c140	sub_82C140	CIRMManager::~CIRMManager
+sro_client	0x82cc80	sub_82CC80	CIRMManager::~CIRMManager
+sro_client	0x9e5240	sub_9E5240	CICScriptObjManager::InitAnimationTable
+sro_client	0x9e9910	sub_9E9910	CICScriptObjManager::~CICScriptObjManager
+sro_client	0x9e9a10	sub_9E9A10	CICScriptObjManager::CICScriptObjManager
+sro_client	0x9e9ab0	sub_9E9AB0	CICScriptObjManager::~CICScriptObjManager

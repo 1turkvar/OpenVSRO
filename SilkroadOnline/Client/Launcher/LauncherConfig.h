@@ -4,7 +4,7 @@
 // Declared here for the application; defined by the configuration code (type.txt 0x444de0,
 // launcher\refresources.txt 0x446cb0, launcher\reflinkurl.txt 0x4470f0).
 
-#include "Launcher/LauncherStl.h"
+#include "BSLib/PoolStl.h"
 
 class IGFXFileManager;
 
