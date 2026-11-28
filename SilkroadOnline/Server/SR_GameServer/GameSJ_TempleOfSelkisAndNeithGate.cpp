@@ -929,7 +929,7 @@ void CGameSJ_FlagWorld::OnUpdateMsg(CMsg* pMsg, DWORD /*dwArg2*/)
 }
 
 // ---------------------------------------------------------------------------------------------
-// CGameSJ_SiegePeriod (chunk 95; slots 7 / 9 come with chunk 109)
+// CGameSJ_SiegePeriod (chunk 95; slots 7 / 9: chunk 109)
 
 // CGameSJ_SiegePeriod::vf02
 NewSchedule::IScheduleJob* CGameSJ_SiegePeriod::CreateInstance()
@@ -951,6 +951,41 @@ BOOL CGameSJ_SiegePeriod::OnBegin()
     LogPrintf(ScheduleLogLevel(), "Scheduleing : CGameSJ_SiegePeriod is Start !");
     LogScheduleJob(this);
     return TRUE;
+}
+
+// CGameSJ_SiegePeriod::vf07 (chunk 109): 0x385F {6} to every player of the game worlds, the
+// fortress manager ends the siege (OnSiegeEnded with the end and the begin of the end message),
+// the end log line and the schedule log. The binary returns 1.
+void CGameSJ_SiegePeriod::OnEnd(CDateTime& /*now*/)
+{
+    CMsg* pMsg = GameMsg_Alloc(MSG_SIEGE_NOTIFY);
+    BYTE byKind = 6;
+    pMsg->WriteBytes(&byKind, 1);
+    GetSingleton_CSiegeFortressMgr()->Broadcast(pMsg);                  // NoOp_11 (0x62ED40)
+    GetSingleton_CSiegeFortressMgr()->OnSiegeEnded(&m_stPeriodEnd, &m_stPeriodBegin); // sub_6355E0
+    LogPrintf(ScheduleLogLevel(), "Scheduleing : CGameSJ_SiegePeriod is End !");
+    LogScheduleJob(this);
+}
+
+// CGameSJ_SiegePeriod::vf09 (chunk 109): the kind byte of the update message goes to every
+// player (0x385F {kind}); kind 2 starts the siege (CSiegeFortressMgr::OnSiegeStarted). Without a
+// message the log "ScheduleJob : Msg is NULL - Update(State) %s(Define)". al: the broadcast's /
+// OnSiegeStarted's / the log's (the caller ignores it).
+void CGameSJ_SiegePeriod::OnUpdateMsg(CMsg* pMsg, DWORD /*dwArg2*/)
+{
+    if (!pMsg)
+    {
+        LogPrintf(0x2000001, "ScheduleJob : Msg is NULL - Update(State) %s(Define)",
+                  m_Info.strDefine.c_str());
+        return;
+    }
+    BYTE byKind = 0;
+    pMsg->Read(byKind);                                                 // sub_5217A0
+    CMsg* pNotify = GameMsg_Alloc(MSG_SIEGE_NOTIFY);
+    pNotify->WriteBytes(&byKind, 1);
+    GetSingleton_CSiegeFortressMgr()->Broadcast(pNotify);
+    if (byKind == 2)
+        GetSingleton_CSiegeFortressMgr()->OnSiegeStarted();             // sub_6354F0
 }
 
 // 0x6796A0 (slot 10, one folded body with CGameSJ_SiegeRequestPeriod::OnEndMsg)

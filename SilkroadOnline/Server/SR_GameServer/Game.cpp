@@ -54,6 +54,7 @@
 #include "SR_GameServer/GameTime.h"
 #include "EngineCommon/EngineMath.h"
 #include "SR_GameServer/GameServerExtern.h"
+#include "SR_GameServer/SiegeFortressMgr.h"       // CSiegeFortressMgr::OnShardMsg
 #include "SR_GameServer/OpenMarketAgent.h"
 #include "SR_GameServer/GItemExpendable.h"      // GObjServiceSet_HasEntry
 #include "ServerCommon/ByteStream.h"
@@ -700,7 +701,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
             GameMsg_5BA170(pMsg);
             break;
         case 0x385F:
-            GameMsg_62EE90(GetSingleton_CSiegeFortressMgr(), pMsg);
+            GetSingleton_CSiegeFortressMgr()->OnShardMsg(pMsg);    // sub_62EE90
             break;
         case 0x3864:
             GetSingleton_CPartyManager()->OnShardMsg(pMsg);

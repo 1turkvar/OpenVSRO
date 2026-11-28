@@ -462,6 +462,139 @@ int CGameWorld_Siege::GetDefaultReturnPoint(WORD* pwWorld, WORD* pwRegion, Vecto
 }
 
 // ---------------------------------------------------------------------------------------------
+// Chunk 109
+
+// sub_601170. The gate point is taken once (slot 43); the region DWORD and the world start at 0.
+void CGameWorld_Siege::UpdateWarPlayers(DWORD dwKind)
+{
+    CGameWorldLayer* pLayer = m_vecLayer.at(1);
+    if (!pLayer)
+    {
+        BSAssertFail();
+        return;
+    }
+    WORD wWorld = 0;
+    WORD wRegion = 0;
+    Vector3 vPos;
+    if (!GetFortressGatePos(&wWorld, &wRegion, &vPos))                      // slot 43
+    {
+        BSAssertFail();
+        return;
+    }
+    CSiegeFortress* pFortress = GetFortress();                              // slot 60
+    if (!pFortress)
+    {
+        BSAssertFail();
+        return;
+    }
+    DWORD dwWorldLayer = GameWorld_MakeKey(wWorld, 1);
+    std::set<DWORD>& setOwner = pFortress->GetOwnerGuilds();
+    GObjUserMap* pUsers = pLayer->GetUsers();
+    for (GObjUserMap::iterator it = pUsers->begin(); it != pUsers->end(); ++it)
+    {
+        CGObj* pObj = it->second;
+        if (!pObj)
+        {
+            BSAssertFail();
+            continue;
+        }
+        if (!pObj->IsPC())
+            continue;
+        CGObjPC* pPC = static_cast<CGObjPC*>(pObj);
+        if (dwKind == 2)
+        {
+            pFortress->EndRankBuff(pPC);                                    // sub_6204E0
+            if (setOwner.find(pPC->GetGuildID()) == setOwner.end())
+                pPC->MoveTo(&dwWorldLayer, wRegion, vPos.x, vPos.y, vPos.z, 2);
+            continue;
+        }
+        if (!pFortress->GetOwnerGuild() ||
+            pFortress->GetOwnerGuild()->GetID() != pPC->GetGuildID())        // sub_61D280
+        {
+            pPC->MoveTo(&dwWorldLayer, wRegion, vPos.x, vPos.y, vPos.z, 2); // slot 222
+            continue;
+        }
+        if (dwKind == 0)
+            pPC->SendFortressInfoB((DWORD)Slot32());                        // sub_4E0680
+    }
+    if (dwKind == 2)
+    {
+        pFortress->ClearGuildMaps();                                        // sub_61EE00
+        pFortress->ClearBattleRecords();                                    // sub_628D50
+    }
+}
+
+// CGameWorld_Siege::vf16. The remaining seconds are unsigned divisions of the tick
+// differences; a set timer without the fortress asserts and ends the update.
+void CGameWorld_Siege::Update()
+{
+    DWORD dwTick = GetTickCount();
+    for (int i = 0; i < 6; ++i)
+    {
+        if (m_aTimer[i].bSet == 1)
+        {
+            if (!m_pFortress)
+            {
+                BSAssertFail();
+                return;
+            }
+            switch (i)
+            {
+            case 0:
+                if (dwTick - m_aTimer[0].dwTick >= 30000)
+                {
+                    m_aTimer[0].dwTick = dwTick;
+                    m_pFortress->CheckItemForges();                         // sub_61E5C0
+                }
+                continue;
+            case 1:
+                if (dwTick - m_aTimer[1].dwTick >= 5000)
+                {
+                    UpdateWarPlayers(0);
+                    m_aTimer[1].bSet = 0;
+                    m_aTimer[1].dwTick = 0;
+                }
+                continue;
+            case 2:
+                UpdateWarPlayers(2);
+                m_aTimer[2].bSet = 0;
+                m_aTimer[2].dwTick = 0;
+                m_aTimer[5].bSet = 0;
+                m_aTimer[5].dwTick = 0;
+                SetDword8C(0);
+                continue;
+            case 3:
+                SetDword88((m_aTimer[3].dwTick - dwTick + 300000) / 1000);
+                if (dwTick - m_aTimer[3].dwTick >= 300000)
+                {
+                    m_aTimer[3].bSet = 0;
+                    m_aTimer[3].dwTick = 0;
+                    m_dw84 = 1;
+                    SetDword88(0);
+                }
+                continue;
+            case 5:
+                SetDword8C((m_aTimer[5].dwTick - dwTick + 180000) / 1000);
+                if (dwTick - m_aTimer[5].dwTick >= 180000)
+                {
+                    m_aTimer[5].bSet = 0;
+                    m_aTimer[5].dwTick = 0;
+                    SetDword8C(0);
+                }
+                continue;
+            default:
+                break;
+            }
+        }
+        if (i == 4 && dwTick - m_aTimer[4].dwTick >= 30000)
+        {
+            m_aTimer[4].dwTick = dwTick;
+            Slot37();
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
 // CGameWorld_RocFront (chunk 80)
 
 // sub_5EE6B0 (shared with CGameWorld_RocTop::Slot10)

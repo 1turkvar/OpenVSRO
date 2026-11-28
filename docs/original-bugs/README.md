@@ -669,3 +669,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3813](GS-3813.md) | SR_GameServer quests | wrong | CQNO_CH_BIGMAN_1 page 3 tests a stale stack value, not the AddItem_EXT result |
 | [GS-3814](GS-3814.md) | SR_GameServer quests | crash | CQNO_CH_BIGMAN_1 indexes the bet values with the unchecked menu answer |
 | [GS-3815](GS-3815.md) | SR_GameServer quests | crash | CQNO_CH_BIGMAN_1 writes the lottery quest data without a NULL check |
+| [GS-3370](GS-3370.md) | SR_GameServer siege | minor | The guard spawn answer keeps its block when the place has no cell |
+| [GS-3371](GS-3371.md) | SR_GameServer siege | crash | A missing battle record is erased from the map anyway |
+| [GS-3372](GS-3372.md) | SR_GameServer siege | minor | The structure update answer sends an empty packet for an unknown value |
+| [GS-3373](GS-3373.md) | SR_GameServer siege | minor | An item forge or battle record whose add fails stays taken in its pool |
+| [GS-3374](GS-3374.md) | SR_GameServer siege | crash | The request removal notice calls through a NULL guild |

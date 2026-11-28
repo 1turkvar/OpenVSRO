@@ -457,7 +457,7 @@ C_ASSERT(sizeof(CGameSJ_SiegeRequestPeriod) == 0x90);
 // ---------------------------------------------------------------------------------------------
 // CGameSJ_SiegePeriod (vftable 0xB073A8, 11 slots, 0x90 bytes; ctor 0x675100 __stdcall, define
 // SCHEDULE_DEF_SIEGE_PERIOD): the fortress war period. Slots 2 / 5 / 10: chunk 95 (10 is the
-// folded body 0x6796A0 of CGameSJ_SiegeRequestPeriod::OnEndMsg); 7 / 9: chunk 109.
+// folded body 0x6796A0 of CGameSJ_SiegeRequestPeriod::OnEndMsg); 7 / 9: chunk 109 (done).
 
 class CGameSJ_SiegePeriod : public IGame_ScheduleJob
 {
@@ -483,8 +483,12 @@ public:
     // the schedule log; TRUE.
     virtual BOOL OnBegin();                                                     // 5
     virtual BOOL OnTick(CDateTime& now) { return TRUE; }                        // 6 (0x677A00)
-    virtual void OnEnd(CDateTime& now);                                         // 7 (0x6798B0, chunk 109)
-    virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                        // 9 (0x679A50, chunk 109)
+    // CGameSJ_SiegePeriod::vf07 (0x6798B0): 0x385F {6} to every player, CSiegeFortressMgr::
+    // OnSiegeEnded with the times of the end message, the end log line and the schedule log.
+    virtual void OnEnd(CDateTime& now);                                         // 7
+    // CGameSJ_SiegePeriod::vf09 (0x679A50): the kind byte of the message to every player;
+    // kind 2 CSiegeFortressMgr::OnSiegeStarted.
+    virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                        // 9
     // 0x6796A0: as CGameSJ_SiegeRequestPeriod::OnEndMsg.
     virtual BOOL OnEndMsg(CMsg* pMsg, DWORD dwArg2);                            // 10
 

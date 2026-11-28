@@ -376,7 +376,7 @@ void GameMsg_3542_SiegeFortressIntroduction(CMsg* pMsg);        // 0x3542
 
 void __stdcall GameMsg_5BA170(CMsg* pMsg);                      // 0x3833 (manager 0xD6A98C)
 
-void GameMsg_62EE90(CSiegeFortressMgr* pMgr, CMsg* pMsg);       // 0x385F
+// 0x385F: CSiegeFortressMgr::OnShardMsg (sub_62EE90, SiegeFortressMgr.h).
 
 void GameMsg_38E9_SpecialGoodsSale(CMsg* pMsg);                 // 0x38E9 (GS4)
 

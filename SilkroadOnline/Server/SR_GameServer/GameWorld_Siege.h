@@ -34,6 +34,13 @@ public:
     // CGameWorld_Siege::vf10 (0x600DB0): the kinds 0 .. 5 go to slots 11, 12, 55 .. 58 (the
     // world ID asserted first); another kind is asserted (eax: the assert's).
     virtual int Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DWORD a4);      // 10
+    // CGameWorld_Siege::vf16 (0x600F60, chunk 109): the timers of the world (asserted and ended
+    // at the first set timer while there is no fortress): 0 every 30 s the item forges
+    // (CheckItemForges); 1 after 5 s UpdateWarPlayers(0) once; 2 UpdateWarPlayers(2) once, then
+    // timer 5 and +0x8C cleared; 3 the seconds left of 300 s into +0x88, then +0x84 1 and +0x88
+    // 0; 5 the seconds left of 180 s into +0x8C, then 0. Every 30 s (timer 4's tick, whether
+    // set or not) slot 37.
+    virtual void Update();                                                          // 16
     // CGameWorld_Siege::vf28 (0x600C50): 11.0.
     virtual float Slot28();                                                         // 28
     // CGameWorld_Siege::vf32 (0x6019F0): the FortressID of the fortress (record asserted), 0
@@ -98,6 +105,14 @@ public:
     // sub_601C90 (world in edi): a structure point of mode 1 of the fortress (Slot32) into the
     // outputs; 1, 0 without one.
     int GetDefaultReturnPoint(WORD* pwWorld, WORD* pwRegion, Vector3* pPos);
+    // sub_601170 (__stdcall world, kind; Update timers 1 / 2; chunk 109): the players of layer 1
+    // (a NULL object asserted). Kind 2 (the siege end): the rank buff ends (EndRankBuff) and a
+    // player whose guild is not on the owner side (m_setOwnerGuild) moves to the fortress gate
+    // (slot 222, mode 2); then the guild sets are emptied and the battle records freed. Other
+    // kinds: a player of another guild than the owner guild (or with no owner) moves to the
+    // gate; for kind 0 an owner player gets the fortress info B. Nothing (asserted) without
+    // layer 1, the gate point or the fortress. eax: a leftover (the caller ignores it).
+    void UpdateWarPlayers(DWORD dwKind);
 
 public:
     // +4C timers: 0 ResetTimers, 1 slot 61 kind 0, 2 kind 2, 3 kind 1, 5 slot 57.

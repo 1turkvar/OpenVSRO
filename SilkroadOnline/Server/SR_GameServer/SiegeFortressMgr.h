@@ -29,18 +29,45 @@ public:
     // The siege quests: per quest type (m_vec14, index type - 1) the kill counts by CharID; per
     // victim (key: GetSiegeQuestKey) the damage by attacker (m_map24) and the top attacker
     // (m_map30).
-    typedef std::map<DWORD, sSiegeQuestAccumulateDamage*> SiegeQuestCountMap;
-    typedef std::map<DWORD, sSiegeQuestPCStatus*> SiegeQuestDamageMap;
+    typedef std::map<DWORD, sSiegeQuestPCStatus*> SiegeQuestCountMap;
+    typedef std::map<DWORD, sSiegeQuestAccumulateDamage*> SiegeQuestDamageMap;
     typedef std::map<__int64, SiegeQuestDamageMap> SiegeQuestVictimMap;
-    typedef std::map<__int64, sSiegeQuestPCStatus*> SiegeQuestTopMap;
+    typedef std::map<__int64, sSiegeQuestAccumulateDamage*> SiegeQuestTopMap;
     enum { SIEGE_QUEST_TYPE_COUNT = 7 };
 
     CSiegeFortressMgr();                                                    // 0x62E2B0
     virtual ~CSiegeFortressMgr();                                           // 0 (0x62E430 / 0x62E380)
     // vf01 (0x62E960): loads the fortresses (sub_62E680), then sub_631D10; FALSE on failure.
     virtual BOOL Initialize();                                              // 1
-    // vf02 (0x62EAB0, chunk 109): sub_631D20, then the fortresses are freed (sub_62E8A0).
-    virtual DWORD* Clear();                                                 // 2
+    // vf02 (0x62EAB0): ClearQuests, then DeleteFortresses. eax: the latter's leftover (unused).
+    virtual void Clear();                                                   // 2
+
+    // Chunk 109.
+    // sub_631D20 (__stdcall manager; Clear, the siege end): every kill count entry of m_vec14
+    // and every damage entry of m_map24 goes back to its pool, then the maps (and m_map30) are
+    // emptied; the vector keeps its 7 maps.
+    void ClearQuests();                                                     // 0x631D20
+    // sub_62E8A0 (manager in eax; Clear): every fortress (a NULL one asserted) gets slot 3
+    // (Clear) and slot 0 (the deleting destructor), then the map is emptied.
+    void DeleteFortresses();                                                // 0x62E8A0
+    // sub_62E640 (__cdecl; the zone callback of the region manager's slot 8 while a siege runs):
+    // 1 without a zone; a zone of kind 1 (+0x2C) is passable when its D0 entry (+0x04) is free
+    // (CGame::IsRef0D0FortressFree; g_pGame asserted); 0 for another kind.
+    static BOOL __cdecl OnZoneEvent(void* pZone);                           // 0x62E640
+    // sub_6354F0 (__stdcall manager; CGameSJ_SiegePeriod::OnUpdateMsg kind 2): the shard's siege
+    // flag is set; unless m_dw10 is set, every fortress of this server gets OnSiegeServerReady,
+    // m_dw10 1 and the log 1, then the region manager's slot 8 the zone callback. eax: the slot's
+    // result (the main process without it); the caller returns it.
+    DWORD OnSiegeStarted();                                                 // 0x6354F0
+    // sub_6355E0 (end in eax, begin in ecx, manager pushed; CGameSJ_SiegePeriod::OnEnd): the
+    // shard's siege flag is cleared and its times move on (the previous begin, the begin and the
+    // end); m_dw3C 1, ClearQuests; every fortress of this server gets ApplySiegeFinished and the
+    // log 2, every fortress with requests loses them (ClearRequests); m_dw10 0 and the slot 8
+    // callback 0. eax: the slot's result.
+    DWORD OnSiegeEnded(const SYSTEMTIME* pEnd, const SYSTEMTIME* pBegin);   // 0x6355E0
+    // sub_62EE90 (manager in ecx, packet in edx; Game.cpp 0x385F, formerly GameMsg_62EE90): the
+    // siege notices of the shard manager by their kind byte (see the definition).
+    void OnShardMsg(CMsg* pMsg);                                            // 0x62EE90
 
     FortressMap& GetFortresses() { return m_mapFortress; }
 
@@ -221,14 +248,14 @@ public:
     static __int64 GetSiegeQuestKey(CGObjChar* pChar);                          // rewrite helper
     // sub_631900 (character in eax, manager pushed): the top attacker of the victim (m_map30),
     // NULL without one (0, asserted, without a character).
-    sSiegeQuestPCStatus* FindTopAttacker(CGObjChar* pChar);                     // 0x631900
+    sSiegeQuestAccumulateDamage* FindTopAttacker(CGObjChar* pChar);                     // 0x631900
     // sub_6319A0 (manager in eax; CharID, type pushed): the kill count of the CharID for the
     // type 1 .. 7 (a new pool entry the first time) goes up by one; the entry, or 0 (asserted)
     // for another type or a failed allocation.
-    sSiegeQuestAccumulateDamage* AddQuestKill(DWORD dwCharID, int nQuestType);  // 0x6319A0
+    sSiegeQuestPCStatus* AddQuestKill(DWORD dwCharID, int nQuestType);  // 0x6319A0
     // sub_631A30 (status in ebx; manager, victim key pushed): the status becomes the victim's
     // top attacker when there is none or when it did more damage than another attacker.
-    void UpdateTopAttacker(sSiegeQuestPCStatus* pStatus, __int64 nVictimKey);  // 0x631A30
+    void UpdateTopAttacker(sSiegeQuestAccumulateDamage* pStatus, __int64 nVictimKey);  // 0x631A30
     // sub_631BD0 (character in eax, manager pushed): the victim leaves m_map30.
     void RemoveTopAttacker(CGObjChar* pChar);                                   // 0x631BD0
     // sub_631A80 (__stdcall manager, character): the damage entries of the victim go back to
