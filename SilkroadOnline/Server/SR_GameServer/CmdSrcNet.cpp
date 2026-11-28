@@ -8,6 +8,14 @@
 
 extern IBSNet* g_pBSNet;
 
+CCmdDispatcher* g_pCmdDispatcher = NULL;
+
+// The dynamic initializers of this file run in the original order (table 0xAD94B8 .. 0xAD94C0):
+// the map (0x40B0F0) first, then the four filters (0x40B520), then the opcodes of kind 2
+// (0xACB050). The map must be defined before the init objects: its constructor would otherwise
+// run after the registration and drop the filters.
+COpcodeFilterMap g_mapOpcodeFilter;
+
 namespace
 {
 
@@ -25,11 +33,20 @@ struct COpcodeFilterInit
 
 COpcodeFilterInit s_OpcodeFilterInit;
 
+// 0xACB050: the dynamic initializer after it (no object, no atexit): filter kind 2 lists 0x3053
+// and 0x7025.
+struct COpcodeFilterKind2Init
+{
+    COpcodeFilterKind2Init()
+    {
+        COpcodeFilter::GetKind2()->Add(0x3053);
+        COpcodeFilter::GetKind2()->Add(0x7025);
+    }
+};
+
+COpcodeFilterKind2Init s_OpcodeFilterKind2Init;
+
 }  // namespace
-
-CCmdDispatcher* g_pCmdDispatcher = NULL;
-
-COpcodeFilterMap g_mapOpcodeFilter;
 
 // ---------------------------------------------------------------------------------------------
 // CCmdSource

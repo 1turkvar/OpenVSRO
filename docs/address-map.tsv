@@ -5663,7 +5663,7 @@ SR_GameServer	0x405430	sub_405430	CAgentMsg::AddTargetClient
 SR_GameServer	0x4054d0	sub_4054D0	CAgentMsg::Send
 SR_GameServer	0x405ee0	AJStateChanger::vf00	AJStateChanger::Init
 SR_GameServer	0x405f00	AJStateChanger::vf05	AJStateChanger::GetType
-SR_GameServer	0x405f10	sub_405F10	AJStateChanger_New
+SR_GameServer	0x405f10	sub_405F10	AJStateChanger::New
 SR_GameServer	0x405f30	AJStateChanger::vf03	AJStateChanger::ReturnToPool
 SR_GameServer	0x405f70	AJStateChanger::vf02	AJStateChanger::Update
 SR_GameServer	0x4063e0	AJStateChanger::vf04	AJStateChanger::IsMatch
@@ -5679,7 +5679,7 @@ SR_GameServer	0x4066c0	sub_4066C0	CAsyncJobMgr::RemoveJob
 SR_GameServer	0x406750	sub_406750	CAsyncJobMgr::FindJob
 SR_GameServer	0x406850	sub_406850	g_AJStateChangerPool
 SR_GameServer	0x406910	sub_406910	g_AJStateChangerPool
-SR_GameServer	0x4076f0	sub_4076F0	AJPointRecord_Get2C
+SR_GameServer	0x4076f0	sub_4076F0	AJ_POINT_RECORD::Get2C
 SR_GameServer	0x407760	sub_407760	AJPointRecord_Get48
 SR_GameServer	0x407830	sub_407830	PoolObject_Alloc<_QuickSlotData>
 SR_GameServer	0x407860	sub_407860	PoolObject_FreePtr<_QuickSlotData>
@@ -5710,10 +5710,10 @@ SR_GameServer	0x40aa50	CCmdSource::vf04	CCmdSource::ProcessCmds
 SR_GameServer	0x40afe0	sub_40AFE0	COpcodeFilter::Add
 SR_GameServer	0x40b030	sub_40B030	COpcodeFilter::IsNotListed
 SR_GameServer	0x40b090	sub_40B090	COpcodeFilter::IsListed
-SR_GameServer	0x40b0f0	sub_40B0F0	g_mapOpcodeFilter
+SR_GameServer	0x40b0f0	sub_40B0F0	`dynamic initializer for 'g_mapOpcodeFilter''
 SR_GameServer	0x40b140	sub_40B140	COpcodeFilterMap::~COpcodeFilterMap
 SR_GameServer	0x40b200	sub_40B200	OpcodeFilter_Register
-SR_GameServer	0x40b260	sub_40B260	OpcodeFilter_GetKind2
+SR_GameServer	0x40b260	sub_40B260	COpcodeFilter::GetKind2
 SR_GameServer	0x40b360	sub_40B360	CCmdDispatcher::Add
 SR_GameServer	0x40b3b0	CCmdSrcNet::ctor	CCmdSrcNet::CCmdSrcNet
 SR_GameServer	0x40b450	CCmdSrcNet::vf00	CCmdSrcNet::~CCmdSrcNet
@@ -5954,7 +5954,7 @@ SR_GameServer	0x42f910	sub_42F910	STORAGE_UPDATE::~STORAGE_UPDATE
 SR_GameServer	0x42f9f0	sub_42F9F0	STORAGE_UPDATE::STORAGE_UPDATE
 SR_GameServer	0x42fab0	sub_42FAB0	STORAGE_UPDATE_LIST::Reset
 SR_GameServer	0x42fae0	sub_42FAE0	STORAGE_UPDATE::Reset
-SR_GameServer	0x42fec0	sub_42FEC0	g_Silkmall
+SR_GameServer	0x42fec0	sub_42FEC0	`dynamic initializer for 'g_Silkmall''
 SR_GameServer	0x42ffb0	sub_42FFB0	CSilkmall::~CSilkmall
 SR_GameServer	0x430900	sub_430900	Region_GetNeighborIndex
 SR_GameServer	0x430990	sub_430990	MainProcess_SendToShardManager
@@ -6149,7 +6149,7 @@ SR_GameServer	0x442120	sub_442120	AQ_BrutalQuery::Post
 SR_GameServer	0x442370	sub_442370	GetSingleton_CTradeMgr
 SR_GameServer	0x44a250	sub_44A250	GS_FormatTimestamp
 SR_GameServer	0x44a830	sub_44A830	ItemEntry_SetSlots
-SR_GameServer	0x44a9a0	sub_44A9A0	CharData_SetItemSlots
+SR_GameServer	0x44a9a0	sub_44A9A0	CharData::SetItemSlots
 SR_GameServer	0x44a9d0	sub_44A9D0	SlotList_ToVector
 SR_GameServer	0x44abf0	PCData::dtor	PCData::~PCData
 SR_GameServer	0x44ad70	PCData::vf01	PCData::Clear
@@ -6372,7 +6372,7 @@ SR_GameServer	0x465fe0	sub_465FE0	AQ_Trijob::ExecSafeTrade
 SR_GameServer	0x466060	sub_466060	AQ_Trijob::ExecSafeTrade
 SR_GameServer	0x466d70	sub_466D70	GStorage_IsValid
 SR_GameServer	0x466d90	sub_466D90	CLogBuilder::CLogBuilder
-SR_GameServer	0x466e00	CLogBuilder::vf00	CLogBuilder::~CLogBuilder
+SR_GameServer	0x466e00	CLogBuilder::vf00	CLogBuilder::`scalar deleting destructor'
 SR_GameServer	0x466e20	sub_466E20	CLogBuilder::~CLogBuilder
 SR_GameServer	0x466e70	sub_466E70	CLogBuilder::GetJobName
 SR_GameServer	0x466ec0	sub_466EC0	CLogBuilder::GetMurderStateName
@@ -6470,7 +6470,7 @@ SR_GameServer	0x471690	sub_471690	sPartyMatchEntryData::sPartyMatchEntryData
 SR_GameServer	0x471700	sub_471700	TRADE_INFO::AddItem
 SR_GameServer	0x4717b0	sub_4717B0	FMARKET_SLOT::Reset
 SR_GameServer	0x4717d0	sub_4717D0	FMARKET_INFO::FMARKET_INFO
-SR_GameServer	0x471880	sub_471880	GItem_GetReqLevel
+SR_GameServer	0x471880	sub_471880	CGItem::GetReqLevel
 SR_GameServer	0x4718c0	sub_4718C0	CAgentMsg::CAgentMsg
 SR_GameServer	0x471960	sub_471960	CAgentMsg::~CAgentMsg
 SR_GameServer	0x4719c0	sub_4719C0	FMARKET_SLOT::Set
@@ -6510,7 +6510,7 @@ SR_GameServer	0x4775a0	sub_4775A0	GItem_GetDegree
 SR_GameServer	0x4775e0	sub_4775E0	OpenMarketGoods_Alloc
 SR_GameServer	0x4775f0	sub_4775F0	OpenMarketGoods_Release
 SR_GameServer	0x477610	openmarket_goods::vf00	openmarket_goods::Release
-SR_GameServer	0x477640	sub_477640	OpenMarketContext_Alloc
+SR_GameServer	0x477640	sub_477640	OpenMarketContext::Alloc
 SR_GameServer	0x477650	sub_477650	OpenMarketContext_Release
 SR_GameServer	0x477670	OpenMarketContext::vf00	OpenMarketContext::Release
 SR_GameServer	0x4776a0	sub_4776A0	openmarket_goods::CopyFromRecord
@@ -6827,7 +6827,7 @@ SR_GameServer	0x489390	sub_489390	TypeID_Is1_2_1_3
 SR_GameServer	0x4893d0	sub_4893D0	TypeID_Is1_2_1_2
 SR_GameServer	0x489410	sub_489410	TypeID_Is1_2_1
 SR_GameServer	0x489440	sub_489440	TypeID_Is1_2_2
-SR_GameServer	0x489470	sub_489470	InstanceObj_GetRefObjID
+SR_GameServer	0x489470	sub_489470	CInstanceObj::GetRefObjID
 SR_GameServer	0x489500	sub_489500	CGObjIDAllocator::CGObjIDAllocator
 SR_GameServer	0x489560	sub_489560	CGObjIDAllocator::Alloc
 SR_GameServer	0x4895c0	CGObjFactory::ctor	CGObjFactory::CGObjFactory
@@ -6835,7 +6835,7 @@ SR_GameServer	0x489670	sub_489670	CGObjIDAllocator::~CGObjIDAllocator
 SR_GameServer	0x4896c0	sub_4896C0	CGObjFactory::~CGObjFactory
 SR_GameServer	0x489720	sub_489720	CGObjFactory::Create
 SR_GameServer	0x489730	sub_489730	GObjFactory_CreateItem
-SR_GameServer	0x4898d0	sub_4898D0	GObjFactory_CountCreate
+SR_GameServer	0x4898d0	sub_4898D0	CGObjFactory::CountCreate
 SR_GameServer	0x489960	sub_489960	GObjFactory_CountRelease
 SR_GameServer	0x489a10	sub_489A10	GObjFactory_Dump
 SR_GameServer	0x489de0	sub_489DE0	GObjFactory_NewObject
@@ -6891,7 +6891,7 @@ SR_GameServer	0x48c660	CGObjMoverByDest::vf10	CGObjMoverByDest::Turn
 SR_GameServer	0x48c6c0	CGObjMoverByDest::vf08	CGObjMoverByDest::IsTurning
 SR_GameServer	0x48c760	CGObjMoverByDest::vf07	CGObjMoverByDest::GetAngle
 SR_GameServer	0x48c790	CGObjMoverByDest::vf09	CGObjMoverByDest::HasArrived
-SR_GameServer	0x48c930	sub_48C930	Vec3_ToInt
+SR_GameServer	0x48c930	sub_48C930	Vector3::ToInt
 SR_GameServer	0x48c950	sub_48C950	GObjPool_New5_2
 SR_GameServer	0x48c990	CGSkillObject::vf213	CGSkillObject::FreeToPool
 SR_GameServer	0x48c9f0	sub_48C9F0	CGSkillObject::CGSkillObject
@@ -6905,7 +6905,7 @@ SR_GameServer	0x48cea0	CGSkillObject::vf211	CGSkillObject::Update
 SR_GameServer	0x48d690	sub_48D690	CGSkillObject::ApplyTo
 SR_GameServer	0x48d9b0	sub_48D9B0	CGSkillObject::FireAttack
 SR_GameServer	0x48dd60	sub_48DD60	SkillCells_Reserve
-SR_GameServer	0x48deb0	sub_48DEB0	g_SkillObjectPool
+SR_GameServer	0x48deb0	sub_48DEB0	`dynamic initializer for 'g_SkillObjectPool''
 SR_GameServer	0x48f610	sub_48F610	TypeID_Make
 SR_GameServer	0x48f650	CGItem::vf312	CGItem::SplitStack
 SR_GameServer	0x48f660	CGItem::vf313	CGItem::DecStockCount
@@ -6927,7 +6927,7 @@ SR_GameServer	0x48fb60	CGItem::vf294	CGItem::WriteToStream
 SR_GameServer	0x48fc10	CGItem::vf293	CGItem::WriteStateToStream
 SR_GameServer	0x48fc70	CGItem::vf310	CGItem::PickUp
 SR_GameServer	0x48fdf0	CGItem::vf311	CGItem::DropToGround
-SR_GameServer	0x4901b0	sub_4901B0	GItem_SetPickOwner
+SR_GameServer	0x4901b0	sub_4901B0	CGItem::SetPickOwner
 SR_GameServer	0x4901c0	sub_4901C0	CGItem::ReleasePickOwner
 SR_GameServer	0x490210	CGObj::vf219	CGObj::Despawn
 SR_GameServer	0x490230	sub_490230	GItem_GetMergeCount
@@ -6953,8 +6953,8 @@ SR_GameServer	0x491bd0	sub_491BD0	GItem_AppendText
 SR_GameServer	0x492480	sub_492480	GItem_TakeBindingOptions
 SR_GameServer	0x492560	sub_492560	GItem_GetBindOption
 SR_GameServer	0x4925b0	sub_4925B0	GItem_FindBindingOptions
-SR_GameServer	0x4925c0	sub_4925C0	GItem_AddBindingOption
-SR_GameServer	0x4925d0	sub_4925D0	GItem_GetBindingOption1
+SR_GameServer	0x4925c0	sub_4925C0	CGItem::AddBindingOption
+SR_GameServer	0x4925d0	sub_4925D0	CGItem::GetBindingOption1
 SR_GameServer	0x4925f0	sub_4925F0	GItem_GetSocketState
 SR_GameServer	0x492680	sub_492680	GItem_GetRentState
 SR_GameServer	0x492690	sub_492690	GItem_GetRentType
@@ -7021,7 +7021,7 @@ SR_GameServer	0x497510	CGItemEquip::vf301	CGItemEquip::CheckUnequip
 SR_GameServer	0x497630	CGItemEquip::vf302	CGItemEquip::CheckEquip
 SR_GameServer	0x497830	RemoveParamKeeperItemEntry	RemoveParamKeeperItemEntry
 SR_GameServer	0x497f20	CGItemEquip::vf306	CGItemEquip::DoJob
-SR_GameServer	0x498020	sub_498020	GItemEquip_AttachOptLevelBonus
+SR_GameServer	0x498020	sub_498020	CGItemEquip::AttachOptLevelBonus
 SR_GameServer	0x498050	NoOp_2	GItemEquip_DetachOptLevelBonus
 SR_GameServer	0x498060	CGItemEquip::vf325	CGItemEquip::ActivateAvatarItem
 SR_GameServer	0x498160	sub_498160	GItemEquip_AttachAbilityByItemOptLevel
@@ -7031,7 +7031,7 @@ SR_GameServer	0x498610	sub_498610	GItem_IsAvatarPeriodValid
 SR_GameServer	0x498690	sub_498690	GItemEquip_ApplyMagicOptParam
 SR_GameServer	0x4991b0	sub_4991B0	GItem_FindMagParamByCode
 SR_GameServer	0x4992e0	sub_4992E0	GItemEquip_ApplyItemAbility
-SR_GameServer	0x49a090	sub_49A090	GItem_SetCount
+SR_GameServer	0x49a090	sub_49A090	CGItem::SetCount
 SR_GameServer	0x49a0c0	sub_49A0C0	POTION_RECOVERY::POTION_RECOVERY
 SR_GameServer	0x49a110	j_STL_list_Xinvarg_21	CPotionRecovery::GetQueued
 SR_GameServer	0x49a140	sub_49A140	CGItemExpendable::CheckUnequip
@@ -7043,7 +7043,7 @@ SR_GameServer	0x49a260	sub_49A260	GObjServiceSet_HasKind10
 SR_GameServer	0x49a2f0	sub_49A2F0	GObjServiceSet_FindKind5
 SR_GameServer	0x49a390	sub_49A390	GObjPC_RegisterTimedJob
 SR_GameServer	0x49a400	sub_49A400	GObjPC_HasServiceOfKind
-SR_GameServer	0x49a430	sub_49A430	GObjPC_HasServiceKind10
+SR_GameServer	0x49a430	sub_49A430	CGObjPC::HasServiceKind10
 SR_GameServer	0x49a460	sub_49A460	GObjPC_HasServiceKind5
 SR_GameServer	0x49a4a0	sub_49A4A0	CPotionRecovery::Init
 SR_GameServer	0x49a4c0	sub_49A4C0	CPotionRecovery::Clear
@@ -7403,7 +7403,7 @@ SR_GameServer	0x4b87f0	sub_4B87F0	GStorage_CountEmptySlot
 SR_GameServer	0x4b8870	sub_4B8870	GStorage_GetFirstItem
 SR_GameServer	0x4b88f0	sub_4B88F0	GStorage_RandomSelectNonEmptySlotForDeathPenalty
 SR_GameServer	0x4b8970	sub_4B8970	GStorage_ItemExists
-SR_GameServer	0x4b89f0	sub_4B89F0	GStorage_CanStoreThisItem
+SR_GameServer	0x4b89f0	sub_4B89F0	CGStorage::CanStoreThisItem
 SR_GameServer	0x4b8a60	sub_4B8A60	GStorage_MakeAllItemOfflined
 SR_GameServer	0x4b8ad0	sub_4B8AD0	GStorage_WriteToStream
 SR_GameServer	0x4b8c30	sub_4B8C30	GStorage_WriteRangeToPCData
@@ -7413,14 +7413,14 @@ SR_GameServer	0x4b8e70	sub_4B8E70	GStorage_CheckEquipsetIntegrity
 SR_GameServer	0x4b8ee0	sub_4B8EE0	GStorage_CheckAvatarsetIntegrity
 SR_GameServer	0x4b8f50	sub_4B8F50	GStorage_ProtectItemsFromPenaltyDrop
 SR_GameServer	0x4b8fc0	sub_4B8FC0	GStorage_InsertItemWithCreatedItemInDataBase
-SR_GameServer	0x4b9060	sub_4B9060	GStorage_CheckRentalItemValidity
-SR_GameServer	0x4b90d0	sub_4B90D0	GStorage_ApplySetItemOptLevel2ThisGroup
+SR_GameServer	0x4b9060	sub_4B9060	CGStorage::CheckRentalItemValidity
+SR_GameServer	0x4b90d0	sub_4B90D0	CGStorage::ApplySetItemOptLevel2ThisGroup
 SR_GameServer	0x4b9150	sub_4B9150	GStorage_PushItem
 SR_GameServer	0x4b91d0	sub_4B91D0	GStorage_PopItemByUpdate
 SR_GameServer	0x4b9240	sub_4B9240	GStorage_AttachLinkedStorageToItem
 SR_GameServer	0x4b92b0	sub_4B92B0	GStorage_CanPushItem
 SR_GameServer	0x4b9320	sub_4B9320	GStorage_GetLatestAvailableSlot
-SR_GameServer	0x4b93a0	sub_4B93A0	GStorage_UpdateRentItemInEquipSlot
+SR_GameServer	0x4b93a0	sub_4B93A0	CGStorage::UpdateRentItemInEquipSlot
 SR_GameServer	0x4b9a80	CGStorageOP::vf44	CGStorageOP::Release
 SR_GameServer	0x4b9ac0	CGStorageOP::vf04	CGStorageOP::MoveItem
 SR_GameServer	0x4b9b50	CGStorageOP::vf03	CGStorageOP::PopItem
@@ -7534,7 +7534,7 @@ SR_GameServer	0x4c2700	sub_4C2700	CGObjMob::HasLinkedMob
 SR_GameServer	0x4c2710	sub_4C2710	CGObjMob::LinkMob
 SR_GameServer	0x4c2730	sub_4C2730	CGObjMob::UnlinkMob
 SR_GameServer	0x4c2740	sub_4C2740	CGObjMob::BreakMobLink
-SR_GameServer	0x4c27b0	sub_4C27B0	GetSingleton_D6A9AC
+SR_GameServer	0x4c27b0	sub_4C27B0	GetSingleton_CEventDaemonMgr
 SR_GameServer	0x4c3430	CGObjNPC::GetRuntimeClass	CGObjNPC::GetRuntimeClass
 SR_GameServer	0x4c3440	CGObjNPC::ctor	CGObjNPC::CGObjNPC
 SR_GameServer	0x4c3560	CGObjNPC::dtor	CGObjNPC::~CGObjNPC
@@ -7595,7 +7595,7 @@ SR_GameServer	0x4c9a50	sub_4C9A50	CGObjNPCNPC::s_Pool
 SR_GameServer	0x4cbde0	sub_4CBDE0	CMsgStream::AttachBuffer
 SR_GameServer	0x4cbe20	sub_4CBE20	CMsgStream::DetachBuffer
 SR_GameServer	0x4cc460	sub_4CC460	GameReferenceData_FindEventZoneByName
-SR_GameServer	0x4cc5a0	sub_4CC5A0	InstanceQuot_SetCurStockAmount
+SR_GameServer	0x4cc5a0	sub_4CC5A0	CInstanceQuot::SetCurStockAmount
 SR_GameServer	0x4cc5d0	sub_4CC5D0	GameReferenceData_RollLoseReward
 SR_GameServer	0x4cc780	sub_4CC780	RefGachaCode_IsLose
 SR_GameServer	0x4cc9d0	sub_4CC9D0	GameReferenceData_FindWinReward
@@ -7609,7 +7609,7 @@ SR_GameServer	0x4cccc0	CGObjSiegeObject::vf402	CGObjSiegeObject::GetOwnerGuildID
 SR_GameServer	0x4cccd0	CGObjSiegeObject::vf403	CGObjSiegeObject::SetRecordHP
 SR_GameServer	0x4ccd10	CGObjSiegeObject::vf404	CGObjSiegeObject::GetRecordHP
 SR_GameServer	0x4ccd20	CGObjSiegeObject::vf405	CGObjSiegeObject::GetOwnerLevel
-SR_GameServer	0x4ccd30	sub_4CCD30	SiegeFortressObject_Alloc
+SR_GameServer	0x4ccd30	sub_4CCD30	SiegeFortressObject::Alloc
 SR_GameServer	0x4ccd40	sub_4CCD40	SiegeFortressObject_Free
 SR_GameServer	0x4ccd60	SiegeFortressObject::vf00	SiegeFortressObject::Release
 SR_GameServer	0x4ccd90	CGObjSiegeObject::GetRuntimeClass	CGObjSiegeObject::GetRuntimeClass
@@ -7631,7 +7631,7 @@ SR_GameServer	0x4ced30	CGObjSiegeStruct::vf402	CGObjSiegeStruct::GetRefEventStru
 SR_GameServer	0x4ced40	CGObjSiegeStruct::vf403	CGObjSiegeStruct::GetRecordRefObjID
 SR_GameServer	0x4ced50	CGObjSiegeStruct::vf405	CGObjSiegeStruct::GetState
 SR_GameServer	0x4ced60	CGObjSiegeStruct::vf406	CGObjSiegeStruct::GetMakeDate
-SR_GameServer	0x4ced70	sub_4CED70	SiegeFortressStruct_Alloc
+SR_GameServer	0x4ced70	sub_4CED70	SiegeFortressStruct::Alloc
 SR_GameServer	0x4ced80	sub_4CED80	SiegeFortressStruct_Free
 SR_GameServer	0x4ceda0	SiegeFortressStruct::vf00	SiegeFortressStruct::Release
 SR_GameServer	0x4cedd0	CGObjSiegeStruct::GetRuntimeClass	CGObjSiegeStruct::GetRuntimeClass
@@ -7712,7 +7712,7 @@ SR_GameServer	0x4d4a50	CGObjCOS_Pet::vf02	CGObjCOS_Pet::GetJID
 SR_GameServer	0x4d4a70	CGObjCOS_Pet::vf320	CGObjCOS_Pet::BackupDB
 SR_GameServer	0x4d4ab0	CGObjCOS_Pet::vf373	CGObjCOS_Pet::OnAsyncQueryResult
 SR_GameServer	0x4d4b10	CGObjCOS_Pet::vf212	CGObjCOS_Pet::Initialize
-SR_GameServer	0x4d4b80	sub_4D4B80	GObjCOS_GetHGP
+SR_GameServer	0x4d4b80	sub_4D4B80	CGObjCOS::GetHGP
 SR_GameServer	0x4d4b90	CGObjCOS_Pet::vf294	CGObjCOS_Pet::WriteToStream
 SR_GameServer	0x4d4ee0	CGObjCOS_Pet::vf387	CGObjCOS_Pet::CheckPickItem
 SR_GameServer	0x4d4f60	CGObjCOS_Pet::vf386	CGObjCOS_Pet::StorageOperation
@@ -7839,10 +7839,10 @@ SR_GameServer	0x4df290	sub_4DF290	GObjChar_ReturnToTown
 SR_GameServer	0x4df590	CGObjPC::vf222	CGObjPC::MoveTo
 SR_GameServer	0x4df6b0	sub_4DF6B0	GObjPC_OnEnteredWorld
 SR_GameServer	0x4df9e0	CGObjPC::vf391	CGObjPC::OnTownGuardCreated
-SR_GameServer	0x4e0050	sub_4E0050	GObjPC_ReleaseCmdSource
-SR_GameServer	0x4e00a0	sub_4E00A0	GObjPC_GetAgentServerID
-SR_GameServer	0x4e00c0	sub_4E00C0	GObjPC_GetClientContext
-SR_GameServer	0x4e00d0	sub_4E00D0	GObjPC_IsClientKind3
+SR_GameServer	0x4e0050	sub_4E0050	CGObjPC::ReleaseCmdSource
+SR_GameServer	0x4e00a0	sub_4E00A0	CGObjPC::GetAgentServerID
+SR_GameServer	0x4e00c0	sub_4E00C0	CGObjPC::GetClientContext
+SR_GameServer	0x4e00d0	sub_4E00D0	CGObjPC::IsClientKind3
 SR_GameServer	0x4e00f0	sub_4E00F0	GObjPC_GetSavedPlace
 SR_GameServer	0x4e0130	sub_4E0130	GObjChar_GetReturnPointA
 SR_GameServer	0x4e01c0	sub_4E01C0	GObjChar_GetReturnPointB
@@ -7865,7 +7865,7 @@ SR_GameServer	0x4e0c10	sub_4E0C10	CGObjChar::SetStateByte11
 SR_GameServer	0x4e0c20	sub_4E0C20	GObjPC_SetStateByte12
 SR_GameServer	0x4e0c60	sub_4E0C60	CGObjChar::SetStateByte13
 SR_GameServer	0x4e0d50	sub_4E0D50	GObjPC_StartState13Job
-SR_GameServer	0x4e0db0	sub_4E0DB0	GObjPC_SetStateByte14
+SR_GameServer	0x4e0db0	sub_4E0DB0	CGObjPC::SetStateByte14
 SR_GameServer	0x4e0dc0	CGObjPC::vf212	CGObjPC::Initialize
 SR_GameServer	0x4e1120	sub_4E1120	GObjPC_InitStates
 SR_GameServer	0x4e12e0	CGObjPC::vf349	CGObjPC::CreateInventory
@@ -7876,7 +7876,7 @@ SR_GameServer	0x4e19d0	CGObjPC::vf174	CGObjPC::ExpandInventory2
 SR_GameServer	0x4e1a30	sub_4E1A30	GObjPC_OnChestLoaded
 SR_GameServer	0x4e1ad0	sub_4E1AD0	GObjPC_OnAvatarInventoryLoaded
 SR_GameServer	0x4e1b70	sub_4E1B70	GObjPC_SendChest
-SR_GameServer	0x4e1cb0	sub_4E1CB0	GObjPC_SendGuildChest
+SR_GameServer	0x4e1cb0	sub_4E1CB0	CGObjPC::SendGuildChest
 SR_GameServer	0x4e1df0	sub_4E1DF0	GObjPC_OnAttacked
 SR_GameServer	0x4e1ef0	sub_4E1EF0	GObjPC_ClearState2178
 SR_GameServer	0x4e1f60	sub_4E1F60	GObjPC_OnKill
@@ -7901,25 +7901,25 @@ SR_GameServer	0x4e3bb0	sub_4E3BB0	GObjPC_PrepareEnterWorld
 SR_GameServer	0x4e3eb0	sub_4E3EB0	GObjPC_SendEnterWorldData
 SR_GameServer	0x4e3f30	CGObjPC::vf313	CGObjPC::SendVitalChange
 SR_GameServer	0x4e3fb0	sub_4E3FB0	GObjPC_SendStatUpdate
-SR_GameServer	0x4e4140	sub_4E4140	GObjPC_PayGold500000
+SR_GameServer	0x4e4140	sub_4E4140	CGObjPC::PayGold500000
 SR_GameServer	0x4e4170	sub_4E4170	GObjPC_Sub4E4170
 SR_GameServer	0x4e41f0	sub_4E41F0	GObjPC_OnGainExpInCamp
 SR_GameServer	0x4e4250	sub_4E4250	GObjPC_SaveUpExp
 SR_GameServer	0x4e42b0	sub_4E42B0	GObjPC_TakeDonorBuffPoints
 SR_GameServer	0x4e4340	sub_4E4340	GObjPC_Sub4E4340
-SR_GameServer	0x4e4360	sub_4E4360	GObjPC_Sub4E4360
+SR_GameServer	0x4e4360	sub_4E4360	CGObjPC::Sub4E4360
 SR_GameServer	0x4e43a0	sub_4E43A0	GObjPC_Sub4E43A0
-SR_GameServer	0x4e43e0	sub_4E43E0	GObjPC_Sub4E43E0
+SR_GameServer	0x4e43e0	sub_4E43E0	CGObjPC::Sub4E43E0
 SR_GameServer	0x4e4410	sub_4E4410	GObjPC_Sub4E4410
 SR_GameServer	0x4e4580	sub_4E4580	CGObjPC::UpdateTrainingCampExpBuff
-SR_GameServer	0x4e4650	sub_4E4650	GObjPC_PayGold100000
+SR_GameServer	0x4e4650	sub_4E4650	CGObjPC::PayGold100000
 SR_GameServer	0x4e4680	sub_4E4680	GObjPC_CheckCreateCamp
 SR_GameServer	0x4e4780	sub_4E4780	GObjPC_CheckCampLeaderRequest
 SR_GameServer	0x4e4800	sub_4E4800	GObjPC_CheckCampInvite
 SR_GameServer	0x4e4890	sub_4E4890	GObjPC_CheckCampJoin
 SR_GameServer	0x4e4950	CQue_CGObjNPCNPC::vf01	GObjPC_CheckCampLeaderAction
 SR_GameServer	0x4e4a10	sub_4E4A10	GObjPC_CheckCampLeader
-SR_GameServer	0x4e4a90	sub_4E4A90	GObjPC_CheckCampLeader2
+SR_GameServer	0x4e4a90	sub_4E4A90	CGObjPC::CheckCampLeader2
 SR_GameServer	0x4e4aa0	sub_4E4AA0	GObjPC_CheckCampApply
 SR_GameServer	0x4e4b30	CGObjPC::vf142	CGObjPC::CompareMyAndGuildMaster
 SR_GameServer	0x4e4b60	CGObjPC::vf91	CGObjPC::OffsetGold
@@ -7928,7 +7928,7 @@ SR_GameServer	0x4e4d00	sub_4E4D00	CGObjPC::AddHwanCount
 SR_GameServer	0x4e4d90	sub_4E4D90	GObjPC_SetLevel
 SR_GameServer	0x4e5250	CGObjPC::vf92	CGObjPC::OffsetExpPoint
 SR_GameServer	0x4e5920	CGObjPC::vf02	CGObjPC::GetJID
-SR_GameServer	0x4e5940	sub_4E5940	GObjPC_IsStateByte11Set
+SR_GameServer	0x4e5940	sub_4E5940	CGObjPC::IsStateByte11Set
 SR_GameServer	0x4e5950	CGObjPC::vf335	CGObjPC::IsGM
 SR_GameServer	0x4e5960	CGObjPC::vf397	CGObjPC::vf397
 SR_GameServer	0x4e5980	CGObjPC::vf340	CGObjPC::GetUserExtra4
@@ -7943,7 +7943,7 @@ SR_GameServer	0x4e6330	CGObjPC::vf310	CGObjPC::WriteVitalInfo
 SR_GameServer	0x4e63f0	CGObjPC::vf320	CGObjPC::BackupDB
 SR_GameServer	0x4e64d0	CGObjPC::vf157	CGObjPC::BackupData
 SR_GameServer	0x4e6590	sub_4E6590	GObjPC_GetAbnormalPvPValue
-SR_GameServer	0x4e67b0	sub_4E67B0	GObjPC_ResetOnDie
+SR_GameServer	0x4e67b0	sub_4E67B0	CGObjPC::ResetOnDie
 SR_GameServer	0x4e67e0	CGObjPC::vf311	CGObjPC::OnDeath
 SR_GameServer	0x4e6820	sub_4E6820	GObjPC_TrijobDeathPenalty
 SR_GameServer	0x4e6930	sub_4E6930	GObjPC_GetDeathDropChance
@@ -7980,17 +7980,17 @@ SR_GameServer	0x4ea2f0	sub_4EA2F0	GObjPC_SendGuildInfo
 SR_GameServer	0x4ea580	sub_4EA580	GObjPC_GetGuildID
 SR_GameServer	0x4ea590	sub_4EA590	GObjPC_IsGuildMaster
 SR_GameServer	0x4ea5c0	sub_4EA5C0	GObjPC_IsPartyMaster
-SR_GameServer	0x4ea5f0	sub_4EA5F0	GObjPC_GetTrainingCampID
-SR_GameServer	0x4ea600	sub_4EA600	GObjPC_GetHonorPoint
+SR_GameServer	0x4ea5f0	sub_4EA5F0	CGObjPC::GetTrainingCampID
+SR_GameServer	0x4ea600	sub_4EA600	CGObjPC::GetHonorPoint
 SR_GameServer	0x4ea630	sub_4EA630	GObjPC_GetAllianceID
 SR_GameServer	0x4ea640	CGObjPC::vf94	CGObjPC::GetGuildName
-SR_GameServer	0x4ea670	sub_4EA670	GObjPC_GetGuildMercenaryFlags
-SR_GameServer	0x4ea690	sub_4EA690	GObjPC_Sub4EA690
+SR_GameServer	0x4ea670	sub_4EA670	CGObjPC::GetGuildMercenaryFlags
+SR_GameServer	0x4ea690	sub_4EA690	CGObjPC::Sub4EA690
 SR_GameServer	0x4ea6a0	CGObjPC::vf420	CGObjPC::GainKillExp
 SR_GameServer	0x4eac40	CGObjPC::vf421	CGObjPC::vf421
 SR_GameServer	0x4eaca0	sub_4EACA0	GObjPC_AddGold
 SR_GameServer	0x4ead40	sub_4EAD40	GObjChar_GetWeaponTypeID
-SR_GameServer	0x4ead80	sub_4EAD80	GObjChar_GetSlot7TypeID
+SR_GameServer	0x4ead80	sub_4EAD80	CGObjChar::GetSlot7TypeID
 SR_GameServer	0x4eadc0	sub_4EADC0	GObjChar_GetArmorTypeID
 SR_GameServer	0x4eae20	sub_4EAE20	GObjChar_GetAvatarSlot4TypeID
 SR_GameServer	0x4eae50	CGObjPC::vf347	CGObjPC::vf347
@@ -7998,14 +7998,14 @@ SR_GameServer	0x4eae70	sub_4EAE70	GObjPC_OffsetPKPenaltyPoint
 SR_GameServer	0x4eafd0	sub_4EAFD0	GObjPC_OffsetTotalPK
 SR_GameServer	0x4eb080	sub_4EB080	GObjPC_ClearPK
 SR_GameServer	0x4eb140	sub_4EB140	GObjPC_OffsetDailyPK
-SR_GameServer	0x4eb200	sub_4EB200	GObjPC_OnDayChanged
+SR_GameServer	0x4eb200	sub_4EB200	CGObjPC::OnDayChanged
 SR_GameServer	0x4eb220	CGObjPC::vf220	CGObjPC::CanChangeRegion
-SR_GameServer	0x4eb2c0	sub_4EB2C0	GObjPC_CanSummonCOS
+SR_GameServer	0x4eb2c0	sub_4EB2C0	CGObjPC::CanSummonCOS
 SR_GameServer	0x4eb2d0	sub_4EB2D0	GObjPC_CheckTrijobEquip
 SR_GameServer	0x4eb320	sub_4EB320	GObjPC_CanDamageByAbnormal
 SR_GameServer	0x4eb390	sub_4EB390	GObjPC_IsHostileGuild
-SR_GameServer	0x4eb3d0	sub_4EB3D0	GObjPC_GetGuildByte44
-SR_GameServer	0x4eb3f0	sub_4EB3F0	GObjPC_StartSummonDelay
+SR_GameServer	0x4eb3d0	sub_4EB3D0	CGObjPC::GetGuildByte44
+SR_GameServer	0x4eb3f0	sub_4EB3F0	CGObjPC::StartSummonDelay
 SR_GameServer	0x4eb410	sub_4EB410	GObjPC_CheckItemCooldown
 SR_GameServer	0x4eb590	sub_4EB590	GObjPC_CallController8
 SR_GameServer	0x4eb5c0	CGObjPC::vf339	CGObjPC::IsJobEnemy
@@ -8033,7 +8033,7 @@ SR_GameServer	0x4ec600	CGObjPC::vf400	CGObjPC::vf400
 SR_GameServer	0x4ec640	sub_4EC640	GObjPC_MountCOS
 SR_GameServer	0x4ec750	sub_4EC750	GObjPC_DismountCOS
 SR_GameServer	0x4ec820	CGObjPC::vf303	CGObjPC::SetSpeedMode
-SR_GameServer	0x4ec860	sub_4EC860	GObjChar_HasCartAndJobState1
+SR_GameServer	0x4ec860	sub_4EC860	CGObjChar::HasCartAndJobState1
 SR_GameServer	0x4ec890	CGObjPC::vf186	CGObjPC::IHaveTradeItem
 SR_GameServer	0x4ec8a0	CGObjPC::vf187	CGObjPC::IHaveCart
 SR_GameServer	0x4ec8b0	CGObjPC::vf188	CGObjPC::GetWorldLayerEventHandlers2
@@ -8104,7 +8104,7 @@ SR_GameServer	0x4ef300	CGObjPC::vf305	CGObjPC::MoveBy
 SR_GameServer	0x4ef340	CGObjPC::vf300	CGObjPC::StopMove
 SR_GameServer	0x4ef380	CGObjPC::vf304	CGObjPC::IsMoving
 SR_GameServer	0x4ef3b0	sub_4EF3B0	GObjPC_GetEquipSetType
-SR_GameServer	0x4ef450	sub_4EF450	GObjPC_AddPotionRecovery
+SR_GameServer	0x4ef450	sub_4EF450	CGObjPC::AddPotionRecovery
 SR_GameServer	0x4ef470	CGObjPC::vf74	CGObjPC::GetMaxLevel
 SR_GameServer	0x4ef480	CGObjPC::vf309	CGObjPC::UseTeleport
 SR_GameServer	0x4ef880	CGObjPC::vf360	CGObjPC::IsCasting
@@ -8123,7 +8123,7 @@ SR_GameServer	0x4f03e0	CGObjPC::vf167	CGObjPC::UnregisterNPCInteractionBlock
 SR_GameServer	0x4f0400	CGObjPC::vf168	CGObjPC::IsInteractionAble
 SR_GameServer	0x4f0420	sub_4F0420	GObjPC_ShowTalkMenu
 SR_GameServer	0x4f0490	CGObjPC::vf164	CGObjPC::EnableTalkMenuItem
-SR_GameServer	0x4f0540	sub_4F0540	GObjPC_ClearTalkMenu
+SR_GameServer	0x4f0540	sub_4F0540	CGObjPC::ClearTalkMenu
 SR_GameServer	0x4f0550	CGObjPC::vf70	CGObjPC::IsTargeting
 SR_GameServer	0x4f05d0	CGObjPC::vf163	CGObjPC::ShowFirstTalkMenu
 SR_GameServer	0x4f0730	CGObjPC::vf162	CGObjPC::IsFirstTalkMenuEnable
@@ -8134,7 +8134,7 @@ SR_GameServer	0x4f0a00	sub_4F0A00	CGObjPC::NotifyIfBlocked
 SR_GameServer	0x4f0ad0	CGObjPC::vf171	CGObjPC::SetCharacterState
 SR_GameServer	0x4f0c20	CGObjPC::vf398	CGObjPC::CheckChatLimit
 SR_GameServer	0x4f0c90	sub_4F0C90	CGObjChar::ApplyJobEquipMove
-SR_GameServer	0x4f0e80	sub_4F0E80	GObjPC_SerializeClientConfig
+SR_GameServer	0x4f0e80	sub_4F0E80	CGObjPC::SerializeClientConfig
 SR_GameServer	0x4f0e90	sub_4F0E90	GObjPC_SetFreeBattleTeam
 SR_GameServer	0x4f0f00	sub_4F0F00	CGObjPC::GetAvatarNoticeParam
 SR_GameServer	0x4f0f20	Obj::SetField_0x21D4	GObjPC_SetField21D4
@@ -8149,9 +8149,9 @@ SR_GameServer	0x4f1130	sub_4F1130	GObjPC_CheckSiegeWeaponAuthority
 SR_GameServer	0x4f1190	CGObjPC::vf190	CGObjPC::BanToDefaultWorld
 SR_GameServer	0x4f1230	CGObjPC::vf392	CGObjPC::vf392
 SR_GameServer	0x4f12b0	CGObjPC::vf196	CGObjPC::EnterScriptMode
-SR_GameServer	0x4f14c0	sub_4F14C0	GObjPC_FindKind10Service
+SR_GameServer	0x4f14c0	sub_4F14C0	CGObjPC::FindKind10Service
 SR_GameServer	0x4f14d0	sub_4F14D0	GObjPC_IsMap2030Total1
-SR_GameServer	0x4f1550	sub_4F1550	GObjPC_CheckAvatarRentalItems
+SR_GameServer	0x4f1550	sub_4F1550	CGObjPC::CheckAvatarRentalItems
 SR_GameServer	0x4f1560	sub_4F1560	GObjPC_SendLocalTime
 SR_GameServer	0x4f15b0	CGObjPC::vf199	CGObjPC::CountEmptyInventory
 SR_GameServer	0x4f1640	CGObjPC::vf201	CGObjPC::PostTempleReputationSetReq
@@ -8171,7 +8171,7 @@ SR_GameServer	0x4f2530	AlchemyMeritOp::vf03	AlchemyMeritOp::GetCategory
 SR_GameServer	0x4f25b0	AlchemyMeritOp::vf02	AlchemyMeritOp::GetItemMerit
 SR_GameServer	0x4f2610	AlchemyMeritOp::vf01	AlchemyMeritOp::GetMerit
 SR_GameServer	0x4f2640	sub_4F2640	GObjPC_CalcAlchemyMerit
-SR_GameServer	0x4f2a80	sub_4F2A80	GObjPC_RegisterCollectionBookItem
+SR_GameServer	0x4f2a80	sub_4F2A80	CGObjPC::RegisterCollectionBookItem
 SR_GameServer	0x4f2a90	CGObjPC::vf208	CGObjPC::IsAccomplishedCollectionBook_Theme2
 SR_GameServer	0x4f2ab0	CGObjPC::vf207	CGObjPC::IsAccomplishedCollectionBook_Theme
 SR_GameServer	0x4f2ad0	CGObjPC::vf210	CGObjPC::IsRegisteredCollectionBook_Item2
@@ -8439,7 +8439,7 @@ SR_GameServer	0x513f90	sub_513F90	GObjPC_CheckPartyMaster
 SR_GameServer	0x514010	sub_514010	GObjPC_CheckPartyInvitee
 SR_GameServer	0x514170	sub_514170	GObjPC_CheckPartyMatchingForm
 SR_GameServer	0x514260	sub_514260	GObjPC_CheckPartyMatchingMaster
-SR_GameServer	0x5142c0	sub_5142C0	GObjPC_CheckPartyMatchingEntry
+SR_GameServer	0x5142c0	sub_5142C0	CGObjPC::CheckPartyMatchingEntry
 SR_GameServer	0x514300	sub_514300	GObjPC_CheckPartyMatchingJoin
 SR_GameServer	0x5143b0	sub_5143B0	GObjPC_OnPartyCreateReq
 SR_GameServer	0x5144e0	sub_5144E0	GObjPC_LeaveParty
@@ -8462,11 +8462,11 @@ SR_GameServer	0x5158f0	sub_5158F0	GObjPC_OnTradeExchangeReq
 SR_GameServer	0x5159c0	sub_5159C0	GObjPC_OnTradeCancelReq
 SR_GameServer	0x515ab0	sub_515AB0	GObjPC_OnMasteryReq
 SR_GameServer	0x515b30	sub_515B30	GObjPC_OnBerserkReq
-SR_GameServer	0x515d10	sub_515D10	GObjPC_IsFMarketAllowed
+SR_GameServer	0x515d10	sub_515D10	CGObjPC::IsFMarketAllowed
 SR_GameServer	0x515d40	sub_515D40	GObjPC_IsFMarketOwner
-SR_GameServer	0x515d70	sub_515D70	GObjPC_CanEnterFMarket
+SR_GameServer	0x515d70	sub_515D70	CGObjPC::CanEnterFMarket
 SR_GameServer	0x515da0	sub_515DA0	GObjPC_CloseOwnFMarket
-SR_GameServer	0x515e90	sub_515E90	GObjPC_SetFMarket
+SR_GameServer	0x515e90	sub_515E90	CGObjPC::SetFMarket
 SR_GameServer	0x515ee0	sub_515EE0	GObjPC_LeaveFMarket
 SR_GameServer	0x515f10	sub_515F10	GObjPC_OnFMarketOpenReq
 SR_GameServer	0x5161b0	sub_5161B0	GObjPC_OnFMarketChangeReq
@@ -8571,7 +8571,7 @@ SR_GameServer	0x522a60	EDA_ShowMsg::vf00	EDA_ShowMsg::Write
 SR_GameServer	0x522bf0	EDA_ShowMsg::vf01	EDA_ShowMsg::Read
 SR_GameServer	0x523530	sub_523530	ED_Job::Clear
 SR_GameServer	0x5235d0	sub_5235D0	ED_Job::ED_Job
-SR_GameServer	0x5237a0	sub_5237A0	GObjChar_Sub5237A0
+SR_GameServer	0x5237a0	sub_5237A0	CGObjChar::Sub5237A0
 SR_GameServer	0x5237b0	sub_5237B0	GObjPC_UpdateTraderState
 SR_GameServer	0x523810	sub_523810	SendTraderState
 SR_GameServer	0x527280	sub_527280	CUserMsgDumpMgr::CUserMsgDumpMgr
@@ -8639,7 +8639,7 @@ SR_GameServer	0x5291d0	CGObjChar::vf394	CGObjChar::CheckAttackableDefault
 SR_GameServer	0x5293a0	CGObjPC::vf394	CGObjPC::CheckAttackableDefault
 SR_GameServer	0x529770	CGObjPC::vf401	CGObjPC::vf401
 SR_GameServer	0x5297e0	sub_5297E0	GObjPC_CanEnterJobMode
-SR_GameServer	0x529880	sub_529880	GObjPC_IsFreeForJobMode
+SR_GameServer	0x529880	sub_529880	CGObjPC::IsFreeForJobMode
 SR_GameServer	0x5298c0	CGObjMob::vf356	CGObjMob::IsEnemyDefault
 SR_GameServer	0x5299e0	CGObjChar::vf356	CGObjChar::IsEnemyDefault
 SR_GameServer	0x529aa0	CGObjCOS_Mercenary::vf356	CGObjCOS_Mercenary::IsEnemyDefault
@@ -8918,7 +8918,7 @@ SR_GameServer	0x53fea0	AI::CTactics::vf14	AI::CTactics::Update
 SR_GameServer	0x53ff30	sub_53FF30	AI::CTactics::ChangeState
 SR_GameServer	0x53ffe0	sub_53FFE0	AI::CTactics::SetTarget
 SR_GameServer	0x5400c0	AI::CTactics::vf25	AI::CTactics::Slot25
-SR_GameServer	0x540100	sub_540100	CmdSource_GetKind
+SR_GameServer	0x540100	sub_540100	CCmdSource::GetKind
 SR_GameServer	0x540120	sub_540120	AI::CTactics::OnMsg1
 SR_GameServer	0x540340	sub_540340	AI::CTactics::OnMsg2
 SR_GameServer	0x540430	sub_540430	AI::CTactics::OnMsg3
@@ -9018,7 +9018,7 @@ SR_GameServer	0x549ac0	sub_549AC0	AI::CTactics::Act_549AC0
 SR_GameServer	0x549f80	sub_549F80	AI::CTactics::Act_549F80
 SR_GameServer	0x54a440	sub_54A440	AI::CTactics::Act_54A440
 SR_GameServer	0x54a570	sub_54A570	AI::CTactics::Act_54A570
-SR_GameServer	0x54a680	sub_54A680	Vec3_Cross
+SR_GameServer	0x54a680	sub_54A680	Vector3::Cross
 SR_GameServer	0x54a6c0	AI::CFactoryObj::vf01	AI::CFactoryObj::Init
 SR_GameServer	0x54a6d0	AI::CFactoryObj::vf02	AI::CFactoryObj::Release
 SR_GameServer	0x54a730	AI::CAIMsg::ctor	AI::CAIMsg::CAIMsg
@@ -9047,9 +9047,9 @@ SR_GameServer	0x54c300	sub_54C300	CGameAI::ReleaseTacticsGroups
 SR_GameServer	0x54c450	sub_54C450	CGameAI::FindNest
 SR_GameServer	0x54c4f0	sub_54C4F0	CGameAI::FindNestInWorld
 SR_GameServer	0x54c5b0	sub_54C5B0	CGameAI::FindHive
-SR_GameServer	0x54c640	sub_54C640	GameAI_AllocCmdMsg
-SR_GameServer	0x54c660	sub_54C660	GameAI_ReleaseCmdMsg
-SR_GameServer	0x54c6a0	sub_54C6A0	GameAI_AllocAIMsg
+SR_GameServer	0x54c640	sub_54C640	CGameAI::AllocCmdMsg
+SR_GameServer	0x54c660	sub_54C660	CGameAI::ReleaseCmdMsg
+SR_GameServer	0x54c6a0	sub_54C6A0	CGameAI::AllocAIMsg
 SR_GameServer	0x54c6e0	sub_54C6E0	CGameAI::OnSchedule
 SR_GameServer	0x54c8c0	sub_54C8C0	CGameAI::CreateInstanceHiveSlots
 SR_GameServer	0x54cb30	sub_54CB30	AI::CRefClassFactory<T>::Free
@@ -9327,14 +9327,14 @@ SR_GameServer	0x567a20	sub_567A20	CDisplayWindow::DrawAI
 SR_GameServer	0x568090	sub_568090	CDisplayWindow::AddEffect
 SR_GameServer	0x568190	sub_568190	CDisplayWindow::DrawEffects
 SR_GameServer	0x569d20	sub_569D20	sDisplayEffect::sDisplayEffect
-SR_GameServer	0x56ab60	sub_56AB60	EventHandler_New
-SR_GameServer	0x56ab70	sub_56AB70	EventHandler_Delete
+SR_GameServer	0x56ab60	sub_56AB60	sEventHandler::New
+SR_GameServer	0x56ab70	sub_56AB70	sEventHandler::Delete
 SR_GameServer	0x56ab90	sEventHandler::vf00	sEventHandler::Release
 SR_GameServer	0x56abc0	sub_56ABC0	GObjEventHandlerList_New
 SR_GameServer	0x56abd0	sub_56ABD0	GObjEventHandlerList_Delete
 SR_GameServer	0x56ac00	CGObjEventHandler::vf00	CGObjEventHandler::Release
-SR_GameServer	0x56ac40	sub_56AC40	EventHandlerList_New
-SR_GameServer	0x56ac70	sub_56AC70	EventHandlerList_Delete
+SR_GameServer	0x56ac40	sub_56AC40	CEventHandlerList::New
+SR_GameServer	0x56ac70	sub_56AC70	CEventHandlerList::Delete
 SR_GameServer	0x56aca0	CEventHandlerList::vf00	CEventHandlerList::Release
 SR_GameServer	0x56ace0	sub_56ACE0	CEventHandlerList::Add
 SR_GameServer	0x56ad50	sub_56AD50	CEventHandlerList::Remove
@@ -9432,7 +9432,7 @@ SR_GameServer	0x57a960	sub_57A960	Quest::Timer_Delete
 SR_GameServer	0x57a980	Quest::sTimer::vf00	Quest::sTimer::Release
 SR_GameServer	0x57a9b0	sub_57A9B0	Quest::CGameServer::CGameServer
 SR_GameServer	0x57aa20	Quest::CGameServer::vf38	Quest::CGameServer::GetExpRatio
-SR_GameServer	0x57aa30	sub_57AA30	g_QuestGameServer (implicit destructor)
+SR_GameServer	0x57aa30	sub_57AA30	`dynamic atexit destructor for 'g_QuestGameServer''
 SR_GameServer	0x57aaa0	Quest::CGameServer::vf05	Quest::CGameServer::SpawnMonster
 SR_GameServer	0x57ac70	Quest::CGameServer::vf06	Quest::CGameServer::FindObject
 SR_GameServer	0x57ac80	Quest::CGameServer::vf01	Quest::CGameServer::Log
@@ -9694,13 +9694,13 @@ SR_GameServer	0x57fd10	Quest::CQuestManager::vf00	Quest::CQuestManager::~CQuestM
 SR_GameServer	0x57fdd0	Quest::CQuestManager::dtor	Quest::CQuestManager::~CQuestManager
 SR_GameServer	0x57fe70	sub_57FE70	QuestManager_Initialize
 SR_GameServer	0x57ffe0	sub_57FFE0	QuestManager_Sub57FFE0
-SR_GameServer	0x5800d0	sub_5800D0	QuestManager_CheckEventSlot0
-SR_GameServer	0x5800e0	sub_5800E0	QuestManager_CheckEventSlot2
-SR_GameServer	0x5800f0	sub_5800F0	QuestManager_CheckEventSlot3
-SR_GameServer	0x580100	sub_580100	QuestManager_Sub580100
-SR_GameServer	0x580110	sub_580110	QuestManager_GetObjEventIDs
-SR_GameServer	0x580120	sub_580120	QuestManager_GetKind53EventIDs
-SR_GameServer	0x580130	sub_580130	QuestManager_Sub580130
+SR_GameServer	0x5800d0	sub_5800D0	CQuestManager::CheckEventSlot0
+SR_GameServer	0x5800e0	sub_5800E0	CQuestManager::CheckEventSlot2
+SR_GameServer	0x5800f0	sub_5800F0	CQuestManager::CheckEventSlot3
+SR_GameServer	0x580100	sub_580100	CQuestManager::Sub580100
+SR_GameServer	0x580110	sub_580110	CQuestManager::GetObjEventIDs
+SR_GameServer	0x580120	sub_580120	CQuestManager::GetKind53EventIDs
+SR_GameServer	0x580130	sub_580130	CQuestManager::Sub580130
 SR_GameServer	0x580150	sub_580150	QuestManager_Sub580150
 SR_GameServer	0x5801e0	sub_5801E0	QuestManager_Sub5801E0
 SR_GameServer	0x580240	sub_580240	QuestManager_Sub580240
@@ -9711,9 +9711,9 @@ SR_GameServer	0x5804b0	sub_5804B0	QuestManager_OnQuestDataJob
 SR_GameServer	0x580630	sub_580630	QuestManager_OnQuestAdded
 SR_GameServer	0x580900	sub_580900	QuestManager_FindQuestByCodeName
 SR_GameServer	0x580a00	sub_580A00	QuestManager_FindEventObject
-SR_GameServer	0x580a70	sub_580A70	QuestManager_OnEventAdded
-SR_GameServer	0x580a90	sub_580A90	QuestManager_Sub580A90
-SR_GameServer	0x580ab0	sub_580AB0	QuestManager_Sub580AB0
+SR_GameServer	0x580a70	sub_580A70	CQuestManager::OnEventAdded
+SR_GameServer	0x580a90	sub_580A90	CQuestManager::Sub580A90
+SR_GameServer	0x580ab0	sub_580AB0	CQuestManager::Sub580AB0
 SR_GameServer	0x580ad0	sub_580AD0	QuestManager_ResetScripts
 SR_GameServer	0x580620	loc_580620	QuestManager_Update
 SR_GameServer	0x5826b0	sub_5826B0	GObjRelationMgr_ReleaseRelation
@@ -9787,7 +9787,7 @@ SR_GameServer	0x5bf9e0	sub_5BF9E0	PartyManager_SendJobErrorB069
 SR_GameServer	0x5bfa20	sub_5BFA20	PartyManager_SendJobErrorB06A
 SR_GameServer	0x5bfa50	sub_5BFA50	PartyManager_SendJobErrorB06B
 SR_GameServer	0x5bfa90	sub_5BFA90	PartyManager_SendJobErrorB06C
-SR_GameServer	0x5c6080	sub_5C6080	GObjPC_GuildSub5C6080
+SR_GameServer	0x5c6080	sub_5C6080	CGObjPC::GuildSub5C6080
 SR_GameServer	0x5c72a0	sub_5C72A0	GuildManager_Sub5C72A0
 SR_GameServer	0x5ccaf0	sub_5CCAF0	WaitResponse_SendErrorByParam2<0xB0F2,0xB0F4>
 SR_GameServer	0x5ccb20	sub_5CCB20	WaitResponse_SendError<0xB0F1>
@@ -9805,7 +9805,7 @@ SR_GameServer	0x5cd2d0	sub_5CD2D0	WaitResponse_SendFailure<0xB259>
 SR_GameServer	0x5cd340	sub_5CD340	WaitResponse_SendFailure<0xB0FF>
 SR_GameServer	0x5cfd30	sub_5CFD30	GuildWarRecord_WriteToMsg
 SR_GameServer	0x5cffb0	GuildMember_GetSiegeAuthority_wrap	GuildMember_IsSiegeCommander
-SR_GameServer	0x5cffc0	GuildMember_GetSiegeAuthority_wrap_2	GuildMember_IsSiegeDeputy
+SR_GameServer	0x5cffc0	GuildMember_GetSiegeAuthority_wrap_2	CGuildMember::IsSiegeDeputy
 SR_GameServer	0x5cffd0	GuildMember_GetSiegeAuthority_wrap_3	GuildMember_IsSiegeAuthority4
 SR_GameServer	0x5d0cf0	sub_5D0CF0	Guild_FindMemberByName
 SR_GameServer	0x5d0e00	sub_5D0E00	Guild_GetMercenaryAttrCost
@@ -9819,7 +9819,7 @@ SR_GameServer	0x5db2d0	sub_5DB2D0	Memo::Init
 SR_GameServer	0x5db310	sub_5DB310	Memo::WriteToMsg
 SR_GameServer	0x5db370	sub_5DB370	CMessengerCommon::CMessengerCommon
 SR_GameServer	0x5dcb70	sub_5DCB70	TrainingCampManager_FindCampByChar
-SR_GameServer	0x5dee80	sub_5DEE80	GObjPC_TrainingCampSub5DEE80
+SR_GameServer	0x5dee80	sub_5DEE80	CGObjPC::TrainingCampSub5DEE80
 SR_GameServer	0x5df010	sub_5DF010	TrainingCampManager_Sub5DF010
 SR_GameServer	0x5e10b0	sub_5E10B0	WaitResponse_SendErrorByParam2<0xB474,0xB473>
 SR_GameServer	0x5e10e0	sub_5E10E0	WaitResponse_SendErrorByParam2<0xB475,0xB476>
@@ -9839,10 +9839,10 @@ SR_GameServer	0x5f6bf0	sub_5F6BF0	CGameWorldMgr::FindByCodeName
 SR_GameServer	0x5f6c40	sub_5F6C40	CGameWorldMgr::HasWorld48
 SR_GameServer	0x5f8f90	sub_5F8F90	CGameWorldMgr::Sub5F8F90
 SR_GameServer	0x6049b0	sub_6049B0	CWorldContextController::CWorldContextController
-SR_GameServer	0x60bc00	sub_60BC00	Caravan_Alloc
+SR_GameServer	0x60bc00	sub_60BC00	Caravan::Alloc
 SR_GameServer	0x60ea70	CEventDaemon_Action::vf02	CEventDaemon_Action::Reset
 SR_GameServer	0x60ec30	CEventDaemon_Action::vf01	CEventDaemon_Action::Init
-SR_GameServer	0x611fd0	sub_611FD0	GEventDaemon_GetFirst164
+SR_GameServer	0x611fd0	sub_611FD0	CGEventDaemon::GetFirst164
 SR_GameServer	0x6159e0	sub_6159E0	CManager_D6A9B4::HasRefObj
 SR_GameServer	0x619af0	sub_619AF0	CGShopAppGroup::GetNPCRefObjID
 SR_GameServer	0x61ba30	SCNothing::vf01	SCNothing::Check
@@ -9867,16 +9867,16 @@ SR_GameServer	0x662150	Obj::SetField_0x58	CBattleArenaInfo::Set58
 SR_GameServer	0x69dfb0	Obj::ZeroFirstDword	CollectionBookValue_Init
 SR_GameServer	0x927a40	Obj::SetField_0x56C	BasicQuest_Set56C
 SR_GameServer	0x927a50	Obj::SetField_0x484	BasicQuest_Set484
-SR_GameServer	0x9286d0	Obj::GetField_0x48C	BasicQuest_Get48C
-SR_GameServer	0x9286e0	sub_9286E0	BasicQuest_Sub9286E0
-SR_GameServer	0x928720	sub_928720	BasicQuest_CallSlot93
-SR_GameServer	0x928730	sub_928730	BasicQuest_Get570
-SR_GameServer	0x928740	sub_928740	BasicQuest_Set570
-SR_GameServer	0x928760	sub_928760	BasicQuest_CallSlot70
-SR_GameServer	0x928780	sub_928780	BasicQuest_CallSlot59
-SR_GameServer	0x928790	sub_928790	BasicQuest_CallSlot63
-SR_GameServer	0x9287a0	Obj::GetField_0x308	BasicQuest_Get308
-SR_GameServer	0x9287b0	Obj::GetField_0x300	BasicQuest_Get300
+SR_GameServer	0x9286d0	Obj::GetField_0x48C	CBasicQuest::Get48C
+SR_GameServer	0x9286e0	sub_9286E0	CBasicQuest::AddReward
+SR_GameServer	0x928720	sub_928720	CBasicQuest::CallSlot93
+SR_GameServer	0x928730	sub_928730	CBasicQuest::Get570
+SR_GameServer	0x928740	sub_928740	CBasicQuest::Set570
+SR_GameServer	0x928760	sub_928760	CBasicQuest::CallSlot70
+SR_GameServer	0x928780	sub_928780	CBasicQuest::CallSlot59
+SR_GameServer	0x928790	sub_928790	CBasicQuest::CallSlot63
+SR_GameServer	0x9287a0	Obj::GetField_0x308	CBasicQuest::Get308
+SR_GameServer	0x9287b0	Obj::GetField_0x300	CBasicQuest::Get300
 SR_GameServer	0x9a76c0	Obj::GetField_0x30	CRTNavEdge::GetFlag30
 SR_GameServer	0x9a7850	Obj::FieldPtr_0x14	CRTNavEdge::GetMember14
 SR_GameServer	0x9a7860	Obj::SetField_0x30	CRTNavEdge::SetFlag30
@@ -9919,7 +9919,8 @@ SR_GameServer	0x976250	sub_976250	CFStream::~CFStream
 SR_GameServer	0x976260	sub_976260	CFStream::Close
 SR_GameServer	0x9762b0	sub_9762B0	CFStream::Open
 SR_GameServer	0x9763c0	sub_9763C0	CFStream::Read
-SR_GameServer	0x9c1450	CRTNavCell::vf05	CRTNavCell::Slot05
+SR_GameServer	0x9c1450	CRTNavCell::vf05	CRTNavCell::GetDungeonCellIndex
+SR_GameServer	0x9c1450	CRTNavCell::vf05	CRTNavCell::Slot06
 SR_GameServer	0x59d760	sub_59D760	CGCharSkillBlock::FindTopSkillOfGroup
 SR_GameServer	0x59e430	sub_59E430	CGCharSkillBlock::RemovePartyLink
 SR_GameServer	0x59e450	sub_59E450	CGCharSkillBlock::CanLearnSkill
@@ -9931,7 +9932,6 @@ SR_GameServer	0x5a9e80	sub_5A9E80	SkillAction_Delete
 SR_GameServer	0x5a16c0	sub_5A16C0	CGCharSkillBlock::EndBuffsByFlags
 SR_GameServer	0x5a1890	sub_5A1890	CGCharSkillBlock::GetTopMasteries
 SR_GameServer	0x5a1a20	sub_5A1A20	CGCharSkillBlock::Roll
-SR_GameServer	0x9c1450	CRTNavCell::vf05	CRTNavCell::Slot06
 SR_GameServer	0x976390	_fseek_wrap	CFStream::Seek
 SR_GameServer	0x58b160	sub_58B160	SkillArea_CollectLine
 SR_GameServer	0x58b870	sub_58B870	SkillArea_CollectLineToTarget
@@ -10247,8 +10247,8 @@ SR_GameServer	0x5f7360	sub_5F7360	CGameWorldMgr::OnPCLeave
 SR_GameServer	0x5f9950	sub_5F9950	CGameWorldMgr::ToErrorCode
 SR_GameServer	0x5ba490	sub_5BA490	GameMsg3833_CheckEnterWorld
 SR_GameServer	0x5ba170	sub_5BA170	GameMsg_5BA170
-SR_GameServer	0x60bc10	sub_60BC10	Caravan_FreePtr
-SR_GameServer	0x60bd00	sub_60BD00	Caravan_ResetTime
+SR_GameServer	0x60bc10	sub_60BC10	Caravan::FreePtr
+SR_GameServer	0x60bd00	sub_60BD00	Caravan::ResetTime
 SR_GameServer	0x60bd40	sub_60BD40	Caravan_GetTrader
 SR_GameServer	0x60bdd0	sub_60BDD0	Trade_GetContinentSide
 SR_GameServer	0x60c1f0	sub_60C1F0	Trade_GetGoodsScale
@@ -10739,7 +10739,7 @@ SR_GameServer	0x5ec7d0	CGameWorld::vf25	CGameWorld::SendToInstance
 SR_GameServer	0x5ec900	CGameWorld::vf33	CGameWorld::SendToLayerAlliance
 SR_GameServer	0x5eca40	CGameWorld::vf34	CGameWorld::SendToLayerGuild
 SR_GameServer	0x5ecb80	CGameWorld::vf35	CGameWorld::SendToGuild
-SR_GameServer	0x5ecf70	CGameWorld::vf43	CGameWorld::Slot43
+SR_GameServer	0x5ecf70	CGameWorld::vf43	CGameWorld::GetFortressGatePos
 SR_GameServer	0x5ecf90	CGameWorld::vf27	CGameWorld::GetEntryKind
 SR_GameServer	0x5ecfa0	CGameWorld::vf26	CGameWorld::CreateEntry
 SR_GameServer	0x5ed0f0	CGameWorld::vf54	CGameWorld::CreateRelayEntry
@@ -10997,22 +10997,22 @@ SR_GameServer	0x604b00	CDataDrivenWCC_NormalizeA::vf01	CDataDrivenWCC_NormalizeA
 SR_GameServer	0x604b10	CDataDrivenWCC_NormalizeA::ctor	CDataDrivenWCC_NormalizeA::CDataDrivenWCC_NormalizeA
 SR_GameServer	0x604b90	sub_604B90	CDataDrivenWCC_NormalizeA::~CDataDrivenWCC_NormalizeA
 SR_GameServer	0x604be0	CDataDrivenWCC_NormalizeA::vf02	CDataDrivenWCC_NormalizeA::Init
-SR_GameServer	0x604e00	sub_604E00	CWorldContextController::ForwardIsEnemy
+SR_GameServer	0x604e00	sub_604E00	CBattleArenaContextController::IsEnemy
 SR_GameServer	0x604e20	sub_604E20	CWorldContextController::ForwardCheckAttackable
-SR_GameServer	0x604e40	sub_604E40	CWorldContextController::ForwardIsFreeForJobMode
-SR_GameServer	0x604e50	sub_604E50	CWorldContextController::ForwardSlot08
-SR_GameServer	0x604ff0	sub_604FF0	CWorldContextController::ForwardDie
-SR_GameServer	0x605010	sub_605010	CWorldContextController::ForwardSlot11
+SR_GameServer	0x604e40	sub_604E40	CBattleArenaContextController::IsFreeForJobMode
+SR_GameServer	0x604e50	sub_604E50	CDefaultWorldContextController::Slot08
+SR_GameServer	0x604ff0	sub_604FF0	CBattleArenaContextController::Die
+SR_GameServer	0x605010	sub_605010	CBattleArenaContextController::Slot11
 SR_GameServer	0x605100	sub_605100	CWorldContextController::ForwardSlot04
 SR_GameServer	0x605120	sub_605120	CWorldContextController::ForwardCanEnterJobMode
 SR_GameServer	0x605140	sub_605140	CWorldContextController::ForwardTakeDamage
-SR_GameServer	0x605400	sub_605400	CWorldContextController::ForwardSlot12
+SR_GameServer	0x605400	sub_605400	CBattleArenaContextController::Slot12
 SR_GameServer	0x62ead0	sub_62EAD0	CSiegeFortressMgr::LoadFortressData
 SR_GameServer	0x62e680	sub_62E680	CSiegeFortressMgr::LoadFortresses
 SR_GameServer	0x62e380	CSiegeFortressMgr::dtor	CSiegeFortressMgr::~CSiegeFortressMgr
 SR_GameServer	0x631d10	sub_631D10	CSiegeFortressMgr::AddSlot14
 SR_GameServer	0x62e960	CSiegeFortressMgr::vf01	CSiegeFortressMgr::Initialize
-SR_GameServer	0x605310	NoOp_10	CWorldContextController::ForwardSelectObject
+SR_GameServer	0x605310	NoOp_10	CBattleArenaContextController::SelectObject
 SR_GameServer	0x5f8aa0	sub_5F8AA0	CGameWorldMgr::SpawnGateStruct
 SR_GameServer	0x6029e0	CWicket::vf09	CWicket::EnterInstance
 SR_GameServer	0x60a260	sub_60A260	CDataDrivenGameWorld::AddLayerObject
@@ -11146,7 +11146,7 @@ SR_GameServer	0x9a7820	sub_9A7820	CRTNavEdge::IsGlobal
 SR_GameServer	0x9a7870	sub_9A7870	CRTNavEdge::Classify
 SR_GameServer	0x9a7890	sub_9A7890	CRTNavEdge::IsInternal
 SR_GameServer	0x9c0a40	CRTNavEdgeInternal::vf07	CRTNavEdgeInternal::LinkCells
-SR_GameServer	0x9c0bd0	sub_9C0BD0	CRTNavEdge::CallNavEdgeSlot03
+SR_GameServer	0x9c0bd0	sub_9C0BD0	CRTNavEdge::IsInternal
 SR_GameServer	0x627c00	sub_627C00	SiegeFortressRequest::New
 SR_GameServer	0x627ea0	sub_627EA0	SiegeFortressItemForge::New
 SR_GameServer	0x6283c0	sub_6283C0	SiegeFortressBattleRecord::New
@@ -11334,7 +11334,7 @@ SR_GameServer	0x66b110	sub_66B110	BindingOptionOP_New1
 SR_GameServer	0x66bed0	sub_66BED0	BindingOptionOP_New2
 SR_GameServer	0x66e150	sub_66E150	BindingOptionOP_New3
 SR_GameServer	0x66b280	sub_66B280	CAlchemyMagicOptionOP::s_Pool
-SR_GameServer	0x66e300	sub_66E300	CSocketOptionOP::s_Pool
+SR_GameServer	0x66e300	sub_66E300	`dynamic initializer for 'CSocketOptionOP::s_Pool''
 SR_GameServer	0x9a8830	sub_9A8830	CMapLoader::FindNvmObject
 SR_GameServer	0x9a9c50	sub_9A9C50	CMapLoader::Clear
 SR_GameServer	0x98a6e0	CRegionManagerBody::vf02	CRegionManagerBody::Clear
@@ -12119,7 +12119,7 @@ SR_GameServer	0x5e8140	sub_5E8140	CVoteManager::OnShardMsg
 SR_GameServer	0x5d0340	CGuildCommon::vf02	CGuildCommon::Clear
 SR_GameServer	0x5f14d0	CGameWorld_Flag::vf13	CGameWorld_Flag::CreateLayer
 SR_GameServer	0x5f1db0	CGameWorld_Flag::vf14	CGameWorld_Flag::OnObjectEnter
-SR_GameServer	0x60c550	sub_60C550	g_mapCaravan (dynamic initializer)
+SR_GameServer	0x60c550	sub_60C550	`dynamic initializer for 'g_mapCaravan''
 SR_GameServer	0x60e4d0	sub_60E4D0	PC_TRIJOB_BLOCK::GetSafeTradeStatus
 SR_GameServer	0x60e520	sub_60E520	PC_TRIJOB_BLOCK::SetSafeTradeStatus
 SR_GameServer	0x60e5a0	sub_60E5A0	PC_TRIJOB_BLOCK::GetLastSafeTrade
@@ -12204,7 +12204,7 @@ SR_GameServer	0x6997e0	sub_6997E0	CGameTriggerEvent_SELECT_TALK_WINDOW::~CGameTr
 SR_GameServer	0x6998b0	sub_6998B0	CGameTriggerEvent_POSITION_EVENTZONE::~CGameTriggerEvent_POSITION_EVENTZONE
 SR_GameServer	0x699970	sub_699970	CGameTriggerEvent_MONSTER_KILL::~CGameTriggerEvent_MONSTER_KILL
 SR_GameServer	0x6b3420	sub_6B3420	CSpecialCodeList::CreateMonsterList
-SR_GameServer	0x6b34c0	sub_6B34C0	CSpecialCodeList::DestroyMonsterList
+SR_GameServer	0x6b34c0	sub_6B34C0	`anonymous namespace'::`dynamic atexit destructor for 's_SpecialMonsterCodeListInit''
 SR_GameServer	0x6b35f0	sub_6B35F0	CSpecialCodeList::CreateMonsterList
 SR_GameServer	0x6b3d40	sub_6B3D40	RefObjCommon::ReadAndCreate
 SR_GameServer	0x6b4590	sub_6B4590	CRefInstanceGenerator::LoadShopTables
@@ -12215,7 +12215,7 @@ SR_GameServer	0x85fca0	sub_85FCA0	CInstanceRentItemInfo::SetFromPackedRentItem
 SR_GameServer	0x845d80	sub_845D80	CInstanceItem::CreatePackedRentInfo
 SR_GameServer	0x724a00	sub_724A00	CRefDropData::AddAssignedItemDrop
 SR_GameServer	0x5e8b30	sub_5E8B30	CVote::s_Pool
-SR_GameServer	0x5e8db0	sub_5E8DB0	CVoteResult::s_Pool
+SR_GameServer	0x5e8db0	sub_5E8DB0	`dynamic initializer for 'CVoteResult::s_Pool''
 SR_GameServer	0x660740	sub_660740	g_TJSkillKeeperForPetPool
 SR_GameServer	0x660980	sub_660980	g_TJCompositeItemKeeperForPetPool
 SR_GameServer	0x823090	CInstanceOpenMarket::vf05	CInstanceOpenMarket::InitData
@@ -18524,3 +18524,127 @@ SR_ShardManager	0x5ae570	CQue_CRefMagicOptByItemOptLevel::ctor	CQue<CRefMagicOpt
 SR_ShardManager	0x5afc30	CQue_CRefRentItem::ctor	CQue<CRefRentItem>::CQue<CRefRentItem>
 SR_ShardManager	0x5aff70	CQue_CRefQuestRewardItems::ctor	CQue<CRefQuestRewardItems>::CQue<CRefQuestRewardItems>
 SR_ShardManager	0x5b0930	CQue_CRefGameWorldBindTriggerCategory::ctor	CQue<CRefGameWorldBindTriggerCategory>::CQue<CRefGameWorldBindTriggerCategory>
+SR_GameServer	0x455f10	sub_455F10	AQ_QuestDataManager::Alloc
+SR_GameServer	0x62aef0	sub_62AEF0	`dynamic initializer for 'SiegeFortressBattleRecord::s_Pool''
+SR_GameServer	0x6b3070	sub_6B3070	`anonymous namespace'::`dynamic atexit destructor for 's_SpecialItemCodeListInit''
+SR_GameServer	0x844110	CInstanceItem::GetRuntimeClass	CDBRecordT<CInstanceItem,CInstanceObj,InstanceItemData>::GetRuntimeClass
+SR_GameServer	0x94c6b0	ServerFramework::CServerProcessMain::OnMsg_1002_thunk	ServerFramework::CServerProcessMain::`vcall'{124}'
+SR_GameServer	0x94c7a0	ServerFramework::CServerProcessMain::OnMsg_1001_thunk	ServerFramework::CServerProcessMain::`vcall'{120}'
+SR_GameServer	0xad1620	sub_AD1620	`dynamic atexit destructor for 'g_Formulae''
+SR_GameServer	0xad1770	sub_AD1770	`dynamic atexit destructor for 'g_GMsgFilter''
+SR_GameServer	0xad1780	sub_AD1780	`dynamic atexit destructor for 'g_Silkmall''
+SR_GameServer	0xad19c0	sub_AD19C0	`dynamic atexit destructor for 'g_LogBuilder''
+SR_GameServer	0xad1a60	sub_AD1A60	`anonymous namespace'::`dynamic atexit destructor for 's_OpenMarketMgr''
+SR_GameServer	0xad1a70	sub_AD1A70	`anonymous namespace'::`dynamic atexit destructor for 's_TradeMgr''
+SR_GameServer	0xad1ed0	sub_AD1ED0	`dynamic atexit destructor for 'g_UserMsgDumpMgr''
+SR_GameServer	0xad1f90	j_CGameAI::dtor	`dynamic atexit destructor for 'g_GameAI''
+SR_GameServer	0xad1fa0	sub_AD1FA0	`dynamic atexit destructor for 'g_AINavDataManager''
+SR_GameServer	0xad1fb0	j_CAIStateManager::dtor	`dynamic atexit destructor for 'g_AIStateManager''
+SR_GameServer	0xad23a0	sub_AD23A0	`dynamic atexit destructor for 'g_GuildWarManager''
+SR_GameServer	0xad23b0	sub_AD23B0	`dynamic atexit destructor for 'g_CallUserMgr''
+SR_GameServer	0xad23e0	sub_AD23E0	`dynamic atexit destructor for 'g_PartyManager''
+SR_GameServer	0xad2400	sub_AD2400	`dynamic atexit destructor for 'g_GuildManager''
+SR_GameServer	0xad2430	sub_AD2430	`dynamic atexit destructor for 'g_MessengerMgr''
+SR_GameServer	0xad2490	sub_AD2490	`dynamic atexit destructor for 'g_TrainingCampManager''
+SR_GameServer	0xad24e0	sub_AD24E0	`dynamic atexit destructor for 'g_VoteManager''
+SR_GameServer	0xad2510	sub_AD2510	`dynamic atexit destructor for 'g_GameWorldMgr''
+SR_GameServer	0xad2540	sub_AD2540	`dynamic atexit destructor for 'g_PublicInstanceWorldMgr''
+SR_GameServer	0xad2580	sub_AD2580	`dynamic atexit destructor for 'g_EventDaemonMgr''
+SR_GameServer	0xad25c0	sub_AD25C0	`dynamic atexit destructor for 'g_ShopFactory''
+SR_GameServer	0xad2660	j_CSiegeFortressMgr::dtor	`dynamic atexit destructor for 'g_SiegeFortressMgr''
+SR_GameServer	0xad2890	sub_AD2890	`dynamic atexit destructor for 'g_ServerEventMiddleman''
+SR_GameServer	0xad2c70	j_CCgiCallForMuiltiFarmMgr::dtor	`dynamic atexit destructor for 'g_CgiCallForMuiltiFarmMgr''
+SR_GameServer	0xad2c80	sub_AD2C80	`dynamic atexit destructor for 'g_GlobalDB''
+SR_GameServer	0xad2d40	j_CShardDB::dtor	`dynamic atexit destructor for 's_ShardDB''
+SR_GameServer	0xad3930	sub_AD3930	`dynamic atexit destructor for 'g_ShopDataModel''
+SR_GameServer	0xad7eb0	j_CCriticalSectionBS::dtor	`anonymous namespace'::`dynamic atexit destructor for 's_csCounter''
+SR_GameServer	0xad8030	j_CCriticalSectionBS::dtor_2	`dynamic atexit destructor for 'g_csCertData''
+SR_GameServer	0xad8070	j_CFileTransMgr_CUncompDummy_CPackerDummy::dtor	`dynamic atexit destructor for 'g_FileTransMgr''
+SR_GameServer	0xad8150	sub_AD8150	`dynamic atexit destructor for 'g_FileSystem''
+SR_GameServer	0xad8160	j_CSystem::dtor	`dynamic atexit destructor for 'g_System''
+SR_GameServer	0xad8170	j_CRegionManagerBody::dtor	`dynamic atexit destructor for 'g_RegionManagerBody''
+SR_GameServer	0xad8180	j_CInstPool_0EOFGENDADADBAAAA_CRTNavMeshTerrain_0900::dtor	`dynamic atexit destructor for 'g_poolNavMeshTerrain''
+SR_GameServer	0xad8190	j_CInstPool_0EOFGENDADADCAAAA_CRTNavMeshObj_0DOI_00::dtor	`dynamic atexit destructor for 'g_poolNavMeshObj''
+SR_GameServer	0xad81a0	j_CMemPool_0EOFGENDADADDAAAA_SNavMeshInst_0DOI_00::dtor	`dynamic atexit destructor for 'g_poolNavMeshInst''
+SR_GameServer	0xad81b0	j_CMemPool_0EOFGENDADADEAAAA__SDunBlock_0DOI_00::dtor	`dynamic atexit destructor for 'g_poolDunBlock''
+SR_GameServer	0xad81c0	j_CMemPool_0EOFGENDADADFAAAA_SNavCallBack2_0DOI_00::dtor	`dynamic atexit destructor for 'g_poolNavCallBack2''
+SR_GameServer	0xad81d0	j_CMemPool_0EOFGENDADADGAAAA_SNavCallBack_0DOI_00::dtor	`dynamic atexit destructor for 'g_poolNavCallBack''
+SR_GameServer	0xad81e0	j_CMapLoader::dtor	`dynamic atexit destructor for 'g_MapLoader''
+SR_GameServer	0x6b5570	sub_6B5570	CRefInstanceGenerator::BuildKeyed<RefAISkill,std::multimap<unsigned long,RefAISkill *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefAISkill *> > >,604,unsigned long,0>
+SR_GameServer	0x6b5990	sub_6B5990	CRefInstanceGenerator::LoadSiegeVector<CRefSiegeFortress,RefSiegeFortress,2556>
+SR_GameServer	0x6b6180	sub_6B6180	CRefInstanceGenerator::LoadSiegeUnique<CRefSiegeBlessBuff,RefSiegeBlessBuffData,4,2652>
+SR_GameServer	0x6b6260	sub_6B6260	CRefInstanceGenerator::LoadSiegeUnique<CRefSiegeDungeon,RefSiegeDungeonData,4,2664>
+SR_GameServer	0x6b76f0	sub_6B76F0	CRefInstanceGenerator::BuildKeyed<RefGameWorldConfig,std::map<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,RefGameWorldConfig *,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,RefGameWorldConfig *> > >,2748,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,4>
+SR_GameServer	0x6b8870	sub_6B8870	CRefInstanceGenerator::BuildKeyed<RefUIString,std::multimap<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,RefUIString *,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,RefUIString *> > >,2952,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,4>
+SR_GameServer	0x6b8b30	sub_6B8B30	CRefInstanceGenerator::BuildKeyed<RefTriggerCategory,std::map<int,RefTriggerCategory *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerCategory *> > >,2976,int,0>
+SR_GameServer	0x6b8cd0	sub_6B8CD0	CRefInstanceGenerator::BuildKeyed<RefTrigger,std::map<int,RefTrigger *,std::less<int>,std::allocator<std::pair<int const ,RefTrigger *> > >,3000,int,0>
+SR_GameServer	0x6b8e70	sub_6B8E70	CRefInstanceGenerator::BuildKeyed<RefTriggerVariable,std::multimap<int,RefTriggerVariable *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerVariable *> > >,3012,int,4>
+SR_GameServer	0x6b9040	sub_6B9040	CRefInstanceGenerator::BuildKeyed<RefTriggerCommon,std::map<int,RefTriggerCommon *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerCommon *> > >,3060,int,0>
+SR_GameServer	0x6b91e0	sub_6B91E0	CRefInstanceGenerator::BuildKeyed<RefTriggerCondition,std::map<int,RefTriggerCondition *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerCondition *> > >,3084,int,0>
+SR_GameServer	0x6b93b0	sub_6B93B0	CRefInstanceGenerator::BuildKeyed<RefTriggerAction,std::map<int,RefTriggerAction *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerAction *> > >,3096,int,0>
+SR_GameServer	0x6b9520	sub_6B9520	CRefInstanceGenerator::BuildKeyed<RefTriggerConditionParam,std::multimap<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,RefTriggerConditionParam *,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,RefTriggerConditionParam *> > >,3108,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,4>
+SR_GameServer	0x6b97e0	sub_6B97E0	CRefInstanceGenerator::BuildKeyed<RefTriggerActionParam,std::multimap<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,RefTriggerActionParam *,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,RefTriggerActionParam *> > >,3120,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,4>
+SR_GameServer	0x6b9aa0	sub_6B9AA0	CRefInstanceGenerator::BuildKeyed<RefGameWorldGroupConfig,std::multimap<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,RefGameWorldGroupConfig *,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,RefGameWorldGroupConfig *> > >,3156,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,4>
+SR_GameServer	0x6b9d60	sub_6B9D60	CRefInstanceGenerator::BuildKeyed<RefGameWorldGroup,std::map<int,RefGameWorldGroup *,std::less<int>,std::allocator<std::pair<int const ,RefGameWorldGroup *> > >,3144,int,0>
+SR_GameServer	0x6dfac0	sub_6DFAC0	CRefInstanceGenerator::BuildShopTable
+SR_GameServer	0x6dfb40	RefData_BuildRefShopTabGroup	CRefInstanceGenerator::BuildShopTable
+SR_GameServer	0x6dfbc0	sub_6DFBC0	CRefInstanceGenerator::BuildShopTable
+SR_GameServer	0x6dfc30	sub_6DFC30	CRefInstanceGenerator::BuildShopTable
+SR_GameServer	0x6dfcb0	sub_6DFCB0	CRefInstanceGenerator::BuildShopTable
+SR_GameServer	0x6dfd30	sub_6DFD30	CRefInstanceGenerator::BuildShopTable
+SR_GameServer	0x6dfdb0	sub_6DFDB0	CRefInstanceGenerator::BuildShopTable
+SR_GameServer	0x6dfe20	sub_6DFE20	CRefInstanceGenerator::BuildShopTable
+SR_GameServer	0x6dfe90	sub_6DFE90	CRefInstanceGenerator::BuildShopTable
+SR_GameServer	0x6dff00	sub_6DFF00	CRefInstanceGenerator::BuildShopTable
+SR_GameServer	0x6dff70	sub_6DFF70	CRefInstanceGenerator::BuildShopTable
+SR_GameServer	0x6e0200	sub_6E0200	CRefInstanceGenerator::BuildTeleportRows
+SR_GameServer	0x6e0270	RefData_BuildRefLevel	CRefInstanceGenerator::BuildCopyVector<CRefLevel,RefLevelData,16>
+SR_GameServer	0x6e0300	sub_6E0300	CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::AddRowUnique<CRefClimate,RefClimateData,CRefOwnerMap<std::map<unsigned long,RefClimateData *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefClimateData *> > > >,32> >
+SR_GameServer	0x6e0470	sub_6E0470	CRefInstanceGenerator::BuildTeleportRows
+SR_GameServer	0x6e07e0	sub_6E07E0	CRefInstanceGenerator::BuildKeyed<RefAISkill,std::multimap<unsigned long,RefAISkill *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefAISkill *> > >,604,unsigned long,0>
+SR_GameServer	0x6e0850	sub_6E0850	CRefInstanceGenerator::BuildDropGold
+SR_GameServer	0x6e09b0	sub_6E09B0	CRefInstanceGenerator::BuildRefSkillMastery
+SR_GameServer	0x6e0a90	sub_6E0A90	CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::AddRowUnique<CRefQuest,RefQuest,CRefOwnerMap<std::map<unsigned long,RefQuest *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefQuest *> > > >,2208> >
+SR_GameServer	0x6e0b00	sub_6E0B00	CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::AddRowUnique<CRefGameWorld,RefGameWorld,CRefOwnerMap<std::map<unsigned long,RefGameWorld *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefGameWorld *> > > >,2348> >
+SR_GameServer	0x6e0b70	RefData_BuildRefInstanceWorldRegion	CRefInstanceGenerator::BuildCopyVector<CRefInstanceWorldRegion,RefInstanceWorldRegionData,2400>
+SR_GameServer	0x6e0c10	RefData_BuildRefInstanceWorldStartPos	CRefInstanceGenerator::BuildCopyVector<CRefInstanceWorldStartPos,RefInstanceWorldStartPosData,2416>
+SR_GameServer	0x6e0ca0	sub_6E0CA0	CRefInstanceGenerator::BuildTeleportRows
+SR_GameServer	0x6e0d90	sub_6E0D90	CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::AddRowUnique<CRefGachaCode,RefGachaCode,CRefOwnerMap<std::map<unsigned long,RefGachaCode *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefGachaCode *> > > >,284> >
+SR_GameServer	0x6e0e80	sub_6E0E80	CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::AddRowUnique<CRefGachaNpcMap,RefGachaNpcMapData,CRefOwnerMap<std::map<unsigned long,RefGachaNpcMapData *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefGachaNpcMapData *> > > >,272> >
+SR_GameServer	0x6e0ef0	sub_6E0EF0	CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::LoadSiegeVector<CRefSiegeFortress,RefSiegeFortress,2556> >
+SR_GameServer	0x6e1210	sub_6E1210	CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::LoadSiegeLvlSummonMonster>
+SR_GameServer	0x6e1280	sub_6E1280	CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::LoadSiegeLvlSummonMonster>
+SR_GameServer	0x6e1660	sub_6E1660	CRefInstanceGenerator::BuildKeyed<RefTriggerBind,std::multimap<int,RefTriggerBind *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerBind *> > >,302
+SR_GameServer	0x6e1740	RefData_BuildRefObjCharExtraSkill	CRefInstanceGenerator::BuildKeyed<RefObjCharExtraSkill,std::map<int,RefObjCharExtraSkill *,std::less<int>,std::allocator<std::pair<int const ,RefObjCharExtraSkill *> > >,2736,int,0>
+SR_GameServer	0x6e17f0	sub_6E17F0	CRefInstanceGenerator::BuildKeyed<RefGameWorldConfig,std::map<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,RefGameWorldConfig *,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,RefGameWorldConfig *> > >,2748,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,4>
+SR_GameServer	0x6e1a70	sub_6E1A70	CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::LoadSiegeLvlSummonMonster>
+SR_GameServer	0x6e1ae0	sub_6E1AE0	CRefInstanceGenerator::BuildQuestRows
+SR_GameServer	0x6e1b50	sub_6E1B50	CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::LoadSiegeLvlSummonMonster>
+SR_GameServer	0x6e1ca0	sub_6E1CA0	CRefInstanceGenerator::BuildKeyed<RefGameWorldGroup,std::map<int,RefGameWorldGroup *,std::less<int>,std::allocator<std::pair<int const ,RefGameWorldGroup *> > >
+SR_GameServer	0x6e1d10	sub_6E1D10	CRefInstanceGenerator::BuildKeyed<RefTriggerBind,std::multimap<int,RefTriggerBind *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerBind *> > >,2964,int,4>
+SR_GameServer	0x6e1dc0	sub_6E1DC0	CRefInstanceGenerator::BuildKeyed<RefTriggerEvent,std::map<int,RefTriggerEvent *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerEvent *> > >,3072,
+SR_GameServer	0x6e1e30	sub_6E1E30	CRefInstanceGenerator::BuildKeyed<RefTriggerBind,std::multimap<int,RefTriggerBind *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerBind *> > >,2988,int,4>
+SR_GameServer	0x6e1ee0	sub_6E1EE0	CRefInstanceGenerator::BuildKeyed<RefTrigger,std::map<int,RefTrigger *,std::less<int>,std::allocator<std::pair<int const ,RefTrigger *> > >,3000,int,0>
+SR_GameServer	0x6e1f50	sub_6E1F50	CRefInstanceGenerator::BuildKeyed<RefTriggerVariable,std::multimap<int,RefTriggerVariable *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerVariable *> > >,3012,int,4>
+SR_GameServer	0x6e1fc0	sub_6E1FC0	CRefInstanceGenerator::BuildKeyed<RefTriggerBind,std::multimap<int,RefTriggerBind *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerBind *> > >,3024,int,4>
+SR_GameServer	0x6e2070	sub_6E2070	CRefInstanceGenerator::BuildKeyed<RefTriggerBind,std::multimap<int,RefTriggerBind *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerBind *> > >,3036,int,4>
+SR_GameServer	0x6e2120	sub_6E2120	CRefInstanceGenerator::BuildKeyed<RefTriggerBind,std::multimap<int,RefTriggerBind *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerBind *> > >,3048,int,4>
+SR_GameServer	0x6e21d0	sub_6E21D0	CRefInstanceGenerator::BuildKeyed<RefTriggerCommon,std::map<int,RefTriggerCommon *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerCommon *> > >,3060,int,0>
+SR_GameServer	0x6e2240	RefData_BuildRefTriggerEvent	CRefInstanceGenerator::BuildKeyed<RefTriggerEvent,std::map<int,RefTriggerEvent *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerEvent *> > >,3072,int,0>
+SR_GameServer	0x6e22f0	sub_6E22F0	CRefInstanceGenerator::BuildKeyed<RefTriggerCondition,std::map<int,RefTriggerCondition *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerCondition *> > >,3084,int,0>
+SR_GameServer	0x6e2360	sub_6E2360	CRefInstanceGenerator::BuildKeyed<RefObjCharExtraSkill,std::map<int,RefObjCharExtraSkill *,std::less<int>,std::allocator<std::pair<int const ,RefObjCharExtraSki
+SR_GameServer	0x6e23d0	sub_6E23D0	CRefInstanceGenerator::BuildKeyed<RefTriggerConditionParam,std::multimap<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,RefTriggerConditionParam *,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,RefTriggerConditionParam *> > >,3108,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,4>
+SR_GameServer	0x6e2440	sub_6E2440	CRefInstanceGenerator::BuildKeyed<RefTriggerActionParam,std::multimap<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,RefTriggerActionParam *,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,RefTriggerActionParam *> > >,3120,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,4>
+SR_GameServer	0x6e24b0	RefData_BuildRefGameWorldBindGameWorldGroup	CRefInstanceGenerator::BuildKeyed<RefTriggerBind,std::map<int,RefTriggerBind *,std::less<int>,std::allocator<std::pair<int const ,RefTriggerBind *> > >,3132,int,4>
+SR_GameServer	0x6e2560	sub_6E2560	CRefInstanceGenerator::BuildKeyed<RefGameWorldGroup,std::map<int,RefGameWorldGroup *,std::less<int>,std::allocator<std::pair<int const ,RefGameWorldGroup *> > >,3144,int,0>
+SR_GameServer	0x6e25d0	sub_6E25D0	CRefInstanceGenerator::BuildKeyed<RefGameWorldGroupConfig,std::multimap<std::basic_string<char,std::char_traits<char>,std::allocator<char> >,RefGameWorldGroupConfig *,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char> > >,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char> > const ,RefGameWorldGroupConfig *> > >,3156,std::basic_string<char,std::char_traits<char>,std::allocator<char> >,4>
+SR_GameServer	0x6e2f50	sub_6E2F50	CRefInstanceGenerator::AddShopRowUnique<RefShopSlot36Row,CRefOwnerMap<std::map<unsigned long,RefShopSlot36Row *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefShopSlot36Row *> > > >,392>
+SR_GameServer	0x6e3490	sub_6E3490	CRefInstanceGenerator::AddRowUnique<CRefClimate,RefClimateData,CRefOwnerMap<std::map<unsigned long,RefClimateData *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefClimateData *> > > >,32>
+SR_GameServer	0x6e3da0	sub_6E3DA0	CRefInstanceGenerator::AddRowUnique<CRefQuest,RefQuest,CRefOwnerMap<std::map<unsigned long,RefQuest *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefQuest *> > > >,2208>
+SR_GameServer	0x6e3e80	sub_6E3E80	CRefInstanceGenerator::AddRowUnique<CRefGameWorld,RefGameWorld,CRefOwnerMap<std::map<unsigned long,RefGameWorld *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefGameWorld *> > > >,2348>
+SR_GameServer	0x6e3f60	sub_6E3F60	CRefInstanceGenerator::AddRowUnique<CRefGachaCode,RefGachaCode,CRefOwnerMap<std::map<unsigned long,RefGachaCode *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefGachaCode *> > > >,284>
+SR_GameServer	0x6e4030	sub_6E4030	CRefInstanceGenerator::AddRowUnique<CRefGachaNpcMap,RefGachaNpcMapData,CRefOwnerMap<std::map<unsigned long,RefGachaNpcMapData *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefGachaNpcMapData *> > > >,272>
+SR_GameServer	0x47c6e0	sub_47C6E0	`dynamic initializer for 'g_OpenMarketGoodsPool''
+SR_GameServer	0x62a9f0	sub_62A9F0	`dynamic initializer for 'SiegeFortressRequest::s_Pool''
+SR_GameServer	0x62abb0	sub_62ABB0	`dynamic initializer for 'SiegeFortressItemForge::s_Pool''
+SR_GameServer	0x6e1130	sub_6E1130	CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::LoadSiegeLvlSummonMonster>
