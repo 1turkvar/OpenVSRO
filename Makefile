@@ -70,6 +70,15 @@ CFLAGS = $(CFLAGS) /DCGI_SILK_CONSTANTS
 CFLAGS = $(CFLAGS) /DDB_FETCH_SINGLE_ROW
 !ENDIF
 
+# Not in the originals: "nmake <target> PUBLIC_IP=a.b.c.d" makes every server report a.b.c.d as
+# its public address string (Net_GetPublicIPv4Address), the way the usual vSRO "IP patch" does on
+# the original exes (it points the "%d.%d.%d.%d" format of that call at a fixed string). For a
+# machine with several adapters (VPN, Hyper-V) where the detected address is the wrong one.
+# Delete the ServerApp.obj files under build\obj first: nmake does not see a changed define.
+!IFDEF PUBLIC_IP
+CFLAGS = $(CFLAGS) /DSERVER_PUBLIC_IP=$(PUBLIC_IP)
+!ENDIF
+
 # Not for the originals' code layout: "nmake <target> FAST=1" compiles without /GL and links
 # without /LTCG, so the code generation runs in the /MP compile instead of the single-threaded
 # LTCG link (SR_GameServer: about 13 minutes of link). Everything goes to build\fast, apart
