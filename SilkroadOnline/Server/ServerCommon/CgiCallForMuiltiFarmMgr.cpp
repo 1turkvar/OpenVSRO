@@ -14,9 +14,13 @@
 // base URL setter (0x6A1060, C111).
 
 // The fixed key the binary appends to the silk data hash ("%d.%d.%d.%d.%s", the string pushed at
-// 0x6A19CE). It is a secret of the billing web pages and is not reproduced here: the build has
-// to define it (e.g. /DCGI_SILKDATA_HASH_KEY=\"...\"); without it every silk answer fails the
-// MD5 check.
+// 0x6A19CE). It is a secret of the billing web pages and is not reproduced here:
+// tools\gen_silk_constants.py extracts it from the original SR_GameServer.exe into
+// CgiSilkConstants.inl (ignored by git), which the Makefile compiles in when the file exists
+// (CGI_SILK_CONSTANTS). Without it every silk answer fails the MD5 check.
+#ifdef CGI_SILK_CONSTANTS
+#include "CgiSilkConstants.inl"
+#endif
 #ifndef CGI_SILKDATA_HASH_KEY
 #define CGI_SILKDATA_HASH_KEY   ""
 #endif
