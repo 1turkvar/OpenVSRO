@@ -1318,7 +1318,7 @@ public:
     void OnTalkMenuSelectReq(CMsg* pMsg);                   // 0x516670
     // sub_5167D0 (player, request): the quest of the ID to the quest manager (sub_571B80).
     void OnQuestReq5167D0(CMsg* pMsg);                      // 0x5167D0
-    // sub_516870 (__thiscall player): QuestData1 bits of the QEVENT_GUIDE quest (0xB1EA).
+    // sub_516870 (__thiscall player): QuestData1 bits of the QEVENT_GUIDE quest (0xB0EA).
     void OnEventGuideReq(CMsg* pMsg);                       // 0x516870
     // sub_5169D0 / sub_516BB0: the skill restoration items (the item's RefObjID, a DWORD, a BYTE;
     // 0xB202 / 0xB203 {2, error} unless the skill block posted the job).

@@ -5381,12 +5381,12 @@ void CGObjPC::OnQuestReq5167D0(CMsg* pMsg)
 }
 
 // sub_516870 (__thiscall player): the bits of the QWORD go into QuestData1 of the player's
-// QEVENT_GUIDE quest (stored at once; 0xB1EA {1, the bits}); without the quest {2, 0x5C01}.
+// QEVENT_GUIDE quest (stored at once; 0xB0EA {1, the bits}); without the quest {2, 0x5C01}.
 void CGObjPC::OnEventGuideReq(CMsg* pMsg)
 {
     unsigned __int64 nBits;
     *pMsg >> nBits;
-    CMsg* pAck = AllocMsgForPeer(0xB1EA);
+    CMsg* pAck = AllocMsgForPeer(0xB0EA);
     const BYTE* pQuest = GetSingleton_CQuestManager()->FindQuestByName("QEVENT_GUIDE");
     PC_QUEST_DATA_HEAD* pData = NULL;
     if (pQuest)
