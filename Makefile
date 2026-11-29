@@ -64,7 +64,26 @@ CFLAGS = $(CFLAGS) /DGATEWAY_CERTIFY_CONSTANTS
 CFLAGS = $(CFLAGS) /DDB_FETCH_SINGLE_ROW
 !ENDIF
 
+# Not in the originals: "nmake <target> DB_FETCH_SINGLE_ROW=1" fetches table rows one by one
+# (default result set) instead of in rowsets (a server cursor, one round trip per rowset), for a
+# database behind a high-latency link. Delete the Database.obj files under build\obj first:
+# nmake does not see a changed define.
+!IFDEF DB_FETCH_SINGLE_ROW
+CFLAGS = $(CFLAGS) /DDB_FETCH_SINGLE_ROW
+!ENDIF
+
+# Not for the originals' code layout: "nmake <target> FAST=1" compiles without /GL and links
+# without /LTCG, so the code generation runs in the /MP compile instead of the single-threaded
+# LTCG link (SR_GameServer: about 13 minutes of link). Everything goes to build\fast, apart
+# from the /GL objects of the normal build. For runtime debugging, not for binary comparison.
+!IFDEF FAST
+CFLAGS = $(CFLAGS:/GL=/bigobj)
+LDFLAGS = $(LDFLAGS:/LTCG=)
+LDFLAGS_ICF = $(LDFLAGS_ICF:/LTCG=)
+OUT = build\fast
+!ELSE
 OUT = build
+!ENDIF
 OBJ = $(OUT)\obj
 LIBDIR = $(OUT)\lib
 BIN = $(OUT)\bin
@@ -219,9 +238,9 @@ FARM_SYSLIBS = kernel32.lib ws2_32.lib iphlpapi.lib user32.lib gdi32.lib advapi3
                ole32.lib comctl32.lib
 FARM_OBJ = $(OBJ)\farm
 FARM_LIBDIR = $(LIBDIR)\farm
-FARM_BSLIB_OBJS = $(BSLIB_OBJS:build\obj\BSLib=build\obj\farm\BSLib)
-FARM_BSNET_OBJS = $(BSNET_OBJS:build\obj\BSNet=build\obj\farm\BSNet)
-FARM_SRVFW_OBJS = $(SRVFW_OBJS:build\obj\ServerFramework=build\obj\farm\ServerFramework)
+FARM_BSLIB_OBJS = $(BSLIB_OBJS:\obj\BSLib=\obj\farm\BSLib)
+FARM_BSNET_OBJS = $(BSNET_OBJS:\obj\BSNet=\obj\farm\BSNet)
+FARM_SRVFW_OBJS = $(SRVFW_OBJS:\obj\ServerFramework=\obj\farm\ServerFramework)
 FARM_LIBS = $(FARM_LIBDIR)\ServerFramework.lib $(FARM_LIBDIR)\BSNet.lib $(FARM_LIBDIR)\BSLib.lib
 
 # The 2011 framework of AgentServer (JMX_ServerFramework\FRAMEWORK_2011.md): the blocks under
@@ -234,9 +253,9 @@ AGENT_DEFS = /DJMX_FRAMEWORK_2011 \
              /DSERVER_CONFIG_MODULE_NAME=\"AgentServer\"
 AGENT_OBJ = $(OBJ)\agent
 AGENT_LIBDIR = $(LIBDIR)\agent
-AGENT_BSLIB_OBJS = $(BSLIB_OBJS:build\obj\BSLib=build\obj\agent\BSLib)
-AGENT_BSNET_OBJS = $(BSNET_OBJS:build\obj\BSNet=build\obj\agent\BSNet)
-AGENT_SRVFW_OBJS = $(SRVFW_OBJS:build\obj\ServerFramework=build\obj\agent\ServerFramework)
+AGENT_BSLIB_OBJS = $(BSLIB_OBJS:\obj\BSLib=\obj\agent\BSLib)
+AGENT_BSNET_OBJS = $(BSNET_OBJS:\obj\BSNet=\obj\agent\BSNet)
+AGENT_SRVFW_OBJS = $(SRVFW_OBJS:\obj\ServerFramework=\obj\agent\ServerFramework)
 AGENT_LIBS = $(AGENT_LIBDIR)\ServerFramework.lib $(AGENT_LIBDIR)\BSNet.lib \
              $(AGENT_LIBDIR)\BSLib.lib
 
@@ -250,9 +269,9 @@ GLOBAL_DEFS = /DJMX_FRAMEWORK_2011 /DJMX_FRAMEWORK_2011_01 \
               /DSERVER_CONFIG_MODULE_NAME=\"GlobalManager\"
 GLOBAL_OBJ = $(OBJ)\global
 GLOBAL_LIBDIR = $(LIBDIR)\global
-GLOBAL_BSLIB_OBJS = $(BSLIB_OBJS:build\obj\BSLib=build\obj\global\BSLib)
-GLOBAL_BSNET_OBJS = $(BSNET_OBJS:build\obj\BSNet=build\obj\global\BSNet)
-GLOBAL_SRVFW_OBJS = $(SRVFW_OBJS:build\obj\ServerFramework=build\obj\global\ServerFramework)
+GLOBAL_BSLIB_OBJS = $(BSLIB_OBJS:\obj\BSLib=\obj\global\BSLib)
+GLOBAL_BSNET_OBJS = $(BSNET_OBJS:\obj\BSNet=\obj\global\BSNet)
+GLOBAL_SRVFW_OBJS = $(SRVFW_OBJS:\obj\ServerFramework=\obj\global\ServerFramework)
 GLOBAL_LIBS = $(GLOBAL_LIBDIR)\ServerFramework.lib $(GLOBAL_LIBDIR)\BSNet.lib \
               $(GLOBAL_LIBDIR)\BSLib.lib
 
@@ -267,9 +286,9 @@ SHARD_DEFS = /DJMX_FRAMEWORK_2011 /DJMX_FRAMEWORK_2011_01 /DJMX_FRAMEWORK_2011_0
              /DSERVER_CONFIG_MODULE_NAME=\"SR_ShardManager\"
 SHARD_OBJ = $(OBJ)\shard
 SHARD_LIBDIR = $(LIBDIR)\shard
-SHARD_BSLIB_OBJS = $(BSLIB_OBJS:build\obj\BSLib=build\obj\shard\BSLib)
-SHARD_BSNET_OBJS = $(BSNET_OBJS:build\obj\BSNet=build\obj\shard\BSNet)
-SHARD_SRVFW_OBJS = $(SRVFW_OBJS:build\obj\ServerFramework=build\obj\shard\ServerFramework)
+SHARD_BSLIB_OBJS = $(BSLIB_OBJS:\obj\BSLib=\obj\shard\BSLib)
+SHARD_BSNET_OBJS = $(BSNET_OBJS:\obj\BSNet=\obj\shard\BSNet)
+SHARD_SRVFW_OBJS = $(SRVFW_OBJS:\obj\ServerFramework=\obj\shard\ServerFramework)
 SHARD_LIBS = $(SHARD_LIBDIR)\ServerFramework.lib $(SHARD_LIBDIR)\BSNet.lib \
              $(SHARD_LIBDIR)\BSLib.lib
 
