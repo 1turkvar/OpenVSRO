@@ -1506,10 +1506,14 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\BSLib\PoolAllocator.obj \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\JArchiveFm.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\MemBufManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SimpleTimer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_DungeonMapInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_InstanceInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IRMManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ResIDManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\LinearAlgebraAX.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\MathMaticsAX.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\Util\StringCheck.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ShopGroupData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ShopTabData.obj \
@@ -1528,6 +1532,10 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\StringProcessW.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\StringLineReaderW.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\FrameTime.obj \
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ETimeHighPerformance.obj \
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\TimeSleep.obj \
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\FrameTimeSmoother.obj \
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ETime.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LDibMem.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ArrayList.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LogViewerMgr.obj \

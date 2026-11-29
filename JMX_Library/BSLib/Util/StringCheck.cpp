@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------------------------
 // Separators and CStringProcess
 
+#ifndef SRO_CLIENT
 bool StringSeparators_Add(STRING_SEPARATORS* pSeparators, char ch)
 {
     int nCount = pSeparators->nCount;
@@ -24,6 +25,7 @@ bool StringSeparators_Add(STRING_SEPARATORS* pSeparators, char ch)
     ++pSeparators->nCount;
     return true;
 }
+#endif
 
 bool CStringProcess::IsBlank(char ch)
 {
@@ -58,6 +60,7 @@ bool CStringProcess::SkipBlanks()
     return bMoved;
 }
 
+#ifndef SRO_CLIENT
 bool CStringProcess::IsNumberAhead()
 {
     int nSaved = m_nPos;
@@ -211,13 +214,400 @@ void CStringProcess::SkipColumns(int nCount)
     }
 }
 
+#else   // SRO_CLIENT: the client's members (sro_client 0x401230..0x401AE0)
+
+// Client 0x4012F0. isdigit gets the (signed) char after a sign, the unsigned byte otherwise.
+bool CStringProcess::IsNumberAhead(bool bSkipBlanks)
+{
+    int nSaved = m_nPos;
+    bool bNumber = false;
+    if (bSkipBlanks)
+        SkipBlanks();
+    int nDigit;
+    if (m_nPos < m_nLen)
+    {
+        char ch = m_pszLine[m_nPos++];
+        if (ch == '-' || ch == '+')
+        {
+            char chNext = 0;
+            if (m_nPos < m_nLen)
+                chNext = m_pszLine[m_nPos++];
+            nDigit = isdigit(chNext);
+        }
+        else
+        {
+            nDigit = isdigit((BYTE)ch);
+        }
+    }
+    else
+    {
+        nDigit = isdigit(0);
+    }
+    if (nDigit)
+        bNumber = true;
+    m_nPos = nSaved > m_nLen ? 0 : nSaved;
+    return bNumber;
+}
+
+// Client 0x4013B0
+int CStringProcess::ReadInt(bool* pbValid, bool bSkipBlanks)
+{
+    m_bPositive = true;
+    bool bNumber = IsNumberAhead(bSkipBlanks);
+    int nFirst = 0;
+    if (pbValid)
+        *pbValid = bNumber;
+    if (!bNumber)
+        return 0;
+    bool bHex = false;
+    int nChars = 0;
+    int nValue = 0;
+    if (bSkipBlanks)
+        SkipBlanks();
+    const char* pszNumber = m_pszLine + m_nPos;
+    while (m_nPos < m_nLen)
+    {
+        char ch = m_pszLine[m_nPos];
+        if (!ch)
+            break;
+        if ((ch == 'x' || ch == 'X') && nChars == 1)
+        {
+            nFirst = 2;
+            bHex = true;
+        }
+        else if (!IsDigit(ch, bHex))
+        {
+            if (nChars)
+                break;
+            if (ch == '-')
+                m_bPositive = false;
+            else if (ch != '+')
+                break;
+            nFirst = 1;
+        }
+        if (m_nPos < m_nLen)
+            ++m_nPos;
+        ++nChars;
+    }
+    int nFactor = 1;
+    if (bHex)
+    {
+        for (int i = nChars - 1; i >= nFirst; --i)
+        {
+            char ch = pszNumber[i];
+            char chValue;
+            if ((BYTE)(ch - 'a') <= 5)
+                chValue = (char)(ch - ('a' - 10));
+            else if ((BYTE)(ch - 'A') <= 5)
+                chValue = (char)(ch - ('A' - 10));
+            else
+                chValue = (char)(ch - '0');
+            nValue += nFactor * chValue;
+            nFactor *= 16;
+        }
+    }
+    else
+    {
+        for (int i = nChars - 1; i >= nFirst; --i)
+        {
+            nValue += nFactor * (pszNumber[i] - '0');
+            nFactor *= 10;
+        }
+    }
+    if (!m_bPositive)
+        return -nValue;
+    return nValue;
+}
+
+// Client 0x401510
+__int64 CStringProcess::ReadInt64(bool* pbValid, bool bSkipBlanks)
+{
+    m_bPositive = true;
+    bool bNumber = IsNumberAhead(bSkipBlanks);
+    int nChars = 0;
+    if (pbValid)
+        *pbValid = bNumber;
+    if (!bNumber)
+        return 0;
+    bool bSign = false;
+    __int64 nValue = 0;
+    if (bSkipBlanks)
+        SkipBlanks();
+    const char* pszNumber = m_pszLine + m_nPos;
+    while (m_nPos < m_nLen)
+    {
+        char ch = m_pszLine[m_nPos];
+        if (!ch)
+            break;
+        if (!isdigit(ch))
+        {
+            if (nChars)
+                break;
+            if (ch == '-')
+                m_bPositive = false;
+            else if (ch != '+')
+                break;
+            bSign = true;
+        }
+        if (m_nPos < m_nLen)
+            ++m_nPos;
+        ++nChars;
+    }
+    int nFirst = bSign == true ? 1 : 0;
+    __int64 nFactor = 1;
+    for (int i = nChars - 1; i >= nFirst; --i)
+    {
+        nValue += (__int64)(pszNumber[i] - '0') * nFactor;
+        nFactor *= 10;
+    }
+    if (!m_bPositive)
+        return -nValue;
+    return nValue;
+}
+
+// Client 0x401650 (bSkipBlanks folded to true by LTCG: ReadFloat is its only caller)
+bool CStringProcess::IsRealAhead(bool bSkipBlanks)
+{
+    int nSaved = m_nPos;
+    bool bNumber = false;
+    if (bSkipBlanks)
+        SkipBlanks();
+    int nDigit;
+    if (m_nPos < m_nLen)
+    {
+        char ch = m_pszLine[m_nPos++];
+        if (ch == '-' || ch == '+')
+        {
+            char chNext = 0;
+            if (m_nPos < m_nLen)
+                chNext = m_pszLine[m_nPos++];
+            nDigit = isdigit(chNext);
+        }
+        else
+        {
+            nDigit = isdigit(ch);
+        }
+    }
+    else
+    {
+        nDigit = isdigit(0);
+    }
+    if (nDigit)
+        bNumber = true;
+    m_nPos = nSaved > m_nLen ? 0 : nSaved;
+    return bNumber;
+}
+
+// Inlined into ReadFloat 0x4016D0 (no own body). BUG(CL-005) as CStringProcessW::ReadDouble: the
+// exponent is only read after a fraction and an upper-case 'E', and its ReadInt writes the
+// caller's *pbValid; without a number -1.0 is returned and *pbValid is left unwritten.
+double CStringProcess::ReadDouble(bool* pbValid, bool bSkipBlanks)
+{
+    bool bNumber = IsRealAhead(bSkipBlanks);
+    if (!bNumber)
+        return -1.0;
+    if (pbValid)
+        *pbValid = bNumber;
+    if (bSkipBlanks)
+        SkipBlanks();
+    bool bIntValid;
+    int nInt = ReadInt(&bIntValid, bSkipBlanks);
+    bool bPositive = m_bPositive;
+    if (!bPositive)
+        nInt = -nInt;
+    double dValue = (double)nInt;
+    if (m_nPos < m_nLen && m_pszLine[m_nPos] == '.')
+    {
+        m_nPos = m_nPos + 1;
+        double dFraction = 0.1;
+        char ch;
+        for (;;)
+        {
+            ch = m_nPos < m_nLen ? m_pszLine[m_nPos] : 0;
+            if (!isdigit(ch))
+                break;
+            if (m_nPos < m_nLen)
+                ++m_nPos;
+            int nDigit = ch - '0';
+            dValue = (double)nDigit * dFraction + dValue;
+            dFraction = dFraction / 10.0;
+        }
+        if (ch == 'E')
+        {
+            if (m_nPos < m_nLen)
+                ++m_nPos;
+            int nExp = ReadInt(pbValid, false);
+            double dScale;
+            if (nExp < 0)
+            {
+                dScale = 0.1;
+                nExp = -nExp;
+            }
+            else
+            {
+                dScale = 10.0;
+            }
+            if (nExp > 0)
+            {
+                double dResult = dValue;
+                do
+                {
+                    dResult = dResult * dScale;
+                } while (--nExp);
+                dValue = dResult;
+            }
+        }
+    }
+    if (!bPositive)
+        return -dValue;
+    return dValue;
+}
+
+// Client 0x4016D0 (bSkipBlanks folded to true by LTCG)
+float CStringProcess::ReadFloat(bool* pbValid, bool bSkipBlanks)
+{
+    return (float)ReadDouble(pbValid, bSkipBlanks);
+}
+
+// Client 0x401820. The high nibble of a byte is stored before its second digit is checked.
+float CStringProcess::ReadFloatHex(bool* pbValid)
+{
+    SkipBlanks();
+    int nLen = m_nLen;
+    float fValue = 0.0f;
+    BYTE* pbyOut = (BYTE*)&fValue;
+    int nBytes = 0;
+    while (m_nPos < nLen)
+    {
+        const char* psz = m_pszLine;
+        BYTE byHigh = (BYTE)psz[m_nPos];
+        int nPos = m_nPos + 1;
+        m_nPos = nPos;
+        if (byHigh >= '0' && byHigh <= '9')
+            byHigh = (BYTE)(byHigh - '0');
+        else if (byHigh >= 'A' && byHigh <= 'F')
+            byHigh = (BYTE)(byHigh - ('A' - 10));
+        else
+            break;
+        *pbyOut = (BYTE)(byHigh << 4);
+        if (nPos >= nLen)
+            break;
+        BYTE byLow = (BYTE)psz[nPos];
+        m_nPos = nPos + 1;
+        if (byLow >= '0' && byLow <= '9')
+            byLow = (BYTE)(byLow - '0');
+        else if (byLow >= 'A' && byLow <= 'F')
+            byLow = (BYTE)(byLow - ('A' - 10));
+        else
+            break;
+        *pbyOut |= byLow;
+        ++pbyOut;
+        if (++nBytes >= 4)
+        {
+            if (pbValid)
+                *pbValid = true;
+            return fValue;
+        }
+    }
+    if (pbValid)
+        *pbValid = false;
+    return fValue;
+}
+
+// Client 0x401AE0
+float CStringProcess::ReadFloatOrMinusOne(CStringProcess* pLine)
+{
+    bool bValid;
+    float fValue = pLine->ReadFloat(&bValid, true);
+    if (!bValid)
+        return -1.0f;
+    return fValue;
+}
+
+// Client 0x4018D0
+BOOL CStringProcess::ReadToken(LString* pstrToken, STRING_SEPARATORS* pSeparators,
+                               bool bSkipBlanks, bool bTerminate)
+{
+    if (pstrToken)
+        pstrToken->erase();
+    if (bSkipBlanks)
+        SkipBlanks();
+    for (;;)
+    {
+        char ch = m_nPos < m_nLen ? m_pszLine[m_nPos] : 0;
+        int i = 0;
+        if (pSeparators->nCount > 0)
+        {
+            while (pSeparators->szChar[i] != ch)
+            {
+                if (++i >= pSeparators->nCount)
+                    break;
+            }
+            if (i < pSeparators->nCount)
+            {
+                pSeparators->chLast = ch;
+                if (!pSeparators->byInclude[i])
+                    break;
+            }
+        }
+        if (!ch)
+            break;
+        if (pstrToken)
+            pstrToken->append(1, ch);
+        if (m_nPos < m_nLen)
+            ++m_nPos;
+        if (pSeparators->nCount > 0)
+        {
+            int j = 0;
+            while (pSeparators->szChar[j] != ch)
+            {
+                if (++j >= pSeparators->nCount)
+                    break;
+            }
+            if (j < pSeparators->nCount)
+            {
+                pSeparators->chLast = ch;
+                break;
+            }
+        }
+    }
+    if (bTerminate)
+    {
+        if (m_nPos < m_nLen)
+            m_pszLine[m_nPos] = 0;
+        m_nPos = m_nPos + 1 > m_nLen ? 0 : m_nPos + 1;
+    }
+    return TRUE;
+}
+
+// Client 0x4019B0
+BOOL CStringProcess::ReadTokenEquals(const char* psz)
+{
+    STRING_SEPARATORS separators;
+    separators.Add(' ', 0);
+    separators.Add(0, 0);
+    LString strToken;
+    ReadToken(&strToken, &separators, true, false);
+    return _stricmp(strToken.c_str(), psz) == 0;
+}
+
+#endif  // SRO_CLIENT
+
 // ---------------------------------------------------------------------------------------------
 // CStringLineReader
 
+#ifdef SRO_CLIENT
+// Client 0x4112E0
+CStringLineReader::CStringLineReader(BOOL bSingleBreaks, BOOL bSkipBlanks)
+{
+    m_bSingleBreaks = bSingleBreaks;
+    m_bSkipBlanks = bSkipBlanks;
+#else
 CStringLineReader::CStringLineReader()
 {
     m_bSingleBreaks = FALSE;
     m_bSkipBlanks = FALSE;
+#endif
     m_pszText = NULL;
     m_pszCursor = NULL;
     m_nSize = 0;

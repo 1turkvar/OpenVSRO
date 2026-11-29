@@ -15,9 +15,48 @@
 // column of the file a list of forbidden parts and a set of forbidden words. The text is read
 // with a small line and token reader (CStringProcess).
 
+// The game client (sro_client) has the same CStringProcess / CStringLineReader / separator set,
+// but its copies keep the full parameter lists of the original source (the narrow twin of the
+// client's CStringProcessW, gfx/gfxmainframe/StringProcessW.h): bSkipBlanks / pbValid arguments,
+// ReadInt64 / ReadFloat / ReadFloatHex, a terminating ReadToken into a pooled LString and the
+// separator Add with an include flag (client 0x401060..0x401AE0). The servers' copies are the
+// LTCG-specialised forms (constant arguments folded in). Those client members are under
+// SRO_CLIENT, the server forms under !SRO_CLIENT; IsBlank / IsDigit / SkipBlanks and the line
+// reader are the same code in both (client 0x4012A0 / 0x401370 / 0x4012C0, 0x401B10 / 0x401B80
+// / 0x401E10).
+
 // Separator set of CStringProcess::ReadToken (0xD0 bytes).
 struct STRING_SEPARATORS
 {
+#ifdef SRO_CLIENT
+    // Client 0x401060 (out-of-line copy, no caller): an empty set.
+    STRING_SEPARATORS()
+    {
+        nCount = 0;
+        chLast = 0;
+    }
+
+    // Client 0x401070: adds ch with its flag (0: ends a token; otherwise it ends the token and
+    // belongs to it). FALSE when the set is full (100) or already holds ch (then chLast = ch).
+    bool Add(char ch, BYTE byIncludeFlag)
+    {
+        int nUsed = nCount;
+        if (nUsed >= 100)
+            return false;
+        for (int i = 0; i < nUsed; ++i)
+        {
+            if (szChar[i] == ch)
+            {
+                chLast = ch;
+                return false;
+            }
+        }
+        szChar[nUsed] = ch;
+        byInclude[nCount++] = byIncludeFlag;
+        return true;
+    }
+#endif
+
     char    chLast;         // +00 the separator ReadToken stopped at
     char    szChar[100];    // +01
     BYTE    byInclude[100]; // +65 nonzero: the separator ends the token and belongs to it
@@ -26,18 +65,73 @@ struct STRING_SEPARATORS
 
 C_ASSERT(sizeof(STRING_SEPARATORS) == 0xD0);
 
+#ifndef SRO_CLIENT
 // Adds ch unless the set is full or has it already (then chLast = ch); FALSE in both cases.
 bool StringSeparators_Add(STRING_SEPARATORS* pSeparators, char ch);            // 0x6e1760
+#endif
 
 // A line of text with a read position (vftable 0x79ad94).
 class CStringProcess
 {
 public:
+    // Client: ctor 0x411290, dtor 0x4112B0, scalar deleting dtor 0x4112C0 (vftable 0xD87890).
     CStringProcess() : m_pszLine(NULL), m_nPos(0), m_nLen(0) {}                 // 0x6e1810
     virtual ~CStringProcess() {}                                                // 0
 
     // Steps over blanks (space and 1..0x10); TRUE when it moved.
     bool SkipBlanks();                                                          // 0x6e1880
+#ifdef SRO_CLIENT
+    // Client 0x401230 (out-of-line copy): steps up to the next ch (and over it with bStepOver).
+    // FALSE at the end or at a terminator; the position then stays there.
+    bool SkipTo(char ch, bool bStepOver)
+    {
+        int nLen = m_nLen;
+        for (;;)
+        {
+            int nPos = m_nPos;
+            if (nPos >= nLen)
+                return false;
+            char c = m_pszLine[nPos];
+            if (!c)
+                return false;
+            if (c == ch)
+            {
+                if (bStepOver && nPos < nLen)
+                    m_nPos = nPos + 1;
+                return true;
+            }
+            m_nPos = nPos + 1;
+        }
+    }
+    // Client 0x4012F0: a number follows (an optional sign, then a digit); the position is kept.
+    bool IsNumberAhead(bool bSkipBlanks);
+    // Client 0x4013B0: a decimal or 0x hexadecimal number with an optional sign; 0 when none
+    // follows. *pbValid (when not NULL) receives IsNumberAhead.
+    int ReadInt(bool* pbValid, bool bSkipBlanks);
+    // Client 0x401510: a decimal 64-bit number with an optional sign (no hexadecimal).
+    __int64 ReadInt64(bool* pbValid, bool bSkipBlanks);
+    // Client 0x401650: a real number follows (an optional sign, then a digit); position kept.
+    bool IsRealAhead(bool bSkipBlanks);
+    // No own body in the client: inlined into ReadFloat 0x4016D0. <int>[.<digits>[E<int>]];
+    // -1.0 when no number follows (*pbValid untouched).
+    double ReadDouble(bool* pbValid, bool bSkipBlanks);
+    // Client 0x4016D0
+    float ReadFloat(bool* pbValid, bool bSkipBlanks);
+    // Client 0x401820 (no caller): the 4 bytes of a float from 8 upper-case hex digits (first
+    // byte first); *pbValid FALSE when fewer than 8 digits follow.
+    float ReadFloatHex(bool* pbValid);
+    // Client 0x401AE0 (no caller): ReadFloat with blanks skipped; -1.0 when no number follows.
+    static float ReadFloatOrMinusOne(CStringProcess* pLine);
+    // Client 0x4018D0: the characters up to a separator (or the end) into *pstrToken when not
+    // NULL (cleared first); a separator with its include flag ends the token after it. Every
+    // separator met becomes pSeparators->chLast. With bTerminate the character after the token
+    // is overwritten with 0 and stepped over. Always TRUE.
+    BOOL ReadToken(LString* pstrToken, STRING_SEPARATORS* pSeparators, bool bSkipBlanks,
+                   bool bTerminate);
+    // Client 0x4019B0 (no caller): the next token (separators ' ' and 0) equals psz, ignoring
+    // case (_stricmp).
+    BOOL ReadTokenEquals(const char* psz);
+#else
     // A number follows the blanks (an optional sign, then a digit); the position is kept.
     bool IsNumberAhead();                                                       // 0x6e18b0
     // A decimal or 0x hexadecimal number with an optional sign; 0 when none follows.
@@ -46,6 +140,7 @@ public:
     BOOL ReadToken(std::string* pstrToken, STRING_SEPARATORS* pSeparators);     // 0x6e1ac0
     // Steps over nCount tab-separated columns (inline in CStringCheck::LoadFromFile).
     void SkipColumns(int nCount);
+#endif
     // Inline in the navigation data loaders (SR_GameServer RegionManagerBody / MapLoader):
     // steps past the next ch; stops at the end or at a terminator (not stepped over).
     void SkipPast(char ch)
@@ -85,7 +180,13 @@ C_ASSERT(sizeof(CStringProcess) == 0x14);
 class CStringLineReader
 {
 public:
+#ifdef SRO_CLIENT
+    // Client 0x4112E0: the two line options come from the caller (the server ctor sets both
+    // FALSE: its copy is the LTCG-specialised form).
+    CStringLineReader(BOOL bSingleBreaks, BOOL bSkipBlanks);
+#else
     CStringLineReader();                                                        // 0x6e17a0
+#endif
 
     // The buffer (nSize characters plus a terminator) is changed while reading.
     void Attach(char* pszText, int nSize);

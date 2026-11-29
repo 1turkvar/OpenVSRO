@@ -1,5 +1,35 @@
 #include "client/StringConvert.h"
 
+// 0x4FC700. As WideToMulti: the second call has room for nLen characters only (the string keeps
+// its own terminator).
+int MultiToWide(LPCSTR psz, LWString* pstrOut)
+{
+    unsigned int nLen = MultiByteToWideChar(CP_ACP, 0, psz, -1, NULL, 0) - 1;
+    unsigned int nSize = pstrOut->size();
+    if (nLen > nSize)
+        pstrOut->append(nLen - nSize, 0);
+    else
+        pstrOut->erase(nLen);
+    MultiByteToWideChar(CP_ACP, 0, psz, -1, const_cast<wchar_t*>(pstrOut->c_str()), nLen);
+    return nLen;
+}
+
+// 0x4FC780
+LWString MultiToLWString(LPCSTR psz)
+{
+    LWString str;
+    MultiToWide(psz, &str);
+    return str;
+}
+
+// 0x4FC7F0
+LWString MultiToLWString(const LString& str)
+{
+    LWString strOut;
+    MultiToWide(str.c_str(), &strOut);
+    return strOut;
+}
+
 // 0x4FC870. The second call converts into the string's buffer with room for nLen bytes, so the
 // terminator does not fit (the string keeps its own).
 int WideToMulti(LPCWSTR psz, LString* pstrOut)
