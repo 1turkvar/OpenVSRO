@@ -61,7 +61,7 @@ public:
 
 C_ASSERT(FIELD_OFFSET(LobbyEntry, m_dwRelayID) == 0x08);
 C_ASSERT(FIELD_OFFSET(LobbyEntry, m_Info) == 0x0C);
-C_ASSERT(FIELD_OFFSET(LobbyEntry, m_Info.dwAgentSession) == 0x1C);
+C_ASSERT(FIELD_OFFSET(LobbyEntry, m_Info.dwClientID) == 0x1C);
 C_ASSERT(FIELD_OFFSET(LobbyEntry, m_pPC) == 0x138);
 C_ASSERT(FIELD_OFFSET(LobbyEntry, m_pMsg) == 0x13C);
 C_ASSERT(FIELD_OFFSET(LobbyEntry, m_byMode) == 0x140);

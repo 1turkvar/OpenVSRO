@@ -105,8 +105,8 @@ struct GAME_USER_INFO
         dw04 = 0;
         dwJID = 0;
         w08 = 0;
-        dwAgentSession = 0;
-        dw0C = 0;
+        dwClientID = 0;
+        dwAgentServerSession = 0;
         bySecLevel = 0;
         by14 = 0;
         by16 = 0;
@@ -117,8 +117,8 @@ struct GAME_USER_INFO
     DWORD           dw04;                   // +04
     WORD            w08;                    // +08
     BYTE            ab0A[2];                // +0A
-    DWORD           dw0C;                   // +0C
-    DWORD           dwAgentSession;         // +10
+    DWORD           dwAgentServerSession;   // +0C the cord to the client's agent server (set by the lobby)
+    DWORD           dwClientID;             // +10 the client's session on that agent (from the packet)
     BYTE            by14;                   // +14
     BYTE            bySecLevel;             // +15 looked up by CGMLevelManager
     BYTE            by16;                   // +16
@@ -129,7 +129,8 @@ struct GAME_USER_INFO
 };
 #pragma pack(pop)
 
-C_ASSERT(FIELD_OFFSET(GAME_USER_INFO, dwAgentSession) == 0x10);
+C_ASSERT(FIELD_OFFSET(GAME_USER_INFO, dwAgentServerSession) == 0x0C);
+C_ASSERT(FIELD_OFFSET(GAME_USER_INFO, dwClientID) == 0x10);
 C_ASSERT(FIELD_OFFSET(GAME_USER_INFO, bySecLevel) == 0x15);
 C_ASSERT(FIELD_OFFSET(GAME_USER_INFO, aExtra) == 0x1C);
 C_ASSERT(sizeof(GAME_USER_INFO) == 0x12C);

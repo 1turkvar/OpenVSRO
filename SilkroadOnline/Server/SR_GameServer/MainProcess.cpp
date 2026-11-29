@@ -255,7 +255,7 @@ void CMainProcess::OnSwitchSessionReq(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassi
                   dwJID);
         m_Lobby.Remove(dwJID);
     }
-    else if (pEntry->m_Info.dwAgentSession != dwSession)
+    else if (pEntry->m_Info.dwClientID != dwSession)
     {
         LogPrintf(0x1000000, "Trying to switch session, Client <--> Agent SessionID is "
                              "different! [JID: %d]", dwJID);

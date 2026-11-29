@@ -199,11 +199,13 @@ WORD CLobby::OnPrepareUser(CMsg* pMsg, BYTE byMode, DWORD dwRelayID, DWORD* pdwJ
     info.Clear();
     GameUserInfo_Read(&info, pMsg);
     GetSingleton_CMainProcess();
-    info.dwAgentSession = CMainProcess::GetBodySession(info.w08);
+    // The cord to the agent server goes to +0C; +10 keeps the client ID of the packet, which the
+    // session switch (CMainProcess, 0x402d7a) compares.
+    info.dwAgentServerSession = CMainProcess::GetBodySession(info.w08);
     *pdwJID = info.dwJID;
 
     WORD wResult;
-    if (!info.dwAgentSession)
+    if (!info.dwAgentServerSession)
     {
         LogPrintf(0x1000000,
                   "PrepareForUserLogin:: AgentServerSessionID doesn't exsist! [JID: %d]",
@@ -562,7 +564,7 @@ void GameUserInfo_Read(GAME_USER_INFO* pInfo, CMsg* pMsg)
     *pMsg >> pInfo->dwJID;
     *pMsg >> pInfo->dw04;
     *pMsg >> pInfo->w08;
-    *pMsg >> pInfo->dwAgentSession;
+    *pMsg >> pInfo->dwClientID;
     *pMsg >> pInfo->by14;
     *pMsg >> pInfo->bySecLevel;
     *pMsg >> pInfo->by16;
