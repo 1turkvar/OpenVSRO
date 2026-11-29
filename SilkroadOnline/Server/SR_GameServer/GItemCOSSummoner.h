@@ -51,7 +51,7 @@ C_ASSERT(sizeof(CGItemContainer) == 0x190);
 
 class CInstanceCOS;
 
-class RefObjCommon;
+struct RefObjCommon;
 
 // The item that summons a COS (RTTI CGItemCOSSummoner, vftable 0xAE9E5C, 329 slots, 0x200 bytes;
 // TypeID 3-2-1, pool getter sub_492B70): the summoned COS is the character data at +0x190 (its

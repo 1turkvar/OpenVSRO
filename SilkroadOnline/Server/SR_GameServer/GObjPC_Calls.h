@@ -138,7 +138,7 @@ BOOL SpotMgr_UnregisterSpotByQuest(CGObjPC_SpotManager* pMgr, DWORD dwQuestID);
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: the helpers of the training camp, the reference data and the others.
 
-class TrainingCampMember;
+struct TrainingCampMember;
 
 // GS34 (GObjPCState.h): the states 7 / 8 / 13 / 15 of CGObjPC::vf171 are CGObjPC::SetPKState
 // (sub_4E2940), CGObjPC::SetStateByte0D (sub_4E2910), CGObjPC::SetStateByte12 (sub_4E0C20) and

@@ -1145,7 +1145,7 @@ BOOL CGItemExpendable::CheckSiegeAuthority(BYTE byMode, WORD* pwResult, const Re
             return FALSE;
         }
     }
-    CGuildMember* pMember = pGuild->FindMember(pPC->GetCharID());
+    GuildMember* pMember = pGuild->FindMember(pPC->GetCharID());
     if (!pMember)
     {
         *pwResult = 2;
@@ -2588,7 +2588,7 @@ void CGItemExpendable::UseSiegeSkillOnStruct(CMsg* pMsg, WORD* pwResult, DWORD d
         *pwResult = 2;
         return;
     }
-    CGuildMember* pMember = GObjPC_GetGuild(pPC)->FindMember(pPC->GetCharID());
+    GuildMember* pMember = GObjPC_GetGuild(pPC)->FindMember(pPC->GetCharID());
     if (!pMember)
         BSAssertFail();
     if (!(pMember->GetSiegeAuthority() & *(const BYTE*)&pRef->Params[4].Param))

@@ -30,7 +30,7 @@ enum
 
 // The common part of the actions (no vtable of its own in the binary, no virtual destructor:
 // ED_Job frees its actions through this type).
-class ED_Action
+struct ED_Action
 {
 public:
     // slot 0: the action into the message; FALSE on failure.

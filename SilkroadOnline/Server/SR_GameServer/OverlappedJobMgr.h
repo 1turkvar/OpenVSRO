@@ -7,7 +7,7 @@
 #include "BSLib/BSDebug.h"
 
 class CMsg;
-class transaction;
+struct transaction;
 
 // The running transactions of the game server (COverlappedJobMgr, vftable 0xAE64D4, CGame +0xE4,
 // pointer 0xD6A950): a job is registered under the ID of its owner when it starts (one job per

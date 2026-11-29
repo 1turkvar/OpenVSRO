@@ -62,7 +62,7 @@ C_ASSERT(FIELD_OFFSET(sUserLoginInfo, wPlayTime) == 0x176);
 C_ASSERT(sizeof(sUserLoginInfo) == 376);
 
 // The context of a user (GameWorldContextEX).
-class GameWorldContextEX : public GameWorldContext
+struct GameWorldContextEX : public GameWorldContext
 {
 public:
     // GameWorldContextEX::ctor (0x429210)
@@ -168,7 +168,7 @@ C_ASSERT(sizeof(CCharacter) == 0x68);
 // CharID, 0 or less on failure.
 int CCharacter_DBAddNewChar(CUser* pUser);
 
-class RefObjCommon;
+struct RefObjCommon;
 // CharCreate_GetStartPosition (0x42bb20, CCharacter_DBAddNewChar): the town gate teleport object
 // of the country of pRefObj, the region and position of one of three start spots.
 void CharCreate_GetStartPosition(DWORD* pdwTeleportObjID, WORD* pwRegionID,

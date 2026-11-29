@@ -78,7 +78,7 @@ enum
     REFOBJ_CAN_BORROW_40 = 0x2000,               // CanBorrow bit 6
 };
 
-class RefObjCommon
+struct RefObjCommon
 {
 public:
     // RefObjCommon::ctor (0x519440, InitMembers 0x5194e0).
@@ -157,11 +157,11 @@ C_ASSERT(FIELD_OFFSET(RefObjCommon, GP) == 0x180);
 C_ASSERT(sizeof(RefObjCommon) == 0x198);
 
 // The objects built in code (vftables 0x78cde0 / 0x78cdec, no own members).
-class RefObjDummy : public RefObjCommon
+struct RefObjDummy : public RefObjCommon
 {
 };
 
-class RefObjEventDaemon : public RefObjCommon
+struct RefObjEventDaemon : public RefObjCommon
 {
 };
 
@@ -211,7 +211,7 @@ struct ITEM_GRADE_INFO
     WORD    wTypeID;        // +4
 };
 
-class RefObjItem : public RefObjCommon
+struct RefObjItem : public RefObjCommon
 {
 public:
     enum
@@ -332,7 +332,7 @@ struct RefObjCharExcept
     DWORD            m_dw04;                     // +4
 };
 
-class RefObjChar : public RefObjCommon
+struct RefObjChar : public RefObjCommon
 {
 public:
     // 0x4a3040.
@@ -403,7 +403,7 @@ C_ASSERT(sizeof(RefObjChar) == 0x408);
 // ---------------------------------------------------------------------------------------------
 // RefObjStruct (vftable 0x78d278, 0x198 bytes)
 
-class RefObjStruct : public RefObjCommon
+struct RefObjStruct : public RefObjCommon
 {
 public:
     // RefObjStruct::vf01 (0x493020): the common row, then the _RefObjStruct row of Link; the

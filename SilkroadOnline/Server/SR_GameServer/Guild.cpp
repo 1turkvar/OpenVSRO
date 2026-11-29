@@ -354,7 +354,7 @@ const DWORD GUILD_LEAVE_JOB_SECONDS     = 259200;
 const int g_anGuildChestSize[6] = { 0, 0, 30, 60, 90, 120 };
 
 // The player of an online member (+0x10; CUser* in the shared class).
-inline CGObjPC* Member_PC(const CGuildMember* pMember)
+inline CGObjPC* Member_PC(const GuildMember* pMember)
 {
     return (CGObjPC*)pMember->m_pUser;
 }
@@ -370,7 +370,7 @@ inline void Msg_WriteDword(CMsg* pMsg, DWORD dwValue)
 }
 
 // 0x3103 {guild ID, member name, authority} to the region of the member's player.
-void SendSiegeAuthorityToRegion(CGuild* pGuild, CGuildMember* pMember, CGObjPC* pPC,
+void SendSiegeAuthorityToRegion(CGuild* pGuild, GuildMember* pMember, CGObjPC* pPC,
                                 BYTE byAuthority)
 {
     CMsg* pMsg = GameMsg_Alloc(MSG_GUILD_SIEGE_AUTH_REGION);
@@ -440,7 +440,7 @@ void SendWarValue(CGuild* pGuild, BYTE byKind, const DWORD* pdwWarID, const void
 // The other guild's name of 0x38F5 kind 29: an extra empty string before a name from the packet
 // (see GS-1734), else the member's name.
 void WriteWarKillName(CMsg* pMsg, const std::string& strUnused, const std::string& strName,
-                      CGuildMember* pMember)
+                      GuildMember* pMember)
 {
     if (strName.size())
     {
@@ -674,8 +674,8 @@ BOOL CGuildManager::RemoveHostileGuilds(CInstanceGuildWar* pWar)
 }
 
 // CGuildManager::vf07
-WORD CGuildManager::OnCombatResult(CInstanceGuildWar* /*pWar*/, CGuildMember* /*pKiller*/,
-                                   CGuildMember* /*pVictim*/, int /*nPoint*/,
+WORD CGuildManager::OnCombatResult(CInstanceGuildWar* /*pWar*/, GuildMember* /*pKiller*/,
+                                   GuildMember* /*pVictim*/, int /*nPoint*/,
                                    const std::string& /*strKillerName*/,
                                    const std::string& /*strVictimName*/)
 {
@@ -1179,8 +1179,8 @@ void CGuildManager::OnGuildWarKill(CMsg* pMsg)
         BSAssertFail();
         return;
     }
-    CGuildMember* pKiller = pKillerGuild->FindMember(dwKillerCharID);
-    CGuildMember* pVictim = pVictimGuild->FindMember(dwVictimCharID);
+    GuildMember* pKiller = pKillerGuild->FindMember(dwKillerCharID);
+    GuildMember* pVictim = pVictimGuild->FindMember(dwVictimCharID);
     if (!pKiller || !pVictim)
     {
         BSAssertFail();
@@ -1236,7 +1236,7 @@ void CGuildManager::OnBootyPaid(CMsg* pMsg)
         return;
     }
     pGuild->SubBooty((int)dwAmount);
-    CGuildMember* pMaster = pGuild->FindMember(pGuild->m_pMasterRecord->CharID);
+    GuildMember* pMaster = pGuild->FindMember(pGuild->m_pMasterRecord->CharID);
     CGObjPC* pPC = (CGObjPC*)pMaster->m_pUser;
     if (pPC)
         pPC->OffsetGold((__int64)dwAmount, 11, 1, 0);
@@ -1538,7 +1538,7 @@ void CGuildManager::OnMemberCharRenamed(CMsg* pMsg)
         return;
     }
     pGuild->SetMemberCharName(dwCharID, strName);
-    CGuildMember* pMember = pGuild->FindMember(dwCharID);
+    GuildMember* pMember = pGuild->FindMember(dwCharID);
     if (!pMember)
         BSAssertFail();
 
@@ -1585,7 +1585,7 @@ DWORD GuildMember_GetGuildID(CGuildMemberGS* pMember)
 // sub_5D0F80
 BOOL CGuild::HasPermission(DWORD dwCharID, CGuildCommon* pGuild, DWORD dwPermission)
 {
-    CGuildMember* pMember = pGuild->FindMember(dwCharID);
+    GuildMember* pMember = pGuild->FindMember(dwCharID);
     if (!pMember)
         return FALSE;
     CInstanceGuildMember* pRecord = pMember->m_pRecord;
@@ -1614,7 +1614,7 @@ void CGuild::SendChat(const std::string& strText, const std::string& strName, in
     CMainProcess::SendToShardManager(pMsg);
 }
 
-CGuildMember* CGuild::FindMemberByName(const char* pszName, CGuildCommon* pGuild)
+GuildMember* CGuild::FindMemberByName(const char* pszName, CGuildCommon* pGuild)
 {
     if (!pszName || lstrlenA(pszName) < 2)
         return NULL;
@@ -1622,7 +1622,7 @@ CGuildMember* CGuild::FindMemberByName(const char* pszName, CGuildCommon* pGuild
     for (GuildMemberMap::iterator it = pGuild->m_mapMember.begin();
          it != pGuild->m_mapMember.end(); ++it)
     {
-        CGuildMember* pMember = it->second;
+        GuildMember* pMember = it->second;
         const char* pszMember = pMember->m_pRecord->CharName.c_str();
         int nLen = lstrlenA(pszName);
         if (CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszMember,
@@ -1671,17 +1671,17 @@ void GuildWarRecord_WriteToMsg(const CInstanceGuildWar* pWar, CMsg* pMsg, DWORD 
 // ---------------------------------------------------------------------------------------------
 // The members
 
-BOOL CGuildMember::IsSiegeCommander()
+BOOL GuildMember::IsSiegeCommander()
 {
     return GetSiegeAuthority() == 1;
 }
 
-BOOL CGuildMember::IsSiegeDeputy()
+BOOL GuildMember::IsSiegeDeputy()
 {
     return GetSiegeAuthority() == 2;
 }
 
-BOOL CGuildMember::IsSiegeAuthority4()
+BOOL GuildMember::IsSiegeAuthority4()
 {
     return GetSiegeAuthority() == 4;
 }
@@ -1694,7 +1694,7 @@ void CGObjPC::GuildSub5C6080()
     if (!pGuild)
         return;
     // Slot 224 (GetID64): its low DWORD is the CharID.
-    CGuildMember* pMember = pGuild->FindMember((DWORD)GetID64());
+    GuildMember* pMember = pGuild->FindMember((DWORD)GetID64());
     if (pMember)
         pMember->m_pUser = NULL;
 }
@@ -1877,7 +1877,7 @@ BOOL CGuild::BroadcastToLocalMember(CMsg* pMsg, DWORD dwExceptCharID)
     int nCount = 0;
     for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
     {
-        CGuildMember* pMember = it->second;
+        GuildMember* pMember = it->second;
         CGObjPC* pPC = Member_PC(pMember);
         if (!pPC)
             continue;
@@ -1962,7 +1962,7 @@ BOOL CGuild::NotifyAllyInfo(CGuildCommon* pAlly, BYTE byMask)
 // player, unless there is an old master and at most two members. Fewer than two members assert
 // and go on. eax: the send result, else what the binary leaves (the assert's result or the new
 // master's record pointer).
-int CGuild::OnMasterChanged(CGuildMember* pNewMaster, CGuildMember* pOldMaster)
+int CGuild::OnMasterChanged(GuildMember* pNewMaster, GuildMember* pOldMaster)
 {
     if (!pNewMaster)
         return BSAssertFail();
@@ -1986,7 +1986,7 @@ int CGuild::OnMasterChanged(CGuildMember* pNewMaster, CGuildMember* pOldMaster)
     pMsg->WriteBytes(&byField, 1);
     for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
     {
-        CGuildMember* pMember = it->second;
+        GuildMember* pMember = it->second;
         if (pMember == pNewMaster || pMember == pOldMaster)
             continue;
         DWORD dwCharID = pMember->GetCharID();
@@ -2007,7 +2007,7 @@ void CGuild::OnDisbanded()
 
     for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
     {
-        CGuildMember* pMember = it->second;
+        GuildMember* pMember = it->second;
         CLogBuilder* pLog = GetSingleton_CLogBuilder();
         BOOL bMaster = pMember->IsMaster();
         pLog->LogCharByID(NULL, pMember->GetCharID(), 63, bMaster, 0);
@@ -2026,7 +2026,7 @@ void CGuild::OnDisbanded()
 void CGuild::AddMemberAndNotify(CInstanceGuildMember* pRecord)
 {
     AddMember(1, pRecord, NULL);
-    CGuildMember* pMember = FindMember(pRecord->CharID);
+    GuildMember* pMember = FindMember(pRecord->CharID);
     CMsg* pMsg = GameMsg_Alloc(MSG_GUILD_NOTIFY);
     Msg_WriteByte(pMsg, GUILD_NOTIFY_MEMBER_JOINED);
     pMember->WriteToMsg(pMsg);
@@ -2040,7 +2040,7 @@ void CGuild::AddMemberAndNotify(CInstanceGuildMember* pRecord)
 // sub_5C4110
 void CGuild::OnDonateGP(int nGP, DWORD dwCharID)
 {
-    CGuildMember* pMember = FindMember(dwCharID);
+    GuildMember* pMember = FindMember(dwCharID);
     if (!pMember)
         return;
     m_pRecord->SetColumn(&InstanceGuildData::GatheredSP, m_pRecord->GatheredSP + nGP);
@@ -2123,8 +2123,8 @@ void CGuild::ChangeMaster(DWORD dwNewMasterID, DWORD dwOldMasterID)
 {
     if (!m_pRecord)
         return;
-    CGuildMember* pNew = FindMember(dwNewMasterID);
-    CGuildMember* pOld = FindMember(dwOldMasterID);
+    GuildMember* pNew = FindMember(dwNewMasterID);
+    GuildMember* pOld = FindMember(dwOldMasterID);
     if (!pNew || !pOld)
     {
         BSAssertFail();
@@ -2205,7 +2205,7 @@ void CGuild::ApplyPermissions(const GuildValuePairVector& vecChange)
 {
     if (!m_pRecord)
         return;
-    CGuildMember* pMaster = FindMember(m_pMasterRecord->CharID);
+    GuildMember* pMaster = FindMember(m_pMasterRecord->CharID);
     if (!pMaster)
     {
         BSAssertFail();
@@ -2222,7 +2222,7 @@ void CGuild::ApplyPermissions(const GuildValuePairVector& vecChange)
     }
     for (GuildValuePairVector::const_iterator it = vecChange.begin(); it != vecChange.end(); ++it)
     {
-        CGuildMember* pMember = FindMember(it->first);
+        GuildMember* pMember = FindMember(it->first);
         if (!pMember)
         {
             // BUG(GS-1730): the list for the master is neither sent nor freed.
@@ -2331,7 +2331,7 @@ void CGuild::SetMercenaryAttr(int nGP, BYTE byAttr)
 // sub_5C57C0
 void CGuild::SetSiegeAuthority(DWORD dwCharID, BYTE byAuthority)
 {
-    CGuildMember* pMember = FindMember(dwCharID);
+    GuildMember* pMember = FindMember(dwCharID);
     if (!pMember)
         return;
     pMember->SetSiegeAuthority(byAuthority);
@@ -2350,7 +2350,7 @@ void CGuild::SetSiegeAuthority(DWORD dwCharID, BYTE byAuthority)
 void CGuild::ResetSiegeAuthorities()
 {
     std::vector<DWORD> vecCharID;
-    CGuildMember* pLast = NULL;
+    GuildMember* pLast = NULL;
     for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
     {
         pLast = it->second;
@@ -2377,7 +2377,7 @@ void CGuild::ResetSiegeAuthorities()
 
     for (size_t i = 0; i < vecCharID.size(); ++i)
     {
-        CGuildMember* pMember = FindMember(vecCharID[i]);
+        GuildMember* pMember = FindMember(vecCharID[i]);
         // The original tests the last member of the first loop, not the one just found.
         if (pLast)
         {
@@ -2419,7 +2419,7 @@ void CGuild::Rename(const std::string& strName)
 
     for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
     {
-        CGuildMember* pMember = it->second;
+        GuildMember* pMember = it->second;
         CGObjPC* pPC = GetSingleton_CGame()->FindPCByName(pMember->GetCharName());
         if (Member_PC(pMember) != pPC)
             BSAssertFail();
@@ -2448,7 +2448,7 @@ void CGuild::Rename(const std::string& strName)
 void CGuild::OnMemberValueChanged(CMsg* pMsg)
 {
     DWORD dwCharID = pMsg->ReadForwardOnly<DWORD>();
-    CGuildMember* pMember = FindMember(dwCharID);
+    GuildMember* pMember = FindMember(dwCharID);
     if (!pMember)
         return;
     BYTE byKind = pMsg->ReadForwardOnly<BYTE>();
@@ -2531,7 +2531,7 @@ BOOL CGuild::IsCandidateOfMasterVote(DWORD dwCharID)
 }
 
 // sub_5D0090
-void CGuildMember::SetCharName(const std::string& strName)
+void GuildMember::SetCharName(const std::string& strName)
 {
     if (!m_pRecord)
     {
@@ -2544,7 +2544,7 @@ void CGuildMember::SetCharName(const std::string& strName)
 // sub_5C5570
 void CGuild::SetMemberCharName(DWORD dwCharID, const std::string& strName)
 {
-    CGuildMember* pMember = FindMember(dwCharID);
+    GuildMember* pMember = FindMember(dwCharID);
     if (pMember)
         pMember->SetCharName(strName);
 }
@@ -2556,7 +2556,7 @@ void CGuild::RemoveMember(DWORD dwCharID, BYTE byReason)
     if (it == m_mapMember.end())
         return;
 
-    CGuildMember* pMember = it->second;
+    GuildMember* pMember = it->second;
     CGObjPC* pPC = Member_PC(pMember);
     if (pPC)
         pPC->SetGuild(NULL);
@@ -2589,7 +2589,7 @@ void CGuild::RemoveMember(DWORD dwCharID, BYTE byReason)
         }
     }
 
-    CGuildMember::FreePtr(pMember);
+    GuildMember::FreePtr(pMember);
     m_mapMember.erase(it);
     CAlliance* pAlliance = GetSingleton_CGuildManager()->FindAlliance(m_pRecord->Alliance);
     if (pAlliance)
@@ -2602,7 +2602,7 @@ void CGuild::AttachPC(CGObjPC* pPC)
 {
     if (!pPC)
         return;
-    CGuildMember* pMember = FindMember((DWORD)GObj_Cast(pPC)->GetID64());
+    GuildMember* pMember = FindMember((DWORD)GObj_Cast(pPC)->GetID64());
     if (!pMember)
         return;
     pMember->m_pUser = (CUser*)pPC;
@@ -2811,7 +2811,7 @@ WORD CGuildManager::CreateGuild(CGObjPC* pPC, const std::string* pName)
 }
 
 // sub_5C60B0: the kick path asserts its mode a second time (always 2 there).
-WORD CGuildManager::RemoveMember(CGObjPC* pPC, CGuildMember* pMember, BYTE byMode)
+WORD CGuildManager::RemoveMember(CGObjPC* pPC, GuildMember* pMember, BYTE byMode)
 {
     if (!pPC)
         return GUILD_ERROR_FAILED;
@@ -2819,7 +2819,7 @@ WORD CGuildManager::RemoveMember(CGObjPC* pPC, CGuildMember* pMember, BYTE byMod
     if (!pGuild)
         return GUILD_ERROR_NO_GUILD;
     DWORD dwCharID = pMember->GetCharID();
-    CGuildMember* pLock = pGuild->m_pLockMember;
+    GuildMember* pLock = pGuild->m_pLockMember;
     if (pLock && pLock->GetCharID() == dwCharID)
         return GUILD_ERROR_LOCKED;
     if (byMode == GUILD_REMOVE_MODE_LEAVE)
@@ -3040,7 +3040,7 @@ int CGuildManager::SendGuildJobReq(DWORD dwValue, void* pArg, CGObjPC* pPC, BYTE
             delete pJob;
             return 0;
         }
-        CGObj* pMemberObj = (CGObj*)((CGuildMember*)pArg)->m_pUser;
+        CGObj* pMemberObj = (CGObj*)((GuildMember*)pArg)->m_pUser;
         pJob->m_dwRequester = pPC->GetJID();
         if (pMemberObj)
             pJob->m_dwTarget = pMemberObj->GetJID();
@@ -3939,7 +3939,7 @@ WORD CGuildManager::RequestMasterElection(CGObjPC* pPC)
         return 0x4C0D;
     if (pGuild->HasMasterCandidate(0) == 1)                             // sub_5D1060
         return 0x4C37;
-    CGuildMember* pMaster = pGuild->FindMember(pGuild->m_pMasterRecord->CharID);
+    GuildMember* pMaster = pGuild->FindMember(pGuild->m_pMasterRecord->CharID);
     if (!pMaster)
     {
         BSAssertFail();
@@ -3965,7 +3965,7 @@ WORD CGuildManager::RequestWar(const std::string* pGuildName, CGObjPC* pPC,
     CInstanceGuildMember* pMasterRecord = pTarget->m_pMasterRecord;
     if (!pMasterRecord)
         BSAssertFail();
-    CGuildMember* pMasterMember = pTarget->FindMember(pMasterRecord->CharID);
+    GuildMember* pMasterMember = pTarget->FindMember(pMasterRecord->CharID);
     if (!pMasterMember)
         BSAssertFail();
     CGObjPC* pMaster = (CGObjPC*)pMasterMember->m_pUser;
@@ -4200,8 +4200,8 @@ void CGuildCommon::Clear()
         return;
     for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
     {
-        CGuildMember* pMember = it->second;
-        CGuildMember::FreePtr(pMember);
+        GuildMember* pMember = it->second;
+        GuildMember::FreePtr(pMember);
     }
     m_mapMember.clear();
     for (std::vector<CVote*>::iterator it = m_vecCandidate.begin(); it != m_vecCandidate.end();
@@ -4275,12 +4275,12 @@ void CGuildCommon::PopGPHistory(BYTE bCount)
 }
 
 // ---------------------------------------------------------------------------------------------
-// CGuildMember
+// GuildMember
 
 // GuildMember::ReleaseRecord (0x5CFF00; member in edi): clears the user and the state and
 // returns the record to the guild member table (nothing without the shard DB, the record
 // pointer is cleared anyway).
-void CGuildMember::ReleaseRecord()
+void GuildMember::ReleaseRecord()
 {
     m_pUser = NULL;
     m_dwState = (DWORD)-1;

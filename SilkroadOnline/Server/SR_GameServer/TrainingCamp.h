@@ -472,7 +472,7 @@ extern CTrainingCampManager g_TrainingCampManager;
 class CGObjPC;
 
 // One friend (20 bytes, RTTI Friend, vftable 0xAFED90).
-class Friend
+struct Friend
 {
 public:
     // sub_5DB020 (sub_5DBBB0): the same code as Friend::ctor (0x44c8e0) of SR_ShardManager.
@@ -487,7 +487,7 @@ public:
     // Friend::vf00 (0x5DB0E0, chunk 107; TrainingCamp.cpp)
     virtual void Release();                                         // 0
 
-    // sub_5DB080 (the same body as CGuildMember::Alloc, another pool): a friend from the pool,
+    // sub_5DB080 (the same body as GuildMember::Alloc, another pool): a friend from the pool,
     // marked as taken.
     static Friend* Alloc()
     {
@@ -520,7 +520,7 @@ C_ASSERT(FIELD_OFFSET(Friend, m_pRecord) == 0x0C);
 C_ASSERT(sizeof(Friend) == 20);
 
 // One memo (16 bytes, RTTI Memo, vftable 0xAFED98).
-class Memo
+struct Memo
 {
 public:
     // sub_5DB050 (sub_5DBED0)

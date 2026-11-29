@@ -7,7 +7,7 @@
 class CGObjPC;
 class CMsg;
 class CBattleArenaManager;
-class trs_wait_response;
+struct trs_wait_response;
 
 // GObjPC_Party.cpp (part 42): the party requests of a player (answers 0xB060 / 0xB062 / 0xB06C /
 // 0xB06D) and the checks CPartyManager asks for. CGObjPC::LeaveParty (sub_5144E0) is declared in

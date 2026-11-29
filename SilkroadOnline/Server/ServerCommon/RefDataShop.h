@@ -14,7 +14,7 @@
 
 class CReferenceData;
 struct RefTableEntry;
-class RefObjCommon;
+struct RefObjCommon;
 typedef RefObjCommon RefObjCommonRow;
 struct RefMagicOptLevel;
 

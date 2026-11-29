@@ -15,9 +15,9 @@ class CGItem;
 class CGObjChar;
 class CGObjPC;
 class CGStorage;
-class CharData;
-class RefObjItem;
-class mfunc_desc;
+struct CharData;
+struct RefObjItem;
+struct mfunc_desc;
 struct RefMagicOptGroupByName;
 struct RefMagicOptLevel;
 

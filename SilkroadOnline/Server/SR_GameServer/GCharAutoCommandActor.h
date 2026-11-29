@@ -45,7 +45,7 @@ enum
 // sAutoCommand (vftable 0xAECD04, 0x34 bytes): one queued command. The objects come from
 // g_AutoCommandPool; slot 0 hands them back.
 
-class sAutoCommand
+struct sAutoCommand
 {
 public:
     // Inlined in CChunkAllocatorST<sAutoCommand>::AllocItemBlock (sub_4AFCA0).

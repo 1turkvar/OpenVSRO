@@ -161,11 +161,11 @@ class CCharInstanceGameWorldData;
 
 class AQ_GameWorld;
 
-class transaction;
+struct transaction;
 
-class trs_wait_response;
+struct trs_wait_response;
 
-class trs_sm_gameworldjob;
+struct trs_sm_gameworldjob;
 
 struct GOBJ_PLACE;
 

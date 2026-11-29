@@ -12,8 +12,8 @@
 class CGStorage;
 class CGItem;
 class CByteStream;
-class CharData;
-class RefObjCommon;
+struct CharData;
+struct RefObjCommon;
 struct STORAGE_UPDATE;
 
 // The operations of one storage type (GStorageOP.cpp). CGStorage (+0x18 the storage type) hands

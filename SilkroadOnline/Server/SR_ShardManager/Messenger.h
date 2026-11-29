@@ -31,7 +31,7 @@ enum
 };
 
 // One friend of a messenger (20 bytes, pool "Friend").
-class Friend
+struct Friend
 {
 public:
     // Friend::ctor (0x44c8e0)
@@ -68,7 +68,7 @@ C_ASSERT(FIELD_OFFSET(Friend, m_pRecord) == 0x0C);
 C_ASSERT(sizeof(Friend) == 20);
 
 // One memo (12 bytes, pool "Memo").
-class Memo
+struct Memo
 {
 public:
     Memo()

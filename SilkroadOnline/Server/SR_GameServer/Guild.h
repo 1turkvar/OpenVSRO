@@ -33,7 +33,7 @@ class CGuild;
 
 class CGuildMemberGS;
 
-class trs_sm_guildjob;
+struct trs_sm_guildjob;
 
 class AQ_GuildQuery;
 
@@ -55,7 +55,7 @@ public:
     // to the local members; the broadcast's result.
     virtual BOOL NotifyAllyInfo(CGuildCommon* pAlly, BYTE byMask);          // 9
     // CGuild::vf10 (0x5C4DC0, chunk 70): after a master change (new, old member).
-    virtual int OnMasterChanged(CGuildMember* pNewMaster, CGuildMember* pOldMaster);    // 10
+    virtual int OnMasterChanged(GuildMember* pNewMaster, GuildMember* pOldMaster);    // 10
 
     // CGuild::BroadcastToLocalMember (0x5C4260, guild in ecx; packet, CharID pushed): the packet
     // to every online member except the CharID (0: nobody), then the packet is freed.
@@ -183,7 +183,7 @@ public:
     // master candidate vote of kind 0 has the CharID as a candidate; 0 without such a vote.
     BOOL IsCandidateOfMasterVote(DWORD dwCharID);
     // sub_5C5570 (CharID in eax, guild in ecx, name pushed; sub_5CC070): the member's
-    // CGuildMember::SetCharName; nothing for an unknown member. The caller ignores eax.
+    // GuildMember::SetCharName; nothing for an unknown member. The caller ignores eax.
     void SetMemberCharName(DWORD dwCharID, const std::string& strName);
     // sub_5C3EA0 (__stdcall guild, CharID, reason; sub_5CA360): 0x38F5 {3, CharID, reason} to the
     // local members; an online member loses the guild (0x3100 to its region) and gets the
@@ -223,7 +223,7 @@ public:
     // sub_5D0CF0 (name in ebx, guild pushed): the member of the name, NULL without one (Guild.cpp).
     // sub_5D0CF0 (name in ebx, guild pushed): the member whose name equals the name (case
     // insensitive, CompareStringA), NULL for a name shorter than two characters or no such member.
-    static CGuildMember* FindMemberByName(const char* pszName, CGuildCommon* pGuild); // 0x5D0CF0
+    static GuildMember* FindMemberByName(const char* pszName, CGuildCommon* pGuild); // 0x5D0CF0
     // sub_5D0E00 (GP cost in eax, attribute in dl, gold cost in ecx; sub_5C7900): the costs of a
     // mercenary attribute: 0 -> 500000 gold / 10000 GP, 1 / 2 / 4 / 8 / 0x10 -> 500000 / 50000,
     // else 100000000 / 100000000. Returns pdwGP.
@@ -304,8 +304,8 @@ public:
     virtual BOOL AddHostileGuilds(CInstanceGuildWar* pWar);                 // 5
     virtual BOOL RemoveHostileGuilds(CInstanceGuildWar* pWar);              // 6
     // CGuildManager::vf07 (0x5C87F0): the shard manager's slot; asserts, 1.
-    virtual WORD OnCombatResult(CInstanceGuildWar* pWar, CGuildMember* pKiller,
-                                CGuildMember* pVictim, int nPoint,
+    virtual WORD OnCombatResult(CInstanceGuildWar* pWar, GuildMember* pKiller,
+                                GuildMember* pVictim, int nPoint,
                                 const std::string& strKillerName,
                                 const std::string& strVictimName);         // 7
 
@@ -549,7 +549,7 @@ public:
     // member than the player, 0x4C1F for the master; log 70. Kick (2): 0x4C39 for a candidate,
     // 0x4C36 for the player himself, 0x4C1F for the master; log 71 for the player (the member's
     // name) and the member. Then query type 3 with the member's CharID, the member and the mode.
-    static WORD RemoveMember(CGObjPC* pPC, CGuildMember* pMember, BYTE byMode); // 0x5C60B0
+    static WORD RemoveMember(CGObjPC* pPC, GuildMember* pMember, BYTE byMode); // 0x5C60B0
     // sub_5C84B0 (player in ecx, target in eax, guild pushed; 0x70F3): log 67 with the target's
     // name, then a wait response of query type 5 to the target (the player's game ID, the
     // guild ID): 1, or 2 when it was not posted.

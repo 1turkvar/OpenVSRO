@@ -295,7 +295,7 @@ class AQ_TimedJob;
 
 class CTimedJobManager;
 
-class ITimedJobCommonData;
+struct ITimedJobCommonData;
 
 class CTimedJob
 {

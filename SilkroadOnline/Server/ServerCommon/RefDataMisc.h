@@ -22,7 +22,7 @@ void RefData_ReadIdBytePairs5(CRefRow& row, RefIdBytePairs& r);
 
 // ---------------------------------------------------------------------------------------------
 // Gacha item sets (slot 0x47)
-class RefObjItem;
+struct RefObjItem;
 
 // One "<T:...>" part of a "[BIIV]" free parameter (16 bytes, not initialised by the original).
 struct CGachaFreeParamEntry
@@ -183,7 +183,7 @@ BOOL RefTID_Is_3_3_11_7(const WORD& wTypeID);        // 0x51dd60
 int sDataStream_ExtractToken(const std::string& strData, int nPos, const char* pszPrefix,
                              const char* pszDelim, std::string& strOut);
 
-class sDataStream
+struct sDataStream
 {
 public:
     enum
@@ -219,13 +219,13 @@ public:
 C_ASSERT(sizeof(sDataStream) == 0x28);
 
 // "[NAME]" (vftable slot 1 0x655690): m_nTarget = TARGET_P.
-class UsedObjectUnLimit : public sDataStream
+struct UsedObjectUnLimit : public sDataStream
 {
 public:
     virtual BOOL Parse(const std::string& strData, int* pnPos);
 };
 
-class UIU : public UsedObjectUnLimit
+struct UIU : public UsedObjectUnLimit
 {
 public:
     // 0x654ca0
@@ -235,7 +235,7 @@ public:
     }
 };
 
-class USU : public UsedObjectUnLimit
+struct USU : public UsedObjectUnLimit
 {
 public:
     // 0x654e40
@@ -246,7 +246,7 @@ public:
 };
 
 // "[NAME,VALUE]" (0x655790): m_nTarget = TARGET_P.
-class PSU : public UsedObjectUnLimit
+struct PSU : public UsedObjectUnLimit
 {
 public:
     // 0x654f10
@@ -263,7 +263,7 @@ public:
 C_ASSERT(sizeof(PSU) == 0x2C);
 
 // "[NAME,A|P,VALUE1,VALUE2]" (0x655910).
-class UsedObjectLimit : public sDataStream
+struct UsedObjectLimit : public sDataStream
 {
 public:
     virtual BOOL Parse(const std::string& strData, int* pnPos);
@@ -274,7 +274,7 @@ public:
 
 C_ASSERT(sizeof(UsedObjectLimit) == 0x30);
 
-class UIL : public UsedObjectLimit
+struct UIL : public UsedObjectLimit
 {
 public:
     // 0x654fe0
@@ -284,7 +284,7 @@ public:
     }
 };
 
-class USL : public UsedObjectLimit
+struct USL : public UsedObjectLimit
 {
 public:
     // 0x655180
@@ -294,7 +294,7 @@ public:
     }
 };
 
-class UQL : public UsedObjectLimit
+struct UQL : public UsedObjectLimit
 {
 public:
     // 0x655250
@@ -305,7 +305,7 @@ public:
 };
 
 // "[NAME,A|P,VALUE]" (0x655ac0).
-class BUFF_ITEM : public sDataStream
+struct BUFF_ITEM : public sDataStream
 {
 public:
     // 0x655320
@@ -322,7 +322,7 @@ public:
 C_ASSERT(sizeof(BUFF_ITEM) == 0x2C);
 
 // "[NAME,A|P,VALUE,V1,V2,V3,V4,V5]" (0x655c40): the five values go into m_vecStatus.
-class BUF_CHARACTER_STATUS : public sDataStream
+struct BUF_CHARACTER_STATUS : public sDataStream
 {
 public:
     // 0x6553f0

@@ -29,7 +29,7 @@ namespace AI
 
 
 class CSquadManager;
-class RefObjCommon;
+struct RefObjCommon;
 
 }  // namespace AI
 

@@ -50,7 +50,7 @@ class CMessengerMgr;
 
 struct RefSkill;
 
-class transaction;
+struct transaction;
 
 // The transactions are linked in CClassLink<transaction> (0xC66910 .. 0xC66924) only when the
 // auto link flag is set, which nothing does (see GS-312); its Unlink asserts an empty list.
@@ -63,7 +63,7 @@ struct CClassLinkTraits<transaction>
 // ---------------------------------------------------------------------------------------------
 // transaction (vftable 0xAE64DC, 0x24 bytes)
 
-class transaction
+struct transaction
 {
 public:
     // sub_46C6C0: the link (CClassLink_transaction, vftable 0xAE6504), 30 seconds timeout.
@@ -114,7 +114,7 @@ C_ASSERT(sizeof(transaction) == 0x24);
 // and the base of the trs_sm_* jobs. Query types: 1 trade, 2 / 3 party, 4 / 8 resurrection,
 // 5 / 6 / 10 guild, 7 game world, 9 training camp.
 
-class trs_wait_response : public transaction
+struct trs_wait_response : public transaction
 {
 public:
     // trs_wait_response::ctor (0x46C7E0; owner ID in ecx)
@@ -194,7 +194,7 @@ void WaitResponse_SendErrorByParam2(trs_wait_response* pJob, WORD wError)
 
 // trs_sm_partyjob (vftable 0xAE6534, 0x1114 bytes): 0x7866 / answer 0xB866. Query types 0, 2,
 // 10 .. 13.
-class trs_sm_partyjob : public trs_wait_response
+struct trs_sm_partyjob : public trs_wait_response
 {
 public:
     // trs_sm_partyjob::ctor (0x46CF50; owner ID in ecx)
@@ -227,7 +227,7 @@ C_ASSERT(sizeof(trs_sm_partyjob) == 0x1114);
 
 // trs_sm_trainingcampjob (vftable 0xAE655C, 0x1114 bytes): 0x7C80 / answer 0xBC80. Query types
 // 0 .. 4, 7, 16 .. 19.
-class trs_sm_trainingcampjob : public trs_wait_response
+struct trs_sm_trainingcampjob : public trs_wait_response
 {
 public:
     // trs_sm_trainingcampjob::ctor (0x46D770; owner ID in ecx)
@@ -257,7 +257,7 @@ C_ASSERT(sizeof(trs_sm_trainingcampjob) == 0x1114);
 
 // trs_sm_guildjob (vftable 0xAE6584, 0x198 bytes): 0x78F7 / answer 0xB8F7. Query types 0 .. 3,
 // 9 .. 11, 16, 17, 19 .. 21, 30, 33, 36 .. 44, 46, 50.
-class trs_sm_guildjob : public trs_wait_response
+struct trs_sm_guildjob : public trs_wait_response
 {
 public:
     // trs_sm_guildjob::ctor (0x46DF10; owner ID in ecx)
@@ -292,7 +292,7 @@ C_ASSERT(sizeof(trs_sm_guildjob) == 0x198);
 
 // trs_sm_messengerjob (vftable 0xAE65AC, 0x9C bytes): 0x7B06 / answer 0xBB06. Query types 2, 3,
 // 7.
-class trs_sm_messengerjob : public trs_wait_response
+struct trs_sm_messengerjob : public trs_wait_response
 {
 public:
     // trs_sm_messengerjob::ctor (0x46E820; owner ID in ecx)
@@ -324,7 +324,7 @@ C_ASSERT(FIELD_OFFSET(trs_sm_messengerjob, m_vecName) == 0x8C);
 C_ASSERT(sizeof(trs_sm_messengerjob) == 0x9C);
 
 // trs_sm_gameworldjob (vftable 0xAE65D4, 0x80 bytes): 0x7C14 / answer 0xBC14. Query type 1.
-class trs_sm_gameworldjob : public trs_wait_response
+struct trs_sm_gameworldjob : public trs_wait_response
 {
 public:
     // trs_sm_gameworldjob::ctor (0x46ECD0; owner ID in ecx)
@@ -413,15 +413,15 @@ class CGObjPC;
 
 class CGItem;
 
-class _LogChar;
+struct _LogChar;
 
-class _LogItem;
+struct _LogItem;
 
-class _LogSiegeFortress;
+struct _LogSiegeFortress;
 
-class _LogServerEvent;
+struct _LogServerEvent;
 
-class openmarket_goods;
+struct openmarket_goods;
 
 struct STORAGE_UPDATE;
 

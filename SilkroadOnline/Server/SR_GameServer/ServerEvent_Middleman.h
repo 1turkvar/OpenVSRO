@@ -17,14 +17,14 @@
 class CMsg;
 class CGObjPC;
 class CInstanceServerEventReward;
-class RefServerEventReward;
-class RefServerEventReward_ExpUPForPlayers;
-class RefServerEventReward_SpawnMonster;
+struct RefServerEventReward;
+struct RefServerEventReward_ExpUPForPlayers;
+struct RefServerEventReward_SpawnMonster;
 
 // ---------------------------------------------------------------------------------------------
 // The state of one server event (vftable 0xB06BFC, 0x14 bytes; pool CQue_ServerEventData).
 
-class ServerEventData
+struct ServerEventData
 {
 public:
     // ServerEventData::vf00 (0x66EF80): the pool release ("ServerEventData"; the values -1).
@@ -45,7 +45,7 @@ C_ASSERT(sizeof(ServerEventData) == 0x14);
 // The remaining time of a reward of a server event (vftable 0xB06C04, 0x14 bytes; pool
 // CQue_RemainServerEventRewardTime).
 
-class RemainServerEventRewardTime
+struct RemainServerEventRewardTime
 {
 public:
     // RemainServerEventRewardTime::vf00 (0x66EFD0): the pool release.

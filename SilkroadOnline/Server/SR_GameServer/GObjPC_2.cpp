@@ -604,7 +604,7 @@ int CGObjPC::SelectObject(CGObjChar* pObj)
                 return RefuseSelect(this, SELECT_ERR_TARGET);
             }
             // the low WORDs of the list sizes (merchants + hunters, thieves)
-            CGuildWarManager* pWarMgr = GetSingleton_CGuildWarManager();
+            CAssociationReputationMgr* pWarMgr = GetSingleton_CGuildWarManager();
             DWORD dwCount = (WORD)((WORD)pWarMgr->m_listMerchant.size()
                                    + (WORD)pWarMgr->m_listHunter.size());
             DWORD dwValue = (WORD)pWarMgr->m_listThief.size();

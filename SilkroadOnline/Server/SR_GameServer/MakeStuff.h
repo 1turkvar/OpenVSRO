@@ -21,7 +21,7 @@ class CGObjPC;
 
 class CMsg;
 
-class RefObjItem;
+struct RefObjItem;
 
 // The make-stuff kinds of the 0x7155 request (PC_MAKESTUFF_STATE::by01).
 enum

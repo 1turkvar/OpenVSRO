@@ -42,11 +42,11 @@ void GuildRecord_WriteToMsg(CMsg* pMsg, const CInstanceGuild* pRecord, BYTE bFla
 void GuildGPHistory_WriteToMsg(const CInstanceGPHistory* pRecord, CMsg* pMsg);
 
 // One guild member (0x14 bytes, pooled; RTTI GuildMember).
-class CGuildMember
+struct GuildMember
 {
 public:
     // GuildMember::ctor (0x43fab0)
-    CGuildMember()
+    GuildMember()
     {
         m_dwState = (DWORD)-1;
         m_pRecord = NULL;
@@ -58,11 +58,11 @@ public:
     virtual void Release();                                                 // 0
 
     // GuildMember_Alloc (0x43fae0): a member from the pool, marked as taken.
-    static CGuildMember* Alloc();
+    static GuildMember* Alloc();
     // GuildMember::ReleaseRecord (0x43fb80, GuildCommonShard.cpp): clears the user and the state
     // and returns the record to the guild member table.
     void ReleaseRecord();
-    // The reset of Release / CGuildMember::FreePtr before the member goes back to the pool.
+    // The reset of Release / GuildMember::FreePtr before the member goes back to the pool.
     void ResetForPool()
     {
         ReleaseRecord();
@@ -114,18 +114,18 @@ public:
     CUser*                  m_pUser;        // +10  set while the member is logged in
 
     // The guild member pool (its in-use count is dword_89A404).
-    static CChunkAllocatorST<CGuildMember> s_Pool;
+    static CChunkAllocatorST<GuildMember> s_Pool;
 
 public:
-    // Former free functions (R4b, CGuildMember placeholders): the address of each body,
+    // Former free functions (R4b, GuildMember placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own. The static ones
-    // take no CGuildMember.
-    // CGuildMember::FreePtr (0x43fb10): returns a taken member to the pool and clears the pointer.
-    static void FreePtr(CGuildMember*& pMember);            // 0x43FB10
-    // CGuildMember::GetSiegeAuthority (game server 0x5CFFE0, SR_ShardManager 0x43fc30): 0xFF
+    // take no GuildMember.
+    // GuildMember::FreePtr (0x43fb10): returns a taken member to the pool and clears the pointer.
+    static void FreePtr(GuildMember*& pMember);            // 0x43FB10
+    // GuildMember::GetSiegeAuthority (game server 0x5CFFE0, SR_ShardManager 0x43fc30): 0xFF
     // without record.
     BYTE GetSiegeAuthority() const;                         // 0x43FC30
-    // CGuildMember::SetSiegeAuthority (game server 0x5D0000, SR_ShardManager 0x43fc50): the record
+    // GuildMember::SetSiegeAuthority (game server 0x5D0000, SR_ShardManager 0x43fc50): the record
     // column (update group 10).
     void SetSiegeAuthority(BYTE byAuthority);               // 0x43FC50
     // GuildMember_GetSiegeAuthority_wrap / _wrap_2 / _wrap_3 (0x5CFFB0 / 0x5CFFC0 / 0x5CFFD0, member
@@ -135,10 +135,10 @@ public:
     BOOL IsSiegeAuthority4();                               // 0x5CFFD0
 };
 
-C_ASSERT(FIELD_OFFSET(CGuildMember, m_dwState) == 0x04);
-C_ASSERT(FIELD_OFFSET(CGuildMember, m_pRecord) == 0x0C);
-C_ASSERT(FIELD_OFFSET(CGuildMember, m_pUser) == 0x10);
-C_ASSERT(sizeof(CGuildMember) == 0x14);
+C_ASSERT(FIELD_OFFSET(GuildMember, m_dwState) == 0x04);
+C_ASSERT(FIELD_OFFSET(GuildMember, m_pRecord) == 0x0C);
+C_ASSERT(FIELD_OFFSET(GuildMember, m_pUser) == 0x10);
+C_ASSERT(sizeof(GuildMember) == 0x14);
 
 // An entry of the hostile guild map: the guild war and the side of this guild.
 struct GUILD_HOSTILE_ENTRY
@@ -149,7 +149,7 @@ struct GUILD_HOSTILE_ENTRY
 
 C_ASSERT(sizeof(GUILD_HOSTILE_ENTRY) == 8);
 
-typedef std::map<DWORD, CGuildMember*> GuildMemberMap;           // CharID -> member
+typedef std::map<DWORD, GuildMember*> GuildMemberMap;           // CharID -> member
 typedef std::map<DWORD, GUILD_HOSTILE_ENTRY> GuildHostileMap;     // guild ID -> war
 
 // The member limit per guild level 1..5 (dword_781A88).
@@ -216,7 +216,7 @@ public:
     }
 
     // CGuildCommon::FindMember (0x4408a0): NULL for CharID 0 or an unknown member.
-    CGuildMember* FindMember(DWORD dwCharID);
+    GuildMember* FindMember(DWORD dwCharID);
     // CGuildCommon::GetMemberSession (0x440a70, misnamed): TRUE when the member is the guild
     // master (FALSE when there is no such member; asserts without a record).
     BOOL IsMemberMaster(DWORD dwCharID);
@@ -274,7 +274,7 @@ public:
 public:
     CInstanceGuild*                 m_pRecord;          // +04
     CInstanceGuildMember*           m_pMasterRecord;    // +08
-    CGuildMember*                   m_pLockMember;      // +0C
+    GuildMember*                   m_pLockMember;      // +0C
     std::list<CInstanceGPHistory*>  m_listGPHistory;    // +10
     GuildMemberMap                  m_mapMember;        // +1C
     DWORD                           m_dwLockCharID;     // +28
@@ -456,8 +456,8 @@ public:
     virtual CGuildCommon* CreateGuild(CInstanceGuild* pRecord) = 0;         // 4
     virtual BOOL AddHostileGuilds(CInstanceGuildWar* pWar) = 0;             // 5
     virtual BOOL RemoveHostileGuilds(CInstanceGuildWar* pWar) = 0;          // 6
-    virtual WORD OnCombatResult(CInstanceGuildWar* pWar, CGuildMember* pKiller,
-                                CGuildMember* pVictim, int nPoint,
+    virtual WORD OnCombatResult(CInstanceGuildWar* pWar, GuildMember* pKiller,
+                                GuildMember* pVictim, int nPoint,
                                 const std::string& strKillerName,
                                 const std::string& strVictimName) = 0;     // 7
     // CGuildMgrCommon::vf08 (0x441ef0): the alliance of the record's ID (a new one when there

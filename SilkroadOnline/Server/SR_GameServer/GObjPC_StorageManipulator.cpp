@@ -24,7 +24,7 @@
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GItemEquip.h"           // CGItem::IsAvatarPeriodValid
-#include "SR_GameServer/GItemExpendable.h"      // GObjPC_GetGuild, CGuildMember::GetSiegeAuthority
+#include "SR_GameServer/GItemExpendable.h"      // GObjPC_GetGuild, GuildMember::GetSiegeAuthority
 #include "SR_GameServer/GItemStorage.h"         // CGItem::IsMatchingExpendable
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
@@ -614,7 +614,7 @@ Equip:
                 CGuildCommon* pGuild = GObjPC_GetGuild(this);
                 if (!pGuild)
                     return 0x18E0;
-                CGuildMember* pMember = pGuild->FindMember(GetCharID());
+                GuildMember* pMember = pGuild->FindMember(GetCharID());
                 if (!pMember)
                     return 0x18E0;
                 if (!(pMember->GetSiegeAuthority() & *(const BYTE*)&pRef->Params[4].Param))

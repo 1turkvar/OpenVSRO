@@ -14,7 +14,7 @@
 
 class CReferenceData;
 struct RefTableEntry;
-class RefObjCommon;
+struct RefObjCommon;
 class CRefRow;
 typedef RefObjCommon RefObjCommonRow;
 
@@ -236,7 +236,7 @@ typedef std::vector<RefCustomizingReservedItemDropEntry> RefObjCustomizingDropVe
 class CDBRecord;
 class CDBTable;
 class CInstanceItem;
-class RefObjChar;
+struct RefObjChar;
 class RefMagicOptTables;
 // The magic option block of an item operation (0x78 bytes, a local of sub_4ED910): a mask of
 // the set fields (GS36: bit 0 the variance, 1 the magic parameters, 2 the plus, 3 the data),
@@ -347,7 +347,7 @@ public:
 // The item creation helpers of RefItemDrop.cpp (SR_GameServer 0x7243E0 .. 0x72F410; only the game
 // server links the file)
 
-class RefObjItem;
+struct RefObjItem;
 
 // 0xC82580 / 0xC82584: the two rand() values of the last (rand2 << 15 | rand1) % 1000000 draw
 // (RefMagicOptGroupByName::PickLevelByProb; the same inlined draw in sub_724400, sub_724A00,

@@ -102,7 +102,7 @@ class CManager_D6A9B4;          // 0xD6A9B4
 
 class CGameAI;                  // 0xD6A96C
 
-class CGuildWarManager;         // 0xD6A988
+class CAssociationReputationMgr;         // 0xD6A988
 
 extern CPartyManager*   g_pPartyManager;        // 0xD6A990
 
@@ -140,7 +140,7 @@ extern CManager_D6A9B4* g_pManager_D6A9B4;      // 0xD6A9B4
 
 extern CGameAI*         g_pGameAI;
 
-extern CGuildWarManager* g_pGuildWarManager;    // 0xD6A988
+extern CAssociationReputationMgr* g_pGuildWarManager;    // 0xD6A988
 
 extern CDisplayWindow* g_pDisplayWindowGame;            // 0xD6A980
 
@@ -180,7 +180,7 @@ GAME_SINGLETON_GETTER(CFlagWorldManager, GetSingleton_CFlagWorldManager,
 GAME_SINGLETON_GETTER(CBattleArenaManager, GetSingleton_CBattleArenaManager,
                       g_pBattleArenaManager)                                            // 0x41D0B0
 
-GAME_SINGLETON_GETTER(CGuildWarManager, GetSingleton_CGuildWarManager,
+GAME_SINGLETON_GETTER(CAssociationReputationMgr, GetSingleton_CGuildWarManager,
                       g_pGuildWarManager)                                               // 0x41D2E0
 
 GAME_SINGLETON_GETTER(CManager_D6A9B4, GetSingleton_D6A9B4, g_pManager_D6A9B4)         // 0x41D300
@@ -243,7 +243,7 @@ class CRegion;
 // sub_54B1D0 / sub_54B300: the AI system.
 BOOL GameAI_Initialize();
 
-// sub_5B9840 / sub_5B9810: CGuildWarManager::BroadcastState / RequestState
+// sub_5B9840 / sub_5B9810: CAssociationReputationMgr::BroadcastState / RequestState
 // (AssociationReputationMgr.h).
 
 // sub_565C10 (__stdcall).

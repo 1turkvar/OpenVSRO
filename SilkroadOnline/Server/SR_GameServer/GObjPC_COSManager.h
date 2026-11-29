@@ -21,7 +21,7 @@ class CGObjPC;
 
 class CMsg;
 
-class RefObjCommon;
+struct RefObjCommon;
 
 class AQ_COSManipulator;
 

@@ -215,7 +215,7 @@ C_ASSERT(sizeof(trs_mentor_job) == 0x68);
 // 0x7D1B.
 
 // The answers of a party member summon (0x48 bytes, vftable; pooled like the jobs).
-class sSummonPartyMemberData
+struct sSummonPartyMemberData
 {
 public:
     // sSummonPartyMemberData::ctor (0x41fec0)

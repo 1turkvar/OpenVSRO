@@ -49,7 +49,7 @@ class CGObjCOS;
 // COSData (RTTI COSData, vftable 0xAF62A0, 1 slot): a COS of the player and its summon item.
 // The objects come from the pool 0xCD3A98 ("COSData", dynamic initializer sub_4FEC70, exit
 // sub_4FED30; its free list is CQue_COSData, vftable 0xAF62B8).
-class COSData
+struct COSData
 {
 public:
     COSData()

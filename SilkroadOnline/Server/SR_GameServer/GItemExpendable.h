@@ -12,7 +12,7 @@
 
 class CGObjPC;
 
-class RefObjItem;
+struct RefObjItem;
 class CDateTime;
 struct SIEGE_ITEM_TARGET;
 
@@ -285,8 +285,8 @@ inline CGuildCommon* GObjPC_GetGuild(CGObjPC* pPC)                  // +0x1CBC
 // UnregisterGuildCrest / RegisterAllianceCrest / UnregisterAllianceCrest, sub_5C7CC0
 // CGuildManager::ToItemResult, sub_5C5730 CGuild::HasFortress (Guild.h).
 
-// CGuildMember::GetSiegeAuthority (member in eax; GS74).
-class CGuildMember;
+// GuildMember::GetSiegeAuthority (member in eax; GS74).
+struct GuildMember;
 
 // CGObjPC slot 360, +0xC0C (GObjPC_IsCasting, CGObjPC::GetC0C), sub_4EB2C0 CGObjPC::CanSummonCOS:
 // GItemCOSSummoner.h. sub_4959D0 CGObjPC::IsInFreeBattleTeam, slot 336: GItemEquip.h.
@@ -296,7 +296,7 @@ class CGuildMember;
 
 class CGuild;
 
-class sDataStream;
+struct sDataStream;
 
 struct GOBJ_PLACE;
 
@@ -343,7 +343,7 @@ struct RefSiegeFortress;
 // Provided by GS21 / GS24 / GS28 / GS36 / GS41 and the service items for slot 309.
 class CGStorage;
 
-class ITimedJobCommonData;
+struct ITimedJobCommonData;
 
 // sub_491890 CGItem::UseRepairCount: GItem.h. sub_4B84F0 CGStorage::FindItemSlotFrom: GStorageOP.h.
 
@@ -411,7 +411,7 @@ class CGameWorldMgr;
 
 class CMsg;
 
-class sDataStream;
+struct sDataStream;
 
 struct RefSkill;
 

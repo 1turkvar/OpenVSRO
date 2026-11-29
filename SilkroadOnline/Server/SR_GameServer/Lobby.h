@@ -12,7 +12,7 @@
 class CMsg;
 class CGObjPC;
 class CLobby;
-class PCData;
+struct PCData;
 class AQ_CharDataLoader;
 namespace ServerFramework { class COverlapJob_Local; }
 
@@ -21,7 +21,7 @@ extern CLobby* g_pLobby;
 
 // One player of the lobby (RTTI LobbyEntry, vftable 0xAE10EC, 0x158 bytes): the login data
 // of the 0x7802 request until the player is in the game world.
-class LobbyEntry
+struct LobbyEntry
 {
 public:
     // sub_436F20 (entry in eax)

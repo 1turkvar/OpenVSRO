@@ -118,7 +118,7 @@ int ShardInfo_IsBattleArenaEnabled(const sShardInfo* pInfo);
 // back to their tables of the shard database on Release; the slots are those of
 // ShardDB.cpp). The vectors +08 / +24 hold the slots of the loaded items (sub_44A9A0: +08 the
 // inventory, +24 the avatar inventory).
-class CharData
+struct CharData
 {
 public:
     typedef std::vector<DWORD>  ValueVector;

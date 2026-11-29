@@ -13,7 +13,7 @@ class CMsg;
 
 class CGuildCommon;
 
-class CGuildMember;
+struct GuildMember;
 
 class CSiegeFortressMgr;
 
@@ -227,7 +227,7 @@ class CMsg;
 
 class CGObjPC;
 
-class CharData;
+struct CharData;
 
 class CMsg;
 
@@ -392,7 +392,7 @@ class CTrainingCampCommon;
 
 class CTrainingCampManager;
 
-class TrainingCampMember;
+struct TrainingCampMember;
 
 // GObjPC_TrainingCampReq.cpp (part 43): the training camp (academy) requests of a player
 // (0xB470 .. 0xB47E). They are checked here (GObjPC_TrainingCamp.cpp has the checks of

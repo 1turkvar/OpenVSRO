@@ -34,7 +34,7 @@ C_ASSERT(sizeof(GameWorldReservation) == 12);
 // ---------------------------------------------------------------------------------------------
 // GameWorldLayer (0x70 bytes)
 
-class GameWorldLayer
+struct GameWorldLayer
 {
 public:
     typedef std::map<DWORD, CUser*>                 MemberMap;

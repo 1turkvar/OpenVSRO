@@ -718,7 +718,7 @@ void CRefDropData::AddRndItemDrops(RefMagicOptTables* pTables, CDBTable* pItemTa
                     BYTE bySlot = 0;
                     for (unsigned int i = 0; i < vecMagic.size(); ++i)
                     {
-                        const RefMagicOptGroupRow* pMagic = vecMagic.at(i);
+                        const RefMagicOptGroup* pMagic = vecMagic.at(i);
                         if (pMagic->Type != 1)
                             continue;
                         const RefMagicOptLevel* pLevel =

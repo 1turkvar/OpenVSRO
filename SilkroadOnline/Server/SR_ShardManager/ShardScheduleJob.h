@@ -11,7 +11,7 @@
 #include "SR_ShardManager/ShardSchedule.h"
 
 class CMsg;
-class GameWorldLayer;
+struct GameWorldLayer;
 
 // The schedule jobs of SR_ShardManager: IShard_ScheduleJob and the job classes. Each class
 // registers one prototype for its _RefScheduleDefine code name

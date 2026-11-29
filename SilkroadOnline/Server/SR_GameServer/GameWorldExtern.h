@@ -177,7 +177,7 @@ const BYTE* GameReferenceData_FindWorld(CGameReferenceData* pRef, WORD wWorldID)
 // pushed): the 0x3542 notices of the siege.
 // CSiegeFortressMgr::SetIntroductionPermission (SiegeFortress.h).
 // CSiegeFortressMgr::SetIntroduction (SiegeFortress.h).
-// The association reputation values (CGuildWarManager::GetReputation / SetReputation,
+// The association reputation values (CAssociationReputationMgr::GetReputation / SetReputation,
 // AssociationReputationMgr.h).
 struct ASSOCIATION_REPUTATION
 {
@@ -189,7 +189,7 @@ struct ASSOCIATION_REPUTATION
 
 C_ASSERT(sizeof(ASSOCIATION_REPUTATION) == 0x14);
 
-// The temple association users of the reputation manager by job (CGuildWarManager +0x2C /
+// The temple association users of the reputation manager by job (CAssociationReputationMgr +0x2C /
 // +0x38 / +0x44, AssociationReputationMgr.h).
 typedef std::list<CGObjPC*> GuildWarTempleUserList;
 
@@ -222,7 +222,7 @@ void SuspectUserManager_Unregister(CSuspectUserManager* pMgr, DWORD dwJID);
 const BYTE* GameWorld_FindRegion(void* pRegions, WORD wRegionID);
 
 // 0xCC387C: the region manager of the navigation data (NavMesh_new/RegionManagerBody.h).
-class IRegionManager;
+struct IRegionManager;
 
 extern IRegionManager* g_pRegionManager;
 

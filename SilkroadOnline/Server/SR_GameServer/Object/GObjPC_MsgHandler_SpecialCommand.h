@@ -22,7 +22,7 @@ class CGameWorldMgr;
 // ---------------------------------------------------------------------------------------------
 // Provided by GS81 (the event daemon manager 0xD6A9AC) and GS77 (the game world manager)
 
-class ED_Job;
+struct ED_Job;
 
 // CEventDaemonMgr::CheckEventJobValidity_wrap / sub_6120D0: CEventDaemonMgr::
 // CheckEventJobValidityWrap / UnregisterJob (GEventDaemon.h).
@@ -36,7 +36,7 @@ class ED_Job;
 class CMsg;
 
 // ED_Job (vftable 0xAF71A8, 0x40 bytes).
-class ED_Job
+struct ED_Job
 {
 public:
     // sub_5235D0

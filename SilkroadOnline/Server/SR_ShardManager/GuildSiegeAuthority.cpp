@@ -55,7 +55,7 @@ void CGuild::ResetSiegeAuthority()
     for (GuildMemberMap::iterator it = m_mapMember.begin();
          it != m_mapMember.end(); ++it)
     {
-        CGuildMember* pMember = it->second;
+        GuildMember* pMember = it->second;
         if (pMember->GetSiegeAuthority() > 2)
         {
             pMember->SetSiegeAuthority(GUILD_SIEGE_AUTH_NONE);
@@ -105,7 +105,7 @@ WORD CGuild::SetMemberSiegeAuthority(DWORD dwCharID, BYTE byAuthority)
     if (!g_pShardDB->GetTable(SHARD_TABLE_GUILD_MEMBER))
         return GUILD_ERR_FAILED_WORLD1;
 
-    CGuildMember* pMember = it->second;
+    GuildMember* pMember = it->second;
     pMember->SetSiegeAuthority(byAuthority);
     std::string strQuery;
     if (!pMember->m_pRecord->BuildUpdate(strQuery, GUILD_MEMBER_GROUP_SIEGE_AUTHORITY))

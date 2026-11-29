@@ -158,7 +158,7 @@ class CGameReferenceData;
 
 class CInstanceItem;
 
-class RefObjItem;
+struct RefObjItem;
 
 struct RefOptionalTeleport;
 

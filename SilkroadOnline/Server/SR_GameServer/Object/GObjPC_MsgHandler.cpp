@@ -732,7 +732,7 @@ CFleaMarket* CGObjPC::GetStall()
 // low byte).
 // sub_60E4D0: PC_TRIJOB_BLOCK::GetSafeTradeStatus (GObjPC.h).
 
-// sub_5B9750: CGuildWarManager::GetReputation (AssociationReputationMgr.h).
+// sub_5B9750: CAssociationReputationMgr::GetReputation (AssociationReputationMgr.h).
 
 namespace
 {
@@ -4804,7 +4804,7 @@ void CGObjPC::OnGuildLeaveReq(CMsg* pMsg)
     // The master cannot leave (no answer).
     if (Guild()->IsMemberMaster(CharID()) == 1)
         return;
-    CGuildMember* pMember = Guild()->FindMember(CharID());
+    GuildMember* pMember = Guild()->FindMember(CharID());
     if (!pMember)
         return;
     GetSingleton_CGuildManager();
@@ -4825,7 +4825,7 @@ void CGObjPC::OnGuildKickReq(CMsg* pMsg)
     }
     std::string strName;
     *pMsg >> strName;
-    CGuildMember* pMember = CGuild::FindMemberByName(strName.c_str(), Guild());
+    GuildMember* pMember = CGuild::FindMemberByName(strName.c_str(), Guild());
     if (!pMember)
         return;
     if (!PC_PassesSiegeGuild(GetGuildID()))
@@ -5616,7 +5616,7 @@ void CGObjPC::OnGuildStorageReq(CMsg* pMsg)
     else
     {
         // Only the member that holds the guild lock opens the storage.
-        CGuildMember* pLock = Guild()->m_pLockMember;
+        GuildMember* pLock = Guild()->m_pLockMember;
         if (!pLock || (__int64)pLock->GetCharID() != GetID64())
         {
             wResult = GUILD_ERROR_NOT_LOCKER;

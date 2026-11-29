@@ -26,7 +26,7 @@ class CGame;
 
 class CGObjPC;
 
-class LobbyEntry;
+struct LobbyEntry;
 
 class CGObjFactory;
 

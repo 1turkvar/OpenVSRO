@@ -11,7 +11,7 @@ const DWORD g_adwGuildWarVictoryPoint[8] =
     0, 5000, 10000, 50000, 100000, 150000, 250000, 300000
 };
 
-CChunkAllocatorST<CGuildMember> CGuildMember::s_Pool;
+CChunkAllocatorST<GuildMember> GuildMember::s_Pool;
 
 // ---------------------------------------------------------------------------------------------
 // Record serialisation
@@ -112,24 +112,24 @@ void GuildWarRecord_SetPointGain(CInstanceGuildWar* pWar, DWORD nIndex, int nVal
 }
 
 // ---------------------------------------------------------------------------------------------
-// CGuildMember
+// GuildMember
 
-void CGuildMember::Release()
+void GuildMember::Release()
 {
     PoolObject_Release(this, "GuildMember");
 }
 
-CGuildMember* CGuildMember::Alloc()
+GuildMember* GuildMember::Alloc()
 {
-    return PoolObject_Alloc<CGuildMember>();
+    return PoolObject_Alloc<GuildMember>();
 }
 
-void CGuildMember::FreePtr(CGuildMember*& pMember)
+void GuildMember::FreePtr(GuildMember*& pMember)
 {
     PoolObject_FreePtr(pMember);
 }
 
-void CGuildMember::SetNickname(const std::string& strNickname)
+void GuildMember::SetNickname(const std::string& strNickname)
 {
     if (m_pRecord)
         m_pRecord->SetColumn(&InstanceGuildMemberData::Nickname, std::string(strNickname));
@@ -138,28 +138,28 @@ void CGuildMember::SetNickname(const std::string& strNickname)
 }
 
 // Game server 0x5CFFE0 / 0x5D0000, SR_ShardManager 0x43FC30 / 0x43FC50 (same code).
-BYTE CGuildMember::GetSiegeAuthority() const
+BYTE GuildMember::GetSiegeAuthority() const
 {
     if (!m_pRecord)
         return 0xFF;
     return m_pRecord->SiegeAuthority;
 }
 
-void CGuildMember::SetSiegeAuthority(BYTE byAuthority)
+void GuildMember::SetSiegeAuthority(BYTE byAuthority)
 {
     CInstanceGuildMember* pRecord = m_pRecord;
     if (pRecord)
         pRecord->SetColumn(&InstanceGuildMemberData::SiegeAuthority, byAuthority);
 }
 
-void CGuildMember::WriteToMsg(CMsg* pMsg) const
+void GuildMember::WriteToMsg(CMsg* pMsg) const
 {
     GuildMemberRecord_WriteToMsg(pMsg, m_pRecord);
     BYTE bState = (BYTE)m_dwState;
     pMsg->WriteBytes(&bState, 1);
 }
 
-void CGuildMember::Serialize(CByteStream* pStream) const
+void GuildMember::Serialize(CByteStream* pStream) const
 {
     GuildMemberRecord_Serialize(m_pRecord, pStream);
     pStream->Write<BYTE>((BYTE)m_dwState);
@@ -185,7 +185,7 @@ CGuildCommon::~CGuildCommon()
 
 DWORD CGuildCommon::AddMember(DWORD dwState, CInstanceGuildMember* pRecord, CUser* pUser)
 {
-    CGuildMember* pMember = CGuildMember::Alloc();
+    GuildMember* pMember = GuildMember::Alloc();
     pMember->m_dwState = dwState;
     pMember->m_pRecord = pRecord;
     pMember->m_pUser = pUser;
@@ -246,7 +246,7 @@ BOOL CGuildCommon::IsHostileGuild(DWORD dwGuildID)
     return FindHostileEntry(dwGuildID) != NULL;
 }
 
-CGuildMember* CGuildCommon::FindMember(DWORD dwCharID)
+GuildMember* CGuildCommon::FindMember(DWORD dwCharID)
 {
     if (!dwCharID)
         return NULL;
@@ -258,7 +258,7 @@ CGuildMember* CGuildCommon::FindMember(DWORD dwCharID)
 
 BOOL CGuildCommon::IsMemberMaster(DWORD dwCharID)
 {
-    CGuildMember* pMember = FindMember(dwCharID);
+    GuildMember* pMember = FindMember(dwCharID);
     if (!pMember)
         return FALSE;
     if (!pMember->m_pRecord)
@@ -268,7 +268,7 @@ BOOL CGuildCommon::IsMemberMaster(DWORD dwCharID)
 
 BOOL CGuildCommon::MemberHasPermission8(DWORD dwCharID)
 {
-    CGuildMember* pMember = FindMember(dwCharID);
+    GuildMember* pMember = FindMember(dwCharID);
     if (!pMember)
         return FALSE;
     CInstanceGuildMember* pRecord = pMember->m_pRecord;
@@ -279,7 +279,7 @@ BOOL CGuildCommon::MemberHasPermission8(DWORD dwCharID)
 
 void CGuildCommon::SetLockMember(DWORD dwCharID)
 {
-    CGuildMember* pMember = FindMember(dwCharID);
+    GuildMember* pMember = FindMember(dwCharID);
     if (pMember)
     {
         m_pLockMember = pMember;
@@ -291,7 +291,7 @@ void CGuildCommon::SetLockMember(DWORD dwCharID)
 // manager passes byAuthority in bl, the game server on the stack).
 BYTE CGuildCommon::GetMemberSiegeAuthority(DWORD dwCharID)
 {
-    CGuildMember* pMember = FindMember(dwCharID);
+    GuildMember* pMember = FindMember(dwCharID);
     if (!pMember)
         BSAssertFail();
     return pMember->GetSiegeAuthority();

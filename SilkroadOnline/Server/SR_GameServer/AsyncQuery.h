@@ -298,9 +298,9 @@ DWORD GuildMember_GetGuildID(CGuildMemberGS* pMember);
 
 class CTrainingCampCommon;
 
-class TrainingCampMember;
+struct TrainingCampMember;
 
-class TrainingCampMemberBuffData;
+struct TrainingCampMemberBuffData;
 
 // sub_5E3980 / sub_5E38A0: TrainingCampMember::FindBuffByDonor / FindFreeBuff
 // (ServerCommon/TrainingCampCommon.h, defined in TrainingCamp.cpp).

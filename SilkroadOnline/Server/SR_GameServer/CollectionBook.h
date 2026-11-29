@@ -9,7 +9,7 @@
 // The collection book of the player (+0x22C0, 0x10 bytes; members in CollectionBook.cpp): the
 // owner and the player's themes (sThemeData, CollectionBook.h) by theme ID. Missing reference
 // data, NULL themes and bad slots are logged; several of them disconnect the player (reason 4).
-class sThemeData;
+struct sThemeData;
 
 typedef std::map<DWORD, sThemeData*> CollectionBookThemeMap;
 
@@ -26,7 +26,7 @@ DWORD* CollectionBookValue_Init(DWORD* pValue);
 // player. Release (slot 0, 0x69DF70) clears the theme (0x69E0A0) and gives the object back to the
 // pool; it logs "why do you about to delete already deleted ..." for an object not in use. The
 // pool helpers and the rest of the members come with later chunks.
-class sThemeData
+struct sThemeData
 {
 public:
     // sub_69DFC0 (__thiscall; the pool's object constructor, chunk 111): the vftable, the

@@ -421,7 +421,7 @@ WORD CEnchant_SocketStoneInserter::BlessItem(DWORD* pdwFlags)
     // The lowest MLevel of the last row and three random rows; the row count is cut to a BYTE
     // (an empty group throws in at()).
     BYTE byLast = (BYTE)(vecRow.size() - 1);
-    RefMagicOptGroupRow* pRow = vecRow.at(byLast);
+    RefMagicOptGroup* pRow = vecRow.at(byLast);
     int nCount = byLast + 1;
     BYTE byPick = 0;
     do

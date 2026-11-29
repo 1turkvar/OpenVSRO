@@ -15,7 +15,7 @@
 
 class AQ_Siege;
 
-class CharData;
+struct CharData;
 
 class CDBRecord;
 
@@ -103,7 +103,7 @@ C_ASSERT(sizeof(SiegeFortressSubRecord) == 0x0C);
 
 // SiegeFortressRequest (vftable 0xB042B8; pool sub_627C00 / sub_62AAB0): a guild's request for
 // the fortress war (record CInstanceSiegeFortressRequest).
-class SiegeFortressRequest : public SiegeFortressSubRecord
+struct SiegeFortressRequest : public SiegeFortressSubRecord
 {
 public:
     // vf00 (0x627C40): PoolObject_Release (the double release logged and asserted).
@@ -140,7 +140,7 @@ public:
 };
 
 // SiegeFortressItemForge (vftable 0xB042C0; pool sub_627EA0 / sub_62AD30).
-class SiegeFortressItemForge : public SiegeFortressSubRecord
+struct SiegeFortressItemForge : public SiegeFortressSubRecord
 {
 public:
     virtual void Release();                                                 // 0 (0x627EE0)
@@ -187,7 +187,7 @@ public:
 };
 
 // SiegeFortressBattleRecord (vftable 0xB042C8; pool sub_6283C0 / sub_62AFB0).
-class SiegeFortressBattleRecord : public SiegeFortressSubRecord
+struct SiegeFortressBattleRecord : public SiegeFortressSubRecord
 {
 public:
     virtual void Release();                                                 // 0 (0x628400)
@@ -220,7 +220,7 @@ public:
 };
 
 // SiegeFortressStoneState (vftable 0xB042D0; pool sub_628720 / sub_62B230).
-class SiegeFortressStoneState : public SiegeFortressSubRecord
+struct SiegeFortressStoneState : public SiegeFortressSubRecord
 {
 public:
     virtual void Release();                                                 // 0 (0x628760)

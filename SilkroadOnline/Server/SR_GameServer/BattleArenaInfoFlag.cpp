@@ -29,7 +29,7 @@
 #include "SR_GameServer/BattleArenaInfoFlag.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"            // RefObjItem::SetID
-#include "ServerCommon/ReferenceData.h"         // RefSetItemGroup, RefMagicOptGroupRow
+#include "ServerCommon/ReferenceData.h"         // RefSetItemGroup, RefMagicOptGroup
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/InstanceItem.h"
 #include "EngineCommon/EngineMath.h"
@@ -1928,7 +1928,7 @@ WORD CSetMagicOptionOP::Apply(CGObjPC* pOwner, CGItem* pItem)
         }
         for (size_t i = 0; i < vecRow.size(); ++i)
         {
-            RefMagicOptGroupRow* pRow = vecRow.at(i);
+            RefMagicOptGroup* pRow = vecRow.at(i);
             if (pRow->Type != 2)
                 continue;
             std::map<WORD, RefMagicOptLevel*>& mapLevel =

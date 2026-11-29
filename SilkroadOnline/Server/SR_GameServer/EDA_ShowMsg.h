@@ -8,7 +8,7 @@
 class CMsg;
 
 // EDA_SpawnGObj (vftable 0xAF719C, 0x288 bytes; the constructor is inlined in ED_Job::Read).
-class EDA_SpawnGObj : public ED_Action
+struct EDA_SpawnGObj : public ED_Action
 {
 public:
     enum { MAX_REF_OBJ = 140 };
@@ -66,7 +66,7 @@ C_ASSERT(FIELD_OFFSET(EDA_SpawnGObj, m_by284) == 0x284);
 C_ASSERT(sizeof(EDA_SpawnGObj) == 0x288);
 
 // EDA_ShowMsg (vftable 0xAF7190, 0x1C bytes).
-class EDA_ShowMsg : public ED_Action
+struct EDA_ShowMsg : public ED_Action
 {
 public:
     enum { MAX_TEXT = 10 };

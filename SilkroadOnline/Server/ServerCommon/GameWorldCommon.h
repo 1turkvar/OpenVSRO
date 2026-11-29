@@ -48,7 +48,7 @@ C_ASSERT(sizeof(sGameWorldCreateParam) == 0x2C);
 // a game object (SR_GameServer, the base of its GameWorldContextEX). The game server's copies:
 // scalar deleting destructor 0x488c00, Read 0x487e50, Write 0x487ef0.
 
-class GameWorldContext
+struct GameWorldContext
 {
 public:
     // Inlined in the GameWorldContextEX constructors: world and layer 1, the rest 0.

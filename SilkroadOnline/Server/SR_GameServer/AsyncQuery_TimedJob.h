@@ -13,7 +13,7 @@ class CTimedJob;
 
 class CInstanceCOS;
 
-class ITimedJobCommonData;
+struct ITimedJobCommonData;
 
 // AQ_TimedJob (vftable 0xAE580C, 0x60 bytes): inserts a new timed job (CTimedJob) of a player:
 // the timed job builds the statement, the answer goes to the player (slot 373).

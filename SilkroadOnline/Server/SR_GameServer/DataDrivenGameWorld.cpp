@@ -157,11 +157,11 @@ void ReadSpecialTarget(const RefGameWorld* pRef, std::string& strValue, const ch
         pPoint->vPos.z = fValue;
 }
 
-// The temple association users of the reputation manager (CGuildWarManager):
+// The temple association users of the reputation manager (CAssociationReputationMgr):
 // traders + hunters and thieves.
 void GetTempleUserCounts(int* pnMerchantHunter, int* pnThief)
 {
-    CGuildWarManager* pMgr = GetSingleton_CGuildWarManager();
+    CAssociationReputationMgr* pMgr = GetSingleton_CGuildWarManager();
     *pnMerchantHunter = (int)pMgr->m_listMerchant.size()
                       + (int)pMgr->m_listHunter.size();
     *pnThief = (int)pMgr->m_listThief.size();

@@ -4,7 +4,7 @@
 
 #include "SR_ShardManager/ShardScheduleJob.h"
 
-class GameWorldLayer;
+struct GameWorldLayer;
 struct RefGameWorld;
 
 // The Egyptian temple gate jobs. OnBegin builds the open list from the schedule parameter

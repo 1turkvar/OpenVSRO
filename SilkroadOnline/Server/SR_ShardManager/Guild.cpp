@@ -244,7 +244,7 @@ int CGuild::RefreshMemberStatus(DWORD dwCharID, BYTE bType, DWORD dwValue, CUser
 {
     if (bType == 1)
     {
-        CGuildMember* pMember = FindMember(dwCharID);
+        GuildMember* pMember = FindMember(dwCharID);
         if (pMember)
         {
             char szSql[0xC00];
@@ -262,7 +262,7 @@ int CGuild::RefreshMemberStatus(DWORD dwCharID, BYTE bType, DWORD dwValue, CUser
     }
     else if (bType == 2)
     {
-        CGuildMember* pMember = FindMember(dwCharID);
+        GuildMember* pMember = FindMember(dwCharID);
         if (pMember)
         {
             if (dwValue == 0)
@@ -296,7 +296,7 @@ WORD CGuild::DBDeleteMember(DWORD dwGuildID, DWORD dwCharID, BYTE bReason)
 {
     if (!dwGuildID || !dwCharID)
         return GUILD_ERR_ARGUMENT;
-    CGuildMember* pMember = FindMember(dwCharID);
+    GuildMember* pMember = FindMember(dwCharID);
     if (!pMember)
         return GUILD_ERR_MEMBER_NOT_FOUND;
     if (pMember->IsMaster())
@@ -325,7 +325,7 @@ WORD CGuild::DBDeleteMember(DWORD dwGuildID, DWORD dwCharID, BYTE bReason)
     if (pMember->m_pUser)
         pMember->m_pUser->SetGuildID(0);
     m_mapMember.erase(m_mapMember.find(dwCharID));
-    CGuildMember::FreePtr(pMember);
+    GuildMember::FreePtr(pMember);
     return GUILD_OK;
 }
 
@@ -353,10 +353,10 @@ WORD CGuild::DBDeleteGuild(DWORD dwCharID)
     }
     for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
     {
-        CGuildMember* pMember = it->second;
+        GuildMember* pMember = it->second;
         if (pMember->m_pUser)
             pMember->m_pUser->SetGuildID(0);
-        CGuildMember::FreePtr(pMember);
+        GuildMember::FreePtr(pMember);
     }
     m_mapMember.clear();
     return GUILD_OK;
@@ -370,7 +370,7 @@ WORD CGuild::DonateGP(int nAmount, DWORD dwCharID)
         return GUILD_ERR_NO_RECORD;
     if (!m_pRecord->ID)
         return GUILD_ERR_FAILED;
-    CGuildMember* pMember = FindMember(dwCharID);
+    GuildMember* pMember = FindMember(dwCharID);
     if (!pMember)
         return GUILD_ERR_MEMBER_NOT_FOUND;
     if (m_pRecord->Lvl > 5)
@@ -504,7 +504,7 @@ WORD CGuild::UpdateMemberPermissions(const GuildPermissionVector& vecPermission)
     for (GuildPermissionVector::const_iterator it = vecPermission.begin();
          it != vecPermission.end(); ++it)
     {
-        CGuildMember* pMember = FindMember(it->first);
+        GuildMember* pMember = FindMember(it->first);
         if (!pMember)
         {
             BSAssertFail();
@@ -527,7 +527,7 @@ WORD CGuild::DBIsMasterCandidates(CVote* pVote)
         BSAssertFail();
     for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
     {
-        CGuildMember* pMember = it->second;
+        GuildMember* pMember = it->second;
         DWORD dwCharID = pMember->GetCharID();
         if (pMember->m_pUser)
         {
@@ -591,7 +591,7 @@ WORD CGuild::MemberRename(DWORD dwCharID, const std::string& strName)
     GuildMemberMap::iterator it = m_mapMember.find(dwCharID);
     if (it == m_mapMember.end())
         return GUILD_ERR_MEMBER_NOT_FOUND;
-    CGuildMember* pMember = it->second;
+    GuildMember* pMember = it->second;
     pMember->m_pRecord->SetColumn(&InstanceGuildMemberData::CharName,
                                   std::string(strName.c_str()));
     pMember->m_pRecord->ClearAllDirty();
@@ -644,7 +644,7 @@ WORD CGuild::DBUpdateMember(DWORD dwCharID, const std::string& strNickname)
         BSAssertFail();
     if (!g_pShardDB->GetTable(SHARD_DB_TABLE_GUILDMEMBER))
         return GUILD_ERR_FAILED;
-    CGuildMember* pMember = it->second;
+    GuildMember* pMember = it->second;
     pMember->SetNickname(strNickname);
     if (ExecRecordUpdate(pMember->m_pRecord, 9) != 1)
         return GUILD_ERR_FAILED;
@@ -710,7 +710,7 @@ void CGuild::BroadcastToOnlineMembers(transaction* pTransaction)
 {
     for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
     {
-        CGuildMember* pMember = it->second;
+        GuildMember* pMember = it->second;
         if (pMember->m_pRecord && !pMember->IsMaster())
         {
             if (!g_pClientManager)
@@ -1254,7 +1254,7 @@ void CGuildManager::OnDelegateMaster(CMsg* pMsg)
     }
     else if ((pOldMaster = pGuild->m_pMasterRecord) != NULL)
     {
-        CGuildMember* pMember = pGuild->FindMember(dwCharID);
+        GuildMember* pMember = pGuild->FindMember(dwCharID);
         if (!pMember || pMember->m_pRecord == pOldMaster)
         {
             wResult = GUILD_ERR_NO_RECORD;
@@ -1434,8 +1434,8 @@ void CGuildManager::SendGuildWarEnded(DWORD dwWarID, DWORD dwWinnerGuildID)
 
 // War, points, then guild, CharID and name of the killer and of the victim.
 void CGuildManager::SendGuildWarCombatResult(const std::string& strVictimName,
-                                             CGuildMember* pKiller, DWORD dwWarID, int nPoint,
-                                             CGuildMember* pVictim,
+                                             GuildMember* pKiller, DWORD dwWarID, int nPoint,
+                                             GuildMember* pVictim,
                                              const std::string& strKillerName)
 {
     CMsg* pMsg = AllocNotify(29);
@@ -1923,8 +1923,8 @@ BOOL CGuildManager::RemoveHostileGuilds(CInstanceGuildWar* pWar)
     return TRUE;
 }
 
-WORD CGuildManager::OnCombatResult(CInstanceGuildWar* pWar, CGuildMember* pKiller,
-                                   CGuildMember* pVictim, int nPoint,
+WORD CGuildManager::OnCombatResult(CInstanceGuildWar* pWar, GuildMember* pKiller,
+                                   GuildMember* pVictim, int nPoint,
                                    const std::string& strKillerName,
                                    const std::string& strVictimName)
 {
@@ -2312,8 +2312,8 @@ void CGuildManager::OnGuildWarCombatResult(CMsg* pMsg)
     CInstanceGuildWar* pWar = FindGuildWar(dwWarID);
     CGuild* pKillerGuild = NULL;
     CGuild* pVictimGuild = NULL;
-    CGuildMember* pKiller = NULL;
-    CGuildMember* pVictim = NULL;
+    GuildMember* pKiller = NULL;
+    GuildMember* pVictim = NULL;
     if (pWar && (pKillerGuild = FindGuildT(dwKillerGuildID),
                  pVictimGuild = FindGuildT(dwVictimGuildID), pKillerGuild) && pVictimGuild &&
         (pKiller = pKillerGuild->FindMember(dwKillerCharID),

@@ -25,7 +25,7 @@ C_ASSERT(sizeof(PCDATA_ITEM_ENTRY) == 0x1C);
 
 // The character data of a player (RTTI PCData, 0xF0 bytes: AQ_CharDataLoader embeds it at +0x40
 // before its list +0x130).
-class PCData : public CharData
+struct PCData : public CharData
 {
 public:
     typedef std::vector<CharData>                       CharDataVector;

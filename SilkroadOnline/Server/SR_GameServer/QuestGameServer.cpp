@@ -50,7 +50,7 @@
 void* RefDataMap238_Find(void* pMap, DWORD dwKey);
 
 // The game AI entry of a reference object (sub_54C0E0, GObjPC_COSManager.h).
-class RefObjCommon;
+struct RefObjCommon;
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS77: sub_5F75F0 (manager in ecx, key in edi).

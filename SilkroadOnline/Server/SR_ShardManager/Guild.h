@@ -166,8 +166,8 @@ public:
     // CGuildManager::vf07 (0x43c320): _GuildWar_AccountCombatResult, the points and kill
     // counters, 0x38F5 subtype 29, and the end of the war when the end time has passed (more
     // points win) or the killer's side reached the victory points.
-    virtual WORD OnCombatResult(CInstanceGuildWar* pWar, CGuildMember* pKiller,
-                                CGuildMember* pVictim, int nPoint,
+    virtual WORD OnCombatResult(CInstanceGuildWar* pWar, GuildMember* pKiller,
+                                GuildMember* pVictim, int nPoint,
                                 const std::string& strKillerName,
                                 const std::string& strVictimName);         // 7
 
@@ -298,8 +298,8 @@ public:
     static void SendHostileResult(DWORD dwWarID, DWORD dwGuildID);                      // 26
     static void SendGuildWarEnded(DWORD dwWarID, DWORD dwWinnerGuildID);                // 28
     static void SendGuildWarCombatResult(const std::string& strVictimName,
-                                         CGuildMember* pKiller, DWORD dwWarID, int nPoint,
-                                         CGuildMember* pVictim,
+                                         GuildMember* pKiller, DWORD dwWarID, int nPoint,
+                                         GuildMember* pVictim,
                                          const std::string& strKillerName);            // 29
     static void SendGuildWarRecordUpdated(DWORD dwGuildID, int nBooty);                 // 30
     static void SendGuildRenamed(const std::string& strName, DWORD dwGuildID);          // 33

@@ -86,7 +86,7 @@ class CGObjChar;
 
 class CGItem;
 
-class LobbyEntry;
+struct LobbyEntry;
 
 // The first base of CGame (+4): only its place is known (the singleton base of the game is at
 // +8, see the unwind code of CGame::dtor); the game never touches it.

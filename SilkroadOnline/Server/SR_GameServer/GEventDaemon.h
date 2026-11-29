@@ -15,7 +15,7 @@ class CByteStream;
 
 class CEventDaemon_Action;
 
-class ED_Job;
+struct ED_Job;
 
 // GEventDaemon.h: CGEventDaemon (vftable 0xB023C4, 300 slots; CBase at +4 with vftable 0xB02878,
 // 0x190 bytes), the event daemon game object: a GM's event job (ED_Job) runs its actions

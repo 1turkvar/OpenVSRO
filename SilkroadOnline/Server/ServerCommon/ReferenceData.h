@@ -63,7 +63,7 @@ struct RefGameWorldConfig;
 struct RefGameWorldNPC;
 struct RefGameWorldPositionRow;
 struct RefHiveRow;
-class RefMagicOptGroupRow;
+class RefMagicOptGroup;
 struct RefNestRow;
 struct RefObjCharExtraSkill;
 struct RefQuestReward;
@@ -84,7 +84,7 @@ struct RefScrapItemRule;
 
 class CReferenceData;
 struct RefObjItemRange;
-class RefObjItem;
+struct RefObjItem;
 struct ITEM_GRADE_INFO;
 
 // Reads the columns of a CDBRecStream row one after the other (m_nReadPos, m_nFieldCount).
@@ -268,7 +268,7 @@ public:
     int Read(RefOptionalTeleport& r);                       // rewrite helper
     // RefMagicOptGroup::Read (0x492360): the group key (second column), 0 for a row that is
     // dropped.
-    DWORD Read(RefMagicOptGroupRow& r);                     // rewrite helper
+    DWORD Read(RefMagicOptGroup& r);                     // rewrite helper
 
 public:
     // Former free functions (R4b2, CRefRow placeholders): the address of each body,
@@ -392,7 +392,7 @@ C_ASSERT(sizeof(RefServerEvent) == 92);
 
 // _RefServerEventReward row (24 bytes, vftable 0x78d284). The one virtual reads the row: the
 // base row from _RefServerEventReward, the derived part from the table of its type.
-class RefServerEventReward
+struct RefServerEventReward
 {
 public:
     enum
@@ -418,7 +418,7 @@ public:
 C_ASSERT(sizeof(RefServerEventReward) == 24);
 
 // _RefServerEventReward_ExpUPForPlayers (36 bytes, vftable 0x78d28c).
-class RefServerEventReward_ExpUPForPlayers : public RefServerEventReward
+struct RefServerEventReward_ExpUPForPlayers : public RefServerEventReward
 {
 public:
     // CopyBase (0x498fe0) twice: the base columns are copied, the rest is left as it is.
@@ -439,7 +439,7 @@ public:
 C_ASSERT(sizeof(RefServerEventReward_ExpUPForPlayers) == 36);
 
 // _RefServerEventReward_SpawnMonster (40 bytes, vftable 0x78d294).
-class RefServerEventReward_SpawnMonster : public RefServerEventReward
+struct RefServerEventReward_SpawnMonster : public RefServerEventReward
 {
 public:
     explicit RefServerEventReward_SpawnMonster(const RefServerEventReward& base)
@@ -531,7 +531,7 @@ int RefRec_Read(const CRefGachaNpcMap& rec, RefGachaNpcMapData& r);
 int RefRec_Read(const CRefGachaCode& rec, RefGachaCode& r);
 
 // The _RefObjCommon row (RefDataObj.h).
-class RefObjCommon;
+struct RefObjCommon;
 typedef RefObjCommon RefObjCommonRow;
 
 // _RefSkillMastery row (36 bytes).
@@ -669,7 +669,7 @@ struct RefGachaItemSetRow;
 // _RefAbilityByItemOptLevel row (16 bytes, vftable of RefAbilityByItemOptLevel; ctor 0x498140).
 // The one virtual reads a row and returns its key in the maps of the item option levels:
 // RefItemID in the high DWORD, OptLevel in the low one (0 for a row that is dropped).
-class RefAbilityByItemOptLevel
+struct RefAbilityByItemOptLevel
 {
 public:
     RefAbilityByItemOptLevel()
@@ -690,7 +690,7 @@ public:
 C_ASSERT(sizeof(RefAbilityByItemOptLevel) == 0x10);
 
 // _RefSkillByItemOptLevel row (20 bytes, ctor 0x498260).
-class RefSkillByItemOptLevel : public RefAbilityByItemOptLevel
+struct RefSkillByItemOptLevel : public RefAbilityByItemOptLevel
 {
 public:
     RefSkillByItemOptLevel()
@@ -708,7 +708,7 @@ public:
 C_ASSERT(sizeof(RefSkillByItemOptLevel) == 0x14);
 
 // _RefMagicOptByItemOptLevel row (24 bytes, ctor 0x498350).
-class RefMagicOptByItemOptLevel : public RefAbilityByItemOptLevel
+struct RefMagicOptByItemOptLevel : public RefAbilityByItemOptLevel
 {
 public:
     RefMagicOptByItemOptLevel()
@@ -846,15 +846,15 @@ C_ASSERT(sizeof(RefHiveRow) == 0x30);
 
 // _RefMagicOptGroup row (112 bytes, vftable of RefMagicOptGroup; ctor 0x514690, dtor 0x514740).
 // Column names are not known.
-class RefMagicOptGroupRow
+class RefMagicOptGroup
 {
 public:
-    RefMagicOptGroupRow()
+    RefMagicOptGroup()
         : Type(0), MagicOptID(0), MLevel(0), CustomValue(0), dw30(0), dw50(0)
     {
     }
 
-    virtual ~RefMagicOptGroupRow()
+    virtual ~RefMagicOptGroup()
     {
     }
 
@@ -869,7 +869,7 @@ public:
     std::string      str54;                      // +54
 };
 
-C_ASSERT(sizeof(RefMagicOptGroupRow) == 0x70);
+C_ASSERT(sizeof(RefMagicOptGroup) == 0x70);
 
 // The 0xA0-byte rows of slot 0x5F (_RefAlchemyMerit) that CRefInstanceGenerator::
 // LoadGameWorldPositions (0x4adb60) keeps per index (RefData_ReadPosRecord 0x498a70; dtor
@@ -1151,7 +1151,7 @@ C_ASSERT(sizeof(RefRankingPackets) == 0x20);
 
 // Magic option parameter descriptors (mfunc_*): built from Param1..Param5 of a _RefMagicOpt row
 // by the parameter code (Param1). Random() rolls a value, GetMin / GetMax give its range.
-class mfunc_desc
+struct mfunc_desc
 {
 public:
     mfunc_desc()
@@ -1177,7 +1177,7 @@ public:
 };
 
 // One value (Param3), ctor 0x42e9b0.
-class mfunc_single_value : public mfunc_desc
+struct mfunc_single_value : public mfunc_desc
 {
 public:
     mfunc_single_value()
@@ -1197,7 +1197,7 @@ public:
 C_ASSERT(sizeof(mfunc_single_value) == 0x14);
 
 // A range (Param3 .. Param4), ctor 0x42ea10.
-class mfunc_single_range : public mfunc_desc
+struct mfunc_single_range : public mfunc_desc
 {
 public:
     mfunc_single_range()
@@ -1219,7 +1219,7 @@ C_ASSERT(sizeof(mfunc_single_range) == 0x18);
 
 // Up to six values (the non-zero WORDs of Param2..Param4, high WORD first), ctor 0x42ea70,
 // dtor 0x42ebb0.
-class mfunc_6_values : public mfunc_desc
+struct mfunc_6_values : public mfunc_desc
 {
 public:
     mfunc_6_values()
@@ -1533,7 +1533,7 @@ public:
     typedef std::multimap<DWORD, RefAISkill*>                   RefAISkillMap;
     typedef std::vector<RefMonsterAssignedItemRndDropRow*>      RefMonsterAssignedItemRndDropVector;
     typedef std::map<DWORD, std::vector<RefDropItemGroupRow*> > RefDropItemGroupMap;
-    typedef std::vector<RefMagicOptGroupRow*>                   RefMagicOptGroupVector;
+    typedef std::vector<RefMagicOptGroup*>                   RefMagicOptGroupVector;
     typedef std::map<DWORD, RefMagicOptGroupVector>             RefMagicOptGroupMap;
     typedef CRefOwnerMap<std::map<DWORD, RefSkillMasteryRow*> >  RefSkillMasteryMap;
     typedef CRefOwnerMap<std::map<DWORD, RefSkill*> >            RefSkillMap;

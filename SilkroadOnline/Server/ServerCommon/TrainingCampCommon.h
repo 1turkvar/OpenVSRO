@@ -104,7 +104,7 @@ void TrainingCampRecord_WriteToMsg(BYTE byMask, const CInstanceTrainingCamp* p, 
 // Members
 
 // One buff slot of a member (12 bytes, pooled).
-class TrainingCampMemberBuffData
+struct TrainingCampMemberBuffData
 {
 public:
     // TrainingCampMemberBuffData::ctor (0x45d6a0)
@@ -144,7 +144,7 @@ enum
 };
 
 // One member of a camp (0x4C bytes, pooled).
-class TrainingCampMember
+struct TrainingCampMember
 {
 public:
     TrainingCampMember();                                                   // 0x45d6c0

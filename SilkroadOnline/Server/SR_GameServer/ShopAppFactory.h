@@ -85,7 +85,7 @@ public:
 C_ASSERT(sizeof(CGShopFactory) == 0x10);
 
 // SCNothing (vftable 0xB02A50): no condition.
-class SCNothing : public SCBase
+struct SCNothing : public SCBase
 {
 public:
     // Slot 0 is the shared "return 1" (ReturnConst_1_4, 0x677A00).
@@ -96,7 +96,7 @@ public:
 
 // SCUserLevelLimit (vftable 0xB02A5C, code 'USLV'): the level of the player between the
 // parameters [0] and [1].
-class SCUserLevelLimit : public SCBase
+struct SCUserLevelLimit : public SCBase
 {
 public:
     // SCUserLevelLimit::vf00 (0x61BA40): Param[0] <= Param[1] (signed); asserted otherwise.
@@ -108,7 +108,7 @@ public:
 
 // SCGuildLevelLimit (vftable 0xB02A68, code 'GDLV'): the level of the player's guild between
 // the parameters [0] and [1].
-class SCGuildLevelLimit : public SCBase
+struct SCGuildLevelLimit : public SCBase
 {
 public:
     // SCGuildLevelLimit::vf00 (0x61BAD0): Param[0] <= Param[1] <= 5 (signed); else asserted, 0.

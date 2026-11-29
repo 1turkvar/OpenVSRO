@@ -42,11 +42,11 @@ class CGameWorldLayer;
 
 class CGameTriggerVariable;
 
-class CharData;
+struct CharData;
 
 class CDBTable;
 
-class RefObjCommon;
+struct RefObjCommon;
 
 struct sGameWorldCreateParam;
 

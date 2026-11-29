@@ -64,7 +64,7 @@ enum
 
 class CGObjPC;
 class CGItemEquip;
-class PCData;
+struct PCData;
 
 // GS21 / GS22: CGItemEquip::UpdateStats (sub_495CA0), RemoveParamKeeperItemEntry,
 // CGItemEquip::ApplyItemAbility, CGItemEquip::DetachOptLevelBonus, CGItem::IsAvatarPeriodValid and

@@ -26,7 +26,7 @@
 
 // The parsed _RefObjCommon row of the reference data (RefDataObj.h). The instance records keep a
 // pointer to it and read a few of its members (InstanceRecords.cpp).
-class RefObjCommon;
+struct RefObjCommon;
 struct RefRentItem;
 struct Vector3;
 typedef RefObjCommon RefObjCommonRow;
@@ -156,7 +156,7 @@ C_ASSERT(sizeof(CInstanceSlot) == 0x18);
 
 // Interface of the timed job records (no runtime class of its own: slot 0 is CDBRecord's).
 // ctor 0x5322f0, dtor 0x532350 (slot 1 0x5323c0).
-class ITimedJobCommonData : public CDBRecord
+struct ITimedJobCommonData : public CDBRecord
 {
 public:
     ITimedJobCommonData();

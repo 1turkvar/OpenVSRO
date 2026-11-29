@@ -5665,7 +5665,7 @@ void CGObjPC::WriteStateToStream(CByteStream* pStream, int nMode)
             if (m_pGuildMember)
             {
                 CGuildCommon* pGuild = (CGuildCommon*)m_pGuildMember;
-                CGuildMember* pMember = pGuild->FindMember((DWORD)GetID64());
+                GuildMember* pMember = pGuild->FindMember((DWORD)GetID64());
                 if (!pMember)
                     BSAssertFail();
                 const char* pszNickname = pMember->GetNickname();
@@ -7357,7 +7357,7 @@ void CGObjPC::SendGuildInfo()
     std::string strNickname;
     DWORD dwAllianceID = ((CGuild*)m_pGuildMember)->GetAllianceIDChecked();
     DWORD dwAllianceCrest = 0;
-    CGuildMember* pMember = PCGuild(this)->FindMember((DWORD)GetID64());
+    GuildMember* pMember = PCGuild(this)->FindMember((DWORD)GetID64());
     if (!pMember)
         BSAssertFail();
     const char* pszNickname = pMember->GetNickname();
@@ -10639,7 +10639,7 @@ void CGObjPC::CheckSiegeWeaponAuthority(WORD* pwResult)
         CGuildCommon* pGuild = (CGuildCommon*)m_pGuildMember;
         if (pRef && pGuild)
         {
-            CGuildMember* pMember = pGuild->FindMember((DWORD)GetID64());
+            GuildMember* pMember = pGuild->FindMember((DWORD)GetID64());
             if (pMember && (pMember->GetSiegeAuthority() & pRef[0x320]))
                 return;
         }

@@ -142,7 +142,7 @@ public:
 // statement of its log (vf00) and names the connection of the log session it runs on (+4, the
 // kind). The member names are neutral where only the copy and reset code is known. Each
 // constructor builds the strings and resets the record. None has a destructor of its own.
-class _LogData
+struct _LogData
 {
 public:
     // sub_43A940 (record in eax)
@@ -159,7 +159,7 @@ public:
 };
 
 // _LogChar (vftable 0xAE12C0, 0x50 bytes), kind 0.
-class _LogChar : public _LogData
+struct _LogChar : public _LogData
 {
 public:
     // _LogChar::ctor (0x43a2d0, record on the stack)
@@ -184,7 +184,7 @@ public:
 C_ASSERT(sizeof(_LogChar) == 0x50);
 
 // _LogItem (vftable 0xAE12D0, 0x80 bytes), kind 1.
-class _LogItem : public _LogData
+struct _LogItem : public _LogData
 {
 public:
     // _LogItem::ctor (0x43a510, record on the stack)
@@ -224,7 +224,7 @@ C_ASSERT(FIELD_OFFSET(_LogItem, m_dw78) == 0x78);
 C_ASSERT(sizeof(_LogItem) == 0x80);
 
 // _LogSiegeFortress (vftable 0xAE12C8, 0x38 bytes), kind 4.
-class _LogSiegeFortress : public _LogData
+struct _LogSiegeFortress : public _LogData
 {
 public:
     // _LogSiegeFortress::ctor (0x43a400, record on the stack)
@@ -247,7 +247,7 @@ public:
 C_ASSERT(sizeof(_LogSiegeFortress) == 0x38);
 
 // _LogServerEvent (vftable 0xAE12D8, 0x2C bytes), kind 5.
-class _LogServerEvent : public _LogData
+struct _LogServerEvent : public _LogData
 {
 public:
     // _LogServerEvent::ctor (0x43a660, record on the stack)
@@ -267,7 +267,7 @@ public:
 C_ASSERT(sizeof(_LogServerEvent) == 0x2C);
 
 // _LogSchedule (vftable 0xAE12E0, 0x64 bytes), kind 6.
-class _LogSchedule : public _LogData
+struct _LogSchedule : public _LogData
 {
 public:
     // _LogSchedule::ctor (0x43a760, record on the stack)

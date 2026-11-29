@@ -20,7 +20,7 @@ class CGameWorldLayer;
 // world and the layer it is in, and the _CharInstanceWorldData records of a player. The
 // SR_ShardManager class of the same name (SR_ShardManager/User.h) is another one.
 
-class GameWorldContextEX : public GameWorldContext
+struct GameWorldContextEX : public GameWorldContext
 {
 public:
     // 0x4840D0 (__stdcall)

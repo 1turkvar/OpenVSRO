@@ -44,7 +44,7 @@ class CGame;
 
 class CInstanceShopItemStockQuantity;
 
-class RefObjCommon;
+struct RefObjCommon;
 
 class CTimedJob;
 
@@ -114,7 +114,7 @@ struct PC_TRIJOB_BLOCK
     // sub_60E370 (block in edi, stream in ebx, mode pushed; CGObjPC::WriteStateToStream): the job
     // type and level; with mode 1 also the exp, contribution and reward. eax: the stream.
     void WriteToStream(CByteStream* pStream, int nMode);
-    // sub_60E040 (block in esi; CDataDrivenGameWorld::GetEntryPoint, CGuildWarManager::
+    // sub_60E040 (block in esi; CDataDrivenGameWorld::GetEntryPoint, CAssociationReputationMgr::
     // RemoveTempleUser): the JobType of the trijob record (asserted; 0 none, 1 trader, 2 thief,
     // 3 hunter).
     BYTE GetJobType();
@@ -199,7 +199,7 @@ C_ASSERT(sizeof(PC_TRIJOB_BLOCK) == 0x0C);
 // The collection book of the player (+0x22C0, 0x10 bytes; members in CollectionBook.cpp): the
 // owner and the player's themes (sThemeData, CollectionBook.h) by theme ID. Missing reference
 // data, NULL themes and bad slots are logged; several of them disconnect the player (reason 4).
-class sThemeData;
+struct sThemeData;
 
 struct RefCollectionBookTheme;
 
@@ -1950,7 +1950,7 @@ class CGStorage;
 
 class CGObjPC_COSManager;
 
-class RefObjCommon;
+struct RefObjCommon;
 
 // ---------------------------------------------------------------------------------------------
 // Defined in GObjPC_Basic.cpp, not declared elsewhere yet
@@ -2012,7 +2012,7 @@ class CGObjPC_QuestManager;
 
 class CTrainingCampCommon;
 
-class TrainingCampMember;
+struct TrainingCampMember;
 
 class CGObjChar;
 
@@ -2086,7 +2086,7 @@ class CGObjPC_COSManager;
 
 class CTrainingCampCommon;
 
-class TrainingCampMember;
+struct TrainingCampMember;
 
 struct STORAGE_UPDATE;
 
@@ -2145,13 +2145,13 @@ class CAlliance;
 
 class CGuildManager;
 
-class CGuildMember;
+struct GuildMember;
 
 class CFlagWorldManager;
 
 class CBattleArenaManager;
 
-class transaction;
+struct transaction;
 
 struct GOBJ_PLACE;
 
@@ -2171,7 +2171,7 @@ BOOL Trs_Start(transaction* pJob);
 // Alliance_GetCurCrestRev: CAlliance::GetCurCrestRevChecked (sub_5B9350; the calls 0x4E5E18 / 0x4EA3EE; LINKGAP pass 3).
 
 // Slot 9 (+0x24) of the guild manager is CGuildMgrCommon::FindAlliance (GuildCommon.h).
-// sub_5D0070: CGuildMember::GetNickname (GuildCommon.h).
+// sub_5D0070: GuildMember::GetNickname (GuildCommon.h).
 // sub_648220 / sub_646160: CFlagWorldManager::HasWorld / Sub646160 (FlagWorld.h).
 // GS96: sub_6676C0 (world / layer in eax, manager in ecx): an arena world. sub_669C80 is
 // CBattleArenaManager::AreEnemies (BattleArena.h).

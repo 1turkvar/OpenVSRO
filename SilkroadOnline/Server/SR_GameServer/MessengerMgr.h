@@ -15,9 +15,9 @@
 // the Release slots with chunk 46.
 
 class CGObjPC;
-class transaction;              // Transaction.h
-class trs_wait_response;
-class trs_sm_messengerjob;
+struct transaction;              // Transaction.h
+struct trs_wait_response;
+struct trs_sm_messengerjob;
 
 // ---------------------------------------------------------------------------------------------
 // CMessenger (vftable 0xAFED64, 2 slots, 0x28 bytes, pooled): the friends and memos of a player.

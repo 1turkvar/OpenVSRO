@@ -12,7 +12,7 @@ class CGObjPC;
 
 class COpenMarketMgr;
 
-class openmarket_goods;
+struct openmarket_goods;
 
 // The operations of an AQ_OpenMarket (m_nKind; COpenMarketMgr::PostAsyncQeury passes them).
 enum

@@ -20,9 +20,9 @@ static CDBTable* ShardTable(int nIndex)
 }
 
 // ---------------------------------------------------------------------------------------------
-// CGuildMember
+// GuildMember
 
-void CGuildMember::ReleaseRecord()
+void GuildMember::ReleaseRecord()
 {
     m_pUser = NULL;
     m_dwState = (DWORD)-1;
@@ -148,8 +148,8 @@ void CGuildCommon::Clear()
         return;
     for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
     {
-        CGuildMember* pMember = it->second;
-        CGuildMember::FreePtr(pMember);
+        GuildMember* pMember = it->second;
+        GuildMember::FreePtr(pMember);
     }
     m_mapMember.clear();
     for (std::vector<CVote*>::iterator it = m_vecCandidate.begin(); it != m_vecCandidate.end();

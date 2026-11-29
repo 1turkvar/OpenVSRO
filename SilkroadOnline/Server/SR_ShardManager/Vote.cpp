@@ -160,8 +160,8 @@ void CVote::OnDecided()
     DWORD dwWinner = m_vecChoice.at(m_byWinner);
     if (dwOldMaster == dwWinner)
         return;
-    CGuildMember* pOld = pGuild->FindMember(dwOldMaster);
-    CGuildMember* pNew = pGuild->FindMember(dwWinner);
+    GuildMember* pOld = pGuild->FindMember(dwOldMaster);
+    GuildMember* pNew = pGuild->FindMember(dwWinner);
     if (!pOld || !pNew)
         return;
     if (pGuild->DelegateMaster(pNew->m_pRecord, pOld->m_pRecord) == 1)

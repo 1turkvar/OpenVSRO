@@ -6,8 +6,8 @@
 #include "BSLib/ChunkAllocator.h"
 
 class CGEventDaemon;
-class EDA_SpawnGObj;
-class RefObjCommon;
+struct EDA_SpawnGObj;
+struct RefObjCommon;
 struct ED_POS;
 struct NavPlace;
 

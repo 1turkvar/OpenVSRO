@@ -7,7 +7,7 @@
 
 class CMsg;
 class CTimedJob;
-class ITimedJobCommonData;
+struct ITimedJobCommonData;
 
 // CompositeItemWork.h: CCompositeItemWork (vftable 0xB050DC, 7 slots), the base of the works of
 // a composite item keeper (CBuffItem, CBuffCharacterStatus, CUsedObjectLimit, ...). m_pJob is

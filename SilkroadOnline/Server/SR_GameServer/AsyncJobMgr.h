@@ -126,7 +126,7 @@ C_ASSERT(FIELD_OFFSET(AJ_POINT_RECORD, w48) == 0x48);
 
 // AJStateChanger (vftable 0xadf210, 0x1C bytes): after m_fTimer seconds applies the state
 // change m_byType with m_byValue to the owner; AJ_STATE_TELEPORT moves it.
-class AJStateChanger : public CAsyncJob
+struct AJStateChanger : public CAsyncJob
 {
 public:
     virtual void Init(CGObjChar* pOwner);                       // 0 (0x405ee0)

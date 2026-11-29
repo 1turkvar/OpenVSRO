@@ -988,7 +988,7 @@ int CRefInstanceGenerator::BuildMagicOptAssign(RefTableEntry* pTable, unsigned i
 int CRefInstanceGenerator::LoadMagicOptGroup(CDBRecord* pRecord)
 {
     CReferenceData* pData = this;
-    RefMagicOptGroupRow* pRow = new RefMagicOptGroupRow;
+    RefMagicOptGroup* pRow = new RefMagicOptGroup;
     if (!pRow)
     {
         BSAssertFail();
@@ -1817,7 +1817,7 @@ BOOL RefData_IsMagicOptEntryAllowed(const RefObjCommonRow* pObj, WORD wID)
 
 // Magic option groups and item option levels ---------------------------------------------------
 
-DWORD CRefRow::Read(RefMagicOptGroupRow& r)
+DWORD CRefRow::Read(RefMagicOptGroup& r)
 {
     BYTE bService;
     DWORD dwKey;

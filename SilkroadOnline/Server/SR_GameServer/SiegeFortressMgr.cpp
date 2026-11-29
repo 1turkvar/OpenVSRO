@@ -34,7 +34,7 @@
 #include "SR_GameServer/GObjExtern.h"           // GameReferenceData_GetLevelData
 #include "SR_GameServer/Party.h"                // CParty::m_listMember
 #include "BSLib/ChunkAllocator.h"               // NetEngineLog
-#include "ServerCommon/GuildCommon.h"           // CGuildMember
+#include "ServerCommon/GuildCommon.h"           // GuildMember
 #include "SR_GameServer/EventHandlers.h"        // GameReferenceData_FindA34ByName
 #include "SR_GameServer/GameWorldExtern.h"      // GameReferenceData_Find0D0
 #include "SR_GameServer/GObjNPCNPC.h"           // GameReferenceData_FindEventZoneByName
@@ -1578,7 +1578,7 @@ int CSiegeFortressMgr::Sub634020(CGObjPC* pPC, CMsg* pMsg, DWORD dwGameID)
         else
         {
             CGuild* pGuild = pPC->m_pGuildMember;
-            CGuildMember* pMember = pGuild->FindMember((DWORD)pPC->GetID64());
+            GuildMember* pMember = pGuild->FindMember((DWORD)pPC->GetID64());
             if (!pMember)
                 BSAssertFail();
             if (!pMember->IsSiegeCommander() && !pMember->IsSiegeDeputy()
@@ -1808,7 +1808,7 @@ int CSiegeFortressMgr::Sub633EC0(CGObjPC* pPC, CMsg* pMsg, DWORD dwGameID)
         else
         {
             CGuild* pGuild = pPC->m_pGuildMember;
-            CGuildMember* pMember = pGuild->FindMember((DWORD)pPC->GetID64());
+            GuildMember* pMember = pGuild->FindMember((DWORD)pPC->GetID64());
             if (!pMember)
                 BSAssertFail();
             if (!pMember->IsSiegeCommander() && !pMember->IsSiegeAuthority4())
@@ -1945,7 +1945,7 @@ int CSiegeFortressMgr::Sub634350(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
     CGuild* pGuild = pPC->m_pGuildMember;
     if (!pGuild)
         return SiegeJob_Refuse(pPC, 11, 3);
-    CGuildMember* pMember = pGuild->FindMember((DWORD)pPC->GetID64());
+    GuildMember* pMember = pGuild->FindMember((DWORD)pPC->GetID64());
     if (!pMember)
         return SiegeJob_Refuse(pPC, 11, 3);
     if (!pMember->IsSiegeCommander() && !pMember->IsSiegeAuthority4())
