@@ -130,8 +130,9 @@ void PushByteCmd(AI::CTactics* pTactics, WORD wOpcode, BYTE byValue, BOOL bAsser
 
 #define AI_STATE_CTOR(CLASS, ID)                                            \
     CLASS::CLASS(AI::CTactics* pTactics)                                    \
-        : CAIStateT<ID>(pTactics)                                           \
+        : CAIState(pTactics)                                                \
     {                                                                       \
+        m_wStateID = ID;                                                    \
     }
 
 // ---------------------------------------------------------------------------------------------
@@ -372,15 +373,17 @@ AI_STATE_CTOR(CAIState_DEAD,        AI_STATE_DEAD)          // +1C left as it is
 
 // CAIState_WATCHOUT::ctor (0x53E4F0)
 CAIState_WATCHOUT::CAIState_WATCHOUT(AI::CTactics* pTactics)
-    : CAIStateT<AI_STATE_WATCHOUT>(pTactics)
+    : CAIState(pTactics)
 {
+    m_wStateID = AI_STATE_WATCHOUT;
     AIPlace_Clear(&m_Place);
 }
 
 // CAIState_PATROL::ctor (0x53E5E0)
 CAIState_PATROL::CAIState_PATROL(AI::CTactics* pTactics)
-    : CAIStateT<AI_STATE_PATROL>(pTactics)
+    : CAIState(pTactics)
 {
+    m_wStateID = AI_STATE_PATROL;
     AIPlace_Clear(&m_aPlace[0]);
     AIPlace_Clear(&m_aPlace[1]);
 }

@@ -47,35 +47,12 @@ public:
 };
 
 // The allocator of one custom state kind: a chunk allocator named after the kind (500 per
-// block). CAllocator_CAISTATE_CUSTOM_SPAWN_SUMMON_SHYTAN (vftable 0xAF9A9C, 0x60 bytes): ctor
+// block), declared per kind as CAllocator_<kind> (the RTTI names the class so; there is no class
+// template). CAllocator_CAISTATE_CUSTOM_SPAWN_SUMMON_SHYTAN (vftable 0xAF9A9C, 0x60 bytes): ctor
 // 0x55B120, dtor 0x55B180 (deleting vf00 0x55B230), vf01 0x55B1E0, vf02 0x55B1F0.
-template <class T>
-class CAIStateAllocatorT : public CAIStateAllocator
-{
-public:
-    explicit CAIStateAllocatorT(const char* pszName)
-        : m_Pool(NULL, 0, 500, pszName)
-    {
-    }
-    virtual ~CAIStateAllocatorT() {}                                            // 0
+#define AI_STATE_ALLOCATOR(T)                                                                   class CAllocator_##T : public CAIStateAllocator                                              {                                                                                           public:                                                                                         explicit CAllocator_##T(const char* pszName)                                                    : m_Pool(NULL, 0, 500, pszName)                                                         {                                                                                           }                                                                                           virtual ~CAllocator_##T() {}                                  /* 0 */                                                                                                                   /* vf01: a state of the pool (sub_55B9A0, CChunkAllocatorST::Alloc). */                     virtual CAIState* Alloc()                                     /* 1 */                       {                                                                                               return m_Pool.Alloc();                                                                  }                                                                                           /* vf02: the state back to the pool (a NULL state is asserted). */                          virtual void Free(CAIState* pState)                           /* 2 */                       {                                                                                               m_Pool.Free(static_cast<T*>(pState));                                                   }                                                                                                                                                                                   public:                                                                                         CChunkAllocatorST<T>    m_Pool;         /* +04 */                                       };
 
-    // vf01: a state of the pool (sub_55B9A0, CChunkAllocatorST::Alloc).
-    virtual CAIState* Alloc()                                                   // 1
-    {
-        return m_Pool.Alloc();
-    }
-    // vf02: the state back to the pool (a NULL state is asserted).
-    virtual void Free(CAIState* pState)                                         // 2
-    {
-        m_Pool.Free(static_cast<T*>(pState));
-    }
-
-public:
-    CChunkAllocatorST<T>    m_Pool;         // +04
-};
-
-typedef CAIStateAllocatorT<CAISTATE_CUSTOM_SPAWN_SUMMON_SHYTAN>
-    CAllocator_CAISTATE_CUSTOM_SPAWN_SUMMON_SHYTAN;
+AI_STATE_ALLOCATOR(CAISTATE_CUSTOM_SPAWN_SUMMON_SHYTAN)
 
 C_ASSERT(sizeof(CAllocator_CAISTATE_CUSTOM_SPAWN_SUMMON_SHYTAN) == 0x60);
 

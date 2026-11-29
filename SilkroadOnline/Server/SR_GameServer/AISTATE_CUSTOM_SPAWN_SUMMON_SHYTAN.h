@@ -28,8 +28,9 @@ public:
 };
 
 // vftable 0xAF9234, 0x1C bytes
-class CAIState_PENDING : public CAIStateT<AI_STATE_PENDING>
+class CAIState_PENDING : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_PENDING)
 public:
     // CAIState_PENDING::ctor (0x53E6E0)
     explicit CAIState_PENDING(AI::CTactics* pTactics);
@@ -39,8 +40,9 @@ public:
 };
 
 // vftable 0xAF93C4, 0x24 bytes
-class CAIState_AUTOCOMMAND : public CAIStateT<AI_STATE_AUTOCOMMAND>
+class CAIState_AUTOCOMMAND : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_AUTOCOMMAND)
 public:
     // CAIState_AUTOCOMMAND::ctor (0x53E8A0)
     explicit CAIState_AUTOCOMMAND(AI::CTactics* pTactics);
@@ -56,8 +58,9 @@ public:
 C_ASSERT(sizeof(CAIState_AUTOCOMMAND) == 0x24);
 
 // vftable 0xAF948C, 0x20 bytes
-class CAIState_DEAD : public CAIStateT<AI_STATE_DEAD>
+class CAIState_DEAD : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_DEAD)
 public:
     // CAIState_DEAD::ctor (0x53E980)
     explicit CAIState_DEAD(AI::CTactics* pTactics);

@@ -210,35 +210,23 @@ C_ASSERT(sizeof(CAIState) == 0x1C);
 // The step every kind shares: the constructor stores the state ID after the base, slot 1
 // returns it (CAIState_SPAWN::vf01 0x53DC40, ReturnConst_1_2 0x506380 for IDLE, the other
 // vf01 functions 0x53DE50 .. 0x53E9E0).
-template <WORD STATE_ID>
-class CAIStateT : public CAIState
-{
-public:
-    CAIStateT()
-    {
-        m_wStateID = STATE_ID;
-    }
-    explicit CAIStateT(AI::CTactics* pTactics)
-        : CAIState(pTactics)
-    {
-        m_wStateID = STATE_ID;
-    }
-
-    virtual WORD GetStateID()                                                   // 1
-    {
-        return STATE_ID;
-    }
-};
+// The state ID of a kind (the RTTI has no class between a kind and CAIState): each constructor
+// stores it in m_wStateID, slot 1 returns it.
+#define AI_STATE_PARTS(STATE_ID)                                                            public:                                                                                         virtual WORD GetStateID()  /* 1 */                                                          {                                                                                               return STATE_ID;                                                                        }
 
 // ---------------------------------------------------------------------------------------------
 // The kinds (vftables 0xAF880C .. 0xAF948C): the slots listed below, the others are CAIState's.
 
 // vftable 0xAF880C, 0x1C bytes
-class CAIState_SPAWN : public CAIStateT<AI_STATE_SPAWN>
+class CAIState_SPAWN : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_SPAWN)
 public:
     // CAIState_SPAWN::ctor_2 (0x55B030): CAIState's sub_558B30, then the ID.
-    CAIState_SPAWN() {}
+    CAIState_SPAWN()
+    {
+        m_wStateID = AI_STATE_SPAWN;
+    }
     // CAIState_SPAWN::ctor (0x53DB90)
     explicit CAIState_SPAWN(AI::CTactics* pTactics);
 

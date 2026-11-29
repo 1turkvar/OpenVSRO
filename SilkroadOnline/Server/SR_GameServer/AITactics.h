@@ -14,8 +14,9 @@
 #include "SR_GameServer/AIMsg.h"
 
 // vftable 0xAF8E4C, 0x1C bytes
-class CAIState_EMOTION : public CAIStateT<AI_STATE_EMOTION>
+class CAIState_EMOTION : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_EMOTION)
 public:
     // CAIState_EMOTION::ctor (0x53E250)
     explicit CAIState_EMOTION(AI::CTactics* pTactics);
@@ -25,8 +26,9 @@ public:
 };
 
 // vftable 0xAF8F14, 0x1C bytes
-class CAIState_HOLDON : public CAIStateT<AI_STATE_HOLDON>
+class CAIState_HOLDON : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_HOLDON)
 public:
     // CAIState_HOLDON::ctor (0x53E330)
     explicit CAIState_HOLDON(AI::CTactics* pTactics);

@@ -13,8 +13,9 @@ class CTactics;
 }  // namespace AI
 
 // vftable 0xAF8BF4, 0x1C bytes
-class CAIState_FLEE : public CAIStateT<AI_STATE_FLEE>
+class CAIState_FLEE : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_FLEE)
 public:
     // CAIState_FLEE::ctor (0x53DFB0)
     explicit CAIState_FLEE(AI::CTactics* pTactics);
@@ -26,8 +27,9 @@ public:
 };
 
 // vftable 0xAF8CBC (49 slots), 0x20 bytes
-class CAIState_HOMING : public CAIStateT<AI_STATE_HOMING>
+class CAIState_HOMING : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_HOMING)
 public:
     // CAIState_HOMING::ctor (0x53E090)
     explicit CAIState_HOMING(AI::CTactics* pTactics);
@@ -44,8 +46,9 @@ public:
 C_ASSERT(sizeof(CAIState_HOMING) == 0x20);
 
 // vftable 0xAF8D84, 0x1C bytes
-class CAIState_MOVING : public CAIStateT<AI_STATE_MOVING>
+class CAIState_MOVING : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_MOVING)
 public:
     // CAIState_MOVING::ctor (0x53E170)
     explicit CAIState_MOVING(AI::CTactics* pTactics);
@@ -55,8 +58,9 @@ public:
 };
 
 // vftable 0xAF8FDC, 0x1C bytes
-class CAIState_FOLLOW : public CAIStateT<AI_STATE_FOLLOW>
+class CAIState_FOLLOW : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_FOLLOW)
 public:
     // CAIState_FOLLOW::ctor (0x53E410)
     explicit CAIState_FOLLOW(AI::CTactics* pTactics);
@@ -68,8 +72,9 @@ public:
 };
 
 // vftable 0xAF90A4, 0x34 bytes
-class CAIState_WATCHOUT : public CAIStateT<AI_STATE_WATCHOUT>
+class CAIState_WATCHOUT : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_WATCHOUT)
 public:
     // CAIState_WATCHOUT::ctor (0x53E4F0)
     explicit CAIState_WATCHOUT(AI::CTactics* pTactics);
@@ -84,8 +89,9 @@ public:
 C_ASSERT(sizeof(CAIState_WATCHOUT) == 0x34);
 
 // vftable 0xAF916C, 0x50 bytes
-class CAIState_PATROL : public CAIStateT<AI_STATE_PATROL>
+class CAIState_PATROL : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_PATROL)
 public:
     // CAIState_PATROL::ctor (0x53E5E0)
     explicit CAIState_PATROL(AI::CTactics* pTactics);
@@ -104,8 +110,9 @@ C_ASSERT(FIELD_OFFSET(CAIState_PATROL, m_aPlace) == 0x20);
 C_ASSERT(sizeof(CAIState_PATROL) == 0x50);
 
 // vftable 0xAF92FC, 0x20 bytes
-class CAIState_PICKITEM : public CAIStateT<AI_STATE_PICKITEM>
+class CAIState_PICKITEM : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_PICKITEM)
 public:
     // CAIState_PICKITEM::ctor (0x53E7C0)
     explicit CAIState_PICKITEM(AI::CTactics* pTactics);

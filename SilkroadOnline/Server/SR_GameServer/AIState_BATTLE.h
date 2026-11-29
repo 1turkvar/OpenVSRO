@@ -12,8 +12,9 @@ class CTactics;
 }  // namespace AI
 
 // vftable 0xAF899C, 0x1C bytes
-class CAIState_IDLE : public CAIStateT<AI_STATE_IDLE>
+class CAIState_IDLE : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_IDLE)
 public:
     // CAIState_IDLE::ctor (0x53DD20)
     explicit CAIState_IDLE(AI::CTactics* pTactics);
@@ -29,8 +30,9 @@ public:
 };
 
 // vftable 0xAF8A64, 0x1C bytes
-class CAIState_WANDER : public CAIStateT<AI_STATE_WANDER>
+class CAIState_WANDER : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_WANDER)
 public:
     // CAIState_WANDER::ctor (0x53DDF0)
     explicit CAIState_WANDER(AI::CTactics* pTactics);
@@ -45,8 +47,9 @@ public:
 };
 
 // vftable 0xAF8B2C, 0x1C bytes
-class CAIState_BATTLE : public CAIStateT<AI_STATE_BATTLE>
+class CAIState_BATTLE : public CAIState
 {
+    AI_STATE_PARTS(AI_STATE_BATTLE)
 public:
     // CAIState_BATTLE::ctor (0x53DED0)
     explicit CAIState_BATTLE(AI::CTactics* pTactics);
