@@ -209,7 +209,7 @@ void CGObjSiegeObject::SetRecordHP(int nHP)
 {
     CInstanceSiegeFortressObject* pRecord = GetObjectRecord();
     if (pRecord)
-        pRecord->SetColumn(&InstanceSiegeFortressObjectData::HP, nHP);
+        pRecord->SetColumn(&CInstanceSiegeFortressObject::HP, nHP);
 }
 
 // CGObjSiegeObject::vf404 (0x4CCD10)

@@ -23,7 +23,7 @@ struct PC_BLOCK_22C0;
 
 // The COS manager of the player is CGObjPC_COSManager (GObjPC_COSManager.h: Initialize
 // sub_4F9DC0, Release sub_4F9FA0, RemoveAll sub_4FA1F0, SendOwnerState sub_4FC880). The column
-// setters of the player record (sub_4F95A0 .. sub_4F9950) are CDBRecordT<CInstancePC>::SetColumn,
+// setters of the player record (sub_4F95A0 .. sub_4F9950) are CInstancePC::SetColumn,
 // sub_4F9850 is CInstancePC::SetPosition (GObjPCRecord.h).
 
 // ---------------------------------------------------------------------------------------------

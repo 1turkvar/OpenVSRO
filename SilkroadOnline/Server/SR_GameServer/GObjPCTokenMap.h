@@ -21,7 +21,7 @@ class CGameReferenceData;
 // (sub_4F92F0 RemainStatPoint, sub_4F95A0 PKPenaltyPoint, sub_4F95D0 DailyPK, sub_4F9600
 // ExpOffset, sub_4F9640 / sub_4F9690 / sub_4F96E0 DiedPosZ / Y / X, sub_4F9730 / sub_4F9780 /
 // sub_4F97D0 TelPosZ / Y / X, sub_4F9920 LatestRegion, sub_4F9950 WorldID) are
-// CDBRecordT<CInstancePC>::SetColumn.
+// CInstancePC::SetColumn.
 
 // ITEM_OPTION_BLOCK (the magic option block of an item operation): ServerCommon\RefDataDrop.h.
 

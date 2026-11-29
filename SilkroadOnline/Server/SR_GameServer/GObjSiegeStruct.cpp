@@ -78,7 +78,7 @@ inline float RefParam_ToFloat(const RefObjChar* pRef, DWORD dwOffset)
 // sub_4CECA0
 void CInstanceSiegeFortressObject::SetHPColumn(int nHP)
 {
-    SetColumn(&InstanceSiegeFortressObjectData::HP, nHP);
+    SetColumn(&CInstanceSiegeFortressObject::HP, nHP);
 }
 
 CChunkAllocatorST<SiegeFortressStruct> SiegeFortressStruct::s_Pool(NULL, 0, 500,
@@ -110,7 +110,7 @@ void SiegeFortressStruct::Free(SiegeFortressStruct*& pStruct)
 // sub_4D17F0
 void CInstanceSiegeFortressStruct::SetStateColumn(short nState)
 {
-    SetColumn(&InstanceSiegeFortressStructData::State, nState);
+    SetColumn(&CInstanceSiegeFortressStruct::State, nState);
 }
 
 void GObjSiege_LoadRefParams(CGObjNPC* pNPC, DWORD dwArg1)
@@ -303,7 +303,7 @@ BOOL CGObjSiegeStruct::SetState(WORD wState, BOOL bForce)
 {
     if (bForce || IsSiegeStructType6())
     {
-        GetStructRecord()->SetColumn(&InstanceSiegeFortressStructData::State, (short)wState);
+        GetStructRecord()->SetColumn(&CInstanceSiegeFortressStruct::State, (short)wState);
         SendState();
         return TRUE;
     }

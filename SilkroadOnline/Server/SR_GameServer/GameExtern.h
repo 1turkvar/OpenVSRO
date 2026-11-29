@@ -267,7 +267,7 @@ const BYTE* GameReferenceData_FindObjByCodeName(CGameReferenceData* pRef,
 // (0x4077F0, pool in ecx, index in esi) gives the table of the slot (7: _CHARCOS, CInstanceCOS);
 // CDBTable::CreateBoundHelper (0x9721E0, connection in edi) is CDBTable::CreateRecord of BSLib.
 // The setters sub_426540 / sub_426510 / sub_4264E0 are the column setters of CInstanceCOS
-// (RefCharID, HP, MP; CDBRecordT::SetColumn).
+// (RefCharID, HP, MP; SR_RECORD_PARTS SetColumn).
 class CDBRecord;
 
 // ShardDB_GetConnAt: CShardDB::GetTable (CDBConnPool_GetConnAt 0x4077F0 = SR_ShardManager 0x4013D0; LINKGAP pass 3).

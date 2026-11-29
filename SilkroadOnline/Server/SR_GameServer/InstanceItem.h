@@ -178,7 +178,7 @@ class CGObjFactory;
 // 0x42E060), CDBRecord (ctor 0x42F8B0, dtor 0x42F720, slot 7 0x42EDE0) and CInstanceObj (ctor
 // 0x42F850) is the shared one of ServerCommon. The column setters of the item (0x42FD00 ID64,
 // 0x42EC60 RefItemID, 0x42FBE0 OptLevel, 0x42FB80 Variance, 0x42FC10 Data, 0x42FC40
-// CreaterName, 0x42EC80 MagParamNum) are CDBRecordT<CInstanceItem>::SetColumn; the checks of
+// CreaterName, 0x42EC80 MagParamNum) are CInstanceItem::SetColumn; the checks of
 // the item type (0x42FDF0 3-1, 0x42FDA0 3-2, 0x42FE80 3-3) are InstanceItem_IsTypeID.
 
 // sub_42F7E0 (object in edi): the TypeID of the reference object (asserts that it is

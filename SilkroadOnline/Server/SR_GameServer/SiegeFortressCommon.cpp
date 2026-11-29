@@ -620,43 +620,43 @@ void CSiegeFortressCommon::UpdateNPCHired(BYTE byNPCHired)
 // sub_6277E0
 void CInstanceSiegeFortressStruct::SetMakeDateColumn(TIMESTAMP_STRUCT tsMakeDate)
 {
-    SetColumn(&InstanceSiegeFortressStructData::MakeDate, tsMakeDate);
+    SetColumn(&CInstanceSiegeFortressStruct::MakeDate, tsMakeDate);
 }
 
 // sub_627890
 void CInstanceSiegeFortressStruct::SetRefObjIDColumn(int nRefObjID)
 {
-    SetColumn(&InstanceSiegeFortressStructData::RefObjID, nRefObjID);
+    SetColumn(&CInstanceSiegeFortressStruct::RefObjID, nRefObjID);
 }
 
 // sub_6278D0
 void CInstanceSiegeFortressStruct::SetOwnerGuildIDColumn(int nOwnerGuildID)
 {
-    SetColumn(&InstanceSiegeFortressStructData::OwnerGuildID, nOwnerGuildID);
+    SetColumn(&CInstanceSiegeFortressStruct::OwnerGuildID, nOwnerGuildID);
 }
 
 // sub_627930
 void CInstanceSiegeFortressObject::SetOwnerLevelColumn(BYTE byOwnerLevel)
 {
-    SetColumn(&InstanceSiegeFortressObjectData::OwnerLevel, byOwnerLevel);
+    SetColumn(&CInstanceSiegeFortressObject::OwnerLevel, byOwnerLevel);
 }
 
 // sub_627950
 void CInstanceSiegeFortressObject::SetRefObjIDColumn(int nRefObjID)
 {
-    SetColumn(&InstanceSiegeFortressObjectData::RefObjID, nRefObjID);
+    SetColumn(&CInstanceSiegeFortressObject::RefObjID, nRefObjID);
 }
 
 // sub_627970
 void CInstanceSiegeFortressObject::SetIDColumn(int nID)
 {
-    SetColumn(&InstanceSiegeFortressObjectData::ID, nID);
+    SetColumn(&CInstanceSiegeFortressObject::ID, nID);
 }
 
 // sub_6279B0
 void CInstanceSiegeFortressObject::SetFortressIDColumn(int nFortressID)
 {
-    SetColumn(&InstanceSiegeFortressObjectData::FortressID, nFortressID);
+    SetColumn(&CInstanceSiegeFortressObject::FortressID, nFortressID);
 }
 
 // ---------------------------------------------------------------------------------------------
