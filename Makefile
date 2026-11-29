@@ -1504,6 +1504,7 @@ CL_APP_INC = /ISilkroadOnline\Client /ISilkroadOnline
 CL_OBJ = $(OBJ)\cl
 CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\BSLib\PoolAllocator.obj \
+	$(CL_OBJ)\JMX_Library\GFXFileManager\JArchiveFm.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_DungeonMapInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_InstanceInfo.obj \
@@ -1512,8 +1513,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ShopGroupData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ShopTabData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MasteryData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SkillGroupData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_LocalInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_MapInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\TeleportData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\TeleportLink.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\RefDataString.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ICScriptObjManager.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\StringProcessW.obj \
@@ -1522,6 +1526,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LogViewer.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \
+$(CL_OBJ)\JMX_Library\GFXFileManager \
 $(CL_OBJ)\SilkroadOnline\Client\client \
 $(CL_OBJ)\JMX_Library\BSLib\Util \
 $(CL_OBJ)\JMX_Library\gfx\gfxmainframe:
@@ -1530,6 +1535,11 @@ $(CL_OBJ)\JMX_Library\gfx\gfxmainframe:
 {JMX_Library\BSLib}.cpp{$(CL_OBJ)\JMX_Library\BSLib}.obj::
 	cl @<<
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\ /Fd$(CL_OBJ)\JMX_Library\BSLib\ $<
+<<
+
+{JMX_Library\GFXFileManager}.cpp{$(CL_OBJ)\JMX_Library\GFXFileManager}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\GFXFileManager\ /Fd$(CL_OBJ)\JMX_Library\GFXFileManager\ $<
 <<
 
 {SilkroadOnline\Client\client}.cpp{$(CL_OBJ)\SilkroadOnline\Client\client}.obj::
@@ -1549,7 +1559,7 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ /F
 
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 

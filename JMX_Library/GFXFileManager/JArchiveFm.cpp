@@ -5,6 +5,10 @@
 
 #include "GFXFileManager/GFXFileManager.h"
 
+// sro_client (SRO_CLIENT build, same class: vftable 0xDD2BEC, layout and code as below): destructor
+// 0x425D70 (scalar deleting 0x425DB0), the out-of-line inline constructor 0x425E00, Flush 0x40EEC0,
+// Read 0x410F90, Refill 0x40EBA0 (the C4 "buffered stream"), Write 0x40EE60 (differs, see Write).
+
 CJArchiveFm::~CJArchiveFm()
 {
     Flush();
@@ -123,6 +127,9 @@ BYTE* CJArchiveFm::Refill(UINT nMissing)
     return pResult;
 }
 
+// sro_client 0x40EE60 (archive in ecx): the client build writes everything that does not fit
+// into the buffer straight to the file in one call (no 4 KB page split, nothing goes back into
+// the buffer); abort() when the file manager writes fewer bytes.
 void CJArchiveFm::Write(const char* pSrc, UINT nSize)
 {
     UINT nCopy = (UINT)(m_pEnd - m_pCur);
@@ -132,6 +139,15 @@ void CJArchiveFm::Write(const char* pSrc, UINT nSize)
     m_pCur += nCopy;
     UINT nLeft = nSize - nCopy;
     pSrc += nCopy;
+#ifdef SRO_CLIENT
+    if (nLeft)
+    {
+        Flush();
+        m_pFileManager->Write(m_hFile, pSrc, nLeft, &m_dwWritten);
+        if (nLeft != m_dwWritten)
+            abort();
+    }
+#else
     if (nLeft)
     {
         Flush();
@@ -143,6 +159,7 @@ void CJArchiveFm::Write(const char* pSrc, UINT nSize)
         memcpy(m_pCur, pSrc + nPages, nRest);
         m_pCur += nRest;
     }
+#endif
 }
 
 DWORD CJArchiveFm::SkipBlock()
