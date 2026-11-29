@@ -102,24 +102,22 @@ C_ASSERT(FIELD_OFFSET(IShard_ScheduleJob, m_pNotifyMsg) == 0x70);
 C_ASSERT(sizeof(IShard_ScheduleJob) == 0x78);
 
 // The job classes: slot 2 makes the running copy (operator new of the class, kept in
-// m_pInstance and returned).
-template <class TJob, class TBase>
-class CShardScheduleJobT : public TBase
-{
-public:
-    virtual NewSchedule::IScheduleJob* CreateInstance()                         // 2
-    {
-        TJob* pJob = new TJob;
-        this->m_pInstance = pJob;
-        return pJob;
+// m_pInstance and returned). Each class declares it itself (the RTTI has no class between a job
+// and its base).
+#define SHARD_SCHEDULE_JOB_CREATE(Class)                                        \
+    virtual NewSchedule::IScheduleJob* CreateInstance()  /* 2 */                \
+    {                                                                           \
+        Class* pJob = new Class;                                                \
+        this->m_pInstance = pJob;                                               \
+        return pJob;                                                            \
     }
-};
 
 // Start of a job class declaration: the class, its CreateInstance and its constructor.
 #define SHARD_SCHEDULE_JOB_BEGIN(Class, Base)                                   \
-    class Class : public CShardScheduleJobT<Class, Base>                        \
+    class Class : public Base                                                   \
     {                                                                           \
     public:                                                                     \
+        SHARD_SCHEDULE_JOB_CREATE(Class)                                        \
         Class();
 
 // Constructor body of a job class: the define and the job's flag member.

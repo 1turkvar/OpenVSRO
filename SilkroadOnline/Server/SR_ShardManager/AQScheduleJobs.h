@@ -29,29 +29,30 @@ enum
     SHARD_TABLE_LOG_SCHEDULE    = 6,
 };
 
-// The schedule jobs that keep a DWORD of the request handler at +50.
-template <class T>
-class CAQScheduleJobT : public AQ_Base
-{
-    AQ_JOB_PARTS(T)
-public:
-    // AQ_Base::vf09_wrap (0x472190): the request header, then m_dwParam = dwParam.
-    bool ReadRequestParam(CMsg* pMsg, DWORD dwRelayID, DWORD dwParam)
-    {
-        if (!AQ_Base::ReadRequest(pMsg, dwRelayID))
-            return false;
-        m_dwParam = dwParam;
-        return true;
-    }
-
-public:
-    DWORD   m_dwParam;      // +50
-};
+// The schedule jobs that keep a DWORD of the request handler at +50 (declared in each job
+// class; the RTTI has no class between such a job and AQ_Base).
+#define AQ_SCHEDULE_JOB_PARTS(T)                                                            \
+    AQ_JOB_PARTS(T)                                                                         \
+                                                                                            \
+public:                                                                                     \
+    /* AQ_Base::vf09_wrap (0x472190): the request header, then m_dwParam = dwParam. */      \
+    bool ReadRequestParam(CMsg* pMsg, DWORD dwRelayID, DWORD dwParam)                       \
+    {                                                                                       \
+        if (!AQ_Base::ReadRequest(pMsg, dwRelayID))                                         \
+            return false;                                                                   \
+        m_dwParam = dwParam;                                                                \
+        return true;                                                                        \
+    }                                                                                       \
+                                                                                            \
+public:                                                                                     \
+    DWORD   m_dwParam;      /* +50 */
 
 // AQ_ScheduleInit (0x54 bytes): every _RefScheduleDefine row (answer 0x8019); the schedule
 // manager logs its queue when the answer is sent.
-class AQ_ScheduleInit : public CAQScheduleJobT<AQ_ScheduleInit>
+class AQ_ScheduleInit : public AQ_Base
 {
+    AQ_SCHEDULE_JOB_PARTS(AQ_ScheduleInit)
+
 public:
     AQ_ScheduleInit() {}                                                // 0x4720e0
     virtual ~AQ_ScheduleInit() {}                                       // 0 (0x478140)
@@ -66,8 +67,10 @@ public:
 C_ASSERT(sizeof(AQ_ScheduleInit) == 0x54);
 
 // AQ_ScheduleDefine (0x58 bytes): the _Schedule rows of one define (answer 0x801A).
-class AQ_ScheduleDefine : public CAQScheduleJobT<AQ_ScheduleDefine>
+class AQ_ScheduleDefine : public AQ_Base
 {
+    AQ_SCHEDULE_JOB_PARTS(AQ_ScheduleDefine)
+
 public:
     AQ_ScheduleDefine() {}                                              // 0x472400
     virtual ~AQ_ScheduleDefine() {}                                     // 0 (0x472460, 0x4781a0)
@@ -177,8 +180,10 @@ BOOL DB_Insert_LogSchedule(AQ_ScheduleInsertLog* pJob, std::string strModule, in
 
 // AQ_StandardShardScheduleInfo (0x54 bytes): every schedule with its define name, as the
 // standard shard's list (answer 0x8022).
-class AQ_StandardShardScheduleInfo : public CAQScheduleJobT<AQ_StandardShardScheduleInfo>
+class AQ_StandardShardScheduleInfo : public AQ_Base
 {
+    AQ_SCHEDULE_JOB_PARTS(AQ_StandardShardScheduleInfo)
+
 public:
     AQ_StandardShardScheduleInfo() {}                                   // 0x473b60
     virtual ~AQ_StandardShardScheduleInfo() {}                          // 0 (0x478320)

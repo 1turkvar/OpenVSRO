@@ -235,40 +235,38 @@ public:
 C_ASSERT(FIELD_OFFSET(CServerEventDelayJob, m_Delay) == 0x0C);
 C_ASSERT(sizeof(CServerEventDelayJob) == 0x38);
 
-// The pooled part of every delayed job: Release (slot 3, "why do you about to delete already
-// deleted !!! [class]") resets the job with its slot 1 and gives it back to the pool of T.
-template <class T, BYTE TYPE>
-class CServerEventDelayJobT : public CServerEventDelayJob
-{
-public:
-    // The PoolAlloc helpers (0x679a40, 0x679bc0, 0x679d30, 0x679e80).
-    static T* Alloc()
-    {
-        return ServerEventPool_Alloc<T>();
+// The pooled part of every delayed job, declared in each job class (the RTTI has no class
+// between a delayed job and CServerEventDelayJob): Release (slot 3, "why do you about to delete
+// already deleted !!! [class]") resets the job with its slot 1 and gives it back to the pool of
+// the class; the PoolAlloc helpers (0x679a40, 0x679bc0, 0x679d30, 0x679e80).
+#define SERVER_EVENT_DELAY_JOB_PARTS(T, TYPE)                                               \
+public:                                                                                     \
+    static T* Alloc()                                                                       \
+    {                                                                                       \
+        return ServerEventPool_Alloc<T>();                                                  \
+    }                                                                                       \
+                                                                                            \
+    virtual void Release()  /* 3 */                                                         \
+    {                                                                                       \
+        ServerEventPool_Release(this);                                                      \
+    }                                                                                       \
+                                                                                            \
+    void ResetForPool()                                                                     \
+    {                                                                                       \
+        Reset();                                                                            \
+    }                                                                                       \
+                                                                                            \
+protected:                                                                                  \
+    void InitJob(LONG lDelay, DWORD dwServerEventID)                                        \
+    {                                                                                       \
+        CServerEventDelayJob::Init(TYPE, lDelay, dwServerEventID);                          \
     }
-
-    virtual void Release()                                                  // 3
-    {
-        ServerEventPool_Release(static_cast<T*>(this));
-    }
-
-    void ResetForPool()
-    {
-        Reset();
-    }
-
-protected:
-    void InitJob(LONG lDelay, DWORD dwServerEventID)
-    {
-        Init(TYPE, lDelay, dwServerEventID);
-    }
-};
 
 // Reward of a completed event (vftable: Execute 0x679b80, Release 0x679a50; 68 bytes).
-class CServerEventDelayJob_CompletionAndReward
-    : public CServerEventDelayJobT<CServerEventDelayJob_CompletionAndReward,
-                                   CServerEventDelayJob::TYPE_COMPLETION_AND_REWARD>
+class CServerEventDelayJob_CompletionAndReward : public CServerEventDelayJob
 {
+    SERVER_EVENT_DELAY_JOB_PARTS(CServerEventDelayJob_CompletionAndReward, CServerEventDelayJob::TYPE_COMPLETION_AND_REWARD)
+
 public:
     CServerEventDelayJob_CompletionAndReward();                             // 0x679a90
 
@@ -289,10 +287,10 @@ C_ASSERT(FIELD_OFFSET(CServerEventDelayJob_CompletionAndReward, m_bInUse) == 0x4
 C_ASSERT(sizeof(CServerEventDelayJob_CompletionAndReward) == 0x44);
 
 // End of a granted reward (vftable: Execute 0x679d00, Release 0x679bd0; 64 bytes).
-class CServerEventDelayJob_RollbackReward
-    : public CServerEventDelayJobT<CServerEventDelayJob_RollbackReward,
-                                   CServerEventDelayJob::TYPE_ROLLBACK_REWARD>
+class CServerEventDelayJob_RollbackReward : public CServerEventDelayJob
 {
+    SERVER_EVENT_DELAY_JOB_PARTS(CServerEventDelayJob_RollbackReward, CServerEventDelayJob::TYPE_ROLLBACK_REWARD)
+
 public:
     CServerEventDelayJob_RollbackReward();                                  // 0x679c10
 
@@ -312,10 +310,10 @@ C_ASSERT(FIELD_OFFSET(CServerEventDelayJob_RollbackReward, m_bInUse) == 0x3C);
 C_ASSERT(sizeof(CServerEventDelayJob_RollbackReward) == 0x40);
 
 // End of a running event (vftable: Reset 0x679e40, Execute 0x679e50, Release 0x679d40; 60 bytes).
-class CServerEventDelayJob_CheckEndServerEvent
-    : public CServerEventDelayJobT<CServerEventDelayJob_CheckEndServerEvent,
-                                   CServerEventDelayJob::TYPE_CHECK_END_SERVER_EVENT>
+class CServerEventDelayJob_CheckEndServerEvent : public CServerEventDelayJob
 {
+    SERVER_EVENT_DELAY_JOB_PARTS(CServerEventDelayJob_CheckEndServerEvent, CServerEventDelayJob::TYPE_CHECK_END_SERVER_EVENT)
+
 public:
     CServerEventDelayJob_CheckEndServerEvent();                             // 0x679d80
 
@@ -335,10 +333,10 @@ C_ASSERT(sizeof(CServerEventDelayJob_CheckEndServerEvent) == 0x3C);
 
 // Begin of an event that has not started yet (vftable: Execute 0x679fd0, Release 0x679e90;
 // 64 bytes).
-class CServerEventDelayJob_WaitRegisterServerEvent
-    : public CServerEventDelayJobT<CServerEventDelayJob_WaitRegisterServerEvent,
-                                   CServerEventDelayJob::TYPE_WAIT_REGISTER_SERVER_EVENT>
+class CServerEventDelayJob_WaitRegisterServerEvent : public CServerEventDelayJob
 {
+    SERVER_EVENT_DELAY_JOB_PARTS(CServerEventDelayJob_WaitRegisterServerEvent, CServerEventDelayJob::TYPE_WAIT_REGISTER_SERVER_EVENT)
+
 public:
     CServerEventDelayJob_WaitRegisterServerEvent();                         // 0x679ed0
 

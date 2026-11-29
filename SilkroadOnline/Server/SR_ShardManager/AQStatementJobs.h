@@ -14,37 +14,37 @@ enum
     AQ_OPCODE_TRIJOB_RANKING    = 0x800C,
 };
 
-// The shared shape (0x8C bytes): query target, statement and console description.
-template <class T>
-class CAQStatementJobT : public AQ_Base
-{
-    AQ_JOB_PARTS(T)
-public:
-    CAQStatementJobT() {}
-    virtual ~CAQStatementJobT() {}
+// The shared shape (0x8C bytes): query target, statement and console description, declared
+// in each job class (the RTTI has no class between such a job and AQ_Base).
+#define AQ_STATEMENT_JOB_PARTS(T)                                                           \
+    AQ_JOB_PARTS(T)                                                                         \
+                                                                                            \
+public:                                                                                     \
+    /* Runs m_strQuery on connection 4 with the row trigger T::OnQueryRow; rows of */       \
+    /* nRowSize bytes go to pRow (no buffer when pRow is NULL). The ExecuteFormat result. */\
+    int RunStatement(AQ_DBQuery& query, void* pRow, int nRowSize);                          \
+                                                                                            \
+public:                                                                                     \
+    BYTE            m_byQueryTarget;    /* +50 */                                           \
+    BYTE            m_bySubTarget;      /* +51  AQ_TrijobRanking */                         \
+    std::string     m_strQuery;         /* +54 */                                           \
+    std::string     m_strDesc;          /* +70 */
 
-    // AQ_Reset_ClearString54 (0x482820, AQ_Statistics and AQ_TrijobRanking).
-    virtual void ReleaseId()                                            // 2
-    {
-        AQ_Base::ReleaseId();
-        m_byQueryTarget = 0xFF;
-        m_strQuery.clear();
+// Slot 2 of AQ_Statistics and AQ_TrijobRanking: AQ_Reset_ClearString54 (0x482820).
+#define AQ_STATEMENT_JOB_RELEASE_ID()                                                       \
+    virtual void ReleaseId()  /* 2 */                                                       \
+    {                                                                                       \
+        AQ_Base::ReleaseId();                                                               \
+        m_byQueryTarget = 0xFF;                                                             \
+        m_strQuery.clear();                                                                 \
     }
 
-    // Runs m_strQuery on connection 4 with the row trigger T::OnQueryRow; rows of nRowSize
-    // bytes go to pRow (no buffer when pRow is NULL). The ExecuteFormat result.
-    int RunStatement(AQ_DBQuery& query, void* pRow, int nRowSize);
-
-public:
-    BYTE            m_byQueryTarget;    // +50
-    BYTE            m_bySubTarget;      // +51  AQ_TrijobRanking
-    std::string     m_strQuery;         // +54
-    std::string     m_strDesc;          // +70
-};
-
 // AQ_Statistics (vftable 0x7881ec): statistic statements (answer 0x8005).
-class AQ_Statistics : public CAQStatementJobT<AQ_Statistics>
+class AQ_Statistics : public AQ_Base
 {
+    AQ_STATEMENT_JOB_PARTS(AQ_Statistics)
+    AQ_STATEMENT_JOB_RELEASE_ID()
+
 public:
     AQ_Statistics() {}                                                  // 0x480940
     virtual ~AQ_Statistics() {}                                         // 0 (0x4809c0, 0x481e30)
@@ -66,8 +66,11 @@ C_ASSERT(FIELD_OFFSET(AQ_Statistics, m_strDesc) == 0x70);
 C_ASSERT(sizeof(AQ_Statistics) == 0x8C);
 
 // AQ_TrijobRanking (vftable 0x788328): the ranking tables of a trade job (answer 0x800C).
-class AQ_TrijobRanking : public CAQStatementJobT<AQ_TrijobRanking>
+class AQ_TrijobRanking : public AQ_Base
 {
+    AQ_STATEMENT_JOB_PARTS(AQ_TrijobRanking)
+    AQ_STATEMENT_JOB_RELEASE_ID()
+
 public:
     AQ_TrijobRanking() {}                                               // 0x4823b0
     virtual ~AQ_TrijobRanking() {}                                      // 0 (0x482430, 0x483360)
@@ -86,8 +89,10 @@ public:
 C_ASSERT(sizeof(AQ_TrijobRanking) == 0x8C);
 
 // AQ_UserDataSelector (vftable 0x788468): the characters of an account (answer 0x8008).
-class AQ_UserDataSelector : public CAQStatementJobT<AQ_UserDataSelector>
+class AQ_UserDataSelector : public AQ_Base
 {
+    AQ_STATEMENT_JOB_PARTS(AQ_UserDataSelector)
+
 public:
     AQ_UserDataSelector() {}                                            // 0x4838e0
     virtual ~AQ_UserDataSelector() {}                                   // 0 (0x483960, 0x484730)

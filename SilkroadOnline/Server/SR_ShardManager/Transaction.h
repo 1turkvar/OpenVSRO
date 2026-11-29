@@ -82,69 +82,66 @@ void Transaction_LogDoubleRelease(const char* pszName);
 // The shape every trs_*_job shares: a CChunkAllocatorST pool of the class (500 per block, named
 // after it), the in-use byte, Release (vf03: T::ResetJobData, then the pool), the static
 // release of a job pointer (trs_*_job_Pool_Release) and Delete (vf09, the double release log).
-template <class T>
-class CTransactionJobT : public transaction
-{
-public:
-    // trs_*_job_PoolAlloc (0x4203b0, 0x420430, 0x4204b0, 0x420530, 0x4205b0)
-    static T* Alloc()
-    {
-        T* p = s_Pool.Alloc();
-        p->m_bInUse = 1;
-        return p;
-    }
-
-    // trs_*_job_Pool_Release (0x4203c0, 0x420440, 0x4204c0, 0x420540, 0x4205c0)
-    static void FreePtr(T*& p)
-    {
-        if (p)
-        {
-            if (p->m_bInUse)
-            {
-                p->m_bInUse = 0;
-                p->Reset();
-                s_Pool.Free(p);
-            }
-            p = NULL;
-        }
-    }
-
-    // vf03 (0x41fe20, 0x41fda0, 0x4202e0, 0x4201c0, 0x420360)
-    virtual void Release()                                                      // 3
-    {
-        T* p = static_cast<T*>(this);
-        p->ResetJobData();
-        FreePtr(p);
-    }
-
-    // vf09 (0x4203f0, 0x420470, 0x4204f0, 0x420570, 0x4205f0)
-    virtual void Delete()                                                       // 9
-    {
-        if (!m_bInUse)
-        {
-            Transaction_LogDoubleRelease(T::s_pszPoolName);
-            return;
-        }
-        m_bInUse = 0;
-        Reset();
-        s_Pool.Free(static_cast<T*>(this));
-    }
-
-public:
-    static CChunkAllocatorST<T> s_Pool;
+#define TRANSACTION_JOB_PARTS(T)                                                            \
+public:                                                                                     \
+    /* trs_*_job_PoolAlloc (0x4203b0, 0x420430, 0x4204b0, 0x420530, 0x4205b0) */            \
+    static T* Alloc()                                                                       \
+    {                                                                                       \
+        T* p = s_Pool.Alloc();                                                              \
+        p->m_bInUse = 1;                                                                    \
+        return p;                                                                           \
+    }                                                                                       \
+                                                                                            \
+    /* trs_*_job_Pool_Release (0x4203c0, 0x420440, 0x4204c0, 0x420540, 0x4205c0) */         \
+    static void FreePtr(T*& p)                                                              \
+    {                                                                                       \
+        if (p)                                                                              \
+        {                                                                                   \
+            if (p->m_bInUse)                                                                \
+            {                                                                               \
+                p->m_bInUse = 0;                                                            \
+                p->Reset();                                                                 \
+                s_Pool.Free(p);                                                             \
+            }                                                                               \
+            p = NULL;                                                                       \
+        }                                                                                   \
+    }                                                                                       \
+                                                                                            \
+    /* vf03 (0x41fe20, 0x41fda0, 0x4202e0, 0x4201c0, 0x420360) */                           \
+    virtual void Release()  /* 3 */                                                         \
+    {                                                                                       \
+        T* p = this;                                                                        \
+        p->ResetJobData();                                                                  \
+        FreePtr(p);                                                                         \
+    }                                                                                       \
+                                                                                            \
+    /* vf09 (0x4203f0, 0x420470, 0x4204f0, 0x420570, 0x4205f0) */                           \
+    virtual void Delete()  /* 9 */                                                          \
+    {                                                                                       \
+        if (!m_bInUse)                                                                      \
+        {                                                                                   \
+            Transaction_LogDoubleRelease(T::s_pszPoolName);                                 \
+            return;                                                                         \
+        }                                                                                   \
+        m_bInUse = 0;                                                                       \
+        Reset();                                                                            \
+        s_Pool.Free(this);                                                                  \
+    }                                                                                       \
+                                                                                            \
+public:                                                                                     \
+    static CChunkAllocatorST<T> s_Pool;                                                     \
     static const char* const s_pszPoolName;
-};
 
 #define TRANSACTION_JOB_POOL_IMPLEMENT(class_name)                                          \
-    template <> CChunkAllocatorST<class_name>                                               \
-        CTransactionJobT<class_name>::s_Pool(NULL, 0, 500, #class_name);                    \
-    template <> const char* const CTransactionJobT<class_name>::s_pszPoolName = #class_name;
+    CChunkAllocatorST<class_name> class_name::s_Pool(NULL, 0, 500, #class_name);            \
+    const char* const class_name::s_pszPoolName = #class_name;
 
 // ---------------------------------------------------------------------------------------------
 // trs_messenger_job (vftable 0x783644): the friend request 0x7302.
 
-class trs_messenger_job : public CTransactionJobT<trs_messenger_job>
+class trs_messenger_job : public transaction
 {
+    TRANSACTION_JOB_PARTS(trs_messenger_job)
 public:
     // trs_messenger_job::ctor (0x4208a0) / dtor (0x41fd50)
     trs_messenger_job();
@@ -188,8 +185,9 @@ struct TrainingCampApplyReq
 
 C_ASSERT(sizeof(TrainingCampApplyReq) == 0x2C);
 
-class trs_mentor_job : public CTransactionJobT<trs_mentor_job>
+class trs_mentor_job : public transaction
 {
+    TRANSACTION_JOB_PARTS(trs_mentor_job)
 public:
     // trs_mentor_job::ctor (0x420ad0) / dtor (0x41fdc0)
     trs_mentor_job();
@@ -251,8 +249,9 @@ C_ASSERT(FIELD_OFFSET(sSummonPartyMemberData, m_Time) == 0x14);
 C_ASSERT(FIELD_OFFSET(sSummonPartyMemberData, m_mapAnswer) == 0x3C);
 C_ASSERT(sizeof(sSummonPartyMemberData) == 0x48);
 
-class trs_party_job : public CTransactionJobT<trs_party_job>
+class trs_party_job : public transaction
 {
+    TRANSACTION_JOB_PARTS(trs_party_job)
 public:
     // trs_party_job::ctor (0x420d30) / dtor (0x420130)
     trs_party_job();
@@ -289,8 +288,9 @@ C_ASSERT(sizeof(trs_party_job) == 0x15C);
 // trs_guild_job: the guild war requests 0x7110 (declaration, with the guild name and the war
 // data) and 0x7112 (hostile request).
 
-class trs_guild_job : public CTransactionJobT<trs_guild_job>
+class trs_guild_job : public transaction
 {
+    TRANSACTION_JOB_PARTS(trs_guild_job)
 public:
     // trs_guild_job::ctor (0x4215e0)
     trs_guild_job();
@@ -329,8 +329,9 @@ struct sCallUserPos
     float   fZ;
 };
 
-class trs_calluser_job : public CTransactionJobT<trs_calluser_job>
+class trs_calluser_job : public transaction
 {
+    TRANSACTION_JOB_PARTS(trs_calluser_job)
 public:
     // trs_calluser_job::ctor (0x4218c0)
     trs_calluser_job();

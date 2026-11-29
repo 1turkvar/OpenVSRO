@@ -131,7 +131,28 @@ CChunkAllocatorST<T> AQPool<T>::s_Pool(NULL, 0, 500, AQPoolName<T>::Get());
 //   class pool.
 // - vf05 0x69bb10 (shared by the AQ classes): nothing to prepare.
 // - Alloc: the pool object with an overlap job ID.
-#define AQ_JOB_PARTS(T)                                                                     public:                                                                                         virtual void ReturnToPool()  /* 3 */                                                        {                                                                                               if (this->m_dwID)                                                                           {                                                                                               this->ReleaseId();                                                                          AQPool<T>::s_Pool.Free(static_cast<T*>(this));                                          }                                                                                       }                                                                                                                                                                                       virtual bool Prepare()  /* 5 */                                                             {                                                                                               return true;                                                                            }                                                                                                                                                                                       static T* Alloc()                                                                           {                                                                                               T* p = AQPool<T>::s_Pool.Alloc();                                                           p->AcquireId();                                                                             return p;                                                                               }
+#define AQ_JOB_PARTS(T)                                                                     \
+public:                                                                                     \
+    virtual void ReturnToPool()  /* 3 */                                                    \
+    {                                                                                       \
+        if (this->m_dwID)                                                                   \
+        {                                                                                   \
+            this->ReleaseId();                                                              \
+            AQPool<T>::s_Pool.Free(static_cast<T*>(this));                                  \
+        }                                                                                   \
+    }                                                                                       \
+                                                                                            \
+    virtual bool Prepare()  /* 5 */                                                         \
+    {                                                                                       \
+        return true;                                                                        \
+    }                                                                                       \
+                                                                                            \
+    static T* Alloc()                                                                       \
+    {                                                                                       \
+        T* p = AQPool<T>::s_Pool.Alloc();                                                   \
+        p->AcquireId();                                                                     \
+        return p;                                                                           \
+    }
 
 // The CDBQuery of the August 2011 build is 0x2828 bytes: the statement jobs keep the row
 // buffer at +0x2818 / +0x281C (m_dwParam / m_pUserData of CDBQuery), the connection index at

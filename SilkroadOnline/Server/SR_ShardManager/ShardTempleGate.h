@@ -23,9 +23,11 @@ struct RefGameWorld;
 // The common part of the three gates. TJob supplies TICK_GATE, s_pszNoticeLog, s_pszOpenLog
 // and OpenTemples.
 template <class TJob>
-class CShardSJ_TempleGateT : public CShardScheduleJobT<TJob, IShard_ScheduleJob>
+class CShardSJ_TempleGateT : public IShard_ScheduleJob
 {
 public:
+    SHARD_SCHEDULE_JOB_CREATE(TJob)
+
     // The front entry once its time has passed: a notice with the minutes left or the
     // opening, then the entry goes (0x6600d0 / 0x660d50 / 0x661ff0).
     virtual BOOL OnTick(CDateTime& now);                                        // 6

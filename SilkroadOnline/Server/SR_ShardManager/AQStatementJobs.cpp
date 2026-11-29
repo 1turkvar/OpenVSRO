@@ -10,17 +10,22 @@
 
 using ServerFramework::CMassiveMsg;
 
-template <class T>
-int CAQStatementJobT<T>::RunStatement(AQ_DBQuery& query, void* pRow, int nRowSize)
-{
-    ServerFramework::CClassTrigger<T> trigger(static_cast<T*>(this));
-    trigger.m_pfnTrigger2 = &T::OnQueryRow;
-    query.Setup(&trigger, 4);
-    if (pRow)
-        query.SetRow(pRow, nRowSize);
-    // BUG(SM-307): the statement text is passed as the format string.
-    return query.ExecuteFormat(m_strQuery.c_str());
-}
+// RunStatement of a statement job class (one copy per class).
+#define AQ_STATEMENT_RUN_IMPLEMENT(T)                                                       \
+    int T::RunStatement(AQ_DBQuery& query, void* pRow, int nRowSize)                        \
+    {                                                                                       \
+        ServerFramework::CClassTrigger<T> trigger(this);                                    \
+        trigger.m_pfnTrigger2 = &T::OnQueryRow;                                             \
+        query.Setup(&trigger, 4);                                                           \
+        if (pRow)                                                                           \
+            query.SetRow(pRow, nRowSize);                                                   \
+        /* BUG(SM-307): the statement text is passed as the format string. */               \
+        return query.ExecuteFormat(m_strQuery.c_str());                                     \
+    }
+
+AQ_STATEMENT_RUN_IMPLEMENT(AQ_Statistics)
+AQ_STATEMENT_RUN_IMPLEMENT(AQ_TrijobRanking)
+AQ_STATEMENT_RUN_IMPLEMENT(AQ_UserDataSelector)
 
 // -------------------------------------------------------------------------------------------
 // AQ_Statistics
