@@ -427,7 +427,7 @@ void CInstanceCOS::SetMP(int nMP)
 
 SR_IMPLEMENT_RECORD(CInstanceStruct, CInstanceObj, "_STRUCT", 0x5, NULL, 0)
 
-InstanceStructData::InstanceStructData()
+CInstanceStruct::CInstanceStruct()
 {
     m_nRefObjID = 0;
 }

@@ -79,6 +79,23 @@ RefClimateData::RefClimateData()
     ProbRain = 0;
 }
 
+CRefClimate::CRefClimate()
+{
+    ID = 0;
+    InitialWeather = 0;
+    InitialAmount = 0;
+    ChangeWeather = 0;
+    Division = 0;
+    Duration = 0;
+    DurationVariance = 0;
+    Snowfall = 0;
+    SnowfallVariance = 0;
+    ProbSnow = 0;
+    Rainfall = 0;
+    RainfallVariance = 0;
+    ProbRain = 0;
+}
+
 // 0x529120 ctor, 0x529180 dtor, 0x51ff10 / 0x51ff30 slots 2 / 3, 0x626c00 table description.
 SR_IMPLEMENT_RECORD(CRefRegionBindAssocServer, CDBRecord, "_REFREGIONBINDASSOCSERVER", DBTABLE_04, NULL, 0)
 
@@ -258,6 +275,14 @@ RefGachaNpcMapData::RefGachaNpcMapData()
     WasteGachaID = 0;
 }
 
+CRefGachaNpcMap::CRefGachaNpcMap()
+{
+    Service = 0;
+    NPC_ID = 0;
+    SelectionGachaID = 0;
+    WasteGachaID = 0;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Shop records
 
@@ -391,10 +416,27 @@ RefSiegeFortressGuardData::RefSiegeFortressGuardData()
     GuardRefObjID = 0;
 }
 
+CRefSiegeFortressGuard::CRefSiegeFortressGuard()
+{
+    Service = 0;
+    FortressID = 0;
+    GuardRefObjID = 0;
+}
+
 // 0x52be60 ctor, 0x52bed0 dtor, 0x520150 / 0x520170 slots 2 / 3, 0x628a70 table description.
 SR_IMPLEMENT_RECORD(CRefSiegeFortressItemForge, CDBRecord, "_REFSIEGEFORTRESSITEMFORGE", DBTABLE_04, NULL, 0)
 
 RefSiegeFortressItemForgeData::RefSiegeFortressItemForgeData()
+{
+    Service = 0;
+    FortressID = 0;
+    RefItemID = 0;
+    ReqGold = 0;
+    ReqGP = 0;
+    ForgeTimeMin = 0;
+}
+
+CRefSiegeFortressItemForge::CRefSiegeFortressItemForge()
 {
     Service = 0;
     FortressID = 0;
@@ -420,6 +462,13 @@ RefSiegeLvlSummonMonsterData::RefSiegeLvlSummonMonsterData()
     RefOrgObjID = 0;
 }
 
+CRefSiegeLvlSummonMonster::CRefSiegeLvlSummonMonster()
+{
+    Service = 0;
+    RefObjID = 0;
+    RefOrgObjID = 0;
+}
+
 // 0x52c170 ctor, 0x52c1e0 dtor, 0x520210 / 0x520230 slots 2 / 3, 0x6294a0 table description.
 SR_IMPLEMENT_RECORD(CRefSiegeFortressRewards, CDBRecord, "_REFSIEGEFORTRESSREWARDS", DBTABLE_04, NULL, 0)
 
@@ -432,10 +481,29 @@ RefSiegeFortressRewardsData::RefSiegeFortressRewardsData()
     RewardCount = 0;
 }
 
+CRefSiegeFortressRewards::CRefSiegeFortressRewards()
+{
+    Service = 0;
+    FortressID = 0;
+    RewardTypeID = 0;
+    RewardValue = 0;
+    RewardCount = 0;
+}
+
 // 0x52c230 ctor, 0x52c2a0 dtor, 0x520240 / 0x520260 slots 2 / 3, 0x629720 table description.
 SR_IMPLEMENT_RECORD(CRefSiegeBlessBuff, CDBRecord, "_REFSIEGEBLESSBUFF", DBTABLE_04, NULL, 0)
 
 RefSiegeBlessBuffData::RefSiegeBlessBuffData()
+{
+    Service = 0;
+    BlessID = 0;
+    FortressID = 0;
+    RefBlessBuffID = 0;
+    NeedGold = 0;
+    NeedGP = 0;
+}
+
+CRefSiegeBlessBuff::CRefSiegeBlessBuff()
 {
     Service = 0;
     BlessID = 0;
@@ -458,6 +526,16 @@ RefSiegeDungeonData::RefSiegeDungeonData()
     EntryGP = 0;
 }
 
+CRefSiegeDungeon::CRefSiegeDungeon()
+{
+    Service = 0;
+    FortressID = 0;
+    WorldID = 0;
+    MaxCreateCount = 0;
+    EntryGold = 0;
+    EntryGP = 0;
+}
+
 // 0x52c3b0 ctor, 0x52c420 dtor, 0x5202a0 / 0x5202c0 slots 2 / 3, 0x629c20 table description.
 SR_IMPLEMENT_RECORD(CRefSiegeQuest, CDBRecord, "_REFSIEGEQUEST", DBTABLE_04, NULL, 0)
 
@@ -465,6 +543,15 @@ SR_IMPLEMENT_RECORD(CRefSiegeQuest, CDBRecord, "_REFSIEGEQUEST", DBTABLE_04, NUL
 SR_IMPLEMENT_RECORD(CRefSiegeQuestReward, CDBRecord, "_REFSIEGEQUESTREWARD", DBTABLE_04, NULL, 0)
 
 RefSiegeQuestRewardData::RefSiegeQuestRewardData()
+{
+    Service = 0;
+    QuestID = 0;
+    RewardType = 0;
+    RewardRefID = 0;
+    RewardValue = 0;
+}
+
+CRefSiegeQuestReward::CRefSiegeQuestReward()
 {
     Service = 0;
     QuestID = 0;

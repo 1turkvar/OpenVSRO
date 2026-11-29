@@ -417,13 +417,13 @@ int RefRec_Read(const CRefGameWorld& rec, RefGameWorld& r)
 
 int RefRec_Read(const CRefClimate& rec, RefClimateData& r)
 {
-    r = rec;
+    r = rec.Columns();
     return r.ID;
 }
 
 int RefRec_Read(const CRefGachaNpcMap& rec, RefGachaNpcMapData& r)
 {
-    r = rec;
+    r = rec.Columns();
     return r.NPC_ID;
 }
 
@@ -455,13 +455,13 @@ int RefRec_Read(const CRefSiegeFortress& rec, RefSiegeFortress& r)
 
 int RefRec_Read(const CRefSiegeFortressGuard& rec, RefSiegeFortressGuardData& r)
 {
-    r = rec;
+    r = rec.Columns();
     return r.FortressID;
 }
 
 int RefRec_Read(const CRefSiegeFortressItemForge& rec, RefSiegeFortressItemForgeData& r)
 {
-    r = rec;
+    r = rec.Columns();
     return r.FortressID;
 }
 
@@ -480,24 +480,24 @@ int RefRec_Read(const CRefSiegeStructUpgrade& rec, RefSiegeStructUpgrade& r)
 
 int RefRec_Read(const CRefSiegeLvlSummonMonster& rec, RefSiegeLvlSummonMonsterData& r)
 {
-    r = rec;
+    r = rec.Columns();
     return r.RefOrgObjID;
 }
 
 void RefRec_Read(const CRefSiegeFortressRewards& rec, RefSiegeFortressRewardsData& r)
 {
-    r = rec;
+    r = rec.Columns();
 }
 
 int RefRec_Read(const CRefSiegeBlessBuff& rec, RefSiegeBlessBuffData& r)
 {
-    r = rec;
+    r = rec.Columns();
     return r.Service != 0;
 }
 
 int RefRec_Read(const CRefSiegeDungeon& rec, RefSiegeDungeonData& r)
 {
-    r = rec;
+    r = rec.Columns();
     return r.Service != 0;
 }
 
@@ -509,7 +509,7 @@ int RefRec_Read(const CRefSiegeQuest& rec, RefSiegeQuest& r)
 
 int RefRec_Read(const CRefSiegeQuestReward& rec, RefSiegeQuestRewardData& r)
 {
-    r = rec;
+    r = rec.Columns();
     return r.Service != 0;
 }
 
@@ -946,7 +946,7 @@ int CRefInstanceGenerator::BuildCopyVector(RefTableEntry* pTable, unsigned int)
          ++it)
     {
         T* pRow = new T;
-        *pRow = *static_cast<TRec*>(*it);
+        *pRow = static_cast<TRec*>(*it)->Columns();
         if (RefData_KeepCopy(*pRow))
             (pData->*pVector).push_back(pRow);
         else

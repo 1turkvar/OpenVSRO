@@ -13,7 +13,7 @@
 // Instance record classes of SR_ShardManager (ServerCommon; CShardDB::RegisterInstanceTables opens
 // one CDBTable per class, CTableKeeper::RegisterTable_<T> gives it a CCustomAllocator<T, ...>).
 //
-// Every record is a CDBRecordT (RecordT.h) over a struct of its table columns. The table
+// Every record has the parts of SR_RECORD_PARTS (RecordT.h) and its table columns. The table
 // description declares each column with its name and member offset in its field group (0: key,
 // 1: read only, 2..63: update groups, one dirty bit each); m_nDataOffset is 24, or 32 after the
 // CInstanceObj part. The comment before each record lists the original constructor, destructor,
@@ -55,7 +55,6 @@ inline void InstanceRecord_SetDate(TIMESTAMP_STRUCT& ts, int nYear, int nMonth, 
     DBRecord_SetColumn(this, s_TableInfo, member, value, group)
 #define SR_COPY_COLUMN(pDest, member, group)                                                   \
     DBRecord_SetColumn(pDest, s_TableInfo, (pDest)->member, member, group)
-
 
 // 0x4a1f10: TypeID 1-2-3-3 (character, NPC, COS, TypeID4 3).
 inline BOOL InstanceRecord_IsCOSTypeID4_3(WORD wTypeID)
@@ -202,15 +201,15 @@ C_ASSERT(sizeof(ITimedJobCommonData) == 0x18);
 // Character, object and slot records
 
 // _USER
-struct InstanceUserData
-{
-    int              UserJID;               // +18
-    int              CharID;                // +1C
-};
 
-class CInstanceUser : public CDBRecordT<CInstanceUser, CDBRecord, InstanceUserData>
+class CInstanceUser : public CDBRecord
 {
     SR_RECORD_MEMBERS(CInstanceUser)
+    SR_RECORD_PARTS(CInstanceUser)
+
+public:
+    int              UserJID;               // +18
+    int              CharID;                // +1C
 
 public:
     virtual void InitData();                                                // 5
@@ -221,8 +220,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceUser, CharID) == 0x1C);
 C_ASSERT(sizeof(CInstanceUser) == 0x20);
 
 // _CHAR
-struct InstancePCData
+
+class CInstancePC : public CInstanceChar
 {
+    SR_RECORD_MEMBERS(CInstancePC)
+    SR_RECORD_PARTS(CInstancePC)
+
+public:
     int              CharID;                // +20
     BYTE             Deleted;               // +24
     int              RefObjID;              // +28
@@ -266,11 +270,6 @@ struct InstancePCData
     short            TelWorldID;            // +EE
     short            DiedWorldID;           // +F0
     BYTE             HwanLevel;             // +F2
-};
-
-class CInstancePC : public CDBRecordT<CInstancePC, CInstanceChar, InstancePCData>
-{
-    SR_RECORD_MEMBERS(CInstancePC)
 
 public:
     virtual void InitData();                                                // 5
@@ -293,6 +292,9 @@ public:
     // sub_4E0410): the PosX / PosY / PosZ columns (group 5). The original leaves Z in st0.
     void SetPosition(const Vector3* pPos);                  // 0x4F9850
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstancePC InstancePCData;
 
 C_ASSERT(FIELD_OFFSET(CInstancePC, CharID) == 0x20);
 C_ASSERT(FIELD_OFFSET(CInstancePC, Deleted) == 0x24);
@@ -340,8 +342,13 @@ C_ASSERT(FIELD_OFFSET(CInstancePC, HwanLevel) == 0xF2);
 C_ASSERT(sizeof(CInstancePC) == 0xF8);
 
 // _CHARCOS
-struct InstanceCOSData
+
+class CInstanceCOS : public CInstanceChar
 {
+    SR_RECORD_MEMBERS(CInstanceCOS)
+    SR_RECORD_PARTS(CInstanceCOS)
+
+public:
     int              ID;                    // +20
     int              OwnerCharID;           // +24
     int              RefCharID;             // +28
@@ -355,11 +362,6 @@ struct InstanceCOSData
     short            HGP;                   // +68
     int              PetOption;             // +6C
     TIMESTAMP_STRUCT RentEndTime;           // +70
-};
-
-class CInstanceCOS : public CDBRecordT<CInstanceCOS, CInstanceChar, InstanceCOSData>
-{
-    SR_RECORD_MEMBERS(CInstanceCOS)
 
 public:
     virtual void InitData();                                                // 5
@@ -377,6 +379,9 @@ public:
     // 0x522aa0 / 0x522b50 (SetName / SetTime_112 of the analysis)
 };
 
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceCOS InstanceCOSData;
+
 C_ASSERT(FIELD_OFFSET(CInstanceCOS, ID) == 0x20);
 C_ASSERT(FIELD_OFFSET(CInstanceCOS, OwnerCharID) == 0x24);
 C_ASSERT(FIELD_OFFSET(CInstanceCOS, RefCharID) == 0x28);
@@ -393,17 +398,17 @@ C_ASSERT(FIELD_OFFSET(CInstanceCOS, RentEndTime) == 0x70);
 C_ASSERT(sizeof(CInstanceCOS) == 0x80);
 
 // _STRUCT
-struct InstanceStructData
+
+class CInstanceStruct : public CInstanceObj
 {
-    InstanceStructData();
+    SR_RECORD_MEMBERS(CInstanceStruct)
+    SR_RECORD_PARTS(CInstanceStruct)
+
+public:
+    CInstanceStruct();
 
     int              m_nRefObjID;           // +20
     DWORD            m_dw24;                // +24
-};
-
-class CInstanceStruct : public CDBRecordT<CInstanceStruct, CInstanceObj, InstanceStructData>
-{
-    SR_RECORD_MEMBERS(CInstanceStruct)
 
 public:
     virtual void InitData();                                                // 5
@@ -416,9 +421,10 @@ C_ASSERT(FIELD_OFFSET(CInstanceStruct, m_dw24) == 0x24);
 C_ASSERT(sizeof(CInstanceStruct) == 0x28);
 
 // _DUMMY
-class CInstanceDummy : public CDBRecordT<CInstanceDummy, CInstanceObj, void>
+class CInstanceDummy : public CInstanceObj
 {
     SR_RECORD_MEMBERS(CInstanceDummy)
+    SR_RECORD_PARTS(CInstanceDummy)
 
 public:
     virtual void ResolveRefObj();                                           // 9
@@ -428,9 +434,10 @@ public:
 C_ASSERT(sizeof(CInstanceDummy) == 0x20);
 
 // _EVENTDAEMON
-class CInstanceEventDaemon : public CDBRecordT<CInstanceEventDaemon, CInstanceObj, void>
+class CInstanceEventDaemon : public CInstanceObj
 {
     SR_RECORD_MEMBERS(CInstanceEventDaemon)
+    SR_RECORD_PARTS(CInstanceEventDaemon)
 
 public:
     virtual void ResolveRefObj();                                           // 9
@@ -440,14 +447,14 @@ public:
 C_ASSERT(sizeof(CInstanceEventDaemon) == 0x20);
 
 // _INVENTORY
-struct InstanceInventoryData
-{
-    BYTE             Slot;                  // +18
-};
 
-class CInstanceInventory : public CDBRecordT<CInstanceInventory, CInstanceSlot, InstanceInventoryData>
+class CInstanceInventory : public CInstanceSlot
 {
     SR_RECORD_MEMBERS(CInstanceInventory)
+    SR_RECORD_PARTS(CInstanceInventory)
+
+public:
+    BYTE             Slot;                  // +18
 
 public:
     // 0x523780 / 0x5237c0 (shared by the slot records)
@@ -459,14 +466,14 @@ C_ASSERT(FIELD_OFFSET(CInstanceInventory, Slot) == 0x18);
 C_ASSERT(sizeof(CInstanceInventory) == 0x20);
 
 // _INVENTORYFORAVATAR
-struct InstanceInventoryForAvatarData
-{
-    BYTE             Slot;                  // +18
-};
 
-class CInstanceInventoryForAvatar : public CDBRecordT<CInstanceInventoryForAvatar, CInstanceSlot, InstanceInventoryForAvatarData>
+class CInstanceInventoryForAvatar : public CInstanceSlot
 {
     SR_RECORD_MEMBERS(CInstanceInventoryForAvatar)
+    SR_RECORD_PARTS(CInstanceInventoryForAvatar)
+
+public:
+    BYTE             Slot;                  // +18
 
 public:
     // 0x523780 / 0x5237c0 (shared by the slot records)
@@ -478,14 +485,14 @@ C_ASSERT(FIELD_OFFSET(CInstanceInventoryForAvatar, Slot) == 0x18);
 C_ASSERT(sizeof(CInstanceInventoryForAvatar) == 0x20);
 
 // _INVENTORYFORLINKEDSTORAGE
-struct InstanceInventoryForLinkedStorageData
-{
-    BYTE             Slot;                  // +18
-};
 
-class CInstanceInventoryForLinkedStorage : public CDBRecordT<CInstanceInventoryForLinkedStorage, CInstanceSlot, InstanceInventoryForLinkedStorageData>
+class CInstanceInventoryForLinkedStorage : public CInstanceSlot
 {
     SR_RECORD_MEMBERS(CInstanceInventoryForLinkedStorage)
+    SR_RECORD_PARTS(CInstanceInventoryForLinkedStorage)
+
+public:
+    BYTE             Slot;                  // +18
 
 public:
     // 0x523780 / 0x5237c0 (shared by the slot records)
@@ -497,14 +504,14 @@ C_ASSERT(FIELD_OFFSET(CInstanceInventoryForLinkedStorage, Slot) == 0x18);
 C_ASSERT(sizeof(CInstanceInventoryForLinkedStorage) == 0x20);
 
 // _CHEST
-struct InstanceChestData
-{
-    BYTE             Slot;                  // +18
-};
 
-class CInstanceChest : public CDBRecordT<CInstanceChest, CInstanceSlot, InstanceChestData>
+class CInstanceChest : public CInstanceSlot
 {
     SR_RECORD_MEMBERS(CInstanceChest)
+    SR_RECORD_PARTS(CInstanceChest)
+
+public:
+    BYTE             Slot;                  // +18
 
 public:
     // 0x523780 / 0x5237c0 (shared by the slot records)
@@ -516,14 +523,14 @@ C_ASSERT(FIELD_OFFSET(CInstanceChest, Slot) == 0x18);
 C_ASSERT(sizeof(CInstanceChest) == 0x20);
 
 // _INVCOS
-struct InstanceInvCOSData
-{
-    BYTE             Slot;                  // +18
-};
 
-class CInstanceInvCOS : public CDBRecordT<CInstanceInvCOS, CInstanceSlot, InstanceInvCOSData>
+class CInstanceInvCOS : public CInstanceSlot
 {
     SR_RECORD_MEMBERS(CInstanceInvCOS)
+    SR_RECORD_PARTS(CInstanceInvCOS)
+
+public:
+    BYTE             Slot;                  // +18
 
 public:
     // 0x523780 / 0x5237c0 (shared by the slot records)
@@ -535,14 +542,14 @@ C_ASSERT(FIELD_OFFSET(CInstanceInvCOS, Slot) == 0x18);
 C_ASSERT(sizeof(CInstanceInvCOS) == 0x20);
 
 // _GUILDCHEST
-struct InstanceGuildChestData
-{
-    BYTE             Slot;                  // +18
-};
 
-class CInstanceGuildChest : public CDBRecordT<CInstanceGuildChest, CInstanceSlot, InstanceGuildChestData>
+class CInstanceGuildChest : public CInstanceSlot
 {
     SR_RECORD_MEMBERS(CInstanceGuildChest)
+    SR_RECORD_PARTS(CInstanceGuildChest)
+
+public:
+    BYTE             Slot;                  // +18
 
 public:
     // 0x523780 / 0x5237c0 (shared by the slot records)
@@ -554,8 +561,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceGuildChest, Slot) == 0x18);
 C_ASSERT(sizeof(CInstanceGuildChest) == 0x20);
 
 // _ITEMQUOTATION
-struct InstanceQuotData
+
+class CInstanceQuot : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceQuot)
+    SR_RECORD_PARTS(CInstanceQuot)
+
+public:
     int              ID;                    // +18
     int              Service;               // +1C
     int              AssocNPC;              // +20
@@ -566,11 +578,6 @@ struct InstanceQuotData
     int              BaseStockAmount;       // +34
     int              FluctuateAmount;       // +38
     int              CurStockAmount;        // +3C
-};
-
-class CInstanceQuot : public CDBRecordT<CInstanceQuot, CDBRecord, InstanceQuotData>
-{
-    SR_RECORD_MEMBERS(CInstanceQuot)
 
 public:
     virtual void InitData();                                                // 5
@@ -581,6 +588,9 @@ public:
     // sub_4CC5A0 (record in eax, amount in ecx; sub_4C8D10): the CurStockAmount column (group 2).
     void SetCurStockAmount(int nAmount);                    // 0x4CC5A0
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceQuot InstanceQuotData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceQuot, ID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceQuot, Service) == 0x1C);
@@ -595,20 +605,23 @@ C_ASSERT(FIELD_OFFSET(CInstanceQuot, CurStockAmount) == 0x3C);
 C_ASSERT(sizeof(CInstanceQuot) == 0x40);
 
 // _CHARSKILL
-struct InstanceSkillData
+
+class CInstanceSkill : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceSkill)
+    SR_RECORD_PARTS(CInstanceSkill)
+
+public:
     int              CharID;                // +18
     int              SkillID;               // +1C
     BYTE             Enable;                // +20
-};
-
-class CInstanceSkill : public CDBRecordT<CInstanceSkill, CDBRecord, InstanceSkillData>
-{
-    SR_RECORD_MEMBERS(CInstanceSkill)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceSkill InstanceSkillData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceSkill, CharID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceSkill, SkillID) == 0x1C);
@@ -616,20 +629,23 @@ C_ASSERT(FIELD_OFFSET(CInstanceSkill, Enable) == 0x20);
 C_ASSERT(sizeof(CInstanceSkill) == 0x28);
 
 // _CHARSKILLMASTERY
-struct InstanceSkillMasteryData
+
+class CInstanceSkillMastery : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceSkillMastery)
+    SR_RECORD_PARTS(CInstanceSkillMastery)
+
+public:
     int              CharID;                // +18
     int              MasteryID;             // +1C
     BYTE             Level;                 // +20
-};
-
-class CInstanceSkillMastery : public CDBRecordT<CInstanceSkillMastery, CDBRecord, InstanceSkillMasteryData>
-{
-    SR_RECORD_MEMBERS(CInstanceSkillMastery)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceSkillMastery InstanceSkillMasteryData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceSkillMastery, CharID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceSkillMastery, MasteryID) == 0x1C);
@@ -637,8 +653,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceSkillMastery, Level) == 0x20);
 C_ASSERT(sizeof(CInstanceSkillMastery) == 0x28);
 
 // _CHARQUEST
-struct InstanceQuestData
+
+class CInstanceQuest : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceQuest)
+    SR_RECORD_PARTS(CInstanceQuest)
+
+public:
     int              CharID;                // +18
     int              QuestID;               // +1C
     BYTE             Status;                // +20
@@ -647,15 +668,13 @@ struct InstanceQuestData
     TIMESTAMP_STRUCT EndTime;               // +34
     __int64          QuestData1;            // +48
     __int64          QuestData2;            // +50
-};
-
-class CInstanceQuest : public CDBRecordT<CInstanceQuest, CDBRecord, InstanceQuestData>
-{
-    SR_RECORD_MEMBERS(CInstanceQuest)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceQuest InstanceQuestData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceQuest, CharID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceQuest, QuestID) == 0x1C);
@@ -668,27 +687,35 @@ C_ASSERT(FIELD_OFFSET(CInstanceQuest, QuestData2) == 0x50);
 C_ASSERT(sizeof(CInstanceQuest) == 0x58);
 
 // _STATICAVATAR
-struct InstanceStaticAvatarData
-{
-    int              CharID;                // +18
-    int              Param1;                // +1C
-};
 
-class CInstanceStaticAvatar : public CDBRecordT<CInstanceStaticAvatar, CDBRecord, InstanceStaticAvatarData>
+class CInstanceStaticAvatar : public CDBRecord
 {
     SR_RECORD_MEMBERS(CInstanceStaticAvatar)
+    SR_RECORD_PARTS(CInstanceStaticAvatar)
+
+public:
+    int              CharID;                // +18
+    int              Param1;                // +1C
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceStaticAvatar InstanceStaticAvatarData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceStaticAvatar, CharID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceStaticAvatar, Param1) == 0x1C);
 C_ASSERT(sizeof(CInstanceStaticAvatar) == 0x20);
 
 // _CharInstanceWorldData
-struct CharInstanceGameWorldData
+
+class CCharInstanceGameWorldData : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CCharInstanceGameWorldData)
+    SR_RECORD_PARTS(CCharInstanceGameWorldData)
+
+public:
     int              CharID;                // +18
     int              DungeonKeyID;          // +1C
     int              WorldID;               // +20
@@ -701,15 +728,13 @@ struct CharInstanceGameWorldData
     BYTE             IsActivated;           // +48
     int              EnterCount;            // +4C
     TIMESTAMP_STRUCT LastEnterTime;         // +50
-};
-
-class CCharInstanceGameWorldData : public CDBRecordT<CCharInstanceGameWorldData, CDBRecord, CharInstanceGameWorldData>
-{
-    SR_RECORD_MEMBERS(CCharInstanceGameWorldData)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CCharInstanceGameWorldData CharInstanceGameWorldData;
 
 C_ASSERT(FIELD_OFFSET(CCharInstanceGameWorldData, CharID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CCharInstanceGameWorldData, DungeonKeyID) == 0x1C);
@@ -726,23 +751,26 @@ C_ASSERT(FIELD_OFFSET(CCharInstanceGameWorldData, LastEnterTime) == 0x50);
 C_ASSERT(sizeof(CCharInstanceGameWorldData) == 0x60);
 
 // _CharTrijob
-struct InstanceCharTrijobData
+
+class CInstanceCharTrijob : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceCharTrijob)
+    SR_RECORD_PARTS(CInstanceCharTrijob)
+
+public:
     int              CharID;                // +18
     BYTE             JobType;               // +1C
     BYTE             Level;                 // +1D
     int              Exp;                   // +20
     int              Contribution;          // +24
     int              Reward;                // +28
-};
-
-class CInstanceCharTrijob : public CDBRecordT<CInstanceCharTrijob, CDBRecord, InstanceCharTrijobData>
-{
-    SR_RECORD_MEMBERS(CInstanceCharTrijob)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceCharTrijob InstanceCharTrijobData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceCharTrijob, CharID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceCharTrijob, JobType) == 0x1C);
@@ -753,21 +781,24 @@ C_ASSERT(FIELD_OFFSET(CInstanceCharTrijob, Reward) == 0x28);
 C_ASSERT(sizeof(CInstanceCharTrijob) == 0x30);
 
 // _CharTrijobSafeTrade
-struct InstanceCharTrijobSafeTradeData
+
+class CInstanceCharTrijobSafeTrade : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceCharTrijobSafeTrade)
+    SR_RECORD_PARTS(CInstanceCharTrijobSafeTrade)
+
+public:
     int              CharID;                // +18
     int              AbleCount;             // +1C
     int              Status;                // +20
     TIMESTAMP_STRUCT LastSafeTrade;         // +24
-};
-
-class CInstanceCharTrijobSafeTrade : public CDBRecordT<CInstanceCharTrijobSafeTrade, CDBRecord, InstanceCharTrijobSafeTradeData>
-{
-    SR_RECORD_MEMBERS(CInstanceCharTrijobSafeTrade)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceCharTrijobSafeTrade InstanceCharTrijobSafeTradeData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceCharTrijobSafeTrade, CharID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceCharTrijobSafeTrade, AbleCount) == 0x1C);
@@ -776,8 +807,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceCharTrijobSafeTrade, LastSafeTrade) == 0x24);
 C_ASSERT(sizeof(CInstanceCharTrijobSafeTrade) == 0x38);
 
 // _ClientConfig
-struct InstanceClientConfigData
+
+class CInstanceClientConfig : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceClientConfig)
+    SR_RECORD_PARTS(CInstanceClientConfig)
+
+public:
     int              CharID;                // +18
     BYTE             ConfigType;            // +1C
     BYTE             SlotSeq;               // +1D
@@ -785,7 +821,8 @@ struct InstanceClientConfigData
     int              Data;                  // +20
 };
 
-SR_RECORD(CInstanceClientConfig, CDBRecord, InstanceClientConfigData)
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceClientConfig InstanceClientConfigData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceClientConfig, CharID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceClientConfig, ConfigType) == 0x1C);
@@ -795,29 +832,32 @@ C_ASSERT(FIELD_OFFSET(CInstanceClientConfig, Data) == 0x20);
 C_ASSERT(sizeof(CInstanceClientConfig) == 0x28);
 
 // _BlockedWhisperers
-struct InstanceBlockedWhispererEntityData
+
+class CInstanceBlockedWhispererEntity : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceBlockedWhispererEntity)
+    SR_RECORD_PARTS(CInstanceBlockedWhispererEntity)
+
+public:
     int              OwnerID;               // +18
     std::string      TargetName;            // +1C
 };
-
-SR_RECORD(CInstanceBlockedWhispererEntity, CDBRecord, InstanceBlockedWhispererEntityData)
 
 C_ASSERT(FIELD_OFFSET(CInstanceBlockedWhispererEntity, OwnerID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceBlockedWhispererEntity, TargetName) == 0x1C);
 C_ASSERT(sizeof(CInstanceBlockedWhispererEntity) == 0x38);
 
 // _DELETEDCHAR
-struct InstanceDeletedCharData
+
+class CInstanceDeletedChar : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceDeletedChar)
+    SR_RECORD_PARTS(CInstanceDeletedChar)
+
+public:
     int              CharID;                // +18
     int              UserJID;               // +1C
     TIMESTAMP_STRUCT DeletedDate;           // +20
-};
-
-class CInstanceDeletedChar : public CDBRecordT<CInstanceDeletedChar, CDBRecord, InstanceDeletedCharData>
-{
-    SR_RECORD_MEMBERS(CInstanceDeletedChar)
 
 public:
     virtual void InitData();                                                // 5
@@ -831,15 +871,18 @@ C_ASSERT(FIELD_OFFSET(CInstanceDeletedChar, DeletedDate) == 0x20);
 C_ASSERT(sizeof(CInstanceDeletedChar) == 0x30);
 
 // _CharCollectionBook
-struct InstanceCollectionBookData
+
+class CInstanceCollectionBook : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceCollectionBook)
+    SR_RECORD_PARTS(CInstanceCollectionBook)
+
+public:
     int              CharID;                // +18
     int              ThemeID;               // +1C
     int              SlotIndex;             // +20
     TIMESTAMP_STRUCT RegDate;               // +24
 };
-
-SR_RECORD(CInstanceCollectionBook, CDBRecord, InstanceCollectionBookData)
 
 C_ASSERT(FIELD_OFFSET(CInstanceCollectionBook, CharID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceCollectionBook, ThemeID) == 0x1C);
@@ -848,16 +891,16 @@ C_ASSERT(FIELD_OFFSET(CInstanceCollectionBook, RegDate) == 0x24);
 C_ASSERT(sizeof(CInstanceCollectionBook) == 0x38);
 
 // _AssociationReputation
-struct InstanceAssociatedReputationData
+
+class CInstanceAssociatedReputation : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceAssociatedReputation)
+    SR_RECORD_PARTS(CInstanceAssociatedReputation)
+
+public:
     std::string      AssociationCodeName;   // +18
     int              Reputation;            // +34
     int              PriorOccupation;       // +38
-};
-
-class CInstanceAssociatedReputation : public CDBRecordT<CInstanceAssociatedReputation, CDBRecord, InstanceAssociatedReputationData>
-{
-    SR_RECORD_MEMBERS(CInstanceAssociatedReputation)
 
 public:
     virtual void InitData();                                                // 5
@@ -869,15 +912,15 @@ C_ASSERT(FIELD_OFFSET(CInstanceAssociatedReputation, PriorOccupation) == 0x38);
 C_ASSERT(sizeof(CInstanceAssociatedReputation) == 0x40);
 
 // _ChestInfo
-struct InstanceChestInfoData
-{
-    int              JID;                   // +18
-    BYTE             ChestSize;             // +1C
-};
 
-class CInstanceChestInfo : public CDBRecordT<CInstanceChestInfo, CDBRecord, InstanceChestInfoData>
+class CInstanceChestInfo : public CDBRecord
 {
     SR_RECORD_MEMBERS(CInstanceChestInfo)
+    SR_RECORD_PARTS(CInstanceChestInfo)
+
+public:
+    int              JID;                   // +18
+    BYTE             ChestSize;             // +1C
 
 public:
     virtual void InitData();                                                // 5
@@ -890,8 +933,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceChestInfo, ChestSize) == 0x1C);
 C_ASSERT(sizeof(CInstanceChestInfo) == 0x20);
 
 // _BindingOptionWithItem
-struct InstanceBindingOptionWithItemData
+
+class CInstanceBindingOptionWithItem : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceBindingOptionWithItem)
+    SR_RECORD_PARTS(CInstanceBindingOptionWithItem)
+
+public:
     __int64          nItemDBID;             // +18
     BYTE             bOptType;              // +20
     BYTE             nSlot;                 // +21
@@ -900,11 +948,6 @@ struct InstanceBindingOptionWithItemData
     int              nOptValue;             // +2C
     int              nParam1;               // +30
     int              nParam2;               // +34
-};
-
-class CInstanceBindingOptionWithItem : public CDBRecordT<CInstanceBindingOptionWithItem, CDBRecord, InstanceBindingOptionWithItemData>
-{
-    SR_RECORD_MEMBERS(CInstanceBindingOptionWithItem)
 
 public:
     virtual void InitData();                                                // 5
@@ -915,6 +958,9 @@ public:
     // 0x524f10 (shared)
     virtual BYTE GetOptType();                                              // 11
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceBindingOptionWithItem InstanceBindingOptionWithItemData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceBindingOptionWithItem, nItemDBID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceBindingOptionWithItem, bOptType) == 0x20);
@@ -927,8 +973,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceBindingOptionWithItem, nParam2) == 0x34);
 C_ASSERT(sizeof(CInstanceBindingOptionWithItem) == 0x38);
 
 // _RentItemInfo
-struct InstanceRentItemInfoData
+
+class CInstanceRentItemInfo : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceRentItemInfo)
+    SR_RECORD_PARTS(CInstanceRentItemInfo)
+
+public:
     __int64          nItemDBID;             // +18
     int              nRentType;             // +20
     short            nCanDelete;            // +24
@@ -938,11 +989,6 @@ struct InstanceRentItemInfoData
     TIMESTAMP_STRUCT MeterRateTime;         // +48
     short            nPackingState;         // +58
     int              nPackingTime;          // +5C
-};
-
-class CInstanceRentItemInfo : public CDBRecordT<CInstanceRentItemInfo, CDBRecord, InstanceRentItemInfoData>
-{
-    SR_RECORD_MEMBERS(CInstanceRentItemInfo)
 
 public:
     virtual void InitData();                                                // 5
@@ -974,6 +1020,9 @@ public:
     void StartMeterFromPacking();
 };
 
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceRentItemInfo InstanceRentItemInfoData;
+
 C_ASSERT(FIELD_OFFSET(CInstanceRentItemInfo, nItemDBID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceRentItemInfo, nRentType) == 0x20);
 C_ASSERT(FIELD_OFFSET(CInstanceRentItemInfo, nCanDelete) == 0x24);
@@ -1003,8 +1052,13 @@ inline BOOL InstanceItem_IsTypeID_3_3_5_Not1(WORD wTypeID)
 }
 
 // _ITEMS
-struct InstanceItemData
+
+class CInstanceItem : public CInstanceObj
 {
+    SR_RECORD_MEMBERS(CInstanceItem)
+    SR_RECORD_PARTS(CInstanceItem)
+
+public:
     __int64          ID64;                  // +20
     int              RefItemID;             // +28
     BYTE             OptLevel;              // +2C
@@ -1014,11 +1068,6 @@ struct InstanceItemData
     BYTE             MagParamNum;           // +58
     __int64          MagParam[12];          // +60
     __int64          Serial64;              // +C0
-};
-
-class CInstanceItem : public CDBRecordT<CInstanceItem, CInstanceObj, InstanceItemData>
-{
-    SR_RECORD_MEMBERS(CInstanceItem)
 
 public:
     typedef std::list<CInstanceBindingOptionWithItem*> BindingOptionList;
@@ -1137,6 +1186,9 @@ public:
     CInstanceBindingOptionWithItem* FindBindingOption(BYTE bySlot); // 0x8460F0
 };
 
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceItem InstanceItemData;
+
 C_ASSERT(FIELD_OFFSET(CInstanceItem, ID64) == 0x20);
 C_ASSERT(FIELD_OFFSET(CInstanceItem, RefItemID) == 0x28);
 C_ASSERT(FIELD_OFFSET(CInstanceItem, OptLevel) == 0x2C);
@@ -1160,8 +1212,13 @@ inline void CInstanceItem::SetMagParam(unsigned int nIndex, __int64 nValue)
 }
 
 // _TIMEDJOB
-struct InstanceTimedJobData
+
+class CInstanceTimedJob : public ITimedJobCommonData
 {
+    SR_RECORD_MEMBERS(CInstanceTimedJob)
+    SR_RECORD_PARTS(CInstanceTimedJob)
+
+public:
     int              ID;                    // +18
     int              CharID;                // +1C
     BYTE             Category;              // +20
@@ -1177,11 +1234,6 @@ struct InstanceTimedJobData
     int              Data8;                 // +48
     __int64          Serial64;              // +50
     int              JID;                   // +58
-};
-
-class CInstanceTimedJob : public CDBRecordT<CInstanceTimedJob, ITimedJobCommonData, InstanceTimedJobData>
-{
-    SR_RECORD_MEMBERS(CInstanceTimedJob)
 
 public:
     // 0x524c20: jumps to ITimedJobCommonData::InitData.
@@ -1236,8 +1288,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceTimedJob, JID) == 0x58);
 C_ASSERT(sizeof(CInstanceTimedJob) == 0x60);
 
 // _TIMEDJOBFORPET
-struct InstanceTimedJobForPetData
+
+class CInstanceTimedJobForPet : public ITimedJobCommonData
 {
+    SR_RECORD_MEMBERS(CInstanceTimedJobForPet)
+    SR_RECORD_PARTS(CInstanceTimedJobForPet)
+
+public:
     int              ID;                    // +18
     int              CharID;                // +1C
     BYTE             Category;              // +20
@@ -1253,11 +1310,6 @@ struct InstanceTimedJobForPetData
     int              Data8;                 // +48
     __int64          Serial64;              // +50
     int              JID;                   // +58
-};
-
-class CInstanceTimedJobForPet : public CDBRecordT<CInstanceTimedJobForPet, ITimedJobCommonData, InstanceTimedJobForPetData>
-{
-    SR_RECORD_MEMBERS(CInstanceTimedJobForPet)
 
 public:
     // 0x524c20: jumps to ITimedJobCommonData::InitData.
@@ -1315,8 +1367,13 @@ C_ASSERT(sizeof(CInstanceTimedJobForPet) == 0x60);
 // Guild, social and training camp records
 
 // _GUILD
-struct InstanceGuildData
+
+class CInstanceGuild : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceGuild)
+    SR_RECORD_PARTS(CInstanceGuild)
+
+public:
     int              ID;                    // +18
     std::string      Name;                  // +1C
     BYTE             Lvl;                   // +38
@@ -1329,15 +1386,13 @@ struct InstanceGuildData
     int              LastCrestRev;          // +90
     int              CurCrestRev;           // +94
     BYTE             MercenaryAttr;         // +98
-};
-
-class CInstanceGuild : public CDBRecordT<CInstanceGuild, CDBRecord, InstanceGuildData>
-{
-    SR_RECORD_MEMBERS(CInstanceGuild)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceGuild InstanceGuildData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceGuild, ID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceGuild, Name) == 0x1C);
@@ -1354,8 +1409,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceGuild, MercenaryAttr) == 0x98);
 C_ASSERT(sizeof(CInstanceGuild) == 0xA0);
 
 // _GUILDMEMBER
-struct InstanceGuildMemberData
+
+class CInstanceGuildMember : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceGuildMember)
+    SR_RECORD_PARTS(CInstanceGuildMember)
+
+public:
     int              GuildID;               // +18
     int              CharID;                // +1C
     std::string      CharName;              // +20
@@ -1370,15 +1430,13 @@ struct InstanceGuildMemberData
     std::string      Nickname;              // +64
     int              RefObjID;              // +80
     BYTE             SiegeAuthority;        // +84
-};
-
-class CInstanceGuildMember : public CDBRecordT<CInstanceGuildMember, CDBRecord, InstanceGuildMemberData>
-{
-    SR_RECORD_MEMBERS(CInstanceGuildMember)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceGuildMember InstanceGuildMemberData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceGuildMember, GuildID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceGuildMember, CharID) == 0x1C);
@@ -1397,17 +1455,17 @@ C_ASSERT(FIELD_OFFSET(CInstanceGuildMember, SiegeAuthority) == 0x84);
 C_ASSERT(sizeof(CInstanceGuildMember) == 0x88);
 
 // _ALLIEDCLANS
-struct InstanceAlliedClanData
+
+class CInstanceAlliedClan : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceAlliedClan)
+    SR_RECORD_PARTS(CInstanceAlliedClan)
+
+public:
     int              ID;                    // +18
     int              Ally[8];               // +1C  Ally1..Ally8
     int              LastCrestRev;          // +3C
     int              CurCrestRev;           // +40
-};
-
-class CInstanceAlliedClan : public CDBRecordT<CInstanceAlliedClan, CDBRecord, InstanceAlliedClanData>
-{
-    SR_RECORD_MEMBERS(CInstanceAlliedClan)
 
 public:
     virtual void InitData();                                                // 5
@@ -1416,6 +1474,9 @@ public:
     void SetAlly(int nIndex, int nGuildID);
 };
 
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceAlliedClan InstanceAlliedClanData;
+
 C_ASSERT(FIELD_OFFSET(CInstanceAlliedClan, ID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceAlliedClan, Ally) == 0x1C);
 C_ASSERT(FIELD_OFFSET(CInstanceAlliedClan, LastCrestRev) == 0x3C);
@@ -1423,8 +1484,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceAlliedClan, CurCrestRev) == 0x40);
 C_ASSERT(sizeof(CInstanceAlliedClan) == 0x48);
 
 // _GUILDWAR
-struct InstanceGuildWarData
+
+class CInstanceGuildWar : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceGuildWar)
+    SR_RECORD_PARTS(CInstanceGuildWar)
+
+public:
     int              ID;                    // +18
     BYTE             WarType;               // +1C
     BYTE             VictoryPointIndex;     // +1D
@@ -1434,11 +1500,6 @@ struct InstanceGuildWarData
     int              PointGain[2];          // +3C  PointGain1..PointGain2
     int              Data1;                 // +44
     int              Data2;                 // +48
-};
-
-class CInstanceGuildWar : public CDBRecordT<CInstanceGuildWar, CDBRecord, InstanceGuildWarData>
-{
-    SR_RECORD_MEMBERS(CInstanceGuildWar)
 
 public:
     virtual void InitData();                                                // 5
@@ -1456,19 +1517,19 @@ C_ASSERT(FIELD_OFFSET(CInstanceGuildWar, Data2) == 0x48);
 C_ASSERT(sizeof(CInstanceGuildWar) == 0x50);
 
 // _GPHistory
-struct InstanceGPHistoryData
+
+class CInstanceGPHistory : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceGPHistory)
+    SR_RECORD_PARTS(CInstanceGPHistory)
+
+public:
     int              ID;                    // +18
     int              GuildID;               // +1C
     TIMESTAMP_STRUCT UsedTime;              // +20
     std::string      CharName;              // +30
     int              UsedGP;                // +4C
     BYTE             Reason;                // +50
-};
-
-class CInstanceGPHistory : public CDBRecordT<CInstanceGPHistory, CDBRecord, InstanceGPHistoryData>
-{
-    SR_RECORD_MEMBERS(CInstanceGPHistory)
 
 public:
     virtual void InitData();                                                // 5
@@ -1483,21 +1544,24 @@ C_ASSERT(FIELD_OFFSET(CInstanceGPHistory, Reason) == 0x50);
 C_ASSERT(sizeof(CInstanceGPHistory) == 0x58);
 
 // _Friend
-struct InstanceFriendData
+
+class CInstanceFriend : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceFriend)
+    SR_RECORD_PARTS(CInstanceFriend)
+
+public:
     int              CharID;                // +18
     int              FriendCharID;          // +1C
     std::string      FriendCharName;        // +20
     int              RefObjID;              // +3C
-};
-
-class CInstanceFriend : public CDBRecordT<CInstanceFriend, CDBRecord, InstanceFriendData>
-{
-    SR_RECORD_MEMBERS(CInstanceFriend)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceFriend InstanceFriendData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceFriend, CharID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceFriend, FriendCharID) == 0x1C);
@@ -1506,19 +1570,19 @@ C_ASSERT(FIELD_OFFSET(CInstanceFriend, RefObjID) == 0x3C);
 C_ASSERT(sizeof(CInstanceFriend) == 0x40);
 
 // _Memo
-struct InstanceMemoData
+
+class CInstanceMemo : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceMemo)
+    SR_RECORD_PARTS(CInstanceMemo)
+
+public:
     __int64          ID64;                  // +18
     std::string      FromCharName;          // +20
     std::string      Message;               // +3C
     TIMESTAMP_STRUCT Date;                  // +58
     BYTE             Status;                // +68
     int              RefObjID;              // +6C
-};
-
-class CInstanceMemo : public CDBRecordT<CInstanceMemo, CDBRecord, InstanceMemoData>
-{
-    SR_RECORD_MEMBERS(CInstanceMemo)
 
 public:
     virtual void InitData();                                                // 5
@@ -1533,8 +1597,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceMemo, RefObjID) == 0x6C);
 C_ASSERT(sizeof(CInstanceMemo) == 0x70);
 
 // _TRAININGCAMP
-struct InstanceTrainingCampData
+
+class CInstanceTrainingCamp : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceTrainingCamp)
+    SR_RECORD_PARTS(CInstanceTrainingCamp)
+
+public:
     int              ID;                    // +18
     TIMESTAMP_STRUCT CreationDate;          // +1C
     BYTE             Rank;                  // +2C
@@ -1543,11 +1612,6 @@ struct InstanceTrainingCampData
     TIMESTAMP_STRUCT LatestEvaluationDate;  // +38
     std::string      CommentTitle;          // +48
     std::string      Comment;               // +64
-};
-
-class CInstanceTrainingCamp : public CDBRecordT<CInstanceTrainingCamp, CDBRecord, InstanceTrainingCampData>
-{
-    SR_RECORD_MEMBERS(CInstanceTrainingCamp)
 
 public:
     virtual void InitData();                                                // 5
@@ -1564,8 +1628,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceTrainingCamp, Comment) == 0x64);
 C_ASSERT(sizeof(CInstanceTrainingCamp) == 0x80);
 
 // _TRAININGCAMPMEMBER
-struct InstanceTrainingCampMemberData
+
+class CInstanceTrainingCampMember : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceTrainingCampMember)
+    SR_RECORD_PARTS(CInstanceTrainingCampMember)
+
+public:
     int              CampID;                // +18
     int              CharID;                // +1C
     int              RefObjID;              // +20
@@ -1576,15 +1645,13 @@ struct InstanceTrainingCampMemberData
     BYTE             CharCurLevel;          // +52
     BYTE             CharMaxLevel;          // +53
     int              HonorPoint;            // +54
-};
-
-class CInstanceTrainingCampMember : public CDBRecordT<CInstanceTrainingCampMember, CDBRecord, InstanceTrainingCampMemberData>
-{
-    SR_RECORD_MEMBERS(CInstanceTrainingCampMember)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceTrainingCampMember InstanceTrainingCampMemberData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceTrainingCampMember, CampID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceTrainingCampMember, CharID) == 0x1C);
@@ -1599,16 +1666,16 @@ C_ASSERT(FIELD_OFFSET(CInstanceTrainingCampMember, HonorPoint) == 0x54);
 C_ASSERT(sizeof(CInstanceTrainingCampMember) == 0x58);
 
 // _TRAININGCAMPHONORRANK
-struct InstanceTrainingCampHonorRankData
+
+class CInstanceTrainingCampHonorRank : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceTrainingCampHonorRank)
+    SR_RECORD_PARTS(CInstanceTrainingCampHonorRank)
+
+public:
     int              Ranking;               // +18
     int              CampID;                // +1C
     BYTE             Rank;                  // +20
-};
-
-class CInstanceTrainingCampHonorRank : public CDBRecordT<CInstanceTrainingCampHonorRank, CDBRecord, InstanceTrainingCampHonorRankData>
-{
-    SR_RECORD_MEMBERS(CInstanceTrainingCampHonorRank)
 
 public:
     virtual void InitData();                                                // 5
@@ -1620,8 +1687,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceTrainingCampHonorRank, Rank) == 0x20);
 C_ASSERT(sizeof(CInstanceTrainingCampHonorRank) == 0x28);
 
 // _TRAININGCAMPBUFFSTATUS
-struct InstanceTrainingCampBuffStatusData
+
+class CInstanceTrainingCampBuffStatus : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceTrainingCampBuffStatus)
+    SR_RECORD_PARTS(CInstanceTrainingCampBuffStatus)
+
+public:
     int              CampID;                // +18
     int              RecipientCharID;       // +1C
     int              BuffSlotIdx;           // +20
@@ -1629,15 +1701,13 @@ struct InstanceTrainingCampBuffStatusData
     TIMESTAMP_STRUCT StartingTime;          // +28
     int              RemainBuffPoint;       // +38
     BYTE             BuffType;              // +3C
-};
-
-class CInstanceTrainingCampBuffStatus : public CDBRecordT<CInstanceTrainingCampBuffStatus, CDBRecord, InstanceTrainingCampBuffStatusData>
-{
-    SR_RECORD_MEMBERS(CInstanceTrainingCampBuffStatus)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceTrainingCampBuffStatus InstanceTrainingCampBuffStatusData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceTrainingCampBuffStatus, CampID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceTrainingCampBuffStatus, RecipientCharID) == 0x1C);
@@ -1652,8 +1722,13 @@ C_ASSERT(sizeof(CInstanceTrainingCampBuffStatus) == 0x40);
 // Siege fortress records
 
 // _SiegeFortress
-struct InstanceSiegeFortressData
+
+class CInstanceSiegeFortress : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceSiegeFortress)
+    SR_RECORD_PARTS(CInstanceSiegeFortress)
+
+public:
     int              FortressID;            // +18
     int              GuildID;               // +1C
     short            TaxRatio;              // +20
@@ -1664,15 +1739,13 @@ struct InstanceSiegeFortressData
     TIMESTAMP_STRUCT CreatedDungeonTime;    // +54
     BYTE             CreatedDungeonCount;   // +64
     BYTE             IntroductionModificationPermission;// +65
-};
-
-class CInstanceSiegeFortress : public CDBRecordT<CInstanceSiegeFortress, CDBRecord, InstanceSiegeFortressData>
-{
-    SR_RECORD_MEMBERS(CInstanceSiegeFortress)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceSiegeFortress InstanceSiegeFortressData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortress, FortressID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortress, GuildID) == 0x1C);
@@ -1702,9 +1775,29 @@ struct InstanceSiegeFortressObjectData
     BYTE             OwnerLevel;            // +48
 };
 
-class CInstanceSiegeFortressObject : public CDBRecordT<CInstanceSiegeFortressObject, CInstanceChar, InstanceSiegeFortressObjectData>
+class CInstanceSiegeFortressObject : public CInstanceChar
 {
     SR_RECORD_MEMBERS(CInstanceSiegeFortressObject)
+    SR_RECORD_PARTS(CInstanceSiegeFortressObject)
+
+public:
+    int              ID;                    // +20
+    int              FortressID;            // +24
+    int              OwnerGuildID;          // +28
+    int              RefObjID;              // +2C
+    int              HP;                    // +30
+    short            Region;                // +34
+    float            PosX;                  // +38
+    float            PosY;                  // +3C
+    float            PosZ;                  // +40
+    float            Direction;             // +44
+    BYTE             OwnerLevel;            // +48
+
+    // The columns as their struct (the same members in the same order).
+    const InstanceSiegeFortressObjectData& Columns() const
+    {
+        return *reinterpret_cast<const InstanceSiegeFortressObjectData*>(&ID);
+    }
 
 public:
     virtual void InitData();                                                // 5
@@ -1735,6 +1828,8 @@ public:
     void SetFortressIDColumn(int nFortressID);              // 0x6279B0
 };
 
+C_ASSERT(sizeof(CInstanceSiegeFortressObject) - FIELD_OFFSET(CInstanceSiegeFortressObject, ID) - sizeof(InstanceSiegeFortressObjectData) < 8);
+
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressObject, ID) == 0x20);
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressObject, FortressID) == 0x24);
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressObject, OwnerGuildID) == 0x28);
@@ -1760,9 +1855,25 @@ struct InstanceSiegeFortressStructData
     short            State;                 // +44
 };
 
-class CInstanceSiegeFortressStruct : public CDBRecordT<CInstanceSiegeFortressStruct, CInstanceChar, InstanceSiegeFortressStructData>
+class CInstanceSiegeFortressStruct : public CInstanceChar
 {
     SR_RECORD_MEMBERS(CInstanceSiegeFortressStruct)
+    SR_RECORD_PARTS(CInstanceSiegeFortressStruct)
+
+public:
+    int              FortressID;            // +20
+    int              OwnerGuildID;          // +24
+    int              RefEventStructID;      // +28
+    int              RefObjID;              // +2C
+    int              HP;                    // +30
+    TIMESTAMP_STRUCT MakeDate;              // +34
+    short            State;                 // +44
+
+    // The columns as their struct (the same members in the same order).
+    const InstanceSiegeFortressStructData& Columns() const
+    {
+        return *reinterpret_cast<const InstanceSiegeFortressStructData*>(&FortressID);
+    }
 
 public:
     virtual void InitData();                                                // 5
@@ -1799,6 +1910,8 @@ public:
     void SetOwnerGuildIDColumn(int nOwnerGuildID);          // 0x6278D0
 };
 
+C_ASSERT(sizeof(CInstanceSiegeFortressStruct) - FIELD_OFFSET(CInstanceSiegeFortressStruct, FortressID) - sizeof(InstanceSiegeFortressStructData) < 8);
+
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressStruct, FortressID) == 0x20);
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressStruct, OwnerGuildID) == 0x24);
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressStruct, RefEventStructID) == 0x28);
@@ -1809,23 +1922,26 @@ C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressStruct, State) == 0x44);
 C_ASSERT(sizeof(CInstanceSiegeFortressStruct) == 0x48);
 
 // _SiegeFortressItemForge
-struct InstanceSiegeFortressItemForgeData
+
+class CInstanceSiegeFortressItemForge : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceSiegeFortressItemForge)
+    SR_RECORD_PARTS(CInstanceSiegeFortressItemForge)
+
+public:
     int              FortressID;            // +18
     int              ItemRefID;             // +1C
     short            Amount;                // +20
     BYTE             Finished;              // +22
     TIMESTAMP_STRUCT StartDate;             // +24
     TIMESTAMP_STRUCT FinishDate;            // +34
-};
-
-class CInstanceSiegeFortressItemForge : public CDBRecordT<CInstanceSiegeFortressItemForge, CDBRecord, InstanceSiegeFortressItemForgeData>
-{
-    SR_RECORD_MEMBERS(CInstanceSiegeFortressItemForge)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceSiegeFortressItemForge InstanceSiegeFortressItemForgeData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressItemForge, FortressID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressItemForge, ItemRefID) == 0x1C);
@@ -1836,20 +1952,23 @@ C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressItemForge, FinishDate) == 0x34);
 C_ASSERT(sizeof(CInstanceSiegeFortressItemForge) == 0x48);
 
 // _SiegeFortressRequest
-struct InstanceSiegeFortressRequestData
+
+class CInstanceSiegeFortressRequest : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceSiegeFortressRequest)
+    SR_RECORD_PARTS(CInstanceSiegeFortressRequest)
+
+public:
     int              FortressID;            // +18
     int              GuildID;               // +1C
     BYTE             RequestType;           // +20
-};
-
-class CInstanceSiegeFortressRequest : public CDBRecordT<CInstanceSiegeFortressRequest, CDBRecord, InstanceSiegeFortressRequestData>
-{
-    SR_RECORD_MEMBERS(CInstanceSiegeFortressRequest)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceSiegeFortressRequest InstanceSiegeFortressRequestData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressRequest, FortressID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressRequest, GuildID) == 0x1C);
@@ -1857,23 +1976,26 @@ C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressRequest, RequestType) == 0x20);
 C_ASSERT(sizeof(CInstanceSiegeFortressRequest) == 0x28);
 
 // _SiegeFortressBattleRecord
-struct InstanceSiegeFortressBattleRecordData
+
+class CInstanceSiegeFortressBattleRecord : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceSiegeFortressBattleRecord)
+    SR_RECORD_PARTS(CInstanceSiegeFortressBattleRecord)
+
+public:
     int              FortressID;            // +18
     int              CharID;                // +1C
     int              KillCount;             // +20
     int              KilledCount;           // +24
     TIMESTAMP_STRUCT RankUpDate;            // +28
     BYTE             CurRank;               // +38
-};
-
-class CInstanceSiegeFortressBattleRecord : public CDBRecordT<CInstanceSiegeFortressBattleRecord, CDBRecord, InstanceSiegeFortressBattleRecordData>
-{
-    SR_RECORD_MEMBERS(CInstanceSiegeFortressBattleRecord)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceSiegeFortressBattleRecord InstanceSiegeFortressBattleRecordData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressBattleRecord, FortressID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressBattleRecord, CharID) == 0x1C);
@@ -1884,20 +2006,23 @@ C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressBattleRecord, CurRank) == 0x38);
 C_ASSERT(sizeof(CInstanceSiegeFortressBattleRecord) == 0x40);
 
 // _SiegeFortressStoneState
-struct InstanceSiegeFortressStoneStateData
+
+class CInstanceSiegeFortressStoneState : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceSiegeFortressStoneState)
+    SR_RECORD_PARTS(CInstanceSiegeFortressStoneState)
+
+public:
     int              FortressID;            // +18
     int              GuildID;               // +1C
     int              AccumulateDamage;      // +20
-};
-
-class CInstanceSiegeFortressStoneState : public CDBRecordT<CInstanceSiegeFortressStoneState, CDBRecord, InstanceSiegeFortressStoneStateData>
-{
-    SR_RECORD_MEMBERS(CInstanceSiegeFortressStoneState)
 
 public:
     virtual void InitData();                                                // 5
 };
+
+// The column struct of the earlier rewrite is the record itself.
+typedef CInstanceSiegeFortressStoneState InstanceSiegeFortressStoneStateData;
 
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressStoneState, FortressID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceSiegeFortressStoneState, GuildID) == 0x1C);
@@ -1908,8 +2033,13 @@ C_ASSERT(sizeof(CInstanceSiegeFortressStoneState) == 0x28);
 // Market, event and log records
 
 // _OpenMarket
-struct InstanceOpenMarketData
+
+class CInstanceOpenMarket : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceOpenMarket)
+    SR_RECORD_PARTS(CInstanceOpenMarket)
+
+public:
     int              JID;                   // +18
     int              PersnalID;             // +1C
     std::string      CharName16;            // +20
@@ -1926,11 +2056,6 @@ struct InstanceOpenMarketData
     __int64          SellFee;               // +90
     int              UseCash;               // +98
     __int64          Serial64;              // +A0
-};
-
-class CInstanceOpenMarket : public CDBRecordT<CInstanceOpenMarket, CDBRecord, InstanceOpenMarketData>
-{
-    SR_RECORD_MEMBERS(CInstanceOpenMarket)
 
 public:
     virtual void InitData();                                                // 5
@@ -1955,8 +2080,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceOpenMarket, Serial64) == 0xA0);
 C_ASSERT(sizeof(CInstanceOpenMarket) == 0xA8);
 
 // _FleaMarketNetwork
-struct InstanceFleaMarketNetworkData
+
+class CInstanceFleaMarketNetwork : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceFleaMarketNetwork)
+    SR_RECORD_PARTS(CInstanceFleaMarketNetwork)
+
+public:
     BYTE             AbleOpen;              // +18
     int              CharID;                // +1C
     BYTE             Slot;                  // +20
@@ -1965,11 +2095,6 @@ struct InstanceFleaMarketNetworkData
     int              ItemCount;             // +2C
     BYTE             MakeZone;              // +30
     __int64          Cash;                  // +38
-};
-
-class CInstanceFleaMarketNetwork : public CDBRecordT<CInstanceFleaMarketNetwork, CDBRecord, InstanceFleaMarketNetworkData>
-{
-    SR_RECORD_MEMBERS(CInstanceFleaMarketNetwork)
 
 public:
     virtual void InitData();                                                // 5
@@ -1986,19 +2111,19 @@ C_ASSERT(FIELD_OFFSET(CInstanceFleaMarketNetwork, Cash) == 0x38);
 C_ASSERT(sizeof(CInstanceFleaMarketNetwork) == 0x40);
 
 // _ShopItemStockQuantity
-struct InstanceShopItemStockQuantityData
+
+class CInstanceShopItemStockQuantity : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceShopItemStockQuantity)
+    SR_RECORD_PARTS(CInstanceShopItemStockQuantity)
+
+public:
     BYTE             Service;               // +18
     int              Country;               // +1C
     std::string      RefShopGroupCodeName;  // +20
     std::string      RefPackageItemCodeName;// +3C
     short            ConstStockQuantity;    // +58
     short            StockQuantity;         // +5A
-};
-
-class CInstanceShopItemStockQuantity : public CDBRecordT<CInstanceShopItemStockQuantity, CDBRecord, InstanceShopItemStockQuantityData>
-{
-    SR_RECORD_MEMBERS(CInstanceShopItemStockQuantity)
 
 public:
     virtual void InitData();                                                // 5
@@ -2013,17 +2138,17 @@ C_ASSERT(FIELD_OFFSET(CInstanceShopItemStockQuantity, StockQuantity) == 0x5A);
 C_ASSERT(sizeof(CInstanceShopItemStockQuantity) == 0x60);
 
 // _ServerEvent
-struct InstanceServerEventData
+
+class CInstanceServerEvent : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceServerEvent)
+    SR_RECORD_PARTS(CInstanceServerEvent)
+
+public:
     int              ID;                    // +18
     int              CompletionValue;       // +1C
     int              AchievementCondition;  // +20
     int              ProgressCount;         // +24
-};
-
-class CInstanceServerEvent : public CDBRecordT<CInstanceServerEvent, CDBRecord, InstanceServerEventData>
-{
-    SR_RECORD_MEMBERS(CInstanceServerEvent)
 
 public:
     virtual void InitData();                                                // 5
@@ -2036,16 +2161,16 @@ C_ASSERT(FIELD_OFFSET(CInstanceServerEvent, ProgressCount) == 0x24);
 C_ASSERT(sizeof(CInstanceServerEvent) == 0x28);
 
 // _ServerEventReward
-struct InstanceServerEventRewardData
+
+class CInstanceServerEventReward : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceServerEventReward)
+    SR_RECORD_PARTS(CInstanceServerEventReward)
+
+public:
     int              ServerEventID;         // +18
     int              RewardID;              // +1C
     int              RemainRewardTime;      // +20
-};
-
-class CInstanceServerEventReward : public CDBRecordT<CInstanceServerEventReward, CDBRecord, InstanceServerEventRewardData>
-{
-    SR_RECORD_MEMBERS(CInstanceServerEventReward)
 
 public:
     virtual void InitData();                                                // 5
@@ -2059,8 +2184,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceServerEventReward, RemainRewardTime) == 0x20);
 C_ASSERT(sizeof(CInstanceServerEventReward) == 0x28);
 
 // _LOGEVENTCHAR
-struct InstanceLogCharData
+
+class CInstanceLogChar : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceLogChar)
+    SR_RECORD_PARTS(CInstanceLogChar)
+
+public:
     TIMESTAMP_STRUCT EventTime;             // +18
     int              EventID;               // +28
     int              Data1;                 // +2C
@@ -2068,8 +2198,6 @@ struct InstanceLogCharData
     std::string      EventPos;              // +34
     std::string      strDesc;               // +50
 };
-
-SR_RECORD(CInstanceLogChar, CDBRecord, InstanceLogCharData)
 
 C_ASSERT(FIELD_OFFSET(CInstanceLogChar, EventTime) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceLogChar, EventID) == 0x28);
@@ -2080,8 +2208,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceLogChar, strDesc) == 0x50);
 C_ASSERT(sizeof(CInstanceLogChar) == 0x70);
 
 // _LOGEVENTITEM
-struct InstanceLogItemData
+
+class CInstanceLogItem : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceLogItem)
+    SR_RECORD_PARTS(CInstanceLogItem)
+
+public:
     TIMESTAMP_STRUCT EventTime;             // +18
     int              ItemRefID;             // +28
     int              dwData;                // +2C
@@ -2094,8 +2227,6 @@ struct InstanceLogItemData
     __int64          Serial64;              // +70
     __int64          Gold;                  // +78
 };
-
-SR_RECORD(CInstanceLogItem, CDBRecord, InstanceLogItemData)
 
 C_ASSERT(FIELD_OFFSET(CInstanceLogItem, EventTime) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceLogItem, ItemRefID) == 0x28);
@@ -2111,8 +2242,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceLogItem, Gold) == 0x78);
 C_ASSERT(sizeof(CInstanceLogItem) == 0x80);
 
 // _LOGEVENTSIEGEFORTRESS
-struct InstanceLogSiegeFortressData
+
+class CInstanceLogSiegeFortress : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceLogSiegeFortress)
+    SR_RECORD_PARTS(CInstanceLogSiegeFortress)
+
+public:
     int              FortressID;            // +18
     TIMESTAMP_STRUCT EventTime;             // +1C
     int              EventID;               // +2C
@@ -2121,8 +2257,6 @@ struct InstanceLogSiegeFortressData
     int              Data2;                 // +38
     std::string      strDesc;               // +3C
 };
-
-SR_RECORD(CInstanceLogSiegeFortress, CDBRecord, InstanceLogSiegeFortressData)
 
 C_ASSERT(FIELD_OFFSET(CInstanceLogSiegeFortress, FortressID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceLogSiegeFortress, EventTime) == 0x1C);
@@ -2134,16 +2268,19 @@ C_ASSERT(FIELD_OFFSET(CInstanceLogSiegeFortress, strDesc) == 0x3C);
 C_ASSERT(sizeof(CInstanceLogSiegeFortress) == 0x58);
 
 // _LOGSERVEREVENT
-struct InstanceLogServerEventData
+
+class CInstanceLogServerEvent : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceLogServerEvent)
+    SR_RECORD_PARTS(CInstanceLogServerEvent)
+
+public:
     int              ID;                    // +18
     TIMESTAMP_STRUCT EventTime;             // +1C
     int              ServerEventID;         // +2C
     int              LogType;               // +30
     std::string      strDesc;               // +34
 };
-
-SR_RECORD(CInstanceLogServerEvent, CDBRecord, InstanceLogServerEventData)
 
 C_ASSERT(FIELD_OFFSET(CInstanceLogServerEvent, ID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceLogServerEvent, EventTime) == 0x1C);
@@ -2153,8 +2290,13 @@ C_ASSERT(FIELD_OFFSET(CInstanceLogServerEvent, strDesc) == 0x34);
 C_ASSERT(sizeof(CInstanceLogServerEvent) == 0x50);
 
 // _LogSchedule
-struct InstanceLogScheduleData
+
+class CInstanceLogSchedule : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CInstanceLogSchedule)
+    SR_RECORD_PARTS(CInstanceLogSchedule)
+
+public:
     int              ID;                    // +18
     std::string      ServerType;            // +1C
     int              ServerBodyID;          // +38
@@ -2163,8 +2305,6 @@ struct InstanceLogScheduleData
     std::string      Type;                  // +5C
     TIMESTAMP_STRUCT OccureTime;            // +78
 };
-
-SR_RECORD(CInstanceLogSchedule, CDBRecord, InstanceLogScheduleData)
 
 C_ASSERT(FIELD_OFFSET(CInstanceLogSchedule, ID) == 0x18);
 C_ASSERT(FIELD_OFFSET(CInstanceLogSchedule, ServerType) == 0x1C);

@@ -1272,7 +1272,7 @@ int CRefInstanceGenerator::BuildRefCharGenData(RefTableEntry* pTable, unsigned i
 
 int RefRec_Read(const CRefSkillMastery& rec, RefSkillMasteryData& r)
 {
-    r = rec;
+    r = rec.Columns();
     return r.ID;
 }
 

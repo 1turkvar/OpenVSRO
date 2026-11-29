@@ -8,12 +8,12 @@
 // Reference record classes of SR_ShardManager (ServerCommon; CShardDB::RegisterRefTables opens one
 // CDBTable per class, CTableKeeper::RegisterTable_<T> gives it a CCustomAllocator<T, ...>).
 //
-// Every class is a CDBRecordT (RecordT.h): runtime class with factory, slots 2 / 3 and the table
+// Every class has the parts of SR_RECORD_PARTS (RecordT.h): runtime class with factory, slots 2 / 3 and the table
 // description; slots 4..8 are the August 2011 defaults of CDBRecord / CDBRecStream. The table
 // descriptions have flags DBTABLE_04 and only the two empty field groups 0 and 1 (so
 // CDBTable::DescribeColumns takes every column of the table into group 1 with offsets of its
 // own). The comments in the .cpp list the original constructor, destructor, slot 2 / 3 and table
-// description addresses of each class (now its CDBRecordT instance).
+// description addresses of each class.
 //
 // Two kinds of record:
 // - CDBRecord records (m_nDataOffset 24): the columns land in the members after the CDBRecord
@@ -528,7 +528,22 @@ struct RefRegionData
     DWORD            m_adw30[2];                 // +30  not initialised
 };
 
-SR_RECORD(CRefRegion, CDBRecStream, RefRegionData)
+class CRefRegion : public CDBRecStream
+{
+    SR_RECORD_MEMBERS(CRefRegion)
+    SR_RECORD_PARTS(CRefRegion)
+
+public:
+    DWORD            m_adw30[2];                 // +30  not initialised
+
+    // The columns as their struct (the same members in the same order).
+    const RefRegionData& Columns() const
+    {
+        return *reinterpret_cast<const RefRegionData*>(&m_adw30);
+    }
+};
+
+C_ASSERT(sizeof(CRefRegion) - FIELD_OFFSET(CRefRegion, m_adw30) - sizeof(RefRegionData) < 8);
 
 C_ASSERT(sizeof(CRefRegion) == 0x38);
 
@@ -546,7 +561,30 @@ struct RefLevelData
     int              JobExp_Hunter;              // +40
 };
 
-SR_RECORD(CRefLevel, CDBRecord, RefLevelData)
+class CRefLevel : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefLevel)
+    SR_RECORD_PARTS(CRefLevel)
+
+public:
+    BYTE             Lvl;                        // +18
+    __int64          Exp_C;                      // +20
+    int              Exp_M;                      // +28
+    int              Cost_M;                     // +2C
+    int              Cost_ST;                    // +30
+    int              GUST_Mob_Exp;               // +34
+    int              JobExp_Trader;              // +38
+    int              JobExp_Robber;              // +3C
+    int              JobExp_Hunter;              // +40
+
+    // The columns as their struct (the same members in the same order).
+    const RefLevelData& Columns() const
+    {
+        return *reinterpret_cast<const RefLevelData*>(&Lvl);
+    }
+};
+
+C_ASSERT(sizeof(CRefLevel) - FIELD_OFFSET(CRefLevel, Lvl) - sizeof(RefLevelData) < 8);
 
 C_ASSERT(sizeof(CRefLevel) == 0x48);
 C_ASSERT(FIELD_OFFSET(CRefLevel, Lvl) == 24);
@@ -571,7 +609,36 @@ struct RefClimateData
     BYTE             ProbRain;                   // +2D
 };
 
-SR_RECORD(CRefClimate, CDBRecord, RefClimateData)
+class CRefClimate : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefClimate)
+    SR_RECORD_PARTS(CRefClimate)
+
+public:
+    CRefClimate();
+
+    int              ID;                         // +18
+    BYTE             InitialWeather;             // +1C
+    BYTE             InitialAmount;              // +1D
+    BYTE             ChangeWeather;              // +1E
+    BYTE             Division;                   // +1F
+    int              Duration;                   // +20
+    int              DurationVariance;           // +24
+    BYTE             Snowfall;                   // +28
+    BYTE             SnowfallVariance;           // +29
+    BYTE             ProbSnow;                   // +2A
+    BYTE             Rainfall;                   // +2B
+    BYTE             RainfallVariance;           // +2C
+    BYTE             ProbRain;                   // +2D
+
+    // The columns as their struct (the same members in the same order).
+    const RefClimateData& Columns() const
+    {
+        return *reinterpret_cast<const RefClimateData*>(&ID);
+    }
+};
+
+C_ASSERT(sizeof(CRefClimate) - FIELD_OFFSET(CRefClimate, ID) - sizeof(RefClimateData) < 8);
 
 C_ASSERT(sizeof(CRefClimate) == 0x30);
 C_ASSERT(FIELD_OFFSET(CRefClimate, ID) == 24);
@@ -583,48 +650,67 @@ struct RefRegionBindAssocServerData
     int              AssocServer;                // +34
 };
 
-SR_RECORD(CRefRegionBindAssocServer, CDBRecord, RefRegionBindAssocServerData)
+class CRefRegionBindAssocServer : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefRegionBindAssocServer)
+    SR_RECORD_PARTS(CRefRegionBindAssocServer)
+
+public:
+    std::string      AreaName;                   // +18
+    int              AssocServer;                // +34
+
+    // The columns as their struct (the same members in the same order).
+    const RefRegionBindAssocServerData& Columns() const
+    {
+        return *reinterpret_cast<const RefRegionBindAssocServerData*>(&AreaName);
+    }
+};
+
+C_ASSERT(sizeof(CRefRegionBindAssocServer) - FIELD_OFFSET(CRefRegionBindAssocServer, AreaName) - sizeof(RefRegionBindAssocServerData) < 8);
 
 C_ASSERT(sizeof(CRefRegionBindAssocServer) == 0x38);
 C_ASSERT(FIELD_OFFSET(CRefRegionBindAssocServer, AreaName) == 24);
 
 // _REFCHARGEN
-SR_RECORD(CRefCharGenData, CDBRecStream, void)
+SR_RECORD(CRefCharGenData, CDBRecStream)
 
 C_ASSERT(sizeof(CRefCharGenData) == 0x30);
 
 // _REFOBJCOMMON
-SR_RECORD(CRefObjCommon, CDBRecStream, void)
+SR_RECORD(CRefObjCommon, CDBRecStream)
 
 C_ASSERT(sizeof(CRefObjCommon) == 0x30);
 
 // _REFOBJITEM
-SR_RECORD(CRefObjItem, CRefObjDerived, void)
+SR_RECORD(CRefObjItem, CRefObjDerived)
 
 C_ASSERT(sizeof(CRefObjItem) == 0x30);
 
 // _REFOBJCHAR
-SR_RECORD(CRefObjChar, CRefObjDerived, void)
+SR_RECORD(CRefObjChar, CRefObjDerived)
 
 C_ASSERT(sizeof(CRefObjChar) == 0x30);
 
 // _REFOBJSTRUCT
-SR_RECORD(CRefObjStruct, CRefObjDerived, void)
+SR_RECORD(CRefObjStruct, CRefObjDerived)
 
 C_ASSERT(sizeof(CRefObjStruct) == 0x30);
 
 // _REFOBJCHAREXTRASKILL
-SR_RECORD(CRefObjCharExtraSkill, CDBRecStream, void)
+SR_RECORD(CRefObjCharExtraSkill, CDBRecStream)
 
 C_ASSERT(sizeof(CRefObjCharExtraSkill) == 0x30);
 
 // _REFSKILL
-struct RefSkillData
+
+class CRefSkill : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CRefSkill)
+    SR_RECORD_PARTS(CRefSkill)
+
+public:
     RefSkillRow      m_Data;                     // +18  the row (GetData)
 };
-
-SR_RECORD(CRefSkill, CDBRecord, RefSkillData)
 
 C_ASSERT(sizeof(CRefSkill) == 0x248);
 C_ASSERT(FIELD_OFFSET(CRefSkill, m_Data) == 24);
@@ -637,7 +723,24 @@ struct RefSkillMasteryData
     BYTE             Weapon;                     // +38
 };
 
-SR_RECORD(CRefSkillMastery, CDBRecord, RefSkillMasteryData)
+class CRefSkillMastery : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefSkillMastery)
+    SR_RECORD_PARTS(CRefSkillMastery)
+
+public:
+    int              ID;                         // +18
+    std::string      Code;                       // +1C
+    BYTE             Weapon;                     // +38
+
+    // The columns as their struct (the same members in the same order).
+    const RefSkillMasteryData& Columns() const
+    {
+        return *reinterpret_cast<const RefSkillMasteryData*>(&ID);
+    }
+};
+
+C_ASSERT(sizeof(CRefSkillMastery) - FIELD_OFFSET(CRefSkillMastery, ID) - sizeof(RefSkillMasteryData) < 8);
 
 C_ASSERT(sizeof(CRefSkillMastery) == 0x40);
 C_ASSERT(FIELD_OFFSET(CRefSkillMastery, ID) == 24);
@@ -648,79 +751,100 @@ struct RefMagicOptData
     RefMagicOpt      m_Data;                     // +18  the row (GetData)
 };
 
-SR_RECORD(CRefMagicOpt, CDBRecord, RefMagicOptData)
+class CRefMagicOpt : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefMagicOpt)
+    SR_RECORD_PARTS(CRefMagicOpt)
+
+public:
+    RefMagicOpt      m_Data;                     // +18  the row (GetData)
+
+    // The columns as their struct (the same members in the same order).
+    const RefMagicOptData& Columns() const
+    {
+        return *reinterpret_cast<const RefMagicOptData*>(&m_Data);
+    }
+};
+
+C_ASSERT(sizeof(CRefMagicOpt) - FIELD_OFFSET(CRefMagicOpt, m_Data) - sizeof(RefMagicOptData) < 8);
 
 C_ASSERT(sizeof(CRefMagicOpt) == 0x200);
 C_ASSERT(FIELD_OFFSET(CRefMagicOpt, m_Data) == 24);
 
 // _REFMAGICOPTASSIGN
-struct RefMagicOptAssignData
+
+class CRefMagicOptAssign : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CRefMagicOptAssign)
+    SR_RECORD_PARTS(CRefMagicOptAssign)
+
+public:
     RefMagicOptAssign m_Data;                     // +18  the row (GetData)
 };
-
-SR_RECORD(CRefMagicOptAssign, CDBRecord, RefMagicOptAssignData)
 
 C_ASSERT(sizeof(CRefMagicOptAssign) == 0x2E0);
 C_ASSERT(FIELD_OFFSET(CRefMagicOptAssign, m_Data) == 24);
 
 // _REFMAGICOPTGROUP
-SR_RECORD(CRefMagicOptGroup, CDBRecStream, void)
+SR_RECORD(CRefMagicOptGroup, CDBRecStream)
 
 C_ASSERT(sizeof(CRefMagicOptGroup) == 0x30);
 
 // _REFSETITEMGROUP
-SR_RECORD(CRefSetItemGroup, CDBRecStream, void)
+SR_RECORD(CRefSetItemGroup, CDBRecStream)
 
 C_ASSERT(sizeof(CRefSetItemGroup) == 0x30);
 
 // _REFABILITYBYITEMOPTLEVEL
-struct RefAbilityByItemOptLevelData
+
+class CRefAbilityByItemOptLevel : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefAbilityByItemOptLevel)
+    SR_RECORD_PARTS(CRefAbilityByItemOptLevel)
+
+public:
     DWORD            m_adw30[2];                 // +30  not initialised
 };
-
-SR_RECORD(CRefAbilityByItemOptLevel, CDBRecStream, RefAbilityByItemOptLevelData)
 
 C_ASSERT(sizeof(CRefAbilityByItemOptLevel) == 0x38);
 
 // _REFMAGICOPTBYITEMOPTLEVEL
-SR_RECORD(CRefMagicOptByItemOptLevel, CDBRecStream, void)
+SR_RECORD(CRefMagicOptByItemOptLevel, CDBRecStream)
 
 C_ASSERT(sizeof(CRefMagicOptByItemOptLevel) == 0x30);
 
 // _REFSKILLBYITEMOPTLEVEL
-SR_RECORD(CRefSkillByItemOptLevel, CDBRecStream, void)
+SR_RECORD(CRefSkillByItemOptLevel, CDBRecStream)
 
 C_ASSERT(sizeof(CRefSkillByItemOptLevel) == 0x30);
 
 // _REFALCHEMYMERIT
-SR_RECORD(CRefAlchemyMerit, CDBRecStream, void)
+SR_RECORD(CRefAlchemyMerit, CDBRecStream)
 
 C_ASSERT(sizeof(CRefAlchemyMerit) == 0x30);
 
 // _REFHWANLEVEL
-SR_RECORD(CRefHWANLevel, CDBRecStream, void)
+SR_RECORD(CRefHWANLevel, CDBRecStream)
 
 C_ASSERT(sizeof(CRefHWANLevel) == 0x30);
 
 // TAB_REFAISKILL
-SR_RECORD(CRefAISkill, CDBRecStream, void)
+SR_RECORD(CRefAISkill, CDBRecStream)
 
 C_ASSERT(sizeof(CRefAISkill) == 0x30);
 
 // TAB_REFHIVE
-SR_RECORD(CRefHive, CDBRecStream, void)
+SR_RECORD(CRefHive, CDBRecStream)
 
 C_ASSERT(sizeof(CRefHive) == 0x30);
 
 // TAB_REFTACTICS
-SR_RECORD(CRefTactics, CDBRecStream, void)
+SR_RECORD(CRefTactics, CDBRecStream)
 
 C_ASSERT(sizeof(CRefTactics) == 0x30);
 
 // TAB_REFNEST
-SR_RECORD(CRefNest, CDBRecStream, void)
+SR_RECORD(CRefNest, CDBRecStream)
 
 C_ASSERT(sizeof(CRefNest) == 0x30);
 
@@ -728,90 +852,99 @@ C_ASSERT(sizeof(CRefNest) == 0x30);
 // World, teleport, quest and event records
 
 // _REFTELEPORT
-SR_RECORD(CRefTeleport, CDBRecStream, void)
+SR_RECORD(CRefTeleport, CDBRecStream)
 
 C_ASSERT(sizeof(CRefTeleport) == 0x30);
 
 // _REFTELELINK
-SR_RECORD(CRefTeleLink, CDBRecStream, void)
+SR_RECORD(CRefTeleLink, CDBRecStream)
 
 C_ASSERT(sizeof(CRefTeleLink) == 0x30);
 
 // _REFOPTIONALTELEPORT
-struct RefOptionalTeleportData
+
+class CRefOptionalTeleport : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefOptionalTeleport)
+    SR_RECORD_PARTS(CRefOptionalTeleport)
+
+public:
     RefOptionalTeleport m_Row;                      // +30  parsed row
 };
-
-SR_RECORD(CRefOptionalTeleport, CDBRecStream, RefOptionalTeleportData)
 
 C_ASSERT(sizeof(CRefOptionalTeleport) == 0x70);
 C_ASSERT(FIELD_OFFSET(CRefOptionalTeleport, m_Row) == 48);
 
 // _REFEVENTZONE
-SR_RECORD(CRefEventZone, CDBRecStream, void)
+SR_RECORD(CRefEventZone, CDBRecStream)
 
 C_ASSERT(sizeof(CRefEventZone) == 0x30);
 
 // _REFEVENT
-SR_RECORD(CRefEvent, CDBRecStream, void)
+SR_RECORD(CRefEvent, CDBRecStream)
 
 C_ASSERT(sizeof(CRefEvent) == 0x30);
 
 // _REFCHARDEFAULT_QUEST
-SR_RECORD(CRefDefaultQuest, CDBRecStream, void)
+SR_RECORD(CRefDefaultQuest, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDefaultQuest) == 0x30);
 
 // _REFQUEST
-struct RefQuestData
+
+class CRefQuest : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CRefQuest)
+    SR_RECORD_PARTS(CRefQuest)
+
+public:
     RefQuest         m_Data;                     // +18  the row (GetData)
 };
-
-SR_RECORD(CRefQuest, CDBRecord, RefQuestData)
 
 C_ASSERT(sizeof(CRefQuest) == 0x108);
 C_ASSERT(FIELD_OFFSET(CRefQuest, m_Data) == 24);
 
 // _RefQuestReward
-SR_RECORD(CRefQuestReward, CDBRecStream, void)
+SR_RECORD(CRefQuestReward, CDBRecStream)
 
 C_ASSERT(sizeof(CRefQuestReward) == 0x30);
 
 // _RefQuestRewardItems
-SR_RECORD(CRefQuestRewardItems, CDBRecStream, void)
+SR_RECORD(CRefQuestRewardItems, CDBRecStream)
 
 C_ASSERT(sizeof(CRefQuestRewardItems) == 0x30);
 
 // _RefEventReward
-SR_RECORD(CRefEventReward, CDBRecStream, void)
+SR_RECORD(CRefEventReward, CDBRecStream)
 
 C_ASSERT(sizeof(CRefEventReward) == 0x30);
 
 // _RefEventRewardItems
-SR_RECORD(CRefEventRewardItems, CDBRecStream, void)
+SR_RECORD(CRefEventRewardItems, CDBRecStream)
 
 C_ASSERT(sizeof(CRefEventRewardItems) == 0x30);
 
 // _REFGAME_WORLD
-struct RefGameWorldData
+
+class CRefGameWorld : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CRefGameWorld)
+    SR_RECORD_PARTS(CRefGameWorld)
+
+public:
     RefGameWorld     m_Data;                     // +18  the row (GetData)
 };
-
-SR_RECORD(CRefGameWorld, CDBRecord, RefGameWorldData)
 
 C_ASSERT(sizeof(CRefGameWorld) == 0x68);
 C_ASSERT(FIELD_OFFSET(CRefGameWorld, m_Data) == 24);
 
 // _REFGAMEWORLDNPC
-SR_RECORD(CRefGameWorldNPC, CDBRecStream, void)
+SR_RECORD(CRefGameWorldNPC, CDBRecStream)
 
 C_ASSERT(sizeof(CRefGameWorldNPC) == 0x30);
 
 // _REFGAME_WORLD_CONFIG
-SR_RECORD(CRefGameWorldConfig, CDBRecStream, void)
+SR_RECORD(CRefGameWorldConfig, CDBRecStream)
 
 C_ASSERT(sizeof(CRefGameWorldConfig) == 0x30);
 
@@ -822,7 +955,23 @@ struct RefInstanceWorldRegionData
     short            RegionID;                   // +1C
 };
 
-SR_RECORD(CRefInstanceWorldRegion, CDBRecord, RefInstanceWorldRegionData)
+class CRefInstanceWorldRegion : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefInstanceWorldRegion)
+    SR_RECORD_PARTS(CRefInstanceWorldRegion)
+
+public:
+    int              WorldID;                    // +18
+    short            RegionID;                   // +1C
+
+    // The columns as their struct (the same members in the same order).
+    const RefInstanceWorldRegionData& Columns() const
+    {
+        return *reinterpret_cast<const RefInstanceWorldRegionData*>(&WorldID);
+    }
+};
+
+C_ASSERT(sizeof(CRefInstanceWorldRegion) - FIELD_OFFSET(CRefInstanceWorldRegion, WorldID) - sizeof(RefInstanceWorldRegionData) < 8);
 
 C_ASSERT(sizeof(CRefInstanceWorldRegion) == 0x20);
 C_ASSERT(FIELD_OFFSET(CRefInstanceWorldRegion, WorldID) == 24);
@@ -838,111 +987,140 @@ struct RefInstanceWorldStartPosData
     int              Param;                      // +2C
 };
 
-SR_RECORD(CRefInstanceWorldStartPos, CDBRecord, RefInstanceWorldStartPosData)
+class CRefInstanceWorldStartPos : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefInstanceWorldStartPos)
+    SR_RECORD_PARTS(CRefInstanceWorldStartPos)
+
+public:
+    int              WorldID;                    // +18
+    short            RegionID;                   // +1C
+    int              PosX;                       // +20
+    int              PosY;                       // +24
+    int              PosZ;                       // +28
+    int              Param;                      // +2C
+
+    // The columns as their struct (the same members in the same order).
+    const RefInstanceWorldStartPosData& Columns() const
+    {
+        return *reinterpret_cast<const RefInstanceWorldStartPosData*>(&WorldID);
+    }
+};
+
+C_ASSERT(sizeof(CRefInstanceWorldStartPos) - FIELD_OFFSET(CRefInstanceWorldStartPos, WorldID) - sizeof(RefInstanceWorldStartPosData) < 8);
 
 C_ASSERT(sizeof(CRefInstanceWorldStartPos) == 0x30);
 C_ASSERT(FIELD_OFFSET(CRefInstanceWorldStartPos, WorldID) == 24);
 
 // _REFSHARDCONTENTCONFIG
-struct RefShardContentConfigData
+
+class CRefShardContentConfig : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefShardContentConfig)
+    SR_RECORD_PARTS(CRefShardContentConfig)
+
+public:
     RefShardContentConfig m_Row;                      // +30  parsed row
 };
-
-SR_RECORD(CRefShardContentConfig, CDBRecStream, RefShardContentConfigData)
 
 C_ASSERT(sizeof(CRefShardContentConfig) == 0xA8);
 C_ASSERT(FIELD_OFFSET(CRefShardContentConfig, m_Row) == 48);
 
 // _RefUIString_Mt
-struct RefUIStringData
+
+class CRefUIString : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefUIString)
+    SR_RECORD_PARTS(CRefUIString)
+
+public:
     RefUIString      m_Row;                      // +30  parsed row
 };
-
-SR_RECORD(CRefUIString, CDBRecStream, RefUIStringData)
 
 C_ASSERT(sizeof(CRefUIString) == 0xA8);
 C_ASSERT(FIELD_OFFSET(CRefUIString, m_Row) == 48);
 
 // _RefServerEvent
-SR_RECORD(CRefServerEvent, CDBRecStream, void)
+SR_RECORD(CRefServerEvent, CDBRecStream)
 
 C_ASSERT(sizeof(CRefServerEvent) == 0x30);
 
 // _RefServerEventReward
-SR_RECORD(CRefServerEventReward, CDBRecStream, void)
+SR_RECORD(CRefServerEventReward, CDBRecStream)
 
 C_ASSERT(sizeof(CRefServerEventReward) == 0x30);
 
 // _RefServerEventReward_ExpUPForPlayers
-SR_RECORD(CRefServerEventReward_ExpUPForPlayers, CDBRecStream, void)
+SR_RECORD(CRefServerEventReward_ExpUPForPlayers, CDBRecStream)
 
 C_ASSERT(sizeof(CRefServerEventReward_ExpUPForPlayers) == 0x30);
 
 // _RefServerEventReward_SpawnMonster
-SR_RECORD(CRefServerEventReward_SpawnMonster, CDBRecStream, void)
+SR_RECORD(CRefServerEventReward_SpawnMonster, CDBRecStream)
 
 C_ASSERT(sizeof(CRefServerEventReward_SpawnMonster) == 0x30);
 
 // _RefRentItem
-SR_RECORD(CRefRentItem, CDBRecStream, void)
+SR_RECORD(CRefRentItem, CDBRecStream)
 
 C_ASSERT(sizeof(CRefRentItem) == 0x30);
 
 // _RefCollectionBook_Theme
-SR_RECORD(CRefCollectionBook_Theme, CDBRecStream, void)
+SR_RECORD(CRefCollectionBook_Theme, CDBRecStream)
 
 C_ASSERT(sizeof(CRefCollectionBook_Theme) == 0x30);
 
 // _RefCollectionBook_Item
-SR_RECORD(CRefCollectionBook_Item, CDBRecStream, void)
+SR_RECORD(CRefCollectionBook_Item, CDBRecStream)
 
 C_ASSERT(sizeof(CRefCollectionBook_Item) == 0x30);
 
 // TAB_REFRANKING_TRADERACTIVITY
-SR_RECORD(CRefRankingTraderActivity, CDBRecStream, void)
+SR_RECORD(CRefRankingTraderActivity, CDBRecStream)
 
 C_ASSERT(sizeof(CRefRankingTraderActivity) == 0x30);
 
 // TAB_REFRANKING_ROBBERACTIVITY
-SR_RECORD(CRefRankingRobberActivity, CDBRecStream, void)
+SR_RECORD(CRefRankingRobberActivity, CDBRecStream)
 
 C_ASSERT(sizeof(CRefRankingRobberActivity) == 0x30);
 
 // TAB_REFRANKING_HUNTERACTIVITY
-SR_RECORD(CRefRankingHunterActivity, CDBRecStream, void)
+SR_RECORD(CRefRankingHunterActivity, CDBRecStream)
 
 C_ASSERT(sizeof(CRefRankingHunterActivity) == 0x30);
 
 // TAB_REFRANKING_TRADERCONTRIBUTION
-SR_RECORD(CRefRankingTraderContribution, CDBRecStream, void)
+SR_RECORD(CRefRankingTraderContribution, CDBRecStream)
 
 C_ASSERT(sizeof(CRefRankingTraderContribution) == 0x30);
 
 // TAB_REFRANKING_ROBBERCONTRIBUTION
-SR_RECORD(CRefRankingRobberContribution, CDBRecStream, void)
+SR_RECORD(CRefRankingRobberContribution, CDBRecStream)
 
 C_ASSERT(sizeof(CRefRankingRobberContribution) == 0x30);
 
 // TAB_REFRANKING_HUNTERCONTRIBUTION
-SR_RECORD(CRefRankingHunterContribution, CDBRecStream, void)
+SR_RECORD(CRefRankingHunterContribution, CDBRecStream)
 
 C_ASSERT(sizeof(CRefRankingHunterContribution) == 0x30);
 
 // _REFGACHACODE
-struct RefGachaCodeData
+
+class CRefGachaCode : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CRefGachaCode)
+    SR_RECORD_PARTS(CRefGachaCode)
+
+public:
     RefGachaCode     m_Data;                     // +18  the row (GetData)
 };
-
-SR_RECORD(CRefGachaCode, CDBRecord, RefGachaCodeData)
 
 C_ASSERT(sizeof(CRefGachaCode) == 0x38);
 C_ASSERT(FIELD_OFFSET(CRefGachaCode, m_Data) == 24);
 
 // _REFGACHAITEMSET
-SR_RECORD(CRefGachaItemSet, CDBRecStream, void)
+SR_RECORD(CRefGachaItemSet, CDBRecStream)
 
 C_ASSERT(sizeof(CRefGachaItemSet) == 0x30);
 
@@ -957,7 +1135,27 @@ struct RefGachaNpcMapData
     int              WasteGachaID;               // +24
 };
 
-SR_RECORD(CRefGachaNpcMap, CDBRecord, RefGachaNpcMapData)
+class CRefGachaNpcMap : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefGachaNpcMap)
+    SR_RECORD_PARTS(CRefGachaNpcMap)
+
+public:
+    CRefGachaNpcMap();
+
+    BYTE             Service;                    // +18
+    int              NPC_ID;                     // +1C
+    int              SelectionGachaID;           // +20
+    int              WasteGachaID;               // +24
+
+    // The columns as their struct (the same members in the same order).
+    const RefGachaNpcMapData& Columns() const
+    {
+        return *reinterpret_cast<const RefGachaNpcMapData*>(&Service);
+    }
+};
+
+C_ASSERT(sizeof(CRefGachaNpcMap) - FIELD_OFFSET(CRefGachaNpcMap, Service) - sizeof(RefGachaNpcMapData) < 8);
 
 C_ASSERT(sizeof(CRefGachaNpcMap) == 0x28);
 C_ASSERT(FIELD_OFFSET(CRefGachaNpcMap, Service) == 24);
@@ -966,102 +1164,102 @@ C_ASSERT(FIELD_OFFSET(CRefGachaNpcMap, Service) == 24);
 // Shop records
 
 // _REFSHOPOBJECT
-SR_RECORD(CRefShopObject, CDBRecStream, void)
+SR_RECORD(CRefShopObject, CDBRecStream)
 
 C_ASSERT(sizeof(CRefShopObject) == 0x30);
 
 // _REFSHOPTABGROUP
-SR_RECORD(CRefShopTabGroup, CDBRecStream, void)
+SR_RECORD(CRefShopTabGroup, CDBRecStream)
 
 C_ASSERT(sizeof(CRefShopTabGroup) == 0x30);
 
 // _REFSHOPGROUP
-SR_RECORD(CRefShopGroup, CDBRecStream, void)
+SR_RECORD(CRefShopGroup, CDBRecStream)
 
 C_ASSERT(sizeof(CRefShopGroup) == 0x30);
 
 // _REFMAPPINGSHOPGROUP
-SR_RECORD(CRefMappingShopGroup, CDBRecStream, void)
+SR_RECORD(CRefMappingShopGroup, CDBRecStream)
 
 C_ASSERT(sizeof(CRefMappingShopGroup) == 0x30);
 
 // _REFTREATITEMOFSHOP
-SR_RECORD(CRefTreatItemOfShop, CDBRecStream, void)
+SR_RECORD(CRefTreatItemOfShop, CDBRecStream)
 
 C_ASSERT(sizeof(CRefTreatItemOfShop) == 0x30);
 
 // _REFACCESSPERMISSIONOFSHOP
-SR_RECORD(CRefAccessPermissionOfShop, CDBRecStream, void)
+SR_RECORD(CRefAccessPermissionOfShop, CDBRecStream)
 
 C_ASSERT(sizeof(CRefAccessPermissionOfShop) == 0x30);
 
 // _REFREWARDPOLICYTOSELLPACKAGEITEM
-SR_RECORD(CRefRewardPolicyToSellPackageItem, CDBRecStream, void)
+SR_RECORD(CRefRewardPolicyToSellPackageItem, CDBRecStream)
 
 C_ASSERT(sizeof(CRefRewardPolicyToSellPackageItem) == 0x30);
 
 // _REFREWARDPOLICYTOBUYSCRAPITEM
-SR_RECORD(CRefRewardPolicyToBuyScrapItem, CDBRecStream, void)
+SR_RECORD(CRefRewardPolicyToBuyScrapItem, CDBRecStream)
 
 C_ASSERT(sizeof(CRefRewardPolicyToBuyScrapItem) == 0x30);
 
 // _REFCONDITIONTOSELLPACKAGEITEM
-SR_RECORD(CRefConditionToSellPackageItem, CDBRecStream, void)
+SR_RECORD(CRefConditionToSellPackageItem, CDBRecStream)
 
 C_ASSERT(sizeof(CRefConditionToSellPackageItem) == 0x30);
 
 // _REFCONDITIONTOBUYSCRAPITEM
-SR_RECORD(CRefConditionToBuyScrapItem, CDBRecStream, void)
+SR_RECORD(CRefConditionToBuyScrapItem, CDBRecStream)
 
 C_ASSERT(sizeof(CRefConditionToBuyScrapItem) == 0x30);
 
 // _REFREWARDPOLICYTOSELLSCRAPITEM
-SR_RECORD(CRefRewardPolicyToSellScrapItem, CDBRecStream, void)
+SR_RECORD(CRefRewardPolicyToSellScrapItem, CDBRecStream)
 
 C_ASSERT(sizeof(CRefRewardPolicyToSellScrapItem) == 0x30);
 
 // _REFCONDITIONTOSELLSCRAPITEM
-SR_RECORD(CRefConditionToSellScrapItem, CDBRecStream, void)
+SR_RECORD(CRefConditionToSellScrapItem, CDBRecStream)
 
 C_ASSERT(sizeof(CRefConditionToSellScrapItem) == 0x30);
 
 // _REFPRICEPOLICYOFITEM
-SR_RECORD(CRefPricePolicyOfItem, CDBRecStream, void)
+SR_RECORD(CRefPricePolicyOfItem, CDBRecStream)
 
 C_ASSERT(sizeof(CRefPricePolicyOfItem) == 0x30);
 
 // _REFPACKAGEITEM
-SR_RECORD(CRefPackageItem, CDBRecStream, void)
+SR_RECORD(CRefPackageItem, CDBRecStream)
 
 C_ASSERT(sizeof(CRefPackageItem) == 0x30);
 
 // _REFSCRAPOFPACKAGEITEM
-SR_RECORD(CRefScrapOfPackageItem, CDBRecStream, void)
+SR_RECORD(CRefScrapOfPackageItem, CDBRecStream)
 
 C_ASSERT(sizeof(CRefScrapOfPackageItem) == 0x30);
 
 // _REFMAPPINGSHOPWITHTAB
-SR_RECORD(CRefMappingShopWithTab, CDBRecStream, void)
+SR_RECORD(CRefMappingShopWithTab, CDBRecStream)
 
 C_ASSERT(sizeof(CRefMappingShopWithTab) == 0x30);
 
 // _REFSHOPGOODS
-SR_RECORD(CRefShopGoods, CDBRecStream, void)
+SR_RECORD(CRefShopGoods, CDBRecStream)
 
 C_ASSERT(sizeof(CRefShopGoods) == 0x30);
 
 // _REFSHOPTAB
-SR_RECORD(CRefShopTab, CDBRecStream, void)
+SR_RECORD(CRefShopTab, CDBRecStream)
 
 C_ASSERT(sizeof(CRefShopTab) == 0x30);
 
 // _REFSHOP
-SR_RECORD(CRefShop, CDBRecStream, void)
+SR_RECORD(CRefShop, CDBRecStream)
 
 C_ASSERT(sizeof(CRefShop) == 0x30);
 
 // _REFSHOPITEMSTOCKPERIOD
-SR_RECORD(CRefShopItemStockPeriod, CDBRecStream, void)
+SR_RECORD(CRefShopItemStockPeriod, CDBRecStream)
 
 C_ASSERT(sizeof(CRefShopItemStockPeriod) == 0x30);
 
@@ -1069,87 +1267,87 @@ C_ASSERT(sizeof(CRefShopItemStockPeriod) == 0x30);
 // Drop records
 
 // _REFMONSTER_ASSIGNEDITEMDROP
-SR_RECORD(CRefMonster_AssignedItemDrop, CDBRecStream, void)
+SR_RECORD(CRefMonster_AssignedItemDrop, CDBRecStream)
 
 C_ASSERT(sizeof(CRefMonster_AssignedItemDrop) == 0x30);
 
 // _REFCUSTOMIZINGRESERVEDITEMDROPFORMONSTER
-SR_RECORD(CRefCustomizingReservedItemDropForMonster, CDBRecStream, void)
+SR_RECORD(CRefCustomizingReservedItemDropForMonster, CDBRecStream)
 
 C_ASSERT(sizeof(CRefCustomizingReservedItemDropForMonster) == 0x30);
 
 // _REFMONSTER_ASSIGNEDITEMRNDDROP
-SR_RECORD(CRefMonster_AssignedItemRndDrop, CDBRecStream, void)
+SR_RECORD(CRefMonster_AssignedItemRndDrop, CDBRecStream)
 
 C_ASSERT(sizeof(CRefMonster_AssignedItemRndDrop) == 0x30);
 
 // _REFDROPITEMGROUP
-SR_RECORD(CRefDropItemGroup, CDBRecStream, void)
+SR_RECORD(CRefDropItemGroup, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDropItemGroup) == 0x30);
 
 // _REFDROPGOLD
-SR_RECORD(CRefDropGold, CDBRecStream, void)
+SR_RECORD(CRefDropGold, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDropGold) == 0x30);
 
 // _REFDROPOPTLVLSEL
-SR_RECORD(CRefDropOptLevelSel, CDBRecStream, void)
+SR_RECORD(CRefDropOptLevelSel, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDropOptLevelSel) == 0x30);
 
 // _REFDROPCLASSSEL_EQUIP
-SR_RECORD(CRefDropClassSel_Equip, CDBRecStream, void)
+SR_RECORD(CRefDropClassSel_Equip, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDropClassSel_Equip) == 0x30);
 
 // _REFDROPCLASSSEL_RAREEQUIP
-SR_RECORD(CRefDropClassSel_RareEquip, CDBRecStream, void)
+SR_RECORD(CRefDropClassSel_RareEquip, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDropClassSel_RareEquip) == 0x30);
 
 // _REFDROPCLASSSEL_RECOVER
-SR_RECORD(CRefDropClassSel_Recover, CDBRecStream, void)
+SR_RECORD(CRefDropClassSel_Recover, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDropClassSel_Recover) == 0x30);
 
 // _REFDROPCLASSSEL_CURE
-SR_RECORD(CRefDropClassSel_Cure, CDBRecStream, void)
+SR_RECORD(CRefDropClassSel_Cure, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDropClassSel_Cure) == 0x30);
 
 // _REFDROPCLASSSEL_AMMO
-SR_RECORD(CRefDropClassSel_Ammo, CDBRecStream, void)
+SR_RECORD(CRefDropClassSel_Ammo, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDropClassSel_Ammo) == 0x30);
 
 // _REFDROPCLASSSEL_SCROLL
-SR_RECORD(CRefDropClassSel_Scroll, CDBRecStream, void)
+SR_RECORD(CRefDropClassSel_Scroll, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDropClassSel_Scroll) == 0x30);
 
 // _REFDROPCLASSSEL_REINFORCE
-SR_RECORD(CRefDropClassSel_Reinforce, CDBRecStream, void)
+SR_RECORD(CRefDropClassSel_Reinforce, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDropClassSel_Reinforce) == 0x30);
 
 // _REFDROPCLASSSEL_ALCHEMY_TABLET
-SR_RECORD(CRefDropClassSel_AlchemyTablet, CDBRecStream, void)
+SR_RECORD(CRefDropClassSel_AlchemyTablet, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDropClassSel_AlchemyTablet) == 0x30);
 
 // _REFDROPCLASSSEL_ALCHEMY_MAGICSTONE
-SR_RECORD(CRefDropClassSel_AlchemyMagicStone, CDBRecStream, void)
+SR_RECORD(CRefDropClassSel_AlchemyMagicStone, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDropClassSel_AlchemyMagicStone) == 0x30);
 
 // _REFDROPCLASSSEL_ALCHEMY_ATTRSTONE
-SR_RECORD(CRefDropClassSel_AlchemyATTRStone, CDBRecStream, void)
+SR_RECORD(CRefDropClassSel_AlchemyATTRStone, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDropClassSel_AlchemyATTRStone) == 0x30);
 
 // _REFDROPITEMASSIGN
-SR_RECORD(CRefDropItemAssign, CDBRecStream, void)
+SR_RECORD(CRefDropItemAssign, CDBRecStream)
 
 C_ASSERT(sizeof(CRefDropItemAssign) == 0x30);
 
@@ -1157,12 +1355,15 @@ C_ASSERT(sizeof(CRefDropItemAssign) == 0x30);
 // Siege fortress records
 
 // _REFSIEGEFORTRESS
-struct RefSiegeFortressData
+
+class CRefSiegeFortress : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CRefSiegeFortress)
+    SR_RECORD_PARTS(CRefSiegeFortress)
+
+public:
     RefSiegeFortress m_Data;                     // +18  the row (GetData)
 };
-
-SR_RECORD(CRefSiegeFortress, CDBRecord, RefSiegeFortressData)
 
 C_ASSERT(sizeof(CRefSiegeFortress) == 0xD8);
 C_ASSERT(FIELD_OFFSET(CRefSiegeFortress, m_Data) == 24);
@@ -1177,7 +1378,26 @@ struct RefSiegeFortressGuardData
     int              GuardRefObjID;              // +20
 };
 
-SR_RECORD(CRefSiegeFortressGuard, CDBRecord, RefSiegeFortressGuardData)
+class CRefSiegeFortressGuard : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefSiegeFortressGuard)
+    SR_RECORD_PARTS(CRefSiegeFortressGuard)
+
+public:
+    CRefSiegeFortressGuard();
+
+    BYTE             Service;                    // +18
+    int              FortressID;                 // +1C
+    int              GuardRefObjID;              // +20
+
+    // The columns as their struct (the same members in the same order).
+    const RefSiegeFortressGuardData& Columns() const
+    {
+        return *reinterpret_cast<const RefSiegeFortressGuardData*>(&Service);
+    }
+};
+
+C_ASSERT(sizeof(CRefSiegeFortressGuard) - FIELD_OFFSET(CRefSiegeFortressGuard, Service) - sizeof(RefSiegeFortressGuardData) < 8);
 
 C_ASSERT(sizeof(CRefSiegeFortressGuard) == 0x28);
 C_ASSERT(FIELD_OFFSET(CRefSiegeFortressGuard, Service) == 24);
@@ -1195,29 +1415,57 @@ struct RefSiegeFortressItemForgeData
     int              ForgeTimeMin;               // +2C
 };
 
-SR_RECORD(CRefSiegeFortressItemForge, CDBRecord, RefSiegeFortressItemForgeData)
+class CRefSiegeFortressItemForge : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefSiegeFortressItemForge)
+    SR_RECORD_PARTS(CRefSiegeFortressItemForge)
+
+public:
+    CRefSiegeFortressItemForge();
+
+    BYTE             Service;                    // +18
+    int              FortressID;                 // +1C
+    int              RefItemID;                  // +20
+    int              ReqGold;                    // +24
+    int              ReqGP;                      // +28
+    int              ForgeTimeMin;               // +2C
+
+    // The columns as their struct (the same members in the same order).
+    const RefSiegeFortressItemForgeData& Columns() const
+    {
+        return *reinterpret_cast<const RefSiegeFortressItemForgeData*>(&Service);
+    }
+};
+
+C_ASSERT(sizeof(CRefSiegeFortressItemForge) - FIELD_OFFSET(CRefSiegeFortressItemForge, Service) - sizeof(RefSiegeFortressItemForgeData) < 8);
 
 C_ASSERT(sizeof(CRefSiegeFortressItemForge) == 0x30);
 C_ASSERT(FIELD_OFFSET(CRefSiegeFortressItemForge, Service) == 24);
 
 // _REFSIEGEFORTRESSBATTLERANK
-struct RefSiegeFortressBattleRankData
+
+class CRefSiegeFortressBattleRank : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CRefSiegeFortressBattleRank)
+    SR_RECORD_PARTS(CRefSiegeFortressBattleRank)
+
+public:
     RefSiegeFortressBattleRank m_Data;                     // +18  the row (GetData)
 };
-
-SR_RECORD(CRefSiegeFortressBattleRank, CDBRecord, RefSiegeFortressBattleRankData)
 
 C_ASSERT(sizeof(CRefSiegeFortressBattleRank) == 0x60);
 C_ASSERT(FIELD_OFFSET(CRefSiegeFortressBattleRank, m_Data) == 24);
 
 // _REFSIEGESTRUCTUPGRADE
-struct RefSiegeStructUpgradeData
+
+class CRefSiegeStructUpgrade : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CRefSiegeStructUpgrade)
+    SR_RECORD_PARTS(CRefSiegeStructUpgrade)
+
+public:
     RefSiegeStructUpgrade m_Data;                     // +18  the row (GetData)
 };
-
-SR_RECORD(CRefSiegeStructUpgrade, CDBRecord, RefSiegeStructUpgradeData)
 
 C_ASSERT(sizeof(CRefSiegeStructUpgrade) == 0xC8);
 C_ASSERT(FIELD_OFFSET(CRefSiegeStructUpgrade, m_Data) == 24);
@@ -1232,7 +1480,26 @@ struct RefSiegeLvlSummonMonsterData
     int              RefOrgObjID;                // +20
 };
 
-SR_RECORD(CRefSiegeLvlSummonMonster, CDBRecord, RefSiegeLvlSummonMonsterData)
+class CRefSiegeLvlSummonMonster : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefSiegeLvlSummonMonster)
+    SR_RECORD_PARTS(CRefSiegeLvlSummonMonster)
+
+public:
+    CRefSiegeLvlSummonMonster();
+
+    BYTE             Service;                    // +18
+    int              RefObjID;                   // +1C
+    int              RefOrgObjID;                // +20
+
+    // The columns as their struct (the same members in the same order).
+    const RefSiegeLvlSummonMonsterData& Columns() const
+    {
+        return *reinterpret_cast<const RefSiegeLvlSummonMonsterData*>(&Service);
+    }
+};
+
+C_ASSERT(sizeof(CRefSiegeLvlSummonMonster) - FIELD_OFFSET(CRefSiegeLvlSummonMonster, Service) - sizeof(RefSiegeLvlSummonMonsterData) < 8);
 
 C_ASSERT(sizeof(CRefSiegeLvlSummonMonster) == 0x28);
 C_ASSERT(FIELD_OFFSET(CRefSiegeLvlSummonMonster, Service) == 24);
@@ -1249,7 +1516,28 @@ struct RefSiegeFortressRewardsData
     BYTE             RewardCount;                // +28
 };
 
-SR_RECORD(CRefSiegeFortressRewards, CDBRecord, RefSiegeFortressRewardsData)
+class CRefSiegeFortressRewards : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefSiegeFortressRewards)
+    SR_RECORD_PARTS(CRefSiegeFortressRewards)
+
+public:
+    CRefSiegeFortressRewards();
+
+    BYTE             Service;                    // +18
+    int              FortressID;                 // +1C
+    BYTE             RewardTypeID;               // +20
+    int              RewardValue;                // +24
+    BYTE             RewardCount;                // +28
+
+    // The columns as their struct (the same members in the same order).
+    const RefSiegeFortressRewardsData& Columns() const
+    {
+        return *reinterpret_cast<const RefSiegeFortressRewardsData*>(&Service);
+    }
+};
+
+C_ASSERT(sizeof(CRefSiegeFortressRewards) - FIELD_OFFSET(CRefSiegeFortressRewards, Service) - sizeof(RefSiegeFortressRewardsData) < 8);
 
 C_ASSERT(sizeof(CRefSiegeFortressRewards) == 0x30);
 C_ASSERT(FIELD_OFFSET(CRefSiegeFortressRewards, Service) == 24);
@@ -1267,7 +1555,29 @@ struct RefSiegeBlessBuffData
     int              NeedGP;                     // +30
 };
 
-SR_RECORD(CRefSiegeBlessBuff, CDBRecord, RefSiegeBlessBuffData)
+class CRefSiegeBlessBuff : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefSiegeBlessBuff)
+    SR_RECORD_PARTS(CRefSiegeBlessBuff)
+
+public:
+    CRefSiegeBlessBuff();
+
+    BYTE             Service;                    // +18
+    int              BlessID;                    // +1C
+    int              FortressID;                 // +20
+    int              RefBlessBuffID;             // +24
+    __int64          NeedGold;                   // +28
+    int              NeedGP;                     // +30
+
+    // The columns as their struct (the same members in the same order).
+    const RefSiegeBlessBuffData& Columns() const
+    {
+        return *reinterpret_cast<const RefSiegeBlessBuffData*>(&Service);
+    }
+};
+
+C_ASSERT(sizeof(CRefSiegeBlessBuff) - FIELD_OFFSET(CRefSiegeBlessBuff, Service) - sizeof(RefSiegeBlessBuffData) < 8);
 
 C_ASSERT(sizeof(CRefSiegeBlessBuff) == 0x38);
 C_ASSERT(FIELD_OFFSET(CRefSiegeBlessBuff, Service) == 24);
@@ -1285,18 +1595,43 @@ struct RefSiegeDungeonData
     int              EntryGP;                    // +30
 };
 
-SR_RECORD(CRefSiegeDungeon, CDBRecord, RefSiegeDungeonData)
+class CRefSiegeDungeon : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefSiegeDungeon)
+    SR_RECORD_PARTS(CRefSiegeDungeon)
+
+public:
+    CRefSiegeDungeon();
+
+    BYTE             Service;                    // +18
+    int              FortressID;                 // +1C
+    int              WorldID;                    // +20
+    BYTE             MaxCreateCount;             // +24
+    __int64          EntryGold;                  // +28
+    int              EntryGP;                    // +30
+
+    // The columns as their struct (the same members in the same order).
+    const RefSiegeDungeonData& Columns() const
+    {
+        return *reinterpret_cast<const RefSiegeDungeonData*>(&Service);
+    }
+};
+
+C_ASSERT(sizeof(CRefSiegeDungeon) - FIELD_OFFSET(CRefSiegeDungeon, Service) - sizeof(RefSiegeDungeonData) < 8);
 
 C_ASSERT(sizeof(CRefSiegeDungeon) == 0x38);
 C_ASSERT(FIELD_OFFSET(CRefSiegeDungeon, Service) == 24);
 
 // _REFSIEGEQUEST
-struct RefSiegeQuestData
+
+class CRefSiegeQuest : public CDBRecord
 {
+    SR_RECORD_MEMBERS(CRefSiegeQuest)
+    SR_RECORD_PARTS(CRefSiegeQuest)
+
+public:
     RefSiegeQuest    m_Data;                     // +18  the row (GetData)
 };
-
-SR_RECORD(CRefSiegeQuest, CDBRecord, RefSiegeQuestData)
 
 C_ASSERT(sizeof(CRefSiegeQuest) == 0x40);
 C_ASSERT(FIELD_OFFSET(CRefSiegeQuest, m_Data) == 24);
@@ -1313,7 +1648,28 @@ struct RefSiegeQuestRewardData
     int              RewardValue;                // +28
 };
 
-SR_RECORD(CRefSiegeQuestReward, CDBRecord, RefSiegeQuestRewardData)
+class CRefSiegeQuestReward : public CDBRecord
+{
+    SR_RECORD_MEMBERS(CRefSiegeQuestReward)
+    SR_RECORD_PARTS(CRefSiegeQuestReward)
+
+public:
+    CRefSiegeQuestReward();
+
+    BYTE             Service;                    // +18
+    int              QuestID;                    // +1C
+    BYTE             RewardType;                 // +20
+    int              RewardRefID;                // +24
+    int              RewardValue;                // +28
+
+    // The columns as their struct (the same members in the same order).
+    const RefSiegeQuestRewardData& Columns() const
+    {
+        return *reinterpret_cast<const RefSiegeQuestRewardData*>(&Service);
+    }
+};
+
+C_ASSERT(sizeof(CRefSiegeQuestReward) - FIELD_OFFSET(CRefSiegeQuestReward, Service) - sizeof(RefSiegeQuestRewardData) < 8);
 
 C_ASSERT(sizeof(CRefSiegeQuestReward) == 0x30);
 C_ASSERT(FIELD_OFFSET(CRefSiegeQuestReward, Service) == 24);
@@ -1322,181 +1678,232 @@ C_ASSERT(FIELD_OFFSET(CRefSiegeQuestReward, Service) == 24);
 // Trigger and game world group records
 
 // _RefGameWorldBindTriggerCategory
-struct RefGameWorldBindTriggerCategoryData
+
+class CRefGameWorldBindTriggerCategory : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefGameWorldBindTriggerCategory)
+    SR_RECORD_PARTS(CRefGameWorldBindTriggerCategory)
+
+public:
     DWORD            m_adw30[4];                 // +30  not initialised
 };
-
-SR_RECORD(CRefGameWorldBindTriggerCategory, CDBRecStream, RefGameWorldBindTriggerCategoryData)
 
 C_ASSERT(sizeof(CRefGameWorldBindTriggerCategory) == 0x40);
 
 // _RefTriggerCategory
-struct RefTriggerCategoryData
+
+class CRefTriggerCategory : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefTriggerCategory)
+    SR_RECORD_PARTS(CRefTriggerCategory)
+
+public:
     RefTriggerCategory m_Row;                      // +30  parsed row
 };
-
-SR_RECORD(CRefTriggerCategory, CDBRecStream, RefTriggerCategoryData)
 
 C_ASSERT(sizeof(CRefTriggerCategory) == 0x70);
 C_ASSERT(FIELD_OFFSET(CRefTriggerCategory, m_Row) == 48);
 
 // _RefTriggerCategoryBindTrigger
-struct RefTriggerCategoryBindTriggerData
+
+class CRefTriggerCategoryBindTrigger : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefTriggerCategoryBindTrigger)
+    SR_RECORD_PARTS(CRefTriggerCategoryBindTrigger)
+
+public:
     DWORD            m_adw30[4];                 // +30  not initialised
 };
-
-SR_RECORD(CRefTriggerCategoryBindTrigger, CDBRecStream, RefTriggerCategoryBindTriggerData)
 
 C_ASSERT(sizeof(CRefTriggerCategoryBindTrigger) == 0x40);
 
 // _RefTrigger
-struct RefTriggerData
+
+class CRefTrigger : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefTrigger)
+    SR_RECORD_PARTS(CRefTrigger)
+
+public:
     RefTrigger       m_Row;                      // +30  parsed row
 };
-
-SR_RECORD(CRefTrigger, CDBRecStream, RefTriggerData)
 
 C_ASSERT(sizeof(CRefTrigger) == 0x78);
 C_ASSERT(FIELD_OFFSET(CRefTrigger, m_Row) == 48);
 
 // _RefTriggerVariable
-struct RefTriggerVariableData
+
+class CRefTriggerVariable : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefTriggerVariable)
+    SR_RECORD_PARTS(CRefTriggerVariable)
+
+public:
     RefTriggerVariable m_Row;                      // +30  parsed row
 };
-
-SR_RECORD(CRefTriggerVariable, CDBRecStream, RefTriggerVariableData)
 
 C_ASSERT(sizeof(CRefTriggerVariable) == 0x90);
 C_ASSERT(FIELD_OFFSET(CRefTriggerVariable, m_Row) == 48);
 
 // _RefTriggerBindEvent
-struct RefTriggerBindEventData
+
+class CRefTriggerBindEvent : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefTriggerBindEvent)
+    SR_RECORD_PARTS(CRefTriggerBindEvent)
+
+public:
     DWORD            m_adw30[4];                 // +30  not initialised
 };
-
-SR_RECORD(CRefTriggerBindEvent, CDBRecStream, RefTriggerBindEventData)
 
 C_ASSERT(sizeof(CRefTriggerBindEvent) == 0x40);
 
 // _RefTriggerBindCondition
-struct RefTriggerBindConditionData
+
+class CRefTriggerBindCondition : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefTriggerBindCondition)
+    SR_RECORD_PARTS(CRefTriggerBindCondition)
+
+public:
     DWORD            m_adw30[4];                 // +30  not initialised
 };
-
-SR_RECORD(CRefTriggerBindCondition, CDBRecStream, RefTriggerBindConditionData)
 
 C_ASSERT(sizeof(CRefTriggerBindCondition) == 0x40);
 
 // _RefTriggerBindAction
-struct RefTriggerBindActionData
+
+class CRefTriggerBindAction : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefTriggerBindAction)
+    SR_RECORD_PARTS(CRefTriggerBindAction)
+
+public:
     DWORD            m_adw30[4];                 // +30  not initialised
 };
-
-SR_RECORD(CRefTriggerBindAction, CDBRecStream, RefTriggerBindActionData)
 
 C_ASSERT(sizeof(CRefTriggerBindAction) == 0x40);
 
 // _RefTriggerCommon
-struct RefTriggerCommonData
+
+class CRefTriggerCommon : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefTriggerCommon)
+    SR_RECORD_PARTS(CRefTriggerCommon)
+
+public:
     RefTriggerCommon m_Row;                      // +30  parsed row
 };
-
-SR_RECORD(CRefTriggerCommon, CDBRecStream, RefTriggerCommonData)
 
 C_ASSERT(sizeof(CRefTriggerCommon) == 0x78);
 C_ASSERT(FIELD_OFFSET(CRefTriggerCommon, m_Row) == 48);
 
 // _RefTriggerEvent
-struct RefTriggerEventData
+
+class CRefTriggerEvent : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefTriggerEvent)
+    SR_RECORD_PARTS(CRefTriggerEvent)
+
+public:
     DWORD            m_adw30[2];                 // +30  not initialised
 };
-
-SR_RECORD(CRefTriggerEvent, CDBRecStream, RefTriggerEventData)
 
 C_ASSERT(sizeof(CRefTriggerEvent) == 0x38);
 
 // _RefTriggerCondition
-struct RefTriggerConditionData
+
+class CRefTriggerCondition : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefTriggerCondition)
+    SR_RECORD_PARTS(CRefTriggerCondition)
+
+public:
     RefTriggerCondition m_Row;                      // +30  parsed row
 };
-
-SR_RECORD(CRefTriggerCondition, CDBRecStream, RefTriggerConditionData)
 
 C_ASSERT(sizeof(CRefTriggerCondition) == 0x90);
 C_ASSERT(FIELD_OFFSET(CRefTriggerCondition, m_Row) == 48);
 
 // _RefTriggerAction
-struct RefTriggerActionData
+
+class CRefTriggerAction : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefTriggerAction)
+    SR_RECORD_PARTS(CRefTriggerAction)
+
+public:
     RefTriggerAction m_Row;                      // +30  parsed row
 };
-
-SR_RECORD(CRefTriggerAction, CDBRecStream, RefTriggerActionData)
 
 C_ASSERT(sizeof(CRefTriggerAction) == 0x58);
 C_ASSERT(FIELD_OFFSET(CRefTriggerAction, m_Row) == 48);
 
 // _RefTriggerConditionParam
-struct RefTriggerConditionParamData
+
+class CRefTriggerConditionParam : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefTriggerConditionParam)
+    SR_RECORD_PARTS(CRefTriggerConditionParam)
+
+public:
     RefTriggerConditionParam m_Row;                      // +30  parsed row
 };
-
-SR_RECORD(CRefTriggerConditionParam, CDBRecStream, RefTriggerConditionParamData)
 
 C_ASSERT(sizeof(CRefTriggerConditionParam) == 0xA8);
 C_ASSERT(FIELD_OFFSET(CRefTriggerConditionParam, m_Row) == 48);
 
 // _RefTriggerActionParam
-struct RefTriggerActionParamData
+
+class CRefTriggerActionParam : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefTriggerActionParam)
+    SR_RECORD_PARTS(CRefTriggerActionParam)
+
+public:
     RefTriggerActionParam m_Row;                      // +30  parsed row
 };
-
-SR_RECORD(CRefTriggerActionParam, CDBRecStream, RefTriggerActionParamData)
 
 C_ASSERT(sizeof(CRefTriggerActionParam) == 0xA8);
 C_ASSERT(FIELD_OFFSET(CRefTriggerActionParam, m_Row) == 48);
 
 // _RefGameWorldBindGameWorldGroup
-struct RefGameWorldBindGameWorldGroupData
+
+class CRefGameWorldBindGameWorldGroup : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefGameWorldBindGameWorldGroup)
+    SR_RECORD_PARTS(CRefGameWorldBindGameWorldGroup)
+
+public:
     DWORD            m_adw30[4];                 // +30  not initialised
 };
-
-SR_RECORD(CRefGameWorldBindGameWorldGroup, CDBRecStream, RefGameWorldBindGameWorldGroupData)
 
 C_ASSERT(sizeof(CRefGameWorldBindGameWorldGroup) == 0x40);
 
 // _RefGameWorldGroup
-struct RefGameWorldGroupData
+
+class CRefGameWorldGroup : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefGameWorldGroup)
+    SR_RECORD_PARTS(CRefGameWorldGroup)
+
+public:
     RefGameWorldGroup m_Row;                      // +30  parsed row
 };
-
-SR_RECORD(CRefGameWorldGroup, CDBRecStream, RefGameWorldGroupData)
 
 C_ASSERT(sizeof(CRefGameWorldGroup) == 0x88);
 C_ASSERT(FIELD_OFFSET(CRefGameWorldGroup, m_Row) == 48);
 
 // _RefGameWorldGroup_Config
-struct RefGameWorldGroup_ConfigData
+
+class CRefGameWorldGroup_Config : public CDBRecStream
 {
+    SR_RECORD_MEMBERS(CRefGameWorldGroup_Config)
+    SR_RECORD_PARTS(CRefGameWorldGroup_Config)
+
+public:
     RefGameWorldGroupConfig m_Row;                      // +30  parsed row
 };
-
-SR_RECORD(CRefGameWorldGroup_Config, CDBRecStream, RefGameWorldGroup_ConfigData)
 
 C_ASSERT(sizeof(CRefGameWorldGroup_Config) == 0xA8);
 C_ASSERT(FIELD_OFFSET(CRefGameWorldGroup_Config, m_Row) == 48);

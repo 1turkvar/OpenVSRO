@@ -79,7 +79,7 @@ int CRefInstanceGenerator::LoadRegionBindAssocServer(CDBRecord* pRecord)
 {
     CReferenceData* pData = this;
     RefRegionBindAssocServerData* pRow = new RefRegionBindAssocServerData;
-    *pRow = *static_cast<CRefRegionBindAssocServer*>(pRecord);
+    *pRow = static_cast<CRefRegionBindAssocServer*>(pRecord)->Columns();
     if (pRow->AssocServer)
         pData->m_vecRegionBindAssocServer.push_back(pRow);
     else

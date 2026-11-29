@@ -7,7 +7,7 @@
 
 #include "BSLib/DB/Database.h"
 
-// The record class template of the SR_ShardManager table records (reference and instance
+// The record classes of the SR_ShardManager table records (reference and instance
 // records). Every record class of the original has the same generated parts:
 // - a runtime class with factory (CreateObject = new T, DeleteObject = delete);
 // - slot 0 GetRuntimeClass, slot 2 GetTableName (m_strTable.c_str()), slot 3 GetTableInfo;
@@ -15,16 +15,22 @@
 //   the analysis, e.g. CRefLevel 0x61cd80, CInstanceUser 0x62ffe0);
 // - a constructor / destructor that only run the ones of the base and of the members.
 //
-// A record is CDBRecordT<T, TBase, TData>: TBase is the record base (CDBRecord, CDBRecStream or
-// an instance base class), TData the struct of the columns, which therefore start right after
-// the TBase part (24 / 32 / 48, CDBTableInfo::m_nDataOffset). TData zeroes in its own
-// constructor exactly what the original constructor zeroes; void means no data.
+// A record class derives from its record base (CDBRecord, CDBRecStream or an instance base class)
+// and declares its columns itself, right after the base part (24 / 32 / 48,
+// CDBTableInfo::m_nDataOffset); its constructor zeroes exactly what the original constructor
+// zeroes. Where the reference data keeps a parsed copy of the row, that struct has the same
+// members (the record's Columns() returns them as that struct).
 //
-//     struct RefLevelData { BYTE Lvl; ... };
-//     SR_RECORD(CRefLevel, CDBRecord, RefLevelData)
+//     class CRefLevel : public CDBRecord
+//     {
+//         SR_RECORD_MEMBERS(CRefLevel)
+//         SR_RECORD_PARTS(CRefLevel)
+//     public:
+//         BYTE Lvl; ...
+//     };
 //     SR_IMPLEMENT_RECORD(CRefLevel, CDBRecord, "_REFLEVEL", DBTABLE_04, NULL, 0)  // .cpp
 //
-// A record with behaviour of its own declares the class itself and adds SR_RECORD_MEMBERS(T).
+// A record without columns of its own is SR_RECORD(class_name, base_name).
 
 // One column of a table description: the name (with nIndex > 0 the decimal index is appended,
 // "MagParam" 1 -> "MagParam1"), the member offset in the record object and the field group.
@@ -169,85 +175,50 @@ inline int DBRecord_FindColumnGroup(const DBRecordColumnDef* pColumns, int nColu
     return -1;
 }
 
-template <class T, class TBase, class TData>
-class CDBRecordT : public TBase, public TData
-{
-public:
-    typedef TBase BaseType;
-
-    // The plain column setter of the original records (one inlined or out-of-line copy per
-    // column there, e.g. CInstanceCOS::SetName 0x522aa0): stores the value when it differs and
-    // marks the update group the table description gives the column. Columns whose setter
-    // behaves otherwise have a setter of their own.
-    template <class V>
-    void SetColumn(V TData::* pColumn, const typename DBRecordValue<V>::Type& value)
-    {
-        V& member = this->*pColumn;
-        int nOffset = (int)((const BYTE*)&member - (const BYTE*)static_cast<T*>(this));
-        DBRecord_SetColumn(this, T::s_TableInfo, member, value,
-                           DBRecord_FindColumnGroup(T::s_pColumns, T::s_nColumns, nOffset));
+// The generated parts every record class declares itself (the originals have no record class
+// template between a record and its base: the RTTI base list of e.g. CRefLevel is CDBRecord,
+// CBase; the columns are members of the record class):
+// - SetColumn, the plain column setter of the original records (one inlined or out-of-line copy
+//   per column there, e.g. CInstanceCOS::SetName 0x522aa0): stores the value when it differs and
+//   marks the update group the table description gives the column. Columns whose setter behaves
+//   otherwise have a setter of their own.
+// - the factory of the runtime class and slots 0, 2 and 3.
+#define SR_RECORD_PARTS(class_name)                                                        \
+public:                                                                                     \
+    template <class V>                                                                      \
+    void SetColumn(V class_name::* pColumn, const typename DBRecordValue<V>::Type& value)   \
+    {                                                                                       \
+        V& member = this->*pColumn;                                                         \
+        int nOffset = (int)((const BYTE*)&member - (const BYTE*)this);                      \
+        DBRecord_SetColumn(this, s_TableInfo, member, value,                                \
+                           DBRecord_FindColumnGroup(s_pColumns, s_nColumns, nOffset));      \
+    }                                                                                       \
+                                                                                            \
+    static CBase* __cdecl CreateObject()                                                    \
+    {                                                                                       \
+        return new class_name;                                                              \
+    }                                                                                       \
+                                                                                            \
+    static void __stdcall DeleteObject(CBase* pObject)                                      \
+    {                                                                                       \
+        if (pObject)                                                                        \
+            delete pObject;                                                                 \
+    }                                                                                       \
+                                                                                            \
+    virtual CRuntimeClass* GetRuntimeClass() const  /* 0 */                                 \
+    {                                                                                       \
+        return ThisClass();                                                                 \
+    }                                                                                       \
+                                                                                            \
+    virtual const char* GetTableName()  /* 2 */                                             \
+    {                                                                                       \
+        return s_TableInfo.m_strTable.c_str();                                              \
+    }                                                                                       \
+                                                                                            \
+    virtual CDBTableInfo* GetTableInfo()  /* 3 */                                           \
+    {                                                                                       \
+        return &s_TableInfo;                                                                \
     }
-
-    static CBase* __cdecl CreateObject()
-    {
-        return new T;
-    }
-
-    static void __stdcall DeleteObject(CBase* pObject)
-    {
-        if (pObject)
-            delete pObject;
-    }
-
-    virtual CRuntimeClass* GetRuntimeClass() const                          // 0
-    {
-        return T::ThisClass();
-    }
-
-    virtual const char* GetTableName()                                      // 2
-    {
-        return T::s_TableInfo.m_strTable.c_str();
-    }
-
-    virtual CDBTableInfo* GetTableInfo()                                    // 3
-    {
-        return &T::s_TableInfo;
-    }
-};
-
-// A record without data of its own.
-template <class T, class TBase>
-class CDBRecordT<T, TBase, void> : public TBase
-{
-public:
-    typedef TBase BaseType;
-
-    static CBase* __cdecl CreateObject()
-    {
-        return new T;
-    }
-
-    static void __stdcall DeleteObject(CBase* pObject)
-    {
-        if (pObject)
-            delete pObject;
-    }
-
-    virtual CRuntimeClass* GetRuntimeClass() const                          // 0
-    {
-        return T::ThisClass();
-    }
-
-    virtual const char* GetTableName()                                      // 2
-    {
-        return T::s_TableInfo.m_strTable.c_str();
-    }
-
-    virtual CDBTableInfo* GetTableInfo()                                    // 3
-    {
-        return &T::s_TableInfo;
-    }
-};
 
 // The static members every record class declares (runtime class "class<T>", table description).
 #define SR_RECORD_MEMBERS(class_name)                                                      \
@@ -262,12 +233,8 @@ public:                                                                         
         return &class##class_name;                                                          \
     }
 
-// A record class without behaviour of its own.
-#define SR_RECORD(class_name, base_name, data_name)                                        \
-    class class_name : public CDBRecordT<class_name, base_name, data_name>                  \
-    {                                                                                       \
-        SR_RECORD_MEMBERS(class_name)                                                       \
-    };
+// A record class without behaviour and without columns of its own.
+#define SR_RECORD(class_name, base_name)                                                        class class_name : public base_name                                                         {                                                                                               SR_RECORD_MEMBERS(class_name)                                                               SR_RECORD_PARTS(class_name)                                                             };
 
 // Runtime class, table description and its dynamic initializer.
 #define SR_IMPLEMENT_RECORD(class_name, base_name, table_name, flags, columns, column_count) \
