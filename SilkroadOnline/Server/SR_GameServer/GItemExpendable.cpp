@@ -3500,11 +3500,12 @@ DWORD GameReferenceData_FindFortressIDOfWorld(CGameReferenceData* pRef,
     return 0;
 }
 
-// sub_4A23D0 / sub_4A2490
-BOOL GameReferenceData_GetParamString(const char* pszGroup, CGameReferenceData* pRef,
-                                      const std::string& strName, std::string& strOut)
+// sub_4A23D0 / sub_4A2490: the "STRING" value pszName of the config group strGroup (the group is
+// the key of the multimap, the name is compared with the row's ValueCodeName128).
+BOOL GameReferenceData_GetParamString(const char* pszName, CGameReferenceData* pRef,
+                                      const std::string& strGroup, std::string& strOut)
 {
-    std::string strGroup(pszGroup, strlen(pszGroup));
+    std::string strName(pszName, strlen(pszName));
     RefParamMap& params = RefData_Member<RefParamMap>(pRef, 0xABC);
     RefParamMap::iterator itEnd = params.upper_bound(strGroup);
     for (RefParamMap::iterator it = params.lower_bound(strGroup); it != itEnd; ++it)

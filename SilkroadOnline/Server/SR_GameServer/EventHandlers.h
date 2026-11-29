@@ -219,11 +219,11 @@ const BYTE* GameReferenceData_FindA34ByName(CGameReferenceData* pRef, const std:
 DWORD GameReferenceData_FindFortressIDOfWorld(CGameReferenceData* pRef,
                                               const std::string& strWorldCodeName);
 
-// sub_4A23D0 (group in ecx; CDataDrivenGameWorld::vf55, CDataDrivenWCC_NormalizeA::vf02,
+// sub_4A23D0 (parameter name in ecx; CDataDrivenGameWorld::vf55, CDataDrivenWCC_NormalizeA::vf02,
 // sub_4A21E0, sub_5F5B60) / sub_4A2490 (group string in eax, reference data in ecx): the value
-// of the parameter strName of type "STRING" in the group into strOut. FALSE without one.
-BOOL GameReferenceData_GetParamString(const char* pszGroup, CGameReferenceData* pRef,
-                                      const std::string& strName, std::string& strOut);
+// of the parameter pszName of type "STRING" in the group strGroup into strOut. FALSE without one.
+BOOL GameReferenceData_GetParamString(const char* pszName, CGameReferenceData* pRef,
+                                      const std::string& strGroup, std::string& strOut);
 
 // sub_4A25C0 (code name in eax, reference data in ecx; sub_49E620): value byIndex (1 .. 110)
 // of the list the map +0xA44 holds for the OrgObjID of the reference object; 0 without one.
