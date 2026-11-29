@@ -6,6 +6,14 @@
 #include "FileMM.h"
 
 // The process-wide instance (CFileSystem::GetInstance()).
+
+CFileSystem* CSingletonT<CFileSystem>::ms_pInstance = NULL;
+
+CSingletonT<CFileSystem>::CSingletonT()
+{
+    ms_pInstance = static_cast<CFileSystem*>(this);
+}
+
 CFileSystem g_FileSystem;
 
 CFileSystem::CFileSystem()

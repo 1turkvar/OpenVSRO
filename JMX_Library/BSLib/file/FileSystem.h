@@ -10,6 +10,29 @@
 #include "BSLib/thread/SynchObject.h"
 #include "IFile.h"
 
+class CFileSystem;
+
+// The library build of the singleton step of CFileSystem: no assert (GlobalManager 0x4DFE60).
+template <>
+class CSingletonT<CFileSystem>
+{
+public:
+    CSingletonT();
+
+    ~CSingletonT()
+    {
+        ms_pInstance = NULL;
+    }
+
+    static CFileSystem* GetInstance()
+    {
+        return ms_pInstance;
+    }
+
+public:
+    static CFileSystem* ms_pInstance;
+};
+
 // Registry of the open files, addressed by handle ids from an id pool. With a cache limit set,
 // memory-mapped files opened for reading stay mapped after the last user closed them and are
 // found again by path; unused files are dropped once the mapped bytes reach the limit.

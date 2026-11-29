@@ -4,6 +4,13 @@
 #include "BSLib/thread/ThreadManager.h"
 #include "BSNet/SockSystem.h"
 
+CSystem* CSingletonT<CSystem>::ms_pInstance = NULL;
+
+CSingletonT<CSystem>::CSingletonT()
+{
+    ms_pInstance = static_cast<CSystem*>(this);
+}
+
 CSystem g_System;
 
 CSystem::CSystem()

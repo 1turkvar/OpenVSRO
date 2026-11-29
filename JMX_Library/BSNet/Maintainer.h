@@ -5,56 +5,7 @@
 
 #include "BSLib/BSAlloc.h"
 #include "BSLib/thread/ServiceObject.h"
-
-// Callbacks of T run every dwPeriod milliseconds of accumulated elapsed time.
-template <class T>
-class CScheduledCallbacker
-{
-public:
-    typedef void (T::*PFN_CALLBACK)();
-
-    struct SCHEDULE
-    {
-        DWORD           dwElapsed;      // +0
-        DWORD           dwPeriod;       // +4
-        T*              pObject;        // +8
-        PFN_CALLBACK    pfnCallback;    // +C
-    };
-
-    CScheduledCallbacker() {}
-    virtual ~CScheduledCallbacker() {}                  // 0
-
-    void Add(DWORD dwPeriod, T* pObject, PFN_CALLBACK pfnCallback)
-    {
-        SCHEDULE s;
-        s.dwElapsed = 0;
-        s.dwPeriod = dwPeriod;
-        s.pObject = pObject;
-        s.pfnCallback = pfnCallback;
-        m_vecSchedules.push_back(s);
-    }
-
-    // Adds dwElapsed to every entry and runs the ones that reached their period (once per
-    // call, the remainder is kept).
-    void Tick(DWORD dwElapsed)
-    {
-        if (dwElapsed == 0)
-            return;
-        for (size_t i = 0; i < m_vecSchedules.size(); ++i)
-        {
-            SCHEDULE& s = m_vecSchedules[i];
-            s.dwElapsed += dwElapsed;
-            if (s.dwElapsed >= s.dwPeriod)
-            {
-                s.dwElapsed -= s.dwPeriod;
-                (s.pObject->*s.pfnCallback)();
-            }
-        }
-    }
-
-public:
-    std::vector<SCHEDULE, typename BSAlloc<SCHEDULE>::Type> m_vecSchedules;  // +4
-};
+#include "BSNet/ScheduledCallbacker.h"
 
 // One periodic job: dwPeriod in milliseconds, dwParam passed to the job.
 struct MAINTAINER_JOB
@@ -116,11 +67,12 @@ public:
 public:
     HANDLE                              m_hEvent;       // +4C  auto-reset
     MAINTAINER_CONFIG                   m_config;       // +50
-    CScheduledCallbacker<CMaintainer>   m_Scheduler;    // +70
+    CScheduledCallbacker<CMaintainer, DWORD> m_Scheduler; // +70
 };
 
-C_ASSERT(sizeof(CScheduledCallbacker<CMaintainer>::SCHEDULE) == 16);
-C_ASSERT(sizeof(CScheduledCallbacker<CMaintainer>) == 0x14);
+typedef CScheduledCallbacker<CMaintainer, DWORD> MaintainerScheduler;
+C_ASSERT(sizeof(MaintainerScheduler::SCHEDULE) == 16);
+C_ASSERT(sizeof(MaintainerScheduler) == 0x14);
 C_ASSERT(FIELD_OFFSET(CMaintainer, m_hEvent) == 0x4C);
 C_ASSERT(FIELD_OFFSET(CMaintainer, m_config) == 0x50);
 C_ASSERT(FIELD_OFFSET(CMaintainer, m_Scheduler) == 0x70);

@@ -8,6 +8,30 @@ class CSockSystem;
 class CTaskManager;
 class CThreadManager;
 
+class CSystem;
+
+// The library build of the singleton step of CSystem: no assert (GlobalManager 0x4D4590,
+// SR_GameServer 0x981BD2).
+template <>
+class CSingletonT<CSystem>
+{
+public:
+    CSingletonT();
+
+    ~CSingletonT()
+    {
+        ms_pInstance = NULL;
+    }
+
+    static CSystem* GetInstance()
+    {
+        return ms_pInstance;
+    }
+
+public:
+    static CSystem* ms_pInstance;
+};
+
 // Owner of the network engine's process-wide subsystems. One static instance (g_System) is
 // built before main; CNetEngine reaches it through CSystem::GetInstance().
 class CSystem : public CSingletonT<CSystem>
