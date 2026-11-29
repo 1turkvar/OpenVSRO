@@ -740,7 +740,7 @@ DWORD CRTNavMeshTerrain::MoveInInstance(NavPlace* pCur, SNavMeshInst* pInst, int
     {
         // The place left the region: the mesh of the new region, and the same instance (by its
         // ID) there.
-        pTerrain = static_cast<CRTNavMeshTerrain*>(g_pRegionManager->GetRegionMesh(pNew->wRegionID));
+        pTerrain = static_cast<CRTNavMeshTerrain*>(static_cast<CRegionManagerBody*>(g_pRegionManager)->GetRegionMesh(pNew->wRegionID));
         if (!pTerrain)
             return 0x10000000;
         if (!pNew->dw00)
@@ -945,7 +945,7 @@ DWORD CRTNavMeshTerrain::ResolveMove(int nArg1, int nArg2, NavPlace* pCur, NavPl
                     if (wRegion != target.wRegionID)
                         ShiftToRegion(&target, wRegion);
                     CRTNavMeshTerrain* pNextMesh =
-                        static_cast<CRTNavMeshTerrain*>(g_pRegionManager->GetRegionMesh(wRegion));
+                        static_cast<CRTNavMeshTerrain*>(static_cast<CRegionManagerBody*>(g_pRegionManager)->GetRegionMesh(wRegion));
                     if (!pNextMesh)
                         return 0xFFFF;
                     if (nArg1 & 1)

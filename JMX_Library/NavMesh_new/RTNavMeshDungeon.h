@@ -172,7 +172,7 @@ C_ASSERT(sizeof(SNavDungeonGrid) == 0x38);
 // ---------------------------------------------------------------------------------------------
 // The dungeon interface (vftable 0xB43554, 15 pure slots)
 
-class IDungeon
+struct IDungeon
 {
 public:
     // The block count (instance dungeon).

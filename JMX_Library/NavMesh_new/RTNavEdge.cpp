@@ -104,7 +104,7 @@ void CRTNavEdgeGlobal::LinkCells()
     m_pCellB = NULL;
     if ((m_byFlag30 & 3) == 0)
     {
-        CRTNavMesh* pRgnB = g_pRegionManager->GetRegionMesh(m_awAssocRgn[1]);
+        CRTNavMesh* pRgnB = static_cast<CRegionManagerBody*>(g_pRegionManager)->GetRegionMesh(m_awAssocRgn[1]);
         if (pRgnB)
             m_pCellB = static_cast<CRTNavMeshTerrain*>(pRgnB)->GetCell(m_wCellB);
     }

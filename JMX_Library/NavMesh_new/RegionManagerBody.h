@@ -15,7 +15,7 @@
 
 class CGObj;
 class CRTNavMesh;
-class IDungeon;             // NavMesh_new/RTNavMeshDungeon.h
+struct IDungeon;             // NavMesh_new/RTNavMeshDungeon.h
 class IFileManager;
 class CRTNavMeshTerrain;    // NavMesh_new/RTNavMeshTerrain.h
 struct SNavBuildRecord3C;   // NavMesh_new/RTNavMeshObj.h
@@ -211,7 +211,7 @@ C_ASSERT(sizeof(CRegionMeshCache) == 0x28);
 // ---------------------------------------------------------------------------------------------
 // IRegionManager (vftable 0xB42F94)
 
-class IRegionManager
+struct IRegionManager
 {
 public:
     typedef int (__cdecl* PFN_ZONE_CALLBACK)(void* pZone, DWORD dwArg, void* pObj);
@@ -258,8 +258,8 @@ public:
     virtual BOOL Slot28(const NavPlace* pPlace, NavPlace* pOut, SNavCallBack* pZone) = 0; // 28
     virtual SNavCallBack* FindNearestZoneObject(const NavPlace* pPlace) = 0;  // 29
     virtual BOOL CanSee(NavPlace* pFrom, NavPlace* pTo, int nUnused) = 0;   // 30
-    // The interface's table shows no function here (the dword after slot 30 is not code).
-    virtual CRTNavMesh* GetRegionMesh(WORD wRegionID) = 0;                      // 31
+    // Slot 31 (GetRegionMesh) is CRegionManagerBody's own: the interface's table ends with
+    // slot 30 (31 entries).
 
 public:
     CGObj*  m_pCurObj;      // +04 the object of the running ResolveCell / ResolveMove

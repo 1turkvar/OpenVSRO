@@ -56,7 +56,7 @@ C_ASSERT(sizeof(NavEdgeLine) == 0x1C);
 // CRTNavEdgeGlobal constructors construct it in place). Slot names are ours. In the binary the
 // edge part goes on to +0x3C (NavEdgeGlobal's copy constructor 0x9A56A0 copies the flag, the
 // sides and the indexes too); the rewrite keeps those members in the CRTNavEdge classes.
-class NavEdge
+struct NavEdge
 {
 public:
     // Inline in the element constructor of std::vector<CRTNavEdgeInternal>::resize (0x9A1E80):
@@ -92,7 +92,7 @@ C_ASSERT(sizeof(NavEdge) == 0x20);
 
 // NavEdgeGlobal (vftable 0xB436BC): the edge part of CRTNavEdgeGlobal. Slots 0 and 1 swap the
 // answers of NavEdge.
-class NavEdgeGlobal : public NavEdge
+struct NavEdgeGlobal : public NavEdge
 {
 public:
     // ReturnConst_1_3 (0x5ECFD0): 1.
