@@ -1560,14 +1560,17 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LogViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GameWorldData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GameWorldConfigData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\EventData.obj
+	$(CL_OBJ)\SilkroadOnline\Client\client\EventData.obj \
+	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
+	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \
 $(CL_OBJ)\JMX_Library\NavMesh_new \
 $(CL_OBJ)\JMX_Library\GFXFileManager \
 $(CL_OBJ)\SilkroadOnline\Client\client \
 $(CL_OBJ)\JMX_Library\BSLib\Util \
-$(CL_OBJ)\JMX_Library\gfx\gfxmainframe:
+$(CL_OBJ)\JMX_Library\gfx\gfxmainframe \
+$(CL_OBJ)\JMX_Library\EngineCommon:
 	@if not exist $@ mkdir $@
 
 {JMX_Library\BSLib}.cpp{$(CL_OBJ)\JMX_Library\BSLib}.obj::
@@ -1600,9 +1603,14 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\Util\ /Fd$(CL_
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ /Fd$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ $<
 <<
 
+{JMX_Library\EngineCommon}.cpp{$(CL_OBJ)\JMX_Library\EngineCommon}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\EngineCommon\ /Fd$(CL_OBJ)\JMX_Library\EngineCommon\ $<
+<<
+
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 

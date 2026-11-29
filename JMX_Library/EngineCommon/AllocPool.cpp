@@ -7,16 +7,40 @@
 
 #include "BSLib/BSDebug.h"
 
+#ifdef SRO_CLIENT
+static const char s_szIMemoryFile[] = "d:\\vss-od\\jmx_library\\enginecommon\\IMemory.h";
+// The client breaks with "int 3" after every refused assert.
+#define IMEMORY_DEBUGBREAK() __debugbreak()
+#else
 static const char s_szIMemoryFile[] = "d:\\work2005\\source\\jmx_library\\enginecommon\\IMemory.h";
+#define IMEMORY_DEBUGBREAK() DebugBreak()
+#endif
 
-// The guard bytes behind an object in debug mode (0xADD840).
+// The assert lines of the two IMemory.h versions.
+#ifdef SRO_CLIENT
+enum
+{
+    LINE_TYPENAME = 246, LINE_GUARD = 365, LINE_FREED = 469, LINE_WRONGPOOL = 479,
+    LINE_NOTINPOOL = 484, LINE_INST_FREED = 811, LINE_INST_WRONGPOOL = 821,
+    LINE_INST_NOTINPOOL = 826
+};
+#else
+enum
+{
+    LINE_TYPENAME = 244, LINE_GUARD = 357, LINE_FREED = 451, LINE_WRONGPOOL = 461,
+    LINE_NOTINPOOL = 466, LINE_INST_FREED = 783, LINE_INST_WRONGPOOL = 793,
+    LINE_INST_NOTINPOOL = 798
+};
+#endif
+
+// The guard bytes behind an object in debug mode (0xADD840, client 0xE15F60).
 static const BYTE s_abGuard[16] =
 {
     0xCE, 0xCE, 0xCE, 0xCE, 0xCE, 0xCE, 0xCE, 0xCE,
     0xCE, 0xCE, 0xCE, 0xCE, 0xCE, 0xCE, 0xCE, 0xCE
 };
 
-// The assert texts are CP949 (Korean), kept byte for byte.
+// The assert texts are CP949 (Korean), kept byte for byte (the same in both binaries).
 // "Memory overwritten(%s:0x%08X)"
 static const char s_szGuardBroken[] =
     "\xB8\xDE\xB8\xF0\xB8\xAE\xB8\xA6 \xB9\xB6\xB0\xBA\xB4\xD9(%s:0x%08X)";
@@ -34,9 +58,15 @@ static const char s_szNotInPool[] =
     "\xC6\xF7\xC0\xCE\xC5\xCD(%s:<flag>0x%08X != <pm>0x%08X) "
     "\xB1\xD9\xBB\xE7(<arg>0x%08X != <near>0x%08X) Header(0x%08X) \n%s";
 
+#ifdef SRO_CLIENT
+// 0x43BE40. As the server's, plus the 16-byte stride; nFlag is not read.
+CAllocPool::CAllocPool(unsigned __int64 qwTypeName, int nObjSize, int nGrow, int nFlag,
+                       BOOL bAlign16)
+#else
 // sub_9B26E0. The type name is stored with its most significant byte first ("NVM001" for
 // 0x4E564D3030310000), then a terminator at +30.
-CAllocPool::CAllocPool(DWORDLONG qwTypeName, int nObjSize, int nGrow)
+CAllocPool::CAllocPool(unsigned __int64 qwTypeName, int nObjSize, int nGrow)
+#endif
 {
     m_dw04 = 0;
     m_dw08 = 0;
@@ -56,8 +86,19 @@ CAllocPool::CAllocPool(DWORDLONG qwTypeName, int nObjSize, int nGrow)
     for (int i = 0; i < 8; ++i)
         m_chTypeName[i] = (char)(BYTE)(qwTypeName >> (56 - 8 * i));
     m_chTypeName[8] = 0;
-    if (!m_chTypeName[0] && !BSAssertDialog(244, s_szIMemoryFile, "m_chTypeName[0]"))
-        DebugBreak();
+    if (!m_chTypeName[0] && !BSAssertDialog(LINE_TYPENAME, s_szIMemoryFile, "m_chTypeName[0]"))
+        IMEMORY_DEBUGBREAK();
+#ifdef SRO_CLIENT
+    m_bDebug = FALSE;
+    m_nAlloc = 0;
+    m_nObjSize = nObjSize;
+    m_nStride = nObjSize + 8;
+    if (bAlign16)
+        m_nStride = (nObjSize + 23) & 0xFFFFFFF0;
+    m_nObjSize2 = nObjSize;
+    m_nObjOffset = 0;
+    m_nGrow = nGrow;
+#else
     m_nObjSize = nObjSize;
     m_nObjSize2 = nObjSize;
     m_bDebug = FALSE;
@@ -65,13 +106,18 @@ CAllocPool::CAllocPool(DWORDLONG qwTypeName, int nObjSize, int nGrow)
     m_nStride = nObjSize + 8;
     m_nObjOffset = 0;
     m_nGrow = nGrow;
+#endif
 }
 
-// The destructor of CAllocPool and of every CMemPool<T> / CInstPool<T> (0x9ACAA0, 0x9ACB70 ...;
-// scalar deleting destructor 0x9B26B0): FreeAll.
+// The destructor of CAllocPool and the end of every typed pool's (0x9ACAA0, 0x9ACB70 ...;
+// scalar deleting destructor 0x9B26B0; client 0x43BE00 / 0x43BE10): FreeAll.
 CAllocPool::~CAllocPool()
 {
+#ifdef SRO_CLIENT
+    FreeAll(TRUE);
+#else
     FreeAll();
+#endif
 }
 
 void* CAllocPool::Alloc()
@@ -149,13 +195,13 @@ void CAllocPool::Grow()
 void CAllocPool::CheckGuard(void* pObj)
 {
     if (m_bDebug && memcmp((BYTE*)pObj + m_nObjSize, s_abGuard, 16)
-        && !BSAssertDialog(357, s_szIMemoryFile, s_szGuardBroken, m_chTypeName, pObj))
+        && !BSAssertDialog(LINE_GUARD, s_szIMemoryFile, s_szGuardBroken, m_chTypeName, pObj))
     {
-        DebugBreak();
+        IMEMORY_DEBUGBREAK();
     }
 }
 
-BYTE* CAllocPool::FindItem(DWORD** ppBlock, const BYTE* pAddr)
+BYTE* CAllocPool::FindItem(const BYTE* pAddr, DWORD** ppBlock)
 {
     DWORD* pNext = m_pFirstBlock;
     *ppBlock = NULL;
@@ -190,6 +236,14 @@ BYTE* CAllocPool::FindItem(DWORD** ppBlock, const BYTE* pAddr)
     }
 }
 
+// The dumps of the client pass 16 bytes per line (the server's dump has the 16 built in).
+#ifdef SRO_CLIENT
+#define IMEMORY_DUMP(out, cch, header, data, count) \
+    DumpMemory(out, cch, header, data, count, 16)
+#else
+#define IMEMORY_DUMP(out, cch, header, data, count) DumpMemory(out, cch, header, data, count)
+#endif
+
 void CAllocPool::CheckFree(void* pObj)
 {
     DWORD* pItem = (DWORD*)pObj - 2;
@@ -200,21 +254,21 @@ void CAllocPool::CheckFree(void* pObj)
         if (pOwner)
         {
             DWORD* pBlock;
-            BYTE* pNear = FindItem(&pBlock, (const BYTE*)pItem);
+            BYTE* pNear = FindItem((const BYTE*)pItem, &pBlock);
             if (pNear)
             {
-                DumpMemory(pNear, szDump, 200, "original memory dump\n", m_nObjSize);
-                if (!BSAssertDialog(461, s_szIMemoryFile, s_szWrongPool, m_chTypeName, pItem[1],
-                                    this, pObj, pNear, pBlock, szDump))
+                IMEMORY_DUMP(szDump, 200, "original memory dump\n", pNear, m_nObjSize);
+                if (!BSAssertDialog(LINE_WRONGPOOL, s_szIMemoryFile, s_szWrongPool, m_chTypeName,
+                                    pItem[1], this, pObj, pNear, pBlock, szDump))
                 {
                     __debugbreak();
                 }
             }
             else
             {
-                DumpMemory((const BYTE*)pObj, szDump, 200, "arg buff memory dump\n",
-                           m_nObjSize);
-                if (!BSAssertDialog(466, s_szIMemoryFile, s_szNotInPool, m_chTypeName,
+                IMEMORY_DUMP(szDump, 200, "arg buff memory dump\n", (const BYTE*)pObj,
+                             m_nObjSize);
+                if (!BSAssertDialog(LINE_NOTINPOOL, s_szIMemoryFile, s_szNotInPool, m_chTypeName,
                                     pItem[1], this, pObj, 0, pBlock, szDump))
                 {
                     __debugbreak();
@@ -223,11 +277,11 @@ void CAllocPool::CheckFree(void* pObj)
         }
         else
         {
-            DumpMemory((const BYTE*)pObj, szDump, 200, "memory dump\n", m_nObjSize);
-            if (!BSAssertDialog(451, s_szIMemoryFile, s_szAlreadyFreed, m_chTypeName, pObj,
+            IMEMORY_DUMP(szDump, 200, "memory dump\n", (const BYTE*)pObj, m_nObjSize);
+            if (!BSAssertDialog(LINE_FREED, s_szIMemoryFile, s_szAlreadyFreed, m_chTypeName, pObj,
                                 szDump))
             {
-                DebugBreak();
+                IMEMORY_DEBUGBREAK();
             }
         }
     }
@@ -235,7 +289,8 @@ void CAllocPool::CheckFree(void* pObj)
         CheckGuard(pObj);
 }
 
-// The texts of CInstPool<T>::Free (0xB43138 / 0xB43190): as above without the "<flag>" part.
+// The texts of CInstPool<..>::Free (0xB43138 / 0xB43190, client 0xE160B0 / 0xE16108): as above
+// without the "<flag>" part.
 // "Memory overwritten(%s:<pm>..) near(<arg>.. != <near>..) Header(..) \n%s"
 static const char s_szInstWrongPool[] =
     "\xB8\xDE\xB8\xF0\xB8\xAE \xB9\xB6\xB0\xBA\xB4\xD9(%s:<pm>0x%08X) "
@@ -246,7 +301,8 @@ static const char s_szInstNotInPool[] =
     "\xC6\xF7\xC0\xCE\xC5\xCD(%s:<pm>0x%08X) "
     "\xB1\xD9\xBB\xE7(<arg>0x%08X != <near>0x%08X) Header(0x%08X) \n%s";
 
-// Inline in CInstPool<T>::Free (0x98E9A0). The item (12-byte header) is searched in the blocks.
+// Inline in CInstPool<..>::Free (0x98E9A0; client 0x4163C0). The item (12-byte header) is
+// searched in the blocks. The client does not break after a refused assert here.
 void CAllocPool::ReportBadInstanceFree(void* pObj, int nObjSize)
 {
     BYTE* pItem = (BYTE*)pObj - 12;
@@ -254,31 +310,40 @@ void CAllocPool::ReportBadInstanceFree(void* pObj, int nObjSize)
     BOOL bOk;
     if (pItem[4] == 0)
     {
-        DumpMemory((const BYTE*)pObj, szDump, 200, "memory dump\n", nObjSize);
-        bOk = BSAssertDialog(783, s_szIMemoryFile, s_szAlreadyFreed, m_chTypeName, pObj, szDump);
+        IMEMORY_DUMP(szDump, 200, "memory dump\n", (const BYTE*)pObj, nObjSize);
+        bOk = BSAssertDialog(LINE_INST_FREED, s_szIMemoryFile, s_szAlreadyFreed, m_chTypeName,
+                             pObj, szDump);
     }
     else
     {
         DWORD* pBlock;
-        BYTE* pNear = FindItem(&pBlock, pItem);
+        BYTE* pNear = FindItem(pItem, &pBlock);
         if (pNear)
         {
-            DumpMemory(pNear, szDump, 200, "original memory dump\n", nObjSize);
-            bOk = BSAssertDialog(793, s_szIMemoryFile, s_szInstWrongPool, m_chTypeName, this,
-                                 pObj, pNear, pBlock, szDump);
+            IMEMORY_DUMP(szDump, 200, "original memory dump\n", pNear, nObjSize);
+            bOk = BSAssertDialog(LINE_INST_WRONGPOOL, s_szIMemoryFile, s_szInstWrongPool,
+                                 m_chTypeName, this, pObj, pNear, pBlock, szDump);
         }
         else
         {
-            DumpMemory((const BYTE*)pObj, szDump, 200, "arg buff memory dump\n", nObjSize);
-            bOk = BSAssertDialog(798, s_szIMemoryFile, s_szInstNotInPool, m_chTypeName, this,
-                                 pObj, 0, pBlock, szDump);
+            IMEMORY_DUMP(szDump, 200, "arg buff memory dump\n", (const BYTE*)pObj, nObjSize);
+            bOk = BSAssertDialog(LINE_INST_NOTINPOOL, s_szIMemoryFile, s_szInstNotInPool,
+                                 m_chTypeName, this, pObj, 0, pBlock, szDump);
         }
     }
+#ifndef SRO_CLIENT
     if (!bOk)
         DebugBreak();
+#else
+    (void)bOk;
+#endif
 }
 
+#ifdef SRO_CLIENT
+void CAllocPool::FreeAll(BOOL bArg)
+#else
 void CAllocPool::FreeAll()
+#endif
 {
     DWORD* pBlock = m_pFirstBlock;
     while (pBlock)
@@ -310,10 +375,15 @@ void CAllocPool::PushFree(void* pObj)
         m_pFreeHead = pItem;
     m_pFreeTail = pItem;
     if (--m_nAlloc == 0)
+#ifdef SRO_CLIENT
+        FreeAll(FALSE);
+#else
         FreeAll();
+#endif
 }
 
-// Inline in sub_9AE300 (CInstPool<T>::~CInstPool): PushFree without the poisoning.
+// Inline in sub_9AE300 (CInstPool<..>::~CInstPool): PushFree without the poisoning. The
+// client's CAllocPoolAlign16<..>::Free (0xBBEAC0) is CheckFree and this.
 void CAllocPool::ReleaseItem(void* pObj)
 {
     DWORD* pItem = (DWORD*)pObj - 2;
@@ -326,11 +396,48 @@ void CAllocPool::ReleaseItem(void* pObj)
         m_pFreeHead = pItem;
     m_pFreeTail = pItem;
     if (--m_nAlloc == 0)
+#ifdef SRO_CLIENT
+        FreeAll(FALSE);
+#else
         FreeAll();
+#endif
 }
 
-void CAllocPool::DumpMemory(const BYTE* pData, char* pszOut, size_t cchOut,
-                            const char* pszHeader, int nCount)
+#ifdef SRO_CLIENT
+// 0x4258B0. The CRT's secure string functions instead of the server's strsafe ones; a header
+// that does not fit leaves an empty text.
+void CAllocPool::DumpMemory(char* pszOut, size_t cchOut, const char* pszHeader,
+                            const BYTE* pData, int nCount, int nPerLine)
+{
+    if (cchOut < 2 || cchOut >= STRSAFE_MAX_CCH)
+        return;
+    if (pszHeader)
+    {
+        if (strlen(pszHeader) + 1 > cchOut)
+        {
+            *pszOut = 0;
+            return;
+        }
+        strcpy_s(pszOut, cchOut, pszHeader);
+    }
+    else
+    {
+        *pszOut = 0;
+    }
+    for (int i = 0; i < nCount; ++i)
+    {
+        char szByte[128];
+        sprintf_s(szByte, 0x80, " %02X", pData[i]);
+        if (nPerLine && i % nPerLine == nPerLine - 1)
+            strcat_s(szByte, 0x80, "\n");
+        if (strlen(pszOut) + strlen(szByte) + 1 > cchOut)
+            break;
+        strcat_s(pszOut, cchOut, szByte);
+    }
+}
+#else
+void CAllocPool::DumpMemory(char* pszOut, size_t cchOut, const char* pszHeader,
+                            const BYTE* pData, int nCount)
 {
     if (cchOut >= STRSAFE_MAX_CCH)
         return;
@@ -358,3 +465,4 @@ void CAllocPool::DumpMemory(const BYTE* pData, char* pszOut, size_t cchOut,
         StringCchCatA(pszOut, cchOut, szByte);
     }
 }
+#endif

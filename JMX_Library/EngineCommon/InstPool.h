@@ -1,0 +1,130 @@
+#pragma once
+
+#include "EngineCommon/AllocPool.h"
+
+// CInstPool<qwTypeName, T, nCount, nFlag> (IMemory.h): a CAllocPool of items holding one T behind a
+// 12-byte header; freed instances are not destroyed but reset and kept on a list of their own for
+// reuse (their vftable saved in the header, the object poisoned). One RTTI class per
+// instantiation, e.g. .?AV?$CInstPool@$0EOFGENDADADBAAAA@VCRTNavMeshTerrain@@$09$00@@
+// = CInstPool<0x4E564D3030310000 ("NVM001"), CRTNavMeshTerrain, 10, 1>.
+// SR_GameServer: vftables CInstPool<.., CRTNavMeshTerrain, ..> 0xB43AC4 and <.., CRTNavMeshObj, ..>
+// 0xB43ACC (one slot), the pools defined in NavMesh_new\MapLoader.cpp (static constructors
+// 0x9AC3F0 / 0x9AC5C0). sro_client: the same layout and code (e.g. CInstPool<"MAP001",
+// SBlockCache, 500, 1>: constructor 0xA01F20, destructor 0xA090C0, body 0xA057B0), the base
+// constructed with (.., nFlag, FALSE) and the second (empty) slot of CAllocPool.
+template <unsigned __int64 qwTypeName, class T, int nCount, int nFlag>
+class CInstPool : public CAllocPool
+{
+public:
+    // The item header (12 bytes before the instance).
+    struct Item
+    {
+        Item*   pNext;      // +00 the next freed instance
+        BYTE    byInUse;    // +04 1 while handed out
+        BYTE    ab05[3];    // +05
+        DWORD   dwVftable;  // +08 the vftable of the freed instance
+    };
+
+    // 0x9AC5F1 (inline in the static constructor; client 0xA01F20): items of the header and the
+    // object, the object at +0C.
+    CInstPool()
+#ifdef SRO_CLIENT
+        : CAllocPool(qwTypeName, sizeof(Item) + sizeof(T), nCount, nFlag, FALSE)
+#else
+        : CAllocPool(qwTypeName, sizeof(Item) + sizeof(T), nCount)
+#endif
+    {
+        m_pInstTail = NULL;
+        m_pInstHead = NULL;
+        m_nInst = 0;
+        m_nObjOffset = sizeof(Item);
+        m_nObjSize2 = sizeof(T);
+    }
+
+    // CInstPool<.., CRTNavMeshTerrain, ..>::Alloc (sub_9AC4F0) / <.., CRTNavMeshObj, ..>::Alloc
+    // (sub_9AC6D0): a freed instance is taken first (its vftable restored when the object is
+    // still poisoned; the guard checked in debug mode), else a new item is constructed; both
+    // are marked in use, then T::ResetForPool(1).
+    T* Alloc()
+    {
+        Item* pItem = m_pInstHead;
+        T* p;
+        if (pItem)
+        {
+            Item* pNext = pItem->pNext;
+            m_pInstHead = pNext;
+            if (!pNext)
+                m_pInstTail = pNext;
+            --m_nInst;
+            p = reinterpret_cast<T*>(pItem + 1);
+            DWORD* pdwVftable = reinterpret_cast<DWORD*>(p);
+            if (*pdwVftable == 0xFEEEFEEE)
+                *pdwVftable = pItem->dwVftable;
+            if (m_bDebug)
+                CheckGuard(pItem);
+            pItem->byInUse = 1;
+            pItem->pNext = NULL;
+        }
+        else
+        {
+            // CAllocPool::Alloc never returns NULL (a failed block crashes there).
+            pItem = static_cast<Item*>(CAllocPool::Alloc());
+            pItem->byInUse = 1;
+            pItem->pNext = NULL;
+            p = new (pItem + 1) T;
+        }
+        p->ResetForPool(1);
+        return p;
+    }
+
+    // CInstPool<.., CRTNavMeshObj, ..>::Free (0x98E9A0) / <.., CRTNavMeshTerrain, ..>::Free
+    // (sub_98E820; client 0x4163C0), __thiscall on the object: an instance not marked in use
+    // asserts; then the mark is cleared, the object is reset (T::ResetForPool(0)), its item
+    // checked against the pool and appended to the freed instances.
+    void Free(T* p)
+    {
+        Item* pItem = reinterpret_cast<Item*>(reinterpret_cast<BYTE*>(p) - sizeof(Item));
+        if (pItem->byInUse != 1)
+            ReportBadInstanceFree(p, sizeof(T));
+        pItem->byInUse = 0;
+        p->ResetForPool(0);
+        CheckFree(pItem);
+        ++m_nInst;
+        pItem->pNext = NULL;
+        if (m_pInstHead)
+            m_pInstTail->pNext = pItem;
+        else
+            m_pInstHead = pItem;
+        m_pInstTail = pItem;
+        pItem->dwVftable = *reinterpret_cast<DWORD*>(p);
+        *reinterpret_cast<DWORD*>(p) = 0xFEEEFEEE;
+    }
+
+    // CInstPool<.., CRTNavMeshTerrain, ..>::dtor (0x9AC480) / <.., CRTNavMeshObj, ..>::dtor
+    // (0x9AC660; slot 0 0x9ACDF0 / 0x9ACE10), the body sub_9AE300 (pool in eax; client 0xA057B0):
+    // every freed instance (CheckFree of its item first) gets its vftable back and is destroyed,
+    // its item goes back to the free list (the last item in use frees all blocks); then the
+    // list is empty and the base destructor frees the blocks (FreeAll).
+    virtual ~CInstPool()
+    {
+        Item* pItem = m_pInstHead;
+        while (pItem)
+        {
+            Item* pCur = pItem;
+            pItem = pItem->pNext;
+            CheckFree(pCur);
+            T* p = reinterpret_cast<T*>(pCur + 1);
+            *reinterpret_cast<DWORD*>(p) = pCur->dwVftable;
+            p->~T();
+            ReleaseItem(pCur);
+        }
+        m_pInstTail = NULL;
+        m_pInstHead = NULL;
+        m_nInst = 0;
+    }
+
+public:
+    Item*   m_pInstHead;    // +50
+    Item*   m_pInstTail;    // +54
+    int     m_nInst;        // +58 freed instances
+};
