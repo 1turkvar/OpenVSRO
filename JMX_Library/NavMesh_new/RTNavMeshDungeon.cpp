@@ -19,6 +19,14 @@ static const char s_szRTNavMeshDungeonFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavMeshDungeon.cpp";
 #endif
 
+// The assert lines of the client copy (sro_client 0x43D220 / 0x43E8C0; 157 / 164 / 226 are the
+// same; checked in batch C10).
+#ifdef SRO_CLIENT
+#define NAVDUNGEON_LINE(nServer, nClient) (nClient)
+#else
+#define NAVDUNGEON_LINE(nServer, nClient) (nServer)
+#endif
+
 namespace
 {
 
@@ -873,7 +881,8 @@ BOOL CRTNavMeshDungeon::Load(CJArchiveFm* pArchive)
         int nBlockCount;
         pArchive->ReadValue(nBlockCount);
         if (m_vecBlock.size() != (size_t)nBlockCount
-            && !BSAssertDialog(573, s_szRTNavMeshDungeonFile, "m_sBlocks.size() == iBlockCount"))
+            && !BSAssertDialog(NAVDUNGEON_LINE(573, 570), s_szRTNavMeshDungeonFile,
+                               "m_sBlocks.size() == iBlockCount"))
         {
             DebugBreak();
         }

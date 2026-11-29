@@ -1518,6 +1518,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SimpleTimer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_DungeonMapInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_InstanceInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\StallNetworkData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\GhachaNpcData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IRMManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ResIDManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\LinearAlgebraAX.obj \

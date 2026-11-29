@@ -19151,3 +19151,16 @@ sro_client	0x97fbe0	sub_97FBE0	CMallItemMenuListData::Read
 sro_client	0x97fd80	sub_97FD80	CMallItemMenuListData::CMallItemMenuListData
 sro_client	0x97fdc0	sub_97FDC0	CMallItemMenuListData::~CMallItemMenuListData
 sro_client	0x97fde0	sub_97FDE0	CMallItemMenuListData::GetData
+sro_client	0x6d5500	sub_6D5500	CStallNetworkData::GetCategoryData
+sro_client	0x6d5510	sub_6D5510	CStallNetworkData::GetTidGroupData
+sro_client	0x6d5570	sub_6D5570	CStallNetworkData::ReadTidGroupMap
+sro_client	0x6d5610	sub_6D5610	SFmnCategoryTreeRecord::SFmnCategoryTreeRecord
+sro_client	0x6d56c0	sub_6D56C0	CStallNetworkData::~CStallNetworkData
+sro_client	0x6d56d0	sub_6D56D0	CStallNetworkData::CStallNetworkData
+sro_client	0x6d5700	sub_6D5700	CStallNetworkData::~CStallNetworkData
+sro_client	0x6d5720	sub_6D5720	CStallNetworkData::ReadCategoryTree
+sro_client	0x745500	sub_745500	CGhachaNpcData::CGhachaNpcData
+sro_client	0x745520	sub_745520	CGhachaNpcData::~CGhachaNpcData
+sro_client	0x745530	sub_745530	CGhachaNpcData::Read
+sro_client	0x745590	sub_745590	CGhachaNpcData::GetSelectionGachaID
+sro_client	0x7455a0	sub_7455A0	CGhachaNpcData::~CGhachaNpcData

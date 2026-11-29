@@ -20,6 +20,14 @@ static const char s_szRTNavMeshObjFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavMeshObj.cpp";
 #endif
 
+// The assert lines of the client copy (sro_client 0x44D060 .. 0x44D480): 7 lines before the
+// server's from line 1983 on (457 is the same; checked in batch C10).
+#ifdef SRO_CLIENT
+#define NAVOBJ_LINE(nServer, nClient) (nClient)
+#else
+#define NAVOBJ_LINE(nServer, nClient) (nServer)
+#endif
+
 BOOL SNavBuildRecord3C::IsFree() const
 {
     return (!byKind || byKind == 4) && !byUsed;
@@ -206,7 +214,8 @@ BOOL NavBuild_CollapseKeepsOrientation(const std::vector<CRTNavCellTri>* pCells,
     for (std::vector<DWORD>::const_iterator it = pCellIDs->begin(); it != pCellIDs->end(); ++it)
     {
         if (*it >= pCells->size()
-            && !BSAssertDialog(1983, s_szRTNavMeshObjFile, "(*itCellID) < Cells.size()"))
+            && !BSAssertDialog(NAVOBJ_LINE(1983, 1976), s_szRTNavMeshObjFile,
+                               "(*itCellID) < Cells.size()"))
         {
             DebugBreak();
         }
@@ -256,7 +265,8 @@ BOOL NavBuild_MoveKeepsMinAngles(const std::vector<CRTNavCellTri>* pCells,
     for (std::vector<DWORD>::const_iterator it = pCellIDs->begin(); it != pCellIDs->end(); ++it)
     {
         if (*it >= pCells->size()
-            && !BSAssertDialog(2030, s_szRTNavMeshObjFile, "(*itCellID) < Cells.size()"))
+            && !BSAssertDialog(NAVOBJ_LINE(2030, 2023), s_szRTNavMeshObjFile,
+                               "(*itCellID) < Cells.size()"))
         {
             DebugBreak();
         }
@@ -337,12 +347,14 @@ void CRTNavMeshObj::CollapseLinkVertices(SNavCollapseState* pState)
             std::map<DWORD, DWORD>::iterator itFindID1 = pState->mapVFindID.find((DWORD)pV0);
             std::map<DWORD, DWORD>::iterator itFindID2 = pState->mapVFindID.find((DWORD)pV1);
             if (itFindID1 == pState->mapVFindID.end()
-                && !BSAssertDialog(2097, s_szRTNavMeshObjFile, "itFindID1 != mapVFindID.end()"))
+                && !BSAssertDialog(NAVOBJ_LINE(2097, 2090), s_szRTNavMeshObjFile,
+                                   "itFindID1 != mapVFindID.end()"))
             {
                 DebugBreak();
             }
             if (itFindID2 == pState->mapVFindID.end()
-                && !BSAssertDialog(2098, s_szRTNavMeshObjFile, "itFindID2 != mapVFindID.end()"))
+                && !BSAssertDialog(NAVOBJ_LINE(2098, 2091), s_szRTNavMeshObjFile,
+                                   "itFindID2 != mapVFindID.end()"))
             {
                 DebugBreak();
             }
@@ -351,12 +363,14 @@ void CRTNavMeshObj::CollapseLinkVertices(SNavCollapseState* pState)
             std::map<DWORD, SNavVertexLinks>::iterator itVData1 = pState->mapVLinks.find(dwVID1);
             std::map<DWORD, SNavVertexLinks>::iterator itVData2 = pState->mapVLinks.find(dwVID2);
             if (itVData1 == pState->mapVLinks.end()
-                && !BSAssertDialog(2105, s_szRTNavMeshObjFile, "itVData1 != mapVLinks.end()"))
+                && !BSAssertDialog(NAVOBJ_LINE(2105, 2098), s_szRTNavMeshObjFile,
+                                   "itVData1 != mapVLinks.end()"))
             {
                 DebugBreak();
             }
             if (itVData2 == pState->mapVLinks.end()
-                && !BSAssertDialog(2106, s_szRTNavMeshObjFile, "itVData2 != mapVLinks.end()"))
+                && !BSAssertDialog(NAVOBJ_LINE(2106, 2099), s_szRTNavMeshObjFile,
+                                   "itVData2 != mapVLinks.end()"))
             {
                 DebugBreak();
             }
@@ -374,7 +388,7 @@ void CRTNavMeshObj::CollapseLinkVertices(SNavCollapseState* pState)
                 pState->mapEdgeID.insert(std::make_pair((DWORD)&*it, dwEdgeID));
                 break;
             default:
-                if (!BSAssertDialog(2124, s_szRTNavMeshObjFile, "NULL"))
+                if (!BSAssertDialog(NAVOBJ_LINE(2124, 2117), s_szRTNavMeshObjFile, "NULL"))
                     DebugBreak();
                 break;
             }
@@ -392,17 +406,20 @@ void CRTNavMeshObj::CollapseLinkVertices(SNavCollapseState* pState)
         std::map<DWORD, DWORD>::iterator itFindID2 = pState->mapVFindID.find((DWORD)pV1);
         std::map<DWORD, DWORD>::iterator itFindID3 = pState->mapVFindID.find((DWORD)pV2);
         if (itFindID1 == pState->mapVFindID.end()
-            && !BSAssertDialog(2144, s_szRTNavMeshObjFile, "itFindID1 != mapVFindID.end()"))
+            && !BSAssertDialog(NAVOBJ_LINE(2144, 2137), s_szRTNavMeshObjFile,
+                               "itFindID1 != mapVFindID.end()"))
         {
             DebugBreak();
         }
         if (itFindID2 == pState->mapVFindID.end()
-            && !BSAssertDialog(2145, s_szRTNavMeshObjFile, "itFindID2 != mapVFindID.end()"))
+            && !BSAssertDialog(NAVOBJ_LINE(2145, 2138), s_szRTNavMeshObjFile,
+                               "itFindID2 != mapVFindID.end()"))
         {
             DebugBreak();
         }
         if (itFindID3 == pState->mapVFindID.end()
-            && !BSAssertDialog(2146, s_szRTNavMeshObjFile, "itFindID3 != mapVFindID.end()"))
+            && !BSAssertDialog(NAVOBJ_LINE(2146, 2139), s_szRTNavMeshObjFile,
+                               "itFindID3 != mapVFindID.end()"))
         {
             DebugBreak();
         }
@@ -413,17 +430,20 @@ void CRTNavMeshObj::CollapseLinkVertices(SNavCollapseState* pState)
         std::map<DWORD, SNavVertexLinks>::iterator itVData2 = pState->mapVLinks.find(dwVID2);
         std::map<DWORD, SNavVertexLinks>::iterator itVData3 = pState->mapVLinks.find(dwVID3);
         if (itVData1 == pState->mapVLinks.end()
-            && !BSAssertDialog(2155, s_szRTNavMeshObjFile, "itVData1 != mapVLinks.end()"))
+            && !BSAssertDialog(NAVOBJ_LINE(2155, 2148), s_szRTNavMeshObjFile,
+                               "itVData1 != mapVLinks.end()"))
         {
             DebugBreak();
         }
         if (itVData2 == pState->mapVLinks.end()
-            && !BSAssertDialog(2156, s_szRTNavMeshObjFile, "itVData2 != mapVLinks.end()"))
+            && !BSAssertDialog(NAVOBJ_LINE(2156, 2149), s_szRTNavMeshObjFile,
+                               "itVData2 != mapVLinks.end()"))
         {
             DebugBreak();
         }
         if (itVData3 == pState->mapVLinks.end()
-            && !BSAssertDialog(2157, s_szRTNavMeshObjFile, "itVData3 != mapVLinks.end()"))
+            && !BSAssertDialog(NAVOBJ_LINE(2157, 2150), s_szRTNavMeshObjFile,
+                               "itVData3 != mapVLinks.end()"))
         {
             DebugBreak();
         }
@@ -447,7 +467,8 @@ void CRTNavMeshObj::CollapsePickMerges(SNavCollapseState* pState)
     {
         std::map<DWORD, SNavVertexLinks>::iterator itVData = pState->mapVLinks.find(dwVID);
         if (itVData == pState->mapVLinks.end()
-            && !BSAssertDialog(2179, s_szRTNavMeshObjFile, "itVData != mapVLinks.end()"))
+            && !BSAssertDialog(NAVOBJ_LINE(2179, 2172), s_szRTNavMeshObjFile,
+                               "itVData != mapVLinks.end()"))
         {
             DebugBreak();
         }
@@ -488,13 +509,15 @@ void CRTNavMeshObj::CollapsePickMerges(SNavCollapseState* pState)
             continue;
         std::map<DWORD, SNavVertexLinks>::iterator itFind = pState->mapVLinks.find(dwVIndex);
         if (itFind == pState->mapVLinks.end()
-            && !BSAssertDialog(2244, s_szRTNavMeshObjFile, "itFind != mapVLinks.end()"))
+            && !BSAssertDialog(NAVOBJ_LINE(2244, 2237), s_szRTNavMeshObjFile,
+                               "itFind != mapVLinks.end()"))
         {
             DebugBreak();
         }
         SNavVertexLinks& VLinkData = itFind->second;
         if (!VLinkData.dwInEdgeIDs.size()
-            && !BSAssertDialog(2247, s_szRTNavMeshObjFile, "VLinkData.dwInEdgeIDs.size() > 0"))
+            && !BSAssertDialog(NAVOBJ_LINE(2247, 2240), s_szRTNavMeshObjFile,
+                               "VLinkData.dwInEdgeIDs.size() > 0"))
         {
             DebugBreak();
         }
@@ -512,7 +535,8 @@ void CRTNavMeshObj::CollapsePickMerges(SNavCollapseState* pState)
                 pV2 = pEdge->GetVertex(1);
             std::map<DWORD, DWORD>::iterator itFindID = pState->mapVFindID.find((DWORD)pV2);
             if (itFindID == pState->mapVFindID.end()
-                && !BSAssertDialog(2265, s_szRTNavMeshObjFile, "itFindID != mapVFindID.end()"))
+                && !BSAssertDialog(NAVOBJ_LINE(2265, 2258), s_szRTNavMeshObjFile,
+                                   "itFindID != mapVFindID.end()"))
             {
                 DebugBreak();
             }
@@ -533,13 +557,14 @@ void CRTNavMeshObj::CollapsePickMerges(SNavCollapseState* pState)
             std::map<DWORD, SNavVertexLinks>::iterator itFindV2 =
                 pState->mapVLinks.find(dwVIndex2);
             if (itFindV2 == pState->mapVLinks.end()
-                && !BSAssertDialog(2285, s_szRTNavMeshObjFile, "itFindV2 != mapVLinks.end()"))
+                && !BSAssertDialog(NAVOBJ_LINE(2285, 2278), s_szRTNavMeshObjFile,
+                                   "itFindV2 != mapVLinks.end()"))
             {
                 DebugBreak();
             }
             SNavVertexLinks& LinkEdges2 = itFindV2->second;
             if (!LinkEdges2.dwInEdgeIDs.size()
-                && !BSAssertDialog(2288, s_szRTNavMeshObjFile,
+                && !BSAssertDialog(NAVOBJ_LINE(2288, 2281), s_szRTNavMeshObjFile,
                                    "LinkEdges2.dwInEdgeIDs.size() > 0"))
             {
                 DebugBreak();
@@ -588,7 +613,8 @@ void CRTNavMeshObj::CollapsePickMerges(SNavCollapseState* pState)
         itMerge->second = dwMergeVIndex;
         std::map<DWORD, DWORD>::iterator itFindV2 = pState->mapMerge.find(dwMergeVIndex);
         if (itFindV2->second != NAV_NO_ID
-            && !BSAssertDialog(2339, s_szRTNavMeshObjFile, "(*itFindV2).second == -1"))
+            && !BSAssertDialog(NAVOBJ_LINE(2339, 2332), s_szRTNavMeshObjFile,
+                               "(*itFindV2).second == -1"))
         {
             DebugBreak();
         }
@@ -610,7 +636,8 @@ int CRTNavMeshObj::CollapseRebuildVertices(SNavCollapseState* pState)
         {
             DWORD dwMergeVIndex = itFind->second;
             if (dwVID == dwMergeVIndex
-                && !BSAssertDialog(2370, s_szRTNavMeshObjFile, "dwVID != dwMergeVIndex"))
+                && !BSAssertDialog(NAVOBJ_LINE(2370, 2363), s_szRTNavMeshObjFile,
+                                   "dwVID != dwMergeVIndex"))
             {
                 DebugBreak();
             }
@@ -660,23 +687,25 @@ void CRTNavMeshObj::CollapseRebuildEdges(SNavCollapseState* pState,
             std::map<DWORD, DWORD>::iterator itFind1 = pState->mapVFindID.find((DWORD)pV0);
             std::map<DWORD, DWORD>::iterator itFind2 = pState->mapVFindID.find((DWORD)pV1);
             if (itFind1 == pState->mapVFindID.end()
-                && !BSAssertDialog(2414, s_szRTNavMeshObjFile, "itFind1 != mapVFindID.end()"))
+                && !BSAssertDialog(NAVOBJ_LINE(2414, 2407), s_szRTNavMeshObjFile,
+                                   "itFind1 != mapVFindID.end()"))
             {
                 DebugBreak();
             }
             if (itFind2 == pState->mapVFindID.end()
-                && !BSAssertDialog(2415, s_szRTNavMeshObjFile, "itFind2 != mapVFindID.end()"))
+                && !BSAssertDialog(NAVOBJ_LINE(2415, 2408), s_szRTNavMeshObjFile,
+                                   "itFind2 != mapVFindID.end()"))
             {
                 DebugBreak();
             }
             if (itFind1->second >= pState->VNewMapsV.size()
-                && !BSAssertDialog(2417, s_szRTNavMeshObjFile,
+                && !BSAssertDialog(NAVOBJ_LINE(2417, 2410), s_szRTNavMeshObjFile,
                                    "(*itFind1).second < VNewMapsV.size()"))
             {
                 DebugBreak();
             }
             if (itFind2->second >= pState->VNewMapsV.size()
-                && !BSAssertDialog(2418, s_szRTNavMeshObjFile,
+                && !BSAssertDialog(NAVOBJ_LINE(2418, 2411), s_szRTNavMeshObjFile,
                                    "(*itFind2).second < VNewMapsV.size()"))
             {
                 DebugBreak();
@@ -761,34 +790,37 @@ void CRTNavMeshObj::CollapseRebuildCells(SNavCollapseState* pState,
         std::map<DWORD, DWORD>::iterator itFind2 = pState->mapVFindID.find((DWORD)pV1);
         std::map<DWORD, DWORD>::iterator itFind3 = pState->mapVFindID.find((DWORD)pV2);
         if (itFind1 == pState->mapVFindID.end()
-            && !BSAssertDialog(2520, s_szRTNavMeshObjFile, "itFind1 != mapVFindID.end()"))
+            && !BSAssertDialog(NAVOBJ_LINE(2520, 2513), s_szRTNavMeshObjFile,
+                               "itFind1 != mapVFindID.end()"))
         {
             DebugBreak();
         }
         if (itFind2 == pState->mapVFindID.end()
-            && !BSAssertDialog(2521, s_szRTNavMeshObjFile, "itFind2 != mapVFindID.end()"))
+            && !BSAssertDialog(NAVOBJ_LINE(2521, 2514), s_szRTNavMeshObjFile,
+                               "itFind2 != mapVFindID.end()"))
         {
             DebugBreak();
         }
         if (itFind3 == pState->mapVFindID.end()
-            && !BSAssertDialog(2522, s_szRTNavMeshObjFile, "itFind3 != mapVFindID.end()"))
+            && !BSAssertDialog(NAVOBJ_LINE(2522, 2515), s_szRTNavMeshObjFile,
+                               "itFind3 != mapVFindID.end()"))
         {
             DebugBreak();
         }
         if (itFind1->second >= pState->VNewMapsV.size()
-            && !BSAssertDialog(2524, s_szRTNavMeshObjFile,
+            && !BSAssertDialog(NAVOBJ_LINE(2524, 2517), s_szRTNavMeshObjFile,
                                "(*itFind1).second < VNewMapsV.size()"))
         {
             DebugBreak();
         }
         if (itFind2->second >= pState->VNewMapsV.size()
-            && !BSAssertDialog(2525, s_szRTNavMeshObjFile,
+            && !BSAssertDialog(NAVOBJ_LINE(2525, 2518), s_szRTNavMeshObjFile,
                                "(*itFind2).second < VNewMapsV.size()"))
         {
             DebugBreak();
         }
         if (itFind3->second >= pState->VNewMapsV.size()
-            && !BSAssertDialog(2526, s_szRTNavMeshObjFile,
+            && !BSAssertDialog(NAVOBJ_LINE(2526, 2519), s_szRTNavMeshObjFile,
                                "(*itFind3).second < VNewMapsV.size()"))
         {
             DebugBreak();
@@ -822,7 +854,7 @@ void CRTNavMeshObj::CollapseRebuildCells(SNavCollapseState* pState,
             else
             {
                 if (itFind->second >= pEdgeIdDatas->size()
-                    && !BSAssertDialog(2562, s_szRTNavMeshObjFile,
+                    && !BSAssertDialog(NAVOBJ_LINE(2562, 2555), s_szRTNavMeshObjFile,
                                        "(*itFind).second < EdgeIdDatas.size()"))
                 {
                     DebugBreak();
@@ -916,7 +948,8 @@ void CRTNavMeshObj::CollapseRelinkCells()
             }
             else
             {
-                if (pCell2 && !BSAssertDialog(2681, s_szRTNavMeshObjFile, "pCell2 == NULL"))
+                if (pCell2 && !BSAssertDialog(NAVOBJ_LINE(2681, 2674), s_szRTNavMeshObjFile,
+                                              "pCell2 == NULL"))
                     DebugBreak();
                 pEdge->SetCells(pCell1, &*itCell);
             }
@@ -931,7 +964,7 @@ void CRTNavMeshObj::CollapseRelinkCells()
             if (nVec == 0)
             {
                 if (it->GetCellCount() != 1
-                    && !BSAssertDialog(2699, s_szRTNavMeshObjFile,
+                    && !BSAssertDialog(NAVOBJ_LINE(2699, 2692), s_szRTNavMeshObjFile,
                                        "edge.GetLinkedCellCount() == 1"))
                 {
                     DebugBreak();
@@ -940,7 +973,7 @@ void CRTNavMeshObj::CollapseRelinkCells()
             else if (nVec == 1)
             {
                 if (it->GetCellCount() != 2
-                    && !BSAssertDialog(2703, s_szRTNavMeshObjFile,
+                    && !BSAssertDialog(NAVOBJ_LINE(2703, 2696), s_szRTNavMeshObjFile,
                                        "edge.GetLinkedCellCount() == 2"))
                 {
                     DebugBreak();
