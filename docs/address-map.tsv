@@ -19438,3 +19438,6 @@ SR_ShardManager	0x6df4b0	Obj::SetField_0x14	CStringCheck::SetLanguage
 SR_GameServer	0x5e7c70	Obj::SetField_0x14	CVote::Set14
 SR_GameServer	0x662310	CBattleArenaInfoPoint::FieldPtr_0x2C	CBattleArenaInfo::GetWorldPtr
 SR_GameServer	0x662800	Obj::FieldPtr_0x10	CBattleArenaInfo::GetTeamMap
+sro_client	0x835890	sub_835890	CJArchiveMem::CJArchiveMem
+sro_client	0x8368e0	sub_8368E0	CJArchiveMem::~CJArchiveMem
+sro_client	0x836910	sub_836910	CJArchiveMem::`scalar deleting destructor'
