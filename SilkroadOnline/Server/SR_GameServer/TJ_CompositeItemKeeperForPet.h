@@ -41,7 +41,7 @@ public:
     // (_TimedJobForPet; a short table vector asserts and passes NULL).
     virtual void* CreateRecord();                                           // 2
     // CTimedJobManagerForPet::vf03 (ICF thunk 0x660700 to 0x463330): an AQ_TimedJobForPet
-    // from its pool (CGameAQJobT::Alloc).
+    // from its pool (AQ_JOB_PARTS Alloc).
     virtual AQ_TimedJob* CreateInsertJob();                                 // 3
     // Slot 4 (DB_Delete_TIMEDJOBFORPET, chunk 110)
     virtual BYTE DeleteJobRecord(CTimedJob* pJob);                          // 4

@@ -35,8 +35,9 @@ enum
 };
 
 // AQ_COSManipulator (vftable 0xAE3578): a COS (pet) of a player.
-class AQ_COSManipulator : public CGameAQJobT<AQ_COSManipulator>
+class AQ_COSManipulator : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_COSManipulator)
 public:
     // AQ_COSManipulator::ctor (0x43c800)
     AQ_COSManipulator();
@@ -103,8 +104,9 @@ C_ASSERT(FIELD_OFFSET(AQ_COSManipulator, m_vecNewCOS) == 0x180);
 AQ_JOB_POOL_DECL(AQ_COSManipulator);
 
 // AQ_TrainingCampQuery (vftable 0xAE35E0)
-class AQ_TrainingCampQuery : public CGameAQJobT<AQ_TrainingCampQuery>
+class AQ_TrainingCampQuery : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_TrainingCampQuery)
 public:
     // AQ_TrainingCampQuery::ctor (0x43cbd0)
     AQ_TrainingCampQuery();
@@ -154,8 +156,9 @@ C_ASSERT(FIELD_OFFSET(AQ_TrainingCampQuery, m_strQuery) == 0x60);
 AQ_JOB_POOL_DECL(AQ_TrainingCampQuery);
 
 // AQ_GuildQuery (vftable 0xAE3614)
-class AQ_GuildQuery : public CGameAQJobT<AQ_GuildQuery>
+class AQ_GuildQuery : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_GuildQuery)
 public:
     // AQ_GuildQuery::ctor (0x43cd20)
     AQ_GuildQuery();
@@ -195,8 +198,9 @@ C_ASSERT(FIELD_OFFSET(AQ_GuildQuery, m_strQuery) == 0x40);
 AQ_JOB_POOL_DECL(AQ_GuildQuery);
 
 // AQ_GameWorld (vftable 0xAE3648): the instance game world record of a character.
-class AQ_GameWorld : public CGameAQJobT<AQ_GameWorld>
+class AQ_GameWorld : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_GameWorld)
 public:
     // AQ_GameWorld::ctor (0x43ce30)
     AQ_GameWorld();
@@ -239,8 +243,9 @@ C_ASSERT(FIELD_OFFSET(AQ_GameWorld, m_Record) == 0x58);
 AQ_JOB_POOL_DECL(AQ_GameWorld);
 
 // AQ_BrutalQuery (vftable 0xAE367C): one statement text.
-class AQ_BrutalQuery : public CGameAQJobT<AQ_BrutalQuery>
+class AQ_BrutalQuery : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_BrutalQuery)
 public:
     // AQ_BrutalQuery::ctor (0x43d010)
     AQ_BrutalQuery();
@@ -321,8 +326,9 @@ class CGObjPC;
 // AQ_CharDataSaver (vftable 0xAE35AC, 0x40 bytes): runs the save statements of a player (the
 // player builds them, slot 320) and reports the result to the player (slot 373) or, for a
 // player who left the game world (CLobby::OnPCLeftWorld), to the lobby.
-class AQ_CharDataSaver : public CGameAQJobT<AQ_CharDataSaver>
+class AQ_CharDataSaver : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_CharDataSaver)
 public:
     typedef std::list<std::string> StringList;
 

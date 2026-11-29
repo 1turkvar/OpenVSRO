@@ -7,8 +7,9 @@ class CGObjPC;
 // AQ_SkillManager (vftable 0xAE46F4, 0xC40 bytes): runs _skill_manage for a skill of a player
 // (the callers sub_59BFE0 / sub_59C4E0 / sub_59F8B0 / sub_59FD60); the answer goes to the skill
 // block of the player (+0xA30).
-class AQ_SkillManager : public CGameAQJobT<AQ_SkillManager>
+class AQ_SkillManager : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_SkillManager)
 public:
     // AQ_SkillManager::ctor (0x4590a0): nothing beyond the base (m_nType stays -1 until Init).
     AQ_SkillManager() {}

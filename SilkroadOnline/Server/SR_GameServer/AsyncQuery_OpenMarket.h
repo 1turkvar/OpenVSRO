@@ -32,8 +32,9 @@ enum
 // AQ_OpenMarket (vftable 0xAE4460, 0x68 bytes; AsyncQuery_OpenMarket.cpp): the database side of
 // the open market (consignment) of COpenMarketMgr. The fill builds one statement per goods
 // entry; the answer goes to the manager (sub_47B2C0).
-class AQ_OpenMarket : public CGameAQJobT<AQ_OpenMarket>
+class AQ_OpenMarket : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_OpenMarket)
 public:
     typedef std::list<std::string>          StringList;
     typedef std::list<openmarket_goods*>    GoodsList;

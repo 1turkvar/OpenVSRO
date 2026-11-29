@@ -15,8 +15,9 @@ enum
 
 // AQ_MutatedItem (vftable 0xAE3A68, 0x58 bytes): writes a changed item of a player's inventory
 // (a new REFITEMID and / or the dirty columns) as one UPDATE statement.
-class AQ_MutatedItem : public CGameAQJobT<AQ_MutatedItem>
+class AQ_MutatedItem : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_MutatedItem)
 public:
     // AQ_MutatedItem::ctor (0x44f040)
     AQ_MutatedItem();

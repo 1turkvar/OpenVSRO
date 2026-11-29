@@ -5,8 +5,9 @@
 // AQ_CollectionBook (vftable 0xAE3930, 0xCBC bytes): registers an item in a theme of the
 // player's collection book (_AddCollectionBook_Item). The answer (slot 373, job type 31) takes
 // the item name back (GetItemName).
-class AQ_CollectionBook : public CGameAQJobT<AQ_CollectionBook>
+class AQ_CollectionBook : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_CollectionBook)
 public:
     // AQ_CollectionBook::ctor (0x44cfe0): the type and the four values (the buffers stay).
     AQ_CollectionBook();

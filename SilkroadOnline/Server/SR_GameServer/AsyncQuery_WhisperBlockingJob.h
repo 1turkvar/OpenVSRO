@@ -8,8 +8,9 @@ class CGObjPC;
 
 // AQ_WhisperBlockingJob (vftable of RTTI AQ_WhisperBlockingJob, 0xD4 bytes): adds or removes a
 // name of the player's blocked whisperers.
-class AQ_WhisperBlockingJob : public CGameAQJobT<AQ_WhisperBlockingJob>
+class AQ_WhisperBlockingJob : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_WhisperBlockingJob)
 public:
     // AQ_WhisperBlockingJob::ctor (0x44dfa0)
     AQ_WhisperBlockingJob();

@@ -8,8 +8,9 @@
 
 // AQ_ItemXChanger (vftable 0xAE3544, 0x208 bytes): the database part of a trade between two
 // players.
-class AQ_ItemXChanger : public CGameAQJobT<AQ_ItemXChanger>
+class AQ_ItemXChanger : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_ItemXChanger)
 public:
     // AQ_ItemXChanger::ctor (0x43c6b0)
     AQ_ItemXChanger();

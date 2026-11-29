@@ -5,8 +5,9 @@
 
 // AQ_ItemQuotation (vftable 0xAE3B4C, 0x3C bytes): the _Quot records (shard table 9) of an NPC
 // selected for a player; the answer (slot 373) takes them from GetRecords.
-class AQ_ItemQuotation : public CGameAQJobT<AQ_ItemQuotation>
+class AQ_ItemQuotation : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_ItemQuotation)
 public:
     // AQ_ItemQuotation::ctor (0x450fb0): the list only (m_nType stays -1 until Init).
     AQ_ItemQuotation() {}

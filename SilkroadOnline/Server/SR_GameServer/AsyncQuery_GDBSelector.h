@@ -5,8 +5,9 @@
 // AQ_GDBSelector (vftable 0xAE3AD8, 0x38 bytes): the silk of a player read from the billing
 // pages of the multi farm manager (billing_silkdatacall.asp) instead of the database; the answer
 // (slot 373) takes the three values.
-class AQ_GDBSelector : public CGameAQJobT<AQ_GDBSelector>
+class AQ_GDBSelector : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_GDBSelector)
 public:
     // AQ_GDBSelector::ctor (0x4500e0)
     AQ_GDBSelector();

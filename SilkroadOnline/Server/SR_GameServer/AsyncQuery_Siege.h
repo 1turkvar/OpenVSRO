@@ -51,8 +51,9 @@ enum
 // AQ_Siege (vftable 0xAE4684, 0x88 bytes): one statement of the siege fortress manager. The
 // subject is the fortress, its struct or its object, depending on the kind; the answer goes to
 // the fortress m_dwFortressID of the manager.
-class AQ_Siege : public CGameAQJobT<AQ_Siege>
+class AQ_Siege : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_Siege)
 public:
     // AQ_Siege::ctor (0x456cf0): type 19, kind 31, the values 0 (+2C and +64 stay).
     AQ_Siege();

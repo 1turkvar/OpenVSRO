@@ -3,7 +3,7 @@
 #include <string>
 
 #include "SR_GameServer/GObj.h"
-#include "SR_GameServer/AsyncQuery_LogWriter.h"   // CGameAQJobT
+#include "SR_GameServer/AsyncQuery_LogWriter.h"   // AQ_JOB_PARTS
 
 class CGObj;
 
@@ -17,8 +17,9 @@ struct ITimedJobCommonData;
 
 // AQ_TimedJob (vftable 0xAE580C, 0x60 bytes): inserts a new timed job (CTimedJob) of a player:
 // the timed job builds the statement, the answer goes to the player (slot 373).
-class AQ_TimedJob : public CGameAQJobT<AQ_TimedJob>
+class AQ_TimedJob : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_TimedJob)
 public:
     // AQ_TimedJob::ctor (0x463030)
     AQ_TimedJob();
@@ -70,8 +71,9 @@ AQ_JOB_POOL_DECL(AQ_TimedJob);
 
 // AQ_TimedJobForPet (vftable 0xAE5844, 0x68 bytes): the same for a timed job of a pet; the
 // answer goes to the pet (slot 375 of the owner with the COS ID, then slot 373).
-class AQ_TimedJobForPet : public CGameAQJobT<AQ_TimedJobForPet, AQ_TimedJob>
+class AQ_TimedJobForPet : public AQ_TimedJob
 {
+    AQ_JOB_PARTS(AQ_TimedJobForPet)
 public:
     // AQ_TimedJobForPet::ctor (0x463370)
     AQ_TimedJobForPet();

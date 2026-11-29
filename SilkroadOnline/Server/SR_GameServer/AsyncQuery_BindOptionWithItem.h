@@ -21,8 +21,9 @@ enum
 // AQ_BindOptionWithItem (vftable 0xAE38B8, 0x4C bytes; AsyncQuery_BindOptionWithItem.cpp): the
 // binding options (sockets) of an item written by _Bind_Option_Manager for the socket
 // enchantments of a player.
-class AQ_BindOptionWithItem : public CGameAQJobT<AQ_BindOptionWithItem>
+class AQ_BindOptionWithItem : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_BindOptionWithItem)
 public:
     typedef std::list<std::string>                      StringList;
     typedef std::list<CInstanceBindingOptionWithItem*>  OptionList;

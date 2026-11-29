@@ -45,8 +45,9 @@ C_ASSERT(sizeof(TRIJOB_OLD_JOB) == 8);
 // AQ_Trijob (vftable 0xAE59F0, 0xB0 bytes): the job (trader / thief / hunter) statements of a
 // player (AQ_TYPE_TRIJOB). It has no Init slot (Init is sub_465440, a member of the player in
 // the original).
-class AQ_Trijob : public CGameAQJobT<AQ_Trijob>
+class AQ_Trijob : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_Trijob)
 public:
     // AQ_Trijob::ctor (0x464e70)
     AQ_Trijob();

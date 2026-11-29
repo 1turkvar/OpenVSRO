@@ -38,8 +38,9 @@ inline CGStorage* GObjChar_GetStorage(CGObjChar* pChar, DWORD dwOffset)
 // one inventory / storage operation (STORAGE_UPDATE, operation m_Update.m_byOperation). Init
 // builds them from the update, Execute runs them; operations that create an item read its new
 // database ID (m_nResult) and serial (m_nSerial) back, and the item gets them in OnComplete.
-class AQ_StorageUpdater : public CGameAQJobT<AQ_StorageUpdater>
+class AQ_StorageUpdater : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_StorageUpdater)
 public:
     typedef std::list<std::string>                      StringList;
     typedef std::list<CInstanceBindingOptionWithItem*>  OptionList;
@@ -194,8 +195,9 @@ class CGuildManager;
 
 // AQ_SlotUpdater (vftable 0xAE56C4, 0x178 bytes): the UPDATE statement of the item a storage
 // operation left behind (dirty group 2 of its record).
-class AQ_SlotUpdater : public CGameAQJobT<AQ_SlotUpdater>
+class AQ_SlotUpdater : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_SlotUpdater)
 public:
     typedef std::list<std::string> StringList;
 
@@ -242,8 +244,9 @@ AQ_JOB_POOL_DECL(AQ_SlotUpdater);
 // AQ_StorageExpander (vftable 0xAE56F8, 0x50 bytes): the UPDATE statement of an inventory that
 // grows (kind 0, InventorySize of the character record) or of the record +0x21D8 of the player
 // (kind 3).
-class AQ_StorageExpander : public CGameAQJobT<AQ_StorageExpander>
+class AQ_StorageExpander : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_StorageExpander)
 public:
     // AQ_StorageExpander::ctor (0x459900)
     AQ_StorageExpander();
@@ -308,8 +311,9 @@ C_ASSERT(sizeof(PACKAGE_ITEM_ROW) == 0x1B);
 // AQ_StorageUpdaterForPacakageItem (vftable 0xAE572C, 0x1F0 bytes): a package item (operation 24
 // a cash item) bought into a storage by _STRG_ADD_PACKAGEITEM; the rows it returns are sorted
 // by kind, and the new items of a cash purchase get their rent info.
-class AQ_StorageUpdaterForPacakageItem : public CGameAQJobT<AQ_StorageUpdaterForPacakageItem>
+class AQ_StorageUpdaterForPacakageItem : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_StorageUpdaterForPacakageItem)
 public:
     typedef std::vector<PACKAGE_ITEM_ROW*> RowVector;
 
@@ -389,9 +393,11 @@ AQ_JOB_POOL_DECL(AQ_StorageUpdaterForPacakageItem);
 // 0x462bb0 names it "AQ_StorageUpdaterForCashPacakageItem", exit function 0x462c70). No
 // constructor, vftable or slot of the class was compiled in (nothing allocates it), so its
 // members are unknown.
-class AQ_StorageUpdaterForCashPacakageItem
-    : public CGameAQJobT<AQ_StorageUpdaterForCashPacakageItem>
+class AQ_StorageUpdaterForCashPacakageItem : public AQ_Base
 {
+public:
+    // Only the pool (AQ_JOB_POOL); the class is never instantiated.
+    static CChunkAllocatorST<AQ_StorageUpdaterForCashPacakageItem> s_Pool;
 };
 
 AQ_JOB_POOL_DECL(AQ_StorageUpdaterForCashPacakageItem);

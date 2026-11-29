@@ -81,11 +81,11 @@ C_ASSERT(sizeof(WMGR::CWhisperManager) == 0x18);
 // Provided by the AQ job part (the block list job of sub_44DF60)
 
 // sub_44DF60: a new job.
-// WhisperJob_Alloc: CGameAQJobT<AQ_WhisperBlockingJob>::Alloc (sub_44DF60, rizin: pool alloc 0x44E530 + AcquireId 0x94FCD0; LINKGAP pass 3).
+// WhisperJob_Alloc: AQ_WhisperBlockingJob::Alloc (sub_44DF60, rizin: pool alloc 0x44E530 + AcquireId 0x94FCD0; LINKGAP pass 3).
 // sub_44E0F0 (operation in ecx: 1 add, 2 delete; name in edx; owner in ebx; job pushed).
 // WhisperJob_Init: AQ_WhisperBlockingJob::Init (sub_44E0F0; LINKGAP pass 3).
 // slot 3 of the job (the job pushed as well).
-// WhisperJob_Release: CGameAQJobT<AQ_WhisperBlockingJob>::ReturnToPool (slot 3; LINKGAP pass 3).
+// WhisperJob_Release: AQ_WhisperBlockingJob::ReturnToPool (slot 3; LINKGAP pass 3).
 // +0x28 the result (1 .. 3 errors, 100 done), +0x34 the name.
 inline int WhisperJob_GetResult(ServerFramework::COverlapJob_Local* pJob)
 {

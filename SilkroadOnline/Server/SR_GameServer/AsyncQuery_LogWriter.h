@@ -16,7 +16,7 @@ class CGObjPC;
 //     AQ_X* pJob = AQ_X::Alloc();
 //     if (pJob->Init(...)) GetSingleton_CMainProcess()->PostJobToTask(pJob, pTask);
 //
-// Every class derives from CGameAQJobT<AQ_X>, which supplies the per-class pool, ReturnToPool
+// Every class declares AQ_JOB_PARTS(AQ_X), which supplies the per-class pool, ReturnToPool
 // (vf03) and Prepare (the shared return-true stub 0x455eb0).
 
 // The kind of a job (AQ_Base +0x20) as the constructors set it.
@@ -49,21 +49,20 @@ enum
 // The pool of a job class: AQ_JOB_POOL_DECL after the class in its header, AQ_JOB_POOL in its
 // .cpp (the dynamic initializer names the pool after the class, e.g. 0x4396b0 / 0x439990
 // "AQ_AvatarSpecial"; the exit function frees it).
-// BUILD: VC2005 takes an explicit specialization declaration of s_Pool for a definition
-// (C2374 with AQ_JOB_POOL); the DECL macros only declare a dummy name, AQ_JOB_POOL in the
-// .cpp defines the pool (other files reference the same symbol).
+// The DECL macros only declare a dummy name (the pool is a static member of the class);
+// AQ_JOB_POOL in the .cpp defines the pool.
 #define AQ_JOB_POOL_DECL(T) \
     extern int g_nAQJobPoolDecl_##T
 
 #define AQ_JOB_POOL(T) \
-    template <> CChunkAllocatorST<T> CGameAQJobT<T>::s_Pool(NULL, 0, 500, #T)
+    CChunkAllocatorST<T> T::s_Pool(NULL, 0, 500, #T)
 
 // The same for a job class derived from another job class B.
 #define AQ_JOB_POOL_DECL_EX(T, B) \
     extern int g_nAQJobPoolDecl_##T
 
 #define AQ_JOB_POOL_EX(T, B) \
-    template <> CChunkAllocatorST<T> CGameAQJobT<T, B>::s_Pool(NULL, 0, 500, #T)
+    CChunkAllocatorST<T> T::s_Pool(NULL, 0, 500, #T)
 
 // The return-true stub 0x455eb0 in the OnComplete / OnFail slots of the jobs without an answer.
 #define AQ_JOB_RETURN_TRUE(name) \
@@ -103,40 +102,15 @@ C_ASSERT(FIELD_OFFSET(AQ_Base, m_nType) == 0x20);
 
 C_ASSERT(sizeof(AQ_Base) == 0x28);
 
-// The per-class part of a job. TBase is the job class it derives from (AQ_TimedJobForPet
-// derives from AQ_TimedJob and has a pool of its own).
-template <class T, class TBase = AQ_Base>
-class CGameAQJobT : public TBase
-{
-public:
-    // vf03 of every AQ class (AQ_AvatarSpecial::vf03 0x4393e0 and the others): a job with an
-    // ID releases it (virtual ReleaseId) and goes back to the class pool.
-    virtual void ReturnToPool()                                             // 3
-    {
-        if (this->m_dwID)
-        {
-            this->ReleaseId();
-            s_Pool.Free(static_cast<T*>(this));
-        }
-    }
-
-    // ReturnConst_1 (0x455eb0): nothing to prepare.
-    virtual bool Prepare()                                                  // 5
-    {
-        return true;
-    }
-
-    // The pool object with an overlap job ID (sub_43D100: pool Alloc, then AcquireId).
-    static T* Alloc()
-    {
-        T* p = s_Pool.Alloc();
-        p->AcquireId();
-        return p;
-    }
-
-    // CChunkAllocatorST_AQ_<class> (500 jobs per block, named after the class).
-    static CChunkAllocatorST<T> s_Pool;
-};
+// The per-class part of a job, declared in each job class (the originals have no class between
+// a job and its base: the RTTI base list of AQ_AvatarSpecial is AQ_Base, COverlapJob_Local,
+// COverlapJob; AQ_TimedJobForPet derives from AQ_TimedJob and has a pool of its own).
+// - vf03 of every AQ class (AQ_AvatarSpecial::vf03 0x4393e0 and the others): a job with an ID
+//   releases it (virtual ReleaseId) and goes back to the class pool.
+// - vf05 ReturnConst_1 (0x455eb0): nothing to prepare.
+// - Alloc: the pool object with an overlap job ID (sub_43D100: pool Alloc, then AcquireId).
+// - s_Pool: CChunkAllocatorST_AQ_<class> (500 jobs per block, named after the class).
+#define AQ_JOB_PARTS(T)                                                                     public:                                                                                         virtual void ReturnToPool()  /* 3 */                                                        {                                                                                               if (this->m_dwID)                                                                           {                                                                                               this->ReleaseId();                                                                          s_Pool.Free(this);                                                                      }                                                                                       }                                                                                                                                                                                       virtual bool Prepare()  /* 5 */                                                             {                                                                                               return true;                                                                            }                                                                                                                                                                                       static T* Alloc()                                                                           {                                                                                               T* p = s_Pool.Alloc();                                                                      p->AcquireId();                                                                             return p;                                                                               }                                                                                                                                                                                       static CChunkAllocatorST<T> s_Pool;
 
 // The log records of the game server (RTTI _LogData and its five classes). Each one makes the
 // statement of its log (vf00) and names the connection of the log session it runs on (+4, the
@@ -292,8 +266,9 @@ C_ASSERT(sizeof(_LogSchedule) == 0x64);
 
 // AQ_LogWriter (vftable 0xAE12E8, 0x1C8 bytes): writes one log record to the log database.
 // The constructor leaves the kind of the job at -1.
-class AQ_LogWriter : public CGameAQJobT<AQ_LogWriter>
+class AQ_LogWriter : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_LogWriter)
 public:
     // AQ_LogWriter::ctor (0x43aa60)
     AQ_LogWriter();
@@ -352,8 +327,9 @@ class CGItem;
 
 // AQ_AvatarSpecial (vftable 0xAE1144, 0x54 bytes): writes the changed columns of a record of a
 // player's item (CGItemEquip slot 325, CGItemExpendable slot 309) as one UPDATE statement.
-class AQ_AvatarSpecial : public CGameAQJobT<AQ_AvatarSpecial>
+class AQ_AvatarSpecial : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_AvatarSpecial)
 public:
     // AQ_AvatarSpecial::ctor (0x439400)
     AQ_AvatarSpecial();

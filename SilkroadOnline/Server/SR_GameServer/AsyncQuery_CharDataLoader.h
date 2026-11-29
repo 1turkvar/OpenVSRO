@@ -36,8 +36,9 @@ enum
 
 // AQ_CharDataLoader (vftable 0xAE3510): loads the data of a character from the shard database
 // (the lobby: the login; the chest, COS, memo and guild chest requests of a player).
-class AQ_CharDataLoader : public CGameAQJobT<AQ_CharDataLoader>
+class AQ_CharDataLoader : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_CharDataLoader)
 public:
     // AQ_CharDataLoader::ctor (0x43c400)
     AQ_CharDataLoader();

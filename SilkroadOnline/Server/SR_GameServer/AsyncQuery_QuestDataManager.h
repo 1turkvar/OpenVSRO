@@ -13,8 +13,9 @@ enum
 
 // AQ_QuestDataManager (vftable 0xAE44CC, 0x13C bytes): runs _quest_manage for a quest of a
 // player.
-class AQ_QuestDataManager : public CGameAQJobT<AQ_QuestDataManager>
+class AQ_QuestDataManager : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_QuestDataManager)
 public:
     // AQ_QuestDataManager::ctor (0x455e50): the type only.
     AQ_QuestDataManager()
