@@ -80,7 +80,11 @@ namespace
 void CGObjNPC::GiveExpToPC(CGObjChar* pPC, DWORD dwDamage)
 {
     float fRate = 1.0f;
+    // BUILD: the bonus line was lost in restructure R4a (375c825), which left the party test
+    // guarding the party-support rate below (0x4C4833: sub_4EA230, * 0.03, + 1).
     if (static_cast<CGObjPC*>(pPC)->GetParty())
+        fRate = (float)((double)(static_cast<CGObjPC*>(pPC)->GetPartyMemberCount() - 1) *
+                        (double)0.03f + 1.0);
     if (IsMonster() && IsPartySupportMonster())
     {
         if (!g_pFormulae)

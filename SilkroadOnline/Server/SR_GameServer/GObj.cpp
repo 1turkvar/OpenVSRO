@@ -951,7 +951,9 @@ BOOL GamePoint_GetTarget(Vector3* pPos, WORD* pwRegionID, const GAME_POINT* pPoi
     switch (pPoint->dw00)
     {
     case 0:
-        ((CGObjChar*)pObj)->GetReturnPointB(pwRegionID, pPos, &wWorld);
+        // The teleport (return) point: the original calls sub_4E0130 (0x48655A), not the death
+        // point sub_4E01C0.
+        ((CGObjChar*)pObj)->GetReturnPointA(pwRegionID, pPos, &wWorld);
         pwWorld[0] = wWorld;
         pwWorld[1] = 1;
         return TRUE;

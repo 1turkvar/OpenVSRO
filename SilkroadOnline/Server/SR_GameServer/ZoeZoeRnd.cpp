@@ -3215,6 +3215,11 @@ BOOL Skill_IsValidTarget(CGObjChar* pChar, CGObjChar* pTarget, const CSkillData*
     {
         if (!PartyOf(pChar) || !PartyOf(pTarget))
             return FALSE;
+        // BUILD: the condition was lost in restructure R4a (375c825), which left the return
+        // alone: every party-only skill was refused. The original compares the party IDs
+        // (sub_4EA280 on both, 0x58D88E).
+        if (static_cast<CGObjPC*>(Obj(pChar))->GetPartyID() !=
+            static_cast<CGObjPC*>(Obj(pTarget))->GetPartyID())
             return FALSE;
     }
     return Obj(pTarget)->GetMotionState() != 8 || Ptr(pSkill, SKILLPTR_da);
