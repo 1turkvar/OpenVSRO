@@ -5799,7 +5799,7 @@ void CGCharSkillBlock::RemoveGrantedSkill(DWORD dwSkillID)
 // Chunk 7b: the resistances against the abnormal states (sub_590680 reads them)
 
 // sub_599740
-DWORD SKILL_STATUS_RESIST_ENTRY::GetTopValue()
+DWORD Skill::sSkillRecoveryStatus::GetTopValue()
 {
     if (mapValue.empty())
         return 0;
@@ -5817,7 +5817,7 @@ void SKILL_STATUS_RESIST::Query(int* pnItemSum, int* pnLevel, int* pnValue)
     *pnItemSum = 0;
     if (!mapByLevel.empty())
     {
-        std::map<DWORD, SKILL_STATUS_RESIST_ENTRY*>::iterator it = mapByLevel.end();
+        std::map<DWORD, Skill::sSkillRecoveryStatus*>::iterator it = mapByLevel.end();
         --it;
         *pnLevel = (int)it->first;
         it = mapByLevel.end();
@@ -6110,12 +6110,12 @@ void CGCharSkillBlock::AddReturnedHit(Skill::sTargetHitResult* pHit)
 INT_PTR SKILL_STATUS_RESIST::Update(DWORD dwActionID, DWORD dwLevel, DWORD dwValue,
                                     BOOL bRemove)
 {
-    std::map<DWORD, SKILL_STATUS_RESIST_ENTRY*>::iterator it = mapByLevel.find(dwLevel);
+    std::map<DWORD, Skill::sSkillRecoveryStatus*>::iterator it = mapByLevel.find(dwLevel);
     if (!bRemove)
     {
         if (it == mapByLevel.end())
         {
-            SKILL_STATUS_RESIST_ENTRY* pEntry = SkillRecoveryStatus_New();
+            Skill::sSkillRecoveryStatus* pEntry = SkillRecoveryStatus_New();
             if (pEntry)
                 pEntry->mapValue.insert(std::make_pair(dwValue, dwActionID));
             mapByLevel.insert(std::make_pair(dwLevel, pEntry));
@@ -6128,7 +6128,7 @@ INT_PTR SKILL_STATUS_RESIST::Update(DWORD dwActionID, DWORD dwLevel, DWORD dwVal
     }
     if (it == mapByLevel.end())
         return 0;
-    SKILL_STATUS_RESIST_ENTRY* pEntry = it->second;
+    Skill::sSkillRecoveryStatus* pEntry = it->second;
     std::multimap<DWORD, DWORD>::iterator itValue = pEntry->mapValue.begin();
     for (; itValue != pEntry->mapValue.end(); ++itValue)
     {

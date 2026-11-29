@@ -42,7 +42,7 @@ class CMsg;
 // openmarket_goods
 
 // One entry of the open market (vftable 0xAE71EC, 0xE0 bytes); the columns follow _OpenMarket.
-class openmarket_goods
+struct openmarket_goods
 {
 public:
     // sub_4772F0 (sub_47D780, the block allocation of the pool): the strings and lists only.
@@ -151,7 +151,7 @@ void OpenMarket_ToTimestamp(TIMESTAMP_STRUCT* pStamp, CDateTime* pTime);
 
 // The search results of a player (vftable of OpenMarketContext, 0x18 bytes; the values of the
 // manager's map).
-class OpenMarketContext
+struct OpenMarketContext
 {
 public:
     typedef std::vector<openmarket_goods*> GoodsVector;
@@ -161,7 +161,8 @@ public:
     // OpenMarketContext::vf00 (0x477670): back to the pool (0xCCEDB0); a context not in use is
     // logged and asserted.
     virtual void Release();                                                 // 0
-    virtual ~OpenMarketContext() {}                                         // 1
+    // Not virtual: the vftable has the one slot (0xAE71F8).
+    ~OpenMarketContext() {}
 
     // sub_477BC0 (context in eax): +5 cleared, every goods reset and released, the vector
     // emptied.

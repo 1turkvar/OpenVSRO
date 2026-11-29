@@ -280,21 +280,21 @@ DWORD SkillActionIDPool_Pop()
 }
 
 // sub_5A9510
-SKILL_STATUS_RESIST_ENTRY::SKILL_STATUS_RESIST_ENTRY()
+Skill::sSkillRecoveryStatus::sSkillRecoveryStatus()
 {
     mapValue.clear();
 }
 
 // sub_5A9FF0
-SKILL_STATUS_RESIST_ENTRY* SkillRecoveryStatus_New()
+Skill::sSkillRecoveryStatus* SkillRecoveryStatus_New()
 {
-    SKILL_STATUS_RESIST_ENTRY* pEntry = g_SkillRecoveryStatusPool.Alloc();
+    Skill::sSkillRecoveryStatus* pEntry = g_SkillRecoveryStatusPool.Alloc();
     pEntry->byInUse = 1;
     return pEntry;
 }
 
 // sub_5AA000 (pointer in esi). eax is the Free result or the entry; the callers ignore it.
-void SkillRecoveryStatus_Delete(SKILL_STATUS_RESIST_ENTRY** ppEntry)
+void SkillRecoveryStatus_Delete(Skill::sSkillRecoveryStatus** ppEntry)
 {
     SkillData_Delete(g_SkillRecoveryStatusPool, ppEntry);
 }
@@ -439,7 +439,7 @@ CChunkAllocatorST<Skill::sHealData> g_SkillHealDataPool(NULL, 0, 500, "sHealData
 CChunkAllocatorST<Skill::sSkillActor> g_SkillActorPool(NULL, 0, 500, "sSkillActor");    // 0x5AB760
 CChunkAllocatorST<Skill::sTargetHitResult> g_SkillTargetHitResultPool(NULL, 0, 500,       // 0x5AB9E0
                                                                       "sTargetHitResult");
-CChunkAllocatorST<SKILL_STATUS_RESIST_ENTRY> g_SkillRecoveryStatusPool(NULL, 0, 500,      // 0x5ABC60
+CChunkAllocatorST<Skill::sSkillRecoveryStatus> g_SkillRecoveryStatusPool(NULL, 0, 500,      // 0x5ABC60
                                                                        "sSkillRecoveryStatus");
 CChunkAllocatorST<Skill::sStoneData> g_SkillStoneDataPool(NULL, 0, 500, "sStoneData");
 CChunkAllocatorST<Skill::sSkillPreEngageData> g_SkillPreEngageDataPool(NULL, 0, 500,      // 0x5AC160
@@ -719,7 +719,7 @@ void Skill::sLinkSkillData::Release()
 }
 
 // Skill::sSkillRecoveryStatus::vf00 (0x5AA020): the slot 0 of the resistance entries.
-void SKILL_STATUS_RESIST_ENTRY::Release()
+void Skill::sSkillRecoveryStatus::Release()
 {
     SkillData_Release(g_SkillRecoveryStatusPool, this, "sSkillRecoveryStatus");
 }

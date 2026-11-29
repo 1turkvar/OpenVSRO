@@ -13,19 +13,19 @@ class CGObjPC;
 // AssociationReputationMgr.h: the game server's association reputation manager (RTTI
 // CAssociationReputationMgr / CSingletonT<CAssociationReputationMgr>, vftable 0xAFE498 with the
 // deleting destructor only, 0x50 bytes). A static object (0xCE2E78; sub_5B94A0 builds it inline
-// and sets g_pGuildWarManager 0xD6A988). The rewrite keeps the name CGuildWarManager:
+// and sets g_pGuildWarManager 0xD6A988). The rewrite keeps the name CAssociationReputationMgr:
 // SR_ShardManager's CAssociationReputationMgr (AssociationReputation.h) is another layout.
 // The reputation values of the two associations come from the shard manager (0x3542 notices;
 // CGame::OnSetAssociationReputation), the temple user lists count the players of the temples.
-class CGuildWarManager : public CGameSingletonT<CGuildWarManager, &g_pGuildWarManager>
+class CAssociationReputationMgr : public CGameSingletonT<CAssociationReputationMgr, &g_pGuildWarManager>
 {
 public:
     // inlined in sub_5B94A0 (chunk 107): the singleton step, both reputations zeroed, the lists
     // built (sub_5B95D0), the atexit entry (sub_5B9740).
-    CGuildWarManager();
+    CAssociationReputationMgr();
     // sub_5B96E0 (deleting destructor vf00 0x5B95B0): the lists (sub_5B9640), then the
     // singleton pointer.
-    virtual ~CGuildWarManager();                                            // 0
+    virtual ~CAssociationReputationMgr();                                            // 0
 
     // sub_5B9750 (block in eax, index in dl, manager in ecx): the reputation of the association
     // byIndex (0, 1) into pOut; FALSE for another index.
@@ -53,10 +53,10 @@ public:
     GuildWarTempleUserList  m_listThief;        // +44 job 2
 };
 
-C_ASSERT(FIELD_OFFSET(CGuildWarManager, m_aReputation) == 0x04);
-C_ASSERT(FIELD_OFFSET(CGuildWarManager, m_listMerchant) == 0x2C);
-C_ASSERT(FIELD_OFFSET(CGuildWarManager, m_listThief) == 0x44);
-C_ASSERT(sizeof(CGuildWarManager) == 0x50);
+C_ASSERT(FIELD_OFFSET(CAssociationReputationMgr, m_aReputation) == 0x04);
+C_ASSERT(FIELD_OFFSET(CAssociationReputationMgr, m_listMerchant) == 0x2C);
+C_ASSERT(FIELD_OFFSET(CAssociationReputationMgr, m_listThief) == 0x44);
+C_ASSERT(sizeof(CAssociationReputationMgr) == 0x50);
 
 // 0xCE2E78: the static object (dynamic initializer sub_5B94A0).
-extern CGuildWarManager g_GuildWarManager;
+extern CAssociationReputationMgr g_GuildWarManager;

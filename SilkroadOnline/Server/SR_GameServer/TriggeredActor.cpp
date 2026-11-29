@@ -360,21 +360,21 @@ int TriggeredActorStep::GetMsgPtr(__int64* pnValue)
 }
 
 // sub_6420D0
-CTriggerDataPrototype::CTriggerDataPrototype(CTriggeredActor* pActor, TriggeredActorStep* pStep)
+CTriggeredActor::CTriggerDataPrototype::CTriggerDataPrototype(CTriggeredActor* pActor, TriggeredActorStep* pStep)
 {
     m_pStep = pStep;
     m_pActor = pActor;
 }
 
 // sub_642140
-CTriggerDataPrototype::~CTriggerDataPrototype()
+CTriggeredActor::CTriggerDataPrototype::~CTriggerDataPrototype()
 {
     m_pStep = NULL;
 }
 
 // sub_6421A0. The temporary key of the test is freed before the second lookup; the value
 // is copied (sub_402090) before _atoi64.
-int CTriggerDataPrototype::GetParamInt64(const char* pszKey, __int64* pnValue)
+int CTriggeredActor::CTriggerDataPrototype::GetParamInt64(const char* pszKey, __int64* pnValue)
 {
     if (!m_pStep)
     {
@@ -1260,7 +1260,7 @@ void CTriggeredActor::QueueCommand(const std::string& strFirst, const std::strin
 }
 
 // sub_642CE0
-int CTriggerDataPrototype::GetParamDword(const char* pszKey, DWORD* pdwValue)
+int CTriggeredActor::CTriggerDataPrototype::GetParamDword(const char* pszKey, DWORD* pdwValue)
 {
     __int64 nValue = 0;
     int nResult = GetParamInt64(pszKey, &nValue);
@@ -1271,7 +1271,7 @@ int CTriggerDataPrototype::GetParamDword(const char* pszKey, DWORD* pdwValue)
 }
 
 // sub_642D20. The value is copied (sub_402090) before atof.
-int CTriggerDataPrototype::GetParamFloat(const char* pszKey, float* pfValue)
+int CTriggeredActor::CTriggerDataPrototype::GetParamFloat(const char* pszKey, float* pfValue)
 {
     if (!m_pStep)
     {
@@ -1344,7 +1344,7 @@ void CTriggeredActor::AddCondition(const std::string& strName)
 }
 
 // CTriggeredActor::CTriggerDataPrototype::vf01. The parameter is looked up twice.
-int CTriggerDataPrototype::Load()
+int CTriggeredActor::CTriggerDataPrototype::Load()
 {
     if (!m_pStep || !m_pActor)
         return 0;
@@ -1360,7 +1360,7 @@ int CTriggerDataPrototype::Load()
 }
 
 // sub_643920
-int CTriggerDataPrototype::GetParamWord(const char* pszKey, WORD* pwValue)
+int CTriggeredActor::CTriggerDataPrototype::GetParamWord(const char* pszKey, WORD* pwValue)
 {
     __int64 nValue = 0;
     int nResult = GetParamInt64(pszKey, &nValue);
@@ -1379,7 +1379,7 @@ static BOOL TriggerData_IsKnownRegion(WORD wRegionID)
 
 // The "Delay" of the message / portal data (the 64-bit value's low DWORD; kept when the
 // conversion fails, 0 without the parameter).
-static void TriggerData_LoadDelay(CTriggerDataPrototype* pData, DWORD* pdwDelay)
+static void TriggerData_LoadDelay(CTriggeredActor::CTriggerDataPrototype* pData, DWORD* pdwDelay)
 {
     if (pData->m_pStep->FindParam("Delay"))
     {
@@ -1394,7 +1394,7 @@ static void TriggerData_LoadDelay(CTriggerDataPrototype* pData, DWORD* pdwDelay)
 }
 
 // The optional "Trigger" of a data (copied, looked up twice).
-static void TriggerData_LoadTrigger(CTriggerDataPrototype* pData, std::string* pstrTrigger)
+static void TriggerData_LoadTrigger(CTriggeredActor::CTriggerDataPrototype* pData, std::string* pstrTrigger)
 {
     if (pData->m_pStep->FindParam("Trigger"))
         pstrTrigger->assign(*pData->m_pStep->FindParam("Trigger"), 0, std::string::npos);

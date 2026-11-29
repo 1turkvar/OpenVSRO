@@ -92,53 +92,12 @@ C_ASSERT(FIELD_OFFSET(TriggeredActorStep, m_mapValue) == 0x10);
 
 C_ASSERT(sizeof(TriggeredActorStep) == 0x1C);
 
-// CTriggeredActor::CTriggerDataPrototype (vftable 0xB04698, 0x18 bytes): the base of the
-// trigger data (CTriggeredMsgSender::CTriggerData 0xB046A4, ...PortalSpawner 0xB046B0,
-// ...WaveSpawner 0xB04700). The constructors of the derived data take the actor in ecx, the
-// object and the step pushed.
-class CTriggerDataPrototype
-{
-public:
-    // sub_6420D0 (__stdcall this, actor, step)
-    CTriggerDataPrototype(CTriggeredActor* pActor, TriggeredActorStep* pStep);
-    // sub_642140 (__thiscall): the step pointer cleared, then the links.
-    virtual ~CTriggerDataPrototype();                           // 0
-    // CTriggeredActor::CTriggerDataPrototype::vf01 (0x642340): the set-up of the data from its
-    // step. 0 without the step or the actor; else the parameters "NeededTrigger1" ..
-    // "NeededTrigger49" (up to the first missing one) become conditions of the actor
-    // (CTriggeredActor::AddCondition) and 1.
-    virtual int Load();                                         // 1
-
-    // sub_643920 (__fastcall data, key; out pushed; the portal / wave data's slot 1):
-    // GetParamInt64; on 1 the low WORD goes to *pwValue. 1, else 0.
-    int GetParamWord(const char* pszKey, WORD* pwValue);        // 0x643920
-    // sub_6421A0 (__fastcall data, key; out pushed; the data's slot 1, sub_642CE0, sub_643920):
-    // the parameter of the key (TriggeredActorStep::FindParam, the key built twice) as a 64-bit
-    // number (_atoi64). 0 without the step (asserted), without the parameter or when errno is
-    // ERANGE afterwards; else 1. *pnValue is written before the errno test.
-    int GetParamInt64(const char* pszKey, __int64* pnValue);    // 0x6421A0
-    // sub_642CE0 (__fastcall data, key; out pushed; chunk 95): GetParamInt64; on 1 the low
-    // DWORD goes to *pdwValue. 1, else 0.
-    int GetParamDword(const char* pszKey, DWORD* pdwValue);     // 0x642CE0
-    // sub_642D20 (key in ecx, data in edi, out pushed; chunk 95): the parameter of the key
-    // (FindParam, twice) as a float (atof of a copy); nothing without it. Without the step it
-    // is asserted. Always 0.
-    int GetParamFloat(const char* pszKey, float* pfValue);      // 0x642D20
-
-public:
-    TriggeredActorStep* m_pStep;            // +04 the parameters (the ctor's third argument)
-    CTriggeredActor*    m_pActor;           // +08 the actor of the data
-    CEventHandlerLinks  m_Links;            // +0C the event handlers the data registered
-};
-
-C_ASSERT(FIELD_OFFSET(CTriggerDataPrototype, m_Links) == 0x0C);
-
-C_ASSERT(sizeof(CTriggerDataPrototype) == 0x18);
-
 // CTriggeredActor (vftable 0xB04650, 7 slots; slots 4 and 5 pure; 0xA0 bytes).
 class CTriggeredActor
 {
 public:
+    class CTriggerDataPrototype;
+
     // sub_640A40 (__stdcall this): the strings, containers and maps empty, the world / layer
     // +0x90 the WORDs 1 / 1, then Reset. +04 and +9C are not initialised.
     CTriggeredActor();
@@ -216,6 +175,49 @@ public:
     DWORD               m_dw98;             // +98
     DWORD               m_dw9C;             // +9C not initialised
 };
+
+// CTriggeredActor::CTriggerDataPrototype (vftable 0xB04698, 0x18 bytes): the base of the
+// trigger data (CTriggeredMsgSender::CTriggerData 0xB046A4, ...PortalSpawner 0xB046B0,
+// ...WaveSpawner 0xB04700). The constructors of the derived data take the actor in ecx, the
+// object and the step pushed.
+class CTriggeredActor::CTriggerDataPrototype
+{
+public:
+    // sub_6420D0 (__stdcall this, actor, step)
+    CTriggerDataPrototype(CTriggeredActor* pActor, TriggeredActorStep* pStep);
+    // sub_642140 (__thiscall): the step pointer cleared, then the links.
+    virtual ~CTriggerDataPrototype();                           // 0
+    // CTriggeredActor::CTriggerDataPrototype::vf01 (0x642340): the set-up of the data from its
+    // step. 0 without the step or the actor; else the parameters "NeededTrigger1" ..
+    // "NeededTrigger49" (up to the first missing one) become conditions of the actor
+    // (CTriggeredActor::AddCondition) and 1.
+    virtual int Load();                                         // 1
+
+    // sub_643920 (__fastcall data, key; out pushed; the portal / wave data's slot 1):
+    // GetParamInt64; on 1 the low WORD goes to *pwValue. 1, else 0.
+    int GetParamWord(const char* pszKey, WORD* pwValue);        // 0x643920
+    // sub_6421A0 (__fastcall data, key; out pushed; the data's slot 1, sub_642CE0, sub_643920):
+    // the parameter of the key (TriggeredActorStep::FindParam, the key built twice) as a 64-bit
+    // number (_atoi64). 0 without the step (asserted), without the parameter or when errno is
+    // ERANGE afterwards; else 1. *pnValue is written before the errno test.
+    int GetParamInt64(const char* pszKey, __int64* pnValue);    // 0x6421A0
+    // sub_642CE0 (__fastcall data, key; out pushed; chunk 95): GetParamInt64; on 1 the low
+    // DWORD goes to *pdwValue. 1, else 0.
+    int GetParamDword(const char* pszKey, DWORD* pdwValue);     // 0x642CE0
+    // sub_642D20 (key in ecx, data in edi, out pushed; chunk 95): the parameter of the key
+    // (FindParam, twice) as a float (atof of a copy); nothing without it. Without the step it
+    // is asserted. Always 0.
+    int GetParamFloat(const char* pszKey, float* pfValue);      // 0x642D20
+
+public:
+    TriggeredActorStep* m_pStep;            // +04 the parameters (the ctor's third argument)
+    CTriggeredActor*    m_pActor;           // +08 the actor of the data
+    CEventHandlerLinks  m_Links;            // +0C the event handlers the data registered
+};
+
+C_ASSERT(FIELD_OFFSET(CTriggeredActor::CTriggerDataPrototype, m_Links) == 0x0C);
+
+C_ASSERT(sizeof(CTriggeredActor::CTriggerDataPrototype) == 0x18);
 
 C_ASSERT(FIELD_OFFSET(CTriggeredActor, m_strType) == 0x08);
 

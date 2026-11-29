@@ -416,7 +416,8 @@ class CGItem;
 
 class CGObjPC;
 
-class IBindingOptionOP
+// No vftable of its own in the original (no locator for IBindingOptionOP).
+class __declspec(novtable) IBindingOptionOP
 {
 public:
     // 0: the equipped items of the owner are bound (CAlchemyMagicOptionOP: nothing).

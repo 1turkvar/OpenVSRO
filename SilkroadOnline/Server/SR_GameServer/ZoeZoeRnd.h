@@ -77,11 +77,13 @@ struct sGCharAbnormalStatus;
 // The resistance of the block against one abnormal state kind at one level (sub_5A9FF0 takes it
 // from the pool 0xCE2A58 whose slot 0 is Skill::sSkillRecoveryStatus's, 0x5AA020; sub_5AA000
 // gives it back): the values of the actions that raise it.
-struct SKILL_STATUS_RESIST_ENTRY
+namespace Skill
+{
+struct sSkillRecoveryStatus
 {
     // sub_5A9510 (the class is Skill::sSkillRecoveryStatus; sTargetHitResult.cpp): the vftable,
     // mapValue built, then emptied in the body. byInUse is not touched (the pool's New sets it).
-    SKILL_STATUS_RESIST_ENTRY();
+    sSkillRecoveryStatus();
     // 0x5AA020 (sTargetHitResult.cpp): back to the pool, logged "sSkillRecoveryStatus" when it
     // is not in use.
     virtual void Release();                 // 0
@@ -94,20 +96,21 @@ struct SKILL_STATUS_RESIST_ENTRY
     // sub_599740 (entry in eax): the highest key of mapValue, 0 when it is empty.
     DWORD GetTopValue();
 };
+}
 
-C_ASSERT(FIELD_OFFSET(SKILL_STATUS_RESIST_ENTRY, mapValue) == 0x08);
+C_ASSERT(FIELD_OFFSET(Skill::sSkillRecoveryStatus, mapValue) == 0x08);
 
 // The pool of the entries (0xCE2A58, "sSkillRecoveryStatus"; defined in sTargetHitResult.cpp with
 // the other skill pools).
 template <class T> class CChunkAllocatorST;
 
-extern CChunkAllocatorST<SKILL_STATUS_RESIST_ENTRY> g_SkillRecoveryStatusPool;
+extern CChunkAllocatorST<Skill::sSkillRecoveryStatus> g_SkillRecoveryStatusPool;
 
 // sub_5A9FF0 (one template body with 0x5E3400): an entry from the pool, the in-use byte set.
-SKILL_STATUS_RESIST_ENTRY* SkillRecoveryStatus_New();
+Skill::sSkillRecoveryStatus* SkillRecoveryStatus_New();
 
 // sub_5AA000 (pointer in esi): the entry back to its pool while in use, the pointer NULL.
-void SkillRecoveryStatus_Delete(SKILL_STATUS_RESIST_ENTRY** ppEntry);
+void SkillRecoveryStatus_Delete(Skill::sSkillRecoveryStatus** ppEntry);
 
 // The resistance of the block against one abnormal state kind (17 of them at +0x14, 0x18 bytes
 // apart; CGCharSkillBlock::GetStatusResist).
@@ -117,7 +120,7 @@ struct SKILL_STATUS_RESIST
     // destructor): both maps are built, then cleared in the constructor body.
     SKILL_STATUS_RESIST();
 
-    std::map<DWORD, SKILL_STATUS_RESIST_ENTRY*> mapByLevel;    // +00
+    std::map<DWORD, Skill::sSkillRecoveryStatus*> mapByLevel;    // +00
     std::map<CGItem*, DWORD>                    mapByItem;     // +0C (sub_59DEB0)
 
     // sub_5999E0 (resist in eax; out pointers pushed): the highest level of mapByLevel and the

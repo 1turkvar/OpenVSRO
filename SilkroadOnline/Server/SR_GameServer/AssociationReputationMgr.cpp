@@ -23,7 +23,7 @@
 // Alliance.cpp: the game server's members of CAlliance (GuildCommon.h). The guild of a slot is
 // looked up in the guild manager, which is asserted for every slot that holds a guild.
 
-// GuildWarManager.cpp: the members of the association reputation manager (CGuildWarManager,
+// GuildWarManager.cpp: the members of the association reputation manager (CAssociationReputationMgr,
 // RTTI CAssociationReputationMgr; AssociationReputationMgr.h).
 
 namespace
@@ -265,11 +265,11 @@ void CAlliance::WriteToMsg(CMsg* pMsg)
 }
 
 // 0xD6A988
-CGuildWarManager* g_pGuildWarManager;
+CAssociationReputationMgr* g_pGuildWarManager;
 
 // Inlined in sub_5B94A0: the singleton step (an existing g_pGuildWarManager asserts), the nine
 // bytes and the two DWORDs of both reputations zeroed, the three lists built (sub_5B95D0).
-CGuildWarManager::CGuildWarManager()
+CAssociationReputationMgr::CAssociationReputationMgr()
 {
     for (int i = 0; i < 2; ++i)
     {
@@ -282,13 +282,13 @@ CGuildWarManager::CGuildWarManager()
 
 // 0xCE2E78: sub_5B94A0 is its dynamic initializer, sub_5B9740 registers the destructor
 // (sub_5B9850) with atexit.
-CGuildWarManager g_GuildWarManager;
+CAssociationReputationMgr g_GuildWarManager;
 
 // sub_5B9880 (manager in eax, player pushed; CDataDrivenGameWorld::vf14, the world entry of a
 // temple): the player joins the end of the temple user list of his job. FALSE for a non-player
 // or job 0; &pPC->m_Trijob NULL is asserted (FALSE). A job above 3 leaves the list NULL and
 // crashes on it like RemoveTempleUser. TRUE.
-BOOL CGuildWarManager::AddTempleUser(CGObjPC* pPC)
+BOOL CAssociationReputationMgr::AddTempleUser(CGObjPC* pPC)
 {
     if (pPC->IsPC() != 1)
         return FALSE;
@@ -320,12 +320,12 @@ BOOL CGuildWarManager::AddTempleUser(CGObjPC* pPC)
 }
 
 // sub_5B96E0: the lists go (sub_5B9640), then the singleton base clears g_pGuildWarManager.
-CGuildWarManager::~CGuildWarManager()
+CAssociationReputationMgr::~CAssociationReputationMgr()
 {
 }
 
 // sub_5B9750 (block in eax, index in dl, manager in ecx)
-BOOL CGuildWarManager::GetReputation(ASSOCIATION_REPUTATION* pOut, BYTE byIndex)
+BOOL CAssociationReputationMgr::GetReputation(ASSOCIATION_REPUTATION* pOut, BYTE byIndex)
 {
     if (byIndex == 0)
     {
@@ -341,7 +341,7 @@ BOOL CGuildWarManager::GetReputation(ASSOCIATION_REPUTATION* pOut, BYTE byIndex)
 }
 
 // sub_5B97B0 (block in eax, index in dl, manager in ecx): the index is compared as a BYTE.
-BOOL CGuildWarManager::SetReputation(ASSOCIATION_REPUTATION* pBlock, int nIndex)
+BOOL CAssociationReputationMgr::SetReputation(ASSOCIATION_REPUTATION* pBlock, int nIndex)
 {
     if ((BYTE)nIndex == 0)
     {
@@ -357,7 +357,7 @@ BOOL CGuildWarManager::SetReputation(ASSOCIATION_REPUTATION* pBlock, int nIndex)
 }
 
 // sub_5B9810
-int CGuildWarManager::RequestState()
+int CAssociationReputationMgr::RequestState()
 {
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     *pMsg->m_pOpcode = 0x7CDC;
@@ -365,13 +365,13 @@ int CGuildWarManager::RequestState()
 }
 
 // sub_5B9840: push ecx / call sub_5B9810 / pop ecx (IDA PRE92 "atexit stub thunk" was wrong).
-int CGuildWarManager::BroadcastState()
+int CAssociationReputationMgr::BroadcastState()
 {
     return RequestState();
 }
 
 // sub_5B9910. A job above 3 leaves the list NULL and crashes on it (the job types are 0 .. 3).
-BOOL CGuildWarManager::RemoveTempleUser(CGObjPC* pPC)
+BOOL CAssociationReputationMgr::RemoveTempleUser(CGObjPC* pPC)
 {
     if (pPC->IsPC() != 1)
         return FALSE;
