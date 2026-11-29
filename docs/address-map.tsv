@@ -4054,7 +4054,7 @@ SR_ShardManager	0x4930f0	RefTeleLink::Read	RefRow_Read(CRefRow&, RefTeleLink&)
 SR_ShardManager	0x4932e0	RefTeleportLinkedEvent::Read	RefRow_Read(CRefRow&, RefTeleportLinkedEvent&)
 SR_ShardManager	0x493870	RefTeleport::Read	RefRow_Read(CRefRow&, RefTeleportRow&)
 SR_ShardManager	0x493c00	RefTeleport::AddLink	RefTeleport_AddLink
-SR_ShardManager	0x498a70	RefData_ReadPosRecord_498A70	RefRow_Read(CRefRow&, RefGameWorldPositionRow&)
+SR_ShardManager	0x498a70	RefData_ReadPosRecord_498A70	CRefRow::Read
 SR_ShardManager	0x4a1c80	CRefInstanceGenerator::FindRegionIdByName	RefData_FindAssocServerByAreaName
 SR_ShardManager	0x4a41f0	CRefInstanceGenerator::LoadTeleLink	RefData_LoadTeleLink
 SR_ShardManager	0x4ada10	CRefInstanceGenerator::IndexTeleportByCodeName	RefData_IndexTeleportByCodeName
