@@ -19352,3 +19352,28 @@ sro_client	0x49ee60	sub_49EE60	CIDPool::Grow
 sro_client	0xa9ea70	sub_A9EA70	CGlobalEffectManager::~CGlobalEffectManager
 sro_client	0xa9f220	sub_A9F220	CGlobalEffectManager::CGlobalEffectManager
 sro_client	0xa9f2c0	sub_A9F2C0	CGlobalEffectManager::`scalar deleting destructor'
+sro_client	0xbad3f0	sub_BAD3F0	CLBaseVideo::CLBaseVideo
+sro_client	0xbad1f0	sub_BAD1F0	CLBaseVideo::~CLBaseVideo
+sro_client	0xbad470	sub_BAD470	CLBaseVideo::`scalar deleting destructor'
+sro_client	0xbad170	sub_BAD170	CLDIBVIDEO::CLDIBVIDEO
+sro_client	0xbad190	sub_BAD190	CLDIBVIDEO::~CLDIBVIDEO
+sro_client	0xbad1d0	sub_BAD1D0	CLDIBVIDEO::`scalar deleting destructor'
+sro_client	0xbabfd0	sub_BABFD0	CLDDRAW::CLDDRAW
+sro_client	0xbac000	sub_BAC000	CLDDRAW::~CLDDRAW
+sro_client	0xbac640	sub_BAC640	CLDDRAW::`scalar deleting destructor'
+sro_client	0xbac660	sub_BAC660	CLDDRAW::Release
+sro_client	0xbac140	loc_BAC140	CLDDRAW::ReleaseDirectDraw
+sro_client	0xbac1c0	sub_BAC1C0	CLDDRAW::Lock
+sro_client	0xbac270	sub_BAC270	CLDDRAW::Unlock
+sro_client	0xbac2c0	sub_BAC2C0	CLDDRAW::Flip
+sro_client	0xbab4e0	sub_BAB4E0	CLVIDEO::CLVIDEO
+sro_client	0xbaba40	sub_BABA40	CLVIDEO::~CLVIDEO
+sro_client	0xbabe20	sub_BABE20	CLVIDEO::`scalar deleting destructor'
+sro_client	0xbab5d0	sub_BAB5D0	CLVIDEO::Close
+sro_client	0xbab620	sub_BAB620	CLVIDEO::IsLocked
+sro_client	0xbab690	sub_BAB690	CLVIDEO::GetMemoryPtr
+sro_client	0xbab6d0	sub_BAB6D0	CLVIDEO::Present
+sro_client	0xbabd60	sub_BABD60	CLVIDEO::Lock
+sro_client	0xbabdc0	sub_BABDC0	CLVIDEO::Unlock
+sro_client	0xd78fe0	sub_D78FE0	`dynamic initializer for 'g_LVideo''
+sro_client	0xd7e550	sub_D7E550	`dynamic atexit destructor for 'g_LVideo''

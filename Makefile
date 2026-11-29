@@ -1565,7 +1565,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EventData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GlobalEffectManager.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
-	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj
+	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LBaseVideo.obj \
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LDIBVIDEO.obj \
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LDDRAW.obj \
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LVIDEO.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \
 $(CL_OBJ)\JMX_Library\NavMesh_new \

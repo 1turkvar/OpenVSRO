@@ -5,7 +5,8 @@
 // into a memory DC, with a 256-entry logical palette and DIB colour table, palette fades and a
 // blit to a window DC. Members of CLDIBVIDEO (+0x13AC) and CLVIDEO (+0x17FC). Code in the
 // ETime.cpp obj range (0xBAC780..0xBAD1B0); file named after the class. Method and member names
-// ours (no strings). The client never creates the 2D video objects (dead code).
+// ours (no strings). Create is only called from the dead CLVIDEO::Init: the client's one video
+// object (g_LVideo, LVIDEO.h) is constructed and destroyed, but never initialized.
 
 #include <windows.h>
 
