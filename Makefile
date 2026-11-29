@@ -1557,7 +1557,10 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ArrayList.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LogViewerMgr.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\Tga.obj \
-	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LogViewer.obj
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LogViewer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\GameWorldData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\GameWorldConfigData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EventData.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \
 $(CL_OBJ)\JMX_Library\NavMesh_new \
