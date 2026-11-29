@@ -275,7 +275,7 @@ void CBattleArenaMgr::OnRegisterReq(CMsg* pMsg, BYTE byAction)
             DWORD dwPartyID = pMsg->ReadForwardOnly<DWORD>();
             if (IsUserRegistered(byMatch, byKind, dwJID))
                 break;
-            Party* pParty = GetSingleton_CPartyManager()->FindParty(dwPartyID);
+            CParty* pParty = GetSingleton_CPartyManager()->FindParty(dwPartyID);
             if (!pParty)
             {
                 SendRegisterAck_Error(1, dwJID, BATTLEARENA_ERR_INVALID);
@@ -1081,7 +1081,7 @@ void CBattleArenaMgr::CheckAndGoParty()
         while (it != mapReg.end())
         {
             CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(it->first);
-            Party* pParty = NULL;
+            CParty* pParty = NULL;
             if (pUser && it->second == pUser->GetPartyMemberInfo().m_dwPartyID)
                 pParty = GetSingleton_CPartyManager()->FindParty(
                     pUser->GetPartyMemberInfo().m_dwPartyID);

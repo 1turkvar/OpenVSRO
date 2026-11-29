@@ -30,7 +30,7 @@ void SendMatchJoinResult(DWORD dwSessionID, DWORD dwJID, BYTE byKind, WORD wCode
 // ---------------------------------------------------------------------------------------------
 // helpers
 
-BOOL Party::IsCompatibleType(BYTE byType, BYTE byOther)
+BOOL CParty::IsCompatibleType(BYTE byType, BYTE byOther)
 {
     switch (byType)
     {
@@ -49,7 +49,7 @@ BOOL Party::IsCompatibleType(BYTE byType, BYTE byOther)
 // ---------------------------------------------------------------------------------------------
 // Party
 
-Party::Party()
+CParty::CParty()
 {
     m_byType = 0;
     m_dwMasterJID = 0;
@@ -57,12 +57,12 @@ Party::Party()
     m_vecMember.reserve(8);
 }
 
-Party::~Party()
+CParty::~CParty()
 {
     Clear();
 }
 
-void Party::Clear()
+void CParty::Clear()
 {
     m_byType = 0;
     m_dwMasterJID = 0;
@@ -72,19 +72,19 @@ void Party::Clear()
     m_vecMember.clear();
 }
 
-BOOL Party::HasMember(CUser* pUser)
+BOOL CParty::HasMember(CUser* pUser)
 {
     return std::find(m_vecMember.begin(), m_vecMember.end(), pUser) != m_vecMember.end();
 }
 
-BOOL Party::IsFull()
+BOOL CParty::IsFull()
 {
     if (m_byType & 1)
         return m_vecMember.size() == 8;
     return m_vecMember.size() == 4;
 }
 
-WORD Party::InitWithTwoMembers(CUser* pMaster, DWORD dwID, CUser* pInvitee, BYTE byType)
+WORD CParty::InitWithTwoMembers(CUser* pMaster, DWORD dwID, CUser* pInvitee, BYTE byType)
 {
     m_dwID = dwID;
     m_dwMasterJID = pMaster->GetJID();
@@ -95,7 +95,7 @@ WORD Party::InitWithTwoMembers(CUser* pMaster, DWORD dwID, CUser* pInvitee, BYTE
     return wResult;
 }
 
-WORD Party::AddMember(CUser* pUser)
+WORD CParty::AddMember(CUser* pUser)
 {
     if (HasMember(pUser) == 1)
         return PARTY_ERR_ALREADY_MEMBER;
@@ -106,7 +106,7 @@ WORD Party::AddMember(CUser* pUser)
     return 1;
 }
 
-int Party::RemoveMemberAndNotify(CUser* pUser)
+int CParty::RemoveMemberAndNotify(CUser* pUser)
 {
     if (m_vecMember.size() <= 2)
         BSAssertFail();
@@ -135,7 +135,7 @@ int Party::RemoveMemberAndNotify(CUser* pUser)
     return (int)m_vecMember.size();
 }
 
-void Party::WriteToMsg(CMsg* pMsg)
+void CParty::WriteToMsg(CMsg* pMsg)
 {
     *pMsg << m_dwID << m_dwMasterJID << m_byType << (BYTE)m_vecMember.size();
     for (DWORD i = 0; i < m_vecMember.size(); ++i)
@@ -146,7 +146,7 @@ void Party::WriteToMsg(CMsg* pMsg)
     }
 }
 
-CUser* Party::FindMemberByJID(DWORD dwJID)
+CUser* CParty::FindMemberByJID(DWORD dwJID)
 {
     for (DWORD i = 0; i < m_vecMember.size(); ++i)
     {
@@ -253,7 +253,7 @@ void CPartyManager::SendToShardAndFree(CMsg* pMsg, DWORD dwParam)
     g_pNetEngine->ReleaseMsg(pMsg);
 }
 
-void CPartyManager::SendPartyInfo(CMsg* pMsg, Party* pParty)
+void CPartyManager::SendPartyInfo(CMsg* pMsg, CParty* pParty)
 {
     DWORD dwJID;
     *pMsg >> dwJID;
@@ -299,7 +299,7 @@ void CPartyManager::OnPartyNotifyRelay(CMsg* pMsg)
     }
 }
 
-Party* CPartyManager::CreateParty(CUser* pMaster, CUser* pInvitee, BYTE byType, WORD* pwResult)
+CParty* CPartyManager::CreateParty(CUser* pMaster, CUser* pInvitee, BYTE byType, WORD* pwResult)
 {
     if (m_dwPartyIDCounter++ == 0xFFFFFFFF)
         m_dwPartyIDCounter = 1;
@@ -314,7 +314,7 @@ Party* CPartyManager::CreateParty(CUser* pMaster, CUser* pInvitee, BYTE byType, 
         *pwResult = 2;
         return NULL;
     }
-    Party* pParty = m_PartyPool.Alloc();
+    CParty* pParty = m_PartyPool.Alloc();
     if (!pParty)
     {
         *pwResult = 2;
@@ -333,7 +333,7 @@ Party* CPartyManager::CreateParty(CUser* pMaster, CUser* pInvitee, BYTE byType, 
     return pParty;
 }
 
-Party* CPartyManager::FindParty(DWORD dwPartyID)
+CParty* CPartyManager::FindParty(DWORD dwPartyID)
 {
     PartyHash::iterator it = m_hashParty.find(dwPartyID);
     if (it == m_hashParty.end())
@@ -347,7 +347,7 @@ void CPartyManager::DisbandParty(DWORD dwPartyID)
     PartyHash::iterator it = m_hashParty.find(dwPartyID);
     if (it == m_hashParty.end())
         return;
-    Party* pParty = it->second;
+    CParty* pParty = it->second;
     CMsg* pNotify = MakeNotify3864(1);
     *pNotify << pParty->m_dwID << wReason;
     SendToShardAndFree(pNotify, 0);
@@ -396,7 +396,7 @@ void CPartyManager::OnPartyRequest(CMsg* pMsg)
 void CPartyManager::OnCreateParty(CMsg* pMsg)
 {
     DWORD dwSessionID = pMsg->m_dwSessionID;
-    Party* pParty = NULL;
+    CParty* pParty = NULL;
     DWORD dwResult = 2;
     DWORD dwRequestID = 0;
     BYTE byMatchType;
@@ -421,7 +421,7 @@ void CPartyManager::OnCreateParty(CMsg* pMsg)
     {
         dwResult = PARTY_ERR_TARGET_IN_PARTY;
     }
-    else if (!Party::IsCompatibleType(infoMaster.m_bPartyType, infoInvitee.m_bPartyType))
+    else if (!CParty::IsCompatibleType(infoMaster.m_bPartyType, infoInvitee.m_bPartyType))
     {
         dwResult = PARTY_ERR_TYPE;
     }
@@ -483,7 +483,7 @@ void CPartyManager::OnJoinParty(CMsg* pMsg)
     *pMsg >> dwResult >> dwPartyID;     // the request ID, then the result code in the same slot
     CMsg* pReply = MakeReplyB866(dwResult);
 
-    Party* pParty = FindParty(dwPartyID);
+    CParty* pParty = FindParty(dwPartyID);
     if (!pParty)
     {
         dwResult = PARTY_ERR_NO_PARTY;
@@ -497,7 +497,7 @@ void CPartyManager::OnJoinParty(CMsg* pMsg)
         {
             dwResult = PARTY_ERR_NO_PARTY;
         }
-        else if (!Party::IsCompatibleType(pMaster->GetPartyMemberInfo().m_bPartyType,
+        else if (!CParty::IsCompatibleType(pMaster->GetPartyMemberInfo().m_bPartyType,
                                          info.m_bPartyType))
         {
             dwResult = PARTY_ERR_TYPE;
@@ -564,7 +564,7 @@ void CPartyManager::OnPartyInfoRequest(CMsg* pMsg)
 {
     DWORD dwPartyID;
     *pMsg >> dwPartyID;
-    Party* pParty = FindParty(dwPartyID);
+    CParty* pParty = FindParty(dwPartyID);
     if (pParty)
         SendPartyInfo(pMsg, pParty);
     pMsg->SkipRemaining();
@@ -580,7 +580,7 @@ void CPartyManager::OnLeaveParty(CMsg* pMsg)
 
 void CPartyManager::RemoveMember(DWORD dwPartyID, DWORD dwJID, BYTE byReason)
 {
-    Party* pParty = FindParty(dwPartyID);
+    CParty* pParty = FindParty(dwPartyID);
     if (!pParty)
         return;
     CUser* pMember = pParty->FindMemberByJID(dwJID);
@@ -627,7 +627,7 @@ WORD CPartyManager::OnPartyMatchJoinRequest(DWORD dwRequesterJID, DWORD dwOpcode
             wResult = PARTY_ERR_NO_MATCH_ENTRY;
             goto release;
         }
-        Party* pParty = pEntry->m_pParty;
+        CParty* pParty = pEntry->m_pParty;
         if (pParty)
         {
             if (pParty->IsFull())
@@ -641,7 +641,7 @@ WORD CPartyManager::OnPartyMatchJoinRequest(DWORD dwRequesterJID, DWORD dwOpcode
                 wResult = PARTY_ERR_NO_MATCH_ENTRY;
                 goto release;
             }
-            if (!Party::IsCompatibleType(pMaster->GetPartyMemberInfo().m_bPartyType,
+            if (!CParty::IsCompatibleType(pMaster->GetPartyMemberInfo().m_bPartyType,
                                         pInfo->m_bSetting))
             {
                 wResult = PARTY_ERR_TYPE;
@@ -679,7 +679,7 @@ WORD CPartyManager::OnPartyMatchJoinRequest(DWORD dwRequesterJID, DWORD dwOpcode
         DWORD dwWorldLayer;
         float fTimeout;
         *pMsg >> dwWorldLayer >> fTimeout;
-        Party* pParty =
+        CParty* pParty =
             GetSingleton_CPartyManager()->FindParty(pRequester->GetPartyMemberInfo().m_dwPartyID);
         if (!pParty)
         {
@@ -769,7 +769,7 @@ void CPartyManager::OnPartyMatchJoinAnswer(trs_party_job* pJob, BYTE byAnswer)
 
     if (pMaster->GetPartyMemberInfo().m_dwPartyID)
     {
-        Party* pParty = FindParty(pMaster->GetPartyMemberInfo().m_dwPartyID);
+        CParty* pParty = FindParty(pMaster->GetPartyMemberInfo().m_dwPartyID);
         if (!pParty)
         {
             SendMatchJoinResult(pUser->GetSessionID(), pUser->GetJID(), 2, PARTY_ERR_NO_PARTY);
@@ -800,7 +800,7 @@ void CPartyManager::OnPartyMatchJoinAnswer(trs_party_job* pJob, BYTE byAnswer)
     PartyMemberInfo_Copy(&pUser->GetPartyMemberInfo(), &pJob->m_Info.m_Member);
     PartyMemberInfo_Copy(&pMaster->GetPartyMemberInfo(), &pJob->m_Master);
     WORD wResult = 1;
-    Party* pParty = CreateParty(pMaster, pUser, pEntry->m_byPartyType, &wResult);
+    CParty* pParty = CreateParty(pMaster, pUser, pEntry->m_byPartyType, &wResult);
     if (wResult != 1)
     {
         SendMatchJoinResult(pUser->GetSessionID(), pUser->GetJID(), 2, wResult);
@@ -1024,7 +1024,7 @@ void CPartyManager::OnPartyMatchList(CMsg* pMsg)
     if (!dwEntryID && pUser->GetPartyMemberInfo().m_dwPartyID)
     {
         // BUG(SM-270): a party ID without party (FindParty NULL) is dereferenced.
-        Party* pParty = FindParty(pUser->GetPartyMemberInfo().m_dwPartyID);
+        CParty* pParty = FindParty(pUser->GetPartyMemberInfo().m_dwPartyID);
         CUser* pMaster = GetSingleton_CClientManager()->FindUserByJID(pParty->m_dwMasterJID);
         if (!pMaster)
             BSAssertFail();
@@ -1081,7 +1081,7 @@ WORD CPartyManager::RegisterMatchEntryForParty(DWORD* pdwEntryID, CUser* pUser,
     DWORD dwPartyID = pUser->GetPartyMemberInfo().m_dwPartyID;
     if (!dwPartyID)
         return PARTY_ERR_NO_PARTY;
-    Party* pParty = GetSingleton_CPartyManager()->FindParty(dwPartyID);
+    CParty* pParty = GetSingleton_CPartyManager()->FindParty(dwPartyID);
     if (!pParty)
         return PARTY_ERR_NO_PARTY;
     if (pParty->m_dwMasterJID != pUser->GetJID())

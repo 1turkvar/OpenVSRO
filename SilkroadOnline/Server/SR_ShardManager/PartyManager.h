@@ -43,12 +43,12 @@ enum
     PARTY_ERR_HAS_MATCH_ENTRY   = 0x2C25,
 };
 
-// A party (28 bytes, CChunkAllocatorST<Party>).
-class Party
+// A party (28 bytes, CChunkAllocatorST<CParty>).
+class CParty
 {
 public:
-    Party();                                    // 0x44e000
-    ~Party();                                   // 0x44dda0
+    CParty();                                    // 0x44e000
+    ~CParty();                                   // 0x44dda0
 
     // 0x44ed20: party types 1 and 3 go together, 2 and 4 only with themselves.
     static BOOL IsCompatibleType(BYTE byType, BYTE byOther);
@@ -83,8 +83,8 @@ public:
     std::vector<CUser*> m_vecMember;    // +0x0C
 };
 
-C_ASSERT(FIELD_OFFSET(Party, m_vecMember) == 0x0C);
-C_ASSERT(sizeof(Party) == 28);
+C_ASSERT(FIELD_OFFSET(CParty, m_vecMember) == 0x0C);
+C_ASSERT(sizeof(CParty) == 28);
 
 // An entry of the party matching board (56 bytes, CChunkAllocatorST<PartyRegData>).
 struct PartyRegData : public sPartyMatchEntryData
@@ -103,7 +103,7 @@ struct PartyRegData : public sPartyMatchEntryData
     // master is not online (nothing written) or the party has lost its master (partly written).
     BOOL WriteToMsg(CMsg* pMsg);
 
-    Party*      m_pParty;           // +0x28
+    CParty*      m_pParty;           // +0x28
     DWORD       m_dwMasterJID;      // +0x2C
     DWORD       m_dwRegTime;        // +0x30 time() of the registration / last change
     DWORD       m_bJoinPending;     // +0x34
@@ -115,7 +115,7 @@ C_ASSERT(sizeof(PartyRegData) == 56);
 // PartyMatch_IsJoinAllowed (0x44f7f0) and PartyMemberInfo::Copy (0x44df70): ServerCommon
 // PartyInfo.h.
 
-typedef stdext::hash_map<DWORD, Party*> PartyHash;
+typedef stdext::hash_map<DWORD, CParty*> PartyHash;
 typedef std::map<DWORD, PartyRegData*> PartyMatchMap;
 
 class CPartyManager : public CSingletonT<CPartyManager>
@@ -129,14 +129,14 @@ public:
     // 0x44e380: BroadcastToGameServers, then the message is released.
     static void SendToShardAndFree(CMsg* pMsg, DWORD dwParam);
     // 0x44e460
-    void SendPartyInfo(CMsg* pMsg, Party* pParty);
+    void SendPartyInfo(CMsg* pMsg, CParty* pParty);
     static CMsg* MakeNotify3864(BYTE bySubType);                        // 0x44e7c0
     static CMsg* MakeReplyB866(DWORD dwRequestID);                      // 0x44e800
     void OnPartyNotifyRelay(CMsg* pMsg);                                // 0x44e840
     // A new party of pMaster and pInvitee (0x44e9c0); NULL with *pwResult set on failure.
-    Party* CreateParty(CUser* pMaster, CUser* pInvitee, BYTE byType, WORD* pwResult);
+    CParty* CreateParty(CUser* pMaster, CUser* pInvitee, BYTE byType, WORD* pwResult);
     // 0x44ead0
-    Party* FindParty(DWORD dwPartyID);
+    CParty* FindParty(DWORD dwPartyID);
     // 0x44eb30
     void DisbandParty(DWORD dwPartyID);
     // OnMsg_7866 (0x44ec50)
@@ -190,7 +190,7 @@ public:
 public:
     DWORD                               m_dwPartyIDCounter;     // +0x04
     PartyHash                           m_hashParty;            // +0x08
-    CChunkAllocatorST<Party>            m_PartyPool;            // +0x30
+    CChunkAllocatorST<CParty>            m_PartyPool;            // +0x30
     DWORD                               m_dwMatchSerial;        // +0x8C (not initialised)
     PartyMatchMap                       m_mapMatchEntry;        // +0x90
     CChunkAllocatorST<PartyRegData>  m_MatchEntryPool;       // +0x9C

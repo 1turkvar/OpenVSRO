@@ -36,8 +36,8 @@ struct sPartyMemberInfo
 
     // sPartyMemberInfo_dtor (0x428870) is the destructor of the two strings.
 
-    // Inlined in sPartyInfo_ctor / sPartyInfo_Reset, Party::Clear and
-    // Party::RemoveMemberAndNotify: clears the name and every value; the guild name stays.
+    // Inlined in sPartyInfo_ctor / sPartyInfo_Reset, CCParty::Clear and
+    // CParty::RemoveMemberAndNotify: clears the name and every value; the guild name stays.
     void Clear()
     {
         m_strName.clear();
