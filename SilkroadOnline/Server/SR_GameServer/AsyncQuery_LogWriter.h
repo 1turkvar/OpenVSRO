@@ -110,7 +110,30 @@ C_ASSERT(sizeof(AQ_Base) == 0x28);
 // - vf05 ReturnConst_1 (0x455eb0): nothing to prepare.
 // - Alloc: the pool object with an overlap job ID (sub_43D100: pool Alloc, then AcquireId).
 // - s_Pool: CChunkAllocatorST_AQ_<class> (500 jobs per block, named after the class).
-#define AQ_JOB_PARTS(T)                                                                     public:                                                                                         virtual void ReturnToPool()  /* 3 */                                                        {                                                                                               if (this->m_dwID)                                                                           {                                                                                               this->ReleaseId();                                                                          s_Pool.Free(this);                                                                      }                                                                                       }                                                                                                                                                                                       virtual bool Prepare()  /* 5 */                                                             {                                                                                               return true;                                                                            }                                                                                                                                                                                       static T* Alloc()                                                                           {                                                                                               T* p = s_Pool.Alloc();                                                                      p->AcquireId();                                                                             return p;                                                                               }                                                                                                                                                                                       static CChunkAllocatorST<T> s_Pool;
+#define AQ_JOB_PARTS(T)                                                                     \
+public:                                                                                     \
+    virtual void ReturnToPool()  /* 3 */                                                    \
+    {                                                                                       \
+        if (this->m_dwID)                                                                   \
+        {                                                                                   \
+            this->ReleaseId();                                                              \
+            s_Pool.Free(this);                                                              \
+        }                                                                                   \
+    }                                                                                       \
+                                                                                            \
+    virtual bool Prepare()  /* 5 */                                                         \
+    {                                                                                       \
+        return true;                                                                        \
+    }                                                                                       \
+                                                                                            \
+    static T* Alloc()                                                                       \
+    {                                                                                       \
+        T* p = s_Pool.Alloc();                                                              \
+        p->AcquireId();                                                                     \
+        return p;                                                                           \
+    }                                                                                       \
+                                                                                            \
+    static CChunkAllocatorST<T> s_Pool;
 
 // The log records of the game server (RTTI _LogData and its five classes). Each one makes the
 // statement of its log (vf00) and names the connection of the log session it runs on (+4, the

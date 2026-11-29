@@ -212,7 +212,12 @@ C_ASSERT(sizeof(CAIState) == 0x1C);
 // vf01 functions 0x53DE50 .. 0x53E9E0).
 // The state ID of a kind (the RTTI has no class between a kind and CAIState): each constructor
 // stores it in m_wStateID, slot 1 returns it.
-#define AI_STATE_PARTS(STATE_ID)                                                            public:                                                                                         virtual WORD GetStateID()  /* 1 */                                                          {                                                                                               return STATE_ID;                                                                        }
+#define AI_STATE_PARTS(STATE_ID)                                                            \
+public:                                                                                     \
+    virtual WORD GetStateID()  /* 1 */                                                      \
+    {                                                                                       \
+        return STATE_ID;                                                                    \
+    }
 
 // ---------------------------------------------------------------------------------------------
 // The kinds (vftables 0xAF880C .. 0xAF948C): the slots listed below, the others are CAIState's.

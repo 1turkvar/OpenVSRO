@@ -234,7 +234,12 @@ public:                                                                         
     }
 
 // A record class without behaviour and without columns of its own.
-#define SR_RECORD(class_name, base_name)                                                        class class_name : public base_name                                                         {                                                                                               SR_RECORD_MEMBERS(class_name)                                                               SR_RECORD_PARTS(class_name)                                                             };
+#define SR_RECORD(class_name, base_name)                                                    \
+    class class_name : public base_name                                                     \
+    {                                                                                       \
+        SR_RECORD_MEMBERS(class_name)                                                       \
+        SR_RECORD_PARTS(class_name)                                                         \
+    };
 
 // Runtime class, table description and its dynamic initializer.
 #define SR_IMPLEMENT_RECORD(class_name, base_name, table_name, flags, columns, column_count) \
