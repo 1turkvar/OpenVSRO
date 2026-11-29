@@ -35,6 +35,23 @@ CCgiCallForMuiltiFarmMgr::~CCgiCallForMuiltiFarmMgr()
     g_pCgiCallForMuiltiFarmMgr = NULL;
 }
 
+namespace
+{
+// Dynamic initializer 0x7793F0: CreateInstance, the destructor registered with atexit (0x77C2F0).
+// It was missing: g_pCgiCallForMuiltiFarmMgr stayed NULL and CMainProcess::InitGameWorld asserted.
+struct CgiCallForMuiltiFarmMgrInit
+{
+    CgiCallForMuiltiFarmMgrInit()
+    {
+        CCgiCallForMuiltiFarmMgr::CreateInstance();
+    }
+    ~CgiCallForMuiltiFarmMgrInit()
+    {
+        reinterpret_cast<CCgiCallForMuiltiFarmMgr*>(s_Instance.ab)->~CCgiCallForMuiltiFarmMgr();
+    }
+} s_Init;
+}
+
 BOOL CCgiCallForMuiltiFarmMgr::HttpGet(const char* pszURL, char* pBuffer, DWORD* pdwElapsed)
 {
     if (lstrlenA(pszURL) < 1 || !pBuffer)
