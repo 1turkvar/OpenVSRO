@@ -2230,10 +2230,13 @@ BYTE PC_CHAT_LIMITER::Check()
     return 1;
 }
 
+// sub_4DD5D0: +0x20 of the relation manager is m_Publisher.m_setObservers (+0x18 +8), a
+// std::set<CObserver*> searched with its lower_bound (0x42A230). Not a map: the set's nodes keep
+// _Isnil at +0x11, a map<DWORD, void*>'s at +0x15, so a map find never reaches the head and loops.
 BOOL Map20_HasLowerBound(void* pObj, DWORD dwKey)
 {
-    std::map<DWORD, void*>& map = *(std::map<DWORD, void*>*)((BYTE*)pObj + 0x20);
-    return map.find(dwKey) != map.end();
+    CPublisher::ObserverSet& set = ((CGObjRelationMgr*)pObj)->m_Publisher.m_setObservers;
+    return set.find((CObserver*)dwKey) != set.end();
 }
 
 CTimedJob* GObjServiceSet_FindKind10Entry(CTimedJobManager* pSet)
@@ -11392,11 +11395,14 @@ void CGObjPC::OnTeleportRequest(CMsg* pMsg)
             }
             else
             {
-                WORD awNPCPos[4];
-                pNPC->GetPosInfo(awNPCPos);
+                // GetPosInfo writes a whole GOBJ_ENTRY_POINT (14 bytes; the original passes
+                // [esp+0xA8], 16 bytes below the locals' end, 0x4F30A4) and only its region is
+                // compared (0x4F30CE).
+                GOBJ_ENTRY_POINT npcPos;
+                pNPC->GetPosInfo(&npcPos);
                 GOBJ_POSITION pos;
                 if (((GetWorldID(&pos)->wGameWorldID == 1 && LOWORD(dwKey) == 1) ||
-                     awNPCPos[0] == 0x8002) &&
+                     npcPos.wRegionID == 0x8002) &&
                     m_pLifeState[0x0C] == 2 && pNPC->IsStruct())
                 {
                     SendTeleportError(this, pMsg, TELEPORT_ERROR_STRUCT_IN_WORLD);

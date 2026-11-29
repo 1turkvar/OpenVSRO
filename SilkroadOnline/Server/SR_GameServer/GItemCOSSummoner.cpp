@@ -258,7 +258,10 @@ void CGItemCOSSummoner::RefreshEngagedCOS(std::vector<CharData>* pvecData)
         (TypeID_IsSilkPet(wTypeID) == TRUE &&
          COS_GetRemainingRentSeconds(pCOS, pCOS->RentEndTime.second) > 0))
     {
-        // NoOp_4 (an empty function) is called with the owner and the data.
+        // 0x49393F: CGObjPC::AddPetData (0x511EF0, IDA's "NoOp_4"; owner in ecx, data in edi)
+        // hands the data to the COS manager, whose SpawnLoaded summons the pet again on
+        // login / teleport. Not an empty function: without the call the pets stay unsummoned.
+        static_cast<CGObjPC*>(m_pOwner)->AddPetData(&m_CharData);
         return;
     }
 
