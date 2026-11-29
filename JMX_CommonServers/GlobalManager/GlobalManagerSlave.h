@@ -8,6 +8,7 @@
 #include <sql.h>
 
 #include "ServerFramework/ServerProcess.h"
+#include "BSLib/SingletonT.h"
 
 // CGlobalManagerSlave: the job of the slave task of GlobalManager (one thread). It takes the
 // 0x6319 jobs the main process puts into its queue and, once enabled, polls the silk purchases
@@ -89,19 +90,9 @@ typedef std::map<std::string, IP_STATISTICS_ENTRY*> IPStatisticsMap;
 
 class CGlobalManagerSlave;
 
-// CSingletonT<CGlobalManagerSlave> (0x45DBE0 / 0x45DC00, inlined in the constructor and the
-// destructor): asserts that there is no slave yet and sets g_pGlobalManagerSlave; the
-// destructor clears it.
-class CGlobalManagerSlaveSingleton
-{
-public:
-    CGlobalManagerSlaveSingleton();
-    ~CGlobalManagerSlaveSingleton();
-};
-
 // 0x400E8 bytes; vtable 0x52DAAC, runtime class 0x52A1A4.
 class CGlobalManagerSlave : public ServerFramework::CServerProcessBase,
-                            public CGlobalManagerSlaveSingleton
+                            public CSingletonT<CGlobalManagerSlave>
 {
     BS_DECLARE_DYNCREATE(CGlobalManagerSlave)                                   // 0
 
@@ -173,7 +164,7 @@ C_ASSERT(FIELD_OFFSET(CGlobalManagerSlave, m_pMainProcess) == 0x400E0);
 C_ASSERT(sizeof(CGlobalManagerSlave) == 0x400E8);
 
 // 0x59B964
-extern CGlobalManagerSlave* g_pGlobalManagerSlave;
+#define g_pGlobalManagerSlave (CSingletonT<CGlobalManagerSlave>::ms_pInstance)
 
 // GMSlave_GetPerfFrequency (0x4617A0): QueryPerformanceFrequency, once.
 LARGE_INTEGER* GMSlave_GetPerfFrequency();

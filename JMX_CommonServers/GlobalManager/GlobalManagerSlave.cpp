@@ -20,7 +20,6 @@
 
 using namespace ServerFramework;
 
-CGlobalManagerSlave* g_pGlobalManagerSlave = NULL;
 
 BS_IMPLEMENT_DYNCREATE(CGlobalManagerSlave, &CServerProcessBase::classCServerProcessBase)
 
@@ -104,18 +103,6 @@ static void PostToMainTask(CMsg* pMsg)
 
 // ---------------------------------------------------------------------------------------------
 // Construction
-
-CGlobalManagerSlaveSingleton::CGlobalManagerSlaveSingleton()
-{
-    if (g_pGlobalManagerSlave)
-        BSAssertFail();
-    g_pGlobalManagerSlave = static_cast<CGlobalManagerSlave*>(this);
-}
-
-CGlobalManagerSlaveSingleton::~CGlobalManagerSlaveSingleton()
-{
-    g_pGlobalManagerSlave = NULL;
-}
 
 CGlobalManagerSlave::CGlobalManagerSlave()
 {

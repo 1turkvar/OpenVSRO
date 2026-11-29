@@ -5,7 +5,6 @@
 #include "ServerFramework/ServerDataExtern.h"
 
 CChunkAllocatorST<UVFailureHistory> g_UVFailureHistoryPool;
-CUserValidationHistoryMgr* g_pUserValidationHistoryMgr = NULL;
 CUserValidationHistoryMgr g_UserValidationHistoryMgr;
 
 void __stdcall UVFailureHistory::Release()
@@ -24,13 +23,6 @@ UVFailureHistory* UVFailureHistoryPool_Alloc()
     return p;
 }
 
-CUserValidationHistoryMgrSingleton::CUserValidationHistoryMgrSingleton()
-{
-    if (g_pUserValidationHistoryMgr)
-        BSAssertFail();
-    g_pUserValidationHistoryMgr = (CUserValidationHistoryMgr*)this;
-}
-
 CUserValidationHistoryMgr::CUserValidationHistoryMgr()
 {
     m_strPunisher = "AutomatedPunisher";
@@ -42,7 +34,6 @@ CUserValidationHistoryMgr::CUserValidationHistoryMgr()
 CUserValidationHistoryMgr::~CUserValidationHistoryMgr()
 {
     ClearAll();
-    g_pUserValidationHistoryMgr = NULL;
 }
 
 bool CUserValidationHistoryMgr::SetPunisher(CServiceManagerProcess* pSM, const char* pszName)

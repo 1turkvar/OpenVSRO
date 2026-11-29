@@ -7,6 +7,7 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "BSLib/Util/TimeSpan.h"
+#include "BSLib/SingletonT.h"
 
 class CServiceManagerProcess;
 
@@ -63,15 +64,8 @@ C_ASSERT(sizeof(UV_PUNISHMENT_CONFIG) == 0x40);
 
 typedef std::map<std::string, UVFailureHistory*> UVFailureHistoryMap;
 
-// Sets g_pUserValidationHistoryMgr first (inlined into the dynamic initializer 0x4646B0).
-class CUserValidationHistoryMgrSingleton
-{
-public:
-    CUserValidationHistoryMgrSingleton();
-};
-
 // CUserValidationHistoryMgr (0x130 bytes, the static object 0x59B0E8).
-class CUserValidationHistoryMgr : public CUserValidationHistoryMgrSingleton
+class CUserValidationHistoryMgr : public CSingletonT<CUserValidationHistoryMgr>
 {
 public:
     // dynamic initializer 0x4646B0: punisher "AutomatedPunisher", every check tolerance 3,
@@ -118,7 +112,7 @@ C_ASSERT(sizeof(CUserValidationHistoryMgr) == 0x130);
 extern CChunkAllocatorST<UVFailureHistory> g_UVFailureHistoryPool;
 // 0x59B0E8 and its pointer 0x59B968.
 extern CUserValidationHistoryMgr g_UserValidationHistoryMgr;
-extern CUserValidationHistoryMgr* g_pUserValidationHistoryMgr;
+#define g_pUserValidationHistoryMgr (CSingletonT<CUserValidationHistoryMgr>::ms_pInstance)
 
 // sub_464660: a history from the pool, marked as in use.
 UVFailureHistory* UVFailureHistoryPool_Alloc();
