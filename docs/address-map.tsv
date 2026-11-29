@@ -19347,3 +19347,8 @@ sro_client	0x42f950	sub_42F950	CMemPool<5644784052318109696,SNavCallBack,1000,1>
 sro_client	0xbbeab0	sub_BBEAB0	CAllocPoolAlign16<5994344087689428992,192,1000,1>::~CAllocPoolAlign16<5994344087689428992,192,1000,1>
 sro_client	0xbbeb10	sub_BBEB10	CAllocPoolAlign16<5994344087689428992,192,1000,1>::`scalar deleting destructor'
 sro_client	0xbbeac0	sub_BBEAC0	CAllocPoolAlign16<5994344087689428992,192,1000,1>::Free
+sro_client	0x49edf0	sub_49EDF0	CIDPool::~CIDPool
+sro_client	0x49ee60	sub_49EE60	CIDPool::Grow
+sro_client	0xa9ea70	sub_A9EA70	CGlobalEffectManager::~CGlobalEffectManager
+sro_client	0xa9f220	sub_A9F220	CGlobalEffectManager::CGlobalEffectManager
+sro_client	0xa9f2c0	sub_A9F2C0	CGlobalEffectManager::`scalar deleting destructor'

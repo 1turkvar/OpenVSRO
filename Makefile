@@ -1562,6 +1562,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GameWorldData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GameWorldConfigData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EventData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\GlobalEffectManager.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj
 
