@@ -7,6 +7,7 @@
 #include "BSLib/ChunkAllocator.h"
 #include "SR_GameServer/GObjNPC.h"
 #include "SR_GameServer/GameServerExtern.h"
+#include "BSLib/SingletonT.h"
 
 class CByteStream;
 
@@ -253,7 +254,7 @@ extern DWORD g_dwAutoMobRefObjID;
 // getter.
 class CEventDaemonMgr;
 
-extern CEventDaemonMgr* g_pEventDaemonMgr;
+#define g_pEventDaemonMgr (CSingletonT<CEventDaemonMgr>::ms_pInstance)
 
 GAME_SINGLETON_GETTER(CEventDaemonMgr, GetSingleton_CEventDaemonMgr, g_pEventDaemonMgr) // 0x4C27B0
 

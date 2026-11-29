@@ -135,7 +135,6 @@ template void WaitResponse_SendError<0xB110>(trs_wait_response* pJob, WORD wErro
 // nothing reads the pointer in between.
 CGuildManager::~CGuildManager()
 {
-    g_pGuildManager = NULL;
 }
 
 // sub_5CCC60 (error in eax, player in edx, opcode in ecx)
@@ -4295,16 +4294,12 @@ void GuildMember::ReleaseRecord()
 // Chunk 107: the guild manager object, the last guild requests and the failed guild jobs
 
 // 0xD6A994
-CGuildManager* g_pGuildManager;
 
 // Inlined in sub_5C5B90 (the dynamic initializer of 0xCF6F68): the base (sub_5D15C0), the
 // singleton step (an existing g_pGuildManager asserts), the vftable and the name map
 // (sub_5CDAA0).
 CGuildManager::CGuildManager()
 {
-    if (g_pGuildManager)
-        BSAssertFail();
-    g_pGuildManager = this;
 }
 
 // 0xCF6F68

@@ -6,6 +6,7 @@
 
 #include "BSLib/DB/Database.h"
 #include "ServerCommon/TableKeeper.h"
+#include "BSLib/SingletonT.h"
 
 // The shard database object of SR_ShardManager (ServerCommon\ShardDB.cpp of the original; the
 // static object 0x89BCB0, g_pShardDB = dword_8A8948, 0x64 bytes).
@@ -16,7 +17,7 @@
 // the code indexes the instance table vector at +0x18 by slot (GetTable) and the log table vector
 // at +0x30 (GetLogTable). The names of the slots are the record classes of RegisterInstanceTables
 // in ShardDB.cpp.
-class CShardDB
+class CShardDB : public CSingletonT<CShardDB>
 {
 public:
     // The dynamic initializer of the static object (CShardDB::StaticInit 0x5261c0): asserts that
@@ -100,7 +101,7 @@ C_ASSERT(FIELD_OFFSET(CShardDB, m_dw60) == 0x60);
 C_ASSERT(sizeof(CShardDB) == 0x64);
 
 // dword_8A8948.
-extern CShardDB* g_pShardDB;
+#define g_pShardDB (CSingletonT<CShardDB>::ms_pInstance)
 
 // GetSingleton_CShardDB (0x401c10): asserts when there is no object.
 CShardDB* GetSingleton_CShardDB();

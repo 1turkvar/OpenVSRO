@@ -17,6 +17,7 @@
 #include "SR_GameServer/GameWorldContextEX.h"
 #include "SR_GameServer/EventHandlers.h"         // CEventHandlers (CGObj +0x40)
 #include "SR_GameServer/GObjEventHandler.h"      // CGObjEventHandler (inline owner setter)
+#include "BSLib/SingletonT.h"
 
 class CGameReferenceData;
 
@@ -1055,7 +1056,7 @@ class CGObjFactory;
 class CDBRecord;
 class CGItem;
 
-extern CGObjFactory* g_pGObjFactory;    // 0xD6A960
+#define g_pGObjFactory (CSingletonT<CGObjFactory>::ms_pInstance)
 
 // The counters of the dump (+0x30): items, NPCs (NPC, monster, COS), players, structures and
 // skill objects.
@@ -1070,7 +1071,7 @@ enum
 };
 
 // vftable 0xAE8228 (slot 0: the scalar deleting destructor 0x489650).
-class CGObjFactory : public CGameSingletonT<CGObjFactory, &g_pGObjFactory>
+class CGObjFactory : public CSingletonT<CGObjFactory>
 {
 public:
     // CGObjFactory::ctor (0x4895C0, __stdcall): the singleton, the allocator, the counters 0.

@@ -18,40 +18,15 @@
 #include <string.h>
 #include <hash_set>
 #include <set>
+#include "BSLib/SingletonT.h"
+#include "BSNet/ScheduledCallbacker.h"
 
 // ---------------------------------------------------------------------------------------------
 // The overlapped job manager of the game (CGame + 0xE4, 0x30 bytes): OverlappedJobMgr.h.
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS4 / GS5: CScheduledCallbacker<CGame> (CGame + 0x2200, 0x14 bytes), the timer
-// jobs of the game. A job calls the member of the object every dwInterval milliseconds.
-typedef void (CGame::*GAME_TIMER_FN)();
-
-struct GAME_TIMER_JOB
-{
-    DWORD           dwElapsed;      // +00 0
-    DWORD           dwInterval;     // +04 milliseconds
-    CGame*          pObject;        // +08
-    DWORD           dw0C;           // +0C not set by the game
-    GAME_TIMER_FN   pfn;            // +10 (8 bytes: CGame has two bases)
-};
-
-class CScheduledCallbackerG
-{
-public:
-    CScheduledCallbackerG();                     // sub_41BE90
-    virtual ~CScheduledCallbackerG();            // 0 CScheduledCallbacker_CGame_K::dtor
-    // sub_41BF50 (interval in esi): a job of the object (asserts without one).
-    void Register(DWORD dwInterval, CGame* pObject, GAME_TIMER_FN pfn);
-    // sub_41E690 (the vector +4 in eax): appends the job.
-    void AddJob(const GAME_TIMER_JOB& job);
-    // CMainProcess_TickTimers (0x41BFA0, this in ebx): runs the jobs whose time passed.
-    void Tick(DWORD dwElapsedMs);
-
-    std::vector<GAME_TIMER_JOB> m_vecJob;       // +04
-};
-
-C_ASSERT(sizeof(CScheduledCallbackerG) == 0x14);
+// The timer jobs of the game: CScheduledCallbacker<CGame, DWORD> (CGame + 0x2200, 0x14 bytes,
+// 24-byte entries), BSNet/ScheduledCallbacker.h.
 
 // A gate of an instance world (0x68 bytes): its place and the description of the teleport.
 struct GAME_GATE
@@ -88,14 +63,6 @@ class CGItem;
 
 struct LobbyEntry;
 
-// The first base of CGame (+4): only its place is known (the singleton base of the game is at
-// +8, see the unwind code of CGame::dtor); the game never touches it.
-class CGameBase04
-{
-public:
-    DWORD   m_dw04;                             // +04
-};
-
 typedef std::map<DWORD, CGItem*>                        GameItemMap;
 
 typedef stdext::hash_map<std::string, CGObjPC*>         GamePCNameMap;
@@ -111,7 +78,9 @@ typedef stdext::hash_map<DWORD, CGObj*>                 GameObjectMap;
 //
 // The functions 0x416xxx .. 0x41cxxx of the class (the world entry and exit, the server up /
 // down and cord handlers ...) are in GameCord.cpp, GameWorld.cpp and GameGM.cpp.
-class CGame : public CGameBase04, public CGameSingletonT<CGame, &g_pGame>
+// The original has the CSingletonT base at +8 (RTTI mdisp 8; +4 is never touched); VC2005 places
+// it at +4 here, m_dw08 keeps the members at their offsets (open point of work\RTTI_audit.txt).
+class CGame : public CSingletonT<CGame>
 {
 public:
     CGame();                                    // CGame::ctor 0x412610
@@ -210,6 +179,7 @@ private:
     void OnGMCommand(CMsg* pMsg);
 
 public:
+    DWORD                   m_dw08;             // +0008 the place of the original's singleton base
     DWORD                   m_bClosing;         // +000C set by Shutdown
     CGameTime               m_Time;             // +0010
     SYSTEMTIME              m_LocalTime;        // +0030
@@ -222,7 +192,7 @@ public:
     COverlappedJobMgr       m_OverlappedJobMgr; // +00E4
     CGObjChar*              m_pTownGuard;       // +0114
     CStringCheck            m_NameFilter;       // +0118
-    CScheduledCallbackerG    m_Timer;            // +2200
+    CScheduledCallbacker<CGame, DWORD> m_Timer;            // +2200
     std::vector<DWORD>      m_vecGameServer;    // +2214 the game servers that are up
     std::vector<CGObjPC*>   m_vecPC;            // +2224
     GameItemMap             m_mapItem;          // +2234
@@ -287,6 +257,10 @@ C_ASSERT(FIELD_OFFSET(CGame, m_pTownGuard) == 0x114);
 C_ASSERT(FIELD_OFFSET(CGame, m_NameFilter) == 0x118);
 
 C_ASSERT(FIELD_OFFSET(CGame, m_Timer) == 0x2200);
+
+// The 8-byte member pointer of CGame makes the entries 24 bytes, as in the original.
+typedef CScheduledCallbacker<CGame, DWORD> CGameScheduler;
+C_ASSERT(sizeof(CGameScheduler::SCHEDULE) == 0x18);
 
 C_ASSERT(FIELD_OFFSET(CGame, m_mapItem) == 0x2234);
 

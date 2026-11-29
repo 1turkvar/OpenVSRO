@@ -9,7 +9,6 @@
 #include "SR_GameServer/WorldLayerObjContainer.h"
 #include "SR_GameServer/RefBlock.h"
 
-CAINavDataManager* g_pAINavDataManager = NULL;
 CAINavDataManager g_AINavDataManager;
 
 namespace

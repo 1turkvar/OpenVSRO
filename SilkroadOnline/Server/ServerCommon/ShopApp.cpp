@@ -23,7 +23,6 @@ class CGameReferenceData;
 extern CGameReferenceData* g_pGameReferenceData;
 
 // 0xD6AA20
-CShopDataModel* g_pShopDataModel = NULL;
 
 // ---------------------------------------------------------------------------------------------
 // CShopApp
@@ -217,9 +216,6 @@ void CShopAppGroup::AddStockPeriodItem(CPackageItem* pPackageItem)
 // existing model, then g_pShopDataModel (set before the vftable and the map, sub_867B80).
 CShopDataModel::CShopDataModel()
 {
-    if (g_pShopDataModel)
-        BSAssertFail();
-    g_pShopDataModel = this;
 }
 
 // 0xD23708 (sub_8668C0 constructs it; the unwind 0x867B70 clears g_pShopDataModel).
@@ -247,7 +243,6 @@ CShopDataModel::~CShopDataModel()
         delete pGoods;
     }
     m_mapGoods.clear();
-    g_pShopDataModel = NULL;
 }
 
 // sub_866BE0. BUG(GS-2730): the lists are cached by the _RefShop ID only. A row mapped to

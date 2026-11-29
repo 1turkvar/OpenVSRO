@@ -28,35 +28,18 @@ extern IBSNet* g_pBSNet;
 
 BS_IMPLEMENT_DYNCREATE(CMainProcess, &CServerProcessMain::classCServerProcessMain)
 
-CMainProcess* g_pMainProcess;
 DWORD g_dwShardManagerSession;
 
 // ---------------------------------------------------------------------------------------------
 // Construction
 
-CMainProcessSingleton::CMainProcessSingleton(CMainProcess* pThis)
-{
-    if (g_pMainProcess)
-        BSAssertFail();
-    g_pMainProcess = pThis;
-}
-
-CMainProcessSingleton::~CMainProcessSingleton()
-{
-    g_pMainProcess = NULL;
-}
-
-#pragma warning(push)
-#pragma warning(disable: 4355)  // 'this' used in base member initializer list
 CMainProcess::CMainProcess()
-    : CMainProcessSingleton(this)
 {
     m_pMainTask = NULL;
     m_dwLoopTick = 0;
     for (int i = 0; i < 7; ++i)
         m_apOverlapTask[i] = NULL;
 }
-#pragma warning(pop)
 
 CMainProcess::~CMainProcess()
 {

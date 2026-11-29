@@ -16,7 +16,7 @@
 #include "SR_GameServer/ParamKeeper.h"
 #include "SR_GameServer/GStorage.h"
 #include "SR_GameServer/GObjRelationMgr.h"
-#include "SR_GameServer/ScheduledCallbackerM.h"
+#include "BSNet/ScheduledCallbacker.h"
 
 class CCmdSource;
 class CGItem;
@@ -400,7 +400,7 @@ public:
 public:
     CClassLink<CGObjChar>               m_Link;             // +178 slots 389 / 391
     CCmdSource*                         m_pCmdSource;       // +188 slot 308
-    CScheduledCallbackerM<CGObjChar>    m_Scheduler;        // +18C
+    CScheduledCallbacker<CGObjChar, float>    m_Scheduler;        // +18C
     CGObjRelationMgr                    m_RelationMgr;      // +1A0
     CAsyncJobMgr                        m_AsyncJobMgr;      // +1D8
     CParamKeeper                        m_Param;            // +1EC
@@ -660,3 +660,7 @@ extern CGAvatarInventoryOP  g_AvatarInventoryOP;        // 0xC66AC4
 extern CGChestOP            g_ChestOP;                  // 0xC66AD0
 extern CGGuildChestOP       g_GuildChestOP;             // 0xC66ADC
 extern CGMagicCubeStorageOP g_MagicCubeStorageOP;       // 0xC66AE8
+
+// The 8-byte member pointer of CGObjChar makes the entries 24 bytes, as in the original.
+typedef CScheduledCallbacker<CGObjChar, float> CGObjCharScheduler;
+C_ASSERT(sizeof(CGObjCharScheduler::SCHEDULE) == 0x18);

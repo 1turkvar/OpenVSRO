@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include "SR_GameServer/OpenMarketAgent.h"
+#include "BSLib/SingletonT.h"
 
 class CGObjPC;
 
@@ -20,10 +21,10 @@ class CMsg;
 // ---------------------------------------------------------------------------------------------
 // COpenMarketMgr
 
-extern COpenMarketMgr* g_pOpenMarketMgr;    // 0xD6A958
+#define g_pOpenMarketMgr (CSingletonT<COpenMarketMgr>::ms_pInstance)
 
 // The open market manager (0xCCEE0C, a static object; vftable of COpenMarketMgr, 0x30 bytes).
-class COpenMarketMgr : public CGameSingletonT<COpenMarketMgr, &g_pOpenMarketMgr>
+class COpenMarketMgr : public CSingletonT<COpenMarketMgr>
 {
 public:
     typedef std::map<DWORD, OpenMarketContext*> ContextMap;

@@ -8,6 +8,7 @@
 #include "ServerCommon/ShardInfo.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/Lobby.h"
+#include "BSLib/SingletonT.h"
 
 namespace ServerFramework { class COverlapJob_Local; }
 
@@ -59,24 +60,15 @@ enum
 class CMainProcess;
 
 // 0xD6A8DC
-extern CMainProcess* g_pMainProcess;
+#define g_pMainProcess (CSingletonT<CMainProcess>::ms_pInstance)
 // 0xC825D0: the session of the shard manager, 0 while not connected (set by
 // CMainProcess::OnCordEstablished, GS4).
 extern DWORD g_dwShardManagerSession;
 
-// The empty base that makes the main process the singleton: asserts that there is no other
-// one, clears g_pMainProcess after the members are gone (+0x400C8).
-class CMainProcessSingleton
-{
-public:
-    CMainProcessSingleton(CMainProcess* pThis);
-    ~CMainProcessSingleton();
-};
-
 // The main process of SR_GameServer (task GS_TASK_MAIN, RTC_CMainProcess): the login sequence
 // between the shard manager, the agent servers and the lobby, the game world pass after every
 // round of messages, and the overlap tasks of the jobs.
-class CMainProcess : public ServerFramework::CServerProcessMain, public CMainProcessSingleton
+class CMainProcess : public ServerFramework::CServerProcessMain, public CSingletonT<CMainProcess>
 {
     BS_DECLARE_DYNCREATE(CMainProcess)                                          // 0
 

@@ -1014,7 +1014,6 @@ void CTrainingCampManager::AddCampByChar(DWORD dwCharID, CTrainingCampCommon* pC
 // Nothing reads the pointer in between.
 CTrainingCampManager::~CTrainingCampManager()
 {
-    g_pTrainingCampManager = NULL;
 }
 
 // CTrainingCampManager::vf01 (0x5DEAA0): the recruit board packet (opcode 0xFFFF; asserted when
@@ -2591,16 +2590,12 @@ int CTrainingCampManager::UpdateExpBuffOfPC(CGObjPC* pPC, int nKind, int nValue,
 }
 
 // 0xD6A99C
-CTrainingCampManager* g_pTrainingCampManager;
 
 // Inlined in sub_5DE900 (the dynamic initializer of 0xD01154): the base (sub_5E45B0), the
 // singleton step (an existing g_pTrainingCampManager asserts), the vftable, the two maps
 // (sub_5E2180) and the ranking packet NULL.
 CTrainingCampManager::CTrainingCampManager()
 {
-    if (g_pTrainingCampManager)
-        BSAssertFail();
-    g_pTrainingCampManager = this;
     m_pBoardMsg = NULL;
 }
 

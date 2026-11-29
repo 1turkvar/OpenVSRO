@@ -606,7 +606,6 @@ std::vector<CQuestBase*> g_vecEventObject;
 
 std::vector<DWORD> g_vecGlobalEventID;
 
-Quest::CQuestManager* g_pQuestManager = NULL;
 
 // ---------------------------------------------------------------------------------------------
 // Quest::CQuestManager

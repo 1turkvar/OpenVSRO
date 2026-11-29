@@ -162,7 +162,6 @@ CAgentMsg::CAgentMsg()
 
 std::vector<std::string> g_vecFMarketTitleSuffix;      // 0xCCECB4
 
-CFMarketManager* g_pFMarketManager = NULL;              // 0xD6A954
 
 // ---------------------------------------------------------------------------------------------
 // FMARKET_SLOT

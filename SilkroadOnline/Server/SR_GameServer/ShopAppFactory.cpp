@@ -9,7 +9,6 @@
 #include "SR_GameServer/Guild.h"                // CGuild::GetLevelChecked
 
 // 0xD6A9E4 (GameExtern.h): the CGShopFactory object (former placeholder g_pSilkmall).
-CGShopFactory* g_pShopFactory = NULL;
 
 // 0xD15604: sub_619B10 is its dynamic initializer.
 CGShopFactory g_ShopFactory;
@@ -18,15 +17,11 @@ CGShopFactory g_ShopFactory;
 // set already, then 0xD6A9E4 = this) and the vftable.
 CGShopFactory::CGShopFactory()
 {
-    if (g_pShopFactory)
-        BSAssertFail();
-    g_pShopFactory = this;
 }
 
 // sub_619BB0 (chunk 94)
 CGShopFactory::~CGShopFactory()
 {
-    g_pShopFactory = NULL;
 }
 
 // sub_619C10 (chunk 94): the map is walked with checked iterators (STL_tree_Xinvarg_6 /

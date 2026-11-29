@@ -145,7 +145,6 @@ inline void AppendText(char* pszText, const char* pszAppend)
 
 // ---------------------------------------------------------------------------------------------
 
-CDisplayWindow* g_pDisplayWindowGame = NULL;   // 0xD6A980
 
 // sub_5640D0 (CGameAI in eax, iterator in edi): the hives of game world 1: the begin of its hive
 // map in *pIt and the hive count; 0 (the iterator untouched) without them.
@@ -179,18 +178,6 @@ void DisplayEffect_Delete(sDisplayEffect** ppEffect)
 // ---------------------------------------------------------------------------------------------
 // CDisplayWindow
 
-CDisplayWindowSingleton::CDisplayWindowSingleton()
-{
-    if (g_pDisplayWindowGame)
-        BSAssertFail();
-    g_pDisplayWindowGame = static_cast<CDisplayWindow*>(this);
-}
-
-CDisplayWindowSingleton::~CDisplayWindowSingleton()
-{
-    g_pDisplayWindowGame = NULL;
-}
-
 CDisplayWindow::CDisplayWindow()
 {
     static const DISPLAY_DRAWER_DEF s_aDrawer[5] =
@@ -222,7 +209,6 @@ CDisplayWindow::CDisplayWindow()
             BSAssertFail();
         pDrawer->bEnable = s_aDrawer[i].bEnable;
         pDrawer->pfnDraw = s_aDrawer[i].pfnDraw;
-        pDrawer->nThisAdjust = 0;
         pDrawer->byLevel = 0;
         pDrawer->byLevelCount = s_aDrawer[i].byLevelCount;
         m_mapDrawer.insert(DrawerMap::value_type(std::string(s_aDrawer[i].pszName), pDrawer));
@@ -706,8 +692,7 @@ void CDisplayWindow::ExecuteCommand(char* pszText)
     {
         vecArgs.push_back(std::string(pszWord, strlen(pszWord)));
     }
-    CDisplayWindow* pThis = (CDisplayWindow*)((BYTE*)this + it->second.nThisAdjust);
-    (pThis->*it->second.pfnCommand)(&vecArgs);
+    (this->*it->second.pfnCommand)(&vecArgs);
 }
 
 void CDisplayWindow::DrawMainStatus(DISPLAY_DRAWER* pDrawer)

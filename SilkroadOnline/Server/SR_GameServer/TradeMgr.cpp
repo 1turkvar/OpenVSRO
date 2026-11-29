@@ -78,7 +78,6 @@ LONG Timestamp_GetSpan(const TIMESTAMP_STRUCT* pFrom, int nUnit, const TIMESTAMP
 }
 
 // The static objects of TradeMgr.cpp.
-CTradeMgr* g_pTradeMgr = NULL;              // 0xD6A95C
 
 // ---------------------------------------------------------------------------------------------
 // TRADE_SIDE / TRADE_INFO (trade_p2p)

@@ -8,6 +8,7 @@
 #include "BSLib/BSDebug.h"
 #include "SR_GameServer/GObj.h"                    // GOBJ_PLACE
 #include "SR_GameServer/AINavDataManager.h"
+#include "BSLib/SingletonT.h"
 
 class CGObj;
 
@@ -104,11 +105,11 @@ typedef std::map<DWORD, std::vector<CRegion*> >  ClimateRegionMap;
 
 class CMap;
 
-extern CMap* g_pMap;        // 0xD6A968
+#define g_pMap (CSingletonT<CMap>::ms_pInstance)
 
 // The singleton base sits at +4 (the constructor stores this + 4 - 4); its destructor clears
 // g_pMap after the members are destroyed.
-class CMap : public CGameSingletonT<CMap, &g_pMap>
+class CMap : public CSingletonT<CMap>
 {
 public:
     // CMap::ctor (0x530240): g_pMap (asserted when already set), then the members.

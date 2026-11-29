@@ -34,7 +34,6 @@ static const char* const s_apszSqlKeyword[] =
     "_TradeBagInventory", "_EquipInvCos", "_SupportGoldConfig",
 };
 
-CShardDB* g_pShardDB = NULL;
 
 // The static object 0x89BCB0 (destroyed at exit).
 static CShardDB s_ShardDB;
@@ -45,9 +44,6 @@ CShardDB::CShardDB()
       m_pLogSession(NULL),
       m_dw60(0)
 {
-    if (g_pShardDB)
-        BSAssertFail();
-    g_pShardDB = this;
 
     for (unsigned int i = 0; i < sizeof(s_apszSqlKeyword) / sizeof(s_apszSqlKeyword[0]); ++i)
     {
@@ -58,7 +54,6 @@ CShardDB::CShardDB()
 
 CShardDB::~CShardDB()
 {
-    g_pShardDB = NULL;
 }
 
 CShardDB* GetSingleton_CShardDB()

@@ -12,6 +12,7 @@
 #include "ServerCommon/RefDataShop.h"
 #include "ServerCommon/RefRecords.h"
 #include "ServerCommon/RefDataDrop.h"
+#include "BSLib/SingletonT.h"
 
 // The reference data of SR_ShardManager (ServerCommon\ReferenceData.cpp and
 // RefInstanceGenerator.cpp of the original; both names belong to the one static object 0x89b020,
@@ -2038,7 +2039,7 @@ const char* RefData_GetRegionName(WORD wRegionID);
 // initializer sub_6A2790 (chunk 96: asserts that there is no object yet, sets g_pGlobalDB, the
 // DWORD +4 0); the destructor sub_6A2820 (scalar deleting 0x6A2800, chunk 111) clears
 // g_pGlobalDB. No other member is known yet.
-class CGlobalDB
+class CGlobalDB : public CSingletonT<CGlobalDB>
 {
 public:
     CGlobalDB();                                                            // 0x6A2790
@@ -2051,5 +2052,5 @@ public:
 C_ASSERT(sizeof(CGlobalDB) == 8);
 
 extern CGlobalDB  g_GlobalDB;       // 0xD16C4C
-extern CGlobalDB* g_pGlobalDB;      // 0xD6AA08
+#define g_pGlobalDB (CSingletonT<CGlobalDB>::ms_pInstance)
 #endif

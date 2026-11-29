@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <map>
 #include <string>
+#include "BSLib/SingletonT.h"
 
 class CGameWorld;
 class CGameWorldLayer;
@@ -59,7 +60,7 @@ C_ASSERT(sizeof(CPublicInstance) == 0x38);
 // constructor sets 0xD6A9A8, the destructor sub_606B90 clears it; the scalar
 // deleting destructor vf00 0x606AD0 is the template's).
 
-class CPublicInstanceWorldMgr
+class CPublicInstanceWorldMgr : public CSingletonT<CPublicInstanceWorldMgr>
 {
 public:
     typedef std::map<DWORD, CPublicInstance*> InstanceMap;

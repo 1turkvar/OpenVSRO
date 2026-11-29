@@ -120,10 +120,10 @@ void CGObjChar::Reset()
 {
     CGObjMobile::Reset();
     // The schedules are added again by every reset (Release clears them).
-    m_Scheduler.Add(this, 4.0f, &CGObjChar::OnSchedule4s);
-    m_Scheduler.Add(this, 5.0f, &CGObjChar::CheckLastPlace);
-    m_Scheduler.Add(this, 0.3f, &CGObjChar::UpdateStates);
-    m_Scheduler.Add(this, 0.3f, &CGObjChar::UpdateAsyncJobs);
+    m_Scheduler.Register(4.0f, this, &CGObjChar::OnSchedule4s);
+    m_Scheduler.Register(5.0f, this, &CGObjChar::CheckLastPlace);
+    m_Scheduler.Register(0.3f, this, &CGObjChar::UpdateStates);
+    m_Scheduler.Register(0.3f, this, &CGObjChar::UpdateAsyncJobs);
     m_pCmdSource = NULL;
     m_nLastHP = 0;
     m_nLastMP = 0;
@@ -171,25 +171,25 @@ BOOL CGObjChar::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj* pRe
 
     if (IsPC() == 1)
     {
-        m_Scheduler.Add(this, 1.0f, &CGObjChar::OnSchedule1s);
-        m_Scheduler.Add(this, 60.0f, &CGObjChar::OnSchedule60s);
-        m_Scheduler.Add(this, 600.0f, &CGObjChar::OnSchedule600s);
-        m_Scheduler.Add(this, 10.0f, &CGObjChar::OnSchedule10s);
+        m_Scheduler.Register(1.0f, this, &CGObjChar::OnSchedule1s);
+        m_Scheduler.Register(60.0f, this, &CGObjChar::OnSchedule60s);
+        m_Scheduler.Register(600.0f, this, &CGObjChar::OnSchedule600s);
+        m_Scheduler.Register(10.0f, this, &CGObjChar::OnSchedule10s);
     }
     else if (IsSilkPet() == 1 || IsMercenary() == 1)
     {
-        m_Scheduler.Add(this, 30.0f, &CGObjChar::OnSchedule30s);
+        m_Scheduler.Register(30.0f, this, &CGObjChar::OnSchedule30s);
         if (IsSilkPet())
-            m_Scheduler.Add(this, 1.0f, &CGObjChar::OnSchedule1s);
+            m_Scheduler.Register(1.0f, this, &CGObjChar::OnSchedule1s);
     }
     else if (IsGoldPet())
     {
-        m_Scheduler.Add(this, 1.0f, &CGObjChar::OnSchedule1s);
+        m_Scheduler.Register(1.0f, this, &CGObjChar::OnSchedule1s);
     }
     else if (IsMonster() == 1)
     {
-        m_Scheduler.Add(this, 60.0f, &CGObjChar::OnSchedule60s);
-        m_Scheduler.Add(this, 1.0f, &CGObjChar::OnSchedule1s);
+        m_Scheduler.Register(60.0f, this, &CGObjChar::OnSchedule60s);
+        m_Scheduler.Register(1.0f, this, &CGObjChar::OnSchedule1s);
     }
 
     for (BYTE i = 1; i < 4; ++i)

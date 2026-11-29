@@ -245,21 +245,16 @@ BOOL IsLoggedDropItem(CGItem* pItem)
 
 }  // namespace
 
-CLogBuilder* g_pLogBuilder = NULL;
 
 // The object 0xCC4CAC.
 CLogBuilder g_LogBuilder;
 
 CLogBuilder::CLogBuilder()
 {
-    if (g_pLogBuilder)
-        BSAssertFail();
-    g_pLogBuilder = this;
 }
 
 CLogBuilder::~CLogBuilder()
 {
-    g_pLogBuilder = NULL;
 }
 
 // ---------------------------------------------------------------------------------------------

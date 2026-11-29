@@ -7,6 +7,7 @@
 #include <hash_set>
 #include "SR_GameServer/ServiceCondition.h"
 #include "ServerCommon/ShopApp.h"               // CShopAppGroup, CShopApp
+#include "BSLib/SingletonT.h"
 
 class CGObjPC;
 struct RefShopGroup;
@@ -68,7 +69,8 @@ public:
 C_ASSERT(sizeof(CShopAppFactory) == 0x10);
 
 // CGShopFactory (vftable 0xB02A40; slot 0 0x619B90, slot 2 the base's).
-class CGShopFactory : public CShopAppFactory
+class CGShopFactory : public CShopAppFactory,
+                      public CSingletonT<CGShopFactory>
 {
 public:
     // sub_619B10 (the dynamic initializer of the static object 0xD15604): the base, then
@@ -82,7 +84,7 @@ public:
     virtual CShopAppGroup* CreateShopAppGroup();                            // 1
 };
 
-C_ASSERT(sizeof(CGShopFactory) == 0x10);
+C_ASSERT(sizeof(CGShopFactory) == 0x14);   // the CSingletonT base at +11
 
 // SCNothing (vftable 0xB02A50): no condition.
 struct SCNothing : public SCBase

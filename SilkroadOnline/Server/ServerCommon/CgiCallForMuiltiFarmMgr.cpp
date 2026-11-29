@@ -243,21 +243,16 @@ BOOL CCgiCallForMuiltiFarmMgr::GetSilkData(DWORD dwJID, int* pnSilk, int* pnSilk
 // The singleton (chunk 111)
 
 // 0xD6AA04
-CCgiCallForMuiltiFarmMgr* g_pCgiCallForMuiltiFarmMgr = NULL;
 
 // sub_6A0F30
 CCgiCallForMuiltiFarmMgr::CCgiCallForMuiltiFarmMgr()
 {
-    if (g_pCgiCallForMuiltiFarmMgr)
-        BSAssertFail();
-    g_pCgiCallForMuiltiFarmMgr = this;
 }
 
 // CCgiCallForMuiltiFarmMgr::dtor (0x6A0FE0)
 CCgiCallForMuiltiFarmMgr::~CCgiCallForMuiltiFarmMgr()
 {
     m_strBaseURL.clear();
-    g_pCgiCallForMuiltiFarmMgr = NULL;
 }
 
 // 0xD16C2C

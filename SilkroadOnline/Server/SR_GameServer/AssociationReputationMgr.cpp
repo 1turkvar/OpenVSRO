@@ -265,7 +265,6 @@ void CAlliance::WriteToMsg(CMsg* pMsg)
 }
 
 // 0xD6A988
-CAssociationReputationMgr* g_pGuildWarManager;
 
 // Inlined in sub_5B94A0: the singleton step (an existing g_pGuildWarManager asserts), the nine
 // bytes and the two DWORDs of both reputations zeroed, the three lists built (sub_5B95D0).

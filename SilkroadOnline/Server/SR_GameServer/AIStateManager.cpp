@@ -30,14 +30,10 @@ const AI_CUSTOM_STATE_ROW g_aAICustomStateRow[] =
 
 AICustomStateMap* g_pAICustomStateMap = NULL;
 
-CAIStateManager* g_pAIStateManager = NULL;
 CAIStateManager g_AIStateManager;
 
 CAIStateManager::CAIStateManager()
 {
-    if (g_pAIStateManager)
-        BSAssertFail();
-    g_pAIStateManager = this;
 }
 
 CAIStateManager::~CAIStateManager()
@@ -46,7 +42,6 @@ CAIStateManager::~CAIStateManager()
     // The vector frees its buffer next; the singleton is cleared after it (the original clears
     // the vector fields first, then 0xD6A978).
     std::vector<CAIStateAllocator*>().swap(m_vecAllocator);
-    g_pAIStateManager = NULL;
 }
 
 int CAIStateManager::Initialize()

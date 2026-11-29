@@ -9,6 +9,7 @@
 #include "BSLib/ChunkAllocator.h"
 #include "SR_GameServer/AIState.h"
 #include "SR_GameServer/AISTATE_CUSTOM_SPAWN_SUMMON_SHYTAN.h"
+#include "BSLib/SingletonT.h"
 
 // AIStateManager.h: CAIStateManager, the custom states of the reference tactics. A table
 // (0xC66BD8) names, per TacticsID, the custom state that replaces each of the 16 states (-1:
@@ -81,7 +82,7 @@ C_ASSERT(sizeof(CAllocator_CAISTATE_CUSTOM_SPAWN_SUMMON_SHYTAN) == 0x60);
 // ---------------------------------------------------------------------------------------------
 // CAIStateManager (vftable 0xAF9AB4, 0x14 bytes; the object 0xCE21F0, 0xD6A978 points to it)
 
-class CAIStateManager
+class CAIStateManager : public CSingletonT<CAIStateManager>
 {
 public:
     // sub_55B250 (the dynamic initializer of the object): asserts that 0xD6A978 is free and
@@ -124,7 +125,7 @@ C_ASSERT(sizeof(CAIStateManager) == 0x14);
 extern CAIStateManager g_AIStateManager;
 
 // 0xD6A978
-extern CAIStateManager* g_pAIStateManager;
+#define g_pAIStateManager (CSingletonT<CAIStateManager>::ms_pInstance)
 
 inline CAIStateManager* GetSingleton_CAIStateManager()
 {

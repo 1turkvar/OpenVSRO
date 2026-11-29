@@ -7,6 +7,7 @@
 #include "SR_GameServer/GameExtern.h"          // g_pGuildWarManager
 #include "SR_GameServer/GameSingleton.h"
 #include "SR_GameServer/GameWorldExtern.h"     // ASSOCIATION_REPUTATION, GuildWarTempleUserList
+#include "BSLib/SingletonT.h"
 
 class CGObjPC;
 
@@ -17,7 +18,7 @@ class CGObjPC;
 // SR_ShardManager's CAssociationReputationMgr (AssociationReputation.h) is another layout.
 // The reputation values of the two associations come from the shard manager (0x3542 notices;
 // CGame::OnSetAssociationReputation), the temple user lists count the players of the temples.
-class CAssociationReputationMgr : public CGameSingletonT<CAssociationReputationMgr, &g_pGuildWarManager>
+class CAssociationReputationMgr : public CSingletonT<CAssociationReputationMgr>
 {
 public:
     // inlined in sub_5B94A0 (chunk 107): the singleton step, both reputations zeroed, the lists

@@ -8,7 +8,6 @@
 // the gate of Chin's tomb.
 
 // 0xD6A9A8 (set by the CSingletonT constructor, cleared by sub_606B90).
-CPublicInstanceWorldMgr* g_pPublicInstanceWorldMgr = NULL;
 
 // ---------------------------------------------------------------------------------------------
 // The structures of a world by code name
@@ -109,15 +108,11 @@ CPublicInstanceWorldMgr g_PublicInstanceWorldMgr;
 // sub_606A40: the maps are built after 0xD6A9A8 is set; nothing reads them in between.
 CPublicInstanceWorldMgr::CPublicInstanceWorldMgr()
 {
-    if (g_pPublicInstanceWorldMgr)
-        BSAssertFail();
-    g_pPublicInstanceWorldMgr = this;
 }
 
 // sub_606B90 (chunk 94): the binary clears 0xD6A9A8 after the maps; nothing runs in between.
 CPublicInstanceWorldMgr::~CPublicInstanceWorldMgr()
 {
-    g_pPublicInstanceWorldMgr = NULL;
 }
 
 // sub_606C80 (chunk 94)

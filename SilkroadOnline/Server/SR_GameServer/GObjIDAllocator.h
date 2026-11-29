@@ -15,9 +15,7 @@
 
 class CMsg;
 
-// The timer jobs hold pointers to members of CGame, which has two bases: the pointers are
-// 8 bytes (function, this adjustment), as in the binary.
-class __multiple_inheritance CGame;
+class CGame;
 
 C_ASSERT(sizeof(stdext::hash_set<DWORD>) == 0x28);
 

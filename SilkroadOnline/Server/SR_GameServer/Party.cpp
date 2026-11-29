@@ -555,7 +555,6 @@ int CParty::RemoveMemberFromShares(DWORD dwJID)
 // CPartyManager
 
 // 0xD6A990
-CPartyManager* g_pPartyManager;
 
 // 0xCE2ECC: sub_5BDE00 is its dynamic initializer (the singleton step, the vftable, the hash
 // map).

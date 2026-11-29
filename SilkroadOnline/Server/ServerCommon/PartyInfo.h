@@ -136,11 +136,11 @@ struct sPartySetting
 C_ASSERT(sizeof(sPartySetting) == 8);
 
 // The settings of a party matching entry (0x28 bytes): the base of the shard manager's
-// PartyMatchEntry and the entry of the game server's trs_sm_partyjob (+0x54; SR_GameServer ctor
+// PartyRegData and the entry of the game server's trs_sm_partyjob (+0x54; SR_GameServer ctor
 // sub_471690, dtor sub_46D010).
 struct sPartyMatchEntryData
 {
-    // Inlined in PartyMatchEntry::ctor (0x454910) / sub_471690: empty title, settings and IDs
+    // Inlined in PartyRegData::ctor (0x454910) / sub_471690: empty title, settings and IDs
     // zero.
     sPartyMatchEntryData()
     {

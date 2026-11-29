@@ -538,7 +538,6 @@ GOBJ_SPAWN_X::GOBJ_SPAWN_X(GOBJ_SPAWN_INFO* pOwnerInfo)
 }
 
 // 0xD6A8E8
-CGame* g_pGame = NULL;
 
 // 0xCC3FD4
 std::map<WORD, int> g_mapShardGameServerIndex;
@@ -3032,59 +3031,6 @@ void GameMsg_3542_SiegeFortressIntroduction(CMsg* pMsg)
 }
 
 // ---------------------------------------------------------------------------------------------
-// CScheduledCallbacker<CGame>
-
-// sub_41BE90
-CScheduledCallbackerG::CScheduledCallbackerG()
-{
-}
-
-// CScheduledCallbacker_CGame_K::dtor (0x41bee0)
-CScheduledCallbackerG::~CScheduledCallbackerG()
-{
-}
-
-// sub_41BF50 (interval in esi): asserts on a zero interval and adds the job anyway. The DWORD
-// +0C of the job is left as it is on the stack.
-void CScheduledCallbackerG::Register(DWORD dwInterval, CGame* pObject, GAME_TIMER_FN pfn)
-{
-    if (!dwInterval)
-        BSAssertFail();
-    GAME_TIMER_JOB job;
-    job.dwElapsed = 0;
-    job.dwInterval = dwInterval;
-    job.pObject = pObject;
-    job.dw0C = 0;
-    job.pfn = pfn;
-    AddJob(job);
-}
-
-// sub_41E690: push_back of the vector.
-void CScheduledCallbackerG::AddJob(const GAME_TIMER_JOB& job)
-{
-    m_vecJob.push_back(job);
-}
-
-// CMainProcess_TickTimers (0x41BFA0, this in ebx; LINKGAP pass 3): nothing for 0 ms; else every
-// job (vector::at, 0x420740 throws out of range) adds the time and runs its member once its
-// interval is reached, keeping the remainder (the 8-byte member pointer adds its this offset).
-void CScheduledCallbackerG::Tick(DWORD dwElapsedMs)
-{
-    if (!dwElapsedMs)
-        return;
-    for (size_t i = 0; i < m_vecJob.size(); ++i)
-    {
-        GAME_TIMER_JOB& job = m_vecJob.at(i);
-        job.dwElapsed += dwElapsedMs;
-        if (job.dwElapsed >= job.dwInterval)
-        {
-            job.dwElapsed -= job.dwInterval;
-            (job.pObject->*job.pfn)();
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
 // Timer jobs
 
 // sub_41D370: every 10 s of the 1 s job. The count of the period goes into the ring of ten;
@@ -3511,7 +3457,7 @@ BOOL CGame::Initialize()
     static const struct
     {
         DWORD           dwInterval;
-        GAME_TIMER_FN   pfn;
+        void (CGame::*pfn)();
     }
     s_aJob[] =
     {
@@ -3523,12 +3469,7 @@ BOOL CGame::Initialize()
     };
     for (int i = 0; i < _countof(s_aJob); ++i)
     {
-        GAME_TIMER_JOB job;
-        job.dwElapsed = 0;
-        job.dwInterval = s_aJob[i].dwInterval;
-        job.pObject = this;
-        job.pfn = s_aJob[i].pfn;
-        m_Timer.AddJob(job);
+        m_Timer.Add(s_aJob[i].dwInterval, this, s_aJob[i].pfn);
     }
     LogPrintf(0, "Scheduled Jobs are successfully registered");
 

@@ -6,6 +6,7 @@
 #include <set>
 
 #include "BSLib/ChunkAllocator.h"
+#include "BSLib/SingletonT.h"
 
 // ServerEvent.h: the game server's server events (CServerEvent_Middleman: static object
 // 0xD161CC built by sub_66F010, g_pServerEventMiddleman 0xD6AA00, vftable 0xB06C0C) and their
@@ -65,7 +66,7 @@ C_ASSERT(sizeof(RemainServerEventRewardTime) == 0x14);
 // ---------------------------------------------------------------------------------------------
 // CServerEvent_Middleman (0x28 bytes)
 
-class CServerEvent_Middleman
+class CServerEvent_Middleman : public CSingletonT<CServerEvent_Middleman>
 {
 public:
     typedef std::map<DWORD, ServerEventData*>               EventDataMap;

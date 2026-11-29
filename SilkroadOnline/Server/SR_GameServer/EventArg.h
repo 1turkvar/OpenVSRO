@@ -18,6 +18,7 @@
 #include "SR_GameServer/GameWorld.h"           // CGameWorld_Chins
 #include <hash_map>
 #include <string>
+#include "BSLib/SingletonT.h"
 
 struct RefTeleportLinkedEvent;
 
@@ -183,7 +184,7 @@ struct sGameWorldCreateParam;
 // RequestGameWorlds, IsInstanceDataOpen (uses g_pGameWorldMgr itself), OnPCLeave, CreateTeleport,
 // ToErrorCode, RunTriggerByCodeName and FireTriggerEvent (use g_pGameWorldMgr themselves).
 
-class CGameWorldMgr
+class CGameWorldMgr : public CSingletonT<CGameWorldMgr>
 {
 public:
     typedef std::map<DWORD, CGameWorld*> WorldMap;                          // +0x04

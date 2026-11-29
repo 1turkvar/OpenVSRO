@@ -8,7 +8,6 @@
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjPC.h"
 
-CGMsgFilter* g_pGMsgFilter = NULL;
 CGMsgFilter g_GMsgFilter;
 
 // ---------------------------------------------------------------------------------------------

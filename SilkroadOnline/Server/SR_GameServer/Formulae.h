@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include "SR_GameServer/GameSingleton.h"
+#include "BSLib/SingletonT.h"
 
 class CFormulae;
 class CGObjChar;
@@ -10,7 +11,7 @@ class CSkillData;
 class CGameReferenceData;
 
 // 0xD6A8E4
-extern CFormulae* g_pFormulae;
+#define g_pFormulae (CSingletonT<CFormulae>::ms_pInstance)
 
 // The defence block of an object that is attacked with a fixed defence (40EBE0 / 40EEF0):
 // the attack flags it takes (SKILL_ATTACK_PHYSICAL / _MAGICAL), the defence subtracted and the
@@ -36,7 +37,7 @@ struct FORMULA_FIXED_DAMAGE
 // original passes most arguments in registers; the order here is the one of the description.
 // Damage results are clamped to 0 .. 16777215, attack points to 0 .. 999999. Float locals of
 // the original are float here too (the results are rounded where the binary stores them).
-class CFormulae : public CGameSingletonT<CFormulae, &g_pFormulae>
+class CFormulae : public CSingletonT<CFormulae>
 {
 public:
     // Dynamic initializer 0x40da70 / sub_40DB00 (vf00 0x40dae0)

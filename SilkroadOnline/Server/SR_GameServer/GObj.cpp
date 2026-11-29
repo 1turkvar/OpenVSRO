@@ -1349,7 +1349,6 @@ BOOL TypeID_Is3_1_7_123(const WORD* pwTypeID)
     return wTID4 == 1 || wTID4 == 2 || wTID4 == 3;
 }
 
-CGObjFactory* g_pGObjFactory = NULL;
 
 // ---------------------------------------------------------------------------------------------
 // CGObjIDAllocator

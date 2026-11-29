@@ -77,7 +77,6 @@ void SiegeQuestPCStatus_Release(sSiegeQuestPCStatus** ppEntry)
 }
 
 // 0xD6A9EC (GameServerExtern.h), set by the constructor of the static object.
-CSiegeFortressMgr* g_pSiegeFortressMgr = NULL;
 
 // sub_62E2B0 (chunk 94; the dynamic initializer of the static object 0xD158C8, the constructor
 // inlined): asserts that g_pSiegeFortressMgr was NULL and sets it before the members are built;
@@ -86,9 +85,6 @@ CSiegeFortressMgr::CSiegeFortressMgr()
     : m_dw10(0),
       m_dw3C(1)
 {
-    if (g_pSiegeFortressMgr)
-        BSAssertFail();
-    g_pSiegeFortressMgr = this;
 }
 
 // 0xD158C8
@@ -99,7 +95,6 @@ CSiegeFortressMgr g_SiegeFortressMgr;
 // before the implicit member destructors run. The fortresses are not deleted.
 CSiegeFortressMgr::~CSiegeFortressMgr()
 {
-    g_pSiegeFortressMgr = NULL;
 }
 
 // CSiegeFortressMgr::vf01

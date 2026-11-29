@@ -14,6 +14,7 @@
 #include "ServerCommon/TrainingCampCommon.h"
 #include "SR_GameServer/GObj.h"
 #include <map>
+#include "BSLib/SingletonT.h"
 
 struct sPartyMember;
 
@@ -429,7 +430,7 @@ struct STORAGE_UPDATE;
 // _LogItem records of the game events (the detail text and the position of the character) and
 // hands each to an AQ_LogWriter on an overlap task (char logs task 2, item logs task 3).
 // The object has no data; the original passes no "this" to most of its functions.
-class CLogBuilder
+class CLogBuilder : public CSingletonT<CLogBuilder>
 {
 public:
     // sub_466D90 (dynamic initializer): asserts that there is no builder yet.
@@ -523,7 +524,7 @@ private:
 
 C_ASSERT(sizeof(CLogBuilder) == 4);
 
-extern CLogBuilder* g_pLogBuilder;
+#define g_pLogBuilder (CSingletonT<CLogBuilder>::ms_pInstance)
 
 // 0x41CE40
 inline CLogBuilder* GetSingleton_CLogBuilder()

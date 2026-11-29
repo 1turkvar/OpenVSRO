@@ -9,7 +9,8 @@
 #include "BSLib/ChunkAllocator.h"
 #include "BSNet/Session.h"                  // CClassLink
 #include "SR_GameServer/GObj.h"
-#include "SR_ShardManager/ShardMaintainer.h" // CScheduledCallbackerK
+#include "BSNet/ScheduledCallbacker.h"
+#include "BSLib/SingletonT.h"
 
 class CByteStream;
 
@@ -92,7 +93,7 @@ public:
     std::vector<CEventDaemon_Action*>   m_vecAction;    // +164 the actions of the job
     DWORD                               m_dwTick;       // +174 the ticks done
     DWORD                               m_dwTickCount;  // +178 the ticks to do
-    CScheduledCallbackerK<CGEventDaemon> m_Scheduler;   // +17C
+    CScheduledCallbacker<CGEventDaemon, DWORD> m_Scheduler;   // +17C
 };
 
 C_ASSERT(FIELD_OFFSET(CGEventDaemon, m_Link) == 0x14C);
@@ -115,7 +116,7 @@ C_ASSERT(sizeof(CGEventDaemon) == 0x190);
 // name. The constructor sub_6116F0 / destructor sub_611770 (vf00 0x6117E0) are in
 // EventDaemonMgr.cpp.
 
-class CEventDaemonMgr
+class CEventDaemonMgr : public CSingletonT<CEventDaemonMgr>
 {
 public:
     typedef std::map<std::string, CGEventDaemon*> DaemonMap;
@@ -153,3 +154,7 @@ public:
 };
 
 C_ASSERT(sizeof(CEventDaemonMgr) == 0x10);
+
+// The 8-byte member pointer of CGEventDaemon makes the entries 24 bytes, as in the original.
+typedef CScheduledCallbacker<CGEventDaemon, DWORD> CGEventDaemonScheduler;
+C_ASSERT(sizeof(CGEventDaemonScheduler::SCHEDULE) == 0x18);

@@ -5,6 +5,7 @@
 #include <hash_map>
 
 #include "BSLib/BSDebug.h"
+#include "BSLib/SingletonT.h"
 
 class CMsg;
 struct transaction;
@@ -14,7 +15,7 @@ struct transaction;
 // owner), gets the answer of the shard manager (0xB866 / 0xB8F7 / 0xBB06 / 0xBC14 / 0xBC80,
 // CGame::OnUnhandledMsg) and is deleted after it. The 1-second timer of the game times the jobs
 // out (Update).
-class COverlappedJobMgr
+class COverlappedJobMgr : public CSingletonT<COverlappedJobMgr>
 {
 public:
     typedef stdext::hash_map<DWORD, transaction*> JobMap;
@@ -58,7 +59,7 @@ C_ASSERT(FIELD_OFFSET(COverlappedJobMgr, m_mapJob) == 0x08);
 C_ASSERT(sizeof(COverlappedJobMgr) == 0x30);
 
 // 0xD6A950
-extern COverlappedJobMgr* g_pOverlappedJobMgr;
+#define g_pOverlappedJobMgr (CSingletonT<COverlappedJobMgr>::ms_pInstance)
 
 // sub_41BC80
 inline COverlappedJobMgr* GetSingleton_COverlappedJobMgr()

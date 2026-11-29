@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include "SR_GameServer/SiegeFortressCommon.h"
+#include "BSLib/SingletonT.h"
 
 class CGObjChar;
 
@@ -22,7 +23,7 @@ class CMsgStream;
 // sub_62E2B0, which asserts g_pSiegeFortressMgr was NULL and sets it; the dtor 0x62E380 clears
 // it).
 
-class CSiegeFortressMgr
+class CSiegeFortressMgr : public CSingletonT<CSiegeFortressMgr>
 {
 public:
     typedef std::map<DWORD, CSiegeFortress*> FortressMap;

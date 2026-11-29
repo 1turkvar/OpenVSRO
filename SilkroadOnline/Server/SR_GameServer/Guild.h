@@ -8,6 +8,7 @@
 #include "BSNet/Msg.h"
 #include "ServerCommon/GuildCommon.h"
 #include "SR_GameServer/Transaction.h"
+#include "BSLib/SingletonT.h"
 
 // Guild.h: the game server's guild (CGuild : CGuildCommon, RTTI CGuild, vftable 0xAFEAC8, no
 // data of its own) and guild manager (CGuildManager : CGuildMgrCommon, the object 0xCF6F68
@@ -278,7 +279,8 @@ inline BYTE CGuild::GetByte44()
 
 typedef stdext::hash_map<std::string, CGuild*> GuildNameHashMap;
 
-class CGuildManager : public CGuildMgrCommon
+class CGuildManager : public CGuildMgrCommon,
+                      public CSingletonT<CGuildManager>
 {
 public:
     // Inlined in sub_5C5B90 (chunk 107): the base, the singleton step (g_pGuildManager), the
@@ -453,7 +455,7 @@ public:
     void OnMemberCharRenamed(CMsg* pMsg);
 
 public:
-    DWORD               m_dw28;             // +28
+    // +28 / +29: the CSingletonT base (RTTI mdisp 0x29)
     GuildNameHashMap    m_hashGuildByName;  // +2C (sub_5CDAA0)
 
 public:
@@ -706,8 +708,6 @@ public:
     // log 230 "Guild Member[DBID: %d] Authority Updated to [%d] by [%s]".
     static void OnSiegeAuthorityUpdated(trs_sm_guildjob* pJob);         // 0x5C9A80
 };
-
-C_ASSERT(FIELD_OFFSET(CGuildManager, m_dw28) == 0x28);
 
 C_ASSERT(FIELD_OFFSET(CGuildManager, m_hashGuildByName) == 0x2C);
 

@@ -1440,7 +1440,6 @@ void CGameWorldMgr::Broadcast(CMsg* pMsg)
 CGameWorldMgr::~CGameWorldMgr()
 {
     DeleteWorlds();
-    g_pGameWorldMgr = NULL;
 }
 
 // sub_5F6CC0
@@ -1621,7 +1620,6 @@ int CGameWorldMgr::ToTargetMode(const std::string* pTarget)
 // Chunk 108: the construction, the game world instances and the shard manager's 0x3C15
 
 // 0xD6A9A4 (set by the constructor sub_5F5950, cleared by sub_5F5AC0).
-CGameWorldMgr* g_pGameWorldMgr = NULL;
 
 // 0xD0B380: sub_5F5950 is its dynamic initializer.
 CGameWorldMgr g_GameWorldMgr;
@@ -1630,9 +1628,6 @@ CGameWorldMgr g_GameWorldMgr;
 // box office sub_602E30, the map +0x48); nothing reads them in between.
 CGameWorldMgr::CGameWorldMgr()
 {
-    if (g_pGameWorldMgr)
-        BSAssertFail();
-    g_pGameWorldMgr = this;
 }
 
 namespace

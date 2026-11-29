@@ -8,6 +8,7 @@
 
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/InstanceCOS.h"
+#include "BSLib/SingletonT.h"
 
 // The calls CGame (Game.cpp, GameMsg.cpp) makes into the managers and objects of later parts.
 // Each block names the owner; the owner replaces the declarations with its class.
@@ -104,11 +105,11 @@ class CGameAI;                  // 0xD6A96C
 
 class CAssociationReputationMgr;         // 0xD6A988
 
-extern CPartyManager*   g_pPartyManager;        // 0xD6A990
+#define g_pPartyManager (CSingletonT<CPartyManager>::ms_pInstance)
 
-extern CFMarketManager* g_pFMarketManager;      // 0xD6A954
+#define g_pFMarketManager (CSingletonT<CFMarketManager>::ms_pInstance)
 
-extern CGuildManager*   g_pGuildManager;        // 0xD6A994
+#define g_pGuildManager (CSingletonT<CGuildManager>::ms_pInstance)
 
 // sub_41BAA0
 inline CPartyManager* GetSingleton_CPartyManager()
@@ -138,27 +139,27 @@ extern CManager_D6A9B0* g_pManager_D6A9B0;
 
 extern CManager_D6A9B4* g_pManager_D6A9B4;      // 0xD6A9B4
 
-extern CGameAI*         g_pGameAI;
+#define g_pGameAI (CSingletonT<CGameAI>::ms_pInstance)
 
-extern CAssociationReputationMgr* g_pGuildWarManager;    // 0xD6A988
+#define g_pGuildWarManager (CSingletonT<CAssociationReputationMgr>::ms_pInstance)
 
-extern CDisplayWindow* g_pDisplayWindowGame;            // 0xD6A980
+#define g_pDisplayWindowGame (CSingletonT<CDisplayWindow>::ms_pInstance)            // 0xD6A980
 
-extern CTrainingCampManager* g_pTrainingCampManager;    // 0xD6A99C
+#define g_pTrainingCampManager (CSingletonT<CTrainingCampManager>::ms_pInstance)
 
-extern CGShopFactory*   g_pShopFactory;         // 0xD6A9E4
+#define g_pShopFactory (CSingletonT<CGShopFactory>::ms_pInstance)
 
 extern CFlagWorldManager* g_pFlagWorldManager;  // 0xD6A9F4
 
 extern CBattleArenaManager* g_pBattleArenaManager;      // 0xD6A9FC
 
-extern CCallUserMgr* g_pCallUserMgr;           // 0xD6A98C (CallUserMgr.cpp)
+#define g_pCallUserMgr (CSingletonT<CCallUserMgr>::ms_pInstance)
 
-extern CVoteManager* g_pVoteManager;           // 0xD6A9A0 (Vote.cpp)
+#define g_pVoteManager (CSingletonT<CVoteManager>::ms_pInstance)
 
-extern CMessengerMgr* g_pMessengerMgr;      // 0xD6A998
+#define g_pMessengerMgr (CSingletonT<CMessengerMgr>::ms_pInstance)
 
-extern CLobby*          g_pLobby;               // 0xD6A900 (Lobby.cpp)
+#define g_pLobby (CSingletonT<CLobby>::ms_pInstance)
 
 GAME_SINGLETON_GETTER(CMessengerMgr, GetSingleton_CMessengerMgr, g_pMessengerMgr)  // 0x41CE60
 

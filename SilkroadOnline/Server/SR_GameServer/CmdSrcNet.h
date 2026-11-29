@@ -10,6 +10,7 @@
 #include "BSLib/Que.h"
 #include "ServerCommon/GMLevelManager.h"
 #include "SR_GameServer/GameSingleton.h"
+#include "BSLib/SingletonT.h"
 
 class CMsg;
 class CGObjChar;
@@ -187,12 +188,12 @@ C_ASSERT(sizeof(CCmdSrcNet) == 0x154);
 class CCmdDispatcher;
 
 // 0xD6A8E0
-extern CCmdDispatcher* g_pCmdDispatcher;
+#define g_pCmdDispatcher (CSingletonT<CCmdDispatcher>::ms_pInstance)
 
 typedef stdext::hash_map<DWORD, CCmdSrcNet*> CmdSrcNetMap;
 
 // The command sources of the players by JID (a member of CGame, 0x2C bytes).
-class CCmdDispatcher : public CGameSingletonT<CCmdDispatcher, &g_pCmdDispatcher>
+class CCmdDispatcher : public CSingletonT<CCmdDispatcher>
 {
 public:
     // CCmdDispatcher::ctor (0x409bd0) / sub_409C70 (vf00 0x409c50)

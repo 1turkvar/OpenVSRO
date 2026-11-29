@@ -8,6 +8,7 @@
 #include "SR_GameServer/CmdSrcNet.h"
 #include "SR_GameServer/GameSingleton.h"
 #include "SR_GameServer/MapFind.h"
+#include "BSLib/SingletonT.h"
 
 class CMsg;
 class CGObjPC;
@@ -17,7 +18,7 @@ class AQ_CharDataLoader;
 namespace ServerFramework { class COverlapJob_Local; }
 
 // 0xD6A900 (CLobby::ctor sets it, the destructor clears it)
-extern CLobby* g_pLobby;
+#define g_pLobby (CSingletonT<CLobby>::ms_pInstance)
 
 // One player of the lobby (RTTI LobbyEntry, vftable 0xAE10EC, 0x158 bytes): the login data
 // of the 0x7802 request until the player is in the game world.
@@ -75,7 +76,7 @@ typedef stdext::hash_map<DWORD, LobbyEntry*> LobbyEntryMap;
 // The lobby of the game server (RTTI CLobby, vftable 0xAE10F4; CMainProcess + 0x423B0): the
 // players the shard manager sent here (0x7802) until they are in the game world (0x3012) or
 // were logged out. The singleton step is the base at +4 (the unwind code of the destructor).
-class CLobby : public CGameSingletonT<CLobby, &g_pLobby>
+class CLobby : public CSingletonT<CLobby>
 {
 public:
     // CLobby::ctor (0x437170)

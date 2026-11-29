@@ -69,13 +69,11 @@ inline void ServerEvent_ClampBonus()
 // Chunk 87: the destructor and Clear
 
 // 0xD6AA00: set by the constructor of the static object (sub_66F010), cleared by the destructor.
-CServerEvent_Middleman* g_pServerEventMiddleman = NULL;
 
 // sub_66F170
 CServerEvent_Middleman::~CServerEvent_Middleman()
 {
     Clear();
-    g_pServerEventMiddleman = NULL;     // after the members (sub_66F120, sub_426F90, sub_66F0D0)
 }
 
 // sub_66F220. The maps are walked with checked iterators (sub_673A50 / sub_673AC0).
@@ -1160,9 +1158,6 @@ int CServerEvent_Middleman::SpawnMonsters(DWORD dwServerEventID,
 // (sub_671BE0, sub_426FE0, sub_672000); here they are built first, which nobody can observe.
 CServerEvent_Middleman::CServerEvent_Middleman()
 {
-    if (g_pServerEventMiddleman)
-        BSAssertFail();
-    g_pServerEventMiddleman = this;
 }
 
 // 0xD161CC

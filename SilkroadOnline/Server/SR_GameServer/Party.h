@@ -15,6 +15,7 @@
 #include "SR_GameServer/GameSingleton.h"
 #include "SR_GameServer/Transaction.h"         // sPartyMember
 #include <string>
+#include "BSLib/SingletonT.h"
 
 struct STORAGE_UPDATE;
 
@@ -286,7 +287,7 @@ typedef stdext::hash_map<DWORD, CParty*> PartyHashMap;      // party ID -> party
 // The party manager (the hash map from sub_5C0390; the rest of the object is not known yet).
 // sub_5BDE00 (the static constructor of 0xCE2ECC) is the singleton step (assert, then
 // g_pPartyManager), the vftable and the hash map.
-class CPartyManager : public CGameSingletonT<CPartyManager, &g_pPartyManager>
+class CPartyManager : public CSingletonT<CPartyManager>
 {
 public:
     // Inlined in sub_5BDE00 (chunk 107): the singleton step, the hash map (sub_5C0390).

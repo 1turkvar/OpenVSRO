@@ -9,6 +9,7 @@
 #include "BSLib/ChunkAllocator.h"
 #include "BSNet/Msg.h"
 #include "SR_GameServer/TrainingCamp.h"
+#include "BSLib/SingletonT.h"
 
 // Vote.h: the game server's guild master vote (CVoteManager 0xD6A9A0, GetSingleton_CVoteManager). The game server's classes differ from
 // SR_ShardManager's (SR_ShardManager\Vote.h): its CVote keeps the tally (BYTE per choice) at +0x24
@@ -111,7 +112,7 @@ C_ASSERT(sizeof(CVote) == 0x44);
 
 typedef std::map<DWORD, CVote*> VoteMap;
 
-class CVoteManager
+class CVoteManager : public CSingletonT<CVoteManager>
 {
 public:
     // Inlined in sub_5E7CC0 (the dynamic initializer of 0xD01304): the singleton step (an

@@ -55,16 +55,12 @@ void CVoteResult::Release()
 // CVoteManager: the object (chunk 107)
 
 // 0xD6A9A0
-CVoteManager* g_pVoteManager;
 
 // 0xC8257C
 DWORD CVoteManager::s_dwC8257C;
 
 CVoteManager::CVoteManager()
 {
-    if (g_pVoteManager)
-        BSAssertFail();
-    g_pVoteManager = this;
     s_dwC8257C = 0;
 }
 
@@ -72,7 +68,6 @@ CVoteManager::CVoteManager()
 CVoteManager::~CVoteManager()
 {
     m_mapVote.clear();
-    g_pVoteManager = NULL;
 }
 
 // 0xD01304

@@ -3,6 +3,7 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <string>
+#include "BSLib/SingletonT.h"
 
 // CgiCallForMuiltiFarmMgr.h (SR_GameServer, 0x69DA90 .. 0x69DFB0 and 0x6A1060 .. 0x6A1BF0):
 // CCgiCallForMuiltiFarmMgr (vftable 0xB08FC4, 0x20 bytes, base CSingletonT; the singleton
@@ -10,7 +11,7 @@
 // setup. The shard manager's copy of the class (only HttpGet / CheckBillingServerState) is
 // SR_ShardManager\CgiCallForMuiltiFarmMgr.h. The owner sets m_strBaseURL (the directory of the
 // .asp pages, with a trailing '/'; MainProcess.cpp, SetBaseURL).
-class CCgiCallForMuiltiFarmMgr
+class CCgiCallForMuiltiFarmMgr : public CSingletonT<CCgiCallForMuiltiFarmMgr>
 {
 public:
     // sub_6A0F30 (the constructor of the static object g_CgiCallForMuiltiFarmMgr 0xD16C2C,
@@ -58,4 +59,4 @@ public:
 C_ASSERT(sizeof(CCgiCallForMuiltiFarmMgr) == 0x20);
 
 // 0xD6AA04 (also declared in SR_GameServer\GameServerExtern.h).
-extern CCgiCallForMuiltiFarmMgr* g_pCgiCallForMuiltiFarmMgr;
+#define g_pCgiCallForMuiltiFarmMgr (CSingletonT<CCgiCallForMuiltiFarmMgr>::ms_pInstance)

@@ -106,7 +106,6 @@ CChunkAllocatorST<openmarket_goods> g_OpenMarketGoodsPool;           // 0xCCED50
 
 CChunkAllocatorST<OpenMarketContext> g_OpenMarketContextPool;        // 0xCCEDB0
 
-COpenMarketMgr* g_pOpenMarketMgr = NULL;                             // 0xD6A958
 
 // ---------------------------------------------------------------------------------------------
 // openmarket_goods

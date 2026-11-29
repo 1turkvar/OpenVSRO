@@ -7,7 +7,6 @@
 // of the event daemon manager. Its other members are in GEventDaemon.cpp by their addresses.
 
 // 0xD6A9AC (set by the constructor sub_6116F0, cleared by the destructor sub_611770).
-CEventDaemonMgr* g_pEventDaemonMgr = NULL;
 
 // 0xD15574: sub_6116F0 is its dynamic initializer.
 CEventDaemonMgr g_EventDaemonMgr;
@@ -15,9 +14,6 @@ CEventDaemonMgr g_EventDaemonMgr;
 // sub_6116F0: the map is built after 0xD6A9AC is set; nothing reads it in between.
 CEventDaemonMgr::CEventDaemonMgr()
 {
-    if (g_pEventDaemonMgr)
-        BSAssertFail();
-    g_pEventDaemonMgr = this;
 }
 
 // sub_611770 (the body of the scalar deleting destructor vf00 0x6117E0): the daemons leave the
@@ -26,5 +22,4 @@ CEventDaemonMgr::CEventDaemonMgr()
 CEventDaemonMgr::~CEventDaemonMgr()
 {
     RemoveAllDaemons();
-    g_pEventDaemonMgr = NULL;
 }

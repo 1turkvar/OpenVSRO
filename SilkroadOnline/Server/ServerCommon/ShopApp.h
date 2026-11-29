@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <map>
 #include <vector>
+#include "BSLib/SingletonT.h"
 
 class CPackageItem;
 class CShopApp;
@@ -142,7 +143,7 @@ C_ASSERT(sizeof(CShopApp) == 0x10);
 // deleting destructor only, 0x10 bytes; the object 0xD23708, created by sub_8668C0 and
 // destroyed by sub_8669B0 of chunks 82 / 119): the goods lists by _RefShop ID.
 
-class CShopDataModel
+class CShopDataModel : public CSingletonT<CShopDataModel>
 {
 public:
     // Inlined in sub_8668C0: asserts that there is no model yet, then the vftable and the map.
@@ -168,6 +169,6 @@ public:
 C_ASSERT(sizeof(CShopDataModel) == 0x10);
 
 // 0xD6AA20 (the object 0xD23708).
-extern CShopDataModel* g_pShopDataModel;
+#define g_pShopDataModel (CSingletonT<CShopDataModel>::ms_pInstance)
 // 0xD23708: the static object (dynamic initializer sub_8668C0, chunk 119).
 extern CShopDataModel g_ShopDataModel;

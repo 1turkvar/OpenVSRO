@@ -121,21 +121,8 @@ DWORD AI_InitDirections()
 // ---------------------------------------------------------------------------------------------
 // CGameAI: life time
 
-CGameAI* g_pGameAI = NULL;
 
 CGameAI g_GameAI;
-
-CGameAISingleton::CGameAISingleton()
-{
-    if (g_pGameAI)
-        BSAssertFail();
-    g_pGameAI = static_cast<CGameAI*>(this);
-}
-
-CGameAISingleton::~CGameAISingleton()
-{
-    g_pGameAI = NULL;
-}
 
 // The pool's constructor is sub_54C950 (CChunkAllocatorST<CMsg>, called with no init function and
 // the name; parameter 0 and 500 items per block are folded into that copy).
@@ -164,7 +151,7 @@ BOOL CGameAI::Initialize()
         BSAssertFail();
     g_pAINavDataManager->LoadNavData();
     GetSingleton_CAIStateManager()->Initialize();
-    m_Scheduler.Add(this, 30.0f, &CGameAI::OnSchedule);
+    m_Scheduler.Register(30.0f, this, &CGameAI::OnSchedule);
     m_dwLastUpdate = 0;
     AI_InitDirections();
     return StartHives() != 0;

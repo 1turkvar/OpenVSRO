@@ -9,6 +9,7 @@
 #include "SR_GameServer/GameSingleton.h"
 #include "SR_GameServer/GameServerExtern.h"        // g_pQuestManager
 #include "SR_GameServer/Quest/QuestBase.h"
+#include "BSLib/SingletonT.h"
 
 class CGObj;
 class CGObjChar;
@@ -51,7 +52,7 @@ public:
 // Quest::CQuestManager (vftable 0xAFD984, 1 slot, 0x40 bytes; the object 0xCE2610, made by
 // the dynamic initializer 0x57FC50, destroyed by the atexit 0xAD2180; g_pQuestManager
 // 0xD6A984 set and cleared by the singleton step).
-class CQuestManager : public CGameSingletonT<CQuestManager, &g_pQuestManager>
+class CQuestManager : public CSingletonT<CQuestManager>
 {
 public:
     typedef std::map<DWORD, CQuestBase*>            QuestMap;

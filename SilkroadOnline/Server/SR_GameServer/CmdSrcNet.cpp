@@ -8,7 +8,6 @@
 
 extern IBSNet* g_pBSNet;
 
-CCmdDispatcher* g_pCmdDispatcher = NULL;
 
 // The dynamic initializers of this file run in the original order (table 0xAD94B8 .. 0xAD94C0):
 // the map (0x40B0F0) first, then the four filters (0x40B520), then the opcodes of kind 2

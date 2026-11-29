@@ -11,6 +11,7 @@
 #include "SR_GameServer/GStorageOP.h"
 #include <list>
 #include <string>
+#include "BSLib/SingletonT.h"
 
 // The two sides of a trade (0x90 bytes; AQ_ItemXChanger + 0x28, the exchange code of GS10 and
 // later).
@@ -94,10 +95,10 @@ class CMsg;
 
 class CTradeMgr;
 
-extern CTradeMgr* g_pTradeMgr;      // 0xD6A95C
+#define g_pTradeMgr (CSingletonT<CTradeMgr>::ms_pInstance)
 
 // The trade manager (0xCCEE3C, a static object of TradeMgr.cpp; vftable 0xAE75A0, 0x30 bytes).
-class CTradeMgr : public CGameSingletonT<CTradeMgr, &g_pTradeMgr>
+class CTradeMgr : public CSingletonT<CTradeMgr>
 {
 public:
     typedef stdext::hash_map<DWORD, TRADE_INFO*> TradeMap;

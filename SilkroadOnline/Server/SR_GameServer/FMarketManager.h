@@ -6,6 +6,7 @@
 #include <hash_map>
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/FleaMarket.h"
+#include "BSLib/SingletonT.h"
 
 class CMsg;
 
@@ -14,7 +15,7 @@ class CGObjPC;
 // The flea market manager (0xCCECC8, a static object of FleaMarket.cpp; g_pFMarketManager
 // 0xD6A954): the stalls are pool objects (CChunkAllocatorST, 500 per block, "FleaMarket"), the map
 // finds them by the object ID of their owner.
-class CFMarketManager : public CGameSingletonT<CFMarketManager, &g_pFMarketManager>
+class CFMarketManager : public CSingletonT<CFMarketManager>
 {
 public:
     typedef stdext::hash_map<DWORD, CFleaMarket*> MarketMap;

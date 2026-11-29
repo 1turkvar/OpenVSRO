@@ -653,15 +653,11 @@ void CMessengerMgr::Logout(CGObjPC* pPC)
 }
 
 // 0xD6A998
-CMessengerMgr* g_pMessengerMgr;
 
 // Inlined in sub_5D72C0 (the dynamic initializer of 0xCF707C): the singleton step (an existing
 // g_pMessengerMgr asserts), the vftable and the map (sub_5D8D10).
 CMessengerMgr::CMessengerMgr()
 {
-    if (g_pMessengerMgr)
-        BSAssertFail();
-    g_pMessengerMgr = this;
 }
 
 // sub_5D73B0 (deleting destructor vf00): the vftable, the map (sub_5D7360), then
@@ -669,7 +665,6 @@ CMessengerMgr::CMessengerMgr()
 CMessengerMgr::~CMessengerMgr()
 {
     m_mapMessenger.clear();
-    g_pMessengerMgr = NULL;
 }
 
 // 0xCF707C

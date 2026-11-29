@@ -12,7 +12,8 @@
 #include "SR_GameServer/AITactics.h"
 #include "SR_GameServer/InstancePool.h"
 #include "SR_GameServer/RefClassFactory.h"
-#include "SR_GameServer/ScheduledCallbackerM.h"
+#include "BSNet/ScheduledCallbacker.h"
+#include "BSLib/SingletonT.h"
 
 class CGObj;
 
@@ -47,16 +48,7 @@ struct AI_TACTICS_GROUP
 
 C_ASSERT(sizeof(AI_TACTICS_GROUP) == 0x20);
 
-// The singleton registration of CGameAI: inlined first by its constructor (sub_54AC20 asserts
-// that 0xD6A96C is free and points it at the object) and last by its destructor (NULL).
-class CGameAISingleton
-{
-protected:
-    CGameAISingleton();
-    ~CGameAISingleton();
-};
-
-class CGameAI : public CGameAISingleton
+class CGameAI : public CSingletonT<CGameAI>
 {
 public:
     typedef std::map<DWORD, AI::CAIHive*>                       HiveMap;
@@ -140,7 +132,7 @@ public:
 
 public:
     AI::CInstancePool<AI::CTactics>     m_TacticsPool;          // +04
-    CScheduledCallbackerM<CGameAI>      m_Scheduler;            // +28
+    CScheduledCallbacker<CGameAI, float>      m_Scheduler;            // +28
     AI::CSquadManager*                  m_pSquadManager;        // +3C
     CChunkAllocatorST<CMsg>             m_MsgPool;              // +40 "AI::CMsg"
     AI::CRefClassFactory<AI::CAIMsg>    m_AIMsgFactory;         // +9C
@@ -219,3 +211,7 @@ int AI_GetDirectionSlot(const Vector3* pvOffset);
 // sub_55E090 (slot in eax, tactics in ecx, place in ebx; target pushed; AISquad.cpp): the place
 // of the squad slot around the target (the target's place for a slot below 0); 1.
 char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGObjChar* pTarget);
+
+// The 8-byte member pointer of CGameAI makes the entries 24 bytes, as in the original.
+typedef CScheduledCallbacker<CGameAI, float> CGameAIScheduler;
+C_ASSERT(sizeof(CGameAIScheduler::SCHEDULE) == 0x18);

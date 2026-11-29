@@ -11,6 +11,7 @@
 #include "ServerFramework/ServerChildWindowBase.h"
 #include "ServerFramework/Win32Control.h"
 #include "SR_GameServer/GObj.h"                    // GOBJ_PLACE
+#include "BSLib/SingletonT.h"
 
 struct sDisplayEffect;
 
@@ -21,7 +22,9 @@ struct sDisplayEffect;
 // (sDisplayEffect, DisplayEffect.h); a command line under the map. CGame::Update calls
 // DisplayWindowGame_Update while the ini value DisplayWindowUpdate is 1.
 
-class __single_inheritance CDisplayWindow;
+// Two bases (the window and CSingletonT): the member pointers are 8 bytes (function, this
+// adjustment), as in the binary.
+class __multiple_inheritance CDisplayWindow;
 
 // A drawer of the display window (operator new, 0x50 bytes). The ini values
 // DrawOption_<name> (1: on) and DrawOption_<name>_DetailLevel set bEnable / byLevel.
@@ -34,11 +37,10 @@ struct DISPLAY_DRAWER
     BYTE        byLevel;            // +41 the detail level (0 .. byLevelCount - 1)
     BYTE        byLevelCount;       // +42
     BYTE        ab43[5];            // +43
-    PFN_DRAW    pfnDraw;            // +48 called on the window moved by nThisAdjust
-    int         nThisAdjust;        // +4C 0
+    PFN_DRAW    pfnDraw;            // +48 function, +4C this adjustment (0)
 };
 
-C_ASSERT(sizeof(DISPLAY_DRAWER::PFN_DRAW) == 4);
+C_ASSERT(sizeof(DISPLAY_DRAWER::PFN_DRAW) == 8);
 
 C_ASSERT(FIELD_OFFSET(DISPLAY_DRAWER, pfnDraw) == 0x48);
 
@@ -51,24 +53,14 @@ struct DISPLAY_COMMAND
 
     DWORD       dw00;               // +00
     DWORD       dw04;               // +04
-    PFN_COMMAND pfnCommand;         // +08 called with the words after the command
-    int         nThisAdjust;        // +0C
+    PFN_COMMAND pfnCommand;         // +08 called with the words after the command (+0C adjustment)
 };
 
 C_ASSERT(sizeof(DISPLAY_COMMAND) == 0x10);
 
-// The singleton registration of CDisplayWindow (0xD6A980, g_pDisplayWindowGame): inlined by the
-// constructor right after the window base (asserts that the pointer is free) and by the
-// destructor right before the window base (NULL).
-class CDisplayWindowSingleton : public ServerFramework::CServerChildWindowBase
-{
-protected:
-    CDisplayWindowSingleton();
-    virtual ~CDisplayWindowSingleton();
-};
-
 // CDisplayWindow (vftable 0xAFA5A4, 4 slots, 0x9D8 bytes; made by CGameServer::vf02).
-class CDisplayWindow : public CDisplayWindowSingleton
+class CDisplayWindow : public ServerFramework::CServerChildWindowBase,
+                       public CSingletonT<CDisplayWindow>
 {
 public:
     typedef std::map<std::string, DISPLAY_COMMAND> CommandMap;
@@ -150,8 +142,7 @@ protected:
     // Calls a drawer.
     void CallDrawer(DISPLAY_DRAWER* pDrawer)
     {
-        CDisplayWindow* pThis = (CDisplayWindow*)((BYTE*)this + pDrawer->nThisAdjust);
-        (pThis->*pDrawer->pfnDraw)(pDrawer);
+        (this->*pDrawer->pfnDraw)(pDrawer);
     }
 
 public:

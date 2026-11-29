@@ -10,6 +10,7 @@
 #include "SR_GameServer/GObjPC.h"            // Map14_GetAtLowerBound
 #include "SR_GameServer/Transaction.h"
 #include <vector>
+#include "BSLib/SingletonT.h"
 
 // TrainingCamp.h: the leaf functions of the game server's training camp (CTrainingCampCommon
 // and its members, shared with SR_ShardManager), the game server's camp (CTrainingCamp) and the
@@ -204,7 +205,8 @@ C_ASSERT(sizeof(TrainingCampBoardRequest) == 0x2C);
 
 typedef std::map<DWORD, CTrainingCampCommon*> TrainingCampCharMap;
 
-class CTrainingCampManager : public CTrainingCampMgrCommon
+class CTrainingCampManager : public CTrainingCampMgrCommon,
+                             public CSingletonT<CTrainingCampManager>
 {
 public:
     // Inlined in sub_5DE900 (chunk 107): the base, the singleton step (g_pTrainingCampManager),
@@ -442,7 +444,7 @@ public:
     void OnShardMsg(CMsg* pMsg);
 
 public:
-    DWORD                   m_dw10;             // +10
+    // +10 / +11: the CSingletonT base (RTTI mdisp 0x11)
     std::map<DWORD, void*>  m_mapCampByID;      // +14 camp ID -> CTrainingCamp* (sub_4DDDE0)
     TrainingCampCharMap     m_mapCampByChar;    // +20 CharID -> camp
     CMsg*                   m_pBoardMsg;        // +2C the 0xB478 payload

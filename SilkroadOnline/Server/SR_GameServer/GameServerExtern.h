@@ -8,6 +8,7 @@
 #include "ServerCommon/GameReferenceData.h"   // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/SiegeFortressCommon.h"    // CSiegeFortressMgr (g_pSiegeFortressMgr)
+#include "BSLib/SingletonT.h"
 
 // The global singletons of SR_GameServer and the calls the main process, the application object
 // and the jobs of the first part make into classes of later parts. Each block says which part
@@ -52,26 +53,26 @@ namespace Quest { class CQuestManager; }
 // The singleton pointers (set by the constructors of the static objects, cleared by their
 // destructors) and the getters of the first part. Every getter asserts when there is no object.
 
-extern CGame*                       g_pGame;                    // 0xD6A8E8 (GS3, CGame::ctor)
+#define g_pGame (CSingletonT<CGame>::ms_pInstance)
 
-extern CGObjFactory*                g_pGObjFactory;             // 0xD6A960 (GS20)
+#define g_pGObjFactory (CSingletonT<CGObjFactory>::ms_pInstance)
 
-extern CMap*                        g_pMap;                     // 0xD6A968 (GS46)
+#define g_pMap (CSingletonT<CMap>::ms_pInstance)
 
-extern Quest::CQuestManager*        g_pQuestManager;            // 0xD6A984 (GS59)
+#define g_pQuestManager (CSingletonT<Quest::CQuestManager>::ms_pInstance)
 
-extern CGameWorldMgr*               g_pGameWorldMgr;            // 0xD6A9A4 (GS76)
+#define g_pGameWorldMgr (CSingletonT<CGameWorldMgr>::ms_pInstance)
 
-extern CSiegeFortressMgr*           g_pSiegeFortressMgr;        // 0xD6A9EC (GS85)
+#define g_pSiegeFortressMgr (CSingletonT<CSiegeFortressMgr>::ms_pInstance)
 
-extern CServerEvent_Middleman*      g_pServerEventMiddleman;    // 0xD6AA00 (GS96)
+#define g_pServerEventMiddleman (CSingletonT<CServerEvent_Middleman>::ms_pInstance)
 
-extern CCgiCallForMuiltiFarmMgr*    g_pCgiCallForMuiltiFarmMgr; // 0xD6AA04 (GS103)
+#define g_pCgiCallForMuiltiFarmMgr (CSingletonT<CCgiCallForMuiltiFarmMgr>::ms_pInstance)
 
 // 0xD6AA14, = g_pReferenceData (set with it by CReferenceDataInstance, ServerCommon\ReferenceData.cpp)
 extern CGameReferenceData*          g_pGameReferenceData;       // 0xD6AA14 (0x7158f0, chunk 112)
 
-extern COpenMarketMgr*              g_pOpenMarketMgr;           // 0xD6A958 (GS17)
+#define g_pOpenMarketMgr (CSingletonT<COpenMarketMgr>::ms_pInstance)
 
 // The shape of every singleton getter of the game server (one small function per pointer in
 // the binary): assert when there is no object, then return the pointer.

@@ -5,18 +5,19 @@
 #include <vector>
 
 #include "SR_GameServer/GameSingleton.h"
+#include "BSLib/SingletonT.h"
 
 class CSilkmall;
 
 // 0xD6A8FC: the CSilkmall object (set and cleared by it only; no other code reads it).
-extern CSilkmall* g_pSilkmallObject;
+#define g_pSilkmallObject (CSingletonT<CSilkmall>::ms_pInstance)
 
 // CSilkmall (RTTI CSilkmall / CSingletonT<CSilkmall>, vftable 0xAE0B64 with the deleting
 // destructor only): a static object (0xCC41C0, dynamic initializer sub_42FEC0, destroyed at
 // exit) whose map no code of the binary fills or reads. The element type of the inner vectors is
 // not known (4-byte placeholder). The game's shop factory (0xD6A9E4, g_pShopFactory of
 // GameExtern.h; CGShopFactory, ShopAppFactory.h) is another class.
-class CSilkmall : public CGameSingletonT<CSilkmall, &g_pSilkmallObject>
+class CSilkmall : public CSingletonT<CSilkmall>
 {
 public:
     typedef std::vector<std::vector<DWORD> > EntryVector;

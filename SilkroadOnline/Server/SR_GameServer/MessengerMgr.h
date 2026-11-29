@@ -7,6 +7,7 @@
 #include "BSNet/Msg.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "SR_GameServer/TrainingCamp.h"
+#include "BSLib/SingletonT.h"
 
 // Messenger.h: the game server's messenger data (the friends and memos of a character; manager
 // 0xD6A998, GetSingleton_CMessengerMgr). The classes mirror SR_ShardManager's (SR_ShardManager\
@@ -161,7 +162,7 @@ C_ASSERT(sizeof(CMessenger) == 0x28);
 
 typedef std::map<DWORD, CMessenger*> MessengerMap;      // JID -> messenger
 
-class CMessengerMgr
+class CMessengerMgr : public CSingletonT<CMessengerMgr>
 {
 public:
     // Inlined in sub_5D72C0 (chunk 107): the singleton step, the vftable, the map.

@@ -3,6 +3,7 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <map>
+#include "BSLib/SingletonT.h"
 
 class CGObjPC;
 class CMsg;
@@ -13,7 +14,7 @@ class CMsg;
 // "UserMsgDump_<name>_<n>.log" with a hex dump and the items the player holds. Separately the
 // messages of each user that reach CGObjChar slot 385 are counted; the 500th goes to
 // "MsgAbuserDump_<date>.txt".
-class CUserMsgDumpMgr
+class CUserMsgDumpMgr : public CSingletonT<CUserMsgDumpMgr>
 {
 public:
     typedef std::map<DWORD, DWORD> CountMap;

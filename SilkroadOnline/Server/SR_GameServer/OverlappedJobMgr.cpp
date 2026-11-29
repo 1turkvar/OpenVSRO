@@ -4,20 +4,15 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "SR_GameServer/Transaction.h"
 
-COverlappedJobMgr* g_pOverlappedJobMgr = NULL;
 
 COverlappedJobMgr::COverlappedJobMgr()
 {
-    if (g_pOverlappedJobMgr)
-        BSAssertFail();
-    g_pOverlappedJobMgr = this;
     m_dwLastTick = GetTickCount();
 }
 
 COverlappedJobMgr::~COverlappedJobMgr()
 {
     DestroyAllJobs();
-    g_pOverlappedJobMgr = NULL;
 }
 
 void COverlappedJobMgr::DestroyAllJobs()

@@ -68,7 +68,7 @@ void CGEventDaemon::Update(float fElapsed)
 {
     if (!m_dwTick)
         OnTick();
-    m_Scheduler.Update((DWORD)(__int64)(fElapsed * 1000.0));
+    m_Scheduler.Tick((DWORD)(__int64)(fElapsed * 1000.0));
 }
 
 // CGEventDaemon::vf212 (0x611C40): an action of an unknown type asserts, is logged and skipped;
@@ -112,7 +112,7 @@ BOOL CGEventDaemon::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj*
     }
     if (InitTickCount(pJob) <= 0)
         return 0;
-    m_Scheduler.Register(1000 * pJob->m_dw28, this, &CGEventDaemon::OnTick, 0);
+    m_Scheduler.Register(1000 * pJob->m_dw28, this, &CGEventDaemon::OnTick);
     m_pJob = pJob;
     return 1;
 }
@@ -319,8 +319,8 @@ void CGEventDaemon::Release()
     }
     m_byLifeState = 0;
     m_by15D = 0;
-    m_Scheduler.m_vecEntry.erase(m_Scheduler.m_vecEntry.begin(),
-                                 m_Scheduler.m_vecEntry.end());            // sub_4AC550
+    m_Scheduler.m_vecSchedules.erase(m_Scheduler.m_vecSchedules.begin(),
+                                 m_Scheduler.m_vecSchedules.end());            // sub_4AC550
     CGObj::Release();
 }
 

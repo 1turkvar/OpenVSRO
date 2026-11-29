@@ -6,6 +6,7 @@
 #include <string>
 
 #include "SR_GameServer/GameServerExtern.h"
+#include "BSLib/SingletonT.h"
 
 // The calls the fourth part of the game (the cords, the world entry and exit, the shard
 // manager's notices and the instance gates: GameCord.cpp, GameWorld.cpp, GameMsg4.cpp,
@@ -92,7 +93,7 @@ inline const BYTE* CGObj::Field34_18()
 // gone.
 class CPublicInstanceWorldMgr;
 
-extern CPublicInstanceWorldMgr* g_pPublicInstanceWorldMgr;     // 0xD6A9A8
+#define g_pPublicInstanceWorldMgr (CSingletonT<CPublicInstanceWorldMgr>::ms_pInstance)
 
 GAME_SINGLETON_GETTER(CPublicInstanceWorldMgr, GetSingleton_CPublicInstanceWorldMgr,
                       g_pPublicInstanceWorldMgr)                                        // 0x41D070

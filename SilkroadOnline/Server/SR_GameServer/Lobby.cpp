@@ -50,7 +50,6 @@ CByteStream* CByteStream::WriteStdString(const std::string& str)
     return this;
 }
 
-CLobby* g_pLobby = NULL;
 
 // sub_436F20
 LobbyEntry::LobbyEntry()

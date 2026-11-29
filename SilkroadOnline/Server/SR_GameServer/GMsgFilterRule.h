@@ -6,13 +6,14 @@
 #include "BSLib/BSDebug.h"
 #include "SR_GameServer/GameSingleton.h"
 #include "SR_GameServer/GObj.h"
+#include "BSLib/SingletonT.h"
 
 class CMsg;
 class CGObjChar;
 class CGMsgFilter;
 
 // 0xD6A8F8
-extern CGMsgFilter* g_pGMsgFilter;
+#define g_pGMsgFilter (CSingletonT<CGMsgFilter>::ms_pInstance)
 
 // One rule of a filter: the opcodes of a state value. Mode 1 lists the opcodes that are refused
 // (sub_427940), mode 0 the only ones that pass (sub_4279A0). 0x1C bytes, made with new.
@@ -69,7 +70,7 @@ C_ASSERT(sizeof(CGMsgFilterEntry) == 0x1C);
 // The packets a character may send in its states (the static object 0xCC3FE0, created by its
 // dynamic initializer sub_427C60). The entries are kinds of states; Filter (sub_4296A0) checks
 // the opcode of a packet against the states of the character.
-class CGMsgFilter : public CGameSingletonT<CGMsgFilter, &g_pGMsgFilter>
+class CGMsgFilter : public CSingletonT<CGMsgFilter>
 {
 public:
     enum { ENTRY_COUNT = 17 };

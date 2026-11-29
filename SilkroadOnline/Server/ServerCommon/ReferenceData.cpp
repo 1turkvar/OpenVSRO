@@ -2471,21 +2471,16 @@ DWORD RefRentItem::PickValue() const
 // ---------------------------------------------------------------------------------------------
 // CGlobalDB (the game server only; SR_ShardManager has no such object)
 
-CGlobalDB* g_pGlobalDB = NULL;
 
 // sub_6A2790 (chunk 96)
 CGlobalDB::CGlobalDB()
 {
-    if (g_pGlobalDB)
-        BSAssertFail();
-    g_pGlobalDB = this;
     m_dw04 = 0;
 }
 
 // sub_6A2820 (chunk 111)
 CGlobalDB::~CGlobalDB()
 {
-    g_pGlobalDB = NULL;
 }
 
 CGlobalDB g_GlobalDB;
