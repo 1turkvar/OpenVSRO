@@ -54,6 +54,7 @@ DWORD CRTNavCell::GetPlaceCell(const NavPlace* /*pPlace*/)
     return (DWORD)-1;
 }
 
+// Client: slot 8 (0x40ED10, the same body; RTNavEdge.h).
 DWORD CRTNavCell::GetDungeonCellIndex(const NavPlace* /*pPlace*/)
 {
     return (DWORD)-1;

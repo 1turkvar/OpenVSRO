@@ -174,8 +174,8 @@ BOOL CRegionManagerBody::Load(IFileManager* pFileManager, const char* pszPath,
     {
         DebugBreak();
     }
-    BOOL bResult = g_pMapLoader->Initialize(pFileManager, pszPath);
-    LoadEventZones(g_pMapLoader->m_pFileManager, bSkipRegionInfo);
+    BOOL bResult = CMapLoader::GetInstance()->Initialize(pFileManager, pszPath);
+    LoadEventZones(CMapLoader::GetInstance()->m_pFileManager, bSkipRegionInfo);
     return bResult;
 }
 
@@ -194,7 +194,7 @@ void CRegionManagerBody::Clear()
     }
     m_mapZoneObject.clear();
     m_mapObjectValue.clear();
-    g_pMapLoader->Clear();
+    CMapLoader::GetInstance()->Clear();
 }
 
 // NoOp_17 (0x98AA70)
@@ -249,7 +249,7 @@ BOOL CRegionManagerBody::ReleaseRegion(WORD wRegionID, bool bVisit)
 
 void* CRegionManagerBody::GetDungeonInfo(WORD wDungeonID)
 {
-    return (BYTE*)g_pMapLoader->GetDungeonInfo(wDungeonID) + 4;
+    return (BYTE*)CMapLoader::GetInstance()->GetDungeonInfo(wDungeonID) + 4;
 }
 
 CRTNavMesh* CRegionManagerBody::GetRegionMesh(WORD wRegionID)
@@ -1053,13 +1053,13 @@ bool CRegionManagerBody::LoadMesh(const WORD* pwRegionID, CRTNavMesh** ppMesh)
     WORD wRegionID = *pwRegionID;
     if (wRegionID & 0x8000)
     {
-        *ppMesh = g_pMapLoader->AcquireDungeonMesh(wRegionID);
+        *ppMesh = CMapLoader::GetInstance()->AcquireDungeonMesh(wRegionID);
         if (!*ppMesh)
             return false;
     }
     else
     {
-        *ppMesh = g_pMapLoader->LoadTerrainMesh(wRegionID);
+        *ppMesh = CMapLoader::GetInstance()->LoadTerrainMesh(wRegionID);
         if (!*ppMesh)
             return false;
     }
@@ -1075,7 +1075,8 @@ void CRegionManagerBody::ActivateMesh(CRTNavMesh* pMesh)
 // CRegionManagerBody::vf17
 IDungeon* CRegionManagerBody::AcquireDungeon(const std::string* pstrName, WORD wDungeonID)
 {
-    CRTNavMeshDungeon* pMesh = g_pMapLoader->AcquireDungeonMesh(pstrName, wDungeonID, FALSE);
+    CRTNavMeshDungeon* pMesh =
+        CMapLoader::GetInstance()->AcquireDungeonMesh(pstrName, wDungeonID, FALSE);
     if (pMesh)
         return static_cast<IDungeon*>(pMesh);
     return NULL;
@@ -1092,7 +1093,7 @@ void CRegionManagerBody::UnloadMesh(CRTNavMesh* pMesh)
     else if (pMesh->m_nType == 2)
         g_poolNavMeshObj.Free(static_cast<CRTNavMeshObj*>(pMesh));
     else if (pMesh->m_nType == 3)
-        g_pMapLoader->m_ObjMeshCache.Release(pMesh->m_pstrName);
+        CMapLoader::GetInstance()->m_ObjMeshCache.Release(pMesh->m_pstrName);
 }
 
 namespace

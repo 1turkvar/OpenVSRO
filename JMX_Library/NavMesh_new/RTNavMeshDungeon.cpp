@@ -115,7 +115,7 @@ _SDunBlock::~_SDunBlock()
         delete m_pMapE8;
     if (m_pNMO)
     {
-        g_pMapLoader->m_ObjMeshCache.Release(&m_strObjName);
+        CMapLoader::GetInstance()->m_ObjMeshCache.Release(&m_strObjName);
         m_pNMO = NULL;
     }
 }
@@ -271,7 +271,7 @@ void _SDunBlock::LoadMesh()
 {
     if (m_pNMO)
         return;
-    m_pNMO = g_pMapLoader->m_ObjMeshCache.Acquire(&m_strObjName);
+    m_pNMO = CMapLoader::GetInstance()->m_ObjMeshCache.Acquire(&m_strObjName);
     if (!m_pNMO && !BSAssertDialog(226, s_szRTNavMeshDungeonFile, "m_pNMO"))
         DebugBreak();
     if (m_pNMO)
@@ -475,9 +475,14 @@ size_t CRTNavMeshDungeon::GetBlockCount()
 
 size_t CRTNavMeshDungeon::GetCellCount()
 {
+#ifdef SRO_CLIENT
+    // Client 0x43FA90: a tail call of slot 0 through the vftable.
+    return GetBlockCount();
+#else
     if (m_wDungeonID == DUNGEON_ID_NONE)
         return GetBlockCount();
     return m_dwCellCount;
+#endif
 }
 
 std::vector<DWORD>* CRTNavMeshDungeon::GetLinkedBlocks(size_t nBlock)
@@ -497,6 +502,20 @@ std::vector<DWORD>* CRTNavMeshDungeon::GetBlockList114(size_t nBlock)
 
 int CRTNavMeshDungeon::GetNeighbors(size_t nCell, std::vector<DWORD>* pOut)
 {
+#ifdef SRO_CLIENT
+    // Client 0x43FAB0: the linked blocks of an instance dungeon (slot 2 through the vftable),
+    // nothing else (no cell grid).
+    std::vector<DWORD>::iterator itErased = pOut->erase(pOut->begin(), pOut->end());
+    if (m_wDungeonID == DUNGEON_ID_NONE)
+    {
+        // eax: pOut (the vector's operator=).
+        *pOut = *GetLinkedBlocks(nCell);
+        return (int)(INT_PTR)pOut;
+    }
+    // eax: the address of the erase result on the stack (no caller reads it).
+    std::vector<DWORD>::iterator* pErased = &itErased;
+    return (int)(INT_PTR)pErased;
+#else
     pOut->erase(pOut->begin(), pOut->end());
     if (m_wDungeonID == DUNGEON_ID_NONE)
     {
@@ -532,6 +551,7 @@ int CRTNavMeshDungeon::GetNeighbors(size_t nCell, std::vector<DWORD>* pOut)
     }
     // eax: the dz counter after the loops.
     return 2;
+#endif
 }
 
 Vector3* CRTNavMeshDungeon::GetBlockPos(size_t nBlock)
@@ -542,6 +562,11 @@ Vector3* CRTNavMeshDungeon::GetBlockPos(size_t nBlock)
 Vector3 CRTNavMeshDungeon::GetCellPos(size_t nCell)
 {
     Vector3 vPos;
+#ifdef SRO_CLIENT
+    // Client 0x43F8B0: the position of the block of the index (no cell grid).
+    vPos = m_vecBlock.at(nCell)->m_vPos;
+    return vPos;
+#else
     if (m_wDungeonID == DUNGEON_ID_NONE)
     {
         vPos = m_vecBlock.at(nCell)->m_vPos;
@@ -559,6 +584,7 @@ Vector3 CRTNavMeshDungeon::GetCellPos(size_t nCell)
     vPos.y = m_Box.vMin.y + fY;
     vPos.z = m_Box.vMin.z + fZ;
     return vPos;
+#endif
 }
 
 SDungeonEnterPos* CRTNavMeshDungeon::GetBlockEnterPos(size_t nBlock)
@@ -566,7 +592,8 @@ SDungeonEnterPos* CRTNavMeshDungeon::GetBlockEnterPos(size_t nBlock)
     _SDunBlock* pBlock = m_vecBlock.at(nBlock);
     if (!(pBlock->m_dwFlags & 1))
         return NULL;
-    SDungeonInfo::EnterPosMap& mapEnterPos = g_pMapLoader->GetDungeonInfo(m_wDungeonID)->m_sEnterPos;
+    SDungeonInfo::EnterPosMap& mapEnterPos =
+        CMapLoader::GetInstance()->GetDungeonInfo(m_wDungeonID)->m_sEnterPos;
     SDungeonInfo::EnterPosMap::iterator it = mapEnterPos.find(pBlock->m_strName);
     if (it == mapEnterPos.end())
         return NULL;
@@ -606,11 +633,13 @@ CRTNavMesh* CRTNavMeshDungeon::GetBlockMesh(size_t nBlock)
 void CRTNavMeshDungeon::SetDungeonID(WORD wDungeonID)
 {
     m_wDungeonID = wDungeonID;
+#ifndef SRO_CLIENT
     if (wDungeonID == DUNGEON_ID_NONE)
     {
         m_vecCell.erase(m_vecCell.begin(), m_vecCell.end());
         m_mapCell.clear();
     }
+#endif
 }
 
 _SDunBlock* CRTNavMeshDungeon::GetValue7C(size_t nIndex)
@@ -651,6 +680,7 @@ std::vector<DWORD>* CRTNavMeshDungeon::FindGridCell(const Vector3* pPos)
 // sub_99A520. The divisors are doubles (320.0 0xB45AE8, -3200000.0 0xB45FA0); the offset is
 // kept as floats. find() with the checked iterators of the binary (an invalid iterator throws,
 // never reached).
+#ifndef SRO_CLIENT
 DWORD CRTNavMeshDungeon::FindCellIndex(const NavPlace* pPlace)
 {
     if (m_wDungeonID == DUNGEON_ID_NONE)
@@ -667,6 +697,7 @@ DWORD CRTNavMeshDungeon::FindCellIndex(const NavPlace* pPlace)
         return 0;
     return it->second;
 }
+#endif
 
 // ---------------------------------------------------------------------------------------------
 // The links between the edges of neighbouring blocks
@@ -893,6 +924,10 @@ BOOL CRTNavMeshDungeon::Load(CJArchiveFm* pArchive)
         }
     }
 
+#ifdef SRO_CLIENT
+    // Client 0x43E8C0 ends here (the older source has no cell grid).
+    return 1;
+#else
     // The grid of 320 x 3200000 x 320 cells over the box (the quotients in x87 precision).
     float fDX = m_Box.vMax.x - m_Box.vMin.x;
     float fDY = m_Box.vMax.y - m_Box.vMin.y;
@@ -948,6 +983,7 @@ BOOL CRTNavMeshDungeon::Load(CJArchiveFm* pArchive)
     }
     m_dwCellCount = (DWORD)m_vecCell.size();
     return 1;
+#endif
 }
 
 // sub_999AA0 (slot 3). Every block of the grid cell of the place is tried with the place in

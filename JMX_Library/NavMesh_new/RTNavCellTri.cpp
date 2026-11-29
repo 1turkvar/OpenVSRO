@@ -114,12 +114,16 @@ DWORD CRTNavCellTri::GetPlaceCell(const NavPlace* pPlace)
     return pPlace->dw00;
 }
 
-// CRTNavCellTri::vf06 (0x9C0600)
+// CRTNavCellTri::vf06 (0x9C0600; client slot 8 0x45E020)
 DWORD CRTNavCellTri::GetDungeonCellIndex(const NavPlace* pPlace)
 {
+#ifdef SRO_CLIENT
+    return ((_SDunBlock*)pPlace->dw04)->m_dwIndex;
+#else
     CRTNavMeshDungeon* pMesh =
         static_cast<CRTNavMeshDungeon*>(((_SDunBlock*)pPlace->dw04)->m_pOwnerMesh);
     return pMesh->FindCellIndex(pPlace);
+#endif
 }
 
 // CRTNavCellTri::vf09 (0x9BF530)

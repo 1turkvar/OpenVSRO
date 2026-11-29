@@ -288,6 +288,20 @@ public:
     BOOL HasEdgeEvents();
     // sub_9B4A40 (mesh in eax): a cell has an event (+8B).
     BOOL HasCellEvents();
+#ifdef SRO_CLIENT
+    // Client-only members of the older source (no server copy, no caller in the client; names
+    // ours from what they do).
+    // sro_client 0x44A3A0 (__stdcall, mesh pushed): asserts that the region manager does not
+    // register (line 569, IRegionManager slot 21), empties the event names and clears the event
+    // bytes of both edge vectors (byUsed) and of the cells (+8B). eax 1.
+    static BOOL __stdcall ClearEvents(CRTNavMeshObj* pMesh);
+    // sro_client 0x44C7D0 (__stdcall, mesh pushed): the direction of every vertex from the outer
+    // edges (m_avecEdge[0]): per edge the X-Z normal of the edge pointing away from the centre of
+    // its cell, summed on both corners (asserts 1898 / 1899 that the corner indexes are in the
+    // array); then each vertex gets the normalised mean (x, z) of its sums, (1, 0) without an
+    // edge. FALSE (0) for a mesh without vertices, else 1.
+    static BOOL __stdcall ComputeVertexDirections(CRTNavMeshObj* pMesh);
+#endif
     // sub_9B43B0 (__fastcall mesh, header; archive and loader pushed): the mesh into the
     // archive: the header flags (HasEdgeEvents, HasCellEvents, event names), the vertices
     // (position, direction index of pLoader), the cells (three vertex indexes and +20, the

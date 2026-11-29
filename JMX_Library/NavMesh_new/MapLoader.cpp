@@ -16,7 +16,6 @@
 static const char s_szMapLoaderFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\MapLoader.cpp";
 
-CMapLoader* g_pMapLoader = NULL;
 
 // 0x9A7BE0: the static constructor of the loader. It runs before the pools below (0x9AC3F0 ..)
 // in the binary as here, so the pools are destroyed first in both; the loader's Clear then
@@ -357,7 +356,6 @@ BOOL CMapLoader::Initialize(IFileManager* pFileManager, const char* pszPath)
 // the maps, the set, the cache, the list and the map +28D4); the stores follow the binary.
 CMapLoader::CMapLoader()
 {
-    g_pMapLoader = this;
     m_ObjMeshCache.m_pfnLoad = &CMapLoader::LoadObjMesh;
     m_ObjMeshCache.m_pfnUnload = &CMapLoader::UnloadMesh;
     m_ObjMeshCache.m_pOwner = this;
@@ -371,11 +369,11 @@ CMapLoader::CMapLoader()
 
 // CMapLoader::dtor (0x9A7EB0). Clear, then the members (the map +28D4, the list, the cache,
 // the set, the dungeon maps, the objext map, the object vector, the CAutoFileManager member
-// with its "Ref != 0" check, the tile vector); the binary clears g_pMapLoader after all of them.
+// with its "Ref != 0" check, the tile vector); ms_pInstance is cleared after all of them
+// (the CSingletonT base destructor).
 CMapLoader::~CMapLoader()
 {
     Clear();
-    g_pMapLoader = NULL;
 }
 
 BOOL CMapLoader::Clear()

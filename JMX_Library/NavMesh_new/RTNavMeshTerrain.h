@@ -177,8 +177,8 @@ public:
     // sub_99F130 (terrain in eax, value pushed; CInstPool<CRTNavMeshTerrain>): a nonzero value
     // only clears the done flags of the tile normals (when allocated); 0 empties the global
     // and internal edges and the cells (erase, the storage stays), releases every object
-    // instance through g_pMapLoader (when set; CMapLoader::ReleaseInstance) and empties the
-    // instance vector. eax: memset's result / the erase result (no caller reads it).
+    // instance through CMapLoader::GetInstance() (when set; CMapLoader::ReleaseInstance) and
+    // empties the instance vector. eax: memset's result / the erase result (no caller reads it).
     void ResetForPool(int nValue);
     // sub_99F370 (archive in eax, terrain pushed; CMapLoader::LoadTerrainMesh): the object
     // instances (per instance the 30-byte .nvm entry, CMapLoader::LoadInstance (asserts "pNMI",

@@ -292,7 +292,8 @@ public:
                       DWORD dwFlags);                                           // 1
     // CRegionManagerBody::vf02 (0x98A6E0): ReleaseAll (slot 4), the object infos back to
     // their pool, the event zone objects (and their vectors +28) back to theirs, the object
-    // values, then CMapLoader::Clear of g_pMapLoader. eax: that result (no caller reads it).
+    // values, then CMapLoader::Clear of CMapLoader::GetInstance(). eax: that result (no caller
+    // reads it).
     virtual void Clear();                                                       // 2
     // CRegionManagerBody::vf03 (0x98AB70): two visits of the loaded meshes with empty
     // callbacks. eax: the address of the cache's map; the only caller (CMap::Initialize)
@@ -350,7 +351,8 @@ public:
     // NULL without a mesh.
     virtual void* GetRegionNav(WORD wRegionID);                                 // 18
     // CRegionManagerBody::vf19 (0x98BAB0; this is not used): +4 into the dungeon info
-    // of the ID (CMapLoader::GetDungeonInfo of g_pMapLoader, which asserts that it exists).
+    // of the ID (CMapLoader::GetDungeonInfo of CMapLoader::GetInstance(), which asserts that it
+    // exists).
     virtual void* GetDungeonInfo(WORD wDungeonID);                              // 19
     // CRegionManagerBody::vf20 (0x98A170): DWORD +0xC4; returns it.
     virtual DWORD SetMemberC4(DWORD dwValue);                                   // 20
@@ -426,8 +428,8 @@ protected:
     bool LoadMesh(const WORD* pwRegionID, CRTNavMesh** ppMesh);
     // sub_98AA10 (__stdcall-like, this unused): the unload callback of the cache: a terrain
     // mesh (type 1) or an object mesh (type 2) goes back to its instance pool, a dungeon mesh
-    // (type 3) is released in the object mesh cache of g_pMapLoader. eax: the callee's result
-    // or the type - 3 (the cache ignores it).
+    // (type 3) is released in the object mesh cache of CMapLoader::GetInstance(). eax: the
+    // callee's result or the type - 3 (the cache ignores it).
     void UnloadMesh(CRTNavMesh* pMesh);
 
 public:

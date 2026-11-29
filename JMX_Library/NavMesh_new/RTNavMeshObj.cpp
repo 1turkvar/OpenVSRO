@@ -7,7 +7,7 @@
 #include "BSNet/NetEngineLog.h"                 // NetEngineLog (the CLAMP() log)
 #include "GFXFileManager/GFXFileManager.h"
 #include "GFXFileManager/JArchiveFm.h"
-#include "NavMesh_new/MapLoader.h"              // CMapLoader::FindDirection, g_pMapLoader
+#include "NavMesh_new/MapLoader.h"              // CMapLoader::FindDirection, GetInstance
 #include "NavMesh_new/RegionManagerBody.h"      // DispatchZoneEvent, g_pRegionManager
 #include "NavMesh_new/RTNavMeshDungeon.h"       // NavBox (GetBoundingBox)
 
@@ -1322,6 +1322,139 @@ BOOL CRTNavMeshObj::HasCellEvents()
     return FALSE;
 }
 
+#ifdef SRO_CLIENT
+// sro_client 0x44A3A0 (client only).
+BOOL __stdcall CRTNavMeshObj::ClearEvents(CRTNavMeshObj* pMesh)
+{
+    if (g_pRegionManager->GetMemberC4()
+        && !BSAssertDialog(569, s_szRTNavMeshObjFile, "REGIONMGR.IsEnableRegist() == FALSE"))
+    {
+        DebugBreak();
+    }
+    pMesh->m_vecEventName.erase(pMesh->m_vecEventName.begin(), pMesh->m_vecEventName.end());
+    for (int i = 0; i < 2; ++i)
+    {
+        std::vector<SNavBuildRecord3C>& vecEdge = pMesh->m_avecEdge[i];
+        for (std::vector<SNavBuildRecord3C>::iterator it = vecEdge.begin(); it != vecEdge.end();
+             ++it)
+        {
+            it->byUsed = 0;
+        }
+    }
+    for (std::vector<CRTNavCellTri>::iterator it = pMesh->m_vecCell.begin();
+         it != pMesh->m_vecCell.end(); ++it)
+    {
+        it->m_by8B = 0;
+    }
+    return TRUE;
+}
+
+// sro_client 0x44C7D0 (client only). The element of the work vector (16 bytes, named after the
+// assert text "VNormalDatas"): the sum of the edge normals and their count.
+BOOL __stdcall CRTNavMeshObj::ComputeVertexDirections(CRTNavMeshObj* pMesh)
+{
+    struct VNormalData
+    {
+        Vector3 vSum;       // +00
+        int     nCount;     // +0C
+    };
+
+    if (pMesh->m_vecVertex.empty())
+        return FALSE;
+    const SNavObjVertex* pFirst = &pMesh->m_vecVertex[0];
+    std::vector<VNormalData> VNormalDatas(pMesh->m_vecVertex.size());
+    for (std::vector<VNormalData>::iterator it = VNormalDatas.begin(); it != VNormalDatas.end();
+         ++it)
+    {
+        it->nCount = 0;
+        it->vSum.z = 0.0f;
+        it->vSum.y = 0.0f;
+        it->vSum.x = 0.0f;
+    }
+
+    std::vector<SNavBuildRecord3C>& vecEdge = pMesh->m_avecEdge[0];
+    for (std::vector<SNavBuildRecord3C>::iterator it = vecEdge.begin(); it != vecEdge.end(); ++it)
+    {
+        Vector3* pV1 = it->GetVertex(0);
+        Vector3* pV2 = it->GetVertex(1);
+        CRTNavCellTri* pCell = it->GetOtherCell(NULL);
+        Vector3* pA = pCell->GetVertex(0);
+        Vector3* pB = pCell->GetVertex(1);
+        Vector3* pC = pCell->GetVertex(2);
+        // The cell's centre and the edge's middle in the X-Z plane.
+        float fSumX = pB->x + pA->x;
+        float fSumZ = pB->z + pA->z;
+        float fCenterX = (float)((pC->x + fSumX) / 3.0);
+        float fCenterZ = (float)((pC->z + fSumZ) / 3.0);
+        float fMidX = (float)((pV2->x + pV1->x) * 0.5);
+        float fMidZ = (float)(0.5 * (pV2->z + pV1->z));
+        Vector3 vToCenter;
+        vToCenter.x = fCenterX - fMidX;
+        vToCenter.z = fCenterZ - fMidZ;
+        vToCenter.y = 0.0f;
+        vToCenter.Normalize();
+        // The edge (x, 0, z) crossed with the up vector (0, 1, 0).
+        float fDX = pV1->x - pV2->x;
+        float fDZ = pV1->z - pV2->z;
+        Vector3 vNormal;
+        vNormal.x = 0.0f * 0.0f - fDZ;
+        vNormal.y = fDZ * 0.0f - 0.0f * fDX;
+        vNormal.z = fDX - 0.0f * 0.0f;
+        vNormal.Normalize();
+        if (Vector3::Angle(&vNormal, &vToCenter) <= 1.570796370506287)
+        {
+            vNormal.x = vNormal.x * -1.0f;
+            vNormal.y = vNormal.y * -1.0f;
+            vNormal.z = -1.0f * vNormal.z;
+        }
+        size_t dwVID1 = (int)((const SNavObjVertex*)pV1 - pFirst);
+        size_t dwVID2 = (int)((const SNavObjVertex*)pV2 - pFirst);
+        if (dwVID1 >= VNormalDatas.size()
+            && !BSAssertDialog(1898, s_szRTNavMeshObjFile, "dwVID1 < VNormalDatas.size()"))
+        {
+            DebugBreak();
+        }
+        if (dwVID2 >= VNormalDatas.size()
+            && !BSAssertDialog(1899, s_szRTNavMeshObjFile, "dwVID2 < VNormalDatas.size()"))
+        {
+            DebugBreak();
+        }
+        VNormalData& data1 = VNormalDatas[dwVID1];
+        ++data1.nCount;
+        data1.vSum.x = vNormal.x + data1.vSum.x;
+        data1.vSum.y = vNormal.y + data1.vSum.y;
+        data1.vSum.z = data1.vSum.z + vNormal.z;
+        VNormalData& data2 = VNormalDatas[dwVID2];
+        ++data2.nCount;
+        data2.vSum.x = data2.vSum.x + vNormal.x;
+        data2.vSum.y = vNormal.y + data2.vSum.y;
+        data2.vSum.z = data2.vSum.z + vNormal.z;
+    }
+
+    size_t i = 0;
+    for (std::vector<SNavObjVertex>::iterator it = pMesh->m_vecVertex.begin();
+         it != pMesh->m_vecVertex.end(); ++it, ++i)
+    {
+        if (VNormalDatas[i].nCount)
+        {
+            float fCount = (float)VNormalDatas[i].nCount;
+            float fX = VNormalDatas[i].vSum.x / fCount;
+            float fZ = VNormalDatas[i].vSum.z / fCount;
+            float fLength = (float)sqrt(fZ * fZ + fX * fX);
+            float fScale = fLength > 0.0 ? (float)(1.0 / fLength) : 0.0f;
+            it->afDir[0] = fScale * fX;
+            it->afDir[1] = fScale * fZ;
+        }
+        else
+        {
+            it->afDir[0] = 1.0f;
+            it->afDir[1] = 0.0f;
+        }
+    }
+    return TRUE;
+}
+#endif
+
 // ---------------------------------------------------------------------------------------------
 // Saving
 
@@ -1495,7 +1628,7 @@ BOOL CRTNavMeshObj::SaveFile(CRTNavMeshObj* pMesh, IFileManager* pFileManager,
     }
     arWrite.Write(pKeep, header.dwKeepSize);
     ::operator delete(pKeep);
-    pMesh->Save(&header, &arWrite, g_pMapLoader);
+    pMesh->Save(&header, &arWrite, CMapLoader::GetInstance());
     arWrite.Flush();
     arWrite.m_pFileManager->Seek(arWrite.m_hFile, 0, FILE_BEGIN);
     arWrite.Write((const char*)&header, sizeof(header));

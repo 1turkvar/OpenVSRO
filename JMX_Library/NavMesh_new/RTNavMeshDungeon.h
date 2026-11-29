@@ -251,13 +251,15 @@ public:
 
     // sub_998D60 (mesh in eax): sets m_wDungeonID; DUNGEON_ID_NONE also clears m_vecCell and
     // m_mapCell. eax: (this & 0xFFFF0000) | wDungeonID, or the map's head after the clear; both
-    // callers (sub_9AA260, chunk 92, and a chunk 123 loader) ignore it.
+    // callers (sub_9AA260, chunk 92, and a chunk 123 loader) ignore it. Client 0x43E8B0
+    // (__thiscall, retn 4): only the store (no cell grid); ax the ID.
     void SetDungeonID(WORD wDungeonID);
     // sub_998DE0 (__thiscall on the archive, mesh pushed): the header (CheckHeader), the box,
     // the blocks (_SDunBlock::Alloc / Load), the grid cells, the linked blocks (assert 573),
     // then the cell grid of the box (320 x 3200000 x 320; assert 591 when the cell count
     // overflows): a cell is listed (m_vecCell / m_mapCell) when the bounding box of a block's
-    // object mesh in dungeon space overlaps it. FALSE for a bad header.
+    // object mesh in dungeon space overlaps it. FALSE for a bad header. Client 0x43E8C0 (the
+    // older source): TRUE right after the linked blocks (assert 570), no cell grid.
     BOOL Load(CJArchiveFm* pArchive);
     // sub_998970 (header in ecx, archive in esi): the file is at least 0x2C bytes, the header
     // reads "DOF " and "0101" behind "JMXV"; else a message box with the file name and FALSE.
@@ -278,8 +280,11 @@ public:
     // dungeon (DUNGEON_ID_NONE) gives the m_dwIndex of the place's block (NavPlace +04); a grid
     // the cell index of m_mapCell for the packed cell of the offset from m_Box.vMin
     // (z / 320 - m_nSizeZ * (y / -3200000 - m_nSizeY * x / 320), each truncated), 0 when the map
-    // has none.
+    // has none. Not in the client (no cell grid; CRTNavCellTri::GetDungeonCellIndex returns the
+    // block index there).
+#ifndef SRO_CLIENT
     DWORD FindCellIndex(const NavPlace* pPlace);
+#endif
     // sub_9996E0 (block index in edx, mesh pushed; retn 4; CMapLoader::AcquireDungeonMesh and
     // sub_999CF0): once per block (its map m_pMapE8 is created here) every edge of the block's
     // object mesh with kind bit 3 (m_avecEdge[0]) is matched against the bit-3 edges of the
@@ -294,19 +299,31 @@ public:
                                   const SNavBuildRecord3C* pOther, const Matrix44* pOtherWorld);
 
 public:
+    // The client's older source has no cell grid (m_dwCellCount .. m_mapCell): its members
+    // start with m_Grid at +18 (sro_client ctor 0x43E650: grid ctor 0x446980, the block vector
+    // +50, the box +64; size 0x7C).
+#ifndef SRO_CLIENT
     DWORD                       m_dwCellCount;      // +18 the cell count of a grid
     int                         m_nSizeX;           // +1C grid cells along x
     int                         m_nSizeY;           // +20 grid cells along y
     int                         m_nSizeZ;           // +24 grid cells along z
     std::vector<DWORD>          m_vecCell;          // +28 cell index -> packed coordinate
     std::map<DWORD, DWORD>      m_mapCell;          // +38 packed coordinate -> cell index
-    SNavDungeonGrid             m_Grid;             // +44
-    std::vector<_SDunBlock*>    m_vecBlock;         // +7C instance dungeon
-    WORD                        m_wDungeonID;       // +8C
-    WORD                        m_w8E;              // +8E
-    NavBox                      m_Box;              // +90 also the grid origin
+#endif
+    SNavDungeonGrid             m_Grid;             // +44 (client +18)
+    std::vector<_SDunBlock*>    m_vecBlock;         // +7C instance dungeon (client +50)
+    WORD                        m_wDungeonID;       // +8C (client +60)
+    WORD                        m_w8E;              // +8E (client +62)
+    NavBox                      m_Box;              // +90 also the grid origin (client +64)
 };
 
+#ifdef SRO_CLIENT
+C_ASSERT(FIELD_OFFSET(CRTNavMeshDungeon, m_Grid) == 0x18);
+C_ASSERT(FIELD_OFFSET(CRTNavMeshDungeon, m_vecBlock) == 0x50);
+C_ASSERT(FIELD_OFFSET(CRTNavMeshDungeon, m_wDungeonID) == 0x60);
+C_ASSERT(FIELD_OFFSET(CRTNavMeshDungeon, m_Box) == 0x64);
+C_ASSERT(sizeof(CRTNavMeshDungeon) == 0x7C);
+#else
 C_ASSERT(FIELD_OFFSET(CRTNavMeshDungeon, m_dwCellCount) == 0x18);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshDungeon, m_vecCell) == 0x28);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshDungeon, m_mapCell) == 0x38);
@@ -315,3 +332,4 @@ C_ASSERT(FIELD_OFFSET(CRTNavMeshDungeon, m_vecBlock) == 0x7C);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshDungeon, m_wDungeonID) == 0x8C);
 C_ASSERT(FIELD_OFFSET(CRTNavMeshDungeon, m_Box) == 0x90);
 C_ASSERT(sizeof(CRTNavMeshDungeon) == 0xA8);
+#endif

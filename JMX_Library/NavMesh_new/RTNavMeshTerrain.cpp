@@ -7,7 +7,7 @@
 #include "GFXFileManager/JArchiveFm.h"
 #include "NavMesh_new/RegionID.h"
 #include "NavMesh_new/RTNavMeshDungeon.h"       // _SDunBlock
-#include "NavMesh_new/MapLoader.h"             // g_pMapLoader (ResetForPool)
+#include "NavMesh_new/MapLoader.h"             // CMapLoader::GetInstance (ResetForPool)
 #include "NavMesh_new/RegionManagerBody.h"     // RegisterInstanceZone (Activate)
 #include "NavMesh_new/RTNavMeshObj.h"
 
@@ -321,8 +321,8 @@ void CRTNavMeshTerrain::ResetForPool(int nValue)
          ++it)
     {
         SNavMeshInst* pInst = *it;
-        if (g_pMapLoader)
-            g_pMapLoader->ReleaseInstance(pInst);
+        if (CMapLoader::GetInstance())
+            CMapLoader::GetInstance()->ReleaseInstance(pInst);
     }
     m_vecObject.erase(m_vecObject.begin(), m_vecObject.end());
 }
@@ -445,7 +445,7 @@ BOOL CRTNavMeshTerrain::Load(CJArchiveFm* pArchive)
     {
         SNvmObjEntry entry;
         pArchive->Read((char*)&entry, sizeof(entry));
-        SNavMeshInst* pInst = g_pMapLoader->LoadInstance(&entry);
+        SNavMeshInst* pInst = CMapLoader::GetInstance()->LoadInstance(&entry);
         // BUG(GS-3652): after the assert a NULL instance (an object mesh that does not load) is
         // dereferenced.
         if (!pInst && !BSAssertDialog(105, s_szRTNavMeshTerrainFile, "pNMI"))
@@ -514,7 +514,7 @@ BOOL CRTNavMeshTerrain::Load(CJArchiveFm* pArchive)
     pArchive->Read((char*)m_afBlockHeight, sizeof(m_afBlockHeight));
 
     // The high WORD of a tile value is the index of its tile2d.ifo entry; it becomes the ID.
-    CMapLoader* pLoader = g_pMapLoader;
+    CMapLoader* pLoader = CMapLoader::GetInstance();
     for (int z = 0; z < TILE_COUNT; ++z)
     {
         for (int x = 0; x < TILE_COUNT; ++x)

@@ -35,11 +35,20 @@ public:
     virtual Vector3* GetWorldNormal(const NavPlace* pPlace);                // 4
     // CRTNavCell::vf05 (0x9C1450, retn 4): -1. One body for slots 5 and 6.
     virtual DWORD GetPlaceCell(const NavPlace* pPlace);                     // 5
+#ifndef SRO_CLIENT
     virtual DWORD GetDungeonCellIndex(const NavPlace* pPlace);              // 6
+#endif
     // ReturnConst_0_2 (0x4C5D50): xor al, al. The slot returns al only (CRTNavCellQuad: 2).
-    virtual BYTE Slot07();                                                  // 7
+    virtual BYTE Slot07();                                                  // 7 (client 6)
     // CRTNavCell::scalar_deleting_dtor (0x9A73C0, the body of CTrigger's).
-    virtual ~CRTNavCell() {}                                                // 8
+    virtual ~CRTNavCell() {}                                                // 8 (client 7)
+#ifdef SRO_CLIENT
+    // The client's older source declares GetDungeonCellIndex after the destructor (sro_client
+    // vftable 0xE14FB8: slot 6 Slot07 0x40ECE0, 7 the scalar deleting dtor 0x40ECF0, 8 this slot
+    // 0x40ED10 "or eax, -1; retn 4"; the same order in CRTNavCellQuad 0xE14E18 / CRTNavCellTri
+    // 0xE16F70).
+    virtual DWORD GetDungeonCellIndex(const NavPlace* pPlace);              // client 8
+#endif
 
 public:
     DWORD   m_dw04;     // +04

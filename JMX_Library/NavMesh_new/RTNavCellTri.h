@@ -37,8 +37,10 @@ public:
     // CRTNavCellTri::vf05 (0x9C05F0, retn 4; this unused): the cell of the place (+00).
     virtual DWORD GetPlaceCell(const NavPlace* pPlace);                     // 5
     // CRTNavCellTri::vf06 (0x9C0600, retn 4; this unused): the cell index of the place in the
-    // dungeon mesh of its block (_SDunBlock +0xEC; CRTNavMeshDungeon::FindCellIndex).
-    virtual DWORD GetDungeonCellIndex(const NavPlace* pPlace);              // 6
+    // dungeon mesh of its block (_SDunBlock +0xEC; CRTNavMeshDungeon::FindCellIndex). Client
+    // (slot 8, 0x45E020): the index of the place's block (_SDunBlock::m_dwIndex; the client
+    // dungeon has no cell grid).
+    virtual DWORD GetDungeonCellIndex(const NavPlace* pPlace);              // 6 (client 8)
     // ReturnConst_1 (0x455EB0, shared body): al 1.
     virtual BYTE Slot07() { return 1; }                                  // 7
     // CRTNavCellTri::vf09 (0x9BF530, retn 4; this unused): a WORD returned through the hidden

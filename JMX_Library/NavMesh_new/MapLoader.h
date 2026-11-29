@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "BSLib/SingletonT.h"
 #include "EngineCommon/EngineMath.h"
 #include "GFXFileManager/AutoFileManager.h"
 
@@ -24,9 +25,10 @@ class __single_inheritance CMapLoader;
 // MapLoader.h: the loader of the navigation data (JMX_Library\NavMesh_new\MapLoader.cpp; RTTI
 // CMapLoader, vftable 0xB43ABC of 1 slot). The only object is the global 0xD67FF0 (static
 // constructor 0x9A7BE0 "CAutoFileManager::ctor", chunk 123; destructor 0x9A7EB0, chunk 106),
-// reached through g_pMapLoader (0xD6CA30). Initialize (sub_9A96F0, chunk 62) loads
-// GFXFileManager.dll (or takes the caller's file manager) and reads navmesh\mapinfo.mfo (the
-// regions that exist), navmesh\object.ifo, objext.ifo, tile2d.ifo and dungeon\dungeoninfo.txt.
+// reached through CMapLoader::GetInstance() (CSingletonT<CMapLoader>::ms_pInstance, 0xD6CA30).
+// Initialize (sub_9A96F0, chunk 62) loads GFXFileManager.dll (or takes the caller's file
+// manager) and reads navmesh\mapinfo.mfo (the regions that exist), navmesh\object.ifo,
+// objext.ifo, tile2d.ifo and dungeon\dungeoninfo.txt.
 // The object meshes are loaded on demand into a cache by name.
 
 // ---------------------------------------------------------------------------------------------
@@ -223,7 +225,10 @@ class CRTNavMeshDungeon;    // NavMesh_new/RTNavMeshDungeon.h
 // ---------------------------------------------------------------------------------------------
 // CMapLoader
 
-class CMapLoader
+// RTTI: CMapLoader : CSingletonT<CMapLoader> (".?AV?$CSingletonT@VCMapLoader@@@@", base at +4 after
+// the vfptr in both the client and SR_GameServer; empty, so m_vecTile2D shares +4). The base
+// constructor sets ms_pInstance (0xD6CA30) first, the base destructor clears it after the members.
+class CMapLoader : public CSingletonT<CMapLoader>
 {
 public:
     typedef std::map<DWORD, SObjExtInfo> ObjExtInfoMap;
@@ -231,11 +236,12 @@ public:
     typedef stdext::hash_map<std::string, SDungeonInfo*> DungeonInfoNameMap;
 
     // The static constructor of g_MapLoader (0x9A7BE0, IDA's "CAutoFileManager::ctor"):
-    // g_pMapLoader, the members empty, the cache callbacks (LoadObjMesh / UnloadMesh), +14 1,
-    // no file manager, map size 0, +2088 0.
+    // ms_pInstance (the CSingletonT base), the members empty, the cache callbacks (LoadObjMesh /
+    // UnloadMesh), +14 1, no file manager, map size 0, +2088 0.
     CMapLoader();
     // CMapLoader::dtor (0x9A7EB0; slot 0 0x9A7D50): Clear, then the members (the DLL of the
-    // CAutoFileManager member unloaded unless managers are alive); g_pMapLoader NULL at the end.
+    // CAutoFileManager member unloaded unless managers are alive); ms_pInstance NULL at the end
+    // (the base destructor).
     virtual ~CMapLoader();                                                      // 0
 
     // sub_9A96F0 (loader in edx, file manager in ecx, path pushed; CRegionManagerBody::Load):
@@ -379,6 +385,7 @@ public:
     BYTE                        m_ab28D4[0x0C];     // +28D4
 };
 
+C_ASSERT(FIELD_OFFSET(CMapLoader, m_vecTile2D) == 0x0004);
 C_ASSERT(FIELD_OFFSET(CMapLoader, m_AutoFileManager) == 0x001C);
 C_ASSERT(FIELD_OFFSET(CMapLoader, m_pFileManager) == 0x0028);
 C_ASSERT(FIELD_OFFSET(CMapLoader, m_abRegionBit) == 0x0038);
@@ -390,7 +397,6 @@ C_ASSERT(FIELD_OFFSET(CMapLoader, m_ObjMeshCache) == 0x209C);
 C_ASSERT(FIELD_OFFSET(CMapLoader, m_afDir) == 0x20C4);
 C_ASSERT(FIELD_OFFSET(CMapLoader, m_list28C8) == 0x28C8);
 
-extern CMapLoader* g_pMapLoader;    // 0xD6CA30 (set by the constructor, cleared by the destructor)
 extern CMapLoader g_MapLoader;      // 0xD67FF0
 
 // sub_9AAB80 (__cdecl): creates the directories of strPath ("a\b\c\" one by one, relative to
