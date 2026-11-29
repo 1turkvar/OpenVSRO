@@ -350,11 +350,11 @@ GatewayServer	0x498920	CMaintainer::Initialize	CMaintainer::Initialize
 GatewayServer	0x4989b0	CMaintainer::TimerWorkerLoop	CMaintainer::Run
 GatewayServer	0x498a30	CMaintainer::CallMember5C	CMaintainer::ReapSessions
 GatewayServer	0x498a70	CMaintainer::SignalStop	CMaintainer::SignalStop
-GatewayServer	0x498b20	CScheduledCallbacker_CMaintainer_K::ctor	CScheduledCallbacker<CMaintainer>::CScheduledCallbacker
-GatewayServer	0x498b70	CScheduledCallbacker_CMaintainer_K::dtor_2	CScheduledCallbacker<CMaintainer>::~CScheduledCallbacker
-GatewayServer	0x498be0	STL_vector_PushBackDefault_Maintainer_wrap	CScheduledCallbacker<CMaintainer>::Add
-GatewayServer	0x498c10	CMaintainer::TickTimers	CScheduledCallbacker<CMaintainer>::Tick
-GatewayServer	0x498c80	CScheduledCallbacker_CMaintainer_K::vf00	CScheduledCallbacker<CMaintainer>::~CScheduledCallbacker (scalar deleting)
+GatewayServer	0x498b20	CScheduledCallbacker_CMaintainer_K::ctor	CScheduledCallbacker<CMaintainer,unsigned long>::CScheduledCallbacker
+GatewayServer	0x498b70	CScheduledCallbacker_CMaintainer_K::dtor_2	CScheduledCallbacker<CMaintainer,unsigned long>::~CScheduledCallbacker
+GatewayServer	0x498be0	STL_vector_PushBackDefault_Maintainer_wrap	CScheduledCallbacker<CMaintainer,unsigned long>::Add
+GatewayServer	0x498c10	CMaintainer::TickTimers	CScheduledCallbacker<CMaintainer,unsigned long>::Tick
+GatewayServer	0x498c80	CScheduledCallbacker_CMaintainer_K::vf00	CScheduledCallbacker<CMaintainer,unsigned long>::~CScheduledCallbacker (scalar deleting)
 GatewayServer	0x49be60	CPeerProcessOverlapped::vf08	CPeerProcessOverlapped::GetSendQueue
 GatewayServer	0x49be70	GetGlobal_53AD80	NetEngine_GetDatagram
 GatewayServer	0x49be80	CPeerProcessOverlapped::CreateObject	CPeerProcessOverlapped::CreateObject
@@ -1266,8 +1266,8 @@ GatewayServer	0x407b80	CClassTrigger_CGatewayServer_ServerFramework::dtor	Server
 GatewayServer	0x407e20	CClassTrigger_CGatewayServer_ServerFramework::scalar_deleting_dtor	ServerFramework::CClassTrigger<CGatewayServer>::~CClassTrigger
 GatewayServer	0x40b840	StringMap53B6BC_FindValueCStr	ServerConfig_FindExtraValue
 GatewayServer	0x40dfe0	GatewayStat_TakeAverage	GatewayStat_TakeAverage
-GatewayServer	0x4122c0	ShardService_InitEntry	SHARD_CONDITION::SHARD_CONDITION
-GatewayServer	0x412340	ShardService_DestroyEntry	SHARD_CONDITION::~SHARD_CONDITION
+GatewayServer	0x4122c0	ShardService_InitEntry	sShardCondition::sShardCondition
+GatewayServer	0x412340	ShardService_DestroyEntry	sShardCondition::~sShardCondition
 GatewayServer	0x412400	DynInit_CShardConditionManager_53AD84	CShardConditionManager::CShardConditionManager
 GatewayServer	0x4124e0	CShardConditionManager::dtor	CShardConditionManager::~CShardConditionManager
 GatewayServer	0x412550	ShardService_BuildMap	ShardService_BuildMap
@@ -2145,15 +2145,15 @@ GlobalManager	0x458d00	sub_458D00	Punishment_TimestampToSystemTime
 GlobalManager	0x458d40	Punishment_Info_Internal_PoolAlloc_458D40	PunishmentInfoPool_Alloc
 GlobalManager	0x458db0	sub_458DB0	Punishment_TimestampToFileTime
 GlobalManager	0x458e40	sub_458E40	Punishment_GetLocalFileTime
-GlobalManager	0x458f40	sub_458F40	CPunishmentManager::~CPunishmentManager
-GlobalManager	0x458fe0	sub_458FE0	CPunishmentManager::OnPunishmentRow
-GlobalManager	0x4590a0	DB_QueryActivePunishmet	CPunishmentManager::Load
-GlobalManager	0x459290	sub_459290	CPunishmentManager::SendEnded
-GlobalManager	0x459340	sub_459340	CPunishmentManager::SendStarted
+GlobalManager	0x458f40	sub_458F40	CPunishmentMgr::~CPunishmentMgr
+GlobalManager	0x458fe0	sub_458FE0	CPunishmentMgr::OnPunishmentRow
+GlobalManager	0x4590a0	DB_QueryActivePunishmet	CPunishmentMgr::Load
+GlobalManager	0x459290	sub_459290	CPunishmentMgr::SendEnded
+GlobalManager	0x459340	sub_459340	CPunishmentMgr::SendStarted
 GlobalManager	0x459400	sub_459400	PunishmentManager_Add
-GlobalManager	0x459520	sub_459520	CPunishmentManager::RemoveByType
-GlobalManager	0x4595d0	sub_4595D0	CPunishmentManager::GetActive
-GlobalManager	0x4596e0	sub_4596E0	CPunishmentManager::Tick
+GlobalManager	0x459520	sub_459520	CPunishmentMgr::RemoveByType
+GlobalManager	0x4595d0	sub_4595D0	CPunishmentMgr::GetActive
+GlobalManager	0x4596e0	sub_4596E0	CPunishmentMgr::Tick
 GlobalManager	0x459c60	sub_459C60	g_PunishmentInfoPool
 GlobalManager	0x464600	sub_464600	UVFailureHistory::UVFailureHistory
 GlobalManager	0x464660	UVFailureHistory_PoolAlloc_464660	UVFailureHistoryPool_Alloc
@@ -2176,10 +2176,10 @@ GlobalManager	0x40bba0	-	CDummyBillingMgr::Stop
 GlobalManager	0x40bbc0	-	CDummyBillingMgr::Release
 GlobalManager	0x40bbe0	-	CDummyBillingMgr::IsReady
 GlobalManager	0x40bbf0	-	CDummyBillingMgr::ProcessMsg
-GlobalManager	0x458e70	-	CPunishmentManager::CPunishmentManager
+GlobalManager	0x458e70	-	CPunishmentMgr::CPunishmentMgr
 GlobalManager	0x459820	-	CPunishmentManagerSingleton::CPunishmentManagerSingleton
-GlobalManager	0x459840	-	CPunishmentManager::~CPunishmentManager
-GlobalManager	0x458d50	-	Punishment_Info_Internal::Release
+GlobalManager	0x459840	-	CPunishmentMgr::~CPunishmentMgr
+GlobalManager	0x458d50	-	_Punishment_Info_Internal::Release
 GlobalManager	0x455870	sub_455870	CCASChatManager::CCASChatManager
 GlobalManager	0x455990	sub_455990	CCASChatManager::~CCASChatManager
 GlobalManager	0x4560e0	sub_4560E0	ServerFramework::COverlapJobIDPool::COverlapJobIDPool(DWORD, DWORD)
@@ -2230,8 +2230,8 @@ GlobalManager	0x462860	sub_462860	CIPCountryTable::FindCountryCode
 GlobalManager	0x4628a0	sub_4628A0	CIPCountryTable::GetCountryName
 GlobalManager	0x462980	sub_462980	CIPCountryTable::FindInBlock
 GlobalManager	0x45c480	CGlobalManagerSlave::DeleteObject	CGlobalManagerSlave::DeleteObject
-GlobalManager	0x45dbe0	sub_45DBE0	CGlobalManagerSlaveSingleton::CGlobalManagerSlaveSingleton
-GlobalManager	0x45dc00	sub_45DC00	CGlobalManagerSlaveSingleton::~CGlobalManagerSlaveSingleton
+GlobalManager	0x45dbe0	sub_45DBE0	CSingletonT<CGlobalManagerSlave>::CSingletonT<CGlobalManagerSlave>
+GlobalManager	0x45dc00	sub_45DC00	CSingletonT<CGlobalManagerSlave>::~CSingletonT<CGlobalManagerSlave>
 GlobalManager	0x40bcd0	CMachineManager_ConstructGlobal_513538	CGlobalManager::CGlobalManager
 GlobalManager	0x40bde0	CGlobalManagerMainProcess::CreateObject	CGlobalManagerMainProcess::CreateObject
 GlobalManager	0x40be40	CGlobalManagerMainProcess::ctor	CGlobalManagerMainProcess::CGlobalManagerMainProcess
@@ -3911,7 +3911,7 @@ SR_ShardManager	0x430520	mfunc_single_value::vf01	mfunc_single_value::Init
 SR_ShardManager	0x430670	RefMagicOpt_IsKnownParamCode	RefMagicOpt_IsKnownParamCode
 SR_ShardManager	0x430890	RefMagicOpt_IsApplicableToItem	RefMagicOpt_IsApplicableToItem
 SR_ShardManager	0x46fa50	RefData_FindMagicOption	RefMagicOptTables::FindMagicOption
-SR_ShardManager	0x492360	RefMagicOptGroup::Read	RefRow_Read(CRefRow&,RefMagicOptGroupRow&)
+SR_ShardManager	0x492360	RefMagicOptGroup::Read	RefRow_Read(CRefRow&,RefMagicOptGroup&)
 SR_ShardManager	0x498140	RefAbilityByItemOptLevel::ctor	RefAbilityByItemOptLevel::RefAbilityByItemOptLevel
 SR_ShardManager	0x498160	RefAbilityByItemOptLevel::vf00	RefAbilityByItemOptLevel::Read
 SR_ShardManager	0x498260	RefSkillByItemOptLevel::ctor	RefSkillByItemOptLevel::RefSkillByItemOptLevel
@@ -3928,8 +3928,8 @@ SR_ShardManager	0x4cfb10	RefData_BuildRefGachaCode	CRefInstanceGenerator::BuildL
 SR_ShardManager	0x4d0220	RefData_BuildRefMagicOptGroup	RefData_BuildLoaded<RefData_LoadMagicOptGroup> (slot 9)
 SR_ShardManager	0x4d2c90	RefData_AddRowRefGachaCode	CRefInstanceGenerator::AddRowUnique<CRefGachaCode,RefGachaCode,CRefOwnerMap<std::map<unsigned long,RefGachaCode *,std::less<unsigned long>,std::allocator<std::pair<unsigned long const ,RefGachaCode *> > > >,284>
 SR_ShardManager	0x4fa460	RefMagicOptData::Entry5C0_Dtor	RefMagicOptLevel::~RefMagicOptLevel
-SR_ShardManager	0x514690	RefMagicOptGroup::ctor	RefMagicOptGroupRow::RefMagicOptGroupRow
-SR_ShardManager	0x514740	RefMagicOptGroup::dtor	RefMagicOptGroupRow::~RefMagicOptGroupRow
+SR_ShardManager	0x514690	RefMagicOptGroup::ctor	RefMagicOptGroup::RefMagicOptGroup
+SR_ShardManager	0x514740	RefMagicOptGroup::dtor	RefMagicOptGroup::~RefMagicOptGroup
 SR_ShardManager	0x51a780	CRefInstanceGenerator::BuildMagicOptTable	RefMagicOptTables::BuildMagicOptTable
 SR_ShardManager	0x51a930	CRefInstanceGenerator::FindMagicOptByCodeName	RefMagicOptTables::FindMagicOptByCodeName
 SR_ShardManager	0x51a9c0	CRefInstanceGenerator::FindMagicOptById	RefMagicOptTables::FindMagicOptById
@@ -4357,12 +4357,12 @@ SR_ShardManager	0x43de80	CGuildManager::BroadcastToGuild	CGuildManager::Broadcas
 SR_ShardManager	0x43f5a0	GuildWarRequest_ReadFromMsg	GuildWarRequest_ReadFromMsg
 SR_ShardManager	0x43f610	GuildMemberRecord_WriteToMsg	GuildMemberRecord_WriteToMsg
 SR_ShardManager	0x43fa00	GuildGPHistory_WriteToMsg	GuildGPHistory_WriteToMsg
-SR_ShardManager	0x43fae0	GuildMember_Alloc	CGuildMember::Alloc
+SR_ShardManager	0x43fae0	GuildMember_Alloc	GuildMember::Alloc
 SR_ShardManager	0x43fb10	GuildMember_FreePtr	GuildMember_FreePtr
-SR_ShardManager	0x43fb40	GuildMember::vf00	CGuildMember::Release
-SR_ShardManager	0x43fb80	GuildMember::ReleaseRecord	CGuildMember::ReleaseRecord
-SR_ShardManager	0x43fbe0	GuildMember_WriteToMsgWithState	CGuildMember::WriteToMsg
-SR_ShardManager	0x43fca0	GuildMember_SetNickname	CGuildMember::SetNickname
+SR_ShardManager	0x43fb40	GuildMember::vf00	GuildMember::Release
+SR_ShardManager	0x43fb80	GuildMember::ReleaseRecord	GuildMember::ReleaseRecord
+SR_ShardManager	0x43fbe0	GuildMember_WriteToMsgWithState	GuildMember::WriteToMsg
+SR_ShardManager	0x43fca0	GuildMember_SetNickname	GuildMember::SetNickname
 SR_ShardManager	0x43fd40	CGuildCommon::ctor	CGuildCommon::CGuildCommon
 SR_ShardManager	0x43fe90	CGuildCommon::dtor	CGuildCommon::~CGuildCommon
 SR_ShardManager	0x43ff50	CGuildCommon::vf02	CGuildCommon::Clear
@@ -4400,9 +4400,9 @@ SR_ShardManager	0x4420f0	CGuildMgrCommon::vf10	CGuildMgrCommon::RemoveAlliance
 SR_ShardManager	0x445b90	GuildMemberRecord_Serialize	GuildMemberRecord_Serialize
 SR_ShardManager	0x445ca0	GuildRecord_Serialize	GuildRecord_Serialize
 SR_ShardManager	0x445db0	GuildRecord_WriteToMsg	GuildRecord_WriteToMsg
-SR_ShardManager	0x43fbc0	GuildMember_Serialize_43FBC0	CGuildMember::Serialize
-SR_ShardManager	0x43fc10	GuildMember_IsOffline	CGuildMember::IsMaster
-SR_ShardManager	0x43fc90	GuildMember_GetField1C	CGuildMember::GetCharID
+SR_ShardManager	0x43fbc0	GuildMember_Serialize_43FBC0	GuildMember::Serialize
+SR_ShardManager	0x43fc10	GuildMember_IsOffline	GuildMember::IsMaster
+SR_ShardManager	0x43fc90	GuildMember_GetField1C	GuildMember::GetCharID
 SR_ShardManager	0x440910	GuildMemberCursor_Find	CGuildCommon::SetLockMember
 SR_ShardManager	0x440de0	CGuildCommon::vf07	CGuildCommon::IsHostileGuild
 SR_ShardManager	0x445f30	CMessenger_FreePtr	PoolObject_FreePtr<CMessenger>
@@ -4449,7 +4449,7 @@ SR_ShardManager	0x44cad0	Memo::ReleaseRecord	Memo::ReleaseRecord
 SR_ShardManager	0x44dda0	Party::dtor	Party::~Party
 SR_ShardManager	0x44de10	Party::HasMember	Party::HasMember
 SR_ShardManager	0x44de70	Party::IsFull	Party::IsFull
-SR_ShardManager	0x44dec0	PartyMatchEntry::Reset	PartyMatchEntry::Reset
+SR_ShardManager	0x44dec0	PartyMatchEntry::Reset	PartyRegData::Reset
 SR_ShardManager	0x44df10	CPartyManager::FindMatchEntry	CPartyManager::FindMatchEntry
 SR_ShardManager	0x44df70	PartyMemberInfo::Copy	PartyMemberInfo_Copy
 SR_ShardManager	0x44e000	Party::ctor	Party::Party
@@ -4477,13 +4477,13 @@ SR_ShardManager	0x44f3f0	CPartyManager::OnPartyNotify	CPartyManager::OnPartyNoti
 SR_ShardManager	0x44f490	CPartyManager::OnPartyInfoRequest	CPartyManager::OnPartyInfoRequest
 SR_ShardManager	0x44f4f0	CPartyManager::OnLeaveParty	CPartyManager::OnLeaveParty
 SR_ShardManager	0x44f580	CPartyManager::RemoveMember	CPartyManager::RemoveMember
-SR_ShardManager	0x44f640	PartyMatchEntry::WriteToMsg	PartyMatchEntry::WriteToMsg
+SR_ShardManager	0x44f640	PartyMatchEntry::WriteToMsg	PartyRegData::WriteToMsg
 SR_ShardManager	0x44f7f0	PartyMatch_IsJoinAllowed	PartyMatch_IsJoinAllowed
 SR_ShardManager	0x44f850	CPartyManager::OnPartyMatchJoinRequest	CPartyManager::OnPartyMatchJoinRequest
 SR_ShardManager	0x44fbe0	CPartyManager::OnPartyMatchJoinAnswer	CPartyManager::OnPartyMatchJoinAnswer
 SR_ShardManager	0x4504c0	CPartyManager::ExpireMatchEntries	CPartyManager::ExpireMatchEntries
 SR_ShardManager	0x450680	CPartyManager::OnRegisterPartyMatch	CPartyManager::OnRegisterPartyMatch
-SR_ShardManager	0x450920	PartyMatchEntry::ClearTitle	PartyMatchEntry::~PartyMatchEntry
+SR_ShardManager	0x450920	PartyMatchEntry::ClearTitle	PartyRegData::~PartyRegData
 SR_ShardManager	0x450990	CPartyManager::OnModifyPartyMatch	CPartyManager::OnModifyPartyMatch
 SR_ShardManager	0x450ba0	CPartyManager::OnDeletePartyMatch	CPartyManager::OnDeletePartyMatch
 SR_ShardManager	0x450d20	CPartyManager::OnPartyMatchList	CPartyManager::OnPartyMatchList
@@ -4493,7 +4493,7 @@ SR_ShardManager	0x4513c0	CPartyManager::ModifyMatchEntry	CPartyManager::ModifyMa
 SR_ShardManager	0x451490	CPartyManager::RemoveMatchEntry	CPartyManager::RemoveMatchEntry
 SR_ShardManager	0x451590	CPartyManager::OnCharLogout	CPartyManager::OnCharLogout
 SR_ShardManager	0x451630	CPartyManager::RebuildMatchListCache	CPartyManager::RebuildMatchListCache
-SR_ShardManager	0x454910	PartyMatchEntry::ctor	PartyMatchEntry::PartyMatchEntry
+SR_ShardManager	0x454910	PartyMatchEntry::ctor	PartyRegData::PartyRegData
 SR_ShardManager	0x4558e0	PartyMatchJoinRequest_ReadFromMsg	PartyMatchJoinRequest_ReadFromMsg
 SR_ShardManager	0x455970	PartyMatchEntry_ReadFromMsg	sPartyMatchEntryData::ReadFromMsg
 SR_ShardManager	0x455bd0	TrainingCampRecord::SetField48	TrainingCampRecord_SetGraduateCount
@@ -5045,7 +5045,7 @@ SR_ShardManager	0x434b30	AssocRep_GetTempleCount1	CAssociationReputationMgr::Get
 SR_ShardManager	0x434b50	AssocRep_GetTempleCount2	CAssociationReputationMgr::GetRobberPoint
 SR_ShardManager	0x434bc0	AssocRep_ResetTempleCount1	CAssociationReputationMgr::ResetHunterPoint
 SR_ShardManager	0x434be0	AssocRep_ResetTempleCount2	CAssociationReputationMgr::ResetRobberPoint
-SR_ShardManager	0x43fc30	GuildMember_GetSiegeAuthority	CGuildMember::GetSiegeAuthority
+SR_ShardManager	0x43fc30	GuildMember_GetSiegeAuthority	GuildMember::GetSiegeAuthority
 SR_ShardManager	0x440e70	sub_440E70	GuildCommon_GetMemberSiegeAuthority
 SR_ShardManager	0x666be0	CShard_ScheduleExecutor::RegisterDefaultJobs	CShard_ScheduleExecutor::RegisterDefaultJobs
 SR_ShardManager	0x667310	CShard_ScheduleExecutor::GetWorkingStateWhenServiceStart	CShard_ScheduleExecutor::GetWorkingStateWhenServiceStart
@@ -5063,7 +5063,7 @@ SR_ShardManager	0x4015f0	AQ_SiegeDataUpdater::dtor	AQ_SiegeDataUpdater::~AQ_Sieg
 SR_ShardManager	0x4016e0	AQ_SiegeDataUpdater::vf09	AQ_SiegeDataUpdater::ReadRequest
 SR_ShardManager	0x401900	AQ_SiegeDataUpdater::vf02	AQ_SiegeDataUpdater::ReleaseId
 SR_ShardManager	0x401930	AQ_SiegeDataUpdater::vf06	AQ_SiegeDataUpdater::Execute
-SR_ShardManager	0x41c790	JOB_DATA::ctor	JOB_DATA::JOB_DATA
+SR_ShardManager	0x41c790	JOB_DATA::ctor	_JOB_DATA::_JOB_DATA
 SR_ShardManager	0x41cb40	COneByOneProcessor::dtor	COneByOneProcessor::~COneByOneProcessor
 SR_ShardManager	0x41cd90	COneByOneProcessor::OnMsg_791F	COneByOneProcessor::OnMsg_791F
 SR_ShardManager	0x41ce10	COneByOneProcessor::OnCashRequest	COneByOneProcessor::OnCashRequest
@@ -5076,11 +5076,11 @@ SR_ShardManager	0x41d1f0	COneByOneProcessor::PopPendingKey	COneByOneProcessor::P
 SR_ShardManager	0x41d280	COneByOneProcessor::StartSilkQuery_631A	COneByOneProcessor::StartSilkQuery_631A
 SR_ShardManager	0x41d3b0	COneByOneProcessor::FreeJobParam	COneByOneProcessor::FreeJobParam
 SR_ShardManager	0x41fbf0	sSilkHistoryData_Write	sSilkHistoryData_Write
-SR_ShardManager	0x430a80	DeletedCharEntry::dtor	DeletedCharEntry::~DeletedCharEntry
+SR_ShardManager	0x430a80	DeletedCharEntry::dtor	DeletedChar::~DeletedChar
 SR_ShardManager	0x430b00	ShardMaintainer_GetRemainUntilPermanentDelete	ShardMaintainer_GetRemainUntilPermanentDelete
-SR_ShardManager	0x430bc0	DeletedCharEntry::ctor	DeletedCharEntry::DeletedCharEntry
-SR_ShardManager	0x430c20	DeletedCharEntry_SetRecord	DeletedCharEntry::SetRecord
-SR_ShardManager	0x430c60	DeletedCharEntry_ReleaseRecord	DeletedCharEntry::ReleaseRecord
+SR_ShardManager	0x430bc0	DeletedCharEntry::ctor	DeletedChar::DeletedChar
+SR_ShardManager	0x430c20	DeletedCharEntry_SetRecord	DeletedChar::SetRecord
+SR_ShardManager	0x430c60	DeletedCharEntry_ReleaseRecord	DeletedChar::ReleaseRecord
 SR_ShardManager	0x430cd0	CShardMaintainer::CreateObject	CShardMaintainer::CreateObject
 SR_ShardManager	0x430d40	CShardMaintainer::ctor	CShardMaintainer::CShardMaintainer
 SR_ShardManager	0x430e80	CShardMaintainer::dtor	CShardMaintainer::~CShardMaintainer
@@ -5097,7 +5097,7 @@ SR_ShardManager	0x431bf0	CShardMaintainer::OnMsg_380E	CShardMaintainer::OnMsg_38
 SR_ShardManager	0x431c30	CShardMaintainer::OnReviveChar	CShardMaintainer::OnReviveChar
 SR_ShardManager	0x431e10	CShardMaintainer::RemoveFromDeleteBuckets	CShardMaintainer::RemoveFromDeleteBuckets
 SR_ShardManager	0x431ef0	CShardMaintainer::OnCharDeletedTemp	CShardMaintainer::OnCharDeletedTemp
-SR_ShardManager	0x432610	CScheduledCallbacker_CShardMaintainer::Update	CScheduledCallbackerK<CShardMaintainer>::Update
+SR_ShardManager	0x432610	CScheduledCallbacker_CShardMaintainer::Update	CScheduledCallbacker<CShardMaintainer,unsigned long>::Tick
 SR_ShardManager	0x4654a0	AQ_AssociationReputation::ctor	AQ_AssociationReputation::AQ_AssociationReputation
 SR_ShardManager	0x465510	AQ_AssociationReputation::dtor	AQ_AssociationReputation::~AQ_AssociationReputation
 SR_ShardManager	0x465690	AQ_AssociationReputation::vf06	AQ_AssociationReputation::Execute
@@ -7265,11 +7265,11 @@ SR_GameServer	0x4ab350	sub_4AB350	CGObjChar::ReleaseBindingOptionOP
 SR_GameServer	0x4ab370	sub_4AB370	GObjChar_ApplySetItemOptLevel2ThisGroup
 SR_GameServer	0x4ab390	sub_4AB390	CGObjChar::GetBindingOptionOP
 SR_GameServer	0x4ab3d0	CGObjChar::vf390	CGObjChar::OnRemoveRequested
-SR_GameServer	0x4ab540	sub_4AB540	CScheduledCallbackerM<T>::CScheduledCallbackerM
-SR_GameServer	0x4ab590	CScheduledCallbacker_CGObjChar_M::dtor	CScheduledCallbackerM<T>::~CScheduledCallbackerM
-SR_GameServer	0x4ab600	sub_4AB600	CScheduledCallbackerM<T>::Clear
-SR_GameServer	0x4ab640	sub_4AB640	CScheduledCallbackerM<T>::Add
-SR_GameServer	0x4ab690	sub_4AB690	CScheduledCallbackerM<T>::Tick
+SR_GameServer	0x4ab540	sub_4AB540	CScheduledCallbacker<CGObjChar,float>::CScheduledCallbacker
+SR_GameServer	0x4ab590	CScheduledCallbacker_CGObjChar_M::dtor	CScheduledCallbacker<CGObjChar,float>::~CScheduledCallbacker
+SR_GameServer	0x4ab600	sub_4AB600	CScheduledCallbacker<CGObjChar,float>::Clear
+SR_GameServer	0x4ab640	sub_4AB640	CScheduledCallbacker<CGObjChar,float>::Register
+SR_GameServer	0x4ab690	sub_4AB690	CScheduledCallbacker<CGObjChar,float>::Tick
 SR_GameServer	0x4ac6b0	sub_4AC6B0	CGObjChar::OnSchedule1s
 SR_GameServer	0x4ac6c0	sub_4AC6C0	CGObjChar::OnSchedule30s
 SR_GameServer	0x4ac6d0	sub_4AC6D0	CGObjChar::OnSchedule10s
@@ -9783,9 +9783,9 @@ SR_GameServer	0x5aa2d0	sub_5AA2D0	SkillFlight_New
 SR_GameServer	0x5aa450	sub_5AA450	AbnormalStatus_SetIndex
 SR_GameServer	0x5aa600	sub_5AA600	SkillTargetBlock_Init
 SR_GameServer	0x5af900	sub_5AF900	Skill::sParasiteData::~sParasiteData
-SR_GameServer	0x5b9750	sub_5B9750	CGuildWarManager::GetReputation
-SR_GameServer	0x5b97b0	sub_5B97B0	CGuildWarManager::SetReputation
-SR_GameServer	0x5b9810	sub_5B9810	CGuildWarManager::RequestState
+SR_GameServer	0x5b9750	sub_5B9750	CAssociationReputationMgr::GetReputation
+SR_GameServer	0x5b97b0	sub_5B97B0	CAssociationReputationMgr::SetReputation
+SR_GameServer	0x5b9810	sub_5B9810	CAssociationReputationMgr::RequestState
 SR_GameServer	0x5bdb30	sub_5BDB30	Party_IsInShareRange
 SR_GameServer	0x5bf9e0	sub_5BF9E0	PartyManager_SendJobErrorB069
 SR_GameServer	0x5bfa20	sub_5BFA20	PartyManager_SendJobErrorB06A
@@ -9809,7 +9809,7 @@ SR_GameServer	0x5cd2d0	sub_5CD2D0	WaitResponse_SendFailure<0xB259>
 SR_GameServer	0x5cd340	sub_5CD340	WaitResponse_SendFailure<0xB0FF>
 SR_GameServer	0x5cfd30	sub_5CFD30	GuildWarRecord_WriteToMsg
 SR_GameServer	0x5cffb0	GuildMember_GetSiegeAuthority_wrap	GuildMember_IsSiegeCommander
-SR_GameServer	0x5cffc0	GuildMember_GetSiegeAuthority_wrap_2	CGuildMember::IsSiegeDeputy
+SR_GameServer	0x5cffc0	GuildMember_GetSiegeAuthority_wrap_2	GuildMember::IsSiegeDeputy
 SR_GameServer	0x5cffd0	GuildMember_GetSiegeAuthority_wrap_3	GuildMember_IsSiegeAuthority4
 SR_GameServer	0x5d0cf0	sub_5D0CF0	Guild_FindMemberByName
 SR_GameServer	0x5d0e00	sub_5D0E00	Guild_GetMercenaryAttrCost
@@ -9961,7 +9961,7 @@ SR_GameServer	0x590680	sub_590680	SkillAttack_ApplyAbnormalStates
 SR_GameServer	0x597950	sub_597950	Skill::sTargetHitResult::NewStatus
 SR_GameServer	0x597990	sub_597990	Skill::sHitResult::ClearTargets
 SR_GameServer	0x597a00	sub_597A00	Skill::sHitResult::NewTarget
-SR_GameServer	0x599740	sub_599740	SKILL_STATUS_RESIST_ENTRY::GetTopValue
+SR_GameServer	0x599740	sub_599740	Skill::sSkillRecoveryStatus::GetTopValue
 SR_GameServer	0x5999e0	sub_5999E0	SKILL_STATUS_RESIST::Query
 SR_GameServer	0x59de50	sub_59DE50	CGCharSkillBlock::GetStatusResist
 SR_GameServer	0x59ec90	sub_59EC90	CGCharSkillBlock::AddReturnedHit
@@ -10197,7 +10197,7 @@ SR_GameServer	0x5c3c90	sub_5C3C90	CGuild::OnInfoChanged
 SR_GameServer	0x5ca4b0	sub_5CA4B0	CGuildManager::OnInfoChanged
 SR_GameServer	0x5c3b50	sub_5C3B50	CGuild::OnMemberValueChanged
 SR_GameServer	0x5ca480	sub_5CA480	CGuildManager::OnMemberValueChanged
-SR_GameServer	0x5d0050	sub_5D0050	CGuildMember::GetCharName
+SR_GameServer	0x5d0050	sub_5D0050	GuildMember::GetCharName
 SR_GameServer	0x5c50b0	sub_5C50B0	CGuild::Rename
 SR_GameServer	0x5c57c0	sub_5C57C0	CGuild::SetSiegeAuthority
 SR_GameServer	0x5c58c0	sub_5C58C0	CGuild::ResetSiegeAuthorities
@@ -10210,7 +10210,7 @@ SR_GameServer	0x5d13c0	sub_5D13C0	CGuild::HasMemberWithSiegeAuthority
 SR_GameServer	0x5cc840	sub_5CC840	CGuildManager::OnGPHistoryPopped
 SR_GameServer	0x5ca3b0	sub_5CA3B0	CGuildManager::OnGuildCreated
 SR_GameServer	0x5cb1e0	sub_5CB1E0	CGuildManager::OnGuildWarWon
-SR_GameServer	0x5d0090	sub_5D0090	CGuildMember::SetCharName
+SR_GameServer	0x5d0090	sub_5D0090	GuildMember::SetCharName
 SR_GameServer	0x5c5570	sub_5C5570	CGuild::SetMemberCharName
 SR_GameServer	0x5d61e0	sub_5D61E0	CMessenger::FreePtr
 SR_GameServer	0x5d6380	sub_5D6380	CMessenger::Load
@@ -10472,7 +10472,7 @@ SR_GameServer	0x5b8eb0	sub_5B8EB0	CAlliance::WriteToMsg
 SR_GameServer	0x5bdd70	sub_5BDD70	CParty::GetInfo
 SR_GameServer	0x5c3770	sub_5C3770	CGuild::AttachPC
 SR_GameServer	0x5c62e0	sub_5C62E0	Guild_GatherSkillPoints
-SR_GameServer	0x5d0070	sub_5D0070	CGuildMember::GetNickname
+SR_GameServer	0x5d0070	sub_5D0070	GuildMember::GetNickname
 SR_GameServer	0x5dcde0	sub_5DCDE0	CTrainingCamp::AttachPC
 SR_GameServer	0x5de340	sub_5DE340	CTrainingCamp::BroadcastMemberPosition
 SR_GameServer	0x5dce80	sub_5DCE80	CTrainingCamp::OnMemberMoved
@@ -10796,7 +10796,7 @@ SR_GameServer	0x60b640	sub_60B640	CReferenceData::GetGroupCoolTime
 SR_GameServer	0x60b960	sub_60B960	CReferenceData::FindGameWorldGroup
 SR_GameServer	0x608630	CDataDrivenGameWorld::vf55	CDataDrivenGameWorld::LoadParams
 SR_GameServer	0x60e040	sub_60E040	PC_TRIJOB_BLOCK::GetJobType
-SR_GameServer	0x5b9910	sub_5B9910	CGuildWarManager::RemoveTempleUser
+SR_GameServer	0x5b9910	sub_5B9910	CAssociationReputationMgr::RemoveTempleUser
 SR_GameServer	0x60ab00	CDataDrivenGameWorld::vf50	CDataDrivenGameWorld::GetEntryPoint
 SR_GameServer	0x61fa80	sub_61FA80	CSiegeFortress::SendKind25ToShardManager
 SR_GameServer	0x60a190	CDataDrivenGameWorld::vf15	CDataDrivenGameWorld::OnPCLeave
@@ -12141,9 +12141,9 @@ SR_GameServer	0x5bae40	STL_string_clear_wrap	sPartyMember::Clear
 SR_GameServer	0x635170	sub_635170	CSiegeFortressMgr::WriteFortressGuildList
 SR_GameServer	0x635190	sub_635190	CSiegeFortressMgr::WriteFortressOwnerState
 SR_GameServer	0x6351c0	sub_6351C0	CSiegeFortressMgr::WriteFortressBattleRecord
-SR_GameServer	0x6420d0	sub_6420D0	CTriggerDataPrototype::CTriggerDataPrototype
-SR_GameServer	0x642140	sub_642140	CTriggerDataPrototype::~CTriggerDataPrototype
-SR_GameServer	0x6421a0	sub_6421A0	CTriggerDataPrototype::GetParamInt64
+SR_GameServer	0x6420d0	sub_6420D0	CTriggeredActor::CTriggerDataPrototype::CTriggerDataPrototype
+SR_GameServer	0x642140	sub_642140	CTriggeredActor::CTriggerDataPrototype::~CTriggerDataPrototype
+SR_GameServer	0x6421a0	sub_6421A0	CTriggeredActor::CTriggerDataPrototype::GetParamInt64
 SR_GameServer	0x6059b0	sub_6059B0	CPublicInstance::FindLinked
 SR_GameServer	0x642eb0	CTriggeredPortalSpawner::CTriggerData::ctor	CTriggeredPortalSpawner::CTriggerData::CTriggerData
 SR_GameServer	0x642f30	CTriggeredPortalSpawner::CTriggerData::dtor	CTriggeredPortalSpawner::CTriggerData::~CTriggerData
@@ -12291,8 +12291,8 @@ SR_GameServer	0x59de70	sub_59DE70	CGCharSkillBlock::AddItemResist
 SR_GameServer	0x59e270	sub_59E270	CGCharSkillBlock::RemoveBuff
 SR_GameServer	0x5a1a40	sub_5A1A40	CGCharSkillBlock::GetCastDelay
 SR_GameServer	0x5a9420	sub_5A9420	SkillActionIDPool_Pop
-SR_GameServer	0x5a9510	sub_5A9510	SKILL_STATUS_RESIST_ENTRY::SKILL_STATUS_RESIST_ENTRY
-SR_GameServer	0x5b96e0	sub_5B96E0	CGuildWarManager::~CGuildWarManager
+SR_GameServer	0x5a9510	sub_5A9510	Skill::sSkillRecoveryStatus::Skill::sSkillRecoveryStatus
+SR_GameServer	0x5b96e0	sub_5B96E0	CAssociationReputationMgr::~CAssociationReputationMgr
 SR_GameServer	0x5bd7f0	sub_5BD7F0	CParty::ShareTrijobExp
 SR_GameServer	0x5bdc80	sub_5BDC80	CParty::NotifyPickedItem
 SR_GameServer	0x5be280	sub_5BE280	CPartyManager::InviteToNewParty
@@ -12300,7 +12300,7 @@ SR_GameServer	0x5be2f0	sub_5BE2F0	CPartyManager::InviteToParty
 SR_GameServer	0x5be490	sub_5BE490	CPartyManager::SendLeaveRequest
 SR_GameServer	0x5be4f0	sub_5BE4F0	CPartyManager::PostPartyJob
 SR_GameServer	0x5be350	sub_5BE350	CPartyManager::OnWaitResponse
-SR_GameServer	0x5b9840	sub_5B9840	CGuildWarManager::BroadcastState
+SR_GameServer	0x5b9840	sub_5B9840	CAssociationReputationMgr::BroadcastState
 SR_GameServer	0x5bbf60	sub_5BBF60	CParty::RemoveMemberFromShares
 SR_GameServer	0x5bc090	sub_5BC090	CParty::OnMemberQuestRemoved
 SR_GameServer	0x5bdef0	sub_5BDEF0	CPartyManager::~CPartyManager
@@ -12427,8 +12427,8 @@ SR_GameServer	0x5fbe10	ROCFRONT_WORLD_EVENT_HANDLERS::OnDead::vf01	ROCFRONT_WORL
 SR_GameServer	0x5fc3b0	ROCFRONT_WORLD_EVENT_HANDLERS::OnLeaveWorld::vf01	ROCFRONT_WORLD_EVENT_HANDLERS::OnLeaveWorld::Handle
 SR_GameServer	0x5fe580	ROCTOP_WORLD_EVENT_HANDLERS::OnSealStoneDead::vf01	ROCTOP_WORLD_EVENT_HANDLERS::OnSealStoneDead::Handle
 SR_GameServer	0x6410b0	sub_6410B0	CTriggeredActor::QueueCommand
-SR_GameServer	0x642ce0	sub_642CE0	CTriggerDataPrototype::GetParamDword
-SR_GameServer	0x642d20	sub_642D20	CTriggerDataPrototype::GetParamFloat
+SR_GameServer	0x642ce0	sub_642CE0	CTriggeredActor::CTriggerDataPrototype::GetParamDword
+SR_GameServer	0x642d20	sub_642D20	CTriggeredActor::CTriggerDataPrototype::GetParamFloat
 SR_GameServer	0x6441d0	sub_6441D0	CTriggeredWaveSpawner::RemoveMonster
 SR_GameServer	0x643ed0	WaveSpawnerEventHandler::OnDead::vf01	WaveSpawnerEventHandler::OnDead::Handle
 SR_GameServer	0x644af0	sub_644AF0	CFlagWorldManager::CFlagWorldManager
@@ -13074,15 +13074,15 @@ SR_GameServer	0x5a9c90	Skill::sDamageReturnData::vf00	Skill::sDamageReturnData::
 SR_GameServer	0x5a9d30	Skill::sParasiteData::vf00	Skill::sParasiteData::Release
 SR_GameServer	0x5a9dc0	Skill::sLinkSkillData::vf00	Skill::sLinkSkillData::Release
 SR_GameServer	0x5a9eb0	Skill::sSkillActor::vf00	Skill::sSkillActor::Release
-SR_GameServer	0x5aa020	Skill::sSkillRecoveryStatus::vf00	SKILL_STATUS_RESIST_ENTRY::Release
+SR_GameServer	0x5aa020	Skill::sSkillRecoveryStatus::vf00	Skill::sSkillRecoveryStatus::Release
 SR_GameServer	0x5aa160	Skill::sSingleHitResult::vf00	Skill::sSingleHitResult::Release
 SR_GameServer	0x5aa1c0	Skill::sAbnormalStatus::vf00	Skill::sAbnormalStatus::Release
 SR_GameServer	0x5aa230	Skill::sHitResult::vf00	Skill::sHitResult::Release
 SR_GameServer	0x5aa2a0	Skill::sMoveResult::vf00	Skill::sMoveResult::Release
 SR_GameServer	0x5a95a0	sub_5A95A0	Skill::sSkillPreEngageData::Clear
 SR_GameServer	0x5aa0f0	Skill::sSkillPreEngageData::vf00	Skill::sSkillPreEngageData::Release
-SR_GameServer	0x5b94a0	sub_5B94A0	CGuildWarManager::CGuildWarManager
-SR_GameServer	0x5b9880	sub_5B9880	CGuildWarManager::AddTempleUser
+SR_GameServer	0x5b94a0	sub_5B94A0	CAssociationReputationMgr::CAssociationReputationMgr
+SR_GameServer	0x5b9880	sub_5B9880	CAssociationReputationMgr::AddTempleUser
 SR_GameServer	0x5f3100	sub_5F3100	CGameWorldLayer::RemovePCsWithoutParty
 SR_GameServer	0x609850	CDataDrivenGameWorld::vf16	CDataDrivenGameWorld::Update
 SR_GameServer	0x60a070	CDataDrivenGameWorld::vf14	CDataDrivenGameWorld::OnObjectEnter
@@ -13460,7 +13460,7 @@ SR_GameServer	0x5ef090	CGameWorld_Chins_Floor5::vf47	CGameWorld_Chins_Floor5::Ch
 SR_GameServer	0x5ef9b0	CGameWorld_Chins_Floor6::vf47	CGameWorld_Chins_Floor6::CheckWorldLayer
 SR_GameServer	0x640ff0	sub_640FF0	CTriggeredActor::AddCondition
 SR_GameServer	0x641e90	sub_641E90	TriggeredActorStep::FindParam
-SR_GameServer	0x642340	CTriggeredActor::CTriggerDataPrototype::vf01	CTriggerDataPrototype::Load
+SR_GameServer	0x642340	CTriggeredActor::CTriggerDataPrototype::vf01	CTriggeredActor::CTriggerDataPrototype::Load
 SR_GameServer	0x6428c0	sub_6428C0	CTriggeredMsgSender::AddMsgData
 SR_GameServer	0x6427a0	CTriggeredMsgSender::vf05	CTriggeredMsgSender::Initialize
 SR_GameServer	0x642990	CTriggeredMsgSender::vf02	CTriggeredMsgSender::ProcessData
@@ -13471,7 +13471,7 @@ SR_GameServer	0x643d70	sub_643D70	CTriggeredWaveSpawner::AddWaveData
 SR_GameServer	0x643c50	CTriggeredWaveSpawner::vf05	CTriggeredWaveSpawner::Initialize
 SR_GameServer	0x643fb0	CTriggeredWaveSpawner::vf02	CTriggeredWaveSpawner::ProcessData
 SR_GameServer	0x642560	CTriggeredMsgSender::CTriggerData::vf01	CTriggeredMsgSender::CTriggerData::Load
-SR_GameServer	0x643920	sub_643920	CTriggerDataPrototype::GetParamWord
+SR_GameServer	0x643920	sub_643920	CTriggeredActor::CTriggerDataPrototype::GetParamWord
 SR_GameServer	0x642fd0	CTriggeredPortalSpawner::CTriggerData::vf01	CTriggeredPortalSpawner::CTriggerData::Load
 SR_GameServer	0x643a90	CTriggeredWaveSpawner::CTriggerData::vf01	CTriggeredWaveSpawner::CTriggerData::Load
 SR_GameServer	0x644630	sub_644630	CFlagWorldManager::GetFlagPoleCodeName
@@ -13709,7 +13709,7 @@ SR_GameServer	0x5d1490	sub_5D1490	CGuildCommon::PopGPHistory
 SR_GameServer	0x5d20b0	sub_5D20B0	CGuildMgrCommon::LoadGuildById
 SR_GameServer	0x5d1fd0	sub_5D1FD0	CGuildMgrCommon::RemoveGuildWar
 SR_GameServer	0x5b8bf0	CAlliance::ReleaseRecord	CAlliance::ReleaseRecord
-SR_GameServer	0x5cff00	GuildMember::ReleaseRecord	CGuildMember::ReleaseRecord
+SR_GameServer	0x5cff00	GuildMember::ReleaseRecord	GuildMember::ReleaseRecord
 SR_GameServer	0x5d2480	CGuildMgrCommon::vf10	CGuildMgrCommon::RemoveAlliance
 SR_GameServer	0x890930	CQNO_CH_POTION_5::vf55	CQNO_CH_POTION_5::SetupConfig
 SR_GameServer	0x890c60	CQNO_CH_POTION_5::vf22	CQNO_CH_POTION_5::OnEvent01
@@ -13993,8 +13993,8 @@ SR_GameServer	0x8bbbe0	sub_8BBBE0	QNO_EU_IVY_3::OnTimer::Handle
 SR_GameServer	0x402bf0	CMainProcess_GetServerBodyField13	CMainProcess::GetBodySession
 SR_GameServer	0x5bc1c0	Party_IsCompatibleType	CParty::IsCompatibleType
 SR_GameServer	0x5cf790	GuildWarRecord::SetSlotValue	GuildWarRecord_SetPointGain
-SR_GameServer	0x5cffe0	CGuildMember::GetSiegeAuthority	CGuildMember::GetSiegeAuthority
-SR_GameServer	0x5d0000	CGuildMember::SetSiegeAuthority	CGuildMember::SetSiegeAuthority
+SR_GameServer	0x5cffe0	CGuildMember::GetSiegeAuthority	GuildMember::GetSiegeAuthority
+SR_GameServer	0x5d0000	CGuildMember::SetSiegeAuthority	GuildMember::SetSiegeAuthority
 SR_GameServer	0x5d12b0	Guild_GetMemberSiegeAuthority	CGuildCommon::GetMemberSiegeAuthority
 SR_GameServer	0x5d12d0	sub_5D12D0	CGuildCommon::CountMembersWithSiegeAuthority
 SR_GameServer	0x404b60	sub_404B60	CMsg::operator>>(std::string&)
@@ -14308,11 +14308,11 @@ SR_ShardManager	0x427eb0	CMsg::Read_WORD	CMsg::Read<unsigned short>
 SR_ShardManager	0x428980	COverlappedJobProxy::dtor	COverlappedJobProxy::~COverlappedJobProxy
 SR_ShardManager	0x429290	GameWorldContextEX::dtor	GameWorldContextEX::~GameWorldContextEX
 SR_ShardManager	0x429400	CClientManager::AllocCharacter	CChunkAllocatorST<CCharacter>::Alloc
-SR_ShardManager	0x431f90	CChunkAllocatorST_DeletedCharEntry::ctor	CChunkAllocatorST<DeletedCharEntry>::CChunkAllocatorST<DeletedCharEntry>
+SR_ShardManager	0x431f90	CChunkAllocatorST_DeletedCharEntry::ctor	CChunkAllocatorST<DeletedChar>::CChunkAllocatorST<DeletedChar>
 SR_ShardManager	0x4354a0	CMsg::Read_DWORD	CMsg::Read<unsigned long>
 SR_ShardManager	0x452370	CChunkAllocatorST_Party::Alloc	CChunkAllocatorST<Party>::Alloc
-SR_ShardManager	0x4529c0	CChunkAllocatorST_PartyMatchEntry::Alloc	CChunkAllocatorST<PartyMatchEntry>::Alloc
-SR_ShardManager	0x455b60	PartyMatchEntry::Init	PartyMatchEntry::PartyMatchEntry
+SR_ShardManager	0x4529c0	CChunkAllocatorST_PartyMatchEntry::Alloc	CChunkAllocatorST<PartyRegData>::Alloc
+SR_ShardManager	0x455b60	PartyMatchEntry::Init	PartyRegData::PartyRegData
 SR_ShardManager	0x455fd0	CTrainingCamp::ctor	CTrainingCamp::CTrainingCamp
 SR_ShardManager	0x45bbc0	CChunkAllocatorST_TrainingCampRegData::ctor	CChunkAllocatorST<TrainingCampRegData>::CChunkAllocatorST<TrainingCampRegData>
 SR_ShardManager	0x45c2e0	CChunkAllocatorST_TrainingCampRegData::Alloc	CChunkAllocatorST<TrainingCampRegData>::Alloc
@@ -14332,7 +14332,7 @@ SR_ShardManager	0x6b9cf0	CChunkAllocatorMT_CSockStream::Alloc_6B9CF0	CChunkAlloc
 SR_ShardManager	0x6c2200	CKeyRepicient::dtor	CKeyRepicient::~CKeyRepicient
 SR_ShardManager	0x6ca190	CChunkAllocatorST_CSession::Alloc	CChunkAllocatorST<CSession>::Alloc
 SR_ShardManager	0x6d2280	CChunkAllocatorMT_CSockDatagram::Alloc	CChunkAllocatorMT<CSockDatagram>::Alloc
-SR_ShardManager	0x6d49c0	CScheduledCallbacker_CMaintainer_K::dtor	CScheduledCallbacker<CMaintainer>::~CScheduledCallbacker<CMaintainer>
+SR_ShardManager	0x6d49c0	CScheduledCallbacker_CMaintainer_K::dtor	CScheduledCallbacker<CMaintainer,unsigned long>::~CScheduledCallbacker<CMaintainer,unsigned long>
 SR_ShardManager	0x6df220	CStringCheck::CWordList::dtor	CStringCheck::CWordList::~CWordList
 SR_ShardManager	0x6e00d0	CStringProcess::dtor	CStringProcess::~CStringProcess
 SR_ShardManager	0x6e221a	std::__non_rtti_object::ctor	std::__non_rtti_object::__non_rtti_object
@@ -14381,8 +14381,8 @@ SR_ShardManager	0x62dc20	CRefTrigger::CreateObject	CDBRecordT<CRefTrigger,CDBRec
 SR_ShardManager	0x62e670	CRefTriggerBindAction::GetRuntimeClass	CDBRecordT<CRefTriggerBindAction,CDBRecStream,RefTriggerBindActionData>::GetRuntimeClass
 SR_ShardManager	0x64e2e0	CInstanceBlockedWhispererEntity::GetRuntimeClass	CDBRecordT<CInstanceBlockedWhispererEntity,CDBRecord,InstanceBlockedWhispererEntityData>::GetRuntimeClass
 SR_ShardManager	0x67abf0	DelayJobPool_RollbackReward_PopAndInit	CChunkAllocatorST<CServerEventDelayJob_RollbackReward>::AllocItemBlock
-SR_ShardManager	0x432030	CChunkAllocatorST_DeletedCharEntry::dtor	CChunkAllocatorST<DeletedCharEntry>::~CChunkAllocatorST<DeletedCharEntry>
-SR_ShardManager	0x432730	CChunkAllocatorST_DeletedCharEntry::FreeBlocks	CChunkAllocatorST<DeletedCharEntry>::FreeAllBlocks
+SR_ShardManager	0x432030	CChunkAllocatorST_DeletedCharEntry::dtor	CChunkAllocatorST<DeletedChar>::~CChunkAllocatorST<DeletedChar>
+SR_ShardManager	0x432730	CChunkAllocatorST_DeletedCharEntry::FreeBlocks	CChunkAllocatorST<DeletedChar>::FreeAllBlocks
 SR_ShardManager	0x449790	CChunkAllocatorST_CMessenger::StaticInit	CChunkAllocatorST<CMessenger>::CChunkAllocatorST<CMessenger>
 SR_ShardManager	0x44cb40	CChunkAllocatorST_Friend::StaticInit	CChunkAllocatorST<Friend>::CChunkAllocatorST<Friend>
 SR_ShardManager	0x44cd70	CChunkAllocatorST_Memo::StaticInit	CChunkAllocatorST<Memo>::CChunkAllocatorST<Memo>
@@ -14391,10 +14391,10 @@ SR_ShardManager	0x44d1b0	CChunkAllocatorST_Memo::FreeBlocks	CChunkAllocatorST<Me
 SR_ShardManager	0x452230	CChunkAllocatorST_Party::ctor	CChunkAllocatorST<Party>::CChunkAllocatorST<Party>
 SR_ShardManager	0x4522d0	CChunkAllocatorST_Party::dtor	CChunkAllocatorST<Party>::~CChunkAllocatorST<Party>
 SR_ShardManager	0x4523c0	CChunkAllocatorST_Party::Free	CChunkAllocatorST<Party>::Free
-SR_ShardManager	0x452880	CChunkAllocatorST_PartyMatchEntry::ctor	CChunkAllocatorST<PartyMatchEntry>::CChunkAllocatorST<PartyMatchEntry>
-SR_ShardManager	0x452920	CChunkAllocatorST_PartyMatchEntry::dtor	CChunkAllocatorST<PartyMatchEntry>::~CChunkAllocatorST<PartyMatchEntry>
+SR_ShardManager	0x452880	CChunkAllocatorST_PartyMatchEntry::ctor	CChunkAllocatorST<PartyRegData>::CChunkAllocatorST<PartyRegData>
+SR_ShardManager	0x452920	CChunkAllocatorST_PartyMatchEntry::dtor	CChunkAllocatorST<PartyRegData>::~CChunkAllocatorST<PartyRegData>
 SR_ShardManager	0x453150	CChunkAllocatorST_Party::FreeBlocks	CChunkAllocatorST<Party>::FreeAllBlocks
-SR_ShardManager	0x4534f0	CChunkAllocatorST_PartyMatchEntry::FreeBlocks	CChunkAllocatorST<PartyMatchEntry>::FreeAllBlocks
+SR_ShardManager	0x4534f0	CChunkAllocatorST_PartyMatchEntry::FreeBlocks	CChunkAllocatorST<PartyRegData>::FreeAllBlocks
 SR_ShardManager	0x45bc60	CChunkAllocatorST_TrainingCampRegData::dtor	CChunkAllocatorST<TrainingCampRegData>::~CChunkAllocatorST<TrainingCampRegData>
 SR_ShardManager	0x45c320	CChunkAllocatorST_TrainingCampRegData::FreeBlocks	CChunkAllocatorST<TrainingCampRegData>::FreeAllBlocks
 SR_ShardManager	0x45efa0	CChunkAllocatorST_TrainingCampMemberBuffData::StaticCtor	CChunkAllocatorST<TrainingCampMemberBuffData>::CChunkAllocatorST<TrainingCampMemberBuffData>
@@ -17687,106 +17687,106 @@ SR_ShardManager	0x401f10	AQ_SiegeDataUpdater_PoolSetName	CChunkAllocatorST<AQ_Si
 SR_ShardManager	0x422830	trs_mentor_job_Pool_StaticInit	CChunkAllocatorST<trs_mentor_job>::CChunkAllocatorST<trs_mentor_job>
 SR_ShardManager	0x4228f0	trs_mentor_job_Pool_StaticDestroy	CChunkAllocatorST<trs_mentor_job>::~CChunkAllocatorST<trs_mentor_job>
 SR_ShardManager	0x422a10	trs_mentor_job_Pool_PushFree	CChunkAllocatorST<trs_mentor_job>::Free
-SR_ShardManager	0x422a50	trs_mentor_job_Pool_FreeQue_dtor	CQue<trs_mentor_job>::~CQue<trs_mentor_job>
+SR_ShardManager	0x422a50	trs_mentor_job_Pool_FreeQue_dtor	CQue<trs_mentor_job *>::~CQue<trs_mentor_job *>
 SR_ShardManager	0x422ab0	trs_messenger_job_Pool_StaticInit	CChunkAllocatorST<trs_messenger_job>::CChunkAllocatorST<trs_messenger_job>
 SR_ShardManager	0x422b70	trs_messenger_job_Pool_StaticDestroy	CChunkAllocatorST<trs_messenger_job>::~CChunkAllocatorST<trs_messenger_job>
 SR_ShardManager	0x422c90	trs_messenger_job_Pool_PushFree	CChunkAllocatorST<trs_messenger_job>::Free
-SR_ShardManager	0x422cd0	trs_messenger_job_Pool_FreeQue_dtor	CQue<trs_messenger_job>::~CQue<trs_messenger_job>
+SR_ShardManager	0x422cd0	trs_messenger_job_Pool_FreeQue_dtor	CQue<trs_messenger_job *>::~CQue<trs_messenger_job *>
 SR_ShardManager	0x422d30	trs_guild_job_Pool_StaticInit	CChunkAllocatorST<trs_guild_job>::CChunkAllocatorST<trs_guild_job>
 SR_ShardManager	0x422df0	trs_guild_job_Pool_StaticDestroy	CChunkAllocatorST<trs_guild_job>::~CChunkAllocatorST<trs_guild_job>
-SR_ShardManager	0x422f50	trs_guild_job_Pool_FreeQue_dtor	CQue<trs_guild_job>::~CQue<trs_guild_job>
+SR_ShardManager	0x422f50	trs_guild_job_Pool_FreeQue_dtor	CQue<trs_guild_job *>::~CQue<trs_guild_job *>
 SR_ShardManager	0x422fb0	trs_party_job_Pool_StaticInit	CChunkAllocatorST<trs_party_job>::CChunkAllocatorST<trs_party_job>
 SR_ShardManager	0x423070	trs_party_job_Pool_StaticDestroy	CChunkAllocatorST<trs_party_job>::~CChunkAllocatorST<trs_party_job>
-SR_ShardManager	0x4231d0	trs_party_job_Pool_FreeQue_dtor	CQue<trs_party_job>::~CQue<trs_party_job>
+SR_ShardManager	0x4231d0	trs_party_job_Pool_FreeQue_dtor	CQue<trs_party_job *>::~CQue<trs_party_job *>
 SR_ShardManager	0x423230	trs_calluser_job_Pool_StaticInit	CChunkAllocatorST<trs_calluser_job>::CChunkAllocatorST<trs_calluser_job>
 SR_ShardManager	0x4232f0	trs_calluser_job_Pool_StaticDestroy	CChunkAllocatorST<trs_calluser_job>::~CChunkAllocatorST<trs_calluser_job>
 SR_ShardManager	0x423410	trs_calluser_job_Pool_PushFree	CChunkAllocatorST<trs_calluser_job>::Free
-SR_ShardManager	0x423450	trs_calluser_job_Pool_FreeQue_dtor	CQue<trs_calluser_job>::~CQue<trs_calluser_job>
+SR_ShardManager	0x423450	trs_calluser_job_Pool_FreeQue_dtor	CQue<trs_calluser_job *>::~CQue<trs_calluser_job *>
 SR_ShardManager	0x4234b0	sSummonPartyMemberData_Pool_StaticInit	CChunkAllocatorST<sSummonPartyMemberData>::CChunkAllocatorST<sSummonPartyMemberData>
 SR_ShardManager	0x423570	sSummonPartyMemberData_Pool_StaticDestroy	CChunkAllocatorST<sSummonPartyMemberData>::~CChunkAllocatorST<sSummonPartyMemberData>
-SR_ShardManager	0x423670	sSummonPartyMemberData_Pool_FreeQue_dtor	CQue<sSummonPartyMemberData>::~CQue<sSummonPartyMemberData>
+SR_ShardManager	0x423670	sSummonPartyMemberData_Pool_FreeQue_dtor	CQue<sSummonPartyMemberData *>::~CQue<sSummonPartyMemberData *>
 SR_ShardManager	0x423bf0	trs_mentor_job_Pool_AllocNew	CChunkAllocatorST<trs_mentor_job>::AllocItemBlock
-SR_ShardManager	0x423d10	trs_mentor_job_Pool_FreeQue_ctor	CQue<trs_mentor_job>::CQue<trs_mentor_job>
-SR_ShardManager	0x423e90	trs_messenger_job_Pool_FreeQue_ctor	CQue<trs_messenger_job>::CQue<trs_messenger_job>
-SR_ShardManager	0x424010	trs_guild_job_Pool_FreeQue_ctor	CQue<trs_guild_job>::CQue<trs_guild_job>
-SR_ShardManager	0x424190	trs_party_job_Pool_FreeQue_ctor	CQue<trs_party_job>::CQue<trs_party_job>
+SR_ShardManager	0x423d10	trs_mentor_job_Pool_FreeQue_ctor	CQue<trs_mentor_job *>::CQue<trs_mentor_job *>
+SR_ShardManager	0x423e90	trs_messenger_job_Pool_FreeQue_ctor	CQue<trs_messenger_job *>::CQue<trs_messenger_job *>
+SR_ShardManager	0x424010	trs_guild_job_Pool_FreeQue_ctor	CQue<trs_guild_job *>::CQue<trs_guild_job *>
+SR_ShardManager	0x424190	trs_party_job_Pool_FreeQue_ctor	CQue<trs_party_job *>::CQue<trs_party_job *>
 SR_ShardManager	0x4241f0	trs_calluser_job_Pool_AllocNew	CChunkAllocatorST<trs_calluser_job>::AllocItemBlock
-SR_ShardManager	0x424310	trs_calluser_job_Pool_FreeQue_ctor	CQue<trs_calluser_job>::CQue<trs_calluser_job>
+SR_ShardManager	0x424310	trs_calluser_job_Pool_FreeQue_ctor	CQue<trs_calluser_job *>::CQue<trs_calluser_job *>
 SR_ShardManager	0x4243c0	sSummonPartyMemberData_Pool_DeleteBlocks	CChunkAllocatorST<sSummonPartyMemberData>::FreeAllBlocks
-SR_ShardManager	0x424450	sSummonPartyMemberData_Pool_FreeQue_ctor	CQue<sSummonPartyMemberData>::CQue<sSummonPartyMemberData>
+SR_ShardManager	0x424450	sSummonPartyMemberData_Pool_FreeQue_ctor	CQue<sSummonPartyMemberData *>::CQue<sSummonPartyMemberData *>
 SR_ShardManager	0x465810	CChunkAllocatorST_AQ_AssociationReputation::StaticDtor	CChunkAllocatorST<AQ_AssociationReputation>::~CChunkAllocatorST<AQ_AssociationReputation>
-SR_ShardManager	0x465970	CQue_AQ_AssociationReputation::dtor	CQue<AQ_AssociationReputation>::~CQue<AQ_AssociationReputation>
-SR_ShardManager	0x465b10	CQue_AQ_AssociationReputation::ctor	CQue<AQ_AssociationReputation>::CQue<AQ_AssociationReputation>
+SR_ShardManager	0x465970	CQue_AQ_AssociationReputation::dtor	CQue<AQ_AssociationReputation *>::~CQue<AQ_AssociationReputation *>
+SR_ShardManager	0x465b10	CQue_AQ_AssociationReputation::ctor	CQue<AQ_AssociationReputation *>::CQue<AQ_AssociationReputation *>
 SR_ShardManager	0x466e30	CChunkAllocatorST_AQ_CharDataEditor::StaticDtor	CChunkAllocatorST<AQ_CharDataEditor>::~CChunkAllocatorST<AQ_CharDataEditor>
-SR_ShardManager	0x466f90	CQue_AQ_CharDataEditor::dtor	CQue<AQ_CharDataEditor>::~CQue<AQ_CharDataEditor>
+SR_ShardManager	0x466f90	CQue_AQ_CharDataEditor::dtor	CQue<AQ_CharDataEditor *>::~CQue<AQ_CharDataEditor *>
 SR_ShardManager	0x4670b0	CChunkAllocatorST_AQ_CharDataEditor2::StaticDtor	CChunkAllocatorST<AQ_CharDataEditor2>::~CChunkAllocatorST<AQ_CharDataEditor2>
-SR_ShardManager	0x467210	CQue_AQ_CharDataEditor2::dtor	CQue<AQ_CharDataEditor2>::~CQue<AQ_CharDataEditor2>
-SR_ShardManager	0x4673d0	CQue_AQ_CharDataEditor::ctor	CQue<AQ_CharDataEditor>::CQue<AQ_CharDataEditor>
-SR_ShardManager	0x467550	CQue_AQ_CharDataEditor2::ctor	CQue<AQ_CharDataEditor2>::CQue<AQ_CharDataEditor2>
+SR_ShardManager	0x467210	CQue_AQ_CharDataEditor2::dtor	CQue<AQ_CharDataEditor2 *>::~CQue<AQ_CharDataEditor2 *>
+SR_ShardManager	0x4673d0	CQue_AQ_CharDataEditor::ctor	CQue<AQ_CharDataEditor *>::CQue<AQ_CharDataEditor *>
+SR_ShardManager	0x467550	CQue_AQ_CharDataEditor2::ctor	CQue<AQ_CharDataEditor2 *>::CQue<AQ_CharDataEditor2 *>
 SR_ShardManager	0x46dab0	CChunkAllocatorST_AQ_CharDataSelector::StaticDtor	CChunkAllocatorST<AQ_CharDataSelector>::~CChunkAllocatorST<AQ_CharDataSelector>
-SR_ShardManager	0x46dc10	CQue_AQ_CharDataSelector::dtor	CQue<AQ_CharDataSelector>::~CQue<AQ_CharDataSelector>
+SR_ShardManager	0x46dc10	CQue_AQ_CharDataSelector::dtor	CQue<AQ_CharDataSelector *>::~CQue<AQ_CharDataSelector *>
 SR_ShardManager	0x4714e0	CChunkAllocatorST_AQ_LogSelector::StaticDtor	CChunkAllocatorST<AQ_LogSelector>::~CChunkAllocatorST<AQ_LogSelector>
-SR_ShardManager	0x471640	CQue_AQ_LogSelector::dtor	CQue<AQ_LogSelector>::~CQue<AQ_LogSelector>
-SR_ShardManager	0x4717e0	CQue_AQ_LogSelector::ctor	CQue<AQ_LogSelector>::CQue<AQ_LogSelector>
+SR_ShardManager	0x471640	CQue_AQ_LogSelector::dtor	CQue<AQ_LogSelector *>::~CQue<AQ_LogSelector *>
+SR_ShardManager	0x4717e0	CQue_AQ_LogSelector::ctor	CQue<AQ_LogSelector *>::CQue<AQ_LogSelector *>
 SR_ShardManager	0x474750	CChunkAllocatorST_AQ_ScheduleInit::StaticDtor	CChunkAllocatorST<AQ_ScheduleInit>::~CChunkAllocatorST<AQ_ScheduleInit>
 SR_ShardManager	0x474910	CClassTrigger_AQ_ScheduleInit_ServerFramework::ctor	ServerFramework::CClassTrigger<AQ_ScheduleInit>::CClassTrigger<AQ_ScheduleInit>
 SR_ShardManager	0x474970	CClassTrigger_AQ_ScheduleInit_ServerFramework::dtor	ServerFramework::CClassTrigger<AQ_ScheduleInit>::~CClassTrigger<AQ_ScheduleInit>
 SR_ShardManager	0x474a90	CChunkAllocatorST_AQ_ScheduleDefine::StaticDtor	CChunkAllocatorST<AQ_ScheduleDefine>::~CChunkAllocatorST<AQ_ScheduleDefine>
-SR_ShardManager	0x474bf0	CQue_AQ_ScheduleDefine::dtor	CQue<AQ_ScheduleDefine>::~CQue<AQ_ScheduleDefine>
+SR_ShardManager	0x474bf0	CQue_AQ_ScheduleDefine::dtor	CQue<AQ_ScheduleDefine *>::~CQue<AQ_ScheduleDefine *>
 SR_ShardManager	0x474c50	CClassTrigger_AQ_ScheduleDefine_ServerFramework::ctor	ServerFramework::CClassTrigger<AQ_ScheduleDefine>::CClassTrigger<AQ_ScheduleDefine>
 SR_ShardManager	0x474cb0	CClassTrigger_AQ_ScheduleDefine_ServerFramework::dtor	ServerFramework::CClassTrigger<AQ_ScheduleDefine>::~CClassTrigger<AQ_ScheduleDefine>
 SR_ShardManager	0x474dc0	CChunkAllocatorST_AQ_ScheduleChange::StaticDtor	CChunkAllocatorST<AQ_ScheduleChange>::~CChunkAllocatorST<AQ_ScheduleChange>
-SR_ShardManager	0x474f20	CQue_AQ_ScheduleChange::dtor	CQue<AQ_ScheduleChange>::~CQue<AQ_ScheduleChange>
+SR_ShardManager	0x474f20	CQue_AQ_ScheduleChange::dtor	CQue<AQ_ScheduleChange *>::~CQue<AQ_ScheduleChange *>
 SR_ShardManager	0x474f80	CClassTrigger_AQ_ScheduleChange_ServerFramework::ctor	ServerFramework::CClassTrigger<AQ_ScheduleChange>::CClassTrigger<AQ_ScheduleChange>
 SR_ShardManager	0x474fe0	CClassTrigger_AQ_ScheduleChange_ServerFramework::dtor	ServerFramework::CClassTrigger<AQ_ScheduleChange>::~CClassTrigger<AQ_ScheduleChange>
 SR_ShardManager	0x4750f0	CChunkAllocatorST_AQ_ScheduleLog::StaticDtor	CChunkAllocatorST<AQ_ScheduleLog>::~CChunkAllocatorST<AQ_ScheduleLog>
-SR_ShardManager	0x475250	CQue_AQ_ScheduleLog::dtor	CQue<AQ_ScheduleLog>::~CQue<AQ_ScheduleLog>
+SR_ShardManager	0x475250	CQue_AQ_ScheduleLog::dtor	CQue<AQ_ScheduleLog *>::~CQue<AQ_ScheduleLog *>
 SR_ShardManager	0x475370	CChunkAllocatorST_AQ_ScheduleInsertLog::StaticDtor	CChunkAllocatorST<AQ_ScheduleInsertLog>::~CChunkAllocatorST<AQ_ScheduleInsertLog>
-SR_ShardManager	0x4754d0	CQue_AQ_ScheduleInsertLog::dtor	CQue<AQ_ScheduleInsertLog>::~CQue<AQ_ScheduleInsertLog>
+SR_ShardManager	0x4754d0	CQue_AQ_ScheduleInsertLog::dtor	CQue<AQ_ScheduleInsertLog *>::~CQue<AQ_ScheduleInsertLog *>
 SR_ShardManager	0x4755f0	CChunkAllocatorST_AQ_StandardShardScheduleInfo::StaticDtor	CChunkAllocatorST<AQ_StandardShardScheduleInfo>::~CChunkAllocatorST<AQ_StandardShardScheduleInfo>
-SR_ShardManager	0x475750	CQue_AQ_StandardShardScheduleInfo::dtor	CQue<AQ_StandardShardScheduleInfo>::~CQue<AQ_StandardShardScheduleInfo>
+SR_ShardManager	0x475750	CQue_AQ_StandardShardScheduleInfo::dtor	CQue<AQ_StandardShardScheduleInfo *>::~CQue<AQ_StandardShardScheduleInfo *>
 SR_ShardManager	0x4757b0	CClassTrigger_AQ_StandardShardScheduleInfo_ServerFramework::ctor	ServerFramework::CClassTrigger<AQ_StandardShardScheduleInfo>::CClassTrigger<AQ_StandardShardScheduleInfo>
 SR_ShardManager	0x475810	CClassTrigger_AQ_StandardShardScheduleInfo_ServerFramework::dtor	ServerFramework::CClassTrigger<AQ_StandardShardScheduleInfo>::~CClassTrigger<AQ_StandardShardScheduleInfo>
 SR_ShardManager	0x475920	CChunkAllocatorST_AQ_ScheduleChangeStandardShard::StaticDtor	CChunkAllocatorST<AQ_ScheduleChangeStandardShard>::~CChunkAllocatorST<AQ_ScheduleChangeStandardShard>
-SR_ShardManager	0x475a80	CQue_AQ_ScheduleChangeStandardShard::dtor	CQue<AQ_ScheduleChangeStandardShard>::~CQue<AQ_ScheduleChangeStandardShard>
+SR_ShardManager	0x475a80	CQue_AQ_ScheduleChangeStandardShard::dtor	CQue<AQ_ScheduleChangeStandardShard *>::~CQue<AQ_ScheduleChangeStandardShard *>
 SR_ShardManager	0x475b50	CClassTrigger_AQ_ScheduleInit_ServerFramework::scalar_deleting_dtor	ServerFramework::CClassTrigger<AQ_ScheduleInit>::`scalar deleting destructor'
 SR_ShardManager	0x475be0	CClassTrigger_AQ_ScheduleDefine_ServerFramework::scalar_deleting_dtor	ServerFramework::CClassTrigger<AQ_ScheduleDefine>::`scalar deleting destructor'
 SR_ShardManager	0x475c70	CClassTrigger_AQ_ScheduleChange_ServerFramework::scalar_deleting_dtor	ServerFramework::CClassTrigger<AQ_ScheduleChange>::`scalar deleting destructor'
 SR_ShardManager	0x475d40	CClassTrigger_AQ_StandardShardScheduleInfo_ServerFramework::scalar_deleting_dtor	ServerFramework::CClassTrigger<AQ_StandardShardScheduleInfo>::`scalar deleting destructor'
-SR_ShardManager	0x476170	CQue_AQ_ScheduleDefine::ctor	CQue<AQ_ScheduleDefine>::CQue<AQ_ScheduleDefine>
-SR_ShardManager	0x4762f0	CQue_AQ_ScheduleChange::ctor	CQue<AQ_ScheduleChange>::CQue<AQ_ScheduleChange>
-SR_ShardManager	0x476470	CQue_AQ_ScheduleLog::ctor	CQue<AQ_ScheduleLog>::CQue<AQ_ScheduleLog>
-SR_ShardManager	0x4765f0	CQue_AQ_ScheduleInsertLog::ctor	CQue<AQ_ScheduleInsertLog>::CQue<AQ_ScheduleInsertLog>
-SR_ShardManager	0x476770	CQue_AQ_StandardShardScheduleInfo::ctor	CQue<AQ_StandardShardScheduleInfo>::CQue<AQ_StandardShardScheduleInfo>
+SR_ShardManager	0x476170	CQue_AQ_ScheduleDefine::ctor	CQue<AQ_ScheduleDefine *>::CQue<AQ_ScheduleDefine *>
+SR_ShardManager	0x4762f0	CQue_AQ_ScheduleChange::ctor	CQue<AQ_ScheduleChange *>::CQue<AQ_ScheduleChange *>
+SR_ShardManager	0x476470	CQue_AQ_ScheduleLog::ctor	CQue<AQ_ScheduleLog *>::CQue<AQ_ScheduleLog *>
+SR_ShardManager	0x4765f0	CQue_AQ_ScheduleInsertLog::ctor	CQue<AQ_ScheduleInsertLog *>::CQue<AQ_ScheduleInsertLog *>
+SR_ShardManager	0x476770	CQue_AQ_StandardShardScheduleInfo::ctor	CQue<AQ_StandardShardScheduleInfo *>::CQue<AQ_StandardShardScheduleInfo *>
 SR_ShardManager	0x47c190	CChunkAllocatorST_AQ_ServerEvent::StaticDtor	CChunkAllocatorST<AQ_ServerEvent>::~CChunkAllocatorST<AQ_ServerEvent>
-SR_ShardManager	0x47c2f0	CQue_AQ_ServerEvent::dtor	CQue<AQ_ServerEvent>::~CQue<AQ_ServerEvent>
+SR_ShardManager	0x47c2f0	CQue_AQ_ServerEvent::dtor	CQue<AQ_ServerEvent *>::~CQue<AQ_ServerEvent *>
 SR_ShardManager	0x47c410	CChunkAllocatorST_AQ_ServerEventLog::StaticDtor	CChunkAllocatorST<AQ_ServerEventLog>::~CChunkAllocatorST<AQ_ServerEventLog>
-SR_ShardManager	0x47c570	CQue_AQ_ServerEventLog::dtor	CQue<AQ_ServerEventLog>::~CQue<AQ_ServerEventLog>
-SR_ShardManager	0x47c730	CQue_AQ_ServerEvent::ctor	CQue<AQ_ServerEvent>::CQue<AQ_ServerEvent>
-SR_ShardManager	0x47c8b0	CQue_AQ_ServerEventLog::ctor	CQue<AQ_ServerEventLog>::CQue<AQ_ServerEventLog>
+SR_ShardManager	0x47c570	CQue_AQ_ServerEventLog::dtor	CQue<AQ_ServerEventLog *>::~CQue<AQ_ServerEventLog *>
+SR_ShardManager	0x47c730	CQue_AQ_ServerEvent::ctor	CQue<AQ_ServerEvent *>::CQue<AQ_ServerEvent *>
+SR_ShardManager	0x47c8b0	CQue_AQ_ServerEventLog::ctor	CQue<AQ_ServerEventLog *>::CQue<AQ_ServerEventLog *>
 SR_ShardManager	0x47e5d0	CChunkAllocatorST_AQ_SiegeDataSelector::StaticDtor	CChunkAllocatorST<AQ_SiegeDataSelector>::~CChunkAllocatorST<AQ_SiegeDataSelector>
-SR_ShardManager	0x47e730	CQue_AQ_SiegeDataSelector::dtor	CQue<AQ_SiegeDataSelector>::~CQue<AQ_SiegeDataSelector>
-SR_ShardManager	0x47e8d0	CQue_AQ_SiegeDataSelector::ctor	CQue<AQ_SiegeDataSelector>::CQue<AQ_SiegeDataSelector>
+SR_ShardManager	0x47e730	CQue_AQ_SiegeDataSelector::dtor	CQue<AQ_SiegeDataSelector *>::~CQue<AQ_SiegeDataSelector *>
+SR_ShardManager	0x47e8d0	CQue_AQ_SiegeDataSelector::ctor	CQue<AQ_SiegeDataSelector *>::CQue<AQ_SiegeDataSelector *>
 SR_ShardManager	0x47e930	CChunkAllocatorST_AQ_SiegeDataSelector::AllocItemBlock	CChunkAllocatorST<AQ_SiegeDataSelector>::AllocItemBlock
 SR_ShardManager	0x47fd40	CChunkAllocatorST_AQ_SiegeLogSelector::StaticDtor	CChunkAllocatorST<AQ_SiegeLogSelector>::~CChunkAllocatorST<AQ_SiegeLogSelector>
-SR_ShardManager	0x47fea0	CQue_AQ_SiegeLogSelector::dtor	CQue<AQ_SiegeLogSelector>::~CQue<AQ_SiegeLogSelector>
-SR_ShardManager	0x480040	CQue_AQ_SiegeLogSelector::ctor	CQue<AQ_SiegeLogSelector>::CQue<AQ_SiegeLogSelector>
+SR_ShardManager	0x47fea0	CQue_AQ_SiegeLogSelector::dtor	CQue<AQ_SiegeLogSelector *>::~CQue<AQ_SiegeLogSelector *>
+SR_ShardManager	0x480040	CQue_AQ_SiegeLogSelector::ctor	CQue<AQ_SiegeLogSelector *>::CQue<AQ_SiegeLogSelector *>
 SR_ShardManager	0x481690	CChunkAllocatorST_AQ_Statistics::StaticDtor	CChunkAllocatorST<AQ_Statistics>::~CChunkAllocatorST<AQ_Statistics>
-SR_ShardManager	0x4817f0	CQue_AQ_Statistics::dtor	CQue<AQ_Statistics>::~CQue<AQ_Statistics>
+SR_ShardManager	0x4817f0	CQue_AQ_Statistics::dtor	CQue<AQ_Statistics *>::~CQue<AQ_Statistics *>
 SR_ShardManager	0x481850	CClassTrigger_AQ_Statistics_ServerFramework::ctor	ServerFramework::CClassTrigger<AQ_Statistics>::CClassTrigger<AQ_Statistics>
 SR_ShardManager	0x4818b0	CClassTrigger_AQ_Statistics_ServerFramework::dtor	ServerFramework::CClassTrigger<AQ_Statistics>::~CClassTrigger<AQ_Statistics>
 SR_ShardManager	0x481920	CClassTrigger_AQ_Statistics_ServerFramework::scalar_deleting_dtor	ServerFramework::CClassTrigger<AQ_Statistics>::`scalar deleting destructor'
 SR_ShardManager	0x482bc0	CChunkAllocatorST_AQ_TrijobRanking::StaticDtor	CChunkAllocatorST<AQ_TrijobRanking>::~CChunkAllocatorST<AQ_TrijobRanking>
-SR_ShardManager	0x482d20	CQue_AQ_TrijobRanking::dtor	CQue<AQ_TrijobRanking>::~CQue<AQ_TrijobRanking>
+SR_ShardManager	0x482d20	CQue_AQ_TrijobRanking::dtor	CQue<AQ_TrijobRanking *>::~CQue<AQ_TrijobRanking *>
 SR_ShardManager	0x482d80	CClassTrigger_AQ_TrijobRanking_ServerFramework::ctor	ServerFramework::CClassTrigger<AQ_TrijobRanking>::CClassTrigger<AQ_TrijobRanking>
 SR_ShardManager	0x482de0	CClassTrigger_AQ_TrijobRanking_ServerFramework::dtor	ServerFramework::CClassTrigger<AQ_TrijobRanking>::~CClassTrigger<AQ_TrijobRanking>
 SR_ShardManager	0x482e50	CClassTrigger_AQ_TrijobRanking_ServerFramework::scalar_deleting_dtor	ServerFramework::CClassTrigger<AQ_TrijobRanking>::`scalar deleting destructor'
 SR_ShardManager	0x483f90	CChunkAllocatorST_AQ_UserDataSelector::StaticDtor	CChunkAllocatorST<AQ_UserDataSelector>::~CChunkAllocatorST<AQ_UserDataSelector>
-SR_ShardManager	0x4840f0	CQue_AQ_UserDataSelector::dtor	CQue<AQ_UserDataSelector>::~CQue<AQ_UserDataSelector>
+SR_ShardManager	0x4840f0	CQue_AQ_UserDataSelector::dtor	CQue<AQ_UserDataSelector *>::~CQue<AQ_UserDataSelector *>
 SR_ShardManager	0x484150	CClassTrigger_AQ_UserDataSelector_ServerFramework::ctor	ServerFramework::CClassTrigger<AQ_UserDataSelector>::CClassTrigger<AQ_UserDataSelector>
 SR_ShardManager	0x4841b0	CClassTrigger_AQ_UserDataSelector_ServerFramework::dtor	ServerFramework::CClassTrigger<AQ_UserDataSelector>::~CClassTrigger<AQ_UserDataSelector>
 SR_ShardManager	0x484220	CClassTrigger_AQ_UserDataSelector_ServerFramework::scalar_deleting_dtor	ServerFramework::CClassTrigger<AQ_UserDataSelector>::`scalar deleting destructor'
-SR_ShardManager	0x4843b0	CQue_AQ_UserDataSelector::ctor	CQue<AQ_UserDataSelector>::CQue<AQ_UserDataSelector>
+SR_ShardManager	0x4843b0	CQue_AQ_UserDataSelector::ctor	CQue<AQ_UserDataSelector *>::CQue<AQ_UserDataSelector *>
 SR_ShardManager	0x532e60	CTableKeeper::RegisterTable_CRefLevel	CTableKeeper::RegisterTable<CRefLevel,0>
 SR_ShardManager	0x533060	CTableKeeper::RegisterTable_CRefRegionBindAssocServer	CTableKeeper::RegisterTable<CRefRegionBindAssocServer,2>
 SR_ShardManager	0x533240	CTableKeeper::RegisterTable_CRefRegion	CTableKeeper::RegisterTable<CRefRegion,3>
@@ -17967,7 +17967,7 @@ SR_ShardManager	0x548cc0	CTableKeeper::RegisterTable_CInstanceLogItem	CTableKeep
 SR_ShardManager	0x548ea0	CTableKeeper::RegisterTable_CInstanceLogSiegeFortress	CTableKeeper::RegisterTable<CInstanceLogSiegeFortress,3>
 SR_ShardManager	0x549080	CTableKeeper::RegisterTable_CInstanceLogServerEvent	CTableKeeper::RegisterTable<CInstanceLogServerEvent,5>
 SR_ShardManager	0x549260	CTableKeeper::RegisterTable_CInstanceLogSchedule	CTableKeeper::RegisterTable<CInstanceLogSchedule,6>
-SR_ShardManager	0x54feb0	CQue_CRefQuest::dtor	CQue<CRefQuest>::~CQue<CRefQuest>
+SR_ShardManager	0x54feb0	CQue_CRefQuest::dtor	CQue<CRefQuest *>::~CQue<CRefQuest *>
 SR_ShardManager	0x56db20	CChunkAllocatorMT_CRefClimate::GetUsage	CChunkAllocatorMT<CRefClimate>::GetStats
 SR_ShardManager	0x56dd60	CChunkAllocatorST_CRefClimate::AllocItem	CChunkAllocatorST<CRefClimate>::Alloc
 SR_ShardManager	0x56e010	CChunkAllocatorMT_CRefLevel::GetUsage	CChunkAllocatorMT<CRefLevel>::GetStats
@@ -18245,204 +18245,204 @@ SR_ShardManager	0x5a4f00	CChunkAllocatorMT_CInstanceLogSiegeFortress::GetUsage	C
 SR_ShardManager	0x5a53f0	CChunkAllocatorMT_CInstanceLogServerEvent::GetUsage	CChunkAllocatorMT<CInstanceLogServerEvent>::GetStats
 SR_ShardManager	0x5a5810	CChunkAllocatorMT_CInstanceLogSchedule::Free	CChunkAllocatorMT<CInstanceLogSchedule>::Free
 SR_ShardManager	0x5a5b90	CChunkAllocatorMT_CRefClimate::FreeAllBlocksLocked	CChunkAllocatorMT<CRefClimate>::~CChunkAllocatorMT<CRefClimate>
-SR_ShardManager	0x5a5cd0	CQue_CRefClimate::ctor	CQue<CRefClimate>::CQue<CRefClimate>
+SR_ShardManager	0x5a5cd0	CQue_CRefClimate::ctor	CQue<CRefClimate *>::CQue<CRefClimate *>
 SR_ShardManager	0x5a5d30	CChunkAllocatorMT_CRefLevel::FreeAllBlocksLocked	CChunkAllocatorMT<CRefLevel>::~CChunkAllocatorMT<CRefLevel>
-SR_ShardManager	0x5a5e70	CQue_CRefLevel::ctor	CQue<CRefLevel>::CQue<CRefLevel>
+SR_ShardManager	0x5a5e70	CQue_CRefLevel::ctor	CQue<CRefLevel *>::CQue<CRefLevel *>
 SR_ShardManager	0x5a5ed0	CChunkAllocatorMT_CRefRegionBindAssocServer::FreeAllBlocksLocked	CChunkAllocatorMT<CRefRegionBindAssocServer>::~CChunkAllocatorMT<CRefRegionBindAssocServer>
 SR_ShardManager	0x5a6070	CChunkAllocatorMT_CRefRegion::FreeAllBlocksLocked	CChunkAllocatorMT<CRefRegion>::~CChunkAllocatorMT<CRefRegion>
-SR_ShardManager	0x5a61b0	CQue_CRefRegion::ctor	CQue<CRefRegion>::CQue<CRefRegion>
+SR_ShardManager	0x5a61b0	CQue_CRefRegion::ctor	CQue<CRefRegion *>::CQue<CRefRegion *>
 SR_ShardManager	0x5a6210	CChunkAllocatorMT_CRefSkill::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSkill>::~CChunkAllocatorMT<CRefSkill>
-SR_ShardManager	0x5a6350	CQue_CRefSkill::ctor	CQue<CRefSkill>::CQue<CRefSkill>
+SR_ShardManager	0x5a6350	CQue_CRefSkill::ctor	CQue<CRefSkill *>::CQue<CRefSkill *>
 SR_ShardManager	0x5a63b0	CChunkAllocatorMT_CRefSkillMastery::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSkillMastery>::~CChunkAllocatorMT<CRefSkillMastery>
-SR_ShardManager	0x5a64f0	CQue_CRefSkillMastery::ctor	CQue<CRefSkillMastery>::CQue<CRefSkillMastery>
+SR_ShardManager	0x5a64f0	CQue_CRefSkillMastery::ctor	CQue<CRefSkillMastery *>::CQue<CRefSkillMastery *>
 SR_ShardManager	0x5a6550	CChunkAllocatorMT_CRefObjCommon::FreeAllBlocksLocked	CChunkAllocatorMT<CRefObjCommon>::~CChunkAllocatorMT<CRefObjCommon>
-SR_ShardManager	0x5a6690	CQue_CRefObjCommon::ctor	CQue<CRefObjCommon>::CQue<CRefObjCommon>
+SR_ShardManager	0x5a6690	CQue_CRefObjCommon::ctor	CQue<CRefObjCommon *>::CQue<CRefObjCommon *>
 SR_ShardManager	0x5a66f0	CChunkAllocatorMT_CRefObjItem::FreeAllBlocksLocked	CChunkAllocatorMT<CRefObjItem>::~CChunkAllocatorMT<CRefObjItem>
-SR_ShardManager	0x5a6830	CQue_CRefObjItem::ctor	CQue<CRefObjItem>::CQue<CRefObjItem>
+SR_ShardManager	0x5a6830	CQue_CRefObjItem::ctor	CQue<CRefObjItem *>::CQue<CRefObjItem *>
 SR_ShardManager	0x5a6890	CChunkAllocatorMT_CRefObjChar::FreeAllBlocksLocked	CChunkAllocatorMT<CRefObjChar>::~CChunkAllocatorMT<CRefObjChar>
-SR_ShardManager	0x5a69d0	CQue_CRefObjChar::ctor	CQue<CRefObjChar>::CQue<CRefObjChar>
+SR_ShardManager	0x5a69d0	CQue_CRefObjChar::ctor	CQue<CRefObjChar *>::CQue<CRefObjChar *>
 SR_ShardManager	0x5a6a30	CChunkAllocatorMT_CRefObjStruct::FreeAllBlocksLocked	CChunkAllocatorMT<CRefObjStruct>::~CChunkAllocatorMT<CRefObjStruct>
-SR_ShardManager	0x5a6b70	CQue_CRefObjStruct::ctor	CQue<CRefObjStruct>::CQue<CRefObjStruct>
+SR_ShardManager	0x5a6b70	CQue_CRefObjStruct::ctor	CQue<CRefObjStruct *>::CQue<CRefObjStruct *>
 SR_ShardManager	0x5a6bd0	CChunkAllocatorMT_CRefMagicOpt::FreeAllBlocksLocked	CChunkAllocatorMT<CRefMagicOpt>::~CChunkAllocatorMT<CRefMagicOpt>
-SR_ShardManager	0x5a6d10	CQue_CRefMagicOpt::ctor	CQue<CRefMagicOpt>::CQue<CRefMagicOpt>
+SR_ShardManager	0x5a6d10	CQue_CRefMagicOpt::ctor	CQue<CRefMagicOpt *>::CQue<CRefMagicOpt *>
 SR_ShardManager	0x5a6d70	CChunkAllocatorMT_CRefMagicOptAssign::FreeAllBlocksLocked	CChunkAllocatorMT<CRefMagicOptAssign>::~CChunkAllocatorMT<CRefMagicOptAssign>
 SR_ShardManager	0x5a6f10	CChunkAllocatorMT_CRefTeleport::FreeAllBlocksLocked	CChunkAllocatorMT<CRefTeleport>::~CChunkAllocatorMT<CRefTeleport>
-SR_ShardManager	0x5a7050	CQue_CRefTeleport::ctor	CQue<CRefTeleport>::CQue<CRefTeleport>
+SR_ShardManager	0x5a7050	CQue_CRefTeleport::ctor	CQue<CRefTeleport *>::CQue<CRefTeleport *>
 SR_ShardManager	0x5a70b0	CChunkAllocatorMT_CRefTeleLink::FreeAllBlocksLocked	CChunkAllocatorMT<CRefTeleLink>::~CChunkAllocatorMT<CRefTeleLink>
-SR_ShardManager	0x5a71f0	CQue_CRefTeleLink::ctor	CQue<CRefTeleLink>::CQue<CRefTeleLink>
+SR_ShardManager	0x5a71f0	CQue_CRefTeleLink::ctor	CQue<CRefTeleLink *>::CQue<CRefTeleLink *>
 SR_ShardManager	0x5a7250	CChunkAllocatorMT_CRefEventZone::FreeAllBlocksLocked	CChunkAllocatorMT<CRefEventZone>::~CChunkAllocatorMT<CRefEventZone>
-SR_ShardManager	0x5a7390	CQue_CRefEventZone::ctor	CQue<CRefEventZone>::CQue<CRefEventZone>
+SR_ShardManager	0x5a7390	CQue_CRefEventZone::ctor	CQue<CRefEventZone *>::CQue<CRefEventZone *>
 SR_ShardManager	0x5a73f0	CChunkAllocatorMT_CRefMappingShopWithTab::FreeAllBlocksLocked	CChunkAllocatorMT<CRefMappingShopWithTab>::~CChunkAllocatorMT<CRefMappingShopWithTab>
 SR_ShardManager	0x5a7590	CChunkAllocatorMT_CRefScrapOfPackageItem::FreeAllBlocksLocked	CChunkAllocatorMT<CRefScrapOfPackageItem>::~CChunkAllocatorMT<CRefScrapOfPackageItem>
-SR_ShardManager	0x5a76d0	CQue_CRefScrapOfPackageItem::ctor	CQue<CRefScrapOfPackageItem>::CQue<CRefScrapOfPackageItem>
+SR_ShardManager	0x5a76d0	CQue_CRefScrapOfPackageItem::ctor	CQue<CRefScrapOfPackageItem *>::CQue<CRefScrapOfPackageItem *>
 SR_ShardManager	0x5a7730	CChunkAllocatorMT_CRefPackageItem::FreeAllBlocksLocked	CChunkAllocatorMT<CRefPackageItem>::~CChunkAllocatorMT<CRefPackageItem>
-SR_ShardManager	0x5a7870	CQue_CRefPackageItem::ctor	CQue<CRefPackageItem>::CQue<CRefPackageItem>
+SR_ShardManager	0x5a7870	CQue_CRefPackageItem::ctor	CQue<CRefPackageItem *>::CQue<CRefPackageItem *>
 SR_ShardManager	0x5a78d0	CChunkAllocatorMT_CRefPricePolicyOfItem::FreeAllBlocksLocked	CChunkAllocatorMT<CRefPricePolicyOfItem>::~CChunkAllocatorMT<CRefPricePolicyOfItem>
-SR_ShardManager	0x5a7a10	CQue_CRefPricePolicyOfItem::ctor	CQue<CRefPricePolicyOfItem>::CQue<CRefPricePolicyOfItem>
+SR_ShardManager	0x5a7a10	CQue_CRefPricePolicyOfItem::ctor	CQue<CRefPricePolicyOfItem *>::CQue<CRefPricePolicyOfItem *>
 SR_ShardManager	0x5a7a70	CChunkAllocatorMT_CRefAccessPermissionOfShop::FreeAllBlocksLocked	CChunkAllocatorMT<CRefAccessPermissionOfShop>::~CChunkAllocatorMT<CRefAccessPermissionOfShop>
 SR_ShardManager	0x5a7c10	CChunkAllocatorMT_CRefTreatItemOfShop::FreeAllBlocksLocked	CChunkAllocatorMT<CRefTreatItemOfShop>::~CChunkAllocatorMT<CRefTreatItemOfShop>
-SR_ShardManager	0x5a7d50	CQue_CRefTreatItemOfShop::ctor	CQue<CRefTreatItemOfShop>::CQue<CRefTreatItemOfShop>
+SR_ShardManager	0x5a7d50	CQue_CRefTreatItemOfShop::ctor	CQue<CRefTreatItemOfShop *>::CQue<CRefTreatItemOfShop *>
 SR_ShardManager	0x5a7db0	CChunkAllocatorMT_CRefRewardPolicyToSellPackageItem::FreeAllBlocksLocked	CChunkAllocatorMT<CRefRewardPolicyToSellPackageItem>::~CChunkAllocatorMT<CRefRewardPolicyToSellPackageItem>
-SR_ShardManager	0x5a7ef0	CQue_CRefRewardPolicyToSellPackageItem::ctor	CQue<CRefRewardPolicyToSellPackageItem>::CQue<CRefRewardPolicyToSellPackageItem>
+SR_ShardManager	0x5a7ef0	CQue_CRefRewardPolicyToSellPackageItem::ctor	CQue<CRefRewardPolicyToSellPackageItem *>::CQue<CRefRewardPolicyToSellPackageItem *>
 SR_ShardManager	0x5a7f50	CChunkAllocatorMT_CRefRewardPolicyToBuyScrapItem::FreeAllBlocksLocked	CChunkAllocatorMT<CRefRewardPolicyToBuyScrapItem>::~CChunkAllocatorMT<CRefRewardPolicyToBuyScrapItem>
-SR_ShardManager	0x5a8090	CQue_CRefRewardPolicyToBuyScrapItem::ctor	CQue<CRefRewardPolicyToBuyScrapItem>::CQue<CRefRewardPolicyToBuyScrapItem>
+SR_ShardManager	0x5a8090	CQue_CRefRewardPolicyToBuyScrapItem::ctor	CQue<CRefRewardPolicyToBuyScrapItem *>::CQue<CRefRewardPolicyToBuyScrapItem *>
 SR_ShardManager	0x5a80f0	CChunkAllocatorMT_CRefConditionToSellPackageItem::FreeAllBlocksLocked	CChunkAllocatorMT<CRefConditionToSellPackageItem>::~CChunkAllocatorMT<CRefConditionToSellPackageItem>
 SR_ShardManager	0x5a8290	CChunkAllocatorMT_CRefRewardPolicyToSellScrapItem::FreeAllBlocksLocked	CChunkAllocatorMT<CRefRewardPolicyToSellScrapItem>::~CChunkAllocatorMT<CRefRewardPolicyToSellScrapItem>
-SR_ShardManager	0x5a83d0	CQue_CRefRewardPolicyToSellScrapItem::ctor	CQue<CRefRewardPolicyToSellScrapItem>::CQue<CRefRewardPolicyToSellScrapItem>
+SR_ShardManager	0x5a83d0	CQue_CRefRewardPolicyToSellScrapItem::ctor	CQue<CRefRewardPolicyToSellScrapItem *>::CQue<CRefRewardPolicyToSellScrapItem *>
 SR_ShardManager	0x5a8430	CChunkAllocatorMT_CRefConditionToSellScrapItem::FreeAllBlocksLocked	CChunkAllocatorMT<CRefConditionToSellScrapItem>::~CChunkAllocatorMT<CRefConditionToSellScrapItem>
-SR_ShardManager	0x5a8570	CQue_CRefConditionToSellScrapItem::ctor	CQue<CRefConditionToSellScrapItem>::CQue<CRefConditionToSellScrapItem>
+SR_ShardManager	0x5a8570	CQue_CRefConditionToSellScrapItem::ctor	CQue<CRefConditionToSellScrapItem *>::CQue<CRefConditionToSellScrapItem *>
 SR_ShardManager	0x5a85d0	CChunkAllocatorMT_CRefConditionToBuyScrapItem::FreeAllBlocksLocked	CChunkAllocatorMT<CRefConditionToBuyScrapItem>::~CChunkAllocatorMT<CRefConditionToBuyScrapItem>
-SR_ShardManager	0x5a8710	CQue_CRefConditionToBuyScrapItem::ctor	CQue<CRefConditionToBuyScrapItem>::CQue<CRefConditionToBuyScrapItem>
+SR_ShardManager	0x5a8710	CQue_CRefConditionToBuyScrapItem::ctor	CQue<CRefConditionToBuyScrapItem *>::CQue<CRefConditionToBuyScrapItem *>
 SR_ShardManager	0x5a8770	CChunkAllocatorMT_CRefShopGroup::FreeAllBlocksLocked	CChunkAllocatorMT<CRefShopGroup>::~CChunkAllocatorMT<CRefShopGroup>
-SR_ShardManager	0x5a88b0	CQue_CRefShopGroup::ctor	CQue<CRefShopGroup>::CQue<CRefShopGroup>
+SR_ShardManager	0x5a88b0	CQue_CRefShopGroup::ctor	CQue<CRefShopGroup *>::CQue<CRefShopGroup *>
 SR_ShardManager	0x5a8910	CChunkAllocatorMT_CRefMappingShopGroup::FreeAllBlocksLocked	CChunkAllocatorMT<CRefMappingShopGroup>::~CChunkAllocatorMT<CRefMappingShopGroup>
-SR_ShardManager	0x5a8a50	CQue_CRefMappingShopGroup::ctor	CQue<CRefMappingShopGroup>::CQue<CRefMappingShopGroup>
+SR_ShardManager	0x5a8a50	CQue_CRefMappingShopGroup::ctor	CQue<CRefMappingShopGroup *>::CQue<CRefMappingShopGroup *>
 SR_ShardManager	0x5a8ab0	CChunkAllocatorMT_CRefShopTabGroup::FreeAllBlocksLocked	CChunkAllocatorMT<CRefShopTabGroup>::~CChunkAllocatorMT<CRefShopTabGroup>
-SR_ShardManager	0x5a8bf0	CQue_CRefShopTabGroup::ctor	CQue<CRefShopTabGroup>::CQue<CRefShopTabGroup>
+SR_ShardManager	0x5a8bf0	CQue_CRefShopTabGroup::ctor	CQue<CRefShopTabGroup *>::CQue<CRefShopTabGroup *>
 SR_ShardManager	0x5a8c50	CChunkAllocatorMT_CRefShopGoods::FreeAllBlocksLocked	CChunkAllocatorMT<CRefShopGoods>::~CChunkAllocatorMT<CRefShopGoods>
-SR_ShardManager	0x5a8d90	CQue_CRefShopGoods::ctor	CQue<CRefShopGoods>::CQue<CRefShopGoods>
+SR_ShardManager	0x5a8d90	CQue_CRefShopGoods::ctor	CQue<CRefShopGoods *>::CQue<CRefShopGoods *>
 SR_ShardManager	0x5a8df0	CChunkAllocatorMT_CRefShopTab::FreeAllBlocksLocked	CChunkAllocatorMT<CRefShopTab>::~CChunkAllocatorMT<CRefShopTab>
-SR_ShardManager	0x5a8f30	CQue_CRefShopTab::ctor	CQue<CRefShopTab>::CQue<CRefShopTab>
+SR_ShardManager	0x5a8f30	CQue_CRefShopTab::ctor	CQue<CRefShopTab *>::CQue<CRefShopTab *>
 SR_ShardManager	0x5a8f90	CChunkAllocatorMT_CRefShop::FreeAllBlocksLocked	CChunkAllocatorMT<CRefShop>::~CChunkAllocatorMT<CRefShop>
 SR_ShardManager	0x5a9130	CChunkAllocatorMT_CRefDropGold::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDropGold>::~CChunkAllocatorMT<CRefDropGold>
-SR_ShardManager	0x5a9270	CQue_CRefDropGold::ctor	CQue<CRefDropGold>::CQue<CRefDropGold>
+SR_ShardManager	0x5a9270	CQue_CRefDropGold::ctor	CQue<CRefDropGold *>::CQue<CRefDropGold *>
 SR_ShardManager	0x5a92d0	CChunkAllocatorMT_CRefDropOptLevelSel::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDropOptLevelSel>::~CChunkAllocatorMT<CRefDropOptLevelSel>
-SR_ShardManager	0x5a9410	CQue_CRefDropOptLevelSel::ctor	CQue<CRefDropOptLevelSel>::CQue<CRefDropOptLevelSel>
+SR_ShardManager	0x5a9410	CQue_CRefDropOptLevelSel::ctor	CQue<CRefDropOptLevelSel *>::CQue<CRefDropOptLevelSel *>
 SR_ShardManager	0x5a9470	CChunkAllocatorMT_CRefDropClassSel_Equip::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDropClassSel_Equip>::~CChunkAllocatorMT<CRefDropClassSel_Equip>
-SR_ShardManager	0x5a95b0	CQue_CRefDropClassSel_Equip::ctor	CQue<CRefDropClassSel_Equip>::CQue<CRefDropClassSel_Equip>
+SR_ShardManager	0x5a95b0	CQue_CRefDropClassSel_Equip::ctor	CQue<CRefDropClassSel_Equip *>::CQue<CRefDropClassSel_Equip *>
 SR_ShardManager	0x5a9610	CChunkAllocatorMT_CRefDropClassSel_RareEquip::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDropClassSel_RareEquip>::~CChunkAllocatorMT<CRefDropClassSel_RareEquip>
-SR_ShardManager	0x5a9750	CQue_CRefDropClassSel_RareEquip::ctor	CQue<CRefDropClassSel_RareEquip>::CQue<CRefDropClassSel_RareEquip>
+SR_ShardManager	0x5a9750	CQue_CRefDropClassSel_RareEquip::ctor	CQue<CRefDropClassSel_RareEquip *>::CQue<CRefDropClassSel_RareEquip *>
 SR_ShardManager	0x5a97b0	CChunkAllocatorMT_CRefDropClassSel_Recover::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDropClassSel_Recover>::~CChunkAllocatorMT<CRefDropClassSel_Recover>
-SR_ShardManager	0x5a98f0	CQue_CRefDropClassSel_Recover::ctor	CQue<CRefDropClassSel_Recover>::CQue<CRefDropClassSel_Recover>
+SR_ShardManager	0x5a98f0	CQue_CRefDropClassSel_Recover::ctor	CQue<CRefDropClassSel_Recover *>::CQue<CRefDropClassSel_Recover *>
 SR_ShardManager	0x5a9950	CChunkAllocatorMT_CRefDropClassSel_Cure::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDropClassSel_Cure>::~CChunkAllocatorMT<CRefDropClassSel_Cure>
 SR_ShardManager	0x5a9af0	CChunkAllocatorMT_CRefDropClassSel_Ammo::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDropClassSel_Ammo>::~CChunkAllocatorMT<CRefDropClassSel_Ammo>
-SR_ShardManager	0x5a9c30	CQue_CRefDropClassSel_Ammo::ctor	CQue<CRefDropClassSel_Ammo>::CQue<CRefDropClassSel_Ammo>
+SR_ShardManager	0x5a9c30	CQue_CRefDropClassSel_Ammo::ctor	CQue<CRefDropClassSel_Ammo *>::CQue<CRefDropClassSel_Ammo *>
 SR_ShardManager	0x5a9c90	CChunkAllocatorMT_CRefDropClassSel_Scroll::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDropClassSel_Scroll>::~CChunkAllocatorMT<CRefDropClassSel_Scroll>
-SR_ShardManager	0x5a9dd0	CQue_CRefDropClassSel_Scroll::ctor	CQue<CRefDropClassSel_Scroll>::CQue<CRefDropClassSel_Scroll>
+SR_ShardManager	0x5a9dd0	CQue_CRefDropClassSel_Scroll::ctor	CQue<CRefDropClassSel_Scroll *>::CQue<CRefDropClassSel_Scroll *>
 SR_ShardManager	0x5a9e30	CChunkAllocatorMT_CRefDropClassSel_Reinforce::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDropClassSel_Reinforce>::~CChunkAllocatorMT<CRefDropClassSel_Reinforce>
 SR_ShardManager	0x5a9fd0	CChunkAllocatorMT_CRefDropClassSel_AlchemyTablet::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDropClassSel_AlchemyTablet>::~CChunkAllocatorMT<CRefDropClassSel_AlchemyTablet>
 SR_ShardManager	0x5aa170	CChunkAllocatorMT_CRefDropClassSel_AlchemyMagicStone::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDropClassSel_AlchemyMagicStone>::~CChunkAllocatorMT<CRefDropClassSel_AlchemyMagicStone>
-SR_ShardManager	0x5aa2b0	CQue_CRefDropClassSel_AlchemyMagicStone::ctor	CQue<CRefDropClassSel_AlchemyMagicStone>::CQue<CRefDropClassSel_AlchemyMagicStone>
+SR_ShardManager	0x5aa2b0	CQue_CRefDropClassSel_AlchemyMagicStone::ctor	CQue<CRefDropClassSel_AlchemyMagicStone *>::CQue<CRefDropClassSel_AlchemyMagicStone *>
 SR_ShardManager	0x5aa310	CChunkAllocatorMT_CRefDropClassSel_AlchemyATTRStone::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDropClassSel_AlchemyATTRStone>::~CChunkAllocatorMT<CRefDropClassSel_AlchemyATTRStone>
-SR_ShardManager	0x5aa450	CQue_CRefDropClassSel_AlchemyATTRStone::ctor	CQue<CRefDropClassSel_AlchemyATTRStone>::CQue<CRefDropClassSel_AlchemyATTRStone>
+SR_ShardManager	0x5aa450	CQue_CRefDropClassSel_AlchemyATTRStone::ctor	CQue<CRefDropClassSel_AlchemyATTRStone *>::CQue<CRefDropClassSel_AlchemyATTRStone *>
 SR_ShardManager	0x5aa4b0	CChunkAllocatorMT_CRefDropItemAssign::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDropItemAssign>::~CChunkAllocatorMT<CRefDropItemAssign>
 SR_ShardManager	0x5aa650	CChunkAllocatorMT_CRefCharGenData::FreeAllBlocksLocked	CChunkAllocatorMT<CRefCharGenData>::~CChunkAllocatorMT<CRefCharGenData>
-SR_ShardManager	0x5aa790	CQue_CRefCharGenData::ctor	CQue<CRefCharGenData>::CQue<CRefCharGenData>
+SR_ShardManager	0x5aa790	CQue_CRefCharGenData::ctor	CQue<CRefCharGenData *>::CQue<CRefCharGenData *>
 SR_ShardManager	0x5aa7f0	CChunkAllocatorMT_CRefHive::FreeAllBlocksLocked	CChunkAllocatorMT<CRefHive>::~CChunkAllocatorMT<CRefHive>
-SR_ShardManager	0x5aa930	CQue_CRefHive::ctor	CQue<CRefHive>::CQue<CRefHive>
+SR_ShardManager	0x5aa930	CQue_CRefHive::ctor	CQue<CRefHive *>::CQue<CRefHive *>
 SR_ShardManager	0x5aa990	CChunkAllocatorMT_CRefTactics::FreeAllBlocksLocked	CChunkAllocatorMT<CRefTactics>::~CChunkAllocatorMT<CRefTactics>
-SR_ShardManager	0x5aaad0	CQue_CRefTactics::ctor	CQue<CRefTactics>::CQue<CRefTactics>
+SR_ShardManager	0x5aaad0	CQue_CRefTactics::ctor	CQue<CRefTactics *>::CQue<CRefTactics *>
 SR_ShardManager	0x5aab30	CChunkAllocatorMT_CRefNest::FreeAllBlocksLocked	CChunkAllocatorMT<CRefNest>::~CChunkAllocatorMT<CRefNest>
-SR_ShardManager	0x5aac70	CQue_CRefNest::ctor	CQue<CRefNest>::CQue<CRefNest>
+SR_ShardManager	0x5aac70	CQue_CRefNest::ctor	CQue<CRefNest *>::CQue<CRefNest *>
 SR_ShardManager	0x5aacd0	CChunkAllocatorMT_CRefAISkill::FreeAllBlocksLocked	CChunkAllocatorMT<CRefAISkill>::~CChunkAllocatorMT<CRefAISkill>
-SR_ShardManager	0x5aae10	CQue_CRefAISkill::ctor	CQue<CRefAISkill>::CQue<CRefAISkill>
+SR_ShardManager	0x5aae10	CQue_CRefAISkill::ctor	CQue<CRefAISkill *>::CQue<CRefAISkill *>
 SR_ShardManager	0x5aae70	CChunkAllocatorMT_CRefQuest::FreeAllBlocksLocked	CChunkAllocatorMT<CRefQuest>::~CChunkAllocatorMT<CRefQuest>
-SR_ShardManager	0x5aafb0	CQue_CRefQuest::ctor	CQue<CRefQuest>::CQue<CRefQuest>
+SR_ShardManager	0x5aafb0	CQue_CRefQuest::ctor	CQue<CRefQuest *>::CQue<CRefQuest *>
 SR_ShardManager	0x5ab010	CChunkAllocatorMT_CRefGameWorld::FreeAllBlocksLocked	CChunkAllocatorMT<CRefGameWorld>::~CChunkAllocatorMT<CRefGameWorld>
-SR_ShardManager	0x5ab150	CQue_CRefGameWorld::ctor	CQue<CRefGameWorld>::CQue<CRefGameWorld>
+SR_ShardManager	0x5ab150	CQue_CRefGameWorld::ctor	CQue<CRefGameWorld *>::CQue<CRefGameWorld *>
 SR_ShardManager	0x5ab1b0	CChunkAllocatorMT_CRefInstanceWorldRegion::FreeAllBlocksLocked	CChunkAllocatorMT<CRefInstanceWorldRegion>::~CChunkAllocatorMT<CRefInstanceWorldRegion>
-SR_ShardManager	0x5ab2f0	CQue_CRefInstanceWorldRegion::ctor	CQue<CRefInstanceWorldRegion>::CQue<CRefInstanceWorldRegion>
+SR_ShardManager	0x5ab2f0	CQue_CRefInstanceWorldRegion::ctor	CQue<CRefInstanceWorldRegion *>::CQue<CRefInstanceWorldRegion *>
 SR_ShardManager	0x5ab350	CChunkAllocatorMT_CRefInstanceWorldStartPos::FreeAllBlocksLocked	CChunkAllocatorMT<CRefInstanceWorldStartPos>::~CChunkAllocatorMT<CRefInstanceWorldStartPos>
-SR_ShardManager	0x5ab490	CQue_CRefInstanceWorldStartPos::ctor	CQue<CRefInstanceWorldStartPos>::CQue<CRefInstanceWorldStartPos>
+SR_ShardManager	0x5ab490	CQue_CRefInstanceWorldStartPos::ctor	CQue<CRefInstanceWorldStartPos *>::CQue<CRefInstanceWorldStartPos *>
 SR_ShardManager	0x5ab4f0	CChunkAllocatorMT_CRefRankingTraderActivity::FreeAllBlocksLocked	CChunkAllocatorMT<CRefRankingTraderActivity>::~CChunkAllocatorMT<CRefRankingTraderActivity>
-SR_ShardManager	0x5ab630	CQue_CRefRankingTraderActivity::ctor	CQue<CRefRankingTraderActivity>::CQue<CRefRankingTraderActivity>
+SR_ShardManager	0x5ab630	CQue_CRefRankingTraderActivity::ctor	CQue<CRefRankingTraderActivity *>::CQue<CRefRankingTraderActivity *>
 SR_ShardManager	0x5ab690	CChunkAllocatorMT_CRefRankingRobberActivity::FreeAllBlocksLocked	CChunkAllocatorMT<CRefRankingRobberActivity>::~CChunkAllocatorMT<CRefRankingRobberActivity>
-SR_ShardManager	0x5ab7d0	CQue_CRefRankingRobberActivity::ctor	CQue<CRefRankingRobberActivity>::CQue<CRefRankingRobberActivity>
+SR_ShardManager	0x5ab7d0	CQue_CRefRankingRobberActivity::ctor	CQue<CRefRankingRobberActivity *>::CQue<CRefRankingRobberActivity *>
 SR_ShardManager	0x5ab830	CChunkAllocatorMT_CRefRankingHunterActivity::FreeAllBlocksLocked	CChunkAllocatorMT<CRefRankingHunterActivity>::~CChunkAllocatorMT<CRefRankingHunterActivity>
-SR_ShardManager	0x5ab970	CQue_CRefRankingHunterActivity::ctor	CQue<CRefRankingHunterActivity>::CQue<CRefRankingHunterActivity>
+SR_ShardManager	0x5ab970	CQue_CRefRankingHunterActivity::ctor	CQue<CRefRankingHunterActivity *>::CQue<CRefRankingHunterActivity *>
 SR_ShardManager	0x5ab9d0	CChunkAllocatorMT_CRefRankingTraderContribution::FreeAllBlocksLocked	CChunkAllocatorMT<CRefRankingTraderContribution>::~CChunkAllocatorMT<CRefRankingTraderContribution>
-SR_ShardManager	0x5abb10	CQue_CRefRankingTraderContribution::ctor	CQue<CRefRankingTraderContribution>::CQue<CRefRankingTraderContribution>
+SR_ShardManager	0x5abb10	CQue_CRefRankingTraderContribution::ctor	CQue<CRefRankingTraderContribution *>::CQue<CRefRankingTraderContribution *>
 SR_ShardManager	0x5abb70	CChunkAllocatorMT_CRefRankingRobberContribution::FreeAllBlocksLocked	CChunkAllocatorMT<CRefRankingRobberContribution>::~CChunkAllocatorMT<CRefRankingRobberContribution>
-SR_ShardManager	0x5abcb0	CQue_CRefRankingRobberContribution::ctor	CQue<CRefRankingRobberContribution>::CQue<CRefRankingRobberContribution>
+SR_ShardManager	0x5abcb0	CQue_CRefRankingRobberContribution::ctor	CQue<CRefRankingRobberContribution *>::CQue<CRefRankingRobberContribution *>
 SR_ShardManager	0x5abd10	CChunkAllocatorMT_CRefRankingHunterContribution::FreeAllBlocksLocked	CChunkAllocatorMT<CRefRankingHunterContribution>::~CChunkAllocatorMT<CRefRankingHunterContribution>
 SR_ShardManager	0x5abeb0	CChunkAllocatorMT_CRefGachaCode::FreeAllBlocksLocked	CChunkAllocatorMT<CRefGachaCode>::~CChunkAllocatorMT<CRefGachaCode>
-SR_ShardManager	0x5abff0	CQue_CRefGachaCode::ctor	CQue<CRefGachaCode>::CQue<CRefGachaCode>
+SR_ShardManager	0x5abff0	CQue_CRefGachaCode::ctor	CQue<CRefGachaCode *>::CQue<CRefGachaCode *>
 SR_ShardManager	0x5ac050	CChunkAllocatorMT_CRefGachaItemSet::FreeAllBlocksLocked	CChunkAllocatorMT<CRefGachaItemSet>::~CChunkAllocatorMT<CRefGachaItemSet>
-SR_ShardManager	0x5ac190	CQue_CRefGachaItemSet::ctor	CQue<CRefGachaItemSet>::CQue<CRefGachaItemSet>
+SR_ShardManager	0x5ac190	CQue_CRefGachaItemSet::ctor	CQue<CRefGachaItemSet *>::CQue<CRefGachaItemSet *>
 SR_ShardManager	0x5ac1f0	CChunkAllocatorMT_CRefGachaNpcMap::FreeAllBlocksLocked	CChunkAllocatorMT<CRefGachaNpcMap>::~CChunkAllocatorMT<CRefGachaNpcMap>
 SR_ShardManager	0x5ac390	CChunkAllocatorMT_CRefSiegeFortress::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSiegeFortress>::~CChunkAllocatorMT<CRefSiegeFortress>
-SR_ShardManager	0x5ac4d0	CQue_CRefSiegeFortress::ctor	CQue<CRefSiegeFortress>::CQue<CRefSiegeFortress>
+SR_ShardManager	0x5ac4d0	CQue_CRefSiegeFortress::ctor	CQue<CRefSiegeFortress *>::CQue<CRefSiegeFortress *>
 SR_ShardManager	0x5ac530	CChunkAllocatorMT_CRefSiegeFortressGuard::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSiegeFortressGuard>::~CChunkAllocatorMT<CRefSiegeFortressGuard>
-SR_ShardManager	0x5ac670	CQue_CRefSiegeFortressGuard::ctor	CQue<CRefSiegeFortressGuard>::CQue<CRefSiegeFortressGuard>
+SR_ShardManager	0x5ac670	CQue_CRefSiegeFortressGuard::ctor	CQue<CRefSiegeFortressGuard *>::CQue<CRefSiegeFortressGuard *>
 SR_ShardManager	0x5ac6d0	CChunkAllocatorMT_CRefSiegeFortressItemForge::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSiegeFortressItemForge>::~CChunkAllocatorMT<CRefSiegeFortressItemForge>
 SR_ShardManager	0x5ac870	CChunkAllocatorMT_CRefSiegeFortressBattleRank::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSiegeFortressBattleRank>::~CChunkAllocatorMT<CRefSiegeFortressBattleRank>
-SR_ShardManager	0x5ac9b0	CQue_CRefSiegeFortressBattleRank::ctor	CQue<CRefSiegeFortressBattleRank>::CQue<CRefSiegeFortressBattleRank>
+SR_ShardManager	0x5ac9b0	CQue_CRefSiegeFortressBattleRank::ctor	CQue<CRefSiegeFortressBattleRank *>::CQue<CRefSiegeFortressBattleRank *>
 SR_ShardManager	0x5aca10	CChunkAllocatorMT_CRefSiegeStructUpgrade::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSiegeStructUpgrade>::~CChunkAllocatorMT<CRefSiegeStructUpgrade>
 SR_ShardManager	0x5acbb0	CChunkAllocatorMT_CRefSiegeLvlSummonMonster::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSiegeLvlSummonMonster>::~CChunkAllocatorMT<CRefSiegeLvlSummonMonster>
 SR_ShardManager	0x5acd50	CChunkAllocatorMT_CRefSiegeFortressRewards::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSiegeFortressRewards>::~CChunkAllocatorMT<CRefSiegeFortressRewards>
-SR_ShardManager	0x5ace90	CQue_CRefSiegeFortressRewards::ctor	CQue<CRefSiegeFortressRewards>::CQue<CRefSiegeFortressRewards>
+SR_ShardManager	0x5ace90	CQue_CRefSiegeFortressRewards::ctor	CQue<CRefSiegeFortressRewards *>::CQue<CRefSiegeFortressRewards *>
 SR_ShardManager	0x5acef0	CChunkAllocatorMT_CRefSiegeBlessBuff::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSiegeBlessBuff>::~CChunkAllocatorMT<CRefSiegeBlessBuff>
 SR_ShardManager	0x5ad090	CChunkAllocatorMT_CRefSiegeDungeon::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSiegeDungeon>::~CChunkAllocatorMT<CRefSiegeDungeon>
-SR_ShardManager	0x5ad1d0	CQue_CRefSiegeDungeon::ctor	CQue<CRefSiegeDungeon>::CQue<CRefSiegeDungeon>
+SR_ShardManager	0x5ad1d0	CQue_CRefSiegeDungeon::ctor	CQue<CRefSiegeDungeon *>::CQue<CRefSiegeDungeon *>
 SR_ShardManager	0x5ad230	CChunkAllocatorMT_CRefSiegeQuest::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSiegeQuest>::~CChunkAllocatorMT<CRefSiegeQuest>
-SR_ShardManager	0x5ad370	CQue_CRefSiegeQuest::ctor	CQue<CRefSiegeQuest>::CQue<CRefSiegeQuest>
+SR_ShardManager	0x5ad370	CQue_CRefSiegeQuest::ctor	CQue<CRefSiegeQuest *>::CQue<CRefSiegeQuest *>
 SR_ShardManager	0x5ad3d0	CChunkAllocatorMT_CRefSiegeQuestReward::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSiegeQuestReward>::~CChunkAllocatorMT<CRefSiegeQuestReward>
 SR_ShardManager	0x5ad570	CChunkAllocatorMT_CRefHWANLevel::FreeAllBlocksLocked	CChunkAllocatorMT<CRefHWANLevel>::~CChunkAllocatorMT<CRefHWANLevel>
 SR_ShardManager	0x5ad710	CChunkAllocatorMT_CRefEvent::FreeAllBlocksLocked	CChunkAllocatorMT<CRefEvent>::~CChunkAllocatorMT<CRefEvent>
-SR_ShardManager	0x5ad850	CQue_CRefEvent::ctor	CQue<CRefEvent>::CQue<CRefEvent>
+SR_ShardManager	0x5ad850	CQue_CRefEvent::ctor	CQue<CRefEvent *>::CQue<CRefEvent *>
 SR_ShardManager	0x5ad8b0	CChunkAllocatorMT_CRefMonster_AssignedItemDrop::FreeAllBlocksLocked	CChunkAllocatorMT<CRefMonster_AssignedItemDrop>::~CChunkAllocatorMT<CRefMonster_AssignedItemDrop>
-SR_ShardManager	0x5ad9f0	CQue_CRefMonster_AssignedItemDrop::ctor	CQue<CRefMonster_AssignedItemDrop>::CQue<CRefMonster_AssignedItemDrop>
+SR_ShardManager	0x5ad9f0	CQue_CRefMonster_AssignedItemDrop::ctor	CQue<CRefMonster_AssignedItemDrop *>::CQue<CRefMonster_AssignedItemDrop *>
 SR_ShardManager	0x5ada50	CChunkAllocatorMT_CRefCustomizingReservedItemDropForMonster::FreeAllBlocksLocked	CChunkAllocatorMT<CRefCustomizingReservedItemDropForMonster>::~CChunkAllocatorMT<CRefCustomizingReservedItemDropForMonster>
-SR_ShardManager	0x5adb90	CQue_CRefCustomizingReservedItemDropForMonster::ctor	CQue<CRefCustomizingReservedItemDropForMonster>::CQue<CRefCustomizingReservedItemDropForMonster>
+SR_ShardManager	0x5adb90	CQue_CRefCustomizingReservedItemDropForMonster::ctor	CQue<CRefCustomizingReservedItemDropForMonster *>::CQue<CRefCustomizingReservedItemDropForMonster *>
 SR_ShardManager	0x5adbf0	CChunkAllocatorMT_CRefMagicOptGroup::FreeAllBlocksLocked	CChunkAllocatorMT<CRefMagicOptGroup>::~CChunkAllocatorMT<CRefMagicOptGroup>
-SR_ShardManager	0x5add30	CQue_CRefMagicOptGroup::ctor	CQue<CRefMagicOptGroup>::CQue<CRefMagicOptGroup>
+SR_ShardManager	0x5add30	CQue_CRefMagicOptGroup::ctor	CQue<CRefMagicOptGroup *>::CQue<CRefMagicOptGroup *>
 SR_ShardManager	0x5add90	CChunkAllocatorMT_CRefDropItemGroup::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDropItemGroup>::~CChunkAllocatorMT<CRefDropItemGroup>
-SR_ShardManager	0x5aded0	CQue_CRefDropItemGroup::ctor	CQue<CRefDropItemGroup>::CQue<CRefDropItemGroup>
+SR_ShardManager	0x5aded0	CQue_CRefDropItemGroup::ctor	CQue<CRefDropItemGroup *>::CQue<CRefDropItemGroup *>
 SR_ShardManager	0x5adf30	CChunkAllocatorMT_CRefMonster_AssignedItemRndDrop::FreeAllBlocksLocked	CChunkAllocatorMT<CRefMonster_AssignedItemRndDrop>::~CChunkAllocatorMT<CRefMonster_AssignedItemRndDrop>
 SR_ShardManager	0x5ae0d0	CChunkAllocatorMT_CRefDefaultQuest::FreeAllBlocksLocked	CChunkAllocatorMT<CRefDefaultQuest>::~CChunkAllocatorMT<CRefDefaultQuest>
-SR_ShardManager	0x5ae210	CQue_CRefDefaultQuest::ctor	CQue<CRefDefaultQuest>::CQue<CRefDefaultQuest>
+SR_ShardManager	0x5ae210	CQue_CRefDefaultQuest::ctor	CQue<CRefDefaultQuest *>::CQue<CRefDefaultQuest *>
 SR_ShardManager	0x5ae290	CChunkAllocatorMT_CRefSkillByItemOptLevel::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSkillByItemOptLevel>::~CChunkAllocatorMT<CRefSkillByItemOptLevel>
-SR_ShardManager	0x5ae3d0	CQue_CRefSkillByItemOptLevel::ctor	CQue<CRefSkillByItemOptLevel>::CQue<CRefSkillByItemOptLevel>
+SR_ShardManager	0x5ae3d0	CQue_CRefSkillByItemOptLevel::ctor	CQue<CRefSkillByItemOptLevel *>::CQue<CRefSkillByItemOptLevel *>
 SR_ShardManager	0x5ae430	CChunkAllocatorMT_CRefMagicOptByItemOptLevel::FreeAllBlocksLocked	CChunkAllocatorMT<CRefMagicOptByItemOptLevel>::~CChunkAllocatorMT<CRefMagicOptByItemOptLevel>
 SR_ShardManager	0x5ae5d0	CChunkAllocatorMT_CRefAbilityByItemOptLevel::FreeAllBlocksLocked	CChunkAllocatorMT<CRefAbilityByItemOptLevel>::~CChunkAllocatorMT<CRefAbilityByItemOptLevel>
-SR_ShardManager	0x5ae710	CQue_CRefAbilityByItemOptLevel::ctor	CQue<CRefAbilityByItemOptLevel>::CQue<CRefAbilityByItemOptLevel>
+SR_ShardManager	0x5ae710	CQue_CRefAbilityByItemOptLevel::ctor	CQue<CRefAbilityByItemOptLevel *>::CQue<CRefAbilityByItemOptLevel *>
 SR_ShardManager	0x5ae770	CChunkAllocatorMT_CRefOptionalTeleport::FreeAllBlocksLocked	CChunkAllocatorMT<CRefOptionalTeleport>::~CChunkAllocatorMT<CRefOptionalTeleport>
-SR_ShardManager	0x5ae8b0	CQue_CRefOptionalTeleport::ctor	CQue<CRefOptionalTeleport>::CQue<CRefOptionalTeleport>
+SR_ShardManager	0x5ae8b0	CQue_CRefOptionalTeleport::ctor	CQue<CRefOptionalTeleport *>::CQue<CRefOptionalTeleport *>
 SR_ShardManager	0x5ae910	CChunkAllocatorMT_CRefShardContentConfig::FreeAllBlocksLocked	CChunkAllocatorMT<CRefShardContentConfig>::~CChunkAllocatorMT<CRefShardContentConfig>
-SR_ShardManager	0x5aea50	CQue_CRefShardContentConfig::ctor	CQue<CRefShardContentConfig>::CQue<CRefShardContentConfig>
+SR_ShardManager	0x5aea50	CQue_CRefShardContentConfig::ctor	CQue<CRefShardContentConfig *>::CQue<CRefShardContentConfig *>
 SR_ShardManager	0x5aeab0	CChunkAllocatorMT_CRefSetItemGroup::FreeAllBlocksLocked	CChunkAllocatorMT<CRefSetItemGroup>::~CChunkAllocatorMT<CRefSetItemGroup>
-SR_ShardManager	0x5aebf0	CQue_CRefSetItemGroup::ctor	CQue<CRefSetItemGroup>::CQue<CRefSetItemGroup>
+SR_ShardManager	0x5aebf0	CQue_CRefSetItemGroup::ctor	CQue<CRefSetItemGroup *>::CQue<CRefSetItemGroup *>
 SR_ShardManager	0x5aec50	CChunkAllocatorMT_CRefShopItemStockPeriod::FreeAllBlocksLocked	CChunkAllocatorMT<CRefShopItemStockPeriod>::~CChunkAllocatorMT<CRefShopItemStockPeriod>
 SR_ShardManager	0x5aedf0	CChunkAllocatorMT_CRefGameWorldNPC::FreeAllBlocksLocked	CChunkAllocatorMT<CRefGameWorldNPC>::~CChunkAllocatorMT<CRefGameWorldNPC>
-SR_ShardManager	0x5aef30	CQue_CRefGameWorldNPC::ctor	CQue<CRefGameWorldNPC>::CQue<CRefGameWorldNPC>
+SR_ShardManager	0x5aef30	CQue_CRefGameWorldNPC::ctor	CQue<CRefGameWorldNPC *>::CQue<CRefGameWorldNPC *>
 SR_ShardManager	0x5aef90	CChunkAllocatorMT_CRefObjCharExtraSkill::FreeAllBlocksLocked	CChunkAllocatorMT<CRefObjCharExtraSkill>::~CChunkAllocatorMT<CRefObjCharExtraSkill>
 SR_ShardManager	0x5af130	CChunkAllocatorMT_CRefGameWorldConfig::FreeAllBlocksLocked	CChunkAllocatorMT<CRefGameWorldConfig>::~CChunkAllocatorMT<CRefGameWorldConfig>
-SR_ShardManager	0x5af270	CQue_CRefGameWorldConfig::ctor	CQue<CRefGameWorldConfig>::CQue<CRefGameWorldConfig>
+SR_ShardManager	0x5af270	CQue_CRefGameWorldConfig::ctor	CQue<CRefGameWorldConfig *>::CQue<CRefGameWorldConfig *>
 SR_ShardManager	0x5af2d0	CChunkAllocatorMT_CRefAlchemyMerit::FreeAllBlocksLocked	CChunkAllocatorMT<CRefAlchemyMerit>::~CChunkAllocatorMT<CRefAlchemyMerit>
-SR_ShardManager	0x5af410	CQue_CRefAlchemyMerit::ctor	CQue<CRefAlchemyMerit>::CQue<CRefAlchemyMerit>
+SR_ShardManager	0x5af410	CQue_CRefAlchemyMerit::ctor	CQue<CRefAlchemyMerit *>::CQue<CRefAlchemyMerit *>
 SR_ShardManager	0x5af470	CChunkAllocatorMT_CRefServerEvent::FreeAllBlocksLocked	CChunkAllocatorMT<CRefServerEvent>::~CChunkAllocatorMT<CRefServerEvent>
-SR_ShardManager	0x5af5b0	CQue_CRefServerEvent::ctor	CQue<CRefServerEvent>::CQue<CRefServerEvent>
+SR_ShardManager	0x5af5b0	CQue_CRefServerEvent::ctor	CQue<CRefServerEvent *>::CQue<CRefServerEvent *>
 SR_ShardManager	0x5af610	CChunkAllocatorMT_CRefServerEventReward::FreeAllBlocksLocked	CChunkAllocatorMT<CRefServerEventReward>::~CChunkAllocatorMT<CRefServerEventReward>
-SR_ShardManager	0x5af750	CQue_CRefServerEventReward::ctor	CQue<CRefServerEventReward>::CQue<CRefServerEventReward>
+SR_ShardManager	0x5af750	CQue_CRefServerEventReward::ctor	CQue<CRefServerEventReward *>::CQue<CRefServerEventReward *>
 SR_ShardManager	0x5af7b0	CChunkAllocatorMT_CRefServerEventReward_ExpUPForPlayers::FreeAllBlocksLocked	CChunkAllocatorMT<CRefServerEventReward_ExpUPForPlayers>::~CChunkAllocatorMT<CRefServerEventReward_ExpUPForPlayers>
-SR_ShardManager	0x5af8f0	CQue_CRefServerEventReward_ExpUPForPlayers::ctor	CQue<CRefServerEventReward_ExpUPForPlayers>::CQue<CRefServerEventReward_ExpUPForPlayers>
+SR_ShardManager	0x5af8f0	CQue_CRefServerEventReward_ExpUPForPlayers::ctor	CQue<CRefServerEventReward_ExpUPForPlayers *>::CQue<CRefServerEventReward_ExpUPForPlayers *>
 SR_ShardManager	0x5af950	CChunkAllocatorMT_CRefServerEventReward_SpawnMonster::FreeAllBlocksLocked	CChunkAllocatorMT<CRefServerEventReward_SpawnMonster>::~CChunkAllocatorMT<CRefServerEventReward_SpawnMonster>
-SR_ShardManager	0x5afa90	CQue_CRefServerEventReward_SpawnMonster::ctor	CQue<CRefServerEventReward_SpawnMonster>::CQue<CRefServerEventReward_SpawnMonster>
+SR_ShardManager	0x5afa90	CQue_CRefServerEventReward_SpawnMonster::ctor	CQue<CRefServerEventReward_SpawnMonster *>::CQue<CRefServerEventReward_SpawnMonster *>
 SR_ShardManager	0x5afaf0	CChunkAllocatorMT_CRefRentItem::FreeAllBlocksLocked	CChunkAllocatorMT<CRefRentItem>::~CChunkAllocatorMT<CRefRentItem>
 SR_ShardManager	0x5afc90	CChunkAllocatorMT_CRefQuestReward::FreeAllBlocksLocked	CChunkAllocatorMT<CRefQuestReward>::~CChunkAllocatorMT<CRefQuestReward>
-SR_ShardManager	0x5afdd0	CQue_CRefQuestReward::ctor	CQue<CRefQuestReward>::CQue<CRefQuestReward>
+SR_ShardManager	0x5afdd0	CQue_CRefQuestReward::ctor	CQue<CRefQuestReward *>::CQue<CRefQuestReward *>
 SR_ShardManager	0x5afe30	CChunkAllocatorMT_CRefQuestRewardItems::FreeAllBlocksLocked	CChunkAllocatorMT<CRefQuestRewardItems>::~CChunkAllocatorMT<CRefQuestRewardItems>
 SR_ShardManager	0x5affd0	CChunkAllocatorMT_CRefEventReward::FreeAllBlocksLocked	CChunkAllocatorMT<CRefEventReward>::~CChunkAllocatorMT<CRefEventReward>
-SR_ShardManager	0x5b0110	CQue_CRefEventReward::ctor	CQue<CRefEventReward>::CQue<CRefEventReward>
+SR_ShardManager	0x5b0110	CQue_CRefEventReward::ctor	CQue<CRefEventReward *>::CQue<CRefEventReward *>
 SR_ShardManager	0x5b0170	CChunkAllocatorMT_CRefEventRewardItems::FreeAllBlocksLocked	CChunkAllocatorMT<CRefEventRewardItems>::~CChunkAllocatorMT<CRefEventRewardItems>
-SR_ShardManager	0x5b02b0	CQue_CRefEventRewardItems::ctor	CQue<CRefEventRewardItems>::CQue<CRefEventRewardItems>
+SR_ShardManager	0x5b02b0	CQue_CRefEventRewardItems::ctor	CQue<CRefEventRewardItems *>::CQue<CRefEventRewardItems *>
 SR_ShardManager	0x5b0310	CChunkAllocatorMT_CRefCollectionBook_Theme::FreeAllBlocksLocked	CChunkAllocatorMT<CRefCollectionBook_Theme>::~CChunkAllocatorMT<CRefCollectionBook_Theme>
-SR_ShardManager	0x5b0450	CQue_CRefCollectionBook_Theme::ctor	CQue<CRefCollectionBook_Theme>::CQue<CRefCollectionBook_Theme>
+SR_ShardManager	0x5b0450	CQue_CRefCollectionBook_Theme::ctor	CQue<CRefCollectionBook_Theme *>::CQue<CRefCollectionBook_Theme *>
 SR_ShardManager	0x5b04b0	CChunkAllocatorMT_CRefCollectionBook_Item::FreeAllBlocksLocked	CChunkAllocatorMT<CRefCollectionBook_Item>::~CChunkAllocatorMT<CRefCollectionBook_Item>
-SR_ShardManager	0x5b05f0	CQue_CRefCollectionBook_Item::ctor	CQue<CRefCollectionBook_Item>::CQue<CRefCollectionBook_Item>
+SR_ShardManager	0x5b05f0	CQue_CRefCollectionBook_Item::ctor	CQue<CRefCollectionBook_Item *>::CQue<CRefCollectionBook_Item *>
 SR_ShardManager	0x5b0650	CChunkAllocatorMT_CRefUIString::FreeAllBlocksLocked	CChunkAllocatorMT<CRefUIString>::~CChunkAllocatorMT<CRefUIString>
-SR_ShardManager	0x5b0790	CQue_CRefUIString::ctor	CQue<CRefUIString>::CQue<CRefUIString>
+SR_ShardManager	0x5b0790	CQue_CRefUIString::ctor	CQue<CRefUIString *>::CQue<CRefUIString *>
 SR_ShardManager	0x5b07f0	CChunkAllocatorMT_CRefGameWorldBindTriggerCategory::FreeAllBlocksLocked	CChunkAllocatorMT<CRefGameWorldBindTriggerCategory>::~CChunkAllocatorMT<CRefGameWorldBindTriggerCategory>
 SR_ShardManager	0x5b0990	CChunkAllocatorMT_CRefTriggerCategory::FreeAllBlocksLocked	CChunkAllocatorMT<CRefTriggerCategory>::~CChunkAllocatorMT<CRefTriggerCategory>
-SR_ShardManager	0x5b0ad0	CQue_CRefTriggerCategory::ctor	CQue<CRefTriggerCategory>::CQue<CRefTriggerCategory>
+SR_ShardManager	0x5b0ad0	CQue_CRefTriggerCategory::ctor	CQue<CRefTriggerCategory *>::CQue<CRefTriggerCategory *>
 SR_ShardManager	0x5b0b30	CChunkAllocatorMT_CRefTriggerCategoryBindTrigger::FreeAllBlocksLocked	CChunkAllocatorMT<CRefTriggerCategoryBindTrigger>::~CChunkAllocatorMT<CRefTriggerCategoryBindTrigger>
-SR_ShardManager	0x5b0c70	CQue_CRefTriggerCategoryBindTrigger::ctor	CQue<CRefTriggerCategoryBindTrigger>::CQue<CRefTriggerCategoryBindTrigger>
+SR_ShardManager	0x5b0c70	CQue_CRefTriggerCategoryBindTrigger::ctor	CQue<CRefTriggerCategoryBindTrigger *>::CQue<CRefTriggerCategoryBindTrigger *>
 SR_ShardManager	0x5b0cd0	CChunkAllocatorMT_CRefTrigger::FreeAllBlocksLocked	CChunkAllocatorMT<CRefTrigger>::~CChunkAllocatorMT<CRefTrigger>
-SR_ShardManager	0x5b0e10	CQue_CRefTrigger::ctor	CQue<CRefTrigger>::CQue<CRefTrigger>
+SR_ShardManager	0x5b0e10	CQue_CRefTrigger::ctor	CQue<CRefTrigger *>::CQue<CRefTrigger *>
 SR_ShardManager	0x5b0e70	CChunkAllocatorMT_CRefTriggerVariable::FreeAllBlocksLocked	CChunkAllocatorMT<CRefTriggerVariable>::~CChunkAllocatorMT<CRefTriggerVariable>
-SR_ShardManager	0x5b0fb0	CQue_CRefTriggerVariable::ctor	CQue<CRefTriggerVariable>::CQue<CRefTriggerVariable>
+SR_ShardManager	0x5b0fb0	CQue_CRefTriggerVariable::ctor	CQue<CRefTriggerVariable *>::CQue<CRefTriggerVariable *>
 SR_ShardManager	0x5b1010	CChunkAllocatorMT_CRefTriggerBindEvent::FreeAllBlocksLocked	CChunkAllocatorMT<CRefTriggerBindEvent>::~CChunkAllocatorMT<CRefTriggerBindEvent>
-SR_ShardManager	0x5b1150	CQue_CRefTriggerBindEvent::ctor	CQue<CRefTriggerBindEvent>::CQue<CRefTriggerBindEvent>
+SR_ShardManager	0x5b1150	CQue_CRefTriggerBindEvent::ctor	CQue<CRefTriggerBindEvent *>::CQue<CRefTriggerBindEvent *>
 SR_ShardManager	0x5b11b0	CChunkAllocatorMT_CRefTriggerBindCondition::FreeAllBlocksLocked	CChunkAllocatorMT<CRefTriggerBindCondition>::~CChunkAllocatorMT<CRefTriggerBindCondition>
 SR_ShardManager	0x5b1350	CChunkAllocatorMT_CRefTriggerBindAction::FreeAllBlocksLocked	CChunkAllocatorMT<CRefTriggerBindAction>::~CChunkAllocatorMT<CRefTriggerBindAction>
 SR_ShardManager	0x5b14f0	CChunkAllocatorMT_CRefTriggerCommon::FreeAllBlocksLocked	CChunkAllocatorMT<CRefTriggerCommon>::~CChunkAllocatorMT<CRefTriggerCommon>
@@ -18513,7 +18513,7 @@ SR_ShardManager	0x5b7d60	CChunkAllocatorMT_CInstanceLogItem::FreeAllBlocksLocked
 SR_ShardManager	0x5b7f00	CChunkAllocatorMT_CInstanceLogSiegeFortress::FreeAllBlocksLocked	CChunkAllocatorMT<CInstanceLogSiegeFortress>::~CChunkAllocatorMT<CInstanceLogSiegeFortress>
 SR_ShardManager	0x5b80a0	CChunkAllocatorMT_CInstanceLogServerEvent::FreeAllBlocksLocked	CChunkAllocatorMT<CInstanceLogServerEvent>::~CChunkAllocatorMT<CInstanceLogServerEvent>
 SR_ShardManager	0x5b8240	CChunkAllocatorMT_CInstanceLogSchedule::FreeAllBlocksLocked	CChunkAllocatorMT<CInstanceLogSchedule>::~CChunkAllocatorMT<CInstanceLogSchedule>
-SR_ShardManager	0x5bc6e0	CQue_CRefRewardPolicyToBuyScrapItem::PopFront	CQue<CRefRewardPolicyToBuyScrapItem>::Pop
+SR_ShardManager	0x5bc6e0	CQue_CRefRewardPolicyToBuyScrapItem::PopFront	CQue<CRefRewardPolicyToBuyScrapItem *>::Pop
 SR_ShardManager	0x5bda10	CChunkAllocatorST_CRefShopTabGroup::AllocItemBlock	CChunkAllocatorST<CRefShopTabGroup>::AllocItemBlock
 SR_ShardManager	0x5d00c0	CChunkAllocatorST_CInstanceGPHistory::AllocItemBlock	CChunkAllocatorST<CInstanceGPHistory>::AllocItemBlock
 SR_ShardManager	0x422f10	trs_guild_job_Pool_PushFree	CChunkAllocatorST<trs_guild_job>::Free
@@ -18521,23 +18521,23 @@ SR_ShardManager	0x423190	trs_party_job_Pool_PushFree	CChunkAllocatorST<trs_party
 SR_ShardManager	0x423d70	trs_messenger_job_Pool_AllocNew	CChunkAllocatorST<trs_messenger_job>::AllocItemBlock
 SR_ShardManager	0x423ef0	trs_guild_job_Pool_AllocNew	CChunkAllocatorST<trs_guild_job>::AllocItemBlock
 SR_ShardManager	0x45f8e0	CChunkAllocatorST_TrainingCampMemberBuffData::FreeBlocks	CChunkAllocatorST<TrainingCampMemberBuffData>::FreeAllBlocks
-SR_ShardManager	0x46dff0	CQue_AQ_CharDataSelector::ctor	CQue<AQ_CharDataSelector>::CQue<AQ_CharDataSelector>
-SR_ShardManager	0x4768f0	CQue_AQ_ScheduleChangeStandardShard::ctor	CQue<AQ_ScheduleChangeStandardShard>::CQue<AQ_ScheduleChangeStandardShard>
-SR_ShardManager	0x481ab0	CQue_AQ_Statistics::ctor	CQue<AQ_Statistics>::CQue<AQ_Statistics>
-SR_ShardManager	0x482fe0	CQue_AQ_TrijobRanking::ctor	CQue<AQ_TrijobRanking>::CQue<AQ_TrijobRanking>
+SR_ShardManager	0x46dff0	CQue_AQ_CharDataSelector::ctor	CQue<AQ_CharDataSelector *>::CQue<AQ_CharDataSelector *>
+SR_ShardManager	0x4768f0	CQue_AQ_ScheduleChangeStandardShard::ctor	CQue<AQ_ScheduleChangeStandardShard *>::CQue<AQ_ScheduleChangeStandardShard *>
+SR_ShardManager	0x481ab0	CQue_AQ_Statistics::ctor	CQue<AQ_Statistics *>::CQue<AQ_Statistics *>
+SR_ShardManager	0x482fe0	CQue_AQ_TrijobRanking::ctor	CQue<AQ_TrijobRanking *>::CQue<AQ_TrijobRanking *>
 SR_ShardManager	0x55dd60	CCustomAllocator_CInstanceEventDaemon_CChunkAllocatorMT_CInstanceEventDaemon::vf03	CCustomAllocator<CInstanceEventDaemon,CChunkAllocatorMT<CInstanceEventDaemon> >::vf03
-SR_ShardManager	0x5a7530	CQue_CRefMappingShopWithTab::ctor	CQue<CRefMappingShopWithTab>::CQue<CRefMappingShopWithTab>
-SR_ShardManager	0x5a8230	CQue_CRefConditionToSellPackageItem::ctor	CQue<CRefConditionToSellPackageItem>::CQue<CRefConditionToSellPackageItem>
-SR_ShardManager	0x5a90d0	CQue_CRefShop::ctor	CQue<CRefShop>::CQue<CRefShop>
-SR_ShardManager	0x5aa5f0	CQue_CRefDropItemAssign::ctor	CQue<CRefDropItemAssign>::CQue<CRefDropItemAssign>
-SR_ShardManager	0x5abe50	CQue_CRefRankingHunterContribution::ctor	CQue<CRefRankingHunterContribution>::CQue<CRefRankingHunterContribution>
-SR_ShardManager	0x5ac810	CQue_CRefSiegeFortressItemForge::ctor	CQue<CRefSiegeFortressItemForge>::CQue<CRefSiegeFortressItemForge>
-SR_ShardManager	0x5ad6b0	CQue_CRefHWANLevel::ctor	CQue<CRefHWANLevel>::CQue<CRefHWANLevel>
-SR_ShardManager	0x5ae070	CQue_CRefMonster_AssignedItemRndDrop::ctor	CQue<CRefMonster_AssignedItemRndDrop>::CQue<CRefMonster_AssignedItemRndDrop>
-SR_ShardManager	0x5ae570	CQue_CRefMagicOptByItemOptLevel::ctor	CQue<CRefMagicOptByItemOptLevel>::CQue<CRefMagicOptByItemOptLevel>
-SR_ShardManager	0x5afc30	CQue_CRefRentItem::ctor	CQue<CRefRentItem>::CQue<CRefRentItem>
-SR_ShardManager	0x5aff70	CQue_CRefQuestRewardItems::ctor	CQue<CRefQuestRewardItems>::CQue<CRefQuestRewardItems>
-SR_ShardManager	0x5b0930	CQue_CRefGameWorldBindTriggerCategory::ctor	CQue<CRefGameWorldBindTriggerCategory>::CQue<CRefGameWorldBindTriggerCategory>
+SR_ShardManager	0x5a7530	CQue_CRefMappingShopWithTab::ctor	CQue<CRefMappingShopWithTab *>::CQue<CRefMappingShopWithTab *>
+SR_ShardManager	0x5a8230	CQue_CRefConditionToSellPackageItem::ctor	CQue<CRefConditionToSellPackageItem *>::CQue<CRefConditionToSellPackageItem *>
+SR_ShardManager	0x5a90d0	CQue_CRefShop::ctor	CQue<CRefShop *>::CQue<CRefShop *>
+SR_ShardManager	0x5aa5f0	CQue_CRefDropItemAssign::ctor	CQue<CRefDropItemAssign *>::CQue<CRefDropItemAssign *>
+SR_ShardManager	0x5abe50	CQue_CRefRankingHunterContribution::ctor	CQue<CRefRankingHunterContribution *>::CQue<CRefRankingHunterContribution *>
+SR_ShardManager	0x5ac810	CQue_CRefSiegeFortressItemForge::ctor	CQue<CRefSiegeFortressItemForge *>::CQue<CRefSiegeFortressItemForge *>
+SR_ShardManager	0x5ad6b0	CQue_CRefHWANLevel::ctor	CQue<CRefHWANLevel *>::CQue<CRefHWANLevel *>
+SR_ShardManager	0x5ae070	CQue_CRefMonster_AssignedItemRndDrop::ctor	CQue<CRefMonster_AssignedItemRndDrop *>::CQue<CRefMonster_AssignedItemRndDrop *>
+SR_ShardManager	0x5ae570	CQue_CRefMagicOptByItemOptLevel::ctor	CQue<CRefMagicOptByItemOptLevel *>::CQue<CRefMagicOptByItemOptLevel *>
+SR_ShardManager	0x5afc30	CQue_CRefRentItem::ctor	CQue<CRefRentItem *>::CQue<CRefRentItem *>
+SR_ShardManager	0x5aff70	CQue_CRefQuestRewardItems::ctor	CQue<CRefQuestRewardItems *>::CQue<CRefQuestRewardItems *>
+SR_ShardManager	0x5b0930	CQue_CRefGameWorldBindTriggerCategory::ctor	CQue<CRefGameWorldBindTriggerCategory *>::CQue<CRefGameWorldBindTriggerCategory *>
 SR_GameServer	0x455f10	sub_455F10	AQ_QuestDataManager::Alloc
 SR_GameServer	0x62aef0	sub_62AEF0	`dynamic initializer for 'SiegeFortressBattleRecord::s_Pool''
 SR_GameServer	0x6b3070	sub_6B3070	`anonymous namespace'::`dynamic atexit destructor for 's_SpecialItemCodeListInit''
@@ -18758,7 +18758,7 @@ sro_client	0x4c0c20	sub_4C0C20	CProactorIOCP::~CProactorIOCP
 sro_client	0x4c1110	sub_4C1110	CProactorEvent::CProactorEvent
 sro_client	0x4c1420	sub_4C1420	CProactorEvent::ClearSlot
 sro_client	0x4c2290	sub_4C2290	CMaintainer::Initialize
-sro_client	0x4c2580	sub_4C2580	CScheduledCallbacker<CMaintainer>::Tick
+sro_client	0x4c2580	sub_4C2580	CScheduledCallbacker<CMaintainer,unsigned long>::Tick
 sro_client	0x4c3810	sub_4C3810	CSockDatagram::ParseRecvHeader
 sro_client	0x4c3e50	sub_4C3E50	CSockDatagram::DispatchRecvMsg
 sro_client	0x4c3e90	sub_4C3E90	CSockDatagram::PostRecvFrom
