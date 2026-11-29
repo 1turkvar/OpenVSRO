@@ -1322,7 +1322,7 @@ bool AI::CTactics::CollectNearestMonsters(const DWORD* pdwRange, std::vector<DWO
     if ((double)*pdwRange >= REGION_SIZE)
         BSAssertFail();
 
-    CLineUpper_MK lineUp;
+    CLineUpper<float, DWORD> lineUp;
     lineUp.Reset();
     float fRange = (float)(double)*pdwRange;
     pvecID->erase(pvecID->begin(), pvecID->end());

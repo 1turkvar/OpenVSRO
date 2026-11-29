@@ -16,7 +16,7 @@ class CGObjPC;
 // ServiceCondition.h: the condition objects SCNothing, SCUserLevelLimit and SCGuildLevelLimit
 // (vftables 0xB02A50 / 0xB02A5C / 0xB02A68, two __thiscall slots each, no destructor slot), the
 // manager that maps a condition code to its object (0xD15618, pointer 0xD6A9E8) and the checks
-// of the condition rows of the shop reference data. The base class has no RTTI name; SCBase
+// of the condition rows of the shop reference data. The base class has no RTTI name; SCGShopFiber
 // stands for it. The three classes are declared in ShopAppFactory.h.
 
 // The common head of the condition rows (RefScrapItemRule, RefShopLinkedRule and the rows
@@ -34,7 +34,7 @@ struct SC_CONDITION_HEAD
 
 C_ASSERT(FIELD_OFFSET(SC_CONDITION_HEAD, aParam) == 0x08);
 
-class SCBase
+struct SCGShopFiber
 {
 public:
     // Slot 0 (ret 4): the condition row's parameters are valid.
@@ -50,7 +50,7 @@ public:
 class CServiceConditionMgr
 {
 public:
-    typedef std::map<DWORD, SCBase*> ConditionMap;
+    typedef std::map<DWORD, SCGShopFiber*> ConditionMap;
 
     // sub_61BB60 (the dynamic initializer of 0xD15618): asserts that g_pServiceConditionMgr was
     // NULL and sets it (before the map is built, sub_61BEB0), then Register(0), Register('USLV')
@@ -60,7 +60,7 @@ public:
     // code (0 SCNothing, 'USLV' SCUserLevelLimit, 'GDLV' SCGuildLevelLimit; another code
     // asserts and returns NULL) joins the map (a code there already asserts; the insert keeps
     // the old entry; a failed new inserts NULL). Returns the object.
-    static SCBase* Register(DWORD dwCode);
+    static SCGShopFiber* Register(DWORD dwCode);
 
     // sub_61BE20 (manager in eax, row in edi; argument pushed): the object of the row's code
     // checks the row (slot 1). An unknown code or a row its object refuses (slot 0) asserts and

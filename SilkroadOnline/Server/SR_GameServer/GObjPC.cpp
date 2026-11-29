@@ -5701,7 +5701,7 @@ void CGObjPC::WriteStateToStream(CByteStream* pStream, int nMode)
         BYTE byValue = 0;
         if (m_pLifeState[0x13])
         {
-            CAsyncJob* pJob = m_AsyncJobMgr.FindJob(ASYNC_JOB_STATE13);
+            AsyncJob* pJob = m_AsyncJobMgr.FindJob(ASYNC_JOB_STATE13);
             if (pJob)
                 byValue = (BYTE)(int)*(float*)((BYTE*)pJob + 0x10);
         }

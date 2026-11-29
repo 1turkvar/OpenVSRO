@@ -8,27 +8,9 @@
 #include "BSLib/BSDebug.h"
 #include "BSLib/ChunkAllocator.h"
 #include "EngineCommon/EngineMath.h"             // Vector3
+#include "SR_GameServer/AsyncJob.h"
 
 class CGObjChar;
-
-// The asynchronous jobs of a character (CGObjChar): timed state changes that run in the game
-// world pass. The base has no name in the binary; its interface is the vftable of
-// AJStateChanger (0xadf210).
-class CAsyncJob
-{
-public:
-    virtual void Init(CGObjChar* pOwner) = 0;                   // 0
-    virtual void Clear() = 0;                                   // 1
-    // One pass of fElapsed seconds; 0 when the job is done (the manager releases it).
-    virtual int Update(float fElapsed) = 0;                     // 2
-    // Back to the job's pool.
-    virtual void ReturnToPool() = 0;                            // 3
-    virtual BOOL IsMatch(int nType, int nValue) = 0;            // 4
-    virtual BYTE GetType() = 0;                                 // 5
-
-public:
-    DWORD   m_dwLocked;     // +4 a job with this set is not removed by RemoveJob
-};
 
 // CAsyncJobMgr (vftable 0xadf22c, 0x14 bytes): the jobs of one character.
 class CAsyncJobMgr
@@ -46,16 +28,16 @@ public:
     // sub_4065D0: runs every job for the time since the last pass; finished jobs are released.
     void Update();
     // sub_4066A0: the first job restarts the clock.
-    void AddJob(CAsyncJob* pJob);
+    void AddJob(AsyncJob* pJob);
     // sub_4066C0: releases the first unlocked job of the type that matches (nValue, nParam);
     // true when one was found.
     bool RemoveJob(BYTE byType, int nValue, int nParam);
     // sub_406750: the first job of the type, NULL when there is none.
-    CAsyncJob* FindJob(BYTE byType);
+    AsyncJob* FindJob(BYTE byType);
 
 public:
     DWORD                   m_dwLastTick;   // +04
-    std::list<CAsyncJob*>   m_listJob;      // +08
+    std::list<AsyncJob*>   m_listJob;      // +08
 };
 
 C_ASSERT(sizeof(CAsyncJobMgr) == 0x14);
@@ -126,7 +108,7 @@ C_ASSERT(FIELD_OFFSET(AJ_POINT_RECORD, w48) == 0x48);
 
 // AJStateChanger (vftable 0xadf210, 0x1C bytes): after m_fTimer seconds applies the state
 // change m_byType with m_byValue to the owner; AJ_STATE_TELEPORT moves it.
-struct AJStateChanger : public CAsyncJob
+struct AJStateChanger : public AsyncJob
 {
 public:
     virtual void Init(CGObjChar* pOwner);                       // 0 (0x405ee0)

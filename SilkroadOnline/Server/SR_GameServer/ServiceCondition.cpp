@@ -35,9 +35,9 @@ CServiceConditionMgr::CServiceConditionMgr()
 CServiceConditionMgr g_ServiceConditionMgr;
 
 // sub_61BD40 (chunk 94)
-SCBase* CServiceConditionMgr::Register(DWORD dwCode)
+SCGShopFiber* CServiceConditionMgr::Register(DWORD dwCode)
 {
-    SCBase* pCond;
+    SCGShopFiber* pCond;
     if (dwCode == 0)
         pCond = new SCNothing;
     else if (dwCode == SC_CODE_GUILD_LEVEL)

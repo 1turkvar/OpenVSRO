@@ -51,7 +51,7 @@
 // places it moves to (the free steps, the home and the pursuit range).
 
 // ---------------------------------------------------------------------------------------------
-// CLineUpper_MK
+// CLineUpper<float, unsigned long>
 
 // AITacticsTarget.cpp: the targets of AI::CTactics, its squad, the scans of the cells around
 // the owner and the AI messages between the monsters.
@@ -407,7 +407,8 @@ inline void AITarget_Clear(AI::AI_TARGET* pTarget)
 
 }  // namespace
 
-void CLineUpper_MK::Reset()
+template <class TKey, class TValue>
+void CLineUpper<TKey, TValue>::Reset()
 {
     m_nCount = 0;
     m_vecHeap.erase(m_vecHeap.begin(), m_vecHeap.end());
@@ -417,7 +418,8 @@ void CLineUpper_MK::Reset()
     m_vecHeap.push_back(entry);
 }
 
-BOOL CLineUpper_MK::Push(DWORD dwValue, float fKey)
+template <class TKey, class TValue>
+BOOL CLineUpper<TKey, TValue>::Push(TValue dwValue, TKey fKey)
 {
     DWORD dwIndex = (DWORD)m_nCount + 1;
     if (m_vecHeap.size() > dwIndex)
@@ -436,7 +438,8 @@ BOOL CLineUpper_MK::Push(DWORD dwValue, float fKey)
     return TRUE;
 }
 
-void CLineUpper_MK::SiftUp(DWORD dwIndex)
+template <class TKey, class TValue>
+void CLineUpper<TKey, TValue>::SiftUp(DWORD dwIndex)
 {
     while (dwIndex != 1)
     {
@@ -450,7 +453,8 @@ void CLineUpper_MK::SiftUp(DWORD dwIndex)
     }
 }
 
-DWORD CLineUpper_MK::Pop()
+template <class TKey, class TValue>
+TValue CLineUpper<TKey, TValue>::Pop()
 {
     DWORD dwCount = (DWORD)m_nCount;
     if (!dwCount)
@@ -489,6 +493,8 @@ DWORD CLineUpper_MK::Pop()
     }
     return dwResult;
 }
+
+template class CLineUpper<float, unsigned long>;
 
 // sub_545550 (destination in eax, source in ecx): the fields of the target (not +0E).
 AI::AI_TARGET* AITarget_Copy(AI::AI_TARGET* pDest, const AI::AI_TARGET* pSrc)
