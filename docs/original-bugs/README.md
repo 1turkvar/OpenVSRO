@@ -34,6 +34,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-012](CL-012.md) | sro_client CLDibMem | minor | The destructor clears the handles before releasing them |
 | [CL-013](CL-013.md) | sro_client CArrayList | crash | Remove has no range check |
 | [CL-014](CL-014.md) | sro_client CItemReuseDelayManager | minor | The delay rate divides by a zero total time |
+| [CL-015](CL-015.md) | sro_client CActionWndData / CGameGuideData | minor | Read drops the text columns; the windows look up an empty text key |
 | [DB-001](DB-001.md) | Database | wrong | Pool connections are freed without `SQLDisconnect`; connections leak |
 | [DB-002](DB-002.md) | Database | crash | `Execute` frees an uninitialised statement handle when no connection is free |
 | [DB-003](DB-003.md) | Database | crash | SQL diagnostics and query text are used as printf formats |

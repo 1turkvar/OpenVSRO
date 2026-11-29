@@ -10,8 +10,14 @@
 #include "NavMesh_new/RegionManagerBody.h"      // SNavMoveContext
 #include "NavMesh_new/RTNavMeshObj.h"
 
+// The client build has the old source path of the navmesh folder (its assert texts).
+#ifdef SRO_CLIENT
+static const char s_szRTNavMeshDungeonFile[] =
+    "D:\\vss-od\\JMX_Library\\navmesh\\RTNavMeshDungeon.cpp";
+#else
 static const char s_szRTNavMeshDungeonFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavMeshDungeon.cpp";
+#endif
 
 namespace
 {

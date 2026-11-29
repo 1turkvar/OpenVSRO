@@ -33,6 +33,15 @@ struct NavEdgeLine
     // the normal from p0, rounded to float; the normal is computed first when it is not):
     // 2 when the distance is above fEpsilon, 1 when it is below -fEpsilon, else 0.
     int Classify(const Point2D* pPoint, float fEpsilon);
+#ifdef SRO_CLIENT
+    // Client only (no caller in the client; no server copy): sro_client 0x40F330 (line in eax,
+    // point in esi, result in st0): the distance of the point along the normal from p0 (the
+    // normal computed first when it is not), rounded to float: Classify without the epsilon.
+    float GetDistance(const Point2D* pPoint);
+    // sro_client 0x40F3C0 (line in eax, pOut in ecx): the direction p1 - p0 scaled to length 1
+    // (Normalize). eax: whatever Normalize leaves; void here.
+    void GetDirection(Point2D* pOut) const;
+#endif
 
     Line2D      line;       // +00
     Point2D     normal;     // +10

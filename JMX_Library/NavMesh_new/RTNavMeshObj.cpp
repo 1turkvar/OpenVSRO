@@ -11,8 +11,14 @@
 #include "NavMesh_new/RegionManagerBody.h"      // DispatchZoneEvent, g_pRegionManager
 #include "NavMesh_new/RTNavMeshDungeon.h"       // NavBox (GetBoundingBox)
 
+// The client build has the old source path of the navmesh folder (its assert texts).
+#ifdef SRO_CLIENT
+static const char s_szRTNavMeshObjFile[] =
+    "D:\\vss-od\\JMX_Library\\navmesh\\RTNavMeshObj.cpp";
+#else
 static const char s_szRTNavMeshObjFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavMeshObj.cpp";
+#endif
 
 BOOL SNavBuildRecord3C::IsFree() const
 {

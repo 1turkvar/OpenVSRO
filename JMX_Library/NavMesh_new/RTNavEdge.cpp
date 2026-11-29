@@ -89,7 +89,12 @@ void CRTNavEdgeGlobal::LinkCells()
 {
     CRTNavMeshTerrain* pRgnA = m_pMesh;
     if (pRgnA->m_w08 != m_awAssocRgn[0]
-        && !BSAssertDialog(70, "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavEdge.cpp",
+        && !BSAssertDialog(70,
+#ifdef SRO_CLIENT
+                           "D:\\vss-od\\JMX_Library\\navmesh\\RTNavEdge.cpp",   // client 0x45D1E0
+#else
+                           "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavEdge.cpp",
+#endif
                            "pRgnA->GetRegionID() == m_sData.AssocRgn[0]"))
         DebugBreak();
     m_pCellA = &pRgnA->m_vecCell.at(m_wCellA);

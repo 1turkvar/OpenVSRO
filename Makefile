@@ -1504,6 +1504,14 @@ CL_APP_INC = /ISilkroadOnline\Client /ISilkroadOnline
 CL_OBJ = $(OBJ)\cl
 CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\BSLib\PoolAllocator.obj \
+	$(CL_OBJ)\JMX_Library\NavMesh_new\IRegionManager.obj \
+	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavMeshTerrain.obj \
+	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavEdgeGlobal.obj \
+	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavMesh.obj \
+	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavMeshObj.obj \
+	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavMeshDungeon.obj \
+	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavCellTri.obj \
+	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavEdge.obj \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\JArchiveFm.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MemBufManager.obj \
@@ -1523,9 +1531,16 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_MapInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TeleportData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TeleportLink.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ActionWndData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\DropGoldData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\GameGuideData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\LevelData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\LevelGoldData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MagicOptionData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\MessageTipData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NPCChatData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NPCPosData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\MallItemMenuListData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\RefDataString.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ItemReuseDelayManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ICScriptObjManager.obj \
@@ -1543,6 +1558,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LogViewer.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \
+$(CL_OBJ)\JMX_Library\NavMesh_new \
 $(CL_OBJ)\JMX_Library\GFXFileManager \
 $(CL_OBJ)\SilkroadOnline\Client\client \
 $(CL_OBJ)\JMX_Library\BSLib\Util \
@@ -1552,6 +1568,11 @@ $(CL_OBJ)\JMX_Library\gfx\gfxmainframe:
 {JMX_Library\BSLib}.cpp{$(CL_OBJ)\JMX_Library\BSLib}.obj::
 	cl @<<
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\ /Fd$(CL_OBJ)\JMX_Library\BSLib\ $<
+<<
+
+{JMX_Library\NavMesh_new}.cpp{$(CL_OBJ)\JMX_Library\NavMesh_new}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\NavMesh_new\ /Fd$(CL_OBJ)\JMX_Library\NavMesh_new\ $<
 <<
 
 {JMX_Library\GFXFileManager}.cpp{$(CL_OBJ)\JMX_Library\GFXFileManager}.obj::
@@ -1576,7 +1597,7 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ /F
 
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 

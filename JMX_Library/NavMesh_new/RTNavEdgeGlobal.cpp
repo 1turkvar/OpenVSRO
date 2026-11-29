@@ -62,6 +62,26 @@ void NavEdgeLine::Normalize(Point2D* pv)
     pv->z = fInv * pv->z;
 }
 
+#ifdef SRO_CLIENT
+// sro_client 0x40F330
+float NavEdgeLine::GetDistance(const Point2D* pPoint)
+{
+    if (!bNormal)
+        ComputeNormal();
+    float fDX = pPoint->x - line.p0.x;
+    float fDZ = pPoint->z - line.p0.z;
+    return normal.z * fDZ + normal.x * fDX;
+}
+
+// sro_client 0x40F3C0
+void NavEdgeLine::GetDirection(Point2D* pOut) const
+{
+    pOut->x = line.p1.x - line.p0.x;
+    pOut->z = line.p1.z - line.p0.z;
+    Normalize(pOut);
+}
+#endif
+
 // sub_9A7870
 int CRTNavEdge::Classify(const Point2D* pPoint, float fEpsilon)
 {

@@ -13,8 +13,14 @@
 
 // RTNavMeshTerrain.cpp: the members of CRTNavMeshTerrain (slot 2 and its helpers at the end).
 
+// The client build has the old source path of the navmesh folder (its assert texts).
+#ifdef SRO_CLIENT
+static const char s_szRTNavMeshTerrainFile[] =
+    "D:\\vss-od\\JMX_Library\\navmesh\\RTNavMeshTerrain.cpp";
+#else
 static const char s_szRTNavMeshTerrainFile[] =
     "D:\\WORK2005\\Source\\JMX_Library\\NavMesh_new\\RTNavMeshTerrain.cpp";
+#endif
 
 // The side of a region (dbl_B45AD0) and of a tile (dbl_B45AC8 20.0, dbl_B45AD8 -20.0).
 static const double NAVTERRAIN_REGION_SIZE = 1920.0;
