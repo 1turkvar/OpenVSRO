@@ -15,8 +15,9 @@ enum
 
 // AQ_SiegeDataUpdater (vftable 0x7807ac, 0x118 bytes): changes the introduction text (target 0)
 // or the introduction modification permission (target 1) of a fortress.
-class AQ_SiegeDataUpdater : public CAQJobT<AQ_SiegeDataUpdater>
+class AQ_SiegeDataUpdater : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_SiegeDataUpdater)
 public:
     AQ_SiegeDataUpdater();                                              // 0x401450
     virtual ~AQ_SiegeDataUpdater() {}                                   // 0 (0x4015f0, 0x4024c0)
@@ -48,8 +49,9 @@ C_ASSERT(sizeof(AQ_SiegeDataUpdater) == 0x118);
 
 // AQ_AssociationReputation (0x6C bytes): runs a statement text on the shard database. The
 // request reader is the inherited AQ_Base one; the text is filled by the owner.
-class AQ_AssociationReputation : public CAQJobT<AQ_AssociationReputation>
+class AQ_AssociationReputation : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_AssociationReputation)
 public:
     AQ_AssociationReputation() {}                                       // 0x4654a0
     virtual ~AQ_AssociationReputation() {}                              // 0 (0x465510, 0x465ea0)
@@ -72,8 +74,9 @@ BOOL DB_UpdateAssociationReputation(AQ_AssociationReputation* pJob, const int* p
 
 // AQ_CharDataEditor (0x58 bytes): mode 0 selects character data (CCharDataSelector), mode 1
 // edits it (CCharDataEditor); the editor object does the work.
-class AQ_CharDataEditor : public CAQJobT<AQ_CharDataEditor>
+class AQ_CharDataEditor : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_CharDataEditor)
 public:
     AQ_CharDataEditor();                                                // 0x466560
     virtual ~AQ_CharDataEditor();                                       // 0 (0x4665c0, 0x467c00)
@@ -102,8 +105,9 @@ enum
 
 // AQ_CharDataEditor2 (0x84 bytes): renames a character or a guild for the shard integration
 // (CMainProcess::OnMsg_7450); the result goes back to the main process.
-class AQ_CharDataEditor2 : public CAQJobT<AQ_CharDataEditor2, ServerFramework::COverlapJob_Local>
+class AQ_CharDataEditor2 : public ServerFramework::COverlapJob_Local
 {
+    AQ_JOB_PARTS(AQ_CharDataEditor2)
 public:
     AQ_CharDataEditor2();                                               // 0x466960
     virtual ~AQ_CharDataEditor2() {}                                    // 0 (0x466a10, 0x467c60)

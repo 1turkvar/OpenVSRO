@@ -4,8 +4,9 @@
 
 // AQ_CharDataSelector (0xF8 bytes): the character data queries of the SMC console (answer
 // 0x8002). The query target selects what is read; the name is a character or guild name.
-class AQ_CharDataSelector : public CAQJobT<AQ_CharDataSelector>
+class AQ_CharDataSelector : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_CharDataSelector)
 public:
     AQ_CharDataSelector();                                              // 0x468660
     virtual ~AQ_CharDataSelector() {}                                   // 0 (0x468720, 0x46e960)

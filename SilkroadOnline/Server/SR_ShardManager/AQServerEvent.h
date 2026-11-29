@@ -9,8 +9,9 @@
 class CServerEvent;
 class CServerEventReward;
 
-class AQ_ServerEvent : public CAQJobT<AQ_ServerEvent>
+class AQ_ServerEvent : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_ServerEvent)
 public:
     AQ_ServerEvent();                                                   // 0x47a8f0
     virtual ~AQ_ServerEvent() {}                                        // 0 (0x47a660, 0x47cf60)
@@ -72,8 +73,9 @@ enum
 
 // AQ_ServerEventLog (vftable 0x787970, 0xD4 bytes): the console query of the server event log
 // (answer 0x8018) or, without an answer, one insert into it.
-class AQ_ServerEventLog : public CAQJobT<AQ_ServerEventLog>
+class AQ_ServerEventLog : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_ServerEventLog)
 public:
     AQ_ServerEventLog();                                                // 0x47b1f0
     virtual ~AQ_ServerEventLog() {}                                     // 0 (0x47a700, 0x47cfc0)

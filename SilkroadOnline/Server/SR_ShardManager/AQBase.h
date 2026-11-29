@@ -18,7 +18,7 @@
 //     if (!job->ReadRequest(pMsg, dwRelayID)) job->OnInitFailed(opcode);   // answers the error
 //     else main process: SendOverlapJob(job)                               // Execute, OnComplete
 //
-// Every AQ class derives from CAQJobT<AQ_X>, which supplies the parts that only differ by the
+// Every AQ class declares AQ_JOB_PARTS(AQ_X), which supplies the parts that only differ by the
 // class: the object pool, ReturnToPool (the per-class vf03) and Prepare.
 
 enum
@@ -45,7 +45,7 @@ public:
 
     // 0x4865d0: releases the ID and resets the request (result 2, no session, no response).
     virtual void ReleaseId();                                           // 2
-    // Slot 5 is pure in AQ_Base; see CAQJobT::Prepare.
+    // Slot 5 is pure in AQ_Base; see AQ_JOB_PARTS (Prepare).
     // 0x4866e0: sends the response to the console through the main process.
     virtual bool OnComplete();                                          // 7
     // 0x486730: appends {BYTE 2, BYTE result} and sends the response.
@@ -113,41 +113,25 @@ AQ_POOL_NAME(AQ_TrijobRanking)
 AQ_POOL_NAME(AQ_UserDataSelector)
 #undef AQ_POOL_NAME
 
-template <class T, class TBase = AQ_Base>
-class CAQJobT : public TBase
+// The pool of a job class: CChunkAllocatorST_AQ_<class> (500 jobs per block, named after the
+// class), one per class (a static object of each instance of this holder).
+template <class T>
+struct AQPool
 {
-public:
-    // vf03 of every AQ class: jobs with an ID release it (virtual ReleaseId) and go back to
-    // the class pool.
-    virtual void ReturnToPool()                                         // 3
-    {
-        if (this->m_dwID)
-        {
-            this->ReleaseId();
-            s_Pool.Free(static_cast<T*>(this));
-        }
-    }
-
-    // 0x69bb10 (shared by the AQ classes): nothing to prepare.
-    virtual bool Prepare()                                              // 5
-    {
-        return true;
-    }
-
-    // Pool object with an overlap job ID.
-    static T* Alloc()
-    {
-        T* p = s_Pool.Alloc();
-        p->AcquireId();
-        return p;
-    }
-
-    // CChunkAllocatorST_AQ_<class> (500 jobs per block, named after the class).
     static CChunkAllocatorST<T> s_Pool;
 };
 
-template <class T, class TBase>
-CChunkAllocatorST<T> CAQJobT<T, TBase>::s_Pool(NULL, 0, 500, AQPoolName<T>::Get());
+template <class T>
+CChunkAllocatorST<T> AQPool<T>::s_Pool(NULL, 0, 500, AQPoolName<T>::Get());
+
+// The per-class part of a job, declared in each job class (the originals have no class between
+// a job and its base: the RTTI base list of e.g. AQ_CharDataSelector is AQ_Base,
+// COverlapJob_Local, COverlapJob).
+// - vf03 of every AQ class: jobs with an ID release it (virtual ReleaseId) and go back to the
+//   class pool.
+// - vf05 0x69bb10 (shared by the AQ classes): nothing to prepare.
+// - Alloc: the pool object with an overlap job ID.
+#define AQ_JOB_PARTS(T)                                                                     public:                                                                                         virtual void ReturnToPool()  /* 3 */                                                        {                                                                                               if (this->m_dwID)                                                                           {                                                                                               this->ReleaseId();                                                                          AQPool<T>::s_Pool.Free(static_cast<T*>(this));                                          }                                                                                       }                                                                                                                                                                                       virtual bool Prepare()  /* 5 */                                                             {                                                                                               return true;                                                                            }                                                                                                                                                                                       static T* Alloc()                                                                           {                                                                                               T* p = AQPool<T>::s_Pool.Alloc();                                                           p->AcquireId();                                                                             return p;                                                                               }
 
 // The CDBQuery of the August 2011 build is 0x2828 bytes: the statement jobs keep the row
 // buffer at +0x2818 / +0x281C (m_dwParam / m_pUserData of CDBQuery), the connection index at

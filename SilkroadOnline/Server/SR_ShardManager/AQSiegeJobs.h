@@ -20,8 +20,9 @@ enum
 
 // AQ_SiegeDataSelector (0x74 bytes): target 1 is a fortress with its structures, the members
 // of the owner guild and the siege requests.
-class AQ_SiegeDataSelector : public CAQJobT<AQ_SiegeDataSelector>
+class AQ_SiegeDataSelector : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_SiegeDataSelector)
 public:
     AQ_SiegeDataSelector() {}                                           // 0x47db50
     virtual ~AQ_SiegeDataSelector() {}                                  // 0 (0x47dbc0, 0x47ec50)
@@ -48,8 +49,9 @@ C_ASSERT(FIELD_OFFSET(AQ_SiegeDataSelector, m_strDesc) == 0x58);
 C_ASSERT(sizeof(AQ_SiegeDataSelector) == 0x74);
 
 // AQ_SiegeLogSelector (0xB0 bytes).
-class AQ_SiegeLogSelector : public CAQJobT<AQ_SiegeLogSelector>
+class AQ_SiegeLogSelector : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_SiegeLogSelector)
 public:
     AQ_SiegeLogSelector() {}                                            // 0x47f1d0
     virtual ~AQ_SiegeLogSelector() {}                                   // 0 (0x47f260, 0x4803c0)

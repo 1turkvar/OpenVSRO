@@ -31,8 +31,9 @@ enum
 
 // The schedule jobs that keep a DWORD of the request handler at +50.
 template <class T>
-class CAQScheduleJobT : public CAQJobT<T>
+class CAQScheduleJobT : public AQ_Base
 {
+    AQ_JOB_PARTS(T)
 public:
     // AQ_Base::vf09_wrap (0x472190): the request header, then m_dwParam = dwParam.
     bool ReadRequestParam(CMsg* pMsg, DWORD dwRelayID, DWORD dwParam)
@@ -92,8 +93,9 @@ enum
 
 // AQ_ScheduleChange (0x990 bytes): inserts (_InsertSchedule) or deletes one schedule (answer
 // 0x801B); OnComplete applies the change to the schedule manager.
-class AQ_ScheduleChange : public CAQJobT<AQ_ScheduleChange>
+class AQ_ScheduleChange : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_ScheduleChange)
 public:
     AQ_ScheduleChange();                                                // 0x472780
     virtual ~AQ_ScheduleChange() {}                                     // 0 (0x472800, 0x478200)
@@ -124,8 +126,9 @@ C_ASSERT(FIELD_OFFSET(AQ_ScheduleChange, m_Row) == 0x7C);
 C_ASSERT(sizeof(AQ_ScheduleChange) == 0x990);
 
 // AQ_ScheduleLog (0x88 bytes): _LogSchedule rows of a time range (answer 0x8020).
-class AQ_ScheduleLog : public CAQJobT<AQ_ScheduleLog>
+class AQ_ScheduleLog : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_ScheduleLog)
 public:
     AQ_ScheduleLog() {}                                                 // 0x472ef0
     virtual ~AQ_ScheduleLog() {}                                        // 0 (0x472f70, 0x478260)
@@ -149,8 +152,9 @@ C_ASSERT(sizeof(AQ_ScheduleLog) == 0x88);
 
 // AQ_ScheduleInsertLog (0x6C bytes): runs a prepared _LogSchedule insert on the log database
 // (DB_Insert_LogSchedule fills the statement). No console answer of its own.
-class AQ_ScheduleInsertLog : public CAQJobT<AQ_ScheduleInsertLog>
+class AQ_ScheduleInsertLog : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_ScheduleInsertLog)
 public:
     AQ_ScheduleInsertLog() {}                                           // 0x4734c0
     virtual ~AQ_ScheduleInsertLog() {}                                  // 0 (0x473530, 0x4782c0)
@@ -202,8 +206,9 @@ C_ASSERT(sizeof(AQ_STANDARD_SCHEDULE_ROW) == 0x98B);
 
 // AQ_ScheduleChangeStandardShard (0x60 bytes): deletes every schedule and inserts the list
 // (_InsertSchedule_AllShard), each one also into the schedule manager (answer 0x8023).
-class AQ_ScheduleChangeStandardShard : public CAQJobT<AQ_ScheduleChangeStandardShard>
+class AQ_ScheduleChangeStandardShard : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_ScheduleChangeStandardShard)
 public:
     AQ_ScheduleChangeStandardShard() {}                                 // 0x473e40
     virtual ~AQ_ScheduleChangeStandardShard() {}                        // 0 (0x473eb0, 0x478380)

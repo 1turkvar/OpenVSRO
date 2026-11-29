@@ -21,8 +21,9 @@ enum
 };
 
 // AQ_LogSelector (0xE4 bytes).
-class AQ_LogSelector : public CAQJobT<AQ_LogSelector>
+class AQ_LogSelector : public AQ_Base
 {
+    AQ_JOB_PARTS(AQ_LogSelector)
 public:
     AQ_LogSelector() {}                                                 // 0x46fd80
     virtual ~AQ_LogSelector() {}                                        // 0 (0x46fe40, 0x471b60)

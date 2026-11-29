@@ -16,8 +16,9 @@ enum
 
 // The shared shape (0x8C bytes): query target, statement and console description.
 template <class T>
-class CAQStatementJobT : public CAQJobT<T>
+class CAQStatementJobT : public AQ_Base
 {
+    AQ_JOB_PARTS(T)
 public:
     CAQStatementJobT() {}
     virtual ~CAQStatementJobT() {}
