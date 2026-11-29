@@ -146,7 +146,7 @@ public:
     CMsg*               m_pSendMsg;             // +134 message being copied to the send block
     CMsg*               m_pRecvMsg;             // +138 message being reassembled
     CSession*           m_pSession;             // +13C
-    IQue<CMsg>*         m_pSendQueue;           // +140 send mode 1
+    IQue<CMsg*>*         m_pSendQueue;           // +140 send mode 1
     int                 m_nSendMsgOffset;       // +144
     int                 m_nRecvMsgOffset;       // +148
     volatile LONG       m_nPendingSends;        // +14C

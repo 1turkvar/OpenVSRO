@@ -58,7 +58,7 @@ public:
     // Takes pHandler's overlapped block 1 (CSockDatagram::GetOverlapped) as wait slot 2.
     virtual BOOL AssociateHandle(HANDLE hHandle, CEventHandler* pHandler);     // 6
     virtual int CloseHandler(CEventHandler* pHandler, DWORD dwParam);          // 7
-    virtual IQue<CMsg>* GetSendQueue();                 // 8
+    virtual IQue<CMsg*>* GetSendQueue();                 // 8
 
     SOCK_OVERLAPPED* GetSlotOverlapped(int nIndex);
 
@@ -66,7 +66,7 @@ protected:
     BOOL RecountHandles();
 
 public:
-    IQue<CMsg>*         m_pSendQueue;               // +4C
+    IQue<CMsg*>*         m_pSendQueue;               // +4C
     WSAEVENT            m_ahEvents[MAX_EVENTS];     // +50
     SOCK_OVERLAPPED*    m_apOverlapped[MAX_EVENTS]; // +150
     int                 m_nHandles;                 // +250

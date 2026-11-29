@@ -265,7 +265,7 @@ int CClientNet::SendMsg(CMsg* pMsg)
     return nResult;
 }
 
-CQueMT9x<CMsg>* CClientNet::GetRecvQueue()
+CQueMT9x<CMsg*>* CClientNet::GetRecvQueue()
 {
     return &g_pClientNetData->m_RecvQueue;
 }

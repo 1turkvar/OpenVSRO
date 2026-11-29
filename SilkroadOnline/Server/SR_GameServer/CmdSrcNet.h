@@ -73,7 +73,7 @@ public:
 
 public:
     CGObjChar*      m_pOwner;               // +04
-    CQue<CMsg>      m_CmdQue;               // +08 (sub_40AAD0 / sub_40AF80, CQue_CMsg)
+    CQue<CMsg*>      m_CmdQue;               // +08 (sub_40AAD0 / sub_40AF80, CQue_CMsg)
 
 public:
     // Former free functions (R4b, CCmdSource placeholders): the address of each body,
@@ -84,7 +84,7 @@ public:
     DWORD GetAIFlags();                                     // rewrite helper
 };
 
-C_ASSERT(sizeof(CQue<CMsg>) == 0x1C);
+C_ASSERT(sizeof(CQue<CMsg*>) == 0x1C);
 C_ASSERT(sizeof(CCmdSource) == 0x24);
 
 // The login data of a player as the lobby holds it (LobbyEntry + 0x0C .. 0x138, GS8), copied

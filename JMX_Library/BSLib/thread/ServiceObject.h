@@ -119,7 +119,7 @@ public:
     // wait index of the handler's slot (event proactors).
     virtual int CloseHandler(CEventHandler* pHandler, DWORD dwParam) = 0;      // 7
     // Queue the datagram sockets put their outgoing messages in; NULL here.
-    virtual IQue<CMsg>* GetSendQueue();                 // 8
+    virtual IQue<CMsg*>* GetSendQueue();                 // 8
 };
 
 C_ASSERT(sizeof(CServiceObjectSock) == 0x4C);

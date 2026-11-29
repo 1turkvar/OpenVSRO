@@ -8,7 +8,7 @@
 #include "BSNet/BaseSocket.h"
 
 class CSockStream;
-class IBSNet;
+struct IBSNet;
 
 // Listening socket. With completion ports it keeps a number of AcceptEx calls pending on
 // pooled CSockStream objects; with the event proactor it accept()s on demand.

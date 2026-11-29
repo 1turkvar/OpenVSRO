@@ -7,7 +7,7 @@
 class CBaseSocket;
 class CSockDatagram;
 class CSockStream;
-class IBSNet;
+struct IBSNet;
 
 // The engine's socket pools are CChunkAllocatorMT<CSockStream> (connecting and accepted
 // streams, CNetEngine +0x118 / +0x194) and CChunkAllocatorMT<CSockDatagram> (+0x210), 500

@@ -105,7 +105,7 @@ public:
     // 0x4029d0: sends to the server session and releases the message; -1 without a session.
     virtual int SendMsg(CMsg* pMsg);                                                // 11
     // 0x402e00, 0x402200, 0x402210, 0x402220, 0x402230
-    virtual CQueMT9x<CMsg>* GetRecvQueue();                                         // 12
+    virtual CQueMT9x<CMsg*>* GetRecvQueue();                                         // 12
     virtual ClientPatchFileList* GetPatchFileList();                                // 13
     virtual ClientFarmList* GetFarmList();                                          // 14
     virtual ClientShardList* GetShardList();                                        // 15

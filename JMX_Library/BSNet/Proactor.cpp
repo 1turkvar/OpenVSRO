@@ -360,11 +360,11 @@ BOOL Proactor_Create(CRuntimeClass* pClass, CTask* pTask, CThreadManager* pThrea
             return FALSE;
     }
 
-    IQue<CMsg>* pQueue;
+    IQue<CMsg*>* pQueue;
     if (vi.dwPlatformId == VER_PLATFORM_WIN32_NT)
-        pQueue = new CQueMT<CMsg>;
+        pQueue = new CQueMT<CMsg*>;
     else
-        pQueue = new CQueMT9x<CMsg>;
+        pQueue = new CQueMT9x<CMsg*>;
     pTask->m_pQueue = pQueue;
     pTask->m_desc.pOwner = pTask;
 

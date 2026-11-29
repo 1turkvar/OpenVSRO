@@ -164,8 +164,9 @@ C_ASSERT(FIELD_OFFSET(NETENGINE_STATISTICS, dwOpenFiles) == 0x3C);
 C_ASSERT(FIELD_OFFSET(NETENGINE_STATISTICS, dwAcceptCount) == 0x50);
 C_ASSERT(FIELD_OFFSET(NETENGINE_STATISTICS, dwLinkedSessions) == 0x68);
 
-// COM-style base of the network engine interface (methods are __stdcall).
-class IUnknownInterface
+// COM-style base of the network engine interface (methods are __stdcall). struct and no
+// vftable of its own, as in the originals (.?AUIUnknownInterface@@, no locator).
+struct __declspec(novtable) IUnknownInterface
 {
 public:
     virtual HRESULT __stdcall QueryInterface(const GUID& riid, void** ppv) = 0;    // 0
@@ -173,8 +174,9 @@ public:
 };
 
 // Network engine interface, vtable order of CNetEngine in the originals. Several slots return
-// whatever the original left in eax; they are void here.
-class IBSNet : public IUnknownInterface
+// whatever the original left in eax; they are void here. struct without a vftable of its own
+// (.?AUIBSNet@@, the originals have no locator for it).
+struct __declspec(novtable) IBSNet : public IUnknownInterface
 {
 public:
     virtual int __stdcall Shutdown() = 0;                                               // 2

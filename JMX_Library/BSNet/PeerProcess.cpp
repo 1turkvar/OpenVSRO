@@ -146,7 +146,7 @@ BOOL CPeerProcessOverlapped::Initialize(void* pOwner, void* pParam)
         delete m_pSendQueue;
         m_pSendQueue = NULL;
     }
-    m_pSendQueue = new CQueMT9x<CMsg>;
+    m_pSendQueue = new CQueMT9x<CMsg*>;
     m_pSendQueue->Start();
     return TRUE;
 }
@@ -180,7 +180,7 @@ int CPeerProcessOverlapped::CloseHandler(CEventHandler* /*pHandler*/, DWORD /*dw
     return 1;
 }
 
-IQue<CMsg>* CPeerProcessOverlapped::GetSendQueue()
+IQue<CMsg*>* CPeerProcessOverlapped::GetSendQueue()
 {
     return m_pSendQueue;
 }

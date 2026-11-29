@@ -39,7 +39,7 @@ public:
     }
 
 public:
-    IQue<CMsg>*         m_pQueue;           // +4
+    IQue<CMsg*>*         m_pQueue;           // +4
     std::list<DWORD, BSAlloc<DWORD>::Type> m_listThreadIDs;  // +8
     CThreadManager*     m_pThreadManager;   // +14
     THREAD_DESC         m_desc;             // +18  pOwner = this, pJob = the proactor

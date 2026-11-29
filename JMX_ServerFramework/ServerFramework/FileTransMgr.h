@@ -7,7 +7,7 @@
 #include "BSLib/BSAlloc.h"
 #include "ServerFramework/ModuleVersion.h"
 
-class IBSNet;
+struct IBSNet;
 class IFile;
 
 // Framework file transfer between server modules. The receiving side queues the files it wants

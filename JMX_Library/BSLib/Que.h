@@ -5,7 +5,8 @@
 
 #include "BSLib/BSAlloc.h"
 
-// Free list of pooled objects. m_nMaxSize == -1 means unlimited.
+// Free list of pooled objects. T is the element type (the RTTI names CQue<class CMsg *>, the
+// pools instantiate it with the object pointer). m_nMaxSize == -1 means unlimited.
 template <class T>
 class CQue
 {
@@ -14,7 +15,7 @@ public:
     virtual ~CQue() { m_nMaxSize = 0; }
 
     // Returns FALSE and sets p to NULL when empty.
-    BOOL Pop(T*& p)
+    BOOL Pop(T& p)
     {
         if (m_Que.empty())
         {
@@ -27,7 +28,7 @@ public:
     }
 
     // Drops the object when the queue is full.
-    void Push(T* p)
+    void Push(T p)
     {
         if (m_nMaxSize == -1 || m_Que.size() < (unsigned)m_nMaxSize)
             m_Que.push_back(p);
@@ -37,5 +38,5 @@ public:
 
 public:
     LONG           m_nMaxSize;  // +4
-    std::deque<T*, typename BSAlloc<T*>::Type> m_Que;   // +8
+    std::deque<T, typename BSAlloc<T>::Type> m_Que;   // +8
 };

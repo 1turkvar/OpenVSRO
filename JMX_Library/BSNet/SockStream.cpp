@@ -225,9 +225,9 @@ void CSockStream::SetupHandlersAndQueue()
     if (dwMode == 1 && !m_pSendQueue)
     {
         if (nIoModel)
-            m_pSendQueue = new CQueMT9x<CMsg>;
+            m_pSendQueue = new CQueMT9x<CMsg*>;
         else
-            m_pSendQueue = new CQueMT<CMsg>;
+            m_pSendQueue = new CQueMT<CMsg*>;
     }
 }
 

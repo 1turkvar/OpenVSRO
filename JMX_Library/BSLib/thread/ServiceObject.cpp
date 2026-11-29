@@ -80,7 +80,7 @@ CServiceObjectSock::~CServiceObjectSock()
 {
 }
 
-IQue<CMsg>* CServiceObjectSock::GetSendQueue()
+IQue<CMsg*>* CServiceObjectSock::GetSendQueue()
 {
     return NULL;
 }

@@ -6,7 +6,7 @@
 #include "BSLib/BSAlloc.h"
 #include "BSLib/thread/SynchObject.h"
 
-// Thread message queues. Pop returns FALSE only when the queue was stopped; on a timeout it
+// Thread message queues; T is the element type (RTTI IQue<class CMsg *>). Pop returns FALSE only when the queue was stopped; on a timeout it
 // returns TRUE with *pp == NULL.
 template <class T>
 class IQue
@@ -18,8 +18,8 @@ public:
     virtual LONG GetSize() = 0;
     virtual BOOL IsEmpty() = 0;
     virtual BOOL IsFull() = 0;
-    virtual BOOL Push(T* p) = 0;
-    virtual BOOL Pop(T** pp, DWORD dwTimeout, BOOL bEvenIfStopped) = 0;
+    virtual BOOL Push(T p) = 0;
+    virtual BOOL Pop(T* pp, DWORD dwTimeout, BOOL bEvenIfStopped) = 0;
     virtual BOOL Stop() = 0;
     virtual LONG Start() = 0;
     virtual void Reserved() = 0;
@@ -76,7 +76,7 @@ public:
         return FALSE;
     }
 
-    virtual BOOL Push(T* p)
+    virtual BOOL Push(T p)
     {
         CSingleLockBS lock(&m_cs, TRUE);
         ULONG_PTR key = m_bActive;
@@ -88,7 +88,7 @@ public:
         return FALSE;
     }
 
-    virtual BOOL Pop(T** pp, DWORD dwTimeout, BOOL bEvenIfStopped)
+    virtual BOOL Pop(T* pp, DWORD dwTimeout, BOOL bEvenIfStopped)
     {
         {
             CSingleLockBS lock(&m_cs, TRUE);
@@ -209,7 +209,7 @@ public:
         return m_Que.size() >= (unsigned)m_nMaxSize;
     }
 
-    virtual BOOL Push(T* p)
+    virtual BOOL Push(T p)
     {
         CSingleLockBS lock(&m_cs, TRUE);
         if (m_nMaxSize == -1 || m_Que.size() < (unsigned)m_nMaxSize)
@@ -222,7 +222,7 @@ public:
         return FALSE;
     }
 
-    virtual BOOL Pop(T** pp, DWORD dwTimeout, BOOL bEvenIfStopped)
+    virtual BOOL Pop(T* pp, DWORD dwTimeout, BOOL bEvenIfStopped)
     {
         *pp = NULL;
         if (WaitForSingleObject(m_hEvent, dwTimeout) != WAIT_OBJECT_0)
@@ -279,7 +279,7 @@ public:
 public:
     CCriticalSectionBS m_cs;            // +4
     HANDLE             m_hEvent;        // +64 manual reset, set while not empty
-    std::deque<T*, typename BSAlloc<T*>::Type> m_Que;   // +68
+    std::deque<T, typename BSAlloc<T>::Type> m_Que;   // +68
     LONG               m_nMaxSize;      // +88
     LONG               m_bActive;       // +92
 };

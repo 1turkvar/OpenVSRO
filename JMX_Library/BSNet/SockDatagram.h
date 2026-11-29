@@ -64,7 +64,7 @@ public:
     CSockIoBlock        m_ovRecv;           // +50  SOCK_IO_RECV
     CMsg*               m_pRecvMsg;         // +94
     CTask*              m_pTask;            // +98  receives the datagrams
-    IQue<CMsg>*         m_pSendQueue;       // +9C  the peer process's queue (event model)
+    IQue<CMsg*>*         m_pSendQueue;       // +9C  the peer process's queue (event model)
     int                 m_nRecvMsgOffset;   // +A0
     volatile LONG       m_nPendingSends;    // +A4
     BYTE                m_bOpened;          // +A8

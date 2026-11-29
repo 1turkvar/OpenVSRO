@@ -10,7 +10,7 @@
 
 class CTask;
 class CThreadManager;
-class IBSNet;
+struct IBSNet;
 
 // Proactor for Windows NT: one I/O completion port, the completion key is the CEventHandler.
 class CProactorIOCP : public CServiceObjectSock
