@@ -17,7 +17,6 @@
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GameWorldExtern.h"
 
-CSuspectUserManager* g_pSuspectUserManager;                                 // 0xD6A964
 CUserMsgDumpMgr g_UserMsgDumpMgr;                                           // 0xCD7D08
 
 namespace
@@ -130,12 +129,10 @@ int WriteDumpFile(const char* pszName, CUserMsgDumpMgr* pMgr, DWORD dwJID, const
 
 CUserMsgDumpMgr::CUserMsgDumpMgr()
 {
-    g_pSuspectUserManager = this;
 }
 
 CUserMsgDumpMgr::~CUserMsgDumpMgr()
 {
-    g_pSuspectUserManager = NULL;
 }
 
 void SuspectUserManager_Register(CUserMsgDumpMgr* pMgr, DWORD dwJID)

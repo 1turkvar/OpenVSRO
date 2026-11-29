@@ -200,7 +200,8 @@ class CUserMsgDumpMgr;
 
 typedef CUserMsgDumpMgr CSuspectUserManager;
 
-extern CSuspectUserManager* g_pSuspectUserManager;        // 0xD6A964
+// The base registers the instance before the manager's maps are constructed and clears it after teardown.
+#define g_pSuspectUserManager (CSingletonT<CSuspectUserManager>::ms_pInstance)             // 0xD6A964
 
 GAME_SINGLETON_GETTER(CSuspectUserManager, GetSingleton_CSuspectUserManager,
                       g_pSuspectUserManager)                                            // 0x41D0D0
