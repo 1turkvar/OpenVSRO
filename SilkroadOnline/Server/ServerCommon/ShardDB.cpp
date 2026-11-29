@@ -163,14 +163,17 @@ void CShardDB::Disconnect()
 // original order (record class, slot, bMT, bDescribe; the comment is the original instance).
 // The results are not checked, as in the original.
 
-// CTableKeeper::RegisterTable takes the sample record by value (a default argument), so the
-// tables hold this two-argument call of each instance.
+// CTableKeeper::RegisterTable takes the sample record by value, so the tables hold this
+// two-argument call of each instance. The sample is passed explicitly: VC8 binds the default
+// argument of a member template to its first instance, so with the default every caller built a
+// CRefClimate (0x30 bytes) while the callee popped its own record (ret 0x40 for
+// CRefRegionBindAssocServer) and returned the caller to address 0.
 typedef BOOL (*PFN_REGISTER_TABLE)(CTableKeeper& keeper, BOOL bMT, BOOL bDescribe);
 
 template <class T, unsigned int nIndex>
 static BOOL ShardDB_RegisterTable(CTableKeeper& keeper, BOOL bMT, BOOL bDescribe)
 {
-    return keeper.RegisterTable<T, nIndex>(bMT, bDescribe);
+    return keeper.RegisterTable<T, nIndex>(bMT, bDescribe, T());
 }
 
 struct SHARD_TABLE_DEF
