@@ -53,8 +53,10 @@ public:
 
     CFlagWorldMgr();                                    // CFlagWorldMgr::StaticInit 0x669420
     virtual ~CFlagWorldMgr();                           // 0x6694d0
-    // CFlagWorldMgr::vf01 (0x669580): the participation state back to 0.
-    virtual void ResetState();
+    // CFlagWorldMgr::vf01 (0x669580): the participation state back to 0; eax 1.
+    virtual BOOL ResetState();
+    // Slot 2: the same body as slot 1 (0x669580, folded); no caller seen.
+    virtual BOOL Slot02();
 
     // Requests of the game servers.
     void OnMsg_74B0(CMsg* pMsg);                        // 0x669780

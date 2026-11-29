@@ -150,9 +150,16 @@ CFlagWorldMgr::~CFlagWorldMgr()
     g_pFlagWorldMgr = NULL;
 }
 
-void CFlagWorldMgr::ResetState()
+BOOL CFlagWorldMgr::ResetState()
 {
     m_nState = 0;
+    return TRUE;
+}
+
+BOOL CFlagWorldMgr::Slot02()
+{
+    m_nState = 0;
+    return TRUE;
 }
 
 static void SendRegisterAck(BYTE byType, DWORD dwJID, BYTE byResult)
