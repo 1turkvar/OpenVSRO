@@ -23,6 +23,9 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-001](CL-001.md) | sro_client LogViewer | minor | Saved log lines are cut at 49 characters (EM_GETLINE size word written as the text "1") |
 | [CL-002](CL-002.md) | sro_client LogViewer | crash | Closing a log window reads the viewer after its own WM_DESTROY handler deleted it |
 | [CL-003](CL-003.md) | sro_client LogViewer | crash | CloseAll advances the map iterator of the entry the close just erased |
+| [CL-004](CL-004.md) | sro_client text parser | minor | Wide sign test looks at the low byte only |
+| [CL-005](CL-005.md) | sro_client text parser | wrong | ReadDouble exponent and validity flag handling |
+| [CL-006](CL-006.md) | sro_client string conversion | crash | Wide to ANSI conversion of an unconvertible string |
 | [DB-001](DB-001.md) | Database | wrong | Pool connections are freed without `SQLDisconnect`; connections leak |
 | [DB-002](DB-002.md) | Database | crash | `Execute` frees an uninitialised statement handle when no connection is free |
 | [DB-003](DB-003.md) | Database | crash | SQL diagnostics and query text are used as printf formats |
