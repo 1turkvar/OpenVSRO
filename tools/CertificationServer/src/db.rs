@@ -114,9 +114,15 @@ impl Cells {
     fn of(row: Row, table: &'static str) -> Self {
         Cells(row.into_iter().collect(), table)
     }
+    /// NULL reads as 0: the stock tables leave DivisionID, FarmID, ShardID and CertifierID NULL
+    /// where they do not apply (the certification machine and body, the division-level bodies).
     fn int(&self, i: usize) -> Result<i64, String> {
-        self.0.get(i).and_then(int_of)
-            .ok_or_else(|| format!("{}: column {} is not a number", self.1, i))
+        match self.0.get(i) {
+            Some(ColumnData::U8(None) | ColumnData::I16(None) | ColumnData::I32(None)
+                 | ColumnData::I64(None) | ColumnData::Bit(None) | ColumnData::Numeric(None)) => Ok(0),
+            c => c.and_then(int_of)
+                .ok_or_else(|| format!("{}: column {} is not a number", self.1, i)),
+        }
     }
     fn u8(&self, i: usize) -> Result<u8, String> {
         Ok(self.int(i)? as u8)
