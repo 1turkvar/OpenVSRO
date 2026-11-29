@@ -1506,6 +1506,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\BSLib\PoolAllocator.obj \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\JArchiveFm.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SimpleTimer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_DungeonMapInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_InstanceInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IRMManager.obj \
@@ -1518,11 +1519,17 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_MapInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TeleportData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TeleportLink.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\LevelData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\MagicOptionData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NPCChatData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\RefDataString.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ItemReuseDelayManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ICScriptObjManager.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\StringProcessW.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\StringLineReaderW.obj \
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\FrameTime.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LDibMem.obj \
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ArrayList.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LogViewerMgr.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\Tga.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LogViewer.obj

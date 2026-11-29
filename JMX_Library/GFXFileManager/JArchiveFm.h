@@ -47,15 +47,18 @@ public:
     // sub_99EDD0 (string in eax, archive in ecx): a DWORD length, the string resized to it (grown
     // with 0 characters) and the characters read into it. Returns the archive.
     CJArchiveFm& ReadString(std::string& str);
-    // The inline reads of the loaders (rewrite helper): refill when fewer than sizeof(T) bytes
-    // are buffered, then copy the value and move on.
+    // The inline reads of the loaders (name ours): refill when fewer than sizeof(T) bytes are
+    // buffered, then copy the value and move on. Returns the archive: the client's out-of-line
+    // COMDAT copies return it in eax (sro_client 0x410F50 for a DWORD, objengine callers; 0x43CE60
+    // for the 12-byte file signature, CMapLoader 0x429780); the server callers ignore it.
     template <class T>
-    void ReadValue(T& value)
+    CJArchiveFm& ReadValue(T& value)
     {
         if (m_pCur + sizeof(T) > m_pEnd)
             Refill((UINT)(m_pCur - m_pEnd + sizeof(T)));
         value = *reinterpret_cast<const T*>(m_pCur);
         m_pCur += sizeof(T);
+        return *this;
     }
     // The inline writes of the savers (rewrite helper; CRTNavMeshObj::Save): Flush when fewer
     // than sizeof(T) bytes are free in the buffer (with no file the value still goes behind the
