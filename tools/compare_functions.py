@@ -11,11 +11,17 @@ SOURCE_ROOT=<folder> takes the sources from another checkout (default: this repo
 Three checks, each a list of leads to verify against the disassembly, not of confirmed bugs.
 
 Source check. For every mapped function, each mapped function that the original calls directly
-must be named in the ported body, or in a helper that body calls (two levels). Constructors,
-destructors, structure copies and accessors of 16 bytes or less are not required (the compiler
-calls them implicitly, or the port reads the field). Inlining plays no part. Checked on the master
-of 2026-11-29: it lists CGItemCOSSummoner::RefreshEngagedCOS for the left-out AddPetData call, and
-the line goes away with the fix (217 other leads remain for SR_GameServer).
+must be named in the ported body, or in a helper that body calls (two levels; .cpp and .h
+bodies, macros expanded, qualified calls followed). The callee counts as named under its
+address-map name or under the name the port declares next to its address ("Name(...);
+// 0x5107C0", or "// sub_5107C0" above a definition). Constructors, destructors, structure copies
+and accessors of 16 bytes or less are not required (the compiler calls them implicitly, or the
+port reads the field). Inlining plays no part. Checked on the master of 2026-11-29: it lists the
+left-out AddPetData call of CGItemCOSSummoner::RefreshEngagedCOS, the party member count of
+CGObjNPC::GiveExpToPC and the teleport point (GetReturnPointA) of GamePoint_GetTarget; all
+three go away with the fixes. 47 leads remain for SR_GameServer, reviewed: calls through
+function pointer tables (guild and siege NPC requests), functors (skill areas), inlined
+accessors, misnamed map entries.
 
 Container check. A VS2005 std::map / std::set node is _Left, _Parent, _Right, the value, _Color,
 _Isnil, and every tree loop tests _Isnil: its offset, 0xC + sizeof(value) + 1, gives the element
@@ -308,42 +314,99 @@ _COMMENT_OR_STRING = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\
 _DEFINITION = re.compile(r'^[\w:<>*&~, \t]*?\b((?:[A-Za-z_~]\w*::)*[A-Za-z_~]\w*)\s*\(([^;{}]*)\)'
                          r'\s*(?:const\s*)?(?::[^;{]*)?\{', re.M)
 _IDENT = re.compile(r'[A-Za-z_~]\w*')
+# a qualified call (CGObjCOS::Initialize(...)) also names the helper whose body to follow
+_QUALIFIED = re.compile(r'\b(?:[A-Za-z_]\w*::)+[A-Za-z_~]\w*(?=\s*\()')
+
+
+_MACRO = re.compile(r'^[ \t]*#[ \t]*define[ \t]+(\w+)((?:[^\n]*\\\r?\n)*[^\n]*)', re.M)
 
 
 def source_bodies(root):
-    """{function name: set of identifiers in its body(ies)} for every .cpp under the source
-    folders. Comments and string literals are removed first; braces are matched naively."""
+    """{function name: set of identifiers in its body(ies)} for every .cpp and .h (inline and
+    template helpers) under the source folders. Comments and string literals are removed first;
+    braces are matched naively. A macro used in a body adds the identifiers of its definition
+    (GSTORAGE_DISPATCH makes the CGStorageOP::GetByType call), two levels deep."""
     bodies = collections.defaultdict(set)
+    macros = collections.defaultdict(set)
+    texts = []
     for top in ('SilkroadOnline', 'JMX_Library', 'JMX_ServerFramework', 'JMX_CommonServers',
                 'Common'):
         for dirpath, _, files in os.walk(os.path.join(root, top)):
             for fn in files:
-                if not fn.endswith('.cpp'):
+                if not fn.endswith(('.cpp', '.h', '.inl')):
                     continue
                 with open(os.path.join(dirpath, fn), encoding='latin1') as fh:
                     text = _COMMENT_OR_STRING.sub(
                         lambda m: '""' if m.group(0).startswith('"') else ' ', fh.read())
-                for m in _DEFINITION.finditer(text):
-                    name = m.group(1)
-                    if name in ('if', 'while', 'for', 'switch', 'return', 'catch', 'sizeof'):
-                        continue
-                    i = m.end()
-                    depth = 1
-                    while i < len(text) and depth:
-                        c = text[i]
-                        if c == '{':
-                            depth += 1
-                        elif c == '}':
-                            depth -= 1
-                        i += 1
-                    bodies[name] |= set(_IDENT.findall(text[m.end():i]))
+                for m in _MACRO.finditer(text):
+                    macros[m.group(1)] |= set(_IDENT.findall(m.group(2)))
+                texts.append(text)
+    for name in list(macros):
+        for _ in range(2):
+            for inner in list(macros[name]):
+                if inner in macros and inner != name:
+                    macros[name] |= macros[inner]
+    for text in texts:
+        for m in _DEFINITION.finditer(text):
+            name = m.group(1)
+            if name in ('if', 'while', 'for', 'switch', 'return', 'catch', 'sizeof'):
+                continue
+            i = m.end()
+            depth = 1
+            while i < len(text) and depth:
+                c = text[i]
+                if c == '{':
+                    depth += 1
+                elif c == '}':
+                    depth -= 1
+                i += 1
+            idents = set(_IDENT.findall(text[m.end():i]))
+            idents |= set(_QUALIFIED.findall(text[m.end():i]))
+            for ident in list(idents):
+                if ident in macros:
+                    idents |= macros[ident]
+            bodies[name] |= idents
     return bodies
+
+
+# the original address the port writes next to a declaration ("Name(...);  // 0x5107C0") or as
+# the first word of the comment line right above a definition ("// sub_5107C0 ...")
+_DECL_ADDR = re.compile(r'\b([A-Za-z_]\w*)\s*\([^;{}]*\)[^;{}\n]*;[ \t]*//[ \t]*(?:sub_|0x)'
+                        r'([0-9A-Fa-f]{6,8})\b')
+_ABOVE_ADDR = re.compile(r'^[ \t]*//[ \t]*(?:sub_|0x)([0-9A-Fa-f]{6,8})\b[^\n]*\n'
+                         r'(?:[ \t]*//[^\n]*\n)*'
+                         r'[\w:<>*&~, \t]*?\b(?:[A-Za-z_~]\w*::)*([A-Za-z_~]\w*)\s*\(', re.M)
+
+
+def address_aliases(root):
+    """{original address: names the port gives that function}. The address map keeps the
+    names of the IDA database; the port often renamed (TerminateMenu -> TerminateMenuReq)."""
+    aliases = collections.defaultdict(set)
+    for top in ('SilkroadOnline', 'JMX_Library', 'JMX_ServerFramework', 'JMX_CommonServers',
+                'Common'):
+        for dirpath, _, files in os.walk(os.path.join(root, top)):
+            for fn in files:
+                if not fn.endswith(('.cpp', '.h', '.inl')):
+                    continue
+                with open(os.path.join(dirpath, fn), encoding='latin1') as fh:
+                    text = fh.read()
+                for m in _DECL_ADDR.finditer(text):
+                    aliases[int(m.group(2), 16)].add(m.group(1))
+                for m in _ABOVE_ADDR.finditer(text):
+                    aliases[int(m.group(1), 16)].add(m.group(2))
+    return aliases
 
 
 def callee_tokens(name):
     """The identifiers that a call to the mapped function `name` shows in the source."""
     tokens = set()
-    for cand in name_candidates(name.split('<')[0]):
+    plain = name.split('(')[0]
+    while '<' in plain:          # CInstPool<CRTNavMeshTerrain>::Free -> CInstPool::Free
+        stripped = re.sub(r'<[^<>]*>', '', plain)
+        if stripped == plain:
+            break
+        plain = stripped
+    for cand in name_candidates(plain.strip()):
         tokens.add(cand.split('::')[-1])
     return tokens
 
@@ -351,8 +414,13 @@ def callee_tokens(name):
 def implicit_callee(name):
     """Calls the compiler makes without the name in the source: constructors (base, member,
     temporary objects), destructors and the copy of a structure."""
-    plain = name.split('<')[0]
-    parts = plain.split('::')
+    plain = name.split('(')[0]
+    while '<' in plain:          # AI::CInstancePool<T>::CInstancePool, a template's constructor
+        stripped = re.sub(r'<[^<>]*>', '', plain)
+        if stripped == plain:
+            break
+        plain = stripped
+    parts = plain.strip().split('::')
     if len(parts) >= 2 and parts[-1] == parts[-2]:
         return True
     return '~' in plain or 'Copy' in parts[-1] and 'Place' in parts[-1]
@@ -412,6 +480,7 @@ def main(argv):
 
     # function bodies of the sources (SOURCE_ROOT overrides the repository of this script)
     bodies = source_bodies(os.environ.get('SOURCE_ROOT', root))
+    aliases = address_aliases(os.environ.get('SOURCE_ROOT', root))
     absent = set()
     for addr, name in rows:
         if addr not in pairs and any(c in bodies for c in name_candidates(name)):
@@ -650,7 +719,7 @@ def main(argv):
             cf = orig_features(target)
             if cf.size <= 16 and not cf.calls:
                 continue  # an accessor: the port often reads the field directly
-            if not (callee_tokens(cname) & toks):
+            if not ((callee_tokens(cname) | aliases.get(target, set())) & toks):
                 missing.append('%s (orig 0x%X)' % (cname, target))
         if missing:
             source_findings.append((len(missing), oaddr, fname, missing))
