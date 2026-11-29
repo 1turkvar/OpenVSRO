@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "EngineCommon/AllocPool.h"
+#include "EngineCommon/InstPool.h"
 #include "EngineCommon/EngineMath.h"
 #include "NavMesh_new/RTNavCellTri.h"
 #include "NavMesh_new/RTNavEdgeGlobal.h"        // NavEdgeLine
@@ -246,10 +246,10 @@ public:
     // CRTNavMeshObj::dtor (0x9B2F20; slot 0 0x9B2F00): the linked mesh cleared, the vertices,
     // the edges, the cells and the grid emptied, then the members and the base.
     virtual ~CRTNavMeshObj();                                                   // 0
-    // sub_9B30B0 (mesh in edi, value pushed; CInstPool<CRTNavMeshObj>::Alloc / Free): nothing
-    // for a nonzero value; else the linked mesh is cleared, the vertices, the two edge vectors,
-    // the cells, the grid and both event vectors are emptied (their storage stays), +94 0 and
-    // the mesh type 2 again.
+    // sub_9B30B0 (mesh in edi, value pushed; CInstPool<"NVM002", CRTNavMeshObj, 1000, 1>::Alloc /
+    // Free): nothing for a nonzero value; else the linked mesh is cleared, the vertices, the two
+    // edge vectors, the cells, the grid and both event vectors are emptied (their storage stays),
+    // +94 0 and the mesh type 2 again.
     void ResetForPool(int nValue);
     // CRTNavMeshObj::vf01 (0x9B4A90): the first cell whose triangle holds x / z sets pPos->y
     // (CRTNavCellTri::ProjectContains).
@@ -430,7 +430,7 @@ C_ASSERT(FIELD_OFFSET(CRTNavMeshObj, m_dwFlags98) == 0x98);
 C_ASSERT(sizeof(CRTNavMeshObj) == 0x9C);
 
 // 0xD67E50 ("NVM002", 1000 items per block; static constructor 0x9AC5C0, MapLoader.cpp).
-extern CInstPool<CRTNavMeshObj> g_poolNavMeshObj;
+extern CInstPool<0x4E564D3030320000ui64, CRTNavMeshObj, 1000, 1> g_poolNavMeshObj;
 
 // 0xD67DDC: the crossing point of FindEdgeCross (x and z; y from the first cell's plane); also
 // read by CRTNavMeshObj::vf02 (chunk 123).

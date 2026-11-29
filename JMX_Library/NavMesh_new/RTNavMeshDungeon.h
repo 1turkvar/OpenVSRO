@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "EngineCommon/AllocPool.h"
+#include "EngineCommon/MemPool.h"
 #include "EngineCommon/EngineMath.h"
 #include "NavMesh_new/RTNavMesh.h"
 
@@ -52,9 +52,9 @@ struct SDunCircle
 
 C_ASSERT(sizeof(SDunCircle) == 0x10);
 
-// A block of an instance dungeon (_SDunBlock, 0x134 bytes, CMemPool<_SDunBlock> 0xD67F00 with
-// 1000 items per pool block; constructor sub_99E080, destructor body sub_9975B0). Load reads it
-// from the dungeon file.
+// A block of an instance dungeon (_SDunBlock, 0x134 bytes, CMemPool<"NVM004", _SDunBlock, 1000, 1>
+// 0xD67F00 with 1000 items per pool block; constructor sub_99E080, destructor body sub_9975B0).
+// Load reads it from the dungeon file.
 struct _SDunBlock
 {
     // sub_99E080 (__stdcall): index -1, empty names and box, identity matrices, no mesh.
@@ -127,7 +127,8 @@ C_ASSERT(FIELD_OFFSET(_SDunBlock, m_vecCircle) == 0xF4);
 C_ASSERT(FIELD_OFFSET(_SDunBlock, m_vecLinkedBlock) == 0x124);
 C_ASSERT(sizeof(_SDunBlock) == 0x134);
 
-extern CMemPool<_SDunBlock> g_poolDunBlock;    // 0xD67F00 (static constructor 0x9AC950)
+// 0xD67F00 (static constructor 0x9AC950)
+extern CMemPool<0x4E564D3030340000ui64, _SDunBlock, 1000, 1> g_poolDunBlock;
 
 // The grid of a dungeon mesh (0x38 bytes, CRTNavMeshDungeon +0x44; constructor sub_99E6F0, the
 // implicit destructor sub_998BB0): cells of 200 units by their packed coordinates, each the

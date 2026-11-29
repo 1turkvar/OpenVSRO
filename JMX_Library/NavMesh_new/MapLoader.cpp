@@ -962,20 +962,21 @@ void CMapLoader::UnloadMesh(CRTNavMesh* pMesh)
 
 // ---------------------------------------------------------------------------------------------
 // The pools of the navigation data (IMemory.h; their static constructors 0x9AC3F0 .. 0x9ACB00
-// lie in this object's range, in this order). The type names are "NVM001" .. "NVM006".
+// lie in this object's range, in this order). The type names are "NVM001" .. "NVM006"; tag,
+// type, items per block and flag are the template arguments of their RTTI names.
 
 // 0x9AC3F0
-CInstPool<CRTNavMeshTerrain> g_poolNavMeshTerrain(0x4E564D3030310000ui64, 10);
+CInstPool<0x4E564D3030310000ui64, CRTNavMeshTerrain, 10, 1> g_poolNavMeshTerrain;
 // 0x9AC5C0
-CInstPool<CRTNavMeshObj> g_poolNavMeshObj(0x4E564D3030320000ui64, 1000);
+CInstPool<0x4E564D3030320000ui64, CRTNavMeshObj, 1000, 1> g_poolNavMeshObj;
 // 0x9AC7A0
-CMemPool<SNavMeshInst> g_poolNavMeshInst(0x4E564D3030330000ui64, 1000);
+CMemPool<0x4E564D3030330000ui64, SNavMeshInst, 1000, 1> g_poolNavMeshInst;
 // 0x9AC950
-CMemPool<_SDunBlock> g_poolDunBlock(0x4E564D3030340000ui64, 1000);
+CMemPool<0x4E564D3030340000ui64, _SDunBlock, 1000, 1> g_poolDunBlock;
 // 0x9ACA30
-CMemPool<SNavCallBack2> g_poolNavCallBack2(0x4E564D3030350000ui64, 1000);
+CMemPool<0x4E564D3030350000ui64, SNavCallBack2, 1000, 1> g_poolNavCallBack2;
 // 0x9ACB00
-CMemPool<SNavCallBack> g_poolNavCallBack(0x4E564D3030360000ui64, 1000);
+CMemPool<0x4E564D3030360000ui64, SNavCallBack, 1000, 1> g_poolNavCallBack;
 
 // sub_9ACE50. The stores follow the binary (the vector is the member's constructor).
 SNavMeshInst::SNavMeshInst()

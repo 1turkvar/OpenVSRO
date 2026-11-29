@@ -10380,14 +10380,14 @@ SR_GameServer	0x98be30	sub_98BE30	CRegionManagerBody::LoadRegionInfo
 SR_GameServer	0x996e10	sub_996E10	CAllocPool::Grow
 SR_GameServer	0x996ee0	sub_996EE0	CAllocPool::CheckGuard
 SR_GameServer	0x996db0	sub_996DB0	CAllocPool::Alloc
-SR_GameServer	0x98eb20	sub_98EB20	CMemPool<SNavCallBack2>::New
+SR_GameServer	0x98eb20	sub_98EB20	CMemPool<5644784052318044160,SNavCallBack2,1000,1>::New
 SR_GameServer	0x98ae90	sub_98AE90	CRegionManagerBody::RegisterObjectInfo
-SR_GameServer	0x98ebf0	sub_98EBF0	CMemPool<SNavCallBack>::AllocRaw
+SR_GameServer	0x98ebf0	sub_98EBF0	CMemPool<5644784052318109696,SNavCallBack,1000,1>::AllocRaw
 SR_GameServer	0x98aff0	CRegionManagerBody::vf09	CRegionManagerBody::CreateZoneObject
 SR_GameServer	0x997100	sub_997100	CAllocPool::FindItem
 SR_GameServer	0x997180	sub_997180	CAllocPool::DumpMemory
 SR_GameServer	0x996fb0	sub_996FB0	CAllocPool::CheckFree
-SR_GameServer	0x98eb80	sub_98EB80	CMemPool<SNavCallBack2>::Delete
+SR_GameServer	0x98eb80	sub_98EB80	CMemPool<5644784052318044160,SNavCallBack2,1000,1>::Delete
 SR_GameServer	0x997330	sub_997330	Vec3_TransformCoord
 SR_GameServer	0x997380	sub_997380	CJArchiveFm::Flush
 SR_GameServer	0x9973e0	sub_9973E0	CJArchiveFm::Read
@@ -12272,7 +12272,7 @@ SR_GameServer	0x99f320	sub_99F320	CRTNavMeshTerrain::RemoveNonInternalCellEdges
 SR_GameServer	0x9c1050	sub_9C1050	CRTNavCellQuad::StepTowardCenter
 SR_GameServer	0x98aa70	NoOp_17	CRegionManagerBody::OnVisitMeshA
 SR_GameServer	0x9b30b0	sub_9B30B0	CRTNavMeshObj::ResetForPool
-SR_GameServer	0x98e9a0	sub_98E9A0	CInstPool<CRTNavMeshObj>::Free
+SR_GameServer	0x98e9a0	sub_98E9A0	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::Free
 SR_GameServer	0x9a73e0	NavEdgeGlobal::vf02	NavEdgeGlobal::Write
 SR_GameServer	0x9a7580	NavEdgeGlobal::vf03	NavEdgeGlobal::Read
 SR_GameServer	0x9c0070	sub_9C0070	SNavBuildRecord3C::Set
@@ -12920,25 +12920,25 @@ SR_GameServer	0x882b10	sub_882B10	CQTUTORIAL2_CH_1::CloseQuest
 SR_GameServer	0x882bd0	sub_882BD0	CQTUTORIAL2_CH_1::StartQuest
 SR_GameServer	0x87c590	CQTUTORIAL2_CH_1::vf55	CQTUTORIAL2_CH_1::SetupConfig
 SR_GameServer	0x87d480	CQTUTORIAL2_CH_1::vf85	CQTUTORIAL2_CH_1::OnMissionTalk
-SR_GameServer	0x9ac6d0	sub_9AC6D0	CInstPool<CRTNavMeshObj>::Alloc
+SR_GameServer	0x9ac6d0	sub_9AC6D0	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::Alloc
 SR_GameServer	0x9ac8e0	sub_9AC8E0	SNavMeshInst::Free
 SR_GameServer	0x9b26e0	sub_9B26E0	CAllocPool::CAllocPool
-SR_GameServer	0x9ac3f0	CAllocPool::ctor	g_poolNavMeshTerrain
-SR_GameServer	0x9ac5c0	CAllocPool::ctor_2	g_poolNavMeshObj
-SR_GameServer	0x9ac7a0	CAllocPool::ctor_3	g_poolNavMeshInst
-SR_GameServer	0x9ac950	CAllocPool::ctor_4	g_poolDunBlock
-SR_GameServer	0x9aca30	CAllocPool::ctor_5	g_poolNavCallBack2
-SR_GameServer	0x9acb00	CAllocPool::ctor_6	g_poolNavCallBack
+SR_GameServer	0x9ac3f0	CAllocPool::ctor	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>
+SR_GameServer	0x9ac5c0	CAllocPool::ctor_2	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>
+SR_GameServer	0x9ac7a0	CAllocPool::ctor_3	CMemPool<5644784052317913088,SNavMeshInst,1000,1>::CMemPool<5644784052317913088,SNavMeshInst,1000,1>
+SR_GameServer	0x9ac950	CAllocPool::ctor_4	CMemPool<5644784052317978624,_SDunBlock,1000,1>::CMemPool<5644784052317978624,_SDunBlock,1000,1>
+SR_GameServer	0x9aca30	CAllocPool::ctor_5	CMemPool<5644784052318044160,SNavCallBack2,1000,1>::CMemPool<5644784052318044160,SNavCallBack2,1000,1>
+SR_GameServer	0x9acb00	CAllocPool::ctor_6	CMemPool<5644784052318109696,SNavCallBack,1000,1>::CMemPool<5644784052318109696,SNavCallBack,1000,1>
 SR_GameServer	0x9b2f20	CRTNavMeshObj::dtor	CRTNavMeshObj::~CRTNavMeshObj
 SR_GameServer	0x9b43b0	sub_9B43B0	CRTNavMeshObj::Save
 SR_GameServer	0x9aa520	sub_9AA520	CMapLoader::ReleaseInstance
 SR_GameServer	0x98d2c0	sub_98D2C0	CRegionManagerBody::RegisterInstanceZone
 SR_GameServer	0x99f130	sub_99F130	CRTNavMeshTerrain::ResetForPool
 SR_GameServer	0x9a1bf0	CRTNavMeshTerrain::vf04	CRTNavMeshTerrain::Activate
-SR_GameServer	0x98e820	sub_98E820	CInstPool<CRTNavMeshTerrain>::Free
+SR_GameServer	0x98e820	sub_98E820	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::Free
 SR_GameServer	0x98aa10	sub_98AA10	CRegionManagerBody::UnloadMesh
 SR_GameServer	0x9aa620	sub_9AA620	CMapLoader::UnloadMesh
-SR_GameServer	0x9ac4f0	sub_9AC4F0	CInstPool<CRTNavMeshTerrain>::Alloc
+SR_GameServer	0x9ac4f0	sub_9AC4F0	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::Alloc
 SR_GameServer	0x9bf8b0	sub_9BF8B0	Vector3::IsEqual
 SR_GameServer	0x9bfc40	sub_9BFC40	NavBox::Extend
 SR_GameServer	0x9b9ef0	sub_9B9EF0	CRTNavMeshObj::IsGoodTriangle
@@ -13768,8 +13768,18 @@ SR_GameServer	0x99f370	sub_99F370	CRTNavMeshTerrain::Load
 SR_GameServer	0x9aa060	sub_9AA060	CMapLoader::LoadTerrainMesh
 SR_GameServer	0x98a9a0	sub_98A9A0	CRegionManagerBody::LoadMesh
 SR_GameServer	0x9ae300	sub_9AE300	CInstPool<T>::~CInstPool
-SR_GameServer	0x9ac480	CInstPool_0EOFGENDADADBAAAA_CRTNavMeshTerrain_0900::dtor	CInstPool<CRTNavMeshTerrain>::~CInstPool
-SR_GameServer	0x9ac660	CInstPool_0EOFGENDADADCAAAA_CRTNavMeshObj_0DOI_00::dtor	CInstPool<CRTNavMeshObj>::~CInstPool
+SR_GameServer	0x9ac480	CInstPool_0EOFGENDADADBAAAA_CRTNavMeshTerrain_0900::dtor	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::~CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>
+SR_GameServer	0x9ac660	CInstPool_0EOFGENDADADCAAAA_CRTNavMeshObj_0DOI_00::dtor	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::~CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>
+SR_GameServer	0x9ac820	CMemPool_0EOFGENDADADDAAAA_SNavMeshInst_0DOI_00::dtor	CMemPool<5644784052317913088,SNavMeshInst,1000,1>::~CMemPool<5644784052317913088,SNavMeshInst,1000,1>
+SR_GameServer	0x9ac9d0	CMemPool_0EOFGENDADADEAAAA__SDunBlock_0DOI_00::dtor	CMemPool<5644784052317978624,_SDunBlock,1000,1>::~CMemPool<5644784052317978624,_SDunBlock,1000,1>
+SR_GameServer	0x9acaa0	CMemPool_0EOFGENDADADFAAAA_SNavCallBack2_0DOI_00::dtor	CMemPool<5644784052318044160,SNavCallBack2,1000,1>::~CMemPool<5644784052318044160,SNavCallBack2,1000,1>
+SR_GameServer	0x9acb70	CMemPool_0EOFGENDADADGAAAA_SNavCallBack_0DOI_00::dtor	CMemPool<5644784052318109696,SNavCallBack,1000,1>::~CMemPool<5644784052318109696,SNavCallBack,1000,1>
+SR_GameServer	0x9acdf0	CInstPool_0EOFGENDADADBAAAA_CRTNavMeshTerrain_0900::vf00	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::`scalar deleting destructor'
+SR_GameServer	0x9ace10	CInstPool_0EOFGENDADADCAAAA_CRTNavMeshObj_0DOI_00::vf00	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::`scalar deleting destructor'
+SR_GameServer	0x9ace30	CMemPool_0EOFGENDADADDAAAA_SNavMeshInst_0DOI_00::vf00	CMemPool<5644784052317913088,SNavMeshInst,1000,1>::`scalar deleting destructor'
+SR_GameServer	0x9acef0	CMemPool_0EOFGENDADADEAAAA__SDunBlock_0DOI_00::vf00	CMemPool<5644784052317978624,_SDunBlock,1000,1>::`scalar deleting destructor'
+SR_GameServer	0x9acf10	CMemPool_0EOFGENDADADFAAAA_SNavCallBack2_0DOI_00::vf00	CMemPool<5644784052318044160,SNavCallBack2,1000,1>::`scalar deleting destructor'
+SR_GameServer	0x9acf30	CMemPool_0EOFGENDADADGAAAA_SNavCallBack_0DOI_00::vf00	CMemPool<5644784052318109696,SNavCallBack,1000,1>::`scalar deleting destructor'
 SR_GameServer	0x9b5c10	sub_9B5C10	CRTNavMeshObj::GetBoundingBox
 SR_GameServer	0x998de0	sub_998DE0	CRTNavMeshDungeon::Load
 SR_GameServer	0x9aa920	sub_9AA920	CMapLoader::LoadDungeonMesh
@@ -19289,3 +19299,51 @@ sro_client	0x45c750	sub_45C750	NavTriangle::IntersectSegment
 sro_client	0x45db00	sub_45DB00	SNavBuildRecord3C::GetVertex
 sro_client	0x45dc40	sub_45DC40	CRTNavCellTri::SetSides
 sro_client	0x45dd70	sub_45DD70	CRTNavCellTri::GetTriangle
+sro_client	0x43be40	sub_43BE40	CAllocPool::CAllocPool
+sro_client	0x43be00	sub_43BE00	CAllocPool::~CAllocPool
+sro_client	0x43be10	sub_43BE10	CAllocPool::`scalar deleting destructor'
+sro_client	0x43bd60	sub_43BD60	CAllocPool::Notify
+sro_client	0x425400	sub_425400	CAllocPool::Alloc
+sro_client	0x425470	sub_425470	CAllocPool::Grow
+sro_client	0x4255a0	sub_4255A0	CAllocPool::CheckGuard
+sro_client	0x425670	sub_425670	CAllocPool::FreeAll
+sro_client	0x4256e0	sub_4256E0	CAllocPool::CheckFree
+sro_client	0x425830	sub_425830	CAllocPool::FindItem
+sro_client	0x4258b0	sub_4258B0	CAllocPool::DumpMemory
+sro_client	0xb935b0	sub_B935B0	CMemPoolManager::CMemPoolManager
+sro_client	0xb935f0	sub_B935F0	CMemPoolManager::~CMemPoolManager
+sro_client	0xb93680	sub_B93680	CMemPoolManager::`scalar deleting destructor'
+sro_client	0x831f30	sub_831F30	CMemPoolManager::ClearAll
+sro_client	0xb9c340	sub_B9C340	CMemPoolManager::Alloc
+sro_client	0xb960b0	sub_B960B0	CMemPoolManager::Free
+sro_client	0xb9c6b0	sub_B9C6B0	MemCacheAlloc
+sro_client	0xb96130	sub_B96130	MemCacheFree
+sro_client	0x42e640	sub_42E640	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>
+sro_client	0x42e6e0	sub_42E6E0	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::~CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>
+sro_client	0x42f800	sub_42F800	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::`scalar deleting destructor'
+sro_client	0x42e750	sub_42E750	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::Alloc
+sro_client	0x4163c0	sub_4163C0	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::Free
+sro_client	0x42e840	sub_42E840	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>
+sro_client	0x42e8e0	sub_42E8E0	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::~CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>
+sro_client	0x42f820	sub_42F820	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::`scalar deleting destructor'
+sro_client	0x42e950	sub_42E950	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::Alloc
+sro_client	0x416550	sub_416550	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::Free
+sro_client	0x42ea40	sub_42EA40	CMemPool<5644784052317913088,SNavMeshInst,1000,1>::CMemPool<5644784052317913088,SNavMeshInst,1000,1>
+sro_client	0x42ead0	sub_42EAD0	CMemPool<5644784052317913088,SNavMeshInst,1000,1>::~CMemPool<5644784052317913088,SNavMeshInst,1000,1>
+sro_client	0x42eb40	sub_42EB40	CMemPool<5644784052317913088,SNavMeshInst,1000,1>::Notify
+sro_client	0x42f840	sub_42F840	CMemPool<5644784052317913088,SNavMeshInst,1000,1>::`scalar deleting destructor'
+sro_client	0x42ec40	sub_42EC40	CMemPool<5644784052317978624,_SDunBlock,1000,1>::CMemPool<5644784052317978624,_SDunBlock,1000,1>
+sro_client	0x42ecd0	sub_42ECD0	CMemPool<5644784052317978624,_SDunBlock,1000,1>::~CMemPool<5644784052317978624,_SDunBlock,1000,1>
+sro_client	0x42ed40	sub_42ED40	CMemPool<5644784052317978624,_SDunBlock,1000,1>::Notify
+sro_client	0x42f910	sub_42F910	CMemPool<5644784052317978624,_SDunBlock,1000,1>::`scalar deleting destructor'
+sro_client	0x42ed60	sub_42ED60	CMemPool<5644784052318044160,SNavCallBack2,1000,1>::CMemPool<5644784052318044160,SNavCallBack2,1000,1>
+sro_client	0x42edf0	sub_42EDF0	CMemPool<5644784052318044160,SNavCallBack2,1000,1>::~CMemPool<5644784052318044160,SNavCallBack2,1000,1>
+sro_client	0x42ee60	sub_42EE60	CMemPool<5644784052318044160,SNavCallBack2,1000,1>::Notify
+sro_client	0x42f930	sub_42F930	CMemPool<5644784052318044160,SNavCallBack2,1000,1>::`scalar deleting destructor'
+sro_client	0x42ee80	sub_42EE80	CMemPool<5644784052318109696,SNavCallBack,1000,1>::CMemPool<5644784052318109696,SNavCallBack,1000,1>
+sro_client	0x42ef10	sub_42EF10	CMemPool<5644784052318109696,SNavCallBack,1000,1>::~CMemPool<5644784052318109696,SNavCallBack,1000,1>
+sro_client	0x42ef80	sub_42EF80	CMemPool<5644784052318109696,SNavCallBack,1000,1>::Notify
+sro_client	0x42f950	sub_42F950	CMemPool<5644784052318109696,SNavCallBack,1000,1>::`scalar deleting destructor'
+sro_client	0xbbeab0	sub_BBEAB0	CAllocPoolAlign16<5994344087689428992,192,1000,1>::~CAllocPoolAlign16<5994344087689428992,192,1000,1>
+sro_client	0xbbeb10	sub_BBEB10	CAllocPoolAlign16<5994344087689428992,192,1000,1>::`scalar deleting destructor'
+sro_client	0xbbeac0	sub_BBEAC0	CAllocPoolAlign16<5994344087689428992,192,1000,1>::Free

@@ -7,7 +7,8 @@
 #include <set>
 #include <vector>
 
-#include "EngineCommon/AllocPool.h"
+#include "EngineCommon/InstPool.h"
+#include "EngineCommon/MemPool.h"
 #include "EngineCommon/EngineMath.h"
 #include "NavMesh_new/RTNavEdge.h"              // CRTNavCell, CRTNavCellQuad
 #include "NavMesh_new/RTNavEdgeGlobal.h"        // CRTNavEdgeInternal, CRTNavEdgeGlobal
@@ -40,7 +41,8 @@ struct SNavMeshInstLink
 C_ASSERT(sizeof(SNavMeshInstLink) == 6);
 
 // An object placed in a region (the map loader's instance, "pNMI" of the loader's assert;
-// RTTI CMemPool<SNavMeshInst>, the pool g_poolNavMeshInst 0xD67EB0 of 1000 items per block).
+// RTTI CMemPool<"NVM003", SNavMeshInst, 1000, 1>, the pool g_poolNavMeshInst 0xD67EB0 of 1000
+// items per block).
 // CMapLoader::LoadInstance (sub_9AA330) creates it: the .nvm entry copied to +02, the matrices
 // from it. The implicit destructor (sub_9ACF50) frees the link vector.
 #pragma pack(push, 2)
@@ -104,7 +106,8 @@ C_ASSERT(FIELD_OFFSET(SNavMeshInst, m_vecLink) == 0xA0);
 C_ASSERT(FIELD_OFFSET(SNavMeshInst, m_pMesh) == 0xB4);
 C_ASSERT(sizeof(SNavMeshInst) == 0xBC);
 
-extern CMemPool<SNavMeshInst> g_poolNavMeshInst;    // 0xD67EB0 ("NVM003", static ctor 0x9AC7A0)
+// 0xD67EB0 ("NVM003", static ctor 0x9AC7A0)
+extern CMemPool<0x4E564D3030330000ui64, SNavMeshInst, 1000, 1> g_poolNavMeshInst;
 
 // An event area of an object instance (the value of CRTNavMeshTerrain::EventAreaMap, 0x18
 // bytes): the centre and the edges bordering the area (the side values of its cells: edges
@@ -174,9 +177,9 @@ public:
     // checked index). The mesh is taken as a CRTNavMeshObj whatever its type. 1.
     virtual int Activate();                                                     // 4
 
-    // sub_99F130 (terrain in eax, value pushed; CInstPool<CRTNavMeshTerrain>): a nonzero value
-    // only clears the done flags of the tile normals (when allocated); 0 empties the global
-    // and internal edges and the cells (erase, the storage stays), releases every object
+    // sub_99F130 (terrain in eax, value pushed; CInstPool<"NVM001", CRTNavMeshTerrain, 10, 1>): a
+    // nonzero value only clears the done flags of the tile normals (when allocated); 0 empties the
+    // global and internal edges and the cells (erase, the storage stays), releases every object
     // instance through CMapLoader::GetInstance() (when set; CMapLoader::ReleaseInstance) and
     // empties the instance vector. eax: memset's result / the erase result (no caller reads it).
     void ResetForPool(int nValue);
@@ -272,4 +275,4 @@ C_ASSERT(FIELD_OFFSET(CRTNavMeshTerrain, m_pTileNormals) == 0x1B414);
 C_ASSERT(sizeof(CRTNavMeshTerrain) == 0x1B418);
 
 // 0xD67DF0 ("NVM001", 10 items per block; static constructor 0x9AC3F0, MapLoader.cpp).
-extern CInstPool<CRTNavMeshTerrain> g_poolNavMeshTerrain;
+extern CInstPool<0x4E564D3030310000ui64, CRTNavMeshTerrain, 10, 1> g_poolNavMeshTerrain;

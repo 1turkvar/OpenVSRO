@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-#include "EngineCommon/AllocPool.h"
+#include "EngineCommon/MemPool.h"
 #include "EngineCommon/EngineMath.h"
 #include "NavMesh_new/RegionID.h"                // NavPlace
 
@@ -59,10 +59,10 @@ C_ASSERT(FIELD_OFFSET(SRegionInfo, listArea) == 0x08);
 C_ASSERT(FIELD_OFFSET(SRegionInfo, strName) == 0x14);
 C_ASSERT(sizeof(SRegionInfo) == 0x30);
 
-// The object info of an object name (CMemPool<SNavCallBack2> 0xD67F50, 0x28 bytes): the name
-// without its "_r<degrees>" suffix and the rotation. The event entries of the object meshes
-// (CRTNavMeshObj::m_vecEvent) are object infos too. The implicit constructor (sub_98EE80) and
-// destructor (sub_98EF50) only touch the string.
+// The object info of an object name (CMemPool<"NVM005", SNavCallBack2, 1000, 1> 0xD67F50, 0x28
+// bytes): the name without its "_r<degrees>" suffix and the rotation. The event entries of the
+// object meshes (CRTNavMeshObj::m_vecEvent) are object infos too. The implicit constructor
+// (sub_98EE80) and destructor (sub_98EF50) only touch the string.
 struct SNavCallBack2
 {
     DWORD       m_dwValue;  // +00
@@ -76,9 +76,9 @@ C_ASSERT(sizeof(SNavCallBack2) == 0x28);
 
 struct SNavEventZoneDef;
 
-// The object of an event zone (CMemPool<SNavCallBack> 0xD67FA0, 0x30 bytes, not constructed;
-// CreateZoneObject / LoadEventZones / RegisterInstanceZone set it up, the pool's Map.cpp caller
-// sets the gate flag).
+// The object of an event zone (CMemPool<"NVM006", SNavCallBack, 1000, 1> 0xD67FA0, 0x30 bytes, not
+// constructed; CreateZoneObject / LoadEventZones / RegisterInstanceZone set it up, the pool's
+// Map.cpp caller sets the gate flag).
 struct SNavCallBack
 {
     DWORD                   m_dwFlag;   // +00 (m_mapObjectValue points here)
@@ -148,9 +148,9 @@ C_ASSERT(FIELD_OFFSET(SNavMoveContext, placeFrom) == 0x14);
 C_ASSERT(FIELD_OFFSET(SNavMoveContext, placeTo) == 0x2C);
 C_ASSERT(sizeof(SNavMoveContext) == 0x48);
 
-// The pools of the objects (static constructors in chunk 106).
-extern CMemPool<SNavCallBack2> g_poolNavCallBack2;  // 0xD67F50
-extern CMemPool<SNavCallBack> g_poolNavCallBack;    // 0xD67FA0
+// The pools of the objects (static constructors in chunk 106; 0xD67F50 / 0xD67FA0).
+extern CMemPool<0x4E564D3030350000ui64, SNavCallBack2, 1000, 1> g_poolNavCallBack2;
+extern CMemPool<0x4E564D3030360000ui64, SNavCallBack, 1000, 1> g_poolNavCallBack;
 
 // ---------------------------------------------------------------------------------------------
 // The meshes of the regions (CRegionManagerBody +0x08, 0x28 bytes; the source calls the map
