@@ -1497,13 +1497,14 @@ $(BIN)\GatewayServer.exe: $(BIN) $(LIBS) $(OBJ)\GatewayServer $(GATEWAY_OBJS) \
 # analysis repo). SRO_CLIENT selects the client build of the shared code (JMX_Library\..., Common\...);
 # CL_APP_INC makes the original client folders includable as "client/...", "Landscape/MapEngine/..."
 # and "TOOLS & PLUGINS/...". Objects mirror the source folders under $(CL_OBJ).
-# The client containers allocate through the pooled node allocator (BSLib/PoolAllocator.h,
-# shared with the launcher; BSLib/BSAlloc.h).
-CL_DEFS = /wd4503 /DSRO_CLIENT /DBS_CONTAINER_ALLOCATOR_HEADER=\"BSLib/PoolAllocator.h\"
+# The client's std::allocator is the pooled, locked node allocator (BSLib/ClientStl/xmemory takes
+# the place of the library's <xmemory>, BSLib/allocator.h); its own containers use the unlocked
+# std::allocator_nonthread (BSLib/PoolStl.h). Both pools: BSLib/PoolAlloc.h.
+CL_DEFS = /wd4503 /DSRO_CLIENT /IJMX_Library\BSLib\ClientStl
 CL_APP_INC = /ISilkroadOnline\Client /ISilkroadOnline
 CL_OBJ = $(OBJ)\cl
 CL_OBJS = \
-	$(CL_OBJ)\JMX_Library\BSLib\PoolAllocator.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\PoolSpinLock.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\IRegionManager.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavMeshTerrain.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavEdgeGlobal.obj \

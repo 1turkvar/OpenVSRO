@@ -1,98 +1,117 @@
-#include "BSLib/PoolAllocator.h"
+#pragma once
 
+#include <stddef.h>
 #include <stdlib.h>
 
-unsigned CPoolAlloc::s_nSpinMax = 30;
-unsigned CPoolAlloc::s_nLastSpins = 0;
+#include "BSLib/PoolSpinLock.h"
 
-CPoolAlloc::FreeObj* volatile CPoolAlloc::s_apFreeList[CPoolAlloc::NFREELISTS + 1] = { NULL };
-char* CPoolAlloc::s_pStartFree = NULL;
-char* CPoolAlloc::s_pEndFree = NULL;
-size_t CPoolAlloc::s_cbHeapSize = 0;
-CPoolAlloc::FreeObj* CPoolAlloc::s_pChunks = NULL;
-size_t CPoolAlloc::s_nAllocCount = 0;
-volatile LONG CPoolAlloc::s_lLock = 0;
-
-namespace
+// Pooled small-block allocator behind the launcher's STL containers. Only the containers'
+// allocation helpers call it; plain new / delete stay with the CRT's operator new (0x453625).
+// It is the SGI / STLport node allocator: requests up to 128 bytes come from 16 free lists of
+// 8-byte size classes, refilled 20 objects at a time from chunks taken with malloc and guarded
+// by a spin lock; larger requests go to malloc / free directly. The chunks are counted and all
+// of them are freed when the number of live small blocks drops back to 0.
+// Like SGI's __default_alloc_template<threads, inst>, each instance has its own free lists and
+// chunks; bThreads selects the spin lock. The launcher links only the locked instance. The game
+// client (sro_client) links both: CPoolAlloc<false> behind std::allocator_nonthread (Allocate
+// 0x401ED0, Refill 0x4021B0, ChunkAlloc 0x402220, Deallocate 0x402AE0; data 0x115E904..) and
+// CPoolAlloc<true> behind its std::allocator (BSLib/allocator.h: Allocate 0x406700, Refill
+// 0x40C190, ChunkAlloc 0x40CAB0, Deallocate 0x40F7B0; data 0x115E95C..0x115E9B4). The code of
+// the two is the same apart from the lock. The class name is ours (no RTTI). Like SGI's template the
+// members are defined here: sro_client has the locked instance among the RTNavMeshTerrain.cpp code
+// (0x402B70..0x40D110), the unlocked one in the first object of the link.
+template <bool bThreads>
+class CPoolAlloc
 {
+public:
     enum
     {
-        SPIN_HIGH_MAX   = 1000,
-        SPIN_LOW_MAX    = 30
+        ALIGN       = 8,
+        MAX_BYTES   = 128,
+        NFREELISTS  = MAX_BYTES / ALIGN,
+        REFILL_OBJS = 20
     };
-}
+
+    // 0x4031f0
+    static void* Allocate(size_t cb);
+    // 0x406020
+    static void Deallocate(void* p, size_t cb);
+
+private:
+    union FreeObj
+    {
+        FreeObj*    pNext;
+        char        aData[1];
+    };
+
+    // Holds the spin lock for the scope; the original releases it from an unwind handler.
+    struct CLockGuard
+    {
+        CLockGuard()
+        {
+            if (bThreads)
+            {
+                s_Lock.Acquire();
+            }
+        }
+
+        // 0x406420
+        ~CLockGuard()
+        {
+            if (bThreads)
+            {
+                s_Lock.Release();
+            }
+        }
+    };
+
+    // 0x405710: called with the size rounded up to the class size.
+    static void* Refill(size_t cb);
+    // 0x405780: carves nObjs objects of cb bytes; lowers nObjs when only fewer fit.
+    static char* ChunkAlloc(size_t cb, int& nObjs);
+
+    static size_t FreeListIndex(size_t cb)
+    {
+        return (cb + ALIGN - 1) / ALIGN;
+    }
+
+    static size_t RoundUp(size_t cb)
+    {
+        return (cb + ALIGN - 1) & ~(size_t)(ALIGN - 1);
+    }
+
+    // Free list heads indexed by (cb + 7) / 8. Slot 0 (0x50cfec) only serves zero-byte requests;
+    // slots 1..16 (0x50cff0) are the size classes 8..128.
+    static FreeObj* volatile s_apFreeList[NFREELISTS + 1];
+    static char*    s_pStartFree;       // 0x50d030
+    static char*    s_pEndFree;         // 0x50d034
+    static size_t   s_cbHeapSize;       // 0x50d038
+    static FreeObj* s_pChunks;          // 0x50d03c  every chunk, linked through its first dword
+    static size_t   s_nAllocCount;      // 0x50d040  live small blocks
+    static CPoolSpinLock s_Lock;        // 0x50d044  (bThreads only)
+};
+
+template <bool bThreads>
+typename CPoolAlloc<bThreads>::FreeObj* volatile CPoolAlloc<bThreads>::s_apFreeList[CPoolAlloc<bThreads>::NFREELISTS + 1] = { NULL };
+template <bool bThreads>
+char* CPoolAlloc<bThreads>::s_pStartFree = NULL;
+template <bool bThreads>
+char* CPoolAlloc<bThreads>::s_pEndFree = NULL;
+template <bool bThreads>
+size_t CPoolAlloc<bThreads>::s_cbHeapSize = 0;
+template <bool bThreads>
+typename CPoolAlloc<bThreads>::FreeObj* CPoolAlloc<bThreads>::s_pChunks = NULL;
+template <bool bThreads>
+size_t CPoolAlloc<bThreads>::s_nAllocCount = 0;
+template <bool bThreads>
+CPoolSpinLock CPoolAlloc<bThreads>::s_Lock;
 
 // SRO_CLIENT: the game client's copy of the pool (sro_client 0x401ED0 Allocate, 0x4021B0 Refill,
 // 0x402220 ChunkAlloc, 0x402AE0 Deallocate) takes no lock; the rest of the code is the same.
-CPoolAlloc::CLockGuard::CLockGuard()
-{
-#ifndef SRO_CLIENT
-    SpinLock(&s_lLock);
-#endif
-}
+// That copy is CPoolAlloc<false>; the client's locked copy (0x406700 ..) is CPoolAlloc<true>.
 
-CPoolAlloc::CLockGuard::~CLockGuard()
-{
-#ifndef SRO_CLIENT
-    s_lLock = 0;
-#endif
-}
-
-void CPoolAlloc::SpinLock(volatile LONG* pLock)
-{
-    if (InterlockedExchange(pLock, 1) == 0)
-    {
-        return;
-    }
-
-    unsigned nSpinMax = s_nSpinMax;
-    unsigned nLastSpins = s_nLastSpins;
-    volatile unsigned nJunk = 17;
-    for (unsigned i = 0; i < nSpinMax; ++i)
-    {
-        if (i < nLastSpins / 2 || *pLock != 0)
-        {
-            // Burns a little time without touching the lock.
-            nJunk *= nJunk;
-            nJunk *= nJunk;
-            nJunk *= nJunk;
-            nJunk *= nJunk;
-            continue;
-        }
-        if (InterlockedExchange(pLock, 1) == 0)
-        {
-            // Spinning worked: spin longer next time.
-            s_nLastSpins = i;
-            s_nSpinMax = SPIN_HIGH_MAX;
-            return;
-        }
-    }
-
-    // Probably scheduled against the holder: sleep with a growing delay.
-    s_nSpinMax = SPIN_LOW_MAX;
-    for (int i = 0; ; ++i)
-    {
-        int nLogNsec = i + 6;
-        if (nLogNsec > 27)
-        {
-            nLogNsec = 27;
-        }
-        if (InterlockedExchange(pLock, 1) == 0)
-        {
-            return;
-        }
-        if (nLogNsec <= 20)
-        {
-            Sleep(0);
-        }
-        else
-        {
-            Sleep(1 << (nLogNsec - 20));
-        }
-    }
-}
-
-void* CPoolAlloc::Allocate(size_t cb)
+template <bool bThreads>
+void* CPoolAlloc<bThreads>::Allocate(size_t cb)
 {
     if (cb > MAX_BYTES)
     {
@@ -118,7 +137,8 @@ void* CPoolAlloc::Allocate(size_t cb)
     return pResult;
 }
 
-void CPoolAlloc::Deallocate(void* p, size_t cb)
+template <bool bThreads>
+void CPoolAlloc<bThreads>::Deallocate(void* p, size_t cb)
 {
     if (cb > MAX_BYTES)
     {
@@ -155,7 +175,8 @@ void CPoolAlloc::Deallocate(void* p, size_t cb)
     }
 }
 
-void* CPoolAlloc::Refill(size_t cb)
+template <bool bThreads>
+void* CPoolAlloc<bThreads>::Refill(size_t cb)
 {
     int nObjs = REFILL_OBJS;
     char* pChunk = ChunkAlloc(cb, nObjs);
@@ -181,7 +202,8 @@ void* CPoolAlloc::Refill(size_t cb)
     return pChunk;
 }
 
-char* CPoolAlloc::ChunkAlloc(size_t cb, int& nObjs)
+template <bool bThreads>
+char* CPoolAlloc<bThreads>::ChunkAlloc(size_t cb, int& nObjs)
 {
     size_t cbTotal = cb * nObjs;
     size_t cbLeft = s_pEndFree - s_pStartFree;
