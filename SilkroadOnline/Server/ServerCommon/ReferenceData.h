@@ -1582,7 +1582,8 @@ public:
     typedef std::vector<RefGameWorldNPCEntry>                   RefGameWorldNPCVector;
     typedef std::map<std::string, RefGameWorldNPCVector>        RefGameWorldNPCMap;
     typedef std::map<int, RefObjCharExtraSkill*>                RefObjCharExtraSkillMap;
-    typedef std::map<std::string, RefGameWorldConfig*>          RefGameWorldConfigMap;
+    // A multimap: a group has many values (the readers walk lower_bound .. upper_bound).
+    typedef std::multimap<std::string, RefGameWorldConfig*>     RefGameWorldConfigMap;
     typedef std::vector<RefObjCommonRow*>                       RefSpecialItemVector;
     // Per game world: the positions by index.
     typedef std::map<BYTE, RefGameWorldPositionRow*>            RefGameWorldPositionMap;

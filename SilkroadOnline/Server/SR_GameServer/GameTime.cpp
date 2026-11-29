@@ -76,23 +76,24 @@ typedef std::map<DWORD, const BYTE*> RefByIDMap;
 
 typedef stdext::hash_map<std::string, const BYTE*> RefByNameMap;
 
-// The parameters of the world references: group name -> parameter record (name +0x24, value
-// +0x40, type +0x5C, std::string each).
+// The parameters of the world references: group name -> parameter record (RefGameWorldConfig:
+// name +0x20, value +0x3C, type +0x58, std::string each; the original reads their buffers at
+// +0x24 / +0x40 / +0x5C).
 typedef std::multimap<std::string, const BYTE*> RefParamMap;
 
 inline const std::string& RefParam_Name(const BYTE* pParam)
 {
-    return *(const std::string*)(pParam + 0x24);
+    return *(const std::string*)(pParam + 0x20);
 }
 
 inline const std::string& RefParam_Value(const BYTE* pParam)
 {
-    return *(const std::string*)(pParam + 0x40);
+    return *(const std::string*)(pParam + 0x3C);
 }
 
 inline const std::string& RefParam_Type(const BYTE* pParam)
 {
-    return *(const std::string*)(pParam + 0x5C);
+    return *(const std::string*)(pParam + 0x58);
 }
 
 // CompareStringA(0x400, 0) == CSTR_EQUAL, the length of psz2 taken first.

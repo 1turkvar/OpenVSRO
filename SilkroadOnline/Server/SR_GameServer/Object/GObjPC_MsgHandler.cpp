@@ -1127,17 +1127,18 @@ const float TRADE_MAX_DISTANCE      = 320.0f;
 
 typedef std::map<DWORD, const BYTE*> RefByIDMap;
 
-// The configuration values (+0xA98): name -> record with the same value / type strings.
+// The configuration values (+0xA98): name -> RefShardContentConfig (value +0x3C, type +0x58,
+// std::string each; the original reads their buffers at +0x40 / +0x5C).
 typedef std::map<std::string, const BYTE*> RefConfigMap;
 
 inline const std::string& RefParam_Value(const BYTE* pParam)
 {
-    return *(const std::string*)(pParam + 0x40);
+    return *(const std::string*)(pParam + 0x3C);
 }
 
 inline const std::string& RefParam_Type(const BYTE* pParam)
 {
-    return *(const std::string*)(pParam + 0x5C);
+    return *(const std::string*)(pParam + 0x58);
 }
 
 // CompareStringA(0x400, 0) == CSTR_EQUAL, the length of psz2 taken first.
