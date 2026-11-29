@@ -1098,10 +1098,11 @@ int LuaGetCurRegionID(lua_State* L)
 {
     ArgNum(1);
     const char* pszKind = ArgStr(2);
-    WORD awPos[8] = { 0 };
+    GOBJ_ENTRY_POINT pos;
+    pos.wRegionID = 0;
     if (IsKey("PLAYER", pszKind))
-        Block().m_pPlayer->GetPosInfo(awPos);
-    g_QuestScriptState.PushNumber((double)awPos[0]);
+        Block().m_pPlayer->GetPosInfo(&pos);
+    g_QuestScriptState.PushNumber((double)pos.wRegionID);
     return 1;
 }
 

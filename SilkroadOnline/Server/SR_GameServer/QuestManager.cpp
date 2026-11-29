@@ -215,7 +215,7 @@ IGOBJ_STUB_Z(const char*, GetCharName, (), IGOBJ_E("GetCharName"))              
 
 IGOBJ_STUB_Z(const char*, GetNickName, (), IGOBJ_E("GetNickName"))                    // 60 0x57E090
 
-IGOBJ_STUB_A(int, GetPosInfo, (void*), IGOBJ_E("GetPosInfo"))                         // 61 0x57E0C0
+IGOBJ_STUB_A(int, GetPosInfo, (GOBJ_ENTRY_POINT*), IGOBJ_E("GetPosInfo"))             // 61 0x57E0C0
 
 IGOBJ_STUB_Z(BYTE, GetLifeState, (), IGOBJ_E("GetLifeState"))                         // 62 0x57E0F0
 

@@ -608,7 +608,7 @@ void CGObj::RaiseEventToWorldUsers(int nEvent, int nArg2, void* pParam)
 }
 
 // CGObj::vf61 (0x485EB0): region and position, packed (GOBJ_ENTRY_POINT).
-int CGObj::GetPosInfo(void* pOut)
+int CGObj::GetPosInfo(GOBJ_ENTRY_POINT* pOut)
 {
     GOBJ_ENTRY_POINT* pPoint = (GOBJ_ENTRY_POINT*)pOut;
     const GOBJ_PLACE& cur = GetPlace();

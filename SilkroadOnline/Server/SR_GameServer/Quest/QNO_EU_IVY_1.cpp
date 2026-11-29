@@ -49,6 +49,7 @@ struct sIvy1PosInfo
 #pragma pack(pop)
 
 C_ASSERT(sizeof(sIvy1PosInfo) == 0x0E);
+C_ASSERT(sizeof(sIvy1PosInfo) == sizeof(GOBJ_ENTRY_POINT));     // filled by GetPosInfo
 
 inline void SendIvy1Message(IGObj* pPlayer, const char* pszText)
 {
@@ -122,7 +123,7 @@ int CQNO_EU_IVY_1::OnEvent14(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGOb
     if (!pData || !pData->m_byRemainTime)
         return 0;
     sIvy1PosInfo* pPos = (sIvy1PosInfo*)operator new(sizeof(sIvy1PosInfo));
-    pPlayer->GetPosInfo(pPos);
+    pPlayer->GetPosInfo((GOBJ_ENTRY_POINT*)pPos);
     if (!pPos)
     {
         operator delete(pPos);

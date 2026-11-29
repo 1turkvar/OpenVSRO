@@ -228,6 +228,7 @@ class CGameWorld;
 class CGameWorldLayer;
 
 class CGObjChar;
+struct GOBJ_ENTRY_POINT;                     // GameServerExtern.h
 
 class CGObjEventHandler;                    // GObjEventHandler.h
 
@@ -343,7 +344,7 @@ public:
     virtual const char* GetCodeName();                      // 58
     virtual const char* GetCharName();                      // 59
     virtual const char* GetNickName();                      // 60
-    virtual int GetPosInfo(void* pOut);                     // 61
+    virtual int GetPosInfo(GOBJ_ENTRY_POINT* pOut);         // 61
     virtual BYTE GetLifeState();                            // 62
     virtual BYTE GetMotionState();                          // 63
     virtual BYTE GetBodyMode();                             // 64
@@ -595,7 +596,7 @@ public:
     virtual int CanUse();                                   // 56
     virtual int CanThrow();                                 // 57
     virtual const char* GetCodeName();                      // 58
-    virtual int GetPosInfo(void* pOut);                     // 61
+    virtual int GetPosInfo(GOBJ_ENTRY_POINT* pOut);         // 61
     virtual BYTE GetLifeState();                            // 62
     virtual int GetPartyInfo(DWORD dwArg1) { return 0; }    // 76
     virtual int AttachCustomTeleportCapability(DWORD dwArg1); // 77 (GOBJ_SPAWN_INFO*)
