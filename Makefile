@@ -1500,8 +1500,8 @@ $(BIN)\GatewayServer.exe: $(BIN) $(LIBS) $(OBJ)\GatewayServer $(GATEWAY_OBJS) \
 # The client's std::allocator is the pooled, locked node allocator (BSLib/ClientStl/xmemory takes
 # the place of the library's <xmemory>, BSLib/allocator.h); its own containers use the unlocked
 # std::allocator_nonthread (BSLib/PoolStl.h). Both pools: BSLib/PoolAlloc.h.
-# DirectX: the DirectX 9.0 SDK Update (Summer 2004) headers (ThirdParty\DirectX\Summer2004\README.txt).
-CL_DEFS = /wd4503 /DSRO_CLIENT /IJMX_Library\BSLib\ClientStl /IThirdParty\DirectX\Summer2004\Include
+# DirectX: the DirectX 9.0 SDK (December 2002) headers (ThirdParty\DirectX\DX90\README.txt).
+CL_DEFS = /wd4503 /DSRO_CLIENT /IJMX_Library\BSLib\ClientStl /IThirdParty\DirectX\DX90\Include
 CL_APP_INC = /ISilkroadOnline\Client /ISilkroadOnline
 CL_OBJ = $(OBJ)\cl
 CL_OBJS = \

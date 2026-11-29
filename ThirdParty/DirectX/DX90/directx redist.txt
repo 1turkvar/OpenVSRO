@@ -6,20 +6,14 @@ directory on the DirectX 9.0 SDK CD/Download:
    redist/DirectX9/
 
 All files in the above directory must be included in any distribution of 
-the DirectX 9.0 Runtime with the following exceptions:
-
-1) ManagedDX.cab may be excluded if support for DirectX for Managed 
-   Applications is not required for your applications.
-
-2) DirectX.cab and BDA.cab may be excluded if your application is not 
-   supported on version of Windows 95, 98, 98 Second Edition or Millenium.
-
+the DirectX 9.0 
 
 NOTE:
 
 Installing Managed DirectX requirements
 1) .NET Framework is installed before calling the DirectX setup.
 2) Use "/installmanageddx" command line parameter if using DXSetup.exe
+
 
 -------------------------------------------------------------------------
 
