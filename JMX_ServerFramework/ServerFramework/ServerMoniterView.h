@@ -29,6 +29,10 @@ public:
     void DrawSeries(HDC hDC, float fMin, float fMax, int nLeft, int nTop, int nRight,
                     int nBottom);
     void SetVisible(bool bVisible) { m_bVisible = bVisible; }  // Obj::SetField_0x60
+    bool IsVisible() const;
+    COLORREF GetLineColor() const;
+    MONITOR_COUNTER* GetCounter() const;
+    CMoniterGraphData* SetLineColor(COLORREF clr);
 
 public:
     char                m_szName[64];   // +4

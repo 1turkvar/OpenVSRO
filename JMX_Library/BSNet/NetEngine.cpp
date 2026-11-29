@@ -760,3 +760,8 @@ BOOL CSockListener::PostOneAccept(IBSNet* pEngine)
     }
     return TRUE;
 }
+
+CSockStream* CNetEngine::AllocConnectSocket()
+{
+    return m_ConnectPool.Alloc();
+}

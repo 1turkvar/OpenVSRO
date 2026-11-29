@@ -562,3 +562,25 @@ void MonitorView_RemoveGraph(ServerFramework::CServerMoniterView* pView, DWORD d
 {
     pView->RemoveGraph(dwID);
 }
+
+// AgentServer 0x45ddf0 / 0x45de00 / 0x45de20 / 0x45e100.
+bool ServerFramework::CMoniterGraphData::IsVisible() const
+{
+    return m_bVisible;
+}
+
+COLORREF ServerFramework::CMoniterGraphData::GetLineColor() const
+{
+    return m_clrLine;
+}
+
+MONITOR_COUNTER* ServerFramework::CMoniterGraphData::GetCounter() const
+{
+    return m_pCounter;
+}
+
+ServerFramework::CMoniterGraphData* ServerFramework::CMoniterGraphData::SetLineColor(COLORREF clr)
+{
+    m_clrLine = clr;
+    return this;
+}

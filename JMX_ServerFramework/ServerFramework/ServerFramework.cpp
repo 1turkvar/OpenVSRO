@@ -52,3 +52,18 @@ BOOL SelfDivision_IsInGroup3()
         || g_dwSelfDivisionID == 10 || g_dwSelfDivisionID == 3 || g_dwSelfDivisionID == 27
         || g_dwSelfDivisionID == 34;
 }
+
+BOOL IsSelfDivision_15_16()
+{
+    return g_dwSelfDivisionID == 15 || g_dwSelfDivisionID == 16;
+}
+
+BOOL IsSelfDivision_41_43_44()
+{
+    return g_dwSelfDivisionID == 41 || g_dwSelfDivisionID == 43 || g_dwSelfDivisionID == 44;
+}
+
+BOOL IsSelfDivision_13_14_17()
+{
+    return g_dwSelfDivisionID == 13 || g_dwSelfDivisionID == 14 || g_dwSelfDivisionID == 17;
+}

@@ -38,3 +38,7 @@ BOOL SelfDivision_IsInGroup2();
 // SR_ShardManager 0x688100 (the same code is unreferenced in AgentServer at 0x40e130): TRUE for
 // the divisions 3, 5, 9, 10, 26, 27, 34.
 BOOL SelfDivision_IsInGroup3();
+// AgentServer 0x40e0a0 / 0x40e0c0 / 0x40e110.
+BOOL IsSelfDivision_15_16();
+BOOL IsSelfDivision_41_43_44();
+BOOL IsSelfDivision_13_14_17();

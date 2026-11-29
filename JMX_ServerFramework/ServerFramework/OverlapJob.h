@@ -59,6 +59,8 @@ public:
     // PoolHandle_AcquireId (0x448230): asserts the job has no ID yet and takes one from
     // g_OverlapJobIDPool.
     void AcquireId();
+    DWORD GetID() const;
+    BYTE GetCheckTimeout() const;
     // AssertFail_wrap_5 (0x4482b0): stores and returns whether more than m_dwTimeout ms passed
     // since Init.
     bool CheckTimedOut(DWORD dwTick);
@@ -139,6 +141,11 @@ public:
 public:
     // RelayMsgPool_Acquire + PoolHandle_AcquireId (ServerFramework_LookupAndDispatch_448390)
     static COverlapJob_RelayMsg* Alloc();
+    WORD GetSourceBody() const;
+    DWORD GetSourceJobID() const;
+    DWORD GetContext() const;
+    WORD GetOpcode() const;
+    WORD GetTargetBody() const;
 };
 
 C_ASSERT(FIELD_OFFSET(COverlapJob_RelayMsg, m_wTargetBody) == 0x1C);
@@ -176,6 +183,7 @@ public:
     // job with 0xA008 {BYTE 2, DWORD ID, WORD opcode, DWORD context} to its owner's queue. The
     // jobs stay registered.
     void SweepTimedOutJobs();
+    OverlapJobMap* GetJobMap();
 
 public:
     CCriticalSectionBS  m_cs;           // +4
@@ -205,6 +213,8 @@ public:
     DWORD Pop();
     // The return half of COverlapJob::ReleaseId.
     void Push(DWORD dwID);
+    // AgentServer 0x40ac20: snapshot the next ID and remaining count.
+    DWORD SnapshotCounters();
 
 public:
     DWORD               m_dwMaxID;      // +0   -1

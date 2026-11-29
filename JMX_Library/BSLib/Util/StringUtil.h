@@ -34,3 +34,6 @@ std::wstring MultiByteToWString(const char* psz, int nLen);
 std::string WideCharToString(const wchar_t* psz, int nLen);
 // 0x4767b0: WideCharToMultiByte(CP_ACP) of cchSrc characters into pszDst (cbDst bytes).
 bool WideCharToMultiByte_wrap(const wchar_t* pszSrc, int cchSrc, char* pszDst, int cbDst);
+
+// AgentServer 0x476790: MultiByteToWideChar(CP_ACP) into the caller's buffer.
+BOOL MultiByteToWideChar_wrap(wchar_t* pszDst, int cbSrc, int cchDst, const char* pszSrc);

@@ -175,6 +175,8 @@ public:
     void ReapExpiredSessions(DWORD dwTimeout);
     // CreateNewSession_wrap (0x46dce0): CSessionTable::CreateNewSession of the engine.
     DWORD CreateNewSession(CSockStream* pSock, DWORD dwTaskID);
+    // AgentServer 0x46b500: allocate from the connected socket pool.
+    CSockStream* AllocConnectSocket();
 };
 
 #ifdef JMX_FRAMEWORK_2011

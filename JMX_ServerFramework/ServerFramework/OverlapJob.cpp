@@ -274,3 +274,52 @@ void IdPool_GetUsageCounters(DWORD* pdwFirst, DWORD* pdwSecond, DWORD* pdwThird)
     *pdwSecond = g_OverlapJobIDPool.m_dwInUse;
     *pdwThird = g_OverlapJobIDPool.m_dwStatFree;
 }
+
+DWORD ServerFramework::COverlapJobIDPool::SnapshotCounters()
+{
+    m_dwStatNextID = m_dwNextID;
+    m_dwStatFree = m_dwNextID - m_dwInUse;
+    return m_dwStatFree;
+}
+
+// AgentServer 0x42b970 / 0x44a170.
+DWORD ServerFramework::COverlapJob::GetID() const
+{
+    return m_dwID;
+}
+
+BYTE ServerFramework::COverlapJob::GetCheckTimeout() const
+{
+    return m_bCheckTimeout;
+}
+
+// AgentServer 0x42b990..0x42b9d0.
+WORD ServerFramework::COverlapJob_RelayMsg::GetSourceBody() const
+{
+    return m_wSourceBody;
+}
+
+DWORD ServerFramework::COverlapJob_RelayMsg::GetSourceJobID() const
+{
+    return m_dwSourceJobID;
+}
+
+DWORD ServerFramework::COverlapJob_RelayMsg::GetContext() const
+{
+    return m_dwContext;
+}
+
+WORD ServerFramework::COverlapJob_RelayMsg::GetOpcode() const
+{
+    return m_wOpcode;
+}
+
+WORD ServerFramework::COverlapJob_RelayMsg::GetTargetBody() const
+{
+    return m_wTargetBody;
+}
+
+ServerFramework::OverlapJobMap* ServerFramework::COverlapJobManager::GetJobMap()
+{
+    return &m_mapJob;
+}

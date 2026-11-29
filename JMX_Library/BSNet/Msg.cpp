@@ -234,3 +234,25 @@ char* CMsg::FormatDebugString(char* pszOut) const
     }
     return pszOut;
 }
+
+// AgentServer 0x43adf0 / 0x409450 / 0x42b960 / 0x408f60.
+WORD CMsg::GetReadPos() const
+{
+    return m_wReadPos;
+}
+
+DWORD CMsg::GetSessionID() const
+{
+    return m_dwSessionID;
+}
+
+LONG CMsg::GetRefCount() const
+{
+    return m_lRefCount;
+}
+
+CMsg* CMsg::SetOwner(void* pOwner)
+{
+    m_pOwner = pOwner;
+    return this;
+}

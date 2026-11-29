@@ -91,6 +91,10 @@ public:
     WORD GetUnreadSize() const            { return (WORD)(m_wWritePos - m_wReadPos); }
     void SkipRemaining()                  { m_wReadPos = m_wWritePos; }
     WORD GetWritePos() const              { return m_wWritePos; }
+    WORD GetReadPos() const;
+    DWORD GetSessionID() const;
+    LONG GetRefCount() const;
+    CMsg* SetOwner(void* pOwner);
     BYTE* PtrAt(int nOffset);
 
     // buffers

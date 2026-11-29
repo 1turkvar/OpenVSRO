@@ -19377,3 +19377,25 @@ sro_client	0xbabd60	sub_BABD60	CLVIDEO::Lock
 sro_client	0xbabdc0	sub_BABDC0	CLVIDEO::Unlock
 sro_client	0xd78fe0	sub_D78FE0	`dynamic initializer for 'g_LVideo''
 sro_client	0xd7e550	sub_D7E550	`dynamic atexit destructor for 'g_LVideo''
+AgentServer	0x408f60	Obj::SetField_0x1064	CMsg::SetOwner
+AgentServer	0x409450	Obj::GetField_0x1060	CMsg::GetSessionID
+AgentServer	0x40ac20	Obj_SnapshotElapsed_40AC20	ServerFramework::COverlapJobIDPool::SnapshotCounters
+AgentServer	0x40e0a0	IsSelfDivision_15_16	IsSelfDivision_15_16
+AgentServer	0x40e0c0	IsSelfDivision_41_43_44	IsSelfDivision_41_43_44
+AgentServer	0x40e110	IsSelfDivision_13_14_17	IsSelfDivision_13_14_17
+AgentServer	0x42b960	Obj::GetField_0x1044	CMsg::GetRefCount
+AgentServer	0x42b970	Obj::GetField_0x4_43	ServerFramework::COverlapJob::GetID
+AgentServer	0x42b990	Obj::GetField_0x1E_2	ServerFramework::COverlapJob_RelayMsg::GetSourceBody
+AgentServer	0x42b9a0	Obj::GetField_0x20	ServerFramework::COverlapJob_RelayMsg::GetSourceJobID
+AgentServer	0x42b9b0	Obj::GetField_0x28	ServerFramework::COverlapJob_RelayMsg::GetContext
+AgentServer	0x42b9c0	Obj::GetField_0x24_2	ServerFramework::COverlapJob_RelayMsg::GetOpcode
+AgentServer	0x42b9d0	Obj::GetField_0x1C	ServerFramework::COverlapJob_RelayMsg::GetTargetBody
+AgentServer	0x42b9e0	Obj::FieldPtr_0x44	ServerFramework::COverlapJobManager::GetJobMap
+AgentServer	0x43adf0	Obj::GetField_0x103C	CMsg::GetReadPos
+AgentServer	0x44a170	Obj::GetField_0xD	ServerFramework::COverlapJob::GetCheckTimeout
+AgentServer	0x45ddf0	Obj::GetField_0x60	ServerFramework::CMoniterGraphData::IsVisible
+AgentServer	0x45de00	Obj::GetField_0x64	ServerFramework::CMoniterGraphData::GetLineColor
+AgentServer	0x45de20	Obj::GetField_0x5C	ServerFramework::CMoniterGraphData::GetCounter
+AgentServer	0x45e100	Obj::SetField_0x64	ServerFramework::CMoniterGraphData::SetLineColor
+AgentServer	0x46b500	Thunk_466C00_This198	CNetEngine::AllocConnectSocket
+AgentServer	0x476790	MultiByteToWideChar_wrap	MultiByteToWideChar_wrap

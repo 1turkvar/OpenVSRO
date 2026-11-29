@@ -163,3 +163,8 @@ bool WideCharToMultiByte_wrap(const wchar_t* pszSrc, int cchSrc, char* pszDst, i
 {
     return WideCharToMultiByte(CP_ACP, 0, pszSrc, cchSrc, pszDst, cbDst, NULL, NULL) != 0;
 }
+
+BOOL MultiByteToWideChar_wrap(wchar_t* pszDst, int cbSrc, int cchDst, const char* pszSrc)
+{
+    return MultiByteToWideChar(CP_ACP, 0, pszSrc, cbSrc, pszDst, cchDst) != 0;
+}
