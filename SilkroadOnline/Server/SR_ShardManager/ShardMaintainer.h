@@ -15,8 +15,9 @@
 #include "BSLib/SingletonT.h"
 
 // A temporarily deleted character waiting for its permanent deletion (0x48 bytes).
-struct DeletedChar
+class DeletedChar
 {
+public:
     DeletedChar()                  // 0x430bc0
     {
         pRecord = NULL;

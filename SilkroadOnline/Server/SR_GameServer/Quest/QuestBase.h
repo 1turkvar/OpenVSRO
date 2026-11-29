@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "SR_GameServer/EventHandlers.h"           // CEVENTHandler (COnDead)
+#include "SR_GameServer/Quest/IQuest.h"
 
 class CGObjPC;
 
@@ -30,7 +31,7 @@ extern RefObjQuestIDMap g_mapRefObjEventIDs;
 // 0x9856E0, 1 0x559000, 13 / 14 / 16 0x9371F0, 15 0x66B100, 18 0x677A00, 19 0x5ECFD0) and the
 // getters 0x871B80 .. 0x871BE0.
 
-class CQuestBase
+class CQuestBase : public IQuest
 {
 public:
     // sub_871AE0 (chunk 88; the name in edx, the object pushed): the code name, +0x20 / +0x24

@@ -64,7 +64,7 @@ struct RefGameWorldConfig;
 struct RefGameWorldNPC;
 struct RefGameWorldPositionRow;
 struct RefHiveRow;
-class RefMagicOptGroup;
+struct RefMagicOptGroup;
 struct RefNestRow;
 struct RefObjCharExtraSkill;
 struct RefQuestReward;
@@ -847,7 +847,7 @@ C_ASSERT(sizeof(RefHiveRow) == 0x30);
 
 // _RefMagicOptGroup row (112 bytes, vftable of RefMagicOptGroup; ctor 0x514690, dtor 0x514740).
 // Column names are not known.
-class RefMagicOptGroup
+struct RefMagicOptGroup
 {
 public:
     RefMagicOptGroup()
