@@ -67,6 +67,25 @@ BOOL BillingMgr_LoadComDll(const char* pszDll, const GUID& clsid, const GUID& ii
     return hr >= 0;
 }
 
+WORD CBillingPacket::GetSize() const
+{
+    return *m_pwSize;
+}
+
+CBillingPacket* CBillingPacket::SetSize(WORD wSize)
+{
+    *m_pwSize = wSize;
+    return this;
+}
+
+CBillingPacket* CBillingPacket::ResetData()
+{
+    m_wWritePos = 4;
+    m_wReadPos = 4;
+    *(DWORD*)m_abData = 0;
+    return this;
+}
+
 void CBillingPacket::Write(const void* pData, WORD wSize)
 {
     if (wSize + m_wWritePos > 4096)

@@ -114,6 +114,10 @@ public:
     // (at least one) while fewer than the reserve are queued.
     void TickCreateImages();
 
+    DWORD GetCodePage() const;
+    DWORD GetStringSize() const;
+    WCHAR* GetCharSet();
+
 public:
     BOOL                        m_bEnabled;             // +400BC
     DWORD                       m_dwLastTick;           // +400C0

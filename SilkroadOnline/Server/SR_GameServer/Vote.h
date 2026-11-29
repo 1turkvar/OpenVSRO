@@ -72,6 +72,8 @@ public:
     // sub_5E79C0 (vote in edi, packet pushed; sub_5E7F00): m_dw14, the candidate count (BYTE)
     // and per candidate its CharID and its tally. The caller ignores eax.
     void WriteCandidates(CMsg* pMsg) const;
+    // 0x5E7C70 (vote in eax, value in ecx): returns the vote.
+    CVote* Set14(DWORD dwValue);
     // sub_5E7C80 (vote in ecx, CharID in edi; sub_5D1120, sub_5E7EA0): the CharID is a candidate.
     BOOL IsCandidate(DWORD dwCharID) const;
     // sub_5E7FF0 (vote in edi; CharID, choice pushed; sub_5E7EA0): 0x7908 {2, the vote ID, the

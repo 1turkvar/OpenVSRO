@@ -116,11 +116,15 @@ public:
     CBattleArenaInfo* SetKind(BYTE byKind, BYTE by32);
     // sub_662300 (arena in eax, +0x2E in dx, +0x2C in cx; sub_6685E0): returns the arena.
     CBattleArenaInfo* SetWorld(WORD w2C, WORD w2E);
+    // 0x662310 (arena in eax): the address of the world WORD (followed by the layer WORD).
+    WORD* GetWorldPtr();
     // The DWORD +0x2C (world | layer << 16), the key of the manager's map.
     DWORD GetWorldLayer() const { return MAKELONG(m_w2C, m_w2E); }
     // sub_6627E0 (arena in esi, value in bl; sub_668A70): +0x30 (asserted above 6), then slot 1.
     // The caller ignores eax.
     void SetTeamAndInitialize(BYTE byValue);
+    // 0x662800 (arena in eax): the address of the JID-to-team map.
+    std::map<DWORD, BYTE>* GetTeamMap();
     // sub_662890 (__stdcall arena; CBattleArenaManager::UpdateArena): the play time of the slot
     // (GetSlotElapsed of kind, m_by32; the manager asserted): 0 when it did not move on by more
     // than 1000 ms since m_dw54; else m_dw54 takes it and every tenth time (m_by28) each team

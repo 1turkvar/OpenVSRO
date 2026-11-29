@@ -61,3 +61,9 @@ BOOL CCriticalSectionBS::IsCriticalSection()
 {
     return TRUE;
 }
+
+// DownloadServer 0x461b10.
+HANDLE CSynchObject::GetHandle() const
+{
+    return m_hObject;
+}

@@ -95,6 +95,8 @@ public:
     static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
     HWND GetHWnd() const { return m_hWnd; }
+    CWindowBase* SetHWnd(HWND hWnd);
+    CWindowBase* GetParentWindow() const;
 
 public:
     CWindowBase*                m_pParent;          // +4   set by CWin32Dialog

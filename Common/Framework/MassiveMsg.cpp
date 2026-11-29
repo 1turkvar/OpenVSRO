@@ -26,6 +26,17 @@ CMassiveMsg::CMassiveMsg()
     m_wOpcode = 0;
 }
 
+// GatewayServer 0x422530.
+WORD CMassiveMsg::GetOpcode() const
+{
+    return m_wOpcode;
+}
+
+DWORD CMassiveMsg::GetMode() const
+{
+    return m_nMode;
+}
+
 CMassiveMsg* CMassiveMsg::Alloc(int nMode)
 {
     CMassiveMsg* p = g_MassiveMsgPool.Alloc();

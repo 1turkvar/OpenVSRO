@@ -20,6 +20,7 @@ public:
     virtual BOOL Unlock(LONG lCount, LPLONG lpPrevCount = NULL);
     // 0 here, 1 in CCriticalSectionBS.
     virtual BOOL IsCriticalSection();
+    HANDLE GetHandle() const;
 
 public:
     HANDLE      m_hObject;      // +4

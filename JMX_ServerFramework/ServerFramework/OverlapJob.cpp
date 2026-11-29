@@ -323,3 +323,19 @@ ServerFramework::OverlapJobMap* ServerFramework::COverlapJobManager::GetJobMap()
 {
     return &m_mapJob;
 }
+
+// DownloadServer 0x4041b0 / 0x4041c0.
+CTask* ServerFramework::COverlapJob::GetOwner() const
+{
+    return m_pOwner;
+}
+
+BYTE ServerFramework::COverlapJob::IsTimedOut() const
+{
+    return m_bTimedOut;
+}
+
+DWORD OverlapJobIDPool_SnapshotCounters()
+{
+    return ServerFramework::g_OverlapJobIDPool.SnapshotCounters();
+}

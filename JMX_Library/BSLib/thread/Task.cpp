@@ -78,6 +78,18 @@ BOOL CTask::StopThreads()
     return FALSE;
 }
 
+// MachineManager 0x47ebf0
+CThreadManager* CTask::GetThreadManager() const
+{
+    return m_pThreadManager;
+}
+
+// MachineManager 0x47ec40
+int CTask::GetPriority() const
+{
+    return m_desc.nPriority;
+}
+
 // ---------------------------------------------------------------------------------------------
 // CTaskManager
 

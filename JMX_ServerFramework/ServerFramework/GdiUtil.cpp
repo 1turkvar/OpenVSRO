@@ -12,6 +12,11 @@
 namespace ServerFramework
 {
 
+HGDIOBJ CGdiScopedObject::GetGdiObject() const
+{
+    return m_hObject;
+}
+
 namespace
 {
 

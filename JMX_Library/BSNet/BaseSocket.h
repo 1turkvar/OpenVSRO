@@ -124,6 +124,7 @@ struct SOCK_OVERLAPPED : public BS_OVERLAPPED
 
     // IOBuffer_Consume: a receive block gains nBytes, a send block drops its first nBytes.
     void Consume(int nBytes);
+    HANDLE GetEventHandle() const;
 
     // Buffer8K_GetWritePtr / Obj_GetPair52_56 (BaseSocket.cpp; nothing calls them, the NOREF
     // servers keep them).

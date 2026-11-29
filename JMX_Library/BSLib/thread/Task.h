@@ -31,6 +31,9 @@ public:
     BOOL SuspendThreads();
     BOOL ResumeThreads();
 
+    CThreadManager* GetThreadManager() const;
+    int GetPriority() const;
+
     // Locked_GetField_0x1C (0x40fc30): the job, read under m_cs.
     CServiceObject* GetJob()
     {

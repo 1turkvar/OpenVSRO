@@ -92,7 +92,9 @@ public:
     void SkipRemaining()                  { m_wReadPos = m_wWritePos; }
     WORD GetWritePos() const              { return m_wWritePos; }
     WORD GetReadPos() const;
+    CMsg* RestoreSavedReadCursor();
     DWORD GetSessionID() const;
+    DWORD GetIoType() const;
     LONG GetRefCount() const;
     CMsg* SetOwner(void* pOwner);
     BYTE* PtrAt(int nOffset);

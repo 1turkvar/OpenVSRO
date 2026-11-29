@@ -457,3 +457,15 @@ std::string* CWindowBase::GetWindowTextString(std::string* pText)
 }
 
 } // namespace ServerFramework
+
+// DownloadServer 0x448c50 / 0x450940.
+ServerFramework::CWindowBase* ServerFramework::CWindowBase::SetHWnd(HWND hWnd)
+{
+    m_hWnd = hWnd;
+    return this;
+}
+
+ServerFramework::CWindowBase* ServerFramework::CWindowBase::GetParentWindow() const
+{
+    return m_pParent;
+}

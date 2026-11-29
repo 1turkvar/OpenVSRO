@@ -148,6 +148,10 @@ public:
         m_pwOpcode = (WORD*)(m_abData + 2);
     }
 
+    WORD GetSize() const;
+    CBillingPacket* SetSize(WORD wSize);
+    CBillingPacket* ResetData();
+
     WORD GetOpcode() const          { return *m_pwOpcode; }
     void SetOpcode(WORD wOpcode)    { *m_pwOpcode = wOpcode; }
 

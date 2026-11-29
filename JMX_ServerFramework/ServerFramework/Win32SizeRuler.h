@@ -40,6 +40,7 @@ public:
     // CWin32SizeRuler::HitTestSplitterAndCapture (0x464c80): the splitter within 4 pixels of y
     // gets the mouse capture and is returned; otherwise the capture is released.
     SPLIT_PANE* HitTestSplitterAndCapture(int y);
+    HCURSOR GetSplitterCursor() const;
 
 public:
     std::list<SPLIT_PANE>   m_listPane;     // +112

@@ -17,6 +17,11 @@ CWin32SizeRuler::~CWin32SizeRuler()
 {
 }
 
+HCURSOR CWin32SizeRuler::GetSplitterCursor() const
+{
+    return m_hCursor;
+}
+
 bool CWin32SizeRuler::Create(DWORD dwExStyle, LPCSTR pszClassName, LPCSTR pszWindowName,
                              DWORD dwStyle, RECT rc, HWND hParent, HMENU hMenu,
                              HINSTANCE hInstance)

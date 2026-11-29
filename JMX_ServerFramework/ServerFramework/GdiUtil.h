@@ -13,6 +13,8 @@ namespace ServerFramework
 class CGdiScopedObject
 {
 public:
+    HGDIOBJ GetGdiObject() const;
+
     ~CGdiScopedObject()
     {
         SelectObject(m_hDC, m_hOld);

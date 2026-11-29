@@ -584,3 +584,9 @@ ServerFramework::CMoniterGraphData* ServerFramework::CMoniterGraphData::SetLineC
     m_clrLine = clr;
     return this;
 }
+
+// DownloadServer 0x454b90.
+char* ServerFramework::CMoniterGraphData::GetName()
+{
+    return m_szName;
+}

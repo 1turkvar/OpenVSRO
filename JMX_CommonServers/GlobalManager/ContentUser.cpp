@@ -40,6 +40,33 @@ static CERT_SHARD* FindCertShard(WORD wShardID)
 // ---------------------------------------------------------------------------------------------
 // Play time, pools, helpers
 
+DWORD CONTENT_USER_PLAYTIME::GetTime() const
+{
+    return dwTime;
+}
+
+CONTENT_USER_PLAYTIME* CONTENT_USER_PLAYTIME::SetTime(DWORD dwValue)
+{
+    dwTime = dwValue;
+    return this;
+}
+
+WORD CONTENT_USER_PLAYTIME::GetPreviousPlayTime() const
+{
+    return wPlayTime;
+}
+
+CONTENT_USER_PLAYTIME* CONTENT_USER_PLAYTIME::SetPreviousPlayTime(WORD wValue)
+{
+    wPlayTime = wValue;
+    return this;
+}
+
+BOOL CSingleIPContentUserMap::IsFranchise() const
+{
+    return m_bFranchise;
+}
+
 void CONTENT_USER_PLAYTIME::SetNow()
 {
     dwTime = CDateTime::GetCurrent().GetTime();

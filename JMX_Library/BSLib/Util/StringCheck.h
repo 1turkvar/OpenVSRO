@@ -267,6 +267,7 @@ public:
     // (1: the word is forbidden, 2: names may not contain it, per column); m_nLanguage
     // skips 6 columns per language first. FALSE when the file cannot be opened.
     BOOL LoadFromFile(const char* pszFile);                                     // 0x6dfa00
+    CStringCheck* SetLanguage(int nLanguage);                                  // 0x6df4b0
     // Allowed characters only, no forbidden part, no forbidden word (first column).
     bool IsAllowedName(const std::string& strName);                             // 0x6df4c0
 

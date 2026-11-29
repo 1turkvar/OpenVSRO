@@ -30,6 +30,7 @@ public:
                     int nBottom);
     void SetVisible(bool bVisible) { m_bVisible = bVisible; }  // Obj::SetField_0x60
     bool IsVisible() const;
+    char* GetName();
     COLORREF GetLineColor() const;
     MONITOR_COUNTER* GetCounter() const;
     CMoniterGraphData* SetLineColor(COLORREF clr);

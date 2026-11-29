@@ -119,6 +119,13 @@ void CVote::WriteCandidates(CMsg* pMsg) const
     }
 }
 
+// 0x5E7C70
+CVote* CVote::Set14(DWORD dwValue)
+{
+    m_dw14 = dwValue;
+    return this;
+}
+
 // sub_5E7C80
 BOOL CVote::IsCandidate(DWORD dwCharID) const
 {

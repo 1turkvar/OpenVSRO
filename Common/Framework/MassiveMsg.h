@@ -34,6 +34,8 @@ public:
     void ReleaseMsgs();
 
     void SetOpcode(WORD wOpcode)    { m_wOpcode = wOpcode; }
+    WORD GetOpcode() const;
+    DWORD GetMode() const;
     void BeginNewPacket();
     void Write(const void* pSrc, int nLen);
     void WriteString(const char* psz);

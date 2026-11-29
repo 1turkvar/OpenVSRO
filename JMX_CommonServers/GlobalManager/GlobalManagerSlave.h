@@ -89,6 +89,7 @@ C_ASSERT(sizeof(IP_STATISTICS_ENTRY) == 8);
 typedef std::map<std::string, IP_STATISTICS_ENTRY*> IPStatisticsMap;
 
 class CGlobalManagerSlave;
+class CGlobalManagerMainProcess;
 
 // 0x400E8 bytes; vtable 0x52DAAC, runtime class 0x52A1A4.
 class CGlobalManagerSlave : public ServerFramework::CServerProcessBase,
@@ -137,6 +138,9 @@ public:
     void PollSilkHistory();
     // GMSlave_SilkHistoryDue (0x45C0B0)
     BOOL IsSilkHistoryDue();
+    BOOL IsSilkHistoryEnabled() const;
+    CGlobalManagerMainProcess* BindMainProcess();
+    CGlobalManagerSlave* SetLastBuyNo(DWORD dwLow, DWORD dwHigh);
 
     // GMSlave_XorDecode90 (0x4616A0): XOR 0x90 in place up to the first 0 (the length is taken
     // again after every byte).

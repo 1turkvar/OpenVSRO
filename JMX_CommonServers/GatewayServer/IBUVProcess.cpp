@@ -83,6 +83,22 @@ void IBUVData::WriteToMsg(CMsg* pMsg)
 
 BS_IMPLEMENT_DYNCREATE(CIBUVProcess, &CServerProcessBase::classCServerProcessBase)
 
+// 0x403760 / 0x4191c0 / 0x4191d0.
+DWORD CIBUVProcess::GetCodePage() const
+{
+    return m_dwCodePage;
+}
+
+DWORD CIBUVProcess::GetStringSize() const
+{
+    return m_nStringSize;
+}
+
+WCHAR* CIBUVProcess::GetCharSet()
+{
+    return m_szCharSet;
+}
+
 CIBUVProcess::CIBUVProcess()
 {
     m_bEnabled = FALSE;

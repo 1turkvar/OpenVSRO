@@ -23,6 +23,23 @@ using namespace ServerFramework;
 
 BS_IMPLEMENT_DYNCREATE(CGlobalManagerSlave, &CServerProcessBase::classCServerProcessBase)
 
+CGlobalManagerMainProcess* CGlobalManagerSlave::BindMainProcess()
+{
+    m_pMainProcess = g_pGlobalManagerProcess;
+    return g_pGlobalManagerProcess;
+}
+
+BOOL CGlobalManagerSlave::IsSilkHistoryEnabled() const
+{
+    return m_bSilkHistoryEnabled;
+}
+
+CGlobalManagerSlave* CGlobalManagerSlave::SetLastBuyNo(DWORD dwLow, DWORD dwHigh)
+{
+    m_qwLastBuyNo = ((__int64)dwHigh << 32) | dwLow;
+    return this;
+}
+
 // 0x52D690: the start of the poll, the highest purchase number from m_qwLastBuyNo on (one
 // %I64d).
 const char CGlobalManagerSlave::s_szEncodedFirstQuery[] =

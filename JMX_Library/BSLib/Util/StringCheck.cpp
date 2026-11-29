@@ -854,6 +854,12 @@ void CStringCheck::Reset()
 }
 
 #ifndef SRO_CLIENT
+CStringCheck* CStringCheck::SetLanguage(int nLanguage)
+{
+    m_nLanguage = nLanguage;
+    return this;
+}
+
 BOOL CStringCheck::LoadFromFile(const char* pszFile)
 {
     memset(m_byCharTable, 0, sizeof(m_byCharTable));

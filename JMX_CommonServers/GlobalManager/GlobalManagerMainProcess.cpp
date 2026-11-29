@@ -29,6 +29,11 @@ using namespace ServerFramework;
 
 BS_IMPLEMENT_DYNCREATE(CGlobalManagerMainProcess, &CServerProcessMain::classCServerProcessMain)
 
+DWORD CGlobalManagerMainProcess::GetLastPlayTimeReset() const
+{
+    return m_dwLastPlayTimeReset;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Helpers
 

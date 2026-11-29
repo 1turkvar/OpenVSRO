@@ -60,6 +60,8 @@ public:
     // g_OverlapJobIDPool.
     void AcquireId();
     DWORD GetID() const;
+    CTask* GetOwner() const;
+    BYTE IsTimedOut() const;
     BYTE GetCheckTimeout() const;
     // AssertFail_wrap_5 (0x4482b0): stores and returns whether more than m_dwTimeout ms passed
     // since Init.
@@ -241,3 +243,6 @@ extern CChunkAllocatorST<COverlapJob_RelayMsg> g_OverlapJobRelayMsgPool;
 // IdPool_GetUsageCounters (0x4481a0): the three counters of g_OverlapJobIDPool (next ID, IDs in
 // use, IDs free).
 void IdPool_GetUsageCounters(DWORD* pdwFirst, DWORD* pdwSecond, DWORD* pdwThird);
+
+// DownloadServer 0x4342f0: snapshots the global overlap-job ID pool.
+DWORD OverlapJobIDPool_SnapshotCounters();

@@ -70,6 +70,7 @@ class CGlobalManagerMainProcess : public ServerFramework::CServerProcessMain
 public:
     // CGlobalManagerMainProcess::ctor (0x40be40)
     CGlobalManagerMainProcess();
+    DWORD GetLastPlayTimeReset() const;
     // sub_40BED0 (deleting dtor 0x40beb0)
     virtual ~CGlobalManagerMainProcess();                                       // 1
 

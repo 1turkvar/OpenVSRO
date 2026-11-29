@@ -40,6 +40,11 @@ struct CONTENT_USER_PLAYTIME
     // sub_4012B0: seconds since dwTime plus wPlayTime.
     int GetPlayTime() const;
 
+    DWORD GetTime() const;
+    CONTENT_USER_PLAYTIME* SetTime(DWORD dwValue);
+    WORD GetPreviousPlayTime() const;
+    CONTENT_USER_PLAYTIME* SetPreviousPlayTime(WORD wValue);
+
     DWORD   dwTime;         // +0 __time32_t
     WORD    wPlayTime;      // +4
 };
@@ -122,6 +127,7 @@ public:
     }
     // sub_401B60: asserts that the limit is not below the current number of users.
     void SetLimit(int nLimit);
+    BOOL IsFranchise() const;
     // sub_401470: the user with the JID, NULL if none.
     sContentUser* Find(DWORD dwJID);
     // sub_4014D0

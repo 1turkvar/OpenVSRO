@@ -256,3 +256,17 @@ CMsg* CMsg::SetOwner(void* pOwner)
     m_pOwner = pOwner;
     return this;
 }
+
+// DownloadServer 0x403890.
+CMsg* CMsg::RestoreSavedReadCursor()
+{
+    m_wReadPos = (WORD)m_dw4160;
+    m_dw4160 = 0;
+    return this;
+}
+
+// GatewayServer 0x40b830.
+DWORD CMsg::GetIoType() const
+{
+    return m_dwIoType;
+}

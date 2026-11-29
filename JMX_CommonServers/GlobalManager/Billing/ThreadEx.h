@@ -36,6 +36,8 @@ public:
     BOOL Suspend();
     // sub_454110: terminates the thread when it still runs and closes the handle.
     void Close();
+    LONG GetSuspendState() const;
+    HANDLE GetThreadHandle() const;
 
 public:
     CThreadExMgr*   m_pMgr;         // +0

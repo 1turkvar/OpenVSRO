@@ -16,6 +16,16 @@ unsigned __stdcall CThreadEx::ThreadProc(void* pArg)
 // ---------------------------------------------------------------------------------------------
 // CThreadEx
 
+LONG CThreadEx::GetSuspendState() const
+{
+    return m_bSuspended;
+}
+
+HANDLE CThreadEx::GetThreadHandle() const
+{
+    return m_hThread;
+}
+
 BOOL CThreadEx::Create(void* pArg, int nPriority, unsigned nStackSize)
 {
     if (m_hThread)

@@ -293,6 +293,18 @@ CBattleArenaInfo* CBattleArenaInfo::SetWorld(WORD w2C, WORD w2E)
     return this;
 }
 
+// 0x662310
+WORD* CBattleArenaInfo::GetWorldPtr()
+{
+    return &m_w2C;
+}
+
+// 0x662800
+std::map<DWORD, BYTE>* CBattleArenaInfo::GetTeamMap()
+{
+    return &m_mapTeamByJID;
+}
+
 // sub_6627E0
 void CBattleArenaInfo::SetTeamAndInitialize(BYTE byValue)
 {
