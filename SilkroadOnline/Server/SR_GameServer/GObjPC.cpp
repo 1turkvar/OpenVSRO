@@ -2230,12 +2230,6 @@ BYTE PC_CHAT_LIMITER::Check()
     return 1;
 }
 
-BOOL Map20_HasLowerBound(void* pObj, DWORD dwKey)
-{
-    std::map<DWORD, void*>& map = *(std::map<DWORD, void*>*)((BYTE*)pObj + 0x20);
-    return map.find(dwKey) != map.end();
-}
-
 CTimedJob* GObjServiceSet_FindKind10Entry(CTimedJobManager* pSet)
 {
     for (std::set<CTimedJob*>::iterator it = pSet->m_setJobs.begin();
@@ -6201,9 +6195,8 @@ BOOL CGObjPC::SendError(WORD wOpcode, WORD wError)
     return SendMsgToPeer(pMsg);
 }
 
-// sub_4E72A0: the NPC of the ID for an interaction of the player (the type filter 0x146); in
-// range (1) it must be a NPC NPC (asserted) related to the player (the first relation of the
-// player in the relation map of the NPC): 1, else 0x1C0D; otherwise the result of the find.
+// sub_4E72A0: find the interaction target with type filter 0x146. An NPC in range must
+// observe the player's first relation; membership returns 1 and a missing entry returns 0x1C0D.
 WORD CGObjPC::FindInteractionNPC(CGObjChar** ppNPC, DWORD dwTargetID)
 {
     // BUG(GS-692): the original sets only the low word of the pushed filter.
@@ -6215,7 +6208,8 @@ WORD CGObjPC::FindInteractionNPC(CGObjChar** ppNPC, DWORD dwTargetID)
     if (!(*ppNPC)->IsNPCNPC())
         BSAssertFail();
     CGObjRelation* pRelation = m_RelationMgr.GetRelation(0);
-    if (Map20_HasLowerBound(&(*ppNPC)->m_RelationMgr, (DWORD)pRelation))
+    const CPublisher::ObserverSet& observers = (*ppNPC)->m_RelationMgr.m_Publisher.m_setObservers;
+    if (pRelation && observers.find(pRelation) != observers.end())
         return 1;
     return ERROR_NO_INTERACTION;
 }
