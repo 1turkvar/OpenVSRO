@@ -11386,11 +11386,11 @@ void CGObjPC::OnTeleportRequest(CMsg* pMsg)
             }
             else
             {
-                WORD awNPCPos[4];
-                pNPC->GetPosInfo(awNPCPos);
+                GOBJ_ENTRY_POINT npcEntry;
+                pNPC->GetPosInfo(&npcEntry);
                 GOBJ_POSITION pos;
                 if (((GetWorldID(&pos)->wGameWorldID == 1 && LOWORD(dwKey) == 1) ||
-                     awNPCPos[0] == 0x8002) &&
+                     npcEntry.wRegionID == 0x8002) &&
                     m_pLifeState[0x0C] == 2 && pNPC->IsStruct())
                 {
                     SendTeleportError(this, pMsg, TELEPORT_ERROR_STRUCT_IN_WORLD);
