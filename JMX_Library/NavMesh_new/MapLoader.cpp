@@ -28,7 +28,7 @@ namespace
 
 // The whole file into a new buffer (bTerminate: one byte more, set to 0); the position is set
 // to the start first. The caller deletes the buffer.
-char* ReadWholeFile(IGFXFileManager* pFileManager, HANDLE hFile, int* pnSize, bool bTerminate)
+char* ReadWholeFile(IFileManager* pFileManager, HANDLE hFile, int* pnSize, bool bTerminate)
 {
     int nSize = (int)pFileManager->GetFileSize(hFile, NULL);
     char* pBuffer;
@@ -261,7 +261,7 @@ void CMapLoader::LoadObjectExtInfo(HANDLE hSrc)
     ::operator delete(pBuffer);
 }
 
-void CMapLoader::LoadTile2D(IGFXFileManager* pFileManager, HANDLE hSrc)
+void CMapLoader::LoadTile2D(IFileManager* pFileManager, HANDLE hSrc)
 {
     if (hSrc == INVALID_HANDLE_VALUE
         && !BSAssertDialog(265, s_szMapLoaderFile, "h != INVALID_HANDLE_VALUE"))
@@ -307,7 +307,7 @@ void CMapLoader::LoadTile2D(IGFXFileManager* pFileManager, HANDLE hSrc)
 // ---------------------------------------------------------------------------------------------
 // CMapLoader: Initialize / Clear and the dungeons
 
-BOOL CMapLoader::Initialize(IGFXFileManager* pFileManager, const char* pszPath)
+BOOL CMapLoader::Initialize(IFileManager* pFileManager, const char* pszPath)
 {
     Clear();
     m_dw14 = 1;
@@ -391,7 +391,7 @@ BOOL CMapLoader::Clear()
     if (m_bOwnFileManager && m_AutoFileManager.m_hDll && m_pFileManager)
     {
         // The release of the manager to the DLL (inline in the server build).
-        typedef void (__stdcall* PFN_RELEASE_OBJECT)(IGFXFileManager* pObject);
+        typedef void (__stdcall* PFN_RELEASE_OBJECT)(IFileManager* pObject);
         PFN_RELEASE_OBJECT pfnRelease = (PFN_RELEASE_OBJECT)GetProcAddress(
             m_AutoFileManager.m_hDll, "GFXDllReleaseObject");
         pfnRelease(m_pFileManager);
@@ -806,7 +806,7 @@ CRTNavMesh* CMapLoader::LoadResourceMesh(const std::string* pstrName)
         char szFileName[0x30C];
         char szDestination[0x30C];
         char szExisting[0x30C];
-        m_pFileManager->GetRootDirectory(260, szFileName);
+        m_pFileManager->GetCurrentDirectory(260, szFileName);
         strcpy_s(szDestination, 0x30C, "data_simple_mesh\\");
         strcat_s(szDestination, 0x30C, strMeshName.c_str());
         strcpy_s(szExisting, 0x30C, szFileName);

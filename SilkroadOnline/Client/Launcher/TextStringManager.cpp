@@ -4,7 +4,7 @@
 
 #include <string.h>
 
-#include "Launcher/GFXFileManager.h"
+#include "GFXFileManager/GFXFileManager.h"
 #include "Launcher/TextParser.h"
 
 CTextStringManager g_TextStringManager;
@@ -65,10 +65,10 @@ CTextStringManager::~CTextStringManager()
 {
 }
 
-void CTextStringManager::Load(const char* pszPath, int nLanguage, IGFXFileManager* pMedia)
+void CTextStringManager::Load(const char* pszPath, int nLanguage, IFileManager* pMedia)
 {
     // BUG(LD-140): the file is not checked to have opened.
-    int hPackFile = 0;
+    HANDLE hPackFile = NULL;
     HANDLE hFile = NULL;
     DWORD dwSize;
     if (pMedia)

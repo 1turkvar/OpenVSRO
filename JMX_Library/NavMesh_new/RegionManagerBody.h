@@ -16,7 +16,7 @@
 class CGObj;
 class CRTNavMesh;
 class IDungeon;             // NavMesh_new/RTNavMeshDungeon.h
-class IGFXFileManager;
+class IFileManager;
 class CRTNavMeshTerrain;    // NavMesh_new/RTNavMeshTerrain.h
 struct SNavBuildRecord3C;   // NavMesh_new/RTNavMeshObj.h
 struct SNavEventArea;       // NavMesh_new/RTNavMeshTerrain.h
@@ -221,7 +221,7 @@ public:
     virtual ~IRegionManager();                                                  // 0
 
     // The navigation data of pszPath (with "regioninfo.txt" unless bSkipRegionInfo).
-    virtual BOOL Load(IGFXFileManager* pFileManager, const char* pszPath, int bSkipRegionInfo,
+    virtual BOOL Load(IFileManager* pFileManager, const char* pszPath, int bSkipRegionInfo,
                       DWORD dwFlags) = 0;                                       // 1
     virtual void Clear() = 0;                                                   // 2
     virtual void VisitMeshes() = 0;                                             // 3
@@ -288,7 +288,7 @@ public:
     virtual ~CRegionManagerBody();                                              // 0
 
     // CRegionManagerBody::vf01 (0x98A660, chunk 62).
-    virtual BOOL Load(IGFXFileManager* pFileManager, const char* pszPath, int bSkipRegionInfo,
+    virtual BOOL Load(IFileManager* pFileManager, const char* pszPath, int bSkipRegionInfo,
                       DWORD dwFlags);                                           // 1
     // CRegionManagerBody::vf02 (0x98A6E0): ReleaseAll (slot 4), the object infos back to
     // their pool, the event zone objects (and their vectors +28) back to theirs, the object
@@ -389,14 +389,14 @@ public:
     SNavCallBack2* RegisterObjectInfo(std::string strName, DWORD dwValue);
     // sub_98BE30 (file manager in ecx, manager pushed; vf01): reads "regioninfo.txt" (#TOWN /
     // #FIELD names, then per region "x z ALL" or "x z RECT minx minz maxx maxz"); TRUE.
-    BOOL LoadRegionInfo(IGFXFileManager* pFileManager);
+    BOOL LoadRegionInfo(IFileManager* pFileManager);
     // sub_98C7F0 (file manager in ecx, manager and flag pushed; vf01): reads
     // "navmesh\objectstring.ifo" into the event zone definitions m_mapZoneDef (per line: ID and
     // value in hex, region x and z, x / y / z / radius as hex float bits, the quoted name);
     // unless bNoZoneObjects every definition also gets an event zone object (the name without
     // its "_r<degrees>" suffix) registered by name and as the object value of its ID. FALSE when
     // the file does not open.
-    BOOL LoadEventZones(IGFXFileManager* pFileManager, BOOL bNoZoneObjects);
+    BOOL LoadEventZones(IFileManager* pFileManager, BOOL bNoZoneObjects);
 
     // sub_98ADD0 (__cdecl): strips a "_r<digits>" suffix and returns the number, -1 without
     // one. See BUG(GS-1951).

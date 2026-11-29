@@ -992,7 +992,7 @@ BOOL LoadPackFiles(const char* pszDir, CPackFileManager* pManager)
     if (!pManager->m_Dll.LoadDll(strDll))
         return FALSE;
 
-    IGFXFileManager* pDirManager = pManager->m_Dll.CreateObject(LString(pszDir), 2, 1,
+    IFileManager* pDirManager = pManager->m_Dll.CreateObject(LString(pszDir), 2, 1,
                                                                 (DWORD)(DWORD_PTR)&PackCallback,
                                                                 LAUNCHER_PACK_KEY);
     if (!pDirManager)
@@ -1012,7 +1012,7 @@ BOOL LoadPackFiles(const char* pszDir, CPackFileManager* pManager)
         strPath.assign(pszDir, strlen(pszDir));
         strPath.append("\\", 1);
         strPath.append(fd.cFileName, strlen(fd.cFileName));
-        IGFXFileManager* pPack = pManager->m_Dll.CreateObject(LString(strPath.c_str()), 1, 1,
+        IFileManager* pPack = pManager->m_Dll.CreateObject(LString(strPath.c_str()), 1, 1,
                                                               (DWORD)(DWORD_PTR)&PackCallback,
                                                               LAUNCHER_PACK_KEY);
         if (!pPack)

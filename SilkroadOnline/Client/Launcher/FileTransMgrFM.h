@@ -10,7 +10,7 @@
 
 class IFile;
 
-typedef LMap<LString, IGFXFileManager*>::Type GFXFileManagerMap;
+typedef LMap<LString, IFileManager*>::Type GFXFileManagerMap;
 
 // Key of the client's pack files, handed to GFXFileManager.dll. Not part of the sources; the
 // build supplies it.
@@ -35,7 +35,7 @@ public:
     // 0x4011f0: releases every manager, empties the map and unloads the DLL.
     void ReleaseAll();
     // 0x401520: the manager stored under strName, NULL when there is none.
-    IGFXFileManager* Find(const LString& strName);
+    IFileManager* Find(const LString& strName);
 
 public:
     CAutoFileManager    m_Dll;              // +0

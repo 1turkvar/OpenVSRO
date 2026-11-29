@@ -12,7 +12,7 @@
 
 #include "Launcher/BSClientDlg.h"
 #include "Launcher/ClientNet.h"
-#include "Launcher/GFXFileManager.h"
+#include "GFXFileManager/GFXFileManager.h"
 #include "Launcher/LauncherConfig.h"
 #include "BSLib/PoolStl.h"
 
@@ -134,7 +134,7 @@ BOOL CBSClientApp::LoadMediaPk2()
 
 void CBSClientApp::ReleaseMediaPk2()
 {
-    IGFXFileManager* pMediaPk2 = m_pMediaPk2;
+    IFileManager* pMediaPk2 = m_pMediaPk2;
     if (pMediaPk2)
     {
         m_FileManager.ReleaseObject(pMediaPk2);

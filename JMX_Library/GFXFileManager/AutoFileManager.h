@@ -7,7 +7,7 @@
 
 #include <string>
 
-class IGFXFileManager;
+class IFileManager;
 
 // AutoFileManager.h: the owner of GFXFileManager.dll (RTTI CAutoFileManager, vftable of 1 slot,
 // 0x0C bytes). It loads the DLL and creates file managers with it; m_nRef counts the managers
@@ -52,10 +52,10 @@ public:
     // Launcher 0x408670: creates a manager of dwType and opens the container strName with it
     // (the key pszKey and nMode go to OpenContainer). NULL without a DLL or when the container
     // does not open (the manager is released again).
-    IGFXFileManager* CreateObject(AUTOFM_STRING strName, DWORD dwType, int nMode, DWORD dwOption,
+    IFileManager* CreateObject(AUTOFM_STRING strName, DWORD dwType, int nMode, DWORD dwOption,
                                   const char* pszKey);
     // Inline in its callers: hands pObject back to the DLL (when one is loaded) and counts it.
-    void ReleaseObject(IGFXFileManager* pObject);
+    void ReleaseObject(IFileManager* pObject);
 #else
     // CAutoFileManager::scalar_deleting_dtor (0x9B2DC0, chunk 58; inline in ~CMapLoader):
     // "Ref != 0" message box while managers are alive, else the DLL is unloaded.
@@ -65,11 +65,11 @@ public:
     // and false while managers are alive) and loads strPath. al: the result; the upper bytes of
     // eax are left from the last call (no caller reads them).
     bool LoadDll(AUTOFM_STRING strPath);
-    // sub_9B2B40 (owner in ecx, dwOption in edx): a manager of dwType (SetOption(dwOption)
+    // sub_9B2B40 (owner in ecx, dwOption in edx): a manager of dwType (SetCallback(dwOption)
     // unless it is 0) that opens the container strName with pszKey / nMode. NULL without a DLL
     // or when the container does not open (the manager is released again).
-    IGFXFileManager* CreateObject(DWORD dwOption, AUTOFM_STRING strName, DWORD dwType, int nMode,
-                                  const char* pszKey);
+    IFileManager* CreateObject(DWORD dwOption, AUTOFM_STRING strName, DWORD dwType, int nMode,
+                               const char* pszKey);
 #endif
 
 public:

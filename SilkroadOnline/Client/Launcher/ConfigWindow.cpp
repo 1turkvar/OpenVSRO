@@ -8,7 +8,7 @@
 #include "Launcher/BSClientApp.h"
 #include "Launcher/BSClientDlg.h"
 #include "Launcher/BitmapCheckButton.h"
-#include "Launcher/GFXFileManager.h"
+#include "GFXFileManager/GFXFileManager.h"
 #include "Launcher/ImageResource.h"
 #include "Launcher/ImgComboBox.h"
 #include "Launcher/LauncherConfig.h"
@@ -275,14 +275,14 @@ void CConfigWindow::LoadLanguages()
     _makepath(szPath, NULL, "server_dep", szClient, NULL);
     _makepath(szPath, NULL, szPath, "TextData\\manylanguage", "txt");
 
-    IGFXFileManager* pMedia = theApp.m_pMediaPk2;
-    int hPackFile = 0;
+    IFileManager* pMedia = theApp.m_pMediaPk2;
+    HANDLE hPackFile = NULL;
     HANDLE hFile = NULL;
     DWORD dwSize;
     if (pMedia)
     {
         hPackFile = pMedia->Open(szPath, GENERIC_READ, 0);
-        if (hPackFile == 0)
+        if (hPackFile == NULL)
             return;
         dwSize = pMedia->GetFileSize(hPackFile, NULL);
     }

@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "Launcher/GFXFileManager.h"
+#include "GFXFileManager/GFXFileManager.h"
 #include "Launcher/TextParser.h"
 
 int g_nServiceType;
@@ -24,10 +24,10 @@ namespace
     RefLinkUrlMap g_mapRefLinkUrl;
 
     // Reads pszPath of pMedia into a new 0-terminated buffer (NULL when it does not open).
-    char* ReadMediaText(IGFXFileManager* pMedia, const char* pszPath, int& nLength)
+    char* ReadMediaText(IFileManager* pMedia, const char* pszPath, int& nLength)
     {
-        int hFile = pMedia->Open(pszPath, GENERIC_READ, 0);
-        if (hFile == -1)
+        HANDLE hFile = pMedia->Open(pszPath, GENERIC_READ, 0);
+        if (hFile == INVALID_HANDLE_VALUE)
             return NULL;
         DWORD dwSize = pMedia->GetFileSize(hFile, NULL);
         char* pszText = (char*)operator new(dwSize + 1);
@@ -86,7 +86,7 @@ namespace
     }
 }
 
-BOOL LoadServiceType(IGFXFileManager* pMedia)
+BOOL LoadServiceType(IFileManager* pMedia)
 {
     int nLength;
     char* pszText = ReadMediaText(pMedia, "type.txt", nLength);
@@ -132,7 +132,7 @@ BOOL LoadServiceType(IGFXFileManager* pMedia)
     return TRUE;
 }
 
-bool LoadRefResources(IGFXFileManager* pMedia)
+bool LoadRefResources(IFileManager* pMedia)
 {
     int nLength;
     char* pszText = ReadMediaText(pMedia, "launcher\\refresources.txt", nLength);
@@ -181,7 +181,7 @@ bool LoadRefResources(IGFXFileManager* pMedia)
     return true;
 }
 
-bool LoadRefLinkUrl(IGFXFileManager* pMedia)
+bool LoadRefLinkUrl(IFileManager* pMedia)
 {
     int nLength;
     char* pszText = ReadMediaText(pMedia, "launcher\\reflinkurl.txt", nLength);

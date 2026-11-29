@@ -2,7 +2,7 @@
 
 #include "BSLib/PoolStl.h"
 
-class IGFXFileManager;
+class IFileManager;
 
 // Text table of the launcher (vftable 0x49574c, 0x54 bytes): the strings of
 // server_dep\<client>\TextData\textuisystem.txt in the column of the client's language, by key.
@@ -20,7 +20,7 @@ public:
     // 0x449590: reads the UTF-16 table pszPath (from pMedia, or from the disk when pMedia is
     // NULL). Lines whose first column is 1 add key (second column) -> text of the language
     // column nLanguage (g_nLanguage); the first text of a key is kept.
-    void Load(const char* pszPath, int nLanguage, IGFXFileManager* pMedia);
+    void Load(const char* pszPath, int nLanguage, IFileManager* pMedia);
 
     // 0x448f40: the text of pszKey; an empty string when pszKey is NULL or unknown.
     const LString& GetText(const char* pszKey);

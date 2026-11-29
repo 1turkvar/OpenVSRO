@@ -6,7 +6,7 @@
 
 #include "BSLib/PoolStl.h"
 
-class IGFXFileManager;
+class IFileManager;
 
 // Service of the client: the Country value of type.txt ("Korea", "Chinese", "Taiwan", "Japan",
 // "Global", "Vietnam").
@@ -25,11 +25,11 @@ extern int g_nServiceType;
 
 // 0x444de0: reads type.txt from pMedia (lines Key = "Value") and sets g_nLanguage (Language),
 // g_strServiceName (GameType) and g_nServiceType (Country). FALSE when type.txt does not open.
-BOOL LoadServiceType(IGFXFileManager* pMedia);
+BOOL LoadServiceType(IFileManager* pMedia);
 // 0x446cb0: reads launcher\refresources.txt from pMedia.
-bool LoadRefResources(IGFXFileManager* pMedia);
+bool LoadRefResources(IFileManager* pMedia);
 // 0x4470f0: reads launcher\reflinkurl.txt from pMedia.
-bool LoadRefLinkUrl(IGFXFileManager* pMedia);
+bool LoadRefLinkUrl(IFileManager* pMedia);
 
 // 0x4b8f8c: language column of the text tables, from type.txt ("Korean" 0, "Chinese" 1,
 // "Taiwan" 2, "Japan" 3, "English" 4, "Vietnam" 5). CBSClientDlg hands it to

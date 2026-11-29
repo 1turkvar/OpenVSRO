@@ -30,18 +30,18 @@ bool CAutoFileManager::FreeDll()
     return true;
 }
 
-IGFXFileManager* CAutoFileManager::CreateObject(AUTOFM_STRING strName, DWORD dwType, int nMode,
+IFileManager* CAutoFileManager::CreateObject(AUTOFM_STRING strName, DWORD dwType, int nMode,
                                                 DWORD dwOption, const char* pszKey)
 {
     if (!m_hDll)
         return NULL;
 
-    IGFXFileManager* pObject = NULL;
+    IFileManager* pObject = NULL;
     PFN_GFXDLL_CREATE_OBJECT pfnCreate =
         (PFN_GFXDLL_CREATE_OBJECT)GetProcAddress(m_hDll, "GFXDllCreateObject");
     pfnCreate(dwType, &pObject, GFXDLL_INTERFACE_VERSION);
     if (dwOption)
-        pObject->SetOption(dwOption);   // slot 41 (vf41 in Launcher\GFXFileManager.h)
+        pObject->SetCallback((PFN_FM_CALLBACK)dwOption);   // slot 41
     ++m_nRef;
 
     if (pObject->OpenContainer(strName.c_str(), pszKey, nMode))
@@ -52,7 +52,7 @@ IGFXFileManager* CAutoFileManager::CreateObject(AUTOFM_STRING strName, DWORD dwT
     return NULL;
 }
 
-void CAutoFileManager::ReleaseObject(IGFXFileManager* pObject)
+void CAutoFileManager::ReleaseObject(IFileManager* pObject)
 {
     if (m_hDll)
     {
@@ -98,18 +98,18 @@ bool CAutoFileManager::LoadDll(AUTOFM_STRING strPath)
     return m_hDll != NULL;
 }
 
-IGFXFileManager* CAutoFileManager::CreateObject(DWORD dwOption, AUTOFM_STRING strName,
+IFileManager* CAutoFileManager::CreateObject(DWORD dwOption, AUTOFM_STRING strName,
                                                 DWORD dwType, int nMode, const char* pszKey)
 {
     if (!m_hDll)
         return NULL;
 
-    IGFXFileManager* pObject = NULL;
+    IFileManager* pObject = NULL;
     PFN_GFXDLL_CREATE_OBJECT pfnCreate =
         (PFN_GFXDLL_CREATE_OBJECT)GetProcAddress(m_hDll, "GFXDllCreateObject");
     pfnCreate(dwType, &pObject, GFXDLL_INTERFACE_VERSION);
     if (dwOption)
-        pObject->SetOption(dwOption);
+        pObject->SetCallback((PFN_FM_CALLBACK)dwOption);   // slot 41
     ++m_nRef;
     if (pObject->OpenContainer(strName.c_str(), pszKey, nMode))
         return pObject;

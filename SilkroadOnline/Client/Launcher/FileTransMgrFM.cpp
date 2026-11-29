@@ -7,7 +7,7 @@
 #include "BSLib/file/IFile.h"
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
-#include "Launcher/GFXFileManager.h"
+#include "GFXFileManager/GFXFileManager.h"
 
 int CUncompZlib::Uncompress(IFile* pFile, FILE_TRANS_ENTRY* pEntry)
 {
@@ -43,12 +43,12 @@ BOOL CPackerFM::Import(IFile* pFile)
     if (!SplitPackPath(LString(pFile->m_strPath.c_str()), &strContainer, &strInner))
         return FALSE;
 
-    IGFXFileManager* pManager = m_FileManager.m_mapManagers.find(strContainer)->second;
+    IFileManager* pManager = m_FileManager.m_mapManagers.find(strContainer)->second;
     if (!pManager)
         return FALSE;
 
-    int hFile = pManager->Create(strInner.c_str(), pFile->m_dwSize);
-    if (hFile == -1)
+    HANDLE hFile = pManager->CreateWriteFile(strInner.c_str(), pFile->m_dwSize);
+    if (hFile == INVALID_HANDLE_VALUE)
         return FALSE;
     DWORD dwWritten = 0;
     if (pManager->Write(hFile, pFile->GetMemory(), pFile->m_dwSize, &dwWritten) != 1)
@@ -178,7 +178,7 @@ void CPackFileManager::ReleaseAll()
 {
     for (GFXFileManagerMap::iterator it = m_mapManagers.begin(); it != m_mapManagers.end(); ++it)
     {
-        IGFXFileManager* pObject = it->second;
+        IFileManager* pObject = it->second;
         if (m_Dll.m_hDll && pObject)
             m_Dll.ReleaseObject(pObject);
     }
@@ -186,7 +186,7 @@ void CPackFileManager::ReleaseAll()
     m_Dll.FreeDll();
 }
 
-IGFXFileManager* CPackFileManager::Find(const LString& strName)
+IFileManager* CPackFileManager::Find(const LString& strName)
 {
     GFXFileManagerMap::iterator it = m_mapManagers.find(strName);
     if (it == m_mapManagers.end())
@@ -246,12 +246,12 @@ int GetPackFileTime(const char* pszPath, CPackFileManager* pMgr, FILETIME* pftLa
     if (!SplitPackPath(LString(pszPath, strlen(pszPath)), &strContainer, &strInner))
         return 0;
 
-    IGFXFileManager* pObject = pMgr->Find(strContainer);
+    IFileManager* pObject = pMgr->Find(strContainer);
     if (!pObject)
         return 0;
 
-    int hFile = pObject->Open(strInner.c_str(), GENERIC_READ, 0);
-    if (hFile == -1)
+    HANDLE hFile = pObject->Open(strInner.c_str(), GENERIC_READ, 0);
+    if (hFile == INVALID_HANDLE_VALUE)
         return 0;
 
     FILETIME ftCreation;

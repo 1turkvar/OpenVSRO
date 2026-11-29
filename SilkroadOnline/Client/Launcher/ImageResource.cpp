@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "Launcher/BSClientApp.h"
-#include "Launcher/GFXFileManager.h"
+#include "GFXFileManager/GFXFileManager.h"
 
 ImageResourceList g_listImages;
 
@@ -38,8 +38,8 @@ BOOL LoadImageResource(const char* pszName, BOOL bCreateBlank)
     CDIB dib(NULL);
     BYTE* pData;
 
-    int hFile = theApp.m_pMediaPk2->Open(pszName, GENERIC_READ, 0);
-    if (hFile == -1)
+    HANDLE hFile = theApp.m_pMediaPk2->Open(pszName, GENERIC_READ, 0);
+    if (hFile == INVALID_HANDLE_VALUE)
     {
         if (!bCreateBlank)
             return TRUE;

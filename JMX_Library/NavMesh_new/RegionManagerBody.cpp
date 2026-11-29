@@ -164,7 +164,7 @@ void CRegionMeshCache::ForEach(PFN_MESH pfn)
 // CRegionManagerBody::vf01: the flags and the region info switch, "regioninfo.txt" (an assert
 // dialog, line 101, when it fails), the map loader with the file manager and the path, then the
 // event zones (with the map loader's file manager). The map loader's result.
-BOOL CRegionManagerBody::Load(IGFXFileManager* pFileManager, const char* pszPath,
+BOOL CRegionManagerBody::Load(IFileManager* pFileManager, const char* pszPath,
                               int bSkipRegionInfo, DWORD dwFlags)
 {
     m_dwFlags = dwFlags;
@@ -827,7 +827,7 @@ const char* CRegionManagerBody::GetRegionInfoName(const NavPlace* pPlace)
         }                                                                               \
     } while (0)
 
-BOOL CRegionManagerBody::LoadRegionInfo(IGFXFileManager* pFileManager)
+BOOL CRegionManagerBody::LoadRegionInfo(IFileManager* pFileManager)
 {
     HANDLE hFile = pFileManager->Open("regioninfo.txt", GENERIC_READ, 0);
     if (hFile == INVALID_HANDLE_VALUE
@@ -922,7 +922,7 @@ BOOL CRegionManagerBody::LoadRegionInfo(IGFXFileManager* pFileManager)
 
 #undef REGIONINFO_READ_TOKEN
 
-BOOL CRegionManagerBody::LoadEventZones(IGFXFileManager* pFileManager, BOOL bNoZoneObjects)
+BOOL CRegionManagerBody::LoadEventZones(IFileManager* pFileManager, BOOL bNoZoneObjects)
 {
     // sub_989A60(reader, 1, 1): single line breaks and leading blanks skipped.
     CStringLineReader reader;

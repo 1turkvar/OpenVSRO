@@ -26,6 +26,12 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-004](CL-004.md) | sro_client text parser | minor | Wide sign test looks at the low byte only |
 | [CL-005](CL-005.md) | sro_client text parser | wrong | ReadDouble exponent and validity flag handling |
 | [CL-006](CL-006.md) | sro_client string conversion | crash | Wide to ANSI conversion of an unconvertible string |
+| [CL-007](CL-007.md) | sro_client CTga | minor | Loading into a filled image leaks the old pixels |
+| [CL-008](CL-008.md) | sro_client CTga | wrong | TGA row order bit and run-length packets crossing a row |
+| [CL-009](CL-009.md) | sro_client CTga | wrong | Save writes 4 * width bytes per row whatever the bit depth |
+| [CL-010](CL-010.md) | sro_client CLDibMem | minor | Create leaks the window DC on its failure paths |
+| [CL-011](CL-011.md) | sro_client CLDibMem | crash | FadeOut with 0 steps divides by zero |
+| [CL-012](CL-012.md) | sro_client CLDibMem | minor | The destructor clears the handles before releasing them |
 | [DB-001](DB-001.md) | Database | wrong | Pool connections are freed without `SQLDisconnect`; connections leak |
 | [DB-002](DB-002.md) | Database | crash | `Execute` frees an uninitialised statement handle when no connection is free |
 | [DB-003](DB-003.md) | Database | crash | SQL diagnostics and query text are used as printf formats |

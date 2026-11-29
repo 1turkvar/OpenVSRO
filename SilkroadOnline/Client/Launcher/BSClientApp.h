@@ -3,7 +3,7 @@
 #include "Launcher/Agreement.h"
 #include "Launcher/FileTransMgrFM.h"
 
-class IGFXFileManager;
+class IFileManager;
 
 // Worker that takes the module snapshots of other processes for CBSClientApp::FindModule
 // (Toolhelp snapshots of another process are taken on their own thread, so a hanging one can be
@@ -70,7 +70,7 @@ protected:
     DECLARE_MESSAGE_MAP()
 
 public:
-    IGFXFileManager*    m_pMediaPk2;        // +A4  0x4b8d64
+    IFileManager*    m_pMediaPk2;        // +A4  0x4b8d64
     CAutoFileManager    m_FileManager;      // +A8
     SNAPSHOT_THREAD     m_Snapshot;         // +B4
     CAgreement          m_dlgAgreement;     // +CC

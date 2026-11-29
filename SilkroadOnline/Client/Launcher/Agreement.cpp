@@ -6,7 +6,7 @@
 
 #include "Launcher/BSClientApp.h"
 #include "Launcher/DialogUtil.h"
-#include "Launcher/GFXFileManager.h"
+#include "GFXFileManager/GFXFileManager.h"
 #include "BSLib/PoolStl.h"
 
 CAgreement::CAgreement(CWnd* pParent)
@@ -84,8 +84,8 @@ BOOL CAgreement::LoadAgreement()
     theApp.LoadMediaPk2();
 
     LString strPath("config\\agreement.txt", 20);
-    int hFile = theApp.m_pMediaPk2->Open(strPath.c_str(), GENERIC_READ, 0);
-    if (hFile != -1)
+    HANDLE hFile = theApp.m_pMediaPk2->Open(strPath.c_str(), GENERIC_READ, 0);
+    if (hFile != INVALID_HANDLE_VALUE)
     {
         DWORD dwSize = theApp.m_pMediaPk2->GetFileSize(hFile, NULL);
         BYTE* pData = (BYTE*)operator new(dwSize);

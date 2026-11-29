@@ -14,7 +14,7 @@
 
 class CJArchiveFm;          // GFXFileManager/JArchiveFm.h
 class CMapLoader;           // NavMesh_new/MapLoader.h
-class IGFXFileManager;      // GFXFileManager/GFXFileManager.h
+class IFileManager;      // GFXFileManager/GFXFileManager.h
 struct SNavCallBack2;       // NavMesh_new/RegionManagerBody.h
 struct NavBox;              // NavMesh_new/RTNavMeshDungeon.h
 
@@ -300,7 +300,7 @@ public:
     // the header and the first dwKeepSize bytes of the old file are kept, Save writes the mesh
     // behind them, then the header (with the new flags) again at the start. FALSE for no mesh
     // or when a file does not open (see BUG(GS-3310)).
-    static BOOL SaveFile(CRTNavMeshObj* pMesh, IGFXFileManager* pFileManager,
+    static BOOL SaveFile(CRTNavMeshObj* pMesh, IFileManager* pFileManager,
                          const char* pszPath);
     // sub_9B9EF0 (pC in ebx, pB in edi, pA in esi; the builder): the triangle is good: A and B
     // differ (compared twice), A and C differ, every edge is at least 0.01 long and every

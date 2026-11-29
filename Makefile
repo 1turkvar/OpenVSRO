@@ -1522,7 +1522,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ICScriptObjManager.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\StringProcessW.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\StringLineReaderW.obj \
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LDibMem.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LogViewerMgr.obj \
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\Tga.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LogViewer.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \

@@ -5,12 +5,12 @@
 
 #include <string>
 
-#include "GFXFileManager/GFXFileManager.h"      // Skip (IGFXFileManager::Seek)
+#include "GFXFileManager/GFXFileManager.h"      // Skip (IFileManager::Seek)
 
 // JArchiveFm.h: CJArchiveFm (vftable 0xB43420, 1 slot, 0x1028 bytes; jmx_library\enginecommon),
 // a file of the file manager read or written through a 4 KB buffer. The callers build it on
 // the stack (inline constructor: no file manager, no handle, flags clear, read position 0, end
-// of data at the end of the buffer) and IGFXFileManager::OpenArchive opens the file for it.
+// of data at the end of the buffer) and IFileManager::OpenArchive opens the file for it.
 
 class CJArchiveFm
 {
@@ -68,24 +68,24 @@ public:
         *reinterpret_cast<T*>(m_pCur) = value;
         m_pCur += sizeof(T);
     }
-    // The inline skip of the loaders (rewrite helper; CMapLoader::FindNvmObject,
-    // _SDunBlock::Load): inside the buffer only the read position moves; otherwise (or when
-    // writing) the buffer is flushed and the file position moves.
-    void Skip(int nSize)
+    // The inline skip of the loaders (CMapLoader::FindNvmObject, _SDunBlock::Load; out-of-line
+    // COMDAT copy in sro_client 0x43CE10, called by CTga::LoadFromArchive): inside the buffer
+    // only the read position moves; otherwise (or when writing) the buffer is flushed and the
+    // file position moves. Returns the new read position (as a number) or the seek's result;
+    // the server callers do not read it.
+    DWORD Skip(int nSize)
     {
         if (m_bWrite || nSize < 0 || nSize > m_pEnd - m_pCur)
         {
             Flush();
-            m_pFileManager->Seek(m_hFile, nSize, FILE_CURRENT);
+            return m_pFileManager->Seek(m_hFile, nSize, FILE_CURRENT);
         }
-        else
-        {
-            m_pCur += nSize;
-        }
+        m_pCur += nSize;
+        return (DWORD)m_pCur;
     }
 
 public:
-    IGFXFileManager*    m_pFileManager; // +04
+    IFileManager*    m_pFileManager; // +04
     HANDLE              m_hFile;        // +08
     DWORD               m_dwWritten;    // +0C
     DWORD               m_dw10;         // +10

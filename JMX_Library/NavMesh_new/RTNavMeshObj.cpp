@@ -1423,7 +1423,7 @@ int CRTNavMeshObj::Save(SNavObjFileHeader* pHeader, CJArchiveFm* pArchive, CMapL
 }
 
 // sub_9BA770
-BOOL CRTNavMeshObj::SaveFile(CRTNavMeshObj* pMesh, IGFXFileManager* pFileManager,
+BOOL CRTNavMeshObj::SaveFile(CRTNavMeshObj* pMesh, IFileManager* pFileManager,
                              const char* pszPath)
 {
     if (!pMesh)

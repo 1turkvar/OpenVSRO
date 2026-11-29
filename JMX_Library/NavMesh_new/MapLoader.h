@@ -17,7 +17,7 @@
 class CJArchiveFm;
 class CRTNavMesh;
 class CRTNavMeshTerrain;    // NavMesh_new/RTNavMeshTerrain.h
-class IGFXFileManager;
+class IFileManager;
 struct SNavMeshInst;        // NavMesh_new/RTNavMeshTerrain.h
 class __single_inheritance CMapLoader;
 
@@ -243,7 +243,7 @@ public:
     // root pszPath + "data\\" when pFileManager is NULL; FALSE when the DLL does not load), the
     // direction table, then mapinfo.mfo, object.ifo, objext.ifo, tile2d.ifo and
     // dungeon\dungeoninfo.txt; TRUE.
-    BOOL Initialize(IGFXFileManager* pFileManager, const char* pszPath);
+    BOOL Initialize(IFileManager* pFileManager, const char* pszPath);
     // sub_9A9C50 (loader in ecx; CRegionManagerBody::Clear, Initialize): the unused object
     // meshes, the dungeon infos (deleted; see BUG(GS-2450)), the region bits, the own file
     // manager and the DLL ("Ref != 0" message box while managers are alive), the list +28C8;
@@ -270,7 +270,7 @@ public:
     // sub_9A9280 (file manager in ecx, handle in edx, loader pushed): "navmesh\tile2d.ifo" into
     // m_vecTile2D (per line: index, ID in hex, two quoted names; the second one is kept,
     // lower-cased). The buffer has no terminator.
-    void LoadTile2D(IGFXFileManager* pFileManager, HANDLE hSrc);
+    void LoadTile2D(IFileManager* pFileManager, HANDLE hSrc);
 
     // sub_9A9B40 (loader in eax): the 256 directions (cos, -sin) of the full circle; eax 1.
     BOOL InitDirectionTable();
@@ -359,7 +359,7 @@ public:
     DWORD                       m_dw14;             // +0014 1
     BOOL                        m_bOwnFileManager;  // +0018 the DLL's manager (not the caller's)
     CAutoFileManager            m_AutoFileManager;  // +001C
-    IGFXFileManager*            m_pFileManager;     // +0028
+    IFileManager*            m_pFileManager;     // +0028
     SMapInfo                    m_MapInfo;          // +002C
     BYTE                        m_abRegionBit[0x2000]; // +0038 bit 7 - (x & 7) of byte index / 8
     std::vector<SObjInfo>       m_vecObjInfo;       // +2038

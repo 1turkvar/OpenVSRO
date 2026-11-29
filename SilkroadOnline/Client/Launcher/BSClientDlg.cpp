@@ -15,7 +15,7 @@
 #include "Launcher/DialogUtil.h"
 #include "Launcher/DivisionManager.h"
 #include "Launcher/DlgSelectHomePage.h"
-#include "Launcher/GFXFileManager.h"
+#include "GFXFileManager/GFXFileManager.h"
 #include "Launcher/ImageResource.h"
 #include "Launcher/ImgStaticWnd.h"
 #include "Launcher/LauncherConfig.h"
@@ -327,8 +327,8 @@ bool CBSClientDlg::LoadServerConfig()
         return false;
     }
 
-    int hFile = theApp.m_pMediaPk2->Open("SV.T", GENERIC_READ, 0);
-    if (hFile == -1)
+    HANDLE hFile = theApp.m_pMediaPk2->Open("SV.T", GENERIC_READ, 0);
+    if (hFile == INVALID_HANDLE_VALUE)
     {
         MessageBoxA(NULL, GetUiText("UILM_MSG_FAILED_LOAD_VERSION").c_str(), "Silkroad Online",
                     MB_ICONHAND);
@@ -343,7 +343,7 @@ bool CBSClientDlg::LoadServerConfig()
     char szPort[8];
     memset(szPort, 0, sizeof(szPort));
     hFile = theApp.m_pMediaPk2->Open("GATEPORT.TXT", GENERIC_READ, 0);
-    if (hFile == -1)
+    if (hFile == INVALID_HANDLE_VALUE)
     {
         MessageBoxA(NULL, GetUiText("UILM_MSG_FAILED_LOAD_CONNECT_PORT").c_str(),
                     "Silkroad Online", MB_ICONHAND);
@@ -374,8 +374,8 @@ bool CBSClientDlg::LoadServerConfig()
 // BUG(LD-082): DIVISIONINFO.TXT is never closed.
 bool CBSClientDlg::LoadDivisionInfo()
 {
-    int hFile = theApp.m_pMediaPk2->Open("DIVISIONINFO.TXT", GENERIC_READ, 0);
-    if (hFile == -1)
+    HANDLE hFile = theApp.m_pMediaPk2->Open("DIVISIONINFO.TXT", GENERIC_READ, 0);
+    if (hFile == INVALID_HANDLE_VALUE)
     {
         MessageBox("Can't find DIVISION INFORMATION DATA FILE!!! \n"
                    "Please check DIVISIONINFO.TXT!",
