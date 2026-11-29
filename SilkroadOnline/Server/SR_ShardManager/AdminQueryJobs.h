@@ -55,6 +55,16 @@ public:
     virtual ~AQ_AssociationReputation() {}                              // 0 (0x465510, 0x465ea0)
 
     virtual bool Execute();                                             // 6 (0x465690)
+    // Slots 7 and 8 are 0x69bb10 (return true): the job has no response to send. The
+    // AQ_Base ones asserted on the missing response at every reputation update.
+    virtual bool OnComplete()                                           // 7
+    {
+        return true;
+    }
+    virtual bool OnFail()                                               // 8
+    {
+        return true;
+    }
 
 public:
     std::string     m_strQuery;                                         // +50
