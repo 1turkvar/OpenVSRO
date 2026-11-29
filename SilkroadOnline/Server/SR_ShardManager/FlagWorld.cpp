@@ -133,21 +133,16 @@ BYTE Arena_GetLevelBracket(BYTE byLevel)
 // ---------------------------------------------------------------------------------------------
 // CFlagWorldMgr
 
-CFlagWorldMgr* g_pFlagWorldMgr = NULL;
 CFlagWorldMgr g_FlagWorldMgr;
 
 CFlagWorldMgr::CFlagWorldMgr()
 {
-    if (g_pFlagWorldMgr)
-        BSAssertFail();
-    g_pFlagWorldMgr = this;
     ResetState();
 }
 
 CFlagWorldMgr::~CFlagWorldMgr()
 {
     ResetState();
-    g_pFlagWorldMgr = NULL;
 }
 
 BOOL CFlagWorldMgr::ResetState()

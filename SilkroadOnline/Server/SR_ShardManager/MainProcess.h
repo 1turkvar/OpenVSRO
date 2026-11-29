@@ -15,6 +15,7 @@
 #include "SR_ShardManager/ShardData.h"
 #include "SR_ShardManager/ShardDBQueries.h"
 #include "SR_ShardManager/ShardMaintainer.h"
+#include "BSLib/SingletonT.h"
 
 // Packets of the main process of SR_ShardManager.
 enum
@@ -73,7 +74,8 @@ class CMainProcess;
 // 0x8A88F8): the users and their characters, the login sequence between the agent servers and
 // the game servers, the relays between the game servers and the shard managers (guild, party,
 // messenger, training camp, game worlds, ...), and the timers of the shard.
-class CMainProcess : public ServerFramework::CServerProcessMain
+class CMainProcess : public ServerFramework::CServerProcessMain,
+                     public CSingletonT<CMainProcess>
 {
     BS_DECLARE_DYNCREATE(CMainProcess)                                          // 0
 
@@ -272,7 +274,7 @@ private:
     void PostAdminQueryJob(AQ_Base* pJob, BOOL bRequestRead);
 
 public:
-    DWORD                               m_dw400C8;              // +400C8
+    // +400C8 / +400C9: the CSingletonT base
     CTask*                              m_pMainTask;            // +400CC
     CStringCheck                        m_StringCheck;          // +400D0 abuse filter
     CClientManager                      m_ClientManager;        // +421B8
@@ -282,7 +284,7 @@ public:
     sShardInfo                          m_ShardInfo;            // +42310
     volatile LONG                       m_dwLoopTick;           // +423BC watched by the watchdog
     DWORD                               m_dwPlayTimeTick;       // +423C0
-    CScheduledCallbackerK<CMainProcess> m_Timers;               // +423C4
+    CScheduledCallbacker<CMainProcess, DWORD> m_Timers;               // +423C4
     std::set<DWORD>                     m_setSuspectedUser;     // +423D8 JIDs (0x4014 command 0)
 };
 
@@ -297,7 +299,7 @@ C_ASSERT(FIELD_OFFSET(CMainProcess, m_Timers) == 0x423C4);
 C_ASSERT(sizeof(CMainProcess) == 0x423E4);
 
 // 0x8A88F8
-extern CMainProcess* g_pMainProcess;
+#define g_pMainProcess (CSingletonT<CMainProcess>::ms_pInstance)
 
 // GetSingleton_CMainProcess (0x401bf0): g_pMainProcess, asserted.
 inline CMainProcess* GetSingleton_CMainProcess()
@@ -325,3 +327,7 @@ void Msg_WriteString(CMsg* pMsg, const char* psz);
 // (AQ_CharDataEditor2::OnComplete with TRUE, OnFail with FALSE).
 class AQ_CharDataEditor2;
 void ShardIntegrate_OnQueryResult(AQ_CharDataEditor2* pJob, BOOL bSucceeded);
+
+// The 8-byte member pointer of CMainProcess makes the entries 24 bytes, as in the original.
+typedef CScheduledCallbacker<CMainProcess, DWORD> CMainProcessScheduler;
+C_ASSERT(sizeof(CMainProcessScheduler::SCHEDULE) == 0x18);

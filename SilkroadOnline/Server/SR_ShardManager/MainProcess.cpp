@@ -27,7 +27,6 @@ extern IBSNet* g_pBSNet;
 
 BS_IMPLEMENT_DYNCREATE(CMainProcess, &CServerProcessMain::classCServerProcessMain)
 
-CMainProcess* g_pMainProcess;
 std::map<WORD, int> g_mapGameServerIndex;
 
 // 0x85889C: last time the exception filter let a fault through without a dump.
@@ -129,9 +128,6 @@ WORD CMainProcess::GetGameServerIDByIndex(BYTE byIndex)
 
 CMainProcess::CMainProcess()
 {
-    if (g_pMainProcess)
-        BSAssertFail();
-    g_pMainProcess = this;
     m_pMainTask = NULL;
     m_pOverlapProcessTask = NULL;
     m_pCrestUploaderTask = NULL;
@@ -142,7 +138,6 @@ CMainProcess::CMainProcess()
 
 CMainProcess::~CMainProcess()
 {
-    g_pMainProcess = NULL;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -218,7 +213,7 @@ DWORD CMainProcess::Run(volatile LONG* pbStop, int nIndex)
 
 void CMainProcess::OnTickScheduler(DWORD dwElapsed)
 {
-    m_Timers.Update(dwElapsed);
+    m_Timers.Tick(dwElapsed);
     if (CShard_ScheduleManager::IsServerBodyReady() == 1)
     {
         if (g_ShardScheduleManager.m_bRunning)

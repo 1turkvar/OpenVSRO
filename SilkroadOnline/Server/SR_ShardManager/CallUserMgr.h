@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include "BSLib/BSDebug.h"
+#include "BSLib/SingletonT.h"
 
 class CMsg;
 class CUser;
@@ -12,7 +13,7 @@ class trs_calluser_job;
 // The call user requests of the game servers (CCallUserMgr, static object 0x89A394, 4 bytes;
 // g_pCallUserMgr 0x8A8920): 0x7030 calls the members of the caller's guild, 0x751A one user
 // (0x702E is accepted without a job). The users that accept get the caller's position (0x3833).
-class CCallUserMgr
+class CCallUserMgr : public CSingletonT<CCallUserMgr>
 {
 public:
     // CCallUserMgr::CreateSingleton (0x434e40)
@@ -33,4 +34,4 @@ public:
 };
 
 // 0x8A8920
-extern CCallUserMgr* g_pCallUserMgr;
+#define g_pCallUserMgr (CSingletonT<CCallUserMgr>::ms_pInstance)

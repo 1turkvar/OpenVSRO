@@ -6,6 +6,7 @@
 #include <string>
 
 #include "BSLib/BSDebug.h"
+#include "BSLib/SingletonT.h"
 
 class CInstanceAssociatedReputation;
 
@@ -39,7 +40,7 @@ struct ASSOC_TEMPLE_POINTS
 
 // CAssociationReputationMgr (0x30 bytes; static object 0x89A364, g_pAssociationReputationMgr =
 // dword_8A891C).
-class CAssociationReputationMgr
+class CAssociationReputationMgr : public CSingletonT<CAssociationReputationMgr>
 {
 public:
     // CAssociationReputationMgr::CreateSingleton (0x4344f0): asserts that there is no other
@@ -105,7 +106,7 @@ C_ASSERT(FIELD_OFFSET(CAssociationReputationMgr, m_nHaroerisWinner) == 0x2C);
 C_ASSERT(sizeof(CAssociationReputationMgr) == 0x30);
 
 // 0x8A891C
-extern CAssociationReputationMgr* g_pAssociationReputationMgr;
+#define g_pAssociationReputationMgr (CSingletonT<CAssociationReputationMgr>::ms_pInstance)
 
 inline CAssociationReputationMgr* GetSingleton_CAssociationReputationMgr()
 {
@@ -117,7 +118,7 @@ inline CAssociationReputationMgr* GetSingleton_CAssociationReputationMgr()
 // ---------------------------------------------------------------------------------------------
 // CWebDB (8 bytes; static object 0x89A35C, g_pWebDB = dword_8A8918)
 
-class CWebDB
+class CWebDB : public CSingletonT<CWebDB>
 {
 public:
     // CWebDB::CreateSingleton (0x433e80)
@@ -131,4 +132,4 @@ public:
 
 C_ASSERT(sizeof(CWebDB) == 8);
 
-extern CWebDB* g_pWebDB;
+#define g_pWebDB (CSingletonT<CWebDB>::ms_pInstance)

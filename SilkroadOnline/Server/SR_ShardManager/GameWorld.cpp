@@ -391,14 +391,10 @@ BOOL CGameWorld::GetDisappearanceTime(CReferenceData* pRefData, const std::strin
 // ---------------------------------------------------------------------------------------------
 // CGameWorldMgr
 
-CGameWorldMgr* g_pGameWorldMgr = NULL;
 CGameWorldMgr g_GameWorldMgr;
 
 CGameWorldMgr::CGameWorldMgr()
 {
-    if (g_pGameWorldMgr)
-        BSAssertFail();
-    g_pGameWorldMgr = this;
     m_dwInstanceCounter = 0;
 }
 
@@ -408,7 +404,6 @@ CGameWorldMgr::~CGameWorldMgr()
     m_mapReservation.clear();
     m_mapInstance.clear();
     m_mapWorld.clear();
-    g_pGameWorldMgr = NULL;
 }
 
 CGameWorldMgr* CGameWorldMgr::GetInstance()

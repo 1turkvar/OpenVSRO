@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include "ServerFramework/ServerProcess.h"
+#include "BSLib/SingletonT.h"
 
 // The crest uploader: its own process that stores a new guild / alliance crest (256 bytes) as
 // .\Crest\<name>.crb and uploads it to the CREST_FTP server, then reports back to the main
@@ -27,7 +28,8 @@ struct CREST_DATA
 
 C_ASSERT(sizeof(CREST_DATA) == CREST_SIZE);
 
-class CCrestUploader : public ServerFramework::CServerProcessBase
+class CCrestUploader : public ServerFramework::CServerProcessBase,
+                       public CSingletonT<CCrestUploader>
 {
     BS_DECLARE_DYNCREATE(CCrestUploader)                                    // 0
 
@@ -51,7 +53,7 @@ public:
                     ServerFramework::CMassiveMsg* pMassive);
 
 public:
-    DWORD   m_dw400B8;      // +400B8  not initialised
+    // +400B8 / +400B9: the CSingletonT base
 
 public:
     // Former free functions (R4b, CCrestUploader placeholders): the address of each body,
@@ -64,7 +66,7 @@ public:
 C_ASSERT(sizeof(CCrestUploader) == 0x400BC);
 
 // 0x858850
-extern CCrestUploader* g_pCrestUploader;
+#define g_pCrestUploader (CSingletonT<CCrestUploader>::ms_pInstance)
 
 // 0x40ba70: g_pCrestUploader, asserted.
 inline CCrestUploader* GetSingleton_CCrestUploader()

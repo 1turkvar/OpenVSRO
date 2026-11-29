@@ -11,89 +11,17 @@
 #include "BSLib/Util/TimeSpan.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerFramework/ServerProcess.h"
-
-// Periodic member callbacks driven by the elapsed time the owner passes to Update. The
-// August 2011 variant of CScheduledCallbacker (BSNet/Maintainer.h) with 24-byte entries
-// (CScheduledCallbacker<CMaintainer, K>, vftable of 0x432550, element 24 bytes).
-template <class T>
-class CScheduledCallbackerK
-{
-public:
-    typedef void (T::*PFN_CALLBACK)();
-
-    struct ENTRY
-    {
-        DWORD           dwElapsed;      // +00
-        DWORD           dwPeriod;       // +04  ms
-        T*              pObject;        // +08
-        DWORD           dwReserved;     // +0C
-        PFN_CALLBACK    pfnCallback;    // +10
-        int             nThisAdjust;    // +14  added to pObject for the call
-    };
-
-    virtual ~CScheduledCallbackerK() {}
-
-    // The inlined push_back of CShardMaintainer::LoadDeletedChars.
-    void Add(DWORD dwPeriod, T* pObject, PFN_CALLBACK pfnCallback)
-    {
-        ENTRY e;
-        e.dwElapsed = 0;
-        e.dwPeriod = dwPeriod;
-        e.pObject = pObject;
-        e.dwReserved = 0;
-        e.pfnCallback = pfnCallback;
-        e.nThisAdjust = 0;
-        m_vecEntry.push_back(e);
-    }
-
-    // The out-of-line register of the game server's instance (SR_GameServer 0x612720 for
-    // CGEventDaemon; period in esi, the rest pushed): a period of 0 asserts (the entry is added
-    // anyway). The binary leaves dwReserved uninitialised (0 here). eax: push_back's leftover.
-    void Register(DWORD dwPeriod, T* pObject, PFN_CALLBACK pfnCallback, int nThisAdjust)
-    {
-        if (!dwPeriod)
-            BSAssertFail();
-        ENTRY e;
-        e.dwElapsed = 0;
-        e.dwPeriod = dwPeriod;
-        e.pObject = pObject;
-        e.dwReserved = 0;
-        e.pfnCallback = pfnCallback;
-        e.nThisAdjust = nThisAdjust;
-        m_vecEntry.push_back(e);
-    }
-
-    // CScheduledCallbacker_CShardMaintainer::Update (0x432610): adds dwElapsed to every entry
-    // and calls the ones whose period is reached (keeping the remainder).
-    void Update(DWORD dwElapsed)
-    {
-        if (!dwElapsed)
-            return;
-        for (size_t i = 0; i < m_vecEntry.size(); ++i)
-        {
-            ENTRY& e = m_vecEntry.at(i);
-            e.dwElapsed += dwElapsed;
-            if (e.dwElapsed >= e.dwPeriod)
-            {
-                e.dwElapsed -= e.dwPeriod;
-                T* pThis = (T*)((BYTE*)e.pObject + e.nThisAdjust);
-                (pThis->*e.pfnCallback)();
-            }
-        }
-    }
-
-public:
-    std::vector<ENTRY>  m_vecEntry;     // +04
-};
+#include "BSNet/ScheduledCallbacker.h"
+#include "BSLib/SingletonT.h"
 
 // A temporarily deleted character waiting for its permanent deletion (0x48 bytes).
-struct DeletedCharEntry
+struct DeletedChar
 {
-    DeletedCharEntry()                  // 0x430bc0
+    DeletedChar()                  // 0x430bc0
     {
         pRecord = NULL;
     }
-    ~DeletedCharEntry();                // 0x430a80
+    ~DeletedChar();                // 0x430a80
 
     // DeletedCharEntry_SetRecord (0x430c20): asserts pRec, keeps it and its deletion time.
     void SetRecord(CInstanceDeletedChar* pRec);
@@ -108,8 +36,8 @@ struct DeletedCharEntry
     std::string             strCharName;    // +2C  set by DeleteCharPermanently
 };
 
-C_ASSERT(FIELD_OFFSET(DeletedCharEntry, strCharName) == 0x2C);
-C_ASSERT(sizeof(DeletedCharEntry) == 0x48);
+C_ASSERT(FIELD_OFFSET(DeletedChar, strCharName) == 0x2C);
+C_ASSERT(sizeof(DeletedChar) == 0x48);
 
 enum
 {
@@ -121,11 +49,12 @@ enum
     DELETE_BUCKET_COUNT     = 3,
 };
 
-typedef std::map<int, DeletedCharEntry*> DeletedCharMap;
+typedef std::map<int, DeletedChar*> DeletedCharMap;
 
 // Shard maintainer (runtime class 0x781b60, 0x40184 bytes): deletes temporarily deleted
 // characters permanently 7 days after their deletion and restores them on request.
-class CShardMaintainer : public ServerFramework::CServerProcessBase
+class CShardMaintainer : public ServerFramework::CServerProcessBase,
+                         public CSingletonT<CShardMaintainer>
 {
     BS_DECLARE_DYNCREATE(CShardMaintainer)                              // 0 (0x430d30, 0x430cd0)
 
@@ -146,7 +75,7 @@ public:
     void LoadDeletedChars();
 
     // 0x4313e0: -1 due, otherwise the DELETE_BUCKET_* of the entry.
-    int ClassifyRemainTime(DeletedCharEntry* pEntry);
+    int ClassifyRemainTime(DeletedChar* pEntry);
     // 0x431440 (every minute): deletes the due entries of the hour bucket.
     void ProcessExpiredBucket();
     // 0x431570 (every hour): moves day entries due within the hour to the hour bucket.
@@ -156,9 +85,9 @@ public:
     // 0x431770: deletes every entry of the delete list and frees it.
     void FlushDeleteList();
     // 0x431850: 0x380E {WORD 1, JID, CharID, error code, name} to the main process.
-    void SendCharDeletedNotify(DeletedCharEntry* pEntry, int nErrorCode);
+    void SendCharDeletedNotify(DeletedChar* pEntry, int nErrorCode);
     // 0x4319c0: _DeleteCharPermanently; 1 when it succeeded.
-    int DeleteCharPermanently(int* pnErrorCode, DeletedCharEntry* pEntry);
+    int DeleteCharPermanently(int* pnErrorCode, DeletedChar* pEntry);
 
     // 0x431bf0: subtype 2 revive, 4 temporarily deleted.
     void OnMsg_380E(CMsg* pMsg, DWORD dwRelayID, DWORD dwContext,
@@ -171,16 +100,16 @@ public:
     void OnCharDeletedTemp(CMsg* pMsg);
 
 private:
-    DeletedCharEntry* AllocEntry();
-    void FreeEntry(DeletedCharEntry* pEntry);
+    DeletedChar* AllocEntry();
+    void FreeEntry(DeletedChar* pEntry);
 
 public:
-    DWORD                                   m_dw400B8;          // +400B8
-    CChunkAllocatorST<DeletedCharEntry>     m_EntryPool;        // +400BC
+    // +400B8 / +400B9: the CSingletonT base
+    CChunkAllocatorST<DeletedChar>     m_EntryPool;        // +400BC
     CDateTime                               m_dtNow;            // +40118
     DeletedCharMap                          m_aBucket[DELETE_BUCKET_COUNT]; // +40140
-    std::list<DeletedCharEntry*>            m_listDelete;       // +40164
-    CScheduledCallbackerK<CShardMaintainer> m_Schedule;        // +40170
+    std::list<DeletedChar*>            m_listDelete;       // +40164
+    CScheduledCallbacker<CShardMaintainer, DWORD> m_Schedule;        // +40170
 
 public:
     // Former free functions (R4b, CShardMaintainer placeholders): the address of each body,
@@ -201,4 +130,8 @@ C_ASSERT(FIELD_OFFSET(CShardMaintainer, m_Schedule) == 0x40170);
 C_ASSERT(sizeof(CShardMaintainer) == 0x40184);
 
 // 0x8A8914
-extern CShardMaintainer* g_pShardMaintainer;
+#define g_pShardMaintainer (CSingletonT<CShardMaintainer>::ms_pInstance)
+
+// The 8-byte member pointer of CShardMaintainer makes the entries 24 bytes, as in the original.
+typedef CScheduledCallbacker<CShardMaintainer, DWORD> CShardMaintainerScheduler;
+C_ASSERT(sizeof(CShardMaintainerScheduler::SCHEDULE) == 0x18);

@@ -20,19 +20,14 @@ enum
     OP_SIEGE_FORTRESS = 0x385F
 };
 
-CSiegeFortressMgr* g_pSiegeFortressMgr = NULL;
 CSiegeFortressMgr g_SiegeFortressMgr;
 
 CSiegeFortressMgr::CSiegeFortressMgr()
 {
-    if (g_pSiegeFortressMgr)
-        BSAssertFail();
-    g_pSiegeFortressMgr = this;
 }
 
 CSiegeFortressMgr::~CSiegeFortressMgr()
 {
-    g_pSiegeFortressMgr = NULL;
 }
 
 void CSiegeFortressMgr::InitSiegeScheduleTimes()

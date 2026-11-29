@@ -5,7 +5,6 @@
 #include "BSLib/Util/TimeSpan.h"
 #include "BSNet/NetEngine.h"
 
-CPartyManager* g_pPartyManager = NULL;
 
 namespace
 {
@@ -123,7 +122,7 @@ int Party::RemoveMemberAndNotify(CUser* pUser)
     m_dwMasterJID = pMaster->GetJID();
     if (dwEntryID)
     {
-        PartyMatchEntry* pEntry = GetSingleton_CPartyManager()->FindMatchEntry(dwEntryID);
+        PartyRegData* pEntry = GetSingleton_CPartyManager()->FindMatchEntry(dwEntryID);
         if (!pEntry)
             BSAssertFail();
         pEntry->m_dwMasterJID = pMaster->GetJID();
@@ -161,9 +160,9 @@ CUser* Party::FindMemberByJID(DWORD dwJID)
 }
 
 // ---------------------------------------------------------------------------------------------
-// PartyMatchEntry
+// PartyRegData
 
-void PartyMatchEntry::Reset()
+void PartyRegData::Reset()
 {
     m_pParty = NULL;
     m_dwMasterJID = 0;
@@ -178,7 +177,7 @@ void PartyMatchEntry::Reset()
     m_dwID = 0;
 }
 
-BOOL PartyMatchEntry::WriteToMsg(CMsg* pMsg)
+BOOL PartyRegData::WriteToMsg(CMsg* pMsg)
 {
     if (!this)
         BSAssertFail();
@@ -225,23 +224,19 @@ BOOL PartyMatchEntry::WriteToMsg(CMsg* pMsg)
 
 CPartyManager::CPartyManager()
 {
-    if (g_pPartyManager)
-        BSAssertFail();
-    g_pPartyManager = this;
     m_dwPartyIDCounter = 0;
 }
 
 CPartyManager::~CPartyManager()
 {
     m_hashParty.clear();
-    g_pPartyManager = NULL;
 }
 
 // 0x89A558: the static instance (dynamic initializer 0x7790B0 = the inlined constructor 0x44E560,
 // atexit 0x77C150). It was missing: g_pPartyManager stayed NULL.
 CPartyManager g_PartyManager;
 
-PartyMatchEntry* CPartyManager::FindMatchEntry(DWORD dwEntryID)
+PartyRegData* CPartyManager::FindMatchEntry(DWORD dwEntryID)
 {
     PartyMatchMap::iterator it = m_mapMatchEntry.find(dwEntryID);
     if (it == m_mapMatchEntry.end())
@@ -453,7 +448,7 @@ void CPartyManager::OnCreateParty(CMsg* pMsg)
                 BSAssertFail();
             if (pMaster->GetMatchEntryID())
             {
-                PartyMatchEntry* pEntry = FindMatchEntry(pMaster->GetMatchEntryID());
+                PartyRegData* pEntry = FindMatchEntry(pMaster->GetMatchEntryID());
                 if (!pEntry)
                     BSAssertFail();
                 pEntry->m_pParty = pParty;
@@ -626,7 +621,7 @@ WORD CPartyManager::OnPartyMatchJoinRequest(DWORD dwRequesterJID, DWORD dwOpcode
         sPartyInfo* pInfo = &pJob->m_Info;
         pInfo->Reset();
         PartyMatchJoinRequest_ReadFromMsg(pMsg, pInfo);
-        PartyMatchEntry* pEntry = FindMatchEntry(pInfo->m_dwPartyID);
+        PartyRegData* pEntry = FindMatchEntry(pInfo->m_dwPartyID);
         if (!pEntry)
         {
             wResult = PARTY_ERR_NO_MATCH_ENTRY;
@@ -741,7 +736,7 @@ void CPartyManager::OnPartyMatchJoinAnswer(trs_party_job* pJob, BYTE byAnswer)
         if (pRequester)
         {
             SendMatchJoinResult(pRequester->GetSessionID(), pRequester->GetJID(), 1, byAnswer);
-            PartyMatchEntry* pEntry = FindMatchEntry(pJob->m_Info.m_dwPartyID);
+            PartyRegData* pEntry = FindMatchEntry(pJob->m_Info.m_dwPartyID);
             if (pEntry)
                 pEntry->m_bJoinPending = 0;
         }
@@ -763,7 +758,7 @@ void CPartyManager::OnPartyMatchJoinAnswer(trs_party_job* pJob, BYTE byAnswer)
     }
 
     // BUG(SM-242): the failures below leave the entry's join-pending flag set.
-    PartyMatchEntry* pEntry = FindMatchEntry(pJob->m_Info.m_dwPartyID);
+    PartyRegData* pEntry = FindMatchEntry(pJob->m_Info.m_dwPartyID);
     if (!pEntry)
     {
         SendMatchJoinResult(pUser->GetSessionID(), pUser->GetJID(), 2, PARTY_ERR_NO_MATCH_ENTRY);
@@ -845,7 +840,7 @@ void SendMatchOk(CMsg* pReply, DWORD dwSessionID, DWORD dwEntryID)
 }
 
 // The inlined pool free of the board: the entry is reset first.
-void FreeMatchEntry(CChunkAllocatorST<PartyMatchEntry>& pool, PartyMatchEntry* pEntry)
+void FreeMatchEntry(CChunkAllocatorST<PartyRegData>& pool, PartyRegData* pEntry)
 {
     pEntry->Reset();
     pool.Free(pEntry);
@@ -866,7 +861,7 @@ void CPartyManager::ExpireMatchEntries()
     PartyMatchMap::iterator it = m_mapMatchEntry.begin();
     while (it != m_mapMatchEntry.end())
     {
-        PartyMatchEntry* pEntry = it->second;
+        PartyRegData* pEntry = it->second;
         if (!pEntry)
             BSAssertFail();
         if (pEntry->m_bJoinPending ||
@@ -903,7 +898,7 @@ void CPartyManager::OnRegisterPartyMatch(CMsg* pMsg)
     DWORD dwSessionID = pMsg->m_dwSessionID;
     DWORD dwRequestID, dwJID;
     *pMsg >> dwRequestID >> dwJID;
-    PartyMatchEntry settings;
+    PartyRegData settings;
     DWORD dwEntryID = 0;
     CMsg* pReply = MakeReplyB866(dwRequestID);
     if (!pReply)
@@ -954,7 +949,7 @@ void CPartyManager::OnModifyPartyMatch(CMsg* pMsg)
     DWORD dwSessionID = pMsg->m_dwSessionID;
     DWORD dwRequestID, dwJID;
     *pMsg >> dwRequestID >> dwJID;
-    PartyMatchEntry settings;
+    PartyRegData settings;
     CMsg* pReply = MakeReplyB866(dwRequestID);
     if (!pReply)
         BSAssertFail();
@@ -1010,7 +1005,7 @@ void CPartyManager::OnPartyMatchList(CMsg* pMsg)
 {
     DWORD dwSessionID = pMsg->m_dwSessionID;
     BYTE byPage = 0;
-    PartyMatchEntry* pOwnEntry = NULL;
+    PartyRegData* pOwnEntry = NULL;
     DWORD dwRequestID, dwJID;
     *pMsg >> dwRequestID >> dwJID >> byPage;
     CMsg* pReply = MakeReplyB866(dwRequestID);
@@ -1079,7 +1074,7 @@ void CPartyManager::OnPartyMatchList(CMsg* pMsg)
 }
 
 WORD CPartyManager::RegisterMatchEntryForParty(DWORD* pdwEntryID, CUser* pUser,
-                                               const PartyMatchEntry* pSettings)
+                                               const PartyRegData* pSettings)
 {
     if (!pUser)
         BSAssertFail();
@@ -1097,7 +1092,7 @@ WORD CPartyManager::RegisterMatchEntryForParty(DWORD* pdwEntryID, CUser* pUser,
     if (m_mapMatchEntry.find(*pdwEntryID) != m_mapMatchEntry.end())
         return PARTY_ERR_ENTRY_EXISTS;
 
-    PartyMatchEntry* pEntry = m_MatchEntryPool.Alloc();
+    PartyRegData* pEntry = m_MatchEntryPool.Alloc();
     if (!pEntry)
         BSAssertFail();
     pEntry->m_byPartyType = pParty->m_byType;
@@ -1116,7 +1111,7 @@ WORD CPartyManager::RegisterMatchEntryForParty(DWORD* pdwEntryID, CUser* pUser,
     return 1;
 }
 
-WORD CPartyManager::AddMatchEntry(DWORD* pdwEntryID, const PartyMatchEntry* pSettings,
+WORD CPartyManager::AddMatchEntry(DWORD* pdwEntryID, const PartyRegData* pSettings,
                                   CUser* pUser, const std::string& strName)
 {
     if (!pUser)
@@ -1125,7 +1120,7 @@ WORD CPartyManager::AddMatchEntry(DWORD* pdwEntryID, const PartyMatchEntry* pSet
     if (m_mapMatchEntry.find(*pdwEntryID) != m_mapMatchEntry.end())
         return PARTY_ERR_ENTRY_EXISTS;
 
-    PartyMatchEntry* pEntry = m_MatchEntryPool.Alloc();
+    PartyRegData* pEntry = m_MatchEntryPool.Alloc();
     if (!pEntry)
         BSAssertFail();
     pEntry->m_byPartyType = pSettings->m_byPartyType;
@@ -1145,14 +1140,14 @@ WORD CPartyManager::AddMatchEntry(DWORD* pdwEntryID, const PartyMatchEntry* pSet
     return 1;
 }
 
-WORD CPartyManager::ModifyMatchEntry(const PartyMatchEntry* pSettings, CUser* pUser)
+WORD CPartyManager::ModifyMatchEntry(const PartyRegData* pSettings, CUser* pUser)
 {
     if (!pUser)
         BSAssertFail();
     PartyMatchMap::iterator it = m_mapMatchEntry.find(pSettings->m_dwID);
     if (it == m_mapMatchEntry.end())
         return PARTY_ERR_NO_MATCH_ENTRY;
-    PartyMatchEntry* pEntry = it->second;
+    PartyRegData* pEntry = it->second;
     if (!pEntry)
         BSAssertFail();
     if (pEntry->m_dwMasterJID != pUser->GetJID())
@@ -1172,7 +1167,7 @@ WORD CPartyManager::RemoveMatchEntry(CUser* pUser, DWORD dwEntryID)
     PartyMatchMap::iterator it = m_mapMatchEntry.find(dwEntryID);
     if (it == m_mapMatchEntry.end())
         return PARTY_ERR_NO_MATCH_ENTRY;
-    PartyMatchEntry* pEntry = it->second;
+    PartyRegData* pEntry = it->second;
     if (pUser->GetJID() != pEntry->m_dwMasterJID)
         return PARTY_ERR_NOT_ENTRY_MASTER;
     if (pEntry->m_pParty && pEntry->m_pParty->m_dwID != pUser->GetPartyMemberInfo().m_dwPartyID)
@@ -1190,7 +1185,7 @@ void CPartyManager::OnCharLogout(CUser* pUser, DWORD dwEntryID)
     PartyMatchMap::iterator it = m_mapMatchEntry.find(dwEntryID);
     if (it == m_mapMatchEntry.end())
         return;
-    PartyMatchEntry* pEntry = it->second;
+    PartyRegData* pEntry = it->second;
     if (pUser->GetJID() != pEntry->m_dwMasterJID)
         return;
     pUser->SetMatchEntryID(0);
@@ -1220,7 +1215,7 @@ void CPartyManager::RebuildMatchListCache()
             if (!pPage)
                 BSAssertFail();
         }
-        PartyMatchEntry* pEntry = it->second;
+        PartyRegData* pEntry = it->second;
         if (!pEntry)
             BSAssertFail();
         PartyMatchMap::iterator itNext = it;

@@ -8,6 +8,7 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "SR_ShardManager/User.h"
+#include "BSLib/SingletonT.h"
 
 class CMsg;
 namespace ServerFramework { class CMassiveMsg; }
@@ -35,7 +36,7 @@ enum
 // The users of the shard (CMainProcess + 0x421B8, 0x140 bytes; g_pClientManager 0x85884C).
 // The constructor and OnPrepareUser are in ClientManager.cpp; the lookups, the user life cycle
 // and the server shutdown handling in ClientManagerWorld1.cpp.
-class CClientManager
+class CClientManager : public CSingletonT<CClientManager>
 {
 public:
     // CClientManager::ctor (0x40bbd0): asserts that there is no other instance and becomes
@@ -96,7 +97,7 @@ public:
 };
 
 // 0x85884C
-extern CClientManager* g_pClientManager;
+#define g_pClientManager (CSingletonT<CClientManager>::ms_pInstance)
 
 // GetSingleton_CClientManager (0x417c00): g_pClientManager, asserted.
 inline CClientManager* GetSingleton_CClientManager()

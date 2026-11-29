@@ -10,6 +10,7 @@
 #include "BSNet/Msg.h"
 #include "ServerCommon/GuildCommon.h"
 #include "SR_ShardManager/GuildExtern.h"
+#include "BSLib/SingletonT.h"
 
 // The shard manager's guild: CGuild (the DB side of the guild operations), the alliance DB
 // functions and CGuildManager (requests 0x78F7 / notifications 0x78FE of the game servers,
@@ -146,7 +147,8 @@ public:
 
 C_ASSERT(sizeof(CGuild) == 0x50);
 
-class CGuildManager : public CGuildMgrCommon
+class CGuildManager : public CGuildMgrCommon,
+                      public CSingletonT<CGuildManager>
 {
 public:
     // CGuildManager::CreateSingleton (0x437f10) / CGuildManager::dtor (0x437fb0)
@@ -321,10 +323,10 @@ public:
 // GuildWarRequest_ReadFromMsg (0x43f5a0): ServerCommon\GuildCommon.h (inline; the game server
 // has the same copy, LINKGAP pass 3).
 
-C_ASSERT(sizeof(CGuildManager) == 0x28);
+C_ASSERT(sizeof(CGuildManager) == 0x2C);   // the CSingletonT base at +29
 
 // 0x8A8924 (the object itself is the static at 0x89A398)
-extern CGuildManager* g_pGuildManager;
+#define g_pGuildManager (CSingletonT<CGuildManager>::ms_pInstance)
 
 // GetSingleton_CGuildManager (0x40bab0): g_pGuildManager, asserted.
 inline CGuildManager* GetSingleton_CGuildManager()

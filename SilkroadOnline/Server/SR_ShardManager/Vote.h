@@ -6,6 +6,7 @@
 #include "BSLib/IDPool.h"
 #include "ServerCommon/PoolObject.h"
 #include "SR_ShardManager/SocialExtern.h"
+#include "BSLib/SingletonT.h"
 
 // Votes of SR_ShardManager (CVoteManager, static object 0x89a884, g_pVoteManager 0x8a8934): the
 // guild master votes. Ballots come from the game servers with 0x7908; progress and results go
@@ -127,7 +128,7 @@ C_ASSERT(sizeof(CVote) == 0x50);
 
 typedef std::map<DWORD, CVote*> VoteMap;
 
-class CVoteManager
+class CVoteManager : public CSingletonT<CVoteManager>
 {
 public:
     CVoteManager();                                                         // 0x461be0
@@ -154,4 +155,4 @@ public:
 C_ASSERT(FIELD_OFFSET(CVoteManager, m_mapVote) == 0x24);
 
 // g_pVoteManager (0x8a8934)
-extern CVoteManager* g_pVoteManager;
+#define g_pVoteManager (CSingletonT<CVoteManager>::ms_pInstance)

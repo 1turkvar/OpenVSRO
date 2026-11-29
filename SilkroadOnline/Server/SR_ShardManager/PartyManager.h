@@ -7,6 +7,7 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "SR_ShardManager/SocialExtern.h"
+#include "BSLib/SingletonT.h"
 
 // Party manager of SR_ShardManager (CPartyManager, static object 0x89a558, g_pPartyManager
 // 0x8a892c): the parties of the shard and the party matching board. Requests come from the game
@@ -85,17 +86,17 @@ public:
 C_ASSERT(FIELD_OFFSET(Party, m_vecMember) == 0x0C);
 C_ASSERT(sizeof(Party) == 28);
 
-// An entry of the party matching board (56 bytes, CChunkAllocatorST<PartyMatchEntry>).
-struct PartyMatchEntry : public sPartyMatchEntryData
+// An entry of the party matching board (56 bytes, CChunkAllocatorST<PartyRegData>).
+struct PartyRegData : public sPartyMatchEntryData
 {
-    // PartyMatchEntry::ctor (0x454910, PartyMatchEntry::Init 0x455b60): empty title, settings
+    // PartyRegData::ctor (0x454910, PartyRegData::Init 0x455b60): empty title, settings
     // and IDs zero (sPartyMatchEntryData); the party, master, time and pending flag are left
     // alone. The destructor (0x4535f0 / 0x450920) only frees the title.
-    PartyMatchEntry()
+    PartyRegData()
     {
     }
 
-    // PartyMatchEntry::Reset (0x44dec0)
+    // PartyRegData::Reset (0x44dec0)
     void Reset();
     // PartyMatchEntry_ReadFromMsg (0x455970): sPartyMatchEntryData::ReadFromMsg (PartyInfo.h).
     // ID, registration time, the master's name, the member count and the settings (0x44f640). FALSE when the
@@ -108,23 +109,23 @@ struct PartyMatchEntry : public sPartyMatchEntryData
     DWORD       m_bJoinPending;     // +0x34
 };
 
-C_ASSERT(FIELD_OFFSET(PartyMatchEntry, m_pParty) == 0x28);
-C_ASSERT(sizeof(PartyMatchEntry) == 56);
+C_ASSERT(FIELD_OFFSET(PartyRegData, m_pParty) == 0x28);
+C_ASSERT(sizeof(PartyRegData) == 56);
 
 // PartyMatch_IsJoinAllowed (0x44f7f0) and PartyMemberInfo::Copy (0x44df70): ServerCommon
 // PartyInfo.h.
 
 typedef stdext::hash_map<DWORD, Party*> PartyHash;
-typedef std::map<DWORD, PartyMatchEntry*> PartyMatchMap;
+typedef std::map<DWORD, PartyRegData*> PartyMatchMap;
 
-class CPartyManager
+class CPartyManager : public CSingletonT<CPartyManager>
 {
 public:
     CPartyManager();                                                    // 0x44e560
     virtual ~CPartyManager();                                           // 0 (0x44e6f0)
 
     // 0x44df10
-    PartyMatchEntry* FindMatchEntry(DWORD dwEntryID);
+    PartyRegData* FindMatchEntry(DWORD dwEntryID);
     // 0x44e380: BroadcastToGameServers, then the message is released.
     static void SendToShardAndFree(CMsg* pMsg, DWORD dwParam);
     // 0x44e460
@@ -165,12 +166,12 @@ public:
     void OnPartyMatchList(CMsg* pMsg);
     // The entry of pUser's party; pUser must be its master (0x451110). 1 or an error code.
     WORD RegisterMatchEntryForParty(DWORD* pdwEntryID, CUser* pUser,
-                                    const PartyMatchEntry* pSettings);
+                                    const PartyRegData* pSettings);
     // The entry of a user without party; strName goes to the user (0x451290).
-    WORD AddMatchEntry(DWORD* pdwEntryID, const PartyMatchEntry* pSettings, CUser* pUser,
+    WORD AddMatchEntry(DWORD* pdwEntryID, const PartyRegData* pSettings, CUser* pUser,
                        const std::string& strName);
     // 0x4513c0
-    WORD ModifyMatchEntry(const PartyMatchEntry* pSettings, CUser* pUser);
+    WORD ModifyMatchEntry(const PartyRegData* pSettings, CUser* pUser);
     // 0x451490
     WORD RemoveMatchEntry(CUser* pUser, DWORD dwEntryID);
     // CUser::Reset (0x451590)
@@ -192,7 +193,7 @@ public:
     CChunkAllocatorST<Party>            m_PartyPool;            // +0x30
     DWORD                               m_dwMatchSerial;        // +0x8C (not initialised)
     PartyMatchMap                       m_mapMatchEntry;        // +0x90
-    CChunkAllocatorST<PartyMatchEntry>  m_MatchEntryPool;       // +0x9C
+    CChunkAllocatorST<PartyRegData>  m_MatchEntryPool;       // +0x9C
     std::vector<CMsg*>                  m_vecMatchListCache;    // +0xF8 list pages
 };
 
@@ -207,7 +208,7 @@ C_ASSERT(sizeof(CPartyManager) == 0x108);
 BYTE PartyMatchJoinRequest_ReadFromMsg(CMsg* pMsg, sPartyInfo* pInfo);
 
 // g_pPartyManager (0x8a892c); GetSingleton_CPartyManager (0x418440) asserts it.
-extern CPartyManager* g_pPartyManager;
+#define g_pPartyManager (CSingletonT<CPartyManager>::ms_pInstance)
 
 inline CPartyManager* GetSingleton_CPartyManager()
 {

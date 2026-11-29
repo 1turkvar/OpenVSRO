@@ -10,6 +10,7 @@
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/ReferenceData.h"
 #include "SR_ShardManager/ServerEvent.h"
+#include "BSLib/SingletonT.h"
 
 class CMsg;
 
@@ -47,7 +48,7 @@ typedef std::priority_queue<CServerEventDelayJob*, std::vector<CServerEventDelay
 
 // The server event manager (static object 0x8a80d8, g_pServerEventMgr = dword_8A8960; vftable
 // 0x7977d4, 132 bytes).
-class CServerEventMgr
+class CServerEventMgr : public CSingletonT<CServerEventMgr>
 {
 public:
     typedef std::map<DWORD, CServerEvent*>          ServerEventMap;
@@ -160,6 +161,6 @@ C_ASSERT(FIELD_OFFSET(CServerEventMgr, m_Buffer) == 0x58);
 C_ASSERT(FIELD_OFFSET(CServerEventMgr, m_Stream) == 0x6C);
 C_ASSERT(sizeof(CServerEventMgr) == 0x84);
 
-extern CServerEventMgr* g_pServerEventMgr;
+#define g_pServerEventMgr (CSingletonT<CServerEventMgr>::ms_pInstance)
 extern CServerEventMgr g_ServerEventMgr;
 

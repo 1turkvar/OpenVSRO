@@ -13,7 +13,6 @@
 
 extern IBSNet* g_pBSNet;
 
-CCallUserMgr* g_pCallUserMgr;
 
 static CCallUserMgr s_CallUserMgr;
 
@@ -58,14 +57,10 @@ void ReadCallerPosition(trs_calluser_job* pJob, CMsg* pMsg)
 
 CCallUserMgr::CCallUserMgr()
 {
-    if (g_pCallUserMgr)
-        BSAssertFail();
-    g_pCallUserMgr = this;
 }
 
 CCallUserMgr::~CCallUserMgr()
 {
-    g_pCallUserMgr = NULL;
 }
 
 WORD CCallUserMgr::CheckUserState(CUser* pUser, WORD wOpcode)

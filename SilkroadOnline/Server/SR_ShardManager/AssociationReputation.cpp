@@ -17,13 +17,9 @@ enum
 };
 
 static CAssociationReputationMgr g_AssociationReputationMgr;
-CAssociationReputationMgr* g_pAssociationReputationMgr;
 
 CAssociationReputationMgr::CAssociationReputationMgr()
 {
-    if (g_pAssociationReputationMgr)
-        BSAssertFail();
-    g_pAssociationReputationMgr = this;
     m_Anubis.nHunter = 0;
     m_Anubis.nRobber = 0;
     m_SavedAnubis.nHunter = 0;
@@ -36,7 +32,6 @@ CAssociationReputationMgr::CAssociationReputationMgr()
 
 CAssociationReputationMgr::~CAssociationReputationMgr()
 {
-    g_pAssociationReputationMgr = NULL;
 }
 
 CInstanceAssociatedReputation* CAssociationReputationMgr::SelectAssociation(
@@ -263,17 +258,12 @@ BOOL CAssociationReputationMgr::DecideTempleWinner(int nTemple)
 // CWebDB
 
 static CWebDB g_WebDB;
-CWebDB* g_pWebDB;
 
 CWebDB::CWebDB()
 {
-    if (g_pWebDB)
-        BSAssertFail();
-    g_pWebDB = this;
     m_dw04 = 0;
 }
 
 CWebDB::~CWebDB()
 {
-    g_pWebDB = NULL;
 }

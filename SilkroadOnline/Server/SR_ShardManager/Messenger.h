@@ -8,6 +8,7 @@
 #include "ServerCommon/PoolObject.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "SR_ShardManager/SocialExtern.h"
+#include "BSLib/SingletonT.h"
 
 // Messenger of SR_ShardManager: the friend list and the memos of every logged-in character
 // (CMessengerMgr, g_pMessengerMgr 0x8a8928), relayed to the game servers with opcode 0x3B07 and
@@ -166,7 +167,7 @@ C_ASSERT(sizeof(CMessenger) == 40);
 typedef std::map<DWORD, CMessenger*> MessengerMap;   // key: CUser JID
 
 // The messenger manager (16 bytes).
-class CMessengerMgr
+class CMessengerMgr : public CSingletonT<CMessengerMgr>
 {
 public:
     CMessengerMgr();
@@ -209,7 +210,7 @@ public:
 C_ASSERT(sizeof(CMessengerMgr) == 16);
 
 // g_pMessengerMgr (0x8a8928); GetSingleton_CMessengerMgr (0x418460) asserts it.
-extern CMessengerMgr* g_pMessengerMgr;
+#define g_pMessengerMgr (CSingletonT<CMessengerMgr>::ms_pInstance)
 
 inline CMessengerMgr* GetSingleton_CMessengerMgr()
 {

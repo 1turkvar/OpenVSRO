@@ -114,21 +114,16 @@ DWORD sBattleArenaTeam::PopMember()
 // ---------------------------------------------------------------------------------------------
 // CBattleArenaMgr
 
-CBattleArenaMgr* g_pBattleArenaMgr = NULL;
 CBattleArenaMgr g_BattleArenaMgr;
 
 CBattleArenaMgr::CBattleArenaMgr()
 {
-    if (g_pBattleArenaMgr)
-        BSAssertFail();
-    g_pBattleArenaMgr = this;
     Reset();
 }
 
 CBattleArenaMgr::~CBattleArenaMgr()
 {
     Clear();
-    g_pBattleArenaMgr = NULL;
 }
 
 void CBattleArenaMgr::Reset()

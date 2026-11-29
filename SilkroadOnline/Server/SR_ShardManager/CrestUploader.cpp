@@ -13,20 +13,15 @@
 
 using namespace ServerFramework;
 
-CCrestUploader* g_pCrestUploader = NULL;
 
 BS_IMPLEMENT_DYNCREATE(CCrestUploader, &CServerProcessBase::classCServerProcessBase)
 
 CCrestUploader::CCrestUploader()
 {
-    if (g_pCrestUploader)
-        BSAssertFail();
-    g_pCrestUploader = this;
 }
 
 CCrestUploader::~CCrestUploader()
 {
-    g_pCrestUploader = NULL;
 }
 
 DWORD CCrestUploader::Run(volatile LONG* pbStop, int nIndex)

@@ -7,6 +7,7 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "ServerFramework/ServerProcess.h"
+#include "BSLib/SingletonT.h"
 
 // One-by-one processor (runtime class of 0x41c860, 0x40100 bytes): serialises the silk (cash)
 // history requests of the game servers. 0x791F registers a job per 8-byte key; the jobs are
@@ -16,10 +17,10 @@
 // Silk history request (GM_SILK_HISTORY_REQ) kept as job parameter (RTTI
 // _HISTORY_FOR_BUYING_SILK_DATA, vftable 0x783518, 0x14 bytes, pooled).
 #pragma pack(push, 4)
-struct sSilkHistoryData
+struct _HISTORY_FOR_BUYING_SILK_DATA
 {
     // Inlined in the pool's AllocItemBlock (0x41e7c0); the in-use byte is left as it is.
-    sSilkHistoryData()
+    _HISTORY_FOR_BUYING_SILK_DATA()
     {
         dwJID = 0;
         qwKey = 0;
@@ -47,17 +48,17 @@ struct sSilkHistoryData
     BYTE                m_bInUse;       // +12 taken from the pool
 
     // SilkHistoryDataPool_Alloc (0x41c870) / _Free (0x41c8a0)
-    static CChunkAllocatorST<sSilkHistoryData> s_Pool;
+    static CChunkAllocatorST<_HISTORY_FOR_BUYING_SILK_DATA> s_Pool;
 };
 #pragma pack(pop)
 
-C_ASSERT(FIELD_OFFSET(sSilkHistoryData, qwKey) == 8);
-C_ASSERT(FIELD_OFFSET(sSilkHistoryData, by11) == 0x11);
-C_ASSERT(FIELD_OFFSET(sSilkHistoryData, m_bInUse) == 0x12);
-C_ASSERT(sizeof(sSilkHistoryData) == 0x14);
+C_ASSERT(FIELD_OFFSET(_HISTORY_FOR_BUYING_SILK_DATA, qwKey) == 8);
+C_ASSERT(FIELD_OFFSET(_HISTORY_FOR_BUYING_SILK_DATA, by11) == 0x11);
+C_ASSERT(FIELD_OFFSET(_HISTORY_FOR_BUYING_SILK_DATA, m_bInUse) == 0x12);
+C_ASSERT(sizeof(_HISTORY_FOR_BUYING_SILK_DATA) == 0x14);
 
 // sSilkHistoryData_Write (0x41fbf0): three DWORDs and two BYTEs from +4.
-void sSilkHistoryData_Write(const sSilkHistoryData* pData, CMsg* pMsg);
+void sSilkHistoryData_Write(const _HISTORY_FOR_BUYING_SILK_DATA* pData, CMsg* pMsg);
 
 enum
 {
@@ -67,15 +68,15 @@ enum
 };
 
 // _JOB_DATA (vftable 0x7834ac, 0x28 bytes, pooled).
-class JOB_DATA
+struct _JOB_DATA
 {
 public:
-    // JOB_DATA::ctor (0x41c790): type 1, the key, the parameter and the QPC time in ms. The
+    // _JOB_DATA::ctor (0x41c790): type 1, the key, the parameter and the QPC time in ms. The
     // in-use byte is not set: RegisterJob copies the whole temporary over the pooled job, so
     // its in-use byte becomes the uninitialized one of the temporary.
-    JOB_DATA(const unsigned __int64& qwKey, sSilkHistoryData* pParam);
+    _JOB_DATA(const unsigned __int64& qwKey, _HISTORY_FOR_BUYING_SILK_DATA* pParam);
     // Inlined in the pool's AllocItemBlock (0x41eae0); +08 and +20 are left as they are.
-    JOB_DATA()
+    _JOB_DATA()
     {
         m_qwKey = 0;
         m_nType = 0;
@@ -101,34 +102,29 @@ public:
     int                 m_nType;        // +0C
     unsigned __int64    m_qwKey;        // +10
     DWORD               m_dw18;         // +18
-    sSilkHistoryData*   m_pParam;       // +1C
+    _HISTORY_FOR_BUYING_SILK_DATA*   m_pParam;       // +1C
     unsigned __int64    m_qwStartMs;    // +20
 
     // OneByOneProcessor_PoolAlloc_41C910 / JobDataPool_Free (0x41c920)
-    static CChunkAllocatorST<JOB_DATA> s_Pool;
+    static CChunkAllocatorST<_JOB_DATA> s_Pool;
 };
 
-C_ASSERT(FIELD_OFFSET(JOB_DATA, m_nType) == 0xC);
-C_ASSERT(FIELD_OFFSET(JOB_DATA, m_qwKey) == 0x10);
-C_ASSERT(FIELD_OFFSET(JOB_DATA, m_pParam) == 0x1C);
-C_ASSERT(sizeof(JOB_DATA) == 0x28);
+C_ASSERT(FIELD_OFFSET(_JOB_DATA, m_nType) == 0xC);
+C_ASSERT(FIELD_OFFSET(_JOB_DATA, m_qwKey) == 0x10);
+C_ASSERT(FIELD_OFFSET(_JOB_DATA, m_pParam) == 0x1C);
+C_ASSERT(sizeof(_JOB_DATA) == 0x28);
 
 // Milliseconds of QueryPerformanceCounter (Util_GetPerfFrequency 0x41fc50 keeps the frequency).
 unsigned __int64 OneByOne_GetPerfMs();
 
-class COneByOneProcessor : public ServerFramework::CServerProcessBase
+class COneByOneProcessor : public ServerFramework::CServerProcessBase,
+                           public CSingletonT<COneByOneProcessor>
 {
     BS_DECLARE_DYNCREATE(COneByOneProcessor)                            // 0
 
 public:
-    typedef void (COneByOneProcessor::*PFN_JOB)(JOB_DATA* pJob);
-
-    // Member pointer as the original stores it (function, this adjustment).
-    struct JOB_HANDLER
-    {
-        PFN_JOB pfn;
-        int     nThisAdjust;
-    };
+    // 8 bytes (function, this adjustment): the class has two bases.
+    typedef void (COneByOneProcessor::*PFN_JOB)(_JOB_DATA* pJob);
 
     // OneByOneProcessorMain.cpp: ctor 0x41c990, Run 0x41cbf0, InitMsgHandlers 0x41cbc0,
     // OnMsg_B91F 0x41cdd0, vf09 0x41cd60.
@@ -154,7 +150,7 @@ public:
     // 0x41cf90: completes the jobs older than 60 s.
     void CheckJobTimeouts();
     // 0x41d050: a job for a new key (queued); an existing key is ignored.
-    void RegisterJob(const unsigned __int64& qwKey, sSilkHistoryData* pParam);
+    void RegisterJob(const unsigned __int64& qwKey, _HISTORY_FOR_BUYING_SILK_DATA* pParam);
     // 0x41d0f0: runs the start handler of the job.
     void DispatchJob(const unsigned __int64& qwKey);
     // 0x41d160: runs the completion handler, frees the job and forgets the key.
@@ -163,16 +159,16 @@ public:
     unsigned __int64* PopPendingKey();
     // 0x41d280: start handler of type 1: 0x631A to the GlobalManager, 0xB91F {1, 0xA1, key}
     // to the own queue when the relay fails.
-    void StartSilkQuery_631A(JOB_DATA* pJob);
+    void StartSilkQuery_631A(_JOB_DATA* pJob);
     // 0x41d3b0: completion handler of type 1: the parameter goes back to its pool.
-    void FreeJobParam(JOB_DATA* pJob);
+    void FreeJobParam(_JOB_DATA* pJob);
 
 public:
-    DWORD                                       m_dw400B8;          // +400B8
+    // +400B8 / +400B9: the CSingletonT base
     BOOL                                        m_bBusy;            // +400BC
-    JOB_HANDLER                                 m_aStart[ONE_BY_ONE_JOB_TYPE_COUNT];    // +400C0
-    JOB_HANDLER                                 m_aComplete[ONE_BY_ONE_JOB_TYPE_COUNT]; // +400D0
-    std::map<unsigned __int64, JOB_DATA*>       m_mapJob;           // +400E0
+    PFN_JOB                                     m_aStart[ONE_BY_ONE_JOB_TYPE_COUNT];    // +400C0
+    PFN_JOB                                     m_aComplete[ONE_BY_ONE_JOB_TYPE_COUNT]; // +400D0
+    std::map<unsigned __int64, _JOB_DATA*>       m_mapJob;           // +400E0
     std::deque<unsigned __int64>                m_deqPending;       // +400EC
 
 public:
@@ -192,5 +188,5 @@ C_ASSERT(FIELD_OFFSET(COneByOneProcessor, m_deqPending) == 0x400EC);
 C_ASSERT(sizeof(COneByOneProcessor) == 0x40100);
 
 // 0x8A890C
-extern COneByOneProcessor* g_pOneByOneProcessor;
+#define g_pOneByOneProcessor (CSingletonT<COneByOneProcessor>::ms_pInstance)
 

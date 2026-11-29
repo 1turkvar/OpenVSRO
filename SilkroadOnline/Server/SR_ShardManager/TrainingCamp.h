@@ -9,6 +9,7 @@
 #include "BSLib/ChunkAllocator.h"
 #include "ServerCommon/TrainingCampCommon.h"
 #include "SR_ShardManager/SocialExtern.h"
+#include "BSLib/SingletonT.h"
 
 // Training camps (academies) of SR_ShardManager: the camps and their members, the recruit board
 // (CRegMatchMgr) and the mentor applications (CTrainingCampManager, static object 0x89a660,
@@ -225,7 +226,8 @@ C_ASSERT(sizeof(CTrainingCamp) == 0x18);
 typedef CRegMatchMgr<CTrainingCamp, TrainingCampRegData> TrainingCampRegMgr;
 typedef std::map<DWORD, CTrainingCamp*> TrainingCampCharMap;
 
-class CTrainingCampManager : public CTrainingCampMgrCommon, public TrainingCampRegMgr
+class CTrainingCampManager : public CTrainingCampMgrCommon, public TrainingCampRegMgr,
+                             public CSingletonT<CTrainingCampManager>
 {
 public:
     CTrainingCampManager();                                                 // 0x456e10
@@ -298,4 +300,4 @@ CTrainingCampCommon* TrainingCampMgr_FindCampByChar(DWORD dwCharID,
                                                     CTrainingCampManager* pManager);
 
 // g_pTrainingCampManager (0x8a8930)
-extern CTrainingCampManager* g_pTrainingCampManager;
+#define g_pTrainingCampManager (CSingletonT<CTrainingCampManager>::ms_pInstance)

@@ -726,18 +726,13 @@ void CGuild::BroadcastToOnlineMembers(transaction* pTransaction)
 // CGuildManager
 
 // The static instance (0x89A398) and its pointer.
-CGuildManager* g_pGuildManager = NULL;
 
 CGuildManager::CGuildManager()
 {
-    if (g_pGuildManager)
-        BSAssertFail();
-    g_pGuildManager = this;
 }
 
 CGuildManager::~CGuildManager()
 {
-    g_pGuildManager = NULL;
 }
 
 // 0x89A398: the static instance (dynamic initializer 0x778FF0 = the inlined constructor 0x437F10,

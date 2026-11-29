@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "BSLib/Util/TimeSpan.h"
+#include "BSLib/SingletonT.h"
 
 class CMsg;
 
@@ -46,7 +47,7 @@ BYTE Arena_GetLevelBracket(BYTE byLevel);
 // ---------------------------------------------------------------------------------------------
 // CFlagWorldMgr (0x58 bytes; static object 0x8A7B68, g_pFlagWorldMgr = dword_8A8958)
 
-class CFlagWorldMgr
+class CFlagWorldMgr : public CSingletonT<CFlagWorldMgr>
 {
 public:
     typedef std::map<DWORD, BYTE> ParticipantMap;
@@ -96,5 +97,5 @@ C_ASSERT(FIELD_OFFSET(CFlagWorldMgr, m_mapParticipant) == 0x14);
 C_ASSERT(FIELD_OFFSET(CFlagWorldMgr, m_nState) == 0x2C);
 C_ASSERT(sizeof(CFlagWorldMgr) == 0x58);
 
-extern CFlagWorldMgr* g_pFlagWorldMgr;
+#define g_pFlagWorldMgr (CSingletonT<CFlagWorldMgr>::ms_pInstance)
 extern CFlagWorldMgr g_FlagWorldMgr;

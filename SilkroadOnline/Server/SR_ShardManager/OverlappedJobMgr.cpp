@@ -4,7 +4,6 @@
 #include "ServerFramework/ServerDataExtern.h"
 #include "SR_ShardManager/Transaction.h"
 
-COverlappedJobMgr* g_pOverlappedJobMgr;
 
 static COverlappedJobMgr s_OverlappedJobMgr;
 
@@ -35,16 +34,12 @@ int ValidateAck(CMsg* pMsg, transaction* pJob, DWORD* pdwJID)
 
 COverlappedJobMgr::COverlappedJobMgr()
 {
-    if (g_pOverlappedJobMgr)
-        BSAssertFail();
-    g_pOverlappedJobMgr = this;
     m_dwLastTick = GetTickCount();
 }
 
 COverlappedJobMgr::~COverlappedJobMgr()
 {
     DestroyAllJobs();
-    g_pOverlappedJobMgr = NULL;
 }
 
 void COverlappedJobMgr::DestroyAllJobs()

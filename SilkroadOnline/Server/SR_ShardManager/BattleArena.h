@@ -8,6 +8,7 @@
 
 #include "BSLib/Util/TimeSpan.h"
 #include "ServerCommon/RefRecords.h"
+#include "BSLib/SingletonT.h"
 
 class CMsg;
 
@@ -60,7 +61,7 @@ C_ASSERT(sizeof(sBattleArenaTeam) == 28);
 // ---------------------------------------------------------------------------------------------
 // CBattleArenaMgr (0x338 bytes; static object 0x8A7BC0, g_pBattleArenaMgr = dword_8A895C)
 
-class CBattleArenaMgr
+class CBattleArenaMgr : public CSingletonT<CBattleArenaMgr>
 {
 public:
     typedef std::vector<sBattleArenaTeam>       TeamVector;
@@ -209,5 +210,5 @@ C_ASSERT(FIELD_OFFSET(CBattleArenaMgr, m_dtParticipationBegin) == 0x30C);
 C_ASSERT(FIELD_OFFSET(CBattleArenaMgr, m_abClosed) == 0x334);
 C_ASSERT(sizeof(CBattleArenaMgr) == 0x338);
 
-extern CBattleArenaMgr* g_pBattleArenaMgr;
+#define g_pBattleArenaMgr (CSingletonT<CBattleArenaMgr>::ms_pInstance)
 extern CBattleArenaMgr g_BattleArenaMgr;

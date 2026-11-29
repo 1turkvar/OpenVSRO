@@ -20,7 +20,6 @@ struct LOGIN_MAC_BLOCK
 
 } // namespace
 
-CClientManager* g_pClientManager;
 
 C_ASSERT(FIELD_OFFSET(CClientManager, m_UserPool) == 0x60);
 C_ASSERT(FIELD_OFFSET(CClientManager, m_hmapUserByJID) == 0xBC);
@@ -31,9 +30,6 @@ C_ASSERT(sizeof(CClientManager) == 0x140);
 
 CClientManager::CClientManager()
 {
-    if (g_pClientManager)
-        BSAssertFail();
-    g_pClientManager = this;
 }
 
 // 0x6204 {DWORD JID, DWORD client session, BYTE, BYTE GM level, string account, DWORD, BYTE,

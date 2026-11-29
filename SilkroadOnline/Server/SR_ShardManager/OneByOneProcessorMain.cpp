@@ -24,15 +24,10 @@ BS_IMPLEMENT_DYNCREATE(COneByOneProcessor, &CServerProcessBase::classCServerProc
 
 COneByOneProcessor::COneByOneProcessor()
 {
-    if (g_pOneByOneProcessor)
-        BSAssertFail();
-    g_pOneByOneProcessor = this;
     m_bBusy = FALSE;
     m_mapJob.clear();
-    m_aStart[ONE_BY_ONE_JOB_SILK_HISTORY].pfn = &COneByOneProcessor::StartSilkQuery_631A;
-    m_aStart[ONE_BY_ONE_JOB_SILK_HISTORY].nThisAdjust = 0;
-    m_aComplete[ONE_BY_ONE_JOB_SILK_HISTORY].pfn = &COneByOneProcessor::FreeJobParam;
-    m_aComplete[ONE_BY_ONE_JOB_SILK_HISTORY].nThisAdjust = 0;
+    m_aStart[ONE_BY_ONE_JOB_SILK_HISTORY] = &COneByOneProcessor::StartSilkQuery_631A;
+    m_aComplete[ONE_BY_ONE_JOB_SILK_HISTORY] = &COneByOneProcessor::FreeJobParam;
 }
 
 // vf03: the queued messages, the job timeouts and the next pending job every 10 ms; a failing

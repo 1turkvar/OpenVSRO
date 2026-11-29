@@ -3,7 +3,6 @@
 #include "BSNet/NetEngine.h"
 #include "SR_ShardManager/Guild.h"
 
-CVoteManager* g_pVoteManager = NULL;
 
 CChunkAllocatorST<CVoteResult> CVoteResult::s_Pool(NULL, 0, 500, "CVoteResult");
 CChunkAllocatorST<CVote> CVote::s_Pool(NULL, 0, 500, "CVote");
@@ -234,14 +233,10 @@ WORD CVote::CastBallot(DWORD dwCharID, BYTE byChoice)
 
 CVoteManager::CVoteManager()
 {
-    if (g_pVoteManager)
-        BSAssertFail();
-    g_pVoteManager = this;
 }
 
 CVoteManager::~CVoteManager()
 {
-    g_pVoteManager = NULL;
 }
 
 CVote* CVoteManager::CreateVote(DWORD dwGuildID)

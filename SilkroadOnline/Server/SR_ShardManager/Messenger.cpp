@@ -6,7 +6,6 @@
 #include "BSNet/NetEngine.h"
 #include "ServerFramework/ServerDataExtern.h"
 
-CMessengerMgr* g_pMessengerMgr = NULL;
 
 CChunkAllocatorST<CMessenger> CMessenger::s_Pool(NULL, 0, 500, "CMessenger");     // 0x449790
 // 0x89A484: the static instance (dynamic initializer 0x779050 = the inlined constructor 0x446FE0,
@@ -421,14 +420,10 @@ WORD CMessenger::SendMemo(__int64* pllMemoID, const char* pszText, const char* p
 
 CMessengerMgr::CMessengerMgr()
 {
-    if (g_pMessengerMgr)
-        BSAssertFail();
-    g_pMessengerMgr = this;
 }
 
 CMessengerMgr::~CMessengerMgr()
 {
-    g_pMessengerMgr = NULL;
 }
 
 BOOL CMessengerMgr::OnCharLogin(CUser* pUser)

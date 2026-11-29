@@ -90,7 +90,6 @@ static CReferenceData* ServerEvent_GetRefData()
     return g_pReferenceData;
 }
 
-CServerEventMgr* g_pServerEventMgr = NULL;
 CServerEventMgr g_ServerEventMgr;
 
 // ---------------------------------------------------------------------------------------------
@@ -99,9 +98,6 @@ CServerEventMgr g_ServerEventMgr;
 CServerEventMgr::CServerEventMgr()
     : m_pStreamOwner(NULL)
 {
-    if (g_pServerEventMgr)
-        BSAssertFail();
-    g_pServerEventMgr = this;
     m_Stream.m_nReadPos = 0;
     m_Stream.m_nWritePos = 0;
     m_Stream.m_dw08 = 0;
@@ -119,7 +115,6 @@ CServerEventMgr::~CServerEventMgr()
 {
     if (m_Stream.m_pBuffer)
         BSAssertFail();
-    g_pServerEventMgr = NULL;
 }
 
 BOOL CServerEventMgr::LoadFromDB()

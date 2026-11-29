@@ -24,19 +24,18 @@ enum
     REVIVE_RESULT_FAILED        = 0x402,
 };
 
-CShardMaintainer* g_pShardMaintainer = NULL;
 
 BS_IMPLEMENT_DYNCREATE(CShardMaintainer, &CServerProcessBase::classCServerProcessBase)
 
 // -------------------------------------------------------------------------------------------
-// DeletedCharEntry
+// DeletedChar
 
-DeletedCharEntry::~DeletedCharEntry()
+DeletedChar::~DeletedChar()
 {
     ReleaseRecord();
 }
 
-void DeletedCharEntry::SetRecord(CInstanceDeletedChar* pRec)
+void DeletedChar::SetRecord(CInstanceDeletedChar* pRec)
 {
     if (!pRec)
         BSAssertFail();
@@ -45,7 +44,7 @@ void DeletedCharEntry::SetRecord(CInstanceDeletedChar* pRec)
     dtDeleted = CDateTime(ts.year, ts.month, ts.day, ts.hour, ts.minute, ts.second);
 }
 
-void DeletedCharEntry::ReleaseRecord()
+void DeletedChar::ReleaseRecord()
 {
     if (g_pShardMaintainer && pRecord)
     {
@@ -72,14 +71,10 @@ CTimeSpan CShardMaintainer::GetRemainUntilPermanentDelete(const CDateTime& dtNow
 
 CShardMaintainer::CShardMaintainer()
 {
-    if (g_pShardMaintainer)
-        BSAssertFail();
-    g_pShardMaintainer = this;
 }
 
 CShardMaintainer::~CShardMaintainer()
 {
-    g_pShardMaintainer = NULL;
 }
 
 void CShardMaintainer::InitMsgHandlers()
@@ -132,18 +127,18 @@ DWORD CShardMaintainer::Run(volatile LONG* pbStop, int nIndex)
         DWORD dwTick = GetTickCount();
         DWORD dwElapsed = dwTick - dwLastTick;
         dwLastTick = dwTick;
-        m_Schedule.Update(dwElapsed);
+        m_Schedule.Tick(dwElapsed);
     }
     LogPrintf(0x2000000, "ShardMaintainer Thread Closed!");
     return 0;
 }
 
-DeletedCharEntry* CShardMaintainer::AllocEntry()
+DeletedChar* CShardMaintainer::AllocEntry()
 {
     return m_EntryPool.Alloc();
 }
 
-void CShardMaintainer::FreeEntry(DeletedCharEntry* pEntry)
+void CShardMaintainer::FreeEntry(DeletedChar* pEntry)
 {
     if (!pEntry)
     {
@@ -177,7 +172,7 @@ void CShardMaintainer::LoadDeletedChars()
     m_dtNow = CDateTime::GetCurrent();
     for (CDBRecordList::iterator it = list.begin(); it != list.end(); ++it)
     {
-        DeletedCharEntry* pEntry = AllocEntry();
+        DeletedChar* pEntry = AllocEntry();
         pEntry->SetRecord((CInstanceDeletedChar*)*it);
         int nBucket = ClassifyRemainTime(pEntry);
         if (nBucket == -1)
@@ -192,7 +187,7 @@ void CShardMaintainer::LoadDeletedChars()
     m_Schedule.Add(86400000, this, &CShardMaintainer::RebucketHourMap);
 }
 
-int CShardMaintainer::ClassifyRemainTime(DeletedCharEntry* pEntry)
+int CShardMaintainer::ClassifyRemainTime(DeletedChar* pEntry)
 {
     CTimeSpan span = GetRemainUntilPermanentDelete(m_dtNow, pEntry->dtDeleted);
     if (!span.GetTotalSeconds())
@@ -213,7 +208,7 @@ void CShardMaintainer::ProcessExpiredBucket()
     while (it != bucket.end())
     {
         DeletedCharMap::iterator itCur = it++;
-        DeletedCharEntry* pEntry = itCur->second;
+        DeletedChar* pEntry = itCur->second;
         CTimeSpan span = GetRemainUntilPermanentDelete(m_dtNow,
                                                                        pEntry->dtDeleted);
         if (span.GetTotalSeconds() <= 1)
@@ -233,7 +228,7 @@ void CShardMaintainer::RebucketDayMap()
     while (it != bucket.end())
     {
         DeletedCharMap::iterator itCur = it++;
-        DeletedCharEntry* pEntry = itCur->second;
+        DeletedChar* pEntry = itCur->second;
         CTimeSpan span = GetRemainUntilPermanentDelete(m_dtNow,
                                                                        pEntry->dtDeleted);
         if (span.GetTotalMinutes() < 60)
@@ -253,7 +248,7 @@ void CShardMaintainer::RebucketHourMap()
     while (it != bucket.end())
     {
         DeletedCharMap::iterator itCur = it++;
-        DeletedCharEntry* pEntry = itCur->second;
+        DeletedChar* pEntry = itCur->second;
         CTimeSpan span = GetRemainUntilPermanentDelete(m_dtNow,
                                                                        pEntry->dtDeleted);
         if (span.GetTotalHours() < 24)
@@ -267,10 +262,10 @@ void CShardMaintainer::RebucketHourMap()
 
 void CShardMaintainer::FlushDeleteList()
 {
-    for (std::list<DeletedCharEntry*>::iterator it = m_listDelete.begin();
+    for (std::list<DeletedChar*>::iterator it = m_listDelete.begin();
          it != m_listDelete.end(); ++it)
     {
-        DeletedCharEntry* pEntry = *it;
+        DeletedChar* pEntry = *it;
         int nErrorCode = 0;
         if (DeleteCharPermanently(&nErrorCode, pEntry) == 1)
             SendCharDeletedNotify(pEntry, nErrorCode);
@@ -280,7 +275,7 @@ void CShardMaintainer::FlushDeleteList()
     m_listDelete.clear();
 }
 
-int CShardMaintainer::DeleteCharPermanently(int* pnErrorCode, DeletedCharEntry* pEntry)
+int CShardMaintainer::DeleteCharPermanently(int* pnErrorCode, DeletedChar* pEntry)
 {
     *pnErrorCode = 0;
     std::string strName = DB_Select_Char(pEntry->GetCharID());
@@ -318,7 +313,7 @@ int CShardMaintainer::DeleteCharPermanently(int* pnErrorCode, DeletedCharEntry* 
     return 1;
 }
 
-void CShardMaintainer::SendCharDeletedNotify(DeletedCharEntry* pEntry, int nErrorCode)
+void CShardMaintainer::SendCharDeletedNotify(DeletedChar* pEntry, int nErrorCode)
 {
     if (!g_pMainProcess)
         BSAssertFail();
@@ -420,7 +415,7 @@ void CShardMaintainer::RemoveFromDeleteBuckets(int nCharID)
             return;
     }
 
-    DeletedCharEntry* pEntry = it->second;
+    DeletedChar* pEntry = it->second;
     pEntry->ReleaseRecord();
     FreeEntry(pEntry);
     m_aBucket[nBucket].erase(it);
@@ -429,7 +424,7 @@ void CShardMaintainer::RemoveFromDeleteBuckets(int nCharID)
 void CShardMaintainer::OnCharDeletedTemp(CMsg* pMsg)
 {
     CInstanceDeletedChar* pRecord = (CInstanceDeletedChar*)pMsg->ReadForwardOnly<DWORD>();
-    DeletedCharEntry* pEntry = AllocEntry();
+    DeletedChar* pEntry = AllocEntry();
     pEntry->SetRecord(pRecord);
     m_aBucket[DELETE_BUCKET_LATER].insert(
         DeletedCharMap::value_type(pEntry->GetCharID(), pEntry));

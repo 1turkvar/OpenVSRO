@@ -10,6 +10,7 @@
 #include "ServerCommon/GameWorldCommon.h"
 #include "ServerCommon/RefRecords.h"
 #include "SR_ShardManager/ShardExtern.h"
+#include "BSLib/SingletonT.h"
 
 class CMsg;
 class CReferenceData;
@@ -134,7 +135,7 @@ C_ASSERT(sizeof(CGameWorld) == 0x34);
 // ---------------------------------------------------------------------------------------------
 // CGameWorldMgr (0x2C bytes; static object 0x8A7AA8, g_pGameWorldMgr = dword_8A8950)
 
-class CGameWorldMgr
+class CGameWorldMgr : public CSingletonT<CGameWorldMgr>
 {
 public:
     typedef std::map<DWORD, CGameWorld*>            WorldMap;
@@ -195,5 +196,5 @@ public:
 C_ASSERT(FIELD_OFFSET(CGameWorldMgr, m_dwInstanceCounter) == 0x1C);
 C_ASSERT(sizeof(CGameWorldMgr) == 0x2C);
 
-extern CGameWorldMgr* g_pGameWorldMgr;
+#define g_pGameWorldMgr (CSingletonT<CGameWorldMgr>::ms_pInstance)
 extern CGameWorldMgr g_GameWorldMgr;

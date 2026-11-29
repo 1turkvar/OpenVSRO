@@ -6,6 +6,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/IDPool.h"
+#include "BSLib/SingletonT.h"
 
 class CMsg;
 class CUser;
@@ -14,7 +15,7 @@ class transaction;
 // The running transactions of the shard (COverlappedJobMgr, static object 0x89A0EC, 0x34 bytes;
 // g_pOverlappedJobMgr 0x8A8910). A job is registered under its ID when it starts, answered by
 // the 0xBC00 acks of the other users and timed out by the 1-second timer of the main process.
-class COverlappedJobMgr
+class COverlappedJobMgr : public CSingletonT<COverlappedJobMgr>
 {
 public:
     // COverlappedJobMgr_StaticInit (0x421ba0): asserts that there is no other instance and
@@ -58,7 +59,7 @@ C_ASSERT(FIELD_OFFSET(COverlappedJobMgr, m_IDPool) == 0x14);
 C_ASSERT(sizeof(COverlappedJobMgr) == 0x34);
 
 // 0x8A8910
-extern COverlappedJobMgr* g_pOverlappedJobMgr;
+#define g_pOverlappedJobMgr (CSingletonT<COverlappedJobMgr>::ms_pInstance)
 
 // GetSingleton_COverlappedJobMgr (0x40baf0): g_pOverlappedJobMgr, asserted.
 inline COverlappedJobMgr* GetSingleton_COverlappedJobMgr()

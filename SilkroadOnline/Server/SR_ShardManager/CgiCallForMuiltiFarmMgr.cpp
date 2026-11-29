@@ -9,7 +9,6 @@
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"
 
-CCgiCallForMuiltiFarmMgr* g_pCgiCallForMuiltiFarmMgr = NULL;
 
 namespace
 {
@@ -23,16 +22,13 @@ union
 
 CCgiCallForMuiltiFarmMgr* CCgiCallForMuiltiFarmMgr::CreateInstance()
 {
-    if (g_pCgiCallForMuiltiFarmMgr)
-        BSAssertFail();
-    g_pCgiCallForMuiltiFarmMgr = new (s_Instance.ab) CCgiCallForMuiltiFarmMgr;
-    return g_pCgiCallForMuiltiFarmMgr;
+    // The CSingletonT step of the constructor asserts and registers the object.
+    return new (s_Instance.ab) CCgiCallForMuiltiFarmMgr;
 }
 
 CCgiCallForMuiltiFarmMgr::~CCgiCallForMuiltiFarmMgr()
 {
     m_strBaseURL.clear();
-    g_pCgiCallForMuiltiFarmMgr = NULL;
 }
 
 namespace

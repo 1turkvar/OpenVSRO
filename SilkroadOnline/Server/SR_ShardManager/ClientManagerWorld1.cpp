@@ -179,7 +179,6 @@ BOOL CUser::HasGMLevelForIP()
 CClientManager::~CClientManager()
 {
     // The original clears the pointer after the members are gone.
-    g_pClientManager = NULL;
 }
 
 CUser* CClientManager::FindUserByJID(DWORD dwJID)

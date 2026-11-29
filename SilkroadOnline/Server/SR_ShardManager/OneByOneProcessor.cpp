@@ -23,16 +23,15 @@ enum
     SILK_QUERY_RELAY_FAILED     = 0xA1,
 };
 
-COneByOneProcessor* g_pOneByOneProcessor = NULL;
-CChunkAllocatorST<JOB_DATA> JOB_DATA::s_Pool;
-CChunkAllocatorST<sSilkHistoryData> sSilkHistoryData::s_Pool;
+CChunkAllocatorST<_JOB_DATA> _JOB_DATA::s_Pool;
+CChunkAllocatorST<_HISTORY_FOR_BUYING_SILK_DATA> _HISTORY_FOR_BUYING_SILK_DATA::s_Pool;
 
-void sSilkHistoryData::Release()
+void _HISTORY_FOR_BUYING_SILK_DATA::Release()
 {
     PoolObject_Release(this, "_HISTORY_FOR_BUYING_SILK_DATA");
 }
 
-void sSilkHistoryData_Write(const sSilkHistoryData* pData, CMsg* pMsg)
+void sSilkHistoryData_Write(const _HISTORY_FOR_BUYING_SILK_DATA* pData, CMsg* pMsg)
 {
     const BYTE* p = (const BYTE*)pData;
     pMsg->WriteBytes(p + 4, 4);
@@ -56,7 +55,7 @@ unsigned __int64 OneByOne_GetPerfMs()
     return (unsigned __int64)((double)liCount.QuadPart / (double)s_liFrequency.QuadPart * 1000.0);
 }
 
-JOB_DATA::JOB_DATA(const unsigned __int64& qwKey, sSilkHistoryData* pParam)
+_JOB_DATA::_JOB_DATA(const unsigned __int64& qwKey, _HISTORY_FOR_BUYING_SILK_DATA* pParam)
 {
     m_qwKey = 0;
     m_nType = ONE_BY_ONE_JOB_SILK_HISTORY;
@@ -66,7 +65,7 @@ JOB_DATA::JOB_DATA(const unsigned __int64& qwKey, sSilkHistoryData* pParam)
     m_qwStartMs = OneByOne_GetPerfMs();
 }
 
-void JOB_DATA::Release()
+void _JOB_DATA::Release()
 {
     PoolObject_Release(this, "_JOB_DATA");
 }
@@ -75,7 +74,6 @@ void JOB_DATA::Release()
 
 COneByOneProcessor::~COneByOneProcessor()
 {
-    g_pOneByOneProcessor = NULL;
 }
 
 void COneByOneProcessor::OnMsg_791F(CMsg* pMsg, DWORD, DWORD, ServerFramework::CMassiveMsg*)
@@ -99,7 +97,7 @@ void COneByOneProcessor::OnCashRequest(CMsg* pMsg)
 
     if (byOperation == CASH_OP_REGISTER)
     {
-        sSilkHistoryData* pData = PoolObject_Alloc<sSilkHistoryData>();
+        _HISTORY_FOR_BUYING_SILK_DATA* pData = PoolObject_Alloc<_HISTORY_FOR_BUYING_SILK_DATA>();
         pData->dwJID = dwJID;
         pData->by10 = by10;
         pData->qwKey = qwKey;
@@ -130,10 +128,10 @@ void COneByOneProcessor::OnCashResult_B91F(CMsg* pMsg)
 
 void COneByOneProcessor::CheckJobTimeouts()
 {
-    std::map<unsigned __int64, JOB_DATA*>::iterator it = m_mapJob.begin();
+    std::map<unsigned __int64, _JOB_DATA*>::iterator it = m_mapJob.begin();
     while (it != m_mapJob.end())
     {
-        JOB_DATA* pJob = it->second;
+        _JOB_DATA* pJob = it->second;
         unsigned __int64 qwAge = OneByOne_GetPerfMs() - pJob->m_qwStartMs;
         if (qwAge > ONE_BY_ONE_JOB_TIMEOUT)
         {
@@ -144,37 +142,35 @@ void COneByOneProcessor::CheckJobTimeouts()
     }
 }
 
-void COneByOneProcessor::RegisterJob(const unsigned __int64& qwKey, sSilkHistoryData* pParam)
+void COneByOneProcessor::RegisterJob(const unsigned __int64& qwKey, _HISTORY_FOR_BUYING_SILK_DATA* pParam)
 {
     if (m_mapJob.find(qwKey) != m_mapJob.end())
     {
         // BUG(SM-306): the parameter of a repeated key is neither stored nor freed.
         return;
     }
-    JOB_DATA* pJob = PoolObject_Alloc<JOB_DATA>();
-    *pJob = JOB_DATA(qwKey, pParam);
-    m_mapJob.insert(std::map<unsigned __int64, JOB_DATA*>::value_type(qwKey, pJob));
+    _JOB_DATA* pJob = PoolObject_Alloc<_JOB_DATA>();
+    *pJob = _JOB_DATA(qwKey, pParam);
+    m_mapJob.insert(std::map<unsigned __int64, _JOB_DATA*>::value_type(qwKey, pJob));
     m_deqPending.push_back(qwKey);
 }
 
 void COneByOneProcessor::DispatchJob(const unsigned __int64& qwKey)
 {
     // An unknown key dereferences end() (the checked iterator throws).
-    JOB_DATA* pJob = m_mapJob.find(qwKey)->second;
-    const JOB_HANDLER& h = m_aStart[pJob->m_nType];
-    (((COneByOneProcessor*)((BYTE*)this + h.nThisAdjust))->*h.pfn)(pJob);
+    _JOB_DATA* pJob = m_mapJob.find(qwKey)->second;
+    (this->*m_aStart[pJob->m_nType])(pJob);
 }
 
 void COneByOneProcessor::CompleteJob(const unsigned __int64& qwKey)
 {
-    std::map<unsigned __int64, JOB_DATA*>::iterator it = m_mapJob.find(qwKey);
+    std::map<unsigned __int64, _JOB_DATA*>::iterator it = m_mapJob.find(qwKey);
     if (it == m_mapJob.end())
         return;
-    JOB_DATA* pJob = it->second;
+    _JOB_DATA* pJob = it->second;
     if (pJob->m_nType)
     {
-        const JOB_HANDLER& h = m_aComplete[pJob->m_nType];
-        (((COneByOneProcessor*)((BYTE*)this + h.nThisAdjust))->*h.pfn)(pJob);
+        (this->*m_aComplete[pJob->m_nType])(pJob);
     }
     PoolObject_FreePtr(pJob);
     m_mapJob.erase(qwKey);
@@ -187,7 +183,7 @@ unsigned __int64* COneByOneProcessor::PopPendingKey()
     return pKey;
 }
 
-void COneByOneProcessor::StartSilkQuery_631A(JOB_DATA* pJob)
+void COneByOneProcessor::StartSilkQuery_631A(_JOB_DATA* pJob)
 {
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     pMsg->SetOpcode(SILK_HISTORY_QUERY);
@@ -222,10 +218,10 @@ void COneByOneProcessor::StartSilkQuery_631A(JOB_DATA* pJob)
     pTask->m_pQueue->Push(pResult);
 }
 
-void COneByOneProcessor::FreeJobParam(JOB_DATA* pJob)
+void COneByOneProcessor::FreeJobParam(_JOB_DATA* pJob)
 {
     if (!pJob || !pJob->m_pParam)
         return;
-    sSilkHistoryData* pParam = pJob->m_pParam;
+    _HISTORY_FOR_BUYING_SILK_DATA* pParam = pJob->m_pParam;
     PoolObject_FreePtr(pParam);
 }

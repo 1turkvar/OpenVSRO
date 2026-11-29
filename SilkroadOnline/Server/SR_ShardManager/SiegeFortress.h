@@ -1,6 +1,7 @@
 #pragma once
 
 #include <windows.h>
+#include "BSLib/SingletonT.h"
 
 class CMsg;
 
@@ -8,7 +9,7 @@ class CMsg;
 // server to the others and fills the siege times of the main process at start.
 
 // CSiegeFortressMgr (8 bytes; static object 0x8A7B60, g_pSiegeFortressMgr = dword_8A8954)
-class CSiegeFortressMgr
+class CSiegeFortressMgr : public CSingletonT<CSiegeFortressMgr>
 {
 public:
     CSiegeFortressMgr();                                // CSiegeFortressMgr::StaticInit 0x668810
@@ -31,5 +32,5 @@ public:
 
 C_ASSERT(sizeof(CSiegeFortressMgr) == 8);
 
-extern CSiegeFortressMgr* g_pSiegeFortressMgr;
+#define g_pSiegeFortressMgr (CSingletonT<CSiegeFortressMgr>::ms_pInstance)
 extern CSiegeFortressMgr g_SiegeFortressMgr;

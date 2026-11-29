@@ -6,7 +6,6 @@
 #include "BSNet/NetEngine.h"
 #include "ServerFramework/ServerDataExtern.h"
 
-CTrainingCampManager* g_pTrainingCampManager = NULL;
 
 // The manager is a static object (0x89a660).
 static CTrainingCampManager s_TrainingCampManager;
@@ -476,15 +475,11 @@ WORD CTrainingCamp::UpdateTextFields(std::string strTitle, std::string strCommen
 CTrainingCampManager::CTrainingCampManager()
     : TrainingCampRegMgr("TrainingCampRegData")
 {
-    if (g_pTrainingCampManager)
-        BSAssertFail();
-    g_pTrainingCampManager = this;
 }
 
 CTrainingCampManager::~CTrainingCampManager()
 {
     m_mapCharCamp.clear();
-    g_pTrainingCampManager = NULL;
 }
 
 BOOL CTrainingCampManager::Load()
