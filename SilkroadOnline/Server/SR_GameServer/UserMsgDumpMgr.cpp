@@ -130,10 +130,12 @@ int WriteDumpFile(const char* pszName, CUserMsgDumpMgr* pMgr, DWORD dwJID, const
 
 CUserMsgDumpMgr::CUserMsgDumpMgr()
 {
+    g_pSuspectUserManager = this;
 }
 
 CUserMsgDumpMgr::~CUserMsgDumpMgr()
 {
+    g_pSuspectUserManager = NULL;
 }
 
 void SuspectUserManager_Register(CUserMsgDumpMgr* pMgr, DWORD dwJID)
