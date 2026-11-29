@@ -7,11 +7,11 @@
 class CIOCP;
 class CThreadExMgr;
 
-// sThreadWork: the receiver of the completions a CThreadEx worker takes from the port.
+// sThreadWork: the receiver of the completions a CThreadEx worker takes from the port. One slot
+// only (vftable 0x52CF2C: _purecall); no virtual destructor, CBaseBillingMgr adds its own.
 struct sThreadWork
 {
     virtual void DoWork(ULONG_PTR dwKey, DWORD dwBytes, LPOVERLAPPED pOverlapped) = 0; // 0
-    virtual ~sThreadWork() {}                                                        // 1
 };
 
 // CThreadEx (Billing\ThreadEx.cpp, 0xC bytes): one worker thread, created suspended.

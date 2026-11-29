@@ -10,7 +10,7 @@
 #include "GlobalManagerJobs.h"
 #include "GlobalManagerMainProcess.h"
 #include "GlobalManagerSlave.h"
-#include "PunishmentManager.h"
+#include "PunishmentMgr.h"
 #include "UserValidationHistory.h"
 #include "BSLib/BSDebug.h"
 #include "BSLib/DB/Database.h"

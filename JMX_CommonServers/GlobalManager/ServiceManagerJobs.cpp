@@ -10,7 +10,7 @@
 
 #include "GlobalManagerDB.h"
 #include "GlobalManagerMainFwd.h"
-#include "PunishmentManager.h"
+#include "PunishmentMgr.h"
 #include "BSLib/BSDebug.h"
 #include "BSLib/DB/DBQuery.h"
 #include "BSNet/IBSNet.h"

@@ -17,11 +17,11 @@ class CTask;
 // shard with 0x6317 {BYTE 0 started / 1 ended, JID, type[, SYSTEMTIME end]}.
 
 #pragma pack(push, 1)
-// Punishment_Info_Internal (0x1B bytes, from g_PunishmentInfoPool).
-struct Punishment_Info_Internal
+// _Punishment_Info_Internal (0x1B bytes, from g_PunishmentInfoPool).
+struct _Punishment_Info_Internal
 {
-    // Punishment_Info_Internal::ctor (0x458cf0); inlined in the pool's AllocItemBlock (0x45ab10).
-    Punishment_Info_Internal()
+    // _Punishment_Info_Internal::ctor (0x458cf0); inlined in the pool's AllocItemBlock (0x45ab10).
+    _Punishment_Info_Internal()
     {
         bInUse = 0;
     }
@@ -54,11 +54,11 @@ struct PUNISHMENT_ACTIVE_ENTRY
 };
 #pragma pack(pop)
 
-C_ASSERT(FIELD_OFFSET(Punishment_Info_Internal, dwJID) == 4);
-C_ASSERT(FIELD_OFFSET(Punishment_Info_Internal, ftBegin) == 0xA);
-C_ASSERT(FIELD_OFFSET(Punishment_Info_Internal, ftEnd) == 0x12);
-C_ASSERT(FIELD_OFFSET(Punishment_Info_Internal, bInUse) == 0x1A);
-C_ASSERT(sizeof(Punishment_Info_Internal) == 0x1B);
+C_ASSERT(FIELD_OFFSET(_Punishment_Info_Internal, dwJID) == 4);
+C_ASSERT(FIELD_OFFSET(_Punishment_Info_Internal, ftBegin) == 0xA);
+C_ASSERT(FIELD_OFFSET(_Punishment_Info_Internal, ftEnd) == 0x12);
+C_ASSERT(FIELD_OFFSET(_Punishment_Info_Internal, bInUse) == 0x1A);
+C_ASSERT(sizeof(_Punishment_Info_Internal) == 0x1B);
 C_ASSERT(FIELD_OFFSET(PUNISHMENT_ROW, tsEnd) == 0x15);
 C_ASSERT(sizeof(PUNISHMENT_ROW) == 0x25);
 C_ASSERT(sizeof(PUNISHMENT_ACTIVE_ENTRY) == 0x11);
@@ -66,7 +66,7 @@ C_ASSERT(sizeof(PUNISHMENT_ACTIVE_ENTRY) == 0x11);
 // The size of the buffer the caller of GetActive passes (cleared by GetActive).
 const int PUNISHMENT_ACTIVE_BUFFER = 0x110;
 
-typedef std::multimap<DWORD, Punishment_Info_Internal*> PunishmentMap;
+typedef std::multimap<DWORD, _Punishment_Info_Internal*> PunishmentMap;
 
 // Sets g_pPunishmentManager (0x459820 is this constructor on its own; the dynamic initializer
 // 0x458E70 inlines it before the members are built).
@@ -76,15 +76,15 @@ public:
     CPunishmentManagerSingleton();
 };
 
-// CPunishmentManager (0x10 bytes, the static object 0x59B074).
-class CPunishmentManager : public CPunishmentManagerSingleton
+// CPunishmentMgr (0x10 bytes, the static object 0x59B074).
+class CPunishmentMgr : public CPunishmentManagerSingleton
 {
 public:
     // dynamic initializer 0x458E70
-    CPunishmentManager();
+    CPunishmentMgr();
     // atexit destructor 0x458F40: frees the nodes (the punishments are not released) and
     // clears g_pPunishmentManager.
-    ~CPunishmentManager();
+    ~CPunishmentMgr();
 
     // DB_QueryActivePunishmet (0x4590a0): keeps the task, loads the punishments of the account
     // DB and marks the ones whose begin has passed. False (logged) when the query fails.
@@ -116,15 +116,15 @@ public:
     PunishmentMap   m_mapPunishment;    // +4
 };
 
-C_ASSERT(sizeof(CPunishmentManager) == 0x10);
+C_ASSERT(sizeof(CPunishmentMgr) == 0x10);
 
 // 0x59B018: the pool of the punishments (500 per block, unnamed).
-extern CChunkAllocatorST<Punishment_Info_Internal> g_PunishmentInfoPool;
+extern CChunkAllocatorST<_Punishment_Info_Internal> g_PunishmentInfoPool;
 // 0x59B074
-extern CPunishmentManager g_PunishmentManager;
+extern CPunishmentMgr g_PunishmentManager;
 
 // sub_458D40: a punishment from the pool, marked as in use.
-Punishment_Info_Internal* PunishmentInfoPool_Alloc();
+_Punishment_Info_Internal* PunishmentInfoPool_Alloc();
 
 // sub_458DB0: the local time of the timestamp as FILETIME (fraction ignored). When the date is
 // invalid the result keeps the first fields of the SYSTEMTIME the function builds.

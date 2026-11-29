@@ -178,42 +178,42 @@ DWORD ContentUser_TakeRegisteredCount()
 
 void CSingleIPContentUserMap::SetLimit(int nLimit)
 {
-    if ((DWORD)nLimit < m_mapUser.size())
+    if ((DWORD)nLimit < size())
         BSAssertFail();
     m_nLimit = nLimit;
 }
 
 sContentUser* CSingleIPContentUserMap::Find(DWORD dwJID)
 {
-    ContentUserMap::iterator it = m_mapUser.find(dwJID);
-    if (it == m_mapUser.end())
+    ContentUserMap::iterator it = find(dwJID);
+    if (it == end())
         return NULL;
     return it->second;
 }
 
 void CSingleIPContentUserMap::Insert(sContentUser* pUser)
 {
-    m_mapUser.insert(ContentUserMap::value_type(pUser->dwJID, pUser));
+    insert(ContentUserMap::value_type(pUser->dwJID, pUser));
 }
 
 void CSingleIPContentUserMap::Remove(DWORD dwJID)
 {
-    ContentUserMap::iterator it = m_mapUser.find(dwJID);
-    if (it == m_mapUser.end())
+    ContentUserMap::iterator it = find(dwJID);
+    if (it == end())
     {
         BSAssertFail();
         return;
     }
     sContentUser* pUser = it->second;
-    m_mapUser.erase(it);
+    erase(it);
     pUser->Release();
 }
 
 void CSingleIPContentUserMap::ReleaseAll()
 {
-    for (ContentUserMap::iterator it = m_mapUser.begin(); it != m_mapUser.end(); ++it)
+    for (ContentUserMap::iterator it = begin(); it != end(); ++it)
         it->second->Release();
-    m_mapUser.clear();
+    clear();
 }
 
 // ---------------------------------------------------------------------------------------------

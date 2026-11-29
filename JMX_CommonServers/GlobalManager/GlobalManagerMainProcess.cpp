@@ -11,7 +11,7 @@
 #include "GlobalManagerSlave.h"
 #include "GlobalManagerSvcFwd.h"
 #include "ServiceManagerJobs.h"
-#include "PunishmentManager.h"
+#include "PunishmentMgr.h"
 #include "UserValidationHistory.h"
 #include "Billing/StandardBillingMgr.h"
 #include "BSLib/BSDebug.h"

@@ -99,8 +99,9 @@ C_ASSERT(sizeof(sContentUser) == 0x80);
 
 typedef std::map<DWORD, sContentUser*> ContentUserMap;
 
-// The users of one client address (0x1C bytes, from g_SingleIPContentUserMapPool).
-class CSingleIPContentUserMap
+// The users of one client address (0x1C bytes, from g_SingleIPContentUserMapPool). The user map
+// is its base (RTTI: std::map<unsigned long, sContentUser*> at +4, after the vftable).
+class CSingleIPContentUserMap : public ContentUserMap
 {
 public:
     // CSingleIPContentUserMap::ctor (0x401100)
@@ -117,7 +118,7 @@ public:
     {
         if (m_nLimit == -1)
             return true;
-        return m_mapUser.size() < (DWORD)m_nLimit;
+        return size() < (DWORD)m_nLimit;
     }
     // sub_401B60: asserts that the limit is not below the current number of users.
     void SetLimit(int nLimit);
@@ -131,7 +132,6 @@ public:
     void ReleaseAll();
 
 public:
-    ContentUserMap  m_mapUser;      // +4
     BYTE            bInUse;         // +10  set by SingleIPContentUserMapPool_Alloc
     int             m_nLimit;       // +14  -1 unlimited
     BOOL            m_bFranchise;   // +18  address of SK_gamebang_ip

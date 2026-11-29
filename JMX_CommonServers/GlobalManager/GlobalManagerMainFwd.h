@@ -13,7 +13,7 @@
 void GlobalManagerMain_SetLastPlayTimeReset(DWORD dwTime);
 
 // 0x59B950: the punishment manager (created by the main process).
-class CPunishmentManager;
-extern CPunishmentManager* g_pPunishmentManager;
+class CPunishmentMgr;
+extern CPunishmentMgr* g_pPunishmentManager;
 
-// sub_459400: CPunishmentManager::Add (PunishmentManager.h).
+// sub_459400: CPunishmentMgr::Add (PunishmentMgr.h).

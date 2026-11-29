@@ -1,4 +1,4 @@
-#include "PunishmentManager.h"
+#include "PunishmentMgr.h"
 
 #include "ContentUser.h"
 #include "GlobalManagerDB.h"
@@ -14,14 +14,14 @@
 
 using namespace ServerFramework;
 
-CChunkAllocatorST<Punishment_Info_Internal> g_PunishmentInfoPool;
-CPunishmentManager* g_pPunishmentManager = NULL;
-CPunishmentManager g_PunishmentManager;
+CChunkAllocatorST<_Punishment_Info_Internal> g_PunishmentInfoPool;
+CPunishmentMgr* g_pPunishmentManager = NULL;
+CPunishmentMgr g_PunishmentManager;
 
 // ---------------------------------------------------------------------------------------------
 // Helpers
 
-void __stdcall Punishment_Info_Internal::Release()
+void __stdcall _Punishment_Info_Internal::Release()
 {
     if (bInUse)
     {
@@ -30,9 +30,9 @@ void __stdcall Punishment_Info_Internal::Release()
     }
 }
 
-Punishment_Info_Internal* PunishmentInfoPool_Alloc()
+_Punishment_Info_Internal* PunishmentInfoPool_Alloc()
 {
-    Punishment_Info_Internal* p = g_PunishmentInfoPool.Alloc();
+    _Punishment_Info_Internal* p = g_PunishmentInfoPool.Alloc();
     p->bInUse = 1;
     return p;
 }
@@ -87,27 +87,27 @@ static CERT_SHARD* FindCertShard(WORD wShardID)
 }
 
 // ---------------------------------------------------------------------------------------------
-// CPunishmentManager
+// CPunishmentMgr
 
 CPunishmentManagerSingleton::CPunishmentManagerSingleton()
 {
     if (g_pPunishmentManager)
         BSAssertFail();
-    g_pPunishmentManager = (CPunishmentManager*)this;
+    g_pPunishmentManager = (CPunishmentMgr*)this;
 }
 
-CPunishmentManager::CPunishmentManager()
+CPunishmentMgr::CPunishmentMgr()
     : m_pTask(NULL)
 {
 }
 
-CPunishmentManager::~CPunishmentManager()
+CPunishmentMgr::~CPunishmentMgr()
 {
     m_mapPunishment.clear();
     g_pPunishmentManager = NULL;
 }
 
-int CPunishmentManager::OnPunishmentRow(DWORD dwQuery, DWORD)
+int CPunishmentMgr::OnPunishmentRow(DWORD dwQuery, DWORD)
 {
     CDBQuery* pQuery = (CDBQuery*)dwQuery;
     if (!pQuery->m_bRowFetched)
@@ -118,7 +118,7 @@ int CPunishmentManager::OnPunishmentRow(DWORD dwQuery, DWORD)
     PUNISHMENT_ROW* pRow = (PUNISHMENT_ROW*)pQuery->m_pBuffer;
     if (!pRow)
         BSAssertFail();
-    Punishment_Info_Internal* pInfo = PunishmentInfoPool_Alloc();
+    _Punishment_Info_Internal* pInfo = PunishmentInfoPool_Alloc();
     if (!pInfo)
         BSAssertFail();
     pInfo->dwJID = pRow->dwJID;
@@ -130,13 +130,13 @@ int CPunishmentManager::OnPunishmentRow(DWORD dwQuery, DWORD)
     return 1;
 }
 
-bool CPunishmentManager::Load(CTask* pTask)
+bool CPunishmentMgr::Load(CTask* pTask)
 {
     m_pTask = pTask;
     CDBQuery query;
     memset(&query, 0, sizeof(query));
-    CClassTrigger<CPunishmentManager> trigger(this);
-    trigger.m_pfnTrigger2 = &CPunishmentManager::OnPunishmentRow;
+    CClassTrigger<CPunishmentMgr> trigger(this);
+    trigger.m_pfnTrigger2 = &CPunishmentMgr::OnPunishmentRow;
     PUNISHMENT_ROW row;
     query.m_pSession = g_pAccountDBSession;
     query.m_pBuffer = (BYTE*)&row;
@@ -151,7 +151,7 @@ bool CPunishmentManager::Load(CTask* pTask)
     FILETIME ftNow = Punishment_GetLocalFileTime();
     for (PunishmentMap::iterator it = m_mapPunishment.begin(); it != m_mapPunishment.end(); ++it)
     {
-        Punishment_Info_Internal* pInfo = it->second;
+        _Punishment_Info_Internal* pInfo = it->second;
         if (CompareFileTime(&pInfo->ftBegin, &ftNow) <= 0)
             pInfo->bActive = 1;
     }
@@ -159,7 +159,7 @@ bool CPunishmentManager::Load(CTask* pTask)
     return true;
 }
 
-void CPunishmentManager::SendEnded(DWORD dwJID, BYTE byType)
+void CPunishmentMgr::SendEnded(DWORD dwJID, BYTE byType)
 {
     sContentUser* pUser = g_ContentUserManager.Find(dwJID);
     if (!pUser)
@@ -179,7 +179,7 @@ void CPunishmentManager::SendEnded(DWORD dwJID, BYTE byType)
                         0);
 }
 
-void CPunishmentManager::SendStarted(DWORD dwJID, BYTE byType, const SYSTEMTIME* pEnd)
+void CPunishmentMgr::SendStarted(DWORD dwJID, BYTE byType, const SYSTEMTIME* pEnd)
 {
     sContentUser* pUser = g_ContentUserManager.Find(dwJID);
     if (!pUser)
@@ -200,13 +200,13 @@ void CPunishmentManager::SendStarted(DWORD dwJID, BYTE byType, const SYSTEMTIME*
                         0);
 }
 
-bool CPunishmentManager::RemoveByType(DWORD dwJID, DWORD dwType)
+bool CPunishmentMgr::RemoveByType(DWORD dwJID, DWORD dwType)
 {
     std::pair<PunishmentMap::iterator, PunishmentMap::iterator> range =
         m_mapPunishment.equal_range(dwJID);
     for (PunishmentMap::iterator it = range.first; it != range.second; ++it)
     {
-        Punishment_Info_Internal* pInfo = it->second;
+        _Punishment_Info_Internal* pInfo = it->second;
         if (pInfo->byType == dwType)
         {
             m_mapPunishment.erase(it);
@@ -217,14 +217,14 @@ bool CPunishmentManager::RemoveByType(DWORD dwJID, DWORD dwType)
     return false;
 }
 
-bool CPunishmentManager::Add(DWORD dwJID, DWORD dwType, const TIMESTAMP_STRUCT* pBegin,
+bool CPunishmentMgr::Add(DWORD dwJID, DWORD dwType, const TIMESTAMP_STRUCT* pBegin,
                              const TIMESTAMP_STRUCT* pEnd)
 {
     if (dwType == 1 || dwType == 2)
         return false;
     if (RemoveByType(dwJID, dwType))
         SendEnded(dwJID, (BYTE)dwType);
-    Punishment_Info_Internal* pInfo = PunishmentInfoPool_Alloc();
+    _Punishment_Info_Internal* pInfo = PunishmentInfoPool_Alloc();
     if (!pInfo)
         BSAssertFail();
     pInfo->dwJID = dwJID;
@@ -243,7 +243,7 @@ bool CPunishmentManager::Add(DWORD dwJID, DWORD dwType, const TIMESTAMP_STRUCT* 
     return true;
 }
 
-BYTE CPunishmentManager::GetActive(DWORD dwJID, BYTE* pOut)
+BYTE CPunishmentMgr::GetActive(DWORD dwJID, BYTE* pOut)
 {
     memset(pOut, 0, PUNISHMENT_ACTIVE_BUFFER);
     std::pair<PunishmentMap::iterator, PunishmentMap::iterator> range =
@@ -253,7 +253,7 @@ BYTE CPunishmentManager::GetActive(DWORD dwJID, BYTE* pOut)
     BYTE byCount = 0;
     for (PunishmentMap::iterator it = range.first; it != range.second; ++it)
     {
-        Punishment_Info_Internal* pInfo = it->second;
+        _Punishment_Info_Internal* pInfo = it->second;
         if (pInfo->bActive != 1)
             continue;
         SYSTEMTIME stEnd;
@@ -271,12 +271,12 @@ BYTE CPunishmentManager::GetActive(DWORD dwJID, BYTE* pOut)
     return byCount;
 }
 
-void CPunishmentManager::Tick()
+void CPunishmentMgr::Tick()
 {
     FILETIME ftNow = Punishment_GetLocalFileTime();
     for (PunishmentMap::iterator it = m_mapPunishment.begin(); it != m_mapPunishment.end(); ++it)
     {
-        Punishment_Info_Internal* pInfo = it->second;
+        _Punishment_Info_Internal* pInfo = it->second;
         if (pInfo->bActive == 1)
         {
             if (CompareFileTime(&pInfo->ftEnd, &ftNow) > 0)

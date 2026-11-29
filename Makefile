@@ -335,7 +335,7 @@ GLOBAL_JOB_OBJS = \
 # country table and the CAS chat manager. The exe needs these objects with GLOBAL_OBJS,
 # GLOBAL_SVC_OBJS and GLOBAL_JOB_OBJS (GLOBAL_EXE_OBJS).
 GLOBAL_BILL_OBJS = \
-	$(OBJ)\GlobalManager\PunishmentManager.obj \
+	$(OBJ)\GlobalManager\PunishmentMgr.obj \
 	$(OBJ)\GlobalManager\UserValidationHistory.obj \
 	$(OBJ)\GlobalManager\IOCP.obj \
 	$(OBJ)\GlobalManager\ThreadEx.obj \
