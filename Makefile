@@ -56,6 +56,14 @@ CFLAGS = $(CFLAGS) /DBSNET_SECURITY_CONSTANTS
 CFLAGS = $(CFLAGS) /DGATEWAY_CERTIFY_CONSTANTS
 !ENDIF
 
+# Not in the originals: "nmake <target> DB_FETCH_SINGLE_ROW=1" fetches table rows one by one
+# (default result set) instead of in rowsets (a server cursor, one round trip per rowset), for a
+# database behind a high-latency link. Delete the Database.obj files under build\obj first:
+# nmake does not see a changed define.
+!IFDEF DB_FETCH_SINGLE_ROW
+CFLAGS = $(CFLAGS) /DDB_FETCH_SINGLE_ROW
+!ENDIF
+
 OUT = build
 OBJ = $(OUT)\obj
 LIBDIR = $(OUT)\lib

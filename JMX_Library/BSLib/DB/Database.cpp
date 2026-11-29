@@ -1429,6 +1429,12 @@ int CDBTable::FetchBoundByOrdinal(int nConn, const char* pszSql, CDBRecordList* 
     SQLUINTEGER nRows = DB_FETCH_BUFFER_SIZE / (unsigned)nRowSize;
     if (nRows == 0)
         return 0;
+#ifdef DB_FETCH_SINGLE_ROW
+    // Not in the original: a rowset of more than one row makes the SQL Server drivers open a
+    // server cursor with one round trip per rowset; one row gets the default result set, which
+    // the server streams in one go. For a database behind a high-latency link.
+    nRows = 1;
+#endif
     int nResult = 0;
     SQLUINTEGER nFetched = 0;
     SQLHSTMT hStmt = CDatabase::AllocStmt(m_pSession, nConn);
@@ -1504,6 +1510,9 @@ int CDBTable::FetchBoundSequential(int nConn, const char* pszSql, CDBRecordList*
     SQLUINTEGER nRows = DB_FETCH_BUFFER_SIZE / (unsigned)nRowSize;
     if (nRows == 0)
         return 0;
+#ifdef DB_FETCH_SINGLE_ROW
+    nRows = 1;      // see FetchBoundByOrdinal
+#endif
     int nResult = 0;
     SQLUINTEGER nFetched = 0;
     SQLHSTMT hStmt = CDatabase::AllocStmt(m_pSession, nConn);
