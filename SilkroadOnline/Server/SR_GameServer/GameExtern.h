@@ -287,7 +287,7 @@ struct GAME_TICK_STAT
     DWORD   dwSum;          // +08
     DWORD   dwCount;        // +0C
     DWORD   dwAverage;      // +10
-    DWORD   dwPeriod;       // +14 passes per average (the settings part sets it)
+    DWORD   dwPeriod;       // +14 passes per average (100, initialised data)
     DWORD   dwAverageCopy;  // +18
 };
 

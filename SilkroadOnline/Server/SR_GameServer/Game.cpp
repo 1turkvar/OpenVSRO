@@ -563,7 +563,8 @@ int   g_nQueryCountSlot = 0;                    // 0xCC3F9C
 DWORD g_adwQueryCountHistory[10] = { 0 };       // 0xCC3FA0
 
 // The timings of the object update (the "Game Update" / "Msg Dispatch" monitors).
-GAME_TICK_STAT g_SlowPassStat = { 0 };          // 0xC669AC (average +10: 0xC669BC)
+// The three periods are initialised data of the original (100 passes each); nothing sets them.
+GAME_TICK_STAT g_SlowPassStat = { 0, 0, 0, 0, 0, 100, 0 };  // 0xC669AC (average +10: 0xC669BC)
 
 DWORD g_dwUpdateC669C8 = 0;                     // 0xC669C8
 
@@ -575,7 +576,7 @@ DWORD g_dwUpdateCount = 0;                      // 0xC669D4
 
 DWORD g_dwUpdateAverage = 0;                    // 0xC669D8
 
-DWORD g_dwUpdateAveragePeriod = 0;              // 0xC669DC (set by the settings)
+DWORD g_dwUpdateAveragePeriod = 100;            // 0xC669DC
 
 DWORD g_dwUpdateAverageCopy = 0;                // 0xC669E0
 
@@ -589,7 +590,7 @@ DWORD g_dwMsgCount = 0;                         // 0xC669F0
 
 DWORD g_dwMsgAverage = 0;                       // 0xC669F4
 
-DWORD g_dwMsgAveragePeriod = 0;                 // 0xC669F8 (set by the settings)
+DWORD g_dwMsgAveragePeriod = 100;               // 0xC669F8
 
 DWORD g_dwMsgAverageCopy = 0;                   // 0xC669FC
 
