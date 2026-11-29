@@ -37,7 +37,7 @@ typedef int (__cdecl* PFN_IMAGETRANS_TO_MEM_W)(BYTE* pBuffer, long cbBuffer, lon
 typedef int (__cdecl* PFN_IMAGETRANS_SET_CODE_PAGE)(unsigned long dwCodePage);
 
 // One prepared image (0x844 bytes), pooled in g_IBUVDataPool.
-class IBUVData
+struct IBUVData
 {
 public:
     // 0x419150

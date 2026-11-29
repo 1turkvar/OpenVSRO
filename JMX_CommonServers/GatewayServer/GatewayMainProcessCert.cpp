@@ -69,7 +69,7 @@ void CGatewayMainProcess::OnMsg_6102(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 
     std::map<WORD, CERT_SHARD*>::iterator itShard = g_mapCertShard.find(wShardID);
     CERT_SHARD* pShard = itShard != g_mapCertShard.end() ? itShard->second : NULL;
-    SHARD_CONDITION* pCondition = ShardMap_Find(wShardID);
+    sShardCondition* pCondition = ShardMap_Find(wShardID);
     ULONG ulIP = 0;
     CMsg* pReply = g_pBSNet->AllocMsg(FALSE);
     pReply->SetOpcode(GATEWAY_MSG_LOGIN_ACK);

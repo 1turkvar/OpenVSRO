@@ -11,14 +11,14 @@ using namespace ServerFramework;
 CShardConditionManager g_ShardConditionManager;
 
 // ---------------------------------------------------------------------------------------------
-// SHARD_CONDITION
+// sShardCondition
 
-SHARD_CONDITION::SHARD_CONDITION()
+sShardCondition::sShardCondition()
 {
     itNextAgent = listAgent.end();
 }
 
-SHARD_CONDITION::~SHARD_CONDITION()
+sShardCondition::~sShardCondition()
 {
     listAgent.clear();
     listBody.clear();
@@ -46,7 +46,7 @@ int CShardConditionManager::OnServiceTypeRow(DWORD dwQuery, DWORD)
     iterator it = find(*(WORD*)pRow);
     if (it != end())
     {
-        SHARD_CONDITION* pCondition = it->second;
+        sShardCondition* pCondition = it->second;
         BYTE byType = pRow[2];
         pCondition->byServiceType = byType;
         const char* pszType = "Unknown";
@@ -81,7 +81,7 @@ bool ShardService_BuildMap()
     {
         CERT_SHARD* pShard = *it;
         LogPrintf(0, "shard service : %d,%d", pShard->wID, pShard->ab3[0]);
-        SHARD_CONDITION* pCondition = new SHARD_CONDITION;
+        sShardCondition* pCondition = new sShardCondition;
         for (ServerBodyList::iterator itBody = pBodies->begin(); itBody != pBodies->end();
              ++itBody)
         {
@@ -124,7 +124,7 @@ void ShardMap_RecomputeReadyFlags()
     for (CShardConditionManager::iterator it = g_ShardConditionManager.begin();
          it != g_ShardConditionManager.end(); ++it)
     {
-        SHARD_CONDITION* pCondition = it->second;
+        sShardCondition* pCondition = it->second;
         pCondition->pShard->b556 = 1;
         for (ServerBodyList::iterator itBody = pCondition->listBody.begin();
              itBody != pCondition->listBody.end(); ++itBody)
@@ -138,7 +138,7 @@ void ShardMap_RecomputeReadyFlags()
     }
 }
 
-SHARD_CONDITION* ShardMap_Find(WORD wShardID)
+sShardCondition* ShardMap_Find(WORD wShardID)
 {
     CShardConditionManager::iterator it = g_ShardConditionManager.find(wShardID);
     if (it == g_ShardConditionManager.end())
@@ -151,7 +151,7 @@ SERVER_BODY* ShardService_PickAgentServerRR(WORD wShardID)
     CShardConditionManager::iterator itShard = g_ShardConditionManager.find(wShardID);
     if (itShard == g_ShardConditionManager.end())
         return NULL;
-    SHARD_CONDITION* pCondition = itShard->second;
+    sShardCondition* pCondition = itShard->second;
     ServerBodyList& list = pCondition->listAgent;
     if (pCondition->itNextAgent == list.end())
         pCondition->itNextAgent = list.begin();
@@ -180,7 +180,7 @@ void ShardList_WriteA101(CMsg* pMsg, BOOL bPrivileged)
     for (CShardConditionManager::iterator it = g_ShardConditionManager.begin();
          it != g_ShardConditionManager.end(); ++it)
     {
-        SHARD_CONDITION* pCondition = it->second;
+        sShardCondition* pCondition = it->second;
         if (pCondition->byServiceType == SHARD_SERVICE_HIDDEN && !bPrivileged)
             continue;
         BYTE byMore = 1;

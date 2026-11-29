@@ -18,12 +18,12 @@ enum
 };
 
 // sShardCondition (0x28 bytes).
-struct SHARD_CONDITION
+struct sShardCondition
 {
     // ShardService_InitEntry (0x4122c0): the cursor starts at the end of the AgentServers.
-    SHARD_CONDITION();
+    sShardCondition();
     // ShardService_DestroyEntry (0x412340)
-    ~SHARD_CONDITION();
+    ~sShardCondition();
 
     CERT_SHARD*                 pShard;         // +0
     ServerBodyList              listAgent;      // +4   AgentServer bodies of the shard
@@ -32,13 +32,13 @@ struct SHARD_CONDITION
     ServerBodyList::iterator    itNextAgent;    // +20
 };
 
-C_ASSERT(FIELD_OFFSET(SHARD_CONDITION, listBody) == 0x10);
-C_ASSERT(FIELD_OFFSET(SHARD_CONDITION, byServiceType) == 0x1C);
-C_ASSERT(FIELD_OFFSET(SHARD_CONDITION, itNextAgent) == 0x20);
-C_ASSERT(sizeof(SHARD_CONDITION) == 0x28);
+C_ASSERT(FIELD_OFFSET(sShardCondition, listBody) == 0x10);
+C_ASSERT(FIELD_OFFSET(sShardCondition, byServiceType) == 0x1C);
+C_ASSERT(FIELD_OFFSET(sShardCondition, itNextAgent) == 0x20);
+C_ASSERT(sizeof(sShardCondition) == 0x28);
 
 // The shards by ID.
-class CShardConditionManager : public std::map<WORD, SHARD_CONDITION*>
+class CShardConditionManager : public std::map<WORD, sShardCondition*>
 {
 public:
     // DynInit_CShardConditionManager_53AD84 (0x412400)
@@ -65,7 +65,7 @@ void ShardServiceMap_DestroyAll();
 // in state 5.
 void ShardMap_RecomputeReadyFlags();
 // ShardMap_Find (0x412c20): NULL for unknown shards.
-SHARD_CONDITION* ShardMap_Find(WORD wShardID);
+sShardCondition* ShardMap_Find(WORD wShardID);
 // ShardService_PickAgentServerRR (0x4128b0): the next AgentServer of the shard in state 5,
 // NULL for unknown shards or when three rounds found none.
 SERVER_BODY* ShardService_PickAgentServerRR(WORD wShardID);
