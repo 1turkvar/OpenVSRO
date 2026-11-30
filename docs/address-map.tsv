@@ -19456,3 +19456,37 @@ sro_client	0x834a40	sub_834A40	CClientMsg::~CClientMsg
 sro_client	0x834af0	sub_834AF0	CClientMsg::`scalar deleting destructor'
 sro_client	0x834920	sub_834920	CClientMsg::PopFrontStream
 sro_client	0x832c60	sub_832C60	ReleaseMessageStream
+sro_client	0xbe7c90	sub_BE7C90	FindDungeonCacheDisabled
+sro_client	0xbe7cc0	sub_BE7CC0	CResourceMgr::CreateDxSound
+sro_client	0xbe7d30	sub_BE7D30	CResourceMgr::DestroyDxSound
+sro_client	0xbe7d50	sub_BE7D50	CResourceMgr::CreateFrustum
+sro_client	0xbe7dc0	sub_BE7DC0	CResourceMgr::DestroyFrustum
+sro_client	0xbe7de0	sub_BE7DE0	CResourceMgr::CreateDynamicVertexBuffer
+sro_client	0xbe7e90	sub_BE7E90	CResourceMgr::CreateStaticVertexBuffer
+sro_client	0xbe7f40	sub_BE7F40	CResourceMgr::DestroyDynamicVertexBuffer
+sro_client	0xbe7f60	sub_BE7F60	CResourceMgr::DestroyStaticVertexBuffer
+sro_client	0xbe7f80	sub_BE7F80	CResourceMgr::CreateDynamicIndexBuffer
+sro_client	0xbe8020	sub_BE8020	CResourceMgr::CreateStaticIndexBuffer
+sro_client	0xbe8720	sub_BE8720	CResourceMgr::DestroyDynamicIndexBuffer
+sro_client	0xbe8740	sub_BE8740	CResourceMgr::DestroyStaticIndexBuffer
+sro_client	0xbe91d0	sub_BE91D0	CreatePrimitiveByKind
+sro_client	0xbe92b0	sub_BE92B0	CreateCompoundByPackedType
+sro_client	0xbe9330	sub_BE9330	CResourceMgr::CreateCompoundByType
+sro_client	0xbe9340	sub_BE9340	CResourceMgr::CreateSoundInterface
+sro_client	0xbea610	sub_BEA610	CResourceMgr::DestroySoundInterface
+sro_client	0xbea640	sub_BEA640	CResourceMgr::DestroyCompoundObject
+sro_client	0xbea830	sub_BEA830	CResourceMgr::DestroyDungeonObject
+sro_client	0xbeb9e0	sub_BEB9E0	CResourceMgr::Clear
+sro_client	0xbec340	sub_BEC340	CResourceMgr::CreateCompoundFromResource
+sro_client	0xbec720	sub_BEC720	AcquireDungeonByType
+sro_client	0xbec7b0	sub_BEC7B0	CResourceMgr::ReleaseResourceObject
+sro_client	0xbec7d0	sub_BEC7D0	CResourceMgr::ReleasePrimitive
+sro_client	0xbec7f0	sub_BEC7F0	CResourceMgr::AcquireCompoundObject
+sro_client	0xbec820	sub_BEC820	CResourceMgr::AcquireDungeonObject
+sro_client	0xbed0f0	sub_BED0F0	CResourceMgr::~CResourceMgr
+sro_client	0xbed5a0	sub_BED5A0	CResourceMgr::CResourceMgr
+sro_client	0xbed640	sub_BED640	CResourceMgr::`scalar deleting destructor'
+sro_client	0xbedc40	sub_BEDC40	CResourceMgr::AcquireResourceObject
+sro_client	0xbedc70	sub_BEDC70	CResourceMgr::AcquireAnimation
+sro_client	0xbbdd70	sub_BBDD70	IResourceMgr::IResourceMgr
+sro_client	0xbbdd80	sub_BBDD80	IResourceMgr::~IResourceMgr

@@ -751,3 +751,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3995](GS-3995.md) | SR_GameServer quest | wrong | The Hwan soldier OnUpdate end check stops at the first user that keeps the instance |
 | [GS-3996](GS-3996.md) | SR_GameServer quest | crash | The Hwan soldier OnUpdate spawns a soldier without its reference row |
 | [GS-4010](GS-4010.md) | SR_GameServer quest rewards | minor | The quest reward destructor frees its items only when the maps are empty |
+| [CL-0969](CL-0969.md) | sro_client CResourceMgr | leak | CreateCompoundFromResource leaks the compound when +0xA4 init fails |
+| [CL-0970](CL-0970.md) | sro_client CResourceMgr | crash | The vertex-buffer creators use a null allocation as receiver and leak on failed init |
+| [CL-0971](CL-0971.md) | sro_client CResourceMgr | crash | The index-buffer creators use a null allocation as receiver and leak on failed init |
