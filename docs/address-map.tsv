@@ -19568,3 +19568,8 @@ sro_client	0x46fda0	sub_46FDA0	CObjChild::ReturnMinusOneForArgument (vslot 4)
 sro_client	0x46fd90	sub_46FD90	CObjChild::IgnoreArgument (vslot 5)
 sro_client	0x46fd80	sub_46FD80	CObjChild::ReturnZeroForArgument (vslot 6)
 sro_client	0xb93290	sub_B93290	CObjChild::DisableFirstMatchingEntry
+sro_client	0xba9900	sub_BA9900	CGObj::CGObj
+sro_client	0xba9920	sub_BA9920	CGObj::~CGObj
+sro_client	0xba99c0	sub_BA99C0	CGObj::~CGObj scalar deleting destructor (vslot 2)
+sro_client	0x629f60	sub_629F60	CGObj::GetClassMetadataAddress (vslot 0)
+sro_client	0x629f70	sub_629F70	CGObj::GetClassMetadataValue (vslot 1)
