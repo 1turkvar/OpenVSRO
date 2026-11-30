@@ -218,10 +218,9 @@ void CGItemCOSSummoner::TakeCharData(CharData* pData)
     pData->Clear();
 }
 
-// CGItemCOSSummoner::vf304 (0x493790): the character data of the item's COS (item Data = COS ID)
-// out of the loaded vector (asserted when it is missing); the entry is cleared. A dead COS
-// (state bits 1 and 2) of a transport, or a silk pet with rent time left, stays as it is;
-// otherwise bit 2 is cleared and the items of the COS go back to their table (slot 4).
+// CGItemCOSSummoner::vf304 (0x493790): take the item's COS data from the loaded vector.
+// Queue engaged attack pets and unexpired ability pets for world entry. Otherwise clear
+// the engaged flag and return any loaded items to their table (slot 4).
 void CGItemCOSSummoner::RefreshEngagedCOS(std::vector<CharData>* pvecData)
 {
     if (!m_pRecord || !m_pOwner || !GObj_Cast(m_pOwner)->IsPC())
@@ -258,7 +257,7 @@ void CGItemCOSSummoner::RefreshEngagedCOS(std::vector<CharData>* pvecData)
         (TypeID_IsSilkPet(wTypeID) == TRUE &&
          COS_GetRemainingRentSeconds(pCOS, pCOS->RentEndTime.second) > 0))
     {
-        // NoOp_4 (an empty function) is called with the owner and the data.
+        static_cast<CGObjPC*>(m_pOwner)->AddPetData(&m_CharData);
         return;
     }
 
