@@ -19557,3 +19557,14 @@ sro_client	0xc7c350	sub_C7C350	CRTModSet::~CRTModSet scalar deleting destructor 
 sro_client	0xc7b0c0	sub_C7B0C0	CRTModSet::ClearModifiers
 sro_client	0xc7b1e0	sub_C7B1E0	CRTModSet::RemoveModifierBySourceId
 sro_client	0xc7e760	sub_C7E760	CRTModSet::CreateAndAttachModifier
+sro_client	0xb92c90	sub_B92C90	CObjChild::CObjChild
+sro_client	0x5d2890	sub_5D2890	CObjChild::CObjChild(copy)
+sro_client	0xb92b80	sub_B92B80	CObjChild::~CObjChild
+sro_client	0x5d2930	sub_5D2930	CObjChild::~CObjChild scalar deleting destructor (vslot 2)
+sro_client	0x5d2910	sub_5D2910	CObjChild::GetClassMetadataAddress (vslot 0)
+sro_client	0x5d2920	sub_5D2920	CObjChild::GetClassMetadataValue (vslot 1)
+sro_client	0xb924f0	sub_B924F0	CObjChild::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x46fda0	sub_46FDA0	CObjChild::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x46fd90	sub_46FD90	CObjChild::IgnoreArgument (vslot 5)
+sro_client	0x46fd80	sub_46FD80	CObjChild::ReturnZeroForArgument (vslot 6)
+sro_client	0xb93290	sub_B93290	CObjChild::DisableFirstMatchingEntry

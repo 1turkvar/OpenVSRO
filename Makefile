@@ -1571,6 +1571,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ResourceMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientProcess.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObj.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CObjChild.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModSet.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
