@@ -19551,3 +19551,9 @@ sro_client	0x5cd450	sub_5CD450	CObj::~CObj (nondeleting)
 sro_client	0x5cd460	sub_5CD460	CObj::GetClassMetadataAddress (vslot 0)
 sro_client	0x5cd470	sub_5CD470	CObj::GetClassMetadataValue (vslot 1)
 sro_client	0x5cd480	sub_5CD480	CObj::~CObj scalar deleting destructor (vslot 2)
+sro_client	0xc7c770	sub_C7C770	CRTModSet::CRTModSet
+sro_client	0xc7ba00	sub_C7BA00	CRTModSet::~CRTModSet
+sro_client	0xc7c350	sub_C7C350	CRTModSet::~CRTModSet scalar deleting destructor (vslot 0)
+sro_client	0xc7b0c0	sub_C7B0C0	CRTModSet::ClearModifiers
+sro_client	0xc7b1e0	sub_C7B1E0	CRTModSet::RemoveModifierBySourceId
+sro_client	0xc7e760	sub_C7E760	CRTModSet::CreateAndAttachModifier
