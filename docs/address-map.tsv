@@ -19573,3 +19573,5 @@ sro_client	0xba9920	sub_BA9920	CGObj::~CGObj
 sro_client	0xba99c0	sub_BA99C0	CGObj::~CGObj scalar deleting destructor (vslot 2)
 sro_client	0x629f60	sub_629F60	CGObj::GetClassMetadataAddress (vslot 0)
 sro_client	0x629f70	sub_629F70	CGObj::GetClassMetadataValue (vslot 1)
+sro_client	0xa634b0	sub_A634B0	CGEffSound::~CGEffSound
+sro_client	0xa634c0	sub_A634C0	CGEffSound::~CGEffSound scalar deleting destructor (vslot 2)
