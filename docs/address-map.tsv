@@ -19546,3 +19546,8 @@ sro_client	0x4d3500	sub_4D3500	CClientProcess::OnMsg_6902 member-pointer thunk
 sro_client	0x4d3510	sub_4D3510	CClientProcess::OnMsg_2322 member-pointer thunk
 sro_client	0x4d3520	sub_4D3520	CClientProcess::OnMsg_200F member-pointer thunk
 sro_client	0x4d3540	sub_4D3540	CClientProcess::OnMsg_1004 member-pointer thunk
+sro_client	0xb92870	sub_B92870	CObj::CObj
+sro_client	0x5cd450	sub_5CD450	CObj::~CObj (nondeleting)
+sro_client	0x5cd460	sub_5CD460	CObj::GetClassMetadataAddress (vslot 0)
+sro_client	0x5cd470	sub_5CD470	CObj::GetClassMetadataValue (vslot 1)
+sro_client	0x5cd480	sub_5CD480	CObj::~CObj scalar deleting destructor (vslot 2)
