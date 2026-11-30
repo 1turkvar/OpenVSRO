@@ -1,19 +1,29 @@
 # Publishes a release of the rewrite on the public repo (OpenVSRO/OpenVSRO).
 #
-#   powershell -ExecutionPolicy Bypass -File Tools\Release\release.ps1 [-Version v0.0.2] [-Build] [-Clean] [-Binaries] [-DryRun]
+#   powershell -ExecutionPolicy Bypass -File Tools\Release\release.ps1 [-Version v0.0.2] [-Clean] [-NoBuild]
+#                                        [-Obfuscator <exe>] [-ObfuscatorArgs '...'] [-NoAssets] [-DryRun]
 #
-# Version: -Version if given, else a vX.Y.Z tag on the private HEAD, else the highest vX.Y.Z of the public releases
-# and the local tags with the patch number + 1 (v0.0.1 when there is none). The tag is set on the private HEAD and
-# pushed to the private remote; the public release gets the same tag on the public default branch HEAD.
+# A release builds the servers (normal LTCG build) from the private HEAD and attaches the 8 exes built from it,
+# one asset each (no zip, no manifest, no config / data). PDBs are never attached (public repo gets no debug
+# symbols). GitHub adds the source archives.
 #
-# Assets: none by default (GitHub adds the source archives). -Binaries attaches build\bin (exe + manifest zip, pdb
-# zip). The binaries hold the constants generated from the original exes (security, certify and silk keys; see
-# .gitignore), so -Binaries publishes them. -Build runs the normal (LTCG) build of the servers first, -Clean before it.
+# Version: -Version if given, else a vX.Y.Z tag on the private HEAD, else the highest vX.Y.Z of the public
+# releases and the local tags with the patch number + 1 (v0.0.1 when there is none). The tag is set on the
+# private HEAD and pushed to the private remote; the public release gets the same tag on the public default
+# branch HEAD.
+#
+# Obfuscation: -Obfuscator <exe> (or env OPENSRO_OBFUSCATOR) runs that tool on every built exe in place before
+# zipping; -ObfuscatorArgs is its argument template ('{in}' = the exe path, default '{in}'). No native
+# obfuscator ships here (VMProtect / Themida are separate commercial tools); without one the step is skipped
+# with a warning. Point it at your own tool. The exe holds the constants generated from the original binaries
+# (security, certify and silk keys; see .gitignore), so a binary release publishes them.
 param(
     [string]$Version,
-    [switch]$Build,
     [switch]$Clean,
-    [switch]$Binaries,
+    [switch]$NoBuild,
+    [string]$Obfuscator = $env:OPENSRO_OBFUSCATOR,
+    [string]$ObfuscatorArgs = '{in}',
+    [switch]$NoAssets,
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
@@ -49,7 +59,7 @@ $Dirty = Git status --porcelain --untracked-files=no
 Write-Host "release $Version from private $($Head.Substring(0, 8))$(if ($Dirty) { ' (working tree has changes)' })"
 
 # build
-if ($Build) {
+if (-not $NoBuild) {
     $Targets = 'servers gameserver'
     if ($Clean) { $Targets = "clean $Targets" }
     Write-Host "nmake $Targets"
@@ -59,24 +69,34 @@ if ($Build) {
     }
 }
 
-# assets
+# assets: exe + manifest zip only (never PDBs)
 $Assets = @()
-if ($Binaries) {
+if (-not $NoAssets) {
     $Bin = Join-Path $Root 'build\bin'
     $Exes = @(Get-ChildItem $Bin -Filter *.exe)
-    if (-not $Exes) { throw 'build\bin has no exe; use -Build' }
+    if (-not $Exes) { throw 'build\bin has no exe; drop -NoBuild' }
     $HeadTime = [DateTimeOffset]::FromUnixTimeSeconds([long](Git log -1 --format=%ct)).LocalDateTime
     $Old = $Exes | Where-Object { $_.LastWriteTime -lt $HeadTime }
-    if ($Old -and -not $Build) { Write-Warning "older than HEAD: $($Old.Name -join ', ') (use -Build)" }
-    $Out = Join-Path $Root "build\release\$Version"
-    if (Test-Path $Out) { Remove-Item -Recurse -Force $Out }
-    New-Item -ItemType Directory $Out | Out-Null
-    $Zip = Join-Path $Out "OpenSro-$Version-win32.zip"
-    $PdbZip = Join-Path $Out "OpenSro-$Version-pdb.zip"
-    Compress-Archive -Path (@($Exes.FullName) + @(Get-ChildItem $Bin -Filter *.manifest).FullName) -DestinationPath $Zip
-    Compress-Archive -Path (Get-ChildItem $Bin -Filter *.pdb).FullName -DestinationPath $PdbZip
-    $Assets = @($Zip, $PdbZip)
-    Write-Host "assets: $($Assets | ForEach-Object { Split-Path $_ -Leaf })"
+    if ($Old -and $NoBuild) { Write-Warning "older than HEAD: $($Old.Name -join ', ') (drop -NoBuild)" }
+
+    # obfuscation (optional, in place, before zipping)
+    if ($Obfuscator) {
+        if (-not (Get-Command $Obfuscator -ErrorAction SilentlyContinue)) { throw "obfuscator not found: $Obfuscator" }
+        foreach ($exe in $Exes) {
+            $a = $ObfuscatorArgs -replace '\{in\}', $exe.FullName
+            Write-Host "obfuscate $($exe.Name)"
+            if (-not $DryRun) {
+                & cmd /c "`"$Obfuscator`" $a"
+                if ($LASTEXITCODE) { throw "obfuscator failed on $($exe.Name) (exit $LASTEXITCODE)" }
+            }
+        }
+    } else {
+        Write-Warning 'no obfuscator (-Obfuscator / OPENSRO_OBFUSCATOR); exes shipped as built'
+    }
+
+    # the exes are attached individually: no zip, no manifest, no config / data
+    $Assets = @($Exes.FullName)
+    Write-Host "assets: $($Exes.Name -join ', ')"
 }
 
 if ($DryRun) { Write-Host 'dry run: no tag, no release'; return }
