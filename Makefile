@@ -1565,6 +1565,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EventData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GlobalEffectManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\JArchiveMem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\MsgStreamBuffer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ClientMsg.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LBaseVideo.obj \

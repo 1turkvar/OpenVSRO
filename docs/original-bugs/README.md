@@ -37,6 +37,15 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-015](CL-015.md) | sro_client CActionWndData / CGameGuideData | minor | Read drops the text columns; the windows look up an empty text key |
 | [CL-0930](CL-0930.md) | sro_client CLDDRAW | minor | ReleaseDirectDraw clears the DirectDraw pointer before releasing it (leak; unreachable) |
 | [CL-0931](CL-0931.md) | sro_client CLDDRAW | minor | Lock passes sizeof(DDSURFACEDESC) as the DDSURFACEDESC2 size (lock fails; unreachable) |
+| [CL-0960](CL-0960.md) | sro_client CMsgStreamBuffer | crash | Data constructor accepts a negative size; copy mode turns it into a huge `memcpy` |
+| [CL-0961](CL-0961.md) | sro_client CMsgStreamBuffer | minor | Data constructor leaves no trailing node on an exact 4096 multiple, unlike WriteBytes |
+| [CL-0962](CL-0962.md) | sro_client CMsgStreamBuffer | minor | Destructor frees the chain but leaves `m_pHead` dangling |
+| [CL-0963](CL-0963.md) | sro_client CMsgStreamBuffer | wrong | ReadBytes signed bound check is bypassed by a negative size or overflow |
+| [CL-0964](CL-0964.md) | sro_client CMsgStreamBuffer | minor | WriteBytes ignores a negative size silently and never bounds W |
+| [CL-0965](CL-0965.md) | sro_client CMsgStreamBuffer | minor | WriteBytes allocates a spare empty node when a write fills exactly 4096 bytes |
+| [CL-0966](CL-0966.md) | sro_client CMsgStreamBuffer | wrong | DumpContents restores the read offset but leaves the current node stale |
+| [CL-0967](CL-0967.md) | sro_client CClientMsg | minor | ReleaseMessageStream returns an uninitialized value for a null stream |
+| [CL-0968](CL-0968.md) | sro_client CClientMsg | minor | Destructor drains the receive list only; streams left in the send list leak |
 | [DB-001](DB-001.md) | Database | wrong | Pool connections are freed without `SQLDisconnect`; connections leak |
 | [DB-002](DB-002.md) | Database | crash | `Execute` frees an uninitialised statement handle when no connection is free |
 | [DB-003](DB-003.md) | Database | crash | SQL diagnostics and query text are used as printf formats |

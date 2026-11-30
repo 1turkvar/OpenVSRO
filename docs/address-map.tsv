@@ -19441,3 +19441,18 @@ SR_GameServer	0x662800	Obj::FieldPtr_0x10	CBattleArenaInfo::GetTeamMap
 sro_client	0x835890	sub_835890	CJArchiveMem::CJArchiveMem
 sro_client	0x8368e0	sub_8368E0	CJArchiveMem::~CJArchiveMem
 sro_client	0x836910	sub_836910	CJArchiveMem::`scalar deleting destructor'
+sro_client	0x508f90	sub_508F90	CMsgStreamBuffer::CMsgStreamBuffer
+sro_client	0x53cea0	sub_53CEA0	CMsgStreamBuffer::CMsgStreamBuffer(WORD)
+sro_client	0x833030	sub_833030	CMsgStreamBuffer::CMsgStreamBuffer(WORD,const void*,int,int)
+sro_client	0x5097a0	sub_5097A0	CMsgStreamBuffer::~CMsgStreamBuffer
+sro_client	0x509870	sub_509870	CMsgStreamBuffer::`scalar deleting destructor'
+sro_client	0x4f7220	sub_4F7220	CMsgStreamBuffer::ReadBytes
+sro_client	0x508fe0	sub_508FE0	CMsgStreamBuffer::WriteBytes
+sro_client	0x833380	sub_833380	CMsgStreamBuffer::AppendRemaining
+sro_client	0x4f7180	sub_4F7180	CMsgStreamBuffer::DumpContents
+sro_client	0x5061c0	sub_5061C0	CMsgStreamBuffer::CheckFullyRead
+sro_client	0x8336e0	sub_8336E0	CClientMsg::CClientMsg
+sro_client	0x834a40	sub_834A40	CClientMsg::~CClientMsg
+sro_client	0x834af0	sub_834AF0	CClientMsg::`scalar deleting destructor'
+sro_client	0x834920	sub_834920	CClientMsg::PopFrontStream
+sro_client	0x832c60	sub_832C60	ReleaseMessageStream
