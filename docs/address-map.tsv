@@ -19490,3 +19490,59 @@ sro_client	0xbedc40	sub_BEDC40	CResourceMgr::AcquireResourceObject
 sro_client	0xbedc70	sub_BEDC70	CResourceMgr::AcquireAnimation
 sro_client	0xbbdd70	sub_BBDD70	IResourceMgr::IResourceMgr
 sro_client	0xbbdd80	sub_BBDD80	IResourceMgr::~IResourceMgr
+sro_client	0x4ce3f0	sub_4CE3F0	CClientProcess::CClientProcess
+sro_client	0x4ce450	sub_4CE450	CClientProcess::`scalar deleting destructor'
+sro_client	0x4ce520	sub_4CE520	CClientProcess::GetRuntimeClass
+sro_client	0x4ce560	sub_4CE560	CClientProcess::Initialize
+sro_client	0x4ce6b0	sub_4CE6B0	CClientProcess::Run
+sro_client	0x4ce710	sub_4CE710	CClientProcess::SignalStop
+sro_client	0x4ce720	sub_4CE720	CClientProcess::Dispatch
+sro_client	0x4ce840	sub_4CE840	CClientProcess::OnUnhandledMsg
+sro_client	0x4ce8a0	sub_4CE8A0	CClientProcess::OnMsg_1001
+sro_client	0x4ce8c0	sub_4CE8C0	CClientProcess::OnMsg_1003
+sro_client	0x4ce950	sub_4CE950	CClientProcess::OnMsg_1002
+sro_client	0x4ce9d0	sub_4CE9D0	CClientProcess::OnMsg_2001
+sro_client	0x4cf0c0	sub_4CF0C0	CClientProcess::OnMsg_A100
+sro_client	0x4cf320	sub_4CF320	CClientProcess::OnMsg_A101
+sro_client	0x4cf500	sub_4CF500	CClientProcess::OnMsg_A102
+sro_client	0x4cf7a0	sub_4CF7A0	CClientProcess::OnMsg_A103
+sro_client	0x4cf890	sub_4CF890	CClientProcess::OnMsg_2F01
+sro_client	0x4cf900	sub_4CF900	CClientProcess::OnMsg_2F02
+sro_client	0x4cf990	sub_4CF990	CClientProcess::OnMsg_2F03
+sro_client	0x4cfa20	sub_4CFA20	CClientProcess::OnMsg_1004
+sro_client	0x4cfa70	sub_4CFA70	CClientProcess::OnMsg_1005
+sro_client	0x4cfd70	sub_4CFD70	CClientProcess::OnMsg_1006
+sro_client	0x4cfe00	sub_4CFE00	CClientProcess::OnMsg_A004
+sro_client	0x4cfe30	sub_4CFE30	CClientProcess::OnMsg_600D
+sro_client	0x4cfec0	sub_4CFEC0	CClientProcess::OnMsg_A104
+sro_client	0x4d01a0	sub_4D01A0	CClientProcess::OnMsg_6902
+sro_client	0x4d01e0	sub_4D01E0	CClientProcess::OnMsg_6105
+sro_client	0x4d0230	sub_4D0230	CClientProcess::OnMsg_A323
+sro_client	0x4d0310	sub_4D0310	CClientProcess::OnMsg_2012
+sro_client	0x4d0590	sub_4D0590	CClientProcess::OnMsg_200E
+sro_client	0x4d0770	sub_4D0770	CClientProcess::OnMsg_200F
+sro_client	0x4d0830	sub_4D0830	CClientProcess::OnMsg_2013
+sro_client	0x4d33c0	sub_4D33C0	CClientProcess::OnMsg_A100 member-pointer thunk
+sro_client	0x4d33d0	sub_4D33D0	CClientProcess::OnMsg_A004 member-pointer thunk
+sro_client	0x4d33e0	sub_4D33E0	CClientProcess::OnMsg_2F01 member-pointer thunk
+sro_client	0x4d33f0	sub_4D33F0	CClientProcess::OnMsg_A323 member-pointer thunk
+sro_client	0x4d3400	sub_4D3400	CClientProcess::OnMsg_2013 member-pointer thunk
+sro_client	0x4d3410	sub_4D3410	CClientProcess::OnMsg_1001 member-pointer thunk
+sro_client	0x4d3420	sub_4D3420	CClientProcess::OnMsg_1005 member-pointer thunk
+sro_client	0x4d3430	sub_4D3430	CClientProcess::OnMsg_A101 member-pointer thunk
+sro_client	0x4d3440	sub_4D3440	CClientProcess::OnMsg_600D member-pointer thunk
+sro_client	0x4d3450	sub_4D3450	CClientProcess::OnMsg_2F02 member-pointer thunk
+sro_client	0x4d3460	sub_4D3460	CClientProcess::OnMsg_2012 member-pointer thunk
+sro_client	0x4d3470	sub_4D3470	CClientProcess::OnMsg_1002 member-pointer thunk
+sro_client	0x4d3480	sub_4D3480	CClientProcess::OnMsg_1006 member-pointer thunk
+sro_client	0x4d3490	sub_4D3490	CClientProcess::OnMsg_A102 member-pointer thunk
+sro_client	0x4d34a0	sub_4D34A0	CClientProcess::OnMsg_A104 member-pointer thunk
+sro_client	0x4d34b0	sub_4D34B0	CClientProcess::OnMsg_2F03 member-pointer thunk
+sro_client	0x4d34c0	sub_4D34C0	CClientProcess::OnMsg_200E member-pointer thunk
+sro_client	0x4d34d0	sub_4D34D0	CClientProcess::OnMsg_1003 member-pointer thunk
+sro_client	0x4d34e0	sub_4D34E0	CClientProcess::OnMsg_2001 member-pointer thunk
+sro_client	0x4d34f0	sub_4D34F0	CClientProcess::OnMsg_A103 member-pointer thunk
+sro_client	0x4d3500	sub_4D3500	CClientProcess::OnMsg_6902 member-pointer thunk
+sro_client	0x4d3510	sub_4D3510	CClientProcess::OnMsg_2322 member-pointer thunk
+sro_client	0x4d3520	sub_4D3520	CClientProcess::OnMsg_200F member-pointer thunk
+sro_client	0x4d3540	sub_4D3540	CClientProcess::OnMsg_1004 member-pointer thunk
