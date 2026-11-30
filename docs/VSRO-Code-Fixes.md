@@ -6,6 +6,22 @@ Compare each server change against the corresponding original module in `D:\VSRO
 
 This review used Ghidra 12.1.3 on `D:\VSRO\FORK\OriginalModules\SR_GameServer.exe`, SHA-256 `1FE778209F485870F420D81B936540DE5814CACC24A044C0B33E7AFCFDD43707`. The addresses in this report are the preferred virtual addresses of that PE image. Headless analysis read the original directly with `-readOnly` and discarded the import. The executable stayed at its original path, and its hash was unchanged after analysis. [Ghidra Headless Analyzer documentation](https://github.com/NationalSecurityAgency/ghidra/blob/master/Ghidra/RuntimeScripts/support/analyzeHeadlessREADME.md#-readonly)
 
+## AgentServer
+
+### Match the supplied reference's XTrap detection behavior
+
+Two test clients repeatedly disconnected while AgentServer and the GameServers remained running. The AgentServer fatal log recorded `[For Xtrap] Hack Detect!!` for each affected account in the same second that packet capture showed a server-initiated TCP FIN. These occurrences were traced to the XTrap detection branch; they did not establish a storage request defect.
+
+Ghidra read the supplied reference `AgentServer.exe` in place, SHA-256 `F20F725E62A5ECF9E3039794715FBDA5A0A26544C48DAA524171A5BC14CD538A`. In `XTrap_BroadcastStep1()` at `0x00404590`, the instruction at `0x004046E5` is an unconditional jump over detection logging and collection. The five bytes at `0x0040479B` are NOPs at the collected-user action site. The initially deployed rebuild instead retained the conditional result check and the collected-user disconnect call.
+
+The existing Makefile option `AGENT_XTRAP_DETECTION_OFF=1` selects the supplied reference's behavior. It suppresses detection logging, collection, and the resulting disconnects, as well as the reference's disabled suspect-report logging calls. XTrap DLL initialization, session initialization, challenge transmission, and response processing remain present. This is a compile-time option; there is no runtime configuration switch for it.
+
+Build this variant from a clean object directory with `nmake agent AGENT_XTRAP_DETECTION_OFF=1`. Reusing AgentServer objects compiled with different preprocessor options can retain the previous behavior. The repository's default build setting remains unchanged, so maintainers can choose the required variant explicitly.
+
+A clean Windows x86 build from source revision `35e6c2ad` produced AgentServer SHA-256 `B6497226B33F62BF281E128098D6F118698B68ADA57CC868481FC42CE05185BF`. The build log records `/DAGENT_XTRAP_DETECTION_OFF` on all AgentServer application sources. Ghidra identified the rebuilt challenge routine at `0x0040C880` and verified that challenge sending remains while the detection-result branch and collected-user disconnect loop are absent. The seven other released modules retained their verified hashes.
+
+The new image replaced AgentServer on the Main test host after a verified backup to `D:\CustomizedServerFiles\backups\agent-xtrap-off-b6497226\previous\AgentServer.exe`. The backup hash is `ADB7B524D3AB297052B1C74DBF29B5F6D103FA77528E831D75202575F5524E21`. SMC launched and started AgentServer body 108, the process listened on TCP 16005, and SMC reported all three GameServers and the other farm modules in service. Both test clients reconnected. The remaining duration of the existing capture is used to observe subsequent client behavior; a prolonged post-change XTrap retest is still in progress.
+
 ## SR_ShardManager
 
 ### Reference-table registration during startup
