@@ -19769,3 +19769,13 @@ sro_client	0xc81650	sub_C81650	CEffectParticle::~CEffectParticle scalar deleting
 sro_client	0xc336f0	sub_C336F0	CRTMesh::CRTMesh
 sro_client	0xc33720	sub_C33720	CRTMesh::~CRTMesh
 sro_client	0xc34da0	sub_C34DA0	CRTMesh::Initialize
+sro_client	0xbbddb0	sub_BBDDB0	IIBStaticW::IIBStaticW
+sro_client	0xbbddc0	sub_BBDDC0	IIBStaticW::~IIBStaticW
+sro_client	0xc40fd0	sub_C40FD0	IObjRenderer::IObjRenderer
+sro_client	0xc41370	sub_C41370	IObjRenderer::~IObjRenderer
+sro_client	0xc41380	sub_C41380	IObjRenderer::~IObjRenderer scalar deleting destructor (vslot 0)
+sro_client	0xc02090	sub_C02090	IVertexBuffer::IVertexBuffer
+sro_client	0xc02640	sub_C02640	IVertexBuffer::~IVertexBuffer
+sro_client	0xc027d0	sub_C027D0	IVertexBuffer::~IVertexBuffer scalar deleting destructor (vslot 0)
+sro_client	0xc020b0	nullsub_3773	IVertexBuffer::ReservedSlot1 (vslot 1)
+sro_client	0xc020c0	sub_C020C0	IVertexBuffer::InitializeDescriptor (vslot 2)

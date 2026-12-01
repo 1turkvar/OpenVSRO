@@ -1613,6 +1613,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEGlobalData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEffectParticle.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMesh.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IIBStaticW.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IObjRenderer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IVertexBuffer.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LBaseVideo.obj \
