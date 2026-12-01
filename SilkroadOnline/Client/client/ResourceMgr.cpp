@@ -1,4 +1,5 @@
 #include "ResourceMgr.h"
+#include "ObjGeneralInfo.h"      // 0xBD48E0 ObjGeneralInfo::~ObjGeneralInfo is a ported class - real symbol
 
 #include <new>
 #include <stdlib.h>
@@ -25,20 +26,22 @@ int  __cdecl    sub_BEA510(int nMappedPointer);     // resource release dispatch
 int  __cdecl    sub_BEA580(int nCompound);          // compound release dispatcher
 int  __stdcall  sub_BEC690(int nPackedType, int nKey, int nContext, void* ppOut);  // AcquireCompoundObject core
 int  __stdcall  sub_BEDBA0(int nPackedType, int nKey, int nOption, void* ppOut);   // AcquireResourceObject core
-int  __stdcall  sub_BEBEE0(int nPackedType, int nKey, int nContext);               // LoadDungeonFile (deferred)
+int  __stdcall  LoadDungeonFile(int nPackedType, int nKey, int nContext);          // 0xBEBEE0 free, named
 
 // the acquisition / release adapters (receiver in ECX).
 extern int  (__thiscall* sub_BEBBD0)(void* ppManagerLocal, int nResource);   // ReleaseResourceObject impl
 extern int  (__thiscall* sub_BEBB20)(void* ppManagerLocal, int nPrimitive);  // ReleasePrimitive impl
-extern int  (__thiscall* sub_BEA0E0)(void* pPool, void* pDungeon);           // CDungeonObj pool release
+// 0xBEA0E0 CMemPool<0x5330303037360000,CDungeonObj,1,1>::ReleaseConstructed (templated pool).
+extern int  (__thiscall* CMemPool_CDungeonObj_ReleaseConstructed)(void* pPool, void* pDungeon);
 
-// primitive / compound pool factories (construct a payload out of a global pool).
-extern void* (__thiscall* sub_BE8AB0)(void* pPool);     // CPrimMtrlSet
-extern void* (__thiscall* sub_BE8B20)(void* pPool);     // CPrimMesh
-extern void* (__thiscall* sub_BE8B90)(void* pPool);     // CPrimBranch
-extern void* (__thiscall* sub_BE8C00)(void* pPool);     // CPrimAnimation
-extern void* (__thiscall* sub_BE8C70)(void* pPool);     // CPrimTexture
-extern void* (__thiscall* sub_BE8CE0)(void* pPool);     // CPrimSound
+// primitive pool factories: each is CMemPool<qwTag,CPrim<kind>,1000,1>::AllocateConstructed (templated
+// pool - Alloc then placement-construct the primitive out of the global pool; receiver in ECX).
+extern void* (__thiscall* CMemPool_CPrimMtrlSet_AllocateConstructed)(void* pPool);   // 0xBE8AB0 CMemPool<0x5330303036340000,CPrimMtrlSet,1000,1>
+extern void* (__thiscall* CMemPool_CPrimMesh_AllocateConstructed)(void* pPool);      // 0xBE8B20 CMemPool<0x5330303036350000,CPrimMesh,1000,1>
+extern void* (__thiscall* CMemPool_CPrimBranch_AllocateConstructed)(void* pPool);    // 0xBE8B90 CMemPool<0x5330303036360000,CPrimBranch,1000,1>
+extern void* (__thiscall* CMemPool_CPrimAnimation_AllocateConstructed)(void* pPool); // 0xBE8C00 CMemPool<0x5330303036370000,CPrimAnimation,1000,1>
+extern void* (__thiscall* CMemPool_CPrimTexture_AllocateConstructed)(void* pPool);   // 0xBE8C70 CMemPool<0x5330303036380000,CPrimTexture,1000,1>
+extern void* (__thiscall* CMemPool_CPrimSound_AllocateConstructed)(void* pPool);     // 0xBE8CE0 CMemPool<0x5330303036390000,CPrimSound,1000,1>
 extern int   (__thiscall* sub_BE8E90)(void* pPool, int a1, int a2);   // CCompChar factory
 extern int   (__thiscall* sub_BE8F00)(void* pPool, int a1, int a2);   // CCompBldg factory
 extern int   (__thiscall* sub_BE8F70)(void* pPool, int a1, int a2);   // CCompSimple factory
@@ -48,13 +51,14 @@ extern void* (__thiscall* sub_BF7AC0)(void* pMem);      // CDxSound ctor
 extern void* (__thiscall* sub_BC0750)(void* pMem);      // CFrustum ctor
 extern void* (__thiscall* sub_C02650)(void* pMem);      // CVBDynamic ctor
 extern void* (__thiscall* sub_C02710)(void* pMem);      // CVBStatic ctor
-extern void* (__thiscall* sub_C1C880)(void* pMem);      // CIBDynamicW ctor
+extern void* (__thiscall* CIBDynamicW_ctor)(void* pMem);  // 0xC1C880 CIBDynamicW::CIBDynamicW
 extern void* (__thiscall* sub_C1C510)(void* pMem);      // CIBStaticW ctor
-extern int   (__thiscall* sub_C1C3F0)(void* pWrapper, int nCountOption, int pDevice);  // CIBDynamicW init
-extern int   (__thiscall* sub_C1C420)(void* pWrapper, int nCountOption, int pDevice);  // CIBStaticW init
+extern int   (__thiscall* CIBDynamicW_InitializeBuffer)(void* pWrapper, int nCountOption, int pDevice);  // 0xC1C3F0 CIBDynamicW::InitializeBuffer
+extern int   (__thiscall* CIBStaticW_InitializeBuffer)(void* pWrapper, int nCountOption, int pDevice);   // 0xC1C420 CIBStaticW::InitializeBuffer
 extern void  (__thiscall* sub_C1C8C0)(void* pWrapper);  // CIBDynamicW dtor
 extern void  (__thiscall* sub_C1C550)(void* pWrapper);  // CIBStaticW dtor
-extern void  (__thiscall* sub_BD48E0)(void* pObjGeneralInfo); // ObjGeneralInfo::~ObjGeneralInfo
+// 0xBD48E0 ObjGeneralInfo::~ObjGeneralInfo is a ported class: called directly via its real symbol below
+// (see ObjGeneralInfo.h), so no deferred thunk is declared for it.
 
 // CGlobalObj accessors (device / file manager root) and animation helpers.
 extern int   (__thiscall* sub_BC0FB0)(void* pRoot);     // device getter
@@ -66,8 +70,13 @@ extern void  (__thiscall* sub_C02050)(void* pAnimation);     // initialise the a
 // narrow-string assign used to copy an ObjGeneralInfo name (library).
 extern void  (__thiscall* sub_425BF0)(void* pDest, void* pSrc, int a2, int a3);
 
-// resource-cache tree lifetime / traversal (the client's pooled std::map implementation).
-extern void  (__thiscall* sub_BED010)(void* pTree);     // PrimitiveTreeConstruct
+// Resource/primitive tree lifetime & traversal (the client's pooled VC8 std::map/set implementation).
+// Transform A (remodel the two trees as real std::map/std::set so these thunks re-emit from the STL) is
+// DECLINED here: the tree node layout IS std::map<std::string,void*> (SResTreeNode, 0x30 bytes), but Clear()
+// walks the trees with the original's hand-inlined checked-iterator loop whose pointer aliasing cannot be
+// re-expressed as std:: iteration without changing codegen. Matches the CEEGlobalData sibling, which keeps
+// its RB-tree as a library control block too. Each keeps its sub_<ADDR> linkage symbol with its role noted.
+extern void  (__thiscall* sub_BED010)(void* pTree);     // 0xBED010 lib:stl PrimitiveTreeConstruct
 extern void  (__thiscall* sub_BED040)(void* pTree);     // PrimitiveTreeDestroy
 extern void* (__thiscall* sub_BEA9C0)(void* pTree);     // AllocateResourceTreeNode (sentinel)
 extern void  (__thiscall* sub_BE83C0)(void* pIterator); // ResourceIteratorIncrement
@@ -103,12 +112,12 @@ CResourceMgr::CResourceMgr()
     for (int i = 0; i < 7; ++i)
         sub_BED010(&m_primCache[i]);
 
-    void* pNode = sub_BEA9C0(&m_resCache);
-    m_resCache.pHead = pNode;
-    *(reinterpret_cast<unsigned char*>(pNode) + 0x2D) = 1;
-    *reinterpret_cast<void**>(reinterpret_cast<char*>(pNode) + 4) = pNode;
-    *reinterpret_cast<void**>(pNode) = pNode;
-    *reinterpret_cast<void**>(reinterpret_cast<char*>(pNode) + 8) = pNode;
+    SResTreeNode* pHead = reinterpret_cast<SResTreeNode*>(sub_BEA9C0(&m_resCache));
+    m_resCache.pHead = pHead;
+    pHead->isnil  = 1;        // +2D mark the sentinel
+    pHead->parent = pHead;    // +04 self-link
+    pHead->left   = pHead;    // +00
+    pHead->right  = pHead;    // +08
     m_resCache.nCount = 0;
 }
 
@@ -136,7 +145,7 @@ void* CResourceMgr::Clear()
             _invalid_parameter_noinfo();
         if ( pNode == reinterpret_cast<void**>(i)[1] )
             _invalid_parameter_noinfo();
-        sub_BEA510(reinterpret_cast<int*>(pNode)[10]);
+        sub_BEA510(reinterpret_cast<int>(reinterpret_cast<SResTreeNode*>(pNode)->mapped));  // node +0x28
         sub_BE83C0(&i);
         pNode = pSave;
     }
@@ -160,7 +169,7 @@ void* CResourceMgr::Clear()
                 _invalid_parameter_noinfo();
             if ( pCur == reinterpret_cast<void**>(j)[1] )
                 _invalid_parameter_noinfo();
-            sub_BEA480(reinterpret_cast<int*>(pCur)[10]);
+            sub_BEA480(reinterpret_cast<int>(reinterpret_cast<SResTreeNode*>(pCur)->mapped));  // node +0x28
             sub_BC17E0(&j);
             pCur = *reinterpret_cast<void**>(*pPrim);
         }
@@ -194,8 +203,8 @@ CResourceMgr::~CResourceMgr()
     Clear();
 
     void* pIterOut;
-    void* pHead = m_resCache.pHead;
-    sub_BEB850(&m_resCache, &pIterOut, &m_resCache, *reinterpret_cast<void**>(pHead), &m_resCache, pHead);
+    SResTreeNode* pHead = m_resCache.pHead;
+    sub_BEB850(&m_resCache, &pIterOut, &m_resCache, pHead->left, &m_resCache, pHead);
     sub_402AE0(m_resCache.pHead, 48);
     m_resCache.pHead = 0;
     m_resCache.nCount = 0;
@@ -219,12 +228,12 @@ void* __stdcall CreatePrimitiveByKind(short nKind)
 {
     switch ( nKind )
     {
-        case 0:  return sub_BE8AB0(&dword_11135D8);
-        case 1:  return sub_BE8B20(&dword_1113630);
-        case 2:  return sub_BE8B90(&dword_1113688);
-        case 3:  return sub_BE8C00(&dword_11136E0);
-        case 4:  return sub_BE8C70(&dword_1113738);
-        case 5:  return sub_BE8CE0(&dword_1113790);
+        case 0:  return CMemPool_CPrimMtrlSet_AllocateConstructed(&dword_11135D8);
+        case 1:  return CMemPool_CPrimMesh_AllocateConstructed(&dword_1113630);
+        case 2:  return CMemPool_CPrimBranch_AllocateConstructed(&dword_1113688);
+        case 3:  return CMemPool_CPrimAnimation_AllocateConstructed(&dword_11136E0);
+        case 4:  return CMemPool_CPrimTexture_AllocateConstructed(&dword_1113738);
+        case 5:  return CMemPool_CPrimSound_AllocateConstructed(&dword_1113790);
         default: return 0;
     }
 }
@@ -267,7 +276,7 @@ int __cdecl CreateCompoundByPackedType(int nPackedType, int a2)
 int __stdcall AcquireDungeonByType(int nPackedType, int nKey, int nContext, void** ppOut)
 {
     void* pResult = reinterpret_cast<void*>(FindDungeonCacheDisabled(nPackedType, nKey));
-    if ( pResult || (pResult = reinterpret_cast<void*>(sub_BEBEE0(nPackedType, nKey, nContext))) != 0 )
+    if ( pResult || (pResult = reinterpret_cast<void*>(LoadDungeonFile(nPackedType, nKey, nContext))) != 0 )
     {
         *ppOut = pResult;
         return 1;
@@ -304,30 +313,35 @@ int __stdcall AcquireDungeonByType(int nPackedType, int nKey, int nContext, void
 // is freed and 0 is returned (00BEC416..00BEC436). The later +0x10C failure releases correctly.
 void* CResourceMgr::CreateCompoundFromResource(void* pResource, int nOption)
 {
-    unsigned char og[0x2C];
-    *reinterpret_cast<void**>(og + 0x00) = &g_pObjGeneralInfoVftable;    // ObjGeneralInfo vftable
-    *reinterpret_cast<int*>(og + 0x20) = 15;                            // string capacity
-    *reinterpret_cast<int*>(og + 0x1C) = 0;                            // string size
-    og[0x0C] = 0;                                                      // inline string first byte
-    *reinterpret_cast<int*>(og + 0x04) = 196607;                      // type (0x2FFFF)
-    *reinterpret_cast<int*>(og + 0x24) = -1;
-    *reinterpret_cast<int*>(og + 0x28) = -1;
+    // The stack temporary is an ObjGeneralInfo. The original inlines its constructor (no call to the real
+    // ctor at 0xBD47C0), so the raw storage is kept and aliased through a typed pointer: the field stores
+    // below are the inlined ctor, in the original's store order. g_pObjGeneralInfoVftable is the vftable
+    // boundary global the original stores verbatim (the ObjGeneralInfo vftable at 0xE0B430).
+    unsigned char ogStorage[sizeof(ObjGeneralInfo)];
+    ObjGeneralInfo* og = reinterpret_cast<ObjGeneralInfo*>(ogStorage);
+    *reinterpret_cast<void**>(og) = &g_pObjGeneralInfoVftable;
+    og->name.capacity    = 15;      // empty small-string: capacity 15
+    og->name.size        = 0;       // size 0
+    og->name.inlineBuf[0] = 0;      // inline string first byte
+    og->packedType       = 0x2FFFF; // 196607 (overwritten below)
+    og->fieldA           = -1;
+    og->fieldB           = -1;
 
     int nType;
     if ( pResource )
     {
         int* pInfo = reinterpret_cast<int*>(VSlot<void* (__thiscall*)(void*)>(pResource, 8)(pResource));
-        *reinterpret_cast<int*>(og + 0x04) = pInfo[1];
-        sub_425BF0(og + 8, pInfo + 2, 0, -1);
-        *reinterpret_cast<int*>(og + 0x24) = pInfo[9];
-        *reinterpret_cast<int*>(og + 0x28) = pInfo[10];
+        og->packedType = pInfo[1];
+        sub_425BF0(&og->name, pInfo + 2, 0, -1);
+        og->fieldA = pInfo[9];
+        og->fieldB = pInfo[10];
         nType = *reinterpret_cast<unsigned short*>(reinterpret_cast<char*>(pResource) + 0x10) | 0x30000;
     }
     else
     {
         nType = 196611;     // 0x30003
     }
-    *reinterpret_cast<int*>(og + 0x04) = nType;
+    og->packedType = nType;
 
     void* pCompound = reinterpret_cast<void*>(CreateCompoundByPackedType(nType, 0));
     if ( VSlot<int (__thiscall*)(void*, void*)>(pCompound, 0xA4)(pCompound, og) )
@@ -337,17 +351,17 @@ void* CResourceMgr::CreateCompoundFromResource(void* pResource, int nOption)
             if ( !VSlot<int (__thiscall*)(void*, void*, int, int)>(pCompound, 0x10C)(pCompound, pResource, nOption, 0) )
             {
                 sub_BEA580(reinterpret_cast<int>(pCompound));
-                sub_BD48E0(og);
+                og->~ObjGeneralInfo();      // 0xBD48E0 - real ported destructor (direct call)
                 return 0;
             }
             VSlot<void (__thiscall*)(void*)>(pCompound, 0x6C)(pCompound);
         }
-        if ( *reinterpret_cast<unsigned*>(og + 0x20) >= 0x10u )
-            sub_402AE0(*reinterpret_cast<void**>(og + 0x0C), *reinterpret_cast<unsigned*>(og + 0x20) + 1);
+        if ( og->name.capacity >= 0x10u )   // inlined destructor tail: free a heap-allocated name
+            sub_402AE0(og->name.heapPtr, og->name.capacity + 1);
         return pCompound;
     }
-    if ( *reinterpret_cast<unsigned*>(og + 0x20) >= 0x10u )
-        sub_402AE0(*reinterpret_cast<void**>(og + 0x0C), *reinterpret_cast<unsigned*>(og + 0x20) + 1);
+    if ( og->name.capacity >= 0x10u )       // inlined destructor tail: free a heap-allocated name
+        sub_402AE0(og->name.heapPtr, og->name.capacity + 1);
     return 0;
 }
 
@@ -358,7 +372,7 @@ void* CResourceMgr::CreateCompoundFromResource(void* pResource, int nOption)
 // 1  0xBEA830
 int CResourceMgr::DestroyDungeonObject(void* pDungeon)
 {
-    sub_BEA0E0(&dword_11139F8, pDungeon);
+    CMemPool_CDungeonObj_ReleaseConstructed(&dword_11139F8, pDungeon);
     return 0;
 }
 
@@ -541,9 +555,9 @@ void* CResourceMgr::CreateDynamicIndexBuffer(int nCountOption)
     void* pMem = ::operator new(0x30u);
     void* pObj = 0;
     if ( pMem )
-        pObj = sub_C1C880(pMem);
+        pObj = CIBDynamicW_ctor(pMem);
     int pDevice = sub_BC0FB0(&unk_1112FB0);
-    return sub_C1C3F0(pObj, nCountOption, pDevice) != 0 ? pObj : 0;
+    return CIBDynamicW_InitializeBuffer(pObj, nCountOption, pDevice) != 0 ? pObj : 0;
 }
 
 // 20 0xBE8720
@@ -565,7 +579,7 @@ void* CResourceMgr::CreateStaticIndexBuffer(int nCountOption)
     if ( pMem )
         pObj = sub_C1C510(pMem);
     int pDevice = sub_BC0FB0(&unk_1112FB0);
-    return sub_C1C420(pObj, nCountOption, pDevice) != 0 ? pObj : 0;
+    return CIBStaticW_InitializeBuffer(pObj, nCountOption, pDevice) != 0 ? pObj : 0;
 }
 
 // 22 0xBE8740

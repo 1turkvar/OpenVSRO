@@ -3,6 +3,15 @@
 #include <windows.h>
 #include <stddef.h>
 
+// VC2005 std::basic_string (small-string optimized) pooled layout, exactly 0x1C bytes: a proxy word,
+// a 16-byte inline buffer unioned with the heap pointer, the size, and the capacity. Narrow uses char,
+// wide uses wchar_t (inline capacity 15 / 7 respectively). These are faithful field views, not an
+// invented class; they let the bodies read size/capacity/heap by name instead of raw offsets.
+struct LString  { void* proxy; union { char    buf[16]; char*    heap; }; unsigned int size; unsigned int capacity; };
+struct LWString { void* proxy; union { wchar_t buf[8];  wchar_t* heap; }; unsigned int size; unsigned int capacity; };
+C_ASSERT(sizeof(LString)  == 0x1C);
+C_ASSERT(sizeof(LWString) == 0x1C);
+
 // CTextBoard (RTTI .?AVCTextBoard@@, type descriptor 0xEAE738, vftable 0xD9E88C with 17 slots).
 // Root class, no base. It owns an embedded CGFontTexture at +0x0C and three pooled VC2005 0x1C
 // strings (wide text, narrow auxiliary-texture name, narrow primary-texture name). The object is
@@ -19,21 +28,20 @@ class CTextBoard
 {
 public:
     // --- vtable, 17 slots in exact order (0xD9E88C) ---
-    // slot 0: 0x655C80 scalar deleting destructor, generated from this destructor. DEFERRED body
-    // (teardown crosses the embedded CGFontTexture 0x8B3CD0 and the three pooled strings).
+    // slot 0: 0x655C80 scalar deleting destructor, generated from this real destructor (0x655900):
+    // releases primary/auxiliary textures, destroys the three strings and the embedded CGFontTexture.
     virtual ~CTextBoard();
-    // slot 1: 0x655470 UpdateFade. DEFERRED (x87 compare/rounding chain + virtual OnFadeComplete).
+    // slot 1: 0x655470 UpdateFade. Advance the fade and, on completion, clear the timers and fire slot 7.
     virtual void UpdateFade(float deltaSeconds);
-    // slot 2: 0x655D50 Render. DEFERRED (render-state/device + state-leak bug CL to be filed when defined).
+    // slot 2: 0x655D50 Render. Program tint/stage states, draw the primary texture and the text.
     virtual void Render();
     // slot 3: 0x4F4CC0 OnLayoutChanged. Empty hook (raw body is a bare `ret`); preserves EAX.
     virtual void OnLayoutChanged();
     // slot 4: 0x4F4CD0 DrawText. Empty hook.
     virtual void DrawText();
-    // slot 5: 0x4F4CE0 SetLayoutValue1. DEFERRED (stores +0x04 then tail-calls slot 3; its EAX is the
-    // incidental residue of that virtual call, not a stable value — needs an asm-exact body).
+    // slot 5: 0x4F4CE0 SetLayoutValue1. Store +0x04, then notify slot 3; EAX is that call's residue.
     virtual int SetLayoutValue1(int value);
-    // slot 6: 0x4F4D00 SetLayoutValue2. DEFERRED (stores +0x08, same slot-3 call).
+    // slot 6: 0x4F4D00 SetLayoutValue2. Store +0x08, then notify slot 3; EAX is that call's residue.
     virtual int SetLayoutValue2(int value);
     // slot 7: 0x655AD0 OnFadeComplete. Empty hook.
     virtual void OnFadeComplete();
@@ -45,18 +53,36 @@ public:
     virtual void OnTextBoardEvent();
     // slot 11: 0x655AF0 DrawPrimaryTexture. Empty hook.
     virtual void DrawPrimaryTexture();
-    // slot 12: 0x655590 SetPrimaryTexturePath. DEFERRED (C-string adapter to slot 13).
-    virtual void SetPrimaryTexturePath(const char* path);
-    // slot 13: 0x655680 SetPrimaryTextureName. DEFERRED (by-value 0x1C string + two unused args; writes +0xB4).
-    virtual void SetPrimaryTextureName(void* nameByValue, int unusedA, int unusedB);
-    // slot 14: 0x655820 ReplacePrimaryTextureName. DEFERRED (by-value 0x1C string + two unused args).
-    virtual void ReplacePrimaryTextureName(void* nameByValue, int unusedA, int unusedB);
-    // slot 15: 0x655510 SetPrimaryTexturePointer. DEFERRED (raw texture-pointer setter).
+    // slot 12: 0x655590 SetPrimaryTexturePath. Builds a pooled narrow name from a C string and forwards
+    // to slot 13 (by value). The two option args are forwarded unread.
+    virtual void SetPrimaryTexturePath(const char* path, int option1, int option2);
+    // slot 13: 0x655680 SetPrimaryTextureName. By-value 0x1C name + two unused args; acquires/releases
+    // the primary texture by name, writes both +0xD8 and +0xB4.
+    virtual void SetPrimaryTextureName(LString nameByValue, int option1, int option2);
+    // slot 14: 0x655820 ReplacePrimaryTextureName. As slot 13 but uses the alternate old-name release
+    // and does NOT write +0xB4.
+    virtual void ReplacePrimaryTextureName(LString nameByValue, int option1, int option2);
+    // slot 15: 0x655510 SetPrimaryTexturePointer. Releases the old primary and stores a raw pointer.
     virtual void SetPrimaryTexturePointer(void* texture);
-    // slot 16: 0x655570 ForgetPrimaryTexture. DEFERRED (releases the current primary texture).
+    // slot 16: 0x655570 ForgetPrimaryTexture. Erases the primary name, drops the pointer and draw byte.
     virtual void ForgetPrimaryTexture();
 
-    // --- non-virtual helpers (flag leaves, fully self-contained) ---
+    // 0x655B50: construct an empty text board (installs the vftable, embeds CGFontTexture, empties the
+    // three strings, seeds fade/alpha/context, sets both layout values to 1, zeros the texture state).
+    CTextBoard();
+
+    // --- non-virtual helpers ---
+    // 0x6552F0: store the elapsed time and resolve current alpha from the start/end endpoints.
+    void SetFadeElapsed(float elapsed);
+    // 0x6553A0: advance elapsed by a single-precision delta, then SetFadeElapsed.
+    void AdvanceFadeElapsed(float delta);
+    // 0x655770: release/reacquire the auxiliary cached texture by a by-value narrow name.
+    void SetAuxiliaryTextureName(LString nameByValue);
+    // 0x655B00: assign the wide text and push it (or clear it) into the embedded CGFontTexture.
+    int SetText(const wchar_t* text);
+    // 0x655CA0: program the alpha texture-stage states, then set the tint/factor color.
+    int ApplyTextureFactor(int rgbControl);
+
     // 0x6553D0: OR mask into the +0xF8 flags and return the updated DWORD.
     int AddFlags(int mask);
     // 0x655410: zero the +0xF8 flags and return 0. Dead under the supplied caller/vtable evidence,
@@ -72,7 +98,7 @@ public:
     int           m_layoutValue1;              // +0x04 first layout/control value (ctor writes 1)
     int           m_layoutValue2;              // +0x08 second layout/control value (ctor writes 1)
     unsigned char m_fontTexture[0x68];         // +0x0C embedded CGFontTexture (own class, later wave)
-    unsigned char m_textString[0x1C];          // +0x74 pooled wide text string (VC2005 0x1C layout)
+    LWString      m_textString;                // +0x74 pooled wide text string (VC2005 0x1C layout)
     DWORD         m_dw90;                       // +0x90 control/color (ctor 0xFFFFFFFF)
     DWORD         m_dw94;                       // +0x94 unspecified (ctor 0)
     DWORD         m_fontContextHandle;          // +0x98 font/context handle
@@ -86,9 +112,9 @@ public:
     float         m_fadeElapsed;               // +0xB0 fade elapsed (ctor 0)
     void*         m_savedPrimaryTexture;       // +0xB4 saved/associated primary texture pointer
     void*         m_auxCachedTexture;          // +0xB8 auxiliary cached texture pointer
-    unsigned char m_auxTextureName[0x1C];      // +0xBC pooled narrow auxiliary texture name
+    LString       m_auxTextureName;            // +0xBC pooled narrow auxiliary texture name
     void*         m_currentPrimaryTexture;     // +0xD8 current primary texture pointer
-    unsigned char m_primaryTextureName[0x1C];  // +0xDC pooled narrow primary texture name
+    LString       m_primaryTextureName;        // +0xDC pooled narrow primary texture name
     DWORD         m_flags;                      // +0xF8 flags (mask 0x1 suppresses primary cleanup)
     unsigned char m_primaryDrawEnabled;        // +0xFC primary-texture draw-enabled byte
     unsigned char m_padFD[3];                  // +0xFD inferred trailing alignment (part of 0x100)

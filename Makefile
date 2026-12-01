@@ -1592,6 +1592,45 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextBoard.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLLayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIRMManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNGFontTexture.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CAnimationCallback.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMod.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IEECommand.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEERefObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IModData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IPrim.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEProgramBase.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CLinkedScroll.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ObjGeneralInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CharacterVisualChange.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CSubPrim.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\DNameNode.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IResObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CBufRender.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\_ICell.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\sFadeBase.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEGlobalData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEffectParticle.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMesh.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IIBStaticW.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IObjRenderer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IVertexBuffer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CMsgHandler.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CMallItemData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CD3DEnumeration.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNLinkedScroll.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ED_Action.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IEESaveArchive.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IEasyFxEffect.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IIBDynamicW.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\__SQuestContents.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraSlid.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CDDJFile.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFGlobal.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFMesh.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGhachaItemSetData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLParser.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LBaseVideo.obj \

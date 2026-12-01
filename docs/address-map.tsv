@@ -19615,7 +19615,7 @@ sro_client	0xb9d850	sub_B9D850	CGWnd::DispatchEnabledPhases (vslot 13)
 sro_client	0xb9d880	nullsub_3606	CGWnd::OnPhaseLast (vslot 15)
 sro_client	0xb9d7f0	sub_B9D7F0	CGWnd::DispatchEnabledPhasesAlias (vslot 16)
 sro_client	0xb9d890	sub_B9D890	CGWnd::DispatchInputTree (vslot 17)
-sro_client	0xb91b00	sub_B91B00	CGWnd::SetExtentAlias (vslot 21)
+sro_client	0xb91b00	sub_B91B00	CGWndBase::SetExtentAlias
 sro_client	0xb9d810	sub_B9D810	CGWnd::RedrawAtReferenceOffset (vslot 24)
 sro_client	0xb9db70	sub_B9DB70	CGWnd::HitTestDefaultAccept (vslot 25)
 sro_client	0xb9db80	nullsub_3607	CGWnd::OnHitHook (vslot 26)
@@ -19630,23 +19630,6 @@ sro_client	0x46fd20	sub_46FD20	CGWnd::StubReturnZero34 (vslot 34)
 sro_client	0x46fd10	sub_46FD10	CGWnd::StubReturnZero35 (vslot 35)
 sro_client	0x46fd00	sub_46FD00	CGWnd::StubReturnZero36 (vslot 36)
 sro_client	0x4f6ca0	nullsub_1165	CGWnd::TailHook (vslot 37)
-sro_client\t0xc1f0a0\tsub_C1F0A0\tCCompoundObj::GetBounds
-sro_client\t0xc25590\tsub_C25590\tCCompoundObj::SetPackedOpacity
-sro_client\t0xc1f0b0\tsub_C1F0B0\tCCompoundObj::GetTransform
-sro_client\t0xc1f0c0\tsub_C1F0C0\tCCompoundObj::GetAnimationSpeed
-sro_client\t0xc253f0\tsub_C253F0\tCCompoundObj::SetPrimaryFlag
-sro_client\t0xc1f2c0\tsub_C1F2C0\tCCompoundObj::GetPosition
-sro_client\t0xc255e0\tsub_C255E0\tCCompoundObj::SetColorComponents
-sro_client\t0xc1f120\tsub_C1F120\tCCompoundObj::SetAuxiliaryValue
-sro_client\t0xc255a0\tsub_C255A0\tCCompoundObj::GetAttachedOperationIndex
-sro_client\t0xc1f130\tsub_C1F130\tCCompoundObj::GetYaw
-sro_client\t0xc1f150\tsub_C1F150\tCCompoundObj::GetBehaviorByte
-sro_client\t0xc1f160\tsub_C1F160\tCCompoundObj::SetBehaviorByte
-sro_client\t0xc25930\tsub_C25930\tCCompoundObj::GetAfterimageFlag
-sro_client\t0xc1f0f0\tsub_C1F0F0\tCCompoundObj::GetGeometryStorage
-sro_client\t0xc1f100\tsub_C1F100\tCCompoundObj::GetResourceStorage
-sro_client\t0xc1f110\tsub_C1F110\tCCompoundObj::GetModDriver
-sro_client\t0xc1f140\tsub_C1F140\tCCompoundObj::ReturnNoSpecialObject
 sro_client	0xc1f0a0	sub_C1F0A0	CCompoundObj::GetBounds
 sro_client	0xc25590	sub_C25590	CCompoundObj::SetPackedOpacity
 sro_client	0xc1f0b0	sub_C1F0B0	CCompoundObj::GetTransform
@@ -19688,3 +19671,184 @@ sro_client	0x9af940	sub_9AF940	CPMLLayer::PopSpacingStyle
 sro_client	0x48e800	sub_48E800	CNIRMManager::~CNIRMManager scalar deleting destructor (vslot 0)
 sro_client	0x48e850	sub_48E850	CNIRMManager::~CNIRMManager
 sro_client	0x48e8b0	sub_48E8B0	CNIRMManager::ClearOwnedResources
+sro_client	0x4759d0	sub_4759D0	CNGFontTexture::CNGFontTexture
+sro_client	0x475ad0	sub_475AD0	CNGFontTexture::CNGFontTexture(provider)
+sro_client	0x475b30	sub_475B30	CNGFontTexture::~CNGFontTexture
+sro_client	0x475a70	sub_475A70	CNGFontTexture::ScalarDeletingDestructor
+sro_client	0x475bb0	sub_475BB0	CNGFontTexture::InitializeFromProvider
+sro_client	0x475e40	sub_475E40	CNGFontTexture::SetWrapWidth
+sro_client	0x476090	sub_476090	CNGFontTexture::MeasureGlyphLines
+sro_client	0x4775b0	sub_4775B0	CNGFontTexture::HasFlagMask
+sro_client	0xbbd9e0	sub_BBD9E0	CAnimationCallback::OnAnimationEvent
+sro_client	0xbbd9f0	sub_BBD9F0	CAnimationCallback::OnAnimationState
+sro_client	0xc455b0	sub_C455B0	CRTMod::CRTMod
+sro_client	0xc456c0	sub_C456C0	CRTMod::~CRTMod
+sro_client	0xc45850	sub_C45850	CRTMod::~CRTMod scalar deleting destructor (vslot 0)
+sro_client	0xc43750	sub_C43750	CRTMod::Initialize (vslot 1)
+sro_client	0xc43780	sub_C43780	CRTMod::MeetsContextThreshold
+sro_client	0xc455f0	nullsub_3938	CRTMod::Reserved02 (vslot 2)
+sro_client	0xc45600	nullsub_3939	CRTMod::Reserved03 (vslot 3)
+sro_client	0xc45610	nullsub_3940	CRTMod::Reserved04 (vslot 4)
+sro_client	0xc45620	nullsub_3941	CRTMod::Reserved05 (vslot 5)
+sro_client	0xc45630	nullsub_3942	CRTMod::Reserved06 (vslot 6)
+sro_client	0xc45640	nullsub_3943	CRTMod::Reserved07 (vslot 7)
+sro_client	0xc45650	nullsub_3944	CRTMod::Reserved08 (vslot 8)
+sro_client	0xc45660	nullsub_3945	CRTMod::Reserved09 (vslot 9)
+sro_client	0xc45670	nullsub_3946	CRTMod::Reserved10 (vslot 10)
+sro_client	0xc45680	nullsub_3947	CRTMod::Reserved11 (vslot 11)
+sro_client	0xc45690	nullsub_3948	CRTMod::Reserved12 (vslot 12)
+sro_client	0xc456a0	nullsub_3949	CRTMod::Reserved13 (vslot 13)
+sro_client	0xc456b0	nullsub_3950	CRTMod::Reserved14 (vslot 14)
+sro_client	0xc8fc60	nullsub_2376	IEECommand::DiscardArgument0 (vslot 0)
+sro_client	0xc8fc70	nullsub_4072	IEECommand::DiscardArgument1 (vslot 1)
+sro_client	0xc8fc80	sub_C8FC80	IEECommand::ReturnZeroPrimary (vslot 2)
+sro_client	0xc8fc90	sub_C8FC90	IEECommand::ReturnZeroSecondary (vslot 3)
+sro_client	0xc8fca0	nullsub_4073	IEECommand::DiscardArgument4 (vslot 4)
+sro_client	0xcc4c50	sub_CC4C50	CEEObject::GetRuntimeClass (vslot 0)
+sro_client	0xc85b20	sub_C85B20	CEERefObject::CEERefObject
+sro_client	0xc85b40	sub_C85B40	CEERefObject::~CEERefObject
+sro_client	0xc85b90	sub_C85B90	CEERefObject::~CEERefObject scalar deleting destructor (vslot 0)
+sro_client	0xc85b60	sub_C85B60	CEERefObject::RequestRetirement (vslot 1)
+sro_client	0xc85b80	nullsub_4049	CEERefObject::OnRetirementReady (vslot 2)
+sro_client	0xc02b30	sub_C02B30	IModData::~IModData
+sro_client	0xc02b40	nullsub_3774	IModData::OnSlot1 (vslot 1)
+sro_client	0xc5ace0	sub_C5ACE0	IModData::CopyPayload (vslot 2)
+sro_client	0xc5c130	sub_C5C130	IModData::Serialize (vslot 3)
+sro_client	0xc5c2a0	sub_C5C2A0	IModData::DeserializePayload (vslot 4)
+sro_client	0xbc4ee0	sub_BC4EE0	IPrim::~IPrim
+sro_client	0xbc4ef0	sub_BC4EF0	IPrim::~IPrim scalar deleting destructor (vslot 0)
+sro_client	0xca19e0	sub_CA19E0	CEEProgramBase::CEEProgramBase
+sro_client	0xca1a00	sub_CA1A00	CEEProgramBase::~CEEProgramBase (vslot 0)
+sro_client	0xca1a10	nullsub_4105	CEEProgramBase::OnReserved (vslot 1)
+sro_client	0x65a5f0	sub_65A5F0	CLinkedScroll::~CLinkedScroll
+sro_client	0x65a600	sub_65A600	CLinkedScroll::SetScrollBar (vslot 0)
+sro_client	0xbd47c0	sub_BD47C0	ObjGeneralInfo::ObjGeneralInfo
+sro_client	0xbd48e0	sub_BD48E0	ObjGeneralInfo::~ObjGeneralInfo
+sro_client	0xbd47f0	sub_BD47F0	ObjGeneralInfo::Write (vslot 0)
+sro_client	0xbd8b80	sub_BD8B80	ObjGeneralInfo::Read (vslot 1)
+sro_client	0x4e7f80	sub_4E7F80	CharacterVisualChange::Condition::Condition
+sro_client	0x4e7fb0	sub_4E7FB0	CharacterVisualChange::Condition::~Condition scalar deleting destructor (vslot 0)
+sro_client	0x4e8510	sub_4E8510	CharacterVisualChange::Condition::MatchesTag (vslot 1)
+sro_client	0x4e84e0	sub_4E84E0	CharacterVisualChange::Condition::MatchesCondition (vslot 2)
+sro_client	0x4e8540	sub_4E8540	CharacterVisualChange::Condition::LoadArguments (vslot 3)
+sro_client	0x4e8550	sub_4E8550	CharacterVisualChange::Condition::EvaluatePrimary (vslot 4)
+sro_client	0x4e8560	sub_4E8560	CharacterVisualChange::Condition::EvaluateSecondary (vslot 5)
+sro_client	0xbc4960	sub_BC4960	CSubPrim::CSubPrim
+sro_client	0xbc4980	sub_BC4980	CSubPrim::~CSubPrim
+sro_client	0xbc4f10	sub_BC4F10	CSubPrim::scalar deleting destructor
+sro_client	0xbc4950	sub_BC4950	CSubPrim::OnNoOp
+sro_client	0xb6d785	sub_B6D785	DNameNode::DNameNode
+sro_client	0xbc7f80	sub_BC7F80	IResObject::IResObject
+sro_client	0xbca590	sub_BCA590	IResObject::~IResObject
+sro_client	0xbca5a0	sub_BCA5A0	IResObject::scalar deleting destructor
+sro_client	0x9ed940	sub_9ED940	CBufRender::CBufRender
+sro_client	0x9edad0	sub_9EDAD0	CBufRender::~CBufRender
+sro_client	0x9edb60	sub_9EDB60	CBufRender::BeginRendering
+sro_client	0x9edc90	sub_9EDC90	CBufRender::EndRendering
+sro_client	0x9edd40	sub_9EDD40	CBufRender::scalar deleting destructor
+sro_client	0x4e8440	sub_4E8440	CharacterVisualChange::CObject::CObject
+sro_client	0x4e9a10	sub_4E9A10	CharacterVisualChange::CObject::~CObject
+sro_client	0x4e9a20	sub_4E9A20	CharacterVisualChange::CObject::scalar deleting destructor
+sro_client	0x4e87b0	sub_4E87B0	CharacterVisualChange::CObject::RejectRequest
+sro_client	0x4e8790	sub_4E8790	CharacterVisualChange::CObject::AcceptRequest
+sro_client	0x4e87a0	sub_4E87A0	CharacterVisualChange::CObject::RejectSecondaryRequest
+sro_client	0x504710	sub_504710	sFadeBase::ResetTimings
+sro_client	0x504720	nullsub_1187	sFadeBase::OnFinished
+sro_client	0x504730	sub_504730	sFadeBase::Update
+sro_client	0x507200	sub_507200	sFadeBase::sFadeBase
+sro_client	0x504700	sub_504700	sFadeBase::~sFadeBase
+sro_client	0x504740	sub_504740	sFadeBase::GetFadeInAlpha
+sro_client	0x5047b0	sub_5047B0	sFadeBase::GetFadeOutAlpha
+sro_client	0x504820	sub_504820	sFadeBase::GetPhase
+sro_client	0xca8280	sub_CA8280	CEEGlobalData::CEEGlobalData
+sro_client	0xca7a60	sub_CA7A60	CEEGlobalData::~CEEGlobalData
+sro_client	0xca82d0	sub_CA82D0	CEEGlobalData::~CEEGlobalData scalar deleting destructor
+sro_client	0xc815b0	sub_C815B0	CEffectParticle::CEffectParticle
+sro_client	0xc81530	sub_C81530	CEffectParticle::~CEffectParticle
+sro_client	0xc81650	sub_C81650	CEffectParticle::~CEffectParticle scalar deleting destructor
+sro_client	0xc336f0	sub_C336F0	CRTMesh::CRTMesh
+sro_client	0xc33720	sub_C33720	CRTMesh::~CRTMesh
+sro_client	0xc34da0	sub_C34DA0	CRTMesh::Initialize
+sro_client	0xbbddb0	sub_BBDDB0	IIBStaticW::IIBStaticW
+sro_client	0xbbddc0	sub_BBDDC0	IIBStaticW::~IIBStaticW
+sro_client	0xc40fd0	sub_C40FD0	IObjRenderer::IObjRenderer
+sro_client	0xc41370	sub_C41370	IObjRenderer::~IObjRenderer
+sro_client	0xc41380	sub_C41380	IObjRenderer::~IObjRenderer scalar deleting destructor (vslot 0)
+sro_client	0xc02090	sub_C02090	IVertexBuffer::IVertexBuffer
+sro_client	0xc02640	sub_C02640	IVertexBuffer::~IVertexBuffer
+sro_client	0xc027d0	sub_C027D0	IVertexBuffer::~IVertexBuffer scalar deleting destructor (vslot 0)
+sro_client	0xc020b0	nullsub_3773	IVertexBuffer::ReservedSlot1 (vslot 1)
+sro_client	0xc020c0	sub_C020C0	IVertexBuffer::InitializeDescriptor (vslot 2)
+sro_client	0xba3bf0	sub_BA3BF0	CMsgHandler::CMsgHandler
+sro_client	0x97f9f0	sub_97F9F0	CMallItemData::CMallItemData
+sro_client	0x97fa10	sub_97FA10	CMallItemData::~CMallItemData
+sro_client	0x97fa40	sub_97FA40	CMallItemData::SetMallValues
+sro_client	0x97fa20	sub_97FA20	CMallItemData::SetShopItemData
+sro_client	0x97fa80	sub_97FA80	CMallItemData::GetShopItem
+sro_client	0x97faa0	sub_97FAA0	CMallItemData::GetReferencedShopValue
+sro_client	0x97fab0	sub_97FAB0	CMallItemData::~CMallItemData scalar deleting destructor (vslot 0)
+sro_client	0xbb2710	sub_BB2710	CD3DEnumeration::CD3DEnumeration
+sro_client	0xbb2c40	sub_BB2C40	CD3DEnumeration::~CD3DEnumeration
+sro_client	0xbb2d60	sub_BB2D60	CD3DEnumeration::~CD3DEnumeration scalar deleting destructor (vslot 0)
+sro_client	0x479510	sub_479510	CNLinkedScroll::CNLinkedScroll
+sro_client	0x479520	sub_479520	CNLinkedScroll::~CNLinkedScroll
+sro_client	0x479530	sub_479530	CNLinkedScroll::SetLinkedScroll
+sro_client	0x4ee100	sub_4EE100	ED_Action::ED_Action
+sro_client	0xcc4050	sub_CC4050	IEESaveArchive::IEESaveArchive
+sro_client	0xca93a0	sub_CA93A0	IEasyFxEffect::IEasyFxEffect
+sro_client	0xbbdd90	sub_BBDD90	IIBDynamicW::IIBDynamicW
+sro_client	0xbbdda0	sub_BBDDA0	IIBDynamicW::~IIBDynamicW
+sro_client	0x8b7550	sub_8B7550	__SQuestContents::__SQuestContents
+sro_client	0x8b75d0	sub_8B75D0	__SQuestContents::~__SQuestContents
+sro_client	0x8b7760	sub_8B7760	__SQuestContents::~__SQuestContents scalar deleting destructor (vslot 0)
+sro_client	0x8b6e90	sub_8B6E90	__SQuestContents::Clear
+sro_client	0x4de880	sub_4DE880	CCameraSlid::CCameraSlid
+sro_client	0x4de7c0	sub_4DE7C0	CCameraSlid::~CCameraSlid
+sro_client	0x4de8c0	sub_4DE8C0	CCameraSlid::~CCameraSlid scalar deleting destructor (vslot 0)
+sro_client	0xb8c8e0	sub_B8C8E0	CDDJFile::CDDJFile
+sro_client	0xb8c990	sub_B8C990	CDDJFile::CDDJFile(configFirst,configSecond)
+sro_client	0xb8c970	sub_B8C970	CDDJFile::~CDDJFile scalar deleting destructor (vslot 0)
+sro_client	0xb8d600	sub_B8D600	CDDJFile::InitializeResourceState
+sro_client	0xb8ead0	sub_B8EAD0	CDDJFile::~CDDJFile
+sro_client	0xcafd30	sub_CAFD30	CEFGlobal::CEFGlobal
+sro_client	0xcafd40	sub_CAFD40	CEFGlobal::~CEFGlobal
+sro_client	0xcaf680	sub_CAF680	CEFMesh::CEFMesh
+sro_client	0xcaf6a0	sub_CAF6A0	CEFMesh::~CEFMesh
+sro_client	0xcaf790	sub_CAF790	CEFMesh::~CEFMesh scalar deleting destructor (vslot 0)
+sro_client	0x7444b0	sub_7444B0	CGhachaItemSetData::CGhachaItemSetData
+sro_client	0x743930	sub_743930	CGhachaItemSetData::~CGhachaItemSetData
+sro_client	0x744090	sub_744090	CGhachaItemSetData::~CGhachaItemSetData scalar deleting destructor (vslot 0)
+sro_client	0x9b3a30	sub_9B3A30	CPMLParser::CPMLParser
+sro_client	0x9b2d60	sub_9B2D60	CPMLParser::~CPMLParser
+sro_client	0x9b38f0	sub_9B38F0	CPMLParser::~CPMLParser scalar deleting destructor (vslot 0)
+sro_client	0xb90c60	sub_B90C60	CGWndBase::TranslateSubtree
+sro_client	0xb90cf0	sub_B90CF0	CGWndBase::SetPosition
+sro_client	0xb90e30	sub_B90E30	CGWndBase::ApplyAnchoring
+sro_client	0xb91440	sub_B91440	CGWndBase::DispatchInputTree
+sro_client	0xb91a40	sub_B91A40	CGWndBase::SetExtent
+sro_client	0xb91b20	sub_B91B20	CGWndBase::SetAnchoring
+sro_client	0xb9d7a0	sub_B9D7A0	CGWnd::~CGWnd
+sro_client	0xb9e2a0	sub_B9E2A0	CGWnd::`scalar deleting destructor' (vslot 2)
+sro_client	0xba0300	sub_BA0300	CGWnd::OnPhaseMiddle (vslot 14)
+sro_client	0xb91b00	sub_B91B00	CGWnd::SetExtentAlias (vslot 21)
+sro_client	0xb91a40	sub_B91A40	CGWnd::SetExtent (vslot 22)
+sro_client	0x655c80	sub_655C80	CTextBoard::`scalar deleting destructor' (vslot 0)
+sro_client	0x655900	sub_655900	CTextBoard::~CTextBoard
+sro_client	0x655470	sub_655470	CTextBoard::UpdateFade (vslot 1)
+sro_client	0x655d50	sub_655D50	CTextBoard::Render (vslot 2)
+sro_client	0x4f4ce0	sub_4F4CE0	CTextBoard::SetLayoutValue1 (vslot 5)
+sro_client	0x4f4d00	sub_4F4D00	CTextBoard::SetLayoutValue2 (vslot 6)
+sro_client	0x655590	sub_655590	CTextBoard::SetPrimaryTexturePath (vslot 12)
+sro_client	0x655680	sub_655680	CTextBoard::SetPrimaryTextureName (vslot 13)
+sro_client	0x655820	sub_655820	CTextBoard::ReplacePrimaryTextureName (vslot 14)
+sro_client	0x655510	sub_655510	CTextBoard::SetPrimaryTexturePointer (vslot 15)
+sro_client	0x655570	sub_655570	CTextBoard::ForgetPrimaryTexture (vslot 16)
+sro_client	0x6552f0	sub_6552F0	CTextBoard::SetFadeElapsed
+sro_client	0x6553a0	sub_6553A0	CTextBoard::AdvanceFadeElapsed
+sro_client	0x655770	sub_655770	CTextBoard::SetAuxiliaryTextureName
+sro_client	0x655b00	sub_655B00	CTextBoard::SetText
+sro_client	0x655ca0	sub_655CA0	CTextBoard::ApplyTextureFactor
+sro_client	0x655b50	sub_655B50	CTextBoard::CTextBoard
+sro_client	0x9b1150	sub_9B1150	CPMLLayer::CPMLLayer
+sro_client	0x9b0a50	sub_9B0A50	CPMLLayer::~CPMLLayer
+sro_client	0x9b1260	sub_9B1260	CPMLLayer::`scalar deleting destructor' (vslot 0)

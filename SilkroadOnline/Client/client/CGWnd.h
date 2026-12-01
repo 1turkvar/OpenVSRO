@@ -16,8 +16,8 @@ public:
     virtual void* GetClassMetadataAddress();
     // slot 1 (0x571910): return the CGWnd class-metadata value dword (0x0110F958).
     virtual int GetClassMetadataValue();
-    // slot 2 (0x5B... scalar deleting dtor 0xB9E2A0): DEFERRED - its teardown calls the unported
-    // sub_B9D7A0 and frees through MemCacheFree; declared to hold the slot, body in a later wave.
+    // slot 2: real destructor body 0xB9D7A0 (clears the active-window trackers, chains ~CGWndBase).
+    // The scalar deleting thunk 0xB9E2A0 is compiler-emitted and frees through MemCacheFree.
     virtual ~CGWnd();
 
     // --- overrides of CGWndBase slots 12-17 with CGWnd's own bodies ---
@@ -26,8 +26,8 @@ public:
     // slot 13 (0xB9D850): when the +0x61 draw-dispatch gate is set, run phases by calling slots 13,
     // 14, 15 virtually; with the constructor default +0x61==1 this recurses through itself at once.
     virtual int DispatchEnabledPhases();
-    // slot 14 (0xBA0300): DEFERRED - iterates the child list and crosses unported list/iterator
-    // helpers; declared to hold the slot, body in a later wave.
+    // slot 14 (0xBA0300): middle phase - base-dispatch each eligible owned child under the list lock,
+    // then CGWnd-dispatch each child registered in the optional external list.
     virtual int OnPhaseMiddle();
     // slot 15 (0xB9D880): empty hook.
     virtual int OnPhaseLast();
@@ -39,8 +39,8 @@ public:
     // --- overrides of CGWndBase extent slots 21/22 ---
     // slot 21 (0xB91B00): forward to SetExtent (slot 22) with the same two arguments.
     virtual int SetExtentAlias(int cx, int cy);
-    // slot 22 (0xB91A40): DEFERRED - recomputes extent through unported layout helpers; declared to
-    // hold the slot, body in a later wave.
+    // slot 22 (0xB91A40): set the extent, re-anchor eligible children, post the geometry message, then
+    // invoke the derived extent hook (vtable +0x94).
     virtual int SetExtent(int cx, int cy);
 
     // --- new CGWnd virtual slots 24-37 ---

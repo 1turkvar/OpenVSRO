@@ -2667,7 +2667,7 @@ int CSiegeFortressMgr::Sub6301A0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
 }
 
 // sub_630760 (the job of the kind 31, 0xB05E; __stdcall manager, player, packet): the player
-// enters the open dungeon of the fortress. Not alive (slot 62 not 1) 0x2818; no fortress 3; no
+// enters the open dungeon of the fortress. Not alive (slot 62 not 1) 0x2848; no fortress 3; no
 // guild of the player 0x2806; neither the owner guild nor its alliance 0x283D; no dungeon row,
 // world or world reference 0x2842; the dungeon not open (m_Dungeon.m_by40) 0x2847; the world
 // reference's WORD +0x24 equal to the enter count m_by41 0x2849. Slot 20 of the world (the layer
@@ -2675,8 +2675,8 @@ int CSiegeFortressMgr::Sub6301A0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
 // player (slot 153, then slot 222 to the dungeon's region / position, mode 2) and counts the
 // entry (eax: the move's); 3 checks EntryGold (0x280F) and the guild's GatheredSP against
 // EntryGP (0x280E, the guild record read unchecked), then PostQuery8 (its non-zero result
-// returned, 0 falls to 0x2818); any other kind returns kind - 3 without an answer. Another slot 20
-// result 0x2818. The error: {31, 2, WORD error}; without the answer the packet is marked read and
+// returned, 0 falls to 0x2848); any other kind returns kind - 3 without an answer. Another slot 20
+// result 0x2848. The error: {31, 2, WORD error}; without the answer the packet is marked read and
 // the code asserts. Asserted without the player.
 int CSiegeFortressMgr::Sub630760(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
 {
@@ -2687,7 +2687,7 @@ int CSiegeFortressMgr::Sub630760(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
     DWORD dwError;
     if (pPC->GetLifeState() != 1)
     {
-        dwError = 0x2818;
+        dwError = 0x2848;  // 0x6309A4
         goto SendError;
     }
     {
@@ -2777,7 +2777,7 @@ int CSiegeFortressMgr::Sub630760(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
             if (nResult)
                 return nResult;
         }
-        dwError = 0x2818;
+        dwError = 0x2848;  // 0x6309A4
     }
 SendError:
     CMsg* pAck = pPC->AllocMsgForPeer(0xB05E);
