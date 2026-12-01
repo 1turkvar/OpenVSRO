@@ -2442,13 +2442,11 @@ int SkillAction_CalcMoveDest(const DWORD* pTel, CSkillAction* pAction, CGObjChar
         dest.z -= vOffset.z;
     }
 
-    // The move is checked from the region of the character's place on (its +8; the original
-    // passes the address of the region field of both places).
+    // The whole places, cell and mesh included (0x58666B / 0x586670: [esp+0x48] and [esp+0x64]
+    // after the pushes are the starts of the destination and of the copied place).
     pChar->m_SkillBlock.m_dw1D4 = 1;
     int nPCorCOS = (pObj->IsPC() || pObj->IsCOS()) ? 1 : 0;
-    DWORD dwResult = g_pRegionManager->ResolveMove(nPCorCOS, 1,
-                                                   (GOBJ_PLACE*)&place.wRegionID,
-                                                   (GOBJ_PLACE*)&dest.wRegionID, 0, pObj);
+    DWORD dwResult = g_pRegionManager->ResolveMove(nPCorCOS, 1, &place, &dest, 0, pObj);
     if (dwResult & 0x10000000)
     {
         pChar->m_SkillBlock.m_dw1D4 = 0;
