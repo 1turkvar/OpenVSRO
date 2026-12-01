@@ -19,7 +19,10 @@
 // The 63 pure slots carry no recovered signature (RTTI exposes none); the CCompoundObj/CCompBldg/
 // CCompSimple override waves supply them. They are declared pure here so the compiler emits __purecall
 // in each slot, matching the binary exactly. Argument lists are unknown and modelled as `()`; argument
-// count does not move a slot in the MSVC vftable, so this preserves slot layout. The standalone
+// count does not move a slot in the MSVC vftable, so this preserves slot layout. (Thirteen of these
+// slots - 4,5,6,8,16,20,21,25,28,53,57,58,66 - now carry the real signature recovered from the
+// CCompoundObj override wave; they stay pure `=0` here, so ICompoundObj's own vftable is unchanged.)
+// The standalone
 // constructor 0xC25390 is dead (no recorded callers, not a vtable entry) and is NOT ported; the
 // compiler-generated default constructor installs the same vptr.
 class ICompoundObj
@@ -37,11 +40,11 @@ public:
     virtual void PureVFunc01() = 0;
     virtual void PureVFunc02() = 0;
     virtual void PureVFunc03() = 0;
-    virtual void PureVFunc04() = 0;
-    virtual void PureVFunc05() = 0;
-    virtual void PureVFunc06() = 0;
+    virtual void* GetBounds() = 0;
+    virtual int SetPackedOpacity(unsigned char opacity) = 0;
+    virtual void* GetTransform() = 0;
     virtual void PureVFunc07() = 0;
-    virtual void PureVFunc08() = 0;
+    virtual float GetAnimationSpeed() = 0;
     virtual void PureVFunc09() = 0;
     virtual void PureVFunc10() = 0;
     virtual void PureVFunc11() = 0;
@@ -49,19 +52,19 @@ public:
     virtual void PureVFunc13() = 0;
     virtual void PureVFunc14() = 0;
     virtual void PureVFunc15() = 0;
-    virtual void PureVFunc16() = 0;
+    virtual void SetPrimaryFlag(int enable) = 0;
     virtual void PureVFunc17() = 0;
     virtual void PureVFunc18() = 0;
     virtual void PureVFunc19() = 0;
-    virtual void PureVFunc20() = 0;
-    virtual void PureVFunc21() = 0;
+    virtual float* GetPosition(float* out) = 0;
+    virtual void SetColorComponents(float red, float green, float blue) = 0;
     virtual void PureVFunc22() = 0;
     virtual void PureVFunc23() = 0;
     virtual void PureVFunc24() = 0;
-    virtual void PureVFunc25() = 0;
+    virtual int SetAuxiliaryValue(int value) = 0;
     virtual void PureVFunc26() = 0;
     virtual void PureVFunc27() = 0;
-    virtual void PureVFunc28() = 0;
+    virtual int GetAttachedOperationIndex(void* entry) = 0;
     virtual void PureVFunc29() = 0;
     virtual void PureVFunc30() = 0;
     virtual void PureVFunc31() = 0;
@@ -86,12 +89,12 @@ public:
     virtual void PureVFunc50() = 0;
     virtual void PureVFunc51() = 0;
     virtual void PureVFunc52() = 0;
-    virtual void PureVFunc53() = 0;
+    virtual float GetYaw() = 0;
     virtual void PureVFunc54() = 0;
     virtual void PureVFunc55() = 0;
     virtual void PureVFunc56() = 0;
-    virtual void PureVFunc57() = 0;
-    virtual void PureVFunc58() = 0;
+    virtual char GetBehaviorByte() = 0;
+    virtual char SetBehaviorByte(char value) = 0;
 
     // slot 59 (+0xEC). 0xC1FBB0: bytes 33 C0 C2 04 00 = xor eax,eax; ret 4. Returns 0 and ignores its
     // one opaque 32-bit argument; ECX/object unused. Spelled __thiscall(int) with one stack word.
@@ -106,7 +109,7 @@ public:
     virtual void PureVFunc63() = 0;
     virtual void PureVFunc64() = 0;
     virtual void PureVFunc65() = 0;
-    virtual void PureVFunc66() = 0;
+    virtual int GetAfterimageFlag() = 0;
 };
 
 // Only the +0 vptr is proven (G36); exact sizeof is unresolved. 4 (vptr-only) is the working
