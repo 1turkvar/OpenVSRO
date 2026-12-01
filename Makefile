@@ -1529,31 +1529,31 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SimpleTimer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_DungeonMapInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_InstanceInfo.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\StallNetworkData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\GhachaNpcData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\StallNetworkData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\GhachaNpcData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IRMManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ResIDManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\LinearAlgebraAX.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MathMaticsAX.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\Util\StringCheck.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\ShopGroupData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\ShopTabData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\MasteryData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\SkillGroupData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\ShopGroupData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\ShopTabData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\MasteryData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\SkillGroupData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_LocalInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_MapInfo.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\TeleportData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\TeleportData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TeleportLink.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\ActionWndData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\DropGoldData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\GameGuideData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\LevelData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\LevelGoldData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\MagicOptionData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\MessageTipData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\NPCChatData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\NPCPosData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\MallItemMenuListData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\ActionWndData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\DropGoldData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\GameGuideData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\LevelData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\LevelGoldData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\MagicOptionData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\MessageTipData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\NPCChatData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\NPCPosData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\MallItemMenuListData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\RefDataString.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ItemReuseDelayManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ICScriptObjManager.obj \
@@ -1569,9 +1569,9 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LogViewerMgr.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\Tga.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LogViewer.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\GameWorldData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\GameWorldConfigData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\EventData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\GameWorldData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\GameWorldConfigData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\EventData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GlobalEffectManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\JArchiveMem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MsgStreamBuffer.obj \
@@ -1642,6 +1642,7 @@ $(CL_OBJ)\JMX_Library\BSLib \
 $(CL_OBJ)\JMX_Library\NavMesh_new \
 $(CL_OBJ)\JMX_Library\GFXFileManager \
 $(CL_OBJ)\SilkroadOnline\Client\client \
+$(CL_OBJ)\SilkroadOnline\Client\client\Data \
 $(CL_OBJ)\JMX_Library\BSLib\Util \
 $(CL_OBJ)\JMX_Library\gfx\gfxmainframe \
 $(CL_OBJ)\JMX_Library\EngineCommon:
@@ -1667,6 +1668,11 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\GFXFileManager\ /Fd$
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\SilkroadOnline\Client\client\ /Fd$(CL_OBJ)\SilkroadOnline\Client\client\ $<
 <<
 
+{SilkroadOnline\Client\client\Data}.cpp{$(CL_OBJ)\SilkroadOnline\Client\client\Data}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\SilkroadOnline\Client\client\Data\ /Fd$(CL_OBJ)\SilkroadOnline\Client\client\Data\ $<
+<<
+
 {JMX_Library\BSLib\Util}.cpp{$(CL_OBJ)\JMX_Library\BSLib\Util}.obj::
 	cl @<<
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\Util\ /Fd$(CL_OBJ)\JMX_Library\BSLib\Util\ $<
@@ -1684,7 +1690,7 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\EngineCommon\ /Fd$(C
 
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 
