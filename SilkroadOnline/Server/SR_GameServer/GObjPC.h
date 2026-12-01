@@ -2251,9 +2251,8 @@ BOOL TypeID_Is4_1_1_1(const WORD* pwTypeID);
 // year - 2000 (6 bits; wYear - 16), month (4), day (5), hour (5), minute (6), second (6).
 DWORD* SystemTime_Pack(const SYSTEMTIME* pTime, DWORD* pdwOut);
 
-// sub_4F88D0 (object in eax; CGObjPC::vf309): the first element of the std::vector of 4-byte
-// elements at +0x3C of the object (see Vector3C_Size, GObjPC.h), 0 when it is empty.
-DWORD Vector3C_Front(const void* pObj);
+// Original sub_4F88D0 reads the teleport link vector at +0x38 (begin pointer +0x3C).
+// CGObjPC::UseTeleport now uses the typed RefTeleportRow::GetLink(0).
 
 // sub_4F89F0 (map in eax, key pushed; CGObjPC::vf309, CGameWorld_Siege::vf43, sub_4F2B50,
 // sub_6A7460, sub_6B5200, sub_6E3570, sub_6E4960): the value of the key, NULL without one.
