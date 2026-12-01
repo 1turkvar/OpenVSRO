@@ -39,4 +39,26 @@ The shared automatic ground-teleport path is corrected for zones with valid refe
 
 ## Validation
 
-The previous implementation was validated against the original instructions and loaded reference records, and the user confirmed the previous deployment's ground teleport retest succeeded. Validation of this new hotfix build and deployment will be recorded after completion. Recommended gameplay checks are valid Donwhang Cave entrance/exit and linked Chin's Tomb gates, plus rejected eligibility cases to confirm restrictions remain effective.
+The previous implementation was validated against the original instructions and loaded reference records, and the user confirmed the previous deployment's ground teleport retest succeeded. The original executable's two relevant functions were checked again in Ghidra for this hotfix, with the same offsets confirmed.
+
+A clean Windows x86 MSVC 2005 SP1 build of source commit `6826cff76d15aaf0560c2263fff0a7725a1f606b` succeeded. The resulting `SR_GameServer.exe` has SHA-256 `C0417FC3E61CDEE9E15D62E72F57E9E49454245CEDA5533E466DBF001970D8DA`. Its PE format, manifest resource, and static DLL imports were checked. The other seven server EXE hashes were unchanged.
+
+Ghidra verification of the finalized hotfix image located `CGObjPC::UseTeleport()` at `0x004B4CE0` and the typed `RefTeleportRow::GetLink()` at `0x004938E0`:
+
+| Rebuilt instruction | Verified behavior |
+| --- | --- |
+| `0x004B4DC0` | Reads event-type string capacity at zone record `+0x38`. |
+| `0x004B4DC6` / `0x004B4DCB` | Selects its text pointer or inline buffer at zone record `+0x24`. |
+| `0x004B4EB3` / `0x004B4EBE` | The inlined typed link accessor reads vector begin/end at teleport record `+0x3C` / `+0x40`. |
+| `0x004B4EDF` | Obtains the first link from the real begin pointer. |
+| `0x004B4EEC` | Calls the existing `CheckTeleportLink()` at `0x004D4E20` before the destination transition. |
+
+The obsolete `Vector3C_Front` symbol is absent from the rebuilt PDB. Local evidence files are `ground-hotfix-original-6826cff7-console.log`, `ground-hotfix-fixed-6826cff7-console.log`, and `ground-hotfix-6826cff7-functions.json` under `D:\VSRO\.vsro-billing-ghidra`.
+
+## Deployment and gameplay retest
+
+The verified GameServer was deployed to Main (`192.168.50.102`), Node-1 (`192.168.50.104`), and Node-2 (`192.168.50.105`). Before replacement, each previous EXE was backed up and hash-verified at `D:\CustomizedServerFiles\backups\ground-hotfix-6826cff7\previous\SR_GameServer.exe`, with SHA-256 `D000FBD71A201334777D674E09CDD52BD82E4137B38766BAB8E57412283A9462`. Each GameServer was closed gracefully and replaced while stopped.
+
+All three active images match the new build hash. Each has a fresh successful initialization log entry, its expected listener (`16006`, `16007`, or `16008`), and established connections to FarmManager (`15882`) and ShardManager (`16004`). Configuration checksums remained unchanged. After service activation, SMC reported all server bodies `100` through `111` in state `5`, with no inactive cords. The current local EXE is `D:\VSRO_NEW\Build\SR_GameServer.exe`; build and deployment artifacts are under `D:\VSRO_NEW\Build-Work\release-6826cff7-20261201-193011`.
+
+Startup and deployment verification passed. A new gameplay retest of this fork's hotfix remains pending: check valid Donwhang Cave entrance/exit and linked Chin's Tomb gates, plus rejected eligibility cases to confirm restrictions remain effective. The earlier user-confirmed success concerns the previous GameServer build, not an unperformed test of this new image.
