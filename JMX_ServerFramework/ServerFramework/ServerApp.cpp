@@ -52,9 +52,20 @@ bool Net_IsPrivateIPv4(DWORD dwIP)
     return false;
 }
 
+#ifdef SERVER_PUBLIC_IP
+// Not in the originals: nmake PUBLIC_IP=a.b.c.d (see the Makefile). Like the "IP patch" of the
+// original exes, only the format argument changes: the string is fixed, dwIP stays the detected
+// address. The address is a preprocessing number (digits and dots), so it is passed unquoted.
+#define SERVER_PUBLIC_IP_STR2(x) #x
+#define SERVER_PUBLIC_IP_STR(x) SERVER_PUBLIC_IP_STR2(x)
+#define SERVER_IPV4_FORMAT SERVER_PUBLIC_IP_STR(SERVER_PUBLIC_IP)
+#else
+#define SERVER_IPV4_FORMAT "%d.%d.%d.%d"
+#endif
+
 static bool FormatIPv4(char* pszIP, DWORD dwIP)
 {
-    if (StringCchPrintfA(pszIP, 16, "%d.%d.%d.%d", dwIP & 0xFF, (dwIP >> 8) & 0xFF,
+    if (StringCchPrintfA(pszIP, 16, SERVER_IPV4_FORMAT, dwIP & 0xFF, (dwIP >> 8) & 0xFF,
                          (dwIP >> 16) & 0xFF, dwIP >> 24))
     {
         BSAssertFail();
