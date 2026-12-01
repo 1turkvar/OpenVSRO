@@ -3,6 +3,8 @@
 #include <windows.h>
 #include <stddef.h>   // offsetof
 
+#include "BSLib/PoolStl.h"   // LList / LMap : the client's pooled (allocator_nonthread) std::list / std::map
+
 // CPMLLayer (RTTI .?AVCPMLLayer@@, vftable 0xDE183C). A PML (markup) layout layer: root class, no base.
 // It has exactly ONE virtual - the scalar deleting destructor in slot 0 (0x9B1260) generated from the
 // virtual ~CPMLLayer (0x9B0A50). Every other method is a non-virtual, directly-called member. (The
@@ -12,47 +14,62 @@
 // ends at +0x70..+0x7B), NOT an allocation-proven size - the allocator body is absent. The field
 // offsets below ARE proven and are asserted; the total size is only locked to the reconstruction.
 //
-// Wave 1 defines the small, self-contained style/resource-stack members. The large, recursive
-// (Draw<->DrawTable<->child, ProcessOpening/Closing<->child) and EH-laden members (ctor, dtor,
-// ComputeTableLayout, ClearResources, the tag/table builders) are DECLARED here to fix the layout and
-// API but their bodies are deferred to later waves - they cross unported container/iterator/pool
-// helper classes and need compiler unwind funclets.
+// Container remodel (2026-12-02): the four intrusive lists and the two ordered trees are now REAL
+// pooled std:: members (LList / LMap over std::allocator_nonthread). Under this toolchain each control
+// block is 12 bytes (checked-iterator proxy + head + size), so they land at exactly the offsets the
+// original object uses and the library list/tree/iterator thunks are gone. The large, recursive
+// (Draw<->DrawTable<->child, ProcessOpening/Closing<->child) and EH-laden members are DECLARED here to
+// fix the layout and API but their bodies are deferred to later waves - they cross unported PML
+// record-type dependencies.
 class CPMLLayer
 {
 public:
-    // 12-byte container header shared by the layer's intrusive lists and ordered trees. The first word
-    // is auxiliary container/allocator storage (not a vptr); the constructor does not initialize every
-    // such word. Node/value shapes differ per container and are documented at each field below.
-    struct Container
+    // 16-byte font/style record: the value stored in each 24-byte font-style list node (payload at +8).
+    // The four words form one style record copied whole by a push; no RTTI-exact field names recovered.
+    struct SFontStyle
     {
-        DWORD  aux;        // +0x00 auxiliary container/debug/allocator word
-        DWORD* sentinel;   // +0x04 sentinel node pointer
-        DWORD  count;      // +0x08 element count
+        DWORD word0;   // +0x00
+        DWORD word1;   // +0x04
+        DWORD word2;   // +0x08
+        DWORD word3;   // +0x0C
     };
 
+    // 8-byte spacing/alignment record: the value of each 16-byte spacing list node (payload at +8). The
+    // low byte of alignWord carries the line alignment (G20 analysis).
+    struct SSpacingStyle
+    {
+        DWORD word0;     // +0x00 spacing metric
+        DWORD alignWord; // +0x04 low byte = alignment
+    };
+
+    // CPMLLayer::_PMLResList (.?AU_PMLResList@CPMLLayer@@): the owned line-resource record, pool-allocated
+    // (CMemPool at 0xEEF010). Only pointers to it are stored in the line list, so the incomplete type is
+    // enough here; its full layout arrives with the resource-record wave.
+    struct _PMLResList;
+
 public:
-    // 0x9B1150: construct an empty layer (installs the vftable, zeroes scalars, self-links the
-    // containers). EH-laden - body deferred to a later wave.
+    // 0x9B1150: construct an empty layer (installs the vftable, zeroes the scalars). The six std::
+    // container members self-construct empty (each creates its own sentinel/header).
     CPMLLayer();
-    // 0x9B0A50 (scalar deleting destructor 0x9B1260, vtable slot 0): tears down every owned container
-    // and the in-progress table. EH-laden - body deferred.
+    // 0x9B0A50 (scalar deleting destructor 0x9B1260, vtable slot 0): drop the owned child layers and the
+    // in-progress resources, then the std:: members free their own nodes.
     virtual ~CPMLLayer();
 
     // ---- Wave-1 members (defined) ------------------------------------------------------------------
 
-    // 0x9ADF00: current (back) line-resource node value, or 0 when the line list is empty.
+    // 0x9ADF00: current (back) line-resource record, or 0 when the line list is empty.
     int GetCurrentResourceLine();
-    // 0x9AE970: push a 16-byte font-style value onto the front of the font-style stack; return the node
-    // value slot. The four words form one style record copied by the list insert.
+    // 0x9AE970: push a 16-byte font-style value onto the front of the font-style stack; return a pointer
+    // to the stored record.
     void* PushFontStyle(int styleWord0, int styleWord1, int styleWord2, int styleWord3);
-    // 0x9AE9B0: current (front) font-style value pointer, or 0 when the font-style stack is empty.
+    // 0x9AE9B0: pointer to the current (front) font-style record, or 0 when the font-style stack is empty.
     int GetCurrentFontStyle();
-    // 0x9AE9D0: push an 8-byte spacing/alignment value onto the front of the spacing stack; return the
-    // node value slot.
+    // 0x9AE9D0: push an 8-byte spacing/alignment value onto the front of the spacing stack; return a
+    // pointer to the stored record.
     void* PushSpacingStyle(int spacingWord0, int spacingWord1);
-    // 0x9AEA10: current (front) spacing value pointer, or 0 when the spacing stack is empty.
+    // 0x9AEA10: pointer to the current (front) spacing record, or 0 when the spacing stack is empty.
     int GetCurrentSpacingStyle();
-    // 0x9AEA30: insert a (key,resource) alias into the resource-lookup tree.
+    // 0x9AEA30: insert a unique (key,resource) alias into the resource-lookup tree.
     int AddResourceLookup(unsigned int key, unsigned int resource);
     // 0x9AEA60: find the resource aliased under a key in the resource-lookup tree; 0 if absent.
     int FindResource(int key);
@@ -101,15 +118,25 @@ public:
     int       m_measuredWidth;     // +0x20 measured maximum width
     int       m_measuredHeight;    // +0x24 measured maximum height
     int       m_childContext;      // +0x28 context forwarded into child init
-    Container m_fontStyleStack;    // +0x2C list: 24-byte nodes, 16-byte value at +8 (front = current)
-    Container m_spacingStyleStack; // +0x38 list: 16-byte nodes, 8-byte value at +8
+
+    // +0x2C font-style stack: front = current style. Pooled std::list, 24-byte nodes (16-byte value).
+    LList<SFontStyle>::Type    m_fontStyles;
+    // +0x38 spacing/alignment stack: front = current. Pooled std::list, 16-byte nodes (8-byte value).
+    LList<SSpacingStyle>::Type m_spacingStyles;
+
     BYTE      m_buildingTable;     // +0x44 building-table flag
     BYTE      m_pad45[3];          // +0x45 padding/unresolved
     void*     m_pTableData;        // +0x48 owned in-progress __PML_TABLE_DATA*
-    Container m_resourceLookup;    // +0x4C ordered tree: 24-byte nodes, key +0xC, resource +0x10
-    Container m_lineResourceList;  // +0x58 owned list: 12-byte nodes, _PMLResList* value at +8
-    Container m_keyedChildLayers;  // +0x64 owned tree: value CPMLLayer*
-    Container m_separateChildList; // +0x70 owned list: 12-byte nodes, CPMLLayer* value at +8
+
+    // +0x4C resource lookup: unsigned-key ordered tree of resource aliases (non-owning). Pooled
+    // std::map, 24-byte nodes (key +0x0C, resource +0x10, colour +0x14, nil +0x15).
+    LMap<unsigned int, unsigned int>::Type m_resourceLookup;
+    // +0x58 owned line-resource list: current line is the back element. Pooled std::list, 12-byte nodes.
+    LList<_PMLResList*>::Type               m_lineResourceList;
+    // +0x64 owned keyed child-layer tree. Pooled std::map, 24-byte nodes, value CPMLLayer*.
+    LMap<unsigned int, CPMLLayer*>::Type    m_keyedChildLayers;
+    // +0x70 owned separate child-layer list. Pooled std::list, 12-byte nodes, value CPMLLayer*.
+    LList<CPMLLayer*>::Type                  m_separateChildList;
 };
 
 C_ASSERT(offsetof(CPMLLayer, m_pWindowContext)    == 0x04);
@@ -123,8 +150,8 @@ C_ASSERT(offsetof(CPMLLayer, m_finalHeight)       == 0x1C);
 C_ASSERT(offsetof(CPMLLayer, m_measuredWidth)     == 0x20);
 C_ASSERT(offsetof(CPMLLayer, m_measuredHeight)    == 0x24);
 C_ASSERT(offsetof(CPMLLayer, m_childContext)      == 0x28);
-C_ASSERT(offsetof(CPMLLayer, m_fontStyleStack)    == 0x2C);
-C_ASSERT(offsetof(CPMLLayer, m_spacingStyleStack) == 0x38);
+C_ASSERT(offsetof(CPMLLayer, m_fontStyles)        == 0x2C);
+C_ASSERT(offsetof(CPMLLayer, m_spacingStyles)     == 0x38);
 C_ASSERT(offsetof(CPMLLayer, m_buildingTable)     == 0x44);
 C_ASSERT(offsetof(CPMLLayer, m_pTableData)        == 0x48);
 C_ASSERT(offsetof(CPMLLayer, m_resourceLookup)    == 0x4C);
