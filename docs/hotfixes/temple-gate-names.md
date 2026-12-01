@@ -29,7 +29,7 @@ The original `SR_GameServer.exe`, SHA-256 `1FE778209F485870F420D81B936540DE5814C
 | Manual temple handler, `0x00419900` | World-name comparisons and opening logs use the same `+0x1C` capacity and `+0x08` text layout; examples include `0x0041A103` / `0x0041A109` / `0x0041A10E` and `0x0041A645` / `0x0041A64A`. |
 | Seth portal reply handler, `0x0041A9C0` | Reviewed separately to distinguish portal creation from the name-message repair. |
 
-Evidence logs are `temple-hotfix-original-console.log` and `temple-hotfix-manual-original-console.log` under `D:\VSRO\.vsro-billing-ghidra`.
+Original-image evidence logs are `temple-hotfix-original-console.log` and `temple-hotfix-manual-original-console.log`.
 
 ## Validation and deployment
 
@@ -43,10 +43,10 @@ Ghidra inspection of the finalized image confirmed the original string layout in
 | Haroeris/Seth scheduled opening, `0x005D0210` | `0x005D08F5` reads capacity at `+0x1C`; `0x005D08FB` / `0x005D0900` select text at `+0x08`. |
 | Manual temple handler, `0x00414250` | World-name comparisons use the corrected layout, including capacity at `0x00414532`. The single opening log reads capacity at `0x00414A55` and text at `0x00414A5B` / `0x00414A60`; the paired log uses `0x00414A7E` / `0x00414A8F` and the corresponding `+0x08` text accesses. |
 
-The existing ground-teleport repair remains on this hotfix branch; the user confirmed that deployed fork's ground teleport test succeeded before this change. The new image's `CGObjPC::UseTeleport()` at `0x004B4D00` was also checked: it retains the corrected event-type and link-vector accesses, and the obsolete faulty helper is absent. New static evidence is `temple-hotfix-fixed-4865b0d0-console.log` and `temple-hotfix-4865b0d0-functions.json` under `D:\VSRO\.vsro-billing-ghidra`.
+The existing ground-teleport repair remains on this hotfix branch; the user confirmed that deployed fork's ground teleport test succeeded before this change. The new image's `CGObjPC::UseTeleport()` at `0x004B4D00` was also checked: it retains the corrected event-type and link-vector accesses, and the obsolete faulty helper is absent. Rebuilt-image evidence is `temple-hotfix-fixed-4865b0d0-console.log` and `temple-hotfix-4865b0d0-functions.json`.
 
-The verified GameServer was deployed to Main (`192.168.50.102`), Node-1 (`192.168.50.104`), and Node-2 (`192.168.50.105`). Before replacement, each current EXE was backed up and hash-verified at `D:\CustomizedServerFiles\backups\temple-names-4865b0d0\previous\SR_GameServer.exe`, with SHA-256 `C0417FC3E61CDEE9E15D62E72F57E9E49454245CEDA5533E466DBF001970D8DA`. Each GameServer was closed gracefully and replaced while stopped.
+The verified GameServer was deployed to a three-server test farm. Before replacement, each current EXE was backed up and verified against SHA-256 `C0417FC3E61CDEE9E15D62E72F57E9E49454245CEDA5533E466DBF001970D8DA`. Each GameServer was closed gracefully and replaced while stopped.
 
-All three active images match the new build hash and have fresh successful initialization markers, their expected listeners (`16006`, `16007`, `16008`), and established connections to FarmManager (`15882`) and ShardManager (`16004`). Configuration checksums remained unchanged. After service activation, SMC reported all server bodies `100` through `111` in state `5`, with no inactive cords. The current local image is `D:\VSRO_NEW\Build\SR_GameServer.exe`; build and deployment evidence is retained under `D:\VSRO_NEW\Build-Work\release-4865b0d0-20261201-210448`.
+All three active images match the new build hash and have fresh successful initialization markers, their expected listeners, and established connections to FarmManager and ShardManager. Configuration checksums remained unchanged. After service activation, SMC reported all server modules active, with no inactive connections.
 
 Startup and deployment verification passed. After the subsequent full farm restart, the user confirmed that the displayed temple messages look correct and approved the hotfix. This records acceptance of the observed messages, without claiming an exhaustive test of every schedule, manual-opening variant, or Seth-spawn sequence. No test schedule was added.

@@ -53,12 +53,12 @@ Ghidra verification of the finalized hotfix image located `CGObjPC::UseTeleport(
 | `0x004B4EDF` | Obtains the first link from the real begin pointer. |
 | `0x004B4EEC` | Calls the existing `CheckTeleportLink()` at `0x004D4E20` before the destination transition. |
 
-The obsolete `Vector3C_Front` symbol is absent from the rebuilt PDB. Local evidence files are `ground-hotfix-original-6826cff7-console.log`, `ground-hotfix-fixed-6826cff7-console.log`, and `ground-hotfix-6826cff7-functions.json` under `D:\VSRO\.vsro-billing-ghidra`.
+The obsolete `Vector3C_Front` symbol is absent from the rebuilt PDB. Static verification artifacts are `ground-hotfix-original-6826cff7-console.log`, `ground-hotfix-fixed-6826cff7-console.log`, and `ground-hotfix-6826cff7-functions.json`.
 
 ## Deployment and gameplay retest
 
-The verified GameServer was deployed to Main (`192.168.50.102`), Node-1 (`192.168.50.104`), and Node-2 (`192.168.50.105`). Before replacement, each previous EXE was backed up and hash-verified at `D:\CustomizedServerFiles\backups\ground-hotfix-6826cff7\previous\SR_GameServer.exe`, with SHA-256 `D000FBD71A201334777D674E09CDD52BD82E4137B38766BAB8E57412283A9462`. Each GameServer was closed gracefully and replaced while stopped.
+The verified GameServer was deployed to a three-server test farm. Before replacement, each previous EXE was backed up and verified against SHA-256 `D000FBD71A201334777D674E09CDD52BD82E4137B38766BAB8E57412283A9462`. Each GameServer was closed gracefully and replaced while stopped.
 
-At that deployment, all three active images matched the ground-teleport build hash. Each had a fresh successful initialization log entry, its expected listener (`16006`, `16007`, or `16008`), and established connections to FarmManager (`15882`) and ShardManager (`16004`). Configuration checksums remained unchanged. After service activation, SMC reported all server bodies `100` through `111` in state `5`, with no inactive cords. This release was exported to `D:\VSRO_NEW\Build\SR_GameServer.exe`; its build and deployment artifacts are under `D:\VSRO_NEW\Build-Work\release-6826cff7-20261201-193011`. The later combined release, which retains this repair and adds the temple-name fixes, is documented in [temple-gate-names.md](temple-gate-names.md).
+At that deployment, all three active images matched the ground-teleport build hash. Each had a fresh successful initialization log entry, its expected listener, and established connections to FarmManager and ShardManager. Configuration checksums remained unchanged. After service activation, SMC reported all server modules active, with no inactive connections. The later combined release, which retains this repair and adds the temple-name fixes, is documented in [temple-gate-names.md](temple-gate-names.md).
 
 Startup and deployment verification passed. The user subsequently confirmed that ground teleportation works in this deployed fork hotfix. This confirms the reported gameplay retest, without claiming an exhaustive test of every gate or eligibility restriction.
