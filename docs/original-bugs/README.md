@@ -763,3 +763,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-0978](CL-0978.md) | sro_client CClientProcess | crash | OnMsg_2013 dereferences the message with no null guard |
 | [CL-0979](CL-0979.md) | sro_client CRTModSet | leak | CreateAndAttachModifier leaks the modifier when the list-node allocation throws |
 | [CL-0980](CL-0980.md) | sro_client CObjChild | hang | DisableFirstMatchingEntry can spin on a malformed list |
+| [CL-0981](CL-0981.md) | sro_client CGEffSoundBody | uninit-read | SetMasterVolume/StopMusic return an uninitialized value on the no-op path |

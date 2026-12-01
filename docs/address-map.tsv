@@ -19602,3 +19602,10 @@ sro_client	0xb8f270	sub_B8F270	CGWndBase::LockChildList
 sro_client	0xb8f300	sub_B8F300	CGWndBase::UnlockChildList
 sro_client	0xb8f440	sub_B8F440	CGWndBase::SetRectangleValue
 sro_client	0xb90bd0	sub_B90BD0	CGWndBase::RequestTailReorderAlternate
+sro_client	0xa76870	sub_A76870	CGEffSoundBody::GetClassMetadataAddress
+sro_client	0xa76890	sub_A76890	CGEffSoundBody::GetClassMetadataValue
+sro_client	0xa73290	sub_A73290	CGEffSoundBody::SetMasterVolume
+sro_client	0xa768a0	sub_A768A0	CGEffSoundBody::StopMusic
+sro_client	0xa76880	sub_A76880	CGEffSoundBody::GetMusicPriority
+sro_client	0xa63640	sub_A63640	CGEffSoundBody::GetPriorityQueue
+sro_client	0xa63650	sub_A63650	CGEffSoundBody::SetEnvironmentVariant

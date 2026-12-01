@@ -35,31 +35,34 @@ public:
     // bit 0 is set and returns the original this. EAX is the base-cleanup residue, not normalized.
     virtual ~CGEffSound();
 
-    // slots 7..29: 23 pure-virtual sound operations (every entry is __purecall 0xB436FD). Signatures
-    // unknown; defer to the CGEffSoundBody override wave. Pure so each slot stays __purecall.
-    virtual void SoundVFunc07() = 0;
-    virtual void SoundVFunc08() = 0;
-    virtual void SoundVFunc09() = 0;
-    virtual void SoundVFunc10() = 0;
-    virtual void SoundVFunc11() = 0;
-    virtual void SoundVFunc12() = 0;
-    virtual void SoundVFunc13() = 0;
-    virtual void SoundVFunc14() = 0;
-    virtual void SoundVFunc15() = 0;
-    virtual void SoundVFunc16() = 0;
-    virtual void SoundVFunc17() = 0;
-    virtual void SoundVFunc18() = 0;
-    virtual void SoundVFunc19() = 0;
-    virtual void SoundVFunc20() = 0;
-    virtual void SoundVFunc21() = 0;
-    virtual void SoundVFunc22() = 0;
-    virtual void SoundVFunc23() = 0;
-    virtual void SoundVFunc24() = 0;
-    virtual void SoundVFunc25() = 0;
-    virtual void SoundVFunc26() = 0;
-    virtual void SoundVFunc27() = 0;
-    virtual void SoundVFunc28() = 0;
-    virtual void SoundVFunc29() = 0;
+    // slots 7..29: 23 pure-virtual sound operations (every entry is __purecall 0xB436FD in this base).
+    // CGEffSoundBody supplies the real overrides; the slot NAMES below are recovered from that override
+    // wave (G14) so the derived class can bind by name. Argument lists are still partly unproven and are
+    // modelled minimally; argument count does not move a slot in the MSVC vftable, so the slot layout is
+    // preserved. Pure here so each slot stays __purecall in the CGEffSound table.
+    virtual void ClearSoundTables() = 0;                        // slot 7  (0xA75D80 in CGEffSoundBody)
+    virtual void LoadSoundTables() = 0;                         // slot 8  (0xA75020)
+    virtual void PlayDispatchedSound() = 0;                     // slot 9  (0xA72A70)
+    virtual void PlayUiSound() = 0;                             // slot 10 (0xA72D40)
+    virtual void PlayNamedDispatchedSound() = 0;               // slot 11 (0xA72E40)
+    virtual void PlayOneShotSound() = 0;                        // slot 12 (0xA72FB0)
+    virtual void PlayLoopingSound() = 0;                        // slot 13 (0xA73050)
+    virtual int  StopNamedSound(int a, int b, int c) = 0;      // slot 14 (0xA730E0, ret 0xC)
+    virtual void CreateLoadedSound() = 0;                       // slot 15 (0xA67760)
+    virtual void* SetMasterVolume(int volume) = 0;             // slot 16 (0xA73290)
+    virtual void SetEnvironmentVolume(int volume) = 0;         // slot 17 (0xA6E350)
+    virtual void SetMusicVolume(int volume) = 0;               // slot 18 (0xA6B560)
+    virtual int  StopMusic() = 0;                              // slot 19 (0xA768A0)
+    virtual int  GetMusicPriority() = 0;                       // slot 20 (0xA76880)
+    virtual void SetMusicPriority() = 0;                        // slot 21 (0xA76060)
+    virtual void AppendMusicPriority() = 0;                     // slot 22 (0xA76280)
+    virtual void ClearMusicPriority() = 0;                      // slot 23 (0xA6E400)
+    virtual void* GetPriorityQueue(int index) = 0;            // slot 24 (0xA63640)
+    virtual void AdvanceMusic() = 0;                            // slot 25 (0xA6B6B0)
+    virtual void SelectEnvironmentSoundSet() = 0;              // slot 26 (0xA732D0)
+    virtual int  SetEnvironmentVariant(int variant) = 0;      // slot 27 (0xA63650)
+    virtual void ReleaseEnvironmentSounds() = 0;               // slot 28 (0xA6E5E0)
+    virtual void SetSoundPathPrefix() = 0;                     // slot 29 (0xA67DD0)
 
 protected:
     // 0xA63490 (non-SEED supplemental sequence): call CGObj::CGObj at the unchanged receiver, install
