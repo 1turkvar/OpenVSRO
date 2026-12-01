@@ -33,4 +33,20 @@ Evidence logs are `temple-hotfix-original-console.log` and `temple-hotfix-manual
 
 ## Validation and deployment
 
-Build, rebuilt-image Ghidra verification, and the three-host rollout will be recorded after completion. The existing ground-teleport repair remains on this hotfix branch; the user confirmed that deployed fork's ground teleport test succeeded before this change. Gameplay confirmation of the new temple messages remains a separate retest.
+A clean Windows x86 MSVC 2005 SP1 build of source commit `4865b0d0e75badaa7d56f8322bd418dbd8746784` succeeded. The resulting GameServer SHA-256 is `B27838E45AF8E0703515B86E4264FF04ABC7E94B45A1E5861EB7078517C051F3`. The build helper checked the PE format and embedded manifest, and static import inspection found Windows system DLL dependencies only. The other seven server EXE hashes were unchanged.
+
+Ghidra inspection of the finalized image confirmed the original string layout in all repaired paths:
+
+| Rebuilt function | Verified instructions |
+| --- | --- |
+| Shared paired opening, `0x005CCEE0` | Capacity at record `+0x1C` is read at `0x005CD29A` / `0x005CD2AB`; text at `+0x08` is selected at `0x005CD29F` / `0x005CD2A4` and `0x005CD2B0` / `0x005CD2B5`. |
+| Haroeris/Seth scheduled opening, `0x005D0210` | `0x005D08F5` reads capacity at `+0x1C`; `0x005D08FB` / `0x005D0900` select text at `+0x08`. |
+| Manual temple handler, `0x00414250` | World-name comparisons use the corrected layout, including capacity at `0x00414532`. The single opening log reads capacity at `0x00414A55` and text at `0x00414A5B` / `0x00414A60`; the paired log uses `0x00414A7E` / `0x00414A8F` and the corresponding `+0x08` text accesses. |
+
+The existing ground-teleport repair remains on this hotfix branch; the user confirmed that deployed fork's ground teleport test succeeded before this change. The new image's `CGObjPC::UseTeleport()` at `0x004B4D00` was also checked: it retains the corrected event-type and link-vector accesses, and the obsolete faulty helper is absent. New static evidence is `temple-hotfix-fixed-4865b0d0-console.log` and `temple-hotfix-4865b0d0-functions.json` under `D:\VSRO\.vsro-billing-ghidra`.
+
+The verified GameServer was deployed to Main (`192.168.50.102`), Node-1 (`192.168.50.104`), and Node-2 (`192.168.50.105`). Before replacement, each current EXE was backed up and hash-verified at `D:\CustomizedServerFiles\backups\temple-names-4865b0d0\previous\SR_GameServer.exe`, with SHA-256 `C0417FC3E61CDEE9E15D62E72F57E9E49454245CEDA5533E466DBF001970D8DA`. Each GameServer was closed gracefully and replaced while stopped.
+
+All three active images match the new build hash and have fresh successful initialization markers, their expected listeners (`16006`, `16007`, `16008`), and established connections to FarmManager (`15882`) and ShardManager (`16004`). Configuration checksums remained unchanged. After service activation, SMC reported all server bodies `100` through `111` in state `5`, with no inactive cords. The current local image is `D:\VSRO_NEW\Build\SR_GameServer.exe`; build and deployment evidence is retained under `D:\VSRO_NEW\Build-Work\release-4865b0d0-20261201-210448`.
+
+Startup and deployment verification passed. Gameplay confirmation of the scheduled and manual temple messages remains a separate retest; no test schedule was added and no successful temple event retest is claimed before the user performs it.
