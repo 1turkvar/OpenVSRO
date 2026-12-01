@@ -176,11 +176,20 @@ void CBaseBillingMgr::OnReceived(DWORD dwUnit, DWORD dwSession)
     if (!m_pINet)
         BSAssertFail();
     CBillingPacket packet;
-    if (m_pINet->Receive(dwUnit, dwSession, packet.m_abData + 2, packet.m_pwSize))
+    // 0x451ad9 .. 0x451b35, catch 0x451b5a: an exception of the receive or of the handler is
+    // logged with the opcode and swallowed.
+    try
     {
-        packet.AdjustReceived();
-        PFN_BILLING_HANDLER pfnHandler = m_aHandler[packet.GetOpcode()];
-        (this->*pfnHandler)(&packet);
+        if (m_pINet->Receive(dwUnit, dwSession, packet.m_abData + 2, packet.m_pwSize))
+        {
+            packet.AdjustReceived();
+            PFN_BILLING_HANDLER pfnHandler = m_aHandler[packet.GetOpcode()];
+            (this->*pfnHandler)(&packet);
+        }
+    }
+    catch (...)
+    {
+        BillingMgr_Log(0x2000000, "An Exception to process packet[%d]", packet.GetOpcode());
     }
 }
 
