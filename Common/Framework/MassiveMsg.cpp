@@ -10,6 +10,14 @@
 #define MASSIVE_ASSERT_BREAK() __debugbreak()
 #endif
 
+// The file name of the asserts: the 2011 servers have the Source\Common path, the older ones
+// (GatewayServer 0x41f6f9 / 0x41f77d, DownloadServer, MachineManager) the framework's own.
+#ifdef JMX_FRAMEWORK_2011
+#define MASSIVE_ASSERT_FILE "D:\\WORK2005\\Source\\Common\\Framework\\MassiveMsg.cpp"
+#else
+#define MASSIVE_ASSERT_FILE "D:\\WORK2005\\JMX_ServerFramework\\ServerFramework\\MassiveMsg.cpp"
+#endif
+
 IBSNet* g_pBSNet = NULL;
 
 namespace ServerFramework
@@ -148,7 +156,7 @@ void CMassiveMsg::Read(void* pDst, int nLen)
         ++m_nCurrentReadMsg;
         // The original file name and line (0x9561BE).
         if (!((size_t)m_nCurrentReadMsg < m_MsgList.size())
-            && !BSAssertDialog(89, "D:\\WORK2005\\Source\\Common\\Framework\\MassiveMsg.cpp",
+            && !BSAssertDialog(89, MASSIVE_ASSERT_FILE,
                                "(size_t)m_nCurrentReadMsg < m_MsgList.size()"))
             MASSIVE_ASSERT_BREAK();
         m_pCurMsg = m_MsgList[m_nCurrentReadMsg];
@@ -161,7 +169,7 @@ void CMassiveMsg::Read(void* pDst, int nLen)
     ++m_nCurrentReadMsg;
     // 0x956247: line 99.
     if (!((size_t)m_nCurrentReadMsg < m_MsgList.size())
-        && !BSAssertDialog(99, "D:\\WORK2005\\Source\\Common\\Framework\\MassiveMsg.cpp",
+        && !BSAssertDialog(99, MASSIVE_ASSERT_FILE,
                            "(size_t)m_nCurrentReadMsg < m_MsgList.size()"))
         MASSIVE_ASSERT_BREAK();
     m_pCurMsg = m_MsgList[m_nCurrentReadMsg];
