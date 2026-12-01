@@ -1,0 +1,59 @@
+#include "CMallItemData.h"
+
+// 0x0095EFF0: a CShopItemData accessor reached through the borrowed reference (ECX = the reference).
+// A free function in the original (no recovered class/method name), so it is kept as a __thiscall extern.
+extern int (__thiscall* sub_95EFF0)(void* shopItemData);
+
+// 0x0097F9F0
+CMallItemData::CMallItemData()
+{
+    m_value04     = 0;
+    m_flag08      = 0;
+    m_flag09      = 0;
+    m_shopItemRef = 0;
+    m_value10     = 0;
+    m_value14     = 0;
+    m_value18     = 0;
+}
+
+// 0x0097FA10
+CMallItemData::~CMallItemData()
+{
+    // Non-deleting destructor: reset the vptr only; nothing is owned.
+}
+
+// 0x0097FA40
+int CMallItemData::SetMallValues(int value04, int value14, char flag08, char flag09, int value10, int value18)
+{
+    m_value04 = value04;
+    m_value14 = value14;
+    m_flag08  = flag08;
+    m_flag09  = flag09;
+    m_value10 = value10;
+    m_value18 = value18;
+    return value10;    // EAX = the a6 (value10) argument
+}
+
+// 0x0097FA20 (dead, unreferenced in the original)
+int CMallItemData::SetShopItemData(int value04, char flag08, char flag09, int shopItemRef)
+{
+    int result = value04;
+    m_value04     = value04;
+    *((char*)&result) = flag09;    // LOBYTE(result) = a4, matching the original EAX shape
+    m_flag08      = flag08;
+    m_flag09      = flag09;
+    m_shopItemRef = shopItemRef;
+    return result;
+}
+
+// 0x0097FA80
+int CMallItemData::GetShopItem()
+{
+    return m_shopItemRef;
+}
+
+// 0x0097FAA0
+int CMallItemData::GetReferencedShopValue()
+{
+    return sub_95EFF0((void*)GetShopItem());
+}

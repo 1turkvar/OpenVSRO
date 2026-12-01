@@ -19779,3 +19779,14 @@ sro_client	0xc02640	sub_C02640	IVertexBuffer::~IVertexBuffer
 sro_client	0xc027d0	sub_C027D0	IVertexBuffer::~IVertexBuffer scalar deleting destructor (vslot 0)
 sro_client	0xc020b0	nullsub_3773	IVertexBuffer::ReservedSlot1 (vslot 1)
 sro_client	0xc020c0	sub_C020C0	IVertexBuffer::InitializeDescriptor (vslot 2)
+sro_client	0xba3bf0	sub_BA3BF0	CMsgHandler::CMsgHandler
+sro_client	0x97f9f0	sub_97F9F0	CMallItemData::CMallItemData
+sro_client	0x97fa10	sub_97FA10	CMallItemData::~CMallItemData
+sro_client	0x97fa40	sub_97FA40	CMallItemData::SetMallValues
+sro_client	0x97fa20	sub_97FA20	CMallItemData::SetShopItemData
+sro_client	0x97fa80	sub_97FA80	CMallItemData::GetShopItem
+sro_client	0x97faa0	sub_97FAA0	CMallItemData::GetReferencedShopValue
+sro_client	0x97fab0	sub_97FAB0	CMallItemData::~CMallItemData scalar deleting destructor (vslot 0)
+sro_client	0xbb2710	sub_BB2710	CD3DEnumeration::CD3DEnumeration
+sro_client	0xbb2c40	sub_BB2C40	CD3DEnumeration::~CD3DEnumeration
+sro_client	0xbb2d60	sub_BB2D60	CD3DEnumeration::~CD3DEnumeration scalar deleting destructor (vslot 0)
