@@ -18757,3 +18757,13 @@ sro_client	0xc1f0f0	sub_C1F0F0	CCompoundObj::GetGeometryStorage
 sro_client	0xc1f100	sub_C1F100	CCompoundObj::GetResourceStorage
 sro_client	0xc1f110	sub_C1F110	CCompoundObj::GetModDriver
 sro_client	0xc1f140	sub_C1F140	CCompoundObj::ReturnNoSpecialObject
+sro_client	0x4f4cc0	sub_4F4CC0	CTextBoard::OnLayoutChanged (vslot 3)
+sro_client	0x4f4cd0	sub_4F4CD0	CTextBoard::DrawText (vslot 4)
+sro_client	0x655ad0	sub_655AD0	CTextBoard::OnFadeComplete (vslot 7)
+sro_client	0x4f4d20	sub_4F4D20	CTextBoard::OnTextBoardEvent (vslot 10)
+sro_client	0x655af0	sub_655AF0	CTextBoard::DrawPrimaryTexture (vslot 11)
+sro_client	0x655ae0	sub_655AE0	CTextBoard::GetAlpha (vslot 8)
+sro_client	0x655460	sub_655460	CTextBoard::SetAlpha (vslot 9)
+sro_client	0x6553d0	sub_6553D0	CTextBoard::AddFlags
+sro_client	0x655410	sub_655410	CTextBoard::ClearFlags
+sro_client	0x655420	sub_655420	CTextBoard::HasAnyFlags
