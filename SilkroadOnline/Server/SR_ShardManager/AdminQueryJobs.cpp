@@ -123,6 +123,16 @@ bool AQ_AssociationReputation::Execute()
     return query.ExecuteFormat(m_strQuery.c_str()) >= 0;
 }
 
+bool AQ_AssociationReputation::OnComplete()
+{
+    return true;
+}
+
+bool AQ_AssociationReputation::OnFail()
+{
+    return true;
+}
+
 BOOL DB_UpdateAssociationReputation(AQ_AssociationReputation* pJob, const int* pnAnubis,
                                     const int* pnHaroeris)
 {

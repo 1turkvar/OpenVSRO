@@ -334,6 +334,16 @@ bool AQ_ScheduleInsertLog::Execute()
     return false;
 }
 
+bool AQ_ScheduleInsertLog::OnComplete()
+{
+    return true;
+}
+
+bool AQ_ScheduleInsertLog::OnFail()
+{
+    return true;
+}
+
 BOOL DB_Insert_LogSchedule(AQ_ScheduleInsertLog* pJob, std::string strModule, int nServerID,
                            std::string strDefine, DWORD dwScheduleID, std::string strState,
                            CDateTime dt)

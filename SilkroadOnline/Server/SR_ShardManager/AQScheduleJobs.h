@@ -163,6 +163,10 @@ public:
     virtual ~AQ_ScheduleInsertLog() {}                                  // 0 (0x473530, 0x4782c0)
 
     virtual bool Execute();                                             // 6 (0x473810)
+    // No answer to the console: the shared 0x69bb10 (return true), not the AQ_Base ones that
+    // assert on the missing response.
+    virtual bool OnComplete();                                          // 7 (0x69bb10)
+    virtual bool OnFail();                                              // 8 (0x69bb10)
 
 public:
     std::string     m_strQuery;     // +50

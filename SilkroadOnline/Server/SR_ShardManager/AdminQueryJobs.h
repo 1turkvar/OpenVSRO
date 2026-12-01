@@ -57,6 +57,10 @@ public:
     virtual ~AQ_AssociationReputation() {}                              // 0 (0x465510, 0x465ea0)
 
     virtual bool Execute();                                             // 6 (0x465690)
+    // No answer to the console: the shared 0x69bb10 (return true), not the AQ_Base ones that
+    // assert on the missing response.
+    virtual bool OnComplete();                                          // 7 (0x69bb10)
+    virtual bool OnFail();                                              // 8 (0x69bb10)
 
 public:
     std::string     m_strQuery;                                         // +50
