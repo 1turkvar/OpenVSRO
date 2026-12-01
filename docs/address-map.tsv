@@ -19852,3 +19852,17 @@ sro_client	0x655b50	sub_655B50	CTextBoard::CTextBoard
 sro_client	0x9b1150	sub_9B1150	CPMLLayer::CPMLLayer
 sro_client	0x9b0a50	sub_9B0A50	CPMLLayer::~CPMLLayer
 sro_client	0x9b1260	sub_9B1260	CPMLLayer::`scalar deleting destructor' (vslot 0)
+sro_client	0x110f8fc	g_dword_110F8FC	CObj::metaRecord_110F8FC
+sro_client	0x110f908	g_dword_110F908	CObj::metaValue_110F908
+sro_client	0x110f94c	g_dword_110F94C	CGWnd::metaRecord_110F94C
+sro_client	0x110f958	g_dword_110F958	CGWnd::metaValue_110F958
+sro_client	0x110f5fc	g_dword_110F5FC	CGWnd::s_pFocusWindow
+sro_client	0x110f600	g_dword_110F600	CGWnd::s_pCaptureWindow
+sro_client	0x110f604	g_dword_110F604	CGWnd::s_pHoverWindow
+sro_client	0x110f7d0	g_dword_110F7D0	CTextBoard::g_pFontContext_110F7D0
+sro_client	0x1112854	g_dword_1112854	CTextBoard::g_tssColorOp
+sro_client	0x1112858	g_dword_1112858	CTextBoard::g_tssColorArg1
+sro_client	0x111285c	g_dword_111285C	CTextBoard::g_tssColorArg2
+sro_client	0x1112860	g_dword_1112860	CTextBoard::g_tssAlphaOp
+sro_client	0x1112864	g_dword_1112864	CTextBoard::g_tssAlphaArg1
+sro_client	0x1112868	g_dword_1112868	CTextBoard::g_tssAlphaArg2

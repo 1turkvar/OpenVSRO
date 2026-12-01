@@ -1,13 +1,14 @@
 #pragma once
 
 #include <stddef.h>   // offsetof
+#include "BSLib/PoolStl.h"   // LList : the client's pooled (allocator_nonthread) std::list
 #include "CObjChild.h"
 
 // CGWndBase (RTTI .?AVCGWndBase@@, primary vftable 0xE08DB4, 24 slots, sizeof 0x84). Direct base
 // CObjChild at +0 (nonvirtual); base chain CGWndBase(+0) -> CObjChild(+0) -> CObj(+0). The window
 // base: a logical read/write lock counter pair, a reorder request, geometry (position/extent/rect),
-// anchoring, enable/input/phase gates, an owned 12-byte circular child list at +0x78, and optional
-// external-list registration.
+// anchoring, enable/input/phase gates, an owned pooled child list at +0x78 (now a real LList member,
+// the original's intrusive-list thunks remodelled away), and optional external-list registration.
 //
 // Vtable slots 0..23 in declaration order. Slots 3..6 stay inherited CObjChild bodies and are NOT
 // redeclared here. DispatchInputTree (slot 17, 0xB91440, reverse child input routing) and SetExtent/
@@ -29,10 +30,11 @@ public:
     // original thunk frees this via MemCacheFree (0xB96130) when its flags bit 0 is set.
     virtual ~CGWndBase();
 
-    // slot 7 (0xB90A80): insert a pointer-sized child payload before the owned list head. No lock.
+    // slot 7 (0xB90A80): append a child window pointer at the back of the owned list (no lock). The int
+    // result is the original's incidental count-adjust residue.
     virtual int AppendChildReference(void* pChild);
-    // slot 8 (0xB90AC0): insert a pointer-sized child payload before the first child; returns the new
-    // node's +4 link. No lock.
+    // slot 8 (0xB90AC0): push a child window pointer at the front of the owned list (no lock). The
+    // pointer result is the original's incidental node back-link; the stored value's address stands in.
     virtual void* PrependChildReference(void* pChild);
     // slot 9 (0xB913D0): under the write guard, remove and free the first child node whose +8 payload
     // equals pChild, then decrement the count. Duplicates past the first remain.
@@ -126,14 +128,17 @@ public:
     unsigned char m_byPhaseGate;         // +0x63  (not initialized by the ctor)
     int           m_dw64;                // +0x64
     int           m_dw68;                // +0x68
-    void*         m_pExternalNodeList;   // +0x6C
+    // +0x6C  foreign child list (NOT owned): when present, input is reverse-routed to these windows
+    // first, and CGWnd's phase pass dispatches them. It points at a pooled list the owner batch keeps.
+    LList<CGWndBase*>::Type* m_pExternalChildList;
     unsigned short m_wAnchorMode;        // +0x70
     short         m_nAnchorOffsetX;      // +0x72  (not initialized by the ctor)
     short         m_nAnchorOffsetY;      // +0x74  (not initialized by the ctor)
     unsigned short m_wPad76;             // +0x76  (no proven access)
-    int           m_dw78;                // +0x78  owned-list control word (not written by the ctor)
-    void*         m_pListHead;           // +0x7C  owned circular child-list head/sentinel
-    int           m_nListCount;          // +0x80  owned child count
+    // +0x78  owned pooled child list. std::list over std::allocator_nonthread: under _SECURE_SCL=1 its
+    // control block is 12 bytes (proxy + head + size), so it fills +0x78..+0x83 exactly as the original
+    // object does. Each node's payload is the child window pointer (CGWndBase*), at node+8.
+    LList<CGWndBase*>::Type m_children;
 
 private:
     CGWndBase(const CGWndBase&);            // not defined
@@ -161,10 +166,8 @@ C_ASSERT(offsetof(CGWndBase, m_byInputGate)       == 0x62);
 C_ASSERT(offsetof(CGWndBase, m_byPhaseGate)       == 0x63);
 C_ASSERT(offsetof(CGWndBase, m_dw64)              == 0x64);
 C_ASSERT(offsetof(CGWndBase, m_dw68)              == 0x68);
-C_ASSERT(offsetof(CGWndBase, m_pExternalNodeList) == 0x6C);
+C_ASSERT(offsetof(CGWndBase, m_pExternalChildList) == 0x6C);
 C_ASSERT(offsetof(CGWndBase, m_wAnchorMode)       == 0x70);
 C_ASSERT(offsetof(CGWndBase, m_nAnchorOffsetX)    == 0x72);
 C_ASSERT(offsetof(CGWndBase, m_nAnchorOffsetY)    == 0x74);
-C_ASSERT(offsetof(CGWndBase, m_dw78)              == 0x78);
-C_ASSERT(offsetof(CGWndBase, m_pListHead)         == 0x7C);
-C_ASSERT(offsetof(CGWndBase, m_nListCount)        == 0x80);
+C_ASSERT(offsetof(CGWndBase, m_children)          == 0x78);

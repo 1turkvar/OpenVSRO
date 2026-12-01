@@ -1,11 +1,11 @@
 #include "CObj.h"
 
-// Globals read by the metadata accessors. Their real type, owner and meaning are unresolved (G19):
-// 0x0110F908 sits 0x0C after 0x0110F8FC, but the two are not proven to be a single record. They are
-// declared here as externs so CObj asserts no false ownership of them; their defining batch supplies
-// the storage. In a static-library build these stay as external references.
-extern BYTE  g_dword_110F8FC;    // 0x0110F8FC
-extern DWORD g_dword_110F908;    // 0x0110F908
+// Class-metadata globals read by the metadata accessors. Their real type, owner and meaning are
+// unresolved (G19): 0x0110F908 sits 0x0C after 0x0110F8FC, but the two are not proven to be a single
+// record. They are declared here as externs so CObj asserts no false ownership of them; their defining
+// batch supplies the storage. In a static-library build these stay as external references.
+extern BYTE  g_objMetaRecord_110F8FC;   // 0x0110F8FC  CObj class-metadata record (slot 0 returns &it)
+extern DWORD g_objMetaValue_110F908;    // 0x0110F908  CObj class-metadata value  (slot 1 returns it)
 
 // 0xB92870
 CObj::CObj()
@@ -24,11 +24,11 @@ CObj::~CObj()
 // 0x5CD460
 void* CObj::GetClassMetadataAddress()
 {
-    return &g_dword_110F8FC;
+    return &g_objMetaRecord_110F8FC;
 }
 
 // 0x5CD470
 int CObj::GetClassMetadataValue()
 {
-    return (int)g_dword_110F908;
+    return (int)g_objMetaValue_110F908;
 }

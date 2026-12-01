@@ -1,53 +1,40 @@
 #include "CGWndBase.h"
 #include <intrin.h>   // __debugbreak
 
-// Deferred cross-batch callees. CGWndBase drives its owned list, its parent and the CGWnd notifier
-// through helpers that live in other batches; VC8 forbids __thiscall on a free function, so each
-// __thiscall callee is a function pointer of the exact __thiscall type (first parameter is the ECX
-// receiver, which Hex-Rays drops). They are unresolved externs in the FAST client_lib and resolve
-// when their owners land.
+// The owned child list at +0x78 is now a real pooled LList<CGWndBase*> member (see CGWndBase.h), so the
+// original's intrusive-list allocate/link/erase/fault thunks are gone and every traversal below uses
+// begin/end/erase/push_back/push_front. The remaining cross-batch callees are resolved to their real
+// index names. The derived-window helpers (DispatchMessageBubbleToParent, HitTestPoint, GetRect, ...)
+// are CGWnd methods whose bodies live in the CGWnd wave; VC8 forbids __thiscall on a free function, so
+// each __thiscall callee is a function pointer of the exact __thiscall type (the ECX receiver is the
+// first parameter, which Hex-Rays drops). They are unresolved externs in the FAST client_lib and
+// resolve when CGWnd lands.
 
-// Owned 12-byte circular child list (the control object is this+0x78):
-extern void* sub_77E190();                                                       // allocate the self-linked list head; EAX = head
-extern void* (__thiscall* sub_B8FBA0)(void* pListCtrl, void* pHead, void* pHeadLink, void* ppValue); // allocate+link a 12-byte node
-extern int   (__thiscall* sub_B8FE20)(void* pListCtrl, int nDelta);              // adjust the list count/capacity
-extern void* sub_402AE0(void* pBlock, unsigned int nBytes);                      // sized deallocate; EAX = residue
-extern void  sub_46EC50();                                                       // circular-list iterator past-end failure
-extern void* (__thiscall* sub_B91050)(void* pCtrl, void* pResult, void* pCtrl2, void* pNode); // erase an external-list node
-extern void  sub_5403A0();                                                       // external-list iterator past-end failure
-
-// Parent / notifier boundaries (owned by the CGWnd wave):
-extern char  (__thiscall* sub_B90B70)(void* pParent);                            // query the parent's reorder rank byte
-extern int   (__thiscall* sub_B9D8A0)(void* pWnd, int nTag, int nValue, int nZero); // window notification dispatch
-extern void  (__thiscall* sub_B9D9C0)(void* pWnd);                               // CGWnd disable-side helper
-
-// Diagnostic + metadata globals:
-extern char  sub_49E490(int nLine, const char* pszFile, const char* pszExpr);    // BSAssertDialog; AL continue/stop
+// Diagnostics + class metadata (free / data):
+extern char  BSAssertDialog(int nLine, const char* pszFile, const char* pszExpr);  // 0x49E490; AL continue/stop
 extern int   g_meta_110F630;        // 0x0110F630, metadata record whose address slot 0 returns
 extern int   g_meta_110F63C;        // 0x0110F63C, metadata scalar slot 1 returns
-extern int   g_wndRegListCtrl_110F618;   // 0x0110F618, external window-registration list control
-extern void* g_wndRegListHead_110F61C;   // 0x0110F61C, stored head/sentinel pointer of that list
 
-// --- geometry / input / order helpers (all `free` or lib:stl in the coverage index) ---
+// Process-global special-window registry: the pooled list a window with the special flag registers into,
+// and that ~CGWndBase unlinks itself from. Modelled as the real pooled list (control 0x0110F618, its
+// head pointer at 0x0110F61C); the registering code lives in another batch and shares this symbol.
+extern LList<CGWndBase*>::Type g_specialWndRegistry;
 
-// Owned 12-byte circular child-list node: next, prev, then the child window pointer at +8.
-struct SGWndChildNode { SGWndChildNode* next; SGWndChildNode* prev; CGWndBase* child; };
+// --- derived CGWnd methods reached by direct call on the window (real index names) ---
+extern int  (__thiscall* DispatchMessageBubbleToParent)(void* self, int a1, int nTag, const void* pMessage, void* pFlag); // 0xB8F150
+extern void (__thiscall* GetRect)(void* self, void* pRect4);     // 0xB8F420  fills 4 ints (working rect)
+extern void (__thiscall* GetPosition)(void* self, void* pPair);  // 0xB8F460  fills 2 ints (own extent/point)
+extern void (__thiscall* GetSize)(void* self, void* pPair);      // 0xB8F480  fills 2 ints (own size)
+extern char (__thiscall* GetFlagByte97)(void* pChild, const void* pMessage); // 0xB8F530 special-child input hook; AL = handled
+extern char HitTestPoint(int x, int y);                          // 0xB8F3D0  AL = point (x,y) inside this window
+extern char (__thiscall* GetMaxChildPriority)(void* pParent);    // 0xB90B70  parent's reorder rank byte
+extern int  (__thiscall* SendCommandMessage)(void* pWnd, int nTag, int nValue, int nZero); // 0xB9D8A0
+extern void (__thiscall* WndReleaseCapture)(void* pWnd);         // 0xB9D9C0 CGWnd::ReleaseCapture (Win32 name clash -> Wnd prefix)
 
-// Window notification dispatch (free __thiscall). Builds a small descriptor and routes a tagged
-// message; EAX is the routing result. The derived vtable receiver is reached by the dispatcher.
-extern char (__thiscall* sub_B8F150)(void* self, int a1, int nTag, const void* pMessage, void* pFlag);
-// Rectangle/point fillers (free __thiscall): fill the caller's local rect from this window's geometry.
-extern void (__thiscall* sub_B8F420)(void* self, void* pRect4);  // fills 4 ints (working rect)
-extern void (__thiscall* sub_B8F460)(void* self, void* pPair);   // fills 2 ints (own extent/point)
-extern void (__thiscall* sub_B8F480)(void* self, void* pPair);   // fills 2 ints (own size)
-// Child input hook (free __thiscall): route a message to a special child; AL handled/not.
-extern char (__thiscall* sub_B8F530)(void* pChild, const void* pMessage);
-// Hit test (free, 2 args): AL = point (x,y) inside this window.
-extern char sub_B8F3D0(int x, int y);
 // Input-routing process globals (free):
 extern int   g_inputConsumed_110F610;       // 0x0110F610  forces "handled" when set
 extern int   g_inputResetFlag_110F614;      // 0x0110F614  one-shot "swallow" flag
-extern int   g_inputCaptureWnd_110F5FC;     // 0x0110F5FC  capture window pointer
+extern void* s_pFocusWindow;                // 0x0110F5FC  current/focus window (routes input past a miss)
 
 // Dispatch through a vtable slot that exists only in the derived CGWnd table (slots 36/37 at
 // +0x90/+0x94). The receiver's vptr is at +0; the derived class supplies the real target.
@@ -62,26 +49,24 @@ static int CallDerivedWndSlot(void* self, unsigned nByteOffset)
 // 0xB8FCD0
 CGWndBase::CGWndBase()   // : CObjChild() runs first (installs the base vptr, builds the base list)
 {
-    // The CGWndBase vptr install at +0x00 is compiler-emitted. Field stores mirror the original; the
-    // gate bytes +0x60..+0x63, reorder rank +0x29, anchor offsets +0x72/+0x74 and the +0x78 control
-    // word are deliberately left untouched (exact — some wider creation path supplies them).
-    m_pListHead = sub_77E190();
-    m_nListCount = 0;
-    m_nListLockWrite = 0;
-    m_nListLockRead = 0;
+    // The CGWndBase vptr install at +0x00 is compiler-emitted; m_children self-constructs empty. Field
+    // stores mirror the original; the gate bytes +0x60..+0x63, reorder rank +0x29 and anchor offsets
+    // +0x72/+0x74 are deliberately left untouched (exact — some wider creation path supplies them).
     m_byReorderKind = 0;
     m_nActive = 1;
     m_pParent = 0;
     m_dw34 = 0;
     m_hgWnd = 0;
     m_bySpecialListFlag = 0;
-    m_pExternalNodeList = 0;
+    m_pExternalChildList = 0;
     m_dw68 = 0;
     m_wAnchorMode = 0;
     m_nPosX = 0;
     m_nPosY = 0;
     m_nExtentX = 0;
     m_nExtentY = 0;
+    m_nListLockWrite = 0;
+    m_nListLockRead = 0;
 
     int rectZero[4] = { 0, 0, 0, 0 };
     SetRectangleValue(rectZero);
@@ -93,43 +78,23 @@ CGWndBase::~CGWndBase()   // ~CObjChild() runs after this body (base dtor, exact
     // The CGWndBase vptr reinstall at entry is compiler-emitted.
     if ( m_bySpecialListFlag )
     {
-        // Unlink this window from the external registration list, if present.
-        void* pSentinel = g_wndRegListHead_110F61C;
-        void* pNode = *(void**)pSentinel;
-        while ( pNode != pSentinel )
+        // Unlink this window from the process-global special-window registry (first match only).
+        for ( LList<CGWndBase*>::Type::iterator it = g_specialWndRegistry.begin();
+              it != g_specialWndRegistry.end(); ++it )
         {
-            if ( pNode == pSentinel )          // dead iterator guard, exact (never taken from here)
-                sub_5403A0();
-            if ( ((void**)pNode)[2] == this )
+            if ( *it == this )
             {
-                int eraseResult;
-                sub_B91050(&g_wndRegListCtrl_110F618, &eraseResult, &g_wndRegListCtrl_110F618, pNode);
+                g_specialWndRegistry.erase(it);
                 break;
             }
-            pNode = *(void**)pNode;
         }
     }
 
-    if ( m_hgWnd && !sub_49E490(75, ".\\gwndbase.cpp", "!m_hgWnd") )
+    if ( m_hgWnd && !BSAssertDialog(75, ".\\gwndbase.cpp", "!m_hgWnd") )
         __debugbreak();
 
-    // Detach and free the owned child list, then free its head/sentinel.
-    void* pFirst = *(void**)m_pListHead;
-    *(void**)m_pListHead = m_pListHead;
-    *(void**)((char*)m_pListHead + 4) = m_pListHead;
-    m_nListCount = 0;
-    if ( pFirst != m_pListHead )
-    {
-        do
-        {
-            void* pNext = *(void**)pFirst;
-            sub_402AE0(pFirst, 12);
-            pFirst = pNext;
-        }
-        while ( pFirst != m_pListHead );
-    }
-    sub_402AE0(m_pListHead, 12);
-    m_pListHead = 0;
+    // The owned child list frees its own nodes in the implicit m_children destructor that runs next; it
+    // holds child pointers only, so the child windows themselves are not freed here (as in the original).
 }
 
 // 0xB8FD90 (slot 0)
@@ -147,48 +112,26 @@ int CGWndBase::GetClassMetadataValue()
 // 0xB90A80 (slot 7)
 int CGWndBase::AppendChildReference(void* pChild)
 {
-    void* pHead = m_pListHead;
-    void* pListCtrl = (char*)this + 0x78;
-    void* pNode = sub_B8FBA0(pListCtrl, pHead, *(void**)((char*)pHead + 4), &pChild);
-    int residue = sub_B8FE20(pListCtrl, 1);
-    *(void**)((char*)pHead + 4) = pNode;
-    *(void**)(*(void**)((char*)pNode + 4)) = pNode;
-    return residue;
+    m_children.push_back((CGWndBase*)pChild);
+    return 0;   // original EAX was the list count-adjust residue (incidental, unused by callers)
 }
 
 // 0xB90AC0 (slot 8)
 void* CGWndBase::PrependChildReference(void* pChild)
 {
-    void* pHead = m_pListHead;
-    void* pListCtrl = (char*)this + 0x78;
-    void* pFirst = *(void**)pHead;
-    void* pNode = sub_B8FBA0(pListCtrl, pFirst, *(void**)((char*)pFirst + 4), &pChild);
-    sub_B8FE20(pListCtrl, 1);
-    *(void**)((char*)pFirst + 4) = pNode;
-    void* pResult = *(void**)((char*)pNode + 4);
-    *(void**)pResult = pNode;
-    return pResult;
+    m_children.push_front((CGWndBase*)pChild);
+    return &m_children.front();   // original returned the new node's back-link (incidental residue)
 }
 
 // 0xB913D0 (slot 9)
 void CGWndBase::RemoveChildReference(void* pChild)
 {
     LockChildList(2);
-    void* pNode = m_pListHead;
-    while ( 1 )
+    for ( LList<CGWndBase*>::Type::iterator it = m_children.begin(); it != m_children.end(); ++it )
     {
-        pNode = *(void**)pNode;
-        if ( pNode == m_pListHead )
-            break;
-        if ( ((void**)pNode)[2] == pChild )
+        if ( *it == (CGWndBase*)pChild )
         {
-            if ( pNode == m_pListHead )        // dead iterator guard, exact
-                sub_46EC50();
-            // Unlink: prev->next = next; next->prev = prev; free the 12-byte node.
-            *(void**)(*(void**)((char*)pNode + 4)) = *(void**)pNode;
-            *(void**)((char*)*(void**)pNode + 4) = *(void**)((char*)pNode + 4);
-            sub_402AE0(pNode, 12);
-            --m_nListCount;
+            m_children.erase(it);     // removes the first match only; the size drops with it
             break;
         }
     }
@@ -256,7 +199,7 @@ __declspec(naked) void CGWndBase::IgnoreNotificationArgument(int /*arg*/)
 // 0xB90C00 (slot 20): byte-identical to RequestTailReorderAlternate (0xB90BD0).
 char CGWndBase::RequestTailReorder()
 {
-    char rank = sub_B90B70(m_pParent);
+    char rank = GetMaxChildPriority(m_pParent);
     if ( !m_byReorderKind || rank != (char)m_byReorderRank )
         m_byReorderRank = ++rank;
     m_byReorderKind = 1;
@@ -268,8 +211,8 @@ int CGWndBase::SetEnabled(unsigned char bEnabled)
 {
     m_byEnabled = bEnabled;
     if ( !bEnabled )
-        sub_B9D9C0(this);
-    return sub_B9D8A0(this, 0x4004, bEnabled, 0);
+        WndReleaseCapture(this);
+    return SendCommandMessage(this, 0x4004, bEnabled, 0);
 }
 
 // 0xB8F270
@@ -277,15 +220,15 @@ void CGWndBase::LockChildList(char byMask)
 {
     if ( (byMask & 1) != 0 )
     {
-        if ( m_nListLockWrite && !sub_49E490(276, ".\\gwndbase.cpp", "m_lnListLockWrite == 0") )
+        if ( m_nListLockWrite && !BSAssertDialog(276, ".\\gwndbase.cpp", "m_lnListLockWrite == 0") )
             __debugbreak();
         ++m_nListLockRead;
     }
     if ( (byMask & 2) != 0 )
     {
-        if ( m_nListLockWrite && !sub_49E490(283, ".\\gwndbase.cpp", "m_lnListLockWrite == 0") )
+        if ( m_nListLockWrite && !BSAssertDialog(283, ".\\gwndbase.cpp", "m_lnListLockWrite == 0") )
             __debugbreak();
-        if ( m_nListLockRead && !sub_49E490(284, ".\\gwndbase.cpp", "m_lnListLockRead == 0") )
+        if ( m_nListLockRead && !BSAssertDialog(284, ".\\gwndbase.cpp", "m_lnListLockRead == 0") )
             __debugbreak();
         ++m_nListLockWrite;
     }
@@ -296,13 +239,13 @@ void CGWndBase::UnlockChildList(char byMask)
 {
     if ( (byMask & 1) != 0 )
     {
-        if ( !m_nListLockRead && !sub_49E490(294, ".\\gwndbase.cpp", "m_lnListLockRead") )
+        if ( !m_nListLockRead && !BSAssertDialog(294, ".\\gwndbase.cpp", "m_lnListLockRead") )
             __debugbreak();
         --m_nListLockRead;
     }
     if ( (byMask & 2) != 0 )
     {
-        if ( !m_nListLockWrite && !sub_49E490(301, ".\\gwndbase.cpp", "m_lnListLockWrite") )
+        if ( !m_nListLockWrite && !BSAssertDialog(301, ".\\gwndbase.cpp", "m_lnListLockWrite") )
             __debugbreak();
         --m_nListLockWrite;
     }
@@ -322,7 +265,7 @@ int CGWndBase::SetRectangleValue(const int* pRect)
 // 0xB90BD0
 char CGWndBase::RequestTailReorderAlternate()
 {
-    char rank = sub_B90B70(m_pParent);
+    char rank = GetMaxChildPriority(m_pParent);
     if ( !m_byReorderKind || rank != (char)m_byReorderRank )
         m_byReorderRank = ++rank;
     m_byReorderKind = 1;
@@ -335,17 +278,14 @@ int CGWndBase::TranslateSubtree(int dx, int dy)
     m_nPosX += dx;
     m_nPosY += dy;
     LockChildList(1);
-    SGWndChildNode* pSentinel = (SGWndChildNode*)m_pListHead;
-    for ( SGWndChildNode* pNode = pSentinel->next; pNode != pSentinel; pNode = pNode->next )
+    for ( LList<CGWndBase*>::Type::iterator it = m_children.begin(); it != m_children.end(); ++it )
     {
-        CGWndBase* pChild = pNode->child;
+        CGWndBase* pChild = *it;
         if ( pChild->m_nActive && !pChild->m_bySpecialListFlag )
             pChild->TranslateSubtree(dx, dy);
-        if ( pNode == pSentinel )          // checked-iterator past-end guard, exact
-            sub_46EC50();
     }
     UnlockChildList(1);
-    sub_B9D8A0(this, 0x4006, 0, 0);
+    SendCommandMessage(this, 0x4006, 0, 0);
     return CallDerivedWndSlot(this, 0x94);
 }
 
@@ -357,14 +297,11 @@ int CGWndBase::SetPosition(int newX, int newY)
     m_nPosY = newY;
     m_nPosX = newX;
     LockChildList(1);
-    SGWndChildNode* pSentinel = (SGWndChildNode*)m_pListHead;
-    for ( SGWndChildNode* pNode = pSentinel->next; pNode != pSentinel; pNode = pNode->next )
+    for ( LList<CGWndBase*>::Type::iterator it = m_children.begin(); it != m_children.end(); ++it )
     {
-        CGWndBase* pChild = pNode->child;
+        CGWndBase* pChild = *it;
         if ( pChild->m_nActive && !pChild->m_bySpecialListFlag )
             pChild->TranslateSubtree(dx, dy);
-        if ( pNode == pSentinel )          // checked-iterator past-end guard, exact
-            sub_46EC50();
     }
     UnlockChildList(1);
     return CallDerivedWndSlot(this, 0x94);
@@ -379,9 +316,9 @@ void CGWndBase::ApplyAnchoring()
         int rcWork[4];     // parent working rect
         int ptA[2];        // own extent/point
         int ptB[2];        // own size
-        sub_B8F420(this, rcWork);
-        sub_B8F460(this, ptA);
-        sub_B8F480(this, ptB);
+        GetRect(this, rcWork);
+        GetPosition(this, ptA);
+        GetSize(this, ptB);
 
         int newX;
         switch ( (unsigned char)(wMode >> 8) )
@@ -415,21 +352,18 @@ int CGWndBase::SetExtent(int cx, int cy)
         return cx;
     m_nExtentX = cx;
     m_nExtentY = cy;
-    SGWndChildNode* pSentinel = (SGWndChildNode*)m_pListHead;
-    for ( SGWndChildNode* pNode = pSentinel->next; pNode != pSentinel; pNode = pNode->next )
+    for ( LList<CGWndBase*>::Type::iterator it = m_children.begin(); it != m_children.end(); ++it )
     {
-        CGWndBase* pChild = pNode->child;
+        CGWndBase* pChild = *it;
         if ( pChild->m_nActive && !pChild->m_bySpecialListFlag && pChild->m_wAnchorMode )
             pChild->ApplyAnchoring();
-        if ( pNode == pSentinel )          // checked-iterator past-end guard, exact
-            sub_46EC50();
     }
     // Resize notification (tag 0x0005 << 16): the descriptor carries the packed new extent.
     struct SExtentNotify { int reserved0; int reserved4; int zero; int packedExtent; } msg;
     msg.zero = 0;
     msg.packedExtent = m_nExtentX | (m_nExtentY << 16);
     int flag = 1;
-    sub_B8F150(this, 0, 0x50000, &msg, &flag);
+    DispatchMessageBubbleToParent(this, 0, 0x50000, &msg, &flag);
     return CallDerivedWndSlot(this, 0x94);
 }
 
@@ -449,9 +383,9 @@ void CGWndBase::SetAnchoring(unsigned char byModeHi, short nOffsetX, unsigned ch
 }
 
 // 0xB91440 (slot 17): route an input message. First to reverse-ordered external-registration windows,
-// then to special children (0xB8F530), then to normal children (recursive), finally handle it here via
-// the hit test (0xB8F3D0) and the derived message slots (+0x90 / slot 17 / +0x44). Dispatch helpers for
-// the +0x90 slot and the hit test preserve the exact call shape.
+// then to special children (GetFlagByte97), then to normal children (recursive), finally handle it here
+// via the hit test (HitTestPoint) and the derived message slots (+0x90 / slot 17 / +0x44). The +0x90
+// dispatch helper preserves the exact call shape.
 static int CallDerivedWndSlot36(void* self, int a1, int wParam, int x, int y)
 {
     void* pVtbl = *(void**)self;                       // derived CGWnd vtable at runtime
@@ -466,14 +400,12 @@ char CGWndBase::DispatchInputTree(void* pMessage)
 
     // 1) Reverse-route to the registered external windows, if any. A handled result ends dispatch.
     const int* pMsg = (const int*)pMessage;
-    SGWndChildNode* pExternal = (SGWndChildNode*)m_pExternalNodeList;
-    if ( pExternal )
+    if ( m_pExternalChildList )
     {
-        for ( SGWndChildNode* pNode = pExternal->prev; pNode != pExternal; pNode = pNode->prev )
+        LList<CGWndBase*>::Type& external = *m_pExternalChildList;
+        for ( LList<CGWndBase*>::Type::reverse_iterator it = external.rbegin(); it != external.rend(); ++it )
         {
-            if ( pNode == pExternal )                  // external-list past-end guard, exact
-                sub_5403A0();
-            if ( ((CGWndBase*)pNode->child)->DispatchInputTree(pMessage) )
+            if ( (*it)->DispatchInputTree(pMessage) )
                 return 1;
         }
     }
@@ -481,27 +413,24 @@ char CGWndBase::DispatchInputTree(void* pMessage)
     // 2) Special children get first refusal through the special-child input hook.
     char bSpecialHandled = 0;
     LockChildList(1);
-    SGWndChildNode* pSentinel = (SGWndChildNode*)m_pListHead;
-    for ( SGWndChildNode* pNode = pSentinel->next; pNode != pSentinel; pNode = pNode->next )
+    for ( LList<CGWndBase*>::Type::iterator it = m_children.begin(); it != m_children.end(); ++it )
     {
-        CGWndBase* pChild = pNode->child;
+        CGWndBase* pChild = *it;
         if ( pChild->m_nActive && pChild->m_bySpecialListFlag )
         {
-            if ( sub_B8F530(pChild, pMessage) )
+            if ( GetFlagByte97(pChild, pMessage) )
                 bSpecialHandled = 1;
         }
-        if ( pNode == pSentinel )
-            sub_46EC50();
     }
     UnlockChildList(1);
     if ( bSpecialHandled )
-        return sub_B8F3D0(pMsg[5], pMsg[6]) != 0;      // a2+20 / a2+24
+        return HitTestPoint(pMsg[5], pMsg[6]) != 0;      // a2+20 / a2+24
 
     // 3) Normal children, in order, recurse; routing-state globals can force or swallow the result.
     LockChildList(1);
-    for ( SGWndChildNode* pNode = pSentinel->next; pNode != pSentinel; pNode = pNode->next )
+    for ( LList<CGWndBase*>::Type::iterator it = m_children.begin(); it != m_children.end(); ++it )
     {
-        CGWndBase* pChild = pNode->child;
+        CGWndBase* pChild = *it;
         if ( pChild->m_nActive && !pChild->m_bySpecialListFlag )
         {
             char bHandled = pChild->DispatchInputTree(pMessage);
@@ -515,13 +444,11 @@ char CGWndBase::DispatchInputTree(void* pMessage)
                 return 1;
             }
         }
-        if ( pNode == pSentinel )
-            sub_46EC50();
     }
     UnlockChildList(1);
 
     // 4) Handle it here. Mouse-move/button messages post a tagged notification; everything else
-    // hit-tests, then routes to the captured window's char slot (+0x90) or the default handler (+0x44).
+    // hit-tests, then routes to the focus window's char slot (+0x90) or the default handler (+0x44).
     int nType = pMsg[1];                               // a2+4
     char result;
     switch ( nType )
@@ -529,24 +456,24 @@ char CGWndBase::DispatchInputTree(void* pMessage)
       case 256: case 257: case 258:
       {
         int flag = 1;
-        result = sub_B8F150(this, 0, nType << 16, pMsg, &flag);
+        result = (char)DispatchMessageBubbleToParent(this, 0, nType << 16, pMsg, &flag);
         break;
       }
       case 260:
       {
         int flag = 1;
-        result = sub_B8F150(this, 0, 0x1000000, pMsg, &flag);
+        result = (char)DispatchMessageBubbleToParent(this, 0, 0x1000000, pMsg, &flag);
         break;
       }
       case 261:
       {
         int flag = 1;
-        result = sub_B8F150(this, 0, 0x1010000, pMsg, &flag);
+        result = (char)DispatchMessageBubbleToParent(this, 0, 0x1010000, pMsg, &flag);
         break;
       }
       default:
-        result = sub_B8F3D0(pMsg[5], pMsg[6]);
-        if ( result || this == (CGWndBase*)(void*)g_inputCaptureWnd_110F5FC )
+        result = HitTestPoint(pMsg[5], pMsg[6]);
+        if ( result || this == (CGWndBase*)s_pFocusWindow )
         {
             if ( nType == 522 )
             {
