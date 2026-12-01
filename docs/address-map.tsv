@@ -19580,3 +19580,25 @@ sro_client	0xc1fbc0	sub_C1FBC0	ICompoundObj::ReturnZeroForRequestB
 sro_client	0xc1fbd0	sub_C1FBD0	ICompoundObj::ReturnZeroForRequestC
 sro_client	0xc26dc0	sub_C26DC0	ICompoundObj::~ICompoundObj
 sro_client	0xc26dd0	sub_C26DD0	ICompoundObj::~ICompoundObj scalar deleting destructor (vslot 0)
+sro_client	0xb8fcd0	sub_B8FCD0	CGWndBase::CGWndBase
+sro_client	0xb912c0	sub_B912C0	CGWndBase::~CGWndBase
+sro_client	0xb91d30	sub_B91D30	CGWndBase::~CGWndBase scalar deleting destructor (vslot 2)
+sro_client	0xb8fd90	sub_B8FD90	CGWndBase::GetClassMetadataAddress (vslot 0)
+sro_client	0xb8fda0	sub_B8FDA0	CGWndBase::GetClassMetadataValue (vslot 1)
+sro_client	0xb90a80	sub_B90A80	CGWndBase::AppendChildReference (vslot 7)
+sro_client	0xb90ac0	sub_B90AC0	CGWndBase::PrependChildReference (vslot 8)
+sro_client	0xb913d0	sub_B913D0	CGWndBase::RemoveChildReference (vslot 9)
+sro_client	0xb8f1f0	sub_B8F1F0	CGWndBase::AcceptCreateArgument (vslot 10)
+sro_client	0xb8f200	sub_B8F200	CGWndBase::AcceptInitialization (vslot 11)
+sro_client	0xb8f210	sub_B8F210	CGWndBase::DispatchEnabledPhases (vslot 13)
+sro_client	0xb8f240	sub_B8F240	CGWndBase::OnPhaseMiddle (vslot 14)
+sro_client	0xb8f250	sub_B8F250	CGWndBase::OnPhaseLast (vslot 15)
+sro_client	0xb8f260	sub_B8F260	CGWndBase::DispatchEnabledPhasesAlias (vslot 16)
+sro_client	0xb8f380	sub_B8F380	CGWndBase::RejectMessageArgument (vslot 18)
+sro_client	0xb8f3c0	sub_B8F3C0	CGWndBase::IgnoreNotificationArgument (vslot 19)
+sro_client	0xb90c00	sub_B90C00	CGWndBase::RequestTailReorder (vslot 20)
+sro_client	0xb8f500	sub_B8F500	CGWndBase::SetEnabled (vslot 23)
+sro_client	0xb8f270	sub_B8F270	CGWndBase::LockChildList
+sro_client	0xb8f300	sub_B8F300	CGWndBase::UnlockChildList
+sro_client	0xb8f440	sub_B8F440	CGWndBase::SetRectangleValue
+sro_client	0xb90bd0	sub_B90BD0	CGWndBase::RequestTailReorderAlternate
