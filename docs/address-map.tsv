@@ -19688,3 +19688,11 @@ sro_client	0x9af940	sub_9AF940	CPMLLayer::PopSpacingStyle
 sro_client	0x48e800	sub_48E800	CNIRMManager::~CNIRMManager scalar deleting destructor (vslot 0)
 sro_client	0x48e850	sub_48E850	CNIRMManager::~CNIRMManager
 sro_client	0x48e8b0	sub_48E8B0	CNIRMManager::ClearOwnedResources
+sro_client	0x4759d0	sub_4759D0	CNGFontTexture::CNGFontTexture
+sro_client	0x475ad0	sub_475AD0	CNGFontTexture::CNGFontTexture(provider)
+sro_client	0x475b30	sub_475B30	CNGFontTexture::~CNGFontTexture
+sro_client	0x475a70	sub_475A70	CNGFontTexture::ScalarDeletingDestructor
+sro_client	0x475bb0	sub_475BB0	CNGFontTexture::InitializeFromProvider
+sro_client	0x475e40	sub_475E40	CNGFontTexture::SetWrapWidth
+sro_client	0x476090	sub_476090	CNGFontTexture::MeasureGlyphLines
+sro_client	0x4775b0	sub_4775B0	CNGFontTexture::HasFlagMask
