@@ -10,6 +10,7 @@
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/RefDataObj.h"
 #include "ServerCommon/RefDataShop.h"
+#include "ServerCommon/RefDataTeleport.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GObjFactory.h"
 #include "SR_GameServer/GObjPoolT.h"
@@ -9561,7 +9562,7 @@ int CGObjPC::UseTeleport(const DWORD* pTarget, int nFlag)
     GetSingleton_CGameWorldMgr();
     CGameWorldMgr::FireTriggerEvent(*(DWORD*)&pos, &dwEvent, &arg);
 
-    const std::string& strType = *(const std::string*)((const BYTE*)pTarget + 0x24);
+    const std::string& strType = reinterpret_cast<const RefTeleportLinkedEvent*>(pTarget)->str20;
     LPCSTR pszType = strType.c_str();
     if (CompareStringA(0x400, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszType, lstrlenA(pszType),
                        "TELEPORT", lstrlenA("TELEPORT")) != CSTR_EQUAL)
@@ -9594,21 +9595,21 @@ int CGObjPC::UseTeleport(const DWORD* pTarget, int nFlag)
         }
         if (pTeleport->GetLinkCount() != 1)
             BSAssertFail();
-        const DWORD* pLink = (const DWORD*)Vector3C_Front(pTeleport);
-        if (!pLink || !*pLink)
+        const RefTeleLink* pLink = pTeleport->GetLink(0);
+        if (!pLink || !pLink->pTargetTeleport)
         {
             BSAssertFail();
             return 0;
         }
-        WORD wResult = CheckTeleportLink((const RefTeleLink*)pLink);
+        WORD wResult = CheckTeleportLink(pLink);
         if (wResult != 1)
         {
             SendError(0xB05A, wResult);
             return 0;
         }
-        if (!*pLink)
+        if (!pLink->pTargetTeleport)
             BSAssertFail();
-        SetTeleportState(*pLink, 1, 3, 0.01f, 1);   // flt_B45DF8
+        SetTeleportState(reinterpret_cast<DWORD>(pLink->pTargetTeleport), 1, 3, 0.01f, 1);   // flt_B45DF8
         return 0;
     }
     CMsg* pMsg = AllocMsgForPeer(0x300C);

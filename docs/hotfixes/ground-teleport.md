@@ -1,0 +1,42 @@
+# Automatic ground teleporter hotfix
+
+## Symptom and cause
+
+Stepping onto a valid ground teleporter, such as a Donwhang Cave entrance/exit or a linked Chin's Tomb gate, could do nothing. Two independent four-byte layout errors in `CGObjPC::UseTeleport()` prevented the common automatic teleport path from selecting its destination.
+
+The reference executable for this repair is the original `SR_GameServer.exe`, SHA-256 `1FE778209F485870F420D81B936540DE5814CACC24A044C0B33E7AFCFDD43707`, analyzed in place with Ghidra during the earlier investigation. The same repair subsequently worked in the previous GameServer build, as confirmed by the user. This hotfix ports that repair onto fork `master` commit `81e3146a3eb3f3d11ec41d39428b090f59eadebc`.
+
+## Changes
+
+### Read the event type from the declared string member
+
+`RefTeleportLinkedEvent::str20` is a `std::string` at record offset `0x20`. The old code treated offset `0x24` as the string-object base. With the original compiler's string layout, that applies the four-byte internal buffer offset twice: the stored `TELEPORT` value was observed as `PORT`, making the type comparison return without teleporting or sending an error.
+
+`GObjPC.cpp` now includes `ServerCommon/RefDataTeleport.h` and reads `reinterpret_cast<const RefTeleportLinkedEvent*>(pTarget)->str20`. `RefDataTeleport.h` adds `C_ASSERT(FIELD_OFFSET(RefTeleportLinkedEvent, str20) == 0x20)` so an incompatible record layout fails compilation.
+
+Ghidra evidence in the original `CGObjPC::UseTeleport()` at `0x004EF480`: instruction `0x004EF69B` reads the string capacity at record `+0x38`; `0x004EF6A1` / `0x004EF6A6` select the pointer or inline text at record `+0x24`. These accesses correspond to a string object at `+0x20`.
+
+### Obtain the first link through the typed teleport accessor
+
+`RefTeleportRow::vecLink` starts at record `+0x38`; the original compiler's vector begin/end/capacity pointers are at `+0x3C`, `+0x40`, and `+0x44`. The old `Vector3C_Front()` helper treated `+0x3C` as the vector object itself. It consequently compared the real end and capacity pointers. In the observed one-link records those pointers were equal, so it reported an empty vector and returned null. Correcting only the event-type string would leave this second failure in place.
+
+`CGObjPC::UseTeleport()` now obtains `const RefTeleLink* pLink = pTeleport->GetLink(0)` and uses its declared `pTargetTeleport` field for target checks and `SetTeleportState()`. The existing `RefTeleportRow` declaration already asserts that `vecLink` is at `0x38`. The faulty helper had no other source callers; its definition in `GObjPCTokenMap.cpp` and declaration in `GObjPC.h` were removed, and the historical layout comment was corrected.
+
+Ghidra evidence in the original first-link helper at `0x004F88D0`: instruction `0x004F88D6` reads begin at record `+0x3C`, `0x004F88E0` reads end at `+0x40`, and `0x004F88FE` obtains the first link.
+
+## Preserved behavior and limits
+
+The repair preserves the base character checks, event notification, one-link assertion, riding/trading and teleport-state checks, `CheckTeleportLink()` restrictions, error replies (`0x300C` with `0x0C03` / `0x0C04`, or `0xB05A` for a rejected link), and the destination transition `SetTeleportState(target, 1, 3, 0.01f, 1)`.
+
+The shared automatic ground-teleport path is corrected for zones with valid reference links. A zone without a configured destination still requires separate data investigation. No reference-table rows or restrictions are changed. The separate teenage-shard teleport-name access is outside this two-defect repair.
+
+## Changed source files
+
+- `SilkroadOnline/Server/SR_GameServer/GObjPC.cpp`
+- `SilkroadOnline/Server/SR_GameServer/GObjPC.h`
+- `SilkroadOnline/Server/SR_GameServer/GObjPCTokenMap.cpp`
+- `SilkroadOnline/Server/ServerCommon/RefDataTeleport.h`
+
+## Validation
+
+The previous implementation was validated against the original instructions and loaded reference records, and the user confirmed the previous deployment's ground teleport retest succeeded. Validation of this new hotfix build and deployment will be recorded after completion. Recommended gameplay checks are valid Donwhang Cave entrance/exit and linked Chin's Tomb gates, plus rejected eligibility cases to confirm restrictions remain effective.

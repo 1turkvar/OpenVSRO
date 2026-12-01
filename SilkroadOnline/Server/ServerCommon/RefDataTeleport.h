@@ -29,5 +29,6 @@ struct RefTeleportLinkedEvent
 };
 
 C_ASSERT(FIELD_OFFSET(RefTeleportLinkedEvent, adwParam) == 0x3C);
+C_ASSERT(FIELD_OFFSET(RefTeleportLinkedEvent, str20) == 0x20);
 C_ASSERT(sizeof(RefTeleportLinkedEvent) == 0xE0);
 

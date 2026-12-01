@@ -376,14 +376,6 @@ DWORD* SystemTime_Pack(const SYSTEMTIME* pTime, DWORD* pdwOut)
     return pdwOut;
 }
 
-DWORD Vector3C_Front(const void* pObj)
-{
-    const std::vector<DWORD>& vec = *(const std::vector<DWORD>*)((const BYTE*)pObj + 0x3C);
-    if (vec.empty())
-        return 0;
-    return vec.front();
-}
-
 void* DwordPtrMap_Find(DwordPtrMap* pMap, DWORD dwKey)
 {
     DwordPtrMap::iterator it = pMap->find(dwKey);
