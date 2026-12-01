@@ -72,7 +72,7 @@ struct GOBJ_SPAWN_INFO;
 BOOL GamePoint_IsValid(const GAME_POINT* pPoint);
 
 // sub_4864E0 (position in eax, region in edx, point in ecx, world in edi, object pushed): the
-// target of the point: kind 0 the return point of the object (CGObjChar::GetReturnPointB, its
+// target of the point: kind 0 the teleport point of the object (CGObjChar::GetReturnPointA, its
 // result not tested), 1 the point record (+4, AJ_POINT_RECORD::Get48), 2 the point itself. For the
 // kinds 0 and 1 pwWorld gets the world and the instance 1; any other kind asserts (0).
 BOOL GamePoint_GetTarget(Vector3* pPos, WORD* pwRegionID, const GAME_POINT* pPoint,
