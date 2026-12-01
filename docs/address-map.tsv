@@ -19752,3 +19752,20 @@ sro_client	0x4e9a20	sub_4E9A20	CharacterVisualChange::CObject::scalar deleting d
 sro_client	0x4e87b0	sub_4E87B0	CharacterVisualChange::CObject::RejectRequest
 sro_client	0x4e8790	sub_4E8790	CharacterVisualChange::CObject::AcceptRequest
 sro_client	0x4e87a0	sub_4E87A0	CharacterVisualChange::CObject::RejectSecondaryRequest
+sro_client	0x504710	sub_504710	sFadeBase::ResetTimings
+sro_client	0x504720	nullsub_1187	sFadeBase::OnFinished
+sro_client	0x504730	sub_504730	sFadeBase::Update
+sro_client	0x507200	sub_507200	sFadeBase::sFadeBase
+sro_client	0x504700	sub_504700	sFadeBase::~sFadeBase
+sro_client	0x504740	sub_504740	sFadeBase::GetFadeInAlpha
+sro_client	0x5047b0	sub_5047B0	sFadeBase::GetFadeOutAlpha
+sro_client	0x504820	sub_504820	sFadeBase::GetPhase
+sro_client	0xca8280	sub_CA8280	CEEGlobalData::CEEGlobalData
+sro_client	0xca7a60	sub_CA7A60	CEEGlobalData::~CEEGlobalData
+sro_client	0xca82d0	sub_CA82D0	CEEGlobalData::~CEEGlobalData scalar deleting destructor
+sro_client	0xc815b0	sub_C815B0	CEffectParticle::CEffectParticle
+sro_client	0xc81530	sub_C81530	CEffectParticle::~CEffectParticle
+sro_client	0xc81650	sub_C81650	CEffectParticle::~CEffectParticle scalar deleting destructor
+sro_client	0xc336f0	sub_C336F0	CRTMesh::CRTMesh
+sro_client	0xc33720	sub_C33720	CRTMesh::~CRTMesh
+sro_client	0xc34da0	sub_C34DA0	CRTMesh::Initialize
