@@ -19696,3 +19696,29 @@ sro_client	0x475bb0	sub_475BB0	CNGFontTexture::InitializeFromProvider
 sro_client	0x475e40	sub_475E40	CNGFontTexture::SetWrapWidth
 sro_client	0x476090	sub_476090	CNGFontTexture::MeasureGlyphLines
 sro_client	0x4775b0	sub_4775B0	CNGFontTexture::HasFlagMask
+sro_client	0xbbd9e0	sub_BBD9E0	CAnimationCallback::OnAnimationEvent
+sro_client	0xbbd9f0	sub_BBD9F0	CAnimationCallback::OnAnimationState
+sro_client	0xc455b0	sub_C455B0	CRTMod::CRTMod
+sro_client	0xc456c0	sub_C456C0	CRTMod::~CRTMod
+sro_client	0xc45850	sub_C45850	CRTMod::~CRTMod scalar deleting destructor (vslot 0)
+sro_client	0xc43750	sub_C43750	CRTMod::Initialize (vslot 1)
+sro_client	0xc43780	sub_C43780	CRTMod::MeetsContextThreshold
+sro_client	0xc455f0	nullsub_3938	CRTMod::Reserved02 (vslot 2)
+sro_client	0xc45600	nullsub_3939	CRTMod::Reserved03 (vslot 3)
+sro_client	0xc45610	nullsub_3940	CRTMod::Reserved04 (vslot 4)
+sro_client	0xc45620	nullsub_3941	CRTMod::Reserved05 (vslot 5)
+sro_client	0xc45630	nullsub_3942	CRTMod::Reserved06 (vslot 6)
+sro_client	0xc45640	nullsub_3943	CRTMod::Reserved07 (vslot 7)
+sro_client	0xc45650	nullsub_3944	CRTMod::Reserved08 (vslot 8)
+sro_client	0xc45660	nullsub_3945	CRTMod::Reserved09 (vslot 9)
+sro_client	0xc45670	nullsub_3946	CRTMod::Reserved10 (vslot 10)
+sro_client	0xc45680	nullsub_3947	CRTMod::Reserved11 (vslot 11)
+sro_client	0xc45690	nullsub_3948	CRTMod::Reserved12 (vslot 12)
+sro_client	0xc456a0	nullsub_3949	CRTMod::Reserved13 (vslot 13)
+sro_client	0xc456b0	nullsub_3950	CRTMod::Reserved14 (vslot 14)
+sro_client	0xc8fc60	nullsub_2376	IEECommand::DiscardArgument0 (vslot 0)
+sro_client	0xc8fc70	nullsub_4072	IEECommand::DiscardArgument1 (vslot 1)
+sro_client	0xc8fc80	sub_C8FC80	IEECommand::ReturnZeroPrimary (vslot 2)
+sro_client	0xc8fc90	sub_C8FC90	IEECommand::ReturnZeroSecondary (vslot 3)
+sro_client	0xc8fca0	nullsub_4073	IEECommand::DiscardArgument4 (vslot 4)
+sro_client	0xcc4c50	sub_CC4C50	CEEObject::GetRuntimeClass (vslot 0)
