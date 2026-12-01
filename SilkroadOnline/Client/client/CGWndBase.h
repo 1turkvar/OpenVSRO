@@ -10,14 +10,14 @@
 // external-list registration.
 //
 // Vtable slots 0..23 in declaration order. Slots 3..6 stay inherited CObjChild bodies and are NOT
-// redeclared here. The four slots marked DEFERRED below are declared (to fix the vtable layout) but
-// their bodies belong to a dedicated later wave: UpdateChildrenAndOrder (0xB92070, 1016 bytes, two
-// function-static red-black scratch trees + atexit callbacks) and DispatchInputTree (0xB91440, 750
-// bytes, reverse child routing with the no-ECX-reload fallback) are large integration bodies the
-// G32 analysis itself defers; SetExtent/SetExtentAlias (slots 22/21) dispatch through vtable slot
-// +0x94, which exists only in the derived CGWnd table, so they need that derived contract first.
-// The geometry helpers TranslateSubtree/SetPosition/ApplyAnchoring/SetAnchoring are non-virtual and
-// are added in the same geometry wave; they are omitted here, not forgotten.
+// redeclared here. DispatchInputTree (slot 17, 0xB91440, reverse child input routing) and SetExtent/
+// SetExtentAlias (slots 22/21) dispatch through vtable slots +0x90/+0x94, which are added only by the
+// derived CGWnd table (see CallDerivedWndSlot in the .cpp). The geometry helpers TranslateSubtree/
+// SetPosition/ApplyAnchoring/SetAnchoring are non-virtual.
+// NOT YET DEFINED: UpdateChildrenAndOrder (slot 12, 0xB92070, 1016 bytes) rebuilds the child draw
+// order through two process-global ordered scratch lists under C++ EH. Its three lib:stl ordered-list
+// helpers (0xB8FBA0 is called with different arg counts at its two call sites, 0xB90FF0, 0xB91D50)
+// need their call-site asm pinned before it can be written byte-exact; declared here to hold the slot.
 class CGWndBase : public CObjChild
 {
 public:
@@ -87,6 +87,21 @@ public:
     // 0xB90BD0: shared body with slot 20. Query the parent rank via +0x30; if no pending request or
     // the rank changed, store rank+1 at +0x29; set +0x28=1. Byte increment wraps at 255 (original).
     char RequestTailReorderAlternate();
+
+    // 0xB90C60: shift this window's position by (dx,dy) under the read guard, recurse into active
+    // non-special children, notify 0x4006, then dispatch the derived vtable slot 37 (+0x94). EAX = that
+    // slot's result.
+    int TranslateSubtree(int dx, int dy);
+    // 0xB90CF0: move this window to (newX,newY); translate each active non-special child by the delta,
+    // then dispatch derived slot 37 (+0x94). EAX = that slot's result.
+    int SetPosition(int newX, int newY);
+    // 0xB90E30: if anchored (+0x70) and parented (+0x30), compute the anchored position from the parent
+    // rect (fillers 0xB8F420/0xB8F460/0xB8F480) and the anchor mode's two nibbles, and SetPosition if it
+    // changed.
+    void ApplyAnchoring();
+    // 0xB91B20: store the packed anchor mode (byHi<<8 | byLo) at +0x70, offsets at +0x72/+0x74, then
+    // ApplyAnchoring. `ret 10h`.
+    void SetAnchoring(unsigned char byModeHi, short nOffsetX, unsigned char byModeLo, short nOffsetY);
 
 public:
     int           m_nListLockRead;       // +0x20

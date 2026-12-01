@@ -19615,7 +19615,7 @@ sro_client	0xb9d850	sub_B9D850	CGWnd::DispatchEnabledPhases (vslot 13)
 sro_client	0xb9d880	nullsub_3606	CGWnd::OnPhaseLast (vslot 15)
 sro_client	0xb9d7f0	sub_B9D7F0	CGWnd::DispatchEnabledPhasesAlias (vslot 16)
 sro_client	0xb9d890	sub_B9D890	CGWnd::DispatchInputTree (vslot 17)
-sro_client	0xb91b00	sub_B91B00	CGWnd::SetExtentAlias (vslot 21)
+sro_client	0xb91b00	sub_B91B00	CGWndBase::SetExtentAlias
 sro_client	0xb9d810	sub_B9D810	CGWnd::RedrawAtReferenceOffset (vslot 24)
 sro_client	0xb9db70	sub_B9DB70	CGWnd::HitTestDefaultAccept (vslot 25)
 sro_client	0xb9db80	nullsub_3607	CGWnd::OnHitHook (vslot 26)
@@ -19821,3 +19821,9 @@ sro_client	0x744090	sub_744090	CGhachaItemSetData::~CGhachaItemSetData scalar de
 sro_client	0x9b3a30	sub_9B3A30	CPMLParser::CPMLParser
 sro_client	0x9b2d60	sub_9B2D60	CPMLParser::~CPMLParser
 sro_client	0x9b38f0	sub_9B38F0	CPMLParser::~CPMLParser scalar deleting destructor (vslot 0)
+sro_client	0xb90c60	sub_B90C60	CGWndBase::TranslateSubtree
+sro_client	0xb90cf0	sub_B90CF0	CGWndBase::SetPosition
+sro_client	0xb90e30	sub_B90E30	CGWndBase::ApplyAnchoring
+sro_client	0xb91440	sub_B91440	CGWndBase::DispatchInputTree
+sro_client	0xb91a40	sub_B91A40	CGWndBase::SetExtent
+sro_client	0xb91b20	sub_B91B20	CGWndBase::SetAnchoring
