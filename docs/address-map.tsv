@@ -18778,3 +18778,6 @@ sro_client	0x9af0f0	sub_9AF0F0	CPMLLayer::AppendResourceLine
 sro_client	0x9af8d0	sub_9AF8D0	CPMLLayer::FinalizeLayout
 sro_client	0x9af910	sub_9AF910	CPMLLayer::PopFontStyle
 sro_client	0x9af940	sub_9AF940	CPMLLayer::PopSpacingStyle
+sro_client	0x48e800	sub_48E800	CNIRMManager::~CNIRMManager scalar deleting destructor (vslot 0)
+sro_client	0x48e850	sub_48E850	CNIRMManager::~CNIRMManager
+sro_client	0x48e8b0	sub_48E8B0	CNIRMManager::ClearOwnedResources
