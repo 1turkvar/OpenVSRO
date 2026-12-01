@@ -1597,6 +1597,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMod.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEECommand.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEERefObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IModData.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LBaseVideo.obj \

@@ -19630,23 +19630,6 @@ sro_client	0x46fd20	sub_46FD20	CGWnd::StubReturnZero34 (vslot 34)
 sro_client	0x46fd10	sub_46FD10	CGWnd::StubReturnZero35 (vslot 35)
 sro_client	0x46fd00	sub_46FD00	CGWnd::StubReturnZero36 (vslot 36)
 sro_client	0x4f6ca0	nullsub_1165	CGWnd::TailHook (vslot 37)
-sro_client\t0xc1f0a0\tsub_C1F0A0\tCCompoundObj::GetBounds
-sro_client\t0xc25590\tsub_C25590\tCCompoundObj::SetPackedOpacity
-sro_client\t0xc1f0b0\tsub_C1F0B0\tCCompoundObj::GetTransform
-sro_client\t0xc1f0c0\tsub_C1F0C0\tCCompoundObj::GetAnimationSpeed
-sro_client\t0xc253f0\tsub_C253F0\tCCompoundObj::SetPrimaryFlag
-sro_client\t0xc1f2c0\tsub_C1F2C0\tCCompoundObj::GetPosition
-sro_client\t0xc255e0\tsub_C255E0\tCCompoundObj::SetColorComponents
-sro_client\t0xc1f120\tsub_C1F120\tCCompoundObj::SetAuxiliaryValue
-sro_client\t0xc255a0\tsub_C255A0\tCCompoundObj::GetAttachedOperationIndex
-sro_client\t0xc1f130\tsub_C1F130\tCCompoundObj::GetYaw
-sro_client\t0xc1f150\tsub_C1F150\tCCompoundObj::GetBehaviorByte
-sro_client\t0xc1f160\tsub_C1F160\tCCompoundObj::SetBehaviorByte
-sro_client\t0xc25930\tsub_C25930\tCCompoundObj::GetAfterimageFlag
-sro_client\t0xc1f0f0\tsub_C1F0F0\tCCompoundObj::GetGeometryStorage
-sro_client\t0xc1f100\tsub_C1F100\tCCompoundObj::GetResourceStorage
-sro_client\t0xc1f110\tsub_C1F110\tCCompoundObj::GetModDriver
-sro_client\t0xc1f140\tsub_C1F140\tCCompoundObj::ReturnNoSpecialObject
 sro_client	0xc1f0a0	sub_C1F0A0	CCompoundObj::GetBounds
 sro_client	0xc25590	sub_C25590	CCompoundObj::SetPackedOpacity
 sro_client	0xc1f0b0	sub_C1F0B0	CCompoundObj::GetTransform
@@ -19722,3 +19705,13 @@ sro_client	0xc8fc80	sub_C8FC80	IEECommand::ReturnZeroPrimary (vslot 2)
 sro_client	0xc8fc90	sub_C8FC90	IEECommand::ReturnZeroSecondary (vslot 3)
 sro_client	0xc8fca0	nullsub_4073	IEECommand::DiscardArgument4 (vslot 4)
 sro_client	0xcc4c50	sub_CC4C50	CEEObject::GetRuntimeClass (vslot 0)
+sro_client	0xc85b20	sub_C85B20	CEERefObject::CEERefObject
+sro_client	0xc85b40	sub_C85B40	CEERefObject::~CEERefObject
+sro_client	0xc85b90	sub_C85B90	CEERefObject::~CEERefObject scalar deleting destructor (vslot 0)
+sro_client	0xc85b60	sub_C85B60	CEERefObject::RequestRetirement (vslot 1)
+sro_client	0xc85b80	nullsub_4049	CEERefObject::OnRetirementReady (vslot 2)
+sro_client	0xc02b30	sub_C02B30	IModData::~IModData
+sro_client	0xc02b40	nullsub_3774	IModData::OnSlot1 (vslot 1)
+sro_client	0xc5ace0	sub_C5ACE0	IModData::CopyPayload (vslot 2)
+sro_client	0xc5c130	sub_C5C130	IModData::Serialize (vslot 3)
+sro_client	0xc5c2a0	sub_C5C2A0	IModData::DeserializePayload (vslot 4)
