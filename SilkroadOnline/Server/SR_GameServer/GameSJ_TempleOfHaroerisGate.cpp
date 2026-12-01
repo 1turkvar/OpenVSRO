@@ -1,4 +1,5 @@
 #include "SR_GameServer/GameSJ_TempleOfSelkisAndNeithGate.h"
+#include "ServerCommon/RefRecords.h"               // RefGameWorld
 
 #include <string>
 
@@ -287,7 +288,7 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
         pMgr->PushCommand(new TriggeredActorCommand("Initialize", "Temple_Of_Haroeris"));
     }
     LogPrintf(GameSJ_ScheduleLogLevel(), "[%s]  Temple gate is now Opened!!",
-              ((const std::string*)(pRef + 8))->c_str());
+              reinterpret_cast<const RefGameWorld*>(pRef)->WorldCodeName128.c_str());
     GetSingleton_CGameWorldMgr()->Broadcast(pMsg);
 }
 
