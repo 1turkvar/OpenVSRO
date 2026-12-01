@@ -1627,6 +1627,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__SQuestContents.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraSlid.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDDJFile.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFGlobal.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFMesh.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGhachaItemSetData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLParser.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LBaseVideo.obj \

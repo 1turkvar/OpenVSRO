@@ -19810,3 +19810,14 @@ sro_client	0xb8c990	sub_B8C990	CDDJFile::CDDJFile(configFirst,configSecond)
 sro_client	0xb8c970	sub_B8C970	CDDJFile::~CDDJFile scalar deleting destructor (vslot 0)
 sro_client	0xb8d600	sub_B8D600	CDDJFile::InitializeResourceState
 sro_client	0xb8ead0	sub_B8EAD0	CDDJFile::~CDDJFile
+sro_client	0xcafd30	sub_CAFD30	CEFGlobal::CEFGlobal
+sro_client	0xcafd40	sub_CAFD40	CEFGlobal::~CEFGlobal
+sro_client	0xcaf680	sub_CAF680	CEFMesh::CEFMesh
+sro_client	0xcaf6a0	sub_CAF6A0	CEFMesh::~CEFMesh
+sro_client	0xcaf790	sub_CAF790	CEFMesh::~CEFMesh scalar deleting destructor (vslot 0)
+sro_client	0x7444b0	sub_7444B0	CGhachaItemSetData::CGhachaItemSetData
+sro_client	0x743930	sub_743930	CGhachaItemSetData::~CGhachaItemSetData
+sro_client	0x744090	sub_744090	CGhachaItemSetData::~CGhachaItemSetData scalar deleting destructor (vslot 0)
+sro_client	0x9b3a30	sub_9B3A30	CPMLParser::CPMLParser
+sro_client	0x9b2d60	sub_9B2D60	CPMLParser::~CPMLParser
+sro_client	0x9b38f0	sub_9B38F0	CPMLParser::~CPMLParser scalar deleting destructor (vslot 0)
