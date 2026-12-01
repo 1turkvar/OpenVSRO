@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stddef.h>   // offsetof
+#include "BSLib/PoolStl.h"   // LList : the client's pooled (allocator_nonthread) std::list
 #include "CObj.h"
 
 // CObjChild (RTTI .?AVCObjChild@@, vftable 0xD949F8, 7 slots). Direct base CObj at +0 (nonvirtual);
@@ -19,10 +20,11 @@
 //   +0x0C        unresolved node-associated state; the default ctor zeros it, the copy ctor copies it.
 //   +0x10        pointer to a head-pointer cell used by embedded-node unlink. Dereferenced as a
 //                pointer-to-pointer; not a proven parent pointer.
-//   +0x14..+0x1F a 12-byte list-like control block: +0x14 allocator/control word (the ctor never
-//                writes it), +0x18 list head/sentinel pointer, +0x1C list count. The exact element
-//                type and STL specialization are unknown (G31), so the block is modelled by its
-//                proven words only.
+//   +0x14..+0x1F a 12-byte std::list control block (proxy/head/size). The original drove it through
+//                the library intrusive-list thunks (allocate head 0x5CED50, clear 0x571540, copy
+//                0x5D24C0); it is now a real pooled LList<SLibraryEntry> member (see m_children). The
+//                node is 8 bytes of links + the 0x14 value = 0x1C bytes, exactly the sentinel size the
+//                original allocated and freed.
 class CObjChild : public CObj
 {
 public:
@@ -46,8 +48,9 @@ public:
     virtual int ReturnZeroForArgument(void* arg);
 
 public:
-    // 0xB92C90: install the CObjChild vptr, allocate the list sentinel at +0x18, zero the count (+0x1C)
-    // and the +0x0C state. Leaves +0x04/+0x08/+0x10 and the +0x14 control word uninitialized (exact).
+    // 0xB92C90: install the CObjChild vptr, construct the empty +0x14 list (its control block replaces
+    // the original's allocate-head + zero-count), and zero the +0x0C state. Leaves +0x04/+0x08/+0x10
+    // uninitialized (exact).
     CObjChild();
     // 0x5D2890: copy ctor. Installs the vptr, shallow-copies the four dwords +0x04..+0x10, then
     // copy-constructs the +0x14 list from the source. See the shallow-link note in the .cpp.
@@ -59,13 +62,26 @@ public:
     int DisableFirstMatchingEntry(void* pKey);
 
 public:
+    // The list value (0x14 bytes). A std::list node is 8 bytes of next/prev links followed by this
+    // value, so one node is 0x1C bytes -- the exact sentinel size the original allocated at +0x18 and
+    // freed (sub_402AE0(.., 0x1C)). DisableFirstMatchingEntry reads pKey (node+8) and byFlags (node+0x18).
+    struct SLibraryEntry
+    {
+        void*         pKey;             // +0x00  matched against the key in DisableFirstMatchingEntry
+        unsigned char abReserved[0x0C]; // +0x04  node-associated state, not read by the ported bodies
+        unsigned char byFlags;          // +0x10  bit 1 cleared on a match
+        unsigned char abPad11[3];       // +0x11  padding to the 0x14 value size
+    };
+
+public:
     void* m_nodePrev;      // +0x04
     void* m_nodeNext;      // +0x08
     int   m_dw0C;          // +0x0C
     void* m_pHeadCell;     // +0x10
-    int   m_listCtl;       // +0x14  allocator/control word (never written by the ctor)
-    void* m_pListHead;     // +0x18  list head/sentinel pointer
-    int   m_nListCount;    // +0x1C  list count
+    // +0x14  owned pooled entry list. std::list over std::allocator_nonthread: under _SECURE_SCL=1 its
+    // control block is 12 bytes (proxy + head + size), filling +0x14..+0x1F exactly as the original's
+    // intrusive control block (control word / head / count) did.
+    LList<SLibraryEntry>::Type m_children;
 
 private:
     CObjChild& operator=(const CObjChild&); // not defined; no assignment reached in the original
@@ -76,6 +92,6 @@ C_ASSERT(offsetof(CObjChild, m_nodePrev)   == 0x04);
 C_ASSERT(offsetof(CObjChild, m_nodeNext)   == 0x08);
 C_ASSERT(offsetof(CObjChild, m_dw0C)       == 0x0C);
 C_ASSERT(offsetof(CObjChild, m_pHeadCell)  == 0x10);
-C_ASSERT(offsetof(CObjChild, m_listCtl)    == 0x14);
-C_ASSERT(offsetof(CObjChild, m_pListHead)  == 0x18);
-C_ASSERT(offsetof(CObjChild, m_nListCount) == 0x1C);
+C_ASSERT(offsetof(CObjChild, m_children)   == 0x14);
+C_ASSERT(sizeof(CObjChild::SLibraryEntry) == 0x14);
+C_ASSERT(offsetof(CObjChild::SLibraryEntry, byFlags) == 0x10);

@@ -22,22 +22,24 @@ extern void* g_pEngine_115B0C4;         // 0x115B0C4 engine interface
 extern void* g_pAuxBlob_115E4A0;        // 0x115E4A0 auxiliary payload blob
 extern unsigned short g_wAuxBlobLen_115E49E; // 0x115E49E auxiliary payload length
 
-// ---- foreign helpers (exact original addresses; deferred to their owner waves) ---------------------
-// CMsg typed readers / writers (CMsg = ECX). Declared with the observed argument counts; the calling
-// convention is the binary's thiscall, immaterial for a .lib that never links them.
-extern unsigned int CMsg_ReadDword(CMsg* pMsg);                      // sub_4B3BA0
-extern unsigned int CMsg_ReadByte(CMsg* pMsg);                       // sub_4B3B40
-extern void         CMsg_WriteBytes(CMsg* pMsg, const void* p, int n); // sub_4ACE70
-extern CMsg*        CMsg_WriteByteSrc(CMsg* pMsg, const unsigned char* p); // sub_4B3B10
-extern void         CMsg_MarkConsumed(CMsg* pMsg);                   // sub_4D2820 / cursor copy
-extern void         CMassive_MarkConsumed(CMassiveMsg* pMassive);    // sub_4D60F0
-extern int          Massive_Release(void);                           // sub_4D6030
-extern void         Bounds_Trap(void);                               // sub_4CA640
+// ---- foreign helpers (resolved index names; deferred to their owner waves) --------------------------
+// Message stream readers/writers (the receiver is ECX). The CMsgStreamBuffer family is ported in
+// MsgStreamBuffer.{h,cpp}, and CMsg/CMassiveMsg land in their own waves; these are kept as named typed
+// externs (not wired to the ported members) because the receiver here is the opaque CMsg/CMassiveMsg
+// stand-in and the .lib never links them. Each name is the coverage-index identity; the address follows.
+extern unsigned int CMsgStreamBuffer_ReadDword(CMsg* pMsg);                 // 0x4B3BA0 CMsgStreamBuffer::ReadDword
+extern unsigned int CMsgStreamBuffer_ReadByte(CMsg* pMsg);                  // 0x4B3B40 CMsgStreamBuffer::ReadByte
+extern void         CMsgStreamBuffer_WriteBytes(CMsg* pMsg, const void* p, int n); // 0x4ACE70 CMsgStreamBuffer::WriteBytes
+extern CMsg*        CMsg_WriteByte(CMsg* pMsg, const unsigned char* p);     // 0x4B3B10 CMsg::WriteByte
+extern void         CMsgStreamBuffer_ReadWord(CMsg* pMsg);                  // 0x4D2820 CMsgStreamBuffer::ReadWord
+extern void         CMassiveMsg_ReadBytes(CMassiveMsg* pMassive);           // 0x4D60F0 CMassiveMsg::ReadBytes
+extern int          CMassiveMsg_FreeMassive(void);                         // 0x4D6030 CMassiveMsg::FreeMassive
+extern void         sub_4CA640(void);                                      // 0x4CA640 lib:stl (bounds / checked-iterator trap)
 
-// Notify: builds notification "a1" (id) from (wParam,lParam). With the notification queue disabled it
-// PostMessageA(hwnd, id, wParam, lParam); enabled it serializes the two DWORDs into an engine message of
-// id-0x400 and queues it through the client data object. Original is __userpurge with id in EAX.
-extern int ClientProcess_Notify(CClientProcess* pThis, UINT nId, WPARAM wParam, LPARAM lParam); // sub_4D0290
+// PostOrQueueWindowMessage: builds notification id from (wParam,lParam). With the notification queue
+// disabled it PostMessageA(hwnd, id, wParam, lParam); enabled it serializes the two DWORDs into an engine
+// message of id-0x400 and queues it through the client data object. Original is __userpurge with id in EAX.
+extern int PostOrQueueWindowMessage(CClientProcess* pThis, UINT nId, WPARAM wParam, LPARAM lParam); // 0x4D0290 (free)
 
 // The default handler the table is filled with (0x4D3530); the binary stores &OnUnhandledMsg's vcall thunk.
 // MSVC emits the same thunk from &CClientProcess::OnUnhandledMsg, so no hand-written thunk is needed.
@@ -162,12 +164,12 @@ int CClientProcess::Dispatch(CMsg* pMsg, CMassiveMsg* pMassive)
         char* pSrc = (char*)g_pClientData_115B0BC;
         if (pMsg)
         {
-            CMsg_ReadByte(pMsg);            // sub_4B3B40 consumes the own-slot byte
-            CMsg_MarkConsumed(pMsg);        // sub_4D2820
+            CMsgStreamBuffer_ReadByte(pMsg);            // sub_4B3B40 consumes the own-slot byte
+            CMsgStreamBuffer_ReadWord(pMsg);        // sub_4D2820
         }
         else
         {
-            CMassive_MarkConsumed(pMassive);
+            CMassiveMsg_ReadBytes(pMassive);
         }
         char* pPairTable = *(char**)(pSrc + 144 * 4);
         unsigned char nPeerCount = *(unsigned char*)(pSrc + 574);
@@ -181,7 +183,7 @@ int CClientProcess::Dispatch(CMsg* pMsg, CMassiveMsg* pMassive)
             unsigned int nIndex = (unsigned char)(size_t)pMsg + nPeerCount * (nMax + 1);
             int* pRows = *(int**)(pPairTable + 4);
             if (!pRows || nIndex >= (unsigned)(*(int*)(pPairTable + 8) - (int)pRows) >> 1)
-                Bounds_Trap();
+                sub_4CA640();
             result = *(unsigned short*)((char*)pRows + 2 * nIndex);
         }
         if ((unsigned short)result != (unsigned short)(size_t)pMassive)
@@ -199,7 +201,7 @@ int CClientProcess::Dispatch(CMsg* pMsg, CMassiveMsg* pMassive)
             return pfnRelease(g_pEngine_115B0C4, pMsg);
         }
         if (pMassive)
-            return Massive_Release();
+            return CMassiveMsg_FreeMassive();
     }
     return result;
 }
@@ -218,9 +220,9 @@ int CClientProcess::OnUnhandledMsg(CMsg* pMsg, CMassiveMsg* pMassive)
         return pfnForward(pSrc + 348, pMsg);
     }
     if (pMsg)
-        return ClientProcess_Notify(this, 0, (WPARAM)pMsg, 0);
+        return PostOrQueueWindowMessage(this, 0, (WPARAM)pMsg, 0);
     if (pMassive)
-        return ClientProcess_Notify(this, 1, (WPARAM)pMassive, 0);
+        return PostOrQueueWindowMessage(this, 1, (WPARAM)pMassive, 0);
     return (int)pMassive;
 }
 
@@ -231,19 +233,19 @@ int CClientProcess::OnUnhandledMsg(CMsg* pMsg, CMassiveMsg* pMassive)
 // 0x4CE8A0 op 0x1001: read and discard two event DWORDs.
 int CClientProcess::OnMsg_1001(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    CMsg_ReadDword(pMsg);
-    return (int)CMsg_ReadDword(pMsg);
+    CMsgStreamBuffer_ReadDword(pMsg);
+    return (int)CMsgStreamBuffer_ReadDword(pMsg);
 }
 
 // 0x4CE950 op 0x1002: clear session/identify, notify download/disconnect by flags, free pending massive.
 int CClientProcess::OnMsg_1002(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    unsigned int nFlag = CMsg_ReadDword(pMsg);
+    unsigned int nFlag = CMsgStreamBuffer_ReadDword(pMsg);
     m_bIdentified = 0;
-    ClientProcess_Notify(this, nFlag ? 0x13F9 : 0x13FB, 0, 0);
+    PostOrQueueWindowMessage(this, nFlag ? 0x13F9 : 0x13FB, 0, 0);
     if (m_pRecvMassive)
     {
-        Massive_Release();
+        CMassiveMsg_FreeMassive();
         m_pRecvMassive = 0;
     }
     return 0;
@@ -253,8 +255,8 @@ int CClientProcess::OnMsg_1002(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 // send and release it through the engine.
 int CClientProcess::OnMsg_1003(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    CMsg_ReadDword(pMsg);
-    CMsg_ReadDword(pMsg);
+    CMsgStreamBuffer_ReadDword(pMsg);
+    CMsgStreamBuffer_ReadDword(pMsg);
     // engine vtable +0x4C (index 19): send/release the built reply.
     void** vt = *(void***)g_pEngine_115B0C4;
     int (__thiscall* pfn)(void*) = (int (__thiscall*)(void*))vt[19];
@@ -265,25 +267,25 @@ int CClientProcess::OnMsg_1003(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 // BUG CL-0974: no zero-size guard; the DWORD multiply can wrap.
 int CClientProcess::OnMsg_1004(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    unsigned int nDone = CMsg_ReadDword(pMsg);
-    unsigned int nSize = CMsg_ReadDword(pMsg);
+    unsigned int nDone = CMsgStreamBuffer_ReadDword(pMsg);
+    unsigned int nSize = CMsgStreamBuffer_ReadDword(pMsg);
     unsigned char nPct = (unsigned char)(100 * nDone / nSize);  // BUG CL-0974: nSize may be 0
-    return ClientProcess_Notify(this, 0x13F6, nPct, 0);
+    return PostOrQueueWindowMessage(this, 0x13F6, nPct, 0);
 }
 
 // 0x4CFA70 op 0x1005: file transfer completed -> timestamps, notify, advance queue or report end/error.
 // Behaviour-level (large handler). BUG CL-0975: no zero-file-count guard before the progress divide.
 int CClientProcess::OnMsg_1005(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    ClientProcess_Notify(this, 0x13F6, 0, 0);
-    ClientProcess_Notify(this, 0x13F9, 0, 0);
+    PostOrQueueWindowMessage(this, 0x13F6, 0, 0);
+    PostOrQueueWindowMessage(this, 0x13F9, 0, 0);
     return 0;
 }
 
 // 0x4CFD70 op 0x1006: clear transfer list, disconnect, notify failure 0x13F9, set reconnect.
 int CClientProcess::OnMsg_1006(CMsg* /*pMsg*/, CMassiveMsg* /*pMassive*/)
 {
-    ClientProcess_Notify(this, 0x13F9, 0, 0);
+    PostOrQueueWindowMessage(this, 0x13F9, 0, 0);
     return (int)g_pClientData_115B0BC;
 }
 
@@ -297,32 +299,32 @@ int CClientProcess::OnMsg_2001(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 // 0x4CF0C0 op 0xA100: patch response. Behaviour-level (582 bytes).
 int CClientProcess::OnMsg_A100(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    return ClientProcess_Notify(this, 0x13F1, 0, 0);
+    return PostOrQueueWindowMessage(this, 0x13F1, 0, 0);
 }
 
 // 0x4CF320 op 0xA101: parse the shard list then notify 0x13F2.
 int CClientProcess::OnMsg_A101(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    return ClientProcess_Notify(this, 0x13F2, 0, 0);
+    return PostOrQueueWindowMessage(this, 0x13F2, 0, 0);
 }
 
 // 0x4CF500 op 0xA102: login result -> agent reconnect or status decode. Behaviour-level (597 bytes).
 int CClientProcess::OnMsg_A102(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    return ClientProcess_Notify(this, 0x13F3, 0, 0);
+    return PostOrQueueWindowMessage(this, 0x13F3, 0, 0);
 }
 
 // 0x4CF7A0 op 0xA103: login result; success notifies, failures map reasons to the notify lParam.
 int CClientProcess::OnMsg_A103(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    CMsg_ReadByte(pMsg);
-    return ClientProcess_Notify(this, 0x13F3, 0, 0);
+    CMsgStreamBuffer_ReadByte(pMsg);
+    return PostOrQueueWindowMessage(this, 0x13F3, 0, 0);
 }
 
 // 0x4CFE00 op 0xA004: on ack byte 1 with a non-empty transfer list, send the next queued file.
 int CClientProcess::OnMsg_A004(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    CMsg_ReadByte(pMsg);
+    CMsgStreamBuffer_ReadByte(pMsg);
     return 0;
 }
 
@@ -331,7 +333,7 @@ int CClientProcess::OnMsg_A004(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 // overwrites the pending pointer without releasing the old one.
 int CClientProcess::OnMsg_600D(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    CMsg_ReadByte(pMsg);
+    CMsgStreamBuffer_ReadByte(pMsg);
     return (int)m_pRecvMassive;
 }
 
@@ -345,22 +347,22 @@ int CClientProcess::OnMsg_A104(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 // 0x4D01A0 op 0x2322 / 0x6902: read two global bytes then a shared DWORD, notify 0x13FC.
 int CClientProcess::OnMsg_6902(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    CMsg_ReadByte(pMsg);
-    CMsg_ReadDword(pMsg);
-    return ClientProcess_Notify(this, 0x13FC, 0, 0);
+    CMsgStreamBuffer_ReadByte(pMsg);
+    CMsgStreamBuffer_ReadDword(pMsg);
+    return PostOrQueueWindowMessage(this, 0x13FC, 0, 0);
 }
 
 // 0x4CF890 op 0x2F01: drop the main session, set the intentional-close flag, connect the saved download
 // endpoint; a failed connect notifies 0x13F9.
 int CClientProcess::OnMsg_2F01(CMsg* /*pMsg*/, CMassiveMsg* /*pMassive*/)
 {
-    return ClientProcess_Notify(this, 0x13F9, 0, 0);
+    return PostOrQueueWindowMessage(this, 0x13F9, 0, 0);
 }
 
 // 0x4CF900 op 0x2F02: cancel a download -> disconnect, clear queue/state, reset packer/engine, notify.
 int CClientProcess::OnMsg_2F02(CMsg* /*pMsg*/, CMassiveMsg* /*pMassive*/)
 {
-    return ClientProcess_Notify(this, 0x13FA, 0, 0);
+    return PostOrQueueWindowMessage(this, 0x13FA, 0, 0);
 }
 
 // 0x4CF990 op 0x2F03: keep-alive. If identified and 5000 ms elapsed, send 0x2002 and update the tick.
@@ -373,28 +375,28 @@ int CClientProcess::OnMsg_2F03(CMsg* /*pMsg*/, CMassiveMsg* /*pMassive*/)
 // 0x4D01E0 op 0x6105: free the old auxiliary blob, parse the new one, notify 0x1402.
 int CClientProcess::OnMsg_6105(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    return ClientProcess_Notify(this, 0x1402, 0, 0);
+    return PostOrQueueWindowMessage(this, 0x1402, 0, 0);
 }
 
 // 0x4D0230 op 0xA323: read a status byte; status 2 packs two DWORDs' low words into the notify 0x1403.
 int CClientProcess::OnMsg_A323(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    CMsg_ReadByte(pMsg);
-    return ClientProcess_Notify(this, 0x1403, 0, 0);
+    CMsgStreamBuffer_ReadByte(pMsg);
+    return PostOrQueueWindowMessage(this, 0x1403, 0, 0);
 }
 
 // 0x4D0310 op 0x2012: peer setup -> store peer fields, resize the peer table, init the pair matrix/row,
 // send a 0x6011 reply and notify 0x13FE. Behaviour-level (633 bytes).
 int CClientProcess::OnMsg_2012(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    return ClientProcess_Notify(this, 0x13FE, 0, 0);
+    return PostOrQueueWindowMessage(this, 0x13FE, 0, 0);
 }
 
 // 0x4D0590 op 0x200E: build a temporary peer context, add the peer, notify context+8 on success.
 // Behaviour-level (368 bytes).
 int CClientProcess::OnMsg_200E(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    return ClientProcess_Notify(this, 0x13FF, 0, 0);
+    return PostOrQueueWindowMessage(this, 0x13FF, 0, 0);
 }
 
 // 0x4D0770 op 0x200F: read slot/reason, remove the peer, notify 0x13FF.
@@ -402,15 +404,15 @@ int CClientProcess::OnMsg_200E(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 // ignores the return and notifies anyway (preserved; the bug lives in the deferred Remove).
 int CClientProcess::OnMsg_200F(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    CMsg_ReadByte(pMsg);
-    CMsg_ReadByte(pMsg);
-    return ClientProcess_Notify(this, 0x13FF, 0, 0);
+    CMsgStreamBuffer_ReadByte(pMsg);
+    CMsgStreamBuffer_ReadByte(pMsg);
+    return PostOrQueueWindowMessage(this, 0x13FF, 0, 0);
 }
 
 // 0x4D0830 op 0x2013: mark the normal message consumed by copying the end cursor to the read cursor.
 // BUG CL-0978: no null guard on the message; the second pointer is unused.
 int CClientProcess::OnMsg_2013(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
-    CMsg_MarkConsumed(pMsg);
+    CMsgStreamBuffer_ReadWord(pMsg);
     return (int)pMsg;
 }

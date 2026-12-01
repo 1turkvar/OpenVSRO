@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <stddef.h>   // offsetof
+#include "BSLib/PoolStl.h"   // LList : the client's pooled (allocator_nonthread) std::list
 
 // CRTModSet (RTTI .?AVCRTModSet@@, vftable 0xE0E694). Root class, no base. It owns a circular,
 // sentinel-terminated list of render-modifier instances (CRTModMtrl, CRTModTexAni, ...) and two
@@ -16,18 +17,19 @@
 class CRTModSet
 {
 public:
-    // 0xC7C770: install vftable, allocate the self-linked 12-byte list sentinel, zero the count,
-    // init both strings to the empty small-string state, and zero +0x04/+0x18/+0x54. +0x14 and the
-    // string proxy words are deliberately left untouched (the original does not zero-fill them).
+    // 0xC7C770: install vftable, construct the empty modifier list (its control block replaces the
+    // original's allocate-sentinel + zero-count), init both strings to the empty small-string state, and
+    // zero +0x04/+0x18/+0x54. +0x14 and the string proxy words are deliberately left untouched (the
+    // original does not zero-fill them).
     CRTModSet();
 
     // 0xC7BA00: reinstall vftable, clear owned modifiers, free each string's heap buffer when its
-    // capacity is >= 0x10, reset both strings to empty, clear the list and free the sentinel.
-    // EAX is the last sized-deallocator residue (preserved; not normalized).
+    // capacity is >= 0x10, reset both strings to empty. The list node + sentinel teardown now runs in
+    // the implicit m_modifiers destructor. EAX is the last sized-deallocator residue (not normalized).
     virtual ~CRTModSet();   // vftable slot 0 is the scalar deleting destructor 0xC7C350
 
-    // 0xC7B0C0: release every modifier in the list through the type dispatcher, then detach and
-    // free the 12-byte nodes and zero the count. Returns the retained sentinel in EAX.
+    // 0xC7B0C0: release every modifier in the list through the type dispatcher, then empty the list.
+    // Returns the retained sentinel in the original (incidental; callers ignore it).
     void* ClearModifiers();
 
     // 0xC7B1E0: find the first modifier whose source record's +4 word equals nSourceId, release it,
@@ -46,9 +48,11 @@ public:
     // reset them by hand (no std::string assignment is reached), so a byte-accurate region reproduces
     // every observed access.
     DWORD  m_dw04;              // +0x04  scalar, zeroed by ctor
-    DWORD  m_dwListPad08;       // +0x08  leading word of the embedded 12-byte list head (untouched by ctor)
-    DWORD* m_pListSentinel;     // +0x0C  circular modifier-list sentinel (12-byte node)
-    DWORD  m_nListCount;        // +0x10  live modifier count
+    // +0x08  owned modifier list. std::list over std::allocator_nonthread: under _SECURE_SCL=1 its
+    // control block is 12 bytes (proxy + head + size), filling +0x08..+0x13 exactly as the original's
+    // circular sentinel list (pad / sentinel / count) did. Each node holds a modifier instance pointer
+    // (CRTModMtrl*, CRTModTexAni*, ...) at node+8; the node is 8-byte links + the 4-byte value = 12 bytes.
+    LList<void*>::Type m_modifiers;
     DWORD  m_dw14Context;       // +0x14  context passed to a modifier's init slot (ctor leaves it untouched)
     DWORD  m_dw18;             // +0x18  scalar, zeroed by ctor
     DWORD  m_str0_proxy;        // +0x1C  first string: proxy/leading word (untouched by ctor)
@@ -64,8 +68,7 @@ public:
 
 C_ASSERT(sizeof(CRTModSet) == 0x58);
 C_ASSERT(offsetof(CRTModSet, m_dw04)          == 0x04);
-C_ASSERT(offsetof(CRTModSet, m_pListSentinel) == 0x0C);
-C_ASSERT(offsetof(CRTModSet, m_nListCount)    == 0x10);
+C_ASSERT(offsetof(CRTModSet, m_modifiers)     == 0x08);
 C_ASSERT(offsetof(CRTModSet, m_dw14Context)   == 0x14);
 C_ASSERT(offsetof(CRTModSet, m_str0_buf)      == 0x20);
 C_ASSERT(offsetof(CRTModSet, m_str0_len)      == 0x30);
