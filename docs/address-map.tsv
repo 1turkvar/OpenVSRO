@@ -19733,3 +19733,22 @@ sro_client	0x4e84e0	sub_4E84E0	CharacterVisualChange::Condition::MatchesConditio
 sro_client	0x4e8540	sub_4E8540	CharacterVisualChange::Condition::LoadArguments (vslot 3)
 sro_client	0x4e8550	sub_4E8550	CharacterVisualChange::Condition::EvaluatePrimary (vslot 4)
 sro_client	0x4e8560	sub_4E8560	CharacterVisualChange::Condition::EvaluateSecondary (vslot 5)
+sro_client	0xbc4960	sub_BC4960	CSubPrim::CSubPrim
+sro_client	0xbc4980	sub_BC4980	CSubPrim::~CSubPrim
+sro_client	0xbc4f10	sub_BC4F10	CSubPrim::scalar deleting destructor
+sro_client	0xbc4950	sub_BC4950	CSubPrim::OnNoOp
+sro_client	0xb6d785	sub_B6D785	DNameNode::DNameNode
+sro_client	0xbc7f80	sub_BC7F80	IResObject::IResObject
+sro_client	0xbca590	sub_BCA590	IResObject::~IResObject
+sro_client	0xbca5a0	sub_BCA5A0	IResObject::scalar deleting destructor
+sro_client	0x9ed940	sub_9ED940	CBufRender::CBufRender
+sro_client	0x9edad0	sub_9EDAD0	CBufRender::~CBufRender
+sro_client	0x9edb60	sub_9EDB60	CBufRender::BeginRendering
+sro_client	0x9edc90	sub_9EDC90	CBufRender::EndRendering
+sro_client	0x9edd40	sub_9EDD40	CBufRender::scalar deleting destructor
+sro_client	0x4e8440	sub_4E8440	CharacterVisualChange::CObject::CObject
+sro_client	0x4e9a10	sub_4E9A10	CharacterVisualChange::CObject::~CObject
+sro_client	0x4e9a20	sub_4E9A20	CharacterVisualChange::CObject::scalar deleting destructor
+sro_client	0x4e87b0	sub_4E87B0	CharacterVisualChange::CObject::RejectRequest
+sro_client	0x4e8790	sub_4E8790	CharacterVisualChange::CObject::AcceptRequest
+sro_client	0x4e87a0	sub_4E87A0	CharacterVisualChange::CObject::RejectSecondaryRequest
