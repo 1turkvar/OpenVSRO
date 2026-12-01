@@ -19798,3 +19798,15 @@ sro_client	0xcc4050	sub_CC4050	IEESaveArchive::IEESaveArchive
 sro_client	0xca93a0	sub_CA93A0	IEasyFxEffect::IEasyFxEffect
 sro_client	0xbbdd90	sub_BBDD90	IIBDynamicW::IIBDynamicW
 sro_client	0xbbdda0	sub_BBDDA0	IIBDynamicW::~IIBDynamicW
+sro_client	0x8b7550	sub_8B7550	__SQuestContents::__SQuestContents
+sro_client	0x8b75d0	sub_8B75D0	__SQuestContents::~__SQuestContents
+sro_client	0x8b7760	sub_8B7760	__SQuestContents::~__SQuestContents scalar deleting destructor (vslot 0)
+sro_client	0x8b6e90	sub_8B6E90	__SQuestContents::Clear
+sro_client	0x4de880	sub_4DE880	CCameraSlid::CCameraSlid
+sro_client	0x4de7c0	sub_4DE7C0	CCameraSlid::~CCameraSlid
+sro_client	0x4de8c0	sub_4DE8C0	CCameraSlid::~CCameraSlid scalar deleting destructor (vslot 0)
+sro_client	0xb8c8e0	sub_B8C8E0	CDDJFile::CDDJFile
+sro_client	0xb8c990	sub_B8C990	CDDJFile::CDDJFile(configFirst,configSecond)
+sro_client	0xb8c970	sub_B8C970	CDDJFile::~CDDJFile scalar deleting destructor (vslot 0)
+sro_client	0xb8d600	sub_B8D600	CDDJFile::InitializeResourceState
+sro_client	0xb8ead0	sub_B8EAD0	CDDJFile::~CDDJFile

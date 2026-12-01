@@ -1624,6 +1624,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEESaveArchive.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEasyFxEffect.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IIBDynamicW.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\__SQuestContents.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraSlid.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CDDJFile.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LBaseVideo.obj \
