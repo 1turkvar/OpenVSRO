@@ -1599,6 +1599,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEERefObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IModData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IPrim.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEProgramBase.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CLinkedScroll.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ObjGeneralInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CharacterVisualChange.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LBaseVideo.obj \

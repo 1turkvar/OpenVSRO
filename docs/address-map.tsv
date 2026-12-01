@@ -19715,3 +19715,21 @@ sro_client	0xc02b40	nullsub_3774	IModData::OnSlot1 (vslot 1)
 sro_client	0xc5ace0	sub_C5ACE0	IModData::CopyPayload (vslot 2)
 sro_client	0xc5c130	sub_C5C130	IModData::Serialize (vslot 3)
 sro_client	0xc5c2a0	sub_C5C2A0	IModData::DeserializePayload (vslot 4)
+sro_client	0xbc4ee0	sub_BC4EE0	IPrim::~IPrim
+sro_client	0xbc4ef0	sub_BC4EF0	IPrim::~IPrim scalar deleting destructor (vslot 0)
+sro_client	0xca19e0	sub_CA19E0	CEEProgramBase::CEEProgramBase
+sro_client	0xca1a00	sub_CA1A00	CEEProgramBase::~CEEProgramBase (vslot 0)
+sro_client	0xca1a10	nullsub_4105	CEEProgramBase::OnReserved (vslot 1)
+sro_client	0x65a5f0	sub_65A5F0	CLinkedScroll::~CLinkedScroll
+sro_client	0x65a600	sub_65A600	CLinkedScroll::SetScrollBar (vslot 0)
+sro_client	0xbd47c0	sub_BD47C0	ObjGeneralInfo::ObjGeneralInfo
+sro_client	0xbd48e0	sub_BD48E0	ObjGeneralInfo::~ObjGeneralInfo
+sro_client	0xbd47f0	sub_BD47F0	ObjGeneralInfo::Write (vslot 0)
+sro_client	0xbd8b80	sub_BD8B80	ObjGeneralInfo::Read (vslot 1)
+sro_client	0x4e7f80	sub_4E7F80	CharacterVisualChange::Condition::Condition
+sro_client	0x4e7fb0	sub_4E7FB0	CharacterVisualChange::Condition::~Condition scalar deleting destructor (vslot 0)
+sro_client	0x4e8510	sub_4E8510	CharacterVisualChange::Condition::MatchesTag (vslot 1)
+sro_client	0x4e84e0	sub_4E84E0	CharacterVisualChange::Condition::MatchesCondition (vslot 2)
+sro_client	0x4e8540	sub_4E8540	CharacterVisualChange::Condition::LoadArguments (vslot 3)
+sro_client	0x4e8550	sub_4E8550	CharacterVisualChange::Condition::EvaluatePrimary (vslot 4)
+sro_client	0x4e8560	sub_4E8560	CharacterVisualChange::Condition::EvaluateSecondary (vslot 5)
