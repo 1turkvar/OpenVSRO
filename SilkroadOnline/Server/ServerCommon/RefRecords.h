@@ -265,6 +265,7 @@ struct RefGameWorld
 };
 
 C_ASSERT(sizeof(RefGameWorld) == 80);
+C_ASSERT(FIELD_OFFSET(RefGameWorld, WorldCodeName128) == 0x04);
 
 // Parsed _RefShardContentConfig row (116 bytes, RefKeyValue4Str::Read 0x49a680): InitMembers
 // 0x4a6230 / DestroyMembers 0x4a6320.

@@ -20,6 +20,7 @@
 #include "ServerFramework/ServerBody.h"
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/InstanceRecords.h"
+#include "ServerCommon/RefRecords.h"
 #include "ServerCommon/ShardDB.h"
 #include "ServerCommon/ShardInfo.h"
 #include "SR_GameServer/TrijobMgr.h"            // GameInit_60C6C0
@@ -2462,10 +2463,10 @@ int Util_StrCompareLocale(const char* psz1, const char* psz2);
 namespace
 {
 
-// The code name of a world reference row (std::string +8).
+// The world code-name string object starts at row +4; its text is at row +8.
 inline const char* TempleWorldName(const BYTE* pWorldRef)
 {
-    return ((const std::string*)(pWorldRef + 8))->c_str();
+    return reinterpret_cast<const RefGameWorld*>(pWorldRef)->WorldCodeName128.c_str();
 }
 
 // The public instance of the key, bound to its layer (rewrite helper; inlined twice). NULL

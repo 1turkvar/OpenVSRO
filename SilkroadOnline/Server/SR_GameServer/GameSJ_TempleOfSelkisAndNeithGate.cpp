@@ -1,6 +1,7 @@
 #include "SR_GameServer/GameSJ_TempleOfSelkisAndNeithGate.h"
 
 #include "ServerCommon/ReferenceData.h"            // CReferenceData
+#include "ServerCommon/RefRecords.h"               // RefGameWorld
 
 #include <string.h>
 #include <string>
@@ -677,8 +678,8 @@ void GameSJ_OpenTempleGates(const TEMPLE_GATE_WORLDS* pWorlds, BYTE byGateKind,
     if (!TempleGate_OpenInstance(&aGate[2], dwKeyB, dwTemplateKey, TRUE))
         return;
     LogPrintf(dwLogLevel, "[%s] And [%s] Temple gate is now Opened!!",
-              ((const std::string*)(pRefA + 8))->c_str(),
-              ((const std::string*)(pRefB + 8))->c_str());
+              reinterpret_cast<const RefGameWorld*>(pRefA)->WorldCodeName128.c_str(),
+              reinterpret_cast<const RefGameWorld*>(pRefB)->WorldCodeName128.c_str());
     GetSingleton_CGameWorldMgr()->Broadcast(pMsg);
 }
 

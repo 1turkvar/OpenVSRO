@@ -4,7 +4,7 @@
 
 Stepping onto a valid ground teleporter, such as a Donwhang Cave entrance/exit or a linked Chin's Tomb gate, could do nothing. Two independent four-byte layout errors in `CGObjPC::UseTeleport()` prevented the common automatic teleport path from selecting its destination.
 
-The reference executable for this repair is the original `SR_GameServer.exe`, SHA-256 `1FE778209F485870F420D81B936540DE5814CACC24A044C0B33E7AFCFDD43707`, analyzed in place with Ghidra during the earlier investigation. The same repair subsequently worked in the previous GameServer build, as confirmed by the user. This hotfix ports that repair onto fork `master` commit `81e3146a3eb3f3d11ec41d39428b090f59eadebc`.
+The reference executable for this repair is the original `SR_GameServer.exe`, SHA-256 `1FE778209F485870F420D81B936540DE5814CACC24A044C0B33E7AFCFDD43707`, analyzed in place with Ghidra during the earlier investigation. The same repair subsequently worked in the previous GameServer build, as confirmed by the user. This repair was initially ported onto `master` commit `81e3146a3eb3f3d11ec41d39428b090f59eadebc`. The refreshed master integration and current combined build are documented in [temple-gate-names.md](temple-gate-names.md).
 
 ## Changes
 
@@ -39,4 +39,26 @@ The shared automatic ground-teleport path is corrected for zones with valid refe
 
 ## Validation
 
-The previous implementation was validated against the original instructions and loaded reference records, and the user confirmed the previous deployment's ground teleport retest succeeded. Validation of this new hotfix build and deployment will be recorded after completion. Recommended gameplay checks are valid Donwhang Cave entrance/exit and linked Chin's Tomb gates, plus rejected eligibility cases to confirm restrictions remain effective.
+The previous implementation was validated against the original instructions and loaded reference records, and the user confirmed the previous deployment's ground teleport retest succeeded. The original executable's two relevant functions were checked again in Ghidra for this hotfix, with the same offsets confirmed.
+
+A clean Windows x86 MSVC 2005 SP1 build of source commit `6826cff76d15aaf0560c2263fff0a7725a1f606b` succeeded. The resulting `SR_GameServer.exe` has SHA-256 `C0417FC3E61CDEE9E15D62E72F57E9E49454245CEDA5533E466DBF001970D8DA`. Its PE format, manifest resource, and static DLL imports were checked. The other seven server EXE hashes were unchanged.
+
+Ghidra verification of the finalized hotfix image located `CGObjPC::UseTeleport()` at `0x004B4CE0` and the typed `RefTeleportRow::GetLink()` at `0x004938E0`:
+
+| Rebuilt instruction | Verified behavior |
+| --- | --- |
+| `0x004B4DC0` | Reads event-type string capacity at zone record `+0x38`. |
+| `0x004B4DC6` / `0x004B4DCB` | Selects its text pointer or inline buffer at zone record `+0x24`. |
+| `0x004B4EB3` / `0x004B4EBE` | The inlined typed link accessor reads vector begin/end at teleport record `+0x3C` / `+0x40`. |
+| `0x004B4EDF` | Obtains the first link from the real begin pointer. |
+| `0x004B4EEC` | Calls the existing `CheckTeleportLink()` at `0x004D4E20` before the destination transition. |
+
+The obsolete `Vector3C_Front` symbol is absent from the rebuilt PDB. Static verification artifacts are `ground-hotfix-original-6826cff7-console.log`, `ground-hotfix-fixed-6826cff7-console.log`, and `ground-hotfix-6826cff7-functions.json`.
+
+## Deployment and gameplay retest
+
+The verified GameServer was deployed to a three-server test farm. Before replacement, each previous EXE was backed up and verified against SHA-256 `D000FBD71A201334777D674E09CDD52BD82E4137B38766BAB8E57412283A9462`. Each GameServer was closed gracefully and replaced while stopped.
+
+At that deployment, all three active images matched the ground-teleport build hash. Each had a fresh successful initialization log entry, its expected listener, and established connections to FarmManager and ShardManager. Configuration checksums remained unchanged. After service activation, SMC reported all server modules active, with no inactive connections. The later combined release, which retains this repair and adds the temple-name fixes, is documented in [temple-gate-names.md](temple-gate-names.md).
+
+Startup and deployment verification passed. The user subsequently confirmed that ground teleportation works in this deployed fork hotfix. This confirms the reported gameplay retest, without claiming an exhaustive test of every gate or eligibility restriction.
