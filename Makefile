@@ -1581,6 +1581,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompoundObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextBoard.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLLayer.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LBaseVideo.obj \

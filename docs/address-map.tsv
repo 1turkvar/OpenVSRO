@@ -18767,3 +18767,14 @@ sro_client	0x655460	sub_655460	CTextBoard::SetAlpha (vslot 9)
 sro_client	0x6553d0	sub_6553D0	CTextBoard::AddFlags
 sro_client	0x655410	sub_655410	CTextBoard::ClearFlags
 sro_client	0x655420	sub_655420	CTextBoard::HasAnyFlags
+sro_client	0x9adf00	sub_9ADF00	CPMLLayer::GetCurrentResourceLine
+sro_client	0x9ae970	sub_9AE970	CPMLLayer::PushFontStyle
+sro_client	0x9ae9b0	sub_9AE9B0	CPMLLayer::GetCurrentFontStyle
+sro_client	0x9ae9d0	sub_9AE9D0	CPMLLayer::PushSpacingStyle
+sro_client	0x9aea10	sub_9AEA10	CPMLLayer::GetCurrentSpacingStyle
+sro_client	0x9aea30	sub_9AEA30	CPMLLayer::AddResourceLookup
+sro_client	0x9aea60	sub_9AEA60	CPMLLayer::FindResource
+sro_client	0x9af0f0	sub_9AF0F0	CPMLLayer::AppendResourceLine
+sro_client	0x9af8d0	sub_9AF8D0	CPMLLayer::FinalizeLayout
+sro_client	0x9af910	sub_9AF910	CPMLLayer::PopFontStyle
+sro_client	0x9af940	sub_9AF940	CPMLLayer::PopSpacingStyle

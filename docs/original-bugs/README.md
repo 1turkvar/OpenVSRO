@@ -765,3 +765,4 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-0980](CL-0980.md) | sro_client CObjChild | hang | DisableFirstMatchingEntry can spin on a malformed list |
 | [CL-0981](CL-0981.md) | sro_client CGEffSoundBody | uninit-read | SetMasterVolume/StopMusic return an uninitialized value on the no-op path |
 | [CL-0982](CL-0982.md) | sro_client CGWnd | hang / uninit-read | DispatchEnabledPhases recurses forever on a bare CGWnd and returns uninitialized on the disabled path |
+| [CL-0983](CL-0983.md) | sro_client CPMLLayer | uninit-read | PopFontStyle/PopSpacingStyle return an uninitialized pointer when the stack is empty |
