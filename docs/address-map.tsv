@@ -572,7 +572,6 @@ GatewayServer	0x481a30	KeepAlive_TryConnect	CNetEngine::TryKeepAliveConnect
 GatewayServer	0x481bc0	KeepAliveList_ClearSession	CNetEngine::ClearKeepAliveSession
 GatewayServer	0x481cb0	CMaintainer_Thunk_4948D0	NetEngine_ReapExpiredSessions
 GatewayServer	0x481cd0	CNetEngine::CloseAllFiles	CNetEngine::CloseAllFiles
-GatewayServer	0x481ce0	NetEngine_Log	NetEngineLog
 GatewayServer	0x481d90	CNetEngine::vf31	CNetEngine::SetDebugAsserted
 GatewayServer	0x481da0	CNetEngine::CleanupDisconnectedSessions	CNetEngine::CleanupDisconnectedSessions
 GatewayServer	0x481e50	CNetEngine::GetMsgPool	CNetEngine::GetMsgPool
@@ -18662,6 +18661,721 @@ SR_GameServer	0x47c6e0	sub_47C6E0	`dynamic initializer for 'g_OpenMarketGoodsPoo
 SR_GameServer	0x62a9f0	sub_62A9F0	`dynamic initializer for 'SiegeFortressRequest::s_Pool''
 SR_GameServer	0x62abb0	sub_62ABB0	`dynamic initializer for 'SiegeFortressItemForge::s_Pool''
 SR_GameServer	0x6e1130	sub_6E1130	CRefInstanceGenerator::BuildLoaded<&CRefInstanceGenerator::LoadSiegeLvlSummonMonster>
+sro_client	0x4012c0	sub_4012C0	CStringProcess::SkipBlanks
+sro_client	0x401b10	sub_401B10	CStringLineReader::NextLineEnd
+sro_client	0x401ed0	sub_401ED0	CPoolAlloc::Allocate
+sro_client	0x4021b0	sub_4021B0	CPoolAlloc::Refill
+sro_client	0x402220	sub_402220	CPoolAlloc::ChunkAlloc
+sro_client	0x402ae0	sub_402AE0	CPoolAlloc::Deallocate
+sro_client	0x402c90	sub_402C90	CRTNavMeshTerrain::CRTNavMeshTerrain
+sro_client	0x403940	sub_403940	CRTNavMeshTerrain::GetTileValue
+sro_client	0x403fe0	sub_403FE0	NavPlace::StepRegion
+sro_client	0x4051b0	sub_4051B0	CRTNavMeshTerrain::FindHeight
+sro_client	0x40f2b0	sub_40F2B0	NavEdgeLine::Classify
+sro_client	0x40f3f0	sub_40F3F0	NavEdgeLine::Normalize
+sro_client	0x412b40	sub_412B40	CRegionManagerBody::QueryLastMove
+sro_client	0x412ba0	sub_412BA0	CRegionManagerBody::GetRegionOffset
+sro_client	0x412dd0	sub_412DD0	CRegionManagerBody::NormalizePlace
+sro_client	0x412f60	sub_412F60	CRegionManagerBody::SetRegionInfo
+sro_client	0x414510	sub_414510	RegionArea_Contains
+sro_client	0x414e00	sub_414E00	CRegionManagerBody::CanSee
+sro_client	0x428a00	sub_428A00	CMapLoader::FindDirection
+sro_client	0x429720	sub_429720	CMapLoader::IsRegionEnabled
+sro_client	0x42bbb0	sub_42BBB0	CMapLoader::UnloadMesh
+sro_client	0x42f860	sub_42F860	SNavMeshInst::SNavMeshInst
+sro_client	0x43dfa0	sub_43DFA0	IntersectLineCircle
+sro_client	0x447b30	sub_447B30	Line2D_Intersect
+sro_client	0x44b350	sub_44B350	CRTNavCellTri::ClassifyPointXZ
+sro_client	0x44b690	sub_44B690	NavBox::Extend
+sro_client	0x44bf10	sub_44BF10	CRTNavMeshObj::Simplify
+sro_client	0x44bf60	sub_44BF60	NavBuild_SameCorners
+sro_client	0x45c1d0	sub_45C1D0	CRTNavCellTri::CRTNavCellTri
+sro_client	0x45da10	sub_45DA10	SNavBuildRecord3C::GetLine
+sro_client	0x45de00	sub_45DE00	CRTNavCellTri::GetSlope
+sro_client	0x45dee0	sub_45DEE0	CRTNavCellTri::GetWorldNormal
+sro_client	0x45e1e0	sub_45E1E0	NavTriangle::ProjectContains
+sro_client	0x49ed80	sub_49ED80	CIDPool::CIDPool
+sro_client	0x49efd0	sub_49EFD0	CMsg::AttachBuffer
+sro_client	0x49f0f0	sub_49F0F0	CMsg::Reset
+sro_client	0x49f5a0	sub_49F5A0	MAINTAINER_CONFIG::MAINTAINER_CONFIG
+sro_client	0x49f9e0	sub_49F9E0	CSessionTable::CloseAll
+sro_client	0x49fbf0	sub_49FBF0	KEEPALIVE_ENTRY::Init
+sro_client	0x49fd30	sub_49FD30	CNetEngine::CNetEngine
+sro_client	0x4a20e0	sub_4A20E0	CClassLink<T>::Unlink
+sro_client	0x4a9d40	sub_4A9D40	CBlowFish::EncryptBlock
+sro_client	0x4aa100	sub_4AA100	CBlowFish::DecryptBlock
+sro_client	0x4aabe0	sub_4AABE0	UdpPing_SendAck
+sro_client	0x4aad90	sub_4AAD90	CUdpPingServer::CUdpPingServer
+sro_client	0x4aae60	sub_4AAE60	CUdpPingServer::~CUdpPingServer
+sro_client	0x4ab4e0	sub_4AB4E0	CUdpPingClient::RemoveTarget
+sro_client	0x4ab650	sub_4AB650	CUdpPingClient::FindIdByAddr
+sro_client	0x4ad010	sub_4AD010	CClassLink<T>::Link
+sro_client	0x4ad110	sub_4AD110	CSession::~CSession
+sro_client	0x4ad190	sub_4AD190	CSession::CloseInternal
+sro_client	0x4adbd0	sub_4ADBD0	CSession::AddReceived
+sro_client	0x4ade00	sub_4ADE00	CIDPool::Alloc
+sro_client	0x4af6c0	sub_4AF6C0	CMsg::AllocLargeBuffer
+sro_client	0x4af910	sub_4AF910	SOCK_OVERLAPPED::Consume
+sro_client	0x4af960	sub_4AF960	SOCK_OVERLAPPED::SetupWSABuf
+sro_client	0x4afb80	sub_4AFB80	Security_LFSR32
+sro_client	0x4afbc0	sub_4AFBC0	CKeySender::~CKeySender
+sro_client	0x4afc10	sub_4AFC10	CKeySender::~CKeySender (scalar deleting)
+sro_client	0x4afcc0	sub_4AFCC0	CKeyRepicient::~CKeyRepicient (scalar deleting)
+sro_client	0x4afde0	sub_4AFDE0	CBaseSocket::CBaseSocket
+sro_client	0x4afe80	sub_4AFE80	CBaseSocket::~CBaseSocket
+sro_client	0x4aff10	sub_4AFF10	CBaseSocket::CreateSocket
+sro_client	0x4b05f0	sub_4B05F0	CSockStream::SetupHandlersAndQueue
+sro_client	0x4b0700	sub_4B0700	CSockStream::CreateEvents
+sro_client	0x4b0990	sub_4B0990	CSockStream::AcceptPeer
+sro_client	0x4b0a90	sub_4B0A90	CSockStream::AttachToProactor
+sro_client	0x4b16f0	sub_4B16F0	CSockStream::PeekSendQueue
+sro_client	0x4b1a30	sub_4B1A30	CSockStream::PostRecv
+sro_client	0x4b22b0	sub_4B22B0	Security_ModeCheck
+sro_client	0x4b23b0	sub_4B23B0	CSockStream::OnMsgReceivedAfterHandshake
+sro_client	0x4b24d0	sub_4B24D0	CSockListener::CSockListener
+sro_client	0x4b2c80	sub_4B2C80	CQueMT<T>::CQueMT
+sro_client	0x4b2d10	sub_4B2D10	CQueMT<T>::~CQueMT
+sro_client	0x4b3f80	sub_4B3F80	CMsg::Read<12-byte block> (forward branch)
+sro_client	0x4b5da0	sub_4B5DA0	CFileMem::CFileMem
+sro_client	0x4b6030	sub_4B6030	CFileLegacy::CFileLegacy
+sro_client	0x4becd0	sub_4BECD0	CSynchObject::CSynchObject
+sro_client	0x4bed30	sub_4BED30	CSynchObject::~CSynchObject (scalar deleting)
+sro_client	0x4bed50	sub_4BED50	CSynchObject::~CSynchObject
+sro_client	0x4bede0	sub_4BEDE0	CSynchObject::Lock
+sro_client	0x4bee00	sub_4BEE00	CSynchObject::Unlock
+sro_client	0x4bee10	sub_4BEE10	CSynchObject::IsCriticalSection
+sro_client	0x4bf9e0	sub_4BF9E0	Security_ComputeCrcByte
+sro_client	0x4bfa50	sub_4BFA50	CTaskManager::CTaskManager
+sro_client	0x4bfb40	sub_4BFB40	CTaskManager::DeleteAllTasks
+sro_client	0x4bfbf0	sub_4BFBF0	CTaskManager::StopAllQueues
+sro_client	0x4bfdd0	sub_4BFDD0	CSystem::~CSystem
+sro_client	0x4c0750	sub_4C0750	Socket_SetBufferSizeFallback
+sro_client	0x4c08a0	sub_4C08A0	CServiceObject::CServiceObject
+sro_client	0x4c0960	sub_4C0960	CServiceObject::~CServiceObject
+sro_client	0x4c0a60	sub_4C0A60	CProactorIOCP::CProactorIOCP
+sro_client	0x4c0c20	sub_4C0C20	CProactorIOCP::~CProactorIOCP
+sro_client	0x4c1110	sub_4C1110	CProactorEvent::CProactorEvent
+sro_client	0x4c1420	sub_4C1420	CProactorEvent::ClearSlot
+sro_client	0x4c2290	sub_4C2290	CMaintainer::Initialize
+sro_client	0x4c2580	sub_4C2580	CScheduledCallbacker<CMaintainer,unsigned long>::Tick
+sro_client	0x4c3810	sub_4C3810	CSockDatagram::ParseRecvHeader
+sro_client	0x4c3e50	sub_4C3E50	CSockDatagram::DispatchRecvMsg
+sro_client	0x4c3e90	sub_4C3E90	CSockDatagram::PostRecvFrom
+sro_client	0x4c4090	sub_4C4090	CSockDatagram::AttachToProactor
+sro_client	0x4c41e0	sub_4C41E0	CKeyExchangeBase::~CKeyExchangeBase
+sro_client	0x4c4230	sub_4C4230	CKeyExchangeBase::TransformKey
+sro_client	0x4c4aa0	sub_4C4AA0	CThreadManager::~CThreadManager
+sro_client	0x4c6270	sub_4C6270	CPeerProcessOverlapped::CreateObject
+sro_client	0x4c6300	sub_4C6300	CPeerProcessOverlapped::CPeerProcessOverlapped
+sro_client	0x4c6490	sub_4C6490	CPeerProcessOverlapped::Initialize
+sro_client	0x4c6760	sub_4C6760	CPeerProcessOverlapped::SignalStop
+sro_client	0x4c69f0	sub_4C69F0	CPeerProcessIOCP::CreateObject
+sro_client	0x4c6a80	sub_4C6A80	CPeerProcessIOCP::CPeerProcessIOCP
+sro_client	0x4c6b10	sub_4C6B10	CPeerProcessIOCP::~CPeerProcessIOCP
+sro_client	0x4c6e50	sub_4C6E50	KeyExchange_ModPow
+sro_client	0x4c7060	sub_4C7060	KEYEXCHANGE_DH::GenerateClientPublic
+sro_client	0x4c71f0	sub_4C71F0	CThreadControl::CThreadControl
+sro_client	0x4c72b0	sub_4C72B0	CThreadControl::~CThreadControl
+sro_client	0x4c75e0	sub_4C75E0	CSimpleThread::Resume
+sro_client	0x4c7630	sub_4C7630	CSimpleThread::Suspend
+sro_client	0x4d5f20	sub_4D5F20	ServerFramework::CMassiveMsg::CMassiveMsg
+sro_client	0x4d5f90	sub_4D5F90	ServerFramework::CMassiveMsg::~CMassiveMsg
+sro_client	0x4d6390	sub_4D6390	CMassiveMsg::ReleaseMsgs
+sro_client	0x4d6c60	sub_4D6C60	CQue<T>::~CQue
+sro_client	0x4d6d30	sub_4D6D30	CQue<T>::~CQue (scalar deleting)
+sro_client	0x4d76f0	sub_4D76F0	CQue<T>::CQue
+sro_client	0x4d7e80	sub_4D7E80	ServerFramework::CMassiveMsg::~CMassiveMsg
+sro_client	0x827c50	sub_827C50	SIRMResource::~SIRMResource
+sro_client	0x82be30	sub_82BE30	CIRMManager::CIRMManager
+sro_client	0x82be60	sub_82BE60	CIRMManager::Clear
+sro_client	0x82c140	sub_82C140	CIRMManager::~CIRMManager
+sro_client	0x82cc80	sub_82CC80	CIRMManager::~CIRMManager
+sro_client	0x8c1730	sub_8C1730	CStringCheck::CWordList::Clear
+sro_client	0x8c2720	sub_8C2720	CStringCheck::CWordList::CWordList
+sro_client	0x8c3c10	sub_8C3C10	CStringCheck::Reset
+sro_client	0x8c46a0	sub_8C46A0	CStringCheck::CStringCheck
+sro_client	0x8c47d0	sub_8C47D0	CStringCheck::~CStringCheck
+sro_client	0x8c5330	sub_8C5330	CStringCheck::~CStringCheck (scalar deleting)
+sro_client	0x9e5240	sub_9E5240	CICScriptObjManager::InitAnimationTable
+sro_client	0x9e9910	sub_9E9910	CICScriptObjManager::~CICScriptObjManager
+sro_client	0x9e9a10	sub_9E9A10	CICScriptObjManager::CICScriptObjManager
+sro_client	0x9e9ab0	sub_9E9AB0	CICScriptObjManager::~CICScriptObjManager
+sro_client	0x4af890	sub_4AF890	CEventHandler::CEventHandler
+sro_client	0x4af8a0	sub_4AF8A0	CEventHandler::~CEventHandler
+sro_client	0x4af8b0	sub_4AF8B0	CEventHandler::~CEventHandler
+sro_client	0x62c360	sub_62C360	CWorldMap_InstanceInfo::GetData
+sro_client	0x62c3c0	sub_62C3C0	CWorldMap_InstanceInfo::~CWorldMap_InstanceInfo
+sro_client	0x62c400	sub_62C400	CWorldMap_InstanceInfo::CWorldMap_InstanceInfo
+sro_client	0x62c420	sub_62C420	CWorldMap_InstanceInfo::~CWorldMap_InstanceInfo
+sro_client	0xbb8d40	sub_BB8D40	CLogViewerMgr::Remove
+sro_client	0xbb8dc0	sub_BB8DC0	CLogViewerMgr::Close
+sro_client	0xbb8e20	sub_BB8E20	CLogViewerMgr::ClearLog
+sro_client	0xbb8e80	sub_BB8E80	CLogViewerMgr::AddLog
+sro_client	0xbb8ee0	sub_BB8EE0	CLogViewerMgr::IsExist
+sro_client	0xbb8f20	sub_BB8F20	CLogViewerMgr::CloseAll
+sro_client	0xbb9270	sub_BB9270	CLogViewerMgr::Create
+sro_client	0xbb9500	sub_BB9500	CLogViewerMgr::~CLogViewerMgr
+sro_client	0xbb9540	sub_BB9540	CLogViewerMgr::CLogViewerMgr
+sro_client	0xbb95e0	sub_BB95E0	CLogViewerMgr::~CLogViewerMgr
+sro_client	0xbbae30	sub_BBAE30	CLogViewer::Close
+sro_client	0xbbae60	sub_BBAE60	CLogViewer::ClearLog
+sro_client	0xbbae70	sub_BBAE70	CLogViewer::AddLog
+sro_client	0xbbaec0	sub_BBAEC0	CLogViewer::AddHeader
+sro_client	0xbbaf90	sub_BBAF90	CLogViewer::SaveLog
+sro_client	0xbbb140	sub_BBB140	CLogViewer::~CLogViewer
+sro_client	0xbbb1a0	sub_BBB1A0	CLogViewer::WndProc
+sro_client	0xbbb330	sub_BBB330	CLogViewer::~CLogViewer
+sro_client	0xbbb350	sub_BBB350	CLogViewer::StaticWndProc
+sro_client	0xbbb3d0	sub_BBB3D0	CLogViewer::CLogViewer
+sro_client	0xbbb460	sub_BBB460	CLogViewer::Create
+sro_client	0x4e8ca0	sub_4E8CA0	STRING_SEPARATORS_W::STRING_SEPARATORS_W
+sro_client	0x4e8cc0	sub_4E8CC0	STRING_SEPARATORS_W::Find
+sro_client	0x4e8d00	sub_4E8D00	CStringProcessW::~CStringProcessW
+sro_client	0x4e8d10	sub_4E8D10	CStringProcessW::SetPos
+sro_client	0x4e8d30	sub_4E8D30	CStringProcessW::ResetPos
+sro_client	0x4e8d40	sub_4E8D40	CStringProcessW::~CStringProcessW
+sro_client	0x4e8d90	sub_4E8D90	CStringLineReaderW::~CStringLineReaderW
+sro_client	0x4e8fc0	sub_4E8FC0	CStringLineReaderW::~CStringLineReaderW
+sro_client	0x4e9200	sub_4E9200	STRING_SEPARATORS_W::Add
+sro_client	0x4e9260	sub_4E9260	STRING_SEPARATORS_W::AddSeparator
+sro_client	0x4e9280	sub_4E9280	CStringProcessW::Attach
+sro_client	0x4e92c0	sub_4E92C0	CStringLineReaderW::Attach
+sro_client	0x4e9560	sub_4E9560	CStringProcessW::CStringProcessW
+sro_client	0x4e9740	sub_4E9740	CStringLineReaderW::CStringLineReaderW
+sro_client	0x4faae0	sub_4FAAE0	CStringProcessW::SkipTo
+sro_client	0x4fc870	sub_4FC870	WideToMulti
+sro_client	0x4fc8e0	sub_4FC8E0	WideToLString
+sro_client	0x4fc950	sub_4FC950	WideToLString
+sro_client	0x62c070	sub_62C070	SWorldMapDungeonData::~SWorldMapDungeonData
+sro_client	0x62c100	sub_62C100	CWorldMap_DungeonMapInfo::~CWorldMap_DungeonMapInfo
+sro_client	0x62c110	sub_62C110	CWorldMap_DungeonMapInfo::CWorldMap_DungeonMapInfo
+sro_client	0x62c150	sub_62C150	CWorldMap_DungeonMapInfo::~CWorldMap_DungeonMapInfo
+sro_client	0x62c170	sub_62C170	CWorldMap_DungeonMapInfo::Read
+sro_client	0x62c370	sub_62C370	SWorldMapInstanceData::SWorldMapInstanceData
+sro_client	0x8bfb70	sub_8BFB70	SMasteryRecord::~SMasteryRecord
+sro_client	0x95ec40	sub_95EC40	CShopGroupData::GetData
+sro_client	0x95ec50	sub_95EC50	SShopGroupRecord::SShopGroupRecord
+sro_client	0x95ecd0	sub_95ECD0	CShopGroupData::~CShopGroupData
+sro_client	0x95ece0	sub_95ECE0	CShopGroupData::Read
+sro_client	0x95edf0	sub_95EDF0	CShopGroupData::CShopGroupData
+sro_client	0x95ee20	sub_95EE20	CShopGroupData::~CShopGroupData
+sro_client	0x95f020	sub_95F020	CShopTabData::GetData
+sro_client	0x95f030	sub_95F030	SShopTabRecord::SShopTabRecord
+sro_client	0x95f0b0	sub_95F0B0	CShopTabData::~CShopTabData
+sro_client	0x95f0c0	sub_95F0C0	CShopTabData::Read
+sro_client	0x95f1e0	sub_95F1E0	CShopTabData::CShopTabData
+sro_client	0x95f210	sub_95F210	CShopTabData::~CShopTabData
+sro_client	0x95f230	sub_95F230	CMasteryData::GetData
+sro_client	0x95f240	sub_95F240	CMasteryData::~CMasteryData
+sro_client	0x95f250	sub_95F250	CMasteryData::CMasteryData
+sro_client	0x95f2b0	sub_95F2B0	CMasteryData::~CMasteryData
+sro_client	0x95f2d0	sub_95F2D0	CMasteryData::Read
+sro_client	0x96f0c0	sub_96F0C0	SWorldMapLocalData::SWorldMapLocalData
+sro_client	0x96f120	sub_96F120	SWorldMapLocalData::~SWorldMapLocalData
+sro_client	0x96f230	sub_96F230	CWorldMap_LocalInfo::~CWorldMap_LocalInfo
+sro_client	0x96f240	sub_96F240	CWorldMap_LocalInfo::CWorldMap_LocalInfo
+sro_client	0x96f260	sub_96F260	CWorldMap_LocalInfo::~CWorldMap_LocalInfo
+sro_client	0x96f280	sub_96F280	CWorldMap_LocalInfo::Read
+sro_client	0x96f4e0	sub_96F4E0	CWorldMap_LocalInfo::GetData
+sro_client	0x96f4f0	sub_96F4F0	SWorldMapMapData::SWorldMapMapData
+sro_client	0x96f540	sub_96F540	SWorldMapMapData::~SWorldMapMapData
+sro_client	0x96f600	sub_96F600	CWorldMap_MapInfo::~CWorldMap_MapInfo
+sro_client	0x96f610	sub_96F610	CWorldMap_MapInfo::CWorldMap_MapInfo
+sro_client	0x96f660	sub_96F660	CWorldMap_MapInfo::~CWorldMap_MapInfo
+sro_client	0x96f680	sub_96F680	CWorldMap_MapInfo::Read
+sro_client	0x97f860	sub_97F860	SetRefDataString
+sro_client	0x97f920	sub_97F920	SetRefDataString
+sro_client	0xb9cab0	sub_B9CAB0	CStringProcessW::IsBlank
+sro_client	0xb9cae0	sub_B9CAE0	CStringProcessW::IsDigit
+sro_client	0xb9cbb0	sub_B9CBB0	CStringProcessW::SkipBlanks
+sro_client	0xb9cbf0	sub_B9CBF0	CStringProcessW::IsNumberAhead
+sro_client	0xb9cc80	sub_B9CC80	CStringProcessW::ReadInt
+sro_client	0xb9ce10	sub_B9CE10	CStringProcessW::ReadInt64
+sro_client	0xb9cf40	sub_B9CF40	CStringProcessW::IsRealAhead
+sro_client	0xb9cfd0	sub_B9CFD0	CStringProcessW::ReadDouble
+sro_client	0xb9d130	sub_B9D130	CStringProcessW::ReadFloat
+sro_client	0xb9d150	sub_B9D150	CStringProcessW::ReadFloatHex
+sro_client	0xb9d220	sub_B9D220	CStringProcessW::ReadFloatOrMinusOne
+sro_client	0xb9d250	sub_B9D250	CStringLineReaderW::NextLineEnd
+sro_client	0xb9d2e0	sub_B9D2E0	CStringLineReaderW::ReadLine
+sro_client	0xb9d530	sub_B9D530	CStringLineReaderW::NextNonEmptyLine
+sro_client	0xb9d580	sub_B9D580	CStringProcessW::ReadToken
+sro_client	0xb9d670	sub_B9D670	CStringProcessW::ReadTokenEquals
+sro_client	0x40eba0	sub_40EBA0	CJArchiveFm::Refill
+sro_client	0x40ee60	sub_40EE60	CJArchiveFm::Write
+sro_client	0x40eec0	sub_40EEC0	CJArchiveFm::Flush
+sro_client	0x410f90	sub_410F90	CJArchiveFm::Read
+sro_client	0x425d70	sub_425D70	CJArchiveFm::~CJArchiveFm
+sro_client	0x425db0	sub_425DB0	CJArchiveFm::~CJArchiveFm
+sro_client	0x425e00	sub_425E00	CJArchiveFm::CJArchiveFm
+sro_client	0x96ee50	sub_96EE50	SSkillGroupRecord::~SSkillGroupRecord
+sro_client	0x96eeb0	sub_96EEB0	CSkillGroupData::~CSkillGroupData
+sro_client	0x96eec0	sub_96EEC0	CSkillGroupData::Read
+sro_client	0x96f060	sub_96F060	CSkillGroupData::CSkillGroupData
+sro_client	0x96f090	sub_96F090	CSkillGroupData::~CSkillGroupData
+sro_client	0x976790	sub_976790	CTeleportData::GetData
+sro_client	0x9767a0	sub_9767A0	CTeleportData::GetLinkTargets
+sro_client	0x9767b0	sub_9767B0	CTeleportData::GetLinkCount
+sro_client	0x9767c0	sub_9767C0	STeleportRecord::STeleportRecord
+sro_client	0x9767e0	sub_9767E0	STeleportRecord::~STeleportRecord
+sro_client	0x976840	sub_976840	CTeleportData::Read
+sro_client	0x9769c0	sub_9769C0	CTeleportData::AddLink
+sro_client	0x976a30	sub_976A30	CTeleportData::GetLinkKey
+sro_client	0x976a80	sub_976A80	CTeleportData::GetLinkTarget
+sro_client	0x976ac0	sub_976AC0	CTeleportData::~CTeleportData
+sro_client	0x976b90	sub_976B90	CTeleportData::CTeleportData
+sro_client	0x976c40	sub_976C40	CTeleportData::~CTeleportData
+sro_client	0x976c60	sub_976C60	CTeleportLink::CTeleportLink
+sro_client	0x976c70	sub_976C70	CTeleportLink::~CTeleportLink
+sro_client	0x976c80	sub_976C80	CTeleportLink::Read
+sro_client	0x976d20	sub_976D20	CTeleportLink::GetData
+sro_client	0x976d30	sub_976D30	CTeleportLink::SetUserData
+sro_client	0x976d40	sub_976D40	CTeleportLink::GetUserData
+sro_client	0x976d50	sub_976D50	CTeleportLink::~CTeleportLink
+sro_client	0x43ce10	sub_43CE10	CJArchiveFm::Skip
+sro_client	0xbabe40	sub_BABE40	SVideoLock::Clear
+sro_client	0xbabe60	sub_BABE60	SVideoLock::Clear
+sro_client	0xbac780	sub_BAC780	CLDibMem::CLDibMem
+sro_client	0xbac7b0	sub_BAC7B0	CLDibMem::Release
+sro_client	0xbac820	sub_BAC820	CLDibMem::SetPalette
+sro_client	0xbac9d0	sub_BAC9D0	CLDibMem::Realize
+sro_client	0xbac9f0	sub_BAC9F0	CLDibMem::UpdatePalette
+sro_client	0xbacb30	sub_BACB30	CLDibMem::Draw
+sro_client	0xbacb70	sub_BACB70	CLDibMem::Lock
+sro_client	0xbacbc0	sub_BACBC0	CLDibMem::Unlock
+sro_client	0xbacbf0	sub_BACBF0	CLDibMem::FadeOut
+sro_client	0xbacd20	sub_BACD20	CLDibMem::FadeIn
+sro_client	0xbacf20	sub_BACF20	CLDibMem::~CLDibMem
+sro_client	0xbacf50	sub_BACF50	CLDibMem::Create
+sro_client	0xbad1b0	sub_BAD1B0	CLDibMem::~CLDibMem
+sro_client	0xbad3d0	sub_BAD3D0	SVideoLock::SVideoLock
+sro_client	0xbb9600	sub_BB9600	CTga::Release
+sro_client	0xbb9630	sub_BB9630	CTga::Create
+sro_client	0xbb9680	sub_BB9680	STgaHeader::STgaHeader
+sro_client	0xbb96b0	sub_BB96B0	CTga::Load
+sro_client	0xbb9af0	sub_BB9AF0	CTga::Save
+sro_client	0xbb9be0	sub_BB9BE0	CTga::ConvertToA1R5G5B5
+sro_client	0xbb9d80	sub_BB9D80	CTga::ConvertToR5G6B5
+sro_client	0xbb9ef0	sub_BB9EF0	CTga::ConvertToA4R4G4B4
+sro_client	0xbba0a0	sub_BBA0A0	CTga::operator=
+sro_client	0xbba0d0	sub_BBA0D0	CTga::SetPixel
+sro_client	0xbba140	sub_BBA140	CTga::GetImageSize
+sro_client	0xbba220	sub_BBA220	STgaColor::STgaColor
+sro_client	0xbba230	sub_BBA230	CTga::GetWidth
+sro_client	0xbba240	sub_BBA240	CTga::GetHeight
+sro_client	0xbba250	sub_BBA250	CTga::CTga
+sro_client	0xbba270	sub_BBA270	CTga::~CTga
+sro_client	0xbba280	sub_BBA280	CTga::GetPixel
+sro_client	0xbba310	sub_BBA310	CTga::Resize
+sro_client	0xbba450	sub_BBA450	CTga::CopyChannel
+sro_client	0xbba5e0	sub_BBA5E0	CTga::~CTga
+sro_client	0xbba600	sub_BBA600	CTga::ConvertTo32
+sro_client	0xbba720	sub_BBA720	CTga::LoadFromArchive
+sro_client	0x49e490	sub_49E490	BSAssertDialog
+sro_client	0x62bd40	sub_62BD40	CSimpleTimer::Reset
+sro_client	0x62bd70	sub_62BD70	CSimpleTimer::~CSimpleTimer
+sro_client	0x62bdc0	sub_62BDC0	CSimpleTimer::~CSimpleTimer
+sro_client	0x62be20	sub_62BE20	CSimpleTimer::CSimpleTimer
+sro_client	0x62bec0	sub_62BEC0	CSimpleTimer::Update
+sro_client	0x62c040	sub_62C040	SWorldMapDungeonData::SWorldMapDungeonData
+sro_client	0x97aa90	sub_97AA90	CLevelData::CLevelData
+sro_client	0x97aaa0	sub_97AAA0	CLevelData::~CLevelData
+sro_client	0x97aab0	sub_97AAB0	CLevelData::Read
+sro_client	0x97ab50	sub_97AB50	CLevelData::GetData
+sro_client	0x97ab60	sub_97AB60	CLevelData::~CLevelData
+sro_client	0x97af70	sub_97AF70	SMagicOptionRecord::SMagicOptionRecord
+sro_client	0x97aff0	sub_97AFF0	SMagicOptionRecord::~SMagicOptionRecord
+sro_client	0x97b0a0	sub_97B0A0	CMagicOptionData::~CMagicOptionData
+sro_client	0x97b0b0	sub_97B0B0	CMagicOptionData::Read
+sro_client	0x97b380	sub_97B380	CMagicOptionData::CMagicOptionData
+sro_client	0x97b3a0	sub_97B3A0	CMagicOptionData::~CMagicOptionData
+sro_client	0x97b3d0	sub_97B3D0	CMagicOptionData::GetData
+sro_client	0x97b600	sub_97B600	CNPCChatData::SetOwnerID
+sro_client	0x97b610	sub_97B610	SNPCChatRecord::SNPCChatRecord
+sro_client	0x97b6c0	sub_97B6C0	CNPCChatData::~CNPCChatData
+sro_client	0x97b6d0	sub_97B6D0	CNPCChatData::Read
+sro_client	0x97b7f0	sub_97B7F0	CNPCChatData::CNPCChatData
+sro_client	0x97b820	sub_97B820	CNPCChatData::~CNPCChatData
+sro_client	0x9b7d50	sub_9B7D50	CItemReuseDelayManager::Clear
+sro_client	0x9b93e0	sub_9B93E0	CItemReuseDelayManager::AddDelay
+sro_client	0x9b9440	sub_9B9440	CItemReuseDelayManager::SetRemainTime
+sro_client	0x9b9480	sub_9B9480	CItemReuseDelayManager::HasDelay
+sro_client	0x9b94d0	sub_9B94D0	CItemReuseDelayManager::GetRemainRate
+sro_client	0x9b9520	sub_9B9520	CItemReuseDelayManager::GetRemainTime
+sro_client	0x9b9f60	sub_9B9F60	CItemReuseDelayManager::Update
+sro_client	0x9ba390	sub_9BA390	CItemReuseDelayManager::RemovePersistentDelays
+sro_client	0x9ba400	sub_9BA400	CItemReuseDelayManager::RemoveDelay
+sro_client	0x9ba460	sub_9BA460	CItemReuseDelayManager::AddGroupDelay
+sro_client	0x9ba4c0	sub_9BA4C0	CItemReuseDelayManager::SetGroupRemainTime
+sro_client	0x9ba510	sub_9BA510	CItemReuseDelayManager::RemoveGroupDelay
+sro_client	0x9ba560	sub_9BA560	CItemReuseDelayManager::GetGroupRemainRate
+sro_client	0x9ba5c0	sub_9BA5C0	CItemReuseDelayManager::GetGroupRemainTime
+sro_client	0x9ba620	sub_9BA620	CItemReuseDelayManager::AddItemDelay
+sro_client	0x9ba680	sub_9BA680	CItemReuseDelayManager::GetItemRemainRate
+sro_client	0x9ba6e0	sub_9BA6E0	CItemReuseDelayManager::GetItemRemainTime
+sro_client	0x9baa20	sub_9BAA20	CItemReuseDelayManager::~CItemReuseDelayManager
+sro_client	0x9baaf0	sub_9BAAF0	CItemReuseDelayManager::CItemReuseDelayManager
+sro_client	0x9baba0	sub_9BABA0	CItemReuseDelayManager::~CItemReuseDelayManager
+sro_client	0xbaf9e0	sub_BAF9E0	CArrayList::CArrayList
+sro_client	0xbafa10	sub_BAFA10	CArrayList::~CArrayList
+sro_client	0xbafa30	sub_BAFA30	CArrayList::Add
+sro_client	0xbafaf0	sub_BAFAF0	CArrayList::Remove
+sro_client	0xbafb20	sub_BAFB20	CArrayList::GetPtr
+sro_client	0xbafb50	sub_BAFB50	CArrayList::Contains
+sro_client	0xbb0070	sub_BB0070	CArrayList::~CArrayList
+sro_client	0x401060	sub_401060	STRING_SEPARATORS::STRING_SEPARATORS
+sro_client	0x401070	sub_401070	STRING_SEPARATORS::Add
+sro_client	0x401230	sub_401230	CStringProcess::SkipTo
+sro_client	0x4012a0	sub_4012A0	CStringProcess::IsBlank
+sro_client	0x4012f0	sub_4012F0	CStringProcess::IsNumberAhead
+sro_client	0x401370	sub_401370	CStringProcess::IsDigit
+sro_client	0x4013b0	sub_4013B0	CStringProcess::ReadInt
+sro_client	0x401510	sub_401510	CStringProcess::ReadInt64
+sro_client	0x401650	sub_401650	CStringProcess::IsRealAhead
+sro_client	0x4016d0	sub_4016D0	CStringProcess::ReadFloat
+sro_client	0x401820	sub_401820	CStringProcess::ReadFloatHex
+sro_client	0x4018d0	sub_4018D0	CStringProcess::ReadToken
+sro_client	0x4019b0	sub_4019B0	CStringProcess::ReadTokenEquals
+sro_client	0x401ae0	sub_401AE0	CStringProcess::ReadFloatOrMinusOne
+sro_client	0x401b80	sub_401B80	CStringLineReader::ReadLine
+sro_client	0x401e10	sub_401E10	CStringLineReader::NextNonEmptyLine
+sro_client	0x40f040	sub_40F040	NavEdge::Read
+sro_client	0x40f1c0	sub_40F1C0	NavEdge::IsGlobal
+sro_client	0x40f1d0	sub_40F1D0	NavEdge::IsInternal
+sro_client	0x40f210	sub_40F210	CRTNavEdge::GetFlag30
+sro_client	0x40f230	sub_40F230	CRTNavEdge::GetMember14
+sro_client	0x40f250	sub_40F250	CRTNavEdge::SetFlag30
+sro_client	0x40f270	sub_40F270	CRTNavEdge::Classify
+sro_client	0x40f370	sub_40F370	NavEdgeLine::ComputeNormal
+sro_client	0x40f500	sub_40F500	CRTNavEdge::IsBorder
+sro_client	0x40f520	sub_40F520	CRTNavEdge::IsGlobal
+sro_client	0x40f530	sub_40F530	CRTNavEdge::IsInternal
+sro_client	0x40f540	sub_40F540	CRTNavEdgeGlobal::~CRTNavEdgeGlobal
+sro_client	0x411290	sub_411290	CStringProcess::CStringProcess
+sro_client	0x4112b0	sub_4112B0	CStringProcess::~CStringProcess
+sro_client	0x4112c0	sub_4112C0	CStringProcess::~CStringProcess
+sro_client	0x4112e0	sub_4112E0	CStringLineReader::CStringLineReader
+sro_client	0x45e420	sub_45E420	CRTNavMesh::CRTNavMesh
+sro_client	0x45e440	sub_45E440	CRTNavMesh::~CRTNavMesh
+sro_client	0x45e460	sub_45E460	CRTNavMesh::~CRTNavMesh
+sro_client	0x4fc700	sub_4FC700	MultiToWide
+sro_client	0x4fc780	sub_4FC780	MultiToLWString
+sro_client	0x4fc7f0	sub_4FC7F0	MultiToLWString
+sro_client	0x56e610	sub_56E610	CMemBufManager::CMemBufManager
+sro_client	0x56ea90	sub_56EA90	CMemBufManager::Clear
+sro_client	0x56eb00	sub_56EB00	CMemBufManager::NewBlock
+sro_client	0x56eb90	sub_56EB90	CMemBufManager::FindBlock
+sro_client	0x56ebe0	sub_56EBE0	CMemBufManager::Alloc
+sro_client	0x56ec20	sub_56EC20	CMemBufManager::AllocString
+sro_client	0x56ec40	sub_56EC40	CMemBufManager::~CMemBufManager
+sro_client	0x56ecb0	sub_56ECB0	CMemBufManager::~CMemBufManager
+sro_client	0x8b5be0	sub_8B5BE0	CResIDManager::CResIDManager
+sro_client	0x8b5bf0	sub_8B5BF0	CResIDManager::~CResIDManager
+sro_client	0x8b5c00	sub_8B5C00	CResIDManager::~CResIDManager
+sro_client	0x8b5c20	sub_8B5C20	CLinearAlgebraAX::CLinearAlgebraAX
+sro_client	0x8b5c40	sub_8B5C40	CLinearAlgebraAX::~CLinearAlgebraAX
+sro_client	0x8b5c50	sub_8B5C50	CLinearAlgebraAX::Rotate
+sro_client	0x8b5ca0	sub_8B5CA0	CLinearAlgebraAX::TurnPoint
+sro_client	0x8b5cf0	sub_8B5CF0	CLinearAlgebraAX::GetCirclePoint
+sro_client	0x8b5d50	sub_8B5D50	CLinearAlgebraAX::~CLinearAlgebraAX
+sro_client	0x8b5d70	sub_8B5D70	CMathMaticsAX::CMathMaticsAX
+sro_client	0x8b5d80	sub_8B5D80	CMathMaticsAX::~CMathMaticsAX
+sro_client	0x8b5d90	sub_8B5D90	CMathMaticsAX::~CMathMaticsAX
+sro_client	0xba99e0	sub_BA99E0	GetPerformanceFrequency
+sro_client	0xba9a10	sub_BA9A10	GetPerformanceCounter
+sro_client	0xba9aa0	sub_BA9AA0	CETime::SetFrameRate
+sro_client	0xba9ad0	sub_BA9AD0	CETime::Reset
+sro_client	0xba9b00	sub_BA9B00	CETime::DisableSmoothing
+sro_client	0xba9b10	sub_BA9B10	CETimeHighPerformance::Reset
+sro_client	0xba9b30	sub_BA9B30	CETimeHighPerformance::Update
+sro_client	0xba9bd0	sub_BA9BD0	CTimeSleep::CTimeSleep
+sro_client	0xba9c00	sub_BA9C00	CTimeSleep::~CTimeSleep
+sro_client	0xba9c30	sub_BA9C30	CTimeSleep::~CTimeSleep
+sro_client	0xba9c50	sub_BA9C50	SFrameTimeSmoother::Init
+sro_client	0xba9c80	sub_BA9C80	CETime::EnableSmoothing
+sro_client	0xba9c90	sub_BA9C90	SFrameTimeSmoother::SFrameTimeSmoother
+sro_client	0xba9cc0	sub_BA9CC0	CETime::CETime
+sro_client	0xba9d00	sub_BA9D00	CETimeHighPerformance::CETimeHighPerformance
+sro_client	0xba9d20	sub_BA9D20	SFrameTimeSmoother::Smooth
+sro_client	0xba9e70	sub_BA9E70	CETime::Update
+sro_client	0x401000	sub_401000	IRegionManager::IRegionManager
+sro_client	0x401020	sub_401020	IRegionManager::~IRegionManager
+sro_client	0x401040	sub_401040	IRegionManager::~IRegionManager
+sro_client	0x40ed20	sub_40ED20	NavEdgeGlobal::IsGlobal
+sro_client	0x40ed30	sub_40ED30	NavEdgeGlobal::IsInternal
+sro_client	0x40ed40	sub_40ED40	NavEdgeGlobal::Write
+sro_client	0x40eda0	sub_40EDA0	NavEdge::Write
+sro_client	0x40efd0	sub_40EFD0	NavEdgeGlobal::Read
+sro_client	0x40f330	sub_40F330	NavEdgeLine::GetDistance
+sro_client	0x40f3c0	sub_40F3C0	NavEdgeLine::GetDirection
+sro_client	0x40f570	sub_40F570	CRTNavEdge::GetFlag30
+sro_client	0x40f580	sub_40F580	CRTNavEdge::GetMember14
+sro_client	0x40f590	sub_40F590	CRTNavEdge::SetFlag30
+sro_client	0x40f5a0	sub_40F5A0	CRTNavEdge::Classify
+sro_client	0x40f5c0	sub_40F5C0	CRTNavEdge::IsBorder
+sro_client	0x40f5d0	sub_40F5D0	CRTNavEdge::IsGlobal
+sro_client	0x40f5e0	sub_40F5E0	CRTNavEdge::IsInternal
+sro_client	0x40f5f0	sub_40F5F0	CRTNavEdgeInternal::~CRTNavEdgeInternal
+sro_client	0x45d0f0	sub_45D0F0	CRTNavEdgeInternal::LinkCells
+sro_client	0x45d1d0	sub_45D1D0	CRTNavEdge::ReadNavEdge
+sro_client	0x45d1e0	sub_45D1E0	CRTNavEdgeGlobal::LinkCells
+sro_client	0x45d2a0	sub_45D2A0	CRTNavEdge::ReadNavEdge
+sro_client	0x976d70	sub_976D70	CActionWndData::GetData
+sro_client	0x976d80	sub_976D80	SActionWndRecord::SActionWndRecord
+sro_client	0x976da0	sub_976DA0	SActionWndRecord::~SActionWndRecord
+sro_client	0x976e00	sub_976E00	CActionWndData::~CActionWndData
+sro_client	0x976e10	sub_976E10	CActionWndData::CActionWndData
+sro_client	0x976e40	sub_976E40	CActionWndData::~CActionWndData
+sro_client	0x976e60	sub_976E60	CActionWndData::Read
+sro_client	0x976fa0	sub_976FA0	CDropGoldData::CDropGoldData
+sro_client	0x976fb0	sub_976FB0	CDropGoldData::~CDropGoldData
+sro_client	0x976fc0	sub_976FC0	CDropGoldData::Read
+sro_client	0x977000	sub_977000	CDropGoldData::GetData
+sro_client	0x977010	sub_977010	CDropGoldData::~CDropGoldData
+sro_client	0x977030	sub_977030	CGameGuideData::GetData
+sro_client	0x977ad0	sub_977AD0	SGameGuideRecord::SGameGuideRecord
+sro_client	0x977b50	sub_977B50	CGameGuideData::~CGameGuideData
+sro_client	0x977cf0	sub_977CF0	CGameGuideData::CGameGuideData
+sro_client	0x977d20	sub_977D20	CGameGuideData::~CGameGuideData
+sro_client	0x978020	sub_978020	CGameGuideData::Read
+sro_client	0x97ab80	sub_97AB80	CLevelGoldData::CLevelGoldData
+sro_client	0x97ab90	sub_97AB90	CLevelGoldData::~CLevelGoldData
+sro_client	0x97aba0	sub_97ABA0	CLevelGoldData::Read
+sro_client	0x97abe0	sub_97ABE0	CLevelGoldData::GetData
+sro_client	0x97abf0	sub_97ABF0	CLevelGoldData::~CLevelGoldData
+sro_client	0x97b430	sub_97B430	CMessageTipData::~CMessageTipData
+sro_client	0x97b470	sub_97B470	CMessageTipData::Read
+sro_client	0x97b5b0	sub_97B5B0	CMessageTipData::CMessageTipData
+sro_client	0x97b5d0	sub_97B5D0	CMessageTipData::~CMessageTipData
+sro_client	0x97b5f0	sub_97B5F0	CMessageTipData::GetData
+sro_client	0x97b840	sub_97B840	CNPCPosData::~CNPCPosData
+sro_client	0x97b850	sub_97B850	CNPCPosData::Read
+sro_client	0x97b8b0	sub_97B8B0	CNPCPosData::GetPlace
+sro_client	0x97b8c0	sub_97B8C0	CNPCPosData::GetID
+sro_client	0x97b8d0	sub_97B8D0	CNPCPosData::CNPCPosData
+sro_client	0x97b900	sub_97B900	CNPCPosData::~CNPCPosData
+sro_client	0x97fb20	sub_97FB20	SMallItemMenuListRecord::~SMallItemMenuListRecord
+sro_client	0x97fbd0	sub_97FBD0	CMallItemMenuListData::~CMallItemMenuListData
+sro_client	0x97fbe0	sub_97FBE0	CMallItemMenuListData::Read
+sro_client	0x97fd80	sub_97FD80	CMallItemMenuListData::CMallItemMenuListData
+sro_client	0x97fdc0	sub_97FDC0	CMallItemMenuListData::~CMallItemMenuListData
+sro_client	0x97fde0	sub_97FDE0	CMallItemMenuListData::GetData
+sro_client	0x6d5500	sub_6D5500	CStallNetworkData::GetCategoryData
+sro_client	0x6d5510	sub_6D5510	CStallNetworkData::GetTidGroupData
+sro_client	0x6d5570	sub_6D5570	CStallNetworkData::ReadTidGroupMap
+sro_client	0x6d5610	sub_6D5610	SFmnCategoryTreeRecord::SFmnCategoryTreeRecord
+sro_client	0x6d56c0	sub_6D56C0	CStallNetworkData::~CStallNetworkData
+sro_client	0x6d56d0	sub_6D56D0	CStallNetworkData::CStallNetworkData
+sro_client	0x6d5700	sub_6D5700	CStallNetworkData::~CStallNetworkData
+sro_client	0x6d5720	sub_6D5720	CStallNetworkData::ReadCategoryTree
+sro_client	0x745500	sub_745500	CGhachaNpcData::CGhachaNpcData
+sro_client	0x745520	sub_745520	CGhachaNpcData::~CGhachaNpcData
+sro_client	0x745530	sub_745530	CGhachaNpcData::Read
+sro_client	0x745590	sub_745590	CGhachaNpcData::GetSelectionGachaID
+sro_client	0x7455a0	sub_7455A0	CGhachaNpcData::~CGhachaNpcData
+sro_client	0x403020	sub_403020	CRTNavMeshTerrain::~CRTNavMeshTerrain
+sro_client	0x403450	sub_403450	CRTNavMeshTerrain::Load
+sro_client	0x403980	sub_403980	CRTNavMeshTerrain::GetTerrainNormal
+sro_client	0x403cb0	sub_403CB0	CRTNavMeshTerrain::FindObject
+sro_client	0x403dd0	sub_403DD0	CRTNavMeshTerrain::ResolveCell
+sro_client	0x404060	sub_404060	CRTNavMeshTerrain::MoveInInstance
+sro_client	0x4047a0	sub_4047A0	CRTNavMeshTerrain::ResolveMove
+sro_client	0x405620	sub_405620	CRTNavMeshTerrain::CollectEventAreas
+sro_client	0x407280	sub_407280	CRTNavCellQuad::~CRTNavCellQuad
+sro_client	0x40e920	sub_40E920	CRTNavCellQuad::Slot07
+sro_client	0x40e940	sub_40E940	CRTNavCell::GetSlope
+sro_client	0x40ece0	sub_40ECE0	CRTNavCell::Slot07
+sro_client	0x40ecf0	sub_40ECF0	CRTNavCell::~CRTNavCell
+sro_client	0x40ed10	sub_40ED10	CRTNavCell::GetDungeonCellIndex
+sro_client	0x43cfb0	sub_43CFB0	_SDunBlock::~_SDunBlock
+sro_client	0x43d220	sub_43D220	_SDunBlock::Load
+sro_client	0x43dcc0	sub_43DCC0	_SDunBlock::LoadMesh
+sro_client	0x43e100	sub_43E100	_SDunBlock::ClipMove
+sro_client	0x43e4f0	sub_43E4F0	CRTNavMeshDungeon::CheckHeader
+sro_client	0x43e650	sub_43E650	CRTNavMeshDungeon::CRTNavMeshDungeon
+sro_client	0x43e730	sub_43E730	CRTNavMeshDungeon::~CRTNavMeshDungeon
+sro_client	0x43e7b0	sub_43E7B0	CRTNavMeshDungeon::~CRTNavMeshDungeon
+sro_client	0x43e8b0	sub_43E8B0	CRTNavMeshDungeon::SetDungeonID
+sro_client	0x43e8c0	sub_43E8C0	CRTNavMeshDungeon::Load
+sro_client	0x43f030	sub_43F030	CRTNavMeshDungeon::FindBlock
+sro_client	0x43f0c0	sub_43F0C0	CRTNavMeshDungeon::GetBoundingBox
+sro_client	0x43f130	sub_43F130	CRTNavMeshDungeon::ResolveCell
+sro_client	0x43f390	sub_43F390	CRTNavMeshDungeon::ResolveMove
+sro_client	0x43f7a0	sub_43F7A0	CRTNavMeshDungeon::QueryMove
+sro_client	0x43f7d0	sub_43F7D0	CRTNavMeshDungeon::GetBlockCount
+sro_client	0x43f7f0	sub_43F7F0	CRTNavMeshDungeon::GetLinkedBlocks
+sro_client	0x43f820	sub_43F820	CRTNavMeshDungeon::GetBlockList104
+sro_client	0x43f850	sub_43F850	CRTNavMeshDungeon::GetBlockList114
+sro_client	0x43f880	sub_43F880	CRTNavMeshDungeon::GetBlockPos
+sro_client	0x43f8b0	sub_43F8B0	CRTNavMeshDungeon::GetCellPos
+sro_client	0x43f900	sub_43F900	CRTNavMeshDungeon::GetBlockEnterPos
+sro_client	0x43f9a0	sub_43F9A0	CRTNavMeshDungeon::GetBlockWorld
+sro_client	0x43f9d0	sub_43F9D0	CRTNavMeshDungeon::GetBlockInvWorld
+sro_client	0x43fa00	sub_43FA00	CRTNavMeshDungeon::GetBlockName
+sro_client	0x43fa40	sub_43FA40	CRTNavMeshDungeon::GetBlockMesh
+sro_client	0x43fa90	sub_43FA90	CRTNavMeshDungeon::GetCellCount
+sro_client	0x43fab0	sub_43FAB0	CRTNavMeshDungeon::GetNeighbors
+sro_client	0x440460	sub_440460	_SDunBlock::Alloc
+sro_client	0x4404d0	sub_4404D0	_SDunBlock::Free
+sro_client	0x445d10	sub_445D10	_SDunBlock::_SDunBlock
+sro_client	0x446290	sub_446290	CRTNavMeshDungeon::FindGridCell
+sro_client	0x4462f0	sub_4462F0	SNavDungeonGrid::Find
+sro_client	0x446db0	sub_446DB0	operator>>(CJArchiveFm&, SNavDofHeader&)
+sro_client	0x446f70	sub_446F70	CJArchiveFm::SkipBlock
+sro_client	0x447590	sub_447590	CRTNavCellQuad::CrossEdge
+sro_client	0x4476c0	sub_4476C0	CRTNavCellQuad::Load
+sro_client	0x447900	sub_447900	CRTNavCell::GetPlaceCell
+sro_client	0x447910	sub_447910	CRTNavCell::GetDungeonCellIndex
+sro_client	0x447d10	sub_447D10	SNavBuildRecord3C::SetVertices
+sro_client	0x447de0	sub_447DE0	CRTNavMeshObj::CRTNavMeshObj
+sro_client	0x4482b0	sub_4482B0	SNavBuildRecord3C::IndexOf
+sro_client	0x448770	sub_448770	SNavObjGrid::Save
+sro_client	0x44a080	sub_44A080	CRTNavMeshObj::HasEdgeEvents
+sro_client	0x44a0f0	sub_44A0F0	CRTNavMeshObj::HasCellEvents
+sro_client	0x44a3a0	sub_44A3A0	CRTNavMeshObj::ClearEvents
+sro_client	0x44a4c0	sub_44A4C0	CRTNavMeshObj::FindHeight
+sro_client	0x44a540	sub_44A540	CRTNavMeshObj::FindCell
+sro_client	0x44add0	sub_44ADD0	CRTNavMeshObj::MoveAcrossCells
+sro_client	0x44b500	sub_44B500	CRTNavMeshObj::ResolveMove
+sro_client	0x44b960	sub_44B960	CRTNavMeshObj::FindNearestHit
+sro_client	0x44bfa0	sub_44BFA0	NavBuild_SegmentsCross
+sro_client	0x44c6f0	sub_44C6F0	Triangle_HasMinAngles
+sro_client	0x44c7d0	sub_44C7D0	CRTNavMeshObj::ComputeVertexDirections
+sro_client	0x44cf00	sub_44CF00	NavBuild_CanCollapseEdge
+sro_client	0x4509f0	sub_4509F0	CRTNavMeshObj::IsGoodTriangle
+sro_client	0x450bc0	sub_450BC0	CRTNavMeshObj::IsEdgeUnique
+sro_client	0x450df0	sub_450DF0	CRTNavMeshObj::Validate
+sro_client	0x451280	sub_451280	CRTNavMeshObj::SaveFile
+sro_client	0x45bf70	sub_45BF70	CRTNavCellTri::Slot07
+sro_client	0x45bf80	sub_45BF80	CRTNavCellTri::~CRTNavCellTri
+sro_client	0x45bfa0	sub_45BFA0	CRTNavCellTri::Slot09
+sro_client	0x45c510	sub_45C510	Vector3::IsEqual
+sro_client	0x45c9a0	sub_45C9A0	Plane_IntersectSegment
+sro_client	0x45d0e0	sub_45D0E0	CRTNavEdge::GetOtherCell
+sro_client	0x45d9a0	sub_45D9A0	SNavBuildRecord3C::SNavBuildRecord3C
+sro_client	0x45d9c0	sub_45D9C0	SNavBuildRecord3C::Set
+sro_client	0x45db20	sub_45DB20	SNavBuildRecord3C::SetCells
+sro_client	0x45db70	sub_45DB70	CRTNavCellTri::~CRTNavCellTri
+sro_client	0x45dbc0	sub_45DBC0	CRTNavCellTri::Init
+sro_client	0x45dc60	sub_45DC60	CRTNavCellTri::StepToCenter
+sro_client	0x45dcf0	sub_45DCF0	CRTNavCellTri::AddSide
+sro_client	0x45dd10	sub_45DD10	CRTNavCellTri::GetVertex
+sro_client	0x45dd20	sub_45DD20	CRTNavCellTri::ProjectContains
+sro_client	0x45dd40	sub_45DD40	CRTNavCellTri::CalcHeight
+sro_client	0x45ddd0	sub_45DDD0	CRTNavCellTri::GetPlane
+sro_client	0x45ded0	sub_45DED0	SNavBuildRecord3C::GetOtherCell
+sro_client	0x45e010	sub_45E010	CRTNavCellTri::GetPlaceCell
+sro_client	0x45e020	sub_45E020	CRTNavCellTri::GetDungeonCellIndex
+sro_client	0x6d5520	sub_6D5520	STypeID::STypeID
+sro_client	0x753280	sub_753280	SGameWorldConfigData::ReadValue
+sro_client	0x7533e0	sub_7533E0	SGameWorldData::SGameWorldData
+sro_client	0x753400	sub_753400	SGameWorldData::Read
+sro_client	0x8ec030	sub_8EC030	SEventData::SEventData
+sro_client	0x8ec050	sub_8EC050	SEventData::Read
+sro_client	0x8f0620	sub_8F0620	SEventData::SEventData
+sro_client	0x901960	sub_901960	SGameWorldConfigData::SGameWorldConfigData
+sro_client	0x403d10	sub_403D10	SNavMeshInst::FindCell
+sro_client	0x403d90	sub_403D90	SNavMeshInst::ContainsPoint
+sro_client	0x403f30	sub_403F30	CRTNavMeshTerrain::FindCell
+sro_client	0x405c10	sub_405C10	CRTNavMeshTerrain::Activate
+sro_client	0x40d610	sub_40D610	CRTNavCellQuad::operator=
+sro_client	0x43dd20	sub_43DD20	_SDunBlock::ToWorld
+sro_client	0x4472d0	sub_4472D0	CRTNavCellQuad::StepTowardCenter
+sro_client	0x4478d0	sub_4478D0	CRTNavCellQuad::GetTileValue
+sro_client	0x4478f0	sub_4478F0	CRTNavCellQuad::GetWorldNormal
+sro_client	0x447a60	sub_447A60	CRTNavCellQuad::ContainsLine
+sro_client	0x449630	sub_449630	CRTNavMeshObj::Save
+sro_client	0x44a720	sub_44A720	CRTNavMeshObj::DispatchEdgeEvent
+sro_client	0x44a790	sub_44A790	CRTNavMeshObj::FindEdgeCross
+sro_client	0x44baa0	sub_44BAA0	CRTNavMeshObj::ProjectOnEdges
+sro_client	0x44c6b0	sub_44C6B0	SNavBuildRecord3C::IsFree
+sro_client	0x44d060	sub_44D060	NavBuild_CollapseKeepsOrientation
+sro_client	0x44d330	sub_44D330	NavBuild_MoveKeepsMinAngles
+sro_client	0x44d480	sub_44D480	CRTNavMeshObj::CollapseEdges
+sro_client	0x450890	sub_450890	CRTNavCellTri::operator=
+sro_client	0x45c420	sub_45C420	NavTriangle::ComputePlane
+sro_client	0x45c750	sub_45C750	NavTriangle::IntersectSegment
+sro_client	0x45db00	sub_45DB00	SNavBuildRecord3C::GetVertex
+sro_client	0x45dc40	sub_45DC40	CRTNavCellTri::SetSides
+sro_client	0x45dd70	sub_45DD70	CRTNavCellTri::GetTriangle
+sro_client	0x43be40	sub_43BE40	CAllocPool::CAllocPool
+sro_client	0x43be00	sub_43BE00	CAllocPool::~CAllocPool
+sro_client	0x43be10	sub_43BE10	CAllocPool::`scalar deleting destructor'
+sro_client	0x43bd60	sub_43BD60	CAllocPool::Notify
+sro_client	0x425400	sub_425400	CAllocPool::Alloc
+sro_client	0x425470	sub_425470	CAllocPool::Grow
+sro_client	0x4255a0	sub_4255A0	CAllocPool::CheckGuard
+sro_client	0x425670	sub_425670	CAllocPool::FreeAll
+sro_client	0x4256e0	sub_4256E0	CAllocPool::CheckFree
+sro_client	0x425830	sub_425830	CAllocPool::FindItem
+sro_client	0x4258b0	sub_4258B0	CAllocPool::DumpMemory
+sro_client	0xb935b0	sub_B935B0	CMemPoolManager::CMemPoolManager
+sro_client	0xb935f0	sub_B935F0	CMemPoolManager::~CMemPoolManager
+sro_client	0xb93680	sub_B93680	CMemPoolManager::`scalar deleting destructor'
+sro_client	0x831f30	sub_831F30	CMemPoolManager::ClearAll
+sro_client	0xb9c340	sub_B9C340	CMemPoolManager::Alloc
+sro_client	0xb960b0	sub_B960B0	CMemPoolManager::Free
+sro_client	0xb9c6b0	sub_B9C6B0	MemCacheAlloc
+sro_client	0xb96130	sub_B96130	MemCacheFree
+sro_client	0x42e640	sub_42E640	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>
+sro_client	0x42e6e0	sub_42E6E0	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::~CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>
+sro_client	0x42f800	sub_42F800	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::`scalar deleting destructor'
+sro_client	0x42e750	sub_42E750	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::Alloc
+sro_client	0x4163c0	sub_4163C0	CInstPool<5644784052317782016,CRTNavMeshTerrain,10,1>::Free
+sro_client	0x42e840	sub_42E840	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>
+sro_client	0x42e8e0	sub_42E8E0	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::~CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>
+sro_client	0x42f820	sub_42F820	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::`scalar deleting destructor'
+sro_client	0x42e950	sub_42E950	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::Alloc
+sro_client	0x416550	sub_416550	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::Free
+sro_client	0x42ea40	sub_42EA40	CMemPool<5644784052317913088,SNavMeshInst,1000,1>::CMemPool<5644784052317913088,SNavMeshInst,1000,1>
+sro_client	0x42ead0	sub_42EAD0	CMemPool<5644784052317913088,SNavMeshInst,1000,1>::~CMemPool<5644784052317913088,SNavMeshInst,1000,1>
+sro_client	0x42eb40	sub_42EB40	CMemPool<5644784052317913088,SNavMeshInst,1000,1>::Notify
+sro_client	0x42f840	sub_42F840	CMemPool<5644784052317913088,SNavMeshInst,1000,1>::`scalar deleting destructor'
+sro_client	0x42ec40	sub_42EC40	CMemPool<5644784052317978624,_SDunBlock,1000,1>::CMemPool<5644784052317978624,_SDunBlock,1000,1>
+sro_client	0x42ecd0	sub_42ECD0	CMemPool<5644784052317978624,_SDunBlock,1000,1>::~CMemPool<5644784052317978624,_SDunBlock,1000,1>
+sro_client	0x42ed40	sub_42ED40	CMemPool<5644784052317978624,_SDunBlock,1000,1>::Notify
+sro_client	0x42f910	sub_42F910	CMemPool<5644784052317978624,_SDunBlock,1000,1>::`scalar deleting destructor'
+sro_client	0x42ed60	sub_42ED60	CMemPool<5644784052318044160,SNavCallBack2,1000,1>::CMemPool<5644784052318044160,SNavCallBack2,1000,1>
+sro_client	0x42edf0	sub_42EDF0	CMemPool<5644784052318044160,SNavCallBack2,1000,1>::~CMemPool<5644784052318044160,SNavCallBack2,1000,1>
+sro_client	0x42ee60	sub_42EE60	CMemPool<5644784052318044160,SNavCallBack2,1000,1>::Notify
+sro_client	0x42f930	sub_42F930	CMemPool<5644784052318044160,SNavCallBack2,1000,1>::`scalar deleting destructor'
+sro_client	0x42ee80	sub_42EE80	CMemPool<5644784052318109696,SNavCallBack,1000,1>::CMemPool<5644784052318109696,SNavCallBack,1000,1>
+sro_client	0x42ef10	sub_42EF10	CMemPool<5644784052318109696,SNavCallBack,1000,1>::~CMemPool<5644784052318109696,SNavCallBack,1000,1>
+sro_client	0x42ef80	sub_42EF80	CMemPool<5644784052318109696,SNavCallBack,1000,1>::Notify
+sro_client	0x42f950	sub_42F950	CMemPool<5644784052318109696,SNavCallBack,1000,1>::`scalar deleting destructor'
+sro_client	0xbbeab0	sub_BBEAB0	CAllocPoolAlign16<5994344087689428992,192,1000,1>::~CAllocPoolAlign16<5994344087689428992,192,1000,1>
+sro_client	0xbbeb10	sub_BBEB10	CAllocPoolAlign16<5994344087689428992,192,1000,1>::`scalar deleting destructor'
+sro_client	0xbbeac0	sub_BBEAC0	CAllocPoolAlign16<5994344087689428992,192,1000,1>::Free
+sro_client	0x49edf0	sub_49EDF0	CIDPool::~CIDPool
+sro_client	0x49ee60	sub_49EE60	CIDPool::Grow
+sro_client	0xa9ea70	sub_A9EA70	CGlobalEffectManager::~CGlobalEffectManager
+sro_client	0xa9f220	sub_A9F220	CGlobalEffectManager::CGlobalEffectManager
+sro_client	0xa9f2c0	sub_A9F2C0	CGlobalEffectManager::`scalar deleting destructor'
+sro_client	0xbad3f0	sub_BAD3F0	CLBaseVideo::CLBaseVideo
+sro_client	0xbad1f0	sub_BAD1F0	CLBaseVideo::~CLBaseVideo
+sro_client	0xbad470	sub_BAD470	CLBaseVideo::`scalar deleting destructor'
+sro_client	0xbad170	sub_BAD170	CLDIBVIDEO::CLDIBVIDEO
+sro_client	0xbad190	sub_BAD190	CLDIBVIDEO::~CLDIBVIDEO
+sro_client	0xbad1d0	sub_BAD1D0	CLDIBVIDEO::`scalar deleting destructor'
+sro_client	0xbabfd0	sub_BABFD0	CLDDRAW::CLDDRAW
+sro_client	0xbac000	sub_BAC000	CLDDRAW::~CLDDRAW
+sro_client	0xbac640	sub_BAC640	CLDDRAW::`scalar deleting destructor'
+sro_client	0xbac660	sub_BAC660	CLDDRAW::Release
+sro_client	0xbac140	loc_BAC140	CLDDRAW::ReleaseDirectDraw
+sro_client	0xbac1c0	sub_BAC1C0	CLDDRAW::Lock
+sro_client	0xbac270	sub_BAC270	CLDDRAW::Unlock
+sro_client	0xbac2c0	sub_BAC2C0	CLDDRAW::Flip
+sro_client	0xbab4e0	sub_BAB4E0	CLVIDEO::CLVIDEO
+sro_client	0xbaba40	sub_BABA40	CLVIDEO::~CLVIDEO
+sro_client	0xbabe20	sub_BABE20	CLVIDEO::`scalar deleting destructor'
+sro_client	0xbab5d0	sub_BAB5D0	CLVIDEO::Close
+sro_client	0xbab620	sub_BAB620	CLVIDEO::IsLocked
+sro_client	0xbab690	sub_BAB690	CLVIDEO::GetMemoryPtr
+sro_client	0xbab6d0	sub_BAB6D0	CLVIDEO::Present
+sro_client	0xbabd60	sub_BABD60	CLVIDEO::Lock
+sro_client	0xbabdc0	sub_BABDC0	CLVIDEO::Unlock
+sro_client	0xd78fe0	sub_D78FE0	`dynamic initializer for 'g_LVideo''
+sro_client	0xd7e550	sub_D7E550	`dynamic atexit destructor for 'g_LVideo''
 AgentServer	0x408f60	Obj::SetField_0x1064	CMsg::SetOwner
 AgentServer	0x409450	Obj::GetField_0x1060	CMsg::GetSessionID
 AgentServer	0x40ac20	Obj_SnapshotElapsed_40AC20	ServerFramework::COverlapJobIDPool::SnapshotCounters
@@ -18723,6 +19437,199 @@ SR_ShardManager	0x6df4b0	Obj::SetField_0x14	CStringCheck::SetLanguage
 SR_GameServer	0x5e7c70	Obj::SetField_0x14	CVote::Set14
 SR_GameServer	0x662310	CBattleArenaInfoPoint::FieldPtr_0x2C	CBattleArenaInfo::GetWorldPtr
 SR_GameServer	0x662800	Obj::FieldPtr_0x10	CBattleArenaInfo::GetTeamMap
+sro_client	0x835890	sub_835890	CJArchiveMem::CJArchiveMem
+sro_client	0x8368e0	sub_8368E0	CJArchiveMem::~CJArchiveMem
+sro_client	0x836910	sub_836910	CJArchiveMem::`scalar deleting destructor'
+sro_client	0x508f90	sub_508F90	CMsgStreamBuffer::CMsgStreamBuffer
+sro_client	0x53cea0	sub_53CEA0	CMsgStreamBuffer::CMsgStreamBuffer(WORD)
+sro_client	0x833030	sub_833030	CMsgStreamBuffer::CMsgStreamBuffer(WORD,const void*,int,int)
+sro_client	0x5097a0	sub_5097A0	CMsgStreamBuffer::~CMsgStreamBuffer
+sro_client	0x509870	sub_509870	CMsgStreamBuffer::`scalar deleting destructor'
+sro_client	0x4f7220	sub_4F7220	CMsgStreamBuffer::ReadBytes
+sro_client	0x508fe0	sub_508FE0	CMsgStreamBuffer::WriteBytes
+sro_client	0x833380	sub_833380	CMsgStreamBuffer::AppendRemaining
+sro_client	0x4f7180	sub_4F7180	CMsgStreamBuffer::DumpContents
+sro_client	0x5061c0	sub_5061C0	CMsgStreamBuffer::CheckFullyRead
+sro_client	0x8336e0	sub_8336E0	CClientMsg::CClientMsg
+sro_client	0x834a40	sub_834A40	CClientMsg::~CClientMsg
+sro_client	0x834af0	sub_834AF0	CClientMsg::`scalar deleting destructor'
+sro_client	0x834920	sub_834920	CClientMsg::PopFrontStream
+sro_client	0x832c60	sub_832C60	ReleaseMessageStream
+sro_client	0xbe7c90	sub_BE7C90	FindDungeonCacheDisabled
+sro_client	0xbe7cc0	sub_BE7CC0	CResourceMgr::CreateDxSound
+sro_client	0xbe7d30	sub_BE7D30	CResourceMgr::DestroyDxSound
+sro_client	0xbe7d50	sub_BE7D50	CResourceMgr::CreateFrustum
+sro_client	0xbe7dc0	sub_BE7DC0	CResourceMgr::DestroyFrustum
+sro_client	0xbe7de0	sub_BE7DE0	CResourceMgr::CreateDynamicVertexBuffer
+sro_client	0xbe7e90	sub_BE7E90	CResourceMgr::CreateStaticVertexBuffer
+sro_client	0xbe7f40	sub_BE7F40	CResourceMgr::DestroyDynamicVertexBuffer
+sro_client	0xbe7f60	sub_BE7F60	CResourceMgr::DestroyStaticVertexBuffer
+sro_client	0xbe7f80	sub_BE7F80	CResourceMgr::CreateDynamicIndexBuffer
+sro_client	0xbe8020	sub_BE8020	CResourceMgr::CreateStaticIndexBuffer
+sro_client	0xbe8720	sub_BE8720	CResourceMgr::DestroyDynamicIndexBuffer
+sro_client	0xbe8740	sub_BE8740	CResourceMgr::DestroyStaticIndexBuffer
+sro_client	0xbe91d0	sub_BE91D0	CreatePrimitiveByKind
+sro_client	0xbe92b0	sub_BE92B0	CreateCompoundByPackedType
+sro_client	0xbe9330	sub_BE9330	CResourceMgr::CreateCompoundByType
+sro_client	0xbe9340	sub_BE9340	CResourceMgr::CreateSoundInterface
+sro_client	0xbea610	sub_BEA610	CResourceMgr::DestroySoundInterface
+sro_client	0xbea640	sub_BEA640	CResourceMgr::DestroyCompoundObject
+sro_client	0xbea830	sub_BEA830	CResourceMgr::DestroyDungeonObject
+sro_client	0xbeb9e0	sub_BEB9E0	CResourceMgr::Clear
+sro_client	0xbec340	sub_BEC340	CResourceMgr::CreateCompoundFromResource
+sro_client	0xbec720	sub_BEC720	AcquireDungeonByType
+sro_client	0xbec7b0	sub_BEC7B0	CResourceMgr::ReleaseResourceObject
+sro_client	0xbec7d0	sub_BEC7D0	CResourceMgr::ReleasePrimitive
+sro_client	0xbec7f0	sub_BEC7F0	CResourceMgr::AcquireCompoundObject
+sro_client	0xbec820	sub_BEC820	CResourceMgr::AcquireDungeonObject
+sro_client	0xbed0f0	sub_BED0F0	CResourceMgr::~CResourceMgr
+sro_client	0xbed5a0	sub_BED5A0	CResourceMgr::CResourceMgr
+sro_client	0xbed640	sub_BED640	CResourceMgr::`scalar deleting destructor'
+sro_client	0xbedc40	sub_BEDC40	CResourceMgr::AcquireResourceObject
+sro_client	0xbedc70	sub_BEDC70	CResourceMgr::AcquireAnimation
+sro_client	0xbbdd70	sub_BBDD70	IResourceMgr::IResourceMgr
+sro_client	0xbbdd80	sub_BBDD80	IResourceMgr::~IResourceMgr
+sro_client	0x4ce3f0	sub_4CE3F0	CClientProcess::CClientProcess
+sro_client	0x4ce450	sub_4CE450	CClientProcess::`scalar deleting destructor'
+sro_client	0x4ce520	sub_4CE520	CClientProcess::GetRuntimeClass
+sro_client	0x4ce560	sub_4CE560	CClientProcess::Initialize
+sro_client	0x4ce6b0	sub_4CE6B0	CClientProcess::Run
+sro_client	0x4ce710	sub_4CE710	CClientProcess::SignalStop
+sro_client	0x4ce720	sub_4CE720	CClientProcess::Dispatch
+sro_client	0x4ce840	sub_4CE840	CClientProcess::OnUnhandledMsg
+sro_client	0x4ce8a0	sub_4CE8A0	CClientProcess::OnMsg_1001
+sro_client	0x4ce8c0	sub_4CE8C0	CClientProcess::OnMsg_1003
+sro_client	0x4ce950	sub_4CE950	CClientProcess::OnMsg_1002
+sro_client	0x4ce9d0	sub_4CE9D0	CClientProcess::OnMsg_2001
+sro_client	0x4cf0c0	sub_4CF0C0	CClientProcess::OnMsg_A100
+sro_client	0x4cf320	sub_4CF320	CClientProcess::OnMsg_A101
+sro_client	0x4cf500	sub_4CF500	CClientProcess::OnMsg_A102
+sro_client	0x4cf7a0	sub_4CF7A0	CClientProcess::OnMsg_A103
+sro_client	0x4cf890	sub_4CF890	CClientProcess::OnMsg_2F01
+sro_client	0x4cf900	sub_4CF900	CClientProcess::OnMsg_2F02
+sro_client	0x4cf990	sub_4CF990	CClientProcess::OnMsg_2F03
+sro_client	0x4cfa20	sub_4CFA20	CClientProcess::OnMsg_1004
+sro_client	0x4cfa70	sub_4CFA70	CClientProcess::OnMsg_1005
+sro_client	0x4cfd70	sub_4CFD70	CClientProcess::OnMsg_1006
+sro_client	0x4cfe00	sub_4CFE00	CClientProcess::OnMsg_A004
+sro_client	0x4cfe30	sub_4CFE30	CClientProcess::OnMsg_600D
+sro_client	0x4cfec0	sub_4CFEC0	CClientProcess::OnMsg_A104
+sro_client	0x4d01a0	sub_4D01A0	CClientProcess::OnMsg_6902
+sro_client	0x4d01e0	sub_4D01E0	CClientProcess::OnMsg_6105
+sro_client	0x4d0230	sub_4D0230	CClientProcess::OnMsg_A323
+sro_client	0x4d0310	sub_4D0310	CClientProcess::OnMsg_2012
+sro_client	0x4d0590	sub_4D0590	CClientProcess::OnMsg_200E
+sro_client	0x4d0770	sub_4D0770	CClientProcess::OnMsg_200F
+sro_client	0x4d0830	sub_4D0830	CClientProcess::OnMsg_2013
+sro_client	0x4d33c0	sub_4D33C0	CClientProcess::OnMsg_A100 member-pointer thunk
+sro_client	0x4d33d0	sub_4D33D0	CClientProcess::OnMsg_A004 member-pointer thunk
+sro_client	0x4d33e0	sub_4D33E0	CClientProcess::OnMsg_2F01 member-pointer thunk
+sro_client	0x4d33f0	sub_4D33F0	CClientProcess::OnMsg_A323 member-pointer thunk
+sro_client	0x4d3400	sub_4D3400	CClientProcess::OnMsg_2013 member-pointer thunk
+sro_client	0x4d3410	sub_4D3410	CClientProcess::OnMsg_1001 member-pointer thunk
+sro_client	0x4d3420	sub_4D3420	CClientProcess::OnMsg_1005 member-pointer thunk
+sro_client	0x4d3430	sub_4D3430	CClientProcess::OnMsg_A101 member-pointer thunk
+sro_client	0x4d3440	sub_4D3440	CClientProcess::OnMsg_600D member-pointer thunk
+sro_client	0x4d3450	sub_4D3450	CClientProcess::OnMsg_2F02 member-pointer thunk
+sro_client	0x4d3460	sub_4D3460	CClientProcess::OnMsg_2012 member-pointer thunk
+sro_client	0x4d3470	sub_4D3470	CClientProcess::OnMsg_1002 member-pointer thunk
+sro_client	0x4d3480	sub_4D3480	CClientProcess::OnMsg_1006 member-pointer thunk
+sro_client	0x4d3490	sub_4D3490	CClientProcess::OnMsg_A102 member-pointer thunk
+sro_client	0x4d34a0	sub_4D34A0	CClientProcess::OnMsg_A104 member-pointer thunk
+sro_client	0x4d34b0	sub_4D34B0	CClientProcess::OnMsg_2F03 member-pointer thunk
+sro_client	0x4d34c0	sub_4D34C0	CClientProcess::OnMsg_200E member-pointer thunk
+sro_client	0x4d34d0	sub_4D34D0	CClientProcess::OnMsg_1003 member-pointer thunk
+sro_client	0x4d34e0	sub_4D34E0	CClientProcess::OnMsg_2001 member-pointer thunk
+sro_client	0x4d34f0	sub_4D34F0	CClientProcess::OnMsg_A103 member-pointer thunk
+sro_client	0x4d3500	sub_4D3500	CClientProcess::OnMsg_6902 member-pointer thunk
+sro_client	0x4d3510	sub_4D3510	CClientProcess::OnMsg_2322 member-pointer thunk
+sro_client	0x4d3520	sub_4D3520	CClientProcess::OnMsg_200F member-pointer thunk
+sro_client	0x4d3540	sub_4D3540	CClientProcess::OnMsg_1004 member-pointer thunk
+sro_client	0xb92870	sub_B92870	CObj::CObj
+sro_client	0x5cd450	sub_5CD450	CObj::~CObj (nondeleting)
+sro_client	0x5cd460	sub_5CD460	CObj::GetClassMetadataAddress (vslot 0)
+sro_client	0x5cd470	sub_5CD470	CObj::GetClassMetadataValue (vslot 1)
+sro_client	0x5cd480	sub_5CD480	CObj::~CObj scalar deleting destructor (vslot 2)
+sro_client	0xc7c770	sub_C7C770	CRTModSet::CRTModSet
+sro_client	0xc7ba00	sub_C7BA00	CRTModSet::~CRTModSet
+sro_client	0xc7c350	sub_C7C350	CRTModSet::~CRTModSet scalar deleting destructor (vslot 0)
+sro_client	0xc7b0c0	sub_C7B0C0	CRTModSet::ClearModifiers
+sro_client	0xc7b1e0	sub_C7B1E0	CRTModSet::RemoveModifierBySourceId
+sro_client	0xc7e760	sub_C7E760	CRTModSet::CreateAndAttachModifier
+sro_client	0xb92c90	sub_B92C90	CObjChild::CObjChild
+sro_client	0x5d2890	sub_5D2890	CObjChild::CObjChild(copy)
+sro_client	0xb92b80	sub_B92B80	CObjChild::~CObjChild
+sro_client	0x5d2930	sub_5D2930	CObjChild::~CObjChild scalar deleting destructor (vslot 2)
+sro_client	0x5d2910	sub_5D2910	CObjChild::GetClassMetadataAddress (vslot 0)
+sro_client	0x5d2920	sub_5D2920	CObjChild::GetClassMetadataValue (vslot 1)
+sro_client	0xb924f0	sub_B924F0	CObjChild::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x46fda0	sub_46FDA0	CObjChild::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x46fd90	sub_46FD90	CObjChild::IgnoreArgument (vslot 5)
+sro_client	0x46fd80	sub_46FD80	CObjChild::ReturnZeroForArgument (vslot 6)
+sro_client	0xb93290	sub_B93290	CObjChild::DisableFirstMatchingEntry
+sro_client	0xba9900	sub_BA9900	CGObj::CGObj
+sro_client	0xba9920	sub_BA9920	CGObj::~CGObj
+sro_client	0xba99c0	sub_BA99C0	CGObj::~CGObj scalar deleting destructor (vslot 2)
+sro_client	0x629f60	sub_629F60	CGObj::GetClassMetadataAddress (vslot 0)
+sro_client	0x629f70	sub_629F70	CGObj::GetClassMetadataValue (vslot 1)
+sro_client	0xa634b0	sub_A634B0	CGEffSound::~CGEffSound
+sro_client	0xa634c0	sub_A634C0	CGEffSound::~CGEffSound scalar deleting destructor (vslot 2)
+sro_client	0xc1fbb0	sub_C1FBB0	ICompoundObj::ReturnZeroForRequestA
+sro_client	0xc1fbc0	sub_C1FBC0	ICompoundObj::ReturnZeroForRequestB
+sro_client	0xc1fbd0	sub_C1FBD0	ICompoundObj::ReturnZeroForRequestC
+sro_client	0xc26dc0	sub_C26DC0	ICompoundObj::~ICompoundObj
+sro_client	0xc26dd0	sub_C26DD0	ICompoundObj::~ICompoundObj scalar deleting destructor (vslot 0)
+sro_client	0xb8fcd0	sub_B8FCD0	CGWndBase::CGWndBase
+sro_client	0xb912c0	sub_B912C0	CGWndBase::~CGWndBase
+sro_client	0xb91d30	sub_B91D30	CGWndBase::~CGWndBase scalar deleting destructor (vslot 2)
+sro_client	0xb8fd90	sub_B8FD90	CGWndBase::GetClassMetadataAddress (vslot 0)
+sro_client	0xb8fda0	sub_B8FDA0	CGWndBase::GetClassMetadataValue (vslot 1)
+sro_client	0xb90a80	sub_B90A80	CGWndBase::AppendChildReference (vslot 7)
+sro_client	0xb90ac0	sub_B90AC0	CGWndBase::PrependChildReference (vslot 8)
+sro_client	0xb913d0	sub_B913D0	CGWndBase::RemoveChildReference (vslot 9)
+sro_client	0xb8f1f0	sub_B8F1F0	CGWndBase::AcceptCreateArgument (vslot 10)
+sro_client	0xb8f200	sub_B8F200	CGWndBase::AcceptInitialization (vslot 11)
+sro_client	0xb8f210	sub_B8F210	CGWndBase::DispatchEnabledPhases (vslot 13)
+sro_client	0xb8f240	sub_B8F240	CGWndBase::OnPhaseMiddle (vslot 14)
+sro_client	0xb8f250	sub_B8F250	CGWndBase::OnPhaseLast (vslot 15)
+sro_client	0xb8f260	sub_B8F260	CGWndBase::DispatchEnabledPhasesAlias (vslot 16)
+sro_client	0xb8f380	sub_B8F380	CGWndBase::RejectMessageArgument (vslot 18)
+sro_client	0xb8f3c0	sub_B8F3C0	CGWndBase::IgnoreNotificationArgument (vslot 19)
+sro_client	0xb90c00	sub_B90C00	CGWndBase::RequestTailReorder (vslot 20)
+sro_client	0xb8f500	sub_B8F500	CGWndBase::SetEnabled (vslot 23)
+sro_client	0xb8f270	sub_B8F270	CGWndBase::LockChildList
+sro_client	0xb8f300	sub_B8F300	CGWndBase::UnlockChildList
+sro_client	0xb8f440	sub_B8F440	CGWndBase::SetRectangleValue
+sro_client	0xb90bd0	sub_B90BD0	CGWndBase::RequestTailReorderAlternate
+sro_client	0xa76870	sub_A76870	CGEffSoundBody::GetClassMetadataAddress
+sro_client	0xa76890	sub_A76890	CGEffSoundBody::GetClassMetadataValue
+sro_client	0xa73290	sub_A73290	CGEffSoundBody::SetMasterVolume
+sro_client	0xa768a0	sub_A768A0	CGEffSoundBody::StopMusic
+sro_client	0xa76880	sub_A76880	CGEffSoundBody::GetMusicPriority
+sro_client	0xa63640	sub_A63640	CGEffSoundBody::GetPriorityQueue
+sro_client	0xa63650	sub_A63650	CGEffSoundBody::SetEnvironmentVariant
+sro_client	0x571900	sub_571900	CGWnd::GetClassMetadataAddress (vslot 0)
+sro_client	0x571910	sub_571910	CGWnd::GetClassMetadataValue (vslot 1)
+sro_client	0xb9d7e0	nullsub_2377	CGWnd::UpdateChildrenAndOrder (vslot 12)
+sro_client	0xb9d850	sub_B9D850	CGWnd::DispatchEnabledPhases (vslot 13)
+sro_client	0xb9d880	nullsub_3606	CGWnd::OnPhaseLast (vslot 15)
+sro_client	0xb9d7f0	sub_B9D7F0	CGWnd::DispatchEnabledPhasesAlias (vslot 16)
+sro_client	0xb9d890	sub_B9D890	CGWnd::DispatchInputTree (vslot 17)
+sro_client	0xb91b00	sub_B91B00	CGWnd::SetExtentAlias (vslot 21)
+sro_client	0xb9d810	sub_B9D810	CGWnd::RedrawAtReferenceOffset (vslot 24)
+sro_client	0xb9db70	sub_B9DB70	CGWnd::HitTestDefaultAccept (vslot 25)
+sro_client	0xb9db80	nullsub_3607	CGWnd::OnHitHook (vslot 26)
+sro_client	0xb9db90	sub_B9DB90	CGWnd::DefaultAccept (vslot 27)
+sro_client	0xb9dba0	sub_B9DBA0	CGWnd::DefaultReject (vslot 28)
+sro_client	0x46fd70	sub_46FD70	CGWnd::StubReturnZero29 (vslot 29)
+sro_client	0x46fd60	sub_46FD60	CGWnd::StubReturnZero30 (vslot 30)
+sro_client	0x46fd50	sub_46FD50	CGWnd::StubReturnZero31 (vslot 31)
+sro_client	0x46fd40	sub_46FD40	CGWnd::StubReturnZero32 (vslot 32)
+sro_client	0x46fd30	sub_46FD30	CGWnd::StubReturnZero33 (vslot 33)
+sro_client	0x46fd20	sub_46FD20	CGWnd::StubReturnZero34 (vslot 34)
+sro_client	0x46fd10	sub_46FD10	CGWnd::StubReturnZero35 (vslot 35)
+sro_client	0x46fd00	sub_46FD00	CGWnd::StubReturnZero36 (vslot 36)
+sro_client	0x4f6ca0	nullsub_1165	CGWnd::TailHook (vslot 37)
 sro_client\t0xc1f0a0\tsub_C1F0A0\tCCompoundObj::GetBounds
 sro_client\t0xc25590\tsub_C25590\tCCompoundObj::SetPackedOpacity
 sro_client\t0xc1f0b0\tsub_C1F0B0\tCCompoundObj::GetTransform
