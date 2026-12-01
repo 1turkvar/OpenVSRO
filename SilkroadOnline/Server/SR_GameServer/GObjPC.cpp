@@ -2232,8 +2232,8 @@ BYTE PC_CHAT_LIMITER::Check()
 
 BOOL Map20_HasLowerBound(void* pObj, DWORD dwKey)
 {
-    std::map<DWORD, void*>& map = *(std::map<DWORD, void*>*)((BYTE*)pObj + 0x20);
-    return map.find(dwKey) != map.end();
+    CPublisher::ObserverSet& set = ((CGObjRelationMgr*)pObj)->m_Publisher.m_setObservers;
+    return set.find((CObserver*)dwKey) != set.end();
 }
 
 CTimedJob* GObjServiceSet_FindKind10Entry(CTimedJobManager* pSet)

@@ -1789,8 +1789,10 @@ inline BYTE* CGObjPC::GetParty()
 // sub_4DD590 (TypeID in eax; CGObjCOS_Assaulter::vf356, sub_546E60, sub_547C70): COS 1-2-3-8.
 BOOL TypeID_Is1_2_3_8(const WORD* pwTypeID);
 
-// sub_4DD5D0 (key in eax, object in ecx; sub_4E72A0): the map +0x20 of the object holds the key
-// (0x42A230, named STL_tree_LowerBound_10 in the database, is a find: it compares the key).
+// sub_4DD5D0 (key in eax, object in ecx; sub_4E72A0): the observer set +0x20 of the relation
+// manager (m_Publisher.m_setObservers) holds the key (0x42A230, named STL_tree_LowerBound_10 in
+// the database, is the set's find: it compares the key). A set node keeps _Isnil at +0x11, a
+// map<DWORD, void*> node at +0x15: searched as a map, the find never reaches the head and loops.
 BOOL Map20_HasLowerBound(void* pObj, DWORD dwKey);
 
 // sub_4DD620 (set in eax; sub_4F14C0): the first entry whose service has kind 10 (slot 26) and
