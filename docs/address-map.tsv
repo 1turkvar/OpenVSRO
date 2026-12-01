@@ -19790,3 +19790,11 @@ sro_client	0x97fab0	sub_97FAB0	CMallItemData::~CMallItemData scalar deleting des
 sro_client	0xbb2710	sub_BB2710	CD3DEnumeration::CD3DEnumeration
 sro_client	0xbb2c40	sub_BB2C40	CD3DEnumeration::~CD3DEnumeration
 sro_client	0xbb2d60	sub_BB2D60	CD3DEnumeration::~CD3DEnumeration scalar deleting destructor (vslot 0)
+sro_client	0x479510	sub_479510	CNLinkedScroll::CNLinkedScroll
+sro_client	0x479520	sub_479520	CNLinkedScroll::~CNLinkedScroll
+sro_client	0x479530	sub_479530	CNLinkedScroll::SetLinkedScroll
+sro_client	0x4ee100	sub_4EE100	ED_Action::ED_Action
+sro_client	0xcc4050	sub_CC4050	IEESaveArchive::IEESaveArchive
+sro_client	0xca93a0	sub_CA93A0	IEasyFxEffect::IEasyFxEffect
+sro_client	0xbbdd90	sub_BBDD90	IIBDynamicW::IIBDynamicW
+sro_client	0xbbdda0	sub_BBDDA0	IIBDynamicW::~IIBDynamicW

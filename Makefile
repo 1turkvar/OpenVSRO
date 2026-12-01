@@ -1619,6 +1619,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMsgHandler.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMallItemData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CD3DEnumeration.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNLinkedScroll.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ED_Action.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IEESaveArchive.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IEasyFxEffect.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IIBDynamicW.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LBaseVideo.obj \
