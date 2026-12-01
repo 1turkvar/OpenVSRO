@@ -80,7 +80,10 @@ namespace
 void CGObjNPC::GiveExpToPC(CGObjChar* pPC, DWORD dwDamage)
 {
     float fRate = 1.0f;
+    // 0x4C4833: (sub_4EA230 - 1) * 0.03f (a double, 0xB45DC8) + 1.0.
     if (static_cast<CGObjPC*>(pPC)->GetParty())
+        fRate = (float)((double)(static_cast<CGObjPC*>(pPC)->GetPartyMemberCount() - 1) *
+                        (double)0.03f + 1.0);
     if (IsMonster() && IsPartySupportMonster())
     {
         if (!g_pFormulae)
