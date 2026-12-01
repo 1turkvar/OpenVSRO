@@ -35,9 +35,9 @@ public:
     int RemoveModifierBySourceId(int nSourceId);
 
     // 0xC7E760: create a modifier from the descriptor, run its virtual initialization slot (+4) with
-    // the five arguments (modifier, this, a2, a3, descriptor, this->+0x14 context); on failure
-    // release it and return 0, on success append a new list node and return the modifier.
-    void* CreateAndAttachModifier(int a2, int a3, int a4_descriptor);
+    // the five arguments (modifier, this, nInitArg0, nInitArg1, descriptor, this->+0x14 context); on
+    // failure release it and return 0, on success append a new list node and return the modifier.
+    void* CreateAndAttachModifier(int nInitArg0, int nInitArg1, int pDescriptor);
 
 public:
     // Exact byte layout (see G22). The hidden polymorphic vptr occupies +0x00 (the original installs

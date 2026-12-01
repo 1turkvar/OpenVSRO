@@ -61,89 +61,94 @@ CRTModSet::~CRTModSet()
 // 0xC7B0C0
 void* CRTModSet::ClearModifiers()
 {
-    DWORD* sentinel = m_pListSentinel;
-    DWORD* i;
-    for (i = (DWORD*)*sentinel; i != sentinel; i = (DWORD*)*i)
+    DWORD* pSentinel = m_pListSentinel;
+
+    // First pass: destroy every modifier instance the list points to, sentinel excluded.
+    for (DWORD* pNode = (DWORD*)*pSentinel; pNode != pSentinel; pNode = (DWORD*)*pNode)
     {
-        sub_C7AFE0((void*)i[2]);
-        if (i == sentinel)
+        sub_C7AFE0((void*)pNode[2]);
+        if (pNode == pSentinel)
             _invalid_parameter_noinfo();
     }
-    DWORD* result = (DWORD*)*sentinel;
-    *sentinel = (DWORD)sentinel;
-    sentinel[1] = (DWORD)sentinel;
-    bool bEmpty = (result == sentinel);
+
+    // Detach the whole chain by re-linking the sentinel to itself, then walk the detached chain.
+    DWORD* pNode = (DWORD*)*pSentinel;
+    *pSentinel = (DWORD)pSentinel;
+    pSentinel[1] = (DWORD)pSentinel;
+    bool bEmpty = (pNode == pSentinel);
     m_nListCount = 0;
     if (!bEmpty)
     {
-        DWORD* v6;
+        DWORD* pNext;
         do
         {
-            v6 = (DWORD*)*result;
-            sub_402AE0(result, 12);
-            result = v6;
+            pNext = (DWORD*)*pNode;
+            sub_402AE0(pNode, 12);
+            pNode = pNext;
         }
-        while (v6 != sentinel);
+        while (pNext != pSentinel);
     }
-    return result;
+    return pNode;
 }
 
 // 0xC7B1E0
-int CRTModSet::RemoveModifierBySourceId(int a2)
+int CRTModSet::RemoveModifierBySourceId(int nSourceId)
 {
-    DWORD* v2 = (DWORD*)*m_pListSentinel;
-    DWORD* sentinel = m_pListSentinel;
+    DWORD* pNode = (DWORD*)*m_pListSentinel;
+    DWORD* pSentinel = m_pListSentinel;
     while (1)
     {
-        if (v2 == sentinel)
+        if (pNode == pSentinel)
             return 0;
         // The nested source dereference is unchecked in the original; a null modifier/source record
         // crashes here. Preserved for fidelity.
-        if (*(DWORD*)(*(DWORD*)(v2[2] + 4) + 4) == (DWORD)a2)
+        if (*(DWORD*)(*(DWORD*)(pNode[2] + 4) + 4) == (DWORD)nSourceId)
             break;
-        if (v2 == sentinel)
+        if (pNode == pSentinel)
             _invalid_parameter_noinfo();
-        v2 = (DWORD*)*v2;
+        pNode = (DWORD*)*pNode;
     }
-    if (v2 == sentinel)
+    if (pNode == pSentinel)
         _invalid_parameter_noinfo();
-    sub_C7AFE0((void*)v2[2]);
-    if (v2 != sentinel || (_invalid_parameter_noinfo(), v2 != sentinel))
+    sub_C7AFE0((void*)pNode[2]);
+    if (pNode != pSentinel || (_invalid_parameter_noinfo(), pNode != pSentinel))
     {
-        *(DWORD*)v2[1] = *v2;
-        *(DWORD*)(*v2 + 4) = v2[1];
-        sub_402AE0(v2, 12);
+        *(DWORD*)pNode[1] = *pNode;
+        *(DWORD*)(*pNode + 4) = pNode[1];
+        sub_402AE0(pNode, 12);
         m_nListCount = m_nListCount - 1;
     }
     return 1;
 }
 
 // 0xC7E760
-void* CRTModSet::CreateAndAttachModifier(int a2, int a3, int a4)
+void* CRTModSet::CreateAndAttachModifier(int nInitArg0, int nInitArg1, int pDescriptor)
 {
-    int v4 = a4;
-    int v6 = sub_C797F0(*(DWORD*)(a4 + 4), a4);
-    void* v7 = (void*)v6;
-    a4 = v6;   // the list node copies its value from &a4, which now holds the modifier pointer
-    if (!v6)
+    int modifier = sub_C797F0(*(DWORD*)(pDescriptor + 4), pDescriptor);
+    void* pModifier = (void*)modifier;
+    // The list node copies its value from this slot; the original reuses the descriptor stack slot
+    // for it, so the node value is written only after the modifier pointer lands here.
+    int nNodeValue = modifier;
+    if (!modifier)
         return 0;
 
-    // Modifier virtual initialization slot (+4), thiscall: (modifier, this, a2, a3, descriptor, context).
+    // Modifier virtual initialization slot (+4), thiscall:
+    // (modifier, this, nInitArg0, nInitArg1, descriptor, context).
     typedef int (__thiscall* FnInit)(void*, CRTModSet*, int, int, int, DWORD);
-    FnInit pfnInit = (FnInit)(*(DWORD*)(*(DWORD*)v6 + 4));
-    if (!pfnInit((void*)v6, this, a2, a3, v4, m_dw14Context))
+    FnInit pfnInit = (FnInit)(*(DWORD*)(*(DWORD*)modifier + 4));
+    if (!pfnInit(pModifier, this, nInitArg0, nInitArg1, pDescriptor, m_dw14Context))
     {
-        sub_C7AFE0(v7);
+        sub_C7AFE0(pModifier);
         return 0;
     }
 
-    DWORD* sentinel = m_pListSentinel;
+    DWORD* pSentinel = m_pListSentinel;
     // BUG(CL-0979): the list-node allocation below runs with no local cleanup handler. If it throws,
     // the modifier just created and initialized above is leaked (a false init return releases it, but
     // an allocation exception here does not). Preserved for fidelity.
-    DWORD* v10 = (DWORD*)sub_C7C0D0((char*)this + 8, sentinel, (void*)sentinel[1], &a4);
+    DWORD* pNode = (DWORD*)sub_C7C0D0((char*)this + 8, pSentinel, (void*)pSentinel[1], &nNodeValue);
     sub_C7D3D0((char*)this + 8, 1);
-    sentinel[1] = (DWORD)v10;
-    *(DWORD*)v10[1] = (DWORD)v10;
-    return v7;
+    pSentinel[1] = (DWORD)pNode;
+    *(DWORD*)pNode[1] = (DWORD)pNode;
+    return pModifier;
 }
