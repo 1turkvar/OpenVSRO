@@ -1,8 +1,6 @@
 #include "CDDJFile.h"
-
-// Sized pooled deallocation (CPoolAlloc::Deallocate 0x00402AE0); the large-string heap buffer is
-// freed through it with (capacity + 1) bytes.
-extern void* sub_402AE0(void* block, unsigned int nBytes);
+#include "BSLib/PoolAlloc.h"   // CPoolAlloc<false>::Deallocate (the unlocked pool, 0x402AE0);
+                               // the large-string heap buffer is freed through it with (capacity + 1) bytes.
 
 // Release a foreign polymorphic object through its vtable slot 2 (byte offset +8), passing the object
 // pointer. The original calls `(*(obj->vtbl + 2))(obj)`; the exact interface type is unresolved.
@@ -72,7 +70,7 @@ CDDJFile::~CDDJFile()
         m_pResource4C = 0;
     }
     if ( m_name.capacity >= 0x10 )
-        sub_402AE0(m_name.heap, m_name.capacity + 1);
+        CPoolAlloc<false>::Deallocate(m_name.heap, m_name.capacity + 1);
     m_name.capacity    = 15;
     m_name.length      = 0;
     m_name.inlineBuf[0] = 0;

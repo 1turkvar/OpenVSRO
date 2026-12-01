@@ -1,8 +1,9 @@
 #include "CMallItemData.h"
 
-// 0x0095EFF0: a CShopItemData accessor reached through the borrowed reference (ECX = the reference).
-// A free function in the original (no recovered class/method name), so it is kept as a __thiscall extern.
-extern int (__thiscall* sub_95EFF0)(void* shopItemData);
+// 0x0095EFF0: a CShopItemData accessor reached through the borrowed reference (ECX = the reference); it
+// returns the member at offset 4 of the shop-item record. Owner is unresolved in the index ('?'), so it
+// stays an opaque typed __thiscall extern that resolves when its owner is ported.
+extern int (__thiscall* GetMemberAtOffset4)(void* shopItemData);
 
 // 0x0097F9F0
 CMallItemData::CMallItemData()
@@ -55,5 +56,5 @@ int CMallItemData::GetShopItem()
 // 0x0097FAA0
 int CMallItemData::GetReferencedShopValue()
 {
-    return sub_95EFF0((void*)GetShopItem());
+    return GetMemberAtOffset4((void*)GetShopItem());
 }

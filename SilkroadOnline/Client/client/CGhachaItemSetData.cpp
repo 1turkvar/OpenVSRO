@@ -1,9 +1,10 @@
 #include "CGhachaItemSetData.h"
 
-// Teardown helper for the +0x30 sub-object (0x4EAB10, a free function reached __thiscall with
-// ECX = &sub-object). Its owning class is unresolved in G89; declared as a __thiscall function
-// pointer because VC8 forbids __thiscall on a free function.
-extern void (__thiscall* sub_4EAB10)(void* pField30);
+// Teardown helper for the +0x30 sub-object (0x4EAB10, lib:stl std::vector destroy reached __thiscall
+// with ECX = &sub-object). The vector's element type is not established by G89, so m_sub30 stays the
+// typed SGhachaField30 struct in the header rather than an invented LVector<T>. VC8 forbids __thiscall
+// on a free function, so the helper is a __thiscall function pointer.
+extern void (__thiscall* DestroyVector28)(void* pField30);
 
 // 0x7444B0
 CGhachaItemSetData::CGhachaItemSetData()
@@ -26,5 +27,5 @@ CGhachaItemSetData::~CGhachaItemSetData()
 {
     // The original resets the vftable, then tail-calls the sub-object teardown on &m_sub30. The
     // helper's return value is discarded by the scalar deleting destructor.
-    sub_4EAB10(&m_sub30);
+    DestroyVector28(&m_sub30);
 }

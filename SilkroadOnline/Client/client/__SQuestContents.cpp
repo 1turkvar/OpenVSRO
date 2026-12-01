@@ -1,4 +1,5 @@
 #include "__SQuestContents.h"
+#include "BSLib/PoolAlloc.h"   // CPoolAlloc<false>::Deallocate (the unlocked pool, 0x402AE0)
 
 // Wide-string assignment helper (0x0046EE40, __thiscall on the string): assigns a counted wide range
 // to the receiver string; Clear uses it to reset the first string to empty with the shared empty-wide
@@ -6,8 +7,6 @@
 extern void(__thiscall* const g_pfnAssignWideStringRange)(SQuestWString*, const wchar_t*, int);
 // Empty wide-string constant (0x00E17460): a single 0 code unit.
 extern const wchar_t g_emptyWide_E17460;
-// Sized pooled deallocation (CPoolAlloc::Deallocate 0x00402AE0) - frees the large strings' heap.
-extern void* sub_402AE0(void* block, unsigned int nBytes);
 // CRT free thunk (0x00B4388E) - frees the raw +0x44 buffer (distinct from the pool deallocator).
 extern void j_j__free(void* block);
 
@@ -47,12 +46,12 @@ __SQuestContents::~__SQuestContents()
     // string before the first - and each is reset to empty inline state.
     Clear();
     if ( m_text2.capacity >= 8 )
-        sub_402AE0(m_text2.heap, 2 * m_text2.capacity + 2);
+        CPoolAlloc<false>::Deallocate(m_text2.heap, 2 * m_text2.capacity + 2);
     m_text2.capacity   = 7;
     m_text2.length     = 0;
     m_text2.inlineBuf[0] = 0;
     if ( m_text1.capacity >= 8 )
-        sub_402AE0(m_text1.heap, 2 * m_text1.capacity + 2);
+        CPoolAlloc<false>::Deallocate(m_text1.heap, 2 * m_text1.capacity + 2);
     m_text1.capacity   = 7;
     m_text1.length     = 0;
     m_text1.inlineBuf[0] = 0;

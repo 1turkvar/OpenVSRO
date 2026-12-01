@@ -1,4 +1,5 @@
 #include "ObjGeneralInfo.h"
+#include "BSLib/PoolAlloc.h"   // CPoolAlloc<false>::Deallocate (the unlocked pool, 0x402AE0, sized free)
 
 // Archive helpers (CJArchiveMem-family, ECX = archive; the coverage index lists them as free, their
 // owning archive class is a later batch). VC8 forbids __thiscall on a free function, so each is kept as
@@ -12,7 +13,6 @@ extern FnArWriteBytes       g_pfnArchive_WriteBytes;
 extern FnArCheckReadSpace   g_pfnArchive_CheckReadSpace;
 extern FnArReadStringInto   g_pfnArchive_ReadStringInto;
 
-extern "C" void*  sub_402AE0(void* block, unsigned nBytes);  // sized pooled deallocate (free)
 extern "C" size_t __cdecl _mbstrlen(const char* s);          // CRT multibyte string length
 
 // 0xBD47C0
@@ -30,7 +30,7 @@ ObjGeneralInfo::ObjGeneralInfo()
 ObjGeneralInfo::~ObjGeneralInfo()
 {
     if ( name.capacity >= 0x10 )
-        sub_402AE0(name.heapPtr, name.capacity + 1);
+        CPoolAlloc<false>::Deallocate(name.heapPtr, name.capacity + 1);
     name.capacity    = 15;
     name.size        = 0;
     name.inlineBuf[0] = 0;

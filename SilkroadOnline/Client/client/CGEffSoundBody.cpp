@@ -9,11 +9,11 @@ extern BYTE  g_soundManager;              // 0x011123CC  (sound-manager facade r
 
 // Deferred foreign callees (bodies live in other, unported batches). VC8 forbids __thiscall on a free
 // function, so each __thiscall callee is a function pointer of its exact type (first param = ECX).
-extern void* (__thiscall* sub_BBDB30)(void* pSoundManager, int variant);         // facade variant lookup
-extern void* (__thiscall* sub_A6E6C0)(void* pCache, void* pCallback, int variant);// cache re-bind by variant
-extern void  (__thiscall* sub_401E60)(void* pMusicPath);                          // stop current music path
-extern void  __cdecl sub_BB6970(int code);                                        // music backend notify
-extern void  __cdecl sub_A63580(int, int);                                        // per-entry variant callback
+extern void* (__thiscall* SetGlobalValue1113120)(void* pSoundManager, int variant);   // 0xBBDB30 free - push level to the global at 0x1113120, return the facade variant
+extern void* (__thiscall* ForEachTreeNodeValue)(void* pCache, void* pCallback, int variant); // 0xA6E6C0 lib:stl - walk the resource-cache tree, re-bind each value by variant
+extern void  (__thiscall* StringTidy)(void* pMusicPath);                              // 0x401E60 lib:stl - std::string _Tidy on the cached music path
+extern void  __cdecl RequestStateUnlessStopping(int code);                            // 0xBB6970 - DirectSound/Vorbis streaming host (unported class) backend notify
+extern void  __cdecl InvokeVirtualSlot7(int, int);                                    // 0xA63580 free - per-entry variant callback
 
 // slot 0  0xA76870: return the address of the class metadata record. No object access.
 void* CGEffSoundBody::GetClassMetadataAddress()
@@ -36,11 +36,11 @@ void* CGEffSoundBody::SetMasterVolume(int volume)
 {
     void* pLookup;   // intentionally uninitialized: original returns it on the no-change path
     if (volume != -10000)
-        pLookup = sub_BBDB30(&g_soundManager, volume);
+        pLookup = SetGlobalValue1113120(&g_soundManager, volume);
     if (m_masterVolume != volume)
     {
         m_masterVolume = volume;
-        return sub_A6E6C0(&m_resourceCache, (void*)&sub_A63580, volume);
+        return ForEachTreeNodeValue(&m_resourceCache, (void*)&InvokeVirtualSlot7, volume);
     }
     return pLookup;
 }
@@ -54,10 +54,10 @@ int CGEffSoundBody::StopMusic()
     if (m_musicHandle)
     {
         m_musicHandle = 0;
-        sub_401E60(&m_musicPath);
+        StringTidy(&m_musicPath);
         if (g_musicFacade)
         {
-            sub_BB6970(4);
+            RequestStateUnlessStopping(4);
             return 1;
         }
         return 0;

@@ -1,9 +1,14 @@
 #include "IModData.h"
+#include "GFXFileManager/JArchiveFm.h"
 
-// Archive helpers that live in another batch (free functions, already mapped). 0x40EEC0 grows the
-// write buffer when the next store would overflow; 0x40EBA0 signals a read underflow by the deficit.
-extern void sub_40EEC0(SModDataArchive* ar);   // 0x40EEC0: grow write buffer
-extern void sub_40EBA0(int deficit);           // 0x40EBA0: read-underflow handler
+// The serialize/deserialize slots walk a CJArchiveFm (now ported): SModDataArchive is the IModData view
+// of its write/read cursor (m_pCur +0x20) and buffer end (m_pEnd +0x24). The two archive helpers the
+// original called at 0x40EEC0 / 0x40EBA0 are the out-of-line COMDAT copies of CJArchiveFm::Flush (grow
+// the buffer before a store) and CJArchiveFm::Refill (fill the buffer by the missing deficit on a read),
+// so they resolve to those real member symbols. The archive pointer is reinterpreted to CJArchiveFm (the
+// layouts share +0x20/+0x24); Refill's receiver, lost when it was modelled as a bare free function, is
+// restored here.
+static inline CJArchiveFm* AsArchive(SModDataArchive* ar) { return reinterpret_cast<CJArchiveFm*>(ar); }
 
 // 0xC02B30 (base destructor body; scalar deleting thunk is compiler-emitted for vftable slot 0)
 IModData::~IModData()
@@ -35,19 +40,19 @@ char IModData::CopyPayload(const IModData* src)
 // 0xC5C130 (vslot 3): append the header then the 28-byte payload, growing the buffer before each store.
 int IModData::Serialize(SModDataArchive* ar)
 {
-    if ( (unsigned int)(ar->cursor + 1) > (unsigned int)ar->end ) sub_40EEC0(ar);
+    if ( (unsigned int)(ar->cursor + 1) > (unsigned int)ar->end ) AsArchive(ar)->Flush();
     *ar->cursor = (int)m_header;              ar->cursor += 1;
-    if ( (unsigned int)(ar->cursor + 1) > (unsigned int)ar->end ) sub_40EEC0(ar);
+    if ( (unsigned int)(ar->cursor + 1) > (unsigned int)ar->end ) AsArchive(ar)->Flush();
     *(float*)ar->cursor = m_value;            ar->cursor += 1;
-    if ( (unsigned int)(ar->cursor + 1) > (unsigned int)ar->end ) sub_40EEC0(ar);
+    if ( (unsigned int)(ar->cursor + 1) > (unsigned int)ar->end ) AsArchive(ar)->Flush();
     *ar->cursor = (int)m_word1;               ar->cursor += 1;
-    if ( (unsigned int)(ar->cursor + 1) > (unsigned int)ar->end ) sub_40EEC0(ar);
+    if ( (unsigned int)(ar->cursor + 1) > (unsigned int)ar->end ) AsArchive(ar)->Flush();
     *ar->cursor = (int)m_word2;               ar->cursor += 1;
-    if ( (unsigned int)(ar->cursor + 1) > (unsigned int)ar->end ) sub_40EEC0(ar);
+    if ( (unsigned int)(ar->cursor + 1) > (unsigned int)ar->end ) AsArchive(ar)->Flush();
     *ar->cursor = (int)m_word3;               ar->cursor += 1;
-    if ( (unsigned int)(ar->cursor + 1) > (unsigned int)ar->end ) sub_40EEC0(ar);
+    if ( (unsigned int)(ar->cursor + 1) > (unsigned int)ar->end ) AsArchive(ar)->Flush();
     *ar->cursor = (int)m_word4;               ar->cursor += 1;
-    if ( (unsigned int)(ar->cursor + 1) > (unsigned int)ar->end ) sub_40EEC0(ar);
+    if ( (unsigned int)(ar->cursor + 1) > (unsigned int)ar->end ) AsArchive(ar)->Flush();
     *ar->cursor = (int)m_word5;               ar->cursor += 1;
 
     unsigned char* bytes = (unsigned char*)ar->cursor;
@@ -62,17 +67,17 @@ int IModData::Serialize(SModDataArchive* ar)
 // 0xC5C2A0 (vslot 4): read the payload back (header is consumed by the caller, not here).
 int IModData::DeserializePayload(SModDataArchive* ar)
 {
-    if ( (int)ar->cursor + 4 > (int)ar->end ) sub_40EBA0((int)ar->cursor - (int)ar->end + 4);
+    if ( (int)ar->cursor + 4 > (int)ar->end ) AsArchive(ar)->Refill((UINT)((int)ar->cursor - (int)ar->end + 4));
     m_value = *(float*)ar->cursor;            ar->cursor += 1;
-    if ( (int)ar->cursor + 4 > (int)ar->end ) sub_40EBA0((int)ar->cursor - (int)ar->end + 4);
+    if ( (int)ar->cursor + 4 > (int)ar->end ) AsArchive(ar)->Refill((UINT)((int)ar->cursor - (int)ar->end + 4));
     m_word1 = (unsigned int)*ar->cursor;      ar->cursor += 1;
-    if ( (int)ar->cursor + 4 > (int)ar->end ) sub_40EBA0((int)ar->cursor - (int)ar->end + 4);
+    if ( (int)ar->cursor + 4 > (int)ar->end ) AsArchive(ar)->Refill((UINT)((int)ar->cursor - (int)ar->end + 4));
     m_word2 = (unsigned int)*ar->cursor;      ar->cursor += 1;
-    if ( (int)ar->cursor + 4 > (int)ar->end ) sub_40EBA0((int)ar->cursor - (int)ar->end + 4);
+    if ( (int)ar->cursor + 4 > (int)ar->end ) AsArchive(ar)->Refill((UINT)((int)ar->cursor - (int)ar->end + 4));
     m_word3 = (unsigned int)*ar->cursor;      ar->cursor += 1;
-    if ( (int)ar->cursor + 4 > (int)ar->end ) sub_40EBA0((int)ar->cursor - (int)ar->end + 4);
+    if ( (int)ar->cursor + 4 > (int)ar->end ) AsArchive(ar)->Refill((UINT)((int)ar->cursor - (int)ar->end + 4));
     m_word4 = (unsigned int)*ar->cursor;      ar->cursor += 1;
-    if ( (int)ar->cursor + 4 > (int)ar->end ) sub_40EBA0((int)ar->cursor - (int)ar->end + 4);
+    if ( (int)ar->cursor + 4 > (int)ar->end ) AsArchive(ar)->Refill((UINT)((int)ar->cursor - (int)ar->end + 4));
     m_word5 = (unsigned int)*ar->cursor;      ar->cursor += 1;
 
     unsigned char* bytes = (unsigned char*)ar->cursor;

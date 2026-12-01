@@ -1,9 +1,9 @@
 #include "CNLinkedScroll.h"
 
-// 0x479560: free helper that recomputes the linked scroll range after a link change. Owner is a free
-// function (no class), prototype takes no arguments and returns an int in the original. Declared as a
-// plain extern so the call reproduces the original direct call; the body lands with its owner's batch.
-extern int sub_479560();
+// 0x479560: helper that recomputes the linked scroll range from the content extent after a link change.
+// Owner is unresolved in the index ('?'); prototype takes no arguments and returns an int in the original.
+// Declared as a plain extern so the call reproduces the original direct call; the body lands with its owner.
+extern int UpdateScrollRangeFromExtent();
 
 // 0x479510
 CNLinkedScroll::CNLinkedScroll()
@@ -29,7 +29,7 @@ int CNLinkedScroll::SetLinkedScroll(SScrollLinkTarget* pLinked)
     if ( pLinked )
     {
         pLinked->backRef = this;
-        return sub_479560();
+        return UpdateScrollRangeFromExtent();
     }
     return (int)pOld;
 }

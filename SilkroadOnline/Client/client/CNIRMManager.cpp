@@ -1,4 +1,5 @@
 #include "CNIRMManager.h"
+#include "BSLib/PoolAlloc.h"   // CPoolAlloc<false>::Deallocate (the unlocked pool, 0x402AE0)
 
 // Deferred callees, each resolved against coverage/sro_client.index.tsv. The symbol keeps the
 // sub_<ADDR> linkage name used elsewhere in the repo; the comment records the resolved owner/role.
@@ -7,14 +8,13 @@ extern "C" void  __cdecl j__free(void* block);                      // 0xB42C7C 
 extern void  DestroyResourceEntryStrings(void* resource);           // 0x48ECD0 owner UNRESOLVED ('?') - frees the resource record's embedded strings
 extern void  DestroyOuterHashStorage(void* container);              // 0x490060 lib:stl - destroys the outer hash container storage
 extern void  DestroyInnerHashStorage(void* container);              // 0x48FF60 lib:stl - destroys an intermediate block's hash container storage
-extern void* sub_402AE0(void* block, unsigned int nBytes);          // 0x402AE0 free - sized pooled deallocate
 extern void  ThrowPointerListSubscriptError();                      // 0x490D00 lib:stl - list subscript bounds thrower
 extern void  ThrowInnerListSubscriptError();                        // 0x490860 lib:stl
 extern void  ThrowOuterListSubscriptError();                        // 0x490A90 lib:stl
-extern void  sub_490EE0(void* a, void* b, void* c, unsigned d, void* e, unsigned f); // 0x490EE0 free - bucket range reseat helper
-extern void  sub_491BA0();                                          // 0x491BA0 lib:stl - bucket bounds thrower
+extern void  EraseVectorRange8A(void* a, void* b, void* c, unsigned d, void* e, unsigned f); // 0x490EE0 free - erase a bucket-vector range (inner block)
+extern void  sub_491BA0();                                          // 0x491BA0 lib:stl - bucket-vector bounds thrower (no index name)
 extern void  InsertNineInnerBucketIterators(void* dst, void* base, unsigned n);      // 0x4912A0 lib:stl
-extern void  sub_491150(void* a, void* b, void* c, unsigned d, void* e, unsigned f); // 0x491150 free - bucket range reseat helper
+extern void  EraseVectorRange8B(void* a, void* b, void* c, unsigned d, void* e, unsigned f); // 0x491150 free - erase a bucket-vector range (manager level)
 extern void  sub_491C20();                                          // 0x491C20 lib:stl - bucket bounds thrower
 extern void  InsertNineOuterBucketIterators(void* dst, void* base, unsigned n);      // 0x491550 lib:stl
 
@@ -65,7 +65,7 @@ void* CNIRMManager::ClearOwnedResources()
                 do
                 {
                     pLeafFree = pLeafChain->next;
-                    sub_402AE0(pLeafChain, 12);
+                    CPoolAlloc<false>::Deallocate(pLeafChain, 12);
                     pLeafChain = pLeafFree;
                 }
                 while ( pLeafFree != pLeaf->sentinel );
@@ -82,13 +82,13 @@ void* CNIRMManager::ClearOwnedResources()
                 do
                 {
                     pLeafFree2 = pLeafChain2->next;
-                    sub_402AE0(pLeafChain2, 12);
+                    CPoolAlloc<false>::Deallocate(pLeafChain2, 12);
                     pLeafChain2 = pLeafFree2;
                 }
                 while ( pLeafFree2 != pLeaf->sentinel );
             }
 
-            sub_402AE0(pLeaf->sentinel, 12);
+            CPoolAlloc<false>::Deallocate(pLeaf->sentinel, 12);
             pLeaf->sentinel = 0;
             j__free(pLeaf);
 
@@ -111,11 +111,11 @@ void* CNIRMManager::ClearOwnedResources()
             {
                 pMidKeyNext = pMidKeyNode->next;
                 if ( pMidKeyNode->keyCap >= 0x10 )
-                    sub_402AE0(*(void**)pMidKeyNode->keyBuf, pMidKeyNode->keyCap + 1);
+                    CPoolAlloc<false>::Deallocate(*(void**)pMidKeyNode->keyBuf, pMidKeyNode->keyCap + 1);
                 pMidKeyNode->keyCap = 15;
                 pMidKeyNode->keyLen = 0;
                 pMidKeyNode->keyBuf[0] = 0;
-                sub_402AE0(pMidKeyNode, 40);
+                CPoolAlloc<false>::Deallocate(pMidKeyNode, 40);
                 pMidKeyNode = pMidKeyNext;
             }
             while ( pMidKeyNext != pBlock->hash.listEnd );
@@ -127,7 +127,7 @@ void* CNIRMManager::ClearOwnedResources()
         DWORD* insertScratch = (DWORD*)&pBlock->hash.listCtrl;
         DWORD  iterTriple[3];
         if ( midBucketSize > midBucketCap
-          || (sub_490EE0(&pBlock->hash.bucketPrefix, iterTriple, &pBlock->hash.bucketPrefix, midBucketSize,
+          || (EraseVectorRange8A(&pBlock->hash.bucketPrefix, iterTriple, &pBlock->hash.bucketPrefix, midBucketSize,
                          &pBlock->hash.bucketPrefix, midBucketCap),
               midBucketSize = pBlock->hash.bucketSize, midBucketSize > pBlock->hash.bucketCap) )
             sub_491BA0();
@@ -156,11 +156,11 @@ void* CNIRMManager::ClearOwnedResources()
         {
             pManagerKeyNext = pManagerKeyNode->next;
             if ( pManagerKeyNode->keyCap >= 0x10 )
-                sub_402AE0(*(void**)pManagerKeyNode->keyBuf, pManagerKeyNode->keyCap + 1);
+                CPoolAlloc<false>::Deallocate(*(void**)pManagerKeyNode->keyBuf, pManagerKeyNode->keyCap + 1);
             pManagerKeyNode->keyCap = 15;
             pManagerKeyNode->keyLen = 0;
             pManagerKeyNode->keyBuf[0] = 0;
-            sub_402AE0(pManagerKeyNode, 40);
+            CPoolAlloc<false>::Deallocate(pManagerKeyNode, 40);
             pManagerKeyNode = pManagerKeyNext;
         }
         while ( pManagerKeyNext != m_hash.listEnd );
@@ -174,7 +174,7 @@ void* CNIRMManager::ClearOwnedResources()
     iterTriple[0] = 0;
     if ( mgrBucketSize > mgrBucketCap
       || (iterTriple[0] = 0,
-          sub_491150(&m_hash.bucketPrefix, iterTriple, &m_hash.bucketPrefix, mgrBucketSize,
+          EraseVectorRange8B(&m_hash.bucketPrefix, iterTriple, &m_hash.bucketPrefix, mgrBucketSize,
                      &m_hash.bucketPrefix, mgrBucketCap),
           mgrBucketSize = m_hash.bucketSize,
           iterTriple[0] = 0,

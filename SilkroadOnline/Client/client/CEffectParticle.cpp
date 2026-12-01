@@ -1,10 +1,11 @@
 #include "CEffectParticle.h"
+#include "BSLib/PoolAlloc.h"   // CPoolAlloc<false>::Deallocate (the unlocked pool, 0x402AE0)
 #include <string.h>
 
-// Deferred callees from other batches. sub_C80EF0 takes the receiver in ECX (recovered from the dtor's
-// call-site asm), so it is a __thiscall function pointer. sub_402AE0 is the sized pooled free.
-extern void  (__thiscall* sub_C80EF0)(CEffectParticle* self);        // 0x0C80EF0 - foreign referenced-object cleanup
-extern void* sub_402AE0(void* block, unsigned int bytes);            // 0x0402AE0 CPoolAlloc::Deallocate (sized free)
+// ReleaseOwnedObject takes the receiver in ECX (recovered from the dtor's call-site asm), so it is a
+// __thiscall function pointer. Its owning class is unresolved in the index ('?'), so it stays an opaque
+// typed extern that resolves when its owner is ported.
+extern void  (__thiscall* ReleaseOwnedObject)(CEffectParticle* self);   // 0x0C80EF0 owner '?' - release the referenced foreign object
 
 // 0x0C815B0: the original zero-fills the transform and sets it to identity, initialises the scalar
 // state and the inline name, then redundantly zero-fills and re-identities the transform a second time.
@@ -47,10 +48,10 @@ CEffectParticle::CEffectParticle()
 // it is in large-string mode, then reset the name to the empty small-string state.
 CEffectParticle::~CEffectParticle()
 {
-    sub_C80EF0(this);
+    ReleaseOwnedObject(this);
 
     if ( m_name.cap >= 0x10 )
-        sub_402AE0(m_name.ptr, m_name.cap + 1);
+        CPoolAlloc<false>::Deallocate(m_name.ptr, m_name.cap + 1);
 
     m_name.cap = 15;
     m_name.len = 0;
