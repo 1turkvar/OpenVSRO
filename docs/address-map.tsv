@@ -19827,3 +19827,28 @@ sro_client	0xb90e30	sub_B90E30	CGWndBase::ApplyAnchoring
 sro_client	0xb91440	sub_B91440	CGWndBase::DispatchInputTree
 sro_client	0xb91a40	sub_B91A40	CGWndBase::SetExtent
 sro_client	0xb91b20	sub_B91B20	CGWndBase::SetAnchoring
+sro_client	0xb9d7a0	sub_B9D7A0	CGWnd::~CGWnd
+sro_client	0xb9e2a0	sub_B9E2A0	CGWnd::`scalar deleting destructor' (vslot 2)
+sro_client	0xba0300	sub_BA0300	CGWnd::OnPhaseMiddle (vslot 14)
+sro_client	0xb91b00	sub_B91B00	CGWnd::SetExtentAlias (vslot 21)
+sro_client	0xb91a40	sub_B91A40	CGWnd::SetExtent (vslot 22)
+sro_client	0x655c80	sub_655C80	CTextBoard::`scalar deleting destructor' (vslot 0)
+sro_client	0x655900	sub_655900	CTextBoard::~CTextBoard
+sro_client	0x655470	sub_655470	CTextBoard::UpdateFade (vslot 1)
+sro_client	0x655d50	sub_655D50	CTextBoard::Render (vslot 2)
+sro_client	0x4f4ce0	sub_4F4CE0	CTextBoard::SetLayoutValue1 (vslot 5)
+sro_client	0x4f4d00	sub_4F4D00	CTextBoard::SetLayoutValue2 (vslot 6)
+sro_client	0x655590	sub_655590	CTextBoard::SetPrimaryTexturePath (vslot 12)
+sro_client	0x655680	sub_655680	CTextBoard::SetPrimaryTextureName (vslot 13)
+sro_client	0x655820	sub_655820	CTextBoard::ReplacePrimaryTextureName (vslot 14)
+sro_client	0x655510	sub_655510	CTextBoard::SetPrimaryTexturePointer (vslot 15)
+sro_client	0x655570	sub_655570	CTextBoard::ForgetPrimaryTexture (vslot 16)
+sro_client	0x6552f0	sub_6552F0	CTextBoard::SetFadeElapsed
+sro_client	0x6553a0	sub_6553A0	CTextBoard::AdvanceFadeElapsed
+sro_client	0x655770	sub_655770	CTextBoard::SetAuxiliaryTextureName
+sro_client	0x655b00	sub_655B00	CTextBoard::SetText
+sro_client	0x655ca0	sub_655CA0	CTextBoard::ApplyTextureFactor
+sro_client	0x655b50	sub_655B50	CTextBoard::CTextBoard
+sro_client	0x9b1150	sub_9B1150	CPMLLayer::CPMLLayer
+sro_client	0x9b0a50	sub_9B0A50	CPMLLayer::~CPMLLayer
+sro_client	0x9b1260	sub_9B1260	CPMLLayer::`scalar deleting destructor' (vslot 0)

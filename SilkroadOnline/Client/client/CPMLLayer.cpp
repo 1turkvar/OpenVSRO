@@ -33,6 +33,149 @@ extern BYTE  dword_EEF010;   // CMemPool<...,CPMLLayer::_PMLResList,100,1> globa
 extern "C" void sub_9A9A80(void);
 extern "C" void sub_9A9A00(void);
 
+// --- 24-byte ordered-tree node shared by the resource-lookup and keyed-child trees: links at
+//     +0/+4/+8 (left/parent/right), key +0x0C, value +0x10, color +0x14, nil byte +0x15. ---
+struct SPmlTreeNode
+{
+    SPmlTreeNode* pLeft;     // +0x00
+    SPmlTreeNode* pParent;   // +0x04
+    SPmlTreeNode* pRight;    // +0x08
+    DWORD         key;       // +0x0C
+    void*         pValue;    // +0x10
+    BYTE          color;     // +0x14
+    BYTE          isNil;     // +0x15
+    BYTE          pad[2];
+};
+C_ASSERT(offsetof(SPmlTreeNode, key) == 0x0C);
+C_ASSERT(offsetof(SPmlTreeNode, isNil) == 0x15);
+
+// Sentinel / tree-header allocators (library; incoming ECX ignored, node returned in EAX). The two
+// tree headers come back with color=1/nil=0 and the constructor flags nil and self-links them.
+extern "C" void* sub_9A8AD0(void);   // AllocateFontStyleSentinel    (24-byte node)
+extern "C" void* sub_9A8AF0(void);   // AllocateSpacingStyleSentinel (16-byte node)
+extern "C" void* sub_9A8DB0(void);   // AllocateResourceTreeHeader
+extern "C" void* sub_9A8B10(void);   // AllocateResourceLineSentinel (12-byte node)
+extern "C" void* sub_9A8DF0(void);   // AllocateChildTreeHeader
+extern "C" void* sub_9A8B30(void);   // AllocateSeparateLayerSentinel(12-byte node)
+
+// 0x9B1150 — construct an empty layer: install the vftable, allocate and self-link the two style-stack
+// sentinels, the two ordered-tree headers and the two owned-list sentinels, then zero every scalar.
+// (EH rollback funclets on allocation failure are compiler support and are not reconstructed here.)
+CPMLLayer::CPMLLayer()
+{
+    // vftable store is implicit.
+    m_fontStyleStack.sentinel    = (DWORD*)sub_9A8AD0();  m_fontStyleStack.count    = 0;
+    m_spacingStyleStack.sentinel = (DWORD*)sub_9A8AF0();  m_spacingStyleStack.count = 0;
+
+    SPmlTreeNode* pResHeader = (SPmlTreeNode*)sub_9A8DB0();
+    pResHeader->isNil = 1;
+    pResHeader->pParent = pResHeader;
+    pResHeader->pLeft   = pResHeader;
+    pResHeader->pRight  = pResHeader;
+    m_resourceLookup.sentinel = (DWORD*)pResHeader;  m_resourceLookup.count = 0;
+
+    m_lineResourceList.sentinel = (DWORD*)sub_9A8B10();  m_lineResourceList.count = 0;
+
+    SPmlTreeNode* pChildHeader = (SPmlTreeNode*)sub_9A8DF0();
+    pChildHeader->isNil = 1;
+    pChildHeader->pParent = pChildHeader;
+    pChildHeader->pLeft   = pChildHeader;
+    pChildHeader->pRight  = pChildHeader;
+    m_keyedChildLayers.sentinel = (DWORD*)pChildHeader;  m_keyedChildLayers.count = 0;
+
+    m_separateChildList.sentinel = (DWORD*)sub_9A8B30();  m_separateChildList.count = 0;
+
+    m_pWindowContext = 0;
+    m_dw08 = 0;
+    m_layoutMode = 0;
+    m_childFlowFlag = 0;
+    m_measuredWidth = 0;
+    m_measuredHeight = 0;
+    m_childContext = 0;
+    m_buildingTable = 0;
+    m_pTableData = 0;
+    m_originX = 0;
+    m_originY = 0;
+    m_widthLimit = 0;
+    m_finalHeight = 0;
+}
+
+// Sized pooled free, and the container/tree teardown helpers the destructor drives (library; __thiscall
+// receiver first). The 6-argument tree erasers take the checked-iterator output plus the (owner,node)
+// endpoint pairs exactly as the original pushes them.
+extern void* sub_402AE0(void* block, unsigned int bytes);                          // 0x402AE0 sized free
+extern void (__thiscall* sub_9A8560)(void* self);                                  // clear embedded font-style storage
+extern void (__thiscall* sub_9A8570)(void* self);                                  // clear embedded spacing storage
+extern void (__thiscall* sub_9A7D60)(void* tree, void* root);                      // destroy resource subtree
+extern void (__thiscall* sub_9A7000)(void* list);                                  // free separate-layer nodes
+extern void (__thiscall* sub_9A6FC0)(void* list);                                  // free line-resource nodes
+extern void (__thiscall* sub_9A6F80)(void* list);                                  // free spacing-style nodes
+extern void (__thiscall* sub_9A6F40)(void* list);                                  // free font-style nodes
+extern void (__thiscall* sub_9AD670)(void* tree, void* outIter, void* treeA, void* first, void* treeB, void* last);
+extern void (__thiscall* sub_9AED10)(void* tree, void* outIter, void* treeA, void* first, void* treeB, void* last);
+
+// 0x9B0A50 — destroy the layer (the scalar deleting thunk 0x9B1260 is compiler-emitted). Tears down the
+// keyed/separate child layers and the in-progress resources, destroys the resource and keyed trees and
+// the four owned sentinels, then frees them.
+CPMLLayer::~CPMLLayer()
+{
+    // vftable restore is implicit.
+    if (m_keyedChildLayers.count)
+        ClearKeyedLayers();
+    if (m_separateChildList.count)
+        ClearSeparateLayers();
+    ClearResources();
+    sub_9A8560(this);
+    sub_9A8570(this);
+
+    // Resource-lookup tree: recursively destroy the value subtree, then re-empty the header.
+    SPmlTreeNode* pResSentinel = (SPmlTreeNode*)m_resourceLookup.sentinel;
+    sub_9A7D60(&m_resourceLookup, pResSentinel->pParent);
+    pResSentinel->pParent = pResSentinel;
+    m_resourceLookup.count = 0;
+    pResSentinel->pLeft = pResSentinel;
+    pResSentinel->pRight = pResSentinel;
+    m_childContext = 0;
+
+    // Separate child-layer list: free its 12-byte nodes and sentinel.
+    sub_9A7000(&m_separateChildList);
+    sub_402AE0(m_separateChildList.sentinel, 12);
+    m_separateChildList.sentinel = 0;
+
+    // Keyed child-layer tree: erase every node, then free the 24-byte header.
+    SPmlTreeNode* pKeyedSentinel = (SPmlTreeNode*)m_keyedChildLayers.sentinel;
+    BYTE keyedIter[12];
+    sub_9AD670(&m_keyedChildLayers, keyedIter, &m_keyedChildLayers, pKeyedSentinel->pLeft,
+               &m_keyedChildLayers, pKeyedSentinel);
+    sub_402AE0(m_keyedChildLayers.sentinel, 24);
+    m_keyedChildLayers.sentinel = 0;
+    m_keyedChildLayers.count = 0;
+
+    // Line-resource list: free its 12-byte nodes and sentinel.
+    sub_9A6FC0(&m_lineResourceList);
+    sub_402AE0(m_lineResourceList.sentinel, 12);
+    m_lineResourceList.sentinel = 0;
+
+    // Resource-lookup tree header: erase (now empty), then free the 24-byte header.
+    SPmlTreeNode* pResSentinel2 = (SPmlTreeNode*)m_resourceLookup.sentinel;
+    BYTE resIter[12];
+    sub_9AED10(&m_resourceLookup, resIter, &m_resourceLookup, pResSentinel2->pLeft,
+               &m_resourceLookup, pResSentinel2);
+    sub_402AE0(m_resourceLookup.sentinel, 24);
+    m_resourceLookup.sentinel = 0;
+    m_resourceLookup.count = 0;
+
+    // Spacing-style stack: free its 16-byte nodes and sentinel.
+    sub_9A6F80(&m_spacingStyleStack);
+    sub_402AE0(m_spacingStyleStack.sentinel, 16);
+    m_spacingStyleStack.sentinel = 0;
+
+    // Font-style stack: free its 24-byte nodes and sentinel.
+    sub_9A6F40(&m_fontStyleStack);
+    sub_402AE0(m_fontStyleStack.sentinel, 24);
+    m_fontStyleStack.sentinel = 0;
+}
+
 // 0x9ADF00
 int CPMLLayer::GetCurrentResourceLine()
 {
