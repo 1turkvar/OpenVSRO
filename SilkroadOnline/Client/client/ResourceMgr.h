@@ -4,16 +4,34 @@
 
 #include "IResourceMgr.h"
 
+// A node of the client's pooled VC8 std::map/set red-black tree (0x30 bytes). The three links come first,
+// then the narrow key string, then the mapped resource/primitive pointer, the colour, and the is-nil
+// sentinel marker. The tree bodies (insert/lookup/erase) live in the library, so this is modelled as a
+// typed node with named fields rather than a real std::map member - see the transform-A note at the top of
+// ResourceMgr.cpp for why the trees are kept as library control blocks.
+struct SResTreeNode
+{
+    SResTreeNode* left;         // +00
+    SResTreeNode* parent;       // +04
+    SResTreeNode* right;        // +08
+    unsigned char key[0x1C];    // +0C narrow key string (VC8 std::string)
+    void*         mapped;       // +28 mapped resource / primitive pointer
+    unsigned char color;        // +2C
+    unsigned char isnil;        // +2D 1 on the sentinel / head node
+    unsigned char pad[2];       // +2E
+};
+C_ASSERT(FIELD_OFFSET(SResTreeNode, mapped) == 0x28);
+C_ASSERT(FIELD_OFFSET(SResTreeNode, isnil)  == 0x2D);
+C_ASSERT(sizeof(SResTreeNode) == 0x30);
+
 // The 12-byte control block each resource cache embeds (the client's pooled std::map header: an opaque
 // allocator/comparator bookkeeping DWORD, the sentinel/head node pointer, and the element count). It is a
-// library object, not a CResourceMgr-owned type; the manager holds eight of them. Non-sentinel nodes are
-// 0x30 bytes (left +0, parent +4, right +8, narrow key string from +0x0C, mapped pointer +0x28, colour
-// +0x2C, _Isnil +0x2D).
+// library object, not a CResourceMgr-owned type; the manager holds eight of them.
 struct SResTreeHeader
 {
-    void*       pBookkeeping;   // +00 allocator/comparator bookkeeping (not initialised by the ctor)
-    void*       pHead;          // +04 sentinel / head node
-    unsigned    nCount;         // +08 element count
+    void*         pBookkeeping; // +00 allocator/comparator bookkeeping (not initialised by the ctor)
+    SResTreeNode* pHead;        // +04 sentinel / head node
+    unsigned      nCount;       // +08 element count
 };
 
 // CResourceMgr (RTTI .?AVCResourceMgr@@, vftable 0xE0B88C): the primitive / compound / resource manager.
