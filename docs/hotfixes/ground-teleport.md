@@ -4,7 +4,7 @@
 
 Stepping onto a valid ground teleporter, such as a Donwhang Cave entrance/exit or a linked Chin's Tomb gate, could do nothing. Two independent four-byte layout errors in `CGObjPC::UseTeleport()` prevented the common automatic teleport path from selecting its destination.
 
-The reference executable for this repair is the original `SR_GameServer.exe`, SHA-256 `1FE778209F485870F420D81B936540DE5814CACC24A044C0B33E7AFCFDD43707`, analyzed in place with Ghidra during the earlier investigation. The same repair subsequently worked in the previous GameServer build, as confirmed by the user. This hotfix ports that repair onto fork `master` commit `81e3146a3eb3f3d11ec41d39428b090f59eadebc`.
+The reference executable for this repair is the original `SR_GameServer.exe`, SHA-256 `1FE778209F485870F420D81B936540DE5814CACC24A044C0B33E7AFCFDD43707`, analyzed in place with Ghidra during the earlier investigation. The same repair subsequently worked in the previous GameServer build, as confirmed by the user. This repair was initially ported onto `master` commit `81e3146a3eb3f3d11ec41d39428b090f59eadebc`. The refreshed master integration and current combined build are documented in [temple-gate-names.md](temple-gate-names.md).
 
 ## Changes
 

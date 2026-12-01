@@ -50,3 +50,11 @@ The verified GameServer was deployed to a three-server test farm. Before replace
 All three active images match the new build hash and have fresh successful initialization markers, their expected listeners, and established connections to FarmManager and ShardManager. Configuration checksums remained unchanged. After service activation, SMC reported all server modules active, with no inactive connections.
 
 Startup and deployment verification passed. After the subsequent full farm restart, the user confirmed that the displayed temple messages look correct and approved the hotfix. This records acceptance of the observed messages, without claiming an exhaustive test of every schedule, manual-opening variant, or Seth-spawn sequence. No test schedule was added.
+
+## Integration with refreshed master
+
+The repository master was fast-forwarded by 16 commits to match `OpenVSRO/OpenVSRO:master` at `9d323f9bf728d1430be4dbea644b33aa2668734d`. The refreshed master was merged into `hotfix/ground-teleport` in source commit `9fc6281f354474c12137a3f8f8a75afcbe789101`. The eight source files implementing the ground-teleport and temple-name repairs were unchanged by this integration; the PR diff against the refreshed master remains limited to those repairs and their documentation.
+
+A clean Windows x86 MSVC 2005 SP1 build of all eight server modules passed from the synchronized source. The rebuilt GameServer SHA-256 is `AEFD9A007FBB3BBC0229F00F451CA1E078701D017E9BF54F3941A531E4566CD2`. Output hashes, PE format, manifest resources, and static DLL imports were verified. Ghidra inspection of the finalized image reconfirmed the event-type string and teleport-link vector accesses and all three repaired temple-name paths. Static evidence is recorded in `sync-9fc6281f-gameserver-console.log` and `sync-9fc6281f-functions.json`.
+
+The synchronized image has build and static verification. Deployment and gameplay acceptance above refer to the earlier hotfix image; the synchronized image has not yet been deployed for gameplay validation. No pull request was approved or merged as part of this synchronization.
