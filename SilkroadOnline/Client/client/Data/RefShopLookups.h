@@ -1,0 +1,86 @@
+#pragma once
+
+// RefShopLookups.h: typed externs for the foreign (not-yet-ported) record stores that the shop
+// ref-data family (Data/CRef*.cpp, Data/CShopItemStock*.cpp) resolves its code-name columns
+// against. The owners are the global data aggregate CGlobalDataManager (the single instance lives
+// at 0xEEDF08) and three ref-record classes; only the finder entry points and the GetData() offset
+// views these Parse methods actually touch are modelled here. No RTTI: the view struct and member
+// names are ours. Replace this header with the real class headers once those owners are ported.
+
+#include <windows.h>                // BYTE, WORD, DWORD
+
+#include "BSLib/PoolStl.h"          // LWString
+
+// --- Offset views of the foreign records (named fields at the GetData() result) ---
+
+// CRefShopdata::GetData() (0x982750 = record at this+4): one shopdata.txt row. [GetData()+4] = id.
+struct SRefShopView
+{
+    int      nService;        // +00
+    int      nID;             // +04  shop id (the value the shop lookups return)
+    LWString strCodeName;     // +08
+};
+
+// CRefPackageItemData::GetData() (0x9809B0 = record at this+8): one package row. [GetData()+4] = id.
+struct SRefPackageView
+{
+    int nInternal;            // +00
+    int nID;                  // +04  package id
+};
+
+// A ref object/item record as returned by 0x9461A0; [result+4] = the object (item) id.
+struct SRefObjectView
+{
+    int nUnknown00;           // +00
+    int nID;                  // +04  object (item) id
+};
+
+// The shop-mapping (group) record; its GetData (0x983CA0) is the identity (returns the record).
+// [record+4] = the WORD group id; a code-name LWString sits at +8.
+struct SRefShopGroupView
+{
+    int      nUnknown00;      // +00
+    WORD     wGroupID;        // +04
+    WORD     wPad06;          // +06
+    LWString strName;         // +08
+};
+
+// --- Foreign owner classes (unported; only the GetData() accessor is modelled) ---
+
+class CRefShopdata            // unported foreign (shopdata record)
+{
+public:
+    SRefShopView* GetData();  // 0x982750 (this+4)
+};
+
+class CRefPackageItemData     // unported foreign (package-item record)
+{
+public:
+    SRefPackageView* GetData();   // 0x9809B0 (this+8)
+};
+
+class CRefShopMappingData     // unported foreign (shop-group mapping record)
+{
+public:
+    SRefShopGroupView* GetData(); // 0x983CA0 (identity: returns the record)
+};
+
+// FindShopTabByName returns this family's own record (Data/CRefShopTabData.h).
+class CRefShopTabData;
+
+// --- CGlobalDataManager code-name finders (thiscall; the one instance is g_GlobalDataManager) ---
+// Minimal typed view of the unported aggregate: only the five finders this family calls. Each
+// scans one of the manager's name->record maps and returns the record pointer (or NULL).
+class CGlobalDataManager
+{
+public:
+    CRefShopdata*        FindShopByName(const LWString& strCodeName);        // 0x926560 (map +0x35C)
+    CRefShopTabData*     FindShopTabByName(const LWString& strCodeName);     // 0x926670 (map +0x368)
+    CRefPackageItemData* FindPackageByName(const LWString& strCodeName);     // 0x926880 (map +0x344)
+    CRefShopMappingData* FindShopMappingByName(const LWString& strCodeName); // 0x926340 (map +0x38C)
+    // 0x9461A0: listed as a free function in the index (thiscall on CGlobalDataManager); finds a
+    // ref object by code name across three maps. Name kept sub_ (no resolved index name).
+    SRefObjectView*      sub_9461A0(const LWString& strCodeName);            // 0x9461A0
+};
+
+extern CGlobalDataManager g_GlobalDataManager;   // 0xEEDF08

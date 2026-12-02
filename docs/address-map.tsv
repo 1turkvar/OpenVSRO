@@ -20435,3 +20435,67 @@ sro_client	0x97f060	sub_97F060	CQuestRewardData::GetRewardPayload
 sro_client	0x97f2e0	sub_97F2E0	CQuestRewardData::ReadRewardDefinition
 sro_client	0x97f540	sub_97F540	CQuestRewardData::~CQuestRewardData
 sro_client	0x97f660	sub_97F660	CQuestRewardData::ScalarDeletingDestructor
+sro_client	0x97fe30	sub_97FE30	CRefAccessPermissionOfShop::Parse
+sro_client	0x97ffc0	sub_97FFC0	CRefAccessPermissionOfShop::~CRefAccessPermissionOfShop
+sro_client	0x97ffe0	sub_97FFE0	CRefAccessPermissionOfShop::CRefAccessPermissionOfShop
+sro_client	0x980010	sub_980010	CRefAccessPermissionOfShop::~CRefAccessPermissionOfShop (scalar deleting)
+sro_client	0x980030	sub_980030	CRefConditionToBuyScrapItem::Parse
+sro_client	0x980210	sub_980210	CRefConditionToBuyScrapItem::~CRefConditionToBuyScrapItem
+sro_client	0x980250	sub_980250	CRefConditionToBuyScrapItem::CRefConditionToBuyScrapItem
+sro_client	0x980280	sub_980280	CRefConditionToBuyScrapItem::~CRefConditionToBuyScrapItem (scalar deleting)
+sro_client	0x9802a0	sub_9802A0	CRefConditionToBuyScrapItem::GetData
+sro_client	0x9802b0	sub_9802B0	CRefConditionToSellPackageItem::Parse
+sro_client	0x980440	sub_980440	CRefConditionToSellPackageItem::~CRefConditionToSellPackageItem
+sro_client	0x980460	sub_980460	CRefConditionToSellPackageItem::CRefConditionToSellPackageItem
+sro_client	0x980490	sub_980490	CRefConditionToSellPackageItem::~CRefConditionToSellPackageItem (scalar deleting)
+sro_client	0x9804b0	sub_9804B0	CRefConditionToSellScrapItem::Parse
+sro_client	0x980690	sub_980690	CRefConditionToSellScrapItem::~CRefConditionToSellScrapItem
+sro_client	0x9806b0	sub_9806B0	CRefConditionToSellScrapItem::CRefConditionToSellScrapItem
+sro_client	0x9806e0	sub_9806E0	CRefConditionToSellScrapItem::~CRefConditionToSellScrapItem (scalar deleting)
+sro_client	0x980840	sub_980840	CRefMappingShopWithTabData::CRefMappingShopWithTabData
+sro_client	0x980850	sub_980850	CRefMappingShopWithTabData::~CRefMappingShopWithTabData
+sro_client	0x980860	sub_980860	CRefMappingShopWithTabData::GetData
+sro_client	0x980870	sub_980870	CRefMappingShopWithTabData::~CRefMappingShopWithTabData (scalar deleting)
+sro_client	0x980890	sub_980890	CRefMappingShopWithTabData::Parse
+sro_client	0x981b40	sub_981B40	CRefPricePolicyOfItem::CRefPricePolicyOfItem
+sro_client	0x981b60	sub_981B60	CRefPricePolicyOfItem::~CRefPricePolicyOfItem
+sro_client	0x981b70	sub_981B70	CRefPricePolicyOfItem::GetData
+sro_client	0x981b80	sub_981B80	CRefPricePolicyOfItem::~CRefPricePolicyOfItem (scalar deleting)
+sro_client	0x981ba0	sub_981BA0	CRefPricePolicyOfItem::Parse
+sro_client	0x981ce0	sub_981CE0	CRefRewardPolicyToBuyScrapItem::Parse
+sro_client	0x981ec0	sub_981EC0	CRefRewardPolicyToBuyScrapItem::~CRefRewardPolicyToBuyScrapItem
+sro_client	0x981ee0	sub_981EE0	CRefRewardPolicyToBuyScrapItem::CRefRewardPolicyToBuyScrapItem
+sro_client	0x981f10	sub_981F10	CRefRewardPolicyToBuyScrapItem::~CRefRewardPolicyToBuyScrapItem (scalar deleting)
+sro_client	0x981f30	sub_981F30	CRefRewardPolicyToBuyScrapItem::GetData
+sro_client	0x981f40	sub_981F40	CRefRewardPolicyToSellPackageItem::Parse
+sro_client	0x9820d0	sub_9820D0	CRefRewardPolicyToSellPackageItem::~CRefRewardPolicyToSellPackageItem
+sro_client	0x9820f0	sub_9820F0	CRefRewardPolicyToSellPackageItem::CRefRewardPolicyToSellPackageItem
+sro_client	0x982120	sub_982120	CRefRewardPolicyToSellPackageItem::~CRefRewardPolicyToSellPackageItem (scalar deleting)
+sro_client	0x982140	sub_982140	CRefRewardPolicyToSellPackageItem::GetData
+sro_client	0x982150	sub_982150	CRefRewardPolicyToSellScrapItem::Parse
+sro_client	0x9822e0	sub_9822E0	CRefRewardPolicyToSellScrapItem::~CRefRewardPolicyToSellScrapItem
+sro_client	0x982300	sub_982300	CRefRewardPolicyToSellScrapItem::CRefRewardPolicyToSellScrapItem
+sro_client	0x982330	sub_982330	CRefRewardPolicyToSellScrapItem::~CRefRewardPolicyToSellScrapItem (scalar deleting)
+sro_client	0x9823c0	sub_9823C0	CRefScrapOfPackageItemData::~CRefScrapOfPackageItemData
+sro_client	0x982410	sub_982410	CRefScrapOfPackageItemData::CRefScrapOfPackageItemData
+sro_client	0x9824c0	sub_9824C0	CRefScrapOfPackageItemData::~CRefScrapOfPackageItemData (scalar deleting)
+sro_client	0x9824e0	sub_9824E0	CRefScrapOfPackageItemData::Parse
+sro_client	0x985060	sub_985060	CRefShopTabData::Parse
+sro_client	0x985590	sub_985590	CRefShopTabData::SetGoodsSlot
+sro_client	0x9857f0	sub_9857F0	CRefShopTabData::~CRefShopTabData
+sro_client	0x985960	sub_985960	CRefShopTabData::CRefShopTabData
+sro_client	0x985a10	sub_985A10	CRefShopTabData::~CRefShopTabData (scalar deleting)
+sro_client	0x985a30	sub_985A30	CRefShopTabData::GetData
+sro_client	0x986700	sub_986700	CRefTreatItemOfShop::Parse
+sro_client	0x986920	sub_986920	CRefTreatItemOfShop::~CRefTreatItemOfShop
+sro_client	0x986940	sub_986940	CRefTreatItemOfShop::CRefTreatItemOfShop
+sro_client	0x986970	sub_986970	CRefTreatItemOfShop::~CRefTreatItemOfShop (scalar deleting)
+sro_client	0x9869a0	sub_9869A0	CShopItemStockPeriod::CShopItemStockPeriod
+sro_client	0x9869b0	sub_9869B0	CShopItemStockPeriod::~CShopItemStockPeriod
+sro_client	0x9869c0	sub_9869C0	CShopItemStockPeriod::GetData
+sro_client	0x9869d0	sub_9869D0	CShopItemStockPeriod::~CShopItemStockPeriod (scalar deleting)
+sro_client	0x9869f0	sub_9869F0	CShopItemStockPeriod::Parse
+sro_client	0x986dd0	sub_986DD0	CShopItemStockQuantity::CShopItemStockQuantity
+sro_client	0x986de0	sub_986DE0	CShopItemStockQuantity::~CShopItemStockQuantity
+sro_client	0x986e00	sub_986E00	CShopItemStockQuantity::~CShopItemStockQuantity (scalar deleting)
+sro_client	0x986e20	sub_986E20	CShopItemStockQuantity::Parse

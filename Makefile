@@ -1538,6 +1538,20 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\BSLib\Util\StringCheck.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\ShopGroupData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\ShopTabData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefAccessPermissionOfShop.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefConditionToBuyScrapItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefConditionToSellPackageItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefConditionToSellScrapItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefMappingShopWithTabData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefPricePolicyOfItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefRewardPolicyToBuyScrapItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefRewardPolicyToSellPackageItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefRewardPolicyToSellScrapItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefScrapOfPackageItemData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefShopTabData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefTreatItemOfShop.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CShopItemStockPeriod.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CShopItemStockQuantity.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\MasteryData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\SkillGroupData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_LocalInfo.obj \
