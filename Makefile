@@ -1640,6 +1640,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEGlobalData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEffectParticle.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMesh.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\MeshDataBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IIBStaticW.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IObjRenderer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IVertexBuffer.obj \

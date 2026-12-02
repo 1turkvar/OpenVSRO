@@ -20111,3 +20111,7 @@ sro_client	0xc645f0	sub_C645F0	ModDataParticle::CopyPayload
 sro_client	0xc5e3c0	sub_C5E3C0	ModDataParticle::Serialize
 sro_client	0xc643b0	sub_C643B0	ModDataParticle::DeserializePayload
 sro_client	0xc5e320	sub_C5E320	ParticleKeyframe::ParticleKeyframe
+sro_client	0xbe0780	sub_BE0780	MeshDataBlock::MeshDataBlock
+sro_client	0xbdfc50	sub_BDFC50	MeshDataBlock::~MeshDataBlock
+sro_client	0xbdef20	sub_BDEF20	MeshDataBlock::Clear
+sro_client	0xbe0820	sub_BE0820	MeshDataBlock::ScalarDeletingDestructor
