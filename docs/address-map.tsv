@@ -19923,3 +19923,63 @@ sro_client	0xc1d100	sub_C1D100	CPrimTexture::LoadFromParams
 sro_client	0xc1d1e0	sub_C1D1E0	CPrimTexture::BuildNormalMap
 sro_client	0xc1d460	sub_C1D460	CPrimTexture::scalar deleting destructor (vslot 0)
 sro_client	0xc1d480	sub_C1D480	CPrimTexture::OnQueryName thunk (vslot 1)
+sro_client	0xbf9e60	sub_BF9E60	CPrimBranch::ApplyRecordTransforms
+sro_client	0xbf9ec0	sub_BF9EC0	CPrimBranch::VectorAt
+sro_client	0xbf9f40	sub_BF9F40	CPrimBranch::IdentityC
+sro_client	0xbf9f80	sub_BF9F80	CPrimBranch::InitPairImage
+sro_client	0xbf9fd0	sub_BF9FD0	CPrimBranch::ReadTransform
+sro_client	0xbfa0c0	sub_BFA0C0	CPrimBranch::IdentityA
+sro_client	0xbfa0e0	sub_BFA0E0	CPrimBranch::IdentityB
+sro_client	0xbfa0f0	sub_BFA0F0	CPrimBranch::WriteNameToArchive
+sro_client	0xbfa720	sub_BFA720	CPrimBranch::FindChildByName
+sro_client	0xbfa9a0	sub_BFA9A0	CPrimBranch::BuyTreeNode
+sro_client	0xbfad90	sub_BFAD90	CPrimBranch::OnValidate
+sro_client	0xbfadd0	sub_BFADD0	CPrimBranch::InsertTreeNodeAtHead
+sro_client	0xbfae10	sub_BFAE10	CPrimBranch::InitTreeNodeA
+sro_client	0xbfae20	sub_BFAE20	CPrimBranch::InitTreeNodeB
+sro_client	0xbfae30	sub_BFAE30	CPrimBranch::InsertTreeNode
+sro_client	0xbfae70	sub_BFAE70	CPrimBranch::InitTreeNodeC
+sro_client	0xbfae80	sub_BFAE80	CPrimBranch::InitTreeNodeD
+sro_client	0xbfae90	sub_BFAE90	CPrimBranch::ReadBoneRecord
+sro_client	0xbfafd0	sub_BFAFD0	CPrimBranch::LinkHierarchy
+sro_client	0xbfb0c0	sub_BFB0C0	CPrimBranch::CPrimBranch
+sro_client	0xbfb170	sub_BFB170	CPrimBranch::~CPrimBranch
+sro_client	0xbfb260	sub_BFB260	CPrimBranch::~CPrimBranch scalar-deleting thunk (vslot 0)
+sro_client	0xbfb350	sub_BFB350	CPrimBranch::InitBoneRecord
+sro_client	0xbfb430	sub_BFB430	CPrimBranch::AllocBoneRecord
+sro_client	0xbfb580	sub_BFB580	CPrimBranch::OnQueryName
+sro_client	0xbc10b0	sub_BC10B0	CPrimSound::GetRegistryValue
+sro_client	0xc1d980	sub_C1D980	CPrimSound::ClearElements
+sro_client	0xc1da40	sub_C1DA40	CPrimSound::OpenWaveFormat
+sro_client	0xc1db10	sub_C1DB10	CPrimSound::RestoreBuffer
+sro_client	0xc1db70	sub_C1DB70	CPrimSound::PickChannel
+sro_client	0xc1dbe0	sub_C1DBE0	CPrimSound::IsValid
+sro_client	0xc1dbf0	sub_C1DBF0	CPrimSound::SetVolume
+sro_client	0xc1dc30	sub_C1DC30	CPrimSound::ReleaseBuffers
+sro_client	0xc1dc90	sub_C1DC90	CPrimSound::StopChannel
+sro_client	0xc1dd00	sub_C1DD00	CPrimSound::ResetChannel
+sro_client	0xc1dda0	sub_C1DDA0	CPrimSound::StopAll
+sro_client	0xc1dde0	sub_C1DDE0	CPrimSound::SetPan
+sro_client	0xc1de50	sub_C1DE50	CPrimSound::SetFrequency
+sro_client	0xc1dfd0	sub_C1DFD0	CPrimSound::SetChannelFrequency
+sro_client	0xc1e000	sub_C1E000	CPrimSound::SetChannelVolume
+sro_client	0xc1e1e0	sub_C1E1E0	CPrimSound::CPrimSound
+sro_client	0xc1e270	sub_C1E270	CPrimSound::SetVolumeDistanceScale
+sro_client	0xc1e280	sub_C1E280	CPrimSound::GetNameHolder
+sro_client	0xc1e290	sub_C1E290	CPrimSound::~CPrimSound secondary adjustor thunk (vslot 0)
+sro_client	0xc1e2a0	sub_C1E2A0	CPrimSound::~CPrimSound
+sro_client	0xc1e310	sub_C1E310	CPrimSound::CreateSound3DBuffers
+sro_client	0xc1e460	sub_C1E460	CPrimSound::FillBufferWithSound
+sro_client	0xc1e670	sub_C1E670	CPrimSound::Play
+sro_client	0xc1e820	sub_C1E820	CPrimSound::~CPrimSound scalar-deleting thunk (vslot 0)
+sro_client	0xc1e840	sub_C1E840	CPrimSound::CreateSoundBuffer
+sro_client	0xc1ebb0	sub_C1EBB0	CPrimSound::Compute3DPan
+sro_client	0xc1ed50	sub_C1ED50	CPrimSound::Update3D
+sro_client	0xc1ee40	sub_C1EE40	CPrimSound::OnCreateFromArchive
+sro_client	0xc1ef00	sub_C1EF00	CPrimSound::OnCreateFromArchive thunk (vslot 1)
+sro_client	0xc65e50	sub_C65E50	CPrimSound::WaveFile_Init
+sro_client	0xc66040	sub_C66040	CPrimSound::WaveFile_GetSize
+sro_client	0xc66100	sub_C66100	CPrimSound::WaveFile_Read
+sro_client	0xc66260	sub_C66260	CPrimSound::WaveFile_ReadMemory
+sro_client	0xc66290	sub_C66290	CPrimSound::WaveFile_Close
+sro_client	0xc66580	sub_C66580	CPrimSound::WaveFile_Destroy
