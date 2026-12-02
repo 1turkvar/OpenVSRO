@@ -20052,3 +20052,49 @@ sro_client	0xc83ed0	sub_C83ED0	CRTModSound::Reserved08 (vslot 8)
 sro_client	0xc84240	sub_C84240	CRTModSound::Reserved09 (vslot 9)
 sro_client	0xc83eb0	sub_C83EB0	CRTModSound::Reserved11 (vslot 11)
 sro_client	0xc84080	sub_C84080	CRTModSound::AdvanceIterator
+sro_client	0xc82a00	sub_C82A00	CRTModTexAni::CRTModTexAni
+sro_client	0xc825a0	sub_C825A0	CRTModTexAni::~CRTModTexAni
+sro_client	0xc82910	sub_C82910	CRTModTexAni::`scalar deleting destructor'
+sro_client	0xc825b0	sub_C825B0	CRTModTexAni::Initialize (vslot 1)
+sro_client	0xc82890	sub_C82890	CRTModTexAni::Reserved02 (vslot 2)
+sro_client	0xc82970	sub_C82970	CRTModTexAni::Reserved04 (vslot 4)
+sro_client	0xc828c0	sub_C828C0	CRTModTexAni::Reserved05 (vslot 5)
+sro_client	0xc82930	sub_C82930	CRTModTexAni::Reserved07 (vslot 7)
+sro_client	0xc825f0	sub_C825F0	CRTModTexAni::UpdateCellUV
+sro_client	0xc82640	sub_C82640	CRTModTexAni::TickFrames
+sro_client	0xc82830	sub_C82830	CRTModTexAni::ScrollMatrix
+sro_client	0xc82ec0	sub_C82EC0	CRTModMultiTex::CRTModMultiTex
+sro_client	0xc82d50	sub_C82D50	CRTModMultiTex::~CRTModMultiTex
+sro_client	0xc82de0	sub_C82DE0	CRTModMultiTex::`scalar deleting destructor'
+sro_client	0xc82e00	sub_C82E00	CRTModMultiTex::Initialize (vslot 1)
+sro_client	0xc82ce0	sub_C82CE0	CRTModMultiTex::Reserved04 (vslot 4)
+sro_client	0xc82ba0	sub_C82BA0	CRTModMultiTex::Reserved05 (vslot 5)
+sro_client	0xc82a90	sub_C82A90	CRTModMultiTex::ReleaseResource
+sro_client	0xc82cb0	sub_C82CB0	CRTModMultiTex::AcquireResource
+sro_client	0xc82e70	sub_C82E70	CRTModMultiTex::ApplyPass0
+sro_client	0xc82c00	sub_C82C00	CRTModMultiTex::TeardownPass0
+sro_client	0xc82c40	sub_C82C40	CRTModMultiTex::TeardownPass1
+sro_client	0xc83350	sub_C83350	CRTModMultiTexRev::CRTModMultiTexRev
+sro_client	0xc831e0	sub_C831E0	CRTModMultiTexRev::~CRTModMultiTexRev
+sro_client	0xc83270	sub_C83270	CRTModMultiTexRev::`scalar deleting destructor'
+sro_client	0xc83290	sub_C83290	CRTModMultiTexRev::Initialize (vslot 1)
+sro_client	0xc83160	sub_C83160	CRTModMultiTexRev::Reserved04 (vslot 4)
+sro_client	0xc83020	sub_C83020	CRTModMultiTexRev::Reserved05 (vslot 5)
+sro_client	0xc82f10	sub_C82F10	CRTModMultiTexRev::ReleaseResource
+sro_client	0xc83130	sub_C83130	CRTModMultiTexRev::AcquireResource
+sro_client	0xc83300	sub_C83300	CRTModMultiTexRev::ApplyPass0
+sro_client	0xc83080	sub_C83080	CRTModMultiTexRev::TeardownPass0
+sro_client	0xc830c0	sub_C830C0	CRTModMultiTexRev::TeardownPass1
+sro_client	0xc81cb0	sub_C81CB0	CRTModMtrl::CRTModMtrl
+sro_client	0xc81a50	sub_C81A50	CRTModMtrl::~CRTModMtrl
+sro_client	0xc81d60	sub_C81D60	CRTModMtrl::`scalar deleting destructor'
+sro_client	0xc82050	sub_C82050	CRTModMtrl::Initialize (vslot 1)
+sro_client	0xc821a0	sub_C821A0	CRTModMtrl::Reserved02 (vslot 2)
+sro_client	0xc821f0	sub_C821F0	CRTModMtrl::Reserved04 (vslot 4)
+sro_client	0xc82450	sub_C82450	CRTModMtrl::Reserved05 (vslot 5)
+sro_client	0xc81a60	sub_C81A60	CRTModMtrl::UpdateAlpha
+sro_client	0xc81e40	sub_C81E40	CRTModMtrl::UpdateColorKeyframes
+sro_client	0xc81b50	sub_C81B50	CRTModMtrl::FrameAdvanceWrap
+sro_client	0xc81b80	sub_C81B80	CRTModMtrl::FrameAdvancePingPong
+sro_client	0xc81bd0	sub_C81BD0	CRTModMtrl::FrameAdvanceClamp
+sro_client	0xc82590	sub_C82590	CRTModMtrl::GetNameStorage

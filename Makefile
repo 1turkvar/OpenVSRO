@@ -1601,6 +1601,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModEnvMap.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModBumpEnv.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModSound.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModTexAni.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModMultiTex.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModMultiTexRev.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModMtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEECommand.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEERefObject.obj \
