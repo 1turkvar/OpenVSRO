@@ -53,15 +53,15 @@ public:
     // vtable slot 1 (0xBFB580) — overrides CPrim::OnQueryName: open the archive named by the base, read the
     // bone-branch record set, instantiate each child primitive (CPrim::CreatePrimByFormat) into
     // CPrim::m_elements, then link the hierarchy. Returns 1 on success, 0 on failure.
-    virtual int OnQueryName(void* pNamePath, int a3);
+    virtual int OnQueryName(void* pNamePath, int nContext);
 
     // vtable slot 3 (0xBFA0F0) — overrides CPrim::WriteNameToArchive: write the base prim name, then append
     // the mesh-name string (length prefix + bytes). Returns 1.
-    virtual int WriteNameToArchive(void* pArchive, int a2);
+    virtual int WriteNameToArchive(void* pArchive, int nContext);
 
     // vtable slot 4 (0xBFAD90) — overrides CPrim::OnValidate: run CPrim::OnValidate; on success touch the
     // physics axis block (A09210 on &m_axis) and return 1.
-    virtual int OnValidate(int a1, int a2);
+    virtual int OnValidate(int nContext, int nUserData);
 
     // (slot 2 ClearElements is NOT overridden; CPrimBranch inherits CPrim::ClearElements, which the dtor
     //  invokes directly.)
@@ -103,7 +103,7 @@ public:
     static DWORD* BuyTreeNode(int left, int right, DWORD* pKey);
 
     // 0xBFADD0 / 0xBFAE30: insert a freshly built node as the new head child of the tree and rebalance.
-    static int InsertTreeNodeAtHead(int a1, int a2, DWORD* pKey);
+    static int InsertTreeNodeAtHead(int nTree, int nHead, DWORD* pKey);
     static int InsertTreeNode(int* pTree, DWORD* pKey);
 
     // 0xBFAE10 / 0xBFAE20 / 0xBFAE70 / 0xBFAE80: _Tree default-construct helpers (zero left/right/parent of
@@ -118,10 +118,10 @@ public:
 
     // 0xBF9F80 / 0xBFA0C0 / 0xBFA0E0 / 0xBF9F40: trivial emitted template bodies (iterator/allocator
     // constructs that return their object). Retained at their original addresses for coverage.
-    static DWORD* InitPairImage(DWORD* pImage, int a2, int a3);
-    static void*   IdentityA(void* p, int a2);
-    static void*   IdentityB(void* p, int a2);
-    static void*   IdentityC(void* p, int a2);
+    static DWORD* InitPairImage(DWORD* pImage, int nContainer, int nPtr);
+    static void*   IdentityA(void* p, int nUnused);
+    static void*   IdentityB(void* p, int nUnused);
+    static void*   IdentityC(void* p, int nUnused);
 
 public:
     LVector<CPrimBranch::Pair>::Type   m_pairs;    // +0x38

@@ -54,7 +54,7 @@ public:
 
     // vtable slot 1 (0xBC65A0): default implementation clears the narrow string handed in and returns
     // true. Original source name unresolved; behaviour-faithful best-effort name.
-    virtual int OnQueryName(void* pNarrowString, int a2);
+    virtual int OnQueryName(void* pNarrowString, int nContext);
 
     // vtable slot 2 (0xBC6320): release every child handle through ReleaseElement, then empty the
     // element vector (capacity retained). This is the virtual "clear children" entry.
@@ -62,10 +62,10 @@ public:
 
     // vtable slot 3 (0xBC64C0): serialize the name string to the archive (length prefix + bytes).
     // Original source name unresolved; behaviour-faithful best-effort name.
-    virtual int WriteNameToArchive(void* pArchive, int a2);
+    virtual int WriteNameToArchive(void* pArchive, int nContext);
 
     // vtable slot 4 (0xBC4A80): stub that returns 1 (the base accepts). Source signature unresolved.
-    virtual int OnValidate(int a1, int a2);
+    virtual int OnValidate(int nContext, int nUserData);
 
     // 0xBC5690: read the 12-byte header (signature + version) from the loader stream and verify it
     // against the magic/version pair selected by m_formatType. Returns true when the header is valid
@@ -80,7 +80,7 @@ public:
 
     // 0xBC5650: construct a primitive for the low-word format of `format` (0/1/2 dispatch); other
     // formats yield 0. Returns the new instance (or 0).
-    static int CreatePrimByFormat(int format, int a2);
+    static int CreatePrimByFormat(int format, int nOwner);
 
     // 0xBC5BE0 / 0xBC5CE0 / 0xBC5DE0: three emitted copies of "return a node to its per-format pool":
     // run the node's non-deleting destructor, stamp the free-list marker 0xFEEDFEEE, push its header

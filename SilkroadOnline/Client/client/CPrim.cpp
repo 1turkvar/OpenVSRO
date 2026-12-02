@@ -1,24 +1,24 @@
 #include "CPrim.h"
 #include <string.h>   // memmove_s
+#include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm (Write/Refill); pulls in IFileManager
+#include "EngineCommon/AllocPool.h"      // real CAllocPool (CheckFree/FreeAll)
+#include "BSLib/PoolAlloc.h"             // real CPoolAlloc<false>::Deallocate (the unlocked pool, 0x402AE0)
 
-// Foreign callees, resolved through the sro_client coverage index. None of the owning classes is
-// ported yet, so each is declared as a named typed extern at its original address (house style). The
+// Foreign callees, resolved through the sro_client coverage index. The owning classes that are not
+// ported yet are declared as named typed externs at their original address (house style). The
 // signatures match the call-site decompilation; this translation unit compiles into the client lib
-// (no link here), the real symbols resolve at the final client link.
-extern void* CPoolAlloc_Deallocate(void* pBlock, unsigned int nBytes);   // 0x402AE0 CPoolAlloc::Deallocate
-extern void  CAllocPool_CheckFree(void* pNode);                          // 0x4256E0 CAllocPool::CheckFree
-extern int   CAllocPool_FreeAll(int a1);                                 // 0x425670 CAllocPool::FreeAll
-extern void  CJArchiveFm_Refill(void* pLoader, unsigned int nNeed);      // 0x40EBA0 CJArchiveFm::Refill
-extern void  CJArchiveFm_Write(void* pArchive, const void* pBuf, unsigned int nLen); // 0x40EE60 CJArchiveFm::Write
+// (no link here), the real symbols resolve at the final client link. The archive reader (CJArchiveFm),
+// the object-pool base (CAllocPool) and the STL node allocator (CPoolAlloc) are ported engine types and
+// are called through their real headers above, not re-externed here.
 extern void* StringReplace(void* pStr, const void* pSrc, unsigned int nPos, unsigned int nLen); // 0x425BF0 basic_string::replace
 extern int   PrimElement_GetType(void* pNode);                           // 0xBC4990 node->+0x04 format word
 extern int*  AllocElements(size_t nCount);                               // 0xBC5F40 pooled vector<int> allocate
 extern int*  AllocElementsGrow(size_t nCount);                           // 0xBC5FE0 pooled vector<int> allocate (grow path)
 extern void  ThrowVectorTooLong();                                       // 0xBC65C0 throw length_error("vector<T> too long")
 extern void  ThrowVectorTooLongGrow();                                   // 0xBC6640 throw length_error (grow path copy)
-extern int   CreatePrimFormat0(int format, int a2);                      // 0xBC52B0
-extern int   CreatePrimFormat1(int format, int a2);                      // 0xBC5320
-extern int   CreatePrimFormat2(int format, int a2);                      // 0xBC5390
+extern int   CreatePrimFormat0(int format, int nOwner);                  // 0xBC52B0
+extern int   CreatePrimFormat1(int format, int nOwner);                  // 0xBC5320
+extern int   CreatePrimFormat2(int format, int nOwner);                  // 0xBC5390
 
 // Per-format child-node pools (globals at 0x1113208 / 0x1113260 / 0x11132B8). Only their addresses
 // are taken; the layout accessed is the AllocPool view below.
@@ -29,21 +29,6 @@ extern char g_PrimNodePool2;   // 0x11132B8
 extern "C" size_t __cdecl _mbstrlen(const char* s);   // 0xCC8378
 
 namespace {
-
-// Pool fields touched by the node-return helpers (offsets from the pool base).
-struct AllocPool
-{
-    BYTE  _pad00[0x0C];
-    int   liveCount;     // +0x0C  outstanding-allocation count (pool is freed when it drops to 0)
-    BYTE  _pad10[0x34];  // +0x10..+0x43
-    void* freeHead;      // +0x44  first node on the free list
-    void* freeTail;      // +0x48  last node on the free list (its link slot receives the next node)
-    int   freedCount;    // +0x4C  running count of returned nodes
-};
-C_ASSERT(offsetof(AllocPool, liveCount)  == 0x0C);
-C_ASSERT(offsetof(AllocPool, freeHead)   == 0x44);
-C_ASSERT(offsetof(AllocPool, freeTail)   == 0x48);
-C_ASSERT(offsetof(AllocPool, freedCount) == 0x4C);
 
 // Loader/stream view used by CheckFileSignature.
 struct PrimLoader
@@ -65,12 +50,14 @@ inline DWORD SwapSignature(DWORD x)
     return (((x << 16) | (x & 0xFF00)) << 8) | (((x >> 16) | (x & 0xFF0000)) >> 8);
 }
 
-// Shared body of the three identical node-return copies (0xBC5BE0 / 0xBC5CE0 / 0xBC5DE0).
+// Shared body of the three identical node-return copies (0xBC5BE0 / 0xBC5CE0 / 0xBC5DE0). The per-format
+// node pools are real CAllocPool instances (m_nAlloc +0x0C, m_pFreeHead +0x44, m_pFreeTail +0x48,
+// m_nFree +0x4C): this is the inlined tail of CAllocPool::PushFree (poison + relink + FreeAll at zero).
 int* ReleaseNodeToPool(void* pPool, void*** pNode)
 {
-    AllocPool* pool = (AllocPool*)pPool;
+    CAllocPool* pool = (CAllocPool*)pPool;
 
-    CAllocPool_CheckFree(pNode);                        // validate the block against the pool
+    pool->CheckFree(pNode);                             // validate the block against the pool
 
     typedef void (__thiscall* FnNodeDtor)(void*, int);
     ((FnNodeDtor)(**pNode))(pNode, 0);                  // node's non-deleting destructor (flags 0)
@@ -79,16 +66,16 @@ int* ReleaseNodeToPool(void* pPool, void*** pNode)
 
     int* header = (int*)pNode - 2;                      // 2-dword allocation header precedes the node
     header[1] = 0;
-    ++pool->freedCount;
+    ++pool->m_nFree;
     header[0] = 0;
-    if (pool->freeHead)
-        *(int**)pool->freeTail = header;                // link onto the current tail
+    if (pool->m_pFreeHead)
+        *(int**)pool->m_pFreeTail = header;             // link onto the current tail
     else
-        pool->freeHead = header;
-    pool->freeTail = header;
+        pool->m_pFreeHead = (DWORD*)header;
+    pool->m_pFreeTail = (DWORD*)header;
 
-    if (pool->liveCount-- == 1)                         // last live node: release the whole pool
-        return (int*)CAllocPool_FreeAll(0);
+    if (pool->m_nAlloc-- == 1)                          // last live node: release the whole pool
+        pool->FreeAll(FALSE);                           // (original returned FreeAll's residual eax; callers ignore it)
     return header;
 }
 
@@ -148,8 +135,9 @@ int CPrim::WriteNameToArchive(void* pArchive, int /*a2*/)
     // it is dropped and the name is read in place.
     const char* name = m_name.c_str();
     size_t length = _mbstrlen(name);
-    CJArchiveFm_Write(pArchive, &length, 4);
-    CJArchiveFm_Write(pArchive, name, (unsigned int)length);
+    CJArchiveFm* ar = (CJArchiveFm*)pArchive;
+    ar->Write((const char*)&length, 4);
+    ar->Write(name, (UINT)length);
     return 1;
 }
 
@@ -178,7 +166,7 @@ bool CPrim::CheckFileSignature(void* pLoader)
         return false;                                                          // fewer than 12 header bytes
 
     if ((DWORD)(ldr->cursor) + 12 > ldr->streamEnd)
-        CJArchiveFm_Refill(pLoader, (DWORD)(ldr->cursor) + 12 - ldr->streamEnd);
+        ((CJArchiveFm*)pLoader)->Refill((DWORD)(ldr->cursor) + 12 - ldr->streamEnd);
 
     int* src = ldr->cursor;
     DWORD signature = (DWORD)src[1];
@@ -229,13 +217,13 @@ int CPrim::ReleaseElement(int hElement)
 }
 
 // 0xBC5650
-int CPrim::CreatePrimByFormat(int format, int a2)
+int CPrim::CreatePrimByFormat(int format, int nOwner)
 {
     switch ((short)format)
     {
-    case 0: return CreatePrimFormat0(format, a2);
-    case 1: return CreatePrimFormat1(format, a2);
-    case 2: return CreatePrimFormat2(format, a2);
+    case 0: return CreatePrimFormat0(format, nOwner);
+    case 1: return CreatePrimFormat1(format, nOwner);
+    case 2: return CreatePrimFormat2(format, nOwner);
     default: return 0;
     }
 }
@@ -409,8 +397,8 @@ int* CPrim::InsertN(ElementVector* vec, int* /*posArg*/, int* source, unsigned i
 
             int newUsed = (vec->first ? (int)(vec->last - vec->first) : 0) + count;
             if (vec->first)
-                CPoolAlloc_Deallocate(vec->first,
-                                      (unsigned int)((char*)vec->end - (char*)vec->first));
+                CPoolAlloc<false>::Deallocate(vec->first,
+                                              (size_t)((char*)vec->end - (char*)vec->first));
             result     = newBuf + grow;
             vec->first = newBuf;
             vec->end   = newBuf + grow;

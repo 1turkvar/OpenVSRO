@@ -16,7 +16,7 @@ extern int   sub_BC4A10(void* pCprimBase);       // 0xBC4A10 free: CPrim-base na
 extern void  sub_BBDD10(void* pConfig);          // 0xBBDD10 free: construct the embedded 3D config sub-object
 extern void  sub_BF7D60(int hr);                 // 0xBF7D60 free: log a wave/sound error
 extern double sub_45C590(float* pVec);           // 0x45C590 free: angle of a 2D/3D vector (radians)
-extern int   sub_C66770(int pSource, int a2, int a3); // 0xC66770 CWaveFile load-to-memory (LoadWaveFileToMemory)
+extern int   sub_C66770(int pSource, int nReserved, int bInMemory); // 0xC66770 CWaveFile load-to-memory (LoadWaveFileToMemory)
 extern int   sub_C66050(int pWaveFile);          // 0xC66050 free: CWaveFile ResetFile
 
 // -- globals referenced by address (never raw g_dword_XXXX in code) --------------------------------------
@@ -149,7 +149,7 @@ void CPrimSound::ClearElements()
 // ------------------------------------------------------------------------------------------------
 
 // 0xC1EE40 (secondary vtable slot 1; thunk 0xC1EF00)
-int CPrimSound::OnCreateFromArchive(int a2, int pName, const void* pDesc)
+int CPrimSound::OnCreateFromArchive(int n3dParam, int pName, const void* pDesc)
 {
     if (!sub_BC10A0(&g_resourceRegistry))
     {
@@ -178,7 +178,7 @@ int CPrimSound::OnCreateFromArchive(int a2, int pName, const void* pDesc)
     // Build the 3D buffers when the 3D flag bit is set.
     if ((m_flags & 0x10) == 0)
         return 1;
-    return CreateSound3DBuffers(a2);
+    return CreateSound3DBuffers(n3dParam);
 }
 
 // 0xC1ED50 (secondary vtable slot 2)
@@ -207,7 +207,7 @@ int CPrimSound::Update3D(int channel, float* pListener)
 }
 
 // 0xC1E670 (secondary vtable slot 3)
-int CPrimSound::Play(int a2, int a3, int a4, int a5)
+int CPrimSound::Play(int nPriority, int bRestart, int nFlags, int nListenerPos)
 {
     if (!m_soundBuffers)
         return -1;
@@ -257,14 +257,14 @@ int CPrimSound::Play(int a2, int a3, int a4, int a5)
         ResetChannel(channel);
         WaveFile_Destroy((int)wave);
     }
-    else if (a3)
+    else if (bRestart)
     {
         ((FnBufStop)VtblOf(buf)[18])(buf);
         ((FnBufSetCurrentPosition)VtblOf(buf)[13])(buf, 0);
     }
 
-    if (!a5 || Update3D(channel, (float*)a5))
-        ((FnBufPlay)VtblOf(buf)[12])(buf, 0, a2, a4);
+    if (!nListenerPos || Update3D(channel, (float*)nListenerPos))
+        ((FnBufPlay)VtblOf(buf)[12])(buf, 0, nPriority, nFlags);
     return channel;
 }
 
@@ -480,7 +480,7 @@ int CPrimSound::CreateSound3DBuffers(int /*a2*/)
 }
 
 // 0xC1E840
-int CPrimSound::CreateSoundBuffer(int pWaveFile, int a3)
+int CPrimSound::CreateSoundBuffer(int pWaveFile, int nLoop)
 {
     if (!sub_BC10A0(&g_resourceRegistry))
         return 0;
@@ -553,7 +553,7 @@ int CPrimSound::CreateSoundBuffer(int pWaveFile, int a3)
             }
         }
 
-        if (!FillBufferWithSound(this, (int)wave, (int)m_soundBuffers[0], a3))
+        if (!FillBufferWithSound(this, (int)wave, (int)m_soundBuffers[0], nLoop))
         {
             // Dev assert "Sound Buffer Fill Failed"; suppressed in retail.
             WaveFile_Destroy((int)wave);

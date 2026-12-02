@@ -6,7 +6,7 @@
 extern void* CTextureRuntime_Construct(void* pRuntime);           // 0xB8B080 CTextureRuntime::CTextureRuntime
 extern void  CTextureRuntime_Reset(void* pRuntime);               // 0xB8B100 CTextureRuntime::ResetTexture
 extern void  CTextureRuntime_Destruct(void* pRuntime);            // 0xB8B300 CTextureRuntime::~CTextureRuntime
-extern int   TextureRuntime_RequestLoad(void* pRuntime, const char* pName, int a3, int flag); // 0xB8B140
+extern int   TextureRuntime_RequestLoad(void* pRuntime, const char* pName, int nReserved, int flag); // 0xB8B140
 extern void  TextureRuntime_SetTag(void* pRuntime, int tag);      // 0xB87510 set loader tag + notify
 extern int   TextureState_IsLoaded(void* pRuntime);               // 0xB875E0 state == 2
 extern int   TextureState_IsLoading(void* pRuntime);              // 0xB87610 state == 1
@@ -62,10 +62,10 @@ CPrimTexture::~CPrimTexture()
 // ------------------------------------------------------------------------------------------------
 
 // 0xC1D020
-int CPrimTexture::OnQueryName(void* pNamePath, int a3)
+int CPrimTexture::OnQueryName(void* pNamePath, int nContext)
 {
     // Base stores the path into CPrim::m_name.
-    if (!CPrim::OnQueryName(pNamePath, a3))
+    if (!CPrim::OnQueryName(pNamePath, nContext))
         return 0;
 
     CTextureRuntime* rt = &m_runtime;

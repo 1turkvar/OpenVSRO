@@ -1,42 +1,17 @@
 #include "CPrimAnimation.h"
 #include <string.h>   // memcpy / memset
+#include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm reader + IFileManager (OpenArchive slot 10)
 
 // Foreign callees resolved through the sro_client coverage index (named typed externs at their original
-// address; real symbols resolve at the final client link). Compiles into the client lib only.
+// address; real symbols resolve at the final client link). Compiles into the client lib only. The archive
+// reader is the ported CJArchiveFm, opened through the real IFileManager::OpenArchive.
 extern void* Animation_Construct(void* pAnimation);                 // 0xC00D90 Animation::Animation
 extern void  Animation_Destruct(void* pAnimation);                  // 0xC01550 Animation::~Animation
 extern int   ValidateAnimationFileHeader(void* pArchive, void* pHeaderBuf20); // 0xBFCFB0
 extern void  ReadAnimationData(void* pArchive, void* pAnimation);   // 0xC01CA0 read the .ban body into Animation
-extern void* AnimKeyList_Insert(void* pList, void* pOutIter, void* pSeed); // 0x452230 std::list::insert
-extern void  CJArchiveFm_Flush(void* pArchive);                     // 0x40EEC0 CJArchiveFm::Flush
-extern void  CJArchiveFm_Destruct(void* pArchive);                  // 0x425D70 CJArchiveFm::~CJArchiveFm
-extern char  CJArchiveFm_vftable;                                   // ??_7CJArchiveFm@@6B@ 0x00DD2BEC
+extern void* AnimKeyList_Insert(void* pList, void* pOutIter, void* pSeed); // 0x452230 std::list::insert (foreign fill of the node value)
 
 namespace {
-
-// Stack image of the CJArchiveFm reader (see CPrimMtrlSet.cpp for the full rationale).
-struct JArchive
-{
-    void*  vftable;        // +0x00
-    void*  manager;        // +0x04
-    HANDLE handle;         // +0x08
-    BYTE   _managed[0x1C]; // +0x0C..+0x27
-};
-
-void InitArchive(JArchive* ar)
-{
-    ar->vftable = &CJArchiveFm_vftable;
-    ar->manager = 0;
-    ar->handle  = (HANDLE)-1;
-    memset(ar->_managed, 0, sizeof(ar->_managed));
-}
-
-// IFileManager vtable slot 10: BOOL OpenArchive(CJArchiveFm*, const char* name, DWORD access, DWORD extra).
-int OpenArchive(void* pFileManager, JArchive* ar, const char* path, DWORD access)
-{
-    typedef int (__thiscall* FnOpenArchive)(void*, JArchive*, const char*, DWORD, int);
-    return ((FnOpenArchive)(*(void***)pFileManager)[10])(pFileManager, ar, path, access, 0);
-}
 
 // 8-byte seed the insert helper expands into a 16-byte AnimKeyRef node value.
 struct AnimKeySeed { int boneHandle; int index; };
@@ -72,10 +47,10 @@ CPrimAnimation::~CPrimAnimation()
 // ------------------------------------------------------------------------------------------------
 
 // 0xBFF080
-int CPrimAnimation::OnQueryName(void* pNamePath, int a3)
+int CPrimAnimation::OnQueryName(void* pNamePath, int nContext)
 {
     // Base stores the path into CPrim::m_name; we additionally keep a local copy and reset the load flag.
-    if (!CPrim::OnQueryName(pNamePath, a3))
+    if (!CPrim::OnQueryName(pNamePath, nContext))
         return 0;
     m_loaded = 0;
     m_name2 = *(LString*)pNamePath;
@@ -96,12 +71,12 @@ int CPrimAnimation::Load(void* pFileManager, void* pPath)
     memset(header, 0, sizeof(header));
     memcpy(header, "JMXVBAN 0102", 12);   // prefill (overwritten by the header read inside the validator)
 
-    JArchive ar;
-    InitArchive(&ar);
+    CJArchiveFm ar;
 
+    IFileManager* fm = (IFileManager*)pFileManager;
     const char* path = ((LString*)pPath)->c_str();
 
-    if (OpenArchive(pFileManager, &ar, path, 0x80000000 /*GENERIC_READ*/)
+    if (fm->OpenArchive(&ar, path, 0x80000000 /*GENERIC_READ*/, 0)
         && ValidateAnimationFileHeader(&ar, header))
     {
         ReadAnimationData(&ar, &m_animation);
@@ -117,7 +92,6 @@ int CPrimAnimation::Load(void* pFileManager, void* pPath)
     }
 
     int result = m_loaded;
-    CJArchiveFm_Flush(&ar);
-    CJArchiveFm_Destruct(&ar);
+    ar.Flush();            // flush, then the stack object's destructor flushes again and closes the file
     return result;
 }

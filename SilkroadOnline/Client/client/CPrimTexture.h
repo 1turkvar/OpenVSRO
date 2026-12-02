@@ -51,7 +51,7 @@ public:
     // vtable slot 1 (0xC1D020; thunk 0xC1D480) — overrides CPrim::OnQueryName: store the path (base), load
     // the texture file through the runtime (packed via the resource file-manager, else loose), then read
     // back the surface description and cache width/height/format. Returns 1 on success, 0 on failure.
-    virtual int OnQueryName(void* pNamePath, int a3);
+    virtual int OnQueryName(void* pNamePath, int nContext);
 
     // 0xC1D100: create a blank managed device texture of the given size/format/levels and hand it to the
     // runtime. Returns 1 on success, 0 if CreateTexture fails. Non-virtual.
@@ -79,7 +79,7 @@ public:
 
     // 0xC1CE70: stub that accepts unconditionally (returns 1). Free helper (__stdcall), source name
     // unresolved; behaviour-faithful best-effort name.
-    static int QueryReady(int a1);
+    static int QueryReady(int nContext);
 
     // 0xC1CFA0: getter reading +0x1DC of its owner. No callers and the offset lies well beyond
     // CPrimTexture, so the real owner is a larger object compiled into PrimTexture.obj; ported as a

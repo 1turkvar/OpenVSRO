@@ -1,5 +1,6 @@
 #include "CPrimBranch.h"
 #include <string.h>   // memset, memcpy
+#include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm reader + IFileManager (OpenArchive slot 10)
 
 // Foreign callees resolved through the sro_client coverage index (house style: named typed externs at
 // their original address; the real symbols resolve at the final client link). This TU compiles into the
@@ -7,20 +8,15 @@
 // CheckFileSignature / CreatePrimByFormat / ReleaseElement / ClearElements / ~CPrim) are the already-ported
 // real symbols and are called directly.
 
-// -- resource / archive (same symbols the ported siblings use) -------------------------------------------
+// -- resource / archive ----------------------------------------------------------------------------------
+// The archive reader is the ported CJArchiveFm (Write/ReadValue/Refill/Flush/dtor), opened through the
+// real IFileManager::OpenArchive; no local stack image or method externs.
 extern char  g_resourceRegistry;                                   // 0x01112FB0 resource/file-system registry
 extern void* ResourceRegistry_GetSlot(void* self, int index);     // 0xBC1530 CResourceMgr::GetSlot
-extern void  CJArchiveFm_ReadInt(void* pArchive, int* pOut);      // 0x410F50 read one 4-byte int
-extern void  CJArchiveFm_Write(void* pArchive, const void* pBuf, unsigned int nLen); // 0x40EE60
-extern void  CJArchiveFm_Flush(void* pArchive);                   // 0x40EEC0 CJArchiveFm::Flush
-extern void  CJArchiveFm_Destruct(void* pArchive);                // 0x425D70 CJArchiveFm::~CJArchiveFm
-extern char  CJArchiveFm_vftable;                                 // ??_7CJArchiveFm@@6B@ 0x00DD2BEC
-extern void  CJArchiveFm_Refill(void* pArchive, unsigned int nNeed); // 0x40EBA0 CJArchiveFm::Refill
 
 // -- CRT / library ---------------------------------------------------------------------------------------
 extern "C" size_t __cdecl _mbstrlen(const char* s);               // 0xCC8378
 extern "C" const char* unknown_libname_4(const char* s);          // 0x402BF0 CRT mbcs string helper
-extern void  CPoolAlloc_Deallocate(void* pBlock, unsigned int n); // 0x402AE0 CPoolAlloc::Deallocate
 
 // -- PrimSkeleton.obj free helpers (index owner 'free'; names still sub_XXXX, kept verbatim + comment) ----
 extern void* sub_425400();                     // 0x425400 pool-allocate one raw bone record
@@ -79,33 +75,6 @@ struct TreeNode
     DWORD* right;   // +0x08
 };
 
-namespace {
-
-// Stack image of the CJArchiveFm reader (identical to the ported siblings).
-struct JArchive
-{
-    void*  vftable;        // +0x00
-    void*  manager;        // +0x04
-    HANDLE handle;         // +0x08
-    BYTE   _managed[0x1C]; // +0x0C..+0x27
-};
-
-void InitArchive(JArchive* ar)
-{
-    ar->vftable = &CJArchiveFm_vftable;
-    ar->manager = 0;
-    ar->handle  = (HANDLE)-1;
-    memset(ar->_managed, 0, sizeof(ar->_managed));
-}
-
-int OpenArchive(void* pFileManager, JArchive* ar, const char* path, DWORD access)
-{
-    typedef int (__thiscall* FnOpenArchive)(void*, JArchive*, const char*, DWORD, int);
-    return ((FnOpenArchive)(*(void***)pFileManager)[10])(pFileManager, ar, path, access, 0);
-}
-
-} // namespace
-
 // ------------------------------------------------------------------------------------------------
 // Lifecycle
 // ------------------------------------------------------------------------------------------------
@@ -136,24 +105,23 @@ CPrimBranch::~CPrimBranch()
 // Load (vtable slot 1) - 0xBFB580
 // ------------------------------------------------------------------------------------------------
 
-int CPrimBranch::OnQueryName(void* pNamePath, int a3)
+int CPrimBranch::OnQueryName(void* pNamePath, int nContext)
 {
     // Base stores pNamePath into CPrim::m_name.
-    if (!CPrim::OnQueryName(pNamePath, a3))
+    if (!CPrim::OnQueryName(pNamePath, nContext))
         return 0;
 
     int loaded = 0;
 
-    JArchive ar;
-    InitArchive(&ar);
+    CJArchiveFm ar;
 
-    void* fm = ResourceRegistry_GetSlot(&g_resourceRegistry, 0);
+    IFileManager* fm = (IFileManager*)ResourceRegistry_GetSlot(&g_resourceRegistry, 0);
     const char* path = ((LString*)pNamePath)->c_str();
 
-    if (OpenArchive(fm, &ar, path, 0x80000000 /*GENERIC_READ*/) && CheckFileSignature(&ar))
+    if (fm->OpenArchive(&ar, path, 0x80000000 /*GENERIC_READ*/, 0) && CheckFileSignature(&ar))
     {
         int count = 0;
-        CJArchiveFm_ReadInt(&ar, &count);
+        ar.ReadValue(count);                              // one 4-byte bone-record count
         sub_BF9880((int)&m_elements, count, 0);            // reserve one element slot per bone record
 
         for (int i = 0; i < count; ++i)
@@ -192,8 +160,7 @@ int CPrimBranch::OnQueryName(void* pNamePath, int a3)
     }
 
 done:
-    CJArchiveFm_Flush(&ar);
-    CJArchiveFm_Destruct(&ar);
+    ar.Flush();            // flush, then the stack object's destructor flushes again and closes the file
     return loaded;
 }
 
@@ -201,16 +168,17 @@ done:
 // Serialize name (vtable slot 3) - 0xBFA0F0
 // ------------------------------------------------------------------------------------------------
 
-int CPrimBranch::WriteNameToArchive(void* pArchive, int a2)
+int CPrimBranch::WriteNameToArchive(void* pArchive, int nContext)
 {
     // Write the base prim name first, then append the mesh-name string (length prefix + bytes).
-    if (!CPrim::WriteNameToArchive(pArchive, a2))
+    if (!CPrim::WriteNameToArchive(pArchive, nContext))
         return 0;
 
     const char* name = m_meshName.c_str();
     size_t length = _mbstrlen(name);
-    CJArchiveFm_Write(pArchive, &length, 4);
-    CJArchiveFm_Write(pArchive, name, (unsigned int)length);
+    CJArchiveFm* ar = (CJArchiveFm*)pArchive;
+    ar->Write((const char*)&length, 4);
+    ar->Write(name, (UINT)length);
     return 1;
 }
 
@@ -218,9 +186,9 @@ int CPrimBranch::WriteNameToArchive(void* pArchive, int a2)
 // Validate (vtable slot 4) - 0xBFAD90
 // ------------------------------------------------------------------------------------------------
 
-int CPrimBranch::OnValidate(int a1, int a2)
+int CPrimBranch::OnValidate(int nContext, int nUserData)
 {
-    if (!CPrim::OnValidate(a1, a2))
+    if (!CPrim::OnValidate(nContext, nUserData))
         return 0;
     sub_A09210(&m_meshName);   // register/normalise the mesh name
     return 1;
@@ -285,7 +253,7 @@ int CPrimBranch::ReadBoneRecord(int pArchive, BYTE* pRecord)
         int* cursor = *(int**)((char*)ar + 32);
         unsigned int end = *(unsigned int*)((char*)ar + 36);
         if ((unsigned int)((char*)cursor + 1) > end)
-            CJArchiveFm_Refill(ar, (unsigned int)((char*)cursor + 1 - end));
+            ((CJArchiveFm*)ar)->Refill((unsigned int)((char*)cursor + 1 - end));
         node->flag = *(BYTE*)(*(int*)((char*)ar + 32))++;
     }
 
@@ -300,7 +268,7 @@ int CPrimBranch::ReadBoneRecord(int pArchive, BYTE* pRecord)
     int* cursor = *(int**)((char*)ar + 32);
     unsigned int end = *(unsigned int*)((char*)ar + 36);
     if ((unsigned int)(cursor + 1) > end)
-        CJArchiveFm_Refill(ar, (unsigned int)((char*)(cursor + 1) - end));
+        ((CJArchiveFm*)ar)->Refill((unsigned int)((char*)(cursor + 1) - end));
     int childCount = *cursor;
     *(int**)((char*)ar + 32) = cursor + 1;
 
@@ -325,7 +293,7 @@ int CPrimBranch::ReadTransform(int pArchive, int pTransform)
         int*         cursor = *(int**)((char*)ar + 32);
         unsigned int end    = *(unsigned int*)((char*)ar + 36);
         if ((unsigned int)(cursor + 1) > end)
-            CJArchiveFm_Refill(ar, (unsigned int)((char*)(cursor + 1) - end));
+            ((CJArchiveFm*)ar)->Refill((unsigned int)((char*)(cursor + 1) - end));
         dst[i] = **(float**)((char*)ar + 32);
         *(int**)((char*)ar + 32) = *(int**)((char*)ar + 32) + 1;
     }
@@ -335,7 +303,7 @@ int CPrimBranch::ReadTransform(int pArchive, int pTransform)
         int*         cursor = *(int**)((char*)ar + 32);
         unsigned int end    = *(unsigned int*)((char*)ar + 36);
         if ((unsigned int)((char*)cursor + 12) > end)
-            CJArchiveFm_Refill(ar, (unsigned int)((char*)cursor + 12 - end));
+            ((CJArchiveFm*)ar)->Refill((unsigned int)((char*)cursor + 12 - end));
         int* src = *(int**)((char*)ar + 32);
         ((int*)dst)[4] = src[0];
         ((int*)dst)[5] = src[1];
@@ -445,11 +413,11 @@ DWORD* CPrimBranch::BuyTreeNode(int left, int right, DWORD* pKey)
 }
 
 // 0xBFADD0
-int CPrimBranch::InsertTreeNodeAtHead(int a1, int a2, DWORD* pKey)
+int CPrimBranch::InsertTreeNodeAtHead(int nTree, int nHead, DWORD* pKey)
 {
-    DWORD* node = BuyTreeNode(a2, *(int*)(a2 + 4), pKey);
+    DWORD* node = BuyTreeNode(nHead, *(int*)(nHead + 4), pKey);
     int result = sub_BFAC50(1);
-    *(int*)(a2 + 4) = (int)node;
+    *(int*)(nHead + 4) = (int)node;
     *(int*)node[1] = (int)node;
     return result;
 }
@@ -486,11 +454,11 @@ int CPrimBranch::VectorAt(DWORD* pVec, unsigned int index)
 }
 
 // 0xBF9F80: iterator-image construct {0, a2} then overwrite [0] with a3 (invalid-arg checked).
-DWORD* CPrimBranch::InitPairImage(DWORD* pImage, int a2, int a3)
+DWORD* CPrimBranch::InitPairImage(DWORD* pImage, int nContainer, int nPtr)
 {
     pImage[0] = 0;
-    pImage[1] = a2;
-    pImage[0] = a3;
+    pImage[1] = nContainer;
+    pImage[0] = nPtr;
     return pImage;
 }
 

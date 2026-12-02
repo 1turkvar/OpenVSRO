@@ -48,7 +48,7 @@ public:
 
     // vtable slot 1 (0xBFF080) — overrides CPrim::OnQueryName: store the source path (base m_name and the
     // local name string), clear the loaded flag, return 1. The actual file read is done by Load().
-    virtual int OnQueryName(void* pNamePath, int a3);
+    virtual int OnQueryName(void* pNamePath, int nContext);
 
     // 0xC01E20: open the .ban archive named by pPath through pFileManager, validate the header, read the
     // animation data into the Animation sub-object and build the key list (one entry per bone). Idempotent

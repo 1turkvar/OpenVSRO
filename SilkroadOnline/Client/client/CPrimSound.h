@@ -15,9 +15,9 @@ class IPrimSound
 {
 public:
     virtual ~IPrimSound();                                         // slot 0
-    virtual int  OnCreateFromArchive(int a2, int pName, const void* pDesc) = 0;  // slot 1
+    virtual int  OnCreateFromArchive(int n3dParam, int pName, const void* pDesc) = 0;  // slot 1
     virtual int  Update3D(int channel, float* pListener) = 0;      // slot 2
-    virtual int  Play(int a2, int a3, int a4, int a5) = 0;         // slot 3
+    virtual int  Play(int nPriority, int bRestart, int nFlags, int nListenerPos) = 0;         // slot 3
     virtual void SetVolumeDistanceScale(float scale) = 0;          // slot 4
     virtual int  StopAll() = 0;                                    // slot 5
     virtual int  GetNameHolder() = 0;                              // slot 6
@@ -68,13 +68,13 @@ public:
 
     // slot 1 body (0xC1EE40; thunk 0xC1EF00): acquire the sound device, store the base prim name, copy the
     // 0x30 descriptor, create the sound buffers, prime every channel, and build the 3D buffers when 3D.
-    virtual int OnCreateFromArchive(int a2, int pName, const void* pDesc);
+    virtual int OnCreateFromArchive(int n3dParam, int pName, const void* pDesc);
 
     // slot 2 (0xC1ED50): recompute and apply this channel's 3D pan + frequency from the listener position.
     virtual int Update3D(int channel, float* pListener);
 
     // slot 3 (0xC1E670): pick/restore a free channel and start it playing.
-    virtual int Play(int a2, int a3, int a4, int a5);
+    virtual int Play(int nPriority, int bRestart, int nFlags, int nListenerPos);
 
     // slot 4 (0xC1E270): set the distance-attenuation scalar.
     virtual void SetVolumeDistanceScale(float scale);
@@ -114,10 +114,10 @@ public:
     int SetChannelVolume(int channel, int value);
 
     // 0xC1E310: create the per-channel IDirectSound3DBuffer interfaces and seed their 3D parameters.
-    int CreateSound3DBuffers(int a2);
+    int CreateSound3DBuffers(int n3dParam);
 
     // 0xC1E840: create the primary sound buffer (and its duplicates), then fill it with wave data.
-    int CreateSoundBuffer(int pWaveFile, int a3);
+    int CreateSoundBuffer(int pWaveFile, int nLoop);
 
     // 0xC1EBB0: compute the 3D pan range index and the per-sample pan value from the listener geometry.
     static void Compute3DPan(float* pSelf, float* pListenerPos, int* pOutRange, DWORD* pOutPan);
