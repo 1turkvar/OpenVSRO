@@ -19983,3 +19983,6 @@ sro_client	0xc66100	sub_C66100	CPrimSound::WaveFile_Read
 sro_client	0xc66260	sub_C66260	CPrimSound::WaveFile_ReadMemory
 sro_client	0xc66290	sub_C66290	CPrimSound::WaveFile_Close
 sro_client	0xc66580	sub_C66580	CPrimSound::WaveFile_Destroy
+sro_client	0xc1b600	sub_C1B600	CPrimMesh::CPrimMesh
+sro_client	0xc124c0	sub_C124C0	CPrimMesh::WriteNameToArchive
+sro_client	0xc12510	sub_C12510	CPrimMesh::OnValidate
