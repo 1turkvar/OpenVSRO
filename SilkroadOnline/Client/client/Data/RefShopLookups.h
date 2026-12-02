@@ -68,6 +68,9 @@ public:
 // FindShopTabByName returns this family's own record (Data/CRefShopTabData.h).
 class CRefShopTabData;
 
+// The quest-data record (client/CQuestData.h); only a pointer is needed here.
+class CQuestData;
+
 // --- CGlobalDataManager code-name finders (thiscall; the one instance is g_GlobalDataManager) ---
 // Minimal typed view of the unported aggregate: only the five finders this family calls. Each
 // scans one of the manager's name->record maps and returns the record pointer (or NULL).
@@ -81,6 +84,10 @@ public:
     // 0x9461A0: listed as a free function in the index (thiscall on CGlobalDataManager); finds a
     // ref object by code name across three maps. Name kept sub_ (no resolved index name).
     SRefObjectView*      sub_9461A0(const LWString& strCodeName);            // 0x9461A0
+    // 0x938140: quest-data lookup. Finds questId in the ordered map at this+0x464
+    // (std::map<DWORD, CQuestData*>) and returns the record pointer, or NULL on a miss. Listed as a
+    // free function in the index (thiscall on CGlobalDataManager); name kept sub_ (no resolved name).
+    CQuestData*          sub_938140(DWORD questId);                          // 0x938140
 };
 
 extern CGlobalDataManager g_GlobalDataManager;   // 0xEEDF08

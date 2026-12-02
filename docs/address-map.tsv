@@ -20506,3 +20506,5 @@ sro_client	0x8b8e50	sub_8B8E50	SQuestInfo::ClearContents
 sro_client	0x8b9680	sub_8B9680	SQuestInfo::Assign
 sro_client	0x8b8d80	sub_8B8D80	SQuestInfo::GetOrCreateContents
 sro_client	0x8b71d0	sub_8B71D0	__SQuestContents::Assign
+sro_client	0x8b5db0	sub_8B5DB0	SQuest::ResolveQuestData
+sro_client	0x8ba1b0	sub_8BA1B0	SQuest::DeletingDestructor
