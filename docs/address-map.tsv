@@ -20405,3 +20405,10 @@ sro_client	0xc0ad30	CModDataSet__ScalarDeletingDestructor	CModDataSet::~CModData
 sro_client	0xc060c0	CModDataSet__WriteToArchive	CModDataSet::WriteToArchive
 sro_client	0xc06980	CModDataSet__FindModifier	CModDataSet::FindModifier
 sro_client	0xc0a200	CModDataSet__AddModifier	CModDataSet::AddModifier
+sro_client	0xc0ad50	CModPalette__ctor	CModPalette::CModPalette
+sro_client	0xc0a2d0	CModPalette__dtor	CModPalette::~CModPalette
+sro_client	0xc08780	CModPalette__Clear	CModPalette::Clear
+sro_client	0xc08710	CModPalette__RemoveDataSet	CModPalette::RemoveDataSet
+sro_client	0xc06b30	CModPalette__WriteToArchive	CModPalette::WriteToArchive
+sro_client	0xc0b740	CModPalette__ReadFromArchive	CModPalette::ReadFromArchive
+sro_client	0xc02d50	CModDataSet__SetContext	CModDataSet::SetContext
