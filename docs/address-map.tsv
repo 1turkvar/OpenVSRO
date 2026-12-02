@@ -20637,3 +20637,5 @@ sro_client	0x9711d0	DeletingDestruct	CWorldMapGuideData::ScalarDeletingDestructo
 sro_client	0x96fd80	ReadLocalGuide	CWorldMapGuideData::ReadLocalGuide
 sro_client	0x970640	Parse	CWorldMapGuideData::Parse
 sro_client	0x970110	ReadEventGuide	CWorldMapGuideData::ReadEventGuide
+sro_client	0x402dc0	CObjectList::dtor	CObjectList::~CObjectList
+sro_client	0xbfc270	ComponentData::ctor	ComponentData::ComponentData
