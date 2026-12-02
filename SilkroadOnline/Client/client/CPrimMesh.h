@@ -2,7 +2,12 @@
 
 #include <windows.h>
 #include <stddef.h>   // offsetof
-#include "CPrim.h"    // base: CPrim : public IPrim (sizeof 0x38, LString m_name, LVector<int> m_elements)
+#include "CPrim.h"           // base: CPrim : public IPrim (sizeof 0x38, LString m_name, LVector<int> m_elements)
+#include "GeoSubBlock.h"     // GeoSubBlock (+0x13C), GeoVec3
+#include "MeshBlock.h"       // MeshBlock (+0x204), MeshBlockVertex / MeshBlockSkin
+#include "SkinedNavMesh.h"   // SkinedNavMesh (m_node254), MeshSkinWeights2 (m_vec6b element)
+
+class CJArchiveFm;
 
 // CPrimMesh (RTTI .?AVCPrimMesh@@, vftable 0x00E0C7D4, 5 slots) : public CPrim.
 //
@@ -12,85 +17,150 @@
 // CMemPool<"S00065", CPrimMesh, 1000, 1> (ResourceMgr.cpp, g_poolPrimMesh @0x1113630); the ctor runs
 // from the pool's New() thunk AllocPrimMesh (0xBE8B20).
 //
-// CPrimMesh carries the full parsed geometry of one mesh: the compiler emitted the entire
-// std::vector<T> template surface (ctor/size/operator[]/resize/insert/_Insert_n/_Ucopy/_Umove/destroy
-// and the per-element scalar-deleting-destructor thunks) once per distinct element type into
-// PrimMesh.obj, so the IDA owner "CPrimMesh" spans ~146 addresses. Per the port META-RULE those inlined
-// template instantiations are NOT reproduced as separate functions; the members below are declared as
-// the real pooled library types (LString / LVector<T>::Type) and the compiler re-inlines every one of
-// those accessor/grow/teardown bodies. Only the genuine logic (lifecycle + the .bms load/save) is ported.
+// BUG(CL-PRIMMESH-FILESTR): every embedded assert / file string in this area is
+// "...\objengine\PrimGeometry.cpp" (lines 326/338/343 in the header validator, 930 in BindSkeleton),
+// NOT PrimMesh.cpp as the compiland above suggests.
+//
+// CPrimMesh carries the full parsed geometry of one mesh. The compiler emitted the entire std::vector<T>
+// template surface once per element type into PrimMesh.obj (ctor/size/operator[]/resize/insert/reserve/
+// destroy, ~146 addresses); per the port META-RULE those inlined instantiations are NOT reproduced as
+// functions. The members below are the real pooled library types (LString / LVector<T>::Type) and the
+// compiler re-inlines every accessor/grow/teardown body. Only the genuine logic (lifecycle + the .bms
+// load) is ported; the dead writer chain (0xC12370 WriteNavigationMesh, 0xC1B6D0 RebuildRuntimeData,
+// both zero-xref) is skipped.
 //
 // EXACT byte layout (G904, verified against the ctor 0xC1B600, the factored field-init 0xC1B430, the
 // factored teardown 0xC1A0A0, the base-region teardown 0xC16940 and the destructor 0xC1A3C0). sizeof 0x258.
-//
-// Three embedded sub-objects are foreign classes not yet ported; they are modelled here as byte-exact
-// typed structs and constructed/destroyed through their real externs (house rule: a local typed struct
-// for an UNPORTED foreign subobject is allowed). Their internal fields belong to their own port:
-//   - MeshBlock   (RTTI vftable 0x00E0C7CC, 0x40 bytes) @ +0x204  ctor 0xC1ABF0 / dtor 0xC16890
-//   - GeoSubBlock (0x3C bytes)                            @ +0x13C  ctor 0xC1AB90 / dtor 0xC16620
-// The element record structs (ElemN, sizeof == N) are likewise opaque pending the loader wave; only
-// their sizes are load-bearing here (they fix the vector strides the accessors divide by: 44/52/80/6/
-// 6/8/12/4 for the geometry vectors, 28 for the pooled sub-vector, 24 for the trailing vector).
+// The geometry sub-aggregate "S" spans CPrimMesh+0x3C..+0x1A4 (objengine\PrimGeometry.cpp); its members
+// are kept flat here (the original passes `this+0x3C` as a PrimGeometry* to the loader/builder helpers).
 class CPrimMesh : public CPrim
 {
 public:
-    // ---- byte-exact records / foreign sub-objects (sizes are load-bearing; fields await their wave) ----
-    struct Elem44 { unsigned char bytes[44]; };   // +0x80 vector element
-    struct Elem52 { unsigned char bytes[52]; };   // +0x90 vector element
-    struct Elem80 { unsigned char bytes[80]; };   // +0xA0 vector element
-    struct Elem6  { unsigned char bytes[6];  };   // +0xB0 / +0xC0 vector element
-    struct Elem8  { unsigned char bytes[8];  };   // +0xD0 vector element
-    struct Elem12 { unsigned char bytes[12]; };   // +0xE0 vector element
-    struct Elem28 { unsigned char bytes[28]; };   // +0x178 pooled sub-vector element
-    struct Elem24 { unsigned char bytes[24]; };   // +0x248 trailing vector element
+    // ---- recovered geometry element records (sizes fix the vector strides) -----------------------
+    struct Elem44 {                   // +0x80 vertex when (flags & 0xC00) == 0
+        float pos[3];                 // +0x00
+        float normal[3];              // +0x0C
+        float uv[2];                  // +0x18
+        float field32;                // +0x20  resize fill 0.0f
+        int   collapseParent;         // +0x24  progressive-mesh collapse target vertex (fill -1)
+        int   collapseTris;           // +0x28  triangles removed when this vertex collapses (fill 0)
+    };
+    struct Elem52 {                   // +0x90 vertex when (flags & 0x400) (skinned / GPU format)
+        float pos[3];                 // +0x00
+        float normal[3];              // +0x0C
+        DWORD field18, field1C, field20, field24, field28;   // +0x18..+0x28 (uv etc.; resize fill 0.0f)
+        int   collapseParent;         // +0x2C  fill -1
+        int   collapseTris;           // +0x30  fill 0
+    };
+    struct Elem80 {                   // +0xA0 vertex when (flags & 0x800); no code reads inner fields
+        DWORD field00[18];            // +0x00..+0x44 (stack-garbage fill)
+        float f48;                    // +0x48 fill 0.0f
+        float f4C;                    // +0x4C fill 0.0f
+    };
+    struct Elem6  {                   // +0xB0 triangle index list (fill {0,0,0})
+        unsigned short a, b, c;       // indices read through (short) sign extension in the LOD code
+    };
+    struct Elem8  {                   // +0xD0 cloth constraint (fill {1.0f, 0})
+        float field00;                // +0x00
+        DWORD field04;                // +0x04
+    };
+    struct Elem12 {                   // +0xE0 cloth link (fill {-1,-1,0.0f}; parallel to m_vec4)
+        int   field00;                // +0x00
+        int   field04;                // +0x04
+        float field08;                // +0x08
+    };
+    struct Elem24 {                   // +0x244 per-vertex bounds (built from vec44 positions)
+        float min[3];                 // +0x00
+        float max[3];                 // +0x0C
+    };
 
-    // GeoSubBlock: 0x3C-byte sub-object @ +0x13C (ctor 0xC1AB90, dtor 0xC16620). Opaque pending its port.
-    struct GeoSubBlock { unsigned char bytes[0x3C]; };
-    // MeshBlock: 0x40-byte polymorphic sub-object @ +0x204 (vftable 0x00E0C7CC, ctor 0xC1ABF0,
-    // dtor 0xC16890). Opaque pending its port.
-    struct MeshBlock { unsigned char bytes[0x40]; };
+    // The 0x3C-byte ".bms" file header (C121F0 / C1C170 / C1B800). Only bytes 4..7 / 8..11 of the
+    // signature and the two offsets at +0x28 / +0x2C are consulted; the rest is zeroed and skipped.
+    struct PrimMeshHeader {
+        char  signature[12];          // +0x00  "JMXVBMS 0110" (bytes 0..3 "JMXV" are NOT checked)
+        DWORD field0C;                // +0x0C
+        DWORD field10, field14, field18, field1C, field20, field24;   // section offsets (unused)
+        DWORD flagField28;            // +0x28  -> m_field1A4 = (value != 0)
+        DWORD navOffset;              // +0x2C  absolute file offset of the nav sub-mesh (0 = none)
+        DWORD field30, field34, field38;
+    };
 
-    // 0xC1B600 (runs from AllocPrimMesh/New): base CPrim::CPrim already set the name/elements empty and
+    // 0xC1B600 (runs from AllocPrimMesh/New): base CPrim::CPrim already set name/elements empty and
     // m_formatType = 0xFFFF; this installs the CPrimMesh vftable, re-selects m_formatType = 1 (.bms),
-    // seeds the geometry scalar/float defaults (gravity 9.8, friction 0.95, inverted ±1e37 bounds) and
-    // constructs the two foreign sub-objects. All string/vector members default-construct empty.
+    // seeds the geometry scalar/float defaults (gravity 9.8, friction 0.95, inverted +/-1e37 bounds).
+    // The two embedded sub-objects (m_geoSub, m_meshBlock) now default-construct as real members.
     CPrimMesh();
 
-    // vtable slot 0 (dtor 0xC1A3C0; scalar-deleting thunk 0xC1AF40, compiler re-emitted). NOT YET PORTED.
+    // vtable slot 0 (dtor 0xC1A3C0; scalar-deleting thunk 0xC1AF40). Body = CPrimMesh::ClearElements();
+    // the rest is compiler-emitted member/base teardown in reverse layout order.
     virtual ~CPrimMesh();
 
-    // vtable slot 1 (0xC1C170) overrides CPrim::OnQueryName: open the .bms named by the argument and load
-    // the whole mesh (header, sub-meshes, vertices, bones, bounding, navigation...). NOT YET PORTED.
+    // vtable slot 1 (0xC1C170) overrides CPrim::OnQueryName: open the .bms named by the argument and
+    // load the whole mesh (header, geometry, bones, bounds, navigation), then build the LOD / bounds.
     virtual int OnQueryName(void* pNamePath, int nContext);
 
-    // vtable slot 2 (0xC16940) overrides CPrim::ClearElements: release the mesh's owned resources (the
-    // base child handles, the pooled nodes, and the own vectors/strings). NOT YET PORTED.
+    // vtable slot 2 (0xC16940) overrides CPrim::ClearElements: release the base children, the resource
+    // handle, the LOD / bounds vectors and the pooled nav node (own vectors/strings keep stale data).
     virtual void ClearElements();
 
-    // vtable slot 3 (0xC124C0) overrides CPrim::WriteNameToArchive: write the name (base), then, when
-    // nContext is set, append the serialized scalar m_serializedFlag (+0x1F8). PORTED.
+    // vtable slot 3 (0xC124C0) overrides CPrim::WriteNameToArchive. PORTED.
     virtual int WriteNameToArchive(void* pArchive, int nContext);
 
-    // vtable slot 4 (0xC12510) overrides CPrim::OnValidate: run the base validate, then, when nUserData
-    // is set, read the serialized scalar m_serializedFlag (+0x1F8) back from the archive. PORTED.
+    // vtable slot 4 (0xC12510) overrides CPrim::OnValidate. PORTED.
     virtual int OnValidate(int nContext, int nUserData);
+
+    // ---- .bms load chain (non-virtual) -----------------------------------------------------------
+
+    // 0xC1BB20: read the whole geometry body from the archive in exact stream order (flags, strings,
+    // vertex list by format, bone names + skin, triangles, cloth, bounds, collision sub-mesh).
+    void ReadMeshData(CJArchiveFm& ar);
+
+    // 0xC1B800: lazily allocate the pooled nav sub-mesh and read it from hdr.navOffset. Returns 1.
+    int LoadNavigationMesh(CJArchiveFm& ar, const PrimMeshHeader& hdr);
+
+    // 0xC1B3C0: g_skinedNavMeshPool.New() (NULL when the pool is exhausted).
+    SkinedNavMesh* CreateSkinedNavMesh();
+
+    // 0xC1A4A0 / 0xC1A7C0: progressive-mesh LOD index tables (5 levels) over the non-skinned (vec44)
+    // and skinned (vec52) vertex lists respectively.
+    void BuildLodIndices();
+    void BuildSkinnedLodIndices();
+
+    // 0xC1AF60: per-vertex bounds (min == max == vertex position) from vec44.
+    void BuildVertexBounds();
+
+    // 0xC13860: release and/or (re)acquire the skinned-format vertex-buffer resource named by m_str3.
+    void EnsureVertexBuffer(int bRelease);
+
+    // 0xC1BA00 (sole caller 0xBD34D0 CResObject::PrepareWeightedResourceMeshes): bind a skeleton and
+    // (re)build the MeshBlock vertices/indices, then the two-influence skin weights.
+    void BindSkeleton(CPrim* skeleton, int bReset);
+
+    // 0xC11BC0: vertex count = size of the vector selected by the format flags.
+    int VertexCount() const;
+
+    // 0xBCE1A0: cloth present = m_vec8 and m_vec12 both non-empty.
+    bool HasClothData() const;
+
+    // 0xBCE1F0 (index name HasSkinFaces; called from foreign code 0xBE3FB0): per-vertex skin present.
+    bool HasSkinWeights() const;
 
 public:
     // ---- CPrimMesh-added members (CPrim occupies +0x00..+0x37) ------------------------------------
     int         m_field38;        // +0x38  ctor = -1 (cached index / handle, -1 == unset)
-    int         m_field3C;        // +0x3C  ctor = 0
+    int         m_field3C;        // +0x3C  ctor = 0 (S+0: vertex-format flags; 0x400 skinned, 0x800 80-byte)
     int         m_field40;        // +0x40  ctor = 0
     LString     m_str1;           // +0x44  pooled narrow string (0x1C)
     LString     m_str2;           // +0x60  pooled narrow string (0x1C)
-    int         m_field7C;        // +0x7C  ctor = 0
-    LVector<Elem44>::Type m_vec44;  // +0x80  (proxy +0x80, first +0x84; stride 44)
-    LVector<Elem52>::Type m_vec52;  // +0x90  stride 52
-    LVector<Elem80>::Type m_vec80;  // +0xA0  stride 80
-    LVector<Elem6>::Type  m_vec6a;  // +0xB0  stride 6
-    LVector<Elem6>::Type  m_vec6b;  // +0xC0  stride 6
-    LVector<Elem8>::Type  m_vec8;   // +0xD0  stride 8
-    LVector<Elem12>::Type m_vec12;  // +0xE0  stride 12
-    LVector<int>::Type    m_vec4;   // +0xF0  stride 4
+    int         m_field7C;        // +0x7C  ctor = 0 (collapsible-vertex count used by the LOD formula)
+    LVector<Elem44>::Type m_vec44;  // +0x80  non-skinned vertices (stride 44)
+    LVector<Elem52>::Type m_vec52;  // +0x90  skinned-format vertices (stride 52)
+    LVector<Elem80>::Type m_vec80;  // +0xA0  80-byte-format vertices (stride 80)
+    LVector<Elem6>::Type  m_vec6a;  // +0xB0  triangle index list (stride 6)
+    LVector<MeshSkinWeights2>::Type m_vec6b;  // +0xC0  per-vertex skin influences (stride 6)
+    LVector<Elem8>::Type  m_vec8;   // +0xD0  cloth constraints (stride 8)
+    LVector<Elem12>::Type m_vec12;  // +0xE0  cloth links (stride 12)
+    LVector<int>::Type    m_vec4;   // +0xF0  cloth link indices (stride 4, parallel to m_vec12)
     int         m_field100;       // +0x100 ctor = 0
     float       m_f104;           // +0x104 ctor = 0.0
     float       m_f108;           // +0x108 ctor = 0.0
@@ -106,17 +176,17 @@ public:
     float       m_boundMaxX;      // +0x130 ctor = -1e37
     float       m_boundMaxY;      // +0x134 ctor = -1e37
     float       m_boundMaxZ;      // +0x138 ctor = -1e37
-    GeoSubBlock m_geoSub;         // +0x13C foreign sub-object (ctor 0xC1AB90 / dtor 0xC16620)
-    LVector<Elem28>::Type m_vec28;  // +0x178 pooled sub-vector (per-element dtor 0x65B220; stride 28)
-    LString     m_str3;           // +0x188 pooled narrow string (0x1C)
-    int         m_field1A4;       // +0x1A4 ctor = 0
-    LVector<unsigned short>::Type m_wideVec[5]; // +0x1A8 five vectors of 16-bit (0x50 total)
+    GeoSubBlock m_geoSub;         // +0x13C collision / occluder sub-mesh
+    LVector<LString>::Type m_vec28;  // +0x178 bone-name list (stride 0x1C = sizeof(LString))
+    LString     m_str3;           // +0x188 pooled narrow string (0x1C): skinned vertex-buffer resource name
+    int         m_field1A4;       // +0x1A4 ctor = 0 (= hdr.flagField28 != 0)
+    LVector<unsigned short>::Type m_wideVec[5]; // +0x1A8 five 16-bit LOD index buffers (0x50 total)
     int         m_serializedFlag; // +0x1F8 ctor = 1; written by WriteNameToArchive, read by OnValidate
-    void*       m_node1FC;        // +0x1FC ctor = 0 (pooled node, released via 0xBEBB20)
-    int         m_field200;       // +0x200 ctor = 0
-    MeshBlock   m_meshBlock;      // +0x204 foreign polymorphic sub-object (ctor 0xC1ABF0 / dtor 0xC16890)
-    LVector<Elem24>::Type m_vec24;  // +0x244 (proxy +0x244, first +0x248; stride 24)
-    void*       m_node254;        // +0x254 ctor = 0 (pooled node, released via a global CAllocPool)
+    void*       m_node1FC;        // +0x1FC ctor = 0 (pooled vertex-buffer resource handle, 0xBEBB20)
+    int         m_field200;       // +0x200 ctor = 0 (bound skeleton CPrim*, set by BindSkeleton)
+    MeshBlock   m_meshBlock;      // +0x204 runtime vertex/index/skin buffers
+    LVector<Elem24>::Type m_vec24;  // +0x244 per-vertex bounds (stride 24)
+    SkinedNavMesh* m_node254;     // +0x254 ctor = 0 (pooled nav sub-mesh)
 };
 
 C_ASSERT(sizeof(CPrimMesh)                      == 0x258);
@@ -151,5 +221,5 @@ C_ASSERT(offsetof(CPrimMesh, m_node254)         == 0x254);
 C_ASSERT(sizeof(CPrimMesh::Elem44) == 44 && sizeof(CPrimMesh::Elem52) == 52);
 C_ASSERT(sizeof(CPrimMesh::Elem80) == 80 && sizeof(CPrimMesh::Elem6)  == 6);
 C_ASSERT(sizeof(CPrimMesh::Elem8)  == 8  && sizeof(CPrimMesh::Elem12) == 12);
-C_ASSERT(sizeof(CPrimMesh::Elem28) == 28 && sizeof(CPrimMesh::Elem24) == 24);
-C_ASSERT(sizeof(CPrimMesh::GeoSubBlock) == 0x3C && sizeof(CPrimMesh::MeshBlock) == 0x40);
+C_ASSERT(sizeof(CPrimMesh::Elem24) == 24);
+C_ASSERT(sizeof(CPrimMesh::PrimMeshHeader) == 0x3C);

@@ -112,8 +112,11 @@ CPrim::~CPrim()
 // 0xBC65A0 (vtable slot 1)
 int CPrim::OnQueryName(void* pNarrowString, int /*a2*/)
 {
-    // Assign the empty string into the narrow string handed in (the base has no name) and accept.
-    StringReplace(pNarrowString, 0, 0, (unsigned int)-1);
+    // BUG(CL-PRIM-NAME) fixed: the asm is `m_name.assign(*pName, 0, npos)` - ECX = this+0xC (&m_name)
+    // is the DESTINATION and the argument is the SOURCE. The earlier port had the operands reversed
+    // (StringReplace(pNarrowString, 0, 0, -1)), which assigned a null source into the argument and left
+    // m_name empty, so loaded primitives lost their name. Assign the source name into m_name.
+    StringReplace(&m_name, pNarrowString, 0, (unsigned int)-1);
     return 1;
 }
 
