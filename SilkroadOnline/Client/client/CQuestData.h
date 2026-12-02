@@ -1,0 +1,57 @@
+#pragma once
+
+#include <windows.h>
+#include <stddef.h>
+
+#include "BSLib/PoolStl.h"   // LWString / LList over the pooled allocator
+
+// CQuestData (sro_client). Polymorphic root, no base. vftable 0x00DE1178, 1 slot =
+// scalar deleting destructor 0x97E790. Object size 0xC4 (the CGlobalDataManager loader at
+// sub_952890 case 25 does operator new(0xC4) before the constructor; plain new, no CMemPool).
+//
+// Owns six pooled wide strings and one pooled list<DWORD>. The original runs the ctor/dtor through
+// member-init/teardown helpers (sub_97E7B0 / sub_97E660) invoked with `this+4`; those are the
+// compiler's inlined LWString/LList member ctors/dtors, so they are NOT ported as functions - the
+// members default-construct and tear down on their own here.
+//
+// Field names are semantic guesses (the data-table loaders that fill them, sub_97E470 / sub_97E890 /
+// sub_97EF70, are a separate chunk); rename once the CIFQuestReward consumers are ported. m_byType
+// > 0x6E (110) makes the global data loader discard the record - not this class's concern.
+class CQuestData
+{
+public:
+    CQuestData();            // 0x97E870
+    virtual ~CQuestData();   // body 0x97E780; vtable slot 0 deleting thunk 0x97E790
+
+public:
+    DWORD     m_dwId;        // +0x04  record key
+    LWString  m_str0;        // +0x08
+    BYTE      m_byType;      // +0x24  loader checks `> 0x6E`
+    // +0x25..+0x27 padding
+    LWString  m_str1;        // +0x28
+    LWString  m_str2;        // +0x44
+    LWString  m_str3;        // +0x60
+    LWString  m_str4;        // +0x7C
+    LWString  m_str5;        // +0x98
+    BYTE      m_byFlagA;     // +0xB4  not set by ctor; loader always writes it
+    BYTE      m_byFlagB;     // +0xB5  ctor default 0xFF
+    BYTE      m_byFlagC;     // +0xB6  ctor default 0
+    // +0xB7 padding
+    LList<DWORD>::Type m_list; // +0xB8  pooled list of DWORD (12-byte nodes)
+};
+
+C_ASSERT(sizeof(LWString) == 0x1C);
+C_ASSERT(sizeof(LList<DWORD>::Type) == 0xC);
+C_ASSERT(offsetof(CQuestData, m_dwId)    == 0x04);
+C_ASSERT(offsetof(CQuestData, m_str0)    == 0x08);
+C_ASSERT(offsetof(CQuestData, m_byType)  == 0x24);
+C_ASSERT(offsetof(CQuestData, m_str1)    == 0x28);
+C_ASSERT(offsetof(CQuestData, m_str2)    == 0x44);
+C_ASSERT(offsetof(CQuestData, m_str3)    == 0x60);
+C_ASSERT(offsetof(CQuestData, m_str4)    == 0x7C);
+C_ASSERT(offsetof(CQuestData, m_str5)    == 0x98);
+C_ASSERT(offsetof(CQuestData, m_byFlagA) == 0xB4);
+C_ASSERT(offsetof(CQuestData, m_byFlagB) == 0xB5);
+C_ASSERT(offsetof(CQuestData, m_byFlagC) == 0xB6);
+C_ASSERT(offsetof(CQuestData, m_list)    == 0xB8);
+C_ASSERT(sizeof(CQuestData) == 0xC4);
