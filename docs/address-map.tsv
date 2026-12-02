@@ -20098,3 +20098,9 @@ sro_client	0xc81b50	sub_C81B50	CRTModMtrl::FrameAdvanceWrap
 sro_client	0xc81b80	sub_C81B80	CRTModMtrl::FrameAdvancePingPong
 sro_client	0xc81bd0	sub_C81BD0	CRTModMtrl::FrameAdvanceClamp
 sro_client	0xc82590	sub_C82590	CRTModMtrl::GetNameStorage
+sro_client	0xc09a40	sub_C09A40	ModDataMtrl::ModDataMtrl
+sro_client	0xc09e70	sub_C09E70	ModDataMtrl::~ModDataMtrl
+sro_client	0xc09f20	sub_C09F20	ModDataMtrl::`scalar deleting destructor'
+sro_client	0xc62a80	sub_C62A80	ModDataMtrl::CopyPayload
+sro_client	0xc5cee0	sub_C5CEE0	ModDataMtrl::Serialize
+sro_client	0xc626c0	sub_C626C0	ModDataMtrl::DeserializePayload
