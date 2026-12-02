@@ -1685,6 +1685,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDataManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\sDataStream.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraWorking.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SSplinePath.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNavigatedObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShader.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShaderBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShaderBlockManager.obj \

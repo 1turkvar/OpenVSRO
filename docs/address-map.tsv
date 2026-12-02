@@ -20662,3 +20662,9 @@ sro_client	0x4acdb0	GetReadableSize	CBuffer::GetReadableSize
 sro_client	0x4acdc0	GetWritableSize	CBuffer::GetWritableSize
 sro_client	0x4acda0	GetReadPtr	CBuffer::GetReadPtr
 sro_client	0x4acf10	GetWritePtr	CBuffer::GetWritePtr
+sro_client	0xa580c0	sub_A580C0	CNavigatedObject::CNavigatedObject
+sro_client	0xa57eb0	sub_A57EB0	CNavigatedObject::ResetNavigation
+sro_client	0xa57fc0	Destroy	CNavigatedObject::~CNavigatedObject
+sro_client	0xa58a30	sub_A58A30	CNavigatedObject::SetupPath
+sro_client	0xa58bf0	sub_A58BF0	CNavigatedObject::GenerateWanderPath
+sro_client	0xa58ee0	sub_A58EE0	CNavigatedObject::Update
