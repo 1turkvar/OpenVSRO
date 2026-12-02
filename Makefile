@@ -1533,6 +1533,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\GhachaNpcData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IRMManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ResIDManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SQuestInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\LinearAlgebraAX.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MathMaticsAX.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\Util\StringCheck.obj \

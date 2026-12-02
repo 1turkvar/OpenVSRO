@@ -20499,3 +20499,10 @@ sro_client	0x986dd0	sub_986DD0	CShopItemStockQuantity::CShopItemStockQuantity
 sro_client	0x986de0	sub_986DE0	CShopItemStockQuantity::~CShopItemStockQuantity
 sro_client	0x986e00	sub_986E00	CShopItemStockQuantity::~CShopItemStockQuantity (scalar deleting)
 sro_client	0x986e20	sub_986E20	CShopItemStockQuantity::Parse
+sro_client	0x8b9fc0	sub_8B9FC0	SQuestInfo::SQuestInfo
+sro_client	0x8b9cc0	sub_8B9CC0	SQuestInfo::~SQuestInfo
+sro_client	0x8ba050	sub_8BA050	SQuestInfo::~SQuestInfo scalar deleting destructor (vslot 0)
+sro_client	0x8b8e50	sub_8B8E50	SQuestInfo::ClearContents
+sro_client	0x8b9680	sub_8B9680	SQuestInfo::Assign
+sro_client	0x8b8d80	sub_8B8D80	SQuestInfo::GetOrCreateContents
+sro_client	0x8b71d0	sub_8B71D0	__SQuestContents::Assign

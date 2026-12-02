@@ -24,6 +24,10 @@ public:
     // The second string is deliberately left untouched (a proven reset asymmetry, preserved).
     void Clear();
 
+    // 0x008B71D0 (retn 4): copy m_flag04, m_text1 and the entry buffer from src. m_text2 is NOT copied,
+    // and the first 12 bytes of a freshly allocated buffer are left uninitialised (both preserved).
+    void Assign(const __SQuestContents& src);
+
 public:
     BYTE          m_flag04;         // +0x04  byte state: Clear sets 0, ctor sets 1 afterwards
     BYTE          m_pad05[3];       // +0x05  alignment padding

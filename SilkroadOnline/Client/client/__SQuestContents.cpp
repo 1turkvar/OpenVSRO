@@ -3,6 +3,33 @@
 // CRT free thunk (0x00B4388E) - frees the raw +0x44 buffer (distinct from the pooled string heaps).
 extern void j_j__free(void* block);
 
+// 0x008B71D0 (retn 4)
+void __SQuestContents::Assign(const __SQuestContents& src)
+{
+    m_flag04 = src.m_flag04;
+    // assign(src, 0, npos) == copy the whole source string into m_text1. m_text2 is intentionally skipped.
+    m_text1.assign(src.m_text1, 0, LWString::npos);
+
+    // The raw +0x44 entry buffer: free the old (CRT free, never the pool), then re-allocate and copy the
+    // DWORD entries if the (newly copied) count is non-zero.
+    m_entryCount40 = src.m_entryCount40;
+    if ( m_buffer44 )
+    {
+        j_j__free(m_buffer44);
+        m_buffer44 = 0;
+    }
+    if ( m_entryCount40 )
+    {
+        // Ordinary operator new (matching the original), sized for (count + 3) DWORDs. The leading 12
+        // bytes (3 DWORDs) are a reserved header left uninitialised; entries start at byte offset 12.
+        m_buffer44 = ::operator new(4 * (m_entryCount40 + 3));
+        DWORD*       dstEntries = reinterpret_cast<DWORD*>(static_cast<char*>(m_buffer44) + 12);
+        const DWORD* srcEntries = reinterpret_cast<const DWORD*>(static_cast<const char*>(src.m_buffer44) + 12);
+        for ( unsigned int i = 0; i < m_entryCount40; ++i )
+            dstEntries[i] = srcEntries[i];
+    }
+}
+
 // 0x008B6E90
 void __SQuestContents::Clear()
 {
