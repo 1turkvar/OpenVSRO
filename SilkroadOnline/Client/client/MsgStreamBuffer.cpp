@@ -140,14 +140,14 @@ int CMsgStreamBuffer::ReadBytes(void* pDest, int nSize)
     }
     if (nSize > 0)
     {
-        int v3 = nSize;
+        int remaining = nSize;
         do
         {
-            size_t chunk = v3;
+            size_t chunk = remaining;
             int off = m_nRead % 4096;
             SMsgStreamNode* cur = m_pCur;
             void* data = cur->pData;
-            if (v3 >= 4096 - off)
+            if (remaining >= 4096 - off)
             {
                 chunk = 4096 - off;
                 m_pCur = cur->pNext;
@@ -158,9 +158,9 @@ int CMsgStreamBuffer::ReadBytes(void* pDest, int nSize)
                 pDest = static_cast<char*>(pDest) + chunk;
             }
             m_nRead += chunk;
-            v3 -= chunk;
+            remaining -= chunk;
         }
-        while (v3 > 0);
+        while (remaining > 0);
         return nSize;
     }
     return nSize;

@@ -13,7 +13,7 @@
 // 0x9AEBA0 CPMLLayer::AllocateResourceLine (index owner lib): allocate and recycle a _PMLResList record
 // out of the CMemPool at 0xEEF010. Returns the record (as int); the caller fills and appends it.
 extern int (__thiscall* AllocateResourceLine)(void* pPool);
-extern BYTE dword_EEF010;   // CMemPool<...,CPMLLayer::_PMLResList,100,1> global at 0xEEF010
+extern BYTE g_pmlResListPool;   // CMemPool<...,CPMLLayer::_PMLResList,100,1> global at 0xEEF010
 
 // 0x9A8560 ResetSubObjectAt44 / 0x9A8570 ResetSubObjectAt56 (index owner '?'): two 8-byte class methods
 // the destructor invokes on the layer; their owning class is unresolved, so they stay opaque thiscalls.
@@ -159,7 +159,7 @@ int CPMLLayer::AppendResourceLine(int kindAndPosition, int ascentField, int widt
     _PMLResList* currentLine = m_lineResourceList.empty() ? 0 : m_lineResourceList.back();
 
     // Pool-allocate and fill the line-resource record: kind/position, ascent, width, then alignment.
-    char* record = (char*)AllocateResourceLine(&dword_EEF010);
+    char* record = (char*)AllocateResourceLine(&g_pmlResListPool);
     *(DWORD*)(record + 0) = (DWORD)kindAndPosition;
     *(DWORD*)(record + 4) = (DWORD)ascentField;
     *(DWORD*)(record + 8) = (DWORD)widthField;

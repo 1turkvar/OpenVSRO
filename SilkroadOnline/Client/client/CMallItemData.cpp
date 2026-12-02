@@ -38,13 +38,13 @@ int CMallItemData::SetMallValues(int value04, int value14, char flag08, char fla
 // 0x0097FA20 (dead, unreferenced in the original)
 int CMallItemData::SetShopItemData(int value04, char flag08, char flag09, int shopItemRef)
 {
-    int result = value04;
+    int packedResult = value04;
     m_value04     = value04;
-    *((char*)&result) = flag09;    // LOBYTE(result) = a4, matching the original EAX shape
+    *((char*)&packedResult) = flag09;    // LOBYTE = flag09, matching the original EAX shape
     m_flag08      = flag08;
     m_flag09      = flag09;
     m_shopItemRef = shopItemRef;
-    return result;
+    return packedResult;
 }
 
 // 0x0097FA80

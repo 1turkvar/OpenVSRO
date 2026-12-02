@@ -386,11 +386,11 @@ void CGWndBase::SetAnchoring(unsigned char byModeHi, short nOffsetX, unsigned ch
 // then to special children (GetFlagByte97), then to normal children (recursive), finally handle it here
 // via the hit test (HitTestPoint) and the derived message slots (+0x90 / slot 17 / +0x44). The +0x90
 // dispatch helper preserves the exact call shape.
-static int CallDerivedWndSlot36(void* self, int a1, int wParam, int x, int y)
+static int CallDerivedWndSlot36(void* self, int nParam, int wParam, int x, int y)
 {
     void* pVtbl = *(void**)self;                       // derived CGWnd vtable at runtime
     typedef int (__thiscall* Fn)(void*, int, int, int, int);
-    return (*(Fn*)((char*)pVtbl + 0x90))(self, a1, wParam, x, y);
+    return (*(Fn*)((char*)pVtbl + 0x90))(self, nParam, wParam, x, y);
 }
 
 char CGWndBase::DispatchInputTree(void* pMessage)

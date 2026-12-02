@@ -19895,3 +19895,5 @@ sro_client	0x11138f0	dword_11138F0	g_compoundPoolChar
 sro_client	0x1113948	dword_1113948	g_compoundPoolBuilding
 sro_client	0x11139a0	dword_11139A0	g_compoundPoolSimple
 sro_client	0x1112fb0	unk_1112FB0	g_globalObjRoot
+sro_client	0xe0fbc0	off_E0FBC0	g_CEEObjectRuntimeClass
+sro_client	0xeef010	dword_EEF010	g_pmlResListPool
