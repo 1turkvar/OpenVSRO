@@ -1,0 +1,830 @@
+#include "CRTModParticle.h"
+#include "ModDataParticle.h"          // ParticleKeyframe = the per-source descriptor records (m_keyframes)
+#include "EngineCommon/AllocPool.h"   // CAllocPool: the real engine pool that backs the entry objects
+#include <new>                         // placement new over the pool block (the mapped entry ctor)
+#include <string.h>
+
+// ==================================================================================================
+// Foreign subsystem views reached from here. The particle-effect runtime at entry+0x54, the particle
+// context, the attachment set/collection/frame, and the shared render context at 0x1112FB0 belong to
+// classes that are not yet ported, so each is modelled as the minimal typed view the recovered bodies
+// touch and its virtuals/accessors are reached through named __thiscall thunks (VC2005 forbids a free
+// __thiscall declaration, so the receiver is the first pointer parameter). They are unresolved externs
+// in the FAST client_lib (a .lib with no exe link) and resolve when their owners land.
+// ==================================================================================================
+
+// (foreign-subsystem views live at file scope, as in CRTModDriver.cpp)
+
+// --- the particle-effect runtime (entry+0x54). Only its vtable is used; byte offsets, not slot order. --
+struct SParticleRuntime;
+typedef int           (__thiscall* FnRtUpdate)   (SParticleRuntime*, DWORD updateArgument); // +0x00
+typedef int           (__thiscall* FnRtRender)   (SParticleRuntime*);                        // +0x04
+typedef int           (__thiscall* FnRtStop)     (SParticleRuntime*);                        // +0x08
+typedef void          (__thiscall* FnRtNotify)   (SParticleRuntime*, int enabled);           // +0x10
+typedef unsigned char (__thiscall* FnRtStatus)   (SParticleRuntime*);                        // +0x14
+typedef int           (__thiscall* FnRtForward)  (SParticleRuntime*, DWORD argument);        // +0x18
+typedef int           (__thiscall* FnRtTransform)(SParticleRuntime*, const float* world);    // +0x1C
+typedef void          (__thiscall* FnRtScale)    (SParticleRuntime*, float scale);           // +0x28
+typedef int           (__thiscall* FnRtSetValue) (SParticleRuntime*, DWORD value);           // +0x30
+struct SParticleRuntimeVtbl
+{
+    FnRtUpdate    Update;     // +0x00
+    FnRtRender    Render;     // +0x04
+    FnRtStop      Stop;       // +0x08
+    void*         _slot0C;    // +0x0C
+    FnRtNotify    Notify;     // +0x10
+    FnRtStatus    Status;     // +0x14
+    FnRtForward   Forward;    // +0x18
+    FnRtTransform Transform;  // +0x1C
+    void*         _slot20;    // +0x20
+    void*         _slot24;    // +0x24
+    FnRtScale     Scale;      // +0x28
+    void*         _slot2C;    // +0x2C
+    FnRtSetValue  SetValue;   // +0x30
+};
+struct SParticleRuntime { SParticleRuntimeVtbl* vtbl; };
+C_ASSERT(offsetof(SParticleRuntimeVtbl, Notify)   == 0x10);
+C_ASSERT(offsetof(SParticleRuntimeVtbl, Scale)    == 0x28);
+C_ASSERT(offsetof(SParticleRuntimeVtbl, SetValue) == 0x30);
+
+// --- the particle context (desc.context and owner.m_context08). Vtable virtuals +0x18/+0x20/+0x60/
+//     +0x120; data pointer to the attachment set at +0xF4. ------------------------------------------
+struct SParticleContext;
+typedef const float* (__thiscall* FnCtxGetMatrix) (SParticleContext*);                    // +0x18
+typedef float        (__thiscall* FnCtxGetScale)  (SParticleContext*);                    // +0x20 (x87)
+typedef int          (__thiscall* FnCtxNotifyName)(SParticleContext*, const LString*);    // +0x60
+typedef int          (__thiscall* FnCtxQuery)     (SParticleContext*);                    // +0x120
+struct SParticleContextVtbl
+{
+    void*          _pad00[6];     // +0x00..+0x17
+    FnCtxGetMatrix GetMatrix;     // +0x18
+    void*          _pad1C;        // +0x1C
+    FnCtxGetScale  GetScale;      // +0x20
+    void*          _pad24[15];    // +0x24..+0x5F
+    FnCtxNotifyName NotifyName;   // +0x60
+    void*          _pad64[47];    // +0x64..+0x11F
+    FnCtxQuery     Query;         // +0x120
+};
+C_ASSERT(offsetof(SParticleContextVtbl, GetMatrix)  == 0x18);
+C_ASSERT(offsetof(SParticleContextVtbl, GetScale)   == 0x20);
+C_ASSERT(offsetof(SParticleContextVtbl, NotifyName) == 0x60);
+C_ASSERT(offsetof(SParticleContextVtbl, Query)      == 0x120);
+struct SParticleContext
+{
+    SParticleContextVtbl* vtbl;        // +0x00
+    BYTE  _pad04[0xF4 - 0x04];         // +0x04..+0xF3
+    void* attachments;                 // +0xF4  attachment-set pointer (0 when the context has none)
+};
+C_ASSERT(offsetof(SParticleContext, attachments) == 0xF4);
+
+// --- the attachment frame holding the bind matrix used by the attached transform path. --------------
+struct SParticleAttachmentFrame
+{
+    BYTE  _pad00[0x40];     // +0x00..+0x3F
+    float matrix[16];       // +0x40
+};
+C_ASSERT(offsetof(SParticleAttachmentFrame, matrix) == 0x40);
+struct SParticleAttachment
+{
+    BYTE _pad00[0x80];                 // +0x00..+0x7F
+    SParticleAttachmentFrame* frame;   // +0x80
+};
+C_ASSERT(offsetof(SParticleAttachment, frame) == 0x80);
+
+// --- the particle factory (render-context +0x24) and the deferred renderer (render-context +0x20). --
+struct SParticleFactory;
+typedef int (__thiscall* FnFactoryCreate)(SParticleFactory*, const LString* effect, SParticleRuntime** out); // +0x08
+struct SParticleFactoryVtbl { void* _slot00; void* _slot04; FnFactoryCreate Create; };  // +0x08
+struct SParticleFactory { SParticleFactoryVtbl* vtbl; };
+C_ASSERT(offsetof(SParticleFactoryVtbl, Create) == 0x08);
+
+struct ParticleEntry;   // the render-context submit slot takes the entry pointer
+struct SParticleRenderer;
+typedef int (__thiscall* FnRendererSubmit)(SParticleRenderer*, ParticleEntry* entry);   // +0x34
+struct SParticleRendererVtbl { void* _pad00[13]; FnRendererSubmit Submit; };            // +0x34
+struct SParticleRenderer { SParticleRendererVtbl* vtbl; };
+C_ASSERT(offsetof(SParticleRendererVtbl, Submit) == 0x34);
+
+
+
+// --- shared render context object (the global at 0x1112FB0): only its address is taken and handed to
+//     the accessor thunks below (0xBC1030/0xBC1070/0xBC0FF0/0xBC1100/0xBC0FD0). ---------------------
+extern char g_particleRenderContext_1112FB0;   // 0x1112FB0
+
+// --- the pooled entry allocator (the CAllocPool global at 0x1114830). Only its address is taken; the
+//     accessed layout is the real CAllocPool view. -------------------------------------------------
+extern char g_particleEntryPool_1114830;       // 0x1114830
+
+// --- render master switches read by the per-entry render gate. --------------------------------------
+extern int g_particleRenderEnabled_1113160;    // 0x1113160  master render enable
+extern int g_particleDeferredEnabledA_111315C; // 0x111315C  deferred-submission enable A
+extern int g_particleDeferredEnabledB_1113154; // 0x1113154  deferred-submission enable B
+
+// --- render-context accessors (free index names; __thiscall accessor over the context at +offset). --
+extern SParticleFactory*  (__thiscall* ParticleRenderContext_GetFactory)(void* renderContext);         // 0xBC1070 (+0x24)
+extern SParticleRenderer* (__thiscall* ParticleRenderContext_GetRenderer)(void* renderContext);        // 0xBC1030 (+0x20)
+extern DWORD              (__thiscall* ParticleRenderContext_GetStamp)(void* renderContext);           // 0xBC0FF0 (+0x188)
+extern DWORD              (__thiscall* ParticleRenderContext_GetUpdateArgument)(void* renderContext);   // 0xBC1100 (+0x16C)
+extern DWORD              (__thiscall* ParticleRenderContext_GetRenderGate)(void* renderContext);       // 0xBC0FD0 (+0x1A8)
+
+// --- attachment lookup + matrix helpers + the compound-object detach sink (free index names). -------
+extern void*               (__thiscall* ParticleAttachmentSet_FindSelector)(void* attachmentSet, char selector);      // 0xBF0580
+extern SParticleAttachment* (__thiscall* ParticleAttachmentCollection_FindName)(void* collection, const LString* name); // 0xC2C820
+extern void                (__thiscall* ParticleMatrix_SetEuler)(float* matrix, const float* eulerXYZ);               // 0xC67500
+extern const float*        (__thiscall* ParticleMatrix_Multiply)(const float* lhs, float* out, const float* rhs);     // 0x55EBD0
+extern void                (__thiscall* CCompoundObj_AddAttachmentCallback)(void* context, SParticleRuntime* runtime); // 0xC31F80
+
+// --- two helpers whose owning class is still '?' in the index: kept as opaque typed __thiscall externs
+//     (the same binding CEffectParticle.cpp already uses for ReleaseOwnedObject). -------------------
+extern void (__thiscall* ReleaseOwnedObject)(CEffectParticle* entry);   // 0xC80EF0 owner '?' - drop the referenced runtime
+extern BOOL (__thiscall* InitializeParticleRuntimeEffect)(              // 0xC816C0 owner '?' - build one runtime effect
+    CEffectParticle* entry, int selector, const LString* effect, const LString* attachment,
+    const float* xyz, int enabled, float scale, DWORD delay);
+
+static void* ParticleRenderContextPtr() { return &g_particleRenderContext_1112FB0; }
+
+static void MakeIdentityMatrix(float m[16])
+{
+    memset(m, 0, 16 * sizeof(float));
+    m[0] = 1.0f;
+    m[5] = 1.0f;
+    m[10] = 1.0f;
+    m[15] = 1.0f;
+}
+
+// ==================================================================================================
+// ParticleEntry: a readable field-named view of the 0xD0 entry object (the same storage the ported
+// CEffectParticle occupies). CRTModParticle stores the entries as the real CEffectParticle* (so the
+// pool runs the real mapped ctor/dtor); this view only renames the fields the per-entry operations
+// touch so those operations read as real code instead of raw offsets. The effect descriptor it is
+// built from is the nested ParticleDescriptor at +0x5C.
+// ==================================================================================================
+
+
+
+struct ParticleDescriptor
+{
+    SParticleContext* context;          // +0x00
+    LString           effectName;       // +0x04
+    float             offsetX;          // +0x20
+    float             offsetY;          // +0x24
+    float             offsetZ;          // +0x28
+    DWORD             field2C;          // +0x2C
+    DWORD             registryKey;      // +0x30
+    BYTE              deferredRender;   // +0x34
+    BYTE              requireRenderGate;// +0x35
+    BYTE              _pad36[2];        // +0x36  (not copied by Assign)
+
+    // 0xC81670: copy context, the effect name (real string assign), the five scalar words and the two
+    // flag bytes; the two padding bytes are deliberately not copied.
+    void Assign(const ParticleDescriptor* source);
+};
+C_ASSERT(offsetof(ParticleDescriptor, effectName)        == 0x04);
+C_ASSERT(offsetof(ParticleDescriptor, offsetX)           == 0x20);
+C_ASSERT(offsetof(ParticleDescriptor, registryKey)       == 0x30);
+C_ASSERT(offsetof(ParticleDescriptor, requireRenderGate) == 0x35);
+C_ASSERT(sizeof(ParticleDescriptor) == 0x38);
+
+struct ParticleEntry
+{
+    void*              vftable;          // +0x00
+    CRTModParticle*    owner;            // +0x04
+    BYTE               hasRotation;      // +0x08
+    BYTE               _pad09[3];        // +0x09
+    float              rotation[16];     // +0x0C  pre-built euler rotation matrix
+    BYTE               _field4C;         // +0x4C
+    BYTE               _pad4D[3];        // +0x4D
+    SParticleAttachment* attachment;     // +0x50  resolved attachment (null => free/direct entry)
+    SParticleRuntime*    runtime;        // +0x54  the foreign particle-effect runtime
+    const float*       contextMatrix;    // +0x58  cached context bind matrix
+    ParticleDescriptor desc;             // +0x5C..+0x93
+    float              localOffset[3];   // +0x94
+    float              worldPosition[3]; // +0xA0
+    DWORD              _fieldAC;         // +0xAC
+    DWORD              active;           // +0xB0
+    DWORD              enabled;          // +0xB4
+    DWORD              startStamp;       // +0xB8
+    DWORD              _fieldBC;         // +0xBC
+    float              scale;            // +0xC0
+    DWORD              delayRemaining;   // +0xC4
+    DWORD              runtimeValue;     // +0xC8
+    DWORD              registryKey;      // +0xCC
+
+    // Per-entry operations (CEffectParticle methods the index files under the particle modifier). The
+    // two owner-'?' helpers InitializeParticleRuntimeEffect / ReleaseOwnedObject stay external; the
+    // rest are ported here against the runtime/context/attachment views above.
+    int  SetRuntimeValue(DWORD value);                        // 0xC80ED0
+    void StopRuntime();                                       // 0xC80FA0
+    void ReleaseIfDisabled();                                 // 0xC80FE0
+    int  UpdateRuntime();                                     // 0xC80FF0
+    int  RuntimeStatus();                                     // 0xC81040
+    BOOL IsActive();                                          // 0xC81060
+    void ForwardRuntime(DWORD argument);                     // 0xC81150
+    void ReleaseOrDetach();                                   // 0xC80F60
+    void TickDelay(UINT delta);                               // 0xC81410
+    void Render();                                            // 0xC81450
+    int  SetEnabled(int enable, int forceNotify);            // 0xC81510
+    int  Notify(int create);                                  // 0xC81350
+    void UpdateTransform();                                   // 0xC81190
+    BOOL InitDirect(const ParticleDescriptor* source, DWORD delay);                               // 0xC81820
+    BOOL InitAttached(int selector, const LString* attachment, const ParticleDescriptor* source, DWORD delay); // 0xC818C0
+};
+C_ASSERT(offsetof(ParticleEntry, owner)          == 0x04);
+C_ASSERT(offsetof(ParticleEntry, rotation)       == 0x0C);
+C_ASSERT(offsetof(ParticleEntry, attachment)     == 0x50);
+C_ASSERT(offsetof(ParticleEntry, runtime)        == 0x54);
+C_ASSERT(offsetof(ParticleEntry, contextMatrix)  == 0x58);
+C_ASSERT(offsetof(ParticleEntry, desc)           == 0x5C);
+C_ASSERT(offsetof(ParticleEntry, localOffset)    == 0x94);
+C_ASSERT(offsetof(ParticleEntry, worldPosition)  == 0xA0);
+C_ASSERT(offsetof(ParticleEntry, active)         == 0xB0);
+C_ASSERT(offsetof(ParticleEntry, enabled)        == 0xB4);
+C_ASSERT(offsetof(ParticleEntry, scale)          == 0xC0);
+C_ASSERT(offsetof(ParticleEntry, delayRemaining) == 0xC4);
+C_ASSERT(offsetof(ParticleEntry, runtimeValue)   == 0xC8);
+C_ASSERT(offsetof(ParticleEntry, registryKey)    == 0xCC);
+C_ASSERT(sizeof(ParticleEntry) == 0xD0);
+C_ASSERT(sizeof(ParticleEntry) == sizeof(CEffectParticle));
+
+static ParticleEntry* AsEntry(CEffectParticle* raw) { return reinterpret_cast<ParticleEntry*>(raw); }
+
+// 0xC764B0: take a raw block from the entry pool and run the mapped CEffectParticle constructor on it.
+static CEffectParticle* CreateParticleEntry()
+{
+    CAllocPool* pool = reinterpret_cast<CAllocPool*>(&g_particleEntryPool_1114830);
+    void* block = pool->Alloc();
+    if (!block)
+        return NULL;
+    return new (block) CEffectParticle();
+}
+
+// 0xC76860: run the entry's non-deleting destructor, then return its block to the pool's FIFO free list
+// (inlined tail of CAllocPool::PushFree), releasing the whole pool once the last live entry goes away.
+static void DestroyParticleEntry(CEffectParticle* entry)
+{
+    CAllocPool* pool = reinterpret_cast<CAllocPool*>(&g_particleEntryPool_1114830);
+
+    pool->CheckFree(entry);
+    entry->~CEffectParticle();                     // vtable slot 0 with flags 0 = non-deleting destructor
+
+    void** block = reinterpret_cast<void**>(entry);
+    *block = reinterpret_cast<void*>(0xFEEDFEEE);  // free-list poison marker (-17891602)
+
+    int* header = reinterpret_cast<int*>(entry) - 2;   // 2-dword allocation header precedes the block
+    header[1] = 0;
+    ++pool->m_nFree;
+    header[0] = 0;
+    if (pool->m_pFreeHead)
+        *reinterpret_cast<int**>(pool->m_pFreeTail) = header;
+    else
+        pool->m_pFreeHead = reinterpret_cast<DWORD*>(header);
+    pool->m_pFreeTail = reinterpret_cast<DWORD*>(header);
+
+    if (pool->m_nAlloc-- == 1)
+        pool->FreeAll(FALSE);
+}
+
+// ---------------------------------------------- ParticleDescriptor ----------------------------------
+
+void ParticleDescriptor::Assign(const ParticleDescriptor* source)
+{
+    context           = source->context;
+    effectName        = source->effectName;        // real string assign (StringAssignSubstring, full copy)
+    offsetX           = source->offsetX;
+    offsetY           = source->offsetY;
+    offsetZ           = source->offsetZ;
+    field2C           = source->field2C;
+    registryKey       = source->registryKey;
+    deferredRender    = source->deferredRender;
+    requireRenderGate = source->requireRenderGate;
+}
+
+// ------------------------------------------------ ParticleEntry -------------------------------------
+
+// 0xC80ED0
+int ParticleEntry::SetRuntimeValue(DWORD value)
+{
+    runtimeValue = value;
+    if (runtime)
+        return runtime->vtbl->SetValue(runtime, value);
+    return static_cast<int>(value);
+}
+
+// 0xC80FA0
+void ParticleEntry::StopRuntime()
+{
+    if (runtime)
+    {
+        active = 0;
+        runtime->vtbl->Stop(runtime);
+        runtime = NULL;
+    }
+}
+
+// 0xC80FE0
+void ParticleEntry::ReleaseIfDisabled()
+{
+    if (!enabled)
+        ReleaseOrDetach();
+}
+
+// 0xC80F60
+void ParticleEntry::ReleaseOrDetach()
+{
+    if (runtime)
+    {
+        if (runtime->vtbl->Status(runtime) == 1)
+            runtime->vtbl->Stop(runtime);
+        else
+            CCompoundObj_AddAttachmentCallback(reinterpret_cast<void*>(owner->m_context08), runtime);
+        runtime = NULL;
+    }
+}
+
+// 0xC81040
+int ParticleEntry::RuntimeStatus()
+{
+    if (runtime)
+        return runtime->vtbl->Status(runtime);
+    return 0;
+}
+
+// 0xC81060
+BOOL ParticleEntry::IsActive()
+{
+    return active == 1 && runtime != NULL;
+}
+
+// 0xC81150
+void ParticleEntry::ForwardRuntime(DWORD argument)
+{
+    if (runtime)
+        runtime->vtbl->Forward(runtime, argument);
+}
+
+// 0xC80FF0: advance the runtime; a false result tears it down and, when the owner requests it, notifies
+// the owner context (optionally with the owner's name). BUG: assumes runtime is non-null on entry.
+int ParticleEntry::UpdateRuntime()
+{
+    DWORD updateArgument = ParticleRenderContext_GetUpdateArgument(ParticleRenderContextPtr());
+    int result = runtime->vtbl->Update(runtime, updateArgument);
+    if (!static_cast<BYTE>(result))
+    {
+        runtime = NULL;
+        active = 0;
+        if (owner)
+        {
+            if ((owner->m_field38 & 1) != 0)
+            {
+                SParticleContext* context = reinterpret_cast<SParticleContext*>(owner->m_context08);
+                result = context->vtbl->Query(context);
+                if (result)
+                    return context->vtbl->NotifyName(context, &owner->m_name);
+            }
+        }
+    }
+    return result;
+}
+
+// 0xC81410: without a runtime, saturating delay countdown; firing Notify(1) when it reaches zero.
+void ParticleEntry::TickDelay(UINT delta)
+{
+    if (!runtime)
+    {
+        UINT remaining = delayRemaining;
+        if (remaining)
+        {
+            if (remaining > delta)
+            {
+                delayRemaining = remaining - delta;
+            }
+            else
+            {
+                delayRemaining = 0;
+                Notify(1);
+            }
+        }
+    }
+}
+
+// 0xC81510
+int ParticleEntry::SetEnabled(int enable, int forceNotify)
+{
+    enabled = static_cast<DWORD>(enable);
+    if (enable || forceNotify)
+        return Notify(1);
+    return enable;
+}
+
+// 0xC81350: create (create!=0) or release (create==0) the runtime effect through the factory, refresh
+// the transform, and forward the cached runtime value.
+int ParticleEntry::Notify(int create)
+{
+    SParticleFactory* factory = ParticleRenderContext_GetFactory(ParticleRenderContextPtr());
+    int result = reinterpret_cast<int>(factory);
+    if (factory && !delayRemaining)
+    {
+        if (create)
+        {
+            ReleaseOrDetach();
+            startStamp = ParticleRenderContext_GetStamp(ParticleRenderContextPtr());
+            factory = ParticleRenderContext_GetFactory(ParticleRenderContextPtr());
+            result = factory->vtbl->Create(factory, &desc.effectName, &runtime);
+            if (runtime)
+            {
+                if (enabled)
+                    runtime->vtbl->Notify(runtime, 1);
+                active = 1;
+                UpdateTransform();   // original stored UpdateTransform's incidental result here
+            }
+        }
+        else if (runtime)
+        {
+            result = runtime->vtbl->Stop(runtime);
+            runtime = NULL;
+        }
+        if (runtime)
+            return runtime->vtbl->SetValue(runtime, runtimeValue);
+    }
+    return result;
+}
+
+// 0xC81190: compose the entry's world matrix (attached frame bind matrix, or scaled local offset) by the
+// context matrix, cache the world translation, optionally fold in the euler rotation, then push scale +
+// transform to the runtime. BUG: the Y local offset is pre-scaled at init and scaled again here.
+void ParticleEntry::UpdateTransform()
+{
+    float worldMatrix[16];
+    float product[16];
+    MakeIdentityMatrix(worldMatrix);
+
+    if (attachment)
+    {
+        const float* contextMat = desc.context->vtbl->GetMatrix(desc.context);
+        ParticleMatrix_Multiply(attachment->frame->matrix, product, contextMat);
+    }
+    else
+    {
+        float localMatrix[16];
+        MakeIdentityMatrix(localMatrix);
+        localMatrix[12] = scale * localOffset[0];
+        localMatrix[13] = scale * localOffset[1];
+        localMatrix[14] = scale * localOffset[2];
+        const float* contextMat = desc.context->vtbl->GetMatrix(desc.context);
+        ParticleMatrix_Multiply(localMatrix, product, contextMat);
+    }
+    memcpy(worldMatrix, product, sizeof(worldMatrix));
+
+    worldPosition[0] = worldMatrix[12];
+    worldPosition[1] = worldMatrix[13];
+    worldPosition[2] = worldMatrix[14];
+
+    if (hasRotation)
+    {
+        float savedX = worldMatrix[12];
+        float savedY = worldMatrix[13];
+        float savedZ = worldMatrix[14];
+        worldMatrix[12] = 0.0f;
+        worldMatrix[13] = 0.0f;
+        worldMatrix[14] = 0.0f;
+        ParticleMatrix_Multiply(rotation, product, worldMatrix);
+        memcpy(worldMatrix, product, sizeof(worldMatrix));
+        worldMatrix[12] = savedX;
+        worldMatrix[13] = savedY;
+        worldMatrix[14] = savedZ;
+    }
+
+    if (runtime)
+    {
+        runtime->vtbl->Scale(runtime, scale);
+        runtime->vtbl->Transform(runtime, worldMatrix);
+    }
+}
+
+// 0xC81450: the per-entry render gate and dispatch (deferred renderer submission or direct runtime
+// render). BUG: a deferred submission can still run after UpdateRuntime nulled the runtime.
+void ParticleEntry::Render()
+{
+    SParticleFactory* factory = ParticleRenderContext_GetFactory(ParticleRenderContextPtr());
+    if (!factory
+        || !g_particleRenderEnabled_1113160
+        || !(active || enabled)
+        || !runtime
+        || delayRemaining)
+        return;
+
+    if ((desc.requireRenderGate & 1) != 0)
+    {
+        if (!ParticleRenderContext_GetRenderGate(ParticleRenderContextPtr()))
+            return;
+        if (!runtime)
+        {
+            Notify(1);
+            if (!runtime)
+                return;
+        }
+    }
+    if (!runtime)
+        return;
+
+    UpdateTransform();
+    UpdateRuntime();
+
+    if (desc.deferredRender && g_particleDeferredEnabledA_111315C && g_particleDeferredEnabledB_1113154)
+    {
+        SParticleRenderer* renderer = ParticleRenderContext_GetRenderer(ParticleRenderContextPtr());
+        renderer->vtbl->Submit(renderer, this);
+    }
+    else if (runtime)
+    {
+        runtime->vtbl->Render(runtime);
+    }
+}
+
+// 0xC81820: build a free (unattached) effect directly from a descriptor.
+BOOL ParticleEntry::InitDirect(const ParticleDescriptor* source, DWORD delay)
+{
+    if (!ParticleRenderContext_GetFactory(ParticleRenderContextPtr()))
+        return FALSE;
+
+    desc.Assign(source);
+    localOffset[0] = source->offsetX;
+    localOffset[1] = source->offsetY;
+    localOffset[2] = source->offsetZ;
+
+    scale = desc.context->vtbl->GetScale(desc.context);
+    localOffset[1] = scale * localOffset[1];      // BUG: Y pre-scaled, then scaled again in UpdateTransform
+    contextMatrix = source->context->vtbl->GetMatrix(source->context);
+    registryKey = source->registryKey;
+    startStamp = ParticleRenderContext_GetStamp(ParticleRenderContextPtr());
+    delayRemaining = delay;
+    return TRUE;
+}
+
+// 0xC818C0: build an attached effect by resolving the context's attachment set by selector + name.
+BOOL ParticleEntry::InitAttached(int selector, const LString* attachmentName,
+                                 const ParticleDescriptor* source, DWORD delay)
+{
+    if (!ParticleRenderContext_GetFactory(ParticleRenderContextPtr()))
+        return FALSE;
+
+    desc.Assign(source);
+    if (!source->context->attachments)
+        return FALSE;
+
+    void* collection = ParticleAttachmentSet_FindSelector(source->context->attachments, static_cast<char>(selector));
+    attachment = ParticleAttachmentCollection_FindName(collection, attachmentName);
+    if (!attachment)
+    {
+        ReleaseOwnedObject(reinterpret_cast<CEffectParticle*>(this));
+        return FALSE;
+    }
+
+    scale = desc.context->vtbl->GetScale(desc.context);
+    contextMatrix = source->context->vtbl->GetMatrix(source->context);
+    registryKey = source->registryKey;
+    startStamp = ParticleRenderContext_GetStamp(ParticleRenderContextPtr());
+    delayRemaining = delay;
+    return TRUE;
+}
+
+// The external registry (slot 9 argument) is a pooled multimap<DWORD, {CRTModParticle*, index}> we do
+// not own. We model the stored value/pair and insert through the tree's typed __thiscall insert; the
+// 0x0C-byte iterator result is a scratch output.
+struct SParticleRegistryValue
+{
+    CRTModParticle* owner;     // +0x00
+    DWORD           entryIndex;// +0x04
+};
+struct SParticleRegistryPair
+{
+    DWORD                  key;    // +0x00
+    SParticleRegistryValue value;  // +0x04
+};
+C_ASSERT(sizeof(SParticleRegistryPair) == 0x0C);
+
+
+
+// 0xC77470: std::multimap::insert for the external particle registry (receiver = the registry tree).
+extern void* (__thiscall* ParticleRegistry_Insert)(void* registry, void* outIterator, const SParticleRegistryPair* value);
+
+// ==================================================================================================
+// CRTModParticle
+// ==================================================================================================
+
+// 0xC779C0
+CRTModParticle::CRTModParticle()
+{
+    // CRTMod() runs first; the compiler installs this class's vptr and default-constructs m_entries
+    // empty. Only the two derived scalars remain.
+    m_threshold = 0.89999998f;
+    m_field18 = 5;
+}
+
+// 0xC77140: destroy the live entries, then m_entries releases its storage (member destructor) and the
+// base CRTMod destructor runs - both compiler-emitted.
+CRTModParticle::~CRTModParticle()
+{
+    DestroyEntries();
+}
+
+// 0xC76F40: pool-destroy every live entry, then clear the pointer vector (retaining its capacity).
+void CRTModParticle::DestroyEntries()
+{
+    for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+    {
+        CEffectParticle* entry = *it;
+        if (entry)
+            DestroyParticleEntry(entry);
+    }
+    m_entries.clear();
+}
+
+// slot 1 (0xC77A20): base-init, then one entry per source keyframe. BUG: resize precedes creation, so a
+// mid-way failure leaves earlier entries and trailing null slots; the forwarding loops do not null-check.
+int CRTModParticle::Initialize(int param0C, int context08, int param10, int param04, int param14)
+{
+    if (!CRTMod::Initialize(param0C, context08, param10, param04, param14))
+        return 0;
+    if (!ParticleRenderContext_GetFactory(ParticleRenderContextPtr()))
+        return 0;
+
+    ModDataParticle* data = reinterpret_cast<ModDataParticle*>(param04);
+    if (!data)
+        return 0;
+
+    m_entries.resize(data->m_keyframes.size(), static_cast<CEffectParticle*>(NULL));
+
+    LVector<CEffectParticle*>::Type::iterator slot = m_entries.begin();
+    for (LVector<ParticleKeyframe>::Type::iterator src = data->m_keyframes.begin();
+         src != data->m_keyframes.end(); ++src, ++slot)
+    {
+        const ParticleKeyframe& source = *src;
+
+        ParticleDescriptor desc;
+        desc.context           = reinterpret_cast<SParticleContext*>(m_context08);
+        desc.effectName        = source.m_nameA;
+        desc.offsetX           = source.m_f3C;
+        desc.offsetY           = source.m_f40;
+        desc.offsetZ           = source.m_f44;
+        desc.field2C           = source.m_scratch48;
+        desc.registryKey       = source.m_dw4C;
+        desc.deferredRender    = source.m_b50;
+        desc.requireRenderGate = source.m_b51;
+
+        CEffectParticle* raw = CreateParticleEntry();
+        ParticleEntry* entry = AsEntry(raw);
+        entry->owner = this;
+
+        BOOL ok;
+        if (source.m_id != 0)                                  // directMode
+            ok = entry->InitDirect(&desc, 0);
+        else
+            ok = entry->InitAttached(m_field10, &source.m_nameB, &desc, 0);
+
+        if (!ok)
+        {
+            DestroyParticleEntry(raw);
+            return 0;
+        }
+
+        if (source.m_hasExtra)                                 // hasRotation
+        {
+            entry->hasRotation = 1;
+            ParticleMatrix_SetEuler(entry->rotation, reinterpret_cast<const float*>(&source.m_dw54));
+        }
+
+        *slot = raw;
+        if (param14)                                           // enabled
+            entry->SetEnabled(param14, 0);
+    }
+    return 1;
+}
+
+// 0xC77CA0 (non-virtual): build one runtime effect directly, notify it on success, and append it.
+int CRTModParticle::CreateParticleRuntimeEffect(int selector, const LString* effect, const LString* attachment,
+                                                const float* xyz, int enabled, float scale, unsigned int delay)
+{
+    CEffectParticle* raw = CreateParticleEntry();
+    AsEntry(raw)->owner = this;
+
+    if (InitializeParticleRuntimeEffect(raw, selector, effect, attachment, xyz, enabled, scale, delay))
+    {
+        AsEntry(raw)->Notify(1);
+        m_entries.push_back(raw);
+        return 1;
+    }
+
+    DestroyParticleEntry(raw);
+    return 0;
+}
+
+// slot 2 (0xC76B70): threshold-gated per-entry delay tick.
+int CRTModParticle::Reserved02(int delta)
+{
+    if (MeetsContextThreshold())
+    {
+        for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+            AsEntry(*it)->TickDelay(static_cast<UINT>(delta));
+    }
+    return 0;
+}
+
+// slot 3 (0xC76BE0): threshold-gated per-entry render.
+int CRTModParticle::Reserved03(int)
+{
+    if (MeetsContextThreshold())
+    {
+        for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+            AsEntry(*it)->Render();
+    }
+    return 0;
+}
+
+// slot 6 (0xC76C40): push the owner enable/disable state onto every entry (no threshold gate).
+int CRTModParticle::Reserved06(int)
+{
+    int enable = (m_field38 & 1) == 0;
+    for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+        AsEntry(*it)->SetEnabled(enable, 1);
+    return 0;
+}
+
+// slot 7 (0xC76A90): release every entry that has become disabled.
+int CRTModParticle::Reserved07(int)
+{
+    for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+        AsEntry(*it)->ReleaseIfDisabled();
+    return 0;
+}
+
+// slot 8 (0xC76470): threshold-gated, bounds-checked per-index notify.
+int CRTModParticle::Reserved08(int index)
+{
+    if (!MeetsContextThreshold())
+        return 0;
+    CEffectParticle* raw = m_entries[index];    // _SECURE_SCL checked access, matching the original trap
+    return AsEntry(raw)->Notify(1);
+}
+
+// slot 9 (0xC778A0): register {entry.registryKey, this, index} for every entry into the external tree.
+int CRTModParticle::Reserved09(int registry)
+{
+    int index = 0;
+    for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it, ++index)
+    {
+        ParticleEntry* entry = AsEntry(*it);
+
+        SParticleRegistryPair pair;
+        pair.key = entry->registryKey;
+        pair.value.owner = this;
+        pair.value.entryIndex = static_cast<DWORD>(index);
+
+        BYTE iteratorResult[0x0C];
+        ParticleRegistry_Insert(reinterpret_cast<void*>(registry), iteratorResult, &pair);
+    }
+    return 0;
+}
+
+// slot 10 (0xC76AF0): threshold-gated; release/detach every active, unattached entry.
+int CRTModParticle::Reserved10(int)
+{
+    if (MeetsContextThreshold())
+    {
+        for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+        {
+            ParticleEntry* entry = AsEntry(*it);
+            if (entry->IsActive() && entry->attachment == NULL)
+                entry->ReleaseOrDetach();
+        }
+    }
+    return 0;
+}
+
+// slot 12 (0xC76CB0): stop every entry whose runtime is not already finished.
+int CRTModParticle::Reserved12(int)
+{
+    for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+    {
+        ParticleEntry* entry = AsEntry(*it);
+        if (!entry->RuntimeStatus())
+            entry->StopRuntime();
+    }
+    return 0;
+}
+
+// slot 13 (0xC76D80): forward an argument to every entry's runtime.
+int CRTModParticle::Reserved13(int argument)
+{
+    for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+        AsEntry(*it)->ForwardRuntime(static_cast<DWORD>(argument));
+    return 0;
+}
+
+// slot 14 (0xC76D20): push a runtime value onto every entry.
+int CRTModParticle::Reserved14(int value)
+{
+    for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+        AsEntry(*it)->SetRuntimeValue(static_cast<DWORD>(value));
+    return 0;
+}
