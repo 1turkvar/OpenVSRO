@@ -20219,3 +20219,10 @@ sro_client	0xc85ea0	sub_C85EA0	CEFUpdater::ReleaseHierarchy
 sro_client	0xc85f20	sub_C85F20	CEFUpdater::Update
 sro_client	0xc869a0	sub_C869A0	CEFUpdater::ScalarDeletingDestructor
 sro_client	0xc86c00	sub_C86C00	CEFUpdater::Recycle
+sro_client	0xc86db0	sub_C86DB0	CEFGroup::ResetCursors
+sro_client	0xc87410	RemoveNode	CEELinkedList<CEFGroup>::RemoveNode
+sro_client	0xc879b0	sub_C879B0	CEFGroup::RequestRetirement
+sro_client	0xc879f0	sub_C879F0	CEFGroup::OnRetirementReady
+sro_client	0xc88380	sub_C88380	CEFGroup::SetFlag16
+sro_client	0xc88390	Destruct	CEFGroup::~CEFGroup
+sro_client	0xc883a0	sub_C883A0	CEFGroup::ScalarDeletingDestructor
