@@ -30,41 +30,42 @@ CharacterVisualChange::Condition::~Condition()
 }
 
 // 0x4E8510 (vftable slot 1)
-bool CharacterVisualChange::Condition::MatchesTag(const Target* target)
+bool CharacterVisualChange::Condition::MatchesTag(const Condition* pOther)
 {
-    if ( target && m_value )
+    if ( pOther && m_value )
     {
-        if ( target->id == m_value )
+        if ( pOther->m_value == m_value )
             return true;
     }
     return false;
 }
 
 // 0x4E84E0 (vftable slot 2) — same predicate body as MatchesTag in the binary.
-bool CharacterVisualChange::Condition::MatchesCondition(const Target* target)
+bool CharacterVisualChange::Condition::MatchesCondition(const Condition* pOther)
 {
-    if ( target && m_value )
+    if ( pOther && m_value )
     {
-        if ( target->id == m_value )
+        if ( pOther->m_value == m_value )
             return true;
     }
     return false;
 }
 
-// 0x4E8540 (vftable slot 3)
-int CharacterVisualChange::Condition::LoadArguments(int param0, int param1)
+// 0x4E8540 (vftable slot 3): base stub, returns false.
+bool CharacterVisualChange::Condition::LoadArguments(const LVector<int>::Type* pInts,
+                                                     const LVector<LWString>::Type* pTokens)
+{
+    return false;
+}
+
+// 0x4E8550 (vftable slot 4): base stub, returns 0.
+int CharacterVisualChange::Condition::EvaluatePrimary(CICharactor* pChar)
 {
     return 0;
 }
 
-// 0x4E8550 (vftable slot 4)
-int CharacterVisualChange::Condition::EvaluatePrimary(int param0)
-{
-    return 0;
-}
-
-// 0x4E8560 (vftable slot 5)
-int CharacterVisualChange::Condition::EvaluateSecondary(int param0)
+// 0x4E8560 (vftable slot 5): base stub, returns 0.
+int CharacterVisualChange::Condition::EvaluateSecondary(CICharactor* pChar)
 {
     return 0;
 }
@@ -116,19 +117,19 @@ int CharacterVisualChange::CObject::RejectSecondaryRequest(const Context* pChar)
 }
 
 // 0x4E87C0: primary predicate of the owned condition (Condition vslot 4), 0 when there is none.
-int CharacterVisualChange::CObject::ApplyVisualChange(int nParam)
+int CharacterVisualChange::CObject::ApplyVisualChange(CICharactor* pChar)
 {
     if ( !m_pCondition )
         return 0;
-    return m_pCondition->EvaluatePrimary(nParam);
+    return m_pCondition->EvaluatePrimary(pChar);
 }
 
 // 0x4E87E0: secondary predicate of the owned condition (Condition vslot 5), 0 when there is none.
-int CharacterVisualChange::CObject::RestoreVisualChange(int nParam)
+int CharacterVisualChange::CObject::RestoreVisualChange(CICharactor* pChar)
 {
     if ( !m_pCondition )
         return 0;
-    return m_pCondition->EvaluateSecondary(nParam);
+    return m_pCondition->EvaluateSecondary(pChar);
 }
 
 // 0x4E9950: release the owned condition (via its virtual dtor) and the visual record; always returns 1.

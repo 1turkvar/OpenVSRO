@@ -10,6 +10,8 @@
 #include "gfx/gfxmainframe/StringProcessW.h"          // CStringProcessW
 #include "gfx/gfxmainframe/StringSeparatorsW.h"       // STRING_SEPARATORS_W
 #include "Data/RefShopLookups.h"                      // g_GlobalDataManager + GetItemData / SItemDataView
+#include "Condition_Item.h"                           // the real query-condition classes (ex stand-ins)
+#include "Condition_Avartar.h"
 
 typedef CharacterVisualChange::CObject    CObject;
 typedef CharacterVisualChange::Condition  Condition;
@@ -26,41 +28,20 @@ extern LString       g_strMediaPath;    // 0xEED61C
 // The visual-change object factory CreateVisualChangeObject (0x4E9E50) is now ported; its declaration
 // lives in CharacterVisualChange.h and its body in CreateVisualChangeObject.cpp.
 
-// --- query-condition stack temporaries used by CheckEquipItemVisualSlot -----------------------------
-// Minimal typed views of two unported condition classes. The full RTTI hierarchy (Condition_Item :
-// Condition_TID, Condition_Avartar : Condition_VisualSlot : Condition_TID; vftables 0x00D81B70 /
-// 0x00D81B8C with their own MatchesCondition / LoadArguments overrides) ships in its own batch. Here
-// only the data layout the match reads is needed: CheckEquipItemVisualSlot never calls these objects'
-// own virtuals -- it passes them as the query to FindMatchingVisual, which dispatches on the STORED
-// object's condition and reads the query's m_value (+0x04), dwTypeId (+0x0C) and dwVisualSlot (+0x10).
+// --- the object-vs-query predicate used by FindMatchingVisual / CollectMatchingObjectIds -----------
+// 0x4E8800 (inlined by the callers): true when both the query and the object's own condition are set
+// and the object's STORED condition matches the query. The stored (derived) condition's MatchesCondition
+// override reads the query's m_value (+0x04) and its own added id fields (+0x0C / +0x10). The query is a
+// real Condition-derived object (built as a Condition_Item / Condition_Avartar in CheckEquipItemVisualSlot
+// below), so it is forwarded as a Condition* — the base-signature fix replaced the former Target type and
+// its reinterpret_cast here.
 namespace {
 
-struct Condition_Item : Condition        // sizeof 0x10, vftable 0x00D81B70
-{
-    DWORD dwTypeId;   // +0x0C
-    Condition_Item() { m_value = 1; dwTypeId = 0; }   // m_value 1 = item kind
-};
-C_ASSERT(sizeof(Condition_Item) == 0x10);
-
-struct Condition_Avartar : Condition     // sizeof 0x14, vftable 0x00D81B8C
-{
-    DWORD dwTypeId;      // +0x0C
-    DWORD dwVisualSlot;  // +0x10
-    Condition_Avartar() { m_value = 2; dwTypeId = 0; dwVisualSlot = 0; }   // m_value 2 = avatar kind
-};
-C_ASSERT(sizeof(Condition_Avartar) == 0x14);
-
-// 0x4E8800 (inlined by the callers): true when both the query and the object's own condition are set
-// and the object's condition matches the query. quirk: the ported Condition::MatchesCondition takes a
-// Target*, but the original passes a Condition-derived object; Target and Condition share the +0x04
-// layout, and the stored object's (derived) override also reads the query's +0x0C / +0x10 fields, so
-// the query address is forwarded unchanged. The Condition.h owner should widen the parameter type.
 bool MatchesObjectCondition(CObject* pObj, const Condition* pQuery)
 {
     if (!pQuery || !pObj->m_pCondition)
         return false;
-    return pObj->m_pCondition->MatchesCondition(
-               reinterpret_cast<const CharacterVisualChange::Target*>(pQuery)) != 0;
+    return pObj->m_pCondition->MatchesCondition(pQuery) != 0;
 }
 
 } // namespace
@@ -117,8 +98,8 @@ DWORD CharacterVisualChange::CDataManagerCore::FindMatchingVisual(const Conditio
 // 0x4EC9D0
 BOOL CharacterVisualChange::CDataManagerCore::CheckEquipItemVisualSlot()
 {
-    Condition_Item    condItem;      // kind 1 (ordinary item)
-    Condition_Avartar condAvatar;    // kind 2 (avatar item)
+    CharacterVisualChange::Condition_Item    condItem;      // kind 1 (ordinary item)
+    CharacterVisualChange::Condition_Avartar condAvatar;    // kind 2 (avatar item)
 
     for (ItemIdVector::iterator it = m_vecItemIds.begin(); it != m_vecItemIds.end(); ++it)
     {
@@ -132,13 +113,13 @@ BOOL CharacterVisualChange::CDataManagerCore::CheckEquipItemVisualSlot()
         if (!(wTypeId & 0x02) && (wTypeId & 0x1C) == 0x0C &&
             (wTypeId & 0x60) == 0x20 && (wTypeId & 0x780) == 0x680)
         {
-            condAvatar.dwTypeId     = wTypeId;
-            condAvatar.dwVisualSlot = pItem->dwAvatarVisualSlot;
+            condAvatar.m_dwTypeId     = wTypeId;
+            condAvatar.m_dwVisualSlot = pItem->dwAvatarVisualSlot;
             pCond = &condAvatar;
         }
         else
         {
-            condItem.dwTypeId = wTypeId;
+            condItem.m_dwTypeId = wTypeId;
             pCond = &condItem;
         }
 

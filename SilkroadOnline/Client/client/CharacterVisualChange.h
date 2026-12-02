@@ -7,6 +7,14 @@
 class CStringProcessW;        // gfx/gfxmainframe/StringProcessW.h (the wide token reader)
 struct STRING_SEPARATORS_W;   // gfx/gfxmainframe/StringSeparatorsW.h
 
+// The game character the Condition predicates apply/restore a visual change on (client/CICharactorView.h
+// is the typed view until CICharactor itself is ported). Only a pointer is used in the slot signatures,
+// so a forward declaration is enough here. NOTE: this is NOT the same view as CharacterVisualChange::
+// Context (the CCObjCharacter equipment-query view used by the CObject factory slots). They may be the
+// same underlying game object, but no caller in scope links them, and the two views occupy non-overlapping
+// offsets, so they are modelled separately. See CObject::ApplyVisualChange / Condition::EvaluatePrimary.
+struct CICharactor;
+
 // CharacterVisualChange — enclosing scope for the visual-change condition types. Its nested Condition
 // base (RTTI .?AUCondition@CharacterVisualChange@@, vftable 0x00D81AAC, 6 slots) and the CObject record
 // (vftable 0xD81C34, 7 slots) are reconstructed here. The sibling/derived types Condition_Item /
@@ -14,41 +22,61 @@ struct STRING_SEPARATORS_W;   // gfx/gfxmainframe/StringSeparatorsW.h
 // these and override the factory/evaluator slots.
 struct CharacterVisualChange
 {
-    // The match target inspected by the predicates; only its +0x04 id word is read.
-    struct Target
-    {
-        int reserved_00;  // +0x00
-        int id;           // +0x04  compared against Condition::m_value
-    };
-
-    // CharacterVisualChange::Condition (object extent 0x0C). Base of Condition_Item / Condition_Avartar.
+    // CharacterVisualChange::Condition (object extent 0x0C). Base of the thirteen Condition_* predicate
+    // subclasses. The predicate argument is another Condition (the query instance), not a separate
+    // Target type: Matches* read the query's m_value (+0x04) and, in the derived overrides, the query's
+    // own added id fields (+0x0C/+0x10/+0x14/+0x16). The prior `struct Target` was that misread.
     struct Condition
     {
         // 0x4E7F80: install the vptr and zero both fields. (IDA marks it dead; callers inline it.)
         Condition();
 
-        // 0x4E7FB0 (vftable slot 0, scalar deleting destructor): reinstall the vptr; free via j__free
-        // when the thunk's flags bit 0 is set.
+        // 0x4E7FB0 (vftable slot 0, scalar deleting destructor): reinstall the vptr; free via the CRT
+        // free when the thunk's flags bit 0 is set.
         virtual ~Condition();
 
-        // 0x4E8510 (slot 1): true when target and m_value are both set and target->id == m_value.
-        virtual bool MatchesTag(const Target* target);
+        // 0x4E8510 (slot 1): true when pOther and m_value are both set and pOther->m_value == m_value.
+        virtual bool MatchesTag(const Condition* pOther);
 
-        // 0x4E84E0 (slot 2): identical predicate to MatchesTag (same body in the binary).
-        virtual bool MatchesCondition(const Target* target);
+        // 0x4E84E0 (slot 2): same predicate body as MatchesTag in the base; the derived predicates
+        // override this slot to additionally compare their own added id fields against pOther's.
+        virtual bool MatchesCondition(const Condition* pOther);
 
-        // 0x4E8540 (slot 3): base stub, returns 0 (derived classes override).
-        virtual int LoadArguments(int param0, int param1);
+        // 0x4E8540 (slot 3): base stub, returns false. Derived overrides parse the row columns.
+        // pInts = the int-argument vector (column values), pTokens = the wide code-name vector. Both
+        // are read-only; confirmed from the caller 0x4ED040 that passes &intVec and &wstrVec.
+        virtual bool LoadArguments(const LVector<int>::Type* pInts,
+                                   const LVector<LWString>::Type* pTokens);
 
-        // 0x4E8550 (slot 4): base stub, returns 0.
-        virtual int EvaluatePrimary(int param0);
+        // 0x4E8550 (slot 4): base stub, returns 0. Derived overrides apply the visual to pChar.
+        virtual int EvaluatePrimary(CICharactor* pChar);
 
-        // 0x4E8560 (slot 5): base stub, returns 0.
-        virtual int EvaluateSecondary(int param0);
+        // 0x4E8560 (slot 5): base stub, returns 0. Derived overrides restore the visual on pChar.
+        virtual int EvaluateSecondary(CICharactor* pChar);
 
         int m_value;    // +0x04  the id this condition matches against (0 = inactive)
         int m_field08;  // +0x08  zeroed by the constructor; meaning not established
     };
+
+    // The thirteen Condition predicate subclasses (one class per file, Condition_<Name>.h/.cpp). The
+    // RTTI single-inheritance chain is: Condition <- {TID, SkillCodeName, ItemCodeName, Material};
+    // TID <- {VisualSlot, Item, DefaultCloth}; VisualSlot <- Avartar; SkillCodeName <- Skill;
+    // ItemCodeName <- {AddAttach, Time}; Time <- GameTime; Material <- OptimizeCloth. Only TID,
+    // VisualSlot, SkillCodeName, ItemCodeName, Time and Material override any slot; the other seven
+    // add only a constructor. Forward declarations; the definitions derive Condition out-of-line.
+    struct Condition_TID;
+    struct Condition_VisualSlot;
+    struct Condition_Item;
+    struct Condition_Avartar;
+    struct Condition_DefaultCloth;
+    struct Condition_SkillCodeName;
+    struct Condition_Skill;
+    struct Condition_ItemCodeName;
+    struct Condition_AddAttach;
+    struct Condition_Time;
+    struct Condition_GameTime;
+    struct Condition_Material;
+    struct Condition_OptimizeCloth;
 
     // The visual record owned by CObject (built by the derived CreateVisualData factory and filled by
     // the token parser at 0x4EA570). Field names other than strVisual are provisional; the layout and
@@ -134,11 +162,13 @@ struct CharacterVisualChange
         // slot 6 (0xB436FD __purecall): derived factory, creates the owned visual-data record.
         virtual VisualData* CreateVisualData() = 0;
 
-        // 0x4E87C0: evaluate the primary predicate of the owned condition (0 when there is none).
-        int ApplyVisualChange(int nParam);
+        // 0x4E87C0: forward pChar to the owned condition's EvaluatePrimary (Condition vslot 4), 0 when
+        // there is none. The argument is the character (same CICharactor* the condition slot takes).
+        int ApplyVisualChange(CICharactor* pChar);
 
-        // 0x4E87E0: evaluate the secondary predicate of the owned condition (0 when there is none).
-        int RestoreVisualChange(int nParam);
+        // 0x4E87E0: forward pChar to the owned condition's EvaluateSecondary (Condition vslot 5), 0 when
+        // there is none.
+        int RestoreVisualChange(CICharactor* pChar);
 
         // 0x4E9950: release the owned condition and visual record; always returns 1.
         int ReleaseOwnedData();

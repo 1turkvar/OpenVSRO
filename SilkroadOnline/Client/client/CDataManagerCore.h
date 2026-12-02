@@ -8,7 +8,7 @@
 // the polymorphic root that the derived CharacterVisualChange::CDataManager (vftable 0x00D81E50)
 // extends. Nested forward-declared in CharacterVisualChange.h; defined out-of-line here.
 
-#include "CharacterVisualChange.h"   // the enclosing scope + the ported CObject / Condition / Target
+#include "CharacterVisualChange.h"   // the enclosing scope + the ported CObject / Condition
 #include "BSLib/PoolStl.h"           // LMap / LVector over the client pool allocator
 
 // The visual-object table. m_mapObjects owns its CObject values (released through the virtual scalar

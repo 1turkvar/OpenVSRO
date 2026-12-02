@@ -1,15 +1,10 @@
 #include "CObjAvartar.h"
 
-#include <new>   // ::operator new
-
+#include "Condition_Avartar.h"              // the owned condition class (Condition_* batch)
 #include "CharacterVisualChangeForeign.h"   // CCObjCharacter_FindVisualKey / g_GlobalDataManager
 
 typedef CharacterVisualChange::Condition   Condition;
 typedef CharacterVisualChange::VisualData  VisualData;
-
-// 0x4E8240: CharacterVisualChange::Condition_Avartar constructor (Condition_* batch; vftable 0xD81B8C,
-// object extent 0x14, m_value = 2). Collapses to `new Condition_Avartar` once that batch lands.
-extern void (__thiscall* Condition_Avartar_ctor)(void* pThis);   // 0x4E8240
 
 // 0x4E9AE0
 CharacterVisualChange::CObjAvartar::CObjAvartar()
@@ -19,11 +14,7 @@ CharacterVisualChange::CObjAvartar::CObjAvartar()
 // 0x4E9B00 (vftable slot 5)
 Condition* CharacterVisualChange::CObjAvartar::CreateCondition()
 {
-    void* pMem = ::operator new(0x14);   // sizeof(Condition_Avartar)
-    if (!pMem)
-        return 0;
-    Condition_Avartar_ctor(pMem);
-    return reinterpret_cast<Condition*>(pMem);
+    return new CharacterVisualChange::Condition_Avartar;   // 0x4E8240 ctor, m_value = 2 (null-guarded new)
 }
 
 // 0x4EA2D0 (vftable slot 6)

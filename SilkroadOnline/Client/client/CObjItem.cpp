@@ -1,16 +1,10 @@
 #include "CObjItem.h"
 
-#include <new>   // ::operator new
-
+#include "Condition_Item.h"                 // the owned condition class (Condition_* batch)
 #include "CharacterVisualChangeForeign.h"   // CCObjCharacter_* / sub_A5BBD0 / g_GlobalDataManager
 
 typedef CharacterVisualChange::Condition   Condition;
 typedef CharacterVisualChange::VisualData  VisualData;
-
-// 0x4E81F0: CharacterVisualChange::Condition_Item constructor (Condition_* batch owns the class;
-// vftable 0xD81B70, object extent 0x10, m_value = 1). Allocate + run its ctor here; this collapses to
-// `new Condition_Item` once that batch lands.
-extern void (__thiscall* Condition_Item_ctor)(void* pThis);   // 0x4E81F0
 
 // 0x4E9A50: the base ctor zeroes m_dwID / m_pCondition / m_pVisualData; this installs the CObjItem
 // vftable (both compiler-emitted).
@@ -21,11 +15,7 @@ CharacterVisualChange::CObjItem::CObjItem()
 // 0x4E9A70 (vftable slot 5)
 Condition* CharacterVisualChange::CObjItem::CreateCondition()
 {
-    void* pMem = ::operator new(0x10);   // sizeof(Condition_Item)
-    if (!pMem)
-        return 0;
-    Condition_Item_ctor(pMem);
-    return reinterpret_cast<Condition*>(pMem);   // Condition_Item derives Condition at offset 0
+    return new CharacterVisualChange::Condition_Item;   // 0x4E81F0 ctor, m_value = 1 (null-guarded new)
 }
 
 // 0x4EA260 (vftable slot 6)

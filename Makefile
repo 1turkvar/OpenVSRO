@@ -1669,6 +1669,19 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObjTime.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObjOptimizeCloth.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CreateVisualChangeObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_TID.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_VisualSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_Item.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_Avartar.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_DefaultCloth.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_SkillCodeName.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_Skill.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_ItemCodeName.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_AddAttach.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_Time.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_GameTime.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_Material.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_OptimizeCloth.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\sDataStream.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraWorking.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShader.obj \

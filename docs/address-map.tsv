@@ -20553,3 +20553,53 @@ sro_client	0x4e9e20	sub_4E9E20	CharacterVisualChange::CObjOptimizeCloth::scalar 
 sro_client	0x4ea500	sub_4EA500	CharacterVisualChange::CObjOptimizeCloth::CreateVisualData (vslot 6)
 sro_client	0x4ea1d0	sub_4EA1D0	CharacterVisualChange::VisualData::VisualData
 sro_client	0x4e9e50	sub_4E9E50	CharacterVisualChange::CreateVisualChangeObject
+sro_client	0x4e7fd0	sub_4E7FD0	CharacterVisualChange::Condition_TID::Condition_TID
+sro_client	0x4e8000	sub_4E8000	CharacterVisualChange::Condition_TID::~Condition_TID scalar deleting destructor (vslot 0)
+sro_client	0x4e8570	sub_4E8570	CharacterVisualChange::Condition_TID::MatchesCondition (vslot 2)
+sro_client	0x4eb540	sub_4EB540	CharacterVisualChange::Condition_TID::LoadArguments (vslot 3)
+sro_client	0x4e8020	sub_4E8020	CharacterVisualChange::Condition_VisualSlot::Condition_VisualSlot
+sro_client	0x4e8050	sub_4E8050	CharacterVisualChange::Condition_VisualSlot::~Condition_VisualSlot scalar deleting destructor (vslot 0)
+sro_client	0x4e85a0	sub_4E85A0	CharacterVisualChange::Condition_VisualSlot::MatchesCondition (vslot 2)
+sro_client	0x4eb580	sub_4EB580	CharacterVisualChange::Condition_VisualSlot::LoadArguments (vslot 3)
+sro_client	0x4e8070	sub_4E8070	CharacterVisualChange::Condition_SkillCodeName::Condition_SkillCodeName
+sro_client	0x4e80b0	sub_4E80B0	CharacterVisualChange::Condition_SkillCodeName::~Condition_SkillCodeName scalar deleting destructor (vslot 0)
+sro_client	0x4e85d0	sub_4E85D0	CharacterVisualChange::Condition_SkillCodeName::MatchesCondition (vslot 2)
+sro_client	0x4eb5d0	sub_4EB5D0	CharacterVisualChange::Condition_SkillCodeName::LoadArguments (vslot 3)
+sro_client	0x4e92f0	sub_4E92F0	CharacterVisualChange::Condition_SkillCodeName::EvaluatePrimary (vslot 4)
+sro_client	0x4e8e20	sub_4E8E20	CharacterVisualChange::Condition_SkillCodeName::EvaluateSecondary (vslot 5)
+sro_client	0x4e8600	sub_4E8600	CharacterVisualChange::Condition_SkillCodeName::RemoveVisualResource (static)
+sro_client	0x4e8e90	sub_4E8E90	CharacterVisualChange::Condition_SkillCodeName::ApplyVisualResource (static)
+sro_client	0x4e80d0	sub_4E80D0	CharacterVisualChange::Condition_ItemCodeName::Condition_ItemCodeName
+sro_client	0x4e8100	sub_4E8100	CharacterVisualChange::Condition_ItemCodeName::~Condition_ItemCodeName scalar deleting destructor (vslot 0)
+sro_client	0x4e8630	sub_4E8630	CharacterVisualChange::Condition_ItemCodeName::MatchesCondition (vslot 2)
+sro_client	0x4eb700	sub_4EB700	CharacterVisualChange::Condition_ItemCodeName::LoadArguments (vslot 3)
+sro_client	0x4e8120	sub_4E8120	CharacterVisualChange::Condition_Time::Condition_Time
+sro_client	0x4e8180	sub_4E8180	CharacterVisualChange::Condition_Time::~Condition_Time scalar deleting destructor (vslot 0)
+sro_client	0x4e8ee0	sub_4E8EE0	CharacterVisualChange::Condition_Time::MatchesCondition (vslot 2)
+sro_client	0x4eb810	sub_4EB810	CharacterVisualChange::Condition_Time::LoadArguments (vslot 3)
+sro_client	0x4e9340	sub_4E9340	CharacterVisualChange::Condition_Time::EvaluatePrimary (vslot 4)
+sro_client	0x4e9380	sub_4E9380	CharacterVisualChange::Condition_Time::EvaluateSecondary (vslot 5)
+sro_client	0x4e8f10	sub_4E8F10	CharacterVisualChange::Condition_Time::MatchesTimeRange
+sro_client	0x4e8660	sub_4E8660	CharacterVisualChange::Condition_Time::OverlapsHours
+sro_client	0x4e86f0	sub_4E86F0	CharacterVisualChange::Condition_Time::RemoveVisualResource (static)
+sro_client	0x4e8f40	sub_4E8F40	CharacterVisualChange::Condition_Time::ApplyVisualResource (static)
+sro_client	0x4e81a0	sub_4E81A0	CharacterVisualChange::Condition_Material::Condition_Material
+sro_client	0x4e81d0	sub_4E81D0	CharacterVisualChange::Condition_Material::~Condition_Material scalar deleting destructor (vslot 0)
+sro_client	0x4e8720	sub_4E8720	CharacterVisualChange::Condition_Material::MatchesCondition (vslot 2)
+sro_client	0x4eb940	sub_4EB940	CharacterVisualChange::Condition_Material::LoadArguments (vslot 3)
+sro_client	0x4e81f0	sub_4E81F0	CharacterVisualChange::Condition_Item::Condition_Item
+sro_client	0x4e8210	sub_4E8210	CharacterVisualChange::Condition_Item::~Condition_Item
+sro_client	0x4e8220	sub_4E8220	CharacterVisualChange::Condition_Item::~Condition_Item scalar deleting destructor (vslot 0)
+sro_client	0x4e8240	sub_4E8240	CharacterVisualChange::Condition_Avartar::Condition_Avartar
+sro_client	0x4e8260	sub_4E8260	CharacterVisualChange::Condition_Avartar::~Condition_Avartar
+sro_client	0x4e8270	sub_4E8270	CharacterVisualChange::Condition_Avartar::~Condition_Avartar scalar deleting destructor (vslot 0)
+sro_client	0x4e8290	sub_4E8290	CharacterVisualChange::Condition_DefaultCloth::Condition_DefaultCloth
+sro_client	0x4e82c0	sub_4E82C0	CharacterVisualChange::Condition_DefaultCloth::~Condition_DefaultCloth scalar deleting destructor (vslot 0)
+sro_client	0x4e82e0	sub_4E82E0	CharacterVisualChange::Condition_Skill::Condition_Skill
+sro_client	0x4e8320	sub_4E8320	CharacterVisualChange::Condition_Skill::~Condition_Skill scalar deleting destructor (vslot 0)
+sro_client	0x4e8340	sub_4E8340	CharacterVisualChange::Condition_AddAttach::Condition_AddAttach
+sro_client	0x4e8370	sub_4E8370	CharacterVisualChange::Condition_AddAttach::~Condition_AddAttach scalar deleting destructor (vslot 0)
+sro_client	0x4e8390	sub_4E8390	CharacterVisualChange::Condition_GameTime::Condition_GameTime
+sro_client	0x4e83d0	sub_4E83D0	CharacterVisualChange::Condition_GameTime::~Condition_GameTime scalar deleting destructor (vslot 0)
+sro_client	0x4e83f0	sub_4E83F0	CharacterVisualChange::Condition_OptimizeCloth::Condition_OptimizeCloth
+sro_client	0x4e8420	sub_4E8420	CharacterVisualChange::Condition_OptimizeCloth::~Condition_OptimizeCloth scalar deleting destructor (vslot 0)

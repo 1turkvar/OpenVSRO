@@ -1,15 +1,10 @@
 #include "CObjTime.h"
 
-#include <new>   // ::operator new
-
+#include "Condition_GameTime.h"             // the owned condition class (Condition_* batch)
 #include "CharacterVisualChangeForeign.h"   // char-list globals, entity view, Condition_Time view
 
 typedef CharacterVisualChange::Condition   Condition;
 typedef CharacterVisualChange::VisualData  VisualData;
-
-// 0x4E8390: CharacterVisualChange::Condition_GameTime constructor (Condition_* batch; vftable
-// 0xD81BFC, object extent 0x20, m_value = 7). Collapses to `new Condition_GameTime` once that lands.
-extern void (__thiscall* Condition_GameTime_ctor)(void* pThis);   // 0x4E8390
 
 // 0x4E9D20
 CharacterVisualChange::CObjTime::CObjTime()
@@ -19,11 +14,7 @@ CharacterVisualChange::CObjTime::CObjTime()
 // 0x4E9D40 (vftable slot 5)
 Condition* CharacterVisualChange::CObjTime::CreateCondition()
 {
-    void* pMem = ::operator new(0x20);   // sizeof(Condition_GameTime)
-    if (!pMem)
-        return 0;
-    Condition_GameTime_ctor(pMem);
-    return reinterpret_cast<Condition*>(pMem);
+    return new CharacterVisualChange::Condition_GameTime;   // 0x4E8390 ctor, m_value = 7 (null-guarded new)
 }
 
 // 0x4EA490 (vftable slot 6)
