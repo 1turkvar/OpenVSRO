@@ -16,12 +16,17 @@ REAL_TYPES = {
 }
 
 def ported_class_set():
-    # every class/struct DEFINED in the repo (a definition, not a forward decl)
+    # The REAL engine/shared types: classes DEFINED in JMX_Library *headers* (the ported engine &
+    # shared libraries), plus the fixed REAL_TYPES. We deliberately do NOT include structs defined
+    # only in SilkroadOnline\Client\client\*.cpp — those are the ALLOWED typed-struct fallback a
+    # porter writes for an UNPORTED foreign subobject, not a reinvention of something that exists.
+    # So the gate flags re-externing/shadowing a REAL engine type (CJArchiveFm, CAllocPool, ...),
+    # never a local placeholder for an unported class. Keeps the gate precise, not bureaucratic.
     out = set()
     try:
         r = subprocess.run(
-            ['grep', '-rhoE', r'^(class|struct)[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*(:|\{|$)',
-             os.path.join(REPO, 'JMX_Library'), os.path.join(REPO, 'SilkroadOnline')],
+            ['grep', '-rhoE', '--include=*.h', r'^(class|struct)[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*(:|\{|$)',
+             os.path.join(REPO, 'JMX_Library')],
             capture_output=True, text=True)
         for ln in r.stdout.splitlines():
             m = re.match(r'(class|struct)[ \t]+([A-Za-z_][A-Za-z0-9_]*)', ln)
