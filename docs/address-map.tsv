@@ -20104,3 +20104,10 @@ sro_client	0xc09f20	sub_C09F20	ModDataMtrl::`scalar deleting destructor'
 sro_client	0xc62a80	sub_C62A80	ModDataMtrl::CopyPayload
 sro_client	0xc5cee0	sub_C5CEE0	ModDataMtrl::Serialize
 sro_client	0xc626c0	sub_C626C0	ModDataMtrl::DeserializePayload
+sro_client	0xc0a800	sub_C0A800	ModDataParticle::ModDataParticle
+sro_client	0xc0abf0	sub_C0ABF0	ModDataParticle::~ModDataParticle
+sro_client	0xc0ac80	sub_C0AC80	ModDataParticle::scalar_deleting_dtor
+sro_client	0xc645f0	sub_C645F0	ModDataParticle::CopyPayload
+sro_client	0xc5e3c0	sub_C5E3C0	ModDataParticle::Serialize
+sro_client	0xc643b0	sub_C643B0	ModDataParticle::DeserializePayload
+sro_client	0xc5e320	sub_C5E320	ParticleKeyframe::ParticleKeyframe

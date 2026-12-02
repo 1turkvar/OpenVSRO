@@ -1618,6 +1618,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataDyLattice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataProgEquipPow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataMtrl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataParticle.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMtrlSet.obj \
