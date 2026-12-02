@@ -20612,3 +20612,8 @@ sro_client	0x4ec260	sub_4EC260	CharacterVisualChange::CDataManager::FindVisualFo
 sro_client	0x4ec2e0	sub_4EC2E0	CharacterVisualChange::CDataManager::FindVisualForGameTime
 sro_client	0x4ecd30	sub_4ECD30	CharacterVisualChange::CDataManager::ApplyMatchingSkillVisuals
 sro_client	0x4ece40	sub_4ECE40	CharacterVisualChange::CDataManager::RemoveMatchingSkillVisuals
+sro_client	0x97e3b0	Construct	CPartyRegDataMgr::CPartyRegDataMgr
+sro_client	0x97e2c0	Destruct	CPartyRegDataMgr::~CPartyRegDataMgr
+sro_client	0x97e440	ScalarDeletingDestructor	CPartyRegDataMgr::ScalarDeletingDestructor
+sro_client	0x97c530	SetRegistration	CPartyRegDataMgr::SetRegistration
+sro_client	0x97d160	ClearRegistrations	CPartyRegDataMgr::ClearRegistrations

@@ -1,0 +1,61 @@
+#pragma once
+
+#include <windows.h>                // DWORD, BYTE, C_ASSERT, FIELD_OFFSET
+#include <string>                   // std::string (the inbound packet's narrow name field)
+
+#include "BSLib/PoolStl.h"          // LMap<K,V>::Type
+#include "client/CPartyRegData.h"   // SPartyRegEntry (the +0x08 entry), CPartyRegData (the map value)
+
+// SPartyRegPacket (0x28): the party-registration request the packet handlers build on their own stack
+// (sub_883780) and hand to SetRegistration by pointer. The manager reads it and never owns it; the
+// caller frees the narrow name string itself (a plain CRT std::string, so this is std::string, not
+// LString). Field names past the id are ours.
+struct SPartyRegPacket
+{
+    DWORD       dwId;        // +00  registration / party id
+    DWORD       dwUnused04;  // +04  present but never read by SetRegistration
+    BYTE        byte08;      // +08
+    BYTE        byte09;      // +09
+    BYTE        byte0A;      // +0A
+    BYTE        byte0B;      // +0B
+    std::string strName;     // +0C  party title text (plain std::string, SSO cap 0x10; 0x1C bytes)
+};
+
+C_ASSERT(FIELD_OFFSET(SPartyRegPacket, strName) == 0x0C);
+C_ASSERT(sizeof(SPartyRegPacket) == 0x28);
+
+// CPartyRegDataMgr (vftable 0xDE1170, 1 vslot = the scalar deleting destructor), object extent 0x5C.
+// No base. The party-recruit registration manager: it keeps the local character's own registration
+// entry plus a map of other players' CPartyRegData registrations keyed by id. It is an embedded member
+// of CCharacterDependentData (+0x80); the global instance lives at 0xEEEC58. One class per file.
+class CPartyRegDataMgr
+{
+public:
+    // key = registration / party id; value = a CPartyRegData* owned by the global pool at 0xEEEB80.
+    typedef LMap<DWORD, CPartyRegData*>::Type RegistrationMap;
+
+    // 0x97E3B0: constructs the entry and the map, then ClearRegistrations() to reset them.
+    CPartyRegDataMgr();
+    // 0x97E2C0 (scalar deleting dtor 0x97E440, vtable slot 0).
+    virtual ~CPartyRegDataMgr();                                            // slot 0
+
+    // 0x97C530: fills m_entry from the request packet and the local character (a NULL packet just
+    // resets the entry and keeps the map). The return value is unused by the callers.
+    void SetRegistration(const SPartyRegPacket* pPacket);
+    // 0x97D160: clears the two flag bytes and the entry, pool-deletes every mapped CPartyRegData and
+    // empties the map.
+    void ClearRegistrations();
+
+public:
+    BYTE            m_bReserved04;       // +04  set 0 by ClearRegistrations, never read in these fns
+    BYTE            m_bReserved05;       // +05  set 0 by ClearRegistrations, never read in these fns
+    // +06..+07 padding
+    SPartyRegEntry  m_entry;             // +08  (0x48) the local character's own registration entry
+    RegistrationMap m_mapRegistrations;  // +50  (0x0C) other players' registrations keyed by id
+};
+
+C_ASSERT(FIELD_OFFSET(CPartyRegDataMgr, m_bReserved04) == 0x04);
+C_ASSERT(FIELD_OFFSET(CPartyRegDataMgr, m_bReserved05) == 0x05);
+C_ASSERT(FIELD_OFFSET(CPartyRegDataMgr, m_entry) == 0x08);
+C_ASSERT(FIELD_OFFSET(CPartyRegDataMgr, m_mapRegistrations) == 0x50);
+C_ASSERT(sizeof(CPartyRegDataMgr) == 0x5C);
