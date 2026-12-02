@@ -28,9 +28,11 @@ public:
     // containers tear themselves down (vector before map, reverse member order).
     virtual ~CDataManagerCore();
 
-    // 0x4EC1F0 (vftable slot 1): forward a request to every object's own reject-request slot; the
-    // per-object result is discarded and the method always returns 1.
-    virtual int ApplyVisualChanges(int nParam);
+    // 0x4EC1F0 (vftable slot 1): forward the current game-time condition to every object's own
+    // reject-request slot (CObject slot 1); the per-object result is discarded and the method always
+    // returns 1. The argument is a Condition* (originates from CDataManager::m_condGameTime); only
+    // CObjTime acts on it, the other subclasses ignore it.
+    virtual int ApplyVisualChanges(const Condition* pGameTime);
 
     // 0x4EC120: delete every owned object and empty the map.
     void ClearVisualObjects();

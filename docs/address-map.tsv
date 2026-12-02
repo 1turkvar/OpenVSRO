@@ -20518,3 +20518,38 @@ sro_client	0x4ec9d0	CheckEquipItemVisualSlot	CharacterVisualChange::CDataManager
 sro_client	0x4ecc50	AddValidObjectId	CharacterVisualChange::CDataManagerCore::AddValidObjectId
 sro_client	0x4ecc70	CollectMatchingObjectIds	CharacterVisualChange::CDataManagerCore::CollectMatchingObjectIds
 sro_client	0x4ed530	LoadData	CharacterVisualChange::CDataManagerCore::LoadData
+sro_client	0x4e9a50	sub_4E9A50	CharacterVisualChange::CObjItem::CObjItem
+sro_client	0x4e9a70	sub_4E9A70	CharacterVisualChange::CObjItem::CreateCondition (vslot 5)
+sro_client	0x4e9ab0	sub_4E9AB0	CharacterVisualChange::CObjItem::scalar deleting destructor (vslot 0)
+sro_client	0x4ea260	sub_4EA260	CharacterVisualChange::CObjItem::CreateVisualData (vslot 6)
+sro_client	0x4ea960	sub_4EA960	CharacterVisualChange::CObjItem::BuildVisualOutput (vslot 2)
+sro_client	0x4e8830	sub_4E8830	CharacterVisualChange::CObjItem::AcceptRequest (vslot 3)
+sro_client	0x4e8870	sub_4E8870	CharacterVisualChange::CObjItem::RejectSecondaryRequest (vslot 4)
+sro_client	0x4e9ae0	sub_4E9AE0	CharacterVisualChange::CObjAvartar::CObjAvartar
+sro_client	0x4e9b00	sub_4E9B00	CharacterVisualChange::CObjAvartar::CreateCondition (vslot 5)
+sro_client	0x4e9b40	sub_4E9B40	CharacterVisualChange::CObjAvartar::scalar deleting destructor (vslot 0)
+sro_client	0x4ea2d0	sub_4EA2D0	CharacterVisualChange::CObjAvartar::CreateVisualData (vslot 6)
+sro_client	0x4eaa60	sub_4EAA60	CharacterVisualChange::CObjAvartar::BuildVisualOutput (vslot 2)
+sro_client	0x4e9b70	sub_4E9B70	CharacterVisualChange::CObjDefalutCloth::CObjDefalutCloth
+sro_client	0x4e9b90	sub_4E9B90	CharacterVisualChange::CObjDefalutCloth::CreateCondition (vslot 5)
+sro_client	0x4e9bd0	sub_4E9BD0	CharacterVisualChange::CObjDefalutCloth::scalar deleting destructor (vslot 0)
+sro_client	0x4ea340	sub_4EA340	CharacterVisualChange::CObjDefalutCloth::CreateVisualData (vslot 6)
+sro_client	0x4e9c00	sub_4E9C00	CharacterVisualChange::CObjSkill::CObjSkill
+sro_client	0x4e9c20	sub_4E9C20	CharacterVisualChange::CObjSkill::CreateCondition (vslot 5)
+sro_client	0x4e9c60	sub_4E9C60	CharacterVisualChange::CObjSkill::scalar deleting destructor (vslot 0)
+sro_client	0x4ea3b0	sub_4EA3B0	CharacterVisualChange::CObjSkill::CreateVisualData (vslot 6)
+sro_client	0x4e9c90	sub_4E9C90	CharacterVisualChange::CObjAddAttach::CObjAddAttach
+sro_client	0x4e9cb0	sub_4E9CB0	CharacterVisualChange::CObjAddAttach::CreateCondition (vslot 5)
+sro_client	0x4e9cf0	sub_4E9CF0	CharacterVisualChange::CObjAddAttach::scalar deleting destructor (vslot 0)
+sro_client	0x4ea420	sub_4EA420	CharacterVisualChange::CObjAddAttach::CreateVisualData (vslot 6)
+sro_client	0x4e9d20	sub_4E9D20	CharacterVisualChange::CObjTime::CObjTime
+sro_client	0x4e9d40	sub_4E9D40	CharacterVisualChange::CObjTime::CreateCondition (vslot 5)
+sro_client	0x4e9d90	sub_4E9D90	CharacterVisualChange::CObjTime::scalar deleting destructor (vslot 0)
+sro_client	0x4ea490	sub_4EA490	CharacterVisualChange::CObjTime::CreateVisualData (vslot 6)
+sro_client	0x4e93c0	sub_4E93C0	CharacterVisualChange::CObjTime::RejectRequest (vslot 1, ApplyTimeChange)
+sro_client	0x4e9dc0	sub_4E9DC0	CharacterVisualChange::CObjOptimizeCloth::CObjOptimizeCloth
+sro_client	0x4e9de0	sub_4E9DE0	CharacterVisualChange::CObjOptimizeCloth::CreateCondition (vslot 5)
+sro_client	0x4e9e20	sub_4E9E20	CharacterVisualChange::CObjOptimizeCloth::scalar deleting destructor (vslot 0)
+sro_client	0x4ea500	sub_4EA500	CharacterVisualChange::CObjOptimizeCloth::CreateVisualData (vslot 6)
+sro_client	0x4ea1d0	sub_4EA1D0	CharacterVisualChange::VisualData::VisualData
+sro_client	0x4e9e50	sub_4E9E50	CharacterVisualChange::CreateVisualChangeObject

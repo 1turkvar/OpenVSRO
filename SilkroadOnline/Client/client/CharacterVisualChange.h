@@ -55,6 +55,9 @@ struct CharacterVisualChange
     // sizes are exact. Destroyed by a plain delete — the two LWString members tear themselves down.
     struct VisualData
     {
+        // 0x4EA1D0: zero the six scalar fields; the two LWString members default-construct empty.
+        VisualData();
+
         BYTE     byFlag;        // +0x00  ReadInt truncated to a byte
         int      nValue04;      // +0x04  ReadInt
         int      nValue08;      // +0x08  ReadInt
@@ -107,17 +110,23 @@ struct CharacterVisualChange
         // condition + visual record via ReleaseOwnedData.
         virtual ~CObject();
 
-        // slot 1 (0x4E87B0): ignores its argument, returns 0.
-        virtual int RejectRequest(int request);
+        // slot 1 (0x4E87B0): ignores its argument, returns 0. The true parameter type is a
+        // Condition* (the current game-time condition): the CObjTime override (0x4E93C0) reads it,
+        // and CDataManagerCore::ApplyVisualChanges forwards its own Condition* unchanged. The base
+        // body ignores it.
+        virtual int RejectRequest(const Condition* pGameTime);
 
-        // slot 2 (0x4EA860): build the visual output string for a context.
+        // slot 2 (0x4EA860): build the visual output string for a context. The first parameter is
+        // the character being queried (CObjItem/CObjAvartar read equipment through it).
         virtual int BuildVisualOutput(const Context* pContext, VisualOutput* pOut);
 
-        // slot 3 (0x4E8790): ignores its argument, returns 1.
-        virtual int AcceptRequest(int request);
+        // slot 3 (0x4E8790): ignores its argument, returns 1. True parameter is the character being
+        // queried (the CObjItem override 0x4E8830 reads its equipment); the base body ignores it.
+        virtual int AcceptRequest(const Context* pChar);
 
         // slot 4 (0x4E87A0): ignores its argument, returns 0. (Distinct slot from RejectRequest.)
-        virtual int RejectSecondaryRequest(int request);
+        // True parameter is the character being queried (CObjItem override 0x4E8870).
+        virtual int RejectSecondaryRequest(const Context* pChar);
 
         // slot 5 (0xB436FD __purecall): derived factory, creates the owned Condition.
         virtual Condition* CreateCondition() = 0;
@@ -148,7 +157,27 @@ struct CharacterVisualChange
     // declaration only; the full definition and the method bodies live in CDataManagerCore.h /
     // CDataManagerCore.cpp (one class per file).
     class CDataManagerCore;
+
+    // The seven CObject factory subclasses (each `class CharacterVisualChange::CObjX : public CObject`,
+    // RTTI .?AVCObjX@CharacterVisualChange@@, object extent 0x10, defined one-per-file in CObjX.h /
+    // CObjX.cpp). Nested forward declarations only; the factory 0x4E9E50 instantiates them by type id.
+    class CObjItem;          // vftable 0xD81C5C, type id 1
+    class CObjAvartar;       // vftable 0xD81C7C, type id 2
+    class CObjSkill;         // vftable 0xD81CBC, type id 3
+    class CObjAddAttach;     // vftable 0xD81CDC, type id 4
+    class CObjOptimizeCloth; // vftable 0xD81D1C, type id 5
+    class CObjDefalutCloth;  // vftable 0xD81C9C, type id 6 (original spelling)
+    class CObjTime;          // vftable 0xD81CFC, type id 7
+
+    // CharacterVisualChange::CDataManager (derives CDataManagerCore, vftable 0xD81E50). Deferred to
+    // the Condition_* batch (it embeds complete Condition_* members at +0x24..+0xA4). Forward only.
+    class CDataManager;
 };
+
+// 0x4E9E50 (free __cdecl factory): nType 1..7 -> the matching CharacterVisualChange::CObj* subclass
+// (1 Item, 2 Avartar, 3 Skill, 4 AddAttach, 5 OptimizeCloth, 6 DefalutCloth, 7 Time), NULL otherwise.
+// Defined in CreateVisualChangeObject.cpp. CDataManagerCore::LoadData calls it per table row.
+CharacterVisualChange::CObject* CreateVisualChangeObject(int nType);
 
 C_ASSERT(sizeof(CharacterVisualChange::Condition)               == 0x0C);
 C_ASSERT(offsetof(CharacterVisualChange::Condition, m_value)    == 0x04);

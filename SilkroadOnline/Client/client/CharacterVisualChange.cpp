@@ -69,6 +69,16 @@ int CharacterVisualChange::Condition::EvaluateSecondary(int param0)
     return 0;
 }
 
+// ---- CharacterVisualChange::VisualData ----
+
+// 0x4EA1D0: zero the six scalar fields; the two LWString members default-construct empty. The binary
+// then calls LWString::assign(L"", 0) twice, a no-op on an already-empty SSO string. Shared owner for
+// the derived CObj* CreateVisualData factories (each does `new VisualData`).
+CharacterVisualChange::VisualData::VisualData()
+    : byFlag(0), nValue04(0), nValue08(0), nValue0C(0), nValue10(0), nResourceId(0)
+{
+}
+
 // ---- CharacterVisualChange::CObject ----
 
 // 0x4E8440
@@ -87,20 +97,20 @@ CharacterVisualChange::CObject::~CObject()
     ReleaseOwnedData();
 }
 
-// 0x4E87B0 (slot 1): ignores its argument, returns 0.
-int CharacterVisualChange::CObject::RejectRequest(int request)
+// 0x4E87B0 (slot 1): ignores the game-time condition, returns 0.
+int CharacterVisualChange::CObject::RejectRequest(const Condition* pGameTime)
 {
     return 0;
 }
 
-// 0x4E8790 (slot 3): ignores its argument, returns 1.
-int CharacterVisualChange::CObject::AcceptRequest(int request)
+// 0x4E8790 (slot 3): ignores the queried character, returns 1.
+int CharacterVisualChange::CObject::AcceptRequest(const Context* pChar)
 {
     return 1;
 }
 
-// 0x4E87A0 (slot 4): ignores its argument, returns 0.
-int CharacterVisualChange::CObject::RejectSecondaryRequest(int request)
+// 0x4E87A0 (slot 4): ignores the queried character, returns 0.
+int CharacterVisualChange::CObject::RejectSecondaryRequest(const Context* pChar)
 {
     return 0;
 }

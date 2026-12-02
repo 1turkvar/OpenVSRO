@@ -23,10 +23,8 @@ typedef CharacterVisualChange::Condition  Condition;
 extern IFileManager* g_pFileManager;    // 0xEED344
 extern LString       g_strMediaPath;    // 0xEED61C
 
-// 0x4E9E50: the visual-change object factory (__cdecl free function). Switches on nType: 1 CObjItem,
-// 2 CObjAvartar, 3 CObjSkill, 4 CObjAddAttach, 5 CObjOptimizeCloth, 6 CObjDefalutCloth, 7 CObjTime;
-// NULL for any other value. The CObj* subclasses are unported, so this stays an extern.
-extern CObject* CreateVisualChangeObject(int nType);   // 0x4E9E50
+// The visual-change object factory CreateVisualChangeObject (0x4E9E50) is now ported; its declaration
+// lives in CharacterVisualChange.h and its body in CreateVisualChangeObject.cpp.
 
 // --- query-condition stack temporaries used by CheckEquipItemVisualSlot -----------------------------
 // Minimal typed views of two unported condition classes. The full RTTI hierarchy (Condition_Item :
@@ -82,13 +80,13 @@ CharacterVisualChange::CDataManagerCore::~CDataManagerCore()
 }
 
 // 0x4EC1F0 (vftable slot 1)
-int CharacterVisualChange::CDataManagerCore::ApplyVisualChanges(int nParam)
+int CharacterVisualChange::CDataManagerCore::ApplyVisualChanges(const Condition* pGameTime)
 {
     for (ObjectMap::iterator it = m_mapObjects.begin(); it != m_mapObjects.end(); ++it)
     {
         CObject* pObj = it->second;
         if (pObj)
-            pObj->RejectRequest(nParam);   // CObject vftable slot 1; the result is discarded
+            pObj->RejectRequest(pGameTime);   // CObject vftable slot 1; the result is discarded
     }
     return 1;
 }

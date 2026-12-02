@@ -1661,6 +1661,14 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ObjGeneralInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CharacterVisualChange.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDataManagerCore.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CObjItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CObjAvartar.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CObjDefalutCloth.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CObjSkill.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CObjAddAttach.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CObjTime.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CObjOptimizeCloth.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CreateVisualChangeObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\sDataStream.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraWorking.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShader.obj \
