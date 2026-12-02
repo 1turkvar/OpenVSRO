@@ -45,6 +45,17 @@ struct SRefShopGroupView
     LWString strName;         // +08
 };
 
+// Minimal view of the unported CItemData record (RefObjItem row) as returned by GetItemData
+// (0x93F5F0). Only the two fields CharacterVisualChange::CDataManagerCore reads are named: the packed
+// TypeID bitfield at +0x000 and the avatar visual slot at +0x544; the rest is opaque.
+struct SItemDataView
+{
+    WORD  wPackedTypeId;        // +0x000  packed tid1..tid4 bitfield
+    BYTE  _reserved[0x542];     // +0x002 .. +0x543  (unmodelled item fields)
+    DWORD dwAvatarVisualSlot;   // +0x544  avatar visual slot id
+};
+C_ASSERT(FIELD_OFFSET(SItemDataView, dwAvatarVisualSlot) == 0x544);
+
 // --- Foreign owner classes (unported; only the GetData() accessor is modelled) ---
 
 class CRefShopdata            // unported foreign (shopdata record)
@@ -88,6 +99,9 @@ public:
     // (std::map<DWORD, CQuestData*>) and returns the record pointer, or NULL on a miss. Listed as a
     // free function in the index (thiscall on CGlobalDataManager); name kept sub_ (no resolved name).
     CQuestData*          sub_938140(DWORD questId);                          // 0x938140
+    // 0x93F5F0: item-data lookup by item ref-id (asserts at GlobalDataManager.cpp:4935 on a miss).
+    // The record is the unported CItemData; modelled through SItemDataView.
+    SItemDataView*       GetItemData(DWORD dwRefItemId);                     // 0x93F5F0
 };
 
 extern CGlobalDataManager g_GlobalDataManager;   // 0xEEDF08

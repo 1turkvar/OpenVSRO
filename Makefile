@@ -1660,6 +1660,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CLinkedScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ObjGeneralInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CharacterVisualChange.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CDataManagerCore.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\sDataStream.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraWorking.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShader.obj \

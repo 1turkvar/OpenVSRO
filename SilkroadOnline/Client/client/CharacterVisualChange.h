@@ -142,6 +142,12 @@ struct CharacterVisualChange
         Condition*  m_pCondition;   // +0x08  owned polymorphic condition
         VisualData* m_pVisualData;  // +0x0C  owned visual record
     };
+
+    // CharacterVisualChange::CDataManagerCore — the visual-object table (RTTI
+    // .?AVCDataManagerCore@CharacterVisualChange@@, vftable 0x00D81E44, 2 slots). Nested forward
+    // declaration only; the full definition and the method bodies live in CDataManagerCore.h /
+    // CDataManagerCore.cpp (one class per file).
+    class CDataManagerCore;
 };
 
 C_ASSERT(sizeof(CharacterVisualChange::Condition)               == 0x0C);

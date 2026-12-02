@@ -20508,3 +20508,13 @@ sro_client	0x8b8d80	sub_8B8D80	SQuestInfo::GetOrCreateContents
 sro_client	0x8b71d0	sub_8B71D0	__SQuestContents::Assign
 sro_client	0x8b5db0	sub_8B5DB0	SQuest::ResolveQuestData
 sro_client	0x8ba1b0	sub_8BA1B0	SQuest::DeletingDestructor
+sro_client	0x4edb00	Constructor	CharacterVisualChange::CDataManagerCore::CDataManagerCore
+sro_client	0x4ed9d0	Destructor	CharacterVisualChange::CDataManagerCore::~CDataManagerCore
+sro_client	0x4edb70	DeletingDestructor	CharacterVisualChange::CDataManagerCore::scalar deleting destructor (vslot 0)
+sro_client	0x4ec120	ClearVisualObjects	CharacterVisualChange::CDataManagerCore::ClearVisualObjects
+sro_client	0x4ec170	FindMatchingVisual	CharacterVisualChange::CDataManagerCore::FindMatchingVisual
+sro_client	0x4ec1f0	ApplyVisualChanges	CharacterVisualChange::CDataManagerCore::ApplyVisualChanges (vslot 1)
+sro_client	0x4ec9d0	CheckEquipItemVisualSlot	CharacterVisualChange::CDataManagerCore::CheckEquipItemVisualSlot
+sro_client	0x4ecc50	AddValidObjectId	CharacterVisualChange::CDataManagerCore::AddValidObjectId
+sro_client	0x4ecc70	CollectMatchingObjectIds	CharacterVisualChange::CDataManagerCore::CollectMatchingObjectIds
+sro_client	0x4ed530	LoadData	CharacterVisualChange::CDataManagerCore::LoadData
