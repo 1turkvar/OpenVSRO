@@ -1,29 +1,30 @@
 #include "CCompoundObj.h"
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the transform-matrix pool (0x1112F10)
 #include "EngineCommon/MemPool.h"     // CMemPool<tag,T,count,flag>: geometry/skeleton/driver/palette pools
+#include "GFXFileManager/FileManager.h" // IFileManager (archive seek slot 38) for Load/SaveCompoundArchive
+#include "GFXFileManager/JArchiveFm.h"  // CJArchiveFm: the ported buffered file reader/writer
 #include <new>                        // placement new over a pooled block (inlined by CMemPool::New)
 #include <string.h>                   // memset / memcpy / _stricmp (CRT, re-inlined)
 #include <stdlib.h>                   // free (CRT) for the raw-allocated trail blocks
 #include <math.h>                     // cos / sin for SetYaw
+#include <mbstring.h>                 // _mbstrlen: the archive writers' character count
 
 // ==================================================================================================
 // CCompoundObj: the base compound-object. Ported from the G920 seed bodies. The owned STL containers
 // are the real pooled types, so their inlined construct/insert/find/erase/destroy machinery is
 // re-inlined by the compiler. Pooled game objects go through the typed pools / wrappers below.
 //
-// WAVE SCOPE: this file ports the lifecycle (ctor/dtor/Clear), every leaf accessor/setter, the
-// resource/geometry/attachment/callback/palette/command/rotation/movement core, Update and the flag
-// helpers. A documented minority of heavy methods (the afterimage spline subsystem, the archive
-// readers/writers, and a few resource-rebuild/animation-create helpers) are DECLARED in the header but
-// left undefined here on purpose - their bodies land in a follow-up wave. They stay unresolved externs
-// in the FAST client_lib (a .lib, no exe link), exactly like the earlier wave's deferred slots. The
-// deferred addresses are listed at the end of this comment block:
+// WAVE SCOPE: this file ports the whole base compound object. The earlier base-port wave left the
+// 17 heavy methods below declared-only; they are now written (afterimage spline subsystem, archive
+// readers/writers, resource-rebuild/animation-create helpers):
 //   RefreshGeometryAndAnimation 0xC306C0, RemoveResource 0xC307F0, RebuildResourceBuffers 0xC2B0C0,
 //   CreateResourceBuffer 0xC2B050, ApplyGeneralInfo 0xC2F460, FindOrCreateAnimation 0xC2BBB0,
 //   SetGeometryAnimation 0xC2BC30, ConfigurePaletteModifier 0xC30C20, UpdateNodeRotations 0xC2F850,
 //   BindAfterimageEndpoints 0xC2F4C0, StartAfterimage 0xC2FCF0, StartFirstAfterimage 0xC30CF0,
 //   StartSecondAfterimage 0xC30D20, UpdateAfterimageChannel 0xC328A0, UpdateAfterimages 0xC331F0,
 //   LoadCompoundArchive 0xC2FA70, SaveCompoundArchive 0xC2CBB0.
+// Their foreign callees (resource-manager cache loader, animation mixer, spline helpers, general-info
+// writer) stay typed __thiscall externs, unresolved in the FAST client_lib until their owners land.
 // ==================================================================================================
 
 // --------------------------------------------------------------------------------------------------
@@ -102,6 +103,20 @@ C_ASSERT(offsetof(SCompoundMixerView, callback) == 0x14);
 struct SCompoundOperationEntryView { DWORD field00, field04, field08; int operationIndex; };
 C_ASSERT(offsetof(SCompoundOperationEntryView, operationIndex) == 0x0C);
 
+// The 40-byte compound-file header (magic "JMXVCPD 0101", then the two section offsets patched by
+// SaveCompoundArchive and consumed by LoadCompoundArchive). ReadAndValidateCompoundHeader (0xC27FD0,
+// a loader-local free function, not a member) checks the magic.
+struct SCompoundFileHeader
+{
+    char  magic[12];      // +0x00  "JMXVCPD 0101"
+    DWORD nameOffset;     // +0x0C  file position of the object-name section
+    DWORD resourceOffset; // +0x10  file position of the resource section
+    DWORD field14[5];     // +0x14  reserved, zeroed
+};
+C_ASSERT(sizeof(SCompoundFileHeader) == 0x28);
+C_ASSERT(offsetof(SCompoundFileHeader, nameOffset) == 0x0C);
+C_ASSERT(offsetof(SCompoundFileHeader, resourceOffset) == 0x10);
+
 // --------------------------------------------------------------------------------------------------
 // Foreign virtual-call interfaces (reinterpret_cast the borrowed pointer to call through its vtable;
 // never instantiated, so no vtable is emitted for these).
@@ -135,7 +150,7 @@ struct IMixerCallback
 struct IModPalette
 {
     virtual void Vf00() = 0;
-    virtual void Vf04() = 0;
+    virtual void Initialize(int reserved, CCompoundObj* owner, DWORD key, int arg3, int arg4) = 0; // +0x04
     virtual void Update(int dt) = 0;                  // +0x08
     virtual void Reset() = 0;                         // +0x0C
     virtual void Vf10() = 0; virtual void Vf14() = 0; virtual void Vf18() = 0;
@@ -163,7 +178,7 @@ extern void       (__thiscall* PoolFreeAniMixer)(void* pool, CAniMixer* mix);  /
 // reached by their address). The FAST client_lib leaves them unresolved; they resolve when the owners
 // land. Exact calling conventions are a runtime concern, not a build one.
 // --------------------------------------------------------------------------------------------------
-extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszExpr);  // 0x49E490
+extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszFmt, ...);  // 0x49E490 (printf-style)
 
 extern char g_resourceManagerRoot;   // 0x1112FB0
 extern void* (__thiscall* ResManager_GetMember28)(void* root);                     // 0xBC1020
@@ -205,6 +220,56 @@ extern void (__thiscall* Cmd_ApplyType7)(CCompoundObj* self, DWORD resource, CRT
 extern void (__thiscall* Mixer_ApplyType2)(CAniMixer* mixer, CRTGeometry* geom, DWORD param); // 0xC529D0
 extern void (__thiscall* Mixer_ApplyType5)(CAniMixer* mixer, CRTGeometry* geom, DWORD param); // 0xC53BF0
 extern void (__thiscall* Mixer_ApplyType3)(CAniMixer* mixer, int stopFilter, DWORD resourceFilter); // 0xC53C90
+
+// --------------------------------------------------------------------------------------------------
+// Additional foreign bindings used by the 17 heavy methods below.
+// --------------------------------------------------------------------------------------------------
+
+// Skeleton branch lookups (receiver m_pSkeleton). FindBranch/GetPrimaryBranch are not on CRTSkeleton's
+// ported surface yet, so they are typed __thiscall externs; InvalidateSocketChain/RefreshBranchRoots/
+// CreateBranch are real CRTSkeleton members (called directly).
+extern CRTBranch* (__thiscall* Skeleton_FindBranch)(CRTSkeleton* skeleton, DWORD branchId);        // 0xBF0580
+extern CRTBranch* (__thiscall* Skeleton_GetPrimaryBranch)(CRTSkeleton* skeleton);                  // 0xC4C2E0
+extern void*      (__thiscall* Branch_FindSocket)(CRTBranch* branch, const LString& name);         // 0xC2C820
+extern void       (__thiscall* Skeleton_RemoveBranch)(CRTSkeleton* skeleton, DWORD branchId);      // 0xC4FE80
+
+// Resource rebuild / render helpers (receiver the resource descriptor).
+extern int  (__thiscall* Resource_RebuildRenderData)(CResObject* res, CRTBranch* branch, int force); // 0xBE7640
+
+// Animation mixer creation / binding (receiver m_pMixer).
+extern void* (__thiscall* Mixer_CreateAnimationByName)(CAniMixer* mixer, DWORD key, const LString& name, int arg4, CRTSkeleton* skeleton); // 0xC551A0
+extern void* (__thiscall* Mixer_CreateAnimationFromPrimitive)(CAniMixer* mixer, DWORD key, void* primitive, CRTSkeleton* skeleton);      // 0xC550D0
+extern void  (__thiscall* Mixer_BindAnimationSockets)(CAniMixer* mixer, CRTSkeleton* skeleton);    // 0xC53A90
+extern void  (__thiscall* Mixer_RemoveAnimation)(CAniMixer* mixer, DWORD key, void* animation);    // 0xC53AE0
+
+// FX manager (receiver &m_fxManager).
+extern BOOL (__thiscall* FxMgr_InitializeFxModManager)(CFxModManager* mgr, CCompoundObj* owner);   // 0xC80050
+extern int  (__thiscall* FxMgr_RemoveFxResource)(CFxModManager* mgr, DWORD id);                    // 0xC7DA80
+
+// Pooled mod palette (CRTModParticle::CreateParticleRuntimeEffect; receiver the found/created palette).
+extern int  (__thiscall* ModParticle_CreateRuntimeEffect)(CRTModPalette* palette, DWORD key, DWORD arg3, DWORD arg4, DWORD arg5, DWORD arg6, float arg7, DWORD arg8); // 0xC77CA0
+
+// Afterimage trail construction + spline helpers (receiver the raw trail block / the spline sub-object).
+extern SCCompoundObjAfterimageElem* (__thiscall* ConstructAfterimageState)(void* block);                       // 0xC2C970
+extern SCCompoundObjTrailPointElem* (__thiscall* SplinePointAt)(SCCompoundObjSplineElem* spline, int index);   // 0xA586D0
+extern unsigned int (__thiscall* SplinePushPoint)(SCCompoundObjSplineElem* spline, const SCompoundVec3* position, DWORD lifetime); // 0xA587D0
+extern SCCompoundObjTrailPointElem* (__thiscall* SplineEvaluate)(SCCompoundObjSplineElem* spline, float t, int index); // 0xA58890
+extern void (__thiscall* EraseSplinePoint)(SCCompoundObjSplineElem* spline, int index);                        // 0xC2AB60
+
+// Node-rotation math (free math helpers) and the toward-target integrator.
+extern int  AdvanceFloatTowardTarget(float* value, float target, float step);                      // 0xC25510
+extern void QuaternionFromEuler(float* out, float x, float y, float z);                            // 0xAA5553
+extern void QuaternionMultiply(float* out, const float* a, const float* b);                        // 0xAA563F
+
+// Resource-manager cache loader (LoadCompoundArchive). The manager member comes from ResManager_GetMember28
+// above; these three are methods on a one-pointer handle that holds it (receiver = &handle).
+extern void* (__thiscall* ResCache_Find)(void** handle, int lod, const LString* name);             // 0xBEACC0
+extern void* (__thiscall* ResCache_Load)(void** handle, int lod, const LString* name, void** aux); // 0xBED8D0
+extern void  (__thiscall* ResCache_Prepare)(void** handle, void* resource);                        // 0xBE7C50
+
+// Archive string reader (receiver the archive) and the raw header writer.
+extern void (__thiscall* ReadArchiveString)(CJArchiveFm* archive, LString* out);                   // 0xA09210
+extern void WriteCompoundFileHeader(CJArchiveFm* archive, const SCompoundFileHeader* header);      // 0xC28930
 
 // The global registry of live compound objects (LSet<DWORD> of `this` values, 20-byte nodes @0x111414C).
 extern LSet<CCompoundObj*>::Type g_liveCompounds;   // 0x111414C
@@ -1555,4 +1620,751 @@ double CCompoundObj::Update(int dt, int active, float emissionScale)
         ModDriver_UpdateInactive(m_pModDriver, leftover);
     DrainAttachedCallbacks();
     return accumulated;
+}
+
+// ==================================================================================================
+// Resource buffers / rebuild
+// ==================================================================================================
+
+// 0xC2B050 (nonvirtual). Choose the requested skeleton branch (else the primary branch), rebuild the
+// resource's render data for it, and assert on failure.
+int CCompoundObj::CreateResourceBuffer(DWORD key, CResObject* resource, int force)
+{
+    CRTBranch* branch = NULL;
+    if (m_pSkeleton)
+    {
+        branch = Skeleton_FindBranch(m_pSkeleton, key);
+        if (!branch)
+            branch = Skeleton_GetPrimaryBranch(m_pSkeleton);
+    }
+    int ok = Resource_RebuildRenderData(resource, branch, force);
+    if (!ok)
+    {
+        // The resource's inline name string lives at resource+0x14 (SSO data +0x18, capacity +0x2C).
+        const LString& name = *reinterpret_cast<const LString*>(reinterpret_cast<char*>(resource) + 0x14);
+        if (!BSAssertDialog(392, s_szCompoundFile, "[%s] Buffer Create Error.", name.c_str()))
+            __debugbreak();
+    }
+    return ok;
+}
+
+// slot 44 (0xC2B0C0). Force-rebuild every resource buffer; then reset the primary geometry alone, or
+// rebuild its material coverage when more than one geometry exists. The two incoming words are vtable
+// slot arguments that the coverage rebuild does not consume.
+void CCompoundObj::RebuildResourceBuffers(DWORD arg1, DWORD arg2)
+{
+    (void)arg1;
+    (void)arg2;
+    for (LMap<DWORD, CResObject*>::Type::iterator it = m_resources.begin(); it != m_resources.end(); ++it)
+        CreateResourceBuffer(it->first, it->second, 1);
+
+    CRTGeometry* primary = FindRuntimeGeometry(1);
+    if (primary)
+    {
+        if (m_geometry.size() == 1)
+            Geometry_ResetBuffers(primary);
+        else if (m_geometry.size() > 1)
+            primary->BuildMaterialCoverage();
+    }
+}
+
+// slot 27 (0xC306C0). Rebuild each geometry's data streams; reset the primary geometry alone or rebuild
+// its coverage; restore the saved LOD; rebind the mixer animation sockets and the afterimage endpoints;
+// re-activate the driver's modifier sets.
+void CCompoundObj::RefreshGeometryAndAnimation()
+{
+    for (LMap<DWORD, CRTGeometry*>::Type::iterator it = m_geometry.begin(); it != m_geometry.end(); ++it)
+        it->second->RebuildGeometryDataStreams();
+
+    CRTGeometry* primary = FindRuntimeGeometry(1);
+    if (primary)
+    {
+        if (m_geometry.size() == 1)
+            Geometry_ResetBuffers(primary);
+        else if (m_geometry.size() > 1)
+            primary->BuildMaterialCoverage();
+    }
+
+    SetNormalizedLod(m_savedLod, 1);
+
+    if (m_pSkeleton && m_pMixer)
+        Mixer_BindAnimationSockets(m_pMixer, m_pSkeleton);
+
+    BindAfterimageEndpoints();
+
+    if (m_pModDriver)
+        m_pModDriver->ReactivateAllModSets();
+}
+
+// 0xC307F0 (nonvirtual; ECX=this, two stack keys). Remove the geometry/branch/animation links keyed by
+// the geometry key, release the mapped resource, recompute the remaining bounds and remove the palette
+// and FX entry keyed by the resource key. The initial lookup and palette/FX removal use the resource
+// key; the geometry/branch/command/resource-map removals use the geometry key (kept distinct).
+int CCompoundObj::RemoveResource(DWORD resourceKey, DWORD geometryKey)
+{
+    CResObject* resource = FindResourceByKey(resourceKey);
+    if (!resource)
+        return 0;
+
+    // Save and force the LOD. (The original passes the resolved resource pointer as the forced flag;
+    // it is always nonzero here. BUG(CL-remove-lod-forced).)
+    m_savedLod = m_lodNormalized;
+    SetNormalizedLod(0.0f, 1);
+
+    // Remove the runtime geometry registered under the geometry key.
+    {
+        LMap<DWORD, CRTGeometry*>::Type::iterator it = m_geometry.find(geometryKey);
+        if (it != m_geometry.end())
+        {
+            g_geometryPool.Delete(it->second);
+            m_geometry.erase(it);
+        }
+    }
+
+    // Remove the skeleton branch for the geometry key.
+    if (m_pSkeleton)
+        Skeleton_RemoveBranch(m_pSkeleton, geometryKey);
+
+    // Drop queued commands and mixer animations for every animation this resource drives.
+    if (m_pMixer)
+    {
+        SCompoundResourceView* res = reinterpret_cast<SCompoundResourceView*>(resource);
+        for (void** p = reinterpret_cast<void**>(res->aniBegin); p != reinterpret_cast<void**>(res->aniEnd); ++p)
+        {
+            void* animation = *p;
+            if (*(reinterpret_cast<BYTE*>(animation) + 0xA0))
+            {
+                RemoveQueuedCommandsForResource(geometryKey, animation);
+                Mixer_RemoveAnimation(m_pMixer, geometryKey, animation);
+            }
+        }
+    }
+
+    // Release the resource reference mapped under the geometry key and erase it from the resource map.
+    {
+        LMap<DWORD, CResObject*>::Type::iterator it = m_resources.find(geometryKey);
+        if (it != m_resources.end())
+        {
+            void* manager = ResManager_GetMember28(&g_resourceManagerRoot);
+            ResManager_ReleaseResourceRef(manager, it->second);
+            m_resources.erase(it);
+        }
+    }
+
+    ReleaseEmptyAnimationControllers();
+
+    // Recompute the AABB over the remaining resources. The original's early-exit flag is nonzero on both
+    // paths, so only the first (primary) resource contributes. BUG(CL-remove-bounds-primary-only).
+    CResObject* primary = FindResourceByKey(1);
+    bool primaryBoundsOnly = true;
+    if (primary)
+    {
+        void* info = reinterpret_cast<IResourceObject*>(primary)->GetInfo();
+        if (reinterpret_cast<SResourceInfoView*>(info)->type == 0)
+            primaryBoundsOnly = true;
+    }
+    m_bounds.min.x = m_bounds.min.y = m_bounds.min.z = 9.9999997e37f;
+    m_bounds.max.x = m_bounds.max.y = m_bounds.max.z = -9.9999997e37f;
+    for (LMap<DWORD, CResObject*>::Type::iterator it = m_resources.begin(); it != m_resources.end(); ++it)
+    {
+        MergeBounds_C26A40(&m_bounds,
+            reinterpret_cast<SCompoundBounds*>(reinterpret_cast<char*>(it->second) + 0x284));
+        if (primaryBoundsOnly)
+            break;
+    }
+
+    RemovePaletteModifier(resourceKey);
+    return FxMgr_RemoveFxResource(&m_fxManager, resourceKey);
+}
+
+// ==================================================================================================
+// Animation create / general info
+// ==================================================================================================
+
+// slot 42 (0xC2BBB0). Require a mixer and the keyed geometry; return the geometry's cached named
+// animation, else create one through the mixer and cache it on the geometry.
+void* CCompoundObj::FindOrCreateAnimation(DWORD key, const LString& name, int arg4)
+{
+    if (!m_pMixer)
+        return NULL;
+    CRTGeometry* geom = FindRuntimeGeometry(key);
+    if (!geom)
+        return NULL;
+
+    DWORD animation = geom->FindNamedGeometryValueA(name, (DWORD)arg4);
+    if (!animation)
+    {
+        animation = reinterpret_cast<DWORD>(Mixer_CreateAnimationByName(m_pMixer, key, name, arg4, m_pSkeleton));
+        if (animation)
+            geom->SetNamedGeometryCacheValueA(name, (DWORD)arg4, animation);
+    }
+    return reinterpret_cast<void*>(animation);
+}
+
+// slot 43 (0xC2BC30). Require a mixer, a primitive and the keyed geometry; create an animation from the
+// primitive through the mixer and skeleton.
+void* CCompoundObj::SetGeometryAnimation(DWORD key, void* primitive)
+{
+    if (!m_pMixer || !primitive)
+        return NULL;
+    CRTGeometry* geom = FindRuntimeGeometry(key);
+    if (!geom)
+        return NULL;
+    return Mixer_CreateAnimationFromPrimitive(m_pMixer, key, primitive, m_pSkeleton);
+}
+
+// slot 41 (0xC2F460). Clear, copy the general-info fields (flags, name, two ints), then initialize the
+// embedded FX manager; return whether initialization succeeded.
+int CCompoundObj::ApplyGeneralInfo(const void* info)
+{
+    const SCompoundGeneralInfo* src = reinterpret_cast<const SCompoundGeneralInfo*>(info);
+    Clear();
+    m_generalInfo.flags = src->flags;
+    m_generalInfo.name.assign(src->name, 0, (size_t)-1);
+    m_generalInfo.field24 = src->field24;
+    m_generalInfo.field28 = src->field28;
+    return FxMgr_InitializeFxModManager(&m_fxManager, this) != 0;
+}
+
+// slot 51 (0xC30C20). Find or pool-create the palette for the resource id (initializing a new one),
+// then create/configure its particle runtime effect.
+int CCompoundObj::ConfigurePaletteModifier(int arg2, int arg3, int arg4, int arg5, int arg6, float arg7, int arg8)
+{
+    CRTModPalette* palette;
+    LMap<DWORD, CRTModPalette*>::Type::iterator it = m_paletteModifiers.find((DWORD)arg2);
+    if (it == m_paletteModifiers.end())
+    {
+        palette = g_modPalettePool.New();
+        m_paletteModifiers[(DWORD)arg2] = palette;
+        reinterpret_cast<IModPalette*>(palette)->Initialize(0, this, (DWORD)arg2, 0, 0);
+    }
+    else
+    {
+        palette = it->second;
+    }
+    return ModParticle_CreateRuntimeEffect(palette, (DWORD)arg2, (DWORD)arg3, (DWORD)arg4, (DWORD)arg5, (DWORD)arg6, arg7, (DWORD)arg8);
+}
+
+// ==================================================================================================
+// Node rotations
+// ==================================================================================================
+
+// 0xC2F850 (nonvirtual). Integrate each node rotation toward its target, build a quaternion from the
+// current angles and post-multiply it onto the socket's two rotation quaternions; initialize the socket
+// pose from its descriptor when first driven; erase a stopped entry once all three axes have arrived.
+void CCompoundObj::UpdateNodeRotations(int dt)
+{
+    if (!m_pSkeleton || !Skeleton_GetPrimaryBranch(m_pSkeleton) || m_rotations.empty())
+        return;
+
+    for (LMap<DWORD, SCCompoundObjRotationElem>::Type::iterator it = m_rotations.begin(); it != m_rotations.end(); )
+    {
+        SCompoundSocketView* socket = reinterpret_cast<SCompoundSocketView*>(it->first);
+        SCCompoundObjRotationElem& rot = it->second;
+
+        float step = rot.speed * (float)dt * 0.001000000047497451f;
+        int doneX = AdvanceFloatTowardTarget(&rot.current.x, rot.target.x, step);
+        int doneY = AdvanceFloatTowardTarget(&rot.current.y, rot.target.y, step);
+        int doneZ = AdvanceFloatTowardTarget(&rot.current.z, rot.target.z, step);
+
+        float quat[4];
+        QuaternionFromEuler(quat, rot.current.x, rot.current.y, rot.current.z);
+
+        if (socket->mode == 1 && socket->weight2 == 0.0f)
+        {
+            socket->weight = 1.0f;
+            socket->weight2 = 1.0f;
+            socket->rotation.w = 1.0f;
+            socket->rotation.z = 0.0f;
+            socket->rotation.y = 0.0f;
+            socket->rotation.x = 0.0f;
+            const SCompoundMatrix* bind =
+                *reinterpret_cast<SCompoundMatrix**>(reinterpret_cast<char*>(socket->descriptor) + 0x20);
+            socket->position.x = bind->m[12];
+            socket->position.y = bind->m[13];
+            socket->position.z = bind->m[14];
+        }
+
+        QuaternionMultiply(&socket->rotation.x, &socket->rotation.x, quat);
+        QuaternionMultiply(&socket->rotation2.x, &socket->rotation2.x, quat);
+
+        if (rot.stopWhenReached && doneX && doneY && doneZ)
+        {
+            LMap<DWORD, SCCompoundObjRotationElem>::Type::iterator dead = it++;
+            m_rotations.erase(dead);
+        }
+        else
+        {
+            ++it;
+        }
+    }
+}
+
+// ==================================================================================================
+// Afterimage spline subsystem
+// ==================================================================================================
+
+// 0xC2F4C0 (nonvirtual). Refresh the skeleton roots, then invalidate the "ai_end" socket chain: for a
+// single resource, on branch 1; otherwise on the right-hand ("Bip01 R HandMid") and left-hand
+// ("Bip01 L HandMid2") branches identified by the category class of their resource (7 = right, 6 = left).
+void CCompoundObj::BindAfterimageEndpoints()
+{
+    if (!m_pSkeleton)
+        return;
+    m_pSkeleton->RefreshBranchRoots();
+
+    LString aiEnd;
+    aiEnd.assign("ai_end", 6);
+
+    if (m_resources.size() == 1)
+    {
+        CRTBranch* branch = Skeleton_FindBranch(m_pSkeleton, 1);
+        if (branch && Branch_FindSocket(branch, aiEnd))
+            m_pSkeleton->InvalidateSocketChain(aiEnd, 1);
+        return;
+    }
+
+    DWORD rightHandKey = 0;   // category class 7
+    DWORD leftHandKey = 0;    // category class 6
+    bool anyFound = false;
+    for (LMap<DWORD, CResObject*>::Type::iterator it = m_resources.begin(); it != m_resources.end(); ++it)
+    {
+        DWORD key = it->first;
+        if (key == 1)
+            continue;
+        void* category = reinterpret_cast<IResourceObject*>(it->second)->GetCategory();
+        if (!category)
+            continue;
+        DWORD classId = reinterpret_cast<SResourceCategoryView*>(category)->classId;
+        if (classId == 6)
+        {
+            CRTBranch* branch = Skeleton_FindBranch(m_pSkeleton, key);
+            if (branch && Branch_FindSocket(branch, aiEnd))
+            {
+                leftHandKey = key;
+                anyFound = true;
+            }
+        }
+        else if (classId == 7)
+        {
+            CRTBranch* branch = Skeleton_FindBranch(m_pSkeleton, key);
+            if (branch && Branch_FindSocket(branch, aiEnd))
+            {
+                rightHandKey = key;
+                anyFound = true;
+            }
+        }
+        if (leftHandKey && rightHandKey)
+            break;
+    }
+
+    if (!anyFound)
+        return;
+
+    DWORD keys[2] = { rightHandKey, leftHandKey };
+    for (int j = 0; j < 2; ++j)
+    {
+        if (!keys[j])
+            continue;
+        LString handName;
+        if (j == 0)
+            handName.assign("Bip01 R HandMid", 0xF);
+        else
+            handName.assign("Bip01 L HandMid2", 0x10);
+        m_pSkeleton->InvalidateSocketChain(handName, 1);
+        m_pSkeleton->InvalidateSocketChain(aiEnd, (int)keys[j]);
+    }
+}
+
+// 0xC2FCF0 (nonvirtual). Validate the channel/resource branch and its "ai_start"/"ai_end" sockets, lazily
+// allocate the 0xB8 trail, reset both splines, (re)allocate the vertex buffer for the selected format and
+// seed its v-texcoords, and enable sampling. Returns FALSE when the branch or either socket is absent.
+BOOL CCompoundObj::StartAfterimage(unsigned channel, DWORD resourceKey, DWORD lifetime,
+                                   DWORD arg5, DWORD arg6, DWORD arg7, int colored)
+{
+    if (channel >= 2 && !BSAssertDialog(2740, s_szCompoundFile,
+                                        "( nPos >= 0 ) && ( nPos < AFTERIMAGE_POS_NUM)"))
+        __debugbreak();
+
+    m_trailEnabled[channel] = 0;
+    m_trailPositionActive[channel] = 0;
+
+    LString aiStart; aiStart.assign("ai_start", 8);
+    LString aiEnd;   aiEnd.assign("ai_end", 6);
+
+    CRTBranch* branch = Skeleton_FindBranch(m_pSkeleton, resourceKey);
+    if (!branch)
+        return FALSE;
+    void* startSocket = Branch_FindSocket(branch, aiStart);
+    void* endSocket = Branch_FindSocket(branch, aiEnd);
+    if (!startSocket || !endSocket)
+        return FALSE;
+
+    SCCompoundObjAfterimageElem* trail = m_pTrails[channel];
+    if (!trail)
+    {
+        trail = ConstructAfterimageState(::operator new(0xB8));
+        m_pTrails[channel] = trail;
+        trail->vertexCapacity = 0;
+        trail->vertices = NULL;
+        trail->startSocket = NULL;
+        trail->endSocket = NULL;
+    }
+
+    trail->fieldB4 = 0;
+    trail->startSpline.points.clear();
+    trail->startSpline.cachedIndex = -1;   // invalidate the cached iterator
+    trail->startSpline.pointCount = 0;
+    trail->endSpline.points.clear();
+    trail->endSpline.cachedIndex = -1;
+    trail->endSpline.pointCount = 0;
+
+    trail->fieldA4 = arg6;
+    trail->fieldA8 = arg7;
+    trail->field10 = arg5;
+    trail->pointLifetimeMs = lifetime;
+    trail->startSocket = reinterpret_cast<SCompoundSocketView*>(startSocket);
+    trail->primitiveCount = 0;
+    trail->endSocket = reinterpret_cast<SCompoundSocketView*>(endSocket);
+
+    m_trailEnabled[channel] = 1;
+    m_trailPositionActive[channel] = 1;
+
+    trail->subdivisions = (m_flags & 0x1) ? 6 : 4;
+
+    int stride;
+    if (colored)
+    {
+        trail->fieldA8 = 6;
+        m_flags |= 0x10u;
+        if (trail->vertices && (trail->flags & 1) == 0)
+        {
+            free(trail->vertices);
+            trail->vertices = NULL;
+        }
+        trail->flags = 1;
+        stride = 28;
+    }
+    else
+    {
+        if (trail->vertices && (trail->flags & 1) != 0)
+        {
+            free(trail->vertices);
+            trail->vertices = NULL;
+        }
+        trail->flags = 0;
+        stride = 20;
+    }
+
+    if (!trail->vertices)
+    {
+        trail->vertexCapacity = 38 * (DWORD)trail->subdivisions + 40;
+        trail->vertices = ::operator new(trail->vertexCapacity * (DWORD)stride);
+    }
+
+    // Seed the v-texcoord (+0x10) of every vertex, alternating 1 / 0 (u is rewritten each rebuild).
+    if (trail->vertexCapacity)
+    {
+        BYTE* vb = reinterpret_cast<BYTE*>(trail->vertices);
+        for (DWORD k = 0; k < trail->vertexCapacity; ++k)
+            *reinterpret_cast<float*>(vb + k * stride + 0x10) = (k & 1) ? 0.0f : 1.0f;
+    }
+    return TRUE;
+}
+
+// slot 33 (0xC30CF0). StartAfterimage on channel 0.
+int CCompoundObj::StartFirstAfterimage(DWORD key, DWORD lifetime, DWORD arg4, DWORD arg5, DWORD arg6, int colored)
+{
+    return StartAfterimage(0, key, lifetime, arg4, arg5, arg6, colored);
+}
+// slot 34 (0xC30D20). StartAfterimage on channel 1.
+int CCompoundObj::StartSecondAfterimage(DWORD key, DWORD lifetime, DWORD arg4, DWORD arg5, DWORD arg6, int colored)
+{
+    return StartAfterimage(1, key, lifetime, arg4, arg5, arg6, colored);
+}
+
+// Emit one start/end vertex pair of the afterimage triangle strip: evaluate each spline, write the two
+// positions and the shared u-texcoord (v was seeded in StartAfterimage). Both vertex formats keep the
+// position at +0x00 and u at +0x0C, so one body serves the 20- and 28-byte strides.
+static void EmitTrailVertexPair(BYTE* vertexBuffer, int stride, int pairIndex,
+                                SCCompoundObjSplineElem* startSpline, float startT, int startIndex,
+                                SCCompoundObjSplineElem* endSpline, float endT, int endIndex, float u)
+{
+    BYTE* startVertex = vertexBuffer + stride * (2 * pairIndex);
+    BYTE* endVertex = vertexBuffer + stride * (2 * pairIndex + 1);
+
+    const SCCompoundObjTrailPointElem* a = SplineEvaluate(startSpline, startT, startIndex);
+    *reinterpret_cast<float*>(startVertex + 0x0) = a->position.x;
+    *reinterpret_cast<float*>(startVertex + 0x4) = a->position.y;
+    *reinterpret_cast<float*>(startVertex + 0x8) = a->position.z;
+
+    const SCCompoundObjTrailPointElem* b = SplineEvaluate(endSpline, endT, endIndex);
+    *reinterpret_cast<float*>(endVertex + 0x0) = b->position.x;
+    *reinterpret_cast<float*>(endVertex + 0x4) = b->position.y;
+    *reinterpret_cast<float*>(endVertex + 0x8) = b->position.z;
+
+    *reinterpret_cast<float*>(startVertex + 0xC) = u;
+    *reinterpret_cast<float*>(endVertex + 0xC) = u;
+}
+
+// 0xC328A0 (nonvirtual). Age the channel's paired spline points, discard expired leading pairs, sample
+// the endpoint sockets while active, disable a drained inactive channel, then rebuild at most 20 history
+// points into the triangle-strip vertex buffer.
+unsigned int CCompoundObj::UpdateAfterimageChannel(unsigned int channel, unsigned int dt)
+{
+    unsigned int result = channel;
+    if (!m_trailEnabled[channel])
+        return result;
+
+    SCCompoundObjAfterimageElem* trail = m_pTrails[channel];
+
+    // Age every point by dt (saturating at zero); the end-spline point mirrors the start-spline point.
+    for (int i = 0; i < (int)trail->startSpline.pointCount; ++i)
+    {
+        DWORD* startMs = &SplinePointAt(&trail->startSpline, i)->remainingMs;
+        DWORD* endMs = (i < (int)trail->endSpline.pointCount)
+                       ? &SplinePointAt(&trail->endSpline, i)->remainingMs : NULL;
+        if (*startMs > dt)
+        {
+            DWORD left = *startMs - dt;
+            *startMs = left;
+            if (endMs)
+                *endMs = left;
+        }
+        else
+        {
+            if (endMs)
+                *endMs = 0;
+            *startMs = 0;
+        }
+    }
+
+    // Discard expired leading pairs.
+    while (trail->startSpline.pointCount > 0)
+    {
+        SCCompoundObjTrailPointElem* head = SplinePointAt(&trail->startSpline, 0);
+        if (!head || head->remainingMs != 0)
+            break;
+        EraseSplinePoint(&trail->startSpline, 0);
+        EraseSplinePoint(&trail->endSpline, 0);
+    }
+
+    result = channel;
+    if (m_trailPositionActive[channel])
+    {
+        // Each socket's world matrix is the matrix after its transform (transform + 1).
+        const SCompoundMatrix& startWorld = trail->startSocket->transform[1];
+        SCompoundVec3 startPos;
+        startPos.x = startWorld.m[12];
+        startPos.y = startWorld.m[13];
+        startPos.z = startWorld.m[14];
+        SplinePushPoint(&trail->startSpline, &startPos, trail->pointLifetimeMs);
+
+        const SCompoundMatrix& endWorld = trail->endSocket->transform[1];
+        SCompoundVec3 endPos;
+        endPos.x = endWorld.m[12];
+        endPos.y = endWorld.m[13];
+        endPos.z = endWorld.m[14];
+        result = SplinePushPoint(&trail->endSpline, &endPos, trail->pointLifetimeMs);
+    }
+    else if (trail->startSpline.pointCount == 0)
+    {
+        m_trailEnabled[channel] = 0;
+        return RefreshAfterimageFlag();
+    }
+
+    int count = (int)trail->startSpline.pointCount;
+    int used = count;
+    if (count > 20)
+    {
+        used = 20;
+    }
+    else if (count <= 1)
+    {
+        trail->primitiveCount = 0;
+        return result;
+    }
+
+    BYTE* vb = reinterpret_cast<BYTE*>(trail->vertices);
+    int stride = (trail->flags & 1) ? 28 : 20;
+    int subdivPlus1 = trail->subdivisions + 1;
+    int segments = used - 1;
+    int segVerts = subdivPlus1 * segments;
+    float denom = (float)(segVerts + 1);
+    trail->primitiveCount = 2 * (segVerts + 1) - 2;
+
+    if (segments > 0)
+    {
+        int pair = 0;
+        int outerIndex = count - 1;
+        for (int seg = 0; seg < segments; ++seg)
+        {
+            EmitTrailVertexPair(vb, stride, pair,
+                                &trail->startSpline, 0.0f, outerIndex,
+                                &trail->endSpline, 0.0f, outerIndex,
+                                (float)pair / denom);
+            for (int j = 0; j < trail->subdivisions; ++j)
+            {
+                float t = 1.0f - ((float)j + 1.0f) / (float)subdivPlus1;
+                int innerPair = pair + 1 + j;
+                EmitTrailVertexPair(vb, stride, innerPair,
+                                    &trail->startSpline, t, outerIndex - 1,
+                                    &trail->endSpline, t, outerIndex - 1,
+                                    (float)innerPair / denom);
+            }
+            pair += subdivPlus1;
+            --outerIndex;
+        }
+    }
+
+    // Final endpoint pair (u = 1).
+    int finalIndex = count - used;
+    BYTE* finalStart = vb + stride * (2 * segVerts);
+    BYTE* finalEnd = vb + stride * (2 * segVerts + 1);
+    const SCCompoundObjTrailPointElem* fa = SplineEvaluate(&trail->startSpline, 0.0f, finalIndex);
+    *reinterpret_cast<float*>(finalStart + 0x0) = fa->position.x;
+    *reinterpret_cast<float*>(finalStart + 0x4) = fa->position.y;
+    *reinterpret_cast<float*>(finalStart + 0x8) = fa->position.z;
+    const SCCompoundObjTrailPointElem* fb = SplineEvaluate(&trail->endSpline, 0.0f, finalIndex);
+    *reinterpret_cast<float*>(finalEnd + 0x0) = fb->position.x;
+    *reinterpret_cast<float*>(finalEnd + 0x4) = fb->position.y;
+    *reinterpret_cast<float*>(finalEnd + 0x8) = fb->position.z;
+    result = *reinterpret_cast<const unsigned int*>(&fb->position.z);
+    *reinterpret_cast<float*>(finalStart + 0xC) = 1.0f;
+    *reinterpret_cast<float*>(finalEnd + 0xC) = 1.0f;
+    return result;
+}
+
+// 0xC331F0 (nonvirtual). Update both enabled trail channels.
+unsigned int CCompoundObj::UpdateAfterimages(unsigned int dt)
+{
+    unsigned int result = 0;   // undefined in the original when neither channel is enabled
+    for (int channel = 0; channel < 2; ++channel)
+    {
+        if (m_trailEnabled[channel])
+            result = UpdateAfterimageChannel((unsigned int)channel, dt);
+    }
+    return result;
+}
+
+// ==================================================================================================
+// Archive (uses the real CJArchiveFm / IFileManager; buffer machinery collapses into its operations)
+// ==================================================================================================
+
+// slot 76 (0xC2FA70). Seek to the name and resource sections, read the object name, then read, resolve
+// (cache or load) and AddResource each resource path; refresh on success, Clear on any failure.
+int CCompoundObj::LoadCompoundArchive(void* archivePtr, int lod, const void* headerPtr)
+{
+    CJArchiveFm* archive = reinterpret_cast<CJArchiveFm*>(archivePtr);
+    const SCompoundFileHeader* header = reinterpret_cast<const SCompoundFileHeader*>(headerPtr);
+
+    int success = 1;
+
+    // Object-name section.
+    archive->Flush();
+    archive->m_pFileManager->Seek(archive->m_hFile, (LONG)header->nameOffset, FILE_BEGIN);
+    ReadArchiveString(archive, &m_name);
+
+    // Resource section: count, then each path.
+    archive->Flush();
+    archive->m_pFileManager->Seek(archive->m_hFile, (LONG)header->resourceOffset, FILE_BEGIN);
+    DWORD resourceCount;
+    archive->ReadValue(resourceCount);
+
+    if ((int)resourceCount <= 0)
+    {
+        RefreshGeometryAndAnimation();
+        return success;
+    }
+
+    for (DWORD loaded = 0; ; )
+    {
+        LString name;
+        void* cacheAux = NULL;
+        ReadArchiveString(archive, &name);
+
+        void* cacheHandle = ResManager_GetMember28(&g_resourceManagerRoot);
+        CResObject* resource = reinterpret_cast<CResObject*>(ResCache_Find(&cacheHandle, -1, &name));
+        if (!resource)
+        {
+            resource = reinterpret_cast<CResObject*>(ResCache_Load(&cacheHandle, -1, &name, &cacheAux));
+            if (!resource)
+            {
+                if (!BSAssertDialog(125,
+                        "d:\\project\\silkroadonline\\tools & plugins\\simpleviewer\\objengine\\ResourceMgr.h",
+                        "%s Loading Failed.", name.c_str()))
+                    __debugbreak();
+                Clear();
+                return 0;
+            }
+        }
+        ResCache_Prepare(&cacheHandle, resource);
+        if (AddResource(resource, lod, 0) < 0)
+        {
+            success = 0;
+            Clear();
+            return 0;
+        }
+        if (++loaded >= resourceCount)
+        {
+            RefreshGeometryAndAnimation();
+            return success;
+        }
+    }
+}
+
+// slot 77 (0xC2CBB0). Reserve the 40-byte header, write the general info, object name, resource count
+// and each resource archive path, then patch the header at the start and restore the end position.
+int CCompoundObj::SaveCompoundArchive(void* archivePtr)
+{
+    CJArchiveFm* archive = reinterpret_cast<CJArchiveFm*>(archivePtr);
+
+    SCompoundFileHeader header;
+    memcpy(header.magic, "JMXVCPD 0101", 12);
+    memset(&header.field14, 0, 20);   // the two section offsets are patched below
+
+    // Reserve the 40-byte header.
+    archive->Flush();
+    archive->m_pFileManager->Seek(archive->m_hFile, 40, FILE_BEGIN);
+
+    // General-info section (the embedded ObjGeneralInfo's virtual writer, vtable slot 0).
+    typedef void (__thiscall* PFN_GeneralInfoWrite)(SCompoundGeneralInfo*, CJArchiveFm*);
+    (*reinterpret_cast<PFN_GeneralInfoWrite*>(m_generalInfo.vptr))(&m_generalInfo, archive);
+
+    // Object-name section.
+    archive->Flush();
+    header.nameOffset = archive->m_pFileManager->Seek(archive->m_hFile, 0, FILE_CURRENT);
+    {
+        const char* name = m_name.c_str();
+        DWORD nameLen = (DWORD)_mbstrlen(name);
+        archive->Write(reinterpret_cast<const char*>(&nameLen), 4);
+        archive->Write(name, nameLen);
+    }
+
+    // Resource section: count, then each resource's archive path (at resource+0x258).
+    archive->Flush();
+    header.resourceOffset = archive->m_pFileManager->Seek(archive->m_hFile, 0, FILE_CURRENT);
+    DWORD resourceCount = (DWORD)m_resources.size();
+    archive->WriteValue(resourceCount);
+
+    for (LMap<DWORD, CResObject*>::Type::iterator it = m_resources.begin(); it != m_resources.end(); ++it)
+    {
+        LString path;
+        path.assign(*reinterpret_cast<const LString*>(reinterpret_cast<char*>(it->second) + 0x258), 0, (size_t)-1);
+        const char* p = path.c_str();
+        // BUG(CL-save-mbstrlen): writes _mbstrlen (character) count but that many BYTES.
+        DWORD pathLen = (DWORD)_mbstrlen(p);
+        archive->Write(reinterpret_cast<const char*>(&pathLen), 4);
+        archive->Write(p, pathLen);
+    }
+
+    // Flush the buffer, capture the end, patch the header at the start, restore the end.
+    archive->Flush();
+    DWORD endPos = archive->m_pFileManager->Seek(archive->m_hFile, 0, FILE_CURRENT);
+    archive->Flush();
+    archive->m_pFileManager->Seek(archive->m_hFile, 0, FILE_BEGIN);
+    WriteCompoundFileHeader(archive, &header);
+    archive->Flush();
+    archive->m_pFileManager->Seek(archive->m_hFile, (LONG)endPos, FILE_BEGIN);
+    return 1;
 }
