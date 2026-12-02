@@ -36,5 +36,6 @@ Look every CALL target up in `C:\Users\<user>\Documents\VSRO_Analysis\coverage\s
 ## Mechanics
 - One class per file. Data-table readers live in `SilkroadOnline/Client/client/Data/`; record structs are folded into the reader header (no separate `*Record.h`).
 - `docs/address-map.tsv`: APPEND-only, REAL TABS (`sro_client<TAB>0x<addr><TAB><idaname><TAB>Class::Method`), never rewrite the whole file. Verify `grep -cF '\t'`==0 and `grep -cP '^sro_client\t'` grew.
+- **Pre-commit gate (mechanical, replaces per-class rules):** run `python -I tools/check_reinvention.py <each file you touched>` and make it print `check_reinvention: clean` before you commit. It computes the repo's own ported-class set + the engine real-type set and flags any file that shadows or re-externs a ported/library type (CJArchiveFm, LString, CMemPool, …), hand-rolls an SSO string, keeps a raw `g_dword_`, or leaves `vN/aN` temporaries. The rule is general — if the check flags something, wire to the real type; we do NOT add classes to a rulebook one by one.
 - Build clean, then commit title-only (no body, no Co-Authored-By): `git -c user.name=ScaryDeveloper -c user.email=4everscream@gmail.com commit -aq -m "[client] …"`.
 - One fork at a time (shared Makefile/address-map). Do NOT touch VSRO_Client / VSRO_TestIn / .NET exes / IDA master DBs.
