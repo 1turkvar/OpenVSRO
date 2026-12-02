@@ -23,23 +23,10 @@
 class CRTModSet;       // value type of every container here (ported; CRTModSet.h), used only as a pointer
 class CCompoundObj;    // the owning compound object (opaque here; reached by typed extern in the .cpp)
 
-// CModDataSet (0xC0ACE0 ctor, 0xC0A0A0 dtor, 0x3C bytes). Only m_flags/m_dwKey/m_name are read by the
-// palette; the modifier map is iterated by CRTModSet::InitializeRuntimeModSet, not here.
-struct CModDataSet
-{
-    void*                    vptr;        // +0x00
-    LMap<DWORD, void*>::Type m_mods;      // +0x04  descriptor id -> modifier data (node 0x18, key@+0xC, value@+0x10)
-    DWORD                    field10;     // +0x10  unresolved
-    DWORD                    field14;     // +0x14  unresolved
-    DWORD                    m_flags;     // +0x18  ==2 selects the program set; bit1 (&2) is the context flag
-    DWORD                    m_dwKey;     // +0x1C  geometry-cache key (ctor default -1)
-    LString                  m_name;      // +0x20  set name (pooled narrow string)
-};
-C_ASSERT(sizeof(CModDataSet) == 0x3C);
-C_ASSERT(offsetof(CModDataSet, m_mods) == 0x04);
-C_ASSERT(offsetof(CModDataSet, m_flags) == 0x18);
-C_ASSERT(offsetof(CModDataSet, m_dwKey) == 0x1C);
-C_ASSERT(offsetof(CModDataSet, m_name) == 0x20);
+// CModDataSet (0xC0ACE0 ctor, 0xC0A0A0 dtor, 0x3C bytes) — the per-set descriptor, now a full class in
+// its own file. The palette reads only m_flags/m_dwKey/m_name; its modifier map is iterated by
+// CRTModSet::InitializeRuntimeModSet, not here.
+#include "CModDataSet.h"
 
 // SModPaletteDesc (reached as *(CResObject+0x1AC)). Only the two descriptor collections are read.
 struct SModPaletteDesc

@@ -20399,3 +20399,9 @@ sro_client	0xc595e0	CShaderBlockManager__ctor	CShaderBlockManager::CShaderBlockM
 sro_client	0xc594c0	CShaderBlockManager__dtor	CShaderBlockManager::~CShaderBlockManager
 sro_client	0xc59630	CShaderBlockManager__ScalarDeletingDestructor	CShaderBlockManager::~CShaderBlockManager
 sro_client	0xc57aa0	CShaderBlockManager__Clear	CShaderBlockManager::Clear
+sro_client	0xc0ace0	CModDataSet__ctor	CModDataSet::CModDataSet
+sro_client	0xc0a0a0	CModDataSet__dtor	CModDataSet::~CModDataSet
+sro_client	0xc0ad30	CModDataSet__ScalarDeletingDestructor	CModDataSet::~CModDataSet
+sro_client	0xc060c0	CModDataSet__WriteToArchive	CModDataSet::WriteToArchive
+sro_client	0xc06980	CModDataSet__FindModifier	CModDataSet::FindModifier
+sro_client	0xc0a200	CModDataSet__AddModifier	CModDataSet::AddModifier
