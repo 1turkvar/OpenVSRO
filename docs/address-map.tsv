@@ -20338,3 +20338,8 @@ sro_client	0xc328a0	sub_C328A0	CCompoundObj::UpdateAfterimageChannel
 sro_client	0xc331f0	sub_C331F0	CCompoundObj::UpdateAfterimages
 sro_client	0xc2fa70	sub_C2FA70	CCompoundObj::LoadCompoundArchive
 sro_client	0xc2cbb0	sub_C2CBB0	CCompoundObj::SaveCompoundArchive
+sro_client	0xc80590	sub_C80590	CRTMeshDynamic::CRTMeshDynamic
+sro_client	0xc804f0	sub_C804F0	CRTMeshDynamic::~CRTMeshDynamic
+sro_client	0xc80570	sub_C80570	CRTMeshDynamic::~CRTMeshDynamic
+sro_client	0xc80690	sub_C80690	CRTMeshDynamic::Initialize
+sro_client	0xc805f0	sub_C805F0	CRTMeshDynamic::RefreshDynamicVertices

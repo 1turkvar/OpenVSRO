@@ -7,12 +7,16 @@
 // 0x20. It borrows a primitive resource and owns two raw buffers sized from that primitive's vertex
 // count (there is no embedded STL container or pool in CRTMesh itself). CRTMeshDynamic derives from it.
 //
-// Wave status: the lifecycle (constructor 0xC336F0, destructor 0xC33720, Initialize slot 1 0xC34DA0) is
-// ported here. The slot-0 virtual (0xC34D80) and the four geometry/skinning members
-// (TransformVerticesIntoBounds 0xC362C0, MapSkinnedTrianglePoint 0xC3AFA0, SkinNavigationVertices
-// 0xC3B320, FindSkinnedNavigationTriangle 0xC3B630) are DEFERRED: their bodies iterate the borrowed
-// primitive's vertex/triangle records whose element layout is a foreign unported type; they are left
-// for the wave that ports that primitive class. The dead body 0xC36D40 is not ported.
+// Wave status: the lifecycle (constructor 0xC336F0, virtual destructor 0xC33720, Initialize slot 1
+// 0xC34DA0) is ported here. Slot 0 of the two-slot vftable is the VIRTUAL DESTRUCTOR: the entry points at
+// CRTMesh's compiler-generated scalar-deleting thunk (0xC34D80), which runs the destructor body 0xC33720
+// and optionally frees the object. Modelling it as a virtual dtor (rather than a bogus non-destructor
+// "VFunc0") lets derived scalar-deleting-dtor overrides such as CRTMeshDynamic bind at slot 0.
+// The four geometry/skinning members (TransformVerticesIntoBounds 0xC362C0, MapSkinnedTrianglePoint
+// 0xC3AFA0, SkinNavigationVertices 0xC3B320, FindSkinnedNavigationTriangle 0xC3B630) are DEFERRED: their
+// bodies iterate the borrowed primitive's vertex/triangle records whose element layout is a foreign
+// unported type; they are left for the wave that ports that primitive class. The dead body 0xC36D40 is
+// not ported.
 
 // Minimal typed view of the primitive's vertex vector at primitive+0x254 (a checked-vector control
 // whose begin/end bound 12-byte vertex records). Only the accessed fields are modelled.
@@ -34,9 +38,8 @@ class CRTMesh
 {
 public:
     CRTMesh();                                   // 0x0C336F0
-    virtual int VFunc0();                        // vftable slot 0 (0x0C34D80) - DEFERRED (geometry adapter)
+    virtual ~CRTMesh();                          // vftable slot 0 (dtor body 0x0C33720; scalar-deleting thunk 0x0C34D80)
     virtual int Initialize(SMeshPrimitive* primitive);  // vftable slot 1 (0x0C34DA0)
-    ~CRTMesh();                                  // 0x0C33720 - NON-virtual
 
     // Deferred geometry/skinning members (non-virtual; bodies left for the primitive-layout wave):
     void TransformVerticesIntoBounds();          // 0x0C362C0
