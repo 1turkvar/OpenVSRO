@@ -20188,3 +20188,10 @@ sro_client	0xc3f880	sub_C3F880	CRTGeometry::SetMaterialPairOverride
 sro_client	0xc350a0	sub_C350A0	CRTGeometry::ConfigureGeometryEffectData
 sro_client	0xc3acf0	sub_C3ACF0	CRTGeometry::ClearRuntimeMeshes
 sro_client	0xc405c0	sub_C405C0	CRTGeometry::ClearMaterialCoverage
+sro_client	0xc513c0	sub_C513C0	CRTBranch::CRTBranch
+sro_client	0xc514a0	sub_C514A0	CRTBranch::~CRTBranch
+sro_client	0xc51c10	sub_C51C10	CRTBranch::~CRTBranch (scalar-deleting)
+sro_client	0xc50aa0	sub_C50AA0	CRTBranch::ReleaseSocketState
+sro_client	0xc4c1e0	sub_C4C1E0	CRTBranch::ResetResolvedAttachment
+sro_client	0xc4fc70	sub_C4FC70	CRTBranch::ResolveAttachment
+sro_client	0xc51ef0	sub_C51EF0	CRTBranch::CreateSockets
