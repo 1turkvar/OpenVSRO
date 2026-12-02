@@ -20421,3 +20421,6 @@ sro_client	0x813f90	BuildEligibleEntries	CMessageTipManager::BuildEligibleEntrie
 sro_client	0x95eaf0	sub_95EAF0	CShopData::CShopData
 sro_client	0x95e950	sub_95E950	CShopData::~CShopData
 sro_client	0x95ec20	sub_95EC20	CShopData::ScalarDeletingDestructor
+sro_client	0x97e350	sub_97E350	CPartyRegData::CPartyRegData
+sro_client	0x97e210	sub_97E210	CPartyRegData::~CPartyRegData
+sro_client	0x97e390	sub_97E390	CPartyRegData::ScalarDeletingDestructor
