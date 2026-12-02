@@ -20195,3 +20195,13 @@ sro_client	0xc50aa0	sub_C50AA0	CRTBranch::ReleaseSocketState
 sro_client	0xc4c1e0	sub_C4C1E0	CRTBranch::ResetResolvedAttachment
 sro_client	0xc4fc70	sub_C4FC70	CRTBranch::ResolveAttachment
 sro_client	0xc51ef0	sub_C51EF0	CRTBranch::CreateSockets
+sro_client	0xc50710	sub_C50710	CRTSkeleton::CRTSkeleton
+sro_client	0xc50420	sub_C50420	CRTSkeleton::~CRTSkeleton
+sro_client	0xc507a0	sub_C507A0	CRTSkeleton::ScalarDeletingDestructor
+sro_client	0xc2c890	sub_C2C890	CRTSkeleton::FindBranchContainingSocket
+sro_client	0xc47ac0	sub_C47AC0	CRTSkeleton::SetOwner
+sro_client	0xc4c240	sub_C4C240	CRTSkeleton::RefreshBranchRoots
+sro_client	0xc4c920	sub_C4C920	CRTSkeleton::DestroyBranches
+sro_client	0xc4d1a0	sub_C4D1A0	CRTSkeleton::InvalidateSocketChain
+sro_client	0xc4fd70	sub_C4FD70	CRTSkeleton::RebuildBranchHierarchy
+sro_client	0xc52080	sub_C52080	CRTSkeleton::CreateBranch
