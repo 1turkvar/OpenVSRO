@@ -73,6 +73,11 @@ def check(path, ported):
         # 5) decompiler temporaries: v<n> locals or a<n> params or bare sub_ in code
         if re.search(r'\bv\d+\s*=', s) or re.search(r'\b(int|DWORD|void\s*\*|char|float|BYTE|WORD)\s+a\d+\b', s):
             findings.append((i, 'TEMP-NAME', 'decompiler temporary (vN / aN) -> give it a semantic name'))
+        # 6) re-externed CRT/compiler jump thunk (j_j__free, j_j__malloc, j___free, j_memcpy, ...): the
+        #    decompiler's name for a plain CRT function reached through an import thunk. Do NOT extern the
+        #    thunk -- include the header and call the real free/malloc/memcpy/etc.
+        if re.search(r'\bj_j?_{0,2}[A-Za-z_]\w*\b', s):
+            findings.append((i, 'CRT-THUNK', 'j_ CRT/compiler thunk -> include the header and call the real function (free/malloc/memcpy/...)'))
     return findings
 
 def main():
