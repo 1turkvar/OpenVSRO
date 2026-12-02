@@ -20205,3 +20205,11 @@ sro_client	0xc4c920	sub_C4C920	CRTSkeleton::DestroyBranches
 sro_client	0xc4d1a0	sub_C4D1A0	CRTSkeleton::InvalidateSocketChain
 sro_client	0xc4fd70	sub_C4FD70	CRTSkeleton::RebuildBranchHierarchy
 sro_client	0xc52080	sub_C52080	CRTSkeleton::CreateBranch
+sro_client	0xc75bc0	sub_C75BC0	CRTAnimation::CRTAnimation
+sro_client	0xc75ac0	sub_C75AC0	CRTAnimation::~CRTAnimation
+sro_client	0xc75bb0	sub_C75BB0	CRTAnimation::GetStatus
+sro_client	0xc72fe0	sub_C72FE0	CRTAnimation::InitializeUnbound
+sro_client	0xc74f10	sub_C74F10	CRTAnimation::InitializeBound
+sro_client	0xc74170	sub_C74170	CRTAnimation::Reset
+sro_client	0xc741f0	sub_C741F0	CRTAnimation::BindTargets
+sro_client	0xc743c0	sub_C743C0	CRTAnimation::ResetRegisteredTargets
