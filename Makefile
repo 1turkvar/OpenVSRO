@@ -1655,6 +1655,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShopData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWorldMapGuideDataManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CQuestData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CSubPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DNameNode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IResObject.obj \

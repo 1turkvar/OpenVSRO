@@ -20427,3 +20427,6 @@ sro_client	0x97e390	sub_97E390	CPartyRegData::ScalarDeletingDestructor
 sro_client	0x96fbb0	sub_96FBB0	CWorldMapGuideDataManager::CWorldMapGuideDataManager
 sro_client	0x96fb10	sub_96FB10	CWorldMapGuideDataManager::~CWorldMapGuideDataManager
 sro_client	0x96fbd0	sub_96FBD0	CWorldMapGuideDataManager::ScalarDeletingDestructor
+sro_client	0x97e870	CQuestData::CQuestData	CQuestData::CQuestData
+sro_client	0x97e780	CQuestData::~CQuestData	CQuestData::~CQuestData
+sro_client	0x97e790	CQuestData::ScalarDeletingDestructor	CQuestData::ScalarDeletingDestructor
