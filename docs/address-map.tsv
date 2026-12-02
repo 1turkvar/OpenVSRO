@@ -19891,3 +19891,7 @@ sro_client	0xbc68e0	sub_BC68E0	CPrim::InitElementVector
 sro_client	0xbc68f0	sub_BC68F0	CPrim::InsertOne
 sro_client	0xbc6980	sub_BC6980	CPrim::InitElementVectorDup
 sro_client	0xbc6a00	sub_BC6A00	CPrim::CPrim
+sro_client	0x11138f0	dword_11138F0	g_compoundPoolChar
+sro_client	0x1113948	dword_1113948	g_compoundPoolBuilding
+sro_client	0x11139a0	dword_11139A0	g_compoundPoolSimple
+sro_client	0x1112fb0	unk_1112FB0	g_globalObjRoot

@@ -1,5 +1,4 @@
 #include "ObjGeneralInfo.h"
-#include "BSLib/PoolAlloc.h"   // CPoolAlloc<false>::Deallocate (the unlocked pool, 0x402AE0, sized free)
 
 // Archive helpers (CJArchiveMem-family, ECX = archive; the coverage index lists them as free, their
 // owning archive class is a later batch). VC8 forbids __thiscall on a free function, so each is kept as
@@ -7,7 +6,7 @@
 typedef void        (__thiscall* FnArEnsureWriteSpace)(SMemArchive* archive);                        // 0x40EEC0
 typedef void        (__thiscall* FnArWriteBytes)(SMemArchive* archive, const void* src, unsigned len);// 0x40EE60
 typedef void        (__thiscall* FnArCheckReadSpace)(SMemArchive* archive, int shortfall);           // 0x40EBA0
-typedef SMemArchive*(__thiscall* FnArReadStringInto)(SMemArchive* archive, SObjNameString* dest);    // 0xA09210
+typedef SMemArchive*(__thiscall* FnArReadStringInto)(SMemArchive* archive, LString* dest);           // 0xA09210
 extern FnArEnsureWriteSpace g_pfnArchive_EnsureWriteSpace;
 extern FnArWriteBytes       g_pfnArchive_WriteBytes;
 extern FnArCheckReadSpace   g_pfnArchive_CheckReadSpace;
@@ -15,31 +14,25 @@ extern FnArReadStringInto   g_pfnArchive_ReadStringInto;
 
 extern "C" size_t __cdecl _mbstrlen(const char* s);          // CRT multibyte string length
 
-// 0xBD47C0
+// 0xBD47C0: the name member default-constructs empty (the inlined empty-string init the original showed);
+// the body sets only the scalar fields.
 ObjGeneralInfo::ObjGeneralInfo()
 {
-    name.size        = 0;        // this+0x1C
-    name.capacity    = 15;       // this+0x20
-    name.inlineBuf[0] = 0;       // this+0x0C
-    packedType       = 0x0002FFFF;  // this+0x04
-    fieldA           = -1;       // this+0x24
-    fieldB           = -1;       // this+0x28
+    packedType = 0x0002FFFF;  // this+0x04
+    fieldA     = -1;          // this+0x24
+    fieldB     = -1;          // this+0x28
 }
 
-// 0xBD48E0
+// 0xBD48E0: non-virtual destructor; the name member's destructor frees its heap buffer implicitly (the
+// original's explicit sized free was that inlined string destructor).
 ObjGeneralInfo::~ObjGeneralInfo()
 {
-    if ( name.capacity >= 0x10 )
-        CPoolAlloc<false>::Deallocate(name.heapPtr, name.capacity + 1);
-    name.capacity    = 15;
-    name.size        = 0;
-    name.inlineBuf[0] = 0;
 }
 
 // 0xBD47F0 (vftable slot 0)
 int ObjGeneralInfo::Write(SMemArchive* archive)
 {
-    const char* nameChars = ( name.capacity < 0x10 ) ? name.inlineBuf : name.heapPtr;
+    const char* nameChars = name.c_str();
 
     // packedType
     if ( archive->cursor + 4 > archive->end )
@@ -47,7 +40,7 @@ int ObjGeneralInfo::Write(SMemArchive* archive)
     *(unsigned*)archive->cursor = packedType;
     archive->cursor += 4;
 
-    // the name: a 4-byte length prefix followed by the characters
+    // the name: a 4-byte length prefix (multibyte character count) followed by the characters
     unsigned nameLen = _mbstrlen(nameChars);
     g_pfnArchive_WriteBytes(archive, &nameLen, 4);
     g_pfnArchive_WriteBytes(archive, nameChars, nameLen);

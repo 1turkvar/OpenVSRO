@@ -65,9 +65,9 @@ extern void  (__thiscall* FreeDungeonObj)(CDungeonObjPool* pPool, CDungeonObj* p
 // ECX receiver).
 // ---------------------------------------------------------------------------------------------------------
 extern "C" {
-// mapped (docs/address-map.tsv): CPoolAlloc::Deallocate, BSAssertDialog, and the narrow-string assign.
-int  __cdecl    sub_402AE0(void* pBlock, unsigned nCapacityPlusOne);                 // 0x402AE0 CPoolAlloc::Deallocate
-int  __cdecl    sub_49E490(int nLine, const char* pszFile, const char* pszFormat, ...); // 0x49E490 BSAssertDialog
+// mapped (docs/address-map.tsv): BSAssertDialog. (The sized pool free and the narrow-string assign the
+// prior pass externed are gone: the ObjGeneralInfo name is now a real LString that frees/assigns itself.)
+int  __cdecl    BSAssertDialog(int nLine, const char* pszFile, const char* pszFormat, ...); // 0x49E490
 
 // resource release dispatchers (free; take the mapped resource / primitive pointer).
 int  __cdecl    DestroyResourceByType(int pMapped);         // 0xBEA480 primitive-cache release dispatcher
@@ -99,8 +99,9 @@ extern int   (__thiscall* CIBDynamicW_InitializeBuffer)(void* pWrapper, int nCou
 extern int   (__thiscall* CIBStaticW_InitializeBuffer)(void* pWrapper, int nCountOption, int pDevice);   // 0xC1C420
 extern void  (__thiscall* CIBDynamicW_dtor)(void* pWrapper);  // 0xC1C8C0 CIBDynamicW::~CIBDynamicW
 extern void  (__thiscall* CIBStaticW_dtor)(void* pWrapper);   // 0xC1C550 CIBStaticW::~CIBStaticW
-// 0xBD48E0 ObjGeneralInfo::~ObjGeneralInfo is a ported class: called directly via its real symbol below
-// (see ObjGeneralInfo.h), so no deferred thunk is declared for it.
+// ObjGeneralInfo is a ported class (ObjGeneralInfo.h): CreateCompoundFromResource constructs a real one
+// on the stack, so its ctor/dtor/name-assign come from its own object - no deferred thunk or vftable
+// boundary global is declared for it here.
 
 // CGlobalObj accessors (device / file manager root) and animation helpers (coverage owner '?').
 extern int   (__thiscall* GetMemberAtOffset488)(void* pRoot);  // 0xBC0FB0 device getter
@@ -109,14 +110,12 @@ extern void  (__thiscall* ReturnThis)(void* pLocalContext);    // 0xBC49B0 lib:c
 extern int   (__thiscall* LoadResourceAcquireA)(void* pManager, int nKind, int nKey, void* pLocalContext, void* ppOut);  // 0xBCF590
 extern void  (__thiscall* IsResourceReady)(void* pAnimation);  // 0xC02050 initialise the animation (owner '?')
 
-// narrow-string assign used to copy an ObjGeneralInfo name (library).
-extern void  (__thiscall* StringAssignSubstring)(void* pDest, void* pSrc, int a2, int a3);  // 0x425BF0 lib:stl
-
-// compound pool receivers (char / building / simple) and the CGlobalObj root (data boundaries). The
+// Compound pool receivers (char / building / simple) and the CGlobalObj root (data boundaries). The
 // compound factories above are not plain New()s, so their pools stay opaque receiver globals here.
-int dword_11138F0, dword_1113948, dword_11139A0;    // compound pools (char / building / simple)
-unsigned char unk_1112FB0;                          // CGlobalObj root (device / file manager)
-void* g_pObjGeneralInfoVftable;                     // ObjGeneralInfo vftable boundary (0xE0B430)
+int g_compoundPoolChar;         // 0x11138F0 compound pool (character)
+int g_compoundPoolBuilding;     // 0x1113948 compound pool (building)
+int g_compoundPoolSimple;       // 0x11139A0 compound pool (simple)
+unsigned char g_globalObjRoot;  // 0x1112FB0 CGlobalObj root object (device / file manager); its address is the receiver
 }
 
 // Call the N-th (byte-offset) virtual of a raw object: slot at *(*(void**)p + off).
@@ -204,9 +203,9 @@ int __cdecl CreateCompoundByPackedType(int nPackedType, int nSpurious)
             return 0;
         switch ( wLow )
         {
-            case 0:  result = CreateResourceObjectA(&dword_11138F0, nPackedType, nSpurious); break;
-            case 2:  result = CreateResourceObjectB(&dword_1113948, nPackedType, nSpurious); break;
-            default: result = CreateResourceObjectC(&dword_11139A0, nPackedType, nSpurious); break;  // 1, 3, 4, 5, 6
+            case 0:  result = CreateResourceObjectA(&g_compoundPoolChar,     nPackedType, nSpurious); break;
+            case 2:  result = CreateResourceObjectB(&g_compoundPoolBuilding, nPackedType, nSpurious); break;
+            default: result = CreateResourceObjectC(&g_compoundPoolSimple,   nPackedType, nSpurious); break;  // 1, 3, 4, 5, 6
         }
     }
     else if ( wHigh == 3 )
@@ -215,9 +214,9 @@ int __cdecl CreateCompoundByPackedType(int nPackedType, int nSpurious)
             return wLow;
         switch ( wLow )
         {
-            case 0:  result = CreateResourceObjectA(&dword_11138F0, nPackedType, nSpurious); break;
-            case 2:  result = CreateResourceObjectB(&dword_1113948, nPackedType, nSpurious); break;
-            default: result = CreateResourceObjectC(&dword_11139A0, nPackedType, nSpurious); break;  // 1, 3
+            case 0:  result = CreateResourceObjectA(&g_compoundPoolChar,     nPackedType, nSpurious); break;
+            case 2:  result = CreateResourceObjectB(&g_compoundPoolBuilding, nPackedType, nSpurious); break;
+            default: result = CreateResourceObjectC(&g_compoundPoolSimple,   nPackedType, nSpurious); break;  // 1, 3
         }
     }
     return result;
@@ -243,7 +242,7 @@ int __stdcall AcquireDungeonByType(int nPackedType, int nKey, int nContext, void
         pszName = reinterpret_cast<const char*>(nKey + 4);
     else
         pszName = *reinterpret_cast<const char**>(nKey + 4);
-    if ( !static_cast<unsigned char>(sub_49E490(
+    if ( !static_cast<unsigned char>(BSAssertDialog(
              125,
              "d:\\project\\silkroadonline\\tools & plugins\\simpleviewer\\objengine\\ResourceMgr.h",
              "%s Loading Failed.",
@@ -259,62 +258,49 @@ int __stdcall AcquireDungeonByType(int nPackedType, int nKey, int nContext, void
 
 // 0xBEC340: build an ObjGeneralInfo on the stack (from the resource's +8 virtual when a resource is given,
 // else a default type 0x30003), allocate the compound through the factory, initialise it (+0xA4), and for a
-// resource attach it (+0x10C) / update (+0x6C). The ObjGeneralInfo temp is foreign (its real type is ported
-// with its owner); only the stack layout is reproduced here.
+// resource attach it (+0x10C) / update (+0x6C). The resource's +8 virtual returns its own ObjGeneralInfo
+// (packedType, name, and the two trailing dwords, same layout), so the fields copy across directly and the
+// name copies through the real string assignment. The local's destructor frees the name on every path.
 // BUG(CL-0969): on the +0xA4 initialisation failure the created compound leaks - only the temporary string
 // is freed and 0 is returned (00BEC416..00BEC436). The later +0x10C failure releases correctly.
 void* CResourceMgr::CreateCompoundFromResource(void* pResource, int nOption)
 {
-    // The stack temporary is an ObjGeneralInfo. The original inlines its constructor (no call to the real
-    // ctor at 0xBD47C0), so the raw storage is kept and aliased through a typed pointer: the field stores
-    // below are the inlined ctor, in the original's store order. g_pObjGeneralInfoVftable is the vftable
-    // boundary global the original stores verbatim (the ObjGeneralInfo vftable at 0xE0B430).
-    unsigned char ogStorage[sizeof(ObjGeneralInfo)];
-    ObjGeneralInfo* og = reinterpret_cast<ObjGeneralInfo*>(ogStorage);
-    *reinterpret_cast<void**>(og) = &g_pObjGeneralInfoVftable;
-    og->name.capacity    = 15;      // empty small-string: capacity 15
-    og->name.size        = 0;       // size 0
-    og->name.inlineBuf[0] = 0;      // inline string first byte
-    og->packedType       = 0x2FFFF; // 196607 (overwritten below)
-    og->fieldA           = -1;
-    og->fieldB           = -1;
+    // The original inlines the ObjGeneralInfo constructor (vptr, empty name, packedType 0x2FFFF, both
+    // trailing dwords -1); a real local reproduces it exactly and destroys the name at scope exit.
+    ObjGeneralInfo og;
 
     int nType;
     if ( pResource )
     {
-        int* pInfo = reinterpret_cast<int*>(VSlot<void* (__thiscall*)(void*)>(pResource, 8)(pResource));
-        og->packedType = pInfo[1];
-        StringAssignSubstring(&og->name, pInfo + 2, 0, -1);
-        og->fieldA = pInfo[9];
-        og->fieldB = pInfo[10];
+        ObjGeneralInfo* pInfo = reinterpret_cast<ObjGeneralInfo*>(
+            VSlot<void* (__thiscall*)(void*)>(pResource, 8)(pResource));
+        og.packedType = pInfo->packedType;
+        og.name       = pInfo->name;            // full-copy assignment (was StringAssignSubstring(.,.,0,-1))
+        og.fieldA     = pInfo->fieldA;
+        og.fieldB     = pInfo->fieldB;
         nType = *reinterpret_cast<unsigned short*>(reinterpret_cast<char*>(pResource) + 0x10) | 0x30000;
     }
     else
     {
         nType = 196611;     // 0x30003
     }
-    og->packedType = nType;
+    og.packedType = nType;
 
     void* pCompound = reinterpret_cast<void*>(CreateCompoundByPackedType(nType, 0));
-    if ( VSlot<int (__thiscall*)(void*, void*)>(pCompound, 0xA4)(pCompound, og) )
+    if ( VSlot<int (__thiscall*)(void*, void*)>(pCompound, 0xA4)(pCompound, &og) )
     {
         if ( pResource )
         {
             if ( !VSlot<int (__thiscall*)(void*, void*, int, int)>(pCompound, 0x10C)(pCompound, pResource, nOption, 0) )
             {
                 DestroyResourceByKind(reinterpret_cast<int>(pCompound));
-                og->~ObjGeneralInfo();      // 0xBD48E0 - real ported destructor (direct call)
-                return 0;
+                return 0;       // og's destructor frees the name
             }
             VSlot<void (__thiscall*)(void*)>(pCompound, 0x6C)(pCompound);
         }
-        if ( og->name.capacity >= 0x10u )   // inlined destructor tail: free a heap-allocated name
-            sub_402AE0(og->name.heapPtr, og->name.capacity + 1);
-        return pCompound;
+        return pCompound;       // og's destructor frees the name
     }
-    if ( og->name.capacity >= 0x10u )       // inlined destructor tail: free a heap-allocated name
-        sub_402AE0(og->name.heapPtr, og->name.capacity + 1);
-    return 0;
+    return 0;                   // og's destructor frees the name (compound leaks - BUG(CL-0969))
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -368,7 +354,7 @@ void* CResourceMgr::AcquireAnimation(void* pszKey, int bInitialize)
     char localContext;
     ReturnThis(&localContext);
     void* pOut = 0;
-    void* pManager = reinterpret_cast<void*>(GetMemberAtOffset28(&unk_1112FB0));
+    void* pManager = reinterpret_cast<void*>(GetMemberAtOffset28(&g_globalObjRoot));
     if ( !LoadResourceAcquireA(pManager, 3, reinterpret_cast<int>(pszKey), &localContext, &pOut) )
         return 0;
     if ( !pOut )
@@ -453,7 +439,7 @@ void* CResourceMgr::CreateDynamicVertexBuffer(int nDesc, int nCountOption, int n
     int* pObj = 0;
     if ( pMem )
         pObj = reinterpret_cast<int*>(CVBDynamic_ctor(pMem));
-    int pDevice = GetMemberAtOffset488(&unk_1112FB0);
+    int pDevice = GetMemberAtOffset488(&g_globalObjRoot);
     int r = VSlot<int (__thiscall*)(int*, int*, int, int*, int)>(pObj, 8)(pObj, &nDesc, nCountOption, &nFormat, pDevice);
     if ( r )
         return pObj + 6;
@@ -480,7 +466,7 @@ void* CResourceMgr::CreateStaticVertexBuffer(int nDesc, int nCountOption, int nF
     int* pObj = 0;
     if ( pMem )
         pObj = reinterpret_cast<int*>(CVBStatic_ctor(pMem));
-    int pDevice = GetMemberAtOffset488(&unk_1112FB0);
+    int pDevice = GetMemberAtOffset488(&g_globalObjRoot);
     int r = VSlot<int (__thiscall*)(int*, int*, int, int*, int)>(pObj, 8)(pObj, &nDesc, nCountOption, &nFormat, pDevice);
     if ( r )
         return pObj + 6;
@@ -508,7 +494,7 @@ void* CResourceMgr::CreateDynamicIndexBuffer(int nCountOption)
     void* pObj = 0;
     if ( pMem )
         pObj = CIBDynamicW_ctor(pMem);
-    int pDevice = GetMemberAtOffset488(&unk_1112FB0);
+    int pDevice = GetMemberAtOffset488(&g_globalObjRoot);
     return CIBDynamicW_InitializeBuffer(pObj, nCountOption, pDevice) != 0 ? pObj : 0;
 }
 
@@ -530,7 +516,7 @@ void* CResourceMgr::CreateStaticIndexBuffer(int nCountOption)
     void* pObj = 0;
     if ( pMem )
         pObj = CIBStaticW_ctor(pMem);
-    int pDevice = GetMemberAtOffset488(&unk_1112FB0);
+    int pDevice = GetMemberAtOffset488(&g_globalObjRoot);
     return CIBStaticW_InitializeBuffer(pObj, nCountOption, pDevice) != 0 ? pObj : 0;
 }
 
