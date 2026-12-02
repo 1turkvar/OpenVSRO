@@ -49,9 +49,10 @@ def check(path, ported):
     code = re.sub(r'//[^\n]*', '', code)
     for i, line in enumerate(code.splitlines(), 1):
         s = line.strip()
-        # 1) a LOCAL struct/class shadowing a type that is already defined elsewhere (reinvention)
+        # 1) a LOCAL struct/class shadowing a type that is already defined elsewhere (reinvention).
+        # A bare forward declaration ("class X;" / "struct X;") is NOT a definition -> never a shadow.
         m = re.match(r'(?:struct|class)\s+([A-Za-z_][A-Za-z0-9_]*)\b', s)
-        if m:
+        if m and not re.match(r'(?:struct|class)\s+[A-Za-z_][A-Za-z0-9_]*\s*;', s):
             name = m.group(1)
             if name in REAL_TYPES:
                 findings.append((i, 'SHADOW-REAL', f'local {name} shadows the engine type -> delete it, use the real header'))

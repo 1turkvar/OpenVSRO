@@ -1,5 +1,19 @@
 #include "CharacterVisualChange.h"
 
+#include "BSLib/BSDebug.h"                          // BS_ASSERT / BSAssertDialog
+#include "gfx/gfxmainframe/StringProcessW.h"        // CStringProcessW
+#include "gfx/gfxmainframe/StringSeparatorsW.h"     // STRING_SEPARATORS_W
+#include "StringConvert.h"                          // WideToLString
+
+// The two token parsers are still unported (index owner ?, pending): one drives the Condition's
+// LoadArguments (vftable slot 3), the other fills a VisualData record. They are thiscall functions on
+// the created sub-object; keep their binary linkage symbols with the owner noted, as the rules allow for
+// genuinely-unresolved callees. They collapse into real methods once their owners land.
+extern BOOL (__thiscall* sub_4ED040)(CharacterVisualChange::Condition* pCondition,
+                                     CStringProcessW* pStr, STRING_SEPARATORS_W* pStrEnd);   // 0x4ED040
+extern BOOL (__thiscall* sub_4EA570)(CharacterVisualChange::VisualData* pVisualData,
+                                     CStringProcessW* pStr, STRING_SEPARATORS_W* pStrEnd);   // 0x4EA570
+
 // 0x4E7F80
 CharacterVisualChange::Condition::Condition()
 {
@@ -91,8 +105,77 @@ int CharacterVisualChange::CObject::RejectSecondaryRequest(int request)
     return 0;
 }
 
-// Slot 2 BuildVisualOutput (0x4EA860), ReleaseOwnedData (0x4E9950) and LoadFromTokens (0x4ED440) are
-// DEFERRED: their bodies cross the unresolved 0x50-byte visual record type, its two embedded 0x1C
-// strings, the Condition deleting-destructor vcall, the foreign context interface slot 13, and the
-// foreign token parsers (0x4EA570 record parser, 0x4ED040 condition parser). Declared in the header to
-// hold the exact vtable slot order; bodies land once the visual-record type and parsers are resolved.
+// 0x4E87C0: primary predicate of the owned condition (Condition vslot 4), 0 when there is none.
+int CharacterVisualChange::CObject::ApplyVisualChange(int nParam)
+{
+    if ( !m_pCondition )
+        return 0;
+    return m_pCondition->EvaluatePrimary(nParam);
+}
+
+// 0x4E87E0: secondary predicate of the owned condition (Condition vslot 5), 0 when there is none.
+int CharacterVisualChange::CObject::RestoreVisualChange(int nParam)
+{
+    if ( !m_pCondition )
+        return 0;
+    return m_pCondition->EvaluateSecondary(nParam);
+}
+
+// 0x4E9950: release the owned condition (via its virtual dtor) and the visual record; always returns 1.
+int CharacterVisualChange::CObject::ReleaseOwnedData()
+{
+    if ( m_pCondition )
+    {
+        delete m_pCondition;          // Condition vslot 0, scalar deleting destructor
+        m_pCondition = 0;
+    }
+    if ( m_pVisualData )
+    {
+        delete m_pVisualData;         // tears down the two embedded LWString members, then frees
+        m_pVisualData = 0;
+    }
+    return 1;
+}
+
+// 0x4EA860 (vftable slot 2): fill pOut from the chosen visual string. The caller owns pOut.
+int CharacterVisualChange::CObject::BuildVisualOutput(const Context* pContext, VisualOutput* pOut)
+{
+    pOut->byFlag      = 0;
+    pOut->nField04    = 0;
+    pOut->nField08    = -1;
+    pOut->nField10    = 0;
+    pOut->dwID        = 0;
+    pOut->strVisual.erase();          // original assigns an empty range, i.e. clears the string
+
+    if ( !m_pCondition || !pContext || !m_pVisualData )
+        return 0;
+
+    pOut->dwID = m_dwID;
+
+    // Pick the secondary visual when the target asks for it (foreign interface, slot 13).
+    const bool bSecondary = pContext->pTarget->vfptr->UseSecondaryVisual(pContext->pTarget) != FALSE;
+    pOut->strVisual = WideToLString(m_pVisualData->strVisual[bSecondary ? 1 : 0]);
+    return 1;
+}
+
+// 0x4ED440: load id + condition + visual data from the token reader; 1 on success.
+BOOL CharacterVisualChange::CObject::LoadFromTokens(int dwID, CStringProcessW* pStr,
+                                                    STRING_SEPARATORS_W* pStrEnd)
+{
+    // Original source file/line: CharacterVisualChangeManager.cpp lines 645/646.
+    BS_ASSERT( NULL != pStr );
+    BS_ASSERT( NULL != pStrEnd );
+
+    m_dwID = dwID;
+
+    // A null-created sub-object is skipped and still counts as success ("xxx" is the empty-field sentinel).
+    m_pCondition = CreateCondition();
+    if ( m_pCondition && !sub_4ED040(m_pCondition, pStr, pStrEnd) )
+        return 0;
+
+    m_pVisualData = CreateVisualData();
+    if ( m_pVisualData && !sub_4EA570(m_pVisualData, pStr, pStrEnd) )
+        return 0;
+
+    return 1;
+}
