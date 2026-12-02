@@ -1601,6 +1601,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IModData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrim.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMtrlSet.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimAnimation.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimTexture.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEProgramBase.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CLinkedScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ObjGeneralInfo.obj \

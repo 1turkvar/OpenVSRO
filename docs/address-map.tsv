@@ -19897,3 +19897,29 @@ sro_client	0x11139a0	dword_11139A0	g_compoundPoolSimple
 sro_client	0x1112fb0	unk_1112FB0	g_globalObjRoot
 sro_client	0xe0fbc0	off_E0FBC0	g_CEEObjectRuntimeClass
 sro_client	0xeef010	dword_EEF010	g_pmlResListPool
+sro_client	0xbf82c0	sub_BF82C0	CPrimMtrlSet::CPrimMtrlSet
+sro_client	0xbf82e0	sub_BF82E0	CPrimMtrlSet::~CPrimMtrlSet
+sro_client	0xbf8500	sub_BF8500	CPrimMtrlSet::scalar deleting destructor (vslot 0)
+sro_client	0xbf9950	sub_BF9950	CPrimMtrlSet::OnQueryName (vslot 1)
+sro_client	0xbf8d60	CPrimMtrlSet::FindMaterialIndex	CPrimMtrlSet::FindMaterialIndex
+sro_client	0xbf8ad0	CPrimMtrlSet::Save	CPrimMtrlSet::Save
+sro_client	0xc01950	sub_C01950	CPrimAnimation::CPrimAnimation
+sro_client	0xc01a00	sub_C01A00	CPrimAnimation::~CPrimAnimation
+sro_client	0xc01ae0	sub_C01AE0	CPrimAnimation::scalar deleting destructor (vslot 0)
+sro_client	0xbff080	sub_BFF080	CPrimAnimation::OnQueryName (vslot 1)
+sro_client	0xbfb9d0	sub_BFB9D0	CPrimAnimation::ClearElements thunk -> CPrim::ClearElements (vslot 2)
+sro_client	0xc01e20	CPrimAnimation::Load	CPrimAnimation::Load
+sro_client	0xb88cb0	sub_B88CB0	CPrimTexture::RequestTextureSync
+sro_client	0xb8b200	sub_B8B200	CPrimTexture::RequestTextureAsync
+sro_client	0xc1c9f0	sub_C1C9F0	CPrimTexture::CPrimTexture
+sro_client	0xc1ca70	sub_C1CA70	CPrimTexture::ClearElements (vslot 2)
+sro_client	0xc1cc40	sub_C1CC40	CPrimTexture::ComputeMipLevels
+sro_client	0xc1ccc0	sub_C1CCC0	CPrimTexture::PackNormalColor
+sro_client	0xc1ce70	sub_C1CE70	CPrimTexture::QueryReady
+sro_client	0xc1cfa0	sub_C1CFA0	CPrimTexture::GetField0x1DC
+sro_client	0xc1cfb0	sub_C1CFB0	CPrimTexture::~CPrimTexture
+sro_client	0xc1d020	sub_C1D020	CPrimTexture::OnQueryName (vslot 1)
+sro_client	0xc1d100	sub_C1D100	CPrimTexture::LoadFromParams
+sro_client	0xc1d1e0	sub_C1D1E0	CPrimTexture::BuildNormalMap
+sro_client	0xc1d460	sub_C1D460	CPrimTexture::scalar deleting destructor (vslot 0)
+sro_client	0xc1d480	sub_C1D480	CPrimTexture::OnQueryName thunk (vslot 1)
