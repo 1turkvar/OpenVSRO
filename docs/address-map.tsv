@@ -20213,3 +20213,9 @@ sro_client	0xc74f10	sub_C74F10	CRTAnimation::InitializeBound
 sro_client	0xc74170	sub_C74170	CRTAnimation::Reset
 sro_client	0xc741f0	sub_C741F0	CRTAnimation::BindTargets
 sro_client	0xc743c0	sub_C743C0	CRTAnimation::ResetRegisteredTargets
+sro_client	0xc85d30	sub_C85D30	CEFUpdater::CEFUpdater
+sro_client	0xc85e50	sub_C85E50	CEFUpdater::~CEFUpdater
+sro_client	0xc85ea0	sub_C85EA0	CEFUpdater::ReleaseHierarchy
+sro_client	0xc85f20	sub_C85F20	CEFUpdater::Update
+sro_client	0xc869a0	sub_C869A0	CEFUpdater::ScalarDeletingDestructor
+sro_client	0xc86c00	sub_C86C00	CEFUpdater::Recycle
