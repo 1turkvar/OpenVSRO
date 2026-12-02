@@ -1644,6 +1644,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CLinkedScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ObjGeneralInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CharacterVisualChange.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\sDataStream.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CSubPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DNameNode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IResObject.obj \
