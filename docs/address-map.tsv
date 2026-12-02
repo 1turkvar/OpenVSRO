@@ -20603,3 +20603,12 @@ sro_client	0x4e8390	sub_4E8390	CharacterVisualChange::Condition_GameTime::Condit
 sro_client	0x4e83d0	sub_4E83D0	CharacterVisualChange::Condition_GameTime::~Condition_GameTime scalar deleting destructor (vslot 0)
 sro_client	0x4e83f0	sub_4E83F0	CharacterVisualChange::Condition_OptimizeCloth::Condition_OptimizeCloth
 sro_client	0x4e8420	sub_4E8420	CharacterVisualChange::Condition_OptimizeCloth::~Condition_OptimizeCloth scalar deleting destructor (vslot 0)
+sro_client	0x4edb90	sub_4EDB90	CharacterVisualChange::CDataManager::CDataManager
+sro_client	0x4edab0	sub_4EDAB0	CharacterVisualChange::CDataManager::~CDataManager scalar deleting destructor (vslot 0)
+sro_client	0x4ec300	sub_4EC300	CharacterVisualChange::CDataManager::FindAddAttachVisual (index SetSkillCondition)
+sro_client	0x4ec320	sub_4EC320	CharacterVisualChange::CDataManager::FindDefaultClothVisual (index SetAttachCondition)
+sro_client	0x4ec340	sub_4EC340	CharacterVisualChange::CDataManager::FindOptimizeClothVisual (index SetTimeCondition)
+sro_client	0x4ec260	sub_4EC260	CharacterVisualChange::CDataManager::FindVisualForItem
+sro_client	0x4ec2e0	sub_4EC2E0	CharacterVisualChange::CDataManager::FindVisualForGameTime
+sro_client	0x4ecd30	sub_4ECD30	CharacterVisualChange::CDataManager::ApplyMatchingSkillVisuals
+sro_client	0x4ece40	sub_4ECE40	CharacterVisualChange::CDataManager::RemoveMatchingSkillVisuals

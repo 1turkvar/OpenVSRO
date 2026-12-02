@@ -199,8 +199,9 @@ struct CharacterVisualChange
     class CObjDefalutCloth;  // vftable 0xD81C9C, type id 6 (original spelling)
     class CObjTime;          // vftable 0xD81CFC, type id 7
 
-    // CharacterVisualChange::CDataManager (derives CDataManagerCore, vftable 0xD81E50). Deferred to
-    // the Condition_* batch (it embeds complete Condition_* members at +0x24..+0xA4). Forward only.
+    // CharacterVisualChange::CDataManager (derives CDataManagerCore, vftable 0xD81E50, object extent
+    // 0xB4; embeds m_wGameTime + seven complete Condition_* probes at +0x24..+0xA4). Nested forward
+    // declaration only; the full definition and method bodies live in CDataManager.h / CDataManager.cpp.
     class CDataManager;
 };
 

@@ -1682,6 +1682,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_GameTime.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_Material.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_OptimizeCloth.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CDataManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\sDataStream.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraWorking.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShader.obj \
