@@ -1,21 +1,13 @@
 #include "CTextBoard.h"
 #include "CBufRender.h"   // IGfxDevice + the render device global g_pGfxDevice_1112428 (0x1112428)
-#include "BSLib/PoolAlloc.h"   // CPoolAlloc<false>::Deallocate (the unlocked pool, 0x402AE0)
 #include <wchar.h>        // wcslen
+#include <string.h>       // strlen
 
 // CTextBoard is now complete: the leaf hooks/flags/alpha (above) plus the constructor, destructor, the
 // x87 fade chain, Render, the layout-value setters and every texture setter below. Foreign callees
-// (the embedded CGFontTexture, the texture-cache manager, the pooled string helpers, the render device)
-// are modelled as exact typed externs; unresolved in the FAST client_lib, resolved by their owners.
-
-// --- pooled string helpers (library). __thiscall callees are exact function pointers (VC8 forbids
-//     __thiscall on a free function). The sized pooled free is CPoolAlloc<false>::Deallocate (0x402AE0,
-//     the unlocked pool), called directly via BSLib/PoolAlloc.h instead of a sub_ thunk. ---
-extern void  (__thiscall* NarrowStringEraseAll)(void* str);                     // 0x401E60
-extern void  (__thiscall* NarrowStringAssignSpan)(void* dst, const char* src, unsigned int len);   // 0x425AE0
-extern void  (__thiscall* NarrowStringAssignSubstring)(void* dst, void* src, int offset, int count);// 0x425BF0
-extern void  (__thiscall* WideStringAssignSpan)(void* dst, const wchar_t* src, unsigned int len);  // 0x46EE40
-extern void  (__thiscall* WideStringEraseAll)(void* str);                       // 0x4710A0
+// (the embedded CGFontTexture, the texture-cache manager, the render device) are modelled as exact
+// typed externs; unresolved in the FAST client_lib, resolved by their owners. The pooled narrow/wide
+// names are the real LString / LWString, so their ctor/dtor/assign/clear are the inlined pool ops.
 
 // --- global texture-cache adapters (cdecl, pointer to a pooled narrow name) ---
 extern void*  AcquireCachedTextureByName(void* pName);              // 0x5008F0 -> resource in EAX
@@ -62,26 +54,13 @@ static void ReleaseTextureResource(void* pTexture)
 // Empty UTF-16 literal the constructor seeds the text with (stands in for word_E17460 = L"").
 static const wchar_t s_emptyWide[] = L"";
 
-// Build an empty pooled narrow string (SSO: no proxy, size 0, inline capacity 15).
-static LString MakeEmptyNarrow()
-{
-    LString s;
-    s.proxy = 0;
-    s.buf[0] = 0;
-    s.size = 0;
-    s.capacity = 15;
-    return s;
-}
-
 // 0x655B50 — construct an empty text board.
 CTextBoard::CTextBoard()
 {
     // vftable store is implicit. Embed and construct the CGFontTexture.
     CGFontTexture_Construct(&m_fontTexture[0]);
 
-    m_textString.capacity = 7;   m_textString.size = 0;   m_textString.buf[0] = 0;
-    m_auxTextureName.capacity = 15;     m_auxTextureName.size = 0;     m_auxTextureName.buf[0] = 0;
-    m_primaryTextureName.capacity = 15; m_primaryTextureName.size = 0; m_primaryTextureName.buf[0] = 0;
+    // The three pooled strings are default-constructed empty by their implicit member constructors.
 
     m_fadeElapsed = 0.0f;
     m_currentAlpha = 0xFF;
@@ -110,29 +89,14 @@ CTextBoard::CTextBoard()
 
 // 0x655900 — real destructor (slot 0 scalar deleting thunk 0x655C80 is compiler-emitted). Releases the
 // primary texture unless flag bit 0 suppresses it, releases the auxiliary texture, then destroys the
-// three pooled strings and the embedded CGFontTexture.
+// embedded CGFontTexture. The three pooled strings are freed by their implicit member destructors (the
+// original's inlined per-string pool teardown) — NOT by hand, which would double-free.
 CTextBoard::~CTextBoard()
 {
     // vftable restore is implicit.
     if (!HasAnyFlags(1))
-    {
-        LString emptyName = MakeEmptyNarrow();
-        SetPrimaryTextureName(emptyName, 0, 0);
-    }
-    LString emptyAux = MakeEmptyNarrow();
-    SetAuxiliaryTextureName(emptyAux);
-
-    if (m_primaryTextureName.capacity >= 0x10)
-        CPoolAlloc<false>::Deallocate(m_primaryTextureName.heap, m_primaryTextureName.capacity + 1);
-    m_primaryTextureName.capacity = 15; m_primaryTextureName.size = 0; m_primaryTextureName.buf[0] = 0;
-
-    if (m_auxTextureName.capacity >= 0x10)
-        CPoolAlloc<false>::Deallocate(m_auxTextureName.heap, m_auxTextureName.capacity + 1);
-    m_auxTextureName.capacity = 15; m_auxTextureName.size = 0; m_auxTextureName.buf[0] = 0;
-
-    if (m_textString.capacity >= 8)
-        CPoolAlloc<false>::Deallocate(m_textString.heap, 2 * m_textString.capacity + 2);
-    m_textString.capacity = 7; m_textString.size = 0; m_textString.buf[0] = 0;
+        SetPrimaryTextureName(LString(), 0, 0);
+    SetAuxiliaryTextureName(LString());
 
     CGFontTexture_Destruct(&m_fontTexture[0]);
 }
@@ -206,7 +170,7 @@ void CTextBoard::UpdateFade(float deltaSeconds)
 // slot 15: 0x655510 — release the old primary, store a raw texture pointer, enable drawing.
 void CTextBoard::SetPrimaryTexturePointer(void* texture)
 {
-    if (m_primaryTextureName.size)
+    if (!m_primaryTextureName.empty())
     {
         if (m_currentPrimaryTexture)
             ReleaseCachedTextureByName(&m_primaryTextureName);
@@ -215,7 +179,7 @@ void CTextBoard::SetPrimaryTexturePointer(void* texture)
     {
         ReleaseTextureResource(m_currentPrimaryTexture);
     }
-    NarrowStringEraseAll(&m_primaryTextureName);
+    m_primaryTextureName.clear();
     m_currentPrimaryTexture = texture;   // including null (original keeps the draw byte set)
     m_primaryDrawEnabled = 1;
 }
@@ -223,7 +187,7 @@ void CTextBoard::SetPrimaryTexturePointer(void* texture)
 // slot 16: 0x655570 — drop the primary texture reference and its name, without releasing it.
 void CTextBoard::ForgetPrimaryTexture()
 {
-    NarrowStringEraseAll(&m_primaryTextureName);
+    m_primaryTextureName.clear();
     m_currentPrimaryTexture = 0;
     m_primaryDrawEnabled = 0;
 }
@@ -232,7 +196,7 @@ void CTextBoard::ForgetPrimaryTexture()
 void CTextBoard::SetPrimaryTextureName(LString nameByValue, int option1, int option2)
 {
     (void)option1; (void)option2;   // forwarded by the C-string adapter, unread here
-    if (m_primaryTextureName.size)
+    if (!m_primaryTextureName.empty())
     {
         if (m_currentPrimaryTexture)
             ReleaseCachedTextureByName(&m_primaryTextureName);
@@ -242,31 +206,29 @@ void CTextBoard::SetPrimaryTextureName(LString nameByValue, int option1, int opt
         ReleaseTextureResource(m_currentPrimaryTexture);
     }
 
-    if (nameByValue.size)
+    if (!nameByValue.empty())
     {
         void* acquired = AcquireCachedTextureByName(&nameByValue);
         m_currentPrimaryTexture = acquired;
         m_savedPrimaryTexture = acquired;
-        NarrowStringAssignSubstring(&m_primaryTextureName, &nameByValue, 0, -1);
+        m_primaryTextureName = nameByValue;
         m_primaryDrawEnabled = 1;
     }
     else
     {
-        NarrowStringEraseAll(&m_primaryTextureName);
+        m_primaryTextureName.clear();
         m_currentPrimaryTexture = 0;
         m_primaryDrawEnabled = 0;
     }
 
-    // Destroy the incoming by-value name (heap-backed only).
-    if (nameByValue.capacity >= 0x10)
-        CPoolAlloc<false>::Deallocate(nameByValue.heap, nameByValue.capacity + 1);
+    // The by-value name is freed by its implicit parameter destructor.
 }
 
 // slot 14: 0x655820 — as slot 13, but uses the alternate old-name release and does NOT write +0xB4.
 void CTextBoard::ReplacePrimaryTextureName(LString nameByValue, int option1, int option2)
 {
     (void)option1; (void)option2;
-    if (m_primaryTextureName.size)
+    if (!m_primaryTextureName.empty())
     {
         if (m_currentPrimaryTexture)
             ReleaseCachedTextureByNameAlternate(&m_primaryTextureName);
@@ -276,43 +238,32 @@ void CTextBoard::ReplacePrimaryTextureName(LString nameByValue, int option1, int
         ReleaseTextureResource(m_currentPrimaryTexture);
     }
 
-    if (nameByValue.size)
+    if (!nameByValue.empty())
     {
         m_currentPrimaryTexture = AcquireCachedTextureByName(&nameByValue);
-        NarrowStringAssignSubstring(&m_primaryTextureName, &nameByValue, 0, -1);
+        m_primaryTextureName = nameByValue;
         m_primaryDrawEnabled = 1;
     }
     else
     {
-        NarrowStringEraseAll(&m_primaryTextureName);
+        m_primaryTextureName.clear();
         m_currentPrimaryTexture = 0;
         m_primaryDrawEnabled = 0;
     }
 
-    if (nameByValue.capacity >= 0x10)
-        CPoolAlloc<false>::Deallocate(nameByValue.heap, nameByValue.capacity + 1);
+    // The by-value name is freed by its implicit parameter destructor.
 }
 
 // slot 12: 0x655590 — build a pooled narrow name from a C string (null is dereferenced, original bug)
 // and forward it by value to slot 13 with the two options.
 void CTextBoard::SetPrimaryTexturePath(const char* path, int option1, int option2)
 {
-    // Scan the NUL-terminated path, assign it into a local pooled narrow string.
-    LString localName = MakeEmptyNarrow();
-    const char* scan = path;
-    while (*scan)
-        ++scan;
-    NarrowStringAssignSpan(&localName, path, (unsigned int)(scan - path));
-
-    // Deep-copy into a separate outgoing argument (the callee destroys that copy), then forward it by
-    // value through the virtual slot (derived overrides remain possible).
-    LString outgoing = MakeEmptyNarrow();
-    NarrowStringAssignSubstring(&outgoing, &localName, 0, -1);
-    SetPrimaryTextureName(outgoing, option1, option2);
-
-    // Destroy only the local name; the outgoing copy was freed inside slot 13.
-    if (localName.capacity >= 0x10)
-        CPoolAlloc<false>::Deallocate(localName.heap, localName.capacity + 1);
+    // Build a pooled narrow string from the C path (original dereferences a null path via strlen), then
+    // forward it by value through the virtual slot (derived overrides remain possible). The callee copies
+    // the argument; this local and that copy are freed by their implicit destructors.
+    LString localName;
+    localName.assign(path, strlen(path));
+    SetPrimaryTextureName(localName, option1, option2);
 }
 
 // 0x655770 — release/reacquire the auxiliary cached texture by a by-value name. The empty branch does
@@ -322,18 +273,17 @@ void CTextBoard::SetAuxiliaryTextureName(LString nameByValue)
     if (m_auxCachedTexture)
         ReleaseCachedTextureByName(&m_auxTextureName);
 
-    if (nameByValue.size)
+    if (!nameByValue.empty())
     {
         m_auxCachedTexture = AcquireCachedTextureByName(&nameByValue);
-        NarrowStringAssignSubstring(&m_auxTextureName, &nameByValue, 0, -1);
+        m_auxTextureName = nameByValue;
     }
     else
     {
         m_auxCachedTexture = 0;
     }
 
-    if (nameByValue.capacity >= 0x10)
-        CPoolAlloc<false>::Deallocate(nameByValue.heap, nameByValue.capacity + 1);
+    // The by-value name is freed by its implicit parameter destructor.
 }
 
 // 0x655B00 — assign the wide text (or clear it) and push it into the embedded CGFontTexture.
@@ -341,10 +291,10 @@ int CTextBoard::SetText(const wchar_t* text)
 {
     if (text)
     {
-        WideStringAssignSpan(&m_textString, text, (unsigned int)wcslen(text));
+        m_textString.assign(text, wcslen(text));
         return CGFontTexture_SetTextString(&m_fontTexture[0], &m_textString);
     }
-    WideStringEraseAll(&m_textString);
+    m_textString.clear();
     return CGFontTexture_ClearText(&m_fontTexture[0]);
 }
 

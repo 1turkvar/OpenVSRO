@@ -2,15 +2,7 @@
 
 #include <windows.h>
 #include <stddef.h>
-
-// VC2005 std::basic_string (small-string optimized) pooled layout, exactly 0x1C bytes: a proxy word,
-// a 16-byte inline buffer unioned with the heap pointer, the size, and the capacity. Narrow uses char,
-// wide uses wchar_t (inline capacity 15 / 7 respectively). These are faithful field views, not an
-// invented class; they let the bodies read size/capacity/heap by name instead of raw offsets.
-struct LString  { void* proxy; union { char    buf[16]; char*    heap; }; unsigned int size; unsigned int capacity; };
-struct LWString { void* proxy; union { wchar_t buf[8];  wchar_t* heap; }; unsigned int size; unsigned int capacity; };
-C_ASSERT(sizeof(LString)  == 0x1C);
-C_ASSERT(sizeof(LWString) == 0x1C);
+#include "BSLib/PoolStl.h"   // real pooled LString / LWString (VC2005 basic_string, sizeof 0x1C)
 
 // CTextBoard (RTTI .?AVCTextBoard@@, type descriptor 0xEAE738, vftable 0xD9E88C with 17 slots).
 // Root class, no base. It owns an embedded CGFontTexture at +0x0C and three pooled VC2005 0x1C
