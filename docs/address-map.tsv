@@ -20639,3 +20639,10 @@ sro_client	0x970640	Parse	CWorldMapGuideData::Parse
 sro_client	0x970110	ReadEventGuide	CWorldMapGuideData::ReadEventGuide
 sro_client	0x402dc0	CObjectList::dtor	CObjectList::~CObjectList
 sro_client	0xbfc270	ComponentData::ctor	ComponentData::ComponentData
+sro_client	0xb8da00	Construct	CDDJD3D::CDDJD3D
+sro_client	0xb8da20	Destruct	CDDJD3D::~CDDJD3D
+sro_client	0xb8da60	CreateDevice	CDDJD3D::CreateDevice
+sro_client	0xb8db60	RestoreLostDevice	CDDJD3D::RestoreLostDevice
+sro_client	0xb8dc00	OnLostDevice	CDDJD3D::OnLostDevice
+sro_client	0xb8dc10	OnResetDevice	CDDJD3D::OnResetDevice
+sro_client	0xb8e060	ScalarDeletingDestructor	CDDJD3D::`scalar deleting destructor`

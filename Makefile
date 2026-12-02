@@ -1723,6 +1723,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IIBDynamicW.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__SQuestContents.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraSlid.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CDDJD3D.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDDJFile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFGlobal.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFGroup.obj \
