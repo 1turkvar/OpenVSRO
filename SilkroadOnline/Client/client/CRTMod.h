@@ -30,12 +30,20 @@ public:
     // 0xC43750 (vslot 1): store five configuration parameters and return 1. `retn 14h`.
     virtual int Initialize(int param0C, int context08, int param10, int param04, int param14);
 
-    // slots 2..14: thirteen empty reserved virtuals, each a bare `retn 4` (one argument discarded).
-    virtual void Reserved02(int); virtual void Reserved03(int); virtual void Reserved04(int);
-    virtual void Reserved05(int); virtual void Reserved06(int); virtual void Reserved07(int);
-    virtual void Reserved08(int); virtual void Reserved09(int); virtual void Reserved10(int);
-    virtual void Reserved11(int); virtual void Reserved12(int); virtual void Reserved13(int);
-    virtual void Reserved14(int);
+    // slots 2..14: thirteen reserved virtuals, each a bare `retn 4` in CRTMod (an undefined value left in
+    // eax). Typed so derived classes can bind a real body to a slot and return the value the generic
+    // caller expects; the empty base bodies just return 0. Most slots carry a single int (e.g.
+    // CRTModDyVertex slot 2 returns MeetsContextThreshold, the CRTModSound slots return channel/handle
+    // results). Slots 4 and 5 carry the render-pass interface the env/bump modifiers override:
+    //   slot 4  Render(id, param, pStateFlags*)  (CRTModEnvMap 0xC83690, CRTModBumpEnv 0xC83C30)
+    //   slot 5  Unrender(id, pStateFlags*)        (CRTModEnvMap 0xC83910, CRTModBumpEnv 0xC83BA0)
+    virtual int Reserved02(int); virtual int Reserved03(int);
+    virtual int Reserved04(int id, int param2, int* pStateFlags);
+    virtual int Reserved05(int id, int* pStateFlags);
+    virtual int Reserved06(int); virtual int Reserved07(int);
+    virtual int Reserved08(int); virtual int Reserved09(int); virtual int Reserved10(int);
+    virtual int Reserved11(int); virtual int Reserved12(int); virtual int Reserved13(int);
+    virtual int Reserved14(int);
 
     // 0xC43780 (non-virtual): true when m_threshold >= the float at context+0x7C.
     BOOL MeetsContextThreshold();

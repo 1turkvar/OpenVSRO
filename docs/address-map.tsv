@@ -20010,3 +20010,45 @@ sro_client	0xc5c710	sub_C5C710	ModDataDyLattice::Serialize (vslot 3)
 sro_client	0xc5c730	sub_C5C730	ModDataDyLattice::DeserializePayload (vslot 4)
 sro_client	0xc03c40	sub_C03C40	ModDataProgEquipPow::~ModDataProgEquipPow
 sro_client	0xc03ca0	sub_C03CA0	ModDataProgEquipPow::~ModDataProgEquipPow (scalar-deleting thunk)
+sro_client	0xc842e0	sub_C842E0	CRTModDyVertex::CRTModDyVertex
+sro_client	0xc84350	sub_C84350	CRTModDyVertex::~CRTModDyVertex
+sro_client	0xc84360	sub_C84360	CRTModDyVertex::~CRTModDyVertex (scalar-deleting thunk)
+sro_client	0xc84310	sub_C84310	CRTModDyVertex::Initialize (vslot 1)
+sro_client	0xc84340	sub_C84340	CRTModDyVertex::Reserved02 (vslot 2)
+sro_client	0xc84380	sub_C84380	CRTModDyJoint::CRTModDyJoint
+sro_client	0xc843f0	sub_C843F0	CRTModDyJoint::~CRTModDyJoint
+sro_client	0xc84400	sub_C84400	CRTModDyJoint::~CRTModDyJoint (scalar-deleting thunk)
+sro_client	0xc843b0	sub_C843B0	CRTModDyJoint::Initialize (vslot 1)
+sro_client	0xc843e0	sub_C843E0	CRTModDyJoint::Reserved02 (vslot 2)
+sro_client	0xc84420	sub_C84420	CRTModDyLattice::CRTModDyLattice
+sro_client	0xc84490	sub_C84490	CRTModDyLattice::~CRTModDyLattice
+sro_client	0xc844a0	sub_C844A0	CRTModDyLattice::~CRTModDyLattice (scalar-deleting thunk)
+sro_client	0xc84450	sub_C84450	CRTModDyLattice::Initialize (vslot 1)
+sro_client	0xc84480	sub_C84480	CRTModDyLattice::Reserved02 (vslot 2)
+sro_client	0xc83a90	sub_C83A90	CRTModEnvMap::CRTModEnvMap
+sro_client	0xc833a0	sub_C833A0	CRTModEnvMap::~CRTModEnvMap
+sro_client	0xc833d0	sub_C833D0	CRTModEnvMap::~CRTModEnvMap (scalar-deleting thunk)
+sro_client	0xc83690	sub_C83690	CRTModEnvMap::Reserved04 (vslot 4)
+sro_client	0xc83910	sub_C83910	CRTModEnvMap::Reserved05 (vslot 5)
+sro_client	0xc83520	sub_C83520	CRTModEnvMap::ApplyPass0
+sro_client	0xc833f0	sub_C833F0	CRTModEnvMap::ApplyPass1
+sro_client	0xc833b0	sub_C833B0	CRTModEnvMap::GetField194
+sro_client	0xc833c0	sub_C833C0	CRTModEnvMap::GetField1E0
+sro_client	0xc83e20	sub_C83E20	CRTModBumpEnv::CRTModBumpEnv
+sro_client	0xc83ac0	sub_C83AC0	CRTModBumpEnv::~CRTModBumpEnv
+sro_client	0xc83ae0	sub_C83AE0	CRTModBumpEnv::~CRTModBumpEnv (scalar-deleting thunk)
+sro_client	0xc83c30	sub_C83C30	CRTModBumpEnv::Reserved04 (vslot 4)
+sro_client	0xc83ba0	sub_C83BA0	CRTModBumpEnv::Reserved05 (vslot 5)
+sro_client	0xc83dd0	sub_C83DD0	CRTModBumpEnv::ApplyBumpPass0
+sro_client	0xc5aee0	sub_C5AEE0	CRTModBumpEnv::VectorAt
+sro_client	0xc83ad0	sub_C83AD0	CRTModBumpEnv::GetField198
+sro_client	0xc83e60	sub_C83E60	CRTModSound::CRTModSound
+sro_client	0xc83ec0	sub_C83EC0	CRTModSound::~CRTModSound
+sro_client	0xc83fa0	sub_C83FA0	CRTModSound::~CRTModSound (scalar-deleting thunk)
+sro_client	0xc83fc0	sub_C83FC0	CRTModSound::Initialize (vslot 1)
+sro_client	0xc84170	sub_C84170	CRTModSound::Reserved02 (vslot 2)
+sro_client	0xc840c0	sub_C840C0	CRTModSound::Reserved07 (vslot 7)
+sro_client	0xc83ed0	sub_C83ED0	CRTModSound::Reserved08 (vslot 8)
+sro_client	0xc84240	sub_C84240	CRTModSound::Reserved09 (vslot 9)
+sro_client	0xc83eb0	sub_C83EB0	CRTModSound::Reserved11 (vslot 11)
+sro_client	0xc84080	sub_C84080	CRTModSound::AdvanceIterator

@@ -42,17 +42,17 @@ BOOL CRTMod::MeetsContextThreshold()
     return m_threshold >= ((const SRTModContext*)m_context08)->compareValue;
 }
 
-// slots 2..14: empty reserved virtuals (bare `retn 4`).
-void CRTMod::Reserved02(int) {}
-void CRTMod::Reserved03(int) {}
-void CRTMod::Reserved04(int) {}
-void CRTMod::Reserved05(int) {}
-void CRTMod::Reserved06(int) {}
-void CRTMod::Reserved07(int) {}
-void CRTMod::Reserved08(int) {}
-void CRTMod::Reserved09(int) {}
-void CRTMod::Reserved10(int) {}
-void CRTMod::Reserved11(int) {}
-void CRTMod::Reserved12(int) {}
-void CRTMod::Reserved13(int) {}
-void CRTMod::Reserved14(int) {}
+// slots 2..14: empty reserved virtuals (bare `retn 4`; eax left undefined, modeled as 0).
+int CRTMod::Reserved02(int) { return 0; }
+int CRTMod::Reserved03(int) { return 0; }
+int CRTMod::Reserved04(int, int, int*) { return 0; }
+int CRTMod::Reserved05(int, int*) { return 0; }
+int CRTMod::Reserved06(int) { return 0; }
+int CRTMod::Reserved07(int) { return 0; }
+int CRTMod::Reserved08(int) { return 0; }
+int CRTMod::Reserved09(int) { return 0; }
+int CRTMod::Reserved10(int) { return 0; }
+int CRTMod::Reserved11(int) { return 0; }
+int CRTMod::Reserved12(int) { return 0; }
+int CRTMod::Reserved13(int) { return 0; }
+int CRTMod::Reserved14(int) { return 0; }
