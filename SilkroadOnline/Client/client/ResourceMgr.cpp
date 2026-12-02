@@ -3,6 +3,14 @@
 
 #include "EngineCommon/MemPool.h"    // CMemPool<tag,T,count,flag> : the engine's typed object pool
 
+// The six primitive element classes are ported complete types; their pools' New()/Delete() need them.
+#include "CPrimMtrlSet.h"
+#include "CPrimMesh.h"
+#include "CPrimBranch.h"
+#include "CPrimAnimation.h"
+#include "CPrimTexture.h"
+#include "CPrimSound.h"
+
 #include <new>
 #include <stdlib.h>
 #include <windows.h>
@@ -11,17 +19,12 @@
 // Memory pools (EngineCommon CMemPool template)
 // ---------------------------------------------------------------------------------------------------------
 // The six primitive caches and the dungeon cache are global CMemPool objects (the engine's typed object
-// pool: Alloc + placement-new on New(), CheckFree + destruct + PushFree on Delete()). Each pool's element
-// class is NOT ported in this wave, so the classes are forward-declared and the pools are declared with
-// their real CMemPool<tag,T,count,flag> type; the pool globals are defined with their element wave. The
-// tag is the pool's 8-char type name as a qword ("S00064" .. "S00069" for the primitives, "S00076" for the
-// dungeon). These typed globals replace the opaque dword_* pool receivers the prior pass used.
-class CPrimMtrlSet;
-class CPrimMesh;
-class CPrimBranch;
-class CPrimAnimation;
-class CPrimTexture;
-class CPrimSound;
+// pool: Alloc + placement-new on New(), CheckFree + destruct + PushFree on Delete()). The six primitive
+// element classes (CPrimMtrlSet .. CPrimSound) are now ported complete types (headers included above), so
+// their pools call real New()/Delete() directly. CDungeonObj is still unported, so it is forward-declared
+// and its pool keeps a deferred thunk. The pools are declared with their real CMemPool<tag,T,count,flag>
+// type; the pool globals are defined with their element wave. The tag is the pool's 8-char type name as a
+// qword ("S00064" .. "S00069" for the primitives, "S00076" for the dungeon).
 class CDungeonObj;
 
 typedef CMemPool<0x5330303036340000ui64, CPrimMtrlSet,   1000, 1> CPrimMtrlSetPool;    // "S00064"
@@ -40,18 +43,13 @@ extern CPrimTexturePool   g_poolPrimTexture;    // 0x1113738
 extern CPrimSoundPool     g_poolPrimSound;      // 0x1113790
 extern CDungeonObjPool    g_poolDungeonObj;     // 0x11139F8
 
-// pool.New() (Alloc + placement-construct the element) and pool.Delete(p) (CheckFree + destruct + PushFree)
-// cannot be emitted here: their template bodies need the COMPLETE element type, and every element class is
-// still unported. Until the elements port, each pool's compiled member is reached as an unresolved extern
-// (receiver = the pool global); client_lib is a .lib with no exe link, so these stay unresolved for now.
-// When a CPrim*/CDungeonObj ports, its call below collapses to g_pool<X>.New() / g_pool<X>.Delete(p).
+// The six primitive pools now call their real CMemPool::New() (Alloc + placement-construct the element)
+// directly at the sites below, so no per-instantiation alloc thunk remains for them. CDungeonObj is still
+// unported, so its pool's Delete(p) (CheckFree + destruct + PushFree) cannot be emitted here - its template
+// body needs the COMPLETE element type - and stays a deferred thunk (receiver = the pool global); client_lib
+// is a .lib with no exe link, so it stays unresolved for now. When CDungeonObj ports, the call below
+// collapses to g_poolDungeonObj.Delete(p).
 extern "C" {
-extern void* (__thiscall* AllocPrimMtrlSet)(CPrimMtrlSetPool* pPool);       // 0xBE8AB0 == g_poolPrimMtrlSet.New()
-extern void* (__thiscall* AllocPrimMesh)(CPrimMeshPool* pPool);            // 0xBE8B20 == g_poolPrimMesh.New()
-extern void* (__thiscall* AllocPrimBranch)(CPrimBranchPool* pPool);        // 0xBE8B90 == g_poolPrimBranch.New()
-extern void* (__thiscall* AllocPrimAnimation)(CPrimAnimationPool* pPool);  // 0xBE8C00 == g_poolPrimAnimation.New()
-extern void* (__thiscall* AllocPrimTexture)(CPrimTexturePool* pPool);      // 0xBE8C70 == g_poolPrimTexture.New()
-extern void* (__thiscall* AllocPrimSound)(CPrimSoundPool* pPool);          // 0xBE8CE0 == g_poolPrimSound.New()
 extern void  (__thiscall* FreeDungeonObj)(CDungeonObjPool* pPool, CDungeonObj* pObj);  // 0xBEA0E0 == g_poolDungeonObj.Delete(p)
 }
 
@@ -174,17 +172,17 @@ int __stdcall FindDungeonCacheDisabled(int /*nPackedType*/, int /*nKey*/)
 }
 
 // 0xBE91D0: construct a primitive of signed-16 kind 0..5 from its global pool; any other kind is NULL. Each
-// case is the pool's New() (Alloc + construct), reached through its deferred thunk until the element ports.
+// case is the pool's New() (Alloc + placement-construct the element).
 void* __stdcall CreatePrimitiveByKind(short nKind)
 {
     switch ( nKind )
     {
-        case 0:  return AllocPrimMtrlSet(&g_poolPrimMtrlSet);
-        case 1:  return AllocPrimMesh(&g_poolPrimMesh);
-        case 2:  return AllocPrimBranch(&g_poolPrimBranch);
-        case 3:  return AllocPrimAnimation(&g_poolPrimAnimation);
-        case 4:  return AllocPrimTexture(&g_poolPrimTexture);
-        case 5:  return AllocPrimSound(&g_poolPrimSound);
+        case 0:  return g_poolPrimMtrlSet.New();
+        case 1:  return g_poolPrimMesh.New();
+        case 2:  return g_poolPrimBranch.New();
+        case 3:  return g_poolPrimAnimation.New();
+        case 4:  return g_poolPrimTexture.New();
+        case 5:  return g_poolPrimSound.New();
         default: return 0;
     }
 }
