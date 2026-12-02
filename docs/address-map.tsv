@@ -20617,3 +20617,17 @@ sro_client	0x97e2c0	Destruct	CPartyRegDataMgr::~CPartyRegDataMgr
 sro_client	0x97e440	ScalarDeletingDestructor	CPartyRegDataMgr::ScalarDeletingDestructor
 sro_client	0x97c530	SetRegistration	CPartyRegDataMgr::SetRegistration
 sro_client	0x97d160	ClearRegistrations	CPartyRegDataMgr::ClearRegistrations
+sro_client	0x9a1610	Construct	CCOSDataMgr::CCOSDataMgr
+sro_client	0x9a1720	Destruct	CCOSDataMgr::~CCOSDataMgr
+sro_client	0x9a2030	ScalarDeletingDestructor	CCOSDataMgr::ScalarDeletingDestructor
+sro_client	0x9a1900	ReadCosInfo	CCOSDataMgr::ReadCosInfo
+sro_client	0x9a1e40	DeleteCos	CCOSDataMgr::DeleteCos
+sro_client	0x9a1ec0	DeleteAllCos	CCOSDataMgr::DeleteAllCos
+sro_client	0x9a1010	SetCosRefId	CCOSDataMgr::SetCosRefId
+sro_client	0x99f890	FindCosByType	CCOSDataMgr::FindCosByType
+sro_client	0x99f900	CountCosByType	CCOSDataMgr::CountCosByType
+sro_client	0x99f970	HasCosOfType	CCOSDataMgr::HasCosOfType
+sro_client	0x9a0b80	sub_9A0B80	CCOSDataMgr::FindCos
+sro_client	0x9a0be0	sub_9A0BE0	CCOSDataMgr::RefreshCosStats
+sro_client	0x9a0e00	sub_9A0E00	CCOSDataMgr::ResetCosFromCharData
+sro_client	0x9a0e50	HasCosRecordType	CCOSDataMgr::IsCurrentCosType
