@@ -20115,3 +20115,8 @@ sro_client	0xbe0780	sub_BE0780	MeshDataBlock::MeshDataBlock
 sro_client	0xbdfc50	sub_BDFC50	MeshDataBlock::~MeshDataBlock
 sro_client	0xbdef20	sub_BDEF20	MeshDataBlock::Clear
 sro_client	0xbe0820	sub_BE0820	MeshDataBlock::ScalarDeletingDestructor
+sro_client	0xc1fc00	sub_C1FC00	CCompSimple::CCompSimple
+sro_client	0xc1fc20	sub_C1FC20	CCompSimple::~CCompSimple
+sro_client	0xc1fb80	sub_C1FB80	CCompBldg::CCompBldg
+sro_client	0xc1fba0	sub_C1FBA0	CCompBldg::~CCompBldg
+sro_client	0xc1fbe0	sub_C1FBE0	CCompBldg::ScalarDeletingDestructor
