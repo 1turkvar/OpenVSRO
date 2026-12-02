@@ -20387,3 +20387,15 @@ sro_client	0x4e5770	SCameraScalarTrack__Evaluate	SCameraScalarTrack::Evaluate
 sro_client	0x4e4770	SCameraScalarTrack__EvaluateSegment	SCameraScalarTrack::EvaluateSegment
 sro_client	0x4e6a40	SCameraVecTrack__ctor	SCameraVecTrack::SCameraVecTrack
 sro_client	0x4e6ab0	SCameraScalarTrack__ctor	SCameraScalarTrack::SCameraScalarTrack
+sro_client	0xc5a6c0	CShader__ctor	CShader::CShader
+sro_client	0xc5a6d0	CShader__dtor	CShader::~CShader
+sro_client	0xc5a6e0	CShader__ScalarDeletingDestructor	CShader::~CShader
+sro_client	0xc59570	CShaderBlock__ctor	CShaderBlock::CShaderBlock
+sro_client	0xc593a0	CShaderBlock__dtor	CShaderBlock::~CShaderBlock
+sro_client	0xc595c0	CShaderBlock__ScalarDeletingDestructor	CShaderBlock::~CShaderBlock
+sro_client	0xc57a00	CShaderBlock__Clear	CShaderBlock::Clear
+sro_client	0xc56f40	CShaderBlock__FindParameter	CShaderBlock::FindParameter
+sro_client	0xc595e0	CShaderBlockManager__ctor	CShaderBlockManager::CShaderBlockManager
+sro_client	0xc594c0	CShaderBlockManager__dtor	CShaderBlockManager::~CShaderBlockManager
+sro_client	0xc59630	CShaderBlockManager__ScalarDeletingDestructor	CShaderBlockManager::~CShaderBlockManager
+sro_client	0xc57aa0	CShaderBlockManager__Clear	CShaderBlockManager::Clear

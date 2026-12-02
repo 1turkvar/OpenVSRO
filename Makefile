@@ -1646,6 +1646,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CharacterVisualChange.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\sDataStream.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraWorking.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CShader.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CShaderBlock.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CShaderBlockManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CSubPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DNameNode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IResObject.obj \
