@@ -1,0 +1,105 @@
+#include "CModPalette.h"
+
+#include "EngineCommon/MemPool.h"                 // CMemPool
+#include "GFXFileManager/JArchiveFm.h"            // CJArchiveFm
+
+// The descriptors are pooled: global CMemPool<"S00037", CModDataSet, 1000, 1> at 0x1113F38. New() =
+// Alloc + CModDataSet ctor; Delete(p) = CheckFree + dtor + push on the free list.
+extern CMemPool<0x5330303033370000ui64, CModDataSet, 1000, 1> g_modDataSetPool;   // 0x1113F38
+
+// 0xC0B640 CModDataSet::ReadFromArchive — the per-descriptor deserializer. Still unported (it drives the
+// modifier factory 0xC0B460, its own chunk); called at its address until it lands. thiscall on the set.
+extern BOOL (__thiscall* CModDataSet_ReadFromArchive)(CModDataSet* pSet, CJArchiveFm* ar);   // 0xC0B640
+
+// 0xC0AD50
+CModPalette::CModPalette()
+    : m_pContext(0)   // the original leaves it uninitialised; the caller sets it before use
+{
+    // m_named and m_geometrySets default-construct empty.
+}
+
+// 0xC0A2D0 (slot 0)
+CModPalette::~CModPalette()
+{
+    Clear();
+    // m_named (tree nodes) and m_geometrySets (array) then tear themselves down.
+}
+
+// 0xC08780 (thunk 0xC08F80)
+void CModPalette::Clear()
+{
+    for ( NamedMap::iterator it = m_named.begin(); it != m_named.end(); ++it )
+        g_modDataSetPool.Delete(it->second);
+    m_named.clear();
+
+    for ( GeometryVec::iterator it = m_geometrySets.begin(); it != m_geometrySets.end(); ++it )
+        g_modDataSetPool.Delete(*it);
+    m_geometrySets.clear();
+}
+
+// 0xC08710
+void CModPalette::RemoveDataSet(const LString& name)
+{
+    NamedMap::iterator it = m_named.find(name);
+    if ( it != m_named.end() )
+    {
+        g_modDataSetPool.Delete(it->second);
+        m_named.erase(it);
+    }
+}
+
+// 0xC06B30
+BOOL CModPalette::WriteToArchive(CJArchiveFm* ar)
+{
+    ar->WriteValue((int)m_named.size());
+    for ( NamedMap::iterator it = m_named.begin(); it != m_named.end(); ++it )
+        it->second->WriteToArchive(ar);
+
+    ar->WriteValue((int)m_geometrySets.size());
+    for ( GeometryVec::iterator it = m_geometrySets.begin(); it != m_geometrySets.end(); ++it )
+        (*it)->WriteToArchive(ar);
+
+    return TRUE;
+}
+
+// 0xC0B740
+BOOL CModPalette::ReadFromArchive(CJArchiveFm* ar)
+{
+    int count;
+
+    // Named sets.
+    ar->ReadValue(count);
+    for ( int i = 0; i < count; ++i )
+    {
+        CModDataSet* pSet = g_modDataSetPool.New();
+        pSet->SetContext(m_pContext, 0);
+        if ( !CModDataSet_ReadFromArchive(pSet, ar) || pSet->m_name.empty() )
+        {
+            g_modDataSetPool.Delete(pSet);
+            return FALSE;
+        }
+        // BUG(CL-ModPalette-dupname): a duplicate name overwrites the slot without pool-freeing the old
+        // descriptor (leak). Kept faithful.
+        m_named[pSet->m_name] = pSet;
+    }
+
+    // Geometry sets.
+    ar->ReadValue(count);
+    if ( count > 0 )
+    {
+        m_geometrySets.resize(count, (CModDataSet*)0);
+        for ( int i = 0; i < count; ++i )
+        {
+            CModDataSet* pSet = g_modDataSetPool.New();
+            pSet->SetContext(m_pContext, 0);
+            if ( !CModDataSet_ReadFromArchive(pSet, ar) )   // no empty-name check on the geometry path
+            {
+                g_modDataSetPool.Delete(pSet);
+                return FALSE;
+            }
+            m_geometrySets[i] = pSet;
+        }
+    }
+
+    return TRUE;
+}

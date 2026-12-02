@@ -20418,3 +20418,6 @@ sro_client	0x814420	CMessageTipManager__ScalarDeletingDestructor	CMessageTipMana
 sro_client	0x814120	GetRandomText	CMessageTipManager::GetRandomText
 sro_client	0x8140b0	InitializePlayerFilter	CMessageTipManager::InitializePlayerFilter
 sro_client	0x813f90	BuildEligibleEntries	CMessageTipManager::BuildEligibleEntries
+sro_client	0x95eaf0	sub_95EAF0	CShopData::CShopData
+sro_client	0x95e950	sub_95E950	CShopData::~CShopData
+sro_client	0x95ec20	sub_95EC20	CShopData::ScalarDeletingDestructor
