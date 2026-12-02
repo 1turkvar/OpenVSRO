@@ -20646,3 +20646,19 @@ sro_client	0xb8db60	RestoreLostDevice	CDDJD3D::RestoreLostDevice
 sro_client	0xb8dc00	OnLostDevice	CDDJD3D::OnLostDevice
 sro_client	0xb8dc10	OnResetDevice	CDDJD3D::OnResetDevice
 sro_client	0xb8e060	ScalarDeletingDestructor	CDDJD3D::`scalar deleting destructor`
+sro_client	0x4acaa0	Construct	CBuffer::CBuffer
+sro_client	0x4acac0	ScalarDeletingDestructor	CBuffer::`scalar deleting destructor`
+sro_client	0x4acae0	Destruct	CBuffer::~CBuffer
+sro_client	0x4acb00	EnsureWriteCapacity	CBuffer::EnsureWriteCapacity
+sro_client	0x4acc20	Compact	CBuffer::Compact
+sro_client	0x4acc50	ShrinkToFit	CBuffer::ShrinkToFit
+sro_client	0x4accd0	CompactAndShrink	CBuffer::CompactAndShrink
+sro_client	0x4acba0	Reset	CBuffer::Reset
+sro_client	0x4acbf0	Write	CBuffer::Write
+sro_client	0x4acbb0	Read	CBuffer::Read
+sro_client	0x4acd80	GetWriteOffset	CBuffer::GetWriteOffset
+sro_client	0x4acd90	GetReadOffset	CBuffer::GetReadOffset
+sro_client	0x4acdb0	GetReadableSize	CBuffer::GetReadableSize
+sro_client	0x4acdc0	GetWritableSize	CBuffer::GetWritableSize
+sro_client	0x4acda0	GetReadPtr	CBuffer::GetReadPtr
+sro_client	0x4acf10	GetWritePtr	CBuffer::GetWritePtr
