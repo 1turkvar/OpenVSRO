@@ -2,29 +2,15 @@
 
 #include <windows.h>
 #include <stddef.h>
+#include "BSLib/PoolStl.h"   // LString : the client's pooled (allocator_nonthread) std::string
 
 // CRTMod (RTTI .?AVCRTMod@@, vftable 0x00E0DA84, 15 slots). Root class, no base. A render/animation
-// modifier base: it holds five configuration words, a -1 sentinel, an embedded VC8 narrow-string name,
+// modifier base: it holds five configuration words, a -1 sentinel, an embedded pooled narrow-string
+// name (LString, 0x1C-byte VC2005 layout: proxy +0x1C, buffer +0x20, length +0x30, capacity +0x34),
 // a float threshold, and a context back-pointer; its only live behaviour is construction/destruction,
 // the virtual Initialize (slot 1) that stores five parameters, and the non-virtual MeetsContextThreshold
 // float test. Slots 2..14 are empty reserved virtuals (each a bare `retn 4`). Object ends at +0x3C
 // (the float), so 0x40 is the layout size.
-
-// VC8 narrow std::string representation (small-string optimized): an inline 16-byte buffer that becomes
-// a heap pointer once capacity reaches 16, followed by length and capacity. Same shape the CRT uses.
-struct SVc8NarrowString
-{
-    union
-    {
-        char inlineBuf[16];   // +0x00 inline storage while capacity < 16
-        char* heapPtr;        // +0x00 heap buffer once capacity >= 16
-    };
-    unsigned length;          // +0x10
-    unsigned capacity;        // +0x14
-};
-C_ASSERT(sizeof(SVc8NarrowString) == 0x18);
-C_ASSERT(offsetof(SVc8NarrowString, length)   == 0x10);
-C_ASSERT(offsetof(SVc8NarrowString, capacity) == 0x14);
 
 // The context object CRTMod points to (via m_context08) is a foreign, unported class; only its float at
 // +0x7C is read, by MeetsContextThreshold. Model just that field so the access is named, not raw offset.
@@ -61,8 +47,8 @@ public:
     DWORD            m_field10;      // +0x10  ctor 0, Initialize param10
     DWORD            m_field14;      // +0x14  ctor 0, Initialize param14
     DWORD            m_field18;      // +0x18  ctor 0xFFFFFFFF
-    DWORD            m_gap1C;        // +0x1C  untouched by the shown bodies
-    SVc8NarrowString m_name;         // +0x20  name string (buf/len/cap); ctor sets empty, cap 15
+    LString          m_name;         // +0x1C  pooled narrow name (proxy +0x1C, buffer +0x20); the ctor
+                                     //        leaves the proxy word untouched, as the original did
     DWORD            m_field38;      // +0x38  ctor 0
     float            m_threshold;    // +0x3C  ctor 0.5
 };
@@ -73,7 +59,7 @@ C_ASSERT(offsetof(CRTMod, m_field0C)   == 0x0C);
 C_ASSERT(offsetof(CRTMod, m_field10)   == 0x10);
 C_ASSERT(offsetof(CRTMod, m_field14)   == 0x14);
 C_ASSERT(offsetof(CRTMod, m_field18)   == 0x18);
-C_ASSERT(offsetof(CRTMod, m_name)      == 0x20);
+C_ASSERT(offsetof(CRTMod, m_name)      == 0x1C);
 C_ASSERT(offsetof(CRTMod, m_field38)   == 0x38);
 C_ASSERT(offsetof(CRTMod, m_threshold) == 0x3C);
 C_ASSERT(sizeof(CRTMod) == 0x40);

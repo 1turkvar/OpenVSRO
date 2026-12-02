@@ -3,24 +3,18 @@
 // The modifier list is now a real pooled LList<void*> member (see CRTModSet.h), so the original's
 // intrusive-list sentinel-allocate (0xC7C0B0) / clear (0xC799F0) / node-allocate (0xC7C0D0) /
 // size-bump (0xC7D3D0) thunks and the checked-iterator guards (_invalid_parameter_noinfo) are gone; the
-// list manages its own nodes. The remaining callees are the free modifier create/release helpers and
-// the sized deallocator used for the hand-managed strings (all `free` in the coverage index).
+// list manages its own nodes. The two names are now pooled LString members whose construct/free/reset
+// is re-inlined by the compiler, so the remaining callees are just the modifier create/release helpers.
 extern int   CreateModifierForDescriptor(int nKind, int nDescriptor); // 0xC797F0; EAX = modifier or 0
 extern int   ReleaseModifierByType(void* pModifier);                  // 0xC7AFE0; release by +0x18 type tag
-extern void* CPoolAlloc_Deallocate(void* pBlock, unsigned int nBytes); // 0x402AE0 CPoolAlloc::Deallocate; EAX = residue
 
 // 0xC7C770
 CRTModSet::CRTModSet()
 {
     // The vftable store at +0x00 is the compiler-installed vptr. m_modifiers self-constructs empty (its
-    // control block replaces the original's sentinel allocate + zero count). The original also leaves
-    // +0x14 and both string proxy words (+0x1C/+0x38) untouched; they are not zero-filled here either.
-    m_str0_len = 0;
-    m_str0_cap = 15;
-    m_str0_buf[0] = 0;
-    m_str1_len = 0;
-    m_str1_cap = 15;
-    m_str1_buf[0] = 0;
+    // control block replaces the original's sentinel allocate + zero count). Both names default-construct
+    // to the empty inline state (their proxy words at +0x1C/+0x38 are left untouched, as the original).
+    // The original also leaves +0x14 untouched; it is not zero-filled here either.
     m_dw18 = 0;
     m_dw04 = 0;
     m_dw54 = 0;
@@ -33,18 +27,9 @@ CRTModSet::~CRTModSet()
     // last sized-deallocator residue; a direct destructor call discards it (the scalar deleting thunk
     // sets EAX=this), so it is not reproduced.
     ClearModifiers();
-    if (m_str1_cap >= 0x10)
-        CPoolAlloc_Deallocate(*(void**)m_str1_buf, m_str1_cap + 1);
-    m_str1_cap = 15;
-    m_str1_len = 0;
-    m_str1_buf[0] = 0;
-    if (m_str0_cap >= 0x10)
-        CPoolAlloc_Deallocate(*(void**)m_str0_buf, m_str0_cap + 1);
-    m_str0_cap = 15;
-    m_str0_len = 0;
-    m_str0_buf[0] = 0;
-    // ClearModifiers already emptied the list; the sentinel/node teardown runs in the implicit
-    // m_modifiers destructor after this body (the original's detach-all + sentinel free).
+    // Both names' heap buffers are freed by their implicit destructors (m_str1 before m_str0, reverse
+    // member order), and the list's sentinel/node teardown runs in the implicit m_modifiers destructor,
+    // after this body (the original's detach-all + sentinel free + per-string sized free).
 }
 
 // 0xC7B0C0

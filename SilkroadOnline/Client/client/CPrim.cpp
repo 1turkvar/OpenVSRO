@@ -101,14 +101,8 @@ int* ReleaseNodeToPool(void* pPool, void*** pNode)
 // 0xBC6A00
 CPrim::CPrim()
 {
-    // vptr installed by the compiler. Store order matches the original: name cap/len/buffer, the three
-    // element-vector pointers, then m_formatType and m_dw04. The two proxy words are left untouched.
-    m_name_cap = 15;
-    m_name_len = 0;
-    m_name_buf[0] = 0;
-    m_elements.first = 0;
-    m_elements.last  = 0;
-    m_elements.end   = 0;
+    // vptr installed by the compiler. m_name and m_elements default-construct empty (their proxy words
+    // at +0x0C / +0x28 are left untouched, as the original). Only the two scalars remain to set.
     m_formatType = 0xFFFF;
     m_dw04 = 0;
 }
@@ -118,19 +112,10 @@ CPrim::~CPrim()
 {
     // The vftable reinstall at entry and the trailing IPrim-vptr store are the compiler-emitted base
     // destructor sequence. EAX in the original is the last sized-deallocator residue; a direct destructor
-    // call discards it (the scalar deleting thunk sets EAX = this), so it is not reproduced.
+    // call discards it (the scalar deleting thunk sets EAX = this), so it is not reproduced. ClearElements
+    // releases every child handle; m_elements' and m_name's heap buffers are then freed by their implicit
+    // destructors (m_elements before m_name, reverse member order), matching the original's free order.
     ClearElements();
-    if (m_elements.first)
-        CPoolAlloc_Deallocate(m_elements.first,
-                              (unsigned int)((char*)m_elements.end - (char*)m_elements.first));
-    m_elements.first = 0;
-    m_elements.last  = 0;
-    m_elements.end   = 0;
-    if (m_name_cap >= 0x10)
-        CPoolAlloc_Deallocate(*(void**)m_name_buf, m_name_cap + 1);
-    m_name_cap = 15;
-    m_name_len = 0;
-    m_name_buf[0] = 0;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -148,11 +133,11 @@ int CPrim::OnQueryName(void* pNarrowString, int /*a2*/)
 // 0xBC6320 (vtable slot 2)
 void CPrim::ClearElements()
 {
-    for (int* it = m_elements.first; it != m_elements.last; ++it)
+    for (LVector<int>::Type::iterator it = m_elements.begin(); it != m_elements.end(); ++it)
         ReleaseElement(*it);
-    // The original then runs an erase of [first,last) whose move count is 0; it only collapses the
-    // live range to the front (capacity is kept).
-    m_elements.last = m_elements.first;
+    // The original then runs an erase of [first,last) whose move count is 0; it only collapses the live
+    // range to the front (capacity kept) - i.e. clear().
+    m_elements.clear();
 }
 
 // 0xBC64C0 (vtable slot 3)
@@ -161,7 +146,7 @@ int CPrim::WriteNameToArchive(void* pArchive, int /*a2*/)
     // Write the name's mbcs length (4 bytes) followed by its bytes. The original first materializes a
     // throwaway std::string copy of the name via GetName()+assign; that copy is behaviourally inert, so
     // it is dropped and the name is read in place.
-    const char* name = (m_name_cap >= 0x10) ? *(const char**)m_name_buf : m_name_buf;
+    const char* name = m_name.c_str();
     size_t length = _mbstrlen(name);
     CJArchiveFm_Write(pArchive, &length, 4);
     CJArchiveFm_Write(pArchive, name, (unsigned int)length);

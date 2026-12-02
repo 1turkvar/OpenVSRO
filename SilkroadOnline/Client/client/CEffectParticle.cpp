@@ -1,5 +1,4 @@
 #include "CEffectParticle.h"
-#include "BSLib/PoolAlloc.h"   // CPoolAlloc<false>::Deallocate (the unlocked pool, 0x402AE0)
 #include <string.h>
 
 // ReleaseOwnedObject takes the receiver in ECX (recovered from the dtor's call-site asm), so it is a
@@ -18,10 +17,7 @@ CEffectParticle::CEffectParticle()
     m_transform[5]  = 1.0f;
     m_transform[0]  = 1.0f;
 
-    m_name.cap = 15;
-    m_name.len = 0;
-    m_name.buf[0] = 0;
-
+    // m_name default-constructs to the empty inline state.
     m_field5C = 0;
     m_field54 = 0;
     m_field50 = 0;
@@ -44,16 +40,9 @@ CEffectParticle::CEffectParticle()
     m_fieldC8 = 0;
 }
 
-// 0x0C81530: reinstall the vptr, release the referenced foreign object, free the name's heap buffer if
-// it is in large-string mode, then reset the name to the empty small-string state.
+// 0x0C81530: reinstall the vptr, release the referenced foreign object; the name's heap buffer is freed
+// by m_name's implicit destructor after this body.
 CEffectParticle::~CEffectParticle()
 {
     ReleaseOwnedObject(this);
-
-    if ( m_name.cap >= 0x10 )
-        CPoolAlloc<false>::Deallocate(m_name.ptr, m_name.cap + 1);
-
-    m_name.cap = 15;
-    m_name.len = 0;
-    m_name.buf[0] = 0;
 }

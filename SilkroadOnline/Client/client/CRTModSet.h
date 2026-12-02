@@ -44,9 +44,8 @@ public:
 public:
     // Exact byte layout (see G22). The hidden polymorphic vptr occupies +0x00 (the original installs
     // it explicitly; the compiler does the same here), so the first declared member is at +0x04. The
-    // two string regions are modelled as raw bytes because these six members only construct, free and
-    // reset them by hand (no std::string assignment is reached), so a byte-accurate region reproduces
-    // every observed access.
+    // two names are the pooled LString (0x1C-byte VC2005 layout); their inlined construct/free/reset is
+    // re-inlined by the compiler.
     DWORD  m_dw04;              // +0x04  scalar, zeroed by ctor
     // +0x08  owned modifier list. std::list over std::allocator_nonthread: under _SECURE_SCL=1 its
     // control block is 12 bytes (proxy + head + size), filling +0x08..+0x13 exactly as the original's
@@ -55,14 +54,8 @@ public:
     LList<void*>::Type m_modifiers;
     DWORD  m_dw14Context;       // +0x14  context passed to a modifier's init slot (ctor leaves it untouched)
     DWORD  m_dw18;             // +0x18  scalar, zeroed by ctor
-    DWORD  m_str0_proxy;        // +0x1C  first string: proxy/leading word (untouched by ctor)
-    char   m_str0_buf[16];      // +0x20  first string: inline buffer / heap-pointer union
-    DWORD  m_str0_len;          // +0x30  first string length
-    DWORD  m_str0_cap;          // +0x34  first string capacity (15 when small)
-    DWORD  m_str1_proxy;        // +0x38  second string: proxy/leading word (untouched by ctor)
-    char   m_str1_buf[16];      // +0x3C  second string: inline buffer / heap-pointer union
-    DWORD  m_str1_len;          // +0x4C  second string length
-    DWORD  m_str1_cap;          // +0x50  second string capacity (15 when small)
+    LString m_str0;             // +0x1C  pooled narrow string (proxy +0x1C, buffer +0x20); proxy untouched by ctor
+    LString m_str1;             // +0x38  pooled narrow string (proxy +0x38, buffer +0x3C); proxy untouched by ctor
     DWORD  m_dw54;             // +0x54  scalar, zeroed by ctor
 };
 
@@ -70,10 +63,6 @@ C_ASSERT(sizeof(CRTModSet) == 0x58);
 C_ASSERT(offsetof(CRTModSet, m_dw04)          == 0x04);
 C_ASSERT(offsetof(CRTModSet, m_modifiers)     == 0x08);
 C_ASSERT(offsetof(CRTModSet, m_dw14Context)   == 0x14);
-C_ASSERT(offsetof(CRTModSet, m_str0_buf)      == 0x20);
-C_ASSERT(offsetof(CRTModSet, m_str0_len)      == 0x30);
-C_ASSERT(offsetof(CRTModSet, m_str0_cap)      == 0x34);
-C_ASSERT(offsetof(CRTModSet, m_str1_buf)      == 0x3C);
-C_ASSERT(offsetof(CRTModSet, m_str1_len)      == 0x4C);
-C_ASSERT(offsetof(CRTModSet, m_str1_cap)      == 0x50);
+C_ASSERT(offsetof(CRTModSet, m_str0)          == 0x1C);
+C_ASSERT(offsetof(CRTModSet, m_str1)          == 0x38);
 C_ASSERT(offsetof(CRTModSet, m_dw54)          == 0x54);

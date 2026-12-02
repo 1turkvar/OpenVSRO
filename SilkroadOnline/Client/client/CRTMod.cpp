@@ -1,23 +1,17 @@
 #include "CRTMod.h"
 
-// Sized deallocate through the shared pool (the string's heap buffer); resolved when its owner lands.
-extern void DeallocatePooledBytes(void* block, unsigned n);   // 0x402AE0 free
-
 // 0xC455B0
 CRTMod::CRTMod()
 {
-    // vftable installed by the compiler. Clear the config words, set the -1 sentinel, empty the name
-    // (inline, length 0, capacity 15) and the default threshold 0.5. The gap at +0x1C is left untouched,
-    // exactly as the original.
+    // vftable installed by the compiler. Clear the config words, set the -1 sentinel and the default
+    // threshold 0.5. m_name default-constructs to the empty inline state (its proxy word at +0x1C is
+    // left untouched, exactly as the original).
     m_field04 = 0;
     m_field0C = 0;
     m_context08 = 0;
     m_field10 = 0;
     m_field14 = 0;
     m_field18 = 0xFFFFFFFF;
-    m_name.length = 0;
-    m_name.capacity = 15;
-    m_name.inlineBuf[0] = 0;
     m_field38 = 0;
     m_threshold = 0.5f;
 }
@@ -25,13 +19,8 @@ CRTMod::CRTMod()
 // 0xC456C0
 CRTMod::~CRTMod()
 {
-    // vftable reinstalled by the compiler. Free the name's heap buffer only in large-string mode, then
-    // reset it to the empty inline state. Returns 0 in the original; a direct destructor call discards it.
-    if (m_name.capacity >= 0x10)
-        DeallocatePooledBytes(m_name.heapPtr, m_name.capacity + 1);
-    m_name.capacity = 15;
-    m_name.length = 0;
-    m_name.inlineBuf[0] = 0;
+    // vftable reinstalled by the compiler. The name's heap buffer is freed by m_name's implicit
+    // destructor after this body. Returns 0 in the original; a direct destructor call discards it.
 }
 
 // 0xC43750

@@ -1,6 +1,4 @@
 #include "CDDJFile.h"
-#include "BSLib/PoolAlloc.h"   // CPoolAlloc<false>::Deallocate (the unlocked pool, 0x402AE0);
-                               // the large-string heap buffer is freed through it with (capacity + 1) bytes.
 
 // Release a foreign polymorphic object through its vtable slot 2 (byte offset +8), passing the object
 // pointer. The original calls `(*(obj->vtbl + 2))(obj)`; the exact interface type is unresolved.
@@ -10,13 +8,11 @@ static void ReleaseForeign(SDDJReleasable* obj)
     ((FnRelease)obj->vtbl[2])(obj);
 }
 
-// Shared field initialization used by both constructors: empty inline string, the fixed scalars and
-// the 'DXT1' format tag. The two config fields are written by the caller, then InitializeResourceState.
+// Shared field initialization used by both constructors: the fixed scalars and the 'DXT1' format tag.
+// m_name is already default-constructed empty. The two config fields are written by the caller, then
+// InitializeResourceState.
 static void InitFixedFields(CDDJFile* self)
 {
-    self->m_name.capacity    = 15;
-    self->m_name.length      = 0;
-    self->m_name.inlineBuf[0] = 0;
     self->m_dw28   = 0;
     self->m_dw2C   = 0;
     self->m_dw30   = 0;
@@ -57,8 +53,8 @@ int CDDJFile::InitializeResourceState()
 CDDJFile::~CDDJFile()
 {
     // The vftable reinstall at entry is the compiler-emitted vptr reset. Release the two foreign
-    // objects (each through vtable slot 2), free the string's heap buffer when it is large, and reset
-    // the string to the empty inline state. EAX in the original is the sized-dealloc residue.
+    // objects (each through vtable slot 2); the name string's heap is freed by its implicit destructor
+    // after this body. EAX in the original is the sized-dealloc residue.
     if ( m_pResource48 )
     {
         ReleaseForeign(m_pResource48);
@@ -69,9 +65,4 @@ CDDJFile::~CDDJFile()
         ReleaseForeign(m_pResource4C);
         m_pResource4C = 0;
     }
-    if ( m_name.capacity >= 0x10 )
-        CPoolAlloc<false>::Deallocate(m_name.heap, m_name.capacity + 1);
-    m_name.capacity    = 15;
-    m_name.length      = 0;
-    m_name.inlineBuf[0] = 0;
 }

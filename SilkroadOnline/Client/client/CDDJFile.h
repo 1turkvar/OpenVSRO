@@ -2,30 +2,14 @@
 
 #include <windows.h>
 #include <stddef.h>
+#include "BSLib/PoolStl.h"   // LString : the client's pooled (allocator_nonthread) std::string
 
 // CDDJFile (RTTI .?AVCDDJFile@@, vftable 0x00E08904). Root class, no base. One virtual slot (the
-// scalar deleting destructor). It embeds a narrow small-string-optimized string at +0x04 (the project
-// LString convention: char element, inline buffer / heap-pointer union, capacity threshold 0x10) and
-// holds two nullable pointers to foreign polymorphic objects at +0x48/+0x4C that it releases through
-// their vtable slot 2 (byte offset +8), COM-Release style. The exact whole-object size is not proven
-// (the highest write is a DWORD at +0x4C, so the extent is at least 0x50), so sizeof is NOT asserted.
-
-// Narrow SSO string (std::basic_string<char, ..., allocator_nonthread<char>> layout, 0x1C bytes):
-// heap-pointer union at +0x04, length at +0x18, capacity at +0x1C; capacity >= 0x10 selects heap.
-struct SDDJNarrowString
-{
-    DWORD field_00;                 // +0x00  leading string bookkeeping
-    union
-    {
-        char  inlineBuf[0x10];      // +0x04  inline buffer (capacity 15), or ...
-        char* heap;                 // +0x04  ... heap pointer when capacity >= 0x10
-    };
-    DWORD length;                   // +0x14
-    DWORD capacity;                 // +0x18
-};
-C_ASSERT(sizeof(SDDJNarrowString) == 0x1C);
-C_ASSERT(offsetof(SDDJNarrowString, length)   == 0x14);
-C_ASSERT(offsetof(SDDJNarrowString, capacity) == 0x18);
+// scalar deleting destructor). It embeds a pooled narrow string (LString, 0x1C-byte VC2005 layout) at
+// +0x04 and holds two nullable pointers to foreign polymorphic objects at +0x48/+0x4C that it releases
+// through their vtable slot 2 (byte offset +8), COM-Release style. The exact whole-object size is not
+// proven (the highest write is a DWORD at +0x4C, so the extent is at least 0x50), so sizeof is NOT
+// asserted.
 
 // Foreign polymorphic object released by the destructor through vtable slot 2 (byte offset +8), with
 // the object pointer passed as the single argument. Its real interface type is unresolved (G86).
@@ -49,7 +33,7 @@ public:
     int InitializeResourceState();
 
 public:
-    SDDJNarrowString m_name;        // +0x04  (ends at +0x1F)
+    LString m_name;                 // +0x04  pooled narrow name (ends at +0x1F)
     DWORD m_config20;               // +0x20  second ctor argument (default 0)
     DWORD m_config24;               // +0x24  first ctor argument (default 0)
     DWORD m_dw28;                   // +0x28  ctor sets 0

@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <stddef.h>   // offsetof
 #include "IPrim.h"    // polymorphic root (vptr@+0x00, virtual ~IPrim)
+#include "BSLib/PoolStl.h"   // LString / LVector : the client's pooled (allocator_nonthread) string / vector
 
 // CPrim (RTTI .?AVCPrim@@, vftable 0x00E0AF7C, 5 slots) : public IPrim.
 //
@@ -17,20 +18,22 @@
 //   +0x04 m_dw04            scalar, zeroed by ctor
 //   +0x08 m_formatType      format selector read by CheckFileSignature (0=TMB,1=SMB,2=KSB,3=NAB);
 //                           ctor stores 0xFFFF = "no format", so the base always passes the check
-//   +0x0C name string (VC8 narrow, _SECURE_SCL=1): proxy +0x0C, buf[16] +0x10, len +0x20, cap +0x24
-//   +0x28 m_elements        std::vector<int> binary image: proxy +0x28, first +0x2C, last +0x30, end +0x34
+//   +0x0C name string: pooled LString (0x1C-byte VC2005 layout: proxy +0x0C, buffer +0x10)
+//   +0x28 m_elements        pooled LVector<int> (0x10-byte image: proxy +0x28, first/last/end +0x2C..+0x37)
 //
-// The name string and the element vector are modelled as raw byte regions (CRTModSet precedent): the
-// 25 bodies construct, grow, free and clear them by hand (no std::string / std::vector assignment is
-// reached), and this batch hand-ports the out-of-line std::vector<int> template instantiations the
-// original compiler emitted into Prim.obj, so a byte-accurate region reproduces every observed access.
+// m_name and m_elements are the real pooled library types; their inlined construct/grow/free/clear is
+// re-inlined by the compiler. The out-of-line std::vector<int> template instantiations the original
+// compiler emitted into Prim.obj (the static helpers below) are retained as separate functions at their
+// original addresses because foreign code calls them on its OWN vector<int> images (host+0x1C etc.);
+// those operate on the ElementVector image, not on this->m_elements.
 class CPrim : public IPrim
 {
 public:
-    // Binary image of the owned std::vector<int, allocator_nonthread<int> > (and of every foreign
-    // vector<int> the Prim.obj template helpers below operate on): the checked-iterator proxy word,
-    // then _Myfirst / _Mylast / _Myend. Element = a 4-byte child-primitive handle (pointer to a
-    // polymorphic node whose +0x04 word is its format type; see ReleaseElement).
+    // Binary image of a std::vector<int, allocator_nonthread<int> > as the foreign Prim.obj template
+    // helpers below see it (they operate on vector<int> images embedded in OTHER host objects, e.g.
+    // host+0x1C; this->m_elements is the real LVector<int>::Type): the checked-iterator proxy word, then
+    // _Myfirst / _Mylast / _Myend. Element = a 4-byte child-primitive handle (pointer to a polymorphic
+    // node whose +0x04 word is its format type; see ReleaseElement).
     struct ElementVector
     {
         void* _proxy;   // +0x00  _Container_base_secure proxy (left as-is by the vector ctors)
@@ -132,19 +135,13 @@ public:
 public:
     DWORD m_dw04;           // +0x04
     DWORD m_formatType;     // +0x08
-    DWORD m_name_proxy;     // +0x0C  name string proxy (untouched by ctor)
-    char  m_name_buf[16];   // +0x10  name inline buffer / heap-pointer union
-    DWORD m_name_len;       // +0x20  name length
-    DWORD m_name_cap;       // +0x24  name capacity (15 when small)
-    ElementVector m_elements; // +0x28 owned child-handle vector
+    LString m_name;         // +0x0C  pooled narrow name (proxy +0x0C, buffer +0x10); proxy untouched by ctor
+    LVector<int>::Type m_elements; // +0x28  owned child-handle vector (proxy +0x28, first/last/end)
 };
 
 C_ASSERT(sizeof(CPrim)                       == 0x38);
 C_ASSERT(offsetof(CPrim, m_dw04)             == 0x04);
 C_ASSERT(offsetof(CPrim, m_formatType)       == 0x08);
-C_ASSERT(offsetof(CPrim, m_name_proxy)       == 0x0C);
-C_ASSERT(offsetof(CPrim, m_name_buf)         == 0x10);
-C_ASSERT(offsetof(CPrim, m_name_len)         == 0x20);
-C_ASSERT(offsetof(CPrim, m_name_cap)         == 0x24);
+C_ASSERT(offsetof(CPrim, m_name)             == 0x0C);
 C_ASSERT(offsetof(CPrim, m_elements)         == 0x28);
 C_ASSERT(sizeof(CPrim::ElementVector)        == 0x10);

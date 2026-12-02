@@ -2,24 +2,13 @@
 
 #include <windows.h>
 #include <stddef.h>
+#include "BSLib/PoolStl.h"   // LString : the client's pooled (allocator_nonthread) std::string
 
 // CEffectParticle (RTTI .?AVCEffectParticle@@, primary vftable 0xE0E6F0 with one slot - the scalar
-// deleting destructor). Root class, no base. It carries a 4x4 transform, an inline VC8 narrow-string
-// name, a referenced foreign object at +0x54, and several scalar state words. Proven extent 0xD0; the
-// exact allocation size is unproven. Field names for unestablished words are offset-based.
-
-// Inline VC8 std::string<char> representation (small-string buffer union + length + capacity).
-struct SEffectString
-{
-    union
-    {
-        char  buf[16];           // +0x00 small-string buffer
-        char* ptr;               // +0x00 heap pointer when capacity >= 16
-    };
-    unsigned int len;            // +0x10
-    unsigned int cap;            // +0x14
-};
-C_ASSERT(sizeof(SEffectString) == 0x18);
+// deleting destructor). Root class, no base. It carries a 4x4 transform, a pooled narrow-string name
+// (LString, 0x1C-byte VC2005 layout: proxy +0x60, buffer +0x64), a referenced foreign object at +0x54,
+// and several scalar state words. Proven extent 0xD0; the exact allocation size is unproven. Field
+// names for unestablished words are offset-based.
 
 class CEffectParticle
 {
@@ -38,8 +27,8 @@ public:
     void*          m_field54;        // +0x54 - referenced foreign object (released in the destructor)
     int            gap_58;           // +0x58
     int            m_field5C;        // +0x5C
-    int            gap_60;           // +0x60
-    SEffectString  m_name;           // +0x64 - inline narrow-string name (ends +0x7C)
+    LString        m_name;           // +0x60 - pooled narrow name (proxy +0x60, buffer +0x64); proxy
+                                     //         word left untouched by the ctor, as the original did
     unsigned char  gap_7C[0x30];     // +0x7C
     int            m_fieldAC;        // +0xAC
     int            m_fieldB0;        // +0xB0
@@ -55,9 +44,7 @@ public:
 C_ASSERT(offsetof(CEffectParticle, m_transform) == 0x0C);
 C_ASSERT(offsetof(CEffectParticle, m_field54)   == 0x54);
 C_ASSERT(offsetof(CEffectParticle, m_field5C)   == 0x5C);
-C_ASSERT(offsetof(CEffectParticle, m_name)      == 0x64);
-C_ASSERT(offsetof(CEffectParticle, m_name.len)  == 0x74);
-C_ASSERT(offsetof(CEffectParticle, m_name.cap)  == 0x78);
+C_ASSERT(offsetof(CEffectParticle, m_name)      == 0x60);
 C_ASSERT(offsetof(CEffectParticle, m_fieldAC)   == 0xAC);
 C_ASSERT(offsetof(CEffectParticle, m_fieldCC)   == 0xCC);
 C_ASSERT(sizeof(CEffectParticle) == 0xD0);
