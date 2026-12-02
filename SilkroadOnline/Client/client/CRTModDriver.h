@@ -22,11 +22,10 @@
 // machinery (the ~21 std:: template thunks in the dump) is re-inlined by the compiler and never written
 // by hand.
 
-// Foreign objects reached only through pointers. CFxModManager / CRTModPalette / CRTAniMixer are not yet
-// ported; they are modelled as typed views / opaque forward declarations and reached through the typed
-// __thiscall externs in CRTModDriver.cpp (VC2005 forbids free __thiscall functions).
-struct CFxModManager;        // embedded in CCompoundObj at +0xFC; owns the palette map (view in the .cpp)
-struct CRTModPalette;        // opaque; value type of CFxModManager's palette map
+// CFxModManager and CRTModPalette are ported, so the driver calls their real members. CRTAniMixer is
+// still opaque and reached through the typed __thiscall extern in CRTModDriver.cpp (VC2005 forbids free
+// __thiscall functions).
+#include "CFxModManager.h"   // brings the real CFxModManager and CRTModPalette
 struct CRTAniMixer;          // opaque; animation mixer, *(CCompoundObj+0xF8)
 
 class CRTModDriver

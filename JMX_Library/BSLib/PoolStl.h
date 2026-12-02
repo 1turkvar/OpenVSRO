@@ -5,6 +5,7 @@
 #include <list>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -47,6 +48,12 @@ struct LHashMap
 {
     typedef stdext::hash_map<K, V, stdext::hash_compare<K, std::less<K> >,
                              POOLSTL_ALLOCATOR<std::pair<const K, V> > > Type;
+};
+
+template <class T, class Pr = std::less<T> >
+struct LSet
+{
+    typedef std::set<T, Pr, POOLSTL_ALLOCATOR<T> > Type;
 };
 
 typedef std::basic_string<char, std::char_traits<char>, POOLSTL_ALLOCATOR<char> > LString;

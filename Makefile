@@ -1588,6 +1588,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGEffSoundBody.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ICompoundObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModSet.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModPalette.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CFxModManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModDriver.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGWndBase.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGWnd.obj \
