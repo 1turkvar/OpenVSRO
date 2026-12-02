@@ -20430,3 +20430,8 @@ sro_client	0x96fbd0	sub_96FBD0	CWorldMapGuideDataManager::ScalarDeletingDestruct
 sro_client	0x97e870	CQuestData::CQuestData	CQuestData::CQuestData
 sro_client	0x97e780	CQuestData::~CQuestData	CQuestData::~CQuestData
 sro_client	0x97e790	CQuestData::ScalarDeletingDestructor	CQuestData::ScalarDeletingDestructor
+sro_client	0x97f040	sub_97F040	CQuestRewardData::CQuestRewardData
+sro_client	0x97f060	sub_97F060	CQuestRewardData::GetRewardPayload
+sro_client	0x97f2e0	sub_97F2E0	CQuestRewardData::ReadRewardDefinition
+sro_client	0x97f540	sub_97F540	CQuestRewardData::~CQuestRewardData
+sro_client	0x97f660	sub_97F660	CQuestRewardData::ScalarDeletingDestructor
