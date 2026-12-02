@@ -1,65 +1,103 @@
 #pragma once
 
 #include <windows.h>
-#include <stddef.h>
+#include <stddef.h>          // offsetof
+#include "BSLib/PoolStl.h"   // LList / LVector / LMap / LString : the client's pooled (allocator_nonthread) STL
+#include "CRTModSet.h"       // CRTModSet (ported); the elements of every container here are CRTModSet*
 
-// CRTModDriver (RTTI .?AVCRTModDriver@@; vftable 0xE0DAD4) - DEFERRED (container/manager, not a modifier).
+// CRTModDriver (RTTI .?AVCRTModDriver@@, vftable 0xE0DAD4). Pool CMemPool<0x5330303030350000,
+// CRTModDriver,1000,1>. One of these lives inside every CCompoundObj (at CCompoundObj+0x110, created by
+// CCompoundObj::CreateModDriver 0xC2A060, which calls SetModDriverSources(this+0xFC, *(this+0xF8))).
 //
-// INVESTIGATION (G909 seed, 2026-12-02). Despite the "CRTMod" prefix, CRTModDriver is NOT a per-mesh
-// render modifier like its CRTMod* siblings: it does not derive from CRTMod and has none of CRTMod's
-// Initialize/Render/threshold behaviour. Its destructor (0xC47110) and ctor/activation bodies prove it
-// is a REGISTRY/MANAGER built almost entirely out of inlined STL containers whose element types are
-// foreign and not recoverable from this dump alone - the same situation prior forks hit with
-// CRTModPalette (which turned out to be FxModManager), and which this brief explicitly says to DEFER
-// rather than force into guessed container code.
+// Despite the "CRTMod" prefix it is NOT a render modifier - it has no CRTMod base and no Render path.
+// It is the per-compound-object "named modifier-set activation" manager:
+//   * m_namedValues maps a modifier-set name (e.g. "!prog_modset") to an integer value.
+//   * When a name is activated it asks every palette owned by the FX source (CFxModManager) for the
+//     CRTModSet* registered under that name, stamps name+value onto the set, activates it and keeps it
+//     in m_activeSets (high-priority sets at the front).
+//   * m_aniSets caches the CRTModSet*s currently driven by the animation mixer so a value change can be
+//     broadcast to them too (rebuilt from the mixer on demand).
 //
-// Member layout recovered from the destructor 0xC47110 (every teardown is an inlined container op):
-//   +0x00  vftable (CRTModDriver::`vftable`, 0xE0DAD4)
-//   +0x04  std::list head         (12-byte nodes {next,prev,data}; sentinel node at +0x08, cleared by
-//                                   0xC44B20 then the sentinel pool-freed as 12 bytes)
-//   +0x14  std::vector<DWORD>     (first +0x14, last +0x18, end +0x1C; pool-freed as
-//                                   4*((end-first)>>2) bytes)
-//   +0x20  std::_Tree (map/set)   (red-black, 48-byte nodes with the colour byte at node+45 and
-//                                   left/parent/right at node+0/+4/+8; head at +0x20, _Myhead +0x24,
-//                                   _Mysize +0x28; destroyed by 0xC45E70, head node pool-freed as 48)
-//   +0x2C  source pointer A       (SetModDriverSources 0xC437B0 stores here)
-//   +0x30  source pointer B       (SetModDriverSources 0xC437B0 stores here)
-//   (0xC46580 clears a further sub-container before the tree teardown)
-//
-// Inlined STL template machinery (collapses into the three containers above, NOT real methods):
-//   0xC437E0/0xC43CA0        tree checked-iterator compare / _Next-_Max traversal
-//   0xC44AC0/0xC44B20        list node erase / list clear
-//   0xC449E0/0xC44A00        vector std::fill / std::copy(memmove) growth helpers
-//   0xC45580/0xC45740        vector std::copy / uninitialized_fill
-//   0xC45720/0xC457E0        tree + list node allocation (0xC44D20/0xC44DC0 node allocators)
-//   0xC46580                 sub-container clear (dtor helper)
-//   0xC470D0/0xC45E70        tree erase helpers
-//
-// Real-logic methods, all DEFERRED (each walks the map/set, list and vector of UNKNOWN foreign element
-// types; porting faithfully needs element-type reverse-engineering that cannot be done reliably from
-// this dump):
-//   0xC437B0  SetModDriverSources    (trivial: stores the two +0x2C/+0x30 source pointers)
-//   0xC46130  (339)  insert/update into the registry
-//   0xC46310  (450)  vector reserve/reallocate path
-//   0xC465D0  (331)  list/map element move
-//   0xC46580  (76)   clear
-//   0xC467E0  (137)  lookup
-//   0xC46A70  (54)
-//   0xC46AB0  (542)  activation helper (calls 0xC7C060 -> returns a runtime object +0x5C)
-//   0xC46CD0  (105)
-//   0xC46D70  (303)  iterate + dispatch
-//   0xC46EA0  (508)  iterate + dispatch
-//   0xC47110  (198)  destructor (container teardown)
-//   0xC47380  (158)
-//   0xC47420  (253)
-//   0xC47520  (148)
-//   0xC475C0  (30)   scalar-deleting destructor (vftable slot 0)
-//   0xC475E0  ActivateModSet         (555) the main registry walk
-//   0xC47810  ActivateProgramModSet  (186)
-//   0xC7C060  (23)   source lookup thunk (returns element+0x5C)
-//
-// When the map key/value, list element and vector element types are identified (e.g. by reversing the
-// producers that call SetModDriverSources at 0xC2A083 and the activation callers), model each container
-// as LMap/LList/LVector<typed-element> and port the methods above as idiomatic container walks. Until
-// then this class is intentionally not built (absent from the Makefile and the address map) so no
-// guessed container layout enters the tree.
+// The three containers are the real pooled STL types, so their inlined construct/destruct/insert/erase
+// machinery (the ~21 std:: template thunks in the dump) is re-inlined by the compiler and never written
+// by hand.
+
+// Foreign objects reached only through pointers. CFxModManager / CRTModPalette / CRTAniMixer are not yet
+// ported; they are modelled as typed views / opaque forward declarations and reached through the typed
+// __thiscall externs in CRTModDriver.cpp (VC2005 forbids free __thiscall functions).
+struct CFxModManager;        // embedded in CCompoundObj at +0xFC; owns the palette map (view in the .cpp)
+struct CRTModPalette;        // opaque; value type of CFxModManager's palette map
+struct CRTAniMixer;          // opaque; animation mixer, *(CCompoundObj+0xF8)
+
+class CRTModDriver
+{
+public:
+    // 0xC47520: install vftable, default-construct the three containers (the original's sentinel/head
+    // node allocations), null the two source pointers.
+    CRTModDriver();
+
+    // 0xC47110: Clear() then the implicit container teardown. Slot 0 is the scalar-deleting destructor
+    // 0xC475C0 (compiler-generated: ~CRTModDriver(); if(flags&1) free(this)).
+    virtual ~CRTModDriver();
+
+    // 0xC437B0: store the two FX / animation sources; always returns TRUE.
+    BOOL SetModDriverSources(CFxModManager* pModSource, CRTAniMixer* pAniMixer);
+
+    // 0xC475E0: m_namedValues[name]=value, then across every palette find the set named `name`, stamp
+    // name+value, and (unless it is already active) activate it into m_activeSets.
+    BOOL ActivateModSet(const LString& name, DWORD value);
+
+    // 0xC47810: ask the FX source to create the program modifier, then ActivateModSet("!prog_modset",0).
+    BOOL ActivateProgramModSet(DWORD id, DWORD param);
+
+    // 0xC465D0: if no palette owns `id` return FALSE; else, when the FX source removed it as a program
+    // modifier return TRUE, otherwise unlink its set from m_activeSets and DeactivateModSet("!prog_modset").
+    BOOL DeactivateProgramModSet(DWORD id, DWORD param);
+
+    // 0xC46130: erase `name` from m_namedValues (FALSE if absent); then across every palette deactivate
+    // the set named `name` and drop it from m_activeSets. Returns TRUE.
+    BOOL DeactivateModSet(const LString& name);
+
+    // 0xC46580: m_activeSets.clear(); m_aniSets.clear(); ClearNamedModSets(). Called by the destructor.
+    void Clear();
+
+    // 0xC45FA0: for every named set, deactivate it on every palette and drop it from m_activeSets, then
+    // empty m_namedValues. (Index lists it under owner "free"; it is really a CRTModDriver member.)
+    void ClearNamedModSets();
+
+    // 0xC46AB0: rebuild m_activeSets - first every palette's active program set, then re-apply every
+    // (name,value) in m_namedValues across every palette.
+    void ReactivateAllModSets();
+
+    // 0xC44F40: for every set in m_activeSets and m_aniSets whose id matches, push the 56-slot value.
+    void SetNamedModsValue(DWORD id, DWORD value);
+
+    // 0xC47380: RebuildAniSets(), then push the 52-slot value to every set in m_activeSets and m_aniSets.
+    void SetModifierMode(DWORD mode);
+
+    // 0xC471E0: m_aniSets.clear(); for each of the mixer's two ani-type lists, push each entry's set.
+    void RebuildAniSets();
+
+    // 0xC472E0: sibling of SetModifierMode (same 158-byte shape); RebuildAniSets() then the C7B350 value
+    // walk over m_activeSets. Called from CCompoundObj::Update. (Index owner "free"; a CRTModDriver member.)
+    void RefreshActiveMods(DWORD mode);
+
+public:
+    // Exact byte layout. The polymorphic vptr occupies +0x00, so the first declared member is at +0x04.
+    LList<CRTModSet*>::Type    m_activeSets;   // +0x04  active sets (12B: proxy, head +0x08, size +0x0C)
+    LVector<CRTModSet*>::Type  m_aniSets;      // +0x10  sets driven by the mixer (16B: proxy, first +0x14, last +0x18, end +0x1C)
+    LMap<LString, DWORD>::Type m_namedValues;  // +0x20  name -> value (12B: proxy, head +0x24, size +0x28; 48B nodes)
+    CFxModManager*             m_pModSource;   // +0x2C  FX source (CCompoundObj+0xFC)
+    CRTAniMixer*               m_pAniMixer;    // +0x30  animation mixer (*(CCompoundObj+0xF8))
+};
+
+C_ASSERT(sizeof(CRTModDriver) == 0x34);
+C_ASSERT(offsetof(CRTModDriver, m_activeSets)  == 0x04);
+C_ASSERT(offsetof(CRTModDriver, m_aniSets)     == 0x10);
+C_ASSERT(offsetof(CRTModDriver, m_namedValues) == 0x20);
+C_ASSERT(offsetof(CRTModDriver, m_pModSource)  == 0x2C);
+C_ASSERT(offsetof(CRTModDriver, m_pAniMixer)   == 0x30);
+C_ASSERT(sizeof(LList<CRTModSet*>::Type)    == 12);
+C_ASSERT(sizeof(LVector<CRTModSet*>::Type)  == 16);
+C_ASSERT(sizeof(LMap<LString, DWORD>::Type) == 12);
+C_ASSERT(sizeof(LMap<LString, DWORD>::Type::value_type) == 32);   // 28 (LString) + 4 (DWORD)
