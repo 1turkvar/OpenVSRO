@@ -1,0 +1,40 @@
+# Client port rules (single source of truth)
+
+Every porter/cleanup fork reads this before writing code. It consolidates the rules; the briefs point here.
+
+## Fidelity bar
+Not 100% byte-identical. The bar is, in order:
+1. **Works as expected** — behaviour-equivalent to the original binary. Reproduce the intended logic faithfully; do not redesign or add features.
+2. **Readable** — idiomatic C++: real library types, named structs/fields, semantic names.
+3. **Compiles clean** on the repo VC2005 SP1 toolchain (`cmd //c "call toolchain\env.cmd && nmake client_lib FAST=1"`).
+
+Original **bugs/quirks** are catalogued in `docs/original-bugs/` (ID-tagged, e.g. `BUG(CL-0983)`), fixed LAST. If you spot one, add a `// BUG(ID)` comment and keep going — do not go out of your way to bit-reproduce it.
+
+## THE META-RULE
+The decompiler INLINES library member operations (STL containers, `std::string`, pool allocators, smart pointers, iterators). The pseudocode shows those inlined bodies — sentinel node allocs, checked-iterator loops, SSO heap teardown, `operator new` thunks. **Do NOT hand-reconstruct an inlined library operation. Declare the real library type and let the compiler re-inline it.** Reinventing it as a raw struct + `sub_` thunks + hand-written loops is the #1 mistake. Every specific rule below is an instance of this.
+
+## Real types to use (NEVER reinvent these)
+- **STL containers** → `JMX_Library/BSLib/PoolStl.h`: `LList<T>::Type` (std::list), `LMap<K,V>::Type` (std::map), and the vector/set aliases there. 12-byte control block under `_SECURE_SCL=1`, so offsets/sizeof match. Write idiomatic `.clear()/begin()/end()/erase()/find()/push_*`. Model the element as a typed named-field struct with `C_ASSERT(offsetof/sizeof)`. Reference: CPMLLayer (9d323f9), ResourceMgr (e52b64c), CGWndBase (0262229).
+- **SSO strings** → `PoolStl.h`: `LString` (narrow), `LWString` (wide) = `std::basic_string<…, POOLSTL_ALLOCATOR>`, sizeof 0x1C. NEVER a hand-rolled `{heap, inlineBuf, length, capacity}` struct with manual `CPoolAlloc::Deallocate(heap, 2*cap+2)` / `g_pfnAssignWideStringRange` / `g_emptyWide`. Just declare the member; its ctor/dtor/assign are the inlined ops.
+- **Object pools** → `JMX_Library/EngineCommon/MemPool.h`: `CMemPool<qwTag,T,nCount,nFlag> : CAllocPool`. `New()` = AllocateConstructed/AllocConstruct (Alloc+placement-new); `Delete(p)` = ReleaseConstructed/FreeDestroy (CheckFree+dtor+PushFree); also AllocRaw/FreeRaw/Notify. Declare the pool (usually a global) as the real `CMemPool<…>` and call `pool.New()/Delete(p)` — do NOT extern per-instantiation `CMemPool_X_AllocateConstructed` thunks. (A thunk may stay ONLY while the element type T is unported, since New()/Delete() need the complete type; it collapses to the member when T ports.) Also `CInstPool`, `CAllocPoolAlign16`, `CMemPoolManager` exist.
+- **Already-ported classes** → wire to the real `Class::Method` (grep repo / `docs/address-map.tsv`), don't re-extern.
+
+## Callee resolution (no bare opaque sub_)
+Look every CALL target up in `C:\Users\<user>\Documents\VSRO_Analysis\coverage\sro_client.index.tsv` (cols: address,name,size,kind,owner,verdict,rewrite,gpt_verdict,batches):
+- own class member → call directly (port it if missing); base member → real `Base::Method`.
+- another ported class → real symbol; unported game class → named typed extern `Owner::Method` (arg count/cc from CALL-SITE asm).
+- free with a real index name → named free extern; `lib:*` → the real library type above.
+- index name still `sub_XXXX` with a resolved owner → keep `sub_` + a one-line owner comment (don't invent a name).
+- owner `?` → keep `sub_` + commented. These are the ONLY allowed bare sub_.
+
+## Data access
+- Typed structs / NAMED FIELDS only. BANNED in bodies: `(int)this`, `*(T*)(p+N)`, `p[9]`, `blockWord+8`. Every aggregate gets a named struct at exact offsets with `C_ASSERT(offsetof)`.
+- Raw globals → named file-scope globals / `Class::s_xxx`, address in a comment. NEVER `g_dword_XXXX` in committed code.
+- Readable names everywhere: no `v0/v1/a1/a2/result` decompiler temporaries.
+- Comments SHOULD describe the original (sentinel/free-list/offset) — that is fine; the ban is on raw arithmetic/thunks in CODE, not on explanatory comments.
+
+## Mechanics
+- One class per file. Data-table readers live in `SilkroadOnline/Client/client/Data/`; record structs are folded into the reader header (no separate `*Record.h`).
+- `docs/address-map.tsv`: APPEND-only, REAL TABS (`sro_client<TAB>0x<addr><TAB><idaname><TAB>Class::Method`), never rewrite the whole file. Verify `grep -cF '\t'`==0 and `grep -cP '^sro_client\t'` grew.
+- Build clean, then commit title-only (no body, no Co-Authored-By): `git -c user.name=ScaryDeveloper -c user.email=4everscream@gmail.com commit -aq -m "[client] …"`.
+- One fork at a time (shared Makefile/address-map). Do NOT touch VSRO_Client / VSRO_TestIn / .NET exes / IDA master DBs.
