@@ -19986,3 +19986,27 @@ sro_client	0xc66580	sub_C66580	CPrimSound::WaveFile_Destroy
 sro_client	0xc1b600	sub_C1B600	CPrimMesh::CPrimMesh
 sro_client	0xc124c0	sub_C124C0	CPrimMesh::WriteNameToArchive
 sro_client	0xc12510	sub_C12510	CPrimMesh::OnValidate
+sro_client	0xc06ff0	sub_C06FF0	ModDataMultiTex::~ModDataMultiTex
+sro_client	0xc5eb20	sub_C5EB20	ModDataMultiTex::Serialize (vslot 3)
+sro_client	0xc613b0	sub_C613B0	ModDataMultiTex::DeserializePayload (vslot 4)
+sro_client	0xc07040	sub_C07040	ModDataMultiTexRev::~ModDataMultiTexRev
+sro_client	0xc5ecc0	sub_C5ECC0	ModDataMultiTexRev::Serialize (vslot 3)
+sro_client	0xc61430	sub_C61430	ModDataMultiTexRev::DeserializePayload (vslot 4)
+sro_client	0xc03bd0	sub_C03BD0	ModDataEnvMap::~ModDataEnvMap
+sro_client	0xc5c430	sub_C5C430	ModDataEnvMap::Serialize (vslot 3)
+sro_client	0xc5c4e0	sub_C5C4E0	ModDataEnvMap::DeserializePayload (vslot 4)
+sro_client	0xc04330	sub_C04330	ModDataTexAni::ModDataTexAni
+sro_client	0xc043c0	sub_C043C0	ModDataTexAni::~ModDataTexAni
+sro_client	0xc5d480	sub_C5D480	ModDataTexAni::Serialize (vslot 3)
+sro_client	0xc5c5a0	sub_C5C5A0	ModDataTexAni::DeserializePayload (vslot 4)
+sro_client	0xc02c60	sub_C02C60	ModDataDyVertex::~ModDataDyVertex
+sro_client	0xc5c690	sub_C5C690	ModDataDyVertex::Serialize (vslot 3)
+sro_client	0xc5c6b0	sub_C5C6B0	ModDataDyVertex::DeserializePayload (vslot 4)
+sro_client	0xc02cc0	sub_C02CC0	ModDataDyJoint::~ModDataDyJoint
+sro_client	0xc5c6d0	sub_C5C6D0	ModDataDyJoint::Serialize (vslot 3)
+sro_client	0xc5c6f0	sub_C5C6F0	ModDataDyJoint::DeserializePayload (vslot 4)
+sro_client	0xc02d20	sub_C02D20	ModDataDyLattice::~ModDataDyLattice
+sro_client	0xc5c710	sub_C5C710	ModDataDyLattice::Serialize (vslot 3)
+sro_client	0xc5c730	sub_C5C730	ModDataDyLattice::DeserializePayload (vslot 4)
+sro_client	0xc03c40	sub_C03C40	ModDataProgEquipPow::~ModDataProgEquipPow
+sro_client	0xc03ca0	sub_C03CA0	ModDataProgEquipPow::~ModDataProgEquipPow (scalar-deleting thunk)

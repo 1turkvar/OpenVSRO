@@ -1599,6 +1599,14 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEERefObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IModData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataMultiTex.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataMultiTexRev.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataEnvMap.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataTexAni.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataDyVertex.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataDyJoint.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataDyLattice.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataProgEquipPow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMtrlSet.obj \
