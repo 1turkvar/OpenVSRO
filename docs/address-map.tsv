@@ -20631,3 +20631,9 @@ sro_client	0x9a0b80	sub_9A0B80	CCOSDataMgr::FindCos
 sro_client	0x9a0be0	sub_9A0BE0	CCOSDataMgr::RefreshCosStats
 sro_client	0x9a0e00	sub_9A0E00	CCOSDataMgr::ResetCosFromCharData
 sro_client	0x9a0e50	HasCosRecordType	CCOSDataMgr::IsCurrentCosType
+sro_client	0x971120	Construct	CWorldMapGuideData::CWorldMapGuideData
+sro_client	0x9705e0	Destruct	CWorldMapGuideData::~CWorldMapGuideData
+sro_client	0x9711d0	DeletingDestruct	CWorldMapGuideData::ScalarDeletingDestructor
+sro_client	0x96fd80	ReadLocalGuide	CWorldMapGuideData::ReadLocalGuide
+sro_client	0x970640	Parse	CWorldMapGuideData::Parse
+sro_client	0x970110	ReadEventGuide	CWorldMapGuideData::ReadEventGuide

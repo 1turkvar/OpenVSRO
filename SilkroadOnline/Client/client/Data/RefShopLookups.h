@@ -89,6 +89,27 @@ class CRefShopTabData;
 // The quest-data record (client/CQuestData.h); only a pointer is needed here.
 class CQuestData;
 
+// --- worldmapguidedata.txt loader support (client/CWorldMapGuideData.cpp) ---
+
+// The guide-manager record (client/CWorldMapGuideDataManager.h); pointer only here.
+class CWorldMapGuideDataManager;
+
+// The ref-object record returned by the ref-object-by-name lookup (0x945AE0). Its GetData()
+// (0x971210 = record+8) yields the data block; CWorldMapGuideData::Parse's 'sub' branch reads one
+// DWORD at +0x1C0 of that block. Unported foreign record; only that field is modelled.
+struct SWorldMapGuideRefData
+{
+    BYTE  _reserved_000[0x1C0];     // +0x000 .. +0x1BF  (unmodelled)
+    DWORD dwObjectParam;            // +0x1C0
+};
+C_ASSERT(FIELD_OFFSET(SWorldMapGuideRefData, dwObjectParam) == 0x1C0);
+
+class CWorldMapGuideRefObject      // unported foreign (ref object record)
+{
+public:
+    SWorldMapGuideRefData* GetData();   // 0x971210 (record+8)
+};
+
 // --- CGlobalDataManager code-name finders (thiscall; the one instance is g_GlobalDataManager) ---
 // Minimal typed view of the unported aggregate: only the five finders this family calls. Each
 // scans one of the manager's name->record maps and returns the record pointer (or NULL).
@@ -109,6 +130,17 @@ public:
     // 0x93F5F0: item-data lookup by item ref-id (asserts at GlobalDataManager.cpp:4935 on a miss).
     // The record is the unported CItemData; modelled through SItemDataView.
     SItemDataView*       GetItemData(DWORD dwRefItemId);                     // 0x93F5F0
+
+    // --- worldmapguidedata.txt finders (used by CWorldMapGuideData's readers) ---
+    // 0x941710: finds a guide-manager record by name (name->record map at +0x780; node value at
+    // +0x24). Returns the record or NULL on a miss. (Index name G1603 "FindNamedRecordAt1924".)
+    CWorldMapGuideDataManager* FindNamedRecordAt1924(const LWString& strName);   // 0x941710
+    // 0x9419B0: the guide text for a name (map +0x7D4 -> record -> +0x80 -> LWString; L"" on a
+    // miss). Fills and returns *pOut.
+    LWString*                  GetNamedRecordText(LWString* pOut, const LWString& strName);  // 0x9419B0
+    // 0x945AE0: finds a ref object by name (narrow key via 0x4FC950, ref-object map 0x93F3F0).
+    // Returns the record or NULL; callers do NOT null-check the result (see BUG(CL-0990)).
+    CWorldMapGuideRefObject*   FindRefObjectByName(const LWString& strName);     // 0x945AE0
 };
 
 extern CGlobalDataManager g_GlobalDataManager;   // 0xEEDF08
