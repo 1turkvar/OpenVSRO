@@ -1,0 +1,150 @@
+#pragma once
+
+#include <windows.h>
+#include <stddef.h>   // offsetof
+#include "IPrim.h"    // polymorphic root (vptr@+0x00, virtual ~IPrim)
+
+// CPrim (RTTI .?AVCPrim@@, vftable 0x00E0AF7C, 5 slots) : public IPrim.
+//
+// Source compiland: "D:\Project\SilkroadOnline\TOOLS & PLUGINS\SimpleViewer\objengine\Prim.cpp"
+// (the file-version assert strings embedded in CheckFileSignature name it). CPrim is the base of the
+// visual-primitive hierarchy (meshes/navmesh/etc.). It owns a VC8 narrow name string and a pooled
+// std::vector<int, allocator_nonthread<int> > of child-primitive handles, and drives their creation
+// and release through the free dispatch helpers below (ReleaseElement / CreatePrimByFormat).
+//
+// Exact byte layout (G901, all 25 obj-range seeds). sizeof is 0x38:
+//   +0x00 vptr (IPrim base; the compiler installs it, the original stores &CPrim::vftable explicitly)
+//   +0x04 m_dw04            scalar, zeroed by ctor
+//   +0x08 m_formatType      format selector read by CheckFileSignature (0=TMB,1=SMB,2=KSB,3=NAB);
+//                           ctor stores 0xFFFF = "no format", so the base always passes the check
+//   +0x0C name string (VC8 narrow, _SECURE_SCL=1): proxy +0x0C, buf[16] +0x10, len +0x20, cap +0x24
+//   +0x28 m_elements        std::vector<int> binary image: proxy +0x28, first +0x2C, last +0x30, end +0x34
+//
+// The name string and the element vector are modelled as raw byte regions (CRTModSet precedent): the
+// 25 bodies construct, grow, free and clear them by hand (no std::string / std::vector assignment is
+// reached), and this batch hand-ports the out-of-line std::vector<int> template instantiations the
+// original compiler emitted into Prim.obj, so a byte-accurate region reproduces every observed access.
+class CPrim : public IPrim
+{
+public:
+    // Binary image of the owned std::vector<int, allocator_nonthread<int> > (and of every foreign
+    // vector<int> the Prim.obj template helpers below operate on): the checked-iterator proxy word,
+    // then _Myfirst / _Mylast / _Myend. Element = a 4-byte child-primitive handle (pointer to a
+    // polymorphic node whose +0x04 word is its format type; see ReleaseElement).
+    struct ElementVector
+    {
+        void* _proxy;   // +0x00  _Container_base_secure proxy (left as-is by the vector ctors)
+        int*  first;    // +0x04  _Myfirst
+        int*  last;     // +0x08  _Mylast
+        int*  end;      // +0x0C  _Myend (capacity)
+    };
+
+    // 0xBC6A00: install vptr, set name capacity 15 / length 0 / empty buffer, zero the element vector,
+    // set m_formatType = 0xFFFF and m_dw04 = 0. The two proxy words are deliberately left untouched.
+    CPrim();
+
+    // vtable slot 0 (scalar deleting destructor 0xBC64A0; body 0xBC63F0): clear and free the element
+    // vector, free the name heap buffer when its capacity is >= 0x10, reset both to empty, then the
+    // base IPrim vptr is reinstalled. The scalar deleting thunk additionally frees `this` via j__free
+    // when its flags bit 0 is set; the compiler re-emits that thunk from this declaration.
+    virtual ~CPrim();
+
+    // vtable slot 1 (0xBC65A0): default implementation clears the narrow string handed in and returns
+    // true. Original source name unresolved; behaviour-faithful best-effort name.
+    virtual int OnQueryName(void* pNarrowString, int a2);
+
+    // vtable slot 2 (0xBC6320): release every child handle through ReleaseElement, then empty the
+    // element vector (capacity retained). This is the virtual "clear children" entry.
+    virtual void ClearElements();
+
+    // vtable slot 3 (0xBC64C0): serialize the name string to the archive (length prefix + bytes).
+    // Original source name unresolved; behaviour-faithful best-effort name.
+    virtual int WriteNameToArchive(void* pArchive, int a2);
+
+    // vtable slot 4 (0xBC4A80): stub that returns 1 (the base accepts). Source signature unresolved.
+    virtual int OnValidate(int a1, int a2);
+
+    // 0xBC5690: read the 12-byte header (signature + version) from the loader stream and verify it
+    // against the magic/version pair selected by m_formatType. Returns true when the header is valid
+    // (or when m_formatType is the base 0xFFFF default). Non-virtual.
+    bool CheckFileSignature(void* pLoader);
+
+    // ---- free dispatch helpers emitted into Prim.obj (index owner = CPrim) -----------------------
+
+    // 0xBC60E0: release one child handle. Reads the node's +0x04 format word and returns it to the
+    // matching per-format node pool (0..2), else invokes the node's virtual scalar-deleting destructor.
+    static int ReleaseElement(int hElement);
+
+    // 0xBC5650: construct a primitive for the low-word format of `format` (0/1/2 dispatch); other
+    // formats yield 0. Returns the new instance (or 0).
+    static int CreatePrimByFormat(int format, int a2);
+
+    // 0xBC5BE0 / 0xBC5CE0 / 0xBC5DE0: three emitted copies of "return a node to its per-format pool":
+    // run the node's non-deleting destructor, stamp the free-list marker 0xFEEDFEEE, push its header
+    // onto the pool free list, and drop the pool's live count (freeing the whole pool at zero). Each
+    // copy binds a different global node pool; ReleaseElement selects one by the node's format word.
+    static int* ReturnToNodePool0(void* pPool, void*** pNode);
+    static int* ReturnToNodePool1(void* pPool, void*** pNode);
+    static int* ReturnToNodePool2(void* pPool, void*** pNode);
+
+    // 0x446D50: byte-swap the 32-bit big-endian field at pHeader+0x08 into host order (used by the
+    // version-mismatch assert path in CheckFileSignature).
+    static int ReadBigEndianField(int pHeader);
+
+    // ---- hand-ported std::vector<int> template instantiations (Prim.obj) -------------------------
+
+    // 0xBC68E0 / 0xBC6980: two emitted copies of the vector default-construct (zero first/last/end).
+    static int* InitElementVector(ElementVector* vec);
+    static int* InitElementVectorDup(ElementVector* vec);
+
+    // 0xBC66C0: allocate `count` elements for an empty vector (reserve-and-size). Returns true unless
+    // count is 0; throws "vector<T> too long" past 0x3FFFFFFF.
+    static bool AllocateElements(ElementVector* vec, size_t count);
+
+    // 0xBC55A0: std::fill over [first,last). Returns `last`.
+    static int* FillRange(int* first, int* last, const int* value);
+
+    // 0xBC63C0: std::fill_n over [dst, dst+count). Returns dst+count.
+    static int* FillN(int* dst, int count, const int* value);
+
+    // 0xBC62B0: forward block copy via memmove_s. Returns dst + element-count.
+    static int* CopyBlock(int* source, int* sourceEnd, int* dst);
+
+    // 0xBC55C0: block copy whose destination END is given (copy_backward-style). Returns the start the
+    // bytes were written to (dstEnd - element-count).
+    static int* MoveBlockToEnd(int* source, int* sourceEnd, int* dstEnd);
+
+    // 0xBC6130: remove the first element equal to `value` from a vector<int> embedded in a host object,
+    // shifting the tail down. Returns the remaining element count.
+    static int RemoveFirstMatch(ElementVector* vec, int value);
+
+    // 0xBC6200: erase helper (collapse the live range to the front). Returns the erase iterator.
+    static int* EraseToFront(ElementVector* vec);
+
+    // 0xBC6710: std::vector<int>::_Insert_n core: make room for `count` copies of *value at `pos`,
+    // reallocating (1.5x growth) when capacity is short. Writes the resulting iterator through pOut.
+    static int* InsertN(ElementVector* vec, int* pos, int* value, unsigned int count, int* pOut);
+
+    // 0xBC68F0: std::vector<int>::insert(pos, value) wrapper; fills the returned iterator struct.
+    static unsigned int** InsertOne(ElementVector* vec, unsigned int** pOutIter, int* pos,
+                                    int* value, int* a5);
+
+public:
+    DWORD m_dw04;           // +0x04
+    DWORD m_formatType;     // +0x08
+    DWORD m_name_proxy;     // +0x0C  name string proxy (untouched by ctor)
+    char  m_name_buf[16];   // +0x10  name inline buffer / heap-pointer union
+    DWORD m_name_len;       // +0x20  name length
+    DWORD m_name_cap;       // +0x24  name capacity (15 when small)
+    ElementVector m_elements; // +0x28 owned child-handle vector
+};
+
+C_ASSERT(sizeof(CPrim)                       == 0x38);
+C_ASSERT(offsetof(CPrim, m_dw04)             == 0x04);
+C_ASSERT(offsetof(CPrim, m_formatType)       == 0x08);
+C_ASSERT(offsetof(CPrim, m_name_proxy)       == 0x0C);
+C_ASSERT(offsetof(CPrim, m_name_buf)         == 0x10);
+C_ASSERT(offsetof(CPrim, m_name_len)         == 0x20);
+C_ASSERT(offsetof(CPrim, m_name_cap)         == 0x24);
+C_ASSERT(offsetof(CPrim, m_elements)         == 0x28);
+C_ASSERT(sizeof(CPrim::ElementVector)        == 0x10);
