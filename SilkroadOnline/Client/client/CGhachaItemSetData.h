@@ -3,26 +3,22 @@
 #include <windows.h>
 #include <stddef.h>
 
+#include "BSLib/PoolStl.h"   // LVector / LWString over the pooled allocator
+
 // CGhachaItemSetData (RTTI .?AVCGhachaItemSetData@@, vftable 0x00DB479C, 1 slot = scalar deleting
 // destructor 0x744090). Polymorphic root, no base. Object size 0x40 (the loader allocates 0x40
-// before the constructor). The 0x10-byte sub-object at +0x30 is a separately-managed value that the
-// destructor tears down through a helper (0x4EAB10); its exact type is not established by G89, so it
-// is modelled as four named words. The constructor zeroes only field34/field38/field3C of it, not
-// field30 — preserved exactly.
-struct SGhachaField30
-{
-    DWORD field30;   // +0x30  not zeroed by the constructor
-    DWORD field34;   // +0x34
-    DWORD field38;   // +0x38
-    DWORD field3C;   // +0x3C
-};
-
+// before the constructor). The 0x10-byte sub-object at +0x30 is a pooled std::vector of wide strings:
+// its element stride is 0x1C and the per-element teardown (0x4E9FC0) is exactly the VC8 std::wstring
+// destructor (8-wchar SSO), so the element is LWString. The destroy helper 0x4EAB10 and the reader's
+// erase helper 0x54D9C0 collapse into the real ~LVector / clear(); the constructor only sets the
+// vector's first/last/end words (it does NOT touch the proxy word at +0x30), which is exactly what the
+// VC8 vector default ctor does.
 class CGhachaItemSetData
 {
 public:
-    // 0x7444B0: install the vftable and zero the scalar fields + field34/38/3C of the +0x30 sub-object.
+    // 0x7444B0: install the vftable, default-construct the string vector, zero the scalar fields.
     CGhachaItemSetData();
-    // 0x743930: reset the vftable, then tail-call the +0x30 sub-object teardown helper.
+    // 0x743930: reset the vftable, then the vector member dtor (was the 0x4EAB10 destroy helper).
     virtual ~CGhachaItemSetData();
 
 public:
@@ -36,14 +32,15 @@ public:
     DWORD  m_dword14;    // +0x14  zeroed by ctor
     // +0x18..+0x2F  not initialized by the constructor
     BYTE   m_gap18[0x18];
-    SGhachaField30 m_sub30;  // +0x30  torn down by the destructor helper
+    LVector<LWString>::Type m_vecStrings;  // +0x30  pooled vector of wide strings (stride 0x1C)
 };
 
+C_ASSERT(sizeof(LVector<LWString>::Type) == 0x10);
 C_ASSERT(sizeof(CGhachaItemSetData) == 0x40);
-C_ASSERT(offsetof(CGhachaItemSetData, m_state04)  == 0x04);
-C_ASSERT(offsetof(CGhachaItemSetData, m_result05) == 0x05);
-C_ASSERT(offsetof(CGhachaItemSetData, m_token08)  == 0x08);
-C_ASSERT(offsetof(CGhachaItemSetData, m_word0C)   == 0x0C);
-C_ASSERT(offsetof(CGhachaItemSetData, m_dword10)  == 0x10);
-C_ASSERT(offsetof(CGhachaItemSetData, m_dword14)  == 0x14);
-C_ASSERT(offsetof(CGhachaItemSetData, m_sub30)    == 0x30);
+C_ASSERT(offsetof(CGhachaItemSetData, m_state04)   == 0x04);
+C_ASSERT(offsetof(CGhachaItemSetData, m_result05)  == 0x05);
+C_ASSERT(offsetof(CGhachaItemSetData, m_token08)   == 0x08);
+C_ASSERT(offsetof(CGhachaItemSetData, m_word0C)    == 0x0C);
+C_ASSERT(offsetof(CGhachaItemSetData, m_dword10)   == 0x10);
+C_ASSERT(offsetof(CGhachaItemSetData, m_dword14)   == 0x14);
+C_ASSERT(offsetof(CGhachaItemSetData, m_vecStrings) == 0x30);

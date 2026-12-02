@@ -1,19 +1,11 @@
 #include "CGhachaItemSetData.h"
 
-// Teardown helper for the +0x30 sub-object (0x4EAB10, lib:stl std::vector destroy reached __thiscall
-// with ECX = &sub-object). The vector's element type is not established by G89, so m_sub30 stays the
-// typed SGhachaField30 struct in the header rather than an invented LVector<T>. VC8 forbids __thiscall
-// on a free function, so the helper is a __thiscall function pointer.
-extern void (__thiscall* DestroyVector28)(void* pField30);
-
 // 0x7444B0
 CGhachaItemSetData::CGhachaItemSetData()
 {
-    // vptr installed by the compiler. The original zeroes the sub-object's field34/38/3C first, then
-    // the scalar fields; it deliberately does NOT touch m_sub30.field30. Order preserved.
-    m_sub30.field34 = 0;
-    m_sub30.field38 = 0;
-    m_sub30.field3C = 0;
+    // m_vecStrings default-constructs first (member init): the VC8 std::vector ctor sets first/last/end
+    // at +0x34/+0x38/+0x3C and deliberately leaves the proxy word at +0x30 untouched - byte-identical
+    // to the original, which also zeroes only field34/38/3C. The scalar fields follow.
     m_state04 = 0;
     m_result05 = 0;
     m_token08 = 0;
@@ -25,7 +17,6 @@ CGhachaItemSetData::CGhachaItemSetData()
 // 0x743930
 CGhachaItemSetData::~CGhachaItemSetData()
 {
-    // The original resets the vftable, then tail-calls the sub-object teardown on &m_sub30. The
-    // helper's return value is discarded by the scalar deleting destructor.
-    DestroyVector28(&m_sub30);
+    // The vftable reset and the m_vecStrings member dtor are compiler-emitted. The member dtor is the
+    // original's 0x4EAB10 teardown: destroy each LWString (0x4E9FC0) and pool-free the element buffer.
 }

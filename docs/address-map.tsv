@@ -20319,3 +20319,5 @@ sro_client	0xc2ca50	sub_C2CA50	CCompoundObj::SetNamedNodeWeight
 sro_client	0xc2fc60	sub_C2FC60	CCompoundObj::RemovePaletteModifier
 sro_client	0xc26ff0	sub_C26FF0	CCompoundObj::UpdateMovementInterpolation
 sro_client	0xc31f80	sub_C31F80	CCompoundObj::AddAttachmentCallback
+sro_client	0xca82f0	sub_CA82F0	CEEGlobalData::GetOrCreate
+sro_client	0xca5620	sub_CA5620	CEEGlobalData::FreeAllValues

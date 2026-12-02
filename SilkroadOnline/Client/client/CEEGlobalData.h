@@ -3,53 +3,54 @@
 #include <windows.h>
 #include <stddef.h>
 
+#include "BSLib/PoolStl.h"   // LMap / LString over the pooled allocator
+
 // CEEGlobalData (RTTI .?AVCEEGlobalData@@, primary vftable 0xE0F52C with one slot - the scalar
-// deleting destructor). Root class, no base. It owns one VC8 std::map/set-style red-black tree whose
-// control block is embedded at +0x0C. The constructor and destructor only manage the tree's head
-// sentinel node and node count; the mapped value type is never touched by these members (inserts and
-// lookups live in other, un-dumped members), so it is modelled as an opaque node payload. Extent 0x18.
+// deleting destructor). Root class, no base. Extent 0x18. It owns one pooled std::map at +0x0C that
+// maps an effect-parameter name to the parameter object; the constructor/destructor only build and
+// tear that map down. A second map, the creator registry, is referenced through a pointer at +0x08
+// (filled by RegisterEffectType 0xCA8080) and is used by GetOrCreate to lazily build missing values.
+//
+// The decompiler inlined the whole VC8 _Tree surface (head-sentinel alloc 0xCA3D00, node alloc
+// 0xCA2F20, lower_bound/insert/find 0xCA3800/0xCA7720/0xCA4010, recursive erase 0xCA59D0). Per the
+// META-RULE those inlined template bodies are NOT reproduced; the member is declared as the real
+// LMap and the compiler re-inlines them. Only the genuine logic survives as methods: FreeAllValues
+// (0xCA5620, which free()s the mapped values - a plain clear() would not) and GetOrCreate (0xCA82F0).
 
-// A red-black tree node (VC8 layout): links first, then the value payload, then the colour and the
-// is-nil marker. The constructor self-links the head sentinel and sets its is-nil flag; the destructor
-// frees it as a 48-byte block, which fixes the node size.
-struct SEETreeNode
-{
-    SEETreeNode*  left;          // +0x00
-    SEETreeNode*  parent;        // +0x04
-    SEETreeNode*  right;         // +0x08
-    unsigned char value[0x20];   // +0x0C - opaque mapped value (type not established by G61)
-    unsigned char color;         // +0x2C
-    unsigned char isnil;         // +0x2D - 1 on the head sentinel
-    unsigned char pad[2];        // +0x2E
-};
-C_ASSERT(offsetof(SEETreeNode, isnil) == 0x2D);
-C_ASSERT(sizeof(SEETreeNode) == 0x30);
+// RTTI base of the SEEParameter<T> effect-parameter objects (classes.tsv). Not yet ported; only ever
+// held and passed as a pointer here, so a forward declaration is enough.
+struct IEEParameter;
 
-// The embedded VC8 _Tree control block: a (stateless) comparator/allocator slot, the head sentinel,
-// and the node count.
-struct SEEStlTree
-{
-    void*        comparator;     // +0x00 (object +0x0C)
-    SEETreeNode* head;           // +0x04 (object +0x10)
-    unsigned int size;           // +0x08 (object +0x14)
-};
+// A creator registered per type name by RegisterEffectType 0xCA8080 (e.g. CreateVectorParameter
+// 0xC91F50 = new SEEParameter<Vector>); GetOrCreate calls it with 0 to build a missing value.
+typedef IEEParameter* (__cdecl* PFN_CreateEEParameter)(void*);
+typedef LMap<LString, PFN_CreateEEParameter>::Type CEEParameterRegistry;   // the creator registry
 
 class CEEGlobalData
 {
 public:
-    CEEGlobalData(int contextValue);                    // 0x0CA8280
-    virtual ~CEEGlobalData();                            // 0x0CA7A60 (vftable slot 0 via the thunk)
+    // 0x0CA8280: install the vptr, store the registry pointer, default-construct the (empty) map and
+    // zero m_field04. Allocating the map's head sentinel collapses into the LMap default ctor.
+    CEEGlobalData(CEEParameterRegistry* pRegistry);
+    // 0x0CA7A60 (vftable slot 0 via the thunk): FreeAllValues, then the map member dtor.
+    virtual ~CEEGlobalData();
 
+    // 0x0CA5620: release every mapped value with free() (NOT delete - preserved), then empty the map.
+    void FreeAllValues();
+
+    // 0x0CA82F0: look up name in m_mapParam; on a miss consult the creator registry, build the value,
+    // insert it, and return it; return 0 if the name is not registered either.
+    IEEParameter* GetOrCreate(const LString& name);
+
+public:
     // vptr occupies +0x00.
-    int        m_field04;        // +0x04 - zeroed by the constructor; meaning not established
-    int        m_contextValue;   // +0x08 - the constructor's argument, stored verbatim
-    SEEStlTree m_tree;           // +0x0C - owned red-black tree (head +0x10, size +0x14)
+    int                   m_field04;    // +0x04 - zeroed by the constructor; meaning not established
+    CEEParameterRegistry* m_pRegistry;  // +0x08 - the creator registry (was m_contextValue)
+    LMap<LString, IEEParameter*>::Type m_mapParam;   // +0x0C - name -> effect parameter
 };
 
-C_ASSERT(offsetof(CEEGlobalData, m_field04)      == 0x04);
-C_ASSERT(offsetof(CEEGlobalData, m_contextValue) == 0x08);
-C_ASSERT(offsetof(CEEGlobalData, m_tree)         == 0x0C);
-C_ASSERT(offsetof(CEEGlobalData, m_tree.head)    == 0x10);
-C_ASSERT(offsetof(CEEGlobalData, m_tree.size)    == 0x14);
-// Proven minimum extent 0x18; no trailing field is proven.
+C_ASSERT(sizeof(LMap<LString, IEEParameter*>::Type) == 0x0C);
+C_ASSERT(offsetof(CEEGlobalData, m_field04)   == 0x04);
+C_ASSERT(offsetof(CEEGlobalData, m_pRegistry) == 0x08);
+C_ASSERT(offsetof(CEEGlobalData, m_mapParam)  == 0x0C);
 C_ASSERT(sizeof(CEEGlobalData) == 0x18);
