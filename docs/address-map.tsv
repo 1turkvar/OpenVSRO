@@ -21185,3 +21185,18 @@ sro_client	0xb924b0	sub_B924B0	STimerListNode::Unlink
 sro_client	0xb93930	sub_B93930	CClassLink<CIEntity>::CClassLink
 sro_client	0xb938c0	sub_B938C0	CClassLink<CIEntity>::Unlink
 sro_client	0xb93ac0	sub_B93AC0	CClassLink<CIEntity>::~CClassLink scalar deleting destructor (vslot 0)
+sro_client	0xb93af0	sub_B93AF0	CIEntity::CIEntity
+sro_client	0xb94080	sub_B94080	CIEntity::~CIEntity
+sro_client	0xb940e0	sub_B940E0	CIEntity::~CIEntity scalar deleting destructor (vslot 2)
+sro_client	0xb93b50	sub_B93B50	CIEntity::GetClassMetadataAddress (vslot 0)
+sro_client	0xb93b60	sub_B93B60	CIEntity::GetClassMetadataValue (vslot 1)
+sro_client	0x52ea70	nullsub_1240	CIEntity::OnCreate (vslot 7)
+sro_client	0x535540	nullsub_1243	CIEntity::OnDestroy (vslot 8)
+sro_client	0xb936a0	nullsub_3576	CIEntity::Update (vslot 9)
+sro_client	0xb936b0	nullsub_3577	CIEntity::Render (vslot 10)
+sro_client	0xb946a0	sub_B946A0	CIEntity::ProcessQueuedEvents (vslot 11)
+sro_client	0x4dfdb0	sub_4DFDB0	CIEntity::HandleQueuedEvent (vslot 12)
+sro_client	0x4dfdc0	sub_4DFDC0	CIEntity::OnEntityMessage (vslot 13)
+sro_client	0xb93c90	sub_B93C90	CIEntity::CreateObject
+sro_client	0xb938a0	sub_B938A0	CIEntity::DestroyObject
+sro_client	0xb949d0	sub_B949D0	CIEntity::QueueEvent

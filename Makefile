@@ -1623,6 +1623,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObjChild.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STimerListNode.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIEntity.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompSimple.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompBldg.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGObj.obj \
