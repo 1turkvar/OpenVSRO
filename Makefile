@@ -1655,6 +1655,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModParticle.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTGeometry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTAnimation.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRTAniOneShot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTBranch.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTSocket.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTSkeleton.obj \

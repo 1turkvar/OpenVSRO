@@ -21134,3 +21134,15 @@ sro_client	0xc5a910	ScalarDeletingDestructor	CVertexShader::~CVertexShader scala
 sro_client	0xc5a8d0	Bind	CVertexShader::Bind (vslot 1)
 sro_client	0xc5a730	Release	CVertexShader::Release (vslot 2)
 sro_client	0xc5a930	Create	CVertexShader::Create (in-memory source; index-missed, live)
+sro_client	0xc75ce0	Construct	CRTAniOneShot::CRTAniOneShot
+sro_client	0xc74fc0	InitializeBound	CRTAniOneShot::InitializeBound (vslot 0)
+sro_client	0xc74280	Reset	CRTAniOneShot::Reset (vslot 1)
+sro_client	0xc749a0	Update	CRTAniOneShot::Update (vslot 2)
+sro_client	0xc73340	GetStatus	CRTAniOneShot::GetStatus (vslot 3)
+sro_client	0xc73280	InitializeUnbound	CRTAniOneShot::InitializeUnbound (vslot 4)
+sro_client	0xc732b0	SetFade	CRTAniOneShot::SetFade
+sro_client	0xc73310	StartFadeOut	CRTAniOneShot::StartFadeOut
+sro_client	0xc748d0	FireRegisteredEvents	CRTAniOneShot::FireRegisteredEvents
+sro_client	0xc73140	SetState	CRTAnimation::SetState
+sro_client	0xc73020	SampleRange	CRTAnimation::SampleRange
+sro_client	0xc74440	ApplyRange	CRTAnimation::ApplyRange

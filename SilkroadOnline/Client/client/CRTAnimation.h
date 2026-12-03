@@ -39,13 +39,20 @@
 struct SCRTAnimationResourceView { DWORD field00; };
 C_ASSERT(sizeof(SCRTAnimationResourceView) == 0x04);
 
-// A binding object; InitializeBound reads its first field (the resource pointer) into m_resource.
+// A binding object; InitializeBound reads its first field (the resource pointer) into m_resource. The
+// derived animations' Update also walks a keyframe track the binding owns (ApplyRange) and samples an
+// interpolator it owns (SampleRange), so the borrowed prefix names those sub-objects too.
 struct SCRTAnimationBindingView
 {
-    SCRTAnimationResourceView* resource;   // +0x00
+    SCRTAnimationResourceView* resource;       // +0x00  copied into m_resource by InitializeBound
+    DWORD                      trackContainer[2];  // +0x04  keyframe-track container head (ApplyRange)
+    DWORD                      trackCount;     // +0x0C  keyframe count (0 => nothing to apply)
+    DWORD                      sampler;        // +0x10  interpolator sub-object (SampleRange samples here)
 };
-C_ASSERT(sizeof(SCRTAnimationBindingView) == 0x04);
-C_ASSERT(offsetof(SCRTAnimationBindingView, resource) == 0x00);
+C_ASSERT(sizeof(SCRTAnimationBindingView) == 0x14);
+C_ASSERT(offsetof(SCRTAnimationBindingView, resource)   == 0x00);
+C_ASSERT(offsetof(SCRTAnimationBindingView, trackCount) == 0x0C);
+C_ASSERT(offsetof(SCRTAnimationBindingView, sampler)    == 0x10);
 
 // The socket object a socket binding refers to. The owned binding vector copies the pointer by value; no
 // socket byte is dereferenced by the eight seeds, so a single named word preserves pointer identity.
@@ -78,7 +85,9 @@ struct SCRTAnimationTargetVTable
 {
     DWORD slot00, slot04, slot08, slot0C, slot10, slot14, slot18;
     void (__thiscall* Reset28)(SCRTAnimationTargetView*);                                 // +0x1C
-    DWORD slot20;
+    // +0x20 (decimal 32): the per-event callback CRTAniOneShot::FireRegisteredEvents dispatches for
+    // each registered target in a fired frame range, passing the target's registry payload word.
+    void (__thiscall* Fire32)(SCRTAnimationTargetView*, DWORD payload);                   // +0x20
     void (__thiscall* BindRegistry36)(SCRTAnimationTargetView*, CRTAnimationTargetMap*);  // +0x24
     void (__thiscall* Reset40)(SCRTAnimationTargetView*);                                  // +0x28
 };
@@ -122,6 +131,51 @@ C_ASSERT(offsetof(SCRTAnimationSocketBindingElem, trackIndex) == 0x04);
 typedef LVector<SCRTAnimationSocketBindingElem>::Type CRTAnimationSocketBindings;
 
 // --------------------------------------------------------------------------------------------------
+// Foreign binding keyframe-track views. The derived animations' per-frame Update advances a keyframe
+// range on the (unported) binding object the animation is bound to (m_binding). The binding owns the
+// track and its iteration; CRTAnimation::ApplyRange / SampleRange only drive it through the binding's
+// own helper thunks (typed externs in the .cpp). Only the node fields ApplyRange touches are named;
+// node storage belongs to the binding class.
+// --------------------------------------------------------------------------------------------------
+
+class CRTAnimation;   // referenced by the apply-sink vtable below
+
+// One keyframe node of the binding's ordered track (links + key + payload). ApplyRange reads the key
+// and writes value20 = (toFrame - key); value10/value14 are handed to the apply sink.
+struct SRTAnimationTrackNode
+{
+    SRTAnimationTrackNode* left;      // +0x00
+    SRTAnimationTrackNode* parent;    // +0x04
+    SRTAnimationTrackNode* right;     // +0x08
+    DWORD                  key;       // +0x0C  keyframe, compared against the [from,to) range
+    DWORD                  value10;   // +0x10  payload start (passed by address to the apply sink)
+    DWORD                  value14;   // +0x14  payload word (passed by value to the apply sink)
+    DWORD                  value18;   // +0x18  (the track's color/nil bookkeeping bytes live here)
+    DWORD                  value1C;   // +0x1C
+    DWORD                  value20;   // +0x20  ApplyRange writes (toFrame - key) here
+};
+
+// The binding's checked iterator over the track (node pointer + owning container), as produced by the
+// lower_bound helper and advanced by the increment helper.
+struct SRTAnimationTrackIterator
+{
+    SRTAnimationTrackNode* node;        // +0x00
+    void*                  container;   // +0x04
+};
+
+// The apply sink is Update's context argument: the object ApplyRange drives once per keyframe in range.
+struct SRTAnimationApplySink;
+struct SRTAnimationApplySinkVTable
+{
+    // slot 0: receives (sink, node.value14, the animation, &node.value10).
+    void (__thiscall* Apply)(SRTAnimationApplySink* pSelf, DWORD value, CRTAnimation* pAnimation, void* pPayload);
+};
+struct SRTAnimationApplySink
+{
+    const SRTAnimationApplySinkVTable* vptr;   // +0x00
+};
+
+// --------------------------------------------------------------------------------------------------
 
 class CRTAnimation
 {
@@ -151,6 +205,19 @@ public:
 
     // 0xC743C0 (non-virtual): if bound and registered, call Reset40 on every registered target in key order.
     void ResetRegisteredTargets();
+
+    // 0xC73140 (non-virtual): remember the current state as the previous state, set the new state, and
+    // zero the blend timer when entering a timed blend (state 7 or 8). The derived per-frame Update uses
+    // it for every state transition.
+    void SetState(int state);
+
+    // 0xC73020 (non-virtual): sample the bound binding track at the normalized from/to frames and return
+    // the weighted sample delta. Returns 0 when the range is empty or the animation is not bound.
+    float SampleRange(DWORD fromFrame, DWORD toFrame);
+
+    // 0xC74440 (non-virtual): drive the apply sink over every keyframe in [fromFrame, toFrame) of the
+    // bound binding track; stamps each node's (toFrame - key). Returns 0 when there is nothing to apply.
+    int ApplyRange(DWORD fromFrame, DWORD toFrame, SRTAnimationApplySink* pSink);
 
 public:
     // vptr occupies +0x00.

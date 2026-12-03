@@ -144,3 +144,76 @@ void CRTAnimation::ResetRegisteredTargets()
         target->vptr->Reset40(target);
     }
 }
+
+// ==================================================================================================
+// Per-frame helpers the derived animations' Update calls. They were part of the original CRTAnimation
+// but unported until a derived class (CRTAniOneShot) needed them. SetState is self-contained; SampleRange
+// and ApplyRange drive the (unported) binding object's keyframe track and interpolator through the
+// binding's own helper thunks, declared here as typed externs.
+// ==================================================================================================
+
+// Keyframe-track lower_bound / iterator-advance helpers the binding owns (0xBFD850 / 0xBFBD50). The
+// original's checked-iterator validation (__invalid_parameter_noinfo per step) is _SECURE_SCL bloat and
+// is dropped; the half-open range walk below is behaviour-equivalent.
+extern void  (__thiscall* TrackLowerBound)(void* pTrack, SRTAnimationTrackIterator* pOut, const DWORD* pKey); // 0xBFD850
+extern void  (__thiscall* TrackIterAdvance)(SRTAnimationTrackIterator* pIter);                                // 0xBFBD50
+// The binding interpolator sampler (0xBFC620): returns the track value at a normalized time.
+extern float SampleBindingTrack(void* pSampler, float normalizedTime);                                        // 0xBFC620
+// The animation resource's frame-count accessor (0xC528C0): lazy-loads the resource, returns its frame
+// count. Not a CRTAnimation member (this = the resource), so it is a typed extern on the resource.
+extern DWORD (__thiscall* GetAnimationFrameCount)(SCRTAnimationResourceView* pResource);                      // 0xC528C0
+
+// 0xC73140
+void CRTAnimation::SetState(int state)
+{
+    m_field14 = static_cast<int>(m_state);   // remember the previous state
+    m_state = static_cast<DWORD>(state);
+    if (state == 7 || state == 8)
+        m_blendElapsed = 0;                  // entering a timed blend: restart the blend timer
+}
+
+// 0xC73020
+float CRTAnimation::SampleRange(DWORD fromFrame, DWORD toFrame)
+{
+    if (fromFrame >= toFrame || !m_field3C || !m_binding)
+        return 0.0f;
+
+    void* pSampler = &m_binding->sampler;
+
+    DWORD frameCount = GetAnimationFrameCount(m_resource);
+    float normFrom = static_cast<float>(static_cast<double>(fromFrame) / static_cast<double>(frameCount));
+    float sampleFrom = SampleBindingTrack(pSampler, normFrom);
+
+    // The original re-runs the resource lazy-load guard before the second sample.
+    frameCount = GetAnimationFrameCount(m_resource);
+    float normTo = static_cast<float>(static_cast<double>(toFrame) / static_cast<double>(frameCount));
+    float sampleTo = SampleBindingTrack(pSampler, normTo);
+
+    return static_cast<float>(m_blendWeight * (sampleTo - sampleFrom));
+}
+
+// 0xC74440
+int CRTAnimation::ApplyRange(DWORD fromFrame, DWORD toFrame, SRTAnimationApplySink* pSink)
+{
+    if (!pSink)
+        return 0;
+    if (!m_binding)
+        return 0;
+    if (!m_binding->trackCount)        // empty track: nothing to apply
+        return 0;
+
+    void* pTrack = &m_binding->trackContainer[0];
+
+    SRTAnimationTrackIterator itFrom;
+    SRTAnimationTrackIterator itTo;
+    TrackLowerBound(pTrack, &itFrom, &fromFrame);
+    TrackLowerBound(pTrack, &itTo, &toFrame);
+
+    for (SRTAnimationTrackIterator it = itFrom; it.node != itTo.node; TrackIterAdvance(&it))
+    {
+        SRTAnimationTrackNode* pNode = it.node;
+        pNode->value20 = toFrame - pNode->key;
+        pSink->vptr->Apply(pSink, pNode->value14, this, &pNode->value10);
+    }
+    return 1;
+}
