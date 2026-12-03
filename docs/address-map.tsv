@@ -20781,3 +20781,17 @@ sro_client	0xc024b0	sub_C024B0	CVBStatic::BeginWrite
 sro_client	0xc02500	sub_C02500	CVBStatic::EndWrite
 sro_client	0xc02520	sub_C02520	CVBStatic::Write
 sro_client	0xc025c0	sub_C025C0	IVBStatic::IVBStatic
+sro_client	0xc02650	sub_C02650	CVBDynamic::CVBDynamic
+sro_client	0xc026a0	sub_C026A0	CVBDynamic::~CVBDynamic
+sro_client	0xc02360	sub_C02360	CVBDynamic::Release
+sro_client	0xc02810	sub_C02810	CVBDynamic::InitializeDescriptor
+sro_client	0xc02260	sub_C02260	CVBDynamic::Lock
+sro_client	0xc02330	sub_C02330	CVBDynamic::Unlock
+sro_client	0xc02130	sub_C02130	CVBDynamic::GetVertexCapacity
+sro_client	0xc02140	sub_C02140	CVBDynamic::GetVertexStride
+sro_client	0xc02150	sub_C02150	CVBDynamic::GetVertexFormat
+sro_client	0xc02160	sub_C02160	CVBDynamic::IsLocked
+sro_client	0xc02110	sub_C02110	CVBDynamic::GetVertexBuffer
+sro_client	0xc02170	sub_C02170	CVBDynamic::UploadVertices
+sro_client	0xc02120	sub_C02120	CVBDynamic::GetLockedByteCount
+sro_client	0xc020f0	sub_C020F0	IVBDynamic::IVBDynamic
