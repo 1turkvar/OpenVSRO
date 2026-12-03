@@ -1516,6 +1516,8 @@ CL_OBJ = $(OBJ)\cl
 CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceVariable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFTVariable.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceControl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTControl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SHostileGuildInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SHostileGuildWar.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\PoolSpinLock.obj \

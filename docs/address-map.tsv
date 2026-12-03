@@ -20836,3 +20836,16 @@ sro_client	0xb353a0	sub_B353A0	SIFTVariable::GetVector4
 sro_client	0xb353b0	sub_B353B0	SIFTVariable::GetColor
 sro_client	0xb353c0	sub_B353C0	SIFTVariable::GetString
 sro_client	0xb35390	sub_B35390	SIFTVariable::GetVector3
+sro_client	0xb3a400	Construct	IInterfaceControl::IInterfaceControl
+sro_client	0xb3c020	Construct	CIFTControl::CIFTControl
+sro_client	0xb3be60	Destruct	CIFTControl::~CIFTControl
+sro_client	0xb3c0f0	sub_B3C0F0	CIFTControl::`scalar deleting destructor
+sro_client	0xb3bf00	sub_B3BF00	CIFTControl::GetRect
+sro_client	0xb3bf10	sub_B3BF10	CIFTControl::GetColor
+sro_client	0xb3bf20	sub_B3BF20	CIFTControl::GetSubSection
+sro_client	0xb3b920	GetVariableNames	CIFTControl::GetVariableNames
+sro_client	0xb3b750	sub_B3B750	CIFTControl::FindVariable
+sro_client	0xb3bf30	sub_B3BF30	CIFTControl::SetVariable
+sro_client	0xb3b640	sub_B3B640	CIFTControl::FindVariableByName
+sro_client	0xb3c110	sub_B3C110	CIFTControl::ReadFromFile
+sro_client	0xb3b270	sub_B3B270	CIFTControl::WriteToFile
