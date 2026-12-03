@@ -20859,3 +20859,11 @@ sro_client	0xb3d7c0	sub_B3D7C0	CIFTSection::FindControlByName
 sro_client	0xb3dea0	sub_B3DEA0	CIFTSection::AddControl
 sro_client	0xb3e4d0	sub_B3E4D0	CIFTSection::ReadFromFile
 sro_client	0xb3c770	sub_B3C770	CIFTSection::WriteToFile
+sro_client	0x9b5250	sub_9B5250	__PML_TAG_COMMAND::__PML_TAG_COMMAND
+sro_client	0x9b5140	sub_9B5140	__PML_TAG_COMMAND::Destroy
+sro_client	0x9b5180	sub_9B5180	__PML_TAG_COMMAND::Destroy
+sro_client	0x9b6000	sub_9B6000	__PML_TAG_COMMAND::ParseCommand
+sro_client	0x9b6600	sub_9B6600	__PML_TAG_COMMAND::ParseAttribute
+sro_client	0x9b1e40	sub_9B1E40	__PML_TAG_COMMAND::ParseColor
+sro_client	0x9b1c10	sub_9B1C10	__PML_TAG_COMMAND::ParseIntegerPair
+sro_client	0x9b33f0	sub_9B33F0	__PML_TAG_COMMAND::ParseAlignment
