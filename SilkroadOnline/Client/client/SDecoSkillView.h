@@ -33,7 +33,9 @@ struct SDecoSkillView
     BYTE                         bMovementRegistered;  // +0x0C6 an animation of the skill is running
     BYTE                         byPad0C7;             // +0x0C7
     DWORD                        dwParamC8;            // +0x0C8
-    BYTE                         reserved_0CC[0x88];   // +0x0CC
+    BYTE                         reserved_0CC[0x30];   // +0x0CC
+    DWORD                        dwFlagsFC;            // +0x0FC bit 0 set by CICUser::SetHwanEffect on its Hwan deco
+    BYTE                         reserved_100[0x54];   // +0x100
     SSkillDataView*              pSkillData;           // +0x154 the skill record (NULL for client-side effects)
 
     static SDecoSkillView* From(CIEntity* pDeco) { return reinterpret_cast<SDecoSkillView*>(pDeco); }
@@ -49,4 +51,5 @@ C_ASSERT(offsetof(SDecoSkillView, strName)             == 0x074);
 C_ASSERT(offsetof(SDecoSkillView, listEffects)         == 0x090);
 C_ASSERT(offsetof(SDecoSkillView, bMovementRegistered) == 0x0C6);
 C_ASSERT(offsetof(SDecoSkillView, dwParamC8)           == 0x0C8);
+C_ASSERT(offsetof(SDecoSkillView, dwFlagsFC)           == 0x0FC);
 C_ASSERT(offsetof(SDecoSkillView, pSkillData)          == 0x154);

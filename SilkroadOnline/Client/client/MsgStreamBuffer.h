@@ -32,6 +32,28 @@ public:
     virtual ~CMsgStreamBuffer();                                                // 0
 
 public:
+    // The mode switches the original inlines around WriteBytes / ReadBytes (no address): entering
+    // write mode rewinds the current node to the head and clears W; entering read mode rewinds it and
+    // clears R. Nothing happens when the stream is already in that mode.
+    void BeginWrite()
+    {
+        if (m_nMode != 1)
+        {
+            m_nMode = 1;
+            m_pCur = m_pHead;
+            m_nWritten = 0;
+        }
+    }
+    void BeginRead()
+    {
+        if (m_nMode != 0)
+        {
+            m_nMode = 0;
+            m_pCur = m_pHead;
+            m_nRead = 0;
+        }
+    }
+
     // 0x4F7220: read nSize bytes into pDest (NULL skips them), advancing R across nodes. Returns
     // nSize on the accepted path, 0 after an overflow assert. A non-positive size returns it unchanged.
     int ReadBytes(void* pDest, int nSize);

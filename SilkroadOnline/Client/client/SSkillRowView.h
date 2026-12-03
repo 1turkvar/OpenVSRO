@@ -11,9 +11,19 @@ struct SSkillRowView
     BYTE  reserved_01[0x7F];
     DWORD dwValue80;            // +0x80 CICharactor::GetHighestEffectValue
     DWORD dwParam84;            // +0x84 first of the parameters CICharactor::GetHighestEffectParameters returns
-    BYTE  reserved_88[0x0C];
+    // The weapon afterimage of the row (CICUser::OnPendingStateEntered passes them to the model's
+    // StartFirstAfterimage / StartSecondAfterimage).
+    BYTE  byAfterimageKey;      // +0x88
+    BYTE  reserved_89[3];
+    DWORD dwAfterimage8C;       // +0x8C
+    DWORD dwAfterimage90;       // +0x90
     DWORD dwParam94;            // +0x94 nonzero: the parameters are set
+    DWORD dwAfterimage98;       // +0x98
 };
 C_ASSERT(offsetof(SSkillRowView, dwValue80) == 0x80);
 C_ASSERT(offsetof(SSkillRowView, dwParam84) == 0x84);
+C_ASSERT(offsetof(SSkillRowView, byAfterimageKey) == 0x88);
+C_ASSERT(offsetof(SSkillRowView, dwAfterimage8C)  == 0x8C);
+C_ASSERT(offsetof(SSkillRowView, dwAfterimage90)  == 0x90);
 C_ASSERT(offsetof(SSkillRowView, dwParam94) == 0x94);
+C_ASSERT(offsetof(SSkillRowView, dwAfterimage98)  == 0x98);

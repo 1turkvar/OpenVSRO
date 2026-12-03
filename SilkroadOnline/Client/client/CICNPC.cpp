@@ -77,8 +77,8 @@ void CICNPC::Despawn(int bImmediate)
 // 0x9D46C0 (slot 25)
 void CICNPC::ReadSpawnData(CMsgStreamBuffer* pMsg)
 {
-    // The original passes the spawn message to slot 22 (every override ignores the argument).
-    LoadReferenceData(reinterpret_cast<DWORD>(pMsg));
+    // The original passes the spawn message to slot 22 (only CICUser's override reads it).
+    LoadReferenceData(pMsg);
 
     // The customization row of this NPC rewrites the shared character record (model file and name
     // key) and the model record's height.

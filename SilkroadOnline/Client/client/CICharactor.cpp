@@ -14,7 +14,8 @@
 #include "SSkillDataView.h"
 #include "SSkillRowView.h"
 #include "CICMonster.h"                         // CICMonster rarity (SetName)
-#include "SCICUserView.h"
+#include "CICUser.h"                            // the user fields CICharactor reads after IsKindOf(CICUser)
+#include "SCharDependentDataView.h"
 #include "SCICPlayerView.h"
 #include "SCICGuardView.h"
 #include "SCICCosView.h"
@@ -106,20 +107,6 @@ struct SSoundManagerView
 };
 extern SSoundManagerView* g_pSoundManager;   // 0x0110AAD8
 
-// The client data object 0xEEEBD8 (CCharacterDependentData, unported): the local character's name
-// (inlined accessor 0x9870F0 returns its +0x224) and the local guild name (accessor 0x9870D0 returns
-// +0x148; the name is at +0x18 of that).
-struct SCharDependentDataView
-{
-    BYTE     reserved_000[0x160];   // +0x000 .. +0x15F
-    LWString strLocalGuildName;     // +0x160
-    BYTE     reserved_17C[0xA8];    // +0x17C .. +0x223
-    LWString strLocalName;          // +0x224
-};
-C_ASSERT(offsetof(SCharDependentDataView, strLocalGuildName) == 0x160);
-C_ASSERT(offsetof(SCharDependentDataView, strLocalName)      == 0x224);
-extern SCharDependentDataView g_charDependentDataView;   // 0x00EEEBD8
-
 // The guilds the local guild is at war with (map at 0x00EEDC04; only find() is used).
 extern LMap<DWORD, DWORD>::Type g_guildWarMap;   // 0x00EEDC04
 
@@ -174,9 +161,6 @@ extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, C
 extern LString g_strRiderAnimation;                                                             // 0x00EC62F0
 // CIDecoSkill::BeginSkill (unported).
 extern void (__thiscall* CIDecoSkill_BeginSkill)(CIEntity* pSkill, DWORD dwSkillId);           // 0xA53610
-// CICUser members (unported).
-extern void (__thiscall* CICUser_SetStallOpen)(CICharactor* pUser, int bOpen);                  // 0x9DD040
-extern BYTE (__thiscall* CICUser_GetCombatRelationFlags)(CICharactor* pUser);                   // 0x9DD8F0
 // The record type predicate (free; receiver = the record).
 extern BYTE (__thiscall* IsTypeId_1_2_3_3)(const SObjectDefinition* pRecord);                   // 0x666C00
 // Guild-name test (free, cdecl).
@@ -192,6 +176,12 @@ extern void (__thiscall* CGFontTexture_SetField2C)(void* font, DWORD dwValue);  
 namespace
 {
     const char s_szCharactorFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\ICharactor.cpp";
+
+    // The original downcasts after an IsKindOf(CICUser) test (or, in SetVisibilityMode, without one).
+    CICUser* AsUser(CICharactor* pChar)
+    {
+        return static_cast<CICUser*>(pChar);
+    }
 
     const int    kStateCount          = 16;
     const DWORD  kModelInterfaceQuery = 0x10000001;  // OnEntityMessage: the engine model
@@ -665,7 +655,7 @@ int CICharactor::CanDisplay()
 }
 
 // 0x9D1220 (slot 22)
-void CICharactor::LoadReferenceData(DWORD dwParam)
+void CICharactor::LoadReferenceData(CMsgStreamBuffer* /*pMsg*/)
 {
     m_pCharRecord = static_cast<SCharacterRecord*>(m_pRefObj);
     // The main model file = the first AssocFileObj path (checked vector access).
@@ -1012,10 +1002,10 @@ bool CICharactor::CanAttack(int nUnused)
         return true;
 
     // Users: not when both carry the war relation bits; not a member of a guild at war with ours.
-    BYTE byLocalRelation = CICUser_GetCombatRelationFlags(g_pLocalPlayer);
-    if (byLocalRelation & CICUser_GetCombatRelationFlags(this) & kGuildWarRelation)
+    BYTE byLocalRelation = AsUser(g_pLocalPlayer)->GetCombatRelationFlags();
+    if (byLocalRelation & AsUser(this)->GetCombatRelationFlags() & kGuildWarRelation)
         return false;
-    SGuildView* pGuild = reinterpret_cast<SCICUserView*>(this)->pGuild;
+    SGuildView* pGuild = AsUser(this)->m_pGuild;
     if (!pGuild)
         return true;
     LWString strLocalGuild = g_charDependentDataView.strLocalGuildName;
@@ -1249,7 +1239,7 @@ void CICharactor::ApplyMovementState()
     if (m_byStance == kStanceStall)
     {
         TryEnterState(STATE_STALL, 0);
-        CICUser_SetStallOpen(this, 1);
+        AsUser(this)->SetStallOpen(1);
     }
     else if (motionState == kMotionSit)
     {
@@ -1411,8 +1401,6 @@ extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                
 extern int GetStateEffectId(BYTE byMarkState);                                                  // 0x9C75E0
 // Raise the 32 slot levels of the set mask bits to pMask->dwLevel (bReset: zero them first) (free).
 extern void ApplyMaxToMaskedSlots(int bReset, const SSkillDataView::SLevelMask* pMask, DWORD adwSlots[32]); // 0x9C7830
-// The equipment slot of an item type word, or -1 (free).
-extern int GetEquipSlotFromTypeId(WORD wTypeBits);                                              // 0x9DB5E0
 // The gear-by-level equip routine (free, cdecl; the character is the first argument).
 extern BYTE EquipGearByLevelImpl(CICharactor* pChar, BYTE byLevel, int nArg2, int nArg3, int nArg4,
                                  int nArg5, int nArg6);                                         // 0x9E3C40
@@ -1446,9 +1434,7 @@ extern BYTE (__thiscall* CCharacterDependentData_IsHostileGuildName)(SCharDepend
 extern BYTE (__thiscall* CCharacterDependentData_ContainsKeyAt772)(SCharDependentDataView* pData, DWORD dwGuildId);             // 0x998230
 extern int  (__thiscall* CCharacterDependentData_GetGuildRelationshipCode)(SCharDependentDataView* pData, DWORD dwGuildId);     // 0x998280
 extern void (__thiscall* CCharacterDependentData_SetWStringAt548)(SCharDependentDataView* pData, const wchar_t* pszText);       // 0x98C8E0
-// CICUser / CICPlayer members (unported; receiver = the character).
-extern void  (__thiscall* CICUser_SetHwanEffect)(CICharactor* pUser, int bOn, int nParam, BYTE byParam);  // 0x9DD620
-extern DWORD (__thiscall* CICUser_GetGuildId)(CICharactor* pUser);                                       // 0x9D4DE0
+// CICPlayer members (unported; receiver = the character).
 extern void  (__thiscall* CICPlayer_CreateAbsorptionParticles)(CICharactor* pPlayer, const Vector3* pFrom, BYTE byHp,
                                                                BYTE byMp, BYTE byHwan, BYTE byExtra, DWORD dwParam); // 0x9D9400
 extern void  (__thiscall* CICPlayer_ConsumeHwanOrbs)(CICharactor* pPlayer, BYTE byCount);                // 0x9D4AD0
@@ -1555,11 +1541,6 @@ namespace
     bool IsDecoSkill(CIEntity* pDeco)
     {
         return IsKindOf(pDeco, &g_CIDecoSkillClassMeta) != 0;
-    }
-
-    SCICUserView* AsUser(CICharactor* pChar)
-    {
-        return reinterpret_cast<SCICUserView*>(pChar);
     }
 
     SCICPlayerView* LocalPlayerView()
@@ -1834,14 +1815,30 @@ void CICharactor::AddHealth(int nDelta)
 // 0x9C77C0
 void CICharactor::ShowChatMessage(const LWString* pText, DWORD dwColor)
 {
-    // A player keeps its label while its own lock (CICUser +0x78C) is set.
-    if (IsKindOf_B(this, &g_CICUserClassMeta) && AsUser(this)->dwChatLabelLock)
+    // A user with an open stall keeps the stall title in the label.
+    if (IsKindOf_B(this, &g_CICUserClassMeta) && AsUser(this)->m_pStallModel)
         return;
     m_dwLabelColor = dwColor;
     CGFontTexture_SetAllColorSlots(m_abLabelFont, dwColor);
     CGFontTexture_SetTextWithDefaultFont(m_abLabelFont, pText);
     KillTimer(TIMER_LABEL_FADE);
     AddTimer(TIMER_LABEL_FADE, kChatLabelSeconds);
+}
+
+// 0x9C89A0
+void CICharactor::SetLabelText(const LWString* pText, DWORD dwColor)
+{
+    if (!pText->empty())
+    {
+        m_dwLabelColor = dwColor;
+        CGFontTexture_SetAllColorSlots(m_abLabelFont, dwColor);
+        CGFontTexture_SetTextWithDefaultFont(m_abLabelFont, pText);
+    }
+    else
+    {
+        CGFontTexture_ClearGlyphs(m_abLabelFont);
+    }
+    KillTimer(TIMER_LABEL_FADE);
 }
 
 // 0x9D0A80
@@ -2046,7 +2043,7 @@ BOOL CICharactor::ShouldDrawName()
             return TRUE;
         bool bSameGuild = false;
         if (g_pLocalPlayer)
-            bSameGuild = AsUser(g_pLocalPlayer)->pGuild == AsUser(this)->pGuild;
+            bSameGuild = AsUser(g_pLocalPlayer)->m_pGuild == AsUser(this)->m_pGuild;
         if (g_gameOptions.bShowGuildNames && bSameGuild)
             return TRUE;
     }
@@ -2100,7 +2097,7 @@ void CICharactor::UpdateGuildNameColor()
     DWORD dwGuildId;
     if (IsKindOf(this, &g_CICUserClassMeta))
     {
-        SGuildView* pGuild = AsUser(this)->pGuild;
+        SGuildView* pGuild = AsUser(this)->m_pGuild;
         if (!pGuild)
         {
             SetNameColor(kColorWhite);
@@ -2117,14 +2114,14 @@ void CICharactor::UpdateGuildNameColor()
         SetNameColor(kColorWhite);
         return;
     }
-    if (!dwGuildId || !CICUser_GetGuildId(g_pLocalPlayer))
+    if (!dwGuildId || !AsUser(g_pLocalPlayer)->GetGuildId())
     {
         SetNameColor(kColorWhite);
         return;
     }
 
     int nRelation = CCharacterDependentData_GetGuildRelationshipCode(&g_charDependentDataView, dwGuildId);
-    DWORD dwLocalGuildId = CICUser_GetGuildId(g_pLocalPlayer);
+    DWORD dwLocalGuildId = AsUser(g_pLocalPlayer)->GetGuildId();
     DWORD dwColor = kColorWhite;
     if (CCharacterDependentData_ContainsKeyAt772(&g_charDependentDataView, dwLocalGuildId))
     {
@@ -2163,7 +2160,7 @@ void CICharactor::UpdateNameColor()
             return;
         }
         BYTE byFortress = CICPlayer_QuerySiegeFortress(g_pLocalPlayer);
-        if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress) && AsUser(this)->pGuild)
+        if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress) && AsUser(this)->m_pGuild)
         {
             if (CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
                 SetNameColor(kColorParty);
@@ -2177,8 +2174,8 @@ void CICharactor::UpdateNameColor()
         CIFEquipment*   pEquip = CIFMainPopup_GetSecondPanel(pPopup);
         SEquipSlotView* pSlot  = CIFEquipment_GetEquipSlotObject(pEquip, 8);
         int  bAttackable   = 0;
-        BYTE byFaction     = AsUser(this)->byFaction;
-        BYTE byLocalFaction = AsUser(g_pLocalPlayer)->byFaction;
+        BYTE byFaction     = AsUser(this)->m_byPvpCape;
+        BYTE byLocalFaction = AsUser(g_pLocalPlayer)->m_byPvpCape;
         if (byFaction != 0xFF && byFaction && byLocalFaction != 0xFF && byLocalFaction)
         {
             if ((byFaction != byLocalFaction || byLocalFaction == 5)
@@ -2208,10 +2205,10 @@ void CICharactor::UpdateNameColor()
         bool bTestAttack = bAttackable != 0;
         if (!IsExactKindOf(this, &g_CICPlayerClassMeta) && IsKindOf(this, &g_CICUserClassMeta))
         {
-            if (bSpecial || !CCharacterDependentData_IsHostileGuildName(&g_charDependentDataView, &AsUser(this)->strAllianceName))
+            if (bSpecial || !CCharacterDependentData_IsHostileGuildName(&g_charDependentDataView, &AsUser(this)->m_strGuildName))
             {
                 // A member of a guild the local guild is at war with.
-                SGuildView* pGuild = AsUser(this)->pGuild;
+                SGuildView* pGuild = AsUser(this)->m_pGuild;
                 if (pGuild)
                 {
                     LWString strLocalGuild = g_charDependentDataView.strLocalGuildName;
@@ -2274,7 +2271,7 @@ void CICharactor::UpdateNameColor()
             SetNameColor(kColorWhite);
         if (!bExempt && !IsExactKindOf(this, &g_CICPlayerClassMeta) && GetObjectKind() != KIND_DEFAULT)
         {
-            SGuildView* pGuild = AsUser(this)->pGuild;
+            SGuildView* pGuild = AsUser(this)->m_pGuild;
             if (pGuild && CCharacterDependentData_IsHostileGuildName(&g_charDependentDataView, &pGuild->strName))
                 SetNameColor(kColorHostileGuild);
         }
@@ -2502,7 +2499,7 @@ BYTE CICharactor::SetVisibilityMode(BYTE byMode, int nParam2, BYTE byParam3)
     // Leave the current mode.
     if (m_byVisibilityMode == kVisibilityInvisible)
     {
-        CICUser_SetHwanEffect(this, 0, nParam2, byParam3);
+        AsUser(this)->SetHwanEffect(0, nParam2, byParam3);
     }
     else if (m_byVisibilityMode == kVisibilityTranslucent)
     {
@@ -2515,7 +2512,7 @@ BYTE CICharactor::SetVisibilityMode(BYTE byMode, int nParam2, BYTE byParam3)
     // Enter the new one.
     if (byMode == kVisibilityInvisible)
     {
-        CICUser_SetHwanEffect(this, 1, nParam2, byParam3);
+        AsUser(this)->SetHwanEffect(1, nParam2, byParam3);
     }
     else if (byMode == kVisibilityTranslucent)
     {

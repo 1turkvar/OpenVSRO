@@ -89,8 +89,8 @@ public:
     virtual bool IsVisible();
     // 0x9C75A0 (slot 21): neither visibility mode 4 nor hidden.
     virtual int CanDisplay();
-    // 0x9D1220 (slot 22).
-    virtual void LoadReferenceData(DWORD dwParam);
+    // 0x9D1220 (slot 22): the message is not read here.
+    virtual void LoadReferenceData(CMsgStreamBuffer* pMsg);
     // 0x9D1300 (slot 23, ReadSpawnPositionAndState).
     virtual void ReadSpawnPosition(CMsgStreamBuffer* pMsg);
     // 0x9D17E0 (slot 27, InitializeSpawn).
@@ -148,9 +148,10 @@ public:
     // of a state whose bit is in m_dwPendingStateMask.
     virtual void OnPendingStateEntered(DWORD dwStateBit);
     // Slot 54 does not exist in CICharactor's table (0xDE256C has 54 entries); LeaveState calls it
-    // only for a pending-state bit, which only the descendants that declare it set. Declared here
-    // with an empty body so the call is well-formed (behaviour-equivalent: never reached on a plain
-    // CICharactor).
+    // only for a pending-state bit, which only the descendants set. Declared here with an empty body
+    // so the call is well-formed (behaviour-equivalent: never reached on a plain CICharactor). The
+    // descendants' tables carry it: CICNonuser the shared nullsub 0x52EA50, CICUser (0xDE2E7C, 55
+    // entries) its OnStateExit 0x9DB180 next to its slot-53 OnStateEnter 0x9DB9E0.
     virtual void OnPendingStateLeft(DWORD dwStateBit);
 
     // CAnimationCallback slot 0 (0x9CB980, this = the callback base at +0x54): kind 0 plays the event
@@ -240,6 +241,9 @@ public:
     void AddHealth(int nDelta);
     // 0x9C77C0: show pText over the character for 10 s in dwColor.
     void ShowChatMessage(const LWString* pText, DWORD dwColor);
+    // 0x9C89A0: show pText over the character in dwColor until replaced (an empty text clears the
+    // label); stops the label fade timer. CICUser's stall title.
+    void SetLabelText(const LWString* pText, DWORD dwColor);
     // 0x9D0A80: draw the title, name and chat labels; the status bars through OnTransformChanged.
     void DrawNameLabels();
     // 0x9CEF40: the name label is drawn (game options, distance, kind).

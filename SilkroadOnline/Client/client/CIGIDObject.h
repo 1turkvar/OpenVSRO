@@ -55,8 +55,9 @@ public:
     virtual bool IsVisible();
     // 0x9C1950 (slot 21): 1. CICharactor overrides it (CanDisplay 0x9C75A0).
     virtual int CanDisplay();
-    // 0x9C1880 (slot 22, nullsub `retn 4`): CICharactor loads its reference data here (0x9D1220).
-    virtual void LoadReferenceData(DWORD dwParam);
+    // 0x9C1880 (slot 22, nullsub `retn 4`): CICharactor loads its reference data here (0x9D1220). The
+    // spawn handler passes the spawn message; CICUser reads its reference block from it (0x9DBC30).
+    virtual void LoadReferenceData(CMsgStreamBuffer* pMsg);
     // 0x9C3A70 (slot 23): read the spawn position block: GID (registered), region, position and the
     // 16-bit heading (to radians, plus a quarter turn).
     virtual void ReadSpawnPosition(CMsgStreamBuffer* pMsg);
@@ -155,7 +156,7 @@ public:
     BYTE                    m_abNameFont[0x68];   // +0x12C CGFontTexture of the name (unported; ctor 0x8B4F30)
     LWString                m_strTitle;           // +0x194
     BYTE                    m_abTitleFont[0x68];  // +0x1B0 CGFontTexture of the title
-    DWORD                   m_dwUnknown218;       // +0x218 not touched by CIGIDObject
+    float                   m_fUnknown218;        // +0x218 not touched by CIGIDObject; CICUser's ctor sets 20
     DWORD                   m_dwRefObjId;         // +0x21C ref object id (-1 = none)
     SObjectDefinition*      m_pRefObj;            // +0x220 its record
     SObjectDefinition*      m_pOrgRefObj;         // +0x224 the record of m_pRefObj->dwOrgObjID (or 0)
@@ -189,7 +190,7 @@ C_ASSERT(offsetof(CIGIDObject, m_strName)           == 0x110);
 C_ASSERT(offsetof(CIGIDObject, m_abNameFont)        == 0x12C);
 C_ASSERT(offsetof(CIGIDObject, m_strTitle)          == 0x194);
 C_ASSERT(offsetof(CIGIDObject, m_abTitleFont)       == 0x1B0);
-C_ASSERT(offsetof(CIGIDObject, m_dwUnknown218)      == 0x218);
+C_ASSERT(offsetof(CIGIDObject, m_fUnknown218)       == 0x218);
 C_ASSERT(offsetof(CIGIDObject, m_dwRefObjId)        == 0x21C);
 C_ASSERT(offsetof(CIGIDObject, m_pRefObj)           == 0x220);
 C_ASSERT(offsetof(CIGIDObject, m_pOrgRefObj)        == 0x224);

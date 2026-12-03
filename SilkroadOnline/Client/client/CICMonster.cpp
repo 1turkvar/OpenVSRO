@@ -18,6 +18,7 @@
 #include "SCharLodData.h"
 #include "SSkillDataView.h"
 #include "SGInterfaceView.h"
+#include "SScreenVertexBufferView.h"
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class records (each class's slot 0 returns its record) and CICMonster's class id.
@@ -54,23 +55,6 @@ extern SAvatarListsView g_avatarListsView;      // 0x00EEDF08 (same object as g_
 
 // The 12 common icon textures (operator new 0x30 at 0x0110AB38); entry 5 is the monster marker icon.
 extern IDirect3DBaseTexture9** g_ppCommonIconTextures;  // 0x0110AB38
-
-// The screen-space dynamic vertex buffer (0xEECD74, unported; the same object the font draws use).
-// Typed-vtable view of the two slots called here.
-struct SScreenVertexBufferView
-{
-    struct Vtbl
-    {
-        void* reserved_00_04[5];                                                // slots 0..4
-        // slot 5 (+0x14): the D3D vertex buffer.
-        IDirect3DVertexBuffer9* (__thiscall* GetVertexBuffer)(SScreenVertexBufferView* pVB);
-        // slot 6 (+0x18): append nBytes of vertices; *pnBase = the first vertex index. 0 when full.
-        int (__thiscall* AppendVertices)(SScreenVertexBufferView* pVB, const void* pVertices, unsigned nBytes,
-                                         int* pnBase);
-    };
-    const Vtbl* vfptr;   // +0x00
-};
-extern SScreenVertexBufferView* g_pScreenVertexBuffer;  // 0x00EECD74
 
 // The device texture / stage-state caches and frame statistics.
 extern IDirect3DBaseTexture9* g_pCurTexStage0;          // 0x01112830
@@ -357,16 +341,16 @@ void CICMonster::Despawn(int bImmediate)
 }
 
 // 0x9D2F90 (slot 22)
-void CICMonster::LoadReferenceData(DWORD dwParam)
+void CICMonster::LoadReferenceData(CMsgStreamBuffer* pMsg)
 {
-    CICharactor::LoadReferenceData(dwParam);
+    CICharactor::LoadReferenceData(pMsg);
 }
 
 // 0x9D3850 (slot 25)
 void CICMonster::ReadSpawnData(CMsgStreamBuffer* pMsg)
 {
-    // The original passes the spawn message to slot 22 (every override ignores the argument).
-    LoadReferenceData(reinterpret_cast<DWORD>(pMsg));
+    // The original passes the spawn message to slot 22 (only CICUser's override reads it).
+    LoadReferenceData(pMsg);
 
     // The substitute record stands for the ref object the interface names.
     if (g_pSubstituteMonsterRecord && m_pCharRecord == g_pSubstituteMonsterRecord)

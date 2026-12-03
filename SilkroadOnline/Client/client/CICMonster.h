@@ -53,7 +53,7 @@ public:
     // or, with bImmediate or no model, the entity manager's deferred removal.
     virtual void Despawn(int bImmediate);
     // 0x9D2F90 (slot 22): CICharactor::LoadReferenceData (the table entry is a jump thunk to it).
-    virtual void LoadReferenceData(DWORD dwParam);
+    virtual void LoadReferenceData(CMsgStreamBuffer* pMsg);
     // 0x9D3850 (slot 25): the spawn reader of a monster (substitution, rarity, model, scale, quest
     // mark, spawn position and the ride the model record names).
     virtual void ReadSpawnData(CMsgStreamBuffer* pMsg);

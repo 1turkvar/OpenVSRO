@@ -394,7 +394,7 @@ void CIGIDObject::ChangeReferenceObject(DWORD dwRefObjId)
 }
 
 // 0x9C1880 (slot 22)
-void CIGIDObject::LoadReferenceData(DWORD /*dwParam*/)
+void CIGIDObject::LoadReferenceData(CMsgStreamBuffer* /*pMsg*/)
 {
 }
 
