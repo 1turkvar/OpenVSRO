@@ -20955,3 +20955,11 @@ sro_client	0x470ea0	sub_470EA0	CNIFTextBoard::ReplacePrimaryTextureName
 sro_client	0x470f90	sub_470F90	CNIFTextBoard::SetPrimaryTexturePointer
 sro_client	0x470ff0	sub_470FF0	CNIFTextBoard::ForgetPrimaryTexture
 sro_client	0x470de0	sub_470DE0	CNIFTextBoard::SetAuxTextureByName
+sro_client	0x8496a0	sub_8496A0	CGIGInterface::CGIGInterface
+sro_client	0x8496d0	sub_8496D0	CGIGInterface::~CGIGInterface
+sro_client	0x849780	sub_849780	CGIGInterface::~CGIGInterface
+sro_client	0x8496c0	sub_8496C0	CGIGInterface::GetClassMetadataAddress
+sro_client	0x8498c0	sub_8498C0	CGIGInterface::GetClassMetadataValue
+sro_client	0x849750	sub_849750	CGIGInterface::UpdateChildrenAndOrder
+sro_client	0x849760	sub_849760	CGIGInterface::DispatchEnabledPhases
+sro_client	0x849770	sub_849770	CGIGInterface::DispatchInputTree
