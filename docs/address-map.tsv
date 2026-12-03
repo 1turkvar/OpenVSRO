@@ -20687,3 +20687,7 @@ sro_client	0xc64f20	sub_C64F20	CTaga::ConvertTo4444
 sro_client	0xc65390	sub_C65390	CTaga::LoadFile
 sro_client	0xc657f0	sub_C657F0	CTaga::Save
 sro_client	0xc65940	sub_C65940	CTaga::Load
+sro_client	0xc52120	sub_C52120	CPhysiqueModifier::CPhysiqueModifier
+sro_client	0xc52130	sub_C52130	CPhysiqueModifier::~CPhysiqueModifier
+sro_client	0xc52250	sub_C52250	CPhysiqueModifier::scalar_deleting_dtor
+sro_client	0xc52140	nullsub_3747	CPhysiqueModifier::Initialize
