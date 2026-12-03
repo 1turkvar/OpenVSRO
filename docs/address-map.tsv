@@ -20914,3 +20914,10 @@ sro_client	0xb87f20	sub_B87F20	CTextureLoadingManager::CreateTextureFromDDJStrea
 sro_client	0x4fc010	sub_4FC010	CFTPRuntimeTexture::CFTPRuntimeTexture
 sro_client	0x4fc040	sub_4FC040	CFTPRuntimeTexture::~CFTPRuntimeTexture
 sro_client	0x4fc2c0	sub_4FC2C0	CFTPRuntimeTexture::~CFTPRuntimeTexture
+sro_client	0xc5aa10	sub_C5AA10	CDx3DSoundListener::CDx3DSoundListener
+sro_client	0xc5abe0	sub_C5ABE0	CDx3DSoundListener::~CDx3DSoundListener
+sro_client	0xc5acb0	sub_C5ACB0	CDx3DSoundListener::~CDx3DSoundListener
+sro_client	0xc5aa20	sub_C5AA20	CDx3DSoundListener::Release
+sro_client	0xc5aa60	sub_C5AA60	CDx3DSoundListener::SetPosition
+sro_client	0xc5ab40	sub_C5AB40	CDx3DSoundListener::SetOrientation
+sro_client	0xc5abf0	sub_C5ABF0	CDx3DSoundListener::Create
