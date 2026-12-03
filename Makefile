@@ -1764,7 +1764,10 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LVIDEO.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_TAG_COMMAND.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_TAG_IMAGE.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_TAG_LAYER.obj
+	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_TAG_LAYER.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CTextureRuntime.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CTextureLoadingManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CFTPRuntimeTexture.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \
 $(CL_OBJ)\JMX_Library\NavMesh_new \
