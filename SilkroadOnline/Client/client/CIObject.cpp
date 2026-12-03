@@ -1,7 +1,6 @@
 #include "CIObject.h"
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
-#include "ICompoundObj.h"
 #include "StringConvert.h"                      // WideToLString
 #include "SWorldView.h"
 #include "SRenderContextView.h"
@@ -146,16 +145,6 @@ void* CIObject::GetClassMetadataAddress()
 int CIObject::GetClassMetadataValue()
 {
     return (int)g_iObjectMetaValue;
-}
-
-// The model object behind m_pAnimation. CCObjAnimation (ported earlier) types its m_pAnim as the
-// stand-in interface IAnimationInstance, whose declaration order does not follow the real vtable; the
-// object really is the engine's ICompoundObj (slots 2/4/7/9/10/11/12 called here match ICompoundObj
-// exactly), so CIObject calls it through the real ICompoundObj interface. Follow-up: retype
-// CCObjAnimation::m_pAnim as ICompoundObj* and drop this cast.
-ICompoundObj* CIObject::GetCompoundObj() const
-{
-    return reinterpret_cast<ICompoundObj*>(m_pAnimation->m_pAnim);
 }
 
 // 0x9C4130

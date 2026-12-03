@@ -110,6 +110,9 @@ public:
     SWorldMapGuideRefData* GetData();   // 0x971210 (record+8)
 };
 
+struct SObjectDefinition;   // Data/SObjectDefinition.h
+struct STypeID;             // TypeID.h
+
 // --- CGlobalDataManager code-name finders (thiscall; the one instance is g_GlobalDataManager) ---
 // Minimal typed view of the unported aggregate: only the five finders this family calls. Each
 // scans one of the manager's name->record maps and returns the record pointer (or NULL).
@@ -141,6 +144,14 @@ public:
     // 0x945AE0: finds a ref object by name (narrow key via 0x4FC950, ref-object map 0x93F3F0).
     // Returns the record or NULL; callers do NOT null-check the result (see BUG(CL-0990)).
     CWorldMapGuideRefObject*   FindRefObjectByName(const LWString& strName);     // 0x945AE0
+
+    // --- ref-object finders by id (CCObjAnimation / CIGIDObject) ---
+    // 0x93F710: the ref-object record of dwRefObjId: the character (0x93F370 -> CCharacterData::
+    // GetRecord), item (0x93F2F0 -> CItemData::GetRecord) or teleport-building (0x937190 ->
+    // CTeleportBuilding::GetRecord) record, i.e. their shared SObjectDefinition base; NULL when none.
+    SObjectDefinition*         FindObjectRecordById(DWORD dwRefObjId);           // 0x93F710
+    // 0x93F670: the packed TypeID word of dwRefObjId's record, probed in the same three stores.
+    STypeID                    GetTIDFromObjectID(DWORD dwRefObjId);             // 0x93F670
 };
 
 extern CGlobalDataManager g_GlobalDataManager;   // 0xEEDF08

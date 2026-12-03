@@ -1,21 +1,30 @@
 #include "CCObjAnimation.h"
+#include "CCompoundObj.h"            // SCompoundBounds (the AABB record ICompoundObj::GetBounds returns)
+#include "Data/SObjectDefinition.h"  // m_pResData (strModelFile)
+#include "Data/RefShopLookups.h"     // g_GlobalDataManager.FindObjectRecordById (0x93F710)
 
 // ---- engine / module helpers (index names sub_*; typed externs for readability) ------------------
-// Resource-manager acquire/release for the engine anim instance.
-extern IAnimationInstance* AnimInstance_Acquire(LString* pPath, DWORD dwKey, int nFlags);  // 0x9EF2F0
-extern void                AnimInstance_Release(IAnimationInstance* pAnim, LString* pKey);  // 0x9EF0C0
-// Resolve a resource record from a resource id (3 type probes), then its narrow name path at +0x124.
-extern void*    AnimResource_Resolve(void* pResId);         // 0x93F710
-extern LString* AnimResData_GetPath(void* pResData);        // pResData + 0x124
+// Resource-manager acquire/release of the engine model (free wrappers over the model cache).
+extern ICompoundObj* AnimInstance_Acquire(LString* pPath, DWORD dwKey, int nFlags);  // 0x9EF2F0
+extern void          AnimInstance_Release(ICompoundObj* pAnim, LString* pKey);      // 0x9EF0C0
 
 // In-module free helpers (not CCObjAnimation members; reused as-is).
-extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);                // 0xA5ADE0
-extern double RayDistanceToBounds(float* pOrigin, float* pEnd, float* pAabb6, int* pMatrix);// 0xA5B000
+extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);         // 0xA5ADE0
+extern double RayDistanceToBounds(float* pOrigin, float* pEnd, const SCompoundBounds* pBounds,
+                                  const void* pTransform);                           // 0xA5B000
 
-// The default animation-set name (entry 0 of the runtime LString table at 0xEC6280) and the global
-// anim owner context passed as slot-14's first argument.
+// The default animation-set name (entry 0 of the runtime LString table at 0xEC6280) and this frame's
+// elapsed time, slot 14's first argument.
 extern LString g_strDefaultAnimName;   // 0xEC6280
 extern DWORD   g_dwAnimOwnerCtx;       // 0x110F7F8
+
+namespace
+{
+    // ICompoundObj::GetAttachedOperationIndex (slot 28) kinds of an animation handle.
+    const int kHandleKindNone     = -1;
+    const int kHandleKindGeometry = 0;   // queue type-0 / type-2 / type-7 commands
+    const int kHandleKindBlend    = 1;   // queue type-1 / type-5 commands
+}
 
 // ---- ctor / dtor ---------------------------------------------------------------------------------
 CCObjAnimation::CCObjAnimation()
@@ -35,15 +44,15 @@ CCObjAnimation::~CCObjAnimation()
 void CCObjAnimation::ResetAnimationResource()
 {
     if (m_pAnim)
-        AnimInstance_Release(m_pAnim, 0);   // null key => the instance reports its own key (slot 56)
+        AnimInstance_Release(m_pAnim, 0);   // null key => the model reports its own key (slot 56)
     m_pAnim = 0;
     m_strResName.clear();
 }
 
-void CCObjAnimation::LoadCharacterAnimationResource(void* pResId, int nFlags)
+void CCObjAnimation::LoadCharacterAnimationResource(DWORD dwRefObjId, int nFlags)
 {
-    m_pResData = AnimResource_Resolve(pResId);
-    LoadAnimationByName(AnimResData_GetPath(m_pResData), nFlags);
+    m_pResData = g_GlobalDataManager.FindObjectRecordById(dwRefObjId);
+    LoadAnimationByName(&m_pResData->strModelFile, nFlags);
 }
 
 void CCObjAnimation::LoadAnimationByName(LString* pPath, int nFlags)
@@ -62,110 +71,115 @@ void CCObjAnimation::LoadAnimationByName(LString* pPath, int nFlags)
 }
 
 // ---- play / find dispatch ------------------------------------------------------------------------
-int CCObjAnimation::PlayDefaultAnimation(int nIndex, float fParam4, float fParam5, float fParam6,
-                                         float fParam7, float fParam8)
+void* CCObjAnimation::PlayDefaultAnimation(int nIndex, DWORD dwMode, DWORD dwParam5, DWORD dwFlags,
+                                           float fBlend, float fRange)
 {
     return PlayNamedAnimationWithFallback(&g_strDefaultAnimName, nIndex,
-                                          fParam4, fParam5, fParam6, fParam7, fParam8);
+                                          dwMode, dwParam5, dwFlags, fBlend, fRange);
 }
 
-int CCObjAnimation::PlayNamedAnimationWithFallback(LString* pName, int nIndex, float fParam4,
-                                                   float fParam5, float fParam6, float fParam7,
-                                                   float fParam8)
+void* CCObjAnimation::PlayNamedAnimationWithFallback(LString* pName, int nIndex, DWORD dwMode,
+                                                     DWORD dwParam5, DWORD dwFlags, float fBlend,
+                                                     float fRange)
 {
     LString strLocal = *pName;                       // local copy (original keeps an SEH frame here)
-    int hHandle = FindAnimation(&strLocal, nIndex, 1);
-    if (hHandle == 0)
+    void* pHandle = FindAnimation(&strLocal, nIndex, 1);
+    if (!pHandle)
     {
         strLocal = g_strDefaultAnimName;             // fall back to the default name and retry
-        hHandle = FindAnimation(&strLocal, nIndex, 1);
+        pHandle = FindAnimation(&strLocal, nIndex, 1);
     }
-    if (hHandle == 0)
+    if (!pHandle)
         return 0;
 
     OnAnimationPlay(&strLocal, nIndex);              // slot 7 hook
-    if (fParam8 > 1.0f)
-        fParam8 = 1.0f;
-    const int nKind = m_pAnim->GetHandleKind(hHandle);
-    if (nKind == 0)
-        m_pAnim->Play(hHandle, fParam8, fParam4, fParam7, fParam6);     // quirk 4: fParam7 before fParam6
-    else if (nKind == 1)
-        m_pAnim->PlayBlend(hHandle, fParam4, fParam5, fParam7, fParam6);
-    return hHandle;
+    if (fRange > 1.0f)
+        fRange = 1.0f;
+    const int nKind = m_pAnim->GetAttachedOperationIndex(pHandle);                       // slot 28
+    if (nKind == kHandleKindGeometry)
+        m_pAnim->QueueGeometryCommandTypeZero(pHandle, fRange, dwMode, fBlend, dwFlags);  // slot 29
+    else if (nKind == kHandleKindBlend)
+        m_pAnim->QueueGeometryCommandTypeOne(pHandle, dwMode, dwParam5, fBlend, dwFlags); // slot 30
+    return pHandle;
 }
 
-int CCObjAnimation::PlayNamedAnimation(LString* pName, int nIndex, float fParam4, float fParam5,
-                                       float fParam6, float fParam7, float fParam8)
+void* CCObjAnimation::PlayNamedAnimation(LString* pName, int nIndex, DWORD dwMode, DWORD dwParam5,
+                                         DWORD dwFlags, float fBlend, float fRange)
 {
-    int hHandle = FindAnimation(pName, nIndex, 1);   // no fallback, no local copy
-    if (hHandle == 0)
+    void* pHandle = FindAnimation(pName, nIndex, 1);   // no fallback, no local copy
+    if (!pHandle)
         return 0;
 
     OnAnimationPlay(pName, nIndex);
-    if (fParam8 > 1.0f)
-        fParam8 = 1.0f;
-    const int nKind = m_pAnim->GetHandleKind(hHandle);
-    if (nKind == 0)
-        m_pAnim->Play(hHandle, fParam8, fParam4, fParam7, fParam6);
-    else if (nKind == 1)
-        m_pAnim->PlayBlend(hHandle, fParam4, fParam5, fParam7, fParam6);
-    return hHandle;
+    if (fRange > 1.0f)
+        fRange = 1.0f;
+    const int nKind = m_pAnim->GetAttachedOperationIndex(pHandle);
+    if (nKind == kHandleKindGeometry)
+        m_pAnim->QueueGeometryCommandTypeZero(pHandle, fRange, dwMode, fBlend, dwFlags);
+    else if (nKind == kHandleKindBlend)
+        m_pAnim->QueueGeometryCommandTypeOne(pHandle, dwMode, dwParam5, fBlend, dwFlags);
+    return pHandle;
 }
 
-int CCObjAnimation::PlayAnimationOnChannel(int nChannel, int nIndex, float fParam4, float fParam5,
-                                           float fParam6, float fParam7, float fParam8)
+void* CCObjAnimation::PlayAnimationOnChannel(int nChannel, int nIndex, DWORD dwMode, DWORD dwParam5,
+                                             DWORD dwFlags, float fBlend, float fRange)
 {
-    int hHandle = FindAnimation(&g_strDefaultAnimName, nIndex, nChannel);
-    if (fParam8 > 1.0f)
-        fParam8 = 1.0f;
-    const int nKind = m_pAnim->GetHandleKind(hHandle);
-    if (nKind == 0)
-        m_pAnim->PlayChannel(nChannel, hHandle, fParam8, fParam4, fParam7, fParam6);  // slot 55
-    else if (nKind == 1)
-        m_pAnim->PlayBlend(hHandle, fParam4, fParam5, fParam7, fParam6);
-    return hHandle;
+    void* pHandle = FindAnimation(&g_strDefaultAnimName, nIndex, nChannel);
+    if (!pHandle)
+        return 0;
+
+    if (fRange > 1.0f)
+        fRange = 1.0f;
+    const int nKind = m_pAnim->GetAttachedOperationIndex(pHandle);
+    if (nKind == kHandleKindGeometry)
+        m_pAnim->QueueResourceCommandTypeSeven(nChannel, pHandle, fRange, dwMode, fBlend, dwFlags);  // slot 55
+    else if (nKind == kHandleKindBlend)
+        m_pAnim->QueueGeometryCommandTypeOne(pHandle, dwMode, dwParam5, fBlend, dwFlags);
+    return pHandle;
 }
 
-int CCObjAnimation::SetAnimationOnHandle(LString* pName, int nIndex, int nParam4, int bNoFallback)
+int CCObjAnimation::SetAnimationOnHandle(LString* pName, int nIndex, DWORD dwParam, int bNoFallback)
 {
-    int hHandle = FindAnimation(pName, nIndex, 1);
-    if (hHandle == 0)
+    void* pHandle = FindAnimation(pName, nIndex, 1);
+    if (!pHandle)
     {
         if (bNoFallback)
             return 0;
-        hHandle = FindAnimation(&g_strDefaultAnimName, nIndex, 1);
+        pHandle = FindAnimation(&g_strDefaultAnimName, nIndex, 1);
+        if (!pHandle)
+            return 0;
     }
-    const int nKind = m_pAnim->GetHandleKind(hHandle);
-    if (nKind == -1)
+    const int nKind = m_pAnim->GetAttachedOperationIndex(pHandle);
+    if (nKind == kHandleKindNone)
         return 0;   // quirk 3: the original re-calls slot 28 here with the same handle, ignoring it
-    if (nKind == 0)
-        m_pAnim->SetHandleX(hHandle, nParam4);      // slot 46
-    else if (nKind == 1)
-        m_pAnim->SetHandleY(hHandle, nParam4);      // slot 47
+    if (nKind == kHandleKindGeometry)
+        m_pAnim->QueueGeometryCommandTypeTwo(pHandle, dwParam);     // slot 46
+    else if (nKind == kHandleKindBlend)
+        m_pAnim->QueueGeometryCommandTypeFive(pHandle, dwParam);    // slot 47
     return 1;
 }
 
-int CCObjAnimation::SetNamedAnimationSpeed(LString* pName, int nIndex, float fSpeed)
+void* CCObjAnimation::SetNamedAnimationSpeed(LString* pName, int nIndex, float fWeight)
 {
-    int hHandle = FindAnimation(pName, nIndex, 1);
-    if (hHandle)
-        m_pAnim->SetHandleSpeed(hHandle, fSpeed);   // slot 48
-    return hHandle;
+    void* pHandle = FindAnimation(pName, nIndex, 1);
+    if (pHandle)
+        m_pAnim->QueueWeightCommand(pHandle, fWeight);              // slot 48
+    return pHandle;
 }
 
-int CCObjAnimation::FindDefaultAnimation(int nIndex, int nParam3)
+int CCObjAnimation::FindDefaultAnimation(int nIndex, DWORD dwParam)
 {
-    return SetAnimationOnHandle(&g_strDefaultAnimName, nIndex, nParam3, 0);
+    return SetAnimationOnHandle(&g_strDefaultAnimName, nIndex, dwParam, 0);
 }
 
-void CCObjAnimation::SetDefaultAnimationSpeed(int nIndex, float fSpeed)
+void CCObjAnimation::SetDefaultAnimationSpeed(int nIndex, float fWeight)
 {
-    SetNamedAnimationSpeed(&g_strDefaultAnimName, nIndex, fSpeed);
+    SetNamedAnimationSpeed(&g_strDefaultAnimName, nIndex, fWeight);
 }
 
-int CCObjAnimation::FindAnimation(LString* pName, int nIndex, int nKind)
+void* CCObjAnimation::FindAnimation(LString* pName, int nIndex, int nKind)
 {
-    return m_pAnim->FindAnimation(nKind, pName, nIndex);   // slot 42; no null guard (quirk 2)
+    return m_pAnim->FindOrCreateAnimation(nKind, *pName, nIndex);  // slot 42; no null guard (quirk 2)
 }
 
 bool CCObjAnimation::HasAnimation(LString* pName, int nIndex, int nKind)
@@ -174,58 +188,58 @@ bool CCObjAnimation::HasAnimation(LString* pName, int nIndex, int nKind)
 }
 
 // ---- guarded single-forwarders -------------------------------------------------------------------
-int CCObjAnimation::AttachResource(int nValue)
+int CCObjAnimation::AttachResource(void* pResource)
 {
     if (m_pAnim)
-        return m_pAnim->AttachResource(nValue, 0, 0);   // slot 15
+        return m_pAnim->DispatchResourceOperation(pResource, 0, 0);    // slot 15
     return 0;
 }
 
-void CCObjAnimation::DetachResource(int nValue)
+void CCObjAnimation::DetachResource(void* pRequest)
 {
     if (m_pAnim)
-        m_pAnim->Detach(nValue);                        // slot 61 (quirk 1 on the null path)
+        m_pAnim->ReturnZeroForRequestC(pRequest);                      // slot 61 (quirk 1 on the null path)
 }
 
-void CCObjAnimation::SetAnimState(int nValue)
+void CCObjAnimation::SetModelPosition(const D3DXVECTOR3* pPosition)
 {
     if (m_pAnim)
-        m_pAnim->Slot10SetState(nValue);                // slot 10
+        m_pAnim->SetPosition(pPosition);                               // slot 10
 }
 
-void CCObjAnimation::SetAnimScale(float fValue)
+void CCObjAnimation::SetModelYaw(float fYaw)
 {
     if (m_pAnim)
-        m_pAnim->Slot12SetScale(fValue);                // slot 12
+        m_pAnim->SetYaw(fYaw);                                         // slot 12
 }
 
-void CCObjAnimation::ApplyAnimOption(int nValue)
+void CCObjAnimation::SetModelTransform(const D3DXMATRIX* pMatrix)
 {
     if (m_pAnim)
-        m_pAnim->Slot3Apply(nValue);                    // slot 3
+        m_pAnim->SetTransform(pMatrix);                                // slot 3
 }
 
 void CCObjAnimation::RefreshAnimation()
 {
     if (m_pAnim)
-        m_pAnim->Refresh();                             // slot 27
+        m_pAnim->RefreshGeometryAndAnimation();                        // slot 27
 }
 
-int CCObjAnimation::GetAnimationState()
+void* CCObjAnimation::FindNodeTransform(const LString& strName)
 {
-    return m_pAnim->GetState();                          // slot 17; no null guard (quirk 2)
+    return m_pAnim->FindNodeTransform(strName);                         // slot 17; no null guard (quirk 2)
 }
 
-void CCObjAnimation::SetAnimationBlendTime(int nValue, float fValue)
-{
-    if (m_pAnim)
-        m_fAnimParam = (float)m_pAnim->SetBlendTime(g_dwAnimOwnerCtx, nValue, fValue);   // slot 14
-}
-
-void CCObjAnimation::SetAnimationBlendTimeEx(int nValue, int nContext, float fValue)
+void CCObjAnimation::SetAnimationBlendTime(int bActive, float fEmissionScale)
 {
     if (m_pAnim)
-        m_fAnimParam = (float)m_pAnim->SetBlendTime(nContext, nValue, fValue);           // slot 14, explicit ctx
+        m_fAnimParam = (float)m_pAnim->Update(g_dwAnimOwnerCtx, bActive, fEmissionScale);   // slot 14
+}
+
+void CCObjAnimation::SetAnimationBlendTimeEx(int bActive, int nElapsedMs, float fEmissionScale)
+{
+    if (m_pAnim)
+        m_fAnimParam = (float)m_pAnim->Update(nElapsedMs, bActive, fEmissionScale);         // slot 14, explicit time
 }
 
 // ---- empty hook ----------------------------------------------------------------------------------
@@ -241,7 +255,9 @@ double CCObjAnimation::ComputeAnimationMetric(float* pRayOrigin, float* pRayEnd)
 {
     if (!m_pAnim)
         return -1.0;
-    return RayDistanceToBounds(pRayOrigin, pRayEnd, m_pAnim->GetBoundingBox(), m_pAnim->GetTransform());
+    const void* pTransform = m_pAnim->GetTransform();                                  // slot 6
+    const SCompoundBounds* pBounds = static_cast<const SCompoundBounds*>(m_pAnim->GetBounds());  // slot 4
+    return RayDistanceToBounds(pRayOrigin, pRayEnd, pBounds, pTransform);
 }
 
 double CCObjAnimation::ComputeAnimationMetricFromPosition(int* pScreenXY)

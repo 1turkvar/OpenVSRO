@@ -21227,3 +21227,7 @@ sro_client	0x9c4690	sub_9C4690	CClassLink<CIObject>::CClassLink
 sro_client	0x9c46f0	sub_9C46F0	CClassLink<CIObject>::~CClassLink
 sro_client	0x9c43c0	sub_9C43C0	CClassLink<CIObject>::Unlink
 sro_client	0x9c4740	sub_9C4740	CClassLink<CIObject>::~CClassLink scalar deleting destructor (vslot 0)
+sro_client	0xa5a880	sub_A5A880	CCObjAnimation::SetModelPosition
+sro_client	0xa5a8c0	sub_A5A8C0	CCObjAnimation::SetModelYaw
+sro_client	0xa5a8a0	sub_A5A8A0	CCObjAnimation::SetModelTransform
+sro_client	0xa5ace0	sub_A5ACE0	CCObjAnimation::FindNodeTransform

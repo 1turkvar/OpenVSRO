@@ -9,7 +9,6 @@
 #include "CCObjAnimation.h"
 #include "CCompoundObj.h"         // SCompoundBounds (the AABB record ICompoundObj::GetBounds returns)
 
-class ICompoundObj;
 
 // CIObject (RTTI .?AVCIObject@@, primary vftable 0xDE1F14, 18 slots; secondary vftable 0xDE1F04 for the
 // CAnimationCallback base). Bases: CIEntity at +0 (shared vptr) and CAnimationCallback at +0x54 (a
@@ -118,8 +117,8 @@ public:
     int GetEquipmentVariant(int nSlot);
 
 protected:
-    // The engine model behind m_pAnimation (CCObjAnimation::m_pAnim). See the .cpp note.
-    ICompoundObj* GetCompoundObj() const;
+    // The engine model behind m_pAnimation (CCObjAnimation::m_pAnim, an ICompoundObj).
+    ICompoundObj* GetCompoundObj() const { return m_pAnimation->m_pAnim; }
 
 public:
     DWORD                   m_adwUnknown58[2];    // +0x58  never written by CIObject
