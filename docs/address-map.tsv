@@ -20849,3 +20849,13 @@ sro_client	0xb3bf30	sub_B3BF30	CIFTControl::SetVariable
 sro_client	0xb3b640	sub_B3B640	CIFTControl::FindVariableByName
 sro_client	0xb3c110	sub_B3C110	CIFTControl::ReadFromFile
 sro_client	0xb3b270	sub_B3B270	CIFTControl::WriteToFile
+sro_client	0xb3c270	Construct	IInterfaceSection::IInterfaceSection
+sro_client	0xb3e5f0	Construct	CIFTSection::CIFTSection
+sro_client	0xb3e3a0	Destruct	CIFTSection::~CIFTSection
+sro_client	0xb3e6d0	sub_B3E6D0	CIFTSection::`scalar deleting destructor
+sro_client	0xb3dcb0	sub_B3DCB0	CIFTSection::GetControlNames
+sro_client	0xb3da20	sub_B3DA20	CIFTSection::FindControl
+sro_client	0xb3d7c0	sub_B3D7C0	CIFTSection::FindControlByName
+sro_client	0xb3dea0	sub_B3DEA0	CIFTSection::AddControl
+sro_client	0xb3e4d0	sub_B3E4D0	CIFTSection::ReadFromFile
+sro_client	0xb3c770	sub_B3C770	CIFTSection::WriteToFile
