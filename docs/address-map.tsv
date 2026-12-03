@@ -20742,3 +20742,15 @@ sro_client	0x56e1e0	sub_56E1E0	CMsgHooker::Slot7
 sro_client	0x56e090	sub_56E090	CMsgHooker::MsgHookProc
 sro_client	0x56e0d0	sub_56E0D0	CMsgHooker::MsgHookWndProc
 sro_client	0x56e030	sub_56E030	SMsgHooker::SMsgHooker
+sro_client	0xc806c0	sub_C806C0	IVisibleChecker::IVisibleChecker
+sro_client	0xc80740	sub_C80740	IVisibleChecker::~IVisibleChecker
+sro_client	0xc80750	sub_C80750	IVisibleChecker::scalar_deleting_dtor
+sro_client	0xc808f0	sub_C808F0	CVisibleChecker::CVisibleChecker
+sro_client	0xc809b0	sub_C809B0	CVisibleChecker::~CVisibleChecker
+sro_client	0xc80a10	sub_C80A10	CVisibleChecker::scalar_deleting_dtor
+sro_client	0xc80a30	sub_C80A30	CVisibleChecker::IsPointVisible
+sro_client	0xc80d20	sub_C80D20	CVisibleChecker::CheckListVisibility
+sro_client	0xc80b70	sub_C80B70	CVisibleChecker::CheckVectorVisibility
+sro_client	0xc807f0	sub_C807F0	CVisibleChecker::CreateQuery
+sro_client	0xc806d0	sub_C806D0	CVisibleChecker::ReleaseQuery
+sro_client	0xc80980	sub_C80980	CVisibleChecker::Release
