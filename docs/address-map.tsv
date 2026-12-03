@@ -20795,3 +20795,6 @@ sro_client	0xc02110	sub_C02110	CVBDynamic::GetVertexBuffer
 sro_client	0xc02170	sub_C02170	CVBDynamic::UploadVertices
 sro_client	0xc02120	sub_C02120	CVBDynamic::GetLockedByteCount
 sro_client	0xc020f0	sub_C020F0	IVBDynamic::IVBDynamic
+sro_client	0x9718c0	sub_9718C0	SObjectDefinition::SObjectDefinition
+sro_client	0x9725e0	Destruct	SObjectDefinition::~SObjectDefinition
+sro_client	0x972910	ParseObjectDefinition	SObjectDefinition::ParseObjectDefinition
