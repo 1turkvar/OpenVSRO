@@ -62,13 +62,8 @@ C_ASSERT(sizeof(CGameTime) == 0x20);
 // (2) or seconds (3); 0 for another unit.
 LONG Timestamp_GetSpan(const TIMESTAMP_STRUCT* pFrom, int nUnit, const TIMESTAMP_STRUCT* pTo);
 
-// The settings of the game server (name -> value strings, 0xD6780C) and the rates InitializeGame
-// takes from them. The map is filled by the settings loader of the start-up.
-typedef std::map<std::string, std::string> GameConfigMap;
-
-extern GameConfigMap g_mapGameConfig;                   // 0xD6780C
-
-// sub_426B00 (name in ecx): the value of the setting, NULL without one.
+// sub_426B00 (name in ecx): the value of a setting of the SR_GameServer block of server.cfg
+// (g_ServerGlobals.mapExtra, 0xD6780C), NULL without one.
 const char* GameConfig_GetValue(const char* pszName);
 
 // sub_427050 (InitializeGame): the rates, the switches and the fees of the settings.

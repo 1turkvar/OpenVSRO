@@ -4,6 +4,7 @@
 
 #include <stdlib.h>
 #include "BSLib/BSDebug.h"
+#include "ServerFramework/ServerConfig.h"          // ServerConfig_FindExtraValue
 #include "ServerFramework/ServerDataExtern.h"
 #include "ServerCommon/ShardInfo.h"
 #include "SR_GameServer/GameServerExtern.h"
@@ -229,8 +230,6 @@ const BYTE* GameReferenceData_FindObjByCodeName(CGameReferenceData* pRef,
     return it->second;
 }
 
-GameConfigMap   g_mapGameConfig;
-
 float   g_fExpRatio = 0.0f;
 
 float   g_fExpRatio2 = 0.0f;
@@ -263,14 +262,11 @@ float   g_fServerEventSPBonus = 0.0f;
 
 DWORD   g_bEnableScheduleJobLogFatal = 0;
 
-// sub_426B00
+// sub_426B00: the map at 0xD6780C is g_ServerGlobals.mapExtra (block 0xD67550 + 0x2BC), the
+// keys of the SR_GameServer block of server.cfg.
 const char* GameConfig_GetValue(const char* pszName)
 {
-    std::string strName(pszName);
-    GameConfigMap::iterator it = g_mapGameConfig.find(strName);
-    if (it == g_mapGameConfig.end())
-        return NULL;
-    return it->second.c_str();
+    return ServerConfig_FindExtraValue(pszName);
 }
 
 // sub_427050
