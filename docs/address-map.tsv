@@ -20809,3 +20809,12 @@ sro_client	0x971250	sub_971250	CCharacterData::`scalar deleting destructor
 sro_client	0x971450	Parse	CCharacterData::Parse
 sro_client	0x971ac0	Construct	SCharacterRecord::SCharacterRecord
 sro_client	0x971210	sub_971210	CCharacterData::GetRecord
+sro_client	0x974a00	Construct	CItemData::CItemData
+sro_client	0x976640	Destruct	CItemData::~CItemData
+sro_client	0x9766c0	sub_9766C0	CItemData::`scalar deleting destructor
+sro_client	0x975a10	Parse	CItemData::Parse
+sro_client	0x974fa0	sub_974FA0	CItemData::CollectReferences
+sro_client	0x974870	Construct	SItemRecord::SItemRecord
+sro_client	0x973a90	Destruct	SItemRecord::~SItemRecord
+sro_client	0x973420	sub_973420	CItemData::GetRecord
+sro_client	0x973430	sub_973430	CItemData::GetExtra
