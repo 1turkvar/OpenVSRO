@@ -21438,3 +21438,14 @@ sro_client	0x9e0d50	sub_9E0D50	SMovementCtl::ApplyMovementPacket
 sro_client	0x9e0e60	sub_9E0E60	SMovementCtl::StepMovement
 sro_client	0x9e1050	sub_9E1050	SMovementCtl::ValidateDestinationDistance
 sro_client	0x9e1090	sub_9E1090	SMovementCtl::SetDestination
+sro_client	0x9d4280	sub_9D4280	CICNonuser::CICNonuser
+sro_client	0x9d4330	sub_9D4330	CICNonuser::~CICNonuser
+sro_client	0x9d43d0	sub_9D43D0	CICNonuser::~CICNonuser (scalar deleting, vslot 2)
+sro_client	0x9d4360	sub_9D4360	CICNonuser::CreateObject
+sro_client	0x9d40e0	sub_9D40E0	CICNonuser::DestroyObject
+sro_client	0x9d4310	sub_9D4310	CICNonuser::GetClassMetadataAddress (vslot 0)
+sro_client	0x9d4320	sub_9D4320	CICNonuser::GetClassMetadataValue (vslot 1)
+sro_client	0x9d41e0	sub_9D41E0	CClassLink<CICNonuser>::CClassLink
+sro_client	0x9d4170	sub_9D4170	CClassLink<CICNonuser>::Unlink
+sro_client	0x9d4240	sub_9D4240	CClassLink<CICNonuser>::~CClassLink
+sro_client	0x9d4250	sub_9D4250	CClassLink<CICNonuser>::~CClassLink scalar deleting destructor (vslot 0)
