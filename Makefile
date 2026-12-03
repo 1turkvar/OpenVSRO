@@ -1526,6 +1526,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\JArchiveFm.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MemBufManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CTaga.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SimpleTimer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_DungeonMapInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_InstanceInfo.obj \
