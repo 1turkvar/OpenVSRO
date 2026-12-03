@@ -20754,3 +20754,15 @@ sro_client	0xc80b70	sub_C80B70	CVisibleChecker::CheckVectorVisibility
 sro_client	0xc807f0	sub_C807F0	CVisibleChecker::CreateQuery
 sro_client	0xc806d0	sub_C806D0	CVisibleChecker::ReleaseQuery
 sro_client	0xc80980	sub_C80980	CVisibleChecker::Release
+sro_client	0xbc7810	sub_BC7810	CScreenDistortion::CScreenDistortion
+sro_client	0xbc72d0	sub_BC72D0	CScreenDistortion::~CScreenDistortion
+sro_client	0xbc6a80	sub_BC6A80	CScreenDistortion::ReleaseBuffers
+sro_client	0xbc6ad0	sub_BC6AD0	CScreenDistortion::GetIndices
+sro_client	0xbc6d90	sub_BC6D90	CScreenDistortion::CreateGrid
+sro_client	0xbc73d0	sub_BC73D0	CScreenDistortion::RenderEffect
+sro_client	0xbc79b0	sub_BC79B0	CScreenDistortion::RenderDistortions
+sro_client	0xbc6c30	sub_BC6C30	CScreenDistortion::IsActive
+sro_client	0xbc6ab0	sub_BC6AB0	CScreenDistortion::SetScreenSize
+sro_client	0xbc7c00	sub_BC7C00	CScreenDistortion::AddWorldDistortion
+sro_client	0xbc7c80	sub_BC7C80	CScreenDistortion::AddScreenDistortion
+sro_client	0xbbddd0	sub_BBDDD0	CreateScreenDistortion
