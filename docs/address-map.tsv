@@ -21081,3 +21081,24 @@ sro_client	0xbfb500	sub_BFB500	CPrimNode::Release
 sro_client	0xbb27c0	sub_BB27C0	D3DDeviceCombo::D3DDeviceCombo
 sro_client	0xbb2680	sub_BB2680	D3DDeviceCombo::~D3DDeviceCombo
 sro_client	0xbb26f0	sub_BB26F0	D3DDeviceCombo::`scalar deleting destructor
+sro_client	0xc51ba0	sub_C51BA0	CRTBone::CRTBone
+sro_client	0xc51e60	sub_C51E60	CRTBone::`scalar deleting destructor
+sro_client	0xc48e30	sub_C48E30	CRTBone::BlendTransform
+sro_client	0xc4bc20	sub_C4BC20	CRTBone::UpdateTransformRecursive
+sro_client	0xc47a10	sub_C47A10	CRTBone::ResetBlend
+sro_client	0xc48ef0	sub_C48EF0	CRTBone::FlushBlend
+sro_client	0xc4ab50	sub_C4AB50	CRTBone::UpdateTransform
+sro_client	0xc49f20	sub_C49F20	CRTBone::ComputePoseNormal
+sro_client	0xc48fe0	sub_C48FE0	CRTBone::ComputePoseAttached
+sro_client	0xc4a180	sub_C4A180	CRTBone::ApplyScale
+sro_client	0xc4bcb0	sub_C4BCB0	CRTBone::UpdateTransformScaled
+sro_client	0xc51e10	sub_C51E10	CRTDummy::`scalar deleting destructor
+sro_client	0xc4bbb0	sub_C4BBB0	CRTDummy::UpdateTransformRecursive
+sro_client	0xc51dc0	sub_C51DC0	CRTDummy::BlendTransform
+sro_client	0xc51dd0	sub_C51DD0	CRTDummy::ResetBlend
+sro_client	0xc51de0	sub_C51DE0	CRTDummy::FlushBlend
+sro_client	0xc51df0	sub_C51DF0	CRTDummy::UpdateTransform
+sro_client	0xbfb930	sub_BFB930	CPrimBone::CPrimBone
+sro_client	0xbfb990	sub_BFB990	CPrimBone::`scalar deleting destructor
+sro_client	0xbfb960	sub_BFB960	CPrimDummy::CPrimDummy
+sro_client	0xbfb9b0	sub_BFB9B0	CPrimDummy::`scalar deleting destructor

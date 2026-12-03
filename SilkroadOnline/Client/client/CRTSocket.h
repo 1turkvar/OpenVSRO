@@ -78,14 +78,15 @@ public:
     // primitive's name begins with '['. Returns 1.
     virtual int BindPrimitiveSocket(CRTBranch* pBranch, SPrimSocketDesc* pPrimitive);
 
-    // slots 2..6 (0xB436FD __purecall): five abstract virtuals implemented by CRTBone / CRTDummy
-    // (UpdateTransform / UpdateTransformRecursive / Update / Interpolate roles). Original signatures
-    // are resolved by the derived batches; modelled here as the pure virtuals the vtable requires.
-    virtual void SocketVFunc2() = 0;
-    virtual void SocketVFunc3() = 0;
-    virtual void SocketVFunc4() = 0;
-    virtual void SocketVFunc5() = 0;
-    virtual void SocketVFunc6() = 0;
+    // slots 2..6 (0xB436FD __purecall): five abstract virtuals implemented by CRTBone (sizeof 0xB4,
+    // kind 1) and CRTDummy (sizeof 0x98, kind 2). The signatures below were recovered by those derived
+    // batches; both subclasses override all five. CRTBranch.cpp reaches them through vftable-slot casts,
+    // not through these C++ names, so the names are the subclasses' concern only.
+    virtual void BlendTransform(float weight, const STransform7* pTransform) = 0;  // slot 2
+    virtual void UpdateTransformRecursive(char bOnlyDirty) = 0;                    // slot 3
+    virtual void ResetBlend(char bOnlyDirty) = 0;                                 // slot 4
+    virtual void FlushBlend(char bOnlyDirty) = 0;                                 // slot 5
+    virtual void UpdateTransform() = 0;                                          // slot 6
 
     // 0xC479F0 (non-virtual): set or clear the dirty bit (flags bit 0).
     void SetDirty(char bDirty);

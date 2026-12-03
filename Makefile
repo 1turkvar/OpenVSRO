@@ -1782,7 +1782,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDDJMem.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\CFrustum.obj
+	$(CL_OBJ)\SilkroadOnline\Client\client\CFrustum.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRTBone.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRTDummy.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimBone.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimDummy.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \
 $(CL_OBJ)\JMX_Library\NavMesh_new \
