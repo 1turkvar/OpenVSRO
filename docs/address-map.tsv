@@ -21122,3 +21122,9 @@ sro_client	0xbb25d0	GetDepthBits	GetDepthBits (CD3DEnumeration.cpp free)
 sro_client	0xbb2630	GetStencilBits	GetStencilBits (CD3DEnumeration.cpp free)
 sro_client	0xbb2750	sub_BB2750	SortModesCallback (CD3DEnumeration.cpp free)
 sro_client	0x82c1d0	LoadOrFindInterfaceFile	CIRMManager::LoadOrFindInterfaceFile
+sro_client	0x986580	Construct	CRefShopTabGroupData::CRefShopTabGroupData
+sro_client	0x986020	Destroy	CRefShopTabGroupData::~CRefShopTabGroupData
+sro_client	0x9861c0	ScalarDeletingDestructor	CRefShopTabGroupData::~CRefShopTabGroupData scalar deleting destructor (vslot 0)
+sro_client	0x9866f0	GetData	CRefShopTabGroupData::GetData
+sro_client	0x986070	ParseRecord	CRefShopTabGroupData::ParseRecord
+sro_client	0x9866e0	AddTab	CRefShopTabGroupData::AddTab

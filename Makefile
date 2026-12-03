@@ -1571,6 +1571,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefRewardPolicyToSellScrapItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefScrapOfPackageItemData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefShopTabData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefShopTabGroupData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefTreatItemOfShop.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CShopItemStockPeriod.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CShopItemStockQuantity.obj \
