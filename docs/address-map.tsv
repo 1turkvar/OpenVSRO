@@ -20963,3 +20963,11 @@ sro_client	0x8498c0	sub_8498C0	CGIGInterface::GetClassMetadataValue
 sro_client	0x849750	sub_849750	CGIGInterface::UpdateChildrenAndOrder
 sro_client	0x849760	sub_849760	CGIGInterface::DispatchEnabledPhases
 sro_client	0x849770	sub_849770	CGIGInterface::DispatchInputTree
+sro_client	0xb8bd30	sub_B8BD30	CDDJMem::CDDJMem
+sro_client	0xb8bd50	sub_B8BD50	CDDJMem::CDDJMem
+sro_client	0xb8c060	sub_B8C060	CDDJMem::~CDDJMem
+sro_client	0xb8c090	sub_B8C090	CDDJMem::~CDDJMem
+sro_client	0xb8bdd0	sub_B8BDD0	CDDJMem::GetSize
+sro_client	0xb8bde0	sub_B8BDE0	CDDJMem::GetBuffer
+sro_client	0xb8bdf0	sub_B8BDF0	CDDJMem::OwnsBuffer
+sro_client	0xb8dc20	sub_B8DC20	CDDJMem::AllocateBuffer
