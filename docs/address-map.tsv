@@ -21128,3 +21128,9 @@ sro_client	0x9861c0	ScalarDeletingDestructor	CRefShopTabGroupData::~CRefShopTabG
 sro_client	0x9866f0	GetData	CRefShopTabGroupData::GetData
 sro_client	0x986070	ParseRecord	CRefShopTabGroupData::ParseRecord
 sro_client	0x9866e0	AddTab	CRefShopTabGroupData::AddTab
+sro_client	0xc5a710	Construct	CVertexShader::CVertexShader
+sro_client	0xc5a7b0	Destruct	CVertexShader::~CVertexShader
+sro_client	0xc5a910	ScalarDeletingDestructor	CVertexShader::~CVertexShader scalar deleting destructor (vslot 0)
+sro_client	0xc5a8d0	Bind	CVertexShader::Bind (vslot 1)
+sro_client	0xc5a730	Release	CVertexShader::Release (vslot 2)
+sro_client	0xc5a930	Create	CVertexShader::Create (in-memory source; index-missed, live)

@@ -15,11 +15,11 @@ public:
     // its flags bit 0 is set.
     virtual ~CShader();
 
-    // Slots 1 and 2 are pure in the base and implemented by the concrete shaders (e.g. CVertexShader's
-    // bind / release). Their exact signatures are not proven from the base alone; declared here as no-arg
-    // void placeholders purely to hold the vtable slot order until the derived shaders are ported.
-    virtual void ShaderSlot1() = 0;   // slot 1 (__purecall in the base)
-    virtual void ShaderSlot2() = 0;   // slot 2 (__purecall in the base)
+    // Slots 1 and 2 are pure in the base; the concrete shaders implement them. CVertexShader proves both
+    // signatures: slot 1 Bind (0xC5A8D0) activates the shader on the device, slot 2 Release (0xC5A730)
+    // releases its D3D objects. Both are thiscall(void) with the return value ignored at every call site.
+    virtual void Bind() = 0;      // slot 1 (__purecall in the base)
+    virtual void Release() = 0;   // slot 2 (__purecall in the base)
 };
 
 C_ASSERT(sizeof(CShader) == 4);

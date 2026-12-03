@@ -1717,6 +1717,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SSplinePath.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNavigatedObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShader.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CVertexShader.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShaderBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShaderBlockManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CModDataSet.obj \
