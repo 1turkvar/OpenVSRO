@@ -21072,3 +21072,9 @@ sro_client	0xc51e40	sub_C51E40	CRTSocket::`scalar deleting destructor
 sro_client	0xc50a40	sub_C50A40	CRTSocket::BindPrimitiveSocket
 sro_client	0xc479f0	sub_C479F0	CRTSocket::SetDirty
 sro_client	0xc4fb00	sub_C4FB00	CRTSocket::ResolveSocketHierarchy
+sro_client	0xbfaad0	sub_BFAAD0	CPrimNode::CPrimNode
+sro_client	0xbfb890	sub_BFB890	CPrimNode::~CPrimNode
+sro_client	0xbfb910	sub_BFB910	CPrimNode::`scalar deleting destructor
+sro_client	0xbfa240	sub_BFA240	CPrimNode::Load
+sro_client	0xbfab40	sub_BFAB40	CPrimNode::GetName
+sro_client	0xbfb500	sub_BFB500	CPrimNode::Release

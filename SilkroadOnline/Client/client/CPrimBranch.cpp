@@ -1,6 +1,7 @@
 #include "CPrimBranch.h"
 #include <string.h>   // memset, memcpy
 #include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm reader + IFileManager (OpenArchive slot 10)
+#include "client/BoneData.h"             // BoneData (the promoted bone record; this TU keeps the CPrimBranchNode alias)
 
 // Foreign callees resolved through the sro_client coverage index (house style: named typed externs at
 // their original address; the real symbols resolve at the final client link). This TU compiles into the
@@ -30,24 +31,9 @@ extern DWORD* sub_BFA490(char one);           // 0xBFA490 std::_Tree::_Buynode r
 extern int   sub_BFAC50(char one);             // 0xBFAC50 std::_Tree insert rebalance (lib:stl)
 extern char  sub_49E490(int line, int file, const char* expr, char dummy); // 0x49E490 BSAssertDialog (dev)
 
-// Bone record built by AllocBoneRecord/InitBoneRecord and filled by ReadBoneRecord. A separate
-// PrimSkeleton.obj value type; only the fields these 25 functions touch are named.
-struct CPrimBranchNode
-{
-    BYTE    flag;            // +0x00  0 -> child format 1, 1 -> child format 2
-    BYTE    _pad01[3];
-    LString name1;           // +0x04  bone name (proxy +0x04, buffer +0x08)
-    LString name2;           // +0x20  parent name (used by the hierarchy link)
-    float   transform0[7];   // +0x3C  identity quaternion(4) + translation(3)
-    float   transform1[7];   // +0x58
-    float   transform2[7];   // +0x74
-    void*   childMapProxy;   // +0x90  std::map<name, child> head (sub_737400)
-    void**  childMapHead;    // +0x94
-    int     childMapSize;    // +0x98
-};
-C_ASSERT(offsetof(CPrimBranchNode, name1)      == 0x04);
-C_ASSERT(offsetof(CPrimBranchNode, transform0) == 0x3C);
-C_ASSERT(offsetof(CPrimBranchNode, childMapProxy) == 0x90);
+// Bone record built by AllocBoneRecord/InitBoneRecord and filled by ReadBoneRecord. Promoted to its own
+// header as BoneData (so CPrimNode can reference it by type); this TU keeps the historical spelling.
+typedef BoneData CPrimBranchNode;
 
 // A child bone element (produced by CPrim::CreatePrimByFormat(1|2)). Lightweight node, NOT a CPrim; only
 // the fields the hierarchy code touches are named.

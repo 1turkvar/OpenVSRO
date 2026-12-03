@@ -14,7 +14,7 @@ CSubPrim::~CSubPrim()
     // Reinstall the vftable only; both scalar fields are left as-is. No cleanup, no free.
 }
 
-// 0xBC4950: one-byte `ret`; no observable effect.
-void CSubPrim::OnNoOp()
+// 0xBC4950: one-byte `ret`; no observable effect. (Slot 3; CPrimNode overrides it as Release.)
+void CSubPrim::Release()
 {
 }
