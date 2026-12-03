@@ -1769,7 +1769,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextureLoadingManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CFTPRuntimeTexture.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDx3DSoundListener.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\CDxSound.obj
+	$(CL_OBJ)\SilkroadOnline\Client\client\CDxSound.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTextBoard.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \
 $(CL_OBJ)\JMX_Library\NavMesh_new \

@@ -89,10 +89,17 @@ public:
     // AND of selectors 0..3 only (4 is excluded); any other selector returns false.
     bool HasFlagMask(unsigned char selector, int mask);
 
+    // 0x476350: rebuild the glyph list from a wide text string. Called by the text-board SetText path;
+    // its body (text -> glyph build + ellipsis handling) lands in a later wave (unresolved in FAST).
+    int SetGlyphText(const wchar_t* text);
+
+    // 0x475C20: tear down the current glyph contents (used by the text-board empty-text path and the
+    // destructor). Public so embedding text boards can drive it; body deferred to a later wave.
+    void RecoverFontContents();              // 0x475C20
+
 private:
     // Own members reached by the above but not yet analysed (their bodies land in a later wave). Declared
     // so the call sites name the real owner instead of an opaque sub_. Each keeps its binary address.
-    void RecoverFontContents();              // 0x475C20
     int  InitializeFontFlags(int a, int b);  // 0x477430
     int  BuildTextGlyphs(int inputText, int flag); // 0x476580
     void CopyGlyphTextToString();            // 0x477800

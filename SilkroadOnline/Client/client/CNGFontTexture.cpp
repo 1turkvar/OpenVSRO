@@ -171,8 +171,8 @@ bool CNGFontTexture::HasFlagMask(unsigned char selector, int mask)
     }
 }
 
-// 0x475C20 RecoverFontContents, 0x477430 InitializeFontFlags, 0x476580 BuildTextGlyphs,
-// 0x477800 CopyGlyphTextToString and 0x476430 SetTextWithEllipsis are deferred to a later wave:
+// 0x475C20 RecoverFontContents, 0x476350 SetGlyphText, 0x477430 InitializeFontFlags, 0x476580
+// BuildTextGlyphs, 0x477800 CopyGlyphTextToString and 0x476430 SetTextWithEllipsis are deferred to a later wave:
 // the first four are own members not yet analysed (no body in G40), and SetTextWithEllipsis hands
 // input/output to BuildTextGlyphs/CopyGlyphTextToString through EAX/EBX registers that cannot be
 // reproduced byte-exact until those bodies are recovered. They are declared in the header.
