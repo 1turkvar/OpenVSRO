@@ -21102,3 +21102,23 @@ sro_client	0xbfb930	sub_BFB930	CPrimBone::CPrimBone
 sro_client	0xbfb990	sub_BFB990	CPrimBone::`scalar deleting destructor
 sro_client	0xbfb960	sub_BFB960	CPrimDummy::CPrimDummy
 sro_client	0xbfb9b0	sub_BFB9B0	CPrimDummy::`scalar deleting destructor
+sro_client	0xbb27b0	Construct	D3DDeviceInfo::D3DDeviceInfo
+sro_client	0xbb2bc0	Destruct	D3DDeviceInfo::~D3DDeviceInfo
+sro_client	0xbb2c20	ScalarDeletingDestructor	D3DDeviceInfo::~D3DDeviceInfo scalar deleting destructor (vslot 0)
+sro_client	0xbb27a0	Construct	D3DAdapterInfo::D3DAdapterInfo
+sro_client	0xbb2b30	Destruct	D3DAdapterInfo::~D3DAdapterInfo
+sro_client	0xbb2ba0	ScalarDeletingDestructor	D3DAdapterInfo::~D3DAdapterInfo scalar deleting destructor (vslot 0)
+sro_client	0xbb3260	Enumerate	CD3DEnumeration::Enumerate
+sro_client	0xbb3100	EnumerateDevices	CD3DEnumeration::EnumerateDevices
+sro_client	0xbb2d80	EnumerateDeviceCombos	CD3DEnumeration::EnumerateDeviceCombos
+sro_client	0xbb27d0	BuildDepthStencilFormatList	CD3DEnumeration::BuildDepthStencilFormatList
+sro_client	0xbb28a0	BuildMultiSampleTypeList	CD3DEnumeration::BuildMultiSampleTypeList
+sro_client	0xbb2990	BuildVertexProcessingTypeList	CD3DEnumeration::BuildVertexProcessingTypeList
+sro_client	0xbb2cb0	BuildDepthStencilMultiSampleConflictList	CD3DEnumeration::BuildDepthStencilMultiSampleConflictList
+sro_client	0xbb2a90	BuildPresentIntervalList	CD3DEnumeration::BuildPresentIntervalList
+sro_client	0xbb24f0	GetColorChannelBits	GetColorChannelBits (CD3DEnumeration.cpp free)
+sro_client	0xbb2560	GetAlphaChannelBits	GetAlphaChannelBits (CD3DEnumeration.cpp free)
+sro_client	0xbb25d0	GetDepthBits	GetDepthBits (CD3DEnumeration.cpp free)
+sro_client	0xbb2630	GetStencilBits	GetStencilBits (CD3DEnumeration.cpp free)
+sro_client	0xbb2750	sub_BB2750	SortModesCallback (CD3DEnumeration.cpp free)
+sro_client	0x82c1d0	LoadOrFindInterfaceFile	CIRMManager::LoadOrFindInterfaceFile
