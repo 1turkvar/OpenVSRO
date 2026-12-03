@@ -48,7 +48,7 @@ public:
     // 0x9C3830 (slot 18): UnregisterGid, then RegisterGid(dwNewGID).
     virtual void ChangeGID(DWORD dwNewGID);
     // 0x9C32F0 (slot 19): remove the object: OnTransformChanged(REMOVED), UnregisterGid, then either
-    // spawn a CIDecoDisappear fade-out of the model (1.5 s; 0 s for a dead monster) or, with
+    // spawn a CIDecoDisappear fade-out of the model (1.5 s; 0 s for a substituted monster) or, with
     // bImmediate or no model, hand the object to the entity manager's deferred removal.
     virtual void Despawn(int bImmediate);
     // 0x9C1940 (slot 20): CIObject::m_bVisible (the object passed its last cull).

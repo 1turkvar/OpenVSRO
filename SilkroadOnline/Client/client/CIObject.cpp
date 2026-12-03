@@ -5,7 +5,7 @@
 #include "SWorldView.h"
 #include "SRenderContextView.h"
 #include "CICharactor.h"         // the character part of Render's LOD pick
-#include "SCharactorView.h"      // CICMonster rarity
+#include "CICMonster.h"          // CICMonster rarity
 #include "CIGIDObject.h"                         // the GID / name of a character (static_cast below)
 #include "SClientSettingsView.h"
 #include "SGInterfaceView.h"
@@ -48,8 +48,6 @@ namespace
     const double kLodDistanceUnit   = 800.0;                 // dbl_D83080: GetLodDistance / 800 = LOD
     const double kLodLevelsClamped  = 4.0;                   // dbl_E1B860: ICompoundObj's trunc(lod*4)
     const double kLodLevelsRaw      = 5.0;                   // dbl_D81950 (no character LOD data)
-    const BYTE   kRarityUnique      = 3;                     // CICMonster rarities drawn at full detail
-    const BYTE   kRarityUniqueEvent = 8;
     const BYTE   kLodDataFullDetail = 0x04;                  // SCharLodData::byFlags bit
 
     // The renderer behind the render context (0xBBDA90 -> 0xBC1030, re-read at every call as the
@@ -318,16 +316,19 @@ void CIObject::Render()
         fLod = (float)(GetLodDistance() / kLodDistanceUnit);
         if (IsKindOf(this, &g_CICharactorClassMeta))
         {
-            // The original downcasts this to the character classes here: CICharactor is real, the
-            // CICMonster part is still a view (see SCharactorView.h).
+            // The original downcasts this to the character classes here.
             CICharactor* pChar = static_cast<CICharactor*>(this);
             CIGIDObject* pGidObject = pChar;
-            SCharactorView* pMonster = reinterpret_cast<SCharactorView*>(this);
 
+            // Unique monsters are drawn at full detail.
             bool bUnique = false;
-            if (IsExactKindOf(this, &g_CICMonsterClassMeta)
-                && (pMonster->byMonsterRarity == kRarityUnique || pMonster->byMonsterRarity == kRarityUniqueEvent))
-                bUnique = true;
+            if (IsExactKindOf(this, &g_CICMonsterClassMeta))
+            {
+                CICMonster* pMonster = static_cast<CICMonster*>(this);
+                if (pMonster->m_byRarity == CICMonster::RARITY_UNIQUE
+                    || pMonster->m_byRarity == CICMonster::RARITY_UNIQUE_EVENT)
+                    bUnique = true;
+            }
 
             if (IsExactKindOf(this, &g_CICPlayerClassMeta) || bUnique)
             {

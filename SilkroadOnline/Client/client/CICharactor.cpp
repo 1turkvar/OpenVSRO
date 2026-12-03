@@ -13,7 +13,7 @@
 #include "SDecoSkillView.h"                     // the CIDecoSkill fields of the attached decorations
 #include "SSkillDataView.h"
 #include "SSkillRowView.h"
-#include "SCharactorView.h"                     // CICMonster rank byte (SetName)
+#include "CICMonster.h"                         // CICMonster rarity (SetName)
 #include "SCICUserView.h"
 #include "SCICPlayerView.h"
 #include "SCICGuardView.h"
@@ -211,7 +211,6 @@ namespace
     const WORD   kIdleStates          = 0x0109;      // idle emotes only in these states ...
     const WORD   kNonIdleStates       = 0xFEF6;      // ... and none of these
     const DWORD  kNpcNameColor        = 0xFF9ED0FF;  // -6369025
-    const BYTE   kRankPrefixRarity    = 7;
     const BYTE   kStanceStall         = 4;
     const BYTE   kMotionWalk          = 2;
     const BYTE   kMotionRun           = 3;
@@ -824,7 +823,7 @@ void CICharactor::SetName(const LWString* pName, int bRebuild)
                 strLabel.assign(m_strName, 0, LWString::npos);
         }
         else if (IsKindOf(this, &g_CICMonsterClassMeta)
-                 && reinterpret_cast<SCharactorView*>(this)->byMonsterRarity == kRankPrefixRarity)
+                 && static_cast<CICMonster*>(this)->m_byRarity == CICMonster::RARITY_RANK_PREFIX)
         {
             strLabel.assign(TextTable_GetText(&g_nameTextTable, g_szMonsterRankTextKey)->c_str());
             LWString strPrefix = strLabel + L" ";
@@ -2636,7 +2635,7 @@ void CICharactor::DetachRide()
 CICharactor* CICharactor::GetDisplayCharacter()
 {
     CICharactor* pRide = GetRideObject();
-    if (!pRide || !pRide->m_pLodData->dwRideIsDisplayed)
+    if (!pRide || !pRide->m_pLodData->pRideModelFile)
         return this;
     return pRide;
 }

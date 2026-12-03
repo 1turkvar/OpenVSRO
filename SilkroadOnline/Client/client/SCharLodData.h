@@ -15,8 +15,10 @@ struct SCharLodData
     DWORD    dwExtraRefData;     // +0x04  copied into CICharactor::m_dwExtraRefData
     float    fHeight;            // +0x08  model height; CICharactor::GetScaledHeight multiplies it by the scale
     float    afEffectOffset[3];  // +0x0C  effect origin offset (CICharactor::ComputeEffectOrigin): x, height, distance
-    BYTE     reserved_18[0x0C];  // +0x18 .. +0x23
-    DWORD    dwRideIsDisplayed;  // +0x24  nonzero: a rider shows its ride (CICharactor::GetDisplayCharacter)
+    BYTE     byRideMode;         // +0x18  CICharactor::m_byRideMode of the ride CICMonster::ReadSpawnData creates
+    BYTE     reserved_19[0x0B];  // +0x19 .. +0x23
+    LString* pRideModelFile;     // +0x24  model of the ride the character is spawned on (CICMonster::ReadSpawnData);
+                                 //        non-NULL: a rider shows its ride (CICharactor::GetDisplayCharacter)
     BYTE     reserved_28[0x08];  // +0x28 .. +0x2F
     LString* pEffectBoneName;    // +0x30  bone of the effect origin (NULL = the model origin)
     LString* pSoundName;        // +0x34  looping sound of the model (played on load, stopped on removal)
@@ -30,7 +32,8 @@ struct SCharLodData
 C_ASSERT(offsetof(SCharLodData, dwExtraRefData)    == 0x04);
 C_ASSERT(offsetof(SCharLodData, fHeight)           == 0x08);
 C_ASSERT(offsetof(SCharLodData, afEffectOffset)    == 0x0C);
-C_ASSERT(offsetof(SCharLodData, dwRideIsDisplayed) == 0x24);
+C_ASSERT(offsetof(SCharLodData, byRideMode)        == 0x18);
+C_ASSERT(offsetof(SCharLodData, pRideModelFile)    == 0x24);
 C_ASSERT(offsetof(SCharLodData, pEffectBoneName)   == 0x30);
 C_ASSERT(offsetof(SCharLodData, pSoundName)        == 0x34);
 C_ASSERT(offsetof(SCharLodData, byFlags)           == 0x39);

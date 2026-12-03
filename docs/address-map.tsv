@@ -21458,3 +21458,25 @@ sro_client	0x9d4450	sub_9D4450	CICNPC::GetClassMetadataAddress (vslot 0)
 sro_client	0x9d4490	sub_9D4490	CICNPC::GetClassMetadataValue (vslot 1)
 sro_client	0x9d4480	sub_9D4480	CICNPC::Despawn (vslot 19)
 sro_client	0x9d46c0	sub_9D46C0	CICNPC::ReadSpawnData (vslot 25)
+sro_client	0x9d3db0	sub_9D3DB0	CICMonster::CICMonster
+sro_client	0x9d32f0	sub_9D32F0	CICMonster::~CICMonster
+sro_client	0x9d3450	sub_9D3450	CICMonster::~CICMonster (scalar deleting, vslot 2)
+sro_client	0x9d4070	sub_9D4070	CICMonster::CreateObject
+sro_client	0x9d2f70	sub_9D2F70	CICMonster::DestroyObject
+sro_client	0x9d3320	sub_9D3320	CICMonster::GetClassMetadataAddress (vslot 0)
+sro_client	0x9d3330	sub_9D3330	CICMonster::GetClassMetadataValue (vslot 1)
+sro_client	0x9d3e70	sub_9D3E70	CICMonster::OnTransformChanged (vslot 15)
+sro_client	0x9d3c90	sub_9D3C90	CICMonster::Despawn (vslot 19)
+sro_client	0x9d2f90	sub_9D2F90	CICMonster::LoadReferenceData (vslot 22)
+sro_client	0x9d3850	sub_9D3850	CICMonster::ReadSpawnData (vslot 25)
+sro_client	0x9d3010	sub_9D3010	CICMonster::IsFriendly (vslot 41)
+sro_client	0x9d3020	sub_9D3020	CICMonster::CanAttack (vslot 42)
+sro_client	0x534b50	sub_534B50	CICMonster::HandleEvent (vslot 51)
+sro_client	0x9d3160	sub_9D3160	CICMonster::IsSelectableForLocalJob (vslot 55)
+sro_client	0x9d3340	sub_9D3340	CICMonster::FindNearestMonsterGID
+sro_client	0x9d3470	sub_9D3470	CICMonster::BuildJobDisguise
+sro_client	0x9d2fa0	sub_9D2FA0	CICMonster::LoadEquipmentModel
+sro_client	0x9d3210	sub_9D3210	CClassLink<CICMonster>::CClassLink
+sro_client	0x9d30f0	sub_9D30F0	CClassLink<CICMonster>::Unlink
+sro_client	0x9d3270	sub_9D3270	CClassLink<CICMonster>::~CClassLink
+sro_client	0x9d32c0	sub_9D32C0	CClassLink<CICMonster>::~CClassLink scalar deleting destructor (vslot 0)

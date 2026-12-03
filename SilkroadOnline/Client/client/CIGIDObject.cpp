@@ -8,7 +8,7 @@
 #include "Data/SObjectDefinition.h"             // m_pRefObj / m_pOrgRefObj
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager (0x93F710 / 0x93F670)
 #include "CICharactor.h"                        // the character part of ChangeReferenceObject / SetTitle
-#include "SCharactorView.h"                      // CICMonster death state (Despawn)
+#include "CICMonster.h"                          // CICMonster substitution flag (Despawn)
 #include "SGInterfaceView.h"
 
 // --- the GID maps (IGIDObject.cpp statics) -----------------------------------------------------------
@@ -456,11 +456,11 @@ void CIGIDObject::Despawn(int bImmediate)
 
     if (!bImmediate && m_pAnimation && m_pAnimation->m_pAnim)
     {
-        // Leave a fading copy of the model behind; a dead monster vanishes at once.
+        // Leave a fading copy of the model behind; a substituted monster vanishes at once.
         CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearClassMeta, NULL);
         float fSeconds = kDespawnFadeSeconds;
         if (IsExactKindOf(this, &g_CICMonsterClassMeta)
-            && reinterpret_cast<SCharactorView*>(this)->dwMonsterDeathState)
+            && static_cast<CICMonster*>(this)->m_dwSubstituted)
             fSeconds = 0.0f;
         // BUG(CL-1014): pDisappear is NULL while the entity manager is locked.
         SetFadeFromFull(pDisappear, m_dwEntityId, fSeconds);
