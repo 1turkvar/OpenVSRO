@@ -21078,3 +21078,6 @@ sro_client	0xbfb910	sub_BFB910	CPrimNode::`scalar deleting destructor
 sro_client	0xbfa240	sub_BFA240	CPrimNode::Load
 sro_client	0xbfab40	sub_BFAB40	CPrimNode::GetName
 sro_client	0xbfb500	sub_BFB500	CPrimNode::Release
+sro_client	0xbb27c0	sub_BB27C0	D3DDeviceCombo::D3DDeviceCombo
+sro_client	0xbb2680	sub_BB2680	D3DDeviceCombo::~D3DDeviceCombo
+sro_client	0xbb26f0	sub_BB26F0	D3DDeviceCombo::`scalar deleting destructor
