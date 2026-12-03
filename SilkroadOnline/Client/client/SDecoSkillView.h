@@ -1,0 +1,52 @@
+#pragma once
+
+#include <windows.h>
+#include <stddef.h>          // offsetof
+#include "BSLib/PoolStl.h"   // LString, LList
+#include "SSkillDataView.h"
+#include "SSkillRowView.h"
+
+class CIEntity;
+class CICharactor;
+
+// SDecoSkillView: the fields of the unported CIDecoSkill (RTTI .?AVCIDecoSkill@@, sizeof 0x190,
+// runtime class 0x0110A808; analysis CIDecoSkill_portanalysis.md) that CICharactor reads from its
+// attached decorations after an IsKindOf(CIDecoSkill) test. Replace with the real CIDecoSkill
+// header once it is ported. Never constructed (a view of a live object).
+struct SDecoSkillView
+{
+    // One entry of the running effect list (60 bytes; unported).
+    struct SActiveEffect
+    {
+        BYTE reserved[60];
+    };
+
+    BYTE                         reserved_000[0x54];   // +0x000 CIDeco / CIEntity
+    int                          nPhase;               // +0x054 2 started by the server, 3 started from a script
+    CICharactor*                 pCaster;              // +0x058
+    int                          nSkillId;             // +0x05C skill (effect) id; <= 0 for client-side effects
+    const SSkillRowView*         pSkillRow;            // +0x060
+    BYTE                         reserved_064[0x10];   // +0x064
+    LString                      strName;              // +0x074
+    LList<SActiveEffect>::Type   listEffects;          // +0x090 the running effects
+    BYTE                         reserved_09C[0x2A];   // +0x09C
+    BYTE                         bMovementRegistered;  // +0x0C6 an animation of the skill is running
+    BYTE                         byPad0C7;             // +0x0C7
+    DWORD                        dwParamC8;            // +0x0C8
+    BYTE                         reserved_0CC[0x88];   // +0x0CC
+    SSkillDataView*              pSkillData;           // +0x154 the skill record (NULL for client-side effects)
+
+    static SDecoSkillView* From(CIEntity* pDeco) { return reinterpret_cast<SDecoSkillView*>(pDeco); }
+
+private:
+    SDecoSkillView();   // a view only
+};
+C_ASSERT(sizeof(SDecoSkillView::SActiveEffect) == 60);
+C_ASSERT(offsetof(SDecoSkillView, nPhase)              == 0x054);
+C_ASSERT(offsetof(SDecoSkillView, nSkillId)            == 0x05C);
+C_ASSERT(offsetof(SDecoSkillView, pSkillRow)           == 0x060);
+C_ASSERT(offsetof(SDecoSkillView, strName)             == 0x074);
+C_ASSERT(offsetof(SDecoSkillView, listEffects)         == 0x090);
+C_ASSERT(offsetof(SDecoSkillView, bMovementRegistered) == 0x0C6);
+C_ASSERT(offsetof(SDecoSkillView, dwParamC8)           == 0x0C8);
+C_ASSERT(offsetof(SDecoSkillView, pSkillData)          == 0x154);

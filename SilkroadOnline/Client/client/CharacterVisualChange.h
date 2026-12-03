@@ -7,13 +7,12 @@
 class CStringProcessW;        // gfx/gfxmainframe/StringProcessW.h (the wide token reader)
 struct STRING_SEPARATORS_W;   // gfx/gfxmainframe/StringSeparatorsW.h
 
-// The game character the Condition predicates apply/restore a visual change on (client/CICharactorView.h
-// is the typed view until CICharactor itself is ported). Only a pointer is used in the slot signatures,
-// so a forward declaration is enough here. NOTE: this is NOT the same view as CharacterVisualChange::
+// The game character the Condition predicates apply/restore a visual change on (CICharactor.h). Only a
+// pointer is used in the slot signatures, so a forward declaration is enough here. NOTE: this is NOT the same view as CharacterVisualChange::
 // Context (the CCObjCharacter equipment-query view used by the CObject factory slots). They may be the
 // same underlying game object, but no caller in scope links them, and the two views occupy non-overlapping
 // offsets, so they are modelled separately. See CObject::ApplyVisualChange / Condition::EvaluatePrimary.
-struct CICharactor;
+class CICharactor;
 
 // CharacterVisualChange — enclosing scope for the visual-change condition types. Its nested Condition
 // base (RTTI .?AUCondition@CharacterVisualChange@@, vftable 0x00D81AAC, 6 slots) and the CObject record

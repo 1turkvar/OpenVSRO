@@ -1,6 +1,13 @@
 #include "Condition_SkillCodeName.h"
 
-#include "CICharactorView.h"   // CICharactor + the foreign visual-apply members / effect manager
+#include "CICharactor.h"       // the character the visual change applies to
+
+// The skill decoration factory (data-section function pointer at 0x110A820) and the skill action
+// starter on the decoration (free in the index; receiver = the decoration). The character adopts the
+// started decoration with CICharactor::AddAttachedEntity. Same externs as CICharactor.cpp.
+extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
+extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
+                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 
 // 0xA950A0: resolve a wide code name to a numeric id (scans the global name maps 0x110AB28 / 0x110AB2C /
 // 0x110ABC8, with a numeric fallback). Free __cdecl; owner unresolved in the index, so the sub_ name is
@@ -59,8 +66,8 @@ int CharacterVisualChange::Condition_SkillCodeName::EvaluatePrimary(CICharactor*
         return 0;
     if (m_dwVisualId)
     {
-        CICharactor_AddVisualFlags(pChar, 1);
-        pChar->dwVisualId = m_dwVisualId;
+        pChar->AddActionFlags(1);
+        pChar->m_dwVisualId = m_dwVisualId;
     }
     ApplyVisualResource(pChar, m_dwResourceId);
     return 1;
@@ -73,14 +80,15 @@ int CharacterVisualChange::Condition_SkillCodeName::EvaluateSecondary(CICharacto
         return 0;
     if (m_dwFlag == 1)
     {
-        SCharVisual* pVisual = pChar->pVisual;
-        if (pVisual && pVisual->pModel)
-            pVisual->pModel->vfptr->Slot19(pVisual->pModel);   // model visual-reset, slot 19 (+0x4C)
+        // Stop the model's colour fade (ICompoundObj slot 19).
+        CCObjAnimation* pAnimation = pChar->m_pAnimation;
+        if (pAnimation && pAnimation->m_pAnim)
+            pAnimation->m_pAnim->StopMovementInterpolation();
     }
     if (m_dwVisualId)
     {
-        CICharactor_ToggleVisualFlags(pChar, 1);
-        pChar->dwVisualId = 0;
+        pChar->ToggleActionFlags(1);
+        pChar->m_dwVisualId = 0;
     }
     RemoveVisualResource(pChar, m_dwResourceId);
     return 1;
@@ -91,7 +99,7 @@ int CharacterVisualChange::Condition_SkillCodeName::RemoveVisualResource(CIChara
 {
     if (!pChar || !nResourceId)
         return 0;
-    sub_9CD2B0(pChar, nResourceId);   // CICharactor member (this = char)
+    pChar->RemoveAttachedEntitiesWithId(nResourceId);
     return 1;
 }
 
@@ -102,10 +110,10 @@ int CharacterVisualChange::Condition_SkillCodeName::ApplyVisualResource(CICharac
         return 0;
     if (!nResourceId)
         return 0;
-    SEffectManagerView* pMgr = g_pfnGetEffectMgr();   // 0x110A820: global effect manager accessor
-    if (!pMgr)
+    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    if (!pDeco)
         return 0;
-    sub_A54020(pMgr, 0, pChar, nResourceId, 0, 0, 0);   // effect-manager member (this = mgr)
-    sub_9CD050(pChar, pMgr);                            // CICharactor member (this = char)
+    StartSkillActionById(pDeco, 0, pChar, nResourceId, 0, 0, 0);
+    pChar->AddAttachedEntity(pDeco);
     return 1;
 }

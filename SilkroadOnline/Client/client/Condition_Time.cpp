@@ -1,6 +1,13 @@
 #include "Condition_Time.h"
 
-#include "CICharactorView.h"   // CICharactor + the foreign visual-apply members / effect manager
+#include "CICharactor.h"       // the character the visual change applies to
+
+// The skill decoration factory (data-section function pointer at 0x110A820) and the skill action
+// starter on the decoration (free in the index; receiver = the decoration). The character adopts the
+// started decoration with CICharactor::AddAttachedEntity. Same externs as CICharactor.cpp.
+extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
+extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
+                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 
 // 0xA950A0: resolve a wide code name to a numeric id (see Condition_SkillCodeName.cpp). Free __cdecl,
 // owner unresolved, sub_ name kept; the second argument is an optional out-pointer, passed null here.
@@ -103,7 +110,7 @@ int CharacterVisualChange::Condition_Time::RemoveVisualResource(CICharactor* pCh
 {
     if (!pChar || !nResourceId)
         return 0;
-    sub_9CD2B0(pChar, nResourceId);   // CICharactor member (this = char)
+    pChar->RemoveAttachedEntitiesWithId(nResourceId);
     return 1;
 }
 
@@ -114,10 +121,10 @@ int CharacterVisualChange::Condition_Time::ApplyVisualResource(CICharactor* pCha
         return 0;
     if (!nResourceId)
         return 0;
-    SEffectManagerView* pMgr = g_pfnGetEffectMgr();   // 0x110A820: global effect manager accessor
-    if (!pMgr)
+    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    if (!pDeco)
         return 0;
-    sub_A54020(pMgr, 0, pChar, nResourceId, 0, 0, 0);   // effect-manager member (this = mgr)
-    sub_9CD050(pChar, pMgr);                            // CICharactor member (this = char)
+    StartSkillActionById(pDeco, 0, pChar, nResourceId, 0, 0, 0);
+    pChar->AddAttachedEntity(pDeco);
     return 1;
 }

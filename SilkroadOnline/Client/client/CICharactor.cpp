@@ -10,9 +10,34 @@
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager (FindObjectRecordById 0x93F710)
 #include "SStateHandler.h"                      // g_aStateHandlers
 #include "SDecoView.h"                          // slots 14-16 of the attached decorations
+#include "SDecoSkillView.h"                     // the CIDecoSkill fields of the attached decorations
+#include "SSkillDataView.h"
+#include "SSkillRowView.h"
 #include "SCharactorView.h"                     // CICMonster rank byte (SetName)
+#include "SCICUserView.h"
+#include "SCICPlayerView.h"
+#include "SCICGuardView.h"
+#include "SCICCosView.h"
+#include "SGuildView.h"
 #include "SWorldView.h"
 #include "SRenderContextView.h"
+#include "SGInterfaceView.h"
+#include "SGameOptionsView.h"
+#include "SDisplayConfigView.h"
+#include "SPartyMemberView.h"
+#include "SEquipSlotView.h"
+#include "SEntityManagerView.h"
+#include "SQuestStateView.h"
+#include "SCameraView.h"
+#include "SPointLightParam.h"
+#include "SFontTextureView.h"
+#include "CGWnd.h"                              // the quick-state windows (DrawStatusBars)
+#include "CCOSDataMgr.h"                        // CCOSDataMgr::FindCos (DrawStatusBars)
+#include "EngineCommon/EngineMath.h"            // Vector3 / Matrix44
+#include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state wrapper)
+#include <math.h>                               // sin, cos
+#include <string.h>                             // memset
+#include <wchar.h>                              // wcsncmp
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // Runtime-class records (each class's slot 0 returns its record) and CICharactor's class id.
@@ -95,54 +120,16 @@ C_ASSERT(offsetof(SCharDependentDataView, strLocalGuildName) == 0x160);
 C_ASSERT(offsetof(SCharDependentDataView, strLocalName)      == 0x224);
 extern SCharDependentDataView g_charDependentDataView;   // 0x00EEEBD8
 
-// The guild record of a CICUser (CICUser +0x7C4, inlined getter 0x9DB0F0; unported).
-struct SGuildView
-{
-    DWORD    dwUnknown00;   // +0x00
-    LWString strName;       // +0x04
-    BYTE     reserved_20[0x10];
-    DWORD    dwGuildId;     // +0x30
-};
-C_ASSERT(offsetof(SGuildView, dwGuildId) == 0x30);
-// The CICUser fields CanAttack reads (CICUser is unported).
-struct SUserView
-{
-    BYTE        reserved_000[0x7C4];
-    SGuildView* pGuild;      // +0x7C4
-};
-C_ASSERT(offsetof(SUserView, pGuild) == 0x7C4);
 // The guilds the local guild is at war with (map at 0x00EEDC04; only find() is used).
 extern LMap<DWORD, DWORD>::Type g_guildWarMap;   // 0x00EEDC04
 
 // The spawn packet's buff list: count, skill ids, tokens and flags (globals of ICharactor.cpp),
 // consumed by CreatePendingSkillEffects. The local CICPlayer also keeps (skill, token) pairs in its
-// list at +0x204C.
+// list at +0x204C (SCICPlayerView). The skill record is SSkillDataView.
 extern int   g_nPendingBuffCount;              // 0x00EF1A58
 extern DWORD g_adwPendingBuffSkill[];          // 0x00EF0AB8
 extern DWORD g_adwPendingBuffToken[];          // 0x00EEFB18
 extern BYTE  g_abPendingBuffFlag[];            // 0x00EEF730
-struct SLocalPlayerBuffView
-{
-    BYTE reserved_0000[0x204C];
-    LList<std::pair<DWORD, DWORD> >::Type buffTokens;   // +0x204C
-};
-C_ASSERT(offsetof(SLocalPlayerBuffView, buffTokens) == 0x204C);
-// The skill record (unported): +0x2C8 nonzero = the packet carries a flag byte; its sub-record
-// (inlined accessor 0x95F4D0 returns +0x774) has +0x61 nonzero = the packet carries a token.
-struct SSkillParamView
-{
-    BYTE reserved_00[0x61];
-    BYTE bHasToken;          // +0x61
-};
-struct SSkillDataView
-{
-    BYTE            reserved_000[0x2C8];
-    DWORD           dwHasFlag;     // +0x2C8
-    BYTE            reserved_2CC[0x774 - 0x2CC];
-    SSkillParamView param;         // +0x774
-};
-C_ASSERT(offsetof(SSkillDataView, dwHasFlag) == 0x2C8);
-C_ASSERT(offsetof(SSkillDataView, param)     == 0x774);
 
 // The text tables (unported): the name table (0x00EEDE90) and the key of the monster rank prefix.
 extern char g_nameTextTable;                         // 0x00EEDE90
@@ -174,14 +161,14 @@ extern SSkillDataView* (__thiscall* FindSkillDataOnDemand)(CGlobalDataManager* p
 // The text table lookups (free; receiver = the table).
 extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
 extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);              // 0x8C9C30
-// CQuestManager::FindActiveQuest and the local player's quest manager (CICPlayer +0x20D0, inline 0x9D4C60).
+// CQuestManager::FindActiveQuest (unported): the active quest of the NPC dwGID, or NULL. The local
+// player's quest manager is SCICPlayerView::pQuestManager (CICPlayer +0x20D0, inline 0x9D4C60).
 class CQuestManager;
-extern CQuestManager* (__thiscall* CICPlayer_GetQuestManager)(CICharactor* pPlayer);            // 0x9D4C60
-extern int (__thiscall* CQuestManager_FindActiveQuest)(CQuestManager* pMgr, DWORD dwGID);       // 0x8B9150
+extern SQuestStateView* (__thiscall* CQuestManager_FindActiveQuest)(CQuestManager* pMgr, DWORD dwGID); // 0x8B9150
 // The skill decoration factory (data-section function pointer; the result is the CIDeco that the
 // character adopts with AddAttachedEntity) and the skill action starter on it (free in the index).
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, int nZero, CICharactor* pChar,
+extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 // The default animation name of a rider (an LString global).
 extern LString g_strRiderAnimation;                                                             // 0x00EC62F0
@@ -282,7 +269,7 @@ CICharactor::CICharactor()
     m_movement.Initialize(this);
     m_nActionDelayMs = 0;
     m_dwUnknown4E4   = 0;
-    m_byUnknown2A9   = 0;
+    m_byRideMode   = 0;
     m_dwRideEntityId = 0;
     m_dwRiderEntityId = 0;
     m_dwOverrideRefObjId = 0;
@@ -301,7 +288,7 @@ CICharactor::CICharactor()
     m_animSpeedBlend.fDuration = 0.5f;
     m_animSpeedBlend.fRate     = 2.0f;
 
-    m_dwUnknown2C4   = 0;
+    m_dwAbnormalMask   = 0;
     m_dwHealth       = 0;
     m_dwUnknown450   = 0;
     m_dwMaxHealth    = 0;
@@ -321,10 +308,10 @@ CICharactor::CICharactor()
 
     m_customFlags.clear();
     m_bMovementFrozen = 0;
-    m_byUnknown50C    = 0;
+    m_byPkState    = 0;
     m_byObjectKind    = KIND_DEFAULT;
     m_byUnknown50E    = 0;
-    m_dwEffectQueueTime = g_dwCurrentTime;
+    m_dwHealthUpdateTime = g_dwCurrentTime;
     for (int i = 0; i < kStateCount; ++i)
         m_aStateSlot[i].nTimer = -1;
 
@@ -332,7 +319,7 @@ CICharactor::CICharactor()
     CGFontTexture_SetField2C(m_abLabelFont, 200);
 
     m_fUnknown444    = 0.0f;
-    m_byUnknown2C1   = 0xFF;
+    m_byQuestMarkState   = 0xFF;
     m_fUnknown44C    = 0.0f;
     m_nUnknown514    = -1;
     m_dwAttachedEffectId = 0;
@@ -350,7 +337,7 @@ CICharactor::CICharactor()
     m_dwActionFlags  = 0;
     m_dwPendingStateMask = 0;
     m_pCurrentStateSlot  = NULL;
-    m_dwUnknown778   = 0;
+    m_dwModelVariant   = 0;
     m_dwRefreshSkillId = 0;
     m_dwRefreshRequested = 0;
     m_bRefreshPlain  = 0;
@@ -471,11 +458,11 @@ void CICharactor::Update()
     {
         if (m_bRefreshPlain == 1)
         {
-            RefreshModel();
+            ReloadModelFromRecord();
         }
         else
         {
-            RefreshModel();
+            ReloadModelFromRecord();
             CIDecoSkill_BeginSkill(m_pRefreshSkill, m_dwRefreshSkillId);
         }
         m_bRefreshPending = 0;
@@ -724,7 +711,7 @@ void CICharactor::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
             {
                 DWORD dwUnused;
                 pMsg->ReadBytes(&dwUnused, 4);
-                SLocalPlayerBuffView* pPlayer = reinterpret_cast<SLocalPlayerBuffView*>(g_pLocalPlayer);
+                SCICPlayerView* pPlayer = reinterpret_cast<SCICPlayerView*>(g_pLocalPlayer);
                 pPlayer->buffTokens.push_back(std::make_pair(g_adwPendingBuffSkill[i], g_adwPendingBuffToken[i]));
             }
         }
@@ -787,7 +774,7 @@ void CICharactor::ApplySpawnPosition()
 
     if (g_pLocalPlayer)
     {
-        CQuestManager* pQuests = CICPlayer_GetQuestManager(g_pLocalPlayer);
+        CQuestManager* pQuests = reinterpret_cast<SCICPlayerView*>(g_pLocalPlayer)->pQuestManager;
         if (CQuestManager_FindActiveQuest(pQuests, m_dwGID))
             UpdateStateEffect(1);
     }
@@ -918,12 +905,12 @@ void CICharactor::ReadCustomData(CMsgStreamBuffer* pMsg)
         {
             // Values 5 / 6 pick the 2nd / 3rd AssocFileObj model, anything else the first.
             if (dwValue == 5)
-                m_dwUnknown778 = 1;
+                m_dwModelVariant = 1;
             else if (dwValue == 6)
-                m_dwUnknown778 = 2;
+                m_dwModelVariant = 2;
             else
-                m_dwUnknown778 = 0;
-            m_pCharRecord->strModelFile.assign(m_pCharRecord->m_vecAssocFileObj.at(m_dwUnknown778)->c_str());
+                m_dwModelVariant = 0;
+            m_pCharRecord->strModelFile.assign(m_pCharRecord->m_vecAssocFileObj.at(m_dwModelVariant)->c_str());
         }
         else
         {
@@ -934,7 +921,7 @@ void CICharactor::ReadCustomData(CMsgStreamBuffer* pMsg)
 }
 
 // 0x52EA00 (slot 35)
-void CICharactor::ReservedSlot35(void* pParam)
+void CICharactor::OnStateEntered(int nState)
 {
 }
 
@@ -1019,7 +1006,7 @@ bool CICharactor::CanAttack(int nUnused)
     if (IsExactKindOf(this, &g_CICUserClassMeta) && g_pLocalPlayer->GetObjectKind() == 2
         && GetObjectKind() == 2)
         return false;
-    if (m_byUnknown50C != 1 && m_byUnknown50C != 2)
+    if (m_byPkState != 1 && m_byPkState != 2)
         return false;
     if (!IsExactKindOf(this, &g_CICUserClassMeta))
         return true;
@@ -1028,7 +1015,7 @@ bool CICharactor::CanAttack(int nUnused)
     BYTE byLocalRelation = CICUser_GetCombatRelationFlags(g_pLocalPlayer);
     if (byLocalRelation & CICUser_GetCombatRelationFlags(this) & kGuildWarRelation)
         return false;
-    SGuildView* pGuild = reinterpret_cast<SUserView*>(this)->pGuild;
+    SGuildView* pGuild = reinterpret_cast<SCICUserView*>(this)->pGuild;
     if (!pGuild)
         return true;
     LWString strLocalGuild = g_charDependentDataView.strLocalGuildName;
@@ -1136,7 +1123,7 @@ int CICharactor::HandleEvent()
 void CICharactor::ResetReferenceData()
 {
     m_dwUnknown450       = 100;
-    m_dwUnknown454       = 100;
+    m_dwMana       = 100;
     moveDest.runFlag     = 1;
     moveDest.moveDestMode = 1;
     m_bySpawnVisibility  = 0;
@@ -1155,7 +1142,7 @@ void CICharactor::ResetReferenceData()
 }
 
 // 0x52EA40 (slot 53)
-void CICharactor::ReservedSlot53(void* pParam)
+void CICharactor::OnPendingStateEntered(DWORD dwStateBit)
 {
 }
 
@@ -1388,4 +1375,1950 @@ NavPlace CICharactor::GetCurrentPlace() const
     place.y         = m_vLocalPos.y;
     place.z         = m_vLocalPos.z;
     return place;
+}
+
+// =====================================================================================================
+// Part B: the remaining CICharactor members.
+// =====================================================================================================
+
+// --- foreign globals used by part B --------------------------------------------------------------------
+extern BYTE  g_CICPlayerClassMeta;       // 0x00EF1B44  CICPlayer (the local character's class)
+extern BYTE  g_CICGuardClassMeta;        // 0x00EEF710  CICGuard
+extern BYTE  g_CIDecoSkillClassMeta;     // 0x0110A808  CIDecoSkill (runtime class of the skill decorations)
+extern SGInterfaceView*  g_pCGInterface;    // 0x0110F80C
+extern SCameraView*      g_pCamera;         // 0x0110F7EC
+extern SGameOptionsView  g_gameOptions;     // 0x00EED3C3 (inlined accessor 0x4F9D00)
+extern DWORD g_dwLocalPlayerGID;         // 0x00EEF5E8
+extern BYTE  g_bShowCharacterLabels;     // 0x00EC4B58  titles and names are drawn
+extern LString g_strRideBoneName;        // 0x00EC4CFC  the bone a rider sits on
+// The three action sources that hide the model's attachments (ProcessActionFlagKind2).
+extern BYTE  g_actionSourceHideA;        // 0x00EC6408
+extern BYTE  g_actionSourceHideB;        // 0x00EC6424
+extern BYTE  g_actionSourceHideC;        // 0x00EC6440
+
+// --- foreign functions used by part B -------------------------------------------------------------------
+// Runtime-class test variant (free in the index; receiver = the object).
+extern BYTE (__thiscall* IsKindOf_B)(CObj* pObject, const void* pClassMeta);                    // 0xB94BB0
+// The BSTrace logger (printf-style).
+extern void BSTraceLog(const char* pszFmt, ...);                                                // 0x49D640
+// The current display configuration record (free).
+extern SDisplayConfigView* GetCurrentDisplayConfig();                                           // 0x4F9CD0
+// The abnormal-state name of a state bit (free; the second argument is 1 at every call).
+extern const char* GetAbnormalStateInfo(DWORD dwStateBit, int nOne);                            // 0x7FDAB0
+// The id of a code name (free; pFound is an optional out-pointer, passed NULL).
+extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                // 0xA950A0
+// The effect id of a quest mark kind (free).
+extern int GetStateEffectId(BYTE byMarkState);                                                  // 0x9C75E0
+// Raise the 32 slot levels of the set mask bits to pMask->dwLevel (bReset: zero them first) (free).
+extern void ApplyMaxToMaskedSlots(int bReset, const SSkillDataView::SLevelMask* pMask, DWORD adwSlots[32]); // 0x9C7830
+// The equipment slot of an item type word, or -1 (free).
+extern int GetEquipSlotFromTypeId(WORD wTypeBits);                                              // 0x9DB5E0
+// The gear-by-level equip routine (free, cdecl; the character is the first argument).
+extern BYTE EquipGearByLevelImpl(CICharactor* pChar, BYTE byLevel, int nArg2, int nArg3, int nArg4,
+                                 int nArg5, int nArg6);                                         // 0x9E3C40
+// The rotation matrix of a yaw (receiver = the matrix; _13 = sin, _31 = -sin).
+extern void (__thiscall* MatrixRotationY)(D3DXMATRIX* pOut, float fAngle);                      // 0x43CDA0
+// Return a pending health update to its pool, applying its health to pOwner (lib:pool).
+extern void (__thiscall* PoolReleaseHandle)(SHealthUpdate* pUpdate, CICharactor* pOwner);       // 0xA560B0
+// Finish a running skill decoration (free in the index; receiver = the decoration).
+extern void (__thiscall* FinishSkillAction)(CIEntity* pDeco);                                   // 0xA53120
+// CEntityManager::DeferEntityRemoval (unported).
+extern void (__thiscall* CEntityManager_DeferEntityRemoval)(CEntityManager* pManager, CIEntity* pEntity); // 0xBA3770
+// The record type predicates (free; receiver = the record).
+extern BYTE (__thiscall* IsTypeId_1_2_3_1)(const SObjectDefinition* pRecord);                   // 0x666B80
+extern BYTE (__thiscall* IsTypeId_1_2_3_2)(const SObjectDefinition* pRecord);                   // 0x666BC0
+extern BYTE (__thiscall* IsTypeId_1_2_3_4)(const SObjectDefinition* pRecord);                   // 0x666C40
+extern BYTE (__thiscall* IsTypeId_3_1_7_Tier123)(const SItemDataView* pItem);                   // 0x666E60
+extern BYTE (__thiscall* IsTypeId_3_1_7_1)(const SItemDataView* pItem);                         // 0x9C8440
+extern BYTE (__thiscall* IsTypeId_3_1_7_2)(const SItemDataView* pItem);                         // 0x9C8480
+extern BYTE (__thiscall* IsTypeId_3_1_7_3)(const SItemDataView* pItem);                         // 0x9C84C0
+// CGlobalDataManager members (unported).
+extern SCharacterRecord* (__thiscall* CGlobalDataManager_GetCharacterData)(CGlobalDataManager* pMgr, DWORD dwRefObjId);   // 0x93F630
+extern CCharacterData* (__thiscall* CGlobalDataManager_FindCharacterDataOnDemand)(CGlobalDataManager* pMgr, DWORD dwRefObjId); // 0x93F370
+extern LWString* (__thiscall* CGlobalDataManager_GetLocalizedStringVariant)(CGlobalDataManager* pMgr, LWString* pOut,
+                                                                            BYTE byVariant, BYTE byCountry); // 0x941000
+extern BYTE (__thiscall* CGlobalDataManager_GetFlagBit0At1460)(CGlobalDataManager* pMgr, BYTE byFortress); // 0x939A60
+// CCharacterDependentData members (unported; receiver = g_charDependentDataView, 0xEEEBD8).
+extern BYTE (__thiscall* CCharacterDependentData_HasPartyMemberNamed)(SCharDependentDataView* pData, const LWString* pName);     // 0x992940
+extern SPartyMemberView* (__thiscall* CCharacterDependentData_FindPartyPlayerByName)(SCharDependentDataView* pData,
+                                                                                     const LWString* pName); // 0x992260
+extern BYTE (__thiscall* CCharacterDependentData_IsHostileGuildName)(SCharDependentDataView* pData, const LWString* pName);      // 0x992A90
+extern BYTE (__thiscall* CCharacterDependentData_ContainsKeyAt772)(SCharDependentDataView* pData, DWORD dwGuildId);             // 0x998230
+extern int  (__thiscall* CCharacterDependentData_GetGuildRelationshipCode)(SCharDependentDataView* pData, DWORD dwGuildId);     // 0x998280
+extern void (__thiscall* CCharacterDependentData_SetWStringAt548)(SCharDependentDataView* pData, const wchar_t* pszText);       // 0x98C8E0
+// CICUser / CICPlayer members (unported; receiver = the character).
+extern void  (__thiscall* CICUser_SetHwanEffect)(CICharactor* pUser, int bOn, int nParam, BYTE byParam);  // 0x9DD620
+extern DWORD (__thiscall* CICUser_GetGuildId)(CICharactor* pUser);                                       // 0x9D4DE0
+extern void  (__thiscall* CICPlayer_CreateAbsorptionParticles)(CICharactor* pPlayer, const Vector3* pFrom, BYTE byHp,
+                                                               BYTE byMp, BYTE byHwan, BYTE byExtra, DWORD dwParam); // 0x9D9400
+extern void  (__thiscall* CICPlayer_ConsumeHwanOrbs)(CICharactor* pPlayer, BYTE byCount);                // 0x9D4AD0
+extern BYTE  (__thiscall* CICPlayer_QuerySiegeFortress)(CICharactor* pPlayer);                           // 0x9D68F0
+// CCObjCharacter members (unported; receiver = the character model m_pAnimation).
+extern void (__thiscall* CCObjCharacter_SwapAppearanceEquipment)(CCObjAnimation* pModel, int bTransformed); // 0xA605A0
+extern void (__thiscall* CCObjCharacter_SetEquipVisual)(CCObjAnimation* pModel, int nSlot, DWORD dwItemId,
+                                                        int nZero1, int nZero2);                // 0xA61010
+// The interface windows (unported; CGWnd-derived receivers).
+class CIFMainPopup;
+class CIFEquipment;
+extern CIFMainPopup* (__thiscall* CGInterface_FindValueByKey)(SGInterfaceView* pInterface, int nKey, int nOne); // 0x8B51F0
+extern CIFEquipment* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);           // 0x6A1D50
+extern SEquipSlotView* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFEquipment* pEquip, int nSlot); // 0x6AB6E0
+extern void (__thiscall* CIFWnd_SetGeometryDepthRecursively)(CGWnd* pWnd, float fDepth);         // 0x654950
+extern void (__thiscall* CIFQuickStateWnd_SetPrimaryFill)(CGWnd* pWnd, float fFill);             // 0x55E2D0
+extern void (__thiscall* CIFQuickStateWnd_SetSecondaryFill)(CGWnd* pWnd, float fFill);           // 0x55E300
+extern void (__thiscall* CIFQuickStateHalfWnd_SetFill)(CGWnd* pWnd, float fFill);                // 0x55E0B0
+// The cached render-state setter / getter of the device wrapper (0x1112428).
+extern int (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);           // 0x471360
+extern int (__thiscall* CachedRenderStateGet)(void* pWrapper, int nState, DWORD* pValue);        // 0x478500
+// The embedded CGFontTexture labels (unported; receiver = the font texture).
+extern void (__thiscall* CGFontTexture_AddMaskSlot)(void* font, BYTE bySlot, DWORD dwMask);      // 0x8B44B0
+extern void (__thiscall* CGFontTexture_ClearMaskSlot)(void* font, BYTE bySlot, DWORD dwMask);    // 0x8B4560
+extern bool (__thiscall* CGFontTexture_HasMaskInSlot)(void* font, BYTE bySlot, DWORD dwMask);    // 0x8B2E40
+extern void (__thiscall* CGFontTexture_SetUserData)(void* font, DWORD dwData);                   // 0x8B2DD0
+extern void (__thiscall* CGFontTexture_RenderBackground)(void* font, const D3DXVECTOR3* pScreen, int nAlpha); // 0x8B4D90
+
+namespace
+{
+    // The extent of an embedded CGFontTexture (inlined getter 0x8B2F20).
+    const SFontTextureView& FontExtent(const BYTE* pFont)
+    {
+        return *reinterpret_cast<const SFontTextureView*>(pFont);
+    }
+
+    const DWORD  kStealthOpaque      = 255;
+    const DWORD  kStealthTranslucent = 80;
+    const DWORD  kStealthHidden      = 0;
+    const int    kWorldOptionHideLabels = 24;
+    const float  kLabelDistance      = 300.0f;
+    const float  kLabelRideHeight    = 7.0f;     // dbl_DA7C60
+    const float  kLabelHeight        = 2.0f;     // dbl_E1B898
+    const float  kStatusBarRaise     = 25.0f;    // dbl_E1B8A0
+    const DWORD  kChatLabelSeconds   = 10000;
+    const DWORD  kHealthQueueTimeout = 5000;
+    const DWORD  kColorFadeMs        = 1000;
+    const int    kRenderStateFog     = 28;       // D3DRS_FOGENABLE
+    const int    kRenderStateBlend   = 27;       // D3DRS_ALPHABLENDENABLE
+    const DWORD  kAbnormalVisible    = 0x17FEFC0; // abnormal bits that carry a level in the state packet
+    const float  kAnimSpeedSlow      = 0.5f;
+    const float  kAnimSpeedSlower    = 0.75f;
+    const float  kAnimSpeedNormal    = 1.0f;
+
+    // Name colours (ARGB).
+    const DWORD  kColorWhite         = 0xFFFFFFFF;
+    const DWORD  kColorEnemy         = 0xFFFF6262;   // -40350
+    const DWORD  kColorAlly          = 0xFF1ABAFF;   // -15025409
+    const DWORD  kColorGm            = 0xFFFFD87A;   // -10118
+    const DWORD  kColorParty         = 0xFF62F5B1;   // -10291791
+    const DWORD  kColorCos           = 0xFFFFFF55;   // -171
+    const DWORD  kColorMurderer      = 0xFFFF58FE;   // -42754
+    const DWORD  kColorHostileGuild  = 0xFFFF0000;   // -65536
+
+    // The abnormal-state bits SetAbnormalStateMask shows.
+    enum
+    {
+        ABNORMAL_FROZEN   = 0x0001,
+        ABNORMAL_FROSTBITE = 0x0002,
+        ABNORMAL_SHOCK    = 0x0004,
+        ABNORMAL_BURN     = 0x0008,
+        ABNORMAL_POISON   = 0x0010,
+        ABNORMAL_ZOMBIE   = 0x0020,
+        ABNORMAL_SLOW     = 0x0100,
+        ABNORMAL_2000     = 0x2000,
+        ABNORMAL_4000     = 0x4000,
+    };
+
+    const BYTE   kVisibilityInvisible = 1;
+    const BYTE   kVisibilityTranslucent = 4;
+    const BYTE   kVisibilityStealthA  = 6;
+    const BYTE   kVisibilityStealthB  = 7;
+    const BYTE   kQuestMarkNone       = 0xFF;
+    const int    kDecoPhaseServer     = 2;
+    const int    kDecoPhaseScript     = 3;
+
+    enum
+    {
+        STATE_ATTACHED_FX = 2,
+        STATE_RIDE        = 12,
+        STATE_MOTION_12   = 14,
+    };
+
+    // The IEntity.h assertion text of ClearAttachedEntities (Korean, CP949): "wrong destructor call
+    // (only entities created with CreateEntityIC may use DestroyEntityIC)".
+    const char s_szEntityHeader[] = "d:\\vss-od\\jmx_library\\gfx\\gfxmainframe\\IEntity.h";
+    const char s_szWrongDestroy[] =
+        "\xc0\xdf\xb8\xf8\xb5\xc8 \xc6\xc4\xb1\xab\xc0\xda \xc8\xa3\xc3\xe2\xc0\xcc\xb4\xd9.\n"
+        "(CreateEntityIC \xc0\xcc\xbf\xeb\xc7\xd1 \xbb\xfd\xbc\xba\xb8\xb8 DestroyEntityIC\xb8\xa6 "
+        "\xbb\xe7\xbf\xeb\xc7\xd8\xbe\xdf\xc7\xd1\xb4\xd9.";
+    // The health-queue drop log (Korean, CP949: "discarded").
+    const char s_szHealthDropped[] = "\xb9\xb0\xb2\xbf\xc6\xb4(Ref=%d, sz=%d)";
+
+    bool IsDecoSkill(CIEntity* pDeco)
+    {
+        return IsKindOf(pDeco, &g_CIDecoSkillClassMeta) != 0;
+    }
+
+    SCICUserView* AsUser(CICharactor* pChar)
+    {
+        return reinterpret_cast<SCICUserView*>(pChar);
+    }
+
+    SCICPlayerView* LocalPlayerView()
+    {
+        return reinterpret_cast<SCICPlayerView*>(g_pLocalPlayer);
+    }
+
+    void* RenderStateWrapper()
+    {
+        return &g_pGfxDevice_1112428;
+    }
+
+    // Start the abnormal colour fade on the model: from vFrom to vTo over a second.
+    void StartModelColorFade(ICompoundObj* pModel, const D3DXVECTOR3& vFrom, const D3DXVECTOR3& vTo)
+    {
+        pModel->StartMovementInterpolation(&vFrom, &vTo, kColorFadeMs);
+    }
+
+    Vector3 ToVector3(const D3DXVECTOR3& v)
+    {
+        Vector3 vOut = { v.x, v.y, v.z };
+        return vOut;
+    }
+}
+
+// --- states --------------------------------------------------------------------------------------------
+
+// 0x9C9920
+BYTE CICharactor::TryEnterState(BYTE nState, int nParam)
+{
+    if (nState == STATE_MOVING)
+    {
+        if (!m_movement.bMoving)
+            return 0;
+    }
+    else if (nState == STATE_DEAD)
+    {
+        if (IsExactKindOf(this, &g_CICNPCClassMeta))
+            return 0;
+        // The local character's own death clears the string the client data keeps at +0x548.
+        if (g_charDependentDataView.strLocalName.compare(0, g_charDependentDataView.strLocalName.size(),
+                                                         m_strName.c_str(), m_strName.size()) == 0)
+            CCharacterDependentData_SetWStringAt548(&g_charDependentDataView, L"");
+        if (m_byUnknown448 == 1)
+            return 0;
+    }
+
+    const SStateHandler& handler = g_aStateHandlers[nState];
+    if (handler.wRequiredMask && !(handler.wRequiredMask & m_wActiveStates))
+        return 0;
+    if (handler.wBlockMask && (handler.wBlockMask & m_wActiveStates))
+        return 0;
+
+    int nPrevStates = m_wActiveStates;
+    ClearStatesByMask(handler.wClearMask);
+
+    WORD wBit = (WORD)(1 << nState);
+    m_pCurrentStateSlot = &m_aStateSlot[nState];
+    m_wActiveStates |= wBit;
+    m_pCurrentStateSlot->byState = nState;
+    m_pCurrentStateSlot->nParam  = nParam;
+    if (handler.pfnEnter)
+    {
+        if (m_dwPendingStateMask && (wBit & (WORD)m_dwPendingStateMask))
+            OnPendingStateEntered(wBit);   // slot 53
+        (this->*handler.pfnEnter)(nPrevStates);
+    }
+    OnStateEntered(nState);                // slot 35
+    return 1;
+}
+
+// 0x9C8810
+void CICharactor::ClearState(int nState)
+{
+    WORD wBit = (WORD)(1 << nState);
+    if (m_wActiveStates & wBit)
+    {
+        m_wActiveStates ^= wBit;
+        LeaveState((BYTE)nState);
+    }
+}
+
+// 0x9CA2F0
+void CICharactor::SetRideState(BYTE bRiding)
+{
+    m_bMovementFrozen = bRiding;
+    if (bRiding == 0)
+        ClearState(STATE_RIDE);
+    else if (bRiding == 1)
+        TryEnterState(STATE_RIDE, 0);
+}
+
+// 0x9CA430
+void CICharactor::SetMotionMode(BYTE byMotion)
+{
+    switch (byMotion)
+    {
+    case 0:
+        TryEnterState(STATE_MOVE, 0);
+        break;
+    case kMotionWalk:
+    case kMotionRun:
+    {
+        BYTE bRun = (byMotion == kMotionRun) ? 1 : 0;
+        moveDest.runFlag = bRun;
+        m_movement.bRun  = bRun;
+        // A running move restarts with the new speed.
+        if (m_wActiveStates & (1 << STATE_MOVING))
+        {
+            ClearState(STATE_MOVING);
+            TryEnterState(STATE_MOVING, 0);
+        }
+        break;
+    }
+    case kMotionSit:
+        TryEnterState(STATE_SIT, 0);
+        break;
+    case 12:
+        TryEnterState(STATE_MOTION_12, 0);
+        break;
+    default:
+        break;
+    }
+}
+
+// 0x9C7B20
+BYTE CICharactor::GetStealthKind()
+{
+    if (m_byVisibilityMode != kVisibilityInvisible)
+        return 0;
+    if (!m_bHwanMode)
+        return 1;
+    return (BYTE)((m_byUnknown2C3 == 1) + 2);
+}
+
+// --- action flags --------------------------------------------------------------------------------------
+
+// 0x9C7B50
+bool CICharactor::HasActionFlag(DWORD dwFlag)
+{
+    return (dwFlag & m_dwActionFlags) != 0;
+}
+
+// 0x9C9630
+void CICharactor::AddActionFlags(DWORD dwFlags)
+{
+    m_dwActionFlags |= dwFlags;
+    if (dwFlags == 1)
+        ApplyActionFlagRule(0, 0, 0, NULL, 0, 0, 0);
+}
+
+// 0x9C9650
+void CICharactor::ToggleActionFlags(DWORD dwFlags)
+{
+    m_dwActionFlags ^= dwFlags;
+    if (dwFlags == 1)
+        ApplyActionFlagRule(0, 0, 0, NULL, 0, 0, 0);
+}
+
+// 0x9C92A0
+BYTE CICharactor::ApplyActionFlagRule(int nKind, int nArg1, BYTE byArg2, const void* pArg3, int nArg4,
+                                      int nArg5, int nArg6)
+{
+    BYTE bShow = 1;
+    BYTE byResult;
+    switch (nKind)
+    {
+    case 1:
+        byResult = ProcessActionFlagKind1(nArg1, byArg2, &bShow);
+        break;
+    case 2:
+        byResult = ProcessActionFlagKind2(pArg3, nArg4, &bShow);
+        break;
+    case 3:
+        byResult = ProcessActionFlagKind3(nArg1, nArg5, nArg6, &bShow);
+        break;
+    default:
+        // Without a rule the attachments follow action flag 1.
+        bShow    = HasActionFlag(1) ? 0 : 1;
+        byResult = 1;
+        break;
+    }
+    if (byResult != 1)
+        return byResult;
+
+    // No null check of m_pAnimation (exact).
+    ICompoundObj* pModel = GetCompoundObj();
+    if (pModel)
+        pModel->SetAttachmentVisibility(bShow ? 0 : 1, 0);
+    return byResult;
+}
+
+// 0x9C8850
+BYTE CICharactor::ProcessActionFlagKind1(int nSub, BYTE byValue, BYTE* pbShow)
+{
+    *pbShow = (byValue == 0);   // inlined SetBoolIfZero 0x9C77A0
+    if (nSub == 1)
+        return *pbShow == 0 ? 1 : 0;
+    if (nSub == 2 && !*pbShow && !HasActionFlag(1))
+    {
+        *pbShow = 1;
+        return 1;
+    }
+    return 0;
+}
+
+// 0x9C88A0
+BYTE CICharactor::ProcessActionFlagKind2(const void* pSource, int nKind, BYTE* pbShow)
+{
+    if (!HasActionFlag(1))
+        return 0;
+    if (pSource == &g_actionSourceHideA || pSource == &g_actionSourceHideB || pSource == &g_actionSourceHideC)
+        *pbShow = 0;
+    else
+        *pbShow = 1;
+    if (nKind == 3 || nKind == 9 || nKind == 38)
+        return 0;
+    return 1;
+}
+
+// 0x9C8900
+BYTE CICharactor::ProcessActionFlagKind3(int nSub, int nMode, int nValue, BYTE* pbShow)
+{
+    if (nSub == 1)
+    {
+        *pbShow = 0;
+        if (nValue == 2 && HasActionFlag(1))
+            *pbShow = 1;
+    }
+    else if (nSub == 2)
+    {
+        *pbShow = 1;
+        if (HasActionFlag(1))
+            *pbShow = 0;
+    }
+
+    if (nMode == 0x2000)
+    {
+        if (!g_pCGInterface->byUnknown3CE && nValue == 2)
+            return HasActionFlag(1) ? 1 : 0;
+        return 1;
+    }
+    if (nMode == 0x8000)
+        return IsKindOf(this, &g_CICUserClassMeta) == 1 ? 1 : 0;
+    return 0;
+}
+
+// --- health / labels ------------------------------------------------------------------------------------
+
+// 0x9C7880
+DWORD CICharactor::GetClampedHealth()
+{
+    if (m_dwHealth > m_dwMaxHealth)
+        return m_dwMaxHealth;
+    return m_dwHealth;
+}
+
+// 0x9C78B0
+void CICharactor::AddHealth(int nDelta)
+{
+    if (nDelta > 0)
+    {
+        m_dwHealth += nDelta;
+        return;
+    }
+    if ((int)m_dwHealth < -nDelta)
+        m_dwHealth = 0;
+    else
+        m_dwHealth += nDelta;
+}
+
+// 0x9C77C0
+void CICharactor::ShowChatMessage(const LWString* pText, DWORD dwColor)
+{
+    // A player keeps its label while its own lock (CICUser +0x78C) is set.
+    if (IsKindOf_B(this, &g_CICUserClassMeta) && AsUser(this)->dwChatLabelLock)
+        return;
+    m_dwLabelColor = dwColor;
+    CGFontTexture_SetAllColorSlots(m_abLabelFont, dwColor);
+    CGFontTexture_SetTextWithDefaultFont(m_abLabelFont, pText);
+    KillTimer(TIMER_LABEL_FADE);
+    AddTimer(TIMER_LABEL_FADE, kChatLabelSeconds);
+}
+
+// 0x9D0A80
+void CICharactor::DrawNameLabels()
+{
+    if (g_worldView.vfptr->IsOptionEnabled(&g_worldView, kWorldOptionHideLabels))
+        return;
+    if ((m_dwRenderFlags & RENDER_HIDDEN) || (m_dwUnknown464 & 2))
+        return;
+    if (!m_dwDisplayFlags && !(m_fDistanceToPlayer < kLabelDistance))
+        return;
+
+    // The name is highlighted (mask slot 5) while the character is the selected object.
+    DWORD dwSelected = g_pCGInterface->dwSelectedObjectId;
+    if (dwSelected && dwSelected == m_dwGID)
+        CGFontTexture_AddMaskSlot(m_abNameFont, 5, 2);
+    else if (CGFontTexture_HasMaskInSlot(m_abNameFont, 4, 2))
+        CGFontTexture_ClearMaskSlot(m_abNameFont, 5, 2);
+    CGFontTexture_SetUserData(m_abNameFont, m_dwDisplayFlags);
+
+    // The labels sit over the model (over the ride's model while riding).
+    D3DXVECTOR3 vLabel = m_vWorldPos;
+    if (m_bMovementFrozen && GetRideObject())
+        vLabel.y = GetRideObject()->m_blend22C.vCurrent + kLabelRideHeight + vLabel.y;
+    else
+        vLabel.y = m_blend22C.vCurrent + kLabelHeight + vLabel.y;
+    D3DXVECTOR3 vScreen;
+    g_pCamera->vfptr->ProjectToScreen(g_pCamera, 0, &vScreen, 0, &vLabel, 1);
+    m_vLabelPos    = vScreen;
+    m_vLabelPos.x += 0.5f;
+
+    if (g_bShowCharacterLabels)
+    {
+        if (!m_strTitle.empty())
+        {
+            // Title and name side by side, centred together.
+            short nTitleWidth = FontExtent(m_abTitleFont).nWidth;
+            short nNameWidth  = FontExtent(m_abNameFont).nWidth;
+            int nHalfBoth  = (int)((double)(nNameWidth + nTitleWidth + 2) * -0.5);
+            int nHalfTitle = (int)((double)nTitleWidth * 0.5);
+            D3DXVECTOR3 vPos = m_vLabelPos;
+            vPos.x = vPos.x - (float)(-nHalfBoth - nHalfTitle);
+            CGFontTexture_RenderBackground(m_abTitleFont, &vPos, 255);
+
+            int nStep = (int)((double)FontExtent(m_abTitleFont).nWidth * 0.5)
+                      - (int)((double)FontExtent(m_abNameFont).nWidth * -0.5) + 2;
+            vPos.x = (float)nStep + vPos.x;
+            if (ShouldDrawName())
+                CGFontTexture_RenderBackground(m_abNameFont, &vPos, 255);
+        }
+        else if (ShouldDrawName())
+        {
+            CGFontTexture_RenderBackground(m_abNameFont, &m_vLabelPos, 255);
+        }
+        OnTransformChanged(TRANSFORM_STATUS, reinterpret_cast<int>(&m_vLabelPos));   // slot 15: the bars
+    }
+
+    // The chat label above the rest (the inlined emptiness test 0x8B2D20 always answers 0).
+    m_vLabelPos.y = m_vLabelPos.y - (float)(FontExtent(m_abLabelFont).nHeight / 2 + 10);
+    CGFontTexture_RenderBackground(m_abLabelFont, &m_vLabelPos, 255);
+    CGFontTexture_SetAllColorSlots(m_abLabelFont, m_dwLabelColor);
+}
+
+// 0x9D0DA0 (slot 38)
+void CICharactor::DrawStatusBars()
+{
+    if (!ShouldDrawStatusBars())
+        return;
+
+    CGWnd* pWnd;
+    bool   bHalfBar;
+    float  fPrimary;
+    float  fSecondary = 0.0f;
+    if (IsKindOf(this, &g_CICCosClassMeta) || IsKindOf(this, &g_CICMonsterClassMeta))
+    {
+        // Monsters and COS: one HP bar.
+        pWnd = g_pCGInterface->pQuickStateHalfWnd;
+        if (!pWnd)
+            return;
+        bHalfBar = true;
+        m_vLabelPos.y = m_vLabelPos.y - kStatusBarRaise;
+        CIFWnd_SetGeometryDepthRecursively(pWnd, m_vLabelPos.z);
+        if (IsKindOf(this, &g_CICCosClassMeta))
+        {
+            CCOSDataMgr* pCosData = LocalPlayerView()->pCosDataMgr;
+            SCOSInfo* pCos = pCosData->FindCos(m_dwGID);
+            // BUG(CL-1017): without the COS record the bar is filled with an uninitialised value.
+            fPrimary = 0.0f;
+            if (pCos)
+            {
+                CCharacterData* pCosChar = CGlobalDataManager_FindCharacterDataOnDemand(&g_GlobalDataManager, pCos->dwRefId);
+                if (!pCosChar)
+                    return;
+                if (!pCosChar->GetRecord()->dwExt1C8)
+                    return;
+                double dHealth = (double)pCos->dwField08;
+                fPrimary = (float)(dHealth / (double)(int)pCosChar->GetRecord()->dwExt1C8);
+            }
+        }
+        else
+        {
+            DWORD dwMax = m_dwMaxHealth;
+            if (!dwMax)
+                return;
+            DWORD dwHealth = GetClampedHealth() < dwMax ? GetClampedHealth() : dwMax;
+            fPrimary = (float)((double)dwHealth / (double)dwMax);
+        }
+    }
+    else if (IsKindOf(this, &g_CICUserClassMeta))
+    {
+        // Players: HP and MP bars.
+        pWnd = g_pCGInterface->pQuickStateWnd;
+        if (!pWnd)
+            return;
+        bHalfBar = false;
+        m_vLabelPos.y = m_vLabelPos.y - kStatusBarRaise;
+        CIFWnd_SetGeometryDepthRecursively(pWnd, m_vLabelPos.z);
+        if (g_dwLocalPlayerGID == m_dwGID)
+        {
+            DWORD dwMaxHealth = m_dwMaxHealth;
+            if (!dwMaxHealth)
+                return;
+            DWORD dwMaxMana = m_dwMaxMana;
+            if (!dwMaxMana)
+                return;
+            DWORD dwHealth = GetClampedHealth() < dwMaxHealth ? GetClampedHealth() : dwMaxHealth;
+            fPrimary = (float)((double)dwHealth / (double)dwMaxHealth);
+            DWORD dwMana = m_dwMana < dwMaxMana ? m_dwMana : dwMaxMana;
+            fSecondary = (float)((double)dwMana / (double)dwMaxMana);
+        }
+        else
+        {
+            if (!CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+                return;
+            SPartyMemberView* pMember = CCharacterDependentData_FindPartyPlayerByName(&g_charDependentDataView, &m_strName);
+            if (!pMember)
+                return;
+            int nMaxHealth = pMember->nMaxHealth;
+            if (!nMaxHealth)
+                return;
+            int nMaxMana = pMember->nMaxMana;
+            if (!nMaxMana)
+                return;
+            int nHealth = pMember->nHealth < nMaxHealth ? pMember->nHealth : nMaxHealth;
+            fPrimary = (float)((double)nHealth / (double)nMaxHealth);
+            int nMana = pMember->nMana < nMaxMana ? pMember->nMana : nMaxMana;
+            fSecondary = (float)((double)nMana / (double)nMaxMana);
+        }
+    }
+    else
+    {
+        return;
+    }
+
+    int nWidth = pWnd->m_nExtentX;   // inlined CGWnd::GetSize 0xB8F480
+    if (bHalfBar)
+    {
+        CIFQuickStateHalfWnd_SetFill(pWnd, fPrimary);
+    }
+    else
+    {
+        CIFQuickStateWnd_SetPrimaryFill(pWnd, fPrimary);
+        CIFQuickStateWnd_SetSecondaryFill(pWnd, fSecondary);
+    }
+
+    // Draw without fog, alpha-blended, centred over the label position.
+    DWORD dwFog = 0;
+    CachedRenderStateGet(RenderStateWrapper(), kRenderStateFog, &dwFog);
+    if (dwFog)
+        CachedRenderStateSet(RenderStateWrapper(), kRenderStateFog, 0);
+    CachedRenderStateSet(RenderStateWrapper(), kRenderStateBlend, 1);
+    int nY = (int)m_vLabelPos.y;
+    int nX = (int)m_vLabelPos.x - nWidth / 2;
+    pWnd->RedrawAtReferenceOffset(nX, nY);
+    CachedRenderStateSet(RenderStateWrapper(), kRenderStateBlend, 0);
+    if (dwFog)
+        CachedRenderStateSet(RenderStateWrapper(), kRenderStateFog, 1);
+}
+
+// 0x9CEF40
+BOOL CICharactor::ShouldDrawName()
+{
+    if (m_dwDisplayFlags)
+        return TRUE;
+    if (!(m_fDistanceToPlayer < kLabelDistance))
+        return FALSE;
+
+    if (IsKindOf(this, &g_CICMonsterClassMeta) || IsKindOf(this, &g_CICCosClassMeta))
+    {
+        if (g_gameOptions.bShowMonsterNames && !GetRiderObject())
+            return TRUE;
+    }
+    else if (IsKindOf(this, &g_CICNPCClassMeta))
+    {
+        return g_gameOptions.bShowNpcNames != 0;
+    }
+    else if (IsKindOf(this, &g_CICUserClassMeta))
+    {
+        if (this == g_pLocalPlayer)
+            return g_gameOptions.bShowOwnName != 0;
+        if (g_gameOptions.bShowPlayerNames)
+            return TRUE;
+        bool bSameGuild = false;
+        if (g_pLocalPlayer)
+            bSameGuild = AsUser(g_pLocalPlayer)->pGuild == AsUser(this)->pGuild;
+        if (g_gameOptions.bShowGuildNames && bSameGuild)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// 0x9CF050
+BOOL CICharactor::ShouldDrawStatusBars()
+{
+    if (g_pCGInterface->bHideStatusBars)
+        return FALSE;
+    if (g_gameOptions.bShowOwnBars && g_dwLocalPlayerGID == m_dwGID)
+        return TRUE;
+
+    if (g_gameOptions.bShowCosBars && IsKindOf(this, &g_CICCosClassMeta))
+    {
+        if (!LocalPlayerView()->pCosDataMgr->FindCos(m_dwGID))
+            return FALSE;
+        // A ride COS shows no bar while its owner rides it.
+        if (IsTypeId_1_2_3_1(m_pCharRecord) || IsTypeId_1_2_3_2(m_pCharRecord))
+        {
+            CIGIDObject* pOwner = CIGIDObject::GetGidObject(reinterpret_cast<SCICCosView*>(this)->dwOwnerGID);
+            if (!pOwner || static_cast<CICharactor*>(pOwner)->GetRideObject())
+                return FALSE;
+        }
+        if (!IsTypeId_1_2_3_4(m_pCharRecord))
+            return TRUE;
+    }
+
+    if (g_gameOptions.bShowPartyBars && IsKindOf(this, &g_CICUserClassMeta))
+    {
+        if (g_dwLocalPlayerGID == m_dwGID)
+            return FALSE;
+        if (CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+            return TRUE;
+    }
+
+    DWORD dwSelected = g_pCGInterface->dwSelectedObjectId;
+    return g_gameOptions.bShowTargetBars && IsKindOf(this, &g_CICMonsterClassMeta) && dwSelected
+        && dwSelected == m_dwGID;
+}
+
+// 0x9C7930
+void CICharactor::UpdateGuildNameColor()
+{
+    if (!IsKindOf(this, &g_CICUserClassMeta) && !IsKindOf(this, &g_CICGuardClassMeta)
+        && !BSAssertDialog(3626, s_szCharactorFile,
+                           "IsKindOf(GFX_RUNTIME_CLASS(CICUser)) || IsKindOf(GFX_RUNTIME_CLASS(CICGuard))"))
+        __debugbreak();
+
+    DWORD dwGuildId;
+    if (IsKindOf(this, &g_CICUserClassMeta))
+    {
+        SGuildView* pGuild = AsUser(this)->pGuild;
+        if (!pGuild)
+        {
+            SetNameColor(kColorWhite);
+            return;
+        }
+        dwGuildId = pGuild->dwGuildId;
+    }
+    else if (IsKindOf(this, &g_CICGuardClassMeta))
+    {
+        dwGuildId = reinterpret_cast<SCICGuardView*>(this)->dwGuildId;
+    }
+    else
+    {
+        SetNameColor(kColorWhite);
+        return;
+    }
+    if (!dwGuildId || !CICUser_GetGuildId(g_pLocalPlayer))
+    {
+        SetNameColor(kColorWhite);
+        return;
+    }
+
+    int nRelation = CCharacterDependentData_GetGuildRelationshipCode(&g_charDependentDataView, dwGuildId);
+    DWORD dwLocalGuildId = CICUser_GetGuildId(g_pLocalPlayer);
+    DWORD dwColor = kColorWhite;
+    if (CCharacterDependentData_ContainsKeyAt772(&g_charDependentDataView, dwLocalGuildId))
+    {
+        if (nRelation == 204)
+            dwColor = kColorEnemy;
+    }
+    else if (nRelation == 202)
+    {
+        dwColor = kColorEnemy;
+    }
+    else if (nRelation == 204)
+    {
+        dwColor = kColorAlly;
+    }
+    SetNameColor(dwColor);
+}
+
+// 0x9CFD50
+void CICharactor::UpdateNameColor()
+{
+    BYTE bExempt = 0;   // no PK colour (same faction / guild war / matching equipment)
+
+    if (IsKindOf(this, &g_CICUserClassMeta))
+    {
+        BYTE bSpecial = 0;
+        if (m_strName.size() >= 4 && wcsncmp(m_strName.c_str(), L"[GM]", 4) == 0)
+        {
+            SetNameColor(kColorGm);
+            return;
+        }
+        if (g_pCGInterface->dwUnknown81C
+            && !CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName)
+            && !IsExactKindOf(this, &g_CICPlayerClassMeta) && CanAttack(0))
+        {
+            SetNameColor(kColorEnemy);
+            return;
+        }
+        BYTE byFortress = CICPlayer_QuerySiegeFortress(g_pLocalPlayer);
+        if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress) && AsUser(this)->pGuild)
+        {
+            if (CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+                SetNameColor(kColorParty);
+            else
+                UpdateGuildNameColor();
+            return;
+        }
+
+        // The equipment window's slot 8 item decides the job war sides.
+        CIFMainPopup*   pPopup = CGInterface_FindValueByKey(g_pCGInterface, 25, 1);   // inlined 0x798D00
+        CIFEquipment*   pEquip = CIFMainPopup_GetSecondPanel(pPopup);
+        SEquipSlotView* pSlot  = CIFEquipment_GetEquipSlotObject(pEquip, 8);
+        int  bAttackable   = 0;
+        BYTE byFaction     = AsUser(this)->byFaction;
+        BYTE byLocalFaction = AsUser(g_pLocalPlayer)->byFaction;
+        if (byFaction != 0xFF && byFaction && byLocalFaction != 0xFF && byLocalFaction)
+        {
+            if ((byFaction != byLocalFaction || byLocalFaction == 5)
+                && !CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+                bAttackable = 1;
+            if (IsExactKindOf(this, &g_CICUserClassMeta) && byFaction == byLocalFaction)
+                bSpecial = 1;
+        }
+        if (pSlot && pSlot->dwItemId && GetObjectKind() != KIND_DEFAULT)
+        {
+            const SItemDataView* pItem = g_GlobalDataManager.GetItemData(pSlot->dwItemId);   // inlined 0x8BA440
+            if (IsTypeId_3_1_7_Tier123(pItem))
+            {
+                BYTE byKind = GetObjectKind();
+                if (((byKind == 1 || byKind == 3) && IsTypeId_3_1_7_2(pItem))
+                    || (byKind == 2 && (IsTypeId_3_1_7_1(pItem) || IsTypeId_3_1_7_3(pItem))))
+                    bAttackable = 1;
+                if (IsExactKindOf(this, &g_CICUserClassMeta))
+                {
+                    if (((byKind == 1 || byKind == 3) && (IsTypeId_3_1_7_1(pItem) || IsTypeId_3_1_7_3(pItem)))
+                        || (byKind == 2 && IsTypeId_3_1_7_2(pItem)))
+                        bSpecial = 1;
+                }
+            }
+        }
+
+        bool bTestAttack = bAttackable != 0;
+        if (!IsExactKindOf(this, &g_CICPlayerClassMeta) && IsKindOf(this, &g_CICUserClassMeta))
+        {
+            if (bSpecial || !CCharacterDependentData_IsHostileGuildName(&g_charDependentDataView, &AsUser(this)->strAllianceName))
+            {
+                // A member of a guild the local guild is at war with.
+                SGuildView* pGuild = AsUser(this)->pGuild;
+                if (pGuild)
+                {
+                    LWString strLocalGuild = g_charDependentDataView.strLocalGuildName;
+                    if (!strLocalGuild.empty() && CheckWStringWithContext(&strLocalGuild, &pGuild->strName)
+                        && g_guildWarMap.find(pGuild->dwGuildId) != g_guildWarMap.end())
+                        bSpecial = 1;
+                }
+                if (!CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+                    SetNameColor(kColorWhite);
+            }
+            else if (!CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+            {
+                bTestAttack = true;
+            }
+        }
+        if (bTestAttack && !IsExactKindOf(this, &g_CICPlayerClassMeta) && CanAttack(0))
+        {
+            SetNameColor(kColorEnemy);
+            return;
+        }
+        bExempt = bSpecial;
+    }
+
+    if (IsKindOf(this, &g_CICGuardClassMeta))
+    {
+        BYTE byFortress = CICPlayer_QuerySiegeFortress(g_pLocalPlayer);
+        if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress)
+            && reinterpret_cast<SCICGuardView*>(this)->dwGuildId)
+        {
+            UpdateGuildNameColor();
+            return;
+        }
+    }
+    if (IsKindOf(this, &g_CICCosClassMeta))
+    {
+        SetNameColor(kColorCos);
+        return;
+    }
+
+    if (m_byPkState == 1)
+    {
+        if (!bExempt)
+            SetNameColor(kColorMurderer);
+        return;
+    }
+    if (m_byPkState == 2)
+    {
+        if (!bExempt)
+            SetNameColor(kColorEnemy);
+        return;
+    }
+    if (m_byPkState == 0)
+        SetNameColor(kColorWhite);
+
+    if (IsKindOf(this, &g_CICUserClassMeta))
+    {
+        if (CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+            SetNameColor(kColorParty);
+        else
+            SetNameColor(kColorWhite);
+        if (!bExempt && !IsExactKindOf(this, &g_CICPlayerClassMeta) && GetObjectKind() != KIND_DEFAULT)
+        {
+            SGuildView* pGuild = AsUser(this)->pGuild;
+            if (pGuild && CCharacterDependentData_IsHostileGuildName(&g_charDependentDataView, &pGuild->strName))
+                SetNameColor(kColorHostileGuild);
+        }
+    }
+}
+
+// 0x9D02A0
+void CICharactor::SetPkState(BYTE byState)
+{
+    m_byPkState = byState;
+    UpdateNameColor();
+}
+
+// 0x9CA930
+void CICharactor::SetHwanMode(BYTE byMode)
+{
+    m_bHwanMode = byMode;
+    SCharacterRecord* pRecord = CGlobalDataManager_GetCharacterData(&g_GlobalDataManager, GetRefObjId());
+    BYTE byCountry = pRecord->byCountryCopy;
+    LWString strTitle;
+    CGlobalDataManager_GetLocalizedStringVariant(&g_GlobalDataManager, &strTitle, byMode, byCountry);
+    SetTitle(&strTitle, 1);   // slot 30
+}
+
+// --- spawn record --------------------------------------------------------------------------------------
+
+// 0x9C7AB0
+void CICharactor::SetSpawnRegionId(const WORD* pRegionId)
+{
+    m_wSpawnRegionId = *pRegionId;
+}
+
+// 0x9C7AD0
+void CICharactor::SetSpawnPosition(const D3DXVECTOR3* pPos)
+{
+    m_vSpawnPos = *pPos;
+}
+
+// 0x9E4770
+BYTE CICharactor::EquipGearByLevel(BYTE byLevel, int nArg2, int nArg3, int nArg4, int nArg5, int nArg6)
+{
+    return EquipGearByLevelImpl(this, byLevel, nArg2, nArg3, nArg4, nArg5, nArg6);
+}
+
+// --- model / transform ---------------------------------------------------------------------------------
+
+// 0x9CA600
+void CICharactor::ChangeModel(LString* pPath)
+{
+    BYTE  byKind = m_byObjectKind;
+    float fYaw   = m_fYaw;
+    ClearStatesByMask(0xFFFF);
+    LoadModelWithFallback(pPath, 1);
+
+    float fScale = 1.0f;
+    if (m_pRefObj->dwScale != 100)
+        fScale = (float)((double)(int)m_pRefObj->dwScale / 100.0);
+    SetScale(fScale);
+    UpdateModelHeight();      // slot 28
+    UpdateWorldPosition(1);
+    SetAngle(fYaw);
+    ApplyMovementState();
+    RefreshModel();           // slot 16
+    ApplyMovementState();
+    m_byObjectKind = byKind;
+    UpdateModelHeight();
+    m_blend22C.SetTarget(m_fModelHeight);
+}
+
+// 0x9D1AC0
+void CICharactor::ReloadModelFromRecord()
+{
+    m_pCharRecord->strModelFile.assign(m_pCharRecord->m_vecAssocFileObj.at(m_dwModelVariant)->c_str());
+    ChangeModel(&m_pCharRecord->strModelFile);
+}
+
+// 0x9CD090
+void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type* pEquipItems)
+{
+    BYTE byKind = m_byObjectKind;
+    BYTE bUser  = IsKindOf(this, &g_CICUserClassMeta);
+    if (dwRefObjId)
+    {
+        if (!m_dwOverrideRefObjId)
+        {
+            DWORD dwOwnRefObjId = m_dwRefObjId;
+            if (bUser)
+                CCObjCharacter_SwapAppearanceEquipment(m_pAnimation, 1);
+            SCharacterRecord* pRecord = CGlobalDataManager_GetCharacterData(&g_GlobalDataManager, dwRefObjId);
+            DWORD dwResKey = 0;
+            switch (pRecord->byExt260)
+            {
+            case 1:  dwResKey = 1; break;
+            case 3:  dwResKey = 3; break;
+            default: dwResKey = 0; break;
+            }
+            m_pAnimation->m_dwResKey = dwResKey;
+            ChangeReferenceObject(dwRefObjId);   // slot 32
+            m_pCharRecord = pRecord;
+
+            // A transformed player keeps showing its (non-bionic, TID 3/1) equipment items.
+            if (bUser && pEquipItems)
+            {
+                for (LList<DWORD>::Type::const_iterator it = pEquipItems->begin(); it != pEquipItems->end(); ++it)
+                {
+                    DWORD dwItemId = *it;
+                    WORD wTypeBits = g_GlobalDataManager.GetItemData(dwItemId)->wPackedTypeId;
+                    if (!(wTypeBits & 2) && (wTypeBits & 0x1C) == 0x0C && (wTypeBits & 0x60) == 0x20)
+                    {
+                        int nSlot = GetEquipSlotFromTypeId(wTypeBits);
+                        if (nSlot >= 0)
+                            CCObjCharacter_SetEquipVisual(m_pAnimation, nSlot, dwItemId, 0, 0);   // inlined 0x9DAF70
+                    }
+                }
+            }
+            m_dwOverrideRefObjId = dwOwnRefObjId;
+            RefreshModel();   // slot 16
+        }
+    }
+    else if (m_dwOverrideRefObjId)
+    {
+        ChangeReferenceObject(m_dwOverrideRefObjId);
+        m_pCharRecord = CGlobalDataManager_GetCharacterData(&g_GlobalDataManager, m_dwOverrideRefObjId);
+        m_dwOverrideRefObjId = 0;
+        if (bUser)
+        {
+            CCObjCharacter_SwapAppearanceEquipment(m_pAnimation, 0);
+            RefreshModel();
+        }
+    }
+
+    ApplyMovementState();
+    if (m_bMovementFrozen == 1)
+    {
+        SetRideState(1);
+        m_dwRideEntityId = 0;
+    }
+    m_byObjectKind = byKind;
+    m_pLodData = FindInGlobalIdHashMap(&g_globalIdHashMap, m_dwRefObjId, m_pCharRecord);
+    UpdateModelHeight();
+    m_blend22C.SetTarget(m_fModelHeight);
+}
+
+// 0x9C9400
+void CICharactor::UpdateOrientation()
+{
+    if (!m_bNormalPending)
+        return;
+    BOOL bNormalMoved = m_normalBlend.Step(g_fFrameElapsed);
+    BOOL bScaleMoved  = m_scaleBlend.Step(g_fFrameElapsed);
+    if (!bNormalMoved && !bScaleMoved)
+        return;
+
+    // Right = normal x heading, forward = right x normal (the heights scaled by the scale blend),
+    // up = forward x right; the three rows of the model rotation.
+    Vector3 vNormal  = ToVector3(m_normalBlend.vCurrent);
+    float   fSin     = (float)sin(m_fYaw);
+    float   fCos     = (float)cos(m_fYaw);
+    Vector3 vHeading = { -fSin, 0.0f, fCos };
+    Vector3 vRight;
+    Vector3::Cross(&vRight, &vNormal, &vHeading);
+    Vector3 vForward;
+    Vector3::Cross(&vForward, &vRight, &vNormal);
+    vForward.y = m_scaleBlend.vCurrent.x * vForward.y;
+    vRight.y   = vRight.y * m_scaleBlend.vCurrent.y;
+    vForward.Normalize();
+    vRight.Normalize();
+    Vector3 vUp;
+    Vector3::Cross(&vUp, &vForward, &vRight);
+    vUp.Normalize();
+
+    ICompoundObj* pModel = GetCompoundObj();
+    if (pModel)
+    {
+        Matrix44* pTransform = static_cast<Matrix44*>(pModel->GetTransform());
+        pTransform->_11 = vRight.x;
+        pTransform->_12 = vRight.y;
+        pTransform->_13 = vRight.z;
+        pTransform->_21 = vUp.x;
+        pTransform->_22 = vUp.y;
+        pTransform->_23 = vUp.z;
+        pTransform->_31 = vForward.x;
+        pTransform->_32 = vForward.y;
+        pTransform->_33 = vForward.z;
+    }
+}
+
+// 0x9C9AC0
+void CICharactor::StartColorEffect(const D3DXVECTOR3* pPos, const SPointLightParam* pParam)
+{
+    if (!pParam)
+        return;
+    m_bPointLightActive = 1;
+    memset(&m_pointLight, 0, sizeof(m_pointLight));
+    m_pointLight.Type = D3DLIGHT_POINT;
+
+    // Each colour channel fades from its value to black over the duration.
+    DWORD dwColor   = pParam->dwColor;
+    float fDuration = pParam->fDuration;
+    m_aLightFade[0].Reset((float)((double)((dwColor >> 16) & 0xFF) / 255.0), fDuration);
+    m_aLightFade[1].Reset((float)((double)((dwColor >> 8) & 0xFF) / 255.0), fDuration);
+    m_aLightFade[2].Reset((float)((double)(dwColor & 0xFF) / 255.0), fDuration);
+    m_aLightFade[0].SetTarget(0.0f);
+    m_aLightFade[1].SetTarget(0.0f);
+    m_aLightFade[2].SetTarget(0.0f);
+
+    m_pointLight.Diffuse.r  = m_aLightFade[0].vCurrent;
+    m_pointLight.Diffuse.g  = m_aLightFade[1].vCurrent;
+    m_pointLight.Diffuse.b  = m_aLightFade[2].vCurrent;
+    m_pointLight.Diffuse.a  = 0.0f;
+    m_pointLight.Specular.b = 1.0f;
+    m_pointLight.Specular.g = 1.0f;
+    m_pointLight.Specular.r = 1.0f;
+    m_pointLight.Range      = pParam->fRange;
+    m_pointLight.Position   = *pPos;
+    m_pointLight.Attenuation1 = pParam->fAttenuation1;
+}
+
+// 0x9CF880
+BYTE CICharactor::SetVisibilityMode(BYTE byMode, int nParam2, BYTE byParam3)
+{
+    if (byMode != kVisibilityInvisible && byMode == m_byVisibilityMode)
+        return 1;
+
+    // Leave the current mode.
+    if (m_byVisibilityMode == kVisibilityInvisible)
+    {
+        CICUser_SetHwanEffect(this, 0, nParam2, byParam3);
+    }
+    else if (m_byVisibilityMode == kVisibilityTranslucent)
+    {
+        GetCompoundObj()->SetPackedOpacity((unsigned char)kStealthOpaque);
+        CICharactor* pRide = GetRideObject();
+        if (pRide)
+            pRide->GetCompoundObj()->SetPackedOpacity((unsigned char)kStealthOpaque);
+    }
+
+    // Enter the new one.
+    if (byMode == kVisibilityInvisible)
+    {
+        CICUser_SetHwanEffect(this, 1, nParam2, byParam3);
+    }
+    else if (byMode == kVisibilityTranslucent)
+    {
+        GetCompoundObj()->SetPackedOpacity((unsigned char)kStealthTranslucent);
+        CICharactor* pRide = GetRideObject();
+        if (pRide)
+            pRide->GetCompoundObj()->SetPackedOpacity((unsigned char)kStealthTranslucent);
+    }
+    m_byUnknown2C3     = byParam3;
+    m_byVisibilityMode = byMode;
+    return 1;
+}
+
+// 0x9CE950
+void CICharactor::UpdateStealthVisibility()
+{
+    // 0 visible, 1 translucent (detected), 2 hidden.
+    int nState = 0;
+    DWORD adwStealth[32];
+    if (GetStealthLevels(adwStealth))
+    {
+        DWORD adwLocalLevels[32];
+        DWORD adwLocalRanges[32];
+        DWORD adwOwnLevels[32];
+        DWORD adwOwnRanges[32];
+        BOOL bLocal = g_pLocalPlayer->GetDetectionLevels(adwLocalLevels, adwLocalRanges);
+        BOOL bOwn   = CollectAttachedEffectLevels(adwOwnLevels, adwOwnRanges);
+        // Every stealth kind decides anew; the last one present wins (exact).
+        for (int i = 0; i < 32; ++i)
+        {
+            DWORD dwStealth = adwStealth[i];
+            if (!dwStealth)
+                continue;
+            nState = 2;
+            if (bLocal && adwLocalLevels[i] >= dwStealth
+                && (!adwLocalRanges[i] || m_fDistanceToPlayer <= (double)adwLocalRanges[i]))
+                nState = 1;
+            if (bOwn && adwOwnLevels[i] >= dwStealth
+                && (!adwOwnRanges[i] || m_fDistanceToPlayer <= (double)adwOwnRanges[i]))
+                nState = 1;
+        }
+        // Party members always see each other.
+        if (nState == 2 && CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+            nState = 1;
+    }
+
+    if (nState == 0)
+    {
+        GetCompoundObj()->SetPackedOpacity((unsigned char)kStealthOpaque);
+        m_bHidden = 0;
+    }
+    else if (nState == 1)
+    {
+        GetCompoundObj()->SetPackedOpacity((unsigned char)kStealthTranslucent);
+        m_bHidden = 0;
+    }
+    else
+    {
+        GetCompoundObj()->SetPackedOpacity((unsigned char)kStealthHidden);
+        m_bHidden = 1;
+    }
+}
+
+// --- ride ----------------------------------------------------------------------------------------------
+
+// 0x9D05D0
+void CICharactor::UpdateRiderTransform()
+{
+    CICharactor* pRide = GetRideObject();
+    if (!pRide || pRide->m_byRideMode)
+        return;
+    ICompoundObj* pRideModel = pRide->GetCompoundObj();
+    const D3DXMATRIX* pBone = static_cast<const D3DXMATRIX*>(pRideModel->FindNodeTransform(g_strRideBoneName));
+    if (!pBone && !BSAssertDialog(4388, s_szCharactorFile, "pBoneTM"))
+        __debugbreak();
+    const D3DXMATRIX* pRideTransform = static_cast<const D3DXMATRIX*>(pRideModel->GetTransform());
+    D3DXMATRIX mSeat;
+    D3DXMatrixMultiply(&mSeat, pBone, pRideTransform);   // 0x55EBD0
+    GetCompoundObj()->SetTransform(&mSeat);
+}
+
+// 0x9D0660
+void CICharactor::UpdateRideTransform()
+{
+    CICharactor* pRider = GetRiderObject();
+    if (pRider && m_byRideMode == 2)
+        GetCompoundObj()->SetTransform(pRider->GetCompoundObj()->GetTransform());
+}
+
+// 0x9CF600
+void CICharactor::DetachRide()
+{
+    // The local character takes the movement control back from its ride.
+    if (this == g_pLocalPlayer)
+    {
+        m_movement.SetActive(1);
+        if (GetRideObject())
+            GetRideObject()->m_movement.SetActive(0);
+    }
+    if (GetRideObject())
+    {
+        GetRideObject()->SetRiderGid(NULL);
+        SetRideGid(NULL);
+        D3DXMATRIX* pTransform = static_cast<D3DXMATRIX*>(GetCompoundObj()->GetTransform());
+        MatrixRotationY(pTransform, m_fYaw);
+        pTransform->_41 = m_vWorldPos.x;
+        pTransform->_42 = m_vWorldPos.y;
+        pTransform->_43 = m_vWorldPos.z;
+        ResetAnimation();                         // slot 50
+        PlayAnimation(0, 0, 0, 0, 1.0f, 1.0f);    // slot 47
+        UpdateWorldPosition(1);
+    }
+    RefreshModel();                               // slot 16
+}
+
+// 0x9CEC60
+CICharactor* CICharactor::GetDisplayCharacter()
+{
+    CICharactor* pRide = GetRideObject();
+    if (!pRide || !pRide->m_pLodData->dwRideIsDisplayed)
+        return this;
+    return pRide;
+}
+
+// 0x9CF6F0
+D3DXVECTOR3* CICharactor::ComputeEffectOrigin(const D3DXVECTOR3* pTarget, D3DXVECTOR3* pOut)
+{
+    // The model's effect offset: x, height, distance towards the target; relative to a bone when
+    // the record names one, carried by the ride's seat while riding.
+    Vector3 vOffset = { m_pLodData->afEffectOffset[0], m_pLodData->afEffectOffset[1],
+                        m_pLodData->afEffectOffset[2] };
+    LString* pBoneName = m_pLodData->pEffectBoneName;
+    if (pBoneName)
+    {
+        const Matrix44* pBone = static_cast<const Matrix44*>(GetCompoundObj()->FindNodeTransform(*pBoneName));
+        if (pBone)
+        {
+            vOffset.x = pBone->_41 + vOffset.x;
+            vOffset.y = pBone->_42 + vOffset.y;
+            vOffset.z = pBone->_43 + vOffset.z;
+        }
+        CICharactor* pRide = GetRideObject();
+        if (pRide && !pRide->m_byRideMode)
+        {
+            const Matrix44* pSeat = static_cast<const Matrix44*>(pRide->GetCompoundObj()->FindNodeTransform(g_strRideBoneName));
+            if (pSeat)
+            {
+                Vector3 vSeated;
+                Vector3::TransformCoord(&vSeated, &vOffset, pSeat);   // 0x410C30
+                vOffset = vSeated;
+            }
+        }
+    }
+
+    Vector3 vDir = { pTarget->x - m_vWorldPos.x, pTarget->y - m_vWorldPos.y, pTarget->z - m_vWorldPos.z };
+    vDir.Normalize();
+    float fDistance = -vOffset.z;
+    pOut->x = m_vWorldPos.x + vDir.x * fDistance;
+    pOut->y = m_vWorldPos.y + fDistance * vDir.y + vOffset.y;
+    pOut->z = m_vWorldPos.z + fDistance * vDir.z;
+    return pOut;
+}
+
+// --- attached decorations / effects ----------------------------------------------------------------------
+
+// 0x9CD050
+void CICharactor::AddAttachedEntity(CIEntity* pDeco)
+{
+    m_decoList.push_back(pDeco);
+}
+
+// 0x9CCF50
+void CICharactor::ClearEffects()
+{
+    ClearState(STATE_ATTACHED_FX);
+    for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
+    {
+        CIEntity* pDeco = *it;
+        if (pDeco)
+        {
+            pDeco->~CIEntity();   // the deleting destructor (slot 2, flags 1)
+            MemCacheFree(pDeco);
+        }
+    }
+    m_decoList.clear();
+
+    // BUG(CL-1018): updates still waiting for their hits are dropped without being returned.
+    for (LList<SHealthUpdate*>::Type::iterator it = m_healthUpdates.begin(); it != m_healthUpdates.end(); ++it)
+    {
+        if (!(*it)->nPendingHits)
+            PoolReleaseHandle(*it, this);
+    }
+    m_healthUpdates.clear();
+}
+
+// 0x9CEC80
+void CICharactor::ClearAttachedEntities()
+{
+    for (LSet<CIEntity*>::Type::iterator it = m_attachedEntities.begin(); it != m_attachedEntities.end(); ++it)
+    {
+        CIEntity* pEntity = *it;
+        // IEntity.h:114: only an entity without a manager id may be destroyed this way.
+        if (pEntity->m_dwEntityId)
+        {
+            if (!BSAssertDialog(114, s_szEntityHeader, s_szWrongDestroy))
+                __debugbreak();
+        }
+        else
+        {
+            CEntityManager_DeferEntityRemoval(g_pEntityManager, pEntity);
+        }
+    }
+    m_attachedEntities.clear();
+}
+
+// 0x9CD2B0
+void CICharactor::RemoveAttachedEntitiesWithId(int nEffectId)
+{
+    for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
+    {
+        CIEntity* pDeco = *it;
+        if (IsDecoSkill(pDeco) && nEffectId == SDecoSkillView::From(pDeco)->nSkillId)
+            FinishSkillAction(pDeco);
+    }
+}
+
+// 0x9CDC20
+CIEntity* CICharactor::FindEffectById(int nEffectId)
+{
+    for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
+    {
+        CIEntity* pDeco = *it;
+        if (IsDecoSkill(pDeco) && SDecoSkillView::From(pDeco)->nSkillId == nEffectId)
+            return pDeco;
+    }
+    return NULL;
+}
+
+// 0x9CE0D0
+int CICharactor::GetActiveEffectId()
+{
+    for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
+    {
+        CIEntity* pDeco = *it;
+        if (IsDecoSkill(pDeco) && SDecoSkillView::From(pDeco)->bMovementRegistered)
+            return SDecoSkillView::From(pDeco)->nSkillId;
+    }
+    return 0;
+}
+
+// 0x9CD3F0
+const SSkillRowView* CICharactor::FindHighestDetectionEffect(int* pnEffectId)
+{
+    *pnEffectId = 0;
+    const SSkillRowView* pBest = NULL;
+    for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
+    {
+        if (!IsDecoSkill(*it))
+            continue;
+        SDecoSkillView* pDeco = SDecoSkillView::From(*it);
+        const SSkillRowView* pRow = pDeco->pSkillRow;
+        if (pDeco->nSkillId && pRow && pRow->dwParam84 && (!pBest || pBest->byLevel <= pRow->byLevel))
+        {
+            pBest = pRow;
+            *pnEffectId = pDeco->nSkillId;
+        }
+    }
+    return pBest;
+}
+
+// 0x9CD480
+DWORD CICharactor::GetHighestEffectValue(int* pnEffectId)
+{
+    *pnEffectId = 0;
+    const SSkillRowView* pBest = NULL;
+    for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
+    {
+        if (!IsDecoSkill(*it))
+            continue;
+        SDecoSkillView* pDeco = SDecoSkillView::From(*it);
+        const SSkillRowView* pRow = pDeco->pSkillRow;
+        if (pDeco->nSkillId && pRow && pRow->dwValue80 && (!pBest || pBest->byLevel < pRow->byLevel))
+        {
+            pBest = pRow;
+            *pnEffectId = pDeco->nSkillId;
+        }
+    }
+    return pBest ? pBest->dwValue80 : 0;
+}
+
+// 0x9CD530
+const DWORD* CICharactor::GetHighestEffectParameters()
+{
+    const SSkillRowView* pBest = NULL;
+    for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
+    {
+        if (!IsDecoSkill(*it))
+            continue;
+        SDecoSkillView* pDeco = SDecoSkillView::From(*it);
+        const SSkillRowView* pRow = pDeco->pSkillRow;
+        if (pDeco->nSkillId && pRow && pRow->dwParam94 && (!pBest || pBest->byLevel <= pRow->byLevel))
+            pBest = pRow;
+    }
+    return pBest ? &pBest->dwParam84 : NULL;
+}
+
+// 0x9CF960
+void CICharactor::SetAttachedEffect(int nEffectId)
+{
+    ClearAttachedEffect();
+    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    StartSkillActionById(pDeco, 0, this, nEffectId, 1, 0, 0);
+    AddAttachedEntity(pDeco);
+    m_dwAttachedEffectId = nEffectId;
+}
+
+// 0x9CD5C0
+void CICharactor::ClearAttachedEffect()
+{
+    if (m_dwAttachedEffectId)
+    {
+        RemoveAttachedEntitiesWithId(m_dwAttachedEffectId);
+        m_dwAttachedEffectId = 0;
+    }
+}
+
+// 0x9CF270
+void CICharactor::CreatePendingSkillEffects()
+{
+    for (int i = 0; i < g_nPendingBuffCount; ++i)
+    {
+        DWORD dwSkillId = g_adwPendingBuffSkill[i];
+        SSkillDataView* pSkill = FindSkillDataOnDemand(&g_GlobalDataManager, dwSkillId);
+        if (pSkill->param.bHasToken)
+        {
+            CIEntity* pDeco = g_pfnCreateSkillDeco();
+            StartSkillActionById(pDeco, g_adwPendingBuffToken[i], this, dwSkillId, 1, 0, g_abPendingBuffFlag[i]);
+            AddAttachedEntity(pDeco);
+        }
+    }
+    g_nPendingBuffCount = 0;
+}
+
+// 0x9CF2F0
+void CICharactor::UpdateStateEffect(int bShow)
+{
+    if (0.0f == m_fScale)
+        return;
+    if (bShow)
+    {
+        // No null check of the quest record (exact; ApplySpawnPosition tests it first).
+        SQuestStateView* pQuest = CQuestManager_FindActiveQuest(LocalPlayerView()->pQuestManager, m_dwGID);
+        if (m_byQuestMarkState == pQuest->byMarkState)
+            return;
+        if (m_byQuestMarkState != kQuestMarkNone)
+            RemoveAttachedEntitiesWithId(GetStateEffectId(m_byQuestMarkState));
+        m_byQuestMarkState = pQuest->byMarkState;
+        CIEntity* pDeco = g_pfnCreateSkillDeco();
+        StartSkillActionById(pDeco, 0, this, GetStateEffectId(pQuest->byMarkState), 1, 0, 0);
+        // BUG(CL-1019): a decoration that started no effect is neither adopted nor deleted.
+        if (!SDecoSkillView::From(pDeco)->listEffects.empty())
+            AddAttachedEntity(pDeco);
+    }
+    else if (m_byQuestMarkState != kQuestMarkNone)
+    {
+        RemoveAttachedEntitiesWithId(GetStateEffectId(m_byQuestMarkState));
+        m_byQuestMarkState = kQuestMarkNone;
+    }
+}
+
+// 0x9CB7C0
+void CICharactor::SpawnPendingHitEffects()
+{
+    if (reinterpret_cast<SEntityManagerView*>(g_pEntityManager)->bUnknown3C || !g_pLocalPlayer)
+        return;
+    if (!m_abyPendingHit[0] && !m_abyPendingHit[1] && !m_abyPendingHit[2] && !m_byUnknown75C)
+        return;
+
+    if (GetCurrentDisplayConfig()->byEffectDetail > 1)
+    {
+        // The particles fly from the Bip01 bone (the position when the model has none).
+        LString strBone("Bip01");
+        ICompoundObj* pModel = GetCompoundObj();
+        const Matrix44* pBone = static_cast<const Matrix44*>(pModel->FindNodeTransform(strBone));
+        Vector3 vFrom;
+        if (pBone)
+        {
+            Vector3 vBone = { pBone->_41, pBone->_42, pBone->_43 };
+            Vector3::TransformCoord(&vFrom, &vBone, static_cast<const Matrix44*>(pModel->GetTransform()));   // 0x410C30
+        }
+        else
+        {
+            vFrom = ToVector3(m_vWorldPos);
+        }
+        CICPlayer_CreateAbsorptionParticles(g_pLocalPlayer, &vFrom, m_abyPendingHit[0], m_abyPendingHit[1],
+                                            m_abyPendingHit[2], m_byUnknown75C, m_dwUnknown760);
+    }
+    else if (m_abyPendingHit[2])
+    {
+        CICPlayer_ConsumeHwanOrbs(g_pLocalPlayer, m_abyPendingHit[2]);
+    }
+    m_abyPendingHit[0] = 0;
+    m_abyPendingHit[1] = 0;
+    m_abyPendingHit[2] = 0;
+    m_byUnknown75C     = 0;
+}
+
+// 0x9C8A00
+void CICharactor::RequestModelRefresh(DWORD dwSkillId, BYTE bPlain)
+{
+    m_dwRefreshSkillId = dwSkillId;
+    m_bRefreshPlain    = bPlain;
+    m_bRefreshPending  = 1;
+    if (bPlain)
+    {
+        m_dwRefreshRequested = 0;   // inlined setter 0x9C7B70
+        return;
+    }
+    m_dwRefreshRequested = 1;
+    m_pRefreshSkill = g_pfnCreateSkillDeco();
+}
+
+// 0x9D1A50
+void CICharactor::QueueHealthUpdate(SHealthUpdate* pUpdate)
+{
+    if (m_healthUpdates.empty())
+    {
+        // Nothing waiting: an update without pending hits applies at once.
+        if (!pUpdate->nPendingHits)
+        {
+            PoolReleaseHandle(pUpdate, this);
+            return;
+        }
+        m_dwHealthUpdateTime = g_dwCurrentTime;
+    }
+    m_healthUpdates.push_back(pUpdate);
+    ProcessHealthUpdates(NULL);
+}
+
+// 0x9CF3E0
+void CICharactor::ProcessHealthUpdates(SHealthUpdate* pUpdate)
+{
+    // An update that is not queued (any more) applies at once.
+    if (pUpdate)
+    {
+        LList<SHealthUpdate*>::Type::iterator it = m_healthUpdates.begin();
+        while (it != m_healthUpdates.end() && *it != pUpdate)
+            ++it;
+        if (it == m_healthUpdates.end())
+            PoolReleaseHandle(pUpdate, this);
+    }
+
+    // Apply the front updates whose hits have been shown; a front update that still waits blocks
+    // the queue, and after 5 s without progress it is dropped.
+    while (!m_healthUpdates.empty())
+    {
+        SHealthUpdate* pFront = m_healthUpdates.front();
+        if (pFront->nPendingHits > 0)
+        {
+            if (g_dwCurrentTime - m_dwHealthUpdateTime > kHealthQueueTimeout)
+            {
+                m_dwHealthUpdateTime = g_dwCurrentTime;
+                // BUG(CL-1018): the dropped update is not returned to its pool.
+                m_healthUpdates.pop_front();
+                BSTraceLog(s_szHealthDropped, pFront->nPendingHits, (int)m_healthUpdates.size());
+            }
+            return;
+        }
+        m_dwHealthUpdateTime = g_dwCurrentTime;
+        PoolReleaseHandle(pFront, this);
+        m_healthUpdates.pop_front();
+    }
+}
+
+// --- stealth levels ------------------------------------------------------------------------------------
+
+// 0x9CDC90
+BOOL CICharactor::GetStealthLevels(DWORD adwLevels[32])
+{
+    BOOL bFound = FALSE;
+    if (m_byVisibilityMode != kVisibilityStealthB && m_byVisibilityMode != kVisibilityStealthA)
+        return FALSE;
+    for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
+    {
+        if (!IsDecoSkill(*it))
+            continue;
+        SSkillDataView* pSkill = SDecoSkillView::From(*it)->pSkillData;
+        if (pSkill && pSkill->pStealthLevels && pSkill->pStealthLevels->dwMask)
+        {
+            ApplyMaxToMaskedSlots(bFound == FALSE, pSkill->pStealthLevels, adwLevels);
+            bFound = TRUE;
+        }
+    }
+    return bFound;
+}
+
+namespace
+{
+    // The level / range collection shared by GetDetectionLevels and CollectAttachedEffectLevels:
+    // every set bit raises its level, and a raised level takes the skill's range (range kind 1).
+    void CollectLevels(LList<CIEntity*>::Type& decoList, SSkillDataView::SLevelMask* SSkillDataView::* pMember,
+                       DWORD adwLevels[32], DWORD adwRanges[32], BOOL& bFound)
+    {
+        for (LList<CIEntity*>::Type::iterator it = decoList.begin(); it != decoList.end(); ++it)
+        {
+            if (!IsDecoSkill(*it))
+                continue;
+            SSkillDataView* pSkill = SDecoSkillView::From(*it)->pSkillData;
+            if (!pSkill)
+                continue;
+            SSkillDataView::SLevelMask* pMask = pSkill->*pMember;
+            if (!pMask || !pMask->dwMask)
+                continue;
+            if (!bFound)
+            {
+                bFound = TRUE;
+                for (int i = 0; i < 32; ++i)
+                {
+                    adwRanges[i] = 0;
+                    adwLevels[i] = 0;
+                }
+            }
+            DWORD dwMask = pMask->dwMask;
+            for (int i = 0; i < 32; ++i, dwMask >>= 1)
+            {
+                if (!(dwMask & 1))
+                    continue;
+                DWORD dwLevel = (pSkill->*pMember)->dwLevel;
+                if (adwLevels[i] < dwLevel)
+                {
+                    adwLevels[i] = dwLevel;
+                    if (pSkill->pRange && pSkill->pRange->dwKind == 1)
+                        adwRanges[i] = pSkill->pRange->dwRange;
+                }
+            }
+        }
+    }
+}
+
+// 0x9CDD30
+BOOL CICharactor::GetDetectionLevels(DWORD adwLevels[32], DWORD adwRanges[32])
+{
+    BOOL bFound = FALSE;
+    CollectLevels(m_decoList, &SSkillDataView::pDetectLevels, adwLevels, adwRanges, bFound);
+    return bFound;
+}
+
+// 0x9CDF00
+BOOL CICharactor::CollectAttachedEffectLevels(DWORD adwLevels[32], DWORD adwRanges[32])
+{
+    BOOL bFound = FALSE;
+    CollectLevels(m_decoList, &SSkillDataView::pRevealLevels, adwLevels, adwRanges, bFound);
+    return bFound;
+}
+
+// 0x9D25E0
+int CICharactor::CollectAttachedEffectInfos(LVector<SAttachedEffectInfo>::Type* pOut)
+{
+    for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
+    {
+        if (!IsDecoSkill(*it))
+            continue;
+        SDecoSkillView* pDeco = SDecoSkillView::From(*it);
+        if (pDeco->nSkillId <= 0)
+            continue;
+
+        SAttachedEffectInfo info;
+        info.nSkillId  = pDeco->nSkillId;
+        info.dwParam   = pDeco->dwParamC8;
+        info.bDetected = 0;
+        // Detected: the character's reveal levels reach every stealth kind of the effect.
+        if (pDeco->pSkillData && pDeco->pSkillData->pStealthLevels)
+        {
+            DWORD adwStealth[32];
+            DWORD adwReveal[32];
+            DWORD adwRanges[32];
+            ApplyMaxToMaskedSlots(1, pDeco->pSkillData->pStealthLevels, adwStealth);
+            if (CollectAttachedEffectLevels(adwReveal, adwRanges))
+            {
+                int nResult = 0;
+                for (int i = 0; i < 32; ++i)
+                {
+                    if (adwStealth[i])
+                        nResult = (adwReveal[i] >= adwStealth[i]) ? 1 : 2;
+                }
+                if (nResult != 2)
+                    info.bDetected = 1;
+            }
+        }
+        if (pDeco->nPhase == kDecoPhaseServer)
+        {
+            info.byKind = 0;
+            info.pName  = NULL;
+            pOut->push_back(info);
+        }
+        else if (pDeco->nPhase == kDecoPhaseScript)
+        {
+            info.byKind = 1;
+            info.pName  = &pDeco->strName;
+            pOut->push_back(info);
+        }
+    }
+    return (int)pOut->size();
+}
+
+// --- abnormal states ----------------------------------------------------------------------------------
+
+// 0x9CD5E0
+DWORD CICharactor::SetAbnormalStateMask(DWORD dwMask)
+{
+    DWORD dwChanged = dwMask ^ m_dwAbnormalMask;
+    DWORD dwBit = 1;
+    for (int i = 0; i < 32; ++i, dwBit <<= 1)
+    {
+        if (!(dwBit & dwChanged))
+            continue;
+
+        // The effect of the state: PARAM_<state name>.
+        LWString strParam(L"PARAM_");
+        strParam.append(MultiToLWString(GetAbnormalStateInfo(dwBit, 1)));
+        int nEffectId = ResolveNameToId(strParam.c_str(), NULL);
+        bool bColorAllowed = m_byVisibilityMode != kVisibilityInvisible && m_byUnknown448 != 2;
+        ICompoundObj* pModel = GetCompoundObj();
+
+        if (dwBit & dwMask)
+        {
+            // The state starts: its effect, a colour fade and the animation speed.
+            CIEntity* pDeco = g_pfnCreateSkillDeco();
+            StartSkillActionById(pDeco, 0, this, nEffectId, 0, 0, 0);
+            switch (dwBit)
+            {
+            case ABNORMAL_FROZEN:
+                ClearState(STATE_MOVING);
+                m_bAnimationStopped = 1;
+                break;
+            case ABNORMAL_FROSTBITE:
+                if (bColorAllowed)
+                    StartModelColorFade(pModel, D3DXVECTOR3(0.47058824f, 0.54901963f, 1.0f),
+                                        D3DXVECTOR3(0.3137255f, 0.38431373f, 1.0f));
+                m_fAnimSpeed = kAnimSpeedSlow;
+                break;
+            case ABNORMAL_SHOCK:
+            case ABNORMAL_2000:
+            case ABNORMAL_4000:
+                if (bColorAllowed)
+                    StartModelColorFade(pModel, D3DXVECTOR3(1.0f, 1.0f, 0.25098041f),
+                                        D3DXVECTOR3(0.627451f, 1.0f, 0.0f));
+                break;
+            case ABNORMAL_BURN:
+                if (bColorAllowed)
+                    StartModelColorFade(pModel, D3DXVECTOR3(1.0f, 0.3137255f, 0.3137255f),
+                                        D3DXVECTOR3(1.0f, 0.56470591f, 0.1254902f));
+                break;
+            case ABNORMAL_POISON:
+                if (bColorAllowed)
+                    StartModelColorFade(pModel, D3DXVECTOR3(0.10980392f, 0.19607843f, 0.062745102f),
+                                        D3DXVECTOR3(0.25098041f, 0.35686275f, 0.17647059f));
+                break;
+            case ABNORMAL_ZOMBIE:
+                if (bColorAllowed)
+                    StartModelColorFade(pModel, D3DXVECTOR3(0.40784314f, 0.3137255f, 1.0f),
+                                        D3DXVECTOR3(0.3137255f, 0.1882353f, 0.60392159f));
+                break;
+            case ABNORMAL_SLOW:
+                m_fAnimSpeed = kAnimSpeedSlower;
+                break;
+            default:
+                break;
+            }
+            if (pDeco)
+                AddAttachedEntity(pDeco);
+        }
+        else
+        {
+            // The state ends: its effect, the colour and the speed go back.
+            RemoveAttachedEntitiesWithId(nEffectId);
+            switch (dwBit)
+            {
+            case ABNORMAL_FROZEN:
+                m_bAnimationStopped = 0;
+                break;
+            case ABNORMAL_FROSTBITE:
+                if (bColorAllowed)
+                    pModel->StopMovementInterpolation();
+                m_fAnimSpeed = kAnimSpeedNormal;
+                break;
+            case ABNORMAL_SHOCK:
+            case ABNORMAL_BURN:
+            case ABNORMAL_POISON:
+            case ABNORMAL_ZOMBIE:
+            case ABNORMAL_4000:
+                if (bColorAllowed)
+                    pModel->StopMovementInterpolation();
+                break;
+            case ABNORMAL_2000:
+                // Only the visibility mode is tested here (exact).
+                if (m_byVisibilityMode != kVisibilityInvisible)
+                    pModel->StopMovementInterpolation();
+                break;
+            case ABNORMAL_SLOW:
+                m_fAnimSpeed = kAnimSpeedNormal;
+                break;
+            default:
+                break;
+            }
+        }
+    }
+    m_dwAbnormalMask = dwMask;
+    return dwMask;
+}
+
+// 0x9D21E0
+void CICharactor::SetAbnormalState(DWORD dwBit, const SAbnormalState* pState)
+{
+    m_abnormalStates[dwBit] = *pState;
+}
+
+// 0x9CF9A0
+SAbnormalState* CICharactor::FindAbnormalState(DWORD dwBit)
+{
+    LMap<DWORD, SAbnormalState>::Type::iterator it = m_abnormalStates.find(dwBit);
+    if (it == m_abnormalStates.end())
+        return NULL;
+    return &it->second;
+}
+
+namespace
+{
+    // A state record with only its level set (the padding bytes are left as they are).
+    SAbnormalState MakeAbnormalState(BYTE byLevel)
+    {
+        SAbnormalState state;
+        state.byFlag00  = 0;
+        state.wValue02  = 0;
+        state.byLevel   = byLevel;
+        state.dwValue08 = 0;
+        state.dwValue0C = 0;
+        return state;
+    }
+}
+
+// 0x9D2220
+void CICharactor::ReadAbnormalStates(DWORD dwMask, CMsgStreamBuffer* pMsg)
+{
+    // Other characters rebuild their 32 slots; the local character keeps its own.
+    if (this != g_pLocalPlayer)
+    {
+        m_abnormalSlots.clear();
+        m_abnormalSlots.resize(32, MakeAbnormalState(0));
+    }
+
+    DWORD dwBit = 1;
+    for (int i = 0; i < 32; ++i, dwBit <<= 1)
+    {
+        if (!(dwBit & dwMask))
+            continue;
+        if (!(dwBit & kAbnormalVisible))
+            continue;
+
+        if (pMsg->m_nWritten - pMsg->m_nRead == 0)
+        {
+            BSTraceLog("AbnormalState Err. (%s)", m_strName.c_str());
+            BSTraceLog("    -> (%d - %x, %x)", i, dwMask, dwBit);
+        }
+        BYTE byLevel;
+        pMsg->ReadBytes(&byLevel, 1);
+
+        LMap<DWORD, SAbnormalState>::Type::iterator it = m_abnormalStates.find(dwBit);
+        if (it == m_abnormalStates.end())
+        {
+            SAbnormalState state = MakeAbnormalState(byLevel);
+            m_abnormalStates[dwBit] = state;
+            m_abnormalSlots[i] = state;
+        }
+        else
+        {
+            it->second.byLevel = byLevel;
+            m_abnormalSlots[i] = it->second;
+        }
+    }
+}
+
+// 0x9D2460
+void CICharactor::RefreshAbnormalStates(DWORD dwMask)
+{
+    m_abnormalSlots.clear();
+    m_abnormalSlots.resize(32, MakeAbnormalState(0));
+
+    DWORD dwBit = 1;
+    for (int i = 0; i < 32; ++i, dwBit <<= 1)
+    {
+        if (!(dwMask & dwBit))
+            continue;
+        LMap<DWORD, SAbnormalState>::Type::iterator it = m_abnormalStates.find(dwBit);
+        if (it == m_abnormalStates.end())
+        {
+            SAbnormalState state = MakeAbnormalState(0);
+            m_abnormalStates[dwBit] = state;
+            m_abnormalSlots[i] = state;
+        }
+        else
+        {
+            m_abnormalSlots[i] = it->second;
+        }
+    }
 }

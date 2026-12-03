@@ -13,9 +13,13 @@
 #include "SStateHandlerSlot.h"
 #include "SMovementCtl.h"
 #include "SCharLodData.h"
+#include "SHealthUpdate.h"
+#include "SAttachedEffectInfo.h"
 
 class CMsgStreamBuffer;
 struct SCharacterRecord;
+struct SPointLightParam;
+struct SSkillRowView;
 
 // CICharactor (RTTI .?AVCICharactor@@; original D:\vss-od\Silkroad\Client\client\ICharactor.cpp).
 // Bases (RTTI PMD): CIGIDObject @0, SICharInfo @0x254 (the 0x20-byte move/speed record). The
@@ -104,13 +108,13 @@ public:
     virtual float IntersectRay(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3* pDir);
     // 0x9D15A0 (slot 34): read the custom-data block of the spawn packet.
     virtual void ReadCustomData(CMsgStreamBuffer* pMsg);
-    // 0x52EA00 (slot 35, shared nullsub `retn 4`).
-    virtual void ReservedSlot35(void* pParam);
+    // 0x52EA00 (slot 35, shared nullsub `retn 4`): TryEnterState calls it after every entry.
+    virtual void OnStateEntered(int nState);
     // 0x9C74D0 (slot 36): the record of the override ref object, else the character record.
     virtual SObjectDefinition* GetEffectiveReferenceData();
     // 0x9CF530 (slot 37).
     virtual void SetWorldPosition(const NavPlace* pPlace);
-    // 0x9D0DA0 (slot 38): draw the HP / MP bars over the character (PART B).
+    // 0x9D0DA0 (slot 38): draw the HP / MP bars over the character (OnTransformChanged kind 4).
     virtual void DrawStatusBars();
     // 0x52EA10 (slot 39) / 0x52EA20 (slot 40): store the maximum HP / MP; return it.
     virtual DWORD SetMaxHealth(DWORD dwMaxHealth);
@@ -140,8 +144,9 @@ public:
     virtual int HandleEvent();
     // 0x9CA510 (slot 52).
     virtual void ResetReferenceData();
-    // 0x52EA40 (slot 53, shared nullsub `retn 4`).
-    virtual void ReservedSlot53(void* pParam);
+    // 0x52EA40 (slot 53, shared nullsub `retn 4`): TryEnterState calls it before the enter handler
+    // of a state whose bit is in m_dwPendingStateMask.
+    virtual void OnPendingStateEntered(DWORD dwStateBit);
     // Slot 54 does not exist in CICharactor's table (0xDE256C has 54 entries); LeaveState calls it
     // only for a pending-state bit, which only the descendants that declare it set. Declared here
     // with an empty body so the call is well-formed (behaviour-equivalent: never reached on a plain
@@ -199,23 +204,146 @@ public:
     // address of those fields.
     NavPlace GetCurrentPlace() const;
 
-    // --- PART B (bodies ported by the next fork; signatures from the call sites) ---
-    void ClearState(int nState);                                     // 0x9C8810
-    BYTE TryEnterState(BYTE nState, int nParam);                     // 0x9C9920
-    void UpdateOrientation();                                        // 0x9C9400
-    void RefreshModel();                                             // 0x9D1AC0
-    void UpdateStealthVisibility();                                  // 0x9CE950
-    void UpdateRiderTransform();                                     // 0x9D05D0
-    void UpdateRideTransform();                                      // 0x9D0660
-    void DrawNameLabels();                                           // 0x9D0A80
-    void ClearEffects();                                             // 0x9CCF50
-    void ClearAttachedEntities();                                    // 0x9CEC80
-    void SpawnPendingHitEffects();                                   // 0x9CB7C0
-    void CreatePendingSkillEffects();                                // 0x9CF270
-    void UpdateStateEffect(int nParam);                              // 0x9CF2F0
-    void SetVisibilityMode(BYTE byMode, int nParam2, int nParam3);   // 0x9CF880
-    void AddAttachedEntity(CIEntity* pDeco);                         // 0x9CD050
-    void SetHealth(DWORD dwHealth) { m_dwHealth = dwHealth; }        // 0x9C78A0 (inline)
+    // --- states -----------------------------------------------------------------------------------
+    // 0x9C9920: enter state nState with nParam: check the masks of its handler entry, leave the
+    // states of its clear mask, run its enter handler, then OnStateEntered (slot 35). 0 = refused.
+    BYTE TryEnterState(BYTE nState, int nParam);
+    // 0x9C8810: leave state nState when it is active.
+    void ClearState(int nState);
+    // 0x9CA2F0: riding (state 12) on / off.
+    void SetRideState(BYTE bRiding);
+    // 0x9CA430: switch the motion (0 stand, 2 walk, 3 run, 4 sit, 12) and enter its state.
+    void SetMotionMode(BYTE byMotion);
+    // 0x9C7B20: 0 outside visibility mode 1; else 1, or 2 / 3 in Hwan mode (by m_byUnknown2C3).
+    BYTE GetStealthKind();
+
+    // --- action flags (m_dwActionFlags) -----------------------------------------------------------
+    // 0x9C7B50
+    bool HasActionFlag(DWORD dwFlag);
+    // 0x9C9630 / 0x9C9650: set / toggle flags; flag 1 re-applies the attachment visibility rule.
+    void AddActionFlags(DWORD dwFlags);
+    void ToggleActionFlags(DWORD dwFlags);
+    // 0x9C92A0: decide (rule kind nKind) whether the model's attachments are shown, and apply it.
+    BYTE ApplyActionFlagRule(int nKind, int nArg1, BYTE byArg2, const void* pArg3, int nArg4, int nArg5,
+                             int nArg6);
+    // 0x9C8850 / 0x9C88A0 / 0x9C8900: the three rule kinds of ApplyActionFlagRule.
+    BYTE ProcessActionFlagKind1(int nSub, BYTE byValue, BYTE* pbShow);
+    BYTE ProcessActionFlagKind2(const void* pSource, int nKind, BYTE* pbShow);
+    BYTE ProcessActionFlagKind3(int nSub, int nMode, int nValue, BYTE* pbShow);
+
+    // --- health / labels --------------------------------------------------------------------------
+    // 0x9C78A0 (inline)
+    void SetHealth(DWORD dwHealth) { m_dwHealth = dwHealth; }
+    // 0x9C7880: the health, at most the maximum.
+    DWORD GetClampedHealth();
+    // 0x9C78B0: add nDelta to the health (not below 0).
+    void AddHealth(int nDelta);
+    // 0x9C77C0: show pText over the character for 10 s in dwColor.
+    void ShowChatMessage(const LWString* pText, DWORD dwColor);
+    // 0x9D0A80: draw the title, name and chat labels; the status bars through OnTransformChanged.
+    void DrawNameLabels();
+    // 0x9CEF40: the name label is drawn (game options, distance, kind).
+    BOOL ShouldDrawName();
+    // 0x9CF050: the status bars are drawn (game options, kind, party, selection).
+    BOOL ShouldDrawStatusBars();
+    // 0x9C7930: colour the name of a player / guard by the guild relation.
+    void UpdateGuildNameColor();
+    // 0x9CFD50: colour the name by kind, PK state, faction, guild war and party.
+    void UpdateNameColor();
+    // 0x9D02A0: store the PK state and recolour the name.
+    void SetPkState(BYTE byState);
+    // 0x9CA930: Hwan mode byMode; the title shows the matching Hwan level name.
+    void SetHwanMode(BYTE byMode);
+
+    // --- spawn record -------------------------------------------------------------------------------
+    // 0x9C7AB0 / 0x9C7AD0
+    void SetSpawnRegionId(const WORD* pRegionId);
+    void SetSpawnPosition(const D3DXVECTOR3* pPos);
+    // 0x9E4770: the wrapper of EquipGearByLevelImpl (0x9E3C40).
+    BYTE EquipGearByLevel(BYTE byLevel, int nArg2, int nArg3, int nArg4, int nArg5, int nArg6);
+
+    // --- model / transform --------------------------------------------------------------------------
+    // 0x9CA600: load the model pPath, keeping the angle, position and object kind; the states restart.
+    void ChangeModel(LString* pPath);
+    // 0x9D1AC0: reload the model of the record's current AssocFileObj variant.
+    void ReloadModelFromRecord();
+    // 0x9CD090: transform into dwRefObjId (0 = back to the own object); players also show the
+    // equipment items of pEquipItems.
+    void SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type* pEquipItems);
+    // 0x9C9400: apply the ground-normal and scale blends to the model rotation.
+    void UpdateOrientation();
+    // 0x9C9AC0: start the coloured point light at *pPos (nothing without pParam).
+    void StartColorEffect(const D3DXVECTOR3* pPos, const SPointLightParam* pParam);
+    // 0x9CF880: visibility mode byMode (1 invisible, 4 translucent). Always 1.
+    BYTE SetVisibilityMode(BYTE byMode, int nParam2, BYTE byParam3);
+    // 0x9CE950: stealth: hidden / translucent / visible against the local character's detection.
+    void UpdateStealthVisibility();
+
+    // --- ride -----------------------------------------------------------------------------------------
+    // 0x9D05D0: put this rider on its ride's ride bone.
+    void UpdateRiderTransform();
+    // 0x9D0660: a ride in mode 2 follows its rider.
+    void UpdateRideTransform();
+    // 0x9CF600: get off the ride.
+    void DetachRide();
+    // 0x9CEC60: the ride when its record shows the ride for the rider, else this.
+    CICharactor* GetDisplayCharacter();
+    // 0x9CF6F0: the origin of an effect aimed at *pTarget, into *pOut.
+    D3DXVECTOR3* ComputeEffectOrigin(const D3DXVECTOR3* pTarget, D3DXVECTOR3* pOut);
+
+    // --- attached decorations / effects ---------------------------------------------------------------
+    // 0x9CD050: adopt a decoration (m_decoList).
+    void AddAttachedEntity(CIEntity* pDeco);
+    // 0x9CCF50: leave state 2, delete every decoration and apply every pending health update.
+    void ClearEffects();
+    // 0x9CEC80: remove the attached entities through the entity manager.
+    void ClearAttachedEntities();
+    // 0x9CD2B0: finish every skill decoration of effect nEffectId.
+    void RemoveAttachedEntitiesWithId(int nEffectId);
+    // 0x9CDC20: the skill decoration of effect nEffectId, or NULL.
+    CIEntity* FindEffectById(int nEffectId);
+    // 0x9CE0D0: the effect id of the first skill decoration with a running animation, or 0.
+    int GetActiveEffectId();
+    // 0x9CD3F0 / 0x9CD480 / 0x9CD530: the highest-level skill row with the queried parameter.
+    const SSkillRowView* FindHighestDetectionEffect(int* pnEffectId);
+    DWORD GetHighestEffectValue(int* pnEffectId);
+    const DWORD* GetHighestEffectParameters();
+    // 0x9CF960 / 0x9CD5C0: the single "attached" effect (m_dwAttachedEffectId).
+    void SetAttachedEffect(int nEffectId);
+    void ClearAttachedEffect();
+    // 0x9CF270: start the buff effects of the spawn packet.
+    void CreatePendingSkillEffects();
+    // 0x9CF2F0: show (bShow) or remove the quest mark of an NPC.
+    void UpdateStateEffect(int bShow);
+    // 0x9CB7C0: spawn the absorption particles of the pending hits towards the local character.
+    void SpawnPendingHitEffects();
+    // 0x9C8A00: request a model refresh at the next Update (with the skill dwSkillId restarted
+    // unless bPlain).
+    void RequestModelRefresh(DWORD dwSkillId, BYTE bPlain);
+    // 0x9D1A50 / 0x9CF3E0: queue a pending health change / apply the finished ones in order.
+    void QueueHealthUpdate(SHealthUpdate* pUpdate);
+    void ProcessHealthUpdates(SHealthUpdate* pUpdate);
+
+    // --- stealth levels (32 kinds) ----------------------------------------------------------------
+    // 0x9CDC90: the stealth levels this character's effects give (visibility modes 6 / 7 only).
+    BOOL GetStealthLevels(DWORD adwLevels[32]);
+    // 0x9CDD30 / 0x9CDF00: the detection / reveal levels and ranges of the attached effects.
+    BOOL GetDetectionLevels(DWORD adwLevels[32], DWORD adwRanges[32]);
+    BOOL CollectAttachedEffectLevels(DWORD adwLevels[32], DWORD adwRanges[32]);
+    // 0x9D25E0: describe every server skill effect; returns the size of *pOut.
+    int CollectAttachedEffectInfos(LVector<SAttachedEffectInfo>::Type* pOut);
+
+    // --- abnormal states ------------------------------------------------------------------------------
+    // 0x9CD5E0: show the abnormal-state bits dwMask on the model (effects, colours, speed).
+    DWORD SetAbnormalStateMask(DWORD dwMask);
+    // 0x9D21E0: store the record of abnormal-state bit dwBit.
+    void SetAbnormalState(DWORD dwBit, const SAbnormalState* pState);
+    // 0x9CF9A0: the record of abnormal-state bit dwBit, or NULL.
+    SAbnormalState* FindAbnormalState(DWORD dwBit);
+    // 0x9D2220: read the levels of the abnormal states dwMask from pMsg.
+    void ReadAbnormalStates(DWORD dwMask, CMsgStreamBuffer* pMsg);
+    // 0x9D2460: rebuild the 32 slots from the records of dwMask.
+    void RefreshAbnormalStates(DWORD dwMask);
 
 public:
     CClassLink<CICharactor>      m_charLink;             // +0x274 entry in the CICharactor object list
@@ -223,23 +351,23 @@ public:
     // character calls their slots 14 (still alive), 15 (render) and 16 (model option) and deletes
     // the finished ones (ClearEffects / Update).
     LList<CIEntity*>::Type       m_decoList;             // +0x284
-    // Pending effect handles (QueueEffect 0x9D1A50 / ProcessEffectQueue 0x9CF3E0): each points at a
-    // pooled handle; a cleared handle (*p == 0) is released through PoolReleaseHandle (0xA560B0).
-    LList<DWORD*>::Type          m_effectQueue;          // +0x290
-    DWORD                        m_dwEffectQueueTime;    // +0x29C g_dwCurrentTime when the queue started
+    // Pending health changes (QueueHealthUpdate 0x9D1A50 / ProcessHealthUpdates 0x9CF3E0): pooled
+    // records applied in order once their hits have been shown (PoolReleaseHandle 0xA560B0).
+    LList<SHealthUpdate*>::Type  m_healthUpdates;        // +0x290
+    DWORD                        m_dwHealthUpdateTime;   // +0x29C g_dwCurrentTime of the last queue change
     DWORD                        m_dwOverrideRefObjId;   // +0x2A0 0 = use m_dwRefObjId (GetRefObjId)
     DWORD                        m_dwUnknown2A4;         // +0x2A4 cleared with the ride link
     BYTE                         m_byUnknown2A8;         // +0x2A8
-    BYTE                         m_byUnknown2A9;         // +0x2A9
+    BYTE                         m_byRideMode;           // +0x2A9 0: a rider snaps to the ride's bone; 2: the ride follows its rider
     WORD                         m_wPad2AA;              // +0x2AA
     DWORD                        m_dwRideEntityId;       // +0x2AC entity id of the ride (SetRideGid)
     DWORD                        m_dwRiderEntityId;      // +0x2B0 entity id of the rider (SetRiderGid)
-    LSet<DWORD>::Type            m_attachedEntityIds;    // +0x2B4 ClearAttachedEntities (IEntity.h:114)
+    LSet<CIEntity*>::Type        m_attachedEntities;     // +0x2B4 entities removed with the character (ClearAttachedEntities)
     BYTE                         m_bDrawnByRide;         // +0x2C0 set while the ride renders this rider
-    BYTE                         m_byUnknown2C1;         // +0x2C1 0xFF after construction
+    BYTE                         m_byQuestMarkState;     // +0x2C1 quest mark shown over an NPC; 0xFF = none (UpdateStateEffect)
     BYTE                         m_byVisibilityMode;     // +0x2C2 4 = not displayed (SetVisibilityMode)
-    BYTE                         m_byUnknown2C3;         // +0x2C3
-    DWORD                        m_dwUnknown2C4;         // +0x2C4
+    BYTE                         m_byUnknown2C3;         // +0x2C3 SetVisibilityMode third argument (GetStealthKind)
+    DWORD                        m_dwAbnormalMask;       // +0x2C4 abnormal-state bits shown on the model (SetAbnormalStateMask)
     LMap<DWORD, SAbnormalState>::Type m_abnormalStates;  // +0x2C8 by state bit
     LVector<SAbnormalState>::Type     m_abnormalSlots;   // +0x2D4 32 slots, one per bit
     BYTE                         m_bNormalPending;       // +0x2E4 SetOrientationTarget
@@ -252,15 +380,15 @@ public:
     D3DLIGHT9                    m_pointLight;           // +0x36C point light (diffuse = 2 * fade)
     DWORD                        m_adwUnknown3D4[3];     // +0x3D4
     SInterpFloat                 m_aLightFade[3];        // +0x3E0 red / green / blue fade to 0
-    BYTE                         m_bMovementFrozen;      // +0x440 no movement restart / move check
+    BYTE                         m_bMovementFrozen;      // +0x440 riding (state 12): no movement restart / move check
     BYTE                         m_byUnknown441;         // +0x441
     WORD                         m_wPad442;              // +0x442
     float                        m_fUnknown444;          // +0x444
-    BYTE                         m_byUnknown448;         // +0x448
+    BYTE                         m_byUnknown448;         // +0x448 1: no death state; 2: no abnormal colour
     BYTE                         m_abyPad449[3];         // +0x449
     float                        m_fUnknown44C;          // +0x44C
     DWORD                        m_dwUnknown450;         // +0x450 100 after ResetReferenceData
-    DWORD                        m_dwUnknown454;         // +0x454 100 after ResetReferenceData
+    DWORD                        m_dwMana;               // +0x454 100 after ResetReferenceData (DrawStatusBars)
     DWORD                        m_dwMaxHealth;          // +0x458 SetMaxHealth (slot 39)
     DWORD                        m_dwMaxMana;            // +0x45C SetMaxMana (slot 40)
     DWORD                        m_dwHealth;             // +0x460 SetHealth (custom data kind 1)
@@ -271,18 +399,16 @@ public:
     BYTE                         m_byStance;             // +0x471 4 = stall (state 15)
     WORD                         m_wPad472;              // +0x472
     BYTE                         m_abLabelFont[0x68];    // +0x474 CGFontTexture of the label (unported)
-    DWORD                        m_dwUnknown4DC;         // +0x4DC
+    DWORD                        m_dwLabelColor;         // +0x4DC colour of the chat label (ShowChatMessage)
     int                          m_nActionDelayMs;       // +0x4E0 counts down; at 0 re-enters state 8
     DWORD                        m_dwUnknown4E4;         // +0x4E4
     float                        m_fHwanSpeed;           // +0x4E8 third speed of the spawn packet
     float                        m_fHwanSpeedRatio;      // +0x4EC 100 / m_fHwanSpeed
-    float                        m_fLabelX;              // +0x4F0 screen position of the labels
-    float                        m_fLabelY;              // +0x4F4
-    float                        m_fLabelDepth;          // +0x4F8
+    D3DXVECTOR3                  m_vLabelPos;            // +0x4F0 screen x / y of the labels, z = depth
     BYTE                         m_byUnknown4FC;         // +0x4FC
     BYTE                         m_abyPad4FD[3];         // +0x4FD
     LSet<BYTE>::Type             m_customFlags;          // +0x500 custom-data flag bytes (ReadCustomData)
-    BYTE                         m_byUnknown50C;         // +0x50C 1 / 2 allow an attack (CanAttack)
+    BYTE                         m_byPkState;            // +0x50C 1 / 2 allow an attack (CanAttack); name colour
     BYTE                         m_byObjectKind;         // +0x50D KIND_DEFAULT after construction
     BYTE                         m_byUnknown50E;         // +0x50E
     BYTE                         m_byPad50F;             // +0x50F
@@ -313,7 +439,7 @@ public:
     BYTE                         m_byUnknown770;         // +0x770 1 after construction
     BYTE                         m_abyPad771[3];         // +0x771
     DWORD                        m_dwPendingStateMask;   // +0x774 states whose leave notifies slot 54
-    DWORD                        m_dwUnknown778;         // +0x778
+    DWORD                        m_dwModelVariant;       // +0x778 index of the AssocFileObj model (ReadCustomData)
     DWORD                        m_dwRefreshSkillId;     // +0x77C BeginSkill argument after a refresh
     DWORD                        m_dwRefreshRequested;   // +0x780 1 = refresh requested
     BYTE                         m_bRefreshPlain;        // +0x784 1 = refresh without the skill restart
@@ -328,7 +454,7 @@ private:
 
 C_ASSERT(sizeof(CClassLink<CICharactor>) == 0x10);
 C_ASSERT(sizeof(LList<CIEntity*>::Type) == 0x0C);
-C_ASSERT(sizeof(LSet<DWORD>::Type) == 0x0C);
+C_ASSERT(sizeof(LSet<CIEntity*>::Type) == 0x0C);
 C_ASSERT(sizeof(LMap<DWORD, SAbnormalState>::Type) == 0x0C);
 C_ASSERT(sizeof(LVector<SAbnormalState>::Type) == 0x10);
 C_ASSERT(sizeof(D3DLIGHT9) == 0x68);
@@ -336,17 +462,17 @@ C_ASSERT(sizeof(CICharactor) == 0x78C);
 C_ASSERT(offsetof(CICharactor, walkSpeed)            == 0x254);
 C_ASSERT(offsetof(CICharactor, m_charLink)           == 0x274);
 C_ASSERT(offsetof(CICharactor, m_decoList)           == 0x284);
-C_ASSERT(offsetof(CICharactor, m_effectQueue)        == 0x290);
-C_ASSERT(offsetof(CICharactor, m_dwEffectQueueTime)  == 0x29C);
+C_ASSERT(offsetof(CICharactor, m_healthUpdates)      == 0x290);
+C_ASSERT(offsetof(CICharactor, m_dwHealthUpdateTime)  == 0x29C);
 C_ASSERT(offsetof(CICharactor, m_dwOverrideRefObjId) == 0x2A0);
 C_ASSERT(offsetof(CICharactor, m_dwUnknown2A4)       == 0x2A4);
 C_ASSERT(offsetof(CICharactor, m_byUnknown2A8)       == 0x2A8);
 C_ASSERT(offsetof(CICharactor, m_dwRideEntityId)     == 0x2AC);
 C_ASSERT(offsetof(CICharactor, m_dwRiderEntityId)    == 0x2B0);
-C_ASSERT(offsetof(CICharactor, m_attachedEntityIds)  == 0x2B4);
+C_ASSERT(offsetof(CICharactor, m_attachedEntities)   == 0x2B4);
 C_ASSERT(offsetof(CICharactor, m_bDrawnByRide)       == 0x2C0);
 C_ASSERT(offsetof(CICharactor, m_byVisibilityMode)   == 0x2C2);
-C_ASSERT(offsetof(CICharactor, m_dwUnknown2C4)       == 0x2C4);
+C_ASSERT(offsetof(CICharactor, m_dwAbnormalMask)     == 0x2C4);
 C_ASSERT(offsetof(CICharactor, m_abnormalStates)     == 0x2C8);
 C_ASSERT(offsetof(CICharactor, m_abnormalSlots)      == 0x2D4);
 C_ASSERT(offsetof(CICharactor, m_bNormalPending)     == 0x2E4);
@@ -369,15 +495,14 @@ C_ASSERT(offsetof(CICharactor, m_dwUnknown46C)       == 0x46C);
 C_ASSERT(offsetof(CICharactor, m_bySpawnVisibility)  == 0x470);
 C_ASSERT(offsetof(CICharactor, m_byStance)           == 0x471);
 C_ASSERT(offsetof(CICharactor, m_abLabelFont)        == 0x474);
-C_ASSERT(offsetof(CICharactor, m_dwUnknown4DC)       == 0x4DC);
+C_ASSERT(offsetof(CICharactor, m_dwLabelColor)       == 0x4DC);
 C_ASSERT(offsetof(CICharactor, m_nActionDelayMs)     == 0x4E0);
 C_ASSERT(offsetof(CICharactor, m_fHwanSpeed)         == 0x4E8);
 C_ASSERT(offsetof(CICharactor, m_fHwanSpeedRatio)    == 0x4EC);
-C_ASSERT(offsetof(CICharactor, m_fLabelX)            == 0x4F0);
-C_ASSERT(offsetof(CICharactor, m_fLabelDepth)        == 0x4F8);
+C_ASSERT(offsetof(CICharactor, m_vLabelPos)          == 0x4F0);
 C_ASSERT(offsetof(CICharactor, m_byUnknown4FC)       == 0x4FC);
 C_ASSERT(offsetof(CICharactor, m_customFlags)        == 0x500);
-C_ASSERT(offsetof(CICharactor, m_byUnknown50C)       == 0x50C);
+C_ASSERT(offsetof(CICharactor, m_byPkState)          == 0x50C);
 C_ASSERT(offsetof(CICharactor, m_byObjectKind)       == 0x50D);
 C_ASSERT(offsetof(CICharactor, m_nIdleEmoteTimer)    == 0x510);
 C_ASSERT(offsetof(CICharactor, m_nUnknown514)        == 0x514);
@@ -401,7 +526,7 @@ C_ASSERT(offsetof(CICharactor, m_dwActionFlags)      == 0x768);
 C_ASSERT(offsetof(CICharactor, m_dwVisualId)         == 0x76C);
 C_ASSERT(offsetof(CICharactor, m_byUnknown770)       == 0x770);
 C_ASSERT(offsetof(CICharactor, m_dwPendingStateMask) == 0x774);
-C_ASSERT(offsetof(CICharactor, m_dwUnknown778)       == 0x778);
+C_ASSERT(offsetof(CICharactor, m_dwModelVariant)     == 0x778);
 C_ASSERT(offsetof(CICharactor, m_dwRefreshSkillId)   == 0x77C);
 C_ASSERT(offsetof(CICharactor, m_dwRefreshRequested) == 0x780);
 C_ASSERT(offsetof(CICharactor, m_bRefreshPlain)      == 0x784);
