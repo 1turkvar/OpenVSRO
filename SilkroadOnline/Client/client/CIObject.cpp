@@ -4,7 +4,8 @@
 #include "StringConvert.h"                      // WideToLString
 #include "SWorldView.h"
 #include "SRenderContextView.h"
-#include "SCharactorLodView.h"
+#include "SCharactorView.h"
+#include "CIGIDObject.h"                         // the GID / name of a character (static_cast below)
 #include "SClientSettingsView.h"
 #include "SGInterfaceView.h"
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
@@ -36,7 +37,7 @@ extern SGInterfaceView*    g_pCGInterface;      // 0x0110F80C
 extern BYTE  (__thiscall* IsKindOf)(CObj* pObject, const void* pClassMeta);                     // 0xB94B90
 extern BYTE  (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);                // 0xB94B70
 // 0x9C7740: CICharactor::GetScaledHeight = pLodData->fHeight * m_fScale (no null check of pLodData).
-extern float (__thiscall* CICharactor_GetScaledHeight)(SCharactorLodView* pChar);              // 0x9C7740
+extern float (__thiscall* CICharactor_GetScaledHeight)(SCharactorView* pChar);                 // 0x9C7740
 // 0xA5BB90: CCObjCharacter::GetEquipmentVariant (unported; CCObjAnimation-derived receiver).
 extern int   (__thiscall* CCObjCharacter_GetEquipmentVariant)(CCObjAnimation* pCharModel, int nSlot); // 0xA5BB90
 
@@ -318,8 +319,10 @@ void CIObject::Render()
         fLod = (float)(GetLodDistance() / kLodDistanceUnit);
         if (IsKindOf(this, &g_CICharactorClassMeta))
         {
-            // The original downcasts this to the character classes here (see SCharactorLodView.h).
-            SCharactorLodView* pChar = reinterpret_cast<SCharactorLodView*>(this);
+            // The original downcasts this to the character classes here: the CIGIDObject part is
+            // real, the CICharactor / CICMonster parts are still a view (see SCharactorView.h).
+            CIGIDObject* pGidObject = static_cast<CIGIDObject*>(this);
+            SCharactorView* pChar = reinterpret_cast<SCharactorView*>(this);
 
             bool bUnique = false;
             if (IsExactKindOf(this, &g_CICMonsterClassMeta)
@@ -354,9 +357,9 @@ void CIObject::Render()
 
                 // Debug log for the selected object.
                 if (g_clientSettings.bLodDebug && g_clientSettings.bLodDebugTarget
-                    && g_pCGInterface->dwSelectedObjectId == pChar->dwGID)
+                    && g_pCGInterface->dwSelectedObjectId == pGidObject->m_dwGID)
                 {
-                    LString strName = WideToLString(pChar->strName);
+                    LString strName = WideToLString(pGidObject->m_strName);
                     char szLine[512];
                     // BUG(CL-1011): GetScaledHeight dereferences pLodData, which may be NULL here.
                     StringCchPrintfA(szLine, 512, "[%s] LOD Level Change [scale : %f ] (%d) => (%d)",

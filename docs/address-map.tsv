@@ -21231,3 +21231,50 @@ sro_client	0xa5a880	sub_A5A880	CCObjAnimation::SetModelPosition
 sro_client	0xa5a8c0	sub_A5A8C0	CCObjAnimation::SetModelYaw
 sro_client	0xa5a8a0	sub_A5A8A0	CCObjAnimation::SetModelTransform
 sro_client	0xa5ace0	sub_A5ACE0	CCObjAnimation::FindNodeTransform
+sro_client	0x9c2340	sub_9C2340	CIGIDObject::CIGIDObject
+sro_client	0x9c2460	sub_9C2460	CIGIDObject::~CIGIDObject
+sro_client	0x9c2690	sub_9C2690	CIGIDObject::~CIGIDObject scalar deleting destructor (vslot 2)
+sro_client	0x9c2430	sub_9C2430	CIGIDObject::GetClassMetadataAddress (vslot 0)
+sro_client	0x9c2450	sub_9C2450	CIGIDObject::GetClassMetadataValue (vslot 1)
+sro_client	0x9c2620	sub_9C2620	CIGIDObject::CreateObject
+sro_client	0x9c1810	sub_9C1810	CIGIDObject::DestroyObject
+sro_client	0x9c3830	sub_9C3830	CIGIDObject::ChangeGID (vslot 18)
+sro_client	0x9c32f0	sub_9C32F0	CIGIDObject::Despawn (vslot 19)
+sro_client	0x9c1940	sub_9C1940	CIGIDObject::IsVisible (vslot 20)
+sro_client	0x9c1950	sub_9C1950	CIGIDObject::CanDisplay (vslot 21)
+sro_client	0x9c1880	nullsub_3129	CIGIDObject::LoadReferenceData (vslot 22)
+sro_client	0x9c3a70	sub_9C3A70	CIGIDObject::ReadSpawnPosition (vslot 23)
+sro_client	0x9c1d10	sub_9C1D10	CIGIDObject::LoadReferenceModel (vslot 24)
+sro_client	0x9c2440	nullsub_3134	CIGIDObject::ReadSpawnData (vslot 25)
+sro_client	0x9c2180	sub_9C2180	CIGIDObject::ReadSpawnType (vslot 26)
+sro_client	0x9c1890	sub_9C1890	CIGIDObject::ApplySpawnPosition (vslot 27)
+sro_client	0x9c18e0	sub_9C18E0	CIGIDObject::UpdateModelHeight (vslot 28)
+sro_client	0x9c2710	sub_9C2710	CIGIDObject::SetName (vslot 29)
+sro_client	0x9c28a0	sub_9C28A0	CIGIDObject::SetTitle (vslot 30)
+sro_client	0x535510	sub_535510	CIGIDObject::GetRefObjId (vslot 31)
+sro_client	0x9c1d40	sub_9C1D40	CIGIDObject::ChangeReferenceObject (vslot 32)
+sro_client	0x9c1840	sub_9C1840	CIGIDObject::SetReferenceObjectId
+sro_client	0x9c3790	sub_9C3790	CIGIDObject::RegisterGid
+sro_client	0x9c3270	sub_9C3270	CIGIDObject::UnregisterGid
+sro_client	0x9c3a00	sub_9C3A00	CIGIDObject::RegisterNameMapping
+sro_client	0x9c22f0	sub_9C22F0	CIGIDObject::GetNarrowName
+sro_client	0x9c1920	sub_9C1920	CIGIDObject::SetNameColor
+sro_client	0x9c1930	sub_9C1930	CIGIDObject::SetTitleColor
+sro_client	0x9c3220	sub_9C3220	CIGIDObject::GetGidObject
+sro_client	0x9c31a0	sub_9C31A0	CIGIDObject::GetGidObjectChecked
+sro_client	0x9c35e0	sub_9C35E0	CIGIDObject::GetGidObjectByName
+sro_client	0x9c3640	sub_9C3640	CIGIDObject::GetGidByName
+sro_client	0x9c3580	sub_9C3580	CIGIDObject::RemoveNameMapping
+sro_client	0x9c2c20	sub_9C2C20	CIGIDObject::ReleaseAllGidObjects
+sro_client	0x9c1ce0	sub_9C1CE0	CIGIDObject::CreateGidObjectOfClass
+sro_client	0x9c1fa0	sub_9C1FA0	CIGIDObject::CreateIGIDObjectByType
+sro_client	0x9c40b0	sub_9C40B0	CIGIDObject::NormalizeAnglePlusHalfPi
+sro_client	0x9c1e30	sub_9C1E30	CClassLink<CIGIDObject>::CClassLink
+sro_client	0x9c1e90	sub_9C1E90	CClassLink<CIGIDObject>::~CClassLink
+sro_client	0x9c19d0	sub_9C19D0	CClassLink<CIGIDObject>::Unlink
+sro_client	0x9c1ca0	sub_9C1CA0	STypeID::IsTypeId_4_1
+sro_client	0x9c1cc0	sub_9C1CC0	STypeID::IsTypeId_4_2
+sro_client	0x69a3f0	sub_69A3F0	STypeID::IsTypeId_Flag1_1_2_2
+sro_client	0x504f20	sub_504F20	STypeID::IsTypeId_1_2_3
+sro_client	0x564a60	sub_564A60	STypeID::IsTidItemEquip4
+sro_client	0x52dc00	sub_52DC00	STypeID::IsTeleportPortal
