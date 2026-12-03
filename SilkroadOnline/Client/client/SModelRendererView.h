@@ -21,6 +21,10 @@ struct SModelRendererView
         void* reserved_07_09[3];                                                     // slots 7..9
         // slot 10 (+0x28): queue the model for rendering (second argument 0 at every CIObject call).
         void (__thiscall* SubmitModel)(SModelRendererView* pRenderer, ICompoundObj* pModel, int nZero);
+        void* reserved_11_25[15];                                                    // slots 11..25
+        // slot 26 (+0x68): set the dynamic point light (CICharactor::OnAnimationEvent kind 5 passes
+        // its D3DLIGHT9; kind 6 passes NULL to remove it).
+        void (__thiscall* SetDynamicLight)(SModelRendererView* pRenderer, const void* pLight);
     };
     const Vtbl* vfptr;   // +0x00
 };

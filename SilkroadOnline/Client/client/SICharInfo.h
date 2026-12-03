@@ -48,6 +48,15 @@ C_ASSERT(offsetof(SMoveDestination, angleFlag) == 0x14);
 
 struct SICharInfo             // sizeof 0x20
 {
+    // Inlined into CICharactor's ctor (0x9D2AD0, right after the CIGIDObject base): only the
+    // destination coordinates are zeroed; the other fields are set by CICharactor itself.
+    SICharInfo()
+    {
+        moveDest.destX = 0;
+        moveDest.destY = 0;
+        moveDest.destZ = 0;
+    }
+
     float            walkSpeed;    // 0x00 (abs 0x254)  init 20.0 (9D6700)
     float            runSpeed;     // 0x04 (abs 0x258)  init 60.0 (9D6700)
     SMoveDestination moveDest;     // 0x08 (abs 0x25C)  0x15-byte move-destination record

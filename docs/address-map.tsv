@@ -21278,3 +21278,75 @@ sro_client	0x69a3f0	sub_69A3F0	STypeID::IsTypeId_Flag1_1_2_2
 sro_client	0x504f20	sub_504F20	STypeID::IsTypeId_1_2_3
 sro_client	0x564a60	sub_564A60	STypeID::IsTidItemEquip4
 sro_client	0x52dc00	sub_52DC00	STypeID::IsTeleportPortal
+sro_client	0x9d2ad0	sub_9D2AD0	CICharactor::CICharactor
+sro_client	0x9d2900	sub_9D2900	CICharactor::~CICharactor
+sro_client	0x9d2ec0	sub_9D2EC0	CICharactor::~CICharactor (scalar deleting, vslot 2)
+sro_client	0x9d2ee0	sub_9D2EE0	CICharactor::CreateObject
+sro_client	0x9c73e0	sub_9C73E0	CICharactor::DestroyObject
+sro_client	0x9d2ab0	sub_9D2AB0	CICharactor::GetClassMetadataAddress (vslot 0)
+sro_client	0x9d2ac0	sub_9D2AC0	CICharactor::GetClassMetadataValue (vslot 1)
+sro_client	0x9ca260	sub_9CA260	CICharactor::OnTimer (vslot 5)
+sro_client	0x9d0a30	sub_9D0A30	CICharactor::OnDestroy (vslot 8)
+sro_client	0x9d1d60	sub_9D1D60	CICharactor::Update (vslot 9)
+sro_client	0x9d20d0	sub_9D20D0	CICharactor::Render (vslot 10)
+sro_client	0x9c74f0	sub_9C74F0	CICharactor::OnEntityMessage (vslot 13)
+sro_client	0x9cd390	sub_9CD390	CICharactor::SetModelOption (vslot 14)
+sro_client	0x9cf1b0	sub_9CF1B0	CICharactor::OnTransformChanged (vslot 15)
+sro_client	0x9d11c0	sub_9D11C0	CICharactor::IsVisible (vslot 20)
+sro_client	0x9c75a0	sub_9C75A0	CICharactor::CanDisplay (vslot 21)
+sro_client	0x9d1220	sub_9D1220	CICharactor::LoadReferenceData (vslot 22)
+sro_client	0x9d1300	sub_9D1300	CICharactor::ReadSpawnPosition (vslot 23)
+sro_client	0x9d17e0	sub_9D17E0	CICharactor::ApplySpawnPosition (vslot 27)
+sro_client	0x9c7780	sub_9C7780	CICharactor::UpdateModelHeight (vslot 28)
+sro_client	0x9cbb90	sub_9CBB90	CICharactor::SetName (vslot 29)
+sro_client	0x9c74a0	sub_9C74A0	CICharactor::GetRefObjId (vslot 31)
+sro_client	0x9c7620	sub_9C7620	CICharactor::IntersectRay (vslot 33)
+sro_client	0x9d15a0	sub_9D15A0	CICharactor::ReadCustomData (vslot 34)
+sro_client	0x9c74d0	sub_9C74D0	CICharactor::GetEffectiveReferenceData (vslot 36)
+sro_client	0x9cf530	sub_9CF530	CICharactor::SetWorldPosition (vslot 37)
+sro_client	0x52ea10	sub_52EA10	CICharactor::SetMaxHealth (vslot 39)
+sro_client	0x52ea20	sub_52EA20	CICharactor::SetMaxMana (vslot 40)
+sro_client	0x9c9c80	sub_9C9C80	CICharactor::IsFriendly (vslot 41)
+sro_client	0x9d02c0	sub_9D02C0	CICharactor::CanAttack (vslot 42)
+sro_client	0x9c7a60	sub_9C7A60	CICharactor::GetObjectKind (vslot 43)
+sro_client	0x9c7a50	sub_9C7A50	CICharactor::SetObjectKind (vslot 44)
+sro_client	0x9cfa00	sub_9CFA00	CICharactor::SetAnimation (vslot 45)
+sro_client	0x9cfac0	sub_9CFAC0	CICharactor::SetAnimationState (vslot 46)
+sro_client	0x9cfb40	sub_9CFB40	CICharactor::PlayAnimation (vslot 47)
+sro_client	0x9cfc10	sub_9CFC10	CICharactor::SetAnimationOption (vslot 48)
+sro_client	0x9cfc80	sub_9CFC80	CICharactor::SetAnimationSpeed (vslot 49)
+sro_client	0x9cfcf0	sub_9CFCF0	CICharactor::ResetAnimation (vslot 50)
+sro_client	0x52ea30	sub_52EA30	CICharactor::HandleEvent (vslot 51)
+sro_client	0x9ca510	sub_9CA510	CICharactor::ResetReferenceData (vslot 52)
+sro_client	0x9cb980	sub_9CB980	CICharactor::OnAnimationEvent (CAnimationCallback vslot 0)
+sro_client	0x9c76d0	sub_9C76D0	CICharactor::ClearStatesByMask
+sro_client	0x9c7670	sub_9C7670	CICharactor::LeaveState
+sro_client	0x9ca320	sub_9CA320	CICharactor::ApplyMovementState
+sro_client	0x9c7740	sub_9C7740	CICharactor::GetScaledHeight
+sro_client	0x9c7760	sub_9C7760	CICharactor::GetConfiguredHeight
+sro_client	0x9c75c0	sub_9C75C0	CICharactor::GetReferenceHeight
+sro_client	0x9c74c0	sub_9C74C0	CICharactor::GetOverrideReferenceId
+sro_client	0x9c7580	sub_9C7580	CICharactor::IsHidden
+sro_client	0x9ce910	sub_9CE910	CICharactor::GetRiderObject
+sro_client	0x9ce930	sub_9CE930	CICharactor::GetRideObject
+sro_client	0x9c87b0	sub_9C87B0	CICharactor::SetRiderGid
+sro_client	0x9c87e0	sub_9C87E0	CICharactor::SetRideGid
+sro_client	0x9c93e0	sub_9C93E0	CICharactor::SetOrientationTarget
+sro_client	0x9c9350	sub_9C9350	CICharactor::SetScaleTarget
+sro_client	0x9c78f0	sub_9C78F0	CICharactor::SetScaleFactors
+sro_client	0x9d0560	sub_9D0560	CICharactor::ShouldRenderInCapture
+sro_client	0x9c78a0	sub_9C78A0	CICharactor::SetHealth
+sro_client	0x9c8a50	sub_9C8A50	CClassLink<CICharactor>::CClassLink
+sro_client	0x9c7d30	sub_9C7D30	CClassLink<CICharactor>::Unlink
+sro_client	0x9c7bc0	sub_9C7BC0	SInterp<float>::Step
+sro_client	0x9c9670	sub_9C9670	SInterp<float>::Reset
+sro_client	0x9c8c40	sub_9C8C40	SInterp<D3DXVECTOR2>::Step
+sro_client	0x9c8e50	sub_9C8E50	SInterp<D3DXVECTOR2>::Reset
+sro_client	0x9c8b30	sub_9C8B30	SInterp<D3DXVECTOR3>::Step
+sro_client	0x9c96c0	sub_9C96C0	SInterp<D3DXVECTOR3>::Reset
+sro_client	0x9c8ac0	sub_9C8AC0	SInterp<D3DXVECTOR3>::SetTarget
+sro_client	0x9e0cd0	sub_9E0CD0	SMovementCtl::SMovementCtl
+sro_client	0x9dffd0	sub_9DFFD0	SMovementCtl::Initialize
+sro_client	0x9e0000	sub_9E0000	SMovementCtl::SetActive
+sro_client	0x9e00c0	sub_9E00C0	SMovementCtl::SetSpeed
+sro_client	0x9e00d0	sub_9E00D0	SMovementCtl::ClearMovementState

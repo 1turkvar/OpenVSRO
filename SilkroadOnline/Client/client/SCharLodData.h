@@ -1,16 +1,31 @@
 #pragma once
 
 #include <windows.h>
-#include <stddef.h>   // offsetof
+#include <stddef.h>          // offsetof
+#include "BSLib/PoolStl.h"   // LString
 
-// SCharLodData: the record CICharactor holds at +0x728 (unported, type not yet named), viewed only for
-// the two fields CIObject::Render's LOD pick reads. No sizeof claim (used only through a pointer).
+// SCharLodData: the per-model record CICharactor holds at +0x728 (m_pLodData; type not yet named, no
+// RTTI). It comes from the global-id hash map (FindInGlobalIdHashMap 0xA95D30, instance 0x0110AF80),
+// keyed by the ref object id with the ref record as fallback (CICharactor::LoadReferenceData /
+// ResetReferenceData; CIGIDObject::ChangeReferenceObject reads dwExtraRefData). Only the fields the
+// ported code reads are named. No sizeof claim (used only through a pointer).
 struct SCharLodData
 {
-    BYTE  reserved_00[0x08];   // +0x00 .. +0x07
-    float fHeight;             // +0x08  model height; CICharactor::GetScaledHeight multiplies it by the scale
-    BYTE  reserved_0C[0x2D];   // +0x0C .. +0x38
-    BYTE  byFlags;             // +0x39  bit 2 (0x04): always full detail (LOD 0)
+    DWORD    dwKey;              // +0x00
+    DWORD    dwExtraRefData;     // +0x04  copied into CICharactor::m_dwExtraRefData
+    float    fHeight;            // +0x08  model height; CICharactor::GetScaledHeight multiplies it by the scale
+    BYTE     reserved_0C[0x28];  // +0x0C .. +0x33
+    LString* pSoundName;         // +0x34  looping sound of the model (played on load, stopped on removal)
+    BYTE     reserved_38[1];     // +0x38
+    BYTE     byFlags;            // +0x39  bit 0 (0x01): turns world option 25 on while the model lives;
+                                 //        bit 2 (0x04): always full detail (LOD 0)
+    BYTE     reserved_3A[2];     // +0x3A
+    DWORD    dwSpawnEffectId;    // +0x3C  effect started on spawn (CICharactor::ApplySpawnPosition)
+    short    nConfiguredHeight;  // +0x40  CICharactor::GetConfiguredHeight
 };
-C_ASSERT(offsetof(SCharLodData, fHeight) == 0x08);
-C_ASSERT(offsetof(SCharLodData, byFlags) == 0x39);
+C_ASSERT(offsetof(SCharLodData, dwExtraRefData)    == 0x04);
+C_ASSERT(offsetof(SCharLodData, fHeight)           == 0x08);
+C_ASSERT(offsetof(SCharLodData, pSoundName)        == 0x34);
+C_ASSERT(offsetof(SCharLodData, byFlags)           == 0x39);
+C_ASSERT(offsetof(SCharLodData, dwSpawnEffectId)   == 0x3C);
+C_ASSERT(offsetof(SCharLodData, nConfiguredHeight) == 0x40);

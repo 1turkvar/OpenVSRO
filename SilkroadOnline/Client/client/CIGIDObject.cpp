@@ -7,7 +7,8 @@
 #include "TypeID.h"                             // STypeID
 #include "Data/SObjectDefinition.h"             // m_pRefObj / m_pOrgRefObj
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager (0x93F710 / 0x93F670)
-#include "SCharactorView.h"
+#include "CICharactor.h"                        // the character part of ChangeReferenceObject / SetTitle
+#include "SCharactorView.h"                      // CICMonster death state (Despawn)
 #include "SGInterfaceView.h"
 
 // --- the GID maps (IGIDObject.cpp statics) -----------------------------------------------------------
@@ -40,16 +41,10 @@ extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
 class CEntityManager;
 extern CEntityManager* g_pEntityManager; // 0x0110F7D8
 
-// The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported) and the record it returns;
-// ChangeReferenceObject copies the record's second word into the character.
+// The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported); it returns the model record
+// (SCharLodData) whose dwExtraRefData ChangeReferenceObject copies into the character.
 struct SGlobalIdHashMapView;
 extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
-struct SGlobalIdRecordView
-{
-    DWORD dwKey;     // +0x00
-    DWORD dwValue;   // +0x04
-};
-C_ASSERT(sizeof(SGlobalIdRecordView) == 0x08);
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
@@ -66,11 +61,9 @@ extern CIEntity* (__thiscall* FindMappedValueById)(CEntityManager* pManager, DWO
 // fSeconds (alpha 255, rate 255 / fSeconds).
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
 // CICharactor members (unported).
-extern void (__thiscall* CICharactor_ClearStatesByMask)(SCharactorView* pChar, DWORD dwMask);   // 0x9C76D0
-extern void (__thiscall* CICharactor_ApplyMovementState)(SCharactorView* pChar);                // 0x9CA320
 // The global-id lookup (free in the index): the record of dwId, retried with dwFallback / a default.
-extern SGlobalIdRecordView* (__thiscall* FindInGlobalIdHashMap)(SGlobalIdHashMapView* pMap, DWORD dwId,
-                                                                DWORD dwFallback);              // 0xA95D30
+extern SCharLodData* (__thiscall* FindInGlobalIdHashMap)(SGlobalIdHashMapView* pMap, DWORD dwId,
+                                                         const SObjectDefinition* pFallback);   // 0xA95D30
 // CGInterface::SetSelectedTarget (unported).
 extern void (__thiscall* CGInterface_SetSelectedTarget)(SGInterfaceView* pInterface, DWORD dwGID); // 0x778650
 // The embedded CGFontTexture (unported; same externs as CTextBoard's).
@@ -94,16 +87,16 @@ namespace
     const double kRadiansPerDegree   = 0.01745329238474369;  // dbl_E1B8D8: (float)(PI/180) as a double
     const double kHalfPi             = 1.5707963705062866;   // (float)(PI/2) as a double
     const double kTwoPi              = 6.2831854820251465;   // (float)(2*PI) as a double
-    const DWORD  kAllStateBits       = 0xFFFF;               // CICharactor state-bit mask (16 states)
+    const WORD   kAllStateBits       = 0xFFFF;               // CICharactor state-bit mask (16 states)
     const BYTE   kKindWithTitle      = 4;                    // CICharactor kind that keeps its title
     const DWORD  kTitleColor         = 0xFFFFE65B;           // -6565
     const int    kFontMaskAllSlots   = 5;                    // CGFontTexture::SetMaskSlot: every slot
     const DWORD  kTitleFontMask      = 3;
 
-    // The character view of an object that passed IsKindOf(CICharactor) (see SCharactorView.h).
-    SCharactorView* AsCharactorView(CIGIDObject* pObject)
+    // The original downcasts an object that passed IsKindOf(CICharactor).
+    CICharactor* AsCharactor(CIGIDObject* pObject)
     {
-        return reinterpret_cast<SCharactorView*>(pObject);
+        return static_cast<CICharactor*>(pObject);
     }
 
     // The 14-byte position block of the spawn packet.
@@ -378,7 +371,7 @@ void CIGIDObject::ChangeReferenceObject(DWORD dwRefObjId)
 {
     float fYaw = m_fYaw;
     if (IsKindOf(this, &g_CICharactorClassMeta))
-        CICharactor_ClearStatesByMask(AsCharactorView(this), kAllStateBits);
+        AsCharactor(this)->ClearStatesByMask(kAllStateBits);
 
     SetReferenceObjectId(dwRefObjId);
     LoadModelWithFallback(GetReferenceModelPath(), 1);   // the body of slot 24, not a virtual call
@@ -393,10 +386,10 @@ void CIGIDObject::ChangeReferenceObject(DWORD dwRefObjId)
 
     if (IsKindOf(this, &g_CICharactorClassMeta))
     {
-        SCharactorView* pChar = AsCharactorView(this);
-        CICharactor_ApplyMovementState(pChar);
+        CICharactor* pChar = AsCharactor(this);
+        pChar->ApplyMovementState();
         // No null check of the record (exact).
-        pChar->dwExtraRefData = FindInGlobalIdHashMap(&g_globalIdHashMap, dwRefObjId, 0)->dwValue;
+        pChar->m_dwExtraRefData = FindInGlobalIdHashMap(&g_globalIdHashMap, dwRefObjId, NULL)->dwExtraRefData;
     }
 }
 
@@ -466,7 +459,8 @@ void CIGIDObject::Despawn(int bImmediate)
         // Leave a fading copy of the model behind; a dead monster vanishes at once.
         CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearClassMeta, NULL);
         float fSeconds = kDespawnFadeSeconds;
-        if (IsExactKindOf(this, &g_CICMonsterClassMeta) && AsCharactorView(this)->dwMonsterDeathState)
+        if (IsExactKindOf(this, &g_CICMonsterClassMeta)
+            && reinterpret_cast<SCharactorView*>(this)->dwMonsterDeathState)
             fSeconds = 0.0f;
         // BUG(CL-1014): pDisappear is NULL while the entity manager is locked.
         SetFadeFromFull(pDisappear, m_dwEntityId, fSeconds);
@@ -506,8 +500,7 @@ void CIGIDObject::SetTitle(LWString* pTitle, int bRebuild)
     // caller's string too).
     if (IsKindOf(this, &g_CICharactorClassMeta))
     {
-        SCharactorView* pChar = AsCharactorView(this);
-        if (pChar->vfptr->GetObjectKind(pChar) != kKindWithTitle)   // CICharactor slot 43
+        if (AsCharactor(this)->GetObjectKind() != kKindWithTitle)   // CICharactor slot 43
             pTitle->clear();
     }
 

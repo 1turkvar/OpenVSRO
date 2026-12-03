@@ -4,7 +4,8 @@
 #include "StringConvert.h"                      // WideToLString
 #include "SWorldView.h"
 #include "SRenderContextView.h"
-#include "SCharactorView.h"
+#include "CICharactor.h"         // the character part of Render's LOD pick
+#include "SCharactorView.h"      // CICMonster rarity
 #include "CIGIDObject.h"                         // the GID / name of a character (static_cast below)
 #include "SClientSettingsView.h"
 #include "SGInterfaceView.h"
@@ -36,8 +37,6 @@ extern SGInterfaceView*    g_pCGInterface;      // 0x0110F80C
 // derives from / equals pClassMeta. NULL object -> 0.
 extern BYTE  (__thiscall* IsKindOf)(CObj* pObject, const void* pClassMeta);                     // 0xB94B90
 extern BYTE  (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);                // 0xB94B70
-// 0x9C7740: CICharactor::GetScaledHeight = pLodData->fHeight * m_fScale (no null check of pLodData).
-extern float (__thiscall* CICharactor_GetScaledHeight)(SCharactorView* pChar);                 // 0x9C7740
 // 0xA5BB90: CCObjCharacter::GetEquipmentVariant (unported; CCObjAnimation-derived receiver).
 extern int   (__thiscall* CCObjCharacter_GetEquipmentVariant)(CCObjAnimation* pCharModel, int nSlot); // 0xA5BB90
 
@@ -319,14 +318,15 @@ void CIObject::Render()
         fLod = (float)(GetLodDistance() / kLodDistanceUnit);
         if (IsKindOf(this, &g_CICharactorClassMeta))
         {
-            // The original downcasts this to the character classes here: the CIGIDObject part is
-            // real, the CICharactor / CICMonster parts are still a view (see SCharactorView.h).
-            CIGIDObject* pGidObject = static_cast<CIGIDObject*>(this);
-            SCharactorView* pChar = reinterpret_cast<SCharactorView*>(this);
+            // The original downcasts this to the character classes here: CICharactor is real, the
+            // CICMonster part is still a view (see SCharactorView.h).
+            CICharactor* pChar = static_cast<CICharactor*>(this);
+            CIGIDObject* pGidObject = pChar;
+            SCharactorView* pMonster = reinterpret_cast<SCharactorView*>(this);
 
             bool bUnique = false;
             if (IsExactKindOf(this, &g_CICMonsterClassMeta)
-                && (pChar->byMonsterRarity == kRarityUnique || pChar->byMonsterRarity == kRarityUniqueEvent))
+                && (pMonster->byMonsterRarity == kRarityUnique || pMonster->byMonsterRarity == kRarityUniqueEvent))
                 bUnique = true;
 
             if (IsExactKindOf(this, &g_CICPlayerClassMeta) || bUnique)
@@ -337,16 +337,16 @@ void CIObject::Render()
             {
                 int nLevelBefore;
                 int nLevelAfter;
-                if (pChar->pLodData)
+                if (pChar->m_pLodData)
                 {
-                    float fScaledHeight = CICharactor_GetScaledHeight(pChar);
+                    float fScaledHeight = pChar->GetScaledHeight();
                     double dHeightTerm  = g_clientSettings.fLodHeightFactor * fScaledHeight;
                     float  fHeightScale = (float)(g_clientSettings.fLodHeightBias + dHeightTerm);
 
                     nLevelBefore = (int)(ClampLod(fLod) * kLodLevelsClamped);
                     fLod = fLod * fHeightScale;
                     nLevelAfter  = (int)(ClampLod(fLod) * kLodLevelsClamped);
-                    if (pChar->pLodData->byFlags & kLodDataFullDetail)
+                    if (pChar->m_pLodData->byFlags & kLodDataFullDetail)
                         fLod = 0.0f;
                 }
                 else
@@ -363,7 +363,7 @@ void CIObject::Render()
                     char szLine[512];
                     // BUG(CL-1011): GetScaledHeight dereferences pLodData, which may be NULL here.
                     StringCchPrintfA(szLine, 512, "[%s] LOD Level Change [scale : %f ] (%d) => (%d)",
-                                     strName.c_str(), (double)CICharactor_GetScaledHeight(pChar),
+                                     strName.c_str(), (double)pChar->GetScaledHeight(),
                                      nLevelBefore, nLevelAfter);
                     g_clientSettings.strDebugText = szLine;
                 }

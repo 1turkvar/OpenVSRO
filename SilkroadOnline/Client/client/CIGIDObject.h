@@ -5,6 +5,7 @@
 #include "BSLib/PoolStl.h"        // LMap, LHashMap, LString, LWString
 #include "BSNet/CClassLink.h"     // CClassLink<T>
 #include "CIObject.h"
+#include "SInterp.h"               // SInterpFloat
 
 class CMsgStreamBuffer;
 struct SObjectDefinition;
@@ -159,7 +160,8 @@ public:
     SObjectDefinition*      m_pRefObj;            // +0x220 its record
     SObjectDefinition*      m_pOrgRefObj;         // +0x224 the record of m_pRefObj->dwOrgObjID (or 0)
     float                   m_fModelHeight;       // +0x228 UpdateModelHeight
-    DWORD                   m_adwUnknown22C[8];   // +0x22C not touched by CIGIDObject
+    SInterpFloat            m_blend22C;           // +0x22C float blend, stepped by CICharactor::Update
+                                                  //        (FR19: reset by SetTransformReference)
     float                   m_fDistanceToPlayer;  // +0x24C 1000 after construction; set by the derived classes
     DWORD                   m_dwUnknown250;       // +0x250 not touched by CIGIDObject
 
@@ -192,6 +194,6 @@ C_ASSERT(offsetof(CIGIDObject, m_dwRefObjId)        == 0x21C);
 C_ASSERT(offsetof(CIGIDObject, m_pRefObj)           == 0x220);
 C_ASSERT(offsetof(CIGIDObject, m_pOrgRefObj)        == 0x224);
 C_ASSERT(offsetof(CIGIDObject, m_fModelHeight)      == 0x228);
-C_ASSERT(offsetof(CIGIDObject, m_adwUnknown22C)     == 0x22C);
+C_ASSERT(offsetof(CIGIDObject, m_blend22C)         == 0x22C);
 C_ASSERT(offsetof(CIGIDObject, m_fDistanceToPlayer) == 0x24C);
 C_ASSERT(offsetof(CIGIDObject, m_dwUnknown250)      == 0x250);
