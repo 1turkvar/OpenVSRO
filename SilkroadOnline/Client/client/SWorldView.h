@@ -1,0 +1,28 @@
+#pragma once
+
+#include <windows.h>
+#include <d3dx9math.h>   // D3DXVECTOR3
+#include "SWorldRegionView.h"
+
+// SWorldView: a minimal typed view of the unported game world SWorld (single global g_World at
+// 0x1101950, reached through the inlined accessor 0x9EDD60). Only the vtable slots the entity layer
+// (CIObject) calls are modelled, in the repo's typed-vtable view idiom; replace it with the real SWorld
+// header once SWorld is ported (handover step 5).
+struct SWorldView
+{
+    struct Vtbl
+    {
+        void* reserved_00_06[7];                                                         // slots 0..6
+        // slot 7 (+0x1C): write into *pOut the world offset of region wRegionId relative to region
+        // wOriginRegionId (both pushed zero-extended).
+        void (__thiscall* GetRegionOffset)(SWorldView* pWorld, WORD wRegionId, WORD wOriginRegionId,
+                                           D3DXVECTOR3* pOut);
+        // slot 8 (+0x20): the region object of *pRegionId.
+        SWorldRegionView* (__thiscall* FindRegion)(SWorldView* pWorld, const WORD* pRegionId);
+        void* reserved_09_43[35];                                                        // slots 9..43
+        // slot 44 (+0xB0): nonzero when world option nOption is on (CIObject::Render asks option 23,
+        // the model LOD switch).
+        int (__thiscall* IsOptionEnabled)(SWorldView* pWorld, int nOption);
+    };
+    const Vtbl* vfptr;   // +0x00
+};

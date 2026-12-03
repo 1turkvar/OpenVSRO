@@ -21200,3 +21200,30 @@ sro_client	0x4dfdc0	sub_4DFDC0	CIEntity::OnEntityMessage (vslot 13)
 sro_client	0xb93c90	sub_B93C90	CIEntity::CreateObject
 sro_client	0xb938a0	sub_B938A0	CIEntity::DestroyObject
 sro_client	0xb949d0	sub_B949D0	CIEntity::QueueEvent
+sro_client	0x9c4860	sub_9C4860	CIObject::CIObject
+sro_client	0x9c4980	sub_9C4980	CIObject::~CIObject
+sro_client	0x9c4a80	sub_9C4A80	CIObject::~CIObject scalar deleting destructor (vslot 2)
+sro_client	0x9c4960	sub_9C4960	CIObject::GetClassMetadataAddress (vslot 0)
+sro_client	0x9c4970	sub_9C4970	CIObject::GetClassMetadataValue (vslot 1)
+sro_client	0x9c4a10	sub_9C4A10	CIObject::CreateObject
+sro_client	0x9c4040	sub_9C4040	CIObject::DestroyObject
+sro_client	0x9c4180	sub_9C4180	CIObject::Update (vslot 9)
+sro_client	0x9c4aa0	sub_9C4AA0	CIObject::Render (vslot 10)
+sro_client	0x9c4230	sub_9C4230	CIObject::SetModelOption (vslot 14)
+sro_client	0x4df110	nullsub_1123	CIObject::OnTransformChanged (vslot 15)
+sro_client	0x4df120	sub_4DF120	CIObject::RefreshModel (vslot 16)
+sro_client	0x4df130	sub_4DF130	CIObject::GetLodDistance (vslot 17)
+sro_client	0x9c4130	sub_9C4130	CIObject::SetInactive
+sro_client	0x9c4150	sub_9C4150	CIObject::IsInactive
+sro_client	0x9c4160	sub_9C4160	CIObject::AddRenderFlags
+sro_client	0x9c4170	sub_9C4170	CIObject::RemoveRenderFlags
+sro_client	0x9c4200	sub_9C4200	CIObject::SetRegionPosition
+sro_client	0x9c4260	sub_9C4260	CIObject::SetAngle
+sro_client	0x9c4510	sub_9C4510	CIObject::SetScale
+sro_client	0x9c4610	sub_9C4610	CIObject::UpdateWorldPosition
+sro_client	0x9c4ec0	sub_9C4EC0	CIObject::LoadModelWithFallback
+sro_client	0x9daf60	sub_9DAF60	CIObject::GetEquipmentVariant
+sro_client	0x9c4690	sub_9C4690	CClassLink<CIObject>::CClassLink
+sro_client	0x9c46f0	sub_9C46F0	CClassLink<CIObject>::~CClassLink
+sro_client	0x9c43c0	sub_9C43C0	CClassLink<CIObject>::Unlink
+sro_client	0x9c4740	sub_9C4740	CClassLink<CIObject>::~CClassLink scalar deleting destructor (vslot 0)

@@ -1,0 +1,26 @@
+#pragma once
+
+#include <windows.h>
+
+class ICompoundObj;
+
+// SModelRendererView: a minimal typed view of the renderer object held at +0x20 of the engine render
+// context (0x1112FB0; the accessor 0xBC1030, reached through the inlined thunk 0xBBDA90). The class is
+// not ported. Only the slots CIObject::Render calls are modelled; slot 10 takes the model, the other
+// three are argument-free passes whose individual roles are not recovered, so they keep their slot
+// numbers.
+struct SModelRendererView
+{
+    struct Vtbl
+    {
+        void* reserved_00_02[3];                                                     // slots 0..2
+        void (__thiscall* RenderPass3)(SModelRendererView* pRenderer);              // slot 3  (+0x0C)
+        void* reserved_04;                                                           // slot 4
+        void (__thiscall* RenderPass5)(SModelRendererView* pRenderer);              // slot 5  (+0x14)
+        void (__thiscall* RenderPass6)(SModelRendererView* pRenderer);              // slot 6  (+0x18)
+        void* reserved_07_09[3];                                                     // slots 7..9
+        // slot 10 (+0x28): queue the model for rendering (second argument 0 at every CIObject call).
+        void (__thiscall* SubmitModel)(SModelRendererView* pRenderer, ICompoundObj* pModel, int nZero);
+    };
+    const Vtbl* vfptr;   // +0x00
+};
