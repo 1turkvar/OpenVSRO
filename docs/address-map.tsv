@@ -21169,3 +21169,19 @@ sro_client	0xc1c490	Lock	CIBStaticW::Lock
 sro_client	0xc1c4e0	Unlock	CIBStaticW::Unlock
 sro_client	0xc1c500	AppendLockedIndices	CIBStaticW::AppendLockedIndices
 sro_client	0xc1c420	InitializeBuffer	CIBStaticW::InitializeBuffer
+sro_client	0xb92d00	sub_B92D00	CObjChild::CreateObject
+sro_client	0xb92880	sub_B92880	CObjChild::DestroyObject
+sro_client	0xb93320	sub_B93320	CObjChild::AddTimer
+sro_client	0xb93170	sub_B93170	CObjChild::KillTimer
+sro_client	0xb931c0	sub_B931C0	CObjChild::ClearAllTimers
+sro_client	0xb93200	sub_B93200	CObjChild::HasTimer
+sro_client	0xb93240	sub_B93240	CObjChild::EnableTimer
+sro_client	0xb93290	sub_B93290	CObjChild::DisableTimer (renamed from DisableFirstMatchingEntry)
+sro_client	0x46fd90	sub_46FD90	CObjChild::OnTimer (vslot 5, renamed from IgnoreArgument)
+sro_client	0xb933d0	sub_B933D0	CObjChild::UpdateTimers
+sro_client	0xb934d0	sub_B934D0	CObjChild::UpdateAllObjectTimers
+sro_client	0xb92470	sub_B92470	STimerListNode::LinkFront
+sro_client	0xb924b0	sub_B924B0	STimerListNode::Unlink
+sro_client	0xb93930	sub_B93930	CClassLink<CIEntity>::CClassLink
+sro_client	0xb938c0	sub_B938C0	CClassLink<CIEntity>::Unlink
+sro_client	0xb93ac0	sub_B93AC0	CClassLink<CIEntity>::~CClassLink scalar deleting destructor (vslot 0)

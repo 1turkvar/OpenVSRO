@@ -28,9 +28,9 @@ public:
     // ---- slot 2: destructor (deferred: EH unwind + pooled-container teardown) ----
     virtual ~CGEffSoundBody();                 // slot 2  0xA768D0 / scalar thunk 0xA76B50
 
-    // ---- slot 5: UpdateSounds (overrides CObjChild::IgnoreArgument slot; deferred) ----
-    // The sound hierarchy repurposes CObjChild vtable slot 5; CGEffSoundBody installs 0xA73120 there.
-    virtual void IgnoreArgument(void* arg);    // slot 5  0xA73120 = UpdateSounds (deferred body)
+    // ---- slot 5: UpdateSounds (overrides CObjChild::OnTimer; deferred) ----
+    // The sound body updates its sounds from the CObjChild timer callback; it installs 0xA73120 there.
+    virtual void OnTimer(DWORD dwTimerId);     // slot 5  0xA73120 = UpdateSounds (deferred body)
 
     // ---- slots 7..29: sound operations. 5 are defined here; the rest are deferred. ----
     virtual void ClearSoundTables();                       // 7  0xA75D80 (deferred: EH)

@@ -18,7 +18,7 @@
 //   slot 2 ~CGEffSound / scalar dtor (own override, 0xA634B0 / 0xA634C0)
 //   slot 3 GetSharedDispatchMetadata (inherited CObjChild, 0xB924F0)
 //   slot 4 ReturnMinusOneForArgument (inherited CObjChild, 0x46FDA0)
-//   slot 5 IgnoreArgument            (inherited CObjChild, 0x46FD90)
+//   slot 5 OnTimer                   (inherited CObjChild, 0x46FD90)
 //   slot 6 ReturnZeroForArgument     (inherited CObjChild, 0x46FD80)
 //   slots 7..29  pure virtual sound operations, every entry 0xB436FD = __purecall
 // The 23 pure slots carry no recovered signature (RTTI exposes none); CGEffSoundBody supplies their

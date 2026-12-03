@@ -6,128 +6,13 @@
 
 #include "BSLib/BSDebug.h"
 #include "BSLib/thread/SynchObject.h"
+#include "BSNet/CClassLink.h"   // CClassLink<T>, CClassLinkTraits<T>: the per-class intrusive object list
 
 class CMsg;
 class CSockStream;
 class CTask;
 class IFile;
 struct SECURITY_HANDSHAKE_PARAM;
-
-// Whether CClassLink<T>::Unlink asserts that the list has a head (an instantiation with the
-// check, e.g. the game server's transactions, specialises this with bAssertHead = 1).
-template <class T>
-struct CClassLinkTraits
-{
-    enum { bAssertHead = 0 };
-};
-
-// Intrusive list of all objects of class T (one list per class, kept in statics). An object is
-// linked by Link() (or by the constructor when ms_bAutoLink is set, which it never is). Removing
-// the node the current iteration stands on moves the iterator to the next node and sets bit 0
-// of ms_dwIterFlags, so loops that close objects while walking keep their place.
-template <class T>
-class CClassLink
-{
-public:
-    CClassLink()
-    {
-        m_bLinked = FALSE;
-        if (ms_bAutoLink)
-            Link();
-    }
-
-    virtual ~CClassLink()                                               // 0
-    {
-        Unlink();
-    }
-
-    // SessionList_Append / SessionList_PushBack: appends unless already linked.
-    void Link()
-    {
-        if (m_bLinked)
-            return;
-        m_bLinked = TRUE;
-        ++ms_nCount;
-        if (ms_pHead)
-        {
-            CClassLink* pTail = ms_pTail;
-            pTail->m_pNext = this;
-            ms_pTail = this;
-            m_pPrev = pTail;
-        }
-        else
-        {
-            ms_pHead = this;
-            ms_pTail = this;
-            m_pPrev = NULL;
-        }
-        m_pNext = NULL;
-    }
-
-    // SessionList_Unlink.
-    void Unlink()
-    {
-        if (!m_bLinked)
-            return;
-        m_bLinked = FALSE;
-        if (this == ms_pIter)
-        {
-            ms_dwIterFlags |= 1;
-            ms_pIter = m_pNext;
-        }
-        if (CClassLinkTraits<T>::bAssertHead && !ms_pHead)
-            BSAssertFail();
-        --ms_nCount;
-        if (m_pPrev)
-            m_pPrev->m_pNext = m_pNext;
-        else
-            ms_pHead = m_pNext;
-        if (m_pNext)
-            m_pNext->m_pPrev = m_pPrev;
-        else
-            ms_pTail = m_pPrev;
-        m_pNext = NULL;
-        m_pPrev = NULL;
-    }
-
-    // Iteration over the list as the loops of the original do it (not thread safe by itself).
-    static CClassLink* IterFirst()
-    {
-        ms_dwIterFlags &= ~1;
-        ms_pIter = ms_pHead;
-        return ms_pIter;
-    }
-
-    static CClassLink* IterNext()
-    {
-        if (ms_dwIterFlags & 1)
-        {
-            ms_dwIterFlags &= ~1;
-            return ms_pIter;
-        }
-        ms_pIter = ms_pIter->m_pNext;
-        return ms_pIter;
-    }
-
-public:
-    BOOL        m_bLinked;      // +4
-    CClassLink* m_pPrev;        // +8   not initialised by the constructor
-    CClassLink* m_pNext;        // +C   not initialised by the constructor
-
-    static BOOL         ms_bAutoLink;       // 0x4FAD58, never set
-    static int          ms_nCount;          // 0x4FAD5C
-    static CClassLink*  ms_pHead;           // 0x4FAD60
-    static CClassLink*  ms_pTail;           // 0x4FAD64
-    static CClassLink*  ms_pIter;           // 0x4FAD68
-    static DWORD        ms_dwIterFlags;     // 0x4FAD6C
-};
-
-template <class T> BOOL CClassLink<T>::ms_bAutoLink = FALSE;
-template <class T> int CClassLink<T>::ms_nCount = 0;
-template <class T> CClassLink<T>* CClassLink<T>::ms_pHead = NULL;
-template <class T> CClassLink<T>* CClassLink<T>::ms_pTail = NULL;
-template <class T> CClassLink<T>* CClassLink<T>::ms_pIter = NULL;
-template <class T> DWORD CClassLink<T>::ms_dwIterFlags = 0;
 
 // Events a session posts to its task's queue: a CMsg with the event as opcode, the session ID
 // in CMsg::m_dwSessionID and the payload DWORD session ID, DWORD parameter.

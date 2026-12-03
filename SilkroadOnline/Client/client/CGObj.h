@@ -12,7 +12,7 @@
 //
 // The vftable overrides CObjChild's slots 0..2 and inherits slots 3..6 unchanged:
 //   slot 0 GetClassMetadataAddress (override, 0x629F60)   slot 4 ReturnMinusOneForArgument (inherited)
-//   slot 1 GetClassMetadataValue   (override, 0x629F70)   slot 5 IgnoreArgument            (inherited)
+//   slot 1 GetClassMetadataValue   (override, 0x629F70)   slot 5 OnTimer                   (inherited)
 //   slot 2 ~CGObj / scalar dtor     (override)            slot 6 ReturnZeroForArgument     (inherited)
 //   slot 3 GetSharedDispatchMetadata (inherited)
 // Slots 3..6 point at the exact CObjChild bodies (0xB924F0 / 0x46FDA0 / 0x46FD90 / 0x46FD80), so C++
