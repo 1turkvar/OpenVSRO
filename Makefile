@@ -1628,6 +1628,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIGIDObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICharactor.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMovementCtl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EventZoneCallback.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompSimple.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompBldg.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGObj.obj \

@@ -6,9 +6,9 @@
 
 // SNavPosition (0x1C, no RTTI; name ours): a place on the navigation mesh plus a heading. The client
 // keeps it in four spots with the same layout: CIObject +0x74..+0x8F (cell, mesh object, region,
-// local position, yaw), and the three position blocks of SMovementCtl (+0x14 current, +0x30 start,
-// +0x4C destination). CICharactor::SetWorldPosition copies a rider's destination block
-// (SMovementCtl +0x4C) as one 0x1C-byte record.
+// local position, yaw), and the three position blocks of SMovementCtl (+0x14 destPos, +0x30
+// serverDest, +0x4C serverPos). CICharactor::SetWorldPosition copies the server position
+// (SMovementCtl +0x4C) to its rider as one 0x1C-byte record.
 struct SNavPosition
 {
     NavPlace place;    // +0x00 cell, mesh object, region, position

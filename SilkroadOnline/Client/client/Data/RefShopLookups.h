@@ -112,6 +112,7 @@ public:
 
 struct SObjectDefinition;   // Data/SObjectDefinition.h
 struct STypeID;             // TypeID.h
+struct SEventZoneRuleView;  // SEventZoneRuleView.h
 
 // --- CGlobalDataManager code-name finders (thiscall; the one instance is g_GlobalDataManager) ---
 // Minimal typed view of the unported aggregate: only the five finders this family calls. Each
@@ -152,6 +153,11 @@ public:
     SObjectDefinition*         FindObjectRecordById(DWORD dwRefObjId);           // 0x93F710
     // 0x93F670: the packed TypeID word of dwRefObjId's record, probed in the same three stores.
     STypeID                    GetTIDFromObjectID(DWORD dwRefObjId);             // 0x93F670
+
+    // --- event-zone rules (OnEventZoneObject) ---
+    // 0x9383E0 (index name FindRecordAt1364): the record of byKey in the map at +0x554
+    // (std::map<BYTE, record*>), NULL on a miss.
+    SEventZoneRuleView*        FindRecordAt1364(BYTE byKey);                     // 0x9383E0
 };
 
 extern CGlobalDataManager g_GlobalDataManager;   // 0xEEDF08

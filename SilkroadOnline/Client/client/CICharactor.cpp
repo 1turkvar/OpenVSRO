@@ -757,6 +757,7 @@ void CICharactor::ApplySpawnPosition()
 
     CIGIDObject::ApplySpawnPosition();
 
+    // The original builds a 0x1C-byte record; ApplyMovementPacket reads only its place.
     SNavPosition spawn;
     spawn.fAngle          = 0.0f;   // not set by the original (stack residue)
     spawn.place.w0A       = 0;      // not set by the original (stack residue)
@@ -766,7 +767,7 @@ void CICharactor::ApplySpawnPosition()
     spawn.place.x         = m_vSpawnPos.x;
     spawn.place.y         = m_vSpawnPos.y;
     spawn.place.z         = m_vSpawnPos.z;
-    m_movement.ApplyMovementPacket(&spawn);
+    m_movement.ApplyMovementPacket(&spawn.place);
     SetAngle(m_fSpawnAngle);
     m_movement.bRun = moveDest.runFlag;
     ApplyMovementState();
@@ -954,7 +955,7 @@ void CICharactor::SetWorldPosition(const NavPlace* pPlace)
     if (pRider)
     {
         pRider->SetWorldPosition(pPlace);
-        pRider->m_movement.destPos = m_movement.destPos;
+        pRider->m_movement.serverPos = m_movement.serverPos;
     }
 }
 
