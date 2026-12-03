@@ -20818,3 +20818,9 @@ sro_client	0x974870	Construct	SItemRecord::SItemRecord
 sro_client	0x973a90	Destruct	SItemRecord::~SItemRecord
 sro_client	0x973420	sub_973420	CItemData::GetRecord
 sro_client	0x973430	sub_973430	CItemData::GetExtra
+sro_client	0x98c9b0	Construct	SHostileGuildInfo::SHostileGuildInfo
+sro_client	0x98afe0	Destruct	SHostileGuildInfo::~SHostileGuildInfo
+sro_client	0x98b9a0	sub_98B9A0	SHostileGuildInfo::`scalar deleting destructor
+sro_client	0x98ca20	Construct	SHostileGuildWar::SHostileGuildWar
+sro_client	0x98b020	Destruct	SHostileGuildWar::~SHostileGuildWar
+sro_client	0x98b9c0	sub_98B9C0	SHostileGuildWar::`scalar deleting destructor
