@@ -1775,6 +1775,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDxSound.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTextBoard.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDDJMem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CFrustum.obj
 

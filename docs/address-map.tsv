@@ -21031,3 +21031,10 @@ sro_client	0x493c20	sub_493C20	SNGGlyphCache::SetCallbacks
 sro_client	0x493c30	sub_493C30	SNGGlyphCache::Acquire
 sro_client	0x493d20	sub_493D20	SNGGlyphCache::Release
 sro_client	0x493e90	sub_493E90	SNGGlyphCache::DrainAll
+sro_client	0x849830	Construct	GIG::GIG
+sro_client	0x849840	FindRuntimeClass	GIG::FindRuntimeClass
+sro_client	0x849950	ResolveRuntimeClassChain	GIG::LinkRuntimeClassParent
+sro_client	0x849a20	CreateInterfaceObjectByName	GIG::CreateObjectByCharName
+sro_client	0x849880	CreateInterfaceObjectByName	GIG::CreateObjectByStringName
+sro_client	0x849850	CreateInterfaceObject	GIG::CreateObject
+sro_client	0x8498b0	DestroyInterfaceObject	GIG::DestroyObject
