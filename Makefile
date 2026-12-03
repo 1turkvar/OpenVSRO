@@ -1531,6 +1531,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMsgHooker.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CVisibleChecker.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CScreenDistortion.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CVBStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MemBufManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTaga.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SimpleTimer.obj \

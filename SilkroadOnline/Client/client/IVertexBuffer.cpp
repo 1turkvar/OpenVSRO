@@ -18,8 +18,8 @@ IVertexBuffer::~IVertexBuffer()
     // when invoked with the low flag bit set.
 }
 
-// slot 1: 0xC020B0 nullsub (empty).
-void IVertexBuffer::ReservedSlot1()
+// slot 1: 0xC020B0 nullsub (empty in the base; concrete buffers override it as Release).
+void IVertexBuffer::Release()
 {
 }
 

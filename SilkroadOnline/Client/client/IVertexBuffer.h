@@ -16,14 +16,17 @@ public:
     // slot 0: scalar deleting destructor (0xC027D0); ordinary destructor body 0xC02640 resets the vptr
     // only (no field cleanup, no free).
     virtual ~IVertexBuffer();
-    // slot 1: empty reserved virtual (nullsub 0xC020B0, bare ret). Preserves EAX.
-    virtual void ReservedSlot1();
+    // slot 1 (0xC020B0 nullsub in the base): release the GPU resource. The base body does nothing;
+    // concrete vertex buffers (CVBStatic/CVBDynamic) override it to free their IDirect3DVertexBuffer9.
+    virtual void Release();
     // slot 2 (0xC020C0): store a descriptor. Reads *pSource into m_field14, keeps strideOrKind in
     // m_field10, reads *pSecondary into m_field04; the fourth argument is accepted but unused. Returns 1.
+    // Concrete buffers override it as "Create" and call this base implementation first.
     virtual int InitializeDescriptor(const int* pSource, int strideOrKind, const int* pSecondary, int unused);
-    // slots 3..4: pure virtual operations (__purecall 0xB436FD); signatures unknown.
-    virtual void PureVirtualOperation3() = 0;   // slot 3
-    virtual void PureVirtualOperation4() = 0;   // slot 4
+    // slot 3: lock a run of vertices for writing; returns the mapped pointer and the start vertex.
+    virtual void* Lock(unsigned nCount, int* pOutStartVertex) = 0;   // slot 3
+    // slot 4: unlock the buffer.
+    virtual void  Unlock() = 0;                                      // slot 4
 
 public:
     int m_field04;   // +0x04  set from *pSecondary by InitializeDescriptor
