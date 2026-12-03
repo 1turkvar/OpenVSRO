@@ -3,30 +3,7 @@
 #include <windows.h>
 #include <stddef.h>   // offsetof
 #include "CPrim.h"    // base: CPrim : public IPrim (sizeof 0x38)
-
-// Foreign sub-object held by CPrimTexture at +0x50: CTextureRuntime (RTTI .?AVCTextureRuntime@@, vftable
-// 0x00E08864). Constructed by 0xB8B080, reset by 0xB8B100, destroyed by 0xB8B300. It is unported, so it is
-// modelled here as a typed partial view: only the fields CPrimTexture / its request helpers touch are
-// named; the embedded name string is a raw region owned by the runtime (constructed via its own ctor).
-struct CTextureRuntime
-{
-    void*            vftable;       // +0x00
-    int              _w04;          // +0x04
-    void*            pLoader;       // +0x08  async/loaded source object
-    void*            resAgent;      // +0x0C  resource agent / file-manager handle
-    int              _w10;          // +0x10
-    BYTE             nameString[0x1C]; // +0x14  pooled name string (proxy/buf/size/cap), owned by the runtime
-    BYTE             flag;          // +0x30  "owns the source" flag
-    BYTE             _pad31[3];
-    int              param;         // +0x34  tag passed to the loader on bind
-    CRITICAL_SECTION cs;            // +0x38  guards the fields above (24 bytes)
-    volatile LONG    state;         // +0x50  load state (2 = loaded)
-};
-C_ASSERT(sizeof(CTextureRuntime)            == 0x54);
-C_ASSERT(offsetof(CTextureRuntime, pLoader) == 0x08);
-C_ASSERT(offsetof(CTextureRuntime, nameString) == 0x14);
-C_ASSERT(offsetof(CTextureRuntime, cs)      == 0x38);
-C_ASSERT(offsetof(CTextureRuntime, state)   == 0x50);
+#include "CTextureRuntime.h"   // the real embedded runtime texture (sizeof 0x54) held at +0x50
 
 // CPrimTexture (RTTI .?AVCPrimTexture@@, vftable 0x00E0C8C4) : public CPrim.
 //
@@ -68,14 +45,6 @@ public:
     // 0xC1CCC0: pack a unit normal (n[0..2]) plus a height sample into one 32-bit texel (the exact
     // round-to-nearest-even scaling the original uses).
     static int PackNormalColor(const float* normal, float height);
-
-    // 0xB88CB0: synchronous texture request - load the file now (packed path) and publish the device
-    // texture into pRuntime, flagging it loaded. Returns 1 on success, 0 if the runtime is busy / failed.
-    static int RequestTextureSync(CTextureRuntime* pRuntime, void* pTarget, void* pFileManager,
-                                  void* pName, int flag);
-
-    // 0xB8B200: asynchronous texture request - forward the file name to CTextureRuntime::RequestLoad.
-    static int RequestTextureAsync(void* pRuntime, void* pName, int flag);
 
     // 0xC1CE70: stub that accepts unconditionally (returns 1). Free helper (__stdcall), source name
     // unresolved; behaviour-faithful best-effort name.

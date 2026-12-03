@@ -1,18 +1,9 @@
 #include "CPrimTexture.h"
-#include <string.h>   // strlen
+#include "GFXFileManager/FileManager.h"   // IFileManager (the packed resource file manager)
+#include "BSLib/PoolStl.h"                // LString (the name path is a pooled std::string)
 
 // Foreign callees resolved through the sro_client coverage index (named typed externs at their original
 // address; real symbols resolve at the final client link). Compiles into the client lib only.
-extern void* CTextureRuntime_Construct(void* pRuntime);           // 0xB8B080 CTextureRuntime::CTextureRuntime
-extern void  CTextureRuntime_Reset(void* pRuntime);               // 0xB8B100 CTextureRuntime::ResetTexture
-extern void  CTextureRuntime_Destruct(void* pRuntime);            // 0xB8B300 CTextureRuntime::~CTextureRuntime
-extern int   TextureRuntime_RequestLoad(void* pRuntime, const char* pName, int nReserved, int flag); // 0xB8B140
-extern void  TextureRuntime_SetTag(void* pRuntime, int tag);      // 0xB87510 set loader tag + notify
-extern int   TextureState_IsLoaded(void* pRuntime);               // 0xB875E0 state == 2
-extern int   TextureState_IsLoading(void* pRuntime);              // 0xB87610 state == 1
-extern void* TextureMgr_GetContext(void* pManager);               // 0xB87690 interlocked read of manager[0]
-extern int   LoadTextureFile(int ctx, int fm, int pName, int flag, int pTarget); // 0xB8C740 open+create from JMXVXVI
-extern void  AssignRuntimeName(void* pString, const char* src, size_t len);      // 0x410410 basic_string::assign
 extern int   TextureFormatBlockSize(int d3dFormat);               // 0xC1C940 bytes per format block (8/16/32/-1)
 extern void  Vector3Normalize(float* pOut, const float* pIn);     // 0xAA2B2F normalize a 3-float vector
 extern int   ResMgr_IsPacked(void* pRegistry);                    // 0xBC1120 registry[0x1B4] : packed file system?
@@ -20,7 +11,6 @@ extern void* ResourceRegistry_GetSlot(void* self, int index);     // 0xBC1530 CR
 
 // Globals (named file-scope, address in the comment; never raw g_dword_XXXX in code).
 extern char  g_resourceRegistry;   // 0x01112FB0 resource/file-system registry
-extern void* g_textureManager;     // 0x0110F5E8 shared texture manager
 extern void* g_d3dDevice;          // 0x01112428 IDirect3DDevice9*
 extern int   g_textureTag;         // 0x0111318C shared texture-cache tag
 
@@ -31,8 +21,8 @@ extern int   g_textureTag;         // 0x0111318C shared texture-cache tag
 // 0xC1C9F0
 CPrimTexture::CPrimTexture()
 {
-    // CPrim::CPrim ran first. m_runtime is foreign (POD here) -> construct it explicitly.
-    CTextureRuntime_Construct(&m_runtime);
+    // CPrim::CPrim ran first; m_runtime (a real member) self-constructs and registers with the
+    // texture loading manager.
     m_width     = 0;
     m_height    = 0;
     m_blockSize = 0;
@@ -46,15 +36,14 @@ CPrimTexture::CPrimTexture()
 void CPrimTexture::ClearElements()
 {
     CPrim::ClearElements();          // release base child handles
-    CTextureRuntime_Reset(&m_runtime);
+    m_runtime.ResetTexture();
 }
 
 // 0xC1CFB0 (scalar-deleting thunk 0xC1D460, compiler re-emitted)
 CPrimTexture::~CPrimTexture()
 {
     ClearElements();                 // clears base + resets the runtime
-    CTextureRuntime_Destruct(&m_runtime);
-    // CPrim::~CPrim runs next (compiler-emitted base-dtor sequence).
+    // m_runtime destroys itself (unregister + free) as a member; CPrim::~CPrim runs after.
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -68,23 +57,21 @@ int CPrimTexture::OnQueryName(void* pNamePath, int nContext)
     if (!CPrim::OnQueryName(pNamePath, nContext))
         return 0;
 
-    CTextureRuntime* rt = &m_runtime;
-
     if (ResMgr_IsPacked(&g_resourceRegistry))
     {
-        void* fm = ResourceRegistry_GetSlot(&g_resourceRegistry, 0);
-        RequestTextureSync(rt, rt, fm, pNamePath, 1);
+        IFileManager* fm = (IFileManager*)ResourceRegistry_GetSlot(&g_resourceRegistry, 0);
+        m_runtime.LoadFromFileSync(fm, *(const LString*)pNamePath, TRUE);
     }
     else
     {
-        RequestTextureAsync(rt, pNamePath, 1);
+        // Loose path: queue an async load through the primary resource file-manager slot (index 0).
+        m_runtime.RequestLoad(0, *(const LString*)pNamePath, TRUE);
     }
 
-    // Query the loaded device texture (runtime vtable slot 2).
-    typedef void* (__thiscall* FnGetTexture)(void*);
-    if (((FnGetTexture)(*(void***)rt)[2])(rt))
+    // Query the loaded device texture.
+    if (m_runtime.GetTexture())
     {
-        void* tex = ((FnGetTexture)(*(void***)rt)[2])(rt);
+        void* tex = m_runtime.GetTexture();
 
         // IDirect3DTexture9 wrapper: slot 17 fills a D3DSURFACE_DESC-like 8-dword block.
         DWORD desc[8] = {0};
@@ -104,7 +91,7 @@ int CPrimTexture::OnQueryName(void* pNamePath, int nContext)
         m_format    = format;
         m_blockSize = TextureFormatBlockSize(format);
         m_mipLevels = 1;
-        TextureRuntime_SetTag(rt, g_textureTag);
+        m_runtime.SetLOD(g_textureTag);
     }
     return 1;
 }
@@ -127,11 +114,8 @@ int CPrimTexture::LoadFromParams(int width, int height, int format, int levels)
     m_format    = fmt;
     m_mipLevels = levels;
 
-    CTextureRuntime* rt = &m_runtime;
-    typedef void (__thiscall* FnSetTexture)(void*, void*, int);
-    ((FnSetTexture)(*(void***)rt)[1])(rt, created, 0);
-
-    TextureRuntime_SetTag(rt, g_textureTag);
+    m_runtime.ReplaceTexture((IDirect3DTexture9*)created, 0);
+    m_runtime.SetLOD(g_textureTag);
     return 1;
 }
 
@@ -142,10 +126,7 @@ int CPrimTexture::LoadFromParams(int width, int height, int format, int levels)
 // 0xC1D1E0
 int CPrimTexture::BuildNormalMap()
 {
-    CTextureRuntime* rt = &m_runtime;
-
-    typedef void* (__thiscall* FnGetTexture)(void*);
-    void* tex = ((FnGetTexture)(*(void***)rt)[2])(rt);
+    void* tex = m_runtime.GetTexture();
 
     DWORD desc[8];
     typedef void (__thiscall* FnGetLevelDesc)(void*, int, DWORD*);
@@ -235,48 +216,6 @@ int CPrimTexture::PackNormalColor(const float* normal, float height)
          + (((unsigned int)(__int64)(normal[1] * 127.0 + 128.0)
             + (((unsigned int)(__int64)(normal[0] * 127.0 + 128.0)
                - ((unsigned int)(__int64)(height * -255.0) << 8)) << 8)) << 8);
-}
-
-// ------------------------------------------------------------------------------------------------
-// Texture request helpers (operate on the CTextureRuntime)
-// ------------------------------------------------------------------------------------------------
-
-// 0xB88CB0
-int CPrimTexture::RequestTextureSync(CTextureRuntime* rt, void* pTarget, void* pFileManager,
-                                     void* pName, int flag)
-{
-    if (TextureState_IsLoaded(rt) || TextureState_IsLoading(rt))
-        return 0;   // already loaded / loading
-
-    void* ctx = TextureMgr_GetContext(g_textureManager);
-    int created = LoadTextureFile((int)ctx, (int)pFileManager, (int)pName, flag, (int)pTarget);
-    if (!created)
-        return created;
-
-    EnterCriticalSection(&rt->cs);
-    // The created source object is notified of the bind tag through its vtable slot 11.
-    typedef void (__stdcall* FnOnBind)(void*, int);
-    ((FnOnBind)(*(void***)created)[11])((void*)created, rt->param);
-    rt->resAgent = pFileManager;
-    rt->_w10     = 0;
-    {
-        const char* name = ((LString*)pName)->c_str();
-        AssignRuntimeName(&rt->nameString, name, strlen(name));
-    }
-    rt->flag = (BYTE)(flag != 0);
-    LeaveCriticalSection(&rt->cs);
-
-    rt->pLoader = (void*)created;
-    InterlockedExchange(&rt->state, 2);
-    return 1;
-}
-
-// 0xB8B200
-int CPrimTexture::RequestTextureAsync(void* pRuntime, void* pName, int flag)
-{
-    // Forward the source path to CTextureRuntime::RequestLoad (the loose-file path).
-    const char* path = ((LString*)pName)->c_str();
-    return TextureRuntime_RequestLoad(pRuntime, path, 0, flag);
 }
 
 // ------------------------------------------------------------------------------------------------
