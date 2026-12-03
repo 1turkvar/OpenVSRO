@@ -20730,3 +20730,15 @@ sro_client	0xa5ac80	sub_A5AC80	CCObjAnimation::SetAnimationBlendTime
 sro_client	0xa5acb0	sub_A5ACB0	CCObjAnimation::SetAnimationBlendTimeEx
 sro_client	0xa5b280	sub_A5B280	CCObjAnimation::ComputeAnimationMetric
 sro_client	0xa5b2c0	sub_A5B2C0	CCObjAnimation::ComputeAnimationMetricFromPosition
+sro_client	0x56e230	sub_56E230	CMsgHooker::CMsgHooker
+sro_client	0x56e160	sub_56E160	CMsgHooker::InstallHooks
+sro_client	0x56e060	sub_56E060	CMsgHooker::Slot0
+sro_client	0x56e070	sub_56E070	CMsgHooker::Slot1
+sro_client	0x56e080	sub_56E080	CMsgHooker::Slot2
+sro_client	0x56e1b0	sub_56E1B0	CMsgHooker::Slot4
+sro_client	0x56e1c0	sub_56E1C0	CMsgHooker::Slot5
+sro_client	0x56e1d0	sub_56E1D0	CMsgHooker::Slot6
+sro_client	0x56e1e0	sub_56E1E0	CMsgHooker::Slot7
+sro_client	0x56e090	sub_56E090	CMsgHooker::MsgHookProc
+sro_client	0x56e0d0	sub_56E0D0	CMsgHooker::MsgHookWndProc
+sro_client	0x56e030	sub_56E030	SMsgHooker::SMsgHooker
