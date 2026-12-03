@@ -20911,3 +20911,6 @@ sro_client	0xb8ae70	sub_B8AE70	CTextureLoadingManager::CopyRegisteredLoadRequest
 sro_client	0xb8b5d0	sub_B8B5D0	CTextureLoadingManager::ProcessTextureWorkBatch
 sro_client	0xb88420	sub_B88420	CTextureLoadingManager::OpenAndCreateRuntimeTexture
 sro_client	0xb87f20	sub_B87F20	CTextureLoadingManager::CreateTextureFromDDJStream
+sro_client	0x4fc010	sub_4FC010	CFTPRuntimeTexture::CFTPRuntimeTexture
+sro_client	0x4fc040	sub_4FC040	CFTPRuntimeTexture::~CFTPRuntimeTexture
+sro_client	0x4fc2c0	sub_4FC2C0	CFTPRuntimeTexture::~CFTPRuntimeTexture
