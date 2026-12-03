@@ -21146,3 +21146,26 @@ sro_client	0xc748d0	FireRegisteredEvents	CRTAniOneShot::FireRegisteredEvents
 sro_client	0xc73140	SetState	CRTAnimation::SetState
 sro_client	0xc73020	SampleRange	CRTAnimation::SampleRange
 sro_client	0xc74440	ApplyRange	CRTAnimation::ApplyRange
+sro_client	0xbc8c20	Construct	IIndexBuffer<unsigned short>::IIndexBuffer
+sro_client	0xbc8c40	GetIndexCapacity	IIndexBuffer<unsigned short>::GetIndexCapacity
+sro_client	0xbc8c50	IsLocked	IIndexBuffer<unsigned short>::IsLocked
+sro_client	0xbcb8f0	Destruct	IIndexBuffer<unsigned short>::~IIndexBuffer
+sro_client	0xbcbd20	ScalarDeletingDestructor	IIndexBuffer<unsigned short>::'scalar deleting destructor'
+sro_client	0xbc8160	nullsub	IIndexBuffer<unsigned short>::Release
+sro_client	0xbcbd50	Construct	CIBStatic<unsigned short>::CIBStatic
+sro_client	0xbcbe50	Destruct	CIBStatic<unsigned short>::~CIBStatic
+sro_client	0xbcbec0	ScalarDeletingDestructor	CIBStatic<unsigned short>::'scalar deleting destructor'
+sro_client	0xbcbd80	Release	CIBStatic<unsigned short>::Release
+sro_client	0xbce590	Create	CIBStatic<unsigned short>::Create
+sro_client	0xbcbdb0	Lock	CIBStatic<unsigned short>::Lock
+sro_client	0xbcbe20	Unlock	CIBStatic<unsigned short>::Unlock
+sro_client	0xbc81d0	AppendLockedIndices	CIBStatic<unsigned short>::AppendLockedIndices
+sro_client	0xc1c510	Construct	CIBStaticW::CIBStaticW
+sro_client	0xc1c550	Destruct	CIBStaticW::~CIBStaticW
+sro_client	0xc1c480	GetIndexBuffer	CIBStaticW::GetIndexBuffer
+sro_client	0xc1c400	GetCapacity	CIBStaticW::GetCapacity
+sro_client	0xc1c410	IsLocked	CIBStaticW::IsLocked
+sro_client	0xc1c490	Lock	CIBStaticW::Lock
+sro_client	0xc1c4e0	Unlock	CIBStaticW::Unlock
+sro_client	0xc1c500	AppendLockedIndices	CIBStaticW::AppendLockedIndices
+sro_client	0xc1c420	InitializeBuffer	CIBStaticW::InitializeBuffer
