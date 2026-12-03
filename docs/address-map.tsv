@@ -21003,3 +21003,14 @@ sro_client	0xc1fce0	sub_C1FCE0	CDungeonObj::SetDirectionalLight
 sro_client	0xc1fca0	sub_C1FCA0	IDungeonObj::IDungeonObj
 sro_client	0xc20310	sub_C20310	IDungeonObj::~IDungeonObj
 sro_client	0xc20320	IDungeonObj::scalar_deleting_dtor	IDungeonObj::~IDungeonObj (scalar deleting)
+sro_client	0xcaf720	sub_CAF720	CEFRenderSystem::CEFRenderSystem
+sro_client	0xcaf740	sub_CAF740	CEFRenderSystem::~CEFRenderSystem
+sro_client	0xcaf860	CEFRenderSystem::scalar_deleting_dtor	CEFRenderSystem::~CEFRenderSystem (scalar deleting)
+sro_client	0xcaf750	sub_CAF750	CEFRenderSystem::SetTexture
+sro_client	0xcaf760	sub_CAF760	CEFRenderSystem::SetRenderStates
+sro_client	0xcaf770	sub_CAF770	CEFRenderSystem::SetRenderMode
+sro_client	0xcaf880	sub_CAF880	CEFRenderSystem::BeginRender
+sro_client	0xcaf900	sub_CAF900	CEFRenderSystem::ApplyRenderStates
+sro_client	0xcafa70	sub_CAFA70	CEFRenderSystem::Flush
+sro_client	0xcafbc0	sub_CAFBC0	CEFRenderSystem::AppendGeometry
+sro_client	0xcafcc0	sub_CAFCC0	CEFRenderSystem::EndRender
