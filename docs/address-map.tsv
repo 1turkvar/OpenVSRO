@@ -20798,3 +20798,8 @@ sro_client	0xc020f0	sub_C020F0	IVBDynamic::IVBDynamic
 sro_client	0x9718c0	sub_9718C0	SObjectDefinition::SObjectDefinition
 sro_client	0x9725e0	Destruct	SObjectDefinition::~SObjectDefinition
 sro_client	0x972910	ParseObjectDefinition	SObjectDefinition::ParseObjectDefinition
+sro_client	0x976770	Construct	CTeleportBuilding::CTeleportBuilding
+sro_client	0x9766f0	Destruct	CTeleportBuilding::~CTeleportBuilding
+sro_client	0x976740	sub_976740	CTeleportBuilding::`scalar deleting destructor
+sro_client	0x976700	Parse	CTeleportBuilding::Parse
+sro_client	0x976730	sub_976730	CTeleportBuilding::GetRecord
