@@ -1514,6 +1514,7 @@ CL_DEFS = /wd4503 /DSRO_CLIENT /IJMX_Library\BSLib\ClientStl /IThirdParty\Direct
 CL_APP_INC = /ISilkroadOnline\Client /ISilkroadOnline
 CL_OBJ = $(OBJ)\cl
 CL_OBJS = \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CDungeonObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceVariable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFTVariable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceControl.obj \

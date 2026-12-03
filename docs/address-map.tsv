@@ -20986,3 +20986,20 @@ sro_client	0xbbeeb0	sub_BBEEB0	CFrustum::Update
 sro_client	0xbbf560	sub_BBF560	CFrustum::CopyFrom
 sro_client	0xbbeec0	sub_BBEEC0	CFrustum::PlaneDistance
 sro_client	0xbbf230	sub_BBF230	CFrustum::IntersectSegmentWithQuad
+sro_client	0xc248d0	sub_C248D0	CDungeonObj::CDungeonObj
+sro_client	0xc24730	sub_C24730	CDungeonObj::~CDungeonObj
+sro_client	0xc24b70	CDungeonObj::scalar_deleting_dtor	CDungeonObj::~CDungeonObj (scalar deleting)
+sro_client	0xc24b90	sub_C24B90	CDungeonObj::LoadArchive
+sro_client	0xc236a0	sub_C236A0	CDungeonObj::InitializeGeneralInfo
+sro_client	0xc22370	sub_C22370	CDungeonObj::ClearBlocks
+sro_client	0xc203e0	sub_C203E0	CDungeonObj::GetBlock (thunk)
+sro_client	0xc20390	sub_C20390	CDungeonObj::GetBlock
+sro_client	0xc21ec0	sub_C21EC0	CDungeonObj::FindBlockByName (thunk)
+sro_client	0xc21260	sub_C21260	CDungeonObj::FindBlockByName
+sro_client	0xc1fcb0	sub_C1FCB0	CDungeonObj::GetStringListA
+sro_client	0xc1fcc0	sub_C1FCC0	CDungeonObj::GetStringListB
+sro_client	0xc1fcd0	sub_C1FCD0	CDungeonObj::GetLight
+sro_client	0xc1fce0	sub_C1FCE0	CDungeonObj::SetDirectionalLight
+sro_client	0xc1fca0	sub_C1FCA0	IDungeonObj::IDungeonObj
+sro_client	0xc20310	sub_C20310	IDungeonObj::~IDungeonObj
+sro_client	0xc20320	IDungeonObj::scalar_deleting_dtor	IDungeonObj::~IDungeonObj (scalar deleting)
