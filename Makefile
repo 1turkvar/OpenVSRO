@@ -1633,6 +1633,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTSkeleton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEECommand.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFController.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEERefObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IModData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataMultiTex.obj \

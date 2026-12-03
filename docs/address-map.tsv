@@ -20668,3 +20668,7 @@ sro_client	0xa57fc0	Destroy	CNavigatedObject::~CNavigatedObject
 sro_client	0xa58a30	sub_A58A30	CNavigatedObject::SetupPath
 sro_client	0xa58bf0	sub_A58BF0	CNavigatedObject::GenerateWanderPath
 sro_client	0xa58ee0	sub_A58EE0	CNavigatedObject::Update
+sro_client	0xcba460	Constructor	CEFController::CEFController
+sro_client	0xcb9290	Destructor	CEFController::~CEFController
+sro_client	0xcb9270	sub_CB9270	CEFController::GetRuntimeClass
+sro_client	0xcba470	sub_CBA470	CEFController::scalar_deleting_dtor
