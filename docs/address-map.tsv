@@ -20824,3 +20824,15 @@ sro_client	0x98b9a0	sub_98B9A0	SHostileGuildInfo::`scalar deleting destructor
 sro_client	0x98ca20	Construct	SHostileGuildWar::SHostileGuildWar
 sro_client	0x98b020	Destruct	SHostileGuildWar::~SHostileGuildWar
 sro_client	0x98b9c0	sub_98B9C0	SHostileGuildWar::`scalar deleting destructor
+sro_client	0xb361f0	Construct	IInterfaceVariable::IInterfaceVariable
+sro_client	0xb364f0	Construct	SIFTVariable::SIFTVariable
+sro_client	0xb36560	Destruct	SIFTVariable::~SIFTVariable
+sro_client	0xb365e0	sub_B365E0	SIFTVariable::`scalar deleting destructor
+sro_client	0xb36380	sub_B36380	SIFTVariable::SetType
+sro_client	0xb35360	sub_B35360	SIFTVariable::GetInt
+sro_client	0xb35370	sub_B35370	SIFTVariable::GetFloat
+sro_client	0xb35380	sub_B35380	SIFTVariable::GetVector2
+sro_client	0xb353a0	sub_B353A0	SIFTVariable::GetVector4
+sro_client	0xb353b0	sub_B353B0	SIFTVariable::GetColor
+sro_client	0xb353c0	sub_B353C0	SIFTVariable::GetString
+sro_client	0xb35390	sub_B35390	SIFTVariable::GetVector3
