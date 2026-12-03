@@ -21066,3 +21066,9 @@ sro_client	0xb39790	sub_B39790	CIFTDocument::GetSectionNames
 sro_client	0xb392d0	sub_B392D0	CIFTDocument::FindSectionByName
 sro_client	0xb39180	sub_B39180	CIFTDocument::SaveToFile
 sro_client	0xb37e80	sub_B37E80	CIFTDocument::LoadFromFile
+sro_client	0xc50920	sub_C50920	CRTSocket::CRTSocket
+sro_client	0xc518b0	sub_C518B0	CRTSocket::~CRTSocket
+sro_client	0xc51e40	sub_C51E40	CRTSocket::`scalar deleting destructor
+sro_client	0xc50a40	sub_C50A40	CRTSocket::BindPrimitiveSocket
+sro_client	0xc479f0	sub_C479F0	CRTSocket::SetDirty
+sro_client	0xc4fb00	sub_C4FB00	CRTSocket::ResolveSocketHierarchy
