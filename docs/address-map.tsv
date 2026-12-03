@@ -21054,3 +21054,15 @@ sro_client	0x979160	CollectRegionConditions	CollectRegionConditions
 sro_client	0x979360	CollectItemConditions	CollectItemConditions
 sro_client	0x9794e0	CollectCharacterConditions	CollectCharacterConditions
 sro_client	0x979690	CollectConditions	CollectConditions
+sro_client	0xb39d30	sub_B39D30	CIFTDocument::CIFTDocument
+sro_client	0xb39ca0	sub_B39CA0	CIFTDocument::~CIFTDocument
+sro_client	0xb39d70	sub_B39D70	CIFTDocument::`scalar deleting destructor
+sro_client	0xb399b0	sub_B399B0	CIFTDocument::CreateSection
+sro_client	0xb39500	sub_B39500	CIFTDocument::FindSection
+sro_client	0xb39ac0	sub_B39AC0	CIFTDocument::RenameSection
+sro_client	0xb393e0	sub_B393E0	CIFTDocument::RemoveSection
+sro_client	0xb390f0	sub_B390F0	CIFTDocument::ClearSections
+sro_client	0xb39790	sub_B39790	CIFTDocument::GetSectionNames
+sro_client	0xb392d0	sub_B392D0	CIFTDocument::FindSectionByName
+sro_client	0xb39180	sub_B39180	CIFTDocument::SaveToFile
+sro_client	0xb37e80	sub_B37E80	CIFTDocument::LoadFromFile
