@@ -20921,3 +20921,13 @@ sro_client	0xc5aa20	sub_C5AA20	CDx3DSoundListener::Release
 sro_client	0xc5aa60	sub_C5AA60	CDx3DSoundListener::SetPosition
 sro_client	0xc5ab40	sub_C5AB40	CDx3DSoundListener::SetOrientation
 sro_client	0xc5abf0	sub_C5ABF0	CDx3DSoundListener::Create
+sro_client	0xbf7ac0	sub_BF7AC0	CDxSound::CDxSound
+sro_client	0xbf7c20	sub_BF7C20	CDxSound::~CDxSound
+sro_client	0xbf7d40	sub_BF7D40	CDxSound::~CDxSound
+sro_client	0xbf81b0	sub_BF81B0	CDxSound::Create
+sro_client	0xbf7840	sub_BF7840	CDxSound::Release
+sro_client	0xbf79f0	sub_BF79F0	CDxSound::SetDistanceRange
+sro_client	0xbf7b40	sub_BF7B40	CDxSound::SetListenerTransform
+sro_client	0xbf7b30	sub_BF7B30	CDxSound::GetDirectSound
+sro_client	0xbf7890	sub_BF7890	CDxSound::Get3DListenerInterface
+sro_client	0xbf7ff0	sub_BF7FF0	CDxSound::SetPrimaryBufferFormat
