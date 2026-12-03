@@ -29,6 +29,12 @@ public:
     // empties the group map. Returns 1.
     BOOL Clear();
 
+    // 0x82C1D0: return the cached group for a resource file, or parse the .ift document and build it.
+    // One section -> one CIRMResourceList (keyed by section name); each control in the section -> one
+    // SIRMResource. The group is cached under the exact path string. Sole caller 0x8B50A0
+    // (CGWnd::SetResourceNameAndHash).
+    CIRMGroup* LoadOrFindInterfaceFile(const char* pszFile);
+
 public:
     // +04: resource file -> group (list node 0x28 = pair<const string, CIRMGroup*>).
     LHashMap<LString, CIRMGroup*>::Type m_hashGroup;
