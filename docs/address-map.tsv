@@ -20867,3 +20867,8 @@ sro_client	0x9b6600	sub_9B6600	__PML_TAG_COMMAND::ParseAttribute
 sro_client	0x9b1e40	sub_9B1E40	__PML_TAG_COMMAND::ParseColor
 sro_client	0x9b1c10	sub_9B1C10	__PML_TAG_COMMAND::ParseIntegerPair
 sro_client	0x9b33f0	sub_9B33F0	__PML_TAG_COMMAND::ParseAlignment
+sro_client	0x9b5300	sub_9B5300	__PML_TAG_IMAGE::__PML_TAG_IMAGE
+sro_client	0x9b6150	sub_9B6150	__PML_TAG_IMAGE::ParseCommand
+sro_client	0x9b67e0	sub_9B67E0	__PML_TAG_IMAGE::ParseAttribute
+sro_client	0x9b68f0	sub_9B68F0	__PML_TAG_IMAGE::Destroy
+sro_client	0x9b1cd0	sub_9B1CD0	__PML_TAG_IMAGE::ParseTextureCoordinates
