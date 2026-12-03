@@ -20803,3 +20803,9 @@ sro_client	0x9766f0	Destruct	CTeleportBuilding::~CTeleportBuilding
 sro_client	0x976740	sub_976740	CTeleportBuilding::`scalar deleting destructor
 sro_client	0x976700	Parse	CTeleportBuilding::Parse
 sro_client	0x976730	sub_976730	CTeleportBuilding::GetRecord
+sro_client	0x971c20	Construct	CCharacterData::CCharacterData
+sro_client	0x971200	Destruct	CCharacterData::~CCharacterData
+sro_client	0x971250	sub_971250	CCharacterData::`scalar deleting destructor
+sro_client	0x971450	Parse	CCharacterData::Parse
+sro_client	0x971ac0	Construct	SCharacterRecord::SCharacterRecord
+sro_client	0x971210	sub_971210	CCharacterData::GetRecord
