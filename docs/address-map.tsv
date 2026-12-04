@@ -22360,3 +22360,16 @@ sro_client	0x84cbe0	sub_84CBE0	CPSQuit::OnCreate (vslot 10)
 sro_client	0x84cc70	sub_84CC70	CPSQuit::OnDestroy (vslot 11)
 sro_client	0x84cc80	sub_84CC80	CPSQuit::UpdateChildrenAndOrder (vslot 12, Update)
 sro_client	0x84ccf0	nullsub_2383	CPSQuit::DispatchEnabledPhases (vslot 13, Render)
+sro_client	0x864420	sub_864420	CPSRestart::CPSRestart
+sro_client	0x864550	sub_864550	CPSRestart::CreateObject
+sro_client	0x864400	sub_864400	CPSRestart::DestroyObject
+sro_client	0x8644c0	sub_8644C0	CPSRestart::~CPSRestart
+sro_client	0x8645c0	sub_8645C0	CPSRestart::`scalar deleting destructor' (vslot 2)
+sro_client	0x8644b0	sub_8644B0	CPSRestart::GetClassMetadataAddress (vslot 0)
+sro_client	0x864540	sub_864540	CPSRestart::GetClassMetadataValue (vslot 1)
+sro_client	0x8645e0	sub_8645E0	CPSRestart::ReturnZeroForArgument (vslot 6, ProcessPacket)
+sro_client	0x8644d0	sub_8644D0	CPSRestart::OnCreate (vslot 10)
+sro_client	0x864500	sub_864500	CPSRestart::OnDestroy (vslot 11)
+sro_client	0x864510	sub_864510	CPSRestart::UpdateChildrenAndOrder (vslot 12, Update)
+sro_client	0x864520	nullsub_2417	CPSRestart::DispatchEnabledPhases (vslot 13, Render)
+sro_client	0x864530	sub_864530	CPSRestart::DispatchInputTree (vslot 17)
