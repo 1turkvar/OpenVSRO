@@ -5,6 +5,7 @@
 #include "CGame.h"                              // GetCurrentDisplayConfig
 #include "StringConvert.h"                      // WideToLString
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include <imm.h>                                // HIMC (CIFEdit_SetEditStyle)
 #include <string>
 #include <new>                                  // placement new
 
@@ -25,7 +26,7 @@ extern char (__thiscall* CIFBltImage_LoadCompressedBitmap)(CIFWnd* pImage, int n
                                                             int nPackedSize, size_t nDataSize,
                                                             const BYTE* pData);                    // 0x62C6A0
 // 0x635070: CIFEdit::SetEditStyle (the edit control, child 6).
-extern void (__thiscall* CIFEdit_SetEditStyle)(CIFWnd* pEdit, int nStyle, int nOption);            // 0x635070
+extern HIMC (__thiscall* CIFEdit_SetEditStyle)(CIFWnd* pEdit, int nStyle);                         // 0x635070
 // 0x8B4400: the font's mask of colour slot nSlot (5: every slot).
 extern void (__thiscall* CGFontTexture_SetMaskSlot)(void* font, int nSlot, DWORD dwMask);          // 0x8B4400
 
@@ -37,8 +38,7 @@ namespace
     const int   BOX_HALF_WIDTH  = 199;        // the box (child 2) is centred on the screen
     const int   BOX_HALF_HEIGHT = 117;
     const int   FONT_MASK_ALL_SLOTS = 5;
-    const int   EDIT_STYLE = 1;
-    const int   EDIT_STYLE_OPTION = 2;
+    const int   EDIT_STYLE = 2;
 }
 
 // 0x62CA50
@@ -109,7 +109,7 @@ char CIFConfirmbox::OnCreate(int /*nParam*/)
     CGFontTexture_SetMaskSlot(m_resource.FindValueByKey(CONTROL_LABEL3, true)->m_fontTexture, FONT_MASK_ALL_SLOTS, 3);
     CGFontTexture_SetMaskSlot(m_resource.FindValueByKey(CONTROL_LABEL5, true)->m_fontTexture, FONT_MASK_ALL_SLOTS, 1);
     CGFontTexture_SetMaskSlot(m_resource.FindValueByKey(CONTROL_OK, true)->m_fontTexture, FONT_MASK_ALL_SLOTS, 1);
-    CIFEdit_SetEditStyle(m_resource.FindValueByKey(CONTROL_EDIT, true), EDIT_STYLE, EDIT_STYLE_OPTION);
+    CIFEdit_SetEditStyle(m_resource.FindValueByKey(CONTROL_EDIT, true), EDIT_STYLE);
     return 1;
 }
 
