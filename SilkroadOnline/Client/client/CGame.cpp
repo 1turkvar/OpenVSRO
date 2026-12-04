@@ -41,7 +41,7 @@
 #include "IDxSound.h"                         // m_pAudioDevice (the CDxSound of the resource manager)
 #include "CStreamingMusicPlayer.h"            // CreateGlobalAudioStream / DestroyGlobalAudioStream
 #include "SWorldView.h"
-#include "Launcher/ClientNet.h"               // g_pClientNet (CClientNet)
+#include "client/ClientNet.h"               // g_pClientNet (CClientNet)
 #include "SCharDependentDataView.h"
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "StringConvert.h"                      // WideToLString, MultiToLWString

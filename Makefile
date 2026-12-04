@@ -1919,9 +1919,10 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\BSNet\FileTransfer.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\KeepAlive.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\NetEngine.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\Launcher\ClientNetData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\Launcher\ClientNet.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\Launcher\ClientProcess.obj \
+	$(CL_OBJ)\Common\Framework\ClientNetBase.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ClientNetData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ClientNet.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ClientProcess.obj \
 	$(CL_OBJ)\Common\Framework\MassiveMsg.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\COggStreamDecoder.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CStreamingMusicPlayer.obj \
@@ -1969,7 +1970,6 @@ $(CFLAGS) $(CL_VORBIS_INC) /wd4244 /wd4267 /wd4305 /wd4996 /Fo$(CL_OBJ)\ThirdPar
 $(CL_OBJ)\ThirdParty\libogg-1.1.3\src \
 $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib \
 $(CL_OBJ)\JMX_Library\BSLib \
-$(CL_OBJ)\SilkroadOnline\Client\Launcher \
 $(CL_OBJ)\Common\Framework \
 $(CL_OBJ)\JMX_Library\BSLib\thread \
 $(CL_OBJ)\JMX_Library\BSLib\file \
@@ -2011,14 +2011,9 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\thread\ /Fd$(C
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\file\ /Fd$(CL_OBJ)\JMX_Library\BSLib\file\ $<
 <<
 
-# The network object the launcher and the client share (CClientNet / CClientNetData /
-# CClientProcess, SRO_CLIENT selects the client's copy).
-{SilkroadOnline\Client\Launcher}.cpp{$(CL_OBJ)\SilkroadOnline\Client\Launcher}.obj::
-	cl @<<
-$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\SilkroadOnline\Client\Launcher\ /Fd$(CL_OBJ)\SilkroadOnline\Client\Launcher\ $<
-<<
-
-# The framework's CMassiveMsg (and g_pBSNet), the same code in the client (sro_client 0x4D5F20..).
+# The framework: CMassiveMsg (and g_pBSNet, sro_client 0x4D5F20..) and the client network object
+# bases (CClientNetBase / CClientNetDataBase / CClientProcessBase), from which the client derives
+# its own CClientNet / CClientNetData / CClientProcess (SilkroadOnline\Client\client).
 {Common\Framework}.cpp{$(CL_OBJ)\Common\Framework}.obj::
 	cl @<<
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\Common\Framework\ /Fd$(CL_OBJ)\Common\Framework\ $<
@@ -2061,7 +2056,7 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\EngineCommon\ /Fd$(C
 
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\SilkroadOnline\Client\Launcher $(CL_OBJ)\Common\Framework $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\ThirdParty\libogg-1.1.3\src $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\Common\Framework$(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\ThirdParty\libogg-1.1.3\src $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 

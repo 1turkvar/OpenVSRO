@@ -7,7 +7,7 @@
 #include "CGFXMainFrame.h"                      // the main frame / CGame: Shutdown, the game window
 #include "CMsgHooker.h"                         // g_pMsgHooker
 #include "CEntityManager.h"                     // g_pEntityManager
-#include "Launcher/ClientNet.h"                 // g_pClientNet
+#include "client/ClientNet.h"                 // g_pClientNet
 #include "CGWorld.h"                            // g_pGWorld (the world loader)
 #include "CGEffSoundBody.h"                     // g_pSoundBody: the music
 #include "SWorldView.h"                         // g_World: the caches

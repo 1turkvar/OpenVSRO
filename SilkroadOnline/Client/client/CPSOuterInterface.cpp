@@ -13,7 +13,7 @@
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): window, current process
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "CGEffSoundBody.h"                     // g_pSoundBody (snd_error)
-#include "Launcher/ClientNet.h"                 // g_pClientNet (the server notice)
+#include "client/ClientNet.h"                 // g_pClientNet (the server notice)
 #include "SServerNotice.h"
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "CGWorld.h"                            // g_pGWorld

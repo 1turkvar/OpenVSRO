@@ -1,4 +1,4 @@
-#include "Launcher/ClientNet.h"                 // g_pClientNet (winsock2.h before windows.h)
+#include "client/ClientNet.h"                 // g_pClientNet (winsock2.h before windows.h)
 #include "CIFConfirmbox.h"
 #include "CIFEdit.h"                            // the code box (child 6)
 #include "SGWndRuntimeClass.h"

@@ -1,4 +1,4 @@
-#include "Launcher/ClientNet.h"     // g_pClientNet (winsock2.h before windows.h)
+#include "client/ClientNet.h"     // g_pClientNet (winsock2.h before windows.h)
 #include "ClientMsg.h"
 
 #include "BSNet/Msg.h"

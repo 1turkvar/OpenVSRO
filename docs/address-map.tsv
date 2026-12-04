@@ -23481,3 +23481,78 @@ sro_client	0x750620	sub_750620	SSiegeFortressRecord::ReadRecord
 sro_client	0x750610	sub_750610	SSiegeFortressRecord::SSiegeFortressRecord
 sro_client	0x97aeb0	sub_97AEB0	SMagicOptGroupRecord::ParseRecord
 sro_client	0x97b3c0	sub_97B3C0	SMagicOptGroupRecord::SMagicOptGroupRecord
+sro_client	0x4c8a50	sub_4C8A50	CClientNetBase::GetPatchFileList
+sro_client	0x4c8a60	sub_4C8A60	CClientNetBase::GetFarmList
+sro_client	0x4c8a70	sub_4C8A70	CClientNetBase::GetShardList
+sro_client	0x4c8a80	sub_4C8A80	CClientNetBase::GetShared
+sro_client	0x4c8a90	sub_4C8A90	CClientNetBase::GetFileTime
+sro_client	0x4c8ab0	sub_4C8AB0	CClientNetBase::IsFileTime
+sro_client	0x4c8ca0	sub_4C8CA0	CClientNetBase::Start
+sro_client	0x4c91a0	sub_4C91A0	CClientNetBase::Shutdown
+sro_client	0x4c91c0	sub_4C91C0	CClientNetBase::IsConnecting
+sro_client	0x4c91d0	sub_4C91D0	CClientNetBase::AllocMsg
+sro_client	0x4c9200	sub_4C9200	CClientNetBase::ReleaseMsg
+sro_client	0x4c9220	sub_4C9220	CClientNetBase::SendMsg
+sro_client	0x4c93a0	sub_4C93A0	CClientNetBase::PostConnectDownload
+sro_client	0x4c93d0	sub_4C93D0	CClientNetBase::PostCancelDownload
+sro_client	0x4c9410	sub_4C9410	CClientNetBase::RequestShardList
+sro_client	0x4c9480	sub_4C9480	CClientNetBase::RequestShardListPing
+sro_client	0x4c94f0	sub_4C94F0	CClientNetBase::Reconnect
+sro_client	0x4c9630	sub_4C9630	CClientNetBase::GetRecvQueue
+sro_client	0x4c9640	sub_4C9640	CClientNetBase::GetNotices
+sro_client	0x4c9650	sub_4C9650	CClientNetBase::IsConnected
+sro_client	0x4c9660	sub_4C9660	CClientNetBase::GetBlockInfo
+sro_client	0x4c9700	sub_4C9700	CClientNetBase::OpenDatagram
+sro_client	0x4c9740	sub_4C9740	CClientNetBase::CreatePeerMsg
+sro_client	0x4c97a0	sub_4C97A0	CClientNetBase::SendToPeer
+sro_client	0x4c9820	sub_4C9820	CClientNetBase::GetLocalAddress
+sro_client	0x4c9850	sub_4C9850	CClientNetBase::SendPeerHello
+sro_client	0x4c9880	sub_4C9880	CClientNetBase::BroadcastToPeers
+sro_client	0x4c9990	sub_4C9990	CClientNetBase::HelloAllPeers
+sro_client	0x4cd490	sub_4CD490	CClientProcessBase::InitPeerPairTable
+sro_client	0x4cd5b0	sub_4CD5B0	CClientProcessBase::ReadPeerPairValues
+sro_client	0x4cd780	sub_4CD780	CClientProcessBase::ReadPatchFileList
+sro_client	0x4ce530	fptc	CClientProcessBase::OnTimerEvent
+sro_client	0x4ce560	sub_4CE560	CClientProcessBase::Initialize
+sro_client	0x4ce6b0	sub_4CE6B0	CClientProcessBase::Run
+sro_client	0x4ce720	sub_4CE720	CClientProcessBase::Dispatch
+sro_client	0x4ce840	sub_4CE840	CClientProcessBase::OnUnhandledMsg
+sro_client	0x4ce8a0	sub_4CE8A0	CClientProcessBase::OnMsg_1001
+sro_client	0x4ce8c0	sub_4CE8C0	CClientProcessBase::OnMsg_1003
+sro_client	0x4ce950	sub_4CE950	CClientProcessBase::OnMsg_1002
+sro_client	0x4ce9d0	sub_4CE9D0	CClientProcessBase::OnMsg_2001
+sro_client	0x4cf0c0	sub_4CF0C0	CClientProcessBase::OnMsg_A100
+sro_client	0x4cf320	sub_4CF320	CClientProcessBase::OnMsg_A101
+sro_client	0x4cf350	sub_4CF350	CClientProcessBase::FormatDateTime
+sro_client	0x4cf500	sub_4CF500	CClientProcessBase::OnMsg_A102
+sro_client	0x4cf7a0	sub_4CF7A0	CClientProcessBase::OnMsg_A103
+sro_client	0x4cf890	sub_4CF890	CClientProcessBase::OnMsg_2F01
+sro_client	0x4cf900	sub_4CF900	CClientProcessBase::OnMsg_2F02
+sro_client	0x4cf990	sub_4CF990	CClientProcessBase::OnMsg_2F03
+sro_client	0x4cfa20	sub_4CFA20	CClientProcessBase::OnMsg_1004
+sro_client	0x4cfa70	sub_4CFA70	CClientProcessBase::OnMsg_1005
+sro_client	0x4cfd70	sub_4CFD70	CClientProcessBase::OnMsg_1006
+sro_client	0x4cfe00	sub_4CFE00	CClientProcessBase::OnMsg_A004
+sro_client	0x4cfe30	sub_4CFE30	CClientProcessBase::OnMsg_600D
+sro_client	0x4cfec0	sub_4CFEC0	CClientProcessBase::OnMsg_A104
+sro_client	0x4d01a0	sub_4D01A0	CClientProcessBase::OnMsg_6902
+sro_client	0x4d0290	sub_4D0290	CClientProcessBase::Notify
+sro_client	0x4d33c0	sub_4D33C0	CClientProcessBase::OnMsg_A100 member-pointer thunk
+sro_client	0x4d33d0	sub_4D33D0	CClientProcessBase::OnMsg_A004 member-pointer thunk
+sro_client	0x4d33e0	sub_4D33E0	CClientProcessBase::OnMsg_2F01 member-pointer thunk
+sro_client	0x4d3410	sub_4D3410	CClientProcessBase::OnMsg_1001 member-pointer thunk
+sro_client	0x4d3420	sub_4D3420	CClientProcessBase::OnMsg_1005 member-pointer thunk
+sro_client	0x4d3430	sub_4D3430	CClientProcessBase::OnMsg_A101 member-pointer thunk
+sro_client	0x4d3440	sub_4D3440	CClientProcessBase::OnMsg_600D member-pointer thunk
+sro_client	0x4d3450	sub_4D3450	CClientProcessBase::OnMsg_2F02 member-pointer thunk
+sro_client	0x4d3470	sub_4D3470	CClientProcessBase::OnMsg_1002 member-pointer thunk
+sro_client	0x4d3480	sub_4D3480	CClientProcessBase::OnMsg_1006 member-pointer thunk
+sro_client	0x4d3490	sub_4D3490	CClientProcessBase::OnMsg_A102 member-pointer thunk
+sro_client	0x4d34a0	sub_4D34A0	CClientProcessBase::OnMsg_A104 member-pointer thunk
+sro_client	0x4d34b0	sub_4D34B0	CClientProcessBase::OnMsg_2F03 member-pointer thunk
+sro_client	0x4d34d0	sub_4D34D0	CClientProcessBase::OnMsg_1003 member-pointer thunk
+sro_client	0x4d34e0	sub_4D34E0	CClientProcessBase::OnMsg_2001 member-pointer thunk
+sro_client	0x4d34f0	sub_4D34F0	CClientProcessBase::OnMsg_A103 member-pointer thunk
+sro_client	0x4d3500	sub_4D3500	CClientProcessBase::OnMsg_6902 member-pointer thunk
+sro_client	0x4d3540	sub_4D3540	CClientProcessBase::OnMsg_1004 member-pointer thunk
+sro_client	0x4d3750	sub_4D3750	CClientProcessBase::ReadMassiveString

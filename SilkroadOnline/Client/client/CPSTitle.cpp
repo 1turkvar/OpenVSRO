@@ -9,7 +9,7 @@
 #include "CCameraWorking.h"                     // the intro camera path (m_pCamera)
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): its camera, the next process
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
-#include "Launcher/ClientNet.h"                 // g_pClientNet: the gateway requests
+#include "client/ClientNet.h"                 // g_pClientNet: the gateway requests
 #include "SWorldView.h"                         // g_World
 #include "CIntro.h"                             // g_Intro: the intro camera path and script
 #include "CIFScrollBar.h"                       // the unity-server scroll bar (control 71)

@@ -7,7 +7,7 @@
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): the next process
 #include "CMsgHooker.h"                         // g_pMsgHooker
-#include "Launcher/ClientNet.h"                 // g_pClientNet: the reconnect
+#include "client/ClientNet.h"                 // g_pClientNet: the reconnect
 
 // 0x00EED994 (registered at 0xD75130): "CPSRestart", sizeof 0x10C, base CPSOuterInterface.
 SGWndRuntimeClass g_CPSRestartRuntimeClass("CPSRestart", CPSRestart::CreateObject, CPSRestart::DestroyObject,
