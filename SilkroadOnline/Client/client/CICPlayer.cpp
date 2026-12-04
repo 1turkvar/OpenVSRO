@@ -68,8 +68,6 @@ extern DWORD g_bManyCharacters;                      // 0x01113194
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The debug log (free, cdecl; owner '?').
-// SQuestInfo's packet reader (unported).
-extern void (__thiscall* SQuestInfo_ReadFromPacket)(SQuestInfo* pInfo, CMsgStreamBuffer* pMsg); // 0x8B94D0
 // CCharacterDependentData members (unported; receiver = g_charDependentDataView).
 extern void (__thiscall* CCharacterDependentData_ClearReferenceFlags)(SCharDependentDataView* pData); // 0x998640
 extern void (__thiscall* CCharacterDependentData_ClearAllGuildData)(SCharDependentDataView* pData);   // 0x9990F0
@@ -546,7 +544,7 @@ void CICPlayer::ReadQuestData(CMsgStreamBuffer* pMsg)
     {
         SQuestInfo info;
         pMsg->ReadBytes(&info.m_questId, 4);
-        SQuestInfo_ReadFromPacket(&info, pMsg);
+        info.ReadFromPacket(pMsg);
         m_pQuestManager->AddQuest(&info);
     }
 

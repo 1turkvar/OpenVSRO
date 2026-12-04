@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include "BSLib/PoolStl.h"   // LWString : the client's pooled (allocator_nonthread) std::wstring
 
+class CMsgStreamBuffer;
+
 // __SQuestContents (RTTI .?AU__SQuestContents@@, a global-scope struct; the leading double underscore
 // is part of its name). vftable 0x00DDF1CC, one virtual slot (the scalar deleting destructor). No base.
 // sizeof==0x48. It embeds two wide pooled strings (LWString, 0x1C-byte VC2005 layout) at +0x08 and
@@ -37,6 +39,12 @@ public:
     // 0x008B71D0 (retn 4): copy m_flag04, m_text1 and the entry buffer from src. m_text2 is NOT copied,
     // and the first 12 bytes of a freshly allocated buffer are left uninitialised (both preserved).
     void Assign(const __SQuestContents& src);
+
+    // 0x008B6ED0 (retn 4): the quest-contents part of a quest-info packet record: the flag, the
+    // objective text key (narrow on the wire, kept wide in m_text1), the entry count and the entry
+    // DWORDs. With the flag set, each entry rebuilds the displayed objective text (m_text2) from the
+    // key's text-table format; a changed text of an already known objective is shown as a notice.
+    void ReadFromPacket(CMsgStreamBuffer* pMsg);
 
 public:
     BYTE          m_flag04;         // +0x04  byte state: Clear sets 0, ctor sets 1 afterwards

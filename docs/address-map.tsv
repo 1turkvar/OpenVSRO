@@ -24606,3 +24606,5 @@ sro_client	0x8b5dd0	sub_8B5DD0	CQuestManager::GetNpcQuests
 sro_client	0x8b5de0	sub_8B5DE0	CQuestManager::GetQuestStates
 sro_client	0x8b5df0	sub_8B5DF0	CQuestManager::GetQuests
 sro_client	0x8b5e00	sub_8B5E00	CQuestManager::GetQuestList
+sro_client	0x8b94d0	sub_8B94D0	SQuestInfo::ReadFromPacket
+sro_client	0x8b6ed0	sub_8B6ED0	__SQuestContents::ReadFromPacket
