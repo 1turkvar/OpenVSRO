@@ -1833,6 +1833,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CProcess.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSilkroad.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSOuterInterface.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPSLogo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGFXCamera.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFXMainFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CD3DApplication.obj \

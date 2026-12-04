@@ -22326,3 +22326,15 @@ sro_client	0xb9b6a0	sub_B9B6A0	CRuntimeClassRegistry::FindClass
 sro_client	0xb94b90	sub_B94B90	CObj::IsKindOf
 sro_client	0xb94b70	sub_B94B70	CObj::IsExactKindOf
 sro_client	0xb94bb0	sub_B94BB0	CObj::IsDerivedKindOf
+sro_client	0x8609e0	sub_8609E0	CPSLogo::CPSLogo
+sro_client	0x860a50	sub_860A50	CPSLogo::CreateObject
+sro_client	0x8609c0	sub_8609C0	CPSLogo::DestroyObject
+sro_client	0x860a10	sub_860A10	CPSLogo::~CPSLogo
+sro_client	0x860ac0	sub_860AC0	CPSLogo::`scalar deleting destructor' (vslot 2)
+sro_client	0x860a00	sub_860A00	CPSLogo::GetClassMetadataAddress (vslot 0)
+sro_client	0x860a40	sub_860A40	CPSLogo::GetClassMetadataValue (vslot 1)
+sro_client	0x860b80	sub_860B80	CPSLogo::OnCreate (vslot 10)
+sro_client	0x860a20	sub_860A20	CPSLogo::OnDestroy (vslot 11)
+sro_client	0x860b20	sub_860B20	CPSLogo::UpdateChildrenAndOrder (vslot 12, Update)
+sro_client	0x860a30	nullsub_2409	CPSLogo::DispatchEnabledPhases (vslot 13, Render)
+sro_client	0x860ae0	sub_860AE0	CPSLogo::OnRun (vslot 38)

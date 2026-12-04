@@ -16,9 +16,13 @@ struct SClientSettingsView
     float    fLodHeightFactor;      // +0x134  LOD scale = factor * scaled height + bias
     float    fLodHeightBias;        // +0x138
     LString  strDebugText;          // +0x13C  last debug line (the LOD log target)
+    BYTE     reserved_158[8];       // +0x158
+    int      nServiceMode;          // +0x160  service / start mode: 1 shows the pre-logo (CPSLogo); CPSTitle
+                                    //         tests 1 and 5, CCOSDataMgr 3
 };
 C_ASSERT(offsetof(SClientSettingsView, bLodDebug)        == 0x12F);
 C_ASSERT(offsetof(SClientSettingsView, bLodDebugTarget)  == 0x130);
 C_ASSERT(offsetof(SClientSettingsView, fLodHeightFactor) == 0x134);
 C_ASSERT(offsetof(SClientSettingsView, fLodHeightBias)   == 0x138);
 C_ASSERT(offsetof(SClientSettingsView, strDebugText)     == 0x13C);
+C_ASSERT(offsetof(SClientSettingsView, nServiceMode)     == 0x160);
