@@ -22486,3 +22486,32 @@ sro_client	0x65a5c0	sub_65A5C0	CIFScrollBar::ScrollBy
 sro_client	0x6592f0	sub_6592F0	CIFScrollBar::SetLinkedView
 sro_client	0x6593c0	sub_6593C0	CIFScrollBar::SetTrackImages
 sro_client	0x65a630	sub_65A630	CLinkedScroll::SyncScrollBar
+sro_client	0x659b90	sub_659B90	CIFSliderCtrl::CIFSliderCtrl
+sro_client	0x659c00	sub_659C00	CIFSliderCtrl::~CIFSliderCtrl
+sro_client	0x659cd0	sub_659CD0	CIFSliderCtrl::~CIFSliderCtrl (scalar deleting, vslot 2)
+sro_client	0x659be0	sub_659BE0	CIFSliderCtrl::~CIFSliderCtrl (CTextBoard this-adjust thunk)
+sro_client	0x659c60	sub_659C60	CIFSliderCtrl::CreateObject
+sro_client	0x659530	sub_659530	CIFSliderCtrl::DestroyObject
+sro_client	0x659bd0	sub_659BD0	CIFSliderCtrl::GetClassMetadataAddress (vslot 0)
+sro_client	0x659bf0	sub_659BF0	CIFSliderCtrl::GetClassMetadataValue (vslot 1)
+sro_client	0x659550	sub_659550	CIFSliderCtrl::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x659560	sub_659560	CIFSliderCtrl::ReturnMinusOneForArgument (vslot 4, button role)
+sro_client	0x6595a0	sub_6595A0	CIFSliderCtrl::OnCreate (vslot 10)
+sro_client	0x659860	sub_659860	CIFSliderCtrl::DispatchEnabledPhases (vslot 13)
+sro_client	0x659890	sub_659890	CIFSliderCtrl::SetAlpha (CTextBoard vslot 9)
+sro_client	0x65a0f0	sub_65A0F0	CIFSliderCtrl::SetPrimaryTextureName (CTextBoard vslot 13)
+sro_client	0x659a50	sub_659A50	CIFSliderCtrl::Decrement
+sro_client	0x659a70	sub_659A70	CIFSliderCtrl::Increment
+sro_client	0x659a90	sub_659A90	CIFSliderCtrl::UpdateThumbDrag
+sro_client	0x659610	sub_659610	CIFSliderCtrl::GetThumb
+sro_client	0x659620	sub_659620	CIFSliderCtrl::BindSliderControls
+sro_client	0x6596f0	sub_6596F0	CIFSliderCtrl::PositionTrackChildren
+sro_client	0x6597d0	sub_6597D0	CIFSliderCtrl::SetEnabled
+sro_client	0x659840	sub_659840	CIFSliderCtrl::SetTrackLength
+sro_client	0x659850	sub_659850	CIFSliderCtrl::SetHorizontal
+sro_client	0x659870	sub_659870	CIFSliderCtrl::GetMaximum
+sro_client	0x659880	sub_659880	CIFSliderCtrl::GetMinimum
+sro_client	0x6598a0	sub_6598A0	CIFSliderCtrl::SetPos
+sro_client	0x6599e0	sub_6599E0	CIFSliderCtrl::SetRange
+sro_client	0x659cf0	sub_659CF0	CIFSliderCtrl::SetDisabledTexture
+sro_client	0x659da0	sub_659DA0	CIFSliderCtrl::CreateTrackImages
