@@ -38,6 +38,7 @@
 #include "SSoundManagerView.h"                  // g_pSoundManager
 #include "CIFOListCtrl.h"                      // the server list (control 51)
 #include "CIFListCtrl.h"                       // the log box's row height
+#include "CIFMessageBox.h"                     // the "no account" box
 #include "SIFLinkedScrollWndView.h"             // the unity text's CLinkedScroll part
 #include "SConfirmCodeImageView.h"              // the confirmation-code picture (0x1002)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager: the unity-server names
@@ -75,8 +76,8 @@ extern void DispatchOptionalClientCallback(const D3DXVECTOR3* pPosition, const D
 
 // --- login screen (ProcessPacket / OnCreate and their helpers) ---------------------------------------
 
-// Runtime-class records (defined with the class registration; CIFButton's comes with CIFButton.h).
-extern SGWndRuntimeClass g_CIFMessageBoxRuntimeClass;   // 0x00EE95A0
+// Runtime-class records (defined with the class registration; CIFButton's comes with CIFButton.h,
+// CIFMessageBox's with CIFMessageBox.h).
 
 // The text table of the UI strings (receiver of GetText).
 extern char g_nameTextTable;                    // 0x00EEDE90
@@ -90,9 +91,6 @@ extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar
 // CIFEdit (unported): the account / password edits.
 extern HIMC (__thiscall* CIFEdit_AddEditStyle)(CIFWnd* pEdit, int nStyle);                                 // 0x635150
 extern char (__thiscall* CIFEdit_IsFocused)(CIFWnd* pEdit);                                                // 0x634EA0
-// CIFMessageBox (unported). pfnOnButton: the plain function a button of the box calls.
-extern void (__thiscall* CIFMessageBox_SwitchBoxType)(CGWnd* pBox, int nType);                             // 0x643C20
-extern void (__thiscall* CIFMessageBox_SetupMessageBox)(CGWnd* pBox, int nType, void (*pfnOnButton)());    // 0x644C90
 // The embedded CGFontTexture of a CTextBoard (unported): every colour slot.
 extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* pFont, DWORD dwColor);                      // 0x8B2B70
 // SNGFont (font creation is foreign): build the GDI faces of a font record.
@@ -618,10 +616,13 @@ int CPSTitle::ReturnZeroForArgument(void* pArg)
                 rcBox.left   = (GetCurrentDisplayConfig()->nScreenWidth - rcBox.right) / 2;
                 rcBox.top    = (GetCurrentDisplayConfig()->nScreenHeight - rcBox.bottom) / 2;
                 s_pNoAccountBoxOwner = this;
-                CGWnd* pBox = CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox,
-                                               CONTROL_NO_ACCOUNT_BOX, 0);
-                CIFMessageBox_SwitchBoxType(pBox, 1);
-                CIFMessageBox_SetupMessageBox(pBox, 2, &CPSTitle::OpenUrlInBrowser);
+                CIFMessageBox* pBox = static_cast<CIFMessageBox*>(
+                    CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox,
+                                     CONTROL_NO_ACCOUNT_BOX, 0));
+                pBox->SwitchBoxType(CIFMessageBox::LAYOUT_INFORMATION);
+                // The alternate button runs the "default" parameter: the home-page opener.
+                CIFMessageBox::PFN_ACTION pfnOpenHomePage = &CPSTitle::OpenUrlInBrowser;
+                pBox->SetupMessageBox(CIFMessageBox::MSGBOX_NO_ACCOUNT, (DWORD)pfnOpenHomePage);
                 break;
             }
             case ACCOUNT_FREE_USER_BLOCKED:
