@@ -21769,3 +21769,18 @@ sro_client	0x9e9b60	sub_9E9B60	CITeleportGate::IntersectRay (vslot 33)
 sro_client	0x9ea880	sub_9EA880	CITeleportGate::BuildTooltip
 sro_client	0x9e9af0	sub_9E9AF0	CITeleportGate::HasRequiredItem (inline)
 sro_client	0x9e9cf0	sub_9E9CF0	STeleportGateTexts::~STeleportGateTexts (compiler-generated)
+sro_client	0x9df840	sub_9DF840	CISkillObj::CISkillObj
+sro_client	0x9df880	sub_9DF880	CISkillObj::~CISkillObj
+sro_client	0x9dfae0	sub_9DFAE0	CISkillObj::~CISkillObj (scalar deleting, vslot 2)
+sro_client	0x9dfa70	sub_9DFA70	CISkillObj::CreateObject
+sro_client	0x9df820	loc_9DF820	CISkillObj::DestroyObject (not a function in the IDA DB)
+sro_client	0x9df870	sub_9DF870	CISkillObj::GetClassMetadataAddress (vslot 0)
+sro_client	0x9dfa60	sub_9DFA60	CISkillObj::GetClassMetadataValue (vslot 1)
+sro_client	0x9dfdb0	sub_9DFDB0	CISkillObj::OnTimer (vslot 5)
+sro_client	0x9dfe90	sub_9DFE90	CISkillObj::Update (vslot 9)
+sro_client	0x9df920	sub_9DF920	CISkillObj::Render (vslot 10)
+sro_client	0x9df900	sub_9DF900	CISkillObj::OnRegionShift (vslot 14)
+sro_client	0x9dfb00	sub_9DFB00	CISkillObj::OnTransformChanged (vslot 15)
+sro_client	0x9dff00	sub_9DFF00	CISkillObj::Despawn (vslot 19)
+sro_client	0x9dfb70	sub_9DFB70	CISkillObj::ReadSpawnData (vslot 25)
+sro_client	0x9dfb50	sub_9DFB50	CISkillObj::ReadSpawnType (vslot 26)

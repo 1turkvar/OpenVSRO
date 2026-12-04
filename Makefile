@@ -1641,6 +1641,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICScriptObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIRuntimeStruct.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CITeleportGate.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CISkillObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIntLerp.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMovementCtl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EventZoneCallback.obj \
