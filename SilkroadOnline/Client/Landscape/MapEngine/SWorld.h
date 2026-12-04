@@ -145,7 +145,7 @@ struct SWorld : public IMAP
     virtual IDirect3DTexture9* GetRainTexture(int nIndex);                                  // 28 0xA302D0
     virtual IDirect3DTexture9* GetSnowTexture(int nIndex);                                  // 29 0xA302E0
     virtual bool  IntersectVisibleWorld(float* pfArg0, float* pfArg1, float* pfArg2, int nArg3); // 30 0xA142B0 (F7)
-    virtual float GetCachedWaterHeightOrDefault(DWORD dwKey, float fDefault);               // 31 0xA23490 (F7)
+    virtual float GetCachedWaterHeightOrDefault(const D3DXVECTOR3* pPosition, float fDefault); // 31 0xA23490
     virtual float GetWaterHeight();                                                         // 32 0xA302F0
     virtual void* GetEnvironmentColorData();                                                // 33 0xA30300
     virtual BOOL  IntersectWorldSegment(DWORD dwArg0, const WORD* pwArg1, float fArg2,

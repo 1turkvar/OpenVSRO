@@ -24152,3 +24152,4 @@ sro_client	0x9f5cd0	sub_9F5CD0	SDecalProjector::ClipPolygon
 sro_client	0x9f5630	sub_9F5630	SDecalProjector::AppendTriangleFan
 sro_client	0x9f56f0	sub_9F56F0	ClipPolygonAgainstPlane (SDecalProjector.cpp)
 sro_client	0x9f54c0	sub_9F54C0	CrossProduct (SDecalProjector.cpp)
+sro_client	0xa23490	sub_A23490	SWorld::GetCachedWaterHeightOrDefault

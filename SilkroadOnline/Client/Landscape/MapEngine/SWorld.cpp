@@ -2919,6 +2919,24 @@ IDirect3DTexture9* SWorld::GetSnowTexture(int nIndex)
     return m_apSnowTexture[nIndex];
 }
 
+// slot 31 (0xA23490): the water height of the cached block under *pPosition (clamped to the map);
+// fDefault when the block is not in the cache or has no water.
+float SWorld::GetCachedWaterHeightOrDefault(const D3DXVECTOR3* pPosition, float fDefault)
+{
+    DWORD dwKey;
+    PositionToClampedBlockKey(&dwKey, pPosition);     // the inlined wrapper 0x9F6900
+    SBlockCacheHandle handle = { 0, NULL };
+    float fHeight = fDefault;
+    if ( dwKey != 0xFFFFFFFF )
+    {
+        SBlockCache* pBlock = handle.Acquire((dwKey >> 8) & 0xFFF, dwKey >> 20);
+        if ( pBlock && pBlock->mapData.byWaterType != SBlockMapData::WATER_NONE && pBlock->mapData.byWaterFlag )
+            fHeight = pBlock->mapData.fWaterHeight;
+    }
+    handle.Release();
+    return fHeight;
+}
+
 // slot 32 (0xA302F0)
 float SWorld::GetWaterHeight()
 {

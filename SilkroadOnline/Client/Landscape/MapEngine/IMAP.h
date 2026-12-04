@@ -77,7 +77,7 @@ public:
     virtual IDirect3DTexture9* GetRainTexture(int nIndex) = 0;                                  // 28
     virtual IDirect3DTexture9* GetSnowTexture(int nIndex) = 0;                                  // 29
     virtual bool  IntersectVisibleWorld(float* pfArg0, float* pfArg1, float* pfArg2, int nArg3) = 0; // 30
-    virtual float GetCachedWaterHeightOrDefault(DWORD dwKey, float fDefault) = 0;               // 31
+    virtual float GetCachedWaterHeightOrDefault(const D3DXVECTOR3* pPosition, float fDefault) = 0; // 31
     virtual float GetWaterHeight() = 0;                                                         // 32
     virtual void* GetEnvironmentColorData() = 0;                                                // 33
     virtual BOOL  IntersectWorldSegment(DWORD dwArg0, const WORD* pwArg1, float fArg2,
