@@ -22086,3 +22086,17 @@ sro_client	0x473560	sub_473560	CNIFFrame::GetClassMetadataValue (vslot 1)
 sro_client	0x473670	sub_473670	CNIFFrame::OnCreate (vslot 10)
 sro_client	0x4736a0	sub_4736A0	CNIFFrame::DispatchEnabledPhases (vslot 13)
 sro_client	0x4745a0	sub_4745A0	CNIFFrame::LoadFrameTextures (vslot 50)
+sro_client	0x4799c0	sub_4799C0	CNIFMainFrame::CNIFMainFrame
+sro_client	0x479a30	sub_479A30	CNIFMainFrame::~CNIFMainFrame
+sro_client	0x479a00	sub_479A00	CNIFMainFrame::`scalar deleting destructor' (vslot 2)
+sro_client	0x479e30	sub_479E30	CNIFMainFrame::`scalar deleting destructor' (CNIFTextBoard thunk, vslot 0)
+sro_client	0x479900	sub_479900	CNIFMainFrame::CreateObject
+sro_client	0x479990	sub_479990	CNIFMainFrame::DestroyObject
+sro_client	0x4798e0	sub_4798E0	CNIFMainFrame::GetClassMetadataAddress (vslot 0)
+sro_client	0x4798f0	sub_4798F0	CNIFMainFrame::GetClassMetadataValue (vslot 1)
+sro_client	0x4799b0	sub_4799B0	CNIFMainFrame::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x479a50	sub_479A50	CNIFMainFrame::OnCreate (vslot 10)
+sro_client	0x479dd0	sub_479DD0	CNIFMainFrame::SetExtentAlias (vslot 21)
+sro_client	0x479e10	sub_479E10	CNIFMainFrame::SetText (vslot 47)
+sro_client	0x479e20	loc_479E20	CNIFMainFrame::OnCloseButtonClicked
+sro_client	0x479d20	sub_479D20	CNIFMainFrame::LayoutCaptionControls
