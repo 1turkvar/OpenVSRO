@@ -1894,6 +1894,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTileWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFrame.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMainFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \

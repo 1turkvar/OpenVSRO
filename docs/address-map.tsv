@@ -24430,3 +24430,15 @@ sro_client	0x6387d0	sub_6387D0	CIFGauge::DispatchEnabledPhases (vslot 13)
 sro_client	0x638410	sub_638410	CIFGauge::DispatchInputTree (vslot 17)
 sro_client	0x638540	sub_638540	CIFGauge::SetBackgroundTexture
 sro_client	0x638450	sub_638450	CIFGauge::SetDisplayMode
+sro_client	0x498610	sub_498610	CNIFGauge::CNIFGauge
+sro_client	0x4986f0	sub_4986F0	CNIFGauge::~CNIFGauge
+sro_client	0x4986d0	sub_4986D0	CNIFGauge::`scalar deleting destructor' (vslot 2)
+sro_client	0x498d50	sub_498D50	CNIFGauge::`scalar deleting destructor' (CNIFTextBoard thunk, vslot 0)
+sro_client	0x498580	sub_498580	CNIFGauge::CreateObject
+sro_client	0x498560	sub_498560	CNIFGauge::GetClassMetadataAddress (vslot 0)
+sro_client	0x498570	sub_498570	CNIFGauge::GetClassMetadataValue (vslot 1)
+sro_client	0x498840	sub_498840	CNIFGauge::OnCreate (vslot 10)
+sro_client	0x498850	sub_498850	CNIFGauge::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x498960	sub_498960	CNIFGauge::DispatchEnabledPhases (vslot 13)
+sro_client	0x498c20	sub_498C20	CNIFGauge::DispatchInputTree (vslot 17)
+sro_client	0x498c60	sub_498C60	CNIFGauge::SetBackgroundTexture
