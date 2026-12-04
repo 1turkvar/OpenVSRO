@@ -97,8 +97,8 @@ public:
     void  SetUserParams(DWORD dwParam1, DWORD dwParam2);
     // 0x63BD30
     void  SetUnitPrice(__int64 nUnitPrice) { m_nUnitPrice = nUnitPrice; }
-    // 0x63C240: the value pair of button nIndex.
-    void  SetButtonPair(int nIndex, DWORD dwValue1, DWORD dwValue2);
+    // 0x63C240: the price of lump-buy row nIndex (SetMessageType 21; 0 hides the row).
+    void  SetRowPrice(int nIndex, __int64 nPrice);
     // 0x63E6E0: the maximum quantity; hides the confirm-point controls.
     void  SetMaximumQuantity(int nMaximum);
     // 0x63BC00: the number shown in the third label.
@@ -163,6 +163,46 @@ public:
     // 0x641EB0: the alternate (third) button: answer 2, then per type: the quit process
     // (MSGBOX_NETOFF), the "default" function (MSGBOX_NO_ACCOUNT) or command 0x8077 (type 44).
     void  HandleAlternateAction();
+    // 0x63B6E0: the "yes" answer (answer 1) per type: command 0x8077 to the parent (type 43), the
+    // game handler with 1 (after a pet-item request for type 12, after stopping the interface's timer
+    // 22 for types 2 / 4), command 0x8075 to the interface's window 301 (fortress aide / structure
+    // boxes); a rebirth box (type 3) of a flag-war player also opens the "go to the zone" countdown.
+    void  AcceptMessageBox();
+    // 0x63B9A0: answer 3: hide the box and show the world map (interface window 28) in destination
+    // mode for this message type.
+    void  OnButtonToggleInterface();
+    // 0x644510: command 0x8077 with the payload window id and 1, hide; a quest-instance box
+    // ("simple_msgbox_type" 4) of a dead player only shows UIIT_MSG_QUEST_INS_DEATH.
+    void  AcceptPayloadMessage();
+    // 0x6449D0 (message-map key handler): Enter / Escape press the visible button the layout maps
+    // them to. Returns 1 when the key belongs to the layout.
+    int   HandleMessageBoxKey(UINT nKey, UINT nRepeat, UINT nFlags);
+    // 0x648810: HandleMessageBoxKey(VK_RETURN, 1, 0).
+    int   SimulateAcceptKey();
+
+    // --- message texts ---
+    // 0x648820: the request the confirm handlers send (copied into m_request).
+    void  SetContext(SUIEventInfo info);
+    // 0x63CDD0: the text (child 9) of a fortress aide repair / construction / upgrade box
+    // (MSGBOX_FORT_AIDE_REPAIR .. MSGBOX_FORT_STRUCTURE2) with the structure name and costs.
+    void  SetFortressActionMessage(LWString strName, int nValue1, int nValue2);
+    // 0x643250: the text of the simple layout: an SML2 text goes to a CIFPML (SetListMessageText),
+    // anything else is one text-box line in colour dwColor; then the box is fitted to it.
+    void  SetMessageText(LWString strText, DWORD dwColor, int nLineOption);
+    // 0x6419F0: an SML2 text in a CIFPML (child 300) above the text box, padded with blank lines.
+    void  SetListMessageText(const LWString& strText);
+    // 0x6413A0: fit the box and the text box to the lines and the CIFPML text, then place the buttons
+    // for m_byListButtons.
+    void  LayoutListMessageBox();
+    // 0x643E50: the simple layout as a text dialog: size cx x cy, the title from the text table key
+    // strTitleKey, the text strText (if any) and the buttons byListButtons (LISTBUTTONS_*).
+    void  ConfigureTextDialog(LWString strText, LWString strTitleKey, BYTE byListButtons, int cx, int cy);
+    // 0x641F40: the insert-msg layout for one kind of input (INPUTBOX_*): prompt, edit limits and
+    // positions; the tax / make-item kinds fill their own layouts' text lines.
+    void  SetInputBoxLayout(BYTE byType);
+    // 0x63EA80: the store layouts for one kind of money / item question (STOREMSG_*): title, button
+    // texts, icon and the visible controls. Also selects what UpdateChildrenAndOrder shows.
+    void  SetMessageType(int nType);
 
     // --- layout builders (SwitchBoxType) ---
     void  CreateInformationLayout();        // 0x63E570 LAYOUT_INFORMATION "MsgBoxINIF"
@@ -270,13 +310,58 @@ public:
         LABEL_COUNT         = 5,
         LIST_ROW_COUNT      = 10,
         COUPON_EDIT_COUNT   = 4,
+        INFO_LABEL_COUNT    = 3,
     };
 
-    // The value pair of one button (SetButtonPair).
-    struct SButtonPair
+    // Kinds of store question of SetMessageType (m_nTotalMode), named after their texts.
+    enum
     {
-        DWORD dwValue1;
-        DWORD dwValue2;
+        STOREMSG_BUY                = 1,
+        STOREMSG_SELL               = 2,
+        STOREMSG_DEPOSIT_MONEY      = 3,    // also 18
+        STOREMSG_WITHDRAW_MONEY     = 4,    // also 19
+        STOREMSG_DEPOSIT            = 5,    // also 16
+        STOREMSG_WITHDRAW           = 6,    // also 17
+        STOREMSG_CONFIRM            = 7,
+        STOREMSG_AMOUNT_MONEY       = 8,
+        STOREMSG_AMOUNT_MONEY2      = 9,
+        STOREMSG_STALL_REGISTER     = 10,
+        STOREMSG_STALL_BUY          = 11,
+        STOREMSG_SILKMALL_BUY       = 12,
+        STOREMSG_SILKMALL_WISH      = 13,
+        STOREMSG_SILKMALL_WISH_DEL  = 14,
+        STOREMSG_SILKMALL_LUMP_BUY  = 15,
+        STOREMSG_DEPOSIT2           = 16,
+        STOREMSG_WITHDRAW2          = 17,
+        STOREMSG_DEPOSIT_MONEY2     = 18,
+        STOREMSG_WITHDRAW_MONEY2    = 19,
+        STOREMSG_REBUY              = 20,
+        STOREMSG_AVATAR_LUMP_BUY    = 21,
+    };
+
+    // Kinds of input of SetInputBoxLayout (m_byInputBoxType), named after their prompts.
+    enum
+    {
+        INPUTBOX_STALL_NAME         = 0,
+        INPUTBOX_STALL_MESSAGE      = 1,
+        INPUTBOX_GUILD_NAME         = 2,
+        INPUTBOX_GUILD_NAME_GRANT   = 3,
+        INPUTBOX_FRIEND_NAME        = 4,
+        INPUTBOX_MENTOR_ID          = 5,
+        INPUTBOX_PET_NAME           = 6,
+        INPUTBOX_BLOCK_ENTRY        = 7,
+        INPUTBOX_TAX_CHANGE         = 8,
+        INPUTBOX_TAX_LEVY           = 9,
+        INPUTBOX_MAKE_ITEM          = 10,
+        INPUTBOX_MAKE_ITEM_CANCEL   = 11,
+    };
+
+    // The buttons of a text dialog (ConfigureTextDialog, m_byListButtons).
+    enum
+    {
+        LISTBUTTONS_CONFIRM = 0,    // the first button as "confirm"
+        LISTBUTTONS_YES_NO  = 1,
+        LISTBUTTONS_CANCEL  = 2,    // the second button as "cancel"
     };
 
 public:
@@ -295,8 +380,8 @@ public:
     CIFButton*    m_pButtonThird;       // +0x808 third button
     CIFButton*    m_pButtonReturn;      // +0x80C reverse-portal "return" button (child 203)
     CIFWnd*       m_pExtraText;         // +0x810 CIFPML text (child 300) of some message types
-    CIFWnd*       m_pLayoutCtl814;      // +0x814 layout control (store 12, divide 11, confirm 73)
-    CIFWnd*       m_pLayoutCtl818;      // +0x818 layout control (store 1, divide 12, confirm 79)
+    CIFWnd*       m_pStoreIcon;         // +0x814 money icon (store 12, divide 11, confirm 73; SetMessageType)
+    CIFWnd*       m_pStoreCaption;      // +0x818 caption of the amount (store 1, divide 12, confirm 79)
     LWString      m_wstrName;           // +0x81C name / text argument of the message (%s)
     int           m_nMsgType;           // +0x838 MSGBOX_* (-1 for an unknown type)
     int           m_nAnswer;            // +0x83C answer: 1 yes, 0 no, 2 alternate, 3 toggle
@@ -309,18 +394,19 @@ public:
     DWORD         m_dw868;              // +0x868 (store layouts: 0)
     DWORD         m_dw86C;              // +0x86C (store layouts: 0)
     __int64       m_nUnitPrice;         // +0x870 SetUnitPrice
-    DWORD         m_dw878;              // +0x878 copied into the request by ConfirmAction
-    CIFWnd*       m_pStoreCtl87C;       // +0x87C store layouts: child 9
+    DWORD         m_dwItemRefId;        // +0x878 item of a make-item box (SetInputBoxLayout); ConfirmAction
+                                        //        copies it into the request
+    CIFWnd*       m_pStoreMessage;      // +0x87C store layouts: child 9, the question line
     CIFStatic*    m_pTotalLabel;        // +0x880 store layouts: child 2, the total / number
     DWORD         m_dw884;              // +0x884
     CIFStatic*    m_pQuantityEdit;      // +0x888 CIFEdit, store child 3 / store-confirm 80: the quantity
-    CIFWnd*       m_pStoreCtl88C;       // +0x88C store child 4
+    CIFWnd*       m_pQuantityFrame;     // +0x88C store child 4: shown / hidden with the quantity edit
     CIFWnd*       m_pStoreCtl890;       // +0x890 store-confirm child 75
     CIFWnd*       m_pStoreCtl894;       // +0x894 store-confirm child 77
-    CIFWnd*       m_pStoreCtl898;       // +0x898 store child 8, store-confirm 86
-    CIFWnd*       m_pStoreCtl89C;       // +0x89C store child 7, store-confirm 87
-    CIFWnd*       m_pStoreCtl8A0;       // +0x8A0 store child 52
-    CIFWnd*       m_pStoreCtl8A4;       // +0x8A4 store child 50
+    CIFWnd*       m_pTotalCaption;      // +0x898 store child 8, store-confirm 86: caption of the total
+    CIFWnd*       m_pCurrencyLabel;     // +0x89C store child 7, store-confirm 87: the unit ("roll of cloth")
+    CIFWnd*       m_pMaximumUnit;       // +0x8A0 store child 52: shown beside the maximum edit
+    CIFWnd*       m_pMaximumCaption;    // +0x8A4 store child 50: shown beside the maximum edit
     DWORD         m_dw8A8;              // +0x8A8
     CIFStatic*    m_pSecondEdit;        // +0x8AC CIFEdit, store-money child 11: the second value
     CIFStatic*    m_pMaximumEdit;       // +0x8B0 CIFEdit, store child 51: limits the maximum
@@ -336,25 +422,26 @@ public:
     __int64       m_nMaximumQuantity;   // +0x8E0 SetMaximumQuantity
     DWORD         m_dwUserParam1;       // +0x8E8 SetUserParams
     DWORD         m_dwUserParam2;       // +0x8EC
-    BYTE          m_by8F0;              // +0x8F0 (OnCreate: 0)
+    BYTE          m_bShowMaximum;       // +0x8F0 SetMessageType 15 / 21 show the maximum edit (OnCreate: 0)
     BYTE          m_pad8F1[3];          // +0x8F1
-    CIFWnd*       m_pInsertCtl8F4;      // +0x8F4 insert-msg child 10
+    CIFWnd*       m_pInputPrompt;       // +0x8F4 insert-msg child 10: the prompt above the input edit
     CIFStatic*    m_pInputEdit;         // +0x8F8 CIFEdit: insert-msg 15, tax-levy 94, make-item 111
-    DWORD         m_dw8FC;              // +0x8FC
+    BYTE          m_byInputBoxType;     // +0x8FC INPUTBOX_* of SetInputBoxLayout
+    BYTE          m_pad8FD[3];          // +0x8FD
     CIFWnd*       m_pDivideCtl900;      // +0x900 divide child 17
     CIFWnd*       m_pDivideCtl904;      // +0x904 divide child 15
-    BYTE          m_by908;              // +0x908
+    BYTE          m_byListButtons;      // +0x908 LISTBUTTONS_* of ConfigureTextDialog
     BYTE          m_pad909[3];          // +0x909
     CIFListCtrl*  m_pTextBox;           // +0x90C CIFTextBox (a CIFListCtrl) of the simple layout, child 251
     DWORD         m_dw910;              // +0x910
     DWORD         m_dwPayloadWndId;     // +0x914 wParam of CancelPayloadMessage
     CIFStatic*    m_apCouponEdit[COUPON_EDIT_COUNT];   // +0x918 CIFEdit, coupon children 325..328
     LString       m_astrLabels[4];      // +0x928
-    DWORD         m_adw998[4];          // +0x998 .. +0x9A7 (ResetDialogState: 0)
-    SUIEventInfo  m_request;            // +0x9A8 request sent by the confirm handlers
-    CIFWnd*       m_pTaxCtlA90;         // +0xA90 tax-modify 104 / make-item 114 / item-cancel 124
-    CIFWnd*       m_pTaxCtlA94;         // +0xA94 tax-modify 105
-    CIFWnd*       m_pTaxCtlA98;         // +0xA98 tax-modify 106
+    DWORD         m_adw998[4];          // +0x998 .. +0x9A7 (ResetDialogState: 0; no reader in the class)
+    SUIEventInfo  m_request;            // +0x9A8 request sent by the confirm handlers (SetContext)
+    // +0xA90 the text lines of the tax-modify (104..106), make-item (114) and item-cancel (124)
+    // layouts, filled by SetInputBoxLayout.
+    CIFWnd*       m_apInfoLabel[INFO_LABEL_COUNT];
     DWORD         m_dwA9C;              // +0xA9C
     DWORD         m_dwAA0;              // +0xAA0
     CIFWnd*       m_pMakeItemCtlAA4;    // +0xAA4 make-item 115 / item-cancel 125
@@ -365,9 +452,9 @@ public:
     LWString      m_wstrInputText;      // +0xAB8 the typed text (OnButtonYesText / GetInputText)
     DWORD         m_dwRequestParam1;    // +0xAD4 party-match join request: record +0x2C
     DWORD         m_dwRequestParam2;    // +0xAD8 party-match join request: record +0x30
-    DWORD         m_dwADC;              // +0xADC
-    SButtonPair   m_aButtonPairs[LIST_ROW_COUNT];       // +0xAE0 SetButtonPair
-    LWString      m_awstrRowTexts[LIST_ROW_COUNT];      // +0xB30
+    int           m_nRowCount;          // +0xADC rows of the lump-buy list (SetMessageType 21)
+    __int64       m_anRowPrice[LIST_ROW_COUNT];         // +0xAE0 SetRowPrice; 0 hides the row
+    LWString      m_awstrRowTexts[LIST_ROW_COUNT];      // +0xB30 the row names
     CIFStatic*    m_apRowValue[LIST_ROW_COUNT];         // +0xC48 store rows: value labels 190..199
     CIFStatic*    m_apRowName[LIST_ROW_COUNT];          // +0xC70 store rows: name labels 180..189
     float         m_fDiscountRate;      // +0xC98 CalculateTotalPrice: total * (1 - rate)
@@ -397,29 +484,39 @@ C_ASSERT(offsetof(CIFMessageBox, m_apLabel)         == 0x840);
 C_ASSERT(offsetof(CIFMessageBox, m_dwTargetId)      == 0x854);
 C_ASSERT(offsetof(CIFMessageBox, m_pConfirmPoint)   == 0x85C);
 C_ASSERT(offsetof(CIFMessageBox, m_nUnitPrice)      == 0x870);
-C_ASSERT(offsetof(CIFMessageBox, m_dw878)           == 0x878);
+C_ASSERT(offsetof(CIFMessageBox, m_dwItemRefId)     == 0x878);
+C_ASSERT(offsetof(CIFMessageBox, m_pStoreMessage)   == 0x87C);
 C_ASSERT(offsetof(CIFMessageBox, m_pTotalLabel)     == 0x880);
 C_ASSERT(offsetof(CIFMessageBox, m_pQuantityEdit)   == 0x888);
+C_ASSERT(offsetof(CIFMessageBox, m_pQuantityFrame)  == 0x88C);
+C_ASSERT(offsetof(CIFMessageBox, m_pTotalCaption)   == 0x898);
+C_ASSERT(offsetof(CIFMessageBox, m_pCurrencyLabel)  == 0x89C);
+C_ASSERT(offsetof(CIFMessageBox, m_pMaximumUnit)    == 0x8A0);
+C_ASSERT(offsetof(CIFMessageBox, m_pMaximumCaption) == 0x8A4);
 C_ASSERT(offsetof(CIFMessageBox, m_pSecondEdit)     == 0x8AC);
 C_ASSERT(offsetof(CIFMessageBox, m_nQuantity)       == 0x8B8);
 C_ASSERT(offsetof(CIFMessageBox, m_nSelectionValue) == 0x8C8);
 C_ASSERT(offsetof(CIFMessageBox, m_nTotalMode)      == 0x8D4);
 C_ASSERT(offsetof(CIFMessageBox, m_nMaximumQuantity)== 0x8E0);
 C_ASSERT(offsetof(CIFMessageBox, m_dwUserParam1)    == 0x8E8);
-C_ASSERT(offsetof(CIFMessageBox, m_by8F0)           == 0x8F0);
+C_ASSERT(offsetof(CIFMessageBox, m_bShowMaximum)    == 0x8F0);
+C_ASSERT(offsetof(CIFMessageBox, m_pInputPrompt)    == 0x8F4);
 C_ASSERT(offsetof(CIFMessageBox, m_pInputEdit)      == 0x8F8);
+C_ASSERT(offsetof(CIFMessageBox, m_byInputBoxType)  == 0x8FC);
+C_ASSERT(offsetof(CIFMessageBox, m_byListButtons)   == 0x908);
 C_ASSERT(offsetof(CIFMessageBox, m_pTextBox)        == 0x90C);
 C_ASSERT(offsetof(CIFMessageBox, m_dwPayloadWndId)  == 0x914);
 C_ASSERT(offsetof(CIFMessageBox, m_apCouponEdit)    == 0x918);
 C_ASSERT(offsetof(CIFMessageBox, m_astrLabels)      == 0x928);
 C_ASSERT(offsetof(CIFMessageBox, m_adw998)          == 0x998);
 C_ASSERT(offsetof(CIFMessageBox, m_request)         == 0x9A8);
-C_ASSERT(offsetof(CIFMessageBox, m_pTaxCtlA90)      == 0xA90);
+C_ASSERT(offsetof(CIFMessageBox, m_apInfoLabel)     == 0xA90);
 C_ASSERT(offsetof(CIFMessageBox, m_pMakeItemCtlAA4) == 0xAA4);
 C_ASSERT(offsetof(CIFMessageBox, m_pMentorEdit)     == 0xAAC);
 C_ASSERT(offsetof(CIFMessageBox, m_wstrInputText)   == 0xAB8);
 C_ASSERT(offsetof(CIFMessageBox, m_dwRequestParam1) == 0xAD4);
-C_ASSERT(offsetof(CIFMessageBox, m_aButtonPairs)    == 0xAE0);
+C_ASSERT(offsetof(CIFMessageBox, m_nRowCount)       == 0xADC);
+C_ASSERT(offsetof(CIFMessageBox, m_anRowPrice)      == 0xAE0);
 C_ASSERT(offsetof(CIFMessageBox, m_awstrRowTexts)   == 0xB30);
 C_ASSERT(offsetof(CIFMessageBox, m_apRowValue)      == 0xC48);
 C_ASSERT(offsetof(CIFMessageBox, m_apRowName)       == 0xC70);

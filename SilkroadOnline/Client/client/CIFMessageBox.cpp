@@ -82,6 +82,51 @@ extern SGuildMemberView* (__thiscall* CCharacterDependentData_FindGuildMember)(S
 extern bool (__cdecl* CheckWStringWithContext)(const LWString* pName, const LWString* pOther);          // 0x4E9530
 // printf into a function-static wide string; returns its text.
 extern const wchar_t* (__cdecl* FormatToStaticWString)(const wchar_t* pszFormat, ...);                 // 0x653950
+// The text of a text-table key held in a wide string (the item name of a ref record, ...).
+extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
+// The name table of the ref objects (+0x548 of the data manager): ref id -> wide code name.
+extern LMap<DWORD, LWString>::Type* (__thiscall* CGlobalDataManager_GetObjNameTable)(CGlobalDataManager* pMgr); // 0x8CB9E0
+// The display name of a ref object of that table (an empty string when unknown).
+extern LWString (__thiscall* CGlobalDataManager_GetMapCategoryNameById)(CGlobalDataManager* pMgr, DWORD dwRefId); // 0x9274C0
+// True for a text in "<sml2>...</sml2>" markup.
+extern bool (__cdecl* IsSml2Text)(const LWString* pText);                                              // 0x9B3AA0
+
+// --- more of the game interface ---
+// The interface's window 28 (the world map, a CNIFWorldMap) and window 176.
+extern CGWnd* (__thiscall* CGInterface_GetWorldMapWnd)(SGInterfaceView* pInterface);                    // 0x799920
+extern CGWnd* (__thiscall* CGInterface_GetWnd176)(SGInterfaceView* pInterface);                         // 0x799510
+extern void (__thiscall* CGInterface_StopTimer22)(SGInterfaceView* pInterface);                         // 0x778DA0
+extern void (__thiscall* CGInterface_SendPetItemAction)(SGInterfaceView* pInterface, int nAction, int nSlot1, int nSlot2); // 0x78FCF0
+extern void (__thiscall* CGInterface_RefreshPlayerActionState)(SGInterfaceView* pInterface, int nParam); // 0x7796D0
+extern void (__thiscall* CGInterface_CenterWndOnScreen)(SGInterfaceView* pInterface, CGWnd* pWnd, int nParam); // 0x798B70
+// A notice line with the text (nothing for an empty text).
+extern void (__thiscall* CGInterface_ShowNotificationIfNonEmpty)(SGInterfaceView* pInterface, const LWString* pText); // 0x77B580
+// CNIFWorldMap: open the map in destination mode nMode for the destination nDestination.
+extern void (__thiscall* CNIFWorldMap_SetDestinationMode)(CGWnd* pWorldMap, int nMode, int nDestination); // 0x622DD0
+
+// --- the flag-war countdown window (CIFTimeDrivenWnd, unported) ---
+extern SGWndRuntimeClass g_CIFTimeDrivenWndRuntimeClass;   // 0x00EE75A4
+extern CGWnd* g_pCIFTimeDrivenWnd;                         // 0x00EE75A0 the open one, NULL for none
+// Remaining milliseconds, the button flags and the text after the time.
+extern void (__thiscall* CIFTimeDrivenWnd_SetCountdown)(CGWnd* pWnd, DWORD dwMilliseconds, DWORD dwFlags, const LWString* pSuffix); // 0x4F8010
+// The one-second timer 10000 of the window, when it is not running yet.
+extern void (__thiscall* EnsureTimer10000)(CGWnd* pWnd);                                                // 0x4F6F00
+
+// --- more unported controls ---
+extern HIMC (__thiscall* CIFEdit_SetEditStyle)(CIFWnd* pEdit, int nStyle);                              // 0x635070
+extern void (__thiscall* CIFEdit_SetHighlighted)(CIFWnd* pEdit, BYTE bHighlighted);                     // 0x635030
+extern void (__thiscall* CIFEdit_SetByteField0x418)(CIFWnd* pEdit, BYTE byValue);                       // 0x634FF0
+extern void (__thiscall* CIFEdit_SetByteField0x419)(CIFWnd* pEdit, BYTE byValue);                       // 0x635000
+// Append one line (narrow / wide text) in three colour slots; returns nothing the box reads.
+extern void (__thiscall* CIFTextBox_AddTextA)(CIFListCtrl* pTextBox, const LString* pText, DWORD dwData,
+                                              DWORD dwColor1, DWORD dwColor2, DWORD dwColor3, int nParam6,
+                                              int nParam7);                                            // 0x64F660
+extern void (__thiscall* CIFTextBox_AddTextW)(CIFListCtrl* pTextBox, const LWString* pText, DWORD dwData,
+                                              DWORD dwColor1, DWORD dwColor2, DWORD dwColor3, int nParam6,
+                                              int nParam7);                                            // 0x64F8A0
+extern void (__thiscall* CIFTextBox_Clear)(CIFListCtrl* pTextBox);                                      // 0x64EE40
+// CIFPML: resize the window to its laid-out text.
+extern void (__thiscall* CIFPML_FitToText)(CIFWnd* pPml);                                              // 0x649BE0
 
 namespace
 {
@@ -94,6 +139,9 @@ namespace
     const char* const s_szSkillNameImage   = "interface\\messagebox\\msgbox_skillname.ddj";
     const char* const s_szMallPicture      = "interface\\mall\\mall_pic.ddj";
     const char* const s_szReturnButton     = "interface\\ifcommon\\com_return_button.ddj";
+    const char* const s_szMoneyIcon        = "interface\\icon\\moneyicon.ddj";
+    const char* const s_szGoldIcon         = "interface\\minipopup\\mini_gold_icon.ddj";
+    const char* const s_szNoImage          = "";   // 0xE16204 (an empty name: no texture)
 
     // The layout sections of SwitchBoxType, by LAYOUT_* (index 0 unused). The make-item-cancel layout
     // is removed as "MsgBoxMakeItem" (BUG(CL-1400)).
@@ -106,6 +154,31 @@ namespace
 
     const wchar_t s_emptyWide[] = L"";     // word_E17460
     const wchar_t s_szOne[]     = L"1";    // unk_D87BDC
+    const wchar_t s_szZero[]    = L"0";    // unk_E1804C
+
+    // The dark-yellow text colour of the input prompts and the orange one of the lump-buy total.
+    const DWORD PROMPT_TEXT_COLOR = 0xFFEFDAA4;
+    const DWORD TOTAL_TEXT_COLOR  = 0xFFFFCC26;
+
+    // The CIFPML text and the text box of a text dialog lie 30 / 65 pixels inside the box; the box is
+    // 60 / 122 pixels larger than its text; the buttons sit 37 pixels above its bottom edge.
+    const int TEXT_DIALOG_MARGIN_X = 60;
+    const int TEXT_DIALOG_MARGIN_Y = 122;
+    const int TEXT_DIALOG_BUTTON_Y = 37;
+
+    // Child ids of the insert-msg layout: the two frames behind the input edit, the edit itself.
+    const int CONTROL_INPUT_FRAME_OUTER = 11;
+    const int CONTROL_INPUT_FRAME_INNER = 12;
+    const int CONTROL_INPUT_EDIT        = 15;
+    // Store-layout children 81 / 82 (store-confirm, beside the quantity edit; hidden by the deposit /
+    // withdraw / re-buy types) and 10 (hidden by the lump-buy types).
+    const int CONTROL_STORE_CTL81       = 81;
+    const int CONTROL_STORE_CTL82       = 82;
+    const int CONTROL_STORE_CTL10       = 10;
+    // The text line of a fortress aide box.
+    const int CONTROL_FORTRESS_TEXT     = 9;
+    // The world map window of the interface.
+    const int WORLDMAP_DESTINATION_MODE = 1;
 
     const int TIMER_AUTOCLOSE_SHORT  = 10000;   // "simple_msgbox_type" 4
     const int TIMER_AUTOCLOSE_MEDIUM = 15000;   // "simple_msgbox_type" 8, party-match request
@@ -152,8 +225,8 @@ CIFMessageBox::CIFMessageBox()   // : CIFFrame() (0x8151E0), then the members in
     // (0x565EC0), m_wstrInputText and m_awstrRowTexts are the compiler-emitted member construction.
     m_pNotifyTarget = NULL;
     m_pExtraText = NULL;
-    m_pStoreCtl8A4 = NULL;
-    m_pStoreCtl8A0 = NULL;
+    m_pMaximumCaption = NULL;
+    m_pMaximumUnit = NULL;
     m_pConfirmPoint = NULL;
     m_nMaximumQuantity = 0;
     m_dwUserParam1 = 0;
@@ -252,7 +325,7 @@ char CIFMessageBox::OnCreate(int nParam)
     m_pDragArea->SetLayoutValue1(1);
     m_pDragArea->SetLayoutValue2(0);
 
-    m_by8F0 = 0;
+    m_bShowMaximum = 0;
     LayoutChildren();
     return 1;
 }
@@ -353,18 +426,18 @@ void CIFMessageBox::ResetDialogState()
     if ( m_pExtraText )
         CGWnd::DestroyWnd(m_pExtraText);
     m_byLayout = LAYOUT_NONE;
-    m_dw878 = 0;
+    m_dwItemRefId = 0;
     m_nSelectionValue = 0;
     m_pSecondEdit = NULL;
     m_pMaximumEdit = NULL;
     m_pQuantityEdit = NULL;
-    m_pStoreCtl88C = NULL;
+    m_pQuantityFrame = NULL;
     m_pStoreCtl890 = NULL;
     m_pStoreCtl894 = NULL;
     m_nSecondValue = 0;
     m_nTotalMode = 0;
     m_by8D8 = 0;
-    m_pInsertCtl8F4 = NULL;
+    m_pInputPrompt = NULL;
     m_dwPayloadWndId = 0;
     m_pTextBox = NULL;
     m_pExtraText = NULL;
@@ -488,10 +561,9 @@ void CIFMessageBox::SetUserParams(DWORD dwParam1, DWORD dwParam2)
 }
 
 // 0x63C240
-void CIFMessageBox::SetButtonPair(int nIndex, DWORD dwValue1, DWORD dwValue2)
+void CIFMessageBox::SetRowPrice(int nIndex, __int64 nPrice)
 {
-    m_aButtonPairs[nIndex].dwValue1 = dwValue1;
-    m_aButtonPairs[nIndex].dwValue2 = dwValue2;
+    m_anRowPrice[nIndex] = nPrice;
 }
 
 // 0x63E6E0
@@ -515,12 +587,12 @@ void CIFMessageBox::SetInputMode(int nMode)
     if ( nMode == 2 )
     {
         m_pQuantityEdit->SetVisible(1);
-        m_pStoreCtl88C->SetVisible(1);
+        m_pQuantityFrame->SetVisible(1);
     }
-    else if ( nMode == 3 && m_pQuantityEdit && m_pStoreCtl88C )
+    else if ( nMode == 3 && m_pQuantityEdit && m_pQuantityFrame )
     {
         m_pQuantityEdit->SetVisible(0);
-        m_pStoreCtl88C->SetVisible(0);
+        m_pQuantityFrame->SetVisible(0);
         if ( m_pStoreCtl890 && m_pStoreCtl894 )
         {
             m_pStoreCtl890->SetVisible(0);
@@ -671,7 +743,7 @@ void CIFMessageBox::ConfirmAction()
         m_request.byType = 15;
     else if ( dwType == 401 )
         m_request.byType = 19;
-    m_request.dwFieldA4 = m_dw878;
+    m_request.dwFieldA4 = m_dwItemRefId;
     CGInterface_GetWnd304(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 1);
     SetVisible(0);
 }
@@ -689,7 +761,7 @@ void CIFMessageBox::ConfirmNumericAction()
         m_request.byType = 14;
     else if ( dwType == 101 )
         m_request.byType = 18;
-    m_request.dwFieldA4 = m_dw878;
+    m_request.dwFieldA4 = m_dwItemRefId;
     CGInterface_GetWnd304(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 1);
     SetVisible(0);
 }
@@ -807,6 +879,200 @@ void CIFMessageBox::HandleAlternateAction()
     }
 }
 
+// 0x63B6E0
+void CIFMessageBox::AcceptMessageBox()
+{
+    m_nAnswer = 1;
+    switch ( m_nMsgType )
+    {
+    case MSGBOX_HIDE_THIRD_BUTTON:
+        GetParent()->SendCommandMessage(CMD_MSGBOX_YES, (int)this, 1);
+        break;
+    case MSGBOX_SET_REBIRTH_POINT:
+    case MSGBOX_PARTYMATCH_JOIN:
+        ExecuteActionAndClose(this, 1, &m_wstrName);
+        break;
+    case MSGBOX_REPAIR_ALL:
+        CGInterface_SendPetItemAction(g_pCGInterface, 2, -1, -1);
+        ExecuteActionAndClose(this, 1, &m_wstrName);
+        break;
+    case MSGBOX_FORT_AIDE_REPAIR:
+    case MSGBOX_FORT_STRUCTURE:
+    case MSGBOX_FORT_STRUCTURE2:
+        if ( CGInterface_GetWnd301(g_pCGInterface) )
+            CGInterface_GetWnd301(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, m_nAnswer);
+        break;
+    case MSGBOX_NO_ACCOUNT:
+    case MSGBOX_SKILL_RESURRECTION:
+        CGInterface_StopTimer22(g_pCGInterface);
+        ExecuteActionAndClose(this, 1, &m_wstrName);
+        break;
+    default:
+        ExecuteActionAndClose(this, 1, &m_wstrName);
+        if ( m_nMsgType != MSGBOX_REBIRTH )
+            break;
+        BSDebugOutput("\xc1\xf6\xc1\xa4\xc6\xf7\xc0\xce\xc6\xae\xbf\xa1\xbc\xad \xba\xce\xc8\xb0\xc7\xd5\xb4\xcf\xb4\xd9.");   // "revive at the appointed point" (Korean, CP949)
+        // A flag-war player gets the countdown to the zone (one window at a time).
+        if ( g_pLocalPlayer->m_byEventTeam != 0xFF && !g_pCIFTimeDrivenWnd )
+        {
+            RECT rcNone = { 0, 0, 0, 0 };
+            CGWnd* pCountdown = CGWnd::CreateWnd(reinterpret_cast<CGWnd*>(g_pCGInterface),
+                                                 &g_CIFTimeDrivenWndRuntimeClass, &rcNone, 30008, 0);
+            CIFTimeDrivenWnd_SetCountdown(pCountdown, 10000, 17,
+                                          TextTable_GetText(&g_nameTextTable, L"UIIT_MSG_FLAGWAR_GO_TO_ZONE"));
+            EnsureTimer10000(pCountdown);
+            CGInterface_CenterWndOnScreen(g_pCGInterface, pCountdown, 0);
+        }
+        CGInterface_RefreshPlayerActionState(g_pCGInterface, 0);
+        break;
+    }
+}
+
+// 0x63B9A0
+void CIFMessageBox::OnButtonToggleInterface()
+{
+    m_nAnswer = 3;
+    if ( !g_pCGInterface )
+        return;
+    SetVisible(0);
+    CGInterface_GetWorldMapWnd(g_pCGInterface)->SetVisible(1);
+    CNIFWorldMap_SetDestinationMode(CGInterface_GetWorldMapWnd(g_pCGInterface), WORLDMAP_DESTINATION_MODE,
+                                    m_nMsgType);
+    CGInterface_GetWorldMapWnd(g_pCGInterface)->RequestTailReorder();
+}
+
+// 0x644510
+void CIFMessageBox::AcceptPayloadMessage()
+{
+    bool bQuestInstance = m_params[LString("simple_msgbox_type")] == 4;
+    if ( bQuestInstance && !(g_pLocalPlayer->m_wActiveStates & 1) )
+    {
+        CGInterface_ShowNotificationIfNonEmpty(g_pCGInterface,
+                                               TextTable_GetText(&g_nameTextTable, L"UIIT_MSG_QUEST_INS_DEATH"));
+        return;
+    }
+    CGWnd* pTarget = m_pNotifyTarget ? m_pNotifyTarget : GetParent();
+    pTarget->SendCommandMessage(CMD_MSGBOX_YES, (int)m_dwPayloadWndId, 1);
+    SetVisible(0);
+}
+
+// 0x6449D0
+int CIFMessageBox::HandleMessageBoxKey(UINT nKey, UINT /*nRepeat*/, UINT /*nFlags*/)
+{
+    // Only Enter and Escape belong to a layout.
+    if ( nKey != VK_RETURN && nKey != VK_ESCAPE )
+        return 0;
+    bool bEnter = nKey == VK_RETURN;
+
+    switch ( m_byLayout )
+    {
+    case LAYOUT_INFORMATION:
+        // Enter answers "no" in a rebirth box; Escape answers "no" while the second button is shown.
+        // Otherwise the first visible of the first / third button is pressed.
+        if ( bEnter ? m_nMsgType == MSGBOX_REBIRTH : m_pButtonCancel->IsVisible() != 0 )
+        {
+            CancelMessageBox();
+            return 1;
+        }
+        if ( m_pButtonOk->IsVisible() )
+            AcceptMessageBox();
+        else if ( m_pButtonThird->IsVisible() )
+            HandleAlternateAction();
+        return 1;
+
+    case LAYOUT_STORE:
+    case LAYOUT_STORE_MONEY:
+    case LAYOUT_STORE_CONFIRM:
+        if ( bEnter )
+        {
+            if ( m_nTotalMode != STOREMSG_AMOUNT_MONEY2 && m_pButtonOk->IsVisible() )
+                AcceptNumericMessage();
+        }
+        else if ( m_pButtonCancel->IsVisible() )
+        {
+            CancelNumericMessage();
+        }
+        return 1;
+
+    case LAYOUT_INSERT_MSG:
+        if ( bEnter )
+        {
+            if ( m_pButtonOk->IsVisible() )
+                AcceptStringMessage();
+        }
+        else if ( m_pButtonCancel->IsVisible() )
+        {
+            CancelStringMessage();
+        }
+        return 1;
+
+    case LAYOUT_DIVIDE_COUNT:
+        if ( bEnter )
+        {
+            if ( m_pButtonOk->IsVisible() )
+                AcceptSecondNumericMessage();
+        }
+        else if ( m_pButtonCancel->IsVisible() )
+        {
+            CancelSecondNumericMessage();
+        }
+        return 1;
+
+    case LAYOUT_SIMPLE:
+        // Escape cancels while the second button is shown, else it accepts like Enter.
+        if ( bEnter )
+        {
+            if ( !m_pButtonOk->IsVisible() )
+                return 1;
+        }
+        else if ( m_pButtonCancel->IsVisible() )
+        {
+            CancelPayloadMessage();
+            return 1;
+        }
+        AcceptPayloadMessage();
+        return 1;
+
+    case LAYOUT_TAX_MODIFY:
+        // Both keys test the first button.
+        if ( m_pButtonOk->IsVisible() )
+        {
+            if ( bEnter )
+                AcceptSimpleSelectionMessage();
+            else
+                CancelSimpleSelectionMessage();
+        }
+        return 1;
+
+    case LAYOUT_TAX_LEVY:
+        if ( bEnter )
+        {
+            if ( m_pButtonOk->IsVisible() )
+                AcceptSelectionMessage();
+        }
+        else if ( m_pButtonCancel->IsVisible() )
+        {
+            CancelSelectionMessage();
+        }
+        return 1;
+
+    default:
+        return 0;
+    }
+}
+
+// 0x648810
+int CIFMessageBox::SimulateAcceptKey()
+{
+    return HandleMessageBoxKey(VK_RETURN, 1, 0);
+}
+
+// 0x648820 (the argument by value: its destructor runs on return)
+void CIFMessageBox::SetContext(SUIEventInfo info)
+{
+    m_request = info;   // operator= 0x644790
+}
+
 // --- layouts ----------------------------------------------------------------------------------------
 
 // 0x643C20
@@ -856,24 +1122,24 @@ void CIFMessageBox::CreateInformationLayout()
 void CIFMessageBox::CreateStoreLayout()
 {
     m_resource.CreateControlsFromLayout(LString("MsgBoxStore"), this);
-    m_pLayoutCtl814 = m_resource.FindValueByKey(12, true);
+    m_pStoreIcon = m_resource.FindValueByKey(12, true);
     m_pButtonOk     = static_cast<CIFButton*>(m_resource.FindValueByKey(215, true));
     m_pButtonCancel = static_cast<CIFButton*>(m_resource.FindValueByKey(216, true));
-    m_pLayoutCtl818 = m_resource.FindValueByKey(1, true);
-    m_pStoreCtl87C  = m_resource.FindValueByKey(9, true);
+    m_pStoreCaption = m_resource.FindValueByKey(1, true);
+    m_pStoreMessage  = m_resource.FindValueByKey(9, true);
     m_pTotalLabel   = static_cast<CIFStatic*>(m_resource.FindValueByKey(2, true));
     m_pQuantityEdit = static_cast<CIFStatic*>(m_resource.FindValueByKey(3, true));
-    m_pStoreCtl88C  = m_resource.FindValueByKey(4, true);
-    m_pStoreCtl898  = m_resource.FindValueByKey(8, true);
-    m_pStoreCtl89C  = m_resource.FindValueByKey(7, true);
+    m_pQuantityFrame  = m_resource.FindValueByKey(4, true);
+    m_pTotalCaption  = m_resource.FindValueByKey(8, true);
+    m_pCurrencyLabel  = m_resource.FindValueByKey(7, true);
     m_pMaximumEdit  = static_cast<CIFStatic*>(m_resource.FindValueByKey(51, true));
     m_pMaximumEdit->SetLayoutValue2(2);
     CIFEdit_AddEditStyle(m_pMaximumEdit, 0x81);
-    m_pStoreCtl8A0  = m_resource.FindValueByKey(52, true);
-    m_pStoreCtl8A4  = m_resource.FindValueByKey(50, true);
+    m_pMaximumUnit  = m_resource.FindValueByKey(52, true);
+    m_pMaximumCaption  = m_resource.FindValueByKey(50, true);
     m_pMaximumEdit->SetVisible(0);
-    m_pStoreCtl8A0->SetVisible(0);
-    m_pStoreCtl8A4->SetVisible(0);
+    m_pMaximumUnit->SetVisible(0);
+    m_pMaximumCaption->SetVisible(0);
 
     // Ten rows of a name label (180..189) and a value label (190..199).
     RECT rcName  = {  70, 100, 100, 16 };   // {x, y, cx, cy}
@@ -898,15 +1164,15 @@ void CIFMessageBox::CreateStoreLayout()
 void CIFMessageBox::CreateStoreMoneyLayout()
 {
     m_resource.CreateControlsFromLayout(LString("MsgBoxStoreMoney"), this);
-    m_pLayoutCtl814 = m_resource.FindValueByKey(12, true);
+    m_pStoreIcon = m_resource.FindValueByKey(12, true);
     m_pButtonOk     = static_cast<CIFButton*>(m_resource.FindValueByKey(215, true));
     m_pButtonCancel = static_cast<CIFButton*>(m_resource.FindValueByKey(216, true));
-    m_pLayoutCtl818 = m_resource.FindValueByKey(1, true);
-    m_pStoreCtl87C  = m_resource.FindValueByKey(9, true);
+    m_pStoreCaption = m_resource.FindValueByKey(1, true);
+    m_pStoreMessage  = m_resource.FindValueByKey(9, true);
     m_pTotalLabel   = static_cast<CIFStatic*>(m_resource.FindValueByKey(2, true));
     m_pQuantityEdit = static_cast<CIFStatic*>(m_resource.FindValueByKey(3, true));
-    m_pStoreCtl88C  = m_resource.FindValueByKey(4, true);
-    m_pStoreCtl898  = m_resource.FindValueByKey(8, true);
+    m_pQuantityFrame  = m_resource.FindValueByKey(4, true);
+    m_pTotalCaption  = m_resource.FindValueByKey(8, true);
     m_pSecondEdit   = static_cast<CIFStatic*>(m_resource.FindValueByKey(11, true));
     m_pQuantityEdit->SetText(s_szOne);
     m_pSecondEdit->SetText(s_szOne);
@@ -920,7 +1186,7 @@ void CIFMessageBox::CreateStoreMoneyLayout()
 void CIFMessageBox::CreateTextInputLayout()
 {
     m_resource.CreateControlsFromLayout(LString("MsgBoxInsertMsg"), this);
-    m_pInsertCtl8F4 = m_resource.FindValueByKey(10, true);
+    m_pInputPrompt = m_resource.FindValueByKey(10, true);
     m_pInputEdit    = static_cast<CIFStatic*>(m_resource.FindValueByKey(15, true));
     CIFEdit_SetMaxLength(m_pInputEdit, 64);
     m_pButtonOk     = static_cast<CIFButton*>(m_resource.FindValueByKey(205, true));
@@ -931,8 +1197,8 @@ void CIFMessageBox::CreateTextInputLayout()
 void CIFMessageBox::CreateDivideCountLayout()
 {
     m_resource.CreateControlsFromLayout(LString("MsgBoxDivideCount"), this);
-    m_pLayoutCtl818 = m_resource.FindValueByKey(12, true);
-    m_pLayoutCtl814 = m_resource.FindValueByKey(11, true);
+    m_pStoreCaption = m_resource.FindValueByKey(12, true);
+    m_pStoreIcon = m_resource.FindValueByKey(11, true);
     m_pDivideCtl900 = m_resource.FindValueByKey(17, true);
     m_pDivideCtl904 = m_resource.FindValueByKey(15, true);
     m_pButtonOk     = static_cast<CIFButton*>(m_resource.FindValueByKey(220, true));
@@ -945,17 +1211,17 @@ void CIFMessageBox::CreateDivideCountLayout()
 void CIFMessageBox::CreateStoreConfirmLayout()
 {
     m_resource.CreateControlsFromLayout(LString("MsgBoxStoreConfirm"), this);
-    m_pLayoutCtl814 = m_resource.FindValueByKey(73, true);
+    m_pStoreIcon = m_resource.FindValueByKey(73, true);
     m_pButtonOk     = static_cast<CIFButton*>(m_resource.FindValueByKey(83, true));
     m_pButtonCancel = static_cast<CIFButton*>(m_resource.FindValueByKey(84, true));
-    m_pLayoutCtl818 = m_resource.FindValueByKey(79, true);
+    m_pStoreCaption = m_resource.FindValueByKey(79, true);
     m_pTotalLabel   = static_cast<CIFStatic*>(m_resource.FindValueByKey(85, true));
     m_pQuantityEdit = static_cast<CIFStatic*>(m_resource.FindValueByKey(80, true));
-    m_pStoreCtl88C  = m_resource.FindValueByKey(78, true);
+    m_pQuantityFrame  = m_resource.FindValueByKey(78, true);
     m_pStoreCtl890  = m_resource.FindValueByKey(75, true);
     m_pStoreCtl894  = m_resource.FindValueByKey(77, true);
-    m_pStoreCtl898  = m_resource.FindValueByKey(86, true);
-    m_pStoreCtl89C  = m_resource.FindValueByKey(87, true);
+    m_pTotalCaption  = m_resource.FindValueByKey(86, true);
+    m_pCurrencyLabel  = m_resource.FindValueByKey(87, true);
     CIFEdit_AddEditStyle(m_pQuantityEdit, 3);
     m_dw868 = 0;
     m_dw86C = 0;
@@ -1014,9 +1280,9 @@ void CIFMessageBox::CreateSimpleLayout()
 void CIFMessageBox::CreateTaxModifyLayout()
 {
     m_resource.CreateControlsFromLayout(LString("MsgBoxTaxModify"), this);
-    m_pTaxCtlA90    = m_resource.FindValueByKey(104, true);
-    m_pTaxCtlA94    = m_resource.FindValueByKey(105, true);
-    m_pTaxCtlA98    = m_resource.FindValueByKey(106, true);
+    m_apInfoLabel[0]    = m_resource.FindValueByKey(104, true);
+    m_apInfoLabel[1]    = m_resource.FindValueByKey(105, true);
+    m_apInfoLabel[2]    = m_resource.FindValueByKey(106, true);
     m_pButtonOk     = static_cast<CIFButton*>(m_resource.FindValueByKey(101, true));
     m_pButtonCancel = static_cast<CIFButton*>(m_resource.FindValueByKey(100, true));
 }
@@ -1042,7 +1308,7 @@ void CIFMessageBox::CreateTaxLevyLayout()
 void CIFMessageBox::CreateMakeItemLayout()
 {
     m_resource.CreateControlsFromLayout(LString("MsgBoxMakeItem"), this);
-    m_pTaxCtlA90      = m_resource.FindValueByKey(114, true);
+    m_apInfoLabel[0]      = m_resource.FindValueByKey(114, true);
     m_pMakeItemCtlAA4 = m_resource.FindValueByKey(115, true);
     m_pInputEdit      = static_cast<CIFStatic*>(m_resource.FindValueByKey(116, true));
     m_pButtonOk       = static_cast<CIFButton*>(m_resource.FindValueByKey(111, true));
@@ -1053,7 +1319,7 @@ void CIFMessageBox::CreateMakeItemLayout()
 void CIFMessageBox::InitializeItemCancelDialog()
 {
     m_resource.CreateControlsFromLayout(LString("MsgBoxMakeItemCancel"), this);
-    m_pTaxCtlA90      = m_resource.FindValueByKey(124, true);
+    m_apInfoLabel[0]      = m_resource.FindValueByKey(124, true);
     m_pMakeItemCtlAA4 = m_resource.FindValueByKey(125, true);
     m_pInputEdit      = static_cast<CIFStatic*>(m_resource.FindValueByKey(126, true));
     CIFEdit_SetMaxLength(m_pInputEdit, 16);

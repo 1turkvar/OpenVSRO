@@ -22819,3 +22819,10 @@ sro_client	0x63dcc0	sub_63DCC0	CIFMessageBox::OnButtonOkWithNumber
 sro_client	0x63d920	sub_63D920	CIFMessageBox::AcceptSecondNumericMessage
 sro_client	0x63da40	sub_63DA40	CIFMessageBox::OnNumberUp
 sro_client	0x63db90	sub_63DB90	CIFMessageBox::OnNumberDown
+sro_client	0x63b6e0	sub_63B6E0	CIFMessageBox::AcceptMessageBox
+sro_client	0x63b9a0	sub_63B9A0	CIFMessageBox::OnButtonToggleInterface
+sro_client	0x644510	sub_644510	CIFMessageBox::AcceptPayloadMessage
+sro_client	0x6449d0	sub_6449D0	CIFMessageBox::HandleMessageBoxKey
+sro_client	0x648810	sub_648810	CIFMessageBox::SimulateAcceptKey
+sro_client	0x648820	sub_648820	CIFMessageBox::SetContext
+sro_client	0x63c240	sub_63C240	CIFMessageBox::SetRowPrice
