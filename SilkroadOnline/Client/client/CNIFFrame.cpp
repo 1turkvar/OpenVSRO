@@ -3,15 +3,12 @@
 #include "IFDrawHelpers.h"                      // the cached FVF / texture binds and the quad draw
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
+#include "CRStateMgr.h"                      // g_RStateMgr (0x01112428)
 
 // --- runtime-class record (built by the unported class-registration code) ---
 // 0x0115DF28 (registered at 0xD64680): "CNIFFrame", sizeof 0x78C, base CNIFTileWnd.
 SGWndRuntimeClass g_CNIFFrameRuntimeClass("CNIFFrame", CNIFFrame::CreateObject, CNIFFrame::DestroyObject,
                                           &g_CNIFTileWndRuntimeClass, sizeof(CNIFFrame), 0);
-
-// --- stage-0 texture-stage state caches (the FVF / texture / draw caches are in IFDrawHelpers.h) ---
-extern DWORD g_tssAlphaOp_1112860;    // 0x1112860  stage0 D3DTSS_ALPHAOP
-extern DWORD g_tssAlphaArg1_1112864;  // 0x1112864  stage0 D3DTSS_ALPHAARG1
 
 // 0x473600
 CNIFFrame::CNIFFrame()   // : CNIFTileWnd() (0x474800)
@@ -79,13 +76,13 @@ void CNIFFrame::LoadFrameTextures(LString strPath)
 int CNIFFrame::DispatchEnabledPhases()
 {
     ApplyTextRenderState(0);
-    IFDraw::BindInterfaceFvf();
+    g_RStateMgr.SetFVF(IFDraw::IF_FVF);
 
     for ( int i = 0; i < PIECE_COUNT; ++i )
     {
         if ( m_apCornerTex[i] )
         {
-            IFDraw::BindStage0Texture(m_apCornerTex[i]);
+            g_RStateMgr.SetTexture(0, m_apCornerTex[i]);
             IFDraw::DrawQuadFan(m_aCornerQuad[i]);
         }
     }
@@ -121,8 +118,8 @@ int CNIFFrame::DispatchEnabledPhases()
                       tl.cy + (double)fTop, rc.bottom - br.cy - tr.cy, m_aEdgeSize[EDGE_RIGHT].cy);
 
     // Alpha op / alpha arg1 of stage 0 back to D3DTOP_SELECTARG1 / D3DTA_TEXTURE (2).
-    IFDraw::SetStage0State(g_tssAlphaOp_1112860, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-    IFDraw::SetStage0State(g_tssAlphaArg1_1112864, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
     return 0;
 }
 
@@ -142,7 +139,7 @@ void CNIFFrame::DrawEdgeTiles(int nEdge, bool bVertical, float fAcrossFrom, floa
         if ( bVertical ) { q[2].u = 1.0f; q[2].v = 1.0f; q[3].u = 0.0f; q[3].v = 1.0f; }
         else             { q[1].u = 1.0f; q[1].v = 0.0f; q[2].u = 1.0f; q[2].v = 1.0f; }
     }
-    IFDraw::BindStage0Texture(m_apEdgeTex[nEdge]);
+    g_RStateMgr.SetTexture(0, m_apEdgeTex[nEdge]);
 
     int nTile = 0;
     for ( ; nTile < nTiles; ++nTile )

@@ -13,7 +13,7 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer, CICUser::s_nRenderCount
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
 #include "SSentOpcode.h"
-#include "IFDrawHelpers.h"                      // IFDraw::Device, g_nDrawCalls / g_nTrianglesDrawn
+#include "IFDrawHelpers.h"                      // ISNGDynVB (g_pFontDynVB_EECD74)
 #include "CProcess.h"
 #include "CPSilkroad.h"                         // ShowQuitDialog (slot 40)
 #include "CGWnd.h"
@@ -22,7 +22,7 @@
 #include "CEntityManager.h"
 #include "CMsgHooker.h"                         // g_pMsgHooker
 #include "CNGFontCharManager.h"                 // g_NGFontCharManager, CreateEngineDC / ReleaseEngineDC
-#include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state cache)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "ISNGDynVB.h"
 #include "SRenderContextView.h"
 #include "SResourceManagerView.h"
@@ -115,10 +115,6 @@ extern void (__thiscall* RenderContext_ReleaseDevice)(SRenderContextView* pConte
 extern void (__thiscall* RenderContext_SetDetailOption)(SRenderContextView* pContext, int nValue);    // 0xBC11C0
 extern void (__thiscall* RenderCache_Shutdown)(void* pCache);                                         // 0xBC3580
 
-// The cached render / sampler states (the device wrapper at 0x01112428).
-extern int  (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);              // 0x471360
-extern void (__thiscall* CachedSamplerStateSet)(void* pWrapper, int sampler, int type, int value);   // 0x4784B0
-
 // The effect system (EasyFx).
 extern void InitializeEasyFx(SEffectManagerView** ppManager, IFileManager* pFM, int nZero);          // 0xC85030
 extern void ShutdownEasyFx(SEffectManagerView* pManager);                                            // 0xC85060
@@ -178,14 +174,6 @@ extern BOOL FormatUnsignedNumber(DWORD dwValue, char* pszOut, int nRadix, size_t
                                  char bGrouping);                                                  // 0xBAA2A0
 extern void DrawScreenLine(int x1, int y1, int x2, int y2, DWORD dwColor, float fZ);               // 0x841F30
 
-// The render-state caches of the device wrapper at 0x01112428 (shared with the interface draws).
-extern DWORD g_tssColorOp_1112854;             // 0x01112854 stage 0 D3DTSS_COLOROP
-extern DWORD g_tssColorArg1_1112858;           // 0x01112858 stage 0 D3DTSS_COLORARG1
-extern DWORD g_tssColorArg2_111285C;           // 0x0111285C stage 0 D3DTSS_COLORARG2
-extern DWORD g_tssStage1ColorOp_11128D4;       // 0x011128D4 stage 1 D3DTSS_COLOROP
-extern DWORD g_sampAddressU_1112C54;           // 0x01112C54 sampler 0 D3DSAMP_ADDRESSU
-extern DWORD g_sampAddressV_1112C58;           // 0x01112C58 sampler 0 D3DSAMP_ADDRESSV
-
 namespace
 {
     const char kGameSourceFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\Game.cpp";
@@ -224,8 +212,8 @@ namespace
     {
         for ( int nStage = 0; nStage < 3; ++nStage )
         {
-            CachedSamplerStateSet(&g_pGfxDevice_1112428, nStage, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
-            CachedSamplerStateSet(&g_pGfxDevice_1112428, nStage, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+            g_RStateMgr.SetSamplerState(nStage, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+            g_RStateMgr.SetSamplerState(nStage, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
         }
     }
 
@@ -575,10 +563,10 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
         InitializeEasyFx(&pEffectManager, m_pParticlesFM, 0);
         g_renderContextView.pEffectManager = pEffectManager;
         RestoreSamplerStates();
-        CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DITHERENABLE, 1);
-        CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, 1);
-        CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DITHERENABLE, 1);
-        CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_DITHERENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_ZENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_DITHERENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_ZENABLE, 1);
         break;
     }
     case 0x801:   // device lost: drop the device objects
@@ -609,8 +597,8 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
         SModelRendererView* pRenderer = g_renderContextView.pRenderer;
         pRenderer->vfptr->RestoreDeviceObjects(pRenderer);
         RestoreSamplerStates();
-        CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DITHERENABLE, 1);
-        CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_DITHERENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_ZENABLE, 1);
         ResetSelectedVideoFlag();
         break;
     }
@@ -808,25 +796,6 @@ void CGame::ReleaseParticleTexture(IDirect3DTexture9* pTexture)
 
 namespace
 {
-    // The cached SetTextureStageState / SetSamplerState of the device wrapper (inlined in the original).
-    void SetStageStateCached(DWORD& dwCache, DWORD dwStage, D3DTEXTURESTAGESTATETYPE type, DWORD dwValue)
-    {
-        if ( dwCache != dwValue )
-        {
-            dwCache = dwValue;
-            IFDraw::Device()->SetTextureStageState(dwStage, type, dwValue);
-        }
-    }
-
-    void SetSamplerStateCached(DWORD& dwCache, DWORD dwSampler, D3DSAMPLERSTATETYPE type, DWORD dwValue)
-    {
-        if ( dwCache != dwValue )
-        {
-            dwCache = dwValue;
-            IFDraw::Device()->SetSamplerState(dwSampler, type, dwValue);
-        }
-    }
-
     // OpenPackFiles: a pack file that does not open ends the client.
     void ExitOnPackFileError()
     {
@@ -983,8 +952,8 @@ char CGame::PumpClientMessages()
 // 0x840760
 void CGame::PrepareSceneRendering()
 {
-    g_nTrianglesDrawn = 0;
-    g_nDrawCalls = 0;
+    g_RStateMgr.m_nPrimitiveCount = 0;
+    g_RStateMgr.m_nDrawCallCount = 0;
     m_Camera.UpdateMatrices(TRUE);
     g_pCamera->ApplyCameraTransforms(&m_Camera);   // slot 23
 
@@ -992,13 +961,13 @@ void CGame::PrepareSceneRendering()
     D3DXVec3Normalize(&vDirection, &vDirection);   // 0x410CD0
     g_renderContextView.vViewDirection = vDirection;
 
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DITHERENABLE, TRUE);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, TRUE);
-    SetStageStateCached(g_tssColorOp_1112854, 0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-    SetStageStateCached(g_tssColorArg1_1112858, 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    SetStageStateCached(g_tssColorArg2_111285C, 0, D3DTSS_COLORARG2, D3DTA_CURRENT);
-    SetSamplerStateCached(g_sampAddressU_1112C54, 0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
-    SetSamplerStateCached(g_sampAddressV_1112C58, 0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetRenderState(D3DRS_DITHERENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, TRUE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
 }
 
 // 0x8423D0
@@ -1022,16 +991,16 @@ void CGame::RenderOverlay()
     material.Emissive.r = 1.0f;
     material.Emissive.g = 1.0f;
     material.Emissive.b = 1.0f;
-    IFDraw::Device()->SetMaterial(&material);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_LIGHTING, FALSE);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, FALSE);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ALPHABLENDENABLE, TRUE);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-    SetStageStateCached(g_tssColorOp_1112854, 0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
-    SetStageStateCached(g_tssColorArg1_1112858, 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    SetStageStateCached(g_tssColorArg2_111285C, 0, D3DTSS_COLORARG2, D3DTA_TEXTURE);
-    SetStageStateCached(g_tssStage1ColorOp_11128D4, 1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.m_pDevice->SetMaterial(&material);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
 
     if ( m_bShowDebugInfo )
     {
@@ -1043,7 +1012,7 @@ void CGame::RenderOverlay()
 
         int nEntities = g_pEntityManager ? (int)g_pEntityManager->m_mapActive.size() : 0;
         sprintf_s(g_szRenderStats, sizeof(g_szRenderStats), "USER:%d(%d),PRIM:%d,POLYS:%d", CICUser::s_nRenderCount,
-                  nEntities, g_nDrawCalls, g_nTrianglesDrawn);
+                  nEntities, g_RStateMgr.m_nDrawCallCount, g_RStateMgr.m_nPrimitiveCount);
         if ( g_worldView.vfptr->IsOptionEnabled(&g_worldView, 23) )   // the model LOD switch
             strcat_s(g_szRenderStats, sizeof(g_szRenderStats), "<LOD>");
         g_pd3dDevice->AddRef();

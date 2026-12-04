@@ -16,6 +16,7 @@
 #include <stdarg.h>                             // va_list
 #include <string.h>                             // memcpy / memmove / memset / wcslen / wcscpy_s
 #include <new>                                  // placement new
+#include "CRStateMgr.h"                      // g_RStateMgr (0x01112428)
 
 // --- runtime-class records ---
 // 0x00EE9540 (registered at 0xD6A710): "CIFEdit", sizeof 0xB480, base CIFStatic.
@@ -1385,18 +1386,10 @@ int CIFEdit::DispatchEnabledPhases()
             aVertices[i].rhw = 0.1f;
             aVertices[i].dwColor = dwCaretColor;
         }
-        if ( g_dwCurFVF != SIFColorVertex::FVF )
-        {
-            g_dwCurFVF = SIFColorVertex::FVF;
-            if ( !g_bFvfLocked )
-                IFDraw::Device()->SetFVF(SIFColorVertex::FVF);
-        }
-        IFDraw::BindStage0Texture(NULL);
+        g_RStateMgr.SetFVF(SIFColorVertex::FVF);
+        g_RStateMgr.SetTexture(0, NULL);
         ApplyTextureFactor(0);
-        FlushRenderStates(&g_pGfxDevice_1112428);
-        g_nTrianglesDrawn += 2;
-        ++g_nDrawCalls;
-        IFDraw::Device()->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertices, sizeof(SIFColorVertex));
+        g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertices, sizeof(SIFColorVertex));
         RestoreTextureCoordinateModes();
     }
 

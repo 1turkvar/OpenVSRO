@@ -1687,6 +1687,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNInterfaceResource.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNGFontTexture.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNGFontCharManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRStateMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextStringManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CAnimationCallback.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMod.obj \

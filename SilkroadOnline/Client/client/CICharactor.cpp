@@ -37,7 +37,7 @@
 #include "CGWnd.h"                              // the quick-state windows (DrawStatusBars)
 #include "CCOSDataMgr.h"                        // CCOSDataMgr::FindCos (DrawStatusBars)
 #include "EngineCommon/EngineMath.h"            // Vector3 / Matrix44
-#include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state wrapper)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "CIFWnd.h"                             // the quick-state windows are CIFWnd-derived
 #include "EquipGearByLevel.h"                   // EquipGearByLevelImpl (EquipGearByLevel)
 #include <math.h>                               // sin, cos
@@ -1406,9 +1406,6 @@ extern SEquipSlotView* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFEquipmen
 extern void (__thiscall* CIFQuickStateWnd_SetPrimaryFill)(CGWnd* pWnd, float fFill);             // 0x55E2D0
 extern void (__thiscall* CIFQuickStateWnd_SetSecondaryFill)(CGWnd* pWnd, float fFill);           // 0x55E300
 extern void (__thiscall* CIFQuickStateHalfWnd_SetFill)(CGWnd* pWnd, float fFill);                // 0x55E0B0
-// The cached render-state setter / getter of the device wrapper (0x1112428).
-extern int (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);           // 0x471360
-extern int (__thiscall* CachedRenderStateGet)(void* pWrapper, int nState, DWORD* pValue);        // 0x478500
 // The embedded CGFontTexture labels (unported; receiver = the font texture).
 extern void (__thiscall* CGFontTexture_AddMaskSlot)(void* font, BYTE bySlot, DWORD dwMask);      // 0x8B44B0
 extern void (__thiscall* CGFontTexture_ClearMaskSlot)(void* font, BYTE bySlot, DWORD dwMask);    // 0x8B4560
@@ -1435,8 +1432,8 @@ namespace
     const DWORD  kChatLabelSeconds   = 10000;
     const DWORD  kHealthQueueTimeout = 5000;
     const DWORD  kColorFadeMs        = 1000;
-    const int    kRenderStateFog     = 28;       // D3DRS_FOGENABLE
-    const int    kRenderStateBlend   = 27;       // D3DRS_ALPHABLENDENABLE
+    const D3DRENDERSTATETYPE    kRenderStateFog     = D3DRS_FOGENABLE;
+    const D3DRENDERSTATETYPE    kRenderStateBlend   = D3DRS_ALPHABLENDENABLE;
     const DWORD  kAbnormalVisible    = 0x17FEFC0; // abnormal bits that carry a level in the state packet
     const float  kAnimSpeedSlow      = 0.5f;
     const float  kAnimSpeedSlower    = 0.75f;
@@ -1496,10 +1493,6 @@ namespace
         return pDeco->IsKindOf(&g_CIDecoSkillRuntimeClass) != 0;
     }
 
-    void* RenderStateWrapper()
-    {
-        return &g_pGfxDevice_1112428;
-    }
 
     // Start the abnormal colour fade on the model: from vFrom to vTo over a second.
     void StartModelColorFade(ICompoundObj* pModel, const D3DXVECTOR3& vFrom, const D3DXVECTOR3& vTo)
@@ -1954,16 +1947,16 @@ void CICharactor::DrawStatusBars()
 
     // Draw without fog, alpha-blended, centred over the label position.
     DWORD dwFog = 0;
-    CachedRenderStateGet(RenderStateWrapper(), kRenderStateFog, &dwFog);
+    g_RStateMgr.GetRenderState(kRenderStateFog, &dwFog);
     if (dwFog)
-        CachedRenderStateSet(RenderStateWrapper(), kRenderStateFog, 0);
-    CachedRenderStateSet(RenderStateWrapper(), kRenderStateBlend, 1);
+        g_RStateMgr.SetRenderState(kRenderStateFog, 0);
+    g_RStateMgr.SetRenderState(kRenderStateBlend, 1);
     int nY = (int)m_vLabelPos.y;
     int nX = (int)m_vLabelPos.x - nWidth / 2;
     pWnd->RedrawAtReferenceOffset(nX, nY);
-    CachedRenderStateSet(RenderStateWrapper(), kRenderStateBlend, 0);
+    g_RStateMgr.SetRenderState(kRenderStateBlend, 0);
     if (dwFog)
-        CachedRenderStateSet(RenderStateWrapper(), kRenderStateFog, 1);
+        g_RStateMgr.SetRenderState(kRenderStateFog, 1);
 }
 
 // 0x9CEF40

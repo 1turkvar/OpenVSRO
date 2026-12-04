@@ -10,7 +10,7 @@
 #include "CCObjAnimation.h"                     // m_pAnimation
 #include "CCOSDataMgr.h"                        // the local character's COS records
 #include "CICPlayer.h"                          // g_pLocalPlayer, CICUser::GetGuild
-#include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state wrapper)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "Data/CCharacterData.h"                // SCharacterRecord (m_pCharRecord, the owner's record)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "SGuildView.h"
@@ -79,10 +79,6 @@ extern void (__thiscall* CGFontTexture_RenderBackground)(void* font, const D3DXV
 extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);            // 0x8B2B70
 // CCObjCharacter (unported): the model of characters with equipment (operator new 0x1A4).
 extern CCObjAnimation* (__thiscall* CCObjCharacter_Construct)(void* pMemory, CICharactor* pOwner); // 0xA61C90
-// The cached render / texture-stage state setters of the device wrapper.
-extern int (__thiscall* CachedTextureStageStateSet)(void* pWrapper, int nStage, int nType, int nValue); // 0x470010
-extern int (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);           // 0x471360
-extern int (__thiscall* CachedRenderStateGet)(void* pWrapper, int nState, DWORD* pValue);        // 0x478500
 
 namespace
 {
@@ -131,16 +127,12 @@ namespace
     const float  kDespawnFadeSeconds  = 1.5f;     // flt_D819EC
     const double kOwnerLabelRaise     = 20.0;     // dbl_E1B830
     const int    kLabelAlpha          = 255;
-    const int    kFogEnable           = D3DRS_FOGENABLE;
+    const D3DRENDERSTATETYPE    kFogEnable           = D3DRS_FOGENABLE;
     const size_t kCCObjCharacterSize  = 0x1A4;
     // EquipGearByLevelImpl weapon kinds / gear classes of a fellow.
     const DWORD  kWeaponNoSkillOwner  = 255;      // the local character stands in for the owner
     const BYTE   kCountryEurope       = 1;
 
-    void* RenderStateWrapper()
-    {
-        return &g_pGfxDevice_1112428;
-    }
 
     SFontTextureView* FontView(void* pFont)
     {
@@ -379,20 +371,20 @@ void CICCos::OnTransformChanged(int nKind, int nParam)
     if (nKind == TRANSFORM_STATUS && ShouldDrawName() && !m_strOwnerName.empty()
         && g_Game.m_gameOptions.bShowMonsterNames)
     {
-        CachedTextureStageStateSet(RenderStateWrapper(), 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-        CachedTextureStageStateSet(RenderStateWrapper(), 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
         DWORD dwFog = 0;
-        CachedRenderStateGet(RenderStateWrapper(), kFogEnable, &dwFog);
+        g_RStateMgr.GetRenderState(kFogEnable, &dwFog);
         if (dwFog)
-            CachedRenderStateSet(RenderStateWrapper(), kFogEnable, 0);
+            g_RStateMgr.SetRenderState(kFogEnable, 0);
         if (!m_strOwnerName.empty())
         {
             m_vLabelPos.y = (float)(m_vLabelPos.y - kOwnerLabelRaise);
             CGFontTexture_RenderBackground(m_abOwnerFont, &m_vLabelPos, kLabelAlpha);
         }
         if (dwFog)
-            CachedRenderStateSet(RenderStateWrapper(), kFogEnable, 1);
-        CachedTextureStageStateSet(RenderStateWrapper(), 0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+            g_RStateMgr.SetRenderState(kFogEnable, 1);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     }
     CICharactor::OnTransformChanged(nKind, nParam);
 }

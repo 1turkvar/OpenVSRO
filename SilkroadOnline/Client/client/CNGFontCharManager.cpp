@@ -1,5 +1,5 @@
 #include "CNGFontCharManager.h"
-#include "CBufRender.h"     // IGfxDevice* g_pGfxDevice_1112428 (the D3D9 device global, 0x1112428)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include <d3d9.h>           // IDirect3DDevice9/Texture9/VertexBuffer9, D3DRS_*/D3DTSS_*/D3DFVF_*
 #include "ISNGDynVB.h"      // the dynamic vertex-buffer ring g_pFontDynVB_EECD74
 #include <string.h>         // memset, memcpy
@@ -35,40 +35,11 @@ extern void  (__thiscall* InitializeFontObjectString)(SNGFont* self);       // 0
 HDC g_hFontDC_1119FFC = NULL;           // 0x1119FFC  CreateCompatibleDC(engine DC); font rasterisation
 HDC g_hEngineDC_110FAB0 = NULL;         // 0x110FAB0  engine memory DC (CreateEngineDC / ReleaseEngineDC)
 
-// ---- cached render-state helpers (shared with CScreenDistortion/CEFRenderSystem/...) ----
-extern int  (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);          // 0x471360
-extern int  (__thiscall* FlushRenderStates)(void* pWrapper);                                     // 0x4700A0
-extern void (__thiscall* CachedTextureStageStateSet)(void* pWrapper, int stage, int type, int value); // 0x470010
-extern void (__thiscall* CachedTextureBind)(void* pWrapper, int stage, void* pTexture);          // 0x4702D0
-extern void (__thiscall* CachedFVFSet)(void* pWrapper, int fvf);                                 // 0x470310
-extern void (__thiscall* CachedSamplerStateSet)(void* pWrapper, int sampler, int type, int value); // 0x4784B0
-extern void (__thiscall* DrawCachedTriFan)(void* pWrapper, int primType, int startVertex, int primCount); // 0x470060
-
-// ---- texture/FVF bind caches + stage-state caches + frame stats ------------
-extern IDirect3DBaseTexture9* g_pCurTexStage0;        // 0x1112830
-extern int                    g_bTexBindCacheEnabled; // 0x1112E48
-extern DWORD                  g_dwCurFVF;             // 0x111282C
-extern int                    g_bFvfLocked;           // 0x1112E58
-extern DWORD g_tssColorOp_1112854;        // 0x1112854  stage0 D3DTSS_COLOROP
-extern DWORD g_tssColorArg1_1112858;      // 0x1112858  stage0 D3DTSS_COLORARG1
-extern DWORD g_tssColorArg2_111285C;      // 0x111285C  stage0 D3DTSS_COLORARG2
-extern DWORD g_tssAlphaOp_1112860;        // 0x1112860  stage0 D3DTSS_ALPHAOP
-extern DWORD g_tssAlphaArg1_1112864;      // 0x1112864  stage0 D3DTSS_ALPHAARG1
-extern DWORD g_tssStage1ColorOp_11128D4;  // 0x11128D4  stage1 D3DTSS_COLOROP
-extern DWORD g_tssStage1AlphaOp_11128E0;  // 0x11128E0  stage1 D3DTSS_ALPHAOP
-extern int   g_nTrianglesDrawn;           // 0x1112E50
-extern int   g_nDrawCalls;                // 0x1112E54
 
 // ---- dynamic vertex-buffer wrapper used by the font draws (@0xEECD74): ISNGDynVB.h ----
 
 namespace
 {
-    inline IDirect3DDevice9* Device()
-    {
-        // g_pGfxDevice_1112428 is the D3D9 device (its vtable is the device vtable).
-        return reinterpret_cast<IDirect3DDevice9*>(g_pGfxDevice_1112428);
-    }
-
     const DWORD FONT_FVF = D3DFVF_XYZRHW | D3DFVF_TEX1;   // 0x104 (260) used by SetFVF/SetFVF-cache
 
     // Cache callbacks route to the owning manager (binary: raw thiscall to 0x492BC0/0x4930D0).
@@ -508,58 +479,21 @@ void CNGFontCharManager::DrawGlyphQuad(SNGFontChar* glyph, float x, float y, flo
     m_quad[2].u = glyph->uMax; m_quad[2].v = glyph->vMax;
     m_quad[3].u = glyph->uMin; m_quad[3].v = glyph->vMax;
 
-    IDirect3DDevice9* dev = Device();
+    IDirect3DDevice9* dev = g_RStateMgr.m_pDevice;
 
-    if (g_pCurTexStage0 && g_bTexBindCacheEnabled)
-    {
-        g_pCurTexStage0 = NULL;
-        dev->SetTexture(0, NULL);
-    }
-    if (g_dwCurFVF != FONT_FVF)
-    {
-        g_dwCurFVF = FONT_FVF;
-        if (!g_bFvfLocked)
-            dev->SetFVF(FONT_FVF);
-    }
-    if (g_tssColorOp_1112854 != 3)
-    {
-        g_tssColorOp_1112854 = 3;
-        dev->SetTextureStageState(0, D3DTSS_COLOROP, 3);
-    }
-    if (g_tssColorArg1_1112858 != 2)
-    {
-        g_tssColorArg1_1112858 = 2;
-        dev->SetTextureStageState(0, D3DTSS_COLORARG1, 2);
-    }
-    if (g_tssColorArg2_111285C != 3)
-    {
-        g_tssColorArg2_111285C = 3;
-        dev->SetTextureStageState(0, D3DTSS_COLORARG2, 3);
-    }
-    if (g_tssAlphaOp_1112860 != 2)
-    {
-        g_tssAlphaOp_1112860 = 2;
-        dev->SetTextureStageState(0, D3DTSS_ALPHAOP, 2);
-    }
-    if (g_tssAlphaArg1_1112864 != 2)
-    {
-        g_tssAlphaArg1_1112864 = 2;
-        dev->SetTextureStageState(0, D3DTSS_ALPHAARG1, 2);
-    }
-    if (g_tssStage1ColorOp_11128D4 != 1)
-    {
-        g_tssStage1ColorOp_11128D4 = 1;
-        dev->SetTextureStageState(1, D3DTSS_COLOROP, 1);   // disable stage 1
-    }
-    if (g_tssStage1AlphaOp_11128E0 != 1)
-    {
-        g_tssStage1AlphaOp_11128E0 = 1;
-        dev->SetTextureStageState(1, D3DTSS_ALPHAOP, 1);
-    }
+    g_RStateMgr.SetTexture(0, NULL);
+    g_RStateMgr.SetFVF(FONT_FVF);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, 3);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, 2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, 3);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, 2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, 2);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, 1);   // disable stage 1
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, 1);
 
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_SRCBLEND, 10);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DESTBLEND, 1);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_TEXTUREFACTOR, -1);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, 10);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, 1);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, -1);
 
     // quad positions
     m_quad[0].x = x;     m_quad[0].y = y;
@@ -572,19 +506,12 @@ void CNGFontCharManager::DrawGlyphQuad(SNGFontChar* glyph, float x, float y, flo
     {
         IDirect3DVertexBuffer9* vb = g_pFontDynVB_EECD74->vtbl->GetVertexBuffer(g_pFontDynVB_EECD74);
         dev->SetStreamSource(0, vb, 0, sizeof(SNGFontVertex));
-        FlushRenderStates(&g_pGfxDevice_1112428);
-        g_nTrianglesDrawn += 2;
-        ++g_nDrawCalls;
-        dev->DrawPrimitive(D3DPT_TRIANGLEFAN, baseVertex, 2);
+        g_RStateMgr.DrawPrimitive(D3DPT_TRIANGLEFAN, baseVertex, 2);
     }
 
-    if (g_tssColorOp_1112854 != 2)
-    {
-        g_tssColorOp_1112854 = 2;
-        dev->SetTextureStageState(0, D3DTSS_COLOROP, 2);
-    }
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_SRCBLEND, 5);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DESTBLEND, 6);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, 2);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, 5);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, 6);
 }
 
 // 0x493460: draw a scaled (and optionally shadowed) glyph, clipped to the screen.
@@ -603,36 +530,36 @@ void CNGFontCharManager::DrawScaledGlyph(DWORD color, SNGFontChar* glyph, float 
     m_quad[2].u = glyph->uMax; m_quad[2].v = glyph->vMax;
     m_quad[3].u = glyph->uMin; m_quad[3].v = glyph->vMax;
 
-    IDirect3DDevice9* dev = Device();
+    IDirect3DDevice9* dev = g_RStateMgr.m_pDevice;
     void* pTex = SNGFontCharTex_GetTexture(&glyph->tex);
 
-    CachedTextureBind(&g_pGfxDevice_1112428, 0, pTex);
-    CachedFVFSet(&g_pGfxDevice_1112428, FONT_FVF);
-    CachedTextureStageStateSet(&g_pGfxDevice_1112428, 0, D3DTSS_COLOROP, 4);
-    CachedTextureStageStateSet(&g_pGfxDevice_1112428, 0, D3DTSS_COLORARG1, 2);
-    CachedTextureStageStateSet(&g_pGfxDevice_1112428, 0, D3DTSS_COLORARG2, 3);
-    CachedTextureStageStateSet(&g_pGfxDevice_1112428, 0, D3DTSS_ALPHAOP, 4);
-    CachedTextureStageStateSet(&g_pGfxDevice_1112428, 0, D3DTSS_ALPHAARG1, 2);
-    CachedTextureStageStateSet(&g_pGfxDevice_1112428, 0, D3DTSS_ALPHAARG2, 3);
-    CachedTextureStageStateSet(&g_pGfxDevice_1112428, 1, D3DTSS_COLOROP, 1);
-    CachedTextureStageStateSet(&g_pGfxDevice_1112428, 1, D3DTSS_ALPHAOP, 1);
+    g_RStateMgr.SetTexture(0, static_cast<IDirect3DBaseTexture9*>(pTex));
+    g_RStateMgr.SetFVF(FONT_FVF);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, 4);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, 2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, 3);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, 4);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, 2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, 3);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, 1);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, 1);
 
     // near unit scale -> point sampling, otherwise linear (min/mag filter)
     if (fabs(scale - 1.0f) <= 0.1000000014901161)
     {
-        CachedSamplerStateSet(&g_pGfxDevice_1112428, 0, D3DSAMP_MINFILTER, 1);
-        CachedSamplerStateSet(&g_pGfxDevice_1112428, 0, D3DSAMP_MAGFILTER, 1);
+        g_RStateMgr.SetSamplerState(0, D3DSAMP_MINFILTER, 1);
+        g_RStateMgr.SetSamplerState(0, D3DSAMP_MAGFILTER, 1);
     }
     else
     {
-        CachedSamplerStateSet(&g_pGfxDevice_1112428, 0, D3DSAMP_MINFILTER, 2);
-        CachedSamplerStateSet(&g_pGfxDevice_1112428, 0, D3DSAMP_MAGFILTER, 2);
+        g_RStateMgr.SetSamplerState(0, D3DSAMP_MINFILTER, 2);
+        g_RStateMgr.SetSamplerState(0, D3DSAMP_MAGFILTER, 2);
     }
 
     if (shadow)
     {
         // shadow pass: black (alpha-only) factor, quad offset by (+1, +1)
-        CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_TEXTUREFACTOR,
+        g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR,
                              static_cast<int>(color & 0xFF000000));
         m_quad[0].x = x + 1.0f;     m_quad[0].y = y + 1.0f;
         m_quad[1].x = right + 1.0f; m_quad[1].y = y + 1.0f;
@@ -644,12 +571,12 @@ void CNGFontCharManager::DrawScaledGlyph(DWORD color, SNGFontChar* glyph, float 
         {
             IDirect3DVertexBuffer9* vb = g_pFontDynVB_EECD74->vtbl->GetVertexBuffer(g_pFontDynVB_EECD74);
             dev->SetStreamSource(0, vb, 0, sizeof(SNGFontVertex));
-            DrawCachedTriFan(&g_pGfxDevice_1112428, D3DPT_TRIANGLEFAN, baseVertex, 2);
+            g_RStateMgr.DrawPrimitive(D3DPT_TRIANGLEFAN, baseVertex, 2);
         }
     }
 
     // main pass: full colour factor
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_TEXTUREFACTOR, static_cast<int>(color));
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, static_cast<int>(color));
     m_quad[0].x = x;     m_quad[0].y = y;
     m_quad[1].x = right; m_quad[1].y = y;
     m_quad[2].x = right; m_quad[2].y = bottom;
@@ -660,6 +587,6 @@ void CNGFontCharManager::DrawScaledGlyph(DWORD color, SNGFontChar* glyph, float 
     {
         IDirect3DVertexBuffer9* vb = g_pFontDynVB_EECD74->vtbl->GetVertexBuffer(g_pFontDynVB_EECD74);
         dev->SetStreamSource(0, vb, 0, sizeof(SNGFontVertex));
-        DrawCachedTriFan(&g_pGfxDevice_1112428, D3DPT_TRIANGLEFAN, baseVertex2, 2);
+        g_RStateMgr.DrawPrimitive(D3DPT_TRIANGLEFAN, baseVertex2, 2);
     }
 }

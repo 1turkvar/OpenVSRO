@@ -2,41 +2,7 @@
 
 #include <windows.h>
 #include <stddef.h>
-
-// Direct3D9-compatible COM interfaces that CBufRender drives through pointers. Their concrete Joymax/
-// D3D RTTI is not recovered; only the vtable slots CBufRender calls are declared, each at its exact
-// byte offset (named function pointers + named reserved padding so bodies never index a raw offset).
-struct IGfxSurfaceVtbl
-{
-    void*   reserved0;                                           // slot 0  (+0x00) QueryInterface
-    void*   reserved1;                                           // slot 1  (+0x04) AddRef
-    ULONG  (__stdcall* Release)(void* self);                     // slot 2  (+0x08)
-};
-struct IGfxSurface { IGfxSurfaceVtbl* vtbl; };
-
-struct IGfxTextureVtbl
-{
-    void*   reserved[18];                                        // slots 0..17 (+0x00..+0x44)
-    HRESULT(__stdcall* GetSurfaceLevel)(void* self, UINT level, IGfxSurface** out); // slot 18 (+0x48)
-};
-struct IGfxTexture { IGfxTextureVtbl* vtbl; };
-
-struct IGfxDeviceVtbl
-{
-    void*   reserved[37];                                        // slots 0..36 (+0x00..+0x90)
-    HRESULT(__stdcall* SetRenderTarget)(void* self, DWORD index, IGfxSurface* surface);  // 37 (+0x94)
-    HRESULT(__stdcall* GetRenderTarget)(void* self, DWORD index, IGfxSurface** out);      // 38 (+0x98)
-    HRESULT(__stdcall* SetDepthStencilSurface)(void* self, IGfxSurface* surface);         // 39 (+0x9C)
-    HRESULT(__stdcall* GetDepthStencilSurface)(void* self, IGfxSurface** out);            // 40 (+0xA0)
-    HRESULT(__stdcall* BeginScene)(void* self);                                           // 41 (+0xA4)
-    HRESULT(__stdcall* EndScene)(void* self);                                             // 42 (+0xA8)
-    HRESULT(__stdcall* Clear)(void* self, DWORD count, const void* rects, DWORD flags,
-                              DWORD color, float z, DWORD stencil);                       // 43 (+0xAC)
-};
-struct IGfxDevice { IGfxDeviceVtbl* vtbl; };
-
-// The render device accessed through the module global at 0x1112428 (owner/creation unresolved).
-extern IGfxDevice* g_pGfxDevice_1112428;
+#include <d3d9.h>     // IDirect3DTexture9, IDirect3DSurface9
 
 // CBufRender (RTTI .?AVCBufRender@@, vftable 0xDE4814, 1 slot). Root, no base. Renders into an
 // off-screen texture surface, saving/restoring the device's render target and depth/stencil. Minimum
@@ -70,15 +36,15 @@ public:
     void ReleaseResources();
 
 public:
-    IGfxTexture* m_pTexture;      // +0x04  render source texture (persistent; owner unresolved)
-    IGfxSurface* m_pSurface;      // +0x08  acquired level-0 surface of m_pTexture
-    IGfxSurface* m_pDepthSurface; // +0x0C  depth/stencil target (persistent; owner unresolved)
-    int          m_field10;       // +0x10  zeroed by ctor; meaning unresolved
-    int          m_field14;       // +0x14  zeroed by ctor; meaning unresolved
-    int          m_blRendering;   // +0x18  4-byte "rendering active" flag (assert spelling m_blRendering)
-    int          m_blOldRendring; // +0x1C  4-byte "resume old scene" flag (assert spelling, incl. typo)
-    IGfxSurface* m_pSavedTarget;  // +0x20  saved device render target 0
-    IGfxSurface* m_pSavedDepth;   // +0x24  saved device depth/stencil surface
+    IDirect3DTexture9* m_pTexture;     // +0x04  render source texture (persistent; owner unresolved)
+    IDirect3DSurface9* m_pSurface;     // +0x08  acquired level-0 surface of m_pTexture
+    IDirect3DSurface9* m_pDepthSurface; // +0x0C  depth/stencil target (persistent; owner unresolved)
+    int                m_field10;      // +0x10  zeroed by ctor; meaning unresolved
+    int                m_field14;      // +0x14  zeroed by ctor; meaning unresolved
+    int                m_blRendering;  // +0x18  4-byte "rendering active" flag (assert spelling m_blRendering)
+    int                m_blOldRendring; // +0x1C  4-byte "resume old scene" flag (assert spelling, incl. typo)
+    IDirect3DSurface9* m_pSavedTarget; // +0x20  saved device render target 0
+    IDirect3DSurface9* m_pSavedDepth;  // +0x24  saved device depth/stencil surface
 };
 
 C_ASSERT(offsetof(CBufRender, m_pTexture)      == 0x04);

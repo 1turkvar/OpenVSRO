@@ -2,18 +2,13 @@
 #include <string.h>              // memcpy, memset
 #include <stdio.h>              // _snprintf
 #include "BSLib/BSDebug.h"      // BSAssertDialog
-#include "CBufRender.h"         // IGfxDevice* g_pGfxDevice_1112428 (the D3D9 device global)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 
 static const char* const s_szFile =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\VertexBuffer.cpp";
 
 
 namespace {
-    inline IDirect3DDevice9* Device()
-    {
-        // g_pGfxDevice_1112428 is the D3D9 device (its vtable is the device vtable - see CBufRender).
-        return reinterpret_cast<IDirect3DDevice9*>(g_pGfxDevice_1112428);
-    }
 }
 
 CVBDynamic g_DynamicVB;   // 0x1119F58 (static instance; Create/Release are driven externally)
@@ -57,7 +52,7 @@ int CVBDynamic::InitializeDescriptor(const int* pFvf, int nStride, const int* pC
     m_desc.Size = nStride * (*pCount);
     m_desc.FVF = (DWORD)*pFvf;
 
-    HRESULT hr = Device()->CreateVertexBuffer(m_field04 * nStride, dwUsage, (DWORD)*pFvf,
+    HRESULT hr = g_RStateMgr.m_pDevice->CreateVertexBuffer(m_field04 * nStride, dwUsage, (DWORD)*pFvf,
                                               D3DPOOL_DEFAULT, &m_pVB, NULL);
     if (hr != 0)
     {

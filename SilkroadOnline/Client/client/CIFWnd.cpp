@@ -14,6 +14,7 @@
 #include <new>                                  // placement new
 #include <wchar.h>                              // wcslen
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
+#include "CRStateMgr.h"                      // g_RStateMgr (0x01112428)
 
 // --- runtime-class records ---
 // 0x00EE9808 (registered at 0xD6B1B3): "CIFWnd", sizeof 0x36C, base CGWnd, type id 1000.
@@ -59,17 +60,6 @@ extern int (__thiscall* CIFWndResizer_SetResizeBounds)(CIFWnd* pResizer, int nMi
 // makes it the drag window instead of a button release.
 extern int   g_bClickToDrag;
 
-// --- stage-0 texture-stage state caches (the FVF / texture / draw caches are in IFDrawHelpers.h) ---
-extern DWORD g_tssColorOp_1112854;    // 0x1112854  stage0 D3DTSS_COLOROP
-extern DWORD g_tssColorArg1_1112858;  // 0x1112858  stage0 D3DTSS_COLORARG1
-extern DWORD g_tssAlphaOp_1112860;    // 0x1112860  stage0 D3DTSS_ALPHAOP
-extern DWORD g_tssAlphaArg1_1112864;  // 0x1112864  stage0 D3DTSS_ALPHAARG1
-extern DWORD g_tssAlphaArg2_1112868;  // 0x1112868  stage0 D3DTSS_ALPHAARG2
-
-using IFDraw::Device;
-using IFDraw::BindInterfaceFvf;
-using IFDraw::BindStage0Texture;
-using IFDraw::SetStage0State;
 using IFDraw::DrawQuadFan;
 
 namespace
@@ -573,8 +563,8 @@ unsigned char CIFWnd::GetAlpha()
 // secondary slot 11 (0x654C30)
 void CIFWnd::DrawPrimaryTexture()
 {
-    BindInterfaceFvf();
-    BindStage0Texture(static_cast<IDirect3DBaseTexture9*>(m_currentPrimaryTexture));
+    g_RStateMgr.SetFVF(IFDraw::IF_FVF);
+    g_RStateMgr.SetTexture(0, static_cast<IDirect3DBaseTexture9*>(m_currentPrimaryTexture));
     DrawQuadFan(&m_aVertices[0]);
 }
 
@@ -681,7 +671,7 @@ void CIFWnd::SetClippedViewport(const RECT* pRect)
     viewport.Height = (pRect->top < 0 ? pRect->top : 0) + pRect->bottom;
     viewport.MinZ = 0.0f;
     viewport.MaxZ = 1.0f;
-    IFDraw::Device()->SetViewport(&viewport);
+    g_RStateMgr.m_pDevice->SetViewport(&viewport);
 }
 
 // 0x653220
@@ -694,7 +684,7 @@ void CIFWnd::RestoreFullViewport()
     viewport.Height = g_nBackBufferHeight;
     viewport.MinZ = 0.0f;
     viewport.MaxZ = 1.0f;
-    IFDraw::Device()->SetViewport(&viewport);
+    g_RStateMgr.m_pDevice->SetViewport(&viewport);
 }
 
 // 0x652B00
@@ -797,25 +787,21 @@ unsigned char CIFWnd::DrawFlatBuffered(DWORD dwColor)
     unsigned char savedAlpha = m_currentAlpha;
     m_currentAlpha = (unsigned char)(dwColor >> 24);
 
-    BindInterfaceFvf();
-    if ( g_pCurTexStage0 && g_bTexBindCacheEnabled )
-    {
-        g_pCurTexStage0 = NULL;
-        Device()->SetTexture(0, NULL);
-    }
+    g_RStateMgr.SetFVF(IFDraw::IF_FVF);
+    g_RStateMgr.SetTexture(0, NULL);
     ApplyTextureFactor((int)dwColor);
-    SetStage0State(g_tssColorOp_1112854,   D3DTSS_COLOROP,   D3DTOP_SELECTARG1);
-    SetStage0State(g_tssColorArg1_1112858, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-    SetStage0State(g_tssAlphaOp_1112860,   D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
-    SetStage0State(g_tssAlphaArg1_1112864, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-    SetStage0State(g_tssAlphaArg2_1112868, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP,   D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
 
     DrawQuadFan(&m_aVertices[5]);
 
-    SetStage0State(g_tssColorOp_1112854,   D3DTSS_COLOROP,   D3DTOP_SELECTARG1);
-    SetStage0State(g_tssColorArg1_1112858, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    SetStage0State(g_tssAlphaOp_1112860,   D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1);
-    SetStage0State(g_tssAlphaArg1_1112864, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP,   D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
     RestoreTextureCoordinateModes();
 
     m_currentAlpha = savedAlpha;

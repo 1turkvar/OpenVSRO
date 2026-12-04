@@ -10,6 +10,7 @@
 #include <d3d9.h>                               // D3DVIEWPORT9, D3DTSS_*
 #include <new>                                  // placement new
 #include <wchar.h>                              // wcslen
+#include "CRStateMgr.h"                      // g_RStateMgr (0x01112428)
 
 // --- runtime-class records ---
 // 0x00EECA74 (registered at 0xD73FE0): "CIFOListCtrl", sizeof 0x4DC, base CIFWnd.
@@ -23,9 +24,6 @@ SGWndRuntimeClass g_CIFOListCtrlRuntimeClass("CIFOListCtrl", CIFOListCtrl::Creat
 extern BYTE g_CIFOListCtrlMessageMap_DD13D0;
 
 // --- render-state caches (the stage-0 texture-stage states) ---
-extern DWORD g_tssAlphaOp_1112860;    // 0x1112860  stage0 D3DTSS_ALPHAOP
-extern DWORD g_tssAlphaArg1_1112864;  // 0x1112864  stage0 D3DTSS_ALPHAARG1
-extern DWORD g_tssAlphaArg2_1112868;  // 0x1112868  stage0 D3DTSS_ALPHAARG2
 
 namespace
 {
@@ -169,21 +167,21 @@ int CIFOListCtrl::DispatchEnabledPhases()
     viewport.Height = rcClient.bottom;
     viewport.MinZ = 0.0f;
     viewport.MaxZ = 1.0f;
-    IFDraw::Device()->SetViewport(&viewport);
+    g_RStateMgr.m_pDevice->SetViewport(&viewport);
 
-    IFDraw::BindInterfaceFvf();
+    g_RStateMgr.SetFVF(IFDraw::IF_FVF);
     ApplyTextureFactor(0);
-    IFDraw::SetStage0State(g_tssAlphaOp_1112860,   D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
-    IFDraw::SetStage0State(g_tssAlphaArg1_1112864, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-    IFDraw::SetStage0State(g_tssAlphaArg2_1112868, D3DTSS_ALPHAARG2, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TEXTURE);
     if ( m_nSelectedRow != -1 )
     {
-        IFDraw::BindStage0Texture(m_pSelectionTexture);
+        g_RStateMgr.SetTexture(0, m_pSelectionTexture);
         IFDraw::DrawQuadFan(m_aSelectionQuad);
     }
     if ( m_nHoverRow != -1 )
     {
-        IFDraw::BindStage0Texture(m_pHoverTexture);
+        g_RStateMgr.SetTexture(0, m_pHoverTexture);
         IFDraw::DrawQuadFan(m_aHoverQuad);
     }
     RestoreTextureCoordinateModes();

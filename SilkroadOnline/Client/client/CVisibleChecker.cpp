@@ -1,7 +1,7 @@
 #include "CVisibleChecker.h"
 #include <string.h>                      // memcpy
 #include "EngineCommon/AllocPool.h"      // CAllocPool: the transform-matrix pool (0x1112F10)
-#include "CBufRender.h"                  // IGfxDevice* g_pGfxDevice_1112428 (the D3D9 device global)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 
 // ---- shared engine globals / helpers (addresses in comments) -------------------------------------
 // The transform-matrix pool (CAllocPoolAlign16, tag 78, 64-byte blocks) and its matching free helper -
@@ -9,24 +9,7 @@
 extern char g_transformPool;                                         // 0x1112F10
 extern void (__thiscall* ReleaseTransformBlock)(void* pMatrix);      // 0xBC0970
 
-// Cached render-state setter / pending-state flush (the render-state cache is &g_pGfxDevice_1112428,
-// matching the CRTMod* ports). FlushRenderStates pushes the cached states to the device.
-extern int (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);  // 0x471360
-extern int (__thiscall* FlushRenderStates)(void* pWrapper);                              // 0x4700A0
-
-// Shared draw-path globals.
-extern D3DXMATRIX* g_pShadowWorldMatrix;   // 0x1112E4C  the shadow copy SetTransform reads elsewhere
-extern DWORD       g_curFVF;               // 0x111282C  last FVF set on the device
-extern int         g_bSkipFvfSet;          // 0x1112E58  when set, skip the actual SetFVF call
-extern int         g_drawStat0;            // 0x1112E50  draw-call counters
-extern int         g_drawStat1;            // 0x1112E54
-
 namespace {
-    inline IDirect3DDevice9* Device()
-    {
-        // g_pGfxDevice_1112428 is the D3D9 device (its vtable is the device vtable - see CBufRender).
-        return reinterpret_cast<IDirect3DDevice9*>(g_pGfxDevice_1112428);
-    }
     const DWORD POINT_VERTEX_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE;   // 0x42 = 66
 }
 
@@ -66,7 +49,7 @@ void CVisibleChecker::Release()
 
 bool CVisibleChecker::CreateQuery()
 {
-    HRESULT hr = Device()->CreateQuery(D3DQUERYTYPE_OCCLUSION, &m_pQuery);
+    HRESULT hr = g_RStateMgr.m_pDevice->CreateQuery(D3DQUERYTYPE_OCCLUSION, &m_pQuery);
     if (hr == D3DERR_NOTAVAILABLE)
     {
         m_pQuery = 0;
@@ -78,23 +61,18 @@ bool CVisibleChecker::CreateQuery()
 // ---- shared draw pass ----------------------------------------------------------------------------
 void CVisibleChecker::BeginVisibilityPass()
 {
-    memcpy(g_pShadowWorldMatrix, m_pWorldMatrix, sizeof(D3DXMATRIX));   // 64 bytes
-    Device()->SetTransform(D3DTS_WORLD, m_pWorldMatrix);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, TRUE);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZWRITEENABLE, TRUE);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_COLORWRITEENABLE, 0);
-    if (g_curFVF != POINT_VERTEX_FVF)
-    {
-        g_curFVF = POINT_VERTEX_FVF;
-        if (!g_bSkipFvfSet)
-            Device()->SetFVF(POINT_VERTEX_FVF);
-    }
+    g_RStateMgr.m_pTransformCache->matWorld = *m_pWorldMatrix;   // the transform cache copy (64 bytes)
+    g_RStateMgr.m_pDevice->SetTransform(D3DTS_WORLD, m_pWorldMatrix);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_COLORWRITEENABLE, 0);
+    g_RStateMgr.SetFVF(POINT_VERTEX_FVF);
 }
 
 void CVisibleChecker::EndVisibilityPass()
 {
     // quirk 2: only COLORWRITEENABLE is restored (to all channels); ZENABLE/ZWRITE/FVF are not.
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_COLORWRITEENABLE, 0xF);
+    g_RStateMgr.SetRenderState(D3DRS_COLORWRITEENABLE, 0xF);
 }
 
 bool CVisibleChecker::TestPoint(const D3DXVECTOR3& point)
@@ -103,10 +81,7 @@ bool CVisibleChecker::TestPoint(const D3DXVECTOR3& point)
     m_vertex.y = point.y;
     m_vertex.z = point.z;
     m_pQuery->Issue(D3DISSUE_BEGIN);
-    FlushRenderStates(&g_pGfxDevice_1112428);
-    ++g_drawStat0;
-    ++g_drawStat1;
-    Device()->DrawPrimitiveUP(D3DPT_POINTLIST, 1, &m_vertex, sizeof(SVisibleVertex));
+    g_RStateMgr.DrawPrimitiveUP(D3DPT_POINTLIST, 1, &m_vertex, sizeof(SVisibleVertex));
     m_pQuery->Issue(D3DISSUE_END);
     DWORD dwPixels = 0;
     // quirk 6: the spin has no timeout (hangs if the device is lost).

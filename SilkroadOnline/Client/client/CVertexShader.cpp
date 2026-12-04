@@ -2,33 +2,15 @@
 
 #include <d3dx9.h>              // ID3DXBuffer (shader assembly blob)
 
-#include "CBufRender.h"         // IGfxDevice* g_pGfxDevice_1112428 (the D3D9 device global, 0x1112428)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "BSLib/PoolStl.h"      // LString (c_str / size)
 #include "BSLib/BSDebug.h"      // BSAssertDialog
 
-// --- Device-state singleton and shader assembler (owners unported; typed externs) ---------------------
-// The CDDJD3D device-state singleton lives at 0x1112428. Its first field is the live IDirect3DDevice9*
-// (so g_pGfxDevice_1112428's VALUE is the device, exactly as CBufRender / the render helpers read it);
-// field +0x404 is the cached FVF (module global 0x111282C); field +0xA30 is the cached vertex shader.
-
-// 0xBEE910: CDDJD3D::SetVertexShader -- set the device vertex shader with a redundant-set cache
-// (singleton+0xA30) and re-apply the cached FVF when clearing to null. Called with the singleton base,
-// which is &g_pGfxDevice_1112428 (the device pointer is its first field), like the other Cached* helpers.
-extern HRESULT (__thiscall* CachedVertexShaderSet)(void* pWrapper, IDirect3DVertexShader9* pShader);  // 0xBEE910
-
-// The cached FVF slot (device-state singleton +0x404 == module global 0x111282C); Bind invalidates it.
-extern DWORD g_dwCurFVF;        // 0x111282C
+// --- Shader assembler (owner unported; typed extern) ---------------------------------------------
 
 // 0xC81970: AssembleShader (Shader.cpp free fn) -- D3DXAssembleShader(src, len, 0, 0, 0, &blob, 0) plus
 // an assert on failure. Returns the HRESULT.
 extern HRESULT AssembleShader(const void* pSrcData, UINT srcLen, ID3DXBuffer** ppShader);  // 0xC81970
-
-// The live D3D9 device: the device-state singleton's first field. Cast exactly as the repo's render
-// helpers do (g_pGfxDevice_1112428's vtable IS the device vtable).
-static IDirect3DDevice9* GfxDevice()
-{
-    return reinterpret_cast<IDirect3DDevice9*>(g_pGfxDevice_1112428);
-}
 
 static const char* const s_szVertexShaderFile =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\VertexShader.cpp";
@@ -49,10 +31,10 @@ CVertexShader::~CVertexShader()
 // 0xC5A8D0 (slot 1)
 void CVertexShader::Bind()
 {
-    CachedVertexShaderSet(&g_pGfxDevice_1112428, m_pVertexShader);
+    g_RStateMgr.SetVertexShader(m_pVertexShader);
     // quirk: invalidate the cached FVF after setting the shader, forcing the next FVF set to re-apply.
-    g_dwCurFVF = 0xEFFFFFFF;
-    GfxDevice()->SetVertexDeclaration(m_pVertexDeclaration);
+    g_RStateMgr.m_dwFVF = CRStateMgr::kInvalidState;
+    g_RStateMgr.m_pDevice->SetVertexDeclaration(m_pVertexDeclaration);
 }
 
 // 0xC5A730 (slot 2)
@@ -78,7 +60,7 @@ void CVertexShader::Create(const LString& shaderSource, const D3DVERTEXELEMENT9*
 
     ID3DXBuffer* pShaderBlob = NULL;
 
-    GfxDevice()->CreateVertexDeclaration(pDecl, &m_pVertexDeclaration);
+    g_RStateMgr.m_pDevice->CreateVertexDeclaration(pDecl, &m_pVertexDeclaration);
     if (!m_pVertexDeclaration &&
         !BSAssertDialog(70, s_szVertexShaderFile, "m_pVertexDeclaration"))
     {
@@ -87,7 +69,7 @@ void CVertexShader::Create(const LString& shaderSource, const D3DVERTEXELEMENT9*
 
     AssembleShader(shaderSource.c_str(), static_cast<UINT>(shaderSource.size()), &pShaderBlob);
 
-    if (GfxDevice()->CreateVertexShader(
+    if (g_RStateMgr.m_pDevice->CreateVertexShader(
             static_cast<const DWORD*>(pShaderBlob->GetBufferPointer()), &m_pVertexShader) &&
         !BSAssertDialog(76, s_szVertexShaderFile, "Failed to create vertex VertexShader"))
     {

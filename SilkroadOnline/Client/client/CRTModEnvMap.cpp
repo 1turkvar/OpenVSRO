@@ -1,13 +1,5 @@
 #include "CRTModEnvMap.h"
-#include "CBufRender.h"   // IGfxDevice + the render-device global g_pGfxDevice_1112428 (0x1112428)
-
-// ---- cached render-state setters on the device wrapper (the global at 0x1112428) --------------------
-// These free helpers each compare the requested value against a per-slot cache inside the wrapper and
-// only touch the D3D device when it changed. Declared the same way the rest of the client does (extern
-// __thiscall pointers at their addresses); the wrapper "this" is &g_pGfxDevice_1112428.
-extern int (__thiscall* CachedRenderStateSet)(void* wrapper, int state, int value);                    // 0x471360
-extern int (__thiscall* CachedTextureStageStateSet)(void* wrapper, int stage, int type, int value);    // 0x470010
-extern int (__thiscall* CachedSamplerStateSet)(void* wrapper, int index, int value);                   // 0x4702D0
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 
 // Module globals this modifier reads (addresses in comments; named, not raw g_dword_).
 extern int g_rtModRenderEnabled_1113144;   // 0x1113144  master enable for the env/bump render passes
@@ -86,17 +78,16 @@ int CRTModEnvMap::Reserved04(int id, int /*param2*/, int* pStateFlags)
 
     *pStateFlags = result | 0x60000000;
 
-    void* wrapper = &g_pGfxDevice_1112428;
     const EnvMapMeshView* pMesh = reinterpret_cast<const EnvMapMeshView*>(m_field04);
     if ((pMesh->flags1C & 2) != 0)
     {
-        CachedRenderStateSet(wrapper, 15, 1);
-        CachedRenderStateSet(wrapper, 25, 7);
-        CachedRenderStateSet(wrapper, 24, 1);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHATESTENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHAFUNC, 7);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHAREF, 1);
     }
     else
     {
-        CachedRenderStateSet(wrapper, 15, 0);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHATESTENABLE, 0);
     }
 
     result = MeetsContextThreshold();
@@ -130,34 +121,34 @@ int CRTModEnvMap::Reserved04(int id, int /*param2*/, int* pStateFlags)
             int packed = static_cast<unsigned char>(alpha)
                        | (((static_cast<unsigned char>(alpha)
                           | ((static_cast<int>(255.0 * pColor->f14) | 0xFFFFFF00) << 8)) << 8));
-            CachedRenderStateSet(wrapper, 60, packed);
+            g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, packed);
         }
         else
         {
-            CachedRenderStateSet(wrapper, 60, g_defaultColor_1113190);
+            g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, g_defaultColor_1113190);
         }
-        CachedTextureStageStateSet(wrapper, 0, 1, 4);
-        CachedTextureStageStateSet(wrapper, 0, 2, 2);
-        CachedTextureStageStateSet(wrapper, 0, 3, 3);
-        CachedTextureStageStateSet(wrapper, 0, 4, 2);
-        CachedTextureStageStateSet(wrapper, 0, 5, 2);
-        CachedTextureStageStateSet(wrapper, 1, 1, 18);
-        CachedTextureStageStateSet(wrapper, 1, 2, 2);
-        CachedTextureStageStateSet(wrapper, 1, 3, 1);
-        CachedTextureStageStateSet(wrapper, 1, 4, 2);
-        CachedTextureStageStateSet(wrapper, 1, 5, 2);
-        CachedSamplerStateSet(wrapper, 2, 0);
-        CachedTextureStageStateSet(wrapper, 2, 1, 5);
-        CachedTextureStageStateSet(wrapper, 2, 2, 0);
-        CachedTextureStageStateSet(wrapper, 2, 3, 1);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, 4);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, 2);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, 3);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, 2);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, 2);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, 18);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG1, 2);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG2, 1);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, 2);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAARG1, 2);
+        g_RStateMgr.SetTexture(2, 0);
+        g_RStateMgr.SetTextureStageState(2, D3DTSS_COLOROP, 5);
+        g_RStateMgr.SetTextureStageState(2, D3DTSS_COLORARG1, 0);
+        g_RStateMgr.SetTextureStageState(2, D3DTSS_COLORARG2, 1);
     }
 
     if (pMesh->textureHandle == -1)
-        return CachedSamplerStateSet(wrapper, m_passToken, 0);
+        return g_RStateMgr.SetTexture(m_passToken, 0);
 
     RenderTextureResolver* pResolver = g_renderContext_1112FB0.pResolver;   // 0xBC1030
     int texStage = pResolver->vtbl->ResolveStage(pResolver, pMesh->textureHandle);
-    return CachedSamplerStateSet(wrapper, m_passToken, texStage);
+    return g_RStateMgr.SetTexture(m_passToken, reinterpret_cast<IDirect3DBaseTexture9*>(texStage));
 }
 
 // 0xC83910 (vslot 5)
@@ -167,12 +158,11 @@ int CRTModEnvMap::Reserved05(int id, int* pStateFlags)
     if ((*pStateFlags & 0x10000) != 0)
         return result;
 
-    void* wrapper = &g_pGfxDevice_1112428;
     const EnvMapMeshView* pMesh = reinterpret_cast<const EnvMapMeshView*>(m_field04);
     if ((pMesh->flags1C & 2) != 0)
     {
-        CachedRenderStateSet(wrapper, 15, 0);
-        CachedRenderStateSet(wrapper, 24, 128);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHATESTENABLE, 0);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHAREF, 128);
     }
 
     result = MeetsContextThreshold();
@@ -182,21 +172,21 @@ int CRTModEnvMap::Reserved05(int id, int* pStateFlags)
         result = static_cast<int>(m_field04);
         if (pMesh->id == id)
         {
-            CachedSamplerStateSet(wrapper, 0, 0);
-            CachedTextureStageStateSet(wrapper, 1, 1, 1);
-            CachedTextureStageStateSet(wrapper, 1, 2, 2);
-            CachedTextureStageStateSet(wrapper, 1, 3, 1);
-            CachedTextureStageStateSet(wrapper, 1, 4, 1);
-            CachedTextureStageStateSet(wrapper, 1, 5, 2);
-            CachedTextureStageStateSet(wrapper, 1, 6, 1);
-            CachedTextureStageStateSet(wrapper, 0, 1, 5);
-            CachedTextureStageStateSet(wrapper, 0, 2, 2);
-            CachedTextureStageStateSet(wrapper, 0, 3, 0);
-            CachedTextureStageStateSet(wrapper, 0, 4, 2);
-            CachedTextureStageStateSet(wrapper, 0, 5, 2);
-            CachedTextureStageStateSet(wrapper, 0, 6, 0);
-            CachedTextureStageStateSet(wrapper, 2, 1, 1);
-            return CachedSamplerStateSet(wrapper, 1, 0);
+            g_RStateMgr.SetTexture(0, 0);
+            g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, 1);
+            g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG1, 2);
+            g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG2, 1);
+            g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, 1);
+            g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAARG1, 2);
+            g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAARG2, 1);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, 5);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, 2);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, 0);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, 2);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, 2);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, 0);
+            g_RStateMgr.SetTextureStageState(2, D3DTSS_COLOROP, 1);
+            return g_RStateMgr.SetTexture(1, 0);
         }
     }
     return result;
@@ -205,33 +195,31 @@ int CRTModEnvMap::Reserved05(int id, int* pStateFlags)
 // 0xC83520: apply-states callback for material selector 0 (stored at m_pApply[0]).
 void CRTModEnvMap::ApplyPass0(CRTModEnvMap* self)
 {
-    void* wrapper = &g_pGfxDevice_1112428;
-    CachedTextureStageStateSet(wrapper, 0, 1, 18);
-    CachedTextureStageStateSet(wrapper, 0, 3, 2);
-    CachedTextureStageStateSet(wrapper, 0, 2, 3);
-    CachedTextureStageStateSet(wrapper, 0, 4, 1);
-    CachedTextureStageStateSet(wrapper, 1, 1, 7);
-    CachedTextureStageStateSet(wrapper, 1, 2, 2);
-    CachedTextureStageStateSet(wrapper, 1, 3, 1);
-    CachedTextureStageStateSet(wrapper, 1, 4, 2);
-    CachedTextureStageStateSet(wrapper, 1, 5, 2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, 18);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, 2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, 3);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, 1);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, 7);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG1, 2);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG2, 1);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, 2);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAARG1, 2);
     const EnvMapMeshView* pMesh = reinterpret_cast<const EnvMapMeshView*>(self->m_field04);
-    CachedRenderStateSet(wrapper, 60, pMesh->colorFactor);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, pMesh->colorFactor);
 }
 
 // 0xC833F0: apply-states callback for material selector 1 (stored at m_pApply[1]).
 void CRTModEnvMap::ApplyPass1(CRTModEnvMap* self)
 {
-    void* wrapper = &g_pGfxDevice_1112428;
-    CachedTextureStageStateSet(wrapper, 0, 1, 2);
-    CachedTextureStageStateSet(wrapper, 0, 2, 2);
-    CachedTextureStageStateSet(wrapper, 0, 4, 1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, 2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, 2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, 1);
     const EnvMapMeshView* pMesh = reinterpret_cast<const EnvMapMeshView*>(self->m_field04);
-    CachedTextureStageStateSet(wrapper, 1, 1, pMesh->colorFactor);
-    CachedTextureStageStateSet(wrapper, 1, 2, 2);
-    CachedTextureStageStateSet(wrapper, 1, 3, 1);
-    CachedTextureStageStateSet(wrapper, 1, 4, 2);
-    CachedTextureStageStateSet(wrapper, 1, 5, 2);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, pMesh->colorFactor);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG1, 2);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG2, 1);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, 2);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAARG1, 2);
 }
 
 // 0xC833B0 / 0xC833C0: orphan accessors with no call sites. They read dwords at +0x194 and +0x1E0, far

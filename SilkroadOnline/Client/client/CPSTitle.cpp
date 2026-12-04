@@ -8,7 +8,7 @@
 #include "CIFWnd.h"                             // the controls of the layout
 #include "CCameraWorking.h"                     // the intro camera path (m_pCamera)
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): its camera, the next process
-#include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state wrapper)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "SClientNetView.h"                     // g_pClientNet: the gateway requests
 #include "SWorldView.h"                         // g_World
 #include "CIntro.h"                             // g_Intro: the intro camera path and script
@@ -64,10 +64,6 @@ extern BYTE g_CPSTitleMessageMap_DD8A68;
 extern SWorldView  g_worldView;     // 0x01101950 (accessor 0x9EDD60 inlined)
 // 0x00EED9B8: the unity-server window is active (LoadServerList found event\unity_server.txt).
 extern int g_bUnityServer;
-
-// --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// The cached render-state setter of the device wrapper.
-extern int  (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);          // 0x471360
 
 // --- login screen (ProcessPacket / OnCreate and their helpers) ---------------------------------------
 
@@ -239,7 +235,7 @@ void CPSTitle::UpdateChildrenAndOrder()
 int CPSTitle::DispatchEnabledPhases()
 {
     CPSOuterInterface::DispatchEnabledPhases();
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, 1);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, 1);
     return g_worldView.vfptr->Draw(&g_worldView, 0);
 }
 

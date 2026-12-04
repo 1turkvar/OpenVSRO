@@ -4,7 +4,7 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "Data/CCharacterData.h"                // CCharacterData / SCharacterRecord
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
-#include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state wrapper)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "CGWnd.h"                              // the quick-state window
 #include "CIFWnd.h"                             // the quick-state windows are CIFWnd-derived
 #include "SGInterfaceView.h"
@@ -24,22 +24,15 @@ extern CCharacterData* (__thiscall* CGlobalDataManager_FindCharacterDataByNameKe
                                                                                   const LString* pCodeName); // 0x93F3F0
 // The quick-state window helper (unported CIFQuickStateHalfWnd member).
 extern void (__thiscall* CIFQuickStateHalfWnd_SetFill)(CGWnd* pWnd, float fFill);                // 0x55E0B0
-// The cached render-state setter / getter of the device wrapper (0x1112428).
-extern int (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);           // 0x471360
-extern int (__thiscall* CachedRenderStateGet)(void* pWrapper, int nState, DWORD* pValue);        // 0x478500
 
 namespace
 {
     const char   s_szPandoraCodeName[] = "MOB_EVENT_PANDORA";
     const BYTE   kCustomFlagMonster    = 5;      // the custom flag CICMonster's ctor sets
     const float  kStatusBarRaise       = 25.0f;  // dbl_E1B8A0
-    const int    kRenderStateFog       = 28;     // D3DRS_FOGENABLE
-    const int    kRenderStateBlend     = 27;     // D3DRS_ALPHABLENDENABLE
+    const D3DRENDERSTATETYPE    kRenderStateFog       = D3DRS_FOGENABLE;
+    const D3DRENDERSTATETYPE    kRenderStateBlend     = D3DRS_ALPHABLENDENABLE;
 
-    void* RenderStateWrapper()
-    {
-        return &g_pGfxDevice_1112428;
-    }
 }
 
 // --- lifecycle ---------------------------------------------------------------------------------------
@@ -143,13 +136,13 @@ void CICMonsterNPC::DrawStatusBars()
 
     // Draw without fog, centred over the label position.
     DWORD dwFog = 0;
-    CachedRenderStateGet(RenderStateWrapper(), kRenderStateFog, &dwFog);
+    g_RStateMgr.GetRenderState(kRenderStateFog, &dwFog);
     if (dwFog)
-        CachedRenderStateSet(RenderStateWrapper(), kRenderStateFog, 0);
-    CachedRenderStateSet(RenderStateWrapper(), kRenderStateBlend, 0);
+        g_RStateMgr.SetRenderState(kRenderStateFog, 0);
+    g_RStateMgr.SetRenderState(kRenderStateBlend, 0);
     int nY = (int)m_vLabelPos.y;
     int nX = (int)m_vLabelPos.x - nWidth / 2;
     pWnd->RedrawAtReferenceOffset(nX, nY);
     if (dwFog)
-        CachedRenderStateSet(RenderStateWrapper(), kRenderStateFog, 1);
+        g_RStateMgr.SetRenderState(kRenderStateFog, 1);
 }

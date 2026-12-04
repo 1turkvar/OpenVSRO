@@ -12,7 +12,7 @@
 #include "CCObjAnimation.h"                     // m_pAnimation
 #include "IResourceMgr.h"                       // the resource manager (LoadEquipmentModel)
 #include "CNGFontCharManager.h"                 // SNGFontVertex (the screen-space vertex)
-#include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state wrapper)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "Data/SObjectDefinition.h"
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
@@ -59,11 +59,6 @@ extern SAvatarListsView g_avatarListsView;      // 0x00EEDF08 (same object as g_
 extern IDirect3DBaseTexture9** g_ppCommonIconTextures;  // 0x0110AB38
 
 // The device texture / stage-state caches and frame statistics.
-extern IDirect3DBaseTexture9* g_pCurTexStage0;          // 0x01112830
-extern int                    g_bTexBindCacheEnabled;   // 0x01112E48
-extern DWORD                  g_tssColorOp_1112854;     // 0x01112854  stage 0 D3DTSS_COLOROP
-extern int                    g_nTrianglesDrawn;        // 0x01112E50
-extern int                    g_nDrawCalls;             // 0x01112E54
 
 // The resource manager root (CGlobalObj member getter 0xBC1020 through the thunk 0xBBDA50).
 extern char g_resourceManagerRoot;                                                              // 0x01112FB0
@@ -92,10 +87,6 @@ extern BYTE EquipGearByLevelImpl(CICharactor* pChar, BYTE byLevel, int nArg2, in
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
-// The cached render-state getter / setter and the deferred-state flush of the device wrapper.
-extern int (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);           // 0x471360
-extern int (__thiscall* CachedRenderStateGet)(void* pWrapper, int nState, DWORD* pValue);        // 0x478500
-extern int (__thiscall* FlushRenderStates)(void* pWrapper);                                      // 0x4700A0
 // CGFontTexture (unported; receiver = the embedded font texture): the 4 screen vertices of the label
 // background at the screen position *pScreen.
 extern void (__thiscall* CGFontTexture_BuildBackgroundVertices)(void* font, const D3DXVECTOR3* pScreen,
@@ -118,7 +109,7 @@ namespace
     const int    kMarkerIconTexture  = 5;            // entry of g_ppCommonIconTextures
     const float  kMarkerGap          = 20.0f;        // dbl_E1B830: icon left of the name background
     const float  kMarkerSize         = 16.0f;        // dbl_E1B8E0
-    const int    kRenderStateFog     = 28;           // D3DRS_FOGENABLE
+    const D3DRENDERSTATETYPE    kRenderStateFog     = D3DRS_FOGENABLE;
     const UINT   kQuadBytes          = 4 * sizeof(SNGFontVertex);
 
     // Avatar races (SObjectDefinition::byCountryCopy of the effective record).
@@ -151,16 +142,7 @@ namespace
             && pRecord->GetTID3() == 3 && pRecord->GetTID4() == 3;
     }
 
-    void* RenderStateWrapper()
-    {
-        return &g_pGfxDevice_1112428;
-    }
 
-    IDirect3DDevice9* Device()
-    {
-        // g_pGfxDevice_1112428 holds the D3D9 device.
-        return reinterpret_cast<IDirect3DDevice9*>(g_pGfxDevice_1112428);
-    }
 
     // The fade of a despawning monster: none for a substituted one.
     float GetDespawnFadeSeconds(CICMonster* pMonster)
@@ -277,40 +259,29 @@ void CICMonster::OnTransformChanged(int nKind, int nParam)
         quad[3].y = quad[0].y + kMarkerSize;
 
         DWORD dwFog = 0;
-        CachedRenderStateGet(RenderStateWrapper(), kRenderStateFog, &dwFog);
+        g_RStateMgr.GetRenderState(kRenderStateFog, &dwFog);
         if (dwFog)
-            CachedRenderStateSet(RenderStateWrapper(), kRenderStateFog, 0);
+            g_RStateMgr.SetRenderState(kRenderStateFog, 0);
 
         if (m_byMarker == MARKER_ICON)
         {
             // The texture is bound through the bind cache only (nothing is bound with the cache off).
             IDirect3DBaseTexture9* pIcon = g_ppCommonIconTextures[kMarkerIconTexture];
-            if (g_pCurTexStage0 != pIcon && g_bTexBindCacheEnabled)
-            {
-                g_pCurTexStage0 = pIcon;
-                Device()->SetTexture(0, pIcon);
-            }
+            g_RStateMgr.SetTexture(0, pIcon);
             int nBaseVertex;
             if (g_pScreenVertexBuffer->vfptr->AppendVertices(g_pScreenVertexBuffer, quad, kQuadBytes, &nBaseVertex))
             {
                 IDirect3DVertexBuffer9* pVB = g_pScreenVertexBuffer->vfptr->GetVertexBuffer(g_pScreenVertexBuffer);
-                Device()->SetStreamSource(0, pVB, 0, sizeof(SNGFontVertex));
-                FlushRenderStates(RenderStateWrapper());
-                g_nTrianglesDrawn += 2;
-                ++g_nDrawCalls;
-                Device()->DrawPrimitive(D3DPT_TRIANGLEFAN, nBaseVertex, 2);
+                g_RStateMgr.m_pDevice->SetStreamSource(0, pVB, 0, sizeof(SNGFontVertex));
+                g_RStateMgr.DrawPrimitive(D3DPT_TRIANGLEFAN, nBaseVertex, 2);
             }
             // The original then moves the quad another 20 pixels left; nothing reads it (only one
             // marker kind exists).
         }
 
         if (dwFog)
-            CachedRenderStateSet(RenderStateWrapper(), kRenderStateFog, 1);
-        if (g_tssColorOp_1112854 != D3DTOP_MODULATE)
-        {
-            g_tssColorOp_1112854 = D3DTOP_MODULATE;
-            Device()->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-        }
+            g_RStateMgr.SetRenderState(kRenderStateFog, 1);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     }
     CICharactor::OnTransformChanged(nKind, nParam);
 }

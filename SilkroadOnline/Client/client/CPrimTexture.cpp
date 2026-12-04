@@ -1,6 +1,7 @@
 #include "CPrimTexture.h"
 #include "GFXFileManager/FileManager.h"   // IFileManager (the packed resource file manager)
 #include "BSLib/PoolStl.h"                // LString (the name path is a pooled std::string)
+#include "CRStateMgr.h"                    // g_RStateMgr: the D3D9 device
 
 // Foreign callees resolved through the sro_client coverage index (named typed externs at their original
 // address; real symbols resolve at the final client link). Compiles into the client lib only.
@@ -11,7 +12,6 @@ extern void* ResourceRegistry_GetSlot(void* self, int index);     // 0xBC1530 CR
 
 // Globals (named file-scope, address in the comment; never raw g_dword_XXXX in code).
 extern char  g_resourceRegistry;   // 0x01112FB0 resource/file-system registry
-extern void* g_d3dDevice;          // 0x01112428 IDirect3DDevice9*
 extern int   g_textureTag;         // 0x0111318C shared texture-cache tag
 
 // ------------------------------------------------------------------------------------------------
@@ -101,11 +101,9 @@ int CPrimTexture::LoadFromParams(int width, int height, int format, int levels)
 {
     int fmt = (format == 20) ? 22 : format;   // adjust the one aliased format the original remaps
 
-    void* created = 0;
-    void* dev = g_d3dDevice;
-    // IDirect3DDevice9::CreateTexture (vtable slot 23): (Width, Height, Levels, Usage, Format, Pool, ppTex, pShared)
-    typedef long (__stdcall* FnCreateTexture)(void*, int, int, int, int, int, int, void**, void*);
-    if (((FnCreateTexture)(*(void***)dev)[23])(dev, width, height, levels, 0, fmt, 1 /*D3DPOOL_MANAGED*/, &created, 0) < 0)
+    IDirect3DTexture9* pCreated = NULL;
+    if (FAILED(g_RStateMgr.m_pDevice->CreateTexture(width, height, levels, 0, static_cast<D3DFORMAT>(fmt),
+                                                   D3DPOOL_MANAGED, &pCreated, NULL)))
         return 0;
 
     m_width     = width;
@@ -114,7 +112,7 @@ int CPrimTexture::LoadFromParams(int width, int height, int format, int levels)
     m_format    = fmt;
     m_mipLevels = levels;
 
-    m_runtime.ReplaceTexture((IDirect3DTexture9*)created, 0);
+    m_runtime.ReplaceTexture(pCreated, 0);
     m_runtime.SetLOD(g_textureTag);
     return 1;
 }
