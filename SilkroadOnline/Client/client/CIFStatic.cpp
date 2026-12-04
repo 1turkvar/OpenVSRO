@@ -1,4 +1,5 @@
 #include "CIFStatic.h"
+#include "CGFontTexture.h"                      // the text board's colour slots
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -15,9 +16,6 @@ SGWndRuntimeClass g_CIFStaticRuntimeClass("CIFStatic", CIFStatic::CreateObject, 
 extern SGWndRuntimeClass g_CIFListCtrlRuntimeClass;   // 0x00EE9580  CIFListCtrl
 
 // --- the embedded CGFontTexture of the text board (unported) ---
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);              // 0x8B2B70
-// 0x8B2BA0: colour slot nSlot (0..3 -> +0x14..+0x20, 0 also the default +0x10; 4 default; 5 all four).
-extern void (__thiscall* CGFontTexture_SetColorSlot)(void* font, int nSlot, DWORD dwColor);       // 0x8B2BA0
 // 0x8B48B0: draw the laid-out text with its top-left at (x, y) and the given alpha.
 extern void (__thiscall* CGFontTexture_DrawText)(void* font, int x, int y, unsigned char byAlpha); // 0x8B48B0
 extern "C" void RestoreTextureCoordinateModes(void);            // 0x6554C0 (alpha op / arg1 back to 2)
@@ -38,8 +36,8 @@ CIFStatic::CIFStatic()   // : CIFWnd() (0x654520)
 {
     m_dwOverlayColor = 0;
     m_bConsumeMouse = 0;
-    CGFontTexture_SetAllColorSlots(&m_fontTexture[0], TEXT_COLOR_DEFAULT);
-    CGFontTexture_SetColorSlot(&m_fontTexture[0], 3, TEXT_COLOR_SLOT3);
+    FontTexture().SetAllColorSlots(TEXT_COLOR_DEFAULT);
+    FontTexture().SetColorSlot(3, TEXT_COLOR_SLOT3);
     // m_fTextLeft .. m_fTextBottom stay uninitialised until the first OnContentChanged.
 }
 

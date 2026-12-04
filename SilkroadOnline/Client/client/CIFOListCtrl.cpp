@@ -22,11 +22,6 @@ SGWndRuntimeClass g_CIFOListCtrlRuntimeClass("CIFOListCtrl", CIFOListCtrl::Creat
 // dynamic initializer near 0xD73FF0 and walked by the unported dispatcher 0xB92790.
 extern BYTE g_CIFOListCtrlMessageMap_DD13D0;
 
-// --- the embedded CGFontTexture of a column's text board (unported) ---
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);              // 0x8B2B70
-// 0x8B2BA0: colour slot nSlot (0..3 -> +0x14..+0x20, 0 also the default +0x10; 4 default; 5 all four).
-extern void (__thiscall* CGFontTexture_SetColorSlot)(void* font, int nSlot, DWORD dwColor);       // 0x8B2BA0
-
 // --- render-state caches (the stage-0 texture-stage states) ---
 extern DWORD g_tssAlphaOp_1112860;    // 0x1112860  stage0 D3DTSS_ALPHAOP
 extern DWORD g_tssAlphaArg1_1112864;  // 0x1112864  stage0 D3DTSS_ALPHAARG1
@@ -237,8 +232,8 @@ void CIFOListCtrl::AddColumn(int nX, int nWidth)
         CGWnd::CreateWnd(this, &g_CIFSimpleListCtrlRuntimeClass, &rcColumn, COLUMN_ID_BASE + nIndex, 0));
     pColumn->SetFontHandle((int)m_fontContextHandle);
     pColumn->SetLayoutValue1(m_layoutValue1);
-    CGFontTexture_SetAllColorSlots(&pColumn->m_fontTexture[0], FontTextureView().dwColorDefault);
-    CGFontTexture_SetColorSlot(&pColumn->m_fontTexture[0], 3, kColumnTextColorSlot3);
+    pColumn->FontTexture().SetAllColorSlots(FontTextureView().dwColorDefault);
+    pColumn->FontTexture().SetColorSlot(3, kColumnTextColorSlot3);
     pColumn->SetUVRect(0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f);
     pColumn->InitVertexUVs();
     pColumn->m_nMaxItems = m_nColumnMaxItems;

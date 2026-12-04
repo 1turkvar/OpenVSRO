@@ -1,4 +1,5 @@
 #include "CIFWnd.h"
+#include "CGFontTexture.h"                      // the text board's colour slots
 #include "CIFButton.h"                                 // g_CIFButtonRuntimeClass
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the default font
@@ -51,9 +52,6 @@ extern void (__thiscall* CIFHelperBubbleWindow_PositionHelperBubble)(SIFHelperBu
 extern int (__thiscall* CIFWndResizer_SetResizeBounds)(CIFWnd* pResizer, int nMinX, int nMinY,
                                                        int nMaxX, int nMaxY);                         // 0x56A4B0
 
-
-// --- the embedded CGFontTexture of the text board ---
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);              // 0x8B2B70
 
 // --- frame time / input mode ---
 // 0x00EB6A48 (initially 1): a plain left click (no Ctrl/Shift/Alt) on a pick-up window (CGWnd +0x64)
@@ -109,7 +107,7 @@ CIFWnd::CIFWnd()   // : CGWnd() (0xB9E270), CTextBoard() (0x655B50), then the me
     SetFontHandle(g_pMainFrame->GetFontHandle(0));
     CIFWnd::SetText(s_emptyWide);
     m_currentPrimaryTexture = 0;
-    CGFontTexture_SetAllColorSlots(&m_fontTexture[0], 0xFFFFFFFF);
+    FontTexture().SetAllColorSlots(0xFFFFFFFF);
     m_nFadeVisibilityMode = 0;
     m_wstrTooltip.assign(s_emptyWide, 0);
 

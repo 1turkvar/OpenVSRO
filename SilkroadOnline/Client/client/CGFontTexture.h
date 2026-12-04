@@ -4,6 +4,8 @@
 #include <stddef.h>          // offsetof
 #include "BSLib/PoolStl.h"   // LString / LWString
 
+struct SNGFont;
+
 // CGFontTexture (RTTI .?AVCGFontTexture@@, sizeof 0x68 -- CGame::InitializeGame allocates 0x68 bytes;
 // the character labels embed it as a 0x68-byte member). NOT PORTED YET: declarations only, for the
 // one owner that creates, draws (the debug overlay) and deletes it through its own pointer
@@ -30,7 +32,7 @@ public:
     void SetText(const LWString* pText);
     // 0x8B3C10: the laid-out text into *pOut.
     void GetText(LWString* pOut);
-    // 0x8B2B70: every colour slot (+0x10 .. +0x20) to dwColor.
+    // 0x8B2B70 (CGFontTexture.cpp): every colour slot (+0x10 .. +0x20) to dwColor.
     void SetAllColorSlots(DWORD dwColor);
     // 0x8B2BA0: colour slot nSlot (0..3 -> +0x14..+0x20, 0 also the default +0x10; 4 default; 5 all).
     void SetColorSlot(int nSlot, DWORD dwColor);
@@ -57,6 +59,13 @@ public:
     void SetMaxWidth(int nWidth) { m_nMaxWidth = nWidth; }
     // 0x8B2C70 (index name IsDirty): the number of laid-out lines.
     int  GetLineCount() const { return m_nLineCount; }
+    // 0x8B3040: the font variant of the current style (CIFEdit::Render takes it off an empty box's
+    // height when centring the caret).
+    int  GetFontVariant();
+    // 0x8B4260: draw the glyphs nFirst..nLast at (x, y) highlighted (the IME conversion target).
+    void Render(int x, int y, int nFirst, int nLast);
+    // The font record behind m_nFontHandle (a CGFXMainFrame font handle is its SNGFont).
+    SNGFont* GetFont() const { return reinterpret_cast<SNGFont*>(m_nFontHandle); }
     // 0x8B2F20 (inlined accessor): the laid-out text size in pixels.
     short GetTextWidth() const  { return m_nTextWidth; }
     short GetTextHeight() const { return m_nTextHeight; }
@@ -65,10 +74,18 @@ public:
     int   m_nFontHandle;     // +0x04 CGFXMainFrame::GetFontHandle value
     BYTE  m_ab08[4];         // +0x08
     int   m_nOption;         // +0x0C (CTextBoard::SetFontOption mirrors its +0x94 here)
-    BYTE  m_ab10[0x3C];      // +0x10 .. +0x4B colour slots, layout, glyph list (not recovered yet)
+    DWORD m_dwDefaultColor;  // +0x10 colour of the default slot (SetColorSlot 0 / 4)
+    DWORD m_adwColorSlot[4]; // +0x14 colour slots 0..3 (0 normal, 1 hover, 2 selected, 3 disabled)
+    BYTE  m_ab24[4];         // +0x24
+    int   m_nLineCount;      // +0x28 laid-out lines (GetLineCount)
+    int   m_nMaxWidth;       // +0x2C wrap width of LayoutText (SetMaxWidth)
+    int   m_nLineSpacing;    // +0x30 pixels between laid-out lines
+    BYTE  m_ab34[0x18];      // +0x34 .. +0x4B scale (+0x3C), glyph list (+0x40)
     short m_nTextWidth;      // +0x4C laid-out text width
     short m_nTextHeight;     // +0x4E laid-out text height
-    BYTE  m_ab50[0x18];      // +0x50 .. +0x67 not recovered yet
+    BYTE  m_ab50[0x10];      // +0x50 .. +0x5F not recovered yet
+    int   m_nStyle;          // +0x60 font style flags (MeasureGlyph's nStyle)
+    BYTE  m_ab64[4];         // +0x64 underline
 
 private:
     CGFontTexture(const CGFontTexture&);              // not defined
@@ -78,3 +95,9 @@ C_ASSERT(sizeof(CGFontTexture) == 0x68);
 C_ASSERT(offsetof(CGFontTexture, m_nOption)     == 0x0C);
 C_ASSERT(offsetof(CGFontTexture, m_nTextWidth)  == 0x4C);
 C_ASSERT(offsetof(CGFontTexture, m_nTextHeight) == 0x4E);
+C_ASSERT(offsetof(CGFontTexture, m_dwDefaultColor) == 0x10);
+C_ASSERT(offsetof(CGFontTexture, m_adwColorSlot)   == 0x14);
+C_ASSERT(offsetof(CGFontTexture, m_nLineCount)     == 0x28);
+C_ASSERT(offsetof(CGFontTexture, m_nMaxWidth)      == 0x2C);
+C_ASSERT(offsetof(CGFontTexture, m_nLineSpacing)   == 0x30);
+C_ASSERT(offsetof(CGFontTexture, m_nStyle)         == 0x60);

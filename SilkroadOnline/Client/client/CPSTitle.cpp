@@ -28,6 +28,7 @@
 #include "gfx/gfxmainframe/StringSeparatorsW.h" // STRING_SEPARATORS_W
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (ProcessPacket)
 #include "CIFStatic.h"                          // the overlay / text labels, the version label
+#include "CGFontTexture.h"                      // the version label's colour
 #include "CMsgHooker.h"                         // g_pMsgHooker
 #include "CControler.h"                         // g_szScreenShotTag
 #include "CNGFontCharManager.h"                 // SNGFont (the block-detail button font)
@@ -86,8 +87,6 @@ extern char (__thiscall* CIFEdit_IsFocused)(CIFWnd* pEdit);                     
 // CIFMessageBox (unported). pfnOnButton: the plain function a button of the box calls.
 extern void (__thiscall* CIFMessageBox_SwitchBoxType)(CGWnd* pBox, int nType);                             // 0x643C20
 extern void (__thiscall* CIFMessageBox_SetupMessageBox)(CGWnd* pBox, int nType, void (*pfnOnButton)());    // 0x644C90
-// The embedded CGFontTexture of a CTextBoard (unported): every colour slot.
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* pFont, DWORD dwColor);                      // 0x8B2B70
 // SNGFont (font creation is foreign): build the GDI faces of a font record.
 extern int  (__thiscall* SNGFont_CreateFaces)(SNGFont* pFont, int nHeight, short nPointSize,
                                               const char* pszName, char a, char b, char c);                // 0xBAA110
@@ -872,7 +871,7 @@ char CPSTitle::OnCreate(int nParam)
     rcVersion.bottom = 20;
     CIFStatic* pVersion = static_cast<CIFStatic*>(CGWnd::CreateWnd(this, &g_CIFStaticRuntimeClass, &rcVersion, 0, 0));
     DWORD dwVersion = g_Game.m_settings.dwClientVersion + 1000;
-    CGFontTexture_SetAllColorSlots(&pVersion->m_fontTexture[0], kVersionColor);
+    pVersion->FontTexture().SetAllColorSlots(kVersionColor);
     pVersion->SetTextFormatted(L"Ver %d.%03d", dwVersion / 1000, dwVersion % 1000);
 
     // Language 3: the Intel Centrino logo in the bottom title picture's corner.

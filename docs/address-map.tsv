@@ -22791,3 +22791,4 @@ sro_client	0x4e6040	sub_4E6040	SCameraVecTrack::InsertKey
 sro_client	0x4e6170	sub_4E6170	SCameraScalarTrack::InsertKey
 sro_client	0x4e67b0	sub_4E67B0	CCameraWorking::AddKey
 sro_client	0x4e5bf0	sub_4E5BF0	CCameraWorking::Advance
+sro_client	0x8b2b70	sub_8B2B70	CGFontTexture::SetAllColorSlots
