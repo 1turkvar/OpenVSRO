@@ -2357,3 +2357,257 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
             CIFEdit_SetHighlighted(pEdit, 1);
     }
 }
+
+// --- store questions --------------------------------------------------------------------------------
+
+// 0x63EA80
+void CIFMessageBox::SetMessageType(int nType)
+{
+    POINT pos;
+    GetPosition(&pos);
+    m_nTotalMode = nType;
+    m_pStoreCaption->SetVisible(1);
+    m_pTotalCaption->SetVisible(1);
+    if ( m_pSecondEdit )
+        m_pSecondEdit->SetVisible(0);
+
+    switch ( nType )
+    {
+    case STOREMSG_BUY:
+    case STOREMSG_CONFIRM:
+        SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
+        m_pButtonOk->SetText(UIText(nType == STOREMSG_BUY ? L"UIIT_STT_BUY" : L"UIIT_CTL_CONFIRM"));
+        m_pButtonCancel->SetText(UIText(L"UIIT_CTL_CANCEL"));
+        m_pStoreMessage->SetVisible(0);
+        break;
+
+    case STOREMSG_SELL:
+        SetExtentAlias(327, 175);
+        SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
+        m_pButtonOk->SetText(UIText(L"UIIT_STT_SELL"));
+        m_pButtonCancel->SetText(UIText(L"UIIT_CTL_CANCEL"));
+        break;
+
+    case STOREMSG_REBUY:
+        SetExtentAlias(327, 175);
+        SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
+        m_pButtonOk->SetText(UIText(L"UIIT_STT_RE_BUY_OBJECT"));
+        m_pButtonCancel->SetText(UIText(L"UIIT_CTL_CANCEL"));
+        m_resource.FindValueByKey(CONTROL_STORE_CTL81, true)->SetVisible(0);
+        m_resource.FindValueByKey(CONTROL_STORE_CTL82, true)->SetVisible(0);
+        CIFEdit_AddEditStyle(m_pQuantityEdit, 0x81);
+        break;
+
+    case STOREMSG_DEPOSIT:
+    case STOREMSG_DEPOSIT2:
+    case STOREMSG_WITHDRAW:
+    case STOREMSG_WITHDRAW2:
+    {
+        bool bDeposit = nType == STOREMSG_DEPOSIT || nType == STOREMSG_DEPOSIT2;
+        SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
+        SetExtentAlias(327, 175);
+        m_resource.FindValueByKey(CONTROL_STORE_CTL81, true)->SetVisible(0);
+        m_resource.FindValueByKey(CONTROL_STORE_CTL82, true)->SetVisible(0);
+        CIFEdit_AddEditStyle(m_pQuantityEdit, 0x81);
+        m_pButtonOk->SetText(UIText(bDeposit ? L"UIIT_STT_DEPOSIT" : L"UIIT_STT_WITHDRAW"));
+        m_pButtonCancel->SetText(UIText(L"UIIT_CTL_CANCEL"));
+        if ( !bDeposit )
+        {
+            m_pTotalCaption->SetVisible(0);
+            m_pStoreCaption->SetVisible(0);
+        }
+        break;
+    }
+
+    case STOREMSG_DEPOSIT_MONEY:
+    case STOREMSG_DEPOSIT_MONEY2:
+    case STOREMSG_WITHDRAW_MONEY:
+    case STOREMSG_WITHDRAW_MONEY2:
+    case STOREMSG_AMOUNT_MONEY:
+    case STOREMSG_AMOUNT_MONEY2:
+    {
+        // An amount of gold: the money icon, the caption, the quantity edit without its frame image.
+        const char*    pszIcon = s_szMoneyIcon;
+        const wchar_t* pszCaptionKey = L"UIIT_STT_AMOUNT_MONEY";
+        const wchar_t* pszOkKey = L"UIIT_CTL_CONFIRM";
+        if ( nType == STOREMSG_DEPOSIT_MONEY || nType == STOREMSG_DEPOSIT_MONEY2 )
+        {
+            pszCaptionKey = L"UIIT_STT_DEPOSITMONEY";
+            pszOkKey = L"UIIT_STT_DEPOSIT";
+        }
+        else if ( nType == STOREMSG_WITHDRAW_MONEY || nType == STOREMSG_WITHDRAW_MONEY2 )
+        {
+            pszCaptionKey = L"UIIT_STT_WITHDRAWMONEY";
+            pszOkKey = L"UIIT_STT_WITHDRAW";
+        }
+        else
+        {
+            pszIcon = s_szGoldIcon;
+        }
+        SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
+        SetImage(m_pStoreIcon, pszIcon);
+        m_pStoreCaption->SetText(UIText(pszCaptionKey));
+        m_pButtonOk->SetText(UIText(pszOkKey));
+        m_pButtonCancel->SetText(UIText(L"UIIT_CTL_CANCEL"));
+        SetImage(m_pQuantityEdit, s_szNoImage);
+        Place(m_pQuantityEdit, pos.x + 121, pos.y + 66, 121, 24);
+        m_pTotalCaption->SetVisible(0);
+        m_pStoreMessage->SetVisible(0);
+        if ( nType != STOREMSG_AMOUNT_MONEY )
+            m_pTotalLabel->SetVisible(0);
+        break;
+    }
+
+    case STOREMSG_STALL_REGISTER:
+    case STOREMSG_STALL_BUY:
+        // The second edit (the price) is shown.
+        if ( nType == STOREMSG_STALL_REGISTER )
+        {
+            SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
+            m_pButtonOk->SetText(UIText(L"UIIT_CTL_STALL_REGISTER"));
+        }
+        else
+        {
+            SetText(UIText(L"UIIT_STT_AGREEMENT_BOX"));
+            m_pButtonOk->SetText(UIText(L"UIIT_STT_BUY"));
+        }
+        m_pButtonCancel->SetText(UIText(L"UIIT_CTL_CANCEL"));
+        m_pStoreMessage->SetVisible(0);
+        m_pSecondEdit->SetVisible(1);
+        m_pTotalLabel->SetVisible(0);
+        break;
+
+    case STOREMSG_SILKMALL_BUY:
+        SetText(UIText(L"UIIT_STT_SILKMALL_BUY_CONFIRM"));
+        m_pButtonOk->SetText(UIText(L"UIIT_STT_BUY"));
+        m_pButtonCancel->SetText(UIText(L"UIIT_CTL_CANCEL"));
+        m_pCurrencyLabel->SetText(UIText(L"UIIT_STT_ROLL_OF_CLOTH"));
+        m_pStoreMessage->SetVisible(0);
+        break;
+
+    case STOREMSG_SILKMALL_WISH:
+    {
+        // The question in a new CIFPML text.
+        SetText(UIText(L"UIIT_STT_SILKMALL_DO_ZZIM"));
+        SetExtentAlias(300, 203);
+        m_pButtonOk->MoveTo(pos.x + 72, pos.y + 167);
+        m_pButtonCancel->MoveTo(pos.x + 152, pos.y + 167);
+        m_pButtonOk->SetText(UIText(L"UIIT_STT_SILKMALL_ZZIM"));
+        m_pButtonCancel->SetText(UIText(L"UIIT_CTL_CANCEL"));
+        m_pCurrencyLabel->SetText(UIText(L"UIIT_STT_ROLL_OF_CLOTH"));
+        if ( m_pExtraText )
+            CGWnd::DestroyWnd(m_pExtraText);
+        m_pExtraText = NULL;
+        RECT rcText = { 0, 0, 263, 55 };   // {x, y, cx, cy}
+        m_pExtraText = static_cast<CIFWnd*>(CGWnd::CreateWnd(this, &g_CIFPMLRuntimeClass, &rcText,
+                                                             CONTROL_EXTRA_TEXT, 0));
+        m_pExtraText->MoveTo(pos.x + 19, pos.y + 107);
+        m_pExtraText->SetLayoutValue1(0);
+        m_pExtraText->SetText(UIText(L"UIIT_MSG_SILKMALL_ZZIM_CONFIRM"));
+        break;
+    }
+
+    case STOREMSG_SILKMALL_WISH_DEL:
+        SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
+        SetExtentAlias(300, 183);
+        m_pButtonOk->MoveTo(pos.x + 72, pos.y + 147);
+        m_pButtonCancel->MoveTo(pos.x + 152, pos.y + 147);
+        m_pButtonOk->SetText(UIText(L"UIIT_STT_SILKMALL_DEL"));
+        m_pButtonCancel->SetText(UIText(L"UIIT_CTL_CANCEL"));
+        m_pCurrencyLabel->SetText(UIText(L"UIIT_STT_ROLL_OF_CLOTH"));
+        Place(m_pStoreMessage, pos.x + 19, pos.y + 100, 263, 55);
+        m_pStoreMessage->SetLayoutValue1(0);
+        m_pStoreMessage->SetText(UIText(L"UIIT_MSG_SILKMALL_ZZIM_DELITE"));
+        break;
+
+    case STOREMSG_SILKMALL_LUMP_BUY:
+        // The total of the wish list in one line.
+        SetText(UIText(L"UIIT_STT_SILKMALL_ZZIM_LUMP_BUY"));
+        SetExtentAlias(300, 150);
+        m_pButtonOk->MoveTo(pos.x + 70, pos.y + 116);
+        m_pButtonCancel->MoveTo(pos.x + 150, pos.y + 116);
+        m_pButtonOk->SetText(UIText(L"UIIT_STT_BUY"));
+        m_pButtonCancel->SetText(UIText(L"UIIT_CTL_CANCEL"));
+        Place(m_pTotalCaption, pos.x + 91, pos.y + 74, 50, 14);
+        m_pTotalCaption->SetText(UIText(L"UIIT_MSG_QUESTION_SILKMALL_ZZIM_LUMP_BUY_TOTAL"));
+        Place(m_pCurrencyLabel, pos.x + 183, pos.y + 74, 26, 14);
+        m_pCurrencyLabel->SetText(UIText(L"UIIT_STT_ROLL_OF_CLOTH"));
+        Place(m_pStoreMessage, pos.x + 12, pos.y + 49, 276, 14);
+        m_pStoreMessage->SetText(UIText(L"UIIT_MSG_QUESTION_SILKMALL_ZZIM_LUMP_BUY"));
+        if ( m_bShowMaximum )
+        {
+            m_pMaximumEdit->SetVisible(1);
+            m_pMaximumUnit->SetVisible(1);
+            m_pMaximumCaption->SetVisible(1);
+        }
+        m_pQuantityEdit->SetVisible(0);
+        m_pQuantityFrame->SetVisible(0);
+        m_pStoreCaption->SetVisible(0);
+        m_pStoreIcon->SetVisible(0);
+        m_resource.FindValueByKey(CONTROL_STORE_CTL10, true)->SetVisible(0);
+        break;
+
+    case STOREMSG_AVATAR_LUMP_BUY:
+    {
+        // One row per priced item (name, price), the total below the rows; the box grows with them.
+        SetText(UIText(L"UIIT_STT_SILKMALL_PUT_ON_CLOSE_BUY"));
+        Place(m_pStoreMessage, pos.x + 12, pos.y + 49, 276, 14);
+        m_pStoreMessage->SetText(UIText(L"UIIT_MSG_AVATAR_SILKMALL_LUMP_BUY"));
+        wchar_t szBuffer[256];
+        for ( int nRow = 0; nRow < m_nRowCount; ++nRow )
+        {
+            if ( !m_anRowPrice[nRow] )
+                continue;
+            swprintf_s(szBuffer, 256, L"%s", m_awstrRowTexts[nRow].c_str());
+            m_apRowName[nRow]->SetText(szBuffer);
+            m_apRowName[nRow]->SetVisible(1);
+            // BUG(CL-1404): the original passes the 64-bit price to "%d %s" (two dwords: the
+            // currency text is read from the price's high dword).
+            swprintf_s(szBuffer, 256, L"%d %s", (int)m_anRowPrice[nRow], UIText(L"UIIT_STT_ROLL_OF_CLOTH"));
+            m_apRowValue[nRow]->SetText(szBuffer);
+            m_apRowValue[nRow]->SetVisible(1);
+        }
+
+        // BUG(CL-1405): the row after the last one is the anchor; with LIST_ROW_COUNT rows the index
+        // runs past m_apRowName.
+        POINT ptRow;
+        m_apRowName[m_nRowCount]->GetPosition(&ptRow);
+        POINT ptBox;
+        GetPosition(&ptBox);
+        SetExtentAlias(300, ptRow.y - ptBox.y + 100);
+
+        Place(m_pTotalCaption, pos.x + 121, ptRow.y + 4, 50, 14);
+        m_pTotalCaption->SetText(UIText(L"UIIT_MSG_QUESTION_SILKMALL_ZZIM_LUMP_BUY_TOTAL"));
+        m_pTotalCaption->SetLayoutValue1(2);
+        m_pTotalLabel->MoveTo(pos.x + 176, ptRow.y + 4);
+        m_pTotalLabel->SetLayoutValue1(2);
+        m_pTotalLabel->SetExtentAlias(28, 14);
+        CGFontTexture_SetAllColorSlots(m_pTotalLabel->m_fontTexture, TOTAL_TEXT_COLOR);
+        Place(m_pCurrencyLabel, pos.x + 218, ptRow.y + 4, 26, 14);
+        m_pCurrencyLabel->SetText(UIText(L"UIIT_STT_ROLL_OF_CLOTH"));
+        m_pButtonOk->MoveTo(pos.x + 70, ptRow.y + 50);
+        m_pButtonOk->SetText(UIText(L"UIIT_STT_BUY"));
+        m_pButtonCancel->MoveTo(pos.x + 150, ptRow.y + 50);
+        m_pButtonCancel->SetText(UIText(L"UIIT_CTL_CANCEL"));
+        if ( m_bShowMaximum )
+        {
+            m_pMaximumEdit->MoveTo(pos.x + 110, ptRow.y + 22);
+            m_pMaximumEdit->SetVisible(1);
+            m_pMaximumUnit->MoveTo(pos.x + 185, ptRow.y + 22);
+            m_pMaximumUnit->SetVisible(1);
+            m_pMaximumCaption->MoveTo(pos.x + 65, ptRow.y + 22);
+            m_pMaximumCaption->SetVisible(1);
+        }
+        m_pQuantityEdit->SetVisible(0);
+        m_pQuantityFrame->SetVisible(0);
+        m_pStoreCaption->SetVisible(0);
+        m_pStoreIcon->SetVisible(0);
+        m_resource.FindValueByKey(CONTROL_STORE_CTL10, true)->SetVisible(0);
+        break;
+    }
+
+    default:
+        SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
+        break;
+    }
+}
