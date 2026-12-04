@@ -22338,3 +22338,14 @@ sro_client	0x860a20	sub_860A20	CPSLogo::OnDestroy (vslot 11)
 sro_client	0x860b20	sub_860B20	CPSLogo::UpdateChildrenAndOrder (vslot 12, Update)
 sro_client	0x860a30	nullsub_2409	CPSLogo::DispatchEnabledPhases (vslot 13, Render)
 sro_client	0x860ae0	sub_860AE0	CPSLogo::OnRun (vslot 38)
+sro_client	0x86d110	sub_86D110	CPSVersionCheck::CPSVersionCheck
+sro_client	0x86d190	sub_86D190	CPSVersionCheck::CreateObject
+sro_client	0x86d0f0	sub_86D0F0	CPSVersionCheck::DestroyObject
+sro_client	0x86d140	sub_86D140	CPSVersionCheck::~CPSVersionCheck
+sro_client	0x86d200	sub_86D200	CPSVersionCheck::`scalar deleting destructor' (vslot 2)
+sro_client	0x86d130	sub_86D130	CPSVersionCheck::GetClassMetadataAddress (vslot 0)
+sro_client	0x86d180	sub_86D180	CPSVersionCheck::GetClassMetadataValue (vslot 1)
+sro_client	0x86d2a0	sub_86D2A0	CPSVersionCheck::ReturnZeroForArgument (vslot 6, ProcessPacket)
+sro_client	0x86d370	sub_86D370	CPSVersionCheck::OnCreate (vslot 10)
+sro_client	0x86d150	sub_86D150	CPSVersionCheck::OnDestroy (vslot 11)
+sro_client	0x86d220	sub_86D220	CPSVersionCheck::UpdateChildrenAndOrder (vslot 12, Update)
