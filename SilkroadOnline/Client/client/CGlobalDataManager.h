@@ -228,7 +228,7 @@ public:
     // +0x72C) appended to *pOut.
     void                       CollectMagicOptGroups(DWORD dwGroupId, LList<SMagicOptGroupRecord*>::Type* pOut); // 0x9412E0
     // 0x938140: the quest record of questId (map +0x464), NULL on a miss.
-    CQuestData*                sub_938140(DWORD questId);                          // 0x938140
+    CQuestData*                FindQuest(DWORD dwQuestId);                         // 0x938140
     // 0x93F5F0: the record of the item dwRefItemId (read on demand); asserts (GlobalDataManager.cpp
     // line 4935) and returns NULL when there is none.
     SItemRecord*               GetItemData(DWORD dwRefItemId);                     // 0x93F5F0
@@ -332,7 +332,8 @@ public:
     void                       InsertRecordAt2132(DWORD dwId, SGroupWorldConfig* pRecord); // 0x937410
     // 0x927350: the id of the map category (siege fortress) named strCodeName.
     DWORD                      FindMapCategoryIdByName(LWString strCodeName);      // 0x927350
-    // 0x926EC0: the quest id of the code name strCodeName (0 when unknown).
+    // 0x926EC0: the quest id of the code name strCodeName (a linear search of +0x464; 0 when
+    // unknown).
     DWORD                      FindRecordIdByName(LWString strCodeName);           // 0x926EC0
 
     // --- unity servers (event\unity_server.txt, read by CPSTitle::LoadServerList) ---

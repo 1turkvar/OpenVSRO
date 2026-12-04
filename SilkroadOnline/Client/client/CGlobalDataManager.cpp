@@ -247,8 +247,6 @@ namespace
 //   95 / 101 refqusetreward / refeventreward  97 collectionbook_theme  98 collectionbook_item
 //   99 refrentitem  102 siegefortressreward  103 refsiegeblessbuff  104 refsiegedungeon
 //   106 groupworld_config_forclient
-// Not ported yet (their rows are skipped here; see AppCore_notes.md "Login path gaps"): 26 (with its
-// after-load pass).
 BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nDataType, int nFileList)
 {
     HANDLE hFile = pFM->Open(pszPath, GENERIC_READ, 0);                // slot 11
@@ -277,6 +275,19 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
     separators.Add(0, 0);
     separators.Add(L'\t', 0);
     separators.Add(L'\r', 0);
+
+    // questcontentsdata.txt (26): the quests by code name (from questdata.txt, loaded before), and the
+    // code names the rows refer to with the ids of the quests that name them.
+    LHashMap<LWString, CQuestData*>::Type mapQuestByName;
+    CQuestData::QuestRefMap mapQuestRefs;
+    if (nDataType == 26)
+    {
+        // (GlobalDataManager.cpp line 1369 in the original)
+        if (m_mapQuest.empty() && !BSAssertDialog(__LINE__, __FILE__, "Quest is empty!!"))
+            __debugbreak();
+        for (LMap<DWORD, CQuestData*>::Type::iterator it = m_mapQuest.begin(); it != m_mapQuest.end(); ++it)
+            mapQuestByName.insert(std::make_pair(it->second->m_strCodeName, it->second));
+    }
 
     // The seekable tables keep their file open: each row's place is filed for the on-demand reader.
     int nRecordFile = -1;
@@ -663,6 +674,18 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                     delete pQuest;
             }
             break;
+
+        case 26:
+        {
+            // The rest of the row belongs to the quest of the code name (an unknown one is skipped).
+            LWString strCodeName;
+            pLine->ReadToken(&strCodeName, &separators, true, false);
+            LWString strKey(strCodeName);
+            LHashMap<LWString, CQuestData*>::Type::iterator it = mapQuestByName.find(strKey);
+            if (it != mapQuestByName.end())
+                it->second->ParseContents(pLine, &separators, &mapQuestRefs);
+            break;
+        }
 
         case 27:
         {
@@ -1813,6 +1836,32 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
     {
         AllocateMasterySlotTables();
     }
+    else if (nDataType == 26)
+    {
+        // Every quest named by the rows gets the ids of the quests that name it. The walk visits each
+        // entry, so a name filed n times is handled n times (the same list each time).
+        LList<DWORD>::Type listReferrers;
+        for (CQuestData::QuestRefMap::iterator it = mapQuestRefs.begin(); it != mapQuestRefs.end(); ++it)
+        {
+            LWString strName(it->first);
+            std::pair<CQuestData::QuestRefMap::iterator, CQuestData::QuestRefMap::iterator> range =
+                mapQuestRefs.equal_range(strName);
+            for (CQuestData::QuestRefMap::iterator itRef = range.first; itRef != range.second; ++itRef)
+                listReferrers.push_back(itRef->second);
+            if (FindRecordIdByName(strName))
+            {
+                DWORD dwQuestId = FindRecordIdByName(strName);
+                FindQuest(dwQuestId)->AssignReferenceList(listReferrers);
+                listReferrers.clear();
+            }
+            else
+            {
+                // The original prints the ANSI name through an empty debug function (0x49D620).
+                // BUG(CL-1611): the ids collected for the unknown name are not dropped; they go to
+                // the next name's quest as well.
+            }
+        }
+    }
     else if (nDataType == 31)
     {
         // Each gacha NPC gets the item sets of its gacha.
@@ -2436,6 +2485,28 @@ CRefPackageItemData* CGlobalDataManager::FindPackageByName(const LWString& strCo
             return it->second;
     }
     return NULL;
+}
+
+// ================================================================================================
+// The quest finders (questcontentsdata.txt, SQuest)
+// ================================================================================================
+
+// 0x938140
+CQuestData* CGlobalDataManager::FindQuest(DWORD dwQuestId)
+{
+    LMap<DWORD, CQuestData*>::Type::iterator it = m_mapQuest.find(dwQuestId);
+    return it != m_mapQuest.end() ? it->second : NULL;
+}
+
+// 0x926EC0
+DWORD CGlobalDataManager::FindRecordIdByName(LWString strCodeName)
+{
+    for (LMap<DWORD, CQuestData*>::Type::iterator it = m_mapQuest.begin(); it != m_mapQuest.end(); ++it)
+    {
+        if (it->second->m_strCodeName == strCodeName)
+            return it->second->m_dwId;
+    }
+    return 0;
 }
 
 // ================================================================================================

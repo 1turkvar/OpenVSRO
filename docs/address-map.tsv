@@ -23960,3 +23960,9 @@ sro_client	0x9412e0	sub_9412E0	CGlobalDataManager::CollectMagicOptGroups
 sro_client	0x8ba490	sub_8BA490	CSOItem::SetQuantity
 sro_client	0x8ba4c0	sub_8BA4C0	CSOItem::SetRefItemId
 sro_client	0x8ba4e0	sub_8BA4E0	CSOItem::SetOptLevel
+sro_client	0x97e470	sub_97E470	CQuestData::ParseRecord
+sro_client	0x97e890	sub_97E890	CQuestData::ParseContents
+sro_client	0x97ef70	sub_97EF70	CQuestData::AssignReferenceList
+sro_client	0x97e460	sub_97E460	CQuestData::GetData
+sro_client	0x938140	sub_938140	CGlobalDataManager::FindQuest
+sro_client	0x926ec0	sub_926EC0	CGlobalDataManager::FindRecordIdByName
