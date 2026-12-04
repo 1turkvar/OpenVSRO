@@ -17,8 +17,7 @@
 #include "CICPlayer.h"                         // g_pLocalPlayer and the local character's members
 #include "SDecoSkillView.h"
 #include "SSkillRowView.h"
-#include "SGameOptionsView.h"
-#include "SDisplayConfigView.h"
+#include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SWorldView.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
 #include "SRenderContextView.h"
@@ -41,7 +40,6 @@ extern BYTE  g_bCaptureMode;             // 0x00EEF5F4  only some characters are
 extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no users of relation 201 / 203 are drawn
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no users of relation 202 / 204 are drawn
 
-extern SGameOptionsView   g_gameOptions;         // 0x00EED3C3 (inlined accessor 0x4F9D00)
 extern SWorldView         g_worldView;           // 0x01101950 (inlined accessor 0x9EDD60)
 extern SRenderContextView g_renderContextView;   // 0x01112FB0
 extern SGInterfaceView*   g_pCGInterface;        // 0x0110F80C
@@ -127,8 +125,6 @@ extern const SSkillRowView* (__thiscall* FindInGlobalIdHashMapOrLog)(SGlobalIdHa
 // The text table lookups (free; receiver = the table).
 extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
 extern LWString* (__thiscall* WStringFromQuotedLine)(void* pTable, LWString* pOut, const wchar_t* pszSource); // 0x8C7110
-// The current display configuration record (free).
-extern SDisplayConfigView* GetCurrentDisplayConfig();                                           // 0x4F9CD0
 // The record type predicates (free; receiver = the item record / its type word).
 extern BOOL (__thiscall* IsShieldItemTypeId)(const WORD* pTypeId);                              // 0x56FAB0
 extern BYTE (__thiscall* IsTypeId_3_1_7_Tier123)(const SItemDataView* pItem);                   // 0x666E60
@@ -596,7 +592,7 @@ void CICUser::OnTransformChanged(int nKind, int nParam)
 void CICUser::DrawNameIcons(SNGFontVertex* quad)
 {
     float fRight = quad[1].x;   // right edge of the name background
-    if (!g_gameOptions.bShowOwnName)
+    if (!g_Game.m_gameOptions.bShowOwnName)
         return;
 
     // A title stands left of the name, centred over it: the icons go left of the title.
@@ -626,7 +622,7 @@ void CICUser::DrawNameIcons(SNGFontVertex* quad)
 // Part of 0x9DEA30: the siege authority icon over a user of a siege guild.
 void CICUser::DrawSiegeIcon(SNGFontVertex* quad, const D3DXVECTOR3* pScreen)
 {
-    if (!IsLocalInSiegeFortress() || !g_gameOptions.bShowSiegeIcons)
+    if (!IsLocalInSiegeFortress() || !g_Game.m_gameOptions.bShowSiegeIcons)
         return;
     int nRelation = CCharacterDependentData_GetGuildRelationshipCode(&g_charDependentDataView, m_pGuild->dwGuildId);
     if (!m_pGuild->dwGuildId)
@@ -669,12 +665,12 @@ void CICUser::DrawSiegeIcon(SNGFontVertex* quad, const D3DXVECTOR3* pScreen)
 
     // Above the name, the guild label and the shown status bars.
     float fRaise = kSiegeIconRaise;
-    if (g_gameOptions.bShowGuildNames)
+    if (g_Game.m_gameOptions.bShowGuildNames)
         fRaise = kSiegeIconRaiseGuild;
-    if (IsExactKindOf(&g_CICPlayerRuntimeClass) && g_gameOptions.bShowOwnBars && g_dwLocalPlayerGID == m_dwGID)
+    if (IsExactKindOf(&g_CICPlayerRuntimeClass) && g_Game.m_gameOptions.bShowOwnBars && g_dwLocalPlayerGID == m_dwGID)
         fRaise = fRaise + kSiegeIconRaiseBars;
     if (CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName)
-        && g_gameOptions.bShowPartyBars && g_dwLocalPlayerGID != m_dwGID)
+        && g_Game.m_gameOptions.bShowPartyBars && g_dwLocalPlayerGID != m_dwGID)
         fRaise = fRaise + kSiegeIconRaiseBars;
     PlaceIcon(quad, pScreen->x - kIconSize, pScreen->y - fRaise, kSiegeIconSize);
     SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
@@ -685,7 +681,7 @@ void CICUser::DrawSiegeIcon(SNGFontVertex* quad, const D3DXVECTOR3* pScreen)
 // fortress icon right of it.
 void CICUser::DrawGuildLabel(const D3DXVECTOR3* pScreen)
 {
-    if (GetObjectKind() != KIND_DEFAULT || !g_gameOptions.bShowGuildNames)
+    if (GetObjectKind() != KIND_DEFAULT || !g_Game.m_gameOptions.bShowGuildNames)
         return;
 
     m_vLabelPos.y = (float)(m_vLabelPos.y - kIconStep);
@@ -1272,7 +1268,7 @@ void CICUser::ApplyEventTeamAttachment()
 // 0x9DB750 (chunk of 0x9DB840)
 void CICUser::ApplySiegeAttachment()
 {
-    if (GetCurrentDisplayConfig()->byUnknown0F == 1 || !IsInEventOrSiege())
+    if (GetCurrentDisplayConfig()->current.byUnknown0F == 1 || !IsInEventOrSiege())
     {
         CCObjCharacter_SetSelectedAttachment(m_pAnimation, ATTACHMENT_NONE);
         return;

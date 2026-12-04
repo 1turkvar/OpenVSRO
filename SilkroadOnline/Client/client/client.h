@@ -13,6 +13,12 @@
 // are 0x512 / 0x52A instead of 0x512 / 0x501.
 extern BOOL g_bDevMode;
 
+// 0x00EECC18: debug mode. Never written (always 0 in this client); when set, the network messages are
+// logged and counted per second (CGame::UpdateProcess keeps the statistics) and a few chat / sound
+// paths change.
+extern BOOL g_bDebugMode;
+
+
 // 0x00EED9C0 / 0x00EEDAC0: the server and character names of the session (written by CPSTitle::SelectServer
 // and CPSCharacterSelect::SetSelectedCharacter); the crash filter puts them into the dump file name.
 extern WCHAR g_szServerName[128];

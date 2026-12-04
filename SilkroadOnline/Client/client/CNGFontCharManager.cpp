@@ -35,7 +35,7 @@ extern int   (__thiscall* SNGFont_CreateFaces)(SNGFont* self, int height, short 
 
 // ---- device DCs ------------------------------------------------------------
 HDC g_hFontDC_1119FFC = NULL;           // 0x1119FFC  CreateCompatibleDC(engine DC); font rasterisation
-extern HDC g_hEngineDC_110FAB0;         // 0x110FAB0  engine window DC
+HDC g_hEngineDC_110FAB0 = NULL;         // 0x110FAB0  engine memory DC (CreateEngineDC / ReleaseEngineDC)
 
 // ---- cached render-state helpers (shared with CScreenDistortion/CEFRenderSystem/...) ----
 extern int  (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);          // 0x471360
@@ -254,8 +254,25 @@ int CNGFontCharManager::CreateAndRegisterFont(const char* name, int height, shor
     return 0;
 }
 
+// 0xBA9F40 (called by CGame's start-up)
+bool CreateEngineDC()
+{
+    g_hEngineDC_110FAB0 = CreateCompatibleDC(NULL);
+    return g_hEngineDC_110FAB0 != NULL;
+}
+
+// 0xBA9F60 (called by CGame::Shutdown). TRUE.
+BOOL ReleaseEngineDC()
+{
+    if (g_hEngineDC_110FAB0)
+        DeleteDC(g_hEngineDC_110FAB0);
+    g_hEngineDC_110FAB0 = NULL;
+    return TRUE;
+}
+
 // 0xBA9F80
 BOOL SNGFont::ReleaseFonts()
+
 {
     for (int i = 0; i < 4; ++i)
     {

@@ -1844,6 +1844,13 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CD3DSettingsDialog.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRuntimeClassRegistry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\client.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGameOptions.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SDisplayConfig.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SDisplaySettings.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\STimeCheck.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SClientSettings.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CTextureCache.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGame.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\BSDebug.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \

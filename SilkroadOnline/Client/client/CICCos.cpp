@@ -17,7 +17,7 @@
 #include "SCharDependentDataView.h"
 #include "SSkillDataView.h"
 #include "SFontTextureView.h"
-#include "SGameOptionsView.h"
+#include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SSoundManagerView.h"
 #include "EquipGearByLevel.h"                   // EquipGearByLevelImpl
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
@@ -33,7 +33,6 @@ extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoD
 
 extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no COS of owners of relation 201 / 203 are drawn
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no COS of owners of relation 202 / 204 are drawn
-extern SGameOptionsView g_gameOptions;   // 0x00EED3C3 (inlined accessor 0x4F9D00)
 extern LString g_strDefaultAnimName;     // 0x00EC6280
 extern char  g_nameTextTable;            // 0x00EEDE90
 
@@ -251,7 +250,7 @@ bool CICCos::ShouldDisplay()
                 return false;
         }
     }
-    if (IsTypeId_1_2_3_4(m_pCharRecord) && g_gameOptions.bHidePickPets)
+    if (IsTypeId_1_2_3_4(m_pCharRecord) && g_Game.m_gameOptions.bHidePickPets)
         return false;
     return true;
 }
@@ -378,7 +377,7 @@ void CICCos::Render()
 void CICCos::OnTransformChanged(int nKind, int nParam)
 {
     if (nKind == TRANSFORM_STATUS && ShouldDrawName() && !m_strOwnerName.empty()
-        && g_gameOptions.bShowMonsterNames)
+        && g_Game.m_gameOptions.bShowMonsterNames)
     {
         CachedTextureStageStateSet(RenderStateWrapper(), 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
         CachedTextureStageStateSet(RenderStateWrapper(), 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);

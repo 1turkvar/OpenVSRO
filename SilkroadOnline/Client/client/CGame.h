@@ -1,0 +1,223 @@
+#pragma once
+
+#include <windows.h>
+#include <stddef.h>                 // offsetof
+#include <time.h>                   // struct tm, __time64_t
+#include <d3d9.h>                   // IDirect3DTexture9
+#include "BSLib/PoolStl.h"          // LHashMap / LString / LWString
+#include "CGFXMainFrame.h"
+#include "ClientMsg.h"
+#include "CTextureLoadingManager.h"
+#include "CTextureCache.h"
+#include "SGameOptions.h"
+#include "SDisplaySettings.h"
+#include "SClientSettings.h"
+#include "SimpleTimer.h"
+
+class IFileManager;
+class CGWnd;
+class CGFontTexture;
+class CGEffSoundBody;
+class CStringCheck;
+struct SAudioDeviceView;
+
+// CGame (RTTI .?AVCGame@@, primary vftable 0xDD3F4C, 18 slots; secondary vftable 0xDD3F44 for the
+// CMsgHandler sub-object at +0x20; sizeof 0x960 -- the factory CreateObject 0x8495E0 allocates 2400
+// bytes). Base CGFXMainFrame (+0, 0x490). Source Silkroad\Client\client\Game.cpp. The application of
+// the client: the one instance is the static object g_Game (0x00EECE80, constructed by a static
+// initializer, destroyed at exit); g_pMainFrame points at it. It owns the pack-file managers, the
+// options (game, display, client settings), the network message pump (CClientMsg), the two texture
+// caches, the background texture loader, the debug console window and the server clock.
+//
+// Vtable (slot: address name), [inherited CGFXMainFrame / CObjChild]:
+//   0 0x848F00 GetClassMetadataAddress   1 0x848F10 GetClassMetadataValue   2 0x849650 ~CGame (body 0x848F20)
+//  [3 0xB924F0  4 0x46FDA0]              5 0x836760 OnTimer                [6 0x46FD80]
+//   7 0x841A60 Initialize (index InitializeGame)    8 0x844180 Shutdown (index ShutdownGame)
+//  [9 0xBA4020 ProcessFrame]            10 0x834FA0 SetNextProcess (index StopGame)
+//  11 0x8432D0 UpdateProcess (index UpdateGame)
+//  [12 0xBA5690 RenderProcess  13 0xBA4450 ProcessInputEvents  14 0xBA3C10 AssertNotDrawing]
+//  15 0x842B60 OnGraphicsMessage (index OnRenderEvent)   16 0x835480 OnInputEvent (index OnQueuedCommand)
+//  17 0x840730 ReapplyDisplayOptions
+// Secondary (CMsgHandler) slot 0: 0xBA5800 CGFXMainFrame::HandleMessage (inherited).
+class CGame : public CGFXMainFrame
+{
+public:
+    enum
+    {
+        EXTRA_PACK_COUNT    = 5,      // m_apExtraPackFM
+        RESOURCE_SLOT_COUNT = 4,      // m_apResourceSlot
+        VOLUME_COUNT        = 3,      // m_anVolume / m_abMute
+        TIMER_CONNECTION    = 1,      // OnTimer: the connection check
+        CMD_ADVANCE_MUSIC   = 0x1000  // OnInputEvent: the queued command message
+    };
+
+public:
+    // slot 0 (0x848F00): return the CGame runtime-class record (0x00EED7E0).
+    virtual void* GetClassMetadataAddress();
+    // slot 1 (0x848F10): return the record's +0x0C dword (0x00EED7EC, its base-class link).
+    virtual int GetClassMetadataValue();
+    // slot 2: real destructor body 0x848F20 (scalar deleting thunk 0x849650): delete the string
+    // checker, hide the window, shut the async loaders down, then the member destructors.
+    virtual ~CGame();
+    // slot 5 (0x836760): timer TIMER_CONNECTION fires once: when the network interface reports no
+    // connection, the current screen shows its quit dialog.
+    virtual void OnTimer(DWORD dwTimerId);
+    // slot 7 (0x841A60): start-up after the window exists: IME off, settings files writable, audio,
+    // the video object (CGFXVideo3d), the old-driver warning, the font texture, the first process and
+    // the console window. 1.
+    virtual char Initialize(int nParam);
+    // slot 8 (0x844180): release everything the start-up created (data managers, audio, pack files,
+    // entity manager, font texture, the video object). 1.
+    virtual char Shutdown();
+    // slot 10 (0x834FA0): stop the message pump (m_bPumpMessages), then the base switch.
+    virtual void SetNextProcess(SGWndRuntimeClass* pClass);
+    // slot 11 (0x8432D0): network queue, message pump, console, the base update, the debug statistics,
+    // the message hooker, then the server clock. 1.
+    virtual char UpdateProcess();
+    // slot 15 (0x842B60): the device / render events (0x800..0x808), then forward the message to the
+    // current process (slot 17). 1.
+    virtual char OnGraphicsMessage(SGFXMessage* pMsg);
+    // slot 16 (0x835480): the queued command CMD_ADVANCE_MUSIC (consumed: its message is zeroed) goes
+    // to the sound body (slot 25) with the lParam. 1.
+    virtual int OnInputEvent(MSG* pMsg);
+    // slot 17 (0x840730): re-select the display mode, toggle the video object's mode, apply the video
+    // options. 1.
+    virtual char ReapplyDisplayOptions(int nParam);
+
+public:
+    // 0x848BE0: the members, the request/acknowledge opcode maps from s_aRequestAckTable, and the
+    // defaults; deletes "c:\log.txt".
+    CGame();
+    // 0x8495E0: factory create entry: MemCacheAlloc(0x960) + ctor; NULL when the allocation fails.
+    static CGame* CreateObject();
+    // 0x834B80: factory destroy entry: deleting destructor (slot 2, flags 1) on a non-null object.
+    static void DestroyObject(CGame* pObject);
+
+    // 0x849110 (WinMain, before the window exists): sound body, settings time check, program path,
+    // GFXFileManager.dll, the crash filter, the pack files, the world's file managers and callbacks,
+    // the memory DC, the start-up options, the six text tables and the five interface fonts. 1.
+    char Startup();
+    // 0x840E90: windowed layout (forced or chosen): caption style, client size of the selected display
+    // configuration centred on the screen, video resolution; else the fullscreen path through
+    // ReapplyDisplayOptions(1) and a style without caption/border bits.
+    void ApplyWindowMode();
+    // 0x842AF0: empty the message-name table. 1.
+    char ClearMessageNames();
+    // 0x834FB0: on cards with at most two texture stages clear option 6 of the selected display
+    // configuration and pass it to the render context.
+    void ResetSelectedVideoFlag();
+    // 0x834EF0: take the next slice of the pending server-time correction (0.8 of the last frame step).
+    void ConsumeTimeCorrection();
+
+    // Texture-cache callbacks (CTextureCache::m_pfnLoad / m_pfnRelease; the index lists them as free).
+    // 0x8353E0 / 0x835430: load strName from the media / particle pack; true when it loaded.
+    bool LoadMediaTexture(const LString& strName, IDirect3DTexture9** ppTexture);
+    bool LoadParticleTexture(const LString& strName, IDirect3DTexture9** ppTexture);
+    // 0x835410 / 0x835460: release a non-null texture.
+    void ReleaseMediaTexture(IDirect3DTexture9* pTexture);
+    void ReleaseParticleTexture(IDirect3DTexture9* pTexture);
+
+    // --- not ported yet (CGame part B) ---
+    char OpenPackFiles();                                   // 0x83A7A0 Media/Map/Data/Music/Particles.pk2 + extra packs
+    char LoadStartupOptions();                              // 0x8469C0 version, divisioninfo, option.txt, SilkCfg.dat, type.txt
+    char PumpClientMessages();                              // 0x842FF0
+    void PrepareSceneRendering();                           // 0x840760
+    void RenderOverlay();                                   // 0x8423D0
+    void SelectSupportedDisplayMode();                      // 0x83F4A0
+    void ApplyVideoOptions(SDisplaySettings* pSettings);    // 0x835000
+
+public:
+    DWORD                         m_bPumpMessages;          // +0x490 Initialize sets 1; SetNextProcess clears it
+    CGFontTexture*                m_pFontTexture;           // +0x494 owned (Shutdown deletes it)
+    CClientMsg                    m_clientMsg;              // +0x498 the received / sent message streams
+    SAudioDeviceView*             m_pAudioDevice;           // +0x4C0 from the resource manager (released by Shutdown)
+    IFileManager*                 m_pMediaFM;               // +0x4C4 Media.pk2 (global 0x00EED344)
+    IFileManager*                 m_pMapFM;                 // +0x4C8 Map.pk2
+    IFileManager*                 m_pDataFM;                // +0x4CC Data.pk2 (global 0x00EED34C)
+    IFileManager*                 m_pDataExtFM;             // +0x4D0 an optional second data pack (NULL by default)
+    IFileManager*                 m_pMusicFM;               // +0x4D4 Music.pk2
+    IFileManager*                 m_pParticlesFM;           // +0x4D8 Particles.pk2
+    IFileManager*                 m_apExtraPackFM[EXTRA_PACK_COUNT];      // +0x4DC extra .pk2 files
+    CGEffSoundBody*               m_pSoundBody;             // +0x4F0 the sound body (Startup)
+    CGWnd*                        m_pConsole;               // +0x4F4 the debug console (CIFConsole, Initialize)
+    void*                         m_apResourceSlot[RESOURCE_SLOT_COUNT];  // +0x4F8 (index GetResourceSlot 0x834F80)
+    LHashMap<DWORD, DWORD>::Type  m_mapOpcodeCounts;        // +0x508 (16-byte nodes; part B names it)
+    DWORD                         m_dw530;                  // +0x530 1
+    int                           m_nRequestedWidth;        // +0x534 1024
+    int                           m_nRequestedHeight;       // +0x538 768
+    BYTE                          m_abVideoOption[7];       // +0x53C 2, 2, 0, 1, 0, 2, 1
+    SGameOptions                  m_gameOptions;            // +0x543 (global 0x00EED3C3)
+    int                           m_anVolume[VOLUME_COUNT]; // +0x560 30 / 50 / 50; [0] the music volume
+    BYTE                          m_abMute[VOLUME_COUNT];   // +0x56C [0] mutes the music
+    BYTE                          m_byReserved56F;          // +0x56F
+    SDisplaySettings              m_displaySettings;        // +0x570
+    CTextureLoadingManager        m_textureLoading;         // +0x5CC the background texture loader
+    DWORD                         m_dw634;                  // +0x634
+    LHashMap<DWORD, LWString>::Type m_mapMessageNames;      // +0x638 opcode -> name (FindMessageName 0x842A00)
+    LHashMap<DWORD, LString>::Type  m_mapNames660;          // +0x660 (40-byte nodes; part B names it)
+    CTextureCache                 m_mediaTextures;          // +0x688 textures of Media.pk2
+    CTextureCache                 m_particleTextures;       // +0x6C0 textures of Particles.pk2
+    SClientSettings               m_settings;               // +0x6F8 (global 0x00EED578)
+    CStringCheck*                 m_pStringCheck;           // +0x8E8 the abuse filter (part B loads it; the dtor deletes it)
+    CSimpleTimer                  m_timer;                  // +0x8EC the smoothed game clock
+    DWORD                         m_dwServerWeekTime;       // +0x918 server time of the week in ms (-1: none yet)
+    DWORD                         m_dwServerTime;           // +0x91C week time + correction + game clock (ms)
+    DWORD                         m_dwCorrectionStep;       // +0x920 the slice ConsumeTimeCorrection took
+    DWORD                         m_dwCorrectionPending;    // +0x924 correction still to apply (ms)
+    int                           m_nCorrection;            // +0x928 the slice applied this frame (signed)
+    float                         m_fServerTime;            // +0x92C m_dwServerTime in seconds
+    BYTE                          m_bServerTimeValid;       // +0x930 1: UpdateProcess advances the server clock
+    BYTE                          m_by931;                  // +0x931
+    BYTE                          m_bCorrectionBackward;    // +0x932 1: the correction is subtracted
+    BYTE                          m_byReserved933;          // +0x933
+    struct tm                     m_tmServerBase;           // +0x934 server date of the clock base
+    __time64_t                    m_tServerBase;            // +0x958 mktime of m_tmServerBase
+};
+
+C_ASSERT(sizeof(CGame) == 0x960);
+C_ASSERT(offsetof(CGame, m_bPumpMessages)       == 0x490);
+C_ASSERT(offsetof(CGame, m_pFontTexture)        == 0x494);
+C_ASSERT(offsetof(CGame, m_clientMsg)           == 0x498);
+C_ASSERT(offsetof(CGame, m_pAudioDevice)        == 0x4C0);
+C_ASSERT(offsetof(CGame, m_pMediaFM)            == 0x4C4);
+C_ASSERT(offsetof(CGame, m_pDataFM)             == 0x4CC);
+C_ASSERT(offsetof(CGame, m_pParticlesFM)        == 0x4D8);
+C_ASSERT(offsetof(CGame, m_apExtraPackFM)       == 0x4DC);
+C_ASSERT(offsetof(CGame, m_pSoundBody)          == 0x4F0);
+C_ASSERT(offsetof(CGame, m_pConsole)            == 0x4F4);
+C_ASSERT(offsetof(CGame, m_apResourceSlot)      == 0x4F8);
+C_ASSERT(offsetof(CGame, m_mapOpcodeCounts)     == 0x508);
+C_ASSERT(offsetof(CGame, m_dw530)               == 0x530);
+C_ASSERT(offsetof(CGame, m_nRequestedWidth)     == 0x534);
+C_ASSERT(offsetof(CGame, m_abVideoOption)       == 0x53C);
+C_ASSERT(offsetof(CGame, m_gameOptions)         == 0x543);
+C_ASSERT(offsetof(CGame, m_anVolume)            == 0x560);
+C_ASSERT(offsetof(CGame, m_abMute)              == 0x56C);
+C_ASSERT(offsetof(CGame, m_displaySettings)     == 0x570);
+C_ASSERT(offsetof(CGame, m_textureLoading)      == 0x5CC);
+C_ASSERT(offsetof(CGame, m_dw634)               == 0x634);
+C_ASSERT(offsetof(CGame, m_mapMessageNames)     == 0x638);
+C_ASSERT(offsetof(CGame, m_mapNames660)         == 0x660);
+C_ASSERT(offsetof(CGame, m_mediaTextures)       == 0x688);
+C_ASSERT(offsetof(CGame, m_particleTextures)    == 0x6C0);
+C_ASSERT(offsetof(CGame, m_settings)            == 0x6F8);
+C_ASSERT(offsetof(CGame, m_pStringCheck)        == 0x8E8);
+C_ASSERT(offsetof(CGame, m_timer)               == 0x8EC);
+C_ASSERT(offsetof(CGame, m_dwServerWeekTime)    == 0x918);
+C_ASSERT(offsetof(CGame, m_dwServerTime)        == 0x91C);
+C_ASSERT(offsetof(CGame, m_nCorrection)         == 0x928);
+C_ASSERT(offsetof(CGame, m_fServerTime)         == 0x92C);
+C_ASSERT(offsetof(CGame, m_bServerTimeValid)    == 0x930);
+C_ASSERT(offsetof(CGame, m_bCorrectionBackward) == 0x932);
+C_ASSERT(offsetof(CGame, m_tmServerBase)        == 0x934);
+C_ASSERT(offsetof(CGame, m_tServerBase)         == 0x958);
+
+// 0x00EED7E0: the CGame runtime-class record (defined in CGame.cpp).
+extern SGWndRuntimeClass g_CGameRuntimeClass;
+// 0x00EECE80: the game object (g_pMainFrame points at it).
+extern CGame g_Game;
+
+// 0x835380 (stdcall, Game.cpp): a 0..100 volume as a DirectSound attenuation (20 * v - 2000).
+int __stdcall ConvertVolumeToAttenuation(int nVolume);
+// 0x4F9CD0: the selected display configuration of g_Game.
+SDisplayConfig* GetCurrentDisplayConfig();

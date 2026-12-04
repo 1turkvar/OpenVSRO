@@ -34,6 +34,11 @@ CGFXVideo3d*    g_pCamera = NULL;        // 0x0110F7EC the video object (CGFXVid
 DWORD CGFXMainFrame::s_dwLastFrameUpdateTick = 0;   // 0x0110F998
 DWORD CGFXMainFrame::s_dwSavedFocusWindowId = 0;    // 0x0110F99C
 
+// SNGFont's face builder (GDI CreateFontIndirect x4 + GetTextMetrics; unported).
+extern int (__thiscall* SNGFont_CreateFaces)(SNGFont* self, int height, short pointSize,
+                                             const char* name, char a, char b, char c);   // 0xBAA110
+
+
 namespace
 {
     const char kSourceFile[] = ".\\gfxmainframe.cpp";
@@ -507,8 +512,35 @@ void CGFXMainFrame::ParseExecutablePath()
     _makepath_s(m_szExeName, MAX_PATH, "", "", szFileName, szExt);
 }
 
+// 0xBA4F10
+char CGFXMainFrame::LoadGfxFileManagerDll()
+{
+    LString strPath(m_szProgramDir, strlen(m_szProgramDir));
+    strPath.append("GFXFileManager.dll", 18);
+    m_hGfxDll = LoadLibraryA(strPath.c_str());
+    return m_hGfxDll ? 1 : 0;
+}
+
+// 0xBA6140
+char CGFXMainFrame::CreateFontFace(int nHeight, short nPointSize, const char* pszName, char cArg4, char cArg5,
+                                   char cArg6)
+{
+    // Plain operator new (malloc); like the original, the face is built even when the allocation
+    // failed, and it is not freed when the build fails.
+    SNGFont* pFont = new SNGFont;
+    if ( SNGFont_CreateFaces(pFont, nHeight, nPointSize, pszName, cArg4, cArg5, cArg6) )
+    {
+        m_fonts.push_back(pFont);
+        return 1;
+    }
+    if ( !BSAssertDialog(519, kSourceFile, "CreateFont(%s)", pszName) )
+        __debugbreak();
+    return 0;
+}
+
 // 0xBA60B0
 char CGFXMainFrame::AddTrackedFontResource(const char* pszPath)
+
 {
     SFontResource resource;   // byUnused stays uninitialised, as in the original
     StringCchCopyA(resource.szPath, MAX_PATH, pszPath);

@@ -134,6 +134,12 @@ public:
     // 0xBA4A30: split the executable path of the command line into m_szProgramDir ("drive:\dir\") and
     // m_szExeName ("name.ext").
     void ParseExecutablePath();
+    // 0xBA4F10: load "<program dir>GFXFileManager.dll" into m_hGfxDll. Nonzero when it loaded.
+    char LoadGfxFileManagerDll();
+    // 0xBA6140: create a font face (SNGFont, built by 0xBAA110 with the arguments passed through) and
+    // append it to m_fonts. 0 (with an assert "CreateFont(%s)") when the faces cannot be created.
+    char CreateFontFace(int nHeight, short nPointSize, const char* pszName, char cArg4, char cArg5, char cArg6);
+
     // 0xBA60B0: AddFontResourceA(pszPath) and remember the path for the destructor. 0 (with an assert)
     // when Windows refuses the font.
     char AddTrackedFontResource(const char* pszPath);

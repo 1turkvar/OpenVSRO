@@ -13,7 +13,7 @@
 #include "CLockedQueue.h"
 #include "SGWndRuntimeClass.h"
 #include "SLogEntry.h"
-#include "SClientSettingsView.h"                // g_clientSettings
+#include "CGame.h"                              // g_Game (the main frame object, its settings)
 #include "StringConvert.h"                      // WideToLString
 #include <stdio.h>                              // sprintf_s
 #include <stdlib.h>                             // srand, rand, atol, __argv
@@ -22,10 +22,6 @@
 #include <string>
 
 // --- foreign functions --------------------------------------------------------------------------------
-// The CGame object (0x00EECE80) is not ported yet: WinMain reaches its virtual slots through g_pMainFrame
-// (the same object). 0x849110 is a non-virtual CGame member (text tables, fonts, the exception filter
-// again); VC8 forbids __thiscall on a free function, so it is a typed pointer with the receiver first.
-extern char (__thiscall* sub_849110)(CGFXMainFrame* pGame);                       // 0x849110 (CGame)
 // 0xB78EE0 (index lib): third-party library start-up InitInstance runs right after CreateWindowExA.
 extern int sub_B78EE0();                                                          // 0xB78EE0 (lib)
 // 0xB3F380 (index lib): append the "OS : ..", "CPU : .." and "Memory : .." lines to *pOut.
@@ -33,8 +29,6 @@ extern void sub_B3F380(std::string* pOut);                                      
 // CPSTitle (unported): the server list screen; WndProc hands it the server-status message.
 extern SGWndRuntimeClass g_CPSTitleRuntimeClass;                                  // 0x00EEDBC4
 extern int (__thiscall* CPSTitle_UpdateServerStatus)(CProcess* pTitle, WPARAM wParam, LPARAM lParam); // 0x869480
-
-extern SClientSettingsView g_clientSettings;                                      // 0x00EED578
 
 // --- resources (the wizard's resource.h ids) ------------------------------------------------------------
 enum
@@ -52,6 +46,7 @@ const DWORD MAX_LOG_LINES = 1000;   // EnqueueLogMessage keeps at most this many
 
 // --- globals --------------------------------------------------------------------------------------------
 BOOL  g_bDevMode = FALSE;                       // 0x00EECC14
+BOOL  g_bDebugMode = FALSE;                     // 0x00EECC18
 WCHAR g_szServerName[128];                      // 0x00EED9C0
 WCHAR g_szCharacterName[128];                   // 0x00EEDAC0
 
@@ -152,7 +147,7 @@ static ATOM MyRegisterClass(HINSTANCE hInstance)
 }
 
 // 0x831060: create the 1024 x 768 popup game window centred on the desktop, hook it, and hand it to the
-// main frame (the original stores into the static CGame object; g_pMainFrame is that object).
+// main frame (the static CGame object).
 // nCmdShow is unused: the window is shown by the video set-up.
 static BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 {
@@ -179,9 +174,9 @@ static BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
     if ( g_pMsgHooker )
         g_pMsgHooker->InstallHooks(hWnd);
 
-    g_pMainFrame->m_hWnd            = hWnd;
-    g_pMainFrame->m_hInstance       = hInstance;
-    g_pMainFrame->m_bHardwareRender = 1;
+    g_Game.m_hWnd            = hWnd;
+    g_Game.m_hInstance       = hInstance;
+    g_Game.m_bHardwareRender = 1;
     return TRUE;
 }
 
@@ -227,7 +222,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
         return 0;
     }
 
-    sub_849110(g_pMainFrame);
+    g_Game.Startup();
     MsgHooker_Startup();
     if ( g_pMsgHooker )
         g_pMsgHooker->Slot0();
@@ -237,10 +232,10 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
         return 0;
 
     HACCEL hAccelTable = LoadAcceleratorsA(hInstance, MAKEINTRESOURCEA(IDC_CLIENT));
-    g_pMainFrame->Initialize(0);   // CGame::InitializeGame (0x841A60)
-    // The original compares 0x00EECC18 here, but the branch it guarded is patched to NOPs, so the
+    g_Game.Initialize(0);
+    // The original compares g_bDebugMode here, but the branch it guarded is patched to NOPs, so the
     // assignment always runs.
-    g_clientSettings.dwValue160 = 5;
+    g_Game.m_settings.dwLanguage = 5;
 
     // Idle: one frame whenever no message waits; Alt+Tab and the Alt key are filtered outside the
     // developer mode.
@@ -248,7 +243,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
     for ( ;; )
     {
         while ( !PeekMessageA(&msg, NULL, 0, 0, PM_NOREMOVE) )
-            g_pMainFrame->ProcessFrame();
+            g_Game.ProcessFrame();
         if ( !GetMessageA(&msg, NULL, 0, 0) )
             break;
         if ( TranslateAcceleratorA(msg.hwnd, hAccelTable, &msg) )
@@ -268,7 +263,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
         DispatchMessageA(&msg);
     }
 
-    g_pMainFrame->SetNextProcess(NULL);   // CGame::StopGame (0x834FA0)
+    g_Game.SetNextProcess(NULL);
     g_MemPoolManager.ClearAll();
     while ( s_logQueue.GetCount() != 0 )
         delete s_logQueue.Pop();
@@ -312,9 +307,9 @@ LONG WINAPI TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo)
         MsgHooker_Shutdown();
         if ( g_pCamera )
             g_pCamera->ReleaseDisplay();
-        // (the original reads the window of the static CGame object; g_pMainFrame points at it)
-        if ( g_pMainFrame->GetHWnd() )
-            ShowWindow(g_pMainFrame->GetHWnd(), SW_HIDE);
+        if ( g_Game.GetHWnd() )
+            ShowWindow(g_Game.GetHWnd(), SW_HIDE);
+
     }
 
     if ( !BSDebugLoadDbgHelp() || s_bDumpWritten )
@@ -331,9 +326,9 @@ LONG WINAPI TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo)
         LString strCharacter = WideToLString(g_szCharacterName);
         LString strServer    = WideToLString(g_szServerName);
         sprintf_s(szFileName, MAX_PATH, "%s%d%c[%04d-%02d-%02d %02d-%02d-%02d]_%02d_%02d %s_%s.dmp",
-                  szDumpDir, g_clientSettings.dwValue0F0 % 10, s_cDumpTag,
+                  szDumpDir, g_Game.m_settings.dwValue0F0 % 10, s_cDumpTag,
                   stNow.wYear, stNow.wMonth, stNow.wDay, stNow.wHour, stNow.wMinute, stNow.wSecond,
-                  rand() % 100, g_clientSettings.dwValue118, strServer.c_str(), strCharacter.c_str());
+                  rand() % 100, g_Game.m_settings.dwValue118, strServer.c_str(), strCharacter.c_str());
     }
 
     // 1. the minidump
@@ -381,7 +376,7 @@ LONG WINAPI TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo)
                   HIWORD(version.LowPart), LOWORD(version.LowPart));
         strInfo.append(szVersion);
         strInfo.append("\r\nGraphic Driver Date : ");
-        strInfo.append(g_clientSettings.strGraphicDriverDate, 0, LString::npos);
+        strInfo.append(g_Game.m_settings.strGraphicDriverDate, 0, LString::npos);
         strInfo.append("\r\n");
         strInfo.append(s_pszBuildInfo);
         strInfo.append("\r\n");
@@ -398,7 +393,7 @@ LONG WINAPI TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo)
         wcscpy_s(g_szServerName, 128, L"LogIn");
     char szCmdLine[512];
     sprintf_s(szCmdLine, 512, "\"%s\" /\"dmp.sro.joymax.com\" \"%s\" \"%d\" \"%d\" \"%d\"",
-              szSender, szFileName, g_clientSettings.dwValue118, g_clientSettings.dwValue160, 1);
+              szSender, szFileName, g_Game.m_settings.dwValue118, g_Game.m_settings.dwLanguage, 1);
     WinExec(szCmdLine, SW_SHOW);
     return EXCEPTION_EXECUTE_HANDLER;
 }

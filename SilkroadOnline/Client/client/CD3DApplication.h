@@ -207,3 +207,10 @@ extern int   g_nBackBufferWidth;     // 0x00ED7CB8
 extern int   g_nBackBufferHeight;    // 0x00ED7CBC
 extern float g_fBackBufferWidth;     // 0x00ED7CC0
 extern float g_fBackBufferHeight;    // 0x00ED7CC4
+// The interface layout resolution (1600 x 1200) and the back buffer's scale against it (CGame sets
+// the scale when the device is reset; defined in CD3DApplication.cpp next to the back-buffer size).
+extern float g_fReferenceWidth;      // 0x00ED7CC8
+extern float g_fReferenceHeight;     // 0x00ED7CCC
+extern float g_fScreenScaleX;        // 0x00ED7CD0
+extern float g_fScreenScaleY;        // 0x00ED7CD4
+

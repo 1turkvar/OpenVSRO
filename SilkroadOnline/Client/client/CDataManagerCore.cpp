@@ -1,4 +1,5 @@
 #include "CDataManagerCore.h"
+#include "CGame.h"                      // g_Game (its pack files / settings)
 
 #include <stdio.h>     // sprintf_s
 #include <stdlib.h>    // free
@@ -18,12 +19,9 @@ typedef CharacterVisualChange::Condition  Condition;
 
 // --- foreign globals / factory (owned elsewhere; modelled here only as typed externs) --------------
 
-// The game client's single file manager and media (base) path. The original reaches them through the
-// accessors 0x4F9C70 (returns the global file-manager pointer at 0xEED344) and 0x4F9CA0 (returns
-// &0xEED578; +0xA4 is the media-path LString at 0xEED61C). Both globals live in another translation
-// unit; here they are externs with their origin addresses noted.
-extern IFileManager* g_pFileManager;    // 0xEED344
-extern LString       g_strMediaPath;    // 0xEED61C
+// The media pack file manager and the media (base) path are members of g_Game (m_pMediaFM 0xEED344,
+// m_settings.strMediaPath 0xEED61C); the original reaches them through the inlined accessors 0x4F9C70
+// and 0x4F9CA0.
 
 // The visual-change object factory CreateVisualChangeObject (0x4E9E50) is now ported; its declaration
 // lives in CharacterVisualChange.h and its body in CreateVisualChangeObject.cpp.
@@ -162,9 +160,9 @@ CharacterVisualChange::CObject* CharacterVisualChange::CDataManagerCore::GetObje
 int CharacterVisualChange::CDataManagerCore::LoadData()
 {
     char szPath[512];
-    sprintf_s(szPath, 512, "%stextdata\\charactervisualchange.txt", g_strMediaPath.c_str());
+    sprintf_s(szPath, 512, "%stextdata\\charactervisualchange.txt", g_Game.m_settings.strMediaPath.c_str());
 
-    IFileManager* pFM = g_pFileManager;
+    IFileManager* pFM = g_Game.m_pMediaFM;
     HANDLE hFile = pFM->Open(szPath, GENERIC_READ, 0);                 // slot 11
     if (hFile == INVALID_HANDLE_VALUE)
     {

@@ -1,4 +1,5 @@
 #include "EquipGearByLevel.h"
+#include "CGame.h"                      // g_Game (its pack files / settings)
 #include "SGWndRuntimeClass.h"
 #include <stdio.h>                              // swprintf_s
 #include <stdlib.h>                             // rand
@@ -21,8 +22,7 @@
 extern SGWndRuntimeClass g_CICUserRuntimeClass;   // 0x00EF1BC0  CICUser
 extern SGWndRuntimeClass g_CICCosRuntimeClass;   // 0x00EEF6F0  CICCos
 extern SGWndRuntimeClass g_CICScriptObjRuntimeClass;   // 0x00EF1D8C  CICScriptObj
-// The file manager of the resource files (its slot 46 is Access).
-extern IFileManager* g_pResourceFileManager;   // 0x00EED34C
+// The file manager of the resource files is g_Game.m_pDataFM (0x00EED34C; its slot 46 is Access).
 // The resource manager root (CGlobalObj member getter 0xBC1020 through the thunk 0xBBDA50).
 extern char g_resourceManagerRoot;                                                              // 0x01112FB0
 extern void* (__thiscall* ResManager_GetMember28)(void* root);                                  // 0xBC1020
@@ -115,7 +115,7 @@ namespace
     // not load, else the engine's handle of the attached resource (stored in *pnHandle).
     BOOL AttachModelFile(CICharactor* pChar, LString* pModel, int* pnHandle)
     {
-        if (g_pResourceFileManager->Access(pModel->c_str(), 0) != 0)
+        if (g_Game.m_pDataFM->Access(pModel->c_str(), 0) != 0)
             return FALSE;
         void* pResource = NULL;
         if (!GetResourceMgr()->AcquireResourceObject(pModel, 0, &pResource))

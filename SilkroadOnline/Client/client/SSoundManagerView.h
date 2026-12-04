@@ -27,7 +27,11 @@ struct SSoundManagerView
         // (CICPlayer: the Hwan orb arrival).
         void (__thiscall* PlaySoundAt)(SSoundManagerView* pMgr, const LString* pName, const Vector3* pPos,
                                        float fVolume);
-        void* reserved_13_20[8];                                               // slots 13..20
+        void* reserved_13_17[5];                                               // slots 13..17
+        // slot 18 (+0x48): the music volume as a DirectSound attenuation (-10000 = silent; CGame start-up).
+        void (__thiscall* SetMusicVolume)(SSoundManagerView* pMgr, int nAttenuation);
+        void* reserved_19_20[2];                                               // slots 19..20
+
         // slot 21 (+0x54): start a looping sound.
         void (__thiscall* PlayLoop)(SSoundManagerView* pMgr, const char* pszName, int nChannel, int nLoop);
         void* reserved_22;                                                     // slot 22

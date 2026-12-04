@@ -22375,3 +22375,44 @@ sro_client	0x48f3d0	sub_48F3D0	CNInterfaceResource::ParseInterfaceFile
 sro_client	0x497b80	sub_497B80	MultiToWide (sriflib copy of 0x4FC700)
 sro_client	0x497c60	sub_497C60	MultiToLWString(LPCSTR) (sriflib copy of 0x4FC780)
 sro_client	0x497cd0	sub_497CD0	MultiToLWString(const LString&) (sriflib copy of 0x4FC7F0)
+sro_client	0x848be0	sub_848BE0	CGame::CGame
+sro_client	0x848f20	sub_848F20	CGame::~CGame
+sro_client	0x849650	sub_849650	CGame::`scalar deleting destructor' (vslot 2)
+sro_client	0x848f00	sub_848F00	CGame::GetClassMetadataAddress (vslot 0)
+sro_client	0x848f10	sub_848F10	CGame::GetClassMetadataValue (vslot 1)
+sro_client	0x8495e0	sub_8495E0	CGame::CreateObject
+sro_client	0x834b80	sub_834B80	CGame::DestroyObject
+sro_client	0x836760	sub_836760	CGame::OnTimer (vslot 5)
+sro_client	0x841a60	sub_841A60	CGame::Initialize (vslot 7)
+sro_client	0x844180	sub_844180	CGame::Shutdown (vslot 8)
+sro_client	0x834fa0	sub_834FA0	CGame::SetNextProcess (vslot 10)
+sro_client	0x8432d0	sub_8432D0	CGame::UpdateProcess (vslot 11)
+sro_client	0x842b60	sub_842B60	CGame::OnGraphicsMessage (vslot 15)
+sro_client	0x835480	sub_835480	CGame::OnInputEvent (vslot 16)
+sro_client	0x840730	sub_840730	CGame::ReapplyDisplayOptions (vslot 17)
+sro_client	0x849110	sub_849110	CGame::Startup
+sro_client	0x840e90	sub_840E90	CGame::ApplyWindowMode
+sro_client	0x842af0	sub_842AF0	CGame::ClearMessageNames
+sro_client	0x834fb0	sub_834FB0	CGame::ResetSelectedVideoFlag
+sro_client	0x834ef0	sub_834EF0	CGame::ConsumeTimeCorrection
+sro_client	0x8353e0	sub_8353E0	CGame::LoadMediaTexture
+sro_client	0x835430	sub_835430	CGame::LoadParticleTexture
+sro_client	0x835410	sub_835410	CGame::ReleaseMediaTexture
+sro_client	0x835460	sub_835460	CGame::ReleaseParticleTexture
+sro_client	0x835380	sub_835380	ConvertVolumeToAttenuation
+sro_client	0x4f9cd0	sub_4F9CD0	GetCurrentDisplayConfig
+sro_client	0x837220	sub_837220	TraceCacheEntry
+sro_client	0x7776c0	sub_7776C0	SGameOptions::SGameOptions
+sro_client	0x5015a0	sub_5015A0	SDisplayConfig::ApplyPreset
+sro_client	0x5f7620	sub_5F7620	SDisplaySettings::SDisplaySettings
+sro_client	0x8b0070	sub_8B0070	STimeCheck::STimeCheck
+sro_client	0x8b00a0	sub_8B00A0	STimeCheck::Start
+sro_client	0x503360	sub_503360	SClientSettings::SClientSettings
+sro_client	0x838b80	sub_838B80	SClientSettings::~SClientSettings
+sro_client	0x848ab0	sub_848AB0	CTextureCache::CTextureCache
+sro_client	0x848b50	sub_848B50	CTextureCache::~CTextureCache
+sro_client	0x841100	sub_841100	CTextureCache::DrainParked
+sro_client	0xba4f10	sub_BA4F10	CGFXMainFrame::LoadGfxFileManagerDll
+sro_client	0xba6140	sub_BA6140	CGFXMainFrame::CreateFontFace
+sro_client	0xba9f40	sub_BA9F40	CreateEngineDC
+sro_client	0xba9f60	sub_BA9F60	ReleaseEngineDC

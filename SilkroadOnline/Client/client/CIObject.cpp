@@ -8,7 +8,7 @@
 #include "CICharactor.h"         // the character part of Render's LOD pick
 #include "CICMonster.h"          // CICMonster rarity
 #include "CIGIDObject.h"                         // the GID / name of a character (static_cast below)
-#include "SClientSettingsView.h"
+#include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SGInterfaceView.h"
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
@@ -27,7 +27,6 @@ extern WORD  g_wOriginRegionId;      // 0x00EEF68C
 // settings (accessor 0x4F9CA0 inlined) and the CGInterface singleton pointer.
 extern SWorldView          g_worldView;         // 0x01101950
 extern SRenderContextView  g_renderContextView; // 0x01112FB0
-extern SClientSettingsView g_clientSettings;    // 0x00EED578
 extern SGInterfaceView*    g_pCGInterface;      // 0x0110F80C
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
@@ -336,8 +335,8 @@ void CIObject::Render()
                 if (pChar->m_pLodData)
                 {
                     float fScaledHeight = pChar->GetScaledHeight();
-                    double dHeightTerm  = g_clientSettings.fLodHeightFactor * fScaledHeight;
-                    float  fHeightScale = (float)(g_clientSettings.fLodHeightBias + dHeightTerm);
+                    double dHeightTerm  = g_Game.m_settings.fLodHeightFactor * fScaledHeight;
+                    float  fHeightScale = (float)(g_Game.m_settings.fLodHeightBias + dHeightTerm);
 
                     nLevelBefore = (int)(ClampLod(fLod) * kLodLevelsClamped);
                     fLod = fLod * fHeightScale;
@@ -352,7 +351,7 @@ void CIObject::Render()
                 }
 
                 // Debug log for the selected object.
-                if (g_clientSettings.bLodDebug && g_clientSettings.bLodDebugTarget
+                if (g_Game.m_settings.bLodDebug && g_Game.m_settings.bLodDebugTarget
                     && g_pCGInterface->dwSelectedObjectId == pGidObject->m_dwGID)
                 {
                     LString strName = WideToLString(pGidObject->m_strName);
@@ -361,7 +360,7 @@ void CIObject::Render()
                     StringCchPrintfA(szLine, 512, "[%s] LOD Level Change [scale : %f ] (%d) => (%d)",
                                      strName.c_str(), (double)pChar->GetScaledHeight(),
                                      nLevelBefore, nLevelAfter);
-                    g_clientSettings.strDebugText = szLine;
+                    g_Game.m_settings.strDebugText = szLine;
                 }
             }
         }

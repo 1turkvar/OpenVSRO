@@ -10,7 +10,12 @@ struct SClientNetView
 {
     struct Vtbl
     {
-        void* reserved_00_28[29];                                                  // slots 0..28
+        void* reserved_00_25[26];                                                  // slots 0..25
+        // slot 26 (+0x68): nonzero while connected (CGame's timer 1: when 0, the screen's quit dialog
+        // is shown). Name ours.
+        int  (__thiscall* IsConnected)(SClientNetView* pNet);
+        void* reserved_27_28[2];                                                   // slots 27..28
+
         // slot 29 (+0x74): fill *pNotice with the pending server notice (disconnect reason / block time).
         void (__thiscall* GetServerNotice)(SClientNetView* pNet, SServerNotice* pNotice);
     };

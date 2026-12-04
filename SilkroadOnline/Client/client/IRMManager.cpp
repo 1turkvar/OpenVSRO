@@ -1,4 +1,5 @@
 #include "client/IRMManager.h"
+#include "CGame.h"                      // g_Game (its pack files / settings)
 
 #include "client/IRMAnimation.h"
 #include "client/CIFTDocument.h"     // the .ift document / section / control the loader reads
@@ -6,9 +7,7 @@
 #include "client/SGWndRuntimeClass.h" // the GUI runtime-class record + IsDerivedFrom
 #include "client/CRuntimeClassRegistry.h" // the registry name lookup (0xB9B6A0)
 
-// 0x4F9C70 returns this global interface file-manager pointer (dword_EED344); defined/declared in
-// CDataManagerCore.cpp.
-extern IFileManager* g_pFileManager;   // 0xEED344
+// The media pack file manager is g_Game.m_pMediaFM (0xEED344, inlined accessor 0x4F9C70).
 
 // 0x8C9C30: interface text-table lookup -- map a wide text key to its localized wide string (a
 // reference into the table). Free, unported.
@@ -71,7 +70,7 @@ CIRMGroup* CIRMManager::LoadOrFindInterfaceFile(const char* pszFile)
 
     // Parse the .ift document (stack local; destroyed on this cache-miss path at return).
     CIFTDocument document;
-    document.LoadFromFile(g_pFileManager, pszFile);
+    document.LoadFromFile(g_Game.m_pMediaFM, pszFile);
 
     LList<LString>::Type sectionNames;
     document.GetSectionNames(&sectionNames);       // in key (map) order

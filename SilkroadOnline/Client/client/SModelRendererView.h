@@ -18,7 +18,12 @@ struct SModelRendererView
         void* reserved_04;                                                           // slot 4
         void (__thiscall* RenderPass5)(SModelRendererView* pRenderer);              // slot 5  (+0x14)
         void (__thiscall* RenderPass6)(SModelRendererView* pRenderer);              // slot 6  (+0x18)
-        void* reserved_07_09[3];                                                     // slots 7..9
+        // slots 7 / 8 (+0x1C / +0x20): the device is lost / was reset (CGame's render-event handler,
+        // messages 0x801 / 0x802).
+        void (__thiscall* InvalidateDeviceObjects)(SModelRendererView* pRenderer);  // slot 7
+        void (__thiscall* RestoreDeviceObjects)(SModelRendererView* pRenderer);     // slot 8
+        void* reserved_09;                                                           // slot 9
+
         // slot 10 (+0x28): queue the model for rendering (second argument 0 at every CIObject call).
         void (__thiscall* SubmitModel)(SModelRendererView* pRenderer, ICompoundObj* pModel, int nZero);
         void* reserved_11_25[15];                                                    // slots 11..25
