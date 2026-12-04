@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <stddef.h>   // offsetof
+#include "SSkillRecordView.h"
 
 // SSkillDataView: the fields of the unported skill record (CGlobalDataManager::FindSkillDataOnDemand
 // 0x93F250; CIDecoSkill keeps the same record at +0x154) that CICharactor reads. Typed view; replace
@@ -22,13 +23,6 @@ struct SSkillDataView
         DWORD dwKind;        // +0x04
         DWORD dwRange;       // +0x08
     };
-    // The sub-record behind the inlined accessor 0x95F4D0 (+0x774).
-    struct SParam
-    {
-        BYTE reserved_00[0x61];
-        BYTE bHasToken;      // +0x61 the spawn packet carries a token for the skill
-    };
-
     BYTE        reserved_000[0x64];
     SRange*     pRange;            // +0x064
     BYTE        reserved_068[0xD8 - 0x68];
@@ -42,11 +36,10 @@ struct SSkillDataView
     BYTE        reserved_268[0x2C8 - 0x268];
     DWORD       dwHasFlag;         // +0x2C8 nonzero = the spawn packet carries a flag byte
     BYTE        reserved_2CC[0x774 - 0x2CC];
-    SParam      param;             // +0x774
+    SSkillRecordView record;       // +0x774 the skill record (inlined accessor 0x95F4D0)
 };
 C_ASSERT(sizeof(SSkillDataView::SLevelMask) == 0x08);
 C_ASSERT(offsetof(SSkillDataView::SRange, dwRange)   == 0x08);
-C_ASSERT(offsetof(SSkillDataView::SParam, bHasToken) == 0x61);
 C_ASSERT(offsetof(SSkillDataView, pRange)            == 0x064);
 C_ASSERT(offsetof(SSkillDataView, dwWeaponType)      == 0x0D8);
 C_ASSERT(offsetof(SSkillDataView, pDetectLevels)     == 0x23C);
@@ -54,4 +47,4 @@ C_ASSERT(offsetof(SSkillDataView, dwIdleEffectId)    == 0x264);
 C_ASSERT(offsetof(SSkillDataView, pRevealLevels)     == 0x240);
 C_ASSERT(offsetof(SSkillDataView, pStealthLevels)    == 0x244);
 C_ASSERT(offsetof(SSkillDataView, dwHasFlag)         == 0x2C8);
-C_ASSERT(offsetof(SSkillDataView, param)             == 0x774);
+C_ASSERT(offsetof(SSkillDataView, record)            == 0x774);

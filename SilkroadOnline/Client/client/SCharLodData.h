@@ -7,12 +7,13 @@
 // SCharLodData: the per-model record CICharactor holds at +0x728 (m_pLodData; type not yet named, no
 // RTTI). It comes from the global-id hash map (FindInGlobalIdHashMap 0xA95D30, instance 0x0110AF80),
 // keyed by the ref object id with the ref record as fallback (CICharactor::LoadReferenceData /
-// ResetReferenceData; CIGIDObject::ChangeReferenceObject reads dwExtraRefData). Only the fields the
+// ResetReferenceData; CIGIDObject::ChangeReferenceObject reads pSoundClass). Only the fields the
 // ported code reads are named. No sizeof claim (used only through a pointer).
 struct SCharLodData
 {
     DWORD    dwKey;              // +0x00
-    DWORD    dwExtraRefData;     // +0x04  copied into CICharactor::m_dwExtraRefData
+    const LWString* pSoundClass; // +0x04  the effect-sound class of the model (the first part of its
+                                 //        cue keys); copied into CICharactor::m_pSoundClass
     float    fHeight;            // +0x08  model height; CICharactor::GetScaledHeight multiplies it by the scale
     float    afEffectOffset[3];  // +0x0C  effect origin offset (CICharactor::ComputeEffectOrigin): x, height, distance
     BYTE     byRideMode;         // +0x18  CICharactor::m_byRideMode of the ride CICMonster::ReadSpawnData creates
@@ -29,7 +30,7 @@ struct SCharLodData
     DWORD    dwSpawnEffectId;    // +0x3C  effect started on spawn (CICharactor::ApplySpawnPosition)
     short    nConfiguredHeight;  // +0x40  CICharactor::GetConfiguredHeight
 };
-C_ASSERT(offsetof(SCharLodData, dwExtraRefData)    == 0x04);
+C_ASSERT(offsetof(SCharLodData, pSoundClass)       == 0x04);
 C_ASSERT(offsetof(SCharLodData, fHeight)           == 0x08);
 C_ASSERT(offsetof(SCharLodData, afEffectOffset)    == 0x0C);
 C_ASSERT(offsetof(SCharLodData, byRideMode)        == 0x18);

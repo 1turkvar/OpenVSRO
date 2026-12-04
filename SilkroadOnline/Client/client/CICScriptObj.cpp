@@ -194,7 +194,7 @@ int CICScriptObj::InitializeScriptCharacter(CCharacterData* pData, WORD wRegion,
     m_pCharRecord->dwBCRadius = kScriptBCRadius;
     m_pLodData = g_GlobalEffectManager.FindCharLodData(m_dwRefObjId, m_pCharRecord);
     if (m_pLodData)
-        m_dwExtraRefData = m_pLodData->dwExtraRefData;
+        m_pSoundClass = m_pLodData->pSoundClass;
 
     // The spawn place and the move destination (a run to the same place).
     m_wSpawnRegionId = wRegion;
@@ -242,7 +242,7 @@ int CICScriptObj::SetupScriptCharacter(const LWString& strCodeName, WORD wRegion
     m_dwRefObjId = m_pCharRecord->dwID;
     m_pLodData = g_GlobalEffectManager.FindCharLodData(m_dwRefObjId, m_pCharRecord);
     if (m_pLodData)
-        m_dwExtraRefData = m_pLodData->dwExtraRefData;
+        m_pSoundClass = m_pLodData->pSoundClass;
 
     m_wSpawnRegionId = wRegion;
     m_vSpawnPos = *pPos;

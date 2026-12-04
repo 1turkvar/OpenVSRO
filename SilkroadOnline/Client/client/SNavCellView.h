@@ -13,7 +13,9 @@ struct SNavCellView
         void* reserved_00_01[2];                                               // slots 0..1
         // slot 2 (+0x08): CRTNavCell::Slot02 (1 for the outdoor cells).
         bool (__thiscall* Slot02)(SNavCellView* pCell);
-        void* reserved_03;                                                     // slot 3
+        // slot 3 (+0x0C): the ground under the local position pLocalPos (CIObject::m_vLocalPos); the
+        // high word is the surface kind (CGEffSoundBody's footstep cues: 0 DIRT .. 13 CLOUD).
+        DWORD (__thiscall* GetGroundInfo)(SNavCellView* pCell, const D3DXVECTOR3* pLocalPos);
         // slot 4 (+0x10): CRTNavCell::GetWorldNormal: the ground normal at the place.
         D3DXVECTOR3* (__thiscall* GetWorldNormal)(SNavCellView* pCell, const NavPlace* pPlace);
         // slot 5 (+0x14): the interior (dungeon object) index of the place's mesh object dwMesh

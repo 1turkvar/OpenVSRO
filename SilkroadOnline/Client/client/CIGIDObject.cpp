@@ -42,7 +42,7 @@ extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
 
 
 // The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported); it returns the model record
-// (SCharLodData) whose dwExtraRefData ChangeReferenceObject copies into the character.
+// (SCharLodData) whose pSoundClass ChangeReferenceObject copies into the character.
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
@@ -372,7 +372,7 @@ void CIGIDObject::ChangeReferenceObject(DWORD dwRefObjId)
         CICharactor* pChar = AsCharactor(this);
         pChar->ApplyMovementState();
         // No null check of the record (exact).
-        pChar->m_dwExtraRefData = g_GlobalEffectManager.FindCharLodData(dwRefObjId, NULL)->dwExtraRefData;
+        pChar->m_pSoundClass = g_GlobalEffectManager.FindCharLodData(dwRefObjId, NULL)->pSoundClass;
     }
 }
 

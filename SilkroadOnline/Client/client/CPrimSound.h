@@ -4,6 +4,7 @@
 #include <mmsystem.h>
 #include <stddef.h>   // offsetof
 #include "CPrim.h"    // primary base: CPrim : public IPrim (sizeof 0x38)
+#include "SPrimSoundDesc.h"
 
 // IPrimSound (RTTI .?AVIPrimSound@@, vftable 0x00E0C964): the secondary polymorphic base of CPrimSound,
 // laid down at +0x38. Only the vptr is proven state here (sizeof 0x04, like IPrim); CPrimSound owns all the
@@ -44,7 +45,7 @@ C_ASSERT(sizeof(IPrimSound) == 0x04);
 //   +0x38 IPrimSound base (secondary vptr)
 //   +0x3C m_soundBuffers      void** per-channel IDirectSoundBuffer array (0 until created)
 //   +0x40 m_sound3DBuffers    void** per-channel IDirectSound3DBuffer array (0 until created)
-//   +0x44 m_flags .. m_dw70   0x30-byte serialized 3D sound descriptor (copied from the archive)
+//   +0x44 m_desc              the 0x30-byte SPrimSoundDesc the primitive was created from
 //   +0x74 m_durationMs        playback length in ms
 //   +0x78 m_bufferBytes       sound buffer byte size
 //   +0x7C m_volumeDistScale   distance attenuation scalar (ctor 1.0)
@@ -88,7 +89,7 @@ public:
     virtual const LString* GetName();
 
     // slot 7 (0xC1DE50): the DirectSound volume (attenuation) of every channel, when the volume-control
-    // flag bit (0x80) is set; kept in m_frequency.
+    // flag bit (0x80) is set; kept in m_desc.lVolume.
     virtual void SetAttenuation(LONG lVolume);
 
     // slot 8 (0xC1DC30): stop every channel buffer (when the sound device is up).
@@ -102,7 +103,8 @@ public:
 
     // ---- non-virtual members / helpers ----------------------------------------------------------------
 
-    // 0xC1DDE0: set the stereo pan pair and push it to every 3D channel (when the 3D flag bit is set).
+    // 0xC1DDE0: set the 3D minimum / maximum distance (m_desc.fMinDistance / fMaxDistance) and push it
+    // to every 3D channel (when the 3D flag bit is set). (Name kept; the pair is not a stereo pan.)
     void SetPan(float left, float right);
 
     // 0xC1DB70: pick a not-currently-playing channel; falls back to a random channel. Returns -1 if empty.
@@ -156,15 +158,7 @@ public:
 public:
     void** m_soundBuffers;     // +0x3C
     void** m_sound3DBuffers;   // +0x40
-    int    m_flags;            // +0x44  (0x10 = 3D, 0x40 / 0x80 = per-channel apply bits)
-    int    m_bufferCount;      // +0x48
-    int    m_frequency;        // +0x4C
-    float  m_panLeft;          // +0x50
-    float  m_panRight;         // +0x54
-    int    m_dw58;             // +0x58
-    int    m_params3d[4];      // +0x5C  3D parameter block (position / distances)
-    int    m_priority;         // +0x6C
-    int    m_dw70;             // +0x70  (last dword of the 0x30 descriptor)
+    SPrimSoundDesc m_desc;     // +0x44  (dwFlags 0x10 = 3D, 0x40 / 0x80 = per-channel apply bits)
     int    m_durationMs;       // +0x74
     int    m_bufferBytes;      // +0x78
     float  m_volumeDistScale;  // +0x7C
@@ -174,9 +168,7 @@ public:
 C_ASSERT(sizeof(CPrimSound)                     == 0x84);
 C_ASSERT(offsetof(CPrimSound, m_soundBuffers)   == 0x3C);
 C_ASSERT(offsetof(CPrimSound, m_sound3DBuffers) == 0x40);
-C_ASSERT(offsetof(CPrimSound, m_flags)          == 0x44);
-C_ASSERT(offsetof(CPrimSound, m_bufferCount)    == 0x48);
-C_ASSERT(offsetof(CPrimSound, m_params3d)       == 0x5C);
+C_ASSERT(offsetof(CPrimSound, m_desc)           == 0x44);
 C_ASSERT(offsetof(CPrimSound, m_durationMs)     == 0x74);
 C_ASSERT(offsetof(CPrimSound, m_volumeDistScale) == 0x7C);
 C_ASSERT(offsetof(CPrimSound, m_volume)         == 0x80);

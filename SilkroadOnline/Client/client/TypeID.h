@@ -43,6 +43,59 @@ struct STypeID
     // 0x52DC00: bionic, TypeID1 1, TypeID2 2, TypeID3 5 (CICATStruct).
     bool IsTeleportPortal() const { return Bionic() && GetTID1() == 1 && GetTID2() == 2 && GetTID3() == 5; }
 
+    // The key of a packed type word read from a record (SObjectDefinition::wTypeBits, an item's type
+    // id parameter, ...).
+    explicit STypeID(WORD wPacked) : wValue(wPacked) {}
+
+    // The item predicates (not bionic, TypeID1 3) of the item classifiers: out-of-line __thiscall on
+    // the type word in the original (names ours after the cue / tooltip strings they select).
+    bool IsItem() const { return !Bionic() && GetTID1() == 3; }
+    // 0x56FA30 (index IsArmorItemTypeId): equipment (TypeID2 1) with TypeID3 1, 2, 3, 9, 10 or 11
+    // (the garment / protector / armor kinds of both races).
+    bool IsArmor() const
+    {
+        if ( !IsItem() || GetTID2() != 1 )
+            return false;
+        BYTE byTid3 = GetTID3();
+        return byTid3 == 2 || byTid3 == 3 || byTid3 == 1 || byTid3 == 10 || byTid3 == 11 || byTid3 == 9;
+    }
+    // 0x56FAB0 (index IsShieldItemTypeId): equipment, TypeID3 4, TypeID4 1 or 2.
+    bool IsShield() const
+    {
+        return IsItem() && GetTID2() == 1 && GetTID3() == 4 && (GetTID4() == 1 || GetTID4() == 2);
+    }
+    // 0x56FB40 (index IsAccessoryItemTypeId): equipment, TypeID3 5 or 12.
+    bool IsAccessory() const
+    {
+        return IsItem() && GetTID2() == 1 && (GetTID3() == 5 || GetTID3() == 12);
+    }
+    // 0x666E60 (index IsTypeId_3_1_7_Tier123): equipment, TypeID3 7 (job suit), TypeID4 1, 2 or 3.
+    bool IsJobSuit() const
+    {
+        return IsItem() && GetTID2() == 1 && GetTID3() == 7 && GetTID4() >= 1 && GetTID4() <= 3;
+    }
+    // 0x9C8440 / 0x9C8480 / 0x9C84C0 (index IsTypeId_3_1_7_1 / _2 / _3): the trader / thief / hunter
+    // suit (the "TRADER" / "THIEF" / "HUNTER" cue categories).
+    bool IsTraderSuit() const { return IsItem() && GetTID2() == 1 && GetTID3() == 7 && GetTID4() == 1; }
+    bool IsThiefSuit() const  { return IsItem() && GetTID2() == 1 && GetTID3() == 7 && GetTID4() == 2; }
+    bool IsHunterSuit() const { return IsItem() && GetTID2() == 1 && GetTID3() == 7 && GetTID4() == 3; }
+    // 0x871E20 / 0x871E60 / 0x871EA0 (index IsTypeIdItem_3_3_1_1 / _2 / _3): consumable (TypeID2 3)
+    // TypeID3 1 (potion) with TypeID4 1, 2 or 3.
+    bool IsTypeId_3_3_1_1() const { return IsItem() && GetTID2() == 3 && GetTID3() == 1 && GetTID4() == 1; }
+    bool IsTypeId_3_3_1_2() const { return IsItem() && GetTID2() == 3 && GetTID3() == 1 && GetTID4() == 2; }
+    bool IsTypeId_3_3_1_3() const { return IsItem() && GetTID2() == 3 && GetTID3() == 1 && GetTID4() == 3; }
+    // 0x666D70 (index IsTypeId_3_3_3): consumable TypeID3 3 (scroll).
+    bool IsTypeId_3_3_3() const { return IsItem() && GetTID2() == 3 && GetTID3() == 3; }
+    // 0x60AE20 (index IsTypeId_3_3_4): consumable TypeID3 4 (ammunition).
+    bool IsTypeId_3_3_4() const { return IsItem() && GetTID2() == 3 && GetTID3() == 4; }
+    // 0x871DE0 (index IsTypeIdItem_3_3_5_NotFirst): consumable TypeID3 5 with TypeID4 not 1 (gold).
+    bool IsGold() const { return IsItem() && GetTID2() == 3 && GetTID3() == 5 && GetTID4() != 1; }
+    // 0x56FC30 (index IsTypeId3_3_10_4): consumable TypeID3 10, TypeID4 4.
+    bool IsTypeId_3_3_10_4() const { return IsItem() && GetTID2() == 3 && GetTID3() == 10 && GetTID4() == 4; }
+    // 0x56FCA0 / 0x56FCE0 (index IsTypeId3_3_11_1 / _2): consumable TypeID3 11, TypeID4 1 / 2.
+    bool IsTypeId_3_3_11_1() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 1; }
+    bool IsTypeId_3_3_11_2() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 2; }
+
     WORD        wValue;     // +00
 };
 

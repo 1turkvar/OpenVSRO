@@ -11,6 +11,11 @@
 #include "SPrimSoundDesc.h"
 #include "SGInterfaceView.h"
 #include "CStreamingMusicPlayer.h"              // PlayStreamingMusic / StopStreamingMusic / SetStreamingMusicVolume
+#include "SNavCellView.h"                       // the ground under a character (footsteps)
+#include "SSkillRecordView.h"                   // the skill code names of the cues
+#include "TypeID.h"                             // STypeID: the item classifiers
+#include "Data/CCharacterData.h"                // SCharacterRecord
+#include "Data/RefShopLookups.h"                // g_GlobalDataManager: the character / skill / item records
 #include "StringConvert.h"                      // MultiToLWString
 #include "client.h"                             // g_bDevMode, g_bDebugMode
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
@@ -38,58 +43,58 @@ LHashMap<LString, SEnvironmentSoundSet*>::Type CGEffSoundBody::s_environmentSets
 // (0xA635C0..0xA63630) are PlayNoSound.
 const SSoundDispatchEntry CGEffSoundBody::s_dispatchTable[CGEffSoundBody::DISPATCH_ENTRY_COUNT] =
 {
-    { L"snd_hyan",        0x00, &CGEffSoundBody::PlayGenericUiActionSound2,   4, 0 },   // 0xA72780
-    { L"snd_dropitem",    0x01, &CGEffSoundBody::PlayItemCategoryActionSound, 5, 0 },   // 0xA72880
-    { L"snd_levup",       0x02, &CGEffSoundBody::PlayChineseUiActionSound,    1, 0 },   // 0xA72580
-    { L"snd_cos_summon",  0x03, &CGEffSoundBody::PlayGenericUiActionSound,    1, 0 },   // 0xA72680
-    { L"snd_walk1",       0x04, &CGEffSoundBody::PlayCueActorFieldTerrain,    2, 0 },   // 0xA6FFC0
-    { L"snd_walk2",       0x05, &CGEffSoundBody::PlayCueActorFieldTerrain,    2, 0 },   // 0xA70230 -> 0xA6FFC0
-    { L"snd_walk3",       0x06, &CGEffSoundBody::PlayCueActorFieldTerrain,    2, 0 },   // 0xA70240
-    { L"snd_run1",        0x07, &CGEffSoundBody::PlayCueActorFieldTerrain,    2, 0 },   // 0xA70250
-    { L"snd_run2",        0x08, &CGEffSoundBody::PlayCueActorFieldTerrain,    2, 0 },   // 0xA70260
-    { L"snd_run3",        0x09, &CGEffSoundBody::PlayCueActorFieldTerrain,    2, 0 },   // 0xA70270
-    { L"snd_blocking",    0x0A, &CGEffSoundBody::PlayCuePlayerOnly,           4, 0 },   // 0xA70280
-    { L"snd_cridmg",      0x0B, &CGEffSoundBody::PlayCueByMoveMode,           4, 0 },   // 0xA70410
-    { L"snd_cridmg_obj",  0x0C, &CGEffSoundBody::PlayCueHitWithPunchFallback, 4, 0 },   // 0xA74890 -> 0xA70CF0
-    { L"snd_death",       0x0D, &CGEffSoundBody::PlayCueSimple,               4, 0 },   // 0xA70740
-    { L"snd_death1",      0x0E, &CGEffSoundBody::PlayCueSimple,               4, 0 },   // 0xA708D0 -> 0xA70740
-    { L"snd_death2",      0x0F, &CGEffSoundBody::PlayCueSimple,               4, 0 },   // 0xA708E0
-    { L"snd_dmg",         0x10, &CGEffSoundBody::PlayCueWeaponHit,            4, 0 },   // 0xA708F0
-    { L"snd_dmg_obj",     0x11, &CGEffSoundBody::PlayCueHitWithPunchFallback, 4, 0 },   // 0xA70CF0
-    { L"snd_ddmg",        0x12, &CGEffSoundBody::PlayCueWeaponHit2,           4, 0 },   // 0xA70F30
-    { L"snd_down",        0x13, &CGEffSoundBody::PlayNoSound,                 4, 0 },   // 0xA635C0
-    { L"snd_equip",       0x14, &CGEffSoundBody::PlayItemActionSound,         4, 0 },   // 0xA6FB60
-    { L"snd_drop",        0x15, &CGEffSoundBody::PlayItemActionSound2,        4, 0 },   // 0xA6FC90
-    { L"snd_dropfly",     0x16, &CGEffSoundBody::PlayGenericItemActionSound,  4, 0 },   // 0xA6FDC0
-    { L"snd_pickup",      0x17, &CGEffSoundBody::PlayGenericItemActionSound2, 4, 0 },   // 0xA6FEC0
-    { L"snd_help",        0x18, &CGEffSoundBody::PlayNoSound,                 4, 0 },   // 0xA635D0
-    { L"snd_hwancridmg",  0x19, &CGEffSoundBody::PlayNoSound,                 4, 0 },   // 0xA635E0
-    { L"snd_hwandmg",     0x1A, &CGEffSoundBody::PlayNoSound,                 4, 0 },   // 0xA635F0
-    { L"snd_hwanswing",   0x1B, &CGEffSoundBody::PlayNoSound,                 4, 0 },   // 0xA63600
-    { L"snd_stand",       0x1C, &CGEffSoundBody::PlayCueStand,                4, 0 },   // 0xA71350
-    { L"snd_stand1",      0x1D, &CGEffSoundBody::PlayCueStand,                4, 0 },   // 0xA714D0 -> 0xA71350
-    { L"snd_stand2",      0x1E, &CGEffSoundBody::PlayCueStand,                4, 0 },   // 0xA714E0
-    { L"snd_stand3",      0x1F, &CGEffSoundBody::PlayCueStand,                4, 0 },   // 0xA714F0
-    { L"snd_stand4",      0x20, &CGEffSoundBody::PlayCueStand,                4, 0 },   // 0xA71500
-    { L"snd_swing1",      0x21, &CGEffSoundBody::PlayCueSwing,                4, 0 },   // 0xA71510
-    { L"snd_swing2",      0x22, &CGEffSoundBody::PlayCueSwing,                4, 0 },   // 0xA718A0 -> 0xA71510
-    { L"snd_swing3",      0x23, &CGEffSoundBody::PlayCueSwing,                4, 0 },   // 0xA718B0
-    { L"snd_swing4",      0x24, &CGEffSoundBody::PlayCueSwing,                4, 0 },   // 0xA718C0
-    { L"snd_swing_s1",    0x25, &CGEffSoundBody::PlayCueActorItem,            4, 0 },   // 0xA718D0
-    { L"snd_swing_s2",    0x26, &CGEffSoundBody::PlayCueActorItem,            4, 0 },   // 0xA71BE0 -> 0xA718D0
-    { L"snd_swing_s3",    0x27, &CGEffSoundBody::PlayCueActorItem,            4, 0 },   // 0xA71BF0
-    { L"snd_swing_s4",    0x28, &CGEffSoundBody::PlayCueActorItem,            4, 0 },   // 0xA71C00
-    { L"snd_activate",    0x2A, &CGEffSoundBody::PlayCuePlayerItem,           4, 0 },   // 0xA71C10
-    { L"snd_deactivate",  0x2B, &CGEffSoundBody::PlayNoSound,                 4, 0 },   // 0xA63620
-    { L"snd_throw",       0x29, &CGEffSoundBody::PlayNoSound,                 4, 0 },   // 0xA63610
-    { L"voc_avoid",       0x2C, &CGEffSoundBody::PlayCueAvoid,                4, 0 },   // 0xA71DA0
-    { L"voc_death",       0x2D, &CGEffSoundBody::PlayCueDeathVoice,           4, 0 },   // 0xA71F30
-    { L"voc_emo",         0x2E, &CGEffSoundBody::PlayNoSound,                 4, 0 },   // 0xA63630
-    { L"voc_moan",        0x2F, &CGEffSoundBody::PlayCueWithTableString,      4, 0 },   // 0xA720B0
-    { L"voc_shout1",      0x30, &CGEffSoundBody::PlayCueActorOrItem,          4, 0 },   // 0xA72260
-    { L"voc_shout2",      0x31, &CGEffSoundBody::PlayCueActorOrItem,          4, 0 },   // 0xA72570 -> 0xA72260
-    { L"snd_struct1",     0x32, &CGEffSoundBody::PlayCueSwing,                4, 0 },   // 0xA748A0 -> 0xA71510
-    { L"snd_struct2",     0x33, &CGEffSoundBody::PlayCueSwing,                4, 0 },   // 0xA748B0 -> 0xA71510
+    { L"snd_hyan",        0x00, &CGEffSoundBody::PlayGenericUiActionSound2,    4, 0 },   // 0xA72780
+    { L"snd_dropitem",    0x01, &CGEffSoundBody::PlayItemCategoryActionSound,  5, 0 },   // 0xA72880
+    { L"snd_levup",       0x02, &CGEffSoundBody::PlayChineseUiActionSound,     1, 0 },   // 0xA72580
+    { L"snd_cos_summon",  0x03, &CGEffSoundBody::PlayGenericUiActionSound,     1, 0 },   // 0xA72680
+    { L"snd_walk1",       0x04, &CGEffSoundBody::PlayFootstepSound,            2, 0 },   // 0xA6FFC0
+    { L"snd_walk2",       0x05, &CGEffSoundBody::PlayFootstepSound,            2, 0 },   // 0xA70230 -> 0xA6FFC0
+    { L"snd_walk3",       0x06, &CGEffSoundBody::PlayFootstepSound,            2, 0 },   // 0xA70240
+    { L"snd_run1",        0x07, &CGEffSoundBody::PlayFootstepSound,            2, 0 },   // 0xA70250
+    { L"snd_run2",        0x08, &CGEffSoundBody::PlayFootstepSound,            2, 0 },   // 0xA70260
+    { L"snd_run3",        0x09, &CGEffSoundBody::PlayFootstepSound,            2, 0 },   // 0xA70270
+    { L"snd_blocking",    0x0A, &CGEffSoundBody::PlayBlockSound,               4, 0 },   // 0xA70280
+    { L"snd_cridmg",      0x0B, &CGEffSoundBody::PlayCriticalDamageSound,      4, 0 },   // 0xA70410
+    { L"snd_cridmg_obj",  0x0C, &CGEffSoundBody::PlayObjectDamageSound,        4, 0 },   // 0xA74890 -> 0xA70CF0
+    { L"snd_death",       0x0D, &CGEffSoundBody::PlayDeathSound,               4, 0 },   // 0xA70740
+    { L"snd_death1",      0x0E, &CGEffSoundBody::PlayDeathSound,               4, 0 },   // 0xA708D0 -> 0xA70740
+    { L"snd_death2",      0x0F, &CGEffSoundBody::PlayDeathSound,               4, 0 },   // 0xA708E0
+    { L"snd_dmg",         0x10, &CGEffSoundBody::PlayDamageSound,              4, 0 },   // 0xA708F0
+    { L"snd_dmg_obj",     0x11, &CGEffSoundBody::PlayObjectDamageSound,        4, 0 },   // 0xA70CF0
+    { L"snd_ddmg",        0x12, &CGEffSoundBody::PlayDoubleDamageSound,        4, 0 },   // 0xA70F30
+    { L"snd_down",        0x13, &CGEffSoundBody::PlayNoSound,                  4, 0 },   // 0xA635C0
+    { L"snd_equip",       0x14, &CGEffSoundBody::PlayItemActionSound,          4, 0 },   // 0xA6FB60
+    { L"snd_drop",        0x15, &CGEffSoundBody::PlayItemActionSound2,         4, 0 },   // 0xA6FC90
+    { L"snd_dropfly",     0x16, &CGEffSoundBody::PlayGenericItemActionSound,   4, 0 },   // 0xA6FDC0
+    { L"snd_pickup",      0x17, &CGEffSoundBody::PlayGenericItemActionSound2,  4, 0 },   // 0xA6FEC0
+    { L"snd_help",        0x18, &CGEffSoundBody::PlayNoSound,                  4, 0 },   // 0xA635D0
+    { L"snd_hwancridmg",  0x19, &CGEffSoundBody::PlayNoSound,                  4, 0 },   // 0xA635E0
+    { L"snd_hwandmg",     0x1A, &CGEffSoundBody::PlayNoSound,                  4, 0 },   // 0xA635F0
+    { L"snd_hwanswing",   0x1B, &CGEffSoundBody::PlayNoSound,                  4, 0 },   // 0xA63600
+    { L"snd_stand",       0x1C, &CGEffSoundBody::PlayStandSound,               4, 0 },   // 0xA71350
+    { L"snd_stand1",      0x1D, &CGEffSoundBody::PlayStandSound,               4, 0 },   // 0xA714D0 -> 0xA71350
+    { L"snd_stand2",      0x1E, &CGEffSoundBody::PlayStandSound,               4, 0 },   // 0xA714E0
+    { L"snd_stand3",      0x1F, &CGEffSoundBody::PlayStandSound,               4, 0 },   // 0xA714F0
+    { L"snd_stand4",      0x20, &CGEffSoundBody::PlayStandSound,               4, 0 },   // 0xA71500
+    { L"snd_swing1",      0x21, &CGEffSoundBody::PlaySwingSound,               4, 0 },   // 0xA71510
+    { L"snd_swing2",      0x22, &CGEffSoundBody::PlaySwingSound,               4, 0 },   // 0xA718A0 -> 0xA71510
+    { L"snd_swing3",      0x23, &CGEffSoundBody::PlaySwingSound,               4, 0 },   // 0xA718B0
+    { L"snd_swing4",      0x24, &CGEffSoundBody::PlaySwingSound,               4, 0 },   // 0xA718C0
+    { L"snd_swing_s1",    0x25, &CGEffSoundBody::PlaySkillSwingSound,          4, 0 },   // 0xA718D0
+    { L"snd_swing_s2",    0x26, &CGEffSoundBody::PlaySkillSwingSound,          4, 0 },   // 0xA71BE0 -> 0xA718D0
+    { L"snd_swing_s3",    0x27, &CGEffSoundBody::PlaySkillSwingSound,          4, 0 },   // 0xA71BF0
+    { L"snd_swing_s4",    0x28, &CGEffSoundBody::PlaySkillSwingSound,          4, 0 },   // 0xA71C00
+    { L"snd_activate",    0x2A, &CGEffSoundBody::PlayActivateSound,            4, 0 },   // 0xA71C10
+    { L"snd_deactivate",  0x2B, &CGEffSoundBody::PlayNoSound,                  4, 0 },   // 0xA63620
+    { L"snd_throw",       0x29, &CGEffSoundBody::PlayNoSound,                  4, 0 },   // 0xA63610
+    { L"voc_avoid",       0x2C, &CGEffSoundBody::PlayAvoidVoice,               4, 0 },   // 0xA71DA0
+    { L"voc_death",       0x2D, &CGEffSoundBody::PlayDeathVoice,               4, 0 },   // 0xA71F30
+    { L"voc_emo",         0x2E, &CGEffSoundBody::PlayNoSound,                  4, 0 },   // 0xA63630
+    { L"voc_moan",        0x2F, &CGEffSoundBody::PlayMoanVoice,                4, 0 },   // 0xA720B0
+    { L"voc_shout1",      0x30, &CGEffSoundBody::PlayShoutVoice,               4, 0 },   // 0xA72260
+    { L"voc_shout2",      0x31, &CGEffSoundBody::PlayShoutVoice,               4, 0 },   // 0xA72570 -> 0xA72260
+    { L"snd_struct1",     0x32, &CGEffSoundBody::PlaySwingSound,               4, 0 },   // 0xA748A0 -> 0xA71510
+    { L"snd_struct2",     0x33, &CGEffSoundBody::PlaySwingSound,               4, 0 },   // 0xA748B0 -> 0xA71510
 };
 
 // The render context (0x01112FB0): its resource manager (the inlined accessor 0xBBDA50) creates and
@@ -104,14 +109,12 @@ extern void ShowSystemMessageColorFormat(SGInterfaceView* pInterface, int nChann
                                          const wchar_t* pszFormat, ...);                    // 0x778280
 // A formatted line in the debug console window (CIFConsole) pConsole.
 extern int  ConsolePrintf(CGWnd* pConsole, DWORD dwColor, const wchar_t* pszFormat, ...);  // 0x541DB0
-// The name of the equipment category nCategory (the snd_equip / snd_drop cue part).
-extern const wchar_t* GetEquipCategoryName(int nCategory);                                  // 0xA64560
 // Lower-case the multibyte string psz into *pstrOut (double-byte characters kept).
 extern void LowercaseMultibyteString(LString* pstrOut, const char* psz);                    // 0x8C16B0
-// Item type-id tests on a type id word (thiscall on the word; VC8 has no __thiscall free functions).
-extern bool (__thiscall* IsTypeId3_3_10_4)(const WORD* pwTypeId);                           // 0x56FC30
-extern bool (__thiscall* IsTypeId3_3_11_1)(const WORD* pwTypeId);                           // 0x56FCA0
-extern bool (__thiscall* IsTypeId3_3_11_2)(const WORD* pwTypeId);                           // 0x56FCE0
+// CCObjCharacter (the character model behind CIObject::m_pAnimation, unported): the item record of
+// the visual equipment slot dwSlotPos (< 9; asserts CObjCharacter.cpp:1905), NULL when it is empty.
+extern SItemDataView* (__thiscall* CCObjCharacter_GetEquipVisualItem)(CCObjAnimation* pModel,
+                                                                     DWORD dwSlotPos);        // 0xA5BBD0
 
 namespace
 {
@@ -180,6 +183,173 @@ namespace
         pMsg->lParam = lGeneration;
         return pMsg;
     }
+
+    // --- the character cues ---------------------------------------------------------------------------
+
+    // CICharactor::m_byVisibilityMode 1: the hwan (berserk) mode.
+    const BYTE  kBodyModeHwan = 1;
+    // CICharactor::m_byUnknown441 bit: the last hit was a critical one.
+    const BYTE  kHitFlagCritical = 0x02;
+    // The visual equipment slot of the weapon (CCObjCharacter).
+    const DWORD kEquipVisualWeapon = 6;
+
+    // 0x00EC6608: the ground kinds of the footstep cues (the high word of SNavCellView::GetGroundInfo).
+    const wchar_t* const s_apszGroundKinds[] =
+    {
+        L"DIRT", L"SAND", L"ASHFIELD", L"STONE", L"METAL", L"WOOD", L"MUD", L"WATER", L"DEEPWATER",
+        L"SNOW", L"GRASS", L"LONGGRASS", L"FOREST", L"CLOUD"
+    };
+
+    // The ref record of the character (0x93F630), its type word decides the PLAYER cues.
+    const SCharacterRecord* GetCharacterRecord(const CICharactor* pCharacter)
+    {
+        return g_GlobalDataManager.GetCharacterData(pCharacter->m_dwRefObjId);
+    }
+
+    // The inline test of the handlers: a player character (bionic, TypeID1 1, TypeID2 1).
+    bool IsPlayerRecord(const SObjectDefinition* pRecord)
+    {
+        return pRecord->Bionic() && pRecord->GetTID1() == 1 && pRecord->GetTID2() == 1;
+    }
+
+    // The navigation cell under the character (CIObject +0x74, a pointer kept as a DWORD).
+    SNavCellView* GetNavCell(const CICharactor* pCharacter)
+    {
+        return reinterpret_cast<SNavCellView*>(pCharacter->m_dwUnknown74);
+    }
+
+    // The exact position of an object as a cue position.
+    Vector3 GetCuePosition(const CIGIDObject* pObject)
+    {
+        Vector3 vPosition;
+        vPosition.x = pObject->m_vWorldPos.x;
+        vPosition.y = pObject->m_vWorldPos.y;
+        vPosition.z = pObject->m_vWorldPos.z;
+        return vPosition;
+    }
+
+    // 0xA63560 (index GetTableByFlag, usercall: the character in eax): the hit kind of the block / moan
+    // cues.
+    const wchar_t* GetHitKindName(const CICharactor* pCharacter)
+    {
+        return (pCharacter->m_byUnknown441 & kHitFlagCritical) ? L"CRITYCAL" : L"NORMAL";
+    }
+
+    // 0xA65180 (index GetItemNameByRefId, usercall: the skill id in eax): the code name of the original
+    // skill of dwSkillId (following Basic_Original): its Basic_Group with bGroup, else its Basic_Code;
+    // "-" for no skill.
+    const wchar_t* GetSkillCueName(DWORD dwSkillId, BOOL bGroup)
+    {
+        while ( dwSkillId && (int)dwSkillId >= 0 )
+        {
+            const SSkillRecordView* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
+            if ( !pSkill )
+                break;
+            if ( !pSkill->dwBasicOriginal )
+                return bGroup ? pSkill->strBasicGroup.c_str() : pSkill->strBasicCode.c_str();
+            dwSkillId = pSkill->dwBasicOriginal;
+        }
+        return L"-";
+    }
+
+    // 0xA648D0 (index GetObjectWeaponCategoryName, usercall: the character in eax): the cue category
+    // of the character's weapon; "PUNCH" without one.
+    const wchar_t* GetWeaponCategoryName(const CICharactor* pCharacter)
+    {
+        const SItemDataView* pWeapon = CCObjCharacter_GetEquipVisualItem(pCharacter->m_pAnimation,
+                                                                          kEquipVisualWeapon);
+        if ( !pWeapon )
+            return L"PUNCH";
+        return GetEquipCategoryName(pWeapon->wPackedTypeId);
+    }
+}
+
+// 0xA64560
+const wchar_t* GetEquipCategoryName(WORD wTypeId)
+{
+    STypeID typeId(wTypeId);
+    // (The original tests the shield twice: inline here and again through 0x56FAB0 below.)
+    if ( typeId.IsShield() )
+        return L"SHIELD";
+
+    if ( typeId.IsArmor() )
+    {
+        if ( typeId.GetTID3() == 1 || typeId.GetTID3() == 9 )   // the garments
+        {
+            switch ( typeId.GetTID4() )
+            {
+            case 1: return L"CAP";
+            case 2:
+            case 4:
+            case 5: return L"GLOVES";
+            case 3: return L"ROBE";
+            case 6: return L"SHOES";
+            }
+            return L"";
+        }
+        switch ( typeId.GetTID4() )
+        {
+        case 1: return L"HELM";
+        case 2: return L"PAULDRONS";
+        case 3: return L"BREASTPLATE";
+        case 4: return L"CUISSE";
+        case 5: return L"GAUNTLET";
+        case 6: return L"GREAVE";
+        }
+        return L"";
+    }
+
+    if ( typeId.IsItem() && typeId.GetTID2() == 1 && typeId.GetTID3() == 6 )   // a weapon
+    {
+        switch ( typeId.GetTID4() )
+        {
+        case 2:
+        case 7:  return L"SWORD";
+        case 3:  return L"BLADE";
+        case 4:  return L"SPEAR";
+        case 5:  return L"TBLADE";
+        case 6:  return L"BOW";
+        case 8:  return L"TSWORD";
+        case 9:  return L"DUELAXE";
+        case 10:
+        case 15: return L"WAND";
+        case 11: return L"STAFF";
+        case 12: return L"CROSSBOW";
+        case 13: return L"DAGGER";
+        case 14: return L"HARP";
+        case 16: return L"HAMMER";
+        }
+        return L"";
+    }
+
+    if ( typeId.IsAccessory() )
+    {
+        switch ( typeId.GetTID4() )
+        {
+        case 1: return L"EARRING";
+        case 2: return L"NECKLACE";
+        case 3: return L"RING";
+        }
+        return L"";
+    }
+    if ( typeId.IsTypeId_3_3_1_1() || typeId.IsTypeId_3_3_1_2() || typeId.IsTypeId_3_3_1_3() )
+        return L"POTION";
+    if ( typeId.IsTypeId_3_3_4() && (typeId.GetTID4() == 1 || typeId.GetTID4() == 2) )
+        return L"QUIVER";
+    if ( typeId.IsTypeId_3_3_3() )
+        return L"SCROLL";
+    if ( typeId.IsGold() )
+        return L"GOLD";
+    if ( typeId.IsJobSuit() )
+    {
+        if ( typeId.IsHunterSuit() )
+            return L"HUNTER";
+        if ( typeId.IsTraderSuit() )
+            return L"TRADER";
+        if ( typeId.IsThiefSuit() )
+            return L"THIEF";
+    }
+    return L"";
 }
 
 // 0xA76A70
@@ -1023,32 +1193,20 @@ int CGEffSoundBody::PlayGenericUiActionSound2(const LWString& strName, CIGIDObje
 }
 
 // 0xA72880. The type id tests: TID1 3 (item), TID2 3, TID3 5 / TID4 not 1 = gold; TID3 10 / TID4 1 and
-// the three IsTypeId3_3_* kinds = elixirs.
+// the three IsTypeId_3_3_* kinds = elixirs.
 int CGEffSoundBody::PlayItemCategoryActionSound(const LWString& strName, CIGIDObject* pObject, int nParam)
 {
-    WORD wTypeId = (WORD)nParam;
+    STypeID typeId((WORD)nParam);
     LWString strKey(L"ITEM:", 5);
     strKey.append(strName + L":-:", 0, LWString::npos);
-    bool bElixir;
-    if ( wTypeId & 2 )
-    {
-        bElixir = IsTypeId3_3_10_4(&wTypeId) || IsTypeId3_3_11_1(&wTypeId) || IsTypeId3_3_11_2(&wTypeId);
-    }
-    else if ( (wTypeId & 0x1C) == 0xC && (wTypeId & 0x60) == 0x60 && (wTypeId & 0x780) == 0x280
-              && (wTypeId & 0xF800) != 0x800 )
+    if ( typeId.IsGold() )
     {
         strKey.append(L"GOLD:-:-", 8);
         return PlayCueByName(strKey, NULL, 0.0f);
     }
-    else if ( (wTypeId & 0x1C) == 0xC && (wTypeId & 0x60) == 0x60 && (wTypeId & 0x780) == 0x500
-              && (wTypeId & 0xF800) == 0x800 )
-    {
-        bElixir = true;
-    }
-    else
-    {
-        bElixir = IsTypeId3_3_10_4(&wTypeId) || IsTypeId3_3_11_1(&wTypeId) || IsTypeId3_3_11_2(&wTypeId);
-    }
+    // The elixirs: TypeID3 10 / TypeID4 1 (tested inline) and the three predicates.
+    bool bElixir = (typeId.IsItem() && typeId.GetTID2() == 3 && typeId.GetTID3() == 10 && typeId.GetTID4() == 1)
+                   || typeId.IsTypeId_3_3_10_4() || typeId.IsTypeId_3_3_11_1() || typeId.IsTypeId_3_3_11_2();
 
     if ( bElixir )
         strKey.append(L"ELIXIR:-:-", 10);
@@ -1101,6 +1259,296 @@ int CGEffSoundBody::PlayGenericItemActionSound2(const LWString& strName, CIGIDOb
 int CGEffSoundBody::PlayNoSound(const LWString& /*strName*/, CIGIDObject* /*pObject*/, int /*nParam*/)
 {
     return 1;
+}
+
+// --- the character handlers ---------------------------------------------------------------------------
+
+namespace
+{
+    // "<sound class of the character>:<name><pszSuffix>" (the non-player cue keys).
+    LWString MakeClassCueKey(const CICharactor* pCharacter, const LWString& strName, const wchar_t* pszSuffix)
+    {
+        LWString strKey;
+        strKey.assign(*pCharacter->m_pSoundClass, 0, LWString::npos);
+        strKey.append(L":" + strName + pszSuffix, 0, LWString::npos);
+        return strKey;
+    }
+
+    // "PLAYER:<name><pszSuffix>".
+    LWString MakePlayerCueKey(const LWString& strName, const wchar_t* pszSuffix)
+    {
+        LWString strKey(L"PLAYER:", 7);
+        strKey.append(strName + pszSuffix, 0, LWString::npos);
+        return strKey;
+    }
+
+    // "<class>:<name>:<skill code>:-:-:-" (the non-player damage / swing / shout cues).
+    LWString MakeClassSkillCueKey(const CICharactor* pCharacter, const LWString& strName, int nSkillId)
+    {
+        LWString strKey = MakeClassCueKey(pCharacter, strName, L":");
+        const wchar_t* pszSkill = GetSkillCueName(nSkillId, FALSE);
+        strKey.append(pszSkill, wcslen(pszSkill));
+        strKey.append(L":-:-:-", 6);
+        return strKey;
+    }
+}
+
+// 0xA64900
+Vector3* CGEffSoundBody::ScalePositionTowardCamera(Vector3* pOut, const D3DXVECTOR3* pPosition, float fModelHeight)
+{
+    if ( fModelHeight > 200.0f && pPosition )
+    {
+        const D3DXVECTOR3& vFocus = g_pMainFrame->m_Camera.vLookAt;
+        float fScale = 40.0f / fModelHeight;
+        pOut->x = vFocus.x + (pPosition->x - vFocus.x) * fScale;
+        pOut->y = vFocus.y + (pPosition->y - vFocus.y) * fScale;
+        pOut->z = vFocus.z + (pPosition->z - vFocus.z) * fScale;
+        return pOut;
+    }
+    pOut->x = pPosition->x;
+    pOut->y = pPosition->y;
+    pOut->z = pPosition->z;
+    return pOut;
+}
+
+// 0xA6FFC0 (also 0xA70230 .. 0xA70270)
+int CGEffSoundBody::PlayFootstepSound(const LWString& strName, CIGIDObject* pObject, int /*nParam*/)
+{
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    SNavCellView* pCell = GetNavCell(pCharacter);
+    if ( !pCell )
+        return 0;
+
+    LWString strKey;
+    if ( IsPlayerRecord(GetCharacterRecord(pCharacter)) )
+    {
+        strKey = MakePlayerCueKey(strName, L":-:FIELD:");
+        DWORD dwGround = pCell->vfptr->GetGroundInfo(pCell, &pCharacter->m_vLocalPos);
+        const wchar_t* pszGround = s_apszGroundKinds[dwGround >> 16];
+        strKey.append(pszGround, wcslen(pszGround));
+        strKey.append(L":-", 2);
+    }
+    else
+    {
+        strKey = MakeClassCueKey(pCharacter, strName, L":-:-:-:-");
+    }
+    Vector3 vPosition;
+    ScalePositionTowardCamera(&vPosition, &pCharacter->m_vWorldPos, pCharacter->m_fModelHeight);
+    return PlayCueByName(strKey, &vPosition, 0.0f);
+}
+
+// 0xA70280
+int CGEffSoundBody::PlayBlockSound(const LWString& strName, CIGIDObject* pObject, int /*nParam*/)
+{
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    if ( !IsPlayerRecord(GetCharacterRecord(pCharacter)) )
+        return 1;
+    LWString strKey = MakePlayerCueKey(strName, L":-:-:");
+    const wchar_t* pszHitKind = GetHitKindName(pCharacter);
+    strKey.append(pszHitKind, wcslen(pszHitKind));
+    strKey.append(L":-", 2);
+    Vector3 vPosition;
+    ScalePositionTowardCamera(&vPosition, &pCharacter->m_vWorldPos, pCharacter->m_fModelHeight);
+    return PlayCueByName(strKey, &vPosition, 0.0f);
+}
+
+// 0xA70410
+int CGEffSoundBody::PlayCriticalDamageSound(const LWString& strName, CIGIDObject* pObject, int nParam)
+{
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    const SCharacterRecord* pRecord = GetCharacterRecord(pCharacter);
+    Vector3 vPosition;
+    ScalePositionTowardCamera(&vPosition, &pCharacter->m_vWorldPos, pCharacter->m_fModelHeight);
+    if ( !IsPlayerRecord(pRecord) )
+        return PlayCueByName(MakeClassSkillCueKey(pCharacter, strName, nParam), &vPosition, 0.0f);
+
+    LWString strKey = MakePlayerCueKey(strName, L":-");
+    if ( pCharacter->m_byVisibilityMode == kBodyModeHwan )
+        strKey.append(L":HWAN:-:-", 9);
+    else
+        strKey.append(L":-:-:-", 6);
+    return PlayCueByName(strKey, &vPosition, 0.0f);
+}
+
+// 0xA70740 (also 0xA708D0 / 0xA708E0). The original also looks the character record up (unused).
+int CGEffSoundBody::PlayDeathSound(const LWString& strName, CIGIDObject* pObject, int /*nParam*/)
+{
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    LWString strKey = MakeClassCueKey(pCharacter, strName, L":-:-:-:-");
+    Vector3 vPosition;
+    ScalePositionTowardCamera(&vPosition, &pCharacter->m_vWorldPos, pCharacter->m_fModelHeight);
+    return PlayCueByName(strKey, &vPosition, 0.0f);
+}
+
+// 0xA708F0
+int CGEffSoundBody::PlayDamageSound(const LWString& strName, CIGIDObject* pObject, int nParam)
+{
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    const SCharacterRecord* pRecord = GetCharacterRecord(pCharacter);
+    Vector3 vPosition;
+    ScalePositionTowardCamera(&vPosition, &pCharacter->m_vWorldPos, pCharacter->m_fModelHeight);
+    if ( !IsPlayerRecord(pRecord) )
+        return PlayCueByName(MakeClassSkillCueKey(pCharacter, strName, nParam), &vPosition, 0.0f);
+
+    LWString strBase = MakePlayerCueKey(strName, L":");
+    if ( pCharacter->m_byVisibilityMode == kBodyModeHwan )
+        return PlayCueByName(strBase + L"-:HWAN:-:-", &vPosition, 0.0f);
+
+    LWString strSkillKey = strBase + GetSkillCueName(nParam, TRUE);
+    strSkillKey.append(L":-:-:-", 6);
+    if ( PlayCueByName(strSkillKey, &vPosition, 0.0f) )
+        return 1;
+    LWString strWeaponKey = strBase + GetWeaponCategoryName(pCharacter);
+    strWeaponKey.append(L":-:NORMAL", 9);
+    return PlayCueByName(strWeaponKey, &vPosition, 0.0f);
+}
+
+// 0xA70CF0 (also 0xA74890). Any object; the cue plays at its exact position.
+int CGEffSoundBody::PlayObjectDamageSound(const LWString& strName, CIGIDObject* pObject, int nParam)
+{
+    Vector3 vPosition = GetCuePosition(pObject);
+    LWString strBase = MakePlayerCueKey(strName, L":");
+    LWString strSkillKey = strBase + GetSkillCueName(nParam, TRUE);
+    strSkillKey.append(L":-:-:-", 6);
+    if ( PlayCueByName(strSkillKey, &vPosition, 0.0f) )
+        return 1;
+    return PlayCueByName(strBase + L"-:PUNCH:-:NORMAL", &vPosition, 0.0f);
+}
+
+// 0xA70F30
+int CGEffSoundBody::PlayDoubleDamageSound(const LWString& strName, CIGIDObject* pObject, int nParam)
+{
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    const SCharacterRecord* pRecord = GetCharacterRecord(pCharacter);
+    Vector3 vPosition;
+    ScalePositionTowardCamera(&vPosition, &pCharacter->m_vWorldPos, pCharacter->m_fModelHeight);
+    if ( !IsPlayerRecord(pRecord) )
+        return PlayCueByName(MakeClassSkillCueKey(pCharacter, strName, nParam), &vPosition, 0.0f);
+
+    LWString strBase = MakePlayerCueKey(strName, L":");
+    if ( pCharacter->m_byVisibilityMode == kBodyModeHwan )
+        return PlayCueByName(strBase + L"-:HWAN:-:-", &vPosition, 0.0f);
+
+    LWString strSkillKey = strBase + GetSkillCueName(nParam, TRUE);
+    strSkillKey.append(L":-:-:-", 6);
+    if ( PlayCueByName(strSkillKey, &vPosition, 0.0f) )
+        return 1;
+    LWString strWeaponKey = strBase + L"-:";
+    const wchar_t* pszWeapon = GetWeaponCategoryName(pCharacter);
+    strWeaponKey.append(pszWeapon, wcslen(pszWeapon));
+    strWeaponKey.append(L":-:NORMAL", 9);
+    return PlayCueByName(strWeaponKey, &vPosition, 0.0f);
+}
+
+// 0xA71350 (also 0xA714D0 .. 0xA71500)
+int CGEffSoundBody::PlayStandSound(const LWString& strName, CIGIDObject* pObject, int /*nParam*/)
+{
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    LWString strKey = MakeClassCueKey(pCharacter, strName, L":-:-:-:-");
+    Vector3 vPosition;
+    ScalePositionTowardCamera(&vPosition, &pCharacter->m_vWorldPos, pCharacter->m_fModelHeight);
+    return PlayCueByName(strKey, &vPosition, 0.0f);
+}
+
+// 0xA71510 (also 0xA718A0 .. 0xA718C0, 0xA748A0 / 0xA748B0)
+int CGEffSoundBody::PlaySwingSound(const LWString& strName, CIGIDObject* pObject, int nParam)
+{
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    const SCharacterRecord* pRecord = GetCharacterRecord(pCharacter);
+    Vector3 vPosition;
+    ScalePositionTowardCamera(&vPosition, &pCharacter->m_vWorldPos, pCharacter->m_fModelHeight);
+    if ( !IsPlayerRecord(pRecord) )
+        return PlayCueByName(MakeClassSkillCueKey(pCharacter, strName, nParam), &vPosition, 0.0f);
+
+    LWString strKey;
+    if ( pCharacter->m_byVisibilityMode == kBodyModeHwan )
+        strKey.assign(L"PLAYER:snd_swing3:-:HWAN:");   // every swing of the hwan mode is swing 3
+    else
+        strKey = MakePlayerCueKey(strName, L":-:");
+    const wchar_t* pszWeapon = GetWeaponCategoryName(pCharacter);
+    strKey.append(pszWeapon, wcslen(pszWeapon));
+    if ( pCharacter->m_byVisibilityMode == kBodyModeHwan )
+        strKey.append(L":-", 2);
+    else
+        strKey.append(L":-:-", 4);
+    return PlayCueByName(strKey, &vPosition, 0.0f);
+}
+
+// 0xA718D0 (also 0xA71BE0 .. 0xA71C00)
+int CGEffSoundBody::PlaySkillSwingSound(const LWString& strName, CIGIDObject* pObject, int nParam)
+{
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    const SCharacterRecord* pRecord = GetCharacterRecord(pCharacter);
+    Vector3 vPosition;
+    ScalePositionTowardCamera(&vPosition, &pCharacter->m_vWorldPos, pCharacter->m_fModelHeight);
+    if ( !IsPlayerRecord(pRecord) )
+        return PlayCueByName(MakeClassSkillCueKey(pCharacter, strName, nParam), &vPosition, 0.0f);
+
+    LWString strKey = MakePlayerCueKey(strName, L":");
+    const wchar_t* pszSkill = GetSkillCueName(nParam, TRUE);
+    strKey.append(pszSkill, wcslen(pszSkill));
+    strKey.append(L":-:-:-", 6);
+    return PlayCueByName(strKey, &vPosition, 0.0f);
+}
+
+// 0xA71C10
+int CGEffSoundBody::PlayActivateSound(const LWString& strName, CIGIDObject* pObject, int nParam)
+{
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    if ( pCharacter->m_dwRefObjId == (DWORD)-1 || !IsPlayerRecord(GetCharacterRecord(pCharacter)) )
+        return 1;
+    LWString strKey = MakePlayerCueKey(strName, L":");
+    const wchar_t* pszSkill = GetSkillCueName(nParam, TRUE);
+    strKey.append(pszSkill, wcslen(pszSkill));
+    strKey.append(L":-:-:-", 6);
+    Vector3 vPosition;
+    ScalePositionTowardCamera(&vPosition, &pCharacter->m_vWorldPos, pCharacter->m_fModelHeight);
+    return PlayCueByName(strKey, &vPosition, 0.0f);
+}
+
+// 0xA71DA0. The original also looks the character record up (unused).
+int CGEffSoundBody::PlayAvoidVoice(const LWString& strName, CIGIDObject* pObject, int /*nParam*/)
+{
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    LWString strKey = MakeClassCueKey(pCharacter, strName, L":-:-:-:-");
+    Vector3 vPosition;
+    ScalePositionTowardCamera(&vPosition, &pCharacter->m_vWorldPos, pCharacter->m_fModelHeight);
+    return PlayCueByName(strKey, &vPosition, 0.0f);
+}
+
+// 0xA71F30
+int CGEffSoundBody::PlayDeathVoice(const LWString& strName, CIGIDObject* pObject, int /*nParam*/)
+{
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    LWString strKey = MakeClassCueKey(pCharacter, strName, L":-:-:-:-");
+    Vector3 vPosition;
+    ScalePositionTowardCamera(&vPosition, &pCharacter->m_vWorldPos, pCharacter->m_fModelHeight);
+    return PlayCueByName(strKey, &vPosition, 0.0f);
+}
+
+// 0xA720B0
+int CGEffSoundBody::PlayMoanVoice(const LWString& strName, CIGIDObject* pObject, int /*nParam*/)
+{
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    LWString strKey = MakeClassCueKey(pCharacter, strName, L":-:");
+    const wchar_t* pszHitKind = GetHitKindName(pCharacter);
+    strKey.append(pszHitKind, wcslen(pszHitKind));
+    strKey.append(L":-:-", 4);
+    Vector3 vPosition;
+    ScalePositionTowardCamera(&vPosition, &pCharacter->m_vWorldPos, pCharacter->m_fModelHeight);
+    return PlayCueByName(strKey, &vPosition, 0.0f);
+}
+
+// 0xA72260 (also 0xA72570)
+int CGEffSoundBody::PlayShoutVoice(const LWString& strName, CIGIDObject* pObject, int nParam)
+{
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    const SCharacterRecord* pRecord = GetCharacterRecord(pCharacter);
+    Vector3 vPosition;
+    ScalePositionTowardCamera(&vPosition, &pCharacter->m_vWorldPos, pCharacter->m_fModelHeight);
+    if ( IsPlayerRecord(pRecord) )
+        return PlayCueByName(MakeClassCueKey(pCharacter, strName, L":-:-:-:-"), &vPosition, 0.0f);
+    return PlayCueByName(MakeClassSkillCueKey(pCharacter, strName, nParam), &vPosition, 0.0f);
 }
 
 // 0xA63540

@@ -46,6 +46,7 @@
 #include <wchar.h>                              // wcsncmp
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): FindCharLodData
+#include "TypeID.h"                             // STypeID: the job-suit predicates
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // Runtime-class records (each class's slot 0 returns its record) and CICharactor's class id.
@@ -226,7 +227,7 @@ CICharactor::CICharactor()
     m_dwHealth       = 0;
     m_dwUnknown450   = 0;
     m_dwMaxHealth    = 0;
-    m_dwExtraRefData = 0;
+    m_pSoundClass = NULL;
     m_pCharRecord    = NULL;
     m_byUnknown4FC   = 0;
     m_dwSpawnScalePercents = 0;
@@ -611,7 +612,7 @@ void CICharactor::LoadReferenceData(CMsgStreamBuffer* /*pMsg*/)
     if (m_pLodData && m_pLodData->pSoundName)
         g_pSoundBody->SetMusicPriority(m_pLodData->pSoundName->c_str(), kSoundChannelLoop, 1);   // slot 21
     if (m_pLodData)
-        m_dwExtraRefData = m_pLodData->dwExtraRefData;
+        m_pSoundClass = m_pLodData->pSoundClass;
 }
 
 // 0x9D1300 (slot 23)
@@ -637,7 +638,7 @@ void CICharactor::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
     {
         pMsg->ReadBytes(&g_adwPendingBuffSkill[i], 4);
         SSkillDataView* pSkill = FindSkillDataOnDemand(&g_GlobalDataManager, g_adwPendingBuffSkill[i]);
-        if (pSkill->param.bHasToken)
+        if (pSkill->record.bHasToken)
         {
             pMsg->ReadBytes(&g_adwPendingBuffToken[i], 4);
             if (this == g_pLocalPlayer)
@@ -1072,7 +1073,7 @@ void CICharactor::ResetReferenceData()
     if (m_pLodData && (m_pLodData->byFlags & kLodFlagWorldOption))
         g_worldView.vfptr->SetOption(&g_worldView, kWorldOptionModelSfx, 1);
     if (m_pLodData)
-        m_dwExtraRefData = m_pLodData->dwExtraRefData;
+        m_pSoundClass = m_pLodData->pSoundClass;
     ApplySpawnPosition();   // slot 27
 }
 
@@ -1349,10 +1350,6 @@ extern void (__thiscall* FinishSkillAction)(CIEntity* pDeco);                   
 extern BYTE (__thiscall* IsTypeId_1_2_3_1)(const SObjectDefinition* pRecord);                   // 0x666B80
 extern BYTE (__thiscall* IsTypeId_1_2_3_2)(const SObjectDefinition* pRecord);                   // 0x666BC0
 extern BYTE (__thiscall* IsTypeId_1_2_3_4)(const SObjectDefinition* pRecord);                   // 0x666C40
-extern BYTE (__thiscall* IsTypeId_3_1_7_Tier123)(const SItemDataView* pItem);                   // 0x666E60
-extern BYTE (__thiscall* IsTypeId_3_1_7_1)(const SItemDataView* pItem);                         // 0x9C8440
-extern BYTE (__thiscall* IsTypeId_3_1_7_2)(const SItemDataView* pItem);                         // 0x9C8480
-extern BYTE (__thiscall* IsTypeId_3_1_7_3)(const SItemDataView* pItem);                         // 0x9C84C0
 // CGlobalDataManager members (unported).
 extern SCharacterRecord* (__thiscall* CGlobalDataManager_GetCharacterData)(CGlobalDataManager* pMgr, DWORD dwRefObjId);   // 0x93F630
 extern CCharacterData* (__thiscall* CGlobalDataManager_FindCharacterDataOnDemand)(CGlobalDataManager* pMgr, DWORD dwRefObjId); // 0x93F370
@@ -2090,16 +2087,17 @@ void CICharactor::UpdateNameColor()
         if (pSlot && pSlot->dwItemId && GetObjectKind() != KIND_DEFAULT)
         {
             const SItemDataView* pItem = g_GlobalDataManager.GetItemData(pSlot->dwItemId);   // inlined 0x8BA440
-            if (IsTypeId_3_1_7_Tier123(pItem))
+            STypeID suitType(pItem->wPackedTypeId);
+            if (suitType.IsJobSuit())
             {
                 BYTE byKind = GetObjectKind();
-                if (((byKind == 1 || byKind == 3) && IsTypeId_3_1_7_2(pItem))
-                    || (byKind == 2 && (IsTypeId_3_1_7_1(pItem) || IsTypeId_3_1_7_3(pItem))))
+                if (((byKind == 1 || byKind == 3) && suitType.IsThiefSuit())
+                    || (byKind == 2 && (suitType.IsTraderSuit() || suitType.IsHunterSuit())))
                     bAttackable = 1;
                 if (IsExactKindOf(&g_CICUserRuntimeClass))
                 {
-                    if (((byKind == 1 || byKind == 3) && (IsTypeId_3_1_7_1(pItem) || IsTypeId_3_1_7_3(pItem)))
-                        || (byKind == 2 && IsTypeId_3_1_7_2(pItem)))
+                    if (((byKind == 1 || byKind == 3) && (suitType.IsTraderSuit() || suitType.IsHunterSuit()))
+                        || (byKind == 2 && suitType.IsThiefSuit()))
                         bSpecial = 1;
                 }
             }
@@ -2750,7 +2748,7 @@ void CICharactor::CreatePendingSkillEffects()
     {
         DWORD dwSkillId = g_adwPendingBuffSkill[i];
         SSkillDataView* pSkill = FindSkillDataOnDemand(&g_GlobalDataManager, dwSkillId);
-        if (pSkill->param.bHasToken)
+        if (pSkill->record.bHasToken)
         {
             CIEntity* pDeco = g_pfnCreateSkillDeco();
             StartSkillActionById(pDeco, g_adwPendingBuffToken[i], this, dwSkillId, 1, 0, g_abPendingBuffFlag[i]);
