@@ -53,7 +53,7 @@ struct SIsBig
 
     SMapObjectRecord    record;             // +0x00 the placement (SWorld::CreateMapObject)
     SMapObjectFade      fade;               // +0x1E (ResetForPool: state and alpha 0); fade.dwGeneration: the region shift's generation (SWorld::ShiftBlock)
-    DWORD               dw2B;               // +0x2B
+    DWORD               dwIntersectStamp;   // +0x2B SWorld::IntersectVisibleWorld: its m_dwIntersectStamp when the object was last tested (once per call)
     CCompoundObj*       pResource;          // +0x2F the loaded model (SWorld::LoadObjectModel); released by SWorld::ReleaseMapObject
     DWORD               dw33;               // +0x33 1 (constructor)
     DWORD               dwPlacementKey;     // +0x37 RegisterWorldObject's key; 0 / -1: none (the control binder skips it)
@@ -67,7 +67,7 @@ struct SIsBig
 #pragma pack(pop)
 
 C_ASSERT(FIELD_OFFSET(SIsBig, fade)               == 0x1E);
-C_ASSERT(FIELD_OFFSET(SIsBig, dw2B)               == 0x2B);
+C_ASSERT(FIELD_OFFSET(SIsBig, dwIntersectStamp)   == 0x2B);
 C_ASSERT(FIELD_OFFSET(SIsBig, pResource)          == 0x2F);
 C_ASSERT(FIELD_OFFSET(SIsBig, dw33)               == 0x33);
 C_ASSERT(FIELD_OFFSET(SIsBig, dwPlacementKey)     == 0x37);

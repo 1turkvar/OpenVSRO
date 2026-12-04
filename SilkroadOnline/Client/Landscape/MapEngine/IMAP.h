@@ -23,6 +23,7 @@ struct SEnvironmentRecord;
 struct SDecalObj2;
 template <class K, class V> class fast_multi_map;
 struct SDistanceIndexView;
+struct NavPlace;
 
 class IMAP
 {
@@ -77,13 +78,14 @@ public:
     virtual IDirect3DTexture9* GetWaterWaveTexture(int nIndex) = 0;                             // 27
     virtual IDirect3DTexture9* GetRainTexture(int nIndex) = 0;                                  // 28
     virtual IDirect3DTexture9* GetSnowTexture(int nIndex) = 0;                                  // 29
-    virtual bool  IntersectVisibleWorld(float* pfArg0, float* pfArg1, float* pfArg2, int nArg3) = 0; // 30
+    virtual bool  IntersectVisibleWorld(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd,
+                                        D3DXVECTOR3* pHit, int nUnused) = 0;                // 30
     virtual float GetCachedWaterHeightOrDefault(const D3DXVECTOR3* pPosition, float fDefault) = 0; // 31
     virtual float GetWaterHeight() = 0;                                                         // 32
     virtual void* GetEnvironmentColorData() = 0;                                                // 33
-    virtual BOOL  IntersectWorldSegment(DWORD dwArg0, const WORD* pwArg1, float fArg2,
-                                        const WORD* pwArg3, float fArg4, float fArg5, float fArg6,
-                                        WORD* pwArg7, int nArg8) = 0;                           // 34
+    virtual BOOL  IntersectWorldSegment(const NavPlace* pPlace, D3DXVECTOR3 vOrigin,
+                                        D3DXVECTOR3 vDirection, WORD* pwRegionId,
+                                        D3DXVECTOR3* pPosition) = 0;                        // 34
     virtual int   OnDeviceCreated() = 0;                                                        // 35
     virtual int   OnDeviceDeleted() = 0;                                                        // 36
     virtual int   OnDeviceRestored() = 0;                                                       // 37

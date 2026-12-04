@@ -145,13 +145,14 @@ struct SWorld : public IMAP
     virtual IDirect3DTexture9* GetWaterWaveTexture(int nIndex);                             // 27 0xA302C0
     virtual IDirect3DTexture9* GetRainTexture(int nIndex);                                  // 28 0xA302D0
     virtual IDirect3DTexture9* GetSnowTexture(int nIndex);                                  // 29 0xA302E0
-    virtual bool  IntersectVisibleWorld(float* pfArg0, float* pfArg1, float* pfArg2, int nArg3); // 30 0xA142B0 (F7)
+    virtual bool  IntersectVisibleWorld(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd,
+                                        D3DXVECTOR3* pHit, int nUnused);                    // 30 0xA142B0
     virtual float GetCachedWaterHeightOrDefault(const D3DXVECTOR3* pPosition, float fDefault); // 31 0xA23490
     virtual float GetWaterHeight();                                                         // 32 0xA302F0
     virtual void* GetEnvironmentColorData();                                                // 33 0xA30300
-    virtual BOOL  IntersectWorldSegment(DWORD dwArg0, const WORD* pwArg1, float fArg2,
-                                        const WORD* pwArg3, float fArg4, float fArg5, float fArg6,
-                                        WORD* pwArg7, int nArg8);                           // 34 0xA01310 (F7)
+    virtual BOOL  IntersectWorldSegment(const NavPlace* pPlace, D3DXVECTOR3 vOrigin,
+                                        D3DXVECTOR3 vDirection, WORD* pwRegionId,
+                                        D3DXVECTOR3* pPosition);                            // 34 0xA01310
     virtual int   OnDeviceCreated();                                                        // 35 0x9EFC60 (F6)
     virtual int   OnDeviceDeleted();                                                        // 36 0x9EF470
     virtual int   OnDeviceRestored();                                                       // 37 0x9F0AF0
@@ -472,7 +473,7 @@ public:
     DWORD                   m_anIndexTriangles[4];      // +0x2F5C the triangles of m_apIndexBuffer
     IVBStatic*              m_apCellTexCoordBuffer[6][6]; // +0x2F6C [cell z][cell x]: the block's texture coordinates in the region texture (8-byte vertices; F6)
     IVBStatic*              m_apTileTexCoordBuffer[4][18][49]; // +0x2FFC [layer][atlas layout][tile]: the texture coordinates of the tile's atlas cell (16-byte vertices; F6)
-    DWORD                   m_dw671C;                   // +0x671C
+    DWORD                   m_dwIntersectStamp;         // +0x671C IntersectVisibleWorld counts it up per call; SIsBig::dwIntersectStamp marks the objects tested in that call
     DWORD                   m_nTextureLodGeneration;    // +0x6720 SetOption 14 and every field-region change (SetCurrentRegion) count up; the objects compare it (SMapObjectFade::dwGeneration: the region shift, the fade's 50-generation keep)
     int                     m_nTerrainBlocks;           // +0x6724 PrepareVisibleBlocks: the sorted blocks within m_fFogEnd + 1280 (their terrain layers built)
     int                     m_nObjectBlocks;            // +0x6728 PrepareVisibleBlocks: the sorted blocks within s_fObjectViewDistance + 320 (their objects prepared)
@@ -648,7 +649,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_apIndexBuffer)          == 0x2F4C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_anIndexTriangles)       == 0x2F5C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apCellTexCoordBuffer)   == 0x2F6C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apTileTexCoordBuffer)   == 0x2FFC);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw671C)                 == 0x671C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_dwIntersectStamp)       == 0x671C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nTextureLodGeneration)  == 0x6720);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nTerrainBlocks)         == 0x6724);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nObjectBlocks)          == 0x6728);

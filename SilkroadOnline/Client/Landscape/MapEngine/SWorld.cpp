@@ -4161,6 +4161,183 @@ IDirect3DTexture9* SWorld::GetSnowTexture(int nIndex)
     return m_apSnowTexture[nIndex];
 }
 
+// --- F7: the world's segment tests ------------------------------------------------------------------
+
+// 0x9FC580 (__thiscall on the aabb float[6]; index BoundingBoxIntersectsSegment, unported): whether the
+// segment (a..b) crosses the axis-aligned box (as CFrustum.cpp declares it).
+extern bool (__thiscall* AabbIntersectsSegment_9FC580)(const float* aabb, const D3DXVECTOR3* a, const D3DXVECTOR3* b);
+
+namespace
+{
+    // 0x00E1B85C: the "no hit yet" distance of the segment tests.
+    const float kNoIntersection = 9.9999997e37f;
+    // The nearest visible blocks the segment tests look at.
+    const int   kIntersectBlockCount = 10;
+    // 0x00EC5834: the two triangles of a quad (corners 0, 1, 2, 3 around it).
+    const WORD  s_awQuadTriangle[2][3] = { { 0, 1, 2 }, { 0, 2, 3 } };
+
+    // The block's water quad: its 320x320 square at the water height, (x, z), (x, z + 320),
+    // (x + 320, z + 320), (x + 320, z) (relative to the current region).
+    void GetWaterQuad(const SBlockCache* pBlock, D3DXVECTOR3* pQuad)
+    {
+        const D3DXVECTOR3& vCorner = pBlock->vPosition;
+        const float fSize = (float)SBlockCache::kBlockSize;
+        const float fY = vCorner.y + pBlock->mapData.fWaterHeight;
+        pQuad[0] = D3DXVECTOR3(vCorner.x + 0.0f,  fY, vCorner.z + 0.0f);
+        pQuad[1] = D3DXVECTOR3(vCorner.x + 0.0f,  fY, vCorner.z + fSize);
+        pQuad[2] = D3DXVECTOR3(vCorner.x + fSize, fY, vCorner.z + fSize);
+        pQuad[3] = D3DXVECTOR3(vCorner.x + fSize, fY, vCorner.z + 0.0f);
+    }
+
+    // The quad of terrain cell (nCellX, nCellZ) of pBlock (relative to the current region): (x, z),
+    // (x, z + 1), (x + 1, z + 1), (x + 1, z) at the heights of the grid.
+    void GetWorldCellQuad(const SBlockCache* pBlock, int nCellX, int nCellZ, D3DXVECTOR3* pQuad)
+    {
+        const SMapVertex* pVertex = pBlock->mapData.aVertex;
+        const int nSide = SBlockMapData::kVerticesPerSide;
+        const D3DXVECTOR3& vCorner = pBlock->vPosition;
+        const float fX0 = g_afBlockGridCoord[nCellX] + vCorner.x;
+        const float fX1 = g_afBlockGridCoord[nCellX + 1] + vCorner.x;
+        const float fZ0 = g_afBlockGridCoord[nCellZ] + vCorner.z;
+        const float fZ1 = g_afBlockGridCoord[nCellZ + 1] + vCorner.z;
+        pQuad[0] = D3DXVECTOR3(fX0, pVertex[nCellZ * nSide + nCellX].fHeight + vCorner.y, fZ0);
+        pQuad[1] = D3DXVECTOR3(fX0, pVertex[(nCellZ + 1) * nSide + nCellX].fHeight + vCorner.y, fZ1);
+        pQuad[2] = D3DXVECTOR3(fX1, pVertex[(nCellZ + 1) * nSide + nCellX + 1].fHeight + vCorner.y, fZ1);
+        pQuad[3] = D3DXVECTOR3(fX1, pVertex[nCellZ * nSide + nCellX + 1].fHeight + vCorner.y, fZ0);
+    }
+
+    // Triangle nTriangle of the quad (s_awQuadTriangle) crossed by the segment pStart -> pEnd; *pvHit
+    // the crossing. The bodies build the triangle inline: its corners, then NavTriangle::ComputePlane
+    // (0x45C420; IntersectWorldSegment's water triangles through the corner setter 0x45C380), then
+    // NavTriangle::IntersectSegment (0x45C750).
+    bool IntersectQuadTriangle(const D3DXVECTOR3* pQuad, int nTriangle, const D3DXVECTOR3* pStart,
+                               const D3DXVECTOR3* pEnd, D3DXVECTOR3* pvHit)
+    {
+        NavTriangle triangle;
+        triangle.SetCorners(reinterpret_cast<const Vector3*>(&pQuad[s_awQuadTriangle[nTriangle][0]]),
+                            reinterpret_cast<const Vector3*>(&pQuad[s_awQuadTriangle[nTriangle][1]]),
+                            reinterpret_cast<const Vector3*>(&pQuad[s_awQuadTriangle[nTriangle][2]]));
+        return triangle.IntersectSegment(reinterpret_cast<Vector3*>(pvHit), reinterpret_cast<const Vector3*>(pEnd),
+                                         reinterpret_cast<const Vector3*>(pStart));
+    }
+
+    // The squared distance from *pFrom to *pTo (as IntersectVisibleWorld sums it: y, x, z).
+    float DistanceSq(const D3DXVECTOR3* pFrom, const D3DXVECTOR3* pTo)
+    {
+        const D3DXVECTOR3 vDelta = *pTo - *pFrom;
+        return vDelta.y * vDelta.y + vDelta.x * vDelta.x + vDelta.z * vDelta.z;
+    }
+}
+
+// slot 30 (0xA142B0; the last argument is not read): the point of the visible world the segment
+// pStart -> pEnd hits nearest to pStart, into *pHit. In a dungeon the current dungeon block's own test
+// (CRTDunBlock slot 10). In the field, the nearest (at most 10) visible blocks whose horizon quads were
+// drawn and whose box the segment crosses: their cell's map objects (each tested once per call: the
+// segment taken into the model's frame, CCompoundObj::TestGeometryIntersection), their plain water
+// (type 1) and their 16x16 terrain cells, two triangles each. False when nothing is hit.
+bool SWorld::IntersectVisibleWorld(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, D3DXVECTOR3* pHit,
+                                   int /*nUnused*/)
+{
+    if ( (short)m_wCurrentRegion < 0 )
+    {
+        CRTDunBlock* pBlock = m_pDungeon->GetBlock(m_nCurrentInterior);
+        pBlock->vtbl->Prepare(pBlock);
+        D3DXVECTOR3 vHit(0.0f, 0.0f, 0.0f);     // 0xBBDF60
+        if ( !pBlock->vtbl->IntersectSegment(pBlock, pStart, pEnd, &vHit) )
+            return false;
+        *pHit = vHit;
+        return true;
+    }
+
+    ++m_dwIntersectStamp;
+    float fBestDistanceSq = kNoIntersection;
+    for ( int nBlock = 0; nBlock < m_nSortedBlocks && nBlock < kIntersectBlockCount; ++nBlock )
+    {
+        SBlockCache* pBlock = m_ppSortedBlocks[nBlock];
+        if ( !pBlock->bHorizonTested || !AabbIntersectsSegment_9FC580(pBlock->GetWorldAabb(), pStart, pEnd) )
+            continue;
+
+        // The map objects of the block's cell (the cell's other blocks share them: the stamp).
+        LVector<SIsBig*>::Type& vecObjects = pBlock->pCell->vecObjects;
+        for ( LVector<SIsBig*>::Type::iterator it = vecObjects.begin(); it != vecObjects.end(); ++it )
+        {
+            SIsBig* pObject = *it;
+            if ( !pObject->pResource || pObject->dwIntersectStamp == m_dwIntersectStamp )
+                continue;
+            pObject->dwIntersectStamp = m_dwIntersectStamp;
+            const D3DXVECTOR3 vPosition = pObject->vWorldPosition;
+
+            // The model's rotation (its transform without the translation) and its inverse
+            // (MatrixInverseAffine 0x43CB10).
+            D3DXMATRIX matRotation = *static_cast<const D3DXMATRIX*>(pObject->pResource->GetTransform());
+            matRotation._41 = 0.0f;
+            matRotation._42 = 0.0f;
+            matRotation._43 = 0.0f;
+            D3DXMATRIX matInverse;
+            D3DXMatrixInverse(&matInverse, NULL, &matRotation);
+            const D3DXVECTOR3 vStartOffset = *pStart - vPosition;
+            const D3DXVECTOR3 vEndOffset = *pEnd - vPosition;
+            D3DXVECTOR3 vLocalStart;
+            D3DXVECTOR3 vLocalEnd;
+            D3DXVec3TransformCoord(&vLocalStart, &vStartOffset, &matInverse);     // 0x410C30
+            D3DXVec3TransformCoord(&vLocalEnd, &vEndOffset, &matInverse);
+            D3DXVECTOR3 vLocalHit(0.0f, 0.0f, 0.0f);                              // 0xBBDF60
+            // The slot's neutral int arguments are the three vectors.
+            if ( !pObject->pResource->TestGeometryIntersection(reinterpret_cast<int>(&vLocalStart),
+                                                               reinterpret_cast<int>(&vLocalEnd),
+                                                               reinterpret_cast<int>(&vLocalHit)) )
+                continue;
+            D3DXVECTOR3 vHit;
+            D3DXVec3TransformCoord(&vHit, &vLocalHit, &matRotation);
+            vHit += vPosition;
+            const float fDistanceSq = DistanceSq(pStart, &vHit);
+            if ( fDistanceSq < fBestDistanceSq )
+            {
+                fBestDistanceSq = fDistanceSq;
+                *pHit = vHit;
+            }
+        }
+
+        D3DXVECTOR3 aQuad[4];
+        D3DXVECTOR3 vHit;
+        if ( pBlock->mapData.byWaterType == 1 && pBlock->mapData.byWaterFlag )
+        {
+            GetWaterQuad(pBlock, aQuad);
+            for ( int nTriangle = 0; nTriangle < 2; ++nTriangle )
+            {
+                if ( !IntersectQuadTriangle(aQuad, nTriangle, pStart, pEnd, &vHit) )
+                    continue;
+                const float fDistanceSq = DistanceSq(pStart, &vHit);
+                if ( fDistanceSq < fBestDistanceSq )
+                {
+                    fBestDistanceSq = fDistanceSq;
+                    *pHit = vHit;
+                }
+            }
+        }
+
+        for ( int nCellZ = 0; nCellZ < SBlockMapData::kTilesPerSide; ++nCellZ )
+        {
+            for ( int nCellX = 0; nCellX < SBlockMapData::kTilesPerSide; ++nCellX )
+            {
+                GetWorldCellQuad(pBlock, nCellX, nCellZ, aQuad);
+                for ( int nTriangle = 0; nTriangle < 2; ++nTriangle )
+                {
+                    if ( !IntersectQuadTriangle(aQuad, nTriangle, pStart, pEnd, &vHit) )
+                        continue;
+                    const float fDistanceSq = DistanceSq(pStart, &vHit);
+                    if ( fDistanceSq < fBestDistanceSq )
+                    {
+                        fBestDistanceSq = fDistanceSq;
+                        *pHit = vHit;
+                    }
+                }
+            }
+        }
+    }
+    return fBestDistanceSq < kNoIntersection;
+}
+
 // slot 31 (0xA23490): the water height of the cached block under *pPosition (clamped to the map);
 // fDefault when the block is not in the cache or has no water.
 float SWorld::GetCachedWaterHeightOrDefault(const D3DXVECTOR3* pPosition, float fDefault)
@@ -4189,6 +4366,70 @@ float SWorld::GetWaterHeight()
 void* SWorld::GetEnvironmentColorData()
 {
     return &m_vLightAmbient;
+}
+
+// slot 34 (0xA01310): the world hit by the ray from vOrigin along vDirection (normalised, 1000 units)
+// nearest to vOrigin: *pwRegionId its region and *pPosition the hit relative to that region. The
+// nearest (at most 10) visible blocks, unconditionally: their plain water (type 1) and their 16x16
+// terrain cells, two triangles each; then the navigation mesh (the region manager's FindNearestHit
+// around *pPlace), which replaces the result when it hits nearer. FALSE when nothing is hit.
+BOOL SWorld::IntersectWorldSegment(const NavPlace* pPlace, D3DXVECTOR3 vOrigin, D3DXVECTOR3 vDirection,
+                                   WORD* pwRegionId, D3DXVECTOR3* pPosition)
+{
+    D3DXVec3Normalize(&vDirection, &vDirection);       // 0x410CD0
+    vDirection *= 1000.0f;
+    const D3DXVECTOR3 vEnd = vOrigin + vDirection;
+    float fBestDistance = kNoIntersection;
+
+    for ( int nBlock = 0; nBlock < m_nSortedBlocks && nBlock < kIntersectBlockCount; ++nBlock )
+    {
+        SBlockCache* pBlock = m_ppSortedBlocks[nBlock];
+        if ( !pBlock )
+            continue;
+
+        D3DXVECTOR3 aQuad[4];
+        D3DXVECTOR3 vHit;
+        const bool bWater = pBlock->mapData.byWaterType == 1 && pBlock->mapData.byWaterFlag;
+        const int nQuads = 1 + SBlockMapData::kTilesPerSide * SBlockMapData::kTilesPerSide;
+        // Quad 0 is the water (when the block has plain water), then the terrain cells row by row.
+        for ( int nQuad = bWater ? 0 : 1; nQuad < nQuads; ++nQuad )
+        {
+            if ( nQuad == 0 )
+                GetWaterQuad(pBlock, aQuad);
+            else
+                GetWorldCellQuad(pBlock, (nQuad - 1) % SBlockMapData::kTilesPerSide,
+                                 (nQuad - 1) / SBlockMapData::kTilesPerSide, aQuad);
+            for ( int nTriangle = 0; nTriangle < 2; ++nTriangle )
+            {
+                if ( !IntersectQuadTriangle(aQuad, nTriangle, &vOrigin, &vEnd, &vHit) )
+                    continue;
+                const float fDistance = sqrtf(DistanceSq(&vOrigin, &vHit));
+                if ( !(fBestDistance > fDistance) )
+                    continue;
+                fBestDistance = fDistance;
+                *pwRegionId = pBlock->pRegion->wRegionId;
+                // The offset goes through the region-shift global (0x01101938), as in the original.
+                GetOffsetFromCurrentRegion(*pwRegionId, &s_vRegionShift);
+                *pPosition = vHit + s_vRegionShift;
+            }
+        }
+    }
+
+    // The navigation mesh: its hit (nearer than fBestDistance, which it updates) wins.
+    NavPlace hit;
+    hit.dw00 = 0;
+    hit.dw04 = 0;
+    hit.wRegionID = 0;
+    hit.pos.x = 0.0f;
+    hit.pos.y = 0.0f;
+    hit.pos.z = 0.0f;
+    if ( g_pRegionManager->FindNearestHit(pPlace, reinterpret_cast<const Vector3*>(&vOrigin),
+                                          reinterpret_cast<const Vector3*>(&vEnd), &hit, &fBestDistance) )
+    {
+        *pwRegionId = hit.wRegionID;
+        *pPosition = D3DXVECTOR3(hit.pos.x, hit.pos.y, hit.pos.z);
+    }
+    return fBestDistance < kNoIntersection;
 }
 
 // 0x9EF400 (index NextStrictPowerOfTwo): the power of two above the highest set bit of nValue (a power
