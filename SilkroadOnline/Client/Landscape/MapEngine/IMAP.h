@@ -88,5 +88,5 @@ public:
     virtual int   IsOptionEnabled(int nOption) = 0;                                             // 44
     virtual void  RegisterWorldObject(const char* pszCodeName, WORD wRegionId, const Vector3* pPos,
                                       float fAngle, DWORD dwKey) = 0;                           // 45
-    virtual void  SetEnvironmentGroupEnabled(BOOL bEnable, DWORD dwRegionId) = 0;               // 46
+    virtual void  SetEnvironmentGroupEnabled(BOOL bEnable, DWORD dwKey) = 0;                    // 46
 };

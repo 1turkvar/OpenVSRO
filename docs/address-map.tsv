@@ -23842,3 +23842,4 @@ sro_client	0xa1baf0	sub_A1BAF0	SWorld::UpdateEnvironment
 sro_client	0x9f6c10	sub_9F6C10	ConvertColorToAverageGray (SWorld.cpp)
 sro_client	0x9f6c40	sub_9F6C40	AddAndClampColorChannels (SWorld.cpp)
 sro_client	0xa30310	sub_A30310	SWorld::GetCurrentEnvironment (was GetMapResource)
+sro_client	0xa28820	sub_A28820	SWorld::SetEnvironmentGroupEnabled

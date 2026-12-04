@@ -152,7 +152,7 @@ struct SWorld : public IMAP
     virtual int   IsOptionEnabled(int nOption);                                             // 44 0x9F7050
     virtual void  RegisterWorldObject(const char* pszCodeName, WORD wRegionId, const Vector3* pPos,
                                       float fAngle, DWORD dwKey);                           // 45 0xA284D0
-    virtual void  SetEnvironmentGroupEnabled(BOOL bEnable, DWORD dwRegionId);               // 46 0xA28820 (F3)
+    virtual void  SetEnvironmentGroupEnabled(BOOL bEnable, DWORD dwKey);                    // 46 0xA28820
 
     // --- non-virtual members the ported slots call (F2..F7) ---
     // Inline (CreateBlockCache 0xA35C50): the map has region wRegionId (its bit in m_abRegionMap,

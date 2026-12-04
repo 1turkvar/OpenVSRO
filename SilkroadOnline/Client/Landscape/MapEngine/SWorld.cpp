@@ -1423,6 +1423,35 @@ void SWorld::RegisterWorldObject(const char* pszCodeName, WORD wRegionId, const 
     pGroup->listObjects.push_back(entry);
 }
 
+// slot 46 (0xA28820): enabling, the environment group of region dwKey (made when missing) is enabled;
+// disabling, dwKey is taken as an object key (region << 16 | object id): it is kept across
+// RebuildObjectCacheAssociations (m_mapPersistentObjects) and a nameless object is made for it in the
+// object cache, as RebuildObjectCacheAssociations makes them. (Disabling never clears a group's flag.)
+void SWorld::SetEnvironmentGroupEnabled(BOOL bEnable, DWORD dwKey)
+{
+    if ( !bEnable )
+    {
+        m_mapPersistentObjects[dwKey] = 0;
+        SMapObjectSource source = { (DWORD)-1, NULL };
+        SIsBig* pObject = m_objectCache.AcquireNew(dwKey, source);
+        pObject->record.wRegionId = HIWORD(dwKey);
+        pObject->record.wObjectId = LOWORD(dwKey);
+        return;
+    }
+
+    LHashMap<DWORD, SEnvironmentGroup*>::Type::iterator itGroup = m_mapEnvironmentGroups.find(dwKey);
+    if ( itGroup == m_mapEnvironmentGroups.end() )
+    {
+        SEnvironmentGroup* pGroup = new SEnvironmentGroup;   // operator new(13)
+        m_mapEnvironmentGroups[dwKey] = pGroup;
+        pGroup->bEnabled = 1;
+    }
+    else
+    {
+        itGroup->second->bEnabled = 1;
+    }
+}
+
 // --- the cache callbacks (MapCallBack.cpp) ----------------------------------------------------------
 
 // 0xA361B0 (m_regionCache): region wRegionId: its place, the handle of its height file "<z>\<x>.m",
