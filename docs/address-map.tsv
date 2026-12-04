@@ -22318,3 +22318,18 @@ sro_client	0xbb5df0	sub_BB5DF0	CD3DSettingsDialog::MultisampleQualityChanged
 sro_client	0xbb5e10	sub_BB5E10	CD3DSettingsDialog::VertexProcessingChanged
 sro_client	0xbb5e30	sub_BB5E30	CD3DSettingsDialog::PresentIntervalChanged
 sro_client	0xbb4dc0	sub_BB4DC0	VertexProcessingTypeToString
+sro_client	0x489910	sub_489910	CNInterfaceManager::CNInterfaceManager
+sro_client	0x489a10	sub_489A10	CNInterfaceManager::~CNInterfaceManager
+sro_client	0x489b10	sub_489B10	CNInterfaceManager::GetInstance
+sro_client	0x489b80	sub_489B80	CNInterfaceManager::CreateInterfaceWindow
+sro_client	0x48b3f0	sub_48B3F0	CNInterfaceManager::RemoveWindowRecursive
+sro_client	0x48b970	sub_48B970	CNInterfaceManager::ClearAllRecords
+sro_client	0x48bc70	sub_48BC70	CNInterfaceManager::FindWindowByIdAndParent
+sro_client	0x48be70	sub_48BE70	CNInterfaceManager::FindRecordByIdAndParent
+sro_client	0x48c640	sub_48C640	CNInterfaceManager::CollectChildWindowIds
+sro_client	0x48c930	sub_48C930	CNInterfaceManager::ClearSelection
+sro_client	0x48cb00	sub_48CB00	CNInterfaceManager::ReparentSelectionInto
+sro_client	0x48cf10	sub_48CF10	CNInterfaceManager::RefreshContainedWindows
+sro_client	0x48cf60	sub_48CF60	CNInterfaceManager::RemoveTopmostWindow
+sro_client	0x4897d0	sub_4897D0	SNInterfaceRecord::SNInterfaceRecord
+sro_client	0x48b5a0	sub_48B5A0	SNInterfaceRecord::~SNInterfaceRecord (implicit)
