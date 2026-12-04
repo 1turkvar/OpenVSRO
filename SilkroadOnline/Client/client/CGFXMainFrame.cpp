@@ -3,8 +3,7 @@
 #include "CGWnd.h"
 #include "SGWndRuntimeClass.h"
 #include "SControlerView.h"
-#include "CD3DApplication.h"                    // g_pd3dDevice / g_d3dCaps (defined here with the other gfxmainframe globals)
-#include "SCameraView.h"                        // the video object (0x0110F7EC): BeginScene / EndScene / Present
+#include "CGFXVideo3d.h"                        // g_pCamera / g_pd3dDevice / g_d3dCaps (defined here with the other gfxmainframe globals)
 #include "CNGFontCharManager.h"                 // SNGFont (the m_fonts element)
 #include "gfx/gfxmainframe/FrameTime.h"         // the per-frame time globals ProcessFrame publishes
 #include "gfx/gfxmainframe/LVIDEO.h"            // g_LVideo (software render path)
@@ -28,8 +27,6 @@ extern void  (__thiscall* CControler_ClearEventQueue)(SControlerView* pThis);   
 // SNGFont (CNGFontCharManager.h): DeleteObject of its 4 HFONTs (unported face helper).
 extern void  (__thiscall* SNGFont_ReleaseFonts)(SNGFont* self);             // 0xBA9F80 DeleteObject x4
 
-// The video object of the Direct3D layer (CGFXVideo3d, unported).
-extern SCameraView*      g_pCamera;      // 0x0110F7EC the video object (CGFXVideo3d)
 extern BOOL              g_bAppActive;   // 0x00ED7CB4 the game window is active (window procedure)
 
 CGFXMainFrame*  g_pMainFrame = NULL;     // 0x0110F7D0
@@ -39,6 +36,7 @@ int             g_nFramePitch = 0;       // 0x0110F7C8
 D3DSURFACE_DESC g_d3dsdBackBuffer;       // 0x0110F670 the back buffer description (GFXMSG_DEVICE_RESET)
 D3DCAPS9        g_d3dCaps;               // 0x0110F690 the device caps (CD3DApplication::Initialize3DEnvironment)
 IDirect3DDevice9* g_pd3dDevice = NULL;   // 0x0110F7CC the device (CD3DApplication::Initialize3DEnvironment)
+CGFXVideo3d*    g_pCamera = NULL;        // 0x0110F7EC the video object (CGFXVideo3d ctor / CGame::InitializeGame)
 
 DWORD CGFXMainFrame::s_dwLastFrameUpdateTick = 0;   // 0x0110F998
 DWORD CGFXMainFrame::s_dwSavedFocusWindowId = 0;    // 0x0110F99C
@@ -298,7 +296,7 @@ char CGFXMainFrame::RenderProcess()
     }
 
     SendGraphicsMessage(GFXMSG_PRE_RENDER, 0, 0);
-    if ( !g_pCamera->vfptr->BeginScene(g_pCamera) )
+    if ( !g_pCamera->BeginScene() )                   // video slot 25
         return 1;
     SendGraphicsMessage(GFXMSG_RENDER_3D, 0, 0);
     m_pProcess->DispatchEnabledPhases();              // process slot 13: the 3D pass
@@ -307,8 +305,8 @@ char CGFXMainFrame::RenderProcess()
     for ( LList<CGWnd*>::Type::iterator it = CGWnd::s_rootWindows.begin(); it != CGWnd::s_rootWindows.end(); ++it )
         (*it)->CGWnd::DispatchEnabledPhasesAlias();   // draw each root window
     SendGraphicsMessage(GFXMSG_POST_RENDER, 0, 0);
-    g_pCamera->vfptr->EndScene(g_pCamera);
-    g_pCamera->vfptr->Present(g_pCamera, NULL, NULL, NULL, NULL);
+    g_pCamera->EndScene();                            // video slot 26
+    g_pCamera->Present(NULL, NULL, NULL, NULL);       // video slot 27
     return 1;
 }
 

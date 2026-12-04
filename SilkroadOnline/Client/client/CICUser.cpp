@@ -19,7 +19,7 @@
 #include "SGameOptionsView.h"
 #include "SDisplayConfigView.h"
 #include "SWorldView.h"
-#include "SCameraView.h"
+#include "CGFXVideo3d.h"                // g_pCamera (the video object)
 #include "SRenderContextView.h"
 #include "SFontTextureView.h"
 #include "SScreenVertexBufferView.h"
@@ -41,7 +41,6 @@ extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no users of relation 202
 extern SGameOptionsView   g_gameOptions;         // 0x00EED3C3 (inlined accessor 0x4F9D00)
 extern SWorldView         g_worldView;           // 0x01101950 (inlined accessor 0x9EDD60)
 extern SRenderContextView g_renderContextView;   // 0x01112FB0
-extern SCameraView*       g_pCamera;             // 0x0110F7EC
 extern SGInterfaceView*   g_pCGInterface;        // 0x0110F80C
 
 // The guilds the local guild is at war with (map at 0x00EEDC04).
@@ -538,7 +537,7 @@ void CICUser::Render()
         dHeight = m_blend22C.vCurrent + kLabelHeight;
     vWorld.y = (float)(dHeight + vWorld.y);
     D3DXVECTOR3 vScreen;
-    g_pCamera->vfptr->ProjectToScreen(g_pCamera, 0, &vScreen, 0, &vWorld, 1);
+    g_pCamera->ProjectVertices(false, &vScreen, NULL, &vWorld, 1);   // video slot 33
     m_vLabelPos = vScreen;
 
     CachedRenderStateSet(RenderStateWrapper(), kRenderStateZEnable, 0);

@@ -16,7 +16,7 @@
 #include "CDropItemManager.h"                   // g_DropItemManager
 #include "Data/SObjectDefinition.h"             // m_pRefObj / the type word
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
-#include "SCameraView.h"
+#include "CGFXVideo3d.h"                // g_pCamera (the video object)
 #include "SSoundManagerView.h"
 
 // --- statics of the item source file (initialized by the dynamic initializers 0xD76640 / 0xD76680) -----
@@ -42,7 +42,6 @@ extern BYTE  g_CIDecoDisappearClassMeta; // 0x0110A790  CIDecoDisappear (fade-ou
 extern BYTE  g_bShowItemNames;           // 0x00EEF5F5
 // The text table (unported).
 extern char  g_nameTextTable;            // 0x00EEDE90
-extern SCameraView* g_pCamera;           // 0x0110F7EC
 
 class CEntityManager;
 extern CEntityManager* g_pEntityManager; // 0x0110F7D8
@@ -255,7 +254,7 @@ void CIItem::Render()
     D3DXVECTOR3 vLabel = m_vWorldPos;
     vLabel.y = (float)(vLabel.y + kNameLabelHeight);
     D3DXVECTOR3 vScreen;
-    g_pCamera->vfptr->ProjectToScreen(g_pCamera, 0, &vScreen, 0, &vLabel, 1);
+    g_pCamera->ProjectVertices(false, &vScreen, NULL, &vLabel, 1);   // video slot 33
     CGFontTexture_RenderBackground(m_abNameFont, &vScreen, kNameLabelAlpha);
 }
 

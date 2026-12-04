@@ -31,7 +31,7 @@
 #include "SEquipSlotView.h"
 #include "SEntityManagerView.h"
 #include "SQuestStateView.h"
-#include "SCameraView.h"
+#include "CGFXVideo3d.h"                // g_pCamera (the video object)
 #include "SPointLightParam.h"
 #include "SFontTextureView.h"
 #include "CGWnd.h"                              // the quick-state windows (DrawStatusBars)
@@ -1346,7 +1346,6 @@ extern BYTE  g_CICPlayerClassMeta;       // 0x00EF1B44  CICPlayer (the local cha
 extern BYTE  g_CICGuardClassMeta;        // 0x00EEF710  CICGuard
 extern BYTE  g_CIDecoSkillClassMeta;     // 0x0110A808  CIDecoSkill (runtime class of the skill decorations)
 extern SGInterfaceView*  g_pCGInterface;    // 0x0110F80C
-extern SCameraView*      g_pCamera;         // 0x0110F7EC
 extern SGameOptionsView  g_gameOptions;     // 0x00EED3C3 (inlined accessor 0x4F9D00)
 extern BYTE  g_bShowCharacterLabels;     // 0x00EC4B58  titles and names are drawn
 extern LString g_strRideBoneName;        // 0x00EC4CFC  the bone a rider sits on
@@ -1821,7 +1820,7 @@ void CICharactor::DrawNameLabels()
     else
         vLabel.y = m_blend22C.vCurrent + kLabelHeight + vLabel.y;
     D3DXVECTOR3 vScreen;
-    g_pCamera->vfptr->ProjectToScreen(g_pCamera, 0, &vScreen, 0, &vLabel, 1);
+    g_pCamera->ProjectVertices(false, &vScreen, NULL, &vLabel, 1);   // video slot 33
     m_vLabelPos    = vScreen;
     m_vLabelPos.x += 0.5f;
 
