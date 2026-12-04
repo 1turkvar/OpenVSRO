@@ -71,15 +71,21 @@ struct SCOSInfo
     float    fHungerRate;    // +163AC hunger drain rate (RefreshCosStats)
     float    fHungerAccum;   // +163B0 accumulated hunger (reset to 0 here)
     DWORD    dwField163B4;   // +163B4 (ctor 0)
-    DWORD    reserved163B8[4];// +163B8 (never initialised)
+    // The place the COS was last seen (CICCos::Despawn stores its server position here; the pet
+    // pickup search falls back to it while the COS object is gone). Never initialised.
+    WORD     wLastRegionId;  // +163B8
+    WORD     wPad163BA;      // +163BA
+    float    afLastPos[3];   // +163BC region-local x / y / z
     DWORD    dwField163C8;   // +163C8 (ctor 0)
-    DWORD    dwField163CC;   // +163CC (ctor 0)
+    DWORD    dwField163CC;   // +163CC (ctor 0) a GID; CICCos::Update clears it once that object is gone,
+                             //        not a character, or in state 1
     DWORD    dwField163D0;   // +163D0 (ctor -1)
     BYTE     byField163D4;   // +163D4 (ctor 0)
     BYTE     _pad163D5[3];   // +163D5
     LMap<DWORD, int>::Type          m_mapSkillCooldown;  // +163D8 (0x0C) skill id -> remaining seconds
     LMap<BYTE, SCosCooldown*>::Type m_mapCooldown;       // +163E4 (0x0C) slot -> heap cooldown entry
-    DWORD    dwField163F0;   // +163F0 (ctor 0)
+    DWORD    dwField163F0;   // +163F0 (ctor 0) g_dwCurrentTime when the COS despawned with running
+                             //        cooldowns (inlined getter 0x99DDF0 / setter 0x99DDE0)
     DWORD    dwField163F4;   // +163F4 tail (untouched)
 };
 
@@ -91,6 +97,9 @@ C_ASSERT(FIELD_OFFSET(SCOSInfo, m_items) == 0x68);
 C_ASSERT(FIELD_OFFSET(SCOSInfo, dwField163A8) == 0x163A8);
 C_ASSERT(FIELD_OFFSET(SCOSInfo, fHungerRate) == 0x163AC);
 C_ASSERT(FIELD_OFFSET(SCOSInfo, fHungerAccum) == 0x163B0);
+C_ASSERT(FIELD_OFFSET(SCOSInfo, wLastRegionId) == 0x163B8);
+C_ASSERT(FIELD_OFFSET(SCOSInfo, afLastPos) == 0x163BC);
+C_ASSERT(FIELD_OFFSET(SCOSInfo, dwField163CC) == 0x163CC);
 C_ASSERT(FIELD_OFFSET(SCOSInfo, m_mapSkillCooldown) == 0x163D8);
 C_ASSERT(FIELD_OFFSET(SCOSInfo, m_mapCooldown) == 0x163E4);
 C_ASSERT(FIELD_OFFSET(SCOSInfo, dwField163F0) == 0x163F0);

@@ -265,10 +265,9 @@ bool CDropItemManager::UpdatePetPickup(int nDtMs)
             continue;
 
         // Resolve the position to search around: the COS's world object if present, else the COS's
-        // own cached region/pos (reserved163B8[0] = region, reserved163B8[1..3] = xyz).
+        // own last-seen region/pos (CICCos::Despawn).
         WORD  wRegion;
         const float* pSearchPos;
-        float cosPos[3];
         void* pObj = World_FindObjectById(pCos->dwRefId);   // COS game-object id
         if (pObj && !(Entity_GetStateFlags65C(pObj) & 0x400))
         {
@@ -277,9 +276,8 @@ bool CDropItemManager::UpdatePetPickup(int nDtMs)
         }
         else
         {
-            wRegion = (WORD)pCos->reserved163B8[0];
-            memcpy(cosPos, &pCos->reserved163B8[1], sizeof(cosPos));   // 3 float xyz stored as dwords
-            pSearchPos = cosPos;
+            wRegion = pCos->wLastRegionId;
+            pSearchPos = pCos->afLastPos;
         }
 
         DWORD dwGid = 0;

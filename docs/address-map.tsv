@@ -21664,3 +21664,28 @@ sro_client	0x9c5130	sub_9C5130	CIParticleObj::GetClassMetadataValue (vslot 1)
 sro_client	0x9c5340	sub_9C5340	CIParticleObj::OnCreate (vslot 7)
 sro_client	0x9c5460	sub_9C5460	CIParticleObj::Update (vslot 9)
 sro_client	0x9c50c0	sub_9C50C0	CIParticleObj::Render (vslot 10)
+sro_client	0x9c6910	sub_9C6910	CICCos::CICCos
+sro_client	0x9c5d90	sub_9C5D90	CICCos::~CICCos
+sro_client	0x9c5e80	sub_9C5E80	CICCos::~CICCos (scalar deleting, vslot 2)
+sro_client	0x9c6e10	sub_9C6E10	CICCos::CreateObject
+sro_client	0x9c5560	sub_9C5560	CICCos::DestroyObject
+sro_client	0x9c5e60	sub_9C5E60	CICCos::GetClassMetadataAddress (vslot 0)
+sro_client	0x9c5e70	sub_9C5E70	CICCos::GetClassMetadataValue (vslot 1)
+sro_client	0x9c6540	sub_9C6540	CICCos::OnTimer (vslot 5)
+sro_client	0x9c59c0	sub_9C59C0	CICCos::Update (vslot 9)
+sro_client	0x9c57d0	sub_9C57D0	CICCos::Render (vslot 10)
+sro_client	0x9c6820	sub_9C6820	CICCos::OnTransformChanged (vslot 15)
+sro_client	0x9c66e0	sub_9C66E0	CICCos::Despawn (vslot 19)
+sro_client	0x9c57f0	sub_9C57F0	CICCos::IsVisible (vslot 20)
+sro_client	0x9c55d0	sub_9C55D0	CICCos::LoadReferenceData (vslot 22)
+sro_client	0x9c60b0	sub_9C60B0	CICCos::ReadSpawnData (vslot 25)
+sro_client	0x9c5d20	sub_9C5D20	CICCos::ReadSpawnType (vslot 26)
+sro_client	0x9c6a40	sub_9C6A40	CICCos::ReadCustomData (vslot 34)
+sro_client	0x9c5810	sub_9C5810	CICCos::IsFriendly (vslot 41)
+sro_client	0x9c58b0	sub_9C58B0	CICCos::CanAttack (vslot 42)
+sro_client	0x9c5580	sub_9C5580	CICCos::IsOwnerPartyMember
+sro_client	0x9c56c0	sub_9C56C0	CICCos::ShouldDisplay
+sro_client	0x9c5ea0	sub_9C5EA0	CICCos::SetOwnerName
+sro_client	0x9c5c80	sub_9C5C80	CClassLink<CICCos>::CClassLink
+sro_client	0x9c5650	sub_9C5650	CClassLink<CICCos>::Unlink
+sro_client	0x9c5ce0	sub_9C5CE0	CClassLink<CICCos>::~CClassLink

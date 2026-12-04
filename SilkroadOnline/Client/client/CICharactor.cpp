@@ -20,7 +20,7 @@
 #include "SNavCellView.h"
 #include "SSoundManagerView.h"
 #include "CICGuard.h"
-#include "SCICCosView.h"
+#include "CICCos.h"
 #include "SGuildView.h"
 #include "SWorldView.h"
 #include "SRenderContextView.h"
@@ -2024,7 +2024,7 @@ BOOL CICharactor::ShouldDrawStatusBars()
         // A ride COS shows no bar while its owner rides it.
         if (IsTypeId_1_2_3_1(m_pCharRecord) || IsTypeId_1_2_3_2(m_pCharRecord))
         {
-            CIGIDObject* pOwner = CIGIDObject::GetGidObject(reinterpret_cast<SCICCosView*>(this)->dwOwnerGID);
+            CIGIDObject* pOwner = CIGIDObject::GetGidObject(static_cast<CICCos*>(this)->m_dwOwnerGID);
             if (!pOwner || static_cast<CICharactor*>(pOwner)->GetRideObject())
                 return FALSE;
         }
