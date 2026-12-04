@@ -8,6 +8,7 @@
 #include <new>                                  // placement new
 #include <stdlib.h>                             // _itoa_s
 #include <wchar.h>                              // wcslen
+#include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 // --- runtime-class records (built by the unported class-registration code) ---
 extern SGWndRuntimeClass g_CNIFWndRuntimeClass;                   // 0x0115DEA0  CNIFWnd (registered 0xD64540)
@@ -50,7 +51,6 @@ extern void (__thiscall* CNGFontTexture_Render)(CNGFontTexture* pFont, int x, in
 extern LVector<void*>::Type g_vecFonts_115E1F0;
 
 // --- frame time ---
-extern float g_fFrameElapsed;                   // 0x0110F7FC elapsed seconds of this frame
 
 // --- stage-0 texture-stage state caches (the FVF / texture / draw caches are in IFDrawHelpers.h) ---
 extern DWORD g_tssColorOp_1112854;    // 0x1112854  stage0 D3DTSS_COLOROP
@@ -226,7 +226,7 @@ char CNIFWnd::OnDestroy()
 // slot 12 (0x46CD80)
 void CNIFWnd::UpdateChildrenAndOrder()
 {
-    UpdateFade(g_fFrameElapsed);   // CNIFTextBoard slot 1
+    UpdateFade(g_fElapsedTime);   // CNIFTextBoard slot 1
 }
 
 // slot 13 (0x46CDA0)

@@ -19,6 +19,7 @@
 #include "SGameOptionsView.h"
 #include "SSoundManagerView.h"
 #include "EquipGearByLevel.h"                   // EquipGearByLevelImpl
+#include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 // The runtime-class record and class id of CICCos (data of the class registration).
 extern BYTE  g_CICCosClassMeta;          // 0x00EEF6F0  (slot 0, 0x9C5E60)
@@ -30,7 +31,6 @@ extern BYTE  g_CIDecoDisappearClassMeta; // 0x0110A790  CIDecoDisappear
 
 extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no COS of owners of relation 201 / 203 are drawn
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no COS of owners of relation 202 / 204 are drawn
-extern DWORD g_dwCurrentTime;            // 0x0110F800
 extern SGameOptionsView g_gameOptions;   // 0x00EED3C3 (inlined accessor 0x4F9D00)
 extern LString g_strDefaultAnimName;     // 0x00EC6280
 extern char  g_nameTextTable;            // 0x00EEDE90
@@ -425,7 +425,7 @@ void CICCos::OnTimer(DWORD dwTimerId)
         SCOSInfo* pInfo = g_pLocalPlayer->GetCosDataMgr()->FindCos(m_dwGID);
         if (pInfo)
         {
-            DWORD dwElapsed = g_dwCurrentTime - CObjChild::s_pCurrentTimer->dwLastFireTime;
+            DWORD dwElapsed = g_dwFrameTime - CObjChild::s_pCurrentTimer->dwLastFireTime;
             if (pInfo->byType == COS_TRANSPORT && !pInfo->m_mapCooldown.empty())
             {
                 for (LMap<BYTE, SCosCooldown*>::Type::iterator it = pInfo->m_mapCooldown.begin();
@@ -570,7 +570,7 @@ void CICCos::ReadSpawnData(CMsgStreamBuffer* pMsg)
     {
         // Count the time the COS was away off its cooldowns, then keep counting every second.
         if (pInfo->dwField163F0)
-            SCOSInfo_UpdateCooldowns(pInfo, g_dwCurrentTime - pInfo->dwField163F0);
+            SCOSInfo_UpdateCooldowns(pInfo, g_dwFrameTime - pInfo->dwField163F0);
         AddTimer(TIMER_COOLDOWNS, kCooldownTimerMs);
     }
 }
@@ -665,7 +665,7 @@ void CICCos::Despawn(int bImmediate)
             pInfo->afLastPos[1] = place.pos.y;
             pInfo->afLastPos[2] = place.pos.z;
             if (!pInfo->m_mapSkillCooldown.empty() || !pInfo->m_mapCooldown.empty())
-                pInfo->dwField163F0 = g_dwCurrentTime;
+                pInfo->dwField163F0 = g_dwFrameTime;
         }
     }
 

@@ -359,7 +359,7 @@ public:
     // Pending health changes (QueueHealthUpdate 0x9D1A50 / ProcessHealthUpdates 0x9CF3E0): pooled
     // records applied in order once their hits have been shown (PoolReleaseHandle 0xA560B0).
     LList<SHealthUpdate*>::Type  m_healthUpdates;        // +0x290
-    DWORD                        m_dwHealthUpdateTime;   // +0x29C g_dwCurrentTime of the last queue change
+    DWORD                        m_dwHealthUpdateTime;   // +0x29C g_dwFrameTime of the last queue change
     DWORD                        m_dwOverrideRefObjId;   // +0x2A0 0 = use m_dwRefObjId (GetRefObjId)
     DWORD                        m_dwUnknown2A4;         // +0x2A4 cleared with the ride link
     BYTE                         m_byUnknown2A8;         // +0x2A8

@@ -14,6 +14,7 @@
 #include "SClientNetView.h"                     // g_pClientNet (the server notice)
 #include "SServerNotice.h"
 #include "SPerFrameObjectView.h"                // entity / terrain manager per-frame slots
+#include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 // Runtime-class records (built by the unported class-registration code).
 extern SGWndRuntimeClass g_CPSQuitRuntimeClass;           // 0x00EED894
@@ -24,7 +25,6 @@ extern SGWndRuntimeClass g_CIFMessageBoxRuntimeClass;     // 0x00EE95A0
 // Engine singletons driven by Update / Render (unported).
 extern SPerFrameObjectView* g_pEntityManagerFrameView;   // 0x0110F7D8 CEntityManager
 extern SPerFrameObjectView* g_pTerrainManagerFrameView;  // 0x0110F810 terrain / region manager
-extern DWORD g_dwAnimOwnerCtx;                            // 0x0110F7F8 elapsed milliseconds of this frame
 extern BYTE  g_soundManager;                              // 0x011123CC (receiver of the frame clock)
 
 // The text table of the UI strings (receiver of GetText).
@@ -151,7 +151,7 @@ void CPSOuterInterface::UpdateChildrenAndOrder()
     if ( g_pTerrainManagerFrameView )
         g_pTerrainManagerFrameView->vfptr->Update(g_pTerrainManagerFrameView);
     CPSilkroad::UpdateChildrenAndOrder();
-    FrameClock_Advance(&g_soundManager, g_dwAnimOwnerCtx);
+    FrameClock_Advance(&g_soundManager, g_dwElapsedTime);
 }
 
 // slot 13 (0x860ED0)

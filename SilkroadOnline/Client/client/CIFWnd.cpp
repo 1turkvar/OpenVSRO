@@ -9,6 +9,7 @@
 #include <d3d9.h>                               // IDirect3DDevice9, D3DTSS_*, D3DFVF_*, D3DPT_TRIANGLEFAN
 #include <new>                                  // placement new
 #include <wchar.h>                              // wcslen
+#include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 // --- runtime-class records (built by the unported class-registration code) ---
 extern SGWndRuntimeClass g_CIFWndRuntimeClass;             // 0x00EE9808  CIFWnd (registered 0xD6B190)
@@ -63,7 +64,6 @@ extern int (__thiscall* InterfaceManager_RefreshContainedWindows)(SNIFInterfaceM
 extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);              // 0x8B2B70
 
 // --- frame time / input mode ---
-extern float g_fFrameElapsed;                   // 0x0110F7FC elapsed seconds of this frame
 // 0x00EB6A48 (initially 1): a plain left click (no Ctrl/Shift/Alt) on a pick-up window (CGWnd +0x64)
 // makes it the drag window instead of a button release.
 extern int   g_bClickToDrag;
@@ -253,7 +253,7 @@ char CIFWnd::OnDestroy()
 // slot 12 (0x6528A0)
 void CIFWnd::UpdateChildrenAndOrder()
 {
-    UpdateFade(g_fFrameElapsed);   // CTextBoard slot 1
+    UpdateFade(g_fElapsedTime);   // CTextBoard slot 1
 }
 
 // slot 13 (0x6550C0)

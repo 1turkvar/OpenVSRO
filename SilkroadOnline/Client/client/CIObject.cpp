@@ -9,6 +9,7 @@
 #include "CIGIDObject.h"                         // the GID / name of a character (static_cast below)
 #include "SClientSettingsView.h"
 #include "SGInterfaceView.h"
+#include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
@@ -19,9 +20,6 @@ extern DWORD g_iObjectMetaValue;     // 0x00EEF6BC  metadata scalar (slot 1 retu
 extern BYTE  g_CICharactorClassMeta; // 0x00EF1A5C  CICharactor (CICharactor slot 0, 0x9D2AB0)
 extern BYTE  g_CICMonsterClassMeta;  // 0x00EF1A84  CICMonster  (CICMonster slot 0, 0x9D3320)
 extern BYTE  g_CICPlayerClassMeta;   // 0x00EF1B44  CICPlayer   (CICPlayer slot 0, 0x9DA6B0)
-// This frame's elapsed time in ms (read as a signed int by fimul). CCObjAnimation names the same
-// global g_dwAnimOwnerCtx; one declaration for one symbol.
-extern DWORD g_dwAnimOwnerCtx;       // 0x0110F7F8
 // The world's origin region: UpdateWorldPosition places every region relative to it.
 extern WORD  g_wOriginRegionId;      // 0x00EEF68C
 // The game world SWorld (g_World; accessor 0x9EDD60 inlined), the engine render context, the client
@@ -162,7 +160,7 @@ void CIObject::Update()
 
     int bActive = (m_bVisible && !m_bAnimationStopped) ? 1 : 0;
     // fimul of the signed frame time, truncating fistp to 64 bits; the low dword is passed.
-    int nElapsedMs = (int)(__int64)(m_fAnimSpeed * (double)(int)g_dwAnimOwnerCtx);
+    int nElapsedMs = (int)(__int64)(m_fAnimSpeed * (double)(int)g_dwElapsedTime);
     m_pAnimation->SetAnimationBlendTimeEx(bActive, nElapsedMs, m_fAnimUpdateParam);
 }
 

@@ -29,6 +29,7 @@
 #include "SGameProcessView.h"
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): game camera
 #include "SDistanceIndexView.h"
+#include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 // --- module globals of ICPlayer.cpp (defined here) ---------------------------------------------------
 CICPlayer* g_pLocalPlayer      = NULL;   // 0x00EEF5EC
@@ -46,8 +47,6 @@ extern BYTE  g_CICNPCClassMeta;          // 0x00EF1AC4  CICNPC
 extern SGInterfaceView*   g_pCGInterface;        // 0x0110F80C
 extern SWorldView         g_worldView;           // 0x01101950 (inlined accessor 0x9EDD60)
 extern SRenderContextView g_renderContextView;   // 0x01112FB0
-extern DWORD g_dwAnimOwnerCtx;                   // 0x0110F7F8  elapsed milliseconds of this frame
-extern float g_fFrameElapsed;                    // 0x0110F7FC  elapsed seconds of this frame
 extern WORD  g_wOriginRegionId;                  // 0x00EEF68C  the region the world coordinates start in
 extern void* g_pTerrainLightInfo;                // 0x0110F810  the terrain / region manager (unported)
 
@@ -840,7 +839,7 @@ void CICPlayer::Update()
     }
     else
     {
-        m_fade.Update(g_fFrameElapsed);
+        m_fade.Update(g_fElapsedTime);
         pModel->SetPackedOpacity((BYTE)m_fade.nValue);
     }
     CICUser::Update();
@@ -1047,7 +1046,7 @@ void CICPlayer::UpdateAbsorptionParticles()
             }
             pParticle->trajectory.vTarget = vTarget;
 
-            if (STrajectory_Update(&pParticle->trajectory, g_dwAnimOwnerCtx))
+            if (STrajectory_Update(&pParticle->trajectory, g_dwElapsedTime))
             {
                 pParticle->pEffect->vfptr->SetPosition(pParticle->pEffect, &pParticle->trajectory.vPos);
                 pParticle->pEffect->vfptr->Update(pParticle->pEffect, g_renderContextView.dwEffectTime);

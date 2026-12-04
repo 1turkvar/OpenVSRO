@@ -84,7 +84,7 @@ struct SCOSInfo
     BYTE     _pad163D5[3];   // +163D5
     LMap<DWORD, int>::Type          m_mapSkillCooldown;  // +163D8 (0x0C) skill id -> remaining seconds
     LMap<BYTE, SCosCooldown*>::Type m_mapCooldown;       // +163E4 (0x0C) slot -> heap cooldown entry
-    DWORD    dwField163F0;   // +163F0 (ctor 0) g_dwCurrentTime when the COS despawned with running
+    DWORD    dwField163F0;   // +163F0 (ctor 0) g_dwFrameTime when the COS despawned with running
                              //        cooldowns (inlined getter 0x99DDF0 / setter 0x99DDE0)
     DWORD    dwField163F4;   // +163F4 tail (untouched)
 };

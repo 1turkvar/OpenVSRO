@@ -43,6 +43,7 @@
 #include <math.h>                               // sin, cos
 #include <string.h>                             // memset
 #include <wchar.h>                              // wcsncmp
+#include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // Runtime-class records (each class's slot 0 returns its record) and CICharactor's class id.
@@ -59,9 +60,6 @@ extern BYTE  g_CIDecoAppearClassMeta;    // 0x0110A770  CIDecoAppear (the spawn 
 // The capture-mode flag, frame time and the current time (the local character g_pLocalPlayer is
 // declared in CICPlayer.h).
 extern BYTE  g_bCaptureMode;             // 0x00EEF5F4  only some characters are drawn while set
-extern DWORD g_dwAnimOwnerCtx;           // 0x0110F7F8  elapsed milliseconds of this frame
-extern float g_fFrameElapsed;            // 0x0110F7FC  elapsed seconds of this frame
-extern DWORD g_dwCurrentTime;            // 0x0110F800
 extern D3DXVECTOR3 g_vUpNormal;          // 0x00EE5C54  (0, 1, 0): the normal in dungeon regions
 
 extern SWorldView         g_worldView;           // 0x01101950
@@ -271,7 +269,7 @@ CICharactor::CICharactor()
     m_byPkState    = 0;
     m_byObjectKind    = KIND_DEFAULT;
     m_byUnknown50E    = 0;
-    m_dwHealthUpdateTime = g_dwCurrentTime;
+    m_dwHealthUpdateTime = g_dwFrameTime;
     for (int i = 0; i < kStateCount; ++i)
         m_aStateSlot[i].nTimer = -1;
 
@@ -431,16 +429,16 @@ void CICharactor::Update()
 
     if (!m_animSpeedBlend.bDone)
     {
-        m_animSpeedBlend.Step(g_fFrameElapsed);
+        m_animSpeedBlend.Step(g_fElapsedTime);
         GetCompoundObj()->SetAnimationSpeed(m_animSpeedBlend.vCurrent);
     }
 
     // The point-light fade: diffuse = 2 * fade, ambient = fade; off once red has faded out.
     if (m_bPointLightActive)
     {
-        m_aLightFade[0].Step(g_fFrameElapsed);
-        m_aLightFade[1].Step(g_fFrameElapsed);
-        m_aLightFade[2].Step(g_fFrameElapsed);
+        m_aLightFade[0].Step(g_fElapsedTime);
+        m_aLightFade[1].Step(g_fElapsedTime);
+        m_aLightFade[2].Step(g_fElapsedTime);
         float fRed   = m_aLightFade[0].vCurrent;
         float fGreen = m_aLightFade[1].vCurrent;
         float fBlue  = m_aLightFade[2].vCurrent;
@@ -463,7 +461,7 @@ void CICharactor::Update()
         }
         else
         {
-            m_nIdleEmoteTimer -= (int)g_dwAnimOwnerCtx;
+            m_nIdleEmoteTimer -= (int)g_dwElapsedTime;
             if (m_nIdleEmoteTimer <= 0)
             {
                 TryEnterState(STATE_IDLE_EMOTE, 0);
@@ -473,7 +471,7 @@ void CICharactor::Update()
 
         if (m_nActionDelayMs > 0)
         {
-            m_nActionDelayMs -= (int)g_dwAnimOwnerCtx;
+            m_nActionDelayMs -= (int)g_dwElapsedTime;
             if (m_nActionDelayMs <= 0)
             {
                 m_nActionDelayMs = 0;
@@ -493,7 +491,7 @@ void CICharactor::Update()
 
     m_fAnimUpdateParam = 0.0f;
     if (!m_blend22C.bDone)
-        m_blend22C.Step(g_fFrameElapsed);
+        m_blend22C.Step(g_fElapsedTime);
 
     // The update handler of every active state.
     for (int i = 0; i < kStateCount; ++i)
@@ -2378,8 +2376,8 @@ void CICharactor::UpdateOrientation()
 {
     if (!m_bNormalPending)
         return;
-    BOOL bNormalMoved = m_normalBlend.Step(g_fFrameElapsed);
-    BOOL bScaleMoved  = m_scaleBlend.Step(g_fFrameElapsed);
+    BOOL bNormalMoved = m_normalBlend.Step(g_fElapsedTime);
+    BOOL bScaleMoved  = m_scaleBlend.Step(g_fElapsedTime);
     if (!bNormalMoved && !bScaleMoved)
         return;
 
@@ -2904,7 +2902,7 @@ void CICharactor::QueueHealthUpdate(SHealthUpdate* pUpdate)
             PoolReleaseHandle(pUpdate, this);
             return;
         }
-        m_dwHealthUpdateTime = g_dwCurrentTime;
+        m_dwHealthUpdateTime = g_dwFrameTime;
     }
     m_healthUpdates.push_back(pUpdate);
     ProcessHealthUpdates(NULL);
@@ -2930,16 +2928,16 @@ void CICharactor::ProcessHealthUpdates(SHealthUpdate* pUpdate)
         SHealthUpdate* pFront = m_healthUpdates.front();
         if (pFront->nPendingHits > 0)
         {
-            if (g_dwCurrentTime - m_dwHealthUpdateTime > kHealthQueueTimeout)
+            if (g_dwFrameTime - m_dwHealthUpdateTime > kHealthQueueTimeout)
             {
-                m_dwHealthUpdateTime = g_dwCurrentTime;
+                m_dwHealthUpdateTime = g_dwFrameTime;
                 // BUG(CL-1018): the dropped update is not returned to its pool.
                 m_healthUpdates.pop_front();
                 BSTraceLog(s_szHealthDropped, pFront->nPendingHits, (int)m_healthUpdates.size());
             }
             return;
         }
-        m_dwHealthUpdateTime = g_dwCurrentTime;
+        m_dwHealthUpdateTime = g_dwFrameTime;
         PoolReleaseHandle(pFront, this);
         m_healthUpdates.pop_front();
     }

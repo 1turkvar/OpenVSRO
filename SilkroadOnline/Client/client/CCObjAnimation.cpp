@@ -2,6 +2,7 @@
 #include "CCompoundObj.h"            // SCompoundBounds (the AABB record ICompoundObj::GetBounds returns)
 #include "Data/SObjectDefinition.h"  // m_pResData (strModelFile)
 #include "Data/RefShopLookups.h"     // g_GlobalDataManager.FindObjectRecordById (0x93F710)
+#include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 // ---- engine / module helpers (index names sub_*; typed externs for readability) ------------------
 // Resource-manager acquire/release of the engine model (free wrappers over the model cache).
@@ -16,7 +17,6 @@ extern double RayDistanceToBounds(float* pOrigin, float* pEnd, const SCompoundBo
 // The default animation-set name (entry 0 of the runtime LString table at 0xEC6280) and this frame's
 // elapsed time, slot 14's first argument.
 extern LString g_strDefaultAnimName;   // 0xEC6280
-extern DWORD   g_dwAnimOwnerCtx;       // 0x110F7F8
 
 namespace
 {
@@ -233,7 +233,7 @@ void* CCObjAnimation::FindNodeTransform(const LString& strName)
 void CCObjAnimation::SetAnimationBlendTime(int bActive, float fEmissionScale)
 {
     if (m_pAnim)
-        m_fAnimParam = (float)m_pAnim->Update(g_dwAnimOwnerCtx, bActive, fEmissionScale);   // slot 14
+        m_fAnimParam = (float)m_pAnim->Update(g_dwElapsedTime, bActive, fEmissionScale);   // slot 14
 }
 
 void CCObjAnimation::SetAnimationBlendTimeEx(int bActive, int nElapsedMs, float fEmissionScale)

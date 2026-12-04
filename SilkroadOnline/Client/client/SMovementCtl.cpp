@@ -5,13 +5,13 @@
 #include "CICPlayer.h"                      // g_pLocalPlayer
 #include "CObjChild.h"                      // CObjChild::KillTimer (CGInterface's base)
 #include "SGInterfaceView.h"
+#include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 CICharactor* g_pLocalMovementOwner = NULL;   // 0x00EEF5F0
 
 // --- foreign globals ----------------------------------------------------------------------------------
 // The client's region manager (sro_client 0x0111A02C) is the shared NavMesh_new g_pRegionManager.
 extern SGInterfaceView* g_pCGInterface;          // 0x0110F80C
-extern float            g_fFrameElapsed;         // 0x0110F7FC  elapsed seconds of this frame
 extern BYTE             g_CICPlayerClassMeta;    // 0x00EF1B44  CICPlayer (the local character's class)
 extern BYTE             g_CICCosClassMeta;       // 0x00EEF6F0  CICCos
 
@@ -502,9 +502,9 @@ void SMovementCtl::UpdateMovementHeading()
 
     float fHeading = GetOwnerHeading();
     if (byTurnFlags & TURN_LEFT)
-        fHeading = g_fFrameElapsed * kPi + fHeading;
+        fHeading = g_fElapsedTime * kPi + fHeading;
     else if (byTurnFlags & TURN_RIGHT)
-        fHeading = fHeading - g_fFrameElapsed * kPi;
+        fHeading = fHeading - g_fElapsedTime * kPi;
 
     if (bLocalControl || !bCorrecting)
         SetHeadingImmediate(fHeading);
@@ -574,7 +574,7 @@ int SMovementCtl::StepMovement()
 
     // The character's own speed (CICharactor +0x444) wins over the walk / run speed.
     float fSpeed = (0.0f == pOwner->m_fUnknown444) ? afSpeed[bRun] * fSpeedScale : pOwner->m_fUnknown444;
-    float fStep  = fSpeed * g_fFrameElapsed;
+    float fStep  = fSpeed * g_fElapsedTime;
     int bArrived = 0;
     if (byMode == MODE_TO_POSITION)
     {

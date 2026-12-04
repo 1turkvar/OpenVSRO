@@ -12,6 +12,7 @@
 #include "SCharLodData.h"
 #include "SCObjCharacterView.h"
 #include "ICScriptObjManager.h"                 // g_ICScriptObjManager
+#include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 // --- statics of icscriptobj.cpp -----------------------------------------------------------------------
 // 0xEF1D38: the pool of the queued move commands (CMemPool<"S10003", SMoveCommand, 100, 1>).
@@ -23,7 +24,6 @@ extern BYTE  g_CICScriptObjClassMeta;    // 0x00EF1D8C  (slot 0, 0x9E45B0)
 extern DWORD g_CICScriptObjClassId;      // 0x00EF1D98  (slot 1, 0x9E45C0)
 extern BYTE  g_CIDecoDisappearClassMeta; // 0x0110A790  CIDecoDisappear (fade-out)
 
-extern DWORD g_dwAnimOwnerCtx;           // 0x0110F7F8  elapsed milliseconds of this frame
 
 class CEntityManager;
 extern CEntityManager* g_pEntityManager; // 0x0110F7D8
@@ -381,13 +381,13 @@ void CICScriptObj::UpdateMoveCommands()
 
     if (!m_dwNextCommandDelay)
         return;
-    if (m_dwNextCommandDelay <= g_dwAnimOwnerCtx)
+    if (m_dwNextCommandDelay <= g_dwElapsedTime)
     {
         ExecuteNextMoveCommand();
         m_dwNextCommandDelay = 0;
     }
     else
     {
-        m_dwNextCommandDelay -= g_dwAnimOwnerCtx;
+        m_dwNextCommandDelay -= g_dwElapsedTime;
     }
 }
