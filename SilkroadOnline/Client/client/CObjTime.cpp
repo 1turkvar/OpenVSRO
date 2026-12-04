@@ -1,8 +1,9 @@
 #include "CObjTime.h"
 
 #include "Condition_GameTime.h"             // the owned condition class (Condition_* batch)
-#include "CharacterVisualChangeForeign.h"   // char-list globals, entity view, Condition_Time view
-#include "CObj.h"                            // CObj::IsKindOf
+#include "CICharactor.h"                    // the CICharactor list (CClassLink<CICharactor> at +0x274)
+#include "CICUser.h"                        // g_CICUserRuntimeClass (0xEF1BC0)
+#include "CCObjCharacter.h"                 // the character model (HasItemVisual, Add/RemoveAttachedVisual)
 
 typedef CharacterVisualChange::Condition   Condition;
 typedef CharacterVisualChange::VisualData  VisualData;
@@ -28,49 +29,37 @@ VisualData* CharacterVisualChange::CObjTime::CreateVisualData()
 // across every live character in the global list. pGameTime is the current game-time condition.
 int CharacterVisualChange::CObjTime::RejectRequest(const Condition* pGameTime)
 {
-    SConditionTimeView* pCond = reinterpret_cast<SConditionTimeView*>(m_pCondition);
+    // A CObjTime always owns a Condition_GameTime (CreateCondition), a Condition_Time.
+    CharacterVisualChange::Condition_Time* pCond = static_cast<CharacterVisualChange::Condition_Time*>(m_pCondition);
 
     // BUG: the binary evaluates the match before the null tests below, so a null m_pCondition would
     // crash inside MatchesTimeRange (MatchesTag reads this->m_value). In practice a CObjTime always
     // owns a Condition_GameTime, so m_pCondition is set. Kept for behaviour-equivalence.
-    int nInRange = Condition_Time_MatchesTimeRange(m_pCondition, pGameTime);
-    if (!pGameTime || !m_pCondition || pCond->dwLastState == nInRange)
+    int nInRange = pCond->MatchesTimeRange(pGameTime);
+    if (!pGameTime || !m_pCondition || pCond->m_dwLastInRange == (DWORD)nInRange)
         return 0;   // no transition -> nothing to do
 
-    // Walk the global intrusive character list with the client's safe-iteration cursor protocol.
-    g_dwCharListFlags &= ~1u;
-    g_pCharListCursor = g_pCharListHead;
-    SCharEntityNode* pNode = g_pCharListHead;
-    while (pNode)
+    // Every player character (the CICharactor list, IsKindOf CICUser) whose model remembers a visual of
+    // the condition's item gets this object's visual applied (in range) or restored.
+    typedef CClassLink<CICharactor> CharLink;
+    for (CharLink* pLink = CharLink::IterFirst(); pLink; pLink = CharLink::IterNext())
     {
-        SCharacterEntityView* pEnt = EntityFromCharListNode(pNode);
-        if (pEnt)   // tautological entity-non-null test in the binary (node == &entity->listNode)
+        CICharactor* pEntity = CONTAINING_RECORD(pLink, CICharactor, m_charLink);
+        if (!pEntity->IsKindOf(&g_CICUserRuntimeClass))   // 0xB94B90
+            continue;
+        CCObjCharacter* pChar = static_cast<CCObjCharacter*>(pEntity->m_pAnimation);
+        if (pChar && pChar->HasItemVisual(pCond->m_dwItemId) == 1)
         {
-            if (reinterpret_cast<CObj*>(pEnt)->IsKindOf(&g_CICUserRuntimeClass))   // 0xB94B90; the view is a CICUser-chain entity
-            {
-                const Context* pChar = pEnt->pCharacter;
-                if (pChar && CCObjCharacter_HasVisualSlot(pChar, pCond->dwSlotKey) == 1)
-                {
-                    if (nInRange == 1)
-                        sub_A609F0(pChar, m_dwID, 0);   // apply the visual
-                    else
-                        sub_A5FB90(pChar, m_dwID, 0);   // restore the visual
-                    CallCharacterRefresh(pChar);        // pChar virtual slot 8 (+0x20)
-                    if (pEnt->bFlag == 1)
-                        sub_A5AC80(pChar, 1, 0.0f);
-                }
-            }
-            pNode = g_pCharListCursor;   // re-read: callbacks above may have advanced the cursor
-        }
-        if (g_dwCharListFlags & 1)
-            g_dwCharListFlags &= ~1u;    // current node was removed during a callback; already advanced
-        else
-        {
-            pNode = pNode->pNext;
-            g_pCharListCursor = pNode;
+            if (nInRange == 1)
+                pChar->AddAttachedVisual(m_dwID, 0);      // apply the visual
+            else
+                pChar->RemoveAttachedVisual(m_dwID, 0);   // restore the visual
+            pChar->RefreshAnimation();                    // vtable slot 8
+            if (pEntity->m_bAnimationStopped == 1)
+                pChar->SetAnimationBlendTime(1, 0.0f);    // 0xA5AC80
         }
     }
 
-    pCond->dwLastState = nInRange;
+    pCond->m_dwLastInRange = nInRange;
     return 1;
 }

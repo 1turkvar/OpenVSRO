@@ -11,20 +11,10 @@
 
 #include "BSLib/PoolStl.h"                   // LString, LWString, LVector
 #include "client/Data/SObjectDefinition.h"
+#include "client/Data/SItemExtraData.h"
 
 class CStringProcessW;
 struct STRING_SEPARATORS_W;
-
-// SItemExtraData (heap 0x24; no RTTI; name ours). Three std::map trees (0xC each) of name ->
-// expression object, built by the foreign expression-object subsystem (UIU / UIL / USU / USL / UQL
-// / PSU / BUFF_ITEM / BUF_CHARACTER_STATUS classes, still unported). Modelled as an opaque buffer;
-// it is constructed, parsed and torn down only through the foreign entry points declared in
-// CItemData.cpp (raw operator new / free, never the C++ default ctor/dtor).
-struct SItemExtraData
-{
-    BYTE _trees[0x24];      // three LMap<LString, IExpressionObject*> back to back
-};
-C_ASSERT(sizeof(SItemExtraData) == 0x24);
 
 // SItemReferenceEntry (0x20; no RTTI, name ours): one object an item refers to, the element of the
 // reference list CItemData::CollectReferences builds (push 0x974A60) and CGlobalDataManager files by
@@ -52,6 +42,10 @@ struct SItemRecord : public SObjectDefinition
     SItemRecord();
     // 0x973A90 (folded): destroy the 20 param slots, then base dtor 0x9725E0.
     ~SItemRecord();
+
+    // 0x973640 (thiscall): the item has a model -- its own model file, or (when that is empty) the
+    // model file of its original object dwOrgObjID.
+    BOOL HasModelFile() const;
 
     DWORD       dwExt1C0;           // +1C0
     DWORD       dwExt1C4;           // +1C4 low byte used in the set key

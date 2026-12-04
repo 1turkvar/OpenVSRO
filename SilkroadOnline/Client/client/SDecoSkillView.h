@@ -35,7 +35,13 @@ struct SDecoSkillView
     DWORD                        dwParamC8;            // +0x0C8
     BYTE                         reserved_0CC[0x30];   // +0x0CC
     DWORD                        dwFlagsFC;            // +0x0FC bit 0 set by CICUser::SetHwanEffect on its Hwan deco
-    BYTE                         reserved_100[0x54];   // +0x100
+    BYTE                         reserved_100[0x38];   // +0x100
+    int                          n138;                 // +0x138 negative: the caster gets a 5 s action delay
+                                                       //        when its cast state (2) starts
+    BYTE                         reserved_13C[0x10];   // +0x13C
+    DWORD                        dwAnimHandle;         // +0x14C the caster's play handle whose animation events
+                                                       //        (1 next effect group, 100 end) drive the cast
+    BYTE                         reserved_150[4];      // +0x150
     CSkillData*                  pSkillData;           // +0x154 the skill record (NULL for client-side effects)
 
     static SDecoSkillView* From(CIEntity* pDeco) { return reinterpret_cast<SDecoSkillView*>(pDeco); }
@@ -52,4 +58,6 @@ C_ASSERT(offsetof(SDecoSkillView, listEffects)         == 0x090);
 C_ASSERT(offsetof(SDecoSkillView, bMovementRegistered) == 0x0C6);
 C_ASSERT(offsetof(SDecoSkillView, dwParamC8)           == 0x0C8);
 C_ASSERT(offsetof(SDecoSkillView, dwFlagsFC)           == 0x0FC);
+C_ASSERT(offsetof(SDecoSkillView, n138)                == 0x138);
+C_ASSERT(offsetof(SDecoSkillView, dwAnimHandle)        == 0x14C);
 C_ASSERT(offsetof(SDecoSkillView, pSkillData)          == 0x154);

@@ -8,7 +8,8 @@
 // loader 0x952890: operator new(0x60), ctor 0x9D4690, Parse 0x9D4510, string teardown 0x9D4600 via
 // the thunk 0x9D4680; no vptr, no RTTI, name ours). CGlobalDataManager files it under its code name
 // (map at +0x648, finder 0x93F460) and CICNPC::ReadSpawnData overrides the NPC's model, name, size,
-// scale and heading with it. The loader-side methods stay with the loader (not ported here).
+// scale and heading with it. The constructor 0x9D4690 and the string teardown 0x9D4600 are the
+// implicit member-wise ones of the three LWString members.
 class CStringProcessW;
 struct STRING_SEPARATORS_W;
 
@@ -21,7 +22,7 @@ struct SNpcCustomizationRecord
     float    fSize;            // +0x58 nonzero: half of it becomes the model record's height
     float    fHeadingOffset;   // +0x5C radians (Parse converts the degree column), added to the heading
 
-    // 0x9D4510 (unported): one event_npc_look.txt row.
+    // 0x9D4510: one event_npc_look.txt row.
     void Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
 };
 

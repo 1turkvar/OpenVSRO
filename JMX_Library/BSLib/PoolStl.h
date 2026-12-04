@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <hash_map>
+#include <hash_set>
 #include <list>
 #include <map>
 #include <memory>
@@ -54,6 +55,12 @@ struct LHashMap
 {
     typedef stdext::hash_map<K, V, stdext::hash_compare<K, std::less<K> >,
                              POOLSTL_ALLOCATOR<std::pair<const K, V> > > Type;
+};
+
+template <class T>
+struct LHashSet
+{
+    typedef stdext::hash_set<T, stdext::hash_compare<T, std::less<T> >, POOLSTL_ALLOCATOR<T> > Type;
 };
 
 template <class T, class Pr = std::less<T> >

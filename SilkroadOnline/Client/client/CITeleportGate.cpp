@@ -25,9 +25,6 @@ SGWndRuntimeClass g_CITeleportGateRuntimeClass("CITeleportGate", CITeleportGate:
 // CCharacterDependentData::FindPartyPlayerById (unported): the name of the party member dwId.
 extern const LWString* (__thiscall* CCharacterDependentData_FindPartyPlayerById)(SCharDependentDataView* pData,
                                                                                DWORD dwId);    // 0x9921E0
-// The ray / bounding-box test (free; pDir is also passed in ECX by the original).
-extern double (__cdecl* RayBoundingBoxDistance)(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3* pDir,
-                                                const SCompoundBounds* pBounds, void* pTransform);  // 0xA5B000
 
 namespace
 {
@@ -189,7 +186,7 @@ float CITeleportGate::IntersectRay(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3
     m_matWorld._41 = m_vWorldPos.x;
     m_matWorld._42 = m_vWorldPos.y;
     m_matWorld._43 = m_vWorldPos.z;
-    return (float)RayBoundingBoxDistance(pOrigin, pDir, &m_pickBounds, &m_matWorld);
+    return (float)RayDistanceToBounds(pOrigin, pDir, &m_pickBounds, &m_matWorld);
 }
 
 // --- tooltip -------------------------------------------------------------------------------------------

@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager (winsock2.h before windows.h)
+#include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CGame.h"
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "client.h"                             // TopLevelExceptionFilter, g_bDebugMode
@@ -7,8 +8,8 @@
 #include "GFXFileManager/JArchiveFm.h"          // CJArchiveFm (divisioninfo.txt)
 #include "CRuntimeClassRegistry.h"              // g_RuntimeClassRegistry (the first process)
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
-#include "CDataManagerCore.h"                   // CharacterVisualChange::CDataManagerCore
-#include "SDistanceIndexView.h"
+#include "CDataManager.h"                       // g_charVisualChangeData (0xEE73C0)
+#include "DistanceIndexes.h"
 #include "CGWorld.h"                            // g_pGWorld (the world loader)
 #include "BSLib/BSDebug.h"                      // BSAssertDialog (0x49E490)
 #include "CGFontCharManager.h"                  // g_GFontCharManager (0x00EEDD28)
@@ -131,7 +132,6 @@ extern DWORD               g_dwRenderBatchLimit;
 struct SGInterfaceView;
 extern DWORD (__thiscall* CGInterface_GetActionBindingValue)(SGInterfaceView* pInterface, int nSide,
                                                              WORD wActionId);                    // 0x789300
-extern LString g_strDefaultAnimName;           // 0x00EC6280 the default animation name
 
 // Audio.
 
@@ -140,10 +140,6 @@ extern void (__thiscall* CCharacterDependentData_ClearTrainingCampMembers)(SChar
 extern void ShutdownAsyncObjects();                                                                   // 0x4FFAA0
 
 // The game data (LoadGameData).
-extern SDistanceIndexView g_distanceToPlayerIndex;   // 0x00EC24C0
-extern SDistanceIndexView g_distanceToCameraIndex;   // 0x00EC24E4
-// 0xEE73C0: the character visual-change table (really the derived CDataManager).
-extern CharacterVisualChange::CDataManagerCore g_charVisualChangeData;
 // LoadGameData's helpers (Game.cpp; defined before CGame::LoadGameData).
 static void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE byOption);            // 0x840670
 static void InitializeSiegeFortressObjects();                                                         // 0x840A80
@@ -1691,9 +1687,9 @@ namespace
         { "%stextdata\\refrentitem.txt",                    99, FALSE },
     };
 
-    // The distance indexes get one node block each (LoadGameData).
+    // The distance indexes get one node arena each (LoadGameData).
     const DWORD kDistanceIndexNodes = 10000;
-    C_ASSERT(sizeof(SDistanceIndexNode) == 0x1C);
+    C_ASSERT(sizeof(fast_multi_map<DWORD, DWORD>::SNode) == 0x1C);
 
     // The pre-transformed vertex of DrawScreenLine (D3DFVF_XYZRHW).
     struct SScreenLineVertex
@@ -2171,6 +2167,39 @@ void CGame::LoadStartupOptions()
     ApplyGameOptions(&gameOptions);
 }
 
+// 0x83A330
+int CheckFileExistsOrReportError(const char* pszPath, int nPackKind, IFileManager* pFM)
+{
+    if ( g_Game.m_settings.nGameType != 1 || g_Game.m_settings.dwValue118 == 1 )
+        return 1;
+    if ( !pFM )
+    {
+        switch ( nPackKind )
+        {
+        case 1:
+            pFM = g_Game.m_pDataFM;
+            break;
+        case 2:
+        case 4:
+            pFM = g_Game.m_pParticlesFM;
+            break;
+        case 3:
+        case 5:
+            return 1;
+        default:
+            break;
+        }
+    }
+    if ( pFM && pFM->Access(pszPath, 0) == 0 )     // slot 46: 0 when the file is there
+        return 1;
+
+    LString strText("File Not Find.\r\n\r\n");
+    strText.append(pszPath);
+    // (The original also traces "File(%s)" through the empty debug function 0x49D620.)
+    MessageBoxA(NULL, strText.c_str(), "Error", MB_ICONERROR);
+    return 0;
+}
+
 // 0x840670: the intro camera script *pstrIntroName, then every region of the intro's region list is
 // loaded (with its neighbours) and the world prepares its area around (960, 0, 960).
 static void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE byOption)
@@ -2239,17 +2268,9 @@ static void InitializeSiegeFortressObjects()
 // 0x844CD0
 char CGame::LoadGameData()
 {
-    // The two distance indexes get their node blocks.
-    SDistanceIndexView* apDistanceIndex[] = { &g_distanceToPlayerIndex, &g_distanceToCameraIndex };
-    for ( int i = 0; i < 2; ++i )
-    {
-        SDistanceIndexView* pIndex = apDistanceIndex[i];
-        pIndex->pFirstBlock = operator new(kDistanceIndexNodes * sizeof(SDistanceIndexNode));
-        pIndex->pNextFree = pIndex->pFirstBlock;
-        pIndex->nCapacity = kDistanceIndexNodes;
-        pIndex->nCount = 0;
-        pIndex->pRoot = NULL;
-    }
+    // The two distance indexes get their node arenas.
+    g_distanceToPlayerIndex.Create(kDistanceIndexNodes);
+    g_distanceToCameraIndex.Create(kDistanceIndexNodes);
 
     // The map information and the navigation data of Data.pk2.
     g_World.LoadMapInfo();                // slot 39
@@ -2512,7 +2533,7 @@ int BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel)
             if (bSecondSide == ((pRecord->wValue20 & 1) != 0))
             {
                 pSlot->bAnimating = 1;
-                PlayModelAnimation(pSlot->pModel, g_strDefaultAnimName, (pRecord->wValue20 & 2) ? 61 : 0, 0, 200, 0,
+                PlayModelAnimation(pSlot->pModel, g_aAnimationSetNames[ANIMSET_DEFAULT], (pRecord->wValue20 & 2) ? 61 : 0, 0, 200, 0,
                                    1.0f, 1.0f);
             }
             else

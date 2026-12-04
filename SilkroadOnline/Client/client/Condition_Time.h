@@ -27,7 +27,8 @@ struct CharacterVisualChange::Condition_Time : public CharacterVisualChange::Con
     // Uses MatchesTag (m_value only), so the item id is ignored. Called by CObjTime::RejectRequest.
     int MatchesTimeRange(const Condition* pGameTime);
 
-    DWORD m_dwReserved10;   // +0x10  zeroed by the ctor; not read by any Condition_* method
+    DWORD m_dwLastInRange;  // +0x10  zeroed by the ctor; CObjTime::RejectRequest's last MatchesTimeRange
+                            //        result (a transition re-applies the visual)
     WORD  m_wStartHour;     // +0x14  window start hour (0..24), high byte of int[0]
     WORD  m_wEndHour;       // +0x16  window end hour   (0..24), low  byte of int[0]
     DWORD m_dwResourceIdA;  // +0x18  resolved id of resource code name token[1]

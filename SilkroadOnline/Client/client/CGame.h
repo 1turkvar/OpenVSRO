@@ -323,6 +323,11 @@ int __stdcall ConvertVolumeToAttenuation(int nVolume);
 SDisplayConfig* GetCurrentDisplayConfig();
 
 // --- the other free functions of Game.cpp ----------------------------------------------------------
+// 0x83A330 (index CheckFileExistsOrReportError; the skill-effect readers): in the TestIn game type
+// (m_settings.nGameType 1, not the command-line media mode dwValue118 1) whether pszPath is in pFM --
+// or, without pFM, in the pack of nPackKind (1 Data.pk2, 2 / 4 Particles.pk2; 3 / 5 are not checked);
+// a missing file shows "File Not Find." with the path and gives 0. 1 otherwise.
+int CheckFileExistsOrReportError(const char* pszPath, int nPackKind, IFileManager* pFM);
 // 0x83B1E0 (index RefreshVideoModuleTimestamp; CGame::Initialize): with the video object, the last
 // write time of the fullscreen adapter's display driver file (system directory) as local time into
 // g_Game.m_settings.stGraphicDriverDate and as "yyyy-mm-dd hh:mm" into strGraphicDriverDate.

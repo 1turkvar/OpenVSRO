@@ -1,10 +1,13 @@
 #include "CDataManager.h"
 
 #include "Data/RefShopLookups.h"            // g_GlobalDataManager + GetItemData / SItemRecord (0x93F5F0)
-#include "CharacterVisualChangeForeign.h"   // SCharacterEntityView, Context, sub_A609F0/sub_A5FB90, refresh
+#include "CIObject.h"                       // the entity and its model (m_pAnimation)
+#include "CCObjCharacter.h"                 // AddAttachedVisual / RemoveAttachedVisual / RefreshAnimation
 
 typedef CharacterVisualChange::Condition  Condition;
-typedef CharacterVisualChange::Context    Context;
+
+// 0xEE73C0: the character visual-change table (CGame::LoadGameData fills it).
+CharacterVisualChange::CDataManager g_charVisualChangeData;
 
 // 0x4EDB90: CDataManagerCore ctor (0x4EDB00) runs first, then the CDataManager vptr is installed and the
 // members initialise. m_wGameTime starts 0xFFFF; each embedded Condition_* probe is default-constructed
@@ -79,9 +82,9 @@ DWORD CharacterVisualChange::CDataManager::FindVisualForGameTime(int nSlotKey)
 // 0x4ECD30: collect every object whose condition matches skill id nValue and APPLY its visual to the
 // entity's owned character, then run the character's refresh (vtable slot 8). FALSE when the entity has
 // no character or nothing matches.
-BOOL CharacterVisualChange::CDataManager::ApplyMatchingSkillVisuals(SCharacterEntityView* pEntity, int nValue)
+BOOL CharacterVisualChange::CDataManager::ApplyMatchingSkillVisuals(CIObject* pEntity, int nValue)
 {
-    if (!pEntity || !pEntity->pCharacter)
+    if (!pEntity || !pEntity->m_pAnimation)
         return FALSE;
 
     m_condSkill.m_dwSkillId = nValue;              // Condition_SkillCodeName field (+0x48 = probe+0x14)
@@ -91,19 +94,19 @@ BOOL CharacterVisualChange::CDataManager::ApplyMatchingSkillVisuals(SCharacterEn
     if (ids.empty())
         return FALSE;
 
-    const Context* pChar = pEntity->pCharacter;
+    CCObjCharacter* pChar = static_cast<CCObjCharacter*>(pEntity->m_pAnimation);
     for (ItemIdVector::iterator it = ids.begin(); it != ids.end(); ++it)
         if (*it)
-            sub_A609F0(pChar, *it, 0);             // apply this object's visual to the character
+            pChar->AddAttachedVisual(*it, 0);      // apply this object's visual to the character
 
-    CallCharacterRefresh(pChar);                   // character refresh (vtable slot 8, +0x20)
+    pChar->RefreshAnimation();                     // vtable slot 8
     return TRUE;
 }
 
 // 0x4ECE40: the mirror of ApplyMatchingSkillVisuals, restoring each matching object's visual instead.
-BOOL CharacterVisualChange::CDataManager::RemoveMatchingSkillVisuals(SCharacterEntityView* pEntity, int nValue)
+BOOL CharacterVisualChange::CDataManager::RemoveMatchingSkillVisuals(CIObject* pEntity, int nValue)
 {
-    if (!pEntity || !pEntity->pCharacter)
+    if (!pEntity || !pEntity->m_pAnimation)
         return FALSE;
 
     m_condSkill.m_dwSkillId = nValue;              // Condition_SkillCodeName field (+0x48 = probe+0x14)
@@ -113,11 +116,11 @@ BOOL CharacterVisualChange::CDataManager::RemoveMatchingSkillVisuals(SCharacterE
     if (ids.empty())
         return FALSE;
 
-    const Context* pChar = pEntity->pCharacter;
+    CCObjCharacter* pChar = static_cast<CCObjCharacter*>(pEntity->m_pAnimation);
     for (ItemIdVector::iterator it = ids.begin(); it != ids.end(); ++it)
         if (*it)
-            sub_A5FB90(pChar, *it, 0);             // restore this object's visual on the character
+            pChar->RemoveAttachedVisual(*it, 0);   // restore this object's visual on the character
 
-    CallCharacterRefresh(pChar);                   // character refresh (vtable slot 8, +0x20)
+    pChar->RefreshAnimation();                     // vtable slot 8
     return TRUE;
 }

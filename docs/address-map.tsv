@@ -24362,6 +24362,107 @@ sro_client	0x6554c0	sub_6554C0	RestoreTextureAlphaModes
 sro_client	0x653950	sub_653950	FormatToStaticWString
 sro_client	0x475870	sub_475870	DrawLine
 sro_client	0x753210	sub_753210	SGameWorldData::~SGameWorldData
+sro_client	0x9d4510	sub_9D4510	SNpcCustomizationRecord::Parse
+sro_client	0x9d4600	sub_9D4600	SNpcCustomizationRecord::~SNpcCustomizationRecord (implicit; the three LWString members)
+sro_client	0x9d4690	sub_9D4690	SNpcCustomizationRecord::SNpcCustomizationRecord (implicit; the three LWString members)
+sro_client	0x9b20f0	sub_9B20F0	CPMLParser::FindTagStart
+sro_client	0x9b2140	sub_9B2140	CPMLParser::FindTagEnd
+sro_client	0x9b2160	sub_9B2160	CPMLParser::ClassifyTag
+sro_client	0x9b23e0	sub_9B23E0	CPMLParser::ClassifyAttribute
+sro_client	0x9b3090	sub_9B3090	CPMLParser::ParseFontStyle
+sro_client	0x9b3aa0	sub_9B3AA0	CPMLParser::IsSml2Text
+sro_client	0x9b3b60	sub_9B3B60	CPMLParser::NormalizeMarkupWhitespace
+sro_client	0x9b3e40	sub_9B3E40	CPMLParser::ExtractNextMarkupToken
+sro_client	0x9acd80	sub_9ACD80	CPMLLayer::ClassifyLayoutTagBlock
+sro_client	0x9b5560	sub_9B5560	SPMLTableInfo::SPMLTableInfo
+sro_client	0x9b6540	sub_9B6540	SPMLDocument::FindTable (const)
+sro_client	0x9b65a0	sub_9B65A0	SPMLDocument::FindTable
+sro_client	0x9b6b70	sub_9B6B70	SPMLDocument::ClearTags
+sro_client	0x9c75e0	sub_9C75E0	GetStateEffectId
+sro_client	0x9c7830	sub_9C7830	ApplyMaxToMaskedSlots
+sro_client	0x9c7b90	sub_9C7B90	SInterp<float>::SetTarget
+sro_client	0xa586d0	sub_A586D0	SSplinePath::GetPoint
+sro_client	0xa587d0	sub_A587D0	SSplinePath::AddPoint
+sro_client	0xa58890	sub_A58890	SSplinePath::Evaluate
+sro_client	0xa5acf0	sub_A5ACF0	SetBoxCornerTable
+sro_client	0xa5af20	sub_A5AF20	RayHitsTriangleList
+sro_client	0xa5b000	sub_A5B000	RayDistanceToBounds
+sro_client	0x6ebc80	sub_6EBC80	CMessageBoxManager::HasMessageBoxes
+sro_client	0x6ebf50	sub_6EBF50	CMessageBoxManager::CMessageBoxManager
+sro_client	0x6ec400	sub_6EC400	CMessageBoxManager::HasMessageBox
+sro_client	0x6ec440	sub_6EC440	CMessageBoxManager::ClearMessageBoxes
+sro_client	0x6ec4b0	sub_6EC4B0	CMessageBoxManager::FindMessageBox
+sro_client	0x6ec550	sub_6EC550	CMessageBoxManager::~CMessageBoxManager
+sro_client	0x6ec5d0	sub_6EC5D0	CMessageBoxManager::CreateMessageBox
+sro_client	0x6ec7f0	sub_6EC7F0	CMessageBoxManager::CloseMessageBox
+sro_client	0x6ec860	sub_6EC860	CMessageBoxManager::CloseMessageBoxByWnd
+sro_client	0x6ec8d0	sub_6EC8D0	CMessageBoxManager::CloseGameplayMessageBoxes
+sro_client	0x6ec910	sub_6EC910	CMessageBoxManager::`scalar deleting destructor' (vslot 2)
+sro_client	0xa5a7d0	sub_A5A7D0	GetWeaponAnimationSet
+sro_client	0xa5b300	sub_A5B300	FindAnimationSetByName
+sro_client	0xa5b7e0	sub_A5B7E0	ApplyBodyHeightScales
+sro_client	0xa5b900	sub_A5B900	CCObjCharacter::LoadCharacterAnimationResource
+sro_client	0xa5b910	sub_A5B910	CCObjCharacter::GetBodyScale
+sro_client	0xa5b960	sub_A5B960	CCObjCharacter::SetBodyShape
+sro_client	0xa5ba70	sub_A5BA70	CCObjCharacter::IsTransformed
+sro_client	0xa5ba90	sub_A5BA90	CCObjCharacter::RemoveDefaultWear
+sro_client	0xa5bb00	sub_A5BB00	CCObjCharacter::ReleaseEquipVisual
+sro_client	0xa5bb50	sub_A5BB50	CCObjCharacter::GetEquipItemId
+sro_client	0xa5bb90	sub_A5BB90	CCObjCharacter::GetEquipPlus
+sro_client	0xa5bbd0	sub_A5BBD0	CCObjCharacter::GetEquippedItemData
+sro_client	0xa5bc20	sub_A5BC20	CCObjCharacter::PlayEquipmentAnimation
+sro_client	0xa5bcd0	sub_A5BCD0	CCObjCharacter::OnAnimationPlay
+sro_client	0xa5bd10	sub_A5BD10	CCObjCharacter::UpdateWeaponAnimationSet
+sro_client	0xa5be70	sub_A5BE70	CCObjCharacter::IsRiding
+sro_client	0xa5beb0	sub_A5BEB0	CCObjCharacter::UpdateVisualAnimationSet
+sro_client	0xa5bfe0	sub_A5BFE0	CCObjCharacter::FindEquipmentSlot
+sro_client	0xa5c630	sub_A5C630	CCObjCharacter::IsOwnerPlayerCharacter
+sro_client	0xa5c670	sub_A5C670	CCObjCharacter::GetArmorCategory
+sro_client	0xa5c740	sub_A5C740	CCObjCharacter::GetAnimationSetName
+sro_client	0xa5c760	sub_A5C760	CCObjCharacter::BuildDefaultWearType
+sro_client	0xa5c9f0	sub_A5C9F0	CCObjCharacter::SetDefaultAnimationSpeed
+sro_client	0xa5cca0	sub_A5CCA0	CCObjCharacter::LoadDefaultWear
+sro_client	0xa5cf90	sub_A5CF90	CCObjCharacter::ResetAnimationResource
+sro_client	0xa5d010	sub_A5D010	CCObjCharacter::ClearAttachmentMaps
+sro_client	0xa5d080	sub_A5D080	CCObjCharacter::ResetVisualMask
+sro_client	0xa5d950	sub_A5D950	CCObjCharacter::FindItemByVisual
+sro_client	0xa5da10	sub_A5DA10	CCObjCharacter::BuildVisualMask
+sro_client	0xa5e010	sub_A5E010	CCObjCharacter::RefreshDefaultWear
+sro_client	0xa5e100	sub_A5E100	CCObjCharacter::UpdateEquipmentAnimations
+sro_client	0xa5e190	sub_A5E190	CCObjCharacter::FindDefaultAnimation
+sro_client	0xa5e1f0	sub_A5E1F0	CCObjCharacter::HasItemVisual
+sro_client	0xa5e270	sub_A5E270	CCObjCharacter::HasAttachedVisual
+sro_client	0xa5f330	sub_A5F330	CCObjCharacter::ClearEquipmentSets
+sro_client	0xa5f3e0	sub_A5F3E0	CCObjCharacter::ApplyItemVisualEffects
+sro_client	0xa5f4f0	sub_A5F4F0	CCObjCharacter::LoadEquipmentVisual
+sro_client	0xa5fa50	sub_A5FA50	CCObjCharacter::ResetEquipment
+sro_client	0xa5faf0	sub_A5FAF0	CCObjCharacter::PlayDefaultAnimation
+sro_client	0xa5fb90	sub_A5FB90	CCObjCharacter::RemoveAttachedVisual
+sro_client	0xa5fca0	sub_A5FCA0	CCObjCharacter::RemoveEquipVisual
+sro_client	0xa5fd30	sub_A5FD30	CCObjCharacter::HasEquipVisual
+sro_client	0xa5fd70	sub_A5FD70	CCObjCharacter::IsEquipVisualChanged
+sro_client	0xa5fe00	sub_A5FE00	CCObjCharacter::AddVisualMask
+sro_client	0xa5ff00	sub_A5FF00	CCObjCharacter::AddEquipmentSetSlot
+sro_client	0xa5ffd0	sub_A5FFD0	CCObjCharacter::RemoveEquipmentSetSlot
+sro_client	0xa60080	sub_A60080	CCObjCharacter::AddEquipmentSetItem
+sro_client	0xa60160	sub_A60160	CCObjCharacter::RemoveEquipmentSetItem
+sro_client	0xa60220	sub_A60220	CCObjCharacter::IsEquipmentSetComplete
+sro_client	0xa60470	sub_A60470	CCObjCharacter::RemoveItemVisuals
+sro_client	0xa604f0	sub_A604F0	CCObjCharacter::LoadVisualAttachment
+sro_client	0xa605a0	sub_A605A0	CCObjCharacter::SwapAppearanceEquipment
+sro_client	0xa609f0	sub_A609F0	CCObjCharacter::AddAttachedVisual
+sro_client	0xa60a90	sub_A60A90	CCObjCharacter::AttachVisualObject
+sro_client	0xa60c60	sub_A60C60	CCObjCharacter::ApplyEquipmentSetModels
+sro_client	0xa60ef0	sub_A60EF0	CCObjCharacter::AddItemVisuals
+sro_client	0xa60f90	sub_A60F90	CCObjCharacter::SetSelectedAttachment
+sro_client	0xa61010	sub_A61010	CCObjCharacter::SetEquipVisual
+sro_client	0xa611e0	sub_A611E0	CCObjCharacter::RebuildEquipmentVisuals
+sro_client	0xa615f0	sub_A615F0	CCObjCharacter::~CCObjCharacter
+sro_client	0xa617d0	sub_A617D0	CCObjCharacter::CopyCharacterAppearance
+sro_client	0xa619e0	sub_A619E0	CCObjCharacter::LoadCopiedCharacterAppearance
+sro_client	0xa61c60	sub_A61C60	CCObjCharacter::RefreshAnimation
+sro_client	0xa61c90	sub_A61C90	CCObjCharacter::CCObjCharacter
+sro_client	0xa61ec0	sub_A61EC0	CCObjCharacter::scalar_deleting_dtor
 sro_client	0xa76ba0	sub_A76BA0	FindCharacterFrom
 sro_client	0xa76bf0	sub_A76BF0	CopySubstringTerminated
 sro_client	0xa76c50	sub_A76C50	ParseFloatPair
@@ -24442,3 +24543,123 @@ sro_client	0x498850	sub_498850	CNIFGauge::UpdateChildrenAndOrder (vslot 12)
 sro_client	0x498960	sub_498960	CNIFGauge::DispatchEnabledPhases (vslot 13)
 sro_client	0x498c20	sub_498C20	CNIFGauge::DispatchInputTree (vslot 17)
 sro_client	0x498c60	sub_498C60	CNIFGauge::SetBackgroundTexture
+sro_client	0x82e220	ExtractDelimitedSubstring	sDataStream_ExtractToken
+sro_client	0x82d710	ConvertTextToFourCC	sDataStream_PackFourCC
+sro_client	0x82fc00	ConvertTextToFourCC2	sDataStream_PackFourCC
+sro_client	0x82e340	ParseParameters	UsedObjectUnLimit::Parse
+sro_client	0x82da90	ScalarDeletingDestructor	UsedObjectUnLimit::~UsedObjectUnLimit
+sro_client	0x82dfc0	ScalarDeletingDestructor	UIU::~UIU
+sro_client	0x82db40	ScalarDeletingDestructor	USU::~USU
+sro_client	0x82e430	ParseParameters	PSU::Parse
+sro_client	0x82dbf0	ScalarDeletingDestructor	PSU::~PSU
+sro_client	0x82e580	ParseParameters	UsedObjectLimit::Parse
+sro_client	0x82dca0	ScalarDeletingDestructor	UsedObjectLimit::~UsedObjectLimit
+sro_client	0x82e070	ScalarDeletingDestructor	UIL::~UIL
+sro_client	0x82dd50	ScalarDeletingDestructor	USL::~USL
+sro_client	0x82de00	ScalarDeletingDestructor	UQL::~UQL
+sro_client	0x82e730	ParseParameters	BUFF_ITEM::Parse
+sro_client	0x82deb0	ScalarDeletingDestructor	BUFF_ITEM::~BUFF_ITEM
+sro_client	0x82eca0	Construct	BUF_CHARACTER_STATUS::BUF_CHARACTER_STATUS
+sro_client	0x82ed00	Destruct	BUF_CHARACTER_STATUS::~BUF_CHARACTER_STATUS
+sro_client	0x82f740	ParseParameters	BUF_CHARACTER_STATUS::Parse
+sro_client	0x975850	Construct	SItemExtraData::SItemExtraData
+sro_client	0x975910	Destruct	SItemExtraData::~SItemExtraData
+sro_client	0x82f020	ClearOwnedData	SItemExtraData::ClearOwnedData
+sro_client	0x82f310	ParseExpressionObjects	SItemExtraData::ParseExpressionObjects
+sro_client	0x9733c0	CountSetOptionBits	SRefSetItemGroup::CountEquipSlots
+sro_client	0x9734a0	CompareStringsIgnoreCase	CompareCodeNamePrefix
+sro_client	0x973640	HasLinkedProperty	SItemRecord::HasModelFile
+sro_client	0x973680	GetEquipmentSlotMask	ClassifyItemType
+sro_client	0x9756a0	AddSpecialItemCode	RegisterSpecialItem
+sro_client	0x67cf30	GetStaticList9	GetSpecialItemSet
+sro_client	0x977040	IsApplicable	SEventGuideCondition::MatchesContext
+sro_client	0x977060	IsUnrestricted	SEventGuideCondition::IsOneTime
+sro_client	0x977070	UpdateGuideMask	SEventGuideCondition::UpdateGuideMask
+sro_client	0x977e80	ParseReference	SEventGuideCondition::ReadConditionReference
+sro_client	0x978140	ParseRecord	SEventGuideCondition::Read
+sro_client	0x96f900	ParseHexString	TryParseHexadecimal
+sro_client	0x971080	Construct	SMonsterGuide::SMonsterGuide
+sro_client	0x9704f0	ReleaseMembers	SMonsterGuide::~SMonsterGuide
+sro_client	0x96fb50	Destroy	SAreaGuide::~SAreaGuide
+sro_client	0x960010	Construct	SSkillRecord::SSkillRecord
+sro_client	0x9600a0	Destroy	SSkillRecord::~SSkillRecord
+sro_client	0x8ca720	Destroy	CTextStringManager::~CTextStringManager
+sro_client	0x8cb3a0	ScalarDeletingDestructor	CTextStringManager::~CTextStringManager (scalar deleting)
+sro_client	0x8ca8f0	LoadDefineStrings	CTextStringManager::LoadDefineStrings
+sro_client	0x8cac30	LoadTextStrings	CTextStringManager::LoadTextStrings
+sro_client	0x8c9b20	GetTextEntry	CTextStringManager::GetTextEntry
+sro_client	0x8c7020	ReadStringEntry	CTextStringManager::ReadTextEntry
+sro_client	0x8c6f50	AssignUnquoted	AssignUnquoted
+sro_client	0x8c6a90	ReadTextColumn	ReadTextColumn
+sro_client	0x8c5370	GetLanguageColumn	GetLanguageColumn
+sro_client	0x8c1350	InsertThousandsSeparators	InsertThousandsSeparators
+sro_client	0x8c1660	AssignLowercase	AssignLowercase
+sro_client	0x8c16b0	LowercaseMultibyteString	LowercaseMultibyteString
+sro_client	0x842230	DrawScreenFilledRect	DrawScreenFilledRect
+sro_client	0x8c0570	Construct	SItemOptLevelRecord::SItemOptLevelRecord (compiler generated)
+sro_client	0x8c0420	ClearAll	SItemOptLevelRecord::~SItemOptLevelRecord (compiler generated)
+sro_client	0x8c05d0	DestructorBody	SItemOptAbilityRecord::~SItemOptAbilityRecord (compiler generated)
+sro_client	0x97aca0	Construct	SMagicOptionAssign::SMagicOptionAssign (compiler generated)
+sro_client	0x97b280	Construct	SMagicOptGroupRecord::SMagicOptGroupRecord (compiler generated)
+sro_client	0x84b0d0	DestroyMissionRecord	SEnvironmentRecord::~SEnvironmentRecord (the string members; compiler generated)
+sro_client	0x8a5640	DeserializeMovement	SMoveDestination::Read
+sro_client	0x97c3b0	ResetPartyRecord	SPartyRegEntry::Reset
+sro_client	0x84a7f0	FormatTimeNoticeMessage	FormatTimeNoticeMessage
+sro_client	0x8ca6a0	sub_8CA6A0	CTextStringManager::CTextStringManager
+sro_client	0x666470	sub_666470	SRefSetItemGroup::PackArmorSetKey
+sro_client	0x946d30	sub_946D30	CGlobalDataManager::GetOrCreateSetItemList
+
+sro_client	0x849d60	sub_849D60	CAvlTree<unsigned long,unsigned long>::AllocateNode
+sro_client	0x849d90	sub_849D90	CAvlTree<unsigned long,unsigned long>::RotateRight
+sro_client	0x849e40	sub_849E40	CAvlTree<unsigned long,unsigned long>::RotateLeftRight
+sro_client	0x849f60	sub_849F60	CAvlTree<unsigned long,unsigned long>::RotateRightLeft
+sro_client	0x84a090	sub_84A090	CAvlTree<unsigned long,unsigned long>::RotateLeft
+sro_client	0x84a350	sub_84A350	CAvlTree<unsigned long,unsigned long>::InsertKey
+sro_client	0x84a230	sub_84A230	CAvlTree<unsigned long,unsigned long>::RebalanceAfterInsert
+sro_client	0x837280	sub_837280	fast_multi_map<unsigned long,unsigned long>::~fast_multi_map
+sro_client	0x83a330	sub_83A330	CheckFileExistsOrReportError
+sro_client	0x8f0860	sub_8F0860	SEventData::`scalar deleting destructor'
+sro_client	0xa59cc0	sub_A59CC0	CICharactor::State1_Enter
+sro_client	0xa59e30	sub_A59E30	CICharactor::State1_AnimEvent
+sro_client	0xa59400	sub_A59400	CICharactor::State1_Leave
+sro_client	0xa59fc0	sub_A59FC0	CICharactor::State2_Enter
+sro_client	0xa59970	sub_A59970	CICharactor::State2_AnimEvent
+sro_client	0xa599d0	sub_A599D0	CICharactor::State2_Leave
+sro_client	0xa5a160	sub_A5A160	CICharactor::State3_Enter
+sro_client	0xa59430	sub_A59430	CICharactor::State3_Leave
+sro_client	0xa59f00	sub_A59F00	CICharactor::State4_Enter
+sro_client	0xa59580	sub_A59580	CICharactor::State4_Update
+sro_client	0xa595b0	sub_A595B0	CICharactor::State4_Leave
+sro_client	0xa595c0	sub_A595C0	CICharactor::State5_Enter
+sro_client	0xa595f0	sub_A595F0	CICharactor::State5_Update
+sro_client	0xa59630	sub_A59630	CICharactor::State5_Leave
+sro_client	0xa5a270	sub_A5A270	CICharactor::State6_Enter
+sro_client	0xa59440	sub_A59440	CICharactor::State6_Leave
+sro_client	0xa59460	sub_A59460	CICharactor::State7_Enter
+sro_client	0xa59540	sub_A59540	CICharactor::State7_AnimEvent
+sro_client	0xa59560	sub_A59560	CICharactor::State7_Leave
+sro_client	0xa59640	sub_A59640	CICharactor::State8_Enter
+sro_client	0xa59660	sub_A59660	CICharactor::State8_Leave
+sro_client	0xa59680	sub_A59680	CICharactor::State9_Enter
+sro_client	0xa59710	sub_A59710	CICharactor::State9_Update
+sro_client	0xa5a3f0	sub_A5A3F0	CICharactor::State9_AnimEvent
+sro_client	0xa5a6b0	sub_A5A6B0	CICharactor::State9_Leave
+sro_client	0xa59a00	sub_A59A00	CICharactor::State10_Enter
+sro_client	0xa59a60	sub_A59A60	CICharactor::State10_AnimEvent
+sro_client	0xa59aa0	sub_A59AA0	CICharactor::State10_Leave
+sro_client	0xa59b10	sub_A59B10	CICharactor::State11_Enter
+sro_client	0xa59b70	sub_A59B70	CICharactor::State11_AnimEvent
+sro_client	0xa59b90	nullsub_3364	CICharactor::State11_Leave
+sro_client	0xa59ba0	nullsub_3365	CICharactor::State12_Enter
+sro_client	0xa59bb0	nullsub_3366	CICharactor::State12_Leave
+sro_client	0xa59bc0	sub_A59BC0	CICharactor::State13_Enter
+sro_client	0xa59c30	sub_A59C30	CICharactor::State13_AnimEvent
+sro_client	0xa59c40	sub_A59C40	CICharactor::State13_Leave
+sro_client	0xa59ac0	sub_A59AC0	CICharactor::State14_Enter
+sro_client	0xa59af0	sub_A59AF0	CICharactor::State14_Leave
+sro_client	0xa5a330	sub_A5A330	CICharactor::State15_Enter
+sro_client	0xa59c90	sub_A59C90	CICharactor::State15_Leave
+sro_client	0xa592f0	sub_A592F0	CICharactor::UpdateLoopMotion
+sro_client	0x9c7570	sub_9C7570	CICharactor::SetActionDelay
+sro_client	0x9edd70	sub_9EDD70	SDecalObj2::MirrorU
+sro_client	0xbbe700	sub_BBE700	SAnimationEventKey::SAnimationEventKey

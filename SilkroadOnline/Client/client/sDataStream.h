@@ -4,6 +4,17 @@
 
 #include "BSLib/PoolStl.h"   // LString (the real pooled SSO string)
 
+// The "[TAG:NAME,...],[TAG:...]" parameter parser helpers (sDataStream.cpp).
+// 0x82E220: skip the spaces at nPos, copy the text up to pszDelim into strOut and return the position
+// after the delimiter; -1 when nPos is past the end or there is no delimiter. pszPrefix (when given)
+// is skipped before the token.
+int   sDataStream_ExtractToken(const LString& strData, int nPos, const char* pszPrefix,
+                               const char* pszDelim, LString& strOut);
+// 0x82D710: pack a tag of up to four characters right-aligned into a DWORD ("UIU1" -> 'UIU1').
+DWORD sDataStream_PackFourCC(const LString& strText);
+// Rewrite helper: *pnPos = sDataStream_ExtractToken(..., NULL, pszDelim, ...); FALSE when it is -1.
+BOOL  sDataStream_NextToken(const LString& strData, int* pnPos, const char* pszDelim, LString& strToken);
+
 // sDataStream: the base of an item's "[NAME,...]" data-stream parameter (the client twin of the server
 // ServerCommon/RefDataMisc.h sDataStream — same 0x28 layout, but the client stores the name in the
 // pooled LString instead of std::string). Abstract: each concrete stream (UsedObjectUnLimit / UIU / USU

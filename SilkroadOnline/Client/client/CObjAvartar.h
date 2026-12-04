@@ -10,7 +10,7 @@ class CharacterVisualChange::CObjAvartar : public CharacterVisualChange::CObject
 public:
     CObjAvartar();   // 0x4E9AE0
 
-    virtual int         BuildVisualOutput(const Context* pChar, VisualOutput* pOut);  // slot 2, 0x4EAA60
+    virtual int         BuildVisualOutput(const CCObjCharacter* pChar, VisualOutput* pOut);  // slot 2, 0x4EAA60
     virtual Condition*  CreateCondition();                                            // slot 5, 0x4E9B00
     virtual VisualData* CreateVisualData();                                           // slot 6, 0x4EA2D0
 };

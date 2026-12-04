@@ -4,6 +4,9 @@
 #include "gfx/gfxmainframe/StringProcessW.h"        // CStringProcessW
 #include "gfx/gfxmainframe/StringSeparatorsW.h"     // STRING_SEPARATORS_W
 #include "StringConvert.h"                          // WideToLString
+#include "AnimationSetNames.h"                      // FindAnimationSetByName (0xA5B300)
+#include "CCObjCharacter.h"                         // the queried character model
+#include "ICompoundObj.h"                           // its engine model (m_pAnim)
 
 // The Condition token parser is still unported (index owner ?, pending): it drives the Condition's
 // LoadArguments (vftable slot 3). A thiscall function on the created sub-object; keep its binary
@@ -11,9 +14,6 @@
 // collapses into a real method once its owner lands.
 extern BOOL (__thiscall* sub_4ED040)(CharacterVisualChange::Condition* pCondition,
                                      CStringProcessW* pStr, STRING_SEPARATORS_W* pStrEnd);   // 0x4ED040
-// The animation-set table entry named strName (free, unported): a linear search of the static
-// table at 0xEC6294; NULL when none.
-extern const void* FindAnimationSetByName(const LString* pstrName);                           // 0xA5B300
 
 // 0x4E7F80
 CharacterVisualChange::Condition::Condition()
@@ -139,13 +139,13 @@ int CharacterVisualChange::CObject::RejectRequest(const Condition* pGameTime)
 }
 
 // 0x4E8790 (slot 3): ignores the queried character, returns 1.
-int CharacterVisualChange::CObject::AcceptRequest(const Context* pChar)
+int CharacterVisualChange::CObject::AcceptRequest(const CCObjCharacter* pChar)
 {
     return 1;
 }
 
 // 0x4E87A0 (slot 4): ignores the queried character, returns 0.
-int CharacterVisualChange::CObject::RejectSecondaryRequest(const Context* pChar)
+int CharacterVisualChange::CObject::RejectSecondaryRequest(const CCObjCharacter* pChar)
 {
     return 0;
 }
@@ -209,7 +209,7 @@ int CharacterVisualChange::CObject::ReleaseOwnedData()
 }
 
 // 0x4EA860 (vftable slot 2): fill pOut from the chosen visual string. The caller owns pOut.
-int CharacterVisualChange::CObject::BuildVisualOutput(const Context* pContext, VisualOutput* pOut)
+int CharacterVisualChange::CObject::BuildVisualOutput(const CCObjCharacter* pChar, VisualOutput* pOut)
 {
     pOut->byFlag      = 0;
     pOut->nField04    = 0;
@@ -218,13 +218,14 @@ int CharacterVisualChange::CObject::BuildVisualOutput(const Context* pContext, V
     pOut->dwID        = 0;
     pOut->strVisual.erase();          // original assigns an empty range, i.e. clears the string
 
-    if ( !m_pCondition || !pContext || !m_pVisualData )
+    if ( !m_pCondition || !pChar || !m_pVisualData )
         return 0;
 
     pOut->dwID = m_dwID;
 
-    // Pick the secondary visual when the target asks for it (foreign interface, slot 13).
-    const bool bSecondary = pContext->pTarget->vfptr->UseSecondaryVisual(pContext->pTarget) != FALSE;
+    // The character's engine model (ICompoundObj slot 13, the info word of its resource) picks the
+    // secondary visual when nonzero.
+    const bool bSecondary = pChar->m_pAnim->GetResourceInfoFlags() != 0;
     pOut->strVisual = WideToLString(m_pVisualData->strVisual[bSecondary ? 1 : 0]);
     return 1;
 }

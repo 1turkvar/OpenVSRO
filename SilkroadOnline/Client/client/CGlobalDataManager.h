@@ -95,6 +95,7 @@ struct SSiegeBlessBuff;
 struct SForceAddObject;
 struct SOptionalTeleport;
 struct SRefSetItemGroup;
+struct SSetItemList;                    // client/SSetItemList.h
 struct SCollectionBookTheme;
 struct SCollectionBookItem;
 struct SGroupWorldConfig;
@@ -224,6 +225,9 @@ public:
     CRefPackageItemData*       FindPackageItem(DWORD dwPackageId);                 // 0x937E60
     // 0x941280 (index FindValueInDwordHashMap1756): the set dwSetId (hash +0x6DC); NULL if none.
     SRefSetItemGroup*          FindSetItemGroup(DWORD dwSetId);                    // 0x941280
+    // 0x946D30 (index GetOrCreateEntryAt1796): the member list of the set key dwKey (hash +0x704); a
+    // missing key gets a new list with every item slot 0.
+    SSetItemList*              GetOrCreateSetItemList(DWORD dwKey);                // 0x946D30
     // 0x9412E0 (index CollectRecordsByKey): every refmagicoptgroup.txt row of dwGroupId (multimap
     // +0x72C) appended to *pOut.
     void                       CollectMagicOptGroups(DWORD dwGroupId, LList<SMagicOptGroupRecord*>::Type* pOut); // 0x9412E0
@@ -458,7 +462,7 @@ public:
     LMap<WORD, LWString>::Type                      m_mapItemGroupingByTID;     // +6A8 item_grouping.txt GROUPING_TID
     LHashMap<LWString, LWString>::Type              m_hashItemGroupingByName;   // +6B4 GROUPING_CODENAME
     LHashMap<DWORD, SRefSetItemGroup*>::Type        m_hashSetItemGroup;         // +6DC refsetitemgroup.txt
-    LHashMap<DWORD, void*>::Type                    m_hash704;                  // +704 values freed with free
+    LHashMap<DWORD, SSetItemList*>::Type            m_hashSetItemList;          // +704 set key -> member items (freed with free)
     LMultiMap<DWORD, SMagicOptGroupRecord*>::Type   m_mapMagicOptGroup;         // +72C refmagicoptgroup.txt
     LVector<DWORD*>::Type                           m_vecSpecialNpc;            // +738 specialnpcdata.txt
     LSet<DWORD>::Type                               m_setSpecialNpc;            // +748

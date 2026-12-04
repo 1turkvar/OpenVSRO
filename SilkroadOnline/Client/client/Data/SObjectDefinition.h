@@ -80,7 +80,7 @@ struct SObjectDefinition
     BYTE        byCanRepair;        // +0AA CanRepair
     BYTE        byCanRevive;        // +0AB CanRevive
     BYTE        byCanUse;           // +0AC CanUse
-    BYTE        byCanThrow;         // +0AD CanThrow (0xA4..0xAD are popcounted as a dword by 0x9733C0)
+    BYTE        byCanThrow;         // +0AD CanThrow
     WORD        wPad0AE;            // +0AE
     unsigned __int64 qwPrice;       // +0B0 Price: ReadInt64, only the low dword kept (quirk 2)
     unsigned __int64 qwSellPrice;   // +0B8 SellPrice: ReadInt64, low dword kept

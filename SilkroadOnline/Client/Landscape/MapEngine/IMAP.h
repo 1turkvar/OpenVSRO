@@ -22,7 +22,6 @@ struct SGFXCamera;
 struct SEnvironmentRecord;
 struct SDecalObj2;
 template <class K, class V> class fast_multi_map;
-struct SDistanceIndexView;
 struct NavPlace;
 
 class IMAP
@@ -51,7 +50,7 @@ public:
     virtual void  SetTextureCacheCallbacks(PFN_ACQUIRE_TEXTURE pfnAcquire,
                                            PFN_RELEASE_TEXTURE pfnRelease) = 0;                 // 10
     virtual void  SetControlBinder(PFN_BIND_CONTROL pfnBind) = 0;                               // 11
-    virtual void  SetCameraDistanceIndex(SDistanceIndexView* pIndex) = 0;                       // 12
+    virtual void  SetCameraDistanceIndex(fast_multi_map<DWORD, DWORD>* pIndex) = 0;             // 12
     virtual int   LoadEnvironmentAndObjectInfo() = 0;                                           // 13
     virtual void  ResetWorldCaches() = 0;                                                       // 14
     virtual void  RebuildObjectCacheAssociations() = 0;                                         // 15

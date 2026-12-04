@@ -1,4 +1,5 @@
 #include "CIObject.h"
+#include "CCObjCharacter.h"               // the character model (m_pAnimation)
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -30,8 +31,6 @@ extern SGInterfaceView*    g_pCGInterface;      // 0x0110F80C
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
-// 0xA5BB90: CCObjCharacter::GetEquipmentVariant (unported; CCObjAnimation-derived receiver).
-extern int   (__thiscall* CCObjCharacter_GetEquipmentVariant)(CCObjAnimation* pCharModel, int nSlot); // 0xA5BB90
 
 namespace
 {
@@ -263,7 +262,7 @@ void CIObject::LoadModelWithFallback(LString* pPath, int nFlags)
 // 0x9DAF60
 int CIObject::GetEquipmentVariant(int nSlot)
 {
-    return CCObjCharacter_GetEquipmentVariant(m_pAnimation, nSlot);
+    return static_cast<CCObjCharacter*>(m_pAnimation)->GetEquipPlus(nSlot);
 }
 
 // 0x9C4AA0 (slot 10)

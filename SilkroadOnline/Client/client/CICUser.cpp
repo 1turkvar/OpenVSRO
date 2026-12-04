@@ -1,4 +1,7 @@
 #include "CICUser.h"
+#include "CCObjCharacter.h"               // the character model (m_pAnimation)
+#include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
+#include "ScreenPrimitives.h"                  // DrawScreenFilledRect (0x842230)
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
@@ -55,23 +58,10 @@ extern CGuildManager g_guildManager;             // 0x00EEEF70
 
 // The text tables (unported): the name table.
 
-// The default animation-set name (entry 0 of the runtime LString table).
-extern LString g_strDefaultAnimName;             // 0x00EC6280
-
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CCObjCharacter (unported; the model of a user is one; receiver = m_pAnimation).
-extern CCObjAnimation* (__thiscall* CCObjCharacter_Construct)(void* pMemory, CICharactor* pOwner); // 0xA61C90
-extern void  (__thiscall* CCObjCharacter_SetBodyShape)(CCObjAnimation* pModel, BYTE byShape, int nZero); // 0xA5B960
-extern DWORD (__thiscall* CCObjCharacter_GetEquipmentResourceId)(CCObjAnimation* pModel, int nSlot); // 0xA5BB50
-extern void  (__thiscall* CCObjCharacter_SetEquipVisual)(CCObjAnimation* pModel, int nSlot, DWORD dwItemId,
-                                                         int nPlus, int nZero);                 // 0xA61010
-extern void  (__thiscall* CCObjCharacter_ApplyItemVisualChange)(CCObjAnimation* pModel, DWORD dwItemId); // 0xA60EF0
-extern void  (__thiscall* CCObjCharacter_RemoveItemVisuals)(CCObjAnimation* pModel, DWORD dwItemId);  // 0xA60470
-extern void  (__thiscall* CCObjCharacter_ResetEquipment)(CCObjAnimation* pModel);               // 0xA5FA50
-extern int   (__thiscall* CCObjCharacter_GetEquipVisualItem)(CCObjAnimation* pModel, int nSlot); // 0xA5BBD0
+// CCObjCharacter::HasSelectedAttachment (inline 0xA5B9D0, body not dumped; receiver = m_pAnimation).
 extern BOOL  (__thiscall* CCObjCharacter_HasSelectedAttachment)(CCObjAnimation* pModel);        // 0xA5B9D0
-extern void  (__thiscall* CCObjCharacter_SetSelectedAttachment)(CCObjAnimation* pModel, int nAttachment); // 0xA60F90
 // CGuildManager members (unported; receiver = g_guildManager).
 extern SGuildView* (__thiscall* CGuildManager_AcquireGuild)(CGuildManager* pMgr, const LWString* pName,
                                                             DWORD dwGuildId);                   // 0x9A4F40
@@ -92,8 +82,6 @@ extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, C
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 extern void (__thiscall* BeginSkillAction)(CIEntity* pDeco, DWORD dwToken, CIGIDObject* pTarget, DWORD dwEffectId,
                                            int nZero, CMsgStreamBuffer* pParams, int nZero2);   // 0xA54F00
-// A filled screen rectangle (free, cdecl).
-extern void DrawScreenFilledRect(int nLeft, int nTop, int nRight, int nBottom, DWORD dwColor);  // 0x842230
 
 // --- statics of ICUser.cpp ------------------------------------------------------------------------------
 int   CICUser::s_nRenderCount     = 0;   // 0x00EF1BBC
@@ -104,7 +92,6 @@ float CICUser::s_fCooldownShrink  = 0;   // 0x00EF1C04
 
 namespace
 {
-    const DWORD  kCCObjCharacterSize    = 0x1A4;          // operator new of the user model
     const float  kModelHeightDefault    = 20.0f;          // the height blend starts here
     const WORD   kPendingStateMask      = CICUser::STATE_BIT_WEAPON_AURA | CICUser::STATE_BIT_SWORD_CHAIN
                                           | CICUser::STATE_BIT_8000;   // 0xA200 (inline 0x9C7B60)
@@ -266,8 +253,7 @@ namespace
 CICUser::CICUser()
 {
     // CICharactor base (0x9D2AD0); the four LWStrings are default-constructed.
-    void* pModelMemory = operator new(kCCObjCharacterSize);
-    m_pAnimation = pModelMemory ? CCObjCharacter_Construct(pModelMemory, this) : NULL;
+    m_pAnimation = new CCObjCharacter(this);
 
     m_pStallModel       = NULL;
     m_dwStallItemId     = 0;
@@ -815,7 +801,7 @@ void CICUser::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
 void CICUser::LoadReferenceModel(int nFlags)
 {
     CIGIDObject::LoadReferenceModel(nFlags);
-    CCObjCharacter_SetBodyShape(m_pAnimation, m_byBodyShape, 0);
+    static_cast<CCObjCharacter*>(m_pAnimation)->SetBodyShape(m_byBodyShape, 0);
 }
 
 // 0x9DE2F0 (slot 25)
@@ -904,7 +890,7 @@ void CICUser::ApplySpawnPosition()
 {
     if (this == g_pLocalPlayer)
     {
-        DWORD dwJobSuit = CCObjCharacter_GetEquipmentResourceId(m_pAnimation, kEquipSlotJobSuit);
+        DWORD dwJobSuit = static_cast<CCObjCharacter*>(m_pAnimation)->GetEquipItemId(kEquipSlotJobSuit);
         if (dwJobSuit)
             m_byObjectKind = GetJobKindFromItem(dwJobSuit);
     }
@@ -983,7 +969,7 @@ bool CICUser::CanAttack(int bForce)
 // 0x9DB010 (slot 51)
 int CICUser::HandleEvent()
 {
-    return CCObjCharacter_GetEquipVisualItem(m_pAnimation, kEquipSlotWeaponVisual);
+    return reinterpret_cast<int>(static_cast<CCObjCharacter*>(m_pAnimation)->GetEquippedItemData(kEquipSlotWeaponVisual));
 }
 
 // 0x9DB160 (slot 52)
@@ -1162,16 +1148,16 @@ void CICUser::UpdateEquipmentColor()
         return;
     }
     if (CCObjCharacter_HasSelectedAttachment(m_pAnimation))
-        CCObjCharacter_SetSelectedAttachment(m_pAnimation, ATTACHMENT_NONE);
+        static_cast<CCObjCharacter*>(m_pAnimation)->SetSelectedAttachment(ATTACHMENT_NONE);
 }
 
 // 0x9DAE50 (chunk of 0x9DB840)
 void CICUser::ApplyEventTeamAttachment()
 {
     if (m_byEventTeam == 0)
-        CCObjCharacter_SetSelectedAttachment(m_pAnimation, ATTACHMENT_TEAM_0);
+        static_cast<CCObjCharacter*>(m_pAnimation)->SetSelectedAttachment(ATTACHMENT_TEAM_0);
     else if (m_byEventTeam == 1)
-        CCObjCharacter_SetSelectedAttachment(m_pAnimation, ATTACHMENT_TEAM_1);
+        static_cast<CCObjCharacter*>(m_pAnimation)->SetSelectedAttachment(ATTACHMENT_TEAM_1);
 }
 
 // 0x9DB750 (chunk of 0x9DB840)
@@ -1179,13 +1165,13 @@ void CICUser::ApplySiegeAttachment()
 {
     if (GetCurrentDisplayConfig()->current.byUnknown0F == 1 || !IsInEventOrSiege())
     {
-        CCObjCharacter_SetSelectedAttachment(m_pAnimation, ATTACHMENT_NONE);
+        static_cast<CCObjCharacter*>(m_pAnimation)->SetSelectedAttachment(ATTACHMENT_NONE);
         return;
     }
     SGuildView* pGuild = GetGuild();
     if (!pGuild || !g_pLocalPlayer->GetGuildId())
     {
-        CCObjCharacter_SetSelectedAttachment(m_pAnimation, ATTACHMENT_SIEGE_ALLY);
+        static_cast<CCObjCharacter*>(m_pAnimation)->SetSelectedAttachment(ATTACHMENT_SIEGE_ALLY);
         return;
     }
 
@@ -1206,7 +1192,7 @@ void CICUser::ApplySiegeAttachment()
     }
     if (!g_charDependentDataView.dwUnknown30C)
         nAttachment = ATTACHMENT_SIEGE_ALLY;
-    CCObjCharacter_SetSelectedAttachment(m_pAnimation, nAttachment);
+    static_cast<CCObjCharacter*>(m_pAnimation)->SetSelectedAttachment(nAttachment);
 }
 
 // 0x9DC3A0
@@ -1309,7 +1295,7 @@ void CICUser::SetStallOpen(int bOpen)
                     if (!it->second)
                         continue;
                     CICharactor* pCos = static_cast<CICharactor*>(GetGidObject(it->first));
-                    if (pCos && pCos->m_pAnimation->HasAnimation(&g_strDefaultAnimName, kCosStallAnimation, 1))
+                    if (pCos && pCos->m_pAnimation->HasAnimation(&g_aAnimationSetNames[ANIMSET_DEFAULT], kCosStallAnimation, 1))
                         pCos->TryEnterState(kStateStall, 0);
                 }
             }
@@ -1459,31 +1445,31 @@ void CICUser::UpdateNameEffects()
 // 0x9DAF50
 DWORD CICUser::GetEquipmentItem(int nSlot)
 {
-    return CCObjCharacter_GetEquipmentResourceId(m_pAnimation, nSlot);
+    return static_cast<CCObjCharacter*>(m_pAnimation)->GetEquipItemId(nSlot);
 }
 
 // 0x9DAF70
 void CICUser::SetEquipVisual(int nSlot, DWORD dwItemId, BYTE byPlus)
 {
-    CCObjCharacter_SetEquipVisual(m_pAnimation, nSlot, dwItemId, byPlus, 0);
+    static_cast<CCObjCharacter*>(m_pAnimation)->SetEquipVisual(nSlot, dwItemId, byPlus, 0);
 }
 
 // 0x9DAF80
 void CICUser::ApplyItemVisualChange(DWORD dwItemId)
 {
-    CCObjCharacter_ApplyItemVisualChange(m_pAnimation, dwItemId);
+    static_cast<CCObjCharacter*>(m_pAnimation)->AddItemVisuals(dwItemId);
 }
 
 // 0x9DAF90
 void CICUser::RemoveItemVisuals(DWORD dwItemId)
 {
-    CCObjCharacter_RemoveItemVisuals(m_pAnimation, dwItemId);
+    static_cast<CCObjCharacter*>(m_pAnimation)->RemoveItemVisuals(dwItemId);
 }
 
 // 0x9DAFA0
 void CICUser::ResetEquipment()
 {
-    CCObjCharacter_ResetEquipment(m_pAnimation);
+    static_cast<CCObjCharacter*>(m_pAnimation)->ResetEquipment();
 }
 
 // --- module functions ------------------------------------------------------------------------------------

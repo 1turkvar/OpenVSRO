@@ -7,6 +7,14 @@
 #include "ICompoundObj.h"        // the engine model interface wrapped by m_pAnim
 
 struct SObjectDefinition;
+struct SCompoundBounds;
+
+// 0xA5B000 (a free function of the model's source file, CObjAnimation.cpp): the distance from pOrigin
+// to the point where the segment pOrigin -> pEnd first crosses the box pBounds placed by the row
+// matrix pTransform (a D3DXMATRIX); -1.0 when it misses (a bounding-sphere test first, then the 12
+// triangles of the box), when there is no box or matrix, or when the box is inverted.
+double RayDistanceToBounds(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3* pEnd,
+                           const SCompoundBounds* pBounds, const void* pTransform);
 
 // CCObjAnimation (RTTI .?AVCCObjAnimation@@, vftable 0xDE5BC0, 9 slots). No base. A thin wrapper over
 // the engine model object m_pAnim, an ICompoundObj (CCompoundObj / CCompBldg / CCompSimple): every

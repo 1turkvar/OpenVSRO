@@ -22,7 +22,7 @@ struct SNGFontVertex;
 // 51 HandleEvent, 52 ResetReferenceData, 53 OnPendingStateEntered, 54 OnPendingStateLeft. Runtime-class
 // record 0xEF1BC0, class id 0xEF1BCC.
 //
-// The model is a CCObjCharacter (0x1A4 bytes, unported) - the equipment-wearing CCObjAnimation.
+// The model is a CCObjCharacter (0x1A4 bytes) - the equipment-wearing CCObjAnimation.
 class CICUser : public CICharactor
 {
 public:

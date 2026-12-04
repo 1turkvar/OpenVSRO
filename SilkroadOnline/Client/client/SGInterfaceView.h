@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <stddef.h>   // offsetof
 #include "SNavDeadreckonView.h"
+#include "CMessageBoxManager.h"
 
 class CGWnd;
 class CAutoPotion;
@@ -38,9 +39,8 @@ struct SGInterfaceView
     SIFHelperBubbleView* pHelperBubble; // +0x730  CIFHelperBubbleWindow, the tooltip bubble (inlined
                                   //         getter 0x798DB0; CIFWnd::ShowTooltip / OnWndMessage)
     BYTE   reserved_734[0x14];    // +0x734 .. +0x747
-    BYTE   msgBoxManager[0x4];    // +0x748  CMessageBoxManager member (unported; only its address is
-                                  //         taken, inlined getter 0x778B90); extent not recovered
-    BYTE   reserved_74C[0x68];    // +0x74C .. +0x7B3
+    CMessageBoxManager msgBoxManager; // +0x748  the open message boxes (inlined getter 0x778B90)
+    BYTE   reserved_774[0x40];    // +0x774 .. +0x7B3
     BYTE   byUnknown7B4;          // +0x7B4  inlined getter 0x7992E0: while set, CIFWnd::CloseWindow
                                   //         closes the store through the inventory toggle
     BYTE   reserved_7B5[0x67];    // +0x7B5 .. +0x81B

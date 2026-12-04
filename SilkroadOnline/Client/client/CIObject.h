@@ -115,7 +115,7 @@ public:
     void LoadModelWithFallback(LString* pPath, int nFlags);
 
     // 0x9DAF60: forward to the character model's equipment-variant getter. Only valid when
-    // m_pAnimation is a CCObjCharacter (CCObjCharacter::GetEquipmentVariant 0xA5BB90, unported).
+    // m_pAnimation is a CCObjCharacter (CCObjCharacter::GetEquipPlus 0xA5BB90).
     int GetEquipmentVariant(int nSlot);
 
 protected:

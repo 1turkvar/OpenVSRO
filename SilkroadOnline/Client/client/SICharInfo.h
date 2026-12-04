@@ -3,6 +3,8 @@
 #include <windows.h>   // BYTE / WORD / C_ASSERT
 #include <stddef.h>    // offsetof
 
+class CMsgStreamBuffer;
+
 // SICharInfo (RTTI .?AUSICharInfo@@): a pure DATA struct, sizeof 0x20, no methods and no vftable.
 // It is NOT embedded as a member anywhere. It is a non-virtual BASE of CICharactor at subobject
 // offset 0x254 (RTTI PMD bases: CIGIDObject@0, SICharInfo@0x254). CICharactor's 12 descendants
@@ -29,6 +31,12 @@
 #pragma pack(push, 1)
 struct SMoveDestination
 {
+    // 0x8A5640 (thiscall on the record, retn 8; SMoveDestination.cpp): read the record from pMsg --
+    // the mode, the run flag when bWithRunFlag, then the destination (region and three coordinates:
+    // WORDs for a region >= 0, DWORDs below) or the direction (flag and a WORD angle, 0..65535 =
+    // 0..360 degrees).
+    void Read(CMsgStreamBuffer* pMsg, BOOL bWithRunFlag);
+
     BYTE  moveDestMode; // 0x00 (abs 0x25C)  1 = destination point present, 0 = direction angle
     BYTE  runFlag;      // 0x01 (abs 0x25D)  0 walk, 1 run        // inferred from branch behaviour
     WORD  destRegion;   // 0x02 (abs 0x25E)  read signed: region < 0 selects DWORD coords on the wire
