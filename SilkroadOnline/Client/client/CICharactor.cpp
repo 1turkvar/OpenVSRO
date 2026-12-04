@@ -1349,7 +1349,6 @@ extern BYTE (__thiscall* IsTypeId_1_2_3_1)(const SObjectDefinition* pRecord);   
 extern BYTE (__thiscall* IsTypeId_1_2_3_2)(const SObjectDefinition* pRecord);                   // 0x666BC0
 extern BYTE (__thiscall* IsTypeId_1_2_3_4)(const SObjectDefinition* pRecord);                   // 0x666C40
 // CGlobalDataManager members (unported).
-extern CCharacterData* (__thiscall* CGlobalDataManager_FindCharacterDataOnDemand)(CGlobalDataManager* pMgr, DWORD dwRefObjId); // 0x93F370
 extern LWString* (__thiscall* CGlobalDataManager_GetLocalizedStringVariant)(CGlobalDataManager* pMgr, LWString* pOut,
                                                                             BYTE byVariant, BYTE byCountry); // 0x941000
 extern BYTE (__thiscall* CGlobalDataManager_GetFlagBit0At1460)(CGlobalDataManager* pMgr, BYTE byFortress); // 0x939A60
@@ -1826,7 +1825,7 @@ void CICharactor::DrawStatusBars()
             fPrimary = 0.0f;
             if (pCos)
             {
-                CCharacterData* pCosChar = CGlobalDataManager_FindCharacterDataOnDemand(&g_GlobalDataManager, pCos->dwRefId);
+                CCharacterData* pCosChar = g_GlobalDataManager.FindCharacterDataOnDemand(pCos->dwRefId);
                 if (!pCosChar)
                     return;
                 if (!pCosChar->GetRecord()->dwExt1C8)

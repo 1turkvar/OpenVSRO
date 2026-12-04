@@ -78,7 +78,7 @@
 #include "client/SCollectionBookTheme.h"
 #include "client/SCollectionBookItem.h"
 #include "client/SGroupWorldConfig.h"
-#include "client/SWorldView.h"
+#include "Landscape/MapEngine/SWorld.h"          // g_World
 #include "client/Data/CSkillData.h"
 #include "client/CEventGuideManager.h"
 #include "client/SSiegeFortressRecord.h"
@@ -90,8 +90,6 @@
 #include "client/SItemOptLevelRecordView.h"
 #include "client/SEventZoneRuleView.h"
 #include "client/SStructNameRecordView.h"
-
-extern SWorldView g_worldView;          // 0x01101950 (inlined accessor 0x9EDD60)
 
 // --- foreign free functions (unported) ---------------------------------------------------------
 
@@ -1485,9 +1483,8 @@ void CGlobalDataManager::CreateRegisteredWorldObjects()
     {
         SForceAddObject* pObject = *it;
         LString strCodeName = WideToLString(pObject->strCodeName);
-        g_worldView.vfptr->RegisterWorldObject(&g_worldView, strCodeName.c_str(),
-                                               MAKEWORD(pObject->byRegionX, pObject->byRegionZ),
-                                               &pObject->vPos, pObject->fAngle, pObject->dwKey);
+        g_World.RegisterWorldObject(strCodeName.c_str(), MAKEWORD(pObject->byRegionX, pObject->byRegionZ),
+                                    &pObject->vPos, pObject->fAngle, pObject->dwKey);
     }
 }
 

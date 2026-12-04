@@ -7,8 +7,8 @@
 
 // SForceAddObject: one row of force_addobject.txt (data type 61 of CGlobalDataManager::LoadData
 // 0x952890: operator new(0x3C), string init 0x8EC740), appended to CGlobalDataManager's list at
-// +0x5FC. CreateRegisteredWorldObjects (0x927620) hands every row to the world (SWorldView slot 45).
-No vptr; names ours from that call.
+// +0x5FC. CreateRegisteredWorldObjects (0x927620) hands every row to the world (SWorld::RegisterWorldObject, slot 45).
+// No vptr; names ours from that call.
 struct SForceAddObject
 {
     LWString    strCodeName;    // +00 column 2

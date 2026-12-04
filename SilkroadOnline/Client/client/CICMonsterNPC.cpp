@@ -19,9 +19,6 @@ SGWndRuntimeClass g_CICMonsterNPCRuntimeClass("CICMonsterNPC", CICMonsterNPC::Cr
 extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CGlobalDataManager::FindCharacterDataByNameKey (unported): the character data of a code name, or NULL.
-extern CCharacterData* (__thiscall* CGlobalDataManager_FindCharacterDataByNameKey)(CGlobalDataManager* pMgr,
-                                                                                  const LString* pCodeName); // 0x93F3F0
 // The quick-state window helper (unported CIFQuickStateHalfWnd member).
 extern void (__thiscall* CIFQuickStateHalfWnd_SetFill)(CGWnd* pWnd, float fFill);                // 0x55E0B0
 
@@ -102,7 +99,7 @@ void CICMonsterNPC::ReadSpawnData(CMsgStreamBuffer* pMsg)
     CICMonster::ReadSpawnData(pMsg);
 
     LString strCodeName(s_szPandoraCodeName);
-    CCharacterData* pData = CGlobalDataManager_FindCharacterDataByNameKey(&g_GlobalDataManager, &strCodeName);
+    CCharacterData* pData = g_GlobalDataManager.FindCharacterDataByNarrowName(strCodeName);
     if (!pData)
         return;
     m_dwRefObjId = pData->GetRecord()->dwID;
