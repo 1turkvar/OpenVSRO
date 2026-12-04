@@ -22429,3 +22429,9 @@ sro_client	0x4ab170	sub_4AB170	CUdpPingClient::ThreadProc
 sro_client	0x4aac50	sub_4AAC50	CUdpPingBase::~CUdpPingBase
 sro_client	0x4aacb0	sub_4AACB0	CUdpPingClient::AddTarget (SockAddr_FromHostPort, inlined)
 sro_client	0x4aab80	sub_4AAB80	UdpPing_SendReq
+sro_client	0x8b50a0	sub_8B50A0	CInterfaceResource::SetResourceNameAndHash
+sro_client	0x8b51f0	sub_8B51F0	CInterfaceResource::FindValueByKey
+sro_client	0x8b5250	sub_8B5250	CInterfaceResource::ReplaceInterface
+sro_client	0x8b5580	sub_8B5580	CInterfaceResource::CreateControlsFromLayout
+sro_client	0x8b59f0	sub_8B59F0	CInterfaceResource::DestroyControlsFromLayout
+sro_client	0x8b5510	sub_8B5510	CInterfaceResource::DestroyControlsFromLayout (map erase by key, inlined)
