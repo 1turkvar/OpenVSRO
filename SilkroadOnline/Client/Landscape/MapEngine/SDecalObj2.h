@@ -22,7 +22,9 @@ struct SDecalObj2
     enum { kMaxVertices = 320 };
 
     const LString*  pstrTexture;            // +0x0000 the texture name (SWorld::m_pfnReleaseTexture)
-    BYTE            ab0004[0x4C];           // +0x0004 (F6)
+    BYTE            ab0004[8];              // +0x0004 (F6)
+    int             nTimeLeft;              // +0x000C ms; SWorld::UpdateWorld counts it down and frees the decal at 0
+    BYTE            ab0010[0x40];           // +0x0010 (F6)
     SDecalVertex    aVertex[kMaxVertices];  // +0x0050
     DWORD           dw1E50;                 // +0x1E50
     DWORD           nVertexCount;           // +0x1E54
@@ -31,6 +33,8 @@ struct SDecalObj2
 #pragma pack(pop)
 
 C_ASSERT(FIELD_OFFSET(SDecalObj2, ab0004)       == 0x0004);
+C_ASSERT(FIELD_OFFSET(SDecalObj2, nTimeLeft)    == 0x000C);
+C_ASSERT(FIELD_OFFSET(SDecalObj2, ab0010)       == 0x0010);
 C_ASSERT(FIELD_OFFSET(SDecalObj2, aVertex)      == 0x0050);
 C_ASSERT(FIELD_OFFSET(SDecalObj2, dw1E50)       == 0x1E50);
 C_ASSERT(FIELD_OFFSET(SDecalObj2, nVertexCount) == 0x1E54);

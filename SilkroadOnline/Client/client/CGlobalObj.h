@@ -88,6 +88,7 @@ public:
     DWORD                GetOption188() const                { return m_dwOption188; }         // 0xBC0FF0
     void SetOption190(DWORD dwValue)                         { m_dwOption190 = dwValue; }      // 0xBC1000
     DWORD                GetOption1A8() const                { return m_dwOption1A8; }         // 0xBC0FD0
+    void SetOption1A8(DWORD dwValue)                         { m_dwOption1A8 = dwValue; }      // 0xBC0FE0 (thunk 0xBBDBF0; SWorld::UpdateWorld: 1 at night)
     void SetOption1AC(DWORD dwValue)                         { m_dwOption1AC = dwValue; }      // 0xBC1240
     void SetOption1A4(DWORD dwValue)                         { m_dw1A4 = dwValue; }            // 0xBC1230 (thunk 0xBBDAD0; SWorld::SetOption 11)
     // 0xBC11F0 (thunk 0xBBDB10; SWorld::SetOption 14): a changed value is kept and every object the

@@ -23835,3 +23835,6 @@ sro_client	0xa1b310	loc_A1B310	SBlockCacheHandle::AcquireKey (no function in the
 sro_client	0xa177e0	sub_A177E0	SBlockCacheHandle::Release
 sro_client	0xa1b330	loc_A1B330	SRegionCacheHandle::Acquire (no function in the IDA database)
 sro_client	0xa17800	sub_A17800	SRegionCacheHandle::Release
+sro_client	0xa2cf60	sub_A2CF60	SWorld::UpdateWorld
+sro_client	0xbc0fe0	loc_BC0FE0	CGlobalObj::SetOption1A8
+sro_client	0xbbdbf0	sub_BBDBF0	CGlobalObj::SetOption1A8 (thunk; ecx = g_GlobalObj)

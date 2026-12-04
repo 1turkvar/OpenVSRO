@@ -26,6 +26,8 @@
 #include "Landscape/MapEngine/STile2DInfo.h"
 #include "Landscape/MapEngine/SEnvironmentRecord.h"
 #include "Landscape/MapEngine/SIfoHeader.h"
+#include "NavMesh_new/MapLoader.h"              // SDungeonEnterPos (UpdateWorld's dungeon blocks)
+#include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime
 
 // SWorld (Landscape\MapEngine\Map.cpp, MapCallBack.cpp). F1: the layout, the constructor / destructor
 // and the slots the login path calls; F2: the caches' callbacks, the region coordinates, the region
@@ -94,7 +96,10 @@ namespace
         OPTION_WIREFRAME            = 18,
         OPTION_22                   = 22,   // cleared by Draw
         OPTION_MODEL_LOD            = 23,
+        OPTION_FIXED_ENVIRONMENT    = 25,   // 1: UpdateEnvironment uses its built-in colours, not the record's
+        OPTION_DAY_CYCLE            = 50,   // the time of day advances (UpdateWorld)
         OPTION_MULTITEXTURE         = 54,   // off with at most 2 simultaneous textures
+        OPTION_ENVIRONMENT_BLEND    = 58,   // the environment colours ease towards the sampled ones (UpdateEnvironment)
         OPTION_STORE                = 60,   // while 0, SetOption acts without storing / notifying
     };
 
@@ -199,7 +204,7 @@ SWorld::SWorld()
     s_bParam1820 = 0;
     m_dwExtendedContext = 0;
     m_timer.SetFrameRate(10);
-    m_v2697 = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+    m_vFocusPosition = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
     m_b069 = 0;
     m_b273D = 0;
     m_b274E = 0;
@@ -208,7 +213,7 @@ SWorld::SWorld()
     m_w238D = 0;
     m_dw26D4 = 0;
     m_nTextureLodGeneration = 0;
-    m_dw26D0 = 0;
+    m_nUpdateCount = 0;
     m_b238A = 1;
     m_bL8TextureSupported = 1;
     m_dw26E1 = 1;
@@ -224,7 +229,7 @@ SWorld::SWorld()
     m_pfnAcquireTexture = NULL;
     m_pfnReleaseTexture = NULL;
     D3DXMatrixTranslation(&m_mat26E9, 0.0f, 0.0f, 0.0f);
-    D3DXMatrixIdentity(&m_matIdentity);
+    D3DXMatrixIdentity(&m_matTextureRotation);
 
     // Four 8 KB buffers (2048 block pointers each; the visible-block list at +0x2787 is a second
     // pointer to the one at +0x278B). operator new is malloc in this CRT; the destructor frees them
@@ -269,8 +274,8 @@ SWorld::SWorld()
     m_bDrawing = 0;
     m_adwOption[52] = 1;
     m_adwOption[53] = 1;
+    m_vSunPosition = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
     m_vLightDirection = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
-    m_vLightDirection2 = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
     m_fTimeOfDay = 0.5f;
     m_adwOption[OPTION_MULTITEXTURE] = 1;
     m_adwOption[OPTION_TABLE_FOG] = 1;
@@ -393,6 +398,203 @@ bool SWorld::SetCurrentInterior(int nInteriorIndex)
     return true;
 }
 
+namespace
+{
+    // The sun circles the origin at this distance (UpdateWorld).
+    const float kSunDistance = 20000.0f;
+    // A day of m_fTimeOfDay lasts 2000 seconds of frame time (OPTION_DAY_CYCLE).
+    const float kDayPerSecond = 0.0005f;
+    // The moon phases (m_wMoonPhase counts the days).
+    const WORD  kMoonPhaseCount = 30;
+    // The fade ranges of UpdateWorld: the near objects and the detail entries fade within 480 units
+    // (the entries compare the squared distance, 480 * 480); the objects up to 480 short of the object
+    // view distance.
+    const float kNearFadeRange = 480.0f;
+    // The nine nearest sorted blocks also fade their near objects and their detail entries.
+    const int   kNearFadeBlocks = 9;
+
+    // One map object of the frame (UpdateWorld): its fade by its distance from the eye (the model's
+    // opacity while it changes), the model animated while the fade shows it, the generation stamped.
+    void UpdateObjectFade(SIsBig* pObject, const D3DXVECTOR3& vEye, float fRange, DWORD dwGeneration)
+    {
+        D3DXVECTOR3 vDelta = vEye - pObject->vWorldPosition;
+        float fDistance = (float)sqrt(vDelta.y * vDelta.y + vDelta.x * vDelta.x + vDelta.z * vDelta.z);
+        if ( pObject->fade.UpdateRadiusAdjustedFade(fDistance, fRange) )
+            pObject->pResource->SetPackedOpacity((BYTE)(int)pObject->fade.fAlpha);
+        if ( pObject->fade.byState != SMapObjectFade::STATE_HIDDEN )
+            pObject->pResource->Update((int)g_dwElapsedTime, 1, 0.0f);
+        pObject->fade.dwGeneration = dwGeneration;
+    }
+
+    // The objects of a vector not yet updated in this generation (with a model; bSkipLarge: not the
+    // large ones, their regions update them).
+    void UpdateObjectFades(LVector<SIsBig*>::Type& vecObjects, const D3DXVECTOR3& vEye, float fRange,
+                           DWORD dwGeneration, BOOL bSkipLarge)
+    {
+        for ( LVector<SIsBig*>::Type::iterator it = vecObjects.begin(); it != vecObjects.end(); ++it )
+        {
+            SIsBig* pObject = *it;
+            if ( !pObject->pResource || pObject->fade.dwGeneration == dwGeneration )
+                continue;
+            if ( bSkipLarge && (pObject->record.byNameFlags & SMapObjectRecord::NAME_LARGE) )
+                continue;
+            UpdateObjectFade(pObject, vEye, fRange, dwGeneration);
+        }
+    }
+}
+
+// slot 4 (0xA2CF60; CGWorld every frame, the title screen): the decals' time, the camera, the time of
+// day (the moon phase, the night flag of the global object, the sun and the light direction, the
+// texture rotation), then by the current region: a field region collects its visible blocks around the
+// camera's focus; a dungeon region shows the field around the current interior's entrance (the camera
+// moved into the field, the field region entered for the collection, then left again) or, without
+// one, releases the visible blocks. Then the environment and, in a new generation, the fades of the
+// regions' large objects and of the sorted blocks' objects (the nine nearest: the near objects and the
+// detail entries too). The original returns the last loop counter; callers drop it.
+int SWorld::UpdateWorld(SGFXCamera* pCamera)
+{
+    // The decals' time runs out: the texture released, the decal back to the pool.
+    for ( LList<SDecalObj2*>::Type::iterator it = m_listDecals.begin(); it != m_listDecals.end(); )
+    {
+        SDecalObj2* pDecal = *it;
+        pDecal->nTimeLeft -= (int)g_dwElapsedTime;
+        if ( pDecal->nTimeLeft > 0 )
+        {
+            ++it;
+            continue;
+        }
+        m_pfnReleaseTexture(*pDecal->pstrTexture);
+        m_decalObjectPool.Delete(pDecal);
+        it = m_listDecals.erase(it);
+    }
+
+    pCamera->UpdateMatrices(TRUE);
+    const D3DXVECTOR3& vDirection = pCamera->vDirection;
+    if ( (float)sqrt(vDirection.y * vDirection.y + vDirection.x * vDirection.x + vDirection.z * vDirection.z) < 0.1f )
+        pCamera->UpdateMatrices(TRUE);
+    m_vFocusPosition = pCamera->vLookAt;
+
+    // The time of day; a new day advances the moon.
+    if ( m_adwOption[OPTION_DAY_CYCLE] )
+        m_fTimeOfDay = g_fElapsedTime * kDayPerSecond + m_fTimeOfDay;
+    if ( m_fTimeOfDay >= 1.0f )
+    {
+        ++m_wMoonPhase;
+        m_fTimeOfDay = 0.0f;
+        if ( (short)m_wMoonPhase >= (short)kMoonPhaseCount )
+            m_wMoonPhase = 0;
+    }
+    m_fSolarTime = (m_fTimeOfDay < 0.25f) ? m_fTimeOfDay + 0.75f : m_fTimeOfDay - 0.25f;
+    g_GlobalObj.SetOption1A8(m_fSolarTime > 0.5f ? 1 : 0);
+    ++m_nUpdateCount;
+
+    // The sun on its circle; deep in the night the light comes from the other side (the moon).
+    float fSunAngle = (m_fTimeOfDay - 0.25f) * 6.2831855f;
+    m_vSunPosition = D3DXVECTOR3((float)cos(fSunAngle) * kSunDistance, (float)sin(fSunAngle) * kSunDistance, 0.0f);
+    if ( m_fSolarTime > 0.0f && m_fSolarTime > 0.525f && m_fSolarTime < 0.975f )
+        m_vLightDirection = -m_vSunPosition;
+    else
+        m_vLightDirection = m_vSunPosition;
+    D3DXVec3Normalize(&m_vLightDirection, &m_vLightDirection);     // 0x410CD0
+
+    float fRotation = g_pMainFrame->m_FrameTimer.m_fTotalTime * 0.5f * 9.0f;
+    float fCos = (float)cos(fRotation) * 0.04f;
+    float fSin = (float)sin(fRotation);
+    m_matTextureRotation._11 = fCos;
+    m_matTextureRotation._12 = -0.04f * fSin;
+    m_matTextureRotation._21 = fSin * 0.04f;
+    m_matTextureRotation._22 = fCos;
+
+    if ( (short)m_wCurrentRegion >= 0 )
+    {
+        m_camera2 = *pCamera;
+        m_vEyePosition = m_camera2.vEye;
+        CollectVisibleWorldBlocks(m_vFocusPosition.x, m_vFocusPosition.y, m_vFocusPosition.z);
+        UpdateEnvironment();
+    }
+    else
+    {
+        m_camera = *pCamera;
+        m_apFrustum[FRUSTUM_DUNGEON]->UpdateFromMatrices(&m_camera.matProj, &m_camera.matView, m_fViewDistance);
+        IDungeon* pNav = static_cast<IDungeon*>(g_pRegionManager->GetRegionNav(m_wCurrentRegion));
+        const SDungeonEnterPos* pEnterPos = pNav->GetBlockEnterPos(m_nCurrentInterior);
+        if ( pEnterPos )
+        {
+            // The field outside the interior's entrance: the focus point carried from the block's
+            // space into the entrance's field place.
+            WORD wDungeonRegion = m_wCurrentRegion;
+            m_camera2 = m_camera;
+            Vector3 vFocus;
+            Vector3 vLookAt = { m_camera2.vLookAt.x, m_camera2.vLookAt.y, m_camera2.vLookAt.z };
+            Vector3::TransformCoord(&vFocus, &vLookAt, pNav->GetBlockInvWorld(m_nCurrentInterior));    // 0x410C30
+            vLookAt = vFocus;
+            Vector3::TransformCoord(&vFocus, &vLookAt, &pEnterPos->matWorld);
+            m_camera2.vLookAt = D3DXVECTOR3(vFocus.x, vFocus.y, vFocus.z);
+            m_camera2.UpdateMatrices(TRUE);
+            SetCurrentRegion(pEnterPos->wRegionID);
+            CollectVisibleWorldBlocks(m_camera2.vLookAt.x, m_camera2.vLookAt.y, m_camera2.vLookAt.z);
+            UpdateEnvironment();
+            SetCurrentRegion(wDungeonRegion);
+        }
+        else
+        {
+            for ( int i = 0; i < m_nVisibleBlocks; ++i )
+            {
+                if ( m_ppVisibleBlocks[i] )
+                    m_blockCache.Release(m_ppVisibleBlocks[i]->dwKey);
+            }
+            m_vEyePosition = m_camera.vEye;
+            m_nVisibleBlocks = 0;
+            m_nSortedBlocks = 0;
+            UpdateEnvironment();
+        }
+    }
+
+    // A new generation: the fades and the animations of the objects around.
+    DWORD dwGeneration = ++m_nTextureLodGeneration;
+    typedef fast_set<DWORD>::SNode RegionNode;
+    for ( RegionNode* pNode = s_setSortedRegions.First(); pNode != s_setSortedRegions.End();
+          pNode = RegionNode::Next(pNode) )
+    {
+        SRegionCache* pRegion = reinterpret_cast<SRegionCache*>(pNode->key);
+        for ( LHashMap<DWORD, SIsBig*>::Type::iterator it = pRegion->mapLargeObjects.begin();
+              it != pRegion->mapLargeObjects.end(); ++it )
+        {
+            SIsBig* pObject = it->second;
+            if ( pObject->pResource && pObject->fade.dwGeneration != dwGeneration )
+            {
+                pObject->fade.dwGeneration = dwGeneration;
+                pObject->pResource->Update((int)g_dwElapsedTime, 1, 0.0f);
+            }
+        }
+    }
+
+    int nBlock;
+    for ( nBlock = m_nObjectBlocks - 1; nBlock >= 0; --nBlock )
+    {
+        SBlockCache* pBlock = m_ppSortedBlocks[nBlock];
+        if ( !pBlock->bHorizonTested )
+            continue;
+        SRegionCell* pCell = pBlock->pCell;
+        if ( nBlock < kNearFadeBlocks )
+        {
+            UpdateObjectFades(pCell->vecNearObjects, m_vEyePosition, kNearFadeRange, dwGeneration, FALSE);
+            for ( LVector<SBlockDetailEntry>::Type::iterator it = pBlock->vecDetail.begin();
+                  it != pBlock->vecDetail.end(); ++it )
+            {
+                D3DXVECTOR3 vDelta = m_vEyePosition - it->vPosition;
+                float fDistance2 = vDelta.y * vDelta.y + vDelta.x * vDelta.x + vDelta.z * vDelta.z;
+                // The squared distance against the squared range (the fade's radius is not used).
+                if ( it->fade.UpdateDistanceFade(fDistance2, kNearFadeRange * kNearFadeRange) )
+                    it->dwAlpha = (BYTE)(int)it->fade.fAlpha;
+                it->fade.dwGeneration = dwGeneration;
+            }
+        }
+        UpdateObjectFades(pCell->vecObjects, m_vEyePosition, s_fObjectViewDistance - kNearFadeRange, dwGeneration, TRUE);
+    }
+    return nBlock;
+}
+
 // slot 5 (0xA2DA50): the frame's world: the sampler filters, the sky colours, the scene, the shadows
 // and the sun flare; the visible-slot table is cleared afterwards. The original returns the memset's
 // result (the slot table, never NULL after OnDeviceRestored); callers only pass it on.
@@ -415,7 +617,7 @@ int SWorld::Draw(BYTE byPass)
     SetLinearSamplerFilters(2);
 
     BindShadowRenderSurface();
-    m_atmosphere.UpdateSkyColors(m_abSkyState, &m_vColor683B, &m_vLightDirection, &m_vColor682F,
+    m_atmosphere.UpdateSkyColors(m_abSkyState, &m_vColor683B, &m_vSunPosition, &m_vColor682F,
                                  &m_vColor685F, m_f689F, m_f689B, m_dw67E2);
     DrawWorldScene();
     RenderFrameShadows();

@@ -102,7 +102,7 @@ struct SWorld : public IMAP
     virtual bool  SetCurrentRegion(WORD wRegionId);                                         // 1  0xA178B0
     virtual WORD* GetCurrentRegion(WORD* pwRegionOut);                                      // 2  0xA30260
     virtual bool  SetCurrentInterior(int nInteriorIndex);                                   // 3  0x9F6690
-    virtual int   UpdateWorld(const SGFXCamera* pCamera);                                   // 4  0xA2CF60 (F3)
+    virtual int   UpdateWorld(SGFXCamera* pCamera);                                         // 4  0xA2CF60
     virtual int   Draw(BYTE byPass);                                                        // 5  0xA2DA50
     virtual bool  GetOffsetFromCurrentRegion(WORD wRegionId, D3DXVECTOR3* pOut);            // 6  0x9F7020
     virtual bool  GetRegionOffset(WORD wRegionId, WORD wOriginRegionId, D3DXVECTOR3* pOut); // 7  0x9FC110
@@ -185,6 +185,9 @@ struct SWorld : public IMAP
     void  RenderFrameShadows();
     // 0xA21280 (3618 bytes): the sun flare (Draw).
     void  DrawSunFlare();
+    // 0xA1BAF0 (6639 bytes; UpdateWorld): the environment of the nearest visible block sampled at the
+    // time of day into the colours / fog / light of the frame, the device light 0 and material set.
+    void  UpdateEnvironment();
 
     // --- the visible blocks (the visibility sets below; F2) ---
     // 0xA2B370 (6937 bytes; UpdateWorld, F3): the blocks of the frame around the eye (fX, fY, fZ): the
@@ -242,9 +245,9 @@ public:
     BYTE                    m_abMapInfo206E[8];         // +0x206E
     D3DXVECTOR3             m_vMapMin;                  // +0x2076 LoadEnvironmentAndObjectInfo: x, z = 0 (y not written)
     D3DXVECTOR3             m_vMapMax;                  // +0x2082 x = m_nMapWidth * 1920, z = m_nMapHeight * 1920 (y not written)
-    D3DXVECTOR3             m_vLightDirection;          // +0x208E (0, 1, 0); the sky colours' light direction
-    D3DXVECTOR3             m_vLightDirection2;         // +0x209A (0, 1, 0)
-    BYTE                    m_ab20A6[0xC];              // +0x20A6
+    D3DXVECTOR3             m_vSunPosition;             // +0x208E (0, 1, 0); UpdateWorld: 20000 from the origin on the day circle (x, y; the sky colours)
+    D3DXVECTOR3             m_vLightDirection;          // +0x209A (0, 1, 0); UpdateWorld: the sun's direction normalized (the moon's, reversed, deep in the night)
+    D3DXVECTOR3             m_vEyePosition;             // +0x20A6 UpdateWorld: the eye of the frame (the objects' fade distances)
     SGFXCamera              m_camera;                   // +0x20B2
     SGFXCamera              m_camera2;                  // +0x2206
     SWorldSlotArray         m_visibleSlots;             // +0x235A sized by OnDeviceRestored, zeroed by Draw
@@ -275,9 +278,9 @@ public:
     ObjExtInfoMap           m_mapObjExtInfo;            // +0x261C "m_sObjExtInfo" (objext.ifo): placement key -> block name
     SNamedHashMap<DWORD, SObjectString> m_named2644;    // +0x2644 "m_sObjString" (objectstring.ifo): the line's key -> its values
     BYTE                    m_ab2689[0xE];              // +0x2689
-    D3DXVECTOR3             m_v2697;                    // +0x2697
+    D3DXVECTOR3             m_vFocusPosition;           // +0x2697 UpdateWorld: the camera's focus point (the field's visible blocks are collected around it)
     float                   m_fTimeOfDay;               // +0x26A3 fraction of the day (0.5)
-    BYTE                    m_ab26A7[4];                // +0x26A7
+    float                   m_fSolarTime;               // +0x26A7 UpdateWorld: m_fTimeOfDay less a quarter day (0 .. 1; over 0.5 is night)
     int                     m_nSortedBlocks;            // +0x26AB entries of m_ppSortedBlocks
     int                     m_nVisibleBlocks;           // +0x26AF entries of m_ppVisibleBlocks
     DWORD                   m_dw26B3;                   // +0x26B3 cleared by CollectVisibleWorldBlocks
@@ -287,7 +290,7 @@ public:
     BYTE                    m_bShadowsDrawn;            // +0x26C3 Draw clears it; the sun flare needs it clear
     float                   m_fWaterHeight;             // +0x26C4
     BYTE                    m_ab26C8[8];                // +0x26C8
-    DWORD                   m_dw26D0;                   // +0x26D0
+    DWORD                   m_nUpdateCount;             // +0x26D0 UpdateWorld counts up
     DWORD                   m_dw26D4;                   // +0x26D4
     DWORD                   m_dw26D8;                   // +0x26D8
     BYTE                    m_ab26DC[5];                // +0x26DC
@@ -332,7 +335,7 @@ public:
     BYTE                    m_ab2A3B[4];                // +0x2A3B
     IDirect3DTexture9*      m_pShadowSphereTexture;     // +0x2A3F skybox\shadowsphere.ddj
     SAtmosphere             m_atmosphere;               // +0x2A43
-    D3DXMATRIX              m_matIdentity;              // +0x2C10
+    D3DXMATRIX              m_matTextureRotation;       // +0x2C10 identity; UpdateWorld: _11 _12 / _21 _22 the rotation by 4.5 rad per second of the frame clock, scaled 0.04 (F4 / F5 read it)
     D3DXMATRIX              m_amatTextureScale[8];      // +0x2C50 xy scale 1, 0.5, 0.25, 2, 4; the rest 0
     DWORD                   m_adwOption[kOptionCount];  // +0x2E50 SetOption / IsOptionEnabled
     void*                   m_apIndexBuffer[4];         // +0x2F4C static index buffers (resource manager)
@@ -402,9 +405,9 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_nMapHeight)             == 0x206C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_abMapInfo206E)          == 0x206E);
 C_ASSERT(FIELD_OFFSET(SWorld, m_vMapMin)                == 0x2076);
 C_ASSERT(FIELD_OFFSET(SWorld, m_vMapMax)                == 0x2082);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vLightDirection)        == 0x208E);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vLightDirection2)       == 0x209A);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab20A6)                 == 0x20A6);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vSunPosition)           == 0x208E);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vLightDirection)        == 0x209A);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vEyePosition)           == 0x20A6);
 C_ASSERT(FIELD_OFFSET(SWorld, m_camera)                 == 0x20B2);
 C_ASSERT(FIELD_OFFSET(SWorld, m_camera2)                == 0x2206);
 C_ASSERT(FIELD_OFFSET(SWorld, m_visibleSlots)           == 0x235A);
@@ -435,9 +438,9 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_b261B)                  == 0x261B);
 C_ASSERT(FIELD_OFFSET(SWorld, m_mapObjExtInfo)          == 0x261C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_named2644)              == 0x2644);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab2689)                 == 0x2689);
-C_ASSERT(FIELD_OFFSET(SWorld, m_v2697)                  == 0x2697);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vFocusPosition)         == 0x2697);
 C_ASSERT(FIELD_OFFSET(SWorld, m_fTimeOfDay)             == 0x26A3);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab26A7)                 == 0x26A7);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fSolarTime)             == 0x26A7);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nSortedBlocks)          == 0x26AB);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nVisibleBlocks)         == 0x26AF);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dw26B3)                 == 0x26B3);
@@ -447,7 +450,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_bWaterVisible)          == 0x26BF);
 C_ASSERT(FIELD_OFFSET(SWorld, m_bShadowsDrawn)          == 0x26C3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_fWaterHeight)           == 0x26C4);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab26C8)                 == 0x26C8);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw26D0)                 == 0x26D0);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nUpdateCount)           == 0x26D0);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dw26D4)                 == 0x26D4);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dw26D8)                 == 0x26D8);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab26DC)                 == 0x26DC);
@@ -491,7 +494,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_apWeatherTexture)       == 0x2A13);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab2A3B)                 == 0x2A3B);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pShadowSphereTexture)   == 0x2A3F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_atmosphere)             == 0x2A43);
-C_ASSERT(FIELD_OFFSET(SWorld, m_matIdentity)            == 0x2C10);
+C_ASSERT(FIELD_OFFSET(SWorld, m_matTextureRotation)     == 0x2C10);
 C_ASSERT(FIELD_OFFSET(SWorld, m_amatTextureScale)       == 0x2C50);
 C_ASSERT(FIELD_OFFSET(SWorld, m_adwOption)              == 0x2E50);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apIndexBuffer)          == 0x2F4C);

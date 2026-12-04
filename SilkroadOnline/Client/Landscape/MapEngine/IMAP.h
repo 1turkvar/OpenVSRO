@@ -37,7 +37,7 @@ public:
     virtual bool  SetCurrentRegion(WORD wRegionId) = 0;                                         // 1
     virtual WORD* GetCurrentRegion(WORD* pwRegionOut) = 0;                                      // 2
     virtual bool  SetCurrentInterior(int nInteriorIndex) = 0;                                   // 3
-    virtual int   UpdateWorld(const SGFXCamera* pCamera) = 0;                                   // 4
+    virtual int   UpdateWorld(SGFXCamera* pCamera) = 0;                                         // 4 (updates the camera's matrices)
     virtual int   Draw(BYTE byPass) = 0;                                                        // 5
     virtual bool  GetOffsetFromCurrentRegion(WORD wRegionId, D3DXVECTOR3* pOut) = 0;            // 6
     virtual bool  GetRegionOffset(WORD wRegionId, WORD wOriginRegionId, D3DXVECTOR3* pOut) = 0; // 7
