@@ -22349,3 +22349,14 @@ sro_client	0x86d2a0	sub_86D2A0	CPSVersionCheck::ReturnZeroForArgument (vslot 6, 
 sro_client	0x86d370	sub_86D370	CPSVersionCheck::OnCreate (vslot 10)
 sro_client	0x86d150	sub_86D150	CPSVersionCheck::OnDestroy (vslot 11)
 sro_client	0x86d220	sub_86D220	CPSVersionCheck::UpdateChildrenAndOrder (vslot 12, Update)
+sro_client	0x84cba0	sub_84CBA0	CPSQuit::CPSQuit
+sro_client	0x84cd10	sub_84CD10	CPSQuit::CreateObject
+sro_client	0x84cb80	sub_84CB80	CPSQuit::DestroyObject
+sro_client	0x84cbd0	sub_84CBD0	CPSQuit::~CPSQuit
+sro_client	0x84cd80	sub_84CD80	CPSQuit::`scalar deleting destructor' (vslot 2)
+sro_client	0x84cbc0	sub_84CBC0	CPSQuit::GetClassMetadataAddress (vslot 0)
+sro_client	0x84cd00	sub_84CD00	CPSQuit::GetClassMetadataValue (vslot 1)
+sro_client	0x84cbe0	sub_84CBE0	CPSQuit::OnCreate (vslot 10)
+sro_client	0x84cc70	sub_84CC70	CPSQuit::OnDestroy (vslot 11)
+sro_client	0x84cc80	sub_84CC80	CPSQuit::UpdateChildrenAndOrder (vslot 12, Update)
+sro_client	0x84ccf0	nullsub_2383	CPSQuit::DispatchEnabledPhases (vslot 13, Render)

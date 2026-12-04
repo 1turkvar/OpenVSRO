@@ -4,13 +4,18 @@
 
 // SPerFrameObjectView: typed-vtable view of the two engine singletons the outer (login / lobby) screens
 // drive by hand every frame -- the entity manager (pointer at 0x0110F7D8, CEntityManager, unported) and
-// the object at 0x0110F810 (the terrain / region manager, unported). Both take slot 9 as their per-frame
+// the object at 0x0110F810 (CGWorld, the terrain / region loader, unported). Both take slot 9 as their per-frame
 // update; the entity manager also takes slot 10 as its render. No sizeof claim.
 struct SPerFrameObjectView
 {
     struct Vtbl
     {
-        void* reserved_00_08[9];                                                   // slots 0..8
+        void* reserved_00_01[2];                                                   // slots 0..1
+        // slot 2 (+0x08): scalar deleting destructor (CPSQuit deletes the world with flags 1).
+        void* (__thiscall* DeletingDestructor)(SPerFrameObjectView* pObject, unsigned int nFlags);
+        void* reserved_03_07[5];                                                   // slots 3..7
+        // slot 8 (+0x20): CGWorld::UnloadRegions 0xAA1FE0 (world only; CPSQuit).
+        void (__thiscall* UnloadRegions)(SPerFrameObjectView* pObject);
         // slot 9 (+0x24): per-frame update.
         void (__thiscall* Update)(SPerFrameObjectView* pObject);
         // slot 10 (+0x28): render (entity manager).

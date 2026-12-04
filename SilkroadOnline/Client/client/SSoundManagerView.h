@@ -27,7 +27,10 @@ struct SSoundManagerView
         // (CICPlayer: the Hwan orb arrival).
         void (__thiscall* PlaySoundAt)(SSoundManagerView* pMgr, const LString* pName, const Vector3* pPos,
                                        float fVolume);
-        void* reserved_13_20[8];                                               // slots 13..20
+        void* reserved_13_18[6];                                               // slots 13..18
+        // slot 19 (+0x4C, CGEffSoundBody::StopMusic 0xA768A0): stop the background music (CPSQuit).
+        int (__thiscall* StopMusic)(SSoundManagerView* pMgr);
+        void* reserved_20;                                                     // slot 20
         // slot 21 (+0x54): start a looping sound.
         void (__thiscall* PlayLoop)(SSoundManagerView* pMgr, const char* pszName, int nChannel, int nLoop);
         void* reserved_22;                                                     // slot 22
