@@ -63,7 +63,6 @@ extern int     (__cdecl* CIFPML_SetFormattedText)(CIFWnd* pPml, const wchar_t* p
 // --- game data (unported) ---
 extern BYTE    (__thiscall* CGlobalDataManager_GetFlagBit0At1460)(CGlobalDataManager* pMgr, BYTE byFortress); // 0x939A60
 extern LWString (__thiscall* CGlobalDataManager_GetWStringAt1448)(CGlobalDataManager* pMgr, BYTE byFortress); // 0x939F70
-extern SCharacterRecord* (__thiscall* CGlobalDataManager_GetCharacterData)(CGlobalDataManager* pMgr, DWORD dwRefObjId); // 0x93F630
 extern BYTE (__thiscall* CCharacterDependentData_ContainsKeyAt772)(SCharDependentDataView* pData, DWORD dwGuildId);  // 0x998230
 extern SGuildMemberView* (__thiscall* CCharacterDependentData_FindGuildMember)(SCharDependentDataView* pData, DWORD dwMemberId); // 0x996040
 extern bool (__cdecl* CheckWStringWithContext)(const LWString* pName, const LWString* pOther);          // 0x4E9530
@@ -1626,7 +1625,7 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
         m_apLabel[4]->SetExtentAlias(58, 20);
         m_apLabel[4]->MoveTo(pos.x + 264, pos.y + 121);
         m_apLabel[3]->SetText(FormatToStaticWString(L"%d(%d)", pRequest->byLevel, pRequest->byMaxLevel));
-        BYTE byCountry = CGlobalDataManager_GetCharacterData(&g_GlobalDataManager, pRequest->dwRefObjId)->byCountry;
+        BYTE byCountry = g_GlobalDataManager.GetCharacterData(pRequest->dwRefObjId)->byCountry;
         if ( byCountry == 0 )
             m_apLabel[4]->SetText(UIText(L"UIIT_CTL_PARTYMATCH_AUTOMATCH_RACE_CH"));
         else if ( byCountry == 1 )

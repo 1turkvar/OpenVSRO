@@ -1,4 +1,5 @@
 #include "CEventGuideManagerCore.h"
+#include "Data/CCharacterData.h"                 // SCharacterRecord (GetCharacterData)
 
 #include <stdlib.h>                              // malloc / free (CRT; the original operator new maps here)
 
@@ -45,8 +46,6 @@ extern int (__thiscall* sub_978140)(SEventGuideCondition* pEntry, CStringProcess
 extern int sub_666DA0(SGuideItemView* pItem);   // 0x666DA0  "is a representative/avatar set item"
 extern int sub_666B80(void* pRefRecord);        // 0x666B80  predicate on the resolved ref record
 extern int sub_666BC0(void* pRefRecord);        // 0x666BC0  predicate on the resolved ref record
-// 0x93F630: maps a ref-id to its ref record (chains 0x93F370 / 0x971210). stdcall. Name kept sub_.
-extern void* __stdcall sub_93F630(DWORD dwRefId);
 
 // CheckContext (0x977040, foreign entry method): category-4 entries require a non-zero shown-mask.
 static bool ConditionMatchesContext(const SEventGuideCondition* pEntry, unsigned __int64 qwShownMask)
@@ -145,7 +144,7 @@ static void CollectItemConditions(DWORD dwItemRefId, LVector<int>::Type& out)
                 }
             }
 
-            void* pRefRecord = sub_93F630(dwRepRef);   // 0x93F630
+            SCharacterRecord* pRefRecord = g_GlobalDataManager.GetCharacterData(dwRepRef);   // 0x93F630
             if (pRefRecord)
             {
                 if (sub_666B80(pRefRecord) == 1)

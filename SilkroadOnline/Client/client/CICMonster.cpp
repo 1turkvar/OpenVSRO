@@ -1,4 +1,5 @@
 #include "CICMonster.h"
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
@@ -61,17 +62,12 @@ extern IDirect3DBaseTexture9** g_ppCommonIconTextures;  // 0x0110AB38
 
 // The device texture / stage-state caches and frame statistics.
 
-// The resource manager root (CGlobalObj member getter 0xBC1020 through the thunk 0xBBDA50).
-extern char g_resourceManagerRoot;                                                              // 0x01112FB0
-extern void* (__thiscall* ResManager_GetMember28)(void* root);                                  // 0xBC1020
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // CIDecoDisappear / CIDecoAppear: fade the entity dwTargetEntityId out / in over fSeconds.
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
 extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds);    // 0xA48A20
 // CGlobalDataManager members (unported).
-extern SCharacterRecord* (__thiscall* CGlobalDataManager_GetCharacterData)(CGlobalDataManager* pMgr, DWORD dwRefObjId); // 0x93F630
-extern SSkillDataView* (__thiscall* CGlobalDataManager_GetSkillData)(CGlobalDataManager* pMgr, DWORD dwSkillId);       // 0x93F5D0
 // The job-monster record types (free; receiver = the record): type 1/2/3/2 and 1/2/3/3.
 extern BOOL (__thiscall* IsPackedTypeIdMatch)(const SObjectDefinition* pRecord);                // 0x779DD0
 extern BOOL (__thiscall* IsItemTypeGroup1800B)(const SObjectDefinition* pRecord);               // 0x779E20
@@ -320,7 +316,7 @@ void CICMonster::ReadSpawnData(CMsgStreamBuffer* pMsg)
     {
         m_dwRefObjId    = g_pCGInterface->dwSubstituteRefObjId;
         m_dwSubstituted = 1;
-        m_pCharRecord   = CGlobalDataManager_GetCharacterData(&g_GlobalDataManager, m_dwRefObjId);
+        m_pCharRecord   = g_GlobalDataManager.GetCharacterData(m_dwRefObjId);
     }
 
     ReadSpawnPosition(pMsg);                    // slot 23
@@ -491,10 +487,10 @@ void CICMonster::BuildJobDisguise(BYTE byAvatarIndex)
     // The gear: by the weapon kind of the monster's first skill (2 without one) and the monster level.
     DWORD dwGender = pAvatar->dwExt1C4;
     DWORD dwWeaponType = 2;
-    SSkillDataView* pSkill = NULL;
+    SSkillRecordView* pSkill = NULL;
     if (m_pCharRecord->adwItemList[0])
     {
-        pSkill = CGlobalDataManager_GetSkillData(&g_GlobalDataManager, m_pCharRecord->adwItemList[0]);
+        pSkill = g_GlobalDataManager.GetSkillData(m_pCharRecord->adwItemList[0]);
         if (pSkill)
             dwWeaponType = pSkill->dwWeaponType;
     }
@@ -556,7 +552,7 @@ void CICMonster::BuildJobDisguise(BYTE byAvatarIndex)
 void CICMonster::LoadEquipmentModel(LString* pModelFile)
 {
     void* pLoadObj = NULL;
-    IResourceMgr* pResourceMgr = static_cast<IResourceMgr*>(ResManager_GetMember28(&g_resourceManagerRoot));
+    IResourceMgr* pResourceMgr = g_GlobalObj.GetResourceManager();
     pResourceMgr->AcquireResourceObject(pModelFile, 0, &pLoadObj);   // slot 4
     if (!pLoadObj && !BSAssertDialog(262, s_szMonsterFile, "pLoadObj"))
         __debugbreak();

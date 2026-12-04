@@ -1350,7 +1350,6 @@ extern BYTE (__thiscall* IsTypeId_1_2_3_1)(const SObjectDefinition* pRecord);   
 extern BYTE (__thiscall* IsTypeId_1_2_3_2)(const SObjectDefinition* pRecord);                   // 0x666BC0
 extern BYTE (__thiscall* IsTypeId_1_2_3_4)(const SObjectDefinition* pRecord);                   // 0x666C40
 // CGlobalDataManager members (unported).
-extern SCharacterRecord* (__thiscall* CGlobalDataManager_GetCharacterData)(CGlobalDataManager* pMgr, DWORD dwRefObjId);   // 0x93F630
 extern CCharacterData* (__thiscall* CGlobalDataManager_FindCharacterDataOnDemand)(CGlobalDataManager* pMgr, DWORD dwRefObjId); // 0x93F370
 extern LWString* (__thiscall* CGlobalDataManager_GetLocalizedStringVariant)(CGlobalDataManager* pMgr, LWString* pOut,
                                                                             BYTE byVariant, BYTE byCountry); // 0x941000
@@ -2189,7 +2188,7 @@ void CICharactor::SetPkState(BYTE byState)
 void CICharactor::SetHwanMode(BYTE byMode)
 {
     m_bHwanMode = byMode;
-    SCharacterRecord* pRecord = CGlobalDataManager_GetCharacterData(&g_GlobalDataManager, GetRefObjId());
+    SCharacterRecord* pRecord = g_GlobalDataManager.GetCharacterData(GetRefObjId());
     BYTE byCountry = pRecord->byCountryCopy;
     LWString strTitle;
     CGlobalDataManager_GetLocalizedStringVariant(&g_GlobalDataManager, &strTitle, byMode, byCountry);
@@ -2261,7 +2260,7 @@ void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type*
             DWORD dwOwnRefObjId = m_dwRefObjId;
             if (bUser)
                 CCObjCharacter_SwapAppearanceEquipment(m_pAnimation, 1);
-            SCharacterRecord* pRecord = CGlobalDataManager_GetCharacterData(&g_GlobalDataManager, dwRefObjId);
+            SCharacterRecord* pRecord = g_GlobalDataManager.GetCharacterData(dwRefObjId);
             DWORD dwResKey = 0;
             switch (pRecord->byExt260)
             {
@@ -2295,7 +2294,7 @@ void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type*
     else if (m_dwOverrideRefObjId)
     {
         ChangeReferenceObject(m_dwOverrideRefObjId);
-        m_pCharRecord = CGlobalDataManager_GetCharacterData(&g_GlobalDataManager, m_dwOverrideRefObjId);
+        m_pCharRecord = g_GlobalDataManager.GetCharacterData(m_dwOverrideRefObjId);
         m_dwOverrideRefObjId = 0;
         if (bUser)
         {

@@ -1,4 +1,5 @@
 #include "CFrustum.h"
+#include "CGlobalObj.h"                    // g_GlobalObj.m_pBlock192 (the scratch matrix)
 #include "EngineCommon/AllocPoolAlign16.h"   // CAllocPoolAlign16 (the pooled view-projection matrix)
 #include <d3d9.h>        // D3DMATERIAL9 (debug material written by the ctor)
 #include <string.h>      // memcpy, memset
@@ -14,9 +15,6 @@ D3DMATERIAL9 g_debugMaterial_1112E68;
 D3DXVECTOR3 g_ndcCorners_1112EB0[8];
 // 0x1112F10 (static initialiser 0xD79080, destroyed at exit 0xD7E5B0).
 CAllocPoolAlign16<0x5330303037380000ULL, 64, 1000, 1> g_matrixPool64_1112F10;
-
-// 0x111316C: base pointer of a 64-byte-stride matrix array; slot 0 is a shared scratch matrix.
-extern D3DXMATRIX* g_pMatrixBase_111316C;
 
 // 0x9FC580 (__thiscall on the aabb float[6]): whether the segment (a..b) crosses the axis-aligned box.
 // Foreign free helper (owner unresolved); used only by the exact AABB test.
@@ -99,7 +97,8 @@ CFrustum::~CFrustum()
 // slot 1: 0xBBF050 — rebuild planes/corners from projection and view.
 bool CFrustum::UpdateFromMatrices(const D3DXMATRIX* pProj, const D3DXMATRIX* pView, float fFarOverride)
 {
-    D3DXMATRIX* scratch = g_pMatrixBase_111316C;   // quirk: clobbers the shared scratch matrix slot 0
+    // quirk: clobbers the render context's shared 192-byte block (0x111316C = g_GlobalObj + 0x1BC).
+    D3DXMATRIX* scratch = static_cast<D3DXMATRIX*>(g_GlobalObj.m_pBlock192);
     *scratch = *pProj;
 
     if (fFarOverride != 0.0f)

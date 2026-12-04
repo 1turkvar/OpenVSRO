@@ -1,4 +1,6 @@
 #include "CCOSDataMgr.h"
+#include "Data/RefShopLookups.h"                // g_GlobalDataManager.GetCharacterData (0x93F630)
+#include "Data/CCharacterData.h"                // SCharacterRecord
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "BSLib/BSDebug.h"   // BSDebugOutput (0x49D640)
 
@@ -25,34 +27,6 @@ extern CMemPool<0x434F533030310000ui64, SCOSInfo, 1, 1> g_poolCosInfo;   // 0xEE
 // addresses. (ecx = &the object, confirmed from the call-site asm.)
 extern char g_gameDataManager;   // 0xEEDF08
 
-// A character-data record (returned by the lookup below). Partial view: only the fields the COS
-// readers touch are named, the rest is reserved filler out to the last offset used. The full record
-// is larger (no sizeof assert).
-struct SCharDataRecord
-{
-    WORD  wTypeFlags;             // +000  COS-type classification bits
-    BYTE  _pad002[0x60 - 0x02];
-    LWString strNameStrID;        // +060  the name key (input to the default-name lookup)
-    BYTE  _pad07C[0x1C8 - 0x7C];
-    DWORD dwParam1C8;             // +1C8  -> SCOSInfo.dwField08
-    DWORD dwParam1CC;             // +1CC  -> SCOSInfo.dwField0C
-    BYTE  _pad1D0[0x1E0 - 0x1D0];
-    DWORD dwStat1E0;             // +1E0  -> wStat48
-    DWORD dwStat1E4;             // +1E4  -> wStat4A
-    BYTE  _pad1E8[0x1F0 - 0x1E8];
-    DWORD dwStat1F0;             // +1F0  -> wStat4E
-    BYTE  _pad1F4[0x1F8 - 0x1F4];
-    DWORD dwStat1F8;             // +1F8  -> wStat4C
-    BYTE  _pad1FC[0x210 - 0x1FC];
-    DWORD adwItemList[10];        // +210  contributing item ids (0 terminates, max 10)
-    BYTE  _pad238[0x270 - 0x238];
-    DWORD dwHungerDivisorRef;     // +270  hunger-rate basis (cd[156]); 0 -> rate 0
-};
-C_ASSERT(FIELD_OFFSET(SCharDataRecord, strNameStrID) == 0x60);
-C_ASSERT(FIELD_OFFSET(SCharDataRecord, dwParam1C8) == 0x1C8);
-C_ASSERT(FIELD_OFFSET(SCharDataRecord, adwItemList) == 0x210);
-C_ASSERT(FIELD_OFFSET(SCharDataRecord, dwHungerDivisorRef) == 0x270);
-
 // An item-data record (its stat flags and two contributing values).
 struct SItemDataRecord
 {
@@ -76,17 +50,17 @@ struct SCosTypeRow
     DWORD dwValue3;   // +0C
 };
 
-// 0x93F630: char-data record by id. 0x93F250: item-data entry by id. 0x937F20: COS-type row by byte.
-// All three are __thiscall on the game-data manager (index names are sub_*, owner resolved).
-extern SCharDataRecord* (__thiscall* GameData_GetCharData)(void* pMgr, DWORD dwRefId);    // 0x93F630
+// 0x93F250: item-data entry by id. 0x937F20: COS-type row by byte (the character record is
+// g_GlobalDataManager.GetCharacterData 0x93F630). Both are __thiscall on the game-data manager
+// (index names are sub_*, owner resolved).
 extern SItemDataEntry*  (__thiscall* GameData_GetItemData)(void* pMgr, DWORD dwItemId);   // 0x93F250
 extern SCosTypeRow*     (__thiscall* GameData_GetCosTypeRow)(void* pMgr, BYTE byIndex);   // 0x937F20
 
 // 0x666C40 / 0x666C00 / 0x69A470: CharData predicates classifying the COS type (pet / guard / trade).
 // Index names sub_*, owner resolved to CharData.
-extern bool (__thiscall* CharData_IsCosTypePet)(SCharDataRecord* pCharData);     // 0x666C40 -> type 2
-extern bool (__thiscall* CharData_IsCosTypeGuard)(SCharDataRecord* pCharData);   // 0x666C00 -> type 3
-extern bool (__thiscall* CharData_IsCosTypeTrade)(SCharDataRecord* pCharData);   // 0x69A470 -> type 4
+extern bool (__thiscall* CharData_IsCosTypePet)(SCharacterRecord* pCharData);     // 0x666C40 -> type 2
+extern bool (__thiscall* CharData_IsCosTypeGuard)(SCharacterRecord* pCharData);   // 0x666C00 -> type 3
+extern bool (__thiscall* CharData_IsCosTypeTrade)(SCharacterRecord* pCharData);   // 0x69A470 -> type 4
 
 // 0x8C9BB0: default display name from the name/text table (sro_client unk_EEDE90) given a name-ref.
 
@@ -163,7 +137,7 @@ DWORD* CCOSDataMgr::ReadCosInfo(DWORD* pCosIdOut, CMsgStreamBuffer* pMsg)
     DWORD dwRefId = 0;
     pMsg->ReadBytes(&dwRefId, 4);
 
-    SCharDataRecord* pCharData = GameData_GetCharData(&g_gameDataManager, dwRefId);
+    SCharacterRecord* pCharData = g_GlobalDataManager.GetCharacterData(dwRefId);
     if (!pCharData &&
         !BSAssertDialog(569, "D:\\vss-od\\Silkroad\\Client\\client\\COSDataMgr.cpp", "pCharData"))
     {
@@ -173,7 +147,7 @@ DWORD* CCOSDataMgr::ReadCosInfo(DWORD* pCosIdOut, CMsgStreamBuffer* pMsg)
     // COS type from the CharData classification flags (+0x00).
     BYTE byType = 0;
     {
-        WORD f = pCharData->wTypeFlags;
+        WORD f = pCharData->wTypeBits;
         bool bClassified = false;
         if ((f & 2) != 0 && (f & 0x1C) == 4 && (f & 0x60) == 0x40 && (f & 0x780) == 0x180)
         {
@@ -217,7 +191,7 @@ DWORD* CCOSDataMgr::ReadCosInfo(DWORD* pCosIdOut, CMsgStreamBuffer* pMsg)
     // High-flag (type 3/4) extra dword, else 0.
     DWORD dwField163A8 = 0;
     {
-        WORD f = pCharData->wTypeFlags;
+        WORD f = pCharData->wTypeBits;
         if ((f & 2) != 0 && (f & 0x1C) == 4 && (f & 0x60) == 0x40 && (f & 0x780) == 0x180 &&
             ((f >> 11) == 3 || (f >> 11) == 4))
         {
@@ -402,7 +376,7 @@ void CCOSDataMgr::RefreshCosStats(DWORD dwCosId)
         return;
 
     bool bHungry = (pCos->wHunger <= 3000);
-    SCharDataRecord* pCharData = GameData_GetCharData(&g_gameDataManager, pCos->dwRefId);
+    SCharacterRecord* pCharData = g_GlobalDataManager.GetCharacterData(pCos->dwRefId);
     if (!pCharData)
         return;
 
@@ -430,17 +404,17 @@ void CCOSDataMgr::RefreshCosStats(DWORD dwCosId)
             break;
     }
 
-    int s48 = (int)pCharData->dwStat1E0; if (bHungry) s48 /= 2; pCos->wStat48 = (WORD)s48;
-    int s4A = (int)pCharData->dwStat1E4; if (bHungry) s4A /= 2; pCos->wStat4A = (WORD)s4A;
-    int s4C = (int)pCharData->dwStat1F8; if (bHungry) s4C /= 2; pCos->wStat4C = (WORD)s4C;
-    int s4E = (int)pCharData->dwStat1F0; if (bHungry) s4E /= 2; pCos->wStat4E = (WORD)s4E;
+    int s48 = (int)pCharData->adwStat1DC[1]; if (bHungry) s48 /= 2; pCos->wStat48 = (WORD)s48;
+    int s4A = (int)pCharData->adwStat1DC[2]; if (bHungry) s4A /= 2; pCos->wStat4A = (WORD)s4A;
+    int s4C = (int)pCharData->adwStat1DC[7]; if (bHungry) s4C /= 2; pCos->wStat4C = (WORD)s4C;
+    int s4E = (int)pCharData->adwStat1DC[5]; if (bHungry) s4E /= 2; pCos->wStat4E = (WORD)s4E;
 
-    if (pCharData->dwHungerDivisorRef != 0)
+    if (pCharData->adwExt264[3] != 0)
     {
         if (ClientConfig_Get()->dwMode == 3)
             pCos->fHungerRate = 1.0f;
         else
-            pCos->fHungerRate = 100.0f / (float)(60 * pCharData->dwHungerDivisorRef);
+            pCos->fHungerRate = 100.0f / (float)(60 * pCharData->adwExt264[3]);
     }
     else
     {
@@ -455,11 +429,11 @@ void CCOSDataMgr::ResetCosFromCharData(DWORD dwCosId)
     SCOSInfo* pCos = FindCos(dwCosId);
     if (!pCos)
         return;
-    SCharDataRecord* pCharData = GameData_GetCharData(&g_gameDataManager, pCos->dwRefId);
+    SCharacterRecord* pCharData = g_GlobalDataManager.GetCharacterData(pCos->dwRefId);
     if (!pCharData)
         return;
-    pCos->dwField08 = pCharData->dwParam1C8;
-    pCos->dwField0C = pCharData->dwParam1CC;
+    pCos->dwField08 = pCharData->dwExt1C8;
+    pCos->dwField0C = pCharData->dwExt1CC;
     if (pCos->byType == 3)
         pCos->wHunger = 10000;
 }

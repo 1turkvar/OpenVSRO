@@ -1,4 +1,5 @@
 #include "CRTModBumpEnv.h"
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 
 extern "C" void __cdecl _invalid_parameter_noinfo(void);   // CRT: _SECURE_SCL range-check trap
@@ -7,24 +8,14 @@ extern "C" void __cdecl _invalid_parameter_noinfo(void);   // CRT: _SECURE_SCL r
 extern int g_rtModBumpEnabled_1113148;     // 0x1113148  master enable for the bump render pass
 extern int g_renderPassCounter_11143BC;    // 0x11143BC  running stage-token allocation counter
 
-// Foreign render context object (0x1112FB0). 0xBC1030 returns its +0x20 texture resolver; 0xBC10F0
-// returns its +0x164 current render mode.
+// The renderer of the render context (g_GlobalObj.GetRenderer, 0xBC1030; CObjRendererVS, unported):
+// its slot 9 resolves a texture handle.
 struct RenderTextureResolverVtbl
 {
     void* _slots[9];                                             // slots 0..8
     int (__thiscall* ResolveStage)(void* self, int handle);     // slot 9 (+0x24)
 };
 struct RenderTextureResolver { RenderTextureResolverVtbl* vtbl; };
-struct RenderContextView
-{
-    BYTE                    _r00[0x20];
-    RenderTextureResolver*  pResolver;    // +0x20  (returned by 0xBC1030)
-    BYTE                    _r24[0x164 - 0x24];
-    int                     renderMode;   // +0x164 (returned by 0xBC10F0)
-};
-C_ASSERT(offsetof(RenderContextView, pResolver) == 0x20);
-C_ASSERT(offsetof(RenderContextView, renderMode) == 0x164);
-extern RenderContextView g_renderContext_1112FB0;   // 0x1112FB0
 
 // A pooled pointer-vector image ({proxy, first, last}); used by VectorAt's range check.
 struct CheckedVec
@@ -109,7 +100,7 @@ int CRTModBumpEnv::Reserved04(int id, int param2, int* /*pStateFlags*/)
     int bumpStage = pBinding->vtbl->ResolveBumpStage(&pBinding->vtbl, param2);
     g_RStateMgr.SetTexture(m_stage0, reinterpret_cast<IDirect3DBaseTexture9*>(bumpStage));
     g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_TEXCOORDINDEX, 0);
-    if (g_renderContext_1112FB0.renderMode == 60)   // 0xBC10F0
+    if (g_GlobalObj.GetBumpMapFormat() == D3DFMT_V8U8)   // 0xBC10F0
         g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_COLOROP, 22);
     else
         g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_COLOROP, 23);
@@ -120,7 +111,7 @@ int CRTModBumpEnv::Reserved04(int id, int param2, int* /*pStateFlags*/)
     g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_BUMPENVMAT10, pMesh->bump3C);
     g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_BUMPENVMAT11, pMesh->bump40);
 
-    RenderTextureResolver* pResolver = g_renderContext_1112FB0.pResolver;   // 0xBC1030
+    RenderTextureResolver* pResolver = reinterpret_cast<RenderTextureResolver*>(g_GlobalObj.GetRenderer());   // 0xBC1030
     int texStage = pResolver->vtbl->ResolveStage(pResolver, pMesh->textureHandle);
     g_RStateMgr.SetTexture(m_stage1, reinterpret_cast<IDirect3DBaseTexture9*>(texStage));
     g_RStateMgr.SetTextureStageState(m_stage1, D3DTSS_TEXCOORDINDEX, pMesh->field28);

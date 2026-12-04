@@ -1,4 +1,6 @@
 #include "CMessageTipManager.h"
+#include "Data/RefShopLookups.h"                // g_GlobalDataManager.GetCharacterData (0x93F630)
+#include "Data/CCharacterData.h"                // SCharacterRecord
 
 #include <stdlib.h>   // rand
 #include <utility>    // std::make_pair
@@ -15,14 +17,6 @@ extern CMessageTipManager::EligibleMap g_mapMessageTipData;   // 0xEEDF08 + 0x44
 // The local player is the real CICPlayer (g_pLocalPlayer, CICPlayer.h): its level and its ref object
 // id (slot 31, CICharactor::GetRefObjId).
 
-// Char-info record returned by 0x93F630; only the race/type byte the filter compares is named.
-struct SCharInfoRecord
-{
-    BYTE _pad[0x9C];            // +000
-    BYTE byCharType;            // +9C  race/type (3 = all; compared against the tip's byColumn3)
-};
-// 0x93F630 (free, __stdcall): maps a ref object id to its char-info record (chains 0x93F370 / 0x971210).
-extern SCharInfoRecord* __stdcall sub_93F630(DWORD dwRefObjId);
 
 CMessageTipManager::CMessageTipManager()
     : m_bFilterBuilt(0)
@@ -66,7 +60,7 @@ void CMessageTipManager::InitializePlayerFilter()
 {
     m_bFilterBuilt = 1;
     m_byPlayerLevel = g_pLocalPlayer->m_byLevel;
-    m_byPlayerType = sub_93F630(g_pLocalPlayer->GetRefObjId())->byCharType;
+    m_byPlayerType = g_GlobalDataManager.GetCharacterData(g_pLocalPlayer->GetRefObjId())->byCountry;
 
     BuildEligibleEntries();
 }

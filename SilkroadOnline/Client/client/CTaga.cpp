@@ -1,4 +1,5 @@
 #include "CTaga.h"
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 
 #include <windows.h>
@@ -18,8 +19,6 @@
 // ---- foreign callees resolved through the sro_client coverage index --------------------------------
 // The archive reader is the ported CJArchiveFm, opened through the real IFileManager::OpenArchive
 // (no local stack image or method externs).
-extern char  g_resourceRegistry;                               // 0x01112FB0 resource/file-system registry
-extern void* ResourceRegistry_GetSlot(void* self, int index);  // 0x00BC1530 CResourceMgr::GetSlot: self[0x10+index*4]
 
 extern int  BSAssertFormat(char* pszBuf, size_t cchBuf, const char* pszFmt, ...);     // 0x0049EBF0 vsnprintf wrapper
 
@@ -422,7 +421,7 @@ bool CTaga::LoadFile(const LString& path)
 bool CTaga::Load(const LString& path)
 {
     CJArchiveFm ar;
-    IFileManager* fm = (IFileManager*)ResourceRegistry_GetSlot(&g_resourceRegistry, 0);
+    IFileManager* fm = g_GlobalObj.GetFileManager(0);
 
     STgaHeader hdr;   // ctor sets the imageType = 2 / bitCount = 32 defaults
 

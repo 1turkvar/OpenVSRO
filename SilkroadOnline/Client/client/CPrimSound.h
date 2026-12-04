@@ -132,9 +132,6 @@ public:
     // 0xC1E460: lock the sound buffer and fill it from the wave file (looping/one-shot). Returns 1/0/<0.
     static int FillBufferWithSound(CPrimSound* pSelf, int pWaveFile, int pBuffer, int loop);
 
-    // 0xBC10B0: read the shared sound tick/limit field from the resource registry (registry[+0x170]).
-    static int GetRegistryValue(void* pRegistry);
-
     // ---- embedded DXUT-style CWaveFile reader (Dx3DSoundBuffer.obj) ------------------------------------
 
     // 0xC1DA40: open the wave file into pWaveFile and validate its format against the sound flags.

@@ -23543,3 +23543,4 @@ sro_client	0xbc2260	sub_BC2260	STexData::ReleaseTexture
 sro_client	0xbc3fd0	sub_BC3FD0	STexData::AllocRegion
 sro_client	0xbc4150	sub_BC4150	STexData::FreeRegion
 sro_client	0xbc2dc0	sub_BC2DC0	STexData::UpdateMaxEmpty
+sro_client	0xbc10b0	sub_BC10B0	CGlobalObj::GetSoundVolume

@@ -1,4 +1,5 @@
 #include "CPrimMtrlSet.h"
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include <string.h>   // memcpy
 #include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm reader + IFileManager (OpenArchive slot 10)
 
@@ -6,8 +7,6 @@
 // their original address; the real symbols resolve at the final client link). This TU only compiles into
 // the client lib. The archive reader is the ported CJArchiveFm, opened through the real
 // IFileManager::OpenArchive; no local stack image / method externs.
-extern char g_resourceRegistry;                                   // 0x01112FB0 resource/file-system registry
-extern void* ResourceRegistry_GetSlot(void* self, int index);     // 0xBC1530 CResourceMgr::GetSlot: self[0x10+index*4]
 extern void  WriteMaterialRecord(void* pArchive, void* pRecord);  // 0xBF8970 write one material record
 extern "C" const char* unknown_libname_4(const char* s);          // 0x402BF0 CRT mbcs string helper
 
@@ -47,7 +46,7 @@ int CPrimMtrlSet::OnQueryName(void* pNamePath, int nContext)
     // Real CJArchiveFm (inline ctor: no file manager, no handle, read position 0, end at the buffer end).
     CJArchiveFm ar;
 
-    IFileManager* fm = (IFileManager*)ResourceRegistry_GetSlot(&g_resourceRegistry, 0);
+    IFileManager* fm = g_GlobalObj.GetFileManager(0);
     const char* path = ((LString*)pNamePath)->c_str();
 
     if (fm->OpenArchive(&ar, path, 0x80000000 /*GENERIC_READ*/, 0) && CheckFileSignature(&ar))
@@ -115,7 +114,7 @@ int CPrimMtrlSet::Save()
 {
     CJArchiveFm ar;
 
-    IFileManager* fm = (IFileManager*)ResourceRegistry_GetSlot(&g_resourceRegistry, 0);
+    IFileManager* fm = g_GlobalObj.GetFileManager(0);
     const char* path = m_name.c_str();
 
     int result;

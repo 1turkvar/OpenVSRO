@@ -76,6 +76,7 @@ public:
     IDxSound*            GetAudioDevice() const              { return m_pAudioDevice; }        // 0xBC10A0
     void SetAudioDevice(IDxSound* pAudioDevice)              { m_pAudioDevice = pAudioDevice; }// 0xBC1090
     IDirect3D9*          GetD3D() const                      { return m_pD3D; }                // 0xBC10D0
+    LONG                 GetSoundVolume() const              { return m_lSoundVolume; }        // 0xBC10B0
     IFileManager* GetFileManager(int nIndex) const           { return m_apFileManager[nIndex]; }  // 0xBC1530
     void SetFileManager(int nIndex, IFileManager* pFM)       { m_apFileManager[nIndex] = pFM; }   // 0xBC1520
     D3DXVECTOR3*         GetViewDirectionAddress()           { return &m_vViewDirection; }     // 0xBC1060
@@ -128,7 +129,8 @@ public:
     DWORD                m_dwOption1B4;                           // +0x1B4 1
     DWORD                m_dw1B8;                                 // +0x1B8 2
     void*                m_pBlock192;                             // +0x1BC a zeroed 192-byte block of
-                                                                  //        g_globalObjPool192 (no reader here)
+                                                                  //        g_globalObjPool192 (CFrustum's scratch
+                                                                  //        matrix, UpdateFromMatrices)
     D3DXMATRIX*          m_pViewProjection;                       // +0x1C0 view * projection (64-byte pool block)
     D3DXMATRIX*          m_pView;                                 // +0x1C4 the view (64-byte pool block)
     DWORD                m_dw1C8;                                 // +0x1C8 2

@@ -1,4 +1,5 @@
 #include "CRTModTexAni.h"
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include <string.h>
 
@@ -10,13 +11,10 @@ extern int g_texAniRenderParam_1113174;   // 0x1113174  render-mode argument pas
 extern "C" int __stdcall sub_AA37F1(void* dst, int src);
 extern "C" int __stdcall sub_AA3AFE(void* dst, const float* src);
 
-// The foreign render context (0x1112FB0). 0xBC1030 returns its texture resolver at +0x20; the resolver's
-// vtable slot 11 (+0x2C) clears a texture stage.
+// The renderer of the render context (g_GlobalObj.GetRenderer, 0xBC1030; CObjRendererVS, unported):
+// its vtable slot 11 (+0x2C) clears a texture stage.
 struct TexResolverVtbl { void* _slots[11]; int (__thiscall* ClearStage)(void* self, int stage); };
 struct TexResolver     { TexResolverVtbl* vtbl; };
-struct TexAniRenderContext { BYTE _r00[0x20]; TexResolver* pResolver; };   // +0x20
-C_ASSERT(offsetof(TexAniRenderContext, pResolver) == 0x20);
-extern TexAniRenderContext g_renderContext_1112FB0;   // 0x1112FB0
 
 // The context object CRTMod::m_context08 points to. Only vtable slot 6 (+0x18) is called: it returns the
 // current transform for the given render parameter.
@@ -273,7 +271,7 @@ int CRTModTexAni::Reserved05(int id, int* pStateFlags)
         const TexAniMeshView* mesh = reinterpret_cast<const TexAniMeshView*>(m_field04);
         if (mesh->id == id && mesh->renderFlag == 0)
         {
-            TexResolver* resolver = g_renderContext_1112FB0.pResolver;   // 0xBC1030
+            TexResolver* resolver = reinterpret_cast<TexResolver*>(g_GlobalObj.GetRenderer());   // 0xBC1030
             return resolver->vtbl->ClearStage(resolver, 0);
         }
     }

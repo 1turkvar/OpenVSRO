@@ -47,8 +47,6 @@ extern BYTE  (__thiscall* IsTypeId_Flag1_1_2_3_Tier34)(const SObjectDefinition* 
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
 // CGlobalDataManager members (unported).
 extern BYTE  (__thiscall* CGlobalDataManager_GetFlagBit0At1460)(CGlobalDataManager* pMgr, BYTE byFortress); // 0x939A60
-extern SCharacterRecord* (__thiscall* CGlobalDataManager_GetCharacterData)(CGlobalDataManager* pMgr, DWORD dwRefObjId); // 0x93F630
-extern SSkillDataView* (__thiscall* CGlobalDataManager_GetSkillData)(CGlobalDataManager* pMgr, DWORD dwSkillId);       // 0x93F5D0
 // CCharacterDependentData members (unported; receiver = g_charDependentDataView).
 extern int  (__thiscall* CCharacterDependentData_GetGuildRelationshipCode)(SCharDependentDataView* pData, DWORD dwGuildId); // 0x998280
 extern BYTE (__thiscall* CCharacterDependentData_HasPartyMemberNamed)(SCharDependentDataView* pData, const LWString* pName); // 0x992940
@@ -458,7 +456,7 @@ void CICCos::ReadSpawnData(CMsgStreamBuffer* pMsg)
         // A fellow looks like its owner (the local character when the packet names none), with the
         // gear of its skill's weapon kind at its level.
         // BUG(CL-1027): both records are used after a failed assert.
-        SSkillDataView* pSkill = CGlobalDataManager_GetSkillData(&g_GlobalDataManager, pRecord->adwItemList[0]);
+        SSkillRecordView* pSkill = g_GlobalDataManager.GetSkillData(pRecord->adwItemList[0]);
         if (!pSkill && !BSAssertDialog(345, s_szCosFile, "pSkill"))
             __debugbreak();
         DWORD dwWeaponType = pSkill->dwWeaponType;
@@ -470,14 +468,13 @@ void CICCos::ReadSpawnData(CMsgStreamBuffer* pMsg)
             dwOwnerRefObjId = g_pLocalPlayer->m_dwRefObjId;
             dwWeaponType = kWeaponNoSkillOwner;
         }
-        SCharacterRecord* pOwnerData = CGlobalDataManager_GetCharacterData(&g_GlobalDataManager, dwOwnerRefObjId);
+        SCharacterRecord* pOwnerData = g_GlobalDataManager.GetCharacterData(dwOwnerRefObjId);
         if (!pOwnerData && !BSAssertDialog(364, s_szCosFile, "pObjOwnerData"))
             __debugbreak();
         LString* pModelFile = &pOwnerData->strModelFile;
         if (pModelFile->empty() && pOwnerData->dwOrgObjID)
         {
-            SCharacterRecord* pOrgData = CGlobalDataManager_GetCharacterData(&g_GlobalDataManager,
-                                                                             pOwnerData->dwOrgObjID);
+            SCharacterRecord* pOrgData = g_GlobalDataManager.GetCharacterData(pOwnerData->dwOrgObjID);
             if (pOrgData)
                 pModelFile = &pOrgData->strModelFile;
         }
