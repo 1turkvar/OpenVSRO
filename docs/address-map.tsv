@@ -24625,3 +24625,18 @@ sro_client	0x8173a0	sub_8173A0	CIFNormalTile::GetClassMetadataValue
 sro_client	0x8173b0	sub_8173B0	CIFNormalTile::CreateObject
 sro_client	0x817420	sub_817420	CIFNormalTile::`scalar deleting destructor'
 sro_client	0x817440	sub_817440	CIFNormalTile::DispatchEnabledPhases
+sro_client	0x49be60	GetRuntimeClass	CNIFNormalTile::GetClassMetadataAddress
+sro_client	0x49be70	GetClassId	CNIFNormalTile::GetClassMetadataValue
+sro_client	0x49be80	sub_49BE80	CNIFNormalTile::CreateObject
+sro_client	0x49bef0	sub_49BEF0	CNIFNormalTile::DestroyObject
+sro_client	0x49bf30	sub_49BF30	CNIFNormalTile::`scalar deleting destructor'
+sro_client	0x49bf80	sub_49BF80	CNIFNormalTile::DispatchEnabledPhases
+sro_client	0x49c7f0	sub_49C7F0	CNIFNormalTile::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x49c800	GetRuntimeClass	CNIFLattice::GetClassMetadataAddress
+sro_client	0x49c810	GetClassId	CNIFLattice::GetClassMetadataValue
+sro_client	0x49c820	sub_49C820	CNIFLattice::CreateObject
+sro_client	0x49c890	sub_49C890	CNIFLattice::DestroyObject
+sro_client	0x49c8d0	sub_49C8D0	CNIFLattice::`scalar deleting destructor'
+sro_client	0x49c920	sub_49C920	CNIFLattice::DispatchEnabledPhases
+sro_client	0x49d030	sub_49D030	CNIFLattice::LoadFrameTextures
+sro_client	0x49d140	sub_49D140	CNIFLattice::`scalar deleting destructor' (CNIFTextBoard thunk)
