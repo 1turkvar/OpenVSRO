@@ -54,9 +54,9 @@ public:
     virtual int   DestroyDynamicVertexBuffer(void* pInterface);                // 16 0xBE7F40
     virtual void* CreateStaticVertexBuffer(int nDesc, int nCountOption, int nFormat);  // 17 0xBE7E90
     virtual int   DestroyStaticVertexBuffer(void* pInterface);                 // 18 0xBE7F60
-    virtual void* CreateDynamicIndexBuffer(int nCountOption);                  // 19 0xBE7F80
+    virtual void* CreateDynamicIndexBuffer(const UINT* pnCount);               // 19 0xBE7F80
     virtual int   DestroyDynamicIndexBuffer(void* pWrapper);                   // 20 0xBE8720
-    virtual void* CreateStaticIndexBuffer(int nCountOption);                   // 21 0xBE8020
+    virtual void* CreateStaticIndexBuffer(const UINT* pnCount);                // 21 0xBE8020
     virtual int   DestroyStaticIndexBuffer(void* pWrapper);                    // 22 0xBE8740
     virtual int   DestroyCompoundObject(void* pCompound);                      // 23 0xBEA640
 

@@ -49,12 +49,12 @@ public:
     virtual void* CreateStaticVertexBuffer(int nDesc, int nCountOption, int nFormat) = 0;
     // 18 slot 18 destroy a static vertex buffer (secondary interface, adjusts back 0x18).
     virtual int   DestroyStaticVertexBuffer(void* pInterface) = 0;
-    // 19 slot 19 create a dynamic index buffer wrapper (CIBDynamicW).
-    virtual void* CreateDynamicIndexBuffer(int nCountOption) = 0;
+    // 19 slot 19 create a dynamic index buffer wrapper (CIBDynamicW) for *pnCount indices.
+    virtual void* CreateDynamicIndexBuffer(const UINT* pnCount) = 0;
     // 20 slot 20 destroy a dynamic index buffer wrapper.
     virtual int   DestroyDynamicIndexBuffer(void* pWrapper) = 0;
-    // 21 slot 21 create a static index buffer wrapper (CIBStaticW).
-    virtual void* CreateStaticIndexBuffer(int nCountOption) = 0;
+    // 21 slot 21 create a static index buffer wrapper (CIBStaticW) for *pnCount indices.
+    virtual void* CreateStaticIndexBuffer(const UINT* pnCount) = 0;
     // 22 slot 22 destroy a static index buffer wrapper.
     virtual int   DestroyStaticIndexBuffer(void* pWrapper) = 0;
     // 23 slot 23 destroy a compound object.

@@ -12,6 +12,7 @@
 #include "CPrimAnimation.h"
 #include "CPrimTexture.h"
 #include "CPrimSound.h"
+#include "CIBStaticW.h"              // the static index buffers (slots 21 / 22)
 
 #include <new>
 #include <stdlib.h>
@@ -93,11 +94,8 @@ extern void* (__thiscall* CFrustum_ctor)(void* pMem);       // 0xBC0750 CFrustum
 extern void* (__thiscall* CVBDynamic_ctor)(void* pMem);     // 0xC02650 CVBDynamic::CVBDynamic
 extern void* (__thiscall* CVBStatic_ctor)(void* pMem);      // 0xC02710 CVBStatic::CVBStatic
 extern void* (__thiscall* CIBDynamicW_ctor)(void* pMem);    // 0xC1C880 CIBDynamicW::CIBDynamicW
-extern void* (__thiscall* CIBStaticW_ctor)(void* pMem);     // 0xC1C510 CIBStaticW::CIBStaticW
-extern int   (__thiscall* CIBDynamicW_InitializeBuffer)(void* pWrapper, int nCountOption, int pDevice);  // 0xC1C3F0
-extern int   (__thiscall* CIBStaticW_InitializeBuffer)(void* pWrapper, int nCountOption, int pDevice);   // 0xC1C420
+extern int   (__thiscall* CIBDynamicW_InitializeBuffer)(void* pWrapper, const UINT* pnCount, int nMode);  // 0xC1C3F0
 extern void  (__thiscall* CIBDynamicW_dtor)(void* pWrapper);  // 0xC1C8C0 CIBDynamicW::~CIBDynamicW
-extern void  (__thiscall* CIBStaticW_dtor)(void* pWrapper);   // 0xC1C550 CIBStaticW::~CIBStaticW
 // ObjGeneralInfo is a ported class (ObjGeneralInfo.h): CreateCompoundFromResource constructs a real one
 // on the stack, so its ctor/dtor/name-assign come from its own object - no deferred thunk or vftable
 // boundary global is declared for it here.
@@ -484,14 +482,14 @@ int CResourceMgr::DestroyStaticVertexBuffer(void* pInterface)
 // 19 0xBE7F80: allocate a CIBDynamicW wrapper, get the device, initialise; return the wrapper or 0.
 // BUG(CL-0971): a failed initialisation returns 0 without destroying the allocated wrapper; a null
 // allocation is still used as the receiver.
-void* CResourceMgr::CreateDynamicIndexBuffer(int nCountOption)
+void* CResourceMgr::CreateDynamicIndexBuffer(const UINT* pnCount)
 {
     void* pMem = ::operator new(0x30u);
     void* pObj = 0;
     if ( pMem )
         pObj = CIBDynamicW_ctor(pMem);
-    int pDevice = g_GlobalObj.IsSoftwareSkinning();
-    return CIBDynamicW_InitializeBuffer(pObj, nCountOption, pDevice) != 0 ? pObj : 0;
+    int nMode = g_GlobalObj.IsSoftwareSkinning();
+    return CIBDynamicW_InitializeBuffer(pObj, pnCount, nMode) != 0 ? pObj : 0;
 }
 
 // 20 0xBE8720
@@ -505,15 +503,13 @@ int CResourceMgr::DestroyDynamicIndexBuffer(void* pWrapper)
     return 0;
 }
 
-// 21 0xBE8020
-void* CResourceMgr::CreateStaticIndexBuffer(int nCountOption)
+// 21 0xBE8020: a CIBStaticW for *pnCount indices (the caller passes the count's address). The same
+// BUG(CL-0971) as slot 19: a failed initialisation leaks the wrapper.
+void* CResourceMgr::CreateStaticIndexBuffer(const UINT* pnCount)
 {
-    void* pMem = ::operator new(0x34u);
-    void* pObj = 0;
-    if ( pMem )
-        pObj = CIBStaticW_ctor(pMem);
-    int pDevice = g_GlobalObj.IsSoftwareSkinning();
-    return CIBStaticW_InitializeBuffer(pObj, nCountOption, pDevice) != 0 ? pObj : 0;
+    CIBStaticW* pBuffer = new CIBStaticW;
+    int nMode = g_GlobalObj.IsSoftwareSkinning();
+    return pBuffer->InitializeBuffer(pnCount, nMode) ? pBuffer : 0;
 }
 
 // 22 0xBE8740
@@ -521,8 +517,7 @@ int CResourceMgr::DestroyStaticIndexBuffer(void* pWrapper)
 {
     if ( pWrapper )
     {
-        CIBStaticW_dtor(pWrapper);
-        free(pWrapper);
+        delete static_cast<CIBStaticW*>(pWrapper);
     }
     return 0;
 }

@@ -153,9 +153,8 @@ namespace
     IIBStaticW* CreateTriangleIndexBuffer(const LVector<SSkyTriangle>::Type& vecTriangles)
     {
         UINT nIndexCount = 3 * (UINT)vecTriangles.size();
-        // The resource manager's parameter is the count's address (CIBStaticW::InitializeBuffer).
         IIBStaticW* pBuffer = static_cast<IIBStaticW*>(
-            g_GlobalObj.GetResourceManager()->CreateStaticIndexBuffer(reinterpret_cast<int>(&nIndexCount)));
+            g_GlobalObj.GetResourceManager()->CreateStaticIndexBuffer(&nIndexCount));
         pBuffer->Lock(0);
         pBuffer->AppendLockedIndices(&vecTriangles[0], sizeof(SSkyTriangle) * vecTriangles.size());
         pBuffer->Unlock();
@@ -364,7 +363,7 @@ void SAtmosphere::CreateGfxBuffers()
 
     UINT nCloudIndexCount = kCloudIndexCount;
     m_pCloudIB = static_cast<IIBStaticW*>(
-        g_GlobalObj.GetResourceManager()->CreateStaticIndexBuffer(reinterpret_cast<int>(&nCloudIndexCount)));
+        g_GlobalObj.GetResourceManager()->CreateStaticIndexBuffer(&nCloudIndexCount));
     IDirect3DIndexBuffer9* pCloudIndices = m_pCloudIB->GetIndexBuffer();
     WORD* pwIndex;
     pCloudIndices->Lock(0, 0, reinterpret_cast<void**>(&pwIndex), D3DLOCK_NOSYSLOCK);
