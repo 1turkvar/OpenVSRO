@@ -249,3 +249,122 @@ void CObjChild::UpdateAllObjectTimers()
 // 0x5D2930 (slot 2): scalar deleting destructor. The compiler emits this thunk from the virtual
 // ~CObjChild; it is documented here for the address map. It calls ~CObjChild, frees this via
 // MemCacheFree (0xB96130) when flags bit 0 is set, and returns the original this.
+
+// 0xB92790
+int CObjChild::DispatchMessageToHandlers(UINT nId, DWORD dwMessage, const MSG* pMsg, int* pDepth)
+{
+    if ( pDepth )
+    {
+        if ( *pDepth <= 0 )
+            return 0;
+        --*pDepth;
+    }
+
+    UINT nCommand = dwMessage;
+    UINT nCode = 1;
+    if ( dwMessage != (DWORD)-1 && HIWORD(dwMessage) )
+    {
+        nCode = HIWORD(dwMessage);
+        nCommand = LOWORD(dwMessage);
+    }
+    else if ( dwMessage != (DWORD)-1 )
+    {
+        nCommand = LOWORD(dwMessage);
+    }
+
+    int nMappedId = ReturnMinusOneForArgument((void*)(DWORD_PTR)nId);   // slot 4
+    if ( nMappedId != -1 )
+        nId = (UINT)nMappedId;
+
+    // Slot 3 returns the class's message map (declared as void* by the overrides).
+    const SMsgMap* pMap = static_cast<const SMsgMap*>(GetSharedDispatchMetadata());
+    for ( ; pMap; pMap = pMap->pBaseMap )
+    {
+        const SMsgMapEntry* pEntry = FindMessageMapEntry(pMap->pEntries, nCode, nCommand, nId);
+        if ( pEntry )
+            return InvokeMessageHandler(this, nId, pEntry, pMsg);
+    }
+    return 0;
+}
+
+// 0xB92500
+const SMsgMapEntry* FindMessageMapEntry(const SMsgMapEntry* pEntries, UINT nCode, UINT nCommand, UINT nId)
+{
+    for ( const SMsgMapEntry* pEntry = pEntries; pEntry->nSig; ++pEntry )
+    {
+        if ( pEntry->nCode == nCode && pEntry->nCommand == nCommand && nId >= pEntry->nFirstId
+             && nId <= pEntry->nLastId )
+            return pEntry;
+    }
+    return NULL;
+}
+
+// The handler forms of InvokeMessageHandler: the stored code address called on the adjusted object.
+typedef int  (__thiscall* PFN_MSG_I)(void* pThis);
+typedef int  (__thiscall* PFN_MSG_I_U)(void* pThis, UINT n);
+typedef int  (__thiscall* PFN_MSG_I_UU)(void* pThis, UINT n1, UINT n2);
+typedef int  (__thiscall* PFN_MSG_I_UUU)(void* pThis, UINT n1, UINT n2, UINT n3);
+typedef int  (__thiscall* PFN_MSG_I_MSG)(void* pThis, MSG* pMsg);
+typedef int  (__thiscall* PFN_MSG_I_MSG_U)(void* pThis, MSG* pMsg, UINT n);
+
+// 0xB92540
+int InvokeMessageHandler(CObjChild* pTarget, UINT nId, const SMsgMapEntry* pEntry, const MSG* pMsg)
+{
+    if ( !pEntry->pfnHandler )
+        return 1;
+
+    void* pThis = reinterpret_cast<BYTE*>(pTarget) + pEntry->nThisAdjust;
+    void* pfn = pEntry->pfnHandler;
+    // The signatures 44..47 pass the message itself; 44 / 45 use its +0x14 field (pt.x) as the
+    // handler's "not handled" mark.
+    MSG* pMutableMsg = const_cast<MSG*>(pMsg);
+    BOOL bNotHandled;
+    switch ( pEntry->nSig )
+    {
+    case MSGSIG_I_ID:
+        return reinterpret_cast<PFN_MSG_I_U>(pfn)(pThis, nId);
+    case MSGSIG_V_WPARAM_LPARAM:
+        reinterpret_cast<PFN_MSG_I_UU>(pfn)(pThis, pMsg->wParam, pMsg->lParam);
+        return 1;
+    case MSGSIG_V:
+        reinterpret_cast<PFN_MSG_I>(pfn)(pThis);
+        return 1;
+    case MSGSIG_V_ID:
+        reinterpret_cast<PFN_MSG_I_U>(pfn)(pThis, nId);
+        return 1;
+    case MSGSIG_I_WPARAM_LOWORD_LPARAM:
+        return reinterpret_cast<PFN_MSG_I_UUU>(pfn)(pThis, pMsg->wParam, LOWORD(pMsg->lParam), pMsg->lParam);
+    case MSGSIG_V_WPARAM_POINT:
+        reinterpret_cast<PFN_MSG_I_UUU>(pfn)(pThis, pMsg->wParam, LOWORD(pMsg->lParam), HIWORD(pMsg->lParam));
+        return 1;
+    case MSGSIG_I:
+        return reinterpret_cast<PFN_MSG_I>(pfn)(pThis);
+    case MSGSIG_V_MESSAGE_HWND:
+        reinterpret_cast<PFN_MSG_I_UU>(pfn)(pThis, pMsg->message, (UINT)(DWORD_PTR)pMsg->hwnd);
+        return 1;
+    case MSGSIG_I_MESSAGE_HWND:
+        return reinterpret_cast<PFN_MSG_I_UU>(pfn)(pThis, pMsg->message, (UINT)(DWORD_PTR)pMsg->hwnd);
+    case MSGSIG_V_ID_MESSAGE_HWND:
+        reinterpret_cast<PFN_MSG_I_UUU>(pfn)(pThis, nId, pMsg->message, (UINT)(DWORD_PTR)pMsg->hwnd);
+        return 1;
+    case MSGSIG_I_ID_MESSAGE_HWND:
+        return reinterpret_cast<PFN_MSG_I_UUU>(pfn)(pThis, nId, pMsg->message, (UINT)(DWORD_PTR)pMsg->hwnd);
+    case MSGSIG_V_MSG_RESULT:
+        reinterpret_cast<PFN_MSG_I_MSG>(pfn)(pThis, pMutableMsg);
+        bNotHandled = pMutableMsg->pt.x;
+        pMutableMsg->pt.x = 0;
+        return !bNotHandled;
+    case MSGSIG_V_MSG_ID_RESULT:
+        reinterpret_cast<PFN_MSG_I_MSG_U>(pfn)(pThis, pMutableMsg, nId);
+        bNotHandled = pMutableMsg->pt.x;
+        pMutableMsg->pt.x = 0;
+        return !bNotHandled;
+    case MSGSIG_V_MSG:
+        reinterpret_cast<PFN_MSG_I_MSG>(pfn)(pThis, pMutableMsg);
+        return 1;
+    case MSGSIG_I_MSG:
+        return reinterpret_cast<PFN_MSG_I_MSG>(pfn)(pThis, pMutableMsg);
+    default:
+        return 0;
+    }
+}

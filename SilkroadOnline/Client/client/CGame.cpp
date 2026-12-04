@@ -2393,3 +2393,62 @@ void PrepareOverlayRenderState()
     material.Emissive.b = 1.0f;
     IFDraw::Device()->SetMaterial(&material);
 }
+
+// 0xB3EB30
+int BindInstanceGuardPort()
+{
+    WSADATA wsaData;
+    if ( WSAStartup(MAKEWORD(2, 2), &wsaData) )
+        return 0;
+    SOCKET hSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if ( hSocket == INVALID_SOCKET )
+    {
+        WSACleanup();
+        return 0;
+    }
+    sockaddr_in addr;
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(15779);
+    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    if ( bind(hSocket, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) == SOCKET_ERROR )
+    {
+        closesocket(hSocket);
+        WSACleanup();
+        return 0;
+    }
+    return 1;   // the socket stays open for the process lifetime
+}
+
+// 0x8449F0
+int InitializeGatewayConnection()
+{
+    ClientNetString strGateway(g_Game.m_settings.strGatewayAddress.c_str());
+    BSDebugOutput("GateWay : %s", g_Game.m_settings.strGatewayAddress.c_str());
+
+    GatewayAddrMap mapGateways;
+    GatewayAddrMap::mapped_type& gateway = mapGateways[0];
+    gateway.first = 0;
+    gateway.second.assign(strGateway, 0, ClientNetString::npos);
+
+    // The original tested the result and showed "Silkroad is already running." ("\xbd\xc7\xc5\xa9
+    // \xb7\xce\xb5\xe5\xb0\xa1 \xc0\xcc\xb9\xcc \xbd\xc7\xc7\xe0 \xc1\xdf \xc0\xd4\xb4\xcf\xb4\xd9.", CP949)
+    // on failure; the shipped exe jumps over that test, so the result is ignored.
+    BindInstanceGuardPort();
+
+    BYTE byGatewayId;
+    BYTE byResult = g_pClientNet->Start(2, (DWORD)(DWORD_PTR)g_Game.GetHWnd(), (BYTE)g_Game.m_settings.dwValue118,
+                                        "SR_Client", g_Game.m_settings.dwClientVersion, &mapGateways,
+                                        &byGatewayId, g_Game.m_settings.wGatewayPort, g_Game.m_szProgramDir,
+                                        0, 1);
+    if ( byResult )
+    {
+        // "\xc1\xa2\xbc\xd3 \xbd\xc7\xc6\xd0(%d)" (CP949: connection failed (%d)).
+        char szText[256];
+        sprintf_s(szText, sizeof(szText), "\xc1\xa2\xbc\xd3 \xbd\xc7\xc6\xd0(%d)", byResult);
+        MessageBoxA(NULL, szText, "Error", MB_OK);
+        return 0;
+    }
+    if ( g_pMsgHooker )
+        g_pMsgHooker->Slot4();
+    return 1;
+}

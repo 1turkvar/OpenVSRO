@@ -22777,3 +22777,8 @@ sro_client	0x4c76c0	sub_4C76C0	CClientNet::SetShardListFormat
 sro_client	0x4c7e20	sub_4C7E20	CClientNetData::CClientNetData
 sro_client	0x4c8040	sub_4C8040	CClientNetData::~CClientNetData
 sro_client	0x834720	sub_834720	CClientMsg::PollNetworkStreams
+sro_client	0xb92790	sub_B92790	CObjChild::DispatchMessageToHandlers
+sro_client	0xb92500	sub_B92500	FindMessageMapEntry
+sro_client	0xb92540	sub_B92540	InvokeMessageHandler
+sro_client	0x8449f0	sub_8449F0	InitializeGatewayConnection
+sro_client	0xb3eb30	sub_B3EB30	BindInstanceGuardPort

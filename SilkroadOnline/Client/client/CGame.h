@@ -343,6 +343,16 @@ void DrawScreenLine(int x1, int y1, int x2, int y2, DWORD dwColor, float fZ);
 // texture modulated with the diffuse colour, stage 1 off, a white emissive material. (1 in the
 // original; no caller reads it.)
 void PrepareOverlayRenderState();
+// 0x8449F0 (index InitializeGatewayConnection; CPSVersionCheck): start the client network object on
+// the gateway of the client settings (gateway ID 0): mode 2, the main window, the command-line value
+// as the locale, "SR_Client", the client version, the gateway port and the program directory, with
+// the message queue. A failed start shows "connection failed (code)" and returns 0; else the message
+// hook's slot 4 runs and 1 is returned.
+int InitializeGatewayConnection();
+// 0xB3EB30 (index BindInstanceGuardPort; only caller InitializeGatewayConnection): Winsock 2.2 and a
+// TCP socket bound to port 15779 on any address, kept open (the single-instance guard). 1 when bound,
+// else 0 (socket closed, Winsock cleaned up).
+int BindInstanceGuardPort();
 
 // The outgoing network messages. A request opcode of the request / acknowledge table is sent once
 // until the server acknowledges it. While g_bQueueNetMessages is set the messages are queued as

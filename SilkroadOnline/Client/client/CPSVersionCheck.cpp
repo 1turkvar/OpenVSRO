@@ -28,10 +28,6 @@ extern int g_nOuterScreenFlag;
 // 0x00EB6A48 (initially 1): a plain left click on a pick-up window makes it the drag window.
 extern int g_bClickToDrag;
 
-// 0x8449F0 (free): connect the client network to the gateway (host / port of the client settings);
-// zero on failure.
-extern int InitializeGatewayConnection();
-
 namespace
 {
     const char kDebugMarkerFile[] = "jmxdebug._m_";
