@@ -51,6 +51,7 @@ BYTE CGhachaItemSetData::ReadItemCategoryRecord(CStringProcessW* pLine, STRING_S
 
     m_vecStrings.clear();
     // operator new(sizeof CGachaFreeParam) + its constructor; NULL on a failed allocation.
+    // BUG(CL-1800): the previous object is overwritten without being released.
     void* pBlock = operator new(kGachaFreeParamSize);
     m_pFreeParam = static_cast<CGachaFreeParam*>(pBlock);
     if (m_pFreeParam)
