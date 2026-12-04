@@ -22326,6 +22326,102 @@ sro_client	0xb9b6a0	sub_B9B6A0	CRuntimeClassRegistry::FindClass
 sro_client	0xb94b90	sub_B94B90	CObj::IsKindOf
 sro_client	0xb94b70	sub_B94B70	CObj::IsExactKindOf
 sro_client	0xb94bb0	sub_B94BB0	CObj::IsDerivedKindOf
+sro_client	0x8609e0	sub_8609E0	CPSLogo::CPSLogo
+sro_client	0x860a50	sub_860A50	CPSLogo::CreateObject
+sro_client	0x8609c0	sub_8609C0	CPSLogo::DestroyObject
+sro_client	0x860a10	sub_860A10	CPSLogo::~CPSLogo
+sro_client	0x860ac0	sub_860AC0	CPSLogo::`scalar deleting destructor' (vslot 2)
+sro_client	0x860a00	sub_860A00	CPSLogo::GetClassMetadataAddress (vslot 0)
+sro_client	0x860a40	sub_860A40	CPSLogo::GetClassMetadataValue (vslot 1)
+sro_client	0x860b80	sub_860B80	CPSLogo::OnCreate (vslot 10)
+sro_client	0x860a20	sub_860A20	CPSLogo::OnDestroy (vslot 11)
+sro_client	0x860b20	sub_860B20	CPSLogo::UpdateChildrenAndOrder (vslot 12, Update)
+sro_client	0x860a30	nullsub_2409	CPSLogo::DispatchEnabledPhases (vslot 13, Render)
+sro_client	0x860ae0	sub_860AE0	CPSLogo::OnRun (vslot 38)
+sro_client	0x86d110	sub_86D110	CPSVersionCheck::CPSVersionCheck
+sro_client	0x86d190	sub_86D190	CPSVersionCheck::CreateObject
+sro_client	0x86d0f0	sub_86D0F0	CPSVersionCheck::DestroyObject
+sro_client	0x86d140	sub_86D140	CPSVersionCheck::~CPSVersionCheck
+sro_client	0x86d200	sub_86D200	CPSVersionCheck::`scalar deleting destructor' (vslot 2)
+sro_client	0x86d130	sub_86D130	CPSVersionCheck::GetClassMetadataAddress (vslot 0)
+sro_client	0x86d180	sub_86D180	CPSVersionCheck::GetClassMetadataValue (vslot 1)
+sro_client	0x86d2a0	sub_86D2A0	CPSVersionCheck::ReturnZeroForArgument (vslot 6, ProcessPacket)
+sro_client	0x86d370	sub_86D370	CPSVersionCheck::OnCreate (vslot 10)
+sro_client	0x86d150	sub_86D150	CPSVersionCheck::OnDestroy (vslot 11)
+sro_client	0x86d220	sub_86D220	CPSVersionCheck::UpdateChildrenAndOrder (vslot 12, Update)
+sro_client	0x84cba0	sub_84CBA0	CPSQuit::CPSQuit
+sro_client	0x84cd10	sub_84CD10	CPSQuit::CreateObject
+sro_client	0x84cb80	sub_84CB80	CPSQuit::DestroyObject
+sro_client	0x84cbd0	sub_84CBD0	CPSQuit::~CPSQuit
+sro_client	0x84cd80	sub_84CD80	CPSQuit::`scalar deleting destructor' (vslot 2)
+sro_client	0x84cbc0	sub_84CBC0	CPSQuit::GetClassMetadataAddress (vslot 0)
+sro_client	0x84cd00	sub_84CD00	CPSQuit::GetClassMetadataValue (vslot 1)
+sro_client	0x84cbe0	sub_84CBE0	CPSQuit::OnCreate (vslot 10)
+sro_client	0x84cc70	sub_84CC70	CPSQuit::OnDestroy (vslot 11)
+sro_client	0x84cc80	sub_84CC80	CPSQuit::UpdateChildrenAndOrder (vslot 12, Update)
+sro_client	0x84ccf0	nullsub_2383	CPSQuit::DispatchEnabledPhases (vslot 13, Render)
+sro_client	0x864420	sub_864420	CPSRestart::CPSRestart
+sro_client	0x864550	sub_864550	CPSRestart::CreateObject
+sro_client	0x864400	sub_864400	CPSRestart::DestroyObject
+sro_client	0x8644c0	sub_8644C0	CPSRestart::~CPSRestart
+sro_client	0x8645c0	sub_8645C0	CPSRestart::`scalar deleting destructor' (vslot 2)
+sro_client	0x8644b0	sub_8644B0	CPSRestart::GetClassMetadataAddress (vslot 0)
+sro_client	0x864540	sub_864540	CPSRestart::GetClassMetadataValue (vslot 1)
+sro_client	0x8645e0	sub_8645E0	CPSRestart::ReturnZeroForArgument (vslot 6, ProcessPacket)
+sro_client	0x8644d0	sub_8644D0	CPSRestart::OnCreate (vslot 10)
+sro_client	0x864500	sub_864500	CPSRestart::OnDestroy (vslot 11)
+sro_client	0x864510	sub_864510	CPSRestart::UpdateChildrenAndOrder (vslot 12, Update)
+sro_client	0x864520	nullsub_2417	CPSRestart::DispatchEnabledPhases (vslot 13, Render)
+sro_client	0x864530	sub_864530	CPSRestart::DispatchInputTree (vslot 17)
+sro_client	0x86cf10	sub_86CF10	CPSTitle::CPSTitle
+sro_client	0x86d070	sub_86D070	CPSTitle::CreateObject
+sro_client	0x864720	loc_864720	CPSTitle::DestroyObject
+sro_client	0x86cd60	sub_86CD60	CPSTitle::~CPSTitle
+sro_client	0x86d050	sub_86D050	CPSTitle::`scalar deleting destructor' (vslot 2)
+sro_client	0x86cef0	sub_86CEF0	CPSTitle::GetClassMetadataAddress (vslot 0)
+sro_client	0x86cf00	sub_86CF00	CPSTitle::GetClassMetadataValue (vslot 1)
+sro_client	0x864800	sub_864800	CPSTitle::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x864d40	sub_864D40	CPSTitle::OnTimer (vslot 5)
+sro_client	0x864810	sub_864810	CPSTitle::OnDestroy (vslot 11)
+sro_client	0x8691b0	sub_8691B0	CPSTitle::UpdateChildrenAndOrder (vslot 12, Update)
+sro_client	0x869430	sub_869430	CPSTitle::DispatchEnabledPhases (vslot 13, Render)
+sro_client	0x8658c0	sub_8658C0	CPSTitle::DispatchInputTree (vslot 17)
+sro_client	0x864840	sub_864840	CPSTitle::RequestServerList
+sro_client	0x864c80	sub_864C80	CPSTitle::OnServerListOpen
+sro_client	0x864ca0	sub_864CA0	CPSTitle::OnServerListClose
+sro_client	0x864c90	sub_864C90	CPSTitle::OnQuitClicked
+sro_client	0x869460	sub_869460	CPSTitle::SubmitLogin
+sro_client	0x865210	sub_865210	CPSTitle::HandleLoginConfirmation
+sro_client	0x864cb0	sub_864CB0	CPSTitle::OnServerListRowNotify
+sro_client	0x864ce0	sub_864CE0	CPSTitle::OnServerSliderScrolled
+sro_client	0x864d10	sub_864D10	CPSTitle::OnUnitySliderScrolled
+sro_client	0x86bfc0	sub_86BFC0	CPSTitle::ReturnZeroForArgument (vslot 6, ProcessPacket)
+sro_client	0x86b190	sub_86B190	CPSTitle::OnCreate (vslot 10)
+sro_client	0x864870	sub_864870	CPSTitle::SetServerListVisible
+sro_client	0x865490	sub_865490	CPSTitle::UpdateSelectedChannel
+sro_client	0x865630	sub_865630	CPSTitle::ShowLoginForm
+sro_client	0x865750	sub_865750	CPSTitle::ShowChannelSelection
+sro_client	0x865b10	sub_865B10	CPSTitle::SelectServer
+sro_client	0x865cc0	sub_865CC0	CPSTitle::OnBlockDetailClicked
+sro_client	0x866760	sub_866760	CPSTitle::LayoutLoginControls
+sro_client	0x866c30	sub_866C30	CPSTitle::SelectServerByName
+sro_client	0x866d90	sub_866D90	CPSTitle::SelectFirstChannel
+sro_client	0x866e20	sub_866E20	CPSTitle::SelectSecondChannel
+sro_client	0x866eb0	sub_866EB0	CPSTitle::ConfirmServerSelection
+sro_client	0x866f80	sub_866F80	CPSTitle::HandleServerSelection
+sro_client	0x867930	sub_867930	CPSTitle::LoadServerList
+sro_client	0x8688f0	sub_8688F0	CPSTitle::RequestLogin
+sro_client	0x869480	sub_869480	CPSTitle::UpdateServerStatus
+sro_client	0x869b50	sub_869B50	CPSTitle::ResetLoginView
+sro_client	0x869cd0	sub_869CD0	CPSTitle::PopulateServerList
+sro_client	0x86ae50	sub_86AE50	CPSTitle::HandleKey
+sro_client	0x866a00	sub_866A00	CPSTitle::OpenUrlInBrowser
+sro_client	0x864790	sub_864790	CPSTitle::EndsWithWideSubstring
+sro_client	0x867830	sub_867830	CPSTitle::SServerEntry::AssignShard
+sro_client	0x866070	sub_866070	CPSTitle::SServerEntry::~SServerEntry (implicit)
+sro_client	0x8664d0	sub_8664D0	SShardInfo::SShardInfo (implicit copy constructor)
+sro_client	0x866b50	sub_866B50	CPSTitle::SServerEntry::SServerEntry (implicit copy constructor)
+sro_client	0x866bd0	sub_866BD0	CPSTitle::SServerEntry::operator= (implicit)
 sro_client	0x8328c0	_WinMain@16	WinMain
 sro_client	0x831060	sub_831060	InitInstance
 sro_client	0x831310	sub_831310	MyRegisterClass
@@ -22529,3 +22625,36 @@ sro_client	0x62ce80	sub_62CE80	CIFConfirmbox::OnChar
 sro_client	0x62cbe0	sub_62CBE0	CIFConfirmbox::SubmitInput
 sro_client	0x62cab0	sub_62CAB0	CIFConfirmbox::LoadConfirmationBitmap
 sro_client	0x62caf0	sub_62CAF0	CIFConfirmbox::ResetInput
+sro_client	0x500670	sub_500670	CTextureCache::Acquire
+sro_client	0x5000d0	sub_5000D0	CTextureCache::Release
+sro_client	0x500250	sub_500250	CTextureCache::ReleaseNow
+sro_client	0x5008f0	sub_5008F0	AcquireCachedTextureByName
+sro_client	0x500460	sub_500460	ReleaseCachedTextureByName
+sro_client	0x500470	sub_500470	ReleaseCachedTextureNow
+sro_client	0x83a7a0	sub_83A7A0	CGame::OpenPackFiles
+sro_client	0x842ff0	sub_842FF0	CGame::PumpClientMessages
+sro_client	0x840760	sub_840760	CGame::PrepareSceneRendering
+sro_client	0x8423d0	sub_8423D0	CGame::RenderOverlay
+sro_client	0x83f4a0	sub_83F4A0	CGame::SelectSupportedDisplayMode
+sro_client	0x835000	sub_835000	CGame::ApplyVideoOptions
+sro_client	0x835280	sub_835280	CGame::ApplyAudioOptions
+sro_client	0x83b070	sub_83B070	CGame::InitializeEventRefObjIds
+sro_client	0x834f80	sub_834F80	CGame::GetEventRefObjId (inline accessor)
+sro_client	0x844310	sub_844310	CGame::LoadRegionCodes
+sro_client	0x842a00	sub_842A00	CGame::GetRegionName
+sro_client	0x834bf0	sub_834BF0	CGame::SetServerTimeBase
+sro_client	0x834c70	sub_834C70	CGame::GetCurrentServerTime
+sro_client	0x834d40	sub_834D40	CGame::GetCurrentServerTimeT
+sro_client	0x834df0	sub_834DF0	CGame::ResetServerTimeBase
+sro_client	0x834e60	sub_834E60	CGame::UpdateServerTimeDrift
+sro_client	0x834d80	sub_834D80	CGame::HasServerTimeBase (inline accessor)
+sro_client	0x834d90	sub_834D90	CGame::GetServerTimeSeconds (inline accessor)
+sro_client	0x83b1e0	sub_83B1E0	ReadGraphicDriverDate
+sro_client	0x83b360	DialogFunc	DriverDateDialogProc
+sro_client	0x8418d0	sub_8418D0	SendNetMessage
+sro_client	0x841590	sub_841590	SendNetMessageNow
+sro_client	0x841700	sub_841700	FlushNetMessageQueue
+sro_client	0x841780	sub_841780	BeginNetRequest
+sro_client	0x841840	sub_841840	EndNetRequest
+sro_client	0xba47d0	sub_BA47D0	CGFXMainFrame::CreatePackFileManager
+sro_client	0x842af0	sub_842AF0	CGame::ClearRegionNames (renamed)

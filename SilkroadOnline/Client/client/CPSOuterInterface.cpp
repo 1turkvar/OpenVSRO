@@ -42,7 +42,8 @@ extern void (__thiscall* CIFTextBox_AddTextDefaultColors)(CIFWnd* pTextBox, cons
                                                           int nZero, DWORD dwColor, int nOne);  // 0x64FA10
 // CIFMessageBox (unported): box type and button setup of a fresh message box.
 extern void (__thiscall* CIFMessageBox_SwitchBoxType)(CGWnd* pBox, int nType);                  // 0x643C20
-extern void (__thiscall* CIFMessageBox_SetupMessageBox)(CGWnd* pBox, int nType, int nZero);     // 0x644C90
+// pfnOnButton: the plain function a button of the box calls (NULL: none; CPSTitle passes its URL opener).
+extern void (__thiscall* CIFMessageBox_SetupMessageBox)(CGWnd* pBox, int nType, void (*pfnOnButton)());  // 0x644C90
 // The frame clock of the renderer / sound facade (free, unported; the receiver is ECX).
 extern void (__thiscall* FrameClock_Advance)(void* pOwner, DWORD dwElapsedMs);                  // 0xBBDA80
 
@@ -183,7 +184,7 @@ void CPSOuterInterface::ShowQuitDialog()
     {
         CGWnd* pBox = CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox, 0, 0);
         CIFMessageBox_SwitchBoxType(pBox, 1);
-        CIFMessageBox_SetupMessageBox(pBox, 1, 0);
+        CIFMessageBox_SetupMessageBox(pBox, 1, NULL);
     }
     if ( m_nInputBlockDepth > 0 )
         AdjustInputLockCount(0);

@@ -16,8 +16,8 @@ class __multiple_inheritance CGame;
 // loaded texture sits in m_map; an entry whose reference count drops to 0 is parked in m_lru, and
 // the oldest parked ones are released while more than m_dwMaxEntries are parked. Textures are loaded
 // and released through the owner's member functions (CGame::LoadMediaTexture / ReleaseTexture,
-// LoadParticleTexture / ReleaseParticleTexture). Acquire (0x500670) and Release (0x5000D0), reached
-// through the free entry points 0x5008F0 / 0x500460 of the media cache, are not ported yet.
+// LoadParticleTexture / ReleaseParticleTexture). The rest of the client reaches the media cache
+// through the free entry points below (0x5008F0 / 0x500460 / 0x500470).
 class CTextureCache
 {
 public:
@@ -32,6 +32,19 @@ public:
     // 0x841100 (index DrainDeferredCallbackQueue): release every parked texture through the owner's
     // release callback and drop its entry, oldest first.
     void DrainParked();
+
+    // 0x500670 (index AcquireCacheEntry): the texture of strName with one more reference. A cached
+    // entry leaves the parked list when it had no reference; an unknown name is loaded through the
+    // owner's load callback and cached with one reference. NULL when it cannot be loaded.
+    IDirect3DTexture9* Acquire(const LString& strName);
+    // 0x5000D0 (index ReleaseCacheEntryLru): drop one reference of the cached strName (the name must
+    // be cached). With a parking limit the entry that loses its last reference is parked (the oldest
+    // parked ones are released while m_dwMaxEntries or more are parked); without one the texture is
+    // released at once and the entry dropped (0 returned). The remaining reference count.
+    int Release(const LString& strName);
+    // 0x500250 (index ReleaseCacheEntry): drop one reference; the last one releases the texture at
+    // once and drops the entry (no parking). The remaining reference count.
+    int ReleaseNow(const LString& strName);
 
 public:
     LList<const LString*>::Type                  m_lru;            // +0x00 keys of the parked entries, oldest first
@@ -54,3 +67,13 @@ C_ASSERT(offsetof(CTextureCache, m_pOwner)       == 0x18);
 C_ASSERT(offsetof(CTextureCache, m_pfnLoad)      == 0x20);
 C_ASSERT(offsetof(CTextureCache, m_pfnRelease)   == 0x28);
 C_ASSERT(offsetof(CTextureCache, m_dwMaxEntries) == 0x30);
+
+// The media-texture cache of the game (g_Game.m_mediaTextures, 0x00EED508) for the rest of the
+// client (interface windows, text boards, the world's texture callbacks). Free functions of the
+// original (cdecl).
+// 0x5008F0: CTextureCache::Acquire.
+IDirect3DTexture9* AcquireCachedTextureByName(const LString& strName);
+// 0x500460: CTextureCache::Release.
+int ReleaseCachedTextureByName(const LString& strName);
+// 0x500470: CTextureCache::ReleaseNow.
+int ReleaseCachedTextureNow(const LString& strName);

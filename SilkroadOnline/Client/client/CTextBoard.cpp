@@ -1,4 +1,5 @@
 #include "CTextBoard.h"
+#include "CTextureCache.h"   // the media texture cache (Acquire / Release / ReleaseCachedTextureNow)
 #include "CGFXMainFrame.h"   // g_pMainFrame: the default font
 #include "CBufRender.h"   // IGfxDevice + the render device global g_pGfxDevice_1112428 (0x1112428)
 #include <wchar.h>        // wcslen
@@ -9,11 +10,6 @@
 // (the embedded CGFontTexture, the texture-cache manager, the render device) are modelled as exact
 // typed externs; unresolved in the FAST client_lib, resolved by their owners. The pooled narrow/wide
 // names are the real LString / LWString, so their ctor/dtor/assign/clear are the inlined pool ops.
-
-// --- global texture-cache adapters (cdecl, pointer to a pooled narrow name) ---
-extern void*  AcquireCachedTextureByName(void* pName);              // 0x5008F0 -> resource in EAX
-extern void   ReleaseCachedTextureByName(void* pName);             // 0x500460
-extern void   ReleaseCachedTextureByNameAlternate(void* pName);    // 0x500470
 
 // --- embedded CGFontTexture at +0x0C (all __thiscall) ---
 extern void (__thiscall* CGFontTexture_Construct)(void* font);                  // 0x8B4F30
@@ -173,7 +169,7 @@ void CTextBoard::SetPrimaryTexturePointer(void* texture)
     if (!m_primaryTextureName.empty())
     {
         if (m_currentPrimaryTexture)
-            ReleaseCachedTextureByName(&m_primaryTextureName);
+            ReleaseCachedTextureByName(m_primaryTextureName);
     }
     else if (m_currentPrimaryTexture)
     {
@@ -199,7 +195,7 @@ void CTextBoard::SetPrimaryTextureName(LString nameByValue, int option1, int opt
     if (!m_primaryTextureName.empty())
     {
         if (m_currentPrimaryTexture)
-            ReleaseCachedTextureByName(&m_primaryTextureName);
+            ReleaseCachedTextureByName(m_primaryTextureName);
     }
     else if (m_currentPrimaryTexture)
     {
@@ -208,7 +204,7 @@ void CTextBoard::SetPrimaryTextureName(LString nameByValue, int option1, int opt
 
     if (!nameByValue.empty())
     {
-        void* acquired = AcquireCachedTextureByName(&nameByValue);
+        void* acquired = AcquireCachedTextureByName(nameByValue);
         m_currentPrimaryTexture = acquired;
         m_savedPrimaryTexture = acquired;
         m_primaryTextureName = nameByValue;
@@ -231,7 +227,7 @@ void CTextBoard::ReplacePrimaryTextureName(LString nameByValue, int option1, int
     if (!m_primaryTextureName.empty())
     {
         if (m_currentPrimaryTexture)
-            ReleaseCachedTextureByNameAlternate(&m_primaryTextureName);
+            ReleaseCachedTextureNow(m_primaryTextureName);
     }
     else if (m_currentPrimaryTexture)
     {
@@ -240,7 +236,7 @@ void CTextBoard::ReplacePrimaryTextureName(LString nameByValue, int option1, int
 
     if (!nameByValue.empty())
     {
-        m_currentPrimaryTexture = AcquireCachedTextureByName(&nameByValue);
+        m_currentPrimaryTexture = AcquireCachedTextureByName(nameByValue);
         m_primaryTextureName = nameByValue;
         m_primaryDrawEnabled = 1;
     }
@@ -271,11 +267,11 @@ void CTextBoard::SetPrimaryTexturePath(const char* path, int option1, int option
 void CTextBoard::SetAuxiliaryTextureName(LString nameByValue)
 {
     if (m_auxCachedTexture)
-        ReleaseCachedTextureByName(&m_auxTextureName);
+        ReleaseCachedTextureByName(m_auxTextureName);
 
     if (!nameByValue.empty())
     {
-        m_auxCachedTexture = AcquireCachedTextureByName(&nameByValue);
+        m_auxCachedTexture = AcquireCachedTextureByName(nameByValue);
         m_auxTextureName = nameByValue;
     }
     else

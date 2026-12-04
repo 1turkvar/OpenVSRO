@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <stddef.h>   // offsetof
+#include <d3dx9math.h> // D3DXVECTOR3
 #include "SModelRendererView.h"
 #include "SEffectManagerView.h"
 
@@ -27,7 +28,9 @@ struct SRenderContextView
     SResourceManagerView* pResourceManager;                       // +0x1C
     SModelRendererView*   pRenderer;                              // +0x20
     SEffectManagerView*   pEffectManager;                         // +0x24
-    BYTE                  reserved_28[0x144];                     // +0x28 .. +0x16B
+    D3DXVECTOR3           vViewDirection;                         // +0x28 the camera's normalized view direction
+                                                                  //       (0xBC1040, inlined 0xBBDB50; CGame::PrepareSceneRendering)
+    BYTE                  reserved_34[0x138];                     // +0x34 .. +0x16B
     DWORD                 dwEffectTime;                           // +0x16C the time the effects are advanced to
     BYTE                  reserved_170[0x1F0];                    // +0x170 .. +0x35F
     DWORD                 dwBatchLimit;                           // +0x360 (the global 0x01113310; CGame sets 4096; name ours)
@@ -40,3 +43,4 @@ C_ASSERT(offsetof(SRenderContextView, dwBatchLimit)     == 0x360);
 C_ASSERT(offsetof(SRenderContextView, pRenderer)      == 0x20);
 C_ASSERT(offsetof(SRenderContextView, pEffectManager) == 0x24);
 C_ASSERT(offsetof(SRenderContextView, dwEffectTime)   == 0x16C);
+C_ASSERT(offsetof(SRenderContextView, vViewDirection) == 0x28);

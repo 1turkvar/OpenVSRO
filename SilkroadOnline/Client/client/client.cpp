@@ -14,6 +14,7 @@
 #include "SGWndRuntimeClass.h"
 #include "SLogEntry.h"
 #include "CGame.h"                              // g_Game (the main frame object, its settings)
+#include "CPSTitle.h"                            // the server list screen: WndProc hands it the server-status message
 #include "StringConvert.h"                      // WideToLString
 #include <stdio.h>                              // sprintf_s
 #include <stdlib.h>                             // srand, rand, atol, __argv
@@ -26,9 +27,6 @@
 extern int sub_B78EE0();                                                          // 0xB78EE0 (lib)
 // 0xB3F380 (index lib): append the "OS : ..", "CPU : .." and "Memory : .." lines to *pOut.
 extern void sub_B3F380(std::string* pOut);                                        // 0xB3F380 (lib)
-// CPSTitle (unported): the server list screen; WndProc hands it the server-status message.
-extern SGWndRuntimeClass g_CPSTitleRuntimeClass;                                  // 0x00EEDBC4
-extern int (__thiscall* CPSTitle_UpdateServerStatus)(CProcess* pTitle, WPARAM wParam, LPARAM lParam); // 0x869480
 
 // --- resources (the wizard's resource.h ids) ------------------------------------------------------------
 enum
@@ -123,7 +121,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT nMsg, WPARAM wParam, LPARAM lPar
 
     CProcess* pProcess = g_pMainFrame->m_pProcess;
     if ( pProcess->IsKindOf(&g_CPSTitleRuntimeClass) )
-        CPSTitle_UpdateServerStatus(pProcess, wParam, lParam);
+        static_cast<CPSTitle*>(pProcess)->UpdateServerStatus(wParam, lParam);
     return 0;
 }
 
@@ -326,7 +324,7 @@ LONG WINAPI TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo)
         LString strCharacter = WideToLString(g_szCharacterName);
         LString strServer    = WideToLString(g_szServerName);
         sprintf_s(szFileName, MAX_PATH, "%s%d%c[%04d-%02d-%02d %02d-%02d-%02d]_%02d_%02d %s_%s.dmp",
-                  szDumpDir, g_Game.m_settings.dwValue0F0 % 10, s_cDumpTag,
+                  szDumpDir, g_Game.m_settings.dwClientVersion % 10, s_cDumpTag,
                   stNow.wYear, stNow.wMonth, stNow.wDay, stNow.wHour, stNow.wMinute, stNow.wSecond,
                   rand() % 100, g_Game.m_settings.dwValue118, strServer.c_str(), strCharacter.c_str());
     }

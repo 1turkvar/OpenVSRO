@@ -4,6 +4,7 @@
 #include "CGWnd.h"
 #include "SGWndRuntimeClass.h"
 #include "CControler.h"
+#include "GFXFileManager/FileManager.h"           // IFileManager (CreatePackFileManager)
 #include "CGFXVideo3d.h"                        // g_pCamera / g_pd3dDevice / g_d3dCaps (defined here with the other gfxmainframe globals)
 #include "CNGFontCharManager.h"                 // SNGFont (the m_fonts element)
 #include "gfx/gfxmainframe/FrameTime.h"         // the per-frame time globals ProcessFrame publishes
@@ -62,7 +63,7 @@ CGFXMainFrame::CGFXMainFrame()   // : CObjChild(), CMsgHandler(); both font list
     m_szExeName[0] = '\0';
     m_hGfxDll = NULL;
     m_bHardwareRender = 0;
-    m_byFlag4A = 0;
+    m_bShowDebugInfo = 0;
     m_bAllowProcessSwitch = 1;
     RequestFrameUpdate(0, FALSE);
 
@@ -453,6 +454,20 @@ char CGFXMainFrame::ReleaseGraphicsObject(void* pObject)
         reinterpret_cast<PFN_GFXDLLRELEASEOBJECT>(GetProcAddress(m_hGfxDll, "GFXDllReleaseObject"));
     pfnRelease(pObject);
     return 1;
+}
+
+// 0xBA47D0
+IFileManager* CGFXMainFrame::CreatePackFileManager(const LString& strPath, const LString& strKey, int nObjectType)
+{
+    if ( !m_hGfxDll )
+        return NULL;
+    typedef void (__stdcall* PFN_GFXDLLCREATEOBJECT)(int nObjectType, IFileManager** ppObject, DWORD dwVersion);
+    PFN_GFXDLLCREATEOBJECT pfnCreate =
+        reinterpret_cast<PFN_GFXDLLCREATEOBJECT>(GetProcAddress(m_hGfxDll, "GFXDllCreateObject"));
+    IFileManager* pFileManager = NULL;
+    pfnCreate(nObjectType, &pFileManager, 0x1007);
+    pFileManager->OpenContainer(strPath.c_str(), strKey.c_str(), 0);
+    return pFileManager;
 }
 
 // 0xBA3FA0
