@@ -7,6 +7,7 @@
 // pins the entry field names lives on CPartyRegDataMgr (another obj). One class per file.
 
 #include <windows.h>                // C_ASSERT, FIELD_OFFSET, DWORD, BYTE
+#include <string.h>                 // memset
 
 #include "BSLib/PoolStl.h"          // LWString, LMap<K,V>::Type
 
@@ -17,6 +18,14 @@
 // them from the CPartyRegDataMgr inserter site.
 struct SPartyRegEntry
 {
+    // 0x97C3B0: zero the first 14 bytes of raw10 (the last two stay) and clear both strings.
+    void Reset()
+    {
+        memset(raw10, 0, 14);
+        strTitle.clear();
+        strLeader.clear();
+    }
+
     BYTE     raw10[0x10];       // +00  trivial data, no dtor; field names unknown
     LWString strTitle;          // +10  wide SSO string (node-rel 0x20); name provisional
     LWString strLeader;         // +2C  wide SSO string (node-rel 0x3C); name provisional

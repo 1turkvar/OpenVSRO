@@ -14,11 +14,6 @@
 // static ctor/dtor (0x97BFE0 / 0x97C000) are the pool's, not part of this class.
 extern CMemPool<0x5245474441540000ui64, CPartyRegData, 100, 1> g_poolPartyRegData;   // 0xEEEB80
 
-// 0x97C3B0 SPartyRegEntry::Reset -- owner SPartyRegEntry, a plain struct in CPartyRegData.h with no
-// ported methods: zeroes the entry's raw10 bytes and clears both wide strings. Kept as a typed extern
-// at its address (the index name is sub_97C3B0, owner resolved to SPartyRegEntry by the port analysis).
-extern void (__thiscall* SPartyRegEntry_Reset)(SPartyRegEntry* pEntry);   // 0x97C3B0
-
 // The local character is the real CICPlayer (g_pLocalPlayer, CICPlayer.h): its name and the country of
 // its effective reference record (slot 36, CICharactor::GetEffectiveReferenceData).
 
@@ -60,7 +55,7 @@ void CPartyRegDataMgr::SetRegistration(const SPartyRegPacket* pPacket)
 {
     if (!pPacket)
     {
-        SPartyRegEntry_Reset(&m_entry);   // 0x97C3B0: clear raw10 + both strings, keep the map
+        m_entry.Reset();                  // 0x97C3B0: clear raw10 + both strings, keep the map
         return;
     }
 
@@ -92,7 +87,7 @@ void CPartyRegDataMgr::ClearRegistrations()
 {
     m_bReserved04 = 0;
     m_bReserved05 = 0;
-    SPartyRegEntry_Reset(&m_entry);   // 0x97C3B0
+    m_entry.Reset();                  // 0x97C3B0
 
     for (RegistrationMap::iterator it = m_mapRegistrations.begin();
          it != m_mapRegistrations.end(); ++it)
