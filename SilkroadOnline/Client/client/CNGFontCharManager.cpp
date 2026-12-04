@@ -26,7 +26,7 @@ extern int   (__thiscall* SNGFontCharTex_GetSlotHeight)(SNGFontCharTex*);   // 0
 // ---- global font-atlas manager (@0x11123CD): allocates/releases a slot for a tex
 extern int   (__thiscall* NGFontAtlas_AllocSlot)(void* atlas, int w, int h, SNGFontCharTex* tex); // 0xBBDCE0
 extern void  (__thiscall* NGFontAtlas_ReleaseSlot)(void* atlas, SNGFontCharTex* tex);             // 0xBBDCF0
-extern void* g_pNGFontAtlas_11123CD;   // 0x11123CD (atlas-manager object; "this" for the two above)
+extern char g_NGFontAtlas_11123CD;   // 0x11123CD (atlas-manager object; its address is "this" for the two above)
 
 // ---- SNGFont (font-face) foreign members (GDI font creation is out of scope) ----
 extern void  (__thiscall* InitializeFontObjectString)(SNGFont* self);       // 0x468A50 ctor-string init
@@ -403,9 +403,9 @@ int CNGFontCharManager::LoadGlyph(const DWORD* key, SNGFontChar** out)
         return 0;
     }
 
-    if (NGFontAtlas_AllocSlot(g_pNGFontAtlas_11123CD, blackBoxX, destRows, &glyph->tex) < 0)
+    if (NGFontAtlas_AllocSlot(&g_NGFontAtlas_11123CD, blackBoxX, destRows, &glyph->tex) < 0)
     {
-        NGFontAtlas_ReleaseSlot(g_pNGFontAtlas_11123CD, &glyph->tex);   // quirk: releases an unallocated slot
+        NGFontAtlas_ReleaseSlot(&g_NGFontAtlas_11123CD, &glyph->tex);   // quirk: releases an unallocated slot
         m_poolChar.Delete(*out);
         *out = NULL;
         return 0;
@@ -431,7 +431,7 @@ int CNGFontCharManager::LoadGlyph(const DWORD* key, SNGFontChar** out)
     if (pTex->LockRect(0, &lr, &rect, 0))   // nonzero HRESULT = failure
     {
         // GNFontChar.cpp:257 "LockRect"
-        NGFontAtlas_ReleaseSlot(g_pNGFontAtlas_11123CD, &glyph->tex);
+        NGFontAtlas_ReleaseSlot(&g_NGFontAtlas_11123CD, &glyph->tex);
         m_poolChar.Delete(*out);
         *out = NULL;
         return 0;
@@ -463,7 +463,7 @@ int CNGFontCharManager::LoadGlyph(const DWORD* key, SNGFontChar** out)
 // 0x4930D0
 void CNGFontCharManager::FreeGlyph(SNGFontChar* glyph)
 {
-    NGFontAtlas_ReleaseSlot(g_pNGFontAtlas_11123CD, &glyph->tex);
+    NGFontAtlas_ReleaseSlot(&g_NGFontAtlas_11123CD, &glyph->tex);
     m_poolChar.Delete(glyph);
 }
 

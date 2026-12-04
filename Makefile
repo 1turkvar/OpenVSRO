@@ -1679,6 +1679,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmbox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEdit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFontTexture.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGFontCharManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGFontChar.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGFontGlyphCache.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFListItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSimpleListCtrl.obj \

@@ -23499,3 +23499,20 @@ sro_client	0xb8bce0	sub_B8BCE0	GetScratchBufferSize
 sro_client	0xb8c740	sub_B8C740	LoadJmxDdjTextureFromFileSystem
 sro_client	0xc85030	sub_C85030	InitializeEasyFx
 sro_client	0xc85060	sub_C85060	ShutdownEasyFx
+sro_client	0x8b2980	sub_8B2980	CGFontCharManager::CGFontCharManager
+sro_client	0x8b2a80	sub_8B2A80	CGFontCharManager::~CGFontCharManager
+sro_client	0x8b2ae0	sub_8B2AE0	CGFontCharManager::`scalar deleting destructor'
+sro_client	0x8b2750	sub_8B2750	CGFontCharManager::AcquireGlyph
+sro_client	0x8b1f60	sub_8B1F60	CGFontCharManager::ReleaseGlyph
+sro_client	0x8b1f50	sub_8B1F50	CGFontCharManager::ClearGlyphCache
+sro_client	0x8b0a00	sub_8B0A00	CGFontCharManager::RenderGlyphToTexture
+sro_client	0x8b1110	sub_8B1110	CGFontCharManager::FreeGlyphEntry
+sro_client	0x8b0720	sub_8B0720	SGFontChar::SGFontChar (CMemPool<GFONT1>::New)
+sro_client	0x8b0890	sub_8B0890	SGFontChar::~SGFontChar (CMemPool<GFONT1>::Delete)
+sro_client	0x8b2290	sub_8B2290	SGFontChar::Draw
+sro_client	0x8b1f80	sub_8B1F80	SGFontChar::DrawHighlighted
+sro_client	0x8b2860	sub_8B2860	SGFontGlyphCache::SGFontGlyphCache
+sro_client	0x8b28f0	sub_8B28F0	SGFontGlyphCache::~SGFontGlyphCache
+sro_client	0x8b2620	sub_8B2620	SGFontGlyphCache::Acquire
+sro_client	0x8b1cc0	sub_8B1CC0	SGFontGlyphCache::Release
+sro_client	0x8b1e30	sub_8B1E30	SGFontGlyphCache::DrainParked

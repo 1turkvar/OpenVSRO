@@ -11,6 +11,7 @@
 #include "SDistanceIndexView.h"
 #include "CGWorld.h"                            // g_pGWorld (the world loader)
 #include "BSLib/BSDebug.h"                      // BSAssertDialog (0x49E490)
+#include "CGFontCharManager.h"                  // g_GFontCharManager (0x00EEDD28)
 #include "BSLib/Util/StringCheck.h"             // CStringCheck (m_pStringCheck), CStringLineReader, STRING_SEPARATORS
 #include "GFXFileManager/FileManager.h"         // IFileManager
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -113,7 +114,6 @@ CGame g_Game;
 extern SGWndRuntimeClass   g_CIFConsoleRuntimeClass;     // 0x00EE78A8 CIFConsole
 extern SWorldView          g_worldView;                  // 0x01101950 (inlined accessor 0x9EDD60)
 extern SCharDependentDataView g_charDependentDataView;   // 0x00EEEBD8
-extern char                g_GFontCharManager;           // 0x00EEDD28 the CGFontCharManager instance (unported)
 extern char                g_renderCache;                // 0x011131F4 the texture page manager (unported)
 // 0x01113310: the render batch limit (inlined setter 0xBBDB70; CGame sets 4096; name ours).
 extern DWORD               g_dwRenderBatchLimit;
@@ -131,7 +131,6 @@ extern int   BindControl(int nArg0, int nArg1, int nArg2);                      
 // Shut-down of the data managers.
 extern void (__thiscall* CGlobalDataManager_ReleaseAllData)(CGlobalDataManager* pManager);            // 0x94DC00
 extern void (__thiscall* CCharacterDependentData_ClearTrainingCampMembers)(SCharDependentDataView* pData); // 0x992EC0
-extern void (__thiscall* CGFontCharManager_ClearGlyphCache)(void* pManager);                          // 0x8B1F50
 extern void ShutdownAsyncObjects();                                                                   // 0x4FFAA0
 
 // The game data (LoadGameData).
@@ -473,7 +472,7 @@ char CGame::Shutdown()
     CGFXMainFrame::Shutdown();
     g_GlobalEffectManager.ClearSkillEffectTables();
     CCharacterDependentData_ClearTrainingCampMembers(&g_charDependentDataView);
-    CGFontCharManager_ClearGlyphCache(&g_GFontCharManager);
+    g_GFontCharManager.ClearGlyphCache();
     g_NGFontCharManager.m_cache.DrainAll();   // 0x468C40
     RenderCache_Shutdown(&g_renderCache);     // 0xBBDD00
     if ( g_pCamera )

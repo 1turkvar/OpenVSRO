@@ -1,30 +1,13 @@
 #include "CGFontTexture.h"
-#include "SGFontChar.h"
+#include "CGFontCharManager.h"     // g_GFontCharManager, SGFontChar, g_aGFontQuad_EEDDA8
 #include "CNGFontCharManager.h"   // SNGFont, SNGFontCharTex, SNGFontVertex
 #include "CRStateMgr.h"           // g_RStateMgr (0x01112428): the render-state cache and the device
 #include "ISNGDynVB.h"            // the dynamic vertex-buffer ring g_pFontDynVB_EECD74
 #include "CGFXMainFrame.h"        // g_pMainFrame->GetFontHandle
 #include "StringConvert.h"        // MultiToWide / WideToMulti
 
-// --- the glyph cache of the older font path (CGFontCharManager at 0x00EEDD28, unported) ---
-extern char g_GFontCharManager;   // 0x00EEDD28 the CGFontCharManager instance
-// 0x8B2750: the glyph of dwChar in the current face of pFont, acquired (reference counted); NULL when it
-// cannot be made.
-extern SGFontChar* (__thiscall* CGFontCharManager_AcquireGlyph)(void* pManager, SNGFont* pFont, DWORD dwChar);
-// 0x8B1F60: give back a glyph of AcquireGlyph.
-extern void (__thiscall* CGFontCharManager_ReleaseGlyph)(void* pManager, SGFontChar* pGlyph);
-// 0x8B2290: draw the glyph at (x, y) in dwColor (with its shadow when bShadow), scaled by fScale.
-extern void (__thiscall* SGFontChar_Draw)(SGFontChar* pGlyph, float x, float y, DWORD dwColor, int bShadow,
-                                          float fScale);
-// 0x8B1F80: draw the glyph at (x, y) as a highlighted (inverted) cell nWidth pixels wide.
-extern void (__thiscall* SGFontChar_DrawHighlighted)(SGFontChar* pGlyph, float x, float y, int nWidth);
 // 0xBBDCB0: the height of the glyph's atlas slot.
 extern int (__thiscall* SNGFontCharTex_GetSlotHeight)(SNGFontCharTex* pTex);
-
-// 0x00EEDDA8: the screen quad of the older font draws (shared with the glyph draws of SGFontChar, which
-// write its texture coordinates): DrawTextAt fills its positions for the background box, RenderBackground
-// its depth, BuildBackgroundVertices copies it.
-extern SNGFontVertex g_aGFontQuad_EEDDA8[4];
 
 // 0x841F30: a screen-space line in a colour (it sets its own FVF).
 extern void DrawScreenLine(int x1, int y1, int x2, int y2, DWORD dwColor, float fZ);
@@ -46,12 +29,12 @@ namespace
 
     SGFontChar* AcquireGlyph(SNGFont* pFont, wchar_t ch)
     {
-        return CGFontCharManager_AcquireGlyph(&g_GFontCharManager, pFont, ch);
+        return g_GFontCharManager.AcquireGlyph(pFont, ch);
     }
 
     void ReleaseGlyph(SGFontChar* pGlyph)
     {
-        CGFontCharManager_ReleaseGlyph(&g_GFontCharManager, pGlyph);
+        g_GFontCharManager.ReleaseGlyph(pGlyph);
     }
 }
 
@@ -628,7 +611,7 @@ void CGFontTexture::DrawTextAt(int x, int y, BYTE byAlpha)
         else
         {
             const float fGlyphX = (float)nOrigin + fX;
-            SGFontChar_Draw(pGlyph, fGlyphX, fY, dwColor, m_nStyle & STYLE_SHADOW, m_fScale);
+            pGlyph->Draw(fGlyphX, fY, dwColor, m_nStyle & STYLE_SHADOW, m_fScale);
             if ( m_dwUnderline )
             {
                 const int nLineY = (int)(((float)(unsigned int)nLineHeight + fY + (float)(unsigned int)m_nLineSpacing)
@@ -684,7 +667,7 @@ void CGFontTexture::Render(int x, int y, int nFirst, int nLast)
         else
         {
             if ( nFirst <= nIndex && nIndex < nLast )
-                SGFontChar_DrawHighlighted(pGlyph, fX, fY, pGlyph->nWidth);
+                pGlyph->DrawHighlighted(fX, fY, pGlyph->nWidth);
             fX = (float)pGlyph->nWidth + fX;
         }
     }
