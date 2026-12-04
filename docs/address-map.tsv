@@ -21632,3 +21632,16 @@ sro_client	0x9d9400	sub_9D9400	CICPlayer::CreateAbsorptionParticles
 sro_client	0x9d9830	sub_9D9830	CICPlayer::ReadQuestData
 sro_client	0x9d92b0	sub_9D92B0	CICPlayer::ReadSkillLists
 sro_client	0x9d4e80	sub_9D4E80	SIntLerp::Update
+sro_client	0x9c6f40	sub_9C6F40	CICGuard::CICGuard
+sro_client	0x9c6fa0	sub_9C6FA0	CICGuard::~CICGuard
+sro_client	0x9c70c0	sub_9C70C0	CICGuard::~CICGuard (scalar deleting, vslot 2)
+sro_client	0x9c7050	sub_9C7050	CICGuard::CreateObject
+sro_client	0x9c6e80	sub_9C6E80	CICGuard::DestroyObject
+sro_client	0x9c6f80	sub_9C6F80	CICGuard::GetClassMetadataAddress (vslot 0)
+sro_client	0x9c6f90	sub_9C6F90	CICGuard::GetClassMetadataValue (vslot 1)
+sro_client	0x9c6eb0	sub_9C6EB0	CICGuard::ShouldDisplay
+sro_client	0x9c6f00	sub_9C6F00	CICGuard::Render (vslot 10)
+sro_client	0x9c7260	sub_9C7260	CICGuard::OnTransformChanged (vslot 15)
+sro_client	0x9c6f20	sub_9C6F20	CICGuard::IsVisible (vslot 20)
+sro_client	0x9c70e0	sub_9C70E0	CICGuard::ReadSpawnData (vslot 25)
+sro_client	0x9c6ea0	sub_9C6EA0	CICGuard::GetGuildId (inline)

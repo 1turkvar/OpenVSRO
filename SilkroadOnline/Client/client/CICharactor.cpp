@@ -19,7 +19,7 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer and its members
 #include "SNavCellView.h"
 #include "SSoundManagerView.h"
-#include "SCICGuardView.h"
+#include "CICGuard.h"
 #include "SCICCosView.h"
 #include "SGuildView.h"
 #include "SWorldView.h"
@@ -2066,7 +2066,7 @@ void CICharactor::UpdateGuildNameColor()
     }
     else if (IsKindOf(this, &g_CICGuardClassMeta))
     {
-        dwGuildId = reinterpret_cast<SCICGuardView*>(this)->dwGuildId;
+        dwGuildId = static_cast<CICGuard*>(this)->GetGuildId();
     }
     else
     {
@@ -2195,7 +2195,7 @@ void CICharactor::UpdateNameColor()
     {
         BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
         if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress)
-            && reinterpret_cast<SCICGuardView*>(this)->dwGuildId)
+            && static_cast<CICGuard*>(this)->GetGuildId())
         {
             UpdateGuildNameColor();
             return;
