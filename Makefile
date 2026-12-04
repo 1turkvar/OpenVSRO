@@ -1818,6 +1818,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTextBoard.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTileWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \

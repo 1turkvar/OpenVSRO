@@ -22075,3 +22075,14 @@ sro_client	0x4750a0	sub_4750A0	CNIFTileWnd::LoadCornerTextures
 sro_client	0x475400	sub_475400	CNIFTileWnd::LoadEdgeTextures
 sro_client	0x474c10	sub_474C10	CNIFTileWnd::ResetCornerTextureCoordinates
 sro_client	0x474b20	sub_474B20	CNIFTileWnd::ResetEdgeTextureCoordinates
+sro_client	0x473600	sub_473600	CNIFFrame::CNIFFrame
+sro_client	0x473650	sub_473650	CNIFFrame::~CNIFFrame
+sro_client	0x473620	sub_473620	CNIFFrame::`scalar deleting destructor' (vslot 2)
+sro_client	0x474740	sub_474740	CNIFFrame::`scalar deleting destructor' (CNIFTextBoard thunk, vslot 0)
+sro_client	0x473570	sub_473570	CNIFFrame::CreateObject
+sro_client	0x4735e0	sub_4735E0	CNIFFrame::DestroyObject
+sro_client	0x473550	sub_473550	CNIFFrame::GetClassMetadataAddress (vslot 0)
+sro_client	0x473560	sub_473560	CNIFFrame::GetClassMetadataValue (vslot 1)
+sro_client	0x473670	sub_473670	CNIFFrame::OnCreate (vslot 10)
+sro_client	0x4736a0	sub_4736A0	CNIFFrame::DispatchEnabledPhases (vslot 13)
+sro_client	0x4745a0	sub_4745A0	CNIFFrame::LoadFrameTextures (vslot 50)
