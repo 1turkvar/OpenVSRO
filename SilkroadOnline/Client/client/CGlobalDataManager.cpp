@@ -103,6 +103,7 @@
 #include "client/CTextStringManager.h"           // g_TextStringManager
 #include "client/CSOItem.h"
 #include "client/WStringFromQuotedLine.h"
+#include "client/CItemEffect.h"
 
 // --- foreign free functions (unported) ---------------------------------------------------------
 
@@ -246,7 +247,7 @@ namespace
 //   99 refrentitem  102 siegefortressreward  103 refsiegeblessbuff  104 refsiegedungeon
 //   106 groupworld_config_forclient
 // Not ported yet (their rows are skipped here; see AppCore_notes.md "Login path gaps"): 26 (with its
-// after-load pass), 77.
+// after-load pass).
 BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nDataType, int nFileList)
 {
     HANDLE hFile = pFM->Open(pszPath, GENERIC_READ, 0);                // slot 11
@@ -1149,6 +1150,50 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             if (m_pEventGuideManager)
                 m_pEventGuideManager->ReadCondition(pLine, &separators);
             break;
+
+        case 77:
+        {
+            // itemeffect.txt: "#section itemcodename" rows give an item code name, "#section
+            // itemtypeid" rows the four TypeID columns; then the effect, the category and a value. The
+            // section survives the call.
+            static BYTE s_byItemEffectSection = 0;          // 0xEEEAA1
+            LWString strToken;
+            ReadTokenColumn(pLine, &strToken, &separators);
+            if (IsToken(strToken, L"#section"))
+            {
+                ReadTokenColumn(pLine, &strToken, &separators);
+                if (IsToken(strToken, L"itemcodename"))
+                    s_byItemEffectSection = 1;
+                else if (IsToken(strToken, L"itemtypeid"))
+                    s_byItemEffectSection = 2;
+            }
+            else if (s_byItemEffectSection == 1)
+            {
+                // The TypeID of these entries is unused (the original leaves it uninitialised).
+                SItemEffectEntry entry;
+                entry.wTypeID = 0;
+                entry.strItemCodeName = strToken;
+                ReadTokenColumn(pLine, &entry.strEffectName, &separators);
+                BYTE byCategory = (BYTE)ReadIntColumn(pLine);
+                entry.byValue3A = (BYTE)ReadIntColumn(pLine);
+                CItemEffect::GetInstance()->AddByItemCodeName(entry, byCategory);
+            }
+            else if (s_byItemEffectSection == 2)
+            {
+                SItemEffectEntry entry;
+                WORD wTypeID1 = (WORD)_wtol(strToken.c_str());
+                WORD wTypeID2 = (WORD)ReadIntColumn(pLine);
+                WORD wTypeID3 = (WORD)ReadIntColumn(pLine);
+                WORD wTypeID4 = (WORD)ReadIntColumn(pLine);
+                ReadTokenColumn(pLine, &entry.strEffectName, &separators);
+                STypeID tid(0, (BYTE)wTypeID1, (BYTE)wTypeID2, (BYTE)wTypeID3, wTypeID4);
+                BYTE byCategory = (BYTE)ReadIntColumn(pLine);
+                entry.wTypeID = tid.wValue;
+                entry.byValue3A = (BYTE)ReadIntColumn(pLine);
+                CItemEffect::GetInstance()->AddByTypeID(entry, byCategory);
+            }
+            break;
+        }
 
         case 80:
         {

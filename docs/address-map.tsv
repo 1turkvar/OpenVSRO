@@ -23825,3 +23825,14 @@ sro_client	0x926880	sub_926880	CGlobalDataManager::FindPackageByName
 sro_client	0x926340	sub_926340	CGlobalDataManager::FindShopGroupByName
 sro_client	0x9383e0	sub_9383E0	CGlobalDataManager::FindEventZone
 sro_client	0x938a10	sub_938A10	CGlobalDataManager::FindStructure
+sro_client	0x95e3d0	sub_95E3D0	CItemEffect::CItemEffect
+sro_client	0x95e360	sub_95E360	CItemEffect::~CItemEffect
+sro_client	0xd7cc90	sub_D7CC90	CItemEffect::GetInstance (atexit destructor of the singleton)
+sro_client	0x95e450	sub_95E450	CItemEffect::GetInstance
+sro_client	0x95e230	sub_95E230	CItemEffect::AddByItemCodeName
+sro_client	0x95d610	sub_95D610	CItemEffect::AddByTypeID
+sro_client	0x95d950	sub_95D950	CItemEffect::AttachEffect
+sro_client	0x8ec7b0	sub_8EC7B0	SItemEffectEntry::SItemEffectEntry (implicit)
+sro_client	0x8ec7e0	sub_8EC7E0	SItemEffectEntry::~SItemEffectEntry (implicit)
+sro_client	0x95b3b0	sub_95B3B0	SItemEffectEntry::SItemEffectEntry (implicit copy)
+sro_client	0x95b5b0	sub_95B5B0	SItemEffectEntry::operator= (implicit)
