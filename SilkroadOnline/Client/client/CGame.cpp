@@ -2169,6 +2169,39 @@ void CGame::LoadStartupOptions()
     ApplyGameOptions(&gameOptions);
 }
 
+// 0x83A330
+int CheckFileExistsOrReportError(const char* pszPath, int nPackKind, IFileManager* pFM)
+{
+    if ( g_Game.m_settings.nGameType != 1 || g_Game.m_settings.dwValue118 == 1 )
+        return 1;
+    if ( !pFM )
+    {
+        switch ( nPackKind )
+        {
+        case 1:
+            pFM = g_Game.m_pDataFM;
+            break;
+        case 2:
+        case 4:
+            pFM = g_Game.m_pParticlesFM;
+            break;
+        case 3:
+        case 5:
+            return 1;
+        default:
+            break;
+        }
+    }
+    if ( pFM && pFM->Access(pszPath, 0) == 0 )     // slot 46: 0 when the file is there
+        return 1;
+
+    LString strText("File Not Find.\r\n\r\n");
+    strText.append(pszPath);
+    // (The original also traces "File(%s)" through the empty debug function 0x49D620.)
+    MessageBoxA(NULL, strText.c_str(), "Error", MB_ICONERROR);
+    return 0;
+}
+
 // 0x840670: the intro camera script *pstrIntroName, then every region of the intro's region list is
 // loaded (with its neighbours) and the world prepares its area around (960, 0, 960).
 static void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE byOption)

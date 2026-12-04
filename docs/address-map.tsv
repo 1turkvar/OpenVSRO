@@ -24436,3 +24436,5 @@ sro_client	0x84a090	sub_84A090	CAvlTree<unsigned long,unsigned long>::RotateLeft
 sro_client	0x84a350	sub_84A350	CAvlTree<unsigned long,unsigned long>::InsertKey
 sro_client	0x84a230	sub_84A230	CAvlTree<unsigned long,unsigned long>::RebalanceAfterInsert
 sro_client	0x837280	sub_837280	fast_multi_map<unsigned long,unsigned long>::~fast_multi_map
+sro_client	0x83a330	sub_83A330	CheckFileExistsOrReportError
+sro_client	0x8f0860	sub_8F0860	SEventData::`scalar deleting destructor'
