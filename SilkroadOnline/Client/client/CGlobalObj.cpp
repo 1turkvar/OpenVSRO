@@ -3,6 +3,8 @@
 #include "CPrimTexture.h"                       // the cached textures (SetTextureLOD)
 #include "DDJTexture.h"                         // SetScratchBuffer
 #include "EngineCommon/AllocPoolAlign16.h"      // CAllocPoolAlign16
+#include "CFrustum.h"                          // g_matrixPool64_1112F10 (the 64-byte matrix pool)
+#include "CTextureMgr.h"                       // g_TextureMgr (the texture page manager)
 #include <new>                                  // operator new
 #include <stdlib.h>                             // free
 #include <string.h>                             // memset
@@ -14,11 +16,6 @@ CAllocPoolAlign16<0x5330303037390000ULL, 192, 1000, 1> g_globalObjPool192;
 // 0x01112FB0 (static initializer 0xD79100, destroyed at exit by 0xD7E5F0).
 CGlobalObj g_GlobalObj;
 
-// 0x01112F10: the shared 64-byte 16-aligned matrix pool ("S00078"; the view / view-projection blocks).
-extern CAllocPoolAlign16<0x5330303037380000ULL, 64, 1000, 1> g_matrixPool64_1112F10;
-// 0x011131F4: the texture page manager (unported; its constructor 0xBC4910, DestroyAllPages 0xBC3580);
-// its first member is the device (the inlined setter 0xBC2280).
-extern IDirect3DDevice9* g_pTexturePageManagerDevice;
 // CObjRendererVS (unported): the constructor on a 0x140-byte block; the object renderer.
 extern SModelRendererView* (__thiscall* CObjRendererVS_Construct)(void* pMemory);   // 0xBF7640
 
@@ -96,7 +93,7 @@ void CGlobalObj::InitDeviceCaps(IDirect3D9* pD3D, IDirect3DDevice9* pDevice, int
     m_pD3D = pD3D;
     m_pDevice = pDevice;
     g_RStateMgr.SetDevice(pDevice);           // 0xBBEA10
-    g_pTexturePageManagerDevice = pDevice;    // 0xBC2280
+    g_TextureMgr.SetDevice(pDevice);          // 0xBC2280
     if ( !pDevice || !pD3D )
         return;
 

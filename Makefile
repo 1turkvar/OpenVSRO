@@ -1884,6 +1884,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STimeCheck.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SClientSettings.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextureCache.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CTextureMgr.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\STexData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\STexDescEG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\security\BlowFish.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\BSDebug.obj \

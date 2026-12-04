@@ -1,6 +1,7 @@
 #include "CCompoundObj.h"
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the transform-matrix pool (0x1112F10)
+#include "CFrustum.h"                          // g_matrixPool64_1112F10 (the 64-byte matrix pool)
 #include "EngineCommon/MemPool.h"     // CMemPool<tag,T,count,flag>: geometry/skeleton/driver/palette pools
 #include "GFXFileManager/FileManager.h" // IFileManager (archive seek slot 38) for Load/SaveCompoundArchive
 #include "GFXFileManager/JArchiveFm.h"  // CJArchiveFm: the ported buffered file reader/writer
@@ -184,8 +185,6 @@ extern char g_resourceManagerRoot;   // 0x1112FB0
 extern void* (__thiscall* ResManager_GetMember28)(void* root);                     // 0xBC1020
 extern void  (__thiscall* ResManager_ReleaseResourceRef)(void* manager, CResObject* res); // 0xBEBBD0
 
-extern char g_transformPool;         // 0x1112F10 (CAllocPool)
-extern void  (__thiscall* ReleaseTransformBlock)(SCompoundMatrix* matrix);         // 0xBC0970
 
 extern int g_dynamicBatchEnabled;    // 0x111314C
 extern int g_lodThreshold;           // 0x1113150
@@ -321,8 +320,7 @@ CCompoundObj::CCompoundObj()
     m_packedColor = 0xFF000000;
 
     // Transform matrix from the pool (identity written here and again in Clear()).
-    m_pTransform = reinterpret_cast<SCompoundMatrix*>(
-        reinterpret_cast<CAllocPool*>(&g_transformPool)->Alloc());
+    m_pTransform = static_cast<SCompoundMatrix*>(g_matrixPool64_1112F10.Alloc());
     memset(m_pTransform, 0, sizeof(SCompoundMatrix));
 
     // Material: diffuse 0.6/0.6/0.6, alpha 1; the other material groups start at zero.
@@ -368,7 +366,7 @@ CCompoundObj::~CCompoundObj()
     Clear();
     if (m_pTransform)
     {
-        ReleaseTransformBlock(m_pTransform);
+        g_matrixPool64_1112F10.Free(m_pTransform);   // 0xBC0970
         m_pTransform = NULL;
     }
 }

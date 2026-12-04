@@ -12,6 +12,7 @@
 #include "CGWorld.h"                            // g_pGWorld (the world loader)
 #include "BSLib/BSDebug.h"                      // BSAssertDialog (0x49E490)
 #include "CGFontCharManager.h"                  // g_GFontCharManager (0x00EEDD28)
+#include "CTextureMgr.h"                        // DestroyAllTexturePages (the texture page manager)
 #include "BSLib/Util/StringCheck.h"             // CStringCheck (m_pStringCheck), CStringLineReader, STRING_SEPARATORS
 #include "GFXFileManager/FileManager.h"         // IFileManager
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -114,12 +115,8 @@ CGame g_Game;
 extern SGWndRuntimeClass   g_CIFConsoleRuntimeClass;     // 0x00EE78A8 CIFConsole
 extern SWorldView          g_worldView;                  // 0x01101950 (inlined accessor 0x9EDD60)
 extern SCharDependentDataView g_charDependentDataView;   // 0x00EEEBD8
-extern char                g_renderCache;                // 0x011131F4 the texture page manager (unported)
 // 0x01113310: the render batch limit (inlined setter 0xBBDB70; CGame sets 4096; name ours).
 extern DWORD               g_dwRenderBatchLimit;
-
-// The texture page manager shut-down (thunk 0xBBDD00).
-extern void (__thiscall* RenderCache_Shutdown)(void* pCache);                                         // 0xBC3580
 
 // Text tables.
 
@@ -474,7 +471,7 @@ char CGame::Shutdown()
     CCharacterDependentData_ClearTrainingCampMembers(&g_charDependentDataView);
     g_GFontCharManager.ClearGlyphCache();
     g_NGFontCharManager.m_cache.DrainAll();   // 0x468C40
-    RenderCache_Shutdown(&g_renderCache);     // 0xBBDD00
+    DestroyAllTexturePages();                 // 0xBBDD00
     if ( g_pCamera )
         delete g_pCamera;                     // slot 16, flags 1
     g_pCamera = NULL;

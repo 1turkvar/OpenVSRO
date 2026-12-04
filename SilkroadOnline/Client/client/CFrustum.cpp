@@ -5,16 +5,18 @@
 #include <stdlib.h>      // free
 #include <new>           // operator new
 
-// --- globals (named; real owner/defining batch unresolved) ---
+// --- globals of the frustum translation unit (Frustum.cpp: its .bss block 0x1112E68..0x1112F60 sits
+// between g_RStateMgr's and CGlobalObj's, as its code between theirs) ---
+// 0x1112E68: debug-draw material, written by the ctor (consumed only by the dead debug-draw path).
+D3DMATERIAL9 g_debugMaterial_1112E68;
 // 0x1112EB0: the eight unit-NDC-cube corners, (re)written by every CFrustum ctor and read by
 // UpdateFromMatrices to produce the world-space frustum corners.
-extern D3DXVECTOR3 g_ndcCorners_1112EB0[8];
-// 0x1112F10: the shared 64-byte 16-aligned matrix pool ("S00078"); also CCompoundObj's transform pool.
-extern CAllocPoolAlign16<0x5330303037380000ULL, 64, 1000, 1> g_matrixPool64_1112F10;
+D3DXVECTOR3 g_ndcCorners_1112EB0[8];
+// 0x1112F10 (static initialiser 0xD79080, destroyed at exit 0xD7E5B0).
+CAllocPoolAlign16<0x5330303037380000ULL, 64, 1000, 1> g_matrixPool64_1112F10;
+
 // 0x111316C: base pointer of a 64-byte-stride matrix array; slot 0 is a shared scratch matrix.
 extern D3DXMATRIX* g_pMatrixBase_111316C;
-// 0x1112E68: debug-draw material, written by the ctor (consumed only by the dead debug-draw path).
-extern D3DMATERIAL9 g_debugMaterial_1112E68;
 
 // 0x9FC580 (__thiscall on the aabb float[6]): whether the segment (a..b) crosses the axis-aligned box.
 // Foreign free helper (owner unresolved); used only by the exact AABB test.

@@ -1,13 +1,11 @@
 #include "CGFontTexture.h"
 #include "CGFontCharManager.h"     // g_GFontCharManager, SGFontChar, g_aGFontQuad_EEDDA8
-#include "CNGFontCharManager.h"   // SNGFont, SNGFontCharTex, SNGFontVertex
+#include "CNGFontCharManager.h"   // SNGFont, STexDescEG, SNGFontVertex
 #include "CRStateMgr.h"           // g_RStateMgr (0x01112428): the render-state cache and the device
 #include "ISNGDynVB.h"            // the dynamic vertex-buffer ring g_pFontDynVB_EECD74
 #include "CGFXMainFrame.h"        // g_pMainFrame->GetFontHandle
 #include "StringConvert.h"        // MultiToWide / WideToMulti
 
-// 0xBBDCB0: the height of the glyph's atlas slot.
-extern int (__thiscall* SNGFontCharTex_GetSlotHeight)(SNGFontCharTex* pTex);
 
 // 0x841F30: a screen-space line in a colour (it sets its own FVF).
 extern void DrawScreenLine(int x1, int y1, int x2, int y2, DWORD dwColor, float fZ);
@@ -465,7 +463,7 @@ DWORD CGFontTexture::MeasureGlyph(int nStyle, wchar_t ch)
     SGFontChar* pGlyph = AcquireGlyph(pFont, ch);
     if ( !pGlyph )
         return 0;
-    const DWORD dwExtent = ((DWORD)pGlyph->nWidth << 16) | (DWORD)SNGFontCharTex_GetSlotHeight(&pGlyph->tex);
+    const DWORD dwExtent = ((DWORD)pGlyph->nWidth << 16) | (DWORD)pGlyph->tex.GetSlotHeight();
     ReleaseGlyph(pGlyph);
     return dwExtent;
 }

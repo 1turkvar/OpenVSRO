@@ -2,7 +2,7 @@
 
 #include <windows.h>
 #include <stddef.h>                 // offsetof
-#include "CNGFontCharManager.h"     // SNGFontCharTex (the glyph's atlas slot, shared with SNGFontChar)
+#include "CNGFontCharManager.h"     // STexDescEG (the glyph's atlas slot, shared with SNGFontChar)
 
 // SGFontChar (the element of CMemPool<"GFONT1", SGFontChar, 100, 1>): one rasterised glyph of the older
 // font path (GFontChar.cpp), handed out (reference counted) by g_GFontCharManager (0x00EEDD28, see
@@ -24,7 +24,7 @@ struct SGFontChar
             BYTE   byFont;     // +0x0B the font index of the key
         };
     };
-    SNGFontCharTex tex;        // +0x0C atlas slot (GetSlotHeight 0xBBDCB0 = the glyph height)
+    STexDescEG tex;        // +0x0C atlas slot (GetSlotHeight 0xBBDCB0 = the glyph height)
     float          uMin;       // +0x28 uv rect in the atlas page
     float          vMin;       // +0x2C
     float          uMax;       // +0x30

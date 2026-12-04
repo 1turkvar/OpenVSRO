@@ -6,13 +6,6 @@
 #include <d3d9.h>
 #include <math.h>                // fabs
 
-// ---- SNGFontCharTex (the glyph's +0x0C atlas-slot sub-object; owner unported) ----
-extern void  (__thiscall* SNGFontCharTex_Construct)(SNGFontCharTex*);       // 0xBBDC20
-extern void  (__thiscall* SNGFontCharTex_Destruct)(SNGFontCharTex*);        // 0xBBDC30
-extern void* (__thiscall* SNGFontCharTex_GetTexture)(SNGFontCharTex*);      // 0xBBDC10 -> IDirect3DTexture9*
-extern int   (__thiscall* SNGFontCharTex_GetSlotWidth)(SNGFontCharTex*);    // 0xBBDCA0
-extern int   (__thiscall* SNGFontCharTex_GetSlotHeight)(SNGFontCharTex*);   // 0xBBDCB0
-
 namespace
 {
     const DWORD kFontFVF = D3DFVF_XYZRHW | D3DFVF_TEX1;   // 0x104
@@ -44,28 +37,27 @@ namespace
     }
 }
 
-// 0x8B0720 (the pool's New: Alloc, then this)
+// 0x8B0720 (the pool's New: Alloc, then this): the STexDescEG constructor (0xBBDC20) by the member.
 SGFontChar::SGFontChar()
 {
-    SNGFontCharTex_Construct(&tex);
 }
 
-// 0x8B0890 (the pool's Delete: CheckFree, this, then the free list)
+// 0x8B0890 (the pool's Delete: CheckFree, this, then the free list): the STexDescEG destructor
+// (0xBBDC30) by the member.
 SGFontChar::~SGFontChar()
 {
-    SNGFontCharTex_Destruct(&tex);
 }
 
 // 0x8B2290
 void SGFontChar::Draw(float x, float y, DWORD dwColor, int bShadow, float fScale)
 {
-    const float fRight = (float)SNGFontCharTex_GetSlotWidth(&tex) * fScale + x;
-    const float fBottom = (float)SNGFontCharTex_GetSlotHeight(&tex) * fScale + y;
+    const float fRight = (float)tex.GetSlotWidth() * fScale + x;
+    const float fBottom = (float)tex.GetSlotHeight() * fScale + y;
     if ( !(fRight >= 0.0f && g_fBackBufferWidth >= x && fBottom >= 0.0f && g_fBackBufferHeight >= y) )
         return;
 
     SetQuadUV(this);
-    g_RStateMgr.SetTexture(0, static_cast<IDirect3DBaseTexture9*>(SNGFontCharTex_GetTexture(&tex)));
+    g_RStateMgr.SetTexture(0, static_cast<IDirect3DBaseTexture9*>(tex.GetTexture()));
     g_RStateMgr.SetFVF(kFontFVF);
     g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
@@ -101,7 +93,7 @@ void SGFontChar::Draw(float x, float y, DWORD dwColor, int bShadow, float fScale
 void SGFontChar::DrawHighlighted(float x, float y, int nWidth)
 {
     const float fRight = (float)nWidth + x;
-    const float fBottom = (float)SNGFontCharTex_GetSlotHeight(&tex) + y;
+    const float fBottom = (float)tex.GetSlotHeight() + y;
 
     SetQuadUV(this);
     g_RStateMgr.SetTexture(0, NULL);

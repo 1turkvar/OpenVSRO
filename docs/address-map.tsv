@@ -23516,3 +23516,30 @@ sro_client	0x8b28f0	sub_8B28F0	SGFontGlyphCache::~SGFontGlyphCache
 sro_client	0x8b2620	sub_8B2620	SGFontGlyphCache::Acquire
 sro_client	0x8b1cc0	sub_8B1CC0	SGFontGlyphCache::Release
 sro_client	0x8b1e30	sub_8B1E30	SGFontGlyphCache::DrainParked
+sro_client	0xbbdc10	sub_BBDC10	STexDescEG::GetTexture
+sro_client	0xbbdc20	sub_BBDC20	STexDescEG::STexDescEG
+sro_client	0xbbdc30	sub_BBDC30	STexDescEG::~STexDescEG
+sro_client	0xbbdc60	sub_BBDC60	STexDescEG::GetSlotX
+sro_client	0xbbdc70	sub_BBDC70	STexDescEG::GetSlotY
+sro_client	0xbbdc80	sub_BBDC80	STexDescEG::GetTexWidth
+sro_client	0xbbdc90	sub_BBDC90	STexDescEG::GetTexHeight
+sro_client	0xbbdca0	sub_BBDCA0	STexDescEG::GetSlotWidth
+sro_client	0xbbdcb0	sub_BBDCB0	STexDescEG::GetSlotHeight
+sro_client	0xbbdce0	sub_BBDCE0	AllocTexDescRegion (ObjEngine thunk to CTextureMgr::ResizeRegion)
+sro_client	0xbbdcf0	sub_BBDCF0	ReleaseTexDescRegion (ObjEngine thunk to CTextureMgr::ReleaseRegion)
+sro_client	0xbbdd00	sub_BBDD00	DestroyAllTexturePages (ObjEngine thunk to CTextureMgr::DestroyAllPages)
+sro_client	0xbc4910	sub_BC4910	CTextureMgr::CTextureMgr
+sro_client	0xbc47b0	sub_BC47B0	CTextureMgr::~CTextureMgr
+sro_client	0xbc2280	sub_BC2280	CTextureMgr::SetDevice
+sro_client	0xbc4890	sub_BC4890	CTextureMgr::ResizeRegion
+sro_client	0xbc47f0	sub_BC47F0	CTextureMgr::AllocRegion
+sro_client	0xbc4400	sub_BC4400	CTextureMgr::ReleaseRegion
+sro_client	0xbc4580	sub_BC4580	CTextureMgr::FindOrCreatePage
+sro_client	0xbc3580	sub_BC3580	CTextureMgr::DestroyAllPages
+sro_client	0xbc2290	sub_BC2290	RoundUpToPowerOfTwo (CTextureMgr.cpp)
+sro_client	0xbc3750	sub_BC3750	STexData::STexData (CMemPool<S00077>::New)
+sro_client	0xbc33c0	sub_BC33C0	STexData::~STexData
+sro_client	0xbc2260	sub_BC2260	STexData::ReleaseTexture
+sro_client	0xbc3fd0	sub_BC3FD0	STexData::AllocRegion
+sro_client	0xbc4150	sub_BC4150	STexData::FreeRegion
+sro_client	0xbc2dc0	sub_BC2DC0	STexData::UpdateMaxEmpty
