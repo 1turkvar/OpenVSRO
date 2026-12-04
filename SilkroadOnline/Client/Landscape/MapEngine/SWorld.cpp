@@ -28,6 +28,8 @@
 #include "Landscape/MapEngine/SEnvironmentRecord.h"
 #include "Landscape/MapEngine/SIfoHeader.h"
 #include "Landscape/MapEngine/SBlockGridVertex.h"
+#include "Landscape/MapEngine/STileTexCoordVertex.h"
+#include "Landscape/MapEngine/SCellTexCoordVertex.h"
 #include "Landscape/MapEngine/STerrainQuad.h"
 #include "NavMesh_new/MapLoader.h"              // SDungeonEnterPos (UpdateWorld's dungeon blocks)
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime
@@ -130,6 +132,17 @@ namespace
     // The file assert lines of Map.cpp.
     const char* const s_szMapFile = "D:\\vss-od\\Silkroad\\Client\\Landscape\\MapEngine\\Map.cpp";
     const char* const s_szMapCallBackFile = "D:\\vss-od\\Silkroad\\Client\\Landscape\\MapEngine\\MapCallBack.cpp";
+    const char* const s_szDynamicShadowFile = "D:\\vss-od\\Silkroad\\Client\\Landscape\\MapEngine\\DynamicShadow.cpp";
+
+    // The vertices of a block's 17x17 grid (the device buffers of OnDeviceCreated).
+    const int kBlockBlockGridVertexCount = 17 * 17;
+
+    // OnDeviceCreated: grid step nStep (0 .. 96) of a region's 6x6 blocks as a coordinate of the region
+    // texture: nStep / 96, squeezed to 1/1024 .. 1 - 1/1024.
+    double RegionTextureCoordinate(int nStep)
+    {
+        return (double)nStep * 0.25 * 0.04166666666666666 * 0.998046875 + 0.0009765625;
+    }
 
     // The terrain grid: a region is 6x6 blocks of 320 units.
     const int   kBlocksPerRegion = 6;
@@ -1142,7 +1155,7 @@ void SWorld::RenderTerrainPasses()
                     g_RStateMgr.SetTexture(1, pTileTexture);
                 }
                 IVBStatic* pTexCoords = m_apTileTexCoordBuffer[byLayer][pLayer->byAtlasLayout][nTile];
-                g_RStateMgr.m_pDevice->SetStreamSource(1, pTexCoords->GetVertexBuffer(), 0, 16);
+                g_RStateMgr.m_pDevice->SetStreamSource(1, pTexCoords->GetVertexBuffer(), 0, sizeof(STileTexCoordVertex));
                 int nTextureScale = batch.wTexture >> STerrainTileBatch::TEXTURE_SCALE_SHIFT;
                 if ( nBoundTextureScale != nTextureScale )
                 {
@@ -1172,7 +1185,7 @@ void SWorld::RenderTerrainPasses()
                 DWORD dwCellX = (pBlock->dwCellKey >> 8) & 0xFFF;
                 DWORD dwCellZ = pBlock->dwCellKey >> 20;
                 IVBStatic* pTexCoords = m_apCellTexCoordBuffer[dwCellZ][dwCellX];
-                g_RStateMgr.m_pDevice->SetStreamSource(1, pTexCoords->GetVertexBuffer(), 0, 8);
+                g_RStateMgr.m_pDevice->SetStreamSource(1, pTexCoords->GetVertexBuffer(), 0, sizeof(SCellTexCoordVertex));
                 m_matTerrainWorld._41 = pBlock->vPosition.x;
                 m_matTerrainWorld._42 = pBlock->vPosition.y;
                 m_matTerrainWorld._43 = pBlock->vPosition.z;
@@ -1833,6 +1846,199 @@ void* SWorld::GetEnvironmentColorData()
     return &m_vLightAmbient;
 }
 
+// 0x9EF400 (index NextStrictPowerOfTwo): the power of two above the highest set bit of nValue (a power
+// of two doubles; 0 gives 1).
+static int NextStrictPowerOfTwo(int nValue)
+{
+    int nBit = 31;
+    while ( nBit >= 0 && !((1 << nBit) & nValue) )
+        --nBit;
+    return 1 << (nBit + 1);
+}
+
+// slot 35 (0x9EFC60; CGame on the device-created message): the ten shadow slots with their frustums,
+// the atlas layout of every tile count, the three vertex declarations (the terrain lighting and
+// modulation passes, the sky), the sky's static buffers, the grid's index buffer of every terrain layer,
+// the texture coordinates of every tile cell of every atlas layout and layer, and the region-texture
+// coordinates of the 6x6 block cells. The original's buffers are filled in DynamicShadow.cpp (the
+// asserts' file).
+int SWorld::OnDeviceCreated()
+{
+    CResourceMgr* pResourceMgr = g_GlobalObj.GetResourceManager();
+
+    m_pShadowSlots = new SShadowSlot[kShadowSlotCount];
+    for ( int nSlot = 0; nSlot < kShadowSlotCount; ++nSlot )
+        m_pShadowSlots[nSlot].pFrustum = static_cast<CFrustum*>(g_GlobalObj.GetResourceManager()->CreateFrustum());
+
+    // The smallest layout with room for each tile count.
+    for ( int nCount = 0; nCount <= SLOD::kMaxTiles; ++nCount )
+    {
+        int nLayout = 0;
+        while ( s_aTileAtlasLayout[nLayout].nCapacity < nCount )
+            ++nLayout;
+        s_anTileAtlasLayoutByCount[nCount] = nLayout;
+    }
+
+    // The lighting pass: the block's positions and normals, the tile cell's atlas and tile coordinates.
+    const D3DVERTEXELEMENT9 aLightingElements[] =
+    {
+        { 0, 0,  D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 },
+        { 0, 12, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_NORMAL,   0 },
+        { 1, 0,  D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0 },
+        { 1, 8,  D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 1 },
+        D3DDECL_END()
+    };
+    g_RStateMgr.m_pDevice->CreateVertexDeclaration(aLightingElements, &m_pTerrainLightingDeclaration);
+    // The modulation pass: the positions and the block's region-texture coordinates.
+    const D3DVERTEXELEMENT9 aModulationElements[] =
+    {
+        { 0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 },
+        { 1, 0, D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0 },
+        D3DDECL_END()
+    };
+    g_RStateMgr.m_pDevice->CreateVertexDeclaration(aModulationElements, &m_pTerrainModulationDeclaration);
+    // The sky dome (SAtmosphere::RenderSky): the positions and the colours from a second stream.
+    const D3DVERTEXELEMENT9 aSkyElements[] =
+    {
+        { 0, 0, D3DDECLTYPE_FLOAT3,   D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 },
+        { 1, 0, D3DDECLTYPE_D3DCOLOR, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR,    0 },
+        D3DDECL_END()
+    };
+    g_RStateMgr.m_pDevice->CreateVertexDeclaration(aSkyElements, &m_pSkyVertexDeclaration);
+
+    m_atmosphere.CreateGfxBuffers();
+
+    // The grid's triangles of each terrain layer (a vertex every 1 << layer): two per cell, the diagonal
+    // flipping from cell to cell like a checkerboard.
+    for ( int nLayer = 0; nLayer < 4; ++nLayer )
+    {
+        const int nStep = 1 << nLayer;
+        UINT nIndexCount = 6 * (16 / nStep) * (16 / nStep);
+        IIBStaticW* pIndexBuffer = static_cast<IIBStaticW*>(pResourceMgr->CreateStaticIndexBuffer(&nIndexCount));
+        m_apIndexBuffer[nLayer] = pIndexBuffer;
+        m_anIndexTriangles[nLayer] = pIndexBuffer->GetCapacity() / 3;
+        if ( !pIndexBuffer->Lock(0) )
+            continue;
+        for ( int nRow = 0; nRow < 16; nRow += nStep )
+        {
+            const int nRowParity = nRow / nStep % 2;
+            for ( int nColumn = 0; nColumn < 16; nColumn += nStep )
+            {
+                WORD wTopLeft     = s_awGridVertexRemap[nRow * 17 + nColumn];
+                WORD wTopRight    = s_awGridVertexRemap[nRow * 17 + nColumn + nStep];
+                WORD wBottomLeft  = s_awGridVertexRemap[(nRow + nStep) * 17 + nColumn];
+                WORD wBottomRight = s_awGridVertexRemap[(nRow + nStep) * 17 + nColumn + nStep];
+                WORD awTriangles[6];
+                if ( nColumn / nStep % 2 == nRowParity )
+                {
+                    awTriangles[0] = wTopLeft;  awTriangles[1] = wBottomLeft;  awTriangles[2] = wBottomRight;
+                    awTriangles[3] = wTopLeft;  awTriangles[4] = wBottomRight; awTriangles[5] = wTopRight;
+                }
+                else
+                {
+                    awTriangles[0] = wTopLeft;    awTriangles[1] = wBottomLeft;  awTriangles[2] = wTopRight;
+                    awTriangles[3] = wBottomLeft; awTriangles[4] = wBottomRight; awTriangles[5] = wTopRight;
+                }
+                pIndexBuffer->AppendLockedIndices(awTriangles, sizeof(awTriangles));
+            }
+        }
+        pIndexBuffer->Unlock();
+    }
+
+    // Each atlas layout: per layer the atlas size (cells of (16 >> layer) + 1 texels; a power of two
+    // unless the device takes other sizes) and per tile cell the texture coordinates of the 17x17 grid:
+    // the cell's atlas texels half a texel inside its border, and the tile texture 4 times across.
+    for ( int nLayout = 0; nLayout < kTileAtlasLayoutCount; ++nLayout )
+    {
+        STileAtlasLayout& layout = s_aTileAtlasLayout[nLayout];
+        const float fColumns = (float)layout.nColumns;
+        const float fRows = (float)layout.nRows;
+        for ( int nLayer = 0; nLayer < STileAtlasLayout::kLayerCount; ++nLayer )
+        {
+            const int nCellTexels = 16 / (1 << nLayer) + 1;
+            STileAtlasLayout::SLayerSize& size = layout.aLayer[nLayer];
+            size.nWidth = layout.nColumns * nCellTexels;
+            size.nHeight = layout.nRows * nCellTexels;
+            if ( !(g_d3dCaps.TextureCaps & D3DPTEXTURECAPS_NONPOW2CONDITIONAL) )
+            {
+                size.nWidth = NextStrictPowerOfTwo(size.nWidth);
+                size.nHeight = NextStrictPowerOfTwo(size.nHeight);
+            }
+
+            const float fCellsWidth = (float)nCellTexels * fColumns;     // the texels the cells span
+            const float fCellsHeight = (float)nCellTexels * fRows;
+            const float fHalfTexelU = 0.5f / (float)size.nWidth;
+            const float fHalfTexelV = 0.5f / (float)size.nHeight;
+            // One of the 16 grid steps of a cell, without the two half texels at its border.
+            const float fStepU = (fCellsWidth / size.nWidth / fColumns - fHalfTexelU - fHalfTexelU) * 0.0625f;
+            const float fStepV = (fCellsHeight / size.nHeight / fRows - fHalfTexelV - fHalfTexelV) * 0.0625f;
+
+            for ( int nCellRow = 0; nCellRow < layout.nRows; ++nCellRow )
+            {
+                for ( int nCellColumn = 0; nCellColumn < layout.nColumns; ++nCellColumn )
+                {
+                    const int nTile = nCellRow * layout.nColumns + nCellColumn;
+                    if ( nTile >= SLOD::kMaxTiles
+                         && !BSAssertDialog(317, s_szDynamicShadowFile, "ity*lnx + itx < MAX_TILE_ASSSUM") )
+                    {
+                        __debugbreak();
+                    }
+                    IVBStatic* pTexCoords = static_cast<IVBStatic*>(pResourceMgr->CreateStaticVertexBuffer(
+                                                STileTexCoordVertex::FVF, sizeof(STileTexCoordVertex),
+                                                kBlockGridVertexCount));
+                    m_apTileTexCoordBuffer[nLayer][nLayout][nTile] = pTexCoords;
+                    IDirect3DVertexBuffer9* pBuffer = pTexCoords->GetVertexBuffer();
+                    STileTexCoordVertex* pVertices;
+                    pBuffer->Lock(0, 0, reinterpret_cast<void**>(&pVertices), D3DLOCK_NOSYSLOCK);
+
+                    // The cell's corner in the atlas.
+                    const float fCellU = fCellsWidth / size.nWidth * (float)nCellColumn / fColumns;
+                    const float fCellV = fCellsHeight / size.nHeight * (float)nCellRow / fRows;
+                    for ( int nRow = 0; nRow < 17; ++nRow )
+                    {
+                        for ( int nColumn = 0; nColumn < 17; ++nColumn )
+                        {
+                            STileTexCoordVertex& vertex = pVertices[s_awGridVertexRemap[nRow * 17 + nColumn]];
+                            vertex.fTileU = (float)nColumn * 0.25f;
+                            vertex.fTileV = (float)nRow * 0.25f;
+                            vertex.fAtlasU = (float)nColumn * fStepU + fHalfTexelU + fCellU;
+                            vertex.fAtlasV = fCellV + ((float)nRow * fStepV + fHalfTexelV);
+                        }
+                    }
+                    pBuffer->Unlock();
+                }
+            }
+        }
+    }
+
+    // The blocks' coordinates in the region texture (6x6 blocks of 16 grid steps, 96 across), squeezed
+    // by 1/1024 at both ends.
+    for ( int nCellZ = 0; nCellZ < 6; ++nCellZ )
+    {
+        for ( int nCellX = 0; nCellX < 6; ++nCellX )
+        {
+            IVBStatic* pTexCoords = static_cast<IVBStatic*>(pResourceMgr->CreateStaticVertexBuffer(
+                                        SCellTexCoordVertex::FVF, sizeof(SCellTexCoordVertex), kBlockGridVertexCount));
+            m_apCellTexCoordBuffer[nCellZ][nCellX] = pTexCoords;
+            IDirect3DVertexBuffer9* pBuffer = pTexCoords->GetVertexBuffer();
+            SCellTexCoordVertex* pVertices;
+            pBuffer->Lock(0, 0, reinterpret_cast<void**>(&pVertices), D3DLOCK_NOSYSLOCK);
+            for ( int nRow = 0; nRow < 17; ++nRow )
+            {
+                const float fV = (float)RegionTextureCoordinate(nCellZ * 16 + nRow);
+                for ( int nColumn = 0; nColumn < 17; ++nColumn )
+                {
+                    SCellTexCoordVertex& vertex = pVertices[s_awGridVertexRemap[nRow * 17 + nColumn]];
+                    vertex.fU = (float)RegionTextureCoordinate(nCellX * 16 + nColumn);
+                    vertex.fV = fV;
+                }
+            }
+            pBuffer->Unlock();
+        }
+    }
+    return 0;
+}
+
 // slot 36 (0x9EF470; CGame on the device-deleted message 0x803): give the shadow frustums and the
 // static index / vertex buffers back to the resource manager, release the atmosphere's device objects,
 // the water bump texture and the shadow textures, free the shadow slots and release the three device
@@ -1855,7 +2061,7 @@ int SWorld::OnDeviceDeleted()
     ReleaseAndClear(m_pWaterBumpTexture);
     for ( int nSlot = 0; nSlot < kShadowSlotCount; ++nSlot )
         ReleaseAndClear(m_pShadowSlots[nSlot].pTexture);
-    free(m_pShadowSlots);   // allocated by OnDeviceCreated (F6); the pointer is not cleared
+    delete[] m_pShadowSlots;    // OnDeviceCreated's new SShadowSlot[10]; the pointer is not cleared
 
     ReleaseAndClear(m_pTerrainLightingDeclaration);
     ReleaseAndClear(m_pTerrainModulationDeclaration);

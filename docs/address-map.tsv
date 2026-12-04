@@ -24127,3 +24127,6 @@ sro_client	0xa1fdb0	sub_A1FDB0	SWorld::RenderTerrainPasses
 sro_client	0xa2df70	sub_A2DF70	SWorld::DrawWaterSurfaces
 sro_client	0xa1ebd0	sub_A1EBD0	SWorld::RenderTerrainGridOverlay
 sro_client	0x9f6520	sub_9F6520	GetTerrainMipLodBias (SWorld.cpp, inline)
+sro_client	0x9efc60	sub_9EFC60	SWorld::OnDeviceCreated
+sro_client	0x9efc40	sub_9EFC40	SShadowSlot::SShadowSlot
+sro_client	0x9ef400	sub_9EF400	NextStrictPowerOfTwo (SWorld.cpp)
