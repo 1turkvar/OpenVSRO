@@ -21927,3 +21927,25 @@ sro_client	0x655290	sub_655290	CTextBoard::SetFontOption
 sro_client	0x6552b0	sub_6552B0	CTextBoard::SetFade
 sro_client	0x8b5ba0	sub_8B5BA0	CInterfaceResource::CInterfaceResource
 sro_client	0x8b5ae0	sub_8B5AE0	CInterfaceResource::~CInterfaceResource
+sro_client	0x81ab10	sub_81AB10	CIFTileWnd::CIFTileWnd
+sro_client	0x81b490	sub_81B490	CIFTileWnd::~CIFTileWnd
+sro_client	0x81b6f0	sub_81B6F0	CIFTileWnd::`scalar deleting destructor' (vslot 2)
+sro_client	0x81abc0	sub_81ABC0	CIFTileWnd::`scalar deleting destructor' (CTextBoard thunk, vslot 0)
+sro_client	0x81abe0	sub_81ABE0	CIFTileWnd::CreateObject
+sro_client	0x81a700	sub_81A700	CIFTileWnd::DestroyObject
+sro_client	0x81abb0	sub_81ABB0	CIFTileWnd::GetClassMetadataAddress (vslot 0)
+sro_client	0x81abd0	sub_81ABD0	CIFTileWnd::GetClassMetadataValue (vslot 1)
+sro_client	0x81b530	sub_81B530	CIFTileWnd::OnCreate (vslot 10)
+sro_client	0x81a730	sub_81A730	CIFTileWnd::DispatchEnabledPhases (vslot 13)
+sro_client	0x81a920	sub_81A920	CIFTileWnd::SetExtentAlias (vslot 21)
+sro_client	0x81a720	sub_81A720	CIFTileWnd::VirtualHook40 (vslot 40)
+sro_client	0x81a740	sub_81A740	CIFTileWnd::RebuildGeometry (vslot 41)
+sro_client	0x81b540	sub_81B540	CIFTileWnd::LoadFrameTextures (vslot 49)
+sro_client	0x81ac50	sub_81AC50	CIFTileWnd::SetPrimaryTextureName (CTextBoard vslot 13)
+sro_client	0x81a910	sub_81A910	CIFTileWnd::SetTileFlag
+sro_client	0x81ace0	sub_81ACE0	CIFTileWnd::InitializeTextures
+sro_client	0x81ae00	sub_81AE00	CIFTileWnd::ReleaseTextures
+sro_client	0x81ae80	sub_81AE80	CIFTileWnd::LoadCornerTextures
+sro_client	0x81b1b0	sub_81B1B0	CIFTileWnd::LoadEdgeTextures
+sro_client	0x81aa20	sub_81AA20	CIFTileWnd::ResetCornerTextureCoordinates
+sro_client	0x81a930	sub_81A930	CIFTileWnd::ResetEdgeTextureCoordinates
