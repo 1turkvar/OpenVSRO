@@ -15,20 +15,6 @@
 
 // The local player the collectors read is the real CICPlayer (g_pLocalPlayer, CICPlayer.h).
 
-// 0x978140 SEventGuideCondition::Read(pStr, pSeparators): the entry-row parser (foreign, 150 bytes).
-// Fills dwCategory / dwCondition (via 0x977E80) / dwGuideId / dwRepeatable and builds qwMask. Returns 1
-// on success. thiscall (the row object is in ecx at the call site). Name kept sub_ (owner unresolved).
-extern int (__thiscall* sub_978140)(SEventGuideCondition* pEntry, CStringProcessW* pStr,
-                                     STRING_SEPARATORS_W* pSeparators);
-
-// CheckContext (0x977040, foreign entry method): category-4 entries require a non-zero shown-mask.
-static bool ConditionMatchesContext(const SEventGuideCondition* pEntry, unsigned __int64 qwShownMask)
-{
-    return !(pEntry->dwCategory == 4
-             && static_cast<DWORD>(qwShownMask) == 0
-             && static_cast<DWORD>(qwShownMask >> 32) == 0);
-}
-
 // ---------------------------------------------------------------------------
 // Candidate collectors (file-static, __cdecl free functions in the original).
 // Each appends candidate condition ids for the query; an empty result gets a 0 pushed.
@@ -206,7 +192,7 @@ int CEventGuideManagerCore::GetGuideForCondition(DWORD dwCategory, DWORD dwSubAr
 {
     DWORD dwCondition = SelectCondition(dwCategory, dwSubArg);
     SEventGuideCondition* pEntry = FindCondition(dwCategory, dwCondition);
-    if (!pEntry || !ConditionMatchesContext(pEntry, qwMask))
+    if (!pEntry || !pEntry->MatchesContext(static_cast<DWORD>(qwMask), static_cast<DWORD>(qwMask >> 32)))
         return 0;   // quirk: *pOutRepeatable left untouched on the 0 paths (GetGuide pre-zeroes it)
     *pOutRepeatable = static_cast<int>(pEntry->dwRepeatable);
     return static_cast<int>(pEntry->dwGuideId);
@@ -222,7 +208,7 @@ BOOL CEventGuideManagerCore::CheckConditionMask(const SEventGuideCondition* pEnt
     // A null entry, a non-overlapping shown-mask, or a repeatable (dwRepeatable != 0) entry all pass.
     return !pEntry
         || (qwMask & pEntry->qwMask) == 0
-        || pEntry->dwRepeatable != 0;   // 0x977060 IsUnconditional() == (dwRepeatable == 0)
+        || !pEntry->IsOneTime();        // 0x977060
 }
 
 SEventGuideCondition* CEventGuideManagerCore::FindCondition(DWORD dwCategory, DWORD dwConditionId)
@@ -242,7 +228,7 @@ BOOL CEventGuideManagerCore::CheckCondition(DWORD dwCategory, DWORD dwConditionI
     SEventGuideCondition* pEntry = FindCondition(dwCategory, dwConditionId);
     if (!pEntry)
         return FALSE;
-    if (!ConditionMatchesContext(pEntry, qwMask))
+    if (!pEntry->MatchesContext(static_cast<DWORD>(qwMask), static_cast<DWORD>(qwMask >> 32)))
         return FALSE;
     return CheckConditionMask(pEntry);
 }
@@ -295,7 +281,7 @@ BOOL CEventGuideManagerCore::ReadCondition(CStringProcessW* pStr, STRING_SEPARAT
     SEventGuideCondition* pEntry = static_cast<SEventGuideCondition*>(malloc(sizeof(SEventGuideCondition)));
     if (pEntry)
     {
-        if (sub_978140(pEntry, pStr, pSeparators) == 1)   // 0x978140 (entry parser)
+        if (pEntry->Read(pStr, pSeparators) == 1)        // 0x978140
             AddCondition(pEntry);
         else
             free(pEntry);   // quirk: parse failure silently drops the row (still returns TRUE)

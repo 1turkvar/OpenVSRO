@@ -1902,6 +1902,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEventGuideCondition.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDDJMem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DDJTexture.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalObj.obj \

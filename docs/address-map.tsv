@@ -24391,3 +24391,8 @@ sro_client	0x973640	HasLinkedProperty	SItemRecord::HasModelFile
 sro_client	0x973680	GetEquipmentSlotMask	ClassifyItemType
 sro_client	0x9756a0	AddSpecialItemCode	RegisterSpecialItem
 sro_client	0x67cf30	GetStaticList9	GetSpecialItemSet
+sro_client	0x977040	IsApplicable	SEventGuideCondition::MatchesContext
+sro_client	0x977060	IsUnrestricted	SEventGuideCondition::IsOneTime
+sro_client	0x977070	UpdateGuideMask	SEventGuideCondition::UpdateGuideMask
+sro_client	0x977e80	ParseReference	SEventGuideCondition::ReadConditionReference
+sro_client	0x978140	ParseRecord	SEventGuideCondition::Read
