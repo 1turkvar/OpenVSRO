@@ -11,7 +11,7 @@
 #include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state wrapper)
 #include "SClientNetView.h"                     // g_pClientNet: the gateway requests
 #include "SWorldView.h"                         // g_World
-#include "SIntroView.h"                         // g_Intro: the intro movie
+#include "CIntro.h"                             // g_Intro: the intro camera path and script
 #include "CIFScrollBar.h"                       // the unity-server scroll bar (control 71)
 #include "CIFSliderCtrl.h"                      // the server list's and the unity window's sliders
 #include "CIFButton.h"                          // the slider buttons, the "[Block Detail]" button
@@ -54,15 +54,10 @@ extern SGWndRuntimeClass g_CPSCharacterSelectRuntimeClass;   // 0x00EED914
 extern BYTE g_CPSTitleMessageMap_DD8A68;
 
 extern SWorldView  g_worldView;     // 0x01101950 (accessor 0x9EDD60 inlined)
-extern SIntroView  g_Intro;         // 0x00EE7BE8 CIntro
 // 0x00EED9B8: the unity-server window is active (LoadServerList found event\unity_server.txt).
 extern int g_bUnityServer;
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CCameraWorking::Advance (index UpdateCameraPath, unported): advance the path by fSeconds and sample it.
-extern void (__thiscall* CCameraWorking_Advance)(CCameraWorking* pCamera, float fSeconds);       // 0x4E5BF0
-// CIntro::ReleaseMovie (unported).
-extern void (__thiscall* CIntro_ReleaseMovie)(SIntroView* pIntro);                               // 0x56A950
 // The cached render-state setter of the device wrapper.
 extern int  (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);          // 0x471360
 
@@ -96,12 +91,6 @@ extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* pFont, DWORD dwCo
 // SNGFont (font creation is foreign): build the GDI faces of a font record.
 extern int  (__thiscall* SNGFont_CreateFaces)(SNGFont* pFont, int nHeight, short nPointSize,
                                               const char* pszName, char a, char b, char c);                // 0xBAA110
-// CIntro (unported): the last key of the intro camera path (defaults kept when there is none).
-extern void (__thiscall* CIntro_GetLastCameraKeyframe)(SIntroView* pIntro, WORD* pRegionId,
-                                                       D3DXVECTOR3* pPosition, float* pTrack);             // 0x56BE40
-// CCameraWorking::AddKey (index AddCameraKey, unported): a key of all five tracks at fTime.
-extern void (__thiscall* CCameraWorking_AddKey)(CCameraWorking* pCamera, float fTime,
-                                                const D3DXVECTOR3* pPosition, const float* pTrack);        // 0x4E67B0
 
 // Free functions (unported).
 // 0x849C70: scale an interface window from the 1024x768 layout to the screen.
@@ -203,7 +192,7 @@ void CPSTitle::OnTimer(DWORD dwTimerId)
 char CPSTitle::OnDestroy()
 {
     g_worldView.vfptr->SetOption(&g_worldView, WORLD_OPTION_LOD, 1);
-    CIntro_ReleaseMovie(&g_Intro);
+    g_Intro.ReleaseScript();
     return 1;
 }
 
@@ -240,7 +229,7 @@ void CPSTitle::UpdateChildrenAndOrder()
     SGFXCamera& camera = g_pMainFrame->m_Camera;
     if ( m_pCamera->duration != 0.0f )
     {
-        CCameraWorking_Advance(m_pCamera, g_fElapsedTime);
+        m_pCamera->Advance(g_fElapsedTime);
         camera.vLookAt.x = m_pCamera->pos[0];
         camera.vLookAt.y = m_pCamera->pos[1];
         camera.vLookAt.z = m_pCamera->pos[2];
@@ -263,8 +252,8 @@ void CPSTitle::UpdateChildrenAndOrder()
         pSlider->SetPos(pScrollBar->m_nPos, TRUE);
     }
 
-    if ( g_Intro.pMovie )
-        g_Intro.pMovie->vfptr->Update(g_Intro.pMovie);
+    if ( CGWnd* pScriptWnd = g_Intro.GetScriptWnd() )
+        pScriptWnd->UpdateChildrenAndOrder();
 }
 
 // slot 13 (0x869430)
@@ -906,7 +895,7 @@ char CPSTitle::OnCreate(int nParam)
     WORD wRegionId = kIntroRegionId;
     D3DXVECTOR3 vPosition(1035.6f, 126.8f, 2134.7f);              // 0xDD8D98 / 0xDD8D94 / 0xDD8D90
     float afTrack[4] = { -0.334f, 5.894f, 0.017f, 10.0f };        // 0xDD8D8C / 0xDD8D88 / 0xDD8D84 / 0xD81A88
-    CIntro_GetLastCameraKeyframe(&g_Intro, &wRegionId, &vPosition, afTrack);
+    g_Intro.GetLastCameraKeyframe(&wRegionId, &vPosition, afTrack);
     SetActiveIdAndRefreshList(wRegionId);
     SGFXCamera& camera = g_pMainFrame->m_Camera;
     camera.vLookAt   = vPosition;
@@ -1314,11 +1303,11 @@ void CPSTitle::ResetLoginView()
     FindControl(CONTROL_QUIT_BUTTON)->SetVisible(0);
 
     // The intro camera path; its last key ends it.
-    LVector<SIntroView::SCameraKey*>::Type& keys = g_Intro.cameraKeys;
+    LVector<SIntroCameraKey*>::Type& keys = g_Intro.GetCameraKeys();
     for ( size_t i = 0; i < keys.size(); ++i )
     {
-        const SIntroView::SCameraKey* pKey = keys[i];
-        CCameraWorking_AddKey(m_pCamera, pKey->fTime, &pKey->vPosition, pKey->afTrack);
+        const SIntroCameraKey* pKey = keys[i];
+        m_pCamera->AddKey(pKey->fTime, pKey->vPosition, pKey->afTrack);
         if ( i == keys.size() - 1 )
             m_pCamera->duration = pKey->fTime;
     }

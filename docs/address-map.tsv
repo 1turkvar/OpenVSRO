@@ -22773,3 +22773,21 @@ sro_client	0x64e3a0	sub_64E3A0	CIFTextBox::SetTextBoxInputOption
 sro_client	0x64e3b0	sub_64E3B0	CIFTextBox::SetTextFlag
 sro_client	0x64e3c0	sub_64E3C0	CIFTextBox::SetTrimWrappedLines
 sro_client	0x64e8e0	sub_64E8E0	SIFTextBoxLine::SIFTextBoxLine (copy, compiler-generated)
+sro_client	0x56dd80	sub_56DD80	CIntro::CIntro
+sro_client	0x56dc00	sub_56DC00	CIntro::~CIntro
+sro_client	0x56de20	sub_56DE20	CIntro::~CIntro (scalar deleting, vslot 0)
+sro_client	0xd7c140	sub_D7C140	CIntro::~CIntro (g_Intro atexit destructor)
+sro_client	0x56cb10	sub_56CB10	CIntro::LoadCameraScript
+sro_client	0x56b380	sub_56B380	CIntro::StartScriptPlayback
+sro_client	0x56a950	sub_56A950	CIntro::ReleaseScript
+sro_client	0x56be40	sub_56BE40	CIntro::GetLastCameraKeyframe
+sro_client	0x56c870	sub_56C870	CIntro::CollectNeighboringRegions
+sro_client	0x56a990	sub_56A990	CIntro::GetCameraKeys
+sro_client	0x56a980	sub_56A980	CIntro::GetRegions
+sro_client	0x56a940	sub_56A940	CIntro::GetScriptWnd
+sro_client	0x56ad50	sub_56AD50	SIntroCameraKey::SIntroCameraKey
+sro_client	0x56ad80	sub_56AD80	SIntroCameraKey::SIntroCameraKey (all fields)
+sro_client	0x4e6040	sub_4E6040	SCameraVecTrack::InsertKey
+sro_client	0x4e6170	sub_4E6170	SCameraScalarTrack::InsertKey
+sro_client	0x4e67b0	sub_4E67B0	CCameraWorking::AddKey
+sro_client	0x4e5bf0	sub_4E5BF0	CCameraWorking::Advance
