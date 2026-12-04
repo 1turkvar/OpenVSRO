@@ -1783,6 +1783,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalDataManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMasterySlotTable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SSiegeFortressRecord.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SMagicOptGroupRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegDataMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCOSDataMgr.obj \

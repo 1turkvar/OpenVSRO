@@ -160,7 +160,7 @@ namespace
 //   99 refrentitem  102 siegefortressreward  103 refsiegeblessbuff  104 refsiegedungeon
 //   106 groupworld_config_forclient
 // Not ported yet (their rows are skipped here; see AppCore_notes.md "Login path gaps"): 17, 26 (with
-// its after-load pass), 35, 39, 40, 52, 53, 54, 55, 58, 66, 67, 74, 75, 76, 77, 91, 99, 102, 104.
+// its after-load pass), 35, 39, 40, 52, 53, 55, 58, 66, 67, 74, 75, 76, 77, 99, 102, 104.
 BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nDataType, int nFileList)
 {
     HANDLE hFile = pFM->Open(pszPath, GENERIC_READ, 0);                // slot 11
@@ -776,6 +776,16 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             }
             break;
 
+        case 54:
+        {
+            if (!ReadIntColumn(pLine))
+                break;
+            SSiegeFortressRecord* pFortress = new SSiegeFortressRecord;
+            DWORD dwID = pFortress->ReadRecord(pLine, &separators);
+            m_mapSiegeFortress.insert(std::make_pair(dwID, pFortress));
+            break;
+        }
+
         case 56:
         {
             SGameWorldData* pWorld = new SGameWorldData;
@@ -1191,6 +1201,16 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             ReadTokenColumn(pLine, &strText, &separators);
             WORD wKey = MAKEWORD((BYTE)strText.at(0), byLanguage);
             m_hashEventWord.insert(std::make_pair(strWord, wKey));
+            break;
+        }
+
+        case 91:
+        {
+            if (!ReadIntColumn(pLine))
+                break;
+            SMagicOptGroupRecord* pGroup = new SMagicOptGroupRecord;
+            DWORD dwID = pGroup->ParseRecord(pLine, &separators);
+            m_mapMagicOptGroup.insert(std::make_pair(dwID, pGroup));
             break;
         }
 

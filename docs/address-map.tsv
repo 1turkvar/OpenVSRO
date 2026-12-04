@@ -23477,3 +23477,7 @@ sro_client	0x97aa50	sub_97AA50	CEventGuideManager::CEventGuideManager
 sro_client	0x97a9e0	sub_97A9E0	CEventGuideManager::~CEventGuideManager
 sro_client	0x93fb50	sub_93FB50	CGlobalDataManager::ResolveLinkedObjectIds
 sro_client	0x94ccb0	sub_94CCB0	CGlobalDataManager::ParseObjectVariant
+sro_client	0x750620	sub_750620	SSiegeFortressRecord::ReadRecord
+sro_client	0x750610	sub_750610	SSiegeFortressRecord::SSiegeFortressRecord
+sro_client	0x97aeb0	sub_97AEB0	SMagicOptGroupRecord::ParseRecord
+sro_client	0x97b3c0	sub_97B3C0	SMagicOptGroupRecord::SMagicOptGroupRecord
