@@ -252,7 +252,7 @@ int CGWndBase::DispatchEnabledPhasesAlias()
 }
 
 // 0xB8F380 (slot 18)
-char CGWndBase::RejectMessageArgument(int /*arg*/)
+char CGWndBase::RejectMessageArgument(const MSG* /*pMsg*/)
 {
     return 0;
 }
@@ -483,7 +483,7 @@ int CGWndBase::SetExtent(int cx, int cy)
 // 0xB91B00 (slot 21): tail-forward to SetExtent (the compiler's argument-shuffle is a no-op).
 int CGWndBase::SetExtentAlias(int cx, int cy)
 {
-    return SetExtent(cx, cy);
+    return CGWndBase::SetExtent(cx, cy);   // `jmp 0xB91A40`: direct, not through the vtable
 }
 
 // 0xB91B20

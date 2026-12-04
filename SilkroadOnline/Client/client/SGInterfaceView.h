@@ -6,6 +6,7 @@
 
 class CGWnd;
 class CAutoPotion;
+struct SIFHelperBubbleView;
 
 // SGInterfaceView: a minimal view of the game interface singleton CGInterface (pointer global
 // 0x110F80C; unported). Only the fields the entity layer reads are named: the selected-object id
@@ -33,10 +34,16 @@ struct SGInterfaceView
     CAutoPotion* pAutoPotion;     // +0x6FC  the auto-potion settings (CICPlayer::SetMaxHealth / SetMaxMana)
     BYTE   reserved_700[0x1C];    // +0x700 .. +0x71B
     BYTE   bHideStatusBars;       // +0x71C  no status bar is drawn over characters while set
-    BYTE   reserved_71D[0x2B];    // +0x71D .. +0x747
+    BYTE   reserved_71D[0x13];    // +0x71D .. +0x72F
+    SIFHelperBubbleView* pHelperBubble; // +0x730  CIFHelperBubbleWindow, the tooltip bubble (inlined
+                                  //         getter 0x798DB0; CIFWnd::ShowTooltip / OnWndMessage)
+    BYTE   reserved_734[0x14];    // +0x734 .. +0x747
     BYTE   msgBoxManager[0x4];    // +0x748  CMessageBoxManager member (unported; only its address is
                                   //         taken, inlined getter 0x778B90); extent not recovered
-    BYTE   reserved_74C[0xD0];    // +0x74C .. +0x81B
+    BYTE   reserved_74C[0x68];    // +0x74C .. +0x7B3
+    BYTE   byUnknown7B4;          // +0x7B4  inlined getter 0x7992E0: while set, CIFWnd::CloseWindow
+                                  //         closes the store through the inventory toggle
+    BYTE   reserved_7B5[0x67];    // +0x7B5 .. +0x81B
     DWORD  dwUnknown81C;          // +0x81C  CICharactor::UpdateNameColor
 };
 C_ASSERT(offsetof(SGInterfaceView, pQuickStateWnd)     == 0x3B0);
@@ -47,6 +54,8 @@ C_ASSERT(offsetof(SGInterfaceView, dwSelectedObjectId) == 0x628);
 C_ASSERT(offsetof(SGInterfaceView, byUnknown648)       == 0x648);
 C_ASSERT(offsetof(SGInterfaceView, deadreckon)         == 0x6AC);
 C_ASSERT(offsetof(SGInterfaceView, pAutoPotion)        == 0x6FC);
+C_ASSERT(offsetof(SGInterfaceView, pHelperBubble)      == 0x730);
 C_ASSERT(offsetof(SGInterfaceView, msgBoxManager)      == 0x748);
+C_ASSERT(offsetof(SGInterfaceView, byUnknown7B4)       == 0x7B4);
 C_ASSERT(offsetof(SGInterfaceView, bHideStatusBars)    == 0x71C);
 C_ASSERT(offsetof(SGInterfaceView, dwUnknown81C)       == 0x81C);

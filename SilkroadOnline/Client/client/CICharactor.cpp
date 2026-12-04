@@ -38,6 +38,7 @@
 #include "CCOSDataMgr.h"                        // CCOSDataMgr::FindCos (DrawStatusBars)
 #include "EngineCommon/EngineMath.h"            // Vector3 / Matrix44
 #include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state wrapper)
+#include "CIFWnd.h"                             // the quick-state windows are CIFWnd-derived
 #include "EquipGearByLevel.h"                   // EquipGearByLevelImpl (EquipGearByLevel)
 #include <math.h>                               // sin, cos
 #include <string.h>                             // memset
@@ -1411,7 +1412,6 @@ class CIFEquipment;
 extern CIFMainPopup* (__thiscall* CGInterface_FindValueByKey)(SGInterfaceView* pInterface, int nKey, int nOne); // 0x8B51F0
 extern CIFEquipment* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);           // 0x6A1D50
 extern SEquipSlotView* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFEquipment* pEquip, int nSlot); // 0x6AB6E0
-extern void (__thiscall* CIFWnd_SetGeometryDepthRecursively)(CGWnd* pWnd, float fDepth);         // 0x654950
 extern void (__thiscall* CIFQuickStateWnd_SetPrimaryFill)(CGWnd* pWnd, float fFill);             // 0x55E2D0
 extern void (__thiscall* CIFQuickStateWnd_SetSecondaryFill)(CGWnd* pWnd, float fFill);           // 0x55E300
 extern void (__thiscall* CIFQuickStateHalfWnd_SetFill)(CGWnd* pWnd, float fFill);                // 0x55E0B0
@@ -1877,7 +1877,7 @@ void CICharactor::DrawStatusBars()
             return;
         bHalfBar = true;
         m_vLabelPos.y = m_vLabelPos.y - kStatusBarRaise;
-        CIFWnd_SetGeometryDepthRecursively(pWnd, m_vLabelPos.z);
+        static_cast<CIFWnd*>(pWnd)->SetGeometryDepthRecursively(m_vLabelPos.z);
         if (IsKindOf(this, &g_CICCosClassMeta))
         {
             CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
@@ -1912,7 +1912,7 @@ void CICharactor::DrawStatusBars()
             return;
         bHalfBar = false;
         m_vLabelPos.y = m_vLabelPos.y - kStatusBarRaise;
-        CIFWnd_SetGeometryDepthRecursively(pWnd, m_vLabelPos.z);
+        static_cast<CIFWnd*>(pWnd)->SetGeometryDepthRecursively(m_vLabelPos.z);
         if (g_dwLocalPlayerGID == m_dwGID)
         {
             DWORD dwMaxHealth = m_dwMaxHealth;

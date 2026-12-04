@@ -74,6 +74,14 @@ public:
     int SetText(const wchar_t* text);
     // 0x655CA0: program the alpha texture-stage states, then set the tint/factor color.
     int ApplyTextureFactor(int rgbControl);
+    // 0x655270: store the font handle (+0x98) and push it into the embedded CGFontTexture; returns
+    // the previous handle.
+    int SetFontHandle(int fontHandle);
+    // 0x655290: store the +0x94 value and push it into the embedded CGFontTexture's +0x0C field.
+    int SetFontOption(int value);
+    // 0x6552B0: start a fade from startAlpha to endAlpha over duration seconds, already elapsed
+    // seconds in; the current alpha jumps to startAlpha. Returns startAlpha.
+    unsigned char SetFade(unsigned char startAlpha, unsigned char endAlpha, float duration, float elapsed);
 
     // 0x6553D0: OR mask into the +0xF8 flags and return the updated DWORD.
     int AddFlags(int mask);
@@ -92,7 +100,7 @@ public:
     unsigned char m_fontTexture[0x68];         // +0x0C embedded CGFontTexture (own class, later wave)
     LWString      m_textString;                // +0x74 pooled wide text string (VC2005 0x1C layout)
     DWORD         m_dw90;                       // +0x90 control/color (ctor 0xFFFFFFFF)
-    DWORD         m_dw94;                       // +0x94 unspecified (ctor 0)
+    DWORD         m_dw94;                       // +0x94 font option, mirrored into CGFontTexture+0x0C (ctor 0)
     DWORD         m_fontContextHandle;          // +0x98 font/context handle
     DWORD         m_textureFactorColor;         // +0x9C texture-factor RGB/control value (ctor 0)
     unsigned char m_unknownA0[8];              // +0xA0 unknown storage (no seed access)

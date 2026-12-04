@@ -71,8 +71,9 @@ public:
     virtual void OnDragEnd(int nParam);
     // slot 27 (0xB9DB90): default accept (return 1, no argument).
     virtual char DefaultAccept();
-    // slot 28 (0xB9DBA0): default reject (AL=0, three arguments).
-    virtual char DefaultReject(int arg1, int arg2, int arg3);
+    // slot 28 (0xB9DBA0): default reject (AL=0, three arguments). CIFWnd's input filter calls it on the
+    // hover window and its ancestors with (the receiving window, 0, ancestor depth) until one accepts.
+    virtual char DefaultReject(CGWnd* pSource, int arg2, int nDepth);
 
     // slots 29-35 (0x46FD70..0x46FD10): shared `xor eax, eax; retn 0Ch` stubs - three arguments,
     // return 0 in the full EAX.

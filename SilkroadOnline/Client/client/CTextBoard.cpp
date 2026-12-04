@@ -21,6 +21,7 @@ extern void (__thiscall* CGFontTexture_SetFontHandle)(void* font, int handle);  
 extern char (__thiscall* CGFontTexture_SetTextString)(void* font, void* pWide); // 0x8B3B60
 extern int  (__thiscall* CGFontTexture_ClearText)(void* font);                  // 0x8B37A0
 extern int  (__thiscall* LookupContextFontHandle)(void* context, int index);   // 0xBA5460
+extern int  (__thiscall* CGFontTexture_SetField0C)(void* font, int value);      // 0x8B2B90 (+0x0C = value)
 
 // --- render-state helpers / globals ---
 extern int  (__thiscall* CachedRenderStateSet)(void* wrapper, int stage, int argb);  // 0x471360
@@ -310,6 +311,33 @@ int CTextBoard::ApplyTextureFactor(int rgbControl)
 
     int color = (rgbControl & 0x00FFFFFF) | ((int)alpha << 24);
     return CachedRenderStateSet(&g_pGfxDevice_1112428, 60, color);
+}
+
+// 0x655270 — swap the font handle and push the new one into the embedded CGFontTexture.
+int CTextBoard::SetFontHandle(int fontHandle)
+{
+    int previous = m_fontContextHandle;
+    m_fontContextHandle = fontHandle;
+    CGFontTexture_SetFontHandle(&m_fontTexture[0], fontHandle);
+    return previous;
+}
+
+// 0x655290 — store the font option and mirror it into the embedded CGFontTexture.
+int CTextBoard::SetFontOption(int value)
+{
+    m_dw94 = value;
+    return CGFontTexture_SetField0C(&m_fontTexture[0], value);
+}
+
+// 0x6552B0 — set the fade endpoints and timing; the current alpha restarts at the start alpha.
+unsigned char CTextBoard::SetFade(unsigned char startAlpha, unsigned char endAlpha, float duration, float elapsed)
+{
+    m_fadeDuration = duration;
+    m_fadeStartAlpha = startAlpha;
+    m_fadeElapsed = elapsed;
+    m_fadeEndAlpha = endAlpha;
+    m_currentAlpha = startAlpha;
+    return startAlpha;
 }
 
 // slot 2: 0x655D50 — program tint/color-stage states, draw the primary texture, draw the text, then

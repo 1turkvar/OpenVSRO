@@ -17,7 +17,8 @@ struct SSoundManagerView
         // slot 9 (+0x24): play the event sound pszName at pOwner.
         void (__thiscall* PlayEventSound)(SSoundManagerView* pMgr, const wchar_t* pszName,
                                           CICharactor* pOwner, int nZero);
-        void* reserved_10;                                                     // slot 10
+        // slot 10 (+0x28): play the interface sound pszName (CIFWnd::CloseWindow: L"snd_window_close").
+        void (__thiscall* PlayUiSound)(SSoundManagerView* pMgr, const wchar_t* pszName);
         // slot 11 (+0x2C): play the event sound pszName for a dropped item of type wTypeId at pOwner
         // (CIItem::LoadReferenceModel: L"snd_dropitem").
         void (__thiscall* PlayItemSound)(SSoundManagerView* pMgr, const wchar_t* pszName, int nTypeId,

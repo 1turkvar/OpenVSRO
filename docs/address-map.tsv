@@ -21855,3 +21855,75 @@ sro_client	0xb9db70	sub_B9DB70	CGWnd::OnDragBegin (vslot 25)
 sro_client	0xb9db80	nullsub_3607	CGWnd::OnDragEnd (vslot 26)
 sro_client	0x4f6ca0	nullsub_1165	CGWnd::OnGeometryChanged (vslot 37)
 sro_client	0x46fd00	sub_46FD00	CGWnd::OnMouseWheel (vslot 36)
+sro_client	0x654520	sub_654520	CIFWnd::CIFWnd
+sro_client	0x653720	sub_653720	CIFWnd::~CIFWnd
+sro_client	0x653870	sub_653870	CIFWnd::`scalar deleting destructor' (vslot 2)
+sro_client	0x653850	loc_653850	CIFWnd::`scalar deleting destructor' (CTextBoard thunk, vslot 0)
+sro_client	0x654870	sub_654870	CIFWnd::CreateObject
+sro_client	0x652330	sub_652330	CIFWnd::DestroyObject
+sro_client	0x653840	sub_653840	CIFWnd::GetClassMetadataAddress (vslot 0)
+sro_client	0x653860	sub_653860	CIFWnd::GetClassMetadataValue (vslot 1)
+sro_client	0x652380	sub_652380	CIFWnd::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6548e0	sub_6548E0	CIFWnd::OnTimer (vslot 5)
+sro_client	0x537950	sub_537950	CIFWnd::OnCreate (vslot 10)
+sro_client	0x4f4d30	sub_4F4D30	CIFWnd::OnDestroy (vslot 11)
+sro_client	0x6528a0	sub_6528A0	CIFWnd::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6550c0	sub_6550C0	CIFWnd::DispatchEnabledPhases (vslot 13)
+sro_client	0x652540	sub_652540	CIFWnd::DispatchInputTree (vslot 17)
+sro_client	0x6523d0	sub_6523D0	CIFWnd::RejectMessageArgument (vslot 18)
+sro_client	0x652fb0	sub_652FB0	CIFWnd::OnWndMessage (vslot 19)
+sro_client	0x652bc0	sub_652BC0	CIFWnd::RequestTailReorder (vslot 20)
+sro_client	0x652970	sub_652970	CIFWnd::SetExtentAlias (vslot 21)
+sro_client	0x652950	sub_652950	CIFWnd::SetExtent (vslot 22)
+sro_client	0x652b70	sub_652B70	CIFWnd::SetVisible (vslot 23)
+sro_client	0x652660	sub_652660	CIFWnd::OnGeometryChanged (vslot 37)
+sro_client	0x6529a0	sub_6529A0	CIFWnd::MoveTo (vslot 38)
+sro_client	0x653040	sub_653040	CIFWnd::MoveToAlias (vslot 39)
+sro_client	0x4f4d40	nullsub_1159	CIFWnd::VirtualHook40 (vslot 40)
+sro_client	0x6529d0	sub_6529D0	CIFWnd::RebuildGeometry (vslot 41)
+sro_client	0x652af0	nullsub_1752	CIFWnd::OnContentChanged (vslot 42)
+sro_client	0x652c00	sub_652C00	CIFWnd::CloseWindow (vslot 43)
+sro_client	0x652740	sub_652740	CIFWnd::ContainsPoint (vslot 44)
+sro_client	0x653ac0	sub_653AC0	CIFWnd::SetText (vslot 45)
+sro_client	0x653350	sub_653350	CIFWnd::GetText (vslot 46)
+sro_client	0x4f4d50	nullsub_1160	CIFWnd::VirtualHook47 (vslot 47)
+sro_client	0x6528c0	sub_6528C0	CIFWnd::ShowTooltip (vslot 48)
+sro_client	0x652850	sub_652850	CIFWnd::OnFadeComplete (CTextBoard vslot 7)
+sro_client	0x652670	sub_652670	CIFWnd::GetAlpha (CTextBoard vslot 8)
+sro_client	0x654c30	sub_654C30	CIFWnd::DrawPrimaryTexture (CTextBoard vslot 11)
+sro_client	0x652390	sub_652390	CIFWnd::OnWindowCreatedMessage
+sro_client	0x6523b0	sub_6523B0	CIFWnd::OnWindowMovedMessage
+sro_client	0x653890	sub_653890	CIFWnd::CreateResizer
+sro_client	0x6524e0	sub_6524E0	CIFWnd::ConfigureResizer
+sro_client	0x652cd0	sub_652CD0	CIFWnd::GetStyle
+sro_client	0x652ce0	sub_652CE0	CIFWnd::SetStyle
+sro_client	0x652d20	sub_652D20	CIFWnd::AddStyle
+sro_client	0x652d60	sub_652D60	CIFWnd::RemoveStyle
+sro_client	0x652da0	sub_652DA0	CIFWnd::HasStyle
+sro_client	0x652b50	sub_652B50	CIFWnd::ToggleVisible
+sro_client	0x6526e0	sub_6526E0	CIFWnd::SetFadeMode
+sro_client	0x652db0	sub_652DB0	CIFWnd::SetIgnoreParentAlpha
+sro_client	0x652dd0	sub_652DD0	CIFWnd::SetByteProperty
+sro_client	0x652de0	sub_652DE0	CIFWnd::GetByteProperty
+sro_client	0x652e00	sub_652E00	CIFWnd::SetFrontColor
+sro_client	0x652be0	sub_652BE0	CIFWnd::SetExtentMultipliers
+sro_client	0x6527d0	sub_6527D0	CIFWnd::SetClientMargins
+sro_client	0x652800	sub_652800	CIFWnd::GetClientAreaRect
+sro_client	0x652b00	sub_652B00	CIFWnd::InitializeFlatVertices
+sro_client	0x653060	sub_653060	CIFWnd::InitVertexUVs
+sro_client	0x653370	sub_653370	CIFWnd::SetUVRect
+sro_client	0x653140	sub_653140	CIFWnd::ScaleHorizontalTextureCoordinates
+sro_client	0x654950	sub_654950	CIFWnd::SetGeometryDepthRecursively
+sro_client	0x64dc90	sub_64DC90	CIFWnd::SetTexture
+sro_client	0x653dc0	sub_653DC0	CIFWnd::SetTooltipText
+sro_client	0x654d10	sub_654D10	CIFWnd::DrawFlatBuffered
+sro_client	0x655110	sub_655110	CIFWnd::SetAnimationFrames
+sro_client	0x652e50	sub_652E50	CIFWnd::GetAnimationSettings
+sro_client	0x654730	sub_654730	CIFWnd::SeekAnimationTime
+sro_client	0x654390	sub_654390	CIFWnd::AdvanceAnimationFrame
+sro_client	0x652e10	sub_652E10	CIFWnd::StopAnimationTimers
+sro_client	0x655270	sub_655270	CTextBoard::SetFontHandle
+sro_client	0x655290	sub_655290	CTextBoard::SetFontOption
+sro_client	0x6552b0	sub_6552B0	CTextBoard::SetFade
+sro_client	0x8b5ba0	sub_8B5BA0	CInterfaceResource::CInterfaceResource
+sro_client	0x8b5ae0	sub_8B5AE0	CInterfaceResource::~CInterfaceResource

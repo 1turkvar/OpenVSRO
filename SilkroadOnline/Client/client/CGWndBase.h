@@ -67,8 +67,9 @@ public:
     // (reverse = topmost first), then this window: key messages bubble as commands, mouse messages
     // hit-test and go to slot 36 (wheel) or back to slot 17 (the per-window input hook).
     virtual char DispatchInputTree(MSG* pMsg);
-    // slot 18 (0xB8F380): constant false hook (one argument). ECX unused; AL=0.
-    virtual char RejectMessageArgument(int arg);
+    // slot 18 (0xB8F380): constant false hook (one argument). ECX unused; AL=0. The argument is a
+    // Win32 message (CIFWnd's override 0x6523D0 filters mouse/key messages through it).
+    virtual char RejectMessageArgument(const MSG* pMsg);
     // slot 19 (0xB8F3C0, raw bytes C2 04 00 = `ret 4`): window-message notification hook. CGWnd::
     // SetHoverWindow sends 0x4009 (hover enter) / 0x400A (hover leave) through it. Default: no-op,
     // EAX untouched.
@@ -76,7 +77,8 @@ public:
     // slot 20 (0xB90C00): request a move to the TAIL of the parent's child list (= topmost); applied by
     // the parent's next UpdateChildrenAndOrder. See RequestTailReorderAlternate for the shared body.
     virtual char RequestTailReorder();
-    // slot 21 (0xB91B00): tail-forward to SetExtent (shared by the CGWnd vtable).
+    // slot 21 (0xB91B00): tail-forward to SetExtent, a direct jump to the CGWndBase body (not a
+    // virtual call: CIFWnd overrides slot 22 to forward to slot 21) - shared by the CGWnd vtable.
     virtual int SetExtentAlias(int cx, int cy);
     // slot 22 (0xB91A40): resize, re-anchor the anchored children, post WM_SIZE (packed extent) to
     // this window, then CGWnd slot 37. Shared by the CGWnd vtable.

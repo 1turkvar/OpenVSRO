@@ -5,6 +5,7 @@
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state wrapper)
 #include "CGWnd.h"                              // the quick-state window
+#include "CIFWnd.h"                             // the quick-state windows are CIFWnd-derived
 #include "SGInterfaceView.h"
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
@@ -19,8 +20,7 @@ extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
 // CGlobalDataManager::FindCharacterDataByNameKey (unported): the character data of a code name, or NULL.
 extern CCharacterData* (__thiscall* CGlobalDataManager_FindCharacterDataByNameKey)(CGlobalDataManager* pMgr,
                                                                                   const LString* pCodeName); // 0x93F3F0
-// The quick-state window helpers (unported CIFWnd / CIFQuickStateHalfWnd members).
-extern void (__thiscall* CIFWnd_SetGeometryDepthRecursively)(CGWnd* pWnd, float fDepth);         // 0x654950
+// The quick-state window helper (unported CIFQuickStateHalfWnd member).
 extern void (__thiscall* CIFQuickStateHalfWnd_SetFill)(CGWnd* pWnd, float fFill);                // 0x55E0B0
 // The cached render-state setter / getter of the device wrapper (0x1112428).
 extern int (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);           // 0x471360
@@ -132,7 +132,7 @@ void CICMonsterNPC::DrawStatusBars()
 
     m_vLabelPos.y = m_vLabelPos.y - kStatusBarRaise;
     int nWidth = pWnd->m_nExtentX;   // CGWnd::GetSize 0xB8F480
-    CIFWnd_SetGeometryDepthRecursively(pWnd, m_vLabelPos.z);
+    static_cast<CIFWnd*>(pWnd)->SetGeometryDepthRecursively(m_vLabelPos.z);
     DWORD dwMax = m_dwMaxHealth;
     if (!dwMax || !GetClampedHealth())
         return;

@@ -1,6 +1,7 @@
 #include "CNGFontCharManager.h"
 #include "CBufRender.h"     // IGfxDevice* g_pGfxDevice_1112428 (the D3D9 device global, 0x1112428)
 #include <d3d9.h>           // IDirect3DDevice9/Texture9/VertexBuffer9, D3DRS_*/D3DTSS_*/D3DFVF_*
+#include "ISNGDynVB.h"      // the dynamic vertex-buffer ring g_pFontDynVB_EECD74
 #include <string.h>         // memset, memcpy
 #include <stdlib.h>         // free (::operator new maps to malloc)
 #include <math.h>           // fabs
@@ -64,20 +65,7 @@ extern int   g_nDrawCalls;                // 0x1112E54
 extern float g_fScreenClipW_ED7CC0;       // 0x0ED7CC0
 extern float g_fScreenClipH_ED7CC4;       // 0x0ED7CC4
 
-// ---- dynamic vertex-buffer wrapper used by the font draws (@0xEECD74) ------
-// Distinct from CEFRenderSystem's VB provider; RTTI unknown. Only two vtable
-// entry points are reached: GetVertexBuffer (+0x14) and AppendVertices (+0x18).
-struct ISNGDynVB
-{
-    struct Vtbl
-    {
-        void* slots0to4[5];                                                 // +0x00..+0x13
-        IDirect3DVertexBuffer9* (__thiscall* GetVertexBuffer)(ISNGDynVB*);  // +0x14
-        int (__thiscall* AppendVertices)(ISNGDynVB*, const void* src, unsigned bytes, int* outBase); // +0x18
-    };
-    Vtbl* vtbl;
-};
-extern ISNGDynVB* g_pFontDynVB_EECD74;    // 0xEECD74
+// ---- dynamic vertex-buffer wrapper used by the font draws (@0xEECD74): ISNGDynVB.h ----
 
 namespace
 {

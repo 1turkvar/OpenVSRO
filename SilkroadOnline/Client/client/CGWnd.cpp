@@ -196,7 +196,7 @@ char CGWnd::DefaultAccept()
 }
 
 // slot 28 (0xB9DBA0)
-char CGWnd::DefaultReject(int /*arg1*/, int /*arg2*/, int /*arg3*/)
+char CGWnd::DefaultReject(CGWnd* /*pSource*/, int /*arg2*/, int /*nDepth*/)
 {
     return 0;
 }
