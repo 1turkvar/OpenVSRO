@@ -21784,3 +21784,26 @@ sro_client	0x9dfb00	sub_9DFB00	CISkillObj::OnTransformChanged (vslot 15)
 sro_client	0x9dff00	sub_9DFF00	CISkillObj::Despawn (vslot 19)
 sro_client	0x9dfb70	sub_9DFB70	CISkillObj::ReadSpawnData (vslot 25)
 sro_client	0x9dfb50	sub_9DFB50	CISkillObj::ReadSpawnType (vslot 26)
+sro_client	0x9e1bc0	sub_9E1BC0	CIItem::CIItem
+sro_client	0x9e1ab0	sub_9E1AB0	CIItem::~CIItem
+sro_client	0x9e1ba0	sub_9E1BA0	CIItem::~CIItem (scalar deleting, vslot 2)
+sro_client	0x9e1c90	sub_9E1C90	CIItem::CreateObject
+sro_client	0x9e1370	sub_9E1370	CIItem::DestroyObject
+sro_client	0x9e1b80	sub_9E1B80	CIItem::GetClassMetadataAddress (vslot 0)
+sro_client	0x9e1b90	sub_9E1B90	CIItem::GetClassMetadataValue (vslot 1)
+sro_client	0x9e1720	sub_9E1720	CIItem::OnTimer (vslot 5)
+sro_client	0x9e13c0	sub_9E13C0	CIItem::Update (vslot 9)
+sro_client	0x9e15b0	sub_9E15B0	CIItem::Render (vslot 10)
+sro_client	0x9e21c0	sub_9E21C0	CIItem::Despawn (vslot 19)
+sro_client	0x9e1460	sub_9E1460	CIItem::LoadReferenceModel (vslot 24)
+sro_client	0x9e1d00	sub_9E1D00	CIItem::ReadSpawnData (vslot 25)
+sro_client	0x9e1a30	sub_9E1A30	CIItem::ReadSpawnType (vslot 26)
+sro_client	0x9e1430	sub_9E1430	CIItem::IntersectRay (vslot 33)
+sro_client	0x9e1390	sub_9E1390	CIItem::OnAnimationEvent (CAnimationCallback vslot 0)
+sro_client	0x9e1670	sub_9E1670	CIItem::StartDisappearance
+sro_client	0x9e2260	sub_9E2260	GetItemDegreeFromLevel
+sro_client	0x9e3890	sub_9E3890	TryEquipItemByName
+sro_client	0x9e3c40	sub_9E3C40	EquipGearByLevelImpl
+sro_client	0x666d40	sub_666D40	SObjectDefinition::IsTypeId_3_3_8
+sro_client	0x4e8dd0	sub_4E8DD0	SObjectDefinition::IsEquipment
+sro_client	0x56fa80	sub_56FA80	SObjectDefinition::IsWeapon

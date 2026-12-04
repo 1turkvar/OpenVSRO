@@ -18,6 +18,7 @@
 #include "SFontTextureView.h"
 #include "SGameOptionsView.h"
 #include "SSoundManagerView.h"
+#include "EquipGearByLevel.h"                   // EquipGearByLevelImpl
 
 // The runtime-class record and class id of CICCos (data of the class registration).
 extern BYTE  g_CICCosClassMeta;          // 0x00EEF6F0  (slot 0, 0x9C5E60)
@@ -61,9 +62,6 @@ extern BYTE (__thiscall* CCharacterDependentData_HasPartyMemberNamed)(SCharDepen
 // SCOSInfo members (unported; receiver = the COS record).
 extern void (__thiscall* SCOSInfo_UpdateCooldowns)(SCOSInfo* pInfo, DWORD dwElapsedMs);          // 0x99F800
 extern void (__thiscall* SCOSInfo_UpdateTimedEntry)(SCOSInfo* pInfo, BYTE bySlot, DWORD dwElapsedMs); // 0x9A0AA0
-// The gear-by-level equip routine (free, cdecl; the character is the first argument).
-extern BYTE EquipGearByLevelImpl(CICharactor* pChar, BYTE byLevel, int nArg2, int nArg3, int nArg4,
-                                 int nArg5, int nArg6);                                         // 0x9E3C40
 // The skill decoration factory (data-section function pointer) and the skill action starter on it.
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,

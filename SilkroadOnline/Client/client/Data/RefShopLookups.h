@@ -167,6 +167,8 @@ public:
     // GetRecord), item (0x93F2F0 -> CItemData::GetRecord) or teleport-building (0x937190 ->
     // CTeleportBuilding::GetRecord) record, i.e. their shared SObjectDefinition base; NULL when none.
     SObjectDefinition*         FindObjectRecordById(DWORD dwRefObjId);           // 0x93F710
+    // 0x946380: the item id of the wide code name pszCodeName (0 when unknown).
+    DWORD                      GetItemIdByWideName(LPCWSTR pszCodeName);         // 0x946380
     // 0x937F80: the teleport-building record of dwRefObjId (CITeleportGate::ReadSpawnData).
     STeleportBuildingRecord*   GetTeleportBuildingRecord(DWORD dwRefObjId);      // 0x937F80
     // 0x93F670: the packed TypeID word of dwRefObjId's record, probed in the same three stores.

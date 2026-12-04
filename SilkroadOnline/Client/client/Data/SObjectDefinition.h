@@ -37,6 +37,13 @@ struct SObjectDefinition
     BYTE GetTID2()  const { return (BYTE)((wTypeBits >> 5) & 3); }
     BYTE GetTID3()  const { return (BYTE)((wTypeBits >> 7) & 0xF); }
     BYTE GetTID4()  const { return (BYTE)((wTypeBits >> 11) & 0x1F); }
+    // 0x4E8DD0 (__thiscall on the type word, inlined by most callers): equipment (not bionic,
+    // TypeID1 3, TypeID2 1).
+    bool IsEquipment() const { return !Bionic() && GetTID1() == 3 && GetTID2() == 1; }
+    // 0x56FA80 (__thiscall on the type word): a weapon (equipment with TypeID3 6).
+    bool IsWeapon() const { return IsEquipment() && GetTID3() == 6; }
+    // 0x666D40 (__thiscall on the type word): not bionic, TypeID1 3, TypeID2 3, TypeID3 8.
+    bool IsTypeId_3_3_8() const { return !Bionic() && GetTID1() == 3 && GetTID2() == 3 && GetTID3() == 8; }
 
     // --- layout, rec +0x000 .. +0x1BF (see SObjectDefinition.h header note) ---
     WORD        wTypeBits;          // +000 packed: b0 CashItem, b1 Bionic, b2-4 TID1, b5-6 TID2,

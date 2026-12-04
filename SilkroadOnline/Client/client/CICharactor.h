@@ -265,7 +265,7 @@ public:
     void SetSpawnRegionId(const WORD* pRegionId);
     void SetSpawnPosition(const D3DXVECTOR3* pPos);
     // 0x9E4770: the wrapper of EquipGearByLevelImpl (0x9E3C40).
-    BYTE EquipGearByLevel(BYTE byLevel, int nArg2, int nArg3, int nArg4, int nArg5, int nArg6);
+    BYTE EquipGearByLevel(BYTE byRace, int nGender, int nLevel, int nArmorClass, int nWeaponKind, int bRare);
 
     // --- model / transform --------------------------------------------------------------------------
     // 0x9CA600: load the model pPath, keeping the angle, position and object kind; the states restart.

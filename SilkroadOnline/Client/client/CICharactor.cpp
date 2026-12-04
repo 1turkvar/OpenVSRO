@@ -38,6 +38,7 @@
 #include "CCOSDataMgr.h"                        // CCOSDataMgr::FindCos (DrawStatusBars)
 #include "EngineCommon/EngineMath.h"            // Vector3 / Matrix44
 #include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state wrapper)
+#include "EquipGearByLevel.h"                   // EquipGearByLevelImpl (EquipGearByLevel)
 #include <math.h>                               // sin, cos
 #include <string.h>                             // memset
 #include <wchar.h>                              // wcsncmp
@@ -1370,9 +1371,6 @@ extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                
 extern int GetStateEffectId(BYTE byMarkState);                                                  // 0x9C75E0
 // Raise the 32 slot levels of the set mask bits to pMask->dwLevel (bReset: zero them first) (free).
 extern void ApplyMaxToMaskedSlots(int bReset, const SSkillDataView::SLevelMask* pMask, DWORD adwSlots[32]); // 0x9C7830
-// The gear-by-level equip routine (free, cdecl; the character is the first argument).
-extern BYTE EquipGearByLevelImpl(CICharactor* pChar, BYTE byLevel, int nArg2, int nArg3, int nArg4,
-                                 int nArg5, int nArg6);                                         // 0x9E3C40
 // The rotation matrix of a yaw (receiver = the matrix; _13 = sin, _31 = -sin).
 extern void (__thiscall* MatrixRotationY)(D3DXMATRIX* pOut, float fAngle);                      // 0x43CDA0
 // Return a pending health update to its pool, applying its health to pOwner (lib:pool).
@@ -2270,9 +2268,10 @@ void CICharactor::SetSpawnPosition(const D3DXVECTOR3* pPos)
 }
 
 // 0x9E4770
-BYTE CICharactor::EquipGearByLevel(BYTE byLevel, int nArg2, int nArg3, int nArg4, int nArg5, int nArg6)
+BYTE CICharactor::EquipGearByLevel(BYTE byRace, int nGender, int nLevel, int nArmorClass, int nWeaponKind,
+                                   int bRare)
 {
-    return EquipGearByLevelImpl(this, byLevel, nArg2, nArg3, nArg4, nArg5, nArg6);
+    return EquipGearByLevelImpl(this, byRace, nGender, nLevel, nArmorClass, nWeaponKind, bRare);
 }
 
 // --- model / transform ---------------------------------------------------------------------------------

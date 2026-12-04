@@ -307,7 +307,7 @@ void CICScriptObj::AttachToScriptObject(int nTarget)
     pRide->SetRiderGid(this);
     SetRideGid(pRide);
     GetCompoundObj()->SetAttachmentVisibility(1, 0);   // ICompoundObj slot 22
-    reinterpret_cast<SCObjCharacterView*>(m_pAnimation)->pRideAnimationName = &g_strRiderAnimation;
+    reinterpret_cast<SCObjCharacterView*>(m_pAnimation)->pAnimationSetName = &g_strRiderAnimation;
     SetAnimation(&g_strRiderAnimation, 0, 0, 0, 0, 1.0f, 1.0f);   // slot 45
 }
 

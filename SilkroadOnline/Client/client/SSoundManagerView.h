@@ -5,6 +5,7 @@
 #include "EngineCommon/EngineMath.h"    // Vector3
 
 class CICharactor;
+class CIGIDObject;
 
 // SSoundManagerView: the sound manager (pointer at 0x0110AAD8, unported). Typed-vtable view of the
 // slots the character classes call.
@@ -16,7 +17,11 @@ struct SSoundManagerView
         // slot 9 (+0x24): play the event sound pszName at pOwner.
         void (__thiscall* PlayEventSound)(SSoundManagerView* pMgr, const wchar_t* pszName,
                                           CICharactor* pOwner, int nZero);
-        void* reserved_10_11[2];                                               // slots 10..11
+        void* reserved_10;                                                     // slot 10
+        // slot 11 (+0x2C): play the event sound pszName for a dropped item of type wTypeId at pOwner
+        // (CIItem::LoadReferenceModel: L"snd_dropitem").
+        void (__thiscall* PlayItemSound)(SSoundManagerView* pMgr, const wchar_t* pszName, int nTypeId,
+                                         CIGIDObject* pOwner);
         // slot 12 (+0x30): play the sound file *pName once at *pPos with volume fVolume
         // (CICPlayer: the Hwan orb arrival).
         void (__thiscall* PlaySoundAt)(SSoundManagerView* pMgr, const LString* pName, const Vector3* pPos,
