@@ -4,6 +4,7 @@
 #include "SGInterfaceView.h"
 #include "SIFHelperBubbleView.h"
 #include "SSoundManagerView.h"
+#include "CNInterfaceManager.h"                 // RefreshContainedWindows
 #include "IFDrawHelpers.h"                      // the cached FVF / texture binds and the quad draw
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <d3d9.h>                               // IDirect3DDevice9, D3DTSS_*, D3DFVF_*, D3DPT_TRIANGLEFAN
@@ -53,12 +54,6 @@ extern void (__thiscall* CIFHelperBubbleWindow_PositionHelperBubble)(SIFHelperBu
 extern int (__thiscall* CIFWndResizer_SetResizeBounds)(CIFWnd* pResizer, int nMinX, int nMinY,
                                                        int nMaxX, int nMaxY);                         // 0x56A4B0
 
-// --- the interface manager singleton (0x115E9C8, no vftable / RTTI, unported) ---
-// GetInterfaceManager (0x489B10) returns the function-local static (ctor 0x489910); its
-// RefreshContainedWindows (0x48CF10) re-requests the z-order of every window of its tracked list.
-struct SNIFInterfaceManagerView;
-extern SNIFInterfaceManagerView* GetInterfaceManager();                                            // 0x489B10
-extern int (__thiscall* InterfaceManager_RefreshContainedWindows)(SNIFInterfaceManagerView* pManager); // 0x48CF10
 
 // --- the embedded CGFontTexture of the text board ---
 extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);              // 0x8B2B70
@@ -396,7 +391,8 @@ void CIFWnd::OnWndMessage(const MSG* pMsg)
 char CIFWnd::RequestTailReorder()
 {
     CGWndBase::RequestTailReorder();
-    return (char)InterfaceManager_RefreshContainedWindows(GetInterfaceManager());
+    CNInterfaceManager::GetInstance()->RefreshContainedWindows();
+    return 0;   // the original returns the refresh's EAX residue
 }
 
 // slot 21 (0x652970)
@@ -423,7 +419,8 @@ int CIFWnd::SetVisible(unsigned char bVisible)
     RebuildGeometry();
     if ( g_pCGInterface )
         CGInterface_SetBaseValue(g_pCGInterface, SOUND_VALUE_WINDOW);
-    return InterfaceManager_RefreshContainedWindows(GetInterfaceManager());
+    CNInterfaceManager::GetInstance()->RefreshContainedWindows();
+    return 0;   // the original returns the refresh's EAX residue
 }
 
 // slot 37 (0x652660)

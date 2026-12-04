@@ -25,6 +25,7 @@
 #include "SFontTextureView.h"
 #include "SScreenVertexBufferView.h"
 #include "SEquipCooldownWndView.h"
+#include "CNInterfaceResource.h"                // g_NInterfaceResource: the interface windows by id
 #include "SGInterfaceView.h"
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
@@ -52,8 +53,6 @@ extern LMap<DWORD, DWORD>::Type g_guildWarMap;   // 0x00EEDC04
 class CGuildManager;
 extern CGuildManager g_guildManager;             // 0x00EEEF70
 
-// The interface windows by id (CInterfaceResource, unported).
-extern BYTE g_interfaceResource;                 // 0x0115DD40
 
 // The global-id hash map (instance 0x0110AF80, unported): the skill rows by id.
 struct SGlobalIdHashMapView;
@@ -115,8 +114,6 @@ extern void (__thiscall* CCharacterDependentData_CollectPartyObjects)(SCharDepen
 extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
 // Guild-name test (free, cdecl).
 extern bool (__cdecl* CheckWStringWithContext)(const LWString* pName, const LWString* pOther);  // 0x4E9530
-// The interface window nId (CInterfaceResource::GetInterface; receiver = g_interfaceResource).
-extern void* (__thiscall* CInterfaceResource_GetInterface)(void* pResource, int nId);          // 0x469020
 // The skill decoration factory (data-section function pointer), the skill action starters on it.
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
@@ -518,7 +515,7 @@ void CICUser::Render()
         s_byCooldownTenths = 0;
         // The cooldown gauge of interface window 187 (the original looks the window up at every step).
         SEquipCooldownWndView* pWnd = static_cast<SEquipCooldownWndView*>(
-            CInterfaceResource_GetInterface(&g_interfaceResource, kInterfaceEquipCooldown));
+            g_NInterfaceResource.GetInterface(kInterfaceEquipCooldown));
         if (pWnd && pWnd->pGauge)
             pWnd->pGauge->dwValue = 0;
         return;

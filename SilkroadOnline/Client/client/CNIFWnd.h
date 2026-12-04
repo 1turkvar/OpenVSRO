@@ -227,8 +227,9 @@ public:
     LWString        m_wstrTooltip;         // +0x1D8 tooltip text
     unsigned char   m_byFlag1F4;           // +0x1F4 (Set/GetFlag1F4)
     unsigned char   m_pad1F5[3];           // +0x1F5
-    CGWnd*          m_pTooltipHost;        // +0x1F8 its parent becomes the tooltip bubble's parent
-                                           //        (ctor NULL; CNIFWnd itself never sets it)
+    CGWnd*          m_pLayoutRoot;         // +0x1F8 root window of the layout this window was loaded
+                                           //        from (CNInterfaceResource::ParseInterfaceFile; ctor
+                                           //        NULL); its parent becomes the tooltip bubble's parent
     LString         m_strPath;             // +0x1FC layout path "parent\id\id" (BuildChildPath)
     int             m_nPathKey;            // +0x218 sum of the control ids along the path
     SIFUvQuad       m_uvQuad;              // +0x21C texture coordinates of the textured quad
@@ -274,7 +275,7 @@ C_ASSERT(offsetof(CNIFWnd, m_fScaleY)            == 0x1D0);
 C_ASSERT(offsetof(CNIFWnd, m_dwTooltipAnchor)    == 0x1D4);
 C_ASSERT(offsetof(CNIFWnd, m_wstrTooltip)        == 0x1D8);
 C_ASSERT(offsetof(CNIFWnd, m_byFlag1F4)          == 0x1F4);
-C_ASSERT(offsetof(CNIFWnd, m_pTooltipHost)       == 0x1F8);
+C_ASSERT(offsetof(CNIFWnd, m_pLayoutRoot)        == 0x1F8);
 C_ASSERT(offsetof(CNIFWnd, m_strPath)            == 0x1FC);
 C_ASSERT(offsetof(CNIFWnd, m_nPathKey)           == 0x218);
 C_ASSERT(offsetof(CNIFWnd, m_uvQuad)             == 0x21C);
