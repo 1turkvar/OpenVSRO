@@ -23830,3 +23830,8 @@ sro_client	0xa09210	sub_A09210	CJArchiveFm::ReadString (LString; out-of-line cop
 sro_client	0xa291a0	sub_A291A0	SWorld::LoadEnvironmentAndObjectInfo
 sro_client	0xa17830	sub_A17830	SNamedHashMap<DWORD,SObjectString>::~SNamedHashMap (implicit: the members' destructors)
 sro_client	0xa08ca0	sub_A08CA0	SNamedHashMap<WORD,SEnvironmentRecord*>::~SNamedHashMap (implicit: the members' destructors)
+sro_client	0xa1b2d0	sub_A1B2D0	SBlockCacheHandle::Acquire
+sro_client	0xa1b310	loc_A1B310	SBlockCacheHandle::AcquireKey (no function in the IDA database)
+sro_client	0xa177e0	sub_A177E0	SBlockCacheHandle::Release
+sro_client	0xa1b330	loc_A1B330	SRegionCacheHandle::Acquire (no function in the IDA database)
+sro_client	0xa17800	sub_A17800	SRegionCacheHandle::Release

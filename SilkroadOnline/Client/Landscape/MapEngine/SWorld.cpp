@@ -29,8 +29,9 @@
 
 // SWorld (Landscape\MapEngine\Map.cpp, MapCallBack.cpp). F1: the layout, the constructor / destructor
 // and the slots the login path calls; F2: the caches' callbacks, the region coordinates, the region
-// slots (0, 1, 13 .. 16), the environment textures and the visible-block collection. The per-frame update and the environment (F3), the terrain / scene draws (F4 / F5), the
-// shadows (F6) and the queries (F7) follow (status: VSRO_Analysis work/port_briefs/SWorld_status.md).
+// slots (0, 1, 13 .. 16), the environment textures and the visible-block collection. The per-frame
+// update and the environment (F3), the terrain / scene draws (F4 / F5), the shadows (F6) and the
+// queries (F7) follow (status: VSRO_Analysis work/port_briefs/SWorld_status.md).
 
 // 0x01101950
 SWorld g_World;
