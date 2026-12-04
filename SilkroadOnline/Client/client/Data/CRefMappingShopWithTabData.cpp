@@ -3,7 +3,7 @@
 #include "gfx/gfxmainframe/StringProcessW.h"
 #include "BSLib/PoolStl.h"          // LWString
 #include "client/Data/RefShopLookups.h"
-#include "client/Data/CRefShopTabData.h"    // FindShopTabByName returns a CRefShopTabData*
+#include "client/Data/CRefShopTabGroupData.h"    // FindShopTabGroupByName
 
 // 0x980840
 CRefMappingShopWithTabData::CRefMappingShopWithTabData()
@@ -34,7 +34,7 @@ int CRefMappingShopWithTabData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_
 
     pLine->ReadToken(&strToken, pSeparators, true, false);
     // BUG(CL-SHOP-NULLDEREF): tab lookup result dereferenced without a null check.
-    m_Data.nTabID = g_GlobalDataManager.FindShopTabByName(strToken)->GetData()->nID;
+    m_Data.nTabID = g_GlobalDataManager.FindShopTabGroupByName(strToken)->GetData()->nID;
 
     return m_Data.nShopID;
 }

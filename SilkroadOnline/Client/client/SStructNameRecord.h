@@ -6,7 +6,7 @@
 
 // SStructNameRecord: the structure record of an event zone (CGlobalDataManager's map at +0x584, one
 // per eventzonedata.txt row of data type 55 of LoadData: operator new(0x94), ctor 0x9018C0;
-// destructor 0x8EC200). CGlobalDataManager::FindRecordAt1412 (0x938A10) returns it; CICATStruct's
+// destructor 0x8EC200). CGlobalDataManager::FindStructure (0x938A10) returns it; CICATStruct's
 // debug line resolves its name key. No ported body fills it after the constructor (the values are
 // set elsewhere); no vptr, name ours.
 struct SStructNameRecord

@@ -384,7 +384,7 @@ void CICATStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
     if (g_Game.m_settings.bLodDebug)
     {
         LWString strName;
-        SStructNameRecord* pNameRecord = g_GlobalDataManager.FindRecordAt1412((BYTE)m_dwStructId);
+        SStructNameRecord* pNameRecord = g_GlobalDataManager.FindStructure((BYTE)m_dwStructId);
         strName.assign(*g_TextStringManager.GetText(pNameRecord->strNameKey), 0, LWString::npos);
         wchar_t szLine[kDebugBufferChars];
         swprintf_s(szLine, kDebugBufferChars, L"%s [ %d ] [%s]", L"[Debug] OnEntered", m_dwStructId,
@@ -416,7 +416,7 @@ void CICATStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
     LoadReferenceModel(1);                          // slot 24
 
     // The structure stands at the height of its zone's anchor.
-    SEventZoneRecord* pZone = g_GlobalDataManager.FindRecordAt1364((BYTE)m_dwStructId);
+    SEventZoneRecord* pZone = g_GlobalDataManager.FindEventZone((BYTE)m_dwStructId);
     m_movement.serverPos.place.y = pZone->pZoneObject->m_fY;
     SetWorldPosition(&m_movement.serverPos.place);  // slot 37
 

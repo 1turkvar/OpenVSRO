@@ -23771,3 +23771,57 @@ sro_client	0x9018c0	sub_9018C0	SStructNameRecord::SStructNameRecord
 sro_client	0x8ba820	sub_8BA820	SRentItemRecord::SetDuration
 sro_client	0x93f5f0	sub_93F5F0	CGlobalDataManager::GetItemData
 sro_client	0x8c7110	sub_8C7110	WStringFromQuotedLine
+sro_client	0x95ee40	sub_95EE40	CShopItemData::CShopItemData
+sro_client	0x95eeb0	sub_95EEB0	CShopItemData::~CShopItemData
+sro_client	0x95f000	sub_95F000	CShopItemData::~CShopItemData (scalar deleting)
+sro_client	0x95eee0	sub_95EEE0	CShopItemData::ParseRecord
+sro_client	0x95ef90	sub_95EF90	CShopItemData::InitializeItem
+sro_client	0x95ef80	sub_95EF80	CShopItemData::GetData
+sro_client	0x95eff0	sub_95EFF0	CShopItemData::GetItem
+sro_client	0x8ba4c0	sub_8BA4C0	CSOItem::dwRefItemId (inline setter)
+sro_client	0x8ba4e0	sub_8BA4E0	CSOItem::byOptLevel (inline setter)
+sro_client	0x8ba490	sub_8BA490	CSOItem::dwMaxStack (inline setter)
+sro_client	0x983890	sub_983890	CRefShopdata::CRefShopdata
+sro_client	0x982f70	sub_982F70	CRefShopdata::~CRefShopdata
+sro_client	0x983140	sub_983140	CRefShopdata::~CRefShopdata (scalar deleting)
+sro_client	0x982750	sub_982750	CRefShopdata::GetData
+sro_client	0x982760	sub_982760	CRefShopdata::GetTabGroups
+sro_client	0x983000	sub_983000	CRefShopdata::ParseRecord
+sro_client	0x983a60	sub_983A60	CRefShopdata::AddTabGroup
+sro_client	0x667120	sub_667120	GetPaymentDeviceKinds
+sro_client	0x78ec50	sub_78EC50	SPackagePaymentData::Reset
+sro_client	0x78ece0	sub_78ECE0	SPackagePaymentData::GetKind3Price
+sro_client	0x981040	sub_981040	SRefPackageItemData::SRefPackageItemData
+sro_client	0x9810a0	sub_9810A0	SRefPackageItemData::~SRefPackageItemData
+sro_client	0x981920	sub_981920	CRefPackageItemData::CRefPackageItemData
+sro_client	0x9819c0	sub_9819C0	CRefPackageItemData::~CRefPackageItemData
+sro_client	0x981ae0	sub_981AE0	CRefPackageItemData::~CRefPackageItemData (scalar deleting)
+sro_client	0x9809b0	sub_9809B0	CRefPackageItemData::GetData
+sro_client	0x9809a0	sub_9809A0	CRefPackageItemData::GetItems
+sro_client	0x9809c0	sub_9809C0	CRefPackageItemData::GetPaymentData
+sro_client	0x9811f0	sub_9811F0	CRefPackageItemData::ParseRecord
+sro_client	0x981b00	sub_981B00	CRefPackageItemData::AddItem
+sro_client	0x980d90	sub_980D90	CRefPackageItemData::ApplyPaymentData
+sro_client	0x983a70	sub_983A70	CRefShopGoodsData::CRefShopGoodsData
+sro_client	0x983ae0	sub_983AE0	CRefShopGoodsData::~CRefShopGoodsData
+sro_client	0x983b50	sub_983B50	CRefShopGoodsData::~CRefShopGoodsData (scalar deleting)
+sro_client	0x983b10	sub_983B10	CRefShopGoodsData::GetData
+sro_client	0x983b70	sub_983B70	CRefShopGoodsData::ParseRecord
+sro_client	0x983b20	sub_983B20	CRefShopGoodsData::InitializeItem
+sro_client	0x984830	sub_984830	CRefShopGroupData::CRefShopGroupData
+sro_client	0x984280	sub_984280	CRefShopGroupData::~CRefShopGroupData
+sro_client	0x983ca0	sub_983CA0	CRefShopGroupData::GetData
+sro_client	0x983cb0	sub_983CB0	CRefShopGroupData::GetShops
+sro_client	0x9842e0	sub_9842E0	CRefShopGroupData::ParseRecord
+sro_client	0x984990	sub_984990	CRefShopGroupData::AddShop
+sro_client	0x980700	sub_980700	CRefMappingShopGroup::CRefMappingShopGroup (implicit, returns this)
+sro_client	0x980710	nullsub_12	CRefMappingShopGroup::~CRefMappingShopGroup (implicit)
+sro_client	0x980720	sub_980720	CRefMappingShopGroup::GetData
+sro_client	0x980730	sub_980730	CRefMappingShopGroup::ParseRecord
+sro_client	0x926560	sub_926560	CGlobalDataManager::FindShopByName
+sro_client	0x926670	sub_926670	CGlobalDataManager::FindShopTabGroupByName
+sro_client	0x9260b0	sub_9260B0	CGlobalDataManager::FindShopTabByName
+sro_client	0x926880	sub_926880	CGlobalDataManager::FindPackageByName
+sro_client	0x926340	sub_926340	CGlobalDataManager::FindShopGroupByName
+sro_client	0x9383e0	sub_9383E0	CGlobalDataManager::FindEventZone
+sro_client	0x938a10	sub_938A10	CGlobalDataManager::FindStructure

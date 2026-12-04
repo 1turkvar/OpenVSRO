@@ -1,7 +1,7 @@
 #include "NavMesh_new/RegionManagerBody.h"   // SNavCallBack (winsock2.h before windows.h)
 #include "EventZoneCallback.h"
 #include "BSLib/PoolStl.h"                  // LSet, LMap
-#include "Data/RefShopLookups.h"            // g_GlobalDataManager (FindRecordAt1364 0x9383E0)
+#include "Data/RefShopLookups.h"            // g_GlobalDataManager (FindEventZone 0x9383E0)
 #include "SEventZoneRecord.h"
 #include "CICPlayer.h"                      // g_pLocalPlayer (its event team)
 
@@ -46,7 +46,7 @@ int __cdecl OnEventZoneObject(void* pZone, DWORD dwFlags, void* pObj)
         return GetEventZoneState(dwZoneId) == 0;
 
     // BUG(CL-1020): the rule map is keyed by a BYTE, so only the low byte of the zone id is looked up.
-    SEventZoneRecord* pRule = g_GlobalDataManager.FindRecordAt1364((BYTE)dwZoneId);
+    SEventZoneRecord* pRule = g_GlobalDataManager.FindEventZone((BYTE)dwZoneId);
     if (!pRule)
         return 0;
 

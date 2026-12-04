@@ -12,7 +12,7 @@ struct SNavCallBack;         // NavMesh_new/RegionManagerBody.h
 // SEventZoneRecord: one row of eventzonedata.txt (data type 55 of CGlobalDataManager::LoadData:
 // operator new(0xE0), ctor 0x750190 -> 0x750050, Read 0x7501A0; destructor 0x7500D0 via 0x750180),
 // filed by its ID in CGlobalDataManager's map at +0x554 and by astrText50[1] in the multimaps
-// +0x560 (all), +0x56C (BARRICADE) and +0x578 (HEADQUARTERS). CGlobalDataManager::FindRecordAt1364
+// +0x560 (all), +0x56C (BARRICADE) and +0x578 (HEADQUARTERS). CGlobalDataManager::FindEventZone
 // (0x9383E0) returns it (the callers pass it through the identity cast 0x750040). No vptr, name
 // ours; the meanings of the other columns wait for their users.
 struct SEventZoneRecord

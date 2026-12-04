@@ -14,7 +14,7 @@
 #include "BSLib/Util/StringCheck.h"                   // CStringLineReader, CStringProcess, STRING_SEPARATORS
 #include "client/StringConvert.h"                     // WideToLString
 #include "client/TypeID.h"                            // STypeID
-#include "client/Data/RefShopLookups.h"               // the unported shop records' views (AddTabGroup, AddItem ...)
+#include "client/Data/RefShopLookups.h"               // the shop record classes of the finders
 #include "client/Data/SObjectDefinition.h"
 #include "client/Data/CCharacterData.h"
 #include "client/Data/CItemData.h"
@@ -35,6 +35,12 @@
 #include "client/Data/LevelGoldData.h"
 #include "client/Data/StallNetworkData.h"
 #include "client/Data/CRefShopTabGroupData.h"
+#include "client/Data/CShopItemData.h"
+#include "client/Data/CRefShopdata.h"
+#include "client/Data/CRefPackageItemData.h"
+#include "client/Data/CRefShopGoodsData.h"
+#include "client/Data/CRefShopGroupData.h"
+#include "client/Data/CRefMappingShopGroup.h"
 #include "client/Data/CRefShopTabData.h"
 #include "client/Data/CRefMappingShopWithTabData.h"
 #include "client/Data/CRefScrapOfPackageItemData.h"
@@ -239,8 +245,8 @@ namespace
 //   95 / 101 refqusetreward / refeventreward  97 collectionbook_theme  98 collectionbook_item
 //   99 refrentitem  102 siegefortressreward  103 refsiegeblessbuff  104 refsiegedungeon
 //   106 groupworld_config_forclient
-// Not ported yet (their rows are skipped here; see AppCore_notes.md "Login path gaps"): 17, 26 (with
-// its after-load pass), 35, 39, 40, 52, 53, 77.
+// Not ported yet (their rows are skipped here; see AppCore_notes.md "Login path gaps"): 26 (with its
+// after-load pass), 77.
 BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nDataType, int nFileList)
 {
     HANDLE hFile = pFM->Open(pszPath, GENERIC_READ, 0);                // slot 11
@@ -540,6 +546,28 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             }
             break;
 
+        case 17:
+            if (ReadIntColumn(pLine))
+            {
+                // The goods of a tab, in file order.
+                CShopItemData* pItem = new CShopItemData;
+                pItem->ParseRecord(pLine, &separators);
+                pItem->InitializeItem();
+                DWORD dwTabID = (DWORD)pItem->GetData()->nTabID;
+                LMap<DWORD, LList<CShopItemData*>::Type*>::Type::iterator it = m_mapShopItems.find(dwTabID);
+                if (it != m_mapShopItems.end())
+                {
+                    it->second->push_back(pItem);
+                }
+                else
+                {
+                    LList<CShopItemData*>::Type* pItems = new LList<CShopItemData*>::Type;
+                    pItems->push_back(pItem);
+                    m_mapShopItems.insert(std::make_pair(dwTabID, pItems));
+                }
+            }
+            break;
+
         case 18:
             if (ReadIntColumn(pLine))
             {
@@ -716,6 +744,15 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             }
             break;
 
+        case 35:
+            if ((BYTE)ReadIntColumn(pLine))
+            {
+                CRefShopdata* pShop = new CRefShopdata;
+                int nID = pShop->ParseRecord(pLine, &separators);
+                m_mapRefShop.insert(std::make_pair((DWORD)nID, pShop));
+            }
+            break;
+
         case 36:
             if ((BYTE)ReadIntColumn(pLine))
             {
@@ -749,6 +786,29 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                 LMap<DWORD, CRefShopTabGroupData*>::Type::iterator itGroup =
                     m_mapRefShopTabGroup.find((DWORD)mapping.GetData()->nTabID);
                 itShop->second->AddTabGroup(itGroup->second);
+            }
+            break;
+
+        case 39:
+            if ((BYTE)ReadIntColumn(pLine))
+            {
+                CRefPackageItemData* pPackage = new CRefPackageItemData;
+                int nID = pPackage->ParseRecord(pLine, &separators);
+                m_mapPackageItem.insert(std::make_pair((DWORD)nID, pPackage));
+            }
+            break;
+
+        case 40:
+            if ((BYTE)ReadIntColumn(pLine))
+            {
+                // The package goes into its tab's slot; the row object (and the package item it
+                // builds) is dropped. BUG(CL-1059): the tab and the package are not checked for a miss.
+                CRefShopGoodsData goods;
+                goods.ParseRecord(pLine, &separators);
+                CRefShopTabData* pTab = m_mapRefShopTab.find((DWORD)goods.GetData()->nTabID)->second;
+                CRefPackageItemData* pPackage = m_mapPackageItem.find((DWORD)goods.GetData()->nPackageID)->second;
+                pTab->SetGoodsSlot(pPackage, goods.GetData()->bySlotIndex);
+                goods.InitializeItem();
             }
             break;
 
@@ -853,6 +913,28 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                 WORD wKey = pStock->Parse(pLine, &separators);
                 m_setStockQuantityKey.insert(wKey);
                 m_mapStockQuantity.insert(std::make_pair(wKey, pStock));
+            }
+            break;
+
+        case 52:
+            if ((BYTE)ReadIntColumn(pLine))
+            {
+                // Filed by its id and by its code name.
+                CRefShopGroupData* pGroup = new CRefShopGroupData;
+                WORD wGroupID = pGroup->ParseRecord(pLine, &separators);
+                m_mapRefShopGroup.insert(std::make_pair((DWORD)wGroupID, pGroup));
+                m_mapRefShopGroupByName.insert(std::make_pair(pGroup->GetData()->strCodeName, pGroup));
+            }
+            break;
+
+        case 53:
+            if ((BYTE)ReadIntColumn(pLine))
+            {
+                // BUG(CL-1059): the group and the shop are not checked for a miss.
+                CRefMappingShopGroup mapping;
+                WORD wGroupID = mapping.ParseRecord(pLine, &separators);
+                CRefShopGroupData* pGroup = m_mapRefShopGroup.find((DWORD)wGroupID)->second;
+                pGroup->AddShop(m_mapRefShop.find((DWORD)mapping.GetData()->nShopID)->second);
             }
             break;
 
@@ -2264,6 +2346,82 @@ DWORD CGlobalDataManager::GetItemIdByWideName(LPCWSTR pszCodeName)
     return pItem->GetRecord()->dwID;
 }
 
+// 0x926560
+CRefShopdata* CGlobalDataManager::FindShopByName(const LWString& strCodeName)
+{
+    for (LMap<DWORD, CRefShopdata*>::Type::iterator it = m_mapRefShop.begin(); it != m_mapRefShop.end(); ++it)
+    {
+        if (it->second->GetData()->strCodeName == strCodeName)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x926670
+CRefShopTabGroupData* CGlobalDataManager::FindShopTabGroupByName(const LWString& strCodeName)
+{
+    for (LMap<DWORD, CRefShopTabGroupData*>::Type::iterator it = m_mapRefShopTabGroup.begin();
+         it != m_mapRefShopTabGroup.end(); ++it)
+    {
+        if (it->second->GetData()->strCodeName == strCodeName)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x9260B0
+SRefShopTabData* CGlobalDataManager::FindShopTabByName(const LWString& strCodeName)
+{
+    for (LMap<DWORD, CRefShopTabData*>::Type::iterator it = m_mapRefShopTab.begin(); it != m_mapRefShopTab.end(); ++it)
+    {
+        if (it->second->GetData()->strCodeName == strCodeName)
+            return it->second->GetData();
+    }
+    return NULL;
+}
+
+// 0x926880
+CRefPackageItemData* CGlobalDataManager::FindPackageByName(const LWString& strCodeName)
+{
+    for (LMap<DWORD, CRefPackageItemData*>::Type::iterator it = m_mapPackageItem.begin();
+         it != m_mapPackageItem.end(); ++it)
+    {
+        if (it->second->GetData()->strCodeName == strCodeName)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x926340. A linear search over the by-name map, comparing the records' code names.
+CRefShopGroupData* CGlobalDataManager::FindShopGroupByName(const LWString& strCodeName)
+{
+    for (LMap<LWString, CRefShopGroupData*>::Type::iterator it = m_mapRefShopGroupByName.begin();
+         it != m_mapRefShopGroupByName.end(); ++it)
+    {
+        if (it->second->GetData()->strCodeName == strCodeName)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x9383E0
+SEventZoneRecord* CGlobalDataManager::FindEventZone(BYTE byZoneId)
+{
+    LMap<BYTE, SEventZoneRecord*>::Type::iterator it = m_mapEventZone.find(byZoneId);
+    if (it == m_mapEventZone.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x938A10
+SStructNameRecord* CGlobalDataManager::FindStructure(BYTE byZoneId)
+{
+    LMap<BYTE, SStructNameRecord*>::Type::iterator it = m_mapStructure.find(byZoneId);
+    if (it == m_mapStructure.end())
+        return NULL;
+    return it->second;
+}
+
 // 0x9417F0
 CWorldMapGuideData* CGlobalDataManager::FindMonsterGuideByName(LWString strName)
 {
@@ -2795,9 +2953,9 @@ void CGlobalDataManager::AttachSpecialItemReferences()
 }
 
 // 0x926240: a linear search of the shop groups.
-CRefShopMappingData* CGlobalDataManager::FindShopGroupByNpcId(DWORD dwNpcId)
+CRefShopGroupData* CGlobalDataManager::FindShopGroupByNpcId(DWORD dwNpcId)
 {
-    for (LMap<DWORD, CRefShopMappingData*>::Type::iterator it = m_mapRefShopGroup.begin();
+    for (LMap<DWORD, CRefShopGroupData*>::Type::iterator it = m_mapRefShopGroup.begin();
          it != m_mapRefShopGroup.end(); ++it)
     {
         if (it->second->GetData()->dwNpcID == dwNpcId)

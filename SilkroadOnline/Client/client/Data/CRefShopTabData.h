@@ -47,7 +47,7 @@ C_ASSERT(FIELD_OFFSET(SRefShopTabData, vecGoods) == 0x44);
 
 class CStringProcessW;
 struct STRING_SEPARATORS_W;
-class CRefPackageItemData;          // foreign (RefShopLookups.h); SetGoodsSlot reads its GetData()->nID
+class CRefPackageItemData;          // Data/CRefPackageItemData.h; SetGoodsSlot reads its GetData()->nID
 
 // CRefShopTabData (vftable 0xDE1240, 1 slot), size 0x58.
 class CRefShopTabData

@@ -44,14 +44,15 @@ class CActionWndData;
 class CShopData;
 class CShopGroupData;
 class CShopTabData;
-class CShopItemData;                    // unported (data type 17)
+class CShopItemData;
 class CRefScrapOfPackageItemData;
-class CRefPackageItemData;              // unported (data type 39), view class in RefShopLookups.h
+class CRefPackageItemData;
 class CRefPricePolicyOfItem;
-class CRefShopdata;                     // unported (data type 35), view class in RefShopLookups.h
+class CRefShopdata;
 class CRefShopTabGroupData;
 class CRefShopTabData;
-class CRefShopMappingData;              // unported (data type 52), view class in RefShopLookups.h
+struct SRefShopTabData;                 // Data/CRefShopTabData.h
+class CRefShopGroupData;
 class CRefAccessPermissionOfShop;
 class CRefTreatItemOfShop;
 class CRefRewardPolicyToSellPackageItem;
@@ -197,11 +198,15 @@ public:
     // 0x945AE0: the character record strCodeName (ANSI key, on demand); NULL if none.
     CCharacterData*            FindCharacterDataByCodeName(const LWString& strCodeName);
 
-    // --- code-name finders of the shop ref-data family (Data/CRef*.cpp) ---
+    // --- code-name finders of the shop ref-data family (Data/CRef*.cpp): linear searches by the
+    // record's code name; NULL when none ---
     CRefShopdata*              FindShopByName(const LWString& strCodeName);        // 0x926560 (map +0x35C)
-    CRefShopTabData*           FindShopTabByName(const LWString& strCodeName);     // 0x926670 (map +0x368)
+    // 0x926670 (map +0x368; the folded GetData 0x985A30 reads the group's record).
+    CRefShopTabGroupData*      FindShopTabGroupByName(const LWString& strCodeName);
+    // 0x9260B0 (index FindReferenceByName; map +0x374): the record of the tab.
+    SRefShopTabData*           FindShopTabByName(const LWString& strCodeName);
     CRefPackageItemData*       FindPackageByName(const LWString& strCodeName);     // 0x926880 (map +0x344)
-    CRefShopMappingData*       FindShopMappingByName(const LWString& strCodeName); // 0x926340 (map +0x38C)
+    CRefShopGroupData*         FindShopGroupByName(const LWString& strCodeName);   // 0x926340 (map +0x38C)
     // 0x938140: the quest record of questId (map +0x464), NULL on a miss.
     CQuestData*                sub_938140(DWORD questId);                          // 0x938140
     // 0x93F5F0: the record of the item dwRefItemId (read on demand); asserts (GlobalDataManager.cpp
@@ -268,7 +273,7 @@ public:
     // NPC's ID.
     void                       AssignShopNpcIdsToItems();                          // 0x9413F0
     // 0x926240 (index name FindRecordByField24): the shop group of the NPC dwNpcId; NULL if none.
-    CRefShopMappingData*       FindShopGroupByNpcId(DWORD dwNpcId);                // 0x926240
+    CRefShopGroupData*         FindShopGroupByNpcId(DWORD dwNpcId);                // 0x926240
 
     // --- siege fortresses ---
     // 0x8CB9E0 (inline): the fortress records (+0x548).
@@ -297,10 +302,11 @@ public:
     void                       SetShownGuideMask(ULONGLONG qwMask);                // 0x8CBC20
 
     // --- event zones / structures ---
-    // 0x9383E0 (index name FindRecordAt1364): the event zone byKey (map +0x554), NULL on a miss.
-    SEventZoneRecord*          FindRecordAt1364(BYTE byKey);                       // 0x9383E0
-    // 0x938A10 (index name FindRecordAt1412): the structure record byKey (map +0x584).
-    SStructNameRecord*         FindRecordAt1412(BYTE byKey);                       // 0x938A10
+    // 0x9383E0 (index name FindRecordAt1364): the event zone byZoneId (map +0x554); NULL if none.
+    SEventZoneRecord*          FindEventZone(BYTE byZoneId);                       // 0x9383E0
+    // 0x938A10 (index name FindRecordAt1412): the structure of the event zone byZoneId (map +0x584);
+    // NULL if none.
+    SStructNameRecord*         FindStructure(BYTE byZoneId);                       // 0x938A10
     // 0x9373B0 / 0x937410: the group-world config record of dwId (map +0x854) / add one.
     SGroupWorldConfig*         FindRecordAt2132(DWORD dwId);                       // 0x9373B0
     void                       InsertRecordAt2132(DWORD dwId, SGroupWorldConfig* pRecord); // 0x937410
@@ -353,15 +359,15 @@ public:
     LMap<DWORD, CShopData*>::Type                   m_mapShopData;              // +308
     LMap<DWORD, CShopGroupData*>::Type              m_mapShopGroupData;         // +314
     LMap<DWORD, CShopTabData*>::Type                m_mapShopTabData;           // +320
-    LMap<DWORD, LList<CShopItemData*>::Type*>::Type m_mapShopItems;             // +32C
+    LMap<DWORD, LList<CShopItemData*>::Type*>::Type m_mapShopItems;             // +32C shopitemdata.txt by tab
     LMap<DWORD, CRefScrapOfPackageItemData*>::Type  m_mapScrapOfPackageItem;    // +338 refscrapofpackageitem.txt
     LMap<DWORD, CRefPackageItemData*>::Type         m_mapPackageItem;           // +344 refpackageitem.txt
     LMap<DWORD, CRefPricePolicyOfItem*>::Type       m_mapPricePolicyOfItem;     // +350 refpricepolicyofitem.txt
     LMap<DWORD, CRefShopdata*>::Type                m_mapRefShop;               // +35C refshop.txt
     LMap<DWORD, CRefShopTabGroupData*>::Type        m_mapRefShopTabGroup;       // +368 refshoptabgroup.txt
     LMap<DWORD, CRefShopTabData*>::Type             m_mapRefShopTab;            // +374 refshoptab.txt
-    LMap<DWORD, CRefShopMappingData*>::Type         m_mapRefShopGroup;          // +380 refshopgroup.txt
-    LMap<LWString, CRefShopMappingData*>::Type      m_mapRefShopGroupByName;    // +38C
+    LMap<DWORD, CRefShopGroupData*>::Type           m_mapRefShopGroup;          // +380 refshopgroup.txt
+    LMap<LWString, CRefShopGroupData*>::Type        m_mapRefShopGroupByName;    // +38C
     LMap<DWORD, CRefAccessPermissionOfShop*>::Type  m_mapAccessPermissionOfShop; // +398
     LMap<DWORD, CRefTreatItemOfShop*>::Type         m_mapTreatItemOfShop;       // +3A4
     LMap<DWORD, CRefRewardPolicyToSellPackageItem*>::Type m_mapRewardPolicyToSellPackageItem; // +3B0

@@ -11,12 +11,20 @@
 // the fields the inlined getters of the ported users read are named.
 struct CSOItem
 {
-    BYTE  reserved_000[0x34];   // +0x000 vptr (CObj) and the unrecovered head
-    DWORD dwRefItemId;          // +0x034 ref object id of the item (inlined getter 0x8BA470)
+    BYTE  reserved_000[0x28];   // +0x000 vptr (CObj) and the unrecovered head
+    BYTE  byShopItem;           // +0x028 1: built for a shop window (CShopItemData::InitializeItem)
+    BYTE  reserved_029[0x0B];   // +0x029
+    DWORD dwRefItemId;          // +0x034 ref object id of the item (inlined getter 0x8BA470,
+                                //        setter 0x8BA4C0)
     BYTE  reserved_038[0x54];   // +0x038
-    BYTE  byOptLevel;           // +0x08C plus value of the item (inlined getter 0x8BA570)
-    BYTE  reserved_08D[0x143];  // +0x08D .. +0x1CF
+    BYTE  byOptLevel;           // +0x08C plus value of the item (inlined getter 0x8BA570, setter
+                                //        0x8BA4E0)
+    BYTE  reserved_08D[0x0F];   // +0x08D
+    DWORD dwMaxStack;           // +0x09C the item record's +0x1C0 column (inlined setter 0x8BA490)
+    BYTE  reserved_0A0[0x130];  // +0x0A0 .. +0x1CF
 };
+C_ASSERT(offsetof(CSOItem, byShopItem)  == 0x028);
 C_ASSERT(offsetof(CSOItem, dwRefItemId) == 0x034);
 C_ASSERT(offsetof(CSOItem, byOptLevel)  == 0x08C);
+C_ASSERT(offsetof(CSOItem, dwMaxStack)  == 0x09C);
 C_ASSERT(sizeof(CSOItem) == 0x1D0);

@@ -59,7 +59,7 @@ int CRefShopTabData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparat
 
     pLine->ReadToken(&strToken, pSeparators, true, false);
     // BUG(CL-SHOP-NULLDEREF): reference-tab lookup result dereferenced without a null check.
-    m_Data.nRefTabID = g_GlobalDataManager.FindShopTabByName(strToken)->GetData()->nID;
+    m_Data.nRefTabID = g_GlobalDataManager.FindShopTabGroupByName(strToken)->GetData()->nID;
 
     pLine->ReadToken(&strToken, pSeparators, true, false);
     SetRefDataString(&m_Data.strNameStrID, strToken.c_str(), REFDATA_FOLDER_NONE);

@@ -1573,6 +1573,13 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefScrapOfPackageItemData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefShopTabData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefShopTabGroupData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CShopItemData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefShopdata.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\SPackagePaymentData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefPackageItemData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefShopGoodsData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefShopGroupData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefMappingShopGroup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefTreatItemOfShop.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CShopItemStockPeriod.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CShopItemStockQuantity.obj \
