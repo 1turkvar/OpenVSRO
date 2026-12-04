@@ -91,3 +91,8 @@ BOOL SplitPackPath(LString strPath, LString* pstrContainer, LString* pstrInner);
 // 0x4012d0: last write time of a file of a container of pMgr (creation time is read and
 // dropped). Returns the manager's result, 0 when the file cannot be found or opened.
 int GetPackFileTime(const char* pszPath, CPackFileManager* pMgr, FILETIME* pftLastWrite);
+
+// Launcher 0x4088a0, sro_client 0x4CCAD0: loads GFXFileManager.dll from pszDir, opens the
+// directory and every *.pk2 file in it and registers them in pManager (pack files by their
+// lower-case file name). Also makes pszDir the current directory.
+BOOL LoadPackFiles(const char* pszDir, CPackFileManager* pManager);

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Launcher/Agreement.h"
-#include "Launcher/FileTransMgrFM.h"
+#include "Common/Framework/FileTransMgrFM.h"
 
 class IFileManager;
 

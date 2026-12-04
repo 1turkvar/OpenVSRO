@@ -1,4 +1,4 @@
-#include "Launcher/FileTransMgrFM.h"
+#include "Common/Framework/FileTransMgrFM.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -258,4 +258,58 @@ int GetPackFileTime(const char* pszPath, CPackFileManager* pMgr, FILETIME* pftLa
     int nResult = pObject->GetFileTime(hFile, &ftCreation, pftLastWrite);
     pObject->Close(hFile);
     return nResult;
+}
+
+namespace
+{
+
+// Launcher 0x40df70
+LString GetGfxDllPath(LString strDir)
+{
+    return strDir + "\GFXFileManager.dll";
+}
+
+} // namespace
+
+// BUG(LD-021): the FindFirstFileA handle is never closed.
+BOOL LoadPackFiles(const char* pszDir, CPackFileManager* pManager)
+{
+    SetCurrentDirectoryA(pszDir);
+    LString strDll = GetGfxDllPath(LString(pszDir));
+    if (!pManager->m_Dll.LoadDll(strDll))
+        return FALSE;
+
+    IFileManager* pDirManager = pManager->m_Dll.CreateObject(LString(pszDir), 2, 1,
+                                                                (DWORD)(DWORD_PTR)&PackCallback,
+                                                                LAUNCHER_PACK_KEY);
+    if (!pDirManager)
+        return FALSE;
+    pManager->m_mapManagers.insert(
+        GFXFileManagerMap::value_type(LString("WINDOWS_FILE_SYSTEM"), pDirManager));
+
+    WIN32_FIND_DATAA fd;
+    HANDLE hFind = FindFirstFileA("*.pk2", &fd);
+    if (hFind == INVALID_HANDLE_VALUE)
+        return TRUE;
+
+    LString strLower;
+    LString strPath;
+    for (;;)
+    {
+        strPath.assign(pszDir, strlen(pszDir));
+        strPath.append("\\", 1);
+        strPath.append(fd.cFileName, strlen(fd.cFileName));
+        IFileManager* pPack = pManager->m_Dll.CreateObject(LString(strPath.c_str()), 1, 1,
+                                                              (DWORD)(DWORD_PTR)&PackCallback,
+                                                              LAUNCHER_PACK_KEY);
+        if (!pPack)
+            return FALSE;
+        StringToLowerMbcs(fd.cFileName, strLower);
+        strcpy_s(fd.cFileName, MAX_PATH, strLower.c_str());
+        pManager->m_mapManagers.insert(
+            GFXFileManagerMap::value_type(LString(fd.cFileName), pPack));
+
+        if (!FindNextFileA(hFind, &fd))
+            return GetLastError() == ERROR_NO_MORE_FILES;
+    }
 }

@@ -7,7 +7,7 @@
 #include "BSLib/ChunkAllocator.h"
 #include "BSLib/PoolStl.h"
 
-// A peer of the launcher's datagram peer table (60 bytes, pooled). The generated destructor
+// A peer of the client network object's datagram peer table (60 bytes, pooled). The generated destructor
 // is 0x407910.
 struct PEER_ENTRY
 {
@@ -42,8 +42,8 @@ C_ASSERT(sizeof(PEER_ENTRY) == 0x3C);
 
 typedef LVector<PEER_ENTRY*>::Type PeerSlotVector;
 
-// Fixed number of peer slots (CClientNetData +0x248). Slot 0 is the server: CClientNet sends to
-// the server address for it.
+// Fixed number of peer slots (a member of the program's CClientNetData). Slot 0 is the server:
+// CClientNetBase sends to the server address for it.
 class CPeerTable
 {
 public:
@@ -78,7 +78,7 @@ C_ASSERT(FIELD_OFFSET(CPeerTable, m_w14) == 0x14);
 C_ASSERT(FIELD_OFFSET(CPeerTable, m_Pool) == 0x18);
 C_ASSERT(sizeof(CPeerTable) == 0x58);
 
-// Values of peer pairs (CClientNetData +0x244, 0x14 bytes): row b, column a is at
+// Values of peer pairs (the program's CClientNetData points to one, 0x14 bytes): row b, column a is at
 // a + b * (m_nMax + 1). m_nMax is not initialised by the constructor.
 struct PEER_PAIR_TABLE
 {

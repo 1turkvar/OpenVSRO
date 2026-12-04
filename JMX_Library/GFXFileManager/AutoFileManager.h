@@ -16,7 +16,7 @@ class IFileManager;
 // One source for two builds:
 // - the server's navigation data loader (the member CMapLoader +0x1C; SR_GameServer);
 // - the launcher (Client\Launcher, vftable 0x492b44: one owner for Media.pk2, one for the pack
-//   file set of the file transfer manager, CPackFileManager in Launcher\FileTransMgrFM.h). Its
+//   file set of the file transfer manager, CPackFileManager in Common\Framework\FileTransMgrFM.h). Its
 //   build defines AUTOFILEMANAGER_LAUNCHER. Its strings are the launcher's LString
 //   (BSLib\PoolStl.h, which the launcher includes before this header), FreeDll and
 //   ReleaseObject are members, the destructor is inline and CreateObject takes its parameters in
