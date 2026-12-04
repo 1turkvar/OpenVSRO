@@ -28,9 +28,6 @@ extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuild
 extern int  (__thiscall* CCharacterDependentData_GetGuildRelationshipCode)(SCharDependentDataView* pData, DWORD dwGuildId); // 0x998280
 // The spawn-packet string reader (free; narrow string with a 16-bit length).
 extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
-// CGFontTexture members (unported; the guild record's label texture).
-extern void (__thiscall* CGFontTexture_SetTextWithDefaultFont)(void* font, const LWString* pText); // 0x8B3BD0
-extern void (__thiscall* CGFontTexture_RenderBackground)(void* font, const D3DXVECTOR3* pScreen, int nAlpha); // 0x8B4D90
 
 namespace
 {
@@ -137,8 +134,8 @@ void CICGuard::OnTransformChanged(int nKind, int /*nParam*/)
     wchar_t szLabel[kLabelBufferChars];
     swprintf_s(szLabel, kLabelBufferChars, L"[%s]", m_pGuild->strName.c_str());
     LWString strLabel(szLabel);
-    CGFontTexture_SetTextWithDefaultFont(m_pGuild->pNameLabel, &strLabel);
-    CGFontTexture_RenderBackground(m_pGuild->pNameLabel, &m_vLabelPos, kLabelAlpha);
+    m_pGuild->pNameLabel->SetTextWithDefaultFont(&strLabel);
+    m_pGuild->pNameLabel->RenderBackground(&m_vLabelPos, kLabelAlpha);
 }
 
 // 0x9C6F20 (slot 20)

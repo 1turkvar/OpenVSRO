@@ -16,7 +16,6 @@
 #include "SGuildView.h"
 #include "SCharDependentDataView.h"
 #include "SSkillDataView.h"
-#include "SFontTextureView.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SSoundManagerView.h"
 #include "EquipGearByLevel.h"                   // EquipGearByLevelImpl
@@ -71,12 +70,6 @@ extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LStrin
 // The text table lookups (free; receiver = the table).
 extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
 extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
-// CGFontTexture members (unported; the owner label m_abOwnerFont and the other labels).
-extern void (__thiscall* CGFontTexture_Construct)(void* font);                                  // 0x8B4F30
-extern void (__thiscall* CGFontTexture_Destruct)(void* font);                                   // 0x8B3CD0
-extern void (__thiscall* CGFontTexture_SetTextWithDefaultFont)(void* font, const LWString* pText); // 0x8B3BD0
-extern void (__thiscall* CGFontTexture_RenderBackground)(void* font, const D3DXVECTOR3* pScreen, int nAlpha); // 0x8B4D90
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);            // 0x8B2B70
 // CCObjCharacter (unported): the model of characters with equipment (operator new 0x1A4).
 extern CCObjAnimation* (__thiscall* CCObjCharacter_Construct)(void* pMemory, CICharactor* pOwner); // 0xA61C90
 
@@ -134,10 +127,6 @@ namespace
     const BYTE   kCountryEurope       = 1;
 
 
-    SFontTextureView* FontView(void* pFont)
-    {
-        return static_cast<SFontTextureView*>(pFont);
-    }
 }
 
 // --- lifecycle ---------------------------------------------------------------------------------------
@@ -146,7 +135,6 @@ namespace
 CICCos::CICCos()
 {
     // m_cosLink (0x9C5C80) and m_strOwnerName are constructed; m_byUnknown7AC stays unset.
-    CGFontTexture_Construct(m_abOwnerFont);
     m_customFlags.clear();
     m_customFlags.insert(kInitialCustomFlag);
     m_dwOwnerGID = 0;
@@ -162,7 +150,6 @@ CICCos::~CICCos()
 {
     KillTimer(TIMER_OWNER_STALL);
     KillTimer(TIMER_COOLDOWNS);
-    CGFontTexture_Destruct(m_abOwnerFont);
     // m_strOwnerName, m_cosLink (unlink 0x9C5650), then ~CICNonuser (0x9D4330).
 }
 
@@ -344,17 +331,17 @@ void CICCos::Update()
     CIGIDObject* pOwner = CIGIDObject::GetGidObject(m_dwOwnerGID);
     if (pOwner)
     {
-        CGFontTexture_SetAllColorSlots(m_abOwnerFont, FontView(pOwner->m_abNameFont)->dwColor);
+        m_ownerFont.SetAllColorSlots(pOwner->m_nameFont.m_dwDefaultColor);
         if (GetCosKind() == COS_FELLOW)
         {
             SGuildView* pGuild = static_cast<CICUser*>(pOwner)->GetGuild();
             if (pGuild)
-                CGFontTexture_SetAllColorSlots(m_abOwnerFont, FontView(pGuild->pNameLabel)->dwColor);
+                m_ownerFont.SetAllColorSlots(pGuild->pNameLabel->m_dwDefaultColor);
         }
     }
     else if (GetCosKind() != COS_FELLOW)
     {
-        CGFontTexture_SetAllColorSlots(m_abOwnerFont, kOwnerColorNone);
+        m_ownerFont.SetAllColorSlots(kOwnerColorNone);
     }
 }
 
@@ -380,7 +367,7 @@ void CICCos::OnTransformChanged(int nKind, int nParam)
         if (!m_strOwnerName.empty())
         {
             m_vLabelPos.y = (float)(m_vLabelPos.y - kOwnerLabelRaise);
-            CGFontTexture_RenderBackground(m_abOwnerFont, &m_vLabelPos, kLabelAlpha);
+            m_ownerFont.RenderBackground(&m_vLabelPos, kLabelAlpha);
         }
         if (dwFog)
             g_RStateMgr.SetRenderState(kFogEnable, 1);
@@ -545,7 +532,7 @@ void CICCos::ReadSpawnData(CMsgStreamBuffer* pMsg)
 
     LWString strName(m_strName);
     SetName(&strName, 0);                       // slot 29
-    CGFontTexture_SetAllColorSlots(m_abNameFont, kNameColorCos);
+    m_nameFont.SetAllColorSlots(kNameColorCos);
     SetOwnerName(&m_strOwnerName, 1);
     ApplySpawnPosition();                       // slot 27
 
@@ -639,7 +626,7 @@ void CICCos::SetOwnerName(const LString* pName, int bRebuildLabel)
     }
     if (GetCosKind() == COS_FELLOW)
         strLabel = L"[" + strLabel + L"]";
-    CGFontTexture_SetTextWithDefaultFont(m_abOwnerFont, &strLabel);
+    m_ownerFont.SetTextWithDefaultFont(&strLabel);
 }
 
 // 0x9C66E0 (slot 19)

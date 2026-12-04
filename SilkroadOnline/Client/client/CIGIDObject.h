@@ -6,6 +6,7 @@
 #include "BSNet/CClassLink.h"     // CClassLink<T>
 #include "CIObject.h"
 #include "SInterp.h"               // SInterpFloat
+#include "CGFontTexture.h"         // the name / title labels
 
 class CMsgStreamBuffer;
 struct SObjectDefinition;
@@ -157,9 +158,9 @@ public:
     D3DXVECTOR3             m_vSpawnPos;          // +0x100 ReadSpawnPosition, region-local
     float                   m_fSpawnAngle;        // +0x10C ReadSpawnPosition, radians
     LWString                m_strName;            // +0x110
-    BYTE                    m_abNameFont[0x68];   // +0x12C CGFontTexture of the name (unported; ctor 0x8B4F30)
+    CGFontTexture           m_nameFont;         // +0x12C the name label
     LWString                m_strTitle;           // +0x194
-    BYTE                    m_abTitleFont[0x68];  // +0x1B0 CGFontTexture of the title
+    CGFontTexture           m_titleFont;        // +0x1B0 the title label
     float                   m_fUnknown218;        // +0x218 not touched by CIGIDObject; CICUser's ctor sets 20
     DWORD                   m_dwRefObjId;         // +0x21C ref object id (-1 = none)
     SObjectDefinition*      m_pRefObj;            // +0x220 its record
@@ -195,9 +196,9 @@ C_ASSERT(offsetof(CIGIDObject, m_wSpawnRegionId)    == 0xFC);
 C_ASSERT(offsetof(CIGIDObject, m_vSpawnPos)         == 0x100);
 C_ASSERT(offsetof(CIGIDObject, m_fSpawnAngle)       == 0x10C);
 C_ASSERT(offsetof(CIGIDObject, m_strName)           == 0x110);
-C_ASSERT(offsetof(CIGIDObject, m_abNameFont)        == 0x12C);
+C_ASSERT(offsetof(CIGIDObject, m_nameFont)        == 0x12C);
 C_ASSERT(offsetof(CIGIDObject, m_strTitle)          == 0x194);
-C_ASSERT(offsetof(CIGIDObject, m_abTitleFont)       == 0x1B0);
+C_ASSERT(offsetof(CIGIDObject, m_titleFont)       == 0x1B0);
 C_ASSERT(offsetof(CIGIDObject, m_fUnknown218)       == 0x218);
 C_ASSERT(offsetof(CIGIDObject, m_dwRefObjId)        == 0x21C);
 C_ASSERT(offsetof(CIGIDObject, m_pRefObj)           == 0x220);

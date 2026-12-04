@@ -25,8 +25,6 @@ extern BYTE g_CIFConfirmboxMessageMap_D9A3F4;
 extern char (__thiscall* CIFBltImage_LoadCompressedBitmap)(CIFWnd* pImage, int nWidth, int nHeight,
                                                             int nPackedSize, size_t nDataSize,
                                                             const BYTE* pData);                    // 0x62C6A0
-// 0x8B4400: the font's mask of colour slot nSlot (5: every slot).
-extern void (__thiscall* CGFontTexture_SetMaskSlot)(void* font, int nSlot, DWORD dwMask);          // 0x8B4400
 
 namespace
 {
@@ -35,7 +33,6 @@ namespace
     const DWORD OVERLAY_COLOR = 0xCC000000;   // the screen behind the box darkened
     const int   BOX_HALF_WIDTH  = 199;        // the box (child 2) is centred on the screen
     const int   BOX_HALF_HEIGHT = 117;
-    const int   FONT_MASK_ALL_SLOTS = 5;
 }
 
 // 0x62CA50
@@ -103,9 +100,9 @@ char CIFConfirmbox::OnCreate(int /*nParam*/)
                  GetCurrentDisplayConfig()->nScreenHeight / 2 - BOX_HALF_HEIGHT);
     m_resource.CreateControlsFromLayout(LString("MainBox"), m_resource.FindValueByKey(CONTROL_BOX, true));
 
-    CGFontTexture_SetMaskSlot(m_resource.FindValueByKey(CONTROL_LABEL3, true)->m_fontTexture, FONT_MASK_ALL_SLOTS, 3);
-    CGFontTexture_SetMaskSlot(m_resource.FindValueByKey(CONTROL_LABEL5, true)->m_fontTexture, FONT_MASK_ALL_SLOTS, 1);
-    CGFontTexture_SetMaskSlot(m_resource.FindValueByKey(CONTROL_OK, true)->m_fontTexture, FONT_MASK_ALL_SLOTS, 1);
+    m_resource.FindValueByKey(CONTROL_LABEL3, true)->m_fontTexture.SetMaskSlot(CGFontTexture::SLOT_ALL, 3);
+    m_resource.FindValueByKey(CONTROL_LABEL5, true)->m_fontTexture.SetMaskSlot(CGFontTexture::SLOT_ALL, 1);
+    m_resource.FindValueByKey(CONTROL_OK, true)->m_fontTexture.SetMaskSlot(CGFontTexture::SLOT_ALL, 1);
     // The code box: Tab / Esc / Enter go to the box (the original pushes the style before the
     // FindValueByKey arguments).
     static_cast<CIFEdit*>(m_resource.FindValueByKey(CONTROL_EDIT, true))->SetEditStyle(CIFEdit::EDIT_STYLE_NOTIFY_KEYS);

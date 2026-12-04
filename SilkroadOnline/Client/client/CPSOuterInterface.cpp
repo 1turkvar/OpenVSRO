@@ -120,7 +120,7 @@ DWORD CPSOuterInterface::GetLogTextColor()
     CIFTextBox* pLog = FindLogTextBox();
     if ( !pLog )
         return 0;
-    return pLog->FontTextureView().dwColorDefault;
+    return pLog->FontTexture().m_dwDefaultColor;
 }
 
 // slot 5 (0x860C60)

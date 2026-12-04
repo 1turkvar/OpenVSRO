@@ -64,10 +64,6 @@ extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LStrin
 // The text table lookups (free; receiver = the table).
 extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
 extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
-// The embedded CGFontTexture of the name label (unported).
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);            // 0x8B2B70
-extern void (__thiscall* CGFontTexture_SetTextWithDefaultFont)(void* font, const LWString* pText); // 0x8B3BD0
-extern void (__thiscall* CGFontTexture_RenderBackground)(void* font, const D3DXVECTOR3* pScreen, int nAlpha); // 0x8B4D90
 
 namespace
 {
@@ -256,7 +252,7 @@ void CIItem::Render()
     vLabel.y = (float)(vLabel.y + kNameLabelHeight);
     D3DXVECTOR3 vScreen;
     g_pCamera->ProjectVertices(false, &vScreen, NULL, &vLabel, 1);   // video slot 33
-    CGFontTexture_RenderBackground(m_abNameFont, &vScreen, kNameLabelAlpha);
+    m_nameFont.RenderBackground(&vScreen, kNameLabelAlpha);
 }
 
 // 0x9E21C0 (slot 19)
@@ -374,8 +370,8 @@ void CIItem::ReadSpawnData(CMsgStreamBuffer* pMsg)
     if (!m_strName.empty())
     {
         if ((!m_bHasOwner || g_pLocalPlayer->GetAccountId() != m_dwOwnerId) && m_byDropSource == kDropSourceColored)
-            CGFontTexture_SetAllColorSlots(m_abNameFont, kOtherOwnerNameColor);
-        CGFontTexture_SetTextWithDefaultFont(m_abNameFont, &m_strName);
+            m_nameFont.SetAllColorSlots(kOtherOwnerNameColor);
+        m_nameFont.SetTextWithDefaultFont(&m_strName);
     }
 
     SDropSpawnPos spawnPos;

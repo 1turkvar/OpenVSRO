@@ -87,10 +87,6 @@ extern BYTE EquipGearByLevelImpl(CICharactor* pChar, BYTE byLevel, int nArg2, in
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
-// CGFontTexture (unported; receiver = the embedded font texture): the 4 screen vertices of the label
-// background at the screen position *pScreen.
-extern void (__thiscall* CGFontTexture_BuildBackgroundVertices)(void* font, const D3DXVECTOR3* pScreen,
-                                                                SNGFontVertex* pOut);           // 0x8B2D30
 
 namespace
 {
@@ -245,7 +241,7 @@ void CICMonster::OnTransformChanged(int nKind, int nParam)
         // nParam is the screen position of the labels (CICharactor::DrawNameLabels). The icon quad is
         // 16 x 16, 20 pixels left of the name background, with the background's depth.
         SNGFontVertex quad[4];
-        CGFontTexture_BuildBackgroundVertices(m_abNameFont, reinterpret_cast<const D3DXVECTOR3*>(nParam), quad);
+        m_nameFont.BuildBackgroundVertices(reinterpret_cast<const D3DXVECTOR3*>(nParam), quad);
         quad[0].u = 0.0f; quad[0].v = 0.0f;
         quad[1].u = 1.0f; quad[1].v = 0.0f;
         quad[2].u = 1.0f; quad[2].v = 1.0f;

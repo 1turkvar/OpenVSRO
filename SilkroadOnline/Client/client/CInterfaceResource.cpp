@@ -30,10 +30,6 @@ namespace
     const DWORD TEXT_COLOR_SLOT3 = 0xFFB4B4B4;  // font colour slot 3 of every control: light grey
 }
 
-// --- the embedded CGFontTexture of the text board (unported) ---
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);          // 0x8B2B70
-extern void (__thiscall* CGFontTexture_SetColorSlot)(void* font, int nSlot, DWORD dwColor);   // 0x8B2BA0
-
 // 0x8B5BA0
 CInterfaceResource::CInterfaceResource()
 {
@@ -104,7 +100,7 @@ char CInterfaceResource::CreateControlsFromLayout(LString strSection, CGWnd* pPa
         pTextBoard->SetLayoutValue1((short)pRes->m_wHAlign);
         pTextBoard->SetLayoutValue2((short)pRes->m_wVAlign);
         pWnd->AddStyle(pRes->m_dwStyle);
-        CGFontTexture_SetAllColorSlots(pWnd->m_fontTexture, pRes->m_dwFontColor);
+        pWnd->m_fontTexture.SetAllColorSlots(pRes->m_dwFontColor);
 
         // A label always takes its text (even an empty one); other windows only a non-empty text.
         if ( pWnd->IsKindOf(&g_CIFStaticRuntimeClass) || !pRes->m_wstrText.empty() )
@@ -118,7 +114,7 @@ char CInterfaceResource::CreateControlsFromLayout(LString strSection, CGWnd* pPa
                                      pRes->m_rcRect.right, pRes->m_rcRect.bottom);
             pWnd->SetVisible(0);
         }
-        CGFontTexture_SetColorSlot(pWnd->m_fontTexture, 3, TEXT_COLOR_SLOT3);
+        pWnd->m_fontTexture.SetColorSlot(3, TEXT_COLOR_SLOT3);
 
         // Texture: frame tiles, stretch pieces, or the primary texture.
         if ( SGWndRuntimeClass::IsDerivedFrom(g_RuntimeClassRegistry.FindClass(pRes->m_strClassName),

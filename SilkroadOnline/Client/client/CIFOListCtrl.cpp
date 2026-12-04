@@ -227,7 +227,7 @@ void CIFOListCtrl::AddColumn(int nX, int nWidth)
         CGWnd::CreateWnd(this, &g_CIFSimpleListCtrlRuntimeClass, &rcColumn, COLUMN_ID_BASE + nIndex, 0));
     pColumn->SetFontHandle((int)m_fontContextHandle);
     pColumn->SetLayoutValue1(m_layoutValue1);
-    pColumn->FontTexture().SetAllColorSlots(FontTextureView().dwColorDefault);
+    pColumn->FontTexture().SetAllColorSlots(FontTexture().m_dwDefaultColor);
     pColumn->FontTexture().SetColorSlot(3, kColumnTextColorSlot3);
     pColumn->SetUVRect(0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f);
     pColumn->InitVertexUVs();

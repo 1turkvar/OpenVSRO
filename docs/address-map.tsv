@@ -22879,3 +22879,42 @@ sro_client	0xbbeb40	sub_BBEB40	CRStateMgr::ResetCachedStates
 sro_client	0xbbecb0	sub_BBECB0	CRStateMgr::~CRStateMgr
 sro_client	0xbbedb0	sub_BBEDB0	CRStateMgr::CRStateMgr
 sro_client	0xbee910	sub_BEE910	CRStateMgr::SetVertexShader
+sro_client	0x8b4f30	sub_8B4F30	CGFontTexture::CGFontTexture
+sro_client	0x8b4fa0	sub_8B4FA0	CGFontTexture::CGFontTexture(int)
+sro_client	0x8b3cd0	sub_8B3CD0	CGFontTexture::~CGFontTexture
+sro_client	0x8b46b0	sub_8B46B0	CGFontTexture::`scalar deleting destructor'
+sro_client	0x8b46d0	sub_8B46D0	CGFontTexture::ResetStyle
+sro_client	0x8b2b50	sub_8B2B50	CGFontTexture::SetFontHandle
+sro_client	0x8b2b90	sub_8B2B90	CGFontTexture::SetBackColor
+sro_client	0x8b2c60	sub_8B2C60	CGFontTexture::SetMaxWidth
+sro_client	0x8b2c70	sub_8B2C70	CGFontTexture::GetLineCount
+sro_client	0x8b2c80	sub_8B2C80	CGFontTexture::SetLineSpacing
+sro_client	0x8b2cb0	sub_8B2CB0	CGFontTexture::GetFontHeight
+sro_client	0x8b2dd0	sub_8B2DD0	CGFontTexture::SetUnderline
+sro_client	0x8b2f20	sub_8B2F20	CGFontTexture::GetTextWidth
+sro_client	0x8b3040	sub_8B3040	CGFontTexture::GetFontVariant
+sro_client	0x8b2ba0	sub_8B2BA0	CGFontTexture::SetColorSlot
+sro_client	0x8b4400	sub_8B4400	CGFontTexture::SetMaskSlot
+sro_client	0x8b44b0	sub_8B44B0	CGFontTexture::AddMaskSlot
+sro_client	0x8b4560	sub_8B4560	CGFontTexture::ClearMaskSlot
+sro_client	0x8b2e40	sub_8B2E40	CGFontTexture::HasMaskInSlot
+sro_client	0x8b4750	sub_8B4750	CGFontTexture::SelectState
+sro_client	0x8b37a0	sub_8B37A0	CGFontTexture::ClearGlyphs
+sro_client	0x8b39e0	sub_8B39E0	CGFontTexture::SetText(const wchar_t*)
+sro_client	0x8b3b60	sub_8B3B60	CGFontTexture::SetText(const LWString*)
+sro_client	0x8b3aa0	sub_8B3AA0	CGFontTexture::SetTextAnsi
+sro_client	0x8b3b90	sub_8B3B90	CGFontTexture::SetTextFromString
+sro_client	0x8b3bd0	sub_8B3BD0	CGFontTexture::SetTextWithDefaultFont
+sro_client	0x8b3e50	sub_8B3E50	CGFontTexture::RefreshText
+sro_client	0x8b3ef0	sub_8B3EF0	CGFontTexture::LayoutText
+sro_client	0x8b40c0	sub_8B40C0	CGFontTexture::SetWrappedText
+sro_client	0x8b47c0	sub_8B47C0	CGFontTexture::SetTruncatedText
+sro_client	0x8b3c10	sub_8B3C10	CGFontTexture::GetText
+sro_client	0x8b4600	sub_8B4600	CGFontTexture::GetTextAnsi
+sro_client	0x8b2cc0	sub_8B2CC0	CGFontTexture::MeasureGlyph
+sro_client	0x8b3820	sub_8B3820	CGFontTexture::MeasureText
+sro_client	0x8b3910	sub_8B3910	CGFontTexture::UpdateTextExtent
+sro_client	0x8b48b0	sub_8B48B0	CGFontTexture::DrawTextAt
+sro_client	0x8b4260	sub_8B4260	CGFontTexture::Render
+sro_client	0x8b2d30	sub_8B2D30	CGFontTexture::BuildBackgroundVertices
+sro_client	0x8b4d90	sub_8B4D90	CGFontTexture::RenderBackground

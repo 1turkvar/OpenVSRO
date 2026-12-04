@@ -424,7 +424,7 @@ int CIFListCtrl::AddItem(int nIndex, LWString strText, DWORD dwData, DWORD dwCol
     item.dwData = dwData;
     item.dwColor = dwColor;
     item.pFont = new CGFontTexture((int)m_fontContextHandle);
-    item.pFont->SetOption(0);
+    item.pFont->SetBackColor(0);
     item.pFont->SetAllColorSlots(dwColor);
     item.pFont->SetText(&strText);
     item.byId = SIFListItem::ID_GROUP_START;

@@ -56,9 +56,6 @@ extern void (__thiscall* CGInterface_ShowSystemMessageByType)(SGInterfaceView* p
                                                               const wchar_t* pszText);          // 0x7781B0
 extern void (__thiscall* CGInterface_StartCameraTween)(SGInterfaceView* pInterface, int nKind, int nRange,
                                                        int nDurationMs, int nStepMs);           // 0x78DB50
-// CGFontTexture members (unported; the guild record's label texture).
-extern void (__thiscall* CGFontTexture_SetTextWithDefaultFont)(void* font, const LWString* pText); // 0x8B3BD0
-extern void (__thiscall* CGFontTexture_RenderBackground)(void* font, const D3DXVECTOR3* pScreen, int nAlpha); // 0x8B4D90
 
 // --- the structure visual table of ICATStruct.cpp (free cdecl functions, unported) --------------------
 // The model file of model stage nStage (0..2) of dwRefObjId, or NULL.
@@ -342,8 +339,8 @@ void CICATStruct::OnTransformChanged(int nKind, int /*nParam*/)
     LWString strLabel(L"[");
     strLabel.append(m_pGuild->strName, 0, LWString::npos);
     strLabel.append(L"]");
-    CGFontTexture_SetTextWithDefaultFont(m_pGuild->pNameLabel, &strLabel);
-    CGFontTexture_RenderBackground(m_pGuild->pNameLabel, &m_vLabelPos, kLabelAlpha);
+    m_pGuild->pNameLabel->SetTextWithDefaultFont(&strLabel);
+    m_pGuild->pNameLabel->RenderBackground(&m_vLabelPos, kLabelAlpha);
 }
 
 // 0x5319B0 (slot 19)

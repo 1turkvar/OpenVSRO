@@ -33,7 +33,6 @@
 #include "SQuestStateView.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
 #include "SPointLightParam.h"
-#include "SFontTextureView.h"
 #include "CGWnd.h"                              // the quick-state windows (DrawStatusBars)
 #include "CCOSDataMgr.h"                        // CCOSDataMgr::FindCos (DrawStatusBars)
 #include "EngineCommon/EngineMath.h"            // Vector3 / Matrix44
@@ -133,13 +132,6 @@ extern void (__thiscall* CIDecoSkill_BeginSkill)(CIEntity* pSkill, DWORD dwSkill
 extern BYTE (__thiscall* IsTypeId_1_2_3_3)(const SObjectDefinition* pRecord);                   // 0x666C00
 // Guild-name test (free, cdecl).
 extern bool (__cdecl* CheckWStringWithContext)(const LWString* pName, const LWString* pOther);  // 0x4E9530
-// The embedded CGFontTexture (unported; same externs as CIGIDObject's).
-extern void (__thiscall* CGFontTexture_Construct)(void* font);                                  // 0x8B4F30
-extern void (__thiscall* CGFontTexture_Destruct)(void* font);                                   // 0x8B3CD0
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);            // 0x8B2B70
-extern void (__thiscall* CGFontTexture_SetTextWithDefaultFont)(void* font, const LWString* pText); // 0x8B3BD0
-extern void (__thiscall* CGFontTexture_ClearGlyphs)(void* font);                                // 0x8B37A0
-extern void (__thiscall* CGFontTexture_SetField2C)(void* font, DWORD dwValue);                  // 0x8B2C60
 
 namespace
 {
@@ -216,7 +208,6 @@ CICharactor::CICharactor()
     // Bases: CIGIDObject (0x9C2340), SICharInfo (zeroes the destination); members in declaration order:
     // the CClassLink<CICharactor> ctor (0x9C8A50), the two lists, the set, the map, the vector, the
     // label CGFontTexture, the byte set and the movement controller (0x9E0CD0).
-    CGFontTexture_Construct(m_abLabelFont);
 
     m_dwUnknown468   = 0;
     m_bPointLightActive = 0;
@@ -273,7 +264,7 @@ CICharactor::CICharactor()
         m_aStateSlot[i].nTimer = -1;
 
     AddTimer(TIMER_MOVE_CHECK, 3000);
-    CGFontTexture_SetField2C(m_abLabelFont, 200);
+    m_labelFont.SetMaxWidth(200);
 
     m_fUnknown444    = 0.0f;
     m_byQuestMarkState   = 0xFF;
@@ -310,7 +301,6 @@ CICharactor::~CICharactor()
     ClearAttachedEntities();
     // The members tear down in reverse order (byte set, label font, vector, map, set, the two lists,
     // the CClassLink<CICharactor> unlink 0x9C7D30), then ~CIGIDObject.
-    CGFontTexture_Destruct(m_abLabelFont);
 }
 
 // 0x9D2EE0
@@ -354,7 +344,7 @@ void CICharactor::OnTimer(DWORD dwTimerId)
     {
     case TIMER_LABEL_FADE:
         KillTimer(dwTimerId);
-        CGFontTexture_ClearGlyphs(m_abLabelFont);
+        m_labelFont.ClearGlyphs();
         break;
     case TIMER_MOVE_CHECK:
         if (!m_bMovementFrozen)
@@ -743,7 +733,7 @@ void CICharactor::ApplySpawnPosition()
     if (!m_strName.empty())
     {
         if (IsKindOf(&g_CICNPCRuntimeClass))
-            CGFontTexture_SetAllColorSlots(m_abNameFont, kNpcNameColor);
+            m_nameFont.SetAllColorSlots(kNpcNameColor);
         SetName(&m_strName, 1);
     }
 
@@ -797,7 +787,7 @@ void CICharactor::SetName(const LWString* pName, int bRebuild)
             strLabel.assign(m_strName, 0, LWString::npos);
         }
     }
-    CGFontTexture_SetTextWithDefaultFont(m_abNameFont, &strLabel);
+    m_nameFont.SetTextWithDefaultFont(&strLabel);
 }
 
 // 0x9C74A0 (slot 31)
@@ -835,7 +825,7 @@ void CICharactor::ReadCustomData(CMsgStreamBuffer* pMsg)
         MsgStream_ReadStringW16(pMsg, &strName);
         MultiToWide(strName.c_str(), &m_strName);
         if (!m_strName.empty() && IsKindOf(&g_CICNPCRuntimeClass))
-            CGFontTexture_SetAllColorSlots(m_abNameFont, kNpcNameColor);
+            m_nameFont.SetAllColorSlots(kNpcNameColor);
     }
 
     if (m_byUnknown4FC & CUSTOM_FLAGS)
@@ -1406,21 +1396,9 @@ extern SEquipSlotView* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFEquipmen
 extern void (__thiscall* CIFQuickStateWnd_SetPrimaryFill)(CGWnd* pWnd, float fFill);             // 0x55E2D0
 extern void (__thiscall* CIFQuickStateWnd_SetSecondaryFill)(CGWnd* pWnd, float fFill);           // 0x55E300
 extern void (__thiscall* CIFQuickStateHalfWnd_SetFill)(CGWnd* pWnd, float fFill);                // 0x55E0B0
-// The embedded CGFontTexture labels (unported; receiver = the font texture).
-extern void (__thiscall* CGFontTexture_AddMaskSlot)(void* font, BYTE bySlot, DWORD dwMask);      // 0x8B44B0
-extern void (__thiscall* CGFontTexture_ClearMaskSlot)(void* font, BYTE bySlot, DWORD dwMask);    // 0x8B4560
-extern bool (__thiscall* CGFontTexture_HasMaskInSlot)(void* font, BYTE bySlot, DWORD dwMask);    // 0x8B2E40
-extern void (__thiscall* CGFontTexture_SetUserData)(void* font, DWORD dwData);                   // 0x8B2DD0
-extern void (__thiscall* CGFontTexture_RenderBackground)(void* font, const D3DXVECTOR3* pScreen, int nAlpha); // 0x8B4D90
 
 namespace
 {
-    // The extent of an embedded CGFontTexture (inlined getter 0x8B2F20).
-    const SFontTextureView& FontExtent(const BYTE* pFont)
-    {
-        return *reinterpret_cast<const SFontTextureView*>(pFont);
-    }
-
     const DWORD  kStealthOpaque      = 255;
     const DWORD  kStealthTranslucent = 80;
     const DWORD  kStealthHidden      = 0;
@@ -1760,8 +1738,8 @@ void CICharactor::ShowChatMessage(const LWString* pText, DWORD dwColor)
     if (IsDerivedKindOf(&g_CICUserRuntimeClass) && AsUser(this)->m_pStallModel)
         return;
     m_dwLabelColor = dwColor;
-    CGFontTexture_SetAllColorSlots(m_abLabelFont, dwColor);
-    CGFontTexture_SetTextWithDefaultFont(m_abLabelFont, pText);
+    m_labelFont.SetAllColorSlots(dwColor);
+    m_labelFont.SetTextWithDefaultFont(pText);
     KillTimer(TIMER_LABEL_FADE);
     AddTimer(TIMER_LABEL_FADE, kChatLabelSeconds);
 }
@@ -1772,12 +1750,12 @@ void CICharactor::SetLabelText(const LWString* pText, DWORD dwColor)
     if (!pText->empty())
     {
         m_dwLabelColor = dwColor;
-        CGFontTexture_SetAllColorSlots(m_abLabelFont, dwColor);
-        CGFontTexture_SetTextWithDefaultFont(m_abLabelFont, pText);
+        m_labelFont.SetAllColorSlots(dwColor);
+        m_labelFont.SetTextWithDefaultFont(pText);
     }
     else
     {
-        CGFontTexture_ClearGlyphs(m_abLabelFont);
+        m_labelFont.ClearGlyphs();
     }
     KillTimer(TIMER_LABEL_FADE);
 }
@@ -1795,10 +1773,10 @@ void CICharactor::DrawNameLabels()
     // The name is highlighted (mask slot 5) while the character is the selected object.
     DWORD dwSelected = g_pCGInterface->dwSelectedObjectId;
     if (dwSelected && dwSelected == m_dwGID)
-        CGFontTexture_AddMaskSlot(m_abNameFont, 5, 2);
-    else if (CGFontTexture_HasMaskInSlot(m_abNameFont, 4, 2))
-        CGFontTexture_ClearMaskSlot(m_abNameFont, 5, 2);
-    CGFontTexture_SetUserData(m_abNameFont, m_dwDisplayFlags);
+        m_nameFont.AddMaskSlot(CGFontTexture::SLOT_ALL, CGFontTexture::STYLE_BOLD);
+    else if (m_nameFont.HasMaskInSlot(CGFontTexture::SLOT_CURRENT, CGFontTexture::STYLE_BOLD))
+        m_nameFont.ClearMaskSlot(CGFontTexture::SLOT_ALL, CGFontTexture::STYLE_BOLD);
+    m_nameFont.SetUnderline(m_dwDisplayFlags);
 
     // The labels sit over the model (over the ride's model while riding).
     D3DXVECTOR3 vLabel = m_vWorldPos;
@@ -1816,31 +1794,31 @@ void CICharactor::DrawNameLabels()
         if (!m_strTitle.empty())
         {
             // Title and name side by side, centred together.
-            short nTitleWidth = FontExtent(m_abTitleFont).nWidth;
-            short nNameWidth  = FontExtent(m_abNameFont).nWidth;
+            short nTitleWidth = m_titleFont.m_nTextWidth;
+            short nNameWidth  = m_nameFont.m_nTextWidth;
             int nHalfBoth  = (int)((double)(nNameWidth + nTitleWidth + 2) * -0.5);
             int nHalfTitle = (int)((double)nTitleWidth * 0.5);
             D3DXVECTOR3 vPos = m_vLabelPos;
             vPos.x = vPos.x - (float)(-nHalfBoth - nHalfTitle);
-            CGFontTexture_RenderBackground(m_abTitleFont, &vPos, 255);
+            m_titleFont.RenderBackground(&vPos, 255);
 
-            int nStep = (int)((double)FontExtent(m_abTitleFont).nWidth * 0.5)
-                      - (int)((double)FontExtent(m_abNameFont).nWidth * -0.5) + 2;
+            int nStep = (int)((double)m_titleFont.m_nTextWidth * 0.5)
+                      - (int)((double)m_nameFont.m_nTextWidth * -0.5) + 2;
             vPos.x = (float)nStep + vPos.x;
             if (ShouldDrawName())
-                CGFontTexture_RenderBackground(m_abNameFont, &vPos, 255);
+                m_nameFont.RenderBackground(&vPos, 255);
         }
         else if (ShouldDrawName())
         {
-            CGFontTexture_RenderBackground(m_abNameFont, &m_vLabelPos, 255);
+            m_nameFont.RenderBackground(&m_vLabelPos, 255);
         }
         OnTransformChanged(TRANSFORM_STATUS, reinterpret_cast<int>(&m_vLabelPos));   // slot 15: the bars
     }
 
     // The chat label above the rest (the inlined emptiness test 0x8B2D20 always answers 0).
-    m_vLabelPos.y = m_vLabelPos.y - (float)(FontExtent(m_abLabelFont).nHeight / 2 + 10);
-    CGFontTexture_RenderBackground(m_abLabelFont, &m_vLabelPos, 255);
-    CGFontTexture_SetAllColorSlots(m_abLabelFont, m_dwLabelColor);
+    m_vLabelPos.y = m_vLabelPos.y - (float)(m_labelFont.m_nTextHeight / 2 + 10);
+    m_labelFont.RenderBackground(&m_vLabelPos, 255);
+    m_labelFont.SetAllColorSlots(m_dwLabelColor);
 }
 
 // 0x9D0DA0 (slot 38)

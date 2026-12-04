@@ -21,12 +21,6 @@ extern BYTE g_CIFButtonMessageMap_D9E8D0;
 extern SGInterfaceView*   g_pCGInterface;      // 0x0110F80C
 extern SSoundManagerView* g_pSoundManager;     // 0x0110AAD8
 
-// --- the embedded CGFontTexture of the text board (unported) ---
-// 0x8B2BA0: colour slot nSlot (0..3, 4 default, 5 all four).
-extern void (__thiscall* CGFontTexture_SetColorSlot)(void* font, int nSlot, DWORD dwColor);       // 0x8B2BA0
-// 0x8B4750: select the font's colour state (0 normal, 3 disabled).
-extern void (__thiscall* CGFontTexture_SelectState)(void* font, int nState);                       // 0x8B4750
-
 // --- the texture cache (unported) ---
 extern void*  AcquireCachedTextureByName(void* pName);              // 0x5008F0 -> resource in EAX
 extern void   ReleaseCachedTextureByName(void* pName);             // 0x500460
@@ -278,7 +272,7 @@ int CIFButton::SetVisible(unsigned char bVisible)
 // slot 40 (0x655EA0)
 void CIFButton::VirtualHook40()
 {
-    CGFontTexture_SetColorSlot(m_fontTexture, 3, TEXT_COLOR_SLOT3);
+    m_fontTexture.SetColorSlot(3, TEXT_COLOR_SLOT3);
 }
 
 // slot 44 (0x6560B0)
@@ -372,13 +366,13 @@ void CIFButton::SetEnabled(bool bEnabled)
     m_bButtonEnabled = bEnabled;
     if ( bEnabled )
     {
-        CGFontTexture_SelectState(m_fontTexture, FONT_STATE_NORMAL);
+        m_fontTexture.SelectState(FONT_STATE_NORMAL);
         m_currentPrimaryTexture = m_savedPrimaryTexture;
     }
     else
     {
         ReleaseCapture();
-        CGFontTexture_SelectState(m_fontTexture, FONT_STATE_DISABLED);
+        m_fontTexture.SelectState(FONT_STATE_DISABLED);
         m_currentPrimaryTexture = m_pDisabledTexture;
     }
 }

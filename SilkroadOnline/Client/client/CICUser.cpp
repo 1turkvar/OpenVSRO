@@ -21,7 +21,6 @@
 #include "SWorldView.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
 #include "SRenderContextView.h"
-#include "SFontTextureView.h"
 #include "SScreenVertexBufferView.h"
 #include "SEquipCooldownWndView.h"
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the interface windows by id
@@ -122,12 +121,6 @@ extern BYTE (__thiscall* IsTypeId_3_1_7_1)(const SItemDataView* pItem);         
 extern BYTE (__thiscall* IsTypeId_3_1_7_2)(const SItemDataView* pItem);                         // 0x9C8480
 // A filled screen rectangle (free, cdecl).
 extern void DrawScreenFilledRect(int nLeft, int nTop, int nRight, int nBottom, DWORD dwColor);  // 0x842230
-// CGFontTexture (unported; receiver = the font texture).
-extern void (__thiscall* CGFontTexture_BuildBackgroundVertices)(void* font, const D3DXVECTOR3* pScreen,
-                                                                SNGFontVertex* pOut);           // 0x8B2D30
-extern void (__thiscall* CGFontTexture_SetTextWithDefaultFont)(void* font, const LWString* pText); // 0x8B3BD0
-extern void (__thiscall* CGFontTexture_RenderBackground)(void* font, const D3DXVECTOR3* pScreen, int nAlpha); // 0x8B4D90
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);            // 0x8B2B70
 
 // --- statics of ICUser.cpp ------------------------------------------------------------------------------
 int   CICUser::s_nRenderCount     = 0;   // 0x00EF1BBC
@@ -278,11 +271,6 @@ namespace
         pQuad[1].y = fTop;
         pQuad[2].y = fTop + fSize;
         pQuad[3].y = fTop + fSize;
-    }
-
-    const SFontTextureView& FontExtent(const void* pFont)
-    {
-        return *static_cast<const SFontTextureView*>(pFont);
     }
 
     // The local character's guild-war fortress flag (CICPlayer::QuerySiegeFortress, then the global
@@ -514,7 +502,7 @@ void CICUser::OnTransformChanged(int nKind, int nParam)
 
         // One quad over the name background, at the labels' depth, serves the name and siege icons.
         SNGFontVertex quad[4];
-        CGFontTexture_BuildBackgroundVertices(m_abNameFont, pScreen, quad);
+        m_nameFont.BuildBackgroundVertices(pScreen, quad);
         for (int i = 0; i < 4; ++i)
             quad[i].z = m_vLabelPos.z;
         SetIconUV(quad);
@@ -543,7 +531,7 @@ void CICUser::DrawNameIcons(SNGFontVertex* quad)
     // A title stands left of the name, centred over it: the icons go left of the title.
     float fLeft = quad[0].x;
     if (!m_strTitle.empty())
-        fLeft = (float)(fLeft - (FontExtent(m_abTitleFont).nWidth * 0.5 + 2.0));
+        fLeft = (float)(fLeft - (m_titleFont.m_nTextWidth * 0.5 + 2.0));
     PlaceIcon(quad, fLeft - kIconStep, quad[0].y, kIconSize);
 
     BYTE byKind = GetObjectKind();
@@ -664,13 +652,13 @@ void CICUser::DrawGuildLabel(const D3DXVECTOR3* pScreen)
         }
     }
     strLabel.append(L"]");
-    CGFontTexture_SetTextWithDefaultFont(m_pGuild->pNameLabel, &strLabel);
-    CGFontTexture_RenderBackground(m_pGuild->pNameLabel, &m_vLabelPos, 255);
+    m_pGuild->pNameLabel->SetTextWithDefaultFont(&strLabel);
+    m_pGuild->pNameLabel->RenderBackground(&m_vLabelPos, 255);
 
     SNGFontVertex quad[4];
     if (m_pGuild->pGuildEmblem)
     {
-        CGFontTexture_BuildBackgroundVertices(m_pGuild->pNameLabel, pScreen, quad);
+        m_pGuild->pNameLabel->BuildBackgroundVertices(pScreen, quad);
         SetIconUV(quad);
         PlaceIcon(quad, quad[0].x - kIconStep, quad[0].y, kIconSize);
         g_RStateMgr.SetTexture(0, m_pGuild->pGuildEmblem->vfptr->GetTexture(m_pGuild->pGuildEmblem));
@@ -678,7 +666,7 @@ void CICUser::DrawGuildLabel(const D3DXVECTOR3* pScreen)
     }
     if (m_pGuild->pUnionEmblem)
     {
-        CGFontTexture_BuildBackgroundVertices(m_pGuild->pNameLabel, pScreen, quad);
+        m_pGuild->pNameLabel->BuildBackgroundVertices(pScreen, quad);
         SetIconUV(quad);
         PlaceIcon(quad, quad[0].x - kUnionEmblemOffset, quad[0].y, kIconSize);
         g_RStateMgr.SetTexture(0, m_pGuild->pUnionEmblem->vfptr->GetTexture(m_pGuild->pUnionEmblem));
@@ -689,9 +677,9 @@ void CICUser::DrawGuildLabel(const D3DXVECTOR3* pScreen)
     DWORD dwFortressId = CGlobalDataManager_FindKeyByWStringAt1448(&g_GlobalDataManager, m_pGuild->strName);
     if (!dwFortressId)
         return;
-    CGFontTexture_BuildBackgroundVertices(m_pGuild->pNameLabel, pScreen, quad);
+    m_pGuild->pNameLabel->BuildBackgroundVertices(pScreen, quad);
     SetIconUV(quad);
-    int nLabelWidth = FontExtent(m_pGuild->pNameLabel).nWidth + 5;
+    int nLabelWidth = m_pGuild->pNameLabel->m_nTextWidth + 5;
     PlaceIcon(quad, nLabelWidth + quad[0].x, quad[0].y, kIconSize);
     g_RStateMgr.SetTexture(0, g_fortressIconTextures[dwFortressId]);
     DrawIconQuad(quad);
@@ -1265,7 +1253,7 @@ void CICUser::SetGuildByName(const LWString* pName, DWORD dwGuildId, DWORD dwCre
     m_strGuildName.assign(*pName);
     // BUG(CL-1023): the record is not null-checked for the local character.
     if (IsExactKindOf(&g_CICPlayerRuntimeClass))
-        CGFontTexture_SetAllColorSlots(m_pGuild->pNameLabel, kPlayerGuildLabelColor);
+        m_pGuild->pNameLabel->SetAllColorSlots(kPlayerGuildLabelColor);
     if (m_pGuild && pOldGuild != m_pGuild)
     {
         if (g_pLocalPlayer == this)

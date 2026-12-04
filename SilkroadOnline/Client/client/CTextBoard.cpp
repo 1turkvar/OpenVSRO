@@ -11,14 +11,6 @@
 // typed externs; unresolved in the FAST client_lib, resolved by their owners. The pooled narrow/wide
 // names are the real LString / LWString, so their ctor/dtor/assign/clear are the inlined pool ops.
 
-// --- embedded CGFontTexture at +0x0C (all __thiscall) ---
-extern void (__thiscall* CGFontTexture_Construct)(void* font);                  // 0x8B4F30
-extern void (__thiscall* CGFontTexture_Destruct)(void* font);                   // 0x8B3CD0
-extern void (__thiscall* CGFontTexture_SetFontHandle)(void* font, int handle);  // 0x8B2B50
-extern char (__thiscall* CGFontTexture_SetTextString)(void* font, void* pWide); // 0x8B3B60
-extern int  (__thiscall* CGFontTexture_ClearText)(void* font);                  // 0x8B37A0
-extern int  (__thiscall* CGFontTexture_SetField0C)(void* font, int value);      // 0x8B2B90 (+0x0C = value)
-
 extern "C" void RestoreTextureCoordinateModes(void);  // 0x6554C0 (free; resets texture-stage globals)
 
 // COM-style Release through the texture resource's vtable slot +0x08 (stdcall, pointer on the stack).
@@ -34,10 +26,8 @@ static const wchar_t s_emptyWide[] = L"";
 // 0x655B50 — construct an empty text board.
 CTextBoard::CTextBoard()
 {
-    // vftable store is implicit. Embed and construct the CGFontTexture.
-    CGFontTexture_Construct(&m_fontTexture[0]);
-
-    // The three pooled strings are default-constructed empty by their implicit member constructors.
+    // vftable store is implicit. The embedded CGFontTexture and the three pooled strings are
+    // default-constructed empty by their implicit member constructors.
 
     m_fadeElapsed = 0.0f;
     m_currentAlpha = 0xFF;
@@ -46,7 +36,7 @@ CTextBoard::CTextBoard()
 
     int fontHandle = g_pMainFrame->GetFontHandle(0);
     m_fontContextHandle = fontHandle;
-    CGFontTexture_SetFontHandle(&m_fontTexture[0], fontHandle);
+    m_fontTexture.SetFontHandle(fontHandle);
 
     m_dw90 = 0xFFFFFFFF;
     m_dw94 = 0;
@@ -74,8 +64,7 @@ CTextBoard::~CTextBoard()
     if (!HasAnyFlags(1))
         SetPrimaryTextureName(LString(), 0, 0);
     SetAuxiliaryTextureName(LString());
-
-    CGFontTexture_Destruct(&m_fontTexture[0]);
+    // The embedded CGFontTexture is destroyed by its own destructor.
 }
 
 // slot 5: 0x4F4CE0 — store the first layout value, then notify slot 3 (its residue is the return).
@@ -269,10 +258,11 @@ int CTextBoard::SetText(const wchar_t* text)
     if (text)
     {
         m_textString.assign(text, wcslen(text));
-        return CGFontTexture_SetTextString(&m_fontTexture[0], &m_textString);
+        return m_fontTexture.SetText(&m_textString);
     }
     m_textString.clear();
-    return CGFontTexture_ClearText(&m_fontTexture[0]);
+    m_fontTexture.ClearGlyphs();
+    return 0;   // the original returns what ClearGlyphs leaves in eax (no defined value)
 }
 
 // 0x655CA0 — program the alpha texture-stage states (cached), then set the tint/factor color with the
@@ -295,7 +285,7 @@ int CTextBoard::SetFontHandle(int fontHandle)
 {
     int previous = m_fontContextHandle;
     m_fontContextHandle = fontHandle;
-    CGFontTexture_SetFontHandle(&m_fontTexture[0], fontHandle);
+    m_fontTexture.SetFontHandle(fontHandle);
     return previous;
 }
 
@@ -303,7 +293,8 @@ int CTextBoard::SetFontHandle(int fontHandle)
 int CTextBoard::SetFontOption(int value)
 {
     m_dw94 = value;
-    return CGFontTexture_SetField0C(&m_fontTexture[0], value);
+    m_fontTexture.SetBackColor(value);
+    return value;
 }
 
 // 0x6552B0 — set the fade endpoints and timing; the current alpha restarts at the start alpha.
@@ -339,7 +330,7 @@ void CTextBoard::Render()
         }
     }
 
-    if (FontTextureView().nGlyphCount)   // the CGFontTexture has laid-out text
+    if (!m_fontTexture.m_listGlyphs.empty())   // the CGFontTexture has laid-out text
         DrawText();                 // virtual slot 4
 
     RestoreTextureCoordinateModes();   // tail: restore the texture-coordinate stage globals

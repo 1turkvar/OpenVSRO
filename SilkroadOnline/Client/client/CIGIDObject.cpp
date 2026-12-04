@@ -65,12 +65,6 @@ extern SCharLodData* (__thiscall* FindInGlobalIdHashMap)(SGlobalIdHashMapView* p
                                                          const SObjectDefinition* pFallback);   // 0xA95D30
 // CGInterface::SetSelectedTarget (unported).
 extern void (__thiscall* CGInterface_SetSelectedTarget)(SGInterfaceView* pInterface, DWORD dwGID); // 0x778650
-// The embedded CGFontTexture (unported; same externs as CTextBoard's).
-extern void (__thiscall* CGFontTexture_Construct)(void* font);                                  // 0x8B4F30
-extern void (__thiscall* CGFontTexture_Destruct)(void* font);                                   // 0x8B3CD0
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);            // 0x8B2B70
-extern void (__thiscall* CGFontTexture_SetTextWithDefaultFont)(void* font, const LWString* pText); // 0x8B3BD0
-extern void (__thiscall* CGFontTexture_SetMaskSlot)(void* font, int nSlot, DWORD dwMask);       // 0x8B4400
 
 namespace
 {
@@ -114,8 +108,6 @@ CIGIDObject::CIGIDObject()
 {
     // CIObject base ctor (0x9C4860), both CIGIDObject vptrs (0xDE1D2C / 0xDE1D1C), the
     // CClassLink<CIGIDObject> member ctor (0x9C1E30), then the two string/font pairs.
-    CGFontTexture_Construct(m_abNameFont);
-    CGFontTexture_Construct(m_abTitleFont);
 
     m_fDistanceToPlayer = kInitialDistance;
     m_dwGID             = 0;
@@ -135,8 +127,6 @@ CIGIDObject::~CIGIDObject()
     if (g_pCGInterface && m_dwGID == g_pCGInterface->dwSelectedObjectId)   // 0x778B70 inlined
         CGInterface_SetSelectedTarget(g_pCGInterface, 0);
 
-    CGFontTexture_Destruct(m_abTitleFont);
-    CGFontTexture_Destruct(m_abNameFont);
     // m_strTitle, m_strName, m_gidLink (vptr 0xDE1CE4 + Unlink 0x9C19D0) and ~CIObject (0x9C4980) follow.
 }
 
@@ -495,7 +485,7 @@ void CIGIDObject::SetName(const LWString* pName, int bRebuild)
 {
     m_strName.assign(*pName, 0, LWString::npos);
     if (bRebuild)
-        CGFontTexture_SetTextWithDefaultFont(m_abNameFont, &m_strName);
+        m_nameFont.SetTextWithDefaultFont(&m_strName);
 }
 
 // 0x9C28A0 (slot 30)
@@ -510,14 +500,14 @@ void CIGIDObject::SetTitle(LWString* pTitle, int bRebuild)
     }
 
     m_strTitle.assign(*pTitle, 0, LWString::npos);
-    CGFontTexture_SetAllColorSlots(m_abTitleFont, kTitleColor);
+    m_titleFont.SetAllColorSlots(kTitleColor);
     if (bRebuild)
     {
         if (!m_strTitle.empty())
             m_strTitle.append(L" ", 1);
-        CGFontTexture_SetTextWithDefaultFont(m_abTitleFont, &m_strTitle);
+        m_titleFont.SetTextWithDefaultFont(&m_strTitle);
     }
-    CGFontTexture_SetMaskSlot(m_abTitleFont, kFontMaskAllSlots, kTitleFontMask);
+    m_titleFont.SetMaskSlot(kFontMaskAllSlots, kTitleFontMask);
 }
 
 // 0x9C22F0
@@ -529,13 +519,13 @@ LString CIGIDObject::GetNarrowName() const
 // 0x9C1920
 void CIGIDObject::SetNameColor(DWORD dwColor)
 {
-    CGFontTexture_SetAllColorSlots(m_abNameFont, dwColor);
+    m_nameFont.SetAllColorSlots(dwColor);
 }
 
 // 0x9C1930
 void CIGIDObject::SetTitleColor(DWORD dwColor)
 {
-    CGFontTexture_SetAllColorSlots(m_abTitleFont, dwColor);
+    m_titleFont.SetAllColorSlots(dwColor);
 }
 
 // 0x9C2690 (slot 2): scalar deleting destructor. Compiler-emitted from the virtual ~CIGIDObject; it
