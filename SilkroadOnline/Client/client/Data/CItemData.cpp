@@ -85,7 +85,7 @@ CItemData::CItemData()
     , m_pExtra(NULL)
     , m_dwPadC(0)
 {
-    m_record.dwReserved550 = 0;     // explicit in the original ctor (already zeroed by the record)
+    m_record.dwShopNpcID = 0;       // explicit in the original ctor (already zeroed by the record)
 }
 
 // 0x976640 (dtor body); vslot-0 deleting dtor 0x9766C0 runs this then free(this) when flagged.

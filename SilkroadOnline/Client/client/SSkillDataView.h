@@ -2,11 +2,13 @@
 
 #include <windows.h>
 #include <stddef.h>   // offsetof
-#include "SSkillRecordView.h"
+#include "client/Data/CSkillData.h"   // SSkillRecord
 
-// SSkillDataView: the fields of the unported skill record (CGlobalDataManager::FindSkillDataOnDemand
-// 0x93F250; CIDecoSkill keeps the same record at +0x154) that CICharactor reads. Typed view; replace
-// it with the real skill record once that is ported. No sizeof claim (used only through a pointer).
+// SSkillDataView: the fields of the skill object (CSkillData, CGlobalDataManager::FindSkillDataOnDemand
+// 0x93F250; CIDecoSkill keeps the same object at +0x154) that CICharactor reads. Typed view of
+// CSkillData (Data/CSkillData.h, partly ported): its parameter pointer slots below are not named
+// in SSkillParamPointers yet; retire this view once they are. No sizeof claim (used only through a
+// pointer).
 struct SSkillDataView
 {
     // The level masks of the stealth / detection parameters: every set bit of dwMask is one
@@ -32,7 +34,7 @@ struct SSkillDataView
     BYTE        reserved_248[0x2C8 - 0x248];
     DWORD       dwHasFlag;         // +0x2C8 nonzero = the spawn packet carries a flag byte
     BYTE        reserved_2CC[0x774 - 0x2CC];
-    SSkillRecordView record;       // +0x774 the skill record (inlined accessor 0x95F4D0)
+    SSkillRecord record;           // +0x774 the skill record (inlined accessor 0x95F4D0)
 };
 C_ASSERT(sizeof(SSkillDataView::SLevelMask) == 0x08);
 C_ASSERT(offsetof(SSkillDataView::SRange, dwRange)   == 0x08);

@@ -100,7 +100,9 @@ struct SGameWorldData;
 struct SGameWorldConfigData;
 struct SEventData;
 struct SNpcCustomizationRecord;
-struct SEventZoneRuleView;              // unported event-zone record (data type 55), view
+struct SSkillRecord;                    // Data/CSkillData.h
+struct SPlayerSkillLists;               // SPlayerSkillLists.h (the local player's skill window)
+struct SEventZoneRuleView;             // unported event-zone record (data type 55), view
 struct SStructNameRecordView;           // unported structure record (data type 55), view
 
 // From RefShopLookups.h / Data (records of the finders).
@@ -155,7 +157,7 @@ public:
     // 0x93AFB0 (index ClearEntryMapAt1892): free the values of the map at +0x764.
     void                       ClearEntryMap764();
 
-    // --- LoadData's row loaders and post passes (unported members) ---
+    // --- LoadData's row loaders and post passes ---
     // 0x945B60 / 0x946040: the skill indexes / the mastery skill slots (BuildSkillAndMasteryIndexes).
     void                       BuildSkillIndexes();
     void                       PopulateMasterySkillSlots();
@@ -225,8 +227,72 @@ public:
     // --- the character / skill records by id (CGEffSoundBody's cue handlers) ---
     // 0x93F630: the character record of dwRefObjId (0x93F370 -> CCharacterData record, 0x971210).
     struct SCharacterRecord*   GetCharacterData(DWORD dwRefObjId);                 // 0x93F630
-    // 0x93F5D0: the skill record of dwSkillId (FindSkillDataOnDemand 0x93F250 -> +0x774, 0x95F4D0).
-    struct SSkillRecordView*   GetSkillData(DWORD dwSkillId);                      // 0x93F5D0
+    // 0x93F5D0: the skill record of dwSkillId (FindSkillDataOnDemand -> CSkillData::GetRecord).
+    struct SSkillRecord*       GetSkillData(DWORD dwSkillId);                      // 0x93F5D0
+    // 0x93F250: the skill of dwSkillId, read on demand (a skill read now gets its related imbue
+    // skill, ResolveRelatedSkill); NULL if none.
+    CSkillData*                FindSkillDataOnDemand(DWORD dwSkillId);             // 0x93F250
+    // 0x925B00: the imbue skill whose imbue value is nearest to pSkill's (the "T" / "H" SKILL
+    // skills only) into its record's dwIdleEffectId.
+    void                       ResolveRelatedSkill(CSkillData* pSkill);            // 0x925B00
+    // 0x937010 (index name FindMasteryRecordByByteKey): the mastery dwMasteryId; NULL if none.
+    CMasteryData*              FindMasteryData(DWORD dwMasteryId);                 // 0x937010
+    // 0x8D83A0 (index FindEntryById, free): the skill-window slot table of dwMasteryId; NULL.
+    SMasterySlotTable*         FindMasterySlotTable(DWORD dwMasteryId);            // 0x8D83A0
+
+    // --- the skill links of the local player (CICPlayer::ReadSpawnData) ---
+    // 0x9512E0: clear the level links of the skills of the player's masteries, then rebuild the
+    // level links and the chains.
+    void                       RebuildSkillLinks(struct SPlayerSkillLists* pLists); // 0x9512E0
+    // 0x9509B0: the previous / next level links of every learnable skill (the required skills of
+    // ReqLearn_Skill*, then the line one level lower).
+    void                       BuildSkillLevelLinks();                             // 0x9509B0
+    // BuildSkillLevelLinks' local index of the learnable skills: group ID -> (skill ID -> skill).
+    typedef LMap<DWORD, CSkillData*>::Type          SkillsById;
+    typedef LMap<DWORD, SkillsById*>::Type          SkillLines;
+    // 0x937850 (index LinkAdjacentSkillLevels, free; thiscall on the manager): link pSkill with
+    // the skills of its line one level lower.
+    void                       LinkAdjacentSkillLevels(SkillLines* pLines, CSkillData* pSkill); // 0x937850
+    // 0x93F540: the chain ids (dwChainRootID / dwChainPrevID) of every skill chain.
+    void                       BuildSkillChains();                                 // 0x93F540
+    // 0x9374A0: walk the chain from dwNextId: every skill gets dwRootId and the previous skill's ID.
+    void                       PropagateSkillChainIds(DWORD dwRootId, DWORD dwPrevId, DWORD dwNextId); // 0x9374A0
+
+    // --- the item references set after the loading (CICPlayer::ReadSpawnData) ---
+    // 0x941140 (index name AssignItemGroupIds): every special item's record gets its reference list
+    // (BuildSpecialItemIndex, +0x638).
+    void                       AttachSpecialItemReferences();                      // 0x941140
+    // 0x9413F0 (index name AssignShopIdsToItems): every item sold by a special NPC's shops gets the
+    // NPC's ID.
+    void                       AssignShopNpcIdsToItems();                          // 0x9413F0
+    // 0x926240 (index name FindRecordByField24): the shop group of the NPC dwNpcId; NULL if none.
+    CRefShopMappingData*       FindShopGroupByNpcId(DWORD dwNpcId);                // 0x926240
+
+    // --- siege fortresses ---
+    // 0x8CB9E0 (inline): the fortress records (+0x548).
+    LMap<DWORD, SSiegeFortressRecord*>::Type* GetSiegeFortressMap() { return &m_mapSiegeFortress; } // 0x8CB9E0
+    // 0x9274C0 (index name GetMapCategoryNameById): the display name of the fortress dwFortressId;
+    // L"" when unknown.
+    LWString                   GetSiegeFortressName(DWORD dwFortressId);           // 0x9274C0
+    // 0x939A60 (index name GetFlagBit0At1460): bit 0 of the fortress state (a fortress war is on).
+    BYTE                       IsFortressWarActive(DWORD dwFortressId);            // 0x939A60
+    // 0x939F70 (index name GetWStringAt1448): the owner guild of the fortress; L"" when none.
+    LWString                   GetFortressGuildName(DWORD dwFortressId);           // 0x939F70
+    // 0x93A610 (index name FindKeyByWStringAt1448): the fortress owned by the guild strGuildName; 0.
+    DWORD                      FindFortressIdByGuildName(LWString strGuildName);   // 0x93A610
+
+    // --- misc lookups ---
+    // 0x941000 (index name GetLocalizedStringVariant): title nIndex of the Hwan level byHwanLevel
+    // (hwanleveldata.txt); L"" when unknown.
+    LWString                   GetHwanTitle(BYTE byHwanLevel, BYTE nIndex);        // 0x941000
+    // 0x938A70 (index name FindMapEntryTextByNames): the STRING value strValueCodeName of the
+    // config group of the game world wWorldId; L"" when unknown.
+    LWString                   GetGameWorldConfigString(WORD wWorldId, LWString strValueCodeName); // 0x938A70
+    // 0x93F460 (index name FindRecordByCodeName): the event_npc_look.txt row of strCodeName; NULL.
+    SNpcCustomizationRecord*   FindNpcCustomization(LWString strCodeName);         // 0x93F460
+    // 0x8CBC20 (index SetControllerFlags, free): the already-shown guide bits of the event guide
+    // manager (the character's login data).
+    void                       SetShownGuideMask(ULONGLONG qwMask);                // 0x8CBC20
 
     // --- event zones / structures ---
     // 0x9383E0 (index name FindRecordAt1364): the event zone byKey (map +0x554), NULL on a miss.
@@ -258,9 +324,11 @@ public:
     LMap<DWORD, LVector<DWORD>::Type*>::Type        m_mapSkillIdsByGroup;       // +178 group ID -> skill IDs (BuildSkillIndexes)
     LMap<WORD, LVector<CSkillGroupData*>::Type*>::Type m_mapSkillGroups;       // +184 skillgroup.txt
     LMap<DWORD, LVector<DWORD>::Type*>::Type        m_mapSkillIdsByMastery;     // +190 mastery ID -> skill IDs (BuildSkillIndexes)
-    LMap<DWORD, DWORD>::Type                        m_mapSkill19C;              // +19C (BuildSkillIndexes, COLD_GIGONGTA)
-    LMap<DWORD, DWORD>::Type                        m_mapSkill1A8;              // +1A8 (the same; destructor 0x450530)
-    LMap<DWORD, DWORD>::Type                        m_mapSkill1B4;              // +1B4
+    // The imbue skills by the first value of their imbue parameter (BuildSkillIndexes; destructor
+    // 0x450530): imbue value -> skill ID. ResolveRelatedSkill picks the nearest value.
+    LMap<DWORD, DWORD>::Type                        m_mapColdImbueSkills;       // +19C COLD_GIGONGTA skills
+    LMap<DWORD, DWORD>::Type                        m_mapFireImbueSkills;       // +1A8 FIRE_GIGONGTA skills
+    LMap<DWORD, DWORD>::Type                        m_mapLightningImbueSkills;  // +1B4 LIGHTNING_GIGONGTA skills
     LMap<DWORD, CMasteryData*>::Type                m_mapMastery;               // +1C0 skillmasterydata.txt
     LMap<DWORD, CWorldMap_MapInfo*>::Type           m_mapWorldMapInfo;          // +1CC worldmap_mapinfo WLocalmap
     LMap<DWORD, CWorldMap_LocalInfo*>::Type         m_mapWorldMapLocalInfo;     // +1D8 worldmap_localinfo.txt
@@ -335,8 +403,10 @@ public:
     LMap<BYTE, SStructNameRecordView*>::Type        m_mapStructure;             // +584 one per event zone
     LMap<WORD, SGameWorldData*>::Type               m_mapGameWorld;             // +590 gameworlddata.txt
     LMap<DWORD, SSiegeItemForgeRecord*>::Type       m_mapSiegeItemForge;        // +59C siegefortressitemforge.txt
-    LMap<DWORD, LWString>::Type                     m_map5A8;                   // +5A8 (constructor 0x556890 of +B70 / +B7C)
-    LMap<DWORD, BYTE>::Type                         m_map5B4;                   // +5B4 (destructor 0x94C550 of +5C0)
+    // The siege state of the fortresses by fortress ID (filled outside the loaders): the name of
+    // the owner guild, and the state flags (bit 0: a fortress war is on).
+    LMap<DWORD, LWString>::Type                     m_mapFortressGuildName;     // +5A8 (constructor 0x556890 of +B70 / +B7C)
+    LMap<DWORD, BYTE>::Type                         m_mapFortressState;         // +5B4 (destructor 0x94C550 of +5C0)
     LMap<DWORD, BYTE>::Type                         m_mapBattleRank;            // +5C0 siegefortressbattlerank.txt
     LMap<BYTE, LString>::Type                       m_mapBattleRankName;        // +5CC
     LMap<DWORD, DWORD>::Type                        m_mapStructUpgrade;         // +5D8 siegestructupgradedata.txt
@@ -424,8 +494,10 @@ C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapFmnTidGroup)     == 0x53C);
 C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapEventZone)       == 0x554);
 C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapStructure)       == 0x584);
 C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapGameWorld)       == 0x590);
-C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_map5A8)             == 0x5A8);
-C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_map5B4)             == 0x5B4);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapColdImbueSkills) == 0x19C);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapLightningImbueSkills) == 0x1B4);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapFortressGuildName) == 0x5A8);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapFortressState)   == 0x5B4);
 C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapBattleRankName)  == 0x5CC);
 C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapStructUpgrade)   == 0x5D8);
 C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_listForceAddObject) == 0x5FC);

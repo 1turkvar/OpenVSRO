@@ -80,9 +80,11 @@ struct SItemRecord : public SObjectDefinition
     BYTE        byPad53D[3];        // +53D
     DWORD       dwCoolTimeParamId;  // +540 derived: adwParamType of the COOLTIME slot, 0 otherwise
     DWORD       dwItemCategoryMask; // +544 derived item category mask (RefShopLookups dwAvatarVisualSlot)
-    DWORD       dwPad548;           // +548 never written
+    LVector<DWORD>::Type* pSpecialItemRefs; // +548 the ref ids of a special item (CGlobalDataManager::
+                                    //      AttachSpecialItemReferences; the vector is owned by +0x638)
     DWORD       dwPad54C;           // +54C never written
-    DWORD       dwReserved550;      // +550 ctor sets 0; never read
+    DWORD       dwShopNpcID;        // +550 the special NPC that sells the item (ctor sets 0;
+                                    //      CGlobalDataManager::AssignShopNpcIdsToItems)
     DWORD       dwPad554;           // +554 never written
 };
 

@@ -13,10 +13,6 @@
 SGWndRuntimeClass g_CICNPCRuntimeClass("CICNPC", CICNPC::CreateObject, CICNPC::DestroyObject,
                                        &g_CICNonuserRuntimeClass, sizeof(CICNPC), 0);
 
-// CGlobalDataManager::FindRecordByCodeName (unported): the NPC customization row of a code name (map
-// at +0x648; the key is passed by value), or NULL. The row's accessor 0x9D4410 is the identity.
-extern SNpcCustomizationRecord* (__thiscall* CGlobalDataManager_FindRecordByCodeName)(CGlobalDataManager* pMgr,
-                                                                                      LWString strCodeName); // 0x93F460
 
 namespace
 {
@@ -85,7 +81,7 @@ void CICNPC::ReadSpawnData(CMsgStreamBuffer* pMsg)
     // The customization row of this NPC rewrites the shared character record (model file and name
     // key) and the model record's height.
     SNpcCustomizationRecord* pRow =
-        CGlobalDataManager_FindRecordByCodeName(&g_GlobalDataManager, m_pCharRecord->strCodeName);
+        g_GlobalDataManager.FindNpcCustomization(m_pCharRecord->strCodeName);
     if (pRow)
     {
         LString strModelFile = WideToLString(pRow->strModelFile);

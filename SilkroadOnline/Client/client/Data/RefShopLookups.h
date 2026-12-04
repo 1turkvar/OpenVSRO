@@ -23,7 +23,9 @@ struct SRefShopView
     int      nService;        // +00
     int      nID;             // +04  shop id (the value the shop lookups return)
     LWString strCodeName;     // +08
+    LVector<CRefShopTabGroupData*>::Type vecTabGroups;  // +24 (AddTabGroup; accessor 0x982760 = shop+0x28)
 };
+C_ASSERT(FIELD_OFFSET(SRefShopView, vecTabGroups) == 0x24);
 
 // CRefPackageItemData::GetData() (0x9809B0 = record at this+8): one package row. [GetData()+4] = id.
 struct SRefPackageView
@@ -34,13 +36,19 @@ struct SRefPackageView
 
 // The shop-mapping (group) record; its GetData (0x983CA0) is the identity (returns the record).
 // [record+4] = the WORD group id; a code-name LWString sits at +8.
+class CRefShopdata;
 struct SRefShopGroupView
 {
     int      nUnknown00;      // +00
     WORD     wGroupID;        // +04
     WORD     wPad06;          // +06
     LWString strName;         // +08
+    DWORD    dwNpcID;         // +24 the NPC of the group (CGlobalDataManager::FindShopGroupByNpcId)
+    DWORD    dwUnknown28;     // +28
+    LVector<CRefShopdata*>::Type vecShops;  // +2C the shops of the group (accessor 0x983CB0)
 };
+C_ASSERT(FIELD_OFFSET(SRefShopGroupView, dwNpcID)  == 0x24);
+C_ASSERT(FIELD_OFFSET(SRefShopGroupView, vecShops) == 0x2C);
 
 // Minimal view of the unported CItemData record (RefObjItem row) as returned by GetItemData
 // (0x93F5F0). Only the fields the ported CharacterVisualChange code reads are named: the packed

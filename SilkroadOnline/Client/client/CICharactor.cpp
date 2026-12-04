@@ -636,7 +636,7 @@ void CICharactor::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
     {
         pMsg->ReadBytes(&g_adwPendingBuffSkill[i], 4);
         SSkillDataView* pSkill = FindSkillDataOnDemand(&g_GlobalDataManager, g_adwPendingBuffSkill[i]);
-        if (pSkill->record.bHasToken)
+        if (pSkill->record.byBasicActivity)
         {
             pMsg->ReadBytes(&g_adwPendingBuffToken[i], 4);
             if (this == g_pLocalPlayer)
@@ -1348,10 +1348,6 @@ extern void (__thiscall* FinishSkillAction)(CIEntity* pDeco);                   
 extern BYTE (__thiscall* IsTypeId_1_2_3_1)(const SObjectDefinition* pRecord);                   // 0x666B80
 extern BYTE (__thiscall* IsTypeId_1_2_3_2)(const SObjectDefinition* pRecord);                   // 0x666BC0
 extern BYTE (__thiscall* IsTypeId_1_2_3_4)(const SObjectDefinition* pRecord);                   // 0x666C40
-// CGlobalDataManager members (unported).
-extern LWString* (__thiscall* CGlobalDataManager_GetLocalizedStringVariant)(CGlobalDataManager* pMgr, LWString* pOut,
-                                                                            BYTE byVariant, BYTE byCountry); // 0x941000
-extern BYTE (__thiscall* CGlobalDataManager_GetFlagBit0At1460)(CGlobalDataManager* pMgr, BYTE byFortress); // 0x939A60
 // CCharacterDependentData members (unported; receiver = g_charDependentDataView, 0xEEEBD8).
 extern BYTE (__thiscall* CCharacterDependentData_HasPartyMemberNamed)(SCharDependentDataView* pData, const LWString* pName);     // 0x992940
 extern SPartyMemberView* (__thiscall* CCharacterDependentData_FindPartyPlayerByName)(SCharDependentDataView* pData,
@@ -2056,7 +2052,7 @@ void CICharactor::UpdateNameColor()
             return;
         }
         BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
-        if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress) && AsUser(this)->m_pGuild)
+        if (g_GlobalDataManager.IsFortressWarActive(byFortress) && AsUser(this)->m_pGuild)
         {
             if (CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
                 SetNameColor(kColorParty);
@@ -2132,7 +2128,7 @@ void CICharactor::UpdateNameColor()
     if (IsKindOf(&g_CICGuardRuntimeClass))
     {
         BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
-        if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress)
+        if (g_GlobalDataManager.IsFortressWarActive(byFortress)
             && static_cast<CICGuard*>(this)->GetGuildId())
         {
             UpdateGuildNameColor();
@@ -2188,8 +2184,7 @@ void CICharactor::SetHwanMode(BYTE byMode)
     m_bHwanMode = byMode;
     SCharacterRecord* pRecord = g_GlobalDataManager.GetCharacterData(GetRefObjId());
     BYTE byCountry = pRecord->byCountryCopy;
-    LWString strTitle;
-    CGlobalDataManager_GetLocalizedStringVariant(&g_GlobalDataManager, &strTitle, byMode, byCountry);
+    LWString strTitle = g_GlobalDataManager.GetHwanTitle(byMode, byCountry);
     SetTitle(&strTitle, 1);   // slot 30
 }
 
@@ -2744,7 +2739,7 @@ void CICharactor::CreatePendingSkillEffects()
     {
         DWORD dwSkillId = g_adwPendingBuffSkill[i];
         SSkillDataView* pSkill = FindSkillDataOnDemand(&g_GlobalDataManager, dwSkillId);
-        if (pSkill->record.bHasToken)
+        if (pSkill->record.byBasicActivity)
         {
             CIEntity* pDeco = g_pfnCreateSkillDeco();
             StartSkillActionById(pDeco, g_adwPendingBuffToken[i], this, dwSkillId, 1, 0, g_abPendingBuffFlag[i]);

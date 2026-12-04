@@ -1581,6 +1581,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CTeleportBuilding.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CCharacterData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CItemData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CSkillData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_LocalInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_MapInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\TeleportData.obj \

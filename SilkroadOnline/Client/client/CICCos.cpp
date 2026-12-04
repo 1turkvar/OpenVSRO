@@ -45,8 +45,6 @@ extern BYTE  (__thiscall* IsTypeId_Flag1_1_2_3_5)(const SObjectDefinition* pReco
 extern BYTE  (__thiscall* IsTypeId_Flag1_1_2_3_Tier34)(const SObjectDefinition* pRecord);       // 0x69A420
 // CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
-// CGlobalDataManager members (unported).
-extern BYTE  (__thiscall* CGlobalDataManager_GetFlagBit0At1460)(CGlobalDataManager* pMgr, BYTE byFortress); // 0x939A60
 // CCharacterDependentData members (unported; receiver = g_charDependentDataView).
 extern int  (__thiscall* CCharacterDependentData_GetGuildRelationshipCode)(SCharDependentDataView* pData, DWORD dwGuildId); // 0x998280
 extern BYTE (__thiscall* CCharacterDependentData_HasPartyMemberNamed)(SCharDependentDataView* pData, const LWString* pName); // 0x992940
@@ -205,7 +203,7 @@ bool CICCos::ShouldDisplay()
         return true;
 
     // In a siege fortress the options hide the COS of the owners of the hidden guild relations.
-    if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, g_pLocalPlayer->QuerySiegeFortress())
+    if (g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress())
         && pOwner->IsKindOf(&g_CICUserRuntimeClass))
     {
         SGuildView* pGuild = static_cast<CICUser*>(pOwner)->GetGuild();
@@ -456,10 +454,10 @@ void CICCos::ReadSpawnData(CMsgStreamBuffer* pMsg)
         // A fellow looks like its owner (the local character when the packet names none), with the
         // gear of its skill's weapon kind at its level.
         // BUG(CL-1027): both records are used after a failed assert.
-        SSkillRecordView* pSkill = g_GlobalDataManager.GetSkillData(pRecord->adwItemList[0]);
+        SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(pRecord->adwItemList[0]);
         if (!pSkill && !BSAssertDialog(345, s_szCosFile, "pSkill"))
             __debugbreak();
-        DWORD dwWeaponType = pSkill->dwWeaponType;
+        DWORD dwWeaponType = pSkill->adwReqCastWeapon[0];
         int nLevel = (int)pRecord->dwExt1C0;
         DWORD dwOwnerRefObjId = 0;
         pMsg->ReadBytes(&dwOwnerRefObjId, sizeof(dwOwnerRefObjId));

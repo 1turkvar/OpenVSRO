@@ -86,9 +86,6 @@ extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, 
                                                            DWORD dwCrestRevision, DWORD dwUnionId,
                                                            DWORD dwUnionCrestRevision);         // 0x9A4780
 extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
-// CGlobalDataManager members (unported).
-extern BYTE  (__thiscall* CGlobalDataManager_GetFlagBit0At1460)(CGlobalDataManager* pMgr, BYTE byFortress); // 0x939A60
-extern DWORD (__thiscall* CGlobalDataManager_FindKeyByWStringAt1448)(CGlobalDataManager* pMgr, LWString strName); // 0x93A610
 // CCharacterDependentData members (unported; receiver = g_charDependentDataView).
 extern int  (__thiscall* CCharacterDependentData_GetGuildRelationshipCode)(SCharDependentDataView* pData, DWORD dwGuildId); // 0x998280
 extern BYTE (__thiscall* CCharacterDependentData_ContainsKeyAt772)(SCharDependentDataView* pData, DWORD dwGuildId);  // 0x998230
@@ -272,7 +269,7 @@ namespace
     bool IsLocalInSiegeFortress()
     {
         BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
-        return CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress) != 0;
+        return g_GlobalDataManager.IsFortressWarActive(byFortress) != 0;
     }
 
     bool IsPvpCapeWorn(BYTE byCape)
@@ -621,7 +618,7 @@ void CICUser::DrawGuildLabel(const D3DXVECTOR3* pScreen)
         strLabel.append(m_strGuildName);
         strLabel.append(strGrant);
         if ((IsLocalInSiegeFortress()
-             || CGlobalDataManager_FindKeyByWStringAt1448(&g_GlobalDataManager, m_strGuildName))
+             || g_GlobalDataManager.FindFortressIdByGuildName(m_strGuildName))
             && !m_strSiegeTitle.empty())
         {
             LWString strTitle(L"(");
@@ -635,7 +632,7 @@ void CICUser::DrawGuildLabel(const D3DXVECTOR3* pScreen)
         strLabel.assign(L"[");
         strLabel.append(m_strGuildName);
         if ((IsLocalInSiegeFortress()
-             || CGlobalDataManager_FindKeyByWStringAt1448(&g_GlobalDataManager, m_strGuildName))
+             || g_GlobalDataManager.FindFortressIdByGuildName(m_strGuildName))
             && !m_strSiegeTitle.empty())
         {
             LWString strTitle(L" * ");
@@ -668,7 +665,7 @@ void CICUser::DrawGuildLabel(const D3DXVECTOR3* pScreen)
     }
 
     // The fortress the guild holds: its icon right of the label.
-    DWORD dwFortressId = CGlobalDataManager_FindKeyByWStringAt1448(&g_GlobalDataManager, m_pGuild->strName);
+    DWORD dwFortressId = g_GlobalDataManager.FindFortressIdByGuildName(m_pGuild->strName);
     if (!dwFortressId)
         return;
     m_pGuild->pNameLabel->BuildBackgroundVertices(pScreen, quad);

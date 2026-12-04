@@ -86,17 +86,6 @@ extern void (__thiscall* CQuestManager_UpdateQuestState)(CQuestManager* pMgr, BY
                                                          SQuestStateRecord* pRecord);           // 0x8B9B00
 extern SQuestStateView* (__thiscall* CQuestManager_FindActiveQuest)(CQuestManager* pMgr, DWORD dwGID); // 0x8B9150
 extern void (__thiscall* SQuestInfo_ReadFromPacket)(SQuestInfo* pInfo, CMsgStreamBuffer* pMsg); // 0x8B94D0
-// CGlobalDataManager members (unported; receiver = g_GlobalDataManager).
-extern void (__thiscall* CGlobalDataManager_AssignItemGroupIds)(CGlobalDataManager* pMgr);      // 0x941140
-extern void (__thiscall* CGlobalDataManager_AssignShopIdsToItems)(CGlobalDataManager* pMgr);    // 0x9413F0
-extern void (__thiscall* CGlobalDataManager_BuildSkillData)(CGlobalDataManager* pMgr, SPlayerSkillLists* pLists); // 0x9512E0 (index sub_9512E0)
-extern void* (__thiscall* CGlobalDataManager_FindMasteryRecordByByteKey)(CGlobalDataManager* pMgr, DWORD dwId); // 0x937010
-struct SSkillDataView;
-extern SSkillDataView* (__thiscall* FindSkillDataOnDemand)(CGlobalDataManager* pMgr, DWORD dwSkillId); // 0x93F250
-extern BYTE  (__thiscall* CGlobalDataManager_GetFlagBit0At1460)(CGlobalDataManager* pMgr, BYTE byFortress); // 0x939A60
-extern LWString* (__thiscall* CGlobalDataManager_FindMapEntryTextByNames)(CGlobalDataManager* pMgr, LWString* pOut,
-                                                                          WORD wAreaId, LWString strTable); // 0x938A70
-extern void  (__thiscall* CGlobalDataManager_SetControllerFlags)(CGlobalDataManager* pMgr, DWORD dwLow, DWORD dwHigh); // 0x8CBC20
 // CCharacterDependentData members (unported; receiver = g_charDependentDataView).
 extern void (__thiscall* CCharacterDependentData_ClearReferenceFlags)(SCharDependentDataView* pData); // 0x998640
 extern void (__thiscall* CCharacterDependentData_ClearAllGuildData)(SCharDependentDataView* pData);   // 0x9990F0
@@ -398,7 +387,7 @@ void CICPlayer::LoadReferenceData(CMsgStreamBuffer* pMsg)
 void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
 {
     LoadReferenceData(pMsg);
-    CGlobalDataManager_AssignItemGroupIds(&g_GlobalDataManager);
+    g_GlobalDataManager.AttachSpecialItemReferences();
 
     // The inventory: its size, then the equipment (slots 0..12) and the inventory items.
     BYTE byInventorySize;
@@ -454,8 +443,8 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
     SPlayerSkillLists* pLists = &pSkillWnd->lists;
     ClearSkillData(pLists);
     ReadSkillLists(pLists, pMsg);
-    CGlobalDataManager_BuildSkillData(&g_GlobalDataManager, pLists);
-    CGlobalDataManager_AssignShopIdsToItems(&g_GlobalDataManager);
+    g_GlobalDataManager.RebuildSkillLinks(pLists);
+    g_GlobalDataManager.AssignShopNpcIdsToItems();
     CIFSkill_RebuildMasteryCategories(CIFMainPopup_GetSkillWnd(CGInterface_GetMainPopup(g_pCGInterface)));
 
     ReadQuestData(pMsg);
@@ -517,8 +506,7 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
 
     ULONGLONG qwControllerFlags = 0;
     pMsg->ReadBytes(&qwControllerFlags, 8);
-    CGlobalDataManager_SetControllerFlags(&g_GlobalDataManager, (DWORD)qwControllerFlags,
-                                          (DWORD)(qwControllerFlags >> 32));
+    g_GlobalDataManager.SetShownGuideMask(qwControllerFlags);
     if ((qwControllerFlags & 1) == 0)
         m_byUnknown20D9 = 1;
     CCharacterDependentData_ClearAllGuildData(&g_charDependentDataView);
@@ -546,7 +534,7 @@ void CICPlayer::ReadSkillLists(SPlayerSkillLists* pLists, CMsgStreamBuffer* pMsg
         pMsg->ReadBytes(&pEntry->dwId, 4);
         pMsg->ReadBytes(&pEntry->byLevel, 1);
         pMsg->ReadBytes(&byMore, 1);
-        pEntry->pRecord = CGlobalDataManager_FindMasteryRecordByByteKey(&g_GlobalDataManager, pEntry->dwId);
+        pEntry->pRecord = g_GlobalDataManager.FindMasteryData(pEntry->dwId);
         pLists->masteries.insert(SPlayerSkillLists::EntryMap::value_type(pEntry->dwId, pEntry));
     }
     pMsg->ReadBytes(&byMore, 1);
@@ -560,7 +548,7 @@ void CICPlayer::ReadSkillLists(SPlayerSkillLists* pLists, CMsgStreamBuffer* pMsg
         pMsg->ReadBytes(&pEntry->dwId, 4);
         pMsg->ReadBytes(&pEntry->byLevel, 1);
         pMsg->ReadBytes(&byMore, 1);
-        pEntry->pRecord = FindSkillDataOnDemand(&g_GlobalDataManager, pEntry->dwId);
+        pEntry->pRecord = g_GlobalDataManager.FindSkillDataOnDemand(pEntry->dwId);
         pLists->skills.insert(SPlayerSkillLists::EntryMap::value_type(pEntry->dwId, pEntry));
     }
 }
@@ -771,7 +759,7 @@ void CICPlayer::OnTimer(DWORD dwTimerId)
     else if (dwTimerId == TIMER_NAME_COLORS)
     {
         BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
-        if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress))
+        if (g_GlobalDataManager.IsFortressWarActive(byFortress))
         {
             for (CharLink* pLink = CharLink::IterFirst(); pLink; pLink = CharLink::IterNext())
             {
@@ -801,7 +789,7 @@ void CICPlayer::OnStateEntered(int nState)
         return;
     AddTimer(TIMER_DEATH_MESSAGE, kDeathMessageDelayMs);
     BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
-    if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress))
+    if (g_GlobalDataManager.IsFortressWarActive(byFortress))
         CGInterface_SetFortressReviveCount(g_pCGInterface, kFortressReviveCount);
 }
 
@@ -1330,9 +1318,8 @@ void CICPlayer::SetJobAlias(LWString strAlias)
 // 0x9D68F0
 BYTE CICPlayer::QuerySiegeFortress()
 {
-    LWString strText;
-    CGlobalDataManager_FindMapEntryTextByNames(&g_GlobalDataManager, &strText, (WORD)m_dwAreaId,
-                                               LWString(L"REF_SIEGE_FORTRESS"));
+    LWString strText = g_GlobalDataManager.GetGameWorldConfigString((WORD)m_dwAreaId,
+                                                                    LWString(L"REF_SIEGE_FORTRESS"));
     return (BYTE)g_GlobalDataManager.FindMapCategoryIdByName(strText);
 }
 
@@ -1374,7 +1361,7 @@ void CICPlayer::ToggleFreePvpMode()
     }
 
     BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
-    if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress))
+    if (g_GlobalDataManager.IsFortressWarActive(byFortress))
         return;
     SetFreePvpIcons(kIconFreePvpOn);
     m_bFreePvpMode = 1;

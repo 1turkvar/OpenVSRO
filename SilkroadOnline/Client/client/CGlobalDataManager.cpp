@@ -90,6 +90,9 @@
 #include "client/SItemOptLevelRecordView.h"
 #include "client/SEventZoneRuleView.h"
 #include "client/SStructNameRecordView.h"
+#include "client/SPlayerSkillLists.h"
+#include "client/CTextStringManager.h"           // g_TextStringManager
+#include "client/CSOItem.h"
 
 // --- foreign free functions (unported) ---------------------------------------------------------
 
@@ -103,6 +106,10 @@ void ParseStructureVisualRecord(CStringProcessW* pLine, STRING_SEPARATORS_W* pSe
 // 0x4FA040: a UTF-16 file image (dwSize bytes, byte-order mark first) as a new ANSI text (release
 // with free); its length into *pnLength.
 char* ConvertUtf16FileToAnsi(const void* pData, DWORD dwSize, int* pnLength);
+// 0x8C7110 (index WStringFromQuotedLine; receiver = the text table): pszSource with its quotes
+// resolved into *pOut.
+extern LWString* (__thiscall* WStringFromQuotedLine)(CTextStringManager* pTable, LWString* pOut,
+                                                    const wchar_t* pszSource);
 
 namespace
 {
@@ -2104,4 +2111,418 @@ void CGlobalDataManager::ParseObjectVariant(CStringProcessW* pLine, STRING_SEPAR
         __debugbreak();
     variant.byPriority = (BYTE)dwPriority;
     m_mapObjectVariant.insert(std::make_pair(*pdwResult, variant));
+}
+
+// ================================================================================================
+// The skill, item and character rows (LoadData / LoadRecordOnDemand)
+// ================================================================================================
+
+// Skills: on-demand records, indexes, mastery slots, level links and chains
+// ================================================================================================
+
+// 0x93F250
+CSkillData* CGlobalDataManager::FindSkillDataOnDemand(DWORD dwSkillId)
+{
+    LMap<DWORD, CSkillData*>::Type::iterator it = m_mapSkill.find(dwSkillId);
+    if (it == m_mapSkill.end())
+    {
+        if (!LoadRecordOnDemand(RECORD_FILE_SKILL, dwSkillId))
+            return NULL;
+        it = m_mapSkill.find(dwSkillId);
+        ResolveRelatedSkill(it->second);
+    }
+    return it->second;
+}
+
+// 0x93F5D0
+SSkillRecord* CGlobalDataManager::GetSkillData(DWORD dwSkillId)
+{
+    return FindSkillDataOnDemand(dwSkillId)->GetRecord();
+}
+
+// 0x93F630
+SCharacterRecord* CGlobalDataManager::GetCharacterData(DWORD dwRefObjId)
+{
+    return FindCharacterDataOnDemand(dwRefObjId)->GetRecord();
+}
+
+namespace
+{
+    // ResolveRelatedSkill: the imbue skill of map whose imbue value is nearest to dwValue (closer
+    // than *pnBestDiff); every skill of the map is read on demand.
+    void FindNearestImbueSkill(CGlobalDataManager* pMgr, LMap<DWORD, DWORD>::Type& mapImbue, DWORD dwValue,
+                               CSkillData** ppBest, int* pnBestDiff)
+    {
+        for (LMap<DWORD, DWORD>::Type::iterator it = mapImbue.begin(); it != mapImbue.end(); ++it)
+        {
+            CSkillData* pSkill = pMgr->FindSkillDataOnDemand(it->second);
+            int nDiff = abs((int)(it->first - dwValue));
+            if (nDiff < *pnBestDiff)
+            {
+                *ppBest = pSkill;
+                *pnBestDiff = nDiff;
+            }
+        }
+    }
+
+    // The code names of the skills ResolveRelatedSkill links: "T" or "H", then "SKIL".
+    bool IsImbueLinkedSkill(const LWString& strCode)
+    {
+        const wchar_t* pszCode = strCode.c_str();
+        return (pszCode[0] == L'T' || pszCode[0] == L'H') && wcsncmp(pszCode + 1, L"SKILL", 4) == 0;
+    }
+}
+
+// 0x925B00. The nearest value over the cold (two slots), fire and lightning imbue tables, starting
+// below 1000.
+void CGlobalDataManager::ResolveRelatedSkill(CSkillData* pSkill)
+{
+    SSkillRecord* pRecord = pSkill->GetRecord();
+    pRecord->dwIdleEffectId = 0;
+    if (!IsImbueLinkedSkill(pRecord->strBasicCode))
+        return;
+
+    CSkillData* pBest = NULL;
+    int nBestDiff = 1000;
+    const SSkillParamPointers& params = pSkill->m_params;
+    if (params.pColdImbue1)
+        FindNearestImbueSkill(this, m_mapColdImbueSkills, *params.pColdImbue1, &pBest, &nBestDiff);
+    if (params.pColdImbue2)
+        FindNearestImbueSkill(this, m_mapColdImbueSkills, *params.pColdImbue2, &pBest, &nBestDiff);
+    if (params.pFireImbue)
+        FindNearestImbueSkill(this, m_mapFireImbueSkills, *params.pFireImbue, &pBest, &nBestDiff);
+    if (params.pLightningImbue)
+        FindNearestImbueSkill(this, m_mapLightningImbueSkills, *params.pLightningImbue, &pBest, &nBestDiff);
+    if (pBest)
+        pRecord->dwIdleEffectId = pBest->GetRecord()->dwID;
+}
+
+// 0x937010
+CMasteryData* CGlobalDataManager::FindMasteryData(DWORD dwMasteryId)
+{
+    LMap<DWORD, CMasteryData*>::Type::iterator it = m_mapMastery.find(dwMasteryId);
+    if (it == m_mapMastery.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x8D83A0: the tables are in the mastery map's order (AllocateMasterySlotTables).
+SMasterySlotTable* CGlobalDataManager::FindMasterySlotTable(DWORD dwMasteryId)
+{
+    int nTables = (int)m_mapMastery.size();
+    for (int i = 0; i < nTables; ++i)
+    {
+        if (m_pMasterySlotTables[i].dwMasteryID == dwMasteryId)
+            return &m_pMasterySlotTables[i];
+    }
+    return NULL;
+}
+
+namespace
+{
+    // BuildSkillIndexes: the skill IDs of key in map (a new vector for a new key).
+    void AppendSkillId(LMap<DWORD, LVector<DWORD>::Type*>::Type& map, DWORD dwKey, DWORD dwSkillId)
+    {
+        LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator it = map.find(dwKey);
+        if (it == map.end())
+        {
+            LVector<DWORD>::Type* pIds = new LVector<DWORD>::Type;
+            pIds->push_back(dwSkillId);
+            map.insert(std::make_pair(dwKey, pIds));
+        }
+        else
+        {
+            it->second->push_back(dwSkillId);
+        }
+    }
+
+    bool CodeContains(const LWString& strCode, const wchar_t* pszPart, size_t nLength)
+    {
+        return strCode.find(pszPart, 0, nLength) != LWString::npos;
+    }
+}
+
+// 0x9512E0
+void CGlobalDataManager::RebuildSkillLinks(SPlayerSkillLists* pLists)
+{
+    for (SPlayerSkillLists::EntryMap::iterator it = pLists->masteries.begin(); it != pLists->masteries.end(); ++it)
+    {
+        LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator itIds = m_mapSkillIdsByMastery.find(it->second->dwId);
+        if (itIds == m_mapSkillIdsByMastery.end())
+            continue;
+        LVector<DWORD>::Type* pIds = itIds->second;
+        for (size_t i = 0; i < pIds->size(); ++i)
+            g_GlobalDataManager.FindSkillDataOnDemand((*pIds)[i])->ClearLevelLinks();
+    }
+    BuildSkillLevelLinks();
+    BuildSkillChains();
+}
+
+// 0x9509B0. BUG(CL-1600): the line of a required skill group and the slot table of a required
+// skill's mastery are used without a check (no learnable skill in that group / no such mastery).
+void CGlobalDataManager::BuildSkillLevelLinks()
+{
+    // The learnable skills by group.
+    SkillLines lines;
+    for (LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator it = m_mapSkillIdsByGroup.begin();
+         it != m_mapSkillIdsByGroup.end(); ++it)
+    {
+        LVector<DWORD>::Type* pIds = it->second;
+        for (size_t i = 0; i < pIds->size(); ++i)
+        {
+            CSkillData* pSkill = FindSkillDataOnDemand((*pIds)[i]);
+            SSkillRecord* pRecord = pSkill->GetRecord();
+            if (!pSkill->IsEnabled())
+                continue;
+            SkillLines::iterator itLine = lines.find(pRecord->dwGroupID);
+            if (itLine != lines.end())
+            {
+                itLine->second->insert(std::make_pair(pRecord->dwID, pSkill));
+            }
+            else
+            {
+                SkillsById* pLine = new SkillsById;
+                pLine->insert(std::make_pair(pRecord->dwID, pSkill));
+                lines.insert(std::make_pair(pRecord->dwGroupID, pLine));
+            }
+        }
+    }
+
+    // The required skills (group and level) are the previous levels; a required skill shown in its
+    // mastery's window also gets this skill as a next level. Then the line one level lower.
+    for (LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator it = m_mapSkillIdsByGroup.begin();
+         it != m_mapSkillIdsByGroup.end(); ++it)
+    {
+        LVector<DWORD>::Type* pIds = it->second;
+        for (size_t i = 0; i < pIds->size(); ++i)
+        {
+            CSkillData* pSkill = FindSkillDataOnDemand((*pIds)[i]);
+            if (!pSkill->IsEnabled())
+                continue;
+            SSkillRecord* pRecord = pSkill->GetRecord();
+            for (int nReq = 0; nReq < 3; ++nReq)
+            {
+                if (!pRecord->adwReqLearnSkill[nReq])
+                    continue;
+                SkillsById* pLine = lines.find(pRecord->adwReqLearnSkill[nReq])->second;
+                for (SkillsById::iterator itReq = pLine->begin(); itReq != pLine->end(); ++itReq)
+                {
+                    CSkillData* pRequired = itReq->second;
+                    SSkillRecord* pRequiredRecord = pRequired->GetRecord();
+                    if (pRequiredRecord->byBasicLevel != pRecord->abyReqLearnSkillLevel[nReq])
+                        continue;
+                    pSkill->AddPreviousLevel(pRequired);
+                    SMasterySlotTable* pTable = FindMasterySlotTable(pRequiredRecord->adwReqCommonMastery[0]);
+                    if (pTable->ContainsSkill(pRequiredRecord->dwID))
+                        pRequired->AddNextLevel(pSkill);
+                }
+            }
+            LinkAdjacentSkillLevels(&lines, pSkill);
+        }
+    }
+
+    for (SkillLines::iterator it = lines.begin(); it != lines.end(); ++it)
+        delete it->second;
+}
+
+// 0x937850
+void CGlobalDataManager::LinkAdjacentSkillLevels(SkillLines* pLines, CSkillData* pSkill)
+{
+    SSkillRecord* pRecord = pSkill->GetRecord();
+    SkillsById* pLine = pLines->find(pRecord->dwGroupID)->second;
+    for (SkillsById::iterator it = pLine->begin(); it != pLine->end(); ++it)
+    {
+        CSkillData* pOther = it->second;
+        if (pRecord->byBasicLevel > 1 && pOther->GetRecord()->byBasicLevel == pRecord->byBasicLevel - 1)
+        {
+            pSkill->AddPreviousLevel(pOther);
+            pOther->AddNextLevel(pSkill);
+        }
+    }
+}
+
+// 0x93F540. A skill with a chain code that no chain reached yet starts one.
+void CGlobalDataManager::BuildSkillChains()
+{
+    for (LMap<DWORD, CSkillData*>::Type::iterator it = m_mapSkill.begin(); it != m_mapSkill.end(); ++it)
+    {
+        SSkillRecord* pRecord = it->second->GetRecord();
+        if (pRecord->dwBasicChainCode && !pRecord->dwChainRootID)
+        {
+            pRecord->dwChainRootID = pRecord->dwID;
+            PropagateSkillChainIds(pRecord->dwID, pRecord->dwID, pRecord->dwBasicChainCode);
+        }
+    }
+}
+
+// 0x9374A0. Only the loaded skills (no on-demand read); the walk ends at an unknown ID or a skill
+// without a chain code.
+void CGlobalDataManager::PropagateSkillChainIds(DWORD dwRootId, DWORD dwPrevId, DWORD dwNextId)
+{
+    for (;;)
+    {
+        LMap<DWORD, CSkillData*>::Type::iterator it = m_mapSkill.find(dwNextId);
+        if (it == m_mapSkill.end())
+            return;
+        SSkillRecord* pRecord = it->second->GetRecord();
+        pRecord->dwChainRootID = dwRootId;
+        pRecord->dwChainPrevID = dwPrevId;
+        if (!pRecord->dwBasicChainCode)
+            return;
+        dwPrevId = pRecord->dwID;
+        dwNextId = pRecord->dwBasicChainCode;
+    }
+}
+
+// ================================================================================================
+// Item references, shops, siege fortresses and the small lookups
+// ================================================================================================
+
+// 0x941140. The item record is the one GetItemData 0x93F5F0 returns (read on demand).
+void CGlobalDataManager::AttachSpecialItemReferences()
+{
+    for (LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator it = m_mapSpecialItemRefs.begin();
+         it != m_mapSpecialItemRefs.end(); ++it)
+        FindItemDataOnDemand(it->first)->GetRecord()->pSpecialItemRefs = it->second;
+}
+
+// 0x926240: a linear search of the shop groups.
+CRefShopMappingData* CGlobalDataManager::FindShopGroupByNpcId(DWORD dwNpcId)
+{
+    for (LMap<DWORD, CRefShopMappingData*>::Type::iterator it = m_mapRefShopGroup.begin();
+         it != m_mapRefShopGroup.end(); ++it)
+    {
+        if (it->second->GetData()->dwNpcID == dwNpcId)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x9413F0. NPC -> shop group -> shops -> tab groups -> tabs -> goods (up to the first empty slot)
+// -> package items. BUG(CL-1601): a special NPC without a shop group, and an item id without a
+// record, are dereferenced unchecked.
+void CGlobalDataManager::AssignShopNpcIdsToItems()
+{
+    for (size_t nNpc = 0; nNpc < m_vecSpecialNpc.size(); ++nNpc)
+    {
+        DWORD dwNpcId = *m_vecSpecialNpc[nNpc];
+        LVector<CRefShopdata*>::Type& vecShops = FindShopGroupByNpcId(dwNpcId)->GetData()->vecShops;
+        for (LVector<CRefShopdata*>::Type::iterator itShop = vecShops.begin(); itShop != vecShops.end(); ++itShop)
+        {
+            LVector<CRefShopTabGroupData*>::Type& vecTabGroups = (*itShop)->GetData()->vecTabGroups;
+            for (LVector<CRefShopTabGroupData*>::Type::iterator itGroup = vecTabGroups.begin();
+                 itGroup != vecTabGroups.end(); ++itGroup)
+            {
+                LVector<CRefShopTabData*>::Type& vecTabs = (*itGroup)->GetData()->vecTabs;
+                for (LVector<CRefShopTabData*>::Type::iterator itTab = vecTabs.begin(); itTab != vecTabs.end(); ++itTab)
+                {
+                    LVector<CSOPackageItem*>::Type& vecGoods = (*itTab)->GetData()->vecGoods;
+                    for (LVector<CSOPackageItem*>::Type::iterator itGoods = vecGoods.begin();
+                         itGoods != vecGoods.end() && *itGoods; ++itGoods)
+                    {
+                        LVector<CSOItem*>::Type& vecItems = (*itGoods)->vecItems;
+                        for (size_t i = 0; i < vecItems.size(); ++i)
+                            FindItemDataOnDemand(vecItems[i]->dwRefItemId)->GetRecord()->dwShopNpcID = dwNpcId;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// 0x9274C0. The record's name key through the text table, its quotes resolved (0x8C7110).
+LWString CGlobalDataManager::GetSiegeFortressName(DWORD dwFortressId)
+{
+    for (LMap<DWORD, SSiegeFortressRecord*>::Type::iterator it = m_mapSiegeFortress.begin();
+         it != m_mapSiegeFortress.end(); ++it)
+    {
+        if (it->second->dwID == dwFortressId)
+        {
+            const LWString* pText = g_TextStringManager.GetText(it->second->strNameStrID);
+            LWString strName;
+            WStringFromQuotedLine(&g_TextStringManager, &strName, pText->c_str());
+            return strName;
+        }
+    }
+    return LWString(L"");
+}
+
+// 0x939A60
+BYTE CGlobalDataManager::IsFortressWarActive(DWORD dwFortressId)
+{
+    LMap<DWORD, BYTE>::Type::iterator it = m_mapFortressState.find(dwFortressId);
+    if (it == m_mapFortressState.end())
+        return 0;
+    return it->second & 1;
+}
+
+// 0x939F70
+LWString CGlobalDataManager::GetFortressGuildName(DWORD dwFortressId)
+{
+    LMap<DWORD, LWString>::Type::iterator it = m_mapFortressGuildName.find(dwFortressId);
+    if (it == m_mapFortressGuildName.end())
+        return LWString(L"");
+    return it->second;
+}
+
+// 0x93A610. A fortress without an owner (empty name) never matches.
+DWORD CGlobalDataManager::FindFortressIdByGuildName(LWString strGuildName)
+{
+    for (LMap<DWORD, LWString>::Type::iterator it = m_mapFortressGuildName.begin();
+         it != m_mapFortressGuildName.end(); ++it)
+    {
+        LWString strOwner = it->second;
+        if (!strOwner.empty() && strOwner == strGuildName)
+            return it->first;
+    }
+    return 0;
+}
+
+// 0x941000. The title key through the text table (an unknown level gives the text of L"").
+LWString CGlobalDataManager::GetHwanTitle(BYTE byHwanLevel, BYTE nIndex)
+{
+    LWString strTitle;
+    LMap<BYTE, LVector<LWString>::Type>::Type::iterator it = m_mapHwanLevel.find(byHwanLevel);
+    if (it != m_mapHwanLevel.end())
+    {
+        LVector<LWString>::Type vecTitles = it->second;
+        strTitle = vecTitles[nIndex];
+    }
+    strTitle = *g_TextStringManager.GetText(strTitle);
+    return strTitle;
+}
+
+// 0x938A70. The value row of the world's config group (gameworldconfigdata.txt) named
+// strValueCodeName.
+LWString CGlobalDataManager::GetGameWorldConfigString(WORD wWorldId, LWString strValueCodeName)
+{
+    LMap<WORD, SGameWorldData*>::Type::iterator it = m_mapGameWorld.find(wWorldId);
+    if (it == m_mapGameWorld.end())
+        return LWString(L"");
+    SGameWorldData* pWorld = it->second;
+    for (LVector<SGameWorldConfigData*>::Type::iterator itConfig = m_vecGameWorldConfig.begin();
+         itConfig != m_vecGameWorldConfig.end(); ++itConfig)
+    {
+        SGameWorldConfigData* pConfig = *itConfig;
+        if (pWorld->strConfigGroupCodeName == pConfig->strGroupCodeName
+            && strValueCodeName == pConfig->strValueCodeName)
+            return pConfig->strValue;
+    }
+    return LWString(L"");
+}
+
+// 0x93F460
+SNpcCustomizationRecord* CGlobalDataManager::FindNpcCustomization(LWString strCodeName)
+{
+    LHashMap<LWString, SNpcCustomizationRecord*>::Type::iterator it = m_hashNpcCustomization.find(strCodeName);
+    if (it == m_hashNpcCustomization.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x8CBC20
+void CGlobalDataManager::SetShownGuideMask(ULONGLONG qwMask)
+{
+    if (m_pEventGuideManager)
+        m_pEventGuideManager->qwMask = qwMask;
 }

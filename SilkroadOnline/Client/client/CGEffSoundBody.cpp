@@ -12,7 +12,7 @@
 #include "SGInterfaceView.h"
 #include "CStreamingMusicPlayer.h"              // PlayStreamingMusic / StopStreamingMusic / SetStreamingMusicVolume
 #include "SNavCellView.h"                       // the ground under a character (footsteps)
-#include "SSkillRecordView.h"                   // the skill code names of the cues
+#include "Data/CSkillData.h"                   // SSkillRecord: the skill code names of the cues
 #include "TypeID.h"                             // STypeID: the item classifiers
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager: the character / skill / item records
@@ -241,7 +241,7 @@ namespace
     {
         while ( dwSkillId && (int)dwSkillId >= 0 )
         {
-            const SSkillRecordView* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
+            const SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
             if ( !pSkill )
                 break;
             if ( !pSkill->dwBasicOriginal )

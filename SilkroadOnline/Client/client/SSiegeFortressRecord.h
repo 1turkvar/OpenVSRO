@@ -18,7 +18,8 @@ struct SSiegeFortressRecord
     LWString    strCodeName;        // +04 column 3
     LWString    strText20;          // +20 column 14
     LWString    strText3C;          // +3C column 4
-    LWString    strText58;          // +58 column 5
+    LWString    strNameStrID;       // +58 column 5: the text key of the display name
+                                    //     (CGlobalDataManager::GetSiegeFortressName)
     LWString    strText74;          // +74 column 6
     BYTE        byValue90;          // +90 column 7
     BYTE        _pad91;

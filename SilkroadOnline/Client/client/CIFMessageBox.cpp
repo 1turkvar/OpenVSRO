@@ -61,17 +61,11 @@ extern int     (__cdecl* CIFPML_SetFormattedText)(CIFWnd* pPml, const wchar_t* p
 
 
 // --- game data (unported) ---
-extern BYTE    (__thiscall* CGlobalDataManager_GetFlagBit0At1460)(CGlobalDataManager* pMgr, BYTE byFortress); // 0x939A60
-extern LWString (__thiscall* CGlobalDataManager_GetWStringAt1448)(CGlobalDataManager* pMgr, BYTE byFortress); // 0x939F70
 extern BYTE (__thiscall* CCharacterDependentData_ContainsKeyAt772)(SCharDependentDataView* pData, DWORD dwGuildId);  // 0x998230
 extern SGuildMemberView* (__thiscall* CCharacterDependentData_FindGuildMember)(SCharDependentDataView* pData, DWORD dwMemberId); // 0x996040
 extern bool (__cdecl* CheckWStringWithContext)(const LWString* pName, const LWString* pOther);          // 0x4E9530
 // printf into a function-static wide string; returns its text.
 extern const wchar_t* (__cdecl* FormatToStaticWString)(const wchar_t* pszFormat, ...);                 // 0x653950
-// The name table of the ref objects (+0x548 of the data manager): ref id -> wide code name.
-extern LMap<DWORD, LWString>::Type* (__thiscall* CGlobalDataManager_GetObjNameTable)(CGlobalDataManager* pMgr); // 0x8CB9E0
-// The display name of a ref object of that table (an empty string when unknown).
-extern LWString (__thiscall* CGlobalDataManager_GetMapCategoryNameById)(CGlobalDataManager* pMgr, DWORD dwRefId); // 0x9274C0
 // True for a text in "<sml2>...</sml2>" markup.
 extern bool (__cdecl* IsSml2Text)(const LWString* pText);                                              // 0x9B3AA0
 
@@ -1397,7 +1391,7 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
         m_apLabel[2]->SetExtentAlias(400, 20);
 
         // In a fortress war the box grows by two lines that explain the revive penalty.
-        if ( CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, g_pLocalPlayer->QuerySiegeFortress()) )
+        if ( g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress()) )
         {
             SetExtentAlias(400, 242);
             nExtraHeight = 32;
@@ -1408,11 +1402,11 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
 
             BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
             LWString strFortressGuild;
-            if ( CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress) )
+            if ( g_GlobalDataManager.IsFortressWarActive(byFortress) )
             {
                 if ( CCharacterDependentData_ContainsKeyAt772(&g_charDependentDataView, g_pLocalPlayer->GetGuildId()) )
                 {
-                    strFortressGuild.assign(CGlobalDataManager_GetWStringAt1448(&g_GlobalDataManager, byFortress),
+                    strFortressGuild.assign(g_GlobalDataManager.GetFortressGuildName(byFortress),
                                             0, LWString::npos);
                     bool bOwnFortress = CheckWStringWithContext(&strFortressGuild,
                                                                 &g_charDependentDataView.strLocalGuildName);
@@ -2254,11 +2248,10 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
     {
         // The tax-modify layout: the fortress name and the two tax rates.
         SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
-        LMap<DWORD, LWString>::Type* pNames = CGlobalDataManager_GetObjNameTable(&g_GlobalDataManager);
-        if ( pNames->find(m_request.dwSenderId) != pNames->end() )
+        LMap<DWORD, SSiegeFortressRecord*>::Type* pFortresses = g_GlobalDataManager.GetSiegeFortressMap();
+        if ( pFortresses->find(m_request.dwSenderId) != pFortresses->end() )
         {
-            LWString strFortress = CGlobalDataManager_GetMapCategoryNameById(&g_GlobalDataManager,
-                                                                             m_request.dwSenderId);
+            LWString strFortress = g_GlobalDataManager.GetSiegeFortressName(m_request.dwSenderId);
             swprintf_s(szBuffer, 128, UIText(L"UIIT_MSG_FORT_MANAGER_TAXCHANGE_WINDOW1"), strFortress.c_str());
             m_apInfoLabel[0]->SetText(szBuffer);
         }
