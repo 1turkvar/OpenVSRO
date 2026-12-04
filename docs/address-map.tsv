@@ -24687,3 +24687,4 @@ sro_client	0x657ad0	sub_657AD0	CIFRadioButton::OnButtonPressed
 sro_client	0x657ba0	sub_657BA0	CIFRadioButton::SetButtonTexts
 sro_client	0x657c10	sub_657C10	CIFRadioButton::SetTitleText
 sro_client	0x657c40	sub_657C40	CIFRadioButton::CreateButtons
+sro_client	0xa5b9d0	sub_A5B9D0	CCObjCharacter::HasSelectedAttachment

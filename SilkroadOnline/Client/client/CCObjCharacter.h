@@ -145,6 +145,8 @@ public:
     int FindItemByVisual(DWORD dwVisualId) const;
     // 0xA60F90: switch the selected attachment (an OptimizeCloth visual; -1 = none).
     void SetSelectedAttachment(int nAttachment);
+    // 0xA5B9D0: an attachment is selected.
+    BOOL HasSelectedAttachment() const { return m_nSelectedAttachment >= 0; }
 
     // --- attached visual-change objects -------------------------------------------------------------
     // 0xA609F0: add dwVisualId to the attach map (by its priority) unless it is there.
