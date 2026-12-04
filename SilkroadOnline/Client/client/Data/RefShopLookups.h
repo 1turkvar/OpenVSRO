@@ -81,6 +81,8 @@ C_ASSERT(FIELD_OFFSET(SItemDataView, dwAvatarVisualSlot) == 0x544);
 class CRefShopdata            // unported foreign (shopdata record)
 {
 public:
+    // vtable slot 0: CGlobalDataManager::ReleaseAllData deletes the records through it.
+    virtual ~CRefShopdata();
     SRefShopView* GetData();  // 0x982750 (this+4)
     // 0x983A60: adds a tab group of refmappingshopwithtab.txt (CGlobalDataManager::LoadData).
     void AddTabGroup(CRefShopTabGroupData* pTabGroup);
@@ -89,6 +91,8 @@ public:
 class CRefPackageItemData     // unported foreign (package-item record)
 {
 public:
+    // vtable slot 0: CGlobalDataManager::ReleaseAllData deletes the records through it.
+    virtual ~CRefPackageItemData();
     SRefPackageView* GetData();   // 0x9809B0 (this+8)
     // 0x981B00: adds a scrap row of refscrapofpackageitem.txt (CGlobalDataManager::LoadData).
     void AddItem(CRefScrapOfPackageItemData* pScrap);
@@ -99,6 +103,8 @@ public:
 class CRefShopMappingData     // unported foreign (shop-group mapping record)
 {
 public:
+    // 0x984280 (index ReleaseMembers; no vptr): CGlobalDataManager::ReleaseAllData deletes the records.
+    ~CRefShopMappingData();
     SRefShopGroupView* GetData(); // 0x983CA0 (identity: returns the record)
 };
 

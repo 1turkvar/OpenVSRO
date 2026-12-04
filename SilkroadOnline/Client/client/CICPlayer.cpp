@@ -98,7 +98,6 @@ extern SSkillDataView* (__thiscall* FindSkillDataOnDemand)(CGlobalDataManager* p
 extern BYTE  (__thiscall* CGlobalDataManager_GetFlagBit0At1460)(CGlobalDataManager* pMgr, BYTE byFortress); // 0x939A60
 extern LWString* (__thiscall* CGlobalDataManager_FindMapEntryTextByNames)(CGlobalDataManager* pMgr, LWString* pOut,
                                                                           WORD wAreaId, LWString strTable); // 0x938A70
-extern BYTE  (__thiscall* CGlobalDataManager_FindMapCategoryIdByName)(CGlobalDataManager* pMgr, LWString strName); // 0x927350
 extern void  (__thiscall* CGlobalDataManager_SetControllerFlags)(CGlobalDataManager* pMgr, DWORD dwLow, DWORD dwHigh); // 0x8CBC20
 // CCharacterDependentData members (unported; receiver = g_charDependentDataView).
 extern void (__thiscall* CCharacterDependentData_ClearReferenceFlags)(SCharDependentDataView* pData); // 0x998640
@@ -1336,7 +1335,7 @@ BYTE CICPlayer::QuerySiegeFortress()
     LWString strText;
     CGlobalDataManager_FindMapEntryTextByNames(&g_GlobalDataManager, &strText, (WORD)m_dwAreaId,
                                                LWString(L"REF_SIEGE_FORTRESS"));
-    return CGlobalDataManager_FindMapCategoryIdByName(&g_GlobalDataManager, strText);
+    return (BYTE)g_GlobalDataManager.FindMapCategoryIdByName(strText);
 }
 
 void CICPlayer::SetFreePvpIcons(int nIcon)

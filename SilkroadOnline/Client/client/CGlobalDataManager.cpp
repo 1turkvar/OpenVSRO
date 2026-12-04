@@ -79,6 +79,17 @@
 #include "client/SCollectionBookItem.h"
 #include "client/SGroupWorldConfig.h"
 #include "client/SWorldView.h"
+#include "client/Data/CSkillData.h"
+#include "client/CEventGuideManager.h"
+#include "client/SSiegeFortressRecord.h"
+#include "client/SSiegeItemForgeRecord.h"
+#include "client/SMagicOptGroupRecord.h"
+#include "client/SRentItemRecord.h"
+#include "client/SGhachaTreeCategory.h"
+#include "client/SItemOptAbilityRecordView.h"
+#include "client/SItemOptLevelRecordView.h"
+#include "client/SEventZoneRuleView.h"
+#include "client/SStructNameRecordView.h"
 
 extern SWorldView g_worldView;          // 0x01101950 (inlined accessor 0x9EDD60)
 
@@ -1546,5 +1557,458 @@ void CGlobalDataManager::BuildSpecialItemIndex()
             pItem->CollectReferences(pRefs);
             m_mapSpecialItemRefs.insert(std::make_pair(pRecord->dwID, pRefs));
         }
+    }
+}
+
+// ================================================================================================
+// Construction / release
+// ================================================================================================
+
+CGlobalDataManager g_GlobalDataManager;     // 0xEEDF08 (static initialiser 0xD75CE0, atexit 0xD7CC80)
+
+wchar_t* CGlobalDataManager::s_pszRecordBuffer = NULL;      // 0xEEDF00
+DWORD    CGlobalDataManager::s_nRecordBufferChars = 0;      // 0xEEDF04
+
+// 0x959410. The containers construct themselves; the three code-name hashes are heap objects
+// (operator new(0x28) each), the separators of the on-demand rows are 0, '\t', '\r'.
+CGlobalDataManager::CGlobalDataManager()
+    : m_pSeekIFileMgr(NULL)
+    , m_pMasterySlotTables(NULL)
+    , m_pGhachaTree(NULL)
+{
+    m_pCharacterIdByName = new LHashMap<LString, DWORD>::Type;
+    m_pTeleportBuildingByName = new LHashMap<LWString, CTeleportBuilding*>::Type;
+    m_pItemIdByName = new LHashMap<LString, DWORD>::Type;
+    m_separators.Add(0, 0);
+    m_separators.Add(L'\t', 0);
+    m_separators.Add(L'\r', 0);
+    m_mapEventData.clear();
+    m_pEventGuideManager = new CEventGuideManager;
+}
+
+// 0x951B90
+CGlobalDataManager::~CGlobalDataManager()
+{
+    ReleaseAllData();
+}
+
+namespace
+{
+    // Delete every value of a record map, then empty it (most tables of ReleaseAllData).
+    template <class TMap>
+    void DeleteMapValues(TMap& map)
+    {
+        for (typename TMap::iterator it = map.begin(); it != map.end(); ++it)
+            delete it->second;
+        map.clear();
+    }
+
+    // The same with the assert of a NULL record (skills, masteries, magic options, quests).
+    template <class TMap>
+    void DeleteMapValuesChecked(TMap& map, int nLine, const char* pszExpr)
+    {
+        for (typename TMap::iterator it = map.begin(); it != map.end(); ++it)
+        {
+            if (it->second)
+                delete it->second;
+            else if (!BSAssertDialog(nLine, __FILE__, pszExpr))
+                __debugbreak();
+        }
+        map.clear();
+    }
+
+    // Delete every value of a hash, then empty it.
+    template <class THash>
+    void DeleteHashValues(THash& hash)
+    {
+        for (typename THash::iterator it = hash.begin(); it != hash.end(); ++it)
+            delete it->second;
+        hash.clear();
+    }
+
+    // Delete every element of a vector of records, then empty it.
+    template <class TVector>
+    void DeleteVectorElements(TVector& vec)
+    {
+        for (size_t i = 0; i < vec.size(); ++i)
+            delete vec[i];
+        vec.clear();
+    }
+
+    // 0x7453A0 (index DestroyTableEntries, on the tree): the items of every category, then the
+    // categories.
+    void DestroyGhachaTree(CGlobalDataManager::GhachaTree* pTree)
+    {
+        for (CGlobalDataManager::GhachaTree::iterator it = pTree->begin(); it != pTree->end(); ++it)
+        {
+            SGhachaTreeCategory* pCategory = it->second;
+            for (LMap<DWORD, SGhachaTreeItem*>::Type::iterator itItem = pCategory->mapItems.begin();
+                 itItem != pCategory->mapItems.end(); ++itItem)
+                delete itItem->second;
+            delete pCategory;
+        }
+    }
+}
+
+// 0x94DC00. BUG(CL-1063): the skill-id vectors of +0x190, the siege fortress rewards (+0x1F0), the
+// magic option assignments (+0x620) and the maps +0x19C..+0x1B4 / +0x5xx are not released here (the
+// destructor frees only their nodes).
+void CGlobalDataManager::ReleaseAllData()
+{
+    // The mastery slot tables first: their count is the mastery map's size.
+    for (size_t i = 0; i < m_mapMastery.size(); ++i)
+        m_pMasterySlotTables[i].Reset();
+    delete[] m_pMasterySlotTables;
+    m_pMasterySlotTables = NULL;
+
+    DeleteMapValuesChecked(m_mapSkill, 282, "pSkill");
+    DeleteMapValuesChecked(m_mapMastery, 291, "pMastery");
+    DeleteMapValues(m_dsItemMap);
+    DeleteMapValues(m_mapWorldMapInfo);
+    DeleteMapValues(m_mapWorldMapLocalInfo);
+    DeleteMapValues(m_mapWorldMapInstanceInfo);
+    DeleteMapValues(m_dsCharacterMap);
+    DeleteMapValues(m_mapGameGuide);
+    m_listGameGuide.clear();
+    m_listUsableResObj.clear();
+    m_vecUsableCharacterObj.clear();
+    DeleteMapValues(m_mapLevel);
+    DeleteMapValues(m_mapActionWnd);
+    for (int i = 0; i < 4; ++i)
+        DeleteMapValues(m_mapIdLists[i]);
+
+    DeleteMapValues(m_mapRefShop);
+    DeleteMapValues(m_mapRefShopGroup);
+    m_mapRefShopGroupByName.clear();
+    DeleteMapValues(m_mapRefShopTabGroup);
+    DeleteMapValues(m_mapRefShopTab);
+    DeleteMapValues(m_mapPackageItem);
+    DeleteMapValues(m_mapScrapOfPackageItem);
+    DeleteMapValues(m_mapPricePolicyOfItem);
+    DeleteMapValues(m_mapAccessPermissionOfShop);
+    DeleteMapValues(m_mapTreatItemOfShop);
+    DeleteMapValues(m_mapRewardPolicyToSellPackageItem);
+    DeleteMapValues(m_mapRewardPolicyToBuyScrapItem);
+    DeleteMapValues(m_mapRewardPolicyToSellScrapItem);
+    DeleteMapValues(m_mapConditionToSellPackageItem);
+    DeleteMapValues(m_mapConditionToBuyScrapItem);
+    DeleteMapValues(m_mapConditionToSellScrapItem);
+
+    DeleteMapValues(m_mapTeleport);
+    DeleteMapValues(m_mapTeleportLink);
+    DeleteMapValues(m_mapTeleportBuilding);
+    DeleteMapValues(m_mapNPCChat);
+    DeleteMapValues(m_mapMessageTip);
+
+    DeleteMapValues(m_mapSkillIdsByGroup);
+    for (LMap<WORD, LVector<CSkillGroupData*>::Type*>::Type::iterator it = m_mapSkillGroups.begin();
+         it != m_mapSkillGroups.end(); ++it)
+    {
+        LVector<CSkillGroupData*>::Type* pGroups = it->second;
+        for (size_t i = 0; i < pGroups->size(); ++i)
+            delete (*pGroups)[i];
+        delete pGroups;
+    }
+    m_mapSkillGroups.clear();
+
+    DeleteMapValuesChecked(m_mapMagicOption, 652, "pMagicOption");
+    DeleteMapValuesChecked(m_mapQuest, 661, "pQuestData");
+    DeleteMapValues(m_mapLinkedIdCounts);
+    DeleteMapValues(m_mapDropGold);
+    DeleteMapValues(m_mapNPCPos);
+    DeleteMapValues(m_mapGhachaItemSet);
+    DeleteMapValues(m_mapGhachaNpc);
+    if (m_pGhachaTree)
+    {
+        DestroyGhachaTree(m_pGhachaTree);
+        delete m_pGhachaTree;
+        m_pGhachaTree = NULL;
+    }
+    DeleteMapValues(m_mapMallItemMenu);
+    DeleteMapValues(m_mapStockPeriod);
+    DeleteMapValues(m_mapMallHotItem);
+    DeleteMapValues(m_mapLevelGold);
+    DeleteMapValues(m_mapFmnCategoryTree);
+    DeleteMapValues(m_mapSiegeFortress);
+    DeleteMapValues(m_mapEventZone);
+    DeleteMapValues(m_mapStructure);
+    DeleteMapValues(m_mapGameWorld);
+    for (LMap<DWORD, SSiegeItemForgeRecord*>::Type::iterator it = m_mapSiegeItemForge.begin();
+         it != m_mapSiegeItemForge.end(); ++it)
+    {
+        it->second->ClearEntries();
+        delete it->second;
+    }
+    m_mapSiegeItemForge.clear();
+
+    if (m_pCharacterIdByName)
+    {
+        m_pCharacterIdByName->clear();
+        delete m_pCharacterIdByName;
+        m_pCharacterIdByName = NULL;
+    }
+    if (m_pTeleportBuildingByName)
+    {
+        m_pTeleportBuildingByName->clear();
+        delete m_pTeleportBuildingByName;
+        m_pTeleportBuildingByName = NULL;
+    }
+    if (m_pItemIdByName)
+    {
+        m_pItemIdByName->clear();
+        delete m_pItemIdByName;
+        m_pItemIdByName = NULL;
+    }
+
+    DeleteMapValues(m_mapEventData);
+    DeleteMapValues(m_mapItemOptAbility);
+    DeleteMapValues(m_mapItemOptLevel);
+    m_setItemOptSkill.clear();
+    DeleteHashValues(m_hashNpcCustomization);
+    DeleteMapValues(m_mapOptionalTeleport);
+    m_mapOptionalTeleportByRegion.clear();
+    if (m_pEventGuideManager)
+    {
+        delete m_pEventGuideManager;
+        m_pEventGuideManager = NULL;
+    }
+    DeleteHashValues(m_hashSetItemGroup);
+    DeleteVectorElements(m_vecSpecialNpc);
+    m_setSpecialNpc.clear();
+    ClearEntryMap764();
+    DeleteVectorElements(m_vecGameWorldConfig);
+    DeleteHashValues(m_hashGuideManager);
+    DeleteHashValues(m_hashMonsterGuide);
+    DeleteHashValues(m_hashAreaGuide);
+    DeleteVectorElements(m_vecGuideSections);
+    for (LHashMap<LWString, LVector<CWorldMapGuideData*>::Type*>::Type::iterator it = m_hashQuestGuides.begin();
+         it != m_hashQuestGuides.end(); ++it)
+    {
+        it->second->clear();
+        delete it->second;
+    }
+    m_hashQuestGuides.clear();
+    for (LHashMap<DWORD, void*>::Type::iterator it = m_hash704.begin(); it != m_hash704.end(); ++it)
+        free(it->second);
+    m_hash704.clear();
+    DeleteMapValues(m_mapMagicOptGroup);
+    DeleteHashValues(m_hashRentItem);
+    DeleteMapValues(m_mapQuestReward);
+    for (LMap<DWORD, LVector<SSiegeBlessBuff*>::Type>::Type::iterator it = m_mapSiegeBlessBuff.begin();
+         it != m_mapSiegeBlessBuff.end(); ++it)
+        DeleteVectorElements(it->second);
+    m_mapSiegeBlessBuff.clear();
+    DeleteMapValues(m_mapCollectionBookTheme);
+    DeleteMapValues(m_mapCollectionBookItem);
+    DeleteMapValues(m_mapGroupWorldConfig);
+    ClearForceAddObjects();
+    m_pSeekIFileMgr = NULL;
+}
+
+// 0x927740
+void CGlobalDataManager::ClearForceAddObjects()
+{
+    for (LList<SForceAddObject*>::Type::iterator it = m_listForceAddObject.begin();
+         it != m_listForceAddObject.end(); ++it)
+        delete *it;
+    m_listForceAddObject.clear();
+}
+
+// 0x93AFB0 (also called by 0x89A540)
+void CGlobalDataManager::ClearEntryMap764()
+{
+    if (m_map764.empty())
+        return;
+    for (LMap<DWORD, void*>::Type::iterator it = m_map764.begin(); it != m_map764.end(); ++it)
+        free(it->second);
+    m_map764.clear();
+}
+
+// 0x925860 (CGame::ClearWorldObjects): the character, skill and item records.
+void CGlobalDataManager::ClearReferenceObjects()
+{
+    DeleteMapValues(m_dsCharacterMap);
+    DeleteMapValues(m_mapSkill);
+    DeleteMapValues(m_dsItemMap);
+}
+
+// ================================================================================================
+// On-demand records and the small finders
+// ================================================================================================
+
+// 0x93EF10. The row is read again from the kept file into the shared buffer; skilldataenc.txt rows
+// are decoded when the file ends with the "\r\n//encrypt" marker.
+BOOL CGlobalDataManager::LoadRecordOnDemand(DWORD nRecordFile, DWORD dwID)
+{
+    if (nRecordFile >= RECORD_FILE_COUNT
+        && !BSAssertDialog(__LINE__, __FILE__, "dwLoadType < SEEKFILE_TYPE_NUM"))
+        __debugbreak();
+
+    LMap<DWORD, SRecordFileLocation>::Type::iterator it = m_mapRecordLocation[nRecordFile].find(dwID);
+    if (it == m_mapRecordLocation[nRecordFile].end())
+        return FALSE;
+    const SRecordFileLocation& location = it->second;
+    if (location.nSize == 0 && !BSAssertDialog(__LINE__, __FILE__, "info.dwSize > 0"))
+        __debugbreak();
+
+    DWORD nChars = ((DWORD)location.nSize >> 1) + 1;
+    if (s_nRecordBufferChars < nChars)
+    {
+        if (s_pszRecordBuffer)
+        {
+            free(s_pszRecordBuffer);   // operator new is malloc in this CRT
+            s_pszRecordBuffer = NULL;
+        }
+        s_pszRecordBuffer = (wchar_t*)::operator new(2 * nChars);
+        s_nRecordBufferChars = nChars;
+    }
+    s_pszRecordBuffer[(DWORD)location.nSize >> 1] = 0;
+    DWORD dwRead;
+    m_pSeekIFileMgr->Seek(location.hFile, location.nOffset, FILE_BEGIN);           // slot 38
+    m_pSeekIFileMgr->Read(location.hFile, s_pszRecordBuffer, location.nSize, &dwRead); // slot 18
+
+    if (nRecordFile == RECORD_FILE_SKILL)
+    {
+        // The last 22 bytes of the file: the 10-character marker and its terminator.
+        wchar_t szMarker[12] = { 0 };
+        m_pSeekIFileMgr->Seek(location.hFile, -SKILLDATA_PLAIN_TAIL, FILE_END);
+        m_pSeekIFileMgr->Read(location.hFile, szMarker, SKILLDATA_PLAIN_TAIL, &dwRead);
+        if (wcscmp(szMarker, L"\r\n//encrypt") == 0)
+            DecodeBuffer((BYTE*)s_pszRecordBuffer, location.nSize, SKILLDATA_KEY, location.nOffset);
+    }
+
+    CStringProcessW line;
+    line.Attach(s_pszRecordBuffer);
+    switch (nRecordFile)
+    {
+    case RECORD_FILE_CHARACTER: LoadCharacterRecord(&line);          break;
+    case RECORD_FILE_SKILL:     CreateAndRegisterSkillRecord(&line); break;
+    case RECORD_FILE_ITEM:      LoadItemRecord(&line);               break;
+    }
+    return TRUE;
+}
+
+// 0x93F2F0
+CItemData* CGlobalDataManager::FindItemDataOnDemand(DWORD dwRefObjId)
+{
+    LMap<DWORD, CItemData*>::Type::iterator it = m_dsItemMap.find(dwRefObjId);
+    if (it == m_dsItemMap.end())
+    {
+        if (!LoadRecordOnDemand(RECORD_FILE_ITEM, dwRefObjId))
+            return NULL;
+        it = m_dsItemMap.find(dwRefObjId);
+    }
+    return it->second;
+}
+
+// 0x93F370
+CCharacterData* CGlobalDataManager::FindCharacterDataOnDemand(DWORD dwRefObjId)
+{
+    LMap<DWORD, CCharacterData*>::Type::iterator it = m_dsCharacterMap.find(dwRefObjId);
+    if (it == m_dsCharacterMap.end())
+    {
+        if (!LoadRecordOnDemand(RECORD_FILE_CHARACTER, dwRefObjId))
+            return NULL;
+        it = m_dsCharacterMap.find(dwRefObjId);
+    }
+    return it->second;
+}
+
+// 0x93F3F0
+CCharacterData* CGlobalDataManager::FindCharacterDataByNarrowName(const LString& strCodeName)
+{
+    if (!m_pCharacterIdByName)
+        return NULL;
+    LHashMap<LString, DWORD>::Type::iterator it = m_pCharacterIdByName->find(strCodeName);
+    if (it == m_pCharacterIdByName->end())
+        return NULL;
+    return FindCharacterDataOnDemand(it->second);
+}
+
+// 0x93F980
+CItemData* CGlobalDataManager::FindItemDataByNarrowName(const LString& strCodeName)
+{
+    if (!m_pItemIdByName)
+        return NULL;
+    LHashMap<LString, DWORD>::Type::iterator it = m_pItemIdByName->find(strCodeName);
+    if (it == m_pItemIdByName->end())
+        return NULL;
+    return FindItemDataOnDemand(it->second);
+}
+
+// 0x946300
+CItemData* CGlobalDataManager::FindItemDataByWideName(LPCWSTR pszCodeName)
+{
+    return FindItemDataByNarrowName(WideToLString(pszCodeName));
+}
+
+// 0x946380
+DWORD CGlobalDataManager::GetItemIdByWideName(LPCWSTR pszCodeName)
+{
+    CItemData* pItem = FindItemDataByWideName(pszCodeName);
+    if (!pItem)
+        return 0;
+    return pItem->GetRecord()->dwID;
+}
+
+// 0x9417F0
+CWorldMapGuideData* CGlobalDataManager::FindMonsterGuideByName(LWString strName)
+{
+    LHashMap<LWString, CWorldMapGuideData*>::Type::iterator it = m_hashMonsterGuide.find(strName);
+    if (it == m_hashMonsterGuide.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x927350: a linear search of the fortresses by code name; 0 when none matches.
+DWORD CGlobalDataManager::FindMapCategoryIdByName(LWString strCodeName)
+{
+    for (LMap<DWORD, SSiegeFortressRecord*>::Type::iterator it = m_mapSiegeFortress.begin();
+         it != m_mapSiegeFortress.end(); ++it)
+    {
+        if (it->second->strCodeName == strCodeName)
+            return it->second->dwID;
+    }
+    return 0;
+}
+
+// 0x9373B0
+SGroupWorldConfig* CGlobalDataManager::FindRecordAt2132(DWORD dwId)
+{
+    LMap<DWORD, SGroupWorldConfig*>::Type::iterator it = m_mapGroupWorldConfig.find(dwId);
+    if (it == m_mapGroupWorldConfig.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x937410
+void CGlobalDataManager::InsertRecordAt2132(DWORD dwId, SGroupWorldConfig* pRecord)
+{
+    m_mapGroupWorldConfig.insert(std::make_pair(dwId, pRecord));
+}
+
+// 0x946E80
+void CGlobalDataManager::AppendReferenceId(DWORD dwRefObjId)
+{
+    m_vecMaxTradeScale.push_back(dwRefObjId);
+}
+
+// 0x945EE0. One table per mastery, in the mastery map's order: its ID and one row per UI line
+// (the record's GroupNum).
+void CGlobalDataManager::AllocateMasterySlotTables()
+{
+    if (m_pMasterySlotTables)
+    {
+        delete[] m_pMasterySlotTables;
+        m_pMasterySlotTables = NULL;
+    }
+    m_pMasterySlotTables = new SMasterySlotTable[m_mapMastery.size()];
+    SMasterySlotTable* pTable = m_pMasterySlotTables;
+    for (LMap<DWORD, CMasteryData*>::Type::iterator it = m_mapMastery.begin(); it != m_mapMastery.end();
+         ++it, ++pTable)
+    {
+        pTable->Reset();
+        pTable->dwMasteryID = (DWORD)it->second->GetData()->nID;
+        pTable->AllocateSlotGroups(it->second->GetData()->nGroupNum);
     }
 }

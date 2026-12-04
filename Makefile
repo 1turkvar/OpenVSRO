@@ -1781,6 +1781,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMessageTipManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShopData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalDataManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SMasterySlotTable.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegDataMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCOSDataMgr.obj \
