@@ -1336,8 +1336,6 @@ extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                
 extern int GetStateEffectId(BYTE byMarkState);                                                  // 0x9C75E0
 // Raise the 32 slot levels of the set mask bits to pMask->dwLevel (bReset: zero them first) (free).
 extern void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMask, DWORD adwSlots[32]); // 0x9C7830
-// The rotation matrix of a yaw (receiver = the matrix; _13 = sin, _31 = -sin).
-extern void (__thiscall* MatrixRotationY)(D3DXMATRIX* pOut, float fAngle);                      // 0x43CDA0
 // Return a pending health update to its pool, applying its health to pOwner (lib:pool).
 extern void (__thiscall* PoolReleaseHandle)(SHealthUpdate* pUpdate, CICharactor* pOwner);       // 0xA560B0
 // Finish a running skill decoration (free in the index; receiver = the decoration).
@@ -2508,7 +2506,7 @@ void CICharactor::DetachRide()
         GetRideObject()->SetRiderGid(NULL);
         SetRideGid(NULL);
         D3DXMATRIX* pTransform = static_cast<D3DXMATRIX*>(GetCompoundObj()->GetTransform());
-        MatrixRotationY(pTransform, m_fYaw);
+        Matrix44_RotationY(reinterpret_cast<Matrix44*>(pTransform), m_fYaw);   // 0x43CDA0
         pTransform->_41 = m_vWorldPos.x;
         pTransform->_42 = m_vWorldPos.y;
         pTransform->_43 = m_vWorldPos.z;

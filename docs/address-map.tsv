@@ -24183,3 +24183,15 @@ sro_client	0x9f54c0	sub_9F54C0	CrossProduct (SDecalProjector.cpp)
 sro_client	0xa23490	sub_A23490	SWorld::GetCachedWaterHeightOrDefault
 sro_client	0xa142b0	sub_A142B0	SWorld::IntersectVisibleWorld
 sro_client	0xa01310	sub_A01310	SWorld::IntersectWorldSegment
+sro_client	0x410c30	sub_410C30	Vector3::TransformCoord
+sro_client	0x410cd0	sub_410CD0	Vector3::Normalize
+sro_client	0x43cb10	sub_43CB10	Matrix44_InverseAffine
+sro_client	0x43cda0	sub_43CDA0	Matrix44_RotationY
+sro_client	0x45c380	sub_45C380	NavTriangle::SetCorners
+sro_client	0x45c3d0	sub_45C3D0	NavTriangle::SetCorners
+sro_client	0x45c590	sub_45C590	Vector3::Angle
+sro_client	0x45e030	sub_45E030	Vector3::TransformNormal
+sro_client	0x45e0d0	sub_45E0D0	Plane::FromPoints
+sro_client	0x4fa840	sub_4FA840	Vector3::Normalized
+sro_client	0x4df7d0	sub_4DF7D0	CatmullRomScalar
+sro_client	0x4e0920	sub_4E0920	CatmullRomVec3

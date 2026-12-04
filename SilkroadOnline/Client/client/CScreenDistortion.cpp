@@ -3,13 +3,12 @@
 #include <math.h>               // sqrtf
 #include "BSLib/BSDebug.h"      // BSAssertDialog
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
+#include "EngineCommon/EngineMath.h"   // Vector3::TransformCoord (0x410C30)
 
 static const char* const s_szFile =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\ScreenDistortion.cpp";
 
 // ---- shared render helpers / globals (addresses in comments) -------------------------------------
-// 0x410C30: out = in * matrix (no perspective divide; the caller divides by out[2]).
-extern void Transform3(float out[3], const float in[3], const float matrix[16]);         // 0x410C30
 // 0xBBDF70: the view-projection matrix in effect this frame (global 0x1113170).
 extern const float* ScreenDistortion_GetViewProjMatrix();                                // 0xBBDF70
 
@@ -134,9 +133,11 @@ bool CScreenDistortion::RenderEffect(int dt, SDistortionEffect* pFx, const float
     else
     {
         // type 2: world-space. quirk 5: no behind-camera (w<=0) guard.
-        float in0[3] = { pFx->vWorldPos.x, pFx->vWorldPos.y, pFx->vWorldPos.z };
-        float p0[3];
-        Transform3(p0, in0, pViewProj);
+        // 0x410C30: out = in * matrix (no perspective divide; divided by out[2] here).
+        const Matrix44* pMatrix = reinterpret_cast<const Matrix44*>(pViewProj);
+        Vector3 in0 = { pFx->vWorldPos.x, pFx->vWorldPos.y, pFx->vWorldPos.z };
+        Vector3 p0;
+        Vector3::TransformCoord(&p0, &in0, pMatrix);
         const float ndc0x = p0[0] / p0[2];
         const float ndc0y = p0[1] / p0[2];
         const float sx = ndc0x * 0.5f + 0.5f;
@@ -144,9 +145,9 @@ bool CScreenDistortion::RenderEffect(int dt, SDistortionEffect* pFx, const float
         if (sx < 0.0f || sx > 1.0f || sy < 0.0f || sy > 1.0f)
             return bExpired;   // off-screen: skipped, but dwElapsed already advanced (quirk 7)
 
-        float in1[3] = { pFx->vWorldPos.x, pFx->vWorldPos.y + pFx->fRadius, pFx->vWorldPos.z };
-        float p1[3];
-        Transform3(p1, in1, pViewProj);
+        Vector3 in1 = { pFx->vWorldPos.x, pFx->vWorldPos.y + pFx->fRadius, pFx->vWorldPos.z };
+        Vector3 p1;
+        Vector3::TransformCoord(&p1, &in1, pMatrix);
         const float ndc1x = p1[0] / p1[2];
         const float ndc1y = p1[1] / p1[2];
         const float dx = (ndc0x - ndc1x) * W;   // quirk 5: missing 0.5 NDC->pixel factor (radius doubled)

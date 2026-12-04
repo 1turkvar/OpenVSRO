@@ -7,7 +7,7 @@ SSplinePath::SSplinePath(PFN_SplineInterp pInterp, int nMaxPoints)
       f4(0.0f),
       f8(0.0f),
       preXform(0),
-      interp(pInterp ? pInterp : sub_4E0920),   // default Catmull-Rom when none supplied
+      interp(pInterp ? pInterp : CatmullRomVec3),   // default Catmull-Rom when none supplied
       cacheProxy(0),
       cacheNode(0),
       maxPoints(nMaxPoints),

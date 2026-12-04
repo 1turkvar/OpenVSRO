@@ -41,6 +41,26 @@ Vector3* Vector3::TransformCoord(Vector3* pOut, const Vector3* pVec, const Matri
     return pOut;
 }
 
+// sro_client 0x45E030
+Vector3* Vector3::TransformNormal(Vector3* pOut, const Vector3* pVec, const Matrix44* pMatrix)
+{
+    pOut->x = pMatrix->_21 * pVec->y + pVec->x * pMatrix->_11 + pMatrix->_31 * pVec->z;
+    pOut->y = pMatrix->_12 * pVec->x + pMatrix->_22 * pVec->y + pMatrix->_32 * pVec->z;
+    pOut->z = pMatrix->_13 * pVec->x + pMatrix->_23 * pVec->y + pMatrix->_33 * pVec->z;
+    return pOut;
+}
+
+// sro_client 0x4FA840
+Vector3* Vector3::Normalized(Vector3* pOut) const
+{
+    float fSquare = this->y * this->y + this->x * this->x + this->z * this->z;
+    float fLength = (float)sqrt((double)fSquare);
+    pOut->x = this->x / fLength;
+    pOut->y = this->y / fLength;
+    pOut->z = this->z / fLength;
+    return pOut;
+}
+
 Matrix44* Matrix44_InverseAffine(Matrix44* pOut, const Matrix44* m)
 {
     memset(pOut, 0, 0x40);

@@ -3,6 +3,7 @@
 #include <stddef.h>                    // offsetof
 #include "BSLib/PoolStl.h"            // LList<T>::Type (the real pooled std::list, 0xC control block)
 #include "EngineCommon/EngineMath.h"  // Vector3
+#include "CatmullRomSpline.h"         // CatmullRomVec3 (the default interpolator)
 
 // SSplinePath -- provisional name (no RTTI, no vftable). A Catmull-Rom spline path: an ordered list of
 // float4 knots plus an interpolator, a cached list cursor and a small result buffer. sizeof 0x44,
@@ -29,11 +30,6 @@ typedef float* (__cdecl* PFN_SplineInterp)(void* pSelf, float t, float* pOut,
 // optional pre-pass over the 4 control points before interpolation (e.g. angle unwrap); 0 = none.
 typedef void   (__cdecl* PFN_SplinePrepare)(float* p0, float* p1, float* p2, float* p3);
 
-// 0x4E0920 default interpolator (CatmullRom, vec3): a free leaf math fn whose owner is the spline
-// evaluator (shared; also the default in CCameraWorking). Index has no real name -> keep sub_.
-float* sub_4E0920(void* pSelf, float t, float* pOut,
-                  float* p0, float* p1, float* p2, float* p3);
-
 struct SSplinePath
 {
     // 0xA58050 (inlined into each owner's ctor): empty knot list; interp defaults to the Catmull-Rom
@@ -56,7 +52,7 @@ struct SSplinePath
     float             f4;          // +0x04  0; never read
     float             f8;          // +0x08  0; never read
     PFN_SplinePrepare preXform;    // +0x0C  0, or a pre-pass over the control points
-    PFN_SplineInterp  interp;      // +0x10  default sub_4E0920
+    PFN_SplineInterp  interp;      // +0x10  default CatmullRomVec3 (0x4E0920)
     void*             cacheProxy;  // +0x14  cached-cursor owner (= &points); ctor 0
     void*             cacheNode;   // +0x18  cached list node hint; ctor 0
     int               maxPoints;   // +0x1C  0 = unbounded; AddPoint drops the front past this

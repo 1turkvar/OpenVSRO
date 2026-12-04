@@ -1788,6 +1788,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraWorking.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SCameraVecTrack.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SCameraScalarTrack.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CatmullRomSpline.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIntro.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SSplinePath.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNavigatedObject.obj \
@@ -1869,6 +1870,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLParser.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
+	$(CL_OBJ)\JMX_Library\EngineCommon\EngineMath.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LBaseVideo.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LDIBVIDEO.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LDDRAW.obj \
