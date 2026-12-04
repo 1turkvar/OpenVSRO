@@ -575,8 +575,8 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
         pResourceManager->DestroyDynamicVertexBuffer(g_pFontDynVB_EECD74);   // slot 16
         g_pFontDynVB_EECD74 = NULL;
         g_World.OnDeviceInvalidated();
-        SModelRendererView* pRenderer = g_GlobalObj.m_pRenderer;   // 0xBBDA90
-        pRenderer->vfptr->InvalidateDeviceObjects(pRenderer);
+        IObjRenderer* pRenderer = g_GlobalObj.m_pRenderer;   // 0xBBDA90
+        pRenderer->InvalidateDeviceObjects();
         m_textureLoading.ClearQueuedTextures();
         break;
     }
@@ -594,8 +594,8 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
         g_fScreenScaleX = g_fBackBufferWidth / g_fReferenceWidth;
         g_fScreenScaleY = g_fBackBufferHeight / g_fReferenceHeight;
         g_World.OnDeviceRestored();
-        SModelRendererView* pRenderer = g_GlobalObj.m_pRenderer;
-        pRenderer->vfptr->RestoreDeviceObjects(pRenderer);
+        IObjRenderer* pRenderer = g_GlobalObj.m_pRenderer;
+        pRenderer->RestoreDeviceObjects();
         RestoreSamplerStates();
         g_RStateMgr.SetRenderState(D3DRS_DITHERENABLE, 1);
         g_RStateMgr.SetRenderState(D3DRS_ZENABLE, 1);
@@ -2356,8 +2356,8 @@ void DrawScreenLine(int x1, int y1, int x2, int y2, DWORD dwColor, float fZ)
 // 0x8408C0
 void PrepareOverlayRenderState()
 {
-    SModelRendererView* pRenderer = g_GlobalObj.m_pRenderer;   // 0xBBDA90
-    pRenderer->vfptr->AdvanceTime(pRenderer, g_dwElapsedTime);       // slot 19
+    IObjRenderer* pRenderer = g_GlobalObj.m_pRenderer;   // 0xBBDA90
+    pRenderer->UpdateVisibilityChecks(g_dwElapsedTime);       // slot 19
     g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
     g_RStateMgr.SetRenderState(D3DRS_ZENABLE, FALSE);
     g_RStateMgr.SetRenderState(D3DRS_FOGENABLE, FALSE);

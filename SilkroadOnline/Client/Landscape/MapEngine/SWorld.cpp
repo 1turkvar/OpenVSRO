@@ -16,7 +16,7 @@
 #include "client/CMsgHandler.h"
 #include "client/CICharactor.h"                 // the CICharactor list (SetOption 14)
 #include "client/CEntityManager.h"              // g_pEntityManager (the shadows' objects)
-#include "client/SModelRendererView.h"          // the object renderer (the shadow map)
+#include "client/IObjRenderer.h"          // the object renderer (the shadow map)
 #include "client/ICompoundObj.h"
 #include "Landscape/MapEngine/SDecalProjector.h"
 #include <d3dx9tex.h>                           // D3DXLoadSurfaceFromSurface
@@ -1090,8 +1090,8 @@ void SWorld::ApplyWorldLight()
     m_light.Ambient.b = m_vLightAmbient.z;
     m_light.Direction = s_vDirection9510;
     g_RStateMgr.m_pDevice->SetLight(0, &m_light);
-    SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();   // 0xBBDA90
-    pRenderer->vfptr->SetDirectionalLight(pRenderer, &m_light);
+    IObjRenderer* pRenderer = g_GlobalObj.GetRenderer();   // 0xBBDA90
+    pRenderer->SetDirectionalLight(&m_light);
 }
 
 // --- F4: the terrain and water draws -----------------------------------------------------------------
@@ -1629,7 +1629,7 @@ void SWorld::DrawWaterSurfaces()
         }
 
         // The objects' fog range (off: far beyond the view).
-        SModelRendererView* pRenderer;
+        IObjRenderer* pRenderer;
         float fFogStart;
         float fFogEnd;
         if ( m_bFogEnabled )
@@ -1648,7 +1648,7 @@ void SWorld::DrawWaterSurfaces()
             fFogStart = 10000.0f;
             fFogEnd = 10000.0f;
         }
-        pRenderer->vfptr->SetFog(pRenderer, fFogStart, fFogEnd, 0.0f);
+        pRenderer->SetFog(fFogStart, fFogEnd, 0.0f);
     }
 
     g_RStateMgr.SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
@@ -2072,8 +2072,8 @@ void SWorld::DrawSunFlare()
         return;
 
     // The visibility of the source and of the four points around it.
-    SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();   // 0xBBDA90
-    IVisibleChecker* pChecker = pRenderer->vfptr->GetVisibleChecker(pRenderer);
+    IObjRenderer* pRenderer = g_GlobalObj.GetRenderer();   // 0xBBDA90
+    IVisibleChecker* pChecker = pRenderer->GetVisibleChecker();
     D3DXVECTOR3 vTest = camera.vEye + avPoint[0];
     float fVisibility = 0.0f;
     if ( pChecker->IsPointVisible(&vTest) )
@@ -2234,19 +2234,19 @@ namespace
         pModel->SetPackedOpacity((BYTE)pEntry->dwAlpha);
         pModel->SetColorComponents(pEntry->fBrightness, pEntry->fBrightness, pEntry->fBrightness);
         pModel->SetTransform(pEntry->GetWorldMatrix());
-        SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();   // 0xBBDA90
-        pRenderer->vfptr->RenderUnlitObject(pRenderer, pModel);
+        IObjRenderer* pRenderer = g_GlobalObj.GetRenderer();   // 0xBBDA90
+        pRenderer->RenderUnlitObject(pModel);
     }
 
     // The renderer's closing calls of an object pass (slots 3, 5, 6).
     void EndRendererPass()
     {
-        SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
-        pRenderer->vfptr->RenderPass3(pRenderer);
+        IObjRenderer* pRenderer = g_GlobalObj.GetRenderer();
+        pRenderer->ResetAlphaTestState();
         pRenderer = g_GlobalObj.GetRenderer();
-        pRenderer->vfptr->RenderPass5(pRenderer);
+        pRenderer->RenderQueue();
         pRenderer = g_GlobalObj.GetRenderer();
-        pRenderer->vfptr->RenderPass6(pRenderer);
+        pRenderer->ResetQueue();
     }
 
     // A colour channel of the default object colour: scaled to 255 through a 32-bit integer, over 255
@@ -2390,7 +2390,7 @@ void SWorld::DrawWorldScene()
     g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
     g_RStateMgr.SetRenderState(D3DRS_FOGENABLE, TRUE);
     g_RStateMgr.SetRenderState(D3DRS_FOGCOLOR, m_dwFogColorSqrt);
-    SModelRendererView* pRenderer;
+    IObjRenderer* pRenderer;
     float fFogStart;
     float fFogEnd;
     float fFogDensity;
@@ -2418,7 +2418,7 @@ void SWorld::DrawWorldScene()
     g_RStateMgr.SetRenderState(D3DRS_FOGSTART, FloatBits(fFogStart));
     g_RStateMgr.SetRenderState(D3DRS_FOGEND, FloatBits(fFogEnd));
     pRenderer = g_GlobalObj.GetRenderer();
-    pRenderer->vfptr->SetFog(pRenderer, fFogStart, fFogEnd, fFogDensity);
+    pRenderer->SetFog(fFogStart, fFogEnd, fFogDensity);
     g_RStateMgr.SetRenderState(D3DRS_FOGDENSITY, FloatBits(0.005f));
     g_RStateMgr.SetRenderState(D3DRS_RANGEFOGENABLE, FALSE);
     m_camera2.vLookAt = vLookAt;
@@ -2426,7 +2426,7 @@ void SWorld::DrawWorldScene()
     if ( (short)m_wCurrentRegion >= 0 )
     {
         pRenderer = g_GlobalObj.GetRenderer();
-        pRenderer->vfptr->SetRenderOption(pRenderer, 0);
+        pRenderer->SetRenderOption(0);
         g_RStateMgr.SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_NONE);
         g_RStateMgr.SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_LINEAR);
         DrawOutdoorWorld();
@@ -2436,7 +2436,7 @@ void SWorld::DrawWorldScene()
         g_RStateMgr.SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_LINEAR);
         g_RStateMgr.SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
         pRenderer = g_GlobalObj.GetRenderer();
-        pRenderer->vfptr->SetRenderOption(pRenderer, 1);
+        pRenderer->SetRenderOption(1);
         m_camera2.fFar = m_fViewDistance;
         m_camera2.UpdateMatrices(!m_bReflectionPass);
         g_pCamera->ApplyCameraTransforms(&m_camera2);
@@ -2488,8 +2488,8 @@ void SWorld::DrawOutdoorWorld()
     g_GlobalObj.SetObjectLightColor(D3DCOLOR_ARGB(0xFF, ClampedColorChannel(m_vLightDiffuse.x),   // 0xBBDF80
                                                   ClampedColorChannel(m_vLightDiffuse.y),
                                                   ClampedColorChannel(m_vLightDiffuse.z)));
-    SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
-    pRenderer->vfptr->ApplyTextureTransform(pRenderer, 0);
+    IObjRenderer* pRenderer = g_GlobalObj.GetRenderer();
+    pRenderer->ApplyTextureTransform(0);
     EndRendererPass();
 
     ApplyObjectDefaultMaterial();
@@ -2579,8 +2579,8 @@ void SWorld::DrawDungeonWorld()
     light.Ambient.b = (float)((double)(dwAmbient & 0xFF) / 255.0);
     light.Ambient.a = 0.0f;
     light.Direction = D3DXVECTOR3(0.0f, 0.0f, 1.0f);
-    SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
-    pRenderer->vfptr->SetDirectionalLight(pRenderer, &light);
+    IObjRenderer* pRenderer = g_GlobalObj.GetRenderer();
+    pRenderer->SetDirectionalLight(&light);
 
     // The block at its nav-mesh place, then the blocks it shows.
     IDungeon* pNav = static_cast<IDungeon*>(g_pRegionManager->GetRegionNav(m_wCurrentRegion));
@@ -2610,7 +2610,7 @@ void SWorld::DrawDungeonWorld()
         m_pDungeonModel = static_cast<CCompoundObj*>(g_GlobalObj.GetResourceManager()->CreateCompoundFromResource(NULL, 0));
     m_pDungeonModel->SetEmptyTypeSource(&fog);
     pRenderer = g_GlobalObj.GetRenderer();
-    pRenderer->vfptr->SubmitModel(pRenderer, m_pDungeonModel, 0);
+    pRenderer->QueueRenderItem(m_pDungeonModel, 0);
     EndRendererPass();
 
     // The characters in the dungeon, farthest first, lit by the nearest light of their block.
@@ -2629,7 +2629,7 @@ void SWorld::DrawDungeonWorld()
                 SNavCellView* pCell = reinterpret_cast<SNavCellView*>(pObject->m_dwUnknown74);
                 if ( pCell )
                 {
-                    int nInterior = pCell->vfptr->GetInteriorIndex(pCell, pObject->m_dwUnknown78);
+                    int nInterior = pCell->GetInteriorIndex(pObject->m_dwUnknown78);
                     CRTDunBlock* pObjectBlock = m_pDungeon->GetBlock(nInterior);
                     SLight* pNearest = pObjectBlock->vtbl->FindNearestLight(pObjectBlock, &pObject->m_vLocalPos, NULL);
                     // The model keeps the light as its auxiliary value.
@@ -2668,8 +2668,8 @@ void SWorld::QueueVisibleObjectByHeight(const D3DXVECTOR3* pPosition, CCompoundO
 {
     if ( m_fWaterHeight > pPosition->y )
     {
-        SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
-        pRenderer->vfptr->SubmitModel(pRenderer, pModel, 0);
+        IObjRenderer* pRenderer = g_GlobalObj.GetRenderer();
+        pRenderer->QueueRenderItem(pModel, 0);
         return;
     }
 
@@ -2691,12 +2691,12 @@ void SWorld::FlushGlobalObjectQueue(BYTE byQueue)
     g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
     g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
     g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
-    SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
-    pRenderer->vfptr->RenderPass3(pRenderer);
+    IObjRenderer* pRenderer = g_GlobalObj.GetRenderer();
+    pRenderer->ResetAlphaTestState();
     pRenderer = g_GlobalObj.GetRenderer();
-    pRenderer->vfptr->RenderItems(pRenderer, s_anObjectQueueCount[byQueue], &s_avecObjectQueue[byQueue]);
+    pRenderer->RenderItems(s_anObjectQueueCount[byQueue], &s_avecObjectQueue[byQueue]);
     pRenderer = g_GlobalObj.GetRenderer();
-    pRenderer->vfptr->RenderPass6(pRenderer);
+    pRenderer->ResetQueue();
     s_anObjectQueueCount[byQueue] = 0;
 }
 
@@ -2799,8 +2799,8 @@ void SWorld::RenderVisibleObjects()
                     if ( !m_pDungeonModel )
                         m_pDungeonModel = static_cast<CCompoundObj*>(g_GlobalObj.GetResourceManager()->CreateCompoundFromResource(NULL, 0));
                     m_pDungeonModel->SetEmptyTypeSource(&fog);
-                    SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
-                    pRenderer->vfptr->SubmitModel(pRenderer, m_pDungeonModel, 0);
+                    IObjRenderer* pRenderer = g_GlobalObj.GetRenderer();
+                    pRenderer->QueueRenderItem(m_pDungeonModel, 0);
                 }
             }
             pDungeon->dwDrawGeneration = dwGeneration;
@@ -2901,8 +2901,8 @@ void SWorld::DrawPlainWaterSurfaces()
                 g_RStateMgr.SetRenderState(D3DRS_FOGSTART, FloatBits(pFog->fNear));
                 g_RStateMgr.SetRenderState(D3DRS_FOGEND, FloatBits(pFog->fFar));
                 g_RStateMgr.SetRenderState(D3DRS_FOGDENSITY, FloatBits(pFog->fDensity));
-                SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
-                pRenderer->vfptr->SetFog(pRenderer, pFog->fNear, pFog->fFar, pFog->fDensity);
+                IObjRenderer* pRenderer = g_GlobalObj.GetRenderer();
+                pRenderer->SetFog(pFog->fNear, pFog->fFar, pFog->fDensity);
 
                 // The four outline points (checked subscripts), the texture tiled every 200 units.
                 STexturedVertex aVertex[4];
@@ -4064,10 +4064,10 @@ void SWorld::RenderObjectShadowTargets(const fast_multi_map<DWORD, DWORD>* pObje
         D3DVIEWPORT9 viewport = { 1, 1, 94, 94, 0.0f, 1.0f };
         g_RStateMgr.m_pDevice->SetViewport(&viewport);
         g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
-        SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
-        pRenderer->vfptr->ClearTexture(pRenderer);
+        IObjRenderer* pRenderer = g_GlobalObj.GetRenderer();
+        pRenderer->ClearTexture();
         pRenderer = g_GlobalObj.GetRenderer();
-        pRenderer->vfptr->RenderObjectWithoutTranslation(pRenderer, pModel);
+        pRenderer->RenderObjectWithoutTranslation(pModel);
         g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
         g_RStateMgr.m_pDevice->EndScene();
 

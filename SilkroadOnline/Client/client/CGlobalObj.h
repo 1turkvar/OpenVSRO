@@ -5,7 +5,7 @@
 #include <d3d9.h>                   // IDirect3D9, IDirect3DDevice9, D3DCAPS9, D3DFORMAT
 #include <d3dx9math.h>              // D3DXVECTOR3, D3DXMATRIX
 #include "ResourceMgr.h"            // CResourceMgr
-#include "SModelRendererView.h"
+#include "IObjRenderer.h"
 #include "SEffectManagerView.h"
 
 class IDxSound;
@@ -70,7 +70,7 @@ public:
 
     // The inline accessors (the thunks 0xBBDxxx inline them).
     CResourceMgr*        GetResourceManager() const          { return m_pResourceMgr; }        // 0xBC1020
-    SModelRendererView*  GetRenderer() const                 { return m_pRenderer; }           // 0xBC1030
+    IObjRenderer*        GetRenderer() const                 { return m_pRenderer; }           // 0xBC1030
     SEffectManagerView*  GetEffectManager() const            { return m_pEffectManager; }      // 0xBC1070
     void SetEffectManager(SEffectManagerView* pManager)      { m_pEffectManager = pManager; }  // 0xBC1080
     IDxSound*            GetAudioDevice() const              { return m_pAudioDevice; }        // 0xBC10A0
@@ -127,7 +127,7 @@ public:
     IDxSound*            m_pAudioDevice;                          // +0x00C (CGame::Startup)
     IFileManager*        m_apFileManager[FILE_MANAGER_COUNT];     // +0x010
     CResourceMgr*        m_pResourceMgr;                          // +0x01C (owned)
-    SModelRendererView*  m_pRenderer;                             // +0x020 the CObjRendererVS (owned)
+    IObjRenderer*        m_pRenderer;                             // +0x020 the CObjRendererVS (owned)
     SEffectManagerView*  m_pEffectManager;                        // +0x024 the EasyFx manager (InitializeEasyFx)
     D3DXVECTOR3          m_vViewDirection;                        // +0x028 the camera's normalized view direction
                                                                   //        (CGame::PrepareSceneRendering)

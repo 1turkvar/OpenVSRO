@@ -4,6 +4,7 @@
 #include "DDJTexture.h"                         // SetScratchBuffer
 #include "EngineCommon/AllocPoolAlign16.h"      // CAllocPoolAlign16
 #include "CFrustum.h"                          // g_matrixPool64_1112F10 (the 64-byte matrix pool)
+#include "CObjRendererVS.h"                   // the object renderer CreateObjectRenderer makes
 #include "CTextureMgr.h"                       // g_TextureMgr (the texture page manager)
 #include <new>                                  // operator new
 #include <stdlib.h>                             // free
@@ -16,12 +17,8 @@ CAllocPoolAlign16<0x5330303037390000ULL, 192, 1000, 1> g_globalObjPool192;
 // 0x01112FB0 (static initializer 0xD79100, destroyed at exit by 0xD7E5F0).
 CGlobalObj g_GlobalObj;
 
-// CObjRendererVS (unported): the constructor on a 0x140-byte block; the object renderer.
-extern SModelRendererView* (__thiscall* CObjRendererVS_Construct)(void* pMemory);   // 0xBF7640
-
 namespace
 {
-    const DWORD kObjRendererVSSize = 0x140;
     // The vertex shader 1.1 and the constants the skinning shader keeps for itself (InitDeviceCaps).
     const DWORD kVertexShader11 = D3DVS_VERSION(1, 1);
     const DWORD kReservedShaderConstants = 26;
@@ -131,9 +128,8 @@ void CGlobalObj::ReleaseRendererResources()
 {
     if ( m_pRenderer )
     {
-        m_pRenderer->vfptr->Release(m_pRenderer);
-        if ( m_pRenderer )
-            m_pRenderer->vfptr->DeletingDestructor(m_pRenderer, 1);
+        m_pRenderer->Release();
+        delete m_pRenderer;
         m_pRenderer = NULL;
     }
     m_pDevice = NULL;
@@ -198,15 +194,13 @@ BOOL CGlobalObj::CreateObjectRenderer()
 {
     if ( m_pRenderer )
     {
-        m_pRenderer->vfptr->DeletingDestructor(m_pRenderer, 1);
+        delete m_pRenderer;
         m_pRenderer = NULL;
     }
-    void* pMemory = operator new(kObjRendererVSSize);
-    m_pRenderer = pMemory ? CObjRendererVS_Construct(pMemory) : NULL;
-    if ( m_pRenderer->vfptr->Create(m_pRenderer) )
+    m_pRenderer = new CObjRendererVS;   // 0x140 bytes (NULL when the allocation fails)
+    if ( m_pRenderer->Create() )
         return TRUE;
-    if ( m_pRenderer )
-        m_pRenderer->vfptr->DeletingDestructor(m_pRenderer, 1);
+    delete m_pRenderer;
     m_pRenderer = NULL;
     return FALSE;
 }
@@ -216,8 +210,8 @@ int CGlobalObj::SetViewProjectionMatrices(const D3DXMATRIX* pView, const D3DXMAT
 {
     if ( m_pEffectManager )
     {
-        m_pEffectManager->vfptr->SetViewMatrix(m_pEffectManager, pView);
-        m_pEffectManager->vfptr->SetProjectionMatrix(m_pEffectManager, pProjection);
+        m_pEffectManager->SetViewMatrix(pView);
+        m_pEffectManager->SetProjectionMatrix(pProjection);
     }
     g_RStateMgr.m_pTransformCache->matView = *pView;
     g_RStateMgr.m_pDevice->SetTransform(D3DTS_VIEW, pView);

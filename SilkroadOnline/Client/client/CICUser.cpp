@@ -223,7 +223,7 @@ namespace
 
 
     // The renderer behind the render context (0xBBDA90 -> 0xBC1030).
-    SModelRendererView* GetModelRenderer()
+    IObjRenderer* GetModelRenderer()
     {
         return g_GlobalObj.m_pRenderer;
     }
@@ -233,9 +233,9 @@ namespace
     void DrawIconQuad(const SNGFontVertex* pQuad)
     {
         int nBaseVertex;
-        if (!g_pScreenVertexBuffer->vfptr->AppendVertices(g_pScreenVertexBuffer, pQuad, kQuadBytes, &nBaseVertex))
+        if (!g_pScreenVertexBuffer->AppendVertices(pQuad, kQuadBytes, &nBaseVertex))
             return;
-        IDirect3DVertexBuffer9* pVB = g_pScreenVertexBuffer->vfptr->GetVertexBuffer(g_pScreenVertexBuffer);
+        IDirect3DVertexBuffer9* pVB = g_pScreenVertexBuffer->GetVertexBuffer();
         g_RStateMgr.m_pDevice->SetStreamSource(0, pVB, 0, sizeof(SNGFontVertex));
         g_RStateMgr.DrawPrimitive(D3DPT_TRIANGLEFAN, nBaseVertex, 2);
     }
@@ -419,7 +419,7 @@ void CICUser::Render()
     {
         ICompoundObj* pStall = m_pStallModel->m_pAnim;
         pStall->SetTransform(GetCompoundObj()->GetTransform());
-        GetModelRenderer()->vfptr->SubmitModel(GetModelRenderer(), m_pStallModel->m_pAnim, 0);
+        GetModelRenderer()->QueueRenderItem(m_pStallModel->m_pAnim, 0);
     }
 
     // The equipment cooldown bar under the name: 4.8 px per second, shrinking by 0.48 px per tenth.

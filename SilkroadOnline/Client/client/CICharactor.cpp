@@ -172,7 +172,7 @@ namespace
     }
 
     // The renderer behind the render context (0xBBDA90 -> 0xBC1030).
-    SModelRendererView* GetModelRenderer()
+    IObjRenderer* GetModelRenderer()
     {
         return g_GlobalObj.m_pRenderer;
     }
@@ -872,7 +872,7 @@ void CICharactor::SetWorldPosition(const NavPlace* pPlace)
     // check of the model (exact).
     float fLight = g_pGWorld->GetRegionLightFactor(pPlace->wRegionID, &pPlace->pos);
     SNavCellView* pCell = AsNavCell(m_dwUnknown74);
-    float fFactor = (pCell && pCell->vfptr->Slot02(pCell)) ? fLight : kNoLightFactor;
+    float fFactor = (pCell && pCell->Slot02()) ? fLight : kNoLightFactor;
     GetCompoundObj()->SetColorComponents(fFactor, fFactor, fFactor);
 
     m_dwUnknown74 = pPlace->dw00;
@@ -1101,16 +1101,16 @@ int CICharactor::OnAnimationEvent(int nKind, int nParam, int nExtra)
     {
         if (!m_bPointLightActive)
             return 0;
-        SModelRendererView* pRenderer = GetModelRenderer();
-        pRenderer->vfptr->SetDynamicLight(pRenderer, &m_pointLight);
+        IObjRenderer* pRenderer = GetModelRenderer();
+        pRenderer->SetPointLight(&m_pointLight);
         return 1;
     }
     if (nKind == EVENT_LIGHT_OFF)
     {
         if (!m_bPointLightActive)
             return 0;
-        SModelRendererView* pRenderer = GetModelRenderer();
-        pRenderer->vfptr->SetDynamicLight(pRenderer, NULL);
+        IObjRenderer* pRenderer = GetModelRenderer();
+        pRenderer->SetPointLight(NULL);
         return 1;
     }
 

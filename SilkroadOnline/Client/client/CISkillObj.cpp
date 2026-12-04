@@ -63,7 +63,7 @@ CISkillObj::~CISkillObj()
 {
     if (m_pEffect)
     {
-        m_pEffect->vfptr->Release(m_pEffect);
+        m_pEffect->Release();
         m_pEffect = NULL;
     }
     // ~CIGIDObject (0x9C2460).
@@ -124,7 +124,7 @@ void CISkillObj::OnTimer(DWORD dwTimerId)
 // 0x9DFE90 (slot 9)
 void CISkillObj::Update()
 {
-    if (m_pEffect && !m_pEffect->vfptr->Update(m_pEffect, g_GlobalObj.m_dwEffectTime))
+    if (m_pEffect && !m_pEffect->Update(g_GlobalObj.m_dwEffectTime))
     {
         // The effect has ended: the object goes with it.
         m_pEffect = NULL;
@@ -159,11 +159,11 @@ void CISkillObj::Render()
     }
 
     if (m_pEffect)
-        m_pEffect->vfptr->Render(m_pEffect);
+        m_pEffect->Render();
     if (m_pAnimation)
     {
-        SModelRendererView* pRenderer = g_GlobalObj.m_pRenderer;
-        pRenderer->vfptr->SubmitModel(pRenderer, m_pAnimation->m_pAnim, 0);
+        IObjRenderer* pRenderer = g_GlobalObj.m_pRenderer;
+        pRenderer->QueueRenderItem(m_pAnimation->m_pAnim, 0);
     }
 }
 
@@ -171,7 +171,7 @@ void CISkillObj::Render()
 void CISkillObj::OnRegionShift(const D3DXVECTOR3* pOffset)
 {
     if (m_pEffect)
-        m_pEffect->vfptr->Translate(m_pEffect, pOffset);
+        m_pEffect->Translate(pOffset);
 }
 
 // 0x9DFB00 (slot 15)
@@ -183,7 +183,7 @@ void CISkillObj::OnTransformChanged(int nKind, int /*nParam*/)
     vPos.x = m_vWorldPos.x;
     vPos.y = m_vWorldPos.y + kEffectHeight;
     vPos.z = m_vWorldPos.z;
-    m_pEffect->vfptr->SetPosition(m_pEffect, &vPos);
+    m_pEffect->SetPosition(&vPos);
 }
 
 // 0x9DFF00 (slot 19)
@@ -193,7 +193,7 @@ void CISkillObj::Despawn(int bImmediate)
     UnregisterGid();
     if (!bImmediate && m_pEffect)
     {
-        m_pEffect->vfptr->SetLoop(m_pEffect, 0);
+        m_pEffect->SetLoop(0);
         return;
     }
     if (g_pEntityManager->FindEntity(m_dwEntityId))
@@ -211,8 +211,8 @@ void CISkillObj::ReadSpawnData(CMsgStreamBuffer* pMsg)
     if (m_pSkillRow->byVisualKind == SSkillRowView::VISUAL_EFFECT)
     {
         SEffectManagerView* pEffects = g_GlobalObj.m_pEffectManager;
-        pEffects->vfptr->CreateEffect(pEffects, m_pSkillRow->pVisualFile, &m_pEffect);
-        m_pEffect->vfptr->SetLoop(m_pEffect, 1);
+        pEffects->CreateEffect(m_pSkillRow->pVisualFile, &m_pEffect);
+        m_pEffect->SetLoop(1);
     }
     else if (m_pSkillRow->byVisualKind == SSkillRowView::VISUAL_MODEL)
     {

@@ -45,7 +45,7 @@ namespace
 
     // The renderer behind the render context (0xBBDA90 -> 0xBC1030, re-read at every call as the
     // original does).
-    SModelRendererView* GetModelRenderer()
+    IObjRenderer* GetModelRenderer()
     {
         return g_GlobalObj.m_pRenderer;
     }
@@ -367,10 +367,10 @@ void CIObject::Render()
     }
 
     pModel->SetNormalizedLod(fLod, 0);                                   // ICompoundObj slot 2
-    GetModelRenderer()->vfptr->SubmitModel(GetModelRenderer(), GetCompoundObj(), 0);
-    GetModelRenderer()->vfptr->RenderPass3(GetModelRenderer());
-    GetModelRenderer()->vfptr->RenderPass5(GetModelRenderer());
-    GetModelRenderer()->vfptr->RenderPass6(GetModelRenderer());
+    GetModelRenderer()->QueueRenderItem(GetCompoundObj(), 0);
+    GetModelRenderer()->ResetAlphaTestState();
+    GetModelRenderer()->RenderQueue();
+    GetModelRenderer()->ResetQueue();
 }
 
 // 0x9C4A80 (slot 2): scalar deleting destructor. Compiler-emitted from the virtual ~CIObject; it calls
