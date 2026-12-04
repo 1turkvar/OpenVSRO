@@ -45,6 +45,8 @@
 #include "Landscape/MapEngine/SShadowSlot.h"
 #include "Landscape/MapEngine/SAtmosphere.h"
 #include "Landscape/MapEngine/SObjExtInfo.h"
+#include "Landscape/MapEngine/fast_set.h"
+#include "Landscape/MapEngine/fast_multi_map.h"
 #include "Landscape/MapEngine/SWorldRecord34.h"
 
 class CFrustum;
@@ -184,6 +186,28 @@ struct SWorld : public IMAP
     // 0xA21280 (3618 bytes): the sun flare (Draw).
     void  DrawSunFlare();
 
+    // --- the visible blocks (the visibility sets below; F2) ---
+    // 0xA2B370 (6937 bytes; UpdateWorld, F3): the blocks of the frame around the eye (fX, fY, fZ): the
+    // cells under the view pyramid (and the eye's cell) acquired into the other visible-block buffer
+    // with their terrain layer by distance, the ones in the view frustum sorted by distance, their
+    // horizon quads tested / drawn (m_visibleSlots), the edge vertices of a block stitched to its
+    // neighbours' layers, PrepareVisibleBlocks, the water state, then the last frame's blocks released.
+    void  CollectVisibleWorldBlocks(float fX, float fY, float fZ);
+    // 0xA2CE90 (the reflection pass 0xA2DC20): the visible blocks in the view frustum sorted again by
+    // distance, then PrepareVisibleBlocks.
+    void  RebuildVisibleBlockOrder();
+    // 0xA2B030 (831 bytes): from the blocks sorted by distance: m_ppSortedBlocks, the terrain and
+    // object ranges (m_nTerrainBlocks / m_nObjectBlocks), the regions' textures, the terrain layers of
+    // the terrain range, the near objects of the 10 nearest, the dungeons / objects / alpha textures of
+    // the object range and the regions' large objects.
+    void  PrepareVisibleBlocks();
+
+    // The visibility sets (constant-initialised globals; arenas made by LoadEnvironmentAndObjectInfo).
+    static fast_set<DWORD>                      s_setVisibleCells;      // 0xEC54BC cells z | x << 16 under the view pyramid (10000)
+    static fast_multi_map<DWORD, SBlockCache*>  s_mapBlocksByDistance;  // 0xEC54E0 squared block distance -> visible block in the frustum (10000)
+    static fast_set<DWORD>                      s_setSortedRegions;     // 0xEC5504 the regions (SRegionCache*) of the sorted blocks (1000)
+    static fast_set<WORD>                       s_setTerrainLayerKeys;  // 0xEC5528 SBlockCache::BuildTerrainLayer (F4) (1024)
+
     // 0x9FE760 (399 bytes; the index files it as the free LoadResourceByExtension, the callers pass
     // g_World in ecx): the model of strName from the resource
     // manager by the name's last letter ('d': a compound, 'r': a resource made into a compound with
@@ -228,7 +252,7 @@ public:
     CCompoundObj*           m_pDungeonModel;            // +0x237A released by UnloadWorldCaches
     WORD                    m_wCurrentRegion;           // +0x237E bit 15: a dungeon region
     WORD                    m_wFieldRegion;             // +0x2380 the last field region SetCurrentRegion entered
-    BYTE                    m_ab2382[2];                // +0x2382
+    WORD                    m_wCameraRegion;            // +0x2382 the camera block's region (CollectVisibleWorldBlocks)
     BYTE                    m_b2384;                    // +0x2384 1
     int                     m_nCurrentInterior;         // +0x2385 SetCurrentInterior
     BYTE                    m_b2389;                    // +0x2389
@@ -255,9 +279,10 @@ public:
     BYTE                    m_ab26A7[4];                // +0x26A7
     int                     m_nSortedBlocks;            // +0x26AB entries of m_ppSortedBlocks
     int                     m_nVisibleBlocks;           // +0x26AF entries of m_ppVisibleBlocks
-    BYTE                    m_ab26B3[4];                // +0x26B3
+    DWORD                   m_dw26B3;                   // +0x26B3 cleared by CollectVisibleWorldBlocks
     SShadowSlot*            m_pShadowSlots;             // +0x26B7 kShadowSlotCount slots (OnDeviceCreated)
-    BYTE                    m_ab26BB[8];                // +0x26BB
+    BOOL                    m_bEyeBelowWater;           // +0x26BB CollectVisibleWorldBlocks: the eye under the water line (+0.5) of a camera block with water
+    BOOL                    m_bWaterVisible;            // +0x26BF CollectVisibleWorldBlocks: water reflection on (option 6) and a terrain block has water
     BYTE                    m_bShadowsDrawn;            // +0x26C3 Draw clears it; the sun flare needs it clear
     float                   m_fWaterHeight;             // +0x26C4
     BYTE                    m_ab26C8[8];                // +0x26C8
@@ -276,9 +301,8 @@ public:
     LHashMap<DWORD, DWORD>::Type m_hash274F;            // +0x274F "m_s2DTileCache"
     LList<SDecalObj2*>::Type m_listDecals;              // +0x2777 m_decalObjectPool's decals in use
     SBlockCache**           m_ppSortedBlocks;           // +0x2783 8 KB, zeroed (constructor): the visible blocks nearest first
-    SBlockCache**           m_ppVisibleBlocks;          // +0x2787 the same buffer as m_pScratch278B: the visible blocks
-    BYTE*                   m_pScratch278B;             // +0x278B 8 KB
-    BYTE*                   m_pScratch278F;             // +0x278F 8 KB
+    SBlockCache**           m_ppVisibleBlocks;          // +0x2787 one of m_apVisibleBlockBuffer: the visible blocks
+    SBlockCache**           m_apVisibleBlockBuffer[2];  // +0x278B 8 KB each: m_ppVisibleBlocks alternates between them (CollectVisibleWorldBlocks)
     BYTE*                   m_pScratch2793;             // +0x2793 8 KB
     BYTE                    m_ab2797[0x10];             // +0x2797
     D3DMULTISAMPLE_TYPE     m_multiSampleType;          // +0x27A7 of the reflection depth-stencil surface
@@ -316,7 +340,8 @@ public:
     void*                   m_apBlockVertexBuffer[4][18][49]; // +0x2FFC static vertex buffers (resource manager)
     DWORD                   m_dw671C;                   // +0x671C
     DWORD                   m_nTextureLodGeneration;    // +0x6720 SetOption 14 and every field-region change (SetCurrentRegion) count up; the objects compare it (SMapObjectFade::dwGeneration: the region shift, the fade's 50-generation keep)
-    BYTE                    m_ab6724[8];                // +0x6724
+    int                     m_nTerrainBlocks;           // +0x6724 PrepareVisibleBlocks: the sorted blocks within m_fTerrainDistance + 1280 (their terrain layers built)
+    int                     m_nObjectBlocks;            // +0x6728 PrepareVisibleBlocks: the sorted blocks within s_fObjectViewDistance + 320 (their objects prepared)
     int                     m_nLoadedObjectModels;      // +0x672C SIsBig models loaded (ReleaseMapObject counts down)
     IUnknown*               m_pDeviceObject6730;        // +0x6730 released by OnDeviceDeleted
     IUnknown*               m_pDeviceObject6734;        // +0x6734
@@ -339,7 +364,7 @@ public:
     float                   m_f689F;                    // +0x689F 1
     D3DXVECTOR3             m_v68A3;                    // +0x68A3
     float                   m_f68AF;                    // +0x68AF 0
-    float                   m_f68B3;                    // +0x68B3 0
+    float                   m_fTerrainDistance;         // +0x68B3 0; PrepareVisibleBlocks adds 1280 for the terrain range
     BYTE                    m_ab68B7[0x14];             // +0x68B7
     float                   m_f68CB;                    // +0x68CB -1
     DWORD                   m_dwObjectContext;          // +0x68CF 1
@@ -347,7 +372,8 @@ public:
     IDirect3DTexture9*      m_pWaterBumpTexture;        // +0x68DF SetOption 6 (InitializeWaterBumpTexture)
     DWORD                   m_adw68E3[10];              // +0x68E3 0x50000000, 0x46000000, 0x32000000, 0x28000000, 0x14000000 twice
     BYTE                    m_ab690B[5];                // +0x690B 13, 0xC6, 0xC0, 0x80, 40
-    BYTE                    m_ab6910[8];                // +0x6910
+    int                     m_nCameraBlockX;            // +0x6910 the eye's block (CollectVisibleWorldBlocks)
+    int                     m_nCameraBlockZ;            // +0x6914
     IDirect3DTexture9*      m_apTerrainTexture[kTerrainTextureCount]; // +0x6918 (SetOption 5: their LOD)
     D3DGAMMARAMP            m_gammaRamp;                // +0x7518 SetOption 0
     DWORD                   m_dwResourceModelOption;    // +0x7B18 LoadObjectResource's dwOption (0)
@@ -385,7 +411,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_pDungeon)               == 0x2376);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pDungeonModel)          == 0x237A);
 C_ASSERT(FIELD_OFFSET(SWorld, m_wCurrentRegion)         == 0x237E);
 C_ASSERT(FIELD_OFFSET(SWorld, m_wFieldRegion)           == 0x2380);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab2382)                 == 0x2382);
+C_ASSERT(FIELD_OFFSET(SWorld, m_wCameraRegion)          == 0x2382);
 C_ASSERT(FIELD_OFFSET(SWorld, m_b2384)                  == 0x2384);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nCurrentInterior)       == 0x2385);
 C_ASSERT(FIELD_OFFSET(SWorld, m_b2389)                  == 0x2389);
@@ -412,9 +438,10 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_fTimeOfDay)             == 0x26A3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab26A7)                 == 0x26A7);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nSortedBlocks)          == 0x26AB);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nVisibleBlocks)         == 0x26AF);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab26B3)                 == 0x26B3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_dw26B3)                 == 0x26B3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pShadowSlots)           == 0x26B7);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab26BB)                 == 0x26BB);
+C_ASSERT(FIELD_OFFSET(SWorld, m_bEyeBelowWater)         == 0x26BB);
+C_ASSERT(FIELD_OFFSET(SWorld, m_bWaterVisible)          == 0x26BF);
 C_ASSERT(FIELD_OFFSET(SWorld, m_bShadowsDrawn)          == 0x26C3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_fWaterHeight)           == 0x26C4);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab26C8)                 == 0x26C8);
@@ -434,8 +461,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_hash274F)               == 0x274F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_listDecals)             == 0x2777);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ppSortedBlocks)         == 0x2783);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ppVisibleBlocks)        == 0x2787);
-C_ASSERT(FIELD_OFFSET(SWorld, m_pScratch278B)           == 0x278B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_pScratch278F)           == 0x278F);
+C_ASSERT(FIELD_OFFSET(SWorld, m_apVisibleBlockBuffer)   == 0x278B);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pScratch2793)           == 0x2793);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab2797)                 == 0x2797);
 C_ASSERT(FIELD_OFFSET(SWorld, m_multiSampleType)        == 0x27A7);
@@ -472,7 +498,8 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_apVertexBuffer)         == 0x2F6C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apBlockVertexBuffer)    == 0x2FFC);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dw671C)                 == 0x671C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nTextureLodGeneration)  == 0x6720);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab6724)                 == 0x6724);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nTerrainBlocks)         == 0x6724);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nObjectBlocks)          == 0x6728);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nLoadedObjectModels)    == 0x672C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pDeviceObject6730)      == 0x6730);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pDeviceObject6734)      == 0x6734);
@@ -495,7 +522,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_f689B)                  == 0x689B);
 C_ASSERT(FIELD_OFFSET(SWorld, m_f689F)                  == 0x689F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_v68A3)                  == 0x68A3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_f68AF)                  == 0x68AF);
-C_ASSERT(FIELD_OFFSET(SWorld, m_f68B3)                  == 0x68B3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fTerrainDistance)       == 0x68B3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab68B7)                 == 0x68B7);
 C_ASSERT(FIELD_OFFSET(SWorld, m_f68CB)                  == 0x68CB);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dwObjectContext)        == 0x68CF);
@@ -503,7 +530,8 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_ab68D3)                 == 0x68D3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pWaterBumpTexture)      == 0x68DF);
 C_ASSERT(FIELD_OFFSET(SWorld, m_adw68E3)                == 0x68E3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab690B)                 == 0x690B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab6910)                 == 0x6910);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nCameraBlockX)          == 0x6910);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nCameraBlockZ)          == 0x6914);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apTerrainTexture)       == 0x6918);
 C_ASSERT(FIELD_OFFSET(SWorld, m_gammaRamp)              == 0x7518);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dwResourceModelOption)  == 0x7B18);

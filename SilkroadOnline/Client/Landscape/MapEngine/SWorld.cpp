@@ -20,6 +20,7 @@
 #include "client/CFrustum.h"                    // the view frustums (FindRegion)
 #include "client/CCompoundObj.h"                // the objects' models (OnRegionShift)
 #include "client/IResObject.h"                 // LoadObjectModel's resources
+#include "client/IVBStatic.h"                  // the blocks' vertex buffers (CollectVisibleWorldBlocks)
 #include "client/DDJTexture.h"                  // LoadJmxDdjTextureFromFileSystem
 #include "Landscape/MapEngine/STile2DInfo.h"
 #include "Landscape/MapEngine/SEnvironmentRecord.h"
@@ -200,13 +201,13 @@ SWorld::SWorld()
     // pointer to the one at +0x278B). operator new is malloc in this CRT; the destructor frees them
     // with free.
     m_ppSortedBlocks = static_cast<SBlockCache**>(operator new(0x2000));
-    m_pScratch278B = static_cast<BYTE*>(operator new(0x2000));
-    m_pScratch278F = static_cast<BYTE*>(operator new(0x2000));
+    m_apVisibleBlockBuffer[0] = static_cast<SBlockCache**>(operator new(0x2000));
+    m_apVisibleBlockBuffer[1] = static_cast<SBlockCache**>(operator new(0x2000));
     m_pScratch2793 = static_cast<BYTE*>(operator new(0x2000));
-    m_ppVisibleBlocks = reinterpret_cast<SBlockCache**>(m_pScratch278B);
+    m_ppVisibleBlocks = m_apVisibleBlockBuffer[0];
     memset(m_ppSortedBlocks, 0, 0x2000);
-    memset(m_pScratch278B, 0, 0x2000);
-    memset(m_pScratch278F, 0, 0x2000);
+    memset(m_apVisibleBlockBuffer[0], 0, 0x2000);
+    memset(m_apVisibleBlockBuffer[1], 0, 0x2000);
     memset(m_pScratch2793, 0, 0x2000);
 
     m_nSortedBlocks = 0;
@@ -273,7 +274,7 @@ SWorld::SWorld()
     m_vColor686B = vZero;
     m_f689B = 0.0f;
     m_f68AF = 0.0f;
-    m_f68B3 = 0.0f;
+    m_fTerrainDistance = 0.0f;
     m_f689F = 1.0f;
     m_v68A3 = vZero;
     m_f68CB = -1.0f;
@@ -344,8 +345,8 @@ SWorld::SWorld()
 SWorld::~SWorld()
 {
     free(m_ppSortedBlocks); // operator new (malloc) in the constructor
-    free(m_pScratch278B);
-    free(m_pScratch278F);
+    free(m_apVisibleBlockBuffer[0]);
+    free(m_apVisibleBlockBuffer[1]);
     free(m_pScratch2793);
 }
 
@@ -1580,6 +1581,413 @@ void SWorld::ClearObjectCaches()
     m_blockCache.Clear();
     m_objectCache.Clear();
     m_resourceCache.Clear();
+}
+
+// --- the visible blocks ----------------------------------------------------------------------------
+
+// 0xEC54BC / 0xEC54E0 / 0xEC5504 / 0xEC5528 (the vftable and zeros in .data; the at-exit destructors
+// 0xD7D180 / 0xD7D1C0 / 0xD7D160 / 0xD7D1A0)
+fast_set<DWORD>                     SWorld::s_setVisibleCells;
+fast_multi_map<DWORD, SBlockCache*> SWorld::s_mapBlocksByDistance;
+fast_set<DWORD>                     SWorld::s_setSortedRegions;
+fast_set<WORD>                      SWorld::s_setTerrainLayerKeys;
+
+// 0x0110951C: the view pyramid of the last CollectVisibleWorldBlocks: the eye, then the far corners
+// (left top, right top, right bottom, left bottom); read by the F5 code.
+static D3DXVECTOR3 s_avViewPyramid[5];
+
+// 0xA40FE0 (1859 bytes, free, unported; index RasterizeExpandedTriangleKeys): the cells (z | x << 16) of
+// the triangle (in block units, widened) added to pSet.
+extern void RasterizeExpandedTriangleKeys(float fX1, float fY1, float fZ1, float fX2, float fY2, float fZ2,
+                                          float fX3, float fY3, float fZ3, fast_set<DWORD>* pSet);
+
+namespace
+{
+    // A vertex of a block's static vertex buffer (17x17, the order of s_awGridVertexRemap; 24 bytes).
+    // CollectVisibleWorldBlocks writes only the heights of the edge vertices.
+    struct SBlockGridVertex
+    {
+        D3DXVECTOR3 vPosition;      // +0x00
+        DWORD       dwField0C;      // +0x0C (F4)
+        DWORD       dwField10;      // +0x10
+        DWORD       dwField14;      // +0x14
+    };
+    C_ASSERT(sizeof(SBlockGridVertex) == 24);
+
+    const int kGridSide = SBlockMapData::kVerticesPerSide;     // 17
+    // m_fWaterHeight without water (-9.9999997e37).
+    const float kNoWaterHeight = -1e38f;
+
+    // The block of a visibility cell (z | x << 16) and back.
+    DWORD CellToBlockKey(DWORD dwCell)
+    {
+        return (dwCell << 20) | ((dwCell >> 8) & 0xFFF00);
+    }
+    DWORD BlockKeyToCell(DWORD dwBlockKey)
+    {
+        return (dwBlockKey >> 20) | ((dwBlockKey & 0xFFF00) << 8);
+    }
+
+    // The number of the distance-sorted blocks within fRange (the count up to the node the search for
+    // the squared block range reaches, clamped).
+    int CountBlocksWithin(float fRange)
+    {
+        int nRange = (int)((__int64)(fRange / 320.0f));
+        DWORD dwRange2 = (DWORD)(nRange * nRange);
+        int nCount = SWorld::s_mapBlocksByDistance.GetNodeOrdinal(
+                         SWorld::s_mapBlocksByDistance.FindInsertionPosition(dwRange2)) + 1;
+        if ( nCount < 0 )
+            return 0;
+        if ( nCount > (int)SWorld::s_mapBlocksByDistance.GetCount() )
+            return (int)SWorld::s_mapBlocksByDistance.GetCount();
+        return nCount;
+    }
+
+    // One edge of a block's vertex grid stitched to the neighbour's layer (CollectVisibleWorldBlocks):
+    // every nStep-th edge vertex (nFirst, nFirst + nStride, ...: 17 along the edge) takes the height of
+    // the map; with bSameLayer clear the odd ones take the mean of the two around them (the neighbour
+    // is one layer coarser).
+    void StitchEdge(SBlockGridVertex* pVertices, const SBlockMapData& mapData, int nFirst, int nStride,
+                    int nStep, BOOL bSameLayer)
+    {
+        for ( int i = 0; i < kGridSide; i += nStep )
+        {
+            int nVertex = nFirst + i * nStride;
+            float fHeight;
+            if ( !bSameLayer && (i / nStep) % 2 )
+                fHeight = (mapData.aVertex[nVertex + nStep * nStride].fHeight
+                           + mapData.aVertex[nVertex - nStep * nStride].fHeight) * 0.5f;
+            else
+                fHeight = mapData.aVertex[nVertex].fHeight;
+            pVertices[s_awGridVertexRemap[nVertex]].vPosition.y = fHeight;
+        }
+    }
+
+    // A point in block units of the map (the region's place added): x / 320 + 6 * region x, ...
+    D3DXVECTOR3 ToMapBlockUnits(const D3DXVECTOR3& v, float fRegionX, float fRegionZ)
+    {
+        return D3DXVECTOR3(fRegionX + v.x / 320.0f, v.y / 320.0f, fRegionZ + v.z / 320.0f);
+    }
+
+    // The far corner of the view pyramid in the direction (fX, fY, fZ) of the camera space.
+    D3DXVECTOR3 ViewPyramidCorner(float fX, float fY, float fZ, float fScale, const D3DXMATRIX& matInvView)
+    {
+        D3DXVECTOR3 vDirection(fX, fY, fZ);
+        D3DXVec3Normalize(&vDirection, &vDirection);
+        vDirection *= fScale;
+        D3DXVECTOR4 vWorld;
+        D3DXVec3Transform(&vWorld, &vDirection, &matInvView);
+        return D3DXVECTOR3(vWorld.x, vWorld.y, vWorld.z);
+    }
+}
+
+// 0xA2B030
+void SWorld::PrepareVisibleBlocks()
+{
+    s_setSortedRegions.Clear();
+    m_nTerrainBlocks = CountBlocksWithin(m_fTerrainDistance + 1280.0f);
+    m_nObjectBlocks = CountBlocksWithin(s_fObjectViewDistance + 320.0f);
+
+    m_nSortedBlocks = 0;
+    typedef fast_multi_map<DWORD, SBlockCache*>::SNode BlockNode;
+    for ( BlockNode* pNode = s_mapBlocksByDistance.First(); pNode != s_mapBlocksByDistance.End();
+          pNode = BlockNode::Next(pNode) )
+    {
+        SBlockCache* pBlock = pNode->value;
+        m_ppSortedBlocks[m_nSortedBlocks++] = pBlock;
+        s_setSortedRegions.InsertKey(reinterpret_cast<DWORD>(pBlock->pRegion));
+    }
+
+    typedef fast_set<DWORD>::SNode RegionNode;
+    for ( RegionNode* pNode = s_setSortedRegions.First(); pNode != s_setSortedRegions.End();
+          pNode = RegionNode::Next(pNode) )
+        reinterpret_cast<SRegionCache*>(pNode->key)->LoadTerrainTexture(m_dwObjectContext);
+
+    for ( int i = 0; i < m_nTerrainBlocks; ++i )
+    {
+        SBlockCache* pBlock = m_ppSortedBlocks[i];
+        if ( !pBlock->apLayer[pBlock->byLayer] )
+            pBlock->BuildTerrainLayer(pBlock->byLayer);
+    }
+    for ( int i = 0; i < 10 && i < m_nSortedBlocks; ++i )
+        m_ppSortedBlocks[i]->PrepareNearObjects();
+    for ( int i = 0; i < m_nObjectBlocks && i < m_nSortedBlocks; ++i )
+    {
+        SBlockCache* pBlock = m_ppSortedBlocks[i];
+        pBlock->PrepareDungeons();
+        pBlock->PrepareObjects();
+        if ( !pBlock->bAlphaBuilt )
+            pBlock->BuildAlphaTexture();
+    }
+
+    for ( RegionNode* pNode = s_setSortedRegions.First(); pNode != s_setSortedRegions.End();
+          pNode = RegionNode::Next(pNode) )
+        reinterpret_cast<SRegionCache*>(pNode->key)->PrepareRegionObjects();
+}
+
+// 0xA2CE90
+void SWorld::RebuildVisibleBlockOrder()
+{
+    CFrustum* pFrustum = m_apFrustum[FRUSTUM_FIELD];
+    pFrustum->UpdateFromMatrices(&m_camera2.matProj, &m_camera2.matView, m_fViewDistance);
+    s_mapBlocksByDistance.Clear();
+    for ( int i = 0; i < m_nVisibleBlocks; ++i )
+    {
+        SBlockCache* pBlock = m_ppVisibleBlocks[i];
+        if ( !pFrustum->IntersectsAxisAlignedBox(pBlock->GetWorldAabb()) )
+            continue;
+        int nDeltaZ = m_nCameraBlockZ - (int)(pBlock->dwKey >> 20);
+        int nDeltaX = m_nCameraBlockX - (int)((pBlock->dwKey >> 8) & 0xFFF);
+        s_mapBlocksByDistance.InsertKey((DWORD)(nDeltaX * nDeltaX + nDeltaZ * nDeltaZ))->value = pBlock;
+    }
+    PrepareVisibleBlocks();
+}
+
+// 0xA2B370
+void SWorld::CollectVisibleWorldBlocks(float fX, float fY, float fZ)
+{
+    CFrustum* pFrustum = m_apFrustum[FRUSTUM_FIELD];
+    if ( !pFrustum )
+        return;
+
+    m_bWaterVisible = FALSE;
+    s_setVisibleCells.Clear();
+    s_mapBlocksByDistance.Clear();
+    // The visible blocks of the last frame stay referenced until the end; the new ones go to the
+    // other buffer.
+    SBlockCache** ppPrevVisible = m_ppVisibleBlocks;
+    int nPrevVisible = m_nVisibleBlocks;
+    m_ppVisibleBlocks = (ppPrevVisible == m_apVisibleBlockBuffer[0]) ? m_apVisibleBlockBuffer[1]
+                                                                     : m_apVisibleBlockBuffer[0];
+    m_nVisibleBlocks = 0;
+
+    // The eye's cell is always visible.
+    D3DXVECTOR3 vEyePosition(fX, fY, fZ);
+    DWORD dwEyeKey;
+    PositionToBlockKey(&dwEyeKey, &vEyePosition);
+    SBlockCache* pEyeBlock = m_blockCache.Acquire(dwEyeKey);
+    if ( pEyeBlock )
+    {
+        m_wCameraRegion = pEyeBlock->pRegion->wRegionId;
+        s_setVisibleCells.InsertKey(BlockKeyToCell(pEyeBlock->dwKey));
+        m_blockCache.Release(pEyeBlock->dwKey);
+    }
+
+    pFrustum->UpdateFromMatrices(&m_camera2.matProj, &m_camera2.matView, m_fViewDistance);
+
+    // The view pyramid: the eye and the four far corners, at the view distance over the half field of
+    // view.
+    const D3DXVECTOR3& vEye = m_camera2.vEye;
+    float fHalfFov = m_camera2.fFovDegrees * 0.5f * 0.017453292f;
+    float fAspect = g_fBackBufferWidth / g_fBackBufferHeight;
+    float fCos = (float)cos(fHalfFov);
+    float fFarScale = m_fViewDistance / fCos / fCos;
+    D3DXMATRIX matHalfFov;
+    D3DXMatrixRotationY(&matHalfFov, fHalfFov);
+    D3DXVECTOR4 vRotated;
+    D3DXVECTOR3 vForward(0.0f, 0.0f, 1.0f);
+    D3DXVec3Transform(&vRotated, &vForward, &matHalfFov);
+    float fSin = vRotated.x;
+    float fForward = vRotated.z;
+    D3DXMATRIX matInvView;
+    D3DXMatrixInverse(&matInvView, NULL, &m_camera2.matView);
+    D3DXVECTOR3 vCornerLT = ViewPyramidCorner(-fSin * fAspect, fSin, fForward, fFarScale, matInvView);
+    D3DXVECTOR3 vCornerRT = ViewPyramidCorner(fSin * fAspect, fSin, fForward, fFarScale, matInvView);
+    D3DXVECTOR3 vCornerRB = ViewPyramidCorner(fSin * fAspect, -fSin, fForward, fFarScale, matInvView);
+    D3DXVECTOR3 vCornerLB = ViewPyramidCorner(-fSin * fAspect, -fSin, fForward, fFarScale, matInvView);
+    s_avViewPyramid[0] = vEye;
+    s_avViewPyramid[1] = vCornerLT;
+    s_avViewPyramid[2] = vCornerRT;
+    s_avViewPyramid[3] = vCornerRB;
+    s_avViewPyramid[4] = vCornerLB;
+
+    D3DXVECTOR3 vEyeGround(vEye.x, 0.0f, vEye.z);
+    DWORD dwCameraKey;
+    PositionToClampedBlockKey(&dwCameraKey, &vEyeGround);
+    m_nCameraBlockZ = (int)(dwCameraKey >> 20);
+    m_nCameraBlockX = (int)((dwCameraKey >> 8) & 0xFFF);
+
+    // The cells under the four faces of the pyramid (in block units of the map).
+    float fRegionX = (float)(kBlocksPerRegion * LOBYTE(m_wCurrentRegion));
+    float fRegionZ = (float)(kBlocksPerRegion * HIBYTE(m_wCurrentRegion));
+    D3DXVECTOR3 vE = ToMapBlockUnits(vEyeGround, fRegionX, fRegionZ);
+    D3DXVECTOR3 vLT = ToMapBlockUnits(vCornerLT, fRegionX, fRegionZ);
+    D3DXVECTOR3 vRT = ToMapBlockUnits(vCornerRT, fRegionX, fRegionZ);
+    D3DXVECTOR3 vRB = ToMapBlockUnits(vCornerRB, fRegionX, fRegionZ);
+    D3DXVECTOR3 vLB = ToMapBlockUnits(vCornerLB, fRegionX, fRegionZ);
+    RasterizeExpandedTriangleKeys(vE.x, vE.y, vE.z, vLT.x, vLT.y, vLT.z, vRT.x, vRT.y, vRT.z, &s_setVisibleCells);
+    RasterizeExpandedTriangleKeys(vE.x, vE.y, vE.z, vRT.x, vRT.y, vRT.z, vRB.x, vRB.y, vRB.z, &s_setVisibleCells);
+    RasterizeExpandedTriangleKeys(vE.x, vE.y, vE.z, vRB.x, vRB.y, vRB.z, vLB.x, vLB.y, vLB.z, &s_setVisibleCells);
+    RasterizeExpandedTriangleKeys(vE.x, vE.y, vE.z, vLT.x, vLT.y, vLT.z, vLB.x, vLB.y, vLB.z, &s_setVisibleCells);
+
+    float fViewportWidth = g_fBackBufferWidth;
+    float fViewportHeight = g_fBackBufferHeight;
+    D3DXMATRIX matViewProj;
+    D3DXMATRIX matWorldViewProj;
+    D3DXMatrixMultiply(&matViewProj, &m_camera2.matAux1, &m_camera2.matView);
+    D3DXMatrixMultiply(&matWorldViewProj, &matViewProj, &m_camera2.matProj);
+
+    // The blocks of the cells: acquired into the new buffer, their layer by distance (option 23: the
+    // terrain LOD; the finer layers released), the ones in the frustum sorted by distance.
+    typedef fast_set<DWORD>::SNode CellNode;
+    for ( CellNode* pNode = s_setVisibleCells.First(); pNode != s_setVisibleCells.End(); pNode = CellNode::Next(pNode) )
+    {
+        DWORD dwKey = CellToBlockKey(pNode->key);
+        SBlockCache* pBlock = m_blockCache.Acquire(dwKey);
+        if ( !pBlock )
+            continue;
+        m_ppVisibleBlocks[m_nVisibleBlocks++] = pBlock;
+        int nDeltaX = m_nCameraBlockX - (int)((dwKey >> 8) & 0xFFF);
+        int nDeltaZ = m_nCameraBlockZ - (int)(dwKey >> 20);
+        int nDistance2 = nDeltaX * nDeltaX + nDeltaZ * nDeltaZ;
+        if ( m_adwOption[OPTION_MODEL_LOD] && nDistance2 > 16 )
+            pBlock->byLayer = (nDistance2 > 39) ? ((nDistance2 > 81) ? 3 : 2) : 1;
+        else
+            pBlock->byLayer = 0;
+        for ( int nLayer = 0; nLayer < pBlock->byLayer; ++nLayer )
+        {
+            if ( pBlock->apLayer[nLayer] )
+                pBlock->ReleaseTerrainLayer(nLayer);
+        }
+        if ( pFrustum->IntersectsAxisAlignedBox(pBlock->GetWorldAabb()) )
+            s_mapBlocksByDistance.InsertKey((DWORD)nDistance2)->value = pBlock;
+    }
+
+    // Nearest first: the horizon quads, then the edges stitched to the neighbours' layers.
+    typedef fast_multi_map<DWORD, SBlockCache*>::SNode BlockNode;
+    for ( BlockNode* pNode = s_mapBlocksByDistance.First(); pNode != s_mapBlocksByDistance.End();
+          pNode = BlockNode::Next(pNode) )
+    {
+        SBlockCache* pBlock = pNode->value;
+        const STerrainHeightPlane& plane = pBlock->heightPlane;
+        D3DXVECTOR3 avQuad[4];
+        pBlock->heightPlane.BuildSlopedTerrainQuad(avQuad, pBlock->vWorldMin.x, pBlock->vWorldMin.z,
+                                                   pBlock->vWorldMax.x, pBlock->vWorldMax.z, 1);
+        D3DXVECTOR4 avBottom[4];
+        for ( int i = 0; i < 4; ++i )
+            D3DXVec3Transform(&avBottom[i], &avQuad[i], &matWorldViewProj);
+        if ( pNode->key > 9 )
+        {
+            // Beyond 3 blocks: the top quad of the plane and its sides are tested (the results are not
+            // used, as in the original).
+            float fTop = plane.fHeightBase + plane.fHeightTop;
+            float fDropX = plane.fSlopeX * 320.0f;
+            float fDropZ = 320.0f * plane.fSlopeZ;
+            D3DXVECTOR3 avTop[4] =
+            {
+                D3DXVECTOR3(pBlock->vWorldMin.x, fTop, pBlock->vWorldMin.z),
+                D3DXVECTOR3(pBlock->vWorldMax.x, fTop - fDropX, pBlock->vWorldMin.z),
+                D3DXVECTOR3(pBlock->vWorldMax.x, fTop - fDropX - fDropZ, pBlock->vWorldMax.z),
+                D3DXVECTOR3(pBlock->vWorldMin.x, fTop - fDropZ, pBlock->vWorldMax.z),
+            };
+            D3DXVECTOR4 avTopProjected[4];
+            for ( int i = 0; i < 4; ++i )
+                D3DXVec3Transform(&avTopProjected[i], &avTop[i], &matWorldViewProj);
+            for ( int i = 0; i < 4; ++i )
+                m_visibleSlots.TestClippedHorizonSegment(avTopProjected[i], avTopProjected[(i + 1) % 4],
+                                                         fViewportWidth, fViewportHeight);
+            for ( int i = 0; i < 4; ++i )
+                m_visibleSlots.TestClippedHorizonSegment(avTopProjected[i], avBottom[i], fViewportWidth,
+                                                         fViewportHeight);
+        }
+        for ( int i = 0; i < 4; ++i )
+            m_visibleSlots.AccumulateClippedHorizonSegment(avBottom[i], avBottom[(i + 1) % 4], fViewportWidth,
+                                                           fViewportHeight);
+        pBlock->bHorizonTested = 1;
+
+        // The four neighbours (x - 1, z + 1, x + 1, z - 1; at the map's edge the block itself) that are
+        // cached: a side whose stitch layer changes, or a block whose layer went down, is stitched again.
+        DWORD dwKey = pBlock->dwKey;
+        DWORD dwBlockX = (dwKey >> 8) & 0xFFF;
+        DWORD dwBlockZ = dwKey >> 20;
+        DWORD adwNeighbour[4] = { dwKey, dwKey, dwKey, dwKey };
+        if ( dwBlockX )
+            adwNeighbour[0] = (dwKey & ~0xFFF00) | ((dwBlockX - 1) << 8);
+        if ( dwBlockZ < 0x300 )
+            adwNeighbour[1] = (dwKey & 0xFFFFF) | ((dwBlockZ + 1) << 20);
+        if ( dwBlockX < 0x600 )
+            adwNeighbour[2] = (dwKey & ~0xFFF00) | (((dwBlockX + 1) & 0xFFF) << 8);
+        if ( dwBlockZ )
+            adwNeighbour[3] = (dwKey & 0xFFFFF) | ((dwBlockZ - 1) << 20);
+        BYTE byStitchMask = 0;
+        for ( int nSide = 0; nSide < 4; ++nSide )
+        {
+            SBlockCache* pNeighbour = m_blockCache.AcquireCached(adwNeighbour[nSide]);
+            if ( !pNeighbour )
+                continue;
+            BYTE byLayer = pBlock->byLayer;
+            BYTE byEdgeLayer = (pNeighbour->byLayer <= byLayer) ? byLayer : (BYTE)(byLayer + 1);
+            if ( pBlock->abEdgeLayer[nSide] != byEdgeLayer )
+            {
+                pBlock->abEdgeLayer[nSide] = byEdgeLayer;
+                byStitchMask |= 1 << nSide;
+            }
+            else if ( byLayer < pBlock->byPrevLayer )
+            {
+                byStitchMask |= 1 << nSide;
+            }
+            m_blockCache.Release(adwNeighbour[nSide]);
+        }
+        pBlock->byPrevLayer = pBlock->byLayer;
+        if ( !byStitchMask || !m_b2384 )
+            continue;
+
+        IDirect3DVertexBuffer9* pVertexBuffer = pBlock->pVertexBuffer->GetVertexBuffer();
+        SBlockGridVertex* pVertices;
+        // BUG(CL-1067): only the first 1536 bytes (64 vertices) are locked; the edges written reach
+        // the whole 289-vertex grid.
+        pVertexBuffer->Lock(0, 1536, reinterpret_cast<void**>(&pVertices), D3DLOCK_NOSYSLOCK);
+        int nStep = 1 << pBlock->byLayer;
+        const SBlockMapData& mapData = pBlock->mapData;
+        if ( byStitchMask & 1 )     // x - 1: column 0
+            StitchEdge(pVertices, mapData, 0, kGridSide, nStep, pBlock->abEdgeLayer[0] == pBlock->byLayer);
+        if ( byStitchMask & 2 )     // z + 1: row 16
+            StitchEdge(pVertices, mapData, (kGridSide - 1) * kGridSide, 1, nStep,
+                       pBlock->abEdgeLayer[1] == pBlock->byLayer);
+        if ( byStitchMask & 4 )     // x + 1: column 16
+            StitchEdge(pVertices, mapData, kGridSide - 1, kGridSide, nStep, pBlock->abEdgeLayer[2] == pBlock->byLayer);
+        if ( byStitchMask & 8 )     // z - 1: row 0
+            StitchEdge(pVertices, mapData, 0, 1, nStep, pBlock->abEdgeLayer[3] == pBlock->byLayer);
+        pVertexBuffer->Unlock();
+    }
+
+    PrepareVisibleBlocks();
+
+    // The water: the height of the nearest object-range block with water; with the reflection on, the
+    // eye under it (+0.5) in a camera block with water.
+    m_fWaterHeight = kNoWaterHeight;
+    m_bEyeBelowWater = FALSE;
+    for ( int i = 0; i < m_nObjectBlocks; ++i )
+    {
+        const SBlockMapData& mapData = m_ppSortedBlocks[i]->mapData;
+        if ( mapData.byWaterType != SBlockMapData::WATER_NONE && mapData.byWaterFlag )
+        {
+            m_fWaterHeight = mapData.fWaterHeight;
+            break;
+        }
+    }
+    m_dw26B3 = 0;
+    if ( m_adwOption[OPTION_WATER_REFLECTION] && m_fWaterHeight > kNoWaterHeight )
+    {
+        m_bWaterVisible = TRUE;
+        if ( vEye.y - 0.5f < m_fWaterHeight )
+        {
+            DWORD dwKey = ((m_nCameraBlockX & 0xFFF) | (m_nCameraBlockZ << 12)) << 8;
+            SBlockCache* pCameraBlock = m_blockCache.Acquire(dwKey);
+            if ( pCameraBlock )
+            {
+                if ( pCameraBlock->mapData.byWaterType != SBlockMapData::WATER_NONE && pCameraBlock->mapData.byWaterFlag )
+                    m_bEyeBelowWater = TRUE;
+                m_blockCache.Release(dwKey);
+            }
+        }
+    }
+
+    for ( int i = 0; i < nPrevVisible; ++i )
+    {
+        if ( ppPrevVisible[i] )
+            m_blockCache.Release(ppPrevVisible[i]->dwKey);
+    }
 }
 
 // --- the environment textures ----------------------------------------------------------------------

@@ -18,6 +18,9 @@
 #include "BSLib/PoolStl.h"   // LVector
 #include "SBlockMapData.h"
 #include "SBlockDetailEntry.h"
+#include "STerrainHeightPlane.h"
+
+class IVBStatic;
 
 struct SLOD;
 struct SRegionCache;
@@ -60,12 +63,15 @@ struct SBlockCache
     // there.
     void UpdateObjectBounds(BYTE byMask);
 
+    // The world box as the six floats IFrustum::IntersectsAxisAlignedBox takes (vWorldMin, vWorldMax).
+    const float* GetWorldAabb() const { return &vWorldMin.x; }
+
     SBlockMapData           mapData;            // +0x000 read raw from the region's height file
     SLOD*                   apLayer[kLayerCount]; // +0xA0F the terrain layers (SWorld::m_lodObjectPool)
-    void*                   pVertexBuffer;      // +0xA1F a static vertex buffer of the resource manager
-    BYTE                    byLayer;            // +0xA23 the current layer (index in apLayer)
-    BYTE                    byA24;              // +0xA24
-    BYTE                    abLayerState[4];    // +0xA25 (ResetForPool 0)
+    IVBStatic*              pVertexBuffer;      // +0xA1F a static vertex buffer of the resource manager (24-byte vertices, 17x17)
+    BYTE                    byLayer;            // +0xA23 the current layer (index in apLayer; SWorld::CollectVisibleWorldBlocks by distance)
+    BYTE                    byPrevLayer;        // +0xA24 the layer of the last visibility pass
+    BYTE                    abEdgeLayer[4];     // +0xA25 per side (x-1, z+1, x+1, z-1) the layer the edge vertices were stitched for (ResetForPool 0)
     BYTE                    abA29[0x125];       // +0xA29 (F4)
     D3DXVECTOR3             vLocalMin;          // +0xB4E (0, fHeightMin, 0)
     D3DXVECTOR3             vLocalMax;          // +0xB5A (320, max(fHeightMax, water), 320)
@@ -74,7 +80,9 @@ struct SBlockCache
     DWORD                   dwKey;              // +0xB7E the cache key: block x << 8 | block z << 20
     DWORD                   dwCellKey;          // +0xB82 the same layout for the cell in the region (x % 6, z % 6)
     D3DXVECTOR3             vPosition;          // +0xB86 the corner, relative to the current region
-    BYTE                    abB92[0x12];        // +0xB92
+    STerrainHeightPlane     heightPlane;        // +0xB92 FitTerrainHeightPlanes (F4)
+    BYTE                    bHorizonTested;     // +0xBA2 SWorld::CollectVisibleWorldBlocks: the horizon quads were drawn
+    BYTE                    byBA3;              // +0xBA3
     BYTE                    bAlphaBuilt;        // +0xBA4 BuildAlphaTexture ran
     WORD                    wRegionId;          // +0xBA5 the region (a reference in SWorld::m_regionCache)
     SRegionCache*           pRegion;            // +0xBA7
@@ -89,8 +97,8 @@ struct SBlockCache
 C_ASSERT(FIELD_OFFSET(SBlockCache, apLayer)       == 0xA0F);
 C_ASSERT(FIELD_OFFSET(SBlockCache, pVertexBuffer) == 0xA1F);
 C_ASSERT(FIELD_OFFSET(SBlockCache, byLayer)       == 0xA23);
-C_ASSERT(FIELD_OFFSET(SBlockCache, byA24)         == 0xA24);
-C_ASSERT(FIELD_OFFSET(SBlockCache, abLayerState)  == 0xA25);
+C_ASSERT(FIELD_OFFSET(SBlockCache, byPrevLayer)   == 0xA24);
+C_ASSERT(FIELD_OFFSET(SBlockCache, abEdgeLayer)   == 0xA25);
 C_ASSERT(FIELD_OFFSET(SBlockCache, abA29)         == 0xA29);
 C_ASSERT(FIELD_OFFSET(SBlockCache, vLocalMin)     == 0xB4E);
 C_ASSERT(FIELD_OFFSET(SBlockCache, vLocalMax)     == 0xB5A);
@@ -99,7 +107,8 @@ C_ASSERT(FIELD_OFFSET(SBlockCache, vWorldMax)     == 0xB72);
 C_ASSERT(FIELD_OFFSET(SBlockCache, dwKey)         == 0xB7E);
 C_ASSERT(FIELD_OFFSET(SBlockCache, dwCellKey)     == 0xB82);
 C_ASSERT(FIELD_OFFSET(SBlockCache, vPosition)     == 0xB86);
-C_ASSERT(FIELD_OFFSET(SBlockCache, abB92)         == 0xB92);
+C_ASSERT(FIELD_OFFSET(SBlockCache, heightPlane)   == 0xB92);
+C_ASSERT(FIELD_OFFSET(SBlockCache, bHorizonTested) == 0xBA2);
 C_ASSERT(FIELD_OFFSET(SBlockCache, bAlphaBuilt)   == 0xBA4);
 C_ASSERT(FIELD_OFFSET(SBlockCache, wRegionId)     == 0xBA5);
 C_ASSERT(FIELD_OFFSET(SBlockCache, pRegion)       == 0xBA7);

@@ -70,6 +70,17 @@ struct SRefCache
         return AddReference(it->second);
     }
 
+    // (Inline in SWorld::CollectVisibleWorldBlocks 0xA2B370: the block neighbours.) The value of a
+    // cached key with one more reference (a retired key leaves the retired list); none, and nothing
+    // loaded, when the key is not cached.
+    V AcquireCached(const K& key)
+    {
+        typename EntryMap::iterator it = m_map.find(key);
+        if ( it == m_map.end() )
+            return V();
+        return AddReference(it->second);
+    }
+
     // 0xA14FE0 (the region cache's copy; FindActiveCachedValue): the value of key while it is
     // referenced, else none. No reference is taken.
     V FindActive(const K& key)

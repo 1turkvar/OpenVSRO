@@ -31,11 +31,11 @@ void SBlockCache::ResetForPool(int bAcquire)
     {
         pVertexBuffer = NULL;
         byLayer = 0;
-        byA24 = 0;
+        byPrevLayer = 0;
         for ( int nLayer = 0; nLayer < kLayerCount; ++nLayer )
             apLayer[nLayer] = NULL;
         for ( int i = 0; i < 4; ++i )
-            abLayerState[i] = 0;
+            abEdgeLayer[i] = 0;
         return;
     }
 
