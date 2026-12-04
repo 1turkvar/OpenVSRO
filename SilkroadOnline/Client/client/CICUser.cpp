@@ -1,6 +1,7 @@
 #include "CICUser.h"
 #include "CCObjCharacter.h"               // the character model (m_pAnimation)
 #include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
+#include "ScreenPrimitives.h"                  // DrawScreenFilledRect (0x842230)
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
@@ -89,8 +90,6 @@ extern void (__thiscall* BeginSkillAction)(CIEntity* pDeco, DWORD dwToken, CIGID
 extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                // 0xA950A0
 // The skill row of an id, logging a miss (free; receiver = the global-id hash map).
 extern const SSkillRowView* (__thiscall* FindInGlobalIdHashMapOrLog)(SGlobalIdHashMapView* pMap, int nId); // 0xA95DC0
-// A filled screen rectangle (free, cdecl).
-extern void DrawScreenFilledRect(int nLeft, int nTop, int nRight, int nBottom, DWORD dwColor);  // 0x842230
 
 // --- statics of ICUser.cpp ------------------------------------------------------------------------------
 int   CICUser::s_nRenderCount     = 0;   // 0x00EF1BBC

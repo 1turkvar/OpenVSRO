@@ -57,7 +57,6 @@ class IIBStaticW;
 class IVBStatic;
 class CCompoundObj;
 class IDungeonObj;
-struct SDistanceIndexView;
 struct STile2DInfo;
 struct SEnvironmentRecord;
 
@@ -118,7 +117,7 @@ struct SWorld : public IMAP
     virtual void  SetTextureCacheCallbacks(PFN_ACQUIRE_TEXTURE pfnAcquire,
                                            PFN_RELEASE_TEXTURE pfnRelease);                 // 10 0x9EF440
     virtual void  SetControlBinder(PFN_BIND_CONTROL pfnBind);                               // 11 0x9EF460
-    virtual void  SetCameraDistanceIndex(SDistanceIndexView* pIndex);                       // 12 0x9F66A0
+    virtual void  SetCameraDistanceIndex(fast_multi_map<DWORD, DWORD>* pIndex);             // 12 0x9F66A0
     virtual int   LoadEnvironmentAndObjectInfo();                                           // 13 0xA291A0
     virtual void  ResetWorldCaches();                                                       // 14 0xA26A30
     virtual void  RebuildObjectCacheAssociations();                                         // 15 0xA1B550
@@ -536,7 +535,7 @@ public:
     LHashMap<LString, DWORD>::Type m_mapTile2DTextures; // +0x7B38 tile2d.ifo's texture names (cleared by LoadEnvironmentAndObjectInfo)
     LHashMap<DWORD, SEnvironmentGroup*>::Type m_mapEnvironmentGroups; // +0x7B60 region -> placed objects
     LHashMap<DWORD, DWORD>::Type m_mapPersistentObjects; // +0x7B88 object cache keys held across RebuildObjectCacheAssociations
-    SDistanceIndexView*     m_pCameraDistanceIndex;     // +0x7BB0 SetCameraDistanceIndex (CGame's render phase 2: g_distanceToCameraIndex; NULL: none): the characters the scene draws, farthest first
+    fast_multi_map<DWORD, DWORD>* m_pCameraDistanceIndex; // +0x7BB0 SetCameraDistanceIndex (CGame's render phase 2: g_distanceToCameraIndex; NULL: none): the characters the scene draws, farthest first
 };
 
 #pragma pack(pop)

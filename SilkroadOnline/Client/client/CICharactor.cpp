@@ -92,8 +92,6 @@ extern const wchar_t g_szMonsterRankTextKey[];       // 0x00DA51E4
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
 // CIDecoAppear (owner of the record 0x110A770): fade the entity dwTargetEntityId in over fSeconds.
 extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds); // 0xA48A20
-// Movement packet reader (free; receiver = SICharInfo's move-destination record).
-extern void (__thiscall* DeserializeMovement)(SMoveDestination* pDest, CMsgStreamBuffer* pMsg, int bFull); // 0x8A5640
 // The text table lookups (free; receiver = the table).
 // CQuestManager::FindActiveQuest (unported): the active quest of the NPC dwGID, or NULL. The local
 // player's quest manager is CICPlayer::m_pQuestManager (+0x20D0, inline getter 0x9D4C60).
@@ -607,7 +605,7 @@ void CICharactor::LoadReferenceData(CMsgStreamBuffer* /*pMsg*/)
 void CICharactor::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
 {
     CIGIDObject::ReadSpawnPosition(pMsg);
-    DeserializeMovement(&moveDest, pMsg, 1);
+    moveDest.Read(pMsg, TRUE);                          // 0x8A5640
     pMsg->ReadBytes(&lifeState, 1);
     pMsg->ReadBytes(&field_273, 1);
     pMsg->ReadBytes(&motionState, 1);

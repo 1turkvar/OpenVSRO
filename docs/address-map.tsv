@@ -24511,3 +24511,79 @@ sro_client	0xa9bbd0	sub_A9BBD0	ReadOptionalEffectTexture
 sro_client	0xa9c470	sub_A9C470	ReadSkillEffectRecord
 sro_client	0x500900	sub_500900	AcquireParticleTexture
 sro_client	0x9376f0	sub_9376F0	CGlobalDataManager::FindSkillGroup
+sro_client	0x82e220	ExtractDelimitedSubstring	sDataStream_ExtractToken
+sro_client	0x82d710	ConvertTextToFourCC	sDataStream_PackFourCC
+sro_client	0x82fc00	ConvertTextToFourCC2	sDataStream_PackFourCC
+sro_client	0x82e340	ParseParameters	UsedObjectUnLimit::Parse
+sro_client	0x82da90	ScalarDeletingDestructor	UsedObjectUnLimit::~UsedObjectUnLimit
+sro_client	0x82dfc0	ScalarDeletingDestructor	UIU::~UIU
+sro_client	0x82db40	ScalarDeletingDestructor	USU::~USU
+sro_client	0x82e430	ParseParameters	PSU::Parse
+sro_client	0x82dbf0	ScalarDeletingDestructor	PSU::~PSU
+sro_client	0x82e580	ParseParameters	UsedObjectLimit::Parse
+sro_client	0x82dca0	ScalarDeletingDestructor	UsedObjectLimit::~UsedObjectLimit
+sro_client	0x82e070	ScalarDeletingDestructor	UIL::~UIL
+sro_client	0x82dd50	ScalarDeletingDestructor	USL::~USL
+sro_client	0x82de00	ScalarDeletingDestructor	UQL::~UQL
+sro_client	0x82e730	ParseParameters	BUFF_ITEM::Parse
+sro_client	0x82deb0	ScalarDeletingDestructor	BUFF_ITEM::~BUFF_ITEM
+sro_client	0x82eca0	Construct	BUF_CHARACTER_STATUS::BUF_CHARACTER_STATUS
+sro_client	0x82ed00	Destruct	BUF_CHARACTER_STATUS::~BUF_CHARACTER_STATUS
+sro_client	0x82f740	ParseParameters	BUF_CHARACTER_STATUS::Parse
+sro_client	0x975850	Construct	SItemExtraData::SItemExtraData
+sro_client	0x975910	Destruct	SItemExtraData::~SItemExtraData
+sro_client	0x82f020	ClearOwnedData	SItemExtraData::ClearOwnedData
+sro_client	0x82f310	ParseExpressionObjects	SItemExtraData::ParseExpressionObjects
+sro_client	0x9733c0	CountSetOptionBits	SRefSetItemGroup::CountEquipSlots
+sro_client	0x9734a0	CompareStringsIgnoreCase	CompareCodeNamePrefix
+sro_client	0x973640	HasLinkedProperty	SItemRecord::HasModelFile
+sro_client	0x973680	GetEquipmentSlotMask	ClassifyItemType
+sro_client	0x9756a0	AddSpecialItemCode	RegisterSpecialItem
+sro_client	0x67cf30	GetStaticList9	GetSpecialItemSet
+sro_client	0x977040	IsApplicable	SEventGuideCondition::MatchesContext
+sro_client	0x977060	IsUnrestricted	SEventGuideCondition::IsOneTime
+sro_client	0x977070	UpdateGuideMask	SEventGuideCondition::UpdateGuideMask
+sro_client	0x977e80	ParseReference	SEventGuideCondition::ReadConditionReference
+sro_client	0x978140	ParseRecord	SEventGuideCondition::Read
+sro_client	0x96f900	ParseHexString	TryParseHexadecimal
+sro_client	0x971080	Construct	SMonsterGuide::SMonsterGuide
+sro_client	0x9704f0	ReleaseMembers	SMonsterGuide::~SMonsterGuide
+sro_client	0x96fb50	Destroy	SAreaGuide::~SAreaGuide
+sro_client	0x960010	Construct	SSkillRecord::SSkillRecord
+sro_client	0x9600a0	Destroy	SSkillRecord::~SSkillRecord
+sro_client	0x8ca720	Destroy	CTextStringManager::~CTextStringManager
+sro_client	0x8cb3a0	ScalarDeletingDestructor	CTextStringManager::~CTextStringManager (scalar deleting)
+sro_client	0x8ca8f0	LoadDefineStrings	CTextStringManager::LoadDefineStrings
+sro_client	0x8cac30	LoadTextStrings	CTextStringManager::LoadTextStrings
+sro_client	0x8c9b20	GetTextEntry	CTextStringManager::GetTextEntry
+sro_client	0x8c7020	ReadStringEntry	CTextStringManager::ReadTextEntry
+sro_client	0x8c6f50	AssignUnquoted	AssignUnquoted
+sro_client	0x8c6a90	ReadTextColumn	ReadTextColumn
+sro_client	0x8c5370	GetLanguageColumn	GetLanguageColumn
+sro_client	0x8c1350	InsertThousandsSeparators	InsertThousandsSeparators
+sro_client	0x8c1660	AssignLowercase	AssignLowercase
+sro_client	0x8c16b0	LowercaseMultibyteString	LowercaseMultibyteString
+sro_client	0x842230	DrawScreenFilledRect	DrawScreenFilledRect
+sro_client	0x8c0570	Construct	SItemOptLevelRecord::SItemOptLevelRecord (compiler generated)
+sro_client	0x8c0420	ClearAll	SItemOptLevelRecord::~SItemOptLevelRecord (compiler generated)
+sro_client	0x8c05d0	DestructorBody	SItemOptAbilityRecord::~SItemOptAbilityRecord (compiler generated)
+sro_client	0x97aca0	Construct	SMagicOptionAssign::SMagicOptionAssign (compiler generated)
+sro_client	0x97b280	Construct	SMagicOptGroupRecord::SMagicOptGroupRecord (compiler generated)
+sro_client	0x84b0d0	DestroyMissionRecord	SEnvironmentRecord::~SEnvironmentRecord (the string members; compiler generated)
+sro_client	0x8a5640	DeserializeMovement	SMoveDestination::Read
+sro_client	0x97c3b0	ResetPartyRecord	SPartyRegEntry::Reset
+sro_client	0x84a7f0	FormatTimeNoticeMessage	FormatTimeNoticeMessage
+sro_client	0x8ca6a0	sub_8CA6A0	CTextStringManager::CTextStringManager
+sro_client	0x666470	sub_666470	SRefSetItemGroup::PackArmorSetKey
+sro_client	0x946d30	sub_946D30	CGlobalDataManager::GetOrCreateSetItemList
+
+sro_client	0x849d60	sub_849D60	CAvlTree<unsigned long,unsigned long>::AllocateNode
+sro_client	0x849d90	sub_849D90	CAvlTree<unsigned long,unsigned long>::RotateRight
+sro_client	0x849e40	sub_849E40	CAvlTree<unsigned long,unsigned long>::RotateLeftRight
+sro_client	0x849f60	sub_849F60	CAvlTree<unsigned long,unsigned long>::RotateRightLeft
+sro_client	0x84a090	sub_84A090	CAvlTree<unsigned long,unsigned long>::RotateLeft
+sro_client	0x84a350	sub_84A350	CAvlTree<unsigned long,unsigned long>::InsertKey
+sro_client	0x84a230	sub_84A230	CAvlTree<unsigned long,unsigned long>::RebalanceAfterInsert
+sro_client	0x837280	sub_837280	fast_multi_map<unsigned long,unsigned long>::~fast_multi_map
+sro_client	0x83a330	sub_83A330	CheckFileExistsOrReportError
+sro_client	0x8f0860	sub_8F0860	SEventData::`scalar deleting destructor'

@@ -9,7 +9,7 @@
 #include "CIFWnd.h"                             // ScaleInterfaceToViewport
 #include "CD3DApplication.h"                    // g_fScreenScaleX / g_fScreenScaleY
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): camera position
-#include "SDistanceIndexView.h"
+#include "DistanceIndexes.h"
 
 // 0x00EED84C (registered at 0xD745D0): "CPSilkroad", sizeof 0xE0, base CProcess.
 SGWndRuntimeClass g_CPSilkroadRuntimeClass("CPSilkroad", CPSilkroad::CreateObject, CPSilkroad::DestroyObject,
@@ -17,10 +17,11 @@ SGWndRuntimeClass g_CPSilkroadRuntimeClass("CPSilkroad", CPSilkroad::CreateObjec
 
 class CICharactor;
 
-// The distance indexes CICPlayer::OnTimer also rebuilds, and the renderer's crowd flag (inlined
-// setter 0xBBDB00 on 0x011123CC).
-extern SDistanceIndexView g_distanceToPlayerIndex;   // 0x00EC24C0
-extern SDistanceIndexView g_distanceToCameraIndex;   // 0x00EC24E4
+// The distance indexes (DistanceIndexes.h; constant-initialised, duplicates allowed).
+fast_multi_map<DWORD, DWORD> g_distanceToPlayerIndex;    // 0x00EC24C0
+fast_multi_map<DWORD, DWORD> g_distanceToCameraIndex;    // 0x00EC24E4
+
+// The renderer's crowd flag (inlined setter 0xBBDB00 on 0x011123CC).
 extern DWORD g_bManyCharacters;                      // 0x01113194
 
 // Runtime-class records (built by the unported class-registration code).
@@ -28,12 +29,11 @@ extern SGWndRuntimeClass g_CPSMissionRuntimeClass;   // 0x00EED874  the game pro
 extern SGWndRuntimeClass g_CICScriptObjRuntimeClass;   // 0x00EF1D8C  CICScriptObj
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-extern SDistanceIndexNode* (__thiscall* DistanceIndex_Insert)(SDistanceIndexView* pIndex, const DWORD* pKey); // 0x84A350
 
 namespace
 {
     const int   kCrowdCharacterCount = 100;     // g_bManyCharacters from this many characters on
-    const int   kDistanceIndexLimit  = 10000;
+    const DWORD kDistanceIndexLimit  = 10000;
     const float kScriptObjVisibleRange = 600.0f;
 
     float Distance(const D3DXVECTOR3& a, const D3DXVECTOR3& b)
@@ -96,7 +96,7 @@ void CPSilkroad::OnTimer(DWORD dwTimerId)
         return;
 
     // Only the camera index is rebuilt here (the game process has CICPlayer rebuild both).
-    g_distanceToCameraIndex.Reset();
+    g_distanceToCameraIndex.Clear();
     D3DXVECTOR3 vCamera = g_pMainFrame->m_Camera.vEye;
     typedef CClassLink<CIGIDObject> GidLink;
     for ( GidLink* pLink = GidLink::IterFirst(); pLink; pLink = GidLink::IterNext() )
@@ -106,13 +106,13 @@ void CPSilkroad::OnTimer(DWORD dwTimerId)
             continue;
         // BUG(CL-1041): the limit tests the PLAYER index count, which this timer neither resets nor
         // fills; the camera index itself is never bounded here.
-        if ( g_distanceToPlayerIndex.nCount >= kDistanceIndexLimit )
+        if ( g_distanceToPlayerIndex.GetCount() >= kDistanceIndexLimit )
             break;
         pObject->m_fLodDistance = Distance(vCamera, pObject->m_vWorldPos);
         if ( pObject->IsExactKindOf(&g_CICScriptObjRuntimeClass) )
             pObject->m_bVisible = pObject->m_fLodDistance <= kScriptObjVisibleRange;
         DWORD dwKey = (DWORD)(__int64)(pObject->m_fLodDistance * 10.0);
-        DistanceIndex_Insert(&g_distanceToCameraIndex, &dwKey)->dwValue = pObject->m_dwEntityId;
+        g_distanceToCameraIndex.InsertKey(dwKey)->value = pObject->m_dwEntityId;       // 0x84A350
     }
     g_bManyCharacters = CharLink::ms_nCount >= kCrowdCharacterCount;
 }

@@ -18,6 +18,10 @@
 // 0x9F8D60 / 0x9F9120, RotateRightLeft 0x9F8AC0 / 0x9F8E80 / 0x9F9240, RotateLeft 0x9F8BF0 / 0x9F8FB0 /
 // 0x9F9370, RebalanceAfterInsert 0x9FCD60 / 0x9FCE80 / 0x9FCFA0 (the InsertKeys inline it),
 // FindInsertionPosition 0x9F7260 and GetNodeOrdinal 0x9FC330 (<unsigned long, SBlockCache*>).
+// <unsigned long, unsigned long> (RTTI .?AV?$CAvlTree@KK@@, vftable 0xDD2BDC, destructor 0x835740; the
+// game's two distance indexes, fast_multi_map<DWORD, DWORD>): AllocateNode 0x849D60, InsertKey
+// 0x84A350, RotateRight 0x849D90, RotateLeftRight 0x849E40, RotateRightLeft 0x849F60, RotateLeft
+// 0x84A090, RebalanceAfterInsert 0x84A230 (an out-of-line copy nothing calls).
 
 #include <windows.h>
 #include <stdlib.h>   // free (operator new is malloc in this CRT)
@@ -96,6 +100,37 @@ public:
         }
         SNode* pParent = pNode->pParent;
         while ( pParent && pNode != pParent->pLeft )
+        {
+            pNode = pParent;
+            pParent = pParent->pParent;
+        }
+        return pParent;
+    }
+
+    // (Inline.) The node of the largest key (End() when empty).
+    SNode* Last() const
+    {
+        SNode* pNode = m_pRoot;
+        if ( pNode )
+        {
+            while ( pNode->pRight )
+                pNode = pNode->pRight;
+        }
+        return pNode ? pNode : m_pEnd;
+    }
+
+    // (Inline.) The in-order predecessor (NULL before the first node; m_pEnd is NULL).
+    static SNode* Prev(SNode* pNode)
+    {
+        if ( pNode->pLeft )
+        {
+            SNode* pPrev = pNode->pLeft;
+            while ( pPrev->pRight )
+                pPrev = pPrev->pRight;
+            return pPrev;
+        }
+        SNode* pParent = pNode->pParent;
+        while ( pParent && pNode != pParent->pRight )
         {
             pNode = pParent;
             pParent = pParent->pParent;

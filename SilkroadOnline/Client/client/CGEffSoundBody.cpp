@@ -1,5 +1,6 @@
 #include "CGEffSoundBody.h"
 #include "CCObjCharacter.h"               // the character model (m_pAnimation)
+#include "TextUtil.h"                    // LowercaseMultibyteString (0x8C16B0)
 #include "SGWndRuntimeClass.h"
 #include "CGame.h"                              // g_Game: Media.pk2, the media path, the console; CMD_ADVANCE_MUSIC
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the camera focus (the listener)
@@ -109,8 +110,6 @@ extern void ShowSystemMessageColorFormat(SGInterfaceView* pInterface, int nChann
                                          const wchar_t* pszFormat, ...);                    // 0x778280
 // A formatted line in the debug console window (CIFConsole) pConsole.
 extern int  ConsolePrintf(CGWnd* pConsole, DWORD dwColor, const wchar_t* pszFormat, ...);  // 0x541DB0
-// Lower-case the multibyte string psz into *pstrOut (double-byte characters kept).
-extern void LowercaseMultibyteString(LString* pstrOut, const char* psz);                    // 0x8C16B0
 
 namespace
 {

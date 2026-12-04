@@ -44,7 +44,6 @@
 #include "client/CEntityManager.h"              // g_pEntityManager (the characters of the scene)
 #include "client/CIObject.h"
 #include "client/CICUser.h"                     // CICUser::s_nRenderCount
-#include "client/SDistanceIndexView.h"          // the camera distance index (SetCameraDistanceIndex)
 #include "client/SNavCellView.h"                // a character's nav cell (DrawDungeonWorld)
 #include "client/FogParameter.h"
 #include "client/DebugDraw.h"                   // SetEmissiveMaterialColor (0xBBB6F0; the debug overlays)
@@ -2260,44 +2259,18 @@ namespace
         return (BYTE)nValue;
     }
 
+    // The camera index is walked from the largest key down (Last / Prev: the farthest characters
+    // first; the callers inline it).
+    typedef fast_multi_map<DWORD, DWORD>::SNode CameraIndexNode;
+
     // The entity of a camera-index node (the entity manager's map; NULL when it is gone).
-    CIObject* FindIndexedObject(const SDistanceIndexNode* pNode)
+    CIObject* FindIndexedObject(const CameraIndexNode* pNode)
     {
         LMap<DWORD, CIEntity*>::Type& mapActive = g_pEntityManager->m_mapActive;
-        LMap<DWORD, CIEntity*>::Type::iterator it = mapActive.find(pNode->dwValue);   // 0x5154B0
+        LMap<DWORD, CIEntity*>::Type::iterator it = mapActive.find(pNode->value);     // 0x5154B0
         if ( it == mapActive.end() )
             return NULL;
         return static_cast<CIObject*>(it->second);
-    }
-
-    // The camera index walked from the largest key down (the farthest characters first; the callers
-    // inline it).
-    SDistanceIndexNode* FirstFarthest(const SDistanceIndexView* pIndex)
-    {
-        SDistanceIndexNode* pNode = pIndex->pRoot;
-        if ( pNode )
-        {
-            while ( pNode->pRight )
-                pNode = pNode->pRight;
-        }
-        return pNode;
-    }
-    SDistanceIndexNode* NextNearer(SDistanceIndexNode* pNode)
-    {
-        if ( pNode->pLeft )
-        {
-            SDistanceIndexNode* pNext = pNode->pLeft;
-            while ( pNext->pRight )
-                pNext = pNext->pRight;
-            return pNext;
-        }
-        SDistanceIndexNode* pParent = pNode->pParent;
-        while ( pParent && pNode != pParent->pRight )
-        {
-            pNode = pParent;
-            pParent = pParent->pParent;
-        }
-        return pParent;
     }
 
     // The animated water texture of the moment (100 ms per frame, 30 frames).
@@ -2505,8 +2478,8 @@ void SWorld::DrawOutdoorWorld()
     // The characters under the water line, farthest first.
     if ( m_pCameraDistanceIndex && m_adwOption[OPTION_22] )
     {
-        for ( SDistanceIndexNode* pNode = FirstFarthest(m_pCameraDistanceIndex);
-              pNode != m_pCameraDistanceIndex->pEnd; pNode = NextNearer(pNode) )
+        for ( CameraIndexNode* pNode = m_pCameraDistanceIndex->Last();
+              pNode != m_pCameraDistanceIndex->End(); pNode = fast_multi_map<DWORD, DWORD>::Prev(pNode) )
         {
             CIObject* pObject = FindIndexedObject(pNode);
             if ( pObject && (short)pObject->m_wRegionId >= 0 && m_fWaterHeight > pObject->m_vWorldPos.y )
@@ -2542,8 +2515,8 @@ void SWorld::DrawOutdoorWorld()
     // The characters above the water line, farthest first.
     if ( m_pCameraDistanceIndex && m_adwOption[OPTION_22] )
     {
-        for ( SDistanceIndexNode* pNode = FirstFarthest(m_pCameraDistanceIndex);
-              pNode != m_pCameraDistanceIndex->pEnd; pNode = NextNearer(pNode) )
+        for ( CameraIndexNode* pNode = m_pCameraDistanceIndex->Last();
+              pNode != m_pCameraDistanceIndex->End(); pNode = fast_multi_map<DWORD, DWORD>::Prev(pNode) )
         {
             CIObject* pObject = FindIndexedObject(pNode);
             if ( pObject && (short)pObject->m_wRegionId >= 0 && m_fWaterHeight <= pObject->m_vWorldPos.y )
@@ -2617,8 +2590,8 @@ void SWorld::DrawDungeonWorld()
     // The characters in the dungeon, farthest first, lit by the nearest light of their block.
     if ( m_pCameraDistanceIndex && m_adwOption[OPTION_22] )
     {
-        for ( SDistanceIndexNode* pNode = FirstFarthest(m_pCameraDistanceIndex);
-              pNode != m_pCameraDistanceIndex->pEnd; pNode = NextNearer(pNode) )
+        for ( CameraIndexNode* pNode = m_pCameraDistanceIndex->Last();
+              pNode != m_pCameraDistanceIndex->End(); pNode = fast_multi_map<DWORD, DWORD>::Prev(pNode) )
         {
             CIObject* pObject = FindIndexedObject(pNode);
             if ( !pObject || (short)pObject->m_wRegionId >= 0 || !m_pDungeon )
@@ -3366,7 +3339,7 @@ void SWorld::SetControlBinder(PFN_BIND_CONTROL pfnBind)
 
 // slot 12 (0x9F66A0; index SetExtendedContext): CGame's render-phase callback hands over its camera
 // distance index in phase 2 (0x84C700).
-void SWorld::SetCameraDistanceIndex(SDistanceIndexView* pIndex)
+void SWorld::SetCameraDistanceIndex(fast_multi_map<DWORD, DWORD>* pIndex)
 {
     m_pCameraDistanceIndex = pIndex;
 }

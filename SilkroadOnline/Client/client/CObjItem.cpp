@@ -65,7 +65,7 @@ int CharacterVisualChange::CObjItem::BuildVisualOutput(const Context* pChar, Vis
         return 0;
 
     SItemRecord* pItem = sub_A5BBD0(pChar, dwSlot);   // CCObjCharacter::GetEquippedItemData
-    if (!pItem || CItemData_HasRequiredReference(pItem) != 1)
+    if (!pItem || pItem->HasModelFile() != TRUE)
         return 0;
 
     const LString* pName = &pItem->strModelFile;

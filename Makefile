@@ -1592,6 +1592,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CTeleportBuilding.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CCharacterData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CItemData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\SItemExtraData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\SpecialItemSet.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CSkillData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_LocalInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_MapInfo.obj \
@@ -1667,6 +1669,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EquipGearByLevel.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIntLerp.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMovementCtl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SMoveDestination.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EventZoneCallback.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompSimple.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompBldg.obj \
@@ -1717,6 +1720,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNGFontCharManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRStateMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextStringManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\TextUtil.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ScreenPrimitives.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CAnimationCallback.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMod.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModDyVertex.obj \
@@ -1791,6 +1796,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_OptimizeCloth.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDataManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\sDataStream.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\UsedObjectUnLimit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\PSU.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\UsedObjectLimit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\BUFF_ITEM.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\BUF_CHARACTER_STATUS.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraWorking.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SCameraVecTrack.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SCameraScalarTrack.obj \
@@ -1904,6 +1914,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEventGuideCondition.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDDJMem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DDJTexture.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalObj.obj \
@@ -1919,6 +1930,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSilkroad.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSCharacterCreateEurope.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSOuterInterface.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SServerNotice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSLogo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSVersionCheck.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSQuit.obj \

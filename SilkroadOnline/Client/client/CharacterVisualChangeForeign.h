@@ -21,9 +21,6 @@ extern int   (__thiscall* CCObjCharacter_GetEquipmentVariant)(const CharacterVis
 extern int   (__thiscall* CCObjCharacter_FindVisualKey)(const CharacterVisualChange::Context* pChar, DWORD dwVisualId);              // 0xA5D950
 extern int   (__thiscall* CCObjCharacter_HasVisualSlot)(const CharacterVisualChange::Context* pChar, DWORD dwSlotKey);               // 0xA5E1F0
 
-// CItemData::HasRequiredReference (owner unresolved in the index; real name kept, address noted).
-extern int   (__thiscall* CItemData_HasRequiredReference)(const SItemRecord* pItem);                                              // 0x973640, owner ?
-
 // CharacterVisualChange::Condition_Time::MatchesTimeRange: MatchesTag(pGameTime) ? in-range(WORDs
 // +0x14/+0x16) : 0. Non-virtual thiscall on the owned Condition_GameTime; the Condition_* batch owns
 // the class (vftable 0xD81BFC).

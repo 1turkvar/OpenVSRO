@@ -82,6 +82,7 @@
 #include "client/SForceAddObject.h"
 #include "client/SOptionalTeleport.h"
 #include "client/SRefSetItemGroup.h"
+#include "client/SSetItemList.h"
 #include "client/SCollectionBookTheme.h"
 #include "client/SCollectionBookItem.h"
 #include "client/SGroupWorldConfig.h"
@@ -1333,7 +1334,7 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                 ReadTokenColumn(pLine, &pGroup->str58, &separators);
                 pGroup->byValue74 = (BYTE)ReadIntColumn(pLine);
                 pGroup->adwBonusGroupId[0] = (DWORD)ReadIntColumn(pLine);
-                pGroup->dwValueA4 = 0;
+                pGroup->dwEquipSlotMask = 0;
                 for (int i = 1; i < SRefSetItemGroup::BONUS_COUNT; ++i)
                     pGroup->adwBonusGroupId[i] = (DWORD)ReadIntColumn(pLine);
                 m_hashSetItemGroup.insert(std::make_pair(pGroup->dwID, pGroup));
@@ -2333,9 +2334,9 @@ void CGlobalDataManager::ReleaseAllData()
         delete it->second;
     }
     m_hashQuestGuides.clear();
-    for (LHashMap<DWORD, void*>::Type::iterator it = m_hash704.begin(); it != m_hash704.end(); ++it)
+    for (LHashMap<DWORD, SSetItemList*>::Type::iterator it = m_hashSetItemList.begin(); it != m_hashSetItemList.end(); ++it)
         free(it->second);
-    m_hash704.clear();
+    m_hashSetItemList.clear();
     DeleteMapValues(m_mapMagicOptGroup);
     DeleteHashValues(m_hashRentItem);
     DeleteMapValues(m_mapQuestReward);
@@ -2629,6 +2630,22 @@ SRefSetItemGroup* CGlobalDataManager::FindSetItemGroup(DWORD dwSetId)
 {
     LHashMap<DWORD, SRefSetItemGroup*>::Type::iterator it = m_hashSetItemGroup.find(dwSetId);
     return it != m_hashSetItemGroup.end() ? it->second : NULL;
+}
+
+// 0x946D30
+SSetItemList* CGlobalDataManager::GetOrCreateSetItemList(DWORD dwKey)
+{
+    LHashMap<DWORD, SSetItemList*>::Type::iterator it = m_hashSetItemList.find(dwKey);
+    if (it != m_hashSetItemList.end())
+        return it->second;
+
+    // A raw operator new block (ReleaseAllData frees it with free); the key word is set after the
+    // insert, the item slots before.
+    SSetItemList* pList = (SSetItemList*)::operator new(sizeof(SSetItemList));
+    memset(pList->adwItem, 0, sizeof(pList->adwItem));
+    m_hashSetItemList.insert(std::make_pair(dwKey, pList));
+    pList->dwKey = dwKey;
+    return pList;
 }
 
 // 0x9412E0
