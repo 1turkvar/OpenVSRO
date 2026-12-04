@@ -26,8 +26,8 @@
 #include "CICGuard.h"
 #include "CICCos.h"
 #include "SGuildView.h"
-#include "SWorldView.h"
-#include "SRenderContextView.h"
+#include "Landscape/MapEngine/SWorld.h"
+#include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "SGInterfaceView.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SPartyMemberView.h"
@@ -46,6 +46,7 @@
 #include <wchar.h>                              // wcsncmp
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): FindCharLodData
+#include "TypeID.h"                             // STypeID: the job-suit predicates
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // Runtime-class records (each class's slot 0 returns its record) and CICharactor's class id.
@@ -65,8 +66,6 @@ extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppe
 extern BYTE  g_bCaptureMode;             // 0x00EEF5F4  only some characters are drawn while set
 extern D3DXVECTOR3 g_vUpNormal;          // 0x00EE5C54  (0, 1, 0): the normal in dungeon regions
 
-extern SWorldView         g_worldView;           // 0x01101950
-extern SRenderContextView g_renderContextView;   // 0x01112FB0
 
 
 // The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported); returns the model record.
@@ -177,7 +176,7 @@ namespace
     // The renderer behind the render context (0xBBDA90 -> 0xBC1030).
     SModelRendererView* GetModelRenderer()
     {
-        return g_renderContextView.pRenderer;
+        return g_GlobalObj.m_pRenderer;
     }
 
     SNavCellView* AsNavCell(DWORD dwCell)
@@ -226,7 +225,7 @@ CICharactor::CICharactor()
     m_dwHealth       = 0;
     m_dwUnknown450   = 0;
     m_dwMaxHealth    = 0;
-    m_dwExtraRefData = 0;
+    m_pSoundClass = NULL;
     m_pCharRecord    = NULL;
     m_byUnknown4FC   = 0;
     m_dwSpawnScalePercents = 0;
@@ -556,7 +555,7 @@ void CICharactor::OnTransformChanged(int nKind, int nParam)
     case TRANSFORM_REMOVED:
         ClearEffects();
         if (m_pLodData && (m_pLodData->byFlags & kLodFlagWorldOption))
-            g_worldView.vfptr->SetOption(&g_worldView, kWorldOptionModelSfx, 0);
+            g_World.SetOption(kWorldOptionModelSfx, 0);
         if (m_pLodData && m_pLodData->pSoundName)
             g_pSoundBody->ClearMusicPriority(FALSE, kSoundChannelLoop);   // slot 23
         break;
@@ -607,11 +606,11 @@ void CICharactor::LoadReferenceData(CMsgStreamBuffer* /*pMsg*/)
 
     m_pLodData = g_GlobalEffectManager.FindCharLodData(m_dwRefObjId, m_pCharRecord);
     if (m_pLodData && (m_pLodData->byFlags & kLodFlagWorldOption))
-        g_worldView.vfptr->SetOption(&g_worldView, kWorldOptionModelSfx, 1);
+        g_World.SetOption(kWorldOptionModelSfx, 1);
     if (m_pLodData && m_pLodData->pSoundName)
         g_pSoundBody->SetMusicPriority(m_pLodData->pSoundName->c_str(), kSoundChannelLoop, 1);   // slot 21
     if (m_pLodData)
-        m_dwExtraRefData = m_pLodData->dwExtraRefData;
+        m_pSoundClass = m_pLodData->pSoundClass;
 }
 
 // 0x9D1300 (slot 23)
@@ -637,7 +636,7 @@ void CICharactor::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
     {
         pMsg->ReadBytes(&g_adwPendingBuffSkill[i], 4);
         SSkillDataView* pSkill = FindSkillDataOnDemand(&g_GlobalDataManager, g_adwPendingBuffSkill[i]);
-        if (pSkill->param.bHasToken)
+        if (pSkill->record.bHasToken)
         {
             pMsg->ReadBytes(&g_adwPendingBuffToken[i], 4);
             if (this == g_pLocalPlayer)
@@ -1070,9 +1069,9 @@ void CICharactor::ResetReferenceData()
     m_pCharRecord = static_cast<SCharacterRecord*>(m_pRefObj);
     m_pLodData = g_GlobalEffectManager.FindCharLodData(m_dwRefObjId, m_pCharRecord);
     if (m_pLodData && (m_pLodData->byFlags & kLodFlagWorldOption))
-        g_worldView.vfptr->SetOption(&g_worldView, kWorldOptionModelSfx, 1);
+        g_World.SetOption(kWorldOptionModelSfx, 1);
     if (m_pLodData)
-        m_dwExtraRefData = m_pLodData->dwExtraRefData;
+        m_pSoundClass = m_pLodData->pSoundClass;
     ApplySpawnPosition();   // slot 27
 }
 
@@ -1349,12 +1348,7 @@ extern void (__thiscall* FinishSkillAction)(CIEntity* pDeco);                   
 extern BYTE (__thiscall* IsTypeId_1_2_3_1)(const SObjectDefinition* pRecord);                   // 0x666B80
 extern BYTE (__thiscall* IsTypeId_1_2_3_2)(const SObjectDefinition* pRecord);                   // 0x666BC0
 extern BYTE (__thiscall* IsTypeId_1_2_3_4)(const SObjectDefinition* pRecord);                   // 0x666C40
-extern BYTE (__thiscall* IsTypeId_3_1_7_Tier123)(const SItemDataView* pItem);                   // 0x666E60
-extern BYTE (__thiscall* IsTypeId_3_1_7_1)(const SItemDataView* pItem);                         // 0x9C8440
-extern BYTE (__thiscall* IsTypeId_3_1_7_2)(const SItemDataView* pItem);                         // 0x9C8480
-extern BYTE (__thiscall* IsTypeId_3_1_7_3)(const SItemDataView* pItem);                         // 0x9C84C0
 // CGlobalDataManager members (unported).
-extern SCharacterRecord* (__thiscall* CGlobalDataManager_GetCharacterData)(CGlobalDataManager* pMgr, DWORD dwRefObjId);   // 0x93F630
 extern CCharacterData* (__thiscall* CGlobalDataManager_FindCharacterDataOnDemand)(CGlobalDataManager* pMgr, DWORD dwRefObjId); // 0x93F370
 extern LWString* (__thiscall* CGlobalDataManager_GetLocalizedStringVariant)(CGlobalDataManager* pMgr, LWString* pOut,
                                                                             BYTE byVariant, BYTE byCountry); // 0x941000
@@ -1747,7 +1741,7 @@ void CICharactor::SetLabelText(const LWString* pText, DWORD dwColor)
 // 0x9D0A80
 void CICharactor::DrawNameLabels()
 {
-    if (g_worldView.vfptr->IsOptionEnabled(&g_worldView, kWorldOptionHideLabels))
+    if (g_World.IsOptionEnabled(kWorldOptionHideLabels))
         return;
     if ((m_dwRenderFlags & RENDER_HIDDEN) || (m_dwUnknown464 & 2))
         return;
@@ -2090,16 +2084,17 @@ void CICharactor::UpdateNameColor()
         if (pSlot && pSlot->dwItemId && GetObjectKind() != KIND_DEFAULT)
         {
             const SItemDataView* pItem = g_GlobalDataManager.GetItemData(pSlot->dwItemId);   // inlined 0x8BA440
-            if (IsTypeId_3_1_7_Tier123(pItem))
+            STypeID suitType(pItem->wPackedTypeId);
+            if (suitType.IsJobSuit())
             {
                 BYTE byKind = GetObjectKind();
-                if (((byKind == 1 || byKind == 3) && IsTypeId_3_1_7_2(pItem))
-                    || (byKind == 2 && (IsTypeId_3_1_7_1(pItem) || IsTypeId_3_1_7_3(pItem))))
+                if (((byKind == 1 || byKind == 3) && suitType.IsThiefSuit())
+                    || (byKind == 2 && (suitType.IsTraderSuit() || suitType.IsHunterSuit())))
                     bAttackable = 1;
                 if (IsExactKindOf(&g_CICUserRuntimeClass))
                 {
-                    if (((byKind == 1 || byKind == 3) && (IsTypeId_3_1_7_1(pItem) || IsTypeId_3_1_7_3(pItem)))
-                        || (byKind == 2 && IsTypeId_3_1_7_2(pItem)))
+                    if (((byKind == 1 || byKind == 3) && (suitType.IsTraderSuit() || suitType.IsHunterSuit()))
+                        || (byKind == 2 && suitType.IsThiefSuit()))
                         bSpecial = 1;
                 }
             }
@@ -2192,7 +2187,7 @@ void CICharactor::SetPkState(BYTE byState)
 void CICharactor::SetHwanMode(BYTE byMode)
 {
     m_bHwanMode = byMode;
-    SCharacterRecord* pRecord = CGlobalDataManager_GetCharacterData(&g_GlobalDataManager, GetRefObjId());
+    SCharacterRecord* pRecord = g_GlobalDataManager.GetCharacterData(GetRefObjId());
     BYTE byCountry = pRecord->byCountryCopy;
     LWString strTitle;
     CGlobalDataManager_GetLocalizedStringVariant(&g_GlobalDataManager, &strTitle, byMode, byCountry);
@@ -2264,7 +2259,7 @@ void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type*
             DWORD dwOwnRefObjId = m_dwRefObjId;
             if (bUser)
                 CCObjCharacter_SwapAppearanceEquipment(m_pAnimation, 1);
-            SCharacterRecord* pRecord = CGlobalDataManager_GetCharacterData(&g_GlobalDataManager, dwRefObjId);
+            SCharacterRecord* pRecord = g_GlobalDataManager.GetCharacterData(dwRefObjId);
             DWORD dwResKey = 0;
             switch (pRecord->byExt260)
             {
@@ -2298,7 +2293,7 @@ void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type*
     else if (m_dwOverrideRefObjId)
     {
         ChangeReferenceObject(m_dwOverrideRefObjId);
-        m_pCharRecord = CGlobalDataManager_GetCharacterData(&g_GlobalDataManager, m_dwOverrideRefObjId);
+        m_pCharRecord = g_GlobalDataManager.GetCharacterData(m_dwOverrideRefObjId);
         m_dwOverrideRefObjId = 0;
         if (bUser)
         {
@@ -2750,7 +2745,7 @@ void CICharactor::CreatePendingSkillEffects()
     {
         DWORD dwSkillId = g_adwPendingBuffSkill[i];
         SSkillDataView* pSkill = FindSkillDataOnDemand(&g_GlobalDataManager, dwSkillId);
-        if (pSkill->param.bHasToken)
+        if (pSkill->record.bHasToken)
         {
             CIEntity* pDeco = g_pfnCreateSkillDeco();
             StartSkillActionById(pDeco, g_adwPendingBuffToken[i], this, dwSkillId, 1, 0, g_abPendingBuffFlag[i]);

@@ -1,4 +1,5 @@
 #include "CPrimTexture.h"
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "GFXFileManager/FileManager.h"   // IFileManager (the packed resource file manager)
 #include "BSLib/PoolStl.h"                // LString (the name path is a pooled std::string)
 #include "CRStateMgr.h"                    // g_RStateMgr: the D3D9 device
@@ -7,11 +8,8 @@
 // address; real symbols resolve at the final client link). Compiles into the client lib only.
 extern int   TextureFormatBlockSize(int d3dFormat);               // 0xC1C940 bytes per format block (8/16/32/-1)
 extern void  Vector3Normalize(float* pOut, const float* pIn);     // 0xAA2B2F normalize a 3-float vector
-extern int   ResMgr_IsPacked(void* pRegistry);                    // 0xBC1120 registry[0x1B4] : packed file system?
-extern void* ResourceRegistry_GetSlot(void* self, int index);     // 0xBC1530 CResourceMgr::GetSlot: self[0x10+index*4]
 
 // Globals (named file-scope, address in the comment; never raw g_dword_XXXX in code).
-extern char  g_resourceRegistry;   // 0x01112FB0 resource/file-system registry
 extern int   g_textureTag;         // 0x0111318C shared texture-cache tag
 
 // ------------------------------------------------------------------------------------------------
@@ -57,9 +55,9 @@ int CPrimTexture::OnQueryName(void* pNamePath, int nContext)
     if (!CPrim::OnQueryName(pNamePath, nContext))
         return 0;
 
-    if (ResMgr_IsPacked(&g_resourceRegistry))
+    if (g_GlobalObj.GetOption1B4())
     {
-        IFileManager* fm = (IFileManager*)ResourceRegistry_GetSlot(&g_resourceRegistry, 0);
+        IFileManager* fm = g_GlobalObj.GetFileManager(0);
         m_runtime.LoadFromFileSync(fm, *(const LString*)pNamePath, TRUE);
     }
     else

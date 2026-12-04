@@ -1,24 +1,19 @@
 #include "CRTModEnvMap.h"
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 
 // Module globals this modifier reads (addresses in comments; named, not raw g_dword_).
 extern int g_rtModRenderEnabled_1113144;   // 0x1113144  master enable for the env/bump render passes
 extern int g_defaultColor_1113190;         // 0x1113190  default ARGB used when no color source is present
 
-// Foreign render context object (0x1112FB0). 0xBC1030 returns its +0x20 texture resolver; only that
-// field is modeled here.
+// The renderer of the render context (g_GlobalObj.GetRenderer, 0xBC1030; CObjRendererVS, unported):
+// its slot 9 resolves a texture handle.
 struct RenderTextureResolverVtbl
 {
     void* _slots[9];                                             // slots 0..8
     int (__thiscall* ResolveStage)(void* self, int handle);     // slot 9 (+0x24)
 };
 struct RenderTextureResolver { RenderTextureResolverVtbl* vtbl; };
-struct RenderContextView
-{
-    BYTE                    _r00[0x20];
-    RenderTextureResolver*  pResolver;    // +0x20  (returned by 0xBC1030)
-};
-extern RenderContextView g_renderContext_1112FB0;   // 0x1112FB0
 
 // The animated mesh/material subobject m_field04 points to. Only the fields the passes touch are modeled.
 struct EnvMapMeshView
@@ -146,7 +141,7 @@ int CRTModEnvMap::Reserved04(int id, int /*param2*/, int* pStateFlags)
     if (pMesh->textureHandle == -1)
         return g_RStateMgr.SetTexture(m_passToken, 0);
 
-    RenderTextureResolver* pResolver = g_renderContext_1112FB0.pResolver;   // 0xBC1030
+    RenderTextureResolver* pResolver = reinterpret_cast<RenderTextureResolver*>(g_GlobalObj.GetRenderer());   // 0xBC1030
     int texStage = pResolver->vtbl->ResolveStage(pResolver, pMesh->textureHandle);
     return g_RStateMgr.SetTexture(m_passToken, reinterpret_cast<IDirect3DBaseTexture9*>(texStage));
 }

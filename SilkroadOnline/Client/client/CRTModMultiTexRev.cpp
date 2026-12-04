@@ -1,13 +1,10 @@
 #include "CRTModMultiTexRev.h"
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include <string.h>
 
 extern int g_renderPassCounter_11143BC;   // 0x11143BC  running stage-token counter
 
-// Foreign resource manager reached through the render context at 0x1112FB0 (member at +0x1C).
-struct MultiTexRevRenderContext { BYTE _r00[0x1C]; void* pResourceMgr; };   // +0x1C
-C_ASSERT(offsetof(MultiTexRevRenderContext, pResourceMgr) == 0x1C);
-extern MultiTexRevRenderContext g_renderContext_1112FB0;   // 0x1112FB0
 
 // Resource-manager entry points (foreign; addresses in comments; function-pointer globals so the
 // __thiscall convention is expressible on the VC2005 toolchain).
@@ -71,7 +68,7 @@ void CRTModMultiTexRev::ReleaseResource()
 {
     if (m_resourceHandle)
     {
-        void* mgr = g_renderContext_1112FB0.pResourceMgr;
+        void* mgr = g_GlobalObj.GetResourceManager();
         ReleaseResourceEntry(&mgr, m_resourceHandle);
         m_resourceHandle = 0;
     }
@@ -82,7 +79,7 @@ int CRTModMultiTexRev::AcquireResource()
 {
     BYTE flags;
     ReturnThis(&flags);
-    void* mgr = g_renderContext_1112FB0.pResourceMgr;
+    void* mgr = g_GlobalObj.GetResourceManager();
     return LoadResourceAcquireA(mgr, 4, &m_name2, &flags, &m_resourceHandle);
 }
 

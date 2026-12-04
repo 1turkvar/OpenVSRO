@@ -13,7 +13,7 @@
 #include "SAttachedEffectInfo.h"
 #include "SEffectInstanceView.h"
 #include "SEffectManagerView.h"
-#include "SRenderContextView.h"
+#include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "SSkillDataView.h"
 #include "SSkillRowView.h"
 
@@ -25,7 +25,6 @@ SGWndRuntimeClass g_CISkillObjRuntimeClass("CISkillObj", CISkillObj::CreateObjec
 
 
 // The engine render context (renderer, effect manager, effect time; unported).
-extern SRenderContextView g_renderContextView;   // 0x01112FB0
 
 // The global-id hash map behind 0xA95DC0 (instance 0x0110AF80, unported): the skill table rows.
 struct SGlobalIdHashMapView;
@@ -127,7 +126,7 @@ void CISkillObj::OnTimer(DWORD dwTimerId)
 // 0x9DFE90 (slot 9)
 void CISkillObj::Update()
 {
-    if (m_pEffect && !m_pEffect->vfptr->Update(m_pEffect, g_renderContextView.dwEffectTime))
+    if (m_pEffect && !m_pEffect->vfptr->Update(m_pEffect, g_GlobalObj.m_dwEffectTime))
     {
         // The effect has ended: the object goes with it.
         m_pEffect = NULL;
@@ -165,7 +164,7 @@ void CISkillObj::Render()
         m_pEffect->vfptr->Render(m_pEffect);
     if (m_pAnimation)
     {
-        SModelRendererView* pRenderer = g_renderContextView.pRenderer;
+        SModelRendererView* pRenderer = g_GlobalObj.m_pRenderer;
         pRenderer->vfptr->SubmitModel(pRenderer, m_pAnimation->m_pAnim, 0);
     }
 }
@@ -213,7 +212,7 @@ void CISkillObj::ReadSpawnData(CMsgStreamBuffer* pMsg)
     m_pSkillRow = FindInGlobalIdHashMapOrLog(&g_globalIdHashMap, (int)m_dwSkillId);
     if (m_pSkillRow->byVisualKind == SSkillRowView::VISUAL_EFFECT)
     {
-        SEffectManagerView* pEffects = g_renderContextView.pEffectManager;
+        SEffectManagerView* pEffects = g_GlobalObj.m_pEffectManager;
         pEffects->vfptr->CreateEffect(pEffects, m_pSkillRow->pVisualFile, &m_pEffect);
         m_pEffect->vfptr->SetLoop(m_pEffect, 1);
     }

@@ -19,13 +19,14 @@
 #include "SDecoSkillView.h"
 #include "SSkillRowView.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
-#include "SWorldView.h"
+#include "Landscape/MapEngine/SWorld.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
-#include "SRenderContextView.h"
+#include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "SScreenVertexBufferView.h"
 #include "SEquipCooldownWndView.h"
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the interface windows by id
 #include "SGInterfaceView.h"
+#include "TypeID.h"                             // STypeID: the shield / job-suit predicates
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class records (each class's slot 0 returns its record) and CICUser's class id.
@@ -40,8 +41,6 @@ extern BYTE  g_bCaptureMode;             // 0x00EEF5F4  only some characters are
 extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no users of relation 201 / 203 are drawn
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no users of relation 202 / 204 are drawn
 
-extern SWorldView         g_worldView;           // 0x01101950 (inlined accessor 0x9EDD60)
-extern SRenderContextView g_renderContextView;   // 0x01112FB0
 extern SGInterfaceView*   g_pCGInterface;        // 0x0110F80C
 
 // The guilds the local guild is at war with (map at 0x00EEDC04).
@@ -114,11 +113,6 @@ extern const SSkillRowView* (__thiscall* FindInGlobalIdHashMapOrLog)(SGlobalIdHa
 // The text table lookups (free; receiver = the table).
 extern LWString* (__thiscall* WStringFromQuotedLine)(CTextStringManager* pTable, LWString* pOut,
                                                     const wchar_t* pszSource);                    // 0x8C7110
-// The record type predicates (free; receiver = the item record / its type word).
-extern BOOL (__thiscall* IsShieldItemTypeId)(const WORD* pTypeId);                              // 0x56FAB0
-extern BYTE (__thiscall* IsTypeId_3_1_7_Tier123)(const SItemDataView* pItem);                   // 0x666E60
-extern BYTE (__thiscall* IsTypeId_3_1_7_1)(const SItemDataView* pItem);                         // 0x9C8440
-extern BYTE (__thiscall* IsTypeId_3_1_7_2)(const SItemDataView* pItem);                         // 0x9C8480
 // A filled screen rectangle (free, cdecl).
 extern void DrawScreenFilledRect(int nLeft, int nTop, int nRight, int nBottom, DWORD dwColor);  // 0x842230
 
@@ -236,7 +230,7 @@ namespace
     // The renderer behind the render context (0xBBDA90 -> 0xBC1030).
     SModelRendererView* GetModelRenderer()
     {
-        return g_renderContextView.pRenderer;
+        return g_GlobalObj.m_pRenderer;
     }
 
 
@@ -452,7 +446,7 @@ void CICUser::Render()
 
     s_byCooldownTenths = (BYTE)(nElapsedMs / 100);
     s_fCooldownShrink  = (float)(s_byCooldownTenths * kCooldownShrinkPerTenth);
-    if (g_worldView.vfptr->IsOptionEnabled(&g_worldView, kWorldOptionHideLabels))
+    if (g_World.IsOptionEnabled(kWorldOptionHideLabels))
         return;
 
     D3DXVECTOR3 vWorld = m_vWorldPos;
@@ -988,7 +982,8 @@ bool CICUser::CanAttack(int bForce)
         return byCape != byLocalCape || byLocalCape == PVP_CAPE_YELLOW;
 
     // Two job suits of the job tiers never fight here.
-    if (pJobSuit && pLocalJobSuit && IsTypeId_3_1_7_Tier123(pJobSuit) && IsTypeId_3_1_7_Tier123(pLocalJobSuit))
+    if (pJobSuit && pLocalJobSuit && STypeID(pJobSuit->wPackedTypeId).IsJobSuit()
+        && STypeID(pLocalJobSuit->wPackedTypeId).IsJobSuit())
         return false;
     if (bForce)
         return true;
@@ -1537,7 +1532,7 @@ int GetEquipSlotFromTypeId(WORD wTypeId)
     }
     if (!(wTypeId & 0x0002) && (wTypeId & 0x001C) == 0x000C && (wTypeId & 0x0060) == 0x0020 && GetTid3(wTypeId) == 6)
         return 6;           // weapon
-    if (IsShieldItemTypeId(&wTypeId))
+    if (STypeID(wTypeId).IsShield())
         return 7;
     if (IsEquipItem(wTypeId) && GetTid3(wTypeId) == 7)
         return 8;           // job suit
@@ -1557,9 +1552,9 @@ BYTE CICUser::GetJobKindFromItem(DWORD dwItemId)
     WORD wType = pItem->wPackedTypeId;   // BUG(CL-1024): not null-checked
     if (IsEquipItem(wType) && GetTid3(wType) == 7 && GetTid4(wType) == 3)
         return 3;
-    if (IsTypeId_3_1_7_1(pItem))
+    if (STypeID(wType).IsTraderSuit())
         return 1;
-    return IsTypeId_3_1_7_2(pItem) ? 2 : KIND_DEFAULT;
+    return STypeID(wType).IsThiefSuit() ? 2 : KIND_DEFAULT;
 }
 
 // 0x9DAE10

@@ -2,6 +2,7 @@
 
 #include <stddef.h>   // offsetof
 #include <windows.h>
+#include <d3dx9math.h>                // D3DXVECTOR3
 #include "BSLib/PoolStl.h"           // LHashMap / LList / LVector / LString / LWString
 #include "CSoundCache.h"             // before the class: its member-function pointers stay 16 bytes
 #include "SSoundDispatchEntry.h"     // (the same)
@@ -159,28 +160,53 @@ public:
     // 0xA635C0 .. 0xA63630 (index _DllMain@12_49..56: mov eax, 1 / retn 0Ch): the events without a
     // sound (snd_down, snd_help, the hwan sounds, snd_deactivate, snd_throw, voc_emo). 1.
     int  PlayNoSound(const LWString& strName, CIGIDObject* pObject, int nParam);
-    // The character handlers (index owner free, verdict foreign; not ported yet -- their bodies use the
-    // character / reference-data layer): 0xA6FFC0 (snd_walk / snd_run), 0xA70280 (snd_blocking),
-    // 0xA70410 (snd_cridmg), 0xA70740 (snd_death), 0xA708F0 (snd_dmg), 0xA70CF0 (snd_dmg_obj,
-    // snd_cridmg_obj), 0xA70F30 (snd_ddmg), 0xA71350 (snd_stand), 0xA71510 (snd_swing, snd_struct),
-    // 0xA718D0 (snd_swing_s), 0xA71C10 (snd_activate), 0xA71DA0 (voc_avoid), 0xA71F30 (voc_death),
-    // 0xA720B0 (voc_moan), 0xA72260 (voc_shout). The 5-byte jumps to them in the table (0xA70230..,
-    // 0xA74890..) are folded into the target.
-    int  PlayCueActorFieldTerrain(const LWString& strName, CIGIDObject* pObject, int nParam);
-    int  PlayCuePlayerOnly(const LWString& strName, CIGIDObject* pObject, int nParam);
-    int  PlayCueByMoveMode(const LWString& strName, CIGIDObject* pObject, int nParam);
-    int  PlayCueSimple(const LWString& strName, CIGIDObject* pObject, int nParam);
-    int  PlayCueWeaponHit(const LWString& strName, CIGIDObject* pObject, int nParam);
-    int  PlayCueHitWithPunchFallback(const LWString& strName, CIGIDObject* pObject, int nParam);
-    int  PlayCueWeaponHit2(const LWString& strName, CIGIDObject* pObject, int nParam);
-    int  PlayCueStand(const LWString& strName, CIGIDObject* pObject, int nParam);
-    int  PlayCueSwing(const LWString& strName, CIGIDObject* pObject, int nParam);
-    int  PlayCueActorItem(const LWString& strName, CIGIDObject* pObject, int nParam);
-    int  PlayCuePlayerItem(const LWString& strName, CIGIDObject* pObject, int nParam);
-    int  PlayCueAvoid(const LWString& strName, CIGIDObject* pObject, int nParam);
-    int  PlayCueDeathVoice(const LWString& strName, CIGIDObject* pObject, int nParam);
-    int  PlayCueWithTableString(const LWString& strName, CIGIDObject* pObject, int nParam);
-    int  PlayCueActorOrItem(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // The character handlers (index owner free). pObject is the character (CICharactor), nParam its
+    // active skill id (PlayDispatchedSound). A player character (bionic, TypeID1 1, TypeID2 1) builds a
+    // "PLAYER:<name>:..." key, any other character "<its sound class>:<name>:...". The cue plays at
+    // the character's position (pulled towards the listener for big models, ScalePositionTowardCamera).
+    // The 5-byte jumps to them in the table (0xA70230.., 0xA74890..) are folded into the target.
+    // 0xA6FFC0 (snd_walk1..3, snd_run1..3): a player "PLAYER:<name>:-:FIELD:<ground kind>:-"; 0 without
+    // a navigation cell.
+    int  PlayFootstepSound(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // 0xA70280 (snd_blocking): players only, "PLAYER:<name>:-:-:<CRITYCAL|NORMAL>:-".
+    int  PlayBlockSound(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // 0xA70410 (snd_cridmg): a player "PLAYER:<name>:-:HWAN:-:-" in the hwan mode, else
+    // "PLAYER:<name>:-:-:-:-"; others "<class>:<name>:<skill code>:-:-:-".
+    int  PlayCriticalDamageSound(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // 0xA70740 (snd_death*): "<class>:<name>:-:-:-:-".
+    int  PlayDeathSound(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // 0xA708F0 (snd_dmg): a player "PLAYER:<name>:-:HWAN:-:-" in the hwan mode, else
+    // "PLAYER:<name>:<skill group>:-:-:-", falling back to "PLAYER:<name>:<weapon>:-:NORMAL"; others
+    // "<class>:<name>:<skill code>:-:-:-".
+    int  PlayDamageSound(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // 0xA70CF0 (snd_dmg_obj, snd_cridmg_obj; any object, at its exact position):
+    // "PLAYER:<name>:<skill group>:-:-:-", falling back to "PLAYER:<name>:-:PUNCH:-:NORMAL".
+    int  PlayObjectDamageSound(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // 0xA70F30 (snd_ddmg): as PlayDamageSound, the fallback is "PLAYER:<name>:-:<weapon>:-:NORMAL".
+    int  PlayDoubleDamageSound(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // 0xA71350 (snd_stand*): "<class>:<name>:-:-:-:-".
+    int  PlayStandSound(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // 0xA71510 (snd_swing1..4, snd_struct1..2): a player "PLAYER:snd_swing3:-:HWAN:<weapon>:-" in the
+    // hwan mode, else "PLAYER:<name>:-:<weapon>:-:-"; others "<class>:<name>:<skill code>:-:-:-".
+    int  PlaySwingSound(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // 0xA718D0 (snd_swing_s1..4): a player "PLAYER:<name>:<skill group>:-:-:-"; others
+    // "<class>:<name>:<skill code>:-:-:-".
+    int  PlaySkillSwingSound(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // 0xA71C10 (snd_activate): players only, "PLAYER:<name>:<skill group>:-:-:-".
+    int  PlayActivateSound(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // 0xA71DA0 (voc_avoid): "<class>:<name>:-:-:-:-".
+    int  PlayAvoidVoice(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // 0xA71F30 (voc_death): "<class>:<name>:-:-:-:-".
+    int  PlayDeathVoice(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // 0xA720B0 (voc_moan): "<class>:<name>:-:<CRITYCAL|NORMAL>:-:-".
+    int  PlayMoanVoice(const LWString& strName, CIGIDObject* pObject, int nParam);
+    // 0xA72260 (voc_shout1..2): a player "<class>:<name>:-:-:-:-"; others
+    // "<class>:<name>:<skill code>:-:-:-".
+    int  PlayShoutVoice(const LWString& strName, CIGIDObject* pObject, int nParam);
+
+    // 0xA64900 (index ScalePositionTowardCamera, owner free; this is not used): *pPosition, pulled to
+    // 40 / fModelHeight of its offset from the camera focus for a model taller than 200. pOut.
+    Vector3* ScalePositionTowardCamera(Vector3* pOut, const D3DXVECTOR3* pPosition, float fModelHeight);
 
 public:
     // 0x0110AADC: the area ambience sets of effectenvsnd.txt (shared, owned; ClearSoundTables).
@@ -236,3 +262,8 @@ void DestroyAudioSingleton();
 // 0xA63680 (index SubmitBufferDesc; the streaming player's finish callback, on its thread): queue the
 // main-frame command CMD_ADVANCE_MUSIC with lGeneration in the controller's event queue.
 void PostMusicFinishedMessage(LONG lGeneration);
+// 0xA64560 (cdecl; the snd_equip / snd_drop cues, the weapon of a character): the cue category of
+// the item type wTypeId: the armor part (CAP .. SHOES of the garments, HELM .. GREAVE of the others),
+// SHIELD, the weapon kind (SWORD .. HAMMER), the accessory (EARRING / NECKLACE / RING), POTION,
+// QUIVER, SCROLL, GOLD or the job suit (HUNTER / TRADER / THIEF); L"" for anything else.
+const wchar_t* GetEquipCategoryName(WORD wTypeId);

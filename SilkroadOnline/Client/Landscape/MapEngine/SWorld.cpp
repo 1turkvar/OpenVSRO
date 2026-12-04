@@ -1,0 +1,895 @@
+#include "Landscape/MapEngine/SWorld.h"
+#include <math.h>                               // pow
+#include <stdlib.h>                             // free
+#include <string.h>                             // memset, strlen
+#include <new>                                  // operator new
+#include "BSLib/BSDebug.h"                      // BSAssertDialog
+#include "GFXFileManager/JArchiveFm.h"          // CJArchiveFm, IFileManager::OpenArchive
+#include "client/CRStateMgr.h"                  // g_RStateMgr (0x01112428): the render-state cache and the device
+#include "client/CGlobalObj.h"                  // g_GlobalObj (0x01112FB0): the resource manager, the texture LOD
+#include "client/ResourceMgr.h"                 // CResourceMgr (the device buffers of OnDeviceDeleted)
+#include "client/CD3DApplication.h"             // g_pd3dDevice, g_d3dCaps, g_fBackBufferWidth / Height
+#include "client/CGFXVideo3d.h"                 // g_pCamera (0x0110F7EC): the video object (its gamma ramp)
+#include "client/CGFXMainFrame.h"               // g_pMainFrame (0x0110F7D0): the option notification
+#include "client/CMsgHandler.h"
+#include "client/CICharactor.h"                 // the CICharactor list (SetOption 14)
+#include "client/CCObjAnimation.h"              // CCObjAnimation::SetAnimationBlendTime
+
+// SWorld (Landscape\MapEngine\Map.cpp). F1: the layout, the constructor / destructor and the slots the
+// login path calls; the region / block loading (F2), the per-frame update and the environment (F3), the
+// terrain / scene draws (F4 / F5), the shadows (F6) and the queries (F7) follow.
+
+// 0x01101950
+SWorld g_World;
+
+// --- Map.cpp statics -------------------------------------------------------------------------------
+// 0x011015B0: the pass of the current Draw (Draw's argument).
+static BYTE s_byDrawPass;
+// 0x011015B8: the vertex of each entry of a block's 17x17 grid in the drawing order (border rows and
+// columns first, then the inner vertices row by row); built by the constructor.
+static WORD s_awGridVertexRemap[17 * 17];
+// 0x011017FC .. 0x01101818: written only by the constructor here; read by the F3 / F5 code.
+static D3DXVECTOR3 s_vParam17FC;
+static float       s_fParam1808;
+static BOOL        s_bParam180C;
+static float       s_fParam1810;
+static float       s_fParam1814;
+static float       s_fParam1818;
+// 0x01101820: cleared by the constructor.
+static BYTE s_bParam1820;
+// 0x01101920: SetRenderPhaseCallback (the interface render-state hook of CGame).
+static IMAP::PFN_RENDER_PHASE s_pfnRenderPhaseCallback;
+// 0x01101924: the terrain texture LOD of SetOption 5 (2 - option value, at least 0).
+static int s_nTerrainTextureLod;
+// 0x01101944: the normalized (-5, -1, 0); 0x01109510: the normalized (-1, -1, 0) (the constructor).
+static D3DXVECTOR3 s_vDirection1944;
+static D3DXVECTOR3 s_vDirection9510;
+// 0x00EC54B0: the object view distance, 0.8 * the world's view distance, at most 2500 (SetOption 8).
+static float s_fObjectViewDistance = 2500.0f;
+
+// --- foreign functions (unported) ------------------------------------------------------------------
+// 0xA38270 (1916 bytes, free): the direction table of the sky dome (globals only).
+extern void BuildGeodesicDirectionTable();
+// 0x9F2050 (664 bytes, free): the water bump texture from skybox\waterbump3.ddj (SetOption 6 passes 60).
+extern IDirect3DTexture9* InitializeWaterBumpTexture(int nParam);
+// 0xB8BCF0 (63 bytes, free): device->CreateTexture(w, h, levels, 0, format, pool); NULL on failure.
+extern IDirect3DTexture9* CreateDirect3DTexture(IDirect3DDevice9* pDevice, UINT nWidth, UINT nHeight,
+                                                UINT nLevels, D3DFORMAT format, D3DPOOL pool);
+
+namespace
+{
+    // The options SWorld itself acts on (SetOption); the others are only stored.
+    enum
+    {
+        OPTION_GAMMA                = 0,    // 0 .. 4: the gamma ramp
+        OPTION_GLOW                 = 1,    // the screen / glow render targets
+        OPTION_SHADOW               = 2,    // 2: the shadow map textures
+        OPTION_TERRAIN_DETAIL       = 3,
+        OPTION_TERRAIN_DETAIL_SUB   = 4,    // cleared when OPTION_TERRAIN_DETAIL goes to 1
+        OPTION_TERRAIN_TEXTURE_LOD  = 5,
+        OPTION_WATER_REFLECTION     = 6,
+        OPTION_VIEW_DISTANCE        = 8,    // 0 .. 4
+        OPTION_TABLE_FOG            = 10,
+        OPTION_GLOBAL_1A4           = 11,   // CGlobalObj +0x1A4
+        OPTION_DETAIL_LEVEL         = 12,   // CGlobalObj::SetDetailLevel
+        OPTION_SUN_FLARE            = 13,
+        OPTION_GLOBAL_19C           = 14,   // CGlobalObj +0x19C, the characters' animations refreshed
+        OPTION_WIREFRAME            = 18,
+        OPTION_22                   = 22,   // cleared by Draw
+        OPTION_MODEL_LOD            = 23,
+        OPTION_MULTITEXTURE         = 54,   // off with at most 2 simultaneous textures
+        OPTION_STORE                = 60,   // while 0, SetOption acts without storing / notifying
+    };
+
+    // The message the main frame gets for a stored option (wParam option, lParam value).
+    const int MSG_WORLD_OPTION = 0x809;
+    // The file assert lines of Map.cpp.
+    const char* const s_szMapFile = "D:\\vss-od\\Silkroad\\Client\\Landscape\\MapEngine\\Map.cpp";
+
+    // The sampler filters SWorld resets to linear (MIN, MAG, MIP, in this order) for the first
+    // nSamplers samplers.
+    void SetLinearSamplerFilters(DWORD nSamplers)
+    {
+        for ( DWORD dwSampler = 0; dwSampler < nSamplers; ++dwSampler )
+        {
+            g_RStateMgr.SetSamplerState(dwSampler, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+            g_RStateMgr.SetSamplerState(dwSampler, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+            g_RStateMgr.SetSamplerState(dwSampler, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
+        }
+    }
+
+    // Release a COM object and forget it.
+    template <class T>
+    void ReleaseAndClear(T*& pObject)
+    {
+        if ( pObject )
+        {
+            pObject->Release();
+            pObject = NULL;
+        }
+    }
+
+    // The CICharactor that owns a list link (container_of the m_charLink member).
+    CICharactor* CharactorFromLink(CClassLink<CICharactor>* pLink)
+    {
+        return reinterpret_cast<CICharactor*>(reinterpret_cast<BYTE*>(pLink) - FIELD_OFFSET(CICharactor, m_charLink));
+    }
+}
+
+// 0xA2F370
+SWorld::SWorld()
+    : m_regionCache(0), m_blockCache(2048), m_largeObjectCache(256), m_lodObjectCache(64), m_resourceCache(256)
+{
+    m_visibleSlots.nCount = 0;
+    m_visibleSlots.nParam = 0;
+    m_visibleSlots.pdwSlots = NULL;
+
+    m_regionCache.m_pOwner = this;
+    m_regionCache.m_pfnLoad = LoadRegionCache;
+    m_regionCache.m_pfnRelease = ReleaseRegionCache;
+    m_blockCache.m_pOwner = this;
+    m_blockCache.m_pfnLoad = CreateBlockForRegion;
+    m_blockCache.m_pfnRelease = ReleaseBlockResources;
+    m_largeObjectCache.m_pOwner = this;
+    m_largeObjectCache.m_pfnRelease = ReleaseLargeObject;
+    m_largeObjectCache.m_pfnCreate = CreateLargeObject;
+    m_lodObjectCache.m_pOwner = this;
+    m_lodObjectCache.m_pfnRelease = ReleaseLodObject;
+    m_lodObjectCache.m_pfnCreate = CreateLodObject;
+    m_resourceCache.m_pOwner = this;
+    m_resourceCache.m_pfnLoad = ResolveObjectResource;
+    m_resourceCache.m_pfnRelease = ReleaseObjectResource;
+
+    m_vecModelNames.reserve(0x1000);
+
+    m_pMapFM = NULL;
+    m_pDataFM = NULL;
+    m_nCurrentInterior = 0;
+    m_b238C = 1;
+    m_adwOption[OPTION_STORE] = 1;
+    s_bParam1820 = 0;
+    m_dwExtendedContext = 0;
+    m_timer.SetFrameRate(10);
+    m_v2697 = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+    m_b069 = 0;
+    m_b273D = 0;
+    m_b274E = 0;
+    m_wMapInfo206A = 0;
+    m_wMapInfo206C = 0;
+    m_w238D = 0;
+    m_dw26D4 = 0;
+    m_nTextureLodGeneration = 0;
+    m_dw26D0 = 0;
+    m_b238A = 1;
+    m_bL8TextureSupported = 1;
+    m_dw26E1 = 1;
+    m_dw26E5 = 1;
+    m_dw672C = 0;
+    m_dw26D8 = 0;
+    m_b261B = 0;
+    m_dw2376 = 0;
+    m_dw237A = 0;
+    m_dw7B18 = 0;
+    m_dw7B1C = 1;
+    m_b2384 = 1;
+    m_pfnAcquireTexture = NULL;
+    m_pfnReleaseTexture = NULL;
+    D3DXMatrixTranslation(&m_mat26E9, 0.0f, 0.0f, 0.0f);
+    D3DXMatrixIdentity(&m_matIdentity);
+
+    // Four 8 KB scratch buffers (+0x2787 is a second pointer to the one at +0x278B). operator new is
+    // malloc in this CRT; the destructor frees them with free.
+    m_pScratch2783 = static_cast<BYTE*>(operator new(0x2000));
+    m_pScratch278B = static_cast<BYTE*>(operator new(0x2000));
+    m_pScratch278F = static_cast<BYTE*>(operator new(0x2000));
+    m_pScratch2793 = static_cast<BYTE*>(operator new(0x2000));
+    m_pScratch2787 = m_pScratch278B;
+    memset(m_pScratch2783, 0, 0x2000);
+    memset(m_pScratch278B, 0, 0x2000);
+    memset(m_pScratch278F, 0, 0x2000);
+    memset(m_pScratch2793, 0, 0x2000);
+
+    m_dw26AB = 0;
+    m_dw26AF = 0;
+    m_dw2372 = 0;
+    m_pDungeonRegion = NULL;
+    m_dw236A = 0;
+    m_pOutdoorRegion = NULL;
+    BuildGeodesicDirectionTable();
+
+    memset(m_adw27DF, 0, sizeof(m_adw27DF));
+    memset(m_adw27F3, 0, sizeof(m_adw27F3));
+    m_dw27DB = 0;
+    m_pWaterBumpTexture = NULL;
+    m_pReflectionTexture = NULL;
+    memset(m_adw297B, 0, sizeof(m_adw297B));
+    memset(m_ab299B, 0, sizeof(m_ab299B));
+    memset(m_adw2A13, 0, sizeof(m_adw2A13));
+    memset(m_apTerrainTexture, 0, sizeof(m_apTerrainTexture));
+    memset(m_ab677A, 0, sizeof(m_ab677A));
+
+    m_fViewDistance = 3500.0f;
+    m_adwOption[OPTION_VIEW_DISTANCE] = 2;
+    m_adwOption[9] = 2;
+    m_adwOption[OPTION_TERRAIN_TEXTURE_LOD] = 2;
+    m_adwOption[50] = 0;
+    memset(m_af6764, 0, sizeof(m_af6764));
+    m_bDrawing = 0;
+    m_adwOption[52] = 1;
+    m_adwOption[53] = 1;
+    m_vLightDirection = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
+    m_vLightDirection2 = D3DXVECTOR3(0.0f, 1.0f, 0.0f);
+    m_fTimeOfDay = 0.5f;
+    m_adwOption[OPTION_MULTITEXTURE] = 1;
+    m_adwOption[OPTION_TABLE_FOG] = 1;
+    m_adwOption[55] = 1;
+    m_adwOption[56] = 1;
+    m_adwOption[57] = 1;
+    m_adwOption[58] = 1;
+    m_adwOption[OPTION_TERRAIN_DETAIL] = 1;
+    m_adwOption[OPTION_TERRAIN_DETAIL_SUB] = 0;
+    m_adwOption[25] = 0;
+    m_adwOption[59] = 0;
+    m_adwOption[OPTION_WIREFRAME] = 0;
+    m_adwOption[OPTION_WATER_REFLECTION] = 1;
+    m_adwOption[OPTION_SHADOW] = 1;
+    for ( int nOption = 19; nOption <= OPTION_MODEL_LOD; ++nOption )
+        m_adwOption[nOption] = 1;
+    m_dw2A3F = 0;
+    m_dwObjectContext = 1;
+    m_wMoonPhase = 15;
+    m_dw67E2 = 0;
+    m_pShadowMapTexture = NULL;
+    m_pfnBindControl = NULL;
+
+    const D3DXVECTOR3 vZero(0.0f, 0.0f, 0.0f);
+    m_vColor682F = vZero;
+    m_vColor683B = vZero;
+    m_vColor6847 = vZero;
+    m_vEnvironmentColor = vZero;
+    m_vColor685F = vZero;
+    m_vColor686B = vZero;
+    m_f689B = 0.0f;
+    m_f68AF = 0.0f;
+    m_f68B3 = 0.0f;
+    m_f689F = 1.0f;
+    m_v68A3 = vZero;
+    m_f68CB = -1.0f;
+
+    // The texture-coordinate scales (xy) 1, 0.5, 0.25, 2 and 4; the last three matrices stay 0.
+    memset(m_amatTextureScale, 0, sizeof(m_amatTextureScale));
+    static const float s_afTextureScale[5] = { 1.0f, 0.5f, 0.25f, 2.0f, 4.0f };
+    for ( int i = 0; i < 5; ++i )
+    {
+        m_amatTextureScale[i]._11 = s_afTextureScale[i];
+        m_amatTextureScale[i]._22 = s_afTextureScale[i];
+    }
+
+    // The drawing order of a block's 17x17 vertex grid: the top and bottom rows, the left and right
+    // columns, then the inner vertices; s_awGridVertexRemap maps a vertex to its place in that order.
+    LVector<WORD>::Type vecOrder;
+    for ( WORD wColumn = 0; wColumn <= 16; ++wColumn )
+        vecOrder.push_back(wColumn);
+    for ( WORD wColumn = 0; wColumn <= 16; ++wColumn )
+        vecOrder.push_back(272 + wColumn);
+    for ( WORD wRow = 1; wRow < 16; ++wRow )
+        vecOrder.push_back(17 * wRow);
+    for ( WORD wRow = 1; wRow < 16; ++wRow )
+        vecOrder.push_back(17 * wRow + 16);
+    for ( WORD wRow = 1; wRow < 16; ++wRow )
+        for ( WORD wColumn = 1; wColumn < 16; ++wColumn )
+            vecOrder.push_back(17 * wRow + wColumn);
+    for ( WORD wPlace = 0; wPlace < 17 * 17; ++wPlace )
+        s_awGridVertexRemap[vecOrder[wPlace]] = wPlace;
+
+    // The default gamma ramp: linear.
+    for ( int i = 0; i < 256; ++i )
+    {
+        WORD wValue = (WORD)(int)((double)i / 255.0 * 65535.0);
+        m_gammaRamp.red[i] = wValue;
+        m_gammaRamp.green[i] = wValue;
+        m_gammaRamp.blue[i] = wValue;
+    }
+
+    m_pDeviceObject6738 = NULL;
+    m_pDeviceObject6734 = NULL;
+    m_pDeviceObject6730 = NULL;
+
+    s_fParam1814 = 0.1f;
+    s_bParam180C = TRUE;
+    s_fParam1818 = 10.0f;
+    s_vParam17FC = vZero;
+    s_fParam1808 = 0.0f;
+    s_fParam1810 = 1.0f;
+    s_vDirection1944 = D3DXVECTOR3(-5.0f, -1.0f, 0.0f);
+    D3DXVec3Normalize(&s_vDirection1944, &s_vDirection1944);
+    s_vDirection9510 = D3DXVECTOR3(-1.0f, -1.0f, 0.0f);
+    D3DXVec3Normalize(&s_vDirection9510, &s_vDirection9510);
+
+    m_adwOption[OPTION_GLOW] = 1;
+    m_ab690B[0] = 13;
+    m_ab690B[3] = 0x80;
+    m_ab690B[4] = 40;
+    m_ab690B[1] = 0xC6;
+    m_ab690B[2] = 0xC0;
+    static const DWORD s_adwColor68E3[5] = { 0x50000000, 0x46000000, 0x32000000, 0x28000000, 0x14000000 };
+    for ( int i = 0; i < 10; ++i )
+        m_adw68E3[i] = s_adwColor68E3[i % 5];
+}
+
+// 0xA30320: the scratch buffers; the members' destructors do the rest (the hash maps, vectors and
+// lists, the atmosphere, the pools, the caches without their release callbacks, the clock).
+SWorld::~SWorld()
+{
+    free(m_pScratch2783);   // operator new (malloc) in the constructor
+    free(m_pScratch278B);
+    free(m_pScratch278F);
+    free(m_pScratch2793);
+}
+
+// slot 2 (0xA30260)
+WORD* SWorld::GetCurrentRegion(WORD* pwRegionOut)
+{
+    *pwRegionOut = m_wCurrentRegion;
+    return pwRegionOut;
+}
+
+// slot 3 (0x9F6690)
+bool SWorld::SetCurrentInterior(int nInteriorIndex)
+{
+    m_nCurrentInterior = nInteriorIndex;
+    return true;
+}
+
+// slot 5 (0xA2DA50): the frame's world: the sampler filters, the sky colours, the scene, the shadows
+// and the sun flare; the visible-slot table is cleared afterwards. The original returns the memset's
+// result (the slot table, never NULL after OnDeviceRestored); callers only pass it on.
+int SWorld::Draw(BYTE byPass)
+{
+    g_RStateMgr.SetRenderState(D3DRS_ANTIALIASEDLINEENABLE, FALSE);
+    if ( m_adwOption[OPTION_WIREFRAME] )
+    {
+        g_RStateMgr.m_pDevice->Clear(0, NULL, D3DCLEAR_TARGET, 0, 1.0f, 0);
+        g_RStateMgr.SetRenderState(D3DRS_FILLMODE, D3DFILL_WIREFRAME);
+    }
+    else
+    {
+        g_RStateMgr.SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
+    }
+    m_bShadowsDrawn = 0;
+    m_adwOption[OPTION_22] = 0;
+    m_bDrawing = 1;
+    s_byDrawPass = byPass;
+    SetLinearSamplerFilters(2);
+
+    BindShadowRenderSurface();
+    m_atmosphere.UpdateSkyColors(m_abSkyState, &m_vColor683B, &m_vLightDirection, &m_vColor682F,
+                                 &m_vColor685F, m_f689F, m_f689B, m_dw67E2);
+    DrawWorldScene();
+    RenderFrameShadows();
+    if ( !m_adwOption[OPTION_MODEL_LOD] && m_adwOption[OPTION_SUN_FLARE] && !m_bShadowsDrawn
+         && m_adwOption[OPTION_TERRAIN_DETAIL] == 1 && (short)m_wCurrentRegion >= 0 )
+    {
+        DrawSunFlare();
+    }
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+    g_RStateMgr.SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
+    memset(m_visibleSlots.pdwSlots, 0, sizeof(DWORD) * m_visibleSlots.nCount);
+    m_bDrawing = 0;
+    return TRUE;
+}
+
+// slot 6 (0x9F7020): the offset of the current region from wRegionId (slot 7).
+bool SWorld::GetOffsetFromCurrentRegion(WORD wRegionId, D3DXVECTOR3* pOut)
+{
+    return GetRegionOffset(m_wCurrentRegion, wRegionId, pOut);
+}
+
+// slot 7 (0x9FC110; does not use the object): the offset of region wRegionId from region
+// wOriginRegionId, 1920 per index step on X (low byte) and Z (high byte); (0, 0, 0) and false when
+// either is a dungeon region.
+bool SWorld::GetRegionOffset(WORD wRegionId, WORD wOriginRegionId, D3DXVECTOR3* pOut)
+{
+    if ( (short)wRegionId < 0 || (short)wOriginRegionId < 0 )
+    {
+        pOut->z = 0.0f;
+        pOut->y = 0.0f;
+        pOut->x = 0.0f;
+        return false;
+    }
+    pOut->x = (float)((double)(LOBYTE(wRegionId) - LOBYTE(wOriginRegionId)) * 1920.0);
+    pOut->z = (float)(1920.0 * (double)(HIBYTE(wRegionId) - HIBYTE(wOriginRegionId)));
+    pOut->y = 0.0f;
+    return true;
+}
+
+// slot 8 (0x9FB150): the outdoor or the dungeon region renderer, by *pwRegionId (the current region
+// when NULL).
+SWorldRegionView* SWorld::FindRegion(const WORD* pwRegionId)
+{
+    bool bField = pwRegionId ? (short)*pwRegionId >= 0 : (short)m_wCurrentRegion >= 0;
+    return bField ? m_pOutdoorRegion : m_pDungeonRegion;
+}
+
+// slot 9 (0x9EF420)
+void SWorld::SetFileManagers(IFileManager* pMapFM, IFileManager* pDataFM)
+{
+    m_pMapFM = pMapFM;
+    m_pDataFM = pDataFM;
+}
+
+// slot 10 (0x9EF440)
+void SWorld::SetTextureCacheCallbacks(PFN_ACQUIRE_TEXTURE pfnAcquire, PFN_RELEASE_TEXTURE pfnRelease)
+{
+    m_pfnAcquireTexture = pfnAcquire;
+    m_pfnReleaseTexture = pfnRelease;
+}
+
+// slot 11 (0x9EF460)
+void SWorld::SetControlBinder(PFN_BIND_CONTROL pfnBind)
+{
+    m_pfnBindControl = pfnBind;
+}
+
+// slot 12 (0x9F66A0)
+void SWorld::SetExtendedContext(DWORD dwContext)
+{
+    m_dwExtendedContext = dwContext;
+}
+
+// slot 17 (0xA30280)
+void SWorld::SetObjectContext(DWORD dwContext)
+{
+    m_dwObjectContext = dwContext;
+}
+
+// slot 18 (0xA30290)
+DWORD SWorld::GetObjectContext()
+{
+    return m_dwObjectContext;
+}
+
+// slot 19 (0xA302A0)
+float SWorld::GetTimeOfDay()
+{
+    return m_fTimeOfDay;
+}
+
+// slot 20 (0x9F6FB0): the second argument is not used.
+void SWorld::SetTimeOfDay(float fDayFraction, int /*nUnused*/)
+{
+    m_fTimeOfDay = fDayFraction;
+}
+
+// slot 21 (0xA302B0)
+void SWorld::SetMoonPhase(short nPhase)
+{
+    m_wMoonPhase = (WORD)nPhase;
+}
+
+// slot 27 (0xA302C0)
+IDirect3DTexture9* SWorld::GetWaterWaveTexture(int nIndex)
+{
+    return m_apWaterWaveTexture[nIndex];
+}
+
+// slot 28 (0xA302D0)
+IDirect3DTexture9* SWorld::GetRainTexture(int nIndex)
+{
+    return m_apRainTexture[nIndex];
+}
+
+// slot 29 (0xA302E0)
+IDirect3DTexture9* SWorld::GetSnowTexture(int nIndex)
+{
+    return m_apSnowTexture[nIndex];
+}
+
+// slot 32 (0xA302F0)
+float SWorld::GetWaterHeight()
+{
+    return m_fWaterHeight;
+}
+
+// slot 33 (0xA30300)
+void* SWorld::GetEnvironmentColorData()
+{
+    return &m_vEnvironmentColor;
+}
+
+// slot 36 (0x9EF470; CGame on the device-deleted message 0x803): give the shadow frustums and the
+// static index / vertex buffers back to the resource manager, release the atmosphere's device objects,
+// the water bump texture and the shadow textures, free the shadow slots and release the three device
+// objects at +0x6730.
+int SWorld::OnDeviceDeleted()
+{
+    for ( int nSlot = 0; nSlot < kShadowSlotCount; ++nSlot )
+        g_GlobalObj.GetResourceManager()->DestroyFrustum(m_pShadowSlots[nSlot].pFrustum);
+    for ( int i = 0; i < 4; ++i )
+        g_GlobalObj.GetResourceManager()->DestroyStaticIndexBuffer(m_apIndexBuffer[i]);
+    for ( int nRow = 0; nRow < 6; ++nRow )
+        for ( int nColumn = 0; nColumn < 6; ++nColumn )
+            g_GlobalObj.GetResourceManager()->DestroyStaticVertexBuffer(m_apVertexBuffer[nRow][nColumn]);
+    for ( int nLevel = 0; nLevel < 4; ++nLevel )
+        for ( int nRow = 0; nRow < 18; ++nRow )
+            for ( int nColumn = 0; nColumn < 49; ++nColumn )
+                g_GlobalObj.GetResourceManager()->DestroyStaticVertexBuffer(m_apBlockVertexBuffer[nLevel][nRow][nColumn]);
+
+    m_atmosphere.ReleaseGfxBuffers();
+    ReleaseAndClear(m_pWaterBumpTexture);
+    for ( int nSlot = 0; nSlot < kShadowSlotCount; ++nSlot )
+        ReleaseAndClear(m_pShadowSlots[nSlot].pTexture);
+    free(m_pShadowSlots);   // allocated by OnDeviceCreated (F6); the pointer is not cleared
+
+    ReleaseAndClear(m_pDeviceObject6730);
+    ReleaseAndClear(m_pDeviceObject6734);
+    ReleaseAndClear(m_pDeviceObject6738);
+    return 0;
+}
+
+// slot 37 (0x9F0AF0; CGame on the device-restored message 0x802): the render-state cache forgets the
+// device states, the visible-slot table is sized to the back buffer, the multitexture option is
+// switched off for at most two simultaneous textures, the D3DFMT_L8 support is probed, and the device
+// options are applied again from their stored values.
+int SWorld::OnDeviceRestored()
+{
+    g_RStateMgr.ResetCachedStates();
+    m_visibleSlots.Reset((int)g_fBackBufferWidth, (int)g_fBackBufferHeight);
+    // (A stripped trace "aaa=====..." follows in the original.)
+    if ( g_d3dCaps.MaxSimultaneousTextures <= 2 )
+        m_adwOption[OPTION_MULTITEXTURE] = 0;
+
+    IDirect3DTexture9* pProbe = CreateDirect3DTexture(g_pd3dDevice, 17, 17, 1, D3DFMT_L8, D3DPOOL_MANAGED);
+    if ( pProbe )
+    {
+        m_bL8TextureSupported = 1;
+        pProbe->Release();
+    }
+    else
+    {
+        m_bL8TextureSupported = 0;
+    }
+
+    SetOption(OPTION_TABLE_FOG, m_adwOption[OPTION_TABLE_FOG]);
+    SetOption(OPTION_SHADOW, m_adwOption[OPTION_SHADOW]);
+    SetOption(OPTION_WATER_REFLECTION, m_adwOption[OPTION_WATER_REFLECTION]);
+    SetOption(OPTION_GLOW, m_adwOption[OPTION_GLOW]);
+    SetOption(OPTION_GAMMA, m_adwOption[OPTION_GAMMA]);
+    return 0;
+}
+
+// slot 38 (0x9F0BF0; CGame on the device-invalidated message 0x801): the device options' resources
+// are released without changing the stored values, and the first six samplers filter linearly.
+int SWorld::OnDeviceInvalidated()
+{
+    m_adwOption[OPTION_STORE] = 0;
+    SetOption(OPTION_SHADOW, 0);
+    SetOption(OPTION_WATER_REFLECTION, 0);
+    SetOption(OPTION_GLOW, 0);
+    m_adwOption[OPTION_STORE] = 1;
+    SetLinearSamplerFilters(6);
+    return 0;
+}
+
+// slot 39 (0xA0D6E0; CGame::LoadGameData): mapinfo.mfo of the map pack: the environment textures, the
+// 12-byte header (not checked), 12 bytes of map info, the environment and object info (slot 13), then
+// the 8 KB region table.
+BOOL SWorld::LoadMapInfo()
+{
+    char szHeader[12] = { 'J', 'M', 'X', 'V' };
+    CJArchiveFm ar;
+    if ( !m_pMapFM->OpenArchive(&ar, "mapinfo.mfo", GENERIC_READ, 0)
+         && !BSAssertDialog(6847, s_szMapFile, "m_pFMMap->CreateFile(ar,\"mapinfo.mfo\",GENERIC_READ)") )
+    {
+        __debugbreak();
+    }
+    LoadEnvironmentTextures();
+    ar.Read(szHeader, sizeof(szHeader));
+    ar.Read(reinterpret_cast<char*>(&m_wMapInfo206A), 12);   // m_wMapInfo206A .. m_abMapInfo206E
+    LoadEnvironmentAndObjectInfo();
+    ar.Read(reinterpret_cast<char*>(m_abRegionMap), sizeof(m_abRegionMap));
+    return TRUE;
+}
+
+// slot 40 (0x9F7040; CGame::LoadGameData passes the interface render-state hook 0x84C700).
+void SWorld::SetRenderPhaseCallback(PFN_RENDER_PHASE pfnCallback)
+{
+    s_pfnRenderPhaseCallback = pfnCallback;
+}
+
+// slot 41 (0xA19430; CGWorld::GetRegionLightFactor for field regions): the light of the terrain cell
+// (20 x 20) at *pPos of the loaded region wRegionId (light map byte / 384); 1 when the region is not
+// loaded.
+float SWorld::GetRegionLightFactor(WORD wRegionId, const Vector3* pPos)
+{
+    SRegionCache* pRegion = m_regionCache.FindActive(wRegionId);
+    if ( !pRegion )
+        return 1.0f;
+    int nCell = (int)(pPos->x / 20.0) - 96 * (int)(pPos->z / -20.0);
+    return (float)((double)pRegion->m_abLightMap[nCell] / 384.0);
+}
+
+// slot 42 (0xA30310)
+DWORD SWorld::GetMapResource()
+{
+    return m_dwMapResource;
+}
+
+// slot 43 (0xA194A0): apply world option nOption (CGame::ApplyDisplaySettings, the title screen, the
+// characters); while m_adwOption[OPTION_STORE] is set the value is also stored and the main frame is
+// told (message 0x809). OPTION_TABLE_FOG returns early: it is stored but not told.
+int SWorld::SetOption(UINT nOption, int nValue)
+{
+    switch ( nOption )
+    {
+    case OPTION_GAMMA:
+        {
+            // Level 0 .. 4: the gamma exponent and the input scale.
+            float fExponent = 1.0f;
+            float fScale = 1.0f;
+            switch ( nValue )
+            {
+            case 0: fExponent = 1.4f; fScale = 0.8f; break;
+            case 1: fExponent = 1.2f; fScale = 0.9f; break;
+            case 2: fExponent = 1.0f; fScale = 1.0f; break;
+            case 3: fExponent = 0.8f; fScale = 1.2f; break;
+            case 4: fExponent = 0.6f; fScale = 1.4f; break;
+            default: break;
+            }
+            for ( int i = 0; i < 256; ++i )
+            {
+                float fLevel = (float)((double)i / 255.0 * fScale);
+                fLevel = pow(fLevel, fExponent);
+                int nValue16 = (int)(fLevel * 65535.0);
+                WORD wValue = (WORD)(nValue16 < 0 ? 0 : (nValue16 > 0xFFFF ? 0xFFFF : nValue16));
+                m_gammaRamp.red[i] = wValue;
+                m_gammaRamp.green[i] = wValue;
+                m_gammaRamp.blue[i] = wValue;
+            }
+            if ( g_pCamera )
+            {
+                HDC hDC = GetDC(NULL);
+                if ( g_pCamera->m_bWindowed )
+                    SetDeviceGammaRamp(hDC, g_pCamera->m_gammaRamp);
+                else
+                    SetDeviceGammaRamp(hDC, &m_gammaRamp);
+                ReleaseDC(NULL, hDC);
+            }
+        }
+        break;
+
+    case OPTION_GLOW:
+        if ( g_pCamera )
+        {
+            if ( nValue )
+            {
+                if ( !m_pScreenTexture )
+                    g_RStateMgr.m_pDevice->CreateTexture((UINT)g_fBackBufferWidth, (UINT)g_fBackBufferHeight, 1,
+                                                         D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT,
+                                                         &m_pScreenTexture, NULL);
+                if ( !m_pGlowTexture1 )
+                    g_RStateMgr.m_pDevice->CreateTexture(512, 512, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8,
+                                                         D3DPOOL_DEFAULT, &m_pGlowTexture1, NULL);
+                if ( !m_pGlowTexture2 )
+                    g_RStateMgr.m_pDevice->CreateTexture(512, 512, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8,
+                                                         D3DPOOL_DEFAULT, &m_pGlowTexture2, NULL);
+            }
+            else
+            {
+                ReleaseAndClear(m_pScreenTexture);
+                ReleaseAndClear(m_pGlowTexture1);
+                ReleaseAndClear(m_pGlowTexture2);
+            }
+        }
+        break;
+
+    case OPTION_SHADOW:
+        if ( g_pCamera )
+        {
+            if ( nValue == 2 )
+            {
+                if ( !m_pShadowMapTexture )
+                    g_RStateMgr.m_pDevice->CreateTexture(96, 96, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8,
+                                                         D3DPOOL_DEFAULT, &m_pShadowMapTexture, NULL);
+                // Every shadow slot gets a cleared 32x32 texture.
+                for ( int nSlot = 0; nSlot < kShadowSlotCount; ++nSlot )
+                {
+                    SShadowSlot& slot = m_pShadowSlots[nSlot];
+                    if ( !slot.pTexture )
+                        g_RStateMgr.m_pDevice->CreateTexture(32, 32, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED,
+                                                             &slot.pTexture, NULL);
+                    D3DLOCKED_RECT lockedRect;
+                    if ( slot.pTexture && slot.pTexture->LockRect(0, &lockedRect, NULL, 0) == D3D_OK )
+                    {
+                        BYTE* pRow = static_cast<BYTE*>(lockedRect.pBits);
+                        for ( int nRow = 0; nRow < 32; ++nRow, pRow += lockedRect.Pitch )
+                            memset(pRow, 0, 32 * sizeof(DWORD));
+                        slot.pTexture->UnlockRect(0);
+                    }
+                }
+            }
+            else
+            {
+                ReleaseAndClear(m_pShadowMapTexture);
+                for ( int nSlot = 0; nSlot < kShadowSlotCount; ++nSlot )
+                    ReleaseAndClear(m_pShadowSlots[nSlot].pTexture);
+            }
+        }
+        break;
+
+    case OPTION_TERRAIN_DETAIL:
+        if ( nValue == 1 )
+            m_adwOption[OPTION_TERRAIN_DETAIL_SUB] = 0;
+        if ( (int)m_adwOption[OPTION_TERRAIN_DETAIL] == nValue )
+            break;
+        // a changed terrain detail also sets the terrain texture LOD
+    case OPTION_TERRAIN_TEXTURE_LOD:
+        {
+            s_nTerrainTextureLod = 2 - nValue;
+            if ( s_nTerrainTextureLod < 0 )
+                s_nTerrainTextureLod = 0;
+            for ( UINT i = 0; i < m_vecTerrainTextureIds.size(); ++i )
+            {
+                if ( m_apTerrainTexture[i] )
+                    m_apTerrainTexture[i]->SetLOD(s_nTerrainTextureLod);
+            }
+            g_GlobalObj.SetTextureLOD(s_nTerrainTextureLod < 2 ? 0 : 1);   // thunk 0xBBDC00
+        }
+        break;
+
+    case 4:
+    case 7:
+    case 9:
+    case OPTION_SUN_FLARE:
+        break;
+
+    case OPTION_WATER_REFLECTION:
+        if ( g_pCamera )
+        {
+            if ( nValue )
+            {
+                if ( !m_pWaterBumpTexture )
+                    m_pWaterBumpTexture = InitializeWaterBumpTexture(60);
+                if ( !m_pReflectionTexture )
+                    g_RStateMgr.m_pDevice->CreateTexture(512, 512, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8,
+                                                         D3DPOOL_DEFAULT, &m_pReflectionTexture, NULL);
+                if ( !m_pReflectionDepth )
+                    g_RStateMgr.m_pDevice->CreateDepthStencilSurface(512, 512, D3DFMT_D16, m_multiSampleType, 1,
+                                                                     FALSE, &m_pReflectionDepth, NULL);
+            }
+            else
+            {
+                ReleaseAndClear(m_pWaterBumpTexture);
+                ReleaseAndClear(m_pReflectionTexture);
+                ReleaseAndClear(m_pReflectionDepth);
+            }
+        }
+        break;
+
+    case OPTION_VIEW_DISTANCE:
+        switch ( nValue )
+        {
+        case 0: m_fViewDistance = 1500.0f; m_blockCache.m_nMaxRetained = 800;  break;
+        case 1: m_fViewDistance = 2500.0f; m_blockCache.m_nMaxRetained = 1000; break;
+        case 2: m_fViewDistance = 3500.0f; m_blockCache.m_nMaxRetained = 1200; break;
+        case 3: m_fViewDistance = 4500.0f; m_blockCache.m_nMaxRetained = 1500; break;
+        case 4: m_fViewDistance = 5500.0f; m_blockCache.m_nMaxRetained = 2048; break;
+        default: break;
+        }
+        s_fObjectViewDistance = (float)(m_fViewDistance * 0.800000011920929);
+        if ( s_fObjectViewDistance >= 2500.0f )
+            s_fObjectViewDistance = 2500.0f;
+        break;
+
+    case OPTION_TABLE_FOG:
+        if ( g_pCamera )
+        {
+            // Table fog needs D3DPRASTERCAPS_FOGTABLE and W or Z fog.
+            BOOL bSupported = (g_d3dCaps.RasterCaps & D3DPRASTERCAPS_FOGTABLE)
+                              && (g_d3dCaps.RasterCaps & (D3DPRASTERCAPS_WFOG | D3DPRASTERCAPS_ZFOG));
+            m_adwOption[OPTION_TABLE_FOG] = nValue ? bSupported : FALSE;
+        }
+        else
+        {
+            m_adwOption[OPTION_TABLE_FOG] = nValue;
+        }
+        return 1;
+
+    case OPTION_GLOBAL_1A4:
+        g_GlobalObj.SetOption1A4(nValue);       // thunk 0xBBDAD0
+        break;
+
+    case OPTION_DETAIL_LEVEL:
+        g_GlobalObj.SetDetailLevel(nValue);     // thunk 0xBBDAB0
+        break;
+
+    case OPTION_GLOBAL_19C:
+        {
+            g_GlobalObj.SetOption19C(nValue);   // thunk 0xBBDB10
+            // The characters whose animation is stopped get it running again (blend time 0).
+            for ( CClassLink<CICharactor>* pLink = CClassLink<CICharactor>::IterFirst(); pLink;
+                  pLink = CClassLink<CICharactor>::IterNext() )
+            {
+                CICharactor* pCharactor = CharactorFromLink(pLink);
+                if ( pCharactor->m_bAnimationStopped )
+                    pCharactor->m_pAnimation->SetAnimationBlendTime(1, 0.0f);
+            }
+            ++m_nTextureLodGeneration;
+            // (The original then visits the values of the block and the resource caches with empty
+            // callbacks, 0xA152B0 / 0xA158E0: no effect.)
+        }
+        break;
+
+    default:
+        break;
+    }
+
+    if ( m_adwOption[OPTION_STORE] )
+    {
+        m_adwOption[nOption] = nValue;
+        CMsgHandler* pHandler = g_pMainFrame;   // the main frame's CMsgHandler sub-object (+0x20)
+        pHandler->HandleMessage(MSG_WORLD_OPTION, nOption, nValue);
+    }
+    return 1;
+}
+
+// slot 44 (0x9F7050): the stored value of option nOption.
+int SWorld::IsOptionEnabled(int nOption)
+{
+    return m_adwOption[nOption];
+}
+
+// slot 45 (0xA284D0; CGlobalDataManager::CreateRegisteredWorldObjects, force_addobject.txt): file the
+// object pszCodeName at *pPos (angle fAngle) under dwKey (-1 for 0) in the environment group of region
+// wRegionId (made, disabled, when missing); the code name is looked up case-insensitively in the name
+// table and appended when new.
+void SWorld::RegisterWorldObject(const char* pszCodeName, WORD wRegionId, const Vector3* pPos, float fAngle,
+                                 DWORD dwKey)
+{
+    if ( !dwKey )
+        dwKey = (DWORD)-1;
+
+    SEnvironmentGroup* pGroup;
+    LHashMap<DWORD, SEnvironmentGroup*>::Type::iterator itGroup = m_mapEnvironmentGroups.find(wRegionId);
+    if ( itGroup == m_mapEnvironmentGroups.end() )
+    {
+        pGroup = new SEnvironmentGroup;   // operator new(13)
+        m_mapEnvironmentGroups[wRegionId] = pGroup;
+    }
+    else
+    {
+        pGroup = itGroup->second;
+    }
+
+    SEnvironmentObjectEntry entry;
+    memset(&entry, 0, sizeof(entry));
+    entry.fAngle = fAngle;
+    entry.vPosition = D3DXVECTOR3(pPos->x, pPos->y, pPos->z);
+    entry.wRegionId = wRegionId;
+    entry.dwKey = dwKey;
+    // The 320-unit cell of the position inside its 8x8 cell block.
+    int nCellZ = (int)((double)(int)pPos->z / 320.0) & 7;
+    int nCellX = (int)((double)(int)pPos->x / 320.0) & 7;
+    entry.dwCell = nCellZ * 8 + nCellX;
+
+    int nNameIndex = 0;
+    LVector<SModelNameEntry>::Type::iterator itName = m_vecModelNames.begin();
+    for ( ; itName != m_vecModelNames.end(); ++itName, ++nNameIndex )
+    {
+        const char* pszName = itName->strName.c_str();
+        if ( CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE | SORT_STRINGSORT, pszCodeName,
+                            lstrlenA(pszCodeName), pszName, lstrlenA(pszName)) == CSTR_EQUAL )
+            break;
+    }
+    if ( itName == m_vecModelNames.end() )
+    {
+        SModelNameEntry newName;
+        newName.strName.assign(pszCodeName, strlen(pszCodeName));
+        newName.dwValue = 0;
+        m_vecModelNames.push_back(newName);
+        nNameIndex = (int)m_vecModelNames.size() - 1;
+    }
+
+    entry.nNameIndex = nNameIndex;
+    pGroup->listObjects.push_back(entry);
+}

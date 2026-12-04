@@ -1,14 +1,13 @@
 #include "client/CRTSocket.h"
 #include "EngineCommon/AllocPoolAlign16.h"   // CAllocPoolAlign16 (pose / world matrix pools)
 #include "EngineCommon/MemPool.h"            // CMemPool (AniState pool)
+#include "CFrustum.h"                       // g_matrixPool64_1112F10 (the world matrix pool here)
 
 #include <string.h>   // memset
 
 // --- pools (named; defined by the engine's static pool initialisers) ------------------------------
 // 0x11143C0: the 192-byte 16-aligned pose-matrix pool ("S00082"); one pose triple per socket.
 extern CAllocPoolAlign16<0x5330303038320000ULL, 192, 1000, 1> g_matrixPool192_11143C0;
-// 0x1112F10: the shared 64-byte 16-aligned matrix pool ("S00078") -- also the world matrix pool here.
-extern CAllocPoolAlign16<0x5330303037380000ULL, 64, 1000, 1> g_matrixPool64_1112F10;
 // 0x1114410: the AniState pool ("S00052").
 extern CMemPool<0x5330303035320000ULL, AniState, 1000, 1> g_aniStatePool_1114410;
 

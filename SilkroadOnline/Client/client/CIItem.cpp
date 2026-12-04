@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
@@ -47,9 +48,6 @@ extern BYTE  g_bShowItemNames;           // 0x00EEF5F5
 // The text table (unported).
 
 
-// The resource manager root (CGlobalObj member getter 0xBC1020 through the thunk 0xBBDA50).
-extern char g_resourceManagerRoot;                                                              // 0x01112FB0
-extern void* (__thiscall* ResManager_GetMember28)(void* root);                                  // 0xBC1020
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
@@ -96,7 +94,7 @@ namespace
 
     IResourceMgr* GetResourceMgr()
     {
-        return static_cast<IResourceMgr*>(ResManager_GetMember28(&g_resourceManagerRoot));
+        return g_GlobalObj.GetResourceManager();
     }
 
     void PlaySoundAtItem(const LString* pName, const D3DXVECTOR3& vWorldPos, float fVolume)

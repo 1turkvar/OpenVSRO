@@ -7,7 +7,7 @@
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame (its camera)
 #include "CRStateMgr.h"                         // g_RStateMgr (0x01112428): the render-state cache
-#include "SWorldView.h"
+#include "Landscape/MapEngine/SWorld.h"
 
 // 0x0110AFC0 (registered at 0xD78A7D): "CGWorld", sizeof 0x34, base CGObj.
 SGWndRuntimeClass g_CGWorldRuntimeClass("CGWorld", CGWorld::CreateObject, CGWorld::DestroyObject,
@@ -16,7 +16,6 @@ SGWndRuntimeClass g_CGWorldRuntimeClass("CGWorld", CGWorld::CreateObject, CGWorl
 CGWorld* g_pGWorld = NULL;   // 0x0110F810
 
 // --- foreign objects and functions (unported; typed externs) -------------------------------------
-extern SWorldView g_worldView;            // 0x01101950 (inlined accessor 0x9EDD60)
 extern WORD       g_wOriginRegionId;      // 0x00EEF68C the region the local character is in
 
 namespace
@@ -139,14 +138,14 @@ void CGWorld::UpdateLoadedRegions()
         sprintf_s(szTimes, sizeof(szTimes), "R(%d),A(%d),L(%d)", dwReleaseTime, dwLoadTime, GetTickCount() - dwStart);
     }
 
-    g_worldView.vfptr->UpdateWorld(&g_worldView, &g_pMainFrame->m_Camera);   // slot 4
+    g_World.UpdateWorld(&g_pMainFrame->m_Camera);   // slot 4
 }
 
 // slot 10 (0xAA2070)
 int CGWorld::Render()
 {
     g_RStateMgr.SetRenderState(D3DRS_ZENABLE, TRUE);
-    return g_worldView.vfptr->Draw(&g_worldView, 0);   // slot 5
+    return g_World.Draw(0);   // slot 5
 }
 
 // 0xAA1030
@@ -154,7 +153,7 @@ float CGWorld::GetRegionLightFactor(WORD wRegionId, const Vector3* pPos)
 {
     if ( wRegionId & kDungeonRegionFlag )
         return 1.0f;
-    return g_worldView.vfptr->GetRegionLightFactor(&g_worldView, wRegionId, pPos);   // slot 41
+    return g_World.GetRegionLightFactor(wRegionId, pPos);   // slot 41
 }
 
 // 0xAA2190

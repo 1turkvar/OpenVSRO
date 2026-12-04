@@ -24,8 +24,8 @@
 #include "SFrPvpWndView.h"
 #include "SCharDependentDataView.h"
 #include "SGInterfaceView.h"
-#include "SWorldView.h"
-#include "SRenderContextView.h"
+#include "Landscape/MapEngine/SWorld.h"
+#include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "SNavCellView.h"
 #include "SInteriorManagerView.h"
@@ -49,8 +49,6 @@ extern SGWndRuntimeClass g_CICUserRuntimeClass;   // 0x00EF1BC0  CICUser
 extern SGWndRuntimeClass g_CICNPCRuntimeClass;   // 0x00EF1AC4  CICNPC
 
 extern SGInterfaceView*   g_pCGInterface;        // 0x0110F80C
-extern SWorldView         g_worldView;           // 0x01101950 (inlined accessor 0x9EDD60)
-extern SRenderContextView g_renderContextView;   // 0x01112FB0
 extern WORD  g_wOriginRegionId;                  // 0x00EEF68C  the region the world coordinates start in
 
 
@@ -482,7 +480,7 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
     BSDebugOutput(s_szSpawned, strName.c_str(), m_byLevel, (BYTE)m_wSpawnRegionId, (BYTE)(m_wSpawnRegionId >> 8),
                    (double)m_vSpawnPos.x, (double)m_vSpawnPos.y, (double)m_vSpawnPos.z, (double)m_fSpawnAngle);
 
-    g_worldView.vfptr->SetCurrentInterior(&g_worldView, 0);
+    g_World.SetCurrentInterior(0);
     LoadReferenceModel(0);
     UpdateModelHeight();
     ApplyHostileAndNameFlags(CICUser::s_bySpawnNameFlags);
@@ -654,7 +652,7 @@ void CICPlayer::ApplySpawnPosition()
     if (g_pGameProcess->nState != kGameStateNoArea)
     {
         D3DXVECTOR3 vExtent(kAreaExtent, 0.0f, kAreaExtent);
-        g_worldView.vfptr->PrepareRegionArea(&g_worldView, m_wSpawnRegionId, &vExtent);
+        g_World.PrepareRegionArea(m_wSpawnRegionId, &vExtent);
     }
 
     NavPlace place;
@@ -877,11 +875,11 @@ void CICPlayer::SetWorldPosition(const NavPlace* pPlace)
         bRegionChanged = TRUE;
         if (!(pPlace->wRegionID & kRegionDungeonBit))
         {
-            g_worldView.vfptr->GetRegionOffset(&g_worldView, m_wRegionId, pPlace->wRegionID, &vOffset);
+            g_World.GetRegionOffset(m_wRegionId, pPlace->wRegionID, &vOffset);
             BSDebugOutput(s_szRegionCrossed, (BYTE)pPlace->wRegionID, (BYTE)(pPlace->wRegionID >> 8));
         }
         // The new region is the world origin: every object moves by the offset.
-        g_worldView.vfptr->SetCurrentRegion(&g_worldView, pPlace->wRegionID);
+        g_World.SetCurrentRegion(pPlace->wRegionID);
         g_wOriginRegionId = pPlace->wRegionID;
         typedef CClassLink<CIObject> ObjectLink;
         for (ObjectLink* pLink = ObjectLink::IterFirst(); pLink; pLink = ObjectLink::IterNext())
@@ -898,7 +896,7 @@ void CICPlayer::SetWorldPosition(const NavPlace* pPlace)
         {
             SNavCellView* pCell = reinterpret_cast<SNavCellView*>(pPlace->dw00);
             int nInterior = pCell->vfptr->GetInteriorIndex(pCell, pPlace->dw04);
-            g_worldView.vfptr->SetCurrentInterior(&g_worldView, nInterior);
+            g_World.SetCurrentInterior(nInterior);
         }
         else
         {
@@ -999,7 +997,7 @@ void CICPlayer::CreateAbsorptionParticles(const Vector3* pFrom, BYTE byGreen, BY
         for (int i = 0; i < nCount; ++i)
         {
             stAbsorptionParticle* pParticle = g_poolAbsorptionParticle.New();
-            SEffectManagerView* pEffects = g_renderContextView.pEffectManager;
+            SEffectManagerView* pEffects = g_GlobalObj.m_pEffectManager;
             pEffects->vfptr->CreateEffect(pEffects, &strEffect, &pParticle->pEffect);
             pParticle->pEffect->vfptr->SetLoop(pParticle->pEffect, 1);
             pParticle->pEffect->vfptr->SetPosition(pParticle->pEffect, pFrom);
@@ -1042,7 +1040,7 @@ void CICPlayer::UpdateAbsorptionParticles()
             if (STrajectory_Update(&pParticle->trajectory, g_dwElapsedTime))
             {
                 pParticle->pEffect->vfptr->SetPosition(pParticle->pEffect, &pParticle->trajectory.vPos);
-                pParticle->pEffect->vfptr->Update(pParticle->pEffect, g_renderContextView.dwEffectTime);
+                pParticle->pEffect->vfptr->Update(pParticle->pEffect, g_GlobalObj.m_dwEffectTime);
                 ++it;
                 continue;
             }
@@ -1067,7 +1065,7 @@ void CICPlayer::UpdateAbsorptionParticles()
             default:
                 break;
             }
-            SEffectManagerView* pEffects = g_renderContextView.pEffectManager;
+            SEffectManagerView* pEffects = g_GlobalObj.m_pEffectManager;
             pEffects->vfptr->CreateEffect(pEffects, &strEffect, &pParticle->pEffect);
             pParticle->pEffect->vfptr->SetPosition(pParticle->pEffect, &pParticle->trajectory.vPos);
             pParticle->byState = stAbsorptionParticle::STATE_ARRIVED;
@@ -1076,7 +1074,7 @@ void CICPlayer::UpdateAbsorptionParticles()
         }
 
         if (pParticle->byState == stAbsorptionParticle::STATE_ARRIVED
-            && !pParticle->pEffect->vfptr->Update(pParticle->pEffect, g_renderContextView.dwEffectTime))
+            && !pParticle->pEffect->vfptr->Update(pParticle->pEffect, g_GlobalObj.m_dwEffectTime))
         {
             g_poolAbsorptionParticle.Delete(pParticle);
             it = m_vecAbsorptionParticles.erase(it);

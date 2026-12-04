@@ -1,4 +1,5 @@
 #include "CPrimMesh.h"
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "BSLib/BSDebug.h"   // BSDebugOutput (0x49D640)
 #include <new>                            // placement new over a pooled SkinedNavMesh block
 #include <string.h>                       // memset / memcpy
@@ -15,13 +16,8 @@
 // -- archive string reader (pooled LString COMDAT copy; archive bound in ECX) --------------------------
 extern void (__thiscall* ReadArchiveString)(CJArchiveFm* archive, LString* out);   // 0xA09210
 
-// -- resource / file-system registry (slot 0 is the primary IFileManager) ------------------------------
-extern char  g_resourceRegistry;                                   // 0x01112FB0
-extern void* ResourceRegistry_GetSlot(void* self, int index);      // 0xBC1530 CResourceMgr::GetSlot
 
 // -- resource manager (the vertex-buffer resource for the skinned format) ------------------------------
-extern char   g_resourceManagerRoot;                                           // 0x01112FB0 (same object)
-extern void*  (__thiscall* ResManager_GetMember28)(void* root);                // 0xBC1020 -> [root+0x1C]
 extern void   (__thiscall* ReleaseResourceEntry)(void* mgrSlot, int handle);   // 0xBEBB20
 extern int    (__thiscall* LoadResourceAcquireA)(void* mgr, int type, const LString* name,
                                                  void* flags, int* out);       // 0xBCF590
@@ -155,7 +151,7 @@ int CPrimMesh::OnQueryName(void* pNamePath, int nContext)
         return 0;
 
     CJArchiveFm ar;
-    IFileManager* fm = (IFileManager*)ResourceRegistry_GetSlot(&g_resourceRegistry, 0);
+    IFileManager* fm = g_GlobalObj.GetFileManager(0);
     if (!fm->OpenArchive(&ar, ((LString*)pNamePath)->c_str(), 0x80000000 /*GENERIC_READ*/, 0))
         return 0;
 
@@ -206,7 +202,7 @@ void CPrimMesh::ClearElements()
 
     if (m_node1FC)
     {
-        void* mgr = ResManager_GetMember28(&g_resourceManagerRoot);
+        void* mgr = g_GlobalObj.GetResourceManager();
         ReleaseResourceEntry(&mgr, (int)m_node1FC);
         m_node1FC = 0;
     }
@@ -511,7 +507,7 @@ void CPrimMesh::BuildVertexBounds()
 // 0xC13860. Release and/or (re)acquire the skinned vertex-buffer resource named by m_str3 (type 4).
 void CPrimMesh::EnsureVertexBuffer(int bRelease)
 {
-    void* mgr = ResManager_GetMember28(&g_resourceManagerRoot);
+    void* mgr = g_GlobalObj.GetResourceManager();
 
     if (bRelease && m_node1FC)
     {

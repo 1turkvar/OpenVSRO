@@ -4,6 +4,7 @@
 #include <stddef.h>                  // offsetof
 #include "EngineCommon/MemPool.h"    // CMemPool<tag,T,count,flag>
 #include "BSLib/PoolStl.h"           // LVector/LList/LMap::Type, LString
+#include "STexDescEG.h"              // the glyph's atlas strip
 
 // ---------------------------------------------------------------------------
 // CNGFontCharManager  (sro_client.exe, "GNFontChar")
@@ -13,24 +14,11 @@
 //     embedded LRU glyph cache, and draws glyph quads through the D3D9 device.
 //   - built by a static initialiser (0x492980 from 0xD64DC0) and torn down by an
 //     atexit stub (0xD7BBE0 -> dtor 0x492B00); never heap-allocated.
-// The glyph record's +0x0C atlas-slot sub-object (SNGFontCharTex) and the SNGFont
-// font-face record are foreign (no RTTI): modelled as sized typed structs here and
-// driven through typed externs in the .cpp - NOT reinvented.
+// The glyph record's +0x0C atlas-slot sub-object is the texture page manager's
+// STexDescEG (CTextureMgr); the SNGFont font-face record has no RTTI.
 // ---------------------------------------------------------------------------
 
 class CNGFontCharManager;            // for the cache callback typedefs
-
-// ---- SNGFontCharTex (0x1C): opaque atlas-slot sub-object of a glyph ----------
-// RTTI unknown (methods sub_BBDC10..0xBBDCF0). Sized typed struct; its getters /
-// ctor / dtor are typed __thiscall externs in the .cpp.
-struct SNGFontCharTex
-{
-    BYTE   reserved00[0x14];         // +0x00  atlas page / rect bookkeeping (opaque)
-    BYTE   inUse;                    // +0x14  ctor (0xBBDC20) sets 1
-    BYTE   pad15[3];                 // +0x15
-    void*  pOwnerTexture;            // +0x18  ctor sets 0; GetTexture() reads **(+0x18)
-};
-C_ASSERT(sizeof(SNGFontCharTex) == 0x1C);
 
 // ---- SNGFontChar (0x3C): pooled glyph record --------------------------------
 struct SNGFontChar
@@ -39,7 +27,7 @@ struct SNGFontChar
     WORD           pad02;            // +0x02
     DWORD          dwState;          // +0x04  loader sets 1
     DWORD          dwChar;           // +0x08  key word (whole DWORD incl. flags; see quirk)
-    SNGFontCharTex tex;              // +0x0C
+    STexDescEG     tex;              // +0x0C
     float          uMin;             // +0x28  u0 (left)
     float          vMin;             // +0x2C  v0 (top)
     float          uMax;             // +0x30  u1 (right)

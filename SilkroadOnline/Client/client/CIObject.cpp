@@ -3,8 +3,8 @@
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "StringConvert.h"                      // WideToLString
-#include "SWorldView.h"
-#include "SRenderContextView.h"
+#include "Landscape/MapEngine/SWorld.h"
+#include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "CICharactor.h"         // the character part of Render's LOD pick
 #include "CICMonster.h"          // CICMonster rarity
 #include "CIGIDObject.h"                         // the GID / name of a character (static_cast below)
@@ -25,8 +25,6 @@ extern SGWndRuntimeClass g_CICPlayerRuntimeClass;   // 0x00EF1B44  CICPlayer   (
 extern WORD  g_wOriginRegionId;      // 0x00EEF68C
 // The game world SWorld (g_World; accessor 0x9EDD60 inlined), the engine render context, the client
 // settings (accessor 0x4F9CA0 inlined) and the CGInterface singleton pointer.
-extern SWorldView          g_worldView;         // 0x01101950
-extern SRenderContextView  g_renderContextView; // 0x01112FB0
 extern SGInterfaceView*    g_pCGInterface;      // 0x0110F80C
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
@@ -48,7 +46,7 @@ namespace
     // original does).
     SModelRendererView* GetModelRenderer()
     {
-        return g_renderContextView.pRenderer;
+        return g_GlobalObj.m_pRenderer;
     }
 
     // The [0,1] clamp ICompoundObj::SetNormalizedLod applies; Render repeats it only to print levels.
@@ -234,7 +232,7 @@ void CIObject::UpdateWorldPosition(int bMoveModel)
     if (IsInactive())
         return;
 
-    g_worldView.vfptr->GetRegionOffset(&g_worldView, m_wRegionId, g_wOriginRegionId, &m_vWorldPos);
+    g_World.GetRegionOffset(m_wRegionId, g_wOriginRegionId, &m_vWorldPos);
     m_vWorldPos.x = m_vLocalPos.x + m_vWorldPos.x;
     m_vWorldPos.y = m_vLocalPos.y + m_vWorldPos.y;
     m_vWorldPos.z = m_vLocalPos.z + m_vWorldPos.z;
@@ -288,7 +286,7 @@ void CIObject::Render()
         box.min.y = m_vWorldPos.y + box.min.y;
         box.min.z = m_vWorldPos.z + box.min.z;
 
-        SWorldRegionView* pRegion = g_worldView.vfptr->FindRegion(&g_worldView, &m_wRegionId);
+        SWorldRegionView* pRegion = g_World.FindRegion(&m_wRegionId);
         if (!pRegion->vfptr->IsBoxVisible(pRegion, &box))
         {
             // Culled: only an object not drawn yet this frame becomes invisible.
@@ -305,7 +303,7 @@ void CIObject::Render()
     // Model LOD: GetLodDistance / 800. Characters scale it by their height; uniques (CICMonster
     // rarity 3/8) and players always draw at full detail (0).
     float fLod = 0.0f;
-    if (g_worldView.vfptr->IsOptionEnabled(&g_worldView, kWorldOptionModelLod))
+    if (g_World.IsOptionEnabled(kWorldOptionModelLod))
     {
         fLod = (float)(GetLodDistance() / kLodDistanceUnit);
         if (IsKindOf(&g_CICharactorRuntimeClass))

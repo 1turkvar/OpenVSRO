@@ -5,6 +5,7 @@
 #include <d3dx9math.h>     // D3DXPLANE, D3DXVECTOR3, D3DXMATRIX
 #include "IFrustum.h"
 #include "SOrientedBox.h"
+#include "EngineCommon/AllocPoolAlign16.h"   // CAllocPoolAlign16
 
 // One lazily-allocated debug-draw vertex (position + packed color; stride 16). Only touched by the
 // dead RenderDebugGeometry path and copied by CopyFrom; its data is otherwise unused.
@@ -56,3 +57,8 @@ C_ASSERT(offsetof(CFrustum, m_corners)     == 0x64);
 C_ASSERT(offsetof(CFrustum, m_pViewProj)   == 0xC4);
 C_ASSERT(offsetof(CFrustum, m_pDebugVerts) == 0xC8);
 C_ASSERT(sizeof(CFrustum) == 0xCC);
+
+// 0x1112F10 ("S00078", defined in CFrustum.cpp): the shared 64-byte 16-aligned matrix pool (the frustum
+// view-projection, CGlobalObj's view / view-projection, CCompoundObj's transform, the socket and
+// visibility-checker world matrices).
+extern CAllocPoolAlign16<0x5330303037380000ULL, 64, 1000, 1> g_matrixPool64_1112F10;

@@ -1,4 +1,5 @@
 #include "CPrimBranch.h"
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include <string.h>   // memset, memcpy
 #include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm reader + IFileManager (OpenArchive slot 10)
 #include "client/BoneData.h"             // BoneData (the promoted bone record; this TU keeps the CPrimBranchNode alias)
@@ -12,8 +13,6 @@
 // -- resource / archive ----------------------------------------------------------------------------------
 // The archive reader is the ported CJArchiveFm (Write/ReadValue/Refill/Flush/dtor), opened through the
 // real IFileManager::OpenArchive; no local stack image or method externs.
-extern char  g_resourceRegistry;                                   // 0x01112FB0 resource/file-system registry
-extern void* ResourceRegistry_GetSlot(void* self, int index);     // 0xBC1530 CResourceMgr::GetSlot
 
 // -- CRT / library ---------------------------------------------------------------------------------------
 extern "C" size_t __cdecl _mbstrlen(const char* s);               // 0xCC8378
@@ -101,7 +100,7 @@ int CPrimBranch::OnQueryName(void* pNamePath, int nContext)
 
     CJArchiveFm ar;
 
-    IFileManager* fm = (IFileManager*)ResourceRegistry_GetSlot(&g_resourceRegistry, 0);
+    IFileManager* fm = g_GlobalObj.GetFileManager(0);
     const char* path = ((LString*)pNamePath)->c_str();
 
     if (fm->OpenArchive(&ar, path, 0x80000000 /*GENERIC_READ*/, 0) && CheckFileSignature(&ar))

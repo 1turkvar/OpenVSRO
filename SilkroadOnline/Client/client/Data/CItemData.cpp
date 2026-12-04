@@ -8,6 +8,7 @@
 #include "client/RefDataString.h"               // SetRefDataString, REFDATA_FOLDER_*
 #include "client/StringConvert.h"               // WideToLString
 #include "client/CDataManagerCore.h"            // CharacterVisualChange::CDataManagerCore
+#include "client/TypeID.h"                      // STypeID::IsArmor (0x56FA30)
 
 // --- globals ---
 extern char g_gameDataManager;                  // 0xEEDF08 global static-data manager
@@ -44,7 +45,6 @@ SSetItemList*       GameData_GetOrCreateSetItemList(void* pManager, DWORD dwKey)
 // Item-type predicates / classifiers (foreign free functions; pwTypeWord points at the record's
 // packed type WORD at rec+0).
 int   GetItemSubtypeIndex(const WORD* pwTypeWord);                 // 0x9DB5E0 -> 0..11 or -1
-bool  IsEquipmentWithSet(const WORD* pwTypeWord);                  // 0x56FA30
 DWORD ClassifyItemType(const WORD* pwTypeWord);                    // 0x973680
 DWORD PackTypeGroupIdentifier(SItemSetRecordView* pSet, DWORD dwTID4, DWORD dwCountryCopy,
                               DWORD dwExt1C4Low, DWORD dwExt1D0, DWORD dwRarity);   // 0x666470
@@ -127,7 +127,7 @@ DWORD CItemData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
                 nNeed = 2;                                      // two slots for idx >= 11
             }
             DWORD dwKey;
-            if (IsEquipmentWithSet(&m_record.wTypeBits))
+            if (STypeID(m_record.wTypeBits).IsArmor())   // 0x56FA30
                 dwKey = PackTypeGroupIdentifier(pSet, m_record.GetTID4(), m_record.byCountryCopy,
                                                 (BYTE)m_record.dwExt1C4, m_record.byExt1D0,
                                                 m_record.dwRarity);

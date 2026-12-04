@@ -8,6 +8,7 @@
 #include "BSLib/BSDebug.h"      // BSAssertDialog (0x49E490)
 #include <intrin.h>             // __debugbreak
 #include "SGWndRuntimeClass.h"
+#include "TypeID.h"             // STypeID::IsGold (0x871DE0)
 
 // ---- globals (addresses in comments; real pooled std::map, real pool) ----------------------------
 CMemPool<0x5331303030310000ui64, stDropItemData, 100, 1> g_poolDropItemData;   // 0xEEDCC0
@@ -15,7 +16,6 @@ CDropItemManager g_DropItemManager;                                            /
 
 // ---- foreign helpers (index names are sub_*; owner free/unported, typed externs for readability) --
 // Item-type predicates (free functions). Formulas documented from the analysis.
-extern bool ItemType_IsGold(WORD wTypeId);        // 0x871DE0  gold item type
 extern bool ItemType_IsTypeID31(WORD wTypeId);    // 0x4E8DD0  typeID(3,1)
 
 // Party manager (0xEEEBD8) membership test. The original inlines a scan of the party member list
@@ -87,7 +87,7 @@ void CDropItemManager::AddItem(DWORD dwGID, int nTimerMs, const SDropSpawnPos* p
         pRec = g_poolDropItemData.AllocRaw();   // POD, uninitialised
         m_mapDropItems.insert(DropItemMap::value_type(dwGID, pRec));
         pRec->dwFlags = 0;
-        if (ItemType_IsGold(wTypeId))
+        if (STypeID(wTypeId).IsGold())
             pRec->dwFlags |= 0x8;
         else if (ItemType_IsTypeID31(wTypeId))
             pRec->dwFlags |= 0x10;

@@ -11,7 +11,7 @@
 #include "CGFXVideo3d.h"                        // g_pCamera: the clear colour
 #include "CD3DApplication.h"                    // g_nBackBufferWidth / g_nBackBufferHeight
 #include "CGame.h"                              // g_Game: the language (pre-logo)
-#include "SWorldView.h"                         // g_World: the title-screen region
+#include "Landscape/MapEngine/SWorld.h"                         // g_World: the title-screen region
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime
 
 // 0x00EED934 (registered at 0xD750A0): "CPSLogo", sizeof 0x110, base CPSOuterInterface.
@@ -22,7 +22,6 @@ SGWndRuntimeClass g_CPSLogoRuntimeClass("CPSLogo", CPSLogo::CreateObject, CPSLog
 extern SGWndRuntimeClass g_CIFWndRuntimeClass;     // 0x00EE9808
 extern SGWndRuntimeClass g_CPSTitleRuntimeClass;   // 0x00EEDBC4
 
-extern SWorldView          g_worldView;            // 0x01101950 (accessor 0x9EDD60 inlined)
 
 // 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
 extern int g_nOuterScreenFlag;
@@ -129,6 +128,6 @@ int CPSLogo::DispatchEnabledPhases()
 int CPSLogo::OnRun()
 {
     const D3DXVECTOR3 vExtent(kTitleRegionExtent, 0.0f, kTitleRegionExtent);
-    g_worldView.vfptr->PrepareRegionArea(&g_worldView, TITLE_REGION_ID, &vExtent);
+    g_World.PrepareRegionArea(TITLE_REGION_ID, &vExtent);
     return 0;   // the original returns the world call's EAX
 }

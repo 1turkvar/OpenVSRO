@@ -26,10 +26,11 @@ public:
     };
 
     // 0x9AC5F1 (inline in the static constructor; client 0xA01F20): items of the header and the
-    // object, the object at +0C.
+    // object, the object at +0C. The client rounds the item size up to 8 (SWorld's pools:
+    // SBlockCache 12 + 3300 = 3312, SIsBig 12 + 219 -> 232, SRegionCache 12 + 11139 -> 11152).
     CInstPool()
 #ifdef SRO_CLIENT
-        : CAllocPool(qwTypeName, sizeof(Item) + sizeof(T), nCount, nFlag, FALSE)
+        : CAllocPool(qwTypeName, (sizeof(Item) + sizeof(T) + 7) & ~7, nCount, nFlag, FALSE)
 #else
         : CAllocPool(qwTypeName, sizeof(Item) + sizeof(T), nCount)
 #endif

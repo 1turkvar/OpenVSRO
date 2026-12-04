@@ -424,7 +424,7 @@ public:
     WORD                         m_wActiveStates;        // +0x65C one bit per state
     WORD                         m_wPad65E;              // +0x65E
     SCharacterRecord*            m_pCharRecord;          // +0x660 the ref record (m_pRefObj)
-    DWORD                        m_dwExtraRefData;       // +0x664 m_pLodData->dwExtraRefData
+    const LWString*              m_pSoundClass;          // +0x664 m_pLodData->pSoundClass: the cue class of the model
     SMovementCtl                 m_movement;             // +0x668
     SCharLodData*                m_pLodData;             // +0x728 global-id record of the model
     SInterpFloat                 m_animSpeedBlend;       // +0x72C model animation speed, 0.5 s
@@ -519,7 +519,7 @@ C_ASSERT(offsetof(CICharactor, m_pCurrentStateSlot)  == 0x518);
 C_ASSERT(offsetof(CICharactor, m_aStateSlot)         == 0x51C);
 C_ASSERT(offsetof(CICharactor, m_wActiveStates)      == 0x65C);
 C_ASSERT(offsetof(CICharactor, m_pCharRecord)        == 0x660);
-C_ASSERT(offsetof(CICharactor, m_dwExtraRefData)     == 0x664);
+C_ASSERT(offsetof(CICharactor, m_pSoundClass)        == 0x664);
 C_ASSERT(offsetof(CICharactor, m_movement)           == 0x668);
 C_ASSERT(offsetof(CICharactor, m_pLodData)           == 0x728);
 C_ASSERT(offsetof(CICharactor, m_animSpeedBlend)     == 0x72C);

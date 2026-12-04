@@ -5,15 +5,20 @@
 class ICompoundObj;
 
 // SModelRendererView: a minimal typed view of the renderer object held at +0x20 of the engine render
-// context (0x1112FB0; the accessor 0xBC1030, reached through the inlined thunk 0xBBDA90). The class is
-// not ported. Only the slots CIObject::Render calls are modelled; slot 10 takes the model, the other
+// context (CGlobalObj::m_pRenderer; the accessor 0xBC1030, reached through the inlined thunk 0xBBDA90):
+// a CObjRendererVS (0x140 bytes, constructor 0xBF7640; IObjRenderer-derived). The class is not ported. Only the slots CIObject::Render calls are modelled; slot 10 takes the model, the other
 // three are argument-free passes whose individual roles are not recovered, so they keep their slot
 // numbers.
 struct SModelRendererView
 {
     struct Vtbl
     {
-        void* reserved_00_02[3];                                                     // slots 0..2
+        // slot 0 (+0x00): the scalar deleting destructor (CGlobalObj deletes the renderer with flags 1).
+        void (__thiscall* DeletingDestructor)(SModelRendererView* pRenderer, unsigned int nFlags);
+        // slot 1 (+0x04): create the device objects of a new renderer (CGlobalObj::CreateObjectRenderer).
+        BOOL (__thiscall* Create)(SModelRendererView* pRenderer);
+        // slot 2 (+0x08): release them (CGlobalObj::ReleaseRendererResources).
+        void (__thiscall* Release)(SModelRendererView* pRenderer);
         void (__thiscall* RenderPass3)(SModelRendererView* pRenderer);              // slot 3  (+0x0C)
         void* reserved_04;                                                           // slot 4
         void (__thiscall* RenderPass5)(SModelRendererView* pRenderer);              // slot 5  (+0x14)

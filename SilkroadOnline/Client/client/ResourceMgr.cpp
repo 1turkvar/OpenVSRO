@@ -1,4 +1,5 @@
 #include "ResourceMgr.h"
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "BSLib/BSDebug.h"           // BSAssertDialog (0x49E490)
 #include "ObjGeneralInfo.h"          // 0xBD48E0 ObjGeneralInfo::~ObjGeneralInfo is a ported class - real symbol
 
@@ -101,9 +102,7 @@ extern void  (__thiscall* CIBStaticW_dtor)(void* pWrapper);   // 0xC1C550 CIBSta
 // on the stack, so its ctor/dtor/name-assign come from its own object - no deferred thunk or vftable
 // boundary global is declared for it here.
 
-// CGlobalObj accessors (device / file manager root) and animation helpers (coverage owner '?').
-extern int   (__thiscall* GetMemberAtOffset488)(void* pRoot);  // 0xBC0FB0 device getter
-extern int   (__thiscall* GetMemberAtOffset28)(void* pRoot);   // 0xBC1020 global manager getter (returns BCF590 receiver)
+// Animation helpers (coverage owner '?').
 extern void  (__thiscall* ReturnThis)(void* pLocalContext);    // 0xBC49B0 lib:crt - initialise the local context byte
 extern int   (__thiscall* LoadResourceAcquireA)(void* pManager, int nKind, int nKey, void* pLocalContext, void* ppOut);  // 0xBCF590
 extern void  (__thiscall* IsResourceReady)(void* pAnimation);  // 0xC02050 initialise the animation (owner '?')
@@ -113,7 +112,6 @@ extern void  (__thiscall* IsResourceReady)(void* pAnimation);  // 0xC02050 initi
 int g_compoundPoolChar;         // 0x11138F0 compound pool (character)
 int g_compoundPoolBuilding;     // 0x1113948 compound pool (building)
 int g_compoundPoolSimple;       // 0x11139A0 compound pool (simple)
-unsigned char g_globalObjRoot;  // 0x1112FB0 CGlobalObj root object (device / file manager); its address is the receiver
 }
 
 // Call the N-th (byte-offset) virtual of a raw object: slot at *(*(void**)p + off).
@@ -352,7 +350,7 @@ void* CResourceMgr::AcquireAnimation(void* pszKey, int bInitialize)
     char localContext;
     ReturnThis(&localContext);
     void* pOut = 0;
-    void* pManager = reinterpret_cast<void*>(GetMemberAtOffset28(&g_globalObjRoot));
+    void* pManager = g_GlobalObj.GetResourceManager();
     if ( !LoadResourceAcquireA(pManager, 3, reinterpret_cast<int>(pszKey), &localContext, &pOut) )
         return 0;
     if ( !pOut )
@@ -437,7 +435,7 @@ void* CResourceMgr::CreateDynamicVertexBuffer(int nDesc, int nCountOption, int n
     int* pObj = 0;
     if ( pMem )
         pObj = reinterpret_cast<int*>(CVBDynamic_ctor(pMem));
-    int pDevice = GetMemberAtOffset488(&g_globalObjRoot);
+    int pDevice = g_GlobalObj.IsSoftwareSkinning();
     int r = VSlot<int (__thiscall*)(int*, int*, int, int*, int)>(pObj, 8)(pObj, &nDesc, nCountOption, &nFormat, pDevice);
     if ( r )
         return pObj + 6;
@@ -464,7 +462,7 @@ void* CResourceMgr::CreateStaticVertexBuffer(int nDesc, int nCountOption, int nF
     int* pObj = 0;
     if ( pMem )
         pObj = reinterpret_cast<int*>(CVBStatic_ctor(pMem));
-    int pDevice = GetMemberAtOffset488(&g_globalObjRoot);
+    int pDevice = g_GlobalObj.IsSoftwareSkinning();
     int r = VSlot<int (__thiscall*)(int*, int*, int, int*, int)>(pObj, 8)(pObj, &nDesc, nCountOption, &nFormat, pDevice);
     if ( r )
         return pObj + 6;
@@ -492,7 +490,7 @@ void* CResourceMgr::CreateDynamicIndexBuffer(int nCountOption)
     void* pObj = 0;
     if ( pMem )
         pObj = CIBDynamicW_ctor(pMem);
-    int pDevice = GetMemberAtOffset488(&g_globalObjRoot);
+    int pDevice = g_GlobalObj.IsSoftwareSkinning();
     return CIBDynamicW_InitializeBuffer(pObj, nCountOption, pDevice) != 0 ? pObj : 0;
 }
 
@@ -514,7 +512,7 @@ void* CResourceMgr::CreateStaticIndexBuffer(int nCountOption)
     void* pObj = 0;
     if ( pMem )
         pObj = CIBStaticW_ctor(pMem);
-    int pDevice = GetMemberAtOffset488(&g_globalObjRoot);
+    int pDevice = g_GlobalObj.IsSoftwareSkinning();
     return CIBStaticW_InitializeBuffer(pObj, nCountOption, pDevice) != 0 ? pObj : 0;
 }
 

@@ -1,4 +1,5 @@
 #include "CRTModParticle.h"
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "ModDataParticle.h"          // ParticleKeyframe = the per-source descriptor records (m_keyframes)
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the real engine pool that backs the entry objects
 #include <new>                         // placement new over the pool block (the mapped entry ctor)
@@ -107,10 +108,6 @@ C_ASSERT(offsetof(SParticleRendererVtbl, Submit) == 0x34);
 
 
 
-// --- shared render context object (the global at 0x1112FB0): only its address is taken and handed to
-//     the accessor thunks below (0xBC1030/0xBC1070/0xBC0FF0/0xBC1100/0xBC0FD0). ---------------------
-extern char g_particleRenderContext_1112FB0;   // 0x1112FB0
-
 // --- the pooled entry allocator (the CAllocPool global at 0x1114830). Only its address is taken; the
 //     accessed layout is the real CAllocPool view. -------------------------------------------------
 extern char g_particleEntryPool_1114830;       // 0x1114830
@@ -119,13 +116,6 @@ extern char g_particleEntryPool_1114830;       // 0x1114830
 extern int g_particleRenderEnabled_1113160;    // 0x1113160  master render enable
 extern int g_particleDeferredEnabledA_111315C; // 0x111315C  deferred-submission enable A
 extern int g_particleDeferredEnabledB_1113154; // 0x1113154  deferred-submission enable B
-
-// --- render-context accessors (free index names; __thiscall accessor over the context at +offset). --
-extern SParticleFactory*  (__thiscall* ParticleRenderContext_GetFactory)(void* renderContext);         // 0xBC1070 (+0x24)
-extern SParticleRenderer* (__thiscall* ParticleRenderContext_GetRenderer)(void* renderContext);        // 0xBC1030 (+0x20)
-extern DWORD              (__thiscall* ParticleRenderContext_GetStamp)(void* renderContext);           // 0xBC0FF0 (+0x188)
-extern DWORD              (__thiscall* ParticleRenderContext_GetUpdateArgument)(void* renderContext);   // 0xBC1100 (+0x16C)
-extern DWORD              (__thiscall* ParticleRenderContext_GetRenderGate)(void* renderContext);       // 0xBC0FD0 (+0x1A8)
 
 // --- attachment lookup + matrix helpers + the compound-object detach sink (free index names). -------
 extern void*               (__thiscall* ParticleAttachmentSet_FindSelector)(void* attachmentSet, char selector);      // 0xBF0580
@@ -140,8 +130,6 @@ extern void (__thiscall* ReleaseOwnedObject)(CEffectParticle* entry);   // 0xC80
 extern BOOL (__thiscall* InitializeParticleRuntimeEffect)(              // 0xC816C0 owner '?' - build one runtime effect
     CEffectParticle* entry, int selector, const LString* effect, const LString* attachment,
     const float* xyz, int enabled, float scale, DWORD delay);
-
-static void* ParticleRenderContextPtr() { return &g_particleRenderContext_1112FB0; }
 
 static void MakeIdentityMatrix(float m[16])
 {
@@ -366,7 +354,7 @@ void ParticleEntry::ForwardRuntime(DWORD argument)
 // the owner context (optionally with the owner's name). BUG: assumes runtime is non-null on entry.
 int ParticleEntry::UpdateRuntime()
 {
-    DWORD updateArgument = ParticleRenderContext_GetUpdateArgument(ParticleRenderContextPtr());
+    DWORD updateArgument = g_GlobalObj.GetEffectTime();
     int result = runtime->vtbl->Update(runtime, updateArgument);
     if (!static_cast<BYTE>(result))
     {
@@ -420,15 +408,15 @@ int ParticleEntry::SetEnabled(int enable, int forceNotify)
 // the transform, and forward the cached runtime value.
 int ParticleEntry::Notify(int create)
 {
-    SParticleFactory* factory = ParticleRenderContext_GetFactory(ParticleRenderContextPtr());
+    SParticleFactory* factory = reinterpret_cast<SParticleFactory*>(g_GlobalObj.GetEffectManager());
     int result = reinterpret_cast<int>(factory);
     if (factory && !delayRemaining)
     {
         if (create)
         {
             ReleaseOrDetach();
-            startStamp = ParticleRenderContext_GetStamp(ParticleRenderContextPtr());
-            factory = ParticleRenderContext_GetFactory(ParticleRenderContextPtr());
+            startStamp = g_GlobalObj.GetOption188();
+            factory = reinterpret_cast<SParticleFactory*>(g_GlobalObj.GetEffectManager());
             result = factory->vtbl->Create(factory, &desc.effectName, &runtime);
             if (runtime)
             {
@@ -505,7 +493,7 @@ void ParticleEntry::UpdateTransform()
 // render). BUG: a deferred submission can still run after UpdateRuntime nulled the runtime.
 void ParticleEntry::Render()
 {
-    SParticleFactory* factory = ParticleRenderContext_GetFactory(ParticleRenderContextPtr());
+    SParticleFactory* factory = reinterpret_cast<SParticleFactory*>(g_GlobalObj.GetEffectManager());
     if (!factory
         || !g_particleRenderEnabled_1113160
         || !(active || enabled)
@@ -515,7 +503,7 @@ void ParticleEntry::Render()
 
     if ((desc.requireRenderGate & 1) != 0)
     {
-        if (!ParticleRenderContext_GetRenderGate(ParticleRenderContextPtr()))
+        if (!g_GlobalObj.GetOption1A8())
             return;
         if (!runtime)
         {
@@ -532,7 +520,7 @@ void ParticleEntry::Render()
 
     if (desc.deferredRender && g_particleDeferredEnabledA_111315C && g_particleDeferredEnabledB_1113154)
     {
-        SParticleRenderer* renderer = ParticleRenderContext_GetRenderer(ParticleRenderContextPtr());
+        SParticleRenderer* renderer = reinterpret_cast<SParticleRenderer*>(g_GlobalObj.GetRenderer());
         renderer->vtbl->Submit(renderer, this);
     }
     else if (runtime)
@@ -544,7 +532,7 @@ void ParticleEntry::Render()
 // 0xC81820: build a free (unattached) effect directly from a descriptor.
 BOOL ParticleEntry::InitDirect(const ParticleDescriptor* source, DWORD delay)
 {
-    if (!ParticleRenderContext_GetFactory(ParticleRenderContextPtr()))
+    if (!reinterpret_cast<SParticleFactory*>(g_GlobalObj.GetEffectManager()))
         return FALSE;
 
     desc.Assign(source);
@@ -556,7 +544,7 @@ BOOL ParticleEntry::InitDirect(const ParticleDescriptor* source, DWORD delay)
     localOffset[1] = scale * localOffset[1];      // BUG: Y pre-scaled, then scaled again in UpdateTransform
     contextMatrix = source->context->vtbl->GetMatrix(source->context);
     registryKey = source->registryKey;
-    startStamp = ParticleRenderContext_GetStamp(ParticleRenderContextPtr());
+    startStamp = g_GlobalObj.GetOption188();
     delayRemaining = delay;
     return TRUE;
 }
@@ -565,7 +553,7 @@ BOOL ParticleEntry::InitDirect(const ParticleDescriptor* source, DWORD delay)
 BOOL ParticleEntry::InitAttached(int selector, const LString* attachmentName,
                                  const ParticleDescriptor* source, DWORD delay)
 {
-    if (!ParticleRenderContext_GetFactory(ParticleRenderContextPtr()))
+    if (!reinterpret_cast<SParticleFactory*>(g_GlobalObj.GetEffectManager()))
         return FALSE;
 
     desc.Assign(source);
@@ -583,7 +571,7 @@ BOOL ParticleEntry::InitAttached(int selector, const LString* attachmentName,
     scale = desc.context->vtbl->GetScale(desc.context);
     contextMatrix = source->context->vtbl->GetMatrix(source->context);
     registryKey = source->registryKey;
-    startStamp = ParticleRenderContext_GetStamp(ParticleRenderContextPtr());
+    startStamp = g_GlobalObj.GetOption188();
     delayRemaining = delay;
     return TRUE;
 }
@@ -646,7 +634,7 @@ int CRTModParticle::Initialize(int param0C, int context08, int param10, int para
 {
     if (!CRTMod::Initialize(param0C, context08, param10, param04, param14))
         return 0;
-    if (!ParticleRenderContext_GetFactory(ParticleRenderContextPtr()))
+    if (!reinterpret_cast<SParticleFactory*>(g_GlobalObj.GetEffectManager()))
         return 0;
 
     ModDataParticle* data = reinterpret_cast<ModDataParticle*>(param04);

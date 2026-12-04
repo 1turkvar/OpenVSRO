@@ -1,13 +1,9 @@
 #include "CVisibleChecker.h"
 #include <string.h>                      // memcpy
-#include "EngineCommon/AllocPool.h"      // CAllocPool: the transform-matrix pool (0x1112F10)
+#include "CFrustum.h"                    // g_matrixPool64_1112F10 (the 64-byte matrix pool)
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 
 // ---- shared engine globals / helpers (addresses in comments) -------------------------------------
-// The transform-matrix pool (CAllocPoolAlign16, tag 78, 64-byte blocks) and its matching free helper -
-// the same pool CCompoundObj/CObjRenderer use for matrices.
-extern char g_transformPool;                                         // 0x1112F10
-extern void (__thiscall* ReleaseTransformBlock)(void* pMatrix);      // 0xBC0970
 
 namespace {
     const DWORD POINT_VERTEX_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE;   // 0x42 = 66
@@ -18,7 +14,7 @@ CVisibleChecker::CVisibleChecker()
 {
     m_pQuery = 0;
     m_vertex.color = 0xFFFFFFFF;
-    m_pWorldMatrix = reinterpret_cast<D3DXMATRIX*>(reinterpret_cast<CAllocPool*>(&g_transformPool)->Alloc());
+    m_pWorldMatrix = static_cast<D3DXMATRIX*>(g_matrixPool64_1112F10.Alloc());
     D3DXMatrixIdentity(m_pWorldMatrix);   // quirk 5: stays identity for the object's whole lifetime
 }
 
@@ -42,7 +38,7 @@ void CVisibleChecker::Release()
     ReleaseQuery();
     if (m_pWorldMatrix)
     {
-        ReleaseTransformBlock(m_pWorldMatrix);
+        g_matrixPool64_1112F10.Free(m_pWorldMatrix);   // 0xBC0970
         m_pWorldMatrix = 0;
     }
 }

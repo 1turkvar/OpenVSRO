@@ -10,14 +10,13 @@
 #include "client/ClientNet.h"                 // g_pClientNet
 #include "CGWorld.h"                            // g_pGWorld (the world loader)
 #include "CGEffSoundBody.h"                     // g_pSoundBody: the music
-#include "SWorldView.h"                         // g_World: the caches
+#include "Landscape/MapEngine/SWorld.h"                         // g_World: the caches
 #include "CStreamingMusicPlayer.h"              // DestroyGlobalAudioStream
 
 // 0x00EED894 (registered at 0xD74630): "CPSQuit", sizeof 0xE4, base CPSilkroad.
 SGWndRuntimeClass g_CPSQuitRuntimeClass("CPSQuit", CPSQuit::CreateObject, CPSQuit::DestroyObject,
                                         &g_CPSilkroadRuntimeClass, sizeof(CPSQuit), 0);
 
-extern SWorldView           g_worldView;                 // 0x01101950 (accessor 0x9EDD60 inlined)
 
 // 0x84CBA0
 CPSQuit::CPSQuit()   // : CPSilkroad()
@@ -102,7 +101,7 @@ void CPSQuit::UpdateChildrenAndOrder()
         g_pClientNet->Shutdown();
         g_pClientNet = NULL;
     }
-    g_worldView.vfptr->ResetWorldCaches(&g_worldView);
+    g_World.ResetWorldCaches();
     g_pRegionManager->Clear();
     g_pMainFrame->Shutdown();
     PostMessageA(g_pMainFrame->GetHWnd(), WM_DESTROY, 0, 0);

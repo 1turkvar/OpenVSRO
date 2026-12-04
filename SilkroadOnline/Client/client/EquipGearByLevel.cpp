@@ -1,4 +1,5 @@
 #include "EquipGearByLevel.h"
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "CGame.h"                      // g_Game (its pack files / settings)
 #include "SGWndRuntimeClass.h"
 #include <stdio.h>                              // swprintf_s
@@ -23,9 +24,6 @@ extern SGWndRuntimeClass g_CICUserRuntimeClass;   // 0x00EF1BC0  CICUser
 extern SGWndRuntimeClass g_CICCosRuntimeClass;   // 0x00EEF6F0  CICCos
 extern SGWndRuntimeClass g_CICScriptObjRuntimeClass;   // 0x00EF1D8C  CICScriptObj
 // The file manager of the resource files is g_Game.m_pDataFM (0x00EED34C; its slot 46 is Access).
-// The resource manager root (CGlobalObj member getter 0xBC1020 through the thunk 0xBBDA50).
-extern char g_resourceManagerRoot;                                                              // 0x01112FB0
-extern void* (__thiscall* ResManager_GetMember28)(void* root);                                  // 0xBC1020
 // The global-id hash map behind 0xA93A80 (instance 0x0110AF80, unported).
 struct SGlobalIdHashMapView;
 extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
@@ -108,7 +106,7 @@ namespace
 
     IResourceMgr* GetResourceMgr()
     {
-        return static_cast<IResourceMgr*>(ResManager_GetMember28(&g_resourceManagerRoot));
+        return g_GlobalObj.GetResourceManager();
     }
 
     // Load the model file strModel into the character model: 0 when the file does not exist or does

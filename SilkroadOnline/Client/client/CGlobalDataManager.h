@@ -222,6 +222,12 @@ public:
     // 0x93F670: the packed TypeID word of dwRefObjId's record.
     STypeID                    GetTIDFromObjectID(DWORD dwRefObjId);               // 0x93F670
 
+    // --- the character / skill records by id (CGEffSoundBody's cue handlers) ---
+    // 0x93F630: the character record of dwRefObjId (0x93F370 -> CCharacterData record, 0x971210).
+    struct SCharacterRecord*   GetCharacterData(DWORD dwRefObjId);                 // 0x93F630
+    // 0x93F5D0: the skill record of dwSkillId (FindSkillDataOnDemand 0x93F250 -> +0x774, 0x95F4D0).
+    struct SSkillRecordView*   GetSkillData(DWORD dwSkillId);                      // 0x93F5D0
+
     // --- event zones / structures ---
     // 0x9383E0 (index name FindRecordAt1364): the event zone byKey (map +0x554), NULL on a miss.
     SEventZoneRuleView*        FindRecordAt1364(BYTE byKey);                       // 0x9383E0

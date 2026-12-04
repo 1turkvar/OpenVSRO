@@ -6,27 +6,12 @@
 #include <stdlib.h>         // free (::operator new maps to malloc)
 #include <math.h>           // fabs
 #include "CD3DApplication.h" // g_fBackBufferWidth / g_fBackBufferHeight (the screen clip)
+#include "CTextureMgr.h"     // AllocTexDescRegion / ReleaseTexDescRegion (the glyph atlas strips)
 
 // ===========================================================================
 // Foreign sub-objects and shared render externs (typed, driven at their binary
 // addresses; owners not yet ported -> NOT reinvented, per the porting rules).
 // ===========================================================================
-
-// ---- SNGFontCharTex (glyph +0x0C atlas-slot sub-object) --------------------
-extern void  (__thiscall* SNGFontCharTex_Construct)(SNGFontCharTex*);       // 0xBBDC20 (+0x14=1,+0x18=0)
-extern void  (__thiscall* SNGFontCharTex_Destruct)(SNGFontCharTex*);        // 0xBBDC30
-extern void* (__thiscall* SNGFontCharTex_GetTexture)(SNGFontCharTex*);      // 0xBBDC10 -> IDirect3DTexture9*
-extern int   (__thiscall* SNGFontCharTex_GetSlotX)(SNGFontCharTex*);        // 0xBBDC60
-extern int   (__thiscall* SNGFontCharTex_GetSlotY)(SNGFontCharTex*);        // 0xBBDC70
-extern int   (__thiscall* SNGFontCharTex_GetTexWidth)(SNGFontCharTex*);     // 0xBBDC80
-extern int   (__thiscall* SNGFontCharTex_GetTexHeight)(SNGFontCharTex*);    // 0xBBDC90
-extern int   (__thiscall* SNGFontCharTex_GetSlotWidth)(SNGFontCharTex*);    // 0xBBDCA0
-extern int   (__thiscall* SNGFontCharTex_GetSlotHeight)(SNGFontCharTex*);   // 0xBBDCB0
-
-// ---- global font-atlas manager (@0x11123CD): allocates/releases a slot for a tex
-extern int   (__thiscall* NGFontAtlas_AllocSlot)(void* atlas, int w, int h, SNGFontCharTex* tex); // 0xBBDCE0
-extern void  (__thiscall* NGFontAtlas_ReleaseSlot)(void* atlas, SNGFontCharTex* tex);             // 0xBBDCF0
-extern void* g_pNGFontAtlas_11123CD;   // 0x11123CD (atlas-manager object; "this" for the two above)
 
 // ---- SNGFont (font-face) foreign members (GDI font creation is out of scope) ----
 extern void  (__thiscall* InitializeFontObjectString)(SNGFont* self);       // 0x468A50 ctor-string init
@@ -57,16 +42,16 @@ namespace
 // SNGFontChar  (pool New()/Delete() drive the atlas-slot sub-object)
 // ===========================================================================
 
-// 0x493A30 (pool New() inlined): CAllocPool::Alloc then SNGFontCharTex ctor.
+// 0x493A30 (pool New() inlined): CAllocPool::Alloc then the STexDescEG constructor (0xBBDC20, by the
+// member's own constructor).
 SNGFontChar::SNGFontChar()
 {
-    SNGFontCharTex_Construct(&tex);
 }
 
-// 0x493AA0 (pool Delete() inlined): SNGFontCharTex dtor before the free-list push.
+// 0x493AA0 (pool Delete() inlined): the STexDescEG destructor (0xBBDC30, by the member's own
+// destructor) before the free-list push.
 SNGFontChar::~SNGFontChar()
 {
-    SNGFontCharTex_Destruct(&tex);
 }
 
 // ===========================================================================
@@ -403,25 +388,25 @@ int CNGFontCharManager::LoadGlyph(const DWORD* key, SNGFontChar** out)
         return 0;
     }
 
-    if (NGFontAtlas_AllocSlot(g_pNGFontAtlas_11123CD, blackBoxX, destRows, &glyph->tex) < 0)
+    if (AllocTexDescRegion(blackBoxX, destRows, &glyph->tex) < 0)
     {
-        NGFontAtlas_ReleaseSlot(g_pNGFontAtlas_11123CD, &glyph->tex);   // quirk: releases an unallocated slot
+        ReleaseTexDescRegion(&glyph->tex);   // quirk: releases an unallocated slot
         m_poolChar.Delete(*out);
         *out = NULL;
         return 0;
     }
 
-    int slotX = SNGFontCharTex_GetSlotX(&glyph->tex);
-    int slotY = SNGFontCharTex_GetSlotY(&glyph->tex);
-    int slotW = SNGFontCharTex_GetSlotWidth(&glyph->tex);
-    int slotBottom = SNGFontCharTex_GetSlotY(&glyph->tex) + SNGFontCharTex_GetSlotHeight(&glyph->tex);
+    int slotX = glyph->tex.GetSlotX();
+    int slotY = glyph->tex.GetSlotY();
+    int slotW = glyph->tex.GetSlotWidth();
+    int slotBottom = glyph->tex.GetSlotY() + glyph->tex.GetSlotHeight();
 
-    if (!SNGFontCharTex_GetTexture(&glyph->tex))
+    if (!glyph->tex.GetTexture())
     {
         // GNFontChar.cpp:252 "GetTexture() == NULL" (non-fatal assert in release)
     }
 
-    IDirect3DTexture9* pTex = static_cast<IDirect3DTexture9*>(SNGFontCharTex_GetTexture(&glyph->tex));
+    IDirect3DTexture9* pTex = static_cast<IDirect3DTexture9*>(glyph->tex.GetTexture());
     D3DLOCKED_RECT lr;
     RECT rect;
     rect.left = slotX;
@@ -431,7 +416,7 @@ int CNGFontCharManager::LoadGlyph(const DWORD* key, SNGFontChar** out)
     if (pTex->LockRect(0, &lr, &rect, 0))   // nonzero HRESULT = failure
     {
         // GNFontChar.cpp:257 "LockRect"
-        NGFontAtlas_ReleaseSlot(g_pNGFontAtlas_11123CD, &glyph->tex);
+        ReleaseTexDescRegion(&glyph->tex);
         m_poolChar.Delete(*out);
         *out = NULL;
         return 0;
@@ -443,15 +428,15 @@ int CNGFontCharManager::LoadGlyph(const DWORD* key, SNGFontChar** out)
     pTex->UnlockRect(0);
 
     glyph->uMin = static_cast<float>(static_cast<double>(slotX)
-                 / static_cast<double>(SNGFontCharTex_GetTexWidth(&glyph->tex)));
+                 / static_cast<double>(glyph->tex.GetTexWidth()));
     glyph->vMin = static_cast<float>(static_cast<double>(slotY)
-                 / static_cast<double>(SNGFontCharTex_GetTexHeight(&glyph->tex)));
+                 / static_cast<double>(glyph->tex.GetTexHeight()));
     glyph->uMax = static_cast<float>(static_cast<double>(slotW)
-                 / static_cast<double>(SNGFontCharTex_GetTexWidth(&glyph->tex)));
+                 / static_cast<double>(glyph->tex.GetTexWidth()));
     glyph->vMax = static_cast<float>(static_cast<double>(slotBottom)
-                 / static_cast<double>(SNGFontCharTex_GetTexHeight(&glyph->tex)));
+                 / static_cast<double>(glyph->tex.GetTexHeight()));
 
-    glyph->wAdvance = static_cast<WORD>(SNGFontCharTex_GetSlotWidth(&glyph->tex));
+    glyph->wAdvance = static_cast<WORD>(glyph->tex.GetSlotWidth());
     glyph->wAdvance += static_cast<WORD>(gm.gmCellIncX
                        - static_cast<WORD>(gm.gmBlackBoxX)
                        - static_cast<WORD>(gm.gmptGlyphOrigin.x));
@@ -463,7 +448,7 @@ int CNGFontCharManager::LoadGlyph(const DWORD* key, SNGFontChar** out)
 // 0x4930D0
 void CNGFontCharManager::FreeGlyph(SNGFontChar* glyph)
 {
-    NGFontAtlas_ReleaseSlot(g_pNGFontAtlas_11123CD, &glyph->tex);
+    ReleaseTexDescRegion(&glyph->tex);
     m_poolChar.Delete(glyph);
 }
 
@@ -471,7 +456,7 @@ void CNGFontCharManager::FreeGlyph(SNGFontChar* glyph)
 void CNGFontCharManager::DrawGlyphQuad(SNGFontChar* glyph, float x, float y, float width)
 {
     float right = width + x;
-    float bottom = static_cast<float>(SNGFontCharTex_GetSlotHeight(&glyph->tex)) + y;
+    float bottom = static_cast<float>(glyph->tex.GetSlotHeight()) + y;
 
     // quad UVs (TL, TR, BR, BL)
     m_quad[0].u = glyph->uMin; m_quad[0].v = glyph->vMin;
@@ -518,8 +503,8 @@ void CNGFontCharManager::DrawGlyphQuad(SNGFontChar* glyph, float x, float y, flo
 void CNGFontCharManager::DrawScaledGlyph(DWORD color, SNGFontChar* glyph, float x, float y,
                                          int shadow, float scale)
 {
-    float right = static_cast<float>(SNGFontCharTex_GetSlotWidth(&glyph->tex)) * scale + x;
-    float bottom = static_cast<float>(SNGFontCharTex_GetSlotHeight(&glyph->tex)) * scale + y;
+    float right = static_cast<float>(glyph->tex.GetSlotWidth()) * scale + x;
+    float bottom = static_cast<float>(glyph->tex.GetSlotHeight()) * scale + y;
 
     if (!(right >= 0.0f && g_fBackBufferWidth >= x && bottom >= 0.0f && g_fBackBufferHeight >= y))
         return;
@@ -531,7 +516,7 @@ void CNGFontCharManager::DrawScaledGlyph(DWORD color, SNGFontChar* glyph, float 
     m_quad[3].u = glyph->uMin; m_quad[3].v = glyph->vMax;
 
     IDirect3DDevice9* dev = g_RStateMgr.m_pDevice;
-    void* pTex = SNGFontCharTex_GetTexture(&glyph->tex);
+    void* pTex = glyph->tex.GetTexture();
 
     g_RStateMgr.SetTexture(0, static_cast<IDirect3DBaseTexture9*>(pTex));
     g_RStateMgr.SetFVF(FONT_FVF);

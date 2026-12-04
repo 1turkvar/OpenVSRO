@@ -1679,6 +1679,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmbox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEdit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFontTexture.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGFontCharManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGFontChar.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGFontGlyphCache.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFListItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSimpleListCtrl.obj \
@@ -1785,6 +1788,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SSiegeFortressRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMagicOptGroupRecord.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorld.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorldSlotArray.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegDataMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCOSDataMgr.obj \
@@ -1853,6 +1858,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDDJMem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\DDJTexture.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalObj.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EasyFx.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CFrustum.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTBone.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTDummy.obj \
@@ -1883,6 +1891,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STimeCheck.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SClientSettings.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextureCache.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CTextureMgr.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\STexData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\STexDescEG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\security\BlowFish.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\BSDebug.obj \
@@ -1981,6 +1992,7 @@ $(CL_OBJ)\SilkroadOnline\Client\client \
 $(CL_OBJ)\SilkroadOnline\Client\client\Data \
 $(CL_OBJ)\JMX_Library\BSLib\Util \
 $(CL_OBJ)\JMX_Library\gfx\gfxmainframe \
+$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine \
 $(CL_OBJ)\JMX_Library\EngineCommon:
 	@if not exist $@ mkdir $@
 
@@ -2054,9 +2066,14 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ /F
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\EngineCommon\ /Fd$(CL_OBJ)\JMX_Library\EngineCommon\ $<
 <<
 
+{SilkroadOnline\Client\Landscape\MapEngine}.cpp{$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\ /Fd$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\ $<
+<<
+
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\Common\Framework$(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\ThirdParty\libogg-1.1.3\src $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\Common\Framework $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine $(CL_OBJ)\ThirdParty\libogg-1.1.3\src $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 

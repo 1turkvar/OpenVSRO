@@ -1,20 +1,20 @@
 #include "CFrustum.h"
+#include "CGlobalObj.h"                    // g_GlobalObj.m_pBlock192 (the scratch matrix)
 #include "EngineCommon/AllocPoolAlign16.h"   // CAllocPoolAlign16 (the pooled view-projection matrix)
 #include <d3d9.h>        // D3DMATERIAL9 (debug material written by the ctor)
 #include <string.h>      // memcpy, memset
 #include <stdlib.h>      // free
 #include <new>           // operator new
 
-// --- globals (named; real owner/defining batch unresolved) ---
+// --- globals of the frustum translation unit (Frustum.cpp: its .bss block 0x1112E68..0x1112F60 sits
+// between g_RStateMgr's and CGlobalObj's, as its code between theirs) ---
+// 0x1112E68: debug-draw material, written by the ctor (consumed only by the dead debug-draw path).
+D3DMATERIAL9 g_debugMaterial_1112E68;
 // 0x1112EB0: the eight unit-NDC-cube corners, (re)written by every CFrustum ctor and read by
 // UpdateFromMatrices to produce the world-space frustum corners.
-extern D3DXVECTOR3 g_ndcCorners_1112EB0[8];
-// 0x1112F10: the shared 64-byte 16-aligned matrix pool ("S00078"); also CCompoundObj's transform pool.
-extern CAllocPoolAlign16<0x5330303037380000ULL, 64, 1000, 1> g_matrixPool64_1112F10;
-// 0x111316C: base pointer of a 64-byte-stride matrix array; slot 0 is a shared scratch matrix.
-extern D3DXMATRIX* g_pMatrixBase_111316C;
-// 0x1112E68: debug-draw material, written by the ctor (consumed only by the dead debug-draw path).
-extern D3DMATERIAL9 g_debugMaterial_1112E68;
+D3DXVECTOR3 g_ndcCorners_1112EB0[8];
+// 0x1112F10 (static initialiser 0xD79080, destroyed at exit 0xD7E5B0).
+CAllocPoolAlign16<0x5330303037380000ULL, 64, 1000, 1> g_matrixPool64_1112F10;
 
 // 0x9FC580 (__thiscall on the aabb float[6]): whether the segment (a..b) crosses the axis-aligned box.
 // Foreign free helper (owner unresolved); used only by the exact AABB test.
@@ -97,7 +97,8 @@ CFrustum::~CFrustum()
 // slot 1: 0xBBF050 — rebuild planes/corners from projection and view.
 bool CFrustum::UpdateFromMatrices(const D3DXMATRIX* pProj, const D3DXMATRIX* pView, float fFarOverride)
 {
-    D3DXMATRIX* scratch = g_pMatrixBase_111316C;   // quirk: clobbers the shared scratch matrix slot 0
+    // quirk: clobbers the render context's shared 192-byte block (0x111316C = g_GlobalObj + 0x1BC).
+    D3DXMATRIX* scratch = static_cast<D3DXMATRIX*>(g_GlobalObj.m_pBlock192);
     *scratch = *pProj;
 
     if (fFarOverride != 0.0f)
