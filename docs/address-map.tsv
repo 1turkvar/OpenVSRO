@@ -22056,3 +22056,22 @@ sro_client	0x46de20	sub_46DE20	CNIFWnd::DestroyBorderWindows
 sro_client	0x46de80	sub_46DE80	CNIFWnd::SetBorderWindowsVisible
 sro_client	0x46ded0	sub_46DED0	CNIFWnd::HitTestBorderWindows
 sro_client	0x46df40	sub_46DF40	CNIFWnd::HitTestBorderAndSetResizeCursor
+sro_client	0x474800	sub_474800	CNIFTileWnd::CNIFTileWnd
+sro_client	0x4748c0	sub_4748C0	CNIFTileWnd::~CNIFTileWnd
+sro_client	0x4748a0	sub_4748A0	CNIFTileWnd::`scalar deleting destructor' (vslot 2)
+sro_client	0x4757e0	sub_4757E0	CNIFTileWnd::`scalar deleting destructor' (CNIFTextBoard thunk, vslot 0)
+sro_client	0x474770	sub_474770	CNIFTileWnd::CreateObject
+sro_client	0x4747e0	sub_4747E0	CNIFTileWnd::DestroyObject
+sro_client	0x474750	sub_474750	CNIFTileWnd::GetClassMetadataAddress (vslot 0)
+sro_client	0x474760	sub_474760	CNIFTileWnd::GetClassMetadataValue (vslot 1)
+sro_client	0x474960	sub_474960	CNIFTileWnd::OnCreate (vslot 10)
+sro_client	0x4757d0	sub_4757D0	CNIFTileWnd::VirtualHook40 (vslot 40)
+sro_client	0x474d00	sub_474D00	CNIFTileWnd::RebuildGeometry (vslot 41)
+sro_client	0x474ed0	sub_474ED0	CNIFTileWnd::LoadFrameTextures (vslot 50)
+sro_client	0x475710	sub_475710	CNIFTileWnd::SetPrimaryTextureName (CNIFTextBoard vslot 13)
+sro_client	0x474980	sub_474980	CNIFTileWnd::InitializeTextures
+sro_client	0x474aa0	sub_474AA0	CNIFTileWnd::ReleaseTextures
+sro_client	0x4750a0	sub_4750A0	CNIFTileWnd::LoadCornerTextures
+sro_client	0x475400	sub_475400	CNIFTileWnd::LoadEdgeTextures
+sro_client	0x474c10	sub_474C10	CNIFTileWnd::ResetCornerTextureCoordinates
+sro_client	0x474b20	sub_474B20	CNIFTileWnd::ResetEdgeTextureCoordinates
