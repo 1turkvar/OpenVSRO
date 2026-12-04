@@ -19,7 +19,7 @@
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "SCharLodData.h"
-#include "SSkillDataView.h"
+#include "Data/CSkillData.h"
 #include "SGInterfaceView.h"
 #include "SScreenVertexBufferView.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer

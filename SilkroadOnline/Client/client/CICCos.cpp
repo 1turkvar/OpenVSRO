@@ -17,7 +17,7 @@
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "SGuildView.h"
 #include "SCharDependentDataView.h"
-#include "SSkillDataView.h"
+#include "Data/CSkillData.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "EquipGearByLevel.h"                   // EquipGearByLevelImpl

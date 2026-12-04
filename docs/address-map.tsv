@@ -23836,3 +23836,4 @@ sro_client	0x8ec7b0	sub_8EC7B0	SItemEffectEntry::SItemEffectEntry (implicit)
 sro_client	0x8ec7e0	sub_8EC7E0	SItemEffectEntry::~SItemEffectEntry (implicit)
 sro_client	0x95b3b0	sub_95B3B0	SItemEffectEntry::SItemEffectEntry (implicit copy)
 sro_client	0x95b5b0	sub_95B5B0	SItemEffectEntry::operator= (implicit)
+sro_client	0x9bbca0	sub_9BBCA0	BindSkillParameterPointers

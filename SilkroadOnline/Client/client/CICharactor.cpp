@@ -15,7 +15,7 @@
 #include "SStateHandler.h"                      // g_aStateHandlers
 #include "SDecoView.h"                          // slots 14-16 of the attached decorations
 #include "SDecoSkillView.h"                     // the CIDecoSkill fields of the attached decorations
-#include "SSkillDataView.h"
+#include "Data/CSkillData.h"
 #include "SSkillRowView.h"
 #include "CICMonster.h"                         // CICMonster rarity (SetName)
 #include "CICUser.h"                            // the user fields CICharactor reads after IsKindOf(CICUser)
@@ -77,7 +77,7 @@ extern LMap<DWORD, DWORD>::Type g_guildWarMap;   // 0x00EEDC04
 
 // The spawn packet's buff list: count, skill ids, tokens and flags (globals of ICharactor.cpp),
 // consumed by CreatePendingSkillEffects. The local CICPlayer also keeps (skill, token) entries in its
-// list CICPlayer::m_listBuffTokens (+0x204C). The skill record is SSkillDataView.
+// list CICPlayer::m_listBuffTokens (+0x204C).
 extern int   g_nPendingBuffCount;              // 0x00EF1A58
 extern DWORD g_adwPendingBuffSkill[];          // 0x00EF0AB8
 extern DWORD g_adwPendingBuffToken[];          // 0x00EEFB18
@@ -97,8 +97,6 @@ extern double (__cdecl* RayBoundingBoxDistance)(const D3DXVECTOR3* pOrigin, cons
 extern void (__thiscall* DeserializeMovement)(SMoveDestination* pDest, CMsgStreamBuffer* pMsg, int bFull); // 0x8A5640
 // CMsgStreamBuffer: read a WORD-length-prefixed narrow string (not yet a declared member).
 extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
-// CGlobalDataManager::FindSkillDataOnDemand (unported member).
-extern SSkillDataView* (__thiscall* FindSkillDataOnDemand)(CGlobalDataManager* pMgr, DWORD dwSkillId); // 0x93F250
 // The text table lookups (free; receiver = the table).
 // CQuestManager::FindActiveQuest (unported): the active quest of the NPC dwGID, or NULL. The local
 // player's quest manager is CICPlayer::m_pQuestManager (+0x20D0, inline getter 0x9D4C60).
@@ -635,8 +633,8 @@ void CICharactor::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
     for (int i = 0; i < byCount; ++i)
     {
         pMsg->ReadBytes(&g_adwPendingBuffSkill[i], 4);
-        SSkillDataView* pSkill = FindSkillDataOnDemand(&g_GlobalDataManager, g_adwPendingBuffSkill[i]);
-        if (pSkill->record.byBasicActivity)
+        CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(g_adwPendingBuffSkill[i]);
+        if (pSkill->GetRecord()->byBasicActivity)
         {
             pMsg->ReadBytes(&g_adwPendingBuffToken[i], 4);
             if (this == g_pLocalPlayer)
@@ -649,7 +647,7 @@ void CICharactor::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
             }
         }
         BYTE byFlag;
-        if (pSkill->dwHasFlag)
+        if (pSkill->m_params.pEfta)        // the skill has the 'efta' parameter
             pMsg->ReadBytes(&byFlag, 1);
         else
             byFlag = 2;
@@ -1337,7 +1335,7 @@ extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                
 // The effect id of a quest mark kind (free).
 extern int GetStateEffectId(BYTE byMarkState);                                                  // 0x9C75E0
 // Raise the 32 slot levels of the set mask bits to pMask->dwLevel (bReset: zero them first) (free).
-extern void ApplyMaxToMaskedSlots(int bReset, const SSkillDataView::SLevelMask* pMask, DWORD adwSlots[32]); // 0x9C7830
+extern void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMask, DWORD adwSlots[32]); // 0x9C7830
 // The rotation matrix of a yaw (receiver = the matrix; _13 = sin, _31 = -sin).
 extern void (__thiscall* MatrixRotationY)(D3DXMATRIX* pOut, float fAngle);                      // 0x43CDA0
 // Return a pending health update to its pool, applying its health to pOwner (lib:pool).
@@ -2738,8 +2736,8 @@ void CICharactor::CreatePendingSkillEffects()
     for (int i = 0; i < g_nPendingBuffCount; ++i)
     {
         DWORD dwSkillId = g_adwPendingBuffSkill[i];
-        SSkillDataView* pSkill = FindSkillDataOnDemand(&g_GlobalDataManager, dwSkillId);
-        if (pSkill->record.byBasicActivity)
+        CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId);
+        if (pSkill->GetRecord()->byBasicActivity)
         {
             CIEntity* pDeco = g_pfnCreateSkillDeco();
             StartSkillActionById(pDeco, g_adwPendingBuffToken[i], this, dwSkillId, 1, 0, g_abPendingBuffFlag[i]);
@@ -2892,10 +2890,10 @@ BOOL CICharactor::GetStealthLevels(DWORD adwLevels[32])
     {
         if (!IsDecoSkill(*it))
             continue;
-        SSkillDataView* pSkill = SDecoSkillView::From(*it)->pSkillData;
-        if (pSkill && pSkill->pStealthLevels && pSkill->pStealthLevels->dwMask)
+        CSkillData* pSkill = SDecoSkillView::From(*it)->pSkillData;
+        if (pSkill && pSkill->GetStealthLevels() && pSkill->GetStealthLevels()->dwMask)
         {
-            ApplyMaxToMaskedSlots(bFound == FALSE, pSkill->pStealthLevels, adwLevels);
+            ApplyMaxToMaskedSlots(bFound == FALSE, pSkill->GetStealthLevels(), adwLevels);
             bFound = TRUE;
         }
     }
@@ -2906,17 +2904,17 @@ namespace
 {
     // The level / range collection shared by GetDetectionLevels and CollectAttachedEffectLevels:
     // every set bit raises its level, and a raised level takes the skill's range (range kind 1).
-    void CollectLevels(LList<CIEntity*>::Type& decoList, SSkillDataView::SLevelMask* SSkillDataView::* pMember,
+    void CollectLevels(LList<CIEntity*>::Type& decoList, const CSkillData::SLevelMask* (CSkillData::* pGetLevels)() const,
                        DWORD adwLevels[32], DWORD adwRanges[32], BOOL& bFound)
     {
         for (LList<CIEntity*>::Type::iterator it = decoList.begin(); it != decoList.end(); ++it)
         {
             if (!IsDecoSkill(*it))
                 continue;
-            SSkillDataView* pSkill = SDecoSkillView::From(*it)->pSkillData;
+            CSkillData* pSkill = SDecoSkillView::From(*it)->pSkillData;
             if (!pSkill)
                 continue;
-            SSkillDataView::SLevelMask* pMask = pSkill->*pMember;
+            const CSkillData::SLevelMask* pMask = (pSkill->*pGetLevels)();
             if (!pMask || !pMask->dwMask)
                 continue;
             if (!bFound)
@@ -2933,12 +2931,12 @@ namespace
             {
                 if (!(dwMask & 1))
                     continue;
-                DWORD dwLevel = (pSkill->*pMember)->dwLevel;
+                DWORD dwLevel = (pSkill->*pGetLevels)()->dwLevel;
                 if (adwLevels[i] < dwLevel)
                 {
                     adwLevels[i] = dwLevel;
-                    if (pSkill->pRange && pSkill->pRange->dwKind == 1)
-                        adwRanges[i] = pSkill->pRange->dwRange;
+                    if (pSkill->GetRangeParam() && pSkill->GetRangeParam()->dwKind == 1)
+                        adwRanges[i] = pSkill->GetRangeParam()->dwRange;
                 }
             }
         }
@@ -2949,7 +2947,7 @@ namespace
 BOOL CICharactor::GetDetectionLevels(DWORD adwLevels[32], DWORD adwRanges[32])
 {
     BOOL bFound = FALSE;
-    CollectLevels(m_decoList, &SSkillDataView::pDetectLevels, adwLevels, adwRanges, bFound);
+    CollectLevels(m_decoList, &CSkillData::GetDetectLevels, adwLevels, adwRanges, bFound);
     return bFound;
 }
 
@@ -2957,7 +2955,7 @@ BOOL CICharactor::GetDetectionLevels(DWORD adwLevels[32], DWORD adwRanges[32])
 BOOL CICharactor::CollectAttachedEffectLevels(DWORD adwLevels[32], DWORD adwRanges[32])
 {
     BOOL bFound = FALSE;
-    CollectLevels(m_decoList, &SSkillDataView::pRevealLevels, adwLevels, adwRanges, bFound);
+    CollectLevels(m_decoList, &CSkillData::GetRevealLevels, adwLevels, adwRanges, bFound);
     return bFound;
 }
 
@@ -2977,12 +2975,12 @@ int CICharactor::CollectAttachedEffectInfos(LVector<SAttachedEffectInfo>::Type* 
         info.dwParam   = pDeco->dwParamC8;
         info.bDetected = 0;
         // Detected: the character's reveal levels reach every stealth kind of the effect.
-        if (pDeco->pSkillData && pDeco->pSkillData->pStealthLevels)
+        if (pDeco->pSkillData && pDeco->pSkillData->GetStealthLevels())
         {
             DWORD adwStealth[32];
             DWORD adwReveal[32];
             DWORD adwRanges[32];
-            ApplyMaxToMaskedSlots(1, pDeco->pSkillData->pStealthLevels, adwStealth);
+            ApplyMaxToMaskedSlots(1, pDeco->pSkillData->GetStealthLevels(), adwStealth);
             if (CollectAttachedEffectLevels(adwReveal, adwRanges))
             {
                 int nResult = 0;
