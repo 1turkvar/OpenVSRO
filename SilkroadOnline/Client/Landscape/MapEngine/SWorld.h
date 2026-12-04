@@ -34,6 +34,8 @@
 #include "Landscape/MapEngine/SBlockCache.h"
 #include "Landscape/MapEngine/SRegionCache.h"
 #include "Landscape/MapEngine/SIsBig.h"
+#include "Landscape/MapEngine/SMapDungeon.h"
+#include "Landscape/MapEngine/SMapObjectSource.h"
 #include "Landscape/MapEngine/SLOD.h"
 #include "Landscape/MapEngine/SDecalObj2.h"
 #include "Landscape/MapEngine/SNamedHashMap.h"
@@ -42,9 +44,16 @@
 #include "Landscape/MapEngine/SWorldSlotArray.h"
 #include "Landscape/MapEngine/SShadowSlot.h"
 #include "Landscape/MapEngine/SAtmosphere.h"
-#include "Landscape/MapEngine/SWorldRecord38.h"
-#include "Landscape/MapEngine/SWorldRecord34.h"
-#include "Landscape/MapEngine/SWorldRecord1C.h"
+#include "Landscape/MapEngine/SObjExtInfo.h"
+#include "Landscape/MapEngine/fast_set.h"
+#include "Landscape/MapEngine/fast_multi_map.h"
+#include "Landscape/MapEngine/SObjectString.h"
+
+class CFrustum;
+class CCompoundObj;
+class IDungeonObj;
+struct STile2DInfo;
+struct SEnvironmentRecord;
 
 #pragma pack(push, 1)
 
@@ -66,11 +75,22 @@ struct SWorld : public IMAP
     static const unsigned __int64 kTagLodObject     = 0x4D41503030340000ui64;   // "MAP004"
     static const unsigned __int64 kTagDecalObject   = 0x4D41503030350000ui64;   // "MAP005"
 
-    typedef SRefCache<WORD, SRegionCache*>      RegionCache;
-    typedef SRefCache<DWORD, SBlockCache*>      BlockCache;
-    typedef SRefCacheEx<DWORD, SIsBig*>         LargeObjectCache;
-    typedef SRefCacheEx<DWORD, SLOD*>           LodObjectCache;
-    typedef SRefCache<LString, void*>           ResourceCache;
+    // The caches and the names Map.cpp's asserts give them (UnloadWorldCaches 0xA1B390).
+    typedef SRefCache<WORD, SRegionCache*>                          RegionCache;    // "m_RegionCache"
+    typedef SRefCache<DWORD, SBlockCache*>                          BlockCache;     // "m_BlockCache"
+    typedef SRefCacheEx<DWORD, SIsBig*, SMapObjectSource>           ObjectCache;    // "m_Object"
+    typedef SRefCacheEx<DWORD, SMapDungeon*, SMapObjectSource>      DungeonCache;   // "m_Dungeon"
+    typedef SRefCache<LString, CCompoundObj*>                       ResourceCache;  // "m_sCObj"
+    typedef LHashMap<DWORD, SObjExtInfo>::Type                      ObjExtInfoMap;  // "m_sObjExtInfo"
+
+    // The view frustums of the resource manager (LoadEnvironmentAndObjectInfo): FindRegion's field and
+    // dungeon ones and two more.
+    enum
+    {
+        FRUSTUM_FIELD   = 0,
+        FRUSTUM_DUNGEON = 2,
+        kFrustumCount   = 4,
+    };
 
     // 0xA2F370
     SWorld();
@@ -78,24 +98,24 @@ struct SWorld : public IMAP
     ~SWorld();
 
     // --- IMAP ---
-    virtual bool  PrepareRegionArea(WORD wRegionId, const D3DXVECTOR3* pExtent);            // 0  0xA2ACD0 (F2)
-    virtual bool  SetCurrentRegion(WORD wRegionId);                                         // 1  0xA178B0 (F2)
+    virtual bool  PrepareRegionArea(WORD wRegionId, const D3DXVECTOR3* pPosition);          // 0  0xA2ACD0
+    virtual bool  SetCurrentRegion(WORD wRegionId);                                         // 1  0xA178B0
     virtual WORD* GetCurrentRegion(WORD* pwRegionOut);                                      // 2  0xA30260
     virtual bool  SetCurrentInterior(int nInteriorIndex);                                   // 3  0x9F6690
-    virtual int   UpdateWorld(const SGFXCamera* pCamera);                                   // 4  0xA2CF60 (F3)
+    virtual int   UpdateWorld(SGFXCamera* pCamera);                                         // 4  0xA2CF60
     virtual int   Draw(BYTE byPass);                                                        // 5  0xA2DA50
     virtual bool  GetOffsetFromCurrentRegion(WORD wRegionId, D3DXVECTOR3* pOut);            // 6  0x9F7020
     virtual bool  GetRegionOffset(WORD wRegionId, WORD wOriginRegionId, D3DXVECTOR3* pOut); // 7  0x9FC110
-    virtual SWorldRegionView* FindRegion(const WORD* pwRegionId);                           // 8  0x9FB150
+    virtual CFrustum* FindRegion(const WORD* pwRegionId);                                   // 8  0x9FB150
     virtual void  SetFileManagers(IFileManager* pMapFM, IFileManager* pDataFM);             // 9  0x9EF420
     virtual void  SetTextureCacheCallbacks(PFN_ACQUIRE_TEXTURE pfnAcquire,
                                            PFN_RELEASE_TEXTURE pfnRelease);                 // 10 0x9EF440
     virtual void  SetControlBinder(PFN_BIND_CONTROL pfnBind);                               // 11 0x9EF460
     virtual void  SetExtendedContext(DWORD dwContext);                                      // 12 0x9F66A0
-    virtual int   LoadEnvironmentAndObjectInfo();                                           // 13 0xA291A0 (F2)
-    virtual void  ResetWorldCaches();                                                       // 14 0xA26A30 (F2)
-    virtual void  RebuildObjectCacheAssociations();                                         // 15 0xA1B550 (F2)
-    virtual void  UnloadWorldCaches();                                                      // 16 0xA1B390 (F2)
+    virtual int   LoadEnvironmentAndObjectInfo();                                           // 13 0xA291A0
+    virtual void  ResetWorldCaches();                                                       // 14 0xA26A30
+    virtual void  RebuildObjectCacheAssociations();                                         // 15 0xA1B550
+    virtual void  UnloadWorldCaches();                                                      // 16 0xA1B390
     virtual void  SetObjectContext(DWORD dwContext);                                        // 17 0xA30280
     virtual DWORD GetObjectContext();                                                       // 18 0xA30290
     virtual float GetTimeOfDay();                                                           // 19 0xA302A0
@@ -127,16 +147,36 @@ struct SWorld : public IMAP
     virtual BOOL  LoadMapInfo();                                                            // 39 0xA0D6E0
     virtual void  SetRenderPhaseCallback(PFN_RENDER_PHASE pfnCallback);                     // 40 0x9F7040
     virtual float GetRegionLightFactor(WORD wRegionId, const Vector3* pPos);                // 41 0xA19430
-    virtual DWORD GetMapResource();                                                         // 42 0xA30310
+    virtual SEnvironmentRecord* GetCurrentEnvironment();                                    // 42 0xA30310
     virtual int   SetOption(UINT nOption, int nValue);                                      // 43 0xA194A0
     virtual int   IsOptionEnabled(int nOption);                                             // 44 0x9F7050
     virtual void  RegisterWorldObject(const char* pszCodeName, WORD wRegionId, const Vector3* pPos,
                                       float fAngle, DWORD dwKey);                           // 45 0xA284D0
-    virtual void  SetEnvironmentGroupEnabled(BOOL bEnable, DWORD dwRegionId);               // 46 0xA28820 (F3)
+    virtual void  SetEnvironmentGroupEnabled(BOOL bEnable, DWORD dwKey);                    // 46 0xA28820
 
     // --- non-virtual members the ported slots call (F2..F7) ---
-    // 0xA0D1B0 (1313 bytes): the water / rain / snow and environment textures (LoadMapInfo).
+    // Inline (CreateBlockCache 0xA35C50): the map has region wRegionId (its bit in m_abRegionMap,
+    // most significant bit first).
+    BOOL IsRegionPresent(WORD wRegionId) const
+    {
+        return (m_abRegionMap[wRegionId >> 3] & (0x80 >> (wRegionId & 7))) != 0;
+    }
+    // 0x9F6830 (index PositionToClampedBlockKey; through the inlined wrapper 0x9F6900): the block key
+    // (x << 8 | z << 20) of *pPosition (relative to the current field region), clamped to the map.
+    DWORD* PositionToClampedBlockKey(DWORD* pdwKey, const D3DXVECTOR3* pPosition);
+    // 0x9F6980: the same without the clamp.
+    DWORD* PositionToBlockKey(DWORD* pdwKey, const D3DXVECTOR3* pPosition);
+    // 0x9F6A10: the field region of *pPosition (relative to the current field region); 0xFFFF off
+    // the map.
+    WORD  PositionToRegionId(const D3DXVECTOR3* pPosition);
+
+    // 0xA0D1B0 (1313 bytes): the sky, sun, moon, weather and water textures of the map pack
+    // (LoadMapInfo).
     void  LoadEnvironmentTextures();
+    // 0x9F66B0 (index ReleaseTerrainDeviceResources): every texture LoadEnvironmentTextures loads.
+    void  ReleaseEnvironmentTextures();
+    // 0xA1B360 (LoadEnvironmentAndObjectInfo): the region, block, object and model caches cleared.
+    void  ClearObjectCaches();
     // 0x9FB180 (104 bytes): bind the shadow render surface (Draw).
     void  BindShadowRenderSurface();
     // 0xA26F60 (2321 bytes): the outdoor / dungeon scene (Draw).
@@ -145,18 +185,54 @@ struct SWorld : public IMAP
     void  RenderFrameShadows();
     // 0xA21280 (3618 bytes): the sun flare (Draw).
     void  DrawSunFlare();
+    // 0xA1BAF0 (6639 bytes; UpdateWorld): the environment of the nearest visible block sampled at the
+    // time of day into the colours / fog / light of the frame, the device light 0 and material set.
+    void  UpdateEnvironment();
 
-    // --- the cache callbacks (__thiscall on the owner in the original; F2) ---
-    static BOOL LoadRegionCache(void* pOwner, const WORD& wRegionId, SRegionCache** ppRegion);     // 0xA361B0
-    static void ReleaseRegionCache(void* pOwner, SRegionCache* pRegion);                           // 0xA36BB0
-    static BOOL CreateBlockForRegion(void* pOwner, const DWORD& dwBlockKey, SBlockCache** ppBlock); // 0xA35C50
-    static void ReleaseBlockResources(void* pOwner, SBlockCache* pBlock);                          // 0xA35390
-    static BOOL CreateLargeObject(void* pOwner, const DWORD& dwKey, SIsBig** ppObject);           // 0xA33530
-    static void ReleaseLargeObject(void* pOwner, SIsBig* pObject);                                 // 0xA31CD0
-    static BOOL CreateLodObject(void* pOwner, const DWORD& dwKey, SLOD** ppObject);               // 0xA335B0
-    static void ReleaseLodObject(void* pOwner, SLOD* pObject);                                     // 0xA306C0
-    static BOOL ResolveObjectResource(void* pOwner, const LString& strName, void** ppResource);    // 0xA306F0
-    static void ReleaseObjectResource(void* pOwner, void* pResource);                              // 0xA30720
+    // --- the visible blocks (the visibility sets below; F2) ---
+    // 0xA2B370 (6937 bytes; UpdateWorld, F3): the blocks of the frame around the eye (fX, fY, fZ): the
+    // cells under the view pyramid (and the eye's cell) acquired into the other visible-block buffer
+    // with their terrain layer by distance, the ones in the view frustum sorted by distance, their
+    // horizon quads tested / drawn (m_visibleSlots), the edge vertices of a block stitched to its
+    // neighbours' layers, PrepareVisibleBlocks, the water state, then the last frame's blocks released.
+    void  CollectVisibleWorldBlocks(float fX, float fY, float fZ);
+    // 0xA2CE90 (the reflection pass 0xA2DC20): the visible blocks in the view frustum sorted again by
+    // distance, then PrepareVisibleBlocks.
+    void  RebuildVisibleBlockOrder();
+    // 0xA2B030 (831 bytes): from the blocks sorted by distance: m_ppSortedBlocks, the terrain and
+    // object ranges (m_nTerrainBlocks / m_nObjectBlocks), the regions' textures, the terrain layers of
+    // the terrain range, the near objects of the 10 nearest, the dungeons / objects / alpha textures of
+    // the object range and the regions' large objects.
+    void  PrepareVisibleBlocks();
+
+    // The visibility sets (constant-initialised globals; arenas made by LoadEnvironmentAndObjectInfo).
+    static fast_set<DWORD>                      s_setVisibleCells;      // 0xEC54BC cells z | x << 16 under the view pyramid (10000)
+    static fast_multi_map<DWORD, SBlockCache*>  s_mapBlocksByDistance;  // 0xEC54E0 squared block distance -> visible block in the frustum (10000)
+    static fast_set<DWORD>                      s_setSortedRegions;     // 0xEC5504 the regions (SRegionCache*) of the sorted blocks (1000)
+    static fast_set<WORD>                       s_setTerrainLayerKeys;  // 0xEC5528 SBlockCache::BuildTerrainLayer (F4) (1024)
+
+    // 0x9FE760 (399 bytes; the index files it as the free LoadResourceByExtension, the callers pass
+    // g_World in ecx): the model of strName from the resource
+    // manager by the name's last letter ('d': a compound, 'r': a resource made into a compound with
+    // dwOption, prepared when bPrepare); NULL and a trace "LoadResource(%s) Fail" when it fails.
+    CCompoundObj* LoadObjectModel(const LString& strName, DWORD dwOption, DWORD bPrepare);
+
+    // --- the cache callbacks (MapCallBack.cpp; __thiscall on the owner in the original, the rewrite's
+    // caches pass the owner explicitly) ---
+    static BOOL LoadRegionCache(void* pOwner, const WORD& wRegionId, SRegionCache** ppRegion);          // 0xA361B0
+    static void ReleaseRegionCache(void* pOwner, SRegionCache* pRegion);                                // 0xA36BB0
+    static BOOL CreateBlockCache(void* pOwner, const DWORD& dwBlockKey, SBlockCache** ppBlock);         // 0xA35C50
+    static void ReleaseBlockCache(void* pOwner, SBlockCache* pBlock);                                   // 0xA35390
+    static BOOL CreateMapObject(void* pOwner, const SMapObjectSource& source, SIsBig** ppObject);       // 0xA33530
+    static void ReleaseMapObject(void* pOwner, SIsBig* pObject);                                        // 0xA31CD0
+    static BOOL CreateMapDungeon(void* pOwner, const SMapObjectSource& source, SMapDungeon** ppDungeon); // 0xA335B0
+    static void ReleaseMapDungeon(void* pOwner, SMapDungeon* pDungeon);                                 // 0xA306C0
+    static BOOL LoadObjectResource(void* pOwner, const LString& strName, CCompoundObj** ppResource);    // 0xA306F0
+    static void ReleaseObjectResource(void* pOwner, CCompoundObj* pResource);                           // 0xA30720
+
+    // --- the cache visitors of SetCurrentRegion (the region shift s_vRegionShift) ---
+    static void ShiftRegion(SRegionCache* pRegion);     // 0x9FB0B0
+    static void ShiftBlock(SBlockCache* pBlock);        // 0xA14070
 
 public:
     // +0x0000 vftable (IMAP)
@@ -164,25 +240,23 @@ public:
     BYTE                    m_bDrawing;                 // +0x0068 1 inside Draw
     BYTE                    m_b069;                     // +0x0069
     BYTE                    m_abRegionMap[0x2000];      // +0x006A mapinfo.mfo: the region table
-    WORD                    m_wMapInfo206A;             // +0x206A mapinfo.mfo: the 12 bytes after the header
-    WORD                    m_wMapInfo206C;             // +0x206C
+    short                   m_nMapWidth;                // +0x206A mapinfo.mfo (the 12 bytes after the header): regions along x
+    short                   m_nMapHeight;               // +0x206C regions along z
     BYTE                    m_abMapInfo206E[8];         // +0x206E
-    BYTE                    m_ab2076[0x18];             // +0x2076
-    D3DXVECTOR3             m_vLightDirection;          // +0x208E (0, 1, 0); the sky colours' light direction
-    D3DXVECTOR3             m_vLightDirection2;         // +0x209A (0, 1, 0)
-    BYTE                    m_ab20A6[0xC];              // +0x20A6
+    D3DXVECTOR3             m_vMapMin;                  // +0x2076 LoadEnvironmentAndObjectInfo: x, z = 0 (y not written)
+    D3DXVECTOR3             m_vMapMax;                  // +0x2082 x = m_nMapWidth * 1920, z = m_nMapHeight * 1920 (y not written)
+    D3DXVECTOR3             m_vSunPosition;             // +0x208E (0, 1, 0); UpdateWorld: 20000 from the origin on the day circle (x, y; the sky colours)
+    D3DXVECTOR3             m_vLightDirection;          // +0x209A (0, 1, 0); UpdateWorld: the sun's direction normalized (the moon's, reversed, deep in the night)
+    D3DXVECTOR3             m_vEyePosition;             // +0x20A6 UpdateWorld: the eye of the frame (the objects' fade distances)
     SGFXCamera              m_camera;                   // +0x20B2
     SGFXCamera              m_camera2;                  // +0x2206
     SWorldSlotArray         m_visibleSlots;             // +0x235A sized by OnDeviceRestored, zeroed by Draw
-    SWorldRegionView*       m_pOutdoorRegion;           // +0x2366 FindRegion for a field region
-    DWORD                   m_dw236A;                   // +0x236A
-    SWorldRegionView*       m_pDungeonRegion;           // +0x236E FindRegion for a dungeon region
-    DWORD                   m_dw2372;                   // +0x2372
-    DWORD                   m_dw2376;                   // +0x2376
-    DWORD                   m_dw237A;                   // +0x237A
+    CFrustum*               m_apFrustum[kFrustumCount]; // +0x2366 FindRegion: FRUSTUM_FIELD / FRUSTUM_DUNGEON
+    IDungeonObj*            m_pDungeon;                 // +0x2376 the current dungeon region's object (resource manager)
+    CCompoundObj*           m_pDungeonModel;            // +0x237A released by UnloadWorldCaches
     WORD                    m_wCurrentRegion;           // +0x237E bit 15: a dungeon region
-    WORD                    m_w2380;                    // +0x2380
-    BYTE                    m_ab2382[2];                // +0x2382
+    WORD                    m_wFieldRegion;             // +0x2380 the last field region SetCurrentRegion entered
+    WORD                    m_wCameraRegion;            // +0x2382 the camera block's region (CollectVisibleWorldBlocks)
     BYTE                    m_b2384;                    // +0x2384 1
     int                     m_nCurrentInterior;         // +0x2385 SetCurrentInterior
     BYTE                    m_b2389;                    // +0x2389
@@ -192,8 +266,8 @@ public:
     WORD                    m_w238D;                    // +0x238D
     RegionCache             m_regionCache;              // +0x238F region -> SRegionCache (keeps none retired)
     BlockCache              m_blockCache;               // +0x23B7 block -> SBlockCache (SetOption 8: 800 .. 2048 retired)
-    LargeObjectCache        m_largeObjectCache;         // +0x23DF (256 retired)
-    LodObjectCache          m_lodObjectCache;           // +0x240B (64 retired)
+    ObjectCache             m_objectCache;              // +0x23DF the regions' map objects by key (256 retired)
+    DungeonCache            m_dungeonCache;             // +0x240B the dungeons placed on the map by key (64 retired)
     ResourceCache           m_resourceCache;            // +0x2437 name -> resource (256 retired)
     CInstPool<kTagBlockCache, SBlockCache, kPoolBlockCache, 1>    m_blockCachePool;   // +0x245F
     CInstPool<kTagRegionCache, SRegionCache, kPoolRegionCache, 1> m_regionCachePool;  // +0x24BB
@@ -201,21 +275,22 @@ public:
     CMemPool<kTagLodObject, SLOD, kPoolObject, 1>                 m_lodObjectPool;    // +0x2573
     CMemPool<kTagDecalObject, SDecalObj2, kPoolObject, 1>         m_decalObjectPool;  // +0x25C7
     BYTE                    m_b261B;                    // +0x261B
-    LHashMap<DWORD, SWorldRecord38>::Type m_hash261C;   // +0x261C
-    SNamedHashMap<SWorldRecord34> m_named2644;          // +0x2644
+    ObjExtInfoMap           m_mapObjExtInfo;            // +0x261C "m_sObjExtInfo" (objext.ifo): placement key -> block name
+    SNamedHashMap<DWORD, SObjectString> m_named2644;    // +0x2644 "m_sObjString" (objectstring.ifo): the line's key -> its values
     BYTE                    m_ab2689[0xE];              // +0x2689
-    D3DXVECTOR3             m_v2697;                    // +0x2697
+    D3DXVECTOR3             m_vFocusPosition;           // +0x2697 UpdateWorld: the camera's focus point (the field's visible blocks are collected around it)
     float                   m_fTimeOfDay;               // +0x26A3 fraction of the day (0.5)
-    BYTE                    m_ab26A7[4];                // +0x26A7
-    DWORD                   m_dw26AB;                   // +0x26AB
-    DWORD                   m_dw26AF;                   // +0x26AF
-    BYTE                    m_ab26B3[4];                // +0x26B3
+    float                   m_fSolarTime;               // +0x26A7 UpdateWorld: m_fTimeOfDay less a quarter day (0 .. 1; over 0.5 is night)
+    int                     m_nSortedBlocks;            // +0x26AB entries of m_ppSortedBlocks
+    int                     m_nVisibleBlocks;           // +0x26AF entries of m_ppVisibleBlocks
+    DWORD                   m_dw26B3;                   // +0x26B3 cleared by CollectVisibleWorldBlocks
     SShadowSlot*            m_pShadowSlots;             // +0x26B7 kShadowSlotCount slots (OnDeviceCreated)
-    BYTE                    m_ab26BB[8];                // +0x26BB
+    BOOL                    m_bEyeBelowWater;           // +0x26BB CollectVisibleWorldBlocks: the eye under the water line (+0.5) of a camera block with water
+    BOOL                    m_bWaterVisible;            // +0x26BF CollectVisibleWorldBlocks: water reflection on (option 6) and a terrain block has water
     BYTE                    m_bShadowsDrawn;            // +0x26C3 Draw clears it; the sun flare needs it clear
     float                   m_fWaterHeight;             // +0x26C4
     BYTE                    m_ab26C8[8];                // +0x26C8
-    DWORD                   m_dw26D0;                   // +0x26D0
+    DWORD                   m_nUpdateCount;             // +0x26D0 UpdateWorld counts up
     DWORD                   m_dw26D4;                   // +0x26D4
     DWORD                   m_dw26D8;                   // +0x26D8
     BYTE                    m_ab26DC[5];                // +0x26DC
@@ -223,16 +298,15 @@ public:
     DWORD                   m_dw26E5;                   // +0x26E5 1
     D3DXMATRIX              m_mat26E9;                  // +0x26E9 identity (a zero translation)
     float                   m_fViewDistance;            // +0x2729 SetOption 8: 1500 .. 5500 (3500)
-    LVector<SModelNameEntry>::Type m_vecModelNames;     // +0x272D RegisterWorldObject's names (room for 4096)
+    LVector<SModelNameEntry>::Type m_vecModelNames;     // +0x272D "m_sObjectInfo" (object.ifo) and RegisterWorldObject's names (room for 4096)
     BYTE                    m_b273D;                    // +0x273D
-    LVector<DWORD>::Type    m_vecTerrainTextureIds;     // +0x273E one per m_apTerrainTexture entry in use
-    BYTE                    m_b274E;                    // +0x274E
-    LHashMap<DWORD, DWORD>::Type m_hash274F;            // +0x274F
-    LList<DWORD>::Type      m_list2777;                 // +0x2777
-    BYTE*                   m_pScratch2783;             // +0x2783 8 KB, zeroed (constructor)
-    BYTE*                   m_pScratch2787;             // +0x2787 the same buffer as m_pScratch278B
-    BYTE*                   m_pScratch278B;             // +0x278B 8 KB
-    BYTE*                   m_pScratch278F;             // +0x278F 8 KB
+    LVector<STile2DInfo*>::Type m_vecTile2DInfo;        // +0x273E "m_s2DTileInfo" (tile2d.ifo); one per m_apTerrainTexture entry
+    BYTE                    m_b274E;                    // +0x274E 1: tile2d.ifo is the "1000" format (no texture column; set per line)
+    LHashMap<DWORD, DWORD>::Type m_hash274F;            // +0x274F "m_s2DTileCache"
+    LList<SDecalObj2*>::Type m_listDecals;              // +0x2777 m_decalObjectPool's decals in use
+    SBlockCache**           m_ppSortedBlocks;           // +0x2783 8 KB, zeroed (constructor): the visible blocks nearest first
+    SBlockCache**           m_ppVisibleBlocks;          // +0x2787 one of m_apVisibleBlockBuffer: the visible blocks
+    SBlockCache**           m_apVisibleBlockBuffer[2];  // +0x278B 8 KB each: m_ppVisibleBlocks alternates between them (CollectVisibleWorldBlocks)
     BYTE*                   m_pScratch2793;             // +0x2793 8 KB
     BYTE                    m_ab2797[0x10];             // +0x2797
     D3DMULTISAMPLE_TYPE     m_multiSampleType;          // +0x27A7 of the reflection depth-stencil surface
@@ -244,19 +318,24 @@ public:
     IDirect3DTexture9*      m_pGlowTexture1;            // +0x27C7 512x512 render target (SetOption 1)
     IDirect3DTexture9*      m_pGlowTexture2;            // +0x27CB 512x512 render target (SetOption 1)
     BYTE                    m_ab27CF[0xC];              // +0x27CF
-    DWORD                   m_dw27DB;                   // +0x27DB
-    DWORD                   m_adw27DF[5];               // +0x27DF
-    DWORD                   m_adw27F3[90];              // +0x27F3 zeroed (constructor)
-    IDirect3DTexture9*      m_apWaterWaveTexture[3];    // +0x295B
-    IDirect3DTexture9*      m_apRainTexture[3];         // +0x2967
-    IDirect3DTexture9*      m_apSnowTexture[2];         // +0x2973
-    DWORD                   m_adw297B[8];               // +0x297B
-    BYTE                    m_ab299B[0x78];             // +0x299B zeroed (constructor)
-    DWORD                   m_adw2A13[10];              // +0x2A13
+    // The environment textures of the map pack (LoadEnvironmentTextures / ReleaseEnvironmentTextures).
+    IDirect3DTexture9*      m_pSkyGlowTexture;          // +0x27DB skybox\glow.ddj
+    IDirect3DTexture9*      m_pCloudTexture;            // +0x27DF skybox\cloud1.ddj
+    DWORD                   m_adw27E3[4];               // +0x27E3 zeroed (constructor)
+    IDirect3DTexture9*      m_apWaterTexture[30];       // +0x27F3 water\water101 .. 130.ddj
+    DWORD                   m_adw286B[15];              // +0x286B zeroed (constructor)
+    IDirect3DTexture9*      m_pWaterTexture2;           // +0x28A7 water\water201.ddj
+    DWORD                   m_adw28AB[44];              // +0x28AB zeroed (constructor)
+    IDirect3DTexture9*      m_apWaterWaveTexture[3];    // +0x295B water\wave1 .. 3.ddj
+    IDirect3DTexture9*      m_apRainTexture[3];         // +0x2967 weather\rain1 .. 3.ddj
+    IDirect3DTexture9*      m_apSnowTexture[2];         // +0x2973 weather\snow1 .. 2.ddj
+    IDirect3DTexture9*      m_apLensTexture[8];         // +0x297B sun\lens1 .. 8.ddj
+    IDirect3DTexture9*      m_apMoonTexture[30];        // +0x299B sun\moon01 .. 30.ddj
+    IDirect3DTexture9*      m_apWeatherTexture[10];     // +0x2A13 weather\attrib01 .. 03.ddj (10 released)
     BYTE                    m_ab2A3B[4];                // +0x2A3B
-    DWORD                   m_dw2A3F;                   // +0x2A3F
+    IDirect3DTexture9*      m_pShadowSphereTexture;     // +0x2A3F skybox\shadowsphere.ddj
     SAtmosphere             m_atmosphere;               // +0x2A43
-    D3DXMATRIX              m_matIdentity;              // +0x2C10
+    D3DXMATRIX              m_matTextureRotation;       // +0x2C10 identity; UpdateWorld: _11 _12 / _21 _22 the rotation by 4.5 rad per second of the frame clock, scaled 0.04 (F4 / F5 read it)
     D3DXMATRIX              m_amatTextureScale[8];      // +0x2C50 xy scale 1, 0.5, 0.25, 2, 4; the rest 0
     DWORD                   m_adwOption[kOptionCount];  // +0x2E50 SetOption / IsOptionEnabled
     void*                   m_apIndexBuffer[4];         // +0x2F4C static index buffers (resource manager)
@@ -264,52 +343,60 @@ public:
     void*                   m_apVertexBuffer[6][6];     // +0x2F6C static vertex buffers (resource manager)
     void*                   m_apBlockVertexBuffer[4][18][49]; // +0x2FFC static vertex buffers (resource manager)
     DWORD                   m_dw671C;                   // +0x671C
-    DWORD                   m_nTextureLodGeneration;    // +0x6720 SetOption 14 counts up
-    BYTE                    m_ab6724[8];                // +0x6724
-    DWORD                   m_dw672C;                   // +0x672C
+    DWORD                   m_nTextureLodGeneration;    // +0x6720 SetOption 14 and every field-region change (SetCurrentRegion) count up; the objects compare it (SMapObjectFade::dwGeneration: the region shift, the fade's 50-generation keep)
+    int                     m_nTerrainBlocks;           // +0x6724 PrepareVisibleBlocks: the sorted blocks within m_fFogEnd + 1280 (their terrain layers built)
+    int                     m_nObjectBlocks;            // +0x6728 PrepareVisibleBlocks: the sorted blocks within s_fObjectViewDistance + 320 (their objects prepared)
+    int                     m_nLoadedObjectModels;      // +0x672C SIsBig models loaded (ReleaseMapObject counts down)
     IUnknown*               m_pDeviceObject6730;        // +0x6730 released by OnDeviceDeleted
     IUnknown*               m_pDeviceObject6734;        // +0x6734
     IUnknown*               m_pDeviceObject6738;        // +0x6738
     BYTE                    m_ab673C[0x28];             // +0x673C
     float                   m_af6764[5];                // +0x6764 0
     WORD                    m_wMoonPhase;               // +0x6778 15
-    BYTE                    m_ab677A[0x68];             // +0x677A zeroed (constructor)
-    DWORD                   m_dw67E2;                   // +0x67E2
+    D3DLIGHT9               m_light;                    // +0x677A zeroed (constructor); UpdateEnvironment: the device light 0 (directional)
+    DWORD                   m_dwFogColor;               // +0x67E2 DrawWorldScene (F5): m_vFogColor as a D3DCOLOR; SAtmosphere::UpdateSkyColors
     BYTE                    m_ab67E6[4];                // +0x67E6
-    SNamedHashMap<DWORD>    m_named67EA;                // +0x67EA
-    D3DXVECTOR3             m_vColor682F;               // +0x682F
-    D3DXVECTOR3             m_vColor683B;               // +0x683B
-    D3DXVECTOR3             m_vColor6847;               // +0x6847
-    D3DXVECTOR3             m_vEnvironmentColor;        // +0x6853 GetEnvironmentColorData
-    D3DXVECTOR3             m_vColor685F;               // +0x685F
-    D3DXVECTOR3             m_vColor686B;               // +0x686B
-    BYTE                    m_abSkyState[0x24];         // +0x6877 SAtmosphere::UpdateSkyColors' first argument
-    float                   m_f689B;                    // +0x689B 0
-    float                   m_f689F;                    // +0x689F 1
-    D3DXVECTOR3             m_v68A3;                    // +0x68A3
-    float                   m_f68AF;                    // +0x68AF 0
-    float                   m_f68B3;                    // +0x68B3 0
-    BYTE                    m_ab68B7[0x14];             // +0x68B7
-    float                   m_f68CB;                    // +0x68CB -1
+    SNamedHashMap<WORD, SEnvironmentRecord*> m_named67EA; // +0x67EA "m_cEnvironmentList" (environment.ifo): id -> record
+    // The environment of the frame (UpdateEnvironment: the current environment record's tracks sampled
+    // at m_fTimeOfDay; the colours clamped to 0 .. 1). The names follow what reads them.
+    D3DXVECTOR3             m_vCloudColor;              // +0x682F trackCloudColor; DrawWorldScene: the clouds' texture factor
+    D3DXVECTOR3             m_vSkyTopColor;             // +0x683B trackSkyTopColor; the sky dome's colour up high (UpdateSkyColors), the material's emissive
+    D3DXVECTOR3             m_vLightDiffuse;            // +0x6847 trackLightDiffuse; the light's / material's diffuse
+    D3DXVECTOR3             m_vLightAmbient;            // +0x6853 trackLightAmbient; the light's / material's ambient (GetEnvironmentColorData)
+    D3DXVECTOR3             m_vSunGlowColor;            // +0x685F trackSunGlowColor; the sky dome's colour at the sun (UpdateSkyColors)
+    D3DXVECTOR3             m_vTerrainColor;            // +0x686B trackTerrainColor; the terrain lighting passes, DrawWorldScene's material
+    D3DXVECTOR3             m_vSkyHorizonColor;         // +0x6877 trackSkyHorizonColor; the sky dome's colour at the horizon (UpdateSkyColors)
+    D3DXVECTOR3             m_vTerrainColor2;           // +0x6883 trackTerrainColor2; the terrain lighting passes
+    D3DXVECTOR3             m_vObjectColor;             // +0x688F trackObjectColor; DrawEnvironmentObjects, the terrain passes
+    float                   m_fSunGlowSize;             // +0x689B 0; trackSunGlowSize (-1 .. 1 made 0 .. 1): the sun glow reaches 80000 * it (UpdateSkyColors)
+    float                   m_fSkyGradient;             // +0x689F 1; 1 - trackSkyGradient (clamped -1 .. 1): the height scale of the sky dome's gradient
+    D3DXVECTOR3             m_vFogColor;                // +0x68A3 trackFogColor; DrawWorldScene packs it into m_dwFogColor
+    float                   m_fFogStart;                // +0x68AF 0; trackFogStart * the object view distance
+    float                   m_fFogEnd;                  // +0x68B3 0; trackFogEnd * the object view distance; PrepareVisibleBlocks adds 1280 for the terrain range
+    D3DXVECTOR3             m_vFogColorSqrt;            // +0x68B7 the square roots of m_vFogColor (DrawWorldScene)
+    float                   m_fLightScale;              // +0x68C3 0.8 with OPTION_GLOW, else 0.6: the light's diffuse / ambient scale
+    float                   m_fCloudAlpha;              // +0x68C7 trackCloudAlpha (-1 .. 1 made 0 .. 1); the clouds' alpha (RenderClouds)
+    float                   m_fStarIntensity;           // +0x68CB -1; trackStarIntensity; SAtmosphere::SetStarIntensity (the stars show over 0)
     DWORD                   m_dwObjectContext;          // +0x68CF 1
     BYTE                    m_ab68D3[0xC];              // +0x68D3
     IDirect3DTexture9*      m_pWaterBumpTexture;        // +0x68DF SetOption 6 (InitializeWaterBumpTexture)
     DWORD                   m_adw68E3[10];              // +0x68E3 0x50000000, 0x46000000, 0x32000000, 0x28000000, 0x14000000 twice
     BYTE                    m_ab690B[5];                // +0x690B 13, 0xC6, 0xC0, 0x80, 40
-    BYTE                    m_ab6910[8];                // +0x6910
+    int                     m_nCameraBlockX;            // +0x6910 the eye's block (CollectVisibleWorldBlocks)
+    int                     m_nCameraBlockZ;            // +0x6914
     IDirect3DTexture9*      m_apTerrainTexture[kTerrainTextureCount]; // +0x6918 (SetOption 5: their LOD)
     D3DGAMMARAMP            m_gammaRamp;                // +0x7518 SetOption 0
-    DWORD                   m_dw7B18;                   // +0x7B18
-    DWORD                   m_dw7B1C;                   // +0x7B1C 1
+    DWORD                   m_dwResourceModelOption;    // +0x7B18 LoadObjectResource's dwOption (0)
+    DWORD                   m_bResourceModelPrepare;    // +0x7B1C LoadObjectResource's bPrepare (1)
     IFileManager*           m_pMapFM;                   // +0x7B20 SetFileManagers (Map.pk2)
     IFileManager*           m_pDataFM;                  // +0x7B24 SetFileManagers (Data.pk2)
-    DWORD                   m_dwMapResource;            // +0x7B28 GetMapResource
+    SEnvironmentRecord*     m_pEnvironment;             // +0x7B28 UpdateEnvironment: the record of the nearest sorted block's environment (NULL: none); GetCurrentEnvironment
     PFN_ACQUIRE_TEXTURE     m_pfnAcquireTexture;        // +0x7B2C
     PFN_RELEASE_TEXTURE     m_pfnReleaseTexture;        // +0x7B30
     PFN_BIND_CONTROL        m_pfnBindControl;           // +0x7B34
-    LHashMap<DWORD, SWorldRecord1C>::Type m_hash7B38;   // +0x7B38
+    LHashMap<LString, DWORD>::Type m_mapTile2DTextures; // +0x7B38 tile2d.ifo's texture names (cleared by LoadEnvironmentAndObjectInfo)
     LHashMap<DWORD, SEnvironmentGroup*>::Type m_mapEnvironmentGroups; // +0x7B60 region -> placed objects
-    LHashMap<DWORD, DWORD>::Type m_hash7B88;            // +0x7B88
+    LHashMap<DWORD, DWORD>::Type m_mapPersistentObjects; // +0x7B88 object cache keys held across RebuildObjectCacheAssociations
     DWORD                   m_dwExtendedContext;        // +0x7BB0 SetExtendedContext
 };
 
@@ -319,25 +406,23 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_timer)                  == 0x0004);
 C_ASSERT(FIELD_OFFSET(SWorld, m_bDrawing)               == 0x0068);
 C_ASSERT(FIELD_OFFSET(SWorld, m_b069)                   == 0x0069);
 C_ASSERT(FIELD_OFFSET(SWorld, m_abRegionMap)            == 0x006A);
-C_ASSERT(FIELD_OFFSET(SWorld, m_wMapInfo206A)           == 0x206A);
-C_ASSERT(FIELD_OFFSET(SWorld, m_wMapInfo206C)           == 0x206C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nMapWidth)              == 0x206A);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nMapHeight)             == 0x206C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_abMapInfo206E)          == 0x206E);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab2076)                 == 0x2076);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vLightDirection)        == 0x208E);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vLightDirection2)       == 0x209A);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab20A6)                 == 0x20A6);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vMapMin)                == 0x2076);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vMapMax)                == 0x2082);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vSunPosition)           == 0x208E);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vLightDirection)        == 0x209A);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vEyePosition)           == 0x20A6);
 C_ASSERT(FIELD_OFFSET(SWorld, m_camera)                 == 0x20B2);
 C_ASSERT(FIELD_OFFSET(SWorld, m_camera2)                == 0x2206);
 C_ASSERT(FIELD_OFFSET(SWorld, m_visibleSlots)           == 0x235A);
-C_ASSERT(FIELD_OFFSET(SWorld, m_pOutdoorRegion)         == 0x2366);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw236A)                 == 0x236A);
-C_ASSERT(FIELD_OFFSET(SWorld, m_pDungeonRegion)         == 0x236E);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw2372)                 == 0x2372);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw2376)                 == 0x2376);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw237A)                 == 0x237A);
+C_ASSERT(FIELD_OFFSET(SWorld, m_apFrustum)              == 0x2366);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pDungeon)               == 0x2376);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pDungeonModel)          == 0x237A);
 C_ASSERT(FIELD_OFFSET(SWorld, m_wCurrentRegion)         == 0x237E);
-C_ASSERT(FIELD_OFFSET(SWorld, m_w2380)                  == 0x2380);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab2382)                 == 0x2382);
+C_ASSERT(FIELD_OFFSET(SWorld, m_wFieldRegion)           == 0x2380);
+C_ASSERT(FIELD_OFFSET(SWorld, m_wCameraRegion)          == 0x2382);
 C_ASSERT(FIELD_OFFSET(SWorld, m_b2384)                  == 0x2384);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nCurrentInterior)       == 0x2385);
 C_ASSERT(FIELD_OFFSET(SWorld, m_b2389)                  == 0x2389);
@@ -347,8 +432,8 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_b238C)                  == 0x238C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_w238D)                  == 0x238D);
 C_ASSERT(FIELD_OFFSET(SWorld, m_regionCache)            == 0x238F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_blockCache)             == 0x23B7);
-C_ASSERT(FIELD_OFFSET(SWorld, m_largeObjectCache)       == 0x23DF);
-C_ASSERT(FIELD_OFFSET(SWorld, m_lodObjectCache)         == 0x240B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_objectCache)            == 0x23DF);
+C_ASSERT(FIELD_OFFSET(SWorld, m_dungeonCache)           == 0x240B);
 C_ASSERT(FIELD_OFFSET(SWorld, m_resourceCache)          == 0x2437);
 C_ASSERT(FIELD_OFFSET(SWorld, m_blockCachePool)         == 0x245F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_regionCachePool)        == 0x24BB);
@@ -356,21 +441,22 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_largeObjectPool)        == 0x2517);
 C_ASSERT(FIELD_OFFSET(SWorld, m_lodObjectPool)          == 0x2573);
 C_ASSERT(FIELD_OFFSET(SWorld, m_decalObjectPool)        == 0x25C7);
 C_ASSERT(FIELD_OFFSET(SWorld, m_b261B)                  == 0x261B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_hash261C)               == 0x261C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_mapObjExtInfo)          == 0x261C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_named2644)              == 0x2644);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab2689)                 == 0x2689);
-C_ASSERT(FIELD_OFFSET(SWorld, m_v2697)                  == 0x2697);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vFocusPosition)         == 0x2697);
 C_ASSERT(FIELD_OFFSET(SWorld, m_fTimeOfDay)             == 0x26A3);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab26A7)                 == 0x26A7);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw26AB)                 == 0x26AB);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw26AF)                 == 0x26AF);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab26B3)                 == 0x26B3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fSolarTime)             == 0x26A7);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nSortedBlocks)          == 0x26AB);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nVisibleBlocks)         == 0x26AF);
+C_ASSERT(FIELD_OFFSET(SWorld, m_dw26B3)                 == 0x26B3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pShadowSlots)           == 0x26B7);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab26BB)                 == 0x26BB);
+C_ASSERT(FIELD_OFFSET(SWorld, m_bEyeBelowWater)         == 0x26BB);
+C_ASSERT(FIELD_OFFSET(SWorld, m_bWaterVisible)          == 0x26BF);
 C_ASSERT(FIELD_OFFSET(SWorld, m_bShadowsDrawn)          == 0x26C3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_fWaterHeight)           == 0x26C4);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab26C8)                 == 0x26C8);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw26D0)                 == 0x26D0);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nUpdateCount)           == 0x26D0);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dw26D4)                 == 0x26D4);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dw26D8)                 == 0x26D8);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab26DC)                 == 0x26DC);
@@ -380,14 +466,13 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_mat26E9)                == 0x26E9);
 C_ASSERT(FIELD_OFFSET(SWorld, m_fViewDistance)          == 0x2729);
 C_ASSERT(FIELD_OFFSET(SWorld, m_vecModelNames)          == 0x272D);
 C_ASSERT(FIELD_OFFSET(SWorld, m_b273D)                  == 0x273D);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vecTerrainTextureIds)   == 0x273E);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vecTile2DInfo)          == 0x273E);
 C_ASSERT(FIELD_OFFSET(SWorld, m_b274E)                  == 0x274E);
 C_ASSERT(FIELD_OFFSET(SWorld, m_hash274F)               == 0x274F);
-C_ASSERT(FIELD_OFFSET(SWorld, m_list2777)               == 0x2777);
-C_ASSERT(FIELD_OFFSET(SWorld, m_pScratch2783)           == 0x2783);
-C_ASSERT(FIELD_OFFSET(SWorld, m_pScratch2787)           == 0x2787);
-C_ASSERT(FIELD_OFFSET(SWorld, m_pScratch278B)           == 0x278B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_pScratch278F)           == 0x278F);
+C_ASSERT(FIELD_OFFSET(SWorld, m_listDecals)             == 0x2777);
+C_ASSERT(FIELD_OFFSET(SWorld, m_ppSortedBlocks)         == 0x2783);
+C_ASSERT(FIELD_OFFSET(SWorld, m_ppVisibleBlocks)        == 0x2787);
+C_ASSERT(FIELD_OFFSET(SWorld, m_apVisibleBlockBuffer)   == 0x278B);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pScratch2793)           == 0x2793);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab2797)                 == 0x2797);
 C_ASSERT(FIELD_OFFSET(SWorld, m_multiSampleType)        == 0x27A7);
@@ -399,19 +484,23 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_pScreenTexture)         == 0x27C3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pGlowTexture1)          == 0x27C7);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pGlowTexture2)          == 0x27CB);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab27CF)                 == 0x27CF);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw27DB)                 == 0x27DB);
-C_ASSERT(FIELD_OFFSET(SWorld, m_adw27DF)                == 0x27DF);
-C_ASSERT(FIELD_OFFSET(SWorld, m_adw27F3)                == 0x27F3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pSkyGlowTexture)        == 0x27DB);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pCloudTexture)          == 0x27DF);
+C_ASSERT(FIELD_OFFSET(SWorld, m_adw27E3)                == 0x27E3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_apWaterTexture)         == 0x27F3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_adw286B)                == 0x286B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pWaterTexture2)         == 0x28A7);
+C_ASSERT(FIELD_OFFSET(SWorld, m_adw28AB)                == 0x28AB);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apWaterWaveTexture)     == 0x295B);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apRainTexture)          == 0x2967);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apSnowTexture)          == 0x2973);
-C_ASSERT(FIELD_OFFSET(SWorld, m_adw297B)                == 0x297B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab299B)                 == 0x299B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_adw2A13)                == 0x2A13);
+C_ASSERT(FIELD_OFFSET(SWorld, m_apLensTexture)          == 0x297B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_apMoonTexture)          == 0x299B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_apWeatherTexture)       == 0x2A13);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab2A3B)                 == 0x2A3B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw2A3F)                 == 0x2A3F);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pShadowSphereTexture)   == 0x2A3F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_atmosphere)             == 0x2A43);
-C_ASSERT(FIELD_OFFSET(SWorld, m_matIdentity)            == 0x2C10);
+C_ASSERT(FIELD_OFFSET(SWorld, m_matTextureRotation)     == 0x2C10);
 C_ASSERT(FIELD_OFFSET(SWorld, m_amatTextureScale)       == 0x2C50);
 C_ASSERT(FIELD_OFFSET(SWorld, m_adwOption)              == 0x2E50);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apIndexBuffer)          == 0x2F4C);
@@ -420,59 +509,67 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_apVertexBuffer)         == 0x2F6C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apBlockVertexBuffer)    == 0x2FFC);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dw671C)                 == 0x671C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nTextureLodGeneration)  == 0x6720);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab6724)                 == 0x6724);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw672C)                 == 0x672C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nTerrainBlocks)         == 0x6724);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nObjectBlocks)          == 0x6728);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nLoadedObjectModels)    == 0x672C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pDeviceObject6730)      == 0x6730);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pDeviceObject6734)      == 0x6734);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pDeviceObject6738)      == 0x6738);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab673C)                 == 0x673C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_af6764)                 == 0x6764);
 C_ASSERT(FIELD_OFFSET(SWorld, m_wMoonPhase)             == 0x6778);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab677A)                 == 0x677A);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw67E2)                 == 0x67E2);
+C_ASSERT(FIELD_OFFSET(SWorld, m_light)                  == 0x677A);
+C_ASSERT(FIELD_OFFSET(SWorld, m_dwFogColor)             == 0x67E2);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab67E6)                 == 0x67E6);
 C_ASSERT(FIELD_OFFSET(SWorld, m_named67EA)              == 0x67EA);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vColor682F)             == 0x682F);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vColor683B)             == 0x683B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vColor6847)             == 0x6847);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vEnvironmentColor)      == 0x6853);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vColor685F)             == 0x685F);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vColor686B)             == 0x686B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_abSkyState)             == 0x6877);
-C_ASSERT(FIELD_OFFSET(SWorld, m_f689B)                  == 0x689B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_f689F)                  == 0x689F);
-C_ASSERT(FIELD_OFFSET(SWorld, m_v68A3)                  == 0x68A3);
-C_ASSERT(FIELD_OFFSET(SWorld, m_f68AF)                  == 0x68AF);
-C_ASSERT(FIELD_OFFSET(SWorld, m_f68B3)                  == 0x68B3);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab68B7)                 == 0x68B7);
-C_ASSERT(FIELD_OFFSET(SWorld, m_f68CB)                  == 0x68CB);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vCloudColor)            == 0x682F);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vSkyTopColor)           == 0x683B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vLightDiffuse)          == 0x6847);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vLightAmbient)          == 0x6853);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vSunGlowColor)          == 0x685F);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vTerrainColor)          == 0x686B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vSkyHorizonColor)       == 0x6877);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vTerrainColor2)         == 0x6883);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vObjectColor)           == 0x688F);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fSunGlowSize)           == 0x689B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fSkyGradient)           == 0x689F);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vFogColor)              == 0x68A3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fFogStart)              == 0x68AF);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fFogEnd)                == 0x68B3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vFogColorSqrt)          == 0x68B7);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fLightScale)            == 0x68C3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fCloudAlpha)            == 0x68C7);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fStarIntensity)         == 0x68CB);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dwObjectContext)        == 0x68CF);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab68D3)                 == 0x68D3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pWaterBumpTexture)      == 0x68DF);
 C_ASSERT(FIELD_OFFSET(SWorld, m_adw68E3)                == 0x68E3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab690B)                 == 0x690B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab6910)                 == 0x6910);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nCameraBlockX)          == 0x6910);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nCameraBlockZ)          == 0x6914);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apTerrainTexture)       == 0x6918);
 C_ASSERT(FIELD_OFFSET(SWorld, m_gammaRamp)              == 0x7518);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw7B18)                 == 0x7B18);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw7B1C)                 == 0x7B1C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_dwResourceModelOption)  == 0x7B18);
+C_ASSERT(FIELD_OFFSET(SWorld, m_bResourceModelPrepare)  == 0x7B1C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pMapFM)                 == 0x7B20);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pDataFM)                == 0x7B24);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dwMapResource)          == 0x7B28);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pEnvironment)           == 0x7B28);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pfnAcquireTexture)      == 0x7B2C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pfnReleaseTexture)      == 0x7B30);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pfnBindControl)         == 0x7B34);
-C_ASSERT(FIELD_OFFSET(SWorld, m_hash7B38)               == 0x7B38);
+C_ASSERT(FIELD_OFFSET(SWorld, m_mapTile2DTextures)      == 0x7B38);
 C_ASSERT(FIELD_OFFSET(SWorld, m_mapEnvironmentGroups)   == 0x7B60);
-C_ASSERT(FIELD_OFFSET(SWorld, m_hash7B88)               == 0x7B88);
+C_ASSERT(FIELD_OFFSET(SWorld, m_mapPersistentObjects)   == 0x7B88);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dwExtendedContext)      == 0x7BB0);
 C_ASSERT(sizeof(SWorld) == 0x7BB4);
 
 // The members' own sizes the packed layout relies on.
 C_ASSERT(sizeof(SWorld::RegionCache)       == 0x28);
-C_ASSERT(sizeof(SWorld::LargeObjectCache)  == 0x2C);
+C_ASSERT(sizeof(SWorld::ObjectCache)       == 0x2C);
+C_ASSERT(sizeof(SWorld::DungeonCache)      == 0x2C);
 C_ASSERT(sizeof(SWorld::ResourceCache)     == 0x28);
-C_ASSERT(sizeof(SNamedHashMap<DWORD>)      == 0x45);
+C_ASSERT(sizeof(SNamedHashMap<WORD, SEnvironmentRecord*>) == 0x45);
+C_ASSERT(sizeof(LHashMap<LString, DWORD>::Type) == 0x28);
 C_ASSERT(sizeof(LHashMap<DWORD, DWORD>::Type) == 0x28);
 
 // 0x01101950 (constructor 0xA2F370 from the static initialiser 0xD768F0; accessor 0x9EDD60 inlined).

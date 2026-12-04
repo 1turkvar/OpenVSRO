@@ -16,8 +16,10 @@
 #include "EngineCommon/EngineMath.h" // Vector3
 
 class IFileManager;
+class CFrustum;
+class CCompoundObj;
 struct SGFXCamera;
-struct SWorldRegionView;
+struct SEnvironmentRecord;
 
 class IMAP
 {
@@ -27,18 +29,20 @@ public:
     // phase hook (0x84C700).
     typedef IDirect3DTexture9* (__cdecl* PFN_ACQUIRE_TEXTURE)(const LString& strName);
     typedef int (__cdecl* PFN_RELEASE_TEXTURE)(const LString& strName);
-    typedef int (__cdecl* PFN_BIND_CONTROL)(int nArg0, int nArg1, int nArg2);
+    // The control binder: an object placed with a key (RegisterWorldObject) gets its model bound
+    // (nMode 0, when the model is made) or unbound (1, when the object is released).
+    typedef int (__cdecl* PFN_BIND_CONTROL)(int nMode, DWORD dwKey, CCompoundObj** ppModel);
     typedef int (__cdecl* PFN_RENDER_PHASE)(int nPhase);
 
     virtual bool  PrepareRegionArea(WORD wRegionId, const D3DXVECTOR3* pExtent) = 0;            // 0
     virtual bool  SetCurrentRegion(WORD wRegionId) = 0;                                         // 1
     virtual WORD* GetCurrentRegion(WORD* pwRegionOut) = 0;                                      // 2
     virtual bool  SetCurrentInterior(int nInteriorIndex) = 0;                                   // 3
-    virtual int   UpdateWorld(const SGFXCamera* pCamera) = 0;                                   // 4
+    virtual int   UpdateWorld(SGFXCamera* pCamera) = 0;                                         // 4 (updates the camera's matrices)
     virtual int   Draw(BYTE byPass) = 0;                                                        // 5
     virtual bool  GetOffsetFromCurrentRegion(WORD wRegionId, D3DXVECTOR3* pOut) = 0;            // 6
     virtual bool  GetRegionOffset(WORD wRegionId, WORD wOriginRegionId, D3DXVECTOR3* pOut) = 0; // 7
-    virtual SWorldRegionView* FindRegion(const WORD* pwRegionId) = 0;                           // 8
+    virtual CFrustum* FindRegion(const WORD* pwRegionId) = 0;                                   // 8
     virtual void  SetFileManagers(IFileManager* pMapFM, IFileManager* pDataFM) = 0;             // 9
     virtual void  SetTextureCacheCallbacks(PFN_ACQUIRE_TEXTURE pfnAcquire,
                                            PFN_RELEASE_TEXTURE pfnRelease) = 0;                 // 10
@@ -79,10 +83,10 @@ public:
     virtual BOOL  LoadMapInfo() = 0;                                                            // 39
     virtual void  SetRenderPhaseCallback(PFN_RENDER_PHASE pfnCallback) = 0;                     // 40
     virtual float GetRegionLightFactor(WORD wRegionId, const Vector3* pPos) = 0;                // 41
-    virtual DWORD GetMapResource() = 0;                                                         // 42
+    virtual SEnvironmentRecord* GetCurrentEnvironment() = 0;                                    // 42 (the environment.ifo record of the frame)
     virtual int   SetOption(UINT nOption, int nValue) = 0;                                      // 43
     virtual int   IsOptionEnabled(int nOption) = 0;                                             // 44
     virtual void  RegisterWorldObject(const char* pszCodeName, WORD wRegionId, const Vector3* pPos,
                                       float fAngle, DWORD dwKey) = 0;                           // 45
-    virtual void  SetEnvironmentGroupEnabled(BOOL bEnable, DWORD dwRegionId) = 0;               // 46
+    virtual void  SetEnvironmentGroupEnabled(BOOL bEnable, DWORD dwKey) = 0;                    // 46
 };

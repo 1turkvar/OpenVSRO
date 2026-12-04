@@ -4,6 +4,7 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "StringConvert.h"                      // WideToLString
 #include "Landscape/MapEngine/SWorld.h"
+#include "CFrustum.h"                           // the view frustum g_World.FindRegion returns
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "CICharactor.h"         // the character part of Render's LOD pick
 #include "CICMonster.h"          // CICMonster rarity
@@ -286,8 +287,9 @@ void CIObject::Render()
         box.min.y = m_vWorldPos.y + box.min.y;
         box.min.z = m_vWorldPos.z + box.min.z;
 
-        SWorldRegionView* pRegion = g_World.FindRegion(&m_wRegionId);
-        if (!pRegion->vfptr->IsBoxVisible(pRegion, &box))
+        // The view frustum of the object's region kind (field / dungeon); slot 5 tests the {min, max} box.
+        CFrustum* pFrustum = g_World.FindRegion(&m_wRegionId);
+        if (!pFrustum->IntersectsAxisAlignedBox(&box.min.x))
         {
             // Culled: only an object not drawn yet this frame becomes invisible.
             if (m_dwLastRenderFrame != m_dwFrameStamp)

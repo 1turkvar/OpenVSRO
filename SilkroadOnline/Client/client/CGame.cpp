@@ -120,7 +120,7 @@ extern DWORD               g_dwRenderBatchLimit;
 // Text tables.
 
 // The world callbacks.
-extern int   BindControl(int nArg0, int nArg1, int nArg2);                                            // 0x4FF8C0
+extern int   BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel);                             // 0x4FF8C0
 
 // Audio.
 

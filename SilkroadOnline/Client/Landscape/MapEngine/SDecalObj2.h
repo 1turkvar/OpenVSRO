@@ -1,23 +1,41 @@
 #pragma once
 
-// SDecalObj2: one decal object of a block.
-// Pooled by SWorld (CMemPool<"MAP005", SDecalObj2, 500, 1> at SWorld+0x25C7).
-// sizeof 7768: the pool's object size (a CMemPool item is the object; a CInstPool item adds the 12-byte
-// header, rounded up to 8).
-// The struct is packed like SWorld (Map.cpp builds under #pragma pack(1)).
+// SDecalObj2: one decal (a projected shadow / mark on the terrain) of SWorld. No RTTI of its own; the
+// name is the CMemPool's template argument (CMemPool<"MAP005", SDecalObj2, 500, 1> at SWorld+0x25C7);
+// the decals in use are on SWorld::m_listDecals. sizeof 7768: the pool's object size. Packed like
+// SWorld (Map.cpp builds under #pragma pack(1)); the destructor is trivial (the pool only checks and
+// poisons the object).
 //
-// F1 keeps only the size; the members are recovered with the functions that use them (F2: the
-// region / block loaders). Hints from the Sonnet pass (unconfirmed): none.
+// Known from the F2 functions: SWorld::SetCurrentRegion (0xA178B0) moves the vertices by the region
+// shift, SWorld::ResetWorldCaches (0xA26A30) gives the texture name to the texture cache's release and
+// the decal back to the pool. The producers are F6's.
 
 #include <windows.h>
+
+#include "BSLib/PoolStl.h"   // LString
+#include "SDecalVertex.h"
 
 #pragma pack(push, 1)
 
 struct SDecalObj2
 {
-    BYTE    m_abUnrecovered[7768];   // +0x0000 members not recovered yet (F2)
+    enum { kMaxVertices = 320 };
+
+    const LString*  pstrTexture;            // +0x0000 the texture name (SWorld::m_pfnReleaseTexture)
+    BYTE            ab0004[8];              // +0x0004 (F6)
+    int             nTimeLeft;              // +0x000C ms; SWorld::UpdateWorld counts it down and frees the decal at 0
+    BYTE            ab0010[0x40];           // +0x0010 (F6)
+    SDecalVertex    aVertex[kMaxVertices];  // +0x0050
+    DWORD           dw1E50;                 // +0x1E50
+    DWORD           nVertexCount;           // +0x1E54
 };
 
 #pragma pack(pop)
 
+C_ASSERT(FIELD_OFFSET(SDecalObj2, ab0004)       == 0x0004);
+C_ASSERT(FIELD_OFFSET(SDecalObj2, nTimeLeft)    == 0x000C);
+C_ASSERT(FIELD_OFFSET(SDecalObj2, ab0010)       == 0x0010);
+C_ASSERT(FIELD_OFFSET(SDecalObj2, aVertex)      == 0x0050);
+C_ASSERT(FIELD_OFFSET(SDecalObj2, dw1E50)       == 0x1E50);
+C_ASSERT(FIELD_OFFSET(SDecalObj2, nVertexCount) == 0x1E54);
 C_ASSERT(sizeof(SDecalObj2) == 7768);

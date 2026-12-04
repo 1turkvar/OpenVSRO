@@ -1,13 +1,12 @@
 #pragma once
 
-// SLOD: one level-of-detail object instance.
-// Pooled by SWorld (CMemPool<"MAP004", SLOD, 500, 1> at SWorld+0x2573).
-// sizeof 304: the pool's object size (a CMemPool item is the object; a CInstPool item adds the 12-byte
-// header, rounded up to 8).
-// The struct is packed like SWorld (Map.cpp builds under #pragma pack(1)).
+// SLOD: one terrain layer of a block (SBlockCache::apLayer). No RTTI of its own; the name is the
+// CMemPool's template argument (CMemPool<"MAP004", SLOD, 500, 1> at SWorld+0x2573). sizeof 304: the
+// pool's object size. Packed like SWorld (Map.cpp builds under #pragma pack(1)); the destructor is
+// trivial (the pool only checks and poisons the object).
 //
-// F1 keeps only the size; the members are recovered with the functions that use them (F2: the
-// region / block loaders). Hints from the Sonnet pass (unconfirmed): +0x16 WORD id, +0x37 handle, +0x3B resource, +0x3F size.
+// Built by SBlockCache::BuildTerrainLayer (0xA27880, F4); SBlockCache::ResetForPool (0xA033D0) gives
+// it back to the pool and its index buffer to the resource manager.
 
 #include <windows.h>
 
@@ -15,9 +14,11 @@
 
 struct SLOD
 {
-    BYTE    m_abUnrecovered[304];   // +0x0000 members not recovered yet (F2)
+    BYTE        ab000[0x12C];   // +0x000 (F4)
+    void*       pIndexBuffer;   // +0x12C a static index buffer of the resource manager
 };
 
 #pragma pack(pop)
 
+C_ASSERT(FIELD_OFFSET(SLOD, pIndexBuffer) == 0x12C);
 C_ASSERT(sizeof(SLOD) == 304);

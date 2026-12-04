@@ -23966,3 +23966,133 @@ sro_client	0x97ef70	sub_97EF70	CQuestData::AssignReferenceList
 sro_client	0x97e460	sub_97E460	CQuestData::GetData
 sro_client	0x938140	sub_938140	CGlobalDataManager::FindQuest
 sro_client	0x926ec0	sub_926EC0	CGlobalDataManager::FindRecordIdByName
+sro_client	0xa19f20	sub_A19F20	SRefCache<WORD,SRegionCache*>::Acquire
+sro_client	0xa1a0e0	sub_A1A0E0	SRefCache<DWORD,SBlockCache*>::Acquire
+sro_client	0xa1a3b0	sub_A1A3B0	SRefCache<LString,void*>::Acquire
+sro_client	0xa1a1d0	sub_A1A1D0	SRefCacheEx<DWORD,SIsBig*,SMapObjectSource>::AcquireNew
+sro_client	0xa34c50	sub_A34C50	SRefCacheEx<DWORD,SMapDungeon*,SMapObjectSource>::AcquireNew
+sro_client	0xa15040	sub_A15040	SRefCache<WORD,SRegionCache*>::Release
+sro_client	0xa15320	sub_A15320	SRefCache<DWORD,SBlockCache*>::Release
+sro_client	0xa155b0	sub_A155B0	SRefCache<DWORD,SIsBig*>::Release
+sro_client	0xa34d40	sub_A34D40	SRefCache<DWORD,SMapDungeon*>::Release
+sro_client	0xa15950	sub_A15950	SRefCache<LString,void*>::Release
+sro_client	0xa15490	sub_A15490	SRefCache<DWORD,SBlockCache*>::ReleaseNow
+sro_client	0xa15720	sub_A15720	SRefCache<DWORD,SIsBig*>::ReleaseNow
+sro_client	0xa151b0	sub_A151B0	SRefCache<WORD,SRegionCache*>::EvictRetired
+sro_client	0xa15510	sub_A15510	SRefCache<DWORD,SBlockCache*>::EvictRetired
+sro_client	0xa157a0	sub_A157A0	SRefCache<DWORD,SIsBig*>::EvictRetired
+sro_client	0xa15840	sub_A15840	SRefCache<DWORD,SMapDungeon*>::EvictRetired
+sro_client	0xa15ac0	sub_A15AC0	SRefCache<LString,void*>::EvictRetired
+sro_client	0xa19ed0	sub_A19ED0	SRefCache<WORD,SRegionCache*>::Clear
+sro_client	0xa1a010	sub_A1A010	SRefCache<DWORD,SBlockCache*>::Clear
+sro_client	0xa1a2c0	sub_A1A2C0	SRefCache<DWORD,SIsBig*>::Clear
+sro_client	0xa1a310	sub_A1A310	SRefCache<DWORD,SMapDungeon*>::Clear
+sro_client	0xa1a360	sub_A1A360	SRefCache<LString,void*>::Clear
+sro_client	0xa14f10	sub_A14F10	SRefCache<WORD,SRegionCache*>::SumReferences
+sro_client	0xa15250	sub_A15250	SRefCache<DWORD,SBlockCache*>::SumReferences
+sro_client	0xa14f70	sub_A14F70	SRefCache<WORD,SRegionCache*>::VisitValues
+sro_client	0xa152b0	sub_A152B0	SRefCache<DWORD,SBlockCache*>::VisitValues
+sro_client	0xa158e0	sub_A158E0	SRefCache<LString,void*>::VisitValues
+sro_client	0xa361b0	sub_A361B0	SWorld::LoadRegionCache
+sro_client	0xa36bb0	sub_A36BB0	SWorld::ReleaseRegionCache
+sro_client	0xa35c50	sub_A35C50	SWorld::CreateBlockCache
+sro_client	0xa35390	sub_A35390	SWorld::ReleaseBlockCache
+sro_client	0xa33530	sub_A33530	SWorld::CreateMapObject
+sro_client	0xa31cd0	sub_A31CD0	SWorld::ReleaseMapObject
+sro_client	0xa335b0	sub_A335B0	SWorld::CreateMapDungeon
+sro_client	0xa306c0	sub_A306C0	SWorld::ReleaseMapDungeon
+sro_client	0xa306f0	sub_A306F0	SWorld::LoadObjectResource
+sro_client	0xa30720	sub_A30720	SWorld::ReleaseObjectResource
+sro_client	0xa344c0	sub_A344C0	SBlockCache::SBlockCache
+sro_client	0xa033d0	sub_A033D0	SBlockCache::ResetForPool
+sro_client	0xa35470	sub_A35470	SRegionCache::ResetForPool
+sro_client	0xa35f80	sub_A35F80	SRegionCache::SRegionCache (implicit: the members' constructors)
+sro_client	0xa39170	sub_A39170	SIsBig::SIsBig
+sro_client	0xa38d20	sub_A38D20	SIsBig::ResetForPool
+sro_client	0xa390d0	sub_A390D0	SMapDungeon::SMapDungeon
+sro_client	0xa38e40	sub_A38E40	SMapDungeon::ClearLinks
+sro_client	0x9f6830	sub_9F6830	SWorld::PositionToClampedBlockKey
+sro_client	0x9f6900	sub_9F6900	SWorld::PositionToClampedBlockKey (the inlined wrapper GetClampedBlockKey)
+sro_client	0x9f6980	sub_9F6980	SWorld::PositionToBlockKey
+sro_client	0x9f6a10	sub_9F6A10	SWorld::PositionToRegionId
+sro_client	0xa2acd0	sub_A2ACD0	SWorld::PrepareRegionArea
+sro_client	0xa178b0	sub_A178B0	SWorld::SetCurrentRegion
+sro_client	0xa26a30	sub_A26A30	SWorld::ResetWorldCaches
+sro_client	0xa1b550	sub_A1B550	SWorld::RebuildObjectCacheAssociations
+sro_client	0xa1b390	sub_A1B390	SWorld::UnloadWorldCaches
+sro_client	0xa1b360	sub_A1B360	SWorld::ClearObjectCaches
+sro_client	0xa0d1b0	sub_A0D1B0	SWorld::LoadEnvironmentTextures
+sro_client	0x9f66b0	sub_9F66B0	SWorld::ReleaseEnvironmentTextures
+sro_client	0x9fb0b0	sub_9FB0B0	SWorld::ShiftRegion
+sro_client	0xa14070	sub_A14070	SWorld::ShiftBlock
+sro_client	0xa14010	sub_A14010	STile2DInfo::STile2DInfo (implicit: the members' constructors)
+sro_client	0xa05180	sub_A05180	STile2DInfo::~STile2DInfo (implicit: the members' destructors)
+sro_client	0xa34200	sub_A34200	SBlockCache::PrepareDungeons
+sro_client	0xa34140	sub_A34140	SBlockCache::PrepareObjects
+sro_client	0xa342b0	sub_A342B0	SBlockCache::PrepareNearObjects
+sro_client	0xa33670	sub_A33670	SBlockCache::UpdateObjectBounds
+sro_client	0xa34a90	sub_A34A90	SRegionCache::PrepareRegionObjects
+sro_client	0xa31d20	sub_A31D20	SRegionCache::LoadTerrainTexture
+sro_client	0xa38f60	sub_A38F60	SIsBig::EnsureMapObjectResource
+sro_client	0xa38dc0	sub_A38DC0	SIsBig::PlayAnimation
+sro_client	0xa38da0	sub_A38DA0	SIsBig::FindAnimation
+sro_client	0xa30f20	sub_A30F20	ComputeRotatedBounds
+sro_client	0xa39240	sub_A39240	SMapDungeon::EnsureResource
+sro_client	0x9fe760	sub_9FE760	SWorld::LoadObjectModel
+sro_client	0xa38ea0	sub_A38EA0	SMapObjectRecord::ComputeRelativePosition
+sro_client	0xbbef30	sub_BBEF30	SOrientedBox::ComputeCorners
+sro_client	0xa389f0	sub_A389F0	SMapObjectFade::SetRadiusFromBounds
+sro_client	0xa38a50	sub_A38A50	SMapObjectFade::UpdateRadiusAdjustedFade
+sro_client	0xa38bc0	sub_A38BC0	SMapObjectFade::UpdateDistanceFade
+sro_client	0x9f7260	sub_9F7260	CAvlTree::FindInsertionPosition
+sro_client	0x9fc330	sub_9FC330	CAvlTree::GetNodeOrdinal
+sro_client	0x9f8340	sub_9F8340	CAvlTree::AllocateNode
+sro_client	0x9f8370	sub_9F8370	CAvlTree::AllocateNode
+sro_client	0x9feb90	sub_9FEB90	CAvlTree::InsertKey
+sro_client	0x9fee40	sub_9FEE40	CAvlTree::InsertKey
+sro_client	0x9ff0f0	sub_9FF0F0	CAvlTree::InsertKey
+sro_client	0x9f88f0	sub_9F88F0	CAvlTree::RotateRight
+sro_client	0x9f8cb0	sub_9F8CB0	CAvlTree::RotateRight
+sro_client	0x9f9070	sub_9F9070	CAvlTree::RotateRight
+sro_client	0x9f89a0	sub_9F89A0	CAvlTree::RotateLeftRight
+sro_client	0x9f8d60	sub_9F8D60	CAvlTree::RotateLeftRight
+sro_client	0x9f9120	sub_9F9120	CAvlTree::RotateLeftRight
+sro_client	0x9f8ac0	sub_9F8AC0	CAvlTree::RotateRightLeft
+sro_client	0x9f8e80	sub_9F8E80	CAvlTree::RotateRightLeft
+sro_client	0x9f9240	sub_9F9240	CAvlTree::RotateRightLeft
+sro_client	0x9f8bf0	sub_9F8BF0	CAvlTree::RotateLeft
+sro_client	0x9f8fb0	sub_9F8FB0	CAvlTree::RotateLeft
+sro_client	0x9f9370	sub_9F9370	CAvlTree::RotateLeft
+sro_client	0x9f7420	sub_9F7420	CAvlTree::~CAvlTree
+sro_client	0x9f7450	sub_9F7450	CAvlTree::~CAvlTree
+sro_client	0x9f7480	sub_9F7480	CAvlTree::~CAvlTree
+sro_client	0x9fe9c0	sub_9FE9C0	fast_multi_map::~fast_multi_map
+sro_client	0xa2ce90	sub_A2CE90	SWorld::RebuildVisibleBlockOrder
+sro_client	0xa2b030	sub_A2B030	SWorld::PrepareVisibleBlocks
+sro_client	0xa2b370	sub_A2B370	SWorld::CollectVisibleWorldBlocks
+sro_client	0xa24cd0	sub_A24CD0	SEnvironmentRecord::SEnvironmentRecord
+sro_client	0xa08d20	sub_A08D20	SEnvironmentRecord::~SEnvironmentRecord
+sro_client	0xa1b650	sub_A1B650	SEnvironmentRecord::Serialize
+sro_client	0xa19ce0	sub_A19CE0	SCameraVecTrack::Serialize
+sro_client	0xa19dd0	sub_A19DD0	SCameraScalarTrack::Serialize
+sro_client	0xa1ba30	sub_A1BA30	SCameraVecTrack::SCameraVecTrack (out-of-line copy without the sampler argument)
+sro_client	0xa1ba90	sub_A1BA90	SCameraScalarTrack::SCameraScalarTrack (out-of-line copy without the sampler argument)
+sro_client	0x4e62d0	sub_4E62D0	SCameraVecTrack::SCameraVecTrack (the init part)
+sro_client	0x4e6320	sub_4E6320	SCameraScalarTrack::SCameraScalarTrack (the init part)
+sro_client	0xa09210	sub_A09210	CJArchiveFm::ReadString (LString; out-of-line copy)
+sro_client	0xa291a0	sub_A291A0	SWorld::LoadEnvironmentAndObjectInfo
+sro_client	0xa17830	sub_A17830	SNamedHashMap<DWORD,SObjectString>::~SNamedHashMap (implicit: the members' destructors)
+sro_client	0xa08ca0	sub_A08CA0	SNamedHashMap<WORD,SEnvironmentRecord*>::~SNamedHashMap (implicit: the members' destructors)
+sro_client	0xa1b2d0	sub_A1B2D0	SBlockCacheHandle::Acquire
+sro_client	0xa1b310	loc_A1B310	SBlockCacheHandle::AcquireKey (no function in the IDA database)
+sro_client	0xa177e0	sub_A177E0	SBlockCacheHandle::Release
+sro_client	0xa1b330	loc_A1B330	SRegionCacheHandle::Acquire (no function in the IDA database)
+sro_client	0xa17800	sub_A17800	SRegionCacheHandle::Release
+sro_client	0xa2cf60	sub_A2CF60	SWorld::UpdateWorld
+sro_client	0xbc0fe0	loc_BC0FE0	CGlobalObj::SetOption1A8
+sro_client	0xbbdbf0	sub_BBDBF0	CGlobalObj::SetOption1A8 (thunk; ecx = g_GlobalObj)
+sro_client	0xa1baf0	sub_A1BAF0	SWorld::UpdateEnvironment
+sro_client	0x9f6c10	sub_9F6C10	ConvertColorToAverageGray (SWorld.cpp)
+sro_client	0x9f6c40	sub_9F6C40	AddAndClampColorChannels (SWorld.cpp)
+sro_client	0xa30310	sub_A30310	SWorld::GetCurrentEnvironment (was GetMapResource)
+sro_client	0xa28820	sub_A28820	SWorld::SetEnvironmentGroupEnabled
