@@ -24127,6 +24127,34 @@ sro_client	0xa1fdb0	sub_A1FDB0	SWorld::RenderTerrainPasses
 sro_client	0xa2df70	sub_A2DF70	SWorld::DrawWaterSurfaces
 sro_client	0xa1ebd0	sub_A1EBD0	SWorld::RenderTerrainGridOverlay
 sro_client	0x9f6520	sub_9F6520	GetTerrainMipLodBias (SWorld.cpp, inline)
+sro_client	0x9fb1f0	sub_9FB1F0	SWorld::IsOutdoorRegion
+sro_client	0xa192d0	sub_A192D0	SWorld::RenderSkyGeometry
+sro_client	0xa19330	sub_A19330	SWorld::RenderCloudGeometry
+sro_client	0xa207a0	sub_A207A0	SWorld::DrawSun
+sro_client	0xa20d60	sub_A20D60	SWorld::DrawMoon
+sro_client	0xa21280	sub_A21280	SWorld::DrawSunFlare
+sro_client	0xa26f60	DrawWorldScene	SWorld::DrawWorldScene
+sro_client	0xa24e30	DrawOutdoorWorld	SWorld::DrawOutdoorWorld
+sro_client	0xa255c0	DrawDungeonWorld	SWorld::DrawDungeonWorld
+sro_client	0xa2dc20	DrawReflectionTexture	SWorld::DrawReflectionTexture
+sro_client	0xa220b0	DrawEnvironmentObjects	SWorld::DrawPlainWaterSurfaces
+sro_client	0xa1e530	RenderVisibleObjects	SWorld::RenderVisibleObjects
+sro_client	0xa1d4e0	QueueVisibleObjectByHeight	SWorld::QueueVisibleObjectByHeight
+sro_client	0xa185f0	FlushGlobalObjectQueue	SWorld::FlushGlobalObjectQueue
+sro_client	0x9fb210	ApplyTerrainDefaultMaterial	ApplyObjectDefaultMaterial
+sro_client	0x9f6de0	SubmitTerrainObjectToRenderer	SubmitDetailObject
+sro_client	0x9f6530	sub_9F6530	GetTerrainMipLodBias (SWorld.cpp, inline; DrawOutdoorWorld)
+sro_client	0xbbdaa0	SetGlobalLightVector	g_vObjectLightDirection (inlined setter; RenderVisibleObjects)
+sro_client	0xa41e20	TestClippedHorizonSegment	SWorldSlotArray::TestClippedHorizonSegment
+sro_client	0xa41da0	AccumulateClippedHorizonSegment	SWorldSlotArray::AccumulateClippedHorizonSegment
+sro_client	0xa41820	sub_A41820	SWorldSlotArray::TestSegmentOccluded
+sro_client	0xa419a0	sub_A419A0	SWorldSlotArray::RasterizeSegment
+sro_client	0xa41c20	sub_A41C20	GetNearOutcode (SWorldSlotArray.cpp)
+sro_client	0xa41c40	sub_A41C40	ClipSegmentToNearPlane (SWorldSlotArray.cpp)
+sro_client	0xa41d40	sub_A41D40	ProjectToViewport (SWorldSlotArray.cpp)
+sro_client	0xa41730	sub_A41730	FloorToInt (SWorldSlotArray.cpp)
+sro_client	0xa417a0	sub_A417A0	CeilToInt (SWorldSlotArray.cpp)
+sro_client	0xa40fe0	RasterizeExpandedTriangleKeys	RasterizeExpandedTriangleKeys (SWorld.cpp)
 sro_client	0x9efc60	sub_9EFC60	SWorld::OnDeviceCreated
 sro_client	0x9efc40	sub_9EFC40	SShadowSlot::SShadowSlot
 sro_client	0x9ef400	sub_9EF400	NextStrictPowerOfTwo (SWorld.cpp)

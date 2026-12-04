@@ -11,7 +11,7 @@
 //
 // Map.cpp builds under #pragma pack(1): members sit at odd offsets (DWORDs at +0x2385, +0x2731, ...).
 // The library types inside keep their own layout (the std containers, CETime, SGFXCamera, the pools).
-// sizeof 0x7BB4: the last member, the DWORD at +0x7BB0 (SetExtendedContext, slot 12), ends there; the
+// sizeof 0x7BB4: the last member, the pointer at +0x7BB0 (SetCameraDistanceIndex, slot 12), ends there; the
 // three hash maps before it end at +0x7BB0.
 //
 // Layout (F1): every member the constructor / destructor and the ported slots touch is named; the
@@ -57,6 +57,7 @@ class IIBStaticW;
 class IVBStatic;
 class CCompoundObj;
 class IDungeonObj;
+struct SDistanceIndexView;
 struct STile2DInfo;
 struct SEnvironmentRecord;
 
@@ -117,7 +118,7 @@ struct SWorld : public IMAP
     virtual void  SetTextureCacheCallbacks(PFN_ACQUIRE_TEXTURE pfnAcquire,
                                            PFN_RELEASE_TEXTURE pfnRelease);                 // 10 0x9EF440
     virtual void  SetControlBinder(PFN_BIND_CONTROL pfnBind);                               // 11 0x9EF460
-    virtual void  SetExtendedContext(DWORD dwContext);                                      // 12 0x9F66A0
+    virtual void  SetCameraDistanceIndex(SDistanceIndexView* pIndex);                       // 12 0x9F66A0
     virtual int   LoadEnvironmentAndObjectInfo();                                           // 13 0xA291A0
     virtual void  ResetWorldCaches();                                                       // 14 0xA26A30
     virtual void  RebuildObjectCacheAssociations();                                         // 15 0xA1B550
@@ -191,13 +192,16 @@ struct SWorld : public IMAP
     // 0x9FB180 (104 bytes; index BindShadowRenderSurface; Draw): with OPTION_GLOW and m_pScreenTexture the
     // frame is drawn into m_pScreenTexture (the render target saved), else OPTION_GLOW is cleared.
     void  BeginGlowCapture();
-    // 0xA26F60 (2321 bytes): the outdoor / dungeon scene (Draw).
+    // 0xA26F60 (2321 bytes): the scene (Draw, DrawReflectionTexture): the sky around the eye, the fog,
+    // the field or dungeon scene, the grid overlay of the editor views.
     void  DrawWorldScene();
     // 0xA1D790 (3474 bytes; index RenderProjectedShadow; Draw): with OPTION_GLOW, the captured frame
     // darkened and thresholded into a 512x512 glow texture, blurred across and down with tinted taps,
     // then the frame and the glow drawn onto the saved render target.
     void  ApplyGlow();
-    // 0xA21280 (3618 bytes): the sun flare (Draw).
+    // 0xA21280 (3618 bytes): the sun flare (Draw): with the sun high enough and in view, its
+    // occlusion sampled at five points, the eased visibility m_fSunFlareAlpha; over 0.1 the 30 lens
+    // sprites along the line from the sun through the screen centre.
     void  DrawSunFlare();
     // 0xA1BAF0 (6639 bytes; UpdateWorld): the environment of the nearest visible block sampled at the
     // time of day into the colours / fog / light of the frame, the device light 0 and material set.
@@ -251,8 +255,8 @@ struct SWorld : public IMAP
     // water texture (type 1) (option 52); from below, a tinted quad. The fog range is handed to the
     // object renderer.
     void  DrawWaterSurfaces();
-    // 0xA2DC20 (844 bytes, F5, unported; index DrawReflectionTexture): the scene mirrored at
-    // fWaterHeight into m_pReflectionTexture.
+    // 0xA2DC20 (844 bytes; index DrawReflectionTexture): the scene mirrored at fWaterHeight (clip
+    // plane on the water) into m_pReflectionTexture, the blocks re-sorted for the mirrored camera.
     void  DrawReflectionTexture(float fWaterHeight);
     // 0xA1EBD0 (4569 bytes; DrawWorldScene, the editor views): over the 32 nearest sorted blocks, the
     // tile cells whose attribute byte meets m_dwTileAttributeMask (bTileAttributes), the steep cells
@@ -261,6 +265,45 @@ struct SWorld : public IMAP
     // region border in red).
     void  RenderTerrainGridOverlay(bool bGrid, bool bTileAttributes, const int* pnSelectMin,
                                    const int* pnSelectMax);
+
+    // --- the sky (F5) ---
+    // 0x9FB1F0 (17 bytes; the sky draws of DrawWorldScene): the current region is a field region.
+    BOOL  IsOutdoorRegion() const { return !(m_wCurrentRegion & 0x8000); }
+    // 0xA192D0 (index RenderSkyGeometry): in the field, the sky dome (no blending, no texture).
+    void  RenderSkyGeometry();
+    // 0xA19330 (index RenderCloudGeometry): the cloud plane, blended, in m_fCloudAlpha.
+    void  RenderCloudGeometry();
+    // 0xA207A0 (1462 bytes): by day (time 0.25 .. 0.875) the sun on its circle (m_vSunPosition), a
+    // quad in the sun colour when it projects into the view (m_vSunScreenPosition).
+    void  DrawSun();
+    // 0xA20D60 (1312 bytes): by night (outside 0.5 .. 0.75) the moon texture of m_wMoonPhase on its
+    // own circle (phases 29 and up: no moon).
+    void  DrawMoon();
+
+    // --- the scene (F5) ---
+    // 0xA24E30 (1930 bytes): the field: the terrain passes, the map objects, the characters of the
+    // camera index under the water line, the water (reflection / plain), the queued objects, the
+    // entities, then the characters above the water line.
+    void  DrawOutdoorWorld();
+    // 0xA255C0 (1530 bytes): the current dungeon block and its linked blocks (the block's fog, ambient
+    // light and clear colour), its characters lit by the nearest block light, the portals; through an
+    // entrance the field outside (DrawOutdoorWorld from m_camera2); then the entities.
+    void  DrawDungeonWorld();
+    // 0xA1E530 (1686 bytes): with option 21, the map objects of the frame (a new
+    // m_nTextureLodGeneration marks them drawn): the sorted regions' large objects, then per object-range
+    // block (farthest first, horizon-tested only) the near objects and detail objects of the nine
+    // nearest, the dungeons and the objects in the view frustum.
+    void  RenderVisibleObjects();
+    // 0xA1D4E0 (219 bytes): a model at *pPosition: under the water line it goes to the renderer at once,
+    // else to the object queue of the pass (FlushGlobalObjectQueue draws it after the water).
+    void  QueueVisibleObjectByHeight(const D3DXVECTOR3* pPosition, CCompoundObj* pModel);
+    // 0xA185F0 (334 bytes, free in the index): the object queue byQueue (0: the scene, 1: the
+    // reflection) drawn by the renderer and emptied.
+    static void FlushGlobalObjectQueue(BYTE byQueue);
+    // 0xA220B0 (4584 bytes; index DrawEnvironmentObjects): with option 52, the water without the
+    // reflection: in the field the blocks' water planes (type 0 through the depth alpha, type 1 the
+    // plain texture), in a dungeon the portals of the linked blocks, in the animated water texture.
+    void  DrawPlainWaterSurfaces();
 
     // --- the visible blocks (the visibility sets below; F2) ---
     // 0xA2B370 (6937 bytes; UpdateWorld, F3): the blocks of the frame around the eye (fX, fY, fZ): the
@@ -371,7 +414,7 @@ public:
     SShadowSlot*            m_pShadowSlots;             // +0x26B7 kShadowSlotCount slots (OnDeviceCreated)
     BOOL                    m_bEyeBelowWater;           // +0x26BB CollectVisibleWorldBlocks: the eye under the water line (+0.5) of a camera block with water
     BOOL                    m_bWaterVisible;            // +0x26BF CollectVisibleWorldBlocks: water reflection on (option 6) and a terrain block has water
-    BYTE                    m_bShadowsDrawn;            // +0x26C3 Draw clears it; the sun flare needs it clear
+    BYTE                    m_bReflectionPass;          // +0x26C3 1 while DrawReflectionTexture draws the mirrored scene (Draw clears it): no sun flare, no render-phase callbacks, no grid overlay
     float                   m_fWaterHeight;             // +0x26C4
     BYTE                    m_ab26C8[8];                // +0x26C8
     DWORD                   m_nUpdateCount;             // +0x26D0 UpdateWorld counts up
@@ -391,7 +434,7 @@ public:
     SBlockCache**           m_ppSortedBlocks;           // +0x2783 8 KB, zeroed (constructor): the visible blocks nearest first
     SBlockCache**           m_ppVisibleBlocks;          // +0x2787 one of m_apVisibleBlockBuffer: the visible blocks
     SBlockCache**           m_apVisibleBlockBuffer[2];  // +0x278B 8 KB each: m_ppVisibleBlocks alternates between them (CollectVisibleWorldBlocks)
-    BYTE*                   m_pScratch2793;             // +0x2793 8 KB
+    SBlockCache**           m_ppReflectionBlocks;       // +0x2793 8 KB, zeroed (constructor): m_ppSortedBlocks while DrawReflectionTexture re-sorts the blocks
     BYTE                    m_ab2797[0x10];             // +0x2797
     D3DMULTISAMPLE_TYPE     m_multiSampleType;          // +0x27A7 of the reflection depth-stencil surface
     BYTE                    m_ab27AB[0xC];              // +0x27AB
@@ -437,12 +480,16 @@ public:
     IDirect3DVertexDeclaration9* m_pTerrainLightingDeclaration;   // +0x6730 the lighting pass's streams (F6; released by OnDeviceDeleted)
     IDirect3DVertexDeclaration9* m_pTerrainModulationDeclaration; // +0x6734 the modulation pass's streams
     IDirect3DVertexDeclaration9* m_pSkyVertexDeclaration; // +0x6738 (made by F6; SAtmosphere::RenderSky reads it as the global 0x01108088)
-    BYTE                    m_ab673C[0x28];             // +0x673C
-    float                   m_af6764[5];                // +0x6764 0
+    D3DXVECTOR3             m_vSunScreenPosition;       // +0x673C DrawSun: the sun's screen position (x, y in pixels, z depth) when it is in view
+    BYTE                    m_ab6748[0x18];             // +0x6748
+    BYTE                    m_bSunVisible;              // +0x6760 DrawSun clears it when the sun is out of view (no writer of 1 found)
+    BYTE                    m_ab6761[3];                // +0x6761
+    float                   m_fSunFlareAlpha;           // +0x6764 0; DrawSunFlare: the flare's eased visibility (drawn over 0.1)
+    float                   m_af6768[4];                // +0x6768 0
     WORD                    m_wMoonPhase;               // +0x6778 15
     D3DLIGHT9               m_light;                    // +0x677A zeroed (constructor); UpdateEnvironment: the device light 0 (directional)
     DWORD                   m_dwFogColor;               // +0x67E2 DrawWorldScene (F5): m_vFogColor as a D3DCOLOR; SAtmosphere::UpdateSkyColors
-    BYTE                    m_ab67E6[4];                // +0x67E6
+    DWORD                   m_dwFogColorSqrt;           // +0x67E6 DrawWorldScene: m_vFogColorSqrt as a D3DCOLOR, the fog colour of the frame
     SNamedHashMap<WORD, SEnvironmentRecord*> m_named67EA; // +0x67EA "m_cEnvironmentList" (environment.ifo): id -> record
     // The environment of the frame (UpdateEnvironment: the current environment record's tracks sampled
     // at m_fTimeOfDay; the colours clamped to 0 .. 1). The names follow what reads them.
@@ -488,7 +535,7 @@ public:
     LHashMap<LString, DWORD>::Type m_mapTile2DTextures; // +0x7B38 tile2d.ifo's texture names (cleared by LoadEnvironmentAndObjectInfo)
     LHashMap<DWORD, SEnvironmentGroup*>::Type m_mapEnvironmentGroups; // +0x7B60 region -> placed objects
     LHashMap<DWORD, DWORD>::Type m_mapPersistentObjects; // +0x7B88 object cache keys held across RebuildObjectCacheAssociations
-    DWORD                   m_dwExtendedContext;        // +0x7BB0 SetExtendedContext
+    SDistanceIndexView*     m_pCameraDistanceIndex;     // +0x7BB0 SetCameraDistanceIndex (CGame's render phase 2: g_distanceToCameraIndex; NULL: none): the characters the scene draws, farthest first
 };
 
 #pragma pack(pop)
@@ -544,7 +591,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_dw26B3)                 == 0x26B3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pShadowSlots)           == 0x26B7);
 C_ASSERT(FIELD_OFFSET(SWorld, m_bEyeBelowWater)         == 0x26BB);
 C_ASSERT(FIELD_OFFSET(SWorld, m_bWaterVisible)          == 0x26BF);
-C_ASSERT(FIELD_OFFSET(SWorld, m_bShadowsDrawn)          == 0x26C3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_bReflectionPass)        == 0x26C3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_fWaterHeight)           == 0x26C4);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab26C8)                 == 0x26C8);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nUpdateCount)           == 0x26D0);
@@ -564,7 +611,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_listDecals)             == 0x2777);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ppSortedBlocks)         == 0x2783);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ppVisibleBlocks)        == 0x2787);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apVisibleBlockBuffer)   == 0x278B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_pScratch2793)           == 0x2793);
+C_ASSERT(FIELD_OFFSET(SWorld, m_ppReflectionBlocks)     == 0x2793);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab2797)                 == 0x2797);
 C_ASSERT(FIELD_OFFSET(SWorld, m_multiSampleType)        == 0x27A7);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab27AB)                 == 0x27AB);
@@ -609,12 +656,16 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_nLoadedObjectModels)    == 0x672C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pTerrainLightingDeclaration)   == 0x6730);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pTerrainModulationDeclaration) == 0x6734);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pSkyVertexDeclaration) == 0x6738);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab673C)                 == 0x673C);
-C_ASSERT(FIELD_OFFSET(SWorld, m_af6764)                 == 0x6764);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vSunScreenPosition)     == 0x673C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_ab6748)                 == 0x6748);
+C_ASSERT(FIELD_OFFSET(SWorld, m_bSunVisible)            == 0x6760);
+C_ASSERT(FIELD_OFFSET(SWorld, m_ab6761)                 == 0x6761);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fSunFlareAlpha)         == 0x6764);
+C_ASSERT(FIELD_OFFSET(SWorld, m_af6768)                 == 0x6768);
 C_ASSERT(FIELD_OFFSET(SWorld, m_wMoonPhase)             == 0x6778);
 C_ASSERT(FIELD_OFFSET(SWorld, m_light)                  == 0x677A);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dwFogColor)             == 0x67E2);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab67E6)                 == 0x67E6);
+C_ASSERT(FIELD_OFFSET(SWorld, m_dwFogColorSqrt)         == 0x67E6);
 C_ASSERT(FIELD_OFFSET(SWorld, m_named67EA)              == 0x67EA);
 C_ASSERT(FIELD_OFFSET(SWorld, m_vSunColor)              == 0x682F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_vSkyTopColor)           == 0x683B);
@@ -658,7 +709,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_pfnBindControl)         == 0x7B34);
 C_ASSERT(FIELD_OFFSET(SWorld, m_mapTile2DTextures)      == 0x7B38);
 C_ASSERT(FIELD_OFFSET(SWorld, m_mapEnvironmentGroups)   == 0x7B60);
 C_ASSERT(FIELD_OFFSET(SWorld, m_mapPersistentObjects)   == 0x7B88);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dwExtendedContext)      == 0x7BB0);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pCameraDistanceIndex)   == 0x7BB0);
 C_ASSERT(sizeof(SWorld) == 0x7BB4);
 
 // The members' own sizes the packed layout relies on.

@@ -35,7 +35,9 @@ struct SMapDungeon
 
     SMapObjectRecord    record;         // +0x00 the placement (SWorld::CreateMapDungeon)
     SMapObjectFade      fade;           // +0x1E
-    BYTE                ab2B[0xC];      // +0x2B
+    BYTE                ab2B[4];        // +0x2B
+    DWORD               dwDrawGeneration; // +0x2F SWorld::RenderVisibleObjects: the m_nTextureLodGeneration it was last drawn in
+    BYTE                ab33[4];        // +0x33
     IDungeonObj*        pDungeonObj;    // +0x37 from the resource manager (AcquireDungeonObject)
     CRTDunBlock*        pBlock;         // +0x3B the dungeon's block of the placement
     SModelNameEntry*    pName;          // +0x3F the name entry
@@ -49,6 +51,8 @@ struct SMapDungeon
 
 C_ASSERT(FIELD_OFFSET(SMapDungeon, fade)        == 0x1E);
 C_ASSERT(FIELD_OFFSET(SMapDungeon, ab2B)        == 0x2B);
+C_ASSERT(FIELD_OFFSET(SMapDungeon, dwDrawGeneration) == 0x2F);
+C_ASSERT(FIELD_OFFSET(SMapDungeon, ab33)        == 0x33);
 C_ASSERT(FIELD_OFFSET(SMapDungeon, pDungeonObj) == 0x37);
 C_ASSERT(FIELD_OFFSET(SMapDungeon, pBlock)      == 0x3B);
 C_ASSERT(FIELD_OFFSET(SMapDungeon, pName)       == 0x3F);

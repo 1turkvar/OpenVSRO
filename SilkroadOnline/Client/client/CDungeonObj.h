@@ -8,8 +8,11 @@
 #include "ObjGeneralInfo.h"              // embedded m_generalInfo (ported, sizeof 0x2C)
 #include "EngineCommon/MemPool.h"        // CMemPool (the CRTDunBlock pool)
 #include "NavMesh_new/RTNavMeshDungeon.h"// SNavDungeonGrid (the dungeon cell grid, shared type)
+#include "FogParameter.h"                // CRTDunBlock slot 5
+#include "SLight.h"                      // CRTDunBlock slot 9
 
 class CJArchiveFm;
+class CFrustum;
 
 // CDungeonObj (RTTI .?AVCDungeonObj@@, vftable 0xE0D228, 7 slots; sizeof 0x19C). The loaded dungeon
 // object of the object engine: a set of render blocks (CRTDunBlock), a cell grid keyed by packed cell
@@ -33,10 +36,24 @@ struct CRTDunBlockVtbl
     // slot 4 (+0x10; SWorld::PrepareRegionArea): the block's resources prepared (the linked blocks of
     // the current one, while the loading screen runs).
     void           (__thiscall* Prepare)(CRTDunBlock* self);
-    void*           reserved5_10[6];                                               // slots 5..10
+    // slots 5 .. 9 (SWorld::DrawDungeonWorld 0xA255C0; CRTDunBlock 0xC66A50 / 0xC66A60 / 0xC66D70 /
+    // 0xC687C0 / 0xC6AC70): the block's fog, its ambient colour, its models queued on the renderer,
+    // the per-frame update of its objects in the frustum, the light nearest to a point (*pnIndex its
+    // index or -1; pnIndex may be NULL).
+    FogParameter*  (__thiscall* GetFogParameters)(CRTDunBlock* self);
+    D3DCOLOR       (__thiscall* GetAmbientColor)(CRTDunBlock* self);
+    void           (__thiscall* QueueRenderObjects)(CRTDunBlock* self);
+    void           (__thiscall* Update)(CRTDunBlock* self, DWORD dwElapsed, CFrustum* pFrustum);
+    SLight*        (__thiscall* FindNearestLight)(CRTDunBlock* self, const D3DXVECTOR3* pPosition, int* pnIndex);
+    void*           reserved10;                                                    // slot 10
     const LString* (__thiscall* GetName)(CRTDunBlock* self);                       // slot 11 (+0x2C)
     // slot 12 (+0x30; SMapDungeon::EnsureResource 0xA39240): the block's bounds (min.xyz, max.xyz).
     const float*   (__thiscall* GetBounds)(CRTDunBlock* self);
+    void*           reserved13;                                                    // slot 13
+    // slots 14 / 15 (0xC66AB0 / 0xC66AC0; SWorld::DrawPlainWaterSurfaces): the outline of the block's
+    // portal (four points) and the portal id.
+    LVector<D3DXVECTOR3>::Type* (__thiscall* GetPortalVertices)(CRTDunBlock* self);
+    int            (__thiscall* GetPortalId)(CRTDunBlock* self);
 };
 
 class CRTDunBlock

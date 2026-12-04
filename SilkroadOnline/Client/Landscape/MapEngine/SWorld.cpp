@@ -38,6 +38,14 @@
 #include "Landscape/MapEngine/STerrainQuad.h"
 #include "NavMesh_new/MapLoader.h"              // SDungeonEnterPos (UpdateWorld's dungeon blocks)
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime
+#include "client/SInterp.h"                     // SInterpFloat (the sun flare fade)
+#include "client/IVisibleChecker.h"             // the renderer's point tester (DrawSunFlare)
+#include "client/CEntityManager.h"              // g_pEntityManager (the characters of the scene)
+#include "client/CIObject.h"
+#include "client/CICUser.h"                     // CICUser::s_nRenderCount
+#include "client/SDistanceIndexView.h"          // the camera distance index (SetCameraDistanceIndex)
+#include "client/SNavCellView.h"                // a character's nav cell (DrawDungeonWorld)
+#include "client/FogParameter.h"
 
 // SWorld (Landscape\MapEngine\Map.cpp, MapCallBack.cpp). F1: the layout, the constructor / destructor
 // and the slots the login path calls; F2: the caches' callbacks, the region coordinates, the region
@@ -53,13 +61,8 @@ SWorld g_World;
 static BYTE s_byDrawPass;
 // 0x011015B8
 WORD SWorld::s_awGridVertexRemap[17 * 17];
-// 0x011017FC .. 0x01101818: written only by the constructor here; read by the F3 / F5 code.
-static D3DXVECTOR3 s_vParam17FC;
-static float       s_fParam1808;
-static BOOL        s_bParam180C;
-static float       s_fParam1810;
-static float       s_fParam1814;
-static float       s_fParam1818;
+// 0x011017FC: the eased visibility of the sun flare (0.1 s; DrawSunFlare).
+static SInterpFloat s_sunFlareFade;
 // 0x01101820: cleared by the constructor.
 static BYTE s_bParam1820;
 // 0x01101938: the shift of the last field-region change (SetCurrentRegion: the old region's offset
@@ -374,9 +377,9 @@ namespace
 SWorld::SWorld()
     : m_regionCache(0), m_blockCache(2048), m_largeObjectCache(256), m_lodObjectCache(64), m_resourceCache(256)
 {
-    m_visibleSlots.nCount = 0;
-    m_visibleSlots.nParam = 0;
-    m_visibleSlots.pdwSlots = NULL;
+    m_visibleSlots.nWidth = 0;
+    m_visibleSlots.nHeight = 0;
+    m_visibleSlots.pfHorizon = NULL;
 
     m_regionCache.m_pOwner = this;
     m_regionCache.m_pfnLoad = LoadRegionCache;
@@ -402,7 +405,7 @@ SWorld::SWorld()
     m_b238C = 1;
     m_adwOption[OPTION_STORE] = 1;
     s_bParam1820 = 0;
-    m_dwExtendedContext = 0;
+    m_pCameraDistanceIndex = NULL;
     m_timer.SetFrameRate(10);
     m_vFocusPosition = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
     m_b069 = 0;
@@ -437,12 +440,12 @@ SWorld::SWorld()
     m_ppSortedBlocks = static_cast<SBlockCache**>(operator new(0x2000));
     m_apVisibleBlockBuffer[0] = static_cast<SBlockCache**>(operator new(0x2000));
     m_apVisibleBlockBuffer[1] = static_cast<SBlockCache**>(operator new(0x2000));
-    m_pScratch2793 = static_cast<BYTE*>(operator new(0x2000));
+    m_ppReflectionBlocks = static_cast<SBlockCache**>(operator new(0x2000));
     m_ppVisibleBlocks = m_apVisibleBlockBuffer[0];
     memset(m_ppSortedBlocks, 0, 0x2000);
     memset(m_apVisibleBlockBuffer[0], 0, 0x2000);
     memset(m_apVisibleBlockBuffer[1], 0, 0x2000);
-    memset(m_pScratch2793, 0, 0x2000);
+    memset(m_ppReflectionBlocks, 0, 0x2000);
 
     m_nSortedBlocks = 0;
     m_nVisibleBlocks = 0;
@@ -470,7 +473,8 @@ SWorld::SWorld()
     m_adwOption[9] = 2;
     m_adwOption[OPTION_TERRAIN_TEXTURE_LOD] = 2;
     m_adwOption[50] = 0;
-    memset(m_af6764, 0, sizeof(m_af6764));
+    m_fSunFlareAlpha = 0.0f;
+    memset(m_af6768, 0, sizeof(m_af6768));
     m_bDrawing = 0;
     m_adwOption[52] = 1;
     m_adwOption[53] = 1;
@@ -552,12 +556,7 @@ SWorld::SWorld()
     m_pTerrainModulationDeclaration = NULL;
     m_pTerrainLightingDeclaration = NULL;
 
-    s_fParam1814 = 0.1f;
-    s_bParam180C = TRUE;
-    s_fParam1818 = 10.0f;
-    s_vParam17FC = vZero;
-    s_fParam1808 = 0.0f;
-    s_fParam1810 = 1.0f;
+    s_sunFlareFade.Reset(0.0f, 0.1f);
     s_vDirection1944 = D3DXVECTOR3(-5.0f, -1.0f, 0.0f);
     D3DXVec3Normalize(&s_vDirection1944, &s_vDirection1944);
     s_vDirection9510 = D3DXVECTOR3(-1.0f, -1.0f, 0.0f);
@@ -581,7 +580,7 @@ SWorld::~SWorld()
     free(m_ppSortedBlocks); // operator new (malloc) in the constructor
     free(m_apVisibleBlockBuffer[0]);
     free(m_apVisibleBlockBuffer[1]);
-    free(m_pScratch2793);
+    free(m_ppReflectionBlocks);
 }
 
 // slot 2 (0xA30260)
@@ -1855,6 +1854,1248 @@ void SWorld::RenderTerrainGridOverlay(bool bGrid, bool bTileAttributes, const in
     g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
 }
 
+// --- F5: the sky -------------------------------------------------------------------------------------
+
+namespace
+{
+    // The options the sky and scene draws read.
+    enum
+    {
+        OPTION_SKY  = 20,   // the sky dome, the clouds, the sun and the moon
+    };
+
+    const float kTwoPi = 6.2831855f;    // 0x00D81930 (a double holding the float 2 pi)
+
+    // 0x00EC554C: the corners of the sun / moon quad, in the x = 0 plane.
+    const D3DXVECTOR3 s_avSkyQuadCorner[4] =
+    {
+        D3DXVECTOR3(0.0f, -1.0f,  1.0f), D3DXVECTOR3(0.0f, 1.0f,  1.0f),
+        D3DXVECTOR3(0.0f,  1.0f, -1.0f), D3DXVECTOR3(0.0f, -1.0f, -1.0f),
+    };
+
+    // The sun / moon quad (inlined in both draws): the corners turned by fRotation about the z axis,
+    // scaled by fSize, around vCenter, with the quad texture coordinates.
+    void BuildSkyQuad(STexturedVertex aVertex[4], float fRotation, float fSize, const D3DXVECTOR3& vCenter)
+    {
+        float fCos = (float)cos(fRotation);
+        float fSin = (float)sin(fRotation);
+        for ( int i = 0; i < 4; ++i )
+        {
+            const D3DXVECTOR3& vCorner = s_avSkyQuadCorner[i];
+            aVertex[i].vPosition.x = (vCorner.x * fCos + vCorner.y * fSin) * fSize + vCenter.x;
+            aVertex[i].vPosition.y = (vCorner.y * fCos - vCorner.x * fSin) * fSize + vCenter.y;
+            aVertex[i].vPosition.z = vCorner.z * fSize + vCenter.z;
+            aVertex[i].fU = s_afQuadTexCoord[2 * i];
+            aVertex[i].fV = s_afQuadTexCoord[2 * i + 1];
+        }
+    }
+
+    // A pre-transformed sprite vertex of the sun flare (D3DFVF_XYZRHW | D3DFVF_TEX1).
+    struct SScreenVertex
+    {
+        D3DXVECTOR3 vPosition;  // x, y in pixels, z depth
+        float       fRhw;
+        float       fU;
+        float       fV;
+    };
+    C_ASSERT(sizeof(SScreenVertex) == 24);
+
+    // 0x00EC557C: the corners of a flare sprite (in screen x, y).
+    const D3DXVECTOR3 s_avFlareCorner[4] =
+    {
+        D3DXVECTOR3(-1.0f, -1.0f, 0.0f), D3DXVECTOR3(1.0f, -1.0f, 0.0f),
+        D3DXVECTOR3( 1.0f,  1.0f, 0.0f), D3DXVECTOR3(-1.0f, 1.0f, 0.0f),
+    };
+
+    // The sprites of the sun flare along the line from the sun (sprite 2, the glow) through the screen
+    // centre: 0x00EC587C the lens texture (m_apLensTexture index), 0x00EC58A0 the half size in pixels
+    // (0: not drawn).
+    const int kFlareSprites = 30;
+    const BYTE s_abFlareTexture[kFlareSprites] =
+    {
+        6, 5, 2, 6, 5, 6, 3, 6, 5, 6, 4, 5, 6, 4, 5, 6, 4, 5, 6, 4, 4, 5, 7, 4, 5, 6, 6, 5, 6, 4,
+    };
+    const float s_afFlareSize[kFlareSprites] =
+    {
+        30.0f, 40.0f, 150.0f, 30.0f, 40.0f, 50.0f, 300.0f, 40.0f, 30.0f, 50.0f,
+         0.0f, 30.0f,  40.0f,  0.0f, 40.0f, 30.0f,   0.0f, 80.0f, 40.0f,  0.0f,
+         0.0f, 30.0f, 120.0f,  0.0f, 40.0f, 30.0f,  30.0f, 80.0f, 40.0f,  0.0f,
+    };
+    const int   kFlareGlowSprite = 2;
+    const float kFlareRhw        = 0.1f;
+
+    // The alpha of flare sprite nSprite at full visibility: the glow 255, the first two 10, then 20,
+    // fading by one per sprite from the tenth.
+    int GetFlareSpriteAlpha(int nSprite)
+    {
+        if ( nSprite <= 1 )
+            return 10;
+        if ( nSprite == kFlareGlowSprite )
+            return 255;
+        if ( nSprite >= 10 )
+            return 20 + 10 - nSprite;
+        return 20;
+    }
+
+    // The lens textures drawn over the inverse source alpha (the others add).
+    bool IsBlendedFlareTexture(BYTE byTexture)
+    {
+        return byTexture == 3 || byTexture == 7;
+    }
+}
+
+// 0xA192D0
+void SWorld::RenderSkyGeometry()
+{
+    if ( !IsOutdoorRegion() )
+        return;
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetTexture(0, NULL);
+    m_atmosphere.RenderSky();
+}
+
+// 0xA19330
+void SWorld::RenderCloudGeometry()
+{
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetTexture(0, m_pCloudTexture);
+    m_atmosphere.RenderClouds((BYTE)(int)(m_fCloudAlpha * 255.0));
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+}
+
+// 0xA207A0: the sun quad is lens texture 2 (sun\lens2.ddj) in the sun colour, 666.67 units around the
+// sun, turned with the day.
+void SWorld::DrawSun()
+{
+    if ( m_fTimeOfDay > 0.875 || 0.25f > m_fTimeOfDay )
+    {
+        m_bSunVisible = 0;
+        return;
+    }
+
+    float fAngle = (float)((m_fTimeOfDay - 0.25) * kTwoPi);
+    D3DXVECTOR3 vSun((float)(cos(fAngle) * 20000.0), (float)(sin(fAngle) * 20000.0), 0.0f);
+    m_vSunPosition = vSun;
+
+    D3DXVECTOR3 vScreen;
+    D3DXVECTOR3 vNdc;
+    g_pCamera->ProjectVertices(false, &vScreen, &vNdc, &vSun, 1);
+    if ( vNdc.x < -1.1 || vNdc.x > 1.1 || vNdc.y < -1.1 || vNdc.y > 1.1 || vNdc.z > 1.0f )
+    {
+        m_bSunVisible = 0;
+        return;
+    }
+    m_vSunScreenPosition = vScreen;
+
+    g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, ScaledColor(0xFF, m_vSunColor, 255.0));
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+
+    STexturedVertex aVertex[4];
+    BuildSkyQuad(aVertex, kTwoPi - fAngle, 666.66669f, vSun);
+    g_RStateMgr.SetTexture(0, m_apLensTexture[1]);
+    g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertex, sizeof(STexturedVertex));
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+}
+
+// 0xA20D60: the moon runs 1.2 times as fast as the sun around its own quarter-day point; its quad
+// (1000 units) keeps the texture factor DrawWorldScene set (the sun colour) for its alpha.
+void SWorld::DrawMoon()
+{
+    if ( (short)m_wMoonPhase >= 29 || (m_fTimeOfDay >= 0.5 && m_fTimeOfDay <= 0.75) )
+        return;
+
+    float fPhase = m_fTimeOfDay - 0.75f;
+    if ( fPhase < 0.0f )
+        fPhase = fPhase + 1.0f;
+    float fAngle = (float)(((fPhase - 0.25) * 1.2000000476837158 + 0.25) * kTwoPi);
+    D3DXVECTOR3 vMoon((float)(cos(fAngle) * 20000.0), (float)(sin(fAngle) * 20000.0), 0.0f);
+
+    g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+
+    STexturedVertex aVertex[4];
+    BuildSkyQuad(aVertex, kTwoPi - fAngle, 1000.0f, vMoon);
+    g_RStateMgr.SetTexture(0, m_apMoonTexture[(short)m_wMoonPhase]);
+    g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertex, sizeof(STexturedVertex));
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+}
+
+// 0xA21280: the flare source is the sun's direction at the view distance; the second projected point
+// (the view direction, 20 units) gives the flare's screen axis. The visibility: the renderer's
+// occlusion test of the source (0.3) and of four points around it (0.175 each), offset by a
+// hundredth of the back-buffer width.
+void SWorld::DrawSunFlare()
+{
+    D3DXVECTOR3 vSunDirection = m_vSunPosition;
+    D3DXVec3Normalize(&vSunDirection, &vSunDirection);     // 0x410CD0 Vector3::Normalize
+    D3DXVECTOR3 avPoint[2];
+    avPoint[0] = vSunDirection * m_fViewDistance;
+
+    SGFXCamera camera = *g_pCamera->GetCamera();
+    D3DXVECTOR3 vView = camera.vLookAt - camera.vEye;
+    float fViewLength = (float)sqrt(vView.x * vView.x + vView.y * vView.y + vView.z * vView.z);
+    avPoint[1] = vView / fViewLength;
+    if ( m_vSunPosition.y < 700.0f )
+        return;
+    avPoint[1] *= 20.0f;
+
+    // Behind the camera: nothing.
+    D3DXMATRIX matViewProjection;
+    D3DXMatrixMultiply(&matViewProjection, &camera.matAux2, &camera.matProj);
+    D3DXVECTOR4 vClip;
+    D3DXVec3Transform(&vClip, &avPoint[0], &matViewProjection);
+    if ( vClip.z < 0.0f )
+        return;
+
+    D3DXVECTOR3 avScreen[2];
+    D3DXVECTOR3 avNdc[2];
+    g_pCamera->ProjectVertices(true, avScreen, avNdc, avPoint, 2);
+    if ( avNdc[0].x < -1.1 || avNdc[0].x > 1.1 || avNdc[0].y < -1.1 || avNdc[0].y > 1.1 )
+        return;
+
+    // The visibility of the source and of the four points around it.
+    SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();   // 0xBBDA90
+    IVisibleChecker* pChecker = pRenderer->vfptr->GetVisibleChecker(pRenderer);
+    D3DXVECTOR3 vTest = camera.vEye + avPoint[0];
+    float fVisibility = 0.0f;
+    if ( pChecker->IsPointVisible(&vTest) )
+        fVisibility = (float)(fVisibility + 0.30000001192092896);
+    vTest.z = (float)(g_fBackBufferWidth * 0.0009765625 * 10.0 + vTest.z);
+    if ( pChecker->IsPointVisible(&vTest) )
+        fVisibility = (float)(fVisibility + 0.17499999701976776);
+    vTest.z = (float)(vTest.z - g_fBackBufferWidth * 0.0009765625 * 20.0);
+    if ( pChecker->IsPointVisible(&vTest) )
+        fVisibility = (float)(fVisibility + 0.17499999701976776);
+    double dOffset = g_fBackBufferWidth * 0.0009765625 * 10.0;
+    vTest.z = (float)(vTest.z + dOffset);
+    vTest.x = (float)(dOffset + vTest.x);
+    if ( pChecker->IsPointVisible(&vTest) )
+        fVisibility = (float)(fVisibility + 0.17499999701976776);
+    vTest.x = (float)(vTest.x - g_fBackBufferWidth * 0.0009765625 * 20.0);
+    if ( pChecker->IsPointVisible(&vTest) )
+        fVisibility = (float)(fVisibility + 0.17499999701976776);
+
+    s_sunFlareFade.SetTarget(fVisibility);
+    s_sunFlareFade.Step(g_fElapsedTime);
+    m_fSunFlareAlpha = s_sunFlareFade.vCurrent;
+    if ( m_fSunFlareAlpha <= 0.10000000149011612 )
+        return;
+
+    g_RStateMgr.SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+
+    // 0x01109648 (a function static): the flare axis on the screen, eased halfway each frame towards
+    // 2.2 times the projected view direction's offset from the source.
+    static D3DXVECTOR3 s_vFlareAxis(0.0f, 0.0f, 0.0f);
+    D3DXVECTOR3 vAxis = (avScreen[1] - avScreen[0]) * 2.2f;
+    s_vFlareAxis += (vAxis - s_vFlareAxis) * 0.5f;
+
+    for ( int nSprite = 0; nSprite < kFlareSprites; ++nSprite )
+    {
+        float fSize = s_afFlareSize[nSprite];
+        if ( !(0.0f < fSize) )
+            continue;
+
+        float fT = (float)((double)(nSprite - 2) / 19.0);
+        D3DXVECTOR3 vCenter = s_vFlareAxis * fT + avScreen[0];
+        DWORD dwAlpha = (DWORD)(__int64)((double)GetFlareSpriteAlpha(nSprite) * m_fSunFlareAlpha);
+        g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, (dwAlpha << 24) | 0x00FFFFFF);
+        BYTE byTexture = s_abFlareTexture[nSprite];
+        g_RStateMgr.SetTexture(0, m_apLensTexture[byTexture]);
+
+        if ( nSprite == kFlareGlowSprite )
+        {
+            // The glow: a fan from the centre (the texture's middle) over the corners at twice the
+            // size, closed on the first corner.
+            SScreenVertex aVertex[6];
+            aVertex[0].vPosition = vCenter;
+            aVertex[0].fRhw = kFlareRhw;
+            aVertex[0].fU = 0.5f;
+            aVertex[0].fV = 0.5f;
+            for ( int i = 0; i < 4; ++i )
+            {
+                aVertex[i + 1].vPosition = s_avFlareCorner[i] * 2.0f * fSize + vCenter;
+                aVertex[i + 1].fRhw = kFlareRhw;
+                aVertex[i + 1].fU = s_afQuadTexCoord[2 * i];
+                aVertex[i + 1].fV = s_afQuadTexCoord[2 * i + 1];
+            }
+            aVertex[5] = aVertex[1];
+            g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+            g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 4, aVertex, sizeof(SScreenVertex));
+            g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+        }
+        else
+        {
+            SScreenVertex aVertex[4];
+            for ( int i = 0; i < 4; ++i )
+            {
+                aVertex[i].vPosition = s_avFlareCorner[i] * fSize + vCenter;   // 0x45C560 Vector3::Multiply
+                aVertex[i].fRhw = kFlareRhw;
+                aVertex[i].fU = s_afQuadTexCoord[2 * i];
+                aVertex[i].fV = s_afQuadTexCoord[2 * i + 1];
+            }
+            if ( IsBlendedFlareTexture(byTexture) )
+                g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+            g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertex, sizeof(SScreenVertex));
+            if ( IsBlendedFlareTexture(byTexture) )
+                g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+        }
+    }
+
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+}
+
+// --- F5: the scene -----------------------------------------------------------------------------------
+
+// 0x0111312C (unported object-engine global; the inlined setter 0xBBDAA0): the light direction of the
+// object shaders.
+extern D3DXVECTOR3 g_vObjectLightDirection;
+// 0x01113190 (the inlined setter 0xBBDF80; CRTModEnvMap's texture factor): the default colour of the
+// object passes.
+extern int g_defaultColor_1113190;
+// 0x01113160 (the inlined accessors 0xBBDF90 / 0xBBDAF0): the particles are drawn (off during the
+// reflection pass).
+extern int g_particleRenderEnabled_1113160;
+
+namespace
+{
+    // The options the scene reads.
+    enum
+    {
+        OPTION_MAP_OBJECTS      = 21,   // RenderVisibleObjects
+        OPTION_REFLECTION_PASS  = 24,   // 1 while DrawReflectionTexture runs
+        OPTION_HIDE_MAP_OBJECTS = 59,   // (0x0110488C = g_World + 0x2F3C) the visible map objects are not queued
+    };
+
+    // The phases of the render-phase callback (SetRenderPhaseCallback; CGame 0x84C700).
+    enum
+    {
+        RENDER_PHASE_SCENE_BEGIN  = 0,  // DrawOutdoorWorld after the terrain and the map objects
+        RENDER_PHASE_SCENE_END    = 1,  // DrawWorldScene at the end
+        RENDER_PHASE_SCENE_DRAWN  = 2,  // DrawWorldScene after the field / dungeon
+        RENDER_PHASE_MAP_OBJECTS  = 3,  // RenderVisibleObjects at the end
+    };
+
+    // An item of the object queues: the renderer's {0, model} pair.
+    struct SObjectQueueItem
+    {
+        DWORD           dwKey;      // 0
+        CCompoundObj*   pModel;
+    };
+    C_ASSERT(sizeof(SObjectQueueItem) == 8);
+
+    // The dungeon block drawn through the entrance (DrawDungeonWorld; RenderVisibleObjects skips the
+    // placed dungeon of that name).
+    // 0x01101928
+    const std::string* s_pEntranceBlockName = NULL;
+
+    // 0x9FB210 (112 bytes, free; index ApplyTerrainDefaultMaterial): the material of the object passes:
+    // diffuse / ambient 0.58 grey, specular white, no emission, power 16.
+    void ApplyObjectDefaultMaterial()
+    {
+        D3DMATERIAL9 material;
+        memset(&material, 0, sizeof(material));
+        material.Specular.r = 1.0f;
+        material.Specular.g = 1.0f;
+        material.Specular.b = 1.0f;
+        material.Emissive.r = 0.0f;
+        material.Emissive.g = 0.0f;
+        material.Emissive.b = 0.0f;
+        material.Diffuse.r = 0.57999998f;
+        material.Diffuse.g = 0.57999998f;
+        material.Diffuse.b = 0.57999998f;
+        material.Ambient.r = 0.57999998f;
+        material.Ambient.g = 0.57999998f;
+        material.Ambient.b = 0.57999998f;
+        material.Power = 16.0f;
+        g_RStateMgr.m_pDevice->SetMaterial(&material);
+    }
+
+    // 0x9F6DE0 (91 bytes, free; index SubmitTerrainObjectToRenderer): a detail object of a block in its
+    // alpha, brightness and place, drawn unlit by the renderer (slot 24).
+    void SubmitDetailObject(SBlockDetailEntry* pEntry)
+    {
+        CCompoundObj* pModel = pEntry->pModel;
+        pModel->SetPackedOpacity((BYTE)pEntry->dwAlpha);
+        pModel->SetColorComponents(pEntry->fBrightness, pEntry->fBrightness, pEntry->fBrightness);
+        pModel->SetTransform(pEntry->GetWorldMatrix());
+        SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();   // 0xBBDA90
+        pRenderer->vfptr->RenderUnlitObject(pRenderer, pModel);
+    }
+
+    // The renderer's closing calls of an object pass (slots 3, 5, 6).
+    void EndRendererPass()
+    {
+        SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
+        pRenderer->vfptr->RenderPass3(pRenderer);
+        pRenderer = g_GlobalObj.GetRenderer();
+        pRenderer->vfptr->RenderPass5(pRenderer);
+        pRenderer = g_GlobalObj.GetRenderer();
+        pRenderer->vfptr->RenderPass6(pRenderer);
+    }
+
+    // A colour channel of the default object colour: scaled to 255 through a 32-bit integer, over 255
+    // clamped (DrawOutdoorWorld).
+    BYTE ClampedColorChannel(float fValue)
+    {
+        int nValue = (int)(fValue * 255.0);
+        if ( nValue > 255 )
+            return 0xFF;
+        return (BYTE)nValue;
+    }
+
+    // The entity of a camera-index node (the entity manager's map; NULL when it is gone).
+    CIObject* FindIndexedObject(const SDistanceIndexNode* pNode)
+    {
+        LMap<DWORD, CIEntity*>::Type& mapActive = g_pEntityManager->m_mapActive;
+        LMap<DWORD, CIEntity*>::Type::iterator it = mapActive.find(pNode->dwValue);   // 0x5154B0
+        if ( it == mapActive.end() )
+            return NULL;
+        return static_cast<CIObject*>(it->second);
+    }
+
+    // The camera index walked from the largest key down (the farthest characters first; the callers
+    // inline it).
+    SDistanceIndexNode* FirstFarthest(const SDistanceIndexView* pIndex)
+    {
+        SDistanceIndexNode* pNode = pIndex->pRoot;
+        if ( pNode )
+        {
+            while ( pNode->pRight )
+                pNode = pNode->pRight;
+        }
+        return pNode;
+    }
+    SDistanceIndexNode* NextNearer(SDistanceIndexNode* pNode)
+    {
+        if ( pNode->pLeft )
+        {
+            SDistanceIndexNode* pNext = pNode->pLeft;
+            while ( pNext->pRight )
+                pNext = pNext->pRight;
+            return pNext;
+        }
+        SDistanceIndexNode* pParent = pNode->pParent;
+        while ( pParent && pNode != pParent->pRight )
+        {
+            pNode = pParent;
+            pParent = pParent->pParent;
+        }
+        return pParent;
+    }
+
+    // The animated water texture of the moment (100 ms per frame, 30 frames).
+    int GetWaterTextureFrame()
+    {
+        return (int)(GetTickCount() / 100 % 30);   // the original calls timeGetTime first and drops it
+    }
+}
+
+// 0x01101930 / 0x011095D8: the object queues of the scene (0) and the reflection pass (1): the count in
+// use and the items (grown by 1000).
+static int s_anObjectQueueCount[2];
+static LVector<SObjectQueueItem>::Type s_avecObjectQueue[2];
+
+// 0xA26F60
+void SWorld::DrawWorldScene()
+{
+    g_RStateMgr.SetRenderState(D3DRS_SPECULARENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_FOGENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+    g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
+
+    // The sky around the eye: the world placed at the focus point, the camera moved to the origin with
+    // a far plane of 5000000.
+    D3DXVECTOR3 vLookAt = m_camera2.vLookAt;
+    m_matTerrainWorld._41 = m_camera2.vLookAt.x;
+    m_matTerrainWorld._42 = m_camera2.vLookAt.y;
+    m_matTerrainWorld._43 = m_camera2.vLookAt.z;
+    g_RStateMgr.m_pTransformCache->matWorld = m_matTerrainWorld;
+    g_RStateMgr.m_pDevice->SetTransform(D3DTS_WORLD, &m_matTerrainWorld);
+    m_camera2.fFar = 5000000.0f;
+    m_camera2.vLookAt = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+    m_camera2.UpdateMatrices(!m_bReflectionPass);
+    g_pCamera->ApplyCameraTransforms(&m_camera2);
+
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+    if ( m_adwOption[OPTION_SKY] )
+        RenderSkyGeometry();
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, ScaledColor(0xFF, m_vSunColor, 255.0));
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    if ( m_adwOption[OPTION_TERRAIN_DETAIL] == 1 && m_adwOption[OPTION_SKY] && IsOutdoorRegion() )
+    {
+        DrawSun();
+        DrawMoon();
+    }
+
+    // The material of the scene: only the terrain colour as the emission.
+    D3DMATERIAL9 material;
+    memset(&material, 0, sizeof(material));
+    material.Emissive.r = m_vTerrainColor.x;
+    material.Emissive.g = m_vTerrainColor.y;
+    material.Emissive.b = m_vTerrainColor.z;
+    g_RStateMgr.m_pDevice->SetMaterial(&material);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    if ( m_adwOption[OPTION_SKY] && IsOutdoorRegion() )
+        RenderCloudGeometry();
+
+    // The render-state cache's light enable, inlined: light 0 on.
+    if ( g_RStateMgr.m_adwLightEnable[0] != TRUE )
+    {
+        g_RStateMgr.m_adwLightEnable[0] = TRUE;
+        g_RStateMgr.m_pDevice->LightEnable(0, TRUE);
+    }
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, TRUE);
+    m_matTerrainWorld._41 = 0.0f;
+    m_matTerrainWorld._42 = 0.0f;
+    m_matTerrainWorld._43 = 0.0f;
+    g_RStateMgr.m_pTransformCache->matWorld = m_matTerrainWorld;
+    g_RStateMgr.m_pDevice->SetTransform(D3DTS_WORLD, &m_matTerrainWorld);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+
+    // The fog of the frame.
+    m_dwFogColor = ScaledColor(0xFF, m_vFogColor, 255.0);
+    m_dwFogColorSqrt = ScaledColor(0xFF, m_vFogColorSqrt, 255.0);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_FOGENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_FOGCOLOR, m_dwFogColorSqrt);
+    SModelRendererView* pRenderer;
+    float fFogStart;
+    float fFogEnd;
+    float fFogDensity;
+    if ( m_bFogEnabled )
+    {
+        if ( !m_bEyeBelowWater )
+        {
+            fFogStart = m_fFogStart;
+            fFogEnd = m_fFogEnd;
+        }
+        else
+        {
+            // Under water the fog closes in.
+            fFogStart = -200.0f;
+            fFogEnd = (float)(m_fFogEnd / 10.0);
+        }
+        fFogDensity = 0.001f;
+    }
+    else
+    {
+        fFogStart = 10000.0f;
+        fFogEnd = 10000.0f;
+        fFogDensity = 0.0f;
+    }
+    g_RStateMgr.SetRenderState(D3DRS_FOGSTART, FloatBits(fFogStart));
+    g_RStateMgr.SetRenderState(D3DRS_FOGEND, FloatBits(fFogEnd));
+    pRenderer = g_GlobalObj.GetRenderer();
+    pRenderer->vfptr->SetFog(pRenderer, fFogStart, fFogEnd, fFogDensity);
+    g_RStateMgr.SetRenderState(D3DRS_FOGDENSITY, FloatBits(0.005f));
+    g_RStateMgr.SetRenderState(D3DRS_RANGEFOGENABLE, FALSE);
+    m_camera2.vLookAt = vLookAt;
+
+    if ( (short)m_wCurrentRegion >= 0 )
+    {
+        pRenderer = g_GlobalObj.GetRenderer();
+        pRenderer->vfptr->SetRenderOption(pRenderer, 0);
+        g_RStateMgr.SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_NONE);
+        g_RStateMgr.SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_LINEAR);
+        DrawOutdoorWorld();
+    }
+    else
+    {
+        g_RStateMgr.SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_LINEAR);
+        g_RStateMgr.SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
+        pRenderer = g_GlobalObj.GetRenderer();
+        pRenderer->vfptr->SetRenderOption(pRenderer, 1);
+        m_camera2.fFar = m_fViewDistance;
+        m_camera2.UpdateMatrices(!m_bReflectionPass);
+        g_pCamera->ApplyCameraTransforms(&m_camera2);
+        ApplyWorldLight();
+        DrawDungeonWorld();
+    }
+
+    if ( !m_bReflectionPass && s_pfnRenderPhaseCallback )
+        s_pfnRenderPhaseCallback(RENDER_PHASE_SCENE_DRAWN);
+
+    // The grid overlay of the editor views (Draw's pass argument), unlit in white.
+    if ( s_byDrawPass && !m_bReflectionPass )
+    {
+        g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+        SetEmissiveMaterialColor(1.0f, 1.0f, 1.0f);
+        RenderTerrainGridOverlay(s_byDrawPass != 0, false, NULL, NULL);
+        g_RStateMgr.m_pDevice->SetMaterial(&material);
+        g_RStateMgr.SetRenderState(D3DRS_LIGHTING, TRUE);
+    }
+
+    g_RStateMgr.m_pDevice->SetLight(0, &m_light);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+    if ( !m_bReflectionPass && s_pfnRenderPhaseCallback )
+        s_pfnRenderPhaseCallback(RENDER_PHASE_SCENE_END);
+}
+
+// 0xA24E30
+void SWorld::DrawOutdoorWorld()
+{
+    m_camera2.fFar = m_fViewDistance;
+    m_camera2.UpdateMatrices(!m_bReflectionPass);
+    g_pCamera->ApplyCameraTransforms(&m_camera2);
+    g_GlobalObj.SetViewProjectionMatrices(&m_camera2.matView, &m_camera2.matProj);   // 0xBBDBD0
+    ApplyObjectDefaultMaterial();
+    RenderTerrainPasses();
+    ApplyWorldLight();
+    RenderVisibleObjects();
+
+    g_RStateMgr.SetRenderState(D3DRS_FOGCOLOR, m_dwFogColor);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+    if ( !m_bReflectionPass && s_pfnRenderPhaseCallback )
+        s_pfnRenderPhaseCallback(RENDER_PHASE_SCENE_BEGIN);
+    g_RStateMgr.SetTexture(0, NULL);
+    g_RStateMgr.SetTexture(1, NULL);
+    g_RStateMgr.SetTexture(2, NULL);
+
+    g_defaultColor_1113190 = (int)D3DCOLOR_ARGB(0xFF, ClampedColorChannel(m_vLightDiffuse.x),
+                                                ClampedColorChannel(m_vLightDiffuse.y),
+                                                ClampedColorChannel(m_vLightDiffuse.z));
+    SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
+    pRenderer->vfptr->ApplyTextureTransform(pRenderer, 0);
+    EndRendererPass();
+
+    ApplyObjectDefaultMaterial();
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_FOGENABLE, TRUE);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
+    DWORD dwLodBias = FloatBits(-0.5f);     // 0x9F6530 (index GetNegativeHalfFloatBitsAlternate)
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MIPMAPLODBIAS, dwLodBias);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_MIPMAPLODBIAS, dwLodBias);
+    CICUser::s_nRenderCount = 0;
+
+    // The characters under the water line, farthest first.
+    if ( m_pCameraDistanceIndex && m_adwOption[OPTION_22] )
+    {
+        for ( SDistanceIndexNode* pNode = FirstFarthest(m_pCameraDistanceIndex);
+              pNode != m_pCameraDistanceIndex->pEnd; pNode = NextNearer(pNode) )
+        {
+            CIObject* pObject = FindIndexedObject(pNode);
+            if ( pObject && (short)pObject->m_wRegionId >= 0 && m_fWaterHeight > pObject->m_vWorldPos.y )
+                pObject->Render();
+        }
+        EndRendererPass();
+    }
+
+    DWORD dwTerrainLodBias = GetTerrainMipLodBias();
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MIPMAPLODBIAS, dwTerrainLodBias);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_MIPMAPLODBIAS, dwTerrainLodBias);
+    if ( !m_bReflectionPass && m_adwOption[OPTION_TERRAIN] )
+    {
+        if ( m_adwOption[OPTION_WATER_REFLECTION] && m_pWaterBumpTexture )
+            DrawWaterSurfaces();
+        else
+            DrawPlainWaterSurfaces();
+    }
+
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, TRUE);
+    FlushGlobalObjectQueue(m_bReflectionPass);
+    m_matTerrainWorld._41 = 0.0f;
+    m_matTerrainWorld._42 = 0.0f;
+    m_matTerrainWorld._43 = 0.0f;
+    g_pCamera->SetTransform(D3DTS_WORLD, &m_matTerrainWorld);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MIPMAPLODBIAS, dwLodBias);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_MIPMAPLODBIAS, dwLodBias);
+    g_RStateMgr.m_pDevice->SetLight(0, &m_light);
+    if ( (short)m_wCurrentRegion >= 0 && g_pEntityManager )
+        g_pEntityManager->RenderEntities();
+
+    // The characters above the water line, farthest first.
+    if ( m_pCameraDistanceIndex && m_adwOption[OPTION_22] )
+    {
+        for ( SDistanceIndexNode* pNode = FirstFarthest(m_pCameraDistanceIndex);
+              pNode != m_pCameraDistanceIndex->pEnd; pNode = NextNearer(pNode) )
+        {
+            CIObject* pObject = FindIndexedObject(pNode);
+            if ( pObject && (short)pObject->m_wRegionId >= 0 && m_fWaterHeight <= pObject->m_vWorldPos.y )
+                pObject->Render();
+        }
+        EndRendererPass();
+    }
+
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MIPMAPLODBIAS, dwTerrainLodBias);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_MIPMAPLODBIAS, dwTerrainLodBias);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_MIPMAPLODBIAS, FloatBits(0.0f));
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    EndRendererPass();
+}
+
+// 0xA255C0
+void SWorld::DrawDungeonWorld()
+{
+    g_pCamera->ApplyCameraTransforms(&m_camera);
+    g_GlobalObj.SetViewProjectionMatrices(&m_camera.matView, &m_camera.matProj);
+
+    // The current block: its fog colour clears the screen, its ambient colour lights the models.
+    CRTDunBlock* pBlock = m_pDungeon->GetBlock(m_nCurrentInterior);
+    pBlock->vtbl->Prepare(pBlock);
+    FogParameter* pBlockFog = pBlock->vtbl->GetFogParameters(pBlock);
+    g_pCamera->SetClearColor(pBlockFog->dwColor);
+    D3DLIGHT9 light;
+    memset(&light, 0, sizeof(light));     // the original leaves the position and the range unset
+    light.Type = D3DLIGHT_DIRECTIONAL;
+    D3DCOLOR dwAmbient = pBlock->vtbl->GetAmbientColor(pBlock);
+    light.Ambient.r = (float)((double)((dwAmbient >> 16) & 0xFF) / 255.0);
+    light.Ambient.g = (float)((double)((dwAmbient >> 8) & 0xFF) / 255.0);
+    light.Ambient.b = (float)((double)(dwAmbient & 0xFF) / 255.0);
+    light.Ambient.a = 0.0f;
+    light.Direction = D3DXVECTOR3(0.0f, 0.0f, 1.0f);
+    SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
+    pRenderer->vfptr->SetDirectionalLight(pRenderer, &light);
+
+    // The block at its nav-mesh place, then the blocks it shows.
+    IDungeon* pNav = static_cast<IDungeon*>(g_pRegionManager->GetRegionNav(m_wCurrentRegion));
+    pBlock->vtbl->SetPosition(pBlock, pNav->GetBlockPos(m_nCurrentInterior));
+    pBlock->vtbl->QueueRenderObjects(pBlock);
+    std::vector<DWORD>* pvecLinked = pNav->GetBlockList114(m_nCurrentInterior);
+    for ( std::vector<DWORD>::iterator it = pvecLinked->begin(); it != pvecLinked->end(); ++it )
+    {
+        CRTDunBlock* pLinked = m_pDungeon->GetBlock(*it);
+        pLinked->vtbl->Prepare(pLinked);
+        pLinked->vtbl->QueueRenderObjects(pLinked);
+    }
+    pBlock->vtbl->Update(pBlock, g_dwElapsedTime, m_apFrustum[FRUSTUM_DUNGEON]);
+    for ( std::vector<DWORD>::iterator it = pvecLinked->begin(); it != pvecLinked->end(); ++it )
+    {
+        CRTDunBlock* pLinked = m_pDungeon->GetBlock(*it);
+        pLinked->vtbl->Update(pLinked, g_dwElapsedTime, m_apFrustum[FRUSTUM_DUNGEON]);
+    }
+
+    // The world's dungeon model in the block's fog.
+    FogParameter fog;
+    fog.dwColor = pBlockFog->dwColor;
+    fog.fNear = pBlockFog->fNear;
+    fog.fFar = pBlockFog->fFar;
+    fog.fDensity = pBlockFog->fDensity;
+    if ( !m_pDungeonModel )
+        m_pDungeonModel = static_cast<CCompoundObj*>(g_GlobalObj.GetResourceManager()->CreateCompoundFromResource(NULL, 0));
+    m_pDungeonModel->SetEmptyTypeSource(&fog);
+    pRenderer = g_GlobalObj.GetRenderer();
+    pRenderer->vfptr->SubmitModel(pRenderer, m_pDungeonModel, 0);
+    EndRendererPass();
+
+    // The characters in the dungeon, farthest first, lit by the nearest light of their block.
+    if ( m_pCameraDistanceIndex && m_adwOption[OPTION_22] )
+    {
+        for ( SDistanceIndexNode* pNode = FirstFarthest(m_pCameraDistanceIndex);
+              pNode != m_pCameraDistanceIndex->pEnd; pNode = NextNearer(pNode) )
+        {
+            CIObject* pObject = FindIndexedObject(pNode);
+            if ( !pObject || (short)pObject->m_wRegionId >= 0 || !m_pDungeon )
+                continue;
+            CCObjAnimation* pAnimation = pObject->m_pAnimation;
+            if ( pAnimation && pAnimation->m_pAnim )
+            {
+                ICompoundObj* pModel = pAnimation->m_pAnim;
+                SNavCellView* pCell = reinterpret_cast<SNavCellView*>(pObject->m_dwUnknown74);
+                if ( pCell )
+                {
+                    int nInterior = pCell->vfptr->GetInteriorIndex(pCell, pObject->m_dwUnknown78);
+                    CRTDunBlock* pObjectBlock = m_pDungeon->GetBlock(nInterior);
+                    SLight* pNearest = pObjectBlock->vtbl->FindNearestLight(pObjectBlock, &pObject->m_vLocalPos, NULL);
+                    // The model keeps the light as its auxiliary value.
+                    if ( pNearest )
+                        pModel->SetAuxiliaryValue(reinterpret_cast<int>(pNearest->pLight));
+                    else
+                        pModel->SetAuxiliaryValue(reinterpret_cast<int>(m_pDungeon->GetLight()));
+                }
+            }
+            pObject->Render();
+        }
+    }
+
+    DrawPlainWaterSurfaces();
+
+    // Through the block's entrance: the field outside, from the field camera.
+    if ( pNav->GetBlockEnterPos(m_nCurrentInterior) )
+    {
+        s_pEntranceBlockName = pNav->GetBlockName(m_nCurrentInterior);
+        g_pCamera->ApplyCameraTransforms(&m_camera2);
+        DrawOutdoorWorld();
+        EndRendererPass();
+        g_pCamera->ApplyCameraTransforms(&m_camera);
+        s_pEntranceBlockName = NULL;
+    }
+
+    if ( (short)m_wCurrentRegion < 0 && g_pEntityManager )
+    {
+        g_pEntityManager->RenderEntities();
+        EndRendererPass();
+    }
+}
+
+// 0xA1D4E0
+void SWorld::QueueVisibleObjectByHeight(const D3DXVECTOR3* pPosition, CCompoundObj* pModel)
+{
+    if ( m_fWaterHeight > pPosition->y )
+    {
+        SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
+        pRenderer->vfptr->SubmitModel(pRenderer, pModel, 0);
+        return;
+    }
+
+    LVector<SObjectQueueItem>::Type& vecQueue = s_avecObjectQueue[m_bReflectionPass];
+    if ( s_anObjectQueueCount[m_bReflectionPass] >= (int)vecQueue.size() )
+        vecQueue.resize(vecQueue.size() + 1000);   // 0xA16870
+    int nItem = s_anObjectQueueCount[m_bReflectionPass]++;
+    vecQueue[nItem].pModel = pModel;
+    vecQueue[nItem].dwKey = 0;
+}
+
+// 0xA185F0
+void SWorld::FlushGlobalObjectQueue(BYTE byQueue)
+{
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
+    pRenderer->vfptr->RenderPass3(pRenderer);
+    pRenderer = g_GlobalObj.GetRenderer();
+    pRenderer->vfptr->RenderItems(pRenderer, s_anObjectQueueCount[byQueue], &s_avecObjectQueue[byQueue]);
+    pRenderer = g_GlobalObj.GetRenderer();
+    pRenderer->vfptr->RenderPass6(pRenderer);
+    s_anObjectQueueCount[byQueue] = 0;
+}
+
+// 0xA1E530
+void SWorld::RenderVisibleObjects()
+{
+    DWORD dwGeneration = ++m_nTextureLodGeneration;
+    if ( !m_adwOption[OPTION_MAP_OBJECTS] )
+        return;
+
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    D3DXVECTOR3 vView = m_camera2.vLookAt - m_camera2.vEye;
+    D3DXVec3Normalize(&vView, &vView);      // 0x410CD0 Vector3::Normalize
+    g_GlobalObj.SetViewDirection(vView);    // 0xBBDB50
+    g_vObjectLightDirection = m_vLightDirection;
+    CFrustum* pFrustum = m_apFrustum[FRUSTUM_FIELD];
+
+    // The large objects of the sorted regions.
+    typedef fast_set<DWORD>::SNode RegionNode;
+    for ( RegionNode* pNode = s_setSortedRegions.First(); pNode != s_setSortedRegions.End();
+          pNode = RegionNode::Next(pNode) )
+    {
+        SRegionCache* pRegion = reinterpret_cast<SRegionCache*>(pNode->key);
+        for ( LHashMap<DWORD, SIsBig*>::Type::iterator it = pRegion->mapLargeObjects.begin();
+              it != pRegion->mapLargeObjects.end(); ++it )
+        {
+            SIsBig* pObject = it->second;
+            if ( !pObject->pResource || pObject->fade.dwGeneration == dwGeneration )
+                continue;
+            pObject->fade.dwGeneration = dwGeneration;
+            if ( pFrustum->IntersectsOrientedBox(&pObject->worldBox) && !m_adwOption[OPTION_HIDE_MAP_OBJECTS] )
+                QueueVisibleObjectByHeight(&pObject->vWorldPosition, pObject->pResource);
+        }
+    }
+
+    // The object range's blocks, farthest first.
+    for ( int nBlock = m_nObjectBlocks - 1; nBlock >= 0; --nBlock )
+    {
+        SBlockCache* pBlock = m_ppSortedBlocks[nBlock];
+        if ( !pBlock->bHorizonTested )
+            continue;
+        SRegionCell* pCell = pBlock->pCell;
+
+        if ( nBlock < 9 )
+        {
+            // The near objects of the nine nearest blocks.
+            for ( LVector<SIsBig*>::Type::iterator it = pCell->vecNearObjects.begin();
+                  it != pCell->vecNearObjects.end(); ++it )
+            {
+                SIsBig* pObject = *it;
+                if ( !pObject->pResource || pObject->fade.dwGeneration == dwGeneration )
+                    continue;
+                pObject->fade.dwGeneration = dwGeneration;
+                if ( pFrustum->IntersectsOrientedBox(&pObject->worldBox) && pObject->fade.byState
+                     && !m_adwOption[OPTION_HIDE_MAP_OBJECTS] )
+                    QueueVisibleObjectByHeight(&pObject->vWorldPosition, pObject->pResource);
+            }
+
+            // Their detail objects (m_dw26E5), without depth writes unless opaque.
+            if ( m_dw26E5 && !pBlock->vecDetail.empty() )
+            {
+                g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+                for ( LVector<SBlockDetailEntry>::Type::iterator it = pBlock->vecDetail.begin();
+                      it != pBlock->vecDetail.end(); ++it )
+                {
+                    if ( !it->fade.byState )
+                        continue;
+                    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, it->dwAlpha == 255);
+                    SubmitDetailObject(&*it);
+                }
+                g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+            }
+        }
+
+        // The placed dungeons (not the one whose block the entrance shows), in the field fog.
+        for ( LVector<SMapDungeon*>::Type::iterator it = pCell->vecDungeons.begin();
+              it != pCell->vecDungeons.end(); ++it )
+        {
+            SMapDungeon* pDungeon = *it;
+            if ( (pDungeon->record.byNameFlags & 1) || pDungeon->dwDrawGeneration == dwGeneration )
+                continue;
+            CRTDunBlock* pDungeonBlock = pDungeon->pBlock;
+            if ( pDungeonBlock )
+            {
+                const LString* pName = pDungeonBlock->vtbl->GetName(pDungeonBlock);
+                if ( !s_pEntranceBlockName || pName->size() != s_pEntranceBlockName->size()
+                     || memcmp(pName->c_str(), s_pEntranceBlockName->c_str(), pName->size()) != 0 )
+                {
+                    Vector3 vPlace = { pDungeon->vWorldPosition.x, pDungeon->vWorldPosition.y, pDungeon->vWorldPosition.z };
+                    pDungeonBlock->vtbl->SetPosition(pDungeonBlock, &vPlace);
+                    pDungeonBlock->vtbl->QueueRenderObjects(pDungeonBlock);
+                    // BUG(CL-1075): the fog the dungeon model keeps is this loop's stack copy; the
+                    // renderer draws the model after the loop.
+                    FogParameter fog;
+                    fog.dwColor = m_dwFogColor;
+                    fog.fNear = m_fFogStart;
+                    fog.fFar = m_fFogEnd;
+                    fog.fDensity = 0.005f;
+                    if ( !m_pDungeonModel )
+                        m_pDungeonModel = static_cast<CCompoundObj*>(g_GlobalObj.GetResourceManager()->CreateCompoundFromResource(NULL, 0));
+                    m_pDungeonModel->SetEmptyTypeSource(&fog);
+                    SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
+                    pRenderer->vfptr->SubmitModel(pRenderer, m_pDungeonModel, 0);
+                }
+            }
+            pDungeon->dwDrawGeneration = dwGeneration;
+        }
+
+        // The placed objects in the view frustum (dw33 set, fading in or shown).
+        for ( LVector<SIsBig*>::Type::iterator it = pCell->vecObjects.begin(); it != pCell->vecObjects.end(); ++it )
+        {
+            SIsBig* pObject = *it;
+            if ( !pObject->pResource || (pObject->record.byNameFlags & 1)
+                 || pObject->fade.dwGeneration == dwGeneration )
+                continue;
+            bool bVisible = pFrustum->IntersectsOrientedBox(&pObject->worldBox);
+            if ( pObject->dw33 && bVisible && pObject->fade.byState )
+            {
+                // (The original reads m_vecModelNames[record.dwNameIndex] through the checked subscript
+                // here and drops the value.)
+                if ( !m_adwOption[OPTION_HIDE_MAP_OBJECTS] )
+                    QueueVisibleObjectByHeight(&pObject->vWorldPosition, pObject->pResource);
+            }
+            pObject->fade.dwGeneration = dwGeneration;
+        }
+    }
+
+    if ( s_pfnRenderPhaseCallback )
+        s_pfnRenderPhaseCallback(RENDER_PHASE_MAP_OBJECTS);
+}
+
+// 0xA220B0
+void SWorld::DrawPlainWaterSurfaces()
+{
+    g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    m_matTerrainWorld._41 = 0.0f;
+    m_matTerrainWorld._42 = 0.0f;
+    m_matTerrainWorld._43 = 0.0f;
+    g_pCamera->SetTransform(D3DTS_WORLD, &m_matTerrainWorld);
+
+    if ( m_adwOption[OPTION_WATER_SURFACE] )
+    {
+        // Stage 0 the vertex colour (type 0: the depth alpha), stage 1 the animated water texture in the
+        // object colour, 180 alpha.
+        int nFrame = GetWaterTextureFrame();
+        g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, ScaledColor(0xB4, m_vObjectColor, 255.0));
+        g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX2);
+        g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_CURRENT);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+        g_RStateMgr.SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
+        g_RStateMgr.SetTexture(1, m_apWaterTexture[nFrame]);
+
+        if ( (short)m_wCurrentRegion < 0 )
+        {
+            // In a dungeon: the portals of the current block and of its linked blocks, each in its
+            // block's fog.
+            g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
+            g_RStateMgr.SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_LINEAR);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
+            g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+
+            IDungeon* pNav = static_cast<IDungeon*>(g_pRegionManager->GetRegionNav(m_wCurrentRegion));
+            std::vector<DWORD> vecBlocks(*pNav->GetBlockList104(m_nCurrentInterior));   // 0xA105A0
+            vecBlocks.push_back((DWORD)m_nCurrentInterior);
+            for ( std::vector<DWORD>::iterator it = vecBlocks.begin(); it != vecBlocks.end(); ++it )
+            {
+                CRTDunBlock* pBlock = m_pDungeon->GetBlock(*it);
+                LVector<D3DXVECTOR3>::Type& vecPortal = *pBlock->vtbl->GetPortalVertices(pBlock);
+                if ( vecPortal.empty() )
+                    continue;
+
+                int nPortalFrame = GetWaterTextureFrame();
+                // BUG(CL-1076): the portal id is taken as the portal's colour.
+                DWORD dwPortalColor = (DWORD)pBlock->vtbl->GetPortalId(pBlock);
+                g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, (dwPortalColor & 0x00FFFFFF) | 0xB4000000);
+                g_RStateMgr.SetTexture(0, m_apWaterTexture[nPortalFrame]);
+                FogParameter* pFog = pBlock->vtbl->GetFogParameters(pBlock);
+                g_RStateMgr.SetRenderState(D3DRS_FOGCOLOR, pFog->dwColor);
+                g_RStateMgr.SetRenderState(D3DRS_FOGSTART, FloatBits(pFog->fNear));
+                g_RStateMgr.SetRenderState(D3DRS_FOGEND, FloatBits(pFog->fFar));
+                g_RStateMgr.SetRenderState(D3DRS_FOGDENSITY, FloatBits(pFog->fDensity));
+                SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
+                pRenderer->vfptr->SetFog(pRenderer, pFog->fNear, pFog->fFar, pFog->fDensity);
+
+                // The four outline points (checked subscripts), the texture tiled every 200 units.
+                STexturedVertex aVertex[4];
+                for ( int i = 0; i < 4; ++i )
+                    aVertex[i].vPosition = vecPortal[i];
+                D3DXVECTOR3 vMin(1e38f, 1e38f, 1e38f);
+                D3DXVECTOR3 vMax(-1e38f, -1e38f, -1e38f);
+                for ( int i = 0; i < 4; ++i )
+                {
+                    D3DXVec3Minimize(&vMin, &vMin, &vecPortal[i]);   // 0x9F74C0
+                    D3DXVec3Maximize(&vMax, &vMax, &vecPortal[i]);
+                }
+                float fSpanU = (float)((vMax.x - vMin.x) / 20.0 / 10.0 * 4.0);
+                float fSpanV = (float)((vMax.z - vMin.z) / 20.0 / 10.0 * 4.0);
+                aVertex[0].fU = 0.0f;   aVertex[0].fV = 0.0f;
+                aVertex[1].fU = 0.0f;   aVertex[1].fV = fSpanV;
+                aVertex[2].fU = fSpanU; aVertex[2].fV = fSpanV;
+                aVertex[3].fU = fSpanU; aVertex[3].fV = 0.0f;
+                g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertex, sizeof(STexturedVertex));
+            }
+            g_RStateMgr.SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
+        }
+        else
+        {
+            // In the field: the reflecting-water blocks (type 0) through their depth alpha.
+            for ( int i = 0; i < m_nSortedBlocks; ++i )
+            {
+                SBlockCache* pBlock = m_ppSortedBlocks[i];
+                if ( pBlock->mapData.byWaterType != 0 || !pBlock->mapData.byWaterFlag )
+                    continue;
+                g_RStateMgr.SetTexture(0, pBlock->pAlphaTexture);
+                float fX = pBlock->vPosition.x;
+                float fZ = pBlock->vPosition.z;
+                float fHeight = pBlock->mapData.fWaterHeight;
+                SWaterVertex aVertex[4];
+                aVertex[0].vPosition = D3DXVECTOR3(fX, fHeight, fZ);
+                aVertex[0].fU0 = 0.03125f; aVertex[0].fV0 = 0.96875f; aVertex[0].fU1 = 0.0f; aVertex[0].fV1 = 0.0f;
+                aVertex[1].vPosition = D3DXVECTOR3(fX, fHeight, fZ + kBlockSize);
+                aVertex[1].fU0 = 0.03125f; aVertex[1].fV0 = 0.03125f; aVertex[1].fU1 = 0.0f; aVertex[1].fV1 = 4.0f;
+                aVertex[2].vPosition = D3DXVECTOR3(fX + kBlockSize, fHeight, fZ + kBlockSize);
+                aVertex[2].fU0 = 0.96875f; aVertex[2].fV0 = 0.03125f; aVertex[2].fU1 = 4.0f; aVertex[2].fV1 = 4.0f;
+                aVertex[3].vPosition = D3DXVECTOR3(fX + kBlockSize, fHeight, fZ);
+                aVertex[3].fU0 = 0.96875f; aVertex[3].fV0 = 0.96875f; aVertex[3].fU1 = 4.0f; aVertex[3].fV1 = 0.0f;
+                g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertex, sizeof(SWaterVertex));
+            }
+
+            // The plain-water blocks (type 1): water201 in the texture factor's alpha.
+            g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
+            g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+            g_RStateMgr.SetTexture(0, m_pWaterTexture2);
+            g_RStateMgr.SetTexture(1, NULL);
+            for ( int i = 0; i < m_nSortedBlocks; ++i )
+            {
+                SBlockCache* pBlock = m_ppSortedBlocks[i];
+                if ( pBlock->mapData.byWaterType != 1 || !pBlock->mapData.byWaterFlag )
+                    continue;
+                float fX = pBlock->vPosition.x;
+                float fZ = pBlock->vPosition.z;
+                float fHeight = pBlock->mapData.fWaterHeight;
+                STexturedVertex aVertex[4];
+                aVertex[0].vPosition = D3DXVECTOR3(fX, fHeight, fZ);
+                aVertex[0].fU = 0.0f; aVertex[0].fV = 0.0f;
+                aVertex[1].vPosition = D3DXVECTOR3(fX, fHeight, fZ + kBlockSize);
+                aVertex[1].fU = 0.0f; aVertex[1].fV = 4.0f;
+                aVertex[2].vPosition = D3DXVECTOR3(fX + kBlockSize, fHeight, fZ + kBlockSize);
+                aVertex[2].fU = 4.0f; aVertex[2].fV = 4.0f;
+                aVertex[3].vPosition = D3DXVECTOR3(fX + kBlockSize, fHeight, fZ);
+                aVertex[3].fU = 4.0f; aVertex[3].fV = 0.0f;
+                g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertex, sizeof(STexturedVertex));
+            }
+        }
+    }
+
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(2, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+}
+
+// 0xA2DC20 (DrawWaterSurfaces): the mirrored camera (pitch negated, the focus mirrored at the water)
+// with the water plane as clip plane 0; from under the water the camera stays and the plane faces
+// down. The field frustum is kept in frustum 3 meanwhile; particles are off.
+void SWorld::DrawReflectionTexture(float fWaterHeight)
+{
+    IDirect3DSurface9* pReflectionSurface;
+    m_pReflectionTexture->GetSurfaceLevel(0, &pReflectionSurface);
+    IDirect3DDevice9* pDevice = g_RStateMgr.m_pDevice;
+    IDirect3DSurface9* pOldTarget;
+    pDevice->GetRenderTarget(0, &pOldTarget);
+    IDirect3DSurface9* pOldDepth;
+    pDevice->GetDepthStencilSurface(&pOldDepth);
+    pDevice->SetRenderTarget(0, pReflectionSurface);
+    pDevice->SetDepthStencilSurface(m_pReflectionDepth);
+    m_bReflectionPass = 1;
+    m_adwOption[OPTION_REFLECTION_PASS] = 1;
+    int bParticles = g_particleRenderEnabled_1113160;
+    if ( bParticles )
+        g_particleRenderEnabled_1113160 = 0;
+    pDevice->Clear(0, NULL, D3DCLEAR_ZBUFFER, 0, 1.0f, 0);
+
+    SGFXCamera savedCamera = m_camera2;     // 0x6D8000
+    D3DXVECTOR3 vRight(1.0f, fWaterHeight, 0.0f);
+    D3DXVECTOR3 vLeft(-1.0f, fWaterHeight, 0.0f);
+    D3DXVECTOR3 vFront(0.0f, fWaterHeight, 1.0f);
+    D3DXPLANE plane;
+    if ( !m_bEyeBelowWater )
+    {
+        m_camera2.fPitch = -m_camera2.fPitch;
+        m_camera2.vLookAt.y = fWaterHeight - m_camera2.vLookAt.y + fWaterHeight;
+        D3DXPlaneFromPoints(&plane, &vRight, &vFront, &vLeft);   // 0x45E0D0 PlaneFromTriangle
+    }
+    else
+    {
+        D3DXPlaneFromPoints(&plane, &vLeft, &vFront, &vRight);
+    }
+    pDevice->SetClipPlane(0, plane);
+    g_RStateMgr.SetRenderState(D3DRS_CLIPPLANEENABLE, 1);
+    m_camera2.UpdateMatrices(!m_bReflectionPass);
+    g_pCamera->ApplyCameraTransforms(&m_camera2);
+    m_apFrustum[3]->Update(m_apFrustum[FRUSTUM_FIELD], FALSE);
+
+    // The blocks sorted again for the mirrored camera into the second buffer.
+    SBlockCache** ppSortedBlocks = m_ppSortedBlocks;
+    int nSortedBlocks = m_nSortedBlocks;
+    int nObjectBlocks = m_nObjectBlocks;
+    m_ppSortedBlocks = m_ppReflectionBlocks;
+    RebuildVisibleBlockOrder();
+    DrawWorldScene();
+    m_ppSortedBlocks = ppSortedBlocks;
+    m_nSortedBlocks = nSortedBlocks;
+    m_nObjectBlocks = nObjectBlocks;
+
+    g_RStateMgr.SetRenderState(D3DRS_CLIPPLANEENABLE, 0);
+    m_apFrustum[FRUSTUM_FIELD]->Update(m_apFrustum[3], FALSE);
+    m_camera2 = savedCamera;                // 0x80BEB0
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, TRUE);
+    pDevice->SetRenderTarget(0, pOldTarget);
+    pDevice->SetDepthStencilSurface(pOldDepth);
+    m_camera2.UpdateMatrices(!m_bReflectionPass);
+    g_pCamera->ApplyCameraTransforms(&m_camera2);
+    m_bReflectionPass = 0;
+    m_adwOption[OPTION_REFLECTION_PASS] = 0;
+    if ( bParticles )
+        g_particleRenderEnabled_1113160 = 1;
+    pOldTarget->Release();
+    pOldDepth->Release();
+    pReflectionSurface->Release();
+    g_GlobalObj.SetViewProjectionMatrices(&m_camera2.matView, &m_camera2.matProj);
+}
+
 // slot 5 (0xA2DA50): the frame's world: the sampler filters, the glow capture, the sky colours, the
 // scene, the glow and the sun flare; the visible-slot table is cleared afterwards. The original returns the memset's
 // result (the slot table, never NULL after OnDeviceRestored); callers only pass it on.
@@ -1870,7 +3111,7 @@ int SWorld::Draw(BYTE byPass)
     {
         g_RStateMgr.SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
     }
-    m_bShadowsDrawn = 0;
+    m_bReflectionPass = 0;
     m_adwOption[OPTION_22] = 0;
     m_bDrawing = 1;
     s_byDrawPass = byPass;
@@ -1881,14 +3122,14 @@ int SWorld::Draw(BYTE byPass)
                                  &m_vSunGlowColor, m_fSkyGradient, m_fSunGlowSize, m_dwFogColor);
     DrawWorldScene();
     ApplyGlow();
-    if ( !m_adwOption[OPTION_MODEL_LOD] && m_adwOption[OPTION_SUN_FLARE] && !m_bShadowsDrawn
+    if ( !m_adwOption[OPTION_MODEL_LOD] && m_adwOption[OPTION_SUN_FLARE] && !m_bReflectionPass
          && m_adwOption[OPTION_TERRAIN_DETAIL] == 1 && (short)m_wCurrentRegion >= 0 )
     {
         DrawSunFlare();
     }
     g_RStateMgr.SetSamplerState(1, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
     g_RStateMgr.SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
-    memset(m_visibleSlots.pdwSlots, 0, sizeof(DWORD) * m_visibleSlots.nCount);
+    memset(m_visibleSlots.pfHorizon, 0, sizeof(float) * m_visibleSlots.nWidth);
     m_bDrawing = 0;
     return TRUE;
 }
@@ -2142,10 +3383,11 @@ void SWorld::SetControlBinder(PFN_BIND_CONTROL pfnBind)
     m_pfnBindControl = pfnBind;
 }
 
-// slot 12 (0x9F66A0)
-void SWorld::SetExtendedContext(DWORD dwContext)
+// slot 12 (0x9F66A0; index SetExtendedContext): CGame's render-phase callback hands over its camera
+// distance index in phase 2 (0x84C700).
+void SWorld::SetCameraDistanceIndex(SDistanceIndexView* pIndex)
 {
-    m_dwExtendedContext = dwContext;
+    m_pCameraDistanceIndex = pIndex;
 }
 
 // slot 17 (0xA30280)
@@ -4511,10 +5753,92 @@ fast_set<WORD>                      SWorld::s_setTerrainLayerKeys;
 // (left top, right top, right bottom, left bottom); read by the F5 code.
 static D3DXVECTOR3 s_avViewPyramid[5];
 
-// 0xA40FE0 (1859 bytes, free, unported; index RasterizeExpandedTriangleKeys): the cells (z | x << 16) of
-// the triangle (in block units, widened) added to pSet.
-extern void RasterizeExpandedTriangleKeys(float fX1, float fY1, float fZ1, float fX2, float fY2, float fZ2,
-                                          float fX3, float fY3, float fZ3, fast_set<DWORD>* pSet);
+// 0xA40FE0 (1859 bytes, free; index RasterizeExpandedTriangleKeys): the cells (z | x << 16) of the
+// triangle (in block units; y ignored) widened by 2 away from its centroid, added to pSet: the corners
+// sorted by z, the rows from the top corner to the middle one and on to the bottom one between the long
+// edge and the short edges (the x steps per row are the edges' x spans over their row counts).
+static void RasterizeExpandedTriangleKeys(float fX1, float /*fY1*/, float fZ1, float fX2, float /*fY2*/,
+                                          float fZ2, float fX3, float /*fY3*/, float fZ3, fast_set<DWORD>* pSet)
+{
+    // The corners pushed 2 cells out along their direction from the centroid (in x, z).
+    D3DXVECTOR3 vCentroid((fX1 + fX2 + fX3) / 3.0f, 0.0f, (fZ1 + fZ2 + fZ3) / 3.0f);
+    D3DXVECTOR3 avCorner[3] =
+    {
+        D3DXVECTOR3(fX1, 0.0f, fZ1), D3DXVECTOR3(fX2, 0.0f, fZ2), D3DXVECTOR3(fX3, 0.0f, fZ3),
+    };
+    for ( int i = 0; i < 3; ++i )
+    {
+        D3DXVECTOR3 vOut = avCorner[i] - vCentroid;
+        D3DXVec3Normalize(&vOut, &vOut);     // 0x410CD0 Vector3::Normalize
+        avCorner[i].x = vOut.x * 2.0f + avCorner[i].x;
+        avCorner[i].z = vOut.z * 2.0f + avCorner[i].z;
+    }
+
+    // The corners by z (the original's comparison order, which settles ties).
+    const D3DXVECTOR3& vA = avCorner[0];
+    const D3DXVECTOR3& vB = avCorner[1];
+    const D3DXVECTOR3& vC = avCorner[2];
+    const D3DXVECTOR3* pTop;
+    const D3DXVECTOR3* pMiddle;
+    const D3DXVECTOR3* pBottom;
+    if ( vB.z > vA.z && vC.z > vA.z )
+    {
+        pTop = &vA;
+        pMiddle = (vB.z >= vC.z) ? &vC : &vB;
+        pBottom = (vB.z >= vC.z) ? &vB : &vC;
+    }
+    else if ( vB.z > vA.z || vC.z <= vB.z )
+    {
+        pTop = &vC;
+        pMiddle = (vB.z > vA.z) ? &vA : &vB;
+        pBottom = (vB.z > vA.z) ? &vB : &vA;
+    }
+    else
+    {
+        pTop = &vB;
+        pMiddle = (vC.z > vA.z) ? &vA : &vC;
+        pBottom = (vC.z > vA.z) ? &vC : &vA;
+    }
+
+    // The x step per row of the long edge (top - bottom) and of the two short edges.
+    int nRows = (int)(pBottom->z - pTop->z + 1.0);
+    float fLongStep = nRows > 0 ? (float)((pBottom->x - pTop->x) / (double)nRows) : 0.0f;
+    nRows = (int)(pMiddle->z - pTop->z + 1.0);
+    float fUpperStep = nRows > 0 ? (float)((pMiddle->x - pTop->x) / (double)nRows) : 0.0f;
+    nRows = (int)(pBottom->z - pMiddle->z + 1.0);
+    float fLowerStep = nRows > 0 ? (float)((pBottom->x - pMiddle->x) / (double)nRows) : 0.0f;
+
+    // The long edge is on the left when the top corner is not left of the middle one.
+    bool bLongLeft = !(pTop->x >= pMiddle->x);
+    float fLongX = pTop->x;
+    float fShortX = pTop->x;
+    for ( int nZ = (int)pTop->z; (double)nZ <= pMiddle->z; ++nZ )
+    {
+        int nFrom = bLongLeft ? (int)fLongX : (int)fShortX;
+        int nTo = bLongLeft ? (int)fShortX : (int)fLongX;
+        for ( int nX = nFrom; nX <= nTo; ++nX )
+        {
+            DWORD dwKey = (DWORD)nZ | ((DWORD)nX << 16);
+            pSet->InsertKey(dwKey);     // 0x9FEB90
+        }
+        fLongX = fLongStep + fLongX;
+        fShortX = fUpperStep + fShortX;
+    }
+    fLongX = fLongX - fLongStep;
+    fShortX = pMiddle->x;
+    for ( int nZ = (int)pMiddle->z; (double)nZ <= pBottom->z; ++nZ )
+    {
+        int nFrom = bLongLeft ? (int)fLongX : (int)fShortX;
+        int nTo = bLongLeft ? (int)fShortX : (int)fLongX;
+        for ( int nX = nFrom; nX <= nTo; ++nX )
+        {
+            DWORD dwKey = (DWORD)nZ | ((DWORD)nX << 16);
+            pSet->InsertKey(dwKey);
+        }
+        fLongX = fLongStep + fLongX;
+        fShortX = fLowerStep + fShortX;
+    }
+}
 
 namespace
 {
