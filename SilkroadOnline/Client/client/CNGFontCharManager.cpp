@@ -5,6 +5,7 @@
 #include <string.h>         // memset, memcpy
 #include <stdlib.h>         // free (::operator new maps to malloc)
 #include <math.h>           // fabs
+#include "CD3DApplication.h" // g_fBackBufferWidth / g_fBackBufferHeight (the screen clip)
 
 // ===========================================================================
 // Foreign sub-objects and shared render externs (typed, driven at their binary
@@ -60,10 +61,6 @@ extern DWORD g_tssStage1ColorOp_11128D4;  // 0x11128D4  stage1 D3DTSS_COLOROP
 extern DWORD g_tssStage1AlphaOp_11128E0;  // 0x11128E0  stage1 D3DTSS_ALPHAOP
 extern int   g_nTrianglesDrawn;           // 0x1112E50
 extern int   g_nDrawCalls;                // 0x1112E54
-
-// ---- screen clip bounds (DrawScaledGlyph) ----------------------------------
-extern float g_fScreenClipW_ED7CC0;       // 0x0ED7CC0
-extern float g_fScreenClipH_ED7CC4;       // 0x0ED7CC4
 
 // ---- dynamic vertex-buffer wrapper used by the font draws (@0xEECD74): ISNGDynVB.h ----
 
@@ -520,7 +517,7 @@ void CNGFontCharManager::DrawScaledGlyph(DWORD color, SNGFontChar* glyph, float 
     float right = static_cast<float>(SNGFontCharTex_GetSlotWidth(&glyph->tex)) * scale + x;
     float bottom = static_cast<float>(SNGFontCharTex_GetSlotHeight(&glyph->tex)) * scale + y;
 
-    if (!(right >= 0.0f && g_fScreenClipW_ED7CC0 >= x && bottom >= 0.0f && g_fScreenClipH_ED7CC4 >= y))
+    if (!(right >= 0.0f && g_fBackBufferWidth >= x && bottom >= 0.0f && g_fBackBufferHeight >= y))
         return;
 
     // quad UVs (TL, TR, BR, BL) — shared by both passes

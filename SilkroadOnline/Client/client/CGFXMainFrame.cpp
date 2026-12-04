@@ -3,6 +3,7 @@
 #include "CGWnd.h"
 #include "SGWndRuntimeClass.h"
 #include "SControlerView.h"
+#include "CD3DApplication.h"                    // g_pd3dDevice / g_d3dCaps (defined here with the other gfxmainframe globals)
 #include "SCameraView.h"                        // the video object (0x0110F7EC): BeginScene / EndScene / Present
 #include "CNGFontCharManager.h"                 // SNGFont (the m_fonts element)
 #include "gfx/gfxmainframe/FrameTime.h"         // the per-frame time globals ProcessFrame publishes
@@ -27,8 +28,7 @@ extern void  (__thiscall* CControler_ClearEventQueue)(SControlerView* pThis);   
 // SNGFont (CNGFontCharManager.h): DeleteObject of its 4 HFONTs (unported face helper).
 extern void  (__thiscall* SNGFont_ReleaseFonts)(SNGFont* self);             // 0xBA9F80 DeleteObject x4
 
-// Device globals of the Direct3D layer (CD3DApplication / CGFXVideo3d, unported).
-extern IDirect3DDevice9* g_pd3dDevice;   // 0x0110F7CC
+// The video object of the Direct3D layer (CGFXVideo3d, unported).
 extern SCameraView*      g_pCamera;      // 0x0110F7EC the video object (CGFXVideo3d)
 extern BOOL              g_bAppActive;   // 0x00ED7CB4 the game window is active (window procedure)
 
@@ -37,6 +37,8 @@ SControlerView* g_pControler = NULL;     // 0x0110F7D4
 void*           g_pFrameBits = NULL;     // 0x0110F7C4
 int             g_nFramePitch = 0;       // 0x0110F7C8
 D3DSURFACE_DESC g_d3dsdBackBuffer;       // 0x0110F670 the back buffer description (GFXMSG_DEVICE_RESET)
+D3DCAPS9        g_d3dCaps;               // 0x0110F690 the device caps (CD3DApplication::Initialize3DEnvironment)
+IDirect3DDevice9* g_pd3dDevice = NULL;   // 0x0110F7CC the device (CD3DApplication::Initialize3DEnvironment)
 
 DWORD CGFXMainFrame::s_dwLastFrameUpdateTick = 0;   // 0x0110F998
 DWORD CGFXMainFrame::s_dwSavedFocusWindowId = 0;    // 0x0110F99C
