@@ -1,5 +1,6 @@
 #include "CCompoundObj.h"
 #include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the texture-stage cache of the render passes
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the transform-matrix pool (0x1112F10)
 #include "CFrustum.h"                          // g_matrixPool64_1112F10 (the 64-byte matrix pool)
@@ -347,7 +348,7 @@ CCompoundObj::CCompoundObj()
     m_yaw = 0.0f;
     m_auxiliaryValue = 0;
     m_flags = 0;
-    m_field260 = 5;
+    m_dwLightmapColorOp = 5;
     m_emptyParameter = 0;
 
     Clear();
@@ -456,7 +457,7 @@ void CCompoundObj::Clear()
 
     // Stop movement, clear the rotation map.
     m_movementEnabled = 0;
-    m_field25C = 0;
+    m_dwSavedStage1ColorOp = 0;
     m_rotations.clear();
 }
 
@@ -759,6 +760,61 @@ void CCompoundObj::UpdateMovementInterpolation(DWORD dt)
     {
         m_moveElapsed = 0;
         m_moveForward = (BYTE)(m_moveForward ? 0 : 1);
+    }
+}
+
+// 0xC27180 (nonvirtual). The shader colours of the pulse: c11 = colour * light 0 diffuse, c10 = the
+// copied colour * light 0 ambient, c14 = colour * light 1 diffuse; then the colour stages: with
+// MODFLAG_TEXTURE_ON_STAGE1 stage 0 passes the diffuse colour and stage 1 (its colour operation saved in
+// m_dwSavedStage1ColorOp) modulates the texture 2x, else stage 0 is texture * diffuse 2x.
+void CCompoundObj::ApplyLightingTextureState(const DWORD* pModifierFlags)
+{
+    const D3DXVECTOR4 vDiffuse(g_RStateMgr.m_light0Diffuse.r * m_moveCurrent.x, m_moveCurrent.y * g_RStateMgr.m_light0Diffuse.g,
+                               m_moveCurrent.z * g_RStateMgr.m_light0Diffuse.b, 1.0f);
+    const D3DXVECTOR4 vAmbient(m_moveCopy.x * g_RStateMgr.m_light0Ambient.r, m_moveCopy.y * g_RStateMgr.m_light0Ambient.g,
+                               m_moveCopy.z * g_RStateMgr.m_light0Ambient.b, 1.0f);
+    const D3DXVECTOR4 vPointLight(g_RStateMgr.m_light1Diffuse.r * m_moveCurrent.x, m_moveCurrent.y * g_RStateMgr.m_light1Diffuse.g,
+                                  m_moveCurrent.z * g_RStateMgr.m_light1Diffuse.b, 1.0f);
+    g_RStateMgr.m_pDevice->SetVertexShaderConstantF(11, vDiffuse, 1);     // CObjRendererVS::VSC_MATERIAL_COLOR2
+    g_RStateMgr.m_pDevice->SetVertexShaderConstantF(10, vAmbient, 1);     // VSC_MATERIAL_COLOR
+    g_RStateMgr.m_pDevice->SetVertexShaderConstantF(14, vPointLight, 1);
+    if (*pModifierFlags & MODFLAG_TEXTURE_ON_STAGE1)
+    {
+        // The stage-1 colour operation is saved from the cache (from the device while it is unknown).
+        const DWORD dwCached = g_RStateMgr.m_adwTextureStageState[CRStateMgr::kStageStateStride * 1 + D3DTSS_COLOROP];
+        m_dwSavedStage1ColorOp = dwCached;
+        if (dwCached == CRStateMgr::kInvalidState)
+            g_RStateMgr.m_pDevice->GetTextureStageState(1, D3DTSS_COLOROP, &m_dwSavedStage1ColorOp);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    }
+    else
+    {
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    }
+}
+
+// 0xC27410 (nonvirtual). Stage 0 back to texture * current 2x; with MODFLAG_TEXTURE_ON_STAGE1 also the
+// factor as colour argument 2, alpha off, and stage 1's saved colour operation over texture * current.
+void CCompoundObj::RestoreTextureState(const DWORD* pModifierFlags)
+{
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    if (*pModifierFlags & MODFLAG_TEXTURE_ON_STAGE1)
+    {
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, m_dwSavedStage1ColorOp);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
     }
 }
 

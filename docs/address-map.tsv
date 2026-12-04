@@ -24277,3 +24277,5 @@ sro_client	0xc451e0	sub_C451E0	CRTModDriver::SetModifierParameters
 sro_client	0xc452b0	sub_C452B0	CRTModDriver::SetModifierValue
 sro_client	0xc45360	sub_C45360	CRTModDriver::SetModifierValues
 sro_client	0xc35030	sub_C35030	CRTGeometry::GetLightmapIndexBuffer
+sro_client	0xc27180	sub_C27180	CCompoundObj::ApplyLightingTextureState
+sro_client	0xc27410	sub_C27410	CCompoundObj::RestoreTextureState

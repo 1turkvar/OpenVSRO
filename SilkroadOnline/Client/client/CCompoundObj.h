@@ -245,6 +245,13 @@ public:
     virtual int           EnsureAnimationControllers(CResObject* resource);              // slot 78
     virtual int           ReleaseEmptyAnimationControllers();                             // slot 79
 
+    enum
+    {
+        // The CObjRendererVS pass flag ApplyLightingTextureState / RestoreTextureState test: stage 0 passes
+        // the diffuse colour and stage 1 modulates the texture with it (2x).
+        MODFLAG_TEXTURE_ON_STAGE1 = 0x00100000
+    };
+
     // --- nonvirtual members (not in the vtable) ---
     void         AddAttachmentCallback(SCompoundCallbackView* callback); // 0xC31F80
     CRTGeometry* FindRuntimeGeometry(DWORD key);                      // 0xC1F720
@@ -277,6 +284,11 @@ public:
     unsigned int UpdateAfterimageChannel(unsigned int channel, unsigned int dt); // 0xC328A0 (DEFERRED)
     unsigned int UpdateAfterimages(unsigned int dt);                  // 0xC331F0 (DEFERRED)
     void         UpdateMovementInterpolation(DWORD dt);               // 0xC26FF0
+    // The model's own pulsing colour in the CObjRendererVS mesh passes (while m_movementEnabled; the
+    // "movement" interpolates m_moveCurrent / m_moveCopy as colours). pModifierFlags: the pass's flags
+    // (CObjRenderer::m_dwModifierFlags); see MODFLAG_TEXTURE_ON_STAGE1.
+    void         ApplyLightingTextureState(const DWORD* pModifierFlags);  // 0xC27180
+    void         RestoreTextureState(const DWORD* pModifierFlags);        // 0xC27410
 
 public:
     // Exact object layout (sizeof 0x270). The +0 vptr is the ICompoundObj subobject.
@@ -335,8 +347,8 @@ public:
     DWORD                m_moveElapsed;         // +0x254
     BYTE                 m_moveForward;         // +0x258
     BYTE                 m_pad259[3];           // +0x259
-    DWORD                m_field25C;            // +0x25C
-    DWORD                m_field260;            // +0x260 ctor 5
+    DWORD                m_dwSavedStage1ColorOp; // +0x25C ApplyLightingTextureState's saved stage-1 D3DTSS_COLOROP
+    DWORD                m_dwLightmapColorOp;   // +0x260 ctor 5 (D3DTOP_MODULATE2X): the lightmap stage's colour op
     LMap<DWORD, SCCompoundObjRotationElem>::Type m_rotations; // +0x264
 };
 
@@ -378,8 +390,8 @@ C_ASSERT(offsetof(CCompoundObj, m_auxScalar)       == 0x234);
 C_ASSERT(offsetof(CCompoundObj, m_moveStart)       == 0x238);
 C_ASSERT(offsetof(CCompoundObj, m_moveEnd)         == 0x244);
 C_ASSERT(offsetof(CCompoundObj, m_moveDuration)    == 0x250);
-C_ASSERT(offsetof(CCompoundObj, m_field25C)        == 0x25C);
-C_ASSERT(offsetof(CCompoundObj, m_field260)        == 0x260);
+C_ASSERT(offsetof(CCompoundObj, m_dwSavedStage1ColorOp)        == 0x25C);
+C_ASSERT(offsetof(CCompoundObj, m_dwLightmapColorOp)        == 0x260);
 C_ASSERT(offsetof(CCompoundObj, m_rotations)       == 0x264);
 C_ASSERT(sizeof(CCompoundObj) == 0x270);
 
