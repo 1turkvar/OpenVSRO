@@ -85,7 +85,7 @@ extern CRTDunBlock* (__thiscall* DunBlockPool_New)(void* pPool);
 extern void (__thiscall* CRTDunBlock_LoadArchive)(CRTDunBlock* pBlock, CJArchiveFm* ar);
 
 // -------------------------------------------------------------------------------------------------
-// The ".dof" file header ("JMXVDOF 0101", 0x2C bytes), built by LoadDungeonFile (0xC209A0). Only the
+// The ".dof" file header ("JMXVDOF 0101", 0x2C bytes), checked by ReadAndValidateDofHeader (0xC209A0). Only the
 // section offsets CDungeonObj::LoadArchive seeks to are named.
 // -------------------------------------------------------------------------------------------------
 struct SDunFileHeader
@@ -101,6 +101,11 @@ struct SDunFileHeader
     DWORD offBounds;       // +0x28  bounding box + word + field04
 };
 C_ASSERT(sizeof(SDunFileHeader) == 0x2C);
+
+// 0xC209A0 (CDungeonObj.cpp): read the .dof header and check its size, tag "DOF " and version "0101"
+// (asserting on each failure); FALSE when the file is not a dungeon object file. Callers: the
+// resource manager's LoadDungeonFile (0xBEBEE0) and two dungeon loaders (0xC213B0, 0xC23C50).
+BOOL ReadAndValidateDofHeader(CJArchiveFm& ar, SDunFileHeader& header);
 
 // Axis-aligned bounding box (D3DXVECTOR3 pair in the original).
 struct SDunAABB

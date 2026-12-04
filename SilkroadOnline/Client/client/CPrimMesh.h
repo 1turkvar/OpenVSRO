@@ -182,7 +182,7 @@ public:
     int         m_field1A4;       // +0x1A4 ctor = 0 (= hdr.flagField28 != 0)
     LVector<unsigned short>::Type m_wideVec[5]; // +0x1A8 five 16-bit LOD index buffers (0x50 total)
     int         m_serializedFlag; // +0x1F8 ctor = 1; written by WriteNameToArchive, read by OnValidate
-    void*       m_node1FC;        // +0x1FC ctor = 0 (pooled vertex-buffer resource handle, 0xBEBB20)
+    CPrim*      m_pTexture;       // +0x1FC ctor = 0: the texture primitive (cache kind 4) named by m_str3
     int         m_field200;       // +0x200 ctor = 0 (bound skeleton CPrim*, set by BindSkeleton)
     MeshBlock   m_meshBlock;      // +0x204 runtime vertex/index/skin buffers
     LVector<Elem24>::Type m_vec24;  // +0x244 per-vertex bounds (stride 24)
@@ -213,7 +213,7 @@ C_ASSERT(offsetof(CPrimMesh, m_str3)            == 0x188);
 C_ASSERT(offsetof(CPrimMesh, m_field1A4)        == 0x1A4);
 C_ASSERT(offsetof(CPrimMesh, m_wideVec)         == 0x1A8);
 C_ASSERT(offsetof(CPrimMesh, m_serializedFlag)  == 0x1F8);
-C_ASSERT(offsetof(CPrimMesh, m_node1FC)         == 0x1FC);
+C_ASSERT(offsetof(CPrimMesh, m_pTexture)         == 0x1FC);
 C_ASSERT(offsetof(CPrimMesh, m_field200)        == 0x200);
 C_ASSERT(offsetof(CPrimMesh, m_meshBlock)       == 0x204);
 C_ASSERT(offsetof(CPrimMesh, m_vec24)           == 0x244);

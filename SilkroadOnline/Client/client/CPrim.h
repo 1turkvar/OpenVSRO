@@ -15,8 +15,9 @@
 //
 // Exact byte layout (G901, all 25 obj-range seeds). sizeof is 0x38:
 //   +0x00 vptr (IPrim base; the compiler installs it, the original stores &CPrim::vftable explicitly)
-//   +0x04 m_dw04            scalar, zeroed by ctor
-//   +0x08 m_formatType      format selector read by CheckFileSignature (0=TMB,1=SMB,2=KSB,3=NAB);
+//   +0x04 m_nRefCount       reference count of the resource-manager cache, zeroed by ctor
+//   +0x08 m_formatType      format selector read by CheckFileSignature (0=TMB,1=SMB,2=KSB,3=NAB); its
+//                           low word is also the resource-manager cache kind (0..5)
 //                           ctor stores 0xFFFF = "no format", so the base always passes the check
 //   +0x0C name string: pooled LString (0x1C-byte VC2005 layout: proxy +0x0C, buffer +0x10)
 //   +0x28 m_elements        pooled LVector<int> (0x10-byte image: proxy +0x28, first/last/end +0x2C..+0x37)
@@ -43,7 +44,7 @@ public:
     };
 
     // 0xBC6A00: install vptr, set name capacity 15 / length 0 / empty buffer, zero the element vector,
-    // set m_formatType = 0xFFFF and m_dw04 = 0. The two proxy words are deliberately left untouched.
+    // set m_formatType = 0xFFFF and m_nRefCount = 0. The two proxy words are deliberately left untouched.
     CPrim();
 
     // vtable slot 0 (scalar deleting destructor 0xBC64A0; body 0xBC63F0): clear and free the element
@@ -73,6 +74,18 @@ public:
     bool CheckFileSignature(void* pLoader);
 
     // ---- free dispatch helpers emitted into Prim.obj (index owner = CPrim) -----------------------
+
+    // The inline accessors CResourceMgr uses on a cached primitive (out-of-line COMDAT copies):
+    // 0xBC49D0 / 0xBC49E0: one more / one less cache reference; the new count.
+    int AddRef()                    { return ++m_nRefCount; }
+    int Release()                   { return --m_nRefCount; }
+    // 0xBC4A00: the cache kind (the low word of m_formatType).
+    short GetKind() const           { return static_cast<short>(m_formatType); }
+    // 0xBC4A10: the name (the cache key; named GetKey here because IPrimSound has its own GetName).
+    const LString& GetKey() const   { return m_name; }
+    // 0xBC4A40 / 0xBC4A60: the file name / the directory (with its trailing '\') of the name.
+    void GetFileName(LString& strOut) const;
+    void GetDirectory(LString& strOut) const;
 
     // 0xBC60E0: release one child handle. Reads the node's +0x04 format word and returns it to the
     // matching per-format node pool (0..2), else invokes the node's virtual scalar-deleting destructor.
@@ -133,14 +146,14 @@ public:
                                     int* value, int* a5);
 
 public:
-    DWORD m_dw04;           // +0x04
+    int   m_nRefCount;      // +0x04  cache references (CResourceMgr::AcquirePrimitive / ReleasePrimitiveRef)
     DWORD m_formatType;     // +0x08
     LString m_name;         // +0x0C  pooled narrow name (proxy +0x0C, buffer +0x10); proxy untouched by ctor
     LVector<int>::Type m_elements; // +0x28  owned child-handle vector (proxy +0x28, first/last/end)
 };
 
 C_ASSERT(sizeof(CPrim)                       == 0x38);
-C_ASSERT(offsetof(CPrim, m_dw04)             == 0x04);
+C_ASSERT(offsetof(CPrim, m_nRefCount)        == 0x04);
 C_ASSERT(offsetof(CPrim, m_formatType)       == 0x08);
 C_ASSERT(offsetof(CPrim, m_name)             == 0x0C);
 C_ASSERT(offsetof(CPrim, m_elements)         == 0x28);

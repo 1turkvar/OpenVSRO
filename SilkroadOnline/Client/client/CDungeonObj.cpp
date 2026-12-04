@@ -4,6 +4,7 @@
 #include "BSLib/BSDebug.h"                   // BSAssertDialog
 #include "GFXFileManager/JArchiveFm.h"       // CJArchiveFm: the ported buffered reader
 #include "GFXFileManager/GFXFileManager.h"   // IFileManager (Seek)
+#include "JmxvFileHeader.h"                  // ReadJmxvFileHeader: the shared header check
 
 static const char* const s_szFile =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\DungeonObj.cpp";
@@ -252,4 +253,20 @@ int CDungeonObj::LoadArchive(CJArchiveFm& ar, const SDunFileHeader* header)
     }
 
     return 1;
+}
+
+// 0xC209A0 (a loader-local free function of DungeonObj.cpp; the shared steps are ReadJmxvFileHeader):
+// the .dof header, "DOF " version "0101".
+BOOL ReadAndValidateDofHeader(CJArchiveFm& ar, SDunFileHeader& header)
+{
+    static const SJmxvHeaderCheck s_check =
+    {
+        0x444F4620, 0x30313031,     // "DOF ", "0101"
+        "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\DungeonObj.cpp",
+        495, "\"%s\", Dof File Error.",
+        503, "\"%s\", Dof File Error.",
+        // "\"%s\", File Version Error. [current version: %d - data file version: %d]" (CP949)
+        509, "\"%s\", File Version Error. [\xC7\xF6\xC0\xE7 \xB9\xF6\xC0\xFC: %d - Data \xC8\xAD\xC0\xCF \xB9\xF6\xC0\xFC: %d]",
+    };
+    return ReadJmxvFileHeader(ar, header, s_check);
 }

@@ -1,18 +1,8 @@
 #include "ObjGeneralInfo.h"
 
-// Archive helpers (CJArchiveMem-family, ECX = archive; the coverage index lists them as free, their
-// owning archive class is a later batch). VC8 forbids __thiscall on a free function, so each is kept as
-// a __thiscall function pointer of the exact type recovered from the call-site asm.
-typedef void        (__thiscall* FnArEnsureWriteSpace)(SMemArchive* archive);                        // 0x40EEC0
-typedef void        (__thiscall* FnArWriteBytes)(SMemArchive* archive, const void* src, unsigned len);// 0x40EE60
-typedef void        (__thiscall* FnArCheckReadSpace)(SMemArchive* archive, int shortfall);           // 0x40EBA0
-typedef SMemArchive*(__thiscall* FnArReadStringInto)(SMemArchive* archive, LString* dest);           // 0xA09210
-extern FnArEnsureWriteSpace g_pfnArchive_EnsureWriteSpace;
-extern FnArWriteBytes       g_pfnArchive_WriteBytes;
-extern FnArCheckReadSpace   g_pfnArchive_CheckReadSpace;
-extern FnArReadStringInto   g_pfnArchive_ReadStringInto;
+#include "GFXFileManager/JArchiveFm.h"   // CJArchiveFm: WriteValue / Write / ReadValue / ReadString
 
-extern "C" size_t __cdecl _mbstrlen(const char* s);          // CRT multibyte string length
+#include <stdlib.h>     // _mbstrlen
 
 // 0xBD47C0: the name member default-constructs empty (the inlined empty-string init the original showed);
 // the body sets only the scalar fields.
@@ -29,60 +19,24 @@ ObjGeneralInfo::~ObjGeneralInfo()
 {
 }
 
-// 0xBD47F0 (vftable slot 0)
-int ObjGeneralInfo::Write(SMemArchive* archive)
+// 0xBD47F0 (vftable slot 0): packedType, the name (a DWORD multibyte character count, then the
+// characters), fieldA, fieldB.
+int ObjGeneralInfo::Write(CJArchiveFm* archive)
 {
     const char* nameChars = name.c_str();
-
-    // packedType
-    if ( archive->cursor + 4 > archive->end )
-        g_pfnArchive_EnsureWriteSpace(archive);
-    *(unsigned*)archive->cursor = packedType;
-    archive->cursor += 4;
-
-    // the name: a 4-byte length prefix (multibyte character count) followed by the characters
-    unsigned nameLen = _mbstrlen(nameChars);
-    g_pfnArchive_WriteBytes(archive, &nameLen, 4);
-    g_pfnArchive_WriteBytes(archive, nameChars, nameLen);
-
-    // fieldA
-    if ( archive->cursor + 4 > archive->end )
-        g_pfnArchive_EnsureWriteSpace(archive);
-    *(unsigned*)archive->cursor = (unsigned)fieldA;
-    archive->cursor += 4;
-
-    // fieldB
-    if ( archive->cursor + 4 > archive->end )
-        g_pfnArchive_EnsureWriteSpace(archive);
-    *(unsigned*)archive->cursor = (unsigned)fieldB;
-    archive->cursor += 4;
-
+    archive->WriteValue(packedType);
+    UINT nameLen = static_cast<UINT>(_mbstrlen(nameChars));
+    archive->Write(reinterpret_cast<const char*>(&nameLen), sizeof(nameLen));
+    archive->Write(nameChars, nameLen);
+    archive->WriteValue(fieldA);
+    archive->WriteValue(fieldB);
     return 1;
 }
 
-// 0xBD8B80 (vftable slot 1)
-int ObjGeneralInfo::Read(SMemArchive* archive)
+// 0xBD8B80 (vftable slot 1): the same fields back (the name through ReadString, 0xA09210).
+int ObjGeneralInfo::Read(CJArchiveFm* archive)
 {
-    // packedType
-    if ( archive->cursor + 4 > archive->end )
-        g_pfnArchive_CheckReadSpace(archive, (int)archive->cursor - (int)archive->end + 4);
-    packedType = *(unsigned*)archive->cursor;
-    archive->cursor += 4;
-
-    // the name (the helper reads it into the embedded string and returns the archive)
-    SMemArchive* ar = g_pfnArchive_ReadStringInto(archive, &name);
-
-    // fieldA
-    if ( ar->cursor + 4 > ar->end )
-        g_pfnArchive_CheckReadSpace(ar, (int)ar->cursor - (int)ar->end + 4);
-    fieldA = *(int*)ar->cursor;
-    ar->cursor += 4;
-
-    // fieldB
-    if ( ar->cursor + 4 > ar->end )
-        g_pfnArchive_CheckReadSpace(ar, (int)ar->cursor - (int)ar->end + 4);
-    fieldB = *(int*)ar->cursor;
-    ar->cursor += 4;
-
+    archive->ReadValue(packedType);
+    archive->ReadString(name).ReadValue(fieldA).ReadValue(fieldB);
     return 1;
 }

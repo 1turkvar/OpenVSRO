@@ -12,12 +12,14 @@
 // Byte layout (ctor 0xC83350). sizeof 0x74:
 //   +0x00 CRTMod base (0x40 bytes)
 //   +0x40 m_stage          render-pass stage/sampler token (ctor 1)
-//   +0x44 m_resourceHandle loaded detail-texture resource (ctor 0)
+//   +0x44 m_pDetailTexture the acquired detail-texture primitive (ctor 0)
 //   +0x48 m_name2          pooled texture name (LString, 0x1C bytes)
 //   +0x64 m_pApply[0]      ApplyPass0 (0xC83300)
 //   +0x68 m_pApply[1]      ApplyPass1 (0xC82F40, body absent from the G907 dump: deferred)
 //   +0x6C m_pTeardown[0]   TeardownPass0 (0xC83080)
 //   +0x70 m_pTeardown[1]   TeardownPass1 (0xC830C0)
+class CPrimTexture;
+
 class CRTModMultiTexRev : public CRTMod
 {
 public:
@@ -40,7 +42,7 @@ public:
     // 0xC82F10 (non-virtual): release the loaded detail-texture resource back to the manager.
     void ReleaseResource();
 
-    // 0xC83130 (non-virtual): acquire the detail texture named by m_name2 into m_resourceHandle.
+    // 0xC83130 (non-virtual): acquire the detail texture named by m_name2 into m_pDetailTexture.
     int AcquireResource();
 
     static int ApplyPass0(CRTModMultiTexRev* self);      // 0xC83300  m_pApply[0]
@@ -52,14 +54,14 @@ public:
 
 public:
     int     m_stage;           // +0x40
-    int     m_resourceHandle;  // +0x44
+    CPrimTexture* m_pDetailTexture;  // +0x44
     LString m_name2;           // +0x48
     StageFn m_pApply[2];       // +0x64, +0x68
     StageFn m_pTeardown[2];    // +0x6C, +0x70
 };
 
 C_ASSERT(offsetof(CRTModMultiTexRev, m_stage)          == 0x40);
-C_ASSERT(offsetof(CRTModMultiTexRev, m_resourceHandle) == 0x44);
+C_ASSERT(offsetof(CRTModMultiTexRev, m_pDetailTexture) == 0x44);
 C_ASSERT(offsetof(CRTModMultiTexRev, m_name2)          == 0x48);
 C_ASSERT(offsetof(CRTModMultiTexRev, m_pApply)         == 0x64);
 C_ASSERT(offsetof(CRTModMultiTexRev, m_pTeardown)      == 0x6C);

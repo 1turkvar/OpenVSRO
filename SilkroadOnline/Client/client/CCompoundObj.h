@@ -395,6 +395,9 @@ C_ASSERT(offsetof(CCompoundObj, m_dwLightmapColorOp)        == 0x260);
 C_ASSERT(offsetof(CCompoundObj, m_rotations)       == 0x264);
 C_ASSERT(sizeof(CCompoundObj) == 0x270);
 
+// The registry of every live compound object (0x111414C; CCompoundObj.cpp).
+extern LSet<CCompoundObj*>::Type g_liveCompounds;
+
 C_ASSERT((sizeof(LMap<DWORD, CResObject*>::Type) == 0xC));
 C_ASSERT((sizeof(LMap<DWORD, CRTGeometry*>::Type) == 0xC));
 C_ASSERT((sizeof(LMap<DWORD, CRTModPalette*>::Type) == 0xC));

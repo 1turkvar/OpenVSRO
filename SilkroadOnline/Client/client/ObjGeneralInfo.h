@@ -6,18 +6,9 @@
 
 // ObjGeneralInfo (RTTI .?AUObjGeneralInfo@@ — a struct; vftable 0x00E0B430, 2 slots: slot 0 Write,
 // slot 1 Read). Polymorphic, no base, object extent 0x2C. It carries a packed type word, an embedded
-// narrow string, and two trailing dwords, and serializes through a memory archive.
+// narrow string, and two trailing dwords, and serializes through a CJArchiveFm.
 
-// The serialization target: a memory archive exposing a write/read cursor pair. Only +0x20/+0x24 are
-// used here; the rest of the archive object is its own class (a later batch).
-struct SMemArchive
-{
-    char           reserved_00[0x20];  // +0x00  archive state owned by the archive class
-    unsigned char* cursor;             // +0x20  current read/write position
-    unsigned char* end;                // +0x24  one past the buffer end
-};
-C_ASSERT(offsetof(SMemArchive, cursor) == 0x20);
-C_ASSERT(offsetof(SMemArchive, end)    == 0x24);
+class CJArchiveFm;   // the buffered file archive (GFXFileManager/JArchiveFm.h)
 
 // The embedded name is a real pooled narrow string (LString = std::basic_string over
 // allocator_nonthread), sizeof 0x1C, proxy-first layout (proxy +0x00, SSO buffer char[16] +0x04,
@@ -34,10 +25,10 @@ struct ObjGeneralInfo
     ~ObjGeneralInfo();
 
     // 0xBD47F0 (vftable slot 0): serialize packedType, the name, and the two dwords into the archive.
-    virtual int Write(SMemArchive* archive);
+    virtual int Write(CJArchiveFm* archive);
 
     // 0xBD8B80 (vftable slot 1): deserialize the same fields from the archive.
-    virtual int Read(SMemArchive* archive);
+    virtual int Read(CJArchiveFm* archive);
 
     unsigned packedType;  // +0x04  resource type OR 0x30000 (exact enum unknown)
     LString  name;        // +0x08  embedded name string (0x1C)

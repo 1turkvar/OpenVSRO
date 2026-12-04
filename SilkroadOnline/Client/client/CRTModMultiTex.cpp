@@ -1,5 +1,7 @@
 #include "CRTModMultiTex.h"
 #include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
+#include "ResourceMgr.h"   // CResourceMgr::AcquirePrimitive / ReleasePrimitiveRef
+#include "CPrimTexture.h"  // the detail texture (its runtime texture)
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include <string.h>
 
@@ -7,11 +9,6 @@
 extern int g_renderPassCounter_11143BC;   // 0x11143BC
 
 
-// Resource-manager entry points (foreign; addresses in comments; function-pointer globals so the
-// __thiscall convention is expressible on the VC2005 toolchain).
-extern void* (__thiscall* ReturnThis)(void* flags);                                               // 0xBC49B0
-extern int   (__thiscall* LoadResourceAcquireA)(void* mgr, int type, const LString* name, void* flags, int* out); // 0xBCF590
-extern void  (__thiscall* ReleaseResourceEntry)(void* mgrSlot, int handle);                       // 0xBEBB20
 
 // The detail-texture mesh/material subobject m_field04 points to.
 struct MultiTexMeshView
@@ -28,17 +25,12 @@ C_ASSERT(offsetof(MultiTexMeshView, selector)    == 0x24);
 C_ASSERT(offsetof(MultiTexMeshView, name)        == 0x28);
 C_ASSERT(offsetof(MultiTexMeshView, colorFactor) == 0x44);
 
-// The loaded resource's bound-texture COM subobject (reached at m_resourceHandle+0x50): slot 2 resolves
-// its sampler index.
-struct ResBindingVtbl { void* _s[2]; int (__thiscall* ResolveSampler)(void* self); };   // slot 2 (+0x08)
-struct ResBinding     { ResBindingVtbl* vtbl; };
-
 // 0xC82EC0
 CRTModMultiTex::CRTModMultiTex()
 {
     // CRTMod::CRTMod ran first; the compiler installs the CRTModMultiTex vftable and constructs m_name2.
     m_stage          = 1;
-    m_resourceHandle = 0;
+    m_pDetailTexture = 0;
     m_pApply[0]      = &CRTModMultiTex::ApplyPass0;
     m_pApply[1]      = &CRTModMultiTex::ApplyPass1;
     m_pTeardown[0]   = &CRTModMultiTex::TeardownPass0;
@@ -59,7 +51,7 @@ int CRTModMultiTex::Initialize(int param0C, int context08, int param10, int para
     int result = CRTMod::Initialize(param0C, context08, param10, param04, param14);
     if (!result)
         return result;
-    m_resourceHandle = 0;
+    m_pDetailTexture = 0;
     const char* src = reinterpret_cast<const MultiTexMeshView*>(param04)->name.c_str();
     m_name2.assign(src, strlen(src));
     return 1;
@@ -68,21 +60,21 @@ int CRTModMultiTex::Initialize(int param0C, int context08, int param10, int para
 // 0xC82A90
 void CRTModMultiTex::ReleaseResource()
 {
-    if (m_resourceHandle)
+    if (m_pDetailTexture)
     {
-        void* mgr = g_GlobalObj.GetResourceManager();
-        ReleaseResourceEntry(&mgr, m_resourceHandle);
-        m_resourceHandle = 0;
+        g_GlobalObj.GetResourceManager()->ReleasePrimitiveRef(m_pDetailTexture);
+        m_pDetailTexture = 0;
     }
 }
 
 // 0xC82CB0
 int CRTModMultiTex::AcquireResource()
 {
-    BYTE flags;
-    ReturnThis(&flags);
-    void* mgr = g_GlobalObj.GetResourceManager();
-    return LoadResourceAcquireA(mgr, 4, &m_name2, &flags, &m_resourceHandle);
+    BYTE byLoadContext;     // the original's empty constructor (0xBC49B0) leaves it unset
+    CPrim* pTexture = 0;
+    int result = g_GlobalObj.GetResourceManager()->AcquirePrimitive(4, m_name2, &byLoadContext, &pTexture);
+    m_pDetailTexture = static_cast<CPrimTexture*>(pTexture);
+    return result;
 }
 
 // 0xC82CE0 (vslot 4)
@@ -95,11 +87,9 @@ int CRTModMultiTex::Reserved04(int id, int /*param2*/, int* pStateFlags)
         if (mesh->id == id)
         {
             m_stage = ++g_renderPassCounter_11143BC;
-            if (m_resourceHandle == 0)
+            if (m_pDetailTexture == 0)
                 AcquireResource();
-            ResBinding* binding = reinterpret_cast<ResBinding*>(reinterpret_cast<char*>(m_resourceHandle) + 0x50);
-            int sampler = binding->vtbl->ResolveSampler(binding);
-            g_RStateMgr.SetTexture(m_stage, reinterpret_cast<IDirect3DBaseTexture9*>(sampler));
+            g_RStateMgr.SetTexture(m_stage, m_pDetailTexture->m_runtime.GetTexture());
             return m_pApply[mesh->selector](this);
         }
     }

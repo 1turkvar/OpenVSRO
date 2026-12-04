@@ -7,6 +7,11 @@
 #include "EngineCommon/MemPool.h"     // CMemPool<tag,T,count,flag>: geometry/skeleton/driver/palette pools
 #include "GFXFileManager/FileManager.h" // IFileManager (archive seek slot 38) for Load/SaveCompoundArchive
 #include "GFXFileManager/JArchiveFm.h"  // CJArchiveFm: the ported buffered file reader/writer
+#include "ResourceMgr.h"                // CResourceMgr: the resource-object cache
+#include "SResObjectCacheView.h"        // CResObject's cache reference count (CResObject unported)
+#include "IResObject.h"
+#include "SCompoundFileHeader.h"        // the .cpd header; ReadAndValidateCompoundHeader (0xC27FD0)
+#include "JmxvFileHeader.h"             // ReadJmxvFileHeader: the shared header check
 #include <new>                        // placement new over a pooled block (inlined by CMemPool::New)
 #include <string.h>                   // memset / memcpy / _stricmp (CRT, re-inlined)
 #include <stdlib.h>                   // free (CRT) for the raw-allocated trail blocks
@@ -107,19 +112,12 @@ C_ASSERT(offsetof(SCompoundMixerView, callback) == 0x14);
 struct SCompoundOperationEntryView { DWORD field00, field04, field08; int operationIndex; };
 C_ASSERT(offsetof(SCompoundOperationEntryView, operationIndex) == 0x0C);
 
-// The 40-byte compound-file header (magic "JMXVCPD 0101", then the two section offsets patched by
-// SaveCompoundArchive and consumed by LoadCompoundArchive). ReadAndValidateCompoundHeader (0xC27FD0,
-// a loader-local free function, not a member) checks the magic.
-struct SCompoundFileHeader
+
+// CResObject (unported) derives from IResObject at +0; the resource manager's cache takes the root type.
+static IResObject* AsResObject(CResObject* pResource)
 {
-    char  magic[12];      // +0x00  "JMXVCPD 0101"
-    DWORD nameOffset;     // +0x0C  file position of the object-name section
-    DWORD resourceOffset; // +0x10  file position of the resource section
-    DWORD field14[5];     // +0x14  reserved, zeroed
-};
-C_ASSERT(sizeof(SCompoundFileHeader) == 0x28);
-C_ASSERT(offsetof(SCompoundFileHeader, nameOffset) == 0x0C);
-C_ASSERT(offsetof(SCompoundFileHeader, resourceOffset) == 0x10);
+    return reinterpret_cast<IResObject*>(pResource);
+}
 
 // --------------------------------------------------------------------------------------------------
 // Foreign virtual-call interfaces (reinterpret_cast the borrowed pointer to call through its vtable;
@@ -182,8 +180,6 @@ extern void       (__thiscall* PoolFreeAniMixer)(void* pool, CAniMixer* mix);  /
 // reached by their address). The FAST client_lib leaves them unresolved; they resolve when the owners
 // land. Exact calling conventions are a runtime concern, not a build one.
 // --------------------------------------------------------------------------------------------------
-
-extern void  (__thiscall* ResManager_ReleaseResourceRef)(void* manager, CResObject* res); // 0xBEBBD0
 
 
 
@@ -258,18 +254,14 @@ extern int  AdvanceFloatTowardTarget(float* value, float target, float step);   
 extern void QuaternionFromEuler(float* out, float x, float y, float z);                            // 0xAA5553
 extern void QuaternionMultiply(float* out, const float* a, const float* b);                        // 0xAA563F
 
-// Resource-manager cache loader (LoadCompoundArchive). The manager member comes from CGlobalObj::GetResourceManager
-// above; these three are methods on a one-pointer handle that holds it (receiver = &handle).
-extern void* (__thiscall* ResCache_Find)(void** handle, int lod, const LString* name);             // 0xBEACC0
-extern void* (__thiscall* ResCache_Load)(void** handle, int lod, const LString* name, void** aux); // 0xBED8D0
-extern void  (__thiscall* ResCache_Prepare)(void** handle, void* resource);                        // 0xBE7C50
 
 // Archive string reader (receiver the archive) and the raw header writer.
 extern void (__thiscall* ReadArchiveString)(CJArchiveFm* archive, LString* out);                   // 0xA09210
 extern void WriteCompoundFileHeader(CJArchiveFm* archive, const SCompoundFileHeader* header);      // 0xC28930
 
-// The global registry of live compound objects (LSet<DWORD> of `this` values, 20-byte nodes @0x111414C).
-extern LSet<CCompoundObj*>::Type g_liveCompounds;   // 0x111414C
+// The global registry of live compound objects (20-byte set nodes @0x111414C; the constructor inserts,
+// the destructor erases; CResourceMgr::NotifyAllRegisteredObjects walks it).
+LSet<CCompoundObj*>::Type g_liveCompounds;   // 0x111414C
 
 // The ObjGeneralInfo vftable installed into m_generalInfo.vptr by the constructor.
 extern char g_ObjGeneralInfoVftable;                // ObjGeneralInfo::`vftable'
@@ -380,9 +372,9 @@ void CCompoundObj::Clear()
 
     // Release each resource reference through the resource manager, then empty the map.
     {
-        void* manager = g_GlobalObj.GetResourceManager();
+        CResourceMgr* pResourceMgr = g_GlobalObj.GetResourceManager();
         for (LMap<DWORD, CResObject*>::Type::iterator it = m_resources.begin(); it != m_resources.end(); ++it)
-            ResManager_ReleaseResourceRef(manager, it->second);
+            pResourceMgr->ReleaseResObjectRef(AsResObject(it->second));
         m_resources.clear();
     }
 
@@ -1797,8 +1789,7 @@ int CCompoundObj::RemoveResource(DWORD resourceKey, DWORD geometryKey)
         LMap<DWORD, CResObject*>::Type::iterator it = m_resources.find(geometryKey);
         if (it != m_resources.end())
         {
-            void* manager = g_GlobalObj.GetResourceManager();
-            ResManager_ReleaseResourceRef(manager, it->second);
+            g_GlobalObj.GetResourceManager()->ReleaseResObjectRef(AsResObject(it->second));
             m_resources.erase(it);
         }
     }
@@ -2335,12 +2326,13 @@ int CCompoundObj::LoadCompoundArchive(void* archivePtr, int lod, const void* hea
         void* cacheAux = NULL;
         ReadArchiveString(archive, &name);
 
-        void* cacheHandle = g_GlobalObj.GetResourceManager();
-        CResObject* resource = reinterpret_cast<CResObject*>(ResCache_Find(&cacheHandle, -1, &name));
-        if (!resource)
+        // The inlined AcquireResObject template of ResourceMgr.h (packed type -1).
+        CResourceMgr* pResourceMgr = g_GlobalObj.GetResourceManager();
+        IResObject* pFound = pResourceMgr->FindResObject(-1, name);
+        if (!pFound)
         {
-            resource = reinterpret_cast<CResObject*>(ResCache_Load(&cacheHandle, -1, &name, &cacheAux));
-            if (!resource)
+            pFound = pResourceMgr->LoadResObject(0xFFFFFFFF, name, &cacheAux);
+            if (!pFound)
             {
                 if (!BSAssertDialog(125,
                         "d:\\project\\silkroadonline\\tools & plugins\\simpleviewer\\objengine\\ResourceMgr.h",
@@ -2350,7 +2342,8 @@ int CCompoundObj::LoadCompoundArchive(void* archivePtr, int lod, const void* hea
                 return 0;
             }
         }
-        ResCache_Prepare(&cacheHandle, resource);
+        ++reinterpret_cast<SResObjectCacheView*>(pFound)->nCacheRefCount;     // 0xBE7C50
+        CResObject* resource = reinterpret_cast<CResObject*>(pFound);   // CResObject derives from IResObject at +0
         if (AddResource(resource, lod, 0) < 0)
         {
             success = 0;
@@ -2372,7 +2365,7 @@ int CCompoundObj::SaveCompoundArchive(void* archivePtr)
     CJArchiveFm* archive = reinterpret_cast<CJArchiveFm*>(archivePtr);
 
     SCompoundFileHeader header;
-    memcpy(header.magic, "JMXVCPD 0101", 12);
+    memcpy(header.szSignature, "JMXVCPD 0101", 12);
     memset(&header.field14, 0, 20);   // the two section offsets are patched below
 
     // Reserve the 40-byte header.
@@ -2419,4 +2412,20 @@ int CCompoundObj::SaveCompoundArchive(void* archivePtr)
     archive->Flush();
     archive->m_pFileManager->Seek(archive->m_hFile, (LONG)endPos, FILE_BEGIN);
     return 1;
+}
+
+// 0xC27FD0 (a loader-local free function of CompoundObj.cpp; the shared steps are ReadJmxvFileHeader):
+// the .cpd header, "CPD " version "0101".
+BOOL ReadAndValidateCompoundHeader(CJArchiveFm& ar, SCompoundFileHeader& header)
+{
+    static const SJmxvHeaderCheck s_check =
+    {
+        0x43504420, 0x30313031,     // "CPD ", "0101"
+        "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\CompoundObj.cpp",
+        2282, "\"%s\" Compound File Error.",
+        2290, "\"%s\" Compound File Error.",
+        // "\"%s\" File Version Error. [current version: %d - data file version: %d]" (CP949)
+        2296, "\"%s\" File Version Error. [\xC7\xF6\xC0\xE7 \xB9\xF6\xC0\xFC: %d - Data \xC8\xAD\xC0\xCF \xB9\xF6\xC0\xFC: %d]",
+    };
+    return ReadJmxvFileHeader(ar, header, s_check);
 }

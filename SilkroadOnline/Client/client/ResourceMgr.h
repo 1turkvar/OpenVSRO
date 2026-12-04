@@ -6,6 +6,11 @@
 #include "IResourceMgr.h"
 #include "BSLib/PoolStl.h"   // LMap / LString : the client's pooled (allocator_nonthread) std::map / string
 
+class CPrim;
+class CCompoundObj;
+class CDungeonObj;
+class IResObject;
+
 // Container remodel (2026-12-02): the seven primitive caches and the resource cache are now REAL pooled
 // std::map members (LMap over std::allocator_nonthread). Each proved to be std::map<std::string, void*>:
 // a 0x30-byte red-black node (links +0x00/+0x04/+0x08, key string +0x0C, mapped resource/primitive pointer
@@ -16,7 +21,14 @@
 // CResourceMgr (RTTI .?AVCResourceMgr@@, vftable 0xE0B88C): the primitive / compound / resource manager.
 // Reconstructed occupied extent 0x64. Seven primitive caches (material sets, meshes, branches, animations,
 // textures, sounds, and a seventh bucket the factory never fills) and one resource-object cache. Member
-// names ours. The seven primitive caches match factory kinds 0..5 plus one unused.
+// names ours. The seven primitive caches match factory kinds 0..5 plus one unused. Source compiland:
+// objengine\ResourceMgr.cpp; the acquire templates are inline in objengine\ResourceMgr.h (their asserts
+// name it).
+//
+// The cache helpers below (FindPrimitive .. ReleaseResObjectRef) are, in the original, members of a
+// one-pointer wrapper around the manager: the caller stores the manager pointer in a local and passes the
+// local's address as the receiver (so the primitives' callers write `void* mgr = ...; f(&mgr, ...)`). They
+// are plain CResourceMgr members here; the behaviour is the same.
 class CResourceMgr : public IResourceMgr
 {
 public:
@@ -30,17 +42,48 @@ public:
     // cache (the original keeps the map sentinels and returns the resource sentinel; no repo caller uses the
     // return, so this returns NULL). Not the destructor.
     void* Clear();
-    // 0xBEA840 (index NotifyAllRegisteredObjects, unported): every object of the registration map
-    // (0x0111414C) gets its slot 64 then its slot 27 call (CGlobalObj::SetOption19C).
+    // 0xBEA840: every live compound object (g_liveCompounds) refreshes its resource animations (slot 64)
+    // and its geometry / animation (slot 27); CGlobalObj::SetOption19C calls it when the CPU-blending
+    // option changes.
     void NotifyAllRegisteredObjects();
+
+    // --- the primitive cache (kinds 0..5) ---
+    // 0xBEAC40: the cached primitive of kind nKind named strKey, or NULL.
+    CPrim* FindPrimitive(short nKind, const LString& strKey);
+    // 0xBED860: create a primitive of kind nKind and let it load strKey (slot 1); cache it on success.
+    // A failed load destroys it and returns NULL, except for a sound (kind 5): the unloaded, uncached
+    // primitive is returned (a missing sound file is not an error).
+    CPrim* LoadPrimitive(short nKind, const LString& strKey, void* pLoadContext);
+    // 0xBCF590 (inline template of ResourceMgr.h): the cached or newly loaded primitive with one more
+    // reference in *ppOut; 1 on success. A failure asserts "%s Loading Failed." (not for a sound) and
+    // stores NULL.
+    int AcquirePrimitive(short nKind, const LString& strKey, void* pLoadContext, CPrim** ppOut);
+    // 0xBEBB20: drop one reference; at zero the primitive leaves its cache and is destroyed (0 is
+    // returned), else the remaining count.
+    int ReleasePrimitiveRef(CPrim* pPrim);
+
+    // --- the resource-object cache ---
+    // 0xBEACC0: the cached resource object named strKey, or NULL (nKind is not used).
+    IResObject* FindResObject(short nKind, const LString& strKey);
+    // 0xBED8D0: open strKey, check its "JMXVRES 0109" header, read its general info, create the object
+    // of that type, initialise it (slot 5) and load it (slot 7, which gets pLoadAux); cache it. NULL on
+    // any failure.
+    IResObject* LoadResObject(DWORD dwPackedType, const LString& strKey, void* pLoadAux);
+    // 0xBEDBA0 (inline template of ResourceMgr.h): the cached or newly loaded resource object with one
+    // more reference in *ppOut; 1 on success. A failure asserts (unless the low type word is 5) and stores
+    // NULL.
+    int AcquireResObject(DWORD dwPackedType, const LString& strKey, void* pLoadAux, IResObject** ppOut);
+    // 0xBEBBD0: drop one reference; at zero the object leaves its cache and is destroyed. Returns the
+    // remaining count.
+    int ReleaseResObjectRef(IResObject* pResource);
 
     // --- vtable overrides, in slot order (bodies at the listed addresses) ---
     virtual void* CreateCompoundFromResource(void* pResource, int nOption);     // 0  0xBEC340
     virtual int   DestroyDungeonObject(void* pDungeon);                         // 1  0xBEA830
     virtual int   ReleaseResourceObject(void* pResource);                       // 2  0xBEC7B0
     virtual int   AcquireDungeonObject(void* pszKey, int nContext, void** ppOut); // 3 0xBEC820
-    virtual int   AcquireResourceObject(void* pszKey, int nOption, void** ppOut); // 4 0xBEDC40
-    virtual int   AcquireCompoundObject(void* pszKey, int nContext, void** ppOut); // 5 0xBEC7F0
+    virtual int   AcquireResourceObject(void* pszKey, void* pLoadAux, void** ppOut); // 4 0xBEDC40
+    virtual int   AcquireCompoundObject(void* pszKey, const int* pnLod, void** ppOut); // 5 0xBEC7F0
     virtual void* AcquireAnimation(void* pszKey, int bInitialize);              // 6  0xBEDC70
     virtual int   ReleasePrimitive(void* pPrim);                               // 7  0xBEC7D0
     virtual void* CreateCompoundByType(int nPackedType);                       // 8  0xBE9330
@@ -69,18 +112,39 @@ C_ASSERT(offsetof(CResourceMgr, m_primCache) == 0x04);
 C_ASSERT(offsetof(CResourceMgr, m_resCache)  == 0x58);
 C_ASSERT(sizeof(CResourceMgr) == 0x64);
 
-// 0xBE91D0 CreatePrimitiveByKind: construct a primitive of signed-16 kind 0..5 from its global pool (an
-// invalid kind returns NULL). The incoming receiver is ignored; each case selects the pool global.
-void* __stdcall CreatePrimitiveByKind(short nKind);
+// 0xBE91D0: construct a primitive of signed-16 kind 0..5 from its global pool (an invalid kind returns
+// NULL).
+CPrim* CreatePrimitiveByKind(short nKind);
+// 0xBEA480: return a primitive to the pool of its kind (0..5; any other kind is left alone).
+void DestroyPrimitive(CPrim* pPrim);
 
-// 0xBE92B0 CreateCompoundByPackedType: route a packed type DWORD (high word 2 or 3, low word selects
-// character / building / simple) to the compound pool factories. A cdecl free helper.
-int __cdecl CreateCompoundByPackedType(int nPackedType, int nSpurious);
+// 0xBE9250: construct a resource object of signed-16 kind 0..7 from its pool: 0 a character (CResChar),
+// 5 an attachable (CResAttachable), the rest a simple object (CResObjSimple); NULL otherwise.
+IResObject* CreateResObjectByType(short nKind);
+// 0xBEA510: return a resource object to the pool of its kind (the low word of its packed type).
+void DestroyResObject(IResObject* pResource);
 
-// 0xBEC720 AcquireDungeonByType: the disabled-cache lookup (always misses) then the dungeon file loader;
-// on failure it asserts unless the low type word is 5, and always zeroes the output. A stdcall free helper.
-int __stdcall AcquireDungeonByType(int nPackedType, int nKey, int nContext, void** ppOut);
+// 0xBE92B0: construct a compound object for a packed type (high word 2 or 3; the low word selects
+// character 0, building 2 or simple) from its pool.
+CCompoundObj* CreateCompoundByPackedType(DWORD dwPackedType);
+// 0xBEA580: return a compound object to the pool of its kind (the low word of its general info's packed
+// type: 0 character, 2 building, else simple).
+void DestroyCompound(CCompoundObj* pCompound);
+// 0xBEBC60: open strKey, check its "JMXVCPD 0101" header, read its general info, create the compound of
+// that type, apply the info (slot 41) and load it (slot 76, at level *pnLod or 0). NULL on any failure.
+CCompoundObj* LoadCompoundFile(const LString& strKey, const int* pnLod);
+// 0xBEC690 (inline template of ResourceMgr.h): the compound cache is disabled (0xBE7C70 always misses),
+// so this loads strKey; 1 on success. A failure asserts (unless the low type word is 5) and stores NULL.
+int AcquireCompoundByType(DWORD dwPackedType, const LString& strKey, const int* pnLod, CCompoundObj** ppOut);
 
-// 0xBE7C90 FindDungeonCacheDisabled: the always-miss dungeon cache lookup (returns 0). stdcall, ignored
-// receiver.
-int __stdcall FindDungeonCacheDisabled(int nPackedType, int nKey);
+// 0xBEBEE0: open strKey, check its "JMXVDOF 0101" header, read its general info, create a dungeon object,
+// apply the info and load it. NULL on any failure.
+CDungeonObj* LoadDungeonFile(const LString& strKey);
+// 0xBEC720: the dungeon cache is disabled (0xBE7C90 always misses), so this loads strKey; 1 on success.
+// A failure asserts (unless the low type word is 5) and stores NULL.
+int AcquireDungeonByType(DWORD dwPackedType, const LString& strKey, CDungeonObj** ppOut);
+
+// 0xBEAFD0: the part of strPath after its last '\\' into strOut (empty when it has none).
+void ExtractFileName(const LString& strPath, LString& strOut);
+// 0xBEB090: the part of strPath up to and including its last '\\' into strOut (empty when it has none).
+void ExtractDirectory(const LString& strPath, LString& strOut);

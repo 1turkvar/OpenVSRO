@@ -1,17 +1,32 @@
 #include "ResourceMgr.h"
-#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context, its file manager and this manager
 #include "BSLib/BSDebug.h"           // BSAssertDialog (0x49E490)
-#include "ObjGeneralInfo.h"          // 0xBD48E0 ObjGeneralInfo::~ObjGeneralInfo is a ported class - real symbol
+#include "ObjGeneralInfo.h"          // the general info every objengine file starts its body with
+#include "GFXFileManager/JArchiveFm.h"     // CJArchiveFm: the loaders' buffered file reader
+#include "GFXFileManager/FileManager.h"    // IFileManager::OpenArchive (slot 10)
+#include "JmxvFileHeader.h"          // ReadJmxvFileHeader: the shared header check
+#include "SResFileHeader.h"          // the .bsr header (ReadAndValidateResourceHeader / WriteResourceHeader)
+#include "SResObjectCacheView.h"     // CResObject's cache reference count and key (CResObject unported)
+#include "SCompoundFileHeader.h"     // the .cpd header (ReadAndValidateCompoundHeader 0xC27FD0)
+#include "IResObject.h"
 
 #include "EngineCommon/MemPool.h"    // CMemPool<tag,T,count,flag> : the engine's typed object pool
 
-// The six primitive element classes are ported complete types; their pools' New()/Delete() need them.
+// The pooled element classes that are ported complete types; their pools' New()/Delete() need them.
 #include "CPrimMtrlSet.h"
 #include "CPrimMesh.h"
 #include "CPrimBranch.h"
 #include "CPrimAnimation.h"
 #include "CPrimTexture.h"
 #include "CPrimSound.h"
+#include "CCompoundObj.h"
+#include "CCompBldg.h"
+#include "CCompSimple.h"
+#include "CDungeonObj.h"
+#include "CDxSound.h"                // slot 11 / 12
+#include "CFrustum.h"                // slot 13 / 14
+#include "CVBDynamic.h"              // slot 15 / 16 (IVBDynamic at +0x18)
+#include "CVBStatic.h"               // slot 17 / 18 (IVBStatic at +0x18)
 #include "CIBStaticW.h"              // the static index buffers (slots 21 / 22)
 #include "CIBDynamicW.h"             // the dynamic index buffers (slots 19 / 20)
 
@@ -22,98 +37,97 @@
 // ---------------------------------------------------------------------------------------------------------
 // Memory pools (EngineCommon CMemPool template)
 // ---------------------------------------------------------------------------------------------------------
-// The six primitive caches and the dungeon cache are global CMemPool objects (the engine's typed object
-// pool: Alloc + placement-new on New(), CheckFree + destruct + PushFree on Delete()). The six primitive
-// element classes (CPrimMtrlSet .. CPrimSound) are now ported complete types (headers included above), so
-// their pools call real New()/Delete() directly. CDungeonObj is still unported, so it is forward-declared
-// and its pool keeps a deferred thunk. The pools are declared with their real CMemPool<tag,T,count,flag>
-// type; the pool globals are defined with their element wave. The tag is the pool's 8-char type name as a
-// qword ("S00064" .. "S00069" for the primitives, "S00076" for the dungeon).
-class CDungeonObj;
+// The manager's object pools are global CMemPool objects (the engine's typed object pool: Alloc +
+// placement-new on New(), CheckFree + destruct + PushFree on Delete()), built by the static initialisers
+// 0xD79xxx in this order (tag = the pool's 8-char type name as a qword, "S00064" .. "S00076"; 1000
+// elements per block, flag 1; the dungeon pool 1 element). The pools of ported element classes are defined
+// here. The resource-object pools (CResChar / CResObjSimple / CResAttachable) and the character compound
+// pool (CCompChar) hold classes that are not ported yet: their New()/Delete() need the complete type, so
+// they stay deferred thunks (receiver = the pool global) and the pool objects are defined with their
+// classes. When those classes port, each thunk collapses to pool.New() / pool.Delete(p).
+class CResChar;
+class CResObjSimple;
+class CResAttachable;
+class CCompChar;
 
-typedef CMemPool<0x5330303036340000ui64, CPrimMtrlSet,   1000, 1> CPrimMtrlSetPool;    // "S00064"
-typedef CMemPool<0x5330303036350000ui64, CPrimMesh,      1000, 1> CPrimMeshPool;       // "S00065"
-typedef CMemPool<0x5330303036360000ui64, CPrimBranch,    1000, 1> CPrimBranchPool;     // "S00066"
-typedef CMemPool<0x5330303036370000ui64, CPrimAnimation, 1000, 1> CPrimAnimationPool;  // "S00067"
-typedef CMemPool<0x5330303036380000ui64, CPrimTexture,   1000, 1> CPrimTexturePool;    // "S00068"
-typedef CMemPool<0x5330303036390000ui64, CPrimSound,     1000, 1> CPrimSoundPool;      // "S00069"
-typedef CMemPool<0x5330303037360000ui64, CDungeonObj,    1,    1> CDungeonObjPool;      // "S00076"
+CMemPool<0x5330303036340000ui64, CPrimMtrlSet,   1000, 1> g_poolPrimMtrlSet;    // 0x11135D8 "S00064"
+CMemPool<0x5330303036350000ui64, CPrimMesh,      1000, 1> g_poolPrimMesh;       // 0x1113630 "S00065"
+CMemPool<0x5330303036360000ui64, CPrimBranch,    1000, 1> g_poolPrimBranch;     // 0x1113688 "S00066"
+CMemPool<0x5330303036370000ui64, CPrimAnimation, 1000, 1> g_poolPrimAnimation;  // 0x11136E0 "S00067"
+CMemPool<0x5330303036380000ui64, CPrimTexture,   1000, 1> g_poolPrimTexture;    // 0x1113738 "S00068"
+CMemPool<0x5330303036390000ui64, CPrimSound,     1000, 1> g_poolPrimSound;      // 0x1113790 "S00069"
+CMemPool<0x5330303037340000ui64, CCompBldg,      1000, 1> g_poolCompBldg;       // 0x1113948 "S00074"
+CMemPool<0x5330303037350000ui64, CCompSimple,    1000, 1> g_poolCompSimple;     // 0x11139A0 "S00075"
+CMemPool<0x5330303037360000ui64, CDungeonObj,    1,    1> g_poolDungeonObj;     // 0x11139F8 "S00076"
 
-extern CPrimMtrlSetPool   g_poolPrimMtrlSet;    // 0x11135D8
-extern CPrimMeshPool      g_poolPrimMesh;       // 0x1113630
-extern CPrimBranchPool    g_poolPrimBranch;     // 0x1113688
-extern CPrimAnimationPool g_poolPrimAnimation;  // 0x11136E0
-extern CPrimTexturePool   g_poolPrimTexture;    // 0x1113738
-extern CPrimSoundPool     g_poolPrimSound;      // 0x1113790
-extern CDungeonObjPool    g_poolDungeonObj;     // 0x11139F8
+typedef CMemPool<0x5330303037300000ui64, CResChar,       1000, 1> CResCharPool;        // "S00070"
+typedef CMemPool<0x5330303037310000ui64, CResObjSimple,  1000, 1> CResObjSimplePool;   // "S00071"
+typedef CMemPool<0x5330303037320000ui64, CResAttachable, 1000, 1> CResAttachablePool;  // "S00072"
+typedef CMemPool<0x5330303037330000ui64, CCompChar,      1000, 1> CCompCharPool;       // "S00073"
 
-// The six primitive pools now call their real CMemPool::New() (Alloc + placement-construct the element)
-// directly at the sites below, so no per-instantiation alloc thunk remains for them. CDungeonObj is still
-// unported, so its pool's Delete(p) (CheckFree + destruct + PushFree) cannot be emitted here - its template
-// body needs the COMPLETE element type - and stays a deferred thunk (receiver = the pool global); client_lib
-// is a .lib with no exe link, so it stays unresolved for now. When CDungeonObj ports, the call below
-// collapses to g_poolDungeonObj.Delete(p).
+extern CResCharPool       g_poolResChar;        // 0x11137E8
+extern CResObjSimplePool  g_poolResObjSimple;   // 0x1113840
+extern CResAttachablePool g_poolResAttachable;  // 0x1113898
+extern CCompCharPool      g_poolCompChar;       // 0x11138F0
+
 extern "C" {
-extern void  (__thiscall* FreeDungeonObj)(CDungeonObjPool* pPool, CDungeonObj* pObj);  // 0xBEA0E0 == g_poolDungeonObj.Delete(p)
+// pool.New() of the unported element classes (the element's constructor installs its vtable).
+extern IResObject*   (__thiscall* ResCharPool_New)(CResCharPool* pPool);                 // 0xBE8D50
+extern IResObject*   (__thiscall* ResObjSimplePool_New)(CResObjSimplePool* pPool);       // 0xBE8DC0
+extern IResObject*   (__thiscall* ResAttachablePool_New)(CResAttachablePool* pPool);     // 0xBE8E20
+extern CCompoundObj* (__thiscall* CompCharPool_New)(CCompCharPool* pPool);               // 0xBE8E90
+// pool.Delete(p) of the same classes.
+extern void (__thiscall* ResCharPool_Delete)(CResCharPool* pPool, IResObject* pObj);             // 0xBE9A90
+extern void (__thiscall* ResObjSimplePool_Delete)(CResObjSimplePool* pPool, IResObject* pObj);   // 0xBE9BA0
+extern void (__thiscall* ResAttachablePool_Delete)(CResAttachablePool* pPool, IResObject* pObj); // 0xBE9CB0
+extern void (__thiscall* CompCharPool_Delete)(CCompCharPool* pPool, CCompoundObj* pObj);         // 0xBE9DC0
+
+// CPrimAnimation (ported class, this member not yet): prepare the loaded animation for playback.
+extern void (__thiscall* CPrimAnimation_IsResourceReady)(CPrimAnimation* pAnimation);   // 0xC02050
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Deferred boundaries. These are the callees CResourceMgr reaches that belong to other classes / the
-// library and are not ported in this wave (batch G4). Each is declared with the calling convention and the
-// receiver its call site proves; the bodies arrive with their owners later. client_lib is compiled to a
-// .lib with no exe link, so these stay unresolved for now. Identifiers are the coverage-index names where
-// one exists; a '?' owner is noted inline. VC8 forbids __thiscall on a free function, so each deferred
-// thiscall callee is kept as a function pointer of the exact __thiscall type (the first parameter is the
-// ECX receiver).
+// Foreign virtual-call interface: CResObject's own slots past IResObject's five (CResObject is unported;
+// the borrowed pointer is reinterpret_cast to call through its vtable; never instantiated).
 // ---------------------------------------------------------------------------------------------------------
-extern "C" {
-// (BSAssertDialog 0x49E490 comes from BSLib/BSDebug.h. The sized pool free and the narrow-string assign
-// the prior pass externed are gone: the ObjGeneralInfo name is now a real LString that frees/assigns itself.)
-
-// resource release dispatchers (free; take the mapped resource / primitive pointer).
-int  __cdecl    DestroyResourceByType(int pMapped);         // 0xBEA480 primitive-cache release dispatcher
-int  __cdecl    DestroyResourceByVirtualType(int pMapped);  // 0xBEA510 resource-cache release dispatcher
-int  __cdecl    DestroyResourceByKind(int pCompound);       // 0xBEA580 compound release dispatcher
-
-// stdcall acquisition cores.
-int  __stdcall  LoadResourceFind(int nPackedType, int nKey, int nContext, void* ppOut);  // 0xBEC690 AcquireCompoundObject core
-int  __stdcall  LoadResourceAcquireB(int nPackedType, int nKey, int nOption, void* ppOut); // 0xBEDBA0 AcquireResourceObject core
-int  __stdcall  LoadDungeonFile(int nPackedType, int nKey, int nContext);                // 0xBEBEE0 free, named
-
-// the acquisition / release adapters (receiver in ECX; coverage owner '?').
-extern int  (__thiscall* ReleaseResourceRef)(void* ppManagerLocal, int nResource);    // 0xBEBBD0 ReleaseResourceObject impl
-extern int  (__thiscall* ReleaseResourceEntry)(void* ppManagerLocal, int nPrimitive); // 0xBEBB20 ReleasePrimitive impl
-
-// compound object factories (receiver = the compound pool global; take the packed type).
-extern int  (__thiscall* CreateResourceObjectA)(void* pPool, int nPackedType, int nSpurious);  // 0xBE8E90 character
-extern int  (__thiscall* CreateResourceObjectB)(void* pPool, int nPackedType, int nSpurious);  // 0xBE8F00 building
-extern int  (__thiscall* CreateResourceObjectC)(void* pPool, int nPackedType, int nSpurious);  // 0xBE8F70 simple
-
-// foreign payload constructors / buffer initialisers / destructors.
-extern void* (__thiscall* CDxSound_ctor)(void* pMem);       // 0xBF7AC0 CDxSound ctor (index labels 0xBF7AC0 generically)
-extern void* (__thiscall* CFrustum_ctor)(void* pMem);       // 0xBC0750 CFrustum::CFrustum
-extern void* (__thiscall* CVBDynamic_ctor)(void* pMem);     // 0xC02650 CVBDynamic::CVBDynamic
-extern void* (__thiscall* CVBStatic_ctor)(void* pMem);      // 0xC02710 CVBStatic::CVBStatic
-// ObjGeneralInfo is a ported class (ObjGeneralInfo.h): CreateCompoundFromResource constructs a real one
-// on the stack, so its ctor/dtor/name-assign come from its own object - no deferred thunk or vftable
-// boundary global is declared for it here.
-
-// Animation helpers (coverage owner '?').
-extern void  (__thiscall* ReturnThis)(void* pLocalContext);    // 0xBC49B0 lib:crt - initialise the local context byte
-extern int   (__thiscall* LoadResourceAcquireA)(void* pManager, int nKind, int nKey, void* pLocalContext, void* ppOut);  // 0xBCF590
-extern void  (__thiscall* IsResourceReady)(void* pAnimation);  // 0xC02050 initialise the animation (owner '?')
-
-// Compound pool receivers (char / building / simple) and the CGlobalObj root (data boundaries). The
-// compound factories above are not plain New()s, so their pools stay opaque receiver globals here.
-int g_compoundPoolChar;         // 0x11138F0 compound pool (character)
-int g_compoundPoolBuilding;     // 0x1113948 compound pool (building)
-int g_compoundPoolSimple;       // 0x11139A0 compound pool (simple)
-}
-
-// Call the N-th (byte-offset) virtual of a raw object: slot at *(*(void**)p + off).
-template <class Fn> static Fn VSlot(void* p, unsigned off)
+struct IResObjectLoader
 {
-    return reinterpret_cast<Fn>(*reinterpret_cast<void**>(*reinterpret_cast<char**>(p) + off));
+    virtual void        Vf00_Destruct() = 0;                                        // slot 0
+    virtual int         GetPackedType() = 0;                                        // slot 1
+    virtual const void* GetGeneralInfo() = 0;                                       // slot 2
+    virtual void        Vf0C() = 0;                                                 // slot 3
+    virtual void        Vf10() = 0;                                                 // slot 4
+    virtual int         ApplyGeneralInfo(const ObjGeneralInfo* pInfo) = 0;          // slot 5 (+0x14)
+    virtual void        Vf18() = 0;                                                 // slot 6
+    virtual int         LoadArchive(CJArchiveFm* pArchive, const SResFileHeader* pHeader,
+                                    void* pLoadAux) = 0;                            // slot 7 (+0x1C)
+};
+
+namespace
+{
+    SResObjectCacheView* CacheView(IResObject* pResource)
+    {
+        return reinterpret_cast<SResObjectCacheView*>(pResource);
+    }
+
+    // The low word of a packed type (the kind every dispatcher switches on).
+    short PackedKind(DWORD dwPackedType)
+    {
+        return static_cast<short>(dwPackedType);
+    }
+
+    // "%s Loading Failed." (objengine\ResourceMgr.h line 125): the shared failure path of the acquire
+    // templates.
+    void AssertLoadingFailed(const LString& strKey)
+    {
+        if (!BSAssertDialog(125,
+                "d:\\project\\silkroadonline\\tools & plugins\\simpleviewer\\objengine\\ResourceMgr.h",
+                "%s Loading Failed.", strKey.c_str()))
+            __debugbreak();
+    }
+
+    const char* const kResourceMgrCpp =
+        "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\ResourceMgr.cpp";
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -135,12 +149,12 @@ CResourceMgr::CResourceMgr()
 void* CResourceMgr::Clear()
 {
     for (ResourceCache::iterator it = m_resCache.begin(); it != m_resCache.end(); ++it)
-        DestroyResourceByVirtualType(reinterpret_cast<int>(it->second));
+        DestroyResObject(static_cast<IResObject*>(it->second));
 
     for (int i = 0; i < 7; ++i)
     {
         for (ResourceCache::iterator it = m_primCache[i].begin(); it != m_primCache[i].end(); ++it)
-            DestroyResourceByType(reinterpret_cast<int>(it->second));
+            DestroyPrimitive(static_cast<CPrim*>(it->second));
         m_primCache[i].clear();
     }
 
@@ -155,21 +169,25 @@ CResourceMgr::~CResourceMgr()
     Clear();
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// Manager helpers (non-virtual)
-// ---------------------------------------------------------------------------------------------------------
-
-// 0xBE7C90: the dungeon cache is disabled, so the lookup always misses.
-int __stdcall FindDungeonCacheDisabled(int /*nPackedType*/, int /*nKey*/)
+// 0xBEA840
+void CResourceMgr::NotifyAllRegisteredObjects()
 {
-    return 0;
+    for (LSet<CCompoundObj*>::Type::iterator it = g_liveCompounds.begin(); it != g_liveCompounds.end(); ++it)
+    {
+        CCompoundObj* pCompound = *it;
+        pCompound->RefreshResourceAnimations();
+        pCompound->RefreshGeometryAndAnimation();
+    }
 }
 
-// 0xBE91D0: construct a primitive of signed-16 kind 0..5 from its global pool; any other kind is NULL. Each
-// case is the pool's New() (Alloc + placement-construct the element).
-void* __stdcall CreatePrimitiveByKind(short nKind)
+// ---------------------------------------------------------------------------------------------------------
+// The primitive cache
+// ---------------------------------------------------------------------------------------------------------
+
+// 0xBE91D0: each case is the pool's New() (Alloc + placement-construct the element).
+CPrim* CreatePrimitiveByKind(short nKind)
 {
-    switch ( nKind )
+    switch (nKind)
     {
         case 0:  return g_poolPrimMtrlSet.New();
         case 1:  return g_poolPrimMesh.New();
@@ -181,67 +199,388 @@ void* __stdcall CreatePrimitiveByKind(short nKind)
     }
 }
 
-// 0xBE92B0: route a packed type to the compound pool factories. High word 2 or 3 selects the switch; the
-// low word picks character (0), building (2) or simple (the rest). For high word 3 an out-of-range low
-// word returns that signed low word, not zero (the movsx result is left in eax). nSpurious is unused.
-int __cdecl CreateCompoundByPackedType(int nPackedType, int nSpurious)
+// 0xBEA480
+void DestroyPrimitive(CPrim* pPrim)
 {
-    int result = 0;
-    unsigned short wHigh = static_cast<unsigned short>(static_cast<unsigned int>(nPackedType) >> 16);
-    short wLow = static_cast<short>(nPackedType);
-    if ( wHigh == 2 )
+    switch (pPrim->GetKind())
     {
-        if ( wLow < 0 || wLow > 6 )
-            return 0;
-        switch ( wLow )
-        {
-            case 0:  result = CreateResourceObjectA(&g_compoundPoolChar,     nPackedType, nSpurious); break;
-            case 2:  result = CreateResourceObjectB(&g_compoundPoolBuilding, nPackedType, nSpurious); break;
-            default: result = CreateResourceObjectC(&g_compoundPoolSimple,   nPackedType, nSpurious); break;  // 1, 3, 4, 5, 6
-        }
+        case 0: g_poolPrimMtrlSet.Delete(static_cast<CPrimMtrlSet*>(pPrim));     break;
+        case 1: g_poolPrimMesh.Delete(static_cast<CPrimMesh*>(pPrim));           break;
+        case 2: g_poolPrimBranch.Delete(static_cast<CPrimBranch*>(pPrim));       break;
+        case 3: g_poolPrimAnimation.Delete(static_cast<CPrimAnimation*>(pPrim)); break;
+        case 4: g_poolPrimTexture.Delete(static_cast<CPrimTexture*>(pPrim));     break;
+        case 5: g_poolPrimSound.Delete(static_cast<CPrimSound*>(pPrim));         break;
+        default: break;
     }
-    else if ( wHigh == 3 )
-    {
-        if ( wLow < 0 || wLow > 3 )
-            return wLow;
-        switch ( wLow )
-        {
-            case 0:  result = CreateResourceObjectA(&g_compoundPoolChar,     nPackedType, nSpurious); break;
-            case 2:  result = CreateResourceObjectB(&g_compoundPoolBuilding, nPackedType, nSpurious); break;
-            default: result = CreateResourceObjectC(&g_compoundPoolSimple,   nPackedType, nSpurious); break;  // 1, 3
-        }
-    }
-    return result;
 }
 
-// 0xBEC720: disabled-cache miss then the dungeon loader; a load failure asserts unless the low type word
-// is 5, and the output is always zeroed on failure.
-int __stdcall AcquireDungeonByType(int nPackedType, int nKey, int nContext, void** ppOut)
+// 0xBEAC40
+CPrim* CResourceMgr::FindPrimitive(short nKind, const LString& strKey)
 {
-    void* pResult = reinterpret_cast<void*>(FindDungeonCacheDisabled(nPackedType, nKey));
-    if ( pResult || (pResult = reinterpret_cast<void*>(LoadDungeonFile(nPackedType, nKey, nContext))) != 0 )
+    ResourceCache& cache = m_primCache[nKind];
+    ResourceCache::iterator it = cache.find(strKey);
+    return it != cache.end() ? static_cast<CPrim*>(it->second) : 0;
+}
+
+// 0xBED860: the primitive's slot 1 loads it from strKey (the second argument is the caller's load
+// context, passed through untouched).
+CPrim* CResourceMgr::LoadPrimitive(short nKind, const LString& strKey, void* pLoadContext)
+{
+    CPrim* pPrim = CreatePrimitiveByKind(nKind);
+    if (pPrim->OnQueryName(const_cast<LString*>(&strKey), reinterpret_cast<int>(pLoadContext)))
     {
-        *ppOut = pResult;
-        return 1;
+        m_primCache[nKind][strKey] = pPrim;
     }
-    if ( static_cast<unsigned short>(nPackedType) == 5 )
+    else if (nKind != 5)
     {
-        *ppOut = 0;
+        DestroyPrimitive(pPrim);
         return 0;
     }
-    const char* pszName;
-    if ( *reinterpret_cast<unsigned*>(nKey + 24) < 0x10u )
-        pszName = reinterpret_cast<const char*>(nKey + 4);
-    else
-        pszName = *reinterpret_cast<const char**>(nKey + 4);
-    if ( !static_cast<unsigned char>(BSAssertDialog(
-             125,
-             "d:\\project\\silkroadonline\\tools & plugins\\simpleviewer\\objengine\\ResourceMgr.h",
-             "%s Loading Failed.",
-             pszName)) )
-        __debugbreak();
+    return pPrim;
+}
+
+// 0xBCF590
+int CResourceMgr::AcquirePrimitive(short nKind, const LString& strKey, void* pLoadContext, CPrim** ppOut)
+{
+    CPrim* pPrim = FindPrimitive(nKind, strKey);
+    if (pPrim || (pPrim = LoadPrimitive(nKind, strKey, pLoadContext)) != 0)
+    {
+        *ppOut = pPrim;
+        pPrim->AddRef();                    // 0xBE7C40
+        return 1;
+    }
+    if (nKind != 5)
+        AssertLoadingFailed(strKey);
     *ppOut = 0;
     return 0;
+}
+
+// 0xBEBB20
+int CResourceMgr::ReleasePrimitiveRef(CPrim* pPrim)
+{
+    int nRemaining = pPrim->Release();
+    if (nRemaining)
+        return nRemaining;
+
+    ResourceCache& cache = m_primCache[pPrim->GetKind()];
+    ResourceCache::iterator it = cache.find(pPrim->GetKey());
+    if (it != cache.end())
+        cache.erase(it);
+    DestroyPrimitive(pPrim);
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// The resource-object cache
+// ---------------------------------------------------------------------------------------------------------
+
+// 0xBE9250
+IResObject* CreateResObjectByType(short nKind)
+{
+    switch (nKind)
+    {
+        case 0:
+            return ResCharPool_New(&g_poolResChar);
+        case 5:
+            return ResAttachablePool_New(&g_poolResAttachable);
+        case 1: case 2: case 3: case 4: case 6: case 7:
+            return ResObjSimplePool_New(&g_poolResObjSimple);
+        default:
+            return 0;
+    }
+}
+
+// 0xBEA510
+void DestroyResObject(IResObject* pResource)
+{
+    switch (PackedKind(pResource->GetPackedType()))
+    {
+        case 0:
+            ResCharPool_Delete(&g_poolResChar, pResource);
+            break;
+        case 5:
+            ResAttachablePool_Delete(&g_poolResAttachable, pResource);
+            break;
+        case 1: case 2: case 3: case 4: case 6: case 7:
+            ResObjSimplePool_Delete(&g_poolResObjSimple, pResource);
+            break;
+        default:
+            break;
+    }
+}
+
+// 0xBEACC0
+IResObject* CResourceMgr::FindResObject(short /*nKind*/, const LString& strKey)
+{
+    ResourceCache::iterator it = m_resCache.find(strKey);
+    return it != m_resCache.end() ? static_cast<IResObject*>(it->second) : 0;
+}
+
+// 0xBCE3B0 (a loader-local free function of ResObject.cpp; the shared steps are ReadJmxvFileHeader): the
+// .bsr header, "RES " version "0109".
+BOOL ReadAndValidateResourceHeader(CJArchiveFm& ar, SResFileHeader& header)
+{
+    static const SJmxvHeaderCheck s_check =
+    {
+        0x52455320, 0x30313039,     // "RES ", "0109"
+        "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\ResObject.cpp",
+        // "%s is not a valid Resource file." (CP949)
+        1723, "%s\xB4\xC2 \xBF\xC3\xB9\xD9\xB8\xA5 Resource\xC8\xAD\xC0\xCF\xC0\xCC \xBE\xC6\xB4\xD5\xB4\xCF\xB4\xD9.",
+        // "%s not a valid Resource file." (CP949)
+        1731, "%s \xBF\xC3\xB9\xD9\xB8\xA5 Resource\xC8\xAD\xC0\xCF\xC0\xCC \xBE\xC6\xB4\xD5\xB4\xCF\xB4\xD9.",
+        // "The file version of %s does not match. [current version: %d - data file version: %d]" (CP949)
+        1738, "%s\xC0\xC7 \xC8\xAD\xC0\xCF \xB9\xF6\xC0\xFC\xC0\xCC \xB8\xC2\xC1\xF6 \xBE\xCA\xBD\xC0\xB4\xCF\xB4\xD9. [\xC7\xF6\xC0\xE7 \xB9\xF6\xC0\xFC: %d - Data \xC8\xAD\xC0\xCF \xB9\xF6\xC0\xFC: %d]",
+    };
+    return ReadJmxvFileHeader(ar, header, s_check);
+}
+
+// 0xBCFD10 (ResObject.cpp; caller CResObject's saver 0xBD9040): the signature, then each section offset.
+CJArchiveFm& WriteResourceHeader(CJArchiveFm& ar, const SResFileHeader& header)
+{
+    ar.WriteValue(header.szSignature);
+    for (int i = 0; i < 13; ++i)
+        ar.WriteValue(header.adwSectionOffset[i]);
+    return ar;
+}
+
+// 0xBED8D0
+IResObject* CResourceMgr::LoadResObject(DWORD /*dwPackedType*/, const LString& strKey, void* pLoadAux)
+{
+    CJArchiveFm ar;
+    IFileManager* pFileManager = g_GlobalObj.GetFileManager(0);
+    if (!pFileManager->OpenArchive(&ar, strKey.c_str(), GENERIC_READ, 0))
+        return 0;
+
+    SResFileHeader header;
+    memset(&header, 0, sizeof(header));
+    memcpy(header.szSignature, "JMXVRES 0109", sizeof(header.szSignature));
+    if (!ReadAndValidateResourceHeader(ar, header))
+        return 0;
+
+    ObjGeneralInfo info;
+    info.packedType = 0x2FFFF;
+    info.Read(&ar);
+    IResObject* pResource = CreateResObjectByType(PackedKind(info.packedType));
+    IResObjectLoader* pLoader = reinterpret_cast<IResObjectLoader*>(pResource);
+    if (!pLoader->ApplyGeneralInfo(&info))
+    {
+        if (!BSAssertDialog(509, kResourceMgrCpp, "ResObj Data Loading Failed [%s]", strKey.c_str()))
+            __debugbreak();
+        DestroyResObject(pResource);
+        return 0;
+    }
+    if (!pLoader->LoadArchive(&ar, &header, pLoadAux))
+    {
+        DestroyResObject(pResource);
+        return 0;
+    }
+    m_resCache[strKey] = pResource;
+    return pResource;
+}
+
+// 0xBEDBA0
+int CResourceMgr::AcquireResObject(DWORD dwPackedType, const LString& strKey, void* pLoadAux, IResObject** ppOut)
+{
+    IResObject* pResource = FindResObject(PackedKind(dwPackedType), strKey);
+    if (pResource || (pResource = LoadResObject(dwPackedType, strKey, pLoadAux)) != 0)
+    {
+        *ppOut = pResource;
+        ++CacheView(pResource)->nCacheRefCount;     // 0xBE7C50
+        return 1;
+    }
+    if (PackedKind(dwPackedType) != 5)
+        AssertLoadingFailed(strKey);
+    *ppOut = 0;
+    return 0;
+}
+
+// 0xBEBBD0
+// BUG(CL-1905): when the cache no longer holds the object's key, the object is never destroyed.
+int CResourceMgr::ReleaseResObjectRef(IResObject* pResource)
+{
+    SResObjectCacheView* pView = CacheView(pResource);
+    int nRemaining = --pView->nCacheRefCount;
+    if (nRemaining)
+        return nRemaining;
+
+    ResourceCache::iterator it = m_resCache.find(pView->strCacheKey);
+    if (it != m_resCache.end())
+    {
+        m_resCache.erase(it);
+        DestroyResObject(pResource);
+    }
+    return nRemaining;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Compound objects
+// ---------------------------------------------------------------------------------------------------------
+
+// 0xBE92B0: high word 2 or 3 selects the switch; the low word picks character (0), building (2) or simple
+// (the rest).
+// BUG(CL-1906): for high word 3 an out-of-range low word returns that signed low word as the pointer (the
+// movsx result is left in eax), not NULL.
+CCompoundObj* CreateCompoundByPackedType(DWORD dwPackedType)
+{
+    WORD  wHigh = HIWORD(dwPackedType);
+    short wLow  = PackedKind(dwPackedType);
+    short wLast;
+    if (wHigh == 2)
+        wLast = 6;
+    else if (wHigh == 3)
+        wLast = 3;
+    else
+        return 0;
+
+    if (wLow < 0 || wLow > wLast)
+        return wHigh == 3 ? reinterpret_cast<CCompoundObj*>(static_cast<INT_PTR>(wLow)) : 0;
+    switch (wLow)
+    {
+        case 0:  return CompCharPool_New(&g_poolCompChar);
+        case 2:  return g_poolCompBldg.New();
+        default: return g_poolCompSimple.New();
+    }
+}
+
+// 0xBEA580
+void DestroyCompound(CCompoundObj* pCompound)
+{
+    switch (PackedKind(pCompound->m_generalInfo.flags))
+    {
+        case 0:  CompCharPool_Delete(&g_poolCompChar, pCompound);                     break;
+        case 2:  g_poolCompBldg.Delete(static_cast<CCompBldg*>(pCompound));            break;
+        default: g_poolCompSimple.Delete(static_cast<CCompSimple*>(pCompound));        break;
+    }
+}
+
+// 0xBEBC60
+CCompoundObj* LoadCompoundFile(const LString& strKey, const int* pnLod)
+{
+    CJArchiveFm ar;
+    IFileManager* pFileManager = g_GlobalObj.GetFileManager(0);
+    if (!pFileManager->OpenArchive(&ar, strKey.c_str(), GENERIC_READ, 0))
+        return 0;
+
+    SCompoundFileHeader header;
+    memset(&header, 0, sizeof(header));
+    memcpy(header.szSignature, "JMXVCPD 0101", sizeof(header.szSignature));
+    if (!ReadAndValidateCompoundHeader(ar, header))
+        return 0;
+
+    ObjGeneralInfo info;
+    info.packedType = 0x2FFFF;
+    info.Read(&ar);
+    CCompoundObj* pCompound = CreateCompoundByPackedType(info.packedType);
+    if (!pCompound->ApplyGeneralInfo(&info))
+    {
+        if (!BSAssertDialog(583, kResourceMgrCpp, "CompoundObject Data Loading Failed. [%s]", strKey.c_str()))
+            __debugbreak();
+        DestroyCompound(pCompound);
+        return 0;
+    }
+    int nLod = pnLod ? *pnLod : 0;
+    if (!pCompound->LoadCompoundArchive(&ar, nLod, &header))
+    {
+        DestroyCompound(pCompound);
+        return 0;
+    }
+    return pCompound;
+}
+
+// 0xBEC690
+int AcquireCompoundByType(DWORD dwPackedType, const LString& strKey, const int* pnLod, CCompoundObj** ppOut)
+{
+    CCompoundObj* pCompound = LoadCompoundFile(strKey, pnLod);
+    if (pCompound)
+    {
+        *ppOut = pCompound;
+        return 1;
+    }
+    if (PackedKind(dwPackedType) != 5)
+        AssertLoadingFailed(strKey);
+    *ppOut = 0;
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Dungeon objects
+// ---------------------------------------------------------------------------------------------------------
+
+// 0xBEBEE0
+CDungeonObj* LoadDungeonFile(const LString& strKey)
+{
+    CJArchiveFm ar;
+    IFileManager* pFileManager = g_GlobalObj.GetFileManager(0);
+    if (!pFileManager->OpenArchive(&ar, strKey.c_str(), GENERIC_READ, 0))
+        return 0;
+
+    SDunFileHeader header;
+    memset(&header, 0, sizeof(header));
+    memcpy(header.szSignature, "JMXVDOF 0101", sizeof(header.szSignature));
+    if (!ReadAndValidateDofHeader(ar, header))
+        return 0;
+
+    ObjGeneralInfo info;
+    info.packedType = 0x2FFFF;
+    info.Read(&ar);
+    CDungeonObj* pDungeon = g_poolDungeonObj.New();         // 0xBE8FE0
+    if (!pDungeon->InitializeGeneralInfo(&info))
+    {
+        if (!BSAssertDialog(638, kResourceMgrCpp, "Dungeon Object Data Loading Failed. [%s]", strKey.c_str()))
+            __debugbreak();
+        g_poolDungeonObj.Delete(pDungeon);                  // 0xBEA0E0
+        return 0;
+    }
+    if (!pDungeon->LoadArchive(ar, &header))
+    {
+        g_poolDungeonObj.Delete(pDungeon);
+        return 0;
+    }
+    return pDungeon;
+}
+
+// 0xBEC720
+int AcquireDungeonByType(DWORD dwPackedType, const LString& strKey, CDungeonObj** ppOut)
+{
+    CDungeonObj* pDungeon = LoadDungeonFile(strKey);
+    if (pDungeon)
+    {
+        *ppOut = pDungeon;
+        return 1;
+    }
+    if (PackedKind(dwPackedType) != 5)
+        AssertLoadingFailed(strKey);
+    *ppOut = 0;
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Path helpers
+// ---------------------------------------------------------------------------------------------------------
+
+// 0xBEAFD0
+// BUG(CL-1907): a name without a '\\' gives an empty file name, not the whole name.
+void ExtractFileName(const LString& strPath, LString& strOut)
+{
+    LString::size_type nPos = strPath.rfind('\\');
+    if (nPos == LString::npos)
+    {
+        strOut.clear();
+        return;
+    }
+    strOut = strPath.substr(nPos + 1, strPath.size() - nPos - 1);
+}
+
+// 0xBEB090
+void ExtractDirectory(const LString& strPath, LString& strOut)
+{
+    LString::size_type nPos = strPath.rfind('\\');
+    if (nPos == LString::npos)
+    {
+        strOut.clear();
+        return;
+    }
+    strOut = strPath.substr(0, nPos + 1);
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -261,220 +600,183 @@ void* CResourceMgr::CreateCompoundFromResource(void* pResource, int nOption)
     // trailing dwords -1); a real local reproduces it exactly and destroys the name at scope exit.
     ObjGeneralInfo og;
 
-    int nType;
-    if ( pResource )
+    IResObject* pSource = static_cast<IResObject*>(pResource);
+    DWORD dwType;
+    if (pSource)
     {
-        ObjGeneralInfo* pInfo = reinterpret_cast<ObjGeneralInfo*>(
-            VSlot<void* (__thiscall*)(void*)>(pResource, 8)(pResource));
+        const ObjGeneralInfo* pInfo = static_cast<const ObjGeneralInfo*>(pSource->GetGeneralInfo());
         og.packedType = pInfo->packedType;
-        og.name       = pInfo->name;            // full-copy assignment (was StringAssignSubstring(.,.,0,-1))
+        og.name       = pInfo->name;
         og.fieldA     = pInfo->fieldA;
         og.fieldB     = pInfo->fieldB;
-        nType = *reinterpret_cast<unsigned short*>(reinterpret_cast<char*>(pResource) + 0x10) | 0x30000;
+        dwType = CacheView(pSource)->wObjectKind | 0x30000;
     }
     else
     {
-        nType = 196611;     // 0x30003
+        dwType = 0x30003;
     }
-    og.packedType = nType;
+    og.packedType = dwType;
 
-    void* pCompound = reinterpret_cast<void*>(CreateCompoundByPackedType(nType, 0));
-    if ( VSlot<int (__thiscall*)(void*, void*)>(pCompound, 0xA4)(pCompound, &og) )
+    CCompoundObj* pCompound = CreateCompoundByPackedType(dwType);
+    if (!pCompound->ApplyGeneralInfo(&og))
+        return 0;                   // the compound leaks - BUG(CL-0969)
+    if (pSource)
     {
-        if ( pResource )
+        if (!pCompound->AddResource(reinterpret_cast<CResObject*>(pSource), nOption, 0))
         {
-            if ( !VSlot<int (__thiscall*)(void*, void*, int, int)>(pCompound, 0x10C)(pCompound, pResource, nOption, 0) )
-            {
-                DestroyResourceByKind(reinterpret_cast<int>(pCompound));
-                return 0;       // og's destructor frees the name
-            }
-            VSlot<void (__thiscall*)(void*)>(pCompound, 0x6C)(pCompound);
+            DestroyCompound(pCompound);
+            return 0;
         }
-        return pCompound;       // og's destructor frees the name
+        pCompound->RefreshGeometryAndAnimation();
     }
-    return 0;                   // og's destructor frees the name (compound leaks - BUG(CL-0969))
+    return pCompound;
 }
 
 // ---------------------------------------------------------------------------------------------------------
 // vtable slots 1..23 (the receiver is ignored in most; kept as thiscall members as the vtable has them).
 // ---------------------------------------------------------------------------------------------------------
 
-// 1  0xBEA830: release a dungeon object back to its pool (CDungeonObj pool Delete).
+// 1  0xBEA830: release a dungeon object back to its pool.
 int CResourceMgr::DestroyDungeonObject(void* pDungeon)
 {
-    FreeDungeonObj(&g_poolDungeonObj, static_cast<CDungeonObj*>(pDungeon));
+    g_poolDungeonObj.Delete(static_cast<CDungeonObj*>(pDungeon));
     return 0;
 }
 
-// 2  0xBEC7B0: pass the address of a manager-pointer local as the receiver to the release adapter.
+// 2  0xBEC7B0
 int CResourceMgr::ReleaseResourceObject(void* pResource)
 {
-    void* pLocalMgr = this;
-    return ReleaseResourceRef(&pLocalMgr, reinterpret_cast<int>(pResource));
+    return ReleaseResObjectRef(static_cast<IResObject*>(pResource));
 }
 
-// 3  0xBEC820
-int CResourceMgr::AcquireDungeonObject(void* pszKey, int nContext, void** ppOut)
+// 3  0xBEC820: the key is an LString (the interface takes it untyped).
+int CResourceMgr::AcquireDungeonObject(void* pszKey, int /*nContext*/, void** ppOut)
 {
-    void* pLocal = 0;
-    int result = AcquireDungeonByType(327679, reinterpret_cast<int>(pszKey), nContext, &pLocal);
-    *ppOut = pLocal;
+    CDungeonObj* pDungeon = 0;
+    int result = AcquireDungeonByType(0x4FFFF, *static_cast<const LString*>(pszKey), &pDungeon);
+    *ppOut = pDungeon;
     return result;
 }
 
 // 4  0xBEDC40
-int CResourceMgr::AcquireResourceObject(void* pszKey, int nOption, void** ppOut)
+int CResourceMgr::AcquireResourceObject(void* pszKey, void* pLoadAux, void** ppOut)
 {
-    void* pLocal = 0;
-    int result = LoadResourceAcquireB(196607, reinterpret_cast<int>(pszKey), nOption, &pLocal);
-    *ppOut = pLocal;
+    IResObject* pResource = 0;
+    int result = AcquireResObject(0x2FFFF, *static_cast<const LString*>(pszKey), pLoadAux, &pResource);
+    *ppOut = pResource;
     return result;
 }
 
 // 5  0xBEC7F0
-int CResourceMgr::AcquireCompoundObject(void* pszKey, int nContext, void** ppOut)
+int CResourceMgr::AcquireCompoundObject(void* pszKey, const int* pnLod, void** ppOut)
 {
-    void* pLocal = 0;
-    int result = LoadResourceFind(0x3FFFF, reinterpret_cast<int>(pszKey), nContext, &pLocal);
-    *ppOut = pLocal;
+    CCompoundObj* pCompound = 0;
+    int result = AcquireCompoundByType(0x3FFFF, *static_cast<const LString*>(pszKey), pnLod, &pCompound);
+    *ppOut = pCompound;
     return result;
 }
 
-// 6  0xBEDC70: acquire animation kind 3 through the global manager, optionally initialise it.
+// 6  0xBEDC70: acquire animation primitive (kind 3) through the global manager, optionally prepare it.
 void* CResourceMgr::AcquireAnimation(void* pszKey, int bInitialize)
 {
-    char localContext;
-    ReturnThis(&localContext);
-    void* pOut = 0;
-    void* pManager = g_GlobalObj.GetResourceManager();
-    if ( !LoadResourceAcquireA(pManager, 3, reinterpret_cast<int>(pszKey), &localContext, &pOut) )
+    BYTE byLoadContext;     // the original's empty constructor (0xBC49B0) leaves it unset
+    CPrim* pPrim = 0;
+    if (!g_GlobalObj.GetResourceManager()->AcquirePrimitive(3, *static_cast<const LString*>(pszKey),
+                                                            &byLoadContext, &pPrim))
         return 0;
-    if ( !pOut )
+    if (!pPrim)
         return 0;
-    if ( bInitialize )
-        IsResourceReady(pOut);
-    return pOut;
+    CPrimAnimation* pAnimation = static_cast<CPrimAnimation*>(pPrim);
+    if (bInitialize)
+        CPrimAnimation_IsResourceReady(pAnimation);
+    return pAnimation;
 }
 
 // 7  0xBEC7D0
 int CResourceMgr::ReleasePrimitive(void* pPrim)
 {
-    void* pLocalMgr = this;
-    return ReleaseResourceEntry(&pLocalMgr, reinterpret_cast<int>(pPrim));
+    return ReleasePrimitiveRef(static_cast<CPrim*>(pPrim));
 }
 
 // 8  0xBE9330
 void* CResourceMgr::CreateCompoundByType(int nPackedType)
 {
-    return reinterpret_cast<void*>(CreateCompoundByPackedType(nPackedType, 0));
+    return CreateCompoundByPackedType(static_cast<DWORD>(nPackedType));
 }
 
-// 9  0xBE9340: the sound primitive's secondary interface (payload + 0x38).
+// 9  0xBE9340: the sound primitive's secondary interface (IPrimSound at +0x38).
 void* CResourceMgr::CreateSoundInterface()
 {
-    void* p = CreatePrimitiveByKind(5);
-    if ( p )
-        return reinterpret_cast<char*>(p) + 0x38;
-    return 0;
+    CPrimSound* pSound = static_cast<CPrimSound*>(CreatePrimitiveByKind(5));
+    return pSound ? static_cast<IPrimSound*>(pSound) : 0;
 }
 
-// 10 0xBEA610: adjust a sound interface back to its primitive base (-0x38) and release it.
+// 10 0xBEA610: back from the sound interface to its primitive and release it (a NULL interface is
+// dereferenced, as in the original).
 int CResourceMgr::DestroySoundInterface(void* pInterface)
 {
-    if ( pInterface )
-        return DestroyResourceByType(reinterpret_cast<int>(pInterface) - 56);
-    return DestroyResourceByType(0);
+    DestroyPrimitive(static_cast<CPrimSound*>(static_cast<IPrimSound*>(pInterface)));
+    return 0;
 }
 
 // 11 0xBE7CC0
 void* CResourceMgr::CreateDxSound()
 {
-    void* p = ::operator new(0xE8u);
-    if ( p )
-        return CDxSound_ctor(p);
-    return 0;
+    return new CDxSound;
 }
 
-// 12 0xBE7D30: non-null tail-calls the payload's deleting destructor; the null path leaves eax untouched in
-// the original (reproduced here as 0).
+// 12 0xBE7D30
 int CResourceMgr::DestroyDxSound(void* pDxSound)
 {
-    if ( pDxSound )
-        return VSlot<int (__thiscall*)(void*, int)>(pDxSound, 0)(pDxSound, 1);
+    delete static_cast<CDxSound*>(pDxSound);
     return 0;
 }
 
 // 13 0xBE7D50
 void* CResourceMgr::CreateFrustum()
 {
-    void* p = ::operator new(0xCCu);
-    if ( p )
-        return CFrustum_ctor(p);
-    return 0;
+    return new CFrustum;
 }
 
 // 14 0xBE7DC0
 int CResourceMgr::DestroyFrustum(void* pFrustum)
 {
-    if ( pFrustum )
-        return VSlot<int (__thiscall*)(void*, int)>(pFrustum, 0)(pFrustum, 1);
+    delete static_cast<CFrustum*>(pFrustum);
     return 0;
 }
 
-// 15 0xBE7DE0: allocate a CVBDynamic, get the device, let its +8 virtual build; return the IVBDynamic at
-// payload + 0x18 on success.
-// BUG(CL-0970): a failed initialisation returns 0 without destroying the allocated object; a null
-// allocation is still used as the receiver.
+// 15 0xBE7DE0: allocate a CVBDynamic and create it (slot 2) on the skinning mode's device; the IVBDynamic
+// interface on success.
+// BUG(CL-0970): a failed creation returns 0 without destroying the allocated object.
 void* CResourceMgr::CreateDynamicVertexBuffer(int nDesc, int nCountOption, int nFormat)
 {
-    void* pMem = ::operator new(0x40u);
-    int* pObj = 0;
-    if ( pMem )
-        pObj = reinterpret_cast<int*>(CVBDynamic_ctor(pMem));
-    int pDevice = g_GlobalObj.IsSoftwareSkinning();
-    int r = VSlot<int (__thiscall*)(int*, int*, int, int*, int)>(pObj, 8)(pObj, &nDesc, nCountOption, &nFormat, pDevice);
-    if ( r )
-        return pObj + 6;
-    return 0;
+    CVBDynamic* pBuffer = new CVBDynamic;
+    if (!pBuffer->InitializeDescriptor(&nDesc, nCountOption, &nFormat, g_GlobalObj.IsSoftwareSkinning()))
+        return 0;
+    return static_cast<IVBDynamic*>(pBuffer);
 }
 
-// 16 0xBE7F40: destroy a dynamic vertex buffer secondary interface (adjust back 0x18; guard the 0 / 0x18
-// sentinel values).
+// 16 0xBE7F40
 int CResourceMgr::DestroyDynamicVertexBuffer(void* pInterface)
 {
-    int result = reinterpret_cast<int>(pInterface);
-    if ( pInterface && result != 24 )
-    {
-        void* pBase = reinterpret_cast<char*>(pInterface) - 0x18;
-        return VSlot<int (__thiscall*)(void*, int)>(pBase, 0)(pBase, 1);
-    }
-    return result;
+    delete static_cast<CVBDynamic*>(static_cast<IVBDynamic*>(pInterface));
+    return 0;
 }
 
-// 17 0xBE7E90
+// 17 0xBE7E90: as slot 15 for a CVBStatic (the same leak, BUG(CL-0970)).
 void* CResourceMgr::CreateStaticVertexBuffer(int nDesc, int nCountOption, int nFormat)
 {
-    void* pMem = ::operator new(0x40u);
-    int* pObj = 0;
-    if ( pMem )
-        pObj = reinterpret_cast<int*>(CVBStatic_ctor(pMem));
-    int pDevice = g_GlobalObj.IsSoftwareSkinning();
-    int r = VSlot<int (__thiscall*)(int*, int*, int, int*, int)>(pObj, 8)(pObj, &nDesc, nCountOption, &nFormat, pDevice);
-    if ( r )
-        return pObj + 6;
-    return 0;
+    CVBStatic* pBuffer = new CVBStatic;
+    if (!pBuffer->InitializeDescriptor(&nDesc, nCountOption, &nFormat, g_GlobalObj.IsSoftwareSkinning()))
+        return 0;
+    return static_cast<IVBStatic*>(pBuffer);
 }
 
 // 18 0xBE7F60
 int CResourceMgr::DestroyStaticVertexBuffer(void* pInterface)
 {
-    int result = reinterpret_cast<int>(pInterface);
-    if ( pInterface && result != 24 )
-    {
-        void* pBase = reinterpret_cast<char*>(pInterface) - 0x18;
-        return VSlot<int (__thiscall*)(void*, int)>(pBase, 0)(pBase, 1);
-    }
-    return result;
+    delete static_cast<CVBStatic*>(static_cast<IVBStatic*>(pInterface));
+    return 0;
 }
 
 // 19 0xBE7F80: allocate a CIBDynamicW wrapper, get the device, initialise; return the wrapper or 0.
@@ -519,5 +821,6 @@ int CResourceMgr::DestroyStaticIndexBuffer(void* pWrapper)
 // 23 0xBEA640
 int CResourceMgr::DestroyCompoundObject(void* pCompound)
 {
-    return DestroyResourceByKind(reinterpret_cast<int>(pCompound));
+    DestroyCompound(static_cast<CCompoundObj*>(pCompound));
+    return 0;
 }

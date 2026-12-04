@@ -24663,3 +24663,36 @@ sro_client	0xa592f0	sub_A592F0	CICharactor::UpdateLoopMotion
 sro_client	0x9c7570	sub_9C7570	CICharactor::SetActionDelay
 sro_client	0x9edd70	sub_9EDD70	SDecalObj2::MirrorU
 sro_client	0xbbe700	sub_BBE700	SAnimationEventKey::SAnimationEventKey
+sro_client	0xbeac40	sub_BEAC40	CResourceMgr::FindPrimitive
+sro_client	0xbeacc0	sub_BEACC0	CResourceMgr::FindResObject
+sro_client	0xbed860	sub_BED860	CResourceMgr::LoadPrimitive
+sro_client	0xbcf590	sub_BCF590	CResourceMgr::AcquirePrimitive
+sro_client	0xbebb20	sub_BEBB20	CResourceMgr::ReleasePrimitiveRef
+sro_client	0xbed8d0	sub_BED8D0	CResourceMgr::LoadResObject
+sro_client	0xbedba0	sub_BEDBA0	CResourceMgr::AcquireResObject
+sro_client	0xbebbd0	sub_BEBBD0	CResourceMgr::ReleaseResObjectRef
+sro_client	0xbea840	sub_BEA840	CResourceMgr::NotifyAllRegisteredObjects
+sro_client	0xbe9250	sub_BE9250	CreateResObjectByType
+sro_client	0xbea480	sub_BEA480	DestroyPrimitive
+sro_client	0xbea510	sub_BEA510	DestroyResObject
+sro_client	0xbea580	sub_BEA580	DestroyCompound
+sro_client	0xbebc60	sub_BEBC60	LoadCompoundFile
+sro_client	0xbec690	sub_BEC690	AcquireCompoundByType
+sro_client	0xbebee0	sub_BEBEE0	LoadDungeonFile
+sro_client	0xbeafd0	sub_BEAFD0	ExtractFileName
+sro_client	0xbeb090	sub_BEB090	ExtractDirectory
+sro_client	0xbce3b0	sub_BCE3B0	ReadAndValidateResourceHeader
+sro_client	0xbcfd10	sub_BCFD10	WriteResourceHeader
+sro_client	0xc27fd0	sub_C27FD0	ReadAndValidateCompoundHeader
+sro_client	0xc209a0	sub_C209A0	ReadAndValidateDofHeader
+sro_client	0xbc4a40	sub_BC4A40	CPrim::GetFileName
+sro_client	0xbc4a60	sub_BC4A60	CPrim::GetDirectory
+sro_client	0xbc49d0	sub_BC49D0	CPrim::AddRef (inline)
+sro_client	0xbc49e0	sub_BC49E0	CPrim::Release (inline)
+sro_client	0xbc4a00	sub_BC4A00	CPrim::GetKind (inline)
+sro_client	0xbc4a10	sub_BC4A10	CPrim::GetKey (inline)
+sro_client	0xbe7c40	sub_BE7C40	CResourceMgr::AcquirePrimitive (inlined CPrim::AddRef call)
+sro_client	0xbe7c50	sub_BE7C50	CResourceMgr::AcquireResObject (inlined reference increment, SResObjectCacheView)
+sro_client	0xbe7c70	sub_BE7C70	AcquireCompoundByType (inlined disabled compound-cache lookup)
+sro_client	0xbe8fe0	sub_BE8FE0	LoadDungeonFile (g_poolDungeonObj.New, CMemPool<S00076,CDungeonObj>::New)
+sro_client	0xbea0e0	sub_BEA0E0	LoadDungeonFile (g_poolDungeonObj.Delete, CMemPool<S00076,CDungeonObj>::Delete)
