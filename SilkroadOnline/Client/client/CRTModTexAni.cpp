@@ -11,11 +11,6 @@ extern int g_texAniRenderParam_1113174;   // 0x1113174  render-mode argument pas
 extern "C" int __stdcall sub_AA37F1(void* dst, int src);
 extern "C" int __stdcall sub_AA3AFE(void* dst, const float* src);
 
-// The renderer of the render context (g_GlobalObj.GetRenderer, 0xBC1030; CObjRendererVS, unported):
-// its vtable slot 11 (+0x2C) clears a texture stage.
-struct TexResolverVtbl { void* _slots[11]; int (__thiscall* ClearStage)(void* self, int stage); };
-struct TexResolver     { TexResolverVtbl* vtbl; };
-
 // The context object CRTMod::m_context08 points to. Only vtable slot 6 (+0x18) is called: it returns the
 // current transform for the given render parameter.
 struct TexAniContextVtbl { void* _slots[6]; int (__thiscall* GetTransform)(void* self, int param); };
@@ -271,8 +266,9 @@ int CRTModTexAni::Reserved05(int id, int* pStateFlags)
         const TexAniMeshView* mesh = reinterpret_cast<const TexAniMeshView*>(m_field04);
         if (mesh->id == id && mesh->renderFlag == 0)
         {
-            TexResolver* resolver = reinterpret_cast<TexResolver*>(g_GlobalObj.GetRenderer());   // 0xBC1030
-            return resolver->vtbl->ClearStage(resolver, 0);
+            // The renderer's environment texture matrix back on stage 0 (IObjRenderer slot 11).
+            g_GlobalObj.GetRenderer()->ApplyTextureTransform(0);   // 0xBC1030
+            return 0;   // quirk: the original returns the slot's leftover eax
         }
     }
     return result;

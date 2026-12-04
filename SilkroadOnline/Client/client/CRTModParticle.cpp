@@ -92,20 +92,12 @@ struct SParticleAttachment
 };
 C_ASSERT(offsetof(SParticleAttachment, frame) == 0x80);
 
-// --- the particle factory (render-context +0x24) and the deferred renderer (render-context +0x20). --
+// --- the particle factory (render-context +0x24). -------------------------------------------------
 struct SParticleFactory;
 typedef int (__thiscall* FnFactoryCreate)(SParticleFactory*, const LString* effect, SParticleRuntime** out); // +0x08
 struct SParticleFactoryVtbl { void* _slot00; void* _slot04; FnFactoryCreate Create; };  // +0x08
 struct SParticleFactory { SParticleFactoryVtbl* vtbl; };
 C_ASSERT(offsetof(SParticleFactoryVtbl, Create) == 0x08);
-
-struct ParticleEntry;   // the render-context submit slot takes the entry pointer
-struct SParticleRenderer;
-typedef int (__thiscall* FnRendererSubmit)(SParticleRenderer*, ParticleEntry* entry);   // +0x34
-struct SParticleRendererVtbl { void* _pad00[13]; FnRendererSubmit Submit; };            // +0x34
-struct SParticleRenderer { SParticleRendererVtbl* vtbl; };
-C_ASSERT(offsetof(SParticleRendererVtbl, Submit) == 0x34);
-
 
 
 // --- the pooled entry allocator (the CAllocPool global at 0x1114830). Only its address is taken; the
@@ -519,8 +511,8 @@ void ParticleEntry::Render()
 
     if (desc.deferredRender && g_GlobalObj.IsOcclusionQueryAvailable() && g_GlobalObj.IsParticleOcclusionTestEnabled())
     {
-        SParticleRenderer* renderer = reinterpret_cast<SParticleRenderer*>(g_GlobalObj.GetRenderer());
-        renderer->vtbl->Submit(renderer, this);
+        // The renderer occlusion-tests the flare before it is drawn (IObjRenderer slot 13).
+        g_GlobalObj.GetRenderer()->QueueVisibilityCheck(reinterpret_cast<CEffectParticle*>(this));
     }
     else if (runtime)
     {

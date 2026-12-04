@@ -6,15 +6,6 @@
 extern int g_rtModRenderEnabled_1113144;   // 0x1113144  master enable for the env/bump render passes
 // With no colour source the texture factor is the object light colour (CGlobalObj +0x1E0, 0x1113190).
 
-// The renderer of the render context (g_GlobalObj.GetRenderer, 0xBC1030; CObjRendererVS, unported):
-// its slot 9 resolves a texture handle.
-struct RenderTextureResolverVtbl
-{
-    void* _slots[9];                                             // slots 0..8
-    int (__thiscall* ResolveStage)(void* self, int handle);     // slot 9 (+0x24)
-};
-struct RenderTextureResolver { RenderTextureResolverVtbl* vtbl; };
-
 // The animated mesh/material subobject m_field04 points to. Only the fields the passes touch are modeled.
 struct EnvMapMeshView
 {
@@ -141,9 +132,8 @@ int CRTModEnvMap::Reserved04(int id, int /*param2*/, int* pStateFlags)
     if (pMesh->textureHandle == -1)
         return g_RStateMgr.SetTexture(m_passToken, 0);
 
-    RenderTextureResolver* pResolver = reinterpret_cast<RenderTextureResolver*>(g_GlobalObj.GetRenderer());   // 0xBC1030
-    int texStage = pResolver->vtbl->ResolveStage(pResolver, pMesh->textureHandle);
-    return g_RStateMgr.SetTexture(m_passToken, reinterpret_cast<IDirect3DBaseTexture9*>(texStage));
+    // The renderer's sphere-map environment texture (IObjRenderer slot 9).
+    return g_RStateMgr.SetTexture(m_passToken, g_GlobalObj.GetRenderer()->GetEnvironmentTexture(pMesh->textureHandle));   // 0xBC1030
 }
 
 // 0xC83910 (vslot 5)

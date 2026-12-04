@@ -8,15 +8,6 @@ extern "C" void __cdecl _invalid_parameter_noinfo(void);   // CRT: _SECURE_SCL r
 extern int g_rtModBumpEnabled_1113148;     // 0x1113148  master enable for the bump render pass
 extern int g_renderPassCounter_11143BC;    // 0x11143BC  running stage-token allocation counter
 
-// The renderer of the render context (g_GlobalObj.GetRenderer, 0xBC1030; CObjRendererVS, unported):
-// its slot 9 resolves a texture handle.
-struct RenderTextureResolverVtbl
-{
-    void* _slots[9];                                             // slots 0..8
-    int (__thiscall* ResolveStage)(void* self, int handle);     // slot 9 (+0x24)
-};
-struct RenderTextureResolver { RenderTextureResolverVtbl* vtbl; };
-
 // A pooled pointer-vector image ({proxy, first, last}); used by VectorAt's range check.
 struct CheckedVec
 {
@@ -111,9 +102,8 @@ int CRTModBumpEnv::Reserved04(int id, int param2, int* /*pStateFlags*/)
     g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_BUMPENVMAT10, pMesh->bump3C);
     g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_BUMPENVMAT11, pMesh->bump40);
 
-    RenderTextureResolver* pResolver = reinterpret_cast<RenderTextureResolver*>(g_GlobalObj.GetRenderer());   // 0xBC1030
-    int texStage = pResolver->vtbl->ResolveStage(pResolver, pMesh->textureHandle);
-    g_RStateMgr.SetTexture(m_stage1, reinterpret_cast<IDirect3DBaseTexture9*>(texStage));
+    // The renderer's sphere-map environment texture (IObjRenderer slot 9).
+    g_RStateMgr.SetTexture(m_stage1, g_GlobalObj.GetRenderer()->GetEnvironmentTexture(pMesh->textureHandle));   // 0xBC1030
     g_RStateMgr.SetTextureStageState(m_stage1, D3DTSS_TEXCOORDINDEX, pMesh->field28);
 
     return m_pApply[pMesh->applySelector](this);
