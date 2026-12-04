@@ -9,7 +9,7 @@
 #include "TypeID.h"                             // STypeID
 #include "Data/SObjectDefinition.h"             // m_pRefObj / m_pOrgRefObj
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager (0x93F710 / 0x93F670)
-#include "SWorldView.h"                         // g_worldView (SetOriginRegion)
+#include "Landscape/MapEngine/SWorld.h"                         // g_World (SetOriginRegion)
 #include "CICharactor.h"                        // the character part of ChangeReferenceObject / SetTitle
 #include "CICMonster.h"                          // CICMonster substitution flag (Despawn)
 #include "SGInterfaceView.h"
@@ -519,14 +519,13 @@ void CIGIDObject::SetTitleColor(DWORD dwColor)
 // 0x9C2690 (slot 2): scalar deleting destructor. Compiler-emitted from the virtual ~CIGIDObject; it
 // calls ~CIGIDObject, frees this via MemCacheFree (0xB96130) when flags bit 0 is set, returns this.
 
-extern SWorldView g_worldView;          // 0x01101950 (accessor 0x9EDD60 inlined)
 extern WORD       g_wOriginRegionId;    // 0x00EEF68C the region the world coordinates start in
 
 // 0x4FB510
 void SetOriginRegion(WORD wRegionId)
 {
     g_wOriginRegionId = wRegionId;
-    g_worldView.vfptr->SetCurrentRegion(&g_worldView, wRegionId);
+    g_World.SetCurrentRegion(wRegionId);
     typedef CClassLink<CIGIDObject> GidLink;
     for ( GidLink* pLink = GidLink::IterFirst(); pLink; pLink = GidLink::IterNext() )
     {

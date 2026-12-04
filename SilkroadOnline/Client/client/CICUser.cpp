@@ -19,7 +19,7 @@
 #include "SDecoSkillView.h"
 #include "SSkillRowView.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
-#include "SWorldView.h"
+#include "Landscape/MapEngine/SWorld.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "SScreenVertexBufferView.h"
@@ -41,7 +41,6 @@ extern BYTE  g_bCaptureMode;             // 0x00EEF5F4  only some characters are
 extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no users of relation 201 / 203 are drawn
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no users of relation 202 / 204 are drawn
 
-extern SWorldView         g_worldView;           // 0x01101950 (inlined accessor 0x9EDD60)
 extern SGInterfaceView*   g_pCGInterface;        // 0x0110F80C
 
 // The guilds the local guild is at war with (map at 0x00EEDC04).
@@ -447,7 +446,7 @@ void CICUser::Render()
 
     s_byCooldownTenths = (BYTE)(nElapsedMs / 100);
     s_fCooldownShrink  = (float)(s_byCooldownTenths * kCooldownShrinkPerTenth);
-    if (g_worldView.vfptr->IsOptionEnabled(&g_worldView, kWorldOptionHideLabels))
+    if (g_World.IsOptionEnabled(kWorldOptionHideLabels))
         return;
 
     D3DXVECTOR3 vWorld = m_vWorldPos;

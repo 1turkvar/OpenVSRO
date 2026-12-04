@@ -10,7 +10,7 @@
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): its camera, the next process
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "Launcher/ClientNet.h"                 // g_pClientNet: the gateway requests
-#include "SWorldView.h"                         // g_World
+#include "Landscape/MapEngine/SWorld.h"                         // g_World
 #include "CIntro.h"                             // g_Intro: the intro camera path and script
 #include "CIFScrollBar.h"                       // the unity-server scroll bar (control 71)
 #include "CIFSliderCtrl.h"                      // the server list's and the unity window's sliders
@@ -62,7 +62,6 @@ extern SGWndRuntimeClass g_CPSCharacterSelectRuntimeClass;   // 0x00EED914
 // (entries listed in CPSTitle.h).
 extern BYTE g_CPSTitleMessageMap_DD8A68;
 
-extern SWorldView  g_worldView;     // 0x01101950 (accessor 0x9EDD60 inlined)
 // 0x00EED9B8: the unity-server window is active (LoadServerList found event\unity_server.txt).
 extern int g_bUnityServer;
 
@@ -87,7 +86,7 @@ CPSTitle::CPSTitle()   // : CPSOuterInterface(); the maps, strings and the list 
 {
     // m_pingClient: constructed between m_strSelectedChannel and m_pingServers (0x4AB180).
     m_dwPingStamp = 1;
-    g_worldView.vfptr->SetOption(&g_worldView, WORLD_OPTION_TITLE, 2);
+    g_World.SetOption(WORLD_OPTION_TITLE, 2);
     m_pBlockDetailWnd = NULL;
     m_bBlockLinkOpened = 0;
     m_bLoginPending = 0;
@@ -163,7 +162,7 @@ void CPSTitle::OnTimer(DWORD dwTimerId)
 // slot 11 (0x864810)
 char CPSTitle::OnDestroy()
 {
-    g_worldView.vfptr->SetOption(&g_worldView, WORLD_OPTION_LOD, 1);
+    g_World.SetOption(WORLD_OPTION_LOD, 1);
     g_Intro.ReleaseScript();
     return 1;
 }
@@ -211,7 +210,7 @@ void CPSTitle::UpdateChildrenAndOrder()
         camera.fDistance = m_pCamera->trackValue[3];
         DispatchOptionalClientCallback(&camera.vLookAt, &camera.vDirection, &camera.vUp);
     }
-    g_worldView.vfptr->UpdateWorld(&g_worldView, &camera);
+    g_World.UpdateWorld(&camera);
 
     // The intro camera reached its end: the login form.
     if ( m_nState == STATE_INTRO && m_pCamera->curTime == m_pCamera->duration )
@@ -233,7 +232,7 @@ int CPSTitle::DispatchEnabledPhases()
 {
     CPSOuterInterface::DispatchEnabledPhases();
     g_RStateMgr.SetRenderState(D3DRS_ZENABLE, 1);
-    return g_worldView.vfptr->Draw(&g_worldView, 0);
+    return g_World.Draw(0);
 }
 
 // slot 17 (0x8658C0)
@@ -716,8 +715,8 @@ char CPSTitle::OnCreate(int nParam)
         g_pClientNet->SetShardListFormat(4);
     }
     g_nOuterScreenFlag = 1;   // setter 0x849C50
-    g_worldView.vfptr->SetOption(&g_worldView, WORLD_OPTION_LOD, 0);
-    g_worldView.vfptr->SetTimeOfDay(&g_worldView, kTitleTimesOfDay[rand() % 4], 0);
+    g_World.SetOption(WORLD_OPTION_LOD, 0);
+    g_World.SetTimeOfDay(kTitleTimesOfDay[rand() % 4], 0);
 
     m_bChannelListShown = 0;
     m_strSelectedChannel = GetUiText(L"UILM_STT_CHANNEL_01");

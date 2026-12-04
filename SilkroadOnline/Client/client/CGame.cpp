@@ -44,7 +44,7 @@
 #include "IResourceMgr.h"                      // g_GlobalObj.m_pResourceMgr
 #include "IDxSound.h"                         // m_pAudioDevice (the CDxSound of the resource manager)
 #include "CStreamingMusicPlayer.h"            // CreateGlobalAudioStream / DestroyGlobalAudioStream
-#include "SWorldView.h"
+#include "Landscape/MapEngine/SWorld.h"
 #include "Launcher/ClientNet.h"               // g_pClientNet (CClientNet)
 #include "SCharDependentDataView.h"
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
@@ -113,7 +113,6 @@ CGame g_Game;
 
 // --- foreign objects and functions (unported; typed externs) -------------------------------------
 extern SGWndRuntimeClass   g_CIFConsoleRuntimeClass;     // 0x00EE78A8 CIFConsole
-extern SWorldView          g_worldView;                  // 0x01101950 (inlined accessor 0x9EDD60)
 extern SCharDependentDataView g_charDependentDataView;   // 0x00EEEBD8
 // 0x01113310: the render batch limit (inlined setter 0xBBDB70; CGame sets 4096; name ours).
 extern DWORD               g_dwRenderBatchLimit;
@@ -540,7 +539,7 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
             __debugbreak();
         int nVertexProcessing = g_pCamera->m_d3dSettings.GetVertexProcessingType() ? -1 : 1;
         g_GlobalObj.InitDeviceCaps(g_pCamera->m_pD3D, g_pd3dDevice, nVertexProcessing);   // 0xBBDB80
-        g_worldView.vfptr->OnDeviceCreated(&g_worldView);
+        g_World.OnDeviceCreated();
 
         // The texture path of the particle pack is built but not used.
         char szRoot[200];
@@ -564,7 +563,7 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
         IResourceMgr* pResourceManager = g_GlobalObj.m_pResourceMgr;
         pResourceManager->DestroyDynamicVertexBuffer(g_pFontDynVB_EECD74);   // slot 16
         g_pFontDynVB_EECD74 = NULL;
-        g_worldView.vfptr->OnDeviceInvalidated(&g_worldView);
+        g_World.OnDeviceInvalidated();
         SModelRendererView* pRenderer = g_GlobalObj.m_pRenderer;   // 0xBBDA90
         pRenderer->vfptr->InvalidateDeviceObjects(pRenderer);
         m_textureLoading.ClearQueuedTextures();
@@ -583,7 +582,7 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
         g_fBackBufferHeight = (float)nHeight;
         g_fScreenScaleX = g_fBackBufferWidth / g_fReferenceWidth;
         g_fScreenScaleY = g_fBackBufferHeight / g_fReferenceHeight;
-        g_worldView.vfptr->OnDeviceRestored(&g_worldView);
+        g_World.OnDeviceRestored();
         SModelRendererView* pRenderer = g_GlobalObj.m_pRenderer;
         pRenderer->vfptr->RestoreDeviceObjects(pRenderer);
         RestoreSamplerStates();
@@ -593,7 +592,7 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
         break;
     }
     case 0x803:   // device deleted
-        g_worldView.vfptr->OnDeviceDeleted(&g_worldView);
+        g_World.OnDeviceDeleted();
         if ( g_GlobalObj.m_pEffectManager )
             ShutdownEasyFx();
         g_GlobalObj.m_pEffectManager = NULL;
@@ -659,9 +658,9 @@ char CGame::Startup()
     SetUnhandledExceptionFilter(TopLevelExceptionFilter);
     OpenPackFiles();
 
-    g_worldView.vfptr->SetFileManagers(&g_worldView, m_pMapFM, m_pDataFM);
-    g_worldView.vfptr->SetTextureCacheCallbacks(&g_worldView, AcquireCachedTextureByName, ReleaseCachedTextureByName);
-    g_worldView.vfptr->SetControlBinder(&g_worldView, BindControl);
+    g_World.SetFileManagers(m_pMapFM, m_pDataFM);
+    g_World.SetTextureCacheCallbacks(AcquireCachedTextureByName, ReleaseCachedTextureByName);
+    g_World.SetControlBinder(BindControl);
     CreateEngineDC();
     LoadStartupOptions();
 
@@ -1003,7 +1002,7 @@ void CGame::RenderOverlay()
         int nEntities = g_pEntityManager ? (int)g_pEntityManager->m_mapActive.size() : 0;
         sprintf_s(g_szRenderStats, sizeof(g_szRenderStats), "USER:%d(%d),PRIM:%d,POLYS:%d", CICUser::s_nRenderCount,
                   nEntities, g_RStateMgr.m_nDrawCallCount, g_RStateMgr.m_nPrimitiveCount);
-        if ( g_worldView.vfptr->IsOptionEnabled(&g_worldView, 23) )   // the model LOD switch
+        if ( g_World.IsOptionEnabled(23) )   // the model LOD switch
             strcat_s(g_szRenderStats, sizeof(g_szRenderStats), "<LOD>");
         g_pd3dDevice->AddRef();
         g_pd3dDevice->Release();
@@ -1142,22 +1141,22 @@ void CGame::ApplyVideoOptions(const SDisplaySettings* pSettings)
     // The world options (slot 43) of the selected quality levels.
     const SDisplayConfig& config = m_displaySettings.GetSelectedConfig();
     const SDisplayQuality& quality = config.current;
-    SWorldView* pWorld = &g_worldView;
-    pWorld->vfptr->SetOption(pWorld, 10, quality.abLevel[9] > 1 ? 1 : 0);
-    pWorld->vfptr->SetOption(pWorld, 11, quality.abLevel[7]);
-    pWorld->vfptr->SetOption(pWorld, 12, quality.abLevel[6]);
-    pWorld->vfptr->SetOption(pWorld, 5, quality.abLevel[9]);
-    pWorld->vfptr->SetOption(pWorld, 0, config.byOption21);
-    pWorld->vfptr->SetOption(pWorld, 6, quality.abLevel[4]);
-    pWorld->vfptr->SetOption(pWorld, 7, quality.abLevel[5]);
-    pWorld->vfptr->SetOption(pWorld, 8, quality.abLevel[2]);
-    pWorld->vfptr->SetOption(pWorld, 9, quality.abLevel[3]);
-    pWorld->vfptr->SetOption(pWorld, 2, quality.abLevel[1]);
-    pWorld->vfptr->SetOption(pWorld, 1, quality.abLevel[11]);
-    pWorld->vfptr->SetOption(pWorld, 13, quality.abLevel[10]);
-    pWorld->vfptr->SetOption(pWorld, 14, quality.abLevel[12]);
-    pWorld->vfptr->SetOption(pWorld, 15, quality.byEffectDetail);
-    pWorld->vfptr->SetOption(pWorld, 16, quality.byLevel0E);
+    SWorld* pWorld = &g_World;
+    pWorld->SetOption(10, quality.abLevel[9] > 1 ? 1 : 0);
+    pWorld->SetOption(11, quality.abLevel[7]);
+    pWorld->SetOption(12, quality.abLevel[6]);
+    pWorld->SetOption(5, quality.abLevel[9]);
+    pWorld->SetOption(0, config.byOption21);
+    pWorld->SetOption(6, quality.abLevel[4]);
+    pWorld->SetOption(7, quality.abLevel[5]);
+    pWorld->SetOption(8, quality.abLevel[2]);
+    pWorld->SetOption(9, quality.abLevel[3]);
+    pWorld->SetOption(2, quality.abLevel[1]);
+    pWorld->SetOption(1, quality.abLevel[11]);
+    pWorld->SetOption(13, quality.abLevel[10]);
+    pWorld->SetOption(14, quality.abLevel[12]);
+    pWorld->SetOption(15, quality.byEffectDetail);
+    pWorld->SetOption(16, quality.byLevel0E);
     ResetSelectedVideoFlag();
 }
 
@@ -2169,7 +2168,7 @@ char CGame::LoadGameData()
     }
 
     // The map information and the navigation data of Data.pk2.
-    g_worldView.vfptr->LoadMapInfo(&g_worldView);                // slot 39
+    g_World.LoadMapInfo();                // slot 39
     g_pRegionManager->Load(m_pDataFM, m_szProgramDir, 0, 0);     // slot 1
     g_pRegionManager->ActivateMeshes(0);                         // slot 26
 
@@ -2220,7 +2219,7 @@ char CGame::LoadGameData()
     if ( g_pfnRuntimeHook_110AFD8 )
         g_pfnRuntimeHook_110AFD8();
     g_pGWorld->Initialize(0);                                                    // slot 7
-    g_worldView.vfptr->SetRenderPhaseCallback(&g_worldView, UiRenderStateCallback);   // slot 40
+    g_World.SetRenderPhaseCallback(UiRenderStateCallback);   // slot 40
 
     InitializeEventRefObjIds();
     ClearWorldObjects();

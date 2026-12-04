@@ -15,6 +15,9 @@ struct SGFXCamera;
 // 0x1101950, reached through the inlined accessor 0x9EDD60). Only the vtable slots the entity layer
 // (CIObject) calls are modelled, in the repo's typed-vtable view idiom; replace it with the real SWorld
 // header once SWorld is ported (handover step 5).
+// SWorld is ported (Landscape/MapEngine/SWorld.h, g_World); the only user left is
+// CGlobalDataManager::CreateRegisteredWorldObjects (slot 45), switched once the CGlobalDataManager work
+// on master is merged; then this view is retired.
 struct SWorldView
 {
     struct Vtbl

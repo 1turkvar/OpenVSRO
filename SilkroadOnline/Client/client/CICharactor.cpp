@@ -26,7 +26,7 @@
 #include "CICGuard.h"
 #include "CICCos.h"
 #include "SGuildView.h"
-#include "SWorldView.h"
+#include "Landscape/MapEngine/SWorld.h"
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "SGInterfaceView.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
@@ -66,7 +66,6 @@ extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppe
 extern BYTE  g_bCaptureMode;             // 0x00EEF5F4  only some characters are drawn while set
 extern D3DXVECTOR3 g_vUpNormal;          // 0x00EE5C54  (0, 1, 0): the normal in dungeon regions
 
-extern SWorldView         g_worldView;           // 0x01101950
 
 
 // The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported); returns the model record.
@@ -556,7 +555,7 @@ void CICharactor::OnTransformChanged(int nKind, int nParam)
     case TRANSFORM_REMOVED:
         ClearEffects();
         if (m_pLodData && (m_pLodData->byFlags & kLodFlagWorldOption))
-            g_worldView.vfptr->SetOption(&g_worldView, kWorldOptionModelSfx, 0);
+            g_World.SetOption(kWorldOptionModelSfx, 0);
         if (m_pLodData && m_pLodData->pSoundName)
             g_pSoundBody->ClearMusicPriority(FALSE, kSoundChannelLoop);   // slot 23
         break;
@@ -607,7 +606,7 @@ void CICharactor::LoadReferenceData(CMsgStreamBuffer* /*pMsg*/)
 
     m_pLodData = g_GlobalEffectManager.FindCharLodData(m_dwRefObjId, m_pCharRecord);
     if (m_pLodData && (m_pLodData->byFlags & kLodFlagWorldOption))
-        g_worldView.vfptr->SetOption(&g_worldView, kWorldOptionModelSfx, 1);
+        g_World.SetOption(kWorldOptionModelSfx, 1);
     if (m_pLodData && m_pLodData->pSoundName)
         g_pSoundBody->SetMusicPriority(m_pLodData->pSoundName->c_str(), kSoundChannelLoop, 1);   // slot 21
     if (m_pLodData)
@@ -1070,7 +1069,7 @@ void CICharactor::ResetReferenceData()
     m_pCharRecord = static_cast<SCharacterRecord*>(m_pRefObj);
     m_pLodData = g_GlobalEffectManager.FindCharLodData(m_dwRefObjId, m_pCharRecord);
     if (m_pLodData && (m_pLodData->byFlags & kLodFlagWorldOption))
-        g_worldView.vfptr->SetOption(&g_worldView, kWorldOptionModelSfx, 1);
+        g_World.SetOption(kWorldOptionModelSfx, 1);
     if (m_pLodData)
         m_pSoundClass = m_pLodData->pSoundClass;
     ApplySpawnPosition();   // slot 27
@@ -1742,7 +1741,7 @@ void CICharactor::SetLabelText(const LWString* pText, DWORD dwColor)
 // 0x9D0A80
 void CICharactor::DrawNameLabels()
 {
-    if (g_worldView.vfptr->IsOptionEnabled(&g_worldView, kWorldOptionHideLabels))
+    if (g_World.IsOptionEnabled(kWorldOptionHideLabels))
         return;
     if ((m_dwRenderFlags & RENDER_HIDDEN) || (m_dwUnknown464 & 2))
         return;
