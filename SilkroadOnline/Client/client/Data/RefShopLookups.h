@@ -119,6 +119,7 @@ public:
 struct SObjectDefinition;   // Data/SObjectDefinition.h
 struct STypeID;             // TypeID.h
 struct SEventZoneRuleView;  // SEventZoneRuleView.h
+struct SStructNameRecordView; // SStructNameRecordView.h
 
 // --- CGlobalDataManager code-name finders (thiscall; the one instance is g_GlobalDataManager) ---
 // Minimal typed view of the unported aggregate: only the five finders this family calls. Each
@@ -164,6 +165,9 @@ public:
     // 0x9383E0 (index name FindRecordAt1364): the record of byKey in the map at +0x554
     // (std::map<BYTE, record*>), NULL on a miss.
     SEventZoneRuleView*        FindRecordAt1364(BYTE byKey);                     // 0x9383E0
+    // 0x938A10 (index name FindRecordAt1412): the record of byKey in the map at +0x584
+    // (std::map<BYTE, record*>), NULL on a miss; CICATStruct's debug line names a structure with it.
+    SStructNameRecordView*     FindRecordAt1412(BYTE byKey);                     // 0x938A10
 };
 
 extern CGlobalDataManager g_GlobalDataManager;   // 0xEEDF08

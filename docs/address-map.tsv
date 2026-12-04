@@ -21702,3 +21702,24 @@ sro_client	0x534740	sub_534740	CICMonsterNPC::IsSelectableForLocalJob (vslot 55)
 sro_client	0x534750	sub_534750	CICMonsterNPC::IsTargetable
 sro_client	0x5349d0	sub_5349D0	CClassLink<CICMonsterNPC>::CClassLink
 sro_client	0x534920	sub_534920	CClassLink<CICMonsterNPC>::Unlink
+sro_client	0x52e970	sub_52E970	CICATStruct::CICATStruct
+sro_client	0x52ea90	sub_52EA90	CICATStruct::~CICATStruct
+sro_client	0x52ecf0	sub_52ECF0	CICATStruct::~CICATStruct (scalar deleting, vslot 2)
+sro_client	0x52ec00	sub_52EC00	CICATStruct::CreateObject
+sro_client	0x52d430	sub_52D430	CICATStruct::DestroyObject
+sro_client	0x52ea60	sub_52EA60	CICATStruct::GetClassMetadataAddress (vslot 0)
+sro_client	0x52ea80	sub_52EA80	CICATStruct::GetClassMetadataValue (vslot 1)
+sro_client	0x531e30	sub_531E30	CICATStruct::OnTimer (vslot 5)
+sro_client	0x52f3a0	sub_52F3A0	CICATStruct::OnTransformChanged (vslot 15)
+sro_client	0x5319b0	sub_5319B0	CICATStruct::Despawn (vslot 19)
+sro_client	0x532370	sub_532370	CICATStruct::LoadReferenceModel (vslot 24)
+sro_client	0x534220	sub_534220	CICATStruct::ReadSpawnData (vslot 25)
+sro_client	0x52d570	sub_52D570	CICATStruct::HasVisualTransitions
+sro_client	0x52d590	sub_52D590	CICATStruct::IsBroken
+sro_client	0x52d5a0	sub_52D5A0	CICATStruct::IsOpen
+sro_client	0x52d5b0	sub_52D5B0	CICATStruct::GetGuildId
+sro_client	0x52dc70	sub_52DC70	CICATStruct::InitializeVisual
+sro_client	0x52f320	sub_52F320	CICATStruct::SetModel
+sro_client	0x531a10	sub_531A10	CICATStruct::SetVisualStage
+sro_client	0x531b10	sub_531B10	CICATStruct::SetEffectStage
+sro_client	0x531ca0	sub_531CA0	CICATStruct::UpdateHealthVisuals

@@ -1,0 +1,434 @@
+#include "CICATStruct.h"
+#include <new>                                  // placement new
+#include <stdio.h>                              // swprintf_s
+#include "BSLib/BSDebug.h"                      // BSAssertDialog
+#include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "MsgStreamBuffer.h"                    // CMsgStreamBuffer::ReadBytes
+#include "StringConvert.h"                      // MultiToWide
+#include "CCObjAnimation.h"                     // m_pAnimation
+#include "ICompoundObj.h"                       // the model's palette modifiers
+#include "Data/CCharacterData.h"                // SCharacterRecord (m_pCharRecord)
+#include "Data/RefShopLookups.h"                // g_GlobalDataManager
+#include "CICPlayer.h"                          // g_pLocalPlayer
+#include "SGuildView.h"
+#include "SGInterfaceView.h"
+#include "SClientSettingsView.h"
+#include "SSoundManagerView.h"
+#include "SEventZoneRuleView.h"
+#include "SEventZoneAnchorView.h"
+#include "SStructNameRecordView.h"
+#include "SStructureStageEffect.h"
+
+// --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
+// The runtime-class record and class id of CICATStruct (data of the class registration).
+extern BYTE  g_CICATStructClassMeta;     // 0x00EE774C  (slot 0, 0x52EA60)
+extern DWORD g_CICATStructClassId;       // 0x00EE7758  (slot 1, 0x52EA80)
+extern BYTE  g_CIDecoAppearClassMeta;    // 0x0110A770  CIDecoAppear (the spawn fade-in)
+
+extern SGInterfaceView*    g_pCGInterface;     // 0x0110F80C
+extern SClientSettingsView g_clientSettings;   // 0x00EED578 (bLodDebug also enables the spawn debug line)
+
+class CEntityManager;
+extern CEntityManager* g_pEntityManager; // 0x0110F7D8
+
+class CGuildManager;
+extern CGuildManager g_guildManager;     // 0x00EEEF70
+
+// The text table (unported).
+extern char g_nameTextTable;             // 0x00EEDE90
+
+// --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
+extern CIEntity* (__thiscall* CEntityManager_CreateEntity)(CEntityManager* pManager, const void* pRuntimeClass,
+                                                           void* pCreateParam);                 // 0xBA36D0
+// CIDecoAppear: fade the entity dwTargetEntityId in over fSeconds.
+extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds); // 0xA48A20
+// CGuildManager members (unported; receiver = g_guildManager).
+extern SGuildView* (__thiscall* CGuildManager_AcquireGuild)(CGuildManager* pMgr, const LWString* pName,
+                                                            DWORD dwGuildId);                   // 0x9A4F40
+extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
+// The spawn-packet string reader (free; narrow string with a 16-bit length).
+extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
+// The text table lookup (free; receiver = the table).
+extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
+// CGInterface members (unported; receiver = g_pCGInterface).
+extern void (__thiscall* CGInterface_ShowSystemMessageByType)(SGInterfaceView* pInterface, int nType,
+                                                              const wchar_t* pszText);          // 0x7781B0
+extern void (__thiscall* CGInterface_StartCameraTween)(SGInterfaceView* pInterface, int nKind, int nRange,
+                                                       int nDurationMs, int nStepMs);           // 0x78DB50
+// CGFontTexture members (unported; the guild record's label texture).
+extern void (__thiscall* CGFontTexture_SetTextWithDefaultFont)(void* font, const LWString* pText); // 0x8B3BD0
+extern void (__thiscall* CGFontTexture_RenderBackground)(void* font, const D3DXVECTOR3* pScreen, int nAlpha); // 0x8B4D90
+
+// --- the structure visual table of ICATStruct.cpp (free cdecl functions, unported) --------------------
+// The model file of model stage nStage (0..2) of dwRefObjId, or NULL.
+LString* FindStageModel(DWORD dwRefObjId, int nStage);                                          // 0x531460
+// The sound of model stage nStage, or NULL.
+LWString* FindStageSound(DWORD dwRefObjId, int nStage);                                         // 0x5314D0
+// The camera-shake parameter of model stage nStage (0 = none).
+int GetStageSoundParam(DWORD dwRefObjId, int nStage);                                           // 0x531540
+// The effects of effect stage nStage (0..5), or NULL.
+LVector<SStructureStageEffect>::Type* FindStageEffects(DWORD dwRefObjId, int nStage);           // 0x5315A0
+// Add / remove the structure under its structure id.
+int RegisterStructure(CICATStruct* pStruct);                                                    // 0x5340C0
+int UnregisterStructure(CICATStruct* pStruct);                                                  // 0x531620
+// Reset the open / close animation of the structure objects of dwStructId and start the one bLeave /
+// wFlags select; returns whether it was active before.
+int UpdateStructureAnimation(DWORD dwFortressId, DWORD dwStructId, int bLeave, WORD wFlags);    // 0x531890
+
+namespace
+{
+    const char   s_szATStructFile[]   = "D:\\vss-od\\Silkroad\\Client\\client\\ICATStruct.cpp";
+    const int    kLineCompoundObj     = 657;
+
+    const float  kSpawnFadeSeconds    = 2.0f;        // flt_D86ECC
+    const DWORD  kLocalTimerOnSpawn   = 13;          // the local character's timer a plain spawn starts
+    const double kGuildLabelRaise     = 20.0;        // dbl_E1B830
+    const int    kLabelAlpha          = 255;
+    const int    kModelStageLast      = 2;
+    const int    kEffectStageNone     = -1;
+    const int    kEffectStageLast     = 5;
+    const float  kBrokenRatio         = 0.6f;        // at most 60 % HP: model stage 1
+    const double kEffectStageCount    = 5.0;         // dbl_D81950
+    const int    kCameraShakeKind     = 0;
+    const int    kCameraShakeRange    = 50;
+    const int    kCameraShakeMs       = 500;
+    const int    kCameraShakeStepMs   = 20;
+    const DWORD  kHealthTimerMs       = 1000;
+    const int    kAnimationClosed     = 0;
+    const int    kAnimationOpen       = 61;
+    const DWORD  kAnimationParam      = 200;
+    const int    kDebugBufferChars    = 128;
+    const int    kPaletteChannel      = 1;
+
+    // The record type of a guild-owned structure: bionic, TypeID 1/2/5/5.
+    bool IsGuildStructureRecord(const SObjectDefinition* pRecord)
+    {
+        return pRecord->Bionic() && pRecord->GetTID1() == 1 && pRecord->GetTID2() == 2
+            && pRecord->GetTID3() == 5 && pRecord->GetTID4() == 5;
+    }
+}
+
+// --- lifecycle ---------------------------------------------------------------------------------------
+
+// 0x52E970
+CICATStruct::CICATStruct()
+{
+    m_dwUnknown464 |= 1;
+    m_dwStructId = 0;
+    m_wStructFlags = 0;
+    m_dwStageFlags = 0;
+    m_bStructureActive = 0;
+    m_pGuild = NULL;
+    m_dwFortressId = 0;
+    m_nEffectStage = kEffectStageNone;
+    m_nVisualStage = -1;
+    // m_dwGuildId is not initialised by the original.
+}
+
+// 0x52EA90; scalar deleting dtor 0x52ECF0.
+CICATStruct::~CICATStruct()
+{
+    // m_strModelName, m_strGuildName, then ~CICNonuser (0x9D4330). The guild record is released by
+    // Despawn only.
+}
+
+// 0x52EC00
+CICATStruct* CICATStruct::CreateObject()
+{
+    void* pBlock = MemCacheAlloc(sizeof(CICATStruct));
+    if (!pBlock)
+        return NULL;
+    return new (pBlock) CICATStruct();
+}
+
+// 0x52D430
+void CICATStruct::DestroyObject(CICATStruct* pObject)
+{
+    // The original calls the scalar deleting destructor (slot 2) with flags 1.
+    if (pObject)
+    {
+        pObject->~CICATStruct();
+        MemCacheFree(pObject);
+    }
+}
+
+// 0x52EA60 (slot 0)
+void* CICATStruct::GetClassMetadataAddress()
+{
+    return &g_CICATStructClassMeta;
+}
+
+// 0x52EA80 (slot 1)
+int CICATStruct::GetClassMetadataValue()
+{
+    return (int)g_CICATStructClassId;
+}
+
+// --- the visual stages -----------------------------------------------------------------------------------
+
+// 0x52D570
+BOOL CICATStruct::HasVisualTransitions()
+{
+    return (m_dwStageFlags & (STAGE_MODELS | STAGE_EFFECTS)) != 0;
+}
+
+// 0x52DC70
+void CICATStruct::InitializeVisual(int bFadeIn)
+{
+    m_movement.SetSpeed(0, walkSpeed, 1.0f, 1.0f);
+    m_movement.SetSpeed(1, runSpeed, 1.0f, 1.0f);
+
+    // Snap to the spawn place (no cell / mesh object).
+    NavPlace place;
+    place.dw00      = 0;
+    place.dw04      = 0;
+    place.wRegionID = m_wSpawnRegionId;
+    place.w0A       = 0;           // not written by the original (stack residue)
+    place.x         = m_vSpawnPos.x;
+    place.y         = m_vSpawnPos.y;
+    place.z         = m_vSpawnPos.z;
+    m_movement.ApplyMovementPacket(&place);
+    SetAngle(m_fSpawnAngle);
+    m_movement.bRun = moveDest.runFlag;
+
+    ApplyMovementState();
+    CreatePendingSkillEffects();
+    SetVisibilityMode(m_bySpawnVisibility, 1, 0);
+    if (!m_strName.empty())
+        SetName(&m_strName, 1);                     // slot 29
+
+    if (bFadeIn)
+    {
+        // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
+        CIEntity* pAppear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoAppearClassMeta, NULL);
+        SetFadeFromZero(pAppear, m_dwEntityId, kSpawnFadeSeconds);
+    }
+    else if (g_pLocalPlayer)
+    {
+        g_pLocalPlayer->OnTimer(kLocalTimerOnSpawn);  // slot 5
+    }
+}
+
+// 0x52F320
+void CICATStruct::SetModel(LString* pModelFile)
+{
+    if (m_strModelName == *pModelFile)
+        return;
+    LoadModelWithFallback(pModelFile, 1);
+    UpdateModelHeight();                            // slot 28
+    InitializeVisual(m_strModelName.empty() && !m_bStructureActive);
+    m_strModelName.assign(*pModelFile);
+}
+
+// 0x531A10
+int CICATStruct::SetVisualStage(int nStage)
+{
+    if (nStage < 0)
+        nStage = 0;
+    else if (nStage >= kModelStageLast)
+        nStage = kModelStageLast;
+    if (nStage == m_nVisualStage)
+        return 0;
+
+    // The stage model, else the record's model, else the original record's.
+    LString* pModel = FindStageModel(m_dwRefObjId, nStage);
+    if (!pModel || pModel->empty())
+    {
+        pModel = &m_pRefObj->strModelFile;
+        if (pModel->empty() && m_pOrgRefObj)
+            pModel = &m_pOrgRefObj->strModelFile;
+    }
+    if (pModel && !pModel->empty())
+        SetModel(pModel);
+
+    // A growing stage (not the first one) plays its sound and shakes the camera.
+    if (m_nVisualStage >= 0 && nStage > m_nVisualStage)
+    {
+        LWString* pSound = FindStageSound(m_dwRefObjId, nStage);
+        if (pSound && !pSound->empty())
+            g_pSoundManager->vfptr->PlayEventSound(g_pSoundManager, pSound->c_str(), this, 0);
+        if (GetStageSoundParam(m_dwRefObjId, nStage) > 0)
+            CGInterface_StartCameraTween(g_pCGInterface, kCameraShakeKind, kCameraShakeRange, kCameraShakeMs,
+                                         kCameraShakeStepMs);
+    }
+    m_nVisualStage = nStage;
+    return 1;
+}
+
+// 0x531B10
+int CICATStruct::SetEffectStage(int nStage, int bForce)
+{
+    if (nStage < kEffectStageNone)
+        nStage = kEffectStageNone;
+    else if (nStage >= kEffectStageLast)
+        nStage = kEffectStageLast;
+    if (!bForce && nStage == m_nEffectStage)
+        return 0;
+
+    ICompoundObj* pModel = GetCompoundObj();
+    if (!pModel)
+        return 0;
+    pModel->ClearPaletteModifiers();                // ICompoundObj slot 52
+    LVector<SStructureStageEffect>::Type* pEffects = FindStageEffects(m_dwRefObjId, nStage);
+    if (!pEffects)
+        return 0;
+
+    int nTransition = SStructureStageEffect::TRANSITION_RISING;
+    if (m_nEffectStage < 0)
+        nTransition = SStructureStageEffect::TRANSITION_FIRST;
+    else if (nStage < m_nEffectStage)
+        nTransition = SStructureStageEffect::TRANSITION_FALLING;
+
+    LString strNone;
+    for (LVector<SStructureStageEffect>::Type::iterator it = pEffects->begin(); it != pEffects->end(); ++it)
+    {
+        if (it->nTransition != SStructureStageEffect::TRANSITION_ANY && it->nTransition != nTransition)
+            continue;
+        // ICompoundObj slot 51 takes its object arguments as integers.
+        pModel->ConfigurePaletteModifier(kPaletteChannel, reinterpret_cast<int>(&it->strEffectName),
+                                         reinterpret_cast<int>(&strNone), reinterpret_cast<int>(it->adwParam00),
+                                         (int)it->dwParam2C, 1.0f, (int)it->dwParam28);
+    }
+    m_nEffectStage = nStage;
+    return 1;
+}
+
+// 0x531CA0
+void CICATStruct::UpdateHealthVisuals()
+{
+    int nVisualStage;
+    int nEffectStage;
+    DWORD dwMax = m_dwMaxHealth;
+    if (!dwMax || (m_wStructFlags & STRUCT_BROKEN))
+    {
+        nVisualStage = kModelStageLast;
+        nEffectStage = kEffectStageLast;
+    }
+    else if (GetClampedHealth() == dwMax)
+    {
+        nVisualStage = 0;
+        nEffectStage = kEffectStageNone;
+    }
+    else
+    {
+        float fRatio = (float)((double)GetClampedHealth() / (double)dwMax);
+        nVisualStage = fRatio <= kBrokenRatio ? 1 : 0;
+        nEffectStage = (int)(kEffectStageCount - fRatio * kEffectStageCount);
+    }
+    SetEffectStage(nEffectStage, SetVisualStage(nVisualStage));
+}
+
+// --- slots ---------------------------------------------------------------------------------------------
+
+// 0x531E30 (slot 5)
+void CICATStruct::OnTimer(DWORD dwTimerId)
+{
+    if (dwTimerId == TIMER_HEALTH_VISUALS)
+        UpdateHealthVisuals();
+    CICharactor::OnTimer(dwTimerId);
+}
+
+// 0x52F3A0 (slot 15)
+void CICATStruct::OnTransformChanged(int nKind, int /*nParam*/)
+{
+    if (nKind != TRANSFORM_STATUS)
+        return;
+
+    m_vLabelPos.y = (float)(m_vLabelPos.y - kGuildLabelRaise);
+    if (!IsGuildStructureRecord(m_pCharRecord) || m_strGuildName.empty() || !m_dwGuildId || !m_pGuild)
+        return;
+
+    LWString strLabel(L"[");
+    strLabel.append(m_pGuild->strName, 0, LWString::npos);
+    strLabel.append(L"]");
+    CGFontTexture_SetTextWithDefaultFont(m_pGuild->pNameLabel, &strLabel);
+    CGFontTexture_RenderBackground(m_pGuild->pNameLabel, &m_vLabelPos, kLabelAlpha);
+}
+
+// 0x5319B0 (slot 19)
+void CICATStruct::Despawn(int /*bImmediate*/)
+{
+    UnregisterStructure(this);
+    UpdateStructureAnimation(m_dwFortressId, m_dwStructId, 1, m_wStructFlags);
+    if (m_pGuild)
+    {
+        CGuildManager_ReleaseGuild(&g_guildManager, m_pGuild);
+        m_pGuild = NULL;
+    }
+    // The base despawn gets the spawn's animation result, not bImmediate.
+    CIGIDObject::Despawn(m_bStructureActive);
+}
+
+// 0x532370 (slot 24)
+void CICATStruct::LoadReferenceModel(int nFlags)
+{
+    if (FindStageModel(m_dwRefObjId, 0))
+        m_dwStageFlags |= STAGE_MODELS;
+    else
+        CIGIDObject::LoadReferenceModel(nFlags);
+    if (FindStageEffects(m_dwRefObjId, 0))
+        m_dwStageFlags |= STAGE_EFFECTS;
+
+    UpdateHealthVisuals();
+    if (HasVisualTransitions())
+    {
+        KillTimer(TIMER_HEALTH_VISUALS);
+        AddTimer(TIMER_HEALTH_VISUALS, kHealthTimerMs);
+    }
+}
+
+// 0x534220 (slot 25)
+void CICATStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
+{
+    pMsg->ReadBytes(&m_dwUnknown450, 4);
+    SetHealth(m_dwUnknown450);
+    LoadReferenceData(pMsg);                        // slot 22
+    pMsg->ReadBytes(&m_dwStructId, sizeof(m_dwStructId));
+    pMsg->ReadBytes(&m_wStructFlags, sizeof(m_wStructFlags));
+    m_dwMaxHealth = m_pCharRecord->dwExt1C8;
+
+    if (g_clientSettings.bLodDebug)
+    {
+        LWString strName;
+        SStructNameRecordView* pNameRecord = g_GlobalDataManager.FindRecordAt1412((BYTE)m_dwStructId);
+        strName.assign(*GetTextByAnsiKey(&g_nameTextTable, &pNameRecord->strNameKey), 0, LWString::npos);
+        wchar_t szLine[kDebugBufferChars];
+        swprintf_s(szLine, kDebugBufferChars, L"%s [ %d ] [%s]", L"[Debug] OnEntered", m_dwStructId,
+                   strName.c_str());
+        CGInterface_ShowSystemMessageByType(g_pCGInterface, 0, szLine);
+    }
+
+    ReadSpawnPosition(pMsg);                        // slot 23
+    ReadCustomData(pMsg);                           // slot 34
+
+    if (IsGuildStructureRecord(m_pCharRecord))
+    {
+        pMsg->ReadBytes(&m_dwGuildId, sizeof(m_dwGuildId));
+        if (m_dwGuildId)
+        {
+            LString strNarrow;
+            MsgStream_ReadStringW16(pMsg, &strNarrow);
+            MultiToWide(strNarrow.c_str(), &m_strGuildName);
+        }
+        m_pGuild = CGuildManager_AcquireGuild(&g_guildManager, &m_strGuildName, m_dwGuildId);
+    }
+
+    if (g_pLocalPlayer)
+    {
+        m_dwFortressId = g_pLocalPlayer->QuerySiegeFortress();
+        m_bStructureActive = UpdateStructureAnimation(m_dwFortressId, m_dwStructId, 0, m_wStructFlags);
+    }
+    RegisterStructure(this);
+    LoadReferenceModel(1);                          // slot 24
+
+    // The structure stands at the height of its zone's anchor.
+    SEventZoneRuleView* pZone = g_GlobalDataManager.FindRecordAt1364((BYTE)m_dwStructId);
+    m_movement.serverPos.place.y = pZone->pAnchor->fHeight;
+    SetWorldPosition(&m_movement.serverPos.place);  // slot 37
+
+    if (!GetCompoundObj() && !BSAssertDialog(kLineCompoundObj, s_szATStructFile, "GetCompoundObj()"))
+        __debugbreak();
+    ResetAnimation();                               // slot 50
+    PlayAnimation((m_wStructFlags & STRUCT_OPEN) ? kAnimationOpen : kAnimationClosed, 0, kAnimationParam, 0,
+                  1.0f, 1.0f);                      // slot 47
+}

@@ -1628,6 +1628,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIGIDObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICharactor.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICNonuser.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CICATStruct.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICNPC.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICGuard.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICCos.obj \
