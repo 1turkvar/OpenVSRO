@@ -263,9 +263,6 @@ extern void WriteCompoundFileHeader(CJArchiveFm* archive, const SCompoundFileHea
 // the destructor erases; CResourceMgr::NotifyAllRegisteredObjects walks it).
 LSet<CCompoundObj*>::Type g_liveCompounds;   // 0x111414C
 
-// The ObjGeneralInfo vftable installed into m_generalInfo.vptr by the constructor.
-extern char g_ObjGeneralInfoVftable;                // ObjGeneralInfo::`vftable'
-
 // Node name tables / math used by the (deferred) rotation integrator live with those bodies.
 
 // The default animation name the constructor/Clear assign to each of the four slots.
@@ -289,11 +286,8 @@ CCompoundObj::CCompoundObj()
     m_bounds.min.x = m_bounds.min.y = m_bounds.min.z = 9.9999997e37f;
     m_bounds.max.x = m_bounds.max.y = m_bounds.max.z = -9.9999997e37f;
 
-    // General info: vptr + default flags.
-    m_generalInfo.vptr = &g_ObjGeneralInfoVftable;
-    m_generalInfo.flags = 0x3FFFF;
-    m_generalInfo.field24 = -1;
-    m_generalInfo.field28 = -1;
+    // General info: the compound kind (the member's constructor set the rest).
+    m_generalInfo.packedType = 0x3FFFF;
 
     // Register this object in the global live-compound set.
     g_liveCompounds.insert(this);
@@ -1860,12 +1854,12 @@ void* CCompoundObj::SetGeometryAnimation(DWORD key, void* primitive)
 // embedded FX manager; return whether initialization succeeded.
 int CCompoundObj::ApplyGeneralInfo(const void* info)
 {
-    const SCompoundGeneralInfo* src = reinterpret_cast<const SCompoundGeneralInfo*>(info);
+    const ObjGeneralInfo* src = static_cast<const ObjGeneralInfo*>(info);
     Clear();
-    m_generalInfo.flags = src->flags;
-    m_generalInfo.name.assign(src->name, 0, (size_t)-1);
-    m_generalInfo.field24 = src->field24;
-    m_generalInfo.field28 = src->field28;
+    m_generalInfo.packedType = src->packedType;
+    m_generalInfo.name.assign(src->name, 0, LString::npos);
+    m_generalInfo.fieldA = src->fieldA;
+    m_generalInfo.fieldB = src->fieldB;
     return FxMgr_InitializeFxModManager(&m_fxManager, this) != 0;
 }
 
@@ -2373,8 +2367,7 @@ int CCompoundObj::SaveCompoundArchive(void* archivePtr)
     archive->m_pFileManager->Seek(archive->m_hFile, 40, FILE_BEGIN);
 
     // General-info section (the embedded ObjGeneralInfo's virtual writer, vtable slot 0).
-    typedef void (__thiscall* PFN_GeneralInfoWrite)(SCompoundGeneralInfo*, CJArchiveFm*);
-    (*reinterpret_cast<PFN_GeneralInfoWrite*>(m_generalInfo.vptr))(&m_generalInfo, archive);
+    m_generalInfo.Write(archive);
 
     // Object-name section.
     archive->Flush();

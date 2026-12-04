@@ -24830,3 +24830,4 @@ sro_client	0xbe7c50	sub_BE7C50	CResourceMgr::AcquireResObject (inlined reference
 sro_client	0xbe7c70	sub_BE7C70	AcquireCompoundByType (inlined disabled compound-cache lookup)
 sro_client	0xbe8fe0	sub_BE8FE0	LoadDungeonFile (g_poolDungeonObj.New, CMemPool<S00076,CDungeonObj>::New)
 sro_client	0xbea0e0	sub_BEA0E0	LoadDungeonFile (g_poolDungeonObj.Delete, CMemPool<S00076,CDungeonObj>::Delete)
+sro_client	0xc5b8f0	sub_C5B8F0	ModDataProgEquipPow::ReleaseResource

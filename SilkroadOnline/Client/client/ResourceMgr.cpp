@@ -445,7 +445,7 @@ CCompoundObj* CreateCompoundByPackedType(DWORD dwPackedType)
 // 0xBEA580
 void DestroyCompound(CCompoundObj* pCompound)
 {
-    switch (PackedKind(pCompound->m_generalInfo.flags))
+    switch (PackedKind(pCompound->m_generalInfo.packedType))
     {
         case 0:  CompCharPool_Delete(&g_poolCompChar, pCompound);                     break;
         case 2:  g_poolCompBldg.Delete(static_cast<CCompBldg*>(pCompound));            break;
