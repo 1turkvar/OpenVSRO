@@ -273,3 +273,7 @@ C_ASSERT(offsetof(CIFWnd, m_byProperty)         == 0x33C);
 C_ASSERT(offsetof(CIFWnd, m_bAnimating)         == 0x33D);
 C_ASSERT(offsetof(CIFWnd, m_animSettings)       == 0x340);
 C_ASSERT(offsetof(CIFWnd, m_animFrames)         == 0x35C);
+
+// 0x00EE9808: the CIFWnd runtime-class record (defined in CIFWnd.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CIFWndRuntimeClass;

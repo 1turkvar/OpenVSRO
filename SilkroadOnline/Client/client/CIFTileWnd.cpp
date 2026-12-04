@@ -3,9 +3,7 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
 
-// --- runtime-class record (built by the unported class-registration code) ---
-extern SGWndRuntimeClass g_CIFWndRuntimeClass;   // the CIFWnd record (defined with CIFWnd)
-
+// --- runtime-class record ---
 // 0x00EECBD4 (registered at 0xD742F0): "CIFTileWnd", sizeof 0x7B0, base CIFWnd.
 SGWndRuntimeClass g_CIFTileWndRuntimeClass("CIFTileWnd", CIFTileWnd::CreateObject, CIFTileWnd::DestroyObject,
                                            &g_CIFWndRuntimeClass, sizeof(CIFTileWnd), 0);

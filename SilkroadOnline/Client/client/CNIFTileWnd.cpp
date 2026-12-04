@@ -3,9 +3,7 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
 
-// --- runtime-class record (built by the unported class-registration code) ---
-extern SGWndRuntimeClass g_CNIFWndRuntimeClass;   // the CNIFWnd record (defined with CNIFWnd)
-
+// --- runtime-class record ---
 // 0x0115DF48 (registered at 0xD646B0): "CNIFTileWnd", sizeof 0x78C, base CNIFWnd.
 SGWndRuntimeClass g_CNIFTileWndRuntimeClass("CNIFTileWnd", CNIFTileWnd::CreateObject, CNIFTileWnd::DestroyObject,
                                             &g_CNIFWndRuntimeClass, sizeof(CNIFTileWnd), 0);

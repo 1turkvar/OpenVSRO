@@ -28,7 +28,6 @@ extern SGWndRuntimeClass g_CNIFPageManagerRuntimeClass;     // 0x0115E110  CNIFP
 extern SGWndRuntimeClass g_CNIFBarWndRuntimeClass;          // 0x0115DF08  CNIFBarWnd
 extern SGWndRuntimeClass g_CNIFTabButtonRuntimeClass;       // 0x0115DFC8  CNIFTabButton
 extern SGWndRuntimeClass g_CNIFBothSidesGaugeRuntimeClass;  // 0x0115E050  CNIFBothSidesGauge
-extern SGWndRuntimeClass g_CNIFWndRuntimeClass;             // 0x0115DEA0  CNIFWnd
 extern SGWndRuntimeClass g_CNIFSlideCtrlRuntimeClass;       // 0x0115E150  CNIFSlideCtrl
 extern SGWndRuntimeClass g_CNIFSpinButtonCtrlRuntimeClass;  // 0x0115E368  CNIFSpinButtonCtrl
 

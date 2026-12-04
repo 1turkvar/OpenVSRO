@@ -5,9 +5,7 @@
 #include <stdarg.h>                             // va_list
 #include <stdio.h>                              // vswprintf_s
 
-// --- runtime-class record (built by the unported class-registration code) ---
-extern SGWndRuntimeClass g_CNIFWndRuntimeClass;   // the CNIFWnd record (defined with CNIFWnd)
-
+// --- runtime-class record ---
 // 0x0115E090 (registered at 0xD64A30): "CNIFStatic", sizeof 0x368, base CNIFWnd.
 SGWndRuntimeClass g_CNIFStaticRuntimeClass("CNIFStatic", CNIFStatic::CreateObject, CNIFStatic::DestroyObject,
                                            &g_CNIFWndRuntimeClass, sizeof(CNIFStatic), 0);

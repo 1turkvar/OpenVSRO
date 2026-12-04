@@ -12,8 +12,10 @@
 #include <wchar.h>                              // wcslen
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
-// --- runtime-class records (built by the unported class-registration code) ---
-extern SGWndRuntimeClass g_CIFWndRuntimeClass;             // 0x00EE9808  CIFWnd (registered 0xD6B190)
+// --- runtime-class records ---
+// 0x00EE9808 (registered at 0xD6B1B3): "CIFWnd", sizeof 0x36C, base CGWnd, type id 1000.
+SGWndRuntimeClass g_CIFWndRuntimeClass("CIFWnd", CIFWnd::CreateObject, CIFWnd::DestroyObject,
+                                       &g_CGWndRuntimeClass, sizeof(CIFWnd), 1000);
 extern SGWndRuntimeClass g_CIFWndResizerRuntimeClass;      // 0x00EE7BC8  CIFWndResizer
 extern SGWndRuntimeClass g_CIFButtonRuntimeClass;          // 0x00EE9828  CIFButton
 extern SGWndRuntimeClass g_CIFSelectableAreaRuntimeClass;  // 0x00EE96C0  CIFSelectableArea
@@ -26,11 +28,6 @@ extern SGWndRuntimeClass g_CIFNewItemMallRuntimeClass;     // 0x00EEC5E8  CIFNew
 // 0x4001 -> OnWindowCreatedMessage (0x652390), 0x4006 -> OnWindowMovedMessage (0x6523B0). The entry
 // table is filled by a dynamic initializer (0xD6B1C0) and walked by the unported dispatcher 0xB92790.
 extern BYTE g_CIFWndMessageMap_D9E6CC;
-
-// IsKindOf (0xB94B90): pObject's class or one of its bases is pClassMeta (NULL -> false).
-// IsExactKindOf (0xB94B70): pObject's class is exactly pClassMeta (NULL -> false).
-extern BYTE (__thiscall* IsKindOf)(CObj* pObject, const void* pClassMeta);       // 0xB94B90
-extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);  // 0xB94B70
 
 // --- the game interface (CGInterface, unported; g_pCGInterface 0x110F80C) and the sound manager ---
 extern SGInterfaceView*   g_pCGInterface;      // 0x0110F80C
@@ -333,7 +330,7 @@ char CIFWnd::RejectMessageArgument(const MSG* pMsg)
         CGWnd* pHover = GetHoverWindow();
         if ( !pHover )
             return 1;
-        if ( IsKindOf(pHover, &g_CIFButtonRuntimeClass) || IsKindOf(pHover, &g_CIFSelectableAreaRuntimeClass) )
+        if ( pHover->IsKindOf(&g_CIFButtonRuntimeClass) || pHover->IsKindOf(&g_CIFSelectableAreaRuntimeClass) )
             return 0;
         return 1;
     }
@@ -345,8 +342,8 @@ char CIFWnd::RejectMessageArgument(const MSG* pMsg)
             SetDragWindow(NULL);
             return 1;
         }
-        if ( (pWnd->IsCapture() && IsKindOf(pWnd, &g_CIFButtonRuntimeClass))
-            || IsKindOf(pWnd, &g_CIFSelectableAreaRuntimeClass) )
+        if ( (pWnd->IsCapture() && pWnd->IsKindOf(&g_CIFButtonRuntimeClass))
+            || pWnd->IsKindOf(&g_CIFSelectableAreaRuntimeClass) )
             return 0;
         // Offer the release to the hover window and its ancestors until one takes it.
         int nDepth = 0;
@@ -382,7 +379,7 @@ void CIFWnd::OnWndMessage(const MSG* pMsg)
     if ( pMsg->message == MSG_HOVER_ENTER || pMsg->message == MSG_HOVER_LEAVE )
     {
         CGWnd* pParent = GetParent();
-        if ( pParent && IsKindOf(pParent, &g_CIFWndRuntimeClass) )
+        if ( pParent && pParent->IsKindOf(&g_CIFWndRuntimeClass) )
             pParent->OnWndMessage(pMsg);
     }
 }
@@ -482,23 +479,23 @@ void CIFWnd::OnContentChanged()
 // slot 43 (0x652C00)
 char CIFWnd::CloseWindow()
 {
-    if ( IsKindOf(this, &g_CIFStoreRuntimeClass) && g_pCGInterface->byUnknown7B4 )
+    if ( IsKindOf(&g_CIFStoreRuntimeClass) && g_pCGInterface->byUnknown7B4 )
     {
         g_pSoundManager->vfptr->PlayUiSound(g_pSoundManager, L"snd_window_close");
         CGInterface_ToggleInventoryWnd(g_pCGInterface, 0, 0);
         return 0;
     }
-    if ( IsExactKindOf(this, &g_CNIFEnchantWndRuntimeClass) )
+    if ( IsExactKindOf(&g_CNIFEnchantWndRuntimeClass) )
     {
         CGInterface_ToggleEnchantWnd(g_pCGInterface, 0);
         return 1;
     }
-    if ( IsExactKindOf(this, &g_CIFQuestInfoRuntimeClass) )
+    if ( IsExactKindOf(&g_CIFQuestInfoRuntimeClass) )
     {
         CGInterface_ShowQuestInfo(g_pCGInterface, 0);
         return 1;
     }
-    if ( IsExactKindOf(this, &g_CIFNewItemMallRuntimeClass) )
+    if ( IsExactKindOf(&g_CIFNewItemMallRuntimeClass) )
     {
         CGInterface_ToggleNewItemMallWnd(g_pCGInterface, 0);
         return 1;
@@ -569,7 +566,7 @@ void CIFWnd::OnFadeComplete()
 unsigned char CIFWnd::GetAlpha()
 {
     CGWnd* pParent = GetParent();
-    if ( !IsKindOf(pParent, &g_CIFWndRuntimeClass) || m_bIgnoreParentAlpha )
+    if ( !pParent->IsKindOf(&g_CIFWndRuntimeClass) || m_bIgnoreParentAlpha )
         return m_currentAlpha;
     return (unsigned char)(m_currentAlpha * static_cast<CIFWnd*>(pParent)->GetAlpha() / 255);
 }
@@ -734,7 +731,7 @@ void CIFWnd::SetGeometryDepthRecursively(float fDepth)
     for ( LVector<DWORD>::Type::iterator it = childIds.begin(); it != childIds.end(); ++it )
     {
         CGWnd* pChild = GetWindowById(*it);
-        if ( pChild && IsKindOf(pChild, &g_CIFWndRuntimeClass) )
+        if ( pChild && pChild->IsKindOf(&g_CIFWndRuntimeClass) )
             static_cast<CIFWnd*>(pChild)->SetGeometryDepthRecursively(fDepth);
     }
 }

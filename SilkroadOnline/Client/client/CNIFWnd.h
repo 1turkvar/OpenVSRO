@@ -284,3 +284,7 @@ C_ASSERT(offsetof(CNIFWnd, m_vecBorderWnds)      == 0x32C);
 C_ASSERT(offsetof(CNIFWnd, m_bBorderWndsVisible) == 0x33C);
 C_ASSERT(offsetof(CNIFWnd, m_n340)               == 0x340);
 C_ASSERT(offsetof(CNIFWnd, m_dw344)              == 0x344);
+
+// 0x0115DEA0: the CNIFWnd runtime-class record (defined in CNIFWnd.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CNIFWndRuntimeClass;

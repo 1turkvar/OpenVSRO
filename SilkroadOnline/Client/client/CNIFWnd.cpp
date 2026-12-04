@@ -11,8 +11,10 @@
 #include <wchar.h>                              // wcslen
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
-// --- runtime-class records (built by the unported class-registration code) ---
-extern SGWndRuntimeClass g_CNIFWndRuntimeClass;                   // 0x0115DEA0  CNIFWnd (registered 0xD64540)
+// --- runtime-class records ---
+// 0x0115DEA0 (registered at 0xD64563): "CNIFWnd", sizeof 0x348, base CGWnd, type id 1001.
+SGWndRuntimeClass g_CNIFWndRuntimeClass("CNIFWnd", CNIFWnd::CreateObject, CNIFWnd::DestroyObject,
+                                        &g_CGWndRuntimeClass, sizeof(CNIFWnd), 1001);
 extern SGWndRuntimeClass g_CNIFHelperBubbleWindowRuntimeClass;    // 0x0115E260  CNIFHelperBubbleWindow
 extern SGWndRuntimeClass g_CNIFTabButtonRuntimeClass;             // 0x0115DFC8  CNIFTabButton
 
@@ -21,10 +23,6 @@ extern SGWndRuntimeClass g_CNIFTabButtonRuntimeClass;             // 0x0115DFC8 
 // table is filled by a dynamic initializer (0xD64570) and walked by the unported dispatcher 0xB92790.
 extern BYTE g_CNIFWndMessageMap_E15F38;
 
-// IsKindOf (0xB94B90): pObject's class or one of its bases is pClassMeta (NULL -> false).
-// IsExactKindOf (0xB94B70): pObject's class is exactly pClassMeta (NULL -> false).
-extern BYTE (__thiscall* IsKindOf)(CObj* pObject, const void* pClassMeta);       // 0xB94B90
-extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);  // 0xB94B70
 
 
 // --- the tooltip bubble (CNIFHelperBubbleWindow) and its text list (CNIFListCtrl), unported ---
@@ -515,7 +513,7 @@ void CNIFWnd::OnFadeComplete()
 unsigned char CNIFWnd::GetAlpha()
 {
     CGWnd* pParent = GetParent();
-    if ( !IsKindOf(pParent, &g_CNIFWndRuntimeClass) || m_bNoInheritedAlpha )
+    if ( !pParent->IsKindOf(&g_CNIFWndRuntimeClass) || m_bNoInheritedAlpha )
         return m_currentAlpha;
     return (unsigned char)(m_currentAlpha * static_cast<CNIFWnd*>(pParent)->GetAlpha() / 255);
 }
@@ -649,7 +647,7 @@ void CNIFWnd::SetDepth(float fDepth)
     for ( LVector<DWORD>::Type::iterator it = childIds.begin(); it != childIds.end(); ++it )
     {
         CGWnd* pChild = GetWindowById(*it);
-        if ( pChild && IsKindOf(pChild, &g_CNIFWndRuntimeClass) )
+        if ( pChild && pChild->IsKindOf(&g_CNIFWndRuntimeClass) )
             static_cast<CNIFWnd*>(pChild)->SetDepth(fDepth);
     }
 }
@@ -724,7 +722,7 @@ void CNIFWnd::CollectTabGroup(int nGroupId, LList<CNIFWnd*>::Type* pOut)
     for ( LList<CGWndBase*>::Type::iterator it = m_children.begin(); it != m_children.end(); ++it )
     {
         CGWnd* pChild = static_cast<CGWnd*>(*it);
-        if ( IsExactKindOf(pChild, &g_CNIFTabButtonRuntimeClass)
+        if ( pChild->IsExactKindOf(&g_CNIFTabButtonRuntimeClass)
             && static_cast<SNIFTabButtonView*>(pChild)->nGroupId == nGroupId )
             pOut->push_back(static_cast<CNIFWnd*>(pChild));
     }
