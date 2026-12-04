@@ -22658,3 +22658,47 @@ sro_client	0x841780	sub_841780	BeginNetRequest
 sro_client	0x841840	sub_841840	EndNetRequest
 sro_client	0xba47d0	sub_BA47D0	CGFXMainFrame::CreatePackFileManager
 sro_client	0x842af0	sub_842AF0	CGame::ClearRegionNames (renamed)
+sro_client	0x639680	sub_639680	CIFListCtrl::CIFListCtrl
+sro_client	0x63ac60	sub_63AC60	CIFListCtrl::~CIFListCtrl
+sro_client	0x63b0c0	sub_63B0C0	CIFListCtrl::~CIFListCtrl (scalar deleting, vslot 2)
+sro_client	0x6397c0	sub_6397C0	CIFListCtrl::~CIFListCtrl (CTextBoard this-adjust thunk)
+sro_client	0x6398f0	sub_6398F0	CIFListCtrl::CreateObject
+sro_client	0x638ad0	sub_638AD0	CIFListCtrl::DestroyObject
+sro_client	0x6397b0	sub_6397B0	CIFListCtrl::GetClassMetadataAddress (vslot 0)
+sro_client	0x6397d0	sub_6397D0	CIFListCtrl::GetClassMetadataValue (vslot 1)
+sro_client	0x638b20	sub_638B20	CIFListCtrl::OnCreate (vslot 10)
+sro_client	0x639ab0	sub_639AB0	CIFListCtrl::DispatchEnabledPhases (vslot 13)
+sro_client	0x63ad10	sub_63AD10	CIFListCtrl::DispatchInputTree (vslot 17)
+sro_client	0x63aba0	sub_63ABA0	CIFListCtrl::OnWndMessage (vslot 19)
+sro_client	0x63b0e0	sub_63B0E0	CIFListCtrl::RenderSelectionRect (vslot 49)
+sro_client	0x638c80	sub_638C80	CIFListCtrl::OnScrollPos (CLinkedScroll vslot 1)
+sro_client	0x638cd0	sub_638CD0	CIFListCtrl::GetContentExtent (CLinkedScroll vslot 2)
+sro_client	0x638ba0	sub_638BA0	CIFListCtrl::GetVisibleExtent (CLinkedScroll vslot 3)
+sro_client	0x63a560	sub_63A560	CIFListCtrl::AddItem
+sro_client	0x63a380	sub_63A380	CIFListCtrl::InsertItem
+sro_client	0x63aff0	sub_63AFF0	CIFListCtrl::DeleteItem
+sro_client	0x63a860	sub_63A860	CIFListCtrl::DeleteAllItems
+sro_client	0x638b70	sub_638B70	CIFListCtrl::UpdateScrollBar
+sro_client	0x63a260	sub_63A260	CIFListCtrl::GetItemText
+sro_client	0x63a2c0	sub_63A2C0	CIFListCtrl::GetItemData
+sro_client	0x63a940	sub_63A940	CIFListCtrl::GetSelectedItem
+sro_client	0x63a0a0	sub_63A0A0	CIFListCtrl::MeasureItemWidths
+sro_client	0x638be0	sub_638BE0	CIFListCtrl::SetSelectedRow
+sro_client	0x638c50	sub_638C50	CIFListCtrl::GetSelectedRow
+sro_client	0x63a100	sub_63A100	CIFListCtrl::SetItemGroupState
+sro_client	0x63aa30	sub_63AA30	CIFListCtrl::ClearHover
+sro_client	0x63aa50	sub_63AA50	CIFListCtrl::HitTestItem
+sro_client	0x638b30	sub_638B30	CIFListCtrl::SetRowMargins
+sro_client	0x638c70	sub_638C70	CIFListCtrl::SetTrackHover
+sro_client	0x638c90	sub_638C90	CIFListCtrl::SetStateTextColors
+sro_client	0x638cf0	sub_638CF0	CIFListCtrl::SetHoverRectColor
+sro_client	0x638d00	sub_638D00	CIFListCtrl::SetShowHoverRect
+sro_client	0x638d20	sub_638D20	CIFListCtrl::SetFullRowHitTest
+sro_client	0x638d30	sub_638D30	CIFListCtrl::SetFullRowHeightRect
+sro_client	0x638d40	sub_638D40	CIFListCtrl::SetTextWidthRect
+sro_client	0x638d50	sub_638D50	CIFListCtrl::SetOption388
+sro_client	0x638c30	sub_638C30	CIFListCtrl::GetRowHeight
+sro_client	0x639000	sub_639000	SIFListItem::CreateText
+sro_client	0x561db0	sub_561DB0	SIFListItem::SIFListItem
+sro_client	0x561de0	sub_561DE0	SIFListItem::~SIFListItem
+sro_client	0x639360	sub_639360	SIFListItem::operator=

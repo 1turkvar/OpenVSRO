@@ -1,19 +1,22 @@
 #pragma once
 
 #include <windows.h>
-#include "BSLib/PoolStl.h"   // LString
+#include <stddef.h>          // offsetof
+#include "BSLib/PoolStl.h"   // LString / LWString
 
 // CGFontTexture (RTTI .?AVCGFontTexture@@, sizeof 0x68 -- CGame::InitializeGame allocates 0x68 bytes;
 // the character labels embed it as a 0x68-byte member). NOT PORTED YET: declarations only, for the
 // one owner that creates, draws (the debug overlay) and deletes it through its own pointer
-// (CGame+0x494). The constructor
-// (0x8B4F30) installs the vftable, builds its glyph list (+0x40) and resets the style with the
-// default font; vtable slot 0 is the scalar deleting destructor.
+// (CGame+0x494), and for the list items of CIFListCtrl (SIFListItem::pFont, one heap text per row).
+// The constructor (0x8B4F30) installs the vftable, builds its glyph list (+0x40) and resets the style
+// with the default font; vtable slot 0 is the scalar deleting destructor.
 class CGFontTexture
 {
 public:
     // 0x8B4F30
     CGFontTexture();
+    // 0x8B4FA0: as the default constructor, with the font nFontHandle (a CTextBoard font context).
+    explicit CGFontTexture(int nFontHandle);
     // vtable slot 0 (scalar deleting destructor)
     virtual ~CGFontTexture();
 
@@ -23,12 +26,38 @@ public:
     char SetTextAnsi(const LString& strText);
     // 0x8B48B0: draw the laid-out text with its top-left at (x, y) and the alpha byAlpha.
     void DrawTextAt(int x, int y, BYTE byAlpha);
+    // 0x8B3B60: lay out the wide text *pText.
+    void SetText(const LWString* pText);
+    // 0x8B3C10: the laid-out text into *pOut.
+    void GetText(LWString* pOut);
+    // 0x8B2B70: every colour slot (+0x10 .. +0x20) to dwColor.
+    void SetAllColorSlots(DWORD dwColor);
+    // 0x8B2BA0: colour slot nSlot (0..3 -> +0x14..+0x20, 0 also the default +0x10; 4 default; 5 all).
+    void SetColorSlot(int nSlot, DWORD dwColor);
+    // 0x8B4400: the colour of state slot nSlot (the index name SetMaskSlot).
+    void SetMaskSlot(int nSlot, DWORD dwColor);
+    // 0x8B4750: draw with the colours of state nState (0 normal, 1 hover, 2 selected).
+    void SelectState(int nState);
+    // 0x8B2B90 (inlined accessor)
+    void SetOption(int nOption) { m_nOption = nOption; }
+    // 0x8B2F20 (inlined accessor): the laid-out text size in pixels.
+    short GetTextWidth() const  { return m_nTextWidth; }
+    short GetTextHeight() const { return m_nTextHeight; }
+
+public:
+    int   m_nFontHandle;     // +0x04 CGFXMainFrame::GetFontHandle value
+    BYTE  m_ab08[4];         // +0x08
+    int   m_nOption;         // +0x0C (CTextBoard::SetFontOption mirrors its +0x94 here)
+    BYTE  m_ab10[0x3C];      // +0x10 .. +0x4B colour slots, layout, glyph list (not recovered yet)
+    short m_nTextWidth;      // +0x4C laid-out text width
+    short m_nTextHeight;     // +0x4E laid-out text height
+    BYTE  m_ab50[0x18];      // +0x50 .. +0x67 not recovered yet
 
 private:
-    int  m_nFontHandle;     // +0x04 CGFXMainFrame::GetFontHandle value
-    BYTE m_abState[0x60];   // +0x08 .. +0x67 not recovered yet
-
     CGFontTexture(const CGFontTexture&);              // not defined
     CGFontTexture& operator=(const CGFontTexture&);   // not defined
 };
 C_ASSERT(sizeof(CGFontTexture) == 0x68);
+C_ASSERT(offsetof(CGFontTexture, m_nOption)     == 0x0C);
+C_ASSERT(offsetof(CGFontTexture, m_nTextWidth)  == 0x4C);
+C_ASSERT(offsetof(CGFontTexture, m_nTextHeight) == 0x4E);
