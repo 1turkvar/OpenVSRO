@@ -1,4 +1,8 @@
 #include "client/CIFTSection.h"
+#include "client/IFTText.h"             // ReadLine, WriteText
+
+#include <stdio.h>      // sprintf_s
+#include <string.h>     // strcmp, strchr, strlen
 
 // 0xB3E5F0
 CIFTSection::CIFTSection()
@@ -84,17 +88,51 @@ CIFTControl* CIFTSection::AddControl(const char* pszName)
     return pControl;
 }
 
-// 0xB3E4D0 / 0xB3C770: the .ift text serialisers. DEFERRED, for the same reasons as
-// CIFTControl::ReadFromFile/WriteToFile (which they drive): the file-manager write slot (vtbl+0x4C)
-// has an unresolved IFileManager type, and the line reader / QuoteInterfaceValue free functions plus
-// SIFTVariable::ParseValue are not in the available analysis. Left as a documented defer per
-// PORTING_RULES; the data model and control management above are complete.
-int CIFTSection::ReadFromFile(void* /*pFileManager*/, HANDLE /*hFile*/)
+// 0xB3E4D0: the control lines carry one leading tab. A line without ':' dereferences NULL
+// (BUG(CL-2004)).
+int CIFTSection::ReadFromFile(IFileManager* pFileManager, HANDLE hFile)
 {
-    return 0;
+    char szLine[0x400];
+    if (ReadLine(pFileManager, hFile, szLine))
+    {
+        while (strcmp(szLine, "{") != 0 && ReadLine(pFileManager, hFile, szLine))
+            ;
+    }
+
+    int nResult;
+    while ((nResult = ReadLine(pFileManager, hFile, szLine)) != 0)
+    {
+        if (!szLine[0])
+            continue;
+        if (strcmp(szLine, "}") == 0)
+            return nResult;
+
+        char* pszName = szLine + 1;
+        char* pszTypeName = strchr(pszName, ':');
+        *pszTypeName++ = 0;
+        CIFTControl* pControl = AddControl(pszName);
+        // AddControl returns NULL for a duplicate name; the original uses it anyway.
+        pControl->m_strTypeName.assign(pszTypeName, strlen(pszTypeName));
+        pControl->ReadFromFile(pFileManager, hFile);
+    }
+    return nResult;
 }
 
-int CIFTSection::WriteToFile(void* /*pFileManager*/, HANDLE /*hFile*/)
+// 0xB3C770
+int CIFTSection::WriteToFile(IFileManager* pFileManager, HANDLE hFile)
 {
-    return 0;
+    char szLine[0x400];
+    {
+        LString strFloat = m_varFloat.ToQuotedString();
+        LString strRect = m_varRect.ToQuotedString();
+        sprintf_s(szLine, 0x400, "\r\nSection = %s,%s,%s\r\n{\r\n", m_strName.c_str(), strRect.c_str(),
+                  strFloat.c_str());
+    }
+    WriteText(pFileManager, hFile, szLine);
+
+    for (CIFTControl* pControl = m_pFirstControl; pControl; pControl = pControl->m_pNext)
+        pControl->WriteToFile(pFileManager, hFile);
+
+    sprintf_s(szLine, 0x400, "}\r\n");
+    return WriteText(pFileManager, hFile, szLine);
 }

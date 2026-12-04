@@ -16,6 +16,8 @@ struct IInterfaceControl
 {
     // 0xB3A400: both strings default-construct.
     IInterfaceControl();
+    // 0xB3A430 (non-virtual; the CIFTControl dtor calls it): both strings tear themselves down.
+    ~IInterfaceControl();
 
     virtual Vector4*            GetRect() = 0;          // slot 0
     virtual unsigned long*      GetColor() = 0;         // slot 1

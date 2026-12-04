@@ -53,6 +53,17 @@ struct SIFTVariable : public IInterfaceVariable
     // POD elements are left uninitialised; the string element is default-constructed (quirk 3).
     void SetType(int nType);
 
+    // 0xB367B0: parse the .ift text of the value (comma-separated numbers; a STRING is unescaped).
+    // NULL reads as an empty text (all components 0).
+    void SetFromString(const char* pszValue);
+    // 0xB36F20: parse the double-quoted value that starts at psz; returns the text after its closing
+    // quote.
+    char* ReadQuotedValue(char* psz);
+    // 0xB37030: the .ift text of the value ("%g" components separated by commas; a STRING escaped).
+    LString ToString();
+    // 0xB37730: ToString in double quotes.
+    LString ToQuotedString();
+
     BYTE  m_bFlag;      // +24 ctor flag arg (write-only in these functions)
     void* m_pValue;     // +28 pooled element pointer (type selected by m_nType)
 };

@@ -25,6 +25,7 @@
 #include "SScreenVertexBufferView.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "TypeID.h"                             // STypeID: the trade-job monster predicates
+#include "GlobalEffectManager.h"   // g_ppCommonIconTextures (0..2 job icons, 4 name flag, 5 monster marker, 6..11 siege marks)
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class records (each class's slot 0 returns its record) and CICMonster's class id.
@@ -56,8 +57,6 @@ C_ASSERT(offsetof(SAvatarListsView, chineseAvatarIds)  == 0x294);
 C_ASSERT(offsetof(SAvatarListsView, europeanAvatarIds) == 0x2BC);
 extern SAvatarListsView g_avatarListsView;      // 0x00EEDF08 (same object as g_GlobalDataManager)
 
-// The 12 common icon textures (operator new 0x30 at 0x0110AB38); entry 5 is the monster marker icon.
-extern IDirect3DBaseTexture9** g_ppCommonIconTextures;  // 0x0110AB38
 
 // The device texture / stage-state caches and frame statistics.
 

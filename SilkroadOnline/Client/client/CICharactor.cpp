@@ -2539,8 +2539,8 @@ D3DXVECTOR3* CICharactor::ComputeEffectOrigin(const D3DXVECTOR3* pTarget, D3DXVE
 {
     // The model's effect offset: x, height, distance towards the target; relative to a bone when
     // the record names one, carried by the ride's seat while riding.
-    Vector3 vOffset = { m_pLodData->afEffectOffset[0], m_pLodData->afEffectOffset[1],
-                        m_pLodData->afEffectOffset[2] };
+    Vector3 vOffset = { m_pLodData->vEffectOffset.x, m_pLodData->vEffectOffset.y,
+                        m_pLodData->vEffectOffset.z };
     LString* pBoneName = m_pLodData->pEffectBoneName;
     if (pBoneName)
     {

@@ -30,6 +30,7 @@
 #include "SGInterfaceView.h"
 #include "TypeID.h"                             // STypeID: the shield / job-suit predicates
 #include "WStringFromQuotedLine.h"              // the siege title text
+#include "GlobalEffectManager.h"   // g_ppCommonIconTextures (0..2 job icons, 4 name flag, 5 monster marker, 6..11 siege marks), g_fortressIconTextures
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class records (each class's slot 0 returns its record) and CICUser's class id.
@@ -60,11 +61,6 @@ extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
 // The text tables (unported): the name table.
 
-// The 12 common icon textures (operator new 0x30 at 0x0110AB38): 0..2 the job icons (object kinds
-// 1..3), 4 the name flag, 6..11 the siege authority icons.
-extern IDirect3DBaseTexture9** g_ppCommonIconTextures;   // 0x0110AB38
-// The icon of each siege fortress, by fortress id (map at 0x0110AF70; operator[] 0x9DE9B0).
-extern LMap<DWORD, IDirect3DBaseTexture9*>::Type g_fortressIconTextures;   // 0x0110AF70
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // CCObjCharacter::HasSelectedAttachment (inline 0xA5B9D0, body not dumped; receiver = m_pAnimation).

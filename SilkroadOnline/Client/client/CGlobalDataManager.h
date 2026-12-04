@@ -259,6 +259,8 @@ public:
     // 0x93F250: the skill of dwSkillId, read on demand (a skill read now gets its related imbue
     // skill, ResolveRelatedSkill); NULL if none.
     CSkillData*                FindSkillDataOnDemand(DWORD dwSkillId);             // 0x93F250
+    // 0x9376F0: the skill ids of the skill line dwGroupId (m_mapSkillIdsByGroup); NULL if none.
+    LVector<DWORD>::Type*      FindSkillGroup(DWORD dwGroupId);                    // 0x9376F0
     // 0x925B00: the imbue skill whose imbue value is nearest to pSkill's (the "T" / "H" SKILL
     // skills only) into its record's dwIdleEffectId.
     void                       ResolveRelatedSkill(CSkillData* pSkill);            // 0x925B00

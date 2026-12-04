@@ -1519,6 +1519,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceVariable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFTVariable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceControl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IFTText.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTControl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceSection.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTSection.obj \
@@ -1630,6 +1631,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\JArchiveMem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MsgStreamBuffer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientMsg.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CommaFloatParse.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EffectEnumTables.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IResourceMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ResourceMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObj.obj \
