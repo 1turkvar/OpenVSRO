@@ -24,6 +24,9 @@ typedef LHashMap<LString, CNIRMResourceList*>::Type CNIRMGroup;
 class CNIRMManager
 {
 public:
+    // Inline ctor (only instance: CNInterfaceResource::Initialize 0x469350, new(0x34)): vptr, the
+    // empty group map (0x4904E0), m_dw2C 0, m_mode 1.
+    CNIRMManager() : m_dw2C(0), m_mode(1) {}
     // 0x48E850: reset the vptr, tear down every owned resource, then the m_hashGroup member dtor
     // (the original's outer-hash storage destroy 0x490060).
     virtual ~CNIRMManager();                                    // vslot 0 (scalar deleting thunk 0x48E800)

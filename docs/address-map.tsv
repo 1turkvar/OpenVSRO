@@ -22333,3 +22333,16 @@ sro_client	0x48cf10	sub_48CF10	CNInterfaceManager::RefreshContainedWindows
 sro_client	0x48cf60	sub_48CF60	CNInterfaceManager::RemoveTopmostWindow
 sro_client	0x4897d0	sub_4897D0	SNInterfaceRecord::SNInterfaceRecord
 sro_client	0x48b5a0	sub_48B5A0	SNInterfaceRecord::~SNInterfaceRecord (implicit)
+sro_client	0x4688e0	sub_4688E0	CNInterfaceResource::CNInterfaceResource
+sro_client	0x468b30	sub_468B30	CNInterfaceResource::~CNInterfaceResource
+sro_client	0x469350	sub_469350	CNInterfaceResource::Initialize
+sro_client	0x4694d0	sub_4694D0	CNInterfaceResource::SetScreenSize
+sro_client	0x469020	sub_469020	CNInterfaceResource::GetInterface
+sro_client	0x468fa0	sub_468FA0	CNInterfaceResource::AddInterfaceIfAbsent
+sro_client	0x468c50	sub_468C50	CNInterfaceResource::RemoveInterface
+sro_client	0x468d20	sub_468D20	CNInterfaceResource::ReconcileWindows
+sro_client	0x469140	sub_469140	CNInterfaceResource::LoadInterfaceFile
+sro_client	0x48f3d0	sub_48F3D0	CNInterfaceResource::ParseInterfaceFile
+sro_client	0x497b80	sub_497B80	MultiToWide (sriflib copy of 0x4FC700)
+sro_client	0x497c60	sub_497C60	MultiToLWString(LPCSTR) (sriflib copy of 0x4FC780)
+sro_client	0x497cd0	sub_497CD0	MultiToLWString(const LString&) (sriflib copy of 0x4FC7F0)
