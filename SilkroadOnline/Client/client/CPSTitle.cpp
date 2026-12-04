@@ -37,6 +37,7 @@
 #include "client.h"                             // g_szServerName (written by SelectServer)
 #include "SSoundManagerView.h"                  // g_pSoundManager
 #include "CIFOListCtrl.h"                      // the server list (control 51)
+#include "CIFListCtrl.h"                       // the log box's row height
 #include "SIFLinkedScrollWndView.h"             // the unity text's CLinkedScroll part
 #include "SConfirmCodeImageView.h"              // the confirmation-code picture (0x1002)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager: the unity-server names
@@ -89,8 +90,6 @@ extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar
 // CIFEdit (unported): the account / password edits.
 extern HIMC (__thiscall* CIFEdit_AddEditStyle)(CIFWnd* pEdit, int nStyle);                                 // 0x635150
 extern char (__thiscall* CIFEdit_IsFocused)(CIFWnd* pEdit);                                                // 0x634EA0
-// CIFTextBox (unported; index name SetField0x39C): the log box (control 500) gets 15.
-extern int  (__thiscall* CIFTextBox_SetField39C)(CIFWnd* pTextBox, int nValue);                            // 0x638C20
 // CIFMessageBox (unported). pfnOnButton: the plain function a button of the box calls.
 extern void (__thiscall* CIFMessageBox_SwitchBoxType)(CGWnd* pBox, int nType);                             // 0x643C20
 extern void (__thiscall* CIFMessageBox_SetupMessageBox)(CGWnd* pBox, int nType, void (*pfnOnButton)());    // 0x644C90
@@ -811,7 +810,8 @@ char CPSTitle::OnCreate(int nParam)
     ScaleInterfaceToViewport(FindControl(CONTROL_LOGIN_FRAME), 0);
     ScaleInterfaceToViewport(FindControl(CONTROL_LOGIN_CONFIRM), 0);
     LayoutLoginControls();
-    CIFTextBox_SetField39C(FindControl(CONTROL_LOG_TEXTBOX), 15);
+    // The log box (a CIFTextBox, derived from CIFListCtrl): 15-pixel rows (inlined setter 0x638C20).
+    static_cast<CIFListCtrl*>(FindControl(CONTROL_LOG_TEXTBOX))->SetRowHeight(15);
 
     // Start state: the title covered in black, the login parts hidden and transparent.
     CIFStatic* pFade1 = static_cast<CIFStatic*>(FindControl(CONTROL_TITLE_FADE_1));
