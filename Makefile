@@ -1590,6 +1590,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CTeleportBuilding.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CCharacterData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CItemData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\SItemExtraData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CSkillData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_LocalInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_MapInfo.obj \
@@ -1785,6 +1786,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Condition_OptimizeCloth.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDataManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\sDataStream.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\UsedObjectUnLimit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\PSU.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\UsedObjectLimit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\BUFF_ITEM.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\BUF_CHARACTER_STATUS.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraWorking.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SCameraVecTrack.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SCameraScalarTrack.obj \

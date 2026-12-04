@@ -1,6 +1,5 @@
 #include "client/Data/CItemData.h"
 
-#include <new>                              // ::operator new (raw 0x24 alloc for m_pExtra)
 #include <stdlib.h>                         // free, wcstol
 #include <string.h>                         // memset
 
@@ -62,13 +61,6 @@ void* GetSpecialItemSet();                                         // 0x67CF30
 void  IndexSpecialItem(void* pSet, DWORD dwItemId, const WORD* pwTypeWord,
                        const LString* pstrCodeName);               // 0x9756A0
 
-// The SItemExtraData expression-object subsystem lives in an unported TU; its three entry points are
-// typed externs (thiscall at their addresses). The object is raw operator-new / free memory; these
-// build, fill and tear down the three expression trees.
-extern void (__thiscall* SItemExtraData_Construct)(SItemExtraData*);                        // 0x975850
-extern void (__thiscall* SItemExtraData_Destruct)(SItemExtraData*);                         // 0x975910
-extern int  (__thiscall* SItemExtraData_ParseExpressionObjects)(SItemExtraData*, const LString*);  // 0x82F310
-
 // ------------------------------------------------------------------- SItemRecord
 
 // 0x974870 (folded)
@@ -101,8 +93,7 @@ CItemData::~CItemData()
 {
     if (m_pExtra)
     {
-        SItemExtraData_Destruct(m_pExtra);      // 0x975910: tears down the expression trees
-        free(m_pExtra);                         // raw operator new(0x24) -> free (quirk 4)
+        delete m_pExtra;                        // 0x975910, then free
         m_pExtra = NULL;
     }
     // m_record destructs automatically.
@@ -232,13 +223,12 @@ DWORD CItemData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
     if (m_record.GetTID1() == 3 && m_record.GetTID2() == 3 && m_record.GetTID3() == 13
         && (m_record.GetTID4() == 14 || m_record.GetTID4() == 15))
     {
-        m_pExtra = (SItemExtraData*)::operator new(sizeof(SItemExtraData));      // raw 0x24
-        SItemExtraData_Construct(m_pExtra);                                     // 0x975850
+        m_pExtra = new SItemExtraData;                                          // 0x24, ctor 0x975850
         for (int i = 1; i <= 4; ++i)
             if (m_record.adwParamType[i] == 1)
             {
                 LString strExpr = WideToLString(m_record.astrParam[i]);
-                SItemExtraData_ParseExpressionObjects(m_pExtra, &strExpr);      // 0x82F310
+                m_pExtra->ParseExpressionObjects(strExpr);                      // 0x82F310
             }
     }
 
