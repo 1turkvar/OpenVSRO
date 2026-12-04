@@ -3,6 +3,9 @@
 #include <windows.h>
 #include <d3dx9math.h>   // D3DXVECTOR3
 #include "SWorldRegionView.h"
+#include "BSLib/PoolStl.h"   // LString
+
+struct IDirect3DTexture9;
 
 class IFileManager;
 
@@ -33,8 +36,9 @@ struct SWorldView
         // slot 9 (+0x24): the map and data pack file managers (CGame start-up).
         void (__thiscall* SetFileManagers)(SWorldView* pWorld, IFileManager* pMapFM, IFileManager* pDataFM);
         // slot 10 (+0x28): the texture-cache entry points (CGame start-up: 0x5008F0 / 0x500460).
-        void (__thiscall* SetTextureCacheCallbacks)(SWorldView* pWorld, void* (__cdecl* pfnAcquire)(void* pName),
-                                                    void (__cdecl* pfnRelease)(void* pName));
+        void (__thiscall* SetTextureCacheCallbacks)(SWorldView* pWorld,
+                                                    IDirect3DTexture9* (__cdecl* pfnAcquire)(const LString& strName),
+                                                    int (__cdecl* pfnRelease)(const LString& strName));
         // slot 11 (+0x2C): the control binder (CGame start-up: BindControl 0x4FF8C0).
         void (__thiscall* SetControlBinder)(SWorldView* pWorld, int (__cdecl* pfnBind)(int, int, int));
         void* reserved_12_34[23];                                                        // slots 12..34

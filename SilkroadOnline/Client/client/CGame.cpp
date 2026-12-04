@@ -114,8 +114,6 @@ extern char (__thiscall* TextTable_LoadTextStrings)(void* pTable, const char* ps
 // Textures and the world callbacks.
 extern IDirect3DTexture9* CreateTextureFromFile(IDirect3DDevice9* pDev, IFileManager* pFM, const LString& path,
                                                 BOOL bFlag);                                          // 0xB8C740
-extern void* AcquireCachedTextureByName(void* pName);                                                 // 0x5008F0
-extern void  ReleaseCachedTextureByName(void* pName);                                                 // 0x500460
 extern int   BindControl(int nArg0, int nArg1, int nArg2);                                            // 0x4FF8C0
 
 // Audio.

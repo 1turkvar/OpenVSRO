@@ -1,4 +1,5 @@
 #include "CNIFTextBoard.h"
+#include "CTextureCache.h"   // the media texture cache (Acquire / Release / ReleaseCachedTextureNow)
 #include "CBufRender.h"   // IGfxDevice + the render device global g_pGfxDevice_1112428 (0x1112428)
 #include <wchar.h>        // wcslen
 #include <string.h>       // strlen
@@ -8,11 +9,6 @@
 // (re-declared here, not redefined). The embedded font is the real ported CNGFontTexture, so its
 // ctor/dtor and the glyph helpers are the real member calls. The three pooled strings are the real
 // LString / LWString, so their ctor/dtor/assign/clear are the inlined pool ops.
-
-// --- global texture-cache adapters (cdecl, pointer to a pooled narrow name) ---
-extern void*  AcquireCachedTextureByName(void* pName);              // 0x5008F0 -> resource in EAX
-extern void   ReleaseCachedTextureByName(void* pName);             // 0x500460
-extern void   ReleaseCachedTextureByNameAlternate(void* pName);    // 0x500470
 
 // --- cached render-state setter (thiscall on the device-pointer global, args state,value) ---
 extern int  (__thiscall* CachedRenderStateSet)(void* wrapper, int stage, int argb);  // 0x471360
@@ -217,7 +213,7 @@ void CNIFTextBoard::SetPrimaryTextureName(LString nameByValue, int option1, int 
     if (!m_primaryTextureName.empty())
     {
         if (m_currentPrimaryTexture)
-            ReleaseCachedTextureByName(&m_primaryTextureName);
+            ReleaseCachedTextureByName(m_primaryTextureName);
     }
     else if (m_currentPrimaryTexture)
     {
@@ -226,7 +222,7 @@ void CNIFTextBoard::SetPrimaryTextureName(LString nameByValue, int option1, int 
 
     if (!nameByValue.empty())
     {
-        void* acquired = AcquireCachedTextureByName(&nameByValue);
+        void* acquired = AcquireCachedTextureByName(nameByValue);
         m_currentPrimaryTexture = acquired;
         m_savedPrimaryTexture = acquired;
         m_primaryTextureName = nameByValue;
@@ -249,7 +245,7 @@ void CNIFTextBoard::ReplacePrimaryTextureName(LString nameByValue, int option1, 
     if (!m_primaryTextureName.empty())
     {
         if (m_currentPrimaryTexture)
-            ReleaseCachedTextureByNameAlternate(&m_primaryTextureName);
+            ReleaseCachedTextureNow(m_primaryTextureName);
     }
     else if (m_currentPrimaryTexture)
     {
@@ -258,7 +254,7 @@ void CNIFTextBoard::ReplacePrimaryTextureName(LString nameByValue, int option1, 
 
     if (!nameByValue.empty())
     {
-        m_currentPrimaryTexture = AcquireCachedTextureByName(&nameByValue);
+        m_currentPrimaryTexture = AcquireCachedTextureByName(nameByValue);
         m_primaryTextureName = nameByValue;
         m_bTextureReady = 1;
     }
@@ -278,7 +274,7 @@ void CNIFTextBoard::SetPrimaryTexturePointer(void* texture)
     if (!m_primaryTextureName.empty())
     {
         if (m_currentPrimaryTexture)
-            ReleaseCachedTextureByName(&m_primaryTextureName);
+            ReleaseCachedTextureByName(m_primaryTextureName);
     }
     else if (m_currentPrimaryTexture)
     {
@@ -310,11 +306,11 @@ void CNIFTextBoard::SetPrimaryTexturePath(const char* path, int option1, int opt
 void CNIFTextBoard::SetAuxTextureByName(LString nameByValue)
 {
     if (m_auxCachedTexture)
-        ReleaseCachedTextureByName(&m_auxTextureName);
+        ReleaseCachedTextureByName(m_auxTextureName);
 
     if (!nameByValue.empty())
     {
-        m_auxCachedTexture = AcquireCachedTextureByName(&nameByValue);
+        m_auxCachedTexture = AcquireCachedTextureByName(nameByValue);
         m_auxTextureName = nameByValue;
     }
     else

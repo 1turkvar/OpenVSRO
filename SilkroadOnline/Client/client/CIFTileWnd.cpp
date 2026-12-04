@@ -1,5 +1,6 @@
 #include "CIFTileWnd.h"
 #include "SGWndRuntimeClass.h"
+#include "CTextureCache.h"                       // Acquire / ReleaseCachedTextureByName
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
 
@@ -7,10 +8,6 @@
 // 0x00EECBD4 (registered at 0xD742F0): "CIFTileWnd", sizeof 0x7B0, base CIFWnd.
 SGWndRuntimeClass g_CIFTileWndRuntimeClass("CIFTileWnd", CIFTileWnd::CreateObject, CIFTileWnd::DestroyObject,
                                            &g_CIFWndRuntimeClass, sizeof(CIFTileWnd), 0);
-
-// --- the texture cache (by narrow file name; unported) ---
-extern void*  AcquireCachedTextureByName(void* pName);              // 0x5008F0 -> resource in EAX
-extern void   ReleaseCachedTextureByName(void* pName);             // 0x500460
 
 namespace
 {
@@ -198,12 +195,12 @@ void CIFTileWnd::ReleaseTextures()
         m_apEdgeTex[i] = NULL;
         if ( m_astrCornerName[i].size() )
         {
-            ReleaseCachedTextureByName(&m_astrCornerName[i]);
+            ReleaseCachedTextureByName(m_astrCornerName[i]);
             m_astrCornerName[i].assign("", 0);
         }
         if ( m_astrEdgeName[i].size() )
         {
-            ReleaseCachedTextureByName(&m_astrEdgeName[i]);
+            ReleaseCachedTextureByName(m_astrEdgeName[i]);
             m_astrEdgeName[i].assign("", 0);
         }
     }
@@ -221,14 +218,14 @@ void CIFTileWnd::LoadCornerTextures(LString strTopLeft, LString strTopRight, LSt
         m_apCornerTex[i] = NULL;
         if ( m_astrCornerName[i].size() )
         {
-            ReleaseCachedTextureByName(&m_astrCornerName[i]);
+            ReleaseCachedTextureByName(m_astrCornerName[i]);
             m_astrCornerName[i].assign("", 0);
         }
     }
     for ( int i = 0; i < PIECE_COUNT; ++i )
     {
         if ( apName[i]->size() )
-            m_apCornerTex[i] = static_cast<IDirect3DTexture9*>(AcquireCachedTextureByName(apName[i]));
+            m_apCornerTex[i] = AcquireCachedTextureByName(*apName[i]);
     }
     for ( int i = 0; i < PIECE_COUNT; ++i )
     {
@@ -248,13 +245,13 @@ void CIFTileWnd::LoadEdgeTextures(LString strLeft, LString strTop, LString strRi
         m_apEdgeTex[i] = NULL;
         if ( m_astrEdgeName[i].size() )
         {
-            ReleaseCachedTextureByName(&m_astrEdgeName[i]);
+            ReleaseCachedTextureByName(m_astrEdgeName[i]);
             m_astrEdgeName[i].assign("", 0);
         }
     }
     // Unlike the corners, every edge name is looked up (an empty one too).
     for ( int i = 0; i < PIECE_COUNT; ++i )
-        m_apEdgeTex[i] = static_cast<IDirect3DTexture9*>(AcquireCachedTextureByName(apName[i]));
+        m_apEdgeTex[i] = AcquireCachedTextureByName(*apName[i]);
     for ( int i = 0; i < PIECE_COUNT; ++i )
     {
         if ( m_apEdgeTex[i] )

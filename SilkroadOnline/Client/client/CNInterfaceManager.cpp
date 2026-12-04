@@ -7,6 +7,7 @@
 #include "CNGFontCharManager.h"   // g_NGFontCharManager.m_fonts: the font providers
 #include "SGWndRuntimeClass.h"
 #include "StringConvert.h"        // MultiToLWString
+#include "CTextureCache.h"        // AcquireCachedTextureByName (0x5008F0)
 #include <d3d9.h>                 // IDirect3DTexture9 / D3DSURFACE_DESC
 
 // --- runtime-class records of the sriflib window classes (built by the unported registration code) ---
@@ -39,9 +40,6 @@ extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta); 
 // The name/text table (unported) and its lookup by a wide key.
 extern char g_nameTextTable;                                                                // 0x00EEDE90
 extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey); // 0x8C9BB0
-
-// 0x5008F0: the cached texture of that name (acquired; NULL when it cannot be loaded).
-extern void* AcquireCachedTextureByName(void* pName);                                       // 0x5008F0
 
 // --- the embedded CNGFontTexture of the text board (unported members) ---
 // 0x4774F0 / 0x477690: set / clear state-flag mask nMask of state nState (5 = all four states).
@@ -403,7 +401,7 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
         m_listSelected.push_back(pWnd);
 
         LString strTexture(pRec->strTexture.c_str());
-        IDirect3DTexture9* pTexture = static_cast<IDirect3DTexture9*>(AcquireCachedTextureByName(&strTexture));
+        IDirect3DTexture9* pTexture = AcquireCachedTextureByName(strTexture);
         if ( pTexture )
         {
             D3DSURFACE_DESC desc;

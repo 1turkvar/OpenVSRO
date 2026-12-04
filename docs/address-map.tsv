@@ -22416,3 +22416,9 @@ sro_client	0xba4f10	sub_BA4F10	CGFXMainFrame::LoadGfxFileManagerDll
 sro_client	0xba6140	sub_BA6140	CGFXMainFrame::CreateFontFace
 sro_client	0xba9f40	sub_BA9F40	CreateEngineDC
 sro_client	0xba9f60	sub_BA9F60	ReleaseEngineDC
+sro_client	0x500670	sub_500670	CTextureCache::Acquire
+sro_client	0x5000d0	sub_5000D0	CTextureCache::Release
+sro_client	0x500250	sub_500250	CTextureCache::ReleaseNow
+sro_client	0x5008f0	sub_5008F0	AcquireCachedTextureByName
+sro_client	0x500460	sub_500460	ReleaseCachedTextureByName
+sro_client	0x500470	sub_500470	ReleaseCachedTextureNow
