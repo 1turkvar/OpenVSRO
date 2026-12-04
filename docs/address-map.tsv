@@ -22826,3 +22826,8 @@ sro_client	0x6449d0	sub_6449D0	CIFMessageBox::HandleMessageBoxKey
 sro_client	0x648810	sub_648810	CIFMessageBox::SimulateAcceptKey
 sro_client	0x648820	sub_648820	CIFMessageBox::SetContext
 sro_client	0x63c240	sub_63C240	CIFMessageBox::SetRowPrice
+sro_client	0x63cdd0	sub_63CDD0	CIFMessageBox::SetFortressActionMessage
+sro_client	0x643250	sub_643250	CIFMessageBox::SetMessageText
+sro_client	0x6419f0	sub_6419F0	CIFMessageBox::SetListMessageText
+sro_client	0x6413a0	sub_6413A0	CIFMessageBox::LayoutListMessageBox
+sro_client	0x643e50	sub_643E50	CIFMessageBox::ConfigureTextDialog

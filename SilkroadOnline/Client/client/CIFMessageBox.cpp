@@ -12,6 +12,8 @@
 #include "SGuildMemberView.h"
 #include "SPartyMatchRequestView.h"
 #include "SGFontTextureView.h"                   // FontTextureView().nTextWidth
+#include "CGFontTexture.h"                      // the text width of a text-box row
+#include "SIFListItem.h"                        // the text-box rows
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "Data/CCharacterData.h"                // SCharacterRecord (byCountry)
 #include "BSLib/BSDebug.h"                      // BSDebugOutput
@@ -215,6 +217,37 @@ namespace
         if ( CIFEdit_IsNumericInput(pEdit) && nValue > CIFEdit_GetMaxNumber(pEdit) )
             nValue = CIFEdit_GetMaxNumber(pEdit);
         return nValue;
+    }
+
+    // The buttons of a text dialog for byListButtons, centred on x + cx / 2 at height y (inlined in
+    // LayoutListMessageBox and ConfigureTextDialog): "yes" / "no" side by side, or one button.
+    void PlaceTextDialogButtons(CIFButton* pOk, CIFButton* pCancel, BYTE byListButtons, int x, int cx, int y)
+    {
+        switch ( byListButtons )
+        {
+        case CIFMessageBox::LISTBUTTONS_CONFIRM:
+            pOk->MoveTo(cx / 2 + x - 38, y);
+            pOk->SetVisible(1);
+            pOk->SetText(UIText(L"UIIT_CTL_CONFIRM"));
+            pCancel->SetVisible(0);
+            break;
+        case CIFMessageBox::LISTBUTTONS_YES_NO:
+            pOk->MoveTo(cx / 2 + x - 81, y);
+            pCancel->MoveTo(cx / 2 + x + 5, y);
+            pOk->SetText(UIText(L"UIIT_CTL_YES"));
+            pOk->SetVisible(1);
+            pCancel->SetText(UIText(L"UIIT_CTL_NO"));
+            pCancel->SetVisible(1);
+            break;
+        case CIFMessageBox::LISTBUTTONS_CANCEL:
+            pCancel->MoveTo(cx / 2 + x - 38, y);
+            pCancel->SetText(UIText(L"UIIT_CTL_CANCEL"));
+            pCancel->SetVisible(1);
+            pOk->SetVisible(0);
+            break;
+        default:
+            break;
+        }
     }
 }
 
@@ -1928,4 +1961,149 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
 
     // The common end: no third button.
     m_pButtonThird->SetVisible(0);
+}
+
+// --- message texts ----------------------------------------------------------------------------------
+
+// 0x63CDD0
+void CIFMessageBox::SetFortressActionMessage(LWString strName, int nValue1, int nValue2)
+{
+    wchar_t szBuffer[256];
+    switch ( m_nMsgType )
+    {
+    case MSGBOX_FORT_AIDE_REPAIR:
+        swprintf_s(szBuffer, 256, UIText(L"UIIT_MSG_FORT_BATTLEAIDE_REPAIR_WINDOW"), strName.c_str(), nValue1);
+        break;
+    case MSGBOX_FORT_STRUCTURE:
+        swprintf_s(szBuffer, 256, UIText(L"UIIT_MSG_FORT_BATTLEAIDE_CONSTRUCTION_WINDOW"), strName.c_str(),
+                   nValue1, nValue2);
+        break;
+    case MSGBOX_FORT_STRUCTURE2:
+        swprintf_s(szBuffer, 256, UIText(L"UIIT_MSG_FORT_BATTLEAIDE_UPGRADE_WINDOW"), strName.c_str(),
+                   nValue1, nValue2);
+        break;
+    default:
+        return;
+    }
+    CIFWnd* pText = m_resource.FindValueByKey(CONTROL_FORTRESS_TEXT, true);
+    pText->SetText(szBuffer);
+    pText->SetVisible(1);
+}
+
+// 0x643250
+void CIFMessageBox::SetMessageText(LWString strText, DWORD dwColor, int nLineOption)
+{
+    if ( IsSml2Text(&strText) )
+    {
+        SetListMessageText(strText);
+        return;
+    }
+    m_pTextBox->SetExtentAlias(600, 1);
+    CIFTextBox_AddTextW(m_pTextBox, &strText, 0, dwColor, dwColor, dwColor, 0, nLineOption);
+    LayoutListMessageBox();
+}
+
+// 0x6419F0
+void CIFMessageBox::SetListMessageText(const LWString& strText)
+{
+    if ( m_pExtraText )
+        CGWnd::DestroyWnd(m_pExtraText);
+    m_pExtraText = NULL;
+    RECT rcNone = { 0, 0, 0, 0 };
+    m_pExtraText = static_cast<CIFWnd*>(CGWnd::CreateWnd(this, &g_CIFPMLRuntimeClass, &rcNone, CONTROL_EXTRA_TEXT, 0));
+
+    // The markup text goes below the text box's lines, with the text box's alignment.
+    int nLinesHeight = m_pTextBox->GetContentExtent() * m_pTextBox->GetRowHeight();
+    POINT ptTextBox;
+    m_pTextBox->GetPosition(&ptTextBox);
+    m_pExtraText->MoveTo(ptTextBox.x, ptTextBox.y + nLinesHeight);
+    m_pExtraText->SetLayoutValue1(m_pTextBox->m_layoutValue1);
+    m_pExtraText->SetLayoutValue2(m_pTextBox->m_layoutValue2);
+    m_pExtraText->SetText(strText.c_str());
+    CIFPML_FitToText(m_pExtraText);
+
+    // Blank text-box lines reserve its height, so that LayoutListMessageBox sizes the box for it.
+    SIZE sizeText;
+    m_pExtraText->GetSize(&sizeText);
+    int nBlankLines = (m_pTextBox->GetRowHeight() + sizeText.cy - 1) / m_pTextBox->GetRowHeight();
+    if ( nBlankLines > 0 )
+    {
+        LString strBlank(" ");
+        for ( ; nBlankLines; --nBlankLines )
+            CIFTextBox_AddTextA(m_pTextBox, &strBlank, 0, (DWORD)-1, (DWORD)-1, (DWORD)-1, 0, 1);
+    }
+    LayoutListMessageBox();
+}
+
+// 0x6413A0
+void CIFMessageBox::LayoutListMessageBox()
+{
+    // The widest line and the number of lines of the text box.
+    int nTextWidth = 0;
+    int nLines = 0;
+    LList<SIFListItem>::Type* pItems = m_pTextBox->GetItems();
+    for ( LList<SIFListItem>::Type::iterator it = pItems->begin(); it != pItems->end(); ++it )
+    {
+        int nWidth = it->pFont->GetTextWidth();
+        if ( nTextWidth <= nWidth )
+            nTextWidth = nWidth;
+        ++nLines;
+    }
+    if ( m_pExtraText )
+    {
+        SIZE sizeText;
+        m_pExtraText->GetSize(&sizeText);
+        if ( nTextWidth <= sizeText.cx )
+            nTextWidth = sizeText.cx;
+    }
+    int nTextHeight = nLines * m_pTextBox->GetRowHeight();
+
+    // The box grows to the text (never shrinks below its current size).
+    RECT rcBox;
+    GetRect(&rcBox);   // {x, y, cx, cy}
+    int cx = rcBox.right - TEXT_DIALOG_MARGIN_X;
+    int cy = rcBox.bottom - TEXT_DIALOG_MARGIN_Y;
+    if ( nTextWidth > cx )
+        cx = nTextWidth;
+    if ( nTextHeight > cy )
+        cy = nTextHeight;
+    SetExtentAlias(cx + TEXT_DIALOG_MARGIN_X, cy + TEXT_DIALOG_MARGIN_Y);
+    m_pTextBox->SetExtentAlias(cx, cy);
+
+    GetRect(&rcBox);
+    if ( m_pExtraText )
+    {
+        // Centre the markup text horizontally.
+        RECT rcText;
+        m_pExtraText->GetRect(&rcText);
+        m_pExtraText->MoveTo(rcBox.left, rcText.top);
+        m_pExtraText->TranslateSubtree((rcBox.right - rcText.right) / 2, 0);
+    }
+    PlaceTextDialogButtons(m_pButtonOk, m_pButtonCancel, m_byListButtons, rcBox.left, rcBox.right,
+                           rcBox.top + rcBox.bottom - TEXT_DIALOG_BUTTON_Y);
+}
+
+// 0x643E50
+void CIFMessageBox::ConfigureTextDialog(LWString strText, LWString strTitleKey, BYTE byListButtons, int cx, int cy)
+{
+    m_byListButtons = byListButtons;
+    SetExtentAlias(cx, cy);
+    POINT pos;
+    GetPosition(&pos);
+    SetText(GetTextByAnsiKey(&g_nameTextTable, &strTitleKey)->c_str());
+    m_pTextBox->MoveTo(pos.x + 30, pos.y + 65);
+    m_pTextBox->SetExtentAlias(cx - TEXT_DIALOG_MARGIN_X, cy - TEXT_DIALOG_MARGIN_Y);
+    CIFTextBox_Clear(m_pTextBox);
+
+    if ( !strText.empty() )
+    {
+        // SetMessageText also places the buttons (LayoutListMessageBox).
+        SetMessageText(strText, (DWORD)-1, 1);
+        return;
+    }
+    SIZE size;
+    GetSize(&size);
+    // BUG(CL-1403): the button row is placed at the box height, without the box's y position.
+    PlaceTextDialogButtons(m_pButtonOk, m_pButtonCancel, byListButtons, pos.x, size.cx,
+                           size.cy - TEXT_DIALOG_BUTTON_Y);
 }
