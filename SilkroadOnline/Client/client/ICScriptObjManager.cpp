@@ -1,4 +1,24 @@
 #include "client/ICScriptObjManager.h"
+#include "client/CICScriptObj.h"
+
+// --- foreign globals / functions (the entity manager, unported; typed externs with their addresses) ---
+extern BYTE  g_CICScriptObjClassMeta;    // 0x00EF1D8C  CICScriptObj (slot 0, 0x9E45B0)
+extern BYTE  g_CIDecoDisappearClassMeta; // 0x0110A790  CIDecoDisappear (fade-out)
+class CEntityManager;
+extern CEntityManager* g_pEntityManager; // 0x0110F7D8
+extern CIEntity* (__thiscall* CEntityManager_CreateEntity)(CEntityManager* pManager, const void* pRuntimeClass,
+                                                           void* pCreateParam);                 // 0xBA36D0
+extern CIEntity* (__thiscall* FindMappedValueById)(CEntityManager* pManager, DWORD dwEntityId);  // 0x517250
+// CEntityManager::DestroyDeferredEntity: remove and destroy the entity now.
+extern void (__thiscall* CEntityManager_DestroyDeferredEntity)(CEntityManager* pManager, CIEntity* pEntity); // 0xBA3200
+// CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
+extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
+
+namespace
+{
+    const int   kNoMoreIds          = -1;
+    const float kRemoveFadeSeconds  = 1.5f;   // flt_D819EC
+}
 
 // ICScriptObjManager.cpp: CICScriptObjManager (original obj icscriptobj.cpp, see the header).
 
@@ -198,3 +218,59 @@ void CICScriptObjManager::InitAnimationTable()
 }
 
 #undef ANI_ENTRY
+
+// 0x9E36F0
+CICScriptObj* CICScriptObjManager::CreateScriptObject(int* pnId)
+{
+    if (m_nNextObjID == kNoMoreIds)
+        return NULL;
+    // BUG(CL-1028): the entity is NULL while the entity manager is locked; it is used unchecked.
+    CICScriptObj* pObj = static_cast<CICScriptObj*>(
+        CEntityManager_CreateEntity(g_pEntityManager, &g_CICScriptObjClassMeta, NULL));
+    m_mapObj.insert(LMap<int, DWORD>::Type::value_type(m_nNextObjID, pObj->m_dwEntityId));
+    *pnId = m_nNextObjID++;
+    return pObj;
+}
+
+// 0x9E48C0
+void CICScriptObjManager::RemoveObjectByKey(int nId, int bImmediate)
+{
+    LMap<int, DWORD>::Type::iterator it = m_mapObj.find(nId);
+    if (it == m_mapObj.end())
+        return;
+    DWORD dwEntityId = it->second;
+    if (bImmediate)
+    {
+        CIEntity* pEntity = FindMappedValueById(g_pEntityManager, dwEntityId);
+        if (pEntity)
+            CEntityManager_DestroyDeferredEntity(g_pEntityManager, pEntity);
+    }
+    else
+    {
+        // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
+        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearClassMeta, NULL);
+        SetFadeFromFull(pDisappear, dwEntityId, kRemoveFadeSeconds);
+    }
+    m_mapObj.erase(it);
+}
+
+// 0x9E4960
+CICScriptObj* CICScriptObjManager::FindLiveObject(int nId)
+{
+    LMap<int, DWORD>::Type::iterator it = m_mapObj.find(nId);
+    if (it == m_mapObj.end())
+        return NULL;
+    CIEntity* pEntity = FindMappedValueById(g_pEntityManager, it->second);
+    if (!pEntity)
+        m_mapObj.erase(it);
+    return static_cast<CICScriptObj*>(pEntity);
+}
+
+// 0x9E4D20
+int CICScriptObjManager::GetAnimationID(const LWString& strName)
+{
+    LHashMap<LWString, int>::Type::iterator it = m_hashAnimationID.find(strName);
+    if (it == m_hashAnimationID.end())
+        return -1;
+    return it->second;
+}

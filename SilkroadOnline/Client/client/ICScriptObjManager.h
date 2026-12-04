@@ -9,7 +9,7 @@
 
 #include "BSLib/PoolStl.h"      // the client's containers use the pooled allocator
 
-class CICScriptObj;             // ICScriptObj.h (later layer): the value type of m_mapObj
+class CICScriptObj;             // CICScriptObj.h
 
 // CICScriptObjManager (vftable 0xDE4648, 1 slot), size 0x3C. One global instance
 // (g_ICScriptObjManager 0xEF1CF8, dynamic initializer 0xD76800, atexit 0xD7D130). It keeps the
@@ -26,10 +26,21 @@ public:
     // insert order of the binary (insert keeps the first entry of a name).
     void InitAnimationTable();
 
+    // 0x9E36F0 (CreateScriptObject): a new CICScriptObj entity (the entity manager's), kept under
+    // the next id, which goes to *pnId. NULL once the ids ran out (m_nNextObjID == -1).
+    CICScriptObj* CreateScriptObject(int* pnId);
+    // 0x9E48C0 (RemoveObjectByKey): drop object nId: destroyed at once with bImmediate, else faded
+    // out over 1.5 s by a CIDecoDisappear.
+    void RemoveObjectByKey(int nId, int bImmediate);
+    // 0x9E4960: the live object nId, or NULL (an id whose entity is gone is dropped).
+    CICScriptObj* FindLiveObject(int nId);
+    // 0x9E4D20 (FindIndexByName): the id of the animation strName, or -1.
+    int GetAnimationID(const LWString& strName);
+
 public:
-    // +04: the live script objects by id (node size 0x18). The value is the +0x30 member of the
-    // entity that 0x9E36F0 creates (that method comes with CICScriptObj).
-    LMap<int, CICScriptObj*>::Type m_mapObj;
+    // +04: the live script objects by id (node size 0x18): the entity id (CIEntity::m_dwEntityId) of
+    // the CICScriptObj CreateScriptObject made.
+    LMap<int, DWORD>::Type m_mapObj;
     // +10: the next id 0x9E36F0 hands out (0 from the constructor; -1 blocks creation).
     int m_nNextObjID;
     // +14: animation name -> animation id (list node 0x28 = pair<const wstring, int>).
