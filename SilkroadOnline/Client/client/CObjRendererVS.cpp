@@ -11,6 +11,9 @@
 #include "CCompoundObj.h"
 #include "CRTGeometry.h"
 #include "CRTSocket.h"
+#include "CRTModDriver.h"
+#include "CVBDynamic.h"          // m_pObjectVB: the object vertex stream of the dynamic batches
+#include "CVBStatic.h"           // the resources' vertex buffers
 #include <strsafe.h>             // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
 class IFileManager;
@@ -20,11 +23,6 @@ class IFileManager;
 extern void (__thiscall* CCompoundObj_ApplyFogState)(CCompoundObj* pModel, DWORD* pFogOverrideFlags);              // 0xC31450
 extern void (__thiscall* CCompoundObj_RenderOverlays)(CCompoundObj* pModel);                                       // 0xC30FA0
 extern void (__thiscall* CCompoundObj_RenderProjectedOverlays)(CCompoundObj* pModel);                              // 0xC30D50
-extern void (__thiscall* CRTModDriver_ResetModifiers)(CRTModDriver* pDriver);                                      // 0xC44FF0
-extern void (__thiscall* CRTModDriver_SetModifierRange)(CRTModDriver* pDriver, DWORD dwGeometryKey,
-                                                        SCompoundMaterial* pMaterial, DWORD* pModifierFlags);      // 0xC45110
-extern void (__thiscall* CRTModDriver_SetModifierValue)(CRTModDriver* pDriver, DWORD dwGeometryKey,
-                                                        DWORD* pModifierFlags);                                    // 0xC452B0
 extern void (__thiscall* CRTSocket_SetScale)(CRTSocket* pSocket, float fScale);                                    // 0xC4AAF0
 extern void (__thiscall* Mixer_UpdateTransform)(CAniMixer* mixer, DWORD dt, int intermediate);                     // 0xC54200
 extern void UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicate);                                // 0xC526E0
@@ -34,6 +32,20 @@ extern CShaderBlock* (__thiscall* CShaderBlockManager_GetOrLoadShaderBlock)(CSha
                                                                             const LString* pPath);       // 0xC59650
 extern BOOL (__thiscall* CShaderBlockManager_ResolveDefines)(CShaderBlockManager* pManager, const LString* pDefines,
                                                              LString* pSource);                          // 0xC57B50
+// The resource (CResObject, unported; its SCRTGeometryResourceElem view) material-set lookups, as in
+// CRTGeometry.cpp.
+extern SCRTGeometryMaterialResourceElem* (__thiscall* Resource_FindMaterial_BC7FF0)(SCRTGeometryResourceElem* resource, int materialSet, DWORD materialId); // 0xBC7FF0
+extern int   (__thiscall* Resource_GetMaterialSlotCount_BC8050)(SCRTGeometryResourceElem* resource, int materialSet); // 0xBC8050
+// 0xC39F70 (CRTGeometry, index GetAnimationGroup): the texture of a material - the m_materialOverrides
+// entry of (materialSet << 16 | materialId) when its object (an unmodelled type, vtable slot 2) has
+// one, else the resource material's (0xBF8280).
+extern IDirect3DBaseTexture9* (__thiscall* CRTGeometry_GetMaterialTexture)(CRTGeometry* pGeometry, DWORD dwMaterialId);
+// 0xBC7F60 (MtlMeshDataBatch::GetLightmapTexture): the lightmap of a resource's lightmap range (its
+// +0x20 source's +0x50 sub-object, vtable slot 2; NULL without one).
+extern IDirect3DBaseTexture9* (__thiscall* MtlMeshDataBatch_GetLightmapTexture)(const SCRTGeometryRangeElem* pRange);
+// Skeleton branch lookups (as in CCompoundObj.cpp).
+extern CRTBranch* (__thiscall* Skeleton_FindBranch)(CRTSkeleton* skeleton, DWORD branchId);        // 0xBF0580
+extern CRTBranch* (__thiscall* Skeleton_GetPrimaryBranch)(CRTSkeleton* skeleton);                  // 0xC4C2E0
 
 namespace
 {
@@ -111,6 +123,146 @@ namespace
     CRTSocket* AsSocket(SRTSocket* pSocket)
     {
         return reinterpret_cast<CRTSocket*>(pSocket);
+    }
+
+    // ---- the mesh passes ----
+
+    typedef LVector<SCRTGeometryMaterialSlotElem>::Type MaterialSlotVector;
+
+    // A queue item's world matrix is followed by the item's blend colour (the items of the client never
+    // carry a matrix, so the model's packed colour is used).
+    struct SRenderItemWorld
+    {
+        D3DXMATRIX matWorld;         // +0x00
+        D3DCOLOR   dwBlendColor;     // +0x40
+    };
+    C_ASSERT(offsetof(SRenderItemWorld, dwBlendColor) == 0x40);
+
+    // The material records of a resource are D3DMATERIAL9 from their diffuse colour on (SetMaterial).
+    const D3DMATERIAL9* AsD3DMaterial(const SCRTGeometryMaterialResourceElem* pMaterial)
+    {
+        return reinterpret_cast<const D3DMATERIAL9*>(pMaterial->diffuse);
+    }
+    C_ASSERT(offsetof(SCRTGeometryMaterialResourceElem, power) - offsetof(SCRTGeometryMaterialResourceElem, diffuse)
+             == offsetof(D3DMATERIAL9, Power));
+    // The model's material has the same layout.
+    const D3DMATERIAL9* AsD3DMaterial(const SCompoundMaterial* pMaterial)
+    {
+        return reinterpret_cast<const D3DMATERIAL9*>(pMaterial);
+    }
+    C_ASSERT(sizeof(SCompoundMaterial) == sizeof(D3DMATERIAL9));
+
+    // The material slots of the geometry's level of detail: its own coverage once built, else the
+    // resource's.
+    const MaterialSlotVector& GetMaterialSlots(const CRTGeometry* pGeometry)
+    {
+        const int nVariant = pGeometry->GetIndexBufferVariant();
+        if (pGeometry->m_materialCoverageBuilt)
+            return pGeometry->m_materialSlots[nVariant];
+        return pGeometry->m_resource->materialSlots[nVariant];
+    }
+
+    // The lightmap slots of the level of detail (the base ones when that level has no index buffer).
+    const MaterialSlotVector& GetLightmapMaterialSlots(const CRTGeometry* pGeometry)
+    {
+        const int nVariant = pGeometry->GetIndexBufferVariant();
+        const SCRTGeometryResourceElem* pResource = pGeometry->m_resource;
+        if (pResource->apIndexBuffer[nVariant])
+            return pResource->lightmapMaterialSlots[nVariant];
+        return pResource->lightmapMaterialSlots[0];
+    }
+
+    int GetMaterialSlotCount(CRTGeometry* pGeometry)
+    {
+        return Resource_GetMaterialSlotCount_BC8050(pGeometry->m_resource, pGeometry->m_materialSet);
+    }
+
+    SCRTGeometryMaterialResourceElem* FindMaterial(CRTGeometry* pGeometry, DWORD dwMaterialId)
+    {
+        return Resource_FindMaterial_BC7FF0(pGeometry->m_resource, pGeometry->m_materialSet, dwMaterialId);
+    }
+
+    // Stream 0 from a resource's static vertex buffer.
+    void SetVertexStream(CVBStatic* pVertexBuffer)
+    {
+        IVBStatic* pBuffer = pVertexBuffer;
+        const UINT nStride = pBuffer->GetVertexStride();
+        g_RStateMgr.m_pDevice->SetStreamSource(0, pBuffer->GetVertexBuffer(), 0, nStride);
+    }
+
+    // The texture coordinates of the material flags (the static pass; the skinned and dynamic passes
+    // test MTRL_TEX_REVERSE first).
+    int GetMaterialTexCoord(DWORD dwFlags)
+    {
+        if (dwFlags & CObjRendererVS::MTRL_TEX_SPHERE_MAP)
+            return CObjRendererVS::TEXCOORD_SPEC;
+        if (dwFlags & CObjRendererVS::MTRL_TEX_MULTI)
+            return CObjRendererVS::TEXCOORD_MULTITEX;
+        if (dwFlags & CObjRendererVS::MTRL_TEX_ANIMATED)
+            return CObjRendererVS::TEXCOORD_TEXANI0;
+        if (dwFlags & CObjRendererVS::MTRL_TEX_ANIMATED1)
+            return CObjRendererVS::TEXCOORD_TEXANI1;
+        return CObjRendererVS::TEXCOORD_TEXTURE0;
+    }
+
+    BOOL IsReverseAnimated(DWORD dwFlags)
+    {
+        return (dwFlags & CObjRendererVS::MTRL_TEX_REVERSE) && (dwFlags & CObjRendererVS::MTRL_TEX_ANIMATED);
+    }
+
+    // TEXCOORD_TEXANI1R of a model with its own colour: stage 1 modulates the texture with the diffuse 2x.
+    void SetReverseAnimatedStage()
+    {
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    }
+
+    // The material texture on stage 0, or on stage 1 with MTRL_TEXTURE_STAGE1.
+    void SetMaterialTexture(DWORD dwFlags, IDirect3DBaseTexture9* pTexture)
+    {
+        g_RStateMgr.SetTexture((dwFlags & CObjRendererVS::MTRL_TEXTURE_STAGE1) ? 1 : 0, pTexture);
+    }
+
+    // One index range of a material slot as a triangle list.
+    void DrawRange(const SCRTGeometryRangeElem& range)
+    {
+        g_RStateMgr.DrawIndexedPrimitive(D3DPT_TRIANGLELIST, range.baseVertex, 0, range.vertexCount,
+                                         range.firstIndex, range.indexCount / 3);
+    }
+
+    // Set a render state on the device at once: the pending change is dropped and the cache updated.
+    void ForceRenderState(D3DRENDERSTATETYPE state, DWORD dwValue)
+    {
+        g_RStateMgr.m_mapPendingRenderState.erase(state);
+        g_RStateMgr.m_adwRenderState[state] = dwValue;
+        g_RStateMgr.m_pDevice->SetRenderState(state, dwValue);
+    }
+
+    // The end of the skinned passes: the fog start / end / colour reach the device again (zero first,
+    // then their current values), around the cache.
+    void ResendFogStates()
+    {
+        DWORD dwFogStart;
+        DWORD dwFogEnd;
+        DWORD dwFogColor;
+        g_RStateMgr.GetRenderState(D3DRS_FOGSTART, &dwFogStart);
+        g_RStateMgr.GetRenderState(D3DRS_FOGEND, &dwFogEnd);
+        g_RStateMgr.GetRenderState(D3DRS_FOGCOLOR, &dwFogColor);
+        ForceRenderState(D3DRS_FOGSTART, 0);
+        ForceRenderState(D3DRS_FOGEND, 0);
+        ForceRenderState(D3DRS_FOGCOLOR, 0);
+        ForceRenderState(D3DRS_FOGSTART, dwFogStart);
+        ForceRenderState(D3DRS_FOGEND, dwFogEnd);
+        ForceRenderState(D3DRS_FOGCOLOR, dwFogColor);
+    }
+
+    void SetCompoundVec4(SCompoundVec4& v, const float* pf)
+    {
+        v.x = pf[0];
+        v.y = pf[1];
+        v.z = pf[2];
+        v.w = pf[3];
     }
 }
 
@@ -796,20 +948,20 @@ void CObjRendererVS::RenderObjects(int nCount, const LVector<SRenderItem>::Type*
                     continue;
                 m_dwModifierFlags = 4096;
                 if (m_pModDriver)
-                    CRTModDriver_SetModifierRange(m_pModDriver, m_dwGeometryKey, &pObject->m_material, &m_dwModifierFlags);
+                    m_pModDriver->SetModifierRange(m_dwGeometryKey, &pObject->m_material, &m_dwModifierFlags);
                 BindIndexBuffer(SelectIndexBuffer(m_pCurrentGeometry));
                 if (m_pCurrentGeometryResource->dwFlags & SCRTGeometryResourceElem::FLAG_TWO_SIDED)
                     RenderMeshTwoSided();
                 else
                     RenderMesh();
                 if (m_pModDriver)
-                    CRTModDriver_SetModifierValue(m_pModDriver, m_dwGeometryKey, &m_dwModifierFlags);
+                    m_pModDriver->SetModifierValue(m_dwGeometryKey, &m_dwModifierFlags);
             }
             BindIndexBuffer(NULL);
             EndObjectPass();
 
             if (m_pModDriver)
-                CRTModDriver_ResetModifiers(m_pModDriver);
+                m_pModDriver->ResetModifiers();
             pObject->ProcessAttachedCallbacks();
             pObject->ResetActivePaletteModifiers();
             g_RStateMgr.SetRenderState(D3DRS_FOGENABLE, m_dwSavedFogEnable);
@@ -827,5 +979,624 @@ void CObjRendererVS::RenderObjects(int nCount, const LVector<SRenderItem>::Type*
                 g_RStateMgr.SetRenderState(D3DRS_LIGHTING, TRUE);
         }
         pObject->InvokeAttachedCallback(6);
+    }
+}
+
+// ---- the mesh passes -----------------------------------------------------------------------------
+
+namespace
+{
+    // The bone palette of a skinned geometry: the sockets of the skeleton branch keyed like the geometry,
+    // else of the skeleton's first branch (NULL without either).
+    const LVector<SRTSocket*>::Type* GetBonePalette(CCompoundObj* pObject, DWORD dwBranchId)
+    {
+        CRTBranch* pBranch = Skeleton_FindBranch(pObject->m_pSkeleton, dwBranchId);
+        if (!pBranch)
+            pBranch = Skeleton_GetPrimaryBranch(pObject->m_pSkeleton);
+        return pBranch ? &pBranch->m_sockets : NULL;
+    }
+
+    // The bones of an index range: its source range's in a built coverage, else its own.
+    const LVector<WORD>::Type* GetRangeBones(const SCRTGeometryRangeElem& range)
+    {
+        return range.sourceRange ? &range.sourceRange->indices : &range.indices;
+    }
+}
+
+void CObjRendererVS::SetMaterialColorConstants(const float* pfDiffuse)
+{
+    D3DXVECTOR4 vColor(pfDiffuse[0] * g_RStateMgr.m_light0Diffuse.r, pfDiffuse[1] * g_RStateMgr.m_light0Diffuse.g,
+                       pfDiffuse[2] * g_RStateMgr.m_light0Diffuse.b, 1.0f);
+    SetShaderConstant(VSC_MATERIAL_COLOR2, vColor, 1);
+    if (m_bPointLight == TRUE)
+    {
+        vColor.x = pfDiffuse[0] * g_RStateMgr.m_light1Diffuse.r;
+        vColor.y = pfDiffuse[1] * g_RStateMgr.m_light1Diffuse.g;
+        vColor.z = pfDiffuse[2] * g_RStateMgr.m_light1Diffuse.b;
+        SetShaderConstant(VSC_POINT_LIGHT_MATERIAL, vColor, 1);
+    }
+}
+
+int CObjRendererVS::SelectMaterialLight(DWORD dwMaterialFlags) const
+{
+    if (g_GlobalObj.GetOption1A8() && (dwMaterialFlags & MTRL_SELF_LIT_AT_NIGHT))
+        return LIGHT_NONE;
+    return m_bPointLight ? LIGHT_POINT : LIGHT_DIRECTIONAL;
+}
+
+D3DCOLOR CObjRendererVS::GetBlendColor() const
+{
+    if (m_pItemWorldMatrix)
+        return reinterpret_cast<const SRenderItemWorld*>(m_pItemWorldMatrix)->dwBlendColor;
+    return static_cast<CCompoundObj*>(m_pCurrentObject)->m_packedColor;
+}
+
+// Stage 0 modulates the texture with the diffuse, stage 1 the result with the lightmap by the model's
+// lightmap operation (CCompoundObj::m_dwLightmapColorOp, D3DTOP_MODULATE2X by default).
+void CObjRendererVS::BeginLightmapStages()
+{
+    const DWORD dwLightmapOp = static_cast<CCompoundObj*>(m_pCurrentObject)->m_dwLightmapColorOp;
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, dwLightmapOp);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+}
+
+// A material without a texture: stage 0 passes the diffuse, a 2x lightmap is modulated 1x.
+void CObjRendererVS::SetUntexturedLightmapStages()
+{
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    if (static_cast<CCompoundObj*>(m_pCurrentObject)->m_dwLightmapColorOp == D3DTOP_MODULATE2X)
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE);
+}
+
+void CObjRendererVS::ResetLightmapStages()
+{
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, static_cast<CCompoundObj*>(m_pCurrentObject)->m_dwLightmapColorOp);
+}
+
+// 0xBF0E20
+void CObjRendererVS::RenderStaticMeshes()
+{
+    CCompoundObj* pObject = static_cast<CCompoundObj*>(m_pCurrentObject);
+    if (m_bPointLightDisabled)
+        pObject->ApplyLightingTextureState(&m_dwModifierFlags);
+    SetVertexStream(m_pCurrentGeometry->m_resource->pVertexBuffer);
+
+    const MaterialSlotVector& slots = GetMaterialSlots(m_pCurrentGeometry);
+    for (int nMaterial = 0; nMaterial < GetMaterialSlotCount(m_pCurrentGeometry); ++nMaterial)
+    {
+        const SCRTGeometryMaterialSlotElem& slot = slots[nMaterial];
+        if (!slot.triangleCount)
+            continue;
+        const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
+        DWORD dwFlags = m_dwModifierFlags | pMaterial->dwMaterialFlags;
+        if (m_pModDriver)
+            m_pModDriver->SetModifierParameters(m_dwGeometryKey, nMaterial, &pObject->m_material, &dwFlags);
+        SelectVertexShader(TECHNIQUE_STATIC, SelectMaterialLight(dwFlags), GetMaterialTexCoord(dwFlags));
+        if (m_bPointLightDisabled)
+        {
+            ApplyMaterialFlags(dwFlags);   // the model's own colour is in the constants already
+        }
+        else if (!(dwFlags & MTRL_KEEP_STATES))
+        {
+            ApplyMaterialFlags(dwFlags);
+            SetMaterialColorConstants(pMaterial->diffuse);
+        }
+        SetMaterialTexture(dwFlags, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial));
+
+        const D3DCOLOR dwBlendColor = GetBlendColor();
+        ApplyColorBlend(dwBlendColor, dwFlags);
+        for (LVector<SCRTGeometryRangeElem>::Type::const_iterator it = slot.ranges.begin(); it != slot.ranges.end(); ++it)
+        {
+            if (it->indexCount)
+                DrawRange(*it);
+        }
+        RestoreColorBlend(dwBlendColor);
+        if (!(dwFlags & MTRL_KEEP_STATES))
+            RestoreMaterialFlags(dwFlags);
+        if (m_pModDriver)
+            m_pModDriver->SetModifierValues(m_dwGeometryKey, nMaterial, &dwFlags);
+    }
+    if (m_bPointLightDisabled)
+        pObject->RestoreTextureState(&m_dwModifierFlags);
+}
+
+// 0xBF0890
+void CObjRendererVS::RenderLightmapPass(const D3DXMATRIX* pWorld, BOOL bSingleObject)
+{
+    UNREFERENCED_PARAMETER(pWorld);
+    // BUG(CL-1081): the shader is unbound but m_nCurrentShaderKey still names it.
+    g_RStateMgr.SetVertexShader(NULL);
+    g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX2);
+    SetSoftwareVertexProcessing(FALSE);
+    DWORD dwFlags = 0;
+    if (bSingleObject)
+        BeginLightmapStages();
+    else
+        ApplyMaterialFlags(MTRL_MODULATE2X);
+    // quirk: set on the device past BindIndexBuffer, whose cache (m_pBoundIndexBuffer) goes stale.
+    g_RStateMgr.m_pDevice->SetIndices(m_pCurrentGeometry->GetLightmapIndexBuffer()->m_pIB);
+    SetVertexStream(m_pCurrentGeometry->m_resource->pLightmapVertexBuffer);
+
+    const MaterialSlotVector& slots = GetLightmapMaterialSlots(m_pCurrentGeometry);
+    for (int nMaterial = 0; nMaterial < GetMaterialSlotCount(m_pCurrentGeometry); ++nMaterial)
+    {
+        const SCRTGeometryMaterialSlotElem& slot = slots[nMaterial];
+        if (!slot.triangleCount)
+            continue;
+        if (bSingleObject)
+        {
+            const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
+            g_RStateMgr.SetTexture(0, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial));
+            dwFlags = m_dwModifierFlags | (pMaterial->dwMaterialFlags & ~MTRL_TWO_SIDED);
+            if (!(dwFlags & MTRL_KEEP_STATES))
+            {
+                ApplyMaterialFlags(dwFlags & ~MTRL_MODULATE2X);
+                g_RStateMgr.m_pDevice->SetMaterial(AsD3DMaterial(pMaterial));
+            }
+            if (!CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial))
+                SetUntexturedLightmapStages();
+        }
+        else
+        {
+            g_RStateMgr.SetTexture(0, NULL);
+        }
+        // (the original also reads D3DRS_CULLMODE into an unused local here)
+        for (LVector<SCRTGeometryRangeElem>::Type::const_iterator it = slot.ranges.begin(); it != slot.ranges.end(); ++it)
+        {
+            if (!it->indexCount)
+                continue;
+            if (bSingleObject)
+                g_RStateMgr.SetTexture(1, MtlMeshDataBatch_GetLightmapTexture(&*it));
+            DrawRange(*it);
+        }
+        if (bSingleObject)
+        {
+            ResetLightmapStages();
+            if (!(dwFlags & MTRL_KEEP_STATES))
+                RestoreMaterialFlags(dwFlags);
+        }
+    }
+    if (bSingleObject)
+    {
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+        g_RStateMgr.SetTexture(1, NULL);
+    }
+    SetSoftwareVertexProcessing(TRUE);
+}
+
+// 0xBF1250
+void CObjRendererVS::RenderLightmappedMeshes()
+{
+    CCompoundObj* pObject = static_cast<CCompoundObj*>(m_pCurrentObject);
+    BeginLightmapStages();
+    SetVertexStream(m_pCurrentGeometry->m_resource->pLightmapVertexBuffer);
+
+    const MaterialSlotVector& slots = GetLightmapMaterialSlots(m_pCurrentGeometry);
+    for (int nMaterial = 0; nMaterial < GetMaterialSlotCount(m_pCurrentGeometry); ++nMaterial)
+    {
+        const SCRTGeometryMaterialSlotElem& slot = slots[nMaterial];
+        if (!slot.triangleCount)
+            continue;
+        const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
+        g_RStateMgr.SetTexture(0, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial));
+        DWORD dwFlags = m_dwModifierFlags | pMaterial->dwMaterialFlags;
+        SelectVertexShader(TECHNIQUE_LIGHTMAP, SelectMaterialLight(dwFlags), TEXCOORD_TEXTURE0);
+        if (m_pModDriver)
+            m_pModDriver->SetModifierParameters(m_dwGeometryKey, nMaterial, &pObject->m_material, &dwFlags);
+        if (!(dwFlags & MTRL_KEEP_STATES))
+        {
+            ApplyMaterialFlags(dwFlags & ~MTRL_MODULATE2X);
+            SetMaterialColorConstants(pMaterial->diffuse);
+        }
+        if (!CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial))
+            SetUntexturedLightmapStages();
+
+        const D3DCOLOR dwBlendColor = GetBlendColor();
+        ApplyColorBlend(dwBlendColor, dwFlags);
+        for (LVector<SCRTGeometryRangeElem>::Type::const_iterator it = slot.ranges.begin(); it != slot.ranges.end(); ++it)
+        {
+            if (!it->indexCount)
+                continue;
+            g_RStateMgr.SetTexture(1, MtlMeshDataBatch_GetLightmapTexture(&*it));
+            DrawRange(*it);
+        }
+        RestoreColorBlend(dwBlendColor);
+        if (!(dwFlags & MTRL_KEEP_STATES))
+            RestoreMaterialFlags(dwFlags);
+        ResetLightmapStages();
+        if (m_pModDriver)
+        {
+            m_pModDriver->SetModifierValues(m_dwGeometryKey, nMaterial, &dwFlags);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        }
+    }
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTexture(1, NULL);
+}
+
+// 0xBF1840
+void CObjRendererVS::RenderDynamicMeshes()
+{
+    CCompoundObj* pObject = static_cast<CCompoundObj*>(m_pCurrentObject);
+    int nBaseVertex = 0;
+    DWORD dwStartIndex = 0;
+    g_RStateMgr.m_pDevice->SetStreamSource(0, m_pObjectVB->GetVertexBuffer(), 0, OBJECT_VB_STRIDE);
+    BindIndexBuffer(m_pIndexBuffer);
+    if (m_bPointLightDisabled)
+        pObject->ApplyLightingTextureState(&m_dwModifierFlags);
+
+    LVector<SCRTGeometryBatchElem*>::Type& batches = m_pCurrentGeometry->m_batches;
+    for (LVector<SCRTGeometryBatchElem*>::Type::iterator it = batches.begin(); it != batches.end(); ++it)
+    {
+        SCRTGeometryBatchElem* pBatch = *it;
+        if (!pBatch->usedVertexCount)
+            continue;
+        const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, pBatch->materialId);
+        DWORD dwFlags = m_dwModifierFlags | pBatch->dwMaterialFlags;
+        if (m_pModDriver)
+            m_pModDriver->SetModifierParameters(m_dwGeometryKey, pBatch->materialId, &pObject->m_material, &dwFlags);
+        int nTexCoord;
+        if (IsReverseAnimated(dwFlags))
+        {
+            nTexCoord = TEXCOORD_TEXANI1R;
+            if (m_bPointLightDisabled)
+                SetReverseAnimatedStage();
+        }
+        else
+        {
+            nTexCoord = GetMaterialTexCoord(dwFlags);
+        }
+        SelectVertexShader(TECHNIQUE_STATIC, SelectMaterialLight(dwFlags), nTexCoord);
+        if (m_bPointLightDisabled)
+        {
+            ApplyMaterialFlags(dwFlags);
+        }
+        else if (!(dwFlags & MTRL_KEEP_STATES))
+        {
+            ApplyMaterialFlags(dwFlags);
+            SetMaterialColorConstants(pMaterial->diffuse);
+        }
+
+        if (!pBatch->vertexBuffer && !BSAssertDialog(2174, s_szObjRendererVSFile, "pBatch->GetVB()"))
+            __debugbreak();
+        const int bVertices = m_pObjectVB->UploadVertices(pBatch->vertexBuffer, OBJECT_VB_STRIDE * pBatch->usedVertexCount,
+                                                          &nBaseVertex);
+        const BOOL bIndices = m_pIndexBuffer->SetData(pBatch->indexBuffer, sizeof(WORD) * pBatch->usedIndexCount,
+                                                      &dwStartIndex);
+        if (bVertices && bIndices)
+        {
+            SetMaterialTexture(dwFlags, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, pBatch->materialId));
+            const D3DCOLOR dwBlendColor = GetBlendColor();
+            ApplyColorBlend(dwBlendColor, dwFlags);
+            g_RStateMgr.DrawIndexedPrimitive(D3DPT_TRIANGLELIST, nBaseVertex, 0, pBatch->usedVertexCount, dwStartIndex,
+                                             pBatch->usedIndexCount / 3);
+            RestoreColorBlend(dwBlendColor);
+        }
+        if (!(dwFlags & MTRL_KEEP_STATES))
+            RestoreMaterialFlags(dwFlags);
+        if (m_pModDriver)
+            m_pModDriver->SetModifierValues(m_dwGeometryKey, pBatch->materialId, &dwFlags);
+    }
+    if (m_bPointLightDisabled)
+        pObject->RestoreTextureState(&m_dwModifierFlags);
+}
+
+// 0xBF2360
+void CObjRendererVS::RenderSkinnedPass(const D3DXMATRIX* pWorld, BOOL bSingleObject)
+{
+    UNREFERENCED_PARAMETER(pWorld);
+    const LVector<SRTSocket*>::Type* pBones = NULL;
+    int nTechnique = TECHNIQUE_STATIC;
+    if (m_pCurrentGeometryResource->dwSkinned == 1)
+    {
+        pBones = GetBonePalette(static_cast<CCompoundObj*>(m_pCurrentObject), m_dwGeometryKey);
+        nTechnique = TECHNIQUE_SKINNED;
+    }
+    SelectVertexShader(nTechnique, LIGHT_NONE, TEXCOORD_TEXTURE0);
+    SetVertexStream(m_pCurrentGeometry->m_resource->pVertexBuffer);
+
+    DWORD dwFlags = 0;
+    const MaterialSlotVector& slots = GetMaterialSlots(m_pCurrentGeometry);
+    for (int nMaterial = 0; nMaterial < GetMaterialSlotCount(m_pCurrentGeometry); ++nMaterial)
+    {
+        const SCRTGeometryMaterialSlotElem& slot = slots[nMaterial];
+        if (!slot.triangleCount)
+            continue;
+        const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
+        if (bSingleObject)
+        {
+            g_RStateMgr.SetTexture(0, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial));
+            dwFlags = pMaterial->dwMaterialFlags & ~MTRL_TWO_SIDED;
+            ApplyMaterialFlags(dwFlags | MTRL_MODULATE2X);
+            SetMaterialColorConstants(pMaterial->diffuse);
+        }
+        else
+        {
+            g_RStateMgr.SetTexture(0, NULL);
+        }
+        for (LVector<SCRTGeometryRangeElem>::Type::const_iterator it = slot.ranges.begin(); it != slot.ranges.end(); ++it)
+        {
+            if (!it->indexCount)
+                continue;
+            if (pBones)
+                UploadBoneMatrices(pBones, GetRangeBones(*it));
+            DrawRange(*it);
+        }
+        if (bSingleObject)
+            RestoreMaterialFlags(dwFlags);
+    }
+    m_pLastBoneSet = NULL;
+    ResendFogStates();
+}
+
+// 0xBF29A0
+void CObjRendererVS::RenderSkinnedMeshes()
+{
+    CCompoundObj* pObject = static_cast<CCompoundObj*>(m_pCurrentObject);
+    m_pLastBoneSet = NULL;
+    if (m_bPointLightDisabled)
+        pObject->ApplyLightingTextureState(&m_dwModifierFlags);
+    const LVector<SRTSocket*>::Type* pBones = GetBonePalette(pObject, m_dwGeometryKey);
+    SetVertexStream(m_pCurrentGeometry->m_resource->pVertexBuffer);
+
+    const MaterialSlotVector& slots = GetMaterialSlots(m_pCurrentGeometry);
+    for (int nMaterial = 0; nMaterial < GetMaterialSlotCount(m_pCurrentGeometry); ++nMaterial)
+    {
+        const SCRTGeometryMaterialSlotElem& slot = slots[nMaterial];
+        if (!slot.triangleCount)
+            continue;
+        const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
+        DWORD dwFlags = m_dwModifierFlags | pMaterial->dwMaterialFlags;
+        if (m_pModDriver)
+            m_pModDriver->SetModifierParameters(m_dwGeometryKey, nMaterial, &pObject->m_material, &dwFlags);
+        int nTexCoord;
+        if (IsReverseAnimated(dwFlags))
+        {
+            nTexCoord = TEXCOORD_TEXANI1R;
+            if (m_bPointLightDisabled)
+                SetReverseAnimatedStage();
+        }
+        else if (dwFlags & MTRL_TEX_REVERSE)
+        {
+            nTexCoord = TEXCOORD_SPEC;
+        }
+        else
+        {
+            nTexCoord = GetMaterialTexCoord(dwFlags);
+        }
+        SelectVertexShader(TECHNIQUE_SKINNED, SelectMaterialLight(dwFlags), nTexCoord);
+        if (m_bPointLightDisabled)
+        {
+            ApplyMaterialFlags(dwFlags);
+        }
+        else if (!(dwFlags & MTRL_KEEP_STATES))
+        {
+            ApplyMaterialFlags(dwFlags);
+            SetMaterialColorConstants(pMaterial->diffuse);
+        }
+        SetMaterialTexture(dwFlags, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial));
+
+        const D3DCOLOR dwBlendColor = GetBlendColor();
+        ApplyColorBlend(dwBlendColor, dwFlags);
+        for (LVector<SCRTGeometryRangeElem>::Type::const_iterator it = slot.ranges.begin(); it != slot.ranges.end(); ++it)
+        {
+            if (!it->indexCount)
+                continue;
+            UploadBoneMatrices(pBones, GetRangeBones(*it));   // quirk: pBones is not checked here
+            DrawRange(*it);
+        }
+        RestoreColorBlend(dwBlendColor);
+        if (!(dwFlags & MTRL_KEEP_STATES) || m_bPointLightDisabled)
+            RestoreMaterialFlags(dwFlags);
+        if (m_pModDriver)
+            m_pModDriver->SetModifierValues(m_dwGeometryKey, nMaterial, &dwFlags);
+    }
+    if (m_bPointLightDisabled)
+        pObject->RestoreTextureState(&m_dwModifierFlags);
+    m_pLastBoneSet = NULL;
+    ResendFogStates();
+}
+
+// 0xBF3B70
+void CObjRendererVS::RenderDynamicMeshPass(BOOL bSingleObject)
+{
+    CCompoundObj* pObject = static_cast<CCompoundObj*>(m_pCurrentObject);
+    int nBaseVertex = 0;
+    DWORD dwStartIndex = 0;
+    g_RStateMgr.m_pDevice->SetStreamSource(0, m_pObjectVB->GetVertexBuffer(), 0, OBJECT_VB_STRIDE);
+    BindIndexBuffer(m_pIndexBuffer);
+    SelectVertexShader(TECHNIQUE_STATIC, LIGHT_NONE, TEXCOORD_TEXTURE0);
+
+    LVector<SCRTGeometryBatchElem*>::Type& batches = m_pCurrentGeometry->m_batches;
+    for (LVector<SCRTGeometryBatchElem*>::Type::iterator it = batches.begin(); it != batches.end(); ++it)
+    {
+        SCRTGeometryBatchElem* pBatch = *it;
+        if (!pBatch->usedVertexCount)
+            continue;
+        const DWORD dwFlags = pBatch->dwMaterialFlags & ~MTRL_TWO_SIDED;
+        if (bSingleObject)
+        {
+            // The batch's texture, then the geometry's for its material (the original also looks the
+            // material record up here and drops it).
+            g_RStateMgr.SetTexture(0, reinterpret_cast<IDirect3DBaseTexture9*>(pBatch->materialHandle));
+            g_RStateMgr.SetTexture(0, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, pBatch->materialId));
+            ApplyMaterialFlags(dwFlags | MTRL_MODULATE2X);
+            // The batch's material becomes the model's (diffuse, specular, power).
+            SetCompoundVec4(pObject->m_material.rgba[0], pBatch->diffuse);
+            SetCompoundVec4(pObject->m_material.rgba[2], pBatch->specular);
+            pObject->m_material.power = pBatch->power;
+        }
+
+        if (!pBatch->vertexBuffer && !BSAssertDialog(1469, s_szObjRendererVSFile, "pBatch->GetVB()"))
+            __debugbreak();
+        const int bVertices = m_pObjectVB->UploadVertices(pBatch->vertexBuffer, OBJECT_VB_STRIDE * pBatch->usedVertexCount,
+                                                          &nBaseVertex);
+        const BOOL bIndices = m_pIndexBuffer->SetData(pBatch->indexBuffer, sizeof(WORD) * pBatch->usedIndexCount,
+                                                      &dwStartIndex);
+        if (bVertices && bIndices)
+        {
+            g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+            g_RStateMgr.DrawIndexedPrimitive(D3DPT_TRIANGLELIST, nBaseVertex, 0, pBatch->usedVertexCount, dwStartIndex,
+                                             pBatch->usedIndexCount / 3);
+        }
+        if (bSingleObject)
+            RestoreMaterialFlags(dwFlags);
+    }
+}
+
+// 0xBF3E00
+void CObjRendererVS::RenderLightmappedMeshesFixedFunction()
+{
+    CCompoundObj* pObject = static_cast<CCompoundObj*>(m_pCurrentObject);
+    // BUG(CL-1081): the shader is unbound but m_nCurrentShaderKey still names it.
+    g_RStateMgr.SetVertexShader(NULL);
+    g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX2);
+    SetSoftwareVertexProcessing(FALSE);
+    BeginLightmapStages();
+    g_RStateMgr.SetRenderState(D3DRS_FOGVERTEXMODE, GetRenderOption() ? D3DFOG_EXP : D3DFOG_LINEAR);
+    g_RStateMgr.SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
+    SetVertexStream(m_pCurrentGeometry->m_resource->pLightmapVertexBuffer);
+    BindIndexBuffer(m_pCurrentGeometry->GetLightmapIndexBuffer());
+
+    // m_dwFogOverrideFlags bit 0: the model's own material, unlit by light 0, under a full ambient.
+    const BOOL bOwnMaterial = (m_dwFogOverrideFlags & 1) != 0;
+    const MaterialSlotVector& slots = GetLightmapMaterialSlots(m_pCurrentGeometry);
+    for (int nMaterial = 0; nMaterial < GetMaterialSlotCount(m_pCurrentGeometry); ++nMaterial)
+    {
+        const SCRTGeometryMaterialSlotElem& slot = slots[nMaterial];
+        if (!slot.triangleCount)
+            continue;
+        const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
+        g_RStateMgr.SetTexture(0, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial));
+        DWORD dwFlags = m_dwModifierFlags | pMaterial->dwMaterialFlags;
+        if (g_GlobalObj.GetOption1A8() && (dwFlags & MTRL_SELF_LIT_AT_NIGHT))
+            g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+        if (m_pModDriver)
+            m_pModDriver->SetModifierParameters(m_dwGeometryKey, nMaterial, &pObject->m_material, &dwFlags);
+        if (!(dwFlags & MTRL_KEEP_STATES))
+        {
+            ApplyMaterialFlags(dwFlags & ~MTRL_MODULATE2X);
+            if (bOwnMaterial)
+            {
+                g_RStateMgr.m_pDevice->SetMaterial(AsD3DMaterial(&pObject->m_material));
+                g_RStateMgr.LightEnable(0, FALSE);
+                g_RStateMgr.SetRenderState(D3DRS_AMBIENT, 0xFFFFFFFF);
+            }
+            else
+            {
+                g_RStateMgr.m_pDevice->SetMaterial(AsD3DMaterial(pMaterial));
+            }
+        }
+        if (!CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial))
+            SetUntexturedLightmapStages();
+
+        const D3DCOLOR dwBlendColor = GetBlendColor();
+        ApplyColorBlend(dwBlendColor, dwFlags);
+        for (LVector<SCRTGeometryRangeElem>::Type::const_iterator it = slot.ranges.begin(); it != slot.ranges.end(); ++it)
+        {
+            if (!it->indexCount)
+                continue;
+            g_RStateMgr.SetTexture(1, MtlMeshDataBatch_GetLightmapTexture(&*it));
+            DrawRange(*it);
+        }
+        RestoreColorBlend(dwBlendColor);
+        if (bOwnMaterial)
+        {
+            g_RStateMgr.SetRenderState(D3DRS_AMBIENT, 0);
+            g_RStateMgr.LightEnable(0, TRUE);
+        }
+        if (!(dwFlags & MTRL_KEEP_STATES))
+            RestoreMaterialFlags(dwFlags);
+        ResetLightmapStages();
+        if (m_pModDriver)
+        {
+            m_pModDriver->SetModifierValues(m_dwGeometryKey, nMaterial, &dwFlags);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        }
+    }
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTexture(1, NULL);
+    SetSoftwareVertexProcessing(TRUE);
+    BindIndexBuffer(SelectIndexBuffer(m_pCurrentGeometry));
+}
+
+// 0xBF46B0
+void CObjRendererVS::RenderObjectDepthPass()
+{
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    g_RStateMgr.SetTexture(0, NULL);
+    CCompoundObj* pObject = static_cast<CCompoundObj*>(m_pCurrentObject);
+    m_pModDriver = pObject->GetModDriver();
+    m_pItemWorldMatrix = NULL;
+    m_bPointLightDisabled = FALSE;
+    g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    SetSoftwareVertexProcessing(TRUE);
+    D3DXMATRIX* pWorld = m_pObjectWorldMatrix;
+    *pWorld = *static_cast<const D3DXMATRIX*>(pObject->GetTransform());
+    g_RStateMgr.m_pTransformCache->matWorld = *pWorld;
+    g_RStateMgr.m_pDevice->SetTransform(D3DTS_WORLD, pWorld);
+    const D3DXVECTOR4 vWhite(1.0f, 1.0f, 1.0f, 1.0f);
+    SetShaderConstant(VSC_MATERIAL_COLOR, vWhite, 1);
+    SetShaderConstant(VSC_MATERIAL_COLOR2, vWhite, 1);
+    SetObjectLightConstants(pWorld);
+    SetObjectTransformConstants(pWorld);
+
+    m_nCurrentShaderKey = NO_SHADER;
+    GeometryMap& geometries = GetGeometries(pObject);
+    for (GeometryMap::iterator it = geometries.begin(); it != geometries.end(); ++it)
+    {
+        m_dwGeometryKey = it->first;
+        m_pCurrentGeometry = it->second;
+        m_pCurrentGeometryResource = m_pCurrentGeometry->m_resource;
+        if (m_pCurrentGeometry->m_hasGeometryData)
+            RenderDynamicMeshPass(FALSE);
+        BindIndexBuffer(SelectIndexBuffer(m_pCurrentGeometry));
+        if (m_pCurrentGeometry->m_resource->dwRenderPasses & SCRTGeometryResourceElem::PASS_SKINNED)
+            RenderSkinnedPass(m_pObjectWorldMatrix, FALSE);
+        if (m_pCurrentGeometry->m_resource->dwRenderPasses & SCRTGeometryResourceElem::PASS_LIGHTMAP)
+            RenderLightmapPass(m_pObjectWorldMatrix, FALSE);
+    }
+    EndObjectPass();
+    g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+}
+
+// 0xBF5700: the static / skinned pass, the lightmap pass (fixed function with software skinning) and
+// the dynamic batches.
+void CObjRendererVS::RenderMesh()
+{
+    if (m_pCurrentGeometry->m_resource->dwRenderPasses & SCRTGeometryResourceElem::PASS_SKINNED)
+    {
+        if (m_pCurrentGeometryResource->dwSkinned == 1)
+            RenderSkinnedMeshes();
+        else
+            RenderStaticMeshes();
+    }
+    if (m_pCurrentGeometry->m_resource->dwRenderPasses & SCRTGeometryResourceElem::PASS_LIGHTMAP)
+    {
+        if (g_GlobalObj.IsSoftwareSkinning())
+            RenderLightmappedMeshesFixedFunction();
+        else
+            RenderLightmappedMeshes();
+    }
+    if (m_pCurrentGeometry->m_hasGeometryData)
+        RenderDynamicMeshes();
+}
+
+// 0xBF5780
+void CObjRendererVS::RenderMeshTwoSided()
+{
+    static const DWORD s_adwCullMode[2] = { D3DCULL_CW, D3DCULL_CCW };
+    for (int nSide = 0; nSide < 2; ++nSide)
+    {
+        g_RStateMgr.SetRenderState(D3DRS_CULLMODE, s_adwCullMode[nSide]);
+        RenderMesh();
     }
 }

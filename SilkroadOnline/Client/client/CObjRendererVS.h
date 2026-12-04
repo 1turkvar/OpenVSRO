@@ -36,6 +36,12 @@ public:
         LIGHT_NONE         = 2,     // "NOLIGHT" (always with FOG_NONE)
         LIGHT_COUNT        = 3,
 
+        TEXCOORD_TEXTURE0  = 0,
+        TEXCOORD_SPEC      = 1,     // sphere map
+        TEXCOORD_MULTITEX  = 2,
+        TEXCOORD_TEXANI0   = 3,
+        TEXCOORD_TEXANI1   = 4,
+        TEXCOORD_TEXANI1R  = 5,
         TEXCOORD_COUNT     = 6,     // TEXTURE0 SPEC MULTITEX TEXANI0 TEXANI1 TEXANI1R (the lightmap: 1)
 
         FOG_LINEAR         = 0,
@@ -58,6 +64,7 @@ public:
         VSC_MATERIAL_COLOR2       = 11,
         VSC_POINT_LIGHT_POSITION  = 12, // in object space
         VSC_POINT_LIGHT_COLOR     = 13, // ambient / 1.67
+        VSC_POINT_LIGHT_MATERIAL  = 14, // the material colour times the light 1 diffuse
         VSC_POINT_LIGHT_ATTENUATION = 15,
         VSC_FOG                   = 16, // start, end, 1 / (end - start), density
         VSC_ENVIRONMENT_MATRIX    = 17, // 4: transpose(world * view * m_pEnvironmentMatrix), no translation
@@ -70,6 +77,21 @@ public:
     enum
     {
         MAX_SCALED_SOCKETS = 200        // RenderScaledObject's saved socket scales (unchecked, BUG(CL-1080))
+    };
+
+    // The material flags of the mesh passes (the material's / batch's dwMaterialFlags ORed with
+    // m_dwModifierFlags) beyond CObjRenderer's MTRL_*: the texture coordinates of the shader and where
+    // the material texture goes.
+    enum
+    {
+        MTRL_TEX_REVERSE    = 0x00200000,  // with MTRL_TEX_ANIMATED: TEXCOORD_TEXANI1R (the skinned pass
+                                           // alone: TEXCOORD_SPEC)
+        MTRL_TEX_ANIMATED1  = 0x00400000,  // TEXCOORD_TEXANI1
+        MTRL_TEX_SPHERE_MAP = 0x01000000,  // TEXCOORD_SPEC
+        MTRL_TEX_MULTI      = 0x02000000,  // TEXCOORD_MULTITEX
+        MTRL_TEX_ANIMATED   = 0x08000000,  // TEXCOORD_TEXANI0
+        MTRL_KEEP_STATES    = 0x10000000,  // no ApplyMaterialFlags / material colour for this material
+        MTRL_TEXTURE_STAGE1 = 0x80000000   // the material texture goes to stage 1, not 0
     };
 
     typedef LHashMap<int, CVertexShader*>::Type VertexShaderMap;
@@ -121,18 +143,47 @@ protected:
     // The index buffer of the geometry's level of detail (the base one when that level has none).
     static IIndexBuffer<unsigned short>* SelectIndexBuffer(CRTGeometry* pGeometry);
 
-    // The mesh passes (fork B of the port; the per-object slots above call them).
-    void RenderStaticMeshes();                                                            // 0xBF0E20
-    void RenderLightmapPass(const D3DXMATRIX* pWorld, BOOL bSingleObject);                // 0xBF0890
-    void RenderLightmappedMeshes();                                                       // 0xBF1250
-    void RenderDynamicMeshes();                                                           // 0xBF1840
-    void RenderSkinnedPass(const D3DXMATRIX* pWorld, BOOL bSingleObject);                 // 0xBF2360
-    void RenderSkinnedMeshes();                                                           // 0xBF29A0
-    void RenderDynamicMeshPass(BOOL bSingleObject);                                       // 0xBF3B70
-    void RenderLightmappedMeshesFixedFunction();                                          // 0xBF3E00
-    void RenderObjectDepthPass();                                                         // 0xBF46B0
-    void RenderMesh();                                                                    // 0xBF5700
-    void RenderMeshTwoSided();                                                            // 0xBF5780
+    // The mesh passes over m_pCurrentGeometry of m_pCurrentObject (the per-object slots above call them).
+    // Each walks the material slots of the geometry's level of detail and draws every index range of a
+    // used slot; the material, the modifier driver and the queue item's blend colour set the states.
+    // 0xBF0E20: the static (vertex shader TECHNIQUE_STATIC) meshes from the resource's vertex buffer.
+    void RenderStaticMeshes();
+    // 0xBF0890: the lightmap meshes without a vertex shader (XYZ|NORMAL|TEX2); bSingleObject: with the
+    // material textures, colours and the lightmaps, else untextured (the depth pass). pWorld is unused.
+    void RenderLightmapPass(const D3DXMATRIX* pWorld, BOOL bSingleObject);
+    // 0xBF1250: the lightmap meshes through the TECHNIQUE_LIGHTMAP shaders (RenderMesh).
+    void RenderLightmappedMeshes();
+    // 0xBF1840: the CPU-built batches of the geometry (dynamic batching), streamed through the object
+    // vertex / index buffers. (__usercall in the binary: its bpl "argument" is garbage from the callers.)
+    void RenderDynamicMeshes();
+    // 0xBF2360: the static / skinned meshes unlit (LIGHT_NONE); bSingleObject: with the material
+    // textures and colours, else untextured (the depth pass). pWorld is unused.
+    void RenderSkinnedPass(const D3DXMATRIX* pWorld, BOOL bSingleObject);
+    // 0xBF29A0: the skinned meshes (TECHNIQUE_SKINNED) with the bone palette of each range.
+    void RenderSkinnedMeshes();
+    // 0xBF3B70: the dynamic batches unlit; bSingleObject: the batches' textures and materials too.
+    void RenderDynamicMeshPass(BOOL bSingleObject);
+    // 0xBF3E00: RenderLightmappedMeshes with the fixed-function pipeline (software skinning).
+    void RenderLightmappedMeshesFixedFunction();
+    // 0xBF46B0 (RenderScaledObject): the current object untextured, depth-tested without depth writes.
+    void RenderObjectDepthPass();
+    // 0xBF5700 (RenderObjects): the passes of the geometry's resource. (__usercall, as RenderDynamicMeshes.)
+    void RenderMesh();
+    // 0xBF5780 (RenderObjects): RenderMesh's passes twice, culling clockwise then counter-clockwise.
+    void RenderMeshTwoSided();
+
+    // The helpers of the mesh passes (inlined in the binary).
+    // The shader constants of a material colour: c11 = colour * light 0 diffuse, c14 (with the point
+    // light) = colour * light 1 diffuse.
+    void SetMaterialColorConstants(const float* pfDiffuse);
+    // LIGHT_DIRECTIONAL / LIGHT_POINT, LIGHT_NONE for a self-lit material at night.
+    int  SelectMaterialLight(DWORD dwMaterialFlags) const;
+    // The queue item's blend colour (the model's packed colour without an item matrix).
+    D3DCOLOR GetBlendColor() const;
+    // The model's lightmap stage-1 colour operation around the lightmap passes.
+    void BeginLightmapStages();
+    void SetUntexturedLightmapStages();
+    void ResetLightmapStages();
 
 public:
     VertexShaderMap             m_mapVertexShaders;         // +0xF0  key -> owned shader

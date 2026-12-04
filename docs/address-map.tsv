@@ -24279,3 +24279,14 @@ sro_client	0xc45360	sub_C45360	CRTModDriver::SetModifierValues
 sro_client	0xc35030	sub_C35030	CRTGeometry::GetLightmapIndexBuffer
 sro_client	0xc27180	sub_C27180	CCompoundObj::ApplyLightingTextureState
 sro_client	0xc27410	sub_C27410	CCompoundObj::RestoreTextureState
+sro_client	0xbf46b0	sub_BF46B0	CObjRendererVS::RenderObjectDepthPass
+sro_client	0xbf0e20	sub_BF0E20	CObjRendererVS::RenderStaticMeshes
+sro_client	0xbf0890	sub_BF0890	CObjRendererVS::RenderLightmapPass
+sro_client	0xbf1250	sub_BF1250	CObjRendererVS::RenderLightmappedMeshes
+sro_client	0xbf3e00	sub_BF3E00	CObjRendererVS::RenderLightmappedMeshesFixedFunction
+sro_client	0xbf1840	sub_BF1840	CObjRendererVS::RenderDynamicMeshes
+sro_client	0xbf3b70	sub_BF3B70	CObjRendererVS::RenderDynamicMeshPass
+sro_client	0xbf2360	sub_BF2360	CObjRendererVS::RenderSkinnedPass
+sro_client	0xbf29a0	sub_BF29A0	CObjRendererVS::RenderSkinnedMeshes
+sro_client	0xbf5700	sub_BF5700	CObjRendererVS::RenderMesh
+sro_client	0xbf5780	sub_BF5780	CObjRendererVS::RenderMeshTwoSided
