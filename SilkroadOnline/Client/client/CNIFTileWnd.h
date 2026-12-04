@@ -102,6 +102,10 @@ private:
 };
 
 C_ASSERT(sizeof(CNIFTileWnd) == 0x78C);
+
+// 0x0115DF48: the CNIFTileWnd runtime-class record (defined in CNIFTileWnd.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CNIFTileWndRuntimeClass;
 C_ASSERT(offsetof(CNIFTileWnd, m_bTileFlag)      == 0x348);
 C_ASSERT(offsetof(CNIFTileWnd, m_apCornerTex)    == 0x34C);
 C_ASSERT(offsetof(CNIFTileWnd, m_apEdgeTex)      == 0x35C);

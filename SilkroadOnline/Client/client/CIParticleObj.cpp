@@ -1,4 +1,5 @@
 #include "CIParticleObj.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "CCObjAnimation.h"
@@ -8,8 +9,9 @@
 #include "SParticleObjCreateParam.h"
 
 // The runtime-class record and class id of CIParticleObj (data of the class registration).
-extern BYTE  g_CIParticleObjClassMeta;   // 0x00EEF6D0  (slot 0, 0x9C5090)
-extern DWORD g_CIParticleObjClassId;     // 0x00EEF6DC  (slot 1, 0x9C5130)
+// 0x00EEF6D0 (registered at 0xD763D0): "CIParticleObj", sizeof 0x79C, base CICharactor.
+SGWndRuntimeClass g_CIParticleObjRuntimeClass("CIParticleObj", CIParticleObj::CreateObject, CIParticleObj::DestroyObject,
+                                              &g_CICharactorRuntimeClass, sizeof(CIParticleObj), 0);
 
 class CEntityManager;
 extern CEntityManager* g_pEntityManager; // 0x0110F7D8
@@ -70,13 +72,13 @@ void CIParticleObj::DestroyObject(CIParticleObj* pObject)
 // 0x9C5090 (slot 0)
 void* CIParticleObj::GetClassMetadataAddress()
 {
-    return &g_CIParticleObjClassMeta;
+    return &g_CIParticleObjRuntimeClass;
 }
 
 // 0x9C5130 (slot 1)
 int CIParticleObj::GetClassMetadataValue()
 {
-    return (int)g_CIParticleObjClassId;
+    return (int)g_CIParticleObjRuntimeClass.pParent;
 }
 
 // 0x9C5340 (slot 7)

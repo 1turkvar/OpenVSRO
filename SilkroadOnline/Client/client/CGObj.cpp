@@ -1,12 +1,9 @@
 #include "CGObj.h"
+#include "SGWndRuntimeClass.h"
 
-// Globals read by the metadata overrides. Their real type, owner and initialization are unresolved
-// (G35): GetClassMetadataAddress returns the address 0x0110FA90 itself (a pointer value, not a load);
-// GetClassMetadataValue reads the dword at 0x0110FA9C (0x0C past the first). The two are not proven to
-// be one record. They are declared extern so CGObj asserts no false ownership; the defining batch
-// supplies the storage. In a static-library build these stay as external references.
-extern BYTE  g_meta_110FA90;    // 0x0110FA90
-extern DWORD g_meta_110FA9C;    // 0x0110FA9C
+// The CGObj runtime-class record (registered at 0xD78FCD with the factories 0xBA9930 / 0xBA99A0, which
+// are not ported yet, so the record is not defined here yet).
+extern SGWndRuntimeClass g_CGObjRuntimeClass;   // 0x0110FA90
 
 // 0xBA9900
 CGObj::CGObj()
@@ -27,11 +24,11 @@ CGObj::~CGObj()
 // 0x629F60
 void* CGObj::GetClassMetadataAddress()
 {
-    return &g_meta_110FA90;
+    return &g_CGObjRuntimeClass;
 }
 
 // 0x629F70
 int CGObj::GetClassMetadataValue()
 {
-    return (int)g_meta_110FA9C;
+    return (int)g_CGObjRuntimeClass.pParent;
 }

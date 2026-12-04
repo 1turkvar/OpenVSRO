@@ -4,7 +4,11 @@
 #include <new>                                  // placement new
 
 // --- runtime-class record (built by the unported class-registration code) ---
-extern SGWndRuntimeClass g_CIFTileWndRuntimeClass;         // 0x00EECBD4  CIFTileWnd (registered 0xD742D0)
+extern SGWndRuntimeClass g_CIFWndRuntimeClass;   // the CIFWnd record (defined with CIFWnd)
+
+// 0x00EECBD4 (registered at 0xD742F0): "CIFTileWnd", sizeof 0x7B0, base CIFWnd.
+SGWndRuntimeClass g_CIFTileWndRuntimeClass("CIFTileWnd", CIFTileWnd::CreateObject, CIFTileWnd::DestroyObject,
+                                           &g_CIFWndRuntimeClass, sizeof(CIFTileWnd), 0);
 
 // --- the texture cache (by narrow file name; unported) ---
 extern void*  AcquireCachedTextureByName(void* pName);              // 0x5008F0 -> resource in EAX

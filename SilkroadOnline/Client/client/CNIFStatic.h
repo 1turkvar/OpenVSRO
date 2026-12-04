@@ -97,6 +97,10 @@ private:
 };
 
 C_ASSERT(sizeof(CNIFStatic) == 0x368);
+
+// 0x0115E090: the CNIFStatic runtime-class record (defined in CNIFStatic.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;
 C_ASSERT(offsetof(CNIFStatic, m_nClipMode)      == 0x348);
 C_ASSERT(offsetof(CNIFStatic, m_bExpanded)      == 0x34C);
 C_ASSERT(offsetof(CNIFStatic, m_nSavedHAlign)   == 0x350);

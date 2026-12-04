@@ -335,3 +335,7 @@ C_ASSERT(offsetof(CICPlayer, m_aDungeon)               == 0x20FF);
 C_ASSERT(offsetof(CICPlayer, m_playerAttachedEntities) == 0x2108);
 C_ASSERT(offsetof(CICPlayer, m_dwUnknown2114)          == 0x2114);
 C_ASSERT(sizeof(CICPlayer) == 0x2118);
+
+// 0x00EF1B44: the CICPlayer runtime-class record (defined in CICPlayer.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CICPlayerRuntimeClass;

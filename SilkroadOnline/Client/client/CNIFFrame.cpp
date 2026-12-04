@@ -5,7 +5,9 @@
 #include <new>                                  // placement new
 
 // --- runtime-class record (built by the unported class-registration code) ---
-extern SGWndRuntimeClass g_CNIFFrameRuntimeClass;          // 0x0115DF28  CNIFFrame
+// 0x0115DF28 (registered at 0xD64680): "CNIFFrame", sizeof 0x78C, base CNIFTileWnd.
+SGWndRuntimeClass g_CNIFFrameRuntimeClass("CNIFFrame", CNIFFrame::CreateObject, CNIFFrame::DestroyObject,
+                                          &g_CNIFTileWndRuntimeClass, sizeof(CNIFFrame), 0);
 
 // --- stage-0 texture-stage state caches (the FVF / texture / draw caches are in IFDrawHelpers.h) ---
 extern DWORD g_tssAlphaOp_1112860;    // 0x1112860  stage0 D3DTSS_ALPHAOP

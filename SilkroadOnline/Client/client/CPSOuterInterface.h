@@ -119,7 +119,7 @@ private:
     CPSOuterInterface& operator=(const CPSOuterInterface&);   // not defined
 };
 
-// The CPSOuterInterface runtime-class record (0x00EED954), built by the unported class-registration code.
+// 0x00EED954: the CPSOuterInterface runtime-class record (defined in CPSOuterInterface.cpp).
 extern SGWndRuntimeClass g_CPSOuterInterfaceRuntimeClass;
 
 C_ASSERT(sizeof(CPSOuterInterface) == 0x10C);

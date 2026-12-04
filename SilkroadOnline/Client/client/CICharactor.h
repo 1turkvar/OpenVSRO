@@ -464,6 +464,10 @@ C_ASSERT(sizeof(LMap<DWORD, SAbnormalState>::Type) == 0x0C);
 C_ASSERT(sizeof(LVector<SAbnormalState>::Type) == 0x10);
 C_ASSERT(sizeof(D3DLIGHT9) == 0x68);
 C_ASSERT(sizeof(CICharactor) == 0x78C);
+
+// 0x00EF1A5C: the CICharactor runtime-class record (defined in CICharactor.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CICharactorRuntimeClass;
 C_ASSERT(offsetof(CICharactor, walkSpeed)            == 0x254);
 C_ASSERT(offsetof(CICharactor, m_charLink)           == 0x274);
 C_ASSERT(offsetof(CICharactor, m_decoList)           == 0x284);

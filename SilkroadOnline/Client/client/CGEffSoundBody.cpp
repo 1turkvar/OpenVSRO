@@ -1,9 +1,11 @@
 #include "CGEffSoundBody.h"
+#include "SGWndRuntimeClass.h"
 
+// The CGEffSoundBody runtime-class record (registered at 0xD77FC0 with the factories 0xA76A70 /
+// 0xA63520, which are not ported yet, so the record is not defined here yet).
+extern SGWndRuntimeClass g_CGEffSoundBodyRuntimeClass;   // 0x0110AB04
 // Globals the self-contained members read. Real types/owners unresolved (G14); declared extern so this
 // class asserts no false ownership. Resolved when their owning batches land.
-extern BYTE  g_effSoundBodyClassRecord;   // 0x0110AB04
-extern DWORD g_effSoundBodyClassValue;    // 0x0110AB10
 extern DWORD g_musicFacade;               // 0x011114A8  (music backend presence flag)
 extern BYTE  g_soundManager;              // 0x011123CC  (sound-manager facade receiver)
 
@@ -18,13 +20,13 @@ extern void  __cdecl InvokeVirtualSlot7(int, int);                              
 // slot 0  0xA76870: return the address of the class metadata record. No object access.
 void* CGEffSoundBody::GetClassMetadataAddress()
 {
-    return &g_effSoundBodyClassRecord;
+    return &g_CGEffSoundBodyRuntimeClass;
 }
 
 // slot 1  0xA76890: return the class metadata value dword. No object access.
 int CGEffSoundBody::GetClassMetadataValue()
 {
-    return g_effSoundBodyClassValue;
+    return (int)g_CGEffSoundBodyRuntimeClass.pParent;
 }
 
 // slot 16  0xA73290: set the master/effect volume. If the new value is a real level (not the -10000

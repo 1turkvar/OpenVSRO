@@ -1,4 +1,5 @@
 #include "CControler.h"
+#include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame (module handle, window, program directory)
 #include "CGFXVideo3d.h"                        // g_pd3dDevice
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -7,6 +8,10 @@
 #include <stdlib.h>                             // rand, free
 #include <string.h>                             // memset
 #include <new>                                  // placement new
+
+// 0x0110FA50 (registered at 0xD78F70): "CControler", sizeof 0x25C, base CObjChild.
+SGWndRuntimeClass g_CControlerRuntimeClass("CControler", CControler::CreateObject, CControler::DestroyObject,
+                                           &g_CObjChildRuntimeClass, sizeof(CControler), 0);
 
 // Diagnostics (free): the BSTrace logger.
 extern void DebugLogPrintf(const char* pszFmt, ...);                                        // 0x49D640

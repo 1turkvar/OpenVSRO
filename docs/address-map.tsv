@@ -22318,3 +22318,11 @@ sro_client	0xbb5df0	sub_BB5DF0	CD3DSettingsDialog::MultisampleQualityChanged
 sro_client	0xbb5e10	sub_BB5E10	CD3DSettingsDialog::VertexProcessingChanged
 sro_client	0xbb5e30	sub_BB5E30	CD3DSettingsDialog::PresentIntervalChanged
 sro_client	0xbb4dc0	sub_BB4DC0	VertexProcessingTypeToString
+sro_client	0xb9c9c0	sub_B9C9C0	SGWndRuntimeClass::Register
+sro_client	0xb9c870	sub_B9C870	CRuntimeClassRegistry::CRuntimeClassRegistry
+sro_client	0xb9a3a0	sub_B9A3A0	CRuntimeClassRegistry::~CRuntimeClassRegistry
+sro_client	0xb9c8f0	sub_B9C8F0	CRuntimeClassRegistry::RegisterTypeId
+sro_client	0xb9b6a0	sub_B9B6A0	CRuntimeClassRegistry::FindClass
+sro_client	0xb94b90	sub_B94B90	CObj::IsKindOf
+sro_client	0xb94b70	sub_B94B70	CObj::IsExactKindOf
+sro_client	0xb94bb0	sub_B94BB0	CObj::IsDerivedKindOf

@@ -38,12 +38,11 @@ extern void (__thiscall* sub_A609F0)(const CharacterVisualChange::Context* pChar
 extern void (__thiscall* sub_A5FB90)(const CharacterVisualChange::Context* pChar, DWORD dwVisualId, int nZero);                      // 0xA5FB90
 // Post-change refresh (thiscall(pChar, 1, 0.0f)).
 extern void (__thiscall* sub_A5AC80)(const CharacterVisualChange::Context* pChar, int nMode, float fParam);                         // 0xA5AC80
-// IsKindOf (thiscall(pEntity, pClassDescriptor) -> BYTE).
 struct SCharacterEntityView;
-extern BYTE (__thiscall* sub_B94B90)(const SCharacterEntityView* pEntity, const void* pClassDescriptor);                            // 0xB94B90
 
-// RTTI/class descriptor identifying CCObjCharacter-bearing entities (IsKindOf argument). 0xEF1BC0.
-extern const int g_ClassDescCCObjCharacterEntity;   // 0xEF1BC0 (unk_EF1BC0)
+// The CICUser runtime-class record (0xEF1BC0): CObjTime tests the listed entities with CObj::IsKindOf.
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CICUserRuntimeClass;   // 0x00EF1BC0
 
 // --- The global intrusive list of character entities walked by CObjTime::RejectRequest -------------
 // The list threads a node embedded at CCharacterEntity+0x274; the head/cursor hold node pointers and

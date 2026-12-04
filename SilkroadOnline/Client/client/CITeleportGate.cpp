@@ -1,4 +1,5 @@
 #include "CITeleportGate.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <stdio.h>                              // swprintf_s
 #include <wchar.h>                              // wcslen
@@ -13,8 +14,9 @@
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class record and class id of CITeleportGate (data of the class registration).
-extern BYTE  g_CITeleportGateClassMeta;   // 0x00EF1DAC  (slot 0, 0x9EA690)
-extern DWORD g_CITeleportGateClassId;     // 0x00EF1DB8  (slot 1, 0x9EA6A0)
+// 0x00EF1DAC (registered at 0xD768B0): "CITeleportGate", sizeof 0x364, base CIRuntimeStruct.
+SGWndRuntimeClass g_CITeleportGateRuntimeClass("CITeleportGate", CITeleportGate::CreateObject, CITeleportGate::DestroyObject,
+                                               &g_CIRuntimeStructRuntimeClass, sizeof(CITeleportGate), 0);
 // The text table (unported).
 extern char  g_nameTextTable;             // 0x00EEDE90
 
@@ -93,13 +95,13 @@ void CITeleportGate::DestroyObject(CITeleportGate* pObject)
 // 0x9EA690 (slot 0)
 void* CITeleportGate::GetClassMetadataAddress()
 {
-    return &g_CITeleportGateClassMeta;
+    return &g_CITeleportGateRuntimeClass;
 }
 
 // 0x9EA6A0 (slot 1)
 int CITeleportGate::GetClassMetadataValue()
 {
-    return (int)g_CITeleportGateClassId;
+    return (int)g_CITeleportGateRuntimeClass.pParent;
 }
 
 // --- slots ---------------------------------------------------------------------------------------------

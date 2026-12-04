@@ -9,6 +9,10 @@
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): camera position
 #include "SDistanceIndexView.h"
 
+// 0x00EED84C (registered at 0xD745D0): "CPSilkroad", sizeof 0xE0, base CProcess.
+SGWndRuntimeClass g_CPSilkroadRuntimeClass("CPSilkroad", CPSilkroad::CreateObject, CPSilkroad::DestroyObject,
+                                           &g_CProcessRuntimeClass, sizeof(CPSilkroad), 0);
+
 class CICharactor;
 
 // The distance indexes CICPlayer::OnTimer also rebuilds, and the renderer's crowd flag (inlined
@@ -19,10 +23,9 @@ extern DWORD g_bManyCharacters;                      // 0x01113194
 
 // Runtime-class records (built by the unported class-registration code).
 extern SGWndRuntimeClass g_CPSMissionRuntimeClass;   // 0x00EED874  the game process
-extern BYTE g_CICScriptObjClassMeta;                 // 0x00EF1D8C  CICScriptObj
+extern SGWndRuntimeClass g_CICScriptObjRuntimeClass;   // 0x00EF1D8C  CICScriptObj
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);                 // 0xB94B70
 extern SDistanceIndexNode* (__thiscall* DistanceIndex_Insert)(SDistanceIndexView* pIndex, const DWORD* pKey); // 0x84A350
 
 namespace
@@ -87,7 +90,7 @@ int CPSilkroad::GetClassMetadataValue()
 void CPSilkroad::OnTimer(DWORD dwTimerId)
 {
     typedef CClassLink<CICharactor> CharLink;
-    if ( dwTimerId != TIMER_DISTANCE_INDEX || IsExactKindOf(this, &g_CPSMissionRuntimeClass) )
+    if ( dwTimerId != TIMER_DISTANCE_INDEX || IsExactKindOf(&g_CPSMissionRuntimeClass) )
         return;
 
     // Only the camera index is rebuilt here (the game process has CICPlayer rebuild both).
@@ -104,7 +107,7 @@ void CPSilkroad::OnTimer(DWORD dwTimerId)
         if ( g_distanceToPlayerIndex.nCount >= kDistanceIndexLimit )
             break;
         pObject->m_fLodDistance = Distance(vCamera, pObject->m_vWorldPos);
-        if ( IsExactKindOf(pObject, &g_CICScriptObjClassMeta) )
+        if ( pObject->IsExactKindOf(&g_CICScriptObjRuntimeClass) )
             pObject->m_bVisible = pObject->m_fLodDistance <= kScriptObjVisibleRange;
         DWORD dwKey = (DWORD)(__int64)(pObject->m_fLodDistance * 10.0);
         DistanceIndex_Insert(&g_distanceToCameraIndex, &dwKey)->dwValue = pObject->m_dwEntityId;

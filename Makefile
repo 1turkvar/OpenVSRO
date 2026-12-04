@@ -1839,7 +1839,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFXVideo3d.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CControler.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DXUtil.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\CD3DSettingsDialog.obj
+	$(CL_OBJ)\SilkroadOnline\Client\client\CD3DSettingsDialog.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRuntimeClassRegistry.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\BSDebug.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \
 $(CL_OBJ)\JMX_Library\NavMesh_new \

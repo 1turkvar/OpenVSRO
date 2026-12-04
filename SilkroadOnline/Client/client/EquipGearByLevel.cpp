@@ -1,4 +1,5 @@
 #include "EquipGearByLevel.h"
+#include "SGWndRuntimeClass.h"
 #include <stdio.h>                              // swprintf_s
 #include <stdlib.h>                             // rand
 #include <wchar.h>                              // wcslen
@@ -17,9 +18,9 @@
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // Runtime-class records of the IsKindOf tests.
-extern BYTE  g_CICUserClassMeta;         // 0x00EF1BC0  CICUser
-extern BYTE  g_CICCosClassMeta;          // 0x00EEF6F0  CICCos
-extern BYTE  g_CICScriptObjClassMeta;    // 0x00EF1D8C  CICScriptObj
+extern SGWndRuntimeClass g_CICUserRuntimeClass;   // 0x00EF1BC0  CICUser
+extern SGWndRuntimeClass g_CICCosRuntimeClass;   // 0x00EEF6F0  CICCos
+extern SGWndRuntimeClass g_CICScriptObjRuntimeClass;   // 0x00EF1D8C  CICScriptObj
 // The file manager of the resource files (its slot 46 is Access).
 extern IFileManager* g_pResourceFileManager;   // 0x00EED34C
 // The resource manager root (CGlobalObj member getter 0xBC1020 through the thunk 0xBBDA50).
@@ -43,8 +44,6 @@ extern LString g_strAnimSetTwoHandStaff; // 0x00EC63B4  entry 11
 extern LString g_strAnimSetDarkStaff;    // 0x00EC63D0  entry 12
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-extern BYTE  (__thiscall* IsKindOf)(CObj* pObject, const void* pClassMeta);                     // 0xB94B90
-extern BYTE  (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);                // 0xB94B70
 // CCObjCharacter::SetEquipVisual (unported; receiver = the character model; inlined thunk 0x9DAF70).
 extern void (__thiscall* CCObjCharacter_SetEquipVisual)(CCObjAnimation* pModel, int nSlot, DWORD dwItemId,
                                                         int nZero1, int nZero2);                // 0xA61010
@@ -151,7 +150,7 @@ int TryEquipItemByName(CICharactor* pChar, int nGender, const wchar_t* pszName, 
         return 0;
 
     // A user wears equipment in its visual slots.
-    if (IsKindOf(pChar, &g_CICUserClassMeta) && !IsExactKindOf(pChar, &g_CICScriptObjClassMeta)
+    if (pChar->IsKindOf(&g_CICUserRuntimeClass) && !pChar->IsExactKindOf(&g_CICScriptObjRuntimeClass)
         && pItem->IsEquipment())
     {
         int nSlot = GetEquipSlotFromTypeId(pItem->wTypeBits);
@@ -250,7 +249,7 @@ BYTE EquipGearByLevelImpl(CICharactor* pChar, BYTE byRace, int nGender, int nLev
         }
         if (TryEquipItemByName(pChar, nGender, szName, bRare))
         {
-            if (pAnimSet && (IsKindOf(pChar, &g_CICUserClassMeta) || IsKindOf(pChar, &g_CICCosClassMeta)))
+            if (pAnimSet && (pChar->IsKindOf(&g_CICUserRuntimeClass) || pChar->IsKindOf(&g_CICCosRuntimeClass)))
                 reinterpret_cast<SCObjCharacterView*>(pChar->m_pAnimation)->pAnimationSetName = pAnimSet;
             break;
         }
@@ -314,7 +313,7 @@ BYTE EquipGearByLevelImpl(CICharactor* pChar, BYTE byRace, int nGender, int nLev
         break;
     }
 
-    if (IsExactKindOf(pChar, &g_CICScriptObjClassMeta))
+    if (pChar->IsExactKindOf(&g_CICScriptObjRuntimeClass))
         pChar->m_pAnimation->CCObjAnimation::RefreshAnimation();
     else
         pChar->m_pAnimation->RefreshAnimation();       // slot 8

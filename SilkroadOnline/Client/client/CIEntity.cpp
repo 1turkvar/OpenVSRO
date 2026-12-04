@@ -1,11 +1,11 @@
 #include "CIEntity.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 
-// Metadata globals returned by the accessors (same unresolved record pattern as CObjChild's
-// 0x0110F818/0x0110F824). Declared as externs so CIEntity asserts no false ownership.
-extern BYTE  g_iEntityClassMeta;    // 0x0110F86C  class metadata record (slot 0 returns its address)
-extern DWORD g_iEntityMetaValue;    // 0x0110F878  metadata scalar (slot 1 returns its value)
+// 0x0110F86C (registered at 0xD78DCD): "CIEntity", sizeof 0x54, base CObjChild.
+SGWndRuntimeClass g_CIEntityRuntimeClass("CIEntity", CIEntity::CreateObject, CIEntity::DestroyObject,
+                                         &g_CObjChildRuntimeClass, sizeof(CIEntity), 0);
 
 DWORD CIEntity::s_dwPendingCreatorId = 0;   // 0x0110F860
 DWORD CIEntity::s_dwPendingEntityId  = 0;   // 0x0110F864
@@ -65,13 +65,13 @@ void CIEntity::DestroyObject(CIEntity* pObject)
 // 0xB93B50 (slot 0)
 void* CIEntity::GetClassMetadataAddress()
 {
-    return &g_iEntityClassMeta;
+    return &g_CIEntityRuntimeClass;
 }
 
 // 0xB93B60 (slot 1)
 int CIEntity::GetClassMetadataValue()
 {
-    return (int)g_iEntityMetaValue;
+    return (int)g_CIEntityRuntimeClass.pParent;
 }
 
 // 0x52EA70 (slot 7)

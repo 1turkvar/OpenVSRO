@@ -72,6 +72,10 @@ private:
 };
 
 C_ASSERT(sizeof(CIFMainFrame) == 0x7BC);
+
+// 0x00EECB54: the CIFMainFrame runtime-class record (defined in CIFMainFrame.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CIFMainFrameRuntimeClass;
 C_ASSERT(offsetof(CIFMainFrame, m_pTitle)       == 0x7B0);
 C_ASSERT(offsetof(CIFMainFrame, m_pDragArea)    == 0x7B4);
 C_ASSERT(offsetof(CIFMainFrame, m_pCloseButton) == 0x7B8);

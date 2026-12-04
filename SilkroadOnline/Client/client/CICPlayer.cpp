@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "SGWndRuntimeClass.h"
 #include "CICPlayer.h"
 #include <new>                                  // placement new
 #include <stdlib.h>                             // rand
@@ -38,11 +39,12 @@ DWORD      g_dwLocalPlayerGID  = 0;      // 0x00EEF5E8
 CMemPool<0x5331303030320000ui64, stAbsorptionParticle, 100, 1> g_poolAbsorptionParticle;   // 0x00EF1AF0
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
-extern BYTE  g_CICPlayerClassMeta;       // 0x00EF1B44  (slot 0, 0x9DA6B0)
-extern DWORD g_CICPlayerClassId;         // 0x00EF1B50  (slot 1, 0x9DA6C0)
-extern BYTE  g_CICharactorClassMeta;     // 0x00EF1A5C  CICharactor
-extern BYTE  g_CICUserClassMeta;         // 0x00EF1BC0  CICUser
-extern BYTE  g_CICNPCClassMeta;          // 0x00EF1AC4  CICNPC
+// 0x00EF1B44 (registered at 0xD765A0): "CICPlayer", sizeof 0x2118, base CICUser.
+SGWndRuntimeClass g_CICPlayerRuntimeClass("CICPlayer", CICPlayer::CreateObject, CICPlayer::DestroyObject,
+                                          &g_CICUserRuntimeClass, sizeof(CICPlayer), 0);
+extern SGWndRuntimeClass g_CICharactorRuntimeClass;   // 0x00EF1A5C  CICharactor
+extern SGWndRuntimeClass g_CICUserRuntimeClass;   // 0x00EF1BC0  CICUser
+extern SGWndRuntimeClass g_CICNPCRuntimeClass;   // 0x00EF1AC4  CICNPC
 
 extern SGInterfaceView*   g_pCGInterface;        // 0x0110F80C
 extern SWorldView         g_worldView;           // 0x01101950 (inlined accessor 0x9EDD60)
@@ -71,8 +73,6 @@ extern SDistanceIndexView g_distanceToCameraIndex;   // 0x00EC24E4
 extern DWORD g_bManyCharacters;                      // 0x01113194
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-extern BYTE (__thiscall* IsKindOf)(CObj* pObject, const void* pClassMeta);                      // 0xB94B90
-extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);                 // 0xB94B70
 // The debug log (free, cdecl; owner '?').
 extern void DebugLogPrintf(const char* pszFmt, ...);                                            // 0x49D640
 // CSOItem (unported; CSOItem.h).
@@ -327,13 +327,13 @@ bool CICPlayer::IsLocalPlayer(const CIGIDObject* pObject)
 // 0x9DA6B0
 void* CICPlayer::GetClassMetadataAddress()
 {
-    return &g_CICPlayerClassMeta;
+    return &g_CICPlayerRuntimeClass;
 }
 
 // 0x9DA6C0
 int CICPlayer::GetClassMetadataValue()
 {
-    return (int)g_CICPlayerClassId;
+    return (int)g_CICPlayerRuntimeClass.pParent;
 }
 
 // 0x9D8450 (slot 8)
@@ -649,7 +649,7 @@ void CICPlayer::UpdateQuestState(BYTE byKind, DWORD dwQuestId, SQuestStateRecord
     for (SQuestManagerView::NpcQuestMap::iterator it = npcQuests.begin(); it != npcQuests.end(); ++it)
     {
         CIGIDObject* pObject = GetGidObject(it->first);
-        if (pObject && IsKindOf(pObject, &g_CICharactorClassMeta))
+        if (pObject && pObject->IsKindOf(&g_CICharactorRuntimeClass))
             static_cast<CICharactor*>(pObject)->UpdateStateEffect(1);
     }
 }
@@ -785,7 +785,7 @@ void CICPlayer::OnTimer(DWORD dwTimerId)
             for (CharLink* pLink = CharLink::IterFirst(); pLink; pLink = CharLink::IterNext())
             {
                 CICharactor* pChar = CONTAINING_RECORD(pLink, CICharactor, m_charLink);
-                if (!IsExactKindOf(pChar, &g_CICNPCClassMeta))
+                if (!pChar->IsExactKindOf(&g_CICNPCRuntimeClass))
                     pChar->UpdateNameColor();
             }
         }
@@ -794,7 +794,7 @@ void CICPlayer::OnTimer(DWORD dwTimerId)
             for (CharLink* pLink = CharLink::IterFirst(); pLink; pLink = CharLink::IterNext())
             {
                 CICharactor* pChar = CONTAINING_RECORD(pLink, CICharactor, m_charLink);
-                if (IsExactKindOf(pChar, &g_CICUserClassMeta))
+                if (pChar->IsExactKindOf(&g_CICUserRuntimeClass))
                     pChar->UpdateNameColor();
             }
         }
@@ -995,7 +995,7 @@ void CICPlayer::CreateAbsorptionParticles(const Vector3* pFrom, BYTE byGreen, BY
             // Particles re-aims them at dwTargetGID).
             strEffect.assign("battle\\hwan_g.efp", 0x11);
             CIGIDObject* pTargetObject = GetGidObject(dwTargetGID);
-            if (!pTargetObject || !IsKindOf(pTargetObject, &g_CICharactorClassMeta))
+            if (!pTargetObject || !pTargetObject->IsKindOf(&g_CICharactorRuntimeClass))
                 continue;
             dwTarget = dwTargetGID;
             nCount   = byTargeted;
@@ -1039,7 +1039,7 @@ void CICPlayer::UpdateAbsorptionParticles()
             if (pParticle->dwTargetGID)
             {
                 CIGIDObject* pTargetObject = GetGidObject(pParticle->dwTargetGID);
-                if (pTargetObject && IsKindOf(pTargetObject, &g_CICharactorClassMeta))
+                if (pTargetObject && pTargetObject->IsKindOf(&g_CICharactorRuntimeClass))
                     vTarget = GetAbsorptionTarget(static_cast<CICharactor*>(pTargetObject));
                 else
                     vTarget = pParticle->trajectory.vPos;
@@ -1196,7 +1196,7 @@ void CICPlayer::RefreshAllUserObjects(int bCheck)
     for (CharLink* pLink = CharLink::IterFirst(); pLink; pLink = CharLink::IterNext())
     {
         CICharactor* pChar = CONTAINING_RECORD(pLink, CICharactor, m_charLink);
-        if (!IsKindOf(pChar, &g_CICUserClassMeta))
+        if (!pChar->IsKindOf(&g_CICUserRuntimeClass))
             continue;
         pChar->RefreshModel();
         if (pChar->m_bAnimationStopped)

@@ -1,4 +1,5 @@
 #include "CICCos.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <d3d9.h>                               // D3DTSS_* / D3DTOP_* / D3DTA_* / D3DRS_FOGENABLE
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
@@ -22,12 +23,13 @@
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 // The runtime-class record and class id of CICCos (data of the class registration).
-extern BYTE  g_CICCosClassMeta;          // 0x00EEF6F0  (slot 0, 0x9C5E60)
-extern DWORD g_CICCosClassId;            // 0x00EEF6FC  (slot 1, 0x9C5E70)
-extern BYTE  g_CICUserClassMeta;         // 0x00EF1BC0  CICUser
-extern BYTE  g_CICPlayerClassMeta;       // 0x00EF1B44  CICPlayer
-extern BYTE  g_CICharactorClassMeta;     // 0x00EF1A5C  CICharactor
-extern BYTE  g_CIDecoDisappearClassMeta; // 0x0110A790  CIDecoDisappear
+// 0x00EEF6F0 (registered at 0xD76400): "CICCos", sizeof 0x838, base CICNonuser.
+SGWndRuntimeClass g_CICCosRuntimeClass("CICCos", CICCos::CreateObject, CICCos::DestroyObject,
+                                       &g_CICNonuserRuntimeClass, sizeof(CICCos), 0);
+extern SGWndRuntimeClass g_CICUserRuntimeClass;   // 0x00EF1BC0  CICUser
+extern SGWndRuntimeClass g_CICPlayerRuntimeClass;   // 0x00EF1B44  CICPlayer
+extern SGWndRuntimeClass g_CICharactorRuntimeClass;   // 0x00EF1A5C  CICharactor
+extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoDisappear
 
 extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no COS of owners of relation 201 / 203 are drawn
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no COS of owners of relation 202 / 204 are drawn
@@ -39,7 +41,6 @@ class CEntityManager;
 extern CEntityManager* g_pEntityManager; // 0x0110F7D8
 
 // The class tests (free; receiver = the object).
-extern BYTE  (__thiscall* IsKindOf)(CObj* pObject, const void* pClassMeta);                     // 0xB94B90
 // The COS record type predicates (free; receiver = the record).
 extern BYTE  (__thiscall* IsTypeId_1_2_3_3)(const SObjectDefinition* pRecord);                  // 0x666C00
 extern BYTE  (__thiscall* IsTypeId_1_2_3_4)(const SObjectDefinition* pRecord);                  // 0x666C40
@@ -197,13 +198,13 @@ void CICCos::DestroyObject(CICCos* pObject)
 // 0x9C5E60 (slot 0)
 void* CICCos::GetClassMetadataAddress()
 {
-    return &g_CICCosClassMeta;
+    return &g_CICCosRuntimeClass;
 }
 
 // 0x9C5E70 (slot 1)
 int CICCos::GetClassMetadataValue()
 {
-    return (int)g_CICCosClassId;
+    return (int)g_CICCosRuntimeClass.pParent;
 }
 
 // --- queries -----------------------------------------------------------------------------------------
@@ -220,7 +221,7 @@ int CICCos::GetCosKind() const
 bool CICCos::IsOwnerPartyMember()
 {
     CIGIDObject* pOwner = CIGIDObject::GetGidObject(m_dwOwnerGID);
-    return pOwner && IsKindOf(pOwner, &g_CICUserClassMeta)
+    return pOwner && pOwner->IsKindOf(&g_CICUserRuntimeClass)
         && CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &pOwner->m_strName);
 }
 
@@ -232,12 +233,12 @@ bool CICCos::ShouldDisplay()
         pOwner = GetRiderObject();
     else
         pOwner = CIGIDObject::GetGidObject(m_dwOwnerGID);
-    if (!pOwner || IsKindOf(pOwner, &g_CICPlayerClassMeta))
+    if (!pOwner || pOwner->IsKindOf(&g_CICPlayerRuntimeClass))
         return true;
 
     // In a siege fortress the options hide the COS of the owners of the hidden guild relations.
     if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, g_pLocalPlayer->QuerySiegeFortress())
-        && IsKindOf(pOwner, &g_CICUserClassMeta))
+        && pOwner->IsKindOf(&g_CICUserRuntimeClass))
     {
         SGuildView* pGuild = static_cast<CICUser*>(pOwner)->GetGuild();
         if (pGuild)
@@ -289,7 +290,7 @@ bool CICCos::CanAttack(int nUnused)
             return false;
         }
         CIGIDObject* pOwner = CIGIDObject::GetGidObject(m_dwOwnerGID);
-        if (pOwner && IsKindOf(pOwner, &g_CICUserClassMeta))
+        if (pOwner && pOwner->IsKindOf(&g_CICUserRuntimeClass))
             return static_cast<CICharactor*>(pOwner)->CanAttack(nUnused);
     }
     if (nUnused)
@@ -342,7 +343,7 @@ void CICCos::Update()
         if (pInfo && pInfo->dwField163CC)
         {
             CIGIDObject* pObject = CIGIDObject::GetGidObject(pInfo->dwField163CC);
-            if (!pObject || !IsKindOf(pObject, &g_CICharactorClassMeta)
+            if (!pObject || !pObject->IsKindOf(&g_CICharactorRuntimeClass)
                 || (static_cast<CICharactor*>(pObject)->m_wActiveStates & kStateDeadBit))
                 pInfo->dwField163CC = 0;
         }
@@ -676,13 +677,13 @@ void CICCos::Despawn(int bImmediate)
     {
         // Leave a fading copy of the model behind (and of the ride shown under it).
         // BUG(CL-1014): the decorations are NULL while the entity manager is locked.
-        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearClassMeta, NULL);
+        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearRuntimeClass, NULL);
         SetFadeFromFull(pDisappear, m_dwEntityId, kDespawnFadeSeconds);
         if (m_pLodData->pRideModelFile)
         {
             // BUG(CL-1026): the ride is not checked.
             CICharactor* pRide = GetRideObject();
-            CIEntity* pRideDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearClassMeta,
+            CIEntity* pRideDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearRuntimeClass,
                                                                    NULL);
             SetFadeFromFull(pRideDisappear, pRide->m_dwEntityId, kDespawnFadeSeconds);
         }

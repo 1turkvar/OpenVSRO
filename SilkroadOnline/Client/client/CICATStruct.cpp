@@ -1,4 +1,5 @@
 #include "CICATStruct.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <stdio.h>                              // swprintf_s
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
@@ -21,9 +22,10 @@
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class record and class id of CICATStruct (data of the class registration).
-extern BYTE  g_CICATStructClassMeta;     // 0x00EE774C  (slot 0, 0x52EA60)
-extern DWORD g_CICATStructClassId;       // 0x00EE7758  (slot 1, 0x52EA80)
-extern BYTE  g_CIDecoAppearClassMeta;    // 0x0110A770  CIDecoAppear (the spawn fade-in)
+// 0x00EE774C (registered at 0xD65580): "CICATStruct", sizeof 0x7F8, base CICNonuser.
+SGWndRuntimeClass g_CICATStructRuntimeClass("CICATStruct", CICATStruct::CreateObject, CICATStruct::DestroyObject,
+                                            &g_CICNonuserRuntimeClass, sizeof(CICATStruct), 0);
+extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppear (the spawn fade-in)
 
 extern SGInterfaceView*    g_pCGInterface;     // 0x0110F80C
 extern SClientSettingsView g_clientSettings;   // 0x00EED578 (bLodDebug also enables the spawn debug line)
@@ -155,13 +157,13 @@ void CICATStruct::DestroyObject(CICATStruct* pObject)
 // 0x52EA60 (slot 0)
 void* CICATStruct::GetClassMetadataAddress()
 {
-    return &g_CICATStructClassMeta;
+    return &g_CICATStructRuntimeClass;
 }
 
 // 0x52EA80 (slot 1)
 int CICATStruct::GetClassMetadataValue()
 {
-    return (int)g_CICATStructClassId;
+    return (int)g_CICATStructRuntimeClass.pParent;
 }
 
 // --- the visual stages -----------------------------------------------------------------------------------
@@ -200,7 +202,7 @@ void CICATStruct::InitializeVisual(int bFadeIn)
     if (bFadeIn)
     {
         // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
-        CIEntity* pAppear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoAppearClassMeta, NULL);
+        CIEntity* pAppear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoAppearRuntimeClass, NULL);
         SetFadeFromZero(pAppear, m_dwEntityId, kSpawnFadeSeconds);
     }
     else if (g_pLocalPlayer)

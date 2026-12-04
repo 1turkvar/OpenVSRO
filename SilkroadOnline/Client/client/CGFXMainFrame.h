@@ -178,7 +178,7 @@ private:
     CGFXMainFrame& operator=(const CGFXMainFrame&);   // not defined
 };
 
-// The CGFXMainFrame runtime-class record (0x0110F9A0), built by the unported class-registration code.
+// 0x0110F9A0: the CGFXMainFrame runtime-class record (defined in CGFXMainFrame.cpp).
 extern SGWndRuntimeClass g_CGFXMainFrameRuntimeClass;
 // 0x0110F7D0: the main frame (the CGame object); set by the ctor, cleared by the dtor.
 extern CGFXMainFrame* g_pMainFrame;

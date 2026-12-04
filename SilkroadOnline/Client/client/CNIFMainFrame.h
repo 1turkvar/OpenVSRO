@@ -74,6 +74,10 @@ private:
 };
 
 C_ASSERT(sizeof(CNIFMainFrame) == 0x798);
+
+// 0x0115DFA8: the CNIFMainFrame runtime-class record (defined in CNIFMainFrame.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CNIFMainFrameRuntimeClass;
 C_ASSERT(offsetof(CNIFMainFrame, m_pTitle)       == 0x78C);
 C_ASSERT(offsetof(CNIFMainFrame, m_pDragArea)    == 0x790);
 C_ASSERT(offsetof(CNIFMainFrame, m_pCloseButton) == 0x794);

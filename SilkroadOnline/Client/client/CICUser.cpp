@@ -1,4 +1,5 @@
 #include "CICUser.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <d3d9.h>                               // IDirect3DDevice9 (the render device)
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -28,9 +29,10 @@
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class records (each class's slot 0 returns its record) and CICUser's class id.
-extern BYTE  g_CICUserClassMeta;         // 0x00EF1BC0  (slot 0, 0x9DC100)
-extern DWORD g_CICUserClassId;           // 0x00EF1BCC  (slot 1, 0x9DC110)
-extern BYTE  g_CICPlayerClassMeta;       // 0x00EF1B44  CICPlayer (the local character's class)
+// 0x00EF1BC0 (registered at 0xD76600): "CICUser", sizeof 0x82C, base CICharactor.
+SGWndRuntimeClass g_CICUserRuntimeClass("CICUser", CICUser::CreateObject, CICUser::DestroyObject,
+                                        &g_CICharactorRuntimeClass, sizeof(CICUser), 0);
+extern SGWndRuntimeClass g_CICPlayerRuntimeClass;   // 0x00EF1B44  CICPlayer (the local character's class)
 
 // The capture mode and the two siege filters of the game options menu (the local character and its
 // GID are declared in CICPlayer.h).
@@ -80,8 +82,6 @@ extern int                    g_nTrianglesDrawn;        // 0x01112E50
 extern int                    g_nDrawCalls;             // 0x01112E54
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-extern BYTE (__thiscall* IsKindOf)(CObj* pObject, const void* pClassMeta);                      // 0xB94B90
-extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);                 // 0xB94B70
 // CCObjCharacter (unported; the model of a user is one; receiver = m_pAnimation).
 extern CCObjAnimation* (__thiscall* CCObjCharacter_Construct)(void* pMemory, CICharactor* pOwner); // 0xA61C90
 extern void  (__thiscall* CCObjCharacter_SetBodyShape)(CCObjAnimation* pModel, BYTE byShape, int nZero); // 0xA5B960
@@ -440,13 +440,13 @@ void CICUser::DestroyObject(CICUser* pObject)
 // 0x9DC100 (slot 0)
 void* CICUser::GetClassMetadataAddress()
 {
-    return &g_CICUserClassMeta;
+    return &g_CICUserRuntimeClass;
 }
 
 // 0x9DC110 (slot 1)
 int CICUser::GetClassMetadataValue()
 {
-    return (int)g_CICUserClassId;
+    return (int)g_CICUserRuntimeClass.pParent;
 }
 
 // 0x9DB550 (slot 7)
@@ -674,7 +674,7 @@ void CICUser::DrawSiegeIcon(SNGFontVertex* quad, const D3DXVECTOR3* pScreen)
     float fRaise = kSiegeIconRaise;
     if (g_gameOptions.bShowGuildNames)
         fRaise = kSiegeIconRaiseGuild;
-    if (IsExactKindOf(this, &g_CICPlayerClassMeta) && g_gameOptions.bShowOwnBars && g_dwLocalPlayerGID == m_dwGID)
+    if (IsExactKindOf(&g_CICPlayerRuntimeClass) && g_gameOptions.bShowOwnBars && g_dwLocalPlayerGID == m_dwGID)
         fRaise = fRaise + kSiegeIconRaiseBars;
     if (CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName)
         && g_gameOptions.bShowPartyBars && g_dwLocalPlayerGID != m_dwGID)
@@ -795,11 +795,11 @@ void CICUser::LoadReferenceData(CMsgStreamBuffer* pMsg)
     m_pAnimation->m_pResData = m_pCharRecord;
     pMsg->ReadBytes(&m_byBodyShape, 1);
     // The local character's reference block ends here.
-    if (!IsExactKindOf(this, &g_CICPlayerClassMeta))
+    if (!IsExactKindOf(&g_CICPlayerRuntimeClass))
         pMsg->ReadBytes(&s_bySpawnHwanLevel, 1);
-    if (!IsExactKindOf(this, &g_CICPlayerClassMeta))
+    if (!IsExactKindOf(&g_CICPlayerRuntimeClass))
         pMsg->ReadBytes(&m_byPvpCape, 1);
-    if (!IsExactKindOf(this, &g_CICPlayerClassMeta))
+    if (!IsExactKindOf(&g_CICPlayerRuntimeClass))
         pMsg->ReadBytes(&s_bySpawnNameFlags, 1);
 }
 
@@ -807,7 +807,7 @@ void CICUser::LoadReferenceData(CMsgStreamBuffer* pMsg)
 void CICUser::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
 {
     CICharactor::ReadSpawnPosition(pMsg);
-    BYTE bPlayer = IsKindOf(this, &g_CICPlayerClassMeta);
+    BYTE bPlayer = IsKindOf(&g_CICPlayerRuntimeClass);
 
     LString strNarrow;
     MsgStream_ReadStringW16(pMsg, &strNarrow);
@@ -986,7 +986,7 @@ void CICUser::ReadSpawnData(CMsgStreamBuffer* pMsg)
         }
     }
 
-    if (!IsExactKindOf(this, &g_CICPlayerClassMeta))
+    if (!IsExactKindOf(&g_CICPlayerRuntimeClass))
         ApplyHostileAndNameFlags(s_bySpawnNameFlags);
     ReadSpawnPosition(pMsg);
     LoadReferenceModel(0);
@@ -1179,7 +1179,7 @@ DWORD CICUser::GetGuildId()
 // 0x9DAD50
 bool CICUser::ShouldDisplay()
 {
-    if (IsExactKindOf(this, &g_CICPlayerClassMeta) || !m_pGuild)
+    if (IsExactKindOf(&g_CICPlayerRuntimeClass) || !m_pGuild)
         return true;
     int nRelation = CCharacterDependentData_GetGuildRelationshipCode(&g_charDependentDataView, m_pGuild->dwGuildId);
     if (g_bHideSiegeAllies && (nRelation == RELATION_201 || nRelation == RELATION_203))
@@ -1326,7 +1326,7 @@ void CICUser::SetGuildByName(const LWString* pName, DWORD dwGuildId, DWORD dwCre
                                      dwUnionCrestRevision);
     m_strGuildName.assign(*pName);
     // BUG(CL-1023): the record is not null-checked for the local character.
-    if (IsExactKindOf(this, &g_CICPlayerClassMeta))
+    if (IsExactKindOf(&g_CICPlayerRuntimeClass))
         CGFontTexture_SetAllColorSlots(m_pGuild->pNameLabel, kPlayerGuildLabelColor);
     if (m_pGuild && pOldGuild != m_pGuild)
     {
@@ -1399,7 +1399,7 @@ void CICUser::SetStallOpen(int bOpen)
         SetLabelText(&m_strStallName, kStallLabelColor);
 
         // The local character's pets sit down with it.
-        if (IsKindOf(this, &g_CICPlayerClassMeta))
+        if (IsKindOf(&g_CICPlayerRuntimeClass))
         {
             CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
             if (pCosData)
@@ -1423,7 +1423,7 @@ void CICUser::SetStallOpen(int bOpen)
         static const LWString s_strEmpty(L"");   // 0x00EF1BE0 (guard 0x00EF1BFC)
         SetLabelText(&s_strEmpty, 0xFFFFFFFF);
 
-        if (IsKindOf(this, &g_CICPlayerClassMeta))
+        if (IsKindOf(&g_CICPlayerRuntimeClass))
         {
             CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
             if (pCosData)
@@ -1654,7 +1654,7 @@ void CICUser::UpdateAllUserNameColors()
     for (CharLink* pLink = CharLink::IterFirst(); pLink; pLink = CharLink::IterNext())
     {
         CICharactor* pChar = CONTAINING_RECORD(pLink, CICharactor, m_charLink);
-        if (IsKindOf(pChar, &g_CICUserClassMeta))
+        if (pChar->IsKindOf(&g_CICUserRuntimeClass))
             pChar->UpdateNameColor();
     }
 }

@@ -71,3 +71,7 @@ C_ASSERT(sizeof(CClassLink<CICMonsterNPC>) == 0x10);
 C_ASSERT(offsetof(CICMonsterNPC, m_monsterNpcLink) == 0x7B8);
 C_ASSERT(offsetof(CICMonsterNPC, m_byNpcFlags)     == 0x7C8);
 C_ASSERT(sizeof(CICMonsterNPC) == 0x7CC);
+
+// 0x00EE77AC: the CICMonsterNPC runtime-class record (defined in CICMonsterNPC.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CICMonsterNPCRuntimeClass;

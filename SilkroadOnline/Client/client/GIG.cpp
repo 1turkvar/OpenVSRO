@@ -1,11 +1,7 @@
 #include "GIG.h"
+#include "SGWndRuntimeClass.h"
+#include "CRuntimeClassRegistry.h"   // the registry name lookup (0xB9B6A0)
 #include "CGWnd.h"   // CGWnd::CreateWnd / CGWnd::ScheduleWindowDelete (the gwnd.cpp factory / deferred destroy)
-
-// --- foreign free helpers (owner "free" in the index; still sub_ names) ---
-
-// 0xB9B6A0: look a name up in the global runtime-class registry map (head 0x0110F8CC) via a
-// lower-bound walk; returns the node's record value (+0x24) or NULL.
-extern SGWndRuntimeClass* __cdecl sub_B9B6A0(const LString* pName);
 
 // GIG g_GIG @0xEC2644. Data-initialised in the original image; here an ordinary global whose vptr the
 // compiler installs. The real ctor below therefore has no run-time callers.
@@ -19,7 +15,7 @@ GIG::GIG()
 
 SGWndRuntimeClass* GIG::FindRuntimeClass(const LString* pName)
 {
-    return sub_B9B6A0(pName);
+    return g_RuntimeClassRegistry.FindClass(*pName);
 }
 
 void GIG::LinkRuntimeClassParent(SGWndRuntimeClass* pRecord)

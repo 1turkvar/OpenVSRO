@@ -5,10 +5,12 @@
 #include <new>                                  // placement new
 
 // --- runtime-class records (built by the unported class-registration code) ---
-extern SGWndRuntimeClass g_CIFMainFrameRuntimeClass;       // 0x00EECB54  CIFMainFrame (registered 0xD741C0)
-extern SGWndRuntimeClass g_CIFStaticRuntimeClass;          // 0x00EE9720  CIFStatic
-extern SGWndRuntimeClass g_CIFDragableAreaRuntimeClass;    // 0x00EEA6BC  CIFDragableArea
-extern SGWndRuntimeClass g_CIFCloseButtonRuntimeClass;     // 0x00EE9868  CIFCloseButton
+// 0x00EECB54 (registered at 0xD741E0): "CIFMainFrame", sizeof 0x7BC, base CIFFrame.
+SGWndRuntimeClass g_CIFMainFrameRuntimeClass("CIFMainFrame", CIFMainFrame::CreateObject, CIFMainFrame::DestroyObject,
+                                             &g_CIFFrameRuntimeClass, sizeof(CIFMainFrame), 0);
+extern SGWndRuntimeClass g_CIFStaticRuntimeClass;   // 0x00EE9720  CIFStatic
+extern SGWndRuntimeClass g_CIFDragableAreaRuntimeClass;   // 0x00EEA6BC  CIFDragableArea
+extern SGWndRuntimeClass g_CIFCloseButtonRuntimeClass;   // 0x00EE9868  CIFCloseButton
 
 // 0xDD1ED0: the CIFMainFrame message map {base map 0xD9E6CC (CIFWnd's), entries 0xEC2188}: one entry
 // {1, 0, control 2 .. 2, 0x0C, handler 0x817240 OnCloseButtonClicked} - the close button's click. The

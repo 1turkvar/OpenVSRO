@@ -5,7 +5,9 @@
 #include <new>                                  // placement new
 
 // --- runtime-class record (built by the unported class-registration code) ---
-extern SGWndRuntimeClass g_CIFFrameRuntimeClass;           // 0x00EECB14  CIFFrame (registered 0xD74160)
+// 0x00EECB14 (registered at 0xD74180): "CIFFrame", sizeof 0x7B0, base CIFTileWnd.
+SGWndRuntimeClass g_CIFFrameRuntimeClass("CIFFrame", CIFFrame::CreateObject, CIFFrame::DestroyObject,
+                                         &g_CIFTileWndRuntimeClass, sizeof(CIFFrame), 0);
 
 // 0x8151E0
 CIFFrame::CIFFrame()   // : CIFTileWnd() (0x81AB10)

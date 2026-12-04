@@ -1,4 +1,5 @@
 #include "CICMonsterNPC.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "Data/CCharacterData.h"                // CCharacterData / SCharacterRecord
@@ -10,8 +11,9 @@
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class record and class id of CICMonsterNPC (data of the class registration).
-extern BYTE  g_CICMonsterNPCClassMeta;   // 0x00EE77AC  (slot 0, 0x534B60)
-extern DWORD g_CICMonsterNPCClassId;     // 0x00EE77B8  (slot 1, 0x534B70)
+// 0x00EE77AC (registered at 0xD65670): "CICMonsterNPC", sizeof 0x7CC, base CICMonster.
+SGWndRuntimeClass g_CICMonsterNPCRuntimeClass("CICMonsterNPC", CICMonsterNPC::CreateObject, CICMonsterNPC::DestroyObject,
+                                              &g_CICMonsterRuntimeClass, sizeof(CICMonsterNPC), 0);
 
 // The game interface singleton.
 extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
@@ -78,13 +80,13 @@ void CICMonsterNPC::DestroyObject(CICMonsterNPC* pObject)
 // 0x534B60 (slot 0)
 void* CICMonsterNPC::GetClassMetadataAddress()
 {
-    return &g_CICMonsterNPCClassMeta;
+    return &g_CICMonsterNPCRuntimeClass;
 }
 
 // 0x534B70 (slot 1)
 int CICMonsterNPC::GetClassMetadataValue()
 {
-    return (int)g_CICMonsterNPCClassId;
+    return (int)g_CICMonsterNPCRuntimeClass.pParent;
 }
 
 // --- members -----------------------------------------------------------------------------------------

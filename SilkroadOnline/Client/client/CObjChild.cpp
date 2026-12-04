@@ -1,4 +1,5 @@
 #include "CObjChild.h"
+#include "SGWndRuntimeClass.h"
 #include <stddef.h>
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -9,11 +10,9 @@
 // diagnostics (0x5722B0 / 0x572860, "invalid list<T> argument") are the inlined library operations
 // of that member; the list manages its own nodes.
 
-// Metadata globals returned by the accessors. Their real type/owner are unresolved (G31); declared as
-// externs so CObjChild asserts no false ownership. 0x0110F824 sits 12 bytes after 0x0110F818, but the
-// two are not proven to be a single record.
-extern BYTE  g_objChildClassMeta;   // 0x0110F818  class metadata record (slot 0 returns its address)
-extern DWORD g_objChildMetaValue;   // 0x0110F824  metadata scalar (slot 1 returns its value)
+// 0x0110F818 (registered at 0xD78D1D): "CObjChild", sizeof 0x20, base CObj.
+SGWndRuntimeClass g_CObjChildRuntimeClass("CObjChild", CObjChild::CreateObject, CObjChild::DestroyObject,
+                                          &g_CObjRuntimeClass, sizeof(CObjChild), 0);
 extern BYTE  g_unk_E08E2C;          // 0x00E08E2C
 
 STimerListNode* CObjChild::s_pTimerObjects = NULL;   // 0x0110F7C0
@@ -76,13 +75,13 @@ void CObjChild::DestroyObject(CObjChild* pObject)
 // 0x5D2910 (slot 0)
 void* CObjChild::GetClassMetadataAddress()
 {
-    return &g_objChildClassMeta;
+    return &g_CObjChildRuntimeClass;
 }
 
 // 0x5D2920 (slot 1)
 int CObjChild::GetClassMetadataValue()
 {
-    return (int)g_objChildMetaValue;
+    return (int)g_CObjChildRuntimeClass.pParent;
 }
 
 // 0xB924F0 (slot 3)

@@ -67,3 +67,7 @@ C_ASSERT(offsetof(CICGuard, m_dwGuildId)    == 0x7A0);
 C_ASSERT(offsetof(CICGuard, m_strGuildName) == 0x7A4);
 C_ASSERT(offsetof(CICGuard, m_pGuild)       == 0x7C0);
 C_ASSERT(sizeof(CICGuard) == 0x7C4);
+
+// 0x00EEF710: the CICGuard runtime-class record (defined in CICGuard.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CICGuardRuntimeClass;

@@ -4,10 +4,12 @@
 #include <new>                                  // placement new
 
 // --- runtime-class records (built by the unported class-registration code) ---
-extern SGWndRuntimeClass g_CNIFMainFrameRuntimeClass;      // 0x0115DFA8  CNIFMainFrame (registered 0xD647A0)
-extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;         // 0x0115E090  CNIFStatic (registered 0xD64A10)
+// 0x0115DFA8 (registered at 0xD647C0): "CNIFMainFrame", sizeof 0x798, base CNIFFrame.
+SGWndRuntimeClass g_CNIFMainFrameRuntimeClass("CNIFMainFrame", CNIFMainFrame::CreateObject, CNIFMainFrame::DestroyObject,
+                                              &g_CNIFFrameRuntimeClass, sizeof(CNIFMainFrame), 0);
+extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;   // 0x0115E090  CNIFStatic (registered 0xD64A10)
 extern SGWndRuntimeClass g_CNIFDragableAreaRuntimeClass;   // 0x0115E0B0  CNIFDragableArea
-extern SGWndRuntimeClass g_CNIFButtonRuntimeClass;         // 0x0115DEC0  CNIFButton
+extern SGWndRuntimeClass g_CNIFButtonRuntimeClass;   // 0x0115DEC0  CNIFButton
 
 // 0xE15F20: the CNIFMainFrame message map {base map 0xE15F38 (CNIFWnd's), entries 0xEE5EB8}: one entry
 // {1, 0, control 0xFFFD .. 0xFFFD, 0x0C, handler 0x479E20 OnCloseButtonClicked} - the close button's

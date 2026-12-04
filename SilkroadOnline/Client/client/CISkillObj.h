@@ -84,3 +84,7 @@ C_ASSERT(offsetof(CISkillObj, m_pSkillData) == 0x25C);
 C_ASSERT(offsetof(CISkillObj, m_pSkillRow)  == 0x260);
 C_ASSERT(offsetof(CISkillObj, m_pEffect)    == 0x264);
 C_ASSERT(sizeof(CISkillObj) == 0x268);
+
+// 0x00EF1C08: the CISkillObj runtime-class record (defined in CISkillObj.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CISkillObjRuntimeClass;

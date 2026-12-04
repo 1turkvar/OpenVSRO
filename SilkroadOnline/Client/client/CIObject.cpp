@@ -1,4 +1,5 @@
 #include "CIObject.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "StringConvert.h"                      // WideToLString
@@ -13,13 +14,13 @@
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
-// Metadata globals returned by the accessors (same unresolved record pattern as CIEntity's).
-extern BYTE  g_iObjectClassMeta;     // 0x00EEF6B0  class metadata record (slot 0 returns its address)
-extern DWORD g_iObjectMetaValue;     // 0x00EEF6BC  metadata scalar (slot 1 returns its value)
+// 0x00EEF6B0 (registered at 0xD763A0): "CIObject", sizeof 0xDC, base CIEntity.
+SGWndRuntimeClass g_CIObjectRuntimeClass("CIObject", CIObject::CreateObject, CIObject::DestroyObject,
+                                         &g_CIEntityRuntimeClass, sizeof(CIObject), 0);
 // Runtime-class records passed to IsKindOf / IsExactKindOf (each class's slot 0 returns its record).
-extern BYTE  g_CICharactorClassMeta; // 0x00EF1A5C  CICharactor (CICharactor slot 0, 0x9D2AB0)
-extern BYTE  g_CICMonsterClassMeta;  // 0x00EF1A84  CICMonster  (CICMonster slot 0, 0x9D3320)
-extern BYTE  g_CICPlayerClassMeta;   // 0x00EF1B44  CICPlayer   (CICPlayer slot 0, 0x9DA6B0)
+extern SGWndRuntimeClass g_CICharactorRuntimeClass;   // 0x00EF1A5C  CICharactor (CICharactor slot 0, 0x9D2AB0)
+extern SGWndRuntimeClass g_CICMonsterRuntimeClass;   // 0x00EF1A84  CICMonster  (CICMonster slot 0, 0x9D3320)
+extern SGWndRuntimeClass g_CICPlayerRuntimeClass;   // 0x00EF1B44  CICPlayer   (CICPlayer slot 0, 0x9DA6B0)
 // The world's origin region: UpdateWorldPosition places every region relative to it.
 extern WORD  g_wOriginRegionId;      // 0x00EEF68C
 // The game world SWorld (g_World; accessor 0x9EDD60 inlined), the engine render context, the client
@@ -31,10 +32,6 @@ extern SGInterfaceView*    g_pCGInterface;      // 0x0110F80C
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
-// 0xB94B90 / 0xB94B70: runtime-class tests of a CObj (free in the index): the object's slot-0 record
-// derives from / equals pClassMeta. NULL object -> 0.
-extern BYTE  (__thiscall* IsKindOf)(CObj* pObject, const void* pClassMeta);                     // 0xB94B90
-extern BYTE  (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);                // 0xB94B70
 // 0xA5BB90: CCObjCharacter::GetEquipmentVariant (unported; CCObjAnimation-derived receiver).
 extern int   (__thiscall* CCObjCharacter_GetEquipmentVariant)(CCObjAnimation* pCharModel, int nSlot); // 0xA5BB90
 
@@ -134,13 +131,13 @@ void CIObject::DestroyObject(CIObject* pObject)
 // 0x9C4960 (slot 0)
 void* CIObject::GetClassMetadataAddress()
 {
-    return &g_iObjectClassMeta;
+    return &g_CIObjectRuntimeClass;
 }
 
 // 0x9C4970 (slot 1)
 int CIObject::GetClassMetadataValue()
 {
-    return (int)g_iObjectMetaValue;
+    return (int)g_CIObjectRuntimeClass.pParent;
 }
 
 // 0x9C4130
@@ -312,7 +309,7 @@ void CIObject::Render()
     if (g_worldView.vfptr->IsOptionEnabled(&g_worldView, kWorldOptionModelLod))
     {
         fLod = (float)(GetLodDistance() / kLodDistanceUnit);
-        if (IsKindOf(this, &g_CICharactorClassMeta))
+        if (IsKindOf(&g_CICharactorRuntimeClass))
         {
             // The original downcasts this to the character classes here.
             CICharactor* pChar = static_cast<CICharactor*>(this);
@@ -320,7 +317,7 @@ void CIObject::Render()
 
             // Unique monsters are drawn at full detail.
             bool bUnique = false;
-            if (IsExactKindOf(this, &g_CICMonsterClassMeta))
+            if (IsExactKindOf(&g_CICMonsterRuntimeClass))
             {
                 CICMonster* pMonster = static_cast<CICMonster*>(this);
                 if (pMonster->m_byRarity == CICMonster::RARITY_UNIQUE
@@ -328,7 +325,7 @@ void CIObject::Render()
                     bUnique = true;
             }
 
-            if (IsExactKindOf(this, &g_CICPlayerClassMeta) || bUnique)
+            if (IsExactKindOf(&g_CICPlayerRuntimeClass) || bUnique)
             {
                 fLod = 0.0f;
             }

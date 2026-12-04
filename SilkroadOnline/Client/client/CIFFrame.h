@@ -54,3 +54,7 @@ private:
 };
 
 C_ASSERT(sizeof(CIFFrame) == 0x7B0);
+
+// 0x00EECB14: the CIFFrame runtime-class record (defined in CIFFrame.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CIFFrameRuntimeClass;

@@ -1,4 +1,5 @@
 #include "CIGIDObject.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -16,23 +17,23 @@ LMap<DWORD, CIGIDObject*>::Type g_sHashGID;           // 0x00EEF5F8
 LHashMap<LWString, DWORD>::Type g_sHashGIDByName;     // 0x00EEF604
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
-// Metadata globals returned by the accessors (same unresolved record pattern as CIObject's).
-extern BYTE  g_iGIDObjectClassMeta;     // 0x00EEF62C  class metadata record (slot 0 returns its address)
-extern DWORD g_iGIDObjectMetaValue;     // 0x00EEF638  metadata scalar (slot 1 returns its value)
+// 0x00EEF62C (registered at 0xD76310): "CIGIDObject", sizeof 0x254, base CIObject.
+SGWndRuntimeClass g_CIGIDObjectRuntimeClass("CIGIDObject", CIGIDObject::CreateObject, CIGIDObject::DestroyObject,
+                                            &g_CIObjectRuntimeClass, sizeof(CIGIDObject), 0);
 // Runtime-class records (each class's slot 0 returns its record): the IsKindOf tests and the classes
 // CreateIGIDObjectByType creates.
-extern BYTE  g_CICharactorClassMeta;     // 0x00EF1A5C  CICharactor
-extern BYTE  g_CICMonsterClassMeta;      // 0x00EF1A84  CICMonster       (slot 0 0x9D3320)
-extern BYTE  g_CICMonsterNPCClassMeta;   // 0x00EE77AC  CICMonsterNPC    (slot 0 0x534B60)
-extern BYTE  g_CICUserClassMeta;         // 0x00EF1BC0  CICUser          (slot 0 0x9DC100)
-extern BYTE  g_CIItemClassMeta;          // 0x00EF1C28  CIItem           (slot 0 0x9E1B80)
-extern BYTE  g_CICNPCClassMeta;          // 0x00EF1AC4  CICNPC           (slot 0 0x9D4450)
-extern BYTE  g_CITeleportGateClassMeta;  // 0x00EF1DAC  CITeleportGate   (slot 0 0x9EA690)
-extern BYTE  g_CICCosClassMeta;          // 0x00EEF6F0  CICCos           (slot 0 0x9C5E60)
-extern BYTE  g_CICGuardClassMeta;        // 0x00EEF710  CICGuard         (slot 0 0x9C6F80)
-extern BYTE  g_CICATStructClassMeta;     // 0x00EE774C  CICATStruct      (slot 0 0x52EA60)
-extern BYTE  g_CIEventRuntimeObjClassMeta; // 0x00EE77D8 CIEventRuntimeObj (slot 0 0x535530)
-extern BYTE  g_CIDecoDisappearClassMeta; // 0x0110A790  CIDecoDisappear  (slot 0 0xA49950)
+extern SGWndRuntimeClass g_CICharactorRuntimeClass;   // 0x00EF1A5C  CICharactor
+extern SGWndRuntimeClass g_CICMonsterRuntimeClass;   // 0x00EF1A84  CICMonster       (slot 0 0x9D3320)
+extern SGWndRuntimeClass g_CICMonsterNPCRuntimeClass;   // 0x00EE77AC  CICMonsterNPC    (slot 0 0x534B60)
+extern SGWndRuntimeClass g_CICUserRuntimeClass;   // 0x00EF1BC0  CICUser          (slot 0 0x9DC100)
+extern SGWndRuntimeClass g_CIItemRuntimeClass;   // 0x00EF1C28  CIItem           (slot 0 0x9E1B80)
+extern SGWndRuntimeClass g_CICNPCRuntimeClass;   // 0x00EF1AC4  CICNPC           (slot 0 0x9D4450)
+extern SGWndRuntimeClass g_CITeleportGateRuntimeClass;   // 0x00EF1DAC  CITeleportGate   (slot 0 0x9EA690)
+extern SGWndRuntimeClass g_CICCosRuntimeClass;   // 0x00EEF6F0  CICCos           (slot 0 0x9C5E60)
+extern SGWndRuntimeClass g_CICGuardRuntimeClass;   // 0x00EEF710  CICGuard         (slot 0 0x9C6F80)
+extern SGWndRuntimeClass g_CICATStructRuntimeClass;   // 0x00EE774C  CICATStruct      (slot 0 0x52EA60)
+extern SGWndRuntimeClass g_CIEventRuntimeObjRuntimeClass;   // 0x00EE77D8 CIEventRuntimeObj (slot 0 0x535530)
+extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoDisappear  (slot 0 0xA49950)
 // The CGInterface singleton pointer (same view as CIObject::Render's).
 extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
 
@@ -48,9 +49,6 @@ extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
-// 0xB94B90 / 0xB94B70: runtime-class tests of a CObj (free in the index).
-extern BYTE  (__thiscall* IsKindOf)(CObj* pObject, const void* pClassMeta);                     // 0xB94B90
-extern BYTE  (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);                // 0xB94B70
 // CEntityManager members: create an entity of a runtime class (NULL while the manager is locked),
 // look an entity up by id, queue an entity for removal.
 extern CIEntity* (__thiscall* CEntityManager_CreateEntity)(CEntityManager* pManager, const void* pRuntimeClass,
@@ -164,13 +162,13 @@ void CIGIDObject::DestroyObject(CIGIDObject* pObject)
 // 0x9C2430 (slot 0)
 void* CIGIDObject::GetClassMetadataAddress()
 {
-    return &g_iGIDObjectClassMeta;
+    return &g_CIGIDObjectRuntimeClass;
 }
 
 // 0x9C2450 (slot 1)
 int CIGIDObject::GetClassMetadataValue()
 {
-    return (int)g_iGIDObjectMetaValue;
+    return (int)g_CIGIDObjectRuntimeClass.pParent;
 }
 
 // 0x535520 (slot 33)
@@ -298,29 +296,29 @@ CIGIDObject* CIGIDObject::CreateIGIDObjectByType(DWORD dwRefObjId)
     if (tid.Bionic())
     {
         if (tid.GetTID1() == 1 && tid.GetTID2() == 2 && tid.GetTID3() == 1 && tid.GetTID4() == 5)
-            return CreateGidObjectOfClass(&g_CICMonsterNPCClassMeta, dwRefObjId);
+            return CreateGidObjectOfClass(&g_CICMonsterNPCRuntimeClass, dwRefObjId);
         if (tid.GetTID1() == 1 && tid.GetTID2() == 2 && tid.GetTID3() == 1)
-            return CreateGidObjectOfClass(&g_CICMonsterClassMeta, dwRefObjId);
+            return CreateGidObjectOfClass(&g_CICMonsterRuntimeClass, dwRefObjId);
         if (tid.GetTID1() == 1 && tid.GetTID2() == 1)
-            return CreateGidObjectOfClass(&g_CICUserClassMeta, dwRefObjId);
+            return CreateGidObjectOfClass(&g_CICUserRuntimeClass, dwRefObjId);
     }
     else if (tid.GetTID1() == 3)
     {
-        return CreateGidObjectOfClass(&g_CIItemClassMeta, dwRefObjId);
+        return CreateGidObjectOfClass(&g_CIItemRuntimeClass, dwRefObjId);
     }
 
     if (tid.IsTypeId_Flag1_1_2_2())
-        return CreateGidObjectOfClass(&g_CICNPCClassMeta, dwRefObjId);
+        return CreateGidObjectOfClass(&g_CICNPCRuntimeClass, dwRefObjId);
     if (tid.IsTypeId_4_1())
-        return CreateGidObjectOfClass(&g_CITeleportGateClassMeta, dwRefObjId);
+        return CreateGidObjectOfClass(&g_CITeleportGateRuntimeClass, dwRefObjId);
     if (tid.IsTypeId_1_2_3())
-        return CreateGidObjectOfClass(&g_CICCosClassMeta, dwRefObjId);
+        return CreateGidObjectOfClass(&g_CICCosRuntimeClass, dwRefObjId);
     if (tid.IsTidItemEquip4())
-        return CreateGidObjectOfClass(&g_CICGuardClassMeta, dwRefObjId);
+        return CreateGidObjectOfClass(&g_CICGuardRuntimeClass, dwRefObjId);
     if (tid.IsTeleportPortal())
-        return CreateGidObjectOfClass(&g_CICATStructClassMeta, dwRefObjId);
+        return CreateGidObjectOfClass(&g_CICATStructRuntimeClass, dwRefObjId);
     if (tid.IsTypeId_4_2())
-        return CreateGidObjectOfClass(&g_CIEventRuntimeObjClassMeta, dwRefObjId);
+        return CreateGidObjectOfClass(&g_CIEventRuntimeObjRuntimeClass, dwRefObjId);
 
     if (!BSAssertDialog(96, s_szGIDObjectFile, "false"))
         __debugbreak();
@@ -376,7 +374,7 @@ void CIGIDObject::LoadReferenceModel(int nFlags)
 void CIGIDObject::ChangeReferenceObject(DWORD dwRefObjId)
 {
     float fYaw = m_fYaw;
-    if (IsKindOf(this, &g_CICharactorClassMeta))
+    if (IsKindOf(&g_CICharactorRuntimeClass))
         AsCharactor(this)->ClearStatesByMask(kAllStateBits);
 
     SetReferenceObjectId(dwRefObjId);
@@ -390,7 +388,7 @@ void CIGIDObject::ChangeReferenceObject(DWORD dwRefObjId)
     UpdateWorldPosition(1);
     SetAngle(fYaw);
 
-    if (IsKindOf(this, &g_CICharactorClassMeta))
+    if (IsKindOf(&g_CICharactorRuntimeClass))
     {
         CICharactor* pChar = AsCharactor(this);
         pChar->ApplyMovementState();
@@ -463,9 +461,9 @@ void CIGIDObject::Despawn(int bImmediate)
     if (!bImmediate && m_pAnimation && m_pAnimation->m_pAnim)
     {
         // Leave a fading copy of the model behind; a substituted monster vanishes at once.
-        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearClassMeta, NULL);
+        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearRuntimeClass, NULL);
         float fSeconds = kDespawnFadeSeconds;
-        if (IsExactKindOf(this, &g_CICMonsterClassMeta)
+        if (IsExactKindOf(&g_CICMonsterRuntimeClass)
             && static_cast<CICMonster*>(this)->m_dwSubstituted)
             fSeconds = 0.0f;
         // BUG(CL-1014): pDisappear is NULL while the entity manager is locked.
@@ -504,7 +502,7 @@ void CIGIDObject::SetTitle(LWString* pTitle, int bRebuild)
 {
     // Only one character kind shows a title; every other character's title is blanked (in the
     // caller's string too).
-    if (IsKindOf(this, &g_CICharactorClassMeta))
+    if (IsKindOf(&g_CICharactorRuntimeClass))
     {
         if (AsCharactor(this)->GetObjectKind() != kKindWithTitle)   // CICharactor slot 43
             pTitle->clear();

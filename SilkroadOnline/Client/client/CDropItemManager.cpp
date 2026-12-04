@@ -3,6 +3,8 @@
 #include "CICPlayer.h"          // g_pLocalPlayer (the local character)
 #include "MsgStreamBuffer.h"    // CMsgStreamBuffer (real, ported) for the 0x70C5 pickup packet
 #include <string.h>             // memcpy (real CRT)
+#include "CObj.h"               // CObj::IsKindOf
+#include "SGWndRuntimeClass.h"
 
 // ---- globals (addresses in comments; real pooled std::map, real pool) ----------------------------
 CMemPool<0x5331303030310000ui64, stDropItemData, 100, 1> g_poolDropItemData;   // 0xEEDCC0
@@ -22,7 +24,7 @@ extern bool Party_IsActiveMemberOwner(DWORD dwOwnerId);      // 0x987070 / 0x986
 // are offset views into the unported game-entity class (CIObject); they bind to real field reads when
 // that class is ported.
 extern void*       World_FindObjectById(DWORD dwGID);           // 0x9C3220  map @0xEEF5F8
-extern bool        GfxObject_IsClassEF1C28(void* pObj);         // 0xB94B90(&unk_EF1C28) IsSame check
+extern SGWndRuntimeClass g_CIItemRuntimeClass;                  // 0x00EF1C28 CIItem (CObj::IsKindOf argument)
 extern int         Entity_GetField28C(void* pObj);             // obj+0x28C
 extern DWORD       Entity_GetStateFlags65C(void* pObj);        // obj+0x65C
 extern WORD        Entity_GetRegion6BC(void* pObj);            // obj+0x6BC
@@ -175,7 +177,7 @@ bool CDropItemManager::FindNearestPickupItem(BYTE byPickupMask, WORD wRegion, co
 
         // Reject an item that is currently a live world object of the excluded class with a set +0x28C.
         void* pObj = World_FindObjectById(it->first);
-        if (pObj && GfxObject_IsClassEF1C28(pObj) && Entity_GetField28C(pObj) != 0)
+        if (pObj && static_cast<CObj*>(pObj)->IsKindOf(&g_CIItemRuntimeClass) && Entity_GetField28C(pObj) != 0)
             continue;
 
         const float itemPos[3] = { pRec->fPosX, pRec->fPosY, pRec->fPosZ };

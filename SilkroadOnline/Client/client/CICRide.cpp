@@ -1,4 +1,5 @@
 #include "CICRide.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <d3dx9math.h>                          // D3DXMATRIX, D3DXMatrixIdentity
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -6,8 +7,9 @@
 #include "ICompoundObj.h"                       // the engine model (SetTransform)
 
 // The runtime-class record and class id of CICRide (data of the class registration).
-extern BYTE  g_CICRideClassMeta;         // 0x00EF1B98  (slot 0, 0x9DAAF0)
-extern DWORD g_CICRideClassId;           // 0x00EF1BA4  (slot 1, 0x9DAB30)
+// 0x00EF1B98 (registered at 0xD765D0): "CICRide", sizeof 0x79C, base CICNonuser.
+SGWndRuntimeClass g_CICRideRuntimeClass("CICRide", CICRide::CreateObject, CICRide::DestroyObject,
+                                        &g_CICNonuserRuntimeClass, sizeof(CICRide), 0);
 
 class CEntityManager;
 extern CEntityManager* g_pEntityManager; // 0x0110F7D8
@@ -62,13 +64,13 @@ void CICRide::DestroyObject(CICRide* pObject)
 // 0x9DAAF0 (slot 0)
 void* CICRide::GetClassMetadataAddress()
 {
-    return &g_CICRideClassMeta;
+    return &g_CICRideRuntimeClass;
 }
 
 // 0x9DAB30 (slot 1)
 int CICRide::GetClassMetadataValue()
 {
-    return (int)g_CICRideClassId;
+    return (int)g_CICRideRuntimeClass.pParent;
 }
 
 // 0x9DABD0 (slot 9)

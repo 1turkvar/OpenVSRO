@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "SGWndRuntimeClass.h"
 #include "CISkillObj.h"
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -17,8 +18,9 @@
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class record and class id of CISkillObj (data of the class registration).
-extern BYTE  g_CISkillObjClassMeta;      // 0x00EF1C08  (slot 0, 0x9DF870)
-extern DWORD g_CISkillObjClassId;        // 0x00EF1C14  (slot 1, 0x9DFA60)
+// 0x00EF1C08 (registered at 0xD76630): "CISkillObj", sizeof 0x268, base CIGIDObject.
+SGWndRuntimeClass g_CISkillObjRuntimeClass("CISkillObj", CISkillObj::CreateObject, CISkillObj::DestroyObject,
+                                           &g_CIGIDObjectRuntimeClass, sizeof(CISkillObj), 0);
 
 class CEntityManager;
 extern CEntityManager* g_pEntityManager; // 0x0110F7D8
@@ -96,13 +98,13 @@ void CISkillObj::DestroyObject(CISkillObj* pObject)
 // 0x9DF870 (slot 0)
 void* CISkillObj::GetClassMetadataAddress()
 {
-    return &g_CISkillObjClassMeta;
+    return &g_CISkillObjRuntimeClass;
 }
 
 // 0x9DFA60 (slot 1)
 int CISkillObj::GetClassMetadataValue()
 {
-    return (int)g_CISkillObjClassId;
+    return (int)g_CISkillObjRuntimeClass.pParent;
 }
 
 // --- slots ---------------------------------------------------------------------------------------------

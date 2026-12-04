@@ -300,3 +300,7 @@ C_ASSERT(offsetof(CICUser, m_dwWeaponAuraEffect)    == 0x820);
 C_ASSERT(offsetof(CICUser, m_byPvpCape)             == 0x824);
 C_ASSERT(offsetof(CICUser, m_dwUnknown828)          == 0x828);
 C_ASSERT(sizeof(CICUser) == 0x82C);
+
+// 0x00EF1BC0: the CICUser runtime-class record (defined in CICUser.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CICUserRuntimeClass;

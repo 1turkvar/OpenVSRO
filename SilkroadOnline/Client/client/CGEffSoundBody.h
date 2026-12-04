@@ -22,8 +22,8 @@ class CGEffSoundBody : public CGEffSound
 {
 public:
     // ---- slots 0,1: metadata accessors (override CGObj's), self-contained ----
-    virtual void* GetClassMetadataAddress();   // slot 0  0xA76870 -> &g_effSoundBodyClassRecord
-    virtual int   GetClassMetadataValue();     // slot 1  0xA76890 -> g_effSoundBodyClassValue
+    virtual void* GetClassMetadataAddress();   // slot 0  0xA76870 -> &g_CGEffSoundBodyRuntimeClass
+    virtual int   GetClassMetadataValue();     // slot 1  0xA76890 -> (int)g_CGEffSoundBodyRuntimeClass.pParent
 
     // ---- slot 2: destructor (deferred: EH unwind + pooled-container teardown) ----
     virtual ~CGEffSoundBody();                 // slot 2  0xA768D0 / scalar thunk 0xA76B50

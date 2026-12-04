@@ -1,4 +1,5 @@
 #include "CICScriptObj.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <stdlib.h>                             // rand
 #include <wchar.h>                              // wcslen
@@ -20,9 +21,10 @@ CMemPool<0x5331303030330000ui64, SMoveCommand, 100, 1> g_poolMoveCommand;
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class record and class id of CICScriptObj (data of the class registration).
-extern BYTE  g_CICScriptObjClassMeta;    // 0x00EF1D8C  (slot 0, 0x9E45B0)
-extern DWORD g_CICScriptObjClassId;      // 0x00EF1D98  (slot 1, 0x9E45C0)
-extern BYTE  g_CIDecoDisappearClassMeta; // 0x0110A790  CIDecoDisappear (fade-out)
+// 0x00EF1D8C (registered at 0xD76880): "CICScriptObj", sizeof 0x84C, base CICUser.
+SGWndRuntimeClass g_CICScriptObjRuntimeClass("CICScriptObj", CICScriptObj::CreateObject, CICScriptObj::DestroyObject,
+                                             &g_CICUserRuntimeClass, sizeof(CICScriptObj), 0);
+extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoDisappear (fade-out)
 
 
 class CEntityManager;
@@ -119,13 +121,13 @@ void CICScriptObj::DestroyObject(CICScriptObj* pObject)
 // 0x9E45B0 (slot 0)
 void* CICScriptObj::GetClassMetadataAddress()
 {
-    return &g_CICScriptObjClassMeta;
+    return &g_CICScriptObjRuntimeClass;
 }
 
 // 0x9E45C0 (slot 1)
 int CICScriptObj::GetClassMetadataValue()
 {
-    return (int)g_CICScriptObjClassId;
+    return (int)g_CICScriptObjRuntimeClass.pParent;
 }
 
 // --- slots ---------------------------------------------------------------------------------------------
@@ -171,7 +173,7 @@ void CICScriptObj::Despawn(int bImmediate)
     if (!bImmediate && m_pAnimation && m_pAnimation->m_pAnim)
     {
         // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
-        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearClassMeta, NULL);
+        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearRuntimeClass, NULL);
         SetFadeFromFull(pDisappear, m_dwEntityId, kDespawnFadeSeconds);
         return;
     }

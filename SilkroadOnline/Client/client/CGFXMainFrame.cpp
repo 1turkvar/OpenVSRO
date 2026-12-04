@@ -15,6 +15,10 @@
 #include <intrin.h>                             // __debugbreak
 #include <strsafe.h>                            // StringCchCopyA (last: it deprecates the unsafe CRT names)
 
+// 0x0110F9A0 (registered at 0xD78F40): "CGFXMainFrame", sizeof 0x490, base CObjChild.
+SGWndRuntimeClass g_CGFXMainFrameRuntimeClass("CGFXMainFrame", CGFXMainFrame::CreateObject, CGFXMainFrame::DestroyObject,
+                                              &g_CObjChildRuntimeClass, sizeof(CGFXMainFrame), 0);
+
 // Diagnostics (free): the client's printf-style assert dialog (AL = continue/stop).
 extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszFmt, ...);   // 0x49E490
 

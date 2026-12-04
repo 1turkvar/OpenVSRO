@@ -5,6 +5,10 @@
 #include <new>                                  // placement new
 #include <intrin.h>                             // __debugbreak
 
+// 0x0110FA70 (registered at 0xD78FA0): "CProcess", sizeof 0xB0, base CGWnd.
+SGWndRuntimeClass g_CProcessRuntimeClass("CProcess", CProcess::CreateObject, CProcess::DestroyObject,
+                                         &g_CGWndRuntimeClass, sizeof(CProcess), 0);
+
 // Diagnostics (free): the client's printf-style assert dialog (AL = continue/stop).
 extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszFmt, ...);   // 0x49E490
 

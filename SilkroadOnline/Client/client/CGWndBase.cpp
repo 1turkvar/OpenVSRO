@@ -14,7 +14,9 @@
 extern char  BSAssertDialog(int nLine, const char* pszFile, const char* pszExpr);  // 0x49E490
 
 // CGWndBase runtime-class record (built by the unported class-registration code).
-extern SGWndRuntimeClass g_CGWndBaseRuntimeClass;   // 0x0110F630
+// 0x0110F630 (registered at 0xD78CF0): "CGWndBase", sizeof 0x84, base CObjChild.
+SGWndRuntimeClass g_CGWndBaseRuntimeClass("CGWndBase", CGWndBase::CreateObject, CGWndBase::DestroyObject,
+                                          &g_CObjChildRuntimeClass, sizeof(CGWndBase), 0);
 
 LList<CGWndBase*>::Type CGWndBase::s_topLevelWindows;   // 0x0110F618
 int CGWndBase::s_nInputConsumed = 0;                    // 0x0110F610

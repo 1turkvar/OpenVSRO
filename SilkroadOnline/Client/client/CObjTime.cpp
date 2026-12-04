@@ -2,6 +2,7 @@
 
 #include "Condition_GameTime.h"             // the owned condition class (Condition_* batch)
 #include "CharacterVisualChangeForeign.h"   // char-list globals, entity view, Condition_Time view
+#include "CObj.h"                            // CObj::IsKindOf
 
 typedef CharacterVisualChange::Condition   Condition;
 typedef CharacterVisualChange::VisualData  VisualData;
@@ -45,7 +46,7 @@ int CharacterVisualChange::CObjTime::RejectRequest(const Condition* pGameTime)
         SCharacterEntityView* pEnt = EntityFromCharListNode(pNode);
         if (pEnt)   // tautological entity-non-null test in the binary (node == &entity->listNode)
         {
-            if (sub_B94B90(pEnt, &g_ClassDescCCObjCharacterEntity) == 1)
+            if (reinterpret_cast<CObj*>(pEnt)->IsKindOf(&g_CICUserRuntimeClass))   // 0xB94B90; the view is a CICUser-chain entity
             {
                 const Context* pChar = pEnt->pCharacter;
                 if (pChar && CCObjCharacter_HasVisualSlot(pChar, pCond->dwSlotKey) == 1)

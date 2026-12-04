@@ -182,6 +182,10 @@ extern LHashMap<LWString, DWORD>::Type g_sHashGIDByName;
 
 C_ASSERT(sizeof(CClassLink<CIGIDObject>) == 0x10);
 C_ASSERT(sizeof(CIGIDObject) == 0x254);
+
+// 0x00EEF62C: the CIGIDObject runtime-class record (defined in CIGIDObject.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CIGIDObjectRuntimeClass;
 C_ASSERT(offsetof(CIGIDObject, m_gidLink)           == 0xDC);
 C_ASSERT(offsetof(CIGIDObject, m_bSpawnedNew)       == 0xEC);
 C_ASSERT(offsetof(CIGIDObject, m_dwDisplayFlags)    == 0xF0);

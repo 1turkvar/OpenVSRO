@@ -16,11 +16,15 @@
 #include "SPerFrameObjectView.h"                // entity / terrain manager per-frame slots
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
+// 0x00EED954 (registered at 0xD750D0): "CPSOuterInterface", sizeof 0x10C, base CPSilkroad.
+SGWndRuntimeClass g_CPSOuterInterfaceRuntimeClass("CPSOuterInterface", CPSOuterInterface::CreateObject, CPSOuterInterface::DestroyObject,
+                                                  &g_CPSilkroadRuntimeClass, sizeof(CPSOuterInterface), 0);
+
 // Runtime-class records (built by the unported class-registration code).
-extern SGWndRuntimeClass g_CPSQuitRuntimeClass;           // 0x00EED894
-extern SGWndRuntimeClass g_CPSRestartRuntimeClass;        // 0x00EED994
+extern SGWndRuntimeClass g_CPSQuitRuntimeClass;   // 0x00EED894
+extern SGWndRuntimeClass g_CPSRestartRuntimeClass;   // 0x00EED994
 extern SGWndRuntimeClass g_CPSVersionCheckRuntimeClass;   // 0x00EEDBE4
-extern SGWndRuntimeClass g_CIFMessageBoxRuntimeClass;     // 0x00EE95A0
+extern SGWndRuntimeClass g_CIFMessageBoxRuntimeClass;   // 0x00EE95A0
 
 // Engine singletons driven by Update / Render (unported).
 extern SPerFrameObjectView* g_pEntityManagerFrameView;   // 0x0110F7D8 CEntityManager
@@ -31,7 +35,6 @@ extern BYTE  g_soundManager;                              // 0x011123CC (receive
 extern char g_nameTextTable;                              // 0x00EEDE90
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);                 // 0xB94B70
 extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
 // CInterfaceResource::FindValueByKey (unported): the child interface window with control id nKey.
 extern CIFWnd* (__thiscall* CInterfaceResource_FindValueByKey)(CInterfaceResource* pResource, int nKey,
@@ -172,10 +175,10 @@ void CPSOuterInterface::ShowQuitDialog()
     rcBox.right = kQuitBoxWidth;
     rcBox.bottom = kQuitBoxHeight;
 
-    if ( IsExactKindOf(this, &g_CPSRestartRuntimeClass) )
+    if ( IsExactKindOf(&g_CPSRestartRuntimeClass) )
         return;
 
-    if ( IsExactKindOf(this, &g_CPSVersionCheckRuntimeClass) )
+    if ( IsExactKindOf(&g_CPSVersionCheckRuntimeClass) )
     {
         MessageBoxW(g_pMainFrame->m_hWnd, GetUiText(kQuitNetOffKey), kNetErrorCaption, MB_OK);
         ChangeProcess(&g_CPSQuitRuntimeClass);
@@ -215,7 +218,7 @@ void CPSOuterInterface::HandleDisconnect(CMsgStreamBuffer* pMsg)
 void CPSOuterInterface::ShowErrorMessage(const wchar_t* pszText, DWORD dwColor)
 {
     CIFWnd* pLog = FindLogTextBox();
-    if ( pLog && !IsExactKindOf(this, &g_CPSVersionCheckRuntimeClass) )
+    if ( pLog && !IsExactKindOf(&g_CPSVersionCheckRuntimeClass) )
     {
         LWString strText(pszText);
         CIFTextBox_AddTextDefaultColors(pLog, &strText, 0, dwColor, 1);

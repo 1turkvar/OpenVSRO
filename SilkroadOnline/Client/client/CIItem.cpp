@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "SGWndRuntimeClass.h"
 #include "CIItem.h"
 #include <new>                                  // placement new
 #include <stdio.h>                              // swprintf_s
@@ -34,10 +35,11 @@ namespace
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class record and class id of CIItem (data of the class registration).
-extern BYTE  g_CIItemClassMeta;          // 0x00EF1C28  (slot 0, 0x9E1B80)
-extern DWORD g_CIItemClassId;            // 0x00EF1C34  (slot 1, 0x9E1B90)
-extern BYTE  g_CICharactorClassMeta;     // 0x00EF1A5C  CICharactor
-extern BYTE  g_CIDecoDisappearClassMeta; // 0x0110A790  CIDecoDisappear (fade-out)
+// 0x00EF1C28 (registered at 0xD767F0): "CIItem", sizeof 0x2AC, base CIGIDObject.
+SGWndRuntimeClass g_CIItemRuntimeClass("CIItem", CIItem::CreateObject, CIItem::DestroyObject,
+                                       &g_CIGIDObjectRuntimeClass, sizeof(CIItem), 0);
+extern SGWndRuntimeClass g_CICharactorRuntimeClass;   // 0x00EF1A5C  CICharactor
+extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoDisappear (fade-out)
 // Item names are shown near the player (a key toggles it; cleared with the interface focus).
 extern BYTE  g_bShowItemNames;           // 0x00EEF5F5
 // The text table (unported).
@@ -51,7 +53,6 @@ extern char g_resourceManagerRoot;                                              
 extern void* (__thiscall* ResManager_GetMember28)(void* root);                                  // 0xBC1020
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-extern BYTE (__thiscall* IsKindOf_B)(CObj* pObject, const void* pClassMeta);                    // 0xB94BB0
 extern CIEntity* (__thiscall* CEntityManager_CreateEntity)(CEntityManager* pManager, const void* pRuntimeClass,
                                                            void* pCreateParam);                 // 0xBA36D0
 extern void (__thiscall* CEntityManager_DeferEntityRemoval)(CEntityManager* pManager, CIEntity* pEntity); // 0xBA3770
@@ -166,13 +167,13 @@ void CIItem::DestroyObject(CIItem* pObject)
 // 0x9E1B80 (slot 0)
 void* CIItem::GetClassMetadataAddress()
 {
-    return &g_CIItemClassMeta;
+    return &g_CIItemRuntimeClass;
 }
 
 // 0x9E1B90 (slot 1)
 int CIItem::GetClassMetadataValue()
 {
-    return (int)g_CIItemClassId;
+    return (int)g_CIItemRuntimeClass.pParent;
 }
 
 // --- slots ---------------------------------------------------------------------------------------------
@@ -230,7 +231,7 @@ void CIItem::Update()
     if (m_dwPickerGID)
     {
         CIGIDObject* pPicker = CIGIDObject::GetGidObject(m_dwPickerGID);
-        if (pPicker && IsKindOf_B(pPicker, &g_CICharactorClassMeta)
+        if (pPicker && pPicker->IsDerivedKindOf(&g_CICharactorRuntimeClass)
             && (static_cast<CICharactor*>(pPicker)->m_wActiveStates & 1))
             return;
         m_dwPickerGID = 0;
@@ -266,7 +267,7 @@ void CIItem::Despawn(int bImmediate)
     if (!bImmediate && m_pAnimation && m_pAnimation->m_pAnim)
     {
         // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
-        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearClassMeta, NULL);
+        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearRuntimeClass, NULL);
         SetFadeFromFull(pDisappear, m_dwEntityId, kDespawnFadeSeconds);
         return;
     }
@@ -425,7 +426,7 @@ int CIItem::OnAnimationEvent(int nKind, int /*nParam*/, int /*nExtra*/)
 // 0x9E1670
 void CIItem::StartDisappearance()
 {
-    CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearClassMeta, NULL);
+    CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearRuntimeClass, NULL);
     if (pDisappear)
         SetFadeFromFull(pDisappear, m_dwEntityId, kDisappearFadeSeconds);
 }

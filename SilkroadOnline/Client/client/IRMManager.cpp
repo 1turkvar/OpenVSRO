@@ -3,27 +3,21 @@
 #include "client/IRMAnimation.h"
 #include "client/CIFTDocument.h"     // the .ift document / section / control the loader reads
 #include "client/StringConvert.h"    // MultiToWide / MultiToLWString
-#include "client/GIG.h"              // sub_B9B6A0 registry lookup users
 #include "client/SGWndRuntimeClass.h" // the GUI runtime-class record + IsDerivedFrom
+#include "client/CRuntimeClassRegistry.h" // the registry name lookup (0xB9B6A0)
 
 // 0x4F9C70 returns this global interface file-manager pointer (dword_EED344); defined/declared in
 // CDataManagerCore.cpp.
 extern IFileManager* g_pFileManager;   // 0xEED344
-
-// --- foreign free helpers of the GUI runtime-class registry (owner "free" in the index) ---
-
-// 0xB9B6A0: look a class name up in the global runtime-class registry map (head 0x0110F8CC); returns
-// the record or NULL. The same helper GIG::FindRuntimeClass forwards to.
-extern SGWndRuntimeClass* __cdecl sub_B9B6A0(const LString* pName);
 
 // 0x8C9C30: interface text-table lookup -- map a wide text key to its localized wide string (a
 // reference into the table). Free, unported.
 extern const LWString& __cdecl sub_8C9C30(const wchar_t* pszKey);
 
 // 0xEE9B18: runtime-class record of CIFSlotWithHelp (the help-bearing slot family base).
-extern SGWndRuntimeClass RTC_CIFSlotWithHelp;    // unk_EE9B18
+extern SGWndRuntimeClass g_CIFSlotWithHelpRuntimeClass;   // unk_EE9B18
 // 0xEECB94: runtime-class record of the CIFNPCName / stretch-window family base.
-extern SGWndRuntimeClass RTC_CIFNPCNameFamily;   // unk_EECB94
+extern SGWndRuntimeClass g_CIFStretchWndRuntimeClass;   // unk_EECB94
 
 // 0xEEDE08 (dynamic initializer 0xD75BC0, atexit 0xD7CB70)
 CIRMManager g_IRMManager;
@@ -149,8 +143,8 @@ CIRMGroup* CIRMManager::LoadOrFindInterfaceFile(const char* pszFile)
             pResource->m_vUV_LB = *pControl->FindVariableByName("UV_LB")->GetVector2();
 
             // Button family (CIFSlotWithHelp and derivatives): command id + help string.
-            SGWndRuntimeClass* pRuntimeClass = sub_B9B6A0(&pResource->m_strClassName);
-            if (pRuntimeClass && SGWndRuntimeClass::IsDerivedFrom(pRuntimeClass, &RTC_CIFSlotWithHelp))
+            SGWndRuntimeClass* pRuntimeClass = g_RuntimeClassRegistry.FindClass(pResource->m_strClassName);
+            if (pRuntimeClass && SGWndRuntimeClass::IsDerivedFrom(pRuntimeClass, &g_CIFSlotWithHelpRuntimeClass))
             {
                 pResource->m_dwCommandID = *pControl->FindVariableByName("CommandID")->GetInt();
                 MultiToWide(pControl->FindVariableByName("HelpString")->GetString()->c_str(),
@@ -158,8 +152,8 @@ CIRMGroup* CIRMManager::LoadOrFindInterfaceFile(const char* pszFile)
             }
 
             // Stretch-window family (CIFNPCName and relatives): stretch type.
-            pRuntimeClass = sub_B9B6A0(&pResource->m_strClassName);
-            if (pRuntimeClass && SGWndRuntimeClass::IsDerivedFrom(pRuntimeClass, &RTC_CIFNPCNameFamily))
+            pRuntimeClass = g_RuntimeClassRegistry.FindClass(pResource->m_strClassName);
+            if (pRuntimeClass && SGWndRuntimeClass::IsDerivedFrom(pRuntimeClass, &g_CIFStretchWndRuntimeClass))
                 pResource->m_dwStretchType = *pControl->FindVariableByName("StretchType")->GetInt();
 
             // Style 512: a frame animation.

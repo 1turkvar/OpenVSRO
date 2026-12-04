@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "SGWndRuntimeClass.h"
 #include "SMovementCtl.h"
 #include <math.h>                           // sqrt, cos
 #include "CICharactor.h"
@@ -12,12 +13,10 @@ CICharactor* g_pLocalMovementOwner = NULL;   // 0x00EEF5F0
 // --- foreign globals ----------------------------------------------------------------------------------
 // The client's region manager (sro_client 0x0111A02C) is the shared NavMesh_new g_pRegionManager.
 extern SGInterfaceView* g_pCGInterface;          // 0x0110F80C
-extern BYTE             g_CICPlayerClassMeta;    // 0x00EF1B44  CICPlayer (the local character's class)
-extern BYTE             g_CICCosClassMeta;       // 0x00EEF6F0  CICCos
+extern SGWndRuntimeClass g_CICPlayerRuntimeClass;   // 0x00EF1B44  CICPlayer (the local character's class)
+extern SGWndRuntimeClass g_CICCosRuntimeClass;   // 0x00EEF6F0  CICCos
 
 // --- foreign functions --------------------------------------------------------------------------------
-// 0xB94B70: exact runtime-class test of a CObj (free in the index; thiscall modelled as a typed pointer).
-extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);
 // The free navigation helpers of this .obj (unported, __cdecl). The region distances bring pTo into
 // the region of pFrom (the world's region offset) before subtracting.
 // 0x9EC850: the X-Z direction of a heading: (sin, 0, -cos).
@@ -663,9 +662,9 @@ int SMovementCtl::SetDestination(WORD wRegion, const Vector3* pPos)
 // Inlined in AdvanceMovement, StepMovement and SetDestination.
 int SMovementCtl::IsDrivenByLocalPlayer() const
 {
-    if (IsExactKindOf(pOwner, &g_CICPlayerClassMeta))
+    if (pOwner->IsExactKindOf(&g_CICPlayerRuntimeClass))
         return 1;
-    if (IsExactKindOf(pOwner, &g_CICCosClassMeta) && pOwner->GetRiderObject() == g_pLocalPlayer)
+    if (pOwner->IsExactKindOf(&g_CICCosRuntimeClass) && pOwner->GetRiderObject() == g_pLocalPlayer)
         return 1;
     return 0;
 }

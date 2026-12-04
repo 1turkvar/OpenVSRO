@@ -1,12 +1,14 @@
 #include "CIRuntimeStruct.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer::ReadBytes
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class record and class id of CIRuntimeStruct (data of the class registration).
-extern BYTE  g_CIRuntimeStructClassMeta;   // 0x00EE7C44  (slot 0, 0x56DEA0)
-extern DWORD g_CIRuntimeStructClassId;     // 0x00EE7C50  (slot 1, 0x56DEB0)
+// 0x00EE7C44 (registered at 0xD660F0): "CIRuntimeStruct", sizeof 0x280, base CIGIDObject.
+SGWndRuntimeClass g_CIRuntimeStructRuntimeClass("CIRuntimeStruct", CIRuntimeStruct::CreateObject, CIRuntimeStruct::DestroyObject,
+                                                &g_CIGIDObjectRuntimeClass, sizeof(CIRuntimeStruct), 0);
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // CMsgStreamBuffer: read a WORD-length-prefixed narrow string into pOut (not yet declared on the class).
@@ -48,13 +50,13 @@ void CIRuntimeStruct::DestroyObject(CIRuntimeStruct* pObject)
 // 0x56DEA0 (slot 0)
 void* CIRuntimeStruct::GetClassMetadataAddress()
 {
-    return &g_CIRuntimeStructClassMeta;
+    return &g_CIRuntimeStructRuntimeClass;
 }
 
 // 0x56DEB0 (slot 1)
 int CIRuntimeStruct::GetClassMetadataValue()
 {
-    return (int)g_CIRuntimeStructClassId;
+    return (int)g_CIRuntimeStructRuntimeClass.pParent;
 }
 
 // --- slots ---------------------------------------------------------------------------------------------

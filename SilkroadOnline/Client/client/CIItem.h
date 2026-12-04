@@ -120,3 +120,7 @@ C_ASSERT(offsetof(CIItem, m_nFireworkShots) == 0x288);
 C_ASSERT(offsetof(CIItem, m_dwPickerGID)    == 0x28C);
 C_ASSERT(offsetof(CIItem, m_strOwnerName)   == 0x290);
 C_ASSERT(sizeof(CIItem) == 0x2AC);
+
+// 0x00EF1C28: the CIItem runtime-class record (defined in CIItem.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CIItemRuntimeClass;

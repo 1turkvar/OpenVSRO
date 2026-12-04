@@ -99,8 +99,7 @@ C_ASSERT(offsetof(CControler, m_keyState2)         == 0x158);
 C_ASSERT(offsetof(CControler, m_mouseButtonDown)   == 0x258);
 C_ASSERT(sizeof(CControler) == 0x25C);
 
-// The CControler runtime-class record (0x0110FA50), built by the unported class-registration code
-// (0xD78F6B).
+// 0x0110FA50: the CControler runtime-class record (defined in CControler.cpp).
 extern SGWndRuntimeClass g_CControlerRuntimeClass;
 // 0x0110F7D4: the input controller the main frame owns (defined in CGFXMainFrame.cpp).
 extern CControler* g_pControler;

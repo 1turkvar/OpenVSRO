@@ -6,7 +6,11 @@
 #include <stdio.h>                              // vswprintf_s
 
 // --- runtime-class record (built by the unported class-registration code) ---
-extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;         // 0x0115E090  CNIFStatic (registered 0xD64A10)
+extern SGWndRuntimeClass g_CNIFWndRuntimeClass;   // the CNIFWnd record (defined with CNIFWnd)
+
+// 0x0115E090 (registered at 0xD64A30): "CNIFStatic", sizeof 0x368, base CNIFWnd.
+SGWndRuntimeClass g_CNIFStaticRuntimeClass("CNIFStatic", CNIFStatic::CreateObject, CNIFStatic::DestroyObject,
+                                           &g_CNIFWndRuntimeClass, sizeof(CNIFStatic), 0);
 
 // --- the embedded CNGFontTexture (unported members) ---
 // 0x475D10: colour of state nState (0 normal, also the current colour; 1 hover; 2 pressed; 3 disabled;

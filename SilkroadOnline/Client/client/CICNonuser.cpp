@@ -1,11 +1,13 @@
 #include "CICNonuser.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "CCObjAnimation.h"
 
 // The runtime-class record and class id of CICNonuser (data of the class registration).
-extern BYTE  g_CICNonuserClassMeta;      // 0x00EF1AA4  (slot 0, 0x9D4310)
-extern DWORD g_CICNonuserClassId;        // 0x00EF1AB0  (slot 1, 0x9D4320)
+// 0x00EF1AA4 (registered at 0xD764E0): "CICNonuser", sizeof 0x79C, base CICharactor.
+SGWndRuntimeClass g_CICNonuserRuntimeClass("CICNonuser", CICNonuser::CreateObject, CICNonuser::DestroyObject,
+                                           &g_CICharactorRuntimeClass, sizeof(CICNonuser), 0);
 
 // 0x9D4280
 CICNonuser::CICNonuser()
@@ -44,11 +46,11 @@ void CICNonuser::DestroyObject(CICNonuser* pObject)
 // 0x9D4310 (slot 0)
 void* CICNonuser::GetClassMetadataAddress()
 {
-    return &g_CICNonuserClassMeta;
+    return &g_CICNonuserRuntimeClass;
 }
 
 // 0x9D4320 (slot 1)
 int CICNonuser::GetClassMetadataValue()
 {
-    return (int)g_CICNonuserClassId;
+    return (int)g_CICNonuserRuntimeClass.pParent;
 }

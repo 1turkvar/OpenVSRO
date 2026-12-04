@@ -64,7 +64,7 @@ private:
     CPSilkroad& operator=(const CPSilkroad&);   // not defined
 };
 
-// The CPSilkroad runtime-class record (0x00EED84C), built by the unported class-registration code.
+// 0x00EED84C: the CPSilkroad runtime-class record (defined in CPSilkroad.cpp).
 extern SGWndRuntimeClass g_CPSilkroadRuntimeClass;
 
 C_ASSERT(sizeof(CPSilkroad) == 0xE0);

@@ -13,7 +13,9 @@ extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszFmt, .
 extern void DebugLogPrintf(const char* pszFmt, ...);                                  // 0x49D640
 
 // Runtime-class records (built by the unported class-registration code).
-extern SGWndRuntimeClass g_CGWndRuntimeClass;      // 0x0110F94C
+// 0x0110F94C (registered at 0xD78EB0): "CGWnd", sizeof 0x84, base CGWndBase.
+SGWndRuntimeClass g_CGWndRuntimeClass("CGWnd", CGWnd::CreateObject, CGWnd::DestroyObject,
+                                      &g_CGWndBaseRuntimeClass, sizeof(CGWnd), 0);
 // g_CProcessRuntimeClass (0x0110FA70, process windows) is declared by CProcess.h.
 
 // 0xB92790 (free, unported): the message-map dispatcher of the CObjChild family - decrements *pDepth
@@ -33,15 +35,6 @@ LList<CGWnd*>::Type CGWnd::s_rootWindows;          // 0x0110F624
 DWORD  CGWnd::s_dwLastWindowId = 0;               // 0x0110F91C
 LHashMap<DWORD, CGWnd*>::Type CGWnd::s_windowMap;  // 0x0110F924
 LList<DWORD>::Type CGWnd::s_pendingDeleteIds;      // 0x0110F96C
-
-// 0xB94BB0 (free) IsKindOf: pObject's runtime class strictly derives from pClass (base-chain form).
-static bool IsWindowKindOf(CGWnd* pObject, const SGWndRuntimeClass* pClass)
-{
-    if ( !pObject )
-        return false;
-    const SGWndRuntimeClass* pOwn = static_cast<const SGWndRuntimeClass*>(pObject->GetClassMetadataAddress());
-    return pOwn->IsBaseDerivedFrom(pClass);
-}
 
 // 0xB9E270
 CGWnd::CGWnd()   // : CGWndBase() runs first
@@ -453,7 +446,7 @@ bool CGWnd::IsWindowRegistered(const CGWnd* pWnd)
 // 0xBA0E40
 int CGWnd::ScheduleWindowDelete(CGWnd* pWnd)
 {
-    if ( !IsWindowRegistered(pWnd) || !IsWindowKindOf(pWnd, &g_CGWndRuntimeClass) )
+    if ( !IsWindowRegistered(pWnd) || !pWnd->IsDerivedKindOf(&g_CGWndRuntimeClass) )
         return 0;
     pWnd->m_nActive = 0;
     s_pendingDeleteIds.push_back(pWnd->GetWindowId());

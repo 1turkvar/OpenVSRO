@@ -108,6 +108,10 @@ private:
 };
 
 C_ASSERT(sizeof(CIFTileWnd) == 0x7B0);
+
+// 0x00EECBD4: the CIFTileWnd runtime-class record (defined in CIFTileWnd.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CIFTileWndRuntimeClass;
 C_ASSERT(offsetof(CIFTileWnd, m_bTileFlag)      == 0x36C);
 C_ASSERT(offsetof(CIFTileWnd, m_apCornerTex)    == 0x370);
 C_ASSERT(offsetof(CIFTileWnd, m_apEdgeTex)      == 0x380);

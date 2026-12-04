@@ -116,7 +116,7 @@ private:
     CProcess& operator=(const CProcess&);   // not defined
 };
 
-// The CProcess runtime-class record (0x0110FA70), built by the unported class-registration code.
+// 0x0110FA70: the CProcess runtime-class record (defined in CProcess.cpp).
 extern SGWndRuntimeClass g_CProcessRuntimeClass;
 
 C_ASSERT(sizeof(CProcess) == 0xB0);

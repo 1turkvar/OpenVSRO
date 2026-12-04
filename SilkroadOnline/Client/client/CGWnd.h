@@ -209,3 +209,6 @@ public:
 };
 
 C_ASSERT(sizeof(CGWnd) == 0x84);
+
+// 0x0110F94C: the CGWnd runtime-class record (defined in CGWnd.cpp).
+extern SGWndRuntimeClass g_CGWndRuntimeClass;

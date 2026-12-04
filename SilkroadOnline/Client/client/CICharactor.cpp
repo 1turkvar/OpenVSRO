@@ -1,4 +1,5 @@
 #include "CICharactor.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <stdlib.h>                             // rand
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
@@ -47,15 +48,16 @@
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // Runtime-class records (each class's slot 0 returns its record) and CICharactor's class id.
-extern BYTE  g_CICharactorClassMeta;     // 0x00EF1A5C  CICharactor (slot 0, 0x9D2AB0)
-extern DWORD g_CICharactorClassId;       // 0x00EF1A68  CICharactor (slot 1, 0x9D2AC0)
-extern BYTE  g_CICUserClassMeta;         // 0x00EF1BC0  CICUser
-extern BYTE  g_CICMonsterClassMeta;      // 0x00EF1A84  CICMonster
-extern BYTE  g_CICNonuserClassMeta;      // 0x00EF1AA4  base of COS / ATStruct / NPC (inferred: CICNonuser)
-extern BYTE  g_CICNPCClassMeta;          // 0x00EF1AC4  CICNPC
-extern BYTE  g_CICCosClassMeta;          // 0x00EEF6F0  CICCos
-extern BYTE  g_CICATStructClassMeta;     // 0x00EE774C  CICATStruct
-extern BYTE  g_CIDecoAppearClassMeta;    // 0x0110A770  CIDecoAppear (the spawn fade-in)
+// 0x00EF1A5C (registered at 0xD76480): "CICharactor", sizeof 0x78C, base CIGIDObject.
+SGWndRuntimeClass g_CICharactorRuntimeClass("CICharactor", CICharactor::CreateObject, CICharactor::DestroyObject,
+                                            &g_CIGIDObjectRuntimeClass, sizeof(CICharactor), 0);
+extern SGWndRuntimeClass g_CICUserRuntimeClass;   // 0x00EF1BC0  CICUser
+extern SGWndRuntimeClass g_CICMonsterRuntimeClass;   // 0x00EF1A84  CICMonster
+extern SGWndRuntimeClass g_CICNonuserRuntimeClass;   // 0x00EF1AA4  base of COS / ATStruct / NPC (inferred: CICNonuser)
+extern SGWndRuntimeClass g_CICNPCRuntimeClass;   // 0x00EF1AC4  CICNPC
+extern SGWndRuntimeClass g_CICCosRuntimeClass;   // 0x00EEF6F0  CICCos
+extern SGWndRuntimeClass g_CICATStructRuntimeClass;   // 0x00EE774C  CICATStruct
+extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppear (the spawn fade-in)
 
 // The capture-mode flag, frame time and the current time (the local character g_pLocalPlayer is
 // declared in CICPlayer.h).
@@ -93,8 +95,6 @@ extern const wchar_t g_szMonsterRankTextKey[];       // 0x00DA51E4
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
-extern BYTE  (__thiscall* IsKindOf)(CObj* pObject, const void* pClassMeta);                     // 0xB94B90
-extern BYTE  (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);                // 0xB94B70
 extern CIEntity* (__thiscall* CEntityManager_CreateEntity)(CEntityManager* pManager, const void* pRuntimeClass,
                                                            void* pCreateParam);                 // 0xBA36D0
 extern CIEntity* (__thiscall* FindMappedValueById)(CEntityManager* pManager, DWORD dwEntityId);  // 0x517250
@@ -337,13 +337,13 @@ void CICharactor::DestroyObject(CICharactor* pObject)
 // 0x9D2AB0 (slot 0)
 void* CICharactor::GetClassMetadataAddress()
 {
-    return &g_CICharactorClassMeta;
+    return &g_CICharactorRuntimeClass;
 }
 
 // 0x9D2AC0 (slot 1)
 int CICharactor::GetClassMetadataValue()
 {
-    return (int)g_CICharactorClassId;
+    return (int)g_CICharactorRuntimeClass.pParent;
 }
 
 // --- CIEntity / CIObject slots -----------------------------------------------------------------------
@@ -696,7 +696,7 @@ void CICharactor::ApplySpawnPosition()
     m_movement.SetSpeed(1, runSpeed, 1.0f, 1.0f);
 
     // Monsters and COS take their scale from the four percent bytes of the record.
-    if (IsKindOf(this, &g_CICMonsterClassMeta) || IsKindOf(this, &g_CICCosClassMeta))
+    if (IsKindOf(&g_CICMonsterRuntimeClass) || IsKindOf(&g_CICCosRuntimeClass))
     {
         m_dwSpawnScalePercents = m_pCharRecord->adwStat1DC[10];
         float fPercent0 = (float)(BYTE)m_dwSpawnScalePercents / 100.0f;
@@ -710,7 +710,7 @@ void CICharactor::ApplySpawnPosition()
     // Newly created objects fade in. BUG(CL-1015): no null check of the created entity.
     if (m_byUnknown770)
     {
-        CIEntity* pAppear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoAppearClassMeta, NULL);
+        CIEntity* pAppear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoAppearRuntimeClass, NULL);
         SetFadeFromZero(pAppear, m_dwEntityId, kSpawnFadeSeconds);
     }
 
@@ -743,7 +743,7 @@ void CICharactor::ApplySpawnPosition()
 
     if (!m_strName.empty())
     {
-        if (IsKindOf(this, &g_CICNPCClassMeta))
+        if (IsKindOf(&g_CICNPCRuntimeClass))
             CGFontTexture_SetAllColorSlots(m_abNameFont, kNpcNameColor);
         SetName(&m_strName, 1);
     }
@@ -774,7 +774,7 @@ void CICharactor::SetName(const LWString* pName, int bRebuild)
     LWString strLabel;
     if (!m_strName.empty())
     {
-        if (IsKindOf(this, &g_CICUserClassMeta))
+        if (IsKindOf(&g_CICUserRuntimeClass))
         {
             // Every user kind but the default one gets a "*" mark.
             if (GetObjectKind() != KIND_DEFAULT)
@@ -782,14 +782,14 @@ void CICharactor::SetName(const LWString* pName, int bRebuild)
             else
                 strLabel.assign(m_strName, 0, LWString::npos);
         }
-        else if (IsKindOf(this, &g_CICMonsterClassMeta)
+        else if (IsKindOf(&g_CICMonsterRuntimeClass)
                  && static_cast<CICMonster*>(this)->m_byRarity == CICMonster::RARITY_RANK_PREFIX)
         {
             strLabel.assign(TextTable_GetText(&g_nameTextTable, g_szMonsterRankTextKey)->c_str());
             LWString strPrefix = strLabel + L" ";
             strLabel.assign(strPrefix + m_strName, 0, LWString::npos);
         }
-        else if (IsKindOf(this, &g_CICCosClassMeta))
+        else if (IsKindOf(&g_CICCosRuntimeClass))
         {
             strLabel.assign(L"< " + m_strName + L" >", 0, LWString::npos);
         }
@@ -835,7 +835,7 @@ void CICharactor::ReadCustomData(CMsgStreamBuffer* pMsg)
         LString strName;
         MsgStream_ReadStringW16(pMsg, &strName);
         MultiToWide(strName.c_str(), &m_strName);
-        if (!m_strName.empty() && IsKindOf(this, &g_CICNPCClassMeta))
+        if (!m_strName.empty() && IsKindOf(&g_CICNPCRuntimeClass))
             CGFontTexture_SetAllColorSlots(m_abNameFont, kNpcNameColor);
     }
 
@@ -935,7 +935,7 @@ DWORD CICharactor::SetMaxMana(DWORD dwMaxMana)
 // 0x9C9C80 (slot 41)
 bool CICharactor::IsFriendly()
 {
-    if (!IsKindOf(this, &g_CICUserClassMeta) && !IsRecordType_1_2_3_2(m_pCharRecord))
+    if (!IsKindOf(&g_CICUserRuntimeClass) && !IsRecordType_1_2_3_2(m_pCharRecord))
         return false;
     if (g_charDependentDataView.strLocalName == m_strName)
         return true;
@@ -945,7 +945,7 @@ bool CICharactor::IsFriendly()
 // 0x9D02C0 (slot 42)
 bool CICharactor::CanAttack(int nUnused)
 {
-    if (!IsKindOf(this, &g_CICUserClassMeta) && !IsRecordType_1_2_3_2(m_pCharRecord)
+    if (!IsKindOf(&g_CICUserRuntimeClass) && !IsRecordType_1_2_3_2(m_pCharRecord)
         && !IsTypeId_1_2_3_3(m_pCharRecord))
         return false;
 
@@ -958,17 +958,17 @@ bool CICharactor::CanAttack(int nUnused)
     {
         if (GetObjectKind() == 2)
             return true;
-        if (IsExactKindOf(this, &g_CICUserClassMeta) && (GetObjectKind() == 1 || GetObjectKind() == 3))
+        if (IsExactKindOf(&g_CICUserRuntimeClass) && (GetObjectKind() == 1 || GetObjectKind() == 3))
             return false;
     }
     if ((GetObjectKind() == 1 || GetObjectKind() == 3) && g_pLocalPlayer->GetObjectKind() == 2)
         return true;
-    if (IsExactKindOf(this, &g_CICUserClassMeta) && g_pLocalPlayer->GetObjectKind() == 2
+    if (IsExactKindOf(&g_CICUserRuntimeClass) && g_pLocalPlayer->GetObjectKind() == 2
         && GetObjectKind() == 2)
         return false;
     if (m_byPkState != 1 && m_byPkState != 2)
         return false;
-    if (!IsExactKindOf(this, &g_CICUserClassMeta))
+    if (!IsExactKindOf(&g_CICUserRuntimeClass))
         return true;
 
     // Users: not when both carry the war relation bits; not a member of a guild at war with ours.
@@ -1032,7 +1032,7 @@ void CICharactor::PlayAnimation(int nIndex, DWORD dwMode, DWORD dwParam5, DWORD 
     CICharactor* pRider = GetRiderObject();
     if (pRide)
         pRide->m_pAnimation->PlayDefaultAnimation(nIndex, dwMode, dwParam5, dwFlags, fBlend, fRange);
-    if (pRider && !IsKindOf(pRider, &g_CICUserClassMeta))
+    if (pRider && !pRider->IsKindOf(&g_CICUserRuntimeClass))
         pRider->m_pAnimation->PlayDefaultAnimation(nIndex, dwMode, dwParam5, dwFlags, fBlend, fRange);
     m_pAnimation->PlayDefaultAnimation(nIndex, dwMode, dwParam5, dwFlags, fBlend, fRange);
 }
@@ -1044,7 +1044,7 @@ void CICharactor::SetAnimationOption(int nIndex, DWORD dwParam)
     CICharactor* pRider = GetRiderObject();
     if (pRide)
         pRide->m_pAnimation->FindDefaultAnimation(nIndex, dwParam);
-    if (pRider && !IsKindOf(pRider, &g_CICUserClassMeta))
+    if (pRider && !pRider->IsKindOf(&g_CICUserRuntimeClass))
         pRider->m_pAnimation->FindDefaultAnimation(nIndex, dwParam);
     m_pAnimation->FindDefaultAnimation(nIndex, dwParam);
 }
@@ -1306,16 +1306,16 @@ void CICharactor::SetScaleFactors(float fX0, float fY0, float fX1, float fY1)
 // 0x9D0560
 int CICharactor::ShouldRenderInCapture()
 {
-    if (IsExactKindOf(this, &g_CICUserClassMeta))
+    if (IsExactKindOf(&g_CICUserRuntimeClass))
         return 0;
-    if (IsKindOf(this, &g_CICNonuserClassMeta))
+    if (IsKindOf(&g_CICNonuserRuntimeClass))
     {
-        if (IsKindOf(this, &g_CICCosClassMeta))
+        if (IsKindOf(&g_CICCosRuntimeClass))
         {
             if (g_pLocalPlayer && g_pLocalPlayer->GetRideObject() != this)
                 return 0;
         }
-        else if (!IsKindOf(this, &g_CICATStructClassMeta) && !IsKindOf(this, &g_CICNPCClassMeta))
+        else if (!IsKindOf(&g_CICATStructRuntimeClass) && !IsKindOf(&g_CICNPCRuntimeClass))
         {
             return 0;
         }
@@ -1342,9 +1342,9 @@ NavPlace CICharactor::GetCurrentPlace() const
 // =====================================================================================================
 
 // --- foreign globals used by part B --------------------------------------------------------------------
-extern BYTE  g_CICPlayerClassMeta;       // 0x00EF1B44  CICPlayer (the local character's class)
-extern BYTE  g_CICGuardClassMeta;        // 0x00EEF710  CICGuard
-extern BYTE  g_CIDecoSkillClassMeta;     // 0x0110A808  CIDecoSkill (runtime class of the skill decorations)
+extern SGWndRuntimeClass g_CICPlayerRuntimeClass;   // 0x00EF1B44  CICPlayer (the local character's class)
+extern SGWndRuntimeClass g_CICGuardRuntimeClass;   // 0x00EEF710  CICGuard
+extern SGWndRuntimeClass g_CIDecoSkillRuntimeClass;   // 0x0110A808  CIDecoSkill (runtime class of the skill decorations)
 extern SGInterfaceView*  g_pCGInterface;    // 0x0110F80C
 extern SGameOptionsView  g_gameOptions;     // 0x00EED3C3 (inlined accessor 0x4F9D00)
 extern BYTE  g_bShowCharacterLabels;     // 0x00EC4B58  titles and names are drawn
@@ -1356,7 +1356,6 @@ extern BYTE  g_actionSourceHideC;        // 0x00EC6440
 
 // --- foreign functions used by part B -------------------------------------------------------------------
 // Runtime-class test variant (free in the index; receiver = the object).
-extern BYTE (__thiscall* IsKindOf_B)(CObj* pObject, const void* pClassMeta);                    // 0xB94BB0
 // The BSTrace logger (printf-style).
 extern void BSTraceLog(const char* pszFmt, ...);                                                // 0x49D640
 // The current display configuration record (free).
@@ -1499,7 +1498,7 @@ namespace
 
     bool IsDecoSkill(CIEntity* pDeco)
     {
-        return IsKindOf(pDeco, &g_CIDecoSkillClassMeta) != 0;
+        return pDeco->IsKindOf(&g_CIDecoSkillRuntimeClass) != 0;
     }
 
     void* RenderStateWrapper()
@@ -1532,7 +1531,7 @@ BYTE CICharactor::TryEnterState(BYTE nState, int nParam)
     }
     else if (nState == STATE_DEAD)
     {
-        if (IsExactKindOf(this, &g_CICNPCClassMeta))
+        if (IsExactKindOf(&g_CICNPCRuntimeClass))
             return 0;
         // The local character's own death clears the string the client data keeps at +0x548.
         if (g_charDependentDataView.strLocalName.compare(0, g_charDependentDataView.strLocalName.size(),
@@ -1738,7 +1737,7 @@ BYTE CICharactor::ProcessActionFlagKind3(int nSub, int nMode, int nValue, BYTE* 
         return 1;
     }
     if (nMode == 0x8000)
-        return IsKindOf(this, &g_CICUserClassMeta) == 1 ? 1 : 0;
+        return IsKindOf(&g_CICUserRuntimeClass) == 1 ? 1 : 0;
     return 0;
 }
 
@@ -1770,7 +1769,7 @@ void CICharactor::AddHealth(int nDelta)
 void CICharactor::ShowChatMessage(const LWString* pText, DWORD dwColor)
 {
     // A user with an open stall keeps the stall title in the label.
-    if (IsKindOf_B(this, &g_CICUserClassMeta) && AsUser(this)->m_pStallModel)
+    if (IsDerivedKindOf(&g_CICUserRuntimeClass) && AsUser(this)->m_pStallModel)
         return;
     m_dwLabelColor = dwColor;
     CGFontTexture_SetAllColorSlots(m_abLabelFont, dwColor);
@@ -1866,7 +1865,7 @@ void CICharactor::DrawStatusBars()
     bool   bHalfBar;
     float  fPrimary;
     float  fSecondary = 0.0f;
-    if (IsKindOf(this, &g_CICCosClassMeta) || IsKindOf(this, &g_CICMonsterClassMeta))
+    if (IsKindOf(&g_CICCosRuntimeClass) || IsKindOf(&g_CICMonsterRuntimeClass))
     {
         // Monsters and COS: one HP bar.
         pWnd = g_pCGInterface->pQuickStateHalfWnd;
@@ -1875,7 +1874,7 @@ void CICharactor::DrawStatusBars()
         bHalfBar = true;
         m_vLabelPos.y = m_vLabelPos.y - kStatusBarRaise;
         static_cast<CIFWnd*>(pWnd)->SetGeometryDepthRecursively(m_vLabelPos.z);
-        if (IsKindOf(this, &g_CICCosClassMeta))
+        if (IsKindOf(&g_CICCosRuntimeClass))
         {
             CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
             SCOSInfo* pCos = pCosData->FindCos(m_dwGID);
@@ -1901,7 +1900,7 @@ void CICharactor::DrawStatusBars()
             fPrimary = (float)((double)dwHealth / (double)dwMax);
         }
     }
-    else if (IsKindOf(this, &g_CICUserClassMeta))
+    else if (IsKindOf(&g_CICUserRuntimeClass))
     {
         // Players: HP and MP bars.
         pWnd = g_pCGInterface->pQuickStateWnd;
@@ -1980,16 +1979,16 @@ BOOL CICharactor::ShouldDrawName()
     if (!(m_fDistanceToPlayer < kLabelDistance))
         return FALSE;
 
-    if (IsKindOf(this, &g_CICMonsterClassMeta) || IsKindOf(this, &g_CICCosClassMeta))
+    if (IsKindOf(&g_CICMonsterRuntimeClass) || IsKindOf(&g_CICCosRuntimeClass))
     {
         if (g_gameOptions.bShowMonsterNames && !GetRiderObject())
             return TRUE;
     }
-    else if (IsKindOf(this, &g_CICNPCClassMeta))
+    else if (IsKindOf(&g_CICNPCRuntimeClass))
     {
         return g_gameOptions.bShowNpcNames != 0;
     }
-    else if (IsKindOf(this, &g_CICUserClassMeta))
+    else if (IsKindOf(&g_CICUserRuntimeClass))
     {
         if (this == g_pLocalPlayer)
             return g_gameOptions.bShowOwnName != 0;
@@ -2012,7 +2011,7 @@ BOOL CICharactor::ShouldDrawStatusBars()
     if (g_gameOptions.bShowOwnBars && g_dwLocalPlayerGID == m_dwGID)
         return TRUE;
 
-    if (g_gameOptions.bShowCosBars && IsKindOf(this, &g_CICCosClassMeta))
+    if (g_gameOptions.bShowCosBars && IsKindOf(&g_CICCosRuntimeClass))
     {
         if (!g_pLocalPlayer->GetCosDataMgr()->FindCos(m_dwGID))
             return FALSE;
@@ -2027,7 +2026,7 @@ BOOL CICharactor::ShouldDrawStatusBars()
             return TRUE;
     }
 
-    if (g_gameOptions.bShowPartyBars && IsKindOf(this, &g_CICUserClassMeta))
+    if (g_gameOptions.bShowPartyBars && IsKindOf(&g_CICUserRuntimeClass))
     {
         if (g_dwLocalPlayerGID == m_dwGID)
             return FALSE;
@@ -2036,20 +2035,20 @@ BOOL CICharactor::ShouldDrawStatusBars()
     }
 
     DWORD dwSelected = g_pCGInterface->dwSelectedObjectId;
-    return g_gameOptions.bShowTargetBars && IsKindOf(this, &g_CICMonsterClassMeta) && dwSelected
+    return g_gameOptions.bShowTargetBars && IsKindOf(&g_CICMonsterRuntimeClass) && dwSelected
         && dwSelected == m_dwGID;
 }
 
 // 0x9C7930
 void CICharactor::UpdateGuildNameColor()
 {
-    if (!IsKindOf(this, &g_CICUserClassMeta) && !IsKindOf(this, &g_CICGuardClassMeta)
+    if (!IsKindOf(&g_CICUserRuntimeClass) && !IsKindOf(&g_CICGuardRuntimeClass)
         && !BSAssertDialog(3626, s_szCharactorFile,
                            "IsKindOf(GFX_RUNTIME_CLASS(CICUser)) || IsKindOf(GFX_RUNTIME_CLASS(CICGuard))"))
         __debugbreak();
 
     DWORD dwGuildId;
-    if (IsKindOf(this, &g_CICUserClassMeta))
+    if (IsKindOf(&g_CICUserRuntimeClass))
     {
         SGuildView* pGuild = AsUser(this)->m_pGuild;
         if (!pGuild)
@@ -2059,7 +2058,7 @@ void CICharactor::UpdateGuildNameColor()
         }
         dwGuildId = pGuild->dwGuildId;
     }
-    else if (IsKindOf(this, &g_CICGuardClassMeta))
+    else if (IsKindOf(&g_CICGuardRuntimeClass))
     {
         dwGuildId = static_cast<CICGuard*>(this)->GetGuildId();
     }
@@ -2098,7 +2097,7 @@ void CICharactor::UpdateNameColor()
 {
     BYTE bExempt = 0;   // no PK colour (same faction / guild war / matching equipment)
 
-    if (IsKindOf(this, &g_CICUserClassMeta))
+    if (IsKindOf(&g_CICUserRuntimeClass))
     {
         BYTE bSpecial = 0;
         if (m_strName.size() >= 4 && wcsncmp(m_strName.c_str(), L"[GM]", 4) == 0)
@@ -2108,7 +2107,7 @@ void CICharactor::UpdateNameColor()
         }
         if (g_pCGInterface->dwUnknown81C
             && !CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName)
-            && !IsExactKindOf(this, &g_CICPlayerClassMeta) && CanAttack(0))
+            && !IsExactKindOf(&g_CICPlayerRuntimeClass) && CanAttack(0))
         {
             SetNameColor(kColorEnemy);
             return;
@@ -2135,7 +2134,7 @@ void CICharactor::UpdateNameColor()
             if ((byFaction != byLocalFaction || byLocalFaction == 5)
                 && !CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
                 bAttackable = 1;
-            if (IsExactKindOf(this, &g_CICUserClassMeta) && byFaction == byLocalFaction)
+            if (IsExactKindOf(&g_CICUserRuntimeClass) && byFaction == byLocalFaction)
                 bSpecial = 1;
         }
         if (pSlot && pSlot->dwItemId && GetObjectKind() != KIND_DEFAULT)
@@ -2147,7 +2146,7 @@ void CICharactor::UpdateNameColor()
                 if (((byKind == 1 || byKind == 3) && IsTypeId_3_1_7_2(pItem))
                     || (byKind == 2 && (IsTypeId_3_1_7_1(pItem) || IsTypeId_3_1_7_3(pItem))))
                     bAttackable = 1;
-                if (IsExactKindOf(this, &g_CICUserClassMeta))
+                if (IsExactKindOf(&g_CICUserRuntimeClass))
                 {
                     if (((byKind == 1 || byKind == 3) && (IsTypeId_3_1_7_1(pItem) || IsTypeId_3_1_7_3(pItem)))
                         || (byKind == 2 && IsTypeId_3_1_7_2(pItem)))
@@ -2157,7 +2156,7 @@ void CICharactor::UpdateNameColor()
         }
 
         bool bTestAttack = bAttackable != 0;
-        if (!IsExactKindOf(this, &g_CICPlayerClassMeta) && IsKindOf(this, &g_CICUserClassMeta))
+        if (!IsExactKindOf(&g_CICPlayerRuntimeClass) && IsKindOf(&g_CICUserRuntimeClass))
         {
             if (bSpecial || !CCharacterDependentData_IsHostileGuildName(&g_charDependentDataView, &AsUser(this)->m_strGuildName))
             {
@@ -2178,7 +2177,7 @@ void CICharactor::UpdateNameColor()
                 bTestAttack = true;
             }
         }
-        if (bTestAttack && !IsExactKindOf(this, &g_CICPlayerClassMeta) && CanAttack(0))
+        if (bTestAttack && !IsExactKindOf(&g_CICPlayerRuntimeClass) && CanAttack(0))
         {
             SetNameColor(kColorEnemy);
             return;
@@ -2186,7 +2185,7 @@ void CICharactor::UpdateNameColor()
         bExempt = bSpecial;
     }
 
-    if (IsKindOf(this, &g_CICGuardClassMeta))
+    if (IsKindOf(&g_CICGuardRuntimeClass))
     {
         BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
         if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress)
@@ -2196,7 +2195,7 @@ void CICharactor::UpdateNameColor()
             return;
         }
     }
-    if (IsKindOf(this, &g_CICCosClassMeta))
+    if (IsKindOf(&g_CICCosRuntimeClass))
     {
         SetNameColor(kColorCos);
         return;
@@ -2217,13 +2216,13 @@ void CICharactor::UpdateNameColor()
     if (m_byPkState == 0)
         SetNameColor(kColorWhite);
 
-    if (IsKindOf(this, &g_CICUserClassMeta))
+    if (IsKindOf(&g_CICUserRuntimeClass))
     {
         if (CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
             SetNameColor(kColorParty);
         else
             SetNameColor(kColorWhite);
-        if (!bExempt && !IsExactKindOf(this, &g_CICPlayerClassMeta) && GetObjectKind() != KIND_DEFAULT)
+        if (!bExempt && !IsExactKindOf(&g_CICPlayerRuntimeClass) && GetObjectKind() != KIND_DEFAULT)
         {
             SGuildView* pGuild = AsUser(this)->m_pGuild;
             if (pGuild && CCharacterDependentData_IsHostileGuildName(&g_charDependentDataView, &pGuild->strName))
@@ -2307,7 +2306,7 @@ void CICharactor::ReloadModelFromRecord()
 void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type* pEquipItems)
 {
     BYTE byKind = m_byObjectKind;
-    BYTE bUser  = IsKindOf(this, &g_CICUserClassMeta);
+    BYTE bUser  = IsKindOf(&g_CICUserRuntimeClass);
     if (dwRefObjId)
     {
         if (!m_dwOverrideRefObjId)

@@ -131,3 +131,7 @@ C_ASSERT(offsetof(CICATStruct, m_bStructureActive) == 0x7EC);
 C_ASSERT(offsetof(CICATStruct, m_pGuild)           == 0x7F0);
 C_ASSERT(offsetof(CICATStruct, m_dwFortressId)     == 0x7F4);
 C_ASSERT(sizeof(CICATStruct) == 0x7F8);
+
+// 0x00EE774C: the CICATStruct runtime-class record (defined in CICATStruct.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CICATStructRuntimeClass;

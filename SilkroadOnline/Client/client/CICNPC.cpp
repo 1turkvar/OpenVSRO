@@ -1,4 +1,5 @@
 #include "CICNPC.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "StringConvert.h"                      // WideToLString
@@ -8,8 +9,9 @@
 #include "Data/SNpcCustomizationRecord.h"
 
 // The runtime-class record and class id of CICNPC (data of the class registration).
-extern BYTE  g_CICNPCClassMeta;          // 0x00EF1AC4  (slot 0, 0x9D4450)
-extern DWORD g_CICNPCClassId;            // 0x00EF1AD0  (slot 1, 0x9D4490)
+// 0x00EF1AC4 (registered at 0xD76510): "CICNPC", sizeof 0x7A0, base CICNonuser.
+SGWndRuntimeClass g_CICNPCRuntimeClass("CICNPC", CICNPC::CreateObject, CICNPC::DestroyObject,
+                                       &g_CICNonuserRuntimeClass, sizeof(CICNPC), 0);
 
 // CGlobalDataManager::FindRecordByCodeName (unported): the NPC customization row of a code name (map
 // at +0x648; the key is passed by value), or NULL. The row's accessor 0x9D4410 is the identity.
@@ -59,13 +61,13 @@ void CICNPC::DestroyObject(CICNPC* pObject)
 // 0x9D4450 (slot 0)
 void* CICNPC::GetClassMetadataAddress()
 {
-    return &g_CICNPCClassMeta;
+    return &g_CICNPCRuntimeClass;
 }
 
 // 0x9D4490 (slot 1)
 int CICNPC::GetClassMetadataValue()
 {
-    return (int)g_CICNPCClassId;
+    return (int)g_CICNPCRuntimeClass.pParent;
 }
 
 // 0x9D4480 (slot 19)

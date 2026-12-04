@@ -1,4 +1,5 @@
 #include "CICGuard.h"
+#include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <stdio.h>                              // swprintf_s
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -9,8 +10,9 @@
 #include "SCharDependentDataView.h"
 
 // The runtime-class record and class id of CICGuard (data of the class registration).
-extern BYTE  g_CICGuardClassMeta;        // 0x00EEF710  (slot 0, 0x9C6F80)
-extern DWORD g_CICGuardClassId;          // 0x00EEF71C  (slot 1, 0x9C6F90)
+// 0x00EEF710 (registered at 0xD76430): "CICGuard", sizeof 0x7C4, base CICNPC.
+SGWndRuntimeClass g_CICGuardRuntimeClass("CICGuard", CICGuard::CreateObject, CICGuard::DestroyObject,
+                                         &g_CICNPCRuntimeClass, sizeof(CICGuard), 0);
 
 extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no guards of relation 201 / 203 are drawn
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no guards of relation 202 / 204 are drawn
@@ -93,13 +95,13 @@ void CICGuard::DestroyObject(CICGuard* pObject)
 // 0x9C6F80 (slot 0)
 void* CICGuard::GetClassMetadataAddress()
 {
-    return &g_CICGuardClassMeta;
+    return &g_CICGuardRuntimeClass;
 }
 
 // 0x9C6F90 (slot 1)
 int CICGuard::GetClassMetadataValue()
 {
-    return (int)g_CICGuardClassId;
+    return (int)g_CICGuardRuntimeClass.pParent;
 }
 
 // 0x9C6EB0

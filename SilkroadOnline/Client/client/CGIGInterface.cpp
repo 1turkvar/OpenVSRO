@@ -1,9 +1,9 @@
 #include "CGIGInterface.h"
+#include "SGWndRuntimeClass.h"
 
-// CGIGInterface class-metadata globals, filled by the static-init runtime-class registration (owner of
-// that registration is a separate batch). Declared extern so this class asserts no false ownership.
-extern BYTE  g_cgigMetaRecord_EED82C;   // 0x00EED82C  CGIGInterface class-metadata record (slot 0)
-extern DWORD g_cgigMetaValue_EED838;    // 0x00EED838  CGIGInterface class-metadata value  (slot 1)
+// The CGIGInterface runtime-class record (registered at 0xD745A0 with the factories 0x8498D0 / 0x849680,
+// which are not ported yet, so the record is not defined here yet).
+extern SGWndRuntimeClass g_CGIGInterfaceRuntimeClass;   // 0x00EED82C
 
 // 0x8496A0 — construct through CGWnd, then clear the game-DLL handle.
 CGIGInterface::CGIGInterface()
@@ -30,13 +30,13 @@ CGIGInterface::~CGIGInterface()
 // slot 0: 0x8496C0 — return the address of the CGIGInterface class-metadata record.
 void* CGIGInterface::GetClassMetadataAddress()
 {
-    return &g_cgigMetaRecord_EED82C;
+    return &g_CGIGInterfaceRuntimeClass;
 }
 
 // slot 1: 0x8498C0 — return the CGIGInterface class-metadata value dword.
 int CGIGInterface::GetClassMetadataValue()
 {
-    return (int)g_cgigMetaValue_EED838;
+    return (int)g_CGIGInterfaceRuntimeClass.pParent;
 }
 
 // slot 12: 0x849750 — empty override.

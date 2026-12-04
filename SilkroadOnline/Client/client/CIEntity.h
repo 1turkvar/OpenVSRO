@@ -90,6 +90,10 @@ private:
 C_ASSERT(sizeof(CClassLink<CIEntity>) == 0x10);
 C_ASSERT(sizeof(LVector<SEntityEvent>::Type) == 0x10);
 C_ASSERT(sizeof(CIEntity) == 0x54);
+
+// 0x0110F86C: the CIEntity runtime-class record (defined in CIEntity.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CIEntityRuntimeClass;
 C_ASSERT(offsetof(CIEntity, m_link)          == 0x20);
 C_ASSERT(offsetof(CIEntity, m_dwEntityId)    == 0x30);
 C_ASSERT(offsetof(CIEntity, m_dwUnknown34)   == 0x34);

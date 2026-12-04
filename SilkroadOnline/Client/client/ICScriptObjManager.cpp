@@ -1,9 +1,10 @@
 #include "client/ICScriptObjManager.h"
+#include "SGWndRuntimeClass.h"
 #include "client/CICScriptObj.h"
 
 // --- foreign globals / functions (the entity manager, unported; typed externs with their addresses) ---
-extern BYTE  g_CICScriptObjClassMeta;    // 0x00EF1D8C  CICScriptObj (slot 0, 0x9E45B0)
-extern BYTE  g_CIDecoDisappearClassMeta; // 0x0110A790  CIDecoDisappear (fade-out)
+extern SGWndRuntimeClass g_CICScriptObjRuntimeClass;   // 0x00EF1D8C  CICScriptObj (slot 0, 0x9E45B0)
+extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoDisappear (fade-out)
 class CEntityManager;
 extern CEntityManager* g_pEntityManager; // 0x0110F7D8
 extern CIEntity* (__thiscall* CEntityManager_CreateEntity)(CEntityManager* pManager, const void* pRuntimeClass,
@@ -226,7 +227,7 @@ CICScriptObj* CICScriptObjManager::CreateScriptObject(int* pnId)
         return NULL;
     // BUG(CL-1028): the entity is NULL while the entity manager is locked; it is used unchecked.
     CICScriptObj* pObj = static_cast<CICScriptObj*>(
-        CEntityManager_CreateEntity(g_pEntityManager, &g_CICScriptObjClassMeta, NULL));
+        CEntityManager_CreateEntity(g_pEntityManager, &g_CICScriptObjRuntimeClass, NULL));
     m_mapObj.insert(LMap<int, DWORD>::Type::value_type(m_nNextObjID, pObj->m_dwEntityId));
     *pnId = m_nNextObjID++;
     return pObj;
@@ -248,7 +249,7 @@ void CICScriptObjManager::RemoveObjectByKey(int nId, int bImmediate)
     else
     {
         // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
-        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearClassMeta, NULL);
+        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearRuntimeClass, NULL);
         SetFadeFromFull(pDisappear, dwEntityId, kRemoveFadeSeconds);
     }
     m_mapObj.erase(it);

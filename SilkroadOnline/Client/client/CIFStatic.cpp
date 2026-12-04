@@ -9,11 +9,12 @@
 class CObj;
 
 // --- runtime-class records (built by the unported class-registration code) ---
-extern SGWndRuntimeClass g_CIFStaticRuntimeClass;          // 0x00EE9720  CIFStatic (registered 0xD6AFC0)
-extern SGWndRuntimeClass g_CIFListCtrlRuntimeClass;        // 0x00EE9580  CIFListCtrl
+extern SGWndRuntimeClass g_CIFWndRuntimeClass;   // the CIFWnd record (defined with CIFWnd)
 
-// IsKindOf (0xB94B90): pObject's class or one of its bases is pClassMeta (NULL -> false).
-extern BYTE (__thiscall* IsKindOf)(CObj* pObject, const void* pClassMeta);       // 0xB94B90
+// 0x00EE9720 (registered at 0xD6AFE0): "CIFStatic", sizeof 0x380, base CIFWnd.
+SGWndRuntimeClass g_CIFStaticRuntimeClass("CIFStatic", CIFStatic::CreateObject, CIFStatic::DestroyObject,
+                                          &g_CIFWndRuntimeClass, sizeof(CIFStatic), 0);
+extern SGWndRuntimeClass g_CIFListCtrlRuntimeClass;   // 0x00EE9580  CIFListCtrl
 
 // --- the embedded CGFontTexture of the text board (unported) ---
 extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);              // 0x8B2B70
@@ -106,7 +107,7 @@ int CIFStatic::DispatchEnabledPhases()
 // slot 19 (0x64D850)
 void CIFStatic::OnWndMessage(const MSG* pMsg)
 {
-    if ( IsKindOf(GetParent(), &g_CIFListCtrlRuntimeClass) )
+    if ( GetParent()->IsKindOf(&g_CIFListCtrlRuntimeClass) )
     {
         GetParent()->OnWndMessage(pMsg);
         return;

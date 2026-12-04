@@ -209,6 +209,10 @@ private:
 };
 
 C_ASSERT(sizeof(CGWndBase) == 0x84);
+
+// 0x0110F630: the CGWndBase runtime-class record (defined in CGWndBase.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CGWndBaseRuntimeClass;
 C_ASSERT(offsetof(CGWndBase, m_nListLockRead)     == 0x20);
 C_ASSERT(offsetof(CGWndBase, m_nListLockWrite)    == 0x24);
 C_ASSERT(offsetof(CGWndBase, m_byReorderKind)     == 0x28);

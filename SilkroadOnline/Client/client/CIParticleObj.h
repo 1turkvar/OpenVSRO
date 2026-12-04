@@ -61,3 +61,7 @@ C_ASSERT(offsetof(CIParticleObj, m_dwEmitCount)      == 0x790);
 C_ASSERT(offsetof(CIParticleObj, m_dwEmitIntervalMs) == 0x794);
 C_ASSERT(offsetof(CIParticleObj, m_pSkillRow)        == 0x798);
 C_ASSERT(sizeof(CIParticleObj) == 0x79C);
+
+// 0x00EEF6D0: the CIParticleObj runtime-class record (defined in CIParticleObj.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CIParticleObjRuntimeClass;

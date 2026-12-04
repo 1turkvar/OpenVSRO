@@ -78,6 +78,10 @@ private:
 };
 
 C_ASSERT(sizeof(CIFStatic) == 0x380);
+
+// 0x00EE9720: the CIFStatic runtime-class record (defined in CIFStatic.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CIFStaticRuntimeClass;
 C_ASSERT(offsetof(CIFStatic, m_dwOverlayColor) == 0x36C);
 C_ASSERT(offsetof(CIFStatic, m_fTextLeft)      == 0x370);
 C_ASSERT(offsetof(CIFStatic, m_fTextTop)       == 0x374);
