@@ -10,10 +10,36 @@
 static const wchar_t* const kMain = L"main";        // 0xDE0FC0
 static const wchar_t* const kSub  = L"sub";         // 0xDE0FB8
 
-// 0x96F900 TryParseHexadecimal (foreign, __stdcall): parses a "0x.."/"0X.." token (3..10 chars,
-// hex digits) into *pOut; returns TRUE on success, FALSE otherwise. Declared at its address; the
-// body is not ported here (it lives in a not-yet-ported translation unit).
-extern BOOL __stdcall TryParseHexadecimal(const LWString* pStr, DWORD* pOut);   // 0x96F900
+// 0x96F900 (stdcall): a "0x" / "0X" token of 3..10 characters whose digits are all hex into *pOut
+// (most significant digit first); FALSE (and *pOut untouched) for anything else. The original copies
+// the digits into a scratch buffer first.
+static BOOL __stdcall TryParseHexadecimal(const LWString* pStr, DWORD* pOut)
+{
+    const unsigned int nLength = pStr->size();
+    if ( nLength > 10 || nLength < 3 )
+        return FALSE;
+    const wchar_t* psz = pStr->c_str();
+    if ( psz[0] != L'0' || (psz[1] != L'x' && psz[1] != L'X') )
+        return FALSE;
+
+    DWORD dwValue = 0;
+    for ( unsigned int i = 2; i < nLength; ++i )
+    {
+        const wchar_t ch = psz[i];
+        DWORD dwDigit;
+        if ( ch >= L'a' && ch <= L'f' )
+            dwDigit = ch - L'a' + 10;
+        else if ( ch >= L'A' && ch <= L'F' )
+            dwDigit = ch - L'A' + 10;
+        else if ( ch >= L'0' && ch <= L'9' )
+            dwDigit = ch - L'0';
+        else
+            return FALSE;
+        dwValue = dwValue * 16 + dwDigit;
+    }
+    *pOut = dwValue;
+    return TRUE;
+}
 
 // 0x971120. Empty body: the three region sub-structs construct themselves (each zeroes its pGuide
 // and default-constructs its strings/set/vector; everything else is left uninitialised to match

@@ -24396,3 +24396,9 @@ sro_client	0x977060	IsUnrestricted	SEventGuideCondition::IsOneTime
 sro_client	0x977070	UpdateGuideMask	SEventGuideCondition::UpdateGuideMask
 sro_client	0x977e80	ParseReference	SEventGuideCondition::ReadConditionReference
 sro_client	0x978140	ParseRecord	SEventGuideCondition::Read
+sro_client	0x96f900	ParseHexString	TryParseHexadecimal
+sro_client	0x971080	Construct	SMonsterGuide::SMonsterGuide
+sro_client	0x9704f0	ReleaseMembers	SMonsterGuide::~SMonsterGuide
+sro_client	0x96fb50	Destroy	SAreaGuide::~SAreaGuide
+sro_client	0x960010	Construct	SSkillRecord::SSkillRecord
+sro_client	0x9600a0	Destroy	SSkillRecord::~SSkillRecord
