@@ -1856,9 +1856,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SClientSettings.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextureCache.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGame.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\security\BlowFish.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\BSDebug.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \
+$(CL_OBJ)\JMX_Library\BSNet\security \
 $(CL_OBJ)\JMX_Library\NavMesh_new \
 $(CL_OBJ)\JMX_Library\GFXFileManager \
 $(CL_OBJ)\SilkroadOnline\Client\client \
@@ -1871,6 +1873,11 @@ $(CL_OBJ)\JMX_Library\EngineCommon:
 {JMX_Library\BSLib}.cpp{$(CL_OBJ)\JMX_Library\BSLib}.obj::
 	cl @<<
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\ /Fd$(CL_OBJ)\JMX_Library\BSLib\ $<
+<<
+
+{JMX_Library\BSNet\security}.cpp{$(CL_OBJ)\JMX_Library\BSNet\security}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSNet\security\ /Fd$(CL_OBJ)\JMX_Library\BSNet\security\ $<
 <<
 
 {JMX_Library\NavMesh_new}.cpp{$(CL_OBJ)\JMX_Library\NavMesh_new}.obj::
@@ -1910,7 +1917,7 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\EngineCommon\ /Fd$(C
 
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 

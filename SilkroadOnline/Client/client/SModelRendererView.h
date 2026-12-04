@@ -26,7 +26,11 @@ struct SModelRendererView
 
         // slot 10 (+0x28): queue the model for rendering (second argument 0 at every CIObject call).
         void (__thiscall* SubmitModel)(SModelRendererView* pRenderer, ICompoundObj* pModel, int nZero);
-        void* reserved_11_25[15];                                                    // slots 11..25
+        void* reserved_11_18[8];                                                     // slots 11..18
+        // slot 19 (+0x4C): advance the renderer by dwElapsed ms (CGame's PrepareOverlayRenderState
+        // passes g_dwElapsedTime before the 2D pass).
+        void (__thiscall* AdvanceTime)(SModelRendererView* pRenderer, DWORD dwElapsed);
+        void* reserved_20_25[6];                                                     // slots 20..25
         // slot 26 (+0x68): set the dynamic point light (CICharactor::OnAnimationEvent kind 5 passes
         // its D3DLIGHT9; kind 6 passes NULL to remove it).
         void (__thiscall* SetDynamicLight)(SModelRendererView* pRenderer, const void* pLight);

@@ -22545,3 +22545,12 @@ sro_client	0x841780	sub_841780	BeginNetRequest
 sro_client	0x841840	sub_841840	EndNetRequest
 sro_client	0xba47d0	sub_BA47D0	CGFXMainFrame::CreatePackFileManager
 sro_client	0x842af0	sub_842AF0	CGame::ClearRegionNames (renamed)
+sro_client	0x8469c0	sub_8469C0	CGame::LoadStartupOptions
+sro_client	0x844cd0	sub_844CD0	CGame::LoadGameData
+sro_client	0x835250	sub_835250	CGame::ApplyGameOptions
+sro_client	0x8371d0	sub_8371D0	CGame::ClearWorldObjects
+sro_client	0x8354c0	sub_8354C0	SetViewportAndNotifyGlobalWindows
+sro_client	0x841f30	sub_841F30	DrawScreenLine
+sro_client	0x8408c0	sub_8408C0	PrepareOverlayRenderState
+sro_client	0x840e20	sub_840E20	SDivisionInfo::~SDivisionInfo
+sro_client	0x43c250	sub_43C250	CJArchiveFm::ReadString

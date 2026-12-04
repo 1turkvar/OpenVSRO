@@ -23,8 +23,9 @@ public:
     DWORD*                           m_pIdBuffer;      // +0x44
 
 public:
-    // slot 7 (0xBA2820, index ResetEntityMaps)
-    virtual void ResetEntityMaps();
+    // slot 7 (0xBA2820, index ResetEntityMaps): clear both entity maps and the lock flag (and the two
+    // globals 0x0110F860 / 0x0110F864). The argument is not read (CGame::LoadGameData passes 30000). 1.
+    virtual char ResetEntityMaps(DWORD dwUnused);
     // slot 8 (0xBA3B70 -> 0xBA3A30): defer the removal of every active entity, then destroy the
     // deferred ones. 1.
     virtual char Clear();

@@ -13,7 +13,10 @@ struct SPerFrameObjectView
         void* reserved_00_01[2];                                                   // slots 0..1
         // slot 2 (+0x08): scalar deleting destructor (CPSQuit deletes the world with flags 1).
         void* (__thiscall* DeletingDestructor)(SPerFrameObjectView* pObject, unsigned int nFlags);
-        void* reserved_03_07[5];                                                   // slots 3..7
+        void* reserved_03_06[4];                                                   // slots 3..6
+        // slot 7 (+0x1C): CGWorld 0xAA1020 returns 1 without reading its argument (CGame::LoadGameData
+        // passes 0; the entity manager's slot 7 is CEntityManager::ResetEntityMaps).
+        char (__thiscall* ReturnTrue)(SPerFrameObjectView* pObject, int nUnused);
         // slot 8 (+0x20): CGWorld::UnloadRegions 0xAA1FE0 (world only; CPSQuit).
         void (__thiscall* UnloadRegions)(SPerFrameObjectView* pObject);
         // slot 9 (+0x24): per-frame update.

@@ -8,6 +8,7 @@
 
 #ifdef SRO_CLIENT
 #include "BSLib/PoolStl.h"          // the client's containers use the pooled allocator
+class IFileManager;                 // GFXFileManager/FileManager.h (the client's filter file reader)
 #endif
 
 // Name filter of the August 2011 library (SR_ShardManager 0x6df010..0x6e1df0): a table of the
@@ -259,6 +260,12 @@ public:
 
     // Clears the word list, the first two part lists and the first two word sets.
     void Reset();                                                               // 0x6df400 (client 0x8C3C10)
+#ifdef SRO_CLIENT
+    // Client 0x8C4A10 (not ported yet; CGame::LoadGameData): reads the filter file pszFile of
+    // pFileManager (textdata\abusefilter.txt of Media.pk2) into the character table and the part /
+    // word lists of the language columns.
+    BOOL LoadFromFile(const char* pszFile, IFileManager* pFileManager);
+#endif
 #ifndef SRO_CLIENT
     // The client reads and checks with wide-string versions of these (CStringProcessW, a later
     // client layer); only the members above are the same code.

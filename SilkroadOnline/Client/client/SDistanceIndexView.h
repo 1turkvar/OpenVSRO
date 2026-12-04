@@ -14,7 +14,7 @@ struct SDistanceIndexView
     DWORD               dwUnknown04;    // +0x04
     void*               pFirstBlock;    // +0x08 node blocks
     void*               pNextFree;      // +0x0C next node to hand out
-    DWORD               dwUnknown10;    // +0x10
+    DWORD               nCapacity;      // +0x10 nodes of the first block (CGame::LoadGameData: 10000)
     int                 nCount;         // +0x14 nodes in use
     DWORD               dwUnknown18;    // +0x18
     SDistanceIndexNode* pRoot;          // +0x1C
@@ -28,6 +28,7 @@ struct SDistanceIndexView
     }
 };
 C_ASSERT(offsetof(SDistanceIndexView, pFirstBlock) == 0x08);
+C_ASSERT(offsetof(SDistanceIndexView, nCapacity)   == 0x10);
 C_ASSERT(offsetof(SDistanceIndexView, nCount)      == 0x14);
 C_ASSERT(offsetof(SDistanceIndexView, pRoot)       == 0x1C);
 C_ASSERT(sizeof(SDistanceIndexView) == 0x24);

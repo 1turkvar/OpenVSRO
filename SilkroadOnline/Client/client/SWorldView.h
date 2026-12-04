@@ -59,7 +59,12 @@ struct SWorldView
         void (__thiscall* OnDeviceDeleted)(SWorldView* pWorld);
         void (__thiscall* OnDeviceRestored)(SWorldView* pWorld);
         void (__thiscall* OnDeviceInvalidated)(SWorldView* pWorld);
-        void* reserved_39_42[4];                                                         // slots 39..42
+        // slot 39 (+0x9C): SWorld::LoadMapInfo 0xA0D6E0 (CGame::LoadGameData, first step).
+        void (__thiscall* LoadMapInfo)(SWorldView* pWorld);
+        // slot 40 (+0xA0): SWorld::SetRenderPhaseCallback 0x9F7040 (CGame::LoadGameData passes the
+        // interface render-state hook 0x84C700).
+        void (__thiscall* SetRenderPhaseCallback)(SWorldView* pWorld, int (__cdecl* pfnCallback)(int nPhase));
+        void* reserved_41_42[2];                                                         // slots 41..42
         // slot 43 (+0xAC): switch world option nOption on / off (CICharactor turns option 25 on while
         // a model whose record has flag 0x01 is loaded, and off when it is removed).
         void (__thiscall* SetOption)(SWorldView* pWorld, int nOption, int bEnable);
