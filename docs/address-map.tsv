@@ -22373,3 +22373,25 @@ sro_client	0x864500	sub_864500	CPSRestart::OnDestroy (vslot 11)
 sro_client	0x864510	sub_864510	CPSRestart::UpdateChildrenAndOrder (vslot 12, Update)
 sro_client	0x864520	nullsub_2417	CPSRestart::DispatchEnabledPhases (vslot 13, Render)
 sro_client	0x864530	sub_864530	CPSRestart::DispatchInputTree (vslot 17)
+sro_client	0x86cf10	sub_86CF10	CPSTitle::CPSTitle
+sro_client	0x86d070	sub_86D070	CPSTitle::CreateObject
+sro_client	0x864720	loc_864720	CPSTitle::DestroyObject
+sro_client	0x86cd60	sub_86CD60	CPSTitle::~CPSTitle
+sro_client	0x86d050	sub_86D050	CPSTitle::`scalar deleting destructor' (vslot 2)
+sro_client	0x86cef0	sub_86CEF0	CPSTitle::GetClassMetadataAddress (vslot 0)
+sro_client	0x86cf00	sub_86CF00	CPSTitle::GetClassMetadataValue (vslot 1)
+sro_client	0x864800	sub_864800	CPSTitle::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x864d40	sub_864D40	CPSTitle::OnTimer (vslot 5)
+sro_client	0x864810	sub_864810	CPSTitle::OnDestroy (vslot 11)
+sro_client	0x8691b0	sub_8691B0	CPSTitle::UpdateChildrenAndOrder (vslot 12, Update)
+sro_client	0x869430	sub_869430	CPSTitle::DispatchEnabledPhases (vslot 13, Render)
+sro_client	0x8658c0	sub_8658C0	CPSTitle::DispatchInputTree (vslot 17)
+sro_client	0x864840	sub_864840	CPSTitle::RequestServerList
+sro_client	0x864c80	sub_864C80	CPSTitle::OnServerListOpen
+sro_client	0x864ca0	sub_864CA0	CPSTitle::OnServerListClose
+sro_client	0x864c90	sub_864C90	CPSTitle::OnQuitClicked
+sro_client	0x869460	sub_869460	CPSTitle::SubmitLogin
+sro_client	0x865210	sub_865210	CPSTitle::HandleLoginConfirmation
+sro_client	0x864cb0	sub_864CB0	CPSTitle::OnServerListRowNotify
+sro_client	0x864ce0	sub_864CE0	CPSTitle::OnServerSliderScrolled
+sro_client	0x864d10	sub_864D10	CPSTitle::OnUnitySliderScrolled

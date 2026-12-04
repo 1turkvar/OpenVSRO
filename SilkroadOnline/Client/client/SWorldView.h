@@ -4,6 +4,8 @@
 #include <d3dx9math.h>   // D3DXVECTOR3
 #include "SWorldRegionView.h"
 
+struct SGFXCamera;
+
 // SWorldView: a minimal typed view of the unported game world SWorld (single global g_World at
 // 0x1101950, reached through the inlined accessor 0x9EDD60). Only the vtable slots the entity layer
 // (CIObject) calls are modelled, in the repo's typed-vtable view idiom; replace it with the real SWorld
@@ -20,7 +22,11 @@ struct SWorldView
         void* reserved_02;                                                               // slot 2
         // slot 3 (+0x0C): the interior (dungeon object index) the local character is in; 0 = none.
         void (__thiscall* SetCurrentInterior)(SWorldView* pWorld, int nInteriorIndex);
-        void* reserved_04_06[3];                                                         // slots 4..6
+        // slot 4 (+0x10): per-frame world update around the camera (CPSTitle: the main frame's camera).
+        void (__thiscall* UpdateWorld)(SWorldView* pWorld, const SGFXCamera* pCamera);
+        // slot 5 (+0x14): draw the world (CPSTitle::Render passes 0).
+        int (__thiscall* Draw)(SWorldView* pWorld, int nParam);
+        void* reserved_06;                                                               // slot 6
         // slot 7 (+0x1C): write into *pOut the world offset of region wRegionId relative to region
         // wOriginRegionId (both pushed zero-extended).
         void (__thiscall* GetRegionOffset)(SWorldView* pWorld, WORD wRegionId, WORD wOriginRegionId,

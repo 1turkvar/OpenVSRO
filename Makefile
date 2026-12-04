@@ -1837,6 +1837,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSVersionCheck.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSQuit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSRestart.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPSTitle.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGFXCamera.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFXMainFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CD3DApplication.obj \
