@@ -28,6 +28,7 @@
 #include "gfx/gfxmainframe/StringSeparatorsW.h" // STRING_SEPARATORS_W
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (ProcessPacket)
 #include "CIFStatic.h"                          // the overlay / text labels, the version label
+#include "CIFEdit.h"                            // the account / password edits (41 / 42)
 #include "CGFontTexture.h"                      // the version label's colour
 #include "CMsgHooker.h"                         // g_pMsgHooker
 #include "CControler.h"                         // g_szScreenShotTag
@@ -80,10 +81,6 @@ extern int g_nOuterScreenFlag;
 extern int g_nSelectedShardId;
 
 extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
-
-// CIFEdit (unported): the account / password edits.
-extern HIMC (__thiscall* CIFEdit_AddEditStyle)(CIFWnd* pEdit, int nStyle);                                 // 0x635150
-extern char (__thiscall* CIFEdit_IsFocused)(CIFWnd* pEdit);                                                // 0x634EA0
 // CIFMessageBox (unported). pfnOnButton: the plain function a button of the box calls.
 extern void (__thiscall* CIFMessageBox_SwitchBoxType)(CGWnd* pBox, int nType);                             // 0x643C20
 extern void (__thiscall* CIFMessageBox_SetupMessageBox)(CGWnd* pBox, int nType, void (*pfnOnButton)());    // 0x644C90
@@ -855,12 +852,12 @@ char CPSTitle::OnCreate(int nParam)
     FindControl(CONTROL_CHANNEL_TEXT)->SetText(m_strSelectedChannel.c_str());
     static_cast<CIFStatic*>(FindControl(CONTROL_CHANNEL_EXPLANATION))->SetTextFormatted(
         GetUiText(L"UILM_MSG_SELECTED_CHANNEL_EXPLANATION"), m_strSelectedChannel.c_str());
-    CIFWnd* pAccount = FindControl(CONTROL_ACCOUNT_EDIT);
-    CIFEdit_AddEditStyle(pAccount, 2);
+    CIFEdit* pAccount = static_cast<CIFEdit*>(FindControl(CONTROL_ACCOUNT_EDIT));
+    pAccount->AddEditStyle(CIFEdit::EDIT_STYLE_NOTIFY_KEYS);
     pAccount->SetText(g_Game.m_settings.strAccountId.c_str());
-    CIFWnd* pPassword = FindControl(CONTROL_PASSWORD_EDIT);
-    pPassword->AddStyle(2);
-    CIFEdit_AddEditStyle(pPassword, 10);
+    CIFEdit* pPassword = static_cast<CIFEdit*>(FindControl(CONTROL_PASSWORD_EDIT));
+    pPassword->AddStyle(2);   // CIFWnd style: masked
+    pPassword->AddEditStyle(0x08 | CIFEdit::EDIT_STYLE_NOTIFY_KEYS);   // (bit 0x08 is not read by CIFEdit)
     FindControl(CONTROL_SERVER_NAME)->SetText(g_Game.m_settings.strRecentServer.c_str());
 
     // The client version, bottom left.
@@ -1466,7 +1463,8 @@ int CPSTitle::HandleKey(UINT nChar, UINT /*nRepeat*/, UINT /*nFlags*/)
         ShowLoginForm();
     if ( nChar == VK_TAB )
     {
-        int nNext = CIFEdit_IsFocused(FindControl(CONTROL_ACCOUNT_EDIT)) ? CONTROL_PASSWORD_EDIT : CONTROL_ACCOUNT_EDIT;
+        int nNext = static_cast<CIFEdit*>(FindControl(CONTROL_ACCOUNT_EDIT))->IsFocused() ? CONTROL_PASSWORD_EDIT
+                                                                                       : CONTROL_ACCOUNT_EDIT;
         FindControl(nNext)->SetFocusWindow();
         return 1;
     }

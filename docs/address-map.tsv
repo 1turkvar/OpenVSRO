@@ -22794,3 +22794,63 @@ sro_client	0x4e5bf0	sub_4E5BF0	CCameraWorking::Advance
 sro_client	0x8b2b70	sub_8B2B70	CGFontTexture::SetAllColorSlots
 sro_client	0x6531a0	sub_6531A0	CIFWnd::SetClippedViewport
 sro_client	0x653220	sub_653220	CIFWnd::RestoreFullViewport
+sro_client	0x635cc0	sub_635CC0	CIFEdit::CIFEdit
+sro_client	0x635c10	sub_635C10	CIFEdit::~CIFEdit
+sro_client	0x635e10	sub_635E10	CIFEdit::~CIFEdit (scalar deleting, vslot 2)
+sro_client	0x635ca0	sub_635CA0	CIFEdit::~CIFEdit (CTextBoard this-adjust thunk)
+sro_client	0x635e30	sub_635E30	CIFEdit::CreateObject
+sro_client	0x634b70	sub_634B70	CIFEdit::DestroyObject
+sro_client	0x635c90	sub_635C90	CIFEdit::GetClassMetadataAddress (vslot 0)
+sro_client	0x635cb0	sub_635CB0	CIFEdit::GetClassMetadataValue (vslot 1)
+sro_client	0x634ba0	sub_634BA0	CIFEdit::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x637a60	sub_637A60	CIFEdit::OnCreate (vslot 10)
+sro_client	0x634bb0	sub_634BB0	CIFEdit::OnDestroy (vslot 11)
+sro_client	0x635530	sub_635530	CIFEdit::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x637b70	sub_637B70	CIFEdit::DispatchEnabledPhases (vslot 13)
+sro_client	0x637290	sub_637290	CIFEdit::DispatchInputTree (vslot 17)
+sro_client	0x634bf0	sub_634BF0	CIFEdit::OnWndMessage (vslot 19)
+sro_client	0x635ea0	sub_635EA0	CIFEdit::SetText (vslot 45)
+sro_client	0x634da0	sub_634DA0	CIFEdit::GetText (vslot 46)
+sro_client	0x634d30	sub_634D30	CIFEdit::SetTextFormatted (vslot 49)
+sro_client	0x635b70	sub_635B70	CIFEdit::SetNumberTextGrouped (vslot 52)
+sro_client	0x6356c0	sub_6356C0	CIFEdit::DrawText (CTextBoard vslot 4)
+sro_client	0x634c80	sub_634C80	CIFEdit::OnMove
+sro_client	0x634cb0	sub_634CB0	CIFEdit::OnFocusChanged
+sro_client	0x634d10	nullsub_1714	CIFEdit::OnScrollBarCommand
+sro_client	0x635070	sub_635070	CIFEdit::SetEditStyle
+sro_client	0x635150	sub_635150	CIFEdit::AddEditStyle
+sro_client	0x635170	sub_635170	CIFEdit::HasEditStyle
+sro_client	0x635190	sub_635190	CIFEdit::RemoveEditStyle
+sro_client	0x635060	sub_635060	CIFEdit::GetEditStyle
+sro_client	0x634f80	sub_634F80	CIFEdit::SetMaxLength
+sro_client	0x634ee0	sub_634EE0	CIFEdit::SetNumericLowerBound
+sro_client	0x634f20	sub_634F20	CIFEdit::SetMaxNumber
+sro_client	0x634f60	sub_634F60	CIFEdit::GetMinNumber
+sro_client	0x634f70	sub_634F70	CIFEdit::GetMaxNumber
+sro_client	0x634ff0	sub_634FF0	CIFEdit::SetClampToMin
+sro_client	0x635000	sub_635000	CIFEdit::SetClampToMax
+sro_client	0x635020	sub_635020	CIFEdit::GetClampToMax
+sro_client	0x634ea0	sub_634EA0	CIFEdit::IsFocused
+sro_client	0x634c50	sub_634C50	CIFEdit::GetCaretIndex
+sro_client	0x635030	sub_635030	CIFEdit::SetHighlighted
+sro_client	0x6351b0	sub_6351B0	CIFEdit::SetWidth
+sro_client	0x636920	sub_636920	CIFEdit::GetNumericValue
+sro_client	0x637a30	sub_637A30	CIFEdit::StaticWndProc
+sro_client	0x636cd0	sub_636CD0	CIFEdit::EditWndProc
+sro_client	0x636330	sub_636330	CIFEdit::SyncTextFromBuffer
+sro_client	0x634df0	sub_634DF0	CIFEdit::EnsureCaretVisible
+sro_client	0x635580	sub_635580	CIFEdit::GetCharacterPosition
+sro_client	0x635460	sub_635460	CIFEdit::GetCharacterWidth
+sro_client	0x6354e0	sub_6354E0	CIFEdit::ClearTextBuffer
+sro_client	0x635720	sub_635720	CIFEdit::ClearPlaceholder
+sro_client	0x6352a0	sub_6352A0	CIFEdit::InsertCompositionText
+sro_client	0x635750	sub_635750	CIFEdit::RefreshImeText
+sro_client	0x6354b0	sub_6354B0	CIFEdit::ReleaseImeContext
+sro_client	0x6357e0	sub_6357E0	CIFEdit::BeginImeComposition
+sro_client	0x635820	sub_635820	CIFEdit::OnImeComposition
+sro_client	0x635a70	sub_635A70	CIFEdit::OnInputLanguageChanged
+sro_client	0x635a90	sub_635A90	CIFEdit::PositionImeCandidateWindow
+sro_client	0x635200	sub_635200	CIFEdit::HideCompositionTarget
+sro_client	0x635390	sub_635390	UpdateImeLayoutInfo
+sro_client	0x6362d0	sub_6362D0	TruncateMultiByte (CIFEdit.cpp)
+sro_client	0x636bd0	sub_636BD0	GetClipboardText (CIFEdit.cpp)
