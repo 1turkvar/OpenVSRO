@@ -45,6 +45,7 @@
 #include "SSoundManagerView.h"                  // g_pSoundManager
 #include "CIFOListCtrl.h"                      // the server list (control 51)
 #include "CIFTextBox.h"                         // the log box, the unity-server text (control 72)
+#include "CIFMessageBox.h"                     // the "no account" box
 #include "SConfirmCodeImageView.h"              // the confirmation-code picture (0x1002)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager: the unity-server names
 
@@ -67,17 +68,13 @@ extern int g_bUnityServer;
 
 // --- login screen (ProcessPacket / OnCreate and their helpers) ---------------------------------------
 
-// Runtime-class records (defined with the class registration; CIFButton's comes with CIFButton.h).
-extern SGWndRuntimeClass g_CIFMessageBoxRuntimeClass;   // 0x00EE95A0
+// Runtime-class records (defined with the class registration; CIFButton's comes with CIFButton.h,
+// CIFMessageBox's with CIFMessageBox.h).
 
 // 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
 extern int g_nOuterScreenFlag;
 // 0x00EED9BC: the shard of the last login request.
 extern int g_nSelectedShardId;
-
-// CIFMessageBox (unported). pfnOnButton: the plain function a button of the box calls.
-extern void (__thiscall* CIFMessageBox_SwitchBoxType)(CGWnd* pBox, int nType);                             // 0x643C20
-extern void (__thiscall* CIFMessageBox_SetupMessageBox)(CGWnd* pBox, int nType, void (*pfnOnButton)());    // 0x644C90
 
 namespace
 {
@@ -579,10 +576,13 @@ int CPSTitle::ReturnZeroForArgument(void* pArg)
                 rcBox.left   = (GetCurrentDisplayConfig()->nScreenWidth - rcBox.right) / 2;
                 rcBox.top    = (GetCurrentDisplayConfig()->nScreenHeight - rcBox.bottom) / 2;
                 s_pNoAccountBoxOwner = this;
-                CGWnd* pBox = CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox,
-                                               CONTROL_NO_ACCOUNT_BOX, 0);
-                CIFMessageBox_SwitchBoxType(pBox, 1);
-                CIFMessageBox_SetupMessageBox(pBox, 2, &CPSTitle::OpenUrlInBrowser);
+                CIFMessageBox* pBox = static_cast<CIFMessageBox*>(
+                    CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox,
+                                     CONTROL_NO_ACCOUNT_BOX, 0));
+                pBox->SwitchBoxType(CIFMessageBox::LAYOUT_INFORMATION);
+                // The alternate button runs the "default" parameter: the home-page opener.
+                CIFMessageBox::PFN_ACTION pfnOpenHomePage = &CPSTitle::OpenUrlInBrowser;
+                pBox->SetupMessageBox(CIFMessageBox::MSGBOX_NO_ACCOUNT, (DWORD)pfnOpenHomePage);
                 break;
             }
             case ACCOUNT_FREE_USER_BLOCKED:

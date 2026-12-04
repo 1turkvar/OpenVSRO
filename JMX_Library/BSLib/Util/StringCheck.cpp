@@ -3,6 +3,11 @@
 #include <ctype.h>
 #include <string.h>
 
+#ifdef SRO_CLIENT
+#include "GFXFileManager/FileManager.h"           // IFileManager (LoadFromFile)
+#include "gfx/gfxmainframe/StringLineReaderW.h"   // CStringLineReaderW, CStringProcessW
+#endif
+
 // ---------------------------------------------------------------------------------------------
 // Separators and CStringProcess
 
@@ -852,6 +857,152 @@ void CStringCheck::Reset()
     m_mapForbiddenWord[0].clear();
     m_mapForbiddenWord[1].clear();
 }
+
+#ifdef SRO_CLIENT
+// Inline in the client's LoadFromFile: steps over nCount tab-separated columns (the wide twin of
+// the servers' CStringProcess::SkipColumns). A terminator counts as a column without moving.
+static void SkipColumnsW(CStringProcessW* pLine, int nCount)
+{
+    if (nCount <= 0)
+        return;
+    int nSkipped = 0;
+    for (;;)
+    {
+        if (pLine->m_nPos >= pLine->m_nLen)
+            return;
+        wchar_t ch = pLine->m_pszLine[pLine->m_nPos];
+        if (ch)
+        {
+            ++pLine->m_nPos;
+            if (ch != L'\t')
+                continue;
+        }
+        if (pLine->m_nPos >= pLine->m_nLen)
+            return;
+        if (++nSkipped >= nCount)
+            return;
+    }
+}
+
+// Client 0x8C4A10
+BOOL CStringCheck::LoadFromFile(const char* pszFile, IFileManager* pFileManager)
+{
+    memset(m_byCharTable, 0, sizeof(m_byCharTable));
+    HANDLE hFile;
+    DWORD dwSize;
+    if (pFileManager)
+    {
+        hFile = pFileManager->Open(pszFile, GENERIC_READ, 0);
+        if (hFile == INVALID_HANDLE_VALUE)
+            return FALSE;
+        dwSize = pFileManager->GetFileSize(hFile, NULL);
+    }
+    else
+    {
+        hFile = CreateFileA(pszFile, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL,
+                            NULL);
+        if (hFile == INVALID_HANDLE_VALUE)
+            return FALSE;
+        dwSize = GetFileSize(hFile, NULL);
+    }
+    int nChars = (int)(dwSize >> 1);
+    wchar_t* pwszText = new wchar_t[nChars + 1];
+    DWORD dwRead;
+    if (pFileManager)
+        pFileManager->Read(hFile, pwszText, dwSize, &dwRead);
+    else
+        ReadFile(hFile, pwszText, dwSize, &dwRead, NULL);
+    pwszText[nChars] = 0;
+
+    // The text after the byte order mark, read in place.
+    CStringLineReaderW reader(FALSE, FALSE);
+    reader.Attach(pwszText + 1, nChars - 1);
+    STRING_SEPARATORS_W separators;
+    separators.Add(L'\0', 0);
+    separators.Add(L'\t', 0);
+    separators.Add(L'\r', 0);
+
+    // The columns of the language come after 6 per earlier language (the client's language order).
+    int nSkip = 0;
+    switch (m_nLanguage)
+    {
+    case 0:  nSkip = 0;  break;
+    case 1:  nSkip = 6;  break;
+    case 2:  nSkip = 12; break;
+    case 3:  nSkip = 18; break;
+    case 4:  nSkip = 24; break;
+    case 5:  nSkip = 30; break;
+    case 7:  nSkip = 48; break;
+    case 8:  nSkip = 36; break;
+    case 9:  nSkip = 42; break;
+    case 10: nSkip = 54; break;
+    case 11: nSkip = 60; break;
+    }
+
+    for (CStringProcessW* pLine = reader.NextNonEmptyLine(); pLine; pLine = reader.NextNonEmptyLine())
+    {
+        SkipColumnsW(pLine, nSkip);
+        LWString strWord;
+        LWString strToken;
+        if (pLine->m_nPos >= pLine->m_nLen)
+            continue;
+        pLine->ReadToken(&strToken, &separators, false, false);
+        strWord = strToken.c_str();
+        if (strWord == L"#allow_id_table")
+        {
+            // Character codes of the ANSI code page (above 255: lead byte, trail byte), set as
+            // their UTF-16 code units.
+            int nFirst = (WORD)pLine->ReadInt(NULL, true);
+            int nLast = (WORD)pLine->ReadInt(NULL, true);
+            WCHAR wch;
+            for (int nCode = nFirst; nCode <= nLast; ++nCode)
+            {
+                char szMultiByte[2];
+                if (nCode > 255)
+                {
+                    szMultiByte[0] = (char)(nCode >> 8);
+                    szMultiByte[1] = (char)nCode;
+                }
+                else
+                {
+                    szMultiByte[0] = (char)nCode;
+                    szMultiByte[1] = 0;
+                }
+                // BUG(CL-1407): two bytes into a one-character buffer and the result is not
+                // checked; for a single-byte code the terminator does not fit and the call fails.
+                MultiByteToWideChar(CP_ACP, 0, szMultiByte, 2, &wch, 1);
+                m_byCharTable[wch >> 3] |= (BYTE)(1 << (wch & 7));
+            }
+            continue;
+        }
+        if (strWord.size() == 0)
+            continue;
+        int nColumn[4];
+        nColumn[0] = pLine->ReadInt(NULL, true);
+        nColumn[1] = pLine->ReadInt(NULL, true);
+        nColumn[2] = pLine->ReadInt(NULL, true);
+        nColumn[3] = pLine->ReadInt(NULL, true);
+        for (int i = 0; i < 4; ++i)
+        {
+            if (nColumn[i] == 1)
+                m_mapForbiddenWord[i].insert(StringCheckWordMap::value_type(strWord, true));
+            else if (nColumn[i] == 2)
+                m_listForbiddenPart[i].push_back(strWord);
+        }
+        // The rest of the line goes into the word and is not used.
+        pLine->ReadToken(&strWord, &separators, false, false);
+    }
+
+    delete[] pwszText;
+    if (pFileManager)
+        pFileManager->Close(hFile);
+    else
+        CloseHandle(hFile);
+    for (int i = 0; i < (int)sizeof(m_byCharTable); ++i)
+        m_byCharTable[i] = (BYTE)~m_byCharTable[i];
+    return TRUE;
+}
+#endif
 
 #ifndef SRO_CLIENT
 CStringCheck* CStringCheck::SetLanguage(int nLanguage)

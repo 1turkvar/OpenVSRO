@@ -77,3 +77,6 @@ IDirect3DTexture9* AcquireCachedTextureByName(const LString& strName);
 int ReleaseCachedTextureByName(const LString& strName);
 // 0x500470: CTextureCache::ReleaseNow.
 int ReleaseCachedTextureNow(const LString& strName);
+// 0x500490: CTextureCache::ReleaseNow on the Particles.pk2 cache (g_Game.m_particleTextures;
+// CGlobalEffectManager::ClearSkillEffectTables).
+int ReleaseParticleTextureNow(const LString& strName);

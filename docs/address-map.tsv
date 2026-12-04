@@ -22919,3 +22919,106 @@ sro_client	0x8b4260	sub_8B4260	CGFontTexture::Render
 sro_client	0x8b2d30	sub_8B2D30	CGFontTexture::BuildBackgroundVertices
 sro_client	0x8b4d90	sub_8B4D90	CGFontTexture::RenderBackground
 sro_client	0x8c9bb0	sub_8C9BB0	CTextStringManager::GetText(const LWString&)
+sro_client	0x565ec0	sub_565EC0	SUIEventInfo::SUIEventInfo
+sro_client	0x565c70	sub_565C70	SUIEventInfo::~SUIEventInfo
+sro_client	0x565dd0	sub_565DD0	SUIEventInfo::Reset
+sro_client	0x63c660	sub_63C660	CClassLink<T>::CClassLink
+sro_client	0x63c320	sub_63C320	CClassLink<T>::Unlink
+sro_client	0x63c6c0	sub_63C6C0	CClassLink<T>::~CClassLink
+sro_client	0x6442b0	sub_6442B0	CIFMessageBox::CIFMessageBox
+sro_client	0x640d60	sub_640D60	CIFMessageBox::~CIFMessageBox
+sro_client	0x641380	sub_641380	CIFMessageBox::~CIFMessageBox (scalar deleting, vslot 2)
+sro_client	0x644960	sub_644960	CIFMessageBox::CreateObject
+sro_client	0x63b3b0	sub_63B3B0	CIFMessageBox::DestroyObject
+sro_client	0x640ee0	sub_640EE0	CIFMessageBox::GetClassMetadataAddress (vslot 0)
+sro_client	0x640f00	sub_640F00	CIFMessageBox::GetClassMetadataValue (vslot 1)
+sro_client	0x63b410	sub_63B410	CIFMessageBox::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x63bf40	sub_63BF40	CIFMessageBox::OnTimer (vslot 5)
+sro_client	0x63e380	sub_63E380	CIFMessageBox::OnCreate (vslot 10)
+sro_client	0x63d340	sub_63D340	CIFMessageBox::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x63b5e0	sub_63B5E0	CIFMessageBox::SetExtentAlias (vslot 21)
+sro_client	0x63b630	sub_63B630	CIFMessageBox::SetVisible (vslot 23)
+sro_client	0x63b600	sub_63B600	CIFMessageBox::SetText (vslot 45)
+sro_client	0x63b4d0	sub_63B4D0	CIFMessageBox::ResetDialogState
+sro_client	0x63b420	sub_63B420	CIFMessageBox::LayoutChildren
+sro_client	0x63ba10	sub_63BA10	CIFMessageBox::LayoutButtons
+sro_client	0x63e650	sub_63E650	CIFMessageBox::ShowConfirmPoint
+sro_client	0x644410	sub_644410	CIFMessageBox::SetParam
+sro_client	0x641db0	sub_641DB0	CIFMessageBox::GetParam
+sro_client	0x644650	sub_644650	CIFMessageBox::StartAutoCloseTimer
+sro_client	0x63b5b0	sub_63B5B0	CIFMessageBox::SetNotifyTarget
+sro_client	0x63b980	sub_63B980	CIFMessageBox::SetUserParams
+sro_client	0x63bd30	sub_63BD30	CIFMessageBox::SetUnitPrice
+sro_client	0x63c240	sub_63C240	CIFMessageBox::SetButtonPair
+sro_client	0x63e6e0	sub_63E6E0	CIFMessageBox::SetMaximumQuantity
+sro_client	0x63bc00	sub_63BC00	CIFMessageBox::SetNumber
+sro_client	0x63bc80	sub_63BC80	CIFMessageBox::SetInputMode
+sro_client	0x63bea0	sub_63BEA0	CIFMessageBox::SetTextBoxLayout
+sro_client	0x63bd60	sub_63BD60	CIFMessageBox::CalculateTotalPrice
+sro_client	0x63c1c0	sub_63C1C0	CIFMessageBox::GetSelectedRadio
+sro_client	0x63d1c0	sub_63D1C0	CIFMessageBox::GetInputText
+sro_client	0x63bfd0	sub_63BFD0	CIFMessageBox::OnButtonOk
+sro_client	0x63bc50	sub_63BC50	CIFMessageBox::CancelNumericMessage
+sro_client	0x63be30	sub_63BE30	CIFMessageBox::CancelStringMessage
+sro_client	0x63be60	sub_63BE60	CIFMessageBox::CancelSecondNumericMessage
+sro_client	0x63bee0	sub_63BEE0	CIFMessageBox::CancelPayloadMessage
+sro_client	0x63c190	sub_63C190	CIFMessageBox::OnButtonYes
+sro_client	0x63ddf0	sub_63DDF0	CIFMessageBox::OnButtonYesText
+sro_client	0x6444c0	sub_6444C0	CIFMessageBox::AcceptStringMessage
+sro_client	0x63c010	sub_63C010	CIFMessageBox::AcceptSelectionMessage
+sro_client	0x63c060	sub_63C060	CIFMessageBox::CancelSelectionMessage
+sro_client	0x63c0c0	sub_63C0C0	CIFMessageBox::CancelSimpleSelectionMessage
+sro_client	0x63c090	sub_63C090	CIFMessageBox::AcceptSimpleSelectionMessage
+sro_client	0x63c0f0	sub_63C0F0	CIFMessageBox::OnButtonCancel
+sro_client	0x63c120	sub_63C120	CIFMessageBox::OnButtonCancel2
+sro_client	0x6434a0	sub_6434A0	CIFMessageBox::ConfirmAction
+sro_client	0x643310	sub_643310	CIFMessageBox::ConfirmNumericAction
+sro_client	0x641eb0	sub_641EB0	CIFMessageBox::HandleAlternateAction
+sro_client	0x643c20	sub_643C20	CIFMessageBox::SwitchBoxType
+sro_client	0x63e570	sub_63E570	CIFMessageBox::CreateInformationLayout
+sro_client	0x63e700	sub_63E700	CIFMessageBox::CreateStoreLayout
+sro_client	0x63e940	sub_63E940	CIFMessageBox::CreateStoreMoneyLayout
+sro_client	0x63ff90	sub_63FF90	CIFMessageBox::CreateTextInputLayout
+sro_client	0x640020	sub_640020	CIFMessageBox::CreateDivideCountLayout
+sro_client	0x640300	sub_640300	CIFMessageBox::CreateStoreConfirmLayout
+sro_client	0x640210	sub_640210	CIFMessageBox::CreateCouponNumberLayout
+sro_client	0x640660	sub_640660	CIFMessageBox::CreateMentorMatchRegisterLayout
+sro_client	0x640120	sub_640120	CIFMessageBox::CreateSimpleLayout
+sro_client	0x640540	sub_640540	CIFMessageBox::CreateTaxModifyLayout
+sro_client	0x640420	sub_640420	CIFMessageBox::CreateTaxLevyLayout
+sro_client	0x6405d0	sub_6405D0	CIFMessageBox::CreateMakeItemLayout
+sro_client	0x6433b0	sub_6433B0	CIFMessageBox::InitializeItemCancelDialog
+sro_client	0x644c90	sub_644C90	CIFMessageBox::SetupMessageBox
+sro_client	0x63b8b0	sub_63B8B0	CIFMessageBox::CancelMessageBox
+sro_client	0x63d7f0	sub_63D7F0	CIFMessageBox::AcceptNumericMessage
+sro_client	0x63dcc0	sub_63DCC0	CIFMessageBox::OnButtonOkWithNumber
+sro_client	0x63d920	sub_63D920	CIFMessageBox::AcceptSecondNumericMessage
+sro_client	0x63da40	sub_63DA40	CIFMessageBox::OnNumberUp
+sro_client	0x63db90	sub_63DB90	CIFMessageBox::OnNumberDown
+sro_client	0x63b6e0	sub_63B6E0	CIFMessageBox::AcceptMessageBox
+sro_client	0x63b9a0	sub_63B9A0	CIFMessageBox::OnButtonToggleInterface
+sro_client	0x644510	sub_644510	CIFMessageBox::AcceptPayloadMessage
+sro_client	0x6449d0	sub_6449D0	CIFMessageBox::HandleMessageBoxKey
+sro_client	0x648810	sub_648810	CIFMessageBox::SimulateAcceptKey
+sro_client	0x648820	sub_648820	CIFMessageBox::SetContext
+sro_client	0x63c240	sub_63C240	CIFMessageBox::SetRowPrice
+sro_client	0x63cdd0	sub_63CDD0	CIFMessageBox::SetFortressActionMessage
+sro_client	0x643250	sub_643250	CIFMessageBox::SetMessageText
+sro_client	0x6419f0	sub_6419F0	CIFMessageBox::SetListMessageText
+sro_client	0x6413a0	sub_6413A0	CIFMessageBox::LayoutListMessageBox
+sro_client	0x643e50	sub_643E50	CIFMessageBox::ConfigureTextDialog
+sro_client	0x641f40	sub_641F40	CIFMessageBox::SetInputBoxLayout
+sro_client	0x63ea80	sub_63EA80	CIFMessageBox::SetMessageType
+sro_client	0x502680	sub_502680	LoadClientOptions
+sro_client	0x501720	sub_501720	SaveClientOptions
+sro_client	0x7778b0	sub_7778B0	FillDefaultHotkeyVKs
+sro_client	0x8c4a10	sub_8C4A10	CStringCheck::LoadFromFile
+sro_client	0xa9eb60	sub_A9EB60	CGlobalEffectManager::LoadSkillEffectTables
+sro_client	0xa9f2e0	sub_A9F2E0	CGlobalEffectManager::LoadItemOptionAndTypeNumberTables
+sro_client	0xaa0270	sub_AA0270	CGlobalEffectManager::LoadItemOptionVariantTable
+sro_client	0xa95d30	sub_A95D30	CGlobalEffectManager::FindCharLodData
+sro_client	0xa95a70	sub_A95A70	CGlobalEffectManager::ClearItemOptionTables
+sro_client	0xa95bb0	sub_A95BB0	CGlobalEffectManager::ClearItemOptionVariantTables
+sro_client	0xa991c0	sub_A991C0	CGlobalEffectManager::ClearSkillEffectTables
+sro_client	0xa7b2f0	sub_A7B2F0	GlobalEffectAssert
+sro_client	0x500490	sub_500490	ReleaseParticleTextureNow

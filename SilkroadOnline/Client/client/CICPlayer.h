@@ -216,7 +216,8 @@ private:
     static void SetCapeMenuButton(BYTE byCape);
 
 public:
-    LWString        m_strUnknown82C;            // +0x82C not read by CICPlayer
+    LWString        m_strStallMessage;          // +0x82C the owner message of the own stall (not read by
+                                                //        CICPlayer; CIFMessageBox::SetInputBoxLayout)
     DWORD           m_dwUnknown848;             // +0x848
     LWString        m_strCharName;              // +0x84C a copy of the spawn name (SetCharName)
     BYTE            m_byLevel;                  // +0x868
@@ -288,7 +289,7 @@ C_ASSERT(sizeof(LMap<BYTE, CSOItem*>::Type) == 0x0C);
 C_ASSERT(sizeof(LList<SBuffToken>::Type) == 0x0C);
 C_ASSERT(sizeof(LVector<stAbsorptionParticle*>::Type) == 0x10);
 C_ASSERT(sizeof(LSet<CIEntity*>::Type) == 0x0C);
-C_ASSERT(offsetof(CICPlayer, m_strUnknown82C)          == 0x82C);
+C_ASSERT(offsetof(CICPlayer, m_strStallMessage)        == 0x82C);
 C_ASSERT(offsetof(CICPlayer, m_dwUnknown848)           == 0x848);
 C_ASSERT(offsetof(CICPlayer, m_strCharName)            == 0x84C);
 C_ASSERT(offsetof(CICPlayer, m_byLevel)                == 0x868);

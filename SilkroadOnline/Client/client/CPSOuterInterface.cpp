@@ -8,6 +8,7 @@
 #include "CCameraWorking.h"
 #include "CIFTextBox.h"                         // the log text box
 #include "CTextStringManager.h"                 // g_TextStringManager: the UI texts
+#include "CIFMessageBox.h"                      // the "network off" box
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (HandleDisconnect)
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): window, current process
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
@@ -25,7 +26,6 @@ SGWndRuntimeClass g_CPSOuterInterfaceRuntimeClass("CPSOuterInterface", CPSOuterI
 extern SGWndRuntimeClass g_CPSQuitRuntimeClass;   // 0x00EED894
 extern SGWndRuntimeClass g_CPSRestartRuntimeClass;   // 0x00EED994
 extern SGWndRuntimeClass g_CPSVersionCheckRuntimeClass;   // 0x00EEDBE4
-extern SGWndRuntimeClass g_CIFMessageBoxRuntimeClass;   // 0x00EE95A0
 
 // Engine singletons driven by Update / Render (unported).
 extern SPerFrameObjectView* g_pEntityManagerFrameView;   // 0x0110F7D8 CEntityManager
@@ -33,10 +33,6 @@ extern SPerFrameObjectView* g_pTerrainManagerFrameView;  // 0x0110F810 terrain /
 extern BYTE  g_soundManager;                              // 0x011123CC (receiver of the frame clock)
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CIFMessageBox (unported): box type and button setup of a fresh message box.
-extern void (__thiscall* CIFMessageBox_SwitchBoxType)(CGWnd* pBox, int nType);                  // 0x643C20
-// pfnOnButton: the plain function a button of the box calls (NULL: none; CPSTitle passes its URL opener).
-extern void (__thiscall* CIFMessageBox_SetupMessageBox)(CGWnd* pBox, int nType, void (*pfnOnButton)());  // 0x644C90
 // The frame clock of the renderer / sound facade (free, unported; the receiver is ECX).
 extern void (__thiscall* FrameClock_Advance)(void* pOwner, DWORD dwElapsedMs);                  // 0xBBDA80
 
@@ -175,9 +171,10 @@ void CPSOuterInterface::ShowQuitDialog()
     }
     else
     {
-        CGWnd* pBox = CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox, 0, 0);
-        CIFMessageBox_SwitchBoxType(pBox, 1);
-        CIFMessageBox_SetupMessageBox(pBox, 1, NULL);
+        CIFMessageBox* pBox = static_cast<CIFMessageBox*>(
+            CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox, 0, 0));
+        pBox->SwitchBoxType(CIFMessageBox::LAYOUT_INFORMATION);
+        pBox->SetupMessageBox(CIFMessageBox::MSGBOX_NETOFF, 0);
     }
     if ( m_nInputBlockDepth > 0 )
         AdjustInputLockCount(0);
