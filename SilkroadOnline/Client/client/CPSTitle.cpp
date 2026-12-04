@@ -29,6 +29,7 @@
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (ProcessPacket)
 #include "CIFStatic.h"                          // the overlay / text labels, the version label
 #include "CIFEdit.h"                            // the account / password edits (41 / 42)
+#include "CTextStringManager.h"                 // g_TextStringManager: the UI texts
 #include "CGFontTexture.h"                      // the version label's colour
 #include "CMsgHooker.h"                         // g_pMsgHooker
 #include "CControler.h"                         // g_szScreenShotTag
@@ -73,14 +74,11 @@ extern void DispatchOptionalClientCallback(const D3DXVECTOR3* pPosition, const D
 // Runtime-class records (defined with the class registration; CIFButton's comes with CIFButton.h).
 extern SGWndRuntimeClass g_CIFMessageBoxRuntimeClass;   // 0x00EE95A0
 
-// The text table of the UI strings (receiver of GetText).
-extern char g_nameTextTable;                    // 0x00EEDE90
 // 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
 extern int g_nOuterScreenFlag;
 // 0x00EED9BC: the shard of the last login request.
 extern int g_nSelectedShardId;
 
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
 // CIFMessageBox (unported). pfnOnButton: the plain function a button of the box calls.
 extern void (__thiscall* CIFMessageBox_SwitchBoxType)(CGWnd* pBox, int nType);                             // 0x643C20
 extern void (__thiscall* CIFMessageBox_SetupMessageBox)(CGWnd* pBox, int nType, void (*pfnOnButton)());    // 0x644C90
@@ -410,7 +408,7 @@ namespace
 
     const wchar_t* GetUiText(const wchar_t* pszKey)
     {
-        return TextTable_GetText(&g_nameTextTable, pszKey)->c_str();
+        return g_TextStringManager.GetText(pszKey)->c_str();
     }
 
     int ClampToZero(int nValue)
@@ -909,7 +907,7 @@ char CPSTitle::OnCreate(int nParam)
     else if ( m_nEntryMode == 1 )
         ShowLoginForm();
 
-    m_strBlockLink = *TextTable_GetText(&g_nameTextTable, L"UIO_MSG_ERROR_ACCOUNT_BLOCK_LINK");
+    m_strBlockLink = *g_TextStringManager.GetText(L"UIO_MSG_ERROR_ACCOUNT_BLOCK_LINK");
 
     // The confirmation-code box below the top title picture, hidden.
     CIFWnd* pCodeBox = FindControl(CONTROL_CONFIRM_CODE_BOX);

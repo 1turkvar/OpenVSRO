@@ -7,6 +7,7 @@
 #include "SGWndRuntimeClass.h"
 #include "CCameraWorking.h"
 #include "CIFTextBox.h"                         // the log text box
+#include "CTextStringManager.h"                 // g_TextStringManager: the UI texts
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (HandleDisconnect)
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): window, current process
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
@@ -31,11 +32,7 @@ extern SPerFrameObjectView* g_pEntityManagerFrameView;   // 0x0110F7D8 CEntityMa
 extern SPerFrameObjectView* g_pTerrainManagerFrameView;  // 0x0110F810 terrain / region manager
 extern BYTE  g_soundManager;                              // 0x011123CC (receiver of the frame clock)
 
-// The text table of the UI strings (receiver of GetText).
-extern char g_nameTextTable;                              // 0x00EEDE90
-
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
 // CIFMessageBox (unported): box type and button setup of a fresh message box.
 extern void (__thiscall* CIFMessageBox_SwitchBoxType)(CGWnd* pBox, int nType);                  // 0x643C20
 // pfnOnButton: the plain function a button of the box calls (NULL: none; CPSTitle passes its URL opener).
@@ -57,7 +54,7 @@ namespace
 
     const wchar_t* GetUiText(const wchar_t* pszKey)
     {
-        return TextTable_GetText(&g_nameTextTable, pszKey)->c_str();
+        return g_TextStringManager.GetText(pszKey)->c_str();
     }
 }
 

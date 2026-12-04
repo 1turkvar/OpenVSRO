@@ -22856,3 +22856,5 @@ sro_client	0x6362d0	sub_6362D0	TruncateMultiByte (CIFEdit.cpp)
 sro_client	0x636bd0	sub_636BD0	GetClipboardText (CIFEdit.cpp)
 sro_client	0xbaa110	sub_BAA110	SNGFont::CreateFaces
 sro_client	0xbaa0c0	sub_BAA0C0	SNGFont::MeasureWideString
+sro_client	0x8c9c30	sub_8C9C30	CTextStringManager::GetText
+sro_client	0x8ca6a0	sub_8CA6A0	CTextStringManager::CTextStringManager (unported; g_TextStringManager 0xEEDE90)
