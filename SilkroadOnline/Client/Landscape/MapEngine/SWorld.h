@@ -181,12 +181,15 @@ struct SWorld : public IMAP
     void  ReleaseEnvironmentTextures();
     // 0xA1B360 (LoadEnvironmentAndObjectInfo): the region, block, object and model caches cleared.
     void  ClearObjectCaches();
-    // 0x9FB180 (104 bytes): bind the shadow render surface (Draw).
-    void  BindShadowRenderSurface();
+    // 0x9FB180 (104 bytes; index BindShadowRenderSurface; Draw): with OPTION_GLOW and m_pScreenTexture the
+    // frame is drawn into m_pScreenTexture (the render target saved), else OPTION_GLOW is cleared.
+    void  BeginGlowCapture();
     // 0xA26F60 (2321 bytes): the outdoor / dungeon scene (Draw).
     void  DrawWorldScene();
-    // 0xA1D790 (3474 bytes): the projected shadows of the frame (Draw).
-    void  RenderFrameShadows();
+    // 0xA1D790 (3474 bytes; index RenderProjectedShadow; Draw): with OPTION_GLOW, the captured frame
+    // darkened and thresholded into a 512x512 glow texture, blurred across and down with tinted taps,
+    // then the frame and the glow drawn onto the saved render target.
+    void  ApplyGlow();
     // 0xA21280 (3618 bytes): the sun flare (Draw).
     void  DrawSunFlare();
     // 0xA1BAF0 (6639 bytes; UpdateWorld): the environment of the nearest visible block sampled at the
@@ -368,7 +371,9 @@ public:
     IDirect3DTexture9*      m_pScreenTexture;           // +0x27C3 back-buffer sized render target (SetOption 1)
     IDirect3DTexture9*      m_pGlowTexture1;            // +0x27C7 512x512 render target (SetOption 1)
     IDirect3DTexture9*      m_pGlowTexture2;            // +0x27CB 512x512 render target (SetOption 1)
-    BYTE                    m_ab27CF[0xC];              // +0x27CF
+    IDirect3DSurface9*      m_pSavedRenderTarget;       // +0x27CF BeginGlowCapture: the frame's render target while the scene goes to m_pScreenTexture (ApplyGlow sets it back)
+    IDirect3DSurface9*      m_pScreenSurface;           // +0x27D3 BeginGlowCapture: level 0 of m_pScreenTexture (released by ApplyGlow)
+    BYTE                    m_ab27D7[4];                // +0x27D7
     // The environment textures of the map pack (LoadEnvironmentTextures / ReleaseEnvironmentTextures).
     IDirect3DTexture9*      m_pSkyGlowTexture;          // +0x27DB skybox\glow.ddj
     IDirect3DTexture9*      m_pCloudTexture;            // +0x27DF skybox\cloud1.ddj
@@ -432,8 +437,12 @@ public:
     DWORD                   m_dwObjectContext;          // +0x68CF 1
     BYTE                    m_ab68D3[0xC];              // +0x68D3
     IDirect3DTexture9*      m_pWaterBumpTexture;        // +0x68DF SetOption 6 (InitializeWaterBumpTexture)
-    DWORD                   m_adw68E3[10];              // +0x68E3 0x50000000, 0x46000000, 0x32000000, 0x28000000, 0x14000000 twice
-    BYTE                    m_ab690B[5];                // +0x690B 13, 0xC6, 0xC0, 0x80, 40
+    DWORD                   m_adwGlowBlurAlpha[2][5];   // +0x68E3 ApplyGlow's alpha (texture factor) of the [horizontal / vertical] blur taps: 0x50, 0x46, 0x32, 0x28, 0x14 << 24 (the centre and two side taps used)
+    BYTE                    m_byGlowBlurStep;           // +0x690B 13: ApplyGlow's blur taps sit (n * it) / 5 texels apart
+    BYTE                    m_byGlowAlpha;              // +0x690C 0xC6: the glow's alpha over the frame
+    BYTE                    m_byGlowBlendFactor;        // +0x690D 0xC0: the frame's grey blend factor under the glow
+    BYTE                    m_byGlowBrightness;         // +0x690E 0x80: the grey the frame is modulated with into the glow texture
+    BYTE                    m_byGlowThreshold;          // +0x690F 40: the grey subtracted before the blur (only the bright parts glow)
     int                     m_nCameraBlockX;            // +0x6910 the eye's block (CollectVisibleWorldBlocks)
     int                     m_nCameraBlockZ;            // +0x6914
     IDirect3DTexture9*      m_apTerrainTexture[kTerrainTextureCount]; // +0x6918 (SetOption 5: their LOD)
@@ -535,7 +544,9 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_pReflectionDepth)       == 0x27BF);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pScreenTexture)         == 0x27C3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pGlowTexture1)          == 0x27C7);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pGlowTexture2)          == 0x27CB);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab27CF)                 == 0x27CF);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pSavedRenderTarget)     == 0x27CF);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pScreenSurface)         == 0x27D3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_ab27D7)                 == 0x27D7);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pSkyGlowTexture)        == 0x27DB);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pCloudTexture)          == 0x27DF);
 C_ASSERT(FIELD_OFFSET(SWorld, m_adw27E3)                == 0x27E3);
@@ -596,8 +607,12 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_fStarIntensity)         == 0x68CB);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dwObjectContext)        == 0x68CF);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab68D3)                 == 0x68D3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pWaterBumpTexture)      == 0x68DF);
-C_ASSERT(FIELD_OFFSET(SWorld, m_adw68E3)                == 0x68E3);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab690B)                 == 0x690B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_adwGlowBlurAlpha)       == 0x68E3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_byGlowBlurStep)         == 0x690B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_byGlowAlpha)            == 0x690C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_byGlowBlendFactor)      == 0x690D);
+C_ASSERT(FIELD_OFFSET(SWorld, m_byGlowBrightness)       == 0x690E);
+C_ASSERT(FIELD_OFFSET(SWorld, m_byGlowThreshold)        == 0x690F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nCameraBlockX)          == 0x6910);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nCameraBlockZ)          == 0x6914);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apTerrainTexture)       == 0x6918);

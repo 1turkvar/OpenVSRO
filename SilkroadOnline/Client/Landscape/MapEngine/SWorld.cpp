@@ -559,14 +559,14 @@ SWorld::SWorld()
     D3DXVec3Normalize(&s_vDirection9510, &s_vDirection9510);
 
     m_adwOption[OPTION_GLOW] = 1;
-    m_ab690B[0] = 13;
-    m_ab690B[3] = 0x80;
-    m_ab690B[4] = 40;
-    m_ab690B[1] = 0xC6;
-    m_ab690B[2] = 0xC0;
-    static const DWORD s_adwColor68E3[5] = { 0x50000000, 0x46000000, 0x32000000, 0x28000000, 0x14000000 };
+    m_byGlowBlurStep = 13;
+    m_byGlowBrightness = 0x80;
+    m_byGlowThreshold = 40;
+    m_byGlowAlpha = 0xC6;
+    m_byGlowBlendFactor = 0xC0;
+    static const DWORD s_adwGlowBlurAlpha[5] = { 0x50000000, 0x46000000, 0x32000000, 0x28000000, 0x14000000 };
     for ( int i = 0; i < 10; ++i )
-        m_adw68E3[i] = s_adwColor68E3[i % 5];
+        m_adwGlowBlurAlpha[i / 5][i % 5] = s_adwGlowBlurAlpha[i % 5];
 }
 
 // 0xA30320: the scratch buffers; the members' destructors do the rest (the hash maps, vectors and
@@ -1850,8 +1850,8 @@ void SWorld::RenderTerrainGridOverlay(bool bGrid, bool bTileAttributes, const in
     g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
 }
 
-// slot 5 (0xA2DA50): the frame's world: the sampler filters, the sky colours, the scene, the shadows
-// and the sun flare; the visible-slot table is cleared afterwards. The original returns the memset's
+// slot 5 (0xA2DA50): the frame's world: the sampler filters, the glow capture, the sky colours, the
+// scene, the glow and the sun flare; the visible-slot table is cleared afterwards. The original returns the memset's
 // result (the slot table, never NULL after OnDeviceRestored); callers only pass it on.
 int SWorld::Draw(BYTE byPass)
 {
@@ -1871,11 +1871,11 @@ int SWorld::Draw(BYTE byPass)
     s_byDrawPass = byPass;
     SetLinearSamplerFilters(2);
 
-    BindShadowRenderSurface();
+    BeginGlowCapture();
     m_atmosphere.UpdateSkyColors(&m_vSkyHorizonColor, &m_vSkyTopColor, &m_vSunPosition, &m_vSunColor,
                                  &m_vSunGlowColor, m_fSkyGradient, m_fSunGlowSize, m_dwFogColor);
     DrawWorldScene();
-    RenderFrameShadows();
+    ApplyGlow();
     if ( !m_adwOption[OPTION_MODEL_LOD] && m_adwOption[OPTION_SUN_FLARE] && !m_bShadowsDrawn
          && m_adwOption[OPTION_TERRAIN_DETAIL] == 1 && (short)m_wCurrentRegion >= 0 )
     {
@@ -1886,6 +1886,203 @@ int SWorld::Draw(BYTE byPass)
     memset(m_visibleSlots.pdwSlots, 0, sizeof(DWORD) * m_visibleSlots.nCount);
     m_bDrawing = 0;
     return TRUE;
+}
+
+// --- the glow (OPTION_GLOW; Draw) --------------------------------------------------------------------
+
+namespace
+{
+    // A screen-space vertex with one texture coordinate (D3DFVF_XYZRHW | D3DFVF_TEX1): ApplyGlow's quads.
+    struct SGlowVertex
+    {
+        enum { FVF = D3DFVF_XYZRHW | D3DFVF_TEX1 };
+
+        float fX;       // +0x00 pixels
+        float fY;       // +0x04
+        float fZ;       // +0x08
+        float fRhw;     // +0x0C
+        float fU;       // +0x10
+        float fV;       // +0x14
+    };
+    C_ASSERT(sizeof(SGlowVertex) == 24);
+
+    void SetGlowVertex(SGlowVertex& vertex, float fX, float fY, float fRhw, float fU, float fV)
+    {
+        vertex.fX = fX;
+        vertex.fY = fY;
+        vertex.fZ = 0.0f;
+        vertex.fRhw = fRhw;
+        vertex.fU = fU;
+        vertex.fV = fV;
+    }
+
+    // A grey D3DCOLOR (b, b, b) without alpha.
+    DWORD GreyColor(BYTE byGrey)
+    {
+        return ((DWORD)byGrey << 16) | ((DWORD)byGrey << 8) | byGrey;
+    }
+
+    // ApplyGlow's draw of the quad (a fan of two triangles).
+    void DrawGlowQuad(const SGlowVertex* pQuad)
+    {
+        g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, pQuad, sizeof(SGlowVertex));
+    }
+
+    // ApplyGlow's blur: the quad drawn again for taps 1 and 2 of pdwTapAlpha, each moved by
+    // +-(tap * byStep) / 5 along x (bVertical false) or y, with the tap's alpha over dwGrey.
+    void DrawGlowBlurTaps(SGlowVertex* pQuad, const DWORD* pdwTapAlpha, BYTE byStep, DWORD dwGrey, bool bVertical)
+    {
+        for ( int nTap = 0; nTap < 2; ++nTap )
+        {
+            int nSteps = (nTap + 1) * byStep;
+            float fOffset = (float)((double)nSteps / 10.0 + (double)nSteps / 10.0);
+            g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, dwGrey | pdwTapAlpha[nTap + 1]);
+            for ( int i = 0; i < 4; ++i )
+                (bVertical ? pQuad[i].fY : pQuad[i].fX) += fOffset;
+            DrawGlowQuad(pQuad);
+            for ( int i = 0; i < 4; ++i )
+                (bVertical ? pQuad[i].fY : pQuad[i].fX) -= fOffset + fOffset;
+            DrawGlowQuad(pQuad);
+            for ( int i = 0; i < 4; ++i )
+                (bVertical ? pQuad[i].fY : pQuad[i].fX) += fOffset;
+        }
+    }
+}
+
+// 0x9FB180
+void SWorld::BeginGlowCapture()
+{
+    if ( !m_adwOption[OPTION_GLOW] )
+        return;
+    if ( m_pScreenTexture )
+    {
+        g_RStateMgr.m_pDevice->GetRenderTarget(0, &m_pSavedRenderTarget);
+        m_pScreenTexture->GetSurfaceLevel(0, &m_pScreenSurface);
+        g_RStateMgr.m_pDevice->SetRenderTarget(0, m_pScreenSurface);
+    }
+    else
+    {
+        m_adwOption[OPTION_GLOW] = 0;
+    }
+}
+
+// 0xA1D790
+void SWorld::ApplyGlow()
+{
+    if ( !m_adwOption[OPTION_GLOW] )
+        return;
+
+    // The 512x512 quad (its second corner at x 512, the others at 511.5, as in the original).
+    SGlowVertex aQuad[4];
+    SetGlowVertex(aQuad[0], -0.5f, -0.5f, 0.1f, 0.0f, 0.0f);
+    SetGlowVertex(aQuad[1], 512.0f, -0.5f, 0.1f, 1.0f, 0.0f);
+    SetGlowVertex(aQuad[2], 511.5f, 511.5f, 0.1f, 1.0f, 1.0f);
+    SetGlowVertex(aQuad[3], -0.5f, 511.5f, 0.1f, 0.0f, 1.0f);
+
+    IDirect3DSurface9* pSavedDepth;
+    g_RStateMgr.m_pDevice->GetDepthStencilSurface(&pSavedDepth);
+    g_RStateMgr.m_pDevice->SetDepthStencilSurface(NULL);
+    m_pScreenSurface->Release();
+
+    // The frame into glow texture 1, modulated by the brightness grey.
+    IDirect3DSurface9* pSurface;
+    m_pGlowTexture1->GetSurfaceLevel(0, &pSurface);
+    g_RStateMgr.m_pDevice->SetRenderTarget(0, pSurface);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_SPECULARENABLE, FALSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetFVF(SGlowVertex::FVF);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, GreyColor(m_byGlowBrightness));
+    g_RStateMgr.SetTexture(0, m_pScreenTexture);
+    DrawGlowQuad(aQuad);
+    pSurface->Release();
+
+    // Glow texture 1 less the threshold, blurred across into glow texture 2 (added with the taps' alpha).
+    m_pGlowTexture2->GetSurfaceLevel(0, &pSurface);
+    g_RStateMgr.m_pDevice->SetRenderTarget(0, pSurface);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
+    g_RStateMgr.m_pDevice->Clear(0, NULL, D3DCLEAR_TARGET, 0, 1.0f, 0);
+    g_RStateMgr.SetTexture(0, m_pGlowTexture1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SUBTRACT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    const DWORD dwThreshold = GreyColor(m_byGlowThreshold);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, dwThreshold | m_adwGlowBlurAlpha[0][0]);
+    DrawGlowQuad(aQuad);
+    DrawGlowBlurTaps(aQuad, m_adwGlowBlurAlpha[0], m_byGlowBlurStep, dwThreshold, false);
+    pSurface->Release();
+
+    // Glow texture 2 blurred down into glow texture 1.
+    m_pGlowTexture1->GetSurfaceLevel(0, &pSurface);
+    g_RStateMgr.m_pDevice->SetRenderTarget(0, pSurface);
+    g_RStateMgr.m_pDevice->Clear(0, NULL, D3DCLEAR_TARGET, 0, 1.0f, 0);
+    g_RStateMgr.SetTexture(0, m_pGlowTexture2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, m_adwGlowBlurAlpha[1][0]);
+    DrawGlowQuad(aQuad);
+    DrawGlowBlurTaps(aQuad, m_adwGlowBlurAlpha[1], m_byGlowBlurStep, 0, true);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+
+    // Back to the frame's render target and depth buffer.
+    g_RStateMgr.m_pDevice->SetRenderTarget(0, m_pSavedRenderTarget);
+    g_RStateMgr.m_pDevice->SetDepthStencilSurface(pSavedDepth);
+    pSavedDepth->Release();
+    pSurface->Release();
+    m_pSavedRenderTarget->Release();
+    g_RStateMgr.SetFVF(SGlowVertex::FVF);
+
+    // The captured frame over the whole back buffer (the 0.1 rhw of the glow quad kept).
+    SetGlowVertex(aQuad[0], -0.5f, -0.5f, 0.1f, 0.0f, 0.0f);
+    SetGlowVertex(aQuad[1], g_fBackBufferWidth - 0.5f, -0.5f, 0.1f, 1.0f, 0.0f);
+    SetGlowVertex(aQuad[2], g_fBackBufferWidth - 0.5f, g_fBackBufferHeight - 0.5f, 0.1f, 1.0f, 1.0f);
+    SetGlowVertex(aQuad[3], -0.5f, g_fBackBufferHeight - 0.5f, 0.1f, 0.0f, 1.0f);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetTexture(0, m_pScreenTexture);
+    DrawGlowQuad(aQuad);
+
+    // The glow over it: the glow's alpha against the frame's grey blend factor.
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, ((DWORD)m_byGlowAlpha << 24) | 0x808080);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_BLENDFACTOR);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_BLENDFACTOR, 0xFF000000 | GreyColor(m_byGlowBlendFactor));
+    g_RStateMgr.SetTexture(0, m_pGlowTexture1);
+    DrawGlowQuad(aQuad);
+
+    // The usual states back.
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
 }
 
 // slot 6 (0x9F7020): the offset of the current region from wRegionId (slot 7).
