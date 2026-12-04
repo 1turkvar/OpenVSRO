@@ -24276,3 +24276,4 @@ sro_client	0xc45110	sub_C45110	CRTModDriver::SetModifierRange
 sro_client	0xc451e0	sub_C451E0	CRTModDriver::SetModifierParameters
 sro_client	0xc452b0	sub_C452B0	CRTModDriver::SetModifierValue
 sro_client	0xc45360	sub_C45360	CRTModDriver::SetModifierValues
+sro_client	0xc35030	sub_C35030	CRTGeometry::GetLightmapIndexBuffer

@@ -21,6 +21,7 @@
 
 class CCompoundObj;   // ported (CCompoundObj.cpp); only a borrowed pointer is stored here
 template<class T> class IIndexBuffer;   // IIndexBuffer.h: the resource's per-level index buffers
+class CVBStatic;                        // CVBStatic.h: the resource's static vertex buffers
 
 // Pointer-target views whose full definition follows (or stays a borrowed foreign object).
 struct SCRTGeometryPrimitiveElem;
@@ -65,10 +66,12 @@ struct SCRTGeometryRangeElem
 {
     int    firstIndex;                                         // +0x00
     int    indexCount;                                         // +0x04
-    DWORD  field08;                                            // +0x08  copied from source range
-    DWORD  field0C;                                            // +0x0C  copied from source range
-    LVector<WORD>::Type indices;                               // +0x10  begin +0x14 (stays empty in coverage)
-    DWORD  field20;                                            // +0x20  temporary, initialized to zero
+    int    baseVertex;                                         // +0x08  copied from source range (the draw's base vertex)
+    int    vertexCount;                                        // +0x0C  copied from source range (the draw's vertex count)
+    LVector<WORD>::Type indices;                               // +0x10  begin +0x14 the bone palette (stays empty in coverage:
+                                                               //        CObjRendererVS uploads sourceRange's then)
+    DWORD  field20;                                            // +0x20  temporary, initialized to zero; in a resource's
+                                                               //        lightmap ranges the lightmap source (0xBC7F60)
     SCRTGeometryRangeElem* sourceRange;                        // +0x24  borrowed source range
     LVector<SCRTGeometryPrimitiveElem*>::Type primitives;      // +0x28  begin +0x2C (stays empty in coverage)
 };
@@ -120,8 +123,8 @@ struct SCRTGeometryBatchElem
     float  specular[4];                                        // +0x54  source material +0x30..0x3C
     float  field64[4];                                         // +0x64  ctor 0,0,0,1
     float  power;                                              // +0x74  ctor 10, then source material +0x50
-    DWORD  materialHandle;                                     // +0x78  BF8280 result
-    DWORD  field7C;                                            // +0x7C  source material +0x70
+    DWORD  materialHandle;                                     // +0x78  BF8280 result: the material's texture
+    DWORD  dwMaterialFlags;                                    // +0x7C  source material +0x70 (CObjRenderer MTRL_*)
 };
 C_ASSERT(offsetof(SCRTGeometryBatchElem, meshes) == 0x18);
 C_ASSERT(offsetof(SCRTGeometryBatchElem, usedVertexCount) == 0x28);
@@ -188,28 +191,38 @@ struct SCRTGeometryResourceElem
     WORD  field12;                                             // +0x012
     DWORD field14[9];                                          // +0x014..0x037
     DWORD dwRenderPasses;                                      // +0x038  PASS_*
-    DWORD field3C[2];                                          // +0x03C..0x043
+    DWORD field3C;                                             // +0x03C
+    CVBStatic* pVertexBuffer;                                  // +0x040  the mesh vertices (CResObject::BuildSimpleVertexBuffer 0xBD37D0)
     IIndexBuffer<unsigned short>* apIndexBuffer[INDEX_BUFFER_COUNT]; // +0x044 by level of detail (NULL: use 0)
-    DWORD field58;                                             // +0x058
+    IIndexBuffer<unsigned short>* pLightmapIndexBuffer;        // +0x058  the lightmap pass's own (NULL: apIndexBuffer)
     LVector<SCRTGeometryMaterialSlotElem>::Type materialSlots[5]; // +0x05C..0x0AB  per-variant source slots
-    DWORD fieldAC[35];                                         // +0x0AC..0x137
+    CVBStatic* pLightmapVertexBuffer;                          // +0x0AC  XYZ|NORMAL|TEX2 vertices of the lightmap pass
+    LVector<SCRTGeometryMaterialSlotElem>::Type lightmapMaterialSlots[5]; // +0x0B0..0x0FF  the lightmap pass's slots
+    DWORD field100[14];                                        // +0x100..0x137
     LVector<SCRTGeometryBranchElem*>::Type branches;           // +0x138  begin +0x13C
     DWORD field148[11];                                        // +0x148..0x173
     LVector<DWORD>::Type field174;                             // +0x174  only tested nonempty, stride 4
     DWORD field184[46];                                        // +0x184..0x23B
     void* materialSets[5];                                     // +0x23C..0x24F  borrowed foreign set pointers
     DWORD alternateFlag;                                       // +0x250
+    DWORD field254[25];                                        // +0x254..0x2B7
+    DWORD dwSkinned;                                           // +0x2B8  1: the static pass is skinned (bone palette)
 };
 C_ASSERT(offsetof(SCRTGeometryResourceElem, dwFlags) == 0x04);
 C_ASSERT(offsetof(SCRTGeometryResourceElem, wClassification) == 0x10);
 C_ASSERT(offsetof(SCRTGeometryResourceElem, dwRenderPasses) == 0x38);
+C_ASSERT(offsetof(SCRTGeometryResourceElem, pVertexBuffer) == 0x40);
 C_ASSERT(offsetof(SCRTGeometryResourceElem, apIndexBuffer) == 0x44);
+C_ASSERT(offsetof(SCRTGeometryResourceElem, pLightmapIndexBuffer) == 0x58);
 C_ASSERT(offsetof(SCRTGeometryResourceElem, materialSlots) == 0x5C);
+C_ASSERT(offsetof(SCRTGeometryResourceElem, pLightmapVertexBuffer) == 0xAC);
+C_ASSERT(offsetof(SCRTGeometryResourceElem, lightmapMaterialSlots) == 0xB0);
 C_ASSERT(offsetof(SCRTGeometryResourceElem, branches) == 0x138);
 C_ASSERT(offsetof(SCRTGeometryResourceElem, field174) == 0x174);
 C_ASSERT(offsetof(SCRTGeometryResourceElem, materialSets) == 0x23C);
 C_ASSERT(offsetof(SCRTGeometryResourceElem, alternateFlag) == 0x250);
-C_ASSERT(sizeof(SCRTGeometryResourceElem) == 0x254);
+C_ASSERT(offsetof(SCRTGeometryResourceElem, dwSkinned) == 0x2B8);
+C_ASSERT(sizeof(SCRTGeometryResourceElem) == 0x2BC);   // the view ends at the last field read; CResObject is larger
 
 struct SCRTGeometryMaterialResourceElem
 {
@@ -221,7 +234,7 @@ struct SCRTGeometryMaterialResourceElem
     DWORD field40[4];                                         // +0x40..0x4F
     float power;                                              // +0x50
     DWORD field54[7];                                         // +0x54..0x6F
-    DWORD field70;                                            // +0x70
+    DWORD dwMaterialFlags;                                    // +0x70  CObjRenderer / CObjRendererVS MTRL_*
 };
 C_ASSERT(offsetof(SCRTGeometryMaterialResourceElem, diffuse) == 0x10);
 C_ASSERT(offsetof(SCRTGeometryMaterialResourceElem, specular) == 0x30);
@@ -271,6 +284,9 @@ public:
     // 0xC337C0 (index owner CRTMesh, but the body reads CRTGeometry's +0x04 / +0x28): the owner's level
     // of detail when the resource's classification is 0, 1 or 5, else 0 (the slot of apIndexBuffer).
     int  GetIndexBufferVariant() const;
+    // 0xC35030 (index owner CRTMesh, but the body reads CRTGeometry's +0x28): the lightmap pass's index
+    // buffer - the resource's own, else the level of detail's (as CObjRendererVS::SelectIndexBuffer).
+    IIndexBuffer<unsigned short>* GetLightmapIndexBuffer() const;
 
     // Named dual-hash cache access.
     DWORD  FindNamedGeometryValueA(const LString& name, DWORD key);              // 0xC3A970

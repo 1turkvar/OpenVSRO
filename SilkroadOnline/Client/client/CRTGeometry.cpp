@@ -288,7 +288,7 @@ BOOL CRTGeometry::BuildRuntimeGeometry()
                 DWORD handle = Material_GetHandle_BF8280(material);
 
                 batch->materialId = materialId;
-                batch->field7C = material->field70;
+                batch->dwMaterialFlags = material->dwMaterialFlags;
                 batch->materialHandle = handle;
                 batch->diffuse[0] = material->diffuse[0];
                 batch->diffuse[1] = material->diffuse[1];
@@ -382,6 +382,17 @@ int CRTGeometry::GetIndexBufferVariant() const
     if (wClassification < 2 || wClassification == 5)
         return m_owner->m_lodIndex;
     return 0;
+}
+
+// 0xC35030
+IIndexBuffer<unsigned short>* CRTGeometry::GetLightmapIndexBuffer() const
+{
+    if (m_resource->pLightmapIndexBuffer)
+        return m_resource->pLightmapIndexBuffer;
+    int nVariant = GetIndexBufferVariant();
+    if (!m_resource->apIndexBuffer[nVariant])
+        nVariant = 0;
+    return m_resource->apIndexBuffer[nVariant];
 }
 
 // --------------------------------------------------------------------------------------------------
@@ -592,8 +603,8 @@ void CRTGeometry::BuildMaterialCoverage()
         SCRTGeometryRangeElem tempRange;
         tempRange.firstIndex = 0;
         tempRange.indexCount = 0;
-        tempRange.field08 = 0;
-        tempRange.field0C = 0;
+        tempRange.baseVertex = 0;
+        tempRange.vertexCount = 0;
         tempRange.field20 = 0;
         tempRange.sourceRange = NULL;
         int runningIndex = 0;
@@ -616,8 +627,8 @@ void CRTGeometry::BuildMaterialCoverage()
                  rit != sourceSlot.ranges.end(); ++rit)
             {
                 SCRTGeometryRangeElem& sourceRange = *rit;
-                tempRange.field08 = sourceRange.field08;
-                tempRange.field0C = sourceRange.field0C;
+                tempRange.baseVertex = sourceRange.baseVertex;
+                tempRange.vertexCount = sourceRange.vertexCount;
                 tempRange.sourceRange = &sourceRange;
 
                 for (LVector<SCRTGeometryPrimitiveElem*>::Type::iterator ppit = sourceRange.primitives.begin();
