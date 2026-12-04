@@ -1816,6 +1816,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDx3DSoundListener.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDxSound.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTextBoard.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \

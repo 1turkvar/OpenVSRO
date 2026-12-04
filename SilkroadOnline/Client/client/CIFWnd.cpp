@@ -9,8 +9,6 @@
 #include <new>                                  // placement new
 #include <wchar.h>                              // wcslen
 
-class CNIFWnd;
-
 // --- runtime-class records (built by the unported class-registration code) ---
 extern SGWndRuntimeClass g_CIFWndRuntimeClass;             // 0x00EE9808  CIFWnd (registered 0xD6B190)
 extern SGWndRuntimeClass g_CIFWndResizerRuntimeClass;      // 0x00EE7BC8  CIFWndResizer
@@ -53,9 +51,12 @@ extern void (__thiscall* CIFHelperBubbleWindow_PositionHelperBubble)(SIFHelperBu
 extern int (__thiscall* CIFWndResizer_SetResizeBounds)(CIFWnd* pResizer, int nMinX, int nMinY,
                                                        int nMaxX, int nMaxY);                         // 0x56A4B0
 
-// --- the interface manager singleton (0x489B10, function-local static) and its window refresh ---
-extern CNIFWnd* GetInterfaceManager();                                                             // 0x489B10
-extern int (__thiscall* CNIFWnd_RefreshContainedWindows)(CNIFWnd* pManager);                       // 0x48CF10
+// --- the interface manager singleton (0x115E9C8, no vftable / RTTI, unported) ---
+// GetInterfaceManager (0x489B10) returns the function-local static (ctor 0x489910); its
+// RefreshContainedWindows (0x48CF10) re-requests the z-order of every window of its tracked list.
+struct SNIFInterfaceManagerView;
+extern SNIFInterfaceManagerView* GetInterfaceManager();                                            // 0x489B10
+extern int (__thiscall* InterfaceManager_RefreshContainedWindows)(SNIFInterfaceManagerView* pManager); // 0x48CF10
 
 // --- the embedded CGFontTexture of the text board, and the font context ---
 extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);              // 0x8B2B70
@@ -396,7 +397,7 @@ void CIFWnd::OnWndMessage(const MSG* pMsg)
 char CIFWnd::RequestTailReorder()
 {
     CGWndBase::RequestTailReorder();
-    return (char)CNIFWnd_RefreshContainedWindows(GetInterfaceManager());
+    return (char)InterfaceManager_RefreshContainedWindows(GetInterfaceManager());
 }
 
 // slot 21 (0x652970)
@@ -423,7 +424,7 @@ int CIFWnd::SetVisible(unsigned char bVisible)
     RebuildGeometry();
     if ( g_pCGInterface )
         CGInterface_SetBaseValue(g_pCGInterface, SOUND_VALUE_WINDOW);
-    return CNIFWnd_RefreshContainedWindows(GetInterfaceManager());
+    return InterfaceManager_RefreshContainedWindows(GetInterfaceManager());
 }
 
 // slot 37 (0x652660)

@@ -21992,3 +21992,67 @@ sro_client	0x64d6c0	sub_64D6C0	CIFStatic::SetTextFormattedAlias (vslot 50)
 sro_client	0x64d750	sub_64D750	CIFStatic::SetTextAlias (vslot 51)
 sro_client	0x64d840	sub_64D840	CIFStatic::SetOverlayColor
 sro_client	0x64db50	sub_64DB50	CIFStatic::SetNumberText
+sro_client	0x46c3d0	sub_46C3D0	CNIFWnd::CNIFWnd
+sro_client	0x46c690	sub_46C690	CNIFWnd::~CNIFWnd
+sro_client	0x46c620	sub_46C620	CNIFWnd::`scalar deleting destructor' (vslot 2)
+sro_client	0x46fcf0	sub_46FCF0	CNIFWnd::`scalar deleting destructor' (CNIFTextBoard thunk, vslot 0)
+sro_client	0x46c230	sub_46C230	CNIFWnd::CreateObject
+sro_client	0x46c2a0	sub_46C2A0	CNIFWnd::DestroyObject
+sro_client	0x46c210	sub_46C210	CNIFWnd::GetClassMetadataAddress (vslot 0)
+sro_client	0x46c220	sub_46C220	CNIFWnd::GetClassMetadataValue (vslot 1)
+sro_client	0x46c3c0	sub_46C3C0	CNIFWnd::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x46c810	sub_46C810	CNIFWnd::OnWindowCreatedMessage
+sro_client	0x46c830	sub_46C830	CNIFWnd::OnWindowMovedMessage
+sro_client	0x46c2c0	sub_46C2C0	CNIFWnd::OnCreate (vslot 10)
+sro_client	0x46c2d0	sub_46C2D0	CNIFWnd::OnDestroy (vslot 11)
+sro_client	0x46cd80	sub_46CD80	CNIFWnd::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x46cda0	sub_46CDA0	CNIFWnd::DispatchEnabledPhases (vslot 13)
+sro_client	0x46c8e0	sub_46C8E0	CNIFWnd::DispatchInputTree (vslot 17)
+sro_client	0x46c850	sub_46C850	CNIFWnd::RejectMessageArgument (vslot 18)
+sro_client	0x46cee0	sub_46CEE0	CNIFWnd::OnWndMessage (vslot 19)
+sro_client	0x46cd60	sub_46CD60	CNIFWnd::RequestTailReorder (vslot 20)
+sro_client	0x46cf70	sub_46CF70	CNIFWnd::SetExtentAlias (vslot 21)
+sro_client	0x46cf50	sub_46CF50	CNIFWnd::SetExtent (vslot 22)
+sro_client	0x46d760	sub_46D760	CNIFWnd::SetVisible (vslot 23)
+sro_client	0x46ca00	sub_46CA00	CNIFWnd::OnGeometryChanged (vslot 37)
+sro_client	0x46cfc0	sub_46CFC0	CNIFWnd::MoveTo (vslot 38)
+sro_client	0x46cfa0	sub_46CFA0	CNIFWnd::MoveToAlias (vslot 39)
+sro_client	0x46db40	nullsub_604	CNIFWnd::VirtualHook40 (vslot 40)
+sro_client	0x46cff0	sub_46CFF0	CNIFWnd::RebuildGeometry (vslot 41)
+sro_client	0x46c2e0	nullsub_601	CNIFWnd::OnContentChanged (vslot 42)
+sro_client	0x46d7c0	sub_46D7C0	CNIFWnd::CloseWindow (vslot 43)
+sro_client	0x46cdf0	sub_46CDF0	CNIFWnd::ShowTooltip (vslot 44)
+sro_client	0x46c2f0	nullsub_602	CNIFWnd::VirtualHook45 (vslot 45)
+sro_client	0x46caf0	sub_46CAF0	CNIFWnd::ContainsPoint (vslot 46)
+sro_client	0x46cc80	sub_46CC80	CNIFWnd::SetText (vslot 47)
+sro_client	0x46ccf0	sub_46CCF0	CNIFWnd::GetText (vslot 48)
+sro_client	0x46c330	nullsub_603	CNIFWnd::VirtualHook49 (vslot 49)
+sro_client	0x46d250	sub_46D250	CNIFWnd::DrawText (CNIFTextBoard vslot 4)
+sro_client	0x46cd10	sub_46CD10	CNIFWnd::OnFadeComplete (CNIFTextBoard vslot 7)
+sro_client	0x46ca10	sub_46CA10	CNIFWnd::GetAlpha (CNIFTextBoard vslot 8)
+sro_client	0x46d170	sub_46D170	CNIFWnd::DrawPrimaryTexture (CNIFTextBoard vslot 11)
+sro_client	0x46d840	sub_46D840	CNIFWnd::SetStyle
+sro_client	0x46d880	sub_46D880	CNIFWnd::AddStyle
+sro_client	0x46d8c0	sub_46D8C0	CNIFWnd::RemoveStyle
+sro_client	0x46d740	sub_46D740	CNIFWnd::ToggleVisible
+sro_client	0x46ca80	sub_46CA80	CNIFWnd::ConfigureFade
+sro_client	0x46e030	sub_46E030	CNIFWnd::SetFlag1F4
+sro_client	0x46e040	sub_46E040	CNIFWnd::GetFlag1F4
+sro_client	0x46cc00	sub_46CC00	CNIFWnd::SetContentMargins
+sro_client	0x46cc30	sub_46CC30	CNIFWnd::GetContentRectangle
+sro_client	0x46d5c0	sub_46D5C0	CNIFWnd::InitVertexUVs
+sro_client	0x46d110	sub_46D110	CNIFWnd::SetUVRect
+sro_client	0x46d6f0	sub_46D6F0	CNIFWnd::SetHorizontalTextureScale
+sro_client	0x46da10	sub_46DA10	CNIFWnd::SetDepth
+sro_client	0x46d7d0	sub_46D7D0	CNIFWnd::SetTooltipText
+sro_client	0x46d2a0	sub_46D2A0	CNIFWnd::RenderOverlay
+sro_client	0x46e060	sub_46E060	CNIFWnd::FindChildById
+sro_client	0x46e0d0	sub_46E0D0	CNIFWnd::CollectTabGroup
+sro_client	0x46e1b0	sub_46E1B0	CNIFWnd::BuildChildPath
+sro_client	0x46dba0	sub_46DBA0	CNIFWnd::CreateBorderWindows
+sro_client	0x46db50	sub_46DB50	CNIFWnd::InitBorderWindowColors
+sro_client	0x46dd00	sub_46DD00	CNIFWnd::LayoutBorderWindows
+sro_client	0x46de20	sub_46DE20	CNIFWnd::DestroyBorderWindows
+sro_client	0x46de80	sub_46DE80	CNIFWnd::SetBorderWindowsVisible
+sro_client	0x46ded0	sub_46DED0	CNIFWnd::HitTestBorderWindows
+sro_client	0x46df40	sub_46DF40	CNIFWnd::HitTestBorderAndSetResizeCursor
