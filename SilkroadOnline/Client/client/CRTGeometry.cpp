@@ -1,11 +1,11 @@
 #include "CRTGeometry.h"
+#include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the real engine pools backing the meshes/batches/caches
 #include <new>                        // placement new over a pool block (the mapped object ctors)
 #include <intrin.h>                   // __debugbreak
 
 // The material-set bounds assert dialog used by the original (0x49E490, AL = continue/stop); declared
 // locally as in CGWndBase.cpp rather than via BSDebug.h (whose BSAssertDialog is the 0x411480 variant).
-extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszExpr);  // 0x49E490
 
 // ==================================================================================================
 // Foreign subsystem bindings reached from here. CCompoundObj is ported but these entries are not in

@@ -1,4 +1,5 @@
 #include "CProcess.h"
+#include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): SetNextProcess, CreateFullscreenWindow
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -9,8 +10,6 @@
 SGWndRuntimeClass g_CProcessRuntimeClass("CProcess", CProcess::CreateObject, CProcess::DestroyObject,
                                          &g_CGWndRuntimeClass, sizeof(CProcess), 0);
 
-// Diagnostics (free): the client's printf-style assert dialog (AL = continue/stop).
-extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszFmt, ...);   // 0x49E490
 
 // 0xBA9780
 CProcess::CProcess()   // : CGWnd() runs first; m_sThreadList and m_handlers are constructed empty

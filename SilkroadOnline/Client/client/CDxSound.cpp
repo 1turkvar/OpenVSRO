@@ -1,8 +1,8 @@
 #include "CDxSound.h"
+#include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include <objbase.h>   // CoInitialize / CoUninitialize
 
 // Assert / log / stub helpers (static-linked in the exe).
-extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszExpr, ...);  // 0x49E490
 extern void SoundDebugPrint(const char* pszMsg);                                       // 0x49D620 nullsub_1 (no-op)
 extern void sub_BF7D60(int hr);                                                        // 0xBF7D60 free: log a DirectSound error
 

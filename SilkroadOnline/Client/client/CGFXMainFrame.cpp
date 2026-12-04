@@ -1,4 +1,5 @@
 #include "CGFXMainFrame.h"
+#include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "CProcess.h"
 #include "CGWnd.h"
 #include "SGWndRuntimeClass.h"
@@ -19,8 +20,6 @@
 SGWndRuntimeClass g_CGFXMainFrameRuntimeClass("CGFXMainFrame", CGFXMainFrame::CreateObject, CGFXMainFrame::DestroyObject,
                                               &g_CObjChildRuntimeClass, sizeof(CGFXMainFrame), 0);
 
-// Diagnostics (free): the client's printf-style assert dialog (AL = continue/stop).
-extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszFmt, ...);   // 0x49E490
 
 // SNGFont (CNGFontCharManager.h): DeleteObject of its 4 HFONTs (unported face helper).
 extern void  (__thiscall* SNGFont_ReleaseFonts)(SNGFont* self);             // 0xBA9F80 DeleteObject x4

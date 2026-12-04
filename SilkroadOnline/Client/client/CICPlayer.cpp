@@ -74,7 +74,6 @@ extern DWORD g_bManyCharacters;                      // 0x01113194
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The debug log (free, cdecl; owner '?').
-extern void DebugLogPrintf(const char* pszFmt, ...);                                            // 0x49D640
 // CSOItem (unported; CSOItem.h).
 extern CSOItem* (__thiscall* CSOItem_Construct)(CSOItem* pItem);                                // 0x8BEF90
 extern void (__thiscall* CSOItem_Destruct)(CSOItem* pItem);                                     // 0x8BEDD0
@@ -232,7 +231,7 @@ CICPlayer::CICPlayer()
     for (int i = 0; i < EQUIP_SLOT_COUNT; ++i)
         CSOItem_Construct(&m_aEquipItems[i]);
 
-    DebugLogPrintf("CICPlayer::CICPlayer()");
+    BSDebugOutput("CICPlayer::CICPlayer()");
     g_pLocalPlayer = this;
     m_dwUnknown848 = 0;
     ResetPendingAction();
@@ -289,7 +288,7 @@ CICPlayer::CICPlayer()
 CICPlayer::~CICPlayer()
 {
     ClearAvatarItems();
-    DebugLogPrintf("CICPlayer::~CICPlayer()");
+    BSDebugOutput("CICPlayer::~CICPlayer()");
     ClearPlayerAttachedEntities();
     // The members tear themselves down (the particle vector frees only its buffer, the temporary
     // inventory map only its nodes); the equipment items are destroyed by the eh vector destructor
@@ -339,7 +338,7 @@ int CICPlayer::GetClassMetadataValue()
 // 0x9D8450 (slot 8)
 void CICPlayer::OnDestroy()
 {
-    DebugLogPrintf("CICPlayer::OnRelease()");
+    BSDebugOutput("CICPlayer::OnRelease()");
     g_pLocalPlayer = NULL;
     ClearTemporaryInventory();
     if (m_pQuestManager)
@@ -486,7 +485,7 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
 
     ReadSpawnPosition(pMsg);
     LString strName = GetNarrowName();
-    DebugLogPrintf(s_szSpawned, strName.c_str(), m_byLevel, (BYTE)m_wSpawnRegionId, (BYTE)(m_wSpawnRegionId >> 8),
+    BSDebugOutput(s_szSpawned, strName.c_str(), m_byLevel, (BYTE)m_wSpawnRegionId, (BYTE)(m_wSpawnRegionId >> 8),
                    (double)m_vSpawnPos.x, (double)m_vSpawnPos.y, (double)m_vSpawnPos.z, (double)m_fSpawnAngle);
 
     g_worldView.vfptr->SetCurrentInterior(&g_worldView, 0);
@@ -885,7 +884,7 @@ void CICPlayer::SetWorldPosition(const NavPlace* pPlace)
         if (!(pPlace->wRegionID & kRegionDungeonBit))
         {
             g_worldView.vfptr->GetRegionOffset(&g_worldView, m_wRegionId, pPlace->wRegionID, &vOffset);
-            DebugLogPrintf(s_szRegionCrossed, (BYTE)pPlace->wRegionID, (BYTE)(pPlace->wRegionID >> 8));
+            BSDebugOutput(s_szRegionCrossed, (BYTE)pPlace->wRegionID, (BYTE)(pPlace->wRegionID >> 8));
         }
         // The new region is the world origin: every object moves by the offset.
         g_worldView.vfptr->SetCurrentRegion(&g_worldView, pPlace->wRegionID);
@@ -909,7 +908,7 @@ void CICPlayer::SetWorldPosition(const NavPlace* pPlace)
         }
         else
         {
-            DebugLogPrintf(s_szNoDungeonCell);
+            BSDebugOutput(s_szNoDungeonCell);
         }
     }
     CICharactor::SetWorldPosition(pPlace);

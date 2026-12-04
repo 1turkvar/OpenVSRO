@@ -67,3 +67,16 @@ BOOL CMsgHooker::Slot4()           { return TRUE; }
 BOOL CMsgHooker::Slot5(DWORD)      { return TRUE; }
 BOOL CMsgHooker::Slot6()           { return TRUE; }
 BOOL CMsgHooker::Slot7()           { return TRUE; }
+
+// ---- the stripped free functions -------------------------------------------------------------------
+// 0x56E040
+BOOL MsgHooker_Startup()
+{
+    return TRUE;
+}
+
+// 0x56E050
+BOOL MsgHooker_Shutdown()
+{
+    return TRUE;
+}

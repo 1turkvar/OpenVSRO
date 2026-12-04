@@ -7,8 +7,6 @@
 static const char* const s_szFile =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\VertexBuffer.cpp";
 
-// 0x49D640: the BSTrace logger (printf-style; renamed for readability - index name is sub_49D640).
-extern void BSTraceLog(const char* pszFmt, ...);   // 0x49D640
 
 namespace {
     inline IDirect3DDevice9* Device()
@@ -88,7 +86,7 @@ void* CVBStatic::Lock(unsigned nCount, int* pOutStartVertex)
     HRESULT hr = m_pVB->Lock(m_field08 * m_field10, nCount * m_field10, &pData, D3DLOCK_NOSYSLOCK);
     if (hr != 0)
     {
-        BSTraceLog("Static Vertex Buffer Lock Error.");
+        BSDebugOutput("Static Vertex Buffer Lock Error.");
         return 0;
     }
     m_field0C = 1;

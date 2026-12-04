@@ -1,4 +1,5 @@
 #include "CControler.h"
+#include "BSLib/BSDebug.h"   // BSDebugOutput (0x49D640)
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame (module handle, window, program directory)
 #include "CGFXVideo3d.h"                        // g_pd3dDevice
@@ -14,7 +15,6 @@ SGWndRuntimeClass g_CControlerRuntimeClass("CControler", CControler::CreateObjec
                                            &g_CObjChildRuntimeClass, sizeof(CControler), 0);
 
 // Diagnostics (free): the BSTrace logger.
-extern void DebugLogPrintf(const char* pszFmt, ...);                                        // 0x49D640
 // IME (free): refresh the keyboard-layout language / code page globals (WM_INPUTLANGCHANGE).
 extern void UpdateImeLayoutInfo(DWORD idThread, int nReserved);                             // 0x635390
 // Screenshots (free): write a JPEG of a 24-bit RGB image (bColor 0 = grayscale) with the comment
@@ -128,12 +128,12 @@ LRESULT CControler::WindowProc(HWND hWnd, UINT nMsg, WPARAM wParam, LPARAM lPara
         if ( LOWORD(wParam) )
         {
             g_bAppActive = TRUE;
-            DebugLogPrintf("<Window Activate>");
+            BSDebugOutput("<Window Activate>");
         }
         else
         {
             g_bAppActive = FALSE;
-            DebugLogPrintf("<Window De-Activate>");
+            BSDebugOutput("<Window De-Activate>");
         }
         return 0;
 
@@ -272,7 +272,7 @@ MSG* CControler::PollEvent(MSG* pOut)
         return pOut;
     }
 
-    m_eventQueue.Pop(pOut);
+    *pOut = m_eventQueue.Pop();
     switch ( pOut->message )
     {
     case WM_KEYDOWN:

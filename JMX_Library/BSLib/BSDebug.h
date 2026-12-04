@@ -72,6 +72,17 @@ bool BSAssertDialog(int nLine, const char* pszFile, const char* pszFormat, ...);
 bool BSDebugLoadDbgHelp();
 LONG BSDebugWriteMiniDump(EXCEPTION_POINTERS* pExceptionInfo);
 
+#ifdef _DBGHELP_
+// dbghelp.dll's MiniDumpWriteDump as BSDebugLoadDbgHelp resolved it (NULL before a successful load). The
+// game client's crash filter (sro_client 0x832110) writes its own dump through it (0x0111A04C there).
+// Declared only for files that include <dbghelp.h> first.
+typedef BOOL (WINAPI* PFN_MINIDUMPWRITEDUMP)(HANDLE, DWORD, HANDLE, MINIDUMP_TYPE,
+                                             PMINIDUMP_EXCEPTION_INFORMATION,
+                                             PMINIDUMP_USER_STREAM_INFORMATION,
+                                             PMINIDUMP_CALLBACK_INFORMATION);
+extern PFN_MINIDUMPWRITEDUMP g_pfnMiniDumpWriteDump;
+#endif
+
 // The January 2011 framework (GlobalManager) is the July 2011 one plus a few blocks.
 #if defined(JMX_FRAMEWORK_2011_01) && !defined(JMX_FRAMEWORK_2011)
 #error JMX_FRAMEWORK_2011_01 needs JMX_FRAMEWORK_2011 (see GLOBAL_DEFS in the Makefile)

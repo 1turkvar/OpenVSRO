@@ -1,4 +1,5 @@
 #include "CGWndBase.h"
+#include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "CGWnd.h"                              // the CGWnd helpers the base calls on `this`
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -10,8 +11,6 @@
 // member. The base reaches CGWnd's helpers (HitTestPoint, BubbleMessage, SendCommandMessage,
 // ReleaseCapture) and CGWnd's slot 37 on `this`: every live CGWndBase is a CGWnd (the class note).
 
-// Diagnostics (free): the client's assert dialog, AL = continue/stop.
-extern char  BSAssertDialog(int nLine, const char* pszFile, const char* pszExpr);  // 0x49E490
 
 // CGWndBase runtime-class record (built by the unported class-registration code).
 // 0x0110F630 (registered at 0xD78CF0): "CGWndBase", sizeof 0x84, base CObjChild.

@@ -32,3 +32,9 @@ C_ASSERT(sizeof(CMsgHooker) == 8);
 // The singleton (0xEB0220) and the pointer the rest of the client virtual-calls through (0xEECD4C).
 extern CMsgHooker  g_MsgHooker;
 extern CMsgHooker* g_pMsgHooker;
+
+// The two free functions of the same unit, retail-stripped to constant stubs like the slots above.
+// 0x56E040: start-up hook WinMain calls once the game object is set up. Returns TRUE.
+BOOL MsgHooker_Startup();
+// 0x56E050: shutdown hook WinMain calls at exit and the crash filter before it writes a dump. Returns TRUE.
+BOOL MsgHooker_Shutdown();

@@ -1,9 +1,9 @@
 #include "CGFXVideo3d.h"
+#include "BSLib/BSDebug.h"   // BSDebugOutput (0x49D640)
 #include "CMsgHandler.h"
 #include <string.h>                 // memset
 
 // Diagnostics (free): the BSTrace debug logger (variadic).
-extern void DebugLogPrintf(const char* pszFmt, ...);   // 0x49D640
 
 D3DXMATRIX g_matIdentity;           // 0x011113F8
 
@@ -26,14 +26,14 @@ BOOL __stdcall CGFXVideo3d::ChangeDisplaySettingsWithLog(DEVMODEA* pDevMode, DWO
 {
     switch (ChangeDisplaySettingsA(pDevMode, dwFlags))
     {
-    case DISP_CHANGE_SUCCESSFUL:  DebugLogPrintf("DISP_CHANGE_SUCCESSFUL"); break;
-    case DISP_CHANGE_RESTART:     DebugLogPrintf("DISP_CHANGE_RESTART"); break;
-    case DISP_CHANGE_BADFLAGS:    DebugLogPrintf("DISP_CHANGE_BADFLAGS"); break;
-    case DISP_CHANGE_BADPARAM:    DebugLogPrintf("DISP_CHANGE_BADPARAM"); break;
-    case DISP_CHANGE_FAILED:      DebugLogPrintf("DISP_CHANGE_FAILED"); break;
-    case DISP_CHANGE_BADMODE:     DebugLogPrintf("DISP_CHANGE_BADMODE"); break;
-    case DISP_CHANGE_NOTUPDATED:  DebugLogPrintf("DISP_CHANGE_NOTUPDATED"); break;
-    default:                      DebugLogPrintf("ChangeDisplaySettings(default)"); break;
+    case DISP_CHANGE_SUCCESSFUL:  BSDebugOutput("DISP_CHANGE_SUCCESSFUL"); break;
+    case DISP_CHANGE_RESTART:     BSDebugOutput("DISP_CHANGE_RESTART"); break;
+    case DISP_CHANGE_BADFLAGS:    BSDebugOutput("DISP_CHANGE_BADFLAGS"); break;
+    case DISP_CHANGE_BADPARAM:    BSDebugOutput("DISP_CHANGE_BADPARAM"); break;
+    case DISP_CHANGE_FAILED:      BSDebugOutput("DISP_CHANGE_FAILED"); break;
+    case DISP_CHANGE_BADMODE:     BSDebugOutput("DISP_CHANGE_BADMODE"); break;
+    case DISP_CHANGE_NOTUPDATED:  BSDebugOutput("DISP_CHANGE_NOTUPDATED"); break;
+    default:                      BSDebugOutput("ChangeDisplaySettings(default)"); break;
     }
     return TRUE;
 }

@@ -1,4 +1,5 @@
 #include "CCOSDataMgr.h"
+#include "BSLib/BSDebug.h"   // BSDebugOutput (0x49D640)
 
 #include <intrin.h>                 // __debugbreak
 #include <utility>                  // std::make_pair
@@ -17,11 +18,6 @@
 // this class's.
 extern CMemPool<0x434F533030310000ui64, SCOSInfo, 1, 1> g_poolCosInfo;   // 0xEEEF18
 
-// 0x49E490: the client assert dialog (printf-style; returns nonzero to continue, zero to break).
-extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszExpr, ...);
-// 0x49D640: the BSTrace diagnostic logger (variadic; routes to the callback at 0x111A048). The index
-// name is sub_49D640 and the owner is the free BSTrace logger; renamed here for readability only.
-extern int BSTrace_Log(const char* pszFormat, ...);
 
 // --- The global game-data manager (sro_client 0xEEDF08); CMessageTipManager views its +0x44C map.
 // Owner not yet ported; the three table lookups COS uses are typed __thiscall externs at their
@@ -156,7 +152,7 @@ CCOSDataMgr::~CCOSDataMgr()
         if (it->second)
             g_poolCosInfo.Delete(it->second);
         // quirk: the trace runs for every node, even a NULL value.
-        BSTrace_Log("g_sPoolSCOSInfo Free(");
+        BSDebugOutput("g_sPoolSCOSInfo Free(");
     }
     m_mapCos.clear();
 }
@@ -319,7 +315,7 @@ void CCOSDataMgr::DeleteCos(DWORD dwCosId)
     {
         if (it->second)
             g_poolCosInfo.Delete(it->second);
-        BSTrace_Log("g_sPoolSCOSInfo Free (DelMyCos)");
+        BSDebugOutput("g_sPoolSCOSInfo Free (DelMyCos)");
     }
     // BUG(CL-0988): the erase runs unconditionally, so an absent id reaches erase(end()). Under the
     // repo's MSVC8 _SECURE_SCL=1 STL that throws std::out_of_range, which the caller 0x8116F0 relies on
@@ -335,7 +331,7 @@ void CCOSDataMgr::DeleteAllCos()
         if (it->second)
             g_poolCosInfo.Delete(it->second);
         // quirk: the trace runs for every node, even a NULL value.
-        BSTrace_Log("g_sPoolSCOSInfo Free (DelAllCOS)");
+        BSDebugOutput("g_sPoolSCOSInfo Free (DelAllCOS)");
     }
     m_mapCos.clear();
     m_dwCurrentCosId = 0;

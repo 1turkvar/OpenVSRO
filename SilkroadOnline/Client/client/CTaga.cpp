@@ -1,4 +1,5 @@
 #include "CTaga.h"
+#include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 
 #include <windows.h>
 #include <new>         // ::operator new (scalar; maps onto malloc in this CRT)
@@ -20,8 +21,6 @@
 extern char  g_resourceRegistry;                               // 0x01112FB0 resource/file-system registry
 extern void* ResourceRegistry_GetSlot(void* self, int index);  // 0x00BC1530 CResourceMgr::GetSlot: self[0x10+index*4]
 
-// The dev assert dialog of the tool build (returns nonzero to continue, zero to break).
-extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszText);      // 0x0049E490
 extern int  BSAssertFormat(char* pszBuf, size_t cchBuf, const char* pszFmt, ...);     // 0x0049EBF0 vsnprintf wrapper
 
 static const char kTagaSrcFile[] =

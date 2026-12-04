@@ -1357,7 +1357,6 @@ extern BYTE  g_actionSourceHideC;        // 0x00EC6440
 // --- foreign functions used by part B -------------------------------------------------------------------
 // Runtime-class test variant (free in the index; receiver = the object).
 // The BSTrace logger (printf-style).
-extern void BSTraceLog(const char* pszFmt, ...);                                                // 0x49D640
 // The current display configuration record (free).
 extern SDisplayConfigView* GetCurrentDisplayConfig();                                           // 0x4F9CD0
 // The abnormal-state name of a state bit (free; the second argument is 1 at every call).
@@ -2931,7 +2930,7 @@ void CICharactor::ProcessHealthUpdates(SHealthUpdate* pUpdate)
                 m_dwHealthUpdateTime = g_dwFrameTime;
                 // BUG(CL-1018): the dropped update is not returned to its pool.
                 m_healthUpdates.pop_front();
-                BSTraceLog(s_szHealthDropped, pFront->nPendingHits, (int)m_healthUpdates.size());
+                BSDebugOutput(s_szHealthDropped, pFront->nPendingHits, (int)m_healthUpdates.size());
             }
             return;
         }
@@ -3228,8 +3227,8 @@ void CICharactor::ReadAbnormalStates(DWORD dwMask, CMsgStreamBuffer* pMsg)
 
         if (pMsg->m_nWritten - pMsg->m_nRead == 0)
         {
-            BSTraceLog("AbnormalState Err. (%s)", m_strName.c_str());
-            BSTraceLog("    -> (%d - %x, %x)", i, dwMask, dwBit);
+            BSDebugOutput("AbnormalState Err. (%s)", m_strName.c_str());
+            BSDebugOutput("    -> (%d - %x, %x)", i, dwMask, dwBit);
         }
         BYTE byLevel;
         pMsg->ReadBytes(&byLevel, 1);

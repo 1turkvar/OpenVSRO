@@ -1841,6 +1841,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DXUtil.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CD3DSettingsDialog.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRuntimeClassRegistry.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\client.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\BSDebug.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \

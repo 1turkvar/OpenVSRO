@@ -1,4 +1,5 @@
 #include "CPrimMesh.h"
+#include "BSLib/BSDebug.h"   // BSDebugOutput (0x49D640)
 #include <new>                            // placement new over a pooled SkinedNavMesh block
 #include <string.h>                       // memset / memcpy
 #include <stdlib.h>                       // _byteswap_ulong
@@ -27,8 +28,6 @@ extern int    (__thiscall* LoadResourceAcquireA)(void* mgr, int type, const LStr
 extern void*  (__thiscall* ReturnThis)(void* flags);                           // 0xBC49B0 identity scratch
 
 // -- dev diagnostics -----------------------------------------------------------------------------------
-extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszFmt, ...);   // 0x49E490
-extern void DebugLogPrintf(const char* pszFmt, ...);                                   // 0x49D640 (owner '?')
 
 // -- pooled nav sub-mesh: CMemPool<"S00042", SkinedNavMesh, 1000, 1> -----------------------------------
 extern CMemPool<0x5330303034320000ui64, SkinedNavMesh, 1000, 1> g_skinedNavMeshPool;   // 0x1114048
@@ -544,7 +543,7 @@ void CPrimMesh::BindSkeleton(CPrim* skeleton, int bReset)
         // BUG(CL-PRIMMESH-REBIND): binding a DIFFERENT skeleton logs the three names and trips a dev
         // assert; in retail the assert returns non-zero and it silently rebinds (keeping the old state).
         if (m_field200 && skeleton)
-            DebugLogPrintf("Skeleton usage error : (%s) %s -> %s ",   // original cp949 text
+            BSDebugOutput("Skeleton usage error : (%s) %s -> %s ",   // original cp949 text
                            m_name.c_str(),
                            ((CPrim*)m_field200)->m_name.c_str(),
                            skeleton->m_name.c_str());
