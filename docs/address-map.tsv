@@ -22515,3 +22515,17 @@ sro_client	0x6598a0	sub_6598A0	CIFSliderCtrl::SetPos
 sro_client	0x6599e0	sub_6599E0	CIFSliderCtrl::SetRange
 sro_client	0x659cf0	sub_659CF0	CIFSliderCtrl::SetDisabledTexture
 sro_client	0x659da0	sub_659DA0	CIFSliderCtrl::CreateTrackImages
+sro_client	0x62ca50	sub_62CA50	CIFConfirmbox::CIFConfirmbox
+sro_client	0x62ca90	sub_62CA90	CIFConfirmbox::~CIFConfirmbox
+sro_client	0x62cbc0	sub_62CBC0	CIFConfirmbox::~CIFConfirmbox (scalar deleting, vslot 2)
+sro_client	0x62cb30	sub_62CB30	CIFConfirmbox::~CIFConfirmbox (CTextBoard this-adjust thunk)
+sro_client	0x62cb50	sub_62CB50	CIFConfirmbox::CreateObject
+sro_client	0x62ca20	sub_62CA20	CIFConfirmbox::DestroyObject
+sro_client	0x62ca80	sub_62CA80	CIFConfirmbox::GetClassMetadataAddress (vslot 0)
+sro_client	0x62cb40	sub_62CB40	CIFConfirmbox::GetClassMetadataValue (vslot 1)
+sro_client	0x62ca40	sub_62CA40	CIFConfirmbox::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x62cd10	sub_62CD10	CIFConfirmbox::OnCreate (vslot 10)
+sro_client	0x62ce80	sub_62CE80	CIFConfirmbox::OnChar
+sro_client	0x62cbe0	sub_62CBE0	CIFConfirmbox::SubmitInput
+sro_client	0x62cab0	sub_62CAB0	CIFConfirmbox::LoadConfirmationBitmap
+sro_client	0x62caf0	sub_62CAF0	CIFConfirmbox::ResetInput

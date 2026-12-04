@@ -1,6 +1,7 @@
 #pragma once
 
 #include <windows.h>
+#include <string>
 
 struct SServerNotice;
 
@@ -18,6 +19,10 @@ struct SClientNetView
 
         // slot 29 (+0x74): fill *pNotice with the pending server notice (disconnect reason / block time).
         void (__thiscall* GetServerNotice)(SClientNetView* pNet, SServerNotice* pNotice);
+
+        // slot 30 (+0x78): send the text typed into the login confirmation box (CIFConfirmbox::
+        // SubmitInput). The string uses the client's std::allocator. Name ours.
+        void (__thiscall* SendConfirmationText)(SClientNetView* pNet, std::string* pText);
     };
     const Vtbl* vfptr;   // +0x00
 };
