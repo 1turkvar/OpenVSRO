@@ -112,10 +112,9 @@ C_ASSERT(offsetof(SParticleRendererVtbl, Submit) == 0x34);
 //     accessed layout is the real CAllocPool view. -------------------------------------------------
 extern char g_particleEntryPool_1114830;       // 0x1114830
 
-// --- render master switches read by the per-entry render gate. --------------------------------------
-extern int g_particleRenderEnabled_1113160;    // 0x1113160  master render enable
-extern int g_particleDeferredEnabledA_111315C; // 0x111315C  deferred-submission enable A
-extern int g_particleDeferredEnabledB_1113154; // 0x1113154  deferred-submission enable B
+// --- the render switches the per-entry render gate reads are CGlobalObj fields: the particles are
+//     drawn (+0x1B0, 0x1113160), the occlusion query exists (+0x1AC, 0x111315C) and the occlusion test
+//     of the flare particles is on (+0x1A4, 0x1113154). --------------------------------------------
 
 // --- attachment lookup + matrix helpers + the compound-object detach sink (free index names). -------
 extern void*               (__thiscall* ParticleAttachmentSet_FindSelector)(void* attachmentSet, char selector);      // 0xBF0580
@@ -495,7 +494,7 @@ void ParticleEntry::Render()
 {
     SParticleFactory* factory = reinterpret_cast<SParticleFactory*>(g_GlobalObj.GetEffectManager());
     if (!factory
-        || !g_particleRenderEnabled_1113160
+        || !g_GlobalObj.IsParticleRenderEnabled()
         || !(active || enabled)
         || !runtime
         || delayRemaining)
@@ -518,7 +517,7 @@ void ParticleEntry::Render()
     UpdateTransform();
     UpdateRuntime();
 
-    if (desc.deferredRender && g_particleDeferredEnabledA_111315C && g_particleDeferredEnabledB_1113154)
+    if (desc.deferredRender && g_GlobalObj.IsOcclusionQueryAvailable() && g_GlobalObj.IsParticleOcclusionTestEnabled())
     {
         SParticleRenderer* renderer = reinterpret_cast<SParticleRenderer*>(g_GlobalObj.GetRenderer());
         renderer->vtbl->Submit(renderer, this);

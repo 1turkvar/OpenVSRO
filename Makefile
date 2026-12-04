@@ -1892,6 +1892,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDDJMem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DDJTexture.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalObj.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\DebugDraw.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EasyFx.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CFrustum.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SOrientedBox.obj \

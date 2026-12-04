@@ -49,9 +49,9 @@ CGlobalObj::CGlobalObj()
     m_lSoundVolume = 0;
     m_dw174 = 0;
     m_dw1A0 = 1;
-    m_dw1A4 = 1;
-    m_dwOption1AC = 1;
-    m_dw1B0 = 1;
+    m_bParticleOcclusionTest = 1;
+    m_bOcclusionQueryAvailable = 1;
+    m_bParticleRenderEnabled = 1;
     m_dw178 = 0;
     m_pBlock192 = g_globalObjPool192.Alloc();
     memset(m_pBlock192, 0, 192);
@@ -70,7 +70,7 @@ CGlobalObj::CGlobalObj()
     SetScratchBuffer(m_pScratchBuffer, SCRATCH_BUFFER_SIZE);
     m_dwOption1B4 = 1;
     m_dwOption188 = 0;
-    m_n1E0 = -1;
+    m_dwObjectLightColor = 0xFFFFFFFF;
     m_dw1E4 = 0;
     m_bSoftwareSkinning = FALSE;
     m_pResourceMgr = new CResourceMgr;

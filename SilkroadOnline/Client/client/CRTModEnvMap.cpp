@@ -4,7 +4,7 @@
 
 // Module globals this modifier reads (addresses in comments; named, not raw g_dword_).
 extern int g_rtModRenderEnabled_1113144;   // 0x1113144  master enable for the env/bump render passes
-extern int g_defaultColor_1113190;         // 0x1113190  default ARGB used when no color source is present
+// With no colour source the texture factor is the object light colour (CGlobalObj +0x1E0, 0x1113190).
 
 // The renderer of the render context (g_GlobalObj.GetRenderer, 0xBC1030; CObjRendererVS, unported):
 // its slot 9 resolves a texture handle.
@@ -120,7 +120,7 @@ int CRTModEnvMap::Reserved04(int id, int /*param2*/, int* pStateFlags)
         }
         else
         {
-            g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, g_defaultColor_1113190);
+            g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, g_GlobalObj.GetObjectLightColor());
         }
         g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, 4);
         g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, 2);

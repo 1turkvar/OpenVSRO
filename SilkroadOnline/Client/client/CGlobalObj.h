@@ -89,16 +89,29 @@ public:
     void SetOption190(DWORD dwValue)                         { m_dwOption190 = dwValue; }      // 0xBC1000
     DWORD                GetOption1A8() const                { return m_dwOption1A8; }         // 0xBC0FD0
     void SetOption1A8(DWORD dwValue)                         { m_dwOption1A8 = dwValue; }      // 0xBC0FE0 (thunk 0xBBDBF0; SWorld::UpdateWorld: 1 at night)
-    void SetOption1AC(DWORD dwValue)                         { m_dwOption1AC = dwValue; }      // 0xBC1240
-    void SetOption1A4(DWORD dwValue)                         { m_dw1A4 = dwValue; }            // 0xBC1230 (thunk 0xBBDAD0; SWorld::SetOption 11)
+    // 0xBC1240 (CObjRenderer::RestoreDeviceObjects): whether the device created the occlusion query.
+    void SetOcclusionQueryAvailable(BOOL bAvailable)         { m_bOcclusionQueryAvailable = bAvailable; }
+    BOOL IsOcclusionQueryAvailable() const                   { return m_bOcclusionQueryAvailable; }  // inlined reads
+    // 0xBC1230 (thunk 0xBBDAD0; SWorld::SetOption 11): the occlusion test of the flare particles.
+    void SetOption1A4(DWORD dwValue)                         { m_bParticleOcclusionTest = dwValue; }
+    BOOL IsParticleOcclusionTestEnabled() const              { return m_bParticleOcclusionTest; }    // inlined reads
+    // 0xBC1250 (thunk 0xBBDAF0; SWorld's reflection pass turns it off): the particles are drawn.
+    void SetParticleRenderEnabled(BOOL bEnabled)             { m_bParticleRenderEnabled = bEnabled; }
+    BOOL IsParticleRenderEnabled() const                     { return m_bParticleRenderEnabled; }    // 0xBBDF90 (inlined)
+    // 0xBBDF80 (the free setter writes the field directly; SWorld from the light diffuse colour): the
+    // object light colour (CRTModEnvMap's texture factor).
+    void SetObjectLightColor(D3DCOLOR dwColor)               { m_dwObjectLightColor = dwColor; }
+    D3DCOLOR GetObjectLightColor() const                     { return m_dwObjectLightColor; }
+    // 0xBC1140 (thunk 0xBBDAA0; SWorld's scene): the light direction of the object shaders.
+    void SetObjectLightDirection(const D3DXVECTOR3& vDirection) { m_vObjectLightDirection = vDirection; }
     // 0xBC11F0 (thunk 0xBBDB10; SWorld::SetOption 14): a changed value is kept and every object the
     // resource manager registered is notified (CResourceMgr::NotifyAllRegisteredObjects).
     void SetOption19C(DWORD dwValue);
     DWORD                GetOption1B4() const                { return m_dwOption1B4; }         // 0xBC1120
     DWORD                GetOption1D8() const                { return m_dwOption1D8; }         // 0xBC1110
     BOOL                 IsSoftwareSkinning() const          { return m_bSoftwareSkinning; }   // 0xBC0FB0
-    // 0xBC1170: a copy of the vector at +0x17C.
-    D3DXVECTOR3* GetVector17C(D3DXVECTOR3* pOut) const       { *pOut = m_v17C; return pOut; }
+    // 0xBC1170: a copy of the object light direction.
+    D3DXVECTOR3* GetObjectLightDirection(D3DXVECTOR3* pOut) const { *pOut = m_vObjectLightDirection; return pOut; }
 
 public:
     IDirect3D9*          m_pD3D;                                  // +0x004
@@ -119,7 +132,7 @@ public:
                                                                   //        CGEffSoundBody::SetMasterVolume)
     DWORD                m_dw174;                                 // +0x174
     DWORD                m_dw178;                                 // +0x178
-    D3DXVECTOR3          m_v17C;                                  // +0x17C not set by the constructor
+    D3DXVECTOR3          m_vObjectLightDirection;                 // +0x17C (0x0111312C) not set by the constructor
     DWORD                m_dwOption188;                           // +0x188
     BYTE*                m_pScratchBuffer;                        // +0x18C SCRATCH_BUFFER_SIZE bytes (operator new)
     DWORD                m_dwOption190;                           // +0x190
@@ -127,10 +140,10 @@ public:
     DWORD                m_dw198;                                 // +0x198
     DWORD                m_dw19C;                                 // +0x19C 1
     DWORD                m_dw1A0;                                 // +0x1A0 1
-    DWORD                m_dw1A4;                                 // +0x1A4 1
+    BOOL                 m_bParticleOcclusionTest;                // +0x1A4 (0x01113154) 1
     DWORD                m_dwOption1A8;                           // +0x1A8
-    DWORD                m_dwOption1AC;                           // +0x1AC 1
-    DWORD                m_dw1B0;                                 // +0x1B0 1
+    BOOL                 m_bOcclusionQueryAvailable;              // +0x1AC (0x0111315C) 1
+    BOOL                 m_bParticleRenderEnabled;                // +0x1B0 (0x01113160) 1
     DWORD                m_dwOption1B4;                           // +0x1B4 1
     DWORD                m_dw1B8;                                 // +0x1B8 2
     void*                m_pBlock192;                             // +0x1BC a zeroed 192-byte block of
@@ -144,7 +157,7 @@ public:
     DWORD                m_dw1D4;                                 // +0x1D4
     DWORD                m_dwOption1D8;                           // +0x1D8
     int                  m_nTextureLOD;                           // +0x1DC SetTextureLOD
-    int                  m_n1E0;                                  // +0x1E0 -1
+    D3DCOLOR             m_dwObjectLightColor;                    // +0x1E0 (0x01113190) 0xFFFFFFFF
     DWORD                m_dw1E4;                                 // +0x1E4
     BOOL                 m_bSoftwareSkinning;                     // +0x1E8 (the buffer creation mode)
 
@@ -162,7 +175,11 @@ C_ASSERT(offsetof(CGlobalObj, m_caps)              == 0x034);
 C_ASSERT(offsetof(CGlobalObj, m_bumpMapFormat)     == 0x164);
 C_ASSERT(offsetof(CGlobalObj, m_dwEffectTime)      == 0x16C);
 C_ASSERT(offsetof(CGlobalObj, m_lSoundVolume)      == 0x170);
-C_ASSERT(offsetof(CGlobalObj, m_v17C)              == 0x17C);
+C_ASSERT(offsetof(CGlobalObj, m_vObjectLightDirection) == 0x17C);
+C_ASSERT(offsetof(CGlobalObj, m_bParticleOcclusionTest) == 0x1A4);
+C_ASSERT(offsetof(CGlobalObj, m_bOcclusionQueryAvailable) == 0x1AC);
+C_ASSERT(offsetof(CGlobalObj, m_bParticleRenderEnabled) == 0x1B0);
+C_ASSERT(offsetof(CGlobalObj, m_dwObjectLightColor) == 0x1E0);
 C_ASSERT(offsetof(CGlobalObj, m_pScratchBuffer)    == 0x18C);
 C_ASSERT(offsetof(CGlobalObj, m_nDetailLevel)      == 0x194);
 C_ASSERT(offsetof(CGlobalObj, m_pBlock192)         == 0x1BC);

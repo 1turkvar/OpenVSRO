@@ -24170,3 +24170,12 @@ sro_client	0xc1c3d0	sub_C1C3D0	CIBDynamicW::GetCapacity
 sro_client	0xc1c3e0	sub_C1C3E0	CIBDynamicW::IsLocked
 sro_client	0xc1c470	sub_C1C470	CIBDynamicW::SetData
 sro_client	0xc1c3f0	sub_C1C3F0	CIBDynamicW::InitializeBuffer
+sro_client	0xbbb6f0	sub_BBB6F0	SetEmissiveMaterialColor
+sro_client	0xbc1140	loc_BC1140	CGlobalObj::SetObjectLightDirection
+sro_client	0xbc1250	loc_BC1250	CGlobalObj::SetParticleRenderEnabled
+sro_client	0xbbdf80	SetGlobalRenderPassFlag	CGlobalObj::SetObjectLightColor (inlined free setter)
+sro_client	0xbbdf90	GetGlobalReflectionFlag	CGlobalObj::IsParticleRenderEnabled (inlined free getter)
+sro_client	0xbbdaf0	SetGlobalReflectionFlag	CGlobalObj::SetParticleRenderEnabled (thunk)
+sro_client	0xbc1170	sub_BC1170	CGlobalObj::GetObjectLightDirection
+sro_client	0xbc1240	sub_BC1240	CGlobalObj::SetOcclusionQueryAvailable
+sro_client	0xbbdaa0	SetGlobalLightVector	CGlobalObj::SetObjectLightDirection (thunk)
