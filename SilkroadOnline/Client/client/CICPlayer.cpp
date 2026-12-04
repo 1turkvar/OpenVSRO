@@ -17,8 +17,7 @@
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "stAbsorptionParticle.h"
 #include "SQuestStateRecord.h"
-#include "SQuestStateView.h"
-#include "SQuestManagerView.h"
+#include "CQuestManager.h"
 #include "SPlayerSkillLists.h"
 #include "SSkillWndView.h"
 #include "SFrPvpWndView.h"
@@ -69,14 +68,7 @@ extern DWORD g_bManyCharacters;                      // 0x01113194
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The debug log (free, cdecl; owner '?').
-// CQuestManager (unported; receiver = m_pQuestManager).
-extern CQuestManager* (__thiscall* CQuestManager_Construct)(void* pMemory);                     // 0x8BA070
-extern void (__thiscall* CQuestManager_ClearQuests)(CQuestManager* pMgr);                       // 0x8B8F00
-extern void (__thiscall* CQuestManager_AddObjectiveId)(CQuestManager* pMgr, DWORD dwId);        // 0x8B9910
-extern void (__thiscall* CQuestManager_AddQuest)(CQuestManager* pMgr, SQuestInfo* pInfo);       // 0x8BA1F0
-extern void (__thiscall* CQuestManager_UpdateQuestState)(CQuestManager* pMgr, BYTE byKind, DWORD dwQuestId,
-                                                         SQuestStateRecord* pRecord);           // 0x8B9B00
-extern SQuestStateView* (__thiscall* CQuestManager_FindActiveQuest)(CQuestManager* pMgr, DWORD dwGID); // 0x8B9150
+// SQuestInfo's packet reader (unported).
 extern void (__thiscall* SQuestInfo_ReadFromPacket)(SQuestInfo* pInfo, CMsgStreamBuffer* pMsg); // 0x8B94D0
 // CCharacterDependentData members (unported; receiver = g_charDependentDataView).
 extern void (__thiscall* CCharacterDependentData_ClearReferenceFlags)(SCharDependentDataView* pData); // 0x998640
@@ -216,8 +208,7 @@ CICPlayer::CICPlayer()
     m_fade.bDone        = TRUE;
     m_dwUnknown20CC     = 0;
 
-    void* pQuestMemory = operator new(0x40);
-    m_pQuestManager = pQuestMemory ? CQuestManager_Construct(pQuestMemory) : NULL;
+    m_pQuestManager = new CQuestManager;    // 0x8BA070
     m_pCosDataMgr = new CCOSDataMgr();
 
     for (int i = 0; i < EQUIP_SLOT_COUNT; ++i)
@@ -310,9 +301,8 @@ void CICPlayer::OnDestroy()
     ClearTemporaryInventory();
     if (m_pQuestManager)
     {
-        CQuestManager_ClearQuests(m_pQuestManager);
-        SQuestManagerView* pQuests = SQuestManagerView::From(m_pQuestManager);
-        pQuests->vfptr->DeletingDestructor(pQuests, 1);
+        m_pQuestManager->ClearQuests();
+        delete m_pQuestManager;             // slot 0, flags 1
         m_pQuestManager = NULL;
     }
     if (m_pCosDataMgr)
@@ -549,7 +539,7 @@ void CICPlayer::ReadQuestData(CMsgStreamBuffer* pMsg)
     {
         DWORD dwId;
         pMsg->ReadBytes(&dwId, 4);
-        CQuestManager_AddObjectiveId(GetQuestManager(), dwId);
+        GetQuestManager()->AddObjectiveId(dwId);
     }
 
     // The quests.
@@ -560,7 +550,7 @@ void CICPlayer::ReadQuestData(CMsgStreamBuffer* pMsg)
         SQuestInfo info;
         pMsg->ReadBytes(&info.m_questId, 4);
         SQuestInfo_ReadFromPacket(&info, pMsg);
-        CQuestManager_AddQuest(m_pQuestManager, &info);
+        m_pQuestManager->AddQuest(&info);
     }
 
     // The quest states.
@@ -598,20 +588,20 @@ void CICPlayer::ReadQuestData(CMsgStreamBuffer* pMsg)
 // 0x9D8E00
 void CICPlayer::UpdateQuestState(BYTE byKind, DWORD dwQuestId, SQuestStateRecord* pRecord)
 {
-    CQuestManager_UpdateQuestState(GetQuestManager(), byKind, dwQuestId, pRecord);
+    GetQuestManager()->UpdateQuestState(byKind, dwQuestId, pRecord);
 
     // Characters showing a quest mark lose it when their quest is gone.
     typedef CClassLink<CICharactor> CharLink;
     for (CharLink* pLink = CharLink::IterFirst(); pLink; pLink = CharLink::IterNext())
     {
         CICharactor* pChar = CONTAINING_RECORD(pLink, CICharactor, m_charLink);
-        if (pChar->m_byQuestMarkState && !CQuestManager_FindActiveQuest(m_pQuestManager, pChar->m_dwGID))
+        if (pChar->m_byQuestMarkState && !m_pQuestManager->FindActiveQuest(pChar->m_dwGID))
             pChar->UpdateStateEffect(0);
     }
 
     // The NPCs of the quests show their mark.
-    SQuestManagerView::NpcQuestMap& npcQuests = SQuestManagerView::From(m_pQuestManager)->npcQuests;
-    for (SQuestManagerView::NpcQuestMap::iterator it = npcQuests.begin(); it != npcQuests.end(); ++it)
+    CQuestManager::NpcMap& npcQuests = m_pQuestManager->GetNpcQuests();   // 0x8B5DD0
+    for (CQuestManager::NpcMap::iterator it = npcQuests.begin(); it != npcQuests.end(); ++it)
     {
         CIGIDObject* pObject = GetGidObject(it->first);
         if (pObject && pObject->IsKindOf(&g_CICharactorRuntimeClass))

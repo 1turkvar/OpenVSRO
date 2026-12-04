@@ -24440,3 +24440,20 @@ sro_client	0x83a330	sub_83A330	CheckFileExistsOrReportError
 sro_client	0x8f0860	sub_8F0860	SEventData::`scalar deleting destructor'
 sro_client	0x96f0b0	sub_96F0B0	CWorldMap_LocalInfo::GetData (COMDAT copy)
 sro_client	0xa58010	sub_A58010	CNavigatedObject::`scalar deleting destructor'
+sro_client	0x8ba070	sub_8BA070	CQuestManager::CQuestManager
+sro_client	0x8b9e80	sub_8B9E80	CQuestManager::~CQuestManager
+sro_client	0x8ba160	sub_8BA160	CQuestManager::`scalar deleting destructor'
+sro_client	0x8b8f00	sub_8B8F00	CQuestManager::ClearQuests
+sro_client	0x8b9070	sub_8B9070	CQuestManager::RebuildActiveQuestIndex
+sro_client	0x8b9150	sub_8B9150	CQuestManager::FindActiveQuest
+sro_client	0x8b91b0	sub_8B91B0	CQuestManager::RemoveQuestEntry
+sro_client	0x8b9290	sub_8B9290	CQuestManager::FindQuest
+sro_client	0x8b9820	sub_8B9820	CQuestManager::AddQuestState
+sro_client	0x8b98a0	sub_8B98A0	CQuestManager::RemoveQuestState
+sro_client	0x8b9b00	sub_8B9B00	CQuestManager::UpdateQuestState
+sro_client	0x8b9910	sub_8B9910	CQuestManager::AddObjectiveId
+sro_client	0x8ba1f0	sub_8BA1F0	CQuestManager::AddQuest
+sro_client	0x8b5dd0	sub_8B5DD0	CQuestManager::GetNpcQuests
+sro_client	0x8b5de0	sub_8B5DE0	CQuestManager::GetQuestStates
+sro_client	0x8b5df0	sub_8B5DF0	CQuestManager::GetQuests
+sro_client	0x8b5e00	sub_8B5E00	CQuestManager::GetQuestList

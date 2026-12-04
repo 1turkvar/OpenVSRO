@@ -32,7 +32,8 @@
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SPartyMemberView.h"
 #include "CSOItem.h"                            // the equipment window slot items
-#include "SQuestStateView.h"
+#include "CQuestManager.h"
+#include "SQuestStateRecord.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
 #include "SPointLightParam.h"
 #include "CGWnd.h"                              // the quick-state windows (DrawStatusBars)
@@ -97,7 +98,6 @@ extern double (__cdecl* RayBoundingBoxDistance)(const D3DXVECTOR3* pOrigin, cons
 // CQuestManager::FindActiveQuest (unported): the active quest of the NPC dwGID, or NULL. The local
 // player's quest manager is CICPlayer::m_pQuestManager (+0x20D0, inline getter 0x9D4C60).
 class CQuestManager;
-extern SQuestStateView* (__thiscall* CQuestManager_FindActiveQuest)(CQuestManager* pMgr, DWORD dwGID); // 0x8B9150
 // The skill decoration factory (data-section function pointer; the result is the CIDeco that the
 // character adopts with AddAttachedEntity) and the skill action starter on it (free in the index).
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
@@ -700,7 +700,7 @@ void CICharactor::ApplySpawnPosition()
     if (g_pLocalPlayer)
     {
         CQuestManager* pQuests = g_pLocalPlayer->GetQuestManager();
-        if (CQuestManager_FindActiveQuest(pQuests, m_dwGID))
+        if (pQuests->FindActiveQuest(m_dwGID))
             UpdateStateEffect(1);
     }
 
@@ -2742,14 +2742,14 @@ void CICharactor::UpdateStateEffect(int bShow)
     if (bShow)
     {
         // No null check of the quest record (exact; ApplySpawnPosition tests it first).
-        SQuestStateView* pQuest = CQuestManager_FindActiveQuest(g_pLocalPlayer->GetQuestManager(), m_dwGID);
-        if (m_byQuestMarkState == pQuest->byMarkState)
+        SQuestStateRecord* pQuest = g_pLocalPlayer->GetQuestManager()->FindActiveQuest(m_dwGID);
+        if (m_byQuestMarkState == pQuest->byState)
             return;
         if (m_byQuestMarkState != kQuestMarkNone)
             RemoveAttachedEntitiesWithId(GetStateEffectId(m_byQuestMarkState));
-        m_byQuestMarkState = pQuest->byMarkState;
+        m_byQuestMarkState = pQuest->byState;
         CIEntity* pDeco = g_pfnCreateSkillDeco();
-        StartSkillActionById(pDeco, 0, this, GetStateEffectId(pQuest->byMarkState), 1, 0, 0);
+        StartSkillActionById(pDeco, 0, this, GetStateEffectId(pQuest->byState), 1, 0, 0);
         // BUG(CL-1019): a decoration that started no effect is neither adopted nor deleted.
         if (!SDecoSkillView::From(pDeco)->listEffects.empty())
             AddAttachedEntity(pDeco);

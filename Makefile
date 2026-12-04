@@ -1557,6 +1557,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ResIDManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SQuestInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SQuest.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CQuestManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\LinearAlgebraAX.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MathMaticsAX.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\Util\StringCheck.obj \
