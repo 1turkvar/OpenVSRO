@@ -1,6 +1,7 @@
 #pragma once
 
 #include <windows.h>
+#include <d3dx9math.h>   // D3DXVECTOR3
 
 class CIEntity;
 
@@ -18,8 +19,8 @@ struct SDecoView
         int  (__thiscall* IsRunning)(SDecoView* pDeco);
         // slot 15 (+0x3C): draw it (CICharactor::Render).
         void (__thiscall* Render)(SDecoView* pDeco);
-        // slot 16 (+0x40): forward a model option (CICharactor::SetModelOption).
-        void (__thiscall* SetModelOption)(SDecoView* pDeco, int nMode);
+        // slot 16 (+0x40): shift by the region-change offset (CICharactor::OnRegionShift).
+        void (__thiscall* OnRegionShift)(SDecoView* pDeco, const D3DXVECTOR3* pOffset);
     };
     const Vtbl* vfptr;   // +0x00
 

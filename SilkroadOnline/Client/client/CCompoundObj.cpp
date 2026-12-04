@@ -139,7 +139,7 @@ struct IAttachmentCallback
     virtual void Vf0C() = 0;
     virtual void Vf10() = 0;
     virtual void Vf14() = 0;
-    virtual void SetMode(int mode) = 0;               // +0x18
+    virtual void OnRegionShift(const D3DXVECTOR3* pOffset) = 0;  // +0x18
 };
 
 struct IMixerCallback
@@ -156,7 +156,7 @@ struct IModPalette
     virtual void Vf10() = 0; virtual void Vf14() = 0; virtual void Vf18() = 0;
     virtual void Vf1C() = 0; virtual void Vf20() = 0; virtual void Vf24() = 0;
     virtual void Vf28() = 0; virtual void Vf2C() = 0; virtual void Vf30() = 0;
-    virtual void SetMode(int mode) = 0;               // +0x34
+    virtual void OnRegionShift(const D3DXVECTOR3* pOffset) = 0;  // +0x34
 };
 
 // --------------------------------------------------------------------------------------------------
@@ -1409,15 +1409,16 @@ BOOL CCompoundObj::RemovePaletteModifier(DWORD key)
     return TRUE;
 }
 
-// slot 11 (0xC2A980). Propagate a mode to the driver, callbacks (+0x18) and palettes (+0x34).
-void CCompoundObj::SetModifierMode(int mode)
+// slot 11 (0xC2A980). Propagate the region-change offset to the driver, callbacks (+0x18) and
+// palettes (+0x34).
+void CCompoundObj::OnRegionShift(const D3DXVECTOR3* pOffset)
 {
     if (m_pModDriver)
-        m_pModDriver->SetModifierMode((DWORD)mode);
+        m_pModDriver->OnRegionShift(pOffset);
     for (LList<SCompoundCallbackView*>::Type::iterator c = m_callbacks.begin(); c != m_callbacks.end(); ++c)
-        reinterpret_cast<IAttachmentCallback*>((*c)->vptr)->SetMode(mode);
+        reinterpret_cast<IAttachmentCallback*>((*c)->vptr)->OnRegionShift(pOffset);
     for (LMap<DWORD, CRTModPalette*>::Type::iterator p = m_paletteModifiers.begin(); p != m_paletteModifiers.end(); ++p)
-        reinterpret_cast<IModPalette*>(p->second)->SetMode(mode);
+        reinterpret_cast<IModPalette*>(p->second)->OnRegionShift(pOffset);
 }
 
 // ==================================================================================================

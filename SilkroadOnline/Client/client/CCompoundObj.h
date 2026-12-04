@@ -53,7 +53,7 @@ C_ASSERT(sizeof(SCompoundGeneralInfo) == 0x2C);
 C_ASSERT(offsetof(SCompoundGeneralInfo, name) == 8);
 
 // Borrowed attachment callback (foreign; only the vptr is read here). Virtuals: +0 Poll(DWORD tick),
-// +4 OnReady(), +8 Cancel(), +0x18 SetMode(int).
+// +4 OnReady(), +8 Cancel(), +0x18 OnRegionShift(const D3DXVECTOR3*).
 struct SCompoundCallbackView { void** vptr; };
 
 // --------------------------------------------------------------------------------------------------
@@ -176,7 +176,7 @@ public:
     virtual float  GetAnimationSpeed();                                                   // slot 8
     virtual void   SetAnimationSpeed(float speed);                                        // slot 9
     virtual void*  SetPosition(const void* position);                                     // slot 10
-    virtual void   SetModifierMode(int mode);                                             // slot 11
+    virtual void   OnRegionShift(const D3DXVECTOR3* pOffset);                             // slot 11
     virtual void   SetYaw(float yaw);                                                     // slot 12
     virtual int    GetResourceInfoFlags();                                                // slot 13
     virtual double Update(int dt, int active, float emissionScale);                       // slot 14

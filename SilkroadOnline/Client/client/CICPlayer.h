@@ -24,13 +24,9 @@ struct SPlayerSkillLists;
 //
 // Primary vftable 0xDE2C24 (55 slots: CICUser's 0-54, no new slot), CAnimationCallback table 0xDE2C14
 // (CICharactor's entries). Overridden slots: 0-2, 5 OnTimer, 8 OnDestroy (OnRelease), 9 Update,
-// 10 Render, 14 SetModelOption, 15 OnTransformChanged, 18 ChangeGID, 22 LoadReferenceData,
+// 10 Render, 14 OnRegionShift, 15 OnTransformChanged, 18 ChangeGID, 22 LoadReferenceData,
 // 25 ReadSpawnData, 27 ApplySpawnPosition (InitializeRegion), 35 OnStateEntered, 37 SetWorldPosition
 // (ChangeRegion), 39 SetMaxHealth, 40 SetMaxMana. Runtime-class record 0xEF1B44, class id 0xEF1B50.
-//
-// Slot 14 note: the argument of SetModelOption is the region-change offset (a Vector3 pointer) here
-// and in SetWorldPosition's loop over every CIObject (the trajectories / effects of the particles
-// add it to their positions); the CIObject / CICharactor ports name the slot SetModelOption(int).
 class CICPlayer : public CICUser
 {
 public:
@@ -76,7 +72,7 @@ public:
     // 0x9D87C0 (slot 10): CICUser's render, then the absorption particle effects.
     virtual void Render();
     // 0x9D8740 (slot 14, SetEffectOption): CICharactor's, then move every particle by the offset.
-    virtual void SetModelOption(int nMode);
+    virtual void OnRegionShift(const D3DXVECTOR3* pOffset);
     // 0x9D49C0 (slot 15, OnMessage): an angle change refreshes the camera; then CICUser's handler.
     virtual void OnTransformChanged(int nKind, int nParam);
     // 0x9D49A0 (slot 18): re-register under dwNewGID and publish it in g_dwLocalPlayerGID.

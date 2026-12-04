@@ -1,6 +1,7 @@
 #pragma once
 
 #include <windows.h>
+#include <d3dx9math.h>    // D3DXVECTOR3 (OnRegionShift)
 #include <stddef.h>          // offsetof
 #include "BSLib/PoolStl.h"   // LList / LVector / LMap / LString : the client's pooled (allocator_nonthread) STL
 #include "CRTModSet.h"       // CRTModSet (ported); the elements of every container here are CRTModSet*
@@ -71,13 +72,14 @@ public:
     // 0xC44F40: for every set in m_activeSets and m_aniSets whose id matches, push the 56-slot value.
     void SetNamedModsValue(DWORD id, DWORD value);
 
-    // 0xC47380: RebuildAniSets(), then push the 52-slot value to every set in m_activeSets and m_aniSets.
-    void SetModifierMode(DWORD mode);
+    // 0xC47380: RebuildAniSets(), then pass the region-change offset to every set in m_activeSets and
+    // m_aniSets (CCompoundObj::OnRegionShift).
+    void OnRegionShift(const D3DXVECTOR3* pOffset);
 
     // 0xC471E0: m_aniSets.clear(); for each of the mixer's two ani-type lists, push each entry's set.
     void RebuildAniSets();
 
-    // 0xC472E0: sibling of SetModifierMode (same 158-byte shape); RebuildAniSets() then the C7B350 value
+    // 0xC472E0: sibling of OnRegionShift (same 158-byte shape); RebuildAniSets() then the C7B350 value
     // walk over m_activeSets. Called from CCompoundObj::Update. (Index owner "free"; a CRTModDriver member.)
     void RefreshActiveMods(DWORD mode);
 

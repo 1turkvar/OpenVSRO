@@ -1,6 +1,7 @@
 #pragma once
 
 #include <windows.h>
+#include <d3dx9math.h>   // D3DXVECTOR3 (slot 11)
 #include "BSLib/PoolStl.h"   // LString: used in the recovered slot signatures (17/31/32/42)
 
 // ICompoundObj (RTTI .?AVICompoundObj@@, type descriptor 0xED9978, vftable 0xE0D25C). Abstract root
@@ -44,8 +45,9 @@ public:
     virtual void SetAnimationSpeed(float speed) = 0;
     // slot 10 (0xC26E50) copy an xyz position into the transform translation; return the translation.
     virtual void* SetPosition(const void* position) = 0;
-    // slot 11 (0xC2A980) propagate a modifier mode to the driver, callbacks and palettes.
-    virtual void SetModifierMode(int mode) = 0;
+    // slot 11 (0xC2A980) the world origin moved by a region change: propagate the offset to the driver,
+    // callbacks and palettes (their effects translate by it). CIObject::OnRegionShift calls it.
+    virtual void OnRegionShift(const D3DXVECTOR3* pOffset) = 0;
     // slot 12 (0xC26E70) write the yaw-rotation matrix entries, recompute forward, store the yaw.
     virtual void SetYaw(float yaw) = 0;
     // slot 13 (0xC1F0D0) resource(1) info DWORD+0x28 (no null check in the original).

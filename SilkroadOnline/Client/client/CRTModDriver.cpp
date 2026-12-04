@@ -23,7 +23,8 @@ C_ASSERT(offsetof(SAniEntry, pModSet) == 0x44);
 extern void (__thiscall* CRTModSet_RefreshModifiers)(CRTModSet* pSet);                      // 0xC7B140 (index: free; walks the set's modifier list, vtable slot 7)
 extern void (__thiscall* CRTModSet_SetModifierSetActive)(CRTModSet* pSet, int bActive);     // 0xC7B300
 extern void (__thiscall* CRTModSet_SetModifierSetValue56)(CRTModSet* pSet, DWORD value);    // 0xC7B3A0
-extern void (__thiscall* CRTModSet_SetModifierSetValue52)(CRTModSet* pSet, DWORD value);    // 0xC7B490
+// 0xC7B490 (index: SetAllModifiersEnabled): pass the region-change offset to every modifier (slot 13).
+extern void (__thiscall* CRTModSet_OnRegionShift)(CRTModSet* pSet, const D3DXVECTOR3* pOffset);
 extern void (__thiscall* CRTModSet_SetNameAndType)(CRTModSet* pSet, const LString* pName, DWORD value); // 0xC7CB00 (index: SetModifierNameAndType; +0x18=value, +0x1C=name)
 extern int  (__thiscall* CRTModSet_IsHighPriority)(CRTModSet* pSet);                         // 0xC77DA0 (flags&1 at +0x54)
 extern void (__thiscall* CRTModSet_sub_C7B350)(CRTModSet* pSet, DWORD mode);                 // 0xC7B350 (index: free; the C472E0 active-set value walk)
@@ -249,13 +250,13 @@ void CRTModDriver::SetNamedModsValue(DWORD id, DWORD value)
 }
 
 // 0xC47380
-void CRTModDriver::SetModifierMode(DWORD mode)
+void CRTModDriver::OnRegionShift(const D3DXVECTOR3* pOffset)
 {
     RebuildAniSets();
     for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
-        CRTModSet_SetModifierSetValue52(*active, mode);
+        CRTModSet_OnRegionShift(*active, pOffset);
     for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
-        CRTModSet_SetModifierSetValue52(*ani, mode);
+        CRTModSet_OnRegionShift(*ani, pOffset);
 }
 
 // 0xC472E0

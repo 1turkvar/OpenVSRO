@@ -151,7 +151,7 @@ extern void (__thiscall* CEntityManager_DeferEntityRemoval)(CEntityManager* pMan
 extern void (__thiscall* STrajectory_Initialize)(STrajectory* pTraj, const Vector3* pFrom, const Vector3* pTo,
                                                  float fAngle, float fArg4, float fArg5);       // 0x9EAAA0
 extern int  (__thiscall* STrajectory_Update)(STrajectory* pTraj, DWORD dwElapsedMs);            // 0x9EAC50
-extern void (__thiscall* STrajectory_Translate)(STrajectory* pTraj, const Vector3* pOffset);    // 0x9EB080
+extern void (__thiscall* STrajectory_Translate)(STrajectory* pTraj, const D3DXVECTOR3* pOffset); // 0x9EB080
 // The weather objects follow a region change (free; receiver = g_pGameProcess->pWeatherObjects).
 extern void (__thiscall* TranslateWeatherObjects)(void* pWeather, const D3DXVECTOR3* pOffset);  // 0xA42D70
 // Load a region and its neighbours (free in the index; receiver = g_pTerrainLightInfo).
@@ -218,16 +218,6 @@ namespace
     ICompoundObj* ModelOf(CICharactor* pChar)
     {
         return pChar->m_pAnimation->m_pAnim;
-    }
-
-    // The slot-14 argument is the region-change offset (see CICPlayer.h).
-    const Vector3* SlotArgToOffset(int nArg)
-    {
-        return reinterpret_cast<const Vector3*>(nArg);
-    }
-    int OffsetToSlotArg(const D3DXVECTOR3* pOffset)
-    {
-        return reinterpret_cast<int>(pOffset);
     }
 }
 
@@ -866,10 +856,9 @@ void CICPlayer::Render()
 }
 
 // 0x9D8740 (slot 14)
-void CICPlayer::SetModelOption(int nMode)
+void CICPlayer::OnRegionShift(const D3DXVECTOR3* pOffset)
 {
-    CICharactor::SetModelOption(nMode);
-    const Vector3* pOffset = SlotArgToOffset(nMode);
+    CICharactor::OnRegionShift(pOffset);
     for (ParticleVector::iterator it = m_vecAbsorptionParticles.begin(); it != m_vecAbsorptionParticles.end(); ++it)
     {
         stAbsorptionParticle* pParticle = *it;
@@ -906,7 +895,7 @@ void CICPlayer::SetWorldPosition(const NavPlace* pPlace)
         for (ObjectLink* pLink = ObjectLink::IterFirst(); pLink; pLink = ObjectLink::IterNext())
         {
             CIObject* pObject = CONTAINING_RECORD(pLink, CIObject, m_link);
-            pObject->SetModelOption(OffsetToSlotArg(&vOffset));
+            pObject->OnRegionShift(&vOffset);
             pObject->UpdateWorldPosition(1);
         }
         TranslateWeatherObjects(g_pGameProcess->pWeatherObjects, &vOffset);

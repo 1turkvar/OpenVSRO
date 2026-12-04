@@ -174,12 +174,12 @@ void CIObject::SetRegionPosition(WORD wRegionId, const D3DXVECTOR3* pLocalPos)
 }
 
 // 0x9C4230 (slot 14)
-void CIObject::SetModelOption(int nMode)
+void CIObject::OnRegionShift(const D3DXVECTOR3* pOffset)
 {
     if (IsInactive())
         return;
     if (m_pAnimation && m_pAnimation->m_pAnim)
-        GetCompoundObj()->SetModifierMode(nMode);   // ICompoundObj slot 11
+        GetCompoundObj()->OnRegionShift(pOffset);   // ICompoundObj slot 11
 }
 
 // 0x4DF110 (slot 15)

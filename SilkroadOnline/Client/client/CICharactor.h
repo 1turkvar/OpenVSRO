@@ -33,7 +33,7 @@ struct SSkillRowView;
 // CIParticleObj and CICMonsterNPC.
 //
 // Overridden base slots: 0-2 (metadata / dtor), 5 OnTimer, 8 OnDestroy (ClearRideLinks), 9 Update,
-// 10 Render, 13 OnEntityMessage (QueryModelInterface), 14 SetModelOption (SetEffectOption),
+// 10 Render, 13 OnEntityMessage (QueryModelInterface), 14 OnRegionShift (SetEffectOption),
 // 15 OnTransformChanged (OnMessage), 20 IsVisible (CanSelect), 21 CanDisplay, 22 LoadReferenceData,
 // 23 ReadSpawnPosition (ReadSpawnPositionAndState), 27 ApplySpawnPosition (InitializeSpawn),
 // 28 UpdateModelHeight, 29 SetName, 31 GetRefObjId (GetEffectiveReferenceId).
@@ -79,9 +79,9 @@ public:
     virtual void Render();
     // 0x9C74F0 (slot 13, QueryModelInterface): message 0x10000001 returns the engine model.
     virtual int OnEntityMessage(DWORD dwMessage, DWORD dwParam);
-    // 0x9CD390 (slot 14, SetEffectOption): the model option, then the same on every attached
-    // decoration.
-    virtual void SetModelOption(int nMode);
+    // 0x9CD390 (slot 14, SetEffectOption): shift the model by the region-change offset, then every
+    // attached decoration.
+    virtual void OnRegionShift(const D3DXVECTOR3* pOffset);
     // 0x9CF1B0 (slot 15, OnMessage).
     virtual void OnTransformChanged(int nKind, int nParam);
     // 0x9D11C0 (slot 20, CanSelect): selectable = visible, not hidden, ride not hidden, and drawn in

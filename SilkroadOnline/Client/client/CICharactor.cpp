@@ -566,11 +566,11 @@ int CICharactor::OnEntityMessage(DWORD dwMessage, DWORD dwParam)
 }
 
 // 0x9CD390 (slot 14)
-void CICharactor::SetModelOption(int nMode)
+void CICharactor::OnRegionShift(const D3DXVECTOR3* pOffset)
 {
-    CIObject::SetModelOption(nMode);
+    CIObject::OnRegionShift(pOffset);
     for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
-        SDecoView::From(*it)->vfptr->SetModelOption(SDecoView::From(*it), nMode);
+        SDecoView::From(*it)->vfptr->OnRegionShift(SDecoView::From(*it), pOffset);
 }
 
 // 0x9CF1B0 (slot 15)

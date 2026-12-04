@@ -1,6 +1,7 @@
 #pragma once
 
 #include <windows.h>                    // BYTE, DWORD
+#include <d3dx9math.h>                  // D3DXVECTOR3
 #include "EngineCommon/EngineMath.h"    // Vector3
 
 // SEffectInstanceView: a running .efp effect of the engine effect manager (SEffectManagerView, the
@@ -21,7 +22,7 @@ struct SEffectInstanceView
         void (__thiscall* SetLoop)(SEffectInstanceView* pEffect, int bLoop);
         void* reserved_05;                                                         // slot 5
         // slot 6 (+0x18): move by the region-change offset (the CIObject slot-14 argument).
-        void (__thiscall* Translate)(SEffectInstanceView* pEffect, const Vector3* pOffset);
+        void (__thiscall* Translate)(SEffectInstanceView* pEffect, const D3DXVECTOR3* pOffset);
         void* reserved_07;                                                         // slot 7
         // slot 8 (+0x20): place the effect at *pPos.
         void (__thiscall* SetPosition)(SEffectInstanceView* pEffect, const Vector3* pPos);

@@ -27,7 +27,7 @@
 // ctor 0x9C4690, dtor 0x9C46F0, Unlink 0x9C43C0, scalar deleting dtor 0x9C4740, vftable 0xDE1EFC).
 //
 // vftable (declaration order is slot order; slots 0-13 are CIEntity's):
-//   0 GetClassMetadataAddress (override)   9 Update   (override: model animation)  14 SetModelOption
+//   0 GetClassMetadataAddress (override)   9 Update   (override: model animation)  14 OnRegionShift
 //   1 GetClassMetadataValue   (override)  10 Render   (override: cull/LOD/render)  15 OnTransformChanged
 //   2 ~CIObject / scalar dtor (override)  11-13 inherited                          16 RefreshModel
 //   3-8 inherited                                                                  17 GetLodDistance
@@ -68,8 +68,10 @@ public:
     // renderer.
     virtual void Render();
 
-    // 0x9C4230 (slot 14, `retn 4`): forward a modifier mode to the model (ICompoundObj slot 11).
-    virtual void SetModelOption(int nMode);
+    // 0x9C4230 (slot 14, `retn 4`): the world origin moved to a new region (CICPlayer::SetWorldPosition
+    // calls it on every CIObject); forward the region-change offset to the model (ICompoundObj slot 11)
+    // so its effects / particles translate by it.
+    virtual void OnRegionShift(const D3DXVECTOR3* pOffset);
     // 0x4DF110 (slot 15, `retn 8`, shared nullsub): transform-change hook, called with a TRANSFORM_*
     // kind and 0. Default: nothing.
     virtual void OnTransformChanged(int nKind, int nParam);
