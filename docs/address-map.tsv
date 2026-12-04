@@ -22782,3 +22782,29 @@ sro_client	0xb92500	sub_B92500	FindMessageMapEntry
 sro_client	0xb92540	sub_B92540	InvokeMessageHandler
 sro_client	0x8449f0	sub_8449F0	InitializeGatewayConnection
 sro_client	0xb3eb30	sub_B3EB30	BindInstanceGuardPort
+sro_client	0xba3a10	sub_BA3A10	CEntityManager::GetClassMetadataAddress (vslot 0)
+sro_client	0xba3a20	sub_BA3A20	CEntityManager::GetClassMetadataValue (vslot 1)
+sro_client	0xba3940	sub_BA3940	CEntityManager::~CEntityManager
+sro_client	0xba3b50	sub_BA3B50	CEntityManager::~CEntityManager scalar deleting destructor (vslot 2)
+sro_client	0xba2820	sub_BA2820	CEntityManager::ResetEntityMaps (vslot 7)
+sro_client	0xba3b70	sub_BA3B70	CEntityManager::ClearAll (vslot 8)
+sro_client	0xba34e0	sub_BA34E0	CEntityManager::UpdateEntities (vslot 9)
+sro_client	0xba2570	sub_BA2570	CEntityManager::RenderEntities (vslot 10)
+sro_client	0xba24c0	sub_BA24C0	CEntityManager::CollectActiveEntityIds (vslot 11)
+sro_client	0xba3a70	sub_BA3A70	CEntityManager::CEntityManager
+sro_client	0xba3b80	sub_BA3B80	CEntityManager::CreateObject
+sro_client	0xba23c0	sub_BA23C0	CEntityManager::DestroyObject
+sro_client	0xba36d0	sub_BA36D0	CEntityManager::CreateEntity
+sro_client	0xba3770	sub_BA3770	CEntityManager::DeferEntityRemoval
+sro_client	0xba3200	sub_BA3200	CEntityManager::DestroyEntity
+sro_client	0xba3150	sub_BA3150	CEntityManager::ClearDeferredEntities
+sro_client	0xba3a30	sub_BA3A30	CEntityManager::Clear
+sro_client	0x517250	sub_517250	CEntityManager::FindEntity
+sro_client	0x9c4110	sub_9C4110	CEntityManagerClient::GetClassMetadataAddress (vslot 0)
+sro_client	0x9c4470	sub_9C4470	CEntityManagerClient::GetClassMetadataValue (vslot 1)
+sro_client	0x9c4120	sub_9C4120	CEntityManagerClient::~CEntityManagerClient
+sro_client	0x9c44f0	sub_9C44F0	CEntityManagerClient::~CEntityManagerClient scalar deleting destructor (vslot 2)
+sro_client	0x9c4770	sub_9C4770	CEntityManagerClient::CollectActiveEntityIds (vslot 11)
+sro_client	0x9c40f0	sub_9C40F0	CEntityManagerClient::CEntityManagerClient
+sro_client	0x9c4480	sub_9C4480	CEntityManagerClient::CreateObject
+sro_client	0x9c4020	sub_9C4020	CEntityManagerClient::DestroyObject

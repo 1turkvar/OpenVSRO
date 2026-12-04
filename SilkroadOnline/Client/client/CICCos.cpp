@@ -1,4 +1,5 @@
 #include "CICCos.h"
+#include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <d3d9.h>                               // D3DTSS_* / D3DTOP_* / D3DTA_* / D3DRS_FOGENABLE
@@ -36,8 +37,6 @@ extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no COS of owners of rela
 extern LString g_strDefaultAnimName;     // 0x00EC6280
 extern char  g_nameTextTable;            // 0x00EEDE90
 
-class CEntityManager;
-extern CEntityManager* g_pEntityManager; // 0x0110F7D8
 
 // The class tests (free; receiver = the object).
 // The COS record type predicates (free; receiver = the record).
@@ -45,11 +44,6 @@ extern BYTE  (__thiscall* IsTypeId_1_2_3_3)(const SObjectDefinition* pRecord);  
 extern BYTE  (__thiscall* IsTypeId_1_2_3_4)(const SObjectDefinition* pRecord);                  // 0x666C40
 extern BYTE  (__thiscall* IsTypeId_Flag1_1_2_3_5)(const SObjectDefinition* pRecord);            // 0x69A470
 extern BYTE  (__thiscall* IsTypeId_Flag1_1_2_3_Tier34)(const SObjectDefinition* pRecord);       // 0x69A420
-// CEntityManager members (unported).
-extern CIEntity* (__thiscall* CEntityManager_CreateEntity)(CEntityManager* pManager, const void* pRuntimeClass,
-                                                           void* pCreateParam);                 // 0xBA36D0
-extern CIEntity* (__thiscall* FindMappedValueById)(CEntityManager* pManager, DWORD dwEntityId);  // 0x517250
-extern void (__thiscall* CEntityManager_DeferEntityRemoval)(CEntityManager* pManager, CIEntity* pEntity); // 0xBA3770
 // CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
 // CGlobalDataManager members (unported).
@@ -676,19 +670,19 @@ void CICCos::Despawn(int bImmediate)
     {
         // Leave a fading copy of the model behind (and of the ride shown under it).
         // BUG(CL-1014): the decorations are NULL while the entity manager is locked.
-        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearRuntimeClass, NULL);
+        CIEntity* pDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
         SetFadeFromFull(pDisappear, m_dwEntityId, kDespawnFadeSeconds);
         if (m_pLodData->pRideModelFile)
         {
             // BUG(CL-1026): the ride is not checked.
             CICharactor* pRide = GetRideObject();
-            CIEntity* pRideDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearRuntimeClass,
+            CIEntity* pRideDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass,
                                                                    NULL);
             SetFadeFromFull(pRideDisappear, pRide->m_dwEntityId, kDespawnFadeSeconds);
         }
         return;
     }
 
-    if (FindMappedValueById(g_pEntityManager, m_dwEntityId))
-        CEntityManager_DeferEntityRemoval(g_pEntityManager, this);
+    if (g_pEntityManager->FindEntity(m_dwEntityId))
+        g_pEntityManager->DeferEntityRemoval(this);
 }

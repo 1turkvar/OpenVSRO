@@ -514,7 +514,7 @@ char CGame::Shutdown()
 
     // BUG(CL-1046): the entity manager, terrain and font texture pointers are left dangling.
     if ( g_pEntityManager )
-        g_pEntityManager->Clear();   // slot 8
+        g_pEntityManager->ClearAll();   // slot 8
     if ( g_pTerrainLightInfo )
         delete static_cast<CObj*>(g_pTerrainLightInfo);   // scalar deleting destructor (slot 2), flags 1
     if ( g_pEntityManager )

@@ -1,4 +1,5 @@
 #include "CICRide.h"
+#include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <d3dx9math.h>                          // D3DXMATRIX, D3DXMatrixIdentity
@@ -11,11 +12,6 @@
 SGWndRuntimeClass g_CICRideRuntimeClass("CICRide", CICRide::CreateObject, CICRide::DestroyObject,
                                         &g_CICNonuserRuntimeClass, sizeof(CICRide), 0);
 
-class CEntityManager;
-extern CEntityManager* g_pEntityManager; // 0x0110F7D8
-// CEntityManager members (unported).
-extern CIEntity* (__thiscall* FindMappedValueById)(CEntityManager* pManager, DWORD dwEntityId);  // 0x517250
-extern void (__thiscall* CEntityManager_DeferEntityRemoval)(CEntityManager* pManager, CIEntity* pEntity); // 0xBA3770
 // The rotation matrix of a yaw (receiver = the matrix; _13 = sin, _31 = -sin).
 extern void (__thiscall* MatrixRotationY)(D3DXMATRIX* pOut, float fAngle);                      // 0x43CDA0
 
@@ -80,8 +76,8 @@ void CICRide::Update()
     if (!pRider)
     {
         // No rider: the ride removes itself (no CICharactor update this frame).
-        if (FindMappedValueById(g_pEntityManager, m_dwEntityId))
-            CEntityManager_DeferEntityRemoval(g_pEntityManager, this);
+        if (g_pEntityManager->FindEntity(m_dwEntityId))
+            g_pEntityManager->DeferEntityRemoval(this);
         return;
     }
 

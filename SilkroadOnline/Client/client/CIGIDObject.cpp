@@ -1,4 +1,5 @@
 #include "CIGIDObject.h"
+#include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
@@ -37,10 +38,6 @@ extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoD
 // The CGInterface singleton pointer (same view as CIObject::Render's).
 extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
 
-// The entity manager (unported: CreateEntity 0xBA36D0, DeferEntityRemoval 0xBA3770) and its single
-// instance pointer.
-class CEntityManager;
-extern CEntityManager* g_pEntityManager; // 0x0110F7D8
 
 // The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported); it returns the model record
 // (SCharLodData) whose dwExtraRefData ChangeReferenceObject copies into the character.
@@ -49,12 +46,6 @@ extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
-// CEntityManager members: create an entity of a runtime class (NULL while the manager is locked),
-// look an entity up by id, queue an entity for removal.
-extern CIEntity* (__thiscall* CEntityManager_CreateEntity)(CEntityManager* pManager, const void* pRuntimeClass,
-                                                           void* pCreateParam);                 // 0xBA36D0
-extern void (__thiscall* CEntityManager_DeferEntityRemoval)(CEntityManager* pManager, CIEntity* pEntity); // 0xBA3770
-extern CIEntity* (__thiscall* FindMappedValueById)(CEntityManager* pManager, DWORD dwEntityId);  // 0x517250
 // CIDecoDisappear (owner of the record 0x110A790): start fading the entity dwTargetEntityId out over
 // fSeconds (alpha 255, rate 255 / fSeconds).
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
@@ -283,7 +274,7 @@ CIGIDObject* CIGIDObject::CreateGidObjectOfClass(const void* pRuntimeClass, DWOR
 {
     // No null check of the created entity (exact).
     CIGIDObject* pObject = static_cast<CIGIDObject*>(
-        CEntityManager_CreateEntity(g_pEntityManager, pRuntimeClass, NULL));
+        g_pEntityManager->CreateEntity(static_cast<const SGWndRuntimeClass*>(pRuntimeClass), NULL));
     pObject->SetReferenceObjectId(dwRefObjId);
     return pObject;
 }
@@ -461,7 +452,7 @@ void CIGIDObject::Despawn(int bImmediate)
     if (!bImmediate && m_pAnimation && m_pAnimation->m_pAnim)
     {
         // Leave a fading copy of the model behind; a substituted monster vanishes at once.
-        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearRuntimeClass, NULL);
+        CIEntity* pDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
         float fSeconds = kDespawnFadeSeconds;
         if (IsExactKindOf(&g_CICMonsterRuntimeClass)
             && static_cast<CICMonster*>(this)->m_dwSubstituted)
@@ -471,8 +462,8 @@ void CIGIDObject::Despawn(int bImmediate)
         return;
     }
 
-    if (FindMappedValueById(g_pEntityManager, m_dwEntityId))
-        CEntityManager_DeferEntityRemoval(g_pEntityManager, this);
+    if (g_pEntityManager->FindEntity(m_dwEntityId))
+        g_pEntityManager->DeferEntityRemoval(this);
 }
 
 // 0x9C1940 (slot 20)

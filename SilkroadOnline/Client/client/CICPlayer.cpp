@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
 #include "CICPlayer.h"
 #include <new>                                  // placement new
@@ -52,8 +53,6 @@ extern SRenderContextView g_renderContextView;   // 0x01112FB0
 extern WORD  g_wOriginRegionId;                  // 0x00EEF68C  the region the world coordinates start in
 extern void* g_pTerrainLightInfo;                // 0x0110F810  the terrain / region manager (unported)
 
-class CEntityManager;
-extern CEntityManager* g_pEntityManager;         // 0x0110F7D8
 
 // The gold of the local character (read by LoadReferenceData, handed to the inventory).
 extern ULONGLONG g_qwGold;                       // 0x00EF1AE8
@@ -143,8 +142,6 @@ extern void (__thiscall* CMessageBoxManager_CreateMessageBox)(void* pMgr, SGInte
 extern void (__thiscall* CAutoPotion_UpdatePotionThreshold)(CAutoPotion* pPotion, int nKind);   // 0x82CDB0
 // The movement-mode request (free, cdecl).
 extern void SendPacket704F(BYTE byMode);                                                        // 0x81E750
-// CEntityManager::DeferEntityRemoval (unported).
-extern void (__thiscall* CEntityManager_DeferEntityRemoval)(CEntityManager* pManager, CIEntity* pEntity); // 0xBA3770
 // The absorption trajectory (owner unresolved; STrajectory.h).
 extern void (__thiscall* STrajectory_Initialize)(STrajectory* pTraj, const Vector3* pFrom, const Vector3* pTo,
                                                  float fAngle, float fArg4, float fArg5);       // 0x9EAAA0
@@ -1179,7 +1176,7 @@ void CICPlayer::ClearPlayerAttachedEntities()
         }
         else
         {
-            CEntityManager_DeferEntityRemoval(g_pEntityManager, pEntity);
+            g_pEntityManager->DeferEntityRemoval(pEntity);
         }
     }
     m_playerAttachedEntities.clear();

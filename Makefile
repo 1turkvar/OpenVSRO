@@ -1624,6 +1624,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObjChild.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STimerListNode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIEntity.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManagerClient.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIGIDObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICharactor.obj \

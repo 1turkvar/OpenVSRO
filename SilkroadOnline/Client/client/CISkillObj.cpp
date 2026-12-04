@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
 #include "CISkillObj.h"
 #include <new>                                  // placement new
@@ -22,8 +23,6 @@
 SGWndRuntimeClass g_CISkillObjRuntimeClass("CISkillObj", CISkillObj::CreateObject, CISkillObj::DestroyObject,
                                            &g_CIGIDObjectRuntimeClass, sizeof(CISkillObj), 0);
 
-class CEntityManager;
-extern CEntityManager* g_pEntityManager; // 0x0110F7D8
 
 // The engine render context (renderer, effect manager, effect time; unported).
 extern SRenderContextView g_renderContextView;   // 0x01112FB0
@@ -33,8 +32,6 @@ struct SGlobalIdHashMapView;
 extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-extern void (__thiscall* CEntityManager_DeferEntityRemoval)(CEntityManager* pManager, CIEntity* pEntity); // 0xBA3770
-extern CIEntity* (__thiscall* FindMappedValueById)(CEntityManager* pManager, DWORD dwEntityId);  // 0x517250
 // CGlobalDataManager::FindSkillDataOnDemand (unported): the skill record of dwSkillId.
 extern SSkillDataView* (__thiscall* FindSkillDataOnDemand)(CGlobalDataManager* pMgr, DWORD dwSkillId); // 0x93F250
 // The skill table row of nId (free; receiver = the global-id hash map; logs a miss).
@@ -134,8 +131,8 @@ void CISkillObj::Update()
     {
         // The effect has ended: the object goes with it.
         m_pEffect = NULL;
-        if (FindMappedValueById(g_pEntityManager, m_dwEntityId))
-            CEntityManager_DeferEntityRemoval(g_pEntityManager, this);
+        if (g_pEntityManager->FindEntity(m_dwEntityId))
+            g_pEntityManager->DeferEntityRemoval(this);
     }
     if (m_pAnimation)
         m_pAnimation->SetAnimationBlendTime(1, 0.0f);
@@ -202,8 +199,8 @@ void CISkillObj::Despawn(int bImmediate)
         m_pEffect->vfptr->SetLoop(m_pEffect, 0);
         return;
     }
-    if (FindMappedValueById(g_pEntityManager, m_dwEntityId))
-        CEntityManager_DeferEntityRemoval(g_pEntityManager, this);
+    if (g_pEntityManager->FindEntity(m_dwEntityId))
+        g_pEntityManager->DeferEntityRemoval(this);
 }
 
 // 0x9DFB70 (slot 25)

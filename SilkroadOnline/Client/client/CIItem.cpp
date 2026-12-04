@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
 #include "CIItem.h"
 #include <new>                                  // placement new
@@ -45,18 +46,12 @@ extern BYTE  g_bShowItemNames;           // 0x00EEF5F5
 // The text table (unported).
 extern char  g_nameTextTable;            // 0x00EEDE90
 
-class CEntityManager;
-extern CEntityManager* g_pEntityManager; // 0x0110F7D8
 
 // The resource manager root (CGlobalObj member getter 0xBC1020 through the thunk 0xBBDA50).
 extern char g_resourceManagerRoot;                                                              // 0x01112FB0
 extern void* (__thiscall* ResManager_GetMember28)(void* root);                                  // 0xBC1020
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-extern CIEntity* (__thiscall* CEntityManager_CreateEntity)(CEntityManager* pManager, const void* pRuntimeClass,
-                                                           void* pCreateParam);                 // 0xBA36D0
-extern void (__thiscall* CEntityManager_DeferEntityRemoval)(CEntityManager* pManager, CIEntity* pEntity); // 0xBA3770
-extern CIEntity* (__thiscall* FindMappedValueById)(CEntityManager* pManager, DWORD dwEntityId);  // 0x517250
 // CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
 // CMsgStreamBuffer: read a WORD-length-prefixed narrow string into pOut (not yet declared on the class).
@@ -267,12 +262,12 @@ void CIItem::Despawn(int bImmediate)
     if (!bImmediate && m_pAnimation && m_pAnimation->m_pAnim)
     {
         // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
-        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearRuntimeClass, NULL);
+        CIEntity* pDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
         SetFadeFromFull(pDisappear, m_dwEntityId, kDespawnFadeSeconds);
         return;
     }
-    if (FindMappedValueById(g_pEntityManager, m_dwEntityId))
-        CEntityManager_DeferEntityRemoval(g_pEntityManager, this);
+    if (g_pEntityManager->FindEntity(m_dwEntityId))
+        g_pEntityManager->DeferEntityRemoval(this);
 }
 
 // 0x9E1460 (slot 24)
@@ -426,7 +421,7 @@ int CIItem::OnAnimationEvent(int nKind, int /*nParam*/, int /*nExtra*/)
 // 0x9E1670
 void CIItem::StartDisappearance()
 {
-    CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearRuntimeClass, NULL);
+    CIEntity* pDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
     if (pDisappear)
         SetFadeFromFull(pDisappear, m_dwEntityId, kDisappearFadeSeconds);
 }

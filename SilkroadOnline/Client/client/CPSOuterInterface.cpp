@@ -13,7 +13,8 @@
 #include "SSoundManagerView.h"                  // g_pSoundManager (snd_error)
 #include "Launcher/ClientNet.h"                 // g_pClientNet (the server notice)
 #include "SServerNotice.h"
-#include "SPerFrameObjectView.h"                // entity / terrain manager per-frame slots
+#include "CEntityManager.h"                     // g_pEntityManager
+#include "SPerFrameObjectView.h"                // the world loader per-frame slots
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 // 0x00EED954 (registered at 0xD750D0): "CPSOuterInterface", sizeof 0x10C, base CPSilkroad.
@@ -27,7 +28,6 @@ extern SGWndRuntimeClass g_CPSVersionCheckRuntimeClass;   // 0x00EEDBE4
 extern SGWndRuntimeClass g_CIFMessageBoxRuntimeClass;   // 0x00EE95A0
 
 // Engine singletons driven by Update / Render (unported).
-extern SPerFrameObjectView* g_pEntityManagerFrameView;   // 0x0110F7D8 CEntityManager
 extern SPerFrameObjectView* g_pTerrainManagerFrameView;  // 0x0110F810 terrain / region manager
 extern BYTE  g_soundManager;                              // 0x011123CC (receiver of the frame clock)
 
@@ -149,8 +149,8 @@ void CPSOuterInterface::OnTimer(DWORD dwTimerId)
 // slot 12 (0x860CC0)
 void CPSOuterInterface::UpdateChildrenAndOrder()
 {
-    if ( g_pEntityManagerFrameView )
-        g_pEntityManagerFrameView->vfptr->Update(g_pEntityManagerFrameView);
+    if ( g_pEntityManager )
+        g_pEntityManager->UpdateEntities();   // slot 9
     if ( g_pTerrainManagerFrameView )
         g_pTerrainManagerFrameView->vfptr->Update(g_pTerrainManagerFrameView);
     CPSilkroad::UpdateChildrenAndOrder();
@@ -160,8 +160,8 @@ void CPSOuterInterface::UpdateChildrenAndOrder()
 // slot 13 (0x860ED0)
 int CPSOuterInterface::DispatchEnabledPhases()
 {
-    if ( g_pEntityManagerFrameView )
-        return g_pEntityManagerFrameView->vfptr->Render(g_pEntityManagerFrameView);
+    if ( g_pEntityManager )
+        return g_pEntityManager->RenderEntities();   // slot 10
     return 0;   // the original leaves EAX untouched here
 }
 

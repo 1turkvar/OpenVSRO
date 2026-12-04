@@ -1,4 +1,5 @@
 #include "CICharactor.h"
+#include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <stdlib.h>                             // rand
@@ -29,7 +30,6 @@
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SPartyMemberView.h"
 #include "SEquipSlotView.h"
-#include "SEntityManagerView.h"
 #include "SQuestStateView.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
 #include "SPointLightParam.h"
@@ -66,9 +66,6 @@ extern D3DXVECTOR3 g_vUpNormal;          // 0x00EE5C54  (0, 1, 0): the normal in
 extern SWorldView         g_worldView;           // 0x01101950
 extern SRenderContextView g_renderContextView;   // 0x01112FB0
 
-// The entity manager (unported) and its single instance pointer.
-class CEntityManager;
-extern CEntityManager* g_pEntityManager; // 0x0110F7D8
 
 // The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported); returns the model record.
 struct SGlobalIdHashMapView;
@@ -94,9 +91,6 @@ extern const wchar_t g_szMonsterRankTextKey[];       // 0x00DA51E4
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
-extern CIEntity* (__thiscall* CEntityManager_CreateEntity)(CEntityManager* pManager, const void* pRuntimeClass,
-                                                           void* pCreateParam);                 // 0xBA36D0
-extern CIEntity* (__thiscall* FindMappedValueById)(CEntityManager* pManager, DWORD dwEntityId);  // 0x517250
 // CIDecoAppear (owner of the record 0x110A770): fade the entity dwTargetEntityId in over fSeconds.
 extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds); // 0xA48A20
 extern SCharLodData* (__thiscall* FindInGlobalIdHashMap)(SGlobalIdHashMapView* pMap, DWORD dwId,
@@ -709,7 +703,7 @@ void CICharactor::ApplySpawnPosition()
     // Newly created objects fade in. BUG(CL-1015): no null check of the created entity.
     if (m_byUnknown770)
     {
-        CIEntity* pAppear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoAppearRuntimeClass, NULL);
+        CIEntity* pAppear = g_pEntityManager->CreateEntity(&g_CIDecoAppearRuntimeClass, NULL);
         SetFadeFromZero(pAppear, m_dwEntityId, kSpawnFadeSeconds);
     }
 
@@ -1249,7 +1243,7 @@ CICharactor* CICharactor::GetRiderObject()
 {
     if (!m_dwRiderEntityId)
         return NULL;
-    return static_cast<CICharactor*>(FindMappedValueById(g_pEntityManager, m_dwRiderEntityId));
+    return static_cast<CICharactor*>(g_pEntityManager->FindEntity(m_dwRiderEntityId));
 }
 
 // 0x9CE930
@@ -1257,7 +1251,7 @@ CICharactor* CICharactor::GetRideObject()
 {
     if (!m_dwRideEntityId)
         return NULL;
-    return static_cast<CICharactor*>(FindMappedValueById(g_pEntityManager, m_dwRideEntityId));
+    return static_cast<CICharactor*>(g_pEntityManager->FindEntity(m_dwRideEntityId));
 }
 
 // 0x9C87B0
@@ -1369,8 +1363,6 @@ extern void (__thiscall* MatrixRotationY)(D3DXMATRIX* pOut, float fAngle);      
 extern void (__thiscall* PoolReleaseHandle)(SHealthUpdate* pUpdate, CICharactor* pOwner);       // 0xA560B0
 // Finish a running skill decoration (free in the index; receiver = the decoration).
 extern void (__thiscall* FinishSkillAction)(CIEntity* pDeco);                                   // 0xA53120
-// CEntityManager::DeferEntityRemoval (unported).
-extern void (__thiscall* CEntityManager_DeferEntityRemoval)(CEntityManager* pManager, CIEntity* pEntity); // 0xBA3770
 // The record type predicates (free; receiver = the record).
 extern BYTE (__thiscall* IsTypeId_1_2_3_1)(const SObjectDefinition* pRecord);                   // 0x666B80
 extern BYTE (__thiscall* IsTypeId_1_2_3_2)(const SObjectDefinition* pRecord);                   // 0x666BC0
@@ -2671,7 +2663,7 @@ void CICharactor::ClearAttachedEntities()
         }
         else
         {
-            CEntityManager_DeferEntityRemoval(g_pEntityManager, pEntity);
+            g_pEntityManager->DeferEntityRemoval(pEntity);
         }
     }
     m_attachedEntities.clear();
@@ -2835,7 +2827,7 @@ void CICharactor::UpdateStateEffect(int bShow)
 // 0x9CB7C0
 void CICharactor::SpawnPendingHitEffects()
 {
-    if (reinterpret_cast<SEntityManagerView*>(g_pEntityManager)->bUnknown3C || !g_pLocalPlayer)
+    if (g_pEntityManager->IsLocked() || !g_pLocalPlayer)
         return;
     if (!m_abyPendingHit[0] && !m_abyPendingHit[1] && !m_abyPendingHit[2] && !m_byUnknown75C)
         return;
