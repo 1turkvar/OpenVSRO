@@ -22285,3 +22285,10 @@ sro_client	0xba6f10	sub_BA6F10	CControler::WindowProc
 sro_client	0xba7240	sub_BA7240	CControler::PollEvent
 sro_client	0xba6e50	sub_BA6E50	CLockedQueue<MSG>::Push
 sro_client	0xba71b0	sub_BA71B0	CLockedQueue<MSG>::Pop
+sro_client	0xbaf340	sub_BAF340	DXUtil_Timer
+sro_client	0xbaf820	sub_BAF820	DXUtil_ConvertAnsiStringToGenericCch
+sro_client	0xbb3720	sub_BB3720	D3DUtil_SetDeviceCursor
+sro_client	0xbb4140	sub_BB4140	D3DUtil_D3DFormatToString
+sro_client	0xbb4cd0	sub_BB4CD0	D3DUtil_D3DDevTypeToString
+sro_client	0xbb4d00	sub_BB4D00	D3DUtil_MultisampleTypeToString
+sro_client	0xbb4e00	sub_BB4E00	D3DUtil_PresentIntervalToString
