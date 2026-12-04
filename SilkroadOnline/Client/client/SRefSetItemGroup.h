@@ -22,6 +22,17 @@ struct SRefSetItemGroup
         return nCount;
     }
 
+    // 0x666470 (thiscall): the set-item list key of an armor piece of this set: dwID << 16 |
+    // 3 * (byPieceGroup + 3 * (byCountry + 3 * (byDegreeGroup + 37 * byRarity))) + the armor kind
+    // (TypeID3 1..3 -> 0..2, 9..11 -> 0..2). CItemData::Parse passes the item's TypeID3, country,
+    // +0x1D4 / +0x1E0 bytes and rarity.
+    DWORD PackArmorSetKey(BYTE byTID3, BYTE byCountry, BYTE byPieceGroup, BYTE byDegreeGroup, BYTE byRarity) const
+    {
+        const DWORD dwKind = (byTID3 <= 3) ? (DWORD)(byTID3 - 1) : (DWORD)(byTID3 - 9);
+        const DWORD dwGroup = byPieceGroup + 3 * (byCountry + 3 * (byDegreeGroup + 37 * byRarity));
+        return (dwID << 16) | (3 * dwGroup + dwKind);
+    }
+
     DWORD       dwID;           // +00 column 2
     LWString    str04;          // +04 column 3
     LWString    str20;          // +20 column 4

@@ -24424,3 +24424,6 @@ sro_client	0x84b0d0	DestroyMissionRecord	SEnvironmentRecord::~SEnvironmentRecord
 sro_client	0x8a5640	DeserializeMovement	SMoveDestination::Read
 sro_client	0x97c3b0	ResetPartyRecord	SPartyRegEntry::Reset
 sro_client	0x84a7f0	FormatTimeNoticeMessage	FormatTimeNoticeMessage
+sro_client	0x8ca6a0	sub_8CA6A0	CTextStringManager::CTextStringManager
+sro_client	0x666470	sub_666470	SRefSetItemGroup::PackArmorSetKey
+sro_client	0x946d30	sub_946D30	CGlobalDataManager::GetOrCreateSetItemList

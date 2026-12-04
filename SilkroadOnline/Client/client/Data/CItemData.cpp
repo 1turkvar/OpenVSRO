@@ -12,48 +12,13 @@
 #include "client/Data/SpecialItemSet.h"         // GetSpecialItemSet / RegisterSpecialItem
 #include "client/CGlobalDataManager.h"          // g_GlobalDataManager.GetItemData (0x93F5F0)
 
+#include "client/SRefSetItemGroup.h"             // SRefSetItemGroup::PackArmorSetKey (0x666470)
+#include "client/SSetItemList.h"
+
 // --- globals ---
-extern char g_gameDataManager;                  // 0xEEDF08 global static-data manager
 // 0xEE73C0: the character visual-change table (really the derived CDataManager; the base method is
 // all this file calls).
 extern CharacterVisualChange::CDataManagerCore g_charVisualChangeData;
-
-// --- foreign (unported) record views and helpers used by Parse ---
-
-// Equipment-set data record (foreign; set-record map at g_gameDataManager +0x6E0). Partial offset
-// view -- only the two fields the item parse touches; the rest of the record is opaque.
-struct SItemSetRecordView
-{
-    // 0x666470 (thiscall on the record): the set-item list key of an armor piece:
-    // dwKeyBase << 16 | 3 * (byExt1C4 + 3 * (byCountry + 3 * (byExt1D0 + 37 * byRarity))) + the
-    // armor kind (TypeID3 1..3 -> 0..2, 9..11 -> 0..2).
-    DWORD PackArmorSetKey(BYTE byTID3, BYTE byCountry, BYTE byExt1C4, BYTE byExt1D0, BYTE byRarity) const
-    {
-        const DWORD dwKind = (byTID3 <= 3) ? (DWORD)(byTID3 - 1) : (DWORD)(byTID3 - 9);
-        const DWORD dwGroup = byExt1C4 + 3 * (byCountry + 3 * (byExt1D0 + 37 * byRarity));
-        return (dwKeyBase << 16) | (3 * dwGroup + dwKind);
-    }
-
-    DWORD dwKeyBase;            // +00 the packed type word with its pad: the set keys' high half
-    DWORD dwID;                 // +04 set record id
-    BYTE  _reserved_008[0x9C];  // +08 .. +0xA3
-    DWORD dwItemClassMask;      // +0xA4 the ten CanXxx bytes reinterpreted; = SRefSetItemGroup::dwEquipSlotMask
-                                //   (popcounted by SRefSetItemGroup::CountEquipSlots 0x9733C0)
-};
-C_ASSERT(FIELD_OFFSET(SItemSetRecordView, dwID) == 0x04);
-C_ASSERT(FIELD_OFFSET(SItemSetRecordView, dwItemClassMask) == 0xA4);
-
-// Set-item-list bucket (foreign; map at g_gameDataManager +0x708; raw operator new(0x2C)).
-struct SSetItemList
-{
-    DWORD dwKey;        // +00
-    DWORD adwItem[10];  // +04 member item ids, 0 = free slot
-};
-C_ASSERT(sizeof(SSetItemList) == 0x2C);
-
-// Manager lookups (thiscall on g_gameDataManager).
-SItemSetRecordView* GameData_GetSetRecord(void* pManager, DWORD dwSetId);           // 0x941280
-SSetItemList*       GameData_GetOrCreateSetItemList(void* pManager, DWORD dwKey);   // 0x946D30
 
 // 0x973680 (cdecl): the equipment category bit of an item type word -- the armor pieces by TypeID4
 // (1 head, 4 shoulders, 2 chest, 16 legs, 8 hands, 32 feet), 64 a TypeID3 6 weapon, 128 a shield,
@@ -147,15 +112,15 @@ DWORD CItemData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
     m_record.dwSetId = (DWORD)pLine->ReadInt(NULL, true);
     if (m_record.dwSetId)
     {
-        SItemSetRecordView* pSet = GameData_GetSetRecord(&g_gameDataManager, m_record.dwSetId);
+        SRefSetItemGroup* pSet = g_GlobalDataManager.FindSetItemGroup(m_record.dwSetId);   // 0x941280
         if (pSet)                                               // quirk 6: silently skipped if absent
         {
             int nNeed = 1;
             int nIdx = GetEquipSlotFromTypeId(m_record.wTypeBits);          // 0x9DB5E0
-            pSet->dwItemClassMask |= (1u << nIdx);
+            pSet->dwEquipSlotMask |= (1u << nIdx);
             if (nIdx >= 11)
             {
-                pSet->dwItemClassMask |= 0x1000;
+                pSet->dwEquipSlotMask |= 0x1000;
                 nNeed = 2;                                      // two slots for idx >= 11
             }
             DWORD dwKey;
@@ -164,11 +129,11 @@ DWORD CItemData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
                                               (BYTE)m_record.dwExt1C4, m_record.byExt1D0,
                                               (BYTE)m_record.dwRarity);
             else
-                dwKey = (pSet->dwKeyBase << 16)
+                dwKey = (pSet->dwID << 16)
                       | (9 * (m_record.byCountryCopy
                               + 3 * (m_record.byExt1D0 + 37 * m_record.dwRarity)) + 5);
-            SSetItemList* pList = GameData_GetOrCreateSetItemList(&g_gameDataManager, dwKey);
-            for (int i = 0; i < 10 && nNeed; ++i)
+            SSetItemList* pList = g_GlobalDataManager.GetOrCreateSetItemList(dwKey);  // 0x946D30
+            for (int i = 0; i < SSetItemList::ITEM_COUNT && nNeed; ++i)
             {
                 if (pList->adwItem[i] == m_record.dwID)
                     --nNeed;
