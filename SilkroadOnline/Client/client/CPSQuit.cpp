@@ -11,15 +11,13 @@
 #include "CGWorld.h"                            // g_pGWorld (the world loader)
 #include "SSoundManagerView.h"                  // g_pSoundManager: the music
 #include "SWorldView.h"                         // g_World: the caches
+#include "CStreamingMusicPlayer.h"              // DestroyGlobalAudioStream
 
 // 0x00EED894 (registered at 0xD74630): "CPSQuit", sizeof 0xE4, base CPSilkroad.
 SGWndRuntimeClass g_CPSQuitRuntimeClass("CPSQuit", CPSQuit::CreateObject, CPSQuit::DestroyObject,
                                         &g_CPSilkroadRuntimeClass, sizeof(CPSQuit), 0);
 
 extern SWorldView           g_worldView;                 // 0x01101950 (accessor 0x9EDD60 inlined)
-
-// 0xBB6260 (free): destroy the global audio stream (0x011114A8) when it exists.
-extern void DestroyGlobalAudioStream();
 
 // 0x84CBA0
 CPSQuit::CPSQuit()   // : CPSilkroad()

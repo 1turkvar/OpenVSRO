@@ -21,7 +21,7 @@ class CGFontTexture;
 class CGEffSoundBody;
 class CStringCheck;
 class CMsgStreamBuffer;
-struct SAudioDeviceView;
+class IDxSound;
 
 // CGame (RTTI .?AVCGame@@, primary vftable 0xDD3F4C, 18 slots; secondary vftable 0xDD3F44 for the
 // CMsgHandler sub-object at +0x20; sizeof 0x960 -- the factory CreateObject 0x8495E0 allocates 2400
@@ -230,7 +230,7 @@ public:
     DWORD                         m_bPumpMessages;          // +0x490 Initialize sets 1; SetNextProcess clears it
     CGFontTexture*                m_pFontTexture;           // +0x494 owned (Shutdown deletes it)
     CClientMsg                    m_clientMsg;              // +0x498 the received / sent message streams
-    SAudioDeviceView*             m_pAudioDevice;           // +0x4C0 from the resource manager (released by Shutdown)
+    IDxSound*                     m_pAudioDevice;           // +0x4C0 from the resource manager (released by Shutdown)
     IFileManager*                 m_pMediaFM;               // +0x4C4 Media.pk2 (global 0x00EED344)
     IFileManager*                 m_pMapFM;                 // +0x4C8 Map.pk2
     IFileManager*                 m_pDataFM;                // +0x4CC Data.pk2 (global 0x00EED34C)

@@ -1896,8 +1896,52 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\Launcher\ClientNetData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Launcher\ClientNet.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Launcher\ClientProcess.obj \
-	$(CL_OBJ)\Common\Framework\MassiveMsg.obj
+	$(CL_OBJ)\Common\Framework\MassiveMsg.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\COggStreamDecoder.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CStreamingMusicPlayer.obj \
+	$(CL_VORBIS_OBJS)
 
+# libogg 1.1.3 / libvorbis 1.2.0 (the official Xiph sources in ThirdParty): the client links
+# libvorbisfile statically (sro_client 0xCC5080..0xCC77C0, OggVorbis_File 0x2D0) for the streaming
+# music (CStreamingMusicPlayer). The decoder files of win32\vorbis_static.dsp plus vorbisfile.c;
+# lookup.c is #included by lsp.c.
+CL_VORBIS_INC = /IThirdParty\libogg-1.1.3\include /IThirdParty\libvorbis-1.2.0\include
+CL_DEFS = $(CL_DEFS) $(CL_VORBIS_INC)
+CL_VORBIS_OBJS = $(CL_OBJ)\ThirdParty\libogg-1.1.3\src\bitwise.obj \
+	$(CL_OBJ)\ThirdParty\libogg-1.1.3\src\framing.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\analysis.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\bitrate.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\block.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\codebook.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\envelope.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\floor0.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\floor1.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\info.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\lpc.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\lsp.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\mapping0.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\mdct.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\psy.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\registry.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\res0.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\sharedbook.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\smallft.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\synthesis.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\window.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\vorbisfile.obj
+
+{ThirdParty\libogg-1.1.3\src}.c{$(CL_OBJ)\ThirdParty\libogg-1.1.3\src}.obj::
+	cl @<<
+$(CFLAGS) $(CL_VORBIS_INC) /wd4244 /wd4267 /wd4996 /Fo$(CL_OBJ)\ThirdParty\libogg-1.1.3\src\ /Fd$(CL_OBJ)\ThirdParty\libogg-1.1.3\src\ $<
+<<
+
+{ThirdParty\libvorbis-1.2.0\lib}.c{$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib}.obj::
+	cl @<<
+$(CFLAGS) $(CL_VORBIS_INC) /wd4244 /wd4267 /wd4305 /wd4996 /Fo$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\ /Fd$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\ $<
+<<
+
+$(CL_OBJ)\ThirdParty\libogg-1.1.3\src \
+$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib \
 $(CL_OBJ)\JMX_Library\BSLib \
 $(CL_OBJ)\SilkroadOnline\Client\Launcher \
 $(CL_OBJ)\Common\Framework \
@@ -1991,7 +2035,7 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\EngineCommon\ /Fd$(C
 
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\SilkroadOnline\Client\Launcher $(CL_OBJ)\Common\Framework $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\SilkroadOnline\Client\Launcher $(CL_OBJ)\Common\Framework $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\ThirdParty\libogg-1.1.3\src $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 

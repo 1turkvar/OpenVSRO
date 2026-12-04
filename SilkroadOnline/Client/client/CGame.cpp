@@ -35,7 +35,8 @@
 #include "ISNGDynVB.h"
 #include "SRenderContextView.h"
 #include "SResourceManagerView.h"
-#include "SAudioDeviceView.h"
+#include "IDxSound.h"                         // m_pAudioDevice (the CDxSound of the resource manager)
+#include "CStreamingMusicPlayer.h"            // CreateGlobalAudioStream / DestroyGlobalAudioStream
 #include "SWorldView.h"
 #include "Launcher/ClientNet.h"               // g_pClientNet (CClientNet)
 #include "SSoundManagerView.h"
@@ -142,10 +143,7 @@ extern IDirect3DTexture9* CreateTextureFromFile(IDirect3DDevice9* pDev, IFileMan
 extern int   BindControl(int nArg0, int nArg1, int nArg2);                                            // 0x4FF8C0
 
 // Audio.
-extern void SubmitBufferDesc(void* pDesc);                                                            // 0xA63680
-extern void CreateGlobalAudioStream(HWND hWnd, void* pSoundObject, IFileManager* pMusicFM,
-                                    void (*pfnSubmit)(void* pDesc));                                  // 0xBB6340
-extern void DestroyGlobalAudioStream();                                                               // 0xBB6260
+extern void PostMusicFinishedMessage(LONG lGeneration);                                               // 0xA63680
 extern void DestroyAudioSingleton();                                                                  // 0xA63540
 
 // Shut-down of the data managers.
@@ -442,11 +440,10 @@ char CGame::Initialize(int /*nParam*/)
     // the global music stream, the music volume.
     SResourceManagerView* pResourceManager = g_renderContextView.pResourceManager;   // 0xBBDA50
     m_pAudioDevice = pResourceManager->vfptr->GetAudioDevice(pResourceManager);
-    if ( m_pAudioDevice->vfptr->Initialize(m_pAudioDevice, GetHWnd(), 2, 22, 16, 1, 10.0f) )
+    if ( m_pAudioDevice->Create(GetHWnd(), DSSCL_PRIORITY, 22, 16, 1, 10.0f) )
         g_renderContextView.pAudioDevice = m_pAudioDevice;                              // 0xBBDB40
-    m_pAudioDevice->vfptr->SetDistanceRange(m_pAudioDevice, 100.0f, 300.0f);
-    CreateGlobalAudioStream(GetHWnd(), m_pAudioDevice->vfptr->GetSoundObject(m_pAudioDevice), m_pMusicFM,
-                            SubmitBufferDesc);
+    m_pAudioDevice->SetDistanceRange(100.0f, 300.0f);
+    CreateGlobalAudioStream(GetHWnd(), m_pAudioDevice->GetDirectSound(), m_pMusicFM, PostMusicFinishedMessage);
     if ( m_audioOptions.abMute[SAudioOptions::CHANNEL_MUSIC] )
         g_pSoundManager->vfptr->SetMusicVolume(g_pSoundManager, -10000);
     else
@@ -493,7 +490,7 @@ char CGame::Shutdown()
     CGWnd::DestroyWnd(m_pConsole);
     m_pConsole = NULL;
     DestroyGlobalAudioStream();
-    m_pAudioDevice->vfptr->Release(m_pAudioDevice);
+    m_pAudioDevice->Release();
 
     ReleaseGraphicsObject(m_pMediaFM);
     ReleaseGraphicsObject(m_pMapFM);
