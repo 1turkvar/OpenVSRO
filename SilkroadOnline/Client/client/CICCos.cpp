@@ -1,4 +1,5 @@
 #include "CICCos.h"
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <d3d9.h>                               // D3DTSS_* / D3DTOP_* / D3DTA_* / D3DRS_FOGENABLE
@@ -33,7 +34,6 @@ extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoD
 extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no COS of owners of relation 201 / 203 are drawn
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no COS of owners of relation 202 / 204 are drawn
 extern LString g_strDefaultAnimName;     // 0x00EC6280
-extern char  g_nameTextTable;            // 0x00EEDE90
 
 class CEntityManager;
 extern CEntityManager* g_pEntityManager; // 0x0110F7D8
@@ -68,8 +68,6 @@ extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, C
 // The spawn-packet string reader (free; narrow string with a 16-bit length).
 extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
 // The text table lookups (free; receiver = the table).
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
-extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
 // CCObjCharacter (unported): the model of characters with equipment (operator new 0x1A4).
 extern CCObjAnimation* (__thiscall* CCObjCharacter_Construct)(void* pMemory, CICharactor* pOwner); // 0xA61C90
 
@@ -598,9 +596,9 @@ void CICCos::ReadCustomData(CMsgStreamBuffer* pMsg)
     if (m_strName.empty())
     {
         if (byObjectKind == KIND_DEFAULT)
-            m_strName = *TextTable_GetText(&g_nameTextTable, s_szNewCosTitle);
+            m_strName = *g_TextStringManager.GetText(s_szNewCosTitle);
         else
-            m_strName = *GetTextByAnsiKey(&g_nameTextTable, &m_pCharRecord->strNameStrID);
+            m_strName = *g_TextStringManager.GetText(m_pCharRecord->strNameStrID);
     }
     if (GetCosKind() != COS_PICK)
     {

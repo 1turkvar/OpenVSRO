@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "SGWndRuntimeClass.h"
 #include "CIItem.h"
 #include <new>                                  // placement new
@@ -43,7 +44,6 @@ extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoD
 // Item names are shown near the player (a key toggles it; cleared with the interface focus).
 extern BYTE  g_bShowItemNames;           // 0x00EEF5F5
 // The text table (unported).
-extern char  g_nameTextTable;            // 0x00EEDE90
 
 class CEntityManager;
 extern CEntityManager* g_pEntityManager; // 0x0110F7D8
@@ -62,8 +62,6 @@ extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEn
 // CMsgStreamBuffer: read a WORD-length-prefixed narrow string into pOut (not yet declared on the class).
 extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
 // The text table lookups (free; receiver = the table).
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
-extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
 
 namespace
 {
@@ -351,12 +349,12 @@ void CIItem::ReadSpawnData(CMsgStreamBuffer* pMsg)
         {
             wchar_t szName[kNameBufferChars];
             swprintf_s(szName, kNameBufferChars, L"%d %s", m_dwGoldAmount,
-                       TextTable_GetText(&g_nameTextTable, s_szGoldText)->c_str());
+                       g_TextStringManager.GetText(s_szGoldText)->c_str());
             m_strName.assign(szName, wcslen(szName));
         }
         else
         {
-            const wchar_t* pszName = GetTextByAnsiKey(&g_nameTextTable, &pRec->strNameStrID)->c_str();
+            const wchar_t* pszName = g_TextStringManager.GetText(pRec->strNameStrID)->c_str();
             m_strName.assign(pszName, wcslen(pszName));
             if (!m_strOwnerName.empty())
             {

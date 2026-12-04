@@ -1,4 +1,5 @@
 #include "CICharactor.h"
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <stdlib.h>                             // rand
@@ -87,8 +88,7 @@ extern DWORD g_adwPendingBuffSkill[];          // 0x00EF0AB8
 extern DWORD g_adwPendingBuffToken[];          // 0x00EEFB18
 extern BYTE  g_abPendingBuffFlag[];            // 0x00EEF730
 
-// The text tables (unported): the name table (0x00EEDE90) and the key of the monster rank prefix.
-extern char g_nameTextTable;                         // 0x00EEDE90
+// The key of the monster rank prefix in the UI text table (g_TextStringManager).
 extern const wchar_t g_szMonsterRankTextKey[];       // 0x00DA51E4
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
@@ -113,8 +113,6 @@ extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LStrin
 // CGlobalDataManager::FindSkillDataOnDemand (unported member).
 extern SSkillDataView* (__thiscall* FindSkillDataOnDemand)(CGlobalDataManager* pMgr, DWORD dwSkillId); // 0x93F250
 // The text table lookups (free; receiver = the table).
-extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);              // 0x8C9C30
 // CQuestManager::FindActiveQuest (unported): the active quest of the NPC dwGID, or NULL. The local
 // player's quest manager is CICPlayer::m_pQuestManager (+0x20D0, inline getter 0x9D4C60).
 class CQuestManager;
@@ -673,7 +671,7 @@ void CICharactor::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
 
     if (m_strName.empty())
     {
-        const LWString* pName = GetTextByAnsiKey(&g_nameTextTable, &m_pCharRecord->strNameStrID);
+        const LWString* pName = g_TextStringManager.GetText(m_pCharRecord->strNameStrID);
         m_strName.assign(pName->c_str(), wcslen(pName->c_str()));
     }
 }
@@ -774,7 +772,7 @@ void CICharactor::SetName(const LWString* pName, int bRebuild)
         else if (IsKindOf(&g_CICMonsterRuntimeClass)
                  && static_cast<CICMonster*>(this)->m_byRarity == CICMonster::RARITY_RANK_PREFIX)
         {
-            strLabel.assign(TextTable_GetText(&g_nameTextTable, g_szMonsterRankTextKey)->c_str());
+            strLabel.assign(g_TextStringManager.GetText(g_szMonsterRankTextKey)->c_str());
             LWString strPrefix = strLabel + L" ";
             strLabel.assign(strPrefix + m_strName, 0, LWString::npos);
         }

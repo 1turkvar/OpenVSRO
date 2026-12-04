@@ -1,4 +1,5 @@
 #include "CICScriptObj.h"
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <stdlib.h>                             // rand
@@ -38,7 +39,6 @@ extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 extern LString g_strRiderAnimation;      // 0x00EC62F0
 
 // The text table (unported).
-extern char g_nameTextTable;             // 0x00EEDE90
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 extern CIEntity* (__thiscall* CEntityManager_CreateEntity)(CEntityManager* pManager, const void* pRuntimeClass,
@@ -50,7 +50,6 @@ extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEn
 extern SCharLodData* (__thiscall* FindInGlobalIdHashMap)(SGlobalIdHashMapView* pMap, DWORD dwId,
                                                          const SObjectDefinition* pFallback);   // 0xA95D30
 // The text table lookup (free; receiver = the table).
-extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
 
 namespace
 {
@@ -271,14 +270,14 @@ int CICScriptObj::SetupScriptCharacter(const LWString& strCodeName, WORD wRegion
     m_fHwanSpeedRatio = kScriptHwanSpeed;
 
     // The name from the name table; an unnamed record takes its original object's name.
-    const LWString* pName = GetTextByAnsiKey(&g_nameTextTable, &m_pCharRecord->strNameStrID);
+    const LWString* pName = g_TextStringManager.GetText(m_pCharRecord->strNameStrID);
     m_strName.assign(pName->c_str(), wcslen(pName->c_str()));
     if (m_strName.empty())
     {
         SObjectDefinition* pOrg = reinterpret_cast<SObjectDefinition*>(
             g_GlobalDataManager.sub_9461A0(m_pCharRecord->strOrgObjCodeName));
         if (pOrg)
-            m_strName.assign(GetTextByAnsiKey(&g_nameTextTable, &pOrg->strNameStrID)->c_str());
+            m_strName.assign(g_TextStringManager.GetText(pOrg->strNameStrID)->c_str());
     }
 
     LoadModelWithFallback(&m_pCharRecord->strModelFile, 1);

@@ -1,4 +1,5 @@
 #include "CGame.h"
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "client.h"                             // TopLevelExceptionFilter, g_bDebugMode
 #include "BSLib/BSDebug.h"                      // BSAssertDialog (0x49E490)
 #include "BSLib/Util/StringCheck.h"             // CStringCheck (m_pStringCheck), CStringLineReader, STRING_SEPARATORS
@@ -104,7 +105,6 @@ struct SGlobalIdHashMapView;
 extern SGlobalIdHashMapView g_globalIdHashMap;           // 0x0110AF80 the model / animation / visual records
 extern char                g_GFontCharManager;           // 0x00EEDD28 the CGFontCharManager instance (unported)
 extern char                g_renderCache;                // 0x011131F4 the render cache (unported)
-extern char                g_nameTextTable;              // 0x00EEDE90 the text tables
 extern void*               g_pTerrainLightInfo;          // 0x0110F810
 
 // The render context's device binding (members of the object at 0x01112FB0, reached through the
@@ -120,9 +120,6 @@ extern void InitializeEasyFx(SEffectManagerView** ppManager, IFileManager* pFM, 
 extern void ShutdownEasyFx(SEffectManagerView* pManager);                                            // 0xC85060
 
 // Text tables.
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);         // 0x8C9C30
-extern char (__thiscall* TextTable_LoadTextStrings)(void* pTable, const char* pszPath, DWORD dwLanguage,
-                                                    IFileManager* pFM, int nColumn, int bFlag);      // 0x8CAC30
 
 // Textures and the world callbacks.
 extern IDirect3DTexture9* CreateTextureFromFile(IDirect3DDevice9* pDev, IFileManager* pFM, const LString& path,
@@ -147,7 +144,6 @@ extern void ShutdownAsyncObjects();                                             
 extern void PrepareOverlayRenderState();                                                              // 0x8408C0
 
 // Pack files and text tables.
-extern char (__thiscall* TextTable_LoadDefineStrings)(void* pTable, const char* pszPath, IFileManager* pFM); // 0x8CA8F0
 
 // The network interface's outgoing message (BSNet CMsg; its header cannot be included after
 // windows.h, so the one member used here is a typed extern).
@@ -679,13 +675,13 @@ char CGame::Startup()
     for ( size_t i = 0; i < sizeof(kTextTables) / sizeof(kTextTables[0]); ++i )
     {
         sprintf_s(szPath, sizeof(szPath), kTextTables[i].pszFormat, m_settings.strMediaPath.c_str());
-        TextTable_LoadTextStrings(&g_nameTextTable, szPath, m_settings.dwLanguage, m_pMediaFM, -1,
+        g_TextStringManager.LoadTextStrings(szPath, m_settings.dwLanguage, m_pMediaFM, -1,
                                   kTextTables[i].bFlag);
     }
 
     for ( size_t i = 0; i < sizeof(kFontFaces) / sizeof(kFontFaces[0]); ++i )
     {
-        LString strFaceName = WideToLString(*TextTable_GetText(&g_nameTextTable, L"UIC_STT_FONTNAME"));
+        LString strFaceName = WideToLString(*g_TextStringManager.GetText(L"UIC_STT_FONTNAME"));
         CreateFontFace(kFontFaces[i].nHeight, kFontFaces[i].nPointSize, strFaceName.c_str(), 0, 1, 0);
     }
     return 1;
@@ -826,7 +822,7 @@ void CGame::OpenPackFiles()
       || !m_pParticlesFM->IsOpen() )
         ExitOnPackFileError();
 
-    TextTable_LoadDefineStrings(&g_nameTextTable, "resinfo\\stringtext.txt", m_pMediaFM);
+    g_TextStringManager.LoadDefineStrings("resinfo\\stringtext.txt", m_pMediaFM);
     m_pMapFM->SetConfig(1, 500);
     m_pDataFM->SetConfig(1, 500);
     m_pMapFM->SetConfig(2, 1);
@@ -1376,14 +1372,14 @@ INT_PTR CALLBACK DriverDateDialogProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARA
 
         // The message: its first "\n" (backslash, n) becomes a line break. Without one the result is
         // the text, a line break and the text from its second character (npos + 2 wraps to 1).
-        LWString strText(TextTable_GetText(&g_nameTextTable, L"UILM_MSG_DRIVER_UPDATE")->c_str());
+        LWString strText(g_TextStringManager.GetText(L"UILM_MSG_DRIVER_UPDATE")->c_str());
         size_t nBreak = strText.find(L"\\n", 0, 2);
         LWString strMessage(strText, 0, nBreak);
         strMessage.append(L"\n", 1);
         strMessage.append(LWString(strText, nBreak + 2, strText.size()), 0, LWString::npos);
         SetWindowTextW(GetDlgItem(hDlg, 1002), strMessage.c_str());
 
-        strText.assign(TextTable_GetText(&g_nameTextTable, L"UILM_MSG_DRIVER_UPDATE_2")->c_str());
+        strText.assign(g_TextStringManager.GetText(L"UILM_MSG_DRIVER_UPDATE_2")->c_str());
         SetWindowTextW(GetDlgItem(hDlg, 1000), strText.c_str());
         return TRUE;
     }

@@ -9,3 +9,10 @@ const LWString* CTextStringManager::GetText(const wchar_t* pszKey)
     LString strKey = WideToLString(pszKey);
     return GetTextEntry(strKey);
 }
+
+// 0x8C9BB0
+const LWString* CTextStringManager::GetText(const LWString& strKey)
+{
+    LString strNarrowKey = WideToLString(strKey);
+    return GetTextEntry(strNarrowKey);
+}

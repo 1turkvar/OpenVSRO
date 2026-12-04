@@ -1,4 +1,5 @@
 #include "CICUser.h"
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <d3d9.h>                               // IDirect3DDevice9 (the render device)
@@ -56,7 +57,6 @@ struct SGlobalIdHashMapView;
 extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
 // The text tables (unported): the name table.
-extern char g_nameTextTable;                     // 0x00EEDE90
 
 // The default animation-set name (entry 0 of the runtime LString table).
 extern LString g_strDefaultAnimName;             // 0x00EC6280
@@ -112,8 +112,8 @@ extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                
 // The skill row of an id, logging a miss (free; receiver = the global-id hash map).
 extern const SSkillRowView* (__thiscall* FindInGlobalIdHashMapOrLog)(SGlobalIdHashMapView* pMap, int nId); // 0xA95DC0
 // The text table lookups (free; receiver = the table).
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
-extern LWString* (__thiscall* WStringFromQuotedLine)(void* pTable, LWString* pOut, const wchar_t* pszSource); // 0x8C7110
+extern LWString* (__thiscall* WStringFromQuotedLine)(CTextStringManager* pTable, LWString* pOut,
+                                                    const wchar_t* pszSource);                    // 0x8C7110
 // The record type predicates (free; receiver = the item record / its type word).
 extern BOOL (__thiscall* IsShieldItemTypeId)(const WORD* pTypeId);                              // 0x56FAB0
 extern BYTE (__thiscall* IsTypeId_3_1_7_Tier123)(const SItemDataView* pItem);                   // 0x666E60
@@ -1289,9 +1289,9 @@ void CICUser::SetSiegeAuthority(BYTE byAuthority)
     default:
         return;
     }
-    const LWString* pText = TextTable_GetText(&g_nameTextTable, pszKey);
+    const LWString* pText = g_TextStringManager.GetText(pszKey);
     LWString strTitle;
-    WStringFromQuotedLine(&g_nameTextTable, &strTitle, pText->c_str());
+    WStringFromQuotedLine(&g_TextStringManager, &strTitle, pText->c_str());
     m_strSiegeTitle.assign(strTitle);
 }
 

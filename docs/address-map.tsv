@@ -22918,3 +22918,4 @@ sro_client	0x8b48b0	sub_8B48B0	CGFontTexture::DrawTextAt
 sro_client	0x8b4260	sub_8B4260	CGFontTexture::Render
 sro_client	0x8b2d30	sub_8B2D30	CGFontTexture::BuildBackgroundVertices
 sro_client	0x8b4d90	sub_8B4D90	CGFontTexture::RenderBackground
+sro_client	0x8c9bb0	sub_8C9BB0	CTextStringManager::GetText(const LWString&)

@@ -1,4 +1,5 @@
 #include "CNInterfaceManager.h"
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "SNInterfaceRecord.h"
 #include "SNInterfaceFileRecord.h"
 #include "SNIFTextBoxView.h"
@@ -38,8 +39,6 @@ extern SGWndRuntimeClass* (__cdecl* FindRuntimeClassByName)(const LString* pName
 extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);            // 0xB94B70
 
 // The name/text table (unported) and its lookup by a wide key.
-extern char g_nameTextTable;                                                                // 0x00EEDE90
-extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey); // 0x8C9BB0
 
 // --- the embedded CNGFontTexture of the text board (unported members) ---
 // 0x4774F0 / 0x477690: set / clear state-flag mask nMask of state nState (5 = all four states).
@@ -357,7 +356,7 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
 
         // The window text: the text-table entry of the layout's text key.
         LWString wstrKey = MultiToLWString(pFile->szTextKey);
-        pWnd->SetText(GetTextByAnsiKey(&g_nameTextTable, &wstrKey)->c_str());
+        pWnd->SetText(g_TextStringManager.GetText(wstrKey)->c_str());
 
         if ( IsExactKindOf(pWnd, &g_CNIFTextBoxRuntimeClass) )
         {
@@ -365,7 +364,7 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
             // key shows the entry name instead.
             LWString wstrText = MultiToLWString(pFile->szTextKey);
             if ( !wstrText.empty() )
-                wstrText = *GetTextByAnsiKey(&g_nameTextTable, &wstrText);
+                wstrText = *g_TextStringManager.GetText(wstrText);
             else if ( m_bEditMode )
                 wstrText = MultiToLWString(pFile->szName);
 
