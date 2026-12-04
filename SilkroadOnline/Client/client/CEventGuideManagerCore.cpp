@@ -5,7 +5,7 @@
 
 #include "gfx/gfxmainframe/StringProcessW.h"     // CStringProcessW::ReadInt / ReadToken (ported)
 #include "gfx/gfxmainframe/StringSeparatorsW.h"  // STRING_SEPARATORS_W
-#include "Data/RefShopLookups.h"                 // g_GlobalDataManager, SItemDataView, GetItemData (0x93F5F0)
+#include "Data/RefShopLookups.h"                 // g_GlobalDataManager, SItemRecord, GetItemData (0x93F5F0)
 #include "CICPlayer.h"                           // g_pLocalPlayer (the local character)
 
 // ---------------------------------------------------------------------------
@@ -14,7 +14,7 @@
 
 // The local player the collectors read is the real CICPlayer (g_pLocalPlayer, CICPlayer.h).
 
-// Fuller view of the foreign item record (RefObjItem row) than Data/RefShopLookups.h's SItemDataView:
+// Fuller view of the item record (RefObjItem row) than SItemRecord (Data/CItemData.h) names yet:
 // the guide item collector also reads the representative-name string and the level-ref table.
 struct SGuideItemLevelRef
 {
@@ -107,7 +107,7 @@ static void CollectRegionConditions(DWORD dwSub, LVector<int>::Type& out)
 // 0x979360
 static void CollectItemConditions(DWORD dwItemRefId, LVector<int>::Type& out)
 {
-    SItemDataView* pRaw = g_GlobalDataManager.GetItemData(dwItemRefId);   // 0x93F5F0
+    SItemRecord* pRaw = g_GlobalDataManager.GetItemData(dwItemRefId);   // 0x93F5F0
     if (pRaw)
     {
         SGuideItemView* pItem = reinterpret_cast<SGuideItemView*>(pRaw);

@@ -11,7 +11,7 @@
 #include "CCOSDataMgr.h"                        // the local character's pets (SetStallOpen)
 #include "CNGFontCharManager.h"                 // SNGFontVertex (the screen-space vertex)
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
-#include "Data/RefShopLookups.h"                // g_GlobalDataManager, SItemDataView
+#include "Data/RefShopLookups.h"                // g_GlobalDataManager, SItemRecord
 #include "Data/SObjectDefinition.h"             // GetEffectiveReferenceData()->byCountry
 #include "SGuildView.h"
 #include "SCharDependentDataView.h"
@@ -27,6 +27,7 @@
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the interface windows by id
 #include "SGInterfaceView.h"
 #include "TypeID.h"                             // STypeID: the shield / job-suit predicates
+#include "WStringFromQuotedLine.h"              // the siege title text
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class records (each class's slot 0 returns its record) and CICUser's class id.
@@ -107,9 +108,6 @@ extern void (__thiscall* BeginSkillAction)(CIEntity* pDeco, DWORD dwToken, CIGID
 extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                // 0xA950A0
 // The skill row of an id, logging a miss (free; receiver = the global-id hash map).
 extern const SSkillRowView* (__thiscall* FindInGlobalIdHashMapOrLog)(SGlobalIdHashMapView* pMap, int nId); // 0xA95DC0
-// The text table lookups (free; receiver = the table).
-extern LWString* (__thiscall* WStringFromQuotedLine)(CTextStringManager* pTable, LWString* pOut,
-                                                    const wchar_t* pszSource);                    // 0x8C7110
 // A filled screen rectangle (free, cdecl).
 extern void DrawScreenFilledRect(int nLeft, int nTop, int nRight, int nBottom, DWORD dwColor);  // 0x842230
 
@@ -851,10 +849,10 @@ void CICUser::ReadSpawnData(CMsgStreamBuffer* pMsg)
         DWORD dwItemId;
         pMsg->ReadBytes(&dwItemId, 4);
         // BUG(CL-1024): unknown item ids are not checked.
-        const SItemDataView* pItem = g_GlobalDataManager.GetItemData(dwItemId);
-        if (IsEquipItem(pItem->wPackedTypeId))
+        const SItemRecord* pItem = g_GlobalDataManager.GetItemData(dwItemId);
+        if (IsEquipItem(pItem->wTypeBits))
         {
-            int nSlot = GetEquipSlotFromTypeId(pItem->wPackedTypeId);
+            int nSlot = GetEquipSlotFromTypeId(pItem->wTypeBits);
             BYTE byPlus;
             pMsg->ReadBytes(&byPlus, 1);
             if (nSlot >= 0)
@@ -871,7 +869,7 @@ void CICUser::ReadSpawnData(CMsgStreamBuffer* pMsg)
     {
         DWORD dwItemId;
         pMsg->ReadBytes(&dwItemId, 4);
-        WORD wType = g_GlobalDataManager.GetItemData(dwItemId)->wPackedTypeId;   // BUG(CL-1024)
+        WORD wType = g_GlobalDataManager.GetItemData(dwItemId)->wTypeBits;   // BUG(CL-1024)
         if (IsEquipItem(wType) && (GetTid3(wType) == 13 || GetTid3(wType) == 14))
         {
             BYTE byPlus;
@@ -964,8 +962,8 @@ bool CICUser::CanAttack(int bForce)
 
     DWORD dwJobSuit = GetEquipmentItem(kEquipSlotJobSuit);
     DWORD dwLocalJobSuit = pLocal->GetEquipmentItem(kEquipSlotJobSuit);
-    const SItemDataView* pJobSuit = NULL;
-    const SItemDataView* pLocalJobSuit = NULL;
+    const SItemRecord* pJobSuit = NULL;
+    const SItemRecord* pLocalJobSuit = NULL;
     if (dwJobSuit && dwLocalJobSuit)
     {
         pJobSuit = g_GlobalDataManager.GetItemData(dwJobSuit);
@@ -979,8 +977,8 @@ bool CICUser::CanAttack(int bForce)
         return byCape != byLocalCape || byLocalCape == PVP_CAPE_YELLOW;
 
     // Two job suits of the job tiers never fight here.
-    if (pJobSuit && pLocalJobSuit && STypeID(pJobSuit->wPackedTypeId).IsJobSuit()
-        && STypeID(pLocalJobSuit->wPackedTypeId).IsJobSuit())
+    if (pJobSuit && pLocalJobSuit && STypeID(pJobSuit->wTypeBits).IsJobSuit()
+        && STypeID(pLocalJobSuit->wTypeBits).IsJobSuit())
         return false;
     if (bForce)
         return true;
@@ -1282,9 +1280,7 @@ void CICUser::SetSiegeAuthority(BYTE byAuthority)
         return;
     }
     const LWString* pText = g_TextStringManager.GetText(pszKey);
-    LWString strTitle;
-    WStringFromQuotedLine(&g_TextStringManager, &strTitle, pText->c_str());
-    m_strSiegeTitle.assign(strTitle);
+    m_strSiegeTitle.assign(WStringFromQuotedLine(pText->c_str()));
 }
 
 // 0x9DD040
@@ -1296,10 +1292,10 @@ void CICUser::SetStallOpen(int bOpen)
         {
             m_pStallModel = new CCObjAnimation();
             // The stall item's visual, else the stall of the race (0 Chinese, 1 European).
-            SItemDataView* pItem = m_dwStallItemId ? g_GlobalDataManager.GetItemData(m_dwStallItemId) : NULL;
+            SItemRecord* pItem = m_dwStallItemId ? g_GlobalDataManager.GetItemData(m_dwStallItemId) : NULL;
             if (pItem)
             {
-                m_pStallModel->LoadAnimationByName(&pItem->strVisualName, 1);
+                m_pStallModel->LoadAnimationByName(&pItem->strModelFile, 1);
             }
             else
             {
@@ -1545,8 +1541,8 @@ BYTE CICUser::GetJobKindFromItem(DWORD dwItemId)
 {
     if (!dwItemId)
         return KIND_DEFAULT;
-    const SItemDataView* pItem = g_GlobalDataManager.GetItemData(dwItemId);
-    WORD wType = pItem->wPackedTypeId;   // BUG(CL-1024): not null-checked
+    const SItemRecord* pItem = g_GlobalDataManager.GetItemData(dwItemId);
+    WORD wType = pItem->wTypeBits;   // BUG(CL-1024): not null-checked
     if (IsEquipItem(wType) && GetTid3(wType) == 7 && GetTid4(wType) == 3)
         return 3;
     if (STypeID(wType).IsTraderSuit())

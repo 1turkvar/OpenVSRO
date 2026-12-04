@@ -2278,8 +2278,8 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
     {
         // The item name in the first line; a count of 0..20 to make, or of up to 512 to cancel.
         SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
-        SItemDataView* pItem = g_GlobalDataManager.GetItemData(m_dwItemRefId);
-        const LWString* pItemName = g_TextStringManager.GetText(pItem->strNameStrId);
+        SItemRecord* pItem = g_GlobalDataManager.GetItemData(m_dwItemRefId);
+        const LWString* pItemName = g_TextStringManager.GetText(pItem->strNameStrID);
         swprintf_s(szBuffer, 128, UIText(byType == INPUTBOX_MAKE_ITEM ? L"UIIT_MSG_FORT_SMITH_PRODUCT_WINDOW"
                                                                       : L"UIIT_MSG_FORT_SMITH_PRODUCT_CANCEL_WINDOW"),
                    pItemName->c_str());

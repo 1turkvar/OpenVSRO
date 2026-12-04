@@ -112,7 +112,7 @@ extern int  ConsolePrintf(CGWnd* pConsole, DWORD dwColor, const wchar_t* pszForm
 extern void LowercaseMultibyteString(LString* pstrOut, const char* psz);                    // 0x8C16B0
 // CCObjCharacter (the character model behind CIObject::m_pAnimation, unported): the item record of
 // the visual equipment slot dwSlotPos (< 9; asserts CObjCharacter.cpp:1905), NULL when it is empty.
-extern SItemDataView* (__thiscall* CCObjCharacter_GetEquipVisualItem)(CCObjAnimation* pModel,
+extern SItemRecord* (__thiscall* CCObjCharacter_GetEquipVisualItem)(CCObjAnimation* pModel,
                                                                      DWORD dwSlotPos);        // 0xA5BBD0
 
 namespace
@@ -255,11 +255,11 @@ namespace
     // of the character's weapon; "PUNCH" without one.
     const wchar_t* GetWeaponCategoryName(const CICharactor* pCharacter)
     {
-        const SItemDataView* pWeapon = CCObjCharacter_GetEquipVisualItem(pCharacter->m_pAnimation,
+        const SItemRecord* pWeapon = CCObjCharacter_GetEquipVisualItem(pCharacter->m_pAnimation,
                                                                           kEquipVisualWeapon);
         if ( !pWeapon )
             return L"PUNCH";
-        return GetEquipCategoryName(pWeapon->wPackedTypeId);
+        return GetEquipCategoryName(pWeapon->wTypeBits);
     }
 }
 

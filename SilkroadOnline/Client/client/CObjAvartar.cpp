@@ -43,14 +43,14 @@ int CharacterVisualChange::CObjAvartar::BuildVisualOutput(const Context* pChar, 
     if (nKey == -1)
         return 0;
 
-    SItemDataView* pItem = g_GlobalDataManager.GetItemData((DWORD)nKey);
+    SItemRecord* pItem = g_GlobalDataManager.GetItemData((DWORD)nKey);
     if (!pItem)
         return 0;
 
-    const LString* pName = &pItem->strVisualName;
-    if (pItem->strVisualName.empty())
+    const LString* pName = &pItem->strModelFile;
+    if (pItem->strModelFile.empty())
     {
-        pName = &g_GlobalDataManager.GetItemData(pItem->dwBaseItemRef)->strVisualName;
+        pName = &g_GlobalDataManager.GetItemData(pItem->dwOrgObjID)->strModelFile;
         if (pName->empty())
             return 0;
     }

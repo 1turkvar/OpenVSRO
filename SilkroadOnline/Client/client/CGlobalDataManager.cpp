@@ -96,6 +96,7 @@
 #include "client/SPlayerSkillLists.h"
 #include "client/CTextStringManager.h"           // g_TextStringManager
 #include "client/CSOItem.h"
+#include "client/WStringFromQuotedLine.h"
 
 // --- foreign free functions (unported) ---------------------------------------------------------
 
@@ -109,10 +110,6 @@ void ParseStructureVisualRecord(CStringProcessW* pLine, STRING_SEPARATORS_W* pSe
 // 0x4FA040: a UTF-16 file image (dwSize bytes, byte-order mark first) as a new ANSI text (release
 // with free); its length into *pnLength.
 char* ConvertUtf16FileToAnsi(const void* pData, DWORD dwSize, int* pnLength);
-// 0x8C7110 (index WStringFromQuotedLine; receiver = the text table): pszSource with its quotes
-// resolved into *pOut.
-extern LWString* (__thiscall* WStringFromQuotedLine)(CTextStringManager* pTable, LWString* pOut,
-                                                    const wchar_t* pszSource);
 
 namespace
 {
@@ -1503,9 +1500,8 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                 pEntry->n64Value08   = ReadIntColumn(pLine);
                 pEntry->dwValue10    = (DWORD)ReadIntColumn(pLine);
                 pEntry->dwValue14    = (DWORD)ReadIntColumn(pLine);
-                // The item record of GetItemData 0x93F5F0 (read on demand). BUG(CL-1602): an unknown
-                // item ID is dereferenced.
-                bool bTypeId3332 = FindItemDataOnDemand(pEntry->dwItemID)->GetRecord()->IsTypeId_3_3_3_2();
+                // BUG(CL-1602): an unknown item ID is dereferenced (GetItemData asserts and returns NULL).
+                bool bTypeId3332 = GetItemData(pEntry->dwItemID)->IsTypeId_3_3_3_2();
                 LMap<DWORD, SSiegeItemForgeRecord*>::Type::iterator it = m_mapSiegeItemForge.find(pEntry->dwFortressID);
                 if (it == m_mapSiegeItemForge.end())
                 {
@@ -2207,6 +2203,17 @@ CItemData* CGlobalDataManager::FindItemDataOnDemand(DWORD dwRefObjId)
     return it->second;
 }
 
+// 0x93F5F0. The assert text is the original's CP949 bytes ("item:%d" in Korean).
+SItemRecord* CGlobalDataManager::GetItemData(DWORD dwRefItemId)
+{
+    CItemData* pItem = FindItemDataOnDemand(dwRefItemId);
+    if (pItem)
+        return pItem->GetRecord();
+    if (!BSAssertDialog(__LINE__, __FILE__, "\xBE\xC6\xC0\xCC\xC5\xDB:%d", dwRefItemId))
+        __debugbreak();
+    return NULL;
+}
+
 // 0x93F370
 CCharacterData* CGlobalDataManager::FindCharacterDataOnDemand(DWORD dwRefObjId)
 {
@@ -2779,12 +2786,12 @@ void CGlobalDataManager::PropagateSkillChainIds(DWORD dwRootId, DWORD dwPrevId, 
 // Item references, shops, siege fortresses and the small lookups
 // ================================================================================================
 
-// 0x941140. The item record is the one GetItemData 0x93F5F0 returns (read on demand).
+// 0x941140. An item without a record is dereferenced (GetItemData asserts and returns NULL).
 void CGlobalDataManager::AttachSpecialItemReferences()
 {
     for (LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator it = m_mapSpecialItemRefs.begin();
          it != m_mapSpecialItemRefs.end(); ++it)
-        FindItemDataOnDemand(it->first)->GetRecord()->pSpecialItemRefs = it->second;
+        GetItemData(it->first)->pSpecialItemRefs = it->second;
 }
 
 // 0x926240: a linear search of the shop groups.
@@ -2840,9 +2847,7 @@ LWString CGlobalDataManager::GetSiegeFortressName(DWORD dwFortressId)
         if (it->second->dwID == dwFortressId)
         {
             const LWString* pText = g_TextStringManager.GetText(it->second->strNameStrID);
-            LWString strName;
-            WStringFromQuotedLine(&g_TextStringManager, &strName, pText->c_str());
-            return strName;
+            return WStringFromQuotedLine(pText->c_str());
         }
     }
     return LWString(L"");

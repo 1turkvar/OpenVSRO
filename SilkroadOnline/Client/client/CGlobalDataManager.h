@@ -108,7 +108,7 @@ struct SEventZoneRecord;
 struct SStructNameRecord;
 
 // From RefShopLookups.h / Data (records of the finders).
-struct SItemDataView;
+struct SItemRecord;                     // Data/CItemData.h
 struct SObjectDefinition;
 struct STeleportBuildingRecord;
 struct STypeID;
@@ -204,9 +204,9 @@ public:
     CRefShopMappingData*       FindShopMappingByName(const LWString& strCodeName); // 0x926340 (map +0x38C)
     // 0x938140: the quest record of questId (map +0x464), NULL on a miss.
     CQuestData*                sub_938140(DWORD questId);                          // 0x938140
-    // 0x93F5F0: item-data lookup by item ref-id (asserts at GlobalDataManager.cpp:4935 on a miss).
-    // The record is CItemData; modelled through SItemDataView by its callers.
-    SItemDataView*             GetItemData(DWORD dwRefItemId);                     // 0x93F5F0
+    // 0x93F5F0: the record of the item dwRefItemId (read on demand); asserts (GlobalDataManager.cpp
+    // line 4935) and returns NULL when there is none.
+    SItemRecord*               GetItemData(DWORD dwRefItemId);                     // 0x93F5F0
 
     // --- worldmapguidedata.txt finders (used by CWorldMapGuideData's readers) ---
     // 0x941710: a guide-manager record by name (index name "FindNamedRecordAt1924").

@@ -23769,3 +23769,5 @@ sro_client	0x750050	sub_750050	SEventZoneRecord::SEventZoneRecord
 sro_client	0x7501a0	sub_7501A0	SEventZoneRecord::Read
 sro_client	0x9018c0	sub_9018C0	SStructNameRecord::SStructNameRecord
 sro_client	0x8ba820	sub_8BA820	SRentItemRecord::SetDuration
+sro_client	0x93f5f0	sub_93F5F0	CGlobalDataManager::GetItemData
+sro_client	0x8c7110	sub_8C7110	WStringFromQuotedLine

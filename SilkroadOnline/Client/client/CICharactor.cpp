@@ -2078,8 +2078,8 @@ void CICharactor::UpdateNameColor()
         }
         if (pSlot && pSlot->dwItemId && GetObjectKind() != KIND_DEFAULT)
         {
-            const SItemDataView* pItem = g_GlobalDataManager.GetItemData(pSlot->dwItemId);   // inlined 0x8BA440
-            STypeID suitType(pItem->wPackedTypeId);
+            const SItemRecord* pItem = g_GlobalDataManager.GetItemData(pSlot->dwItemId);   // inlined 0x8BA440
+            STypeID suitType(pItem->wTypeBits);
             if (suitType.IsJobSuit())
             {
                 BYTE byKind = GetObjectKind();
@@ -2271,7 +2271,7 @@ void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type*
                 for (LList<DWORD>::Type::const_iterator it = pEquipItems->begin(); it != pEquipItems->end(); ++it)
                 {
                     DWORD dwItemId = *it;
-                    WORD wTypeBits = g_GlobalDataManager.GetItemData(dwItemId)->wPackedTypeId;
+                    WORD wTypeBits = g_GlobalDataManager.GetItemData(dwItemId)->wTypeBits;
                     if (!(wTypeBits & 2) && (wTypeBits & 0x1C) == 0x0C && (wTypeBits & 0x60) == 0x20)
                     {
                         int nSlot = GetEquipSlotFromTypeId(wTypeBits);

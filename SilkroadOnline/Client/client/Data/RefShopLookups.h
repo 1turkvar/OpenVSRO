@@ -50,40 +50,6 @@ struct SRefShopGroupView
 C_ASSERT(FIELD_OFFSET(SRefShopGroupView, dwNpcID)  == 0x24);
 C_ASSERT(FIELD_OFFSET(SRefShopGroupView, vecShops) == 0x2C);
 
-// Minimal view of the unported CItemData record (RefObjItem row) as returned by GetItemData
-// (0x93F5F0). Only the fields the ported CharacterVisualChange code reads are named: the packed
-// TypeID bitfield at +0x000, the code name at +0x008, the base-item ref-id at +0x05C (visual-name
-// fallback), the visual-name string at +0x124, the drop model path at +0x140 and the avatar visual slot
-// at +0x544; the rest is opaque.
-struct SItemDataView
-{
-    WORD    wPackedTypeId;          // +0x000  packed tid1..tid4 bitfield
-    BYTE    _reserved_002[0x06];    // +0x002 .. +0x007  (unmodelled item fields)
-    LWString strCodeName;           // +0x008 .. +0x023  CodeName128 (wide, SSO)
-    BYTE    _reserved_024[0x38];    // +0x024 .. +0x05B  (unmodelled item fields)
-    DWORD   dwBaseItemRef;          // +0x05C  base item ref-id; used when strVisualName is empty
-    LWString strNameStrId;          // +0x060 .. +0x07B  NameStrID128: the text-table key of the name
-    BYTE    _reserved_07C[0xA8];    // +0x07C .. +0x123  (unmodelled item fields)
-    LString strVisualName;          // +0x124 .. +0x13F  item visual name (narrow, SSO)
-    LString strAssocFileDrop;       // +0x140 .. +0x15B  AssocFileDrop128: the model of the dropped item
-    BYTE    _reserved_15C[0x158];   // +0x15C .. +0x2B3  (unmodelled item fields)
-    DWORD   dwItemClass;            // +0x2B4  item class 1..4 (CITeleportGate tooltip: UIIT_STT_GOD_CLASS_n)
-    DWORD   _reserved_2B8;          // +0x2B8
-    DWORD   dwLevelRangeLow;        // +0x2BC  level range of the item (CITeleportGate tooltip "%d - %d")
-    DWORD   dwLevelRangeHigh;       // +0x2C0
-    BYTE    _reserved_2C4[0x280];   // +0x2C4 .. +0x543  (unmodelled item fields)
-    DWORD   dwAvatarVisualSlot;     // +0x544  avatar visual slot id
-};
-C_ASSERT(FIELD_OFFSET(SItemDataView, strCodeName)        == 0x008);
-C_ASSERT(FIELD_OFFSET(SItemDataView, dwBaseItemRef)      == 0x05C);
-C_ASSERT(FIELD_OFFSET(SItemDataView, strNameStrId)       == 0x060);
-C_ASSERT(FIELD_OFFSET(SItemDataView, strVisualName)      == 0x124);
-C_ASSERT(FIELD_OFFSET(SItemDataView, strAssocFileDrop)   == 0x140);
-C_ASSERT(FIELD_OFFSET(SItemDataView, dwItemClass)        == 0x2B4);
-C_ASSERT(FIELD_OFFSET(SItemDataView, dwLevelRangeLow)    == 0x2BC);
-C_ASSERT(FIELD_OFFSET(SItemDataView, dwLevelRangeHigh)   == 0x2C0);
-C_ASSERT(FIELD_OFFSET(SItemDataView, dwAvatarVisualSlot) == 0x544);
-
 // --- Foreign owner classes (unported; only the GetData() accessor is modelled) ---
 
 class CRefShopdata            // unported foreign (shopdata record)
@@ -138,3 +104,4 @@ struct SStructNameRecord;   // SStructNameRecord.h
 
 #include "client/CGlobalDataManager.h"
 #include "client/Data/SObjectDefinition.h"   // FindObjectRecordByCodeName / FindObjectRecordById results
+#include "client/Data/CItemData.h"           // SItemRecord (GetItemData results)

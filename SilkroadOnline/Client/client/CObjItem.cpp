@@ -64,15 +64,15 @@ int CharacterVisualChange::CObjItem::BuildVisualOutput(const Context* pChar, Vis
     if (dwSlot >= 9)
         return 0;
 
-    SItemDataView* pItem = sub_A5BBD0(pChar, dwSlot);   // CCObjCharacter::GetEquippedItemData
+    SItemRecord* pItem = sub_A5BBD0(pChar, dwSlot);   // CCObjCharacter::GetEquippedItemData
     if (!pItem || CItemData_HasRequiredReference(pItem) != 1)
         return 0;
 
-    const LString* pName = &pItem->strVisualName;
-    if (pItem->strVisualName.empty())
+    const LString* pName = &pItem->strModelFile;
+    if (pItem->strModelFile.empty())
     {
-        if (pItem->dwBaseItemRef)
-            pName = &g_GlobalDataManager.GetItemData(pItem->dwBaseItemRef)->strVisualName;
+        if (pItem->dwOrgObjID)
+            pName = &g_GlobalDataManager.GetItemData(pItem->dwOrgObjID)->strModelFile;
         if (pName->empty())
             return 0;
     }

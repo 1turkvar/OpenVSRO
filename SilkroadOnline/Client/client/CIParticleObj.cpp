@@ -4,7 +4,7 @@
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "CCObjAnimation.h"
-#include "Data/RefShopLookups.h"                // g_GlobalDataManager, SItemDataView (GetItemData 0x93F5F0)
+#include "Data/RefShopLookups.h"                // g_GlobalDataManager, SItemRecord (GetItemData 0x93F5F0)
 #include "SSkillRowView.h"
 #include "SSkillEffectSetView.h"
 #include "SParticleObjCreateParam.h"
@@ -93,7 +93,7 @@ void CIParticleObj::OnCreate(void* pCreateParam)
     m_movement.serverPos = pSource->m_movement.serverPos;
     m_vWorldPos   = pSource->m_vWorldPos;
 
-    SItemDataView* pItem = g_GlobalDataManager.GetItemData(pParam->dwItemId);
+    SItemRecord* pItem = g_GlobalDataManager.GetItemData(pParam->dwItemId);
     m_pSkillRow = FindInGlobalNameHashMap(&g_globalIdHashMap, &pItem->strCodeName);
     LoadModelWithFallback(&pItem->strAssocFileDrop, 1);
     UpdateWorldPosition(1);
