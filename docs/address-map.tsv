@@ -22140,3 +22140,13 @@ sro_client	0xba7b90	sub_BA7B90	CProcess::CreateChildProcess
 sro_client	0xba8e70	sub_BA8E70	CProcess::RegisterHandler
 sro_client	0xba8ed0	sub_BA8ED0	CProcess::UnregisterHandler
 sro_client	0xba8f70	sub_BA8F70	CProcess::DispatchToHandlers
+sro_client	0x849b30	sub_849B30	CPSilkroad::CPSilkroad
+sro_client	0x849bb0	sub_849BB0	CPSilkroad::~CPSilkroad
+sro_client	0x849c30	sub_849C30	CPSilkroad::`scalar deleting destructor' (vslot 2)
+sro_client	0x84a1c0	sub_84A1C0	CPSilkroad::CreateObject
+sro_client	0x849b00	sub_849B00	CPSilkroad::DestroyObject
+sro_client	0x849ba0	sub_849BA0	CPSilkroad::GetClassMetadataAddress (vslot 0)
+sro_client	0x84a1b0	sub_84A1B0	CPSilkroad::GetClassMetadataValue (vslot 1)
+sro_client	0x84a610	sub_84A610	CPSilkroad::OnTimer (vslot 5)
+sro_client	0x849c60	sub_849C60	CPSilkroad::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x849c20	sub_849C20	CPSilkroad::ShowQuitDialog (vslot 40)

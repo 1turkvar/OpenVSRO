@@ -1,0 +1,125 @@
+#include "NavMesh_new/RegionManagerBody.h"   // (winsock2.h before windows.h, as the other CIGIDObject users)
+#include "CPSilkroad.h"
+#include <new>                                  // placement new
+#include <math.h>                               // sqrt
+#include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "BSNet/CClassLink.h"                   // CClassLink<T>
+#include "SGWndRuntimeClass.h"
+#include "CIGIDObject.h"                        // the GID object list and its distance fields
+#include "SActiveContextView.h"                 // the main frame (0x0110F7D0): camera position
+#include "SDistanceIndexView.h"
+
+class CICharactor;
+
+// The distance indexes CICPlayer::OnTimer also rebuilds, and the renderer's crowd flag (inlined
+// setter 0xBBDB00 on 0x011123CC).
+extern SDistanceIndexView g_distanceToPlayerIndex;   // 0x00EC24C0
+extern SDistanceIndexView g_distanceToCameraIndex;   // 0x00EC24E4
+extern DWORD g_bManyCharacters;                      // 0x01113194
+
+// Runtime-class records (built by the unported class-registration code).
+extern SGWndRuntimeClass g_CPSMissionRuntimeClass;   // 0x00EED874  the game process
+extern BYTE g_CICScriptObjClassMeta;                 // 0x00EF1D8C  CICScriptObj
+
+// --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
+extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);                 // 0xB94B70
+extern SDistanceIndexNode* (__thiscall* DistanceIndex_Insert)(SDistanceIndexView* pIndex, const DWORD* pKey); // 0x84A350
+
+namespace
+{
+    const int   kCrowdCharacterCount = 100;     // g_bManyCharacters from this many characters on
+    const int   kDistanceIndexLimit  = 10000;
+    const float kScriptObjVisibleRange = 600.0f;
+
+    float Distance(const D3DXVECTOR3& a, const D3DXVECTOR3& b)
+    {
+        float dx = a.x - b.x;
+        float dy = a.y - b.y;
+        float dz = a.z - b.z;
+        return (float)sqrt(dy * dy + dx * dx + dz * dz);
+    }
+}
+
+// 0x849B30
+CPSilkroad::CPSilkroad()   // : CProcess() runs first, then m_resource (0x8B5BA0)
+{
+    AddTimer(TIMER_DISTANCE_INDEX, DISTANCE_INDEX_INTERVAL_MS);
+}
+
+// 0x84A1C0
+CPSilkroad* CPSilkroad::CreateObject()
+{
+    void* pBlock = MemCacheAlloc(sizeof(CPSilkroad));
+    if ( !pBlock )
+        return NULL;
+    return new (pBlock) CPSilkroad();
+}
+
+// 0x849B00
+void CPSilkroad::DestroyObject(CPSilkroad* pObject)
+{
+    // The original calls the scalar deleting destructor (slot 2) with flags 1.
+    if ( pObject )
+    {
+        pObject->~CPSilkroad();
+        MemCacheFree(pObject);
+    }
+}
+
+// slot 2 real destructor body (0x849BB0): m_resource (0x8B5AE0), then ~CProcess.
+CPSilkroad::~CPSilkroad()
+{
+}
+
+// slot 0 (0x849BA0)
+void* CPSilkroad::GetClassMetadataAddress()
+{
+    return &g_CPSilkroadRuntimeClass;
+}
+
+// slot 1 (0x84A1B0): the dword at record+0x0C (0x00EED858).
+int CPSilkroad::GetClassMetadataValue()
+{
+    return (int)g_CPSilkroadRuntimeClass.pParent;
+}
+
+// slot 5 (0x84A610)
+void CPSilkroad::OnTimer(DWORD dwTimerId)
+{
+    typedef CClassLink<CICharactor> CharLink;
+    if ( dwTimerId != TIMER_DISTANCE_INDEX || IsExactKindOf(this, &g_CPSMissionRuntimeClass) )
+        return;
+
+    // Only the camera index is rebuilt here (the game process has CICPlayer rebuild both).
+    g_distanceToCameraIndex.Reset();
+    D3DXVECTOR3 vCamera = g_pActiveContextView->vCameraPos;
+    typedef CClassLink<CIGIDObject> GidLink;
+    for ( GidLink* pLink = GidLink::IterFirst(); pLink; pLink = GidLink::IterNext() )
+    {
+        CIGIDObject* pObject = CONTAINING_RECORD(pLink, CIGIDObject, m_gidLink);
+        if ( !pObject )
+            continue;
+        // BUG(CL-1041): the limit tests the PLAYER index count, which this timer neither resets nor
+        // fills; the camera index itself is never bounded here.
+        if ( g_distanceToPlayerIndex.nCount >= kDistanceIndexLimit )
+            break;
+        pObject->m_fLodDistance = Distance(vCamera, pObject->m_vWorldPos);
+        if ( IsExactKindOf(pObject, &g_CICScriptObjClassMeta) )
+            pObject->m_bVisible = pObject->m_fLodDistance <= kScriptObjVisibleRange;
+        DWORD dwKey = (DWORD)(__int64)(pObject->m_fLodDistance * 10.0);
+        DistanceIndex_Insert(&g_distanceToCameraIndex, &dwKey)->dwValue = pObject->m_dwEntityId;
+    }
+    g_bManyCharacters = CharLink::ms_nCount >= kCrowdCharacterCount;
+}
+
+// slot 12 (0x849C60)
+void CPSilkroad::UpdateChildrenAndOrder()
+{
+    // Empty hook (single `retn`).
+}
+
+// slot 40 (0x849C20)
+void CPSilkroad::ShowQuitDialog()
+{
+    // Empty hook (single `retn`).
+}
