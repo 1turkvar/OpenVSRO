@@ -32,7 +32,11 @@ struct SModelRendererView
 
         // slot 10 (+0x28): queue the model for rendering (second argument 0 at every CIObject call).
         void (__thiscall* SubmitModel)(SModelRendererView* pRenderer, ICompoundObj* pModel, int nZero);
-        void* reserved_11_18[8];                                                     // slots 11..18
+        void* reserved_11_13[3];                                                     // slots 11..13
+        // slot 14 (+0x38; CObjRendererVS::SetFog 0xBEEB80): the fog range of the vertex shaders (the
+        // world passes its fog start / end and 0, or 10000 / 10000 with the fog off).
+        void (__thiscall* SetFog)(SModelRendererView* pRenderer, float fStart, float fEnd, float fDensity);
+        void* reserved_15_18[4];                                                     // slots 15..18
         // slot 19 (+0x4C): advance the renderer by dwElapsed ms (CGame's PrepareOverlayRenderState
         // passes g_dwElapsedTime before the 2D pass).
         void (__thiscall* AdvanceTime)(SModelRendererView* pRenderer, DWORD dwElapsed);

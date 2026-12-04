@@ -21,6 +21,7 @@
 #include "client/CCompoundObj.h"                // the objects' models (OnRegionShift)
 #include "client/IResObject.h"                 // LoadObjectModel's resources
 #include "client/IVBStatic.h"                  // the blocks' vertex buffers (CollectVisibleWorldBlocks)
+#include "client/IIBStaticW.h"                 // the terrain index buffers (RenderTerrainPasses)
 #include "client/DDJTexture.h"                  // LoadJmxDdjTextureFromFileSystem
 #include "BSLib/Util/StringCheck.h"             // CStringLineReader, CStringProcess, STRING_SEPARATORS (the .ifo text files)
 #include "Landscape/MapEngine/STile2DInfo.h"
@@ -912,6 +913,768 @@ void SWorld::ApplyWorldLight()
     g_RStateMgr.m_pDevice->SetLight(0, &m_light);
     SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();   // 0xBBDA90
     pRenderer->vfptr->SetDirectionalLight(pRenderer, &m_light);
+}
+
+// --- F4: the terrain and water draws -----------------------------------------------------------------
+
+// 0xBBB6F0 (65 bytes, free, unported; index SetWorldTranslation, but it fills a D3DMATERIAL9): the
+// material of the global debug renderer (0x011116B4, its slot 6) with the emissive colour (r, g, b).
+extern void SetEmissiveMaterialColor(float fRed, float fGreen, float fBlue);
+
+namespace
+{
+    // The options the terrain and water draws read.
+    enum
+    {
+        OPTION_TERRAIN              = 19,   // the terrain passes
+        OPTION_WATER_SURFACE        = 52,   // the water quads
+        OPTION_TERRAIN_MODULATION   = 56,   // the region-texture pass
+    };
+
+    // A float render / sampler state value.
+    DWORD FloatBits(float fValue)
+    {
+        DWORD dwBits;
+        memcpy(&dwBits, &fValue, sizeof(dwBits));
+        return dwBits;
+    }
+
+    // 0x9F6520 (inlined accessor, index GetNegativeHalfFloatBits): the mip LOD bias of the terrain
+    // lighting pass, -0.5.
+    DWORD GetTerrainMipLodBias()
+    {
+        return FloatBits(-0.5f);
+    }
+
+    // A colour channel as the original packs it: scaled, through a 64-bit integer, cut to a byte.
+    BYTE ColorChannel(float fValue, double dScale)
+    {
+        return (BYTE)(__int64)(fValue * dScale);
+    }
+    D3DCOLOR ScaledColor(BYTE byAlpha, const D3DXVECTOR3& vColor, double dScale)
+    {
+        return D3DCOLOR_ARGB(byAlpha, ColorChannel(vColor.x, dScale), ColorChannel(vColor.y, dScale),
+                             ColorChannel(vColor.z, dScale));
+    }
+
+    // 0x00EC55AC: the texture coordinates of a quad's corners (u, v) x 4 (shared with the sun / moon /
+    // flare draws, F5).
+    const float s_afQuadTexCoord[8] = { 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f };
+
+    // A water quad vertex of the surface seen from above (D3DFVF_XYZ | D3DFVF_TEX3, 28-byte stride:
+    // the third coordinate set is never sampled).
+    struct SWaterVertex
+    {
+        D3DXVECTOR3 vPosition;
+        float       fU0;
+        float       fV0;
+        float       fU1;
+        float       fV1;
+    };
+    C_ASSERT(sizeof(SWaterVertex) == 28);
+
+    // A position and one texture coordinate (D3DFVF_XYZ | D3DFVF_TEX1): the water seen from below,
+    // the grid overlay's quads.
+    struct STexturedVertex
+    {
+        D3DXVECTOR3 vPosition;
+        float       fU;
+        float       fV;
+    };
+    C_ASSERT(sizeof(STexturedVertex) == 20);
+
+    // A block's grid: 17 x 17 vertices, 16 x 16 tile cells of 20 units.
+    const int   kGridVertices = SBlockMapData::kVerticesPerSide;
+    const int   kGridTiles    = SBlockMapData::kTilesPerSide;
+    const float kGridTileSize = 20.0f;
+
+    // The minimum height spread of a tile cell the slope overlay shows.
+    const float kSteepCellSpread = 34.639999f;
+}
+
+// 0xA18740
+void SWorld::BeginTerrainLighting()
+{
+    g_RStateMgr.SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, ScaledColor(0xFF, m_vTerrainColor, 255.0));
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MIPMAPLODBIAS, FloatBits(0.0f));
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_MIPMAPLODBIAS, GetTerrainMipLodBias());
+
+    // The streams come from the vertex declaration: the FVF cache is cleared, then left unknown.
+    g_RStateMgr.SetFVF(0);
+    g_RStateMgr.m_dwFVF = CRStateMgr::kInvalidState;
+    g_RStateMgr.m_pDevice->SetVertexDeclaration(m_pTerrainLightingDeclaration);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, TRUE);
+
+    // The light 0: the terrain colour as the ambient, the fixed direction.
+    m_light.Ambient.r = m_vTerrainColor.x;
+    m_light.Ambient.g = m_vTerrainColor.y;
+    m_light.Ambient.b = m_vTerrainColor.z;
+    m_light.Direction = s_vDirection1944;
+    g_RStateMgr.m_pDevice->SetLight(0, &m_light);
+}
+
+// 0xA18B20
+void SWorld::EndTerrainLighting()
+{
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+    g_RStateMgr.m_pDevice->SetStreamSource(1, NULL, 0, 0);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MIPMAPLODBIAS, GetTerrainMipLodBias());
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_MIPMAPLODBIAS, FloatBits(0.0f));
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
+    g_RStateMgr.SetTexture(1, NULL);
+}
+
+// 0xA18D10
+void SWorld::BeginTerrainModulation()
+{
+    g_RStateMgr.m_dwFVF = CRStateMgr::kInvalidState;
+    g_RStateMgr.m_pDevice->SetVertexDeclaration(m_pTerrainModulationDeclaration);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_SRCCOLOR);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, ScaledColor(0xFF, m_vTerrainColor2, 255.0));
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_ADD);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+}
+
+// 0xA18F00
+void SWorld::EndTerrainModulation()
+{
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.m_pDevice->SetStreamSource(1, NULL, 0, 0);
+    g_RStateMgr.m_pDevice->SetIndices(NULL);
+    g_RStateMgr.m_pDevice->SetStreamSource(0, NULL, 0, 0);
+    g_RStateMgr.SetTexture(0, NULL);
+    g_RStateMgr.SetFVF(D3DFVF_XYZ);
+}
+
+// 0xA19020
+void SWorld::BeginTerrainColorPass()
+{
+    g_RStateMgr.SetTexture(0, NULL);
+    g_RStateMgr.SetRenderState(D3DRS_FOGENABLE, FALSE);
+    g_RStateMgr.SetFVF(SBlockGridVertex::FVF);
+    g_RStateMgr.m_pDevice->SetIndices(m_apIndexBuffer[3]->GetIndexBuffer());
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, m_dwFogColor);
+}
+
+// 0xA19120
+void SWorld::EndTerrainColorPass()
+{
+    g_RStateMgr.SetRenderState(D3DRS_FOGENABLE, TRUE);
+    g_RStateMgr.m_pDevice->SetIndices(NULL);
+    g_RStateMgr.m_pDevice->SetStreamSource(0, NULL, 0, 0);
+}
+
+// 0xA1FDB0
+void SWorld::RenderTerrainPasses()
+{
+    if ( !m_adwOption[OPTION_TERRAIN] )
+        return;
+
+    if ( m_bTerrainEnabled )
+    {
+        // The lighting pass: per block its layer's index buffer and alpha atlas (stage 0), per tile
+        // batch the tile texture (stage 1) at its texture scale, through the tile's atlas coordinates
+        // (stream 1).
+        BeginTerrainLighting();
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
+        IDirect3DTexture9* pBoundTileTexture = NULL;
+        int nBoundTextureScale = -1;
+        for ( int i = 0; i < m_nTerrainBlocks; ++i )
+        {
+            SBlockCache* pBlock = m_ppSortedBlocks[i];
+            if ( !pBlock->bHorizonTested || (pBlock->mapData.byFlags & SBlockMapData::FLAG_NO_TERRAIN) )
+                continue;
+            m_matTerrainWorld._41 = pBlock->vPosition.x;
+            m_matTerrainWorld._42 = pBlock->vPosition.y;
+            m_matTerrainWorld._43 = pBlock->vPosition.z;
+            g_pCamera->SetTransform(D3DTS_WORLD, &m_matTerrainWorld);
+            g_RStateMgr.m_pDevice->SetStreamSource(0, pBlock->pVertexBuffer->GetVertexBuffer(), 0,
+                                                   sizeof(SBlockGridVertex));
+            BYTE byLayer = pBlock->byLayer;
+            SLOD* pLayer = pBlock->apLayer[byLayer];
+            g_RStateMgr.m_pDevice->SetIndices(pLayer->pIndexBuffer->GetIndexBuffer());
+            g_RStateMgr.SetTexture(0, pLayer->pAlphaAtlas);
+            for ( int nTile = 0; nTile < pLayer->nTiles; ++nTile )
+            {
+                const STerrainTileBatch& batch = pLayer->aTile[nTile];
+                IDirect3DTexture9* pTileTexture = m_apTerrainTexture[batch.wTexture & STerrainTileBatch::TILE_MASK];
+                if ( pBoundTileTexture != pTileTexture )
+                {
+                    pBoundTileTexture = pTileTexture;
+                    g_RStateMgr.SetTexture(1, pTileTexture);
+                }
+                IVBStatic* pTexCoords = m_apTileTexCoordBuffer[byLayer][pLayer->byAtlasLayout][nTile];
+                g_RStateMgr.m_pDevice->SetStreamSource(1, pTexCoords->GetVertexBuffer(), 0, 16);
+                int nTextureScale = batch.wTexture >> STerrainTileBatch::TEXTURE_SCALE_SHIFT;
+                if ( nBoundTextureScale != nTextureScale )
+                {
+                    nBoundTextureScale = nTextureScale;
+                    g_RStateMgr.m_pDevice->SetTransform(D3DTS_TEXTURE1, &m_amatTextureScale[nTextureScale]);
+                }
+                g_RStateMgr.DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, kGridVertices * kGridVertices,
+                                                 batch.wStartIndex, batch.wTriangleCount);
+            }
+        }
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+        EndTerrainLighting();
+
+        // The modulation pass: the region texture over the whole layer (option 56).
+        if ( m_adwOption[OPTION_TERRAIN_MODULATION] )
+        {
+            BeginTerrainModulation();
+            for ( int i = 0; i < m_nTerrainBlocks; ++i )
+            {
+                SBlockCache* pBlock = m_ppSortedBlocks[i];
+                if ( !pBlock->bHorizonTested || (pBlock->mapData.byFlags & SBlockMapData::FLAG_NO_TERRAIN) )
+                    continue;
+                BYTE byLayer = pBlock->byLayer;
+                g_RStateMgr.m_pDevice->SetIndices(m_apIndexBuffer[byLayer]->GetIndexBuffer());
+                g_RStateMgr.m_pDevice->SetStreamSource(0, pBlock->pVertexBuffer->GetVertexBuffer(), 0,
+                                                       sizeof(SBlockGridVertex));
+                DWORD dwCellX = (pBlock->dwCellKey >> 8) & 0xFFF;
+                DWORD dwCellZ = pBlock->dwCellKey >> 20;
+                IVBStatic* pTexCoords = m_apCellTexCoordBuffer[dwCellZ][dwCellX];
+                g_RStateMgr.m_pDevice->SetStreamSource(1, pTexCoords->GetVertexBuffer(), 0, 8);
+                m_matTerrainWorld._41 = pBlock->vPosition.x;
+                m_matTerrainWorld._42 = pBlock->vPosition.y;
+                m_matTerrainWorld._43 = pBlock->vPosition.z;
+                g_pCamera->SetTransform(D3DTS_WORLD, &m_matTerrainWorld);
+                g_RStateMgr.SetTexture(0, pBlock->pRegion->texture.GetTexture());
+                g_RStateMgr.DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, kGridVertices * kGridVertices, 0,
+                                                 m_anIndexTriangles[byLayer]);
+            }
+            EndTerrainModulation();
+        }
+
+        // The blocks beyond the terrain range: the coarsest grid in the fog colour.
+        BeginTerrainColorPass();
+        for ( int i = m_nTerrainBlocks; i < m_nSortedBlocks; ++i )
+        {
+            SBlockCache* pBlock = m_ppSortedBlocks[i];
+            if ( !pBlock->bHorizonTested || (pBlock->mapData.byFlags & SBlockMapData::FLAG_NO_TERRAIN) )
+                continue;
+            m_matTerrainWorld._41 = pBlock->vPosition.x;
+            m_matTerrainWorld._42 = pBlock->vPosition.y;
+            m_matTerrainWorld._43 = pBlock->vPosition.z;
+            g_pCamera->SetTransform(D3DTS_WORLD, &m_matTerrainWorld);
+            g_RStateMgr.m_pDevice->SetStreamSource(0, pBlock->pVertexBuffer->GetVertexBuffer(), 0,
+                                                   sizeof(SBlockGridVertex));
+            g_RStateMgr.DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, kGridVertices * kGridVertices, 0,
+                                             m_anIndexTriangles[3]);
+        }
+        EndTerrainColorPass();
+    }
+
+    // The decals over the terrain: the world transform back to the identity, the texture modulated
+    // by the decal's colour, blended, no depth test.
+    D3DXMatrixIdentity(&m_matTerrainWorld);
+    g_pCamera->SetTransform(D3DTS_WORLD, &m_matTerrainWorld);
+    g_RStateMgr.SetFVF(SDecalVertex::FVF);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    for ( LList<SDecalObj2*>::Type::iterator itDecal = m_listDecals.begin(); itDecal != m_listDecals.end();
+          ++itDecal )
+    {
+        SDecalObj2* pDecal = *itDecal;
+        if ( pDecal->bLit )
+        {
+            pDecal->dwColor = (pDecal->dwColor & 0xFF000000)
+                            | ((DWORD)ColorChannel(m_vLightAmbient.x, 255.0) << 16)
+                            | ((DWORD)ColorChannel(m_vLightAmbient.y, 255.0) << 8)
+                            | ColorChannel(m_vLightAmbient.z, 255.0);
+        }
+        // The alpha: falling over the last kFadeOutTime ms, rising over the first nFadeIn ms.
+        DWORD dwAlpha = pDecal->dwColor >> 24;
+        D3DCOLOR dwColor;
+        if ( pDecal->nTimeLeft < SDecalObj2::kFadeOutTime )
+        {
+            dwColor = (pDecal->dwColor & 0xFFFFFF)
+                    | (((DWORD)pDecal->nTimeLeft * dwAlpha / SDecalObj2::kFadeOutTime) << 24);
+        }
+        else
+        {
+            DWORD dwElapsed = (DWORD)(pDecal->nLifeTime - pDecal->nTimeLeft);
+            if ( pDecal->nFadeIn && dwElapsed < pDecal->nFadeIn )
+                dwColor = (pDecal->dwColor & 0xFFFFFF) | ((dwElapsed * dwAlpha / pDecal->nFadeIn) << 24);
+            else
+                dwColor = pDecal->dwColor;
+        }
+        g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, dwColor);
+        g_RStateMgr.SetTexture(0, pDecal->pTexture);
+        if ( pDecal->nTriangleCount )
+        {
+            g_RStateMgr.DrawIndexedPrimitiveUP(D3DPT_TRIANGLELIST, 0, pDecal->nVertexCount, pDecal->nTriangleCount,
+                                               pDecal->awIndex, D3DFMT_INDEX16, pDecal->aVertex,
+                                               sizeof(SDecalVertex));
+        }
+    }
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+}
+
+// 0xA2DF70
+void SWorld::DrawWaterSurfaces()
+{
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+
+    if ( m_bWaterVisible )
+    {
+        g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+        DrawReflectionTexture(m_fWaterHeight);
+        m_matTerrainWorld._41 = 0.0f;
+        m_matTerrainWorld._42 = 0.0f;
+        m_matTerrainWorld._43 = 0.0f;
+        g_pCamera->SetTransform(D3DTS_WORLD, &m_matTerrainWorld);
+
+        // Stage 0 the water bump map perturbs stage 1, the reflection projected from the camera space
+        // position.
+        g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+        g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+        g_RStateMgr.SetTexture(0, m_pWaterBumpTexture);
+        g_RStateMgr.SetTexture(1, m_pReflectionTexture);
+        g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+        g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+        g_RStateMgr.SetSamplerState(1, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+        g_RStateMgr.SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+        g_RStateMgr.SetSamplerState(2, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+        g_RStateMgr.SetSamplerState(2, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_BUMPENVMAT00, FloatBits(m_matTextureRotation._11));
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_BUMPENVMAT01, FloatBits(m_matTextureRotation._12));
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_BUMPENVMAT10, FloatBits(m_matTextureRotation._21));
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_BUMPENVMAT11, FloatBits(m_matTextureRotation._22));
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_BUMPENVLSCALE, FloatBits(1.0f));
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_BUMPENVLOFFSET, FloatBits(0.0f));
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_BUMPENVMAPLUMINANCE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT3 | D3DTTFF_PROJECTED);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEPOSITION | 1);
+        g_RStateMgr.SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+        g_RStateMgr.SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+        g_RStateMgr.SetSamplerState(1, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+        g_RStateMgr.SetSamplerState(1, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+        g_RStateMgr.SetSamplerState(2, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+        g_RStateMgr.SetSamplerState(2, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+        g_RStateMgr.SetRenderState(D3DRS_DITHERENABLE, TRUE);
+
+        if ( m_adwOption[OPTION_WATER_SURFACE] )
+        {
+            // The camera-space projection of the reflection (its fourth column is left uninitialised
+            // by the original; COUNT3 never reads it).
+            D3DXMATRIX matProjection;
+            memset(&matProjection, 0, sizeof(matProjection));
+            matProjection._11 = 0.65f;
+            matProjection._31 = 0.5f;
+            matProjection._33 = 1.0f;
+            const float kQuadSide = 320.0f;
+            if ( !m_bEyeBelowWater )
+            {
+                matProjection._22 = 0.8f;
+                matProjection._32 = -0.52f;
+                g_RStateMgr.m_pDevice->SetTransform(D3DTS_TEXTURE1, &matProjection);
+                g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, ScaledColor(0x8C, m_vObjectColor, 255.0));
+                g_RStateMgr.SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+                g_RStateMgr.SetTextureStageState(2, D3DTSS_COLORARG1, D3DTA_CURRENT);
+                g_RStateMgr.SetTextureStageState(3, D3DTSS_COLOROP, D3DTOP_DISABLE);
+                g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+                g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
+                g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+                g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
+                g_RStateMgr.SetTextureStageState(2, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+                g_RStateMgr.SetTextureStageState(2, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+                g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX3);
+
+                // The four corners: the quad's own coordinates, then the shared corner table.
+                SWaterVertex aVertex[4];
+                static const float s_afCornerU0[4] = { 0.0f, 1.0f, 1.0f, 0.0f };
+                static const float s_afCornerV0[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
+                static const int s_anCornerTexCoord[4] = { 3, 0, 1, 2 };
+                for ( int nCorner = 0; nCorner < 4; ++nCorner )
+                {
+                    aVertex[nCorner].fU0 = s_afCornerU0[nCorner];
+                    aVertex[nCorner].fV0 = s_afCornerV0[nCorner];
+                    aVertex[nCorner].fU1 = s_afQuadTexCoord[2 * s_anCornerTexCoord[nCorner]];
+                    aVertex[nCorner].fV1 = s_afQuadTexCoord[2 * s_anCornerTexCoord[nCorner] + 1];
+                }
+                g_RStateMgr.SetTextureStageState(2, D3DTSS_TEXCOORDINDEX, 1);
+
+                // Type 0: the reflection with the block's depth alpha (stage 2).
+                for ( int i = 0; i < m_nObjectBlocks; ++i )
+                {
+                    SBlockCache* pBlock = m_ppSortedBlocks[i];
+                    if ( pBlock->mapData.byWaterType != 0 || !pBlock->mapData.byWaterFlag )
+                        continue;
+                    float fHeight = pBlock->mapData.fWaterHeight;
+                    float fX = pBlock->vPosition.x;
+                    float fZ = pBlock->vPosition.z;
+                    aVertex[0].vPosition = D3DXVECTOR3(fX, fHeight, fZ);
+                    aVertex[1].vPosition = D3DXVECTOR3(fX, fHeight, fZ + kQuadSide);
+                    aVertex[2].vPosition = D3DXVECTOR3(fX + kQuadSide, fHeight, fZ + kQuadSide);
+                    aVertex[3].vPosition = D3DXVECTOR3(kQuadSide + fX, fHeight, fZ);
+                    g_RStateMgr.SetTexture(2, pBlock->pAlphaTexture);
+                    g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertex, sizeof(SWaterVertex));
+                }
+                g_RStateMgr.SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
+                g_RStateMgr.SetTexture(2, NULL);
+                g_RStateMgr.SetTextureStageState(2, D3DTSS_TEXCOORDINDEX, 2);
+
+                // Type 1: the water texture blended over the reflection by a fixed alpha.
+                g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, 0xC8000000);
+                g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+                g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+                g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+                g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_BLENDCURRENTALPHA);
+                g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_CURRENT);
+                g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_TEXTURE);
+                g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+                g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
+                g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+                g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX2);
+                g_RStateMgr.SetTexture(1, m_pReflectionTexture);
+                g_RStateMgr.SetTexture(0, m_pWaterTexture2);
+                for ( int i = 0; i < m_nObjectBlocks; ++i )
+                {
+                    SBlockCache* pBlock = m_ppSortedBlocks[i];
+                    if ( pBlock->mapData.byWaterType != 1 || !pBlock->mapData.byWaterFlag )
+                        continue;
+                    float fHeight = pBlock->mapData.fWaterHeight;
+                    float fX = pBlock->vPosition.x;
+                    float fZ = pBlock->vPosition.z;
+                    aVertex[0].vPosition = D3DXVECTOR3(fX, fHeight, fZ);
+                    aVertex[1].vPosition = D3DXVECTOR3(fX, fHeight, fZ + kQuadSide);
+                    aVertex[2].vPosition = D3DXVECTOR3(fX + kQuadSide, fHeight, fZ + kQuadSide);
+                    aVertex[3].vPosition = D3DXVECTOR3(fX + kQuadSide, fHeight, fZ);
+                    g_RStateMgr.SetTexture(2, pBlock->pAlphaTexture);
+                    g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertex, sizeof(SWaterVertex));
+                }
+                g_RStateMgr.SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
+                g_RStateMgr.SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+            }
+            else
+            {
+                // From below: one tinted quad per block with water (the stages of the reflection pass
+                // stay bound).
+                matProjection._22 = -0.8f;
+                matProjection._32 = 0.52f;
+                g_RStateMgr.m_pDevice->SetTransform(D3DTS_TEXTURE1, &matProjection);
+                g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, ScaledColor(0xC8, m_vObjectColor, 128.0));
+                g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+                g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
+                g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+                g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
+                STexturedVertex aVertex[4];
+                aVertex[0].fU = 0.0f;
+                aVertex[0].fV = 0.0f;
+                aVertex[1].fU = 1.0f;
+                aVertex[1].fV = 0.0f;
+                aVertex[2].fU = 1.0f;
+                aVertex[2].fV = 1.0f;
+                aVertex[3].fU = 0.0f;
+                aVertex[3].fV = 1.0f;
+                for ( int i = 0; i < m_nObjectBlocks; ++i )
+                {
+                    SBlockCache* pBlock = m_ppSortedBlocks[i];
+                    if ( pBlock->mapData.byWaterType == SBlockMapData::WATER_NONE || !pBlock->mapData.byWaterFlag )
+                        continue;
+                    float fHeight = pBlock->mapData.fWaterHeight;
+                    float fX = pBlock->vPosition.x;
+                    float fZ = pBlock->vPosition.z;
+                    aVertex[0].vPosition = D3DXVECTOR3(fX, fHeight, fZ);
+                    aVertex[1].vPosition = D3DXVECTOR3(fX, fHeight, fZ + kQuadSide);
+                    aVertex[2].vPosition = D3DXVECTOR3(fX + kQuadSide, fHeight, fZ + kQuadSide);
+                    aVertex[3].vPosition = D3DXVECTOR3(kQuadSide + fX, fHeight, fZ);
+                    g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertex, sizeof(STexturedVertex));
+                }
+            }
+        }
+
+        // The objects' fog range (off: far beyond the view).
+        SModelRendererView* pRenderer;
+        float fFogStart;
+        float fFogEnd;
+        if ( m_bFogEnabled )
+        {
+            g_RStateMgr.SetRenderState(D3DRS_FOGSTART, FloatBits(m_fFogStart));
+            g_RStateMgr.SetRenderState(D3DRS_FOGEND, FloatBits(m_fFogEnd));
+            pRenderer = g_GlobalObj.GetRenderer();   // 0xBBDA90
+            fFogStart = m_fFogStart;
+            fFogEnd = m_fFogEnd;
+        }
+        else
+        {
+            g_RStateMgr.SetRenderState(D3DRS_FOGSTART, FloatBits(10000.0f));
+            g_RStateMgr.SetRenderState(D3DRS_FOGEND, FloatBits(10000.0f));
+            pRenderer = g_GlobalObj.GetRenderer();
+            fFogStart = 10000.0f;
+            fFogEnd = 10000.0f;
+        }
+        pRenderer->vfptr->SetFog(pRenderer, fFogStart, fFogEnd, 0.0f);
+    }
+
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
+    g_RStateMgr.SetRenderState(D3DRS_DITHERENABLE, FALSE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(2, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    m_matTerrainWorld._41 = 0.0f;
+    m_matTerrainWorld._42 = 0.0f;
+    m_matTerrainWorld._43 = 0.0f;
+    g_pCamera->SetTransform(D3DTS_WORLD, &m_matTerrainWorld);
+    g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
+}
+
+// 0xA1EBD0
+void SWorld::RenderTerrainGridOverlay(bool bGrid, bool bTileAttributes, const int* pnSelectMin,
+                                      const int* pnSelectMax)
+{
+    SetEmissiveMaterialColor(1.0f, 1.0f, 1.0f);
+    g_RStateMgr.SetTexture(0, NULL);
+    g_RStateMgr.SetTexture(1, NULL);
+    g_RStateMgr.SetTexture(2, NULL);
+
+    // The quad of a tile cell: the corners in the order of the cell's diagonal, the texture corners
+    // fixed per place.
+    STexturedVertex aQuad[4];
+    aQuad[0].fU = 0.0f;
+    aQuad[0].fV = 1.0f;
+    aQuad[1].fU = 0.0f;
+    aQuad[1].fV = 0.0f;
+    aQuad[2].fU = 1.0f;
+    aQuad[2].fV = 0.0f;
+    aQuad[3].fU = 1.0f;
+    aQuad[3].fV = 1.0f;
+    g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+
+    D3DXMATRIX matWorld;
+    for ( int i = 0; i < 32 && i < m_nSortedBlocks; ++i )
+    {
+        SBlockCache* pBlock = m_ppSortedBlocks[i];
+        D3DXMatrixTranslation(&matWorld, pBlock->vPosition.x, pBlock->vPosition.y + 0.2f, pBlock->vPosition.z);
+        g_pCamera->SetTransform(D3DTS_WORLD, &matWorld);
+        const SMapVertex* pVertices = pBlock->mapData.aVertex;
+        for ( int nRow = 0; nRow < kGridTiles; ++nRow )
+        {
+            float fZ0 = (float)nRow * kGridTileSize;
+            float fZ1 = (float)(nRow + 1) * kGridTileSize;
+            for ( int nColumn = 0; nColumn < kGridTiles; ++nColumn )
+            {
+                float fX0 = (float)nColumn * kGridTileSize;
+                float fX1 = (float)(nColumn + 1) * kGridTileSize;
+                D3DXVECTOR3 v00(fX0, pVertices[nRow * kGridVertices + nColumn].fHeight, fZ0);
+                D3DXVECTOR3 v10(fX0, pVertices[(nRow + 1) * kGridVertices + nColumn].fHeight, fZ1);
+                D3DXVECTOR3 v11(fX1, pVertices[(nRow + 1) * kGridVertices + nColumn + 1].fHeight, fZ1);
+                D3DXVECTOR3 v01(fX1, pVertices[nRow * kGridVertices + nColumn + 1].fHeight, fZ0);
+                if ( (nColumn & 1) == nRow % 2 )
+                {
+                    aQuad[0].vPosition = v00;
+                    aQuad[1].vPosition = v10;
+                    aQuad[2].vPosition = v11;
+                    aQuad[3].vPosition = v01;
+                }
+                else
+                {
+                    aQuad[1].vPosition = v00;
+                    aQuad[2].vPosition = v10;
+                    aQuad[3].vPosition = v11;
+                    aQuad[0].vPosition = v01;
+                }
+
+                // The tile's attribute byte meets the mask: attribute texture 0.
+                if ( bTileAttributes
+                     && (LOBYTE(pBlock->mapData.awTile[nRow * kGridTiles + nColumn]) & (BYTE)m_dwTileAttributeMask) )
+                {
+                    g_RStateMgr.SetTexture(0, m_apAttributeTexture[0]);
+                    g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aQuad, sizeof(STexturedVertex));
+                }
+                // A steep cell: attribute texture 1.
+                if ( m_bShowSlopeOverlay )
+                {
+                    float fMin = aQuad[0].vPosition.y;
+                    float fMax = aQuad[0].vPosition.y;
+                    for ( int nCorner = 1; nCorner < 4; ++nCorner )
+                    {
+                        if ( aQuad[nCorner].vPosition.y < fMin )
+                            fMin = aQuad[nCorner].vPosition.y;
+                        if ( aQuad[nCorner].vPosition.y > fMax )
+                            fMax = aQuad[nCorner].vPosition.y;
+                    }
+                    if ( fMax - fMin >= kSteepCellSpread )
+                    {
+                        g_RStateMgr.SetTexture(0, m_apAttributeTexture[1]);
+                        g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aQuad, sizeof(STexturedVertex));
+                    }
+                }
+                // The selected tile range (world tile coordinates): attribute texture 2 in yellow.
+                if ( pnSelectMin && pnSelectMax )
+                {
+                    int nTileZ = nRow + kGridTiles * (int)(pBlock->dwKey >> 20);
+                    int nTileX = nColumn + kGridTiles * (int)((pBlock->dwKey >> 8) & 0xFFF);
+                    if ( pnSelectMin[0] <= nTileX && nTileX <= pnSelectMax[0]
+                         && pnSelectMin[1] <= nTileZ && nTileZ <= pnSelectMax[1] )
+                    {
+                        SetEmissiveMaterialColor(1.0f, 1.0f, 0.0f);
+                        g_RStateMgr.SetTexture(0, m_apAttributeTexture[2]);
+                        g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aQuad, sizeof(STexturedVertex));
+                        SetEmissiveMaterialColor(1.0f, 1.0f, 1.0f);
+                    }
+                }
+            }
+        }
+    }
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, TRUE);
+
+    // The grid lines: every vertex row and column of the 32 nearest blocks (the first row / column
+    // red where it is a region border, else yellow).
+    if ( bGrid )
+    {
+        SetEmissiveMaterialColor(1.0f, 1.0f, 1.0f);
+        g_RStateMgr.SetFVF(D3DFVF_XYZ);
+        g_RStateMgr.SetTexture(0, NULL);
+        D3DXVECTOR3 avLine[kGridVertices];
+        for ( int i = 0; i < 32 && i < m_nSortedBlocks; ++i )
+        {
+            SBlockCache* pBlock = m_ppSortedBlocks[i];
+            D3DXMatrixTranslation(&matWorld, pBlock->vPosition.x, pBlock->vPosition.y + 0.2f,
+                                  pBlock->vPosition.z);
+            g_pCamera->SetTransform(D3DTS_WORLD, &matWorld);
+            const SMapVertex* pVertices = pBlock->mapData.aVertex;
+            DWORD dwBlockX = (pBlock->dwKey >> 8) & 0xFFF;
+            DWORD dwBlockZ = pBlock->dwKey >> 20;
+            for ( int nRow = 0; nRow < kGridTiles; ++nRow )
+            {
+                float fZ = (float)nRow * kGridTileSize;
+                for ( int nColumn = 0; nColumn < kGridVertices; ++nColumn )
+                    avLine[nColumn] = D3DXVECTOR3((float)nColumn * kGridTileSize,
+                                                  pVertices[nRow * kGridVertices + nColumn].fHeight, fZ);
+                if ( nRow == 0 )
+                    SetEmissiveMaterialColor(1.0f, (dwBlockZ % 6) ? 1.0f : 0.0f, 0.0f);
+                g_RStateMgr.DrawPrimitiveUP(D3DPT_LINESTRIP, kGridTiles, avLine, sizeof(D3DXVECTOR3));
+                if ( nRow == 0 )
+                    SetEmissiveMaterialColor(1.0f, 1.0f, 1.0f);
+            }
+            for ( int nColumn = 0; nColumn < kGridTiles; ++nColumn )
+            {
+                float fX = (float)nColumn * kGridTileSize;
+                for ( int nRow = 0; nRow < kGridVertices; ++nRow )
+                    avLine[nRow] = D3DXVECTOR3(fX, pVertices[nRow * kGridVertices + nColumn].fHeight,
+                                               (float)nRow * kGridTileSize);
+                if ( nColumn == 0 )
+                    SetEmissiveMaterialColor(1.0f, (dwBlockX % 6) ? 1.0f : 0.0f, 0.0f);
+                g_RStateMgr.DrawPrimitiveUP(D3DPT_LINESTRIP, kGridTiles, avLine, sizeof(D3DXVECTOR3));
+                if ( nColumn == 0 )
+                    SetEmissiveMaterialColor(1.0f, 1.0f, 1.0f);
+            }
+        }
+    }
+
+    // The world transform back to the identity (the render-state cache's copy too).
+    D3DXMatrixIdentity(&matWorld);
+    g_RStateMgr.m_pTransformCache->matWorld = matWorld;
+    g_RStateMgr.m_pDevice->SetTransform(D3DTS_WORLD, &matWorld);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
 }
 
 // slot 5 (0xA2DA50): the frame's world: the sampler filters, the sky colours, the scene, the shadows

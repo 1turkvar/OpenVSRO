@@ -131,6 +131,18 @@ public:
         ++m_nDrawCallCount;
         return m_pDevice->DrawPrimitiveUP(type, nPrimitiveCount, pVertices, nStride);
     }
+    // (Inlined only; SWorld::RenderTerrainPasses' decals): FlushRenderStates, the counters, then
+    // DrawIndexedPrimitiveUP.
+    HRESULT DrawIndexedPrimitiveUP(D3DPRIMITIVETYPE type, UINT nMinIndex, UINT nNumVertices, UINT nPrimitiveCount,
+                                   const void* pIndices, D3DFORMAT indexFormat, const void* pVertices,
+                                   UINT nStride)
+    {
+        FlushRenderStates();
+        m_nPrimitiveCount += nPrimitiveCount;
+        ++m_nDrawCallCount;
+        return m_pDevice->DrawIndexedPrimitiveUP(type, nMinIndex, nNumVertices, nPrimitiveCount, pIndices,
+                                                 indexFormat, pVertices, nStride);
+    }
 
 public:
     IDirect3DDevice9*       m_pDevice;                                            // +0x000

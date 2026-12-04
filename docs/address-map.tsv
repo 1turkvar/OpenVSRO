@@ -24117,3 +24117,13 @@ sro_client	0x9f6370	sub_9F6370	SolveTerrainHeightCoefficients (SBlockCache.cpp)
 sro_client	0x9f6ef0	sub_9F6EF0	InterpolateWaterCornerHeight (SBlockCache.cpp)
 sro_client	0x9fad30	sub_9FAD30	STerrainHeightPlane::BuildSlopedTerrainQuad
 sro_client	0x9facc0	sub_9FACC0	STerrainQuad::STerrainQuad
+sro_client	0xa18740	sub_A18740	SWorld::BeginTerrainLighting
+sro_client	0xa18b20	sub_A18B20	SWorld::EndTerrainLighting
+sro_client	0xa18d10	sub_A18D10	SWorld::BeginTerrainModulation
+sro_client	0xa18f00	sub_A18F00	SWorld::EndTerrainModulation
+sro_client	0xa19020	sub_A19020	SWorld::BeginTerrainColorPass
+sro_client	0xa19120	sub_A19120	SWorld::EndTerrainColorPass
+sro_client	0xa1fdb0	sub_A1FDB0	SWorld::RenderTerrainPasses
+sro_client	0xa2df70	sub_A2DF70	SWorld::DrawWaterSurfaces
+sro_client	0xa1ebd0	sub_A1EBD0	SWorld::RenderTerrainGridOverlay
+sro_client	0x9f6520	sub_9F6520	GetTerrainMipLodBias (SWorld.cpp, inline)
