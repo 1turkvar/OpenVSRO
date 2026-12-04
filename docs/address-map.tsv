@@ -24145,3 +24145,13 @@ sro_client	0x9fb210	ApplyTerrainDefaultMaterial	ApplyObjectDefaultMaterial
 sro_client	0x9f6de0	SubmitTerrainObjectToRenderer	SubmitDetailObject
 sro_client	0x9f6530	sub_9F6530	GetTerrainMipLodBias (SWorld.cpp, inline; DrawOutdoorWorld)
 sro_client	0xbbdaa0	SetGlobalLightVector	g_vObjectLightDirection (inlined setter; RenderVisibleObjects)
+sro_client	0xa41e20	TestClippedHorizonSegment	SWorldSlotArray::TestClippedHorizonSegment
+sro_client	0xa41da0	AccumulateClippedHorizonSegment	SWorldSlotArray::AccumulateClippedHorizonSegment
+sro_client	0xa41820	sub_A41820	SWorldSlotArray::TestSegmentOccluded
+sro_client	0xa419a0	sub_A419A0	SWorldSlotArray::RasterizeSegment
+sro_client	0xa41c20	sub_A41C20	GetNearOutcode (SWorldSlotArray.cpp)
+sro_client	0xa41c40	sub_A41C40	ClipSegmentToNearPlane (SWorldSlotArray.cpp)
+sro_client	0xa41d40	sub_A41D40	ProjectToViewport (SWorldSlotArray.cpp)
+sro_client	0xa41730	sub_A41730	FloorToInt (SWorldSlotArray.cpp)
+sro_client	0xa417a0	sub_A417A0	CeilToInt (SWorldSlotArray.cpp)
+sro_client	0xa40fe0	RasterizeExpandedTriangleKeys	RasterizeExpandedTriangleKeys (SWorld.cpp)

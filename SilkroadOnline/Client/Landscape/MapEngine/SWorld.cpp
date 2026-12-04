@@ -199,9 +199,9 @@ namespace
 SWorld::SWorld()
     : m_regionCache(0), m_blockCache(2048), m_largeObjectCache(256), m_lodObjectCache(64), m_resourceCache(256)
 {
-    m_visibleSlots.nCount = 0;
-    m_visibleSlots.nParam = 0;
-    m_visibleSlots.pdwSlots = NULL;
+    m_visibleSlots.nWidth = 0;
+    m_visibleSlots.nHeight = 0;
+    m_visibleSlots.pfHorizon = NULL;
 
     m_regionCache.m_pOwner = this;
     m_regionCache.m_pfnLoad = LoadRegionCache;
@@ -2951,7 +2951,7 @@ int SWorld::Draw(BYTE byPass)
     }
     g_RStateMgr.SetSamplerState(1, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
     g_RStateMgr.SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
-    memset(m_visibleSlots.pdwSlots, 0, sizeof(DWORD) * m_visibleSlots.nCount);
+    memset(m_visibleSlots.pfHorizon, 0, sizeof(float) * m_visibleSlots.nWidth);
     m_bDrawing = 0;
     return TRUE;
 }
@@ -4444,10 +4444,92 @@ fast_set<WORD>                      SWorld::s_setTerrainLayerKeys;
 // (left top, right top, right bottom, left bottom); read by the F5 code.
 static D3DXVECTOR3 s_avViewPyramid[5];
 
-// 0xA40FE0 (1859 bytes, free, unported; index RasterizeExpandedTriangleKeys): the cells (z | x << 16) of
-// the triangle (in block units, widened) added to pSet.
-extern void RasterizeExpandedTriangleKeys(float fX1, float fY1, float fZ1, float fX2, float fY2, float fZ2,
-                                          float fX3, float fY3, float fZ3, fast_set<DWORD>* pSet);
+// 0xA40FE0 (1859 bytes, free; index RasterizeExpandedTriangleKeys): the cells (z | x << 16) of the
+// triangle (in block units; y ignored) widened by 2 away from its centroid, added to pSet: the corners
+// sorted by z, the rows from the top corner to the middle one and on to the bottom one between the long
+// edge and the short edges (the x steps per row are the edges' x spans over their row counts).
+static void RasterizeExpandedTriangleKeys(float fX1, float /*fY1*/, float fZ1, float fX2, float /*fY2*/,
+                                          float fZ2, float fX3, float /*fY3*/, float fZ3, fast_set<DWORD>* pSet)
+{
+    // The corners pushed 2 cells out along their direction from the centroid (in x, z).
+    D3DXVECTOR3 vCentroid((fX1 + fX2 + fX3) / 3.0f, 0.0f, (fZ1 + fZ2 + fZ3) / 3.0f);
+    D3DXVECTOR3 avCorner[3] =
+    {
+        D3DXVECTOR3(fX1, 0.0f, fZ1), D3DXVECTOR3(fX2, 0.0f, fZ2), D3DXVECTOR3(fX3, 0.0f, fZ3),
+    };
+    for ( int i = 0; i < 3; ++i )
+    {
+        D3DXVECTOR3 vOut = avCorner[i] - vCentroid;
+        D3DXVec3Normalize(&vOut, &vOut);     // 0x410CD0 Vector3::Normalize
+        avCorner[i].x = vOut.x * 2.0f + avCorner[i].x;
+        avCorner[i].z = vOut.z * 2.0f + avCorner[i].z;
+    }
+
+    // The corners by z (the original's comparison order, which settles ties).
+    const D3DXVECTOR3& vA = avCorner[0];
+    const D3DXVECTOR3& vB = avCorner[1];
+    const D3DXVECTOR3& vC = avCorner[2];
+    const D3DXVECTOR3* pTop;
+    const D3DXVECTOR3* pMiddle;
+    const D3DXVECTOR3* pBottom;
+    if ( vB.z > vA.z && vC.z > vA.z )
+    {
+        pTop = &vA;
+        pMiddle = (vB.z >= vC.z) ? &vC : &vB;
+        pBottom = (vB.z >= vC.z) ? &vB : &vC;
+    }
+    else if ( vB.z > vA.z || vC.z <= vB.z )
+    {
+        pTop = &vC;
+        pMiddle = (vB.z > vA.z) ? &vA : &vB;
+        pBottom = (vB.z > vA.z) ? &vB : &vA;
+    }
+    else
+    {
+        pTop = &vB;
+        pMiddle = (vC.z > vA.z) ? &vA : &vC;
+        pBottom = (vC.z > vA.z) ? &vC : &vA;
+    }
+
+    // The x step per row of the long edge (top - bottom) and of the two short edges.
+    int nRows = (int)(pBottom->z - pTop->z + 1.0);
+    float fLongStep = nRows > 0 ? (float)((pBottom->x - pTop->x) / (double)nRows) : 0.0f;
+    nRows = (int)(pMiddle->z - pTop->z + 1.0);
+    float fUpperStep = nRows > 0 ? (float)((pMiddle->x - pTop->x) / (double)nRows) : 0.0f;
+    nRows = (int)(pBottom->z - pMiddle->z + 1.0);
+    float fLowerStep = nRows > 0 ? (float)((pBottom->x - pMiddle->x) / (double)nRows) : 0.0f;
+
+    // The long edge is on the left when the top corner is not left of the middle one.
+    bool bLongLeft = !(pTop->x >= pMiddle->x);
+    float fLongX = pTop->x;
+    float fShortX = pTop->x;
+    for ( int nZ = (int)pTop->z; (double)nZ <= pMiddle->z; ++nZ )
+    {
+        int nFrom = bLongLeft ? (int)fLongX : (int)fShortX;
+        int nTo = bLongLeft ? (int)fShortX : (int)fLongX;
+        for ( int nX = nFrom; nX <= nTo; ++nX )
+        {
+            DWORD dwKey = (DWORD)nZ | ((DWORD)nX << 16);
+            pSet->InsertKey(dwKey);     // 0x9FEB90
+        }
+        fLongX = fLongStep + fLongX;
+        fShortX = fUpperStep + fShortX;
+    }
+    fLongX = fLongX - fLongStep;
+    fShortX = pMiddle->x;
+    for ( int nZ = (int)pMiddle->z; (double)nZ <= pBottom->z; ++nZ )
+    {
+        int nFrom = bLongLeft ? (int)fLongX : (int)fShortX;
+        int nTo = bLongLeft ? (int)fShortX : (int)fLongX;
+        for ( int nX = nFrom; nX <= nTo; ++nX )
+        {
+            DWORD dwKey = (DWORD)nZ | ((DWORD)nX << 16);
+            pSet->InsertKey(dwKey);
+        }
+        fLongX = fLongStep + fLongX;
+        fShortX = fLowerStep + fShortX;
+    }
+}
 
 namespace
 {
