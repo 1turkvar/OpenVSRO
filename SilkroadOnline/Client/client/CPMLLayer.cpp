@@ -1,4 +1,5 @@
 #include "CPMLLayer.h"
+#include "__PML_TAG_COMMAND.h"
 
 // After the container remodel the layer drives its style stacks, the resource-lookup tree and the owned
 // child lists through REAL pooled std:: members, so the library list/tree/iterator/sentinel thunks are
@@ -170,4 +171,19 @@ int CPMLLayer::AppendResourceLine(int kindAndPosition, int ascentField, int widt
 
     m_lineResourceList.push_back((_PMLResList*)record);
     return (int)m_lineResourceList.size();
+}
+
+// 0x9ACD80
+BYTE CPMLLayer::ClassifyLayoutTagBlock(const __PML_TAG_COMMAND* pTag)
+{
+    switch (pTag->m_dwTagId)
+    {
+    case 2:     // sml2
+        return 1;
+    case 14:    // layer
+        return 2;
+    case 12:    // td
+        return 3;
+    }
+    return pTag->m_mapAttrs.find(11) == pTag->m_mapAttrs.end() ? 0 : 2;
 }

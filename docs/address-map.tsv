@@ -24362,3 +24362,28 @@ sro_client	0x6554c0	sub_6554C0	RestoreTextureAlphaModes
 sro_client	0x653950	sub_653950	FormatToStaticWString
 sro_client	0x475870	sub_475870	DrawLine
 sro_client	0x753210	sub_753210	SGameWorldData::~SGameWorldData
+sro_client	0x9d4510	sub_9D4510	SNpcCustomizationRecord::Parse
+sro_client	0x9d4600	sub_9D4600	SNpcCustomizationRecord::~SNpcCustomizationRecord (implicit; the three LWString members)
+sro_client	0x9d4690	sub_9D4690	SNpcCustomizationRecord::SNpcCustomizationRecord (implicit; the three LWString members)
+sro_client	0x9b20f0	sub_9B20F0	CPMLParser::FindTagStart
+sro_client	0x9b2140	sub_9B2140	CPMLParser::FindTagEnd
+sro_client	0x9b2160	sub_9B2160	CPMLParser::ClassifyTag
+sro_client	0x9b23e0	sub_9B23E0	CPMLParser::ClassifyAttribute
+sro_client	0x9b3090	sub_9B3090	CPMLParser::ParseFontStyle
+sro_client	0x9b3aa0	sub_9B3AA0	CPMLParser::IsSml2Text
+sro_client	0x9b3b60	sub_9B3B60	CPMLParser::NormalizeMarkupWhitespace
+sro_client	0x9b3e40	sub_9B3E40	CPMLParser::ExtractNextMarkupToken
+sro_client	0x9acd80	sub_9ACD80	CPMLLayer::ClassifyLayoutTagBlock
+sro_client	0x9b5560	sub_9B5560	SPMLTableInfo::SPMLTableInfo
+sro_client	0x9b6540	sub_9B6540	SPMLDocument::FindTable (const)
+sro_client	0x9b65a0	sub_9B65A0	SPMLDocument::FindTable
+sro_client	0x9b6b70	sub_9B6B70	SPMLDocument::ClearTags
+sro_client	0x9c75e0	sub_9C75E0	GetStateEffectId
+sro_client	0x9c7830	sub_9C7830	ApplyMaxToMaskedSlots
+sro_client	0x9c7b90	sub_9C7B90	SInterp<float>::SetTarget
+sro_client	0xa586d0	sub_A586D0	SSplinePath::GetPoint
+sro_client	0xa587d0	sub_A587D0	SSplinePath::AddPoint
+sro_client	0xa58890	sub_A58890	SSplinePath::Evaluate
+sro_client	0xa5acf0	sub_A5ACF0	SetBoxCornerTable
+sro_client	0xa5af20	sub_A5AF20	RayHitsTriangleList
+sro_client	0xa5b000	sub_A5B000	RayDistanceToBounds

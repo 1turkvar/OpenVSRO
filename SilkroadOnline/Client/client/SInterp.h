@@ -8,7 +8,7 @@
 // name ours). The binary has one out-of-line copy per value type with the same field order
 // {current, start, target, delta, done, t, duration, 1/duration}, which is a template instantiated
 // for float (0x20 bytes), D3DXVECTOR2 (0x30) and D3DXVECTOR3 (0x40):
-//   float       (FR19 "float interpolator"): Step 0x9C7BC0, Reset 0x9C9670
+//   float       (FR19 "float interpolator"): Step 0x9C7BC0, Reset 0x9C9670, SetTarget 0x9C7B90
 //   D3DXVECTOR2 (CICharactor +0x328, scale):  Step 0x9C8C40, Reset 0x9C8E50
 //   D3DXVECTOR3 (CICharactor +0x2E8, normal): Step 0x9C8B30, Reset 0x9C96C0, SetTarget 0x9C8AC0
 // CICharactor keeps one of each kind, plus three float blends for the point-light fade and one for

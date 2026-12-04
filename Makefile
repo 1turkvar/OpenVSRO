@@ -1597,6 +1597,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TeleportLink.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\ActionWndData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\DropGoldData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\SNpcCustomizationRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\GameGuideData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\LevelData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\LevelGoldData.obj \
@@ -1871,6 +1872,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFUpdater.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGhachaItemSetData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLParser.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\PMLTagPools.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SPMLDocument.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SPMLTableInfo.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\EngineMath.obj \

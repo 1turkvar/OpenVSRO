@@ -3,6 +3,7 @@
 #include "Data/SObjectDefinition.h"  // m_pResData (strModelFile)
 #include "Data/RefShopLookups.h"     // g_GlobalDataManager.FindObjectRecordById (0x93F710)
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
+#include "EngineCommon/EngineMath.h"      // Vector3 / Matrix44 / NavTriangle (the ray / box test)
 
 // ---- engine / module helpers (index names sub_*; typed externs for readability) ------------------
 // Resource-manager acquire/release of the engine model (free wrappers over the model cache).
@@ -11,8 +12,6 @@ extern void          AnimInstance_Release(ICompoundObj* pAnim, LString* pKey);  
 
 // In-module free helpers (not CCObjAnimation members; reused as-is).
 extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);         // 0xA5ADE0
-extern double RayDistanceToBounds(float* pOrigin, float* pEnd, const SCompoundBounds* pBounds,
-                                  const void* pTransform);                           // 0xA5B000
 
 // The default animation-set name (entry 0 of the runtime LString table at 0xEC6280) and this frame's
 // elapsed time, slot 14's first argument.
@@ -257,7 +256,118 @@ double CCObjAnimation::ComputeAnimationMetric(float* pRayOrigin, float* pRayEnd)
         return -1.0;
     const void* pTransform = m_pAnim->GetTransform();                                  // slot 6
     const SCompoundBounds* pBounds = static_cast<const SCompoundBounds*>(m_pAnim->GetBounds());  // slot 4
-    return RayDistanceToBounds(pRayOrigin, pRayEnd, pBounds, pTransform);
+    D3DXVECTOR3 vOrigin(pRayOrigin);
+    D3DXVECTOR3 vEnd(pRayEnd);
+    return RayDistanceToBounds(&vOrigin, &vEnd, pBounds, pTransform);
+}
+
+// ---- the ray / box test of CObjAnimation.cpp ------------------------------------------------------
+// The corners of the box under test, rebuilt on every call (24 dwords at 0x110A9E0).
+static Vector3 s_aBoxCorners[8];
+// 0xEC6238: the box as 12 triangles, two per face, over s_aBoxCorners.
+static const WORD s_aBoxTriangles[12 * 3] =
+{
+    0, 1, 2,   0, 2, 3,     // top    (max y)
+    3, 2, 6,   3, 6, 7,     // front  (min z)
+    2, 1, 5,   2, 5, 6,     // right  (max x)
+    1, 0, 4,   1, 4, 5,     // back   (max z)
+    0, 3, 7,   0, 7, 4,     // left   (min x)
+    7, 6, 5,   7, 5, 4,     // bottom (min y)
+};
+
+// 0xA5ACF0: the eight corners of the axis-aligned box (min, max).
+static void SetBoxCornerTable(float fMinX, float fMinY, float fMinZ, float fMaxX, float fMaxY, float fMaxZ)
+{
+    const Vector3 aCorners[8] =
+    {
+        { fMinX, fMaxY, fMaxZ },
+        { fMaxX, fMaxY, fMaxZ },
+        { fMaxX, fMaxY, fMinZ },
+        { fMinX, fMaxY, fMinZ },
+        { fMinX, fMinY, fMaxZ },
+        { fMaxX, fMinY, fMaxZ },
+        { fMaxX, fMinY, fMinZ },
+        { fMinX, fMinY, fMinZ },
+    };
+    for (int i = 0; i < 8; ++i)
+        s_aBoxCorners[i] = aCorners[i];
+}
+
+// 0xA5AF20: the segment vStart -> vEnd crosses one of the nTriangles index triples over pVertices;
+// *pHit gets the crossing of the first one hit.
+static bool RayHitsTriangleList(Vector3* pHit, const Vector3* pVertices, const WORD* pIndices,
+                                int nTriangles, Vector3 vStart, Vector3 vEnd)
+{
+    for (int i = 0; i < nTriangles; ++i, pIndices += 3)
+    {
+        NavTriangle triangle;
+        triangle.v[0] = pVertices[pIndices[0]];
+        triangle.v[1] = pVertices[pIndices[1]];
+        triangle.v[2] = pVertices[pIndices[2]];
+        triangle.ComputePlane();                                // 0x45C420
+        if (triangle.IntersectSegment(pHit, &vEnd, &vStart))   // 0x45C750
+            return true;
+    }
+    return false;
+}
+
+// 0xA5B000
+double RayDistanceToBounds(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3* pEnd,
+                           const SCompoundBounds* pBounds, const void* pTransform)
+{
+    if (!pTransform || !pBounds
+        || pBounds->min.x > pBounds->max.x || pBounds->min.y > pBounds->max.y || pBounds->min.z > pBounds->max.z)
+        return -1.0;
+    const Matrix44* pMatrix = static_cast<const Matrix44*>(pTransform);
+    const Vector3 vOrigin = { pOrigin->x, pOrigin->y, pOrigin->z };
+    const Vector3 vEnd    = { pEnd->x, pEnd->y, pEnd->z };
+
+    // The bounding sphere: the box centre (0x854EB0) placed by the matrix (0x854E30) and the
+    // squared half diagonal.
+    Vector3 vCenter = { (pBounds->min.x + pBounds->max.x) * 0.5f,
+                        (pBounds->min.y + pBounds->max.y) * 0.5f,
+                        (pBounds->min.z + pBounds->max.z) * 0.5f };
+    Vector3 vHalf = { pBounds->max.x - vCenter.x, pBounds->max.y - vCenter.y, pBounds->max.z - vCenter.z };
+    float fRadiusSq = vHalf.LengthSq();
+    Vector3 vPlaced;
+    Vector3::TransformCoord(&vPlaced, &vCenter, pMatrix);
+
+    Vector3 vToCenter = { vPlaced.x - vOrigin.x, vPlaced.y - vOrigin.y, vPlaced.z - vOrigin.z };
+    Vector3 vDir      = { vEnd.x - vOrigin.x, vEnd.y - vOrigin.y, vEnd.z - vOrigin.z };
+    float fDistSq = vToCenter.LengthSq();
+    vToCenter.Normalize();
+    vDir.Normalize();
+    float fCos = vToCenter.x * vDir.x + vToCenter.y * vDir.y + vToCenter.z * vDir.z;
+
+    // The squared distance of the centre from the ray line.
+    bool  bSphereTest = true;
+    float fLineDistSq = fDistSq;
+    if (fCos <= -0.0049999999 || fCos >= 0.0049999999)
+    {
+        // BUG(CL-1901): meant to skip the sphere test for a nearly parallel ray, but the test
+        // (cos <= -0.995 and cos >= 0.995) never holds.
+        if (fCos <= -0.995f && fCos >= 0.995f)
+            bSphereTest = false;
+        else
+            fLineDistSq = (1.0f - fCos * fCos) * fDistSq;
+    }
+    if (bSphereTest && fLineDistSq >= 0.0f && fRadiusSq < fLineDistSq)
+        return -1.0;
+
+    // The 12 triangles of the placed box.
+    SetBoxCornerTable(pBounds->min.x, pBounds->min.y, pBounds->min.z,
+                      pBounds->max.x, pBounds->max.y, pBounds->max.z);
+    for (int i = 0; i < 8; ++i)
+    {
+        Vector3 vCorner;
+        Vector3::TransformCoord(&vCorner, &s_aBoxCorners[i], pMatrix);
+        s_aBoxCorners[i] = vCorner;
+    }
+    Vector3 vHit;
+    if (!RayHitsTriangleList(&vHit, s_aBoxCorners, s_aBoxTriangles, 12, vOrigin, vEnd))
+        return -1.0;
+    Vector3 vOffset = { vHit.x - vOrigin.x, vHit.y - vOrigin.y, vHit.z - vOrigin.z };
+    return vOffset.Length();
 }
 
 double CCObjAnimation::ComputeAnimationMetricFromPosition(int* pScreenXY)

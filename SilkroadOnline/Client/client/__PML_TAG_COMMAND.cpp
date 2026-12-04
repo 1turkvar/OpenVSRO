@@ -1,4 +1,5 @@
 #include "__PML_TAG_COMMAND.h"
+#include "CPMLParser.h"                         // CPMLParser::ParseFontStyle
 #include "gfx/gfxmainframe/StringProcessW.h"   // CStringProcessW + STRING_SEPARATORS_W (ported reader)
 #include <stdlib.h>                             // CRT free (the scalar-deleting quirk below)
 
@@ -16,11 +17,6 @@ extern BOOL (__thiscall* CPMLParser_ParseTagAttributes)(CPMLParser* pParser, __P
 extern void (__thiscall* CPMLParser_ProcessTableTag)(CPMLParser* pParser, __PML_TAG_COMMAND* pTag);
 extern void (__thiscall* CPMLParser_ProcessTableRow)(CPMLParser* pParser, __PML_TAG_COMMAND* pTag);
 extern void (__thiscall* CPMLParser_ProcessTableCell)(CPMLParser* pParser, __PML_TAG_COMMAND* pTag);
-
-// 0x9B3090 ParseFontStyle(reader) -> flag bitset from '|'-separated style names (outline, italic,
-// ...). The full name->flag table was not recovered in analysis, so this free helper stays an
-// unresolved extern rather than an invented mapping.
-extern DWORD (__cdecl* ParseFontStyle)(CStringProcessW* pReader);
 
 namespace
 {
@@ -179,7 +175,7 @@ void __PML_TAG_COMMAND::ParseAttribute(CPMLParser* /*pParser*/, int nAttrId, CSt
         break;
 
     case 15:  // style
-        m_mapAttrs[nAttrId] = ParseFontStyle(pReader);
+        m_mapAttrs[nAttrId] = CPMLParser::ParseFontStyle(pReader);
         break;
 
     default:

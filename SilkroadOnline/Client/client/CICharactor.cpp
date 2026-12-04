@@ -90,9 +90,6 @@ extern const wchar_t g_szMonsterRankTextKey[];       // 0x00DA51E4
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
 // CIDecoAppear (owner of the record 0x110A770): fade the entity dwTargetEntityId in over fSeconds.
 extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds); // 0xA48A20
-// The ray / bounding-box test (free; pDir is also passed in ECX by the original).
-extern double (__cdecl* RayBoundingBoxDistance)(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3* pDir,
-                                                const SCompoundBounds* pBounds, void* pTransform);  // 0xA5B000
 // Movement packet reader (free; receiver = SICharInfo's move-destination record).
 extern void (__thiscall* DeserializeMovement)(SMoveDestination* pDest, CMsgStreamBuffer* pMsg, int bFull); // 0x8A5640
 // The text table lookups (free; receiver = the table).
@@ -786,7 +783,7 @@ float CICharactor::IntersectRay(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3* p
     ICompoundObj* pModel = GetCompoundObj();
     if (!pModel)
         return -1.0f;
-    return (float)RayBoundingBoxDistance(pOrigin, pDir, &m_bounds, pModel->GetTransform());
+    return (float)RayDistanceToBounds(pOrigin, pDir, &m_bounds, pModel->GetTransform());
 }
 
 // 0x9D15A0 (slot 34)
@@ -1327,10 +1324,34 @@ extern BYTE  g_actionSourceHideC;        // 0x00EC6440
 extern const char* GetAbnormalStateInfo(DWORD dwStateBit, int nOne);                            // 0x7FDAB0
 // The id of a code name (free; pFound is an optional out-pointer, passed NULL).
 extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                // 0xA950A0
-// The effect id of a quest mark kind (free).
-extern int GetStateEffectId(BYTE byMarkState);                                                  // 0x9C75E0
-// Raise the 32 slot levels of the set mask bits to pMask->dwLevel (bReset: zero them first) (free).
-extern void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMask, DWORD adwSlots[32]); // 0x9C7830
+// 0x9C75E0 (free): the effect id of a quest mark kind.
+int GetStateEffectId(BYTE byMarkState)
+{
+    switch (byMarkState)
+    {
+    case 2:  return (int)0x8000001C;
+    case 3:  return (int)0x8000001B;
+    case 4:  return (int)0x80000027;
+    default: return (int)0x8000001A;
+    }
+}
+// 0x9C7830 (free): raise the 32 slot levels of the set mask bits to pMask->dwLevel (bReset: zero
+// them first).
+void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMask, DWORD adwSlots[32])
+{
+    DWORD dwMask = pMask->dwMask;
+    for (int i = 0; i < 32; ++i)
+    {
+        if (bReset)
+            adwSlots[i] = 0;
+        if (dwMask & 1)
+        {
+            if (adwSlots[i] < pMask->dwLevel)
+                adwSlots[i] = pMask->dwLevel;
+        }
+        dwMask >>= 1;
+    }
+}
 // Return a pending health update to its pool, applying its health to pOwner (lib:pool).
 extern void (__thiscall* PoolReleaseHandle)(SHealthUpdate* pUpdate, CICharactor* pOwner);       // 0xA560B0
 // Finish a running skill decoration (free in the index; receiver = the decoration).

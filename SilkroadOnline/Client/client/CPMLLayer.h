@@ -5,6 +5,8 @@
 
 #include "BSLib/PoolStl.h"   // LList / LMap : the client's pooled (allocator_nonthread) std::list / std::map
 
+struct __PML_TAG_COMMAND;
+
 // CPMLLayer (RTTI .?AVCPMLLayer@@, vftable 0xDE183C). A PML (markup) layout layer: root class, no base.
 // It has exactly ONE virtual - the scalar deleting destructor in slot 0 (0x9B1260) generated from the
 // virtual ~CPMLLayer (0x9B0A50). Every other method is a non-virtual, directly-called member. (The
@@ -84,25 +86,30 @@ public:
     // inherit the previous line's alignment when none is given, and append it to the line list.
     int AppendResourceLine(int kindAndPosition, int ascentField, int widthField, char alignment);
 
+    // 0x9ACD80 (a free function of the layer's source file; static here): how a command tag places
+    // its content: 1 <sml2>, 2 <layer> or a tag with an abs_pos (attribute 11 = its y) - a separate
+    // layer, 3 <td>, 0 inline.
+    static BYTE ClassifyLayoutTagBlock(const __PML_TAG_COMMAND* pTag);
+
     // ---- Deferred members (declared only; bodies in later waves) ------------------------------------
-    int   CreateImageEntity(int a2, int a3, int a4, int a5);   // 0x9A9280
+    int   CreateImageEntity(int nArg2, int nArg3, int nArg4, int nArg5);   // 0x9A9280
     void  ClearSeparateLayers();                               // 0x9ACC60
     void  ClearKeyedLayers();                                  // 0x9ACE00
-    void  Draw(int a2, int a3);                                // 0x9ADA40 (recursive)
-    void  DrawTable(int a2, int a3, int a4);                   // 0x9ADC90 (recursive)
-    void  AppendTableRow(int a2);                              // 0x9ADF20
-    void  ComputeTableLayout(int a2);                          // 0x9AE050 (EH, ~2.3KB)
+    void  Draw(int nArg2, int nArg3);                                // 0x9ADA40 (recursive)
+    void  DrawTable(int nArg2, int nArg3, int nArg4);                   // 0x9ADC90 (recursive)
+    void  AppendTableRow(int nArg2);                              // 0x9ADF20
+    void  ComputeTableLayout(int nArg2);                          // 0x9AE050 (EH, ~2.3KB)
     void* ApplyLineAlignment();                                // 0x9AF180
-    void  AppendTextTag(int a2, int a3);                       // 0x9AF330
-    void  AppendImageTag(int a2, int a3, int a4);              // 0x9AF500 (EH)
-    void  AttachChildLayer(int a2);                            // 0x9AF810
-    void  AppendLayerTag(int a2, int a3);                      // 0x9AFAE0
+    void  AppendTextTag(int nArg2, int nArg3);                       // 0x9AF330
+    void  AppendImageTag(int nArg2, int nArg3, int nArg4);              // 0x9AF500 (EH)
+    void  AttachChildLayer(int nArg2);                            // 0x9AF810
+    void  AppendLayerTag(int nArg2, int nArg3);                      // 0x9AFAE0
     void  ClearResources();                                    // 0x9AFF60 (EH, ~1.6KB)
-    void  ProcessClosingCommand(int a2);                       // 0x9B05D0 (recursive)
-    void  BeginTable(int a2);                                  // 0x9B07B0
-    void  ProcessOpeningCommand(int a2);                       // 0x9B0BD0 (recursive, ~1.3KB)
-    int   CreateChildLayer(int a2, int a3);                    // 0x9B1570
-    void  AppendTableCell(int a2, int a3);                     // 0x9B1620
+    void  ProcessClosingCommand(int nArg2);                       // 0x9B05D0 (recursive)
+    void  BeginTable(int nArg2);                                  // 0x9B07B0
+    void  ProcessOpeningCommand(int nArg2);                       // 0x9B0BD0 (recursive, ~1.3KB)
+    int   CreateChildLayer(int nArg2, int nArg3);                    // 0x9B1570
+    void  AppendTableCell(int nArg2, int nArg3);                     // 0x9B1620
 
 public:
     // --- layout (offsets proven; total 0x7C is the reconstruction candidate, not allocation-proven) --
