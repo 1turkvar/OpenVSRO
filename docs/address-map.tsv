@@ -24254,3 +24254,4 @@ sro_client	0x479560	sub_479560	CNLinkedScroll::UpdateScrollRange
 sro_client	0x6554c0	sub_6554C0	RestoreTextureAlphaModes
 sro_client	0x653950	sub_653950	FormatToStaticWString
 sro_client	0x475870	sub_475870	DrawLine
+sro_client	0x753210	sub_753210	SGameWorldData::~SGameWorldData
