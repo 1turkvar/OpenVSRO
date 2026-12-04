@@ -76,6 +76,12 @@ class CWorldMapGuideData;
 class CEventGuideManagerCore;
 struct SMallHotItem;
 struct SSiegeBlessBuff;
+struct SForceAddObject;
+struct SOptionalTeleport;
+struct SRefSetItemGroup;
+struct SCollectionBookTheme;
+struct SCollectionBookItem;
+struct SGroupWorldConfig;
 struct SWorldMapGuideSection;
 struct SFmnTidGroupMapRecord;
 struct SGameWorldData;
@@ -192,8 +198,8 @@ public:
     // 0x938A10 (index name FindRecordAt1412): the structure record byKey (map +0x584).
     SStructNameRecordView*     FindRecordAt1412(BYTE byKey);                       // 0x938A10
     // 0x9373B0 / 0x937410: the group-world config record of dwId (map +0x854) / add one.
-    void*                      FindRecordAt2132(DWORD dwId);                       // 0x9373B0
-    void                       InsertRecordAt2132(DWORD dwId, void* pRecord);      // 0x937410
+    SGroupWorldConfig*         FindRecordAt2132(DWORD dwId);                       // 0x9373B0
+    void                       InsertRecordAt2132(DWORD dwId, SGroupWorldConfig* pRecord); // 0x937410
     // 0x927350: the id of the map category (siege fortress) named strCodeName.
     DWORD                      FindMapCategoryIdByName(LWString strCodeName);      // 0x927350
     // 0x926EC0: the quest id of the code name strCodeName (0 when unknown).
@@ -300,7 +306,7 @@ public:
     LMap<DWORD, DWORD>::Type                        m_mapStructUpgrade;         // +5D8 siegestructupgradedata.txt
     LMap<DWORD, DWORD>::Type                        m_map5E4;                   // +5E4
     LMap<DWORD, DWORD>::Type                        m_map5F0;                   // +5F0
-    LList<void*>::Type                              m_listForceAddObject;       // +5FC force_addobject.txt (unported record)
+    LList<SForceAddObject*>::Type                   m_listForceAddObject;       // +5FC force_addobject.txt
     LList<void*>::Type                              m_list608;                  // +608
     LMap<DWORD, void*>::Type                        m_map614;                   // +614
     LList<void*>::Type                              m_listMagicOptionAssign;    // +620 magicoptionassign.txt (unported)
@@ -310,11 +316,11 @@ public:
     LMap<DWORD, void*>::Type                        m_mapItemOptAbility;        // +66C refabilitybyitemoptleveldata (unported)
     LMap<DWORD, void*>::Type                        m_mapItemOptLevel;          // +678 (unported record)
     LSet<DWORD>::Type                               m_setItemOptSkill;          // +684 refskillbyitemoptleveldata ids
-    LMap<DWORD, void*>::Type                        m_mapOptionalTeleport;      // +690 refoptionalteleport.txt (unported)
-    LMap<DWORD, LVector<void*>::Type>::Type         m_mapOptionalTeleportByRegion; // +69C
+    LMap<DWORD, SOptionalTeleport*>::Type           m_mapOptionalTeleport;      // +690 refoptionalteleport.txt
+    LMap<DWORD, LVector<DWORD>::Type>::Type         m_mapOptionalTeleportByRegion; // +69C region -> teleport ids
     LMap<WORD, LWString>::Type                      m_mapItemGroupingByTID;     // +6A8 item_grouping.txt GROUPING_TID
     LHashMap<LWString, LWString>::Type              m_hashItemGroupingByName;   // +6B4 GROUPING_CODENAME
-    LHashMap<DWORD, void*>::Type                    m_hashSetItemGroup;         // +6DC refsetitemgroup.txt (unported)
+    LHashMap<DWORD, SRefSetItemGroup*>::Type        m_hashSetItemGroup;         // +6DC refsetitemgroup.txt
     LHashMap<DWORD, void*>::Type                    m_hash704;                  // +704
     LMultiMap<DWORD, void*>::Type                   m_mapMagicOptGroup;         // +72C refmagicoptgroup.txt (unported)
     LVector<DWORD*>::Type                           m_vecSpecialNpc;            // +738 specialnpcdata.txt
@@ -328,9 +334,9 @@ public:
     LVector<SWorldMapGuideSection*>::Type           m_vecGuideSections;         // +7F8
     LHashMap<LWString, LVector<CWorldMapGuideData*>::Type*>::Type m_hashQuestGuides; // +808 QUEST
     LMap<DWORD, CQuestRewardData*>::Type            m_mapQuestReward;           // +830 refqusetreward / refeventreward
-    LMap<DWORD, void*>::Type                        m_mapCollectionBookTheme;   // +83C (unported record)
-    LMap<DWORD, void*>::Type                        m_mapCollectionBookItem;    // +848 (unported record)
-    LMap<DWORD, void*>::Type                        m_mapGroupWorldConfig;      // +854 groupworld_config_forclient.txt
+    LMap<DWORD, SCollectionBookTheme*>::Type        m_mapCollectionBookTheme;   // +83C collectionbook_theme.txt
+    LMap<DWORD, SCollectionBookItem*>::Type         m_mapCollectionBookItem;    // +848 collectionbook_item.txt
+    LMap<DWORD, SGroupWorldConfig*>::Type           m_mapGroupWorldConfig;      // +854 groupworld_config_forclient.txt
     BYTE                                            m_abSilkData[0x300];        // +860 silk.dat (LoadBinaryData)
     LMap<DWORD, SEventData*>::Type                  m_mapEventData;             // +B60 eventdata.txt
     CEventGuideManagerCore*                         m_pEventGuideManager;       // +B6C (a CEventGuideManager, 0x28)

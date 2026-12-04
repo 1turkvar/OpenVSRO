@@ -70,6 +70,12 @@
 #include "client/SMallHotItem.h"
 #include "client/SWorldMapGuideSection.h"
 #include "client/SSiegeBlessBuff.h"
+#include "client/SForceAddObject.h"
+#include "client/SOptionalTeleport.h"
+#include "client/SRefSetItemGroup.h"
+#include "client/SCollectionBookTheme.h"
+#include "client/SCollectionBookItem.h"
+#include "client/SGroupWorldConfig.h"
 
 // --- foreign free functions (unported) ---------------------------------------------------------
 
@@ -135,8 +141,7 @@ namespace
 //   99 refrentitem  102 siegefortressreward  103 refsiegeblessbuff  104 refsiegedungeon
 //   106 groupworld_config_forclient
 // Not ported yet (their rows are skipped here; see AppCore_notes.md "Login path gaps"): 17, 26 (with
-// its after-load pass), 35, 39, 40, 52, 53, 54, 55, 58, 61, 66, 67, 74, 75, 76, 77, 78, 81, 91, 97,
-// 98, 99, 102, 104, 106.
+// its after-load pass), 35, 39, 40, 52, 53, 54, 55, 58, 66, 67, 74, 75, 76, 77, 91, 99, 102, 104.
 BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nDataType, int nFileList)
 {
     HANDLE hFile = pFM->Open(pszPath, GENERIC_READ, 0);                // slot 11
@@ -809,6 +814,32 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             break;
         }
 
+        case 61:
+        {
+            if (!ReadIntColumn(pLine))
+                break;
+            SForceAddObject* pObject = new SForceAddObject;
+            LWString strToken;
+            ReadTokenColumn(pLine, &strToken, &separators);
+            pObject->strCodeName = strToken;
+            pObject->byValue1C = (BYTE)ReadIntColumn(pLine);
+            pObject->byValue1D = (BYTE)ReadIntColumn(pLine);
+            pObject->fX = pLine->ReadFloat(NULL, true);
+            pObject->fY = pLine->ReadFloat(NULL, true);
+            pObject->fZ = pLine->ReadFloat(NULL, true);
+            pObject->fValue2C = pLine->ReadFloat(NULL, true);
+            pObject->byValue30 = (BYTE)ReadIntColumn(pLine);
+            pObject->byValue31 = (BYTE)ReadIntColumn(pLine);
+            ReadTokenColumn(pLine, &strToken, &separators);
+            DWORD dwFortressID = FindMapCategoryIdByName(strToken);
+            if (!dwFortressID && !BSAssertDialog(__LINE__, __FILE__, "dwFortressID"))
+                __debugbreak();
+            pObject->dwFortressID = dwFortressID;
+            pObject->dwKey = dwFortressID | ((DWORD)MAKEWORD(pObject->byValue31, pObject->byValue30) << 16);
+            m_listForceAddObject.push_back(pObject);
+            break;
+        }
+
         case 65:
         {
             DWORD dwResult = 0;
@@ -890,6 +921,39 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             }
             break;
 
+        case 78:
+        {
+            if (!ReadIntColumn(pLine))
+                break;
+            // Filed by id; its id also joins the teleport ids of its region.
+            SOptionalTeleport* pTeleport = new SOptionalTeleport;
+            LWString strToken;
+            pTeleport->dwID = (DWORD)ReadIntColumn(pLine);
+            ReadTokenColumn(pLine, &strToken, &separators);
+            ReadTokenColumn(pLine, &strToken, &separators);
+            pTeleport->strName = strToken;
+            pTeleport->wValue3C = (WORD)ReadIntColumn(pLine);
+            pTeleport->fX = pLine->ReadFloat(NULL, true);
+            pTeleport->fY = pLine->ReadFloat(NULL, true);
+            pTeleport->fZ = pLine->ReadFloat(NULL, true);
+            pTeleport->dwValue4C = (DWORD)ReadIntColumn(pLine);
+            pTeleport->dwRegion = (DWORD)ReadIntColumn(pLine);
+            pTeleport->byValue54 = (BYTE)ReadIntColumn(pLine);
+            m_mapOptionalTeleport.insert(std::make_pair(pTeleport->dwID, pTeleport));
+            LMap<DWORD, LVector<DWORD>::Type>::Type::iterator it = m_mapOptionalTeleportByRegion.find(pTeleport->dwRegion);
+            if (it == m_mapOptionalTeleportByRegion.end())
+            {
+                LVector<DWORD>::Type vecIDs;
+                vecIDs.push_back(pTeleport->dwID);
+                m_mapOptionalTeleportByRegion.insert(std::make_pair(pTeleport->dwRegion, vecIDs));
+            }
+            else
+            {
+                it->second.push_back(pTeleport->dwID);
+            }
+            break;
+        }
+
         case 79:
             if (m_pEventGuideManager)
                 m_pEventGuideManager->ReadCondition(pLine, &separators);
@@ -931,6 +995,24 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             }
             break;
         }
+
+        case 81:
+            if (ReadIntColumn(pLine))
+            {
+                SRefSetItemGroup* pGroup = new SRefSetItemGroup;
+                pGroup->dwID = (DWORD)ReadIntColumn(pLine);
+                ReadTokenColumn(pLine, &pGroup->str04, &separators);
+                ReadTokenColumn(pLine, &pGroup->str20, &separators);
+                ReadTokenColumn(pLine, &pGroup->str3C, &separators);
+                ReadTokenColumn(pLine, &pGroup->str58, &separators);
+                pGroup->byValue74 = (BYTE)ReadIntColumn(pLine);
+                pGroup->dwValue78 = (DWORD)ReadIntColumn(pLine);
+                pGroup->dwValueA4 = 0;
+                for (int i = 0; i < 10; ++i)
+                    pGroup->adwValue[i] = (DWORD)ReadIntColumn(pLine);
+                m_hashSetItemGroup.insert(std::make_pair(pGroup->dwID, pGroup));
+            }
+            break;
 
         case 82:
         {
@@ -1175,6 +1257,75 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             CQuestRewardData* pReward = new CQuestRewardData;
             int nID = pReward->ReadRewardDefinition(pLine, &separators);
             m_mapQuestReward.insert(std::make_pair((DWORD)nID, pReward));
+            break;
+        }
+
+        case 97:
+        {
+            if (!ReadIntColumn(pLine))
+                break;
+            SCollectionBookTheme* pTheme = new SCollectionBookTheme;
+            LWString strToken;
+            pTheme->dwID = (DWORD)ReadIntColumn(pLine);
+            ReadTokenColumn(pLine, &strToken, &separators);
+            ReadTokenColumn(pLine, &pTheme->str04, &separators);
+            ReadTokenColumn(pLine, &pTheme->str20, &separators);
+            ReadTokenColumn(pLine, &pTheme->str3C, &separators);
+            pTheme->dwValue58 = (DWORD)ReadIntColumn(pLine);
+            m_mapCollectionBookTheme.insert(std::make_pair(pTheme->dwID, pTheme));
+            break;
+        }
+
+        case 98:
+        {
+            if (!ReadIntColumn(pLine))
+                break;
+            SCollectionBookItem* pItem = new SCollectionBookItem;
+            LWString strToken;
+            ReadTokenColumn(pLine, &strToken, &separators);
+            // BUG(CL-1062): an unknown object code name is not checked (NULL record).
+            pItem->dwObjectID = FindObjectRecordByCodeName(strToken)->dwID;
+            ReadTokenColumn(pLine, &pItem->str04, &separators);
+            ReadTokenColumn(pLine, &strToken, &separators);
+            pItem->dwValue20 = (DWORD)ReadIntColumn(pLine);
+            pItem->dwValue24 = (DWORD)ReadIntColumn(pLine);
+            ReadTokenColumn(pLine, &pItem->str28, &separators);
+            ReadTokenColumn(pLine, &strToken, &separators);
+            pItem->str44 = WideToLString(strToken);
+            m_mapCollectionBookItem.insert(std::make_pair(pItem->dwObjectID, pItem));
+            break;
+        }
+
+        case 106:
+        {
+            // One value of a group world per row (the key is matched against the token as it is
+            // after the previous key's value was read, as in the original).
+            DWORD dwID = (DWORD)ReadIntColumn(pLine);
+            SGroupWorldConfig* pConfig = FindRecordAt2132(dwID);
+            if (!pConfig)
+            {
+                pConfig = new SGroupWorldConfig;
+                InsertRecordAt2132(dwID, pConfig);
+            }
+            LWString strToken;
+            ReadTokenColumn(pLine, &strToken, &separators);
+            if (IsToken(strToken, L"TIMEDJOB_SUBJECT_FORCLIENT"))
+            {
+                ReadTokenColumn(pLine, &strToken, &separators);
+                pConfig->strSubject = strToken;
+            }
+            if (IsToken(strToken, L"TIMEDJOB_EXPANATION_FORCLIENT"))
+            {
+                ReadTokenColumn(pLine, &strToken, &separators);
+                pConfig->strExplanation = strToken;
+            }
+            if (IsToken(strToken, L"TIMEDJOB_ICONURL_FORCLIENT"))
+            {
+                ReadTokenColumn(pLine, &strToken, &separators);
+                pConfig->strIconUrl = WideToLString(strToken);
+            }
+            if (IsToken(strToken, L"TIMEDJOB_COOL_TIME_FORCLIENT"))
+                pConfig->dwCoolTime = 60 * (DWORD)ReadIntColumn(pLine);
             break;
         }
 
