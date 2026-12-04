@@ -332,7 +332,7 @@ void CIFEdit::DrawText()
     // (The original reads the laid-out text size for an EDIT_STYLE_NO_ARROWS box and drops it.)
     ApplyTextureFactor(0);
     FontTexture().DrawTextAt((int)m_fTextLeft, (int)m_fTextTop, 0xFF);
-    RestoreTextureCoordinateModes();
+    RestoreTextureAlphaModes();
 }
 
 // 0x634C80
@@ -1390,7 +1390,7 @@ int CIFEdit::DispatchEnabledPhases()
         g_RStateMgr.SetTexture(0, NULL);
         ApplyTextureFactor(0);
         g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertices, sizeof(SIFColorVertex));
-        RestoreTextureCoordinateModes();
+        RestoreTextureAlphaModes();
     }
 
     // The IME composition underlines (an IME that leaves the composition to the box).

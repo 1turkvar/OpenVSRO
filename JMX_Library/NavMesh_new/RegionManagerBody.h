@@ -106,7 +106,8 @@ C_ASSERT(FIELD_OFFSET(SNavCallBack, m_dwGate) == 0x2C);
 C_ASSERT(sizeof(SNavCallBack) == 0x30);
 
 // The position of an event zone by its ID (0x32 bytes, packed to 2; CreateZoneObject copies
-// the position of the zone with the code name). Its copy constructor is sub_991F60.
+// the position of the zone with the code name). Its copy constructor is sub_991F60 (sro_client
+// 0x41AB90).
 #pragma pack(push, 2)
 struct SNavEventZoneDef
 {

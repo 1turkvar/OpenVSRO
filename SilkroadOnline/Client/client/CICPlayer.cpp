@@ -104,7 +104,6 @@ extern CIFInventory*  (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPop
 extern SSkillWndView* (__thiscall* CIFMainPopup_GetSkillWnd)(CIFMainPopup* pPopup);             // 0x6A1D80
 extern CIFAction*     (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);            // 0x6A1DB0
 extern void (__thiscall* CIFInventory_InitializeInventory)(CIFInventory* pInv, BYTE bySize, ULONGLONG qwGold); // 0x6B6620
-extern void (__thiscall* ClearSkillData)(SPlayerSkillLists* pLists);                            // 0x6A98E0 (owner ?)
 extern void (__thiscall* CIFSkill_RebuildMasteryCategories)(SSkillWndView* pSkill);             // 0x6AACF0
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
 extern void (__thiscall* CNIFUnderMenuBar_UpdateActionShortcutIcons)(CNIFUnderMenuBar* pBar, int nEvent); // 0x60C600
@@ -431,7 +430,7 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
     // The masteries and skills.
     SSkillWndView* pSkillWnd = CIFMainPopup_GetSkillWnd(CGInterface_GetMainPopup(g_pCGInterface));
     SPlayerSkillLists* pLists = &pSkillWnd->lists;
-    ClearSkillData(pLists);
+    pLists->Clear();                                   // 0x6A98E0
     ReadSkillLists(pLists, pMsg);
     g_GlobalDataManager.RebuildSkillLinks(pLists);
     g_GlobalDataManager.AssignShopNpcIdsToItems();

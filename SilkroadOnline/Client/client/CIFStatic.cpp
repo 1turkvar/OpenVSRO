@@ -6,6 +6,7 @@
 #include <stdarg.h>                             // va_list
 #include <stdio.h>                              // vswprintf_s
 #include <stdlib.h>                             // _i64tow
+#include "IFDrawHelpers.h"               // RestoreTextureAlphaModes (0x6554C0)
 
 class CObj;
 
@@ -14,8 +15,6 @@ class CObj;
 SGWndRuntimeClass g_CIFStaticRuntimeClass("CIFStatic", CIFStatic::CreateObject, CIFStatic::DestroyObject,
                                           &g_CIFWndRuntimeClass, sizeof(CIFStatic), 0);
 extern SGWndRuntimeClass g_CIFListCtrlRuntimeClass;   // 0x00EE9580  CIFListCtrl
-
-extern "C" void RestoreTextureCoordinateModes(void);            // 0x6554C0 (alpha op / arg1 back to 2)
 
 // 0x8C1350: insert ',' every nGroupDigits digits from the right (after a leading '-') into a decimal
 // wide string.
@@ -90,7 +89,7 @@ int CIFStatic::DispatchEnabledPhases()
     {
         unsigned char byAlpha = GetAlpha();   // CTextBoard slot 8
         m_fontTexture.DrawTextAt((int)m_fTextLeft, (int)m_fTextTop, byAlpha);
-        RestoreTextureCoordinateModes();
+        RestoreTextureAlphaModes();
     }
     if ( !m_dwOverlayColor )
         return 0;

@@ -147,3 +147,8 @@ C_ASSERT(offsetof(CNGFontTexture, m_totalHeight)  == 0x52);
 C_ASSERT(offsetof(CNGFontTexture, m_flagMask0)    == 0x54);
 C_ASSERT(offsetof(CNGFontTexture, m_flagMask4)    == 0x64);
 C_ASSERT(offsetof(CNGFontTexture, m_state68)      == 0x68);
+
+// 0x475870 (colour in EAX; CNGFontTexture::Render and CNIFEdit::Render: the underline and the caret):
+// one pre-transformed line (x1, y1) - (x2, y2) at depth fZ in dwColor (the texture factor), untextured
+// (stage 0 colour = the factor), through the render-state cache.
+void DrawLine(DWORD dwColor, int nX1, int nY1, int nX2, int nY2, float fZ);

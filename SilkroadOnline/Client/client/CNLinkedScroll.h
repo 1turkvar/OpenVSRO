@@ -13,8 +13,15 @@ struct SScrollLinkTarget
 {
     char            _reserved[0x348];
     CNLinkedScroll* backRef;          // +0x348 (840): back-reference to the linking CNLinkedScroll
+    char            _reserved34C[0x24];
+    int             nRangeMin;        // +0x370 the scroll range (CNIFScrollBar; UpdateScrollRange)
+    int             nRangeMax;        // +0x374
+    int             nPageSize;        // +0x378
+    int             nPosition;        // +0x37C
 };
 C_ASSERT(offsetof(SScrollLinkTarget, backRef) == 0x348);
+C_ASSERT(offsetof(SScrollLinkTarget, nRangeMin) == 0x370);
+C_ASSERT(offsetof(SScrollLinkTarget, nPosition) == 0x37C);
 
 // CNLinkedScroll (RTTI .?AVCNLinkedScroll@@). Abstract root, no base, primary vftable 0xE17C38 with
 // 4 slots: slot 0 is the concrete SetLinkedScroll, slots 1-3 are __purecall. The constructor and the
@@ -31,15 +38,20 @@ public:
 
     // 0x479530 (vslot 0): detach the previously linked target (clearing its back-reference only when
     // unlinking), store the new one, point its back-reference at this, and refresh the scroll range.
-    // Returns the previously linked target pointer (as the original does), or the range-refresh result
-    // when a new target was set.
+    // Returns the previously linked target pointer (as the original does) when unlinking, else 0 (the
+    // original tail-jumps into UpdateScrollRange, which returns nothing).
     virtual int SetLinkedScroll(SScrollLinkTarget* pLinked);
 
-    // Slots 1-3 are __purecall in the original table: unimplemented interface entries, prototypes
-    // unknown. Declared pure so the compiler emits __purecall, matching the original vftable exactly.
+    // Slots 1-3 are __purecall in the original table. Slot 1's prototype is unknown; slots 2 / 3 are
+    // the extents UpdateScrollRange reads (thiscall, no argument, int).
     virtual void PureVirtualSlot1() = 0;  // vslot 1
-    virtual void PureVirtualSlot2() = 0;  // vslot 2
-    virtual void PureVirtualSlot3() = 0;  // vslot 3
+    virtual int  GetContentExtent() = 0;  // vslot 2: the whole content (e.g. the row count)
+    virtual int  GetVisibleExtent() = 0;  // vslot 3: the part that fits the window
+
+    // 0x479560 (this in ESI): with a linked scroll bar, its range becomes 0 .. max(content -
+    // visible, 0) (the page the same), a negative position 0, and the bar is moved to 0, then to
+    // content - visible.
+    void UpdateScrollRange();
 
 public:
     SScrollLinkTarget* m_pLinked;         // +0x04

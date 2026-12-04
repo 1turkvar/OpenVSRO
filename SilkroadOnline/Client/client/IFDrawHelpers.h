@@ -10,7 +10,9 @@
 // texture binds and texture-stage states go through g_RStateMgr; the quad is appended to the ring and
 // drawn as a triangle fan of four pre-transformed SIFVertex vertices.
 
-extern "C" void RestoreTextureCoordinateModes(void);            // 0x6554C0 (alpha op / arg1 back to 2)
+// 0x6554C0 (IFWnd.cpp, CIFWnd.cpp here): stage 0's alpha op and alpha argument 1 back to
+// D3DTOP_SELECTARG1 / D3DTA_TEXTURE through the cache.
+void RestoreTextureAlphaModes();
 
 namespace IFDraw
 {

@@ -64,7 +64,6 @@ extern int     (__cdecl* CIFPML_SetFormattedText)(CIFWnd* pPml, const wchar_t* p
 extern BYTE (__thiscall* CCharacterDependentData_ContainsKeyAt772)(SCharDependentDataView* pData, DWORD dwGuildId);  // 0x998230
 extern SGuildMemberView* (__thiscall* CCharacterDependentData_FindGuildMember)(SCharDependentDataView* pData, DWORD dwMemberId); // 0x996040
 // printf into a function-static wide string; returns its text.
-extern const wchar_t* (__cdecl* FormatToStaticWString)(const wchar_t* pszFormat, ...);                 // 0x653950
 // True for a text in "<sml2>...</sml2>" markup.
 extern bool (__cdecl* IsSml2Text)(const LWString* pText);                                              // 0x9B3AA0
 

@@ -78,25 +78,39 @@ struct CharacterVisualChange
     struct Condition_OptimizeCloth;
 
     // The visual record owned by CObject (built by the derived CreateVisualData factory and filled by
-    // the token parser at 0x4EA570). Field names other than strVisual are provisional; the layout and
-    // sizes are exact. Destroyed by a plain delete — the two LWString members tear themselves down.
+    // Parse). Field names other than strVisual are provisional; the layout and sizes are exact.
+    // Destroyed by a plain delete — the two LWString members tear themselves down.
     struct VisualData
     {
         // 0x4EA1D0: zero the six scalar fields; the two LWString members default-construct empty.
         VisualData();
 
-        BYTE     byFlag;        // +0x00  ReadInt truncated to a byte
-        int      nValue04;      // +0x04  ReadInt
-        int      nValue08;      // +0x08  ReadInt
-        int      nValue0C;      // +0x0C  ReadInt
-        int      nValue10;      // +0x10  ReadInt
-        int      nResourceId;   // +0x14  name->id lookup of the first token (0 when token is L"xxx")
-        LWString strVisual[2];  // +0x18, +0x34  [0] used when the target's secondary slot is off, [1] on
+        // 0x4EA570 (CharacterVisualChangeManager.cpp): the row's values: four numbers (the fourth
+        // into byFlag), a fifth, the animation-set name (L"xxx": none) and the two visual names
+        // (L"xxx": empty). Always TRUE.
+        BOOL Parse(CStringProcessW* pStr, STRING_SEPARATORS_W* pStrEnd);
+
+        BYTE        byFlag;          // +0x00  ReadInt truncated to a byte
+        int         nValue04;        // +0x04  ReadInt
+        int         nValue08;        // +0x08  ReadInt
+        int         nValue0C;        // +0x0C  ReadInt
+        int         nValue10;        // +0x10  ReadInt
+        const void* pAnimationSet;   // +0x14  the animation-set table entry of the first token
+                                     //        (FindAnimationSetByName 0xA5B300); NULL for L"xxx"
+        LWString    strVisual[2];    // +0x18, +0x34  [0] used when the target's secondary slot is off, [1] on
     };
 
     // The output record BuildVisualOutput fills for a caller. The caller owns/constructs it.
     struct VisualOutput
     {
+        // 0x4E8750: pOther competes with this output: their nField04 slot masks overlap, and this one
+        // has no group (dwID 0), or the overlap is outside this one's nField08 mask, or the groups
+        // differ. 0 for a NULL pOther.
+        BOOL ConflictsWith(const VisualOutput* pOther) const;
+        // 0x4E8F90 (index CanOverride; CCObjCharacter::RebuildEquipmentVisuals): pOther may be applied
+        // over this output: it is NULL, it does not conflict, or its byFlag (the priority) is higher.
+        BOOL CanOverride(const VisualOutput* pOther) const;
+
         BYTE    byFlag;     // +0x00
         int     nField04;   // +0x04
         int     nField08;   // +0x08  seeded to -1
@@ -169,6 +183,11 @@ struct CharacterVisualChange
         // there is none.
         int RestoreVisualChange(CICharactor* pChar);
 
+        // 0x4E8800: the owned condition matches the query pQuery (Condition vslot 2, which reads the
+        // query's m_value and its own id fields); 0 when either is missing. Used by CDataManagerCore's
+        // FindMatchingVisual / CollectMatchingObjectIds.
+        int MatchesCondition(const Condition* pQuery);
+
         // 0x4E9950: release the owned condition and visual record; always returns 1.
         int ReleaseOwnedData();
 
@@ -213,7 +232,7 @@ C_ASSERT(sizeof(CharacterVisualChange::Condition)               == 0x0C);
 C_ASSERT(offsetof(CharacterVisualChange::Condition, m_value)    == 0x04);
 C_ASSERT(offsetof(CharacterVisualChange::Condition, m_field08)  == 0x08);
 C_ASSERT(sizeof(CharacterVisualChange::VisualData)              == 0x50);
-C_ASSERT(offsetof(CharacterVisualChange::VisualData, nResourceId) == 0x14);
+C_ASSERT(offsetof(CharacterVisualChange::VisualData, pAnimationSet) == 0x14);
 C_ASSERT(offsetof(CharacterVisualChange::VisualData, strVisual)   == 0x18);
 C_ASSERT(sizeof(CharacterVisualChange::VisualOutput)            == 0x30);
 C_ASSERT(offsetof(CharacterVisualChange::VisualOutput, strVisual) == 0x14);

@@ -271,7 +271,7 @@ int CIFListCtrl::DispatchEnabledPhases()
         float fTextY = (float)(nRowTop + m_nTextOffsetY);
         if ( item.pFont )
             item.pFont->DrawTextAt((int)fTextX, (int)fTextY, GetAlpha());
-        RestoreTextureCoordinateModes();
+        RestoreTextureAlphaModes();
         if ( item.byType == SIFListItem::TYPE_IMAGE )
         {
             item.pWnd->MoveTo(nRowLeft, nRowTop);
@@ -414,7 +414,7 @@ void CIFListCtrl::RenderSelectionRect(int nLeft, int nRight, int nTop, int nBott
     g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1);
     g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-    RestoreTextureCoordinateModes();
+    RestoreTextureAlphaModes();
 }
 
 // 0x63A560

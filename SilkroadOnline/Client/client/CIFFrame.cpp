@@ -115,7 +115,7 @@ int CIFFrame::DispatchEnabledPhases()
         DrawEdgeTiles(EDGE_RIGHT, true, (float)(fRight - (double)m_aEdgeSize[EDGE_RIGHT].cx), fRight,
                       tl.cy + (double)fTop, rc.bottom - br.cy - tr.cy, m_aEdgeSize[EDGE_RIGHT].cy);
 
-    RestoreTextureCoordinateModes();
+    RestoreTextureAlphaModes();
     return 0;
 }
 
