@@ -869,6 +869,30 @@ void SWorld::UpdateEnvironment()
     m_atmosphere.SetStarIntensity(m_fStarIntensity);
 }
 
+// 0xA19160 (DrawOutdoorWorld 0xA24E30 / DrawWorldScene 0xA26F60, F5): lighting on, no blending, stage 0
+// the texture modulated by the current colour (alpha the texture's), stage 1 off; the light 0 gets the
+// environment's ambient (unscaled) and the fixed direction s_vDirection9510, is set on the device and
+// handed to the object renderer as its directional light.
+void SWorld::ApplyWorldLight()
+{
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+
+    m_light.Ambient.r = m_vLightAmbient.x;
+    m_light.Ambient.g = m_vLightAmbient.y;
+    m_light.Ambient.b = m_vLightAmbient.z;
+    m_light.Direction = s_vDirection9510;
+    g_RStateMgr.m_pDevice->SetLight(0, &m_light);
+    SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();   // 0xBBDA90
+    pRenderer->vfptr->SetDirectionalLight(pRenderer, &m_light);
+}
+
 // slot 5 (0xA2DA50): the frame's world: the sampler filters, the sky colours, the scene, the shadows
 // and the sun flare; the visible-slot table is cleared afterwards. The original returns the memset's
 // result (the slot table, never NULL after OnDeviceRestored); callers only pass it on.

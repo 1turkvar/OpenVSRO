@@ -188,6 +188,10 @@ struct SWorld : public IMAP
     // 0xA1BAF0 (6639 bytes; UpdateWorld): the environment of the nearest visible block sampled at the
     // time of day into the colours / fog / light of the frame, the device light 0 and material set.
     void  UpdateEnvironment();
+    // 0xA19160 (359 bytes; DrawOutdoorWorld / DrawWorldScene, F5): the texture stages of the lit
+    // passes, the light 0 with the environment's ambient and the fixed direction, set on the device and
+    // on the object renderer.
+    void  ApplyWorldLight();
 
     // --- the visible blocks (the visibility sets below; F2) ---
     // 0xA2B370 (6937 bytes; UpdateWorld, F3): the blocks of the frame around the eye (fX, fY, fZ): the

@@ -24107,3 +24107,4 @@ sro_client	0xa3f170	sub_A3F170	SAtmosphere::RenderSky
 sro_client	0xa3f570	sub_A3F570	SAtmosphere::RenderClouds
 sro_client	0xa39a70	sub_A39A70	InterpolateRandomPoint (SAtmosphere.cpp)
 sro_client	0xa3dda0	sub_A3DDA0	RemoveTrianglesUsingVertex (SAtmosphere.cpp)
+sro_client	0xa19160	sub_A19160	SWorld::ApplyWorldLight

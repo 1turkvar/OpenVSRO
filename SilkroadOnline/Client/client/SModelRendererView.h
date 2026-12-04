@@ -1,6 +1,7 @@
 #pragma once
 
 #include <windows.h>
+#include <d3d9.h>       // D3DLIGHT9
 
 class ICompoundObj;
 
@@ -35,7 +36,10 @@ struct SModelRendererView
         // slot 19 (+0x4C): advance the renderer by dwElapsed ms (CGame's PrepareOverlayRenderState
         // passes g_dwElapsedTime before the 2D pass).
         void (__thiscall* AdvanceTime)(SModelRendererView* pRenderer, DWORD dwElapsed);
-        void* reserved_20_25[6];                                                     // slots 20..25
+        void* reserved_20_24[5];                                                     // slots 20..24
+        // slot 25 (+0x64; CObjRendererVS::SetDirectionalLight 0xBEECC0): the directional light (a
+        // D3DLIGHT9 of type D3DLIGHT_DIRECTIONAL; SWorld::ApplyWorldLight passes its light 0).
+        void (__thiscall* SetDirectionalLight)(SModelRendererView* pRenderer, const D3DLIGHT9* pLight);
         // slot 26 (+0x68): set the dynamic point light (CICharactor::OnAnimationEvent kind 5 passes
         // its D3DLIGHT9; kind 6 passes NULL to remove it).
         void (__thiscall* SetDynamicLight)(SModelRendererView* pRenderer, const void* pLight);
