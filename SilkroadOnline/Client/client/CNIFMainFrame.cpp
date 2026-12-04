@@ -5,7 +5,7 @@
 
 // --- runtime-class records (built by the unported class-registration code) ---
 extern SGWndRuntimeClass g_CNIFMainFrameRuntimeClass;      // 0x0115DFA8  CNIFMainFrame (registered 0xD647A0)
-extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;         // 0x0115E090  CNIFStatic
+extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;         // 0x0115E090  CNIFStatic (registered 0xD64A10)
 extern SGWndRuntimeClass g_CNIFDragableAreaRuntimeClass;   // 0x0115E0B0  CNIFDragableArea
 extern SGWndRuntimeClass g_CNIFButtonRuntimeClass;         // 0x0115DEC0  CNIFButton
 
@@ -103,7 +103,8 @@ char CNIFMainFrame::OnCreate(int nParam)
 
     RECT rc;           // child rects {x, y, cx, cy}, relative to this window
     rc.left = 10;  rc.top = 12;  rc.right = rcWnd.right - 21;  rc.bottom = 12;
-    m_pTitle = static_cast<CNIFWnd*>(CGWnd::CreateWnd(this, &g_CNIFStaticRuntimeClass, &rc, CONTROL_TITLE, 0));
+    m_pTitle = static_cast<CNIFStatic*>(CGWnd::CreateWnd(this, &g_CNIFStaticRuntimeClass, &rc, CONTROL_TITLE,
+                                                       0));
     rc.top = 0;  rc.bottom = 34;
     m_pDragArea = static_cast<CNIFWnd*>(CGWnd::CreateWnd(this, &g_CNIFDragableAreaRuntimeClass, &rc,
                                                          CONTROL_DRAG_AREA, 0));

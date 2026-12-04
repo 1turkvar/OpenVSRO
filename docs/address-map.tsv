@@ -22100,3 +22100,22 @@ sro_client	0x479dd0	sub_479DD0	CNIFMainFrame::SetExtentAlias (vslot 21)
 sro_client	0x479e10	sub_479E10	CNIFMainFrame::SetText (vslot 47)
 sro_client	0x479e20	loc_479E20	CNIFMainFrame::OnCloseButtonClicked
 sro_client	0x479d20	sub_479D20	CNIFMainFrame::LayoutCaptionControls
+sro_client	0x481f20	sub_481F20	CNIFStatic::CNIFStatic
+sro_client	0x481ff0	sub_481FF0	CNIFStatic::~CNIFStatic
+sro_client	0x481fc0	sub_481FC0	CNIFStatic::`scalar deleting destructor' (vslot 2)
+sro_client	0x482630	sub_482630	CNIFStatic::`scalar deleting destructor' (CNIFTextBoard thunk, vslot 0)
+sro_client	0x481e90	sub_481E90	CNIFStatic::CreateObject
+sro_client	0x481f00	sub_481F00	CNIFStatic::DestroyObject
+sro_client	0x481e70	sub_481E70	CNIFStatic::GetClassMetadataAddress (vslot 0)
+sro_client	0x481e80	sub_481E80	CNIFStatic::GetClassMetadataValue (vslot 1)
+sro_client	0x482010	sub_482010	CNIFStatic::OnCreate (vslot 10)
+sro_client	0x482020	sub_482020	CNIFStatic::DispatchEnabledPhases (vslot 13)
+sro_client	0x4824d0	sub_4824D0	CNIFStatic::OnWndMessage (vslot 19)
+sro_client	0x482490	sub_482490	CNIFStatic::SetExtentAlias (vslot 21)
+sro_client	0x482460	sub_482460	CNIFStatic::MoveTo (vslot 38)
+sro_client	0x482440	sub_482440	CNIFStatic::MoveToAlias (vslot 39)
+sro_client	0x4820b0	sub_4820B0	CNIFStatic::OnContentChanged (vslot 42)
+sro_client	0x482280	sub_482280	CNIFStatic::SetText (vslot 47)
+sro_client	0x4822c0	sub_4822C0	CNIFStatic::SetTextFormatted (vslot 50)
+sro_client	0x482400	sub_482400	CNIFStatic::DrawText (CNIFTextBoard vslot 4)
+sro_client	0x482360	sub_482360	CNIFStatic::SetTextAndClip

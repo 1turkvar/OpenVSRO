@@ -2,6 +2,7 @@
 
 #include <stddef.h>           // offsetof
 #include "CNIFFrame.h"
+#include "CNIFStatic.h"
 
 // CNIFMainFrame (RTTI .?AVCNIFMainFrame@@, sriflib): a CNIFFrame with a caption bar - a title text
 // (CNIFStatic, control id 0xFFFF), a drag area over the top band that moves the window
@@ -63,9 +64,9 @@ public:
     };
 
 public:
-    CNIFWnd* m_pTitle;        // +0x78C CNIFStatic caption text (control 0xFFFF)
-    CNIFWnd* m_pDragArea;     // +0x790 CNIFDragableArea over the caption band (control 0xFFFE)
-    CNIFWnd* m_pCloseButton;  // +0x794 CNIFButton (control 0xFFFD)
+    CNIFStatic* m_pTitle;     // +0x78C caption text (control 0xFFFF)
+    CNIFWnd*    m_pDragArea;  // +0x790 CNIFDragableArea over the caption band (control 0xFFFE)
+    CNIFWnd*    m_pCloseButton; // +0x794 CNIFButton (control 0xFFFD)
 
 private:
     CNIFMainFrame(const CNIFMainFrame&);            // not defined
