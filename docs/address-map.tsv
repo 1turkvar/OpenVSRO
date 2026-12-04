@@ -24608,3 +24608,20 @@ sro_client	0x8b5df0	sub_8B5DF0	CQuestManager::GetQuests
 sro_client	0x8b5e00	sub_8B5E00	CQuestManager::GetQuestList
 sro_client	0x8b94d0	sub_8B94D0	SQuestInfo::ReadFromPacket
 sro_client	0x8b6ed0	sub_8B6ED0	__SQuestContents::ReadFromPacket
+sro_client	0x8163b0	sub_8163B0	CIFLattice::CIFLattice
+sro_client	0x8163d0	sub_8163D0	CIFLattice::GetClassMetadataAddress
+sro_client	0x8163e0	sub_8163E0	CIFLattice::~CIFLattice
+sro_client	0x816410	sub_816410	CIFLattice::GetClassMetadataValue
+sro_client	0x816420	sub_816420	CIFLattice::CreateObject
+sro_client	0x816490	sub_816490	CIFLattice::`scalar deleting destructor'
+sro_client	0x8164b0	sub_8164B0	CIFLattice::LoadFrameTextures
+sro_client	0x8165a0	sub_8165A0	CIFLattice::DispatchEnabledPhases
+sro_client	0x817320	sub_817320	CIFNormalTile::CIFNormalTile
+sro_client	0x817340	sub_817340	CIFNormalTile::GetClassMetadataAddress
+sro_client	0x817350	sub_817350	CIFNormalTile::DefaultAccept
+sro_client	0x817360	sub_817360	CIFNormalTile::~CIFNormalTile
+sro_client	0x817380	sub_817380	CIFNormalTile::OnCreate
+sro_client	0x8173a0	sub_8173A0	CIFNormalTile::GetClassMetadataValue
+sro_client	0x8173b0	sub_8173B0	CIFNormalTile::CreateObject
+sro_client	0x817420	sub_817420	CIFNormalTile::`scalar deleting destructor'
+sro_client	0x817440	sub_817440	CIFNormalTile::DispatchEnabledPhases
