@@ -13,7 +13,7 @@
 // constructors it calls), the inserts of LoadData 0x952890 (key / value types) and the releases of
 // ReleaseAllData 0x94DC00 / Destroy 0x951B90 (value types: how each value is freed, which member
 // destructors are shared). Values still typed void* are plain blocks freed with free whose filler is
-// unported (+0x704, +0x764), or are not touched by any ported body (+0x1F0, +0x608, +0x614, +0x620).
+// unported (+0x704, +0x764), or are not touched by any ported body (+0x1F0, +0x608, +0x620).
 
 #include <windows.h>
 
@@ -22,6 +22,7 @@
 #include "client/SRecordFileLocation.h"
 #include "client/SGhachaItemEntry.h"
 #include "client/SMasterySlotTable.h"
+#include "client/SObjectVariant.h"
 
 class IFileManager;
 class CStringProcessW;
@@ -337,7 +338,7 @@ public:
     LMap<DWORD, DWORD>::Type                        m_map5F0;                   // +5F0
     LList<SForceAddObject*>::Type                   m_listForceAddObject;       // +5FC force_addobject.txt
     LList<void*>::Type                              m_list608;                  // +608
-    LMap<DWORD, void*>::Type                        m_map614;                   // +614
+    LMap<DWORD, SObjectVariant>::Type               m_mapObjectVariant;         // +614 data type 65 (ParseObjectVariant)
     LList<void*>::Type                              m_listMagicOptionAssign;    // +620 magicoptionassign.txt (record 0x97ACA0 unported; never freed)
     LMap<BYTE, LVector<LWString>::Type>::Type       m_mapHwanLevel;             // +62C hwanleveldata.txt
     LMap<DWORD, LVector<DWORD>::Type*>::Type        m_mapSpecialItemRefs;       // +638 BuildSpecialItemIndex

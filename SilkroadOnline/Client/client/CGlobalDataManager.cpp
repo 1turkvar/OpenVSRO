@@ -2012,3 +2012,79 @@ void CGlobalDataManager::AllocateMasterySlotTables()
         pTable->AllocateSlotGroups(it->second->GetData()->nGroupNum);
     }
 }
+
+// 0x93FB50. The OrgObjCodeName of every item (2), character (5) or teleport building (20) record
+// becomes the ID of the record it names (dwOrgObjID); other data types do nothing. BUG(CL-1064): the
+// on-demand record of a known name is used without a NULL check.
+void CGlobalDataManager::ResolveLinkedObjectIds(int nDataType)
+{
+    if (nDataType == 2)
+    {
+        for (LMap<DWORD, CItemData*>::Type::iterator it = m_dsItemMap.begin(); it != m_dsItemMap.end(); ++it)
+        {
+            SObjectDefinition* pRecord = it->second->GetRecord();
+            if (pRecord->strOrgObjCodeName.empty())
+                continue;
+            LHashMap<LString, DWORD>::Type::iterator itName =
+                m_pItemIdByName->find(WideToLString(pRecord->strOrgObjCodeName));
+            if (itName != m_pItemIdByName->end())
+                pRecord->dwOrgObjID = FindItemDataOnDemand(itName->second)->GetRecord()->dwID;
+        }
+    }
+    else if (nDataType == 5)
+    {
+        for (LMap<DWORD, CCharacterData*>::Type::iterator it = m_dsCharacterMap.begin();
+             it != m_dsCharacterMap.end(); ++it)
+        {
+            SObjectDefinition* pRecord = it->second->GetRecord();
+            if (pRecord->strOrgObjCodeName.empty())
+                continue;
+            LHashMap<LString, DWORD>::Type::iterator itName =
+                m_pCharacterIdByName->find(WideToLString(pRecord->strOrgObjCodeName));
+            if (itName != m_pCharacterIdByName->end())
+                pRecord->dwOrgObjID = FindCharacterDataOnDemand(itName->second)->GetRecord()->dwID;
+        }
+    }
+    else if (nDataType == 20)
+    {
+        for (LMap<DWORD, CTeleportBuilding*>::Type::iterator it = m_mapTeleportBuilding.begin();
+             it != m_mapTeleportBuilding.end(); ++it)
+        {
+            SObjectDefinition* pRecord = it->second->GetRecord();
+            if (pRecord->strOrgObjCodeName.empty())
+                continue;
+            LHashMap<LWString, CTeleportBuilding*>::Type::iterator itName =
+                m_pTeleportBuildingByName->find(pRecord->strOrgObjCodeName);
+            if (itName != m_pTeleportBuildingByName->end())
+                pRecord->dwOrgObjID = itName->second->GetRecord()->dwID;
+        }
+    }
+}
+
+// 0x94CCB0. Rows with a nonzero service column: the object code name (its ID goes to *pdwResult),
+// two ANSI values and a priority, filed by the object's ID. BUG(CL-1064): an unknown code name is
+// only asserted, then dereferenced.
+void CGlobalDataManager::ParseObjectVariant(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators,
+                                            DWORD* pdwResult)
+{
+    if (!ReadIntColumn(pLine))
+        return;
+
+    LWString strToken;
+    ReadTokenColumn(pLine, &strToken, pSeparators);
+    SObjectDefinition* pObjData = FindObjectRecordByCodeName(strToken);
+    if (!pObjData && !BSAssertDialog(__LINE__, __FILE__, "pObjData"))
+        __debugbreak();
+    *pdwResult = pObjData->dwID;
+
+    SObjectVariant variant;
+    ReadTokenColumn(pLine, &strToken, pSeparators);
+    variant.strValue1 = WideToLString(strToken);
+    ReadTokenColumn(pLine, &strToken, pSeparators);
+    variant.strValue2 = WideToLString(strToken);
+    DWORD dwPriority = (DWORD)ReadIntColumn(pLine);
+    if (dwPriority > 255 && !BSAssertDialog(__LINE__, __FILE__, "dwPriority <= 255"))
+        __debugbreak();
+    variant.byPriority = (BYTE)dwPriority;
+    m_mapObjectVariant.insert(std::make_pair(*pdwResult, variant));
+}

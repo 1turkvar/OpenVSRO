@@ -23475,3 +23475,5 @@ sro_client	0x7500d0	sub_7500D0	SEventZoneRuleView::~SEventZoneRuleView
 sro_client	0x977140	sub_977140	CEventGuideManager::OnGuideSelected
 sro_client	0x97aa50	sub_97AA50	CEventGuideManager::CEventGuideManager
 sro_client	0x97a9e0	sub_97A9E0	CEventGuideManager::~CEventGuideManager
+sro_client	0x93fb50	sub_93FB50	CGlobalDataManager::ResolveLinkedObjectIds
+sro_client	0x94ccb0	sub_94CCB0	CGlobalDataManager::ParseObjectVariant
