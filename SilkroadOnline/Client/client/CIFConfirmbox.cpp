@@ -21,8 +21,9 @@ extern BYTE g_CIFConfirmboxMessageMap_D9A3F4;
 
 // --- unported controls of the layout ---
 // 0x62C6A0: CIFBltImage::LoadCompressedBitmap (the image control, child 4).
-extern char (__thiscall* CIFBltImage_LoadCompressedBitmap)(CIFWnd* pImage, int nArg1, int nArg2, int nArg3,
-                                                            size_t nSize, int nArg5);              // 0x62C6A0
+extern char (__thiscall* CIFBltImage_LoadCompressedBitmap)(CIFWnd* pImage, int nWidth, int nHeight,
+                                                            int nPackedSize, size_t nDataSize,
+                                                            const BYTE* pData);                    // 0x62C6A0
 // 0x635070: CIFEdit::SetEditStyle (the edit control, child 6).
 extern void (__thiscall* CIFEdit_SetEditStyle)(CIFWnd* pEdit, int nStyle, int nOption);            // 0x635070
 // 0x8B4400: the font's mask of colour slot nSlot (5: every slot).
@@ -135,10 +136,11 @@ void CIFConfirmbox::SubmitInput()
 }
 
 // 0x62CAB0
-char CIFConfirmbox::LoadConfirmationBitmap(int nArg1, int nArg2, int nArg3, size_t nSize, int nArg5)
+char CIFConfirmbox::LoadConfirmationBitmap(int nWidth, int nHeight, int nPackedSize, size_t nDataSize,
+                                           const BYTE* pData)
 {
     return CIFBltImage_LoadCompressedBitmap(m_resource.FindValueByKey(CONTROL_IMAGE, true),
-                                            nArg1, nArg2, nArg3, nSize, nArg5);
+                                            nWidth, nHeight, nPackedSize, nDataSize, pData);
 }
 
 // 0x62CAF0

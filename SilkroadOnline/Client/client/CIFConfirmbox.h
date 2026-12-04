@@ -51,8 +51,9 @@ public:
     // the box.
     void  SubmitInput();
 
-    // 0x62CAB0: show the server's compressed bitmap in the image (child 4).
-    char  LoadConfirmationBitmap(int nArg1, int nArg2, int nArg3, size_t nSize, int nArg5);
+    // 0x62CAB0: show the server's compressed bitmap in the image (child 4). The argument names follow
+    // CPSTitle's call (the confirmation-code picture of notification 0x1002).
+    char  LoadConfirmationBitmap(int nWidth, int nHeight, int nPackedSize, size_t nDataSize, const BYTE* pData);
     // 0x62CAF0: empty the edit, give it the focus, and allow a new submit.
     void  ResetInput();
 

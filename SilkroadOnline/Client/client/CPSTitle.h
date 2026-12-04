@@ -4,7 +4,7 @@
 #include <stddef.h>           // offsetof
 #include "BSLib/PoolStl.h"    // LMap / LList / LWString
 #include "CPSOuterInterface.h"
-#include "SUdpPingClientView.h"
+#include "BSNet/UdpPing.h"     // CUdpPingClient (m_pingClient)
 #include "SShardInfo.h"
 
 class CIFWnd;
@@ -293,7 +293,8 @@ public:
     float                m_fServerListRefresh;     // +0x13C  seconds to the next shard list request
     float                m_fPingTimer;             // +0x140  seconds to the next ping round
     float                m_fLoginCooldown;         // +0x144  > 0 blocks RequestLogin
-    SUdpPingClientView   m_pingClient;             // +0x148  CUdpPingClient (unported)
+    CUdpPingClient       m_pingClient;             // +0x148  the ping servers' latency probe (sizeof 0x38)
+    BYTE                 reserved_180[4];          // +0x180  (not touched by CPSTitle or its ping client)
     LMap<DWORD, SPingServer>::Type m_pingServers;  // +0x184  ping servers by id (60-byte nodes)
     DWORD                m_dwPingStamp;            // +0x190  ping round counter (starts at 1)
     LWString             m_strBlockLink;           // +0x194  UIO_MSG_ERROR_ACCOUNT_BLOCK_LINK (the block-detail link)
@@ -340,6 +341,7 @@ C_ASSERT(offsetof(CPSTitle, m_fServerListRefresh)   == 0x13C);
 C_ASSERT(offsetof(CPSTitle, m_fPingTimer)           == 0x140);
 C_ASSERT(offsetof(CPSTitle, m_fLoginCooldown)       == 0x144);
 C_ASSERT(offsetof(CPSTitle, m_pingClient)           == 0x148);
+C_ASSERT(offsetof(CPSTitle, reserved_180)         == 0x180);
 C_ASSERT(offsetof(CPSTitle, m_pingServers)          == 0x184);
 C_ASSERT(offsetof(CPSTitle, m_dwPingStamp)          == 0x190);
 C_ASSERT(offsetof(CPSTitle, m_strBlockLink)         == 0x194);
