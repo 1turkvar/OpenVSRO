@@ -1921,6 +1921,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSilkroad.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSCharacterCreateEurope.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSOuterInterface.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SServerNotice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSLogo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSVersionCheck.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSQuit.obj \

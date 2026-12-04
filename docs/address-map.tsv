@@ -24423,3 +24423,4 @@ sro_client	0x97b280	Construct	SMagicOptGroupRecord::SMagicOptGroupRecord (compil
 sro_client	0x84b0d0	DestroyMissionRecord	SEnvironmentRecord::~SEnvironmentRecord (the string members; compiler generated)
 sro_client	0x8a5640	DeserializeMovement	SMoveDestination::Read
 sro_client	0x97c3b0	ResetPartyRecord	SPartyRegEntry::Reset
+sro_client	0x84a7f0	FormatTimeNoticeMessage	FormatTimeNoticeMessage

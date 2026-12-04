@@ -34,10 +34,6 @@ extern BYTE  g_soundManager;                              // 0x011123CC (receive
 // The frame clock of the renderer / sound facade (free, unported; the receiver is ECX).
 extern void (__thiscall* FrameClock_Advance)(void* pOwner, DWORD dwElapsedMs);                  // 0xBBDA80
 
-// Free functions (unported).
-// Format the notice text of *pNotice (string-table formats, localtime); cdecl, result by value.
-extern LWString FormatTimeNoticeMessage(const SServerNotice* pNotice);                          // 0x84A7F0
-
 namespace
 {
     const DWORD   kNoticeTextColor  = 0xFFDBC99B;
