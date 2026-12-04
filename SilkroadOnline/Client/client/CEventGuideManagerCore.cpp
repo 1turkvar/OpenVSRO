@@ -5,40 +5,13 @@
 #include "gfx/gfxmainframe/StringProcessW.h"     // CStringProcessW::ReadInt / ReadToken (ported)
 #include "gfx/gfxmainframe/StringSeparatorsW.h"  // STRING_SEPARATORS_W
 #include "Data/RefShopLookups.h"                 // g_GlobalDataManager, SItemDataView, GetItemData (0x93F5F0)
+#include "CICPlayer.h"                           // g_pLocalPlayer (the local character)
 
 // ---------------------------------------------------------------------------
 // Foreign objects and helpers (unported; typed externs / views).
 // ---------------------------------------------------------------------------
 
-// The local player object the collectors read. Foreign class; only the fields the guide collectors
-// touch are named, the rest is padding to reach the real offsets. (Same global 0xEEF5EC that other
-// client files view with their own field subsets.)
-struct SGuidePlayerView
-{
-    BYTE  _pad000[0x7C];
-    WORD  wRegion;                  // +0x07C  current region (low byte = sector X, high byte = sector Y)
-    BYTE  _pad07E[0x2C4 - 0x7E];
-    DWORD dwFlag2C4;                // +0x2C4  character condition flag (push 3)
-    BYTE  _pad2C8[0x458 - 0x2C8];
-    DWORD dwStatHpMax;              // +0x458  HP-ratio denominator (max HP)
-    DWORD dwStat45C;                // +0x45C
-    DWORD dwStat460;                // +0x460
-    BYTE  _pad464[0x868 - 0x464];
-    BYTE  byCharLevel;              // +0x868  character level (item level-ref selection)
-    BYTE  _pad869[0x880 - 0x869];
-    DWORD dwFlag880;                // +0x880  character condition flag (push 4)
-    BYTE  _pad884[0x886 - 0x884];
-    BYTE  byFlag886;                // +0x886  character condition flag (==5 -> push 1)
-};
-C_ASSERT(FIELD_OFFSET(SGuidePlayerView, wRegion)     == 0x07C);
-C_ASSERT(FIELD_OFFSET(SGuidePlayerView, dwFlag2C4)   == 0x2C4);
-C_ASSERT(FIELD_OFFSET(SGuidePlayerView, dwStatHpMax) == 0x458);
-C_ASSERT(FIELD_OFFSET(SGuidePlayerView, dwStat460)   == 0x460);
-C_ASSERT(FIELD_OFFSET(SGuidePlayerView, byCharLevel) == 0x868);
-C_ASSERT(FIELD_OFFSET(SGuidePlayerView, dwFlag880)   == 0x880);
-C_ASSERT(FIELD_OFFSET(SGuidePlayerView, byFlag886)   == 0x886);
-
-extern SGuidePlayerView* g_pLocalPlayer;   // 0xEEF5EC (dword_EEF5EC)
+// The local player the collectors read is the real CICPlayer (g_pLocalPlayer, CICPlayer.h).
 
 // Fuller view of the foreign item record (RefObjItem row) than Data/RefShopLookups.h's SItemDataView:
 // the guide item collector also reads the representative-name string and the level-ref table.
@@ -74,8 +47,6 @@ extern int sub_666B80(void* pRefRecord);        // 0x666B80  predicate on the re
 extern int sub_666BC0(void* pRefRecord);        // 0x666BC0  predicate on the resolved ref record
 // 0x93F630: maps a ref-id to its ref record (chains 0x93F370 / 0x971210). stdcall. Name kept sub_.
 extern void* __stdcall sub_93F630(DWORD dwRefId);
-// 0x9C7880: min(this[+0x460], this[+0x458]) for the player (current HP). thiscall. Name kept sub_.
-extern DWORD (__thiscall* sub_9C7880)(SGuidePlayerView* pPlayer);
 
 // CheckContext (0x977040, foreign entry method): category-4 entries require a non-zero shown-mask.
 static bool ConditionMatchesContext(const SEventGuideCondition* pEntry, unsigned __int64 qwShownMask)
@@ -111,8 +82,8 @@ static void CollectRegionConditions(DWORD dwSub, LVector<int>::Type& out)
                 { 0x86, 0x88, 0x5B, 0x5E },
                 { 0x98, 0x99, 0x66, 0x67 },
             };
-            BYTE sectorX = static_cast<BYTE>(g_pLocalPlayer->wRegion & 0xFF);
-            BYTE sectorY = static_cast<BYTE>(g_pLocalPlayer->wRegion >> 8);
+            BYTE sectorX = static_cast<BYTE>(g_pLocalPlayer->m_wRegionId & 0xFF);
+            BYTE sectorY = static_cast<BYTE>(g_pLocalPlayer->m_wRegionId >> 8);
             bool bInSafe = false;
             for (int i = 0; i < 5; ++i)
             {
@@ -164,7 +135,7 @@ static void CollectItemConditions(DWORD dwItemRefId, LVector<int>::Type& out)
                 LVector<SGuideItemLevelRef>::Type& refs = pItem->vecLevelRefs;
                 if (!refs.empty())
                 {
-                    BYTE byPlayerLevel = g_pLocalPlayer ? g_pLocalPlayer->byCharLevel : 0;
+                    BYTE byPlayerLevel = g_pLocalPlayer ? g_pLocalPlayer->m_byLevel : 0;
                     dwRepRef = refs.front().dwRefId;
                     for (LVector<SGuideItemLevelRef>::Type::iterator it = refs.begin(); it != refs.end(); ++it)
                     {
@@ -197,19 +168,19 @@ static void CollectCharacterConditions(DWORD dwSub, LVector<int>::Type& out)
         return;
     }
 
-    if (g_pLocalPlayer->byFlag886 == 5)
+    if (g_pLocalPlayer->m_byHwanCount == CICPlayer::HWAN_COUNT_MAX)
         out.push_back(1);
-    if (g_pLocalPlayer->dwFlag880 != 0)
+    if (g_pLocalPlayer->m_dwSkillPoints != 0)
         out.push_back(4);
 
     // quirk: HP ratio divides by the max-HP stat (+0x458) with no zero check. When it is 0 the result
     // is +inf/NaN; the <= 0.99 compare is false either way, so the branch is simply skipped. BUG(CL-1002).
-    double dRatio = static_cast<double>(sub_9C7880(g_pLocalPlayer))
-                  / static_cast<double>(g_pLocalPlayer->dwStatHpMax);
+    double dRatio = static_cast<double>(g_pLocalPlayer->GetClampedHealth())
+                  / static_cast<double>(g_pLocalPlayer->m_dwMaxHealth);
     if (dRatio <= 0.99)
         out.push_back(2);
 
-    if (g_pLocalPlayer->dwFlag2C4 != 0)
+    if (g_pLocalPlayer->m_dwAbnormalMask != 0)
         out.push_back(3);
 
     if (out.empty())

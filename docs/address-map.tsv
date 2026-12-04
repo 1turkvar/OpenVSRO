@@ -21556,3 +21556,79 @@ sro_client	0x9de6a0	sub_9DE6A0	CICUser::Update (vslot 9)
 sro_client	0x9de780	sub_9DE780	CICUser::CanAttack (vslot 42)
 sro_client	0x9dea30	sub_9DEA30	CICUser::OnTransformChanged (vslot 15)
 sro_client	0x9c89a0	sub_9C89A0	CICharactor::SetLabelText
+sro_client	0x9da6d0	sub_9DA6D0	CICPlayer::CICPlayer
+sro_client	0x9da470	sub_9DA470	CICPlayer::~CICPlayer
+sro_client	0x9daa20	sub_9DAA20	CICPlayer::~CICPlayer scalar deleting destructor (vslot 2)
+sro_client	0x9daa40	sub_9DAA40	CICPlayer::CreateObject
+sro_client	0x9d4910	sub_9D4910	CICPlayer::DestroyObject
+sro_client	0x9d4990	sub_9D4990	CICPlayer::IsLocalPlayer
+sro_client	0x9da6b0	sub_9DA6B0	CICPlayer::GetClassMetadataAddress (vslot 0)
+sro_client	0x9da6c0	sub_9DA6C0	CICPlayer::GetClassMetadataValue (vslot 1)
+sro_client	0x9d6c80	sub_9D6C80	CICPlayer::OnTimer (vslot 5)
+sro_client	0x9d8450	sub_9D8450	CICPlayer::OnDestroy (vslot 8)
+sro_client	0x9d8d30	sub_9D8D30	CICPlayer::Update (vslot 9)
+sro_client	0x9d87c0	sub_9D87C0	CICPlayer::Render (vslot 10)
+sro_client	0x9d8740	sub_9D8740	CICPlayer::SetModelOption (vslot 14)
+sro_client	0x9d49c0	sub_9D49C0	CICPlayer::OnTransformChanged (vslot 15)
+sro_client	0x9d49a0	sub_9D49A0	CICPlayer::ChangeGID (vslot 18)
+sro_client	0x9d5a70	sub_9D5A70	CICPlayer::LoadReferenceData (vslot 22)
+sro_client	0x9d9a80	sub_9D9A80	CICPlayer::ReadSpawnData (vslot 25)
+sro_client	0x9d53d0	sub_9D53D0	CICPlayer::ApplySpawnPosition (vslot 27)
+sro_client	0x9d70b0	sub_9D70B0	CICPlayer::OnStateEntered (vslot 35)
+sro_client	0x9d5900	sub_9D5900	CICPlayer::SetWorldPosition (vslot 37)
+sro_client	0x9d4b60	sub_9D4B60	CICPlayer::SetMaxHealth (vslot 39)
+sro_client	0x9d4b90	sub_9D4B90	CICPlayer::SetMaxMana (vslot 40)
+sro_client	0x9d4c60	sub_9D4C60	CICPlayer::GetQuestManager
+sro_client	0x9d4c70	sub_9D4C70	CICPlayer::GetCosDataMgr
+sro_client	0x9d4a60	sub_9D4A60	CICPlayer::IsFreePvpMode
+sro_client	0x9d4bc0	sub_9D4BC0	CICPlayer::SetStrength
+sro_client	0x9d4bd0	sub_9D4BD0	CICPlayer::SetIntellect
+sro_client	0x9d4be0	sub_9D4BE0	CICPlayer::SetDailyPK
+sro_client	0x9d4c10	sub_9D4C10	CICPlayer::GetDailyPK
+sro_client	0x9d4bf0	sub_9D4BF0	CICPlayer::SetTotalPK
+sro_client	0x9d4c20	sub_9D4C20	CICPlayer::GetTotalPK
+sro_client	0x9d4c00	sub_9D4C00	CICPlayer::SetPKPenaltyPoint
+sro_client	0x9d4c30	sub_9D4C30	CICPlayer::GetPKPenaltyPoint
+sro_client	0x9d4c40	sub_9D4C40	CICPlayer::GetAccountFlag0
+sro_client	0x9d4c50	sub_9D4C50	CICPlayer::GetAccountFlag1
+sro_client	0x9d4cc0	sub_9D4CC0	CICPlayer::GetAccountId
+sro_client	0x9d4cf0	sub_9D4CF0	CICPlayer::SetJobData0
+sro_client	0x9d4d20	sub_9D4D20	CICPlayer::GetJobData0
+sro_client	0x9d4d00	sub_9D4D00	CICPlayer::SetJobData1
+sro_client	0x9d4d30	sub_9D4D30	CICPlayer::GetJobData1
+sro_client	0x9d4d10	sub_9D4D10	CICPlayer::SetJobData2
+sro_client	0x9d4da0	sub_9D4DA0	CICPlayer::SetUnknown20C0
+sro_client	0x9d4db0	sub_9D4DB0	CICPlayer::GetUnknown20C0
+sro_client	0x9d4dc0	sub_9D4DC0	CICPlayer::SetUnknown20C4
+sro_client	0x9d4dd0	sub_9D4DD0	CICPlayer::GetUnknown20C4
+sro_client	0x9d4d70	sub_9D4D70	CICPlayer::GetMaxLevel
+sro_client	0x9d4d90	sub_9D4D90	CICPlayer::GetAreaId
+sro_client	0x9d4e00	sub_9D4E00	CICPlayer::SetUnknown20F8
+sro_client	0x9d4e10	sub_9D4E10	CICPlayer::GetUnknown20F8
+sro_client	0x9d4a00	sub_9D4A00	CICPlayer::RequestMotionToggle
+sro_client	0x9d4a20	sub_9D4A20	CICPlayer::RequestSitToggle
+sro_client	0x9d4a90	sub_9D4A90	CICPlayer::ResetPendingAction
+sro_client	0x9d4ad0	sub_9D4AD0	CICPlayer::ConsumeHwanOrbs
+sro_client	0x9d4cd0	sub_9D4CD0	CICPlayer::UpdateJobLevel
+sro_client	0x9d4d50	sub_9D4D50	CICPlayer::UpdateMaxLevel
+sro_client	0x9d4e20	sub_9D4E20	CICPlayer::SetDungeonState
+sro_client	0x9d54c0	sub_9D54C0	CICPlayer::SetFadeMode
+sro_client	0x9d5520	sub_9D5520	CICPlayer::IsSameInterior
+sro_client	0x9d5c10	sub_9D5C10	CICPlayer::RefreshAllUserObjects
+sro_client	0x9d6580	sub_9D6580	CICPlayer::GetCharName
+sro_client	0x9d6690	sub_9D6690	CICPlayer::SetCharName
+sro_client	0x9d65c0	sub_9D65C0	CICPlayer::GetJobAlias
+sro_client	0x9d6880	sub_9D6880	CICPlayer::SetJobAlias
+sro_client	0x9d6700	sub_9D6700	CICPlayer::InitializePreview
+sro_client	0x9d68f0	sub_9D68F0	CICPlayer::QuerySiegeFortress
+sro_client	0x9d7100	sub_9D7100	CICPlayer::ToggleFreePvpMode
+sro_client	0x9d7f30	sub_9D7F30	CICPlayer::ClearTemporaryInventory
+sro_client	0x9d8000	sub_9D8000	CICPlayer::ClearAvatarItems
+sro_client	0x9d8610	sub_9D8610	CICPlayer::RemoveVioletParticles
+sro_client	0x9d8820	sub_9D8820	CICPlayer::UpdateAbsorptionParticles
+sro_client	0x9d8e00	sub_9D8E00	CICPlayer::UpdateQuestState
+sro_client	0x9d8f40	sub_9D8F40	CICPlayer::ClearPlayerAttachedEntities
+sro_client	0x9d9400	sub_9D9400	CICPlayer::CreateAbsorptionParticles
+sro_client	0x9d9830	sub_9D9830	CICPlayer::ReadQuestData
+sro_client	0x9d92b0	sub_9D92B0	CICPlayer::ReadSkillLists
+sro_client	0x9d4e80	sub_9D4E80	SIntLerp::Update

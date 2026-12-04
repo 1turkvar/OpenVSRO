@@ -3,6 +3,7 @@
 #include <windows.h>                // DWORD, WORD, BYTE, C_ASSERT, FIELD_OFFSET
 
 #include "BSLib/PoolStl.h"          // LMap<K,V>::Type, LWString
+#include "CSOItem.h"                // CSOItem (the item slots of SCOSInfo)
 
 class CMsgStreamBuffer;             // the inbound packet reader (MsgStreamBuffer.h)
 
@@ -21,14 +22,9 @@ class CMsgStreamBuffer;             // the inbound packet reader (MsgStreamBuffe
 // manager relies on.
 // ---------------------------------------------------------------------------------------------------
 
-// One item slot of a COS (CSOItem, 0x1D0). Its ctor (0x8BEF90) / dtor (0x8BEDD0) / Read (0x8BE4F0)
-// belong to the unported CSOItem class; here it is a sized opaque record so the SCOSInfo layout and
-// sizeof are exact. Access goes through SCOSInfo_GetItemSlot + CSOItem_Read (see the .cpp).
-struct CSOItem
-{
-    BYTE reserved[0x1D0];   // unresolved CSOItem body (foreign; fields not recovered)
-};
-C_ASSERT(sizeof(CSOItem) == 0x1D0);
+// One item slot of a COS is a CSOItem (0x1D0, CSOItem.h). Its ctor (0x8BEF90) / dtor (0x8BEDD0) /
+// Read (0x8BE4F0) belong to the unported CSOItem class. Access goes through SCOSInfo_GetItemSlot +
+// CSOItem_Read (see the .cpp).
 
 // One entry of SCOSInfo::m_mapCooldown: a heap object (operator new 0xC, freed with free()) owned by
 // the record. Fields past the remaining-seconds timer are not recovered. Not touched by any of the

@@ -1,5 +1,6 @@
 #include "CDropItemManager.h"
 #include "CCOSDataMgr.h"        // CCOSDataMgr, SCOSInfo (real COS record and its named fields)
+#include "CICPlayer.h"          // g_pLocalPlayer (the local character)
 #include "MsgStreamBuffer.h"    // CMsgStreamBuffer (real, ported) for the 0x70C5 pickup packet
 #include <string.h>             // memcpy (real CRT)
 
@@ -11,12 +12,6 @@ CDropItemManager g_DropItemManager;                                            /
 // Item-type predicates (free functions). Formulas documented from the analysis.
 extern bool ItemType_IsGold(WORD wTypeId);        // 0x871DE0  gold item type
 extern bool ItemType_IsTypeID31(WORD wTypeId);    // 0x4E8DD0  typeID(3,1)
-
-// Local player entity (pointer held at 0xEEF5EC) and its accessors.
-extern void* g_pLocalPlayer;                                 // 0xEEF5EC
-extern DWORD        LocalPlayer_GetUID(void* pPlayer);          // 0x9D4CC0  this[2085] (+0x2094)
-extern CCOSDataMgr* LocalPlayer_GetCosDataMgr(void* pPlayer);   // 0x9D4C70  this[2101] (+0x20D4)
-extern DWORD        LocalPlayer_GetStateFlags(void* pPlayer);   // +0x65C flag word
 
 // Party manager (0xEEEBD8) membership test. The original inlines a scan of the party member list
 // (member id at +0x44) when the party is active and in mode 1; modeled here as one typed membership
@@ -82,7 +77,7 @@ void CDropItemManager::AddItem(DWORD dwGID, int nTimerMs, const SDropSpawnPos* p
     else if (Party_IsActiveMemberOwner(dwOwnerId))   // active party, mode 1: owner is a party member
         bOwned = true;
     else
-        bOwned = (dwOwnerId == LocalPlayer_GetUID(g_pLocalPlayer));
+        bOwned = (dwOwnerId == g_pLocalPlayer->GetAccountId());
 
     DropItemMap::iterator it = m_mapDropItems.find(dwGID);
     stDropItemData* pRec;
@@ -203,7 +198,7 @@ bool CDropItemManager::FindNearestPickupItem(BYTE byPickupMask, WORD wRegion, co
 // ---- HandlePickupResult (0x8AF960) ---------------------------------------------------------------
 void CDropItemManager::HandlePickupResult(DWORD dwCosId, BYTE byResult, DWORD dwGID)
 {
-    CCOSDataMgr* pCosMgr = LocalPlayer_GetCosDataMgr(g_pLocalPlayer);
+    CCOSDataMgr* pCosMgr = g_pLocalPlayer->GetCosDataMgr();
     SCOSInfo* pCos = pCosMgr ? pCosMgr->FindCos(dwCosId) : 0;
     if (pCos)
         pCos->dwField163B4 &= ~1;   // clear the "pickup in flight" bit
@@ -234,7 +229,7 @@ void CDropItemManager::HandlePickupResult(DWORD dwCosId, BYTE byResult, DWORD dw
 // ---- UpdatePetPickup (0x8AFB50) ------------------------------------------------------------------
 bool CDropItemManager::UpdatePetPickup(int nDtMs)
 {
-    CCOSDataMgr* pCosMgr = LocalPlayer_GetCosDataMgr(g_pLocalPlayer);
+    CCOSDataMgr* pCosMgr = g_pLocalPlayer->GetCosDataMgr();
     if (!pCosMgr)
         return false;
 
@@ -265,7 +260,7 @@ bool CDropItemManager::UpdatePetPickup(int nDtMs)
                 pCos->dwField163C8 -= 1;
         }
 
-        bLast = ((LocalPlayer_GetStateFlags(g_pLocalPlayer) & 0x2) == 0) && ((pCos->dwField163B4 & 0x3) == 0);
+        bLast = ((g_pLocalPlayer->m_wActiveStates & 0x2) == 0) && ((pCos->dwField163B4 & 0x3) == 0);
         if (!bLast)
             continue;
 

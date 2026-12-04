@@ -12,7 +12,15 @@ struct SWorldView
 {
     struct Vtbl
     {
-        void* reserved_00_06[7];                                                         // slots 0..6
+        // slot 0 (+0x00): prepare the area of *pExtent (x, y, z) around region wRegionId (CICPlayer's
+        // first region, unless the game state is 6).
+        void (__thiscall* PrepareRegionArea)(SWorldView* pWorld, WORD wRegionId, const D3DXVECTOR3* pExtent);
+        // slot 1 (+0x04): the region the local character entered (CICPlayer::SetWorldPosition).
+        void (__thiscall* SetCurrentRegion)(SWorldView* pWorld, WORD wRegionId);
+        void* reserved_02;                                                               // slot 2
+        // slot 3 (+0x0C): the interior (dungeon object index) the local character is in; 0 = none.
+        void (__thiscall* SetCurrentInterior)(SWorldView* pWorld, int nInteriorIndex);
+        void* reserved_04_06[3];                                                         // slots 4..6
         // slot 7 (+0x1C): write into *pOut the world offset of region wRegionId relative to region
         // wOriginRegionId (both pushed zero-extended).
         void (__thiscall* GetRegionOffset)(SWorldView* pWorld, WORD wRegionId, WORD wOriginRegionId,

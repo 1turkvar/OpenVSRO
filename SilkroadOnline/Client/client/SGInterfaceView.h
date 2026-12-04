@@ -5,6 +5,7 @@
 #include "SNavDeadreckonView.h"
 
 class CGWnd;
+class CAutoPotion;
 
 // SGInterfaceView: a minimal view of the game interface singleton CGInterface (pointer global
 // 0x110F80C; unported). Only the fields the entity layer reads are named: the selected-object id
@@ -24,11 +25,18 @@ struct SGInterfaceView
     DWORD  dwSubstituteRefObjId;  // +0x4E8  ref object a CICMonster of the substitute record takes (inline 0x778E00)
     BYTE   reserved_4EC[0x13C];   // +0x4EC .. +0x627
     DWORD  dwSelectedObjectId;    // +0x628  GID of the selected object
-    BYTE   reserved_62C[0x80];    // +0x62C .. +0x6AB
+    BYTE   reserved_62C[0x1C];    // +0x62C .. +0x647
+    BYTE   byUnknown648;          // +0x648  inlined getter 0x778EE0 (CICPlayer::OnTimer's death message box)
+    BYTE   reserved_649[0x63];    // +0x649 .. +0x6AB
     SNavDeadreckonView deadreckon; // +0x6AC  CNavigationDeadreckon (view of +0x6AC .. +0x6F7)
-    BYTE   reserved_6F8[0x24];    // +0x6F8 .. +0x71B
+    DWORD  dwUnknown6F8;          // +0x6F8
+    CAutoPotion* pAutoPotion;     // +0x6FC  the auto-potion settings (CICPlayer::SetMaxHealth / SetMaxMana)
+    BYTE   reserved_700[0x1C];    // +0x700 .. +0x71B
     BYTE   bHideStatusBars;       // +0x71C  no status bar is drawn over characters while set
-    BYTE   reserved_71D[0xFF];    // +0x71D .. +0x81B
+    BYTE   reserved_71D[0x2B];    // +0x71D .. +0x747
+    BYTE   msgBoxManager[0x4];    // +0x748  CMessageBoxManager member (unported; only its address is
+                                  //         taken, inlined getter 0x778B90); extent not recovered
+    BYTE   reserved_74C[0xD0];    // +0x74C .. +0x81B
     DWORD  dwUnknown81C;          // +0x81C  CICharactor::UpdateNameColor
 };
 C_ASSERT(offsetof(SGInterfaceView, pQuickStateWnd)     == 0x3B0);
@@ -36,6 +44,9 @@ C_ASSERT(offsetof(SGInterfaceView, pQuickStateHalfWnd) == 0x3B4);
 C_ASSERT(offsetof(SGInterfaceView, byUnknown3CE)       == 0x3CE);
 C_ASSERT(offsetof(SGInterfaceView, dwSubstituteRefObjId) == 0x4E8);
 C_ASSERT(offsetof(SGInterfaceView, dwSelectedObjectId) == 0x628);
+C_ASSERT(offsetof(SGInterfaceView, byUnknown648)       == 0x648);
 C_ASSERT(offsetof(SGInterfaceView, deadreckon)         == 0x6AC);
+C_ASSERT(offsetof(SGInterfaceView, pAutoPotion)        == 0x6FC);
+C_ASSERT(offsetof(SGInterfaceView, msgBoxManager)      == 0x748);
 C_ASSERT(offsetof(SGInterfaceView, bHideStatusBars)    == 0x71C);
 C_ASSERT(offsetof(SGInterfaceView, dwUnknown81C)       == 0x81C);

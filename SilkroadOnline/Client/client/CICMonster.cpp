@@ -19,6 +19,7 @@
 #include "SSkillDataView.h"
 #include "SGInterfaceView.h"
 #include "SScreenVertexBufferView.h"
+#include "CICPlayer.h"                          // g_pLocalPlayer
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class records (each class's slot 0 returns its record) and CICMonster's class id.
@@ -28,8 +29,7 @@ extern BYTE  g_CICRideClassMeta;         // 0x00EF1B98  CICRide (slot 0 0x9DAAF0
 extern BYTE  g_CIDecoAppearClassMeta;    // 0x0110A770  CIDecoAppear (fade-in)
 extern BYTE  g_CIDecoDisappearClassMeta; // 0x0110A790  CIDecoDisappear (fade-out)
 
-// The local character and the game interface singleton.
-extern CICharactor*     g_pLocalPlayer;  // 0x00EEF5EC
+// The game interface singleton (the local character g_pLocalPlayer is declared in CICPlayer.h).
 extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
 
 // The record a CICMonster takes the interface's substitute ref object for (CPSMission's ctor sets it to

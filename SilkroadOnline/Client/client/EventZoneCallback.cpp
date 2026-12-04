@@ -3,13 +3,12 @@
 #include "BSLib/PoolStl.h"                  // LSet, LMap
 #include "Data/RefShopLookups.h"            // g_GlobalDataManager (FindRecordAt1364 0x9383E0)
 #include "SEventZoneRuleView.h"
-#include "CICUser.h"                        // the local character's event team
+#include "CICPlayer.h"                      // g_pLocalPlayer (its event team)
 
 // The event zones currently entered (CIEventRuntimeObj::OnLeave 0x5356F0 erases its zone id).
 extern LSet<DWORD>::Type g_setActiveEventZones;         // 0x00EE77CC
 // Per-zone state values (filled by a CNetProcessIn packet handler, 0x871D50); 0 = enterable.
 extern LMap<DWORD, DWORD>::Type g_mapEventZoneState;    // 0x00EE75C4
-extern CICharactor* g_pLocalPlayer;                     // 0x00EEF5EC
 
 // Stage-condition checks of a zone (free; 1 when the zone has no conditions or all of them hold).
 extern BOOL AllStageConditionsMetA(DWORD dwZoneId);    // 0x531750
@@ -43,7 +42,7 @@ int __cdecl OnEventZoneObject(void* pZone, DWORD dwFlags, void* pObj)
         return 0;
 
     // In a team event (the local character's team byte) the zone state alone decides.
-    if (g_pLocalPlayer && static_cast<CICUser*>(g_pLocalPlayer)->m_byEventTeam != 0xFF)
+    if (g_pLocalPlayer && g_pLocalPlayer->m_byEventTeam != 0xFF)
         return GetEventZoneState(dwZoneId) == 0;
 
     // BUG(CL-1020): the rule map is keyed by a BYTE, so only the low byte of the zone id is looked up.

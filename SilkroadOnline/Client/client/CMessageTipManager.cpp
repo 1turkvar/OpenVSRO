@@ -3,6 +3,8 @@
 #include <stdlib.h>   // rand
 #include <utility>    // std::make_pair
 
+#include "CICPlayer.h"   // g_pLocalPlayer (the local character)
+
 // --- Foreign dependencies (owners not yet ported; typed views / externs, address in a comment) ---
 
 // The client's global message-tip record map, owned by the global-data aggregate
@@ -10,18 +12,8 @@
 // manager only borrows the pointers, so it never deletes a value.
 extern CMessageTipManager::EligibleMap g_mapMessageTipData;   // 0xEEDF08 + 0x44C
 
-// The local player object pointer the interface keeps for the active character. Foreign class; only
-// the two fields the tip filter needs are named, the rest is padding to reach the real offsets.
-struct SLocalPlayerView
-{
-    void** vftable;             // +000  slot 31 (+0x7C) returns the char-info sub-object
-    BYTE   _pad[0x868 - 4];     // +004
-    BYTE   byCharLevel;         // +868  character level
-};
-extern SLocalPlayerView* g_pLocalPlayer;   // 0xEEF5EC (dword_EEF5EC)
-
-// Player vtable slot 31: returns the sub-object that carries the character-info record.
-typedef void* (__thiscall* PlayerGetCharInfoObjFn)(SLocalPlayerView* player);
+// The local player is the real CICPlayer (g_pLocalPlayer, CICPlayer.h): its level and its ref object
+// id (slot 31, CICharactor::GetRefObjId).
 
 // Char-info record returned by 0x93F630; only the race/type byte the filter compares is named.
 struct SCharInfoRecord
@@ -29,8 +21,8 @@ struct SCharInfoRecord
     BYTE _pad[0x9C];            // +000
     BYTE byCharType;            // +9C  race/type (3 = all; compared against the tip's byColumn3)
 };
-// 0x93F630 (free, __stdcall): maps the sub-object to its char-info record (chains 0x93F370 / 0x971210).
-extern SCharInfoRecord* __stdcall sub_93F630(void* pCharInfoObj);
+// 0x93F630 (free, __stdcall): maps a ref object id to its char-info record (chains 0x93F370 / 0x971210).
+extern SCharInfoRecord* __stdcall sub_93F630(DWORD dwRefObjId);
 
 CMessageTipManager::CMessageTipManager()
     : m_bFilterBuilt(0)
@@ -73,12 +65,8 @@ const LWString& CMessageTipManager::GetRandomText()
 void CMessageTipManager::InitializePlayerFilter()
 {
     m_bFilterBuilt = 1;
-    m_byPlayerLevel = g_pLocalPlayer->byCharLevel;
-
-    PlayerGetCharInfoObjFn pGetCharInfoObj =
-        reinterpret_cast<PlayerGetCharInfoObjFn>(g_pLocalPlayer->vftable[31]);
-    void* pCharInfoObj = pGetCharInfoObj(g_pLocalPlayer);
-    m_byPlayerType = sub_93F630(pCharInfoObj)->byCharType;
+    m_byPlayerLevel = g_pLocalPlayer->m_byLevel;
+    m_byPlayerType = sub_93F630(g_pLocalPlayer->GetRefObjId())->byCharType;
 
     BuildEligibleEntries();
 }

@@ -13,7 +13,7 @@
 #include "Data/SObjectDefinition.h"             // GetEffectiveReferenceData()->byCountry
 #include "SGuildView.h"
 #include "SCharDependentDataView.h"
-#include "SCICPlayerView.h"
+#include "CICPlayer.h"                         // g_pLocalPlayer and the local character's members
 #include "SDecoSkillView.h"
 #include "SSkillRowView.h"
 #include "SGameOptionsView.h"
@@ -32,9 +32,8 @@ extern BYTE  g_CICUserClassMeta;         // 0x00EF1BC0  (slot 0, 0x9DC100)
 extern DWORD g_CICUserClassId;           // 0x00EF1BCC  (slot 1, 0x9DC110)
 extern BYTE  g_CICPlayerClassMeta;       // 0x00EF1B44  CICPlayer (the local character's class)
 
-// The local character, its GID, the capture mode and the two siege filters of the game options menu.
-extern CICharactor* g_pLocalPlayer;      // 0x00EEF5EC
-extern DWORD g_dwLocalPlayerGID;         // 0x00EEF5E8
+// The capture mode and the two siege filters of the game options menu (the local character and its
+// GID are declared in CICPlayer.h).
 extern BYTE  g_bCaptureMode;             // 0x00EEF5F4  only some characters are drawn while set
 extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no users of relation 201 / 203 are drawn
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no users of relation 202 / 204 are drawn
@@ -96,10 +95,6 @@ extern void  (__thiscall* CCObjCharacter_ResetEquipment)(CCObjAnimation* pModel)
 extern int   (__thiscall* CCObjCharacter_GetEquipVisualItem)(CCObjAnimation* pModel, int nSlot); // 0xA5BBD0
 extern BOOL  (__thiscall* CCObjCharacter_HasSelectedAttachment)(CCObjAnimation* pModel);        // 0xA5B9D0
 extern void  (__thiscall* CCObjCharacter_SetSelectedAttachment)(CCObjAnimation* pModel, int nAttachment); // 0xA60F90
-// CICPlayer members (unported; receiver = the local character).
-extern BYTE  (__thiscall* CICPlayer_QuerySiegeFortress)(CICharactor* pPlayer);                  // 0x9D68F0
-extern void  (__thiscall* CICPlayer_RefreshAllUserObjects)(CICharactor* pPlayer, int nOne);     // 0x9D5C10
-extern void  (__thiscall* CICPlayer_NoOpWStringArg)(CICharactor* pPlayer, LWString strText);    // 0x9D6880
 // CGuildManager members (unported; receiver = g_guildManager).
 extern SGuildView* (__thiscall* CGuildManager_AcquireGuild)(CGuildManager* pMgr, const LWString* pName,
                                                             DWORD dwGuildId);                   // 0x9A4F40
@@ -353,16 +348,11 @@ namespace
         return *static_cast<const SFontTextureView*>(pFont);
     }
 
-    CICUser* AsUser(CICharactor* pChar)
-    {
-        return static_cast<CICUser*>(pChar);
-    }
-
     // The local character's guild-war fortress flag (CICPlayer::QuerySiegeFortress, then the global
     // data flag of that fortress).
     bool IsLocalInSiegeFortress()
     {
-        BYTE byFortress = CICPlayer_QuerySiegeFortress(g_pLocalPlayer);
+        BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
         return CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress) != 0;
     }
 
@@ -828,7 +818,7 @@ void CICUser::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
         LString strJobAlias;
         MsgStream_ReadStringW16(pMsg, &strJobAlias);
         LWString strJobAliasWide = MultiToLWString(strJobAlias);
-        CICPlayer_NoOpWStringArg(this, strJobAliasWide);
+        static_cast<CICPlayer*>(this)->SetJobAlias(strJobAliasWide);
     }
 
     BYTE abyJob[2];
@@ -845,10 +835,10 @@ void CICUser::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
     SetJobLevel(abyJob[1]);
     if (bPlayer)
     {
-        SCICPlayerView* pPlayer = reinterpret_cast<SCICPlayerView*>(this);
-        pPlayer->dwUnknown20B4 = adwPlayerJob[0];
-        pPlayer->dwUnknown20B8 = adwPlayerJob[1];
-        pPlayer->dwUnknown20BC = adwPlayerJob[2];
+        CICPlayer* pPlayer = static_cast<CICPlayer*>(this);
+        pPlayer->SetJobData0(adwPlayerJob[0]);
+        pPlayer->SetJobData1(adwPlayerJob[1]);
+        pPlayer->SetJobData2(adwPlayerJob[2]);
     }
 
     pMsg->ReadBytes(&m_byPkState, 1);
@@ -1033,7 +1023,7 @@ void CICUser::ApplySpawnPosition()
 // 0x9DE780 (slot 42)
 bool CICUser::CanAttack(int bForce)
 {
-    CICUser* pLocal = AsUser(g_pLocalPlayer);
+    CICUser* pLocal = g_pLocalPlayer;
     // In a team event only the other team.
     if (pLocal->m_byEventTeam != kNoTeam)
         return pLocal->m_byEventTeam != m_byEventTeam;
@@ -1260,7 +1250,7 @@ void CICUser::UpdateEquipmentColor()
 {
     if (!m_pAnimation || !m_pAnimation->m_pAnim || !g_pLocalPlayer)
         return;
-    if (AsUser(g_pLocalPlayer)->m_byEventTeam != kNoTeam)
+    if (g_pLocalPlayer->m_byEventTeam != kNoTeam)
     {
         ApplyEventTeamAttachment();
         return;
@@ -1292,7 +1282,7 @@ void CICUser::ApplySiegeAttachment()
         return;
     }
     SGuildView* pGuild = GetGuild();
-    if (!pGuild || !AsUser(g_pLocalPlayer)->GetGuildId())
+    if (!pGuild || !g_pLocalPlayer->GetGuildId())
     {
         CCObjCharacter_SetSelectedAttachment(m_pAnimation, ATTACHMENT_SIEGE_ALLY);
         return;
@@ -1300,7 +1290,7 @@ void CICUser::ApplySiegeAttachment()
 
     int nAttachment = ATTACHMENT_SIEGE_OTHER;
     int nRelation = CCharacterDependentData_GetGuildRelationshipCode(&g_charDependentDataView, pGuild->dwGuildId);
-    if (CCharacterDependentData_ContainsKeyAt772(&g_charDependentDataView, AsUser(g_pLocalPlayer)->GetGuildId()))
+    if (CCharacterDependentData_ContainsKeyAt772(&g_charDependentDataView, g_pLocalPlayer->GetGuildId()))
     {
         if (nRelation == RELATION_201)
             nAttachment = ATTACHMENT_SIEGE_ALLY;
@@ -1342,7 +1332,7 @@ void CICUser::SetGuildByName(const LWString* pName, DWORD dwGuildId, DWORD dwCre
     if (m_pGuild && pOldGuild != m_pGuild)
     {
         if (g_pLocalPlayer == this)
-            CICPlayer_RefreshAllUserObjects(g_pLocalPlayer, 1);
+            g_pLocalPlayer->RefreshAllUserObjects(1);
         else
             RefreshModel();
     }
@@ -1412,7 +1402,7 @@ void CICUser::SetStallOpen(int bOpen)
         // The local character's pets sit down with it.
         if (IsKindOf(this, &g_CICPlayerClassMeta))
         {
-            CCOSDataMgr* pCosData = reinterpret_cast<SCICPlayerView*>(g_pLocalPlayer)->pCosDataMgr;
+            CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
             if (pCosData)
             {
                 for (CCOSDataMgr::CosMap::iterator it = pCosData->m_mapCos.begin(); it != pCosData->m_mapCos.end(); ++it)
@@ -1436,7 +1426,7 @@ void CICUser::SetStallOpen(int bOpen)
 
         if (IsKindOf(this, &g_CICPlayerClassMeta))
         {
-            CCOSDataMgr* pCosData = reinterpret_cast<SCICPlayerView*>(g_pLocalPlayer)->pCosDataMgr;
+            CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
             if (pCosData)
             {
                 for (CCOSDataMgr::CosMap::iterator it = pCosData->m_mapCos.begin(); it != pCosData->m_mapCos.end(); ++it)
@@ -1512,7 +1502,7 @@ bool CICUser::IsGuildAtWar()
 BYTE CICUser::GetCombatRelationFlags()
 {
     BYTE byFlags = 0;
-    if (CICPlayer_QuerySiegeFortress(g_pLocalPlayer) && IsLocalInSiegeFortress())
+    if (g_pLocalPlayer->QuerySiegeFortress() && IsLocalInSiegeFortress())
         byFlags = RELATION_SIEGE;
     if (IsPvpCapeWorn(m_byPvpCape))
         byFlags |= RELATION_PVP_CAPE;
@@ -1653,7 +1643,7 @@ bool CICUser::IsInEventOrSiege()
     // The original takes the region id of the asking character and does not use it.
     if (!g_pLocalPlayer)
         return false;
-    if (AsUser(g_pLocalPlayer)->m_byEventTeam != kNoTeam)
+    if (g_pLocalPlayer->m_byEventTeam != kNoTeam)
         return true;
     return IsLocalInSiegeFortress();
 }

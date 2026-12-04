@@ -4,6 +4,8 @@
 
 #include "EngineCommon/MemPool.h"   // CMemPool
 #include "client/StringConvert.h"   // MultiToWide (0x4FC700, already ported)
+#include "CICPlayer.h"               // g_pLocalPlayer (the local character)
+#include "Data/SObjectDefinition.h" // SObjectDefinition::byCountry
 
 // --- Foreign dependencies (owners not yet ported; typed views / externs, address in a comment) ---
 
@@ -17,26 +19,8 @@ extern CMemPool<0x5245474441540000ui64, CPartyRegData, 100, 1> g_poolPartyRegDat
 // at its address (the index name is sub_97C3B0, owner resolved to SPartyRegEntry by the port analysis).
 extern void (__thiscall* SPartyRegEntry_Reset)(SPartyRegEntry* pEntry);   // 0x97C3B0
 
-// The local player/character singleton (sro_client dword_EEF5EC) -- the same object CMessageTipManager
-// views as g_pLocalPlayer. Owner class not yet ported; only the members SetRegistration reads are
-// named, the rest is padding out to the real offsets.
-struct SLocalCharacter
-{
-    void**   vftable;                 // +000  slot 36 (+0x90) returns the stat sub-object
-    BYTE     _pad004[0x110 - 0x04];   // +004
-    LWString strName;                 // +110  local character name (copied into m_entry.strTitle)
-};
-extern SLocalCharacter* g_pLocalCharacter;   // 0xEEF5EC (dword_EEF5EC)
-
-// Player/character vtable slot 36 (vtable +0x90): returns the character stat sub-object.
-typedef void* (__thiscall* LocalCharGetStatObjFn)(SLocalCharacter* pCharacter);
-
-// The stat sub-object slot 36 returns; only the byte at +0x9C is read (meaning unproven, likely level).
-struct SLocalCharStatObj
-{
-    BYTE _pad000[0x9C];   // +000
-    BYTE byStat9C;        // +9C
-};
+// The local character is the real CICPlayer (g_pLocalPlayer, CICPlayer.h): its name and the country of
+// its effective reference record (slot 36, CICharactor::GetEffectiveReferenceData).
 
 // CCharacterDependentData global instance (sro_client 0xEEEBD8); the CPartyRegDataMgr is its embedded
 // member at +0x80. Owner not yet ported; the two tiny getters SetRegistration calls are typed externs
@@ -48,8 +32,6 @@ extern bool (__thiscall* CharDependentData_IsSelectionValid)(CCharacterDependent
 // 0x986F50: the selected byte ((this+0x20)+0x10).
 extern BYTE (__thiscall* CharDependentData_GetSelectedByte)(CCharacterDependentData* pData);    // 0x986F50
 
-C_ASSERT(FIELD_OFFSET(SLocalCharacter, strName) == 0x110);
-C_ASSERT(FIELD_OFFSET(SLocalCharStatObj, byStat9C) == 0x9C);
 
 // 0x97E3B0
 CPartyRegDataMgr::CPartyRegDataMgr()
@@ -87,10 +69,7 @@ void CPartyRegDataMgr::SetRegistration(const SPartyRegPacket* pPacket)
     DWORD dwZero = 0;
     memcpy(&m_entry.raw10[0x4], &dwZero, sizeof(DWORD));    // +0C always 0
 
-    LocalCharGetStatObjFn pGetStatObj =
-        reinterpret_cast<LocalCharGetStatObjFn>(g_pLocalCharacter->vftable[36]);
-    SLocalCharStatObj* pStatObj = static_cast<SLocalCharStatObj*>(pGetStatObj(g_pLocalCharacter));
-    m_entry.raw10[0x8] = pStatObj->byStat9C;
+    m_entry.raw10[0x8] = g_pLocalPlayer->GetEffectiveReferenceData()->byCountry;
 
     if (CharDependentData_IsSelectionValid(&g_charDependentData))
         m_entry.raw10[0x9] = CharDependentData_GetSelectedByte(&g_charDependentData);
@@ -104,7 +83,7 @@ void CPartyRegDataMgr::SetRegistration(const SPartyRegPacket* pPacket)
 
     // First string = the local character's name (singleton +0x110); second = the party title text.
     // Field names (strTitle/strLeader) stay as declared in CPartyRegData.h; only the semantics differ.
-    m_entry.strTitle.assign(g_pLocalCharacter->strName, 0, LWString::npos);   // 0x46ED50 wstring::assign
+    m_entry.strTitle.assign(g_pLocalPlayer->m_strName, 0, LWString::npos);   // 0x46ED50 wstring::assign
     MultiToWide(pPacket->strName.c_str(), &m_entry.strLeader);                // 0x4FC700
 }
 

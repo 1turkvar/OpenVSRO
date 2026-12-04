@@ -16,7 +16,9 @@
 #include "CICMonster.h"                         // CICMonster rarity (SetName)
 #include "CICUser.h"                            // the user fields CICharactor reads after IsKindOf(CICUser)
 #include "SCharDependentDataView.h"
-#include "SCICPlayerView.h"
+#include "CICPlayer.h"                          // g_pLocalPlayer and its members
+#include "SNavCellView.h"
+#include "SSoundManagerView.h"
 #include "SCICGuardView.h"
 #include "SCICCosView.h"
 #include "SGuildView.h"
@@ -52,8 +54,8 @@ extern BYTE  g_CICCosClassMeta;          // 0x00EEF6F0  CICCos
 extern BYTE  g_CICATStructClassMeta;     // 0x00EE774C  CICATStruct
 extern BYTE  g_CIDecoAppearClassMeta;    // 0x0110A770  CIDecoAppear (the spawn fade-in)
 
-// The local character, the capture-mode flag, frame time and the current time.
-extern CICharactor* g_pLocalPlayer;      // 0x00EEF5EC
+// The capture-mode flag, frame time and the current time (the local character g_pLocalPlayer is
+// declared in CICPlayer.h).
 extern BYTE  g_bCaptureMode;             // 0x00EEF5F4  only some characters are drawn while set
 extern DWORD g_dwAnimOwnerCtx;           // 0x0110F7F8  elapsed milliseconds of this frame
 extern float g_fFrameElapsed;            // 0x0110F7FC  elapsed seconds of this frame
@@ -71,48 +73,15 @@ extern CEntityManager* g_pEntityManager; // 0x0110F7D8
 struct SGlobalIdHashMapView;
 extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
-// The navigation cell under the character (CIObject +0x74; NavMesh_new CRTNavCell, not compiled into
-// the client yet). Typed-vtable view of the two slots called here.
-struct SNavCellView
-{
-    struct Vtbl
-    {
-        void* reserved_00_01[2];                                               // slots 0..1
-        // slot 2 (+0x08): CRTNavCell::Slot02 (1 for the outdoor cells).
-        bool (__thiscall* Slot02)(SNavCellView* pCell);
-        void* reserved_03;                                                     // slot 3
-        // slot 4 (+0x10): CRTNavCell::GetWorldNormal: the ground normal at the place.
-        D3DXVECTOR3* (__thiscall* GetWorldNormal)(SNavCellView* pCell, const NavPlace* pPlace);
-    };
-    const Vtbl* vfptr;   // +0x00
-};
-
-// The sound manager (pointer at 0x0110AAD8, unported). Typed-vtable view of the slots called here.
-struct SSoundManagerView
-{
-    struct Vtbl
-    {
-        void* reserved_00_08[9];                                               // slots 0..8
-        // slot 9 (+0x24): play the event sound pszName at pOwner.
-        void (__thiscall* PlayEventSound)(SSoundManagerView* pMgr, const wchar_t* pszName,
-                                          CICharactor* pOwner, int nZero);
-        void* reserved_10_20[11];                                              // slots 10..20
-        // slot 21 (+0x54): start a looping sound.
-        void (__thiscall* PlayLoop)(SSoundManagerView* pMgr, const char* pszName, int nChannel, int nLoop);
-        void* reserved_22;                                                     // slot 22
-        // slot 23 (+0x5C): stop the looping sound.
-        void (__thiscall* StopLoop)(SSoundManagerView* pMgr, int nZero, int nChannel);
-    };
-    const Vtbl* vfptr;   // +0x00
-};
-extern SSoundManagerView* g_pSoundManager;   // 0x0110AAD8
+// The navigation cell under the character (SNavCellView.h) and the sound manager (SSoundManagerView.h,
+// g_pSoundManager 0x0110AAD8): typed-vtable views of the unported objects.
 
 // The guilds the local guild is at war with (map at 0x00EEDC04; only find() is used).
 extern LMap<DWORD, DWORD>::Type g_guildWarMap;   // 0x00EEDC04
 
 // The spawn packet's buff list: count, skill ids, tokens and flags (globals of ICharactor.cpp),
-// consumed by CreatePendingSkillEffects. The local CICPlayer also keeps (skill, token) pairs in its
-// list at +0x204C (SCICPlayerView). The skill record is SSkillDataView.
+// consumed by CreatePendingSkillEffects. The local CICPlayer also keeps (skill, token) entries in its
+// list CICPlayer::m_listBuffTokens (+0x204C). The skill record is SSkillDataView.
 extern int   g_nPendingBuffCount;              // 0x00EF1A58
 extern DWORD g_adwPendingBuffSkill[];          // 0x00EF0AB8
 extern DWORD g_adwPendingBuffToken[];          // 0x00EEFB18
@@ -149,7 +118,7 @@ extern SSkillDataView* (__thiscall* FindSkillDataOnDemand)(CGlobalDataManager* p
 extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
 extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);              // 0x8C9C30
 // CQuestManager::FindActiveQuest (unported): the active quest of the NPC dwGID, or NULL. The local
-// player's quest manager is SCICPlayerView::pQuestManager (CICPlayer +0x20D0, inline 0x9D4C60).
+// player's quest manager is CICPlayer::m_pQuestManager (+0x20D0, inline getter 0x9D4C60).
 class CQuestManager;
 extern SQuestStateView* (__thiscall* CQuestManager_FindActiveQuest)(CQuestManager* pMgr, DWORD dwGID); // 0x8B9150
 // The skill decoration factory (data-section function pointer; the result is the CIDeco that the
@@ -700,8 +669,9 @@ void CICharactor::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
             {
                 DWORD dwUnused;
                 pMsg->ReadBytes(&dwUnused, 4);
-                SCICPlayerView* pPlayer = reinterpret_cast<SCICPlayerView*>(g_pLocalPlayer);
-                pPlayer->buffTokens.push_back(std::make_pair(g_adwPendingBuffSkill[i], g_adwPendingBuffToken[i]));
+                // The third dword of the entry is not set by the original (stack residue).
+                SBuffToken token = { g_adwPendingBuffSkill[i], g_adwPendingBuffToken[i], 0 };
+                g_pLocalPlayer->m_listBuffTokens.push_back(token);
             }
         }
         BYTE byFlag;
@@ -764,7 +734,7 @@ void CICharactor::ApplySpawnPosition()
 
     if (g_pLocalPlayer)
     {
-        CQuestManager* pQuests = reinterpret_cast<SCICPlayerView*>(g_pLocalPlayer)->pQuestManager;
+        CQuestManager* pQuests = g_pLocalPlayer->GetQuestManager();
         if (CQuestManager_FindActiveQuest(pQuests, m_dwGID))
             UpdateStateEffect(1);
     }
@@ -1002,7 +972,7 @@ bool CICharactor::CanAttack(int nUnused)
         return true;
 
     // Users: not when both carry the war relation bits; not a member of a guild at war with ours.
-    BYTE byLocalRelation = AsUser(g_pLocalPlayer)->GetCombatRelationFlags();
+    BYTE byLocalRelation = g_pLocalPlayer->GetCombatRelationFlags();
     if (byLocalRelation & AsUser(this)->GetCombatRelationFlags() & kGuildWarRelation)
         return false;
     SGuildView* pGuild = AsUser(this)->m_pGuild;
@@ -1378,7 +1348,6 @@ extern BYTE  g_CIDecoSkillClassMeta;     // 0x0110A808  CIDecoSkill (runtime cla
 extern SGInterfaceView*  g_pCGInterface;    // 0x0110F80C
 extern SCameraView*      g_pCamera;         // 0x0110F7EC
 extern SGameOptionsView  g_gameOptions;     // 0x00EED3C3 (inlined accessor 0x4F9D00)
-extern DWORD g_dwLocalPlayerGID;         // 0x00EEF5E8
 extern BYTE  g_bShowCharacterLabels;     // 0x00EC4B58  titles and names are drawn
 extern LString g_strRideBoneName;        // 0x00EC4CFC  the bone a rider sits on
 // The three action sources that hide the model's attachments (ProcessActionFlagKind2).
@@ -1434,11 +1403,6 @@ extern BYTE (__thiscall* CCharacterDependentData_IsHostileGuildName)(SCharDepend
 extern BYTE (__thiscall* CCharacterDependentData_ContainsKeyAt772)(SCharDependentDataView* pData, DWORD dwGuildId);             // 0x998230
 extern int  (__thiscall* CCharacterDependentData_GetGuildRelationshipCode)(SCharDependentDataView* pData, DWORD dwGuildId);     // 0x998280
 extern void (__thiscall* CCharacterDependentData_SetWStringAt548)(SCharDependentDataView* pData, const wchar_t* pszText);       // 0x98C8E0
-// CICPlayer members (unported; receiver = the character).
-extern void  (__thiscall* CICPlayer_CreateAbsorptionParticles)(CICharactor* pPlayer, const Vector3* pFrom, BYTE byHp,
-                                                               BYTE byMp, BYTE byHwan, BYTE byExtra, DWORD dwParam); // 0x9D9400
-extern void  (__thiscall* CICPlayer_ConsumeHwanOrbs)(CICharactor* pPlayer, BYTE byCount);                // 0x9D4AD0
-extern BYTE  (__thiscall* CICPlayer_QuerySiegeFortress)(CICharactor* pPlayer);                           // 0x9D68F0
 // CCObjCharacter members (unported; receiver = the character model m_pAnimation).
 extern void (__thiscall* CCObjCharacter_SwapAppearanceEquipment)(CCObjAnimation* pModel, int bTransformed); // 0xA605A0
 extern void (__thiscall* CCObjCharacter_SetEquipVisual)(CCObjAnimation* pModel, int nSlot, DWORD dwItemId,
@@ -1541,11 +1505,6 @@ namespace
     bool IsDecoSkill(CIEntity* pDeco)
     {
         return IsKindOf(pDeco, &g_CIDecoSkillClassMeta) != 0;
-    }
-
-    SCICPlayerView* LocalPlayerView()
-    {
-        return reinterpret_cast<SCICPlayerView*>(g_pLocalPlayer);
     }
 
     void* RenderStateWrapper()
@@ -1923,7 +1882,7 @@ void CICharactor::DrawStatusBars()
         CIFWnd_SetGeometryDepthRecursively(pWnd, m_vLabelPos.z);
         if (IsKindOf(this, &g_CICCosClassMeta))
         {
-            CCOSDataMgr* pCosData = LocalPlayerView()->pCosDataMgr;
+            CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
             SCOSInfo* pCos = pCosData->FindCos(m_dwGID);
             // BUG(CL-1017): without the COS record the bar is filled with an uninitialised value.
             fPrimary = 0.0f;
@@ -2043,7 +2002,7 @@ BOOL CICharactor::ShouldDrawName()
             return TRUE;
         bool bSameGuild = false;
         if (g_pLocalPlayer)
-            bSameGuild = AsUser(g_pLocalPlayer)->m_pGuild == AsUser(this)->m_pGuild;
+            bSameGuild = g_pLocalPlayer->m_pGuild == AsUser(this)->m_pGuild;
         if (g_gameOptions.bShowGuildNames && bSameGuild)
             return TRUE;
     }
@@ -2060,7 +2019,7 @@ BOOL CICharactor::ShouldDrawStatusBars()
 
     if (g_gameOptions.bShowCosBars && IsKindOf(this, &g_CICCosClassMeta))
     {
-        if (!LocalPlayerView()->pCosDataMgr->FindCos(m_dwGID))
+        if (!g_pLocalPlayer->GetCosDataMgr()->FindCos(m_dwGID))
             return FALSE;
         // A ride COS shows no bar while its owner rides it.
         if (IsTypeId_1_2_3_1(m_pCharRecord) || IsTypeId_1_2_3_2(m_pCharRecord))
@@ -2114,14 +2073,14 @@ void CICharactor::UpdateGuildNameColor()
         SetNameColor(kColorWhite);
         return;
     }
-    if (!dwGuildId || !AsUser(g_pLocalPlayer)->GetGuildId())
+    if (!dwGuildId || !g_pLocalPlayer->GetGuildId())
     {
         SetNameColor(kColorWhite);
         return;
     }
 
     int nRelation = CCharacterDependentData_GetGuildRelationshipCode(&g_charDependentDataView, dwGuildId);
-    DWORD dwLocalGuildId = AsUser(g_pLocalPlayer)->GetGuildId();
+    DWORD dwLocalGuildId = g_pLocalPlayer->GetGuildId();
     DWORD dwColor = kColorWhite;
     if (CCharacterDependentData_ContainsKeyAt772(&g_charDependentDataView, dwLocalGuildId))
     {
@@ -2159,7 +2118,7 @@ void CICharactor::UpdateNameColor()
             SetNameColor(kColorEnemy);
             return;
         }
-        BYTE byFortress = CICPlayer_QuerySiegeFortress(g_pLocalPlayer);
+        BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
         if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress) && AsUser(this)->m_pGuild)
         {
             if (CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
@@ -2175,7 +2134,7 @@ void CICharactor::UpdateNameColor()
         SEquipSlotView* pSlot  = CIFEquipment_GetEquipSlotObject(pEquip, 8);
         int  bAttackable   = 0;
         BYTE byFaction     = AsUser(this)->m_byPvpCape;
-        BYTE byLocalFaction = AsUser(g_pLocalPlayer)->m_byPvpCape;
+        BYTE byLocalFaction = g_pLocalPlayer->m_byPvpCape;
         if (byFaction != 0xFF && byFaction && byLocalFaction != 0xFF && byLocalFaction)
         {
             if ((byFaction != byLocalFaction || byLocalFaction == 5)
@@ -2234,7 +2193,7 @@ void CICharactor::UpdateNameColor()
 
     if (IsKindOf(this, &g_CICGuardClassMeta))
     {
-        BYTE byFortress = CICPlayer_QuerySiegeFortress(g_pLocalPlayer);
+        BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
         if (CGlobalDataManager_GetFlagBit0At1460(&g_GlobalDataManager, byFortress)
             && reinterpret_cast<SCICGuardView*>(this)->dwGuildId)
         {
@@ -2864,7 +2823,7 @@ void CICharactor::UpdateStateEffect(int bShow)
     if (bShow)
     {
         // No null check of the quest record (exact; ApplySpawnPosition tests it first).
-        SQuestStateView* pQuest = CQuestManager_FindActiveQuest(LocalPlayerView()->pQuestManager, m_dwGID);
+        SQuestStateView* pQuest = CQuestManager_FindActiveQuest(g_pLocalPlayer->GetQuestManager(), m_dwGID);
         if (m_byQuestMarkState == pQuest->byMarkState)
             return;
         if (m_byQuestMarkState != kQuestMarkNone)
@@ -2907,12 +2866,12 @@ void CICharactor::SpawnPendingHitEffects()
         {
             vFrom = ToVector3(m_vWorldPos);
         }
-        CICPlayer_CreateAbsorptionParticles(g_pLocalPlayer, &vFrom, m_abyPendingHit[0], m_abyPendingHit[1],
-                                            m_abyPendingHit[2], m_byUnknown75C, m_dwUnknown760);
+        g_pLocalPlayer->CreateAbsorptionParticles(&vFrom, m_abyPendingHit[0], m_abyPendingHit[1],
+                                                  m_abyPendingHit[2], m_byUnknown75C, m_dwUnknown760);
     }
     else if (m_abyPendingHit[2])
     {
-        CICPlayer_ConsumeHwanOrbs(g_pLocalPlayer, m_abyPendingHit[2]);
+        g_pLocalPlayer->ConsumeHwanOrbs(m_abyPendingHit[2]);
     }
     m_abyPendingHit[0] = 0;
     m_abyPendingHit[1] = 0;

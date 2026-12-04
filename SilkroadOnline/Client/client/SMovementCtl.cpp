@@ -2,6 +2,7 @@
 #include "SMovementCtl.h"
 #include <math.h>                           // sqrt, cos
 #include "CICharactor.h"
+#include "CICPlayer.h"                      // g_pLocalPlayer
 #include "CObjChild.h"                      // CObjChild::KillTimer (CGInterface's base)
 #include "SGInterfaceView.h"
 
@@ -9,7 +10,6 @@ CICharactor* g_pLocalMovementOwner = NULL;   // 0x00EEF5F0
 
 // --- foreign globals ----------------------------------------------------------------------------------
 // The client's region manager (sro_client 0x0111A02C) is the shared NavMesh_new g_pRegionManager.
-extern CICharactor*     g_pLocalPlayer;          // 0x00EEF5EC
 extern SGInterfaceView* g_pCGInterface;          // 0x0110F80C
 extern float            g_fFrameElapsed;         // 0x0110F7FC  elapsed seconds of this frame
 extern BYTE             g_CICPlayerClassMeta;    // 0x00EF1B44  CICPlayer (the local character's class)
