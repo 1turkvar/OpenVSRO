@@ -107,6 +107,14 @@ public:
     // 0xBC11F0 (thunk 0xBBDB10; SWorld::SetOption 14): a changed value is kept and every object the
     // resource manager registered is notified (CResourceMgr::NotifyAllRegisteredObjects).
     void SetOption19C(DWORD dwValue);
+    // The inlined reads of the object passes: the bump / environment passes of the CRTMod* modifiers
+    // (+0x198), the CPU-blended dynamic meshes (+0x19C, SetOption19C) and the level of detail below which
+    // they are blended (+0x1A0).
+    BOOL                 IsBumpMappingEnabled() const        { return m_dw198; }
+    BOOL                 IsDynamicBatchEnabled() const       { return m_dw19C; }
+    int                  GetBlendLodThreshold() const        { return (int)m_dw1A0; }
+    int                  GetDetailLevel() const              { return m_nDetailLevel; }
+    const D3DXMATRIX*    GetView() const                     { return m_pView; }
     DWORD                GetOption1B4() const                { return m_dwOption1B4; }         // 0xBC1120
     DWORD                GetOption1D8() const                { return m_dwOption1D8; }         // 0xBC1110
     BOOL                 IsSoftwareSkinning() const          { return m_bSoftwareSkinning; }   // 0xBC0FB0

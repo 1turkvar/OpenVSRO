@@ -20,6 +20,7 @@
 // parameter). They are unresolved externs in the FAST client_lib and resolve when their owners land.
 
 class CCompoundObj;   // ported (CCompoundObj.cpp); only a borrowed pointer is stored here
+template<class T> class IIndexBuffer;   // IIndexBuffer.h: the resource's per-level index buffers
 
 // Pointer-target views whose full definition follows (or stays a borrowed foreign object).
 struct SCRTGeometryPrimitiveElem;
@@ -173,8 +174,23 @@ C_ASSERT(sizeof(SCRTGeometryBranchElem) == 0x2C);
 
 struct SCRTGeometryResourceElem
 {
+    enum
+    {
+        INDEX_BUFFER_COUNT = 5,          // one per level of detail (GetIndexBufferVariant)
+        FLAG_TWO_SIDED     = 0x02,       // dwFlags: CObjRendererVS::RenderObjects draws it two-sided
+        PASS_SKINNED       = 0x01,       // dwRenderPasses: the skinned / static mesh pass
+        PASS_LIGHTMAP      = 0x02        // dwRenderPasses: the lightmap pass
+    };
     void** vftable;                                            // +0x000  slot 1 returns 16-bit classification
-    DWORD field04[22];                                         // +0x004..0x05B
+    DWORD dwFlags;                                             // +0x004  FLAG_*
+    DWORD field08[2];                                          // +0x008..0x00F
+    WORD  wClassification;                                     // +0x010  0/1/5: the index buffer follows the LOD
+    WORD  field12;                                             // +0x012
+    DWORD field14[9];                                          // +0x014..0x037
+    DWORD dwRenderPasses;                                      // +0x038  PASS_*
+    DWORD field3C[2];                                          // +0x03C..0x043
+    IIndexBuffer<unsigned short>* apIndexBuffer[INDEX_BUFFER_COUNT]; // +0x044 by level of detail (NULL: use 0)
+    DWORD field58;                                             // +0x058
     LVector<SCRTGeometryMaterialSlotElem>::Type materialSlots[5]; // +0x05C..0x0AB  per-variant source slots
     DWORD fieldAC[35];                                         // +0x0AC..0x137
     LVector<SCRTGeometryBranchElem*>::Type branches;           // +0x138  begin +0x13C
@@ -184,6 +200,10 @@ struct SCRTGeometryResourceElem
     void* materialSets[5];                                     // +0x23C..0x24F  borrowed foreign set pointers
     DWORD alternateFlag;                                       // +0x250
 };
+C_ASSERT(offsetof(SCRTGeometryResourceElem, dwFlags) == 0x04);
+C_ASSERT(offsetof(SCRTGeometryResourceElem, wClassification) == 0x10);
+C_ASSERT(offsetof(SCRTGeometryResourceElem, dwRenderPasses) == 0x38);
+C_ASSERT(offsetof(SCRTGeometryResourceElem, apIndexBuffer) == 0x44);
 C_ASSERT(offsetof(SCRTGeometryResourceElem, materialSlots) == 0x5C);
 C_ASSERT(offsetof(SCRTGeometryResourceElem, branches) == 0x138);
 C_ASSERT(offsetof(SCRTGeometryResourceElem, field174) == 0x174);
@@ -248,6 +268,9 @@ public:
     int  CountGeometryVertices() const;                      // 0xC390C0
     void ApplyMeshState(int enabled);                        // 0xC392A0
     CRTMesh* FindMeshByPrimitive(SCRTGeometryPrimitiveElem* primitive) const; // 0xC39300
+    // 0xC337C0 (index owner CRTMesh, but the body reads CRTGeometry's +0x04 / +0x28): the owner's level
+    // of detail when the resource's classification is 0, 1 or 5, else 0 (the slot of apIndexBuffer).
+    int  GetIndexBufferVariant() const;
 
     // Named dual-hash cache access.
     DWORD  FindNamedGeometryValueA(const LString& name, DWORD key);              // 0xC3A970

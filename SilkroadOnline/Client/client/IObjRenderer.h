@@ -34,7 +34,7 @@ public:
     virtual void InvalidateDeviceObjects() = 0;                                           // slot 7
     virtual BOOL RestoreDeviceObjects() = 0;                                              // slot 8
     virtual IDirect3DTexture9* GetEnvironmentTexture(int nIndex) = 0;                     // slot 9
-    virtual void QueueRenderItem(ICompoundObj* pModel, DWORD dwKey) = 0;                  // slot 10
+    virtual void QueueRenderItem(ICompoundObj* pModel, const D3DXMATRIX* pWorldMatrix) = 0;  // slot 10
     virtual void ApplyTextureTransform(int nStage) = 0;                                   // slot 11
     virtual D3DXMATRIX* GetMatrixE4() = 0;                                                // slot 12
     virtual void QueueVisibilityCheck(CEffectParticle* pParticle) = 0;                    // slot 13
@@ -46,7 +46,7 @@ public:
     virtual void UpdateVisibilityChecks(DWORD dwElapsed) = 0;                             // slot 19
     virtual void ClearTexture() = 0;                                                      // slot 20
     virtual void RenderObjectWithoutTranslation(ICompoundObj* pModel) = 0;                // slot 21
-    virtual void RenderScaledObject(ICompoundObj* pModel, float fScale, int nMode) = 0;   // slot 22
+    virtual void RenderScaledObject(ICompoundObj* pModel, float fScale, D3DCOLOR dwBlendColor) = 0;  // slot 22
     virtual void RenderObject(ICompoundObj* pModel) = 0;                                  // slot 23
     virtual void RenderUnlitObject(ICompoundObj* pModel) = 0;                             // slot 24
     virtual void SetDirectionalLight(const D3DLIGHT9* pLight) = 0;                        // slot 25

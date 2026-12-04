@@ -1,4 +1,5 @@
 #include "CRTGeometry.h"
+#include "CCompoundObj.h"    // m_owner->m_lodIndex (GetIndexBufferVariant)
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the real engine pools backing the meshes/batches/caches
 #include <new>                        // placement new over a pool block (the mapped object ctors)
@@ -374,6 +375,15 @@ CRTMesh* CRTGeometry::FindMeshByPrimitive(SCRTGeometryPrimitiveElem* primitive) 
             return mesh;
     }
     return NULL;
+}
+
+// 0xC337C0
+int CRTGeometry::GetIndexBufferVariant() const
+{
+    WORD wClassification = m_resource->wClassification;
+    if (wClassification < 2 || wClassification == 5)
+        return m_owner->m_lodIndex;
+    return 0;
 }
 
 // --------------------------------------------------------------------------------------------------

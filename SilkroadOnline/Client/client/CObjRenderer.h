@@ -15,6 +15,9 @@ class CVBDynamic;
 class CPrimTexture;
 class CEffectParticle;
 class ICompoundObj;
+class CRTGeometry;
+class CRTModDriver;
+struct SCRTGeometryResourceElem;
 
 // CObjRenderer (RTTI .?AVCObjRenderer@@, vftable 0xE0D93C, 39 slots) : public IObjRenderer. The object
 // renderer base of the object engine (source objengine/ObjRenderer.cpp): it owns the dynamic vertex /
@@ -67,7 +70,7 @@ public:
     virtual void InvalidateDeviceObjects();                                               // slot 7  0xC41010
     virtual BOOL RestoreDeviceObjects();                                                  // slot 8  0xC41A40
     virtual IDirect3DTexture9* GetEnvironmentTexture(int nIndex);                         // slot 9  0xC41090
-    virtual void QueueRenderItem(ICompoundObj* pModel, DWORD dwKey);                      // slot 10 0xC43040
+    virtual void QueueRenderItem(ICompoundObj* pModel, const D3DXMATRIX* pWorldMatrix);   // slot 10 0xC43040
     virtual void ApplyTextureTransform(int nStage);                                       // slot 11 0xC413C0
     virtual D3DXMATRIX* GetMatrixE4();                                                    // slot 12 0xBF76D0
     virtual void QueueVisibilityCheck(CEffectParticle* pParticle);                        // slot 13 0xC430C0
@@ -95,6 +98,9 @@ public:
 
     // 0xC41620: bind the index buffer to the device unless it is the bound one.
     void BindIndexBuffer(IIndexBuffer<unsigned short>* pIndexBuffer);
+    // 0xC437D0 (RenderObjects, before a model with a modifier driver): the stage tokens of the CRTMod*
+    // passes start again at 0.
+    static void ResetRenderPassCounter();
 
 protected:
     // 0xC42420: load the two sphere-map environment textures and build their texture matrix (only
@@ -128,18 +134,20 @@ public:
     CPrimTexture*                   m_apEnvTexture[ENV_TEXTURE_COUNT];  // +0xA8 sphere maps
     BOOL                            m_bEnvTexturesLoaded;   // +0xB0
     D3DXMATRIX*                     m_pEnvTextureMatrix;    // +0xB4 matrix-pool block
-    // +0xB8..+0xE0: the per-object state of the CObjRendererVS passes (names follow its port).
-    DWORD                           m_dwB8;                 // +0xB8 1
-    void*                           m_pCurrentBatch;        // +0xBC
-    void*                           m_pCurrentBatchData;    // +0xC0 (+0xBC)->+0x28
+    // +0xB8..+0xE0: the per-object state of the CObjRendererVS passes.
+    DWORD                           m_dwSavedFogEnable;     // +0xB8 1; D3DRS_FOGENABLE while RenderObjects runs
+    CRTGeometry*                    m_pCurrentGeometry;     // +0xBC the geometry being drawn
+    SCRTGeometryResourceElem*       m_pCurrentGeometryResource; // +0xC0 its resource (m_pCurrentGeometry->m_resource)
     ICompoundObj*                   m_pCurrentObject;       // +0xC4 the model being drawn
-    DWORD                           m_dwC8;                 // +0xC8 (not set by the constructor)
-    DWORD                           m_dwCC;                 // +0xCC the model's slot 72 value
-    DWORD                           m_dwD0;                 // +0xD0
-    DWORD                           m_dwD4;                 // +0xD4 4096 during a mesh pass
+    const D3DXMATRIX*               m_pItemWorldMatrix;     // +0xC8 the queue item's world matrix (NULL: the
+                                                            //       model's; not set by the constructor)
+    CRTModDriver*                   m_pModDriver;           // +0xCC the model's modifier driver (slot 72)
+    DWORD                           m_dwGeometryKey;        // +0xD0 the key of m_pCurrentGeometry in the model
+    DWORD                           m_dwModifierFlags;      // +0xD4 4096 at the start of a mesh pass
     IIndexBuffer<unsigned short>*   m_pBoundIndexBuffer;    // +0xD8 BindIndexBuffer's cache
     D3DXMATRIX*                     m_pObjectWorldMatrix;   // +0xDC matrix-pool block (freed by CObjRendererVS::Release)
-    DWORD                           m_dwE0;                 // +0xE0
+    BOOL                            m_bPointLightDisabled;  // +0xE0 the model's +0x1EC byte: the point-light
+                                                            //       shaders fall back to the directional ones
     D3DXMATRIX*                     m_pMatrixE4;            // +0xE4 matrix-pool block of CObjRendererVS (slot 12)
     int                             m_nRenderMode;          // +0xE8 1 with the height fog
     DWORD                           m_dwRenderOption;       // +0xEC 0 field / 1 dungeon (SWorld)

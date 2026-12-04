@@ -30,7 +30,10 @@ public:
         kMaxTextureStage  = 8,
         kStageStateStride = 32,           // slots per texture stage (D3DTSS_* <= 32)
         kSamplerStride    = 13,           // slots per sampler (D3DSAMP_* 1..13; see BUG(CL-1310))
-        kMaxLight         = 8
+        kMaxLight         = 8,
+        // m_adwRenderState[255] (no D3DRS_* has that number) caches the device's software vertex
+        // processing switch (CObjRendererVS::SetSoftwareVertexProcessing 0xBEEF60).
+        kSoftwareVertexProcessingState = 255
     };
 
     // 0xBBEDB0: an empty pending map, the device NULL, texture binding on, every cache slot invalid; the
@@ -81,6 +84,15 @@ public:
             return D3D_OK;
         m_apTexture[dwStage] = pTexture;
         return m_pDevice->SetTexture(dwStage, pTexture);
+    }
+    // (Inlined by CObjRendererVS's light slots): LightEnable through m_adwLightEnable.
+    HRESULT LightEnable(DWORD dwIndex, BOOL bEnable)
+    {
+        DWORD& dwCached = m_adwLightEnable[dwIndex];
+        if ( dwCached == (DWORD)bEnable )
+            return D3D_OK;
+        dwCached = bEnable;
+        return m_pDevice->LightEnable(dwIndex, bEnable);
     }
     // 0x470310: SetFVF through the cache; while a vertex shader is bound only the cache is updated.
     HRESULT SetFVF(DWORD dwFVF)

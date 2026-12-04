@@ -2,15 +2,18 @@
 
 #include <windows.h>
 #include <stddef.h>
+#include <d3dx9math.h>   // D3DXMATRIX
 
 class ICompoundObj;
 
-// SRenderItem: one entry of an object renderer queue (CObjRenderer::m_queue, and the {0, model} queues
-// SWorld hands to IObjRenderer::RenderItems): a sort key (always 0 in the client) and the model.
+// SRenderItem: one entry of an object renderer queue (CObjRenderer::m_queue, and the {NULL, model}
+// queues SWorld hands to IObjRenderer::RenderItems): the world matrix to draw the model with
+// (CObjRendererVS::RenderObjects; NULL, the model's own transform, at every call in the client) and the
+// model.
 struct SRenderItem
 {
-    DWORD         dwKey;    // +0x00
-    ICompoundObj* pModel;   // +0x04
+    const D3DXMATRIX* pWorldMatrix;   // +0x00
+    ICompoundObj*     pModel;         // +0x04
 };
 
 C_ASSERT(sizeof(SRenderItem) == 8);

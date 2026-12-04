@@ -1846,6 +1846,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIBStaticW.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IObjRenderer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObjRenderer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CObjRendererVS.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IVertexBuffer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMsgHandler.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMallItemData.obj \

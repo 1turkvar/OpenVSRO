@@ -2678,7 +2678,7 @@ void SWorld::QueueVisibleObjectByHeight(const D3DXVECTOR3* pPosition, CCompoundO
         vecQueue.resize(vecQueue.size() + 1000);   // 0xA16870
     int nItem = s_anObjectQueueCount[m_bReflectionPass]++;
     vecQueue[nItem].pModel = pModel;
-    vecQueue[nItem].dwKey = 0;
+    vecQueue[nItem].pWorldMatrix = NULL;
 }
 
 // 0xA185F0

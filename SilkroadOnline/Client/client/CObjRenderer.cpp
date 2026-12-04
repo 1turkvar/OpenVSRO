@@ -56,15 +56,15 @@ CObjRenderer::CObjRenderer()
     m_nQueuedCount = 0;
     m_dwVisibilityElapsed = VISIBILITY_TEST_INTERVAL;
     m_pEnvTextureMatrix = NULL;
-    m_dwB8 = 1;
-    m_pCurrentBatch = NULL;
-    m_pCurrentBatchData = NULL;
+    m_dwSavedFogEnable = 1;
+    m_pCurrentGeometry = NULL;
+    m_pCurrentGeometryResource = NULL;
     m_pCurrentObject = NULL;
-    m_dwCC = 0;
-    m_dwD0 = 0;
-    m_dwD4 = 0;
+    m_pModDriver = NULL;
+    m_dwGeometryKey = 0;
+    m_dwModifierFlags = 0;
     m_pBoundIndexBuffer = NULL;
-    m_dwE0 = 0;
+    m_bPointLightDisabled = FALSE;
     m_pObjectWorldMatrix = static_cast<D3DXMATRIX*>(g_matrixPool64_1112F10.Alloc());
     m_bPointLight = FALSE;
     m_pMatrixE4 = NULL;
@@ -256,13 +256,13 @@ void CObjRenderer::ApplyTextureTransform(int nStage)
 // ---- the render queue ----------------------------------------------------------------------------
 
 // slot 10 (0xC43040)
-void CObjRenderer::QueueRenderItem(ICompoundObj* pModel, DWORD dwKey)
+void CObjRenderer::QueueRenderItem(ICompoundObj* pModel, const D3DXMATRIX* pWorldMatrix)
 {
     if (m_queue.size() <= (size_t)(m_nQueuedCount + 1))
         m_queue.resize(2 * m_queue.size());
     SRenderItem& item = m_queue[m_nQueuedCount];
     item.pModel = pModel;
-    item.dwKey = dwKey;
+    item.pWorldMatrix = pWorldMatrix;
     ++m_nQueuedCount;
 }
 
@@ -317,6 +317,16 @@ void CObjRenderer::BindIndexBuffer(IIndexBuffer<unsigned short>* pIndexBuffer)
     m_pBoundIndexBuffer = pIndexBuffer;
     if (pIndexBuffer)
         g_RStateMgr.m_pDevice->SetIndices(pIndexBuffer->m_pIB);
+}
+
+// 0x011143BC: the stage-token counter of the CRTMod* passes (CRTModBumpEnv / CRTModMultiTex /
+// CRTModMultiTexRev take their texture stages from it).
+int g_renderPassCounter_11143BC = 0;
+
+// 0xC437D0
+void CObjRenderer::ResetRenderPassCounter()
+{
+    g_renderPassCounter_11143BC = 0;
 }
 
 // slot 3 (0xC42860)
