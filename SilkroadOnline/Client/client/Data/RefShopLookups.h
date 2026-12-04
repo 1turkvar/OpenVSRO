@@ -47,20 +47,26 @@ struct SRefShopGroupView
 
 // Minimal view of the unported CItemData record (RefObjItem row) as returned by GetItemData
 // (0x93F5F0). Only the fields the ported CharacterVisualChange code reads are named: the packed
-// TypeID bitfield at +0x000, the base-item ref-id at +0x05C (visual-name fallback), the visual-name
-// string at +0x124, and the avatar visual slot at +0x544; the rest is opaque.
+// TypeID bitfield at +0x000, the code name at +0x008, the base-item ref-id at +0x05C (visual-name
+// fallback), the visual-name string at +0x124, the drop model path at +0x140 and the avatar visual slot
+// at +0x544; the rest is opaque.
 struct SItemDataView
 {
     WORD    wPackedTypeId;          // +0x000  packed tid1..tid4 bitfield
-    BYTE    _reserved_002[0x5A];    // +0x002 .. +0x05B  (unmodelled item fields)
+    BYTE    _reserved_002[0x06];    // +0x002 .. +0x007  (unmodelled item fields)
+    LWString strCodeName;           // +0x008 .. +0x023  CodeName128 (wide, SSO)
+    BYTE    _reserved_024[0x38];    // +0x024 .. +0x05B  (unmodelled item fields)
     DWORD   dwBaseItemRef;          // +0x05C  base item ref-id; used when strVisualName is empty
     BYTE    _reserved_060[0xC4];    // +0x060 .. +0x123  (unmodelled item fields)
     LString strVisualName;          // +0x124 .. +0x13F  item visual name (narrow, SSO)
-    BYTE    _reserved_140[0x404];   // +0x140 .. +0x543  (unmodelled item fields)
+    LString strAssocFileDrop;       // +0x140 .. +0x15B  AssocFileDrop128: the model of the dropped item
+    BYTE    _reserved_15C[0x3E8];   // +0x15C .. +0x543  (unmodelled item fields)
     DWORD   dwAvatarVisualSlot;     // +0x544  avatar visual slot id
 };
+C_ASSERT(FIELD_OFFSET(SItemDataView, strCodeName)        == 0x008);
 C_ASSERT(FIELD_OFFSET(SItemDataView, dwBaseItemRef)      == 0x05C);
 C_ASSERT(FIELD_OFFSET(SItemDataView, strVisualName)      == 0x124);
+C_ASSERT(FIELD_OFFSET(SItemDataView, strAssocFileDrop)   == 0x140);
 C_ASSERT(FIELD_OFFSET(SItemDataView, dwAvatarVisualSlot) == 0x544);
 
 // --- Foreign owner classes (unported; only the GetData() accessor is modelled) ---

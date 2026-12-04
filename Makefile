@@ -1631,6 +1631,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICNPC.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICGuard.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICRide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIParticleObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICMonster.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICUser.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICPlayer.obj \
