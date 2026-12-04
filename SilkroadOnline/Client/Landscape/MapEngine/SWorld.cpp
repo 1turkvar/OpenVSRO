@@ -46,6 +46,8 @@
 #include "client/SDistanceIndexView.h"          // the camera distance index (SetCameraDistanceIndex)
 #include "client/SNavCellView.h"                // a character's nav cell (DrawDungeonWorld)
 #include "client/FogParameter.h"
+#include "client/DebugDraw.h"                   // SetEmissiveMaterialColor (0xBBB6F0; the debug overlays)
+#include "client/SRenderItem.h"                 // the object queues' items
 
 // SWorld (Landscape\MapEngine\Map.cpp, MapCallBack.cpp). F1: the layout, the constructor / destructor
 // and the slots the login path calls; F2: the caches' callbacks, the region coordinates, the region
@@ -1093,10 +1095,6 @@ void SWorld::ApplyWorldLight()
 }
 
 // --- F4: the terrain and water draws -----------------------------------------------------------------
-
-// 0xBBB6F0 (65 bytes, free, unported; index SetWorldTranslation, but it fills a D3DMATERIAL9): the
-// material of the global debug renderer (0x011116B4, its slot 6) with the emissive colour (r, g, b).
-extern void SetEmissiveMaterialColor(float fRed, float fGreen, float fBlue);
 
 namespace
 {
@@ -2182,16 +2180,6 @@ void SWorld::DrawSunFlare()
 
 // --- F5: the scene -----------------------------------------------------------------------------------
 
-// 0x0111312C (unported object-engine global; the inlined setter 0xBBDAA0): the light direction of the
-// object shaders.
-extern D3DXVECTOR3 g_vObjectLightDirection;
-// 0x01113190 (the inlined setter 0xBBDF80; CRTModEnvMap's texture factor): the default colour of the
-// object passes.
-extern int g_defaultColor_1113190;
-// 0x01113160 (the inlined accessors 0xBBDF90 / 0xBBDAF0): the particles are drawn (off during the
-// reflection pass).
-extern int g_particleRenderEnabled_1113160;
-
 namespace
 {
     // The options the scene reads.
@@ -2210,14 +2198,6 @@ namespace
         RENDER_PHASE_SCENE_DRAWN  = 2,  // DrawWorldScene after the field / dungeon
         RENDER_PHASE_MAP_OBJECTS  = 3,  // RenderVisibleObjects at the end
     };
-
-    // An item of the object queues: the renderer's {0, model} pair.
-    struct SObjectQueueItem
-    {
-        DWORD           dwKey;      // 0
-        CCompoundObj*   pModel;
-    };
-    C_ASSERT(sizeof(SObjectQueueItem) == 8);
 
     // The dungeon block drawn through the entrance (DrawDungeonWorld; RenderVisibleObjects skips the
     // placed dungeon of that name).
@@ -2329,7 +2309,7 @@ namespace
 // 0x01101930 / 0x011095D8: the object queues of the scene (0) and the reflection pass (1): the count in
 // use and the items (grown by 1000).
 static int s_anObjectQueueCount[2];
-static LVector<SObjectQueueItem>::Type s_avecObjectQueue[2];
+static LVector<SRenderItem>::Type s_avecObjectQueue[2];
 
 // 0xA26F60
 void SWorld::DrawWorldScene()
@@ -2505,9 +2485,9 @@ void SWorld::DrawOutdoorWorld()
     g_RStateMgr.SetTexture(1, NULL);
     g_RStateMgr.SetTexture(2, NULL);
 
-    g_defaultColor_1113190 = (int)D3DCOLOR_ARGB(0xFF, ClampedColorChannel(m_vLightDiffuse.x),
-                                                ClampedColorChannel(m_vLightDiffuse.y),
-                                                ClampedColorChannel(m_vLightDiffuse.z));
+    g_GlobalObj.SetObjectLightColor(D3DCOLOR_ARGB(0xFF, ClampedColorChannel(m_vLightDiffuse.x),   // 0xBBDF80
+                                                  ClampedColorChannel(m_vLightDiffuse.y),
+                                                  ClampedColorChannel(m_vLightDiffuse.z)));
     SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
     pRenderer->vfptr->ApplyTextureTransform(pRenderer, 0);
     EndRendererPass();
@@ -2693,7 +2673,7 @@ void SWorld::QueueVisibleObjectByHeight(const D3DXVECTOR3* pPosition, CCompoundO
         return;
     }
 
-    LVector<SObjectQueueItem>::Type& vecQueue = s_avecObjectQueue[m_bReflectionPass];
+    LVector<SRenderItem>::Type& vecQueue = s_avecObjectQueue[m_bReflectionPass];
     if ( s_anObjectQueueCount[m_bReflectionPass] >= (int)vecQueue.size() )
         vecQueue.resize(vecQueue.size() + 1000);   // 0xA16870
     int nItem = s_anObjectQueueCount[m_bReflectionPass]++;
@@ -2732,7 +2712,7 @@ void SWorld::RenderVisibleObjects()
     D3DXVECTOR3 vView = m_camera2.vLookAt - m_camera2.vEye;
     D3DXVec3Normalize(&vView, &vView);      // 0x410CD0 Vector3::Normalize
     g_GlobalObj.SetViewDirection(vView);    // 0xBBDB50
-    g_vObjectLightDirection = m_vLightDirection;
+    g_GlobalObj.SetObjectLightDirection(m_vLightDirection);   // 0xBBDAA0
     CFrustum* pFrustum = m_apFrustum[FRUSTUM_FIELD];
 
     // The large objects of the sorted regions.
@@ -3040,9 +3020,9 @@ void SWorld::DrawReflectionTexture(float fWaterHeight)
     pDevice->SetDepthStencilSurface(m_pReflectionDepth);
     m_bReflectionPass = 1;
     m_adwOption[OPTION_REFLECTION_PASS] = 1;
-    int bParticles = g_particleRenderEnabled_1113160;
+    BOOL bParticles = g_GlobalObj.IsParticleRenderEnabled();   // 0xBBDF90
     if ( bParticles )
-        g_particleRenderEnabled_1113160 = 0;
+        g_GlobalObj.SetParticleRenderEnabled(FALSE);           // 0xBBDAF0
     pDevice->Clear(0, NULL, D3DCLEAR_ZBUFFER, 0, 1.0f, 0);
 
     SGFXCamera savedCamera = m_camera2;     // 0x6D8000
@@ -3089,7 +3069,7 @@ void SWorld::DrawReflectionTexture(float fWaterHeight)
     m_bReflectionPass = 0;
     m_adwOption[OPTION_REFLECTION_PASS] = 0;
     if ( bParticles )
-        g_particleRenderEnabled_1113160 = 1;
+        g_GlobalObj.SetParticleRenderEnabled(TRUE);
     pOldTarget->Release();
     pOldDepth->Release();
     pReflectionSurface->Release();
