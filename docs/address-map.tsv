@@ -21689,3 +21689,16 @@ sro_client	0x9c5ea0	sub_9C5EA0	CICCos::SetOwnerName
 sro_client	0x9c5c80	sub_9C5C80	CClassLink<CICCos>::CClassLink
 sro_client	0x9c5650	sub_9C5650	CClassLink<CICCos>::Unlink
 sro_client	0x9c5ce0	sub_9C5CE0	CClassLink<CICCos>::~CClassLink
+sro_client	0x534b20	sub_534B20	CICMonsterNPC::CICMonsterNPC
+sro_client	0x534b80	sub_534B80	CICMonsterNPC::~CICMonsterNPC
+sro_client	0x534c50	sub_534C50	CICMonsterNPC::~CICMonsterNPC (scalar deleting, vslot 2)
+sro_client	0x534be0	sub_534BE0	CICMonsterNPC::CreateObject
+sro_client	0x534710	sub_534710	CICMonsterNPC::DestroyObject
+sro_client	0x534b60	sub_534B60	CICMonsterNPC::GetClassMetadataAddress (vslot 0)
+sro_client	0x534b70	sub_534B70	CICMonsterNPC::GetClassMetadataValue (vslot 1)
+sro_client	0x535390	sub_535390	CICMonsterNPC::ReadSpawnData (vslot 25)
+sro_client	0x534f80	sub_534F80	CICMonsterNPC::DrawStatusBars (vslot 38)
+sro_client	0x534740	sub_534740	CICMonsterNPC::IsSelectableForLocalJob (vslot 55)
+sro_client	0x534750	sub_534750	CICMonsterNPC::IsTargetable
+sro_client	0x5349d0	sub_5349D0	CClassLink<CICMonsterNPC>::CClassLink
+sro_client	0x534920	sub_534920	CClassLink<CICMonsterNPC>::Unlink
