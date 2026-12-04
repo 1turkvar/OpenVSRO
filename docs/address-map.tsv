@@ -21974,3 +21974,21 @@ sro_client	0x817210	sub_817210	CIFMainFrame::SetExtentAlias (vslot 21)
 sro_client	0x817230	sub_817230	CIFMainFrame::SetText (vslot 45)
 sro_client	0x817240	loc_817240	CIFMainFrame::OnCloseButtonClicked
 sro_client	0x817170	sub_817170	CIFMainFrame::LayoutCaptionControls
+sro_client	0x64d5f0	sub_64D5F0	CIFStatic::CIFStatic
+sro_client	0x64d690	sub_64D690	CIFStatic::~CIFStatic
+sro_client	0x64d920	sub_64D920	CIFStatic::`scalar deleting destructor' (vslot 2)
+sro_client	0x64d890	sub_64D890	CIFStatic::`scalar deleting destructor' (CTextBoard thunk, vslot 0)
+sro_client	0x64d8b0	sub_64D8B0	CIFStatic::CreateObject
+sro_client	0x64d5d0	sub_64D5D0	CIFStatic::DestroyObject
+sro_client	0x64d680	sub_64D680	CIFStatic::GetClassMetadataAddress (vslot 0)
+sro_client	0x64d8a0	sub_64D8A0	CIFStatic::GetClassMetadataValue (vslot 1)
+sro_client	0x64d6b0	sub_64D6B0	CIFStatic::OnCreate (vslot 10)
+sro_client	0x64d940	sub_64D940	CIFStatic::DispatchEnabledPhases (vslot 13)
+sro_client	0x64d850	sub_64D850	CIFStatic::OnWndMessage (vslot 19)
+sro_client	0x64d9b0	sub_64D9B0	CIFStatic::OnContentChanged (vslot 42)
+sro_client	0x64d810	sub_64D810	CIFStatic::SetText (vslot 45)
+sro_client	0x64d780	sub_64D780	CIFStatic::SetTextFormatted (vslot 49)
+sro_client	0x64d6c0	sub_64D6C0	CIFStatic::SetTextFormattedAlias (vslot 50)
+sro_client	0x64d750	sub_64D750	CIFStatic::SetTextAlias (vslot 51)
+sro_client	0x64d840	sub_64D840	CIFStatic::SetOverlayColor
+sro_client	0x64db50	sub_64DB50	CIFStatic::SetNumberText

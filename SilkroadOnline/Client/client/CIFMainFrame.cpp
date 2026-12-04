@@ -99,7 +99,7 @@ char CIFMainFrame::OnCreate(int nParam)
 
     RECT rc;           // child rects {x, y, cx, cy}, relative to this window
     rc.left = 10;  rc.top = 12;  rc.right = rcWnd.right - 21;  rc.bottom = 12;
-    m_pTitle = static_cast<CIFWnd*>(CGWnd::CreateWnd(this, &g_CIFStaticRuntimeClass, &rc, CONTROL_TITLE, 0));
+    m_pTitle = static_cast<CIFStatic*>(CGWnd::CreateWnd(this, &g_CIFStaticRuntimeClass, &rc, CONTROL_TITLE, 0));
     rc.top = 0;  rc.bottom = 34;
     m_pDragArea = static_cast<CIFWnd*>(CGWnd::CreateWnd(this, &g_CIFDragableAreaRuntimeClass, &rc,
                                                         CONTROL_DRAG_AREA, 0));

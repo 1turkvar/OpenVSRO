@@ -362,7 +362,7 @@ void CTextBoard::Render()
         }
     }
 
-    if (*reinterpret_cast<DWORD*>(&m_fontTexture[0x48]))   // CGFontTexture internal draw gate
+    if (FontTextureView().nGlyphCount)   // the CGFontTexture has laid-out text
         DrawText();                 // virtual slot 4
 
     RestoreTextureCoordinateModes();   // tail: restore the texture-coordinate stage globals

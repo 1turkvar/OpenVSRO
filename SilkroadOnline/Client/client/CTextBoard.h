@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <stddef.h>
 #include "BSLib/PoolStl.h"   // real pooled LString / LWString (VC2005 basic_string, sizeof 0x1C)
+#include "SGFontTextureView.h" // named read view of the embedded CGFontTexture
 
 // CTextBoard (RTTI .?AVCTextBoard@@, type descriptor 0xEAE738, vftable 0xD9E88C with 17 slots).
 // Root class, no base. It owns an embedded CGFontTexture at +0x0C and three pooled VC2005 0x1C
@@ -64,6 +65,9 @@ public:
     CTextBoard();
 
     // --- non-virtual helpers ---
+    // The embedded CGFontTexture (+0x0C) through its read view (glyph count, laid-out text size).
+    SGFontTextureView&       FontTextureView()       { return *reinterpret_cast<SGFontTextureView*>(m_fontTexture); }
+    const SGFontTextureView& FontTextureView() const { return *reinterpret_cast<const SGFontTextureView*>(m_fontTexture); }
     // 0x6552F0: store the elapsed time and resolve current alpha from the start/end endpoints.
     void SetFadeElapsed(float elapsed);
     // 0x6553A0: advance elapsed by a single-precision delta, then SetFadeElapsed.

@@ -2,6 +2,7 @@
 
 #include <stddef.h>           // offsetof
 #include "CIFFrame.h"
+#include "CIFStatic.h"
 
 // CIFMainFrame (RTTI .?AVCIFMainFrame@@): a CIFFrame with a caption bar - a title text (CIFStatic,
 // control id 0), a drag area over the top band that moves the window (CIFDragableArea, id 1) and a
@@ -61,9 +62,9 @@ public:
     };
 
 public:
-    CIFWnd* m_pTitle;         // +0x7B0 CIFStatic caption text (control 0)
-    CIFWnd* m_pDragArea;      // +0x7B4 CIFDragableArea over the caption band (control 1)
-    CIFWnd* m_pCloseButton;   // +0x7B8 CIFCloseButton (control 2)
+    CIFStatic* m_pTitle;      // +0x7B0 caption text (control 0)
+    CIFWnd*    m_pDragArea;   // +0x7B4 CIFDragableArea over the caption band (control 1)
+    CIFWnd*    m_pCloseButton;// +0x7B8 CIFCloseButton (control 2)
 
 private:
     CIFMainFrame(const CIFMainFrame&);            // not defined
