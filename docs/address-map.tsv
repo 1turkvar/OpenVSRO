@@ -24745,3 +24745,18 @@ sro_client	0x478ab0	sub_478AB0	CNIFScrollBar::SetRange
 sro_client	0x478cc0	sub_478CC0	CNIFScrollBar::~CNIFScrollBar (CNIFTextBoard thunk)
 sro_client	0x4794d0	sub_4794D0	CNIFScrollBar::ScrollBackward
 sro_client	0x4794f0	sub_4794F0	CNIFScrollBar::ScrollForward
+sro_client	0x478cd0	sub_478CD0	CNIFVerticalScroll::GetClassMetadataAddress
+sro_client	0x478ce0	sub_478CE0	CNIFVerticalScroll::GetClassMetadataValue
+sro_client	0x478cf0	sub_478CF0	CNIFVerticalScroll::CreateObject
+sro_client	0x478d90	sub_478D90	CNIFVerticalScroll::DestroyObject
+sro_client	0x478db0	sub_478DB0	CNIFVerticalScroll::GetSharedDispatchMetadata
+sro_client	0x478df0	sub_478DF0	CNIFVerticalScroll::~CNIFVerticalScroll (scalar deleting)
+sro_client	0x478e40	sub_478E40	CNIFVerticalScroll::OnCreate
+sro_client	0x479080	sub_479080	CNIFVerticalScroll::SetButtonsEnabled
+sro_client	0x4790c0	sub_4790C0	CNIFVerticalScroll::ScrollUp
+sro_client	0x4790e0	sub_4790E0	CNIFVerticalScroll::ScrollDown
+sro_client	0x479100	sub_479100	CNIFVerticalScroll::ScrollToMouse
+sro_client	0x4791c0	sub_4791C0	CNIFVerticalScroll::SetupVertical
+sro_client	0x479370	sub_479370	CNIFVerticalScroll::DrawPrimaryTexture
+sro_client	0x479810	sub_479810	CNIFVerticalScroll::SetExtentAlias
+sro_client	0x4798b0	sub_4798B0	CNIFVerticalScroll::~CNIFVerticalScroll (CNIFTextBoard thunk)
