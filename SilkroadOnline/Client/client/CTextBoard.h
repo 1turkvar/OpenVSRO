@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <stddef.h>
 #include "BSLib/PoolStl.h"   // real pooled LString / LWString (VC2005 basic_string, sizeof 0x1C)
-#include "SGFontTextureView.h" // named read view of the embedded CGFontTexture
+#include "CGFontTexture.h"     // the embedded text layout
 
 // CTextBoard (RTTI .?AVCTextBoard@@, type descriptor 0xEAE738, vftable 0xD9E88C with 17 slots).
 // Root class, no base. It owns an embedded CGFontTexture at +0x0C and three pooled VC2005 0x1C
@@ -65,9 +65,9 @@ public:
     CTextBoard();
 
     // --- non-virtual helpers ---
-    // The embedded CGFontTexture (+0x0C) through its read view (glyph count, laid-out text size).
-    SGFontTextureView&       FontTextureView()       { return *reinterpret_cast<SGFontTextureView*>(m_fontTexture); }
-    const SGFontTextureView& FontTextureView() const { return *reinterpret_cast<const SGFontTextureView*>(m_fontTexture); }
+    // The embedded CGFontTexture (+0x0C): layout, colours, the laid-out text.
+    CGFontTexture&       FontTexture()       { return m_fontTexture; }
+    const CGFontTexture& FontTexture() const { return m_fontTexture; }
     // 0x6552F0: store the elapsed time and resolve current alpha from the start/end endpoints.
     void SetFadeElapsed(float elapsed);
     // 0x6553A0: advance elapsed by a single-precision delta, then SetFadeElapsed.
@@ -101,7 +101,7 @@ public:
     // +0x00 vptr (implicit)
     int           m_layoutValue1;              // +0x04 first layout/control value (ctor writes 1)
     int           m_layoutValue2;              // +0x08 second layout/control value (ctor writes 1)
-    unsigned char m_fontTexture[0x68];         // +0x0C embedded CGFontTexture (own class, later wave)
+    CGFontTexture m_fontTexture;               // +0x0C the embedded text layout
     LWString      m_textString;                // +0x74 pooled wide text string (VC2005 0x1C layout)
     DWORD         m_dw90;                       // +0x90 control/color (ctor 0xFFFFFFFF)
     DWORD         m_dw94;                       // +0x94 font option, mirrored into CGFontTexture+0x0C (ctor 0)

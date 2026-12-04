@@ -1,4 +1,5 @@
 #include "CIFStatic.h"
+#include "CGFontTexture.h"                      // the text board's colour slots
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -14,12 +15,6 @@ SGWndRuntimeClass g_CIFStaticRuntimeClass("CIFStatic", CIFStatic::CreateObject, 
                                           &g_CIFWndRuntimeClass, sizeof(CIFStatic), 0);
 extern SGWndRuntimeClass g_CIFListCtrlRuntimeClass;   // 0x00EE9580  CIFListCtrl
 
-// --- the embedded CGFontTexture of the text board (unported) ---
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);              // 0x8B2B70
-// 0x8B2BA0: colour slot nSlot (0..3 -> +0x14..+0x20, 0 also the default +0x10; 4 default; 5 all four).
-extern void (__thiscall* CGFontTexture_SetColorSlot)(void* font, int nSlot, DWORD dwColor);       // 0x8B2BA0
-// 0x8B48B0: draw the laid-out text with its top-left at (x, y) and the given alpha.
-extern void (__thiscall* CGFontTexture_DrawText)(void* font, int x, int y, unsigned char byAlpha); // 0x8B48B0
 extern "C" void RestoreTextureCoordinateModes(void);            // 0x6554C0 (alpha op / arg1 back to 2)
 
 // 0x8C1350: insert ',' every nGroupDigits digits from the right (after a leading '-') into a decimal
@@ -38,8 +33,8 @@ CIFStatic::CIFStatic()   // : CIFWnd() (0x654520)
 {
     m_dwOverlayColor = 0;
     m_bConsumeMouse = 0;
-    CGFontTexture_SetAllColorSlots(&m_fontTexture[0], TEXT_COLOR_DEFAULT);
-    CGFontTexture_SetColorSlot(&m_fontTexture[0], 3, TEXT_COLOR_SLOT3);
+    FontTexture().SetAllColorSlots(TEXT_COLOR_DEFAULT);
+    FontTexture().SetColorSlot(3, TEXT_COLOR_SLOT3);
     // m_fTextLeft .. m_fTextBottom stay uninitialised until the first OnContentChanged.
 }
 
@@ -91,10 +86,10 @@ char CIFStatic::OnCreate(int /*nParam*/)
 int CIFStatic::DispatchEnabledPhases()
 {
     CIFWnd::DispatchEnabledPhases();
-    if ( FontTextureView().nGlyphCount )
+    if ( !m_fontTexture.m_listGlyphs.empty() )
     {
         unsigned char byAlpha = GetAlpha();   // CTextBoard slot 8
-        CGFontTexture_DrawText(&m_fontTexture[0], (int)m_fTextLeft, (int)m_fTextTop, byAlpha);
+        m_fontTexture.DrawTextAt((int)m_fTextLeft, (int)m_fTextTop, byAlpha);
         RestoreTextureCoordinateModes();
     }
     if ( !m_dwOverlayColor )
@@ -116,8 +111,8 @@ void CIFStatic::OnWndMessage(const MSG* pMsg)
 // slot 42 (0x64D9B0)
 void CIFStatic::OnContentChanged()
 {
-    const SGFontTextureView& font = FontTextureView();
-    if ( !font.nGlyphCount )
+    const CGFontTexture& font = m_fontTexture;
+    if ( font.m_listGlyphs.empty() )
         return;
 
     RECT rc;
@@ -131,7 +126,7 @@ void CIFStatic::OnContentChanged()
     m_fTextRight  = fRight;
     m_fTextBottom = fBottom;
 
-    float fWidth = (float)font.nTextWidth;
+    float fWidth = (float)font.m_nTextWidth;
     switch ( m_layoutValue1 )   // horizontal
     {
     case 0:   // left
@@ -146,7 +141,7 @@ void CIFStatic::OnContentChanged()
         break;
     }
 
-    double dHeight = (double)font.nTextHeight;
+    double dHeight = (double)font.m_nTextHeight;
     switch ( m_layoutValue2 )   // vertical
     {
     case 0:   // top

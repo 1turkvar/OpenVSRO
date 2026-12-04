@@ -1601,6 +1601,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\StringProcessW.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\StringLineReaderW.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\FrameTime.obj \
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\RegistryString.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ETimeHighPerformance.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\TimeSleep.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\FrameTimeSmoother.obj \
@@ -1671,12 +1672,28 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTileWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButton.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFScrollBar.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSliderCtrl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmbox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEdit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGFontTexture.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SIFListItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFListCtrl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSimpleListCtrl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOListCtrl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTextBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SUIEventInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMessageBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLLayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIRMManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNInterfaceManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNInterfaceResource.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNGFontTexture.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNGFontCharManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRStateMgr.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CTextStringManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CAnimationCallback.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMod.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModDyVertex.obj \
@@ -1752,6 +1769,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDataManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\sDataStream.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraWorking.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIntro.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SSplinePath.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNavigatedObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShader.obj \
@@ -1837,6 +1855,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimDummy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CProcess.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSilkroad.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPSCharacterCreateEurope.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSOuterInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSLogo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSVersionCheck.obj \
@@ -1855,6 +1874,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGameOptions.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SDisplayConfig.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SDisplaySettings.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ClientOptions.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STimeCheck.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SClientSettings.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextureCache.obj \

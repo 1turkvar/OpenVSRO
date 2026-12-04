@@ -1,27 +1,11 @@
 #include "CRTModMtrl.h"
-#include "CBufRender.h"   // IGfxDevice + g_pGfxDevice_1112428 (device global at 0x1112428)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include <string.h>
-
-// ---- cached device setters on the device wrapper (the global at 0x1112428) -------------------------
-extern int (__thiscall* CachedRenderStateSet)(void* wrapper, int state, int value);                 // 0x471360
-extern int (__thiscall* CachedTextureStageStateSet)(void* wrapper, int stage, int type, int value); // 0x470010
-
-// Material colour scale factors applied to the diffuse colour for the two lighting transforms.
-extern float g_matAmbientScale_1112E18[3];   // 0x1112E18, 0x1112E1C, 0x1112E20
-extern float g_matLightScale_1112E38[3];     // 0x1112E38, 0x1112E3C, 0x1112E40
 
 // 0xC1F6B0: lower_bound on the context's material map (foreign map class). Index owner unresolved, so it
 // keeps its sub_ spelling. Fills an iterator {container, node}; key is the context-local id.
 struct MtrlMapIter { void* container; void* node; };
 extern void (__thiscall* sub_C1F6B0)(void* map, MtrlMapIter* out, const int* key);
-
-// The device's uncached transform setter: IGfxDevice vtable slot 94 (+0x178).
-static void DeviceSetTransform(int which, const float* data, int count)
-{
-    struct Vtbl94 { void* _s[94]; void (__stdcall* SetTransform)(void* self, int which, const float* data, int count); };
-    void* dev = g_pGfxDevice_1112428;
-    (*reinterpret_cast<Vtbl94**>(dev))->SetTransform(dev, which, data, count);
-}
 
 // The context object m_context08 points to. Initialize reaches its material map through vtable slot 68
 // (+0x110); Reserved04 reads a "lighting disabled" byte at +0x1EC. Two views over the same object.
@@ -353,50 +337,49 @@ int CRTModMtrl::Reserved04(int id, int param2, int* pStateFlags)
     if (result != id)
         return result;
 
-    void* wrapper = &g_pGfxDevice_1112428;
 
     if (mesh->lightingEnable)
     {
-        CachedRenderStateSet(wrapper, 15, 1);
-        CachedRenderStateSet(wrapper, 24, mesh->state24);
-        CachedRenderStateSet(wrapper, 25, mesh->state25);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHATESTENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHAREF, mesh->state24);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHAFUNC, mesh->state25);
     }
     if (mesh->fogBlock)
     {
-        CachedRenderStateSet(wrapper, 27, 1);
-        CachedRenderStateSet(wrapper, 19, mesh->state19);
-        CachedRenderStateSet(wrapper, 20, mesh->state20);
-        CachedTextureStageStateSet(wrapper, 0, 1, mesh->stageArg[0]);
-        CachedTextureStageStateSet(wrapper, 0, 2, mesh->stageArg[1]);
-        CachedTextureStageStateSet(wrapper, 0, 3, mesh->stageArg[2]);
-        CachedTextureStageStateSet(wrapper, 0, 4, mesh->stageArg[3]);
-        CachedTextureStageStateSet(wrapper, 0, 5, mesh->stageArg[4]);
-        CachedTextureStageStateSet(wrapper, 0, 6, mesh->stageArg[5]);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, mesh->state19);
+        g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, mesh->state20);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, mesh->stageArg[0]);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, mesh->stageArg[1]);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, mesh->stageArg[2]);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, mesh->stageArg[3]);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, mesh->stageArg[4]);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, mesh->stageArg[5]);
         if (mesh->alphaAnimEnable)
-            CachedRenderStateSet(wrapper, 60, m_packedAlpha);
+            g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, m_packedAlpha);
     }
     if (mesh->blendEnable)
-        CachedRenderStateSet(wrapper, 14, 0);
+        g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, 0);
     if ((mesh->flags & 4) != 0)
-        CachedRenderStateSet(wrapper, 29, 1);
+        g_RStateMgr.SetRenderState(D3DRS_SPECULARENABLE, 1);
     if (mesh->zwriteMode == 1)
-        CachedRenderStateSet(wrapper, 22, 1);
+        g_RStateMgr.SetRenderState(D3DRS_CULLMODE, 1);
 
     const MtrlContextFlags* ctx = reinterpret_cast<const MtrlContextFlags*>(m_context08);
     if (!ctx->noLighting)
     {
         float ambient[4];
         float light[4];
-        ambient[0] = m_colors[0] * g_matAmbientScale_1112E18[0];
-        ambient[1] = m_colors[1] * g_matAmbientScale_1112E18[1];
-        ambient[2] = m_colors[2] * g_matAmbientScale_1112E18[2];
+        ambient[0] = m_colors[0] * g_RStateMgr.m_light0Diffuse.r;
+        ambient[1] = m_colors[1] * g_RStateMgr.m_light0Diffuse.g;
+        ambient[2] = m_colors[2] * g_RStateMgr.m_light0Diffuse.b;
         ambient[3] = 1.0f;
-        light[0] = m_colors[0] * g_matLightScale_1112E38[0];
-        light[1] = m_colors[1] * g_matLightScale_1112E38[1];
-        light[2] = m_colors[2] * g_matLightScale_1112E38[2];
+        light[0] = m_colors[0] * g_RStateMgr.m_light1Diffuse.r;
+        light[1] = m_colors[1] * g_RStateMgr.m_light1Diffuse.g;
+        light[2] = m_colors[2] * g_RStateMgr.m_light1Diffuse.b;
         light[3] = 0.0f;   // the original leaves this slot indeterminate; the device ignores it
-        DeviceSetTransform(11, ambient, 1);
-        DeviceSetTransform(14, light, 1);
+        g_RStateMgr.m_pDevice->SetVertexShaderConstantF(11, ambient, 1);
+        g_RStateMgr.m_pDevice->SetVertexShaderConstantF(14, light, 1);
 
         MtrlMaterialOut* out = reinterpret_cast<MtrlMaterialOut*>(param2);
         out->diffuse[0] = m_colors[0];
@@ -433,32 +416,31 @@ int CRTModMtrl::Reserved05(int id, int* /*pStateFlags*/)
     if (result != id)
         return result;
 
-    void* wrapper = &g_pGfxDevice_1112428;
 
     if (mesh->lightingEnable)
     {
-        CachedRenderStateSet(wrapper, 15, 0);
-        CachedRenderStateSet(wrapper, 24, 128);
-        result = CachedRenderStateSet(wrapper, 25, 7);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHATESTENABLE, 0);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHAREF, 128);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHAFUNC, 7);
     }
     if (mesh->fogBlock)
     {
-        CachedRenderStateSet(wrapper, 27, 0);
-        CachedRenderStateSet(wrapper, 19, 5);
-        CachedRenderStateSet(wrapper, 20, 6);
-        CachedTextureStageStateSet(wrapper, 0, 1, 5);
-        CachedTextureStageStateSet(wrapper, 0, 2, 2);
-        CachedTextureStageStateSet(wrapper, 0, 3, 1);
-        CachedTextureStageStateSet(wrapper, 0, 4, 2);
-        CachedTextureStageStateSet(wrapper, 0, 5, 2);
-        result = CachedTextureStageStateSet(wrapper, 0, 6, 0);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+        g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, 5);
+        g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, 6);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, 5);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, 2);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, 1);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, 2);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, 2);
+        result = g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, 0);
     }
     if (mesh->blendEnable)
-        result = CachedRenderStateSet(wrapper, 14, 1);
+        g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, 1);
     if ((mesh->flags & 4) != 0)
-        result = CachedRenderStateSet(wrapper, 29, 0);
+        g_RStateMgr.SetRenderState(D3DRS_SPECULARENABLE, 0);
     if (mesh->zwriteMode == 1)
-        return CachedRenderStateSet(wrapper, 22, 3);
+        g_RStateMgr.SetRenderState(D3DRS_CULLMODE, 3);
 
     return result;
 }

@@ -1,4 +1,5 @@
 #include "CControler.h"
+#include "CIFEdit.h"                            // UpdateImeLayoutInfo (WM_INPUTLANGCHANGE)
 #include "BSLib/BSDebug.h"   // BSDebugOutput (0x49D640)
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame (module handle, window, program directory)
@@ -15,8 +16,6 @@ SGWndRuntimeClass g_CControlerRuntimeClass("CControler", CControler::CreateObjec
                                            &g_CObjChildRuntimeClass, sizeof(CControler), 0);
 
 // Diagnostics (free): the BSTrace logger.
-// IME (free): refresh the keyboard-layout language / code page globals (WM_INPUTLANGCHANGE).
-extern void UpdateImeLayoutInfo(DWORD idThread, int nReserved);                             // 0x635390
 // Screenshots (free): write a JPEG of a 24-bit RGB image (bColor 0 = grayscale) with the comment
 // appended (libjpeg).
 extern void SaveJpegWithMetadata(const char* pszPath, const BYTE* pRgb, int nWidth, int nHeight,
@@ -142,7 +141,7 @@ LRESULT CControler::WindowProc(HWND hWnd, UINT nMsg, WPARAM wParam, LPARAM lPara
         return 0;
 
     case WM_INPUTLANGCHANGE:
-        UpdateImeLayoutInfo((DWORD)lParam, 0);
+        UpdateImeLayoutInfo((HKL)lParam);   // the IME language / code page globals (CIFEdit.h)
         return DefWindowProcA(hWnd, nMsg, wParam, lParam);
 
     case WM_COMMAND:

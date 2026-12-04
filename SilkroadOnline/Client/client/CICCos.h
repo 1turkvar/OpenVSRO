@@ -105,7 +105,7 @@ public:
     BYTE                m_abyPad7AD[3];       // +0x7AD
     DWORD               m_dwOwnerGID;         // +0x7B0 GID of the owning character
     LString             m_strOwnerName;       // +0x7B4 its name (spawn packet)
-    BYTE                m_abOwnerFont[0x68];  // +0x7D0 CGFontTexture of the owner label (unported; ctor 0x8B4F30)
+    CGFontTexture       m_ownerFont;        // +0x7D0 the owner label
 
 private:
     CICCos(const CICCos&);              // not defined
@@ -118,7 +118,7 @@ C_ASSERT(offsetof(CICCos, m_cosLink)      == 0x79C);
 C_ASSERT(offsetof(CICCos, m_byUnknown7AC) == 0x7AC);
 C_ASSERT(offsetof(CICCos, m_dwOwnerGID)   == 0x7B0);
 C_ASSERT(offsetof(CICCos, m_strOwnerName) == 0x7B4);
-C_ASSERT(offsetof(CICCos, m_abOwnerFont)  == 0x7D0);
+C_ASSERT(offsetof(CICCos, m_ownerFont)  == 0x7D0);
 C_ASSERT(sizeof(CICCos) == 0x838);
 
 // 0x00EEF6F0: the CICCos runtime-class record (defined in CICCos.cpp).

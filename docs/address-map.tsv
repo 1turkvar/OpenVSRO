@@ -22512,6 +22512,119 @@ sro_client	0xba4f10	sub_BA4F10	CGFXMainFrame::LoadGfxFileManagerDll
 sro_client	0xba6140	sub_BA6140	CGFXMainFrame::CreateFontFace
 sro_client	0xba9f40	sub_BA9F40	CreateEngineDC
 sro_client	0xba9f60	sub_BA9F60	ReleaseEngineDC
+sro_client	0x4ab180	sub_4AB180	CUdpPingClient::CUdpPingClient
+sro_client	0x4ab260	sub_4AB260	CUdpPingClient::~CUdpPingClient (scalar deleting)
+sro_client	0x4ab2d0	sub_4AB2D0	CUdpPingClient::~CUdpPingClient
+sro_client	0x4ab350	sub_4AB350	CUdpPingClient::Open
+sro_client	0x4ab380	sub_4AB380	CUdpPingClient::Close
+sro_client	0x4ab3f0	sub_4AB3F0	CUdpPingClient::AddTarget
+sro_client	0x4ab530	sub_4AB530	CUdpPingClient::SendPing
+sro_client	0x4ab5a0	sub_4AB5A0	CUdpPingClient::PingTarget
+sro_client	0x4ab780	sub_4AB780	CUdpPingClient::OnRecv
+sro_client	0x4ab170	sub_4AB170	CUdpPingClient::ThreadProc
+sro_client	0x4aac50	sub_4AAC50	CUdpPingBase::~CUdpPingBase
+sro_client	0x4aacb0	sub_4AACB0	CUdpPingClient::AddTarget (SockAddr_FromHostPort, inlined)
+sro_client	0x4aab80	sub_4AAB80	UdpPing_SendReq
+sro_client	0x8b50a0	sub_8B50A0	CInterfaceResource::SetResourceNameAndHash
+sro_client	0x8b51f0	sub_8B51F0	CInterfaceResource::FindValueByKey
+sro_client	0x8b5250	sub_8B5250	CInterfaceResource::ReplaceInterface
+sro_client	0x8b5580	sub_8B5580	CInterfaceResource::CreateControlsFromLayout
+sro_client	0x8b59f0	sub_8B59F0	CInterfaceResource::DestroyControlsFromLayout
+sro_client	0x8b5510	sub_8B5510	CInterfaceResource::DestroyControlsFromLayout (map erase by key, inlined)
+sro_client	0x656490	sub_656490	CIFButton::CIFButton
+sro_client	0x656760	sub_656760	CIFButton::~CIFButton
+sro_client	0x656c30	sub_656C30	CIFButton::~CIFButton (scalar deleting, vslot 2)
+sro_client	0x656570	sub_656570	CIFButton::~CIFButton (CTextBoard this-adjust thunk)
+sro_client	0x6566f0	sub_6566F0	CIFButton::CreateObject
+sro_client	0x655e60	sub_655E60	CIFButton::DestroyObject
+sro_client	0x656560	sub_656560	CIFButton::GetClassMetadataAddress (vslot 0)
+sro_client	0x656580	sub_656580	CIFButton::GetClassMetadataValue (vslot 1)
+sro_client	0x655e80	sub_655E80	CIFButton::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x655f40	sub_655F40	CIFButton::OnTimer (vslot 5)
+sro_client	0x655e90	sub_655E90	CIFButton::OnCreate (vslot 10)
+sro_client	0x655f20	sub_655F20	CIFButton::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x655f30	sub_655F30	CIFButton::DispatchEnabledPhases (vslot 13)
+sro_client	0x656160	sub_656160	CIFButton::DispatchInputTree (vslot 17)
+sro_client	0x656430	sub_656430	CIFButton::OnWndMessage (vslot 19)
+sro_client	0x656040	sub_656040	CIFButton::SetVisible (vslot 23)
+sro_client	0x655ea0	sub_655EA0	CIFButton::VirtualHook40 (vslot 40)
+sro_client	0x6560b0	sub_6560B0	CIFButton::ContainsPoint (vslot 44)
+sro_client	0x656880	sub_656880	CIFButton::SetPrimaryTextureName (CTextBoard vslot 13)
+sro_client	0x656060	sub_656060	CIFButton::OnCaptureChanged
+sro_client	0x655ec0	sub_655EC0	CIFButton::SetEnabled
+sro_client	0x655fa0	sub_655FA0	CIFButton::AddButtonFlags
+sro_client	0x655fb0	sub_655FB0	CIFButton::HasButtonFlags
+sro_client	0x655f10	sub_655F10	CIFButton::IsEnabled
+sro_client	0x655fe0	sub_655FE0	CIFButton::SetRadioSelected
+sro_client	0x656590	sub_656590	CIFButton::SetPressedTexture
+sro_client	0x656640	sub_656640	CIFButton::SetDisabledTexture
+sro_client	0x658f40	sub_658F40	CIFScrollBar::CIFScrollBar
+sro_client	0x658f80	sub_658F80	CIFScrollBar::~CIFScrollBar
+sro_client	0x6593a0	sub_6593A0	CIFScrollBar::~CIFScrollBar (scalar deleting, vslot 2)
+sro_client	0x659310	sub_659310	CIFScrollBar::~CIFScrollBar (CTextBoard this-adjust thunk)
+sro_client	0x659330	sub_659330	CIFScrollBar::CreateObject
+sro_client	0x658f20	sub_658F20	CIFScrollBar::DestroyObject
+sro_client	0x658f70	sub_658F70	CIFScrollBar::GetClassMetadataAddress (vslot 0)
+sro_client	0x659320	sub_659320	CIFScrollBar::GetClassMetadataValue (vslot 1)
+sro_client	0x658fa0	sub_658FA0	CIFScrollBar::OnCreate (vslot 10)
+sro_client	0x659110	sub_659110	CIFScrollBar::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x659120	sub_659120	CIFScrollBar::DispatchEnabledPhases (vslot 13)
+sro_client	0x659290	sub_659290	CIFScrollBar::DispatchInputTree (vslot 17)
+sro_client	0x659010	sub_659010	CIFScrollBar::BindButtons
+sro_client	0x6590c0	sub_6590C0	CIFScrollBar::GetDecrementButton
+sro_client	0x6590d0	sub_6590D0	CIFScrollBar::GetIncrementButton
+sro_client	0x659140	sub_659140	CIFScrollBar::GetMin
+sro_client	0x6592e0	sub_6592E0	CIFScrollBar::GetLineStep
+sro_client	0x659150	sub_659150	CIFScrollBar::SetPos
+sro_client	0x6592a0	sub_6592A0	CIFScrollBar::SetRange
+sro_client	0x65a4e0	sub_65A4E0	CIFScrollBar::SetRangeKeepStep
+sro_client	0x65a5c0	sub_65A5C0	CIFScrollBar::ScrollBy
+sro_client	0x6592f0	sub_6592F0	CIFScrollBar::SetLinkedView
+sro_client	0x6593c0	sub_6593C0	CIFScrollBar::SetTrackImages
+sro_client	0x65a630	sub_65A630	CLinkedScroll::SyncScrollBar
+sro_client	0x659b90	sub_659B90	CIFSliderCtrl::CIFSliderCtrl
+sro_client	0x659c00	sub_659C00	CIFSliderCtrl::~CIFSliderCtrl
+sro_client	0x659cd0	sub_659CD0	CIFSliderCtrl::~CIFSliderCtrl (scalar deleting, vslot 2)
+sro_client	0x659be0	sub_659BE0	CIFSliderCtrl::~CIFSliderCtrl (CTextBoard this-adjust thunk)
+sro_client	0x659c60	sub_659C60	CIFSliderCtrl::CreateObject
+sro_client	0x659530	sub_659530	CIFSliderCtrl::DestroyObject
+sro_client	0x659bd0	sub_659BD0	CIFSliderCtrl::GetClassMetadataAddress (vslot 0)
+sro_client	0x659bf0	sub_659BF0	CIFSliderCtrl::GetClassMetadataValue (vslot 1)
+sro_client	0x659550	sub_659550	CIFSliderCtrl::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x659560	sub_659560	CIFSliderCtrl::ReturnMinusOneForArgument (vslot 4, button role)
+sro_client	0x6595a0	sub_6595A0	CIFSliderCtrl::OnCreate (vslot 10)
+sro_client	0x659860	sub_659860	CIFSliderCtrl::DispatchEnabledPhases (vslot 13)
+sro_client	0x659890	sub_659890	CIFSliderCtrl::SetAlpha (CTextBoard vslot 9)
+sro_client	0x65a0f0	sub_65A0F0	CIFSliderCtrl::SetPrimaryTextureName (CTextBoard vslot 13)
+sro_client	0x659a50	sub_659A50	CIFSliderCtrl::Decrement
+sro_client	0x659a70	sub_659A70	CIFSliderCtrl::Increment
+sro_client	0x659a90	sub_659A90	CIFSliderCtrl::UpdateThumbDrag
+sro_client	0x659610	sub_659610	CIFSliderCtrl::GetThumb
+sro_client	0x659620	sub_659620	CIFSliderCtrl::BindSliderControls
+sro_client	0x6596f0	sub_6596F0	CIFSliderCtrl::PositionTrackChildren
+sro_client	0x6597d0	sub_6597D0	CIFSliderCtrl::SetEnabled
+sro_client	0x659840	sub_659840	CIFSliderCtrl::SetTrackLength
+sro_client	0x659850	sub_659850	CIFSliderCtrl::SetHorizontal
+sro_client	0x659870	sub_659870	CIFSliderCtrl::GetMaximum
+sro_client	0x659880	sub_659880	CIFSliderCtrl::GetMinimum
+sro_client	0x6598a0	sub_6598A0	CIFSliderCtrl::SetPos
+sro_client	0x6599e0	sub_6599E0	CIFSliderCtrl::SetRange
+sro_client	0x659cf0	sub_659CF0	CIFSliderCtrl::SetDisabledTexture
+sro_client	0x659da0	sub_659DA0	CIFSliderCtrl::CreateTrackImages
+sro_client	0x62ca50	sub_62CA50	CIFConfirmbox::CIFConfirmbox
+sro_client	0x62ca90	sub_62CA90	CIFConfirmbox::~CIFConfirmbox
+sro_client	0x62cbc0	sub_62CBC0	CIFConfirmbox::~CIFConfirmbox (scalar deleting, vslot 2)
+sro_client	0x62cb30	sub_62CB30	CIFConfirmbox::~CIFConfirmbox (CTextBoard this-adjust thunk)
+sro_client	0x62cb50	sub_62CB50	CIFConfirmbox::CreateObject
+sro_client	0x62ca20	sub_62CA20	CIFConfirmbox::DestroyObject
+sro_client	0x62ca80	sub_62CA80	CIFConfirmbox::GetClassMetadataAddress (vslot 0)
+sro_client	0x62cb40	sub_62CB40	CIFConfirmbox::GetClassMetadataValue (vslot 1)
+sro_client	0x62ca40	sub_62CA40	CIFConfirmbox::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x62cd10	sub_62CD10	CIFConfirmbox::OnCreate (vslot 10)
+sro_client	0x62ce80	sub_62CE80	CIFConfirmbox::OnChar
+sro_client	0x62cbe0	sub_62CBE0	CIFConfirmbox::SubmitInput
+sro_client	0x62cab0	sub_62CAB0	CIFConfirmbox::LoadConfirmationBitmap
+sro_client	0x62caf0	sub_62CAF0	CIFConfirmbox::ResetInput
 sro_client	0x500670	sub_500670	CTextureCache::Acquire
 sro_client	0x5000d0	sub_5000D0	CTextureCache::Release
 sro_client	0x500250	sub_500250	CTextureCache::ReleaseNow
@@ -22545,6 +22658,370 @@ sro_client	0x841780	sub_841780	BeginNetRequest
 sro_client	0x841840	sub_841840	EndNetRequest
 sro_client	0xba47d0	sub_BA47D0	CGFXMainFrame::CreatePackFileManager
 sro_client	0x842af0	sub_842AF0	CGame::ClearRegionNames (renamed)
+sro_client	0x639680	sub_639680	CIFListCtrl::CIFListCtrl
+sro_client	0x63ac60	sub_63AC60	CIFListCtrl::~CIFListCtrl
+sro_client	0x63b0c0	sub_63B0C0	CIFListCtrl::~CIFListCtrl (scalar deleting, vslot 2)
+sro_client	0x6397c0	sub_6397C0	CIFListCtrl::~CIFListCtrl (CTextBoard this-adjust thunk)
+sro_client	0x6398f0	sub_6398F0	CIFListCtrl::CreateObject
+sro_client	0x638ad0	sub_638AD0	CIFListCtrl::DestroyObject
+sro_client	0x6397b0	sub_6397B0	CIFListCtrl::GetClassMetadataAddress (vslot 0)
+sro_client	0x6397d0	sub_6397D0	CIFListCtrl::GetClassMetadataValue (vslot 1)
+sro_client	0x638b20	sub_638B20	CIFListCtrl::OnCreate (vslot 10)
+sro_client	0x639ab0	sub_639AB0	CIFListCtrl::DispatchEnabledPhases (vslot 13)
+sro_client	0x63ad10	sub_63AD10	CIFListCtrl::DispatchInputTree (vslot 17)
+sro_client	0x63aba0	sub_63ABA0	CIFListCtrl::OnWndMessage (vslot 19)
+sro_client	0x63b0e0	sub_63B0E0	CIFListCtrl::RenderSelectionRect (vslot 49)
+sro_client	0x638c80	sub_638C80	CIFListCtrl::OnScrollPos (CLinkedScroll vslot 1)
+sro_client	0x638cd0	sub_638CD0	CIFListCtrl::GetContentExtent (CLinkedScroll vslot 2)
+sro_client	0x638ba0	sub_638BA0	CIFListCtrl::GetVisibleExtent (CLinkedScroll vslot 3)
+sro_client	0x63a560	sub_63A560	CIFListCtrl::AddItem
+sro_client	0x63a380	sub_63A380	CIFListCtrl::InsertItem
+sro_client	0x63aff0	sub_63AFF0	CIFListCtrl::DeleteItem
+sro_client	0x63a860	sub_63A860	CIFListCtrl::DeleteAllItems
+sro_client	0x638b70	sub_638B70	CIFListCtrl::UpdateScrollBar
+sro_client	0x63a260	sub_63A260	CIFListCtrl::GetItemText
+sro_client	0x63a2c0	sub_63A2C0	CIFListCtrl::GetItemData
+sro_client	0x63a940	sub_63A940	CIFListCtrl::GetSelectedItem
+sro_client	0x63a0a0	sub_63A0A0	CIFListCtrl::MeasureItemWidths
+sro_client	0x638be0	sub_638BE0	CIFListCtrl::SetSelectedRow
+sro_client	0x638c50	sub_638C50	CIFListCtrl::GetSelectedRow
+sro_client	0x63a100	sub_63A100	CIFListCtrl::SetItemGroupState
+sro_client	0x63aa30	sub_63AA30	CIFListCtrl::ClearHover
+sro_client	0x63aa50	sub_63AA50	CIFListCtrl::HitTestItem
+sro_client	0x638b30	sub_638B30	CIFListCtrl::SetRowMargins
+sro_client	0x638c70	sub_638C70	CIFListCtrl::SetTrackHover
+sro_client	0x638c90	sub_638C90	CIFListCtrl::SetStateTextColors
+sro_client	0x638cf0	sub_638CF0	CIFListCtrl::SetHoverRectColor
+sro_client	0x638d00	sub_638D00	CIFListCtrl::SetShowHoverRect
+sro_client	0x638d20	sub_638D20	CIFListCtrl::SetFullRowHitTest
+sro_client	0x638d30	sub_638D30	CIFListCtrl::SetFullRowHeightRect
+sro_client	0x638d40	sub_638D40	CIFListCtrl::SetTextWidthRect
+sro_client	0x638d50	sub_638D50	CIFListCtrl::SetOption388
+sro_client	0x638c30	sub_638C30	CIFListCtrl::GetRowHeight
+sro_client	0x639000	sub_639000	SIFListItem::CreateText
+sro_client	0x561db0	sub_561DB0	SIFListItem::SIFListItem
+sro_client	0x561de0	sub_561DE0	SIFListItem::~SIFListItem
+sro_client	0x639360	sub_639360	SIFListItem::operator=
+sro_client	0x80d050	sub_80D050	CIFSimpleListCtrl::CreateObject
+sro_client	0x80cb00	sub_80CB00	CIFSimpleListCtrl::DestroyObject
+sro_client	0x80cb50	sub_80CB50	CIFSimpleListCtrl::GetClassMetadataAddress (vslot 0)
+sro_client	0x80d040	sub_80D040	CIFSimpleListCtrl::GetClassMetadataValue (vslot 1)
+sro_client	0x80d0d0	sub_80D0D0	CIFSimpleListCtrl::~CIFSimpleListCtrl (scalar deleting, vslot 2)
+sro_client	0x80d030	sub_80D030	CIFSimpleListCtrl::~CIFSimpleListCtrl (CTextBoard this-adjust thunk)
+sro_client	0x80cb60	nullsub_2257	CIFSimpleListCtrl::VirtualHook50 (vslot 50)
+sro_client	0x80e820	sub_80E820	CIFOListCtrl::CIFOListCtrl
+sro_client	0x80d950	sub_80D950	CIFOListCtrl::~CIFOListCtrl
+sro_client	0x80dda0	sub_80DDA0	CIFOListCtrl::~CIFOListCtrl (scalar deleting, vslot 2)
+sro_client	0x80dab0	sub_80DAB0	CIFOListCtrl::~CIFOListCtrl (CTextBoard this-adjust thunk)
+sro_client	0x80eb60	sub_80EB60	CIFOListCtrl::CreateObject
+sro_client	0x80f010	sub_80F010	CIFOListCtrl::DestroyObject
+sro_client	0x80daa0	sub_80DAA0	CIFOListCtrl::GetClassMetadataAddress (vslot 0)
+sro_client	0x80dac0	sub_80DAC0	CIFOListCtrl::GetClassMetadataValue (vslot 1)
+sro_client	0x80cba0	sub_80CBA0	CIFOListCtrl::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x80d0f0	sub_80D0F0	CIFOListCtrl::ReturnMinusOneForArgument (vslot 4, column id -> 10000)
+sro_client	0x80d130	sub_80D130	CIFOListCtrl::UpdateChildrenAndOrder (vslot 12, hover row)
+sro_client	0x80ebd0	sub_80EBD0	CIFOListCtrl::DispatchEnabledPhases (vslot 13)
+sro_client	0x80cde0	nullsub_2258	CIFOListCtrl::OnWndMessage (vslot 19)
+sro_client	0x80cdf0	sub_80CDF0	CIFOListCtrl::NotifyParentItemSelected
+sro_client	0x80ce30	sub_80CE30	CIFOListCtrl::NotifyParentItemActivated
+sro_client	0x80eed0	sub_80EED0	CIFOListCtrl::AddColumn
+sro_client	0x80e390	sub_80E390	CIFOListCtrl::SetColumnAlignment
+sro_client	0x80e4d0	sub_80E4D0	CIFOListCtrl::SetMaxVisibleRows
+sro_client	0x80e530	sub_80E530	CIFOListCtrl::SetRowHeight
+sro_client	0x80ddc0	sub_80DDC0	CIFOListCtrl::ClearRows
+sro_client	0x80de20	sub_80DE20	CIFOListCtrl::InsertRow
+sro_client	0x80e130	sub_80E130	CIFOListCtrl::SetCellText
+sro_client	0x80e260	sub_80E260	CIFOListCtrl::GetCellText
+sro_client	0x80e2c0	sub_80E2C0	CIFOListCtrl::GetCellData
+sro_client	0x80e640	sub_80E640	CIFOListCtrl::FindRowByText
+sro_client	0x80e320	sub_80E320	CIFOListCtrl::SetSelectedRow
+sro_client	0x80e3f0	sub_80E3F0	CIFOListCtrl::SetFirstVisibleRow
+sro_client	0x80cd50	sub_80CD50	CIFOListCtrl::SetHighlightRect
+sro_client	0x80d5d0	sub_80D5D0	CIFOListCtrl::SetSelectionTexture
+sro_client	0x80d690	sub_80D690	CIFOListCtrl::SetHoverTexture
+sro_client	0x80cbb0	sub_80CBB0	CIFOListCtrl::UpdateSelectionVertices
+sro_client	0x80cc80	sub_80CC80	CIFOListCtrl::UpdateHoverVertices
+sro_client	0x638c20	sub_638C20	CIFListCtrl::SetRowHeight
+sro_client	0x638c40	sub_638C40	CIFListCtrl::GetItems
+sro_client	0x64f260	sub_64F260	CIFTextBox::CIFTextBox
+sro_client	0x64f110	sub_64F110	CIFTextBox::~CIFTextBox
+sro_client	0x64f300	sub_64F300	CIFTextBox::~CIFTextBox (scalar deleting, vslot 2)
+sro_client	0x64f170	sub_64F170	CIFTextBox::~CIFTextBox (CTextBoard this-adjust thunk)
+sro_client	0x64f500	sub_64F500	CIFTextBox::CreateObject
+sro_client	0x64e2c0	sub_64E2C0	CIFTextBox::DestroyObject
+sro_client	0x64f160	sub_64F160	CIFTextBox::GetClassMetadataAddress (vslot 0)
+sro_client	0x64f180	sub_64F180	CIFTextBox::GetClassMetadataValue (vslot 1)
+sro_client	0x64e2e0	sub_64E2E0	CIFTextBox::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x64f190	sub_64F190	CIFTextBox::OnCreate (vslot 10)
+sro_client	0x64e320	sub_64E320	CIFTextBox::SetExtentAlias (vslot 21)
+sro_client	0x64e2f0	sub_64E2F0	CIFTextBox::SetExtent (vslot 22)
+sro_client	0x64fa30	sub_64FA30	CIFTextBox::SetText (vslot 45)
+sro_client	0x64e360	nullsub_1738	CIFTextBox::VirtualHook50 (vslot 50)
+sro_client	0x64fb10	sub_64FB10	CIFTextBox::SetTextFormatted (vslot 51)
+sro_client	0x64e350	sub_64E350	CIFListCtrl::DispatchEnabledPhases (CIFTextBox vslot 13 jump thunk)
+sro_client	0x64e370	sub_64E370	CIFListCtrl::DispatchInputTree (CIFTextBox vslot 17 jump thunk)
+sro_client	0x64f8a0	sub_64F8A0	CIFTextBox::AddTextW
+sro_client	0x64f660	sub_64F660	CIFTextBox::AddTextA
+sro_client	0x64f9d0	sub_64F9D0	CIFTextBox::SetTextStyled
+sro_client	0x64fa10	sub_64FA10	CIFTextBox::SetTextColored
+sro_client	0x64ee40	sub_64EE40	CIFTextBox::Clear
+sro_client	0x64f570	sub_64F570	CIFTextBox::RefreshStoredText
+sro_client	0x64e930	sub_64E930	CIFTextBox::AppendWrappedLine
+sro_client	0x64e380	sub_64E380	CIFTextBox::SetIndentWrappedLines
+sro_client	0x64e390	sub_64E390	CIFTextBox::SetTextBoxSelectionOption
+sro_client	0x64e3a0	sub_64E3A0	CIFTextBox::SetTextBoxInputOption
+sro_client	0x64e3b0	sub_64E3B0	CIFTextBox::SetTextFlag
+sro_client	0x64e3c0	sub_64E3C0	CIFTextBox::SetTrimWrappedLines
+sro_client	0x64e8e0	sub_64E8E0	SIFTextBoxLine::SIFTextBoxLine (copy, compiler-generated)
+sro_client	0x56dd80	sub_56DD80	CIntro::CIntro
+sro_client	0x56dc00	sub_56DC00	CIntro::~CIntro
+sro_client	0x56de20	sub_56DE20	CIntro::~CIntro (scalar deleting, vslot 0)
+sro_client	0xd7c140	sub_D7C140	CIntro::~CIntro (g_Intro atexit destructor)
+sro_client	0x56cb10	sub_56CB10	CIntro::LoadCameraScript
+sro_client	0x56b380	sub_56B380	CIntro::StartScriptPlayback
+sro_client	0x56a950	sub_56A950	CIntro::ReleaseScript
+sro_client	0x56be40	sub_56BE40	CIntro::GetLastCameraKeyframe
+sro_client	0x56c870	sub_56C870	CIntro::CollectNeighboringRegions
+sro_client	0x56a990	sub_56A990	CIntro::GetCameraKeys
+sro_client	0x56a980	sub_56A980	CIntro::GetRegions
+sro_client	0x56a940	sub_56A940	CIntro::GetScriptWnd
+sro_client	0x56ad50	sub_56AD50	SIntroCameraKey::SIntroCameraKey
+sro_client	0x56ad80	sub_56AD80	SIntroCameraKey::SIntroCameraKey (all fields)
+sro_client	0x4e6040	sub_4E6040	SCameraVecTrack::InsertKey
+sro_client	0x4e6170	sub_4E6170	SCameraScalarTrack::InsertKey
+sro_client	0x4e67b0	sub_4E67B0	CCameraWorking::AddKey
+sro_client	0x4e5bf0	sub_4E5BF0	CCameraWorking::Advance
+sro_client	0x8b2b70	sub_8B2B70	CGFontTexture::SetAllColorSlots
+sro_client	0x6531a0	sub_6531A0	CIFWnd::SetClippedViewport
+sro_client	0x653220	sub_653220	CIFWnd::RestoreFullViewport
+sro_client	0x635cc0	sub_635CC0	CIFEdit::CIFEdit
+sro_client	0x635c10	sub_635C10	CIFEdit::~CIFEdit
+sro_client	0x635e10	sub_635E10	CIFEdit::~CIFEdit (scalar deleting, vslot 2)
+sro_client	0x635ca0	sub_635CA0	CIFEdit::~CIFEdit (CTextBoard this-adjust thunk)
+sro_client	0x635e30	sub_635E30	CIFEdit::CreateObject
+sro_client	0x634b70	sub_634B70	CIFEdit::DestroyObject
+sro_client	0x635c90	sub_635C90	CIFEdit::GetClassMetadataAddress (vslot 0)
+sro_client	0x635cb0	sub_635CB0	CIFEdit::GetClassMetadataValue (vslot 1)
+sro_client	0x634ba0	sub_634BA0	CIFEdit::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x637a60	sub_637A60	CIFEdit::OnCreate (vslot 10)
+sro_client	0x634bb0	sub_634BB0	CIFEdit::OnDestroy (vslot 11)
+sro_client	0x635530	sub_635530	CIFEdit::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x637b70	sub_637B70	CIFEdit::DispatchEnabledPhases (vslot 13)
+sro_client	0x637290	sub_637290	CIFEdit::DispatchInputTree (vslot 17)
+sro_client	0x634bf0	sub_634BF0	CIFEdit::OnWndMessage (vslot 19)
+sro_client	0x635ea0	sub_635EA0	CIFEdit::SetText (vslot 45)
+sro_client	0x634da0	sub_634DA0	CIFEdit::GetText (vslot 46)
+sro_client	0x634d30	sub_634D30	CIFEdit::SetTextFormatted (vslot 49)
+sro_client	0x635b70	sub_635B70	CIFEdit::SetNumberTextGrouped (vslot 52)
+sro_client	0x6356c0	sub_6356C0	CIFEdit::DrawText (CTextBoard vslot 4)
+sro_client	0x634c80	sub_634C80	CIFEdit::OnMove
+sro_client	0x634cb0	sub_634CB0	CIFEdit::OnFocusChanged
+sro_client	0x634d10	nullsub_1714	CIFEdit::OnScrollBarCommand
+sro_client	0x635070	sub_635070	CIFEdit::SetEditStyle
+sro_client	0x635150	sub_635150	CIFEdit::AddEditStyle
+sro_client	0x635170	sub_635170	CIFEdit::HasEditStyle
+sro_client	0x635190	sub_635190	CIFEdit::RemoveEditStyle
+sro_client	0x635060	sub_635060	CIFEdit::GetEditStyle
+sro_client	0x634f80	sub_634F80	CIFEdit::SetMaxLength
+sro_client	0x634ee0	sub_634EE0	CIFEdit::SetNumericLowerBound
+sro_client	0x634f20	sub_634F20	CIFEdit::SetMaxNumber
+sro_client	0x634f60	sub_634F60	CIFEdit::GetMinNumber
+sro_client	0x634f70	sub_634F70	CIFEdit::GetMaxNumber
+sro_client	0x634ff0	sub_634FF0	CIFEdit::SetClampToMin
+sro_client	0x635000	sub_635000	CIFEdit::SetClampToMax
+sro_client	0x635020	sub_635020	CIFEdit::GetClampToMax
+sro_client	0x634ea0	sub_634EA0	CIFEdit::IsFocused
+sro_client	0x634c50	sub_634C50	CIFEdit::GetCaretIndex
+sro_client	0x635030	sub_635030	CIFEdit::SetHighlighted
+sro_client	0x6351b0	sub_6351B0	CIFEdit::SetWidth
+sro_client	0x636920	sub_636920	CIFEdit::GetNumericValue
+sro_client	0x637a30	sub_637A30	CIFEdit::StaticWndProc
+sro_client	0x636cd0	sub_636CD0	CIFEdit::EditWndProc
+sro_client	0x636330	sub_636330	CIFEdit::SyncTextFromBuffer
+sro_client	0x634df0	sub_634DF0	CIFEdit::EnsureCaretVisible
+sro_client	0x635580	sub_635580	CIFEdit::GetCharacterPosition
+sro_client	0x635460	sub_635460	CIFEdit::GetCharacterWidth
+sro_client	0x6354e0	sub_6354E0	CIFEdit::ClearTextBuffer
+sro_client	0x635720	sub_635720	CIFEdit::ClearPlaceholder
+sro_client	0x6352a0	sub_6352A0	CIFEdit::InsertCompositionText
+sro_client	0x635750	sub_635750	CIFEdit::RefreshImeText
+sro_client	0x6354b0	sub_6354B0	CIFEdit::ReleaseImeContext
+sro_client	0x6357e0	sub_6357E0	CIFEdit::BeginImeComposition
+sro_client	0x635820	sub_635820	CIFEdit::OnImeComposition
+sro_client	0x635a70	sub_635A70	CIFEdit::OnInputLanguageChanged
+sro_client	0x635a90	sub_635A90	CIFEdit::PositionImeCandidateWindow
+sro_client	0x635200	sub_635200	CIFEdit::HideCompositionTarget
+sro_client	0x635390	sub_635390	UpdateImeLayoutInfo
+sro_client	0x6362d0	sub_6362D0	TruncateMultiByte (CIFEdit.cpp)
+sro_client	0x636bd0	sub_636BD0	GetClipboardText (CIFEdit.cpp)
+sro_client	0xbaa110	sub_BAA110	SNGFont::CreateFaces
+sro_client	0xbaa0c0	sub_BAA0C0	SNGFont::MeasureWideString
+sro_client	0x8c9c30	sub_8C9C30	CTextStringManager::GetText
+sro_client	0x8ca6a0	sub_8CA6A0	CTextStringManager::CTextStringManager (unported; g_TextStringManager 0xEEDE90)
+sro_client	0xbb7930	sub_BB7930	ReadRegistryString
+sro_client	0xbb79d0	sub_BB79D0	WriteRegistryString
+sro_client	0x854790	sub_854790	FindWideSubstring
+sro_client	0x849c70	sub_849C70	ScaleInterfaceToViewport
+sro_client	0x834bc0	sub_834BC0	DispatchOptionalClientCallback
+sro_client	0x4fb510	sub_4FB510	SetOriginRegion
+sro_client	0x470010	sub_470010	CRStateMgr::SetTextureStageState
+sro_client	0x470060	sub_470060	CRStateMgr::DrawPrimitive
+sro_client	0x4700a0	sub_4700A0	CRStateMgr::FlushRenderStates
+sro_client	0x4702d0	sub_4702D0	CRStateMgr::SetTexture
+sro_client	0x470310	sub_470310	CRStateMgr::SetFVF
+sro_client	0x471360	sub_471360	CRStateMgr::SetRenderState
+sro_client	0x4784b0	sub_4784B0	CRStateMgr::SetSamplerState
+sro_client	0x478500	sub_478500	CRStateMgr::GetRenderState
+sro_client	0x478620	sub_478620	CRStateMgr::DrawPrimitiveUP
+sro_client	0x4e6370	sub_4E6370	CRStateMgr::DrawIndexedPrimitive
+sro_client	0xbbea10	sub_BBEA10	CRStateMgr::SetDevice
+sro_client	0xbbeb40	sub_BBEB40	CRStateMgr::ResetCachedStates
+sro_client	0xbbecb0	sub_BBECB0	CRStateMgr::~CRStateMgr
+sro_client	0xbbedb0	sub_BBEDB0	CRStateMgr::CRStateMgr
+sro_client	0xbee910	sub_BEE910	CRStateMgr::SetVertexShader
+sro_client	0x8b4f30	sub_8B4F30	CGFontTexture::CGFontTexture
+sro_client	0x8b4fa0	sub_8B4FA0	CGFontTexture::CGFontTexture(int)
+sro_client	0x8b3cd0	sub_8B3CD0	CGFontTexture::~CGFontTexture
+sro_client	0x8b46b0	sub_8B46B0	CGFontTexture::`scalar deleting destructor'
+sro_client	0x8b46d0	sub_8B46D0	CGFontTexture::ResetStyle
+sro_client	0x8b2b50	sub_8B2B50	CGFontTexture::SetFontHandle
+sro_client	0x8b2b90	sub_8B2B90	CGFontTexture::SetBackColor
+sro_client	0x8b2c60	sub_8B2C60	CGFontTexture::SetMaxWidth
+sro_client	0x8b2c70	sub_8B2C70	CGFontTexture::GetLineCount
+sro_client	0x8b2c80	sub_8B2C80	CGFontTexture::SetLineSpacing
+sro_client	0x8b2cb0	sub_8B2CB0	CGFontTexture::GetFontHeight
+sro_client	0x8b2dd0	sub_8B2DD0	CGFontTexture::SetUnderline
+sro_client	0x8b2f20	sub_8B2F20	CGFontTexture::GetTextWidth
+sro_client	0x8b3040	sub_8B3040	CGFontTexture::GetFontVariant
+sro_client	0x8b2ba0	sub_8B2BA0	CGFontTexture::SetColorSlot
+sro_client	0x8b4400	sub_8B4400	CGFontTexture::SetMaskSlot
+sro_client	0x8b44b0	sub_8B44B0	CGFontTexture::AddMaskSlot
+sro_client	0x8b4560	sub_8B4560	CGFontTexture::ClearMaskSlot
+sro_client	0x8b2e40	sub_8B2E40	CGFontTexture::HasMaskInSlot
+sro_client	0x8b4750	sub_8B4750	CGFontTexture::SelectState
+sro_client	0x8b37a0	sub_8B37A0	CGFontTexture::ClearGlyphs
+sro_client	0x8b39e0	sub_8B39E0	CGFontTexture::SetText(const wchar_t*)
+sro_client	0x8b3b60	sub_8B3B60	CGFontTexture::SetText(const LWString*)
+sro_client	0x8b3aa0	sub_8B3AA0	CGFontTexture::SetTextAnsi
+sro_client	0x8b3b90	sub_8B3B90	CGFontTexture::SetTextFromString
+sro_client	0x8b3bd0	sub_8B3BD0	CGFontTexture::SetTextWithDefaultFont
+sro_client	0x8b3e50	sub_8B3E50	CGFontTexture::RefreshText
+sro_client	0x8b3ef0	sub_8B3EF0	CGFontTexture::LayoutText
+sro_client	0x8b40c0	sub_8B40C0	CGFontTexture::SetWrappedText
+sro_client	0x8b47c0	sub_8B47C0	CGFontTexture::SetTruncatedText
+sro_client	0x8b3c10	sub_8B3C10	CGFontTexture::GetText
+sro_client	0x8b4600	sub_8B4600	CGFontTexture::GetTextAnsi
+sro_client	0x8b2cc0	sub_8B2CC0	CGFontTexture::MeasureGlyph
+sro_client	0x8b3820	sub_8B3820	CGFontTexture::MeasureText
+sro_client	0x8b3910	sub_8B3910	CGFontTexture::UpdateTextExtent
+sro_client	0x8b48b0	sub_8B48B0	CGFontTexture::DrawTextAt
+sro_client	0x8b4260	sub_8B4260	CGFontTexture::Render
+sro_client	0x8b2d30	sub_8B2D30	CGFontTexture::BuildBackgroundVertices
+sro_client	0x8b4d90	sub_8B4D90	CGFontTexture::RenderBackground
+sro_client	0x8c9bb0	sub_8C9BB0	CTextStringManager::GetText(const LWString&)
+sro_client	0x565ec0	sub_565EC0	SUIEventInfo::SUIEventInfo
+sro_client	0x565c70	sub_565C70	SUIEventInfo::~SUIEventInfo
+sro_client	0x565dd0	sub_565DD0	SUIEventInfo::Reset
+sro_client	0x63c660	sub_63C660	CClassLink<T>::CClassLink
+sro_client	0x63c320	sub_63C320	CClassLink<T>::Unlink
+sro_client	0x63c6c0	sub_63C6C0	CClassLink<T>::~CClassLink
+sro_client	0x6442b0	sub_6442B0	CIFMessageBox::CIFMessageBox
+sro_client	0x640d60	sub_640D60	CIFMessageBox::~CIFMessageBox
+sro_client	0x641380	sub_641380	CIFMessageBox::~CIFMessageBox (scalar deleting, vslot 2)
+sro_client	0x644960	sub_644960	CIFMessageBox::CreateObject
+sro_client	0x63b3b0	sub_63B3B0	CIFMessageBox::DestroyObject
+sro_client	0x640ee0	sub_640EE0	CIFMessageBox::GetClassMetadataAddress (vslot 0)
+sro_client	0x640f00	sub_640F00	CIFMessageBox::GetClassMetadataValue (vslot 1)
+sro_client	0x63b410	sub_63B410	CIFMessageBox::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x63bf40	sub_63BF40	CIFMessageBox::OnTimer (vslot 5)
+sro_client	0x63e380	sub_63E380	CIFMessageBox::OnCreate (vslot 10)
+sro_client	0x63d340	sub_63D340	CIFMessageBox::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x63b5e0	sub_63B5E0	CIFMessageBox::SetExtentAlias (vslot 21)
+sro_client	0x63b630	sub_63B630	CIFMessageBox::SetVisible (vslot 23)
+sro_client	0x63b600	sub_63B600	CIFMessageBox::SetText (vslot 45)
+sro_client	0x63b4d0	sub_63B4D0	CIFMessageBox::ResetDialogState
+sro_client	0x63b420	sub_63B420	CIFMessageBox::LayoutChildren
+sro_client	0x63ba10	sub_63BA10	CIFMessageBox::LayoutButtons
+sro_client	0x63e650	sub_63E650	CIFMessageBox::ShowConfirmPoint
+sro_client	0x644410	sub_644410	CIFMessageBox::SetParam
+sro_client	0x641db0	sub_641DB0	CIFMessageBox::GetParam
+sro_client	0x644650	sub_644650	CIFMessageBox::StartAutoCloseTimer
+sro_client	0x63b5b0	sub_63B5B0	CIFMessageBox::SetNotifyTarget
+sro_client	0x63b980	sub_63B980	CIFMessageBox::SetUserParams
+sro_client	0x63bd30	sub_63BD30	CIFMessageBox::SetUnitPrice
+sro_client	0x63c240	sub_63C240	CIFMessageBox::SetButtonPair
+sro_client	0x63e6e0	sub_63E6E0	CIFMessageBox::SetMaximumQuantity
+sro_client	0x63bc00	sub_63BC00	CIFMessageBox::SetNumber
+sro_client	0x63bc80	sub_63BC80	CIFMessageBox::SetInputMode
+sro_client	0x63bea0	sub_63BEA0	CIFMessageBox::SetTextBoxLayout
+sro_client	0x63bd60	sub_63BD60	CIFMessageBox::CalculateTotalPrice
+sro_client	0x63c1c0	sub_63C1C0	CIFMessageBox::GetSelectedRadio
+sro_client	0x63d1c0	sub_63D1C0	CIFMessageBox::GetInputText
+sro_client	0x63bfd0	sub_63BFD0	CIFMessageBox::OnButtonOk
+sro_client	0x63bc50	sub_63BC50	CIFMessageBox::CancelNumericMessage
+sro_client	0x63be30	sub_63BE30	CIFMessageBox::CancelStringMessage
+sro_client	0x63be60	sub_63BE60	CIFMessageBox::CancelSecondNumericMessage
+sro_client	0x63bee0	sub_63BEE0	CIFMessageBox::CancelPayloadMessage
+sro_client	0x63c190	sub_63C190	CIFMessageBox::OnButtonYes
+sro_client	0x63ddf0	sub_63DDF0	CIFMessageBox::OnButtonYesText
+sro_client	0x6444c0	sub_6444C0	CIFMessageBox::AcceptStringMessage
+sro_client	0x63c010	sub_63C010	CIFMessageBox::AcceptSelectionMessage
+sro_client	0x63c060	sub_63C060	CIFMessageBox::CancelSelectionMessage
+sro_client	0x63c0c0	sub_63C0C0	CIFMessageBox::CancelSimpleSelectionMessage
+sro_client	0x63c090	sub_63C090	CIFMessageBox::AcceptSimpleSelectionMessage
+sro_client	0x63c0f0	sub_63C0F0	CIFMessageBox::OnButtonCancel
+sro_client	0x63c120	sub_63C120	CIFMessageBox::OnButtonCancel2
+sro_client	0x6434a0	sub_6434A0	CIFMessageBox::ConfirmAction
+sro_client	0x643310	sub_643310	CIFMessageBox::ConfirmNumericAction
+sro_client	0x641eb0	sub_641EB0	CIFMessageBox::HandleAlternateAction
+sro_client	0x643c20	sub_643C20	CIFMessageBox::SwitchBoxType
+sro_client	0x63e570	sub_63E570	CIFMessageBox::CreateInformationLayout
+sro_client	0x63e700	sub_63E700	CIFMessageBox::CreateStoreLayout
+sro_client	0x63e940	sub_63E940	CIFMessageBox::CreateStoreMoneyLayout
+sro_client	0x63ff90	sub_63FF90	CIFMessageBox::CreateTextInputLayout
+sro_client	0x640020	sub_640020	CIFMessageBox::CreateDivideCountLayout
+sro_client	0x640300	sub_640300	CIFMessageBox::CreateStoreConfirmLayout
+sro_client	0x640210	sub_640210	CIFMessageBox::CreateCouponNumberLayout
+sro_client	0x640660	sub_640660	CIFMessageBox::CreateMentorMatchRegisterLayout
+sro_client	0x640120	sub_640120	CIFMessageBox::CreateSimpleLayout
+sro_client	0x640540	sub_640540	CIFMessageBox::CreateTaxModifyLayout
+sro_client	0x640420	sub_640420	CIFMessageBox::CreateTaxLevyLayout
+sro_client	0x6405d0	sub_6405D0	CIFMessageBox::CreateMakeItemLayout
+sro_client	0x6433b0	sub_6433B0	CIFMessageBox::InitializeItemCancelDialog
+sro_client	0x644c90	sub_644C90	CIFMessageBox::SetupMessageBox
+sro_client	0x63b8b0	sub_63B8B0	CIFMessageBox::CancelMessageBox
+sro_client	0x63d7f0	sub_63D7F0	CIFMessageBox::AcceptNumericMessage
+sro_client	0x63dcc0	sub_63DCC0	CIFMessageBox::OnButtonOkWithNumber
+sro_client	0x63d920	sub_63D920	CIFMessageBox::AcceptSecondNumericMessage
+sro_client	0x63da40	sub_63DA40	CIFMessageBox::OnNumberUp
+sro_client	0x63db90	sub_63DB90	CIFMessageBox::OnNumberDown
+sro_client	0x63b6e0	sub_63B6E0	CIFMessageBox::AcceptMessageBox
+sro_client	0x63b9a0	sub_63B9A0	CIFMessageBox::OnButtonToggleInterface
+sro_client	0x644510	sub_644510	CIFMessageBox::AcceptPayloadMessage
+sro_client	0x6449d0	sub_6449D0	CIFMessageBox::HandleMessageBoxKey
+sro_client	0x648810	sub_648810	CIFMessageBox::SimulateAcceptKey
+sro_client	0x648820	sub_648820	CIFMessageBox::SetContext
+sro_client	0x63c240	sub_63C240	CIFMessageBox::SetRowPrice
+sro_client	0x63cdd0	sub_63CDD0	CIFMessageBox::SetFortressActionMessage
+sro_client	0x643250	sub_643250	CIFMessageBox::SetMessageText
+sro_client	0x6419f0	sub_6419F0	CIFMessageBox::SetListMessageText
+sro_client	0x6413a0	sub_6413A0	CIFMessageBox::LayoutListMessageBox
+sro_client	0x643e50	sub_643E50	CIFMessageBox::ConfigureTextDialog
+sro_client	0x641f40	sub_641F40	CIFMessageBox::SetInputBoxLayout
+sro_client	0x63ea80	sub_63EA80	CIFMessageBox::SetMessageType
+sro_client	0x502680	sub_502680	LoadClientOptions
+sro_client	0x501720	sub_501720	SaveClientOptions
+sro_client	0x7778b0	sub_7778B0	FillDefaultHotkeyVKs
+sro_client	0x8c4a10	sub_8C4A10	CStringCheck::LoadFromFile
+sro_client	0xa9eb60	sub_A9EB60	CGlobalEffectManager::LoadSkillEffectTables
+sro_client	0xa9f2e0	sub_A9F2E0	CGlobalEffectManager::LoadItemOptionAndTypeNumberTables
+sro_client	0xaa0270	sub_AA0270	CGlobalEffectManager::LoadItemOptionVariantTable
+sro_client	0xa95d30	sub_A95D30	CGlobalEffectManager::FindCharLodData
+sro_client	0xa95a70	sub_A95A70	CGlobalEffectManager::ClearItemOptionTables
+sro_client	0xa95bb0	sub_A95BB0	CGlobalEffectManager::ClearItemOptionVariantTables
+sro_client	0xa991c0	sub_A991C0	CGlobalEffectManager::ClearSkillEffectTables
+sro_client	0xa7b2f0	sub_A7B2F0	GlobalEffectAssert
+sro_client	0x500490	sub_500490	ReleaseParticleTextureNow
 sro_client	0x8469c0	sub_8469C0	CGame::LoadStartupOptions
 sro_client	0x844cd0	sub_844CD0	CGame::LoadGameData
 sro_client	0x835250	sub_835250	CGame::ApplyGameOptions

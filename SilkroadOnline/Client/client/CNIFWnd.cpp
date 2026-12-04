@@ -10,6 +10,7 @@
 #include <stdlib.h>                             // _itoa_s
 #include <wchar.h>                              // wcslen
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
+#include "CRStateMgr.h"                      // g_RStateMgr (0x01112428)
 
 // --- runtime-class records ---
 // 0x0115DEA0 (registered at 0xD64563): "CNIFWnd", sizeof 0x348, base CGWnd, type id 1001.
@@ -45,17 +46,6 @@ extern LVector<void*>::Type g_vecFonts_115E1F0;
 
 // --- frame time ---
 
-// --- stage-0 texture-stage state caches (the FVF / texture / draw caches are in IFDrawHelpers.h) ---
-extern DWORD g_tssColorOp_1112854;    // 0x1112854  stage0 D3DTSS_COLOROP
-extern DWORD g_tssColorArg1_1112858;  // 0x1112858  stage0 D3DTSS_COLORARG1
-extern DWORD g_tssAlphaOp_1112860;    // 0x1112860  stage0 D3DTSS_ALPHAOP
-extern DWORD g_tssAlphaArg1_1112864;  // 0x1112864  stage0 D3DTSS_ALPHAARG1
-extern DWORD g_tssAlphaArg2_1112868;  // 0x1112868  stage0 D3DTSS_ALPHAARG2
-
-using IFDraw::Device;
-using IFDraw::BindInterfaceFvf;
-using IFDraw::BindStage0Texture;
-using IFDraw::SetStage0State;
 using IFDraw::DrawQuadFan;
 
 namespace
@@ -521,8 +511,8 @@ unsigned char CNIFWnd::GetAlpha()
 // secondary slot 11 (0x46D170)
 void CNIFWnd::DrawPrimaryTexture()
 {
-    BindInterfaceFvf();
-    BindStage0Texture(static_cast<IDirect3DBaseTexture9*>(m_currentPrimaryTexture));
+    g_RStateMgr.SetFVF(IFDraw::IF_FVF);
+    g_RStateMgr.SetTexture(0, static_cast<IDirect3DBaseTexture9*>(m_currentPrimaryTexture));
     DrawQuadFan(&m_aVertices[0]);
 }
 
@@ -680,25 +670,21 @@ unsigned char CNIFWnd::RenderOverlay(DWORD dwColor)
     unsigned char savedAlpha = m_currentAlpha;
     m_currentAlpha = (unsigned char)(dwColor >> 24);
 
-    BindInterfaceFvf();
-    if ( g_pCurTexStage0 && g_bTexBindCacheEnabled )
-    {
-        g_pCurTexStage0 = NULL;
-        Device()->SetTexture(0, NULL);
-    }
+    g_RStateMgr.SetFVF(IFDraw::IF_FVF);
+    g_RStateMgr.SetTexture(0, NULL);
     ApplyTextRenderState((int)dwColor);
-    SetStage0State(g_tssColorOp_1112854,   D3DTSS_COLOROP,   D3DTOP_SELECTARG1);
-    SetStage0State(g_tssColorArg1_1112858, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-    SetStage0State(g_tssAlphaOp_1112860,   D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
-    SetStage0State(g_tssAlphaArg1_1112864, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-    SetStage0State(g_tssAlphaArg2_1112868, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP,   D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
 
     DrawQuadFan(&m_aVertices[5]);
 
-    SetStage0State(g_tssColorOp_1112854,   D3DTSS_COLOROP,   D3DTOP_SELECTARG1);
-    SetStage0State(g_tssColorArg1_1112858, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    SetStage0State(g_tssAlphaOp_1112860,   D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1);
-    SetStage0State(g_tssAlphaArg1_1112864, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP,   D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
     RestoreTextRenderState();
 
     m_currentAlpha = savedAlpha;

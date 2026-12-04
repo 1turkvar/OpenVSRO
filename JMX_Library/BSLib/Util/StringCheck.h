@@ -261,9 +261,11 @@ public:
     // Clears the word list, the first two part lists and the first two word sets.
     void Reset();                                                               // 0x6df400 (client 0x8C3C10)
 #ifdef SRO_CLIENT
-    // Client 0x8C4A10 (not ported yet; CGame::LoadGameData): reads the filter file pszFile of
-    // pFileManager (textdata\abusefilter.txt of Media.pk2) into the character table and the part /
-    // word lists of the language columns.
+    // Client 0x8C4A10 (CGame::LoadGameData): reads the filter file pszFile of pFileManager
+    // (textdata\abusefilter.txt of Media.pk2; a plain file when pFileManager is NULL) into the
+    // character table and the part / word lists of the language columns. The same file format as
+    // the server's LoadFromFile below, read as UTF-16 with CStringProcessW (no ANSI conversion, no
+    // lower-casing); the character table holds UTF-16 code units. FALSE when the file does not open.
     BOOL LoadFromFile(const char* pszFile, IFileManager* pFileManager);
 #endif
 #ifndef SRO_CLIENT

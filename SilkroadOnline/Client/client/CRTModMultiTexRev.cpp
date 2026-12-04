@@ -1,26 +1,8 @@
 #include "CRTModMultiTexRev.h"
-#include "CBufRender.h"   // IGfxDevice + g_pGfxDevice_1112428 (device global at 0x1112428)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include <string.h>
 
-// ---- cached device setters on the device wrapper (the global at 0x1112428) -------------------------
-extern int (__thiscall* CachedRenderStateSet)(void* wrapper, int state, int value);   // 0x471360
-extern int (__thiscall* CachedSamplerStateSet)(void* wrapper, int index, int value);  // 0x4702D0
-
 extern int g_renderPassCounter_11143BC;   // 0x11143BC  running stage-token counter
-
-// D3D texture-stage-state shadow cache (0x80-byte record per stage); see CRTModMultiTex.cpp.
-struct TexStageStateShadow { int colorOp; int _r04[2]; int alphaOp; int _r10[28]; };
-C_ASSERT(offsetof(TexStageStateShadow, alphaOp) == 0x0C);
-C_ASSERT(sizeof(TexStageStateShadow) == 0x80);
-extern TexStageStateShadow g_texStageStateShadow_1112854[];   // 0x1112854
-
-// The device's uncached SetTextureStageState: IGfxDevice vtable slot 67 (+0x10C).
-static void DeviceSetTextureStageState(int stage, int type, int value)
-{
-    struct Vtbl67 { void* _s[67]; void (__stdcall* SetTSS)(void* self, int stage, int type, int value); };
-    void* dev = g_pGfxDevice_1112428;
-    (*reinterpret_cast<Vtbl67**>(dev))->SetTSS(dev, stage, type, value);
-}
 
 // Foreign resource manager reached through the render context at 0x1112FB0 (member at +0x1C).
 struct MultiTexRevRenderContext { BYTE _r00[0x1C]; void* pResourceMgr; };   // +0x1C
@@ -119,7 +101,7 @@ int CRTModMultiTexRev::Reserved04(int id, int /*param2*/, int* pStateFlags)
             m_pApply[mesh->selector](this);
             ResBinding* binding = reinterpret_cast<ResBinding*>(reinterpret_cast<char*>(m_resourceHandle) + 0x50);
             int sampler = binding->vtbl->ResolveSampler(binding);
-            CachedSamplerStateSet(&g_pGfxDevice_1112428, 0, sampler);
+            g_RStateMgr.SetTexture(0, reinterpret_cast<IDirect3DBaseTexture9*>(sampler));
             *pStateFlags |= 0x80000000u;
         }
     }
@@ -135,7 +117,7 @@ int CRTModMultiTexRev::Reserved05(int id, int* pStateFlags)
         const MultiTexRevMeshView* mesh = reinterpret_cast<const MultiTexRevMeshView*>(m_field04);
         if (mesh->id == id)
         {
-            CachedSamplerStateSet(&g_pGfxDevice_1112428, m_stage, 0);
+            g_RStateMgr.SetTexture(m_stage, 0);
             m_pTeardown[mesh->selector](this);
             result = --g_renderPassCounter_11143BC;
             m_stage = result;
@@ -147,39 +129,23 @@ int CRTModMultiTexRev::Reserved05(int id, int* pStateFlags)
 // 0xC83300
 int CRTModMultiTexRev::ApplyPass0(CRTModMultiTexRev* self)
 {
-    if (g_texStageStateShadow_1112854[self->m_stage].colorOp != 14)
-    {
-        g_texStageStateShadow_1112854[self->m_stage].colorOp = 14;
-        DeviceSetTextureStageState(self->m_stage, 1, 14);
-    }
+    g_RStateMgr.SetTextureStageState(self->m_stage, D3DTSS_COLOROP, 14);
     const MultiTexRevMeshView* mesh = reinterpret_cast<const MultiTexRevMeshView*>(self->m_field04);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, 60, mesh->colorFactor);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, mesh->colorFactor);
     return 16;
 }
 
 // 0xC83080
 int CRTModMultiTexRev::TeardownPass0(CRTModMultiTexRev* self)
 {
-    if (g_texStageStateShadow_1112854[self->m_stage].colorOp != 1)
-    {
-        g_texStageStateShadow_1112854[self->m_stage].colorOp = 1;
-        DeviceSetTextureStageState(self->m_stage, 1, 1);
-    }
+    g_RStateMgr.SetTextureStageState(self->m_stage, D3DTSS_COLOROP, 1);
     return 16;
 }
 
 // 0xC830C0
 int CRTModMultiTexRev::TeardownPass1(CRTModMultiTexRev* self)
 {
-    if (g_texStageStateShadow_1112854[self->m_stage].colorOp != 1)
-    {
-        g_texStageStateShadow_1112854[self->m_stage].colorOp = 1;
-        DeviceSetTextureStageState(self->m_stage, 1, 1);
-    }
-    if (g_texStageStateShadow_1112854[self->m_stage].alphaOp != 1)
-    {
-        g_texStageStateShadow_1112854[self->m_stage].alphaOp = 1;
-        DeviceSetTextureStageState(self->m_stage, 4, 1);
-    }
+    g_RStateMgr.SetTextureStageState(self->m_stage, D3DTSS_COLOROP, 1);
+    g_RStateMgr.SetTextureStageState(self->m_stage, D3DTSS_ALPHAOP, 1);
     return 32;
 }

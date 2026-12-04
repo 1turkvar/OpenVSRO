@@ -1,5 +1,6 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager (winsock2.h before windows.h)
 #include "CGame.h"
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "client.h"                             // TopLevelExceptionFilter, g_bDebugMode
 #include "BSNet/security/BlowFish.h"            // CBlowFish (sv.t)
 #include "BSNet/Msg.h"                          // CMsg (the network interface's outgoing message)
@@ -22,7 +23,7 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer, CICUser::s_nRenderCount
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
 #include "SSentOpcode.h"
-#include "IFDrawHelpers.h"                      // IFDraw::Device, g_nDrawCalls / g_nTrianglesDrawn
+#include "IFDrawHelpers.h"                      // ISNGDynVB (g_pFontDynVB_EECD74)
 #include "CProcess.h"
 #include "CPSilkroad.h"                         // ShowQuitDialog (slot 40)
 #include "CGWnd.h"
@@ -31,7 +32,9 @@
 #include "CEntityManager.h"
 #include "CMsgHooker.h"                         // g_pMsgHooker
 #include "CNGFontCharManager.h"                 // g_NGFontCharManager, CreateEngineDC / ReleaseEngineDC
-#include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state cache)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
+#include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): the effect / item option tables
+#include "ClientOptions.h"                      // LoadClientOptions / SaveClientOptions / FillDefaultHotkeyVKs
 #include "ISNGDynVB.h"
 #include "SRenderContextView.h"
 #include "IResourceMgr.h"                      // g_renderContextView.pResourceManager
@@ -109,11 +112,8 @@ extern SGWndRuntimeClass   g_CIFConsoleRuntimeClass;     // 0x00EE78A8 CIFConsol
 extern SRenderContextView  g_renderContextView;          // 0x01112FB0 the render context
 extern SWorldView          g_worldView;                  // 0x01101950 (inlined accessor 0x9EDD60)
 extern SCharDependentDataView g_charDependentDataView;   // 0x00EEEBD8
-struct SGlobalIdHashMapView;
-extern SGlobalIdHashMapView g_globalIdHashMap;           // 0x0110AF80 the model / animation / visual records
 extern char                g_GFontCharManager;           // 0x00EEDD28 the CGFontCharManager instance (unported)
 extern char                g_renderCache;                // 0x011131F4 the render cache (unported)
-extern char                g_nameTextTable;              // 0x00EEDE90 the text tables
 
 // The render context's device binding (members of the object at 0x01112FB0, reached through the
 // inlined accessors 0xBBDB80 / 0xBBDB90 / 0xBBDAB0) and the render cache shut-down (0xBBDD00).
@@ -123,18 +123,11 @@ extern void (__thiscall* RenderContext_ReleaseDevice)(SRenderContextView* pConte
 extern void (__thiscall* RenderContext_SetDetailOption)(SRenderContextView* pContext, int nValue);    // 0xBC11C0
 extern void (__thiscall* RenderCache_Shutdown)(void* pCache);                                         // 0xBC3580
 
-// The cached render / sampler states (the device wrapper at 0x01112428).
-extern int  (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);              // 0x471360
-extern void (__thiscall* CachedSamplerStateSet)(void* pWrapper, int sampler, int type, int value);   // 0x4784B0
-
 // The effect system (EasyFx).
 extern void InitializeEasyFx(SEffectManagerView** ppManager, IFileManager* pFM, int nZero);          // 0xC85030
 extern void ShutdownEasyFx(SEffectManagerView* pManager);                                            // 0xC85060
 
 // Text tables.
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);         // 0x8C9C30
-extern char (__thiscall* TextTable_LoadTextStrings)(void* pTable, const char* pszPath, DWORD dwLanguage,
-                                                    IFileManager* pFM, int nColumn, int bFlag);      // 0x8CAC30
 
 // Textures and the world callbacks.
 extern IDirect3DTexture9* CreateTextureFromFile(IDirect3DDevice9* pDev, IFileManager* pFM, const LString& path,
@@ -145,34 +138,15 @@ extern int   BindControl(int nArg0, int nArg1, int nArg2);                      
 
 // Shut-down of the data managers.
 extern void (__thiscall* CGlobalDataManager_ReleaseAllData)(CGlobalDataManager* pManager);            // 0x94DC00
-extern void (__thiscall* ClearGlobalModelRecords)(SGlobalIdHashMapView* pMap);                        // 0xA95A70
-extern void (__thiscall* ClearGlobalAnimationRecords)(SGlobalIdHashMapView* pMap);                    // 0xA95BB0
-extern void (__thiscall* ClearGlobalVisualAssets)(SGlobalIdHashMapView* pMap);                        // 0xA991C0
 extern void (__thiscall* CCharacterDependentData_ClearTrainingCampMembers)(SCharDependentDataView* pData); // 0x992EC0
 extern void (__thiscall* CGFontCharManager_ClearGlyphCache)(void* pManager);                          // 0x8B1F50
 extern void ShutdownAsyncObjects();                                                                   // 0x4FFAA0
-
-// The start-up options (LoadStartupOptions): Setting\SROptionSet.dat and its hotkey table.
-enum { HOTKEY_COUNT = 33 };
-// 0x7778B0: the default virtual-key codes of the 33 hotkeys into padwHotkey; FALSE unless nCount is 33.
-extern BOOL FillDefaultHotkeyVKs(DWORD* padwHotkey, int nCount);                                      // 0x7778B0
-// 0x502680: read SROptionSet.dat (magic 13, key / value records) into the option sets; FALSE when the
-// file does not open.
-extern BOOL LoadClientOptions(const char* pszPath, SDisplaySettings* pDisplay, SAudioOptions* pAudio,
-                              SGameOptions* pGame, DWORD* padwHotkey, BYTE* pbyOptionFlag);          // 0x502680
-// 0x501720: write the option sets to SROptionSet.dat.
-extern void SaveClientOptions(const char* pszPath, const SDisplaySettings* pDisplay, const SAudioOptions* pAudio,
-                              const SGameOptions* pGame, const DWORD* padwHotkey, BYTE byOptionFlag); // 0x501720
 
 // The game data (LoadGameData).
 extern SDistanceIndexView g_distanceToPlayerIndex;   // 0x00EC24C0
 extern SDistanceIndexView g_distanceToCameraIndex;   // 0x00EC24E4
 // 0xEE73C0: the character visual-change table (really the derived CDataManager).
 extern CharacterVisualChange::CDataManagerCore g_charVisualChangeData;
-extern void (__thiscall* GlobalIdHashMap_LoadItemOptionAndTypeNumberTables)(SGlobalIdHashMapView* pMap);   // 0xA9F2E0
-extern void (__thiscall* GlobalIdHashMap_LoadItemOptionVariantTable)(SGlobalIdHashMapView* pMap,
-                                                                     const char* pszPath);                // 0xAA0270
-extern void (__thiscall* CGlobalEffectManager_LoadSkillEffectTables)(SGlobalIdHashMapView* pMap);           // 0xA9EB60
 // 0x840670 (Game.cpp): the intro camera script *pstrIntroName (CIntro 0x56CB10), then every region of the
 // intro's region list is loaded and prepared around (960, 0, 960).
 extern void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE byOption);            // 0x840670
@@ -182,7 +156,6 @@ extern void InitializeSiegeFortressObjects();                                   
 extern int __cdecl UiRenderStateCallback(int nPhase);                                                 // 0x84C700
 
 // Pack files and text tables.
-extern char (__thiscall* TextTable_LoadDefineStrings)(void* pTable, const char* pszPath, IFileManager* pFM); // 0x8CA8F0
 
 // 0x2113: the anti-cheat module's answer to the server's challenge (index lib; third-party code).
 extern int sub_B78FD0(const BYTE* pChallenge, BYTE* pResponse, int nParam);                          // 0xB78FD0
@@ -199,15 +172,6 @@ extern char g_szRenderStats[256];              // 0x01101820 "USER:..,PRIM:..,PO
 extern int  g_nDebugRefCount;                  // 0x00EC5DC8 the "[Ref:%d]" value (no writer found)
 extern BOOL FormatUnsignedNumber(DWORD dwValue, char* pszOut, int nRadix, size_t nSize, char nPadMode,
                                  char bGrouping);                                                  // 0xBAA2A0
-
-// The render-state caches of the device wrapper at 0x01112428 (shared with the interface draws).
-extern DWORD g_tssColorOp_1112854;             // 0x01112854 stage 0 D3DTSS_COLOROP
-extern DWORD g_tssColorArg1_1112858;           // 0x01112858 stage 0 D3DTSS_COLORARG1
-extern DWORD g_tssColorArg2_111285C;           // 0x0111285C stage 0 D3DTSS_COLORARG2
-extern DWORD g_tssStage1ColorOp_11128D4;       // 0x011128D4 stage 1 D3DTSS_COLOROP
-extern DWORD g_sampAddressU_1112C54;           // 0x01112C54 sampler 0 D3DSAMP_ADDRESSU
-extern DWORD g_sampAddressV_1112C58;           // 0x01112C58 sampler 0 D3DSAMP_ADDRESSV
-extern DWORD g_sampMipFilter_1112C6C;          // 0x01112C6C sampler 0 D3DSAMP_MIPFILTER
 
 // 0x00EEF6A8 / 0x0110AFD8: two code pointers LoadGameData calls between the data loads and the entity
 // manager reset. The image holds -1 in both and the client never writes them: they are filled at run
@@ -253,8 +217,8 @@ namespace
     {
         for ( int nStage = 0; nStage < 3; ++nStage )
         {
-            CachedSamplerStateSet(&g_pGfxDevice_1112428, nStage, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
-            CachedSamplerStateSet(&g_pGfxDevice_1112428, nStage, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+            g_RStateMgr.SetSamplerState(nStage, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+            g_RStateMgr.SetSamplerState(nStage, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
         }
     }
 
@@ -480,8 +444,8 @@ char CGame::Shutdown()
 {
     ClearRegionNames();
     CGlobalDataManager_ReleaseAllData(&g_GlobalDataManager);
-    ClearGlobalModelRecords(&g_globalIdHashMap);
-    ClearGlobalAnimationRecords(&g_globalIdHashMap);
+    g_GlobalEffectManager.ClearItemOptionTables();
+    g_GlobalEffectManager.ClearItemOptionVariantTables();
     DestroyAudioSingleton();
     CGWnd::DestroyWnd(m_pConsole);
     m_pConsole = NULL;
@@ -515,7 +479,7 @@ char CGame::Shutdown()
 
     ReleaseEngineDC();
     CGFXMainFrame::Shutdown();
-    ClearGlobalVisualAssets(&g_globalIdHashMap);
+    g_GlobalEffectManager.ClearSkillEffectTables();
     CCharacterDependentData_ClearTrainingCampMembers(&g_charDependentDataView);
     CGFontCharManager_ClearGlyphCache(&g_GFontCharManager);
     g_NGFontCharManager.m_cache.DrainAll();   // 0x468C40
@@ -602,10 +566,10 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
         InitializeEasyFx(&pEffectManager, m_pParticlesFM, 0);
         g_renderContextView.pEffectManager = pEffectManager;
         RestoreSamplerStates();
-        CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DITHERENABLE, 1);
-        CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, 1);
-        CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DITHERENABLE, 1);
-        CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_DITHERENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_ZENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_DITHERENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_ZENABLE, 1);
         break;
     }
     case 0x801:   // device lost: drop the device objects
@@ -636,8 +600,8 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
         SModelRendererView* pRenderer = g_renderContextView.pRenderer;
         pRenderer->vfptr->RestoreDeviceObjects(pRenderer);
         RestoreSamplerStates();
-        CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DITHERENABLE, 1);
-        CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_DITHERENABLE, 1);
+        g_RStateMgr.SetRenderState(D3DRS_ZENABLE, 1);
         ResetSelectedVideoFlag();
         break;
     }
@@ -718,13 +682,13 @@ char CGame::Startup()
     for ( size_t i = 0; i < sizeof(kTextTables) / sizeof(kTextTables[0]); ++i )
     {
         sprintf_s(szPath, sizeof(szPath), kTextTables[i].pszFormat, m_settings.strMediaPath.c_str());
-        TextTable_LoadTextStrings(&g_nameTextTable, szPath, m_settings.dwLanguage, m_pMediaFM, -1,
+        g_TextStringManager.LoadTextStrings(szPath, m_settings.dwLanguage, m_pMediaFM, -1,
                                   kTextTables[i].bFlag);
     }
 
     for ( size_t i = 0; i < sizeof(kFontFaces) / sizeof(kFontFaces[0]); ++i )
     {
-        LString strFaceName = WideToLString(*TextTable_GetText(&g_nameTextTable, L"UIC_STT_FONTNAME"));
+        LString strFaceName = WideToLString(*g_TextStringManager.GetText(L"UIC_STT_FONTNAME"));
         CreateFontFace(kFontFaces[i].nHeight, kFontFaces[i].nPointSize, strFaceName.c_str(), 0, 1, 0);
     }
     return 1;
@@ -835,25 +799,6 @@ void CGame::ReleaseParticleTexture(IDirect3DTexture9* pTexture)
 
 namespace
 {
-    // The cached SetTextureStageState / SetSamplerState of the device wrapper (inlined in the original).
-    void SetStageStateCached(DWORD& dwCache, DWORD dwStage, D3DTEXTURESTAGESTATETYPE type, DWORD dwValue)
-    {
-        if ( dwCache != dwValue )
-        {
-            dwCache = dwValue;
-            IFDraw::Device()->SetTextureStageState(dwStage, type, dwValue);
-        }
-    }
-
-    void SetSamplerStateCached(DWORD& dwCache, DWORD dwSampler, D3DSAMPLERSTATETYPE type, DWORD dwValue)
-    {
-        if ( dwCache != dwValue )
-        {
-            dwCache = dwValue;
-            IFDraw::Device()->SetSamplerState(dwSampler, type, dwValue);
-        }
-    }
-
     // OpenPackFiles: a pack file that does not open ends the client.
     void ExitOnPackFileError()
     {
@@ -884,7 +829,7 @@ void CGame::OpenPackFiles()
       || !m_pParticlesFM->IsOpen() )
         ExitOnPackFileError();
 
-    TextTable_LoadDefineStrings(&g_nameTextTable, "resinfo\\stringtext.txt", m_pMediaFM);
+    g_TextStringManager.LoadDefineStrings("resinfo\\stringtext.txt", m_pMediaFM);
     m_pMapFM->SetConfig(1, 500);
     m_pDataFM->SetConfig(1, 500);
     m_pMapFM->SetConfig(2, 1);
@@ -1010,8 +955,8 @@ char CGame::PumpClientMessages()
 // 0x840760
 void CGame::PrepareSceneRendering()
 {
-    g_nTrianglesDrawn = 0;
-    g_nDrawCalls = 0;
+    g_RStateMgr.m_nPrimitiveCount = 0;
+    g_RStateMgr.m_nDrawCallCount = 0;
     m_Camera.UpdateMatrices(TRUE);
     g_pCamera->ApplyCameraTransforms(&m_Camera);   // slot 23
 
@@ -1019,13 +964,13 @@ void CGame::PrepareSceneRendering()
     D3DXVec3Normalize(&vDirection, &vDirection);   // 0x410CD0
     g_renderContextView.vViewDirection = vDirection;
 
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DITHERENABLE, TRUE);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, TRUE);
-    SetStageStateCached(g_tssColorOp_1112854, 0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-    SetStageStateCached(g_tssColorArg1_1112858, 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    SetStageStateCached(g_tssColorArg2_111285C, 0, D3DTSS_COLORARG2, D3DTA_CURRENT);
-    SetSamplerStateCached(g_sampAddressU_1112C54, 0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
-    SetSamplerStateCached(g_sampAddressV_1112C58, 0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetRenderState(D3DRS_DITHERENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, TRUE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
 }
 
 // 0x8423D0
@@ -1049,16 +994,16 @@ void CGame::RenderOverlay()
     material.Emissive.r = 1.0f;
     material.Emissive.g = 1.0f;
     material.Emissive.b = 1.0f;
-    IFDraw::Device()->SetMaterial(&material);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_LIGHTING, FALSE);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, FALSE);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ALPHABLENDENABLE, TRUE);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-    SetStageStateCached(g_tssColorOp_1112854, 0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
-    SetStageStateCached(g_tssColorArg1_1112858, 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    SetStageStateCached(g_tssColorArg2_111285C, 0, D3DTSS_COLORARG2, D3DTA_TEXTURE);
-    SetStageStateCached(g_tssStage1ColorOp_11128D4, 1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.m_pDevice->SetMaterial(&material);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
 
     if ( m_bShowDebugInfo )
     {
@@ -1070,7 +1015,7 @@ void CGame::RenderOverlay()
 
         int nEntities = g_pEntityManager ? (int)g_pEntityManager->m_mapActive.size() : 0;
         sprintf_s(g_szRenderStats, sizeof(g_szRenderStats), "USER:%d(%d),PRIM:%d,POLYS:%d", CICUser::s_nRenderCount,
-                  nEntities, g_nDrawCalls, g_nTrianglesDrawn);
+                  nEntities, g_RStateMgr.m_nDrawCallCount, g_RStateMgr.m_nPrimitiveCount);
         if ( g_worldView.vfptr->IsOptionEnabled(&g_worldView, 23) )   // the model LOD switch
             strcat_s(g_szRenderStats, sizeof(g_szRenderStats), "<LOD>");
         g_pd3dDevice->AddRef();
@@ -1434,14 +1379,14 @@ INT_PTR CALLBACK DriverDateDialogProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARA
 
         // The message: its first "\n" (backslash, n) becomes a line break. Without one the result is
         // the text, a line break and the text from its second character (npos + 2 wraps to 1).
-        LWString strText(TextTable_GetText(&g_nameTextTable, L"UILM_MSG_DRIVER_UPDATE")->c_str());
+        LWString strText(g_TextStringManager.GetText(L"UILM_MSG_DRIVER_UPDATE")->c_str());
         size_t nBreak = strText.find(L"\\n", 0, 2);
         LWString strMessage(strText, 0, nBreak);
         strMessage.append(L"\n", 1);
         strMessage.append(LWString(strText, nBreak + 2, strText.size()), 0, LWString::npos);
         SetWindowTextW(GetDlgItem(hDlg, 1002), strMessage.c_str());
 
-        strText.assign(TextTable_GetText(&g_nameTextTable, L"UILM_MSG_DRIVER_UPDATE_2")->c_str());
+        strText.assign(g_TextStringManager.GetText(L"UILM_MSG_DRIVER_UPDATE_2")->c_str());
         SetWindowTextW(GetDlgItem(hDlg, 1000), strText.c_str());
         return TRUE;
     }
@@ -2146,8 +2091,8 @@ void CGame::LoadStartupOptions()
 
     char szOptionPath[512];
     StringCchPrintfA(szOptionPath, sizeof(szOptionPath), "%s\\Setting\\%s", m_szProgramDir, "SROptionSet.dat");
-    DWORD adwHotkey[HOTKEY_COUNT];
-    FillDefaultHotkeyVKs(adwHotkey, HOTKEY_COUNT);
+    DWORD adwHotkey[CLIENT_HOTKEY_COUNT];
+    FillDefaultHotkeyVKs(adwHotkey, CLIENT_HOTKEY_COUNT);
     BYTE byOptionFlag = 0;
     if ( !LoadClientOptions(szOptionPath, &displaySettings, &audioOptions, &gameOptions, adwHotkey, &byOptionFlag) )
         SaveClientOptions(szOptionPath, &displaySettings, &audioOptions, &gameOptions, adwHotkey, byOptionFlag);
@@ -2267,9 +2212,9 @@ char CGame::LoadGameData()
     LoadDataTables(m_pMediaFM, strMediaPath, kWorldTables);
 
     // The item option tables, the region codes and the sound tables.
-    GlobalIdHashMap_LoadItemOptionAndTypeNumberTables(&g_globalIdHashMap);
-    GlobalIdHashMap_LoadItemOptionVariantTable(&g_globalIdHashMap, "resinfo\\itemrare.txt");
-    GlobalIdHashMap_LoadItemOptionVariantTable(&g_globalIdHashMap, "resinfo\\itemoptionefp.txt");
+    g_GlobalEffectManager.LoadItemOptionAndTypeNumberTables();
+    g_GlobalEffectManager.LoadItemOptionVariantTable("resinfo\\itemrare.txt");
+    g_GlobalEffectManager.LoadItemOptionVariantTable("resinfo\\itemoptionefp.txt");
     LoadRegionCodes();
     m_pSoundBody->LoadSoundTables();   // slot 8
 
@@ -2279,7 +2224,7 @@ char CGame::LoadGameData()
     // The world objects, the skill effects and the character visual changes.
     g_GlobalDataManager.CreateRegisteredWorldObjects();
     InitializeSiegeFortressObjects();
-    CGlobalEffectManager_LoadSkillEffectTables(&g_globalIdHashMap);
+    g_GlobalEffectManager.LoadSkillEffectTables();
     g_charVisualChangeData.LoadData();
 
     if ( g_pfnRuntimeHook_EEF6A8 )
@@ -2300,7 +2245,7 @@ char CGame::LoadGameData()
     SIZE screenSize;
     screenSize.cx = pConfig->nScreenWidth;
     screenSize.cy = pConfig->nScreenHeight;
-    LString strFontFace = WideToLString(*TextTable_GetText(&g_nameTextTable, L"UIC_STT_FONTNAME"));
+    LString strFontFace = WideToLString(*g_TextStringManager.GetText(L"UIC_STT_FONTNAME"));
     BYTE byLanguage = (BYTE)m_settings.dwLanguage;
     // (The original passes the media pack through the inlined accessor 0x4F9C70.)
     g_NInterfaceResource.Initialize(reinterpret_cast<DWORD>(m_pMediaFM), byLanguage, byLanguage, 0, &screenSize,
@@ -2332,30 +2277,18 @@ void SetViewportAndNotifyGlobalWindows(const D3DDISPLAYMODE* pMode)
 // 0x841F30
 void DrawScreenLine(int x1, int y1, int x2, int y2, DWORD dwColor, float fZ)
 {
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_TEXTUREFACTOR, (int)dwColor);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, dwColor);
     const SScreenLineVertex aVertex[2] =
     {
         { (float)x1, (float)y1, fZ, 0.1f },
         { (float)x2, (float)y2, fZ, 0.1f },
     };
-    if ( g_dwCurFVF != D3DFVF_XYZRHW )
-    {
-        g_dwCurFVF = D3DFVF_XYZRHW;
-        if ( !g_bFvfLocked )
-            IFDraw::Device()->SetFVF(D3DFVF_XYZRHW);
-    }
-    if ( g_pCurTexStage0 && g_bTexBindCacheEnabled )
-    {
-        g_pCurTexStage0 = NULL;
-        IFDraw::Device()->SetTexture(0, NULL);
-    }
-    SetStageStateCached(g_tssColorOp_1112854, 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-    SetStageStateCached(g_tssColorArg1_1112858, 0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-    FlushRenderStates(&g_pGfxDevice_1112428);
-    ++g_nTrianglesDrawn;
-    ++g_nDrawCalls;
-    IFDraw::Device()->DrawPrimitiveUP(D3DPT_LINELIST, 1, aVertex, sizeof(SScreenLineVertex));
-    SetStageStateCached(g_tssColorArg1_1112858, 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetFVF(D3DFVF_XYZRHW);
+    g_RStateMgr.SetTexture(0, NULL);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
+    g_RStateMgr.DrawPrimitiveUP(D3DPT_LINELIST, 1, aVertex, sizeof(SScreenLineVertex));
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
 }
 
 // 0x8408C0
@@ -2363,26 +2296,26 @@ void PrepareOverlayRenderState()
 {
     SModelRendererView* pRenderer = g_renderContextView.pRenderer;   // 0xBBDA90
     pRenderer->vfptr->AdvanceTime(pRenderer, g_dwElapsedTime);       // slot 19
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_LIGHTING, FALSE);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, FALSE);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_FOGENABLE, FALSE);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ALPHABLENDENABLE, TRUE);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-    SetStageStateCached(g_tssStage1ColorOp_11128D4, 1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-    SetSamplerStateCached(g_sampAddressU_1112C54, 0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
-    SetSamplerStateCached(g_sampAddressV_1112C58, 0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
-    SetSamplerStateCached(g_sampMipFilter_1112C6C, 0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
-    SetStageStateCached(g_tssColorOp_1112854, 0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-    SetStageStateCached(g_tssColorArg1_1112858, 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    SetStageStateCached(g_tssColorArg2_111285C, 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_FOGENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
 
     D3DMATERIAL9 material;
     memset(&material, 0, sizeof(material));
     material.Emissive.r = 1.0f;
     material.Emissive.g = 1.0f;
     material.Emissive.b = 1.0f;
-    IFDraw::Device()->SetMaterial(&material);
+    g_RStateMgr.m_pDevice->SetMaterial(&material);
 }
 
 // 0xB3EB30

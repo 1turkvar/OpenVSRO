@@ -3,6 +3,7 @@
 #include "IFDrawHelpers.h"                      // the cached FVF / texture binds and the quad draw
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
+#include "CRStateMgr.h"                      // g_RStateMgr (0x01112428)
 
 // --- runtime-class record (built by the unported class-registration code) ---
 // 0x00EECB14 (registered at 0xD74180): "CIFFrame", sizeof 0x7B0, base CIFTileWnd.
@@ -73,13 +74,13 @@ void CIFFrame::LoadFrameTextures(LString strPath)
 int CIFFrame::DispatchEnabledPhases()
 {
     ApplyTextureFactor(0);
-    IFDraw::BindInterfaceFvf();
+    g_RStateMgr.SetFVF(IFDraw::IF_FVF);
 
     for ( int i = 0; i < PIECE_COUNT; ++i )
     {
         if ( m_apCornerTex[i] )
         {
-            IFDraw::BindStage0Texture(m_apCornerTex[i]);
+            g_RStateMgr.SetTexture(0, m_apCornerTex[i]);
             IFDraw::DrawQuadFan(m_aCornerQuad[i]);
         }
     }
@@ -134,7 +135,7 @@ void CIFFrame::DrawEdgeTiles(int nEdge, bool bVertical, float fAcrossFrom, float
         if ( bVertical ) { q[2].u = 1.0f; q[2].v = 1.0f; q[3].u = 0.0f; q[3].v = 1.0f; }
         else             { q[1].u = 1.0f; q[1].v = 0.0f; q[2].u = 1.0f; q[2].v = 1.0f; }
     }
-    IFDraw::BindStage0Texture(m_apEdgeTex[nEdge]);
+    g_RStateMgr.SetTexture(0, m_apEdgeTex[nEdge]);
 
     int nTile = 0;
     for ( ; nTile < nTiles; ++nTile )

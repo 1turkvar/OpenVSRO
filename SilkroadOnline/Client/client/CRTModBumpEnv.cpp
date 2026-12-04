@@ -1,12 +1,7 @@
 #include "CRTModBumpEnv.h"
-#include "CBufRender.h"   // IGfxDevice + the render-device global g_pGfxDevice_1112428 (0x1112428)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 
 extern "C" void __cdecl _invalid_parameter_noinfo(void);   // CRT: _SECURE_SCL range-check trap
-
-// ---- cached render-state setters on the device wrapper (the global at 0x1112428) -------------------
-extern int (__thiscall* CachedRenderStateSet)(void* wrapper, int state, int value);                    // 0x471360
-extern int (__thiscall* CachedTextureStageStateSet)(void* wrapper, int stage, int type, int value);    // 0x470010
-extern int (__thiscall* CachedSamplerStateSet)(void* wrapper, int index, int value);                   // 0x4702D0
 
 // Module globals (addresses in comments; named, not raw g_dword_).
 extern int g_rtModBumpEnabled_1113148;     // 0x1113148  master enable for the bump render pass
@@ -111,25 +106,24 @@ int CRTModBumpEnv::Reserved04(int id, int param2, int* /*pStateFlags*/)
     if (!pBinding)
         return result;
 
-    void* wrapper = &g_pGfxDevice_1112428;
     int bumpStage = pBinding->vtbl->ResolveBumpStage(&pBinding->vtbl, param2);
-    CachedSamplerStateSet(wrapper, m_stage0, bumpStage);
-    CachedTextureStageStateSet(wrapper, m_stage0, 11, 0);
+    g_RStateMgr.SetTexture(m_stage0, reinterpret_cast<IDirect3DBaseTexture9*>(bumpStage));
+    g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_TEXCOORDINDEX, 0);
     if (g_renderContext_1112FB0.renderMode == 60)   // 0xBC10F0
-        CachedTextureStageStateSet(wrapper, m_stage0, 1, 22);
+        g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_COLOROP, 22);
     else
-        CachedTextureStageStateSet(wrapper, m_stage0, 1, 23);
-    CachedTextureStageStateSet(wrapper, m_stage0, 2, 2);
-    CachedTextureStageStateSet(wrapper, m_stage0, 3, 1);
-    CachedTextureStageStateSet(wrapper, m_stage0, 7, pMesh->bump34);
-    CachedTextureStageStateSet(wrapper, m_stage0, 8, pMesh->bump38);
-    CachedTextureStageStateSet(wrapper, m_stage0, 9, pMesh->bump3C);
-    CachedTextureStageStateSet(wrapper, m_stage0, 10, pMesh->bump40);
+        g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_COLOROP, 23);
+    g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_COLORARG1, 2);
+    g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_COLORARG2, 1);
+    g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_BUMPENVMAT00, pMesh->bump34);
+    g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_BUMPENVMAT01, pMesh->bump38);
+    g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_BUMPENVMAT10, pMesh->bump3C);
+    g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_BUMPENVMAT11, pMesh->bump40);
 
     RenderTextureResolver* pResolver = g_renderContext_1112FB0.pResolver;   // 0xBC1030
     int texStage = pResolver->vtbl->ResolveStage(pResolver, pMesh->textureHandle);
-    CachedSamplerStateSet(wrapper, m_stage1, texStage);
-    CachedTextureStageStateSet(wrapper, m_stage1, 11, pMesh->field28);
+    g_RStateMgr.SetTexture(m_stage1, reinterpret_cast<IDirect3DBaseTexture9*>(texStage));
+    g_RStateMgr.SetTextureStageState(m_stage1, D3DTSS_TEXCOORDINDEX, pMesh->field28);
 
     return m_pApply[pMesh->applySelector](this);
 }
@@ -143,12 +137,11 @@ int CRTModBumpEnv::Reserved05(int id, int* /*pStateFlags*/)
         const BumpMeshView* pMesh = reinterpret_cast<const BumpMeshView*>(m_field04);
         if (pMesh->id == id)
         {
-            void* wrapper = &g_pGfxDevice_1112428;
-            CachedSamplerStateSet(wrapper, m_stage0, 0);
-            CachedSamplerStateSet(wrapper, m_stage1, 0);
-            CachedTextureStageStateSet(wrapper, m_stage1, 11, 1);
-            CachedTextureStageStateSet(wrapper, m_stage0, 1, 1);
-            CachedTextureStageStateSet(wrapper, m_stage1, 1, 1);
+            g_RStateMgr.SetTexture(m_stage0, 0);
+            g_RStateMgr.SetTexture(m_stage1, 0);
+            g_RStateMgr.SetTextureStageState(m_stage1, D3DTSS_TEXCOORDINDEX, 1);
+            g_RStateMgr.SetTextureStageState(m_stage0, D3DTSS_COLOROP, 1);
+            g_RStateMgr.SetTextureStageState(m_stage1, D3DTSS_COLOROP, 1);
             g_renderPassCounter_11143BC -= 2;
             m_stage0 -= 2;
             m_stage1 -= 2;
@@ -161,10 +154,10 @@ int CRTModBumpEnv::Reserved05(int id, int* /*pStateFlags*/)
 // 0xC83DD0: apply-states callback for material selector 0 (stored at m_pApply[0]).
 int CRTModBumpEnv::ApplyBumpPass0(CRTModBumpEnv* self)
 {
-    void* wrapper = &g_pGfxDevice_1112428;
-    CachedTextureStageStateSet(wrapper, self->m_stage1, 1, 14);
+    g_RStateMgr.SetTextureStageState(self->m_stage1, D3DTSS_COLOROP, 14);
     const BumpMeshView* pMesh = reinterpret_cast<const BumpMeshView*>(self->m_field04);
-    return CachedRenderStateSet(wrapper, 60, pMesh->colorFactor);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, pMesh->colorFactor);
+    return 0;   // the original returns what SetRenderState leaves in eax (no defined value)
 }
 
 // 0xC5AEE0

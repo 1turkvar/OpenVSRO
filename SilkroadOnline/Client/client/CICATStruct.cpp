@@ -1,4 +1,5 @@
 #include "CICATStruct.h"
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
@@ -35,7 +36,6 @@ class CGuildManager;
 extern CGuildManager g_guildManager;     // 0x00EEEF70
 
 // The text table (unported).
-extern char g_nameTextTable;             // 0x00EEDE90
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // CIDecoAppear: fade the entity dwTargetEntityId in over fSeconds.
@@ -47,15 +47,11 @@ extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuild
 // The spawn-packet string reader (free; narrow string with a 16-bit length).
 extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
 // The text table lookup (free; receiver = the table).
-extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
 // CGInterface members (unported; receiver = g_pCGInterface).
 extern void (__thiscall* CGInterface_ShowSystemMessageByType)(SGInterfaceView* pInterface, int nType,
                                                               const wchar_t* pszText);          // 0x7781B0
 extern void (__thiscall* CGInterface_StartCameraTween)(SGInterfaceView* pInterface, int nKind, int nRange,
                                                        int nDurationMs, int nStepMs);           // 0x78DB50
-// CGFontTexture members (unported; the guild record's label texture).
-extern void (__thiscall* CGFontTexture_SetTextWithDefaultFont)(void* font, const LWString* pText); // 0x8B3BD0
-extern void (__thiscall* CGFontTexture_RenderBackground)(void* font, const D3DXVECTOR3* pScreen, int nAlpha); // 0x8B4D90
 
 // --- the structure visual table of ICATStruct.cpp (free cdecl functions, unported) --------------------
 // The model file of model stage nStage (0..2) of dwRefObjId, or NULL.
@@ -339,8 +335,8 @@ void CICATStruct::OnTransformChanged(int nKind, int /*nParam*/)
     LWString strLabel(L"[");
     strLabel.append(m_pGuild->strName, 0, LWString::npos);
     strLabel.append(L"]");
-    CGFontTexture_SetTextWithDefaultFont(m_pGuild->pNameLabel, &strLabel);
-    CGFontTexture_RenderBackground(m_pGuild->pNameLabel, &m_vLabelPos, kLabelAlpha);
+    m_pGuild->pNameLabel->SetTextWithDefaultFont(&strLabel);
+    m_pGuild->pNameLabel->RenderBackground(&m_vLabelPos, kLabelAlpha);
 }
 
 // 0x5319B0 (slot 19)
@@ -389,7 +385,7 @@ void CICATStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
     {
         LWString strName;
         SStructNameRecordView* pNameRecord = g_GlobalDataManager.FindRecordAt1412((BYTE)m_dwStructId);
-        strName.assign(*GetTextByAnsiKey(&g_nameTextTable, &pNameRecord->strNameKey), 0, LWString::npos);
+        strName.assign(*g_TextStringManager.GetText(pNameRecord->strNameKey), 0, LWString::npos);
         wchar_t szLine[kDebugBufferChars];
         swprintf_s(szLine, kDebugBufferChars, L"%s [ %d ] [%s]", L"[Debug] OnEntered", m_dwStructId,
                    strName.c_str());

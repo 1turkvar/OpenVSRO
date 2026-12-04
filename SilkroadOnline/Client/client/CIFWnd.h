@@ -171,6 +171,11 @@ public:
     int   SetClientMargins(const RECT* pMargins);
     // 0x652800: the window rect {x, y, cx, cy} shrunk by the client margins.
     int   GetClientAreaRect(RECT* pOut);
+    // 0x6531A0: the device viewport to *pRect {x, y, cx, cy}, the part left of / above the screen cut
+    // off (depth 0..1). The window itself is not used.
+    void  SetClippedViewport(const RECT* pRect);
+    // 0x653220: the device viewport back to the whole back buffer (depth 0..1).
+    void  RestoreFullViewport();
     // 0x652B00: depth 1.0 / rhw 0.1 for the flat vertices 5..9.
     void  InitializeFlatVertices();
     // 0x653060: depth 1.0 / rhw 0.1 for the fill vertices 0..4 and their texture coordinates from

@@ -1,11 +1,5 @@
 #include "CLinkedScroll.h"
-
-// 0x6592F0: a CIFScrollBar method (owner CIFScrollBar per the coverage index; its class is a later
-// batch). The scroll bar is ECX; the argument is the CLinkedScroll to link, or 0 to unlink. It stores
-// the link in the bar's +0x36C back-pointer. Declared as a __thiscall function pointer type because VC8
-// forbids __thiscall on a free function.
-typedef int(__thiscall* FnScrollBarSetLinkedView)(CIFScrollBar* scrollBar, CLinkedScroll* linkedScroll);
-extern FnScrollBarSetLinkedView g_pfnCIFScrollBar_SetLinkedView;  // 0x6592F0 CIFScrollBar::SetLinkedView
+#include "CIFScrollBar.h"   // CIFScrollBar::SetLinkedView (0x6592F0) / SetRangeKeepStep / SetPos
 
 // The constructor is not in the seed set; it installs the vptr (compiler-emitted) and zeroes the link.
 CLinkedScroll::CLinkedScroll()
@@ -28,9 +22,20 @@ int CLinkedScroll::SetScrollBar(CIFScrollBar* scrollBar)
     int result;
 
     if ( m_pScrollBar && !scrollBar )
-        result = g_pfnCIFScrollBar_SetLinkedView(m_pScrollBar, 0);  // detach the old bar
+        result = m_pScrollBar->SetLinkedView(0);  // detach the old bar
     m_pScrollBar = scrollBar;
     if ( scrollBar )
-        return g_pfnCIFScrollBar_SetLinkedView(scrollBar, this);    // attach the new bar
+        return scrollBar->SetLinkedView(this);    // attach the new bar
     return result;
+}
+
+// 0x65A630
+void CLinkedScroll::SyncScrollBar()
+{
+    if ( !m_pScrollBar )
+        return;
+    int nVisible = GetVisibleExtent();
+    int nMax = GetContentExtent() - nVisible;
+    m_pScrollBar->SetRangeKeepStep(0, nMax);
+    m_pScrollBar->SetPos(nMax);
 }

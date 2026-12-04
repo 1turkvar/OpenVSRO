@@ -6,7 +6,9 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "SGWndRuntimeClass.h"
 #include "CCameraWorking.h"
-#include "CIFWnd.h"                             // the log text box (a CIFWnd-derived CIFTextBox)
+#include "CIFTextBox.h"                         // the log text box
+#include "CTextStringManager.h"                 // g_TextStringManager: the UI texts
+#include "CIFMessageBox.h"                      // the "network off" box
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (HandleDisconnect)
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): window, current process
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
@@ -25,26 +27,10 @@ SGWndRuntimeClass g_CPSOuterInterfaceRuntimeClass("CPSOuterInterface", CPSOuterI
 extern SGWndRuntimeClass g_CPSQuitRuntimeClass;   // 0x00EED894
 extern SGWndRuntimeClass g_CPSRestartRuntimeClass;   // 0x00EED994
 extern SGWndRuntimeClass g_CPSVersionCheckRuntimeClass;   // 0x00EEDBE4
-extern SGWndRuntimeClass g_CIFMessageBoxRuntimeClass;   // 0x00EE95A0
 
 extern BYTE  g_soundManager;                              // 0x011123CC (receiver of the frame clock)
 
-// The text table of the UI strings (receiver of GetText).
-extern char g_nameTextTable;                              // 0x00EEDE90
-
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
-// CInterfaceResource::FindValueByKey (unported): the child interface window with control id nKey.
-extern CIFWnd* (__thiscall* CInterfaceResource_FindValueByKey)(CInterfaceResource* pResource, int nKey,
-                                                               int nOne);                       // 0x8B51F0
-// CIFTextBox (unported): clear the text, append a line in a colour.
-extern void (__thiscall* CIFTextBox_Clear)(CIFWnd* pTextBox);                                    // 0x64EE40
-extern void (__thiscall* CIFTextBox_AddTextDefaultColors)(CIFWnd* pTextBox, const LWString* pText,
-                                                          int nZero, DWORD dwColor, int nOne);  // 0x64FA10
-// CIFMessageBox (unported): box type and button setup of a fresh message box.
-extern void (__thiscall* CIFMessageBox_SwitchBoxType)(CGWnd* pBox, int nType);                  // 0x643C20
-// pfnOnButton: the plain function a button of the box calls (NULL: none; CPSTitle passes its URL opener).
-extern void (__thiscall* CIFMessageBox_SetupMessageBox)(CGWnd* pBox, int nType, void (*pfnOnButton)());  // 0x644C90
 // The frame clock of the renderer / sound facade (free, unported; the receiver is ECX).
 extern void (__thiscall* FrameClock_Advance)(void* pOwner, DWORD dwElapsedMs);                  // 0xBBDA80
 
@@ -62,7 +48,7 @@ namespace
 
     const wchar_t* GetUiText(const wchar_t* pszKey)
     {
-        return TextTable_GetText(&g_nameTextTable, pszKey)->c_str();
+        return g_TextStringManager.GetText(pszKey)->c_str();
     }
 }
 
@@ -117,18 +103,18 @@ int CPSOuterInterface::GetClassMetadataValue()
     return (int)g_CPSOuterInterfaceRuntimeClass.pParent;
 }
 
-CIFWnd* CPSOuterInterface::FindLogTextBox()
+CIFTextBox* CPSOuterInterface::FindLogTextBox()
 {
-    return CInterfaceResource_FindValueByKey(&m_resource, LOG_TEXTBOX_ID, 1);
+    return static_cast<CIFTextBox*>(m_resource.FindValueByKey(LOG_TEXTBOX_ID, true));
 }
 
 // 0x860CA0
 DWORD CPSOuterInterface::GetLogTextColor()
 {
-    CIFWnd* pLog = FindLogTextBox();
+    CIFTextBox* pLog = FindLogTextBox();
     if ( !pLog )
         return 0;
-    return pLog->FontTextureView().dwColorDefault;
+    return pLog->FontTexture().m_dwDefaultColor;
 }
 
 // slot 5 (0x860C60)
@@ -137,9 +123,9 @@ void CPSOuterInterface::OnTimer(DWORD dwTimerId)
     if ( dwTimerId == TIMER_LOG_CLEAR )
     {
         KillTimer(dwTimerId);
-        CIFWnd* pLog = FindLogTextBox();
+        CIFTextBox* pLog = FindLogTextBox();
         if ( pLog )
-            CIFTextBox_Clear(pLog);
+            pLog->Clear();
     }
     CPSilkroad::OnTimer(dwTimerId);
 }
@@ -183,9 +169,10 @@ void CPSOuterInterface::ShowQuitDialog()
     }
     else
     {
-        CGWnd* pBox = CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox, 0, 0);
-        CIFMessageBox_SwitchBoxType(pBox, 1);
-        CIFMessageBox_SetupMessageBox(pBox, 1, NULL);
+        CIFMessageBox* pBox = static_cast<CIFMessageBox*>(
+            CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox, 0, 0));
+        pBox->SwitchBoxType(CIFMessageBox::LAYOUT_INFORMATION);
+        pBox->SetupMessageBox(CIFMessageBox::MSGBOX_NETOFF, 0);
     }
     if ( m_nInputBlockDepth > 0 )
         AdjustInputLockCount(0);
@@ -203,10 +190,10 @@ void CPSOuterInterface::HandleDisconnect(CMsgStreamBuffer* pMsg)
     g_pClientNet->GetServerNotice(&notice);
     LWString strNotice = FormatTimeNoticeMessage(&notice);
 
-    CIFWnd* pLog = FindLogTextBox();
+    CIFTextBox* pLog = FindLogTextBox();
     if ( pLog )
     {
-        CIFTextBox_AddTextDefaultColors(pLog, &strNotice, 0, kNoticeTextColor, 1);
+        pLog->SetTextColored(strNotice, 0, kNoticeTextColor, 1);
         KillTimer(TIMER_LOG_CLEAR);
         AddTimer(TIMER_LOG_CLEAR, LOG_CLEAR_DELAY_MS);
     }
@@ -215,11 +202,11 @@ void CPSOuterInterface::HandleDisconnect(CMsgStreamBuffer* pMsg)
 // 0x8613B0
 void CPSOuterInterface::ShowErrorMessage(const wchar_t* pszText, DWORD dwColor)
 {
-    CIFWnd* pLog = FindLogTextBox();
+    CIFTextBox* pLog = FindLogTextBox();
     if ( pLog && !IsExactKindOf(&g_CPSVersionCheckRuntimeClass) )
     {
         LWString strText(pszText);
-        CIFTextBox_AddTextDefaultColors(pLog, &strText, 0, dwColor, 1);
+        pLog->SetTextColored(strText, 0, dwColor, 1);
         g_pSoundBody->PlayUiSound(L"snd_error");   // slot 10
         KillTimer(TIMER_LOG_CLEAR);
         AddTimer(TIMER_LOG_CLEAR, LOG_CLEAR_DELAY_MS);

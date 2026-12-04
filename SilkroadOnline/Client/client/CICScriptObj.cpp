@@ -1,4 +1,5 @@
 #include "CICScriptObj.h"
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
@@ -15,6 +16,7 @@
 #include "SCObjCharacterView.h"
 #include "ICScriptObjManager.h"                 // g_ICScriptObjManager
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
+#include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): FindCharLodData
 
 // --- statics of icscriptobj.cpp -----------------------------------------------------------------------
 // 0xEF1D38: the pool of the queued move commands (CMemPool<"S10003", SMoveCommand, 100, 1>).
@@ -30,22 +32,16 @@ extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoD
 
 
 // The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported); returns the model record.
-struct SGlobalIdHashMapView;
-extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
 // The default animation name of a rider (an LString global).
 extern LString g_strRiderAnimation;      // 0x00EC62F0
 
 // The text table (unported).
-extern char g_nameTextTable;             // 0x00EEDE90
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
-extern SCharLodData* (__thiscall* FindInGlobalIdHashMap)(SGlobalIdHashMapView* pMap, DWORD dwId,
-                                                         const SObjectDefinition* pFallback);   // 0xA95D30
 // The text table lookup (free; receiver = the table).
-extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
 
 namespace
 {
@@ -196,7 +192,7 @@ int CICScriptObj::InitializeScriptCharacter(CCharacterData* pData, WORD wRegion,
     if (!bKeepFlags)
         m_dwUnknown464 |= kUserFlagNoKeep;      // inline 0x9C7A90
     m_pCharRecord->dwBCRadius = kScriptBCRadius;
-    m_pLodData = FindInGlobalIdHashMap(&g_globalIdHashMap, m_dwRefObjId, m_pCharRecord);
+    m_pLodData = g_GlobalEffectManager.FindCharLodData(m_dwRefObjId, m_pCharRecord);
     if (m_pLodData)
         m_dwExtraRefData = m_pLodData->dwExtraRefData;
 
@@ -244,7 +240,7 @@ int CICScriptObj::SetupScriptCharacter(const LWString& strCodeName, WORD wRegion
 
     m_pCharRecord = pData->GetRecord();
     m_dwRefObjId = m_pCharRecord->dwID;
-    m_pLodData = FindInGlobalIdHashMap(&g_globalIdHashMap, m_dwRefObjId, m_pCharRecord);
+    m_pLodData = g_GlobalEffectManager.FindCharLodData(m_dwRefObjId, m_pCharRecord);
     if (m_pLodData)
         m_dwExtraRefData = m_pLodData->dwExtraRefData;
 
@@ -266,14 +262,14 @@ int CICScriptObj::SetupScriptCharacter(const LWString& strCodeName, WORD wRegion
     m_fHwanSpeedRatio = kScriptHwanSpeed;
 
     // The name from the name table; an unnamed record takes its original object's name.
-    const LWString* pName = GetTextByAnsiKey(&g_nameTextTable, &m_pCharRecord->strNameStrID);
+    const LWString* pName = g_TextStringManager.GetText(m_pCharRecord->strNameStrID);
     m_strName.assign(pName->c_str(), wcslen(pName->c_str()));
     if (m_strName.empty())
     {
         SObjectDefinition* pOrg = reinterpret_cast<SObjectDefinition*>(
             g_GlobalDataManager.sub_9461A0(m_pCharRecord->strOrgObjCodeName));
         if (pOrg)
-            m_strName.assign(GetTextByAnsiKey(&g_nameTextTable, &pOrg->strNameStrID)->c_str());
+            m_strName.assign(g_TextStringManager.GetText(pOrg->strNameStrID)->c_str());
     }
 
     LoadModelWithFallback(&m_pCharRecord->strModelFile, 1);

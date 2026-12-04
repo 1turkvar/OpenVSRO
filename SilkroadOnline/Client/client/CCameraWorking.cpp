@@ -3,6 +3,8 @@
 // The time epsilon below which a segment is treated as zero-length (float constant 1e-4, as in 0x4E55E0
 // / 0x4E5770); written as the exact widened value the binary compares against.
 static const float kTimeEpsilon = 0.00009999999747378752f;
+// The side of a region in world units (Advance carries the position across the region edges).
+static const float kRegionSize = 1920.0f;
 
 // ---------------- SCameraVecTrack ----------------
 
@@ -102,6 +104,25 @@ const float* SCameraVecTrack::EvaluateSegment(float alpha, int seg)
     return result;
 }
 
+// 0x4E6040
+int SCameraVecTrack::InsertKey(float t, const float* pPosition)
+{
+    SPosKey key;
+    key.x = pPosition[0];
+    key.y = pPosition[1];
+    key.z = pPosition[2];
+    key.time = t;
+    int nIndex = 0;
+    LVector<SPosKey>::Type::iterator it = keys.begin();
+    for ( ; it != keys.end(); ++it, ++nIndex )
+    {
+        if ( it->time - t > 0.0f )
+            break;
+    }
+    keys.insert(it, key);
+    return nIndex;
+}
+
 // ---------------- SCameraScalarTrack ----------------
 
 // 0x4E6AB0 / init 0x4E6320
@@ -188,6 +209,23 @@ const float* SCameraScalarTrack::EvaluateSegment(float alpha, int seg)
     return &result;
 }
 
+// 0x4E6170
+int SCameraScalarTrack::InsertKey(float t, const float* pValue)
+{
+    SScalarKey key;
+    key.value = *pValue;
+    key.time = t;
+    int nIndex = 0;
+    LVector<SScalarKey>::Type::iterator it = keys.begin();
+    for ( ; it != keys.end(); ++it, ++nIndex )
+    {
+        if ( it->time - t > 0.0f )
+            break;
+    }
+    keys.insert(it, key);
+    return nIndex;
+}
+
 // ---------------- CCameraWorking ----------------
 
 // 0x4E6C40
@@ -236,5 +274,65 @@ void CCameraWorking::OffsetPositions(const float* offset)
         it->x += offset[0];
         it->y += offset[1];
         it->z += offset[2];
+    }
+}
+
+// 0x4E67B0
+int CCameraWorking::AddKey(float fTime, const float* pPosition, const float* pTrack)
+{
+    for ( int i = 0; i < 4; ++i )
+        scalarTrack[i].InsertKey(fTime, &pTrack[i]);
+    duration = scalarTrack[0].keys.empty() ? 0.0f : scalarTrack[0].keys.back().time;
+    if ( posTrack.keys.empty() )
+    {
+        pos[0] = pPosition[0];
+        pos[1] = pPosition[1];
+        pos[2] = pPosition[2];
+        for ( int i = 0; i < 4; ++i )
+            trackValue[i] = pTrack[i];
+    }
+    return posTrack.InsertKey(fTime, pPosition);
+}
+
+// 0x4E5BF0
+void CCameraWorking::Advance(float fSeconds)
+{
+    curTime += fSeconds;
+    if ( duration < curTime )
+    {
+        if ( loop )
+        {
+            do
+                curTime -= duration;
+            while ( duration < curTime );
+        }
+        else
+        {
+            curTime = duration;
+        }
+    }
+
+    const float* pSampled = posTrack.Evaluate(curTime);
+    pos[0] = pSampled[0];
+    pos[1] = pSampled[1];
+    pos[2] = pSampled[2];
+    for ( int i = 0; i < 4; ++i )
+        trackValue[i] = *scalarTrack[i].Evaluate(curTime);
+
+    // Carry the position into its region (x sector in the low byte, z sector in the high byte).
+    regionId = baseRegionId;
+    if ( regionId && !(regionId & 0x8000) )
+    {
+        BYTE bySectorX = LOBYTE(regionId);
+        BYTE bySectorZ = HIBYTE(regionId);
+        for ( ; pos[0] >= kRegionSize; pos[0] -= kRegionSize )
+            ++bySectorX;
+        for ( ; pos[2] >= kRegionSize; pos[2] -= kRegionSize )
+            ++bySectorZ;
+        for ( ; pos[0] < 0.0f; pos[0] += kRegionSize )
+            --bySectorX;
+        for ( ; pos[2] < 0.0f; pos[2] += kRegionSize )
+            --bySectorZ;
+        regionId = MAKEWORD(bySectorX, bySectorZ);
     }
 }

@@ -114,3 +114,9 @@ int ReleaseCachedTextureNow(const LString& strName)
 {
     return g_Game.m_mediaTextures.ReleaseNow(strName);
 }
+
+// 0x500490
+int ReleaseParticleTextureNow(const LString& strName)
+{
+    return g_Game.m_particleTextures.ReleaseNow(strName);
+}

@@ -6,6 +6,8 @@
 #include "BSNet/CClassLink.h"                   // CClassLink<T>
 #include "SGWndRuntimeClass.h"
 #include "CIGIDObject.h"                        // the GID object list and its distance fields
+#include "CIFWnd.h"                             // ScaleInterfaceToViewport
+#include "CD3DApplication.h"                    // g_fScreenScaleX / g_fScreenScaleY
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): camera position
 #include "SDistanceIndexView.h"
 
@@ -125,4 +127,23 @@ void CPSilkroad::UpdateChildrenAndOrder()
 void CPSilkroad::ShowQuitDialog()
 {
     // Empty hook (single `retn`).
+}
+
+// 0x849C70
+void ScaleInterfaceToViewport(CIFWnd* pWnd, int bKeepAspect)
+{
+    RECT rc;   // {x, y, cx, cy}
+    pWnd->GetRect(&rc);
+    int nX = (int)((double)rc.left * g_fScreenScaleX + 0.5);
+    int nWidth = (int)(g_fScreenScaleX * (double)rc.right + 0.5);
+    const int nY = (int)((double)rc.top * g_fScreenScaleY + 0.5);
+    const int nHeight = (int)(g_fScreenScaleY * (double)rc.bottom + 0.5);
+    if ( bKeepAspect )
+    {
+        const int nExcess = nWidth - 4 * nHeight / 3;
+        nX += nExcess / 2;
+        nWidth += 2 * (nExcess / -2);
+    }
+    pWnd->SetPosition(nX, nY);
+    pWnd->SetExtentAlias(nWidth, nHeight);
 }

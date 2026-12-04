@@ -8,11 +8,15 @@
 #include "CIFWnd.h"                             // the controls of the layout
 #include "CCameraWorking.h"                     // the intro camera path (m_pCamera)
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): its camera, the next process
-#include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state wrapper)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "Launcher/ClientNet.h"                 // g_pClientNet: the gateway requests
 #include "SWorldView.h"                         // g_World
-#include "SIntroView.h"                         // g_Intro: the intro movie
-#include "SIFScrollBarView.h"                   // the unity-server scroll bar position
+#include "CIntro.h"                             // g_Intro: the intro camera path and script
+#include "CIFScrollBar.h"                       // the unity-server scroll bar (control 71)
+#include "CIFSliderCtrl.h"                      // the server list's and the unity window's sliders
+#include "CIFButton.h"                          // the slider buttons, the "[Block Detail]" button
+#include "CIFConfirmbox.h"                      // the confirmation-code box (control 47)
+#include "CInterfaceResource.h"                 // m_resource: the pstitle.txt layouts
 #include "gfx/gfxmainframe/FrameTime.h"         // g_fElapsedTime
 #include <stdio.h>                              // swprintf_s / sprintf_s / strcpy_s
 #include <stdlib.h>                             // rand / _wtof
@@ -24,7 +28,14 @@
 #include "gfx/gfxmainframe/StringSeparatorsW.h" // STRING_SEPARATORS_W
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (ProcessPacket)
 #include "CIFStatic.h"                          // the overlay / text labels, the version label
-#include "CLinkedScroll.h"
+#include "CIFEdit.h"                            // the account / password edits (41 / 42)
+#include "CTextStringManager.h"                 // g_TextStringManager: the UI texts
+#include "CPSilkroad.h"                         // ScaleInterfaceToViewport
+#include "CPSCharacterCreateEurope.h"           // FindWideSubstring
+#include "ClientMsg.h"                          // DispatchOptionalClientCallback (the camera frame)
+#include "CIGIDObject.h"                        // SetOriginRegion (the intro camera's region)
+#include "gfx/gfxmainframe/RegistryString.h"    // Read / WriteRegistryString (the last server)
+#include "CGFontTexture.h"                      // the version label's colour
 #include "CMsgHooker.h"                         // g_pMsgHooker
 #include "CControler.h"                         // g_szScreenShotTag
 #include "CNGFontCharManager.h"                 // SNGFont (the block-detail button font)
@@ -32,8 +43,9 @@
 #include "CGame.h"                              // g_Game: the client settings, the media pack; GetCurrentDisplayConfig
 #include "client.h"                             // g_szServerName (written by SelectServer)
 #include "CGEffSoundBody.h"                     // g_pSoundBody
-#include "SIFOListCtrlView.h"                   // the server list's row fields
-#include "SIFLinkedScrollWndView.h"             // the unity text's CLinkedScroll part
+#include "CIFOListCtrl.h"                      // the server list (control 51)
+#include "CIFTextBox.h"                         // the log box, the unity-server text (control 72)
+#include "CIFMessageBox.h"                     // the "no account" box
 #include "SConfirmCodeImageView.h"              // the confirmation-code picture (0x1002)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager: the unity-server names
 
@@ -51,120 +63,18 @@ extern SGWndRuntimeClass g_CPSCharacterSelectRuntimeClass;   // 0x00EED914
 extern BYTE g_CPSTitleMessageMap_DD8A68;
 
 extern SWorldView  g_worldView;     // 0x01101950 (accessor 0x9EDD60 inlined)
-extern SIntroView  g_Intro;         // 0x00EE7BE8 CIntro
 // 0x00EED9B8: the unity-server window is active (LoadServerList found event\unity_server.txt).
 extern int g_bUnityServer;
 
-// --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CInterfaceResource::FindValueByKey (unported): the child interface window with control id nKey.
-extern CIFWnd* (__thiscall* CInterfaceResource_FindValueByKey)(CInterfaceResource* pResource, int nKey,
-                                                               int nOne);                       // 0x8B51F0
-// CUdpPingClient (unported; the object is m_pingClient).
-extern void (__thiscall* CUdpPingClient_Construct)(SUdpPingClientView* pClient);                // 0x4AB180
-extern void (__thiscall* CUdpPingClient_Destruct)(SUdpPingClientView* pClient);                 // 0x4AB2D0
-extern void (__thiscall* CUdpPingClient_Close)(SUdpPingClientView* pClient);                    // 0x4AB380
-extern void (__thiscall* CUdpPingClient_PingEndpoints)(SUdpPingClientView* pClient, WORD wId);  // 0x4AB5A0
-// CCameraWorking::Advance (index UpdateCameraPath, unported): advance the path by fSeconds and sample it.
-extern void (__thiscall* CCameraWorking_Advance)(CCameraWorking* pCamera, float fSeconds);       // 0x4E5BF0
-// CIntro::ReleaseMovie (unported).
-extern void (__thiscall* CIntro_ReleaseMovie)(SIntroView* pIntro);                               // 0x56A950
-// CIFOListCtrl / CIFScrollBar / CIFSliderCtrl (unported).
-extern int  (__thiscall* CIFOListCtrl_SetSelectedRow)(CIFWnd* pList, int nRow);                  // 0x80E320
-extern int  (__thiscall* CIFOListCtrl_SetFirstVisibleRow)(CIFWnd* pList, int nRow);              // 0x80E3F0
-extern int  (__thiscall* CIFScrollBar_SetPos)(CIFWnd* pScrollBar, int nPos);                     // 0x659150
-extern void (__thiscall* CIFSliderCtrl_SetPos)(CIFWnd* pSlider, int nPos, int bNotify);           // 0x6598A0
-// The cached render-state setter of the device wrapper.
-extern int  (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);          // 0x471360
-
-// Free functions (unported).
-// 0x834BC0: forward the camera frame to the sound listener at 0x00EED340 (its slot 4) when it exists.
-extern void DispatchOptionalClientCallback(const D3DXVECTOR3* pPosition, const D3DXVECTOR3* pFront,
-                                           const D3DXVECTOR3* pTop);
-
 // --- login screen (ProcessPacket / OnCreate and their helpers) ---------------------------------------
 
-// Runtime-class records (defined with the class registration).
-extern SGWndRuntimeClass g_CIFButtonRuntimeClass;       // 0x00EE9828 (the "[Block Detail]" button)
-extern SGWndRuntimeClass g_CIFMessageBoxRuntimeClass;   // 0x00EE95A0
+// Runtime-class records (defined with the class registration; CIFButton's comes with CIFButton.h,
+// CIFMessageBox's with CIFMessageBox.h).
 
-// The text table of the UI strings (receiver of GetText).
-extern char g_nameTextTable;                    // 0x00EEDE90
 // 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
 extern int g_nOuterScreenFlag;
 // 0x00EED9BC: the shard of the last login request.
 extern int g_nSelectedShardId;
-
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
-
-// CInterfaceResource (unported): the layout file of the screen, the controls of one of its layouts.
-extern void (__thiscall* CInterfaceResource_SetResourceNameAndHash)(CInterfaceResource* pResource,
-                                                                   const char* pszName);         // 0x8B50A0
-extern void (__thiscall* CInterfaceResource_CreateControlsFromLayout)(CInterfaceResource* pResource,
-                                                                     LString strLayout,
-                                                                     CGWnd* pParent);            // 0x8B5580
-// CUdpPingClient (unported; the object is m_pingClient).
-extern void (__thiscall* CUdpPingClient_InitializeSocket)(SUdpPingClientView* pClient, HWND hWnd,
-                                                          UINT nMessage);                         // 0x4AB350
-extern void (__thiscall* CUdpPingClient_AddEndpoint)(SUdpPingClientView* pClient, WORD wId,
-                                                     const std::string& strHost, WORD wPort);     // 0x4AB3F0
-// CIFOListCtrl (unported): the server list.
-extern int  (__thiscall* CIFOListCtrl_FindRowByText)(CIFWnd* pList, int nColumn, const wchar_t* pszText); // 0x80E640
-extern void (__thiscall* CIFOListCtrl_GetCellText)(CIFWnd* pList, int nRow, int nColumn, LWString* pOut); // 0x80E260
-extern void (__thiscall* CIFOListCtrl_GetCellData)(CIFWnd* pList, int nRow, int nColumn, int* pOut);      // 0x80E2C0
-extern void (__thiscall* CIFOListCtrl_ClearRows)(CIFWnd* pList);                                           // 0x80DDC0
-extern void (__thiscall* CIFOListCtrl_InsertRow)(CIFWnd* pList, int nRow, LWString strText, int nData,
-                                                 DWORD dwColor);                                           // 0x80DE20
-extern void (__thiscall* CIFOListCtrl_SetCellText)(CIFWnd* pList, int nRow, int nColumn, LWString strText,
-                                                   int nData, DWORD dwColor);                              // 0x80E130
-extern void (__thiscall* CIFOListCtrl_SetColumnTextStyleAlternate)(CIFWnd* pList, int nStyle);            // 0x80E4D0
-extern void (__thiscall* CIFOListCtrl_AddColumn)(CIFWnd* pList, int nX, int nWidth);                       // 0x80EED0
-extern void (__thiscall* CIFOListCtrl_SetHighlightRect)(CIFWnd* pList, int nX, int nY, int nCx, int nCy);  // 0x80CD50
-extern void (__thiscall* CIFOListCtrl_SetSelectionTexture)(CIFWnd* pList, LString strTexture);             // 0x80D5D0
-extern void (__thiscall* CIFOListCtrl_SetHoverTexture)(CIFWnd* pList, LString strTexture);                 // 0x80D690
-extern void (__thiscall* CIFOListCtrl_SetColumnEnabled)(CIFWnd* pList, int nColumn, int nEnabled);        // 0x80E390
-// CIFSliderCtrl (unported): the server list's and the unity window's sliders.
-extern void (__thiscall* CIFSliderCtrl_SetOrientation)(CIFWnd* pSlider, BYTE byOrientation);              // 0x659850
-extern void (__thiscall* CIFSliderCtrl_BindSliderControls)(CIFWnd* pSlider, CIFWnd* pFirst, CIFWnd* pSecond,
-                                                           CIFWnd* pThumb);                                // 0x659620
-extern void (__thiscall* CIFSliderCtrl_SetSliderValue)(CIFWnd* pSlider, int nValue);                       // 0x659840
-extern void (__thiscall* CIFSliderCtrl_SetRange)(CIFWnd* pSlider, int nMin, int nMax, int nStep,
-                                                 int bNotify);                                             // 0x6599E0
-// CIFEdit (unported): the account / password edits.
-extern HIMC (__thiscall* CIFEdit_AddEditStyle)(CIFWnd* pEdit, int nStyle);                                 // 0x635150
-extern char (__thiscall* CIFEdit_IsFocused)(CIFWnd* pEdit);                                                // 0x634EA0
-// CIFTextBox (unported; index name SetField0x39C): the log box (control 500) gets 15.
-extern int  (__thiscall* CIFTextBox_SetField39C)(CIFWnd* pTextBox, int nValue);                            // 0x638C20
-// CIFConfirmbox (unported): the confirmation-code box (control 47).
-extern void (__thiscall* CIFConfirmbox_LoadConfirmationBitmap)(CIFWnd* pBox, int nWidth, int nHeight,
-                                                               int nPackedSize, int nDataSize,
-                                                               const BYTE* pData);                         // 0x62CAB0
-extern void (__thiscall* CIFConfirmbox_ResetInput)(CIFWnd* pBox);                                          // 0x62CAF0
-// CIFMessageBox (unported). pfnOnButton: the plain function a button of the box calls.
-extern void (__thiscall* CIFMessageBox_SwitchBoxType)(CGWnd* pBox, int nType);                             // 0x643C20
-extern void (__thiscall* CIFMessageBox_SetupMessageBox)(CGWnd* pBox, int nType, void (*pfnOnButton)());    // 0x644C90
-// The embedded CGFontTexture of a CTextBoard (unported): every colour slot.
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* pFont, DWORD dwColor);                      // 0x8B2B70
-// SNGFont (font creation is foreign): build the GDI faces of a font record.
-extern int  (__thiscall* SNGFont_CreateFaces)(SNGFont* pFont, int nHeight, short nPointSize,
-                                              const char* pszName, char a, char b, char c);                // 0xBAA110
-// CIntro (unported): the last key of the intro camera path (defaults kept when there is none).
-extern void (__thiscall* CIntro_GetLastCameraKeyframe)(SIntroView* pIntro, WORD* pRegionId,
-                                                       D3DXVECTOR3* pPosition, float* pTrack);             // 0x56BE40
-// CCameraWorking::AddKey (index AddCameraKey, unported): a key of all five tracks at fTime.
-extern void (__thiscall* CCameraWorking_AddKey)(CCameraWorking* pCamera, float fTime,
-                                                const D3DXVECTOR3* pPosition, const float* pTrack);        // 0x4E67B0
-
-// Free functions (unported).
-// 0x849C70: scale an interface window from the 1024x768 layout to the screen.
-extern void ScaleInterfaceToViewport(CIFWnd* pWnd, int nZero);
-// 0x4FB510: make wRegionId the active region and refresh the region list (the intro camera's region).
-extern void SetActiveIdAndRefreshList(WORD wRegionId);
-// 0xBB7930 / 0xBB79D0: read / write a registry string value (nonzero on success).
-extern int  ReadRegistryString(HKEY hRoot, const char* pszKey, const char* pszValue, BYTE* pData,
-                               DWORD* pcbData);
-extern int  WriteRegistryString(HKEY hRoot, const char* pszKey, const char* pszValue, const BYTE* pData);
-// 0x854790: the BYTE offset (not the character index) of the first pszFind in psz, -1 when none.
-extern int  FindWideSubstring(const wchar_t* psz, const wchar_t* pszFind);
 
 namespace
 {
@@ -175,7 +85,7 @@ namespace
 // 0x86CF10
 CPSTitle::CPSTitle()   // : CPSOuterInterface(); the maps, strings and the list empty
 {
-    CUdpPingClient_Construct(&m_pingClient);   // constructed between m_strSelectedChannel and m_pingServers
+    // m_pingClient: constructed between m_strSelectedChannel and m_pingServers (0x4AB180).
     m_dwPingStamp = 1;
     g_worldView.vfptr->SetOption(&g_worldView, WORLD_OPTION_TITLE, 2);
     m_pBlockDetailWnd = NULL;
@@ -204,17 +114,16 @@ void CPSTitle::DestroyObject(CPSTitle* pObject)
 }
 
 // slot 2 real destructor body (0x86CD60): close the ping client, schedule the block-detail popup for
-// deletion; then the members (the ping client between m_pingServers and m_strSelectedChannel in the
-// original) and ~CPSOuterInterface.
+// deletion; then the members (the ping client, 0x4AB2D0, between m_pingServers and m_strSelectedChannel)
+// and ~CPSOuterInterface.
 CPSTitle::~CPSTitle()
 {
-    CUdpPingClient_Close(&m_pingClient);
+    m_pingClient.Close();
     if ( m_pBlockDetailWnd )
     {
         CGWnd::ScheduleWindowDelete(m_pBlockDetailWnd);
         m_pBlockDetailWnd = NULL;
     }
-    CUdpPingClient_Destruct(&m_pingClient);
 }
 
 // slot 0 (0x86CEF0)
@@ -237,7 +146,7 @@ void* CPSTitle::GetSharedDispatchMetadata()
 
 CIFWnd* CPSTitle::FindControl(int nControlId)
 {
-    return CInterfaceResource_FindValueByKey(&m_resource, nControlId, 1);
+    return m_resource.FindValueByKey(nControlId, true);
 }
 
 // slot 5 (0x864D40)
@@ -255,7 +164,7 @@ void CPSTitle::OnTimer(DWORD dwTimerId)
 char CPSTitle::OnDestroy()
 {
     g_worldView.vfptr->SetOption(&g_worldView, WORLD_OPTION_LOD, 1);
-    CIntro_ReleaseMovie(&g_Intro);
+    g_Intro.ReleaseScript();
     return 1;
 }
 
@@ -273,7 +182,7 @@ void CPSTitle::UpdateChildrenAndOrder()
             ++m_dwPingStamp;
             for ( LMap<DWORD, SPingServer>::Type::iterator it = m_pingServers.begin(); it != m_pingServers.end(); ++it )
                 it->second.dwRefreshStamp = m_dwPingStamp;
-            CUdpPingClient_PingEndpoints(&m_pingClient, PING_ALL_ENDPOINTS);
+            m_pingClient.PingTarget(PING_ALL_ENDPOINTS);
             m_fPingTimer = kPingIntervalSec;
         }
     }
@@ -292,7 +201,7 @@ void CPSTitle::UpdateChildrenAndOrder()
     SGFXCamera& camera = g_pMainFrame->m_Camera;
     if ( m_pCamera->duration != 0.0f )
     {
-        CCameraWorking_Advance(m_pCamera, g_fElapsedTime);
+        m_pCamera->Advance(g_fElapsedTime);
         camera.vLookAt.x = m_pCamera->pos[0];
         camera.vLookAt.y = m_pCamera->pos[1];
         camera.vLookAt.z = m_pCamera->pos[2];
@@ -310,20 +219,20 @@ void CPSTitle::UpdateChildrenAndOrder()
 
     if ( g_bUnityServer )
     {
-        CIFWnd* pSlider = FindControl(CONTROL_UNITY_SLIDER);
-        SIFScrollBarView* pScrollBar = reinterpret_cast<SIFScrollBarView*>(FindControl(CONTROL_UNITY_SCROLL));
-        CIFSliderCtrl_SetPos(pSlider, pScrollBar->nPos, 1);
+        CIFSliderCtrl* pSlider = static_cast<CIFSliderCtrl*>(FindControl(CONTROL_UNITY_SLIDER));
+        const CIFScrollBar* pScrollBar = static_cast<CIFScrollBar*>(FindControl(CONTROL_UNITY_SCROLL));
+        pSlider->SetPos(pScrollBar->m_nPos, TRUE);
     }
 
-    if ( g_Intro.pMovie )
-        g_Intro.pMovie->vfptr->Update(g_Intro.pMovie);
+    if ( CGWnd* pScriptWnd = g_Intro.GetScriptWnd() )
+        pScriptWnd->UpdateChildrenAndOrder();
 }
 
 // slot 13 (0x869430)
 int CPSTitle::DispatchEnabledPhases()
 {
     CPSOuterInterface::DispatchEnabledPhases();
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, 1);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, 1);
     return g_worldView.vfptr->Draw(&g_worldView, 0);
 }
 
@@ -384,19 +293,22 @@ int CPSTitle::HandleLoginConfirmation(int /*wParam*/, int /*lParam*/)
 // 0x864CB0 (notify 0x806D from control 51)
 int CPSTitle::OnServerListRowNotify(const SControlNotify* pNotify, int /*nUnused*/)
 {
-    return CIFOListCtrl_SetSelectedRow(FindControl(CONTROL_SERVER_LIST), pNotify->nValue);
+    return static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST))->SetSelectedRow(pNotify->nValue);
 }
 
 // 0x864CE0 (notify 0x806B from control 54)
 int CPSTitle::OnServerSliderScrolled(const SControlNotify* pNotify, int /*nUnused*/)
 {
-    return CIFOListCtrl_SetFirstVisibleRow(FindControl(CONTROL_SERVER_LIST), pNotify->nValue);
+    static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST))->SetFirstVisibleRow(pNotify->nValue);
+    return pNotify->nValue;   // the original returns SetFirstVisibleRow's EAX residue (unused by the dispatcher)
 }
 
 // 0x864D10 (notify 0x806B from control 76)
 int CPSTitle::OnUnitySliderScrolled(const SControlNotify* pNotify, int /*nUnused*/)
 {
-    return CIFScrollBar_SetPos(FindControl(CONTROL_UNITY_SCROLL), pNotify->nValue);
+    CIFScrollBar* pScrollBar = static_cast<CIFScrollBar*>(FindControl(CONTROL_UNITY_SCROLL));
+    pScrollBar->SetPos(pNotify->nValue);
+    return pNotify->nValue;   // the original returns SetPos's EAX residue (unused by the dispatcher)
 }
 
 // =====================================================================================================
@@ -477,12 +389,7 @@ namespace
 
     const wchar_t* GetUiText(const wchar_t* pszKey)
     {
-        return TextTable_GetText(&g_nameTextTable, pszKey)->c_str();
-    }
-
-    SIFOListCtrlView* AsListView(CIFWnd* pList)
-    {
-        return reinterpret_cast<SIFOListCtrlView*>(pList);
+        return g_TextStringManager.GetText(pszKey)->c_str();
     }
 
     int ClampToZero(int nValue)
@@ -640,8 +547,7 @@ int CPSTitle::ReturnZeroForArgument(void* pArg)
                         // BUG(CL-1202): the font record is a local: the button keeps a handle to it after
                         // it is gone (and its GDI faces are never released).
                         SNGFont font;
-                        SNGFont_CreateFaces(&font, 2, 10, WideToLString(GetUiText(L"UIC_STT_FONTNAME")).c_str(),
-                                            0, 0, 0);
+                        font.CreateFaces(2, 10, WideToLString(GetUiText(L"UIC_STT_FONTNAME")).c_str(), 0, 0, 0);
                         m_pBlockDetailWnd->SetFontHandle((int)(INT_PTR)&font);
                         m_pBlockDetailWnd->SetLayoutValue1(0);
                         m_pBlockDetailWnd->SetText(L"[Block Detail]");
@@ -670,10 +576,13 @@ int CPSTitle::ReturnZeroForArgument(void* pArg)
                 rcBox.left   = (GetCurrentDisplayConfig()->nScreenWidth - rcBox.right) / 2;
                 rcBox.top    = (GetCurrentDisplayConfig()->nScreenHeight - rcBox.bottom) / 2;
                 s_pNoAccountBoxOwner = this;
-                CGWnd* pBox = CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox,
-                                               CONTROL_NO_ACCOUNT_BOX, 0);
-                CIFMessageBox_SwitchBoxType(pBox, 1);
-                CIFMessageBox_SetupMessageBox(pBox, 2, &CPSTitle::OpenUrlInBrowser);
+                CIFMessageBox* pBox = static_cast<CIFMessageBox*>(
+                    CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox,
+                                     CONTROL_NO_ACCOUNT_BOX, 0));
+                pBox->SwitchBoxType(CIFMessageBox::LAYOUT_INFORMATION);
+                // The alternate button runs the "default" parameter: the home-page opener.
+                CIFMessageBox::PFN_ACTION pfnOpenHomePage = &CPSTitle::OpenUrlInBrowser;
+                pBox->SetupMessageBox(CIFMessageBox::MSGBOX_NO_ACCOUNT, (DWORD)pfnOpenHomePage);
                 break;
             }
             case ACCOUNT_FREE_USER_BLOCKED:
@@ -727,16 +636,15 @@ int CPSTitle::ReturnZeroForArgument(void* pArg)
         if ( g_pClientNet )
         {
             const SConfirmCodeImageView* pImage = g_pConfirmCodeImage;
-            CIFConfirmbox_LoadConfirmationBitmap(FindControl(CONTROL_CONFIRM_CODE_BOX), pImage->wWidth,
-                                                 pImage->wHeight, pImage->wPackedSize, pImage->wDataSize,
-                                                 pImage->abyData);
+            static_cast<CIFConfirmbox*>(FindControl(CONTROL_CONFIRM_CODE_BOX))->LoadConfirmationBitmap(
+                pImage->wWidth, pImage->wHeight, pImage->wPackedSize, pImage->wDataSize, pImage->abyData);
             m_bLoginPending = 1;
             FindControl(CONTROL_CONFIRM_CODE_BOX)->SetVisible(1);
             FindControl(CONTROL_CONFIRM_CODE_BOX)->SetEnabled(1);
-            CIFWnd* pBox = FindControl(CONTROL_CONFIRM_CODE_BOX);
+            CIFConfirmbox* pBox = static_cast<CIFConfirmbox*>(FindControl(CONTROL_CONFIRM_CODE_BOX));
             pBox->SetVisible(1);
             pBox->SetEnabled(1);
-            CIFConfirmbox_ResetInput(pBox);
+            pBox->ResetInput();
         }
         break;
 
@@ -756,8 +664,8 @@ int CPSTitle::ReturnZeroForArgument(void* pArg)
     case MSG_PING_SERVER_LIST:
     {
         m_pingServers.clear();
-        CUdpPingClient_Close(&m_pingClient);
-        CUdpPingClient_InitializeSocket(&m_pingClient, g_pMainFrame->GetHWnd(), WM_PING_REPLY);
+        m_pingClient.Close();
+        m_pingClient.Open(g_pMainFrame->GetHWnd(), WM_PING_REPLY);
         BYTE byCount = 0;
         pMsg->ReadBytes(&byCount, sizeof(byCount));
         for ( int nIndex = 0; nIndex < byCount; ++nIndex )
@@ -773,7 +681,7 @@ int CPSTitle::ReturnZeroForArgument(void* pArg)
             sprintf_s(szHost, 255, "%d.%d.%d.%d", dwAddress & 0xFF, (dwAddress >> 8) & 0xFF,
                       (dwAddress >> 16) & 0xFF, dwAddress >> 24);
             std::string strHost(szHost);
-            CUdpPingClient_AddEndpoint(&m_pingClient, (WORD)nIndex, strHost, PING_SERVER_PORT);
+            m_pingClient.AddTarget((WORD)nIndex, strHost, PING_SERVER_PORT);
         }
         m_fPingTimer = 0.0f;
         break;
@@ -819,16 +727,14 @@ char CPSTitle::OnCreate(int nParam)
     m_bServerListRequested = 0;
 
     // The layouts of resinfo\pstitle.txt.
-    CInterfaceResource_SetResourceNameAndHash(&m_resource, "resinfo\\pstitle.txt");
-    CInterfaceResource_CreateControlsFromLayout(&m_resource, LString("Title"), this);
-    CInterfaceResource_CreateControlsFromLayout(&m_resource, LString("Login"), FindControl(CONTROL_LOGIN_WINDOW));
-    CInterfaceResource_CreateControlsFromLayout(&m_resource, LString("Server"),
-                                                FindControl(CONTROL_SERVER_LIST_WINDOW));
-    CInterfaceResource_CreateControlsFromLayout(&m_resource, LString("Slider"), FindControl(CONTROL_SERVER_SLIDER));
-    CInterfaceResource_CreateControlsFromLayout(&m_resource, LString("Channel"), FindControl(CONTROL_CHANNEL_LIST));
-    CInterfaceResource_CreateControlsFromLayout(&m_resource, LString("ChannelList"),
-                                                FindControl(CONTROL_CHANNEL_LIST_FRAME));
-    CInterfaceResource_CreateControlsFromLayout(&m_resource, LString("Validate"), this);
+    m_resource.SetResourceNameAndHash("resinfo\\pstitle.txt");
+    m_resource.CreateControlsFromLayout(LString("Title"), this);
+    m_resource.CreateControlsFromLayout(LString("Login"), FindControl(CONTROL_LOGIN_WINDOW));
+    m_resource.CreateControlsFromLayout(LString("Server"), FindControl(CONTROL_SERVER_LIST_WINDOW));
+    m_resource.CreateControlsFromLayout(LString("Slider"), FindControl(CONTROL_SERVER_SLIDER));
+    m_resource.CreateControlsFromLayout(LString("Channel"), FindControl(CONTROL_CHANNEL_LIST));
+    m_resource.CreateControlsFromLayout(LString("ChannelList"), FindControl(CONTROL_CHANNEL_LIST_FRAME));
+    m_resource.CreateControlsFromLayout(LString("Validate"), this);
     FindControl(CONTROL_UNITY_WINDOW)->SetVisible(0);
 
     // The unity-server window, when event\unity_server.txt opens it.
@@ -837,24 +743,22 @@ char CPSTitle::OnCreate(int nParam)
     g_bUnityServer = LoadServerList(strUnityPath.c_str());
     if ( g_bUnityServer )
     {
-        CInterfaceResource_CreateControlsFromLayout(&m_resource, LString("UnityServer"),
-                                                    FindControl(CONTROL_UNITY_WINDOW));
-        CInterfaceResource_CreateControlsFromLayout(&m_resource, LString("Unity_Slider"),
-                                                    FindControl(CONTROL_UNITY_SLIDER));
-        CIFWnd* pScrollBarWnd = FindControl(CONTROL_UNITY_SCROLL);
-        CIFWnd* pSlider = FindControl(CONTROL_UNITY_SLIDER);
-        CIFSliderCtrl_SetOrientation(pSlider, 0);
-        CIFSliderCtrl_BindSliderControls(pSlider, FindControl(CONTROL_UNITY_SLIDER_UP),
-                                         FindControl(CONTROL_UNITY_SLIDER_DOWN), FindControl(CONTROL_UNITY_SLIDER_THUMB));
-        CIFSliderCtrl_SetSliderValue(pSlider, 234);
-        pScrollBarWnd->SetVisible(0);
-        CIFWnd* pText = FindControl(CONTROL_UNITY_TEXT);
+        m_resource.CreateControlsFromLayout(LString("UnityServer"), FindControl(CONTROL_UNITY_WINDOW));
+        m_resource.CreateControlsFromLayout(LString("Unity_Slider"), FindControl(CONTROL_UNITY_SLIDER));
+        CIFScrollBar* pScrollBar = static_cast<CIFScrollBar*>(FindControl(CONTROL_UNITY_SCROLL));
+        CIFSliderCtrl* pSlider = static_cast<CIFSliderCtrl*>(FindControl(CONTROL_UNITY_SLIDER));
+        pSlider->SetHorizontal(0);
+        pSlider->BindSliderControls(static_cast<CIFButton*>(FindControl(CONTROL_UNITY_SLIDER_UP)),
+                                    static_cast<CIFButton*>(FindControl(CONTROL_UNITY_SLIDER_DOWN)),
+                                    static_cast<CIFButton*>(FindControl(CONTROL_UNITY_SLIDER_THUMB)));
+        pSlider->SetTrackLength(234);
+        pScrollBar->SetVisible(0);
+        // A CIFTextBox: one SetText fills it with several wrapped rows, scrolled by bar 71.
+        CIFTextBox* pText = static_cast<CIFTextBox*>(FindControl(CONTROL_UNITY_TEXT));
         pText->SetText(GetUiText(L"UIO_STT_UNITY_SERVER_CHANGE_WINDOW"));
-        CLinkedScroll* pLinkedScroll = static_cast<SIFLinkedScrollWndView*>(pText);
-        pLinkedScroll->SetScrollBar(reinterpret_cast<CIFScrollBar*>(pScrollBarWnd));
-        const SIFScrollBarView* pScrollBar = reinterpret_cast<const SIFScrollBarView*>(pScrollBarWnd);
-        CIFSliderCtrl_SetPos(pSlider, pScrollBar->nPos, 1);
-        CIFSliderCtrl_SetRange(pSlider, pScrollBar->nRangeMin, pScrollBar->nRangeMax - 4, pScrollBar->nLineStep, 1);
+        pText->SetScrollBar(pScrollBar);
+        pSlider->SetPos(pScrollBar->m_nPos, TRUE);
+        pSlider->SetRange(pScrollBar->GetMin(), pScrollBar->m_nMax - 4, pScrollBar->GetLineStep(), TRUE);
     }
 
     SetInputBlockExceptions(1, FindControl(CONTROL_QUIT_BUTTON));
@@ -867,7 +771,8 @@ char CPSTitle::OnCreate(int nParam)
     ScaleInterfaceToViewport(FindControl(CONTROL_LOGIN_FRAME), 0);
     ScaleInterfaceToViewport(FindControl(CONTROL_LOGIN_CONFIRM), 0);
     LayoutLoginControls();
-    CIFTextBox_SetField39C(FindControl(CONTROL_LOG_TEXTBOX), 15);
+    // The log box: 15-pixel rows (inlined setter 0x638C20).
+    static_cast<CIFTextBox*>(FindControl(CONTROL_LOG_TEXTBOX))->SetRowHeight(15);
 
     // Start state: the title covered in black, the login parts hidden and transparent.
     CIFStatic* pFade1 = static_cast<CIFStatic*>(FindControl(CONTROL_TITLE_FADE_1));
@@ -895,20 +800,21 @@ char CPSTitle::OnCreate(int nParam)
     FindControl(CONTROL_QUIT_BUTTON)->SetAlpha(0);
 
     // The server list, its slider.
-    CIFWnd* pServerSlider = FindControl(CONTROL_SERVER_SLIDER);
-    CIFSliderCtrl_SetOrientation(pServerSlider, 0);
-    CIFSliderCtrl_BindSliderControls(pServerSlider, FindControl(CONTROL_SERVER_SLIDER_UP),
-                                     FindControl(CONTROL_SERVER_SLIDER_DOWN), FindControl(CONTROL_SERVER_SLIDER_THUMB));
-    CIFSliderCtrl_SetSliderValue(pServerSlider, 246);
-    CIFWnd* pList = FindControl(CONTROL_SERVER_LIST);
-    CIFOListCtrl_SetColumnTextStyleAlternate(pList, 13);
-    CIFOListCtrl_AddColumn(pList, 15, 120);    // server name
-    CIFOListCtrl_AddColumn(pList, 100, 45);    // ping
-    CIFOListCtrl_AddColumn(pList, 152, 45);    // status
-    CIFOListCtrl_SetHighlightRect(pList, 0, 0, 204, 20);
-    CIFOListCtrl_SetSelectionTexture(pList, LString("interface\\outer\\server_select.ddj"));
-    CIFOListCtrl_SetHoverTexture(pList, LString("interface\\outer\\server_rollover.ddj"));
-    CIFOListCtrl_SetColumnEnabled(pList, COLUMN_PING, 2);
+    CIFSliderCtrl* pServerSlider = static_cast<CIFSliderCtrl*>(FindControl(CONTROL_SERVER_SLIDER));
+    pServerSlider->SetHorizontal(0);
+    pServerSlider->BindSliderControls(static_cast<CIFButton*>(FindControl(CONTROL_SERVER_SLIDER_UP)),
+                                      static_cast<CIFButton*>(FindControl(CONTROL_SERVER_SLIDER_DOWN)),
+                                      static_cast<CIFButton*>(FindControl(CONTROL_SERVER_SLIDER_THUMB)));
+    pServerSlider->SetTrackLength(246);
+    CIFOListCtrl* pList = static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST));
+    pList->SetMaxVisibleRows(13);
+    pList->AddColumn(15, 120);    // server name
+    pList->AddColumn(100, 45);    // ping
+    pList->AddColumn(152, 45);    // status
+    pList->SetHighlightRect(0, 0, 204, 20);
+    pList->SetSelectionTexture(LString("interface\\outer\\server_select.ddj"));
+    pList->SetHoverTexture(LString("interface\\outer\\server_rollover.ddj"));
+    pList->SetColumnAlignment(COLUMN_PING, 2);
 
     CIFStatic* pConfirm = static_cast<CIFStatic*>(FindControl(CONTROL_LOGIN_CONFIRM));
     pConfirm->SetOverlayColor(kBlackOverlay);
@@ -924,12 +830,12 @@ char CPSTitle::OnCreate(int nParam)
     FindControl(CONTROL_CHANNEL_TEXT)->SetText(m_strSelectedChannel.c_str());
     static_cast<CIFStatic*>(FindControl(CONTROL_CHANNEL_EXPLANATION))->SetTextFormatted(
         GetUiText(L"UILM_MSG_SELECTED_CHANNEL_EXPLANATION"), m_strSelectedChannel.c_str());
-    CIFWnd* pAccount = FindControl(CONTROL_ACCOUNT_EDIT);
-    CIFEdit_AddEditStyle(pAccount, 2);
+    CIFEdit* pAccount = static_cast<CIFEdit*>(FindControl(CONTROL_ACCOUNT_EDIT));
+    pAccount->AddEditStyle(CIFEdit::EDIT_STYLE_NOTIFY_KEYS);
     pAccount->SetText(g_Game.m_settings.strAccountId.c_str());
-    CIFWnd* pPassword = FindControl(CONTROL_PASSWORD_EDIT);
-    pPassword->AddStyle(2);
-    CIFEdit_AddEditStyle(pPassword, 10);
+    CIFEdit* pPassword = static_cast<CIFEdit*>(FindControl(CONTROL_PASSWORD_EDIT));
+    pPassword->AddStyle(2);   // CIFWnd style: masked
+    pPassword->AddEditStyle(0x08 | CIFEdit::EDIT_STYLE_NOTIFY_KEYS);   // (bit 0x08 is not read by CIFEdit)
     FindControl(CONTROL_SERVER_NAME)->SetText(g_Game.m_settings.strRecentServer.c_str());
 
     // The client version, bottom left.
@@ -940,7 +846,7 @@ char CPSTitle::OnCreate(int nParam)
     rcVersion.bottom = 20;
     CIFStatic* pVersion = static_cast<CIFStatic*>(CGWnd::CreateWnd(this, &g_CIFStaticRuntimeClass, &rcVersion, 0, 0));
     DWORD dwVersion = g_Game.m_settings.dwClientVersion + 1000;
-    CGFontTexture_SetAllColorSlots(&pVersion->m_fontTexture[0], kVersionColor);
+    pVersion->FontTexture().SetAllColorSlots(kVersionColor);
     pVersion->SetTextFormatted(L"Ver %d.%03d", dwVersion / 1000, dwVersion % 1000);
 
     // Language 3: the Intel Centrino logo in the bottom title picture's corner.
@@ -963,8 +869,8 @@ char CPSTitle::OnCreate(int nParam)
     WORD wRegionId = kIntroRegionId;
     D3DXVECTOR3 vPosition(1035.6f, 126.8f, 2134.7f);              // 0xDD8D98 / 0xDD8D94 / 0xDD8D90
     float afTrack[4] = { -0.334f, 5.894f, 0.017f, 10.0f };        // 0xDD8D8C / 0xDD8D88 / 0xDD8D84 / 0xD81A88
-    CIntro_GetLastCameraKeyframe(&g_Intro, &wRegionId, &vPosition, afTrack);
-    SetActiveIdAndRefreshList(wRegionId);
+    g_Intro.GetLastCameraKeyframe(&wRegionId, &vPosition, afTrack);
+    SetOriginRegion(wRegionId);
     SGFXCamera& camera = g_pMainFrame->m_Camera;
     camera.vLookAt   = vPosition;
     camera.fPitch    = afTrack[0];
@@ -985,7 +891,7 @@ char CPSTitle::OnCreate(int nParam)
     else if ( m_nEntryMode == 1 )
         ShowLoginForm();
 
-    m_strBlockLink = *TextTable_GetText(&g_nameTextTable, L"UIO_MSG_ERROR_ACCOUNT_BLOCK_LINK");
+    m_strBlockLink = *g_TextStringManager.GetText(L"UIO_MSG_ERROR_ACCOUNT_BLOCK_LINK");
 
     // The confirmation-code box below the top title picture, hidden.
     CIFWnd* pCodeBox = FindControl(CONTROL_CONFIRM_CODE_BOX);
@@ -1019,9 +925,8 @@ void CPSTitle::SetServerListVisible(BYTE bShow, BYTE bQuiet)
     if ( bShow )
     {
         RequestServerList(1);
-        CIFWnd* pList = FindControl(CONTROL_SERVER_LIST);
-        CIFOListCtrl_SetSelectedRow(pList, CIFOListCtrl_FindRowByText(pList, COLUMN_NAME,
-                                                                      FindControl(CONTROL_SERVER_NAME)->GetText()));
+        CIFOListCtrl* pList = static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST));
+        pList->SetSelectedRow(pList->FindRowByText(COLUMN_NAME, FindControl(CONTROL_SERVER_NAME)->GetText()));
         FadeControl(CONTROL_SERVER_LIST_WINDOW, 255);
         FadeControl(CONTROL_SERVER_LIST_OK, 255);
         FadeControl(CONTROL_SERVER_LIST_CANCEL, 255);
@@ -1176,23 +1081,23 @@ void CPSTitle::LayoutLoginControls()
 // 0x866C30
 void CPSTitle::SelectServerByName(const wchar_t* pszName)
 {
-    CIFWnd* pList = FindControl(CONTROL_SERVER_LIST);
-    int nOperating = 0;
-    int nRow = CIFOListCtrl_FindRowByText(pList, COLUMN_NAME, pszName);
-    CIFOListCtrl_GetCellData(pList, nRow, COLUMN_STATUS, &nOperating);
+    CIFOListCtrl* pList = static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST));
+    DWORD nOperating = 0;
+    int nRow = pList->FindRowByText(COLUMN_NAME, pszName);
+    pList->GetCellData(nRow, COLUMN_STATUS, &nOperating);
     if ( nOperating )
     {
         LWString strName;
-        CIFOListCtrl_GetCellText(pList, nRow, COLUMN_NAME, &strName);
+        pList->GetCellText(nRow, COLUMN_NAME, &strName);
         FindControl(CONTROL_SERVER_NAME)->SetText(strName.c_str());
         g_Game.m_settings.strRecentServer = strName;
-        CIFOListCtrl_SetSelectedRow(pList, nRow);
+        pList->SetSelectedRow(nRow);
     }
     else
     {
         FindControl(CONTROL_SERVER_NAME)->SetText(kEmptyText);
         g_Game.m_settings.strRecentServer.assign(kEmptyText, 0);
-        CIFOListCtrl_SetSelectedRow(pList, -1);
+        pList->SetSelectedRow(-1);
     }
 }
 
@@ -1217,9 +1122,9 @@ void CPSTitle::SelectSecondChannel()
 // 0x866EB0 (command 56)
 void CPSTitle::ConfirmServerSelection()
 {
-    CIFWnd* pList = FindControl(CONTROL_SERVER_LIST);
+    CIFOListCtrl* pList = static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST));
     LWString strName;
-    CIFOListCtrl_GetCellText(pList, AsListView(pList)->nSelectedRow, COLUMN_NAME, &strName);
+    pList->GetCellText(pList->m_nSelectedRow, COLUMN_NAME, &strName);
     SelectServerByName(strName.c_str());
     SetServerListVisible(0, 0);
 }
@@ -1227,15 +1132,15 @@ void CPSTitle::ConfirmServerSelection()
 // 0x866F80 (notify 0x806E from control 51)
 int CPSTitle::HandleServerSelection(int /*wParam*/, int /*lParam*/)
 {
-    CIFWnd* pList = FindControl(CONTROL_SERVER_LIST);
+    CIFOListCtrl* pList = static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST));
     if ( m_nState == STATE_LOGIN )
     {
         g_pSoundBody->PlayUiSound(L"snd_button_click");
-        int nRow = AsListView(pList)->nSelectedRow;
+        int nRow = pList->m_nSelectedRow;
         if ( nRow != -1 )
         {
             LWString strName;
-            CIFOListCtrl_GetCellText(pList, nRow, COLUMN_NAME, &strName);
+            pList->GetCellText(nRow, COLUMN_NAME, &strName);
             SelectServerByName(strName.c_str());
             SetServerListVisible(0, 0);
         }
@@ -1371,11 +1276,11 @@ void CPSTitle::ResetLoginView()
     FindControl(CONTROL_QUIT_BUTTON)->SetVisible(0);
 
     // The intro camera path; its last key ends it.
-    LVector<SIntroView::SCameraKey*>::Type& keys = g_Intro.cameraKeys;
+    LVector<SIntroCameraKey*>::Type& keys = g_Intro.GetCameraKeys();
     for ( size_t i = 0; i < keys.size(); ++i )
     {
-        const SIntroView::SCameraKey* pKey = keys[i];
-        CCameraWorking_AddKey(m_pCamera, pKey->fTime, &pKey->vPosition, pKey->afTrack);
+        const SIntroCameraKey* pKey = keys[i];
+        m_pCamera->AddKey(pKey->fTime, pKey->vPosition, pKey->afTrack);
         if ( i == keys.size() - 1 )
             m_pCamera->duration = pKey->fTime;
     }
@@ -1386,11 +1291,10 @@ void CPSTitle::ResetLoginView()
 // 0x869CD0 (notification 0xFF2)
 void CPSTitle::PopulateServerList()
 {
-    CIFWnd* pList = FindControl(CONTROL_SERVER_LIST);
-    SIFOListCtrlView* pListView = AsListView(pList);
+    CIFOListCtrl* pList = static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST));
     LWString strSelected;
-    if ( pListView->nSelectedRow != -1 )
-        CIFOListCtrl_GetCellText(pList, pListView->nSelectedRow, COLUMN_NAME, &strSelected);
+    if ( pList->m_nSelectedRow != -1 )
+        pList->GetCellText(pList->m_nSelectedRow, COLUMN_NAME, &strSelected);
 
     // m_servers = the gateway's shards.
     const ClientShardList* pShards = g_pClientNet->GetShardList();
@@ -1404,7 +1308,7 @@ void CPSTitle::PopulateServerList()
 
     // The rows in display order.
     LList<SServerEntry>::Type rows;
-    if ( pListView->nRowCount == 0 )
+    if ( pList->m_nRowCount == 0 )
     {
         // First fill: ascending by current users (equal loads keep their order) ...
         for ( LList<SServerEntry>::Type::iterator itServer = m_servers.begin(); itServer != m_servers.end();
@@ -1439,10 +1343,10 @@ void CPSTitle::PopulateServerList()
     else
     {
         // A refresh keeps the shown order: the rows' names, then each shard's values into its row.
-        for ( int nRow = 0; nRow < pListView->nRowCount; ++nRow )
+        for ( int nRow = 0; nRow < pList->m_nRowCount; ++nRow )
         {
             SServerEntry row;
-            CIFOListCtrl_GetCellText(pList, nRow, COLUMN_NAME, &row.strDisplayName);
+            pList->GetCellText(nRow, COLUMN_NAME, &row.strDisplayName);
             rows.push_back(row);
         }
         for ( LList<SServerEntry>::Type::iterator itServer = m_servers.begin(); itServer != m_servers.end();
@@ -1463,18 +1367,18 @@ void CPSTitle::PopulateServerList()
     double dExcellentBelow = _wtof(LWString(GetUiText(L"UIO_STT_SERVER_35")).c_str()) * kPercent;
     double dCrowdedBelow = _wtof(LWString(GetUiText(L"UIO_STT_SERVER_75")).c_str()) * kPercent;
 
-    CIFOListCtrl_ClearRows(pList);
+    pList->ClearRows();
     for ( LList<SServerEntry>::Type::iterator itRow = rows.begin(); itRow != rows.end(); ++itRow )
     {
         const SServerEntry& row = *itRow;
-        int nRow = pListView->nRowCount;
-        CIFOListCtrl_InsertRow(pList, nRow, row.strDisplayName, 0, row.bTaggedServer ? kTaggedRowColor : kRowColor);
+        int nRow = pList->m_nRowCount;
+        pList->InsertRow(nRow, row.strDisplayName, 0, row.bTaggedServer ? kTaggedRowColor : kRowColor);
 
         if ( g_pClientNet->m_dwShardListFormat == 1 )
         {
             LMap<DWORD, SPingServer>::Type::iterator itPing = m_pingServers.find(row.byFarmId);
             if ( itPing != m_pingServers.end() )
-                CIFOListCtrl_SetCellText(pList, nRow, COLUMN_PING, itPing->second.strLatency, 0, kPingColor);
+                pList->SetCellText(nRow, COLUMN_PING, itPing->second.strLatency, 0, kPingColor);
         }
 
         const wchar_t* pszStatusKey;
@@ -1511,23 +1415,22 @@ void CPSTitle::PopulateServerList()
                 dwStatusColor = kFullColor;
             }
         }
-        CIFOListCtrl_SetCellText(pList, nRow, COLUMN_STATUS, LWString(GetUiText(pszStatusKey)), nOperating,
-                                 dwStatusColor);
+        pList->SetCellText(nRow, COLUMN_STATUS, LWString(GetUiText(pszStatusKey)), nOperating, dwStatusColor);
     }
 
     // Keep the selected row; the first list after a request selects the recent server.
-    CIFOListCtrl_SetSelectedRow(pList, CIFOListCtrl_FindRowByText(pList, COLUMN_NAME, strSelected.c_str()));
+    pList->SetSelectedRow(pList->FindRowByText(COLUMN_NAME, strSelected.c_str()));
     if ( m_bServerListRequested )
     {
         m_bServerListRequested = 0;
         SelectServerByName(g_Game.m_settings.strRecentServer.c_str());
     }
-    if ( !FindControl(CONTROL_SERVER_NAME)->IsVisible() && !m_bServerListReceived && pListView->nSelectedRow == -1 )
+    if ( !FindControl(CONTROL_SERVER_NAME)->IsVisible() && !m_bServerListReceived && pList->m_nSelectedRow == -1 )
         FindControl(CONTROL_SERVER_NAME)->SetText(kEmptyText);
     m_bServerListReceived = 1;
 
-    int nHiddenRows = pListView->nRowCount - pListView->nVisibleRows;
-    CIFSliderCtrl_SetRange(FindControl(CONTROL_SERVER_SLIDER), 0, ClampToZero(nHiddenRows), 1, 1);
+    int nHiddenRows = pList->m_nRowCount - pList->m_nMaxVisibleRows;
+    static_cast<CIFSliderCtrl*>(FindControl(CONTROL_SERVER_SLIDER))->SetRange(0, ClampToZero(nHiddenRows), 1, TRUE);
 }
 
 // 0x86AE50 (WM_CHAR)
@@ -1537,7 +1440,8 @@ int CPSTitle::HandleKey(UINT nChar, UINT /*nRepeat*/, UINT /*nFlags*/)
         ShowLoginForm();
     if ( nChar == VK_TAB )
     {
-        int nNext = CIFEdit_IsFocused(FindControl(CONTROL_ACCOUNT_EDIT)) ? CONTROL_PASSWORD_EDIT : CONTROL_ACCOUNT_EDIT;
+        int nNext = static_cast<CIFEdit*>(FindControl(CONTROL_ACCOUNT_EDIT))->IsFocused() ? CONTROL_PASSWORD_EDIT
+                                                                                       : CONTROL_ACCOUNT_EDIT;
         FindControl(nNext)->SetFocusWindow();
         return 1;
     }

@@ -1,4 +1,5 @@
 #include "CICharactor.h"
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "CEntityManager.h"
 #include "CGWorld.h"                    // g_pGWorld (the terrain light)
 #include "SGWndRuntimeClass.h"
@@ -34,17 +35,17 @@
 #include "SQuestStateView.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
 #include "SPointLightParam.h"
-#include "SFontTextureView.h"
 #include "CGWnd.h"                              // the quick-state windows (DrawStatusBars)
 #include "CCOSDataMgr.h"                        // CCOSDataMgr::FindCos (DrawStatusBars)
 #include "EngineCommon/EngineMath.h"            // Vector3 / Matrix44
-#include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state wrapper)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "CIFWnd.h"                             // the quick-state windows are CIFWnd-derived
 #include "EquipGearByLevel.h"                   // EquipGearByLevelImpl (EquipGearByLevel)
 #include <math.h>                               // sin, cos
 #include <string.h>                             // memset
 #include <wchar.h>                              // wcsncmp
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
+#include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): FindCharLodData
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // Runtime-class records (each class's slot 0 returns its record) and CICharactor's class id.
@@ -69,8 +70,6 @@ extern SRenderContextView g_renderContextView;   // 0x01112FB0
 
 
 // The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported); returns the model record.
-struct SGlobalIdHashMapView;
-extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
 // The navigation cell under the character (SNavCellView.h): typed-vtable view of the unported object.
 
@@ -85,16 +84,13 @@ extern DWORD g_adwPendingBuffSkill[];          // 0x00EF0AB8
 extern DWORD g_adwPendingBuffToken[];          // 0x00EEFB18
 extern BYTE  g_abPendingBuffFlag[];            // 0x00EEF730
 
-// The text tables (unported): the name table (0x00EEDE90) and the key of the monster rank prefix.
-extern char g_nameTextTable;                         // 0x00EEDE90
+// The key of the monster rank prefix in the UI text table (g_TextStringManager).
 extern const wchar_t g_szMonsterRankTextKey[];       // 0x00DA51E4
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
 // CIDecoAppear (owner of the record 0x110A770): fade the entity dwTargetEntityId in over fSeconds.
 extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds); // 0xA48A20
-extern SCharLodData* (__thiscall* FindInGlobalIdHashMap)(SGlobalIdHashMapView* pMap, DWORD dwId,
-                                                         const SObjectDefinition* pFallback);   // 0xA95D30
 // The ray / bounding-box test (free; pDir is also passed in ECX by the original).
 extern double (__cdecl* RayBoundingBoxDistance)(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3* pDir,
                                                 const SCompoundBounds* pBounds, void* pTransform);  // 0xA5B000
@@ -105,8 +101,6 @@ extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LStrin
 // CGlobalDataManager::FindSkillDataOnDemand (unported member).
 extern SSkillDataView* (__thiscall* FindSkillDataOnDemand)(CGlobalDataManager* pMgr, DWORD dwSkillId); // 0x93F250
 // The text table lookups (free; receiver = the table).
-extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);              // 0x8C9C30
 // CQuestManager::FindActiveQuest (unported): the active quest of the NPC dwGID, or NULL. The local
 // player's quest manager is CICPlayer::m_pQuestManager (+0x20D0, inline getter 0x9D4C60).
 class CQuestManager;
@@ -124,13 +118,6 @@ extern void (__thiscall* CIDecoSkill_BeginSkill)(CIEntity* pSkill, DWORD dwSkill
 extern BYTE (__thiscall* IsTypeId_1_2_3_3)(const SObjectDefinition* pRecord);                   // 0x666C00
 // Guild-name test (free, cdecl).
 extern bool (__cdecl* CheckWStringWithContext)(const LWString* pName, const LWString* pOther);  // 0x4E9530
-// The embedded CGFontTexture (unported; same externs as CIGIDObject's).
-extern void (__thiscall* CGFontTexture_Construct)(void* font);                                  // 0x8B4F30
-extern void (__thiscall* CGFontTexture_Destruct)(void* font);                                   // 0x8B3CD0
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);            // 0x8B2B70
-extern void (__thiscall* CGFontTexture_SetTextWithDefaultFont)(void* font, const LWString* pText); // 0x8B3BD0
-extern void (__thiscall* CGFontTexture_ClearGlyphs)(void* font);                                // 0x8B37A0
-extern void (__thiscall* CGFontTexture_SetField2C)(void* font, DWORD dwValue);                  // 0x8B2C60
 
 namespace
 {
@@ -207,7 +194,6 @@ CICharactor::CICharactor()
     // Bases: CIGIDObject (0x9C2340), SICharInfo (zeroes the destination); members in declaration order:
     // the CClassLink<CICharactor> ctor (0x9C8A50), the two lists, the set, the map, the vector, the
     // label CGFontTexture, the byte set and the movement controller (0x9E0CD0).
-    CGFontTexture_Construct(m_abLabelFont);
 
     m_dwUnknown468   = 0;
     m_bPointLightActive = 0;
@@ -264,7 +250,7 @@ CICharactor::CICharactor()
         m_aStateSlot[i].nTimer = -1;
 
     AddTimer(TIMER_MOVE_CHECK, 3000);
-    CGFontTexture_SetField2C(m_abLabelFont, 200);
+    m_labelFont.SetMaxWidth(200);
 
     m_fUnknown444    = 0.0f;
     m_byQuestMarkState   = 0xFF;
@@ -301,7 +287,6 @@ CICharactor::~CICharactor()
     ClearAttachedEntities();
     // The members tear down in reverse order (byte set, label font, vector, map, set, the two lists,
     // the CClassLink<CICharactor> unlink 0x9C7D30), then ~CIGIDObject.
-    CGFontTexture_Destruct(m_abLabelFont);
 }
 
 // 0x9D2EE0
@@ -345,7 +330,7 @@ void CICharactor::OnTimer(DWORD dwTimerId)
     {
     case TIMER_LABEL_FADE:
         KillTimer(dwTimerId);
-        CGFontTexture_ClearGlyphs(m_abLabelFont);
+        m_labelFont.ClearGlyphs();
         break;
     case TIMER_MOVE_CHECK:
         if (!m_bMovementFrozen)
@@ -620,7 +605,7 @@ void CICharactor::LoadReferenceData(CMsgStreamBuffer* /*pMsg*/)
     // The main model file = the first AssocFileObj path (checked vector access).
     m_pCharRecord->strModelFile.assign(m_pCharRecord->m_vecAssocFileObj.at(0)->c_str());
 
-    m_pLodData = FindInGlobalIdHashMap(&g_globalIdHashMap, m_dwRefObjId, m_pCharRecord);
+    m_pLodData = g_GlobalEffectManager.FindCharLodData(m_dwRefObjId, m_pCharRecord);
     if (m_pLodData && (m_pLodData->byFlags & kLodFlagWorldOption))
         g_worldView.vfptr->SetOption(&g_worldView, kWorldOptionModelSfx, 1);
     if (m_pLodData && m_pLodData->pSoundName)
@@ -674,7 +659,7 @@ void CICharactor::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
 
     if (m_strName.empty())
     {
-        const LWString* pName = GetTextByAnsiKey(&g_nameTextTable, &m_pCharRecord->strNameStrID);
+        const LWString* pName = g_TextStringManager.GetText(m_pCharRecord->strNameStrID);
         m_strName.assign(pName->c_str(), wcslen(pName->c_str()));
     }
 }
@@ -734,7 +719,7 @@ void CICharactor::ApplySpawnPosition()
     if (!m_strName.empty())
     {
         if (IsKindOf(&g_CICNPCRuntimeClass))
-            CGFontTexture_SetAllColorSlots(m_abNameFont, kNpcNameColor);
+            m_nameFont.SetAllColorSlots(kNpcNameColor);
         SetName(&m_strName, 1);
     }
 
@@ -775,7 +760,7 @@ void CICharactor::SetName(const LWString* pName, int bRebuild)
         else if (IsKindOf(&g_CICMonsterRuntimeClass)
                  && static_cast<CICMonster*>(this)->m_byRarity == CICMonster::RARITY_RANK_PREFIX)
         {
-            strLabel.assign(TextTable_GetText(&g_nameTextTable, g_szMonsterRankTextKey)->c_str());
+            strLabel.assign(g_TextStringManager.GetText(g_szMonsterRankTextKey)->c_str());
             LWString strPrefix = strLabel + L" ";
             strLabel.assign(strPrefix + m_strName, 0, LWString::npos);
         }
@@ -788,7 +773,7 @@ void CICharactor::SetName(const LWString* pName, int bRebuild)
             strLabel.assign(m_strName, 0, LWString::npos);
         }
     }
-    CGFontTexture_SetTextWithDefaultFont(m_abNameFont, &strLabel);
+    m_nameFont.SetTextWithDefaultFont(&strLabel);
 }
 
 // 0x9C74A0 (slot 31)
@@ -826,7 +811,7 @@ void CICharactor::ReadCustomData(CMsgStreamBuffer* pMsg)
         MsgStream_ReadStringW16(pMsg, &strName);
         MultiToWide(strName.c_str(), &m_strName);
         if (!m_strName.empty() && IsKindOf(&g_CICNPCRuntimeClass))
-            CGFontTexture_SetAllColorSlots(m_abNameFont, kNpcNameColor);
+            m_nameFont.SetAllColorSlots(kNpcNameColor);
     }
 
     if (m_byUnknown4FC & CUSTOM_FLAGS)
@@ -1083,7 +1068,7 @@ void CICharactor::ResetReferenceData()
     // The original builds an empty message buffer here that nothing reads (destroyed at the end).
     CMsgStreamBuffer msgUnused;
     m_pCharRecord = static_cast<SCharacterRecord*>(m_pRefObj);
-    m_pLodData = FindInGlobalIdHashMap(&g_globalIdHashMap, m_dwRefObjId, m_pCharRecord);
+    m_pLodData = g_GlobalEffectManager.FindCharLodData(m_dwRefObjId, m_pCharRecord);
     if (m_pLodData && (m_pLodData->byFlags & kLodFlagWorldOption))
         g_worldView.vfptr->SetOption(&g_worldView, kWorldOptionModelSfx, 1);
     if (m_pLodData)
@@ -1395,24 +1380,9 @@ extern SEquipSlotView* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFEquipmen
 extern void (__thiscall* CIFQuickStateWnd_SetPrimaryFill)(CGWnd* pWnd, float fFill);             // 0x55E2D0
 extern void (__thiscall* CIFQuickStateWnd_SetSecondaryFill)(CGWnd* pWnd, float fFill);           // 0x55E300
 extern void (__thiscall* CIFQuickStateHalfWnd_SetFill)(CGWnd* pWnd, float fFill);                // 0x55E0B0
-// The cached render-state setter / getter of the device wrapper (0x1112428).
-extern int (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);           // 0x471360
-extern int (__thiscall* CachedRenderStateGet)(void* pWrapper, int nState, DWORD* pValue);        // 0x478500
-// The embedded CGFontTexture labels (unported; receiver = the font texture).
-extern void (__thiscall* CGFontTexture_AddMaskSlot)(void* font, BYTE bySlot, DWORD dwMask);      // 0x8B44B0
-extern void (__thiscall* CGFontTexture_ClearMaskSlot)(void* font, BYTE bySlot, DWORD dwMask);    // 0x8B4560
-extern bool (__thiscall* CGFontTexture_HasMaskInSlot)(void* font, BYTE bySlot, DWORD dwMask);    // 0x8B2E40
-extern void (__thiscall* CGFontTexture_SetUserData)(void* font, DWORD dwData);                   // 0x8B2DD0
-extern void (__thiscall* CGFontTexture_RenderBackground)(void* font, const D3DXVECTOR3* pScreen, int nAlpha); // 0x8B4D90
 
 namespace
 {
-    // The extent of an embedded CGFontTexture (inlined getter 0x8B2F20).
-    const SFontTextureView& FontExtent(const BYTE* pFont)
-    {
-        return *reinterpret_cast<const SFontTextureView*>(pFont);
-    }
-
     const DWORD  kStealthOpaque      = 255;
     const DWORD  kStealthTranslucent = 80;
     const DWORD  kStealthHidden      = 0;
@@ -1424,8 +1394,8 @@ namespace
     const DWORD  kChatLabelSeconds   = 10000;
     const DWORD  kHealthQueueTimeout = 5000;
     const DWORD  kColorFadeMs        = 1000;
-    const int    kRenderStateFog     = 28;       // D3DRS_FOGENABLE
-    const int    kRenderStateBlend   = 27;       // D3DRS_ALPHABLENDENABLE
+    const D3DRENDERSTATETYPE    kRenderStateFog     = D3DRS_FOGENABLE;
+    const D3DRENDERSTATETYPE    kRenderStateBlend   = D3DRS_ALPHABLENDENABLE;
     const DWORD  kAbnormalVisible    = 0x17FEFC0; // abnormal bits that carry a level in the state packet
     const float  kAnimSpeedSlow      = 0.5f;
     const float  kAnimSpeedSlower    = 0.75f;
@@ -1485,10 +1455,6 @@ namespace
         return pDeco->IsKindOf(&g_CIDecoSkillRuntimeClass) != 0;
     }
 
-    void* RenderStateWrapper()
-    {
-        return &g_pGfxDevice_1112428;
-    }
 
     // Start the abnormal colour fade on the model: from vFrom to vTo over a second.
     void StartModelColorFade(ICompoundObj* pModel, const D3DXVECTOR3& vFrom, const D3DXVECTOR3& vTo)
@@ -1756,8 +1722,8 @@ void CICharactor::ShowChatMessage(const LWString* pText, DWORD dwColor)
     if (IsDerivedKindOf(&g_CICUserRuntimeClass) && AsUser(this)->m_pStallModel)
         return;
     m_dwLabelColor = dwColor;
-    CGFontTexture_SetAllColorSlots(m_abLabelFont, dwColor);
-    CGFontTexture_SetTextWithDefaultFont(m_abLabelFont, pText);
+    m_labelFont.SetAllColorSlots(dwColor);
+    m_labelFont.SetTextWithDefaultFont(pText);
     KillTimer(TIMER_LABEL_FADE);
     AddTimer(TIMER_LABEL_FADE, kChatLabelSeconds);
 }
@@ -1768,12 +1734,12 @@ void CICharactor::SetLabelText(const LWString* pText, DWORD dwColor)
     if (!pText->empty())
     {
         m_dwLabelColor = dwColor;
-        CGFontTexture_SetAllColorSlots(m_abLabelFont, dwColor);
-        CGFontTexture_SetTextWithDefaultFont(m_abLabelFont, pText);
+        m_labelFont.SetAllColorSlots(dwColor);
+        m_labelFont.SetTextWithDefaultFont(pText);
     }
     else
     {
-        CGFontTexture_ClearGlyphs(m_abLabelFont);
+        m_labelFont.ClearGlyphs();
     }
     KillTimer(TIMER_LABEL_FADE);
 }
@@ -1791,10 +1757,10 @@ void CICharactor::DrawNameLabels()
     // The name is highlighted (mask slot 5) while the character is the selected object.
     DWORD dwSelected = g_pCGInterface->dwSelectedObjectId;
     if (dwSelected && dwSelected == m_dwGID)
-        CGFontTexture_AddMaskSlot(m_abNameFont, 5, 2);
-    else if (CGFontTexture_HasMaskInSlot(m_abNameFont, 4, 2))
-        CGFontTexture_ClearMaskSlot(m_abNameFont, 5, 2);
-    CGFontTexture_SetUserData(m_abNameFont, m_dwDisplayFlags);
+        m_nameFont.AddMaskSlot(CGFontTexture::SLOT_ALL, CGFontTexture::STYLE_BOLD);
+    else if (m_nameFont.HasMaskInSlot(CGFontTexture::SLOT_CURRENT, CGFontTexture::STYLE_BOLD))
+        m_nameFont.ClearMaskSlot(CGFontTexture::SLOT_ALL, CGFontTexture::STYLE_BOLD);
+    m_nameFont.SetUnderline(m_dwDisplayFlags);
 
     // The labels sit over the model (over the ride's model while riding).
     D3DXVECTOR3 vLabel = m_vWorldPos;
@@ -1812,31 +1778,31 @@ void CICharactor::DrawNameLabels()
         if (!m_strTitle.empty())
         {
             // Title and name side by side, centred together.
-            short nTitleWidth = FontExtent(m_abTitleFont).nWidth;
-            short nNameWidth  = FontExtent(m_abNameFont).nWidth;
+            short nTitleWidth = m_titleFont.m_nTextWidth;
+            short nNameWidth  = m_nameFont.m_nTextWidth;
             int nHalfBoth  = (int)((double)(nNameWidth + nTitleWidth + 2) * -0.5);
             int nHalfTitle = (int)((double)nTitleWidth * 0.5);
             D3DXVECTOR3 vPos = m_vLabelPos;
             vPos.x = vPos.x - (float)(-nHalfBoth - nHalfTitle);
-            CGFontTexture_RenderBackground(m_abTitleFont, &vPos, 255);
+            m_titleFont.RenderBackground(&vPos, 255);
 
-            int nStep = (int)((double)FontExtent(m_abTitleFont).nWidth * 0.5)
-                      - (int)((double)FontExtent(m_abNameFont).nWidth * -0.5) + 2;
+            int nStep = (int)((double)m_titleFont.m_nTextWidth * 0.5)
+                      - (int)((double)m_nameFont.m_nTextWidth * -0.5) + 2;
             vPos.x = (float)nStep + vPos.x;
             if (ShouldDrawName())
-                CGFontTexture_RenderBackground(m_abNameFont, &vPos, 255);
+                m_nameFont.RenderBackground(&vPos, 255);
         }
         else if (ShouldDrawName())
         {
-            CGFontTexture_RenderBackground(m_abNameFont, &m_vLabelPos, 255);
+            m_nameFont.RenderBackground(&m_vLabelPos, 255);
         }
         OnTransformChanged(TRANSFORM_STATUS, reinterpret_cast<int>(&m_vLabelPos));   // slot 15: the bars
     }
 
     // The chat label above the rest (the inlined emptiness test 0x8B2D20 always answers 0).
-    m_vLabelPos.y = m_vLabelPos.y - (float)(FontExtent(m_abLabelFont).nHeight / 2 + 10);
-    CGFontTexture_RenderBackground(m_abLabelFont, &m_vLabelPos, 255);
-    CGFontTexture_SetAllColorSlots(m_abLabelFont, m_dwLabelColor);
+    m_vLabelPos.y = m_vLabelPos.y - (float)(m_labelFont.m_nTextHeight / 2 + 10);
+    m_labelFont.RenderBackground(&m_vLabelPos, 255);
+    m_labelFont.SetAllColorSlots(m_dwLabelColor);
 }
 
 // 0x9D0DA0 (slot 38)
@@ -1943,16 +1909,16 @@ void CICharactor::DrawStatusBars()
 
     // Draw without fog, alpha-blended, centred over the label position.
     DWORD dwFog = 0;
-    CachedRenderStateGet(RenderStateWrapper(), kRenderStateFog, &dwFog);
+    g_RStateMgr.GetRenderState(kRenderStateFog, &dwFog);
     if (dwFog)
-        CachedRenderStateSet(RenderStateWrapper(), kRenderStateFog, 0);
-    CachedRenderStateSet(RenderStateWrapper(), kRenderStateBlend, 1);
+        g_RStateMgr.SetRenderState(kRenderStateFog, 0);
+    g_RStateMgr.SetRenderState(kRenderStateBlend, 1);
     int nY = (int)m_vLabelPos.y;
     int nX = (int)m_vLabelPos.x - nWidth / 2;
     pWnd->RedrawAtReferenceOffset(nX, nY);
-    CachedRenderStateSet(RenderStateWrapper(), kRenderStateBlend, 0);
+    g_RStateMgr.SetRenderState(kRenderStateBlend, 0);
     if (dwFog)
-        CachedRenderStateSet(RenderStateWrapper(), kRenderStateFog, 1);
+        g_RStateMgr.SetRenderState(kRenderStateFog, 1);
 }
 
 // 0x9CEF40
@@ -2348,7 +2314,7 @@ void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type*
         m_dwRideEntityId = 0;
     }
     m_byObjectKind = byKind;
-    m_pLodData = FindInGlobalIdHashMap(&g_globalIdHashMap, m_dwRefObjId, m_pCharRecord);
+    m_pLodData = g_GlobalEffectManager.FindCharLodData(m_dwRefObjId, m_pCharRecord);
     UpdateModelHeight();
     m_blend22C.SetTarget(m_fModelHeight);
 }

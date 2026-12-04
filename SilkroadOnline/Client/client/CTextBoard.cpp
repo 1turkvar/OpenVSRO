@@ -1,9 +1,9 @@
 #include "CTextBoard.h"
 #include "CTextureCache.h"   // the media texture cache (Acquire / Release / ReleaseCachedTextureNow)
 #include "CGFXMainFrame.h"   // g_pMainFrame: the default font
-#include "CBufRender.h"   // IGfxDevice + the render device global g_pGfxDevice_1112428 (0x1112428)
 #include <wchar.h>        // wcslen
 #include <string.h>       // strlen
+#include "CRStateMgr.h"                      // g_RStateMgr (0x01112428)
 
 // CTextBoard is now complete: the leaf hooks/flags/alpha (above) plus the constructor, destructor, the
 // x87 fade chain, Render, the layout-value setters and every texture setter below. Foreign callees
@@ -11,34 +11,7 @@
 // typed externs; unresolved in the FAST client_lib, resolved by their owners. The pooled narrow/wide
 // names are the real LString / LWString, so their ctor/dtor/assign/clear are the inlined pool ops.
 
-// --- embedded CGFontTexture at +0x0C (all __thiscall) ---
-extern void (__thiscall* CGFontTexture_Construct)(void* font);                  // 0x8B4F30
-extern void (__thiscall* CGFontTexture_Destruct)(void* font);                   // 0x8B3CD0
-extern void (__thiscall* CGFontTexture_SetFontHandle)(void* font, int handle);  // 0x8B2B50
-extern char (__thiscall* CGFontTexture_SetTextString)(void* font, void* pWide); // 0x8B3B60
-extern int  (__thiscall* CGFontTexture_ClearText)(void* font);                  // 0x8B37A0
-extern int  (__thiscall* CGFontTexture_SetField0C)(void* font, int value);      // 0x8B2B90 (+0x0C = value)
-
-// --- render-state helpers / globals ---
-extern int  (__thiscall* CachedRenderStateSet)(void* wrapper, int stage, int argb);  // 0x471360
 extern "C" void RestoreTextureCoordinateModes(void);  // 0x6554C0 (free; resets texture-stage globals)
-
-// 0x1112854..0x1112868: six consecutive cached texture-stage-state values. Each mirrors the last value
-// written for one D3D stage-0 state type so Render / ApplyTextureFactor can skip redundant device calls.
-extern DWORD g_tssColorOp_1112854;    // 0x1112854  stage-state type 1 (color op)   cache
-extern DWORD g_tssColorArg1_1112858;  // 0x1112858  stage-state type 2 (color arg1) cache
-extern DWORD g_tssColorArg2_111285C;  // 0x111285C  stage-state type 3 (color arg2) cache
-extern DWORD g_tssAlphaOp_1112860;    // 0x1112860  stage-state type 4 (alpha op)   cache
-extern DWORD g_tssAlphaArg1_1112864;  // 0x1112864  stage-state type 5 (alpha arg1) cache
-extern DWORD g_tssAlphaArg2_1112868;  // 0x1112868  stage-state type 6 (alpha arg2) cache
-
-// Set texture-stage state 0 on the render device (its vtable slot at +0x10C, i.e. SetTextureStageState).
-static void GfxSetTextureStageState(DWORD type, DWORD value)
-{
-    struct SStageVtbl { BYTE pad[0x10C]; void (__stdcall* SetTextureStageState)(void* self, DWORD stage, DWORD type, DWORD value); };
-    IGfxDevice* pDevice = g_pGfxDevice_1112428;
-    reinterpret_cast<SStageVtbl*>(pDevice->vtbl)->SetTextureStageState(pDevice, 0, type, value);
-}
 
 // COM-style Release through the texture resource's vtable slot +0x08 (stdcall, pointer on the stack).
 static void ReleaseTextureResource(void* pTexture)
@@ -53,10 +26,8 @@ static const wchar_t s_emptyWide[] = L"";
 // 0x655B50 — construct an empty text board.
 CTextBoard::CTextBoard()
 {
-    // vftable store is implicit. Embed and construct the CGFontTexture.
-    CGFontTexture_Construct(&m_fontTexture[0]);
-
-    // The three pooled strings are default-constructed empty by their implicit member constructors.
+    // vftable store is implicit. The embedded CGFontTexture and the three pooled strings are
+    // default-constructed empty by their implicit member constructors.
 
     m_fadeElapsed = 0.0f;
     m_currentAlpha = 0xFF;
@@ -65,7 +36,7 @@ CTextBoard::CTextBoard()
 
     int fontHandle = g_pMainFrame->GetFontHandle(0);
     m_fontContextHandle = fontHandle;
-    CGFontTexture_SetFontHandle(&m_fontTexture[0], fontHandle);
+    m_fontTexture.SetFontHandle(fontHandle);
 
     m_dw90 = 0xFFFFFFFF;
     m_dw94 = 0;
@@ -93,8 +64,7 @@ CTextBoard::~CTextBoard()
     if (!HasAnyFlags(1))
         SetPrimaryTextureName(LString(), 0, 0);
     SetAuxiliaryTextureName(LString());
-
-    CGFontTexture_Destruct(&m_fontTexture[0]);
+    // The embedded CGFontTexture is destroyed by its own destructor.
 }
 
 // slot 5: 0x4F4CE0 — store the first layout value, then notify slot 3 (its residue is the return).
@@ -288,10 +258,11 @@ int CTextBoard::SetText(const wchar_t* text)
     if (text)
     {
         m_textString.assign(text, wcslen(text));
-        return CGFontTexture_SetTextString(&m_fontTexture[0], &m_textString);
+        return m_fontTexture.SetText(&m_textString);
     }
     m_textString.clear();
-    return CGFontTexture_ClearText(&m_fontTexture[0]);
+    m_fontTexture.ClearGlyphs();
+    return 0;   // the original returns what ClearGlyphs leaves in eax (no defined value)
 }
 
 // 0x655CA0 — program the alpha texture-stage states (cached), then set the tint/factor color with the
@@ -300,12 +271,13 @@ int CTextBoard::ApplyTextureFactor(int rgbControl)
 {
     unsigned char alpha = GetAlpha();   // virtual slot 8
 
-    if (g_tssAlphaOp_1112860 != 4) { g_tssAlphaOp_1112860 = 4; GfxSetTextureStageState(4, 4); }
-    if (g_tssAlphaArg1_1112864 != 3) { g_tssAlphaArg1_1112864 = 3; GfxSetTextureStageState(5, 3); }
-    if (g_tssAlphaArg2_1112868 != 2) { g_tssAlphaArg2_1112868 = 2; GfxSetTextureStageState(6, 2); }
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, 4);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, 3);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, 2);
 
     int color = (rgbControl & 0x00FFFFFF) | ((int)alpha << 24);
-    return CachedRenderStateSet(&g_pGfxDevice_1112428, 60, color);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, color);
+    return 0;   // the original returns what SetRenderState leaves in eax (no defined value)
 }
 
 // 0x655270 — swap the font handle and push the new one into the embedded CGFontTexture.
@@ -313,7 +285,7 @@ int CTextBoard::SetFontHandle(int fontHandle)
 {
     int previous = m_fontContextHandle;
     m_fontContextHandle = fontHandle;
-    CGFontTexture_SetFontHandle(&m_fontTexture[0], fontHandle);
+    m_fontTexture.SetFontHandle(fontHandle);
     return previous;
 }
 
@@ -321,7 +293,8 @@ int CTextBoard::SetFontHandle(int fontHandle)
 int CTextBoard::SetFontOption(int value)
 {
     m_dw94 = value;
-    return CGFontTexture_SetField0C(&m_fontTexture[0], value);
+    m_fontTexture.SetBackColor(value);
+    return value;
 }
 
 // 0x6552B0 — set the fade endpoints and timing; the current alpha restarts at the start alpha.
@@ -345,19 +318,19 @@ void CTextBoard::Render()
     {
         if (m_textureFactorColor)
         {
-            if (g_tssColorOp_1112854 != 4) { g_tssColorOp_1112854 = 4; GfxSetTextureStageState(1, 4); }
-            if (g_tssColorArg1_1112858 != 2) { g_tssColorArg1_1112858 = 2; GfxSetTextureStageState(2, 2); }
-            if (g_tssColorArg2_111285C != 3) { g_tssColorArg2_111285C = 3; GfxSetTextureStageState(3, 3); }
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, 4);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, 2);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, 3);
         }
         DrawPrimaryTexture();       // virtual slot 11
         if (m_textureFactorColor)
         {
-            if (g_tssColorOp_1112854 != 2) { g_tssColorOp_1112854 = 2; GfxSetTextureStageState(1, 2); }
-            if (g_tssColorArg1_1112858 != 2) { g_tssColorArg1_1112858 = 2; GfxSetTextureStageState(2, 2); }
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, 2);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, 2);
         }
     }
 
-    if (FontTextureView().nGlyphCount)   // the CGFontTexture has laid-out text
+    if (!m_fontTexture.m_listGlyphs.empty())   // the CGFontTexture has laid-out text
         DrawText();                 // virtual slot 4
 
     RestoreTextureCoordinateModes();   // tail: restore the texture-coordinate stage globals

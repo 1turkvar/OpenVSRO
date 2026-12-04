@@ -1,4 +1,5 @@
 #include "CICUser.h"
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <d3d9.h>                               // IDirect3DDevice9 (the render device)
@@ -9,7 +10,7 @@
 #include "ICompoundObj.h"                       // the engine model (transform, afterimages)
 #include "CCOSDataMgr.h"                        // the local character's pets (SetStallOpen)
 #include "CNGFontCharManager.h"                 // SNGFontVertex (the screen-space vertex)
-#include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state wrapper)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager, SItemDataView
 #include "Data/SObjectDefinition.h"             // GetEffectiveReferenceData()->byCountry
 #include "SGuildView.h"
@@ -21,7 +22,6 @@
 #include "SWorldView.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
 #include "SRenderContextView.h"
-#include "SFontTextureView.h"
 #include "SScreenVertexBufferView.h"
 #include "SEquipCooldownWndView.h"
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the interface windows by id
@@ -57,7 +57,6 @@ struct SGlobalIdHashMapView;
 extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
 // The text tables (unported): the name table.
-extern char g_nameTextTable;                     // 0x00EEDE90
 
 // The default animation-set name (entry 0 of the runtime LString table).
 extern LString g_strDefaultAnimName;             // 0x00EC6280
@@ -67,16 +66,6 @@ extern LString g_strDefaultAnimName;             // 0x00EC6280
 extern IDirect3DBaseTexture9** g_ppCommonIconTextures;   // 0x0110AB38
 // The icon of each siege fortress, by fortress id (map at 0x0110AF70; operator[] 0x9DE9B0).
 extern LMap<DWORD, IDirect3DBaseTexture9*>::Type g_fortressIconTextures;   // 0x0110AF70
-
-// The device texture / stage-state / FVF caches and frame statistics of the render-state wrapper.
-extern IDirect3DBaseTexture9* g_pCurTexStage0;          // 0x01112830
-extern int                    g_bTexBindCacheEnabled;   // 0x01112E48
-extern DWORD                  g_tssColorOp_1112854;     // 0x01112854  stage 0 D3DTSS_COLOROP
-extern DWORD                  g_tssColorArg1_1112858;   // 0x01112858  stage 0 D3DTSS_COLORARG1
-extern DWORD                  g_dwCurFVF_111282C;       // 0x0111282C  the FVF set last
-extern int                    g_bDeferStates_1112E58;   // 0x01112E58  nonzero: the FVF is applied later
-extern int                    g_nTrianglesDrawn;        // 0x01112E50
-extern int                    g_nDrawCalls;             // 0x01112E54
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // CCObjCharacter (unported; the model of a user is one; receiver = m_pAnimation).
@@ -123,8 +112,8 @@ extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                
 // The skill row of an id, logging a miss (free; receiver = the global-id hash map).
 extern const SSkillRowView* (__thiscall* FindInGlobalIdHashMapOrLog)(SGlobalIdHashMapView* pMap, int nId); // 0xA95DC0
 // The text table lookups (free; receiver = the table).
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
-extern LWString* (__thiscall* WStringFromQuotedLine)(void* pTable, LWString* pOut, const wchar_t* pszSource); // 0x8C7110
+extern LWString* (__thiscall* WStringFromQuotedLine)(CTextStringManager* pTable, LWString* pOut,
+                                                    const wchar_t* pszSource);                    // 0x8C7110
 // The record type predicates (free; receiver = the item record / its type word).
 extern BOOL (__thiscall* IsShieldItemTypeId)(const WORD* pTypeId);                              // 0x56FAB0
 extern BYTE (__thiscall* IsTypeId_3_1_7_Tier123)(const SItemDataView* pItem);                   // 0x666E60
@@ -132,16 +121,6 @@ extern BYTE (__thiscall* IsTypeId_3_1_7_1)(const SItemDataView* pItem);         
 extern BYTE (__thiscall* IsTypeId_3_1_7_2)(const SItemDataView* pItem);                         // 0x9C8480
 // A filled screen rectangle (free, cdecl).
 extern void DrawScreenFilledRect(int nLeft, int nTop, int nRight, int nBottom, DWORD dwColor);  // 0x842230
-// The cached render-state getter / setter and the deferred-state flush of the device wrapper.
-extern int (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);           // 0x471360
-extern int (__thiscall* CachedRenderStateGet)(void* pWrapper, int nState, DWORD* pValue);        // 0x478500
-extern int (__thiscall* FlushRenderStates)(void* pWrapper);                                      // 0x4700A0
-// CGFontTexture (unported; receiver = the font texture).
-extern void (__thiscall* CGFontTexture_BuildBackgroundVertices)(void* font, const D3DXVECTOR3* pScreen,
-                                                                SNGFontVertex* pOut);           // 0x8B2D30
-extern void (__thiscall* CGFontTexture_SetTextWithDefaultFont)(void* font, const LWString* pText); // 0x8B3BD0
-extern void (__thiscall* CGFontTexture_RenderBackground)(void* font, const D3DXVECTOR3* pScreen, int nAlpha); // 0x8B4D90
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);            // 0x8B2B70
 
 // --- statics of ICUser.cpp ------------------------------------------------------------------------------
 int   CICUser::s_nRenderCount     = 0;   // 0x00EF1BBC
@@ -191,11 +170,11 @@ namespace
     const float  kSiegeIconRaiseBars    = 16.0f;
     const float  kUnionEmblemOffset     = 36.0f;          // dbl_DE3048
     const float  kJobIconGap            = 4.0f;           // dbl_E1B860
-    const int    kRenderStateZEnable    = 7;              // D3DRS_ZENABLE
-    const int    kRenderStateAlphaTest  = 15;             // D3DRS_ALPHATESTENABLE
-    const int    kRenderStateAlphaRef   = 24;             // D3DRS_ALPHAREF
-    const int    kRenderStateAlphaFunc  = 25;             // D3DRS_ALPHAFUNC
-    const int    kRenderStateFog        = 28;             // D3DRS_FOGENABLE
+    const D3DRENDERSTATETYPE    kRenderStateZEnable    = D3DRS_ZENABLE;
+    const D3DRENDERSTATETYPE    kRenderStateAlphaTest  = D3DRS_ALPHATESTENABLE;
+    const D3DRENDERSTATETYPE    kRenderStateAlphaRef   = D3DRS_ALPHAREF;
+    const D3DRENDERSTATETYPE    kRenderStateAlphaFunc  = D3DRS_ALPHAFUNC;
+    const D3DRENDERSTATETYPE    kRenderStateFog        = D3DRS_FOGENABLE;
     const DWORD  kIconAlphaRef          = 128;
     const UINT   kQuadBytes             = 4 * sizeof(SNGFontVertex);
 
@@ -252,16 +231,7 @@ namespace
         return IsEquipItem(wType) && (GetTid3(wType) == 5 || GetTid3(wType) == 12) && GetTid4(wType) == nTid4;
     }
 
-    IDirect3DDevice9* Device()
-    {
-        // g_pGfxDevice_1112428 holds the D3D9 device.
-        return reinterpret_cast<IDirect3DDevice9*>(g_pGfxDevice_1112428);
-    }
 
-    void* RenderStateWrapper()
-    {
-        return &g_pGfxDevice_1112428;
-    }
 
     // The renderer behind the render context (0xBBDA90 -> 0xBC1030).
     SModelRendererView* GetModelRenderer()
@@ -269,35 +239,6 @@ namespace
         return g_renderContextView.pRenderer;
     }
 
-    // 0x4702D0 (stage 0): bind through the bind cache only (nothing is bound with the cache off).
-    void SetIconTexture(IDirect3DBaseTexture9* pTexture)
-    {
-        if (g_pCurTexStage0 != pTexture && g_bTexBindCacheEnabled)
-        {
-            g_pCurTexStage0 = pTexture;
-            Device()->SetTexture(0, pTexture);
-        }
-    }
-
-    // 0x470310: the FVF through its cache.
-    void SetFVF(DWORD dwFVF)
-    {
-        if (g_dwCurFVF_111282C == dwFVF)
-            return;
-        g_dwCurFVF_111282C = dwFVF;
-        if (!g_bDeferStates_1112E58)
-            Device()->SetFVF(dwFVF);
-    }
-
-    // A stage-0 texture stage state through its cache.
-    void SetStage0State(DWORD* pCache, D3DTEXTURESTAGESTATETYPE eType, DWORD dwValue)
-    {
-        if (*pCache != dwValue)
-        {
-            *pCache = dwValue;
-            Device()->SetTextureStageState(0, eType, dwValue);
-        }
-    }
 
     // Append the quad to the screen vertex buffer and draw it as a fan (0x470060).
     void DrawIconQuad(const SNGFontVertex* pQuad)
@@ -306,11 +247,8 @@ namespace
         if (!g_pScreenVertexBuffer->vfptr->AppendVertices(g_pScreenVertexBuffer, pQuad, kQuadBytes, &nBaseVertex))
             return;
         IDirect3DVertexBuffer9* pVB = g_pScreenVertexBuffer->vfptr->GetVertexBuffer(g_pScreenVertexBuffer);
-        Device()->SetStreamSource(0, pVB, 0, sizeof(SNGFontVertex));
-        FlushRenderStates(RenderStateWrapper());
-        g_nTrianglesDrawn += 2;
-        ++g_nDrawCalls;
-        Device()->DrawPrimitive(D3DPT_TRIANGLEFAN, nBaseVertex, 2);
+        g_RStateMgr.m_pDevice->SetStreamSource(0, pVB, 0, sizeof(SNGFontVertex));
+        g_RStateMgr.DrawPrimitive(D3DPT_TRIANGLEFAN, nBaseVertex, 2);
     }
 
     // The texture coordinates of a full icon.
@@ -333,11 +271,6 @@ namespace
         pQuad[1].y = fTop;
         pQuad[2].y = fTop + fSize;
         pQuad[3].y = fTop + fSize;
-    }
-
-    const SFontTextureView& FontExtent(const void* pFont)
-    {
-        return *static_cast<const SFontTextureView*>(pFont);
     }
 
     // The local character's guild-war fortress flag (CICPlayer::QuerySiegeFortress, then the global
@@ -533,11 +466,11 @@ void CICUser::Render()
     g_pCamera->ProjectVertices(false, &vScreen, NULL, &vWorld, 1);   // video slot 33
     m_vLabelPos = vScreen;
 
-    CachedRenderStateSet(RenderStateWrapper(), kRenderStateZEnable, 0);
+    g_RStateMgr.SetRenderState(kRenderStateZEnable, 0);
     DWORD dwFog = 0;
-    CachedRenderStateGet(RenderStateWrapper(), kRenderStateFog, &dwFog);
+    g_RStateMgr.GetRenderState(kRenderStateFog, &dwFog);
     if (dwFog)
-        CachedRenderStateSet(RenderStateWrapper(), kRenderStateFog, 0);
+        g_RStateMgr.SetRenderState(kRenderStateFog, 0);
 
     double dLeft = m_vLabelPos.x - kCooldownBarLeft;
     int nRight = (int)(m_byEquipCooldownSeconds * kCooldownBarPerSecond + dLeft - (int)s_fCooldownShrink);
@@ -545,8 +478,8 @@ void CICUser::Render()
                          (int)(m_vLabelPos.y + kCooldownBarBottom), kCooldownBarColor);
 
     if (dwFog)
-        CachedRenderStateSet(RenderStateWrapper(), kRenderStateFog, 1);
-    CachedRenderStateSet(RenderStateWrapper(), kRenderStateZEnable, 1);
+        g_RStateMgr.SetRenderState(kRenderStateFog, 1);
+    g_RStateMgr.SetRenderState(kRenderStateZEnable, 1);
 }
 
 // 0x9DEA30 (slot 15)
@@ -557,19 +490,19 @@ void CICUser::OnTransformChanged(int nKind, int nParam)
         // nParam is the screen position of the labels (CICharactor::DrawNameLabels). The icons are
         // alpha-tested textures.
         const D3DXVECTOR3* pScreen = reinterpret_cast<const D3DXVECTOR3*>(nParam);
-        SetStage0State(&g_tssColorOp_1112854, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-        SetStage0State(&g_tssColorArg1_1112858, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-        CachedRenderStateSet(RenderStateWrapper(), kRenderStateAlphaTest, 1);
-        CachedRenderStateSet(RenderStateWrapper(), kRenderStateAlphaFunc, D3DCMP_GREATEREQUAL);
-        CachedRenderStateSet(RenderStateWrapper(), kRenderStateAlphaRef, kIconAlphaRef);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetRenderState(kRenderStateAlphaTest, 1);
+        g_RStateMgr.SetRenderState(kRenderStateAlphaFunc, D3DCMP_GREATEREQUAL);
+        g_RStateMgr.SetRenderState(kRenderStateAlphaRef, kIconAlphaRef);
         DWORD dwFog = 0;
-        CachedRenderStateGet(RenderStateWrapper(), kRenderStateFog, &dwFog);
+        g_RStateMgr.GetRenderState(kRenderStateFog, &dwFog);
         if (dwFog)
-            CachedRenderStateSet(RenderStateWrapper(), kRenderStateFog, 0);
+            g_RStateMgr.SetRenderState(kRenderStateFog, 0);
 
         // One quad over the name background, at the labels' depth, serves the name and siege icons.
         SNGFontVertex quad[4];
-        CGFontTexture_BuildBackgroundVertices(m_abNameFont, pScreen, quad);
+        m_nameFont.BuildBackgroundVertices(pScreen, quad);
         for (int i = 0; i < 4; ++i)
             quad[i].z = m_vLabelPos.z;
         SetIconUV(quad);
@@ -581,9 +514,9 @@ void CICUser::OnTransformChanged(int nKind, int nParam)
         }
 
         if (dwFog)
-            CachedRenderStateSet(RenderStateWrapper(), kRenderStateFog, 1);
-        SetStage0State(&g_tssColorOp_1112854, D3DTSS_COLOROP, D3DTOP_MODULATE);
-        CachedRenderStateSet(RenderStateWrapper(), kRenderStateAlphaTest, 0);
+            g_RStateMgr.SetRenderState(kRenderStateFog, 1);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        g_RStateMgr.SetRenderState(kRenderStateAlphaTest, 0);
     }
     CICharactor::OnTransformChanged(nKind, nParam);
 }
@@ -598,12 +531,12 @@ void CICUser::DrawNameIcons(SNGFontVertex* quad)
     // A title stands left of the name, centred over it: the icons go left of the title.
     float fLeft = quad[0].x;
     if (!m_strTitle.empty())
-        fLeft = (float)(fLeft - (FontExtent(m_abTitleFont).nWidth * 0.5 + 2.0));
+        fLeft = (float)(fLeft - (m_titleFont.m_nTextWidth * 0.5 + 2.0));
     PlaceIcon(quad, fLeft - kIconStep, quad[0].y, kIconSize);
 
     BYTE byKind = GetObjectKind();
     if (byKind >= 1 && byKind <= 3)
-        SetIconTexture(g_ppCommonIconTextures[ICON_JOB_FIRST + byKind - 1]);
+        g_RStateMgr.SetTexture(0, g_ppCommonIconTextures[ICON_JOB_FIRST + byKind - 1]);
     if (GetObjectKind() != KIND_DEFAULT)
     {
         float fSavedLeft = quad[0].x;
@@ -613,7 +546,7 @@ void CICUser::DrawNameIcons(SNGFontVertex* quad)
     }
     if (HasNameFlag())
     {
-        SetIconTexture(g_ppCommonIconTextures[ICON_NAME_FLAG]);
+        g_RStateMgr.SetTexture(0, g_ppCommonIconTextures[ICON_NAME_FLAG]);
         DrawIconQuad(quad);
         // The original moves the quad another 20 px left; nothing draws after it.
     }
@@ -660,7 +593,7 @@ void CICUser::DrawSiegeIcon(SNGFontVertex* quad, const D3DXVECTOR3* pScreen)
     if (nIcon < 0)
         return;
 
-    SetIconTexture(g_ppCommonIconTextures[nIcon]);
+    g_RStateMgr.SetTexture(0, g_ppCommonIconTextures[nIcon]);
     SetIconUV(quad);
 
     // Above the name, the guild label and the shown status bars.
@@ -673,7 +606,7 @@ void CICUser::DrawSiegeIcon(SNGFontVertex* quad, const D3DXVECTOR3* pScreen)
         && g_Game.m_gameOptions.bShowPartyBars && g_dwLocalPlayerGID != m_dwGID)
         fRaise = fRaise + kSiegeIconRaiseBars;
     PlaceIcon(quad, pScreen->x - kIconSize, pScreen->y - fRaise, kSiegeIconSize);
-    SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
+    g_RStateMgr.SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
     DrawIconQuad(quad);
 }
 
@@ -719,24 +652,24 @@ void CICUser::DrawGuildLabel(const D3DXVECTOR3* pScreen)
         }
     }
     strLabel.append(L"]");
-    CGFontTexture_SetTextWithDefaultFont(m_pGuild->pNameLabel, &strLabel);
-    CGFontTexture_RenderBackground(m_pGuild->pNameLabel, &m_vLabelPos, 255);
+    m_pGuild->pNameLabel->SetTextWithDefaultFont(&strLabel);
+    m_pGuild->pNameLabel->RenderBackground(&m_vLabelPos, 255);
 
     SNGFontVertex quad[4];
     if (m_pGuild->pGuildEmblem)
     {
-        CGFontTexture_BuildBackgroundVertices(m_pGuild->pNameLabel, pScreen, quad);
+        m_pGuild->pNameLabel->BuildBackgroundVertices(pScreen, quad);
         SetIconUV(quad);
         PlaceIcon(quad, quad[0].x - kIconStep, quad[0].y, kIconSize);
-        SetIconTexture(m_pGuild->pGuildEmblem->vfptr->GetTexture(m_pGuild->pGuildEmblem));
+        g_RStateMgr.SetTexture(0, m_pGuild->pGuildEmblem->vfptr->GetTexture(m_pGuild->pGuildEmblem));
         DrawIconQuad(quad);
     }
     if (m_pGuild->pUnionEmblem)
     {
-        CGFontTexture_BuildBackgroundVertices(m_pGuild->pNameLabel, pScreen, quad);
+        m_pGuild->pNameLabel->BuildBackgroundVertices(pScreen, quad);
         SetIconUV(quad);
         PlaceIcon(quad, quad[0].x - kUnionEmblemOffset, quad[0].y, kIconSize);
-        SetIconTexture(m_pGuild->pUnionEmblem->vfptr->GetTexture(m_pGuild->pUnionEmblem));
+        g_RStateMgr.SetTexture(0, m_pGuild->pUnionEmblem->vfptr->GetTexture(m_pGuild->pUnionEmblem));
         DrawIconQuad(quad);
     }
 
@@ -744,11 +677,11 @@ void CICUser::DrawGuildLabel(const D3DXVECTOR3* pScreen)
     DWORD dwFortressId = CGlobalDataManager_FindKeyByWStringAt1448(&g_GlobalDataManager, m_pGuild->strName);
     if (!dwFortressId)
         return;
-    CGFontTexture_BuildBackgroundVertices(m_pGuild->pNameLabel, pScreen, quad);
+    m_pGuild->pNameLabel->BuildBackgroundVertices(pScreen, quad);
     SetIconUV(quad);
-    int nLabelWidth = FontExtent(m_pGuild->pNameLabel).nWidth + 5;
+    int nLabelWidth = m_pGuild->pNameLabel->m_nTextWidth + 5;
     PlaceIcon(quad, nLabelWidth + quad[0].x, quad[0].y, kIconSize);
-    SetIconTexture(g_fortressIconTextures[dwFortressId]);
+    g_RStateMgr.SetTexture(0, g_fortressIconTextures[dwFortressId]);
     DrawIconQuad(quad);
 }
 
@@ -1320,7 +1253,7 @@ void CICUser::SetGuildByName(const LWString* pName, DWORD dwGuildId, DWORD dwCre
     m_strGuildName.assign(*pName);
     // BUG(CL-1023): the record is not null-checked for the local character.
     if (IsExactKindOf(&g_CICPlayerRuntimeClass))
-        CGFontTexture_SetAllColorSlots(m_pGuild->pNameLabel, kPlayerGuildLabelColor);
+        m_pGuild->pNameLabel->SetAllColorSlots(kPlayerGuildLabelColor);
     if (m_pGuild && pOldGuild != m_pGuild)
     {
         if (g_pLocalPlayer == this)
@@ -1356,9 +1289,9 @@ void CICUser::SetSiegeAuthority(BYTE byAuthority)
     default:
         return;
     }
-    const LWString* pText = TextTable_GetText(&g_nameTextTable, pszKey);
+    const LWString* pText = g_TextStringManager.GetText(pszKey);
     LWString strTitle;
-    WStringFromQuotedLine(&g_nameTextTable, &strTitle, pText->c_str());
+    WStringFromQuotedLine(&g_TextStringManager, &strTitle, pText->c_str());
     m_strSiegeTitle.assign(strTitle);
 }
 

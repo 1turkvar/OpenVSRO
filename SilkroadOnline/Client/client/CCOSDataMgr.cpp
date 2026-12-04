@@ -1,4 +1,5 @@
 #include "CCOSDataMgr.h"
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "BSLib/BSDebug.h"   // BSDebugOutput (0x49D640)
 
 #include <intrin.h>                 // __debugbreak
@@ -31,8 +32,8 @@ struct SCharDataRecord
 {
     WORD  wTypeFlags;             // +000  COS-type classification bits
     BYTE  _pad002[0x60 - 0x02];
-    DWORD dwNameRef;              // +060  name-reference block (input to the default-name lookup)
-    BYTE  _pad064[0x1C8 - 0x64];
+    LWString strNameStrID;        // +060  the name key (input to the default-name lookup)
+    BYTE  _pad07C[0x1C8 - 0x7C];
     DWORD dwParam1C8;             // +1C8  -> SCOSInfo.dwField08
     DWORD dwParam1CC;             // +1CC  -> SCOSInfo.dwField0C
     BYTE  _pad1D0[0x1E0 - 0x1D0];
@@ -47,7 +48,7 @@ struct SCharDataRecord
     BYTE  _pad238[0x270 - 0x238];
     DWORD dwHungerDivisorRef;     // +270  hunger-rate basis (cd[156]); 0 -> rate 0
 };
-C_ASSERT(FIELD_OFFSET(SCharDataRecord, dwNameRef) == 0x60);
+C_ASSERT(FIELD_OFFSET(SCharDataRecord, strNameStrID) == 0x60);
 C_ASSERT(FIELD_OFFSET(SCharDataRecord, dwParam1C8) == 0x1C8);
 C_ASSERT(FIELD_OFFSET(SCharDataRecord, adwItemList) == 0x210);
 C_ASSERT(FIELD_OFFSET(SCharDataRecord, dwHungerDivisorRef) == 0x270);
@@ -88,8 +89,6 @@ extern bool (__thiscall* CharData_IsCosTypeGuard)(SCharDataRecord* pCharData);  
 extern bool (__thiscall* CharData_IsCosTypeTrade)(SCharDataRecord* pCharData);   // 0x69A470 -> type 4
 
 // 0x8C9BB0: default display name from the name/text table (sro_client unk_EEDE90) given a name-ref.
-extern char g_nameTextTable;   // 0xEEDE90
-extern const LWString* (__thiscall* NameTable_GetDisplayName)(void* pTable, const DWORD* pNameRef);  // 0x8C9BB0
 
 // 0x4F7A70: CMsgStreamBuffer -- read a WORD-length-prefixed narrow string into pOut. Not yet declared
 // in MsgStreamBuffer.h, so externed as the one method at its address; the object stays a real
@@ -211,7 +210,7 @@ DWORD* CCOSDataMgr::ReadCosInfo(DWORD* pCosIdOut, CMsgStreamBuffer* pMsg)
     {
         wHunger = 10000;
         if (byType != 2)
-            strName.assign(*NameTable_GetDisplayName(&g_nameTextTable, &pCharData->dwNameRef),
+            strName.assign(*g_TextStringManager.GetText(pCharData->strNameStrID),
                            0, LWString::npos);
     }
 

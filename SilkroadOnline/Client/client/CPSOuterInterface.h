@@ -6,6 +6,7 @@
 #include "CPSilkroad.h"
 
 class CCameraWorking;
+class CIFTextBox;
 class CIFWnd;
 class CMsgStreamBuffer;
 
@@ -113,7 +114,7 @@ public:
     LSet<CGWnd*>::Type      m_inputBlockExceptions;
 
 private:
-    CIFWnd* FindLogTextBox();   // m_resource.FindValueByKey(LOG_TEXTBOX_ID, 1) (inline in the original)
+    CIFTextBox* FindLogTextBox();   // m_resource.FindValueByKey(LOG_TEXTBOX_ID, 1) (inline in the original)
 
     CPSOuterInterface(const CPSOuterInterface&);              // not defined
     CPSOuterInterface& operator=(const CPSOuterInterface&);   // not defined

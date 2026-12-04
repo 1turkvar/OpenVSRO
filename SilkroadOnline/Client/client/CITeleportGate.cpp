@@ -1,4 +1,5 @@
 #include "CITeleportGate.h"
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <stdio.h>                              // swprintf_s
@@ -18,11 +19,9 @@
 SGWndRuntimeClass g_CITeleportGateRuntimeClass("CITeleportGate", CITeleportGate::CreateObject, CITeleportGate::DestroyObject,
                                                &g_CIRuntimeStructRuntimeClass, sizeof(CITeleportGate), 0);
 // The text table (unported).
-extern char  g_nameTextTable;             // 0x00EEDE90
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The text of a text-table key (free; receiver = the table).
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
 // CCharacterDependentData::FindPartyPlayerById (unported): the name of the party member dwId.
 extern const LWString* (__thiscall* CCharacterDependentData_FindPartyPlayerById)(SCharDependentDataView* pData,
                                                                                DWORD dwId);    // 0x9921E0
@@ -121,7 +120,7 @@ void CITeleportGate::ReadSpawnData(CMsgStreamBuffer* pMsg)
             const LWString* pMaster = CCharacterDependentData_FindPartyPlayerById(&g_charDependentDataView,
                                                                                  g_charDependentDataView.dwPartyMasterId);
             wchar_t szLine[kNameBufferChars];
-            swprintf_s(szLine, kNameBufferChars, TextTable_GetText(&g_nameTextTable, s_szPartyMaster)->c_str(),
+            swprintf_s(szLine, kNameBufferChars, g_TextStringManager.GetText(s_szPartyMaster)->c_str(),
                        pMaster->c_str());
             m_texts.strPartyMaster.assign(szLine, wcslen(szLine));
         }
@@ -141,7 +140,7 @@ void CITeleportGate::ReadSpawnData(CMsgStreamBuffer* pMsg)
             wchar_t szValue[kShortBufferChars];
             wchar_t szLine[kLineBufferChars];
             swprintf_s(szValue, kShortBufferChars, s_szLevelRangeFormat, pItem->dwLevelRangeLow, pItem->dwLevelRangeHigh);
-            swprintf_s(szLine, kLineBufferChars, TextTable_GetText(&g_nameTextTable, s_szLevelExtent)->c_str(), szValue);
+            swprintf_s(szLine, kLineBufferChars, g_TextStringManager.GetText(s_szLevelExtent)->c_str(), szValue);
             m_texts.strLevelRange.assign(szLine, wcslen(szLine));
 
             const wchar_t* pszClassKey = NULL;
@@ -154,8 +153,8 @@ void CITeleportGate::ReadSpawnData(CMsgStreamBuffer* pMsg)
             default: break;   // BUG(CL-1031): szValue keeps the level range text
             }
             if (pszClassKey)
-                swprintf_s(szValue, kShortBufferChars, L"%s", TextTable_GetText(&g_nameTextTable, pszClassKey)->c_str());
-            swprintf_s(szLine, kLineBufferChars, TextTable_GetText(&g_nameTextTable, s_szItemClass)->c_str(), szValue);
+                swprintf_s(szValue, kShortBufferChars, L"%s", g_TextStringManager.GetText(pszClassKey)->c_str());
+            swprintf_s(szLine, kLineBufferChars, g_TextStringManager.GetText(s_szItemClass)->c_str(), szValue);
             m_texts.strItemClass.assign(szLine, wcslen(szLine));
         }
     }
@@ -200,8 +199,8 @@ void CITeleportGate::BuildTooltip(LVector<LWString>::Type* pLines)
 {
     LWString strBlank;
     strBlank.assign(L"", 0);
-    LWString strTitle(*TextTable_GetText(&g_nameTextTable, s_szGateTitle), 0, LWString::npos);
-    LWString strFooter(*TextTable_GetText(&g_nameTextTable, s_szGateFooter), 0, LWString::npos);
+    LWString strTitle(*g_TextStringManager.GetText(s_szGateTitle), 0, LWString::npos);
+    LWString strFooter(*g_TextStringManager.GetText(s_szGateFooter), 0, LWString::npos);
 
     pLines->push_back(strTitle);
     pLines->push_back(strBlank);

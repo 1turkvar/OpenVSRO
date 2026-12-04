@@ -1,5 +1,5 @@
 #include "CRTModTexAni.h"
-#include "CBufRender.h"   // IGfxDevice + g_pGfxDevice_1112428 (device global at 0x1112428)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include <string.h>
 
 // ---- engine globals (named; addresses in comments, never raw g_dword_) ------------------------------
@@ -22,14 +22,6 @@ extern TexAniRenderContext g_renderContext_1112FB0;   // 0x1112FB0
 // current transform for the given render parameter.
 struct TexAniContextVtbl { void* _slots[6]; int (__thiscall* GetTransform)(void* self, int param); };
 struct TexAniContext     { TexAniContextVtbl* vtbl; };
-
-// The device's uncached transform setter: IGfxDevice vtable slot 94 (+0x178).
-static void DeviceSetTransform(int which, const void* data, int count)
-{
-    struct Vtbl94 { void* _s[94]; void (__stdcall* SetTransform)(void* self, int which, const void* data, int count); };
-    void* dev = g_pGfxDevice_1112428;
-    (*reinterpret_cast<Vtbl94**>(dev))->SetTransform(dev, which, data, count);
-}
 
 // The animated mesh/material subobject m_field04 points to. Only the fields the callbacks touch are
 // modelled; a 4x4-aligned scroll block holds the per-tick texture-matrix velocities.
@@ -268,7 +260,7 @@ int CRTModTexAni::Reserved04(int id, int /*param2*/, int* pStateFlags)
     BYTE scratchB[64];
     sub_AA37F1(scratchA, transform);
     int built = sub_AA3AFE(scratchB, m_texMatrix);
-    DeviceSetTransform(23, reinterpret_cast<const void*>(built), 3);
+    g_RStateMgr.m_pDevice->SetVertexShaderConstantF(23, reinterpret_cast<const float*>(built), 3);
     return 0;
 }
 

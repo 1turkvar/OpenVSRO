@@ -4,6 +4,7 @@
 #include <stddef.h>          // offsetof
 #include "BSLib/PoolStl.h"   // LWString
 #include "SGuildEmblemView.h"
+#include "CGFontTexture.h"    // the guild label
 
 // SGuildView: the guild record a CICUser shares through the guild manager (CICUser::m_pGuild +0x7C4,
 // inlined getter 0x9DB0F0; acquired by CGuildManager::AcquireGuild 0x9A4F40, released by
@@ -12,7 +13,7 @@ struct SGuildView
 {
     DWORD             dwUnknown00;    // +0x00
     LWString          strName;        // +0x04
-    void*             pNameLabel;     // +0x20 CGFontTexture of the "[guild * grant]" label (CICUser::OnTransformChanged)
+    CGFontTexture*    pNameLabel;     // +0x20 the "[guild * grant]" label (CICUser::OnTransformChanged)
     BYTE              reserved_24[0x0C];
     DWORD             dwGuildId;      // +0x30
     // The two emblems (NULL: none). Assumed guild / union in the argument order of UpdateGuildEmblems

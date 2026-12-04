@@ -6,7 +6,7 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame (its camera)
-#include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state cache)
+#include "CRStateMgr.h"                         // g_RStateMgr (0x01112428): the render-state cache
 #include "SWorldView.h"
 
 // 0x0110AFC0 (registered at 0xD78A7D): "CGWorld", sizeof 0x34, base CGObj.
@@ -18,8 +18,6 @@ CGWorld* g_pGWorld = NULL;   // 0x0110F810
 // --- foreign objects and functions (unported; typed externs) -------------------------------------
 extern SWorldView g_worldView;            // 0x01101950 (inlined accessor 0x9EDD60)
 extern WORD       g_wOriginRegionId;      // 0x00EEF68C the region the local character is in
-// The render-state cache (0x471360): set a render state, skipping the device call when unchanged.
-extern int (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);      // 0x471360
 
 namespace
 {
@@ -147,7 +145,7 @@ void CGWorld::UpdateLoadedRegions()
 // slot 10 (0xAA2070)
 int CGWorld::Render()
 {
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, 1);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, TRUE);
     return g_worldView.vfptr->Draw(&g_worldView, 0);   // slot 5
 }
 

@@ -7,7 +7,7 @@
 #include <d3d9.h>              // IDirect3DIndexBuffer9, D3DINDEXBUFFER_DESC, D3D constants
 #include "IIndexBuffer.h"
 #include "BSLib/BSDebug.h"     // BSAssertDialog
-#include "CBufRender.h"        // IGfxDevice* g_pGfxDevice_1112428 (the D3D9 device global)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 
 
 // Assert source path baked into IndexBuffer.h (lines 320/356/359 drive the three BSAssertDialog sites).
@@ -92,8 +92,7 @@ inline BOOL CIBStatic<T>::Create(const UINT* pCount, int mode)
     if (mode == 1)
         m_desc.Usage = D3DUSAGE_WRITEONLY | D3DUSAGE_SOFTWAREPROCESSING;   // 0x18
 
-    // g_pGfxDevice_1112428 is the D3D9 device (its vtable is the device vtable - see CBufRender).
-    IDirect3DDevice9* pDevice = reinterpret_cast<IDirect3DDevice9*>(g_pGfxDevice_1112428);
+    IDirect3DDevice9* pDevice = g_RStateMgr.m_pDevice;
     // BUG(CL-1009): an existing m_pIB is overwritten without Release on re-Create (resource leak).
     HRESULT hr = pDevice->CreateIndexBuffer((UINT)(sizeof(T) * this->m_nCapacity), m_desc.Usage,
                                             D3DFMT_INDEX16, D3DPOOL_MANAGED, &this->m_pIB, NULL);

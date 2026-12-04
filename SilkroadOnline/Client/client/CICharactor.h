@@ -403,7 +403,7 @@ public:
     BYTE                         m_bySpawnVisibility;    // +0x470 spawn packet; SetVisibilityMode argument
     BYTE                         m_byStance;             // +0x471 4 = stall (state 15)
     WORD                         m_wPad472;              // +0x472
-    BYTE                         m_abLabelFont[0x68];    // +0x474 CGFontTexture of the label (unported)
+    CGFontTexture                m_labelFont;          // +0x474 the label (talk / status text)
     DWORD                        m_dwLabelColor;         // +0x4DC colour of the chat label (ShowChatMessage)
     int                          m_nActionDelayMs;       // +0x4E0 counts down; at 0 re-enters state 8
     DWORD                        m_dwUnknown4E4;         // +0x4E4
@@ -503,7 +503,7 @@ C_ASSERT(offsetof(CICharactor, m_dwHealth)           == 0x460);
 C_ASSERT(offsetof(CICharactor, m_dwUnknown46C)       == 0x46C);
 C_ASSERT(offsetof(CICharactor, m_bySpawnVisibility)  == 0x470);
 C_ASSERT(offsetof(CICharactor, m_byStance)           == 0x471);
-C_ASSERT(offsetof(CICharactor, m_abLabelFont)        == 0x474);
+C_ASSERT(offsetof(CICharactor, m_labelFont)        == 0x474);
 C_ASSERT(offsetof(CICharactor, m_dwLabelColor)       == 0x4DC);
 C_ASSERT(offsetof(CICharactor, m_nActionDelayMs)     == 0x4E0);
 C_ASSERT(offsetof(CICharactor, m_fHwanSpeed)         == 0x4E8);

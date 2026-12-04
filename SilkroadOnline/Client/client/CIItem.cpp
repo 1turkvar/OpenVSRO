@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
 #include "CIItem.h"
@@ -44,7 +45,6 @@ extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoD
 // Item names are shown near the player (a key toggles it; cleared with the interface focus).
 extern BYTE  g_bShowItemNames;           // 0x00EEF5F5
 // The text table (unported).
-extern char  g_nameTextTable;            // 0x00EEDE90
 
 
 // The resource manager root (CGlobalObj member getter 0xBC1020 through the thunk 0xBBDA50).
@@ -57,12 +57,6 @@ extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEn
 // CMsgStreamBuffer: read a WORD-length-prefixed narrow string into pOut (not yet declared on the class).
 extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
 // The text table lookups (free; receiver = the table).
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
-extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
-// The embedded CGFontTexture of the name label (unported).
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);            // 0x8B2B70
-extern void (__thiscall* CGFontTexture_SetTextWithDefaultFont)(void* font, const LWString* pText); // 0x8B3BD0
-extern void (__thiscall* CGFontTexture_RenderBackground)(void* font, const D3DXVECTOR3* pScreen, int nAlpha); // 0x8B4D90
 
 namespace
 {
@@ -251,7 +245,7 @@ void CIItem::Render()
     vLabel.y = (float)(vLabel.y + kNameLabelHeight);
     D3DXVECTOR3 vScreen;
     g_pCamera->ProjectVertices(false, &vScreen, NULL, &vLabel, 1);   // video slot 33
-    CGFontTexture_RenderBackground(m_abNameFont, &vScreen, kNameLabelAlpha);
+    m_nameFont.RenderBackground(&vScreen, kNameLabelAlpha);
 }
 
 // 0x9E21C0 (slot 19)
@@ -350,12 +344,12 @@ void CIItem::ReadSpawnData(CMsgStreamBuffer* pMsg)
         {
             wchar_t szName[kNameBufferChars];
             swprintf_s(szName, kNameBufferChars, L"%d %s", m_dwGoldAmount,
-                       TextTable_GetText(&g_nameTextTable, s_szGoldText)->c_str());
+                       g_TextStringManager.GetText(s_szGoldText)->c_str());
             m_strName.assign(szName, wcslen(szName));
         }
         else
         {
-            const wchar_t* pszName = GetTextByAnsiKey(&g_nameTextTable, &pRec->strNameStrID)->c_str();
+            const wchar_t* pszName = g_TextStringManager.GetText(pRec->strNameStrID)->c_str();
             m_strName.assign(pszName, wcslen(pszName));
             if (!m_strOwnerName.empty())
             {
@@ -369,8 +363,8 @@ void CIItem::ReadSpawnData(CMsgStreamBuffer* pMsg)
     if (!m_strName.empty())
     {
         if ((!m_bHasOwner || g_pLocalPlayer->GetAccountId() != m_dwOwnerId) && m_byDropSource == kDropSourceColored)
-            CGFontTexture_SetAllColorSlots(m_abNameFont, kOtherOwnerNameColor);
-        CGFontTexture_SetTextWithDefaultFont(m_abNameFont, &m_strName);
+            m_nameFont.SetAllColorSlots(kOtherOwnerNameColor);
+        m_nameFont.SetTextWithDefaultFont(&m_strName);
     }
 
     SDropSpawnPos spawnPos;

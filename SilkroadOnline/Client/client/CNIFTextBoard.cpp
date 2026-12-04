@@ -1,8 +1,8 @@
 #include "CNIFTextBoard.h"
 #include "CTextureCache.h"   // the media texture cache (Acquire / Release / ReleaseCachedTextureNow)
-#include "CBufRender.h"   // IGfxDevice + the render device global g_pGfxDevice_1112428 (0x1112428)
 #include <wchar.h>        // wcslen
 #include <string.h>       // strlen
+#include "CRStateMgr.h"                      // g_RStateMgr (0x01112428)
 
 // CNIFTextBoard is the NIF twin of CTextBoard; the texture-cache adapters, the cached render-state
 // setter and the stage-state cache globals are the SAME shared symbols CTextBoard.cpp already externs
@@ -10,28 +10,9 @@
 // ctor/dtor and the glyph helpers are the real member calls. The three pooled strings are the real
 // LString / LWString, so their ctor/dtor/assign/clear are the inlined pool ops.
 
-// --- cached render-state setter (thiscall on the device-pointer global, args state,value) ---
-extern int  (__thiscall* CachedRenderStateSet)(void* wrapper, int stage, int argb);  // 0x471360
-
-// 0x1112854..0x1112868: the six consecutive cached texture-stage-state values shared with CTextBoard.
-extern DWORD g_tssColorOp_1112854;    // 0x1112854  stage-state type 1 (color op)   cache
-extern DWORD g_tssColorArg1_1112858;  // 0x1112858  stage-state type 2 (color arg1) cache
-extern DWORD g_tssColorArg2_111285C;  // 0x111285C  stage-state type 3 (color arg2) cache
-extern DWORD g_tssAlphaOp_1112860;    // 0x1112860  stage-state type 4 (alpha op)   cache
-extern DWORD g_tssAlphaArg1_1112864;  // 0x1112864  stage-state type 5 (alpha arg1) cache
-extern DWORD g_tssAlphaArg2_1112868;  // 0x1112868  stage-state type 6 (alpha arg2) cache
-
 // 0x115E1F0: the module's font-provider table; the constructor reads element [0] as the default font
 // provider (an empty table triggers the _SECURE_SCL range-failure path). Owner/creation unresolved.
 extern LVector<void*>::Type g_vecFonts_115E1F0;
-
-// Set texture-stage state 0 on the render device (its vtable slot at +0x10C = SetTextureStageState).
-static void GfxSetTextureStageState(DWORD type, DWORD value)
-{
-    struct SStageVtbl { BYTE pad[0x10C]; void (__stdcall* SetTextureStageState)(void* self, DWORD stage, DWORD type, DWORD value); };
-    IGfxDevice* pDevice = g_pGfxDevice_1112428;
-    reinterpret_cast<SStageVtbl*>(pDevice->vtbl)->SetTextureStageState(pDevice, 0, type, value);
-}
 
 // COM-style Release through the texture resource's vtable slot +0x08 (stdcall, pointer on the stack).
 static void ReleaseTextureResource(void* pTexture)
@@ -136,15 +117,15 @@ void CNIFTextBoard::Render()
     {
         if (m_textureFactorColor)
         {
-            if (g_tssColorOp_1112854 != 4) { g_tssColorOp_1112854 = 4; GfxSetTextureStageState(1, 4); }
-            if (g_tssColorArg1_1112858 != 2) { g_tssColorArg1_1112858 = 2; GfxSetTextureStageState(2, 2); }
-            if (g_tssColorArg2_111285C != 3) { g_tssColorArg2_111285C = 3; GfxSetTextureStageState(3, 3); }
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, 4);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, 2);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, 3);
         }
         DrawPrimaryTexture();       // virtual slot 11
         if (m_textureFactorColor)
         {
-            if (g_tssColorOp_1112854 != 2) { g_tssColorOp_1112854 = 2; GfxSetTextureStageState(1, 2); }
-            if (g_tssColorArg1_1112858 != 2) { g_tssColorArg1_1112858 = 2; GfxSetTextureStageState(2, 2); }
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, 2);
+            g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, 2);
         }
     }
 
@@ -160,19 +141,20 @@ int CNIFTextBoard::ApplyTextRenderState(int rgbControl)
 {
     unsigned char alpha = GetAlpha();   // virtual slot 8
 
-    if (g_tssAlphaOp_1112860 != 4) { g_tssAlphaOp_1112860 = 4; GfxSetTextureStageState(4, 4); }
-    if (g_tssAlphaArg1_1112864 != 3) { g_tssAlphaArg1_1112864 = 3; GfxSetTextureStageState(5, 3); }
-    if (g_tssAlphaArg2_1112868 != 2) { g_tssAlphaArg2_1112868 = 2; GfxSetTextureStageState(6, 2); }
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, 4);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, 3);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, 2);
 
     int color = (rgbControl & 0x00FFFFFF) | ((int)alpha << 24);
-    return CachedRenderStateSet(&g_pGfxDevice_1112428, 60, color);   // D3DRS_TEXTUREFACTOR
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, color);
+    return 0;   // the original returns what SetRenderState leaves in eax (no defined value)
 }
 
 // 0x470B80 — reset the alpha texture-stage states (SELECTARG1 / TEXTURE), the render tail restore.
 void CNIFTextBoard::RestoreTextRenderState()
 {
-    if (g_tssAlphaOp_1112860 != 2) { g_tssAlphaOp_1112860 = 2; GfxSetTextureStageState(4, 2); }
-    if (g_tssAlphaArg1_1112864 != 2) { g_tssAlphaArg1_1112864 = 2; GfxSetTextureStageState(5, 2); }
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, 2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, 2);
 }
 
 // 0x470920 — assign the wide text (or clear it) and push it into the embedded CNGFontTexture.

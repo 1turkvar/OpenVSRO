@@ -38,3 +38,10 @@ C_ASSERT(FIELD_OFFSET(CClientMsg, m_listSend) == 0x1C);
 // 0x832C60 (__stdcall): delete a non-null stream through its scalar deleting destructor. A free helper,
 // not a member of either class.
 void __stdcall ReleaseMessageStream(CMsgStreamBuffer* pStream);
+
+struct D3DXVECTOR3;
+
+// 0x834BC0: hand the camera frame (position, front and up vectors) to the camera-frame listener
+// (0x00EED340, its vtable slot 4) when there is one. Nothing in this client sets the listener.
+void DispatchOptionalClientCallback(const D3DXVECTOR3* pPosition, const D3DXVECTOR3* pFront,
+                                    const D3DXVECTOR3* pTop);

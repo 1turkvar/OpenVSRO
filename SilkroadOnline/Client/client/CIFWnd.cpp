@@ -1,4 +1,6 @@
 #include "CIFWnd.h"
+#include "CGFontTexture.h"                      // the text board's colour slots
+#include "CIFButton.h"                                 // g_CIFButtonRuntimeClass
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the default font
 #include "SGInterfaceView.h"
@@ -6,18 +8,19 @@
 #include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "CNInterfaceManager.h"                 // RefreshContainedWindows
 #include "IFDrawHelpers.h"                      // the cached FVF / texture binds and the quad draw
+#include "CD3DApplication.h"                    // g_nBackBufferWidth / g_nBackBufferHeight
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <d3d9.h>                               // IDirect3DDevice9, D3DTSS_*, D3DFVF_*, D3DPT_TRIANGLEFAN
 #include <new>                                  // placement new
 #include <wchar.h>                              // wcslen
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
+#include "CRStateMgr.h"                      // g_RStateMgr (0x01112428)
 
 // --- runtime-class records ---
 // 0x00EE9808 (registered at 0xD6B1B3): "CIFWnd", sizeof 0x36C, base CGWnd, type id 1000.
 SGWndRuntimeClass g_CIFWndRuntimeClass("CIFWnd", CIFWnd::CreateObject, CIFWnd::DestroyObject,
                                        &g_CGWndRuntimeClass, sizeof(CIFWnd), 1000);
 extern SGWndRuntimeClass g_CIFWndResizerRuntimeClass;      // 0x00EE7BC8  CIFWndResizer
-extern SGWndRuntimeClass g_CIFButtonRuntimeClass;          // 0x00EE9828  CIFButton
 extern SGWndRuntimeClass g_CIFSelectableAreaRuntimeClass;  // 0x00EE96C0  CIFSelectableArea
 extern SGWndRuntimeClass g_CIFStoreRuntimeClass;           // 0x00EEAD90  CIFStore
 extern SGWndRuntimeClass g_CNIFEnchantWndRuntimeClass;     // 0x00EE82D4  CNIFEnchantWnd
@@ -51,25 +54,11 @@ extern int (__thiscall* CIFWndResizer_SetResizeBounds)(CIFWnd* pResizer, int nMi
                                                        int nMaxX, int nMaxY);                         // 0x56A4B0
 
 
-// --- the embedded CGFontTexture of the text board ---
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);              // 0x8B2B70
-
 // --- frame time / input mode ---
 // 0x00EB6A48 (initially 1): a plain left click (no Ctrl/Shift/Alt) on a pick-up window (CGWnd +0x64)
 // makes it the drag window instead of a button release.
 extern int   g_bClickToDrag;
 
-// --- stage-0 texture-stage state caches (the FVF / texture / draw caches are in IFDrawHelpers.h) ---
-extern DWORD g_tssColorOp_1112854;    // 0x1112854  stage0 D3DTSS_COLOROP
-extern DWORD g_tssColorArg1_1112858;  // 0x1112858  stage0 D3DTSS_COLORARG1
-extern DWORD g_tssAlphaOp_1112860;    // 0x1112860  stage0 D3DTSS_ALPHAOP
-extern DWORD g_tssAlphaArg1_1112864;  // 0x1112864  stage0 D3DTSS_ALPHAARG1
-extern DWORD g_tssAlphaArg2_1112868;  // 0x1112868  stage0 D3DTSS_ALPHAARG2
-
-using IFDraw::Device;
-using IFDraw::BindInterfaceFvf;
-using IFDraw::BindStage0Texture;
-using IFDraw::SetStage0State;
 using IFDraw::DrawQuadFan;
 
 namespace
@@ -108,7 +97,7 @@ CIFWnd::CIFWnd()   // : CGWnd() (0xB9E270), CTextBoard() (0x655B50), then the me
     SetFontHandle(g_pMainFrame->GetFontHandle(0));
     CIFWnd::SetText(s_emptyWide);
     m_currentPrimaryTexture = 0;
-    CGFontTexture_SetAllColorSlots(&m_fontTexture[0], 0xFFFFFFFF);
+    FontTexture().SetAllColorSlots(0xFFFFFFFF);
     m_nFadeVisibilityMode = 0;
     m_wstrTooltip.assign(s_emptyWide, 0);
 
@@ -573,8 +562,8 @@ unsigned char CIFWnd::GetAlpha()
 // secondary slot 11 (0x654C30)
 void CIFWnd::DrawPrimaryTexture()
 {
-    BindInterfaceFvf();
-    BindStage0Texture(static_cast<IDirect3DBaseTexture9*>(m_currentPrimaryTexture));
+    g_RStateMgr.SetFVF(IFDraw::IF_FVF);
+    g_RStateMgr.SetTexture(0, static_cast<IDirect3DBaseTexture9*>(m_currentPrimaryTexture));
     DrawQuadFan(&m_aVertices[0]);
 }
 
@@ -669,6 +658,32 @@ int CIFWnd::GetClientAreaRect(RECT* pOut)
     int nVertical = m_rcMargins.top + m_rcMargins.bottom;
     pOut->bottom -= nVertical;
     return nVertical;
+}
+
+// 0x6531A0
+void CIFWnd::SetClippedViewport(const RECT* pRect)
+{
+    D3DVIEWPORT9 viewport;
+    viewport.X = pRect->left > 0 ? pRect->left : 0;
+    viewport.Y = pRect->top > 0 ? pRect->top : 0;
+    viewport.Width = (pRect->left < 0 ? pRect->left : 0) + pRect->right;
+    viewport.Height = (pRect->top < 0 ? pRect->top : 0) + pRect->bottom;
+    viewport.MinZ = 0.0f;
+    viewport.MaxZ = 1.0f;
+    g_RStateMgr.m_pDevice->SetViewport(&viewport);
+}
+
+// 0x653220
+void CIFWnd::RestoreFullViewport()
+{
+    D3DVIEWPORT9 viewport;
+    viewport.X = 0;
+    viewport.Y = 0;
+    viewport.Width = g_nBackBufferWidth;
+    viewport.Height = g_nBackBufferHeight;
+    viewport.MinZ = 0.0f;
+    viewport.MaxZ = 1.0f;
+    g_RStateMgr.m_pDevice->SetViewport(&viewport);
 }
 
 // 0x652B00
@@ -771,25 +786,21 @@ unsigned char CIFWnd::DrawFlatBuffered(DWORD dwColor)
     unsigned char savedAlpha = m_currentAlpha;
     m_currentAlpha = (unsigned char)(dwColor >> 24);
 
-    BindInterfaceFvf();
-    if ( g_pCurTexStage0 && g_bTexBindCacheEnabled )
-    {
-        g_pCurTexStage0 = NULL;
-        Device()->SetTexture(0, NULL);
-    }
+    g_RStateMgr.SetFVF(IFDraw::IF_FVF);
+    g_RStateMgr.SetTexture(0, NULL);
     ApplyTextureFactor((int)dwColor);
-    SetStage0State(g_tssColorOp_1112854,   D3DTSS_COLOROP,   D3DTOP_SELECTARG1);
-    SetStage0State(g_tssColorArg1_1112858, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-    SetStage0State(g_tssAlphaOp_1112860,   D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
-    SetStage0State(g_tssAlphaArg1_1112864, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-    SetStage0State(g_tssAlphaArg2_1112868, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP,   D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
 
     DrawQuadFan(&m_aVertices[5]);
 
-    SetStage0State(g_tssColorOp_1112854,   D3DTSS_COLOROP,   D3DTOP_SELECTARG1);
-    SetStage0State(g_tssColorArg1_1112858, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    SetStage0State(g_tssAlphaOp_1112860,   D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1);
-    SetStage0State(g_tssAlphaArg1_1112864, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP,   D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
     RestoreTextureCoordinateModes();
 
     m_currentAlpha = savedAlpha;

@@ -9,9 +9,11 @@
 #include "TypeID.h"                             // STypeID
 #include "Data/SObjectDefinition.h"             // m_pRefObj / m_pOrgRefObj
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager (0x93F710 / 0x93F670)
+#include "SWorldView.h"                         // g_worldView (SetOriginRegion)
 #include "CICharactor.h"                        // the character part of ChangeReferenceObject / SetTitle
 #include "CICMonster.h"                          // CICMonster substitution flag (Despawn)
 #include "SGInterfaceView.h"
+#include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): FindCharLodData
 
 // --- the GID maps (IGIDObject.cpp statics) -----------------------------------------------------------
 LMap<DWORD, CIGIDObject*>::Type g_sHashGID;           // 0x00EEF5F8
@@ -41,8 +43,6 @@ extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
 
 // The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported); it returns the model record
 // (SCharLodData) whose dwExtraRefData ChangeReferenceObject copies into the character.
-struct SGlobalIdHashMapView;
-extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
@@ -51,16 +51,8 @@ extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
 // CICharactor members (unported).
 // The global-id lookup (free in the index): the record of dwId, retried with dwFallback / a default.
-extern SCharLodData* (__thiscall* FindInGlobalIdHashMap)(SGlobalIdHashMapView* pMap, DWORD dwId,
-                                                         const SObjectDefinition* pFallback);   // 0xA95D30
 // CGInterface::SetSelectedTarget (unported).
 extern void (__thiscall* CGInterface_SetSelectedTarget)(SGInterfaceView* pInterface, DWORD dwGID); // 0x778650
-// The embedded CGFontTexture (unported; same externs as CTextBoard's).
-extern void (__thiscall* CGFontTexture_Construct)(void* font);                                  // 0x8B4F30
-extern void (__thiscall* CGFontTexture_Destruct)(void* font);                                   // 0x8B3CD0
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);            // 0x8B2B70
-extern void (__thiscall* CGFontTexture_SetTextWithDefaultFont)(void* font, const LWString* pText); // 0x8B3BD0
-extern void (__thiscall* CGFontTexture_SetMaskSlot)(void* font, int nSlot, DWORD dwMask);       // 0x8B4400
 
 namespace
 {
@@ -104,8 +96,6 @@ CIGIDObject::CIGIDObject()
 {
     // CIObject base ctor (0x9C4860), both CIGIDObject vptrs (0xDE1D2C / 0xDE1D1C), the
     // CClassLink<CIGIDObject> member ctor (0x9C1E30), then the two string/font pairs.
-    CGFontTexture_Construct(m_abNameFont);
-    CGFontTexture_Construct(m_abTitleFont);
 
     m_fDistanceToPlayer = kInitialDistance;
     m_dwGID             = 0;
@@ -125,8 +115,6 @@ CIGIDObject::~CIGIDObject()
     if (g_pCGInterface && m_dwGID == g_pCGInterface->dwSelectedObjectId)   // 0x778B70 inlined
         CGInterface_SetSelectedTarget(g_pCGInterface, 0);
 
-    CGFontTexture_Destruct(m_abTitleFont);
-    CGFontTexture_Destruct(m_abNameFont);
     // m_strTitle, m_strName, m_gidLink (vptr 0xDE1CE4 + Unlink 0x9C19D0) and ~CIObject (0x9C4980) follow.
 }
 
@@ -384,7 +372,7 @@ void CIGIDObject::ChangeReferenceObject(DWORD dwRefObjId)
         CICharactor* pChar = AsCharactor(this);
         pChar->ApplyMovementState();
         // No null check of the record (exact).
-        pChar->m_dwExtraRefData = FindInGlobalIdHashMap(&g_globalIdHashMap, dwRefObjId, NULL)->dwExtraRefData;
+        pChar->m_dwExtraRefData = g_GlobalEffectManager.FindCharLodData(dwRefObjId, NULL)->dwExtraRefData;
     }
 }
 
@@ -485,7 +473,7 @@ void CIGIDObject::SetName(const LWString* pName, int bRebuild)
 {
     m_strName.assign(*pName, 0, LWString::npos);
     if (bRebuild)
-        CGFontTexture_SetTextWithDefaultFont(m_abNameFont, &m_strName);
+        m_nameFont.SetTextWithDefaultFont(&m_strName);
 }
 
 // 0x9C28A0 (slot 30)
@@ -500,14 +488,14 @@ void CIGIDObject::SetTitle(LWString* pTitle, int bRebuild)
     }
 
     m_strTitle.assign(*pTitle, 0, LWString::npos);
-    CGFontTexture_SetAllColorSlots(m_abTitleFont, kTitleColor);
+    m_titleFont.SetAllColorSlots(kTitleColor);
     if (bRebuild)
     {
         if (!m_strTitle.empty())
             m_strTitle.append(L" ", 1);
-        CGFontTexture_SetTextWithDefaultFont(m_abTitleFont, &m_strTitle);
+        m_titleFont.SetTextWithDefaultFont(&m_strTitle);
     }
-    CGFontTexture_SetMaskSlot(m_abTitleFont, kFontMaskAllSlots, kTitleFontMask);
+    m_titleFont.SetMaskSlot(kFontMaskAllSlots, kTitleFontMask);
 }
 
 // 0x9C22F0
@@ -519,14 +507,31 @@ LString CIGIDObject::GetNarrowName() const
 // 0x9C1920
 void CIGIDObject::SetNameColor(DWORD dwColor)
 {
-    CGFontTexture_SetAllColorSlots(m_abNameFont, dwColor);
+    m_nameFont.SetAllColorSlots(dwColor);
 }
 
 // 0x9C1930
 void CIGIDObject::SetTitleColor(DWORD dwColor)
 {
-    CGFontTexture_SetAllColorSlots(m_abTitleFont, dwColor);
+    m_titleFont.SetAllColorSlots(dwColor);
 }
 
 // 0x9C2690 (slot 2): scalar deleting destructor. Compiler-emitted from the virtual ~CIGIDObject; it
 // calls ~CIGIDObject, frees this via MemCacheFree (0xB96130) when flags bit 0 is set, returns this.
+
+extern SWorldView g_worldView;          // 0x01101950 (accessor 0x9EDD60 inlined)
+extern WORD       g_wOriginRegionId;    // 0x00EEF68C the region the world coordinates start in
+
+// 0x4FB510
+void SetOriginRegion(WORD wRegionId)
+{
+    g_wOriginRegionId = wRegionId;
+    g_worldView.vfptr->SetCurrentRegion(&g_worldView, wRegionId);
+    typedef CClassLink<CIGIDObject> GidLink;
+    for ( GidLink* pLink = GidLink::IterFirst(); pLink; pLink = GidLink::IterNext() )
+    {
+        CIGIDObject* pObject = CONTAINING_RECORD(pLink, CIGIDObject, m_gidLink);
+        if ( pObject )
+            pObject->UpdateWorldPosition(1);
+    }
+}

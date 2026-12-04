@@ -57,8 +57,7 @@ C_ASSERT(offsetof(SNGFontChar, uMin)     == 0x28);
 C_ASSERT(offsetof(SNGFontChar, wOriginX) == 0x38);
 
 // ---- SNGFont (0x118): heap font-face record (no vtable), m_fonts element -----
-// Font creation (GDI CreateFontIndirect x4 + GetTextMetrics) is foreign: the
-// ctor-string init, face builder and release are typed externs in the .cpp.
+// The faces are built by CreateFaces (GDI CreateFontIndirect x4 + GetTextMetrics into the engine DC).
 struct SNGFont
 {
     int         height;              // +0x00
@@ -72,6 +71,15 @@ struct SNGFont
     // 0xBA9F80: DeleteObject each created HFONT and clear it. TRUE. (Called by CGFXMainFrame's destructor
     // before its NULL test of the face, so the original runs it on a NULL face too.)
     BOOL ReleaseFonts();
+    // 0xBAA110 (index name InitFontSet): the height / point size / face name, then the faces: regular
+    // always, italic / bold (weight 600) / underline when asked (an empty slot is NULL), each with its
+    // text metrics. TRUE.
+    BOOL CreateFaces(int nHeight, int nPointSize, const char* pszName, BYTE bItalic, BYTE bBold,
+                     BYTE bUnderline);
+    // 0xBAA0C0: the GDI extent of *pText in the face nStyle (selected into the engine DC).
+    SIZE* MeasureWideString(SIZE* pOut, const LWString* pText, int nStyle);
+
+    enum { STYLE_REGULAR = 0, STYLE_ITALIC = 1, STYLE_BOLD = 2, STYLE_UNDERLINE = 3, STYLE_COUNT = 4 };
 };
 C_ASSERT(sizeof(SNGFont)          == 0x118);
 C_ASSERT(offsetof(SNGFont, name)  == 0x08);

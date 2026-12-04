@@ -53,6 +53,10 @@ struct SCameraVecTrack
     // of the 4 control points first. Writes result[3]; returns it.
     const float* EvaluateSegment(float alpha, int seg);
 
+    // 0x4E6040 (index name InsertVec3Key): insert the key (pPosition, t) before the first key later than
+    // t (keys of equal time keep their order). Returns its index.
+    int InsertKey(float t, const float* pPosition);
+
     float                    m_initMinusOne;   // +0x00  = -1.0f (set by ctor; not read in dumped code)
     float                    m_initZero0;      // +0x04
     float                    m_initZero1;      // +0x08
@@ -74,6 +78,10 @@ struct SCameraScalarTrack
 
     // 0x4E4770: evaluate one segment (seg = the left key index), optionally running pfnPrepare first.
     const float* EvaluateSegment(float alpha, int seg);
+
+    // 0x4E6170 (index name InsertFloatKey): insert the key (*pValue, t) before the first key later than
+    // t. Returns its index.
+    int InsertKey(float t, const float* pValue);
 
     float                      m_initMinusOne;   // +0x00  = -1.0f
     float                      m_initZero0;      // +0x04
@@ -100,6 +108,15 @@ public:
     // 0x7834E0: shift every position keyframe by an offset (the sampled pos is not updated until the next
     // Advance). Caller: CGInterface::OffsetCameraPosition.
     void OffsetPositions(const float* offset);
+
+    // 0x4E67B0 (index name AddCameraKey): a key of all five tracks at fTime (pTrack: pitch, yaw, roll,
+    // distance); the duration becomes the last key time of track 0. The first position key also sets
+    // the sampled state. Returns the position key's index.
+    int AddKey(float fTime, const float* pPosition, const float* pTrack);
+    // 0x4E5BF0 (index name UpdateCameraPath): advance the time by fSeconds (wrapping when looping, else
+    // stopping at the duration) and sample every track; the position is then carried into the region it
+    // lies in (regionId) when the base region is a field region.
+    void Advance(float fSeconds);
 
 public:
     SCameraVecTrack    posTrack;         // +0x04

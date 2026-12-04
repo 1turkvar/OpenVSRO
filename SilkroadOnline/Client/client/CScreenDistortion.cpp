@@ -2,37 +2,22 @@
 #include <stdlib.h>              // free (operator new maps to malloc in this CRT)
 #include <math.h>               // sqrtf
 #include "BSLib/BSDebug.h"      // BSAssertDialog
-#include "CBufRender.h"         // IGfxDevice* g_pGfxDevice_1112428 (the D3D9 device global)
+#include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 
 static const char* const s_szFile =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\ScreenDistortion.cpp";
 
 // ---- shared render helpers / globals (addresses in comments) -------------------------------------
-extern int (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);  // 0x471360
-extern int (__thiscall* FlushRenderStates)(void* pWrapper);                              // 0x4700A0
 // 0x410C30: out = in * matrix (no perspective divide; the caller divides by out[2]).
 extern void Transform3(float out[3], const float in[3], const float matrix[16]);         // 0x410C30
 // 0xBBDF70: the view-projection matrix in effect this frame (global 0x1113170).
 extern const float* ScreenDistortion_GetViewProjMatrix();                                // 0xBBDF70
 
 // Texture-bind cache (shared with the other render paths).
-extern IDirect3DBaseTexture9* g_pCurTexStage0;    // 0x1112830
-extern int   g_bTexBindCacheEnabled;              // 0x1112E48
-extern DWORD g_dwCurFVF;                          // 0x111282C
-extern int   g_bFvfLocked;                        // 0x1112E58
 // Stage-0 colour-op / colour-arg caches (shared with CTextBoard).
-extern DWORD g_tssColorOp_1112854;                // 0x1112854
-extern DWORD g_tssColorArg1_1112858;              // 0x1112858
 // Frame draw statistics.
-extern int   g_nTrianglesDrawn;                   // 0x1112E50
-extern int   g_nDrawCalls;                        // 0x1112E54
 
 namespace {
-    inline IDirect3DDevice9* Device()
-    {
-        // g_pGfxDevice_1112428 is the D3D9 device (its vtable is the device vtable - see CBufRender).
-        return reinterpret_cast<IDirect3DDevice9*>(g_pGfxDevice_1112428);
-    }
     const DWORD DISTORTION_FVF = D3DFVF_XYZRHW | D3DFVF_TEX1;   // 0x104
 }
 
@@ -203,10 +188,10 @@ bool CScreenDistortion::RenderEffect(int dt, SDistortionEffect* pFx, const float
         }
     }
 
-    FlushRenderStates(&g_pGfxDevice_1112428);
-    g_nTrianglesDrawn += m_nFaceCount;
-    ++g_nDrawCalls;
-    Device()->DrawIndexedPrimitiveUP(D3DPT_TRIANGLELIST, 0, n * n, m_nFaceCount,
+    g_RStateMgr.FlushRenderStates();
+    g_RStateMgr.m_nPrimitiveCount += m_nFaceCount;
+    ++g_RStateMgr.m_nDrawCallCount;
+    g_RStateMgr.m_pDevice->DrawIndexedPrimitiveUP(D3DPT_TRIANGLELIST, 0, n * n, m_nFaceCount,
                                      m_pIndices, D3DFMT_INDEX16, m_pVs, sizeof(SDistortionVertex));
     return bExpired;
 }
@@ -217,38 +202,19 @@ void CScreenDistortion::RenderDistortions(int dt, IDirect3DTexture9* pSceneTex)
     if (m_listEffects.empty())
         return;
 
-    IDirect3DDevice9* pDevice = Device();
-
     // Bind the scene texture (cached).
-    if (g_pCurTexStage0 != (IDirect3DBaseTexture9*)pSceneTex && g_bTexBindCacheEnabled)
-    {
-        g_pCurTexStage0 = (IDirect3DBaseTexture9*)pSceneTex;
-        pDevice->SetTexture(0, pSceneTex);
-    }
+    g_RStateMgr.SetTexture(0, pSceneTex);
 
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, 0);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, 0);
 
-    if (g_tssColorOp_1112854 != D3DTOP_SELECTARG1)
-    {
-        g_tssColorOp_1112854 = D3DTOP_SELECTARG1;
-        pDevice->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-    }
-    if (g_tssColorArg1_1112858 != D3DTA_TEXTURE)
-    {
-        g_tssColorArg1_1112858 = D3DTA_TEXTURE;
-        pDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    }
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
 
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ALPHABLENDENABLE, 0);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_FOGENABLE, 0);
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_LIGHTING, 0);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+    g_RStateMgr.SetRenderState(D3DRS_FOGENABLE, 0);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, 0);
 
-    if (g_dwCurFVF != DISTORTION_FVF)
-    {
-        g_dwCurFVF = DISTORTION_FVF;
-        if (!g_bFvfLocked)
-            pDevice->SetFVF(DISTORTION_FVF);
-    }
+    g_RStateMgr.SetFVF(DISTORTION_FVF);
 
     const float* pViewProj = ScreenDistortion_GetViewProjMatrix();
     if (!m_pVs)
@@ -263,12 +229,8 @@ void CScreenDistortion::RenderDistortions(int dt, IDirect3DTexture9* pSceneTex)
     }
 
     // quirk 6: only COLOROP and ZENABLE are restored; blend/fog/lighting/FVF/texture stay as set.
-    if (g_tssColorOp_1112854 != D3DTOP_MODULATE2X)
-    {
-        g_tssColorOp_1112854 = D3DTOP_MODULATE2X;
-        pDevice->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
-    }
-    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, 1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, 1);
 }
 
 // ---- trivial slots -------------------------------------------------------------------------------

@@ -59,7 +59,8 @@ struct SItemDataView
     LWString strCodeName;           // +0x008 .. +0x023  CodeName128 (wide, SSO)
     BYTE    _reserved_024[0x38];    // +0x024 .. +0x05B  (unmodelled item fields)
     DWORD   dwBaseItemRef;          // +0x05C  base item ref-id; used when strVisualName is empty
-    BYTE    _reserved_060[0xC4];    // +0x060 .. +0x123  (unmodelled item fields)
+    LWString strNameStrId;          // +0x060 .. +0x07B  NameStrID128: the text-table key of the name
+    BYTE    _reserved_07C[0xA8];    // +0x07C .. +0x123  (unmodelled item fields)
     LString strVisualName;          // +0x124 .. +0x13F  item visual name (narrow, SSO)
     LString strAssocFileDrop;       // +0x140 .. +0x15B  AssocFileDrop128: the model of the dropped item
     BYTE    _reserved_15C[0x158];   // +0x15C .. +0x2B3  (unmodelled item fields)
@@ -72,6 +73,7 @@ struct SItemDataView
 };
 C_ASSERT(FIELD_OFFSET(SItemDataView, strCodeName)        == 0x008);
 C_ASSERT(FIELD_OFFSET(SItemDataView, dwBaseItemRef)      == 0x05C);
+C_ASSERT(FIELD_OFFSET(SItemDataView, strNameStrId)       == 0x060);
 C_ASSERT(FIELD_OFFSET(SItemDataView, strVisualName)      == 0x124);
 C_ASSERT(FIELD_OFFSET(SItemDataView, strAssocFileDrop)   == 0x140);
 C_ASSERT(FIELD_OFFSET(SItemDataView, dwItemClass)        == 0x2B4);
@@ -127,6 +129,7 @@ public:
 };
 
 struct SObjectDefinition;   // Data/SObjectDefinition.h
+class CItemData;            // Data/CItemData.h
 struct STeleportBuildingRecord;   // Data/CTeleportBuilding.h
 struct STypeID;             // TypeID.h
 struct SEventZoneRuleView;  // SEventZoneRuleView.h
@@ -169,6 +172,9 @@ public:
     // GetRecord), item (0x93F2F0 -> CItemData::GetRecord) or teleport-building (0x937190 ->
     // CTeleportBuilding::GetRecord) record, i.e. their shared SObjectDefinition base; NULL when none.
     SObjectDefinition*         FindObjectRecordById(DWORD dwRefObjId);           // 0x93F710
+    // 0x8CB810 (inline accessor): the item records by ref id (the map at +0x258; the item effect
+    // tables of CGlobalEffectManager walk it).
+    LMap<DWORD, CItemData*>::Type* GetItemDataMap();                             // 0x8CB810
     // 0x946380: the item id of the wide code name pszCodeName (0 when unknown).
     DWORD                      GetItemIdByWideName(LPCWSTR pszCodeName);         // 0x946380
     // 0x937F80: the teleport-building record of dwRefObjId (CITeleportGate::ReadSpawnData).
