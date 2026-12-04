@@ -1,0 +1,20 @@
+#pragma once
+
+#include <windows.h>
+#include <stddef.h>          // offsetof
+#include "BSLib/PoolStl.h"   // LVector
+
+struct SSkillEffectPhaseGroup;
+
+// SSkillEffectPhaseTable: the 0x14-byte entry tables of one phase of a skill effect definition
+// (SSkillEffectDef::apPhaseTables; created by ReadSkillObjectEffectRecord 0xA9D0F0 with operator new,
+// freed by CGlobalEffectManager::ClearSkillEffectTables 0xA991C0). The groups are indexed by a
+// row's group column (missing ones NULL); a row with group -1 goes to pDefaultGroup. No RTTI; name
+// ours.
+struct SSkillEffectPhaseTable
+{
+    LVector<SSkillEffectPhaseGroup*>::Type  vecGroups;       // +0x00
+    SSkillEffectPhaseGroup*                 pDefaultGroup;   // +0x10 never finalised or freed, BUG(CL-2005)
+};
+C_ASSERT(sizeof(SSkillEffectPhaseTable) == 0x14);
+C_ASSERT(offsetof(SSkillEffectPhaseTable, pDefaultGroup) == 0x10);

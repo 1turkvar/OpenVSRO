@@ -6,7 +6,7 @@
 #include "SSkillAfterimage.h"
 
 struct SSkillEffectPhase;
-struct SSkillEffectPhaseGroup;
+struct SSkillEffectPhaseTable;
 struct SSkillLight;
 
 // SSkillEffectDef: the 0xFC-byte skill effect definition of the "#section skilleffectset" /
@@ -37,7 +37,8 @@ struct SSkillEffectDef
     SSkillLight*                            pLight;              // +0x9C g_sSkillLightMap entry, NULL for "none" / unknown
     SSkillAfterimage                        afterimage2;         // +0xA0 afterimage's values with its own file
     DWORD                                   dwB8;                // +0xB8 0
-    LVector<SSkillEffectPhaseGroup*>::Type* apPhaseGroups[PHASE_COUNT]; // +0xBC per phase, NULL when none
+    SSkillEffectPhaseTable*                 apPhaseTables[PHASE_COUNT]; // +0xBC per phase (SSkillEffectPhase::byAniType),
+                                                                 //       NULL when none
     LString*                                pFileE4;             // +0xE4 interned lower-case file of Media.pk2
     LString*                                pFileE8;             // +0xE8 interned lower-case file of Media.pk2
     BYTE                                    byVisualKind;        // +0xEC g_mapEffectResourceType of pVisualFile's extension
@@ -60,7 +61,7 @@ C_ASSERT(offsetof(SSkillEffectDef, afterimage)          == 0x84);
 C_ASSERT(offsetof(SSkillEffectDef, pLight)          == 0x9C);
 C_ASSERT(offsetof(SSkillEffectDef, afterimage2)         == 0xA0);
 C_ASSERT(offsetof(SSkillEffectDef, dwB8)            == 0xB8);
-C_ASSERT(offsetof(SSkillEffectDef, apPhaseGroups)   == 0xBC);
+C_ASSERT(offsetof(SSkillEffectDef, apPhaseTables)   == 0xBC);
 C_ASSERT(offsetof(SSkillEffectDef, pFileE4)         == 0xE4);
 C_ASSERT(offsetof(SSkillEffectDef, byVisualKind)    == 0xEC);
 C_ASSERT(offsetof(SSkillEffectDef, pVisualFile)     == 0xF0);

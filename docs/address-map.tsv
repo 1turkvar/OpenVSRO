@@ -24410,3 +24410,4 @@ sro_client	0xa9bbd0	sub_A9BBD0	ReadOptionalEffectTexture
 sro_client	0xa9c470	sub_A9C470	ReadSkillEffectRecord
 sro_client	0x500900	sub_500900	AcquireParticleTexture
 sro_client	0x9376f0	sub_9376F0	CGlobalDataManager::FindSkillGroup
+sro_client	0xa9d0f0	sub_A9D0F0	ReadSkillObjectEffectRecord

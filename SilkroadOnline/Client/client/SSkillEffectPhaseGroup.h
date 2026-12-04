@@ -6,8 +6,8 @@
 #include "SSkillEffectPhase.h"
 
 // SSkillEffectPhaseGroup: a group of effect entries of one phase of a skill effect definition
-// (SSkillEffectDef::apPhaseGroups; created by the skill-effect readers, deleted by
-// CGlobalEffectManager::ClearSkillEffectTables 0xA991C0). No RTTI; name ours.
+// (an SSkillEffectPhaseTable of SSkillEffectDef::apPhaseTables; created by ReadSkillObjectEffectRecord
+// 0xA9D0F0, deleted by CGlobalEffectManager::ClearSkillEffectTables 0xA991C0). No RTTI; name ours.
 struct SSkillEffectPhaseGroup
 {
     bool                                bHasKeyEntry;   // +0x00 an entry has FLAG_KEY (FinalizeSkillEffectTables)
