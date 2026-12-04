@@ -5,8 +5,8 @@
 #include "BSLib/PoolStl.h"   // LString
 
 // SStructureStageEffect: one effect of a damage stage of a structure (the CICATStruct visual record,
-// element of the vector FindStageEffects 0x5315A0 returns; 52 bytes, appended by AddStageEffect
-// 0x5337D0). CICATStruct::SetEffectStage hands each one to the model's palette modifier (ICompoundObj
+// element of SStructureVisual::avecEffect, the vector FindStageEffects 0x5315A0 returns; 52 bytes,
+// appended by AddStageEffect 0x5337D0). CICATStruct::SetEffectStage hands each one to the model's palette modifier (ICompoundObj
 // slot 51). Field names past the effect name are the argument positions they fill.
 struct SStructureStageEffect
 {
@@ -19,11 +19,12 @@ struct SStructureStageEffect
         TRANSITION_FIRST   = 3,   // the first stage after the spawn
     };
 
-    DWORD    adwParam00[3];   // +0x00 passed by address (4th palette-modifier argument)
+    float    afParam00[3];    // +0x00 the row's three floats, passed by address (4th palette-modifier
+                              //       argument)
     LString  strEffectName;   // +0x0C the effect (2nd argument)
-    DWORD    dwParam28;       // +0x28 7th argument
-    DWORD    dwParam2C;       // +0x2C 5th argument
-    int      nTransition;     // +0x30 TRANSITION_*
+    DWORD    dwParam28;       // +0x28 the row's integer (7th argument)
+    DWORD    dwParam2C;       // +0x2C the row's flag, integer > 0 (5th argument)
+    int      nTransition;     // +0x30 TRANSITION_* (the row's value; above 2 read as 0)
 };
 
 C_ASSERT(sizeof(LString) == 0x1C);

@@ -21,6 +21,7 @@ class CGFontTexture;
 class CGEffSoundBody;
 class CStringCheck;
 class CMsgStreamBuffer;
+class CCompoundObj;
 class IDxSound;
 
 // CGame (RTTI .?AVCGame@@, primary vftable 0xDD3F4C, 18 slots; secondary vftable 0xDD3F44 for the
@@ -369,6 +370,15 @@ void FlushNetMessageQueue();
 BOOL BeginNetRequest(WORD wOpcode, BOOL bMarkPending);
 // 0x841840 (index ClearRelatedOpcodeState): wAckOpcode acknowledges its request: no longer pending.
 void EndNetRequest(WORD wAckOpcode);
+
+// The world's control binder (SWorld::SetControlBinder, IMAP::PFN_BIND_CONTROL). 0x4FF8C0: nMode 0
+// registers the object placed with dwKey (its model slot ppModel, SBoundControl.h) and sets its model
+// up: an interface action binding (key kind 0) shows the bound value, a fortress gate (kind 1)
+// starts its open animation on the side its structure record selects; nMode 1 unregisters the slot.
+// Returns 0.
+int BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel);
+// 0x5004A0: the config\define.txt value of pszName (g_Game.m_mapDefineValues); 0 when not defined.
+int GetDefineValue(const char* pszName);
 
 // 0x00EECD50: queue the outgoing messages instead of sending them (no writer in Game.cpp).
 extern BYTE g_bQueueNetMessages;
