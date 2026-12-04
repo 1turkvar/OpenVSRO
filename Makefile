@@ -1659,6 +1659,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModDriver.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGWndBase.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGWndRuntimeClass.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompoundObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextBoard.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLLayer.obj \

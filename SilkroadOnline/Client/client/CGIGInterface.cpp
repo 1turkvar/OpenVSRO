@@ -51,8 +51,8 @@ int CGIGInterface::DispatchEnabledPhases()
 }
 
 // slot 17: 0x849770 — reject the input message.
-char CGIGInterface::DispatchInputTree(void* pMessage)
+char CGIGInterface::DispatchInputTree(MSG* pMsg)
 {
-    (void)pMessage;
+    (void)pMsg;
     return 0;
 }

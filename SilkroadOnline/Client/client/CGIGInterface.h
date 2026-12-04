@@ -33,7 +33,7 @@ public:
     // does phase work. The original nullsub leaves EAX untouched; the return value is never consumed.
     virtual int DispatchEnabledPhases();
     // slot 17 (0x849770): reject the input message (return 0, one argument).
-    virtual char DispatchInputTree(void* pMessage);
+    virtual char DispatchInputTree(MSG* pMsg);
 
 public:
     HMODULE m_hGameDll;   // +0x84 loaded "GIGame\\TestGame-d.dll" (0 until loaded; dtor frees it)

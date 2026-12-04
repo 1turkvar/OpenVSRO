@@ -1,42 +1,100 @@
 #include "CGWnd.h"
 #include "CGWndBase.h"
-#include <stddef.h>
+#include "SGWndRuntimeClass.h"
+#include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include <new>                                  // placement new
+#include <string.h>                             // strcmp
+#include <utility>                              // std::pair
+#include <intrin.h>                             // __debugbreak
 
-// CGWnd class-metadata globals (real type/owner unresolved in G9); declared extern so CGWnd asserts no
-// false ownership. Their defining batch supplies the storage.
-extern BYTE  g_cgwndMetaRecord_110F94C;   // 0x0110F94C  CGWnd class-metadata record (slot 0 returns &it)
-extern DWORD g_cgwndMetaValue_110F958;    // 0x0110F958  CGWnd class-metadata value  (slot 1 returns it)
+// Diagnostics (free): the client's printf-style assert dialog (AL = continue/stop) and debug log.
+extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszFmt, ...);   // 0x49E490
+extern void DebugLogPrintf(const char* pszFmt, ...);                                  // 0x49D640
 
-// Process-global "active window" trackers that ~CGWnd clears when they still name this object. Only the
-// focus/current role (0x0110F5FC) is proven: CGWnd::ExchangeCurrentGlobalWindow swaps it and fires event
-// 0x4007, and input routing falls through to it on a hit-test miss. The other two roles are inferred
-// from the destructor grouping, not proven; named by best evidence and noted. Their storage lives in the
-// defining batch; this symbol is shared with CGWndBase (s_pFocusWindow).
-extern void* s_pFocusWindow;      // 0x0110F5FC  current/focus window (proven)
-extern void* s_pCaptureWindow;    // 0x0110F600  inferred: mouse-capture window
-extern void* s_pHoverWindow;      // 0x0110F604  inferred: hover/last-hit window
+// Runtime-class records (built by the unported class-registration code).
+extern SGWndRuntimeClass g_CGWndRuntimeClass;      // 0x0110F94C
+extern SGWndRuntimeClass g_CProcessRuntimeClass;   // 0x0110FA70  process windows (CProcess family)
 
-// Deferred callees that live in other batches (VC8 forbids __thiscall on a free function, so each
-// __thiscall callee is a function pointer of the exact __thiscall type; unresolved in the FAST lib).
-extern int  ForwardWindowCall(int dx, int dy);   // 0xB90DB0 (free): translate the child subtree by (dx,dy)
+// 0xB92790 (free, unported): the message-map dispatcher of the CObjChild family - decrements *pDepth
+// (fails at <= 0), unpacks dwMessage, walks the object's message maps (vtable slots 3/4) and invokes
+// the matching handler. VC8 forbids a free __thiscall declaration, so it is reached through a named
+// __thiscall function pointer (ECX receiver first); unresolved in the FAST client_lib.
+extern int (__thiscall* DispatchMessageToHandlers)(void* self, int nId, DWORD dwMessage, const MSG* pMsg,
+                                                   int* pDepth);
 
-// 0xB8F150 CGWnd::DispatchMessageBubbleToParent (free __thiscall): post the packed geometry message to
-// the window system. Shared symbol with CGWndBase.cpp.
-extern int (__thiscall* DispatchMessageBubbleToParent)(void* self, int zero, int flags, void* pMsg, void* pOne);
+// --- process-global window state (gwnd.cpp) ---
+CGWnd* CGWnd::s_pCaptureWindow = NULL;            // 0x0110F5FC
+CGWnd* CGWnd::s_pFocusWindow   = NULL;            // 0x0110F600
+CGWnd* CGWnd::s_pDragWindow    = NULL;            // 0x0110F604
+CGWnd* CGWnd::s_pHoverWindow   = NULL;            // 0x0110F608
+CGWnd* CGWnd::s_pMessageSender = NULL;            // 0x0110F60C
+LList<CGWnd*>::Type CGWnd::s_rootWindows;          // 0x0110F624
+DWORD  CGWnd::s_dwLastWindowId = 0;               // 0x0110F91C
+LHashMap<DWORD, CGWnd*>::Type CGWnd::s_windowMap;  // 0x0110F924
+LList<DWORD>::Type CGWnd::s_pendingDeleteIds;      // 0x0110F96C
 
-// CGWndBase::ApplyAnchoring (0xB90E30, non-virtual member) re-anchors one child to the new extent;
-// called directly on the child below.
+// 0xB94BB0 (free) IsKindOf: pObject's runtime class strictly derives from pClass (base-chain form).
+static bool IsWindowKindOf(CGWnd* pObject, const SGWndRuntimeClass* pClass)
+{
+    if ( !pObject )
+        return false;
+    const SGWndRuntimeClass* pOwn = static_cast<const SGWndRuntimeClass*>(pObject->GetClassMetadataAddress());
+    return pOwn->IsBaseDerivedFrom(pClass);
+}
+
+// 0xB9E270
+CGWnd::CGWnd()   // : CGWndBase() runs first
+{
+    m_bVisible = 1;
+    m_bEnabled = 1;
+    m_byPhaseGate = 1;
+    m_by64 = 0;
+    SetCanFocus(0);
+}
+
+// 0xB9E620
+CGWnd* CGWnd::CreateObject()
+{
+    void* pBlock = MemCacheAlloc(sizeof(CGWnd));
+    if ( !pBlock )
+        return NULL;
+    return new (pBlock) CGWnd();
+}
+
+// 0xB9E250
+void CGWnd::DestroyObject(CGWnd* pObject)
+{
+    // The original calls the scalar deleting destructor (slot 2) with flags 1.
+    if ( pObject )
+    {
+        pObject->~CGWnd();
+        MemCacheFree(pObject);
+    }
+}
+
+// slot 2 real destructor body (0xB9D7A0). Clears the capture / drag / focus windows when they still
+// name this object, then chains to ~CGWndBase (0xB912C0, implicit tail). The hover window is not
+// cleared here (DestroyWnd resets it).
+CGWnd::~CGWnd()
+{
+    if ( s_pCaptureWindow == this )
+        s_pCaptureWindow = NULL;
+    if ( s_pDragWindow == this )
+        s_pDragWindow = NULL;
+    if ( s_pFocusWindow == this )
+        s_pFocusWindow = NULL;
+}
 
 // slot 0 (0x571900)
 void* CGWnd::GetClassMetadataAddress()
 {
-    return &g_cgwndMetaRecord_110F94C;
+    return &g_CGWndRuntimeClass;
 }
 
-// slot 1 (0x571910)
+// slot 1 (0x571910): the dword at record+0x0C (0x0110F958).
 int CGWnd::GetClassMetadataValue()
 {
-    return (int)g_cgwndMetaValue_110F958;
+    return (int)g_CGWndRuntimeClass.pParent;
 }
 
 // slot 12 (0xB9D7E0)
@@ -46,16 +104,15 @@ void CGWnd::UpdateChildrenAndOrder()
 }
 
 #pragma warning(push)
-#pragma warning(disable: 4700 4701)   // the disabled-gate path returns EAX untouched (original)
+#pragma warning(disable: 4700 4701)   // the hidden path returns EAX untouched (original)
 // slot 13 (0xB9D850)
 int CGWnd::DispatchEnabledPhases()
 {
-    // BUG(CL-0982): with the constructor default draw-dispatch gate (+0x61 == 1) this immediately
-    // calls itself (slot 13), so a bare CGWnd recurses until the stack overflows; only a derived
-    // override of slot 13 breaks the recursion. Also, on the disabled path (+0x61 == 0) the function
-    // returns without setting EAX - the caller sees whatever was in EAX. Both preserved for fidelity.
-    int residue;   // deliberately uninitialized: the disabled-path return value in the original
-    if (m_byEnabled)
+    // BUG(CL-0982): with the constructor default visible gate (+0x61 == 1) this immediately calls
+    // itself (slot 13), so a bare CGWnd recurses until the stack overflows; only a derived override of
+    // slot 13 breaks the recursion. On the hidden path the original returns without setting EAX.
+    int residue;   // deliberately uninitialized: the hidden-path return value in the original
+    if ( m_bVisible )
     {
         DispatchEnabledPhases();
         OnPhaseMiddle();
@@ -64,6 +121,29 @@ int CGWnd::DispatchEnabledPhases()
     return residue;
 }
 #pragma warning(pop)
+
+// slot 14 (0xBA0300): run the middle phase over the window's children. Under the child-list lock,
+// dispatch the base enabled-phase routine on each alive non-top-level owned child; then, outside the
+// lock, dispatch CGWnd's own enabled-phase routine on each window of the top-level list.
+int CGWnd::OnPhaseMiddle()
+{
+    LockChildList(1);
+    for ( LList<CGWndBase*>::Type::iterator it = m_children.begin(); it != m_children.end(); ++it )
+    {
+        CGWndBase* pChild = *it;
+        if ( pChild->m_nActive && !pChild->m_byTopLevel )
+            pChild->CGWndBase::DispatchEnabledPhases();
+    }
+    UnlockChildList(1);
+
+    if ( m_pTopLevelWindows )
+    {
+        LList<CGWndBase*>::Type& topLevel = *m_pTopLevelWindows;
+        for ( LList<CGWndBase*>::Type::iterator it = topLevel.begin(); it != topLevel.end(); ++it )
+            static_cast<CGWnd*>(*it)->CGWnd::DispatchEnabledPhases();
+    }
+    return 0;   // original EAX here is incidental residue of the traversal
+}
 
 // slot 15 (0xB9D880)
 int CGWnd::OnPhaseLast()
@@ -81,38 +161,32 @@ int CGWnd::DispatchEnabledPhasesAlias()
 }
 
 // slot 17 (0xB9D890)
-char CGWnd::DispatchInputTree(void* pMessage)
+char CGWnd::DispatchInputTree(MSG* /*pMsg*/)
 {
     // `xor al, al; retn 4` - clears AL only; the high 24 bits of EAX survive in the original.
     return 0;
 }
 
-// slot 21 (0xB91B00): forward (shuffling the two args) to SetExtent (slot 22).
-int CGWnd::SetExtentAlias(int cx, int cy)
-{
-    return SetExtent(cx, cy);
-}
-
 // slot 24 (0xB9D810)
 int CGWnd::RedrawAtReferenceOffset(int x, int y)
 {
-    int dy = y - m_nPosY;   // +0x44
-    int dx = x - m_nPosX;   // +0x40
-    ForwardWindowCall(dx, dy);
+    int dy = y - m_nPosY;
+    int dx = x - m_nPosX;
+    TranslateSubtree(dx, dy);          // through the stdcall forwarder 0xB90DB0
     DispatchEnabledPhasesAlias();      // vtable +0x40 == slot 16
-    return ForwardWindowCall(-dx, -dy);
+    return TranslateSubtree(-dx, -dy);
 }
 
 // slot 25 (0xB9DB70)
-char CGWnd::HitTestDefaultAccept(int arg)
+char CGWnd::OnDragBegin(int /*nParam*/)
 {
     return 1;
 }
 
 // slot 26 (0xB9DB80)
-void CGWnd::OnHitHook(int arg)
+void CGWnd::OnDragEnd(int /*nParam*/)
 {
-    // Empty hook.
+    // Empty hook (`ret 4`).
 }
 
 // slot 27 (0xB9DB90)
@@ -122,96 +196,477 @@ char CGWnd::DefaultAccept()
 }
 
 // slot 28 (0xB9DBA0)
-char CGWnd::DefaultReject(int arg1, int arg2)
+char CGWnd::DefaultReject(int /*arg1*/, int /*arg2*/, int /*arg3*/)
 {
     return 0;
 }
 
-// slots 29-36 (0x46FD70..0x46FD00): shared `xor eax, eax; retn N` stubs - clear the full EAX.
-int CGWnd::StubReturnZero29(int arg1, int arg2) { return 0; }
-int CGWnd::StubReturnZero30(int arg1, int arg2) { return 0; }
-int CGWnd::StubReturnZero31(int arg1, int arg2) { return 0; }
-int CGWnd::StubReturnZero32(int arg1, int arg2) { return 0; }
-int CGWnd::StubReturnZero33(int arg1, int arg2) { return 0; }
-int CGWnd::StubReturnZero34(int arg1, int arg2) { return 0; }
-int CGWnd::StubReturnZero35(int arg1, int arg2) { return 0; }
-int CGWnd::StubReturnZero36(int arg1, int arg2, int arg3) { return 0; }
+// slots 29-35 (0x46FD70..0x46FD10): shared `xor eax, eax; retn 0Ch` stubs.
+int CGWnd::StubReturnZero29(int, int, int) { return 0; }
+int CGWnd::StubReturnZero30(int, int, int) { return 0; }
+int CGWnd::StubReturnZero31(int, int, int) { return 0; }
+int CGWnd::StubReturnZero32(int, int, int) { return 0; }
+int CGWnd::StubReturnZero33(int, int, int) { return 0; }
+int CGWnd::StubReturnZero34(int, int, int) { return 0; }
+int CGWnd::StubReturnZero35(int, int, int) { return 0; }
+
+// slot 36 (0x46FD00): `xor eax, eax; retn 10h`.
+int CGWnd::OnMouseWheel(int /*nKeys*/, int /*nDelta*/, int /*x*/, int /*y*/)
+{
+    return 0;
+}
 
 // slot 37 (0x4F6CA0)
-void CGWnd::TailHook()
+void CGWnd::OnGeometryChanged()
 {
     // Empty hook (single `retn`).
 }
 
-// slot 2 real destructor body (0xB9D7A0). The compiler-emitted scalar deleting thunk (0xB9E2A0) wraps
-// this and frees through MemCacheFree. Restores the CGWnd vftable (implicit), clears the three
-// process-global active-window trackers when they still name this object, then chains to ~CGWndBase
-// (0xB912C0, implicit tail).
-CGWnd::~CGWnd()
+// 0xB8F150
+char CGWnd::BubbleMessage(int nId, DWORD dwMessage, const MSG* pMsg, int* pDepth)
 {
-    if (s_pFocusWindow == (void*)this)
-        s_pFocusWindow = 0;
-    if (s_pHoverWindow == (void*)this)
-        s_pHoverWindow = 0;
-    if (s_pCaptureWindow == (void*)this)
-        s_pCaptureWindow = 0;
+    if ( !s_pMessageSender )
+        s_pMessageSender = this;
+    if ( DispatchMessageToHandlers(this, nId, dwMessage, pMsg, pDepth) )
+    {
+        s_pMessageSender = NULL;
+        return 1;
+    }
+    if ( m_pParent && m_pParent->BubbleMessage(nId, dwMessage, pMsg, pDepth) )
+    {
+        s_pMessageSender = NULL;
+        return 1;
+    }
+    s_pMessageSender = NULL;
+    return 0;
 }
 
-// slot 14 (0xBA0300): run the middle phase over the window's children. Under the child-list lock,
-// dispatch the base enabled-phase routine on each still-eligible owned child; then, outside the lock,
-// dispatch CGWnd's own enabled-phase routine on each child registered in the optional external list.
-int CGWnd::OnPhaseMiddle()
+// 0xB8F1D0
+char CGWnd::BubbleMessageToParent(int nId, DWORD dwMessage, const MSG* pMsg, int* pDepth)
 {
-    CGWndBase::LockChildList(1);
+    if ( !s_pMessageSender )
+        s_pMessageSender = this;
+    if ( m_pParent )
+        return m_pParent->BubbleMessage(nId, dwMessage, pMsg, pDepth);
+    // BUG(CL-1035): without a parent the sender recorded above is never cleared, so the next bubbled
+    // message keeps reporting this window as its sender.
+    return 0;
+}
 
-    for (LList<CGWndBase*>::Type::iterator it = m_children.begin(); it != m_children.end(); ++it)
+// 0xB8F3D0
+bool CGWnd::HitTestPoint(int x, int y) const
+{
+    if ( m_nPosX + m_hitAdjust[0] <= x && x <= m_nPosX + m_nExtentX + m_hitAdjust[2] )
     {
-        CGWndBase* pChild = *it;
-        if (pChild->m_nActive && !pChild->m_bySpecialListFlag)
-            pChild->CGWndBase::DispatchEnabledPhases();
+        if ( m_nPosY + m_hitAdjust[1] <= y && y <= m_nPosY + m_nExtentY + m_hitAdjust[3] )
+            return true;
     }
+    return false;
+}
 
-    CGWndBase::UnlockChildList(1);
+// 0xB8F540
+int CGWnd::SetEnabled(unsigned char bEnabled)
+{
+    m_bEnabled = bEnabled;
+    return SendCommandMessage(0x4005, bEnabled, 0);
+}
 
-    if (m_pExternalChildList)
+// 0xB9D8A0
+int CGWnd::SendCommandMessage(int nCode, int wParam, int lParam)
+{
+    // The command travels as a MSG {message = code, wParam, lParam}; hwnd/time/pt stay unset as in
+    // the original. Depth 1: only this window's handlers.
+    MSG msg;
+    msg.message = nCode;
+    msg.wParam = wParam;
+    msg.lParam = lParam;
+    int nDepth = 1;
+    return (unsigned char)BubbleMessage(0, nCode << 16, &msg, &nDepth);
+}
+
+// 0xB9D8F0
+int CGWnd::SendCommandMessageAndParent(int nCode, int wParam, int lParam)
+{
+    if ( !m_pParent )
+        return 0;
+    MSG msg;
+    msg.message = nCode;
+    msg.wParam = wParam;
+    msg.lParam = lParam;
+    int nDepth = 2;
+    return (unsigned char)BubbleMessage(0, nCode << 16, &msg, &nDepth);
+}
+
+// 0xB9D940
+bool CGWnd::IsAncestorOf(const CGWnd* pWnd) const
+{
+    if ( this )   // the original tests ECX (callers pass possibly-null windows)
     {
-        LList<CGWndBase*>::Type& external = *m_pExternalChildList;
-        for (LList<CGWndBase*>::Type::iterator it = external.begin(); it != external.end(); ++it)
+        for ( const CGWnd* pWalk = pWnd; pWalk; pWalk = pWalk->m_pParent )
         {
-            CGWnd* pChild = static_cast<CGWnd*>(*it);
-            pChild->CGWnd::DispatchEnabledPhases();
+            if ( pWalk == this )
+                return true;
         }
     }
-    return 0;   // original EAX here is incidental residue of the traversal
+    return false;
 }
 
-// slot 22 (0xB91A40): set the window extent. On a real change, store it, re-anchor every eligible
-// owned child, post the packed geometry message, then invoke the derived extent hook (vtable +0x94).
-int CGWnd::SetExtent(int cx, int cy)
+// 0xB9D980
+CGWnd* CGWnd::SetCapture()
 {
-    if (m_nExtentX == cx && m_nExtentY == cy)
-        return cx;   // no change: residual EAX is the incoming cx
+    CGWnd* pPrevious = s_pCaptureWindow;
+    s_pCaptureWindow = this;
+    SendCommandMessage(0x4007, 1, 0);
+    return pPrevious;
+}
 
-    m_nExtentX = cx;
-    m_nExtentY = cy;
+// 0xB9D9C0
+char CGWnd::ReleaseCapture()
+{
+    if ( s_pCaptureWindow != this )
+        return 0;
+    s_pCaptureWindow = NULL;
+    SendCommandMessage(0x4007, 0, 0);
+    return 1;
+}
 
-    for (LList<CGWndBase*>::Type::iterator it = m_children.begin(); it != m_children.end(); ++it)
+// 0xB9D9F0
+CGWnd* CGWnd::SetFocusWindow()
+{
+    CGWnd* pPrevious = s_pFocusWindow;
+    if ( pPrevious != this )
     {
-        CGWndBase* pChild = *it;
-        if (pChild->m_nActive && !pChild->m_bySpecialListFlag && pChild->m_wAnchorMode)
-            pChild->ApplyAnchoring();
+        if ( m_bCanFocus )
+        {
+            s_pFocusWindow = this;
+            SendCommandMessage(0x4008, 1, 0);
+        }
+        else
+        {
+            s_pFocusWindow = NULL;
+        }
+        if ( pPrevious )
+            pPrevious->SendCommandMessage(0x4008, 0, 0);
+    }
+    return pPrevious;
+}
+
+// 0xB9DA80
+bool CGWnd::IsInFocusChain(int bNoFocusCounts) const
+{
+    const CGWnd* pWalk = this;
+    for ( ;; )
+    {
+        if ( bNoFocusCounts && !GetFocusWindow() )
+            return true;
+        if ( !pWalk->GetParent() )
+            return false;
+        if ( pWalk->IsFocus() )
+            return true;
+        pWalk = pWalk->GetParent();
+    }
+}
+
+// 0xB9DB10
+void CGWnd::SetDragWindow(CGWnd* pWnd)
+{
+    if ( s_pDragWindow == pWnd )
+        return;
+    if ( s_pDragWindow )
+        s_pDragWindow->OnDragEnd(0);           // slot 26 via [vptr+0x68]
+    s_pDragWindow = pWnd;
+    if ( pWnd && !pWnd->OnDragBegin(0) )       // slot 25 via [vptr+0x64]
+        s_pDragWindow = NULL;
+}
+
+// 0xB9DBB0
+void CGWnd::SetHoverWindow(CGWnd* pWnd)
+{
+    CGWnd* pPrevious = s_pHoverWindow;
+    if ( pPrevious == pWnd )
+        return;
+    s_pHoverWindow = pWnd;
+    // Only the message field of the local MSG is set (the rest is stack residue in the original).
+    MSG msg;
+    if ( pPrevious )
+    {
+        msg.message = 0x400A;                   // hover leave
+        pPrevious->OnWndMessage(&msg);          // slot 19 via [vptr+0x4C]
+    }
+    if ( pWnd )
+    {
+        msg.message = 0x4009;                   // hover enter
+        pWnd->OnWndMessage(&msg);
+    }
+}
+
+// 0xB9DC30
+int CGWnd::GetMessageSenderId()
+{
+    if ( s_pMessageSender )
+        return (int)s_pMessageSender->GetWindowId();
+    return -1;
+}
+
+// 0xB9DC60
+int CGWnd::GetMessageSenderControlId()
+{
+    if ( s_pMessageSender )
+        return s_pMessageSender->GetControlId();
+    return -1;
+}
+
+// 0xBA03A0
+void CGWnd::AddToTopLevelList()
+{
+    if ( !m_byTopLevel )
+    {
+        m_byTopLevel = 1;
+        s_topLevelWindows.push_back(this);
+    }
+}
+
+// 0xBA03F0 (no list guard in the original)
+bool CGWnd::HasCaptureInChildren()
+{
+    for ( LList<CGWndBase*>::Type::iterator it = m_children.begin(); it != m_children.end(); ++it )
+    {
+        CGWnd* pChild = static_cast<CGWnd*>(*it);
+        if ( pChild->m_nActive && (pChild->IsCapture() || pChild->HasCaptureInChildren()) )
+            return true;
+    }
+    return false;
+}
+
+// 0xBA0E10
+bool CGWnd::IsWindowRegistered(const CGWnd* pWnd)
+{
+    for ( LHashMap<DWORD, CGWnd*>::Type::const_iterator it = s_windowMap.begin(); it != s_windowMap.end(); ++it )
+    {
+        if ( it->second == pWnd )
+            return true;
+    }
+    return false;
+}
+
+// 0xBA0E40
+int CGWnd::ScheduleWindowDelete(CGWnd* pWnd)
+{
+    if ( !IsWindowRegistered(pWnd) || !IsWindowKindOf(pWnd, &g_CGWndRuntimeClass) )
+        return 0;
+    pWnd->m_nActive = 0;
+    s_pendingDeleteIds.push_back(pWnd->GetWindowId());
+    return 1;
+}
+
+// 0xBA1140
+CGWnd* CGWnd::GetWindowById(DWORD dwId)
+{
+    LHashMap<DWORD, CGWnd*>::Type::iterator it = s_windowMap.find(dwId);
+    if ( it == s_windowMap.end() )
+        return NULL;
+    return it->second;
+}
+
+// 0xBA1190
+int CGWnd::DestroyWnd(CGWnd* pWnd)
+{
+    // A parentless window leaves the root list (first match).
+    if ( !pWnd->m_pParent )
+    {
+        for ( LList<CGWnd*>::Type::iterator it = s_rootWindows.begin(); it != s_rootWindows.end(); ++it )
+        {
+            if ( *it == pWnd )
+            {
+                s_rootWindows.erase(it);
+                break;
+            }
+        }
     }
 
-    // Packed geometry message: {8 opaque bytes, 0, (cy<<16)|cx} plus a one-flag argument.
-    struct SWndGeometryMsg { BYTE head[8]; int reserved; int packedExtent; } msg;
-    int oneFlag = 1;
-    msg.reserved = 0;
-    msg.packedExtent = m_nExtentX | (m_nExtentY << 16);
-    DispatchMessageBubbleToParent(this, 0, 0x50000, &msg, &oneFlag);
+    // Children first; each one unlinks itself from this list (RemoveChildReference below).
+    while ( !pWnd->m_children.empty() )
+    {
+        pWnd->LockChildList(1);
+        CGWndBase* pFirst = pWnd->m_children.front();
+        pWnd->UnlockChildList(1);
+        DestroyWnd(static_cast<CGWnd*>(pFirst));
+    }
 
-    // Derived extent hook at vtable slot +0x94 (slot 37; TailHook on a bare CGWnd). Its result is the
-    // incidental residual EAX this routine returns.
-    typedef int (__thiscall* ExtentHookFn)(void*);
-    void** vtbl = *reinterpret_cast<void***>(this);
-    return reinterpret_cast<ExtentHookFn>(vtbl[37])(this);
+    pWnd->OnDestroy();                         // slot 11 via [vptr+0x2C]
+    if ( GetHoverWindow() == pWnd )
+        SetHoverWindow(NULL);
+    if ( CGWnd* pParent = pWnd->GetParent() )
+        pParent->RemoveChildReference(pWnd);   // slot 9 via [vptr+0x24]
+
+    LHashMap<DWORD, CGWnd*>::Type::iterator it = s_windowMap.find(pWnd->m_hgWnd);
+    if ( it == s_windowMap.end() )
+        return 0;
+    s_windowMap.erase(it);
+    pWnd->m_hgWnd = 0;
+    const SGWndRuntimeClass* pClass = static_cast<const SGWndRuntimeClass*>(pWnd->GetClassMetadataAddress());
+    pClass->pfnDestroyObject(pWnd);
+    return 1;
+}
+
+// 0xBA1950
+void CGWnd::LogWindowStatistics()
+{
+    // Pointer-identity name checks in the original (string pooling); compared by content here.
+    static const char s_szStateSlot[]       = "CIFStateSlot";
+    static const char s_szMagicStateBoard[] = "CIFMagicStateBoard";
+    static const char s_szBuffViewer[]      = "CIFBuffViewer";
+    static const char s_szStatic[]          = "CIFStatic";
+    const int nReportThreshold = 10;          // per-class counts below this are not listed
+
+    int nTotal = (int)s_windowMap.size();
+    int nDead = 0;
+    int nVisible = 0;
+    int nMagicStateBoardChildren = 0;         // child count of the last CIFMagicStateBoard seen
+    int nMagicStateBoardSlots = 0;            // CIFStateSlots whose parent is a CIFMagicStateBoard
+    int nBuffViewerChildren = 0;              // summed child count of the CIFBuffViewers
+    int nBuffViewerSlots = 0;                 // CIFStateSlots whose parent is a CIFBuffViewer
+    LHashMap<LString, int>::Type countByName;
+    LHashMap<LString, int>::Type deadCountByName;
+    LMap<std::pair<int, int>, int>::Type staticCountByPosition;   // CIFStatic windows per position
+
+    for ( LHashMap<DWORD, CGWnd*>::Type::iterator it = s_windowMap.begin(); it != s_windowMap.end(); ++it )
+    {
+        CGWnd* pWnd = it->second;
+        const SGWndRuntimeClass* pClass = static_cast<const SGWndRuntimeClass*>(pWnd->GetClassMetadataAddress());
+        LString strName(pClass->pszName);
+
+        if ( !pWnd->m_nActive )
+        {
+            ++nDead;
+            ++deadCountByName[strName];
+        }
+
+        LVector<int>::Type childIds;
+        if ( strName == s_szStateSlot )
+        {
+            const SGWndRuntimeClass* pParentClass =
+                static_cast<const SGWndRuntimeClass*>(pWnd->GetParent()->GetClassMetadataAddress());
+            if ( strcmp(pParentClass->pszName, s_szMagicStateBoard) == 0 )
+                ++nMagicStateBoardSlots;
+            pParentClass = static_cast<const SGWndRuntimeClass*>(pWnd->GetParent()->GetClassMetadataAddress());
+            if ( strcmp(pParentClass->pszName, s_szBuffViewer) == 0 )
+                ++nBuffViewerSlots;
+        }
+        else if ( strName == s_szMagicStateBoard )
+        {
+            nMagicStateBoardChildren = pWnd->CollectChildControlIds(&childIds);
+        }
+        else if ( strName == s_szBuffViewer )
+        {
+            nBuffViewerChildren += pWnd->CollectChildControlIds(&childIds);
+        }
+        else if ( strName == s_szStatic )
+        {
+            POINT ptPos;
+            pWnd->GetPosition(&ptPos);
+            ++staticCountByPosition[std::make_pair((int)ptPos.x, (int)ptPos.y)];
+        }
+
+        if ( pWnd->IsVisible() )
+            ++nVisible;
+        ++countByName[strName];
+    }
+
+    DebugLogPrintf("T(%d), D(%d : %d), S(%d), C(%d) ST(%d)", nTotal, nDead, (int)s_pendingDeleteIds.size(),
+                   nVisible, (int)countByName.size(), (int)staticCountByPosition.size());
+    for ( LHashMap<LString, int>::Type::iterator it = countByName.begin(); it != countByName.end(); ++it )
+    {
+        if ( (unsigned)it->second >= (unsigned)nReportThreshold )
+            DebugLogPrintf("%s - %d", it->first.c_str(), it->second);
+    }
+    DebugLogPrintf("%s : child(%d), RefChild(%d)", s_szMagicStateBoard, nMagicStateBoardChildren, nMagicStateBoardSlots);
+    DebugLogPrintf("%s : child(%d), RefChild(%d)", s_szBuffViewer, nBuffViewerChildren, nBuffViewerSlots);
+    for ( LHashMap<LString, int>::Type::iterator it = deadCountByName.begin(); it != deadCountByName.end(); ++it )
+    {
+        if ( (unsigned)it->second >= (unsigned)nReportThreshold )
+            DebugLogPrintf("Dead Wnd : %s - %d", it->first.c_str(), it->second);
+    }
+    DebugLogPrintf("Del WndCnt( Cnt:%d)", (int)s_pendingDeleteIds.size());
+}
+
+// 0xBA20B0
+CGWnd* CGWnd::CreateWnd(CGWnd* pParent, SGWndRuntimeClass* pClass, const RECT* pRect, int nControlId,
+                        DWORD dwCreateParam)
+{
+    if ( !pClass && !BSAssertDialog(668, ".\\gwnd.cpp", "p") )
+        __debugbreak();
+
+    if ( !pParent )
+    {
+        if ( !BSAssertDialog(669, ".\\gwnd.cpp", "pParent == NULL (%s,%d,%d)", pClass->pszName2, nControlId,
+                             dwCreateParam) )
+            __debugbreak();
+    }
+    else if ( pParent == (CGWnd*)-1 )
+    {
+        pParent = NULL;                        // explicit "no parent"
+    }
+
+    if ( !pClass->IsBaseDerivedFrom(&g_CGWndRuntimeClass) )
+    {
+        if ( !BSAssertDialog(675, ".\\gwnd.cpp", "%s", pClass->pszName, g_CGWndRuntimeClass.pszName) )
+            __debugbreak();
+        return NULL;
+    }
+
+    if ( s_windowMap.size() >= (size_t)MAX_WINDOWS )
+    {
+        LogWindowStatistics();
+        if ( !BSAssertDialog(681, ".\\gwnd.cpp", "%s Create Err(Overed 7000)! ", pClass->pszName) )
+            __debugbreak();
+        return NULL;
+    }
+
+    CGWnd* pWnd = static_cast<CGWnd*>(pClass->pfnCreateObject());
+
+    // Next free window id; 0 is never used.
+    do
+    {
+        do
+            ++s_dwLastWindowId;
+        while ( !s_dwLastWindowId );
+    }
+    while ( s_windowMap.find(s_dwLastWindowId) != s_windowMap.end() );
+
+    pWnd->m_hgWnd = s_dwLastWindowId;
+    pWnd->m_pParent = pParent;
+    pWnd->m_nControlId = nControlId;
+    pWnd->m_dwCreateParam = dwCreateParam;
+    pWnd->m_nPosX = pRect->left;               // {x, y, cx, cy} carried in a RECT
+    pWnd->m_nPosY = pRect->top;
+    pWnd->m_nExtentX = pRect->right;
+    pWnd->m_nExtentY = pRect->bottom;
+    s_windowMap[s_dwLastWindowId] = pWnd;
+
+    if ( pParent )
+    {
+        // The original appends under the READ guard (slot 7 itself takes no lock).
+        pParent->LockChildList(1);
+        pParent->AppendChildReference(pWnd);   // slot 7 via [vptr+0x1C]
+        pParent->UnlockChildList(1);
+        pWnd->m_nPosX += pParent->m_nPosX;
+        pWnd->m_nPosY += pParent->m_nPosY;
+    }
+
+    if ( pClass->IsBaseDerivedFrom(&g_CProcessRuntimeClass) )
+    {
+        // Process windows are top-level and route input / draw through the top-level list first.
+        pWnd->m_byTopLevel = 1;
+        pWnd->m_pTopLevelWindows = &s_topLevelWindows;
+    }
+    else
+    {
+        pWnd->OnCreate(0);                     // slot 10 via [vptr+0x28]
+        if ( !pParent )
+            s_rootWindows.push_back(pWnd);
+    }
+
+    pWnd->SendCommandMessage(0x4001, 0, 0);    // created
+    return pWnd;
 }

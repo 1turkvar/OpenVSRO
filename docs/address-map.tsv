@@ -21807,3 +21807,51 @@ sro_client	0x9e3c40	sub_9E3C40	EquipGearByLevelImpl
 sro_client	0x666d40	sub_666D40	SObjectDefinition::IsTypeId_3_3_8
 sro_client	0x4e8dd0	sub_4E8DD0	SObjectDefinition::IsEquipment
 sro_client	0x56fa80	sub_56FA80	SObjectDefinition::IsWeapon
+sro_client	0xb8f850	sub_B8F850	CGWndBase::DestroyObject
+sro_client	0xb8fdb0	sub_B8FDB0	CGWndBase::CreateObject
+sro_client	0xb90b00	sub_B90B00	CGWndBase::GetChildById
+sro_client	0xb90b70	sub_B90B70	CGWndBase::GetMaxPendingReorderRank
+sro_client	0xb90c30	sub_B90C30	CGWndBase::RequestHeadReorder
+sro_client	0xb91750	sub_B91750	CGWndBase::BroadcastMessage
+sro_client	0xb917f0	sub_B917F0	CGWndBase::CollectWindowsAtPoint
+sro_client	0xb918e0	sub_B918E0	CGWndBase::FindWindowsAtPoint
+sro_client	0xb91910	sub_B91910	CGWndBase::FindTopWindowAtPoint
+sro_client	0xb91e50	sub_B91E50	CGWndBase::CollectChildControlIds
+sro_client	0xb91f10	sub_B91F10	CGWndBase::CollectChildWindowIds
+sro_client	0xb92070	sub_B92070	CGWndBase::UpdateChildrenAndOrder (vslot 12)
+sro_client	0xb8f150	sub_B8F150	CGWnd::BubbleMessage
+sro_client	0xb8f1d0	sub_B8F1D0	CGWnd::BubbleMessageToParent
+sro_client	0xb8f3d0	sub_B8F3D0	CGWnd::HitTestPoint
+sro_client	0xb8f540	sub_B8F540	CGWnd::SetEnabled
+sro_client	0xb9d8a0	sub_B9D8A0	CGWnd::SendCommandMessage
+sro_client	0xb9d8f0	sub_B9D8F0	CGWnd::SendCommandMessageAndParent
+sro_client	0xb9d940	sub_B9D940	CGWnd::IsAncestorOf
+sro_client	0xb9d980	sub_B9D980	CGWnd::SetCapture
+sro_client	0xb9d9c0	sub_B9D9C0	CGWnd::ReleaseCapture
+sro_client	0xb9d9f0	sub_B9D9F0	CGWnd::SetFocusWindow
+sro_client	0xb9da80	sub_B9DA80	CGWnd::IsInFocusChain
+sro_client	0xb9db10	sub_B9DB10	CGWnd::SetDragWindow
+sro_client	0xb9dbb0	sub_B9DBB0	CGWnd::SetHoverWindow
+sro_client	0xb9dc30	sub_B9DC30	CGWnd::GetMessageSenderId
+sro_client	0xb9dc60	sub_B9DC60	CGWnd::GetMessageSenderControlId
+sro_client	0xb9e250	sub_B9E250	CGWnd::DestroyObject
+sro_client	0xb9e270	sub_B9E270	CGWnd::CGWnd
+sro_client	0xb9e620	sub_B9E620	CGWnd::CreateObject
+sro_client	0xba03a0	sub_BA03A0	CGWnd::AddToTopLevelList
+sro_client	0xba03f0	sub_BA03F0	CGWnd::HasCaptureInChildren
+sro_client	0xba0e10	sub_BA0E10	CGWnd::IsWindowRegistered
+sro_client	0xba0e40	sub_BA0E40	CGWnd::ScheduleWindowDelete
+sro_client	0xba1140	sub_BA1140	CGWnd::GetWindowById
+sro_client	0xba1190	sub_BA1190	CGWnd::DestroyWnd
+sro_client	0xba1950	sub_BA1950	CGWnd::LogWindowStatistics
+sro_client	0xba20b0	sub_BA20B0	CGWnd::CreateWnd
+sro_client	0xb94b40	sub_B94B40	SGWndRuntimeClass::IsDerivedFrom
+sro_client	0xb8f1f0	sub_B8F1F0	CGWndBase::OnCreate (vslot 10)
+sro_client	0xb8f200	sub_B8F200	CGWndBase::OnDestroy (vslot 11)
+sro_client	0xb8f3c0	nullsub_3567	CGWndBase::OnWndMessage (vslot 19)
+sro_client	0xb8f440	sub_B8F440	CGWndBase::SetHitAdjust
+sro_client	0xb8f500	sub_B8F500	CGWndBase::SetVisible (vslot 23)
+sro_client	0xb9db70	sub_B9DB70	CGWnd::OnDragBegin (vslot 25)
+sro_client	0xb9db80	nullsub_3607	CGWnd::OnDragEnd (vslot 26)
+sro_client	0x4f6ca0	nullsub_1165	CGWnd::OnGeometryChanged (vslot 37)
+sro_client	0x46fd00	sub_46FD00	CGWnd::OnMouseWheel (vslot 36)

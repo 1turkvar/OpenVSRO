@@ -3,23 +3,10 @@
 #include <windows.h>          // RECT, BOOL
 #include <stddef.h>           // offsetof
 #include "BSLib/PoolStl.h"    // LString (the client's pooled std::string)
+#include "SGWndRuntimeClass.h" // the GUI runtime-class record
 
 class CGWnd;
 
-// Runtime-class registry record (foreign; produced by the host's class-registration macros and by the
-// plug-in DLL). Only the two fields GIG dereferences are named: the class name used for the registry
-// lookup, and the parent link that LinkRuntimeClassParent re-points onto the host-side ancestor. The
-// factory (+0x18) and the registry-node value (+0x24) are touched only inside the free CGWnd factory
-// (sub_BA20B0), which takes the record opaquely, so they are not modelled here.
-struct SGWndRuntimeClass
-{
-    const char*    pszName;     // +0x00 class name (registry key)
-    DWORD          _reserved04; // +0x04
-    DWORD          _reserved08; // +0x08
-    SGWndRuntimeClass* pParent;     // +0x0C parent record
-};
-C_ASSERT(offsetof(SGWndRuntimeClass, pszName) == 0x00);
-C_ASSERT(offsetof(SGWndRuntimeClass, pParent) == 0x0C);
 
 // GIGInterface (RTTI .?AUGIGInterface@@, vftable 0xDD4044). Pure abstract facade handed to the GIGame
 // plug-in DLL so it can create and destroy host GUI windows (the CGWnd family). The original vftable is
@@ -33,11 +20,11 @@ struct GIGInterface
     // slot 1: re-parent a plug-in record onto the host's equally named ancestor.
     virtual void LinkRuntimeClassParent(SGWndRuntimeClass* pRecord) = 0;
     // slot 2: create a window from a class name given as a narrow C string.
-    virtual CGWnd* CreateObjectByCharName(CGWnd* pParent, const char* pszClass, RECT* pRect, int nStyle) = 0;
+    virtual CGWnd* CreateObjectByCharName(CGWnd* pParent, const char* pszClass, RECT* pRect, int nControlId) = 0;
     // slot 3: create a window from a class name given as a pooled string.
-    virtual CGWnd* CreateObjectByStringName(CGWnd* pParent, const LString* pName, RECT* pRect, int nStyle) = 0;
+    virtual CGWnd* CreateObjectByStringName(CGWnd* pParent, const LString* pName, RECT* pRect, int nControlId) = 0;
     // slot 4: create a window directly from a runtime-class record (links the parent first).
-    virtual CGWnd* CreateObject(CGWnd* pParent, SGWndRuntimeClass* pRecord, RECT* pRect, int nStyle) = 0;
+    virtual CGWnd* CreateObject(CGWnd* pParent, SGWndRuntimeClass* pRecord, RECT* pRect, int nControlId) = 0;
     // slot 5: destroy / queue-close a window.
     virtual BOOL DestroyObject(CGWnd* pWnd) = 0;
 };
@@ -58,11 +45,11 @@ struct GIG : public GIGInterface
     // and set pRecord->pParent to the first host record found.
     virtual void LinkRuntimeClassParent(SGWndRuntimeClass* pRecord);
     // 0x849A20 (slot 2).
-    virtual CGWnd* CreateObjectByCharName(CGWnd* pParent, const char* pszClass, RECT* pRect, int nStyle);
+    virtual CGWnd* CreateObjectByCharName(CGWnd* pParent, const char* pszClass, RECT* pRect, int nControlId);
     // 0x849880 (slot 3).
-    virtual CGWnd* CreateObjectByStringName(CGWnd* pParent, const LString* pName, RECT* pRect, int nStyle);
+    virtual CGWnd* CreateObjectByStringName(CGWnd* pParent, const LString* pName, RECT* pRect, int nControlId);
     // 0x849850 (slot 4).
-    virtual CGWnd* CreateObject(CGWnd* pParent, SGWndRuntimeClass* pRecord, RECT* pRect, int nStyle);
+    virtual CGWnd* CreateObject(CGWnd* pParent, SGWndRuntimeClass* pRecord, RECT* pRect, int nControlId);
     // 0x8498B0 (slot 5).
     virtual BOOL DestroyObject(CGWnd* pWnd);
 };
