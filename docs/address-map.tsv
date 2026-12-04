@@ -24216,3 +24216,31 @@ sro_client	0xc42a60	sub_C42A60	CObjRenderer::ApplyMaterialFlags
 sro_client	0xc42b40	sub_C42B40	CObjRenderer::RestoreMaterialFlags
 sro_client	0x840670	sub_840670	LoadRegionResources (Game.cpp)
 sro_client	0x840a80	sub_840A80	InitializeSiegeFortressObjects (Game.cpp)
+sro_client	0x9efc60	sub_9EFC60	SWorld::OnDeviceCreated
+sro_client	0x9efc40	sub_9EFC40	SShadowSlot::SShadowSlot
+sro_client	0x9ef400	sub_9EF400	NextStrictPowerOfTwo (SWorld.cpp)
+sro_client	0xa38270	sub_A38270	BuildGeodesicDirectionTable (SWorld.cpp)
+sro_client	0xa37100	sub_A37100	FindTerrainNormal (SWorld.cpp)
+sro_client	0x9f2050	sub_9F2050	InitializeWaterBumpTexture (SWorld.cpp)
+sro_client	0x9fb180	sub_9FB180	SWorld::BeginGlowCapture
+sro_client	0xa1d790	sub_A1D790	SWorld::ApplyGlow
+sro_client	0x9f42d0	sub_9F42D0	SWorld::RenderProjectedShadow
+sro_client	0x9f4bb0	sub_9F4BB0	SWorld::RenderProjectedShadowWithTexture
+sro_client	0xa182f0	sub_A182F0	SWorld::RenderObjectShadowDecals
+sro_client	0xa17ab0	sub_A17AB0	SWorld::RenderObjectShadowTargets
+sro_client	0x9f2c20	sub_9F2C20	SWorld::CreateProjectedShadow
+sro_client	0x9f35f0	sub_9F35F0	SWorld::RenderShadowSlotDecal
+sro_client	0x9f0d40	sub_9F0D40	SWorld::GatherTerrainTriangles
+sro_client	0x9f2f80	sub_9F2F80	SWorld::GatherShadowSlotTriangles
+sro_client	0x9f3c10	sub_9F3C10	SWorld::GatherProjectedTriangles
+sro_client	0x9ef640	sub_9EF640	SWorld::FindShadowNeighbourhood
+sro_client	0x9f2b50	sub_9F2B50	SShadowBatchList::FindOrAppend
+sro_client	0x9f6040	sub_9F6040	SDecalProjector::Build
+sro_client	0x9f5dc0	sub_9F5DC0	SDecalProjector::ClipMesh
+sro_client	0x9f5cd0	sub_9F5CD0	SDecalProjector::ClipPolygon
+sro_client	0x9f5630	sub_9F5630	SDecalProjector::AppendTriangleFan
+sro_client	0x9f56f0	sub_9F56F0	ClipPolygonAgainstPlane (SDecalProjector.cpp)
+sro_client	0x9f54c0	sub_9F54C0	CrossProduct (SDecalProjector.cpp)
+sro_client	0xa23490	sub_A23490	SWorld::GetCachedWaterHeightOrDefault
+sro_client	0xa142b0	sub_A142B0	SWorld::IntersectVisibleWorld
+sro_client	0xa01310	sub_A01310	SWorld::IntersectWorldSegment

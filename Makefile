@@ -1821,6 +1821,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SRegionCacheHandle.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SAtmosphere.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\STerrainHeightPlane.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SDecalProjector.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SShadowBatchList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegDataMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCOSDataMgr.obj \

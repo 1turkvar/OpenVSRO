@@ -15,6 +15,11 @@
 #include "client/CGFXMainFrame.h"               // g_pMainFrame (0x0110F7D0): the option notification
 #include "client/CMsgHandler.h"
 #include "client/CICharactor.h"                 // the CICharactor list (SetOption 14)
+#include "client/CEntityManager.h"              // g_pEntityManager (the shadows' objects)
+#include "client/SModelRendererView.h"          // the object renderer (the shadow map)
+#include "client/ICompoundObj.h"
+#include "Landscape/MapEngine/SDecalProjector.h"
+#include <d3dx9tex.h>                           // D3DXLoadSurfaceFromSurface
 #include "client/CCObjAnimation.h"              // CCObjAnimation::SetAnimationBlendTime
 #include "client/CDungeonObj.h"                 // IDungeonObj (the placed dungeons' objects)
 #include "client/CFrustum.h"                    // the view frustums (FindRegion)
@@ -28,6 +33,8 @@
 #include "Landscape/MapEngine/SEnvironmentRecord.h"
 #include "Landscape/MapEngine/SIfoHeader.h"
 #include "Landscape/MapEngine/SBlockGridVertex.h"
+#include "Landscape/MapEngine/STileTexCoordVertex.h"
+#include "Landscape/MapEngine/SCellTexCoordVertex.h"
 #include "Landscape/MapEngine/STerrainQuad.h"
 #include "NavMesh_new/MapLoader.h"              // SDungeonEnterPos (UpdateWorld's dungeon blocks)
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime
@@ -72,9 +79,11 @@ static D3DXVECTOR3 s_vDirection9510;
 static float s_fObjectViewDistance = 2500.0f;
 
 // 0x01109658 / 0x011096A0 (SBlockGridVertex.h): filled by BuildGeodesicDirectionTable (0xA38270, the
-// constructor; unported).
+// constructor).
 float       g_afBlockGridCoord[17];
 D3DXVECTOR3 g_avTerrainNormal[256];
+// 0x0110969C: the directions in g_avTerrainNormal (BuildGeodesicDirectionTable).
+static int  s_nTerrainNormalCount;
 
 // 0x00EC5190: the tile capacity and the columns x rows of each atlas layout; the layer sizes are 0 until
 // OnDeviceCreated (F6).
@@ -91,11 +100,169 @@ int SWorld::s_anTileAtlasLayoutByCount[SLOD::kMaxTiles + 1] =
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
 };
 
+// --- the direction table and the water bump texture (free functions of Map.cpp) ----------------------
+
+namespace
+{
+    // One triangle of the subdivided octahedron (BuildGeodesicDirectionTable): indices into
+    // g_avTerrainNormal.
+    struct SGeodesicTriangle
+    {
+        WORD wA;    // +0x00
+        WORD wB;    // +0x02
+        WORD wC;    // +0x04
+    };
+    C_ASSERT(sizeof(SGeodesicTriangle) == 6);
+
+    SGeodesicTriangle MakeGeodesicTriangle(WORD wA, WORD wB, WORD wC)
+    {
+        SGeodesicTriangle triangle = { wA, wB, wC };
+        return triangle;
+    }
+
+    // 0xA37100: the index of the table's direction equal to *pDirection (dot 0.999 .. 1.001);
+    // s_nTerrainNormalCount when there is none.
+    int FindTerrainNormal(const D3DXVECTOR3* pDirection)
+    {
+        int nIndex = 0;
+        for ( ; nIndex < s_nTerrainNormalCount; ++nIndex )
+        {
+            const D3DXVECTOR3& vNormal = g_avTerrainNormal[nIndex];
+            float fDot = vNormal.y * pDirection->y + vNormal.x * pDirection->x + vNormal.z * pDirection->z;
+            if ( fDot >= 0.9990000128746033 && fDot <= 1.001 )
+                break;
+        }
+        return nIndex;
+    }
+
+    // The middle of directions wA and wB, normalized (the zero vector stays zero; inline in
+    // BuildGeodesicDirectionTable).
+    D3DXVECTOR3 GeodesicMidpoint(WORD wA, WORD wB)
+    {
+        D3DXVECTOR3 vMiddle = (g_avTerrainNormal[wB] + g_avTerrainNormal[wA]) * 0.5f;
+        float fLength = sqrtf(vMiddle.x * vMiddle.x + vMiddle.y * vMiddle.y + vMiddle.z * vMiddle.z);
+        float fScale = fLength > 0.0f ? 1.0f / fLength : 0.0f;
+        return vMiddle * fScale;
+    }
+}
+
+// 0xA38270 (the constructor): g_afBlockGridCoord[i] = i * 20, and g_avTerrainNormal = the directions of
+// the upper half of an octahedron (up and the four sides) subdivided, each new middle direction added
+// once, until 256 directions or 10 rounds.
+static void BuildGeodesicDirectionTable()
+{
+    for ( int i = 0; i <= 16; ++i )
+        g_afBlockGridCoord[i] = (float)i * 20.0f;
+
+    g_avTerrainNormal[0] = D3DXVECTOR3( 0.0f, 1.0f,  0.0f);
+    g_avTerrainNormal[1] = D3DXVECTOR3( 0.0f, 0.0f,  1.0f);
+    g_avTerrainNormal[2] = D3DXVECTOR3( 1.0f, 0.0f,  0.0f);
+    g_avTerrainNormal[3] = D3DXVECTOR3( 0.0f, 0.0f, -1.0f);
+    g_avTerrainNormal[4] = D3DXVECTOR3(-1.0f, 0.0f,  0.0f);
+    s_nTerrainNormalCount = 5;
+
+    LVector<SGeodesicTriangle>::Type vecTriangles;
+    vecTriangles.push_back(MakeGeodesicTriangle(0, 1, 2));
+    vecTriangles.push_back(MakeGeodesicTriangle(0, 2, 3));
+    vecTriangles.push_back(MakeGeodesicTriangle(0, 3, 4));
+    vecTriangles.push_back(MakeGeodesicTriangle(0, 4, 1));
+
+    // Each round splits the triangles of the last round in four at their edges' middles.
+    int nRoundStart = 0;
+    for ( int nRound = 0; ; )
+    {
+        const int nRoundEnd = (int)vecTriangles.size();
+        for ( int nTriangle = nRoundStart; nTriangle < nRoundEnd; ++nTriangle )
+        {
+            const SGeodesicTriangle triangle = vecTriangles[nTriangle];
+            D3DXVECTOR3 avMiddle[3] =
+            {
+                GeodesicMidpoint(triangle.wA, triangle.wB),
+                GeodesicMidpoint(triangle.wB, triangle.wC),
+                GeodesicMidpoint(triangle.wA, triangle.wC),
+            };
+            WORD awMiddle[3];
+            for ( int nEdge = 0; nEdge < 3; ++nEdge )
+            {
+                int nIndex = FindTerrainNormal(&avMiddle[nEdge]);
+                if ( s_nTerrainNormalCount >= 256 )
+                    return;     // the table is full: the rest of the triangles are not split
+                if ( nIndex >= s_nTerrainNormalCount )
+                {
+                    nIndex = s_nTerrainNormalCount++;
+                    g_avTerrainNormal[nIndex] = avMiddle[nEdge];
+                }
+                awMiddle[nEdge] = (WORD)nIndex;
+            }
+            const WORD wAB = awMiddle[0];
+            const WORD wBC = awMiddle[1];
+            const WORD wCA = awMiddle[2];
+            vecTriangles.push_back(MakeGeodesicTriangle(triangle.wA, wAB, wCA));
+            vecTriangles.push_back(MakeGeodesicTriangle(triangle.wB, wAB, wBC));
+            vecTriangles.push_back(MakeGeodesicTriangle(wAB, wBC, wCA));
+            vecTriangles.push_back(MakeGeodesicTriangle(wBC, wCA, triangle.wC));
+        }
+        if ( s_nTerrainNormalCount >= 256 || ++nRound >= 10 )
+            return;
+        nRoundStart = nRoundEnd;
+    }
+}
+
+// 0x9F2050 (SetOption 6; the caller pushes D3DFMT_V8U8, the body does not read it): the bump map of the
+// water: skybox\waterbump3.ddj of the map pack made into a D3DFMT_V8U8 texture of its size, each texel
+// half the difference of the left and right (u) and the upper and lower (v) neighbours' first byte, the
+// edges wrapping. NULL when the file cannot be loaded or the texture made.
+static IDirect3DTexture9* InitializeWaterBumpTexture(D3DFORMAT /*format*/)
+{
+    IDirect3DTexture9* pBumpTexture = NULL;
+    IDirect3DTexture9* pSource;
+    {
+        LString strPath("skybox\\waterbump3.ddj", 21);
+        pSource = LoadJmxDdjTextureFromFileSystem(g_pd3dDevice, g_World.m_pMapFM, strPath, TRUE);
+    }
+    if ( !pSource )
+        return NULL;
+
+    D3DSURFACE_DESC desc;
+    pSource->GetLevelDesc(0, &desc);
+    if ( g_RStateMgr.m_pDevice->CreateTexture(desc.Width, desc.Height, 1, 0, D3DFMT_V8U8, D3DPOOL_MANAGED,
+                                              &pBumpTexture, NULL) < 0 )
+    {
+        return NULL;    // BUG(CL-1700): the loaded source texture is not released
+    }
+
+    D3DLOCKED_RECT sourceRect;
+    pSource->LockRect(0, &sourceRect, NULL, 0);
+    D3DLOCKED_RECT bumpRect;
+    pBumpTexture->LockRect(0, &bumpRect, NULL, 0);
+    const BYTE* pSourceBits = static_cast<const BYTE*>(sourceRect.pBits);
+    BYTE* pBumpRow = static_cast<BYTE*>(bumpRect.pBits);
+    const UINT nWidth = desc.Width;
+    const UINT nHeight = desc.Height;
+    for ( UINT nY = 0; nY < nHeight; ++nY, pBumpRow += bumpRect.Pitch )
+    {
+        // The 32-bit source rows above, at and below nY (wrapping).
+        const BYTE* pRow = pSourceBits + nY * sourceRect.Pitch;
+        const BYTE* pAbove = nY == 0 ? pSourceBits + (nHeight - 1) * sourceRect.Pitch : pRow - sourceRect.Pitch;
+        const BYTE* pBelow = nY == nHeight - 1 ? pSourceBits : pRow + sourceRect.Pitch;
+        BYTE* pBump = pBumpRow;
+        for ( UINT nX = 0; nX < nWidth; ++nX )
+        {
+            int nRight = nX == nWidth - 1 ? pRow[0] : pRow[4 * (nX + 1)];
+            int nLeft = nX ? pRow[4 * (nX - 1)] : pRow[4 * (nWidth - 1)];
+            int nUp = pAbove[4 * nX];
+            int nDown = pBelow[4 * nX];
+            *pBump++ = (BYTE)((nLeft - nRight) / 2);     // du
+            *pBump++ = (BYTE)((nUp - nDown) / 2);        // dv
+        }
+    }
+    pBumpTexture->UnlockRect(0);
+    pSource->UnlockRect(0);
+    pSource->Release();
+    return pBumpTexture;
+}
+
 // --- foreign functions (unported) ------------------------------------------------------------------
-// 0xA38270 (1916 bytes, free): the direction table of the sky dome (globals only).
-extern void BuildGeodesicDirectionTable();
-// 0x9F2050 (664 bytes, free): the water bump texture from skybox\waterbump3.ddj (SetOption 6 passes 60).
-extern IDirect3DTexture9* InitializeWaterBumpTexture(int nParam);
 // 0xB8BCF0 (63 bytes, free): device->CreateTexture(w, h, levels, 0, format, pool); NULL on failure.
 extern IDirect3DTexture9* CreateDirect3DTexture(IDirect3DDevice9* pDevice, UINT nWidth, UINT nHeight,
                                                 UINT nLevels, D3DFORMAT format, D3DPOOL pool);
@@ -133,6 +300,17 @@ namespace
     // The file assert lines of Map.cpp.
     const char* const s_szMapFile = "D:\\vss-od\\Silkroad\\Client\\Landscape\\MapEngine\\Map.cpp";
     const char* const s_szMapCallBackFile = "D:\\vss-od\\Silkroad\\Client\\Landscape\\MapEngine\\MapCallBack.cpp";
+    const char* const s_szDynamicShadowFile = "D:\\vss-od\\Silkroad\\Client\\Landscape\\MapEngine\\DynamicShadow.cpp";
+
+    // The vertices of a block's 17x17 grid (the device buffers of OnDeviceCreated).
+    const int kBlockBlockGridVertexCount = 17 * 17;
+
+    // OnDeviceCreated: grid step nStep (0 .. 96) of a region's 6x6 blocks as a coordinate of the region
+    // texture: nStep / 96, squeezed to 1/1024 .. 1 - 1/1024.
+    double RegionTextureCoordinate(int nStep)
+    {
+        return (double)nStep * 0.25 * 0.04166666666666666 * 0.998046875 + 0.0009765625;
+    }
 
     // The terrain grid: a region is 6x6 blocks of 320 units.
     const int   kBlocksPerRegion = 6;
@@ -385,14 +563,14 @@ SWorld::SWorld()
     D3DXVec3Normalize(&s_vDirection9510, &s_vDirection9510);
 
     m_adwOption[OPTION_GLOW] = 1;
-    m_ab690B[0] = 13;
-    m_ab690B[3] = 0x80;
-    m_ab690B[4] = 40;
-    m_ab690B[1] = 0xC6;
-    m_ab690B[2] = 0xC0;
-    static const DWORD s_adwColor68E3[5] = { 0x50000000, 0x46000000, 0x32000000, 0x28000000, 0x14000000 };
+    m_byGlowBlurStep = 13;
+    m_byGlowBrightness = 0x80;
+    m_byGlowThreshold = 40;
+    m_byGlowAlpha = 0xC6;
+    m_byGlowBlendFactor = 0xC0;
+    static const DWORD s_adwGlowBlurAlpha[5] = { 0x50000000, 0x46000000, 0x32000000, 0x28000000, 0x14000000 };
     for ( int i = 0; i < 10; ++i )
-        m_adw68E3[i] = s_adwColor68E3[i % 5];
+        m_adwGlowBlurAlpha[i / 5][i % 5] = s_adwGlowBlurAlpha[i % 5];
 }
 
 // 0xA30320: the scratch buffers; the members' destructors do the rest (the hash maps, vectors and
@@ -1141,7 +1319,7 @@ void SWorld::RenderTerrainPasses()
                     g_RStateMgr.SetTexture(1, pTileTexture);
                 }
                 IVBStatic* pTexCoords = m_apTileTexCoordBuffer[byLayer][pLayer->byAtlasLayout][nTile];
-                g_RStateMgr.m_pDevice->SetStreamSource(1, pTexCoords->GetVertexBuffer(), 0, 16);
+                g_RStateMgr.m_pDevice->SetStreamSource(1, pTexCoords->GetVertexBuffer(), 0, sizeof(STileTexCoordVertex));
                 int nTextureScale = batch.wTexture >> STerrainTileBatch::TEXTURE_SCALE_SHIFT;
                 if ( nBoundTextureScale != nTextureScale )
                 {
@@ -1171,7 +1349,7 @@ void SWorld::RenderTerrainPasses()
                 DWORD dwCellX = (pBlock->dwCellKey >> 8) & 0xFFF;
                 DWORD dwCellZ = pBlock->dwCellKey >> 20;
                 IVBStatic* pTexCoords = m_apCellTexCoordBuffer[dwCellZ][dwCellX];
-                g_RStateMgr.m_pDevice->SetStreamSource(1, pTexCoords->GetVertexBuffer(), 0, 8);
+                g_RStateMgr.m_pDevice->SetStreamSource(1, pTexCoords->GetVertexBuffer(), 0, sizeof(SCellTexCoordVertex));
                 m_matTerrainWorld._41 = pBlock->vPosition.x;
                 m_matTerrainWorld._42 = pBlock->vPosition.y;
                 m_matTerrainWorld._43 = pBlock->vPosition.z;
@@ -2918,8 +3096,8 @@ void SWorld::DrawReflectionTexture(float fWaterHeight)
     g_GlobalObj.SetViewProjectionMatrices(&m_camera2.matView, &m_camera2.matProj);
 }
 
-// slot 5 (0xA2DA50): the frame's world: the sampler filters, the sky colours, the scene, the shadows
-// and the sun flare; the visible-slot table is cleared afterwards. The original returns the memset's
+// slot 5 (0xA2DA50): the frame's world: the sampler filters, the glow capture, the sky colours, the
+// scene, the glow and the sun flare; the visible-slot table is cleared afterwards. The original returns the memset's
 // result (the slot table, never NULL after OnDeviceRestored); callers only pass it on.
 int SWorld::Draw(BYTE byPass)
 {
@@ -2939,11 +3117,11 @@ int SWorld::Draw(BYTE byPass)
     s_byDrawPass = byPass;
     SetLinearSamplerFilters(2);
 
-    BindShadowRenderSurface();
+    BeginGlowCapture();
     m_atmosphere.UpdateSkyColors(&m_vSkyHorizonColor, &m_vSkyTopColor, &m_vSunPosition, &m_vSunColor,
                                  &m_vSunGlowColor, m_fSkyGradient, m_fSunGlowSize, m_dwFogColor);
     DrawWorldScene();
-    RenderFrameShadows();
+    ApplyGlow();
     if ( !m_adwOption[OPTION_MODEL_LOD] && m_adwOption[OPTION_SUN_FLARE] && !m_bReflectionPass
          && m_adwOption[OPTION_TERRAIN_DETAIL] == 1 && (short)m_wCurrentRegion >= 0 )
     {
@@ -2954,6 +3132,203 @@ int SWorld::Draw(BYTE byPass)
     memset(m_visibleSlots.pfHorizon, 0, sizeof(float) * m_visibleSlots.nWidth);
     m_bDrawing = 0;
     return TRUE;
+}
+
+// --- the glow (OPTION_GLOW; Draw) --------------------------------------------------------------------
+
+namespace
+{
+    // A screen-space vertex with one texture coordinate (D3DFVF_XYZRHW | D3DFVF_TEX1): ApplyGlow's quads.
+    struct SGlowVertex
+    {
+        enum { FVF = D3DFVF_XYZRHW | D3DFVF_TEX1 };
+
+        float fX;       // +0x00 pixels
+        float fY;       // +0x04
+        float fZ;       // +0x08
+        float fRhw;     // +0x0C
+        float fU;       // +0x10
+        float fV;       // +0x14
+    };
+    C_ASSERT(sizeof(SGlowVertex) == 24);
+
+    void SetGlowVertex(SGlowVertex& vertex, float fX, float fY, float fRhw, float fU, float fV)
+    {
+        vertex.fX = fX;
+        vertex.fY = fY;
+        vertex.fZ = 0.0f;
+        vertex.fRhw = fRhw;
+        vertex.fU = fU;
+        vertex.fV = fV;
+    }
+
+    // A grey D3DCOLOR (b, b, b) without alpha.
+    DWORD GreyColor(BYTE byGrey)
+    {
+        return ((DWORD)byGrey << 16) | ((DWORD)byGrey << 8) | byGrey;
+    }
+
+    // ApplyGlow's draw of the quad (a fan of two triangles).
+    void DrawGlowQuad(const SGlowVertex* pQuad)
+    {
+        g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, pQuad, sizeof(SGlowVertex));
+    }
+
+    // ApplyGlow's blur: the quad drawn again for taps 1 and 2 of pdwTapAlpha, each moved by
+    // +-(tap * byStep) / 5 along x (bVertical false) or y, with the tap's alpha over dwGrey.
+    void DrawGlowBlurTaps(SGlowVertex* pQuad, const DWORD* pdwTapAlpha, BYTE byStep, DWORD dwGrey, bool bVertical)
+    {
+        for ( int nTap = 0; nTap < 2; ++nTap )
+        {
+            int nSteps = (nTap + 1) * byStep;
+            float fOffset = (float)((double)nSteps / 10.0 + (double)nSteps / 10.0);
+            g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, dwGrey | pdwTapAlpha[nTap + 1]);
+            for ( int i = 0; i < 4; ++i )
+                (bVertical ? pQuad[i].fY : pQuad[i].fX) += fOffset;
+            DrawGlowQuad(pQuad);
+            for ( int i = 0; i < 4; ++i )
+                (bVertical ? pQuad[i].fY : pQuad[i].fX) -= fOffset + fOffset;
+            DrawGlowQuad(pQuad);
+            for ( int i = 0; i < 4; ++i )
+                (bVertical ? pQuad[i].fY : pQuad[i].fX) += fOffset;
+        }
+    }
+}
+
+// 0x9FB180
+void SWorld::BeginGlowCapture()
+{
+    if ( !m_adwOption[OPTION_GLOW] )
+        return;
+    if ( m_pScreenTexture )
+    {
+        g_RStateMgr.m_pDevice->GetRenderTarget(0, &m_pSavedRenderTarget);
+        m_pScreenTexture->GetSurfaceLevel(0, &m_pScreenSurface);
+        g_RStateMgr.m_pDevice->SetRenderTarget(0, m_pScreenSurface);
+    }
+    else
+    {
+        m_adwOption[OPTION_GLOW] = 0;
+    }
+}
+
+// 0xA1D790
+void SWorld::ApplyGlow()
+{
+    if ( !m_adwOption[OPTION_GLOW] )
+        return;
+
+    // The 512x512 quad (its second corner at x 512, the others at 511.5, as in the original).
+    SGlowVertex aQuad[4];
+    SetGlowVertex(aQuad[0], -0.5f, -0.5f, 0.1f, 0.0f, 0.0f);
+    SetGlowVertex(aQuad[1], 512.0f, -0.5f, 0.1f, 1.0f, 0.0f);
+    SetGlowVertex(aQuad[2], 511.5f, 511.5f, 0.1f, 1.0f, 1.0f);
+    SetGlowVertex(aQuad[3], -0.5f, 511.5f, 0.1f, 0.0f, 1.0f);
+
+    IDirect3DSurface9* pSavedDepth;
+    g_RStateMgr.m_pDevice->GetDepthStencilSurface(&pSavedDepth);
+    g_RStateMgr.m_pDevice->SetDepthStencilSurface(NULL);
+    m_pScreenSurface->Release();
+
+    // The frame into glow texture 1, modulated by the brightness grey.
+    IDirect3DSurface9* pSurface;
+    m_pGlowTexture1->GetSurfaceLevel(0, &pSurface);
+    g_RStateMgr.m_pDevice->SetRenderTarget(0, pSurface);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_SPECULARENABLE, FALSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetFVF(SGlowVertex::FVF);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, GreyColor(m_byGlowBrightness));
+    g_RStateMgr.SetTexture(0, m_pScreenTexture);
+    DrawGlowQuad(aQuad);
+    pSurface->Release();
+
+    // Glow texture 1 less the threshold, blurred across into glow texture 2 (added with the taps' alpha).
+    m_pGlowTexture2->GetSurfaceLevel(0, &pSurface);
+    g_RStateMgr.m_pDevice->SetRenderTarget(0, pSurface);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
+    g_RStateMgr.m_pDevice->Clear(0, NULL, D3DCLEAR_TARGET, 0, 1.0f, 0);
+    g_RStateMgr.SetTexture(0, m_pGlowTexture1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SUBTRACT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    const DWORD dwThreshold = GreyColor(m_byGlowThreshold);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, dwThreshold | m_adwGlowBlurAlpha[0][0]);
+    DrawGlowQuad(aQuad);
+    DrawGlowBlurTaps(aQuad, m_adwGlowBlurAlpha[0], m_byGlowBlurStep, dwThreshold, false);
+    pSurface->Release();
+
+    // Glow texture 2 blurred down into glow texture 1.
+    m_pGlowTexture1->GetSurfaceLevel(0, &pSurface);
+    g_RStateMgr.m_pDevice->SetRenderTarget(0, pSurface);
+    g_RStateMgr.m_pDevice->Clear(0, NULL, D3DCLEAR_TARGET, 0, 1.0f, 0);
+    g_RStateMgr.SetTexture(0, m_pGlowTexture2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, m_adwGlowBlurAlpha[1][0]);
+    DrawGlowQuad(aQuad);
+    DrawGlowBlurTaps(aQuad, m_adwGlowBlurAlpha[1], m_byGlowBlurStep, 0, true);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+
+    // Back to the frame's render target and depth buffer.
+    g_RStateMgr.m_pDevice->SetRenderTarget(0, m_pSavedRenderTarget);
+    g_RStateMgr.m_pDevice->SetDepthStencilSurface(pSavedDepth);
+    pSavedDepth->Release();
+    pSurface->Release();
+    m_pSavedRenderTarget->Release();
+    g_RStateMgr.SetFVF(SGlowVertex::FVF);
+
+    // The captured frame over the whole back buffer (the 0.1 rhw of the glow quad kept).
+    SetGlowVertex(aQuad[0], -0.5f, -0.5f, 0.1f, 0.0f, 0.0f);
+    SetGlowVertex(aQuad[1], g_fBackBufferWidth - 0.5f, -0.5f, 0.1f, 1.0f, 0.0f);
+    SetGlowVertex(aQuad[2], g_fBackBufferWidth - 0.5f, g_fBackBufferHeight - 0.5f, 0.1f, 1.0f, 1.0f);
+    SetGlowVertex(aQuad[3], -0.5f, g_fBackBufferHeight - 0.5f, 0.1f, 0.0f, 1.0f);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetTexture(0, m_pScreenTexture);
+    DrawGlowQuad(aQuad);
+
+    // The glow over it: the glow's alpha against the frame's grey blend factor.
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, ((DWORD)m_byGlowAlpha << 24) | 0x808080);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_BLENDFACTOR);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_BLENDFACTOR, 0xFF000000 | GreyColor(m_byGlowBlendFactor));
+    g_RStateMgr.SetTexture(0, m_pGlowTexture1);
+    DrawGlowQuad(aQuad);
+
+    // The usual states back.
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
 }
 
 // slot 6 (0x9F7020): the offset of the current region from wRegionId (slot 7).
@@ -3045,6 +3420,729 @@ void SWorld::SetMoonPhase(short nPhase)
     m_wMoonPhase = (WORD)nPhase;
 }
 
+// --- the shadows (DynamicShadow.cpp; slots 22 .. 26) ------------------------------------------------
+
+// 0x00EF1EB0
+SShadowBatchList SWorld::s_shadowBatches;
+
+namespace
+{
+    // 0x01101580: the block of the last FindShadowNeighbourhood and the three towards its nearest
+    // corner; 0x00EF1EAC: their count (always 4). No reader found.
+    DWORD s_adwShadowNeighbourKeys[4];
+    int   s_nShadowNeighbourKeys;
+    // 0x00EF1DD8 / 0x00EF1DD4: the view and the view * projection of the shadow being drawn (the
+    // gathers' texture coordinates; they point at the drawing function's locals or at a shadow slot).
+    const D3DXMATRIX* s_pmatShadowView;
+    const D3DXMATRIX* s_pmatShadowViewProj;
+    // 0x00EF1DDC: the shadow slot's light distance (GatherShadowSlotTriangles); 0x00EF1FF4: its light
+    // offset (no reader found).
+    float       s_fShadowLightDistance;
+    D3DXVECTOR3 s_vShadowLightOffset;
+    // 0x00EF1DD0: the frustum of the shadow being drawn (no reader found); 0x01101590 / 0x01101594: the
+    // frustums slots 22 / 23 put there (never written: NULL).
+    CFrustum*   s_pShadowFrustum;
+    CFrustum*   s_apProjectedShadowFrustum[2];
+    // 0x0110192C: the shadow slots RenderObjectShadowTargets filled this frame.
+    int         s_nShadowSlotsUsed;
+
+    // The shadow slots' texture copy: the 96x96 shadow map's inside into the 32x32 texture (0x00EC584C).
+    const RECT s_rcShadowTexture = { 1, 1, 30, 30 };
+    // The objects farther than this get no shadow-map shadow (RenderObjectShadowTargets).
+    const DWORD kShadowTargetMaxDistance = 3000;
+    // CICharactor::OnEntityMessage: the engine model of the character.
+    const DWORD MSG_QUERY_MODEL = 0x10000001;
+
+    // The world transform (the render-state cache's copy too) moved to (fX, fY, fZ).
+    void SetWorldTranslation(float fX, float fY, float fZ)
+    {
+        D3DXMATRIX matWorld;
+        D3DXMatrixTranslation(&matWorld, fX, fY, fZ);
+        g_RStateMgr.m_pTransformCache->matWorld = matWorld;
+        g_RStateMgr.m_pDevice->SetTransform(D3DTS_WORLD, &matWorld);
+    }
+
+    // A terrain block key of block (nBlockX, nBlockZ) (12 bits each).
+    DWORD MakeBlockKey(int nBlockX, int nBlockZ)
+    {
+        return ((DWORD)(nBlockX & 0xFFF) << 8) | ((DWORD)(nBlockZ & 0xFFF) << 20);
+    }
+
+    // Slots 22 / 23: the view from 1000 below *pPosition up to it (turned by fAngle about y), the
+    // fSize x fSize orthographic projection; the gathers' matrices pointed at them.
+    void BuildProjectedShadowView(const D3DXVECTOR3* pPosition, float fSize, float fAngle, D3DXMATRIX* pView,
+                                  D3DXMATRIX* pViewProj)
+    {
+        D3DXVECTOR3 vEye(pPosition->x, pPosition->y - 1000.0f, pPosition->z);
+        D3DXMATRIX matRotation;
+        D3DXMatrixRotationY(&matRotation, fAngle);      // 0x43CDA0 on an identity matrix
+        // (1, 0, 0) through the rotation: the view's up.
+        D3DXVECTOR3 vUp(matRotation._11 + matRotation._41, matRotation._12 + matRotation._42,
+                        matRotation._13 + matRotation._43);
+        s_pmatShadowView = pView;
+        s_pmatShadowViewProj = pViewProj;
+        D3DXMatrixLookAtLH(pView, &vEye, pPosition, &vUp);
+        D3DXMATRIX matProjection;
+        D3DXMatrixOrthoLH(&matProjection, fSize, fSize, 1.0f, 10000.0f);
+        D3DXMatrixMultiply(pViewProj, pView, &matProjection);
+    }
+
+    // Slots 22 / 23 and RenderShadowSlotDecal: every batch of SWorld::s_shadowBatches at its block, its
+    // quads as fans; with pTransform the texture coordinates are first moved / flipped as it says (in
+    // the batch).
+    void DrawShadowBatches(const SDecalObj2* pTransform)
+    {
+        for ( int nBatch = 0; nBatch < SWorld::s_shadowBatches.nCount; ++nBatch )
+        {
+            SShadowTriangleBatch& batch = SWorld::s_shadowBatches.aBatch[nBatch];
+            SetWorldTranslation(batch.vBlockPosition.x, batch.vBlockPosition.y, batch.vBlockPosition.z);
+            const int nQuads = (int)batch.vecVertex.size() >> 2;
+            for ( int nQuad = 0; nQuad < nQuads; ++nQuad )
+            {
+                SDecalVertex* pQuad = &batch.vecVertex[4 * nQuad];
+                if ( pTransform )
+                {
+                    if ( pTransform->bUVTransform )
+                    {
+                        for ( int i = 0; i < 4; ++i )
+                        {
+                            pQuad[i].fU = pQuad[i].fU * pTransform->fUScale + pTransform->fUOffset;
+                            pQuad[i].fV = pQuad[i].fV * pTransform->fVScale + pTransform->fVOffset;
+                        }
+                    }
+                    if ( pTransform->bFlipU )
+                    {
+                        for ( int i = 0; i < 4; ++i )
+                            pQuad[i].fU = 1.0f - pQuad[i].fU;
+                    }
+                }
+                g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, pQuad, sizeof(SDecalVertex));
+            }
+        }
+    }
+
+    // A vertex of a gathered terrain quad (the colour and the texture coordinates are set by the
+    // caller).
+    SDecalVertex MakeShadowVertex(float fX, float fY, float fZ)
+    {
+        SDecalVertex vertex;
+        vertex.vPosition = D3DXVECTOR3(fX, fY, fZ);
+        vertex.dwColor = 0;     // the original leaves the stack's garbage (no stage reads the diffuse)
+        vertex.fU = 0.0f;
+        vertex.fV = 0.0f;
+        return vertex;
+    }
+
+    // The gathers' quad of cell (nCellX, nCellZ) of pBlock in the block's frame: (x, z), (x, z + 1),
+    // (x + 1, z + 1), (x + 1, z).
+    void GetTerrainCellQuad(const SBlockCache* pBlock, int nCellX, int nCellZ, SDecalVertex* pQuad)
+    {
+        const SMapVertex* pVertex = pBlock->mapData.aVertex;
+        const int nSide = SBlockMapData::kVerticesPerSide;
+        const float fX0 = (float)((double)nCellX * 20.0);
+        const float fX1 = (float)((double)(nCellX + 1) * 20.0);
+        const float fZ0 = (float)((double)nCellZ * 20.0);
+        const float fZ1 = (float)((double)(nCellZ + 1) * 20.0);
+        pQuad[0] = MakeShadowVertex(fX0, pVertex[nCellZ * nSide + nCellX].fHeight, fZ0);
+        pQuad[1] = MakeShadowVertex(fX0, pVertex[(nCellZ + 1) * nSide + nCellX].fHeight, fZ1);
+        pQuad[2] = MakeShadowVertex(fX1, pVertex[(nCellZ + 1) * nSide + nCellX + 1].fHeight, fZ1);
+        pQuad[3] = MakeShadowVertex(fX1, pVertex[nCellZ * nSide + nCellX + 1].fHeight, fZ0);
+    }
+
+    // The gathers' batch order of a quad: as it is on the cells of the checkerboard's parity, else
+    // starting from its last corner (the other diagonal of the fan).
+    void AppendShadowQuad(SShadowTriangleBatch* pBatch, const SDecalVertex* pQuad, int nCellX, int nCellZ)
+    {
+        if ( nCellX % 2 == nCellZ % 2 )
+        {
+            for ( int i = 0; i < 4; ++i )
+                pBatch->vecVertex.push_back(pQuad[i]);
+        }
+        else
+        {
+            pBatch->vecVertex.push_back(pQuad[3]);
+            for ( int i = 0; i < 3; ++i )
+                pBatch->vecVertex.push_back(pQuad[i]);
+        }
+    }
+
+    // The gathers' first cell: the terrain cell (in the world's 20-unit grid) of (fX, fZ) given the block
+    // that holds it.
+    void GetTerrainCell(const SBlockCache* pBlock, float fX, float fZ, int* pnCellX, int* pnCellZ)
+    {
+        float fRelativeX = fX - pBlock->vPosition.x;
+        float fRelativeZ = fZ - pBlock->vPosition.z;
+        *pnCellX = 16 * (int)((pBlock->dwKey >> 8) & 0xFFF) - (int)(fRelativeX / -20.0);
+        *pnCellZ = 16 * (int)(pBlock->dwKey >> 20) - (int)(fRelativeZ / -20.0);
+    }
+}
+
+// 0x9EF640
+BOOL SWorld::FindShadowNeighbourhood(DWORD* pdwKey, SBlockCacheHandle* pHandle, const D3DXVECTOR3* pPos)
+{
+    DWORD dwKey;
+    *pdwKey = *PositionToBlockKey(&dwKey, pPos);
+    if ( !pHandle->Acquire((*pdwKey >> 8) & 0xFFF, *pdwKey >> 20) )
+        return FALSE;
+
+    const int nBlockX = (int)(*pdwKey >> 8);   // the neighbours' keys keep 12 bits of x +- 1
+    const int nBlockZ = (int)(*pdwKey >> 20);
+    s_adwShadowNeighbourKeys[0] = *pdwKey;
+    float fBlockX = pPos->x / 320.0f;
+    float fBlockZ = pPos->z / 320.0f;
+    float fFractionZ = fBlockZ - (float)floor(fBlockZ);
+    float fFractionX = fBlockX - (float)floor(fBlockX);
+    s_nShadowNeighbourKeys = 4;
+    const int nStepX = fFractionX < 0.5f ? -1 : 1;
+    const int nStepZ = fFractionZ >= 0.5f ? 1 : -1;
+    s_adwShadowNeighbourKeys[1] = MakeBlockKey(nBlockX + nStepX, nBlockZ);
+    s_adwShadowNeighbourKeys[2] = MakeBlockKey(nBlockX, nBlockZ + nStepZ);
+    s_adwShadowNeighbourKeys[3] = MakeBlockKey(nBlockX + nStepX, nBlockZ + nStepZ);
+    return TRUE;
+}
+
+// 0x9F0D40
+void SWorld::GatherTerrainTriangles(D3DXVECTOR3 vCenter, float fRadius, SDecalObj2* pMesh)
+{
+    pMesh->nTriangleCount = 0;
+    pMesh->nVertexCount = 0;
+    DWORD dwKey;
+    SBlockCacheHandle centerHandle = { 0, NULL };
+    if ( FindShadowNeighbourhood(&dwKey, &centerHandle, &vCenter) )
+    {
+        int nCenterX, nCenterZ;
+        GetTerrainCell(centerHandle.pBlock, vCenter.x, vCenter.z, &nCenterX, &nCenterZ);
+        const int nRange = (int)(fRadius / 20.0 + 1.0);
+        for ( int nZ = nCenterZ - nRange; nZ <= nCenterZ + nRange; ++nZ )
+        {
+            const int nCellZ = nZ % 16;
+            for ( int nX = nCenterX - nRange; nX <= nCenterX + nRange; ++nX )
+            {
+                const int nCellX = nX % 16;
+                DWORD dwCellKey = MakeBlockKey(nX / 16, nZ / 16);
+                SBlockCacheHandle cellHandle = { 0, NULL };
+                SBlockCache* pBlock = cellHandle.Acquire((dwCellKey >> 8) & 0xFFF, dwCellKey >> 20);
+                if ( pBlock )
+                {
+                    // BUG(CL-1702): no check against the mesh's 256 vertices / 768 indices.
+                    const UINT nFirst = pMesh->nVertexCount;
+                    pMesh->nVertexCount += 4;
+                    const UINT nTriangle = pMesh->nTriangleCount;
+                    pMesh->nTriangleCount += 2;
+
+                    SDecalVertex aQuad[4];
+                    GetTerrainCellQuad(pBlock, nCellX, nCellZ, aQuad);
+                    SDecalVertex* pVertex = &pMesh->aVertex[nFirst];
+                    // Off the checkerboard's parity the corners move one place on: (x, z + 1) first.
+                    const int anOrder[2][4] = { { 0, 1, 2, 3 }, { 3, 0, 1, 2 } };
+                    const int* pnOrder = anOrder[nCellX % 2 == nCellZ % 2 ? 0 : 1];
+                    for ( int i = 0; i < 4; ++i )
+                    {
+                        pVertex[pnOrder[i]].vPosition = aQuad[i].vPosition + pBlock->vPosition;
+                    }
+                    WORD* pwIndex = &pMesh->awIndex[3 * nTriangle];
+                    pwIndex[0] = (WORD)nFirst;
+                    pwIndex[1] = (WORD)(nFirst + 1);
+                    pwIndex[2] = (WORD)(nFirst + 2);
+                    pwIndex[3] = (WORD)nFirst;
+                    pwIndex[4] = (WORD)(nFirst + 2);
+                    pwIndex[5] = (WORD)(nFirst + 3);
+                }
+                cellHandle.Release();
+            }
+        }
+    }
+    centerHandle.Release();
+}
+
+// 0x9F2F80: the cells within (int)(fRadius / 20) (no extra cell).
+void SWorld::GatherShadowSlotTriangles(float fX, float fY, float fZ, float fRadius)
+{
+    s_shadowBatches.nCount = 0;
+    DWORD dwKey;
+    SBlockCacheHandle centerHandle = { 0, NULL };
+    D3DXVECTOR3 vCenter(fX, fY, fZ);
+    if ( FindShadowNeighbourhood(&dwKey, &centerHandle, &vCenter) )
+    {
+        int nCenterX, nCenterZ;
+        GetTerrainCell(centerHandle.pBlock, fX, fZ, &nCenterX, &nCenterZ);
+        const int nRange = (int)(fRadius / 20.0);
+        for ( int nZ = nCenterZ - nRange; nZ <= nCenterZ + nRange; ++nZ )
+        {
+            const int nCellZ = nZ % 16;
+            for ( int nX = nCenterX - nRange; nX <= nCenterX + nRange; ++nX )
+            {
+                const int nCellX = nX % 16;
+                DWORD dwCellKey = MakeBlockKey(nX / 16, nZ / 16);
+                SBlockCacheHandle cellHandle = { 0, NULL };
+                SBlockCache* pBlock = cellHandle.Acquire((dwCellKey >> 8) & 0xFFF, dwCellKey >> 20);
+                if ( pBlock )
+                {
+                    SShadowTriangleBatch* pBatch = s_shadowBatches.FindOrAppend(dwCellKey, &pBlock->vPosition);
+                    SDecalVertex aQuad[4];
+                    GetTerrainCellQuad(pBlock, nCellX, nCellZ, aQuad);
+
+                    // The corners from the light: the ones nearer than the light's distance count as
+                    // before it; the alpha falls from 150 to 0 over 150 / 9 behind it.
+                    D3DXVECTOR3 avRelative[4];
+                    int nBeforeLight = 0;
+                    for ( int i = 0; i < 4; ++i )
+                    {
+                        avRelative[i] = aQuad[i].vPosition + pBlock->vPosition - vCenter;
+                        D3DXVECTOR3 vLight;
+                        D3DXVec3TransformCoord(&vLight, &avRelative[i], s_pmatShadowView);
+                        if ( s_fShadowLightDistance > vLight.z )
+                            nBeforeLight |= 1 << i;
+                        float fFade = (vLight.z - s_fShadowLightDistance - 12.0f) * 9.0f;
+                        if ( fFade < 0.0f )
+                            fFade = 0.0f;
+                        else if ( fFade > 150.0f )
+                            fFade = 150.0f;
+                        aQuad[i].dwColor = (DWORD)(__int64)(150.0f - fFade) << 24;
+                    }
+                    if ( nBeforeLight != 15 )
+                    {
+                        for ( int i = 0; i < 4; ++i )
+                        {
+                            D3DXVECTOR3 vProjected;
+                            D3DXVec3TransformCoord(&vProjected, &avRelative[i], s_pmatShadowViewProj);
+                            aQuad[i].fU = vProjected.x * 0.5f + 0.5f;
+                            aQuad[i].fV = 0.5f - vProjected.y * 0.5f;
+                        }
+                        AppendShadowQuad(pBatch, aQuad, nCellX, nCellZ);
+                    }
+                }
+                cellHandle.Release();
+            }
+        }
+    }
+    centerHandle.Release();
+}
+
+// 0x9F3C10: the texture coordinates are the world corners through s_pmatShadowViewProj (no division by
+// w: the projection is orthographic).
+void SWorld::GatherProjectedTriangles(float fX, float fY, float fZ, float fSize, float /*fAngle*/)
+{
+    s_shadowBatches.nCount = 0;
+    DWORD dwKey;
+    SBlockCacheHandle centerHandle = { 0, NULL };
+    D3DXVECTOR3 vCenter(fX, fY, fZ);
+    if ( FindShadowNeighbourhood(&dwKey, &centerHandle, &vCenter) )
+    {
+        int nCenterX, nCenterZ;
+        GetTerrainCell(centerHandle.pBlock, fX, fZ, &nCenterX, &nCenterZ);
+        const int nRange = (int)(fSize / 20.0 + 1.0);
+        const D3DXMATRIX& matViewProj = *s_pmatShadowViewProj;
+        for ( int nZ = nCenterZ - nRange; nZ <= nCenterZ + nRange; ++nZ )
+        {
+            const int nCellZ = nZ % 16;
+            for ( int nX = nCenterX - nRange; nX <= nCenterX + nRange; ++nX )
+            {
+                const int nCellX = nX % 16;
+                DWORD dwCellKey = MakeBlockKey(nX / 16, nZ / 16);
+                SBlockCacheHandle cellHandle = { 0, NULL };
+                SBlockCache* pBlock = cellHandle.Acquire((dwCellKey >> 8) & 0xFFF, dwCellKey >> 20);
+                if ( pBlock )
+                {
+                    SShadowTriangleBatch* pBatch = s_shadowBatches.FindOrAppend(dwCellKey, &pBlock->vPosition);
+                    SDecalVertex aQuad[4];
+                    GetTerrainCellQuad(pBlock, nCellX, nCellZ, aQuad);
+                    for ( int i = 0; i < 4; ++i )
+                    {
+                        D3DXVECTOR3 vWorld = aQuad[i].vPosition + pBlock->vPosition;
+                        float fProjectedX = matViewProj._11 * vWorld.x + vWorld.y * matViewProj._21
+                                          + vWorld.z * matViewProj._31 + matViewProj._41;
+                        float fProjectedY = matViewProj._22 * vWorld.y + vWorld.x * matViewProj._12
+                                          + matViewProj._32 * vWorld.z + matViewProj._42;
+                        aQuad[i].fU = fProjectedX * 0.5f + 0.5f;
+                        aQuad[i].fV = fProjectedY * 0.5f + 0.5f;
+                    }
+                    AppendShadowQuad(pBatch, aQuad, nCellX, nCellZ);
+                }
+                cellHandle.Release();
+            }
+        }
+    }
+    centerHandle.Release();
+}
+
+// slot 22 (0x9F42D0; RenderObjectShadowDecals, the characters' and effects' shadows): pTexture on the
+// terrain under *pPosition (fSize square, turned by fAngle) in dwColor; with bOnWater the square also on
+// the plain water of the block (0.1 up); pTransform: the texture-coordinate transform of a decal.
+void SWorld::RenderProjectedShadow(IDirect3DTexture9* pTexture, const D3DXVECTOR3* pPosition, float fSize,
+                                   float fAngle, D3DCOLOR dwColor, BOOL bOnWater, const SDecalObj2* pTransform)
+{
+    ++m_nTextureLodGeneration;
+    D3DXMATRIX matView;
+    D3DXMATRIX matViewProj;
+    s_pShadowFrustum = s_apProjectedShadowFrustum[0];
+    BuildProjectedShadowView(pPosition, fSize, fAngle, &matView, &matViewProj);
+    GatherProjectedTriangles(pPosition->x, pPosition->y, pPosition->z, fSize, fAngle);
+
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, dwColor);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetTexture(0, pTexture);
+    g_RStateMgr.SetFVF(SDecalVertex::FVF);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+    DrawShadowBatches(pTransform);
+    s_pShadowFrustum = NULL;
+
+    if ( bOnWater )
+    {
+        SBlockCacheHandle handle = { 0, NULL };
+        DWORD dwKey;
+        PositionToBlockKey(&dwKey, pPosition);
+        SBlockCache* pBlock = handle.Acquire((dwKey >> 8) & 0xFFF, dwKey >> 20);
+        if ( pBlock && pBlock->mapData.byWaterType == 1 && pBlock->mapData.byWaterFlag )
+        {
+            SetWorldTranslation(0.0f, 0.1f, 0.0f);
+            const float fHalf = fSize * 0.5f;
+            SDecalVertex aQuad[4];
+            aQuad[0] = MakeShadowVertex(pPosition->x - fHalf, pPosition->y, pPosition->z - fHalf);
+            aQuad[1] = MakeShadowVertex(pPosition->x - fHalf, pPosition->y, pPosition->z + fHalf);
+            aQuad[2] = MakeShadowVertex(pPosition->x + fHalf, pPosition->y, pPosition->z + fHalf);
+            aQuad[3] = MakeShadowVertex(pPosition->x + fHalf, pPosition->y, pPosition->z - fHalf);
+            aQuad[1].fU = 1.0f;
+            aQuad[2].fU = 1.0f;
+            aQuad[2].fV = 1.0f;
+            aQuad[3].fV = 1.0f;
+            g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aQuad, sizeof(SDecalVertex));
+        }
+        handle.Release();
+    }
+
+    g_RStateMgr.SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+}
+
+// slot 23 (0x9F4BB0): like slot 22 with a second texture: stage 0 the colour of pTexture, stage 1
+// pTexture2's alpha times dwColor's (stage 1 reads the first coordinates). The last three arguments are
+// not read.
+void SWorld::RenderProjectedShadowWithTexture(IDirect3DTexture9* pTexture, IDirect3DTexture9* pTexture2,
+                                              const D3DXVECTOR3* pPosition, float fSize, float fAngle,
+                                              D3DCOLOR dwColor, DWORD /*dwUnused6*/, DWORD /*dwUnused7*/,
+                                              DWORD /*dwUnused8*/)
+{
+    ++m_nTextureLodGeneration;
+    D3DXMATRIX matView;
+    D3DXMATRIX matViewProj;
+    s_pShadowFrustum = s_apProjectedShadowFrustum[1];
+    BuildProjectedShadowView(pPosition, fSize, fAngle, &matView, &matViewProj);
+    GatherProjectedTriangles(pPosition->x, pPosition->y, pPosition->z, fSize, fAngle);
+
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, dwColor);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_CURRENT);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+    g_RStateMgr.SetTexture(0, pTexture);
+    g_RStateMgr.SetTexture(1, pTexture2);
+    // The format says two coordinate sets but the vertices (24 bytes) have one; stage 1 reads set 0.
+    g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX2);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 0);
+    DrawShadowBatches(NULL);
+    s_pShadowFrustum = NULL;
+
+    g_RStateMgr.SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
+    g_RStateMgr.SetTexture(1, NULL);
+}
+
+// 0x9F35F0
+void SWorld::RenderShadowSlotDecal(SShadowSlot* pSlot, const D3DXVECTOR3* /*pLightDirection*/)
+{
+    CIEntity* pEntity = g_pEntityManager->FindEntity(pSlot->dwObjectId);
+    if ( !pEntity )
+        return;
+    ICompoundObj* pModel = reinterpret_cast<ICompoundObj*>(pEntity->OnEntityMessage(MSG_QUERY_MODEL, 0));
+    if ( !pModel )
+        return;
+
+    ++m_nTextureLodGeneration;
+    s_vShadowLightOffset = pSlot->vLightOffset;
+    s_fShadowLightDistance = pSlot->fDistance;
+    s_pmatShadowView = &pSlot->matView;
+    s_pmatShadowViewProj = &pSlot->matViewProj;
+    s_pShadowFrustum = pSlot->pFrustum;
+
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetFVF(SDecalVertex::FVF);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+    g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+    g_RStateMgr.SetTexture(0, pSlot->pTexture);
+    g_RStateMgr.SetTexture(1, NULL);
+    g_RStateMgr.SetTexture(2, NULL);
+
+    D3DXVECTOR3 vPosition;
+    pModel->GetPosition(vPosition);
+    GatherShadowSlotTriangles(vPosition.x, vPosition.y, vPosition.z, 100.0f);
+    DrawShadowBatches(NULL);
+
+    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+}
+
+// slot 24 (0xA182F0; CGWorld with the objects near the camera by distance): OPTION_SHADOW 1: the round
+// shadow (skybox\shadowsphere.ddj, slot 22) under each of the first 10 visible characters, its size their
+// reference height + 5; OPTION_SHADOW 2: the shadow slots RenderObjectShadowTargets filled.
+void SWorld::RenderObjectShadowDecals(const fast_multi_map<DWORD, DWORD>* pObjects)
+{
+    if ( m_adwOption[OPTION_SHADOW] == 1 )
+    {
+        g_RStateMgr.SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+        int nShadows = 0;
+        for ( fast_multi_map<DWORD, DWORD>::SNode* pNode = pObjects->First(); pNode != pObjects->End();
+              pNode = fast_multi_map<DWORD, DWORD>::Next(pNode) )
+        {
+            if ( nShadows >= kShadowSlotCount )
+                break;
+            CIEntity* pEntity = g_pEntityManager->FindEntity(pNode->value);
+            if ( !pEntity || !pEntity->IsKindOf(&g_CICharactorRuntimeClass) )
+                continue;
+            CICharactor* pCharactor = static_cast<CICharactor*>(pEntity);
+            if ( !pCharactor->IsVisible() )
+                continue;
+            ++nShadows;
+            DWORD dwHeight = pCharactor->GetReferenceHeight();
+            if ( dwHeight )
+            {
+                RenderProjectedShadow(m_pShadowSphereTexture, &pCharactor->m_vWorldPos, (float)(int)(dwHeight + 5),
+                                      0.0f, 0xA8000000, FALSE, NULL);
+            }
+        }
+        g_RStateMgr.SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
+    }
+    else if ( m_adwOption[OPTION_SHADOW] == 2 )
+    {
+        D3DXVECTOR3 vLightDirection(m_vLightDirection.x * 0.5f, m_vLightDirection.y, m_vLightDirection.z);
+        D3DXVec3Normalize(&vLightDirection, &vLightDirection);     // 0x410CD0
+        for ( int nSlot = 0; nSlot < s_nShadowSlotsUsed; ++nSlot )
+            RenderShadowSlotDecal(&m_pShadowSlots[nSlot], &vLightDirection);
+    }
+
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+}
+
+// slot 25 (0xA17AB0; CGWorld before the frame's draw): with OPTION_SHADOW 2 and the shadow map, the
+// first 10 visible objects within 3000 each get a shadow slot: the light (the normalized (1, 1, 0) at
+// the model's height) looking at a third of the model's height, the model drawn black into the 94x94
+// inside of the shadow map and copied into the slot's 32x32 texture.
+void SWorld::RenderObjectShadowTargets(const fast_multi_map<DWORD, DWORD>* pObjects)
+{
+    if ( !m_pShadowMapTexture )
+        return;
+    s_nShadowSlotsUsed = 0;
+    if ( m_adwOption[OPTION_SHADOW] != 2 )
+        return;
+
+    IDirect3DSurface9* pSavedTarget;
+    g_RStateMgr.m_pDevice->GetRenderTarget(0, &pSavedTarget);
+    IDirect3DSurface9* pSavedDepth;
+    g_RStateMgr.m_pDevice->GetDepthStencilSurface(&pSavedDepth);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+    D3DXVECTOR3 vLight(1.0f, 1.0f, 0.0f);
+    D3DXVec3Normalize(&vLight, &vLight);                        // 0x410CD0
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, 0xFF000000);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetTexture(0, NULL);
+    IDirect3DSurface9* pShadowSurface = NULL;
+    m_pShadowMapTexture->GetSurfaceLevel(0, &pShadowSurface);
+    SetWorldTranslation(0.0f, 0.0f, 0.0f);
+
+    // 0x01109638 (a function static, set on first use): the up of the light's view before its tilt.
+    static const D3DXVECTOR3 s_vUp(0.0f, 1.0f, 0.0f);
+    for ( fast_multi_map<DWORD, DWORD>::SNode* pNode = pObjects->First(); pNode != pObjects->End();
+          pNode = fast_multi_map<DWORD, DWORD>::Next(pNode) )
+    {
+        if ( s_nShadowSlotsUsed >= kShadowSlotCount || pNode->key > kShadowTargetMaxDistance )
+            break;
+        const DWORD dwObjectId = pNode->value;
+        CIGIDObject* pObject = static_cast<CIGIDObject*>(g_pEntityManager->FindEntity(dwObjectId));
+        if ( !pObject || !pObject->IsVisible() || !pObject->m_pAnimation )
+            continue;
+        ICompoundObj* pModel = pObject->m_pAnimation->m_pAnim;
+        if ( !pModel )
+            continue;
+
+        SShadowSlot& slot = m_pShadowSlots[s_nShadowSlotsUsed];
+        g_RStateMgr.m_pDevice->SetRenderTarget(0, pShadowSurface);
+        g_RStateMgr.m_pDevice->SetDepthStencilSurface(NULL);
+        if ( g_RStateMgr.m_pDevice->BeginScene() < 0 )
+            continue;
+        g_RStateMgr.m_pDevice->Clear(0, NULL, D3DCLEAR_TARGET, 0, 1.0f, 0);
+        slot.dwObjectId = dwObjectId;
+
+        // The light at the model's height along vLight (half the height higher), looking at a third of
+        // the height; the view tilted up by the light's elevation.
+        const SCompoundBounds* pBounds = static_cast<const SCompoundBounds*>(pModel->GetBounds());
+        const float fHeight = (float)(pBounds->max.y - pBounds->min.y + 10.0);
+        D3DXVECTOR3 vDirection;
+        D3DXVec3Normalize(&vDirection, &vLight);                // 0x4FA840
+        D3DXVECTOR3 vEye = vDirection * fHeight;
+        vEye.y = 0.5f * fHeight + vEye.y;
+        D3DXVECTOR3 vAt(0.0f, fHeight / 3.0f, 0.0f);
+        slot.vLightOffset = vEye - vAt;
+        D3DXVECTOR3 vAcross(slot.vLightOffset.x, 0.0f, slot.vLightOffset.z);
+        float fElevation = (float)acos(D3DXVec3Length(&vAcross) / D3DXVec3Length(&slot.vLightOffset));
+        D3DXMATRIX matTilt;
+        D3DXMatrixRotationX(&matTilt, fElevation);
+        D3DXVECTOR3 vUp;
+        D3DXVec3TransformCoord(&vUp, &s_vUp, &matTilt);
+        D3DXVECTOR3 vToLight = vEye - vAt;
+        slot.fDistance = D3DXVec3Length(&vToLight);
+        D3DXMatrixLookAtLH(&slot.matView, &vEye, &vAt, &vUp);
+        D3DXMATRIX matProjection;
+        D3DXMatrixOrthoLH(&matProjection, fHeight, fHeight, 1.0f, 10000.0f);
+        g_GlobalObj.SetViewProjectionMatrices(&slot.matView, &matProjection);
+        D3DXMatrixMultiply(&slot.matViewProj, &slot.matView, &matProjection);
+        slot.pFrustum->UpdateFromMatrices(&matProjection, &slot.matView, 100.0f);
+        // Seen level instead when the light is more than 1 off the vertical: the view (only) again, at
+        // the eye's height.
+        vAt.y = vEye.y;
+        D3DXVECTOR3 vLevel = vEye - vAt;
+        float fLevelDistance = D3DXVec3Length(&vLevel);
+        if ( fLevelDistance > 1.0f )
+        {
+            D3DXMatrixLookAtLH(&slot.matView, &vEye, &vAt, &vUp);
+            slot.fDistance = fLevelDistance;
+        }
+
+        // The model alone into the inside of the shadow map, then into the slot's texture.
+        D3DVIEWPORT9 viewport = { 1, 1, 94, 94, 0.0f, 1.0f };
+        g_RStateMgr.m_pDevice->SetViewport(&viewport);
+        g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+        SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();
+        pRenderer->vfptr->ClearTexture(pRenderer);
+        pRenderer = g_GlobalObj.GetRenderer();
+        pRenderer->vfptr->RenderObjectWithoutTranslation(pRenderer, pModel);
+        g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+        g_RStateMgr.m_pDevice->EndScene();
+
+        IDirect3DSurface9* pMapSurface = NULL;
+        IDirect3DSurface9* pSlotSurface = NULL;
+        m_pShadowMapTexture->GetSurfaceLevel(0, &pMapSurface);
+        slot.pTexture->GetSurfaceLevel(0, &pSlotSurface);
+        D3DXLoadSurfaceFromSurface(pSlotSurface, NULL, &s_rcShadowTexture, pMapSurface, NULL, NULL,
+                                   D3DX_FILTER_TRIANGLE | D3DX_FILTER_MIRROR | D3DX_FILTER_DITHER, 0);
+        ReleaseAndClear(pMapSurface);
+        ReleaseAndClear(pSlotSurface);
+        ++s_nShadowSlotsUsed;
+    }
+
+    pShadowSurface->Release();
+    g_RStateMgr.m_pDevice->SetRenderTarget(0, pSavedTarget);
+    g_RStateMgr.m_pDevice->SetDepthStencilSurface(pSavedDepth);
+    pSavedTarget->Release();
+    pSavedDepth->Release();
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+}
+
+// slot 26 (0x9F2C20; the skills' and effects' ground marks): a decal of the texture pstrTexture
+// (through the texture cache) for nLifeTime ms: the terrain within the larger of fWidth / fHeight of
+// *pPosition clipped to the fWidth x fHeight box turned by fAngle (50 up and down). The decal is on
+// m_listDecals (UpdateWorld frees it when its time is up, RenderTerrainPasses draws it).
+SDecalObj2* SWorld::CreateProjectedShadow(const LString* pstrTexture, int nLifeTime, const D3DXVECTOR3* pPosition,
+                                          float fWidth, float fHeight, float fAngle, D3DCOLOR dwColor, DWORD dwParam)
+{
+    SDecalObj2* pDecal = m_decalObjectPool.New();
+    m_listDecals.push_back(pDecal);
+    pDecal->pTexture = m_pfnAcquireTexture(*pstrTexture);
+    pDecal->pstrTexture = pstrTexture;
+    pDecal->dw0030 = dwParam;
+    pDecal->dwColor = dwColor;
+    pDecal->fAngle = fAngle;
+    pDecal->fWidth = fWidth;
+    pDecal->fHeight = fHeight;
+    pDecal->vPosition = *pPosition;
+    pDecal->nLifeTime = nLifeTime;
+    pDecal->nTimeLeft = nLifeTime;
+    float fRadius = fHeight >= fWidth ? fHeight : fWidth;
+
+    SDecalObj2 mesh;    // the terrain under it (a 7768-byte stack object, as in the original)
+    GatherTerrainTriangles(*pPosition, fRadius, &mesh);
+    D3DXVECTOR3 vAxisU((float)cos(fAngle), 0.0f, (float)sin(fAngle));
+    D3DXVECTOR3 vAxis(0.0f, 1.0f, 0.0f);
+    SDecalProjector projector;
+    projector.Build(pPosition, &vAxis, &vAxisU, fWidth, fHeight, 50.0f, pDecal, &mesh);
+    return pDecal;
+}
+
 // slot 27 (0xA302C0)
 IDirect3DTexture9* SWorld::GetWaterWaveTexture(int nIndex)
 {
@@ -3063,6 +4161,201 @@ IDirect3DTexture9* SWorld::GetSnowTexture(int nIndex)
     return m_apSnowTexture[nIndex];
 }
 
+// --- F7: the world's segment tests ------------------------------------------------------------------
+
+// 0x9FC580 (__thiscall on the aabb float[6]; index BoundingBoxIntersectsSegment, unported): whether the
+// segment (a..b) crosses the axis-aligned box (as CFrustum.cpp declares it).
+extern bool (__thiscall* AabbIntersectsSegment_9FC580)(const float* aabb, const D3DXVECTOR3* a, const D3DXVECTOR3* b);
+
+namespace
+{
+    // 0x00E1B85C: the "no hit yet" distance of the segment tests.
+    const float kNoIntersection = 9.9999997e37f;
+    // The nearest visible blocks the segment tests look at.
+    const int   kIntersectBlockCount = 10;
+    // 0x00EC5834: the two triangles of a quad (corners 0, 1, 2, 3 around it).
+    const WORD  s_awQuadTriangle[2][3] = { { 0, 1, 2 }, { 0, 2, 3 } };
+
+    // The block's water quad: its 320x320 square at the water height, (x, z), (x, z + 320),
+    // (x + 320, z + 320), (x + 320, z) (relative to the current region).
+    void GetWaterQuad(const SBlockCache* pBlock, D3DXVECTOR3* pQuad)
+    {
+        const D3DXVECTOR3& vCorner = pBlock->vPosition;
+        const float fSize = (float)SBlockCache::kBlockSize;
+        const float fY = vCorner.y + pBlock->mapData.fWaterHeight;
+        pQuad[0] = D3DXVECTOR3(vCorner.x + 0.0f,  fY, vCorner.z + 0.0f);
+        pQuad[1] = D3DXVECTOR3(vCorner.x + 0.0f,  fY, vCorner.z + fSize);
+        pQuad[2] = D3DXVECTOR3(vCorner.x + fSize, fY, vCorner.z + fSize);
+        pQuad[3] = D3DXVECTOR3(vCorner.x + fSize, fY, vCorner.z + 0.0f);
+    }
+
+    // The quad of terrain cell (nCellX, nCellZ) of pBlock (relative to the current region): (x, z),
+    // (x, z + 1), (x + 1, z + 1), (x + 1, z) at the heights of the grid.
+    void GetWorldCellQuad(const SBlockCache* pBlock, int nCellX, int nCellZ, D3DXVECTOR3* pQuad)
+    {
+        const SMapVertex* pVertex = pBlock->mapData.aVertex;
+        const int nSide = SBlockMapData::kVerticesPerSide;
+        const D3DXVECTOR3& vCorner = pBlock->vPosition;
+        const float fX0 = g_afBlockGridCoord[nCellX] + vCorner.x;
+        const float fX1 = g_afBlockGridCoord[nCellX + 1] + vCorner.x;
+        const float fZ0 = g_afBlockGridCoord[nCellZ] + vCorner.z;
+        const float fZ1 = g_afBlockGridCoord[nCellZ + 1] + vCorner.z;
+        pQuad[0] = D3DXVECTOR3(fX0, pVertex[nCellZ * nSide + nCellX].fHeight + vCorner.y, fZ0);
+        pQuad[1] = D3DXVECTOR3(fX0, pVertex[(nCellZ + 1) * nSide + nCellX].fHeight + vCorner.y, fZ1);
+        pQuad[2] = D3DXVECTOR3(fX1, pVertex[(nCellZ + 1) * nSide + nCellX + 1].fHeight + vCorner.y, fZ1);
+        pQuad[3] = D3DXVECTOR3(fX1, pVertex[nCellZ * nSide + nCellX + 1].fHeight + vCorner.y, fZ0);
+    }
+
+    // Triangle nTriangle of the quad (s_awQuadTriangle) crossed by the segment pStart -> pEnd; *pvHit
+    // the crossing. The bodies build the triangle inline: its corners, then NavTriangle::ComputePlane
+    // (0x45C420; IntersectWorldSegment's water triangles through the corner setter 0x45C380), then
+    // NavTriangle::IntersectSegment (0x45C750).
+    bool IntersectQuadTriangle(const D3DXVECTOR3* pQuad, int nTriangle, const D3DXVECTOR3* pStart,
+                               const D3DXVECTOR3* pEnd, D3DXVECTOR3* pvHit)
+    {
+        NavTriangle triangle;
+        triangle.SetCorners(reinterpret_cast<const Vector3*>(&pQuad[s_awQuadTriangle[nTriangle][0]]),
+                            reinterpret_cast<const Vector3*>(&pQuad[s_awQuadTriangle[nTriangle][1]]),
+                            reinterpret_cast<const Vector3*>(&pQuad[s_awQuadTriangle[nTriangle][2]]));
+        return triangle.IntersectSegment(reinterpret_cast<Vector3*>(pvHit), reinterpret_cast<const Vector3*>(pEnd),
+                                         reinterpret_cast<const Vector3*>(pStart));
+    }
+
+    // The squared distance from *pFrom to *pTo (as IntersectVisibleWorld sums it: y, x, z).
+    float DistanceSq(const D3DXVECTOR3* pFrom, const D3DXVECTOR3* pTo)
+    {
+        const D3DXVECTOR3 vDelta = *pTo - *pFrom;
+        return vDelta.y * vDelta.y + vDelta.x * vDelta.x + vDelta.z * vDelta.z;
+    }
+}
+
+// slot 30 (0xA142B0; the last argument is not read): the point of the visible world the segment
+// pStart -> pEnd hits nearest to pStart, into *pHit. In a dungeon the current dungeon block's own test
+// (CRTDunBlock slot 10). In the field, the nearest (at most 10) visible blocks whose horizon quads were
+// drawn and whose box the segment crosses: their cell's map objects (each tested once per call: the
+// segment taken into the model's frame, CCompoundObj::TestGeometryIntersection), their plain water
+// (type 1) and their 16x16 terrain cells, two triangles each. False when nothing is hit.
+bool SWorld::IntersectVisibleWorld(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, D3DXVECTOR3* pHit,
+                                   int /*nUnused*/)
+{
+    if ( (short)m_wCurrentRegion < 0 )
+    {
+        CRTDunBlock* pBlock = m_pDungeon->GetBlock(m_nCurrentInterior);
+        pBlock->vtbl->Prepare(pBlock);
+        D3DXVECTOR3 vHit(0.0f, 0.0f, 0.0f);     // 0xBBDF60
+        if ( !pBlock->vtbl->IntersectSegment(pBlock, pStart, pEnd, &vHit) )
+            return false;
+        *pHit = vHit;
+        return true;
+    }
+
+    ++m_dwIntersectStamp;
+    float fBestDistanceSq = kNoIntersection;
+    for ( int nBlock = 0; nBlock < m_nSortedBlocks && nBlock < kIntersectBlockCount; ++nBlock )
+    {
+        SBlockCache* pBlock = m_ppSortedBlocks[nBlock];
+        if ( !pBlock->bHorizonTested || !AabbIntersectsSegment_9FC580(pBlock->GetWorldAabb(), pStart, pEnd) )
+            continue;
+
+        // The map objects of the block's cell (the cell's other blocks share them: the stamp).
+        LVector<SIsBig*>::Type& vecObjects = pBlock->pCell->vecObjects;
+        for ( LVector<SIsBig*>::Type::iterator it = vecObjects.begin(); it != vecObjects.end(); ++it )
+        {
+            SIsBig* pObject = *it;
+            if ( !pObject->pResource || pObject->dwIntersectStamp == m_dwIntersectStamp )
+                continue;
+            pObject->dwIntersectStamp = m_dwIntersectStamp;
+            const D3DXVECTOR3 vPosition = pObject->vWorldPosition;
+
+            // The model's rotation (its transform without the translation) and its inverse
+            // (MatrixInverseAffine 0x43CB10).
+            D3DXMATRIX matRotation = *static_cast<const D3DXMATRIX*>(pObject->pResource->GetTransform());
+            matRotation._41 = 0.0f;
+            matRotation._42 = 0.0f;
+            matRotation._43 = 0.0f;
+            D3DXMATRIX matInverse;
+            D3DXMatrixInverse(&matInverse, NULL, &matRotation);
+            const D3DXVECTOR3 vStartOffset = *pStart - vPosition;
+            const D3DXVECTOR3 vEndOffset = *pEnd - vPosition;
+            D3DXVECTOR3 vLocalStart;
+            D3DXVECTOR3 vLocalEnd;
+            D3DXVec3TransformCoord(&vLocalStart, &vStartOffset, &matInverse);     // 0x410C30
+            D3DXVec3TransformCoord(&vLocalEnd, &vEndOffset, &matInverse);
+            D3DXVECTOR3 vLocalHit(0.0f, 0.0f, 0.0f);                              // 0xBBDF60
+            // The slot's neutral int arguments are the three vectors.
+            if ( !pObject->pResource->TestGeometryIntersection(reinterpret_cast<int>(&vLocalStart),
+                                                               reinterpret_cast<int>(&vLocalEnd),
+                                                               reinterpret_cast<int>(&vLocalHit)) )
+                continue;
+            D3DXVECTOR3 vHit;
+            D3DXVec3TransformCoord(&vHit, &vLocalHit, &matRotation);
+            vHit += vPosition;
+            const float fDistanceSq = DistanceSq(pStart, &vHit);
+            if ( fDistanceSq < fBestDistanceSq )
+            {
+                fBestDistanceSq = fDistanceSq;
+                *pHit = vHit;
+            }
+        }
+
+        D3DXVECTOR3 aQuad[4];
+        D3DXVECTOR3 vHit;
+        if ( pBlock->mapData.byWaterType == 1 && pBlock->mapData.byWaterFlag )
+        {
+            GetWaterQuad(pBlock, aQuad);
+            for ( int nTriangle = 0; nTriangle < 2; ++nTriangle )
+            {
+                if ( !IntersectQuadTriangle(aQuad, nTriangle, pStart, pEnd, &vHit) )
+                    continue;
+                const float fDistanceSq = DistanceSq(pStart, &vHit);
+                if ( fDistanceSq < fBestDistanceSq )
+                {
+                    fBestDistanceSq = fDistanceSq;
+                    *pHit = vHit;
+                }
+            }
+        }
+
+        for ( int nCellZ = 0; nCellZ < SBlockMapData::kTilesPerSide; ++nCellZ )
+        {
+            for ( int nCellX = 0; nCellX < SBlockMapData::kTilesPerSide; ++nCellX )
+            {
+                GetWorldCellQuad(pBlock, nCellX, nCellZ, aQuad);
+                for ( int nTriangle = 0; nTriangle < 2; ++nTriangle )
+                {
+                    if ( !IntersectQuadTriangle(aQuad, nTriangle, pStart, pEnd, &vHit) )
+                        continue;
+                    const float fDistanceSq = DistanceSq(pStart, &vHit);
+                    if ( fDistanceSq < fBestDistanceSq )
+                    {
+                        fBestDistanceSq = fDistanceSq;
+                        *pHit = vHit;
+                    }
+                }
+            }
+        }
+    }
+    return fBestDistanceSq < kNoIntersection;
+}
+
+// slot 31 (0xA23490): the water height of the cached block under *pPosition (clamped to the map);
+// fDefault when the block is not in the cache or has no water.
+float SWorld::GetCachedWaterHeightOrDefault(const D3DXVECTOR3* pPosition, float fDefault)
+{
+    DWORD dwKey;
+    PositionToClampedBlockKey(&dwKey, pPosition);     // the inlined wrapper 0x9F6900
+    SBlockCacheHandle handle = { 0, NULL };
+    float fHeight = fDefault;
+    if ( dwKey != 0xFFFFFFFF )
+    {
+        SBlockCache* pBlock = handle.Acquire((dwKey >> 8) & 0xFFF, dwKey >> 20);
+        if ( pBlock && pBlock->mapData.byWaterType != SBlockMapData::WATER_NONE && pBlock->mapData.byWaterFlag )
+            fHeight = pBlock->mapData.fWaterHeight;
+    }
+    handle.Release();
+    return fHeight;
+}
+
 // slot 32 (0xA302F0)
 float SWorld::GetWaterHeight()
 {
@@ -3073,6 +4366,263 @@ float SWorld::GetWaterHeight()
 void* SWorld::GetEnvironmentColorData()
 {
     return &m_vLightAmbient;
+}
+
+// slot 34 (0xA01310): the world hit by the ray from vOrigin along vDirection (normalised, 1000 units)
+// nearest to vOrigin: *pwRegionId its region and *pPosition the hit relative to that region. The
+// nearest (at most 10) visible blocks, unconditionally: their plain water (type 1) and their 16x16
+// terrain cells, two triangles each; then the navigation mesh (the region manager's FindNearestHit
+// around *pPlace), which replaces the result when it hits nearer. FALSE when nothing is hit.
+BOOL SWorld::IntersectWorldSegment(const NavPlace* pPlace, D3DXVECTOR3 vOrigin, D3DXVECTOR3 vDirection,
+                                   WORD* pwRegionId, D3DXVECTOR3* pPosition)
+{
+    D3DXVec3Normalize(&vDirection, &vDirection);       // 0x410CD0
+    vDirection *= 1000.0f;
+    const D3DXVECTOR3 vEnd = vOrigin + vDirection;
+    float fBestDistance = kNoIntersection;
+
+    for ( int nBlock = 0; nBlock < m_nSortedBlocks && nBlock < kIntersectBlockCount; ++nBlock )
+    {
+        SBlockCache* pBlock = m_ppSortedBlocks[nBlock];
+        if ( !pBlock )
+            continue;
+
+        D3DXVECTOR3 aQuad[4];
+        D3DXVECTOR3 vHit;
+        const bool bWater = pBlock->mapData.byWaterType == 1 && pBlock->mapData.byWaterFlag;
+        const int nQuads = 1 + SBlockMapData::kTilesPerSide * SBlockMapData::kTilesPerSide;
+        // Quad 0 is the water (when the block has plain water), then the terrain cells row by row.
+        for ( int nQuad = bWater ? 0 : 1; nQuad < nQuads; ++nQuad )
+        {
+            if ( nQuad == 0 )
+                GetWaterQuad(pBlock, aQuad);
+            else
+                GetWorldCellQuad(pBlock, (nQuad - 1) % SBlockMapData::kTilesPerSide,
+                                 (nQuad - 1) / SBlockMapData::kTilesPerSide, aQuad);
+            for ( int nTriangle = 0; nTriangle < 2; ++nTriangle )
+            {
+                if ( !IntersectQuadTriangle(aQuad, nTriangle, &vOrigin, &vEnd, &vHit) )
+                    continue;
+                const float fDistance = sqrtf(DistanceSq(&vOrigin, &vHit));
+                if ( !(fBestDistance > fDistance) )
+                    continue;
+                fBestDistance = fDistance;
+                *pwRegionId = pBlock->pRegion->wRegionId;
+                // The offset goes through the region-shift global (0x01101938), as in the original.
+                GetOffsetFromCurrentRegion(*pwRegionId, &s_vRegionShift);
+                *pPosition = vHit + s_vRegionShift;
+            }
+        }
+    }
+
+    // The navigation mesh: its hit (nearer than fBestDistance, which it updates) wins.
+    NavPlace hit;
+    hit.dw00 = 0;
+    hit.dw04 = 0;
+    hit.wRegionID = 0;
+    hit.pos.x = 0.0f;
+    hit.pos.y = 0.0f;
+    hit.pos.z = 0.0f;
+    if ( g_pRegionManager->FindNearestHit(pPlace, reinterpret_cast<const Vector3*>(&vOrigin),
+                                          reinterpret_cast<const Vector3*>(&vEnd), &hit, &fBestDistance) )
+    {
+        *pwRegionId = hit.wRegionID;
+        *pPosition = D3DXVECTOR3(hit.pos.x, hit.pos.y, hit.pos.z);
+    }
+    return fBestDistance < kNoIntersection;
+}
+
+// 0x9EF400 (index NextStrictPowerOfTwo): the power of two above the highest set bit of nValue (a power
+// of two doubles; 0 gives 1).
+static int NextStrictPowerOfTwo(int nValue)
+{
+    int nBit = 31;
+    while ( nBit >= 0 && !((1 << nBit) & nValue) )
+        --nBit;
+    return 1 << (nBit + 1);
+}
+
+// slot 35 (0x9EFC60; CGame on the device-created message): the ten shadow slots with their frustums,
+// the atlas layout of every tile count, the three vertex declarations (the terrain lighting and
+// modulation passes, the sky), the sky's static buffers, the grid's index buffer of every terrain layer,
+// the texture coordinates of every tile cell of every atlas layout and layer, and the region-texture
+// coordinates of the 6x6 block cells. The original's buffers are filled in DynamicShadow.cpp (the
+// asserts' file).
+int SWorld::OnDeviceCreated()
+{
+    CResourceMgr* pResourceMgr = g_GlobalObj.GetResourceManager();
+
+    m_pShadowSlots = new SShadowSlot[kShadowSlotCount];
+    for ( int nSlot = 0; nSlot < kShadowSlotCount; ++nSlot )
+        m_pShadowSlots[nSlot].pFrustum = static_cast<CFrustum*>(pResourceMgr->CreateFrustum());
+
+    // The smallest layout with room for each tile count.
+    for ( int nCount = 0; nCount <= SLOD::kMaxTiles; ++nCount )
+    {
+        int nLayout = 0;
+        while ( s_aTileAtlasLayout[nLayout].nCapacity < nCount )
+            ++nLayout;
+        s_anTileAtlasLayoutByCount[nCount] = nLayout;
+    }
+
+    // The lighting pass: the block's positions and normals, the tile cell's atlas and tile coordinates.
+    const D3DVERTEXELEMENT9 aLightingElements[] =
+    {
+        { 0, 0,  D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 },
+        { 0, 12, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_NORMAL,   0 },
+        { 1, 0,  D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0 },
+        { 1, 8,  D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 1 },
+        D3DDECL_END()
+    };
+    g_RStateMgr.m_pDevice->CreateVertexDeclaration(aLightingElements, &m_pTerrainLightingDeclaration);
+    // The modulation pass: the positions and the block's region-texture coordinates.
+    const D3DVERTEXELEMENT9 aModulationElements[] =
+    {
+        { 0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 },
+        { 1, 0, D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0 },
+        D3DDECL_END()
+    };
+    g_RStateMgr.m_pDevice->CreateVertexDeclaration(aModulationElements, &m_pTerrainModulationDeclaration);
+    // The sky dome (SAtmosphere::RenderSky): the positions and the colours from a second stream.
+    const D3DVERTEXELEMENT9 aSkyElements[] =
+    {
+        { 0, 0, D3DDECLTYPE_FLOAT3,   D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 },
+        { 1, 0, D3DDECLTYPE_D3DCOLOR, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR,    0 },
+        D3DDECL_END()
+    };
+    g_RStateMgr.m_pDevice->CreateVertexDeclaration(aSkyElements, &m_pSkyVertexDeclaration);
+
+    m_atmosphere.CreateGfxBuffers();
+
+    // The grid's triangles of each terrain layer (a vertex every 1 << layer): two per cell, the diagonal
+    // flipping from cell to cell like a checkerboard.
+    for ( int nLayer = 0; nLayer < 4; ++nLayer )
+    {
+        const int nStep = 1 << nLayer;
+        UINT nIndexCount = 6 * (16 / nStep) * (16 / nStep);
+        IIBStaticW* pIndexBuffer = static_cast<IIBStaticW*>(pResourceMgr->CreateStaticIndexBuffer(&nIndexCount));
+        m_apIndexBuffer[nLayer] = pIndexBuffer;
+        m_anIndexTriangles[nLayer] = pIndexBuffer->GetCapacity() / 3;
+        if ( !pIndexBuffer->Lock(0) )
+            continue;
+        for ( int nRow = 0; nRow < 16; nRow += nStep )
+        {
+            const int nRowParity = nRow / nStep % 2;
+            for ( int nColumn = 0; nColumn < 16; nColumn += nStep )
+            {
+                WORD wTopLeft     = s_awGridVertexRemap[nRow * 17 + nColumn];
+                WORD wTopRight    = s_awGridVertexRemap[nRow * 17 + nColumn + nStep];
+                WORD wBottomLeft  = s_awGridVertexRemap[(nRow + nStep) * 17 + nColumn];
+                WORD wBottomRight = s_awGridVertexRemap[(nRow + nStep) * 17 + nColumn + nStep];
+                WORD awTriangles[6];
+                if ( nColumn / nStep % 2 == nRowParity )
+                {
+                    awTriangles[0] = wTopLeft;  awTriangles[1] = wBottomLeft;  awTriangles[2] = wBottomRight;
+                    awTriangles[3] = wTopLeft;  awTriangles[4] = wBottomRight; awTriangles[5] = wTopRight;
+                }
+                else
+                {
+                    awTriangles[0] = wTopLeft;    awTriangles[1] = wBottomLeft;  awTriangles[2] = wTopRight;
+                    awTriangles[3] = wBottomLeft; awTriangles[4] = wBottomRight; awTriangles[5] = wTopRight;
+                }
+                pIndexBuffer->AppendLockedIndices(awTriangles, sizeof(awTriangles));
+            }
+        }
+        pIndexBuffer->Unlock();
+    }
+
+    // Each atlas layout: per layer the atlas size (cells of (16 >> layer) + 1 texels; a power of two
+    // unless the device takes other sizes) and per tile cell the texture coordinates of the 17x17 grid:
+    // the cell's atlas texels half a texel inside its border, and the tile texture 4 times across.
+    for ( int nLayout = 0; nLayout < kTileAtlasLayoutCount; ++nLayout )
+    {
+        STileAtlasLayout& layout = s_aTileAtlasLayout[nLayout];
+        const float fColumns = (float)layout.nColumns;
+        const float fRows = (float)layout.nRows;
+        for ( int nLayer = 0; nLayer < STileAtlasLayout::kLayerCount; ++nLayer )
+        {
+            const int nCellTexels = 16 / (1 << nLayer) + 1;
+            STileAtlasLayout::SLayerSize& size = layout.aLayer[nLayer];
+            size.nWidth = layout.nColumns * nCellTexels;
+            size.nHeight = layout.nRows * nCellTexels;
+            if ( !(g_d3dCaps.TextureCaps & D3DPTEXTURECAPS_NONPOW2CONDITIONAL) )
+            {
+                size.nWidth = NextStrictPowerOfTwo(size.nWidth);
+                size.nHeight = NextStrictPowerOfTwo(size.nHeight);
+            }
+
+            const float fCellsWidth = (float)nCellTexels * fColumns;     // the texels the cells span
+            const float fCellsHeight = (float)nCellTexels * fRows;
+            const float fHalfTexelU = 0.5f / (float)size.nWidth;
+            const float fHalfTexelV = 0.5f / (float)size.nHeight;
+            // One of the 16 grid steps of a cell, without the two half texels at its border.
+            const float fStepU = (fCellsWidth / size.nWidth / fColumns - fHalfTexelU - fHalfTexelU) * 0.0625f;
+            const float fStepV = (fCellsHeight / size.nHeight / fRows - fHalfTexelV - fHalfTexelV) * 0.0625f;
+
+            for ( int nCellRow = 0; nCellRow < layout.nRows; ++nCellRow )
+            {
+                for ( int nCellColumn = 0; nCellColumn < layout.nColumns; ++nCellColumn )
+                {
+                    const int nTile = nCellRow * layout.nColumns + nCellColumn;
+                    if ( nTile >= SLOD::kMaxTiles
+                         && !BSAssertDialog(317, s_szDynamicShadowFile, "ity*lnx + itx < MAX_TILE_ASSSUM") )
+                    {
+                        __debugbreak();
+                    }
+                    IVBStatic* pTexCoords = static_cast<IVBStatic*>(pResourceMgr->CreateStaticVertexBuffer(
+                                                STileTexCoordVertex::FVF, sizeof(STileTexCoordVertex),
+                                                kBlockGridVertexCount));
+                    m_apTileTexCoordBuffer[nLayer][nLayout][nTile] = pTexCoords;
+                    IDirect3DVertexBuffer9* pBuffer = pTexCoords->GetVertexBuffer();
+                    STileTexCoordVertex* pVertices;
+                    pBuffer->Lock(0, 0, reinterpret_cast<void**>(&pVertices), D3DLOCK_NOSYSLOCK);
+
+                    // The cell's corner in the atlas.
+                    const float fCellU = fCellsWidth / size.nWidth * (float)nCellColumn / fColumns;
+                    const float fCellV = fCellsHeight / size.nHeight * (float)nCellRow / fRows;
+                    for ( int nRow = 0; nRow < 17; ++nRow )
+                    {
+                        for ( int nColumn = 0; nColumn < 17; ++nColumn )
+                        {
+                            STileTexCoordVertex& vertex = pVertices[s_awGridVertexRemap[nRow * 17 + nColumn]];
+                            vertex.fTileU = (float)nColumn * 0.25f;
+                            vertex.fTileV = (float)nRow * 0.25f;
+                            vertex.fAtlasU = (float)nColumn * fStepU + fHalfTexelU + fCellU;
+                            vertex.fAtlasV = fCellV + ((float)nRow * fStepV + fHalfTexelV);
+                        }
+                    }
+                    pBuffer->Unlock();
+                }
+            }
+        }
+    }
+
+    // The blocks' coordinates in the region texture (6x6 blocks of 16 grid steps, 96 across), squeezed
+    // by 1/1024 at both ends.
+    for ( int nCellZ = 0; nCellZ < 6; ++nCellZ )
+    {
+        for ( int nCellX = 0; nCellX < 6; ++nCellX )
+        {
+            IVBStatic* pTexCoords = static_cast<IVBStatic*>(pResourceMgr->CreateStaticVertexBuffer(
+                                        SCellTexCoordVertex::FVF, sizeof(SCellTexCoordVertex), kBlockGridVertexCount));
+            m_apCellTexCoordBuffer[nCellZ][nCellX] = pTexCoords;
+            IDirect3DVertexBuffer9* pBuffer = pTexCoords->GetVertexBuffer();
+            SCellTexCoordVertex* pVertices;
+            pBuffer->Lock(0, 0, reinterpret_cast<void**>(&pVertices), D3DLOCK_NOSYSLOCK);
+            for ( int nRow = 0; nRow < 17; ++nRow )
+            {
+                const float fV = (float)RegionTextureCoordinate(nCellZ * 16 + nRow);
+                for ( int nColumn = 0; nColumn < 17; ++nColumn )
+                {
+                    SCellTexCoordVertex& vertex = pVertices[s_awGridVertexRemap[nRow * 17 + nColumn]];
+                    vertex.fU = (float)RegionTextureCoordinate(nCellX * 16 + nColumn);
+                    vertex.fV = fV;
+                }
+            }
+            pBuffer->Unlock();
+        }
+    }
+    return 0;
 }
 
 // slot 36 (0x9EF470; CGame on the device-deleted message 0x803): give the shadow frustums and the
@@ -3097,7 +4647,7 @@ int SWorld::OnDeviceDeleted()
     ReleaseAndClear(m_pWaterBumpTexture);
     for ( int nSlot = 0; nSlot < kShadowSlotCount; ++nSlot )
         ReleaseAndClear(m_pShadowSlots[nSlot].pTexture);
-    free(m_pShadowSlots);   // allocated by OnDeviceCreated (F6); the pointer is not cleared
+    delete[] m_pShadowSlots;    // OnDeviceCreated's new SShadowSlot[10]; the pointer is not cleared
 
     ReleaseAndClear(m_pTerrainLightingDeclaration);
     ReleaseAndClear(m_pTerrainModulationDeclaration);
@@ -3327,7 +4877,7 @@ int SWorld::SetOption(UINT nOption, int nValue)
             if ( nValue )
             {
                 if ( !m_pWaterBumpTexture )
-                    m_pWaterBumpTexture = InitializeWaterBumpTexture(60);
+                    m_pWaterBumpTexture = InitializeWaterBumpTexture(D3DFMT_V8U8);
                 if ( !m_pReflectionTexture )
                     g_RStateMgr.m_pDevice->CreateTexture(512, 512, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8,
                                                          D3DPOOL_DEFAULT, &m_pReflectionTexture, NULL);

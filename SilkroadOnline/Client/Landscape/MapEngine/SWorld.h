@@ -43,6 +43,8 @@
 #include "Landscape/MapEngine/SEnvironmentGroup.h"
 #include "Landscape/MapEngine/SWorldSlotArray.h"
 #include "Landscape/MapEngine/SShadowSlot.h"
+#include "Landscape/MapEngine/SShadowBatchList.h"
+#include "Landscape/MapEngine/SBlockCacheHandle.h"
 #include "Landscape/MapEngine/SAtmosphere.h"
 #include "Landscape/MapEngine/SObjExtInfo.h"
 #include "Landscape/MapEngine/fast_set.h"
@@ -126,25 +128,31 @@ struct SWorld : public IMAP
     virtual float GetTimeOfDay();                                                           // 19 0xA302A0
     virtual void  SetTimeOfDay(float fDayFraction, int nUnused);                            // 20 0x9F6FB0
     virtual void  SetMoonPhase(short nPhase);                                               // 21 0xA302B0
-    virtual int   RenderProjectedShadow(DWORD dwArg0, DWORD dwArg1, float fArg2, float fArg3,
-                                        DWORD dwArg4, DWORD dwArg5, DWORD dwArg6);          // 22 0x9F42D0 (F6)
-    virtual int   RenderProjectedShadowWithTexture(DWORD dwArg0, DWORD dwArg1, DWORD dwArg2,
-                                                   float fArg3, DWORD dwArg4, DWORD dwArg5,
-                                                   DWORD dwArg6, DWORD dwArg7, DWORD dwArg8); // 23 0x9F4BB0 (F6)
-    virtual int   RenderObjectShadowDecals(DWORD dwArg0);                                   // 24 0xA182F0 (F6)
-    virtual int   RenderObjectShadowTargets(DWORD dwArg0);                                  // 25 0xA17AB0 (F6)
-    virtual int   CreateProjectedShadow(DWORD dwArg0, DWORD dwArg1, DWORD dwArg2, float fArg3,
-                                        float fArg4, float fArg5, DWORD dwArg6, DWORD dwArg7); // 26 0x9F2C20 (F6)
+    virtual void  RenderProjectedShadow(IDirect3DTexture9* pTexture, const D3DXVECTOR3* pPosition,
+                                        float fSize, float fAngle, D3DCOLOR dwColor, BOOL bOnWater,
+                                        const SDecalObj2* pTransform);                      // 22 0x9F42D0
+    virtual void  RenderProjectedShadowWithTexture(IDirect3DTexture9* pTexture,
+                                                   IDirect3DTexture9* pTexture2,
+                                                   const D3DXVECTOR3* pPosition, float fSize,
+                                                   float fAngle, D3DCOLOR dwColor, DWORD dwUnused6,
+                                                   DWORD dwUnused7, DWORD dwUnused8);       // 23 0x9F4BB0
+    virtual void  RenderObjectShadowDecals(const fast_multi_map<DWORD, DWORD>* pObjects);  // 24 0xA182F0
+    virtual void  RenderObjectShadowTargets(const fast_multi_map<DWORD, DWORD>* pObjects); // 25 0xA17AB0
+    virtual SDecalObj2* CreateProjectedShadow(const LString* pstrTexture, int nLifeTime,
+                                              const D3DXVECTOR3* pPosition, float fWidth,
+                                              float fHeight, float fAngle, D3DCOLOR dwColor,
+                                              DWORD dwParam);                               // 26 0x9F2C20
     virtual IDirect3DTexture9* GetWaterWaveTexture(int nIndex);                             // 27 0xA302C0
     virtual IDirect3DTexture9* GetRainTexture(int nIndex);                                  // 28 0xA302D0
     virtual IDirect3DTexture9* GetSnowTexture(int nIndex);                                  // 29 0xA302E0
-    virtual bool  IntersectVisibleWorld(float* pfArg0, float* pfArg1, float* pfArg2, int nArg3); // 30 0xA142B0 (F7)
-    virtual float GetCachedWaterHeightOrDefault(DWORD dwKey, float fDefault);               // 31 0xA23490 (F7)
+    virtual bool  IntersectVisibleWorld(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd,
+                                        D3DXVECTOR3* pHit, int nUnused);                    // 30 0xA142B0
+    virtual float GetCachedWaterHeightOrDefault(const D3DXVECTOR3* pPosition, float fDefault); // 31 0xA23490
     virtual float GetWaterHeight();                                                         // 32 0xA302F0
     virtual void* GetEnvironmentColorData();                                                // 33 0xA30300
-    virtual BOOL  IntersectWorldSegment(DWORD dwArg0, const WORD* pwArg1, float fArg2,
-                                        const WORD* pwArg3, float fArg4, float fArg5, float fArg6,
-                                        WORD* pwArg7, int nArg8);                           // 34 0xA01310 (F7)
+    virtual BOOL  IntersectWorldSegment(const NavPlace* pPlace, D3DXVECTOR3 vOrigin,
+                                        D3DXVECTOR3 vDirection, WORD* pwRegionId,
+                                        D3DXVECTOR3* pPosition);                            // 34 0xA01310
     virtual int   OnDeviceCreated();                                                        // 35 0x9EFC60 (F6)
     virtual int   OnDeviceDeleted();                                                        // 36 0x9EF470
     virtual int   OnDeviceRestored();                                                       // 37 0x9F0AF0
@@ -182,13 +190,16 @@ struct SWorld : public IMAP
     void  ReleaseEnvironmentTextures();
     // 0xA1B360 (LoadEnvironmentAndObjectInfo): the region, block, object and model caches cleared.
     void  ClearObjectCaches();
-    // 0x9FB180 (104 bytes): bind the shadow render surface (Draw).
-    void  BindShadowRenderSurface();
+    // 0x9FB180 (104 bytes; index BindShadowRenderSurface; Draw): with OPTION_GLOW and m_pScreenTexture the
+    // frame is drawn into m_pScreenTexture (the render target saved), else OPTION_GLOW is cleared.
+    void  BeginGlowCapture();
     // 0xA26F60 (2321 bytes): the scene (Draw, DrawReflectionTexture): the sky around the eye, the fog,
     // the field or dungeon scene, the grid overlay of the editor views.
     void  DrawWorldScene();
-    // 0xA1D790 (3474 bytes): the projected shadows of the frame (Draw).
-    void  RenderFrameShadows();
+    // 0xA1D790 (3474 bytes; index RenderProjectedShadow; Draw): with OPTION_GLOW, the captured frame
+    // darkened and thresholded into a 512x512 glow texture, blurred across and down with tinted taps,
+    // then the frame and the glow drawn onto the saved render target.
+    void  ApplyGlow();
     // 0xA21280 (3618 bytes): the sun flare (Draw): with the sun high enough and in view, its
     // occlusion sampled at five points, the eased visibility m_fSunFlareAlpha; over 0.1 the 30 lens
     // sprites along the line from the sun through the screen centre.
@@ -200,6 +211,29 @@ struct SWorld : public IMAP
     // passes, the light 0 with the environment's ambient and the fixed direction, set on the device and
     // on the object renderer.
     void  ApplyWorldLight();
+
+    // --- the shadows (DynamicShadow.cpp, F6) ---
+    // 0x9EF640 (index FindTerrainCellNeighborhood; free, on g_World): *pdwKey = the block key of *pPos,
+    // its block held in *pHandle; with the block, s_adwShadowNeighbourKeys = that key and the three
+    // blocks towards the corner nearest *pPos. FALSE when the block is not in the cache.
+    BOOL  FindShadowNeighbourhood(DWORD* pdwKey, SBlockCacheHandle* pHandle, const D3DXVECTOR3* pPos);
+    // 0x9F0D40 (index GatherTerrainTrianglesForShadow): the terrain cells within fRadius (+1 cell) of
+    // vCenter into pMesh: 4 world vertices and 2 triangles each (the diagonal of the checkerboard).
+    void  GatherTerrainTriangles(D3DXVECTOR3 vCenter, float fRadius, SDecalObj2* pMesh);
+    // 0x9F2F80 (index GatherBatchedTerrainTriangles): the cells within fRadius of (fX, fY, fZ) into
+    // s_shadowBatches, seen through the shadow slot's light (s_pmatShadowView / s_pmatShadowViewProj):
+    // alpha fading below the light's distance, cells wholly before it dropped.
+    void  GatherShadowSlotTriangles(float fX, float fY, float fZ, float fRadius);
+    // 0x9F3C10 (index GatherProjectedTerrainTriangles): the cells within fSize (+1 cell) of (fX, fY,
+    // fZ) into s_shadowBatches with their texture coordinates through s_pmatShadowViewProj (fAngle is
+    // not read).
+    void  GatherProjectedTriangles(float fX, float fY, float fZ, float fSize, float fAngle);
+    // 0x9F35F0 (index RenderProjectedShadowBatch): the slot's texture on the terrain around its object
+    // (100 units), seen from the slot's light (pLightDirection is not read).
+    void  RenderShadowSlotDecal(SShadowSlot* pSlot, const D3DXVECTOR3* pLightDirection);
+
+    // DynamicShadow.cpp's statics.
+    static SShadowBatchList s_shadowBatches;    // 0xEF1EB0
 
     // --- the terrain and water draws (F4) ---
     // 0xA1FDB0 (2544 bytes; DrawOutdoorWorld 0xA24E30): with option 19 and m_bTerrainEnabled, the
@@ -411,7 +445,9 @@ public:
     IDirect3DTexture9*      m_pScreenTexture;           // +0x27C3 back-buffer sized render target (SetOption 1)
     IDirect3DTexture9*      m_pGlowTexture1;            // +0x27C7 512x512 render target (SetOption 1)
     IDirect3DTexture9*      m_pGlowTexture2;            // +0x27CB 512x512 render target (SetOption 1)
-    BYTE                    m_ab27CF[0xC];              // +0x27CF
+    IDirect3DSurface9*      m_pSavedRenderTarget;       // +0x27CF BeginGlowCapture: the frame's render target while the scene goes to m_pScreenTexture (ApplyGlow sets it back)
+    IDirect3DSurface9*      m_pScreenSurface;           // +0x27D3 BeginGlowCapture: level 0 of m_pScreenTexture (released by ApplyGlow)
+    BYTE                    m_ab27D7[4];                // +0x27D7
     // The environment textures of the map pack (LoadEnvironmentTextures / ReleaseEnvironmentTextures).
     IDirect3DTexture9*      m_pSkyGlowTexture;          // +0x27DB skybox\glow.ddj
     IDirect3DTexture9*      m_pCloudTexture;            // +0x27DF skybox\cloud1.ddj
@@ -437,7 +473,7 @@ public:
     DWORD                   m_anIndexTriangles[4];      // +0x2F5C the triangles of m_apIndexBuffer
     IVBStatic*              m_apCellTexCoordBuffer[6][6]; // +0x2F6C [cell z][cell x]: the block's texture coordinates in the region texture (8-byte vertices; F6)
     IVBStatic*              m_apTileTexCoordBuffer[4][18][49]; // +0x2FFC [layer][atlas layout][tile]: the texture coordinates of the tile's atlas cell (16-byte vertices; F6)
-    DWORD                   m_dw671C;                   // +0x671C
+    DWORD                   m_dwIntersectStamp;         // +0x671C IntersectVisibleWorld counts it up per call; SIsBig::dwIntersectStamp marks the objects tested in that call
     DWORD                   m_nTextureLodGeneration;    // +0x6720 SetOption 14 and every field-region change (SetCurrentRegion) count up; the objects compare it (SMapObjectFade::dwGeneration: the region shift, the fade's 50-generation keep)
     int                     m_nTerrainBlocks;           // +0x6724 PrepareVisibleBlocks: the sorted blocks within m_fFogEnd + 1280 (their terrain layers built)
     int                     m_nObjectBlocks;            // +0x6728 PrepareVisibleBlocks: the sorted blocks within s_fObjectViewDistance + 320 (their objects prepared)
@@ -479,8 +515,12 @@ public:
     DWORD                   m_dwObjectContext;          // +0x68CF 1
     BYTE                    m_ab68D3[0xC];              // +0x68D3
     IDirect3DTexture9*      m_pWaterBumpTexture;        // +0x68DF SetOption 6 (InitializeWaterBumpTexture)
-    DWORD                   m_adw68E3[10];              // +0x68E3 0x50000000, 0x46000000, 0x32000000, 0x28000000, 0x14000000 twice
-    BYTE                    m_ab690B[5];                // +0x690B 13, 0xC6, 0xC0, 0x80, 40
+    DWORD                   m_adwGlowBlurAlpha[2][5];   // +0x68E3 ApplyGlow's alpha (texture factor) of the [horizontal / vertical] blur taps: 0x50, 0x46, 0x32, 0x28, 0x14 << 24 (the centre and two side taps used)
+    BYTE                    m_byGlowBlurStep;           // +0x690B 13: ApplyGlow's blur taps sit (n * it) / 5 texels apart
+    BYTE                    m_byGlowAlpha;              // +0x690C 0xC6: the glow's alpha over the frame
+    BYTE                    m_byGlowBlendFactor;        // +0x690D 0xC0: the frame's grey blend factor under the glow
+    BYTE                    m_byGlowBrightness;         // +0x690E 0x80: the grey the frame is modulated with into the glow texture
+    BYTE                    m_byGlowThreshold;          // +0x690F 40: the grey subtracted before the blur (only the bright parts glow)
     int                     m_nCameraBlockX;            // +0x6910 the eye's block (CollectVisibleWorldBlocks)
     int                     m_nCameraBlockZ;            // +0x6914
     IDirect3DTexture9*      m_apTerrainTexture[kTerrainTextureCount]; // +0x6918 (SetOption 5: their LOD)
@@ -582,7 +622,9 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_pReflectionDepth)       == 0x27BF);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pScreenTexture)         == 0x27C3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pGlowTexture1)          == 0x27C7);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pGlowTexture2)          == 0x27CB);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab27CF)                 == 0x27CF);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pSavedRenderTarget)     == 0x27CF);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pScreenSurface)         == 0x27D3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_ab27D7)                 == 0x27D7);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pSkyGlowTexture)        == 0x27DB);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pCloudTexture)          == 0x27DF);
 C_ASSERT(FIELD_OFFSET(SWorld, m_adw27E3)                == 0x27E3);
@@ -607,7 +649,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_apIndexBuffer)          == 0x2F4C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_anIndexTriangles)       == 0x2F5C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apCellTexCoordBuffer)   == 0x2F6C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apTileTexCoordBuffer)   == 0x2FFC);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw671C)                 == 0x671C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_dwIntersectStamp)       == 0x671C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nTextureLodGeneration)  == 0x6720);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nTerrainBlocks)         == 0x6724);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nObjectBlocks)          == 0x6728);
@@ -647,8 +689,12 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_fStarIntensity)         == 0x68CB);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dwObjectContext)        == 0x68CF);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab68D3)                 == 0x68D3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pWaterBumpTexture)      == 0x68DF);
-C_ASSERT(FIELD_OFFSET(SWorld, m_adw68E3)                == 0x68E3);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab690B)                 == 0x690B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_adwGlowBlurAlpha)       == 0x68E3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_byGlowBlurStep)         == 0x690B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_byGlowAlpha)            == 0x690C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_byGlowBlendFactor)      == 0x690D);
+C_ASSERT(FIELD_OFFSET(SWorld, m_byGlowBrightness)       == 0x690E);
+C_ASSERT(FIELD_OFFSET(SWorld, m_byGlowThreshold)        == 0x690F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nCameraBlockX)          == 0x6910);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nCameraBlockZ)          == 0x6914);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apTerrainTexture)       == 0x6918);

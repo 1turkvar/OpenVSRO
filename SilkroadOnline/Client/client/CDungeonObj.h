@@ -45,7 +45,10 @@ struct CRTDunBlockVtbl
     void           (__thiscall* QueueRenderObjects)(CRTDunBlock* self);
     void           (__thiscall* Update)(CRTDunBlock* self, DWORD dwElapsed, CFrustum* pFrustum);
     SLight*        (__thiscall* FindNearestLight)(CRTDunBlock* self, const D3DXVECTOR3* pPosition, int* pnIndex);
-    void*           reserved10;                                                    // slot 10
+    // slot 10 (+0x28; SWorld::IntersectVisibleWorld 0xA142B0, after Prepare): the block's geometry hit
+    // by the segment pStart -> pEnd, *pHit the hit point.
+    BOOL           (__thiscall* IntersectSegment)(CRTDunBlock* self, const D3DXVECTOR3* pStart,
+                                                  const D3DXVECTOR3* pEnd, D3DXVECTOR3* pHit);
     const LString* (__thiscall* GetName)(CRTDunBlock* self);                       // slot 11 (+0x2C)
     // slot 12 (+0x30; SMapDungeon::EnsureResource 0xA39240): the block's bounds (min.xyz, max.xyz).
     const float*   (__thiscall* GetBounds)(CRTDunBlock* self);

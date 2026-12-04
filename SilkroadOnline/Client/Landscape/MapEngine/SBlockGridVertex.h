@@ -22,7 +22,7 @@ C_ASSERT(FIELD_OFFSET(SBlockGridVertex, vNormal) == 0x0C);
 C_ASSERT(sizeof(SBlockGridVertex) == 24);
 
 // 0x01109658: x (and z) of the grid's 17 columns (rows): i * 20 (BuildGeodesicDirectionTable 0xA38270,
-// unported; defined in SWorld.cpp).
+// the SWorld constructor; defined in SWorld.cpp).
 extern float g_afBlockGridCoord[17];
 // 0x011096A0: the vertex normals SMapVertex::byNormal indexes (a geodesic sphere of up to 256 directions;
 // BuildGeodesicDirectionTable).

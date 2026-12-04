@@ -20,7 +20,10 @@ class CFrustum;
 class CCompoundObj;
 struct SGFXCamera;
 struct SEnvironmentRecord;
+struct SDecalObj2;
+template <class K, class V> class fast_multi_map;
 struct SDistanceIndexView;
+struct NavPlace;
 
 class IMAP
 {
@@ -58,25 +61,31 @@ public:
     virtual float GetTimeOfDay() = 0;                                                           // 19
     virtual void  SetTimeOfDay(float fDayFraction, int nUnused) = 0;                            // 20
     virtual void  SetMoonPhase(short nPhase) = 0;                                               // 21
-    virtual int   RenderProjectedShadow(DWORD dwArg0, DWORD dwArg1, float fArg2, float fArg3,
-                                        DWORD dwArg4, DWORD dwArg5, DWORD dwArg6) = 0;          // 22
-    virtual int   RenderProjectedShadowWithTexture(DWORD dwArg0, DWORD dwArg1, DWORD dwArg2,
-                                                   float fArg3, DWORD dwArg4, DWORD dwArg5,
-                                                   DWORD dwArg6, DWORD dwArg7, DWORD dwArg8) = 0; // 23
-    virtual int   RenderObjectShadowDecals(DWORD dwArg0) = 0;                                   // 24
-    virtual int   RenderObjectShadowTargets(DWORD dwArg0) = 0;                                  // 25
-    virtual int   CreateProjectedShadow(DWORD dwArg0, DWORD dwArg1, DWORD dwArg2, float fArg3,
-                                        float fArg4, float fArg5, DWORD dwArg6, DWORD dwArg7) = 0; // 26
+    virtual void  RenderProjectedShadow(IDirect3DTexture9* pTexture, const D3DXVECTOR3* pPosition,
+                                        float fSize, float fAngle, D3DCOLOR dwColor, BOOL bOnWater,
+                                        const SDecalObj2* pTransform) = 0;                      // 22
+    virtual void  RenderProjectedShadowWithTexture(IDirect3DTexture9* pTexture,
+                                                   IDirect3DTexture9* pTexture2,
+                                                   const D3DXVECTOR3* pPosition, float fSize,
+                                                   float fAngle, D3DCOLOR dwColor, DWORD dwUnused6,
+                                                   DWORD dwUnused7, DWORD dwUnused8) = 0;       // 23
+    virtual void  RenderObjectShadowDecals(const fast_multi_map<DWORD, DWORD>* pObjects) = 0;  // 24
+    virtual void  RenderObjectShadowTargets(const fast_multi_map<DWORD, DWORD>* pObjects) = 0; // 25
+    virtual SDecalObj2* CreateProjectedShadow(const LString* pstrTexture, int nLifeTime,
+                                              const D3DXVECTOR3* pPosition, float fWidth,
+                                              float fHeight, float fAngle, D3DCOLOR dwColor,
+                                              DWORD dwParam) = 0;                               // 26
     virtual IDirect3DTexture9* GetWaterWaveTexture(int nIndex) = 0;                             // 27
     virtual IDirect3DTexture9* GetRainTexture(int nIndex) = 0;                                  // 28
     virtual IDirect3DTexture9* GetSnowTexture(int nIndex) = 0;                                  // 29
-    virtual bool  IntersectVisibleWorld(float* pfArg0, float* pfArg1, float* pfArg2, int nArg3) = 0; // 30
-    virtual float GetCachedWaterHeightOrDefault(DWORD dwKey, float fDefault) = 0;               // 31
+    virtual bool  IntersectVisibleWorld(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd,
+                                        D3DXVECTOR3* pHit, int nUnused) = 0;                // 30
+    virtual float GetCachedWaterHeightOrDefault(const D3DXVECTOR3* pPosition, float fDefault) = 0; // 31
     virtual float GetWaterHeight() = 0;                                                         // 32
     virtual void* GetEnvironmentColorData() = 0;                                                // 33
-    virtual BOOL  IntersectWorldSegment(DWORD dwArg0, const WORD* pwArg1, float fArg2,
-                                        const WORD* pwArg3, float fArg4, float fArg5, float fArg6,
-                                        WORD* pwArg7, int nArg8) = 0;                           // 34
+    virtual BOOL  IntersectWorldSegment(const NavPlace* pPlace, D3DXVECTOR3 vOrigin,
+                                        D3DXVECTOR3 vDirection, WORD* pwRegionId,
+                                        D3DXVECTOR3* pPosition) = 0;                        // 34
     virtual int   OnDeviceCreated() = 0;                                                        // 35
     virtual int   OnDeviceDeleted() = 0;                                                        // 36
     virtual int   OnDeviceRestored() = 0;                                                       // 37
