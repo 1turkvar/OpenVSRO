@@ -1,5 +1,8 @@
+#include "Launcher/ClientNet.h"     // g_pClientNet (winsock2.h before windows.h)
 #include "ClientMsg.h"
 
+#include "BSNet/Msg.h"
+#include "CMsgHooker.h"             // g_pMsgHooker
 #include "MsgStreamBuffer.h"
 
 // 0x832C60
@@ -37,4 +40,34 @@ CMsgStreamBuffer* CClientMsg::PopFrontStream()
     CMsgStreamBuffer* p = m_listRecv.front();
     m_listRecv.pop_front();
     return p;
+}
+
+// 0x834720
+char CClientMsg::PollNetworkStreams()
+{
+    if (!g_pClientNet)
+        return 1;
+
+    CQueMT9x<CMsg*>* pQueue = g_pClientNet->GetRecvQueue();
+    CMsg* pMsg = NULL;
+    while (pQueue->Pop(&pMsg, 0, FALSE) && pMsg)
+    {
+        // The unread payload becomes a stream of its own (copied).
+        CMsgStreamBuffer* pStream = new CMsgStreamBuffer(pMsg->GetOpcode(), pMsg->m_pData + pMsg->m_wReadPos,
+                                                         pMsg->GetPayloadSize(), 1);
+        if (g_pMsgHooker && g_pMsgHooker->Slot2((DWORD)(DWORD_PTR)pStream) == 1)
+        {
+            // The hook took the packet: it is dropped unread.
+            pStream->m_nRead = pStream->m_nWritten;
+            ReleaseMessageStream(pStream);
+        }
+        else
+        {
+            m_listRecv.push_back(pStream);
+        }
+        pMsg->SkipRemaining();
+        g_pClientNet->ReleaseMsg(pMsg);
+        pMsg = NULL;
+    }
+    return 1;
 }

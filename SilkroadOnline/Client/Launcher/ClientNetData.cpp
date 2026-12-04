@@ -12,7 +12,7 @@ CClientNetData::CClientNetData()
     m_bConnecting = 0;
     m_dwLocalIP = 0;
     m_dw21C = 0;
-    m_w240 = 0;
+    m_wPeerParam = 0;
     m_bySelfSlot = 0;
     m_pPairTable = new PEER_PAIR_TABLE;
     memset(&m_ServerAddr, 0, sizeof(m_ServerAddr));

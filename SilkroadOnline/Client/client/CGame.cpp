@@ -37,7 +37,7 @@
 #include "SResourceManagerView.h"
 #include "SAudioDeviceView.h"
 #include "SWorldView.h"
-#include "SClientNetView.h"
+#include "Launcher/ClientNet.h"               // g_pClientNet (CClientNet)
 #include "SSoundManagerView.h"
 #include "SCharDependentDataView.h"
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
@@ -404,7 +404,7 @@ void CGame::OnTimer(DWORD dwTimerId)
     if ( dwTimerId != TIMER_CONNECTION )
         return;
     KillTimer(TIMER_CONNECTION);
-    if ( !g_pClientNet->vfptr->IsConnected(g_pClientNet) )
+    if ( !g_pClientNet->IsConnected() )
         static_cast<CPSilkroad*>(m_pProcess)->ShowQuitDialog();   // slot 40
 }
 
@@ -1515,7 +1515,7 @@ void SendNetMessageNow(CMsgStreamBuffer* pMsg)
         s_listSentOpcodes.pop_front();
 
     WORD wOpcode = pMsg->m_wMsgID;
-    CMsg* pNetMsg = g_pClientNet->vfptr->NewMessage(g_pClientNet, wOpcode, wOpcode == 0x704C);
+    CMsg* pNetMsg = g_pClientNet->AllocMsg(wOpcode, wOpcode == 0x704C);
     if ( s_bShowSentOpcodes )
     {
         if ( g_pCGInterface )
@@ -1531,7 +1531,7 @@ void SendNetMessageNow(CMsgStreamBuffer* pMsg)
     BYTE abData[0x1000];
     pMsg->ReadBytes(abData, pMsg->m_nWritten);
     pNetMsg->WriteBytes(abData, (WORD)pMsg->m_nWritten);
-    g_pClientNet->vfptr->SendMsg(g_pClientNet, pNetMsg);
+    g_pClientNet->SendMsg(pNetMsg);
     if ( g_bDebugMode )
         ++s_dwStatMessages;
 }

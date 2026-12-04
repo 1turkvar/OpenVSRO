@@ -3,6 +3,7 @@
 #include <mmsystem.h>
 
 #include "BSLib/thread/ServiceObject.h"
+#include "Launcher/ClientNet.h"         // g_pClientNetData (CClientNetData), g_pBSNet
 
 // CClientProcess dispatches received packets. The packet classes (CMsg, CMassiveMsg), the global client
 // data object and the client-network / engine interfaces are foreign and ported in their own waves; they
@@ -16,9 +17,8 @@
 // normal-build bindiff. The foreign helpers they call are the extern boundary, not reconstructed here.
 
 // ---- foreign globals (addresses) -------------------------------------------------------------------
-extern void* g_pClientData_115B0BC;     // 0x115B0BC "Src": the global client data object
-extern void* g_pClientNet_115B0C0;      // 0x115B0C0 client-network interface
-extern void* g_pEngine_115B0C4;         // 0x115B0C4 engine interface
+// The network state block is g_pClientNetData (0x115B0BC), the engine g_pBSNet (0x115B0C4), both
+// from Launcher/ClientNet.h (the network object the launcher and the client share).
 extern void* g_pAuxBlob_115E4A0;        // 0x115E4A0 auxiliary payload blob
 extern unsigned short g_wAuxBlobLen_115E49E; // 0x115E49E auxiliary payload length
 
@@ -29,12 +29,9 @@ extern unsigned short g_wAuxBlobLen_115E49E; // 0x115E49E auxiliary payload leng
 // stand-in and the .lib never links them. Each name is the coverage-index identity; the address follows.
 extern unsigned int CMsgStreamBuffer_ReadDword(CMsg* pMsg);                 // 0x4B3BA0 CMsgStreamBuffer::ReadDword
 extern unsigned int CMsgStreamBuffer_ReadByte(CMsg* pMsg);                  // 0x4B3B40 CMsgStreamBuffer::ReadByte
-extern void         CMsgStreamBuffer_WriteBytes(CMsg* pMsg, const void* p, int n); // 0x4ACE70 CMsgStreamBuffer::WriteBytes
-extern CMsg*        CMsg_WriteByte(CMsg* pMsg, const unsigned char* p);     // 0x4B3B10 CMsg::WriteByte
 extern void         CMsgStreamBuffer_ReadWord(CMsg* pMsg);                  // 0x4D2820 CMsgStreamBuffer::ReadWord
 extern void         CMassiveMsg_ReadBytes(CMassiveMsg* pMassive);           // 0x4D60F0 CMassiveMsg::ReadBytes
 extern int          CMassiveMsg_FreeMassive(void);                         // 0x4D6030 CMassiveMsg::FreeMassive
-extern void         sub_4CA640(void);                                      // 0x4CA640 lib:stl (bounds / checked-iterator trap)
 
 // PostOrQueueWindowMessage: builds notification id from (wParam,lParam). With the notification queue
 // disabled it PostMessageA(hwnd, id, wParam, lParam); enabled it serializes the two DWORDs into an engine
@@ -161,7 +158,6 @@ int CClientProcess::Dispatch(CMsg* pMsg, CMassiveMsg* pMassive)
     if ((wOpcode & 0x3000) == 0)
     {
         // peer-pair validation through the global client data object's pair table
-        char* pSrc = (char*)g_pClientData_115B0BC;
         if (pMsg)
         {
             CMsgStreamBuffer_ReadByte(pMsg);            // sub_4B3B40 consumes the own-slot byte
@@ -171,9 +167,9 @@ int CClientProcess::Dispatch(CMsg* pMsg, CMassiveMsg* pMassive)
         {
             CMassiveMsg_ReadBytes(pMassive);
         }
-        char* pPairTable = *(char**)(pSrc + 144 * 4);
-        unsigned char nPeerCount = *(unsigned char*)(pSrc + 574);
-        unsigned char nMax = *(unsigned char*)(pPairTable + 16);
+        PEER_PAIR_TABLE* pPairTable = g_pClientNetData->m_pPairTable;
+        unsigned char nPeerCount = g_pClientNetData->m_bySelfSlot;
+        unsigned char nMax = pPairTable->m_nMax;
         if (nMax < (unsigned char)(size_t)pMsg || nMax < nPeerCount)
         {
             result = 0xFFFF;
@@ -181,10 +177,7 @@ int CClientProcess::Dispatch(CMsg* pMsg, CMassiveMsg* pMassive)
         else
         {
             unsigned int nIndex = (unsigned char)(size_t)pMsg + nPeerCount * (nMax + 1);
-            int* pRows = *(int**)(pPairTable + 4);
-            if (!pRows || nIndex >= (unsigned)(*(int*)(pPairTable + 8) - (int)pRows) >> 1)
-                sub_4CA640();
-            result = *(unsigned short*)((char*)pRows + 2 * nIndex);
+            result = pPairTable->m_vecValues[nIndex];    // checked access (the original's sub_4CA640 trap)
         }
         if ((unsigned short)result != (unsigned short)(size_t)pMassive)
             return result;
@@ -195,10 +188,8 @@ int CClientProcess::Dispatch(CMsg* pMsg, CMassiveMsg* pMassive)
     {
         if (pMsg)
         {
-            // engine vtable +0x4C (index 19): release the handled normal message.
-            void** vt = *(void***)g_pEngine_115B0C4;
-            int (__thiscall* pfnRelease)(void*, CMsg*) = (int (__thiscall*)(void*, CMsg*))vt[19];
-            return pfnRelease(g_pEngine_115B0C4, pMsg);
+            // release the handled normal message (IBSNet slot 19).
+            return g_pBSNet->ReleaseMsg(pMsg);
         }
         if (pMassive)
             return CMassiveMsg_FreeMassive();
@@ -210,14 +201,10 @@ int CClientProcess::Dispatch(CMsg* pMsg, CMassiveMsg* pMassive)
 // otherwise notify discriminator 0 (normal) or 1 (massive). Returns the queue/notify residue.
 int CClientProcess::OnUnhandledMsg(CMsg* pMsg, CMassiveMsg* pMassive)
 {
-    char* pSrc = (char*)g_pClientData_115B0BC;
-    if (*(int*)(pSrc + 115 * 4))
+    if (g_pClientNetData->m_bUseMsgQueue)
     {
-        // the receive-queue sub-object (Src+348) vtable +0x14 (index 5): forward the normal message.
-        void* pSub = *(void**)(pSrc + 87 * 4);
-        void** vt = *(void***)pSub;
-        int (__thiscall* pfnForward)(char*, CMsg*) = (int (__thiscall*)(char*, CMsg*))vt[5];
-        return pfnForward(pSrc + 348, pMsg);
+        // forward the normal message to the receive queue (CQueMT9x::Push, slot 5).
+        return g_pClientNetData->m_RecvQueue.Push(pMsg);
     }
     if (pMsg)
         return PostOrQueueWindowMessage(this, 0, (WPARAM)pMsg, 0);
@@ -257,10 +244,8 @@ int CClientProcess::OnMsg_1003(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 {
     CMsgStreamBuffer_ReadDword(pMsg);
     CMsgStreamBuffer_ReadDword(pMsg);
-    // engine vtable +0x4C (index 19): send/release the built reply.
-    void** vt = *(void***)g_pEngine_115B0C4;
-    int (__thiscall* pfn)(void*) = (int (__thiscall*)(void*))vt[19];
-    return pfn(g_pEngine_115B0C4);
+    // IBSNet slot 19 (ReleaseMsg) on the built reply; the reply itself is not reconstructed yet.
+    return g_pBSNet->ReleaseMsg(pMsg);
 }
 
 // 0x4CFA20 op 0x1004: read progress, compute BYTE 100*done/size, notify 0x13F6.
@@ -286,7 +271,7 @@ int CClientProcess::OnMsg_1005(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
 int CClientProcess::OnMsg_1006(CMsg* /*pMsg*/, CMassiveMsg* /*pMassive*/)
 {
     PostOrQueueWindowMessage(this, 0x13F9, 0, 0);
-    return (int)g_pClientData_115B0BC;
+    return (int)g_pClientNetData;
 }
 
 // 0x4CE9D0 op 0x2001: module identity -> Gateway/Agent/Download branch. Behaviour-level (1765 bytes).
@@ -369,7 +354,7 @@ int CClientProcess::OnMsg_2F02(CMsg* /*pMsg*/, CMassiveMsg* /*pMassive*/)
 // The EAX residue is the tick value / incidental on the no-op branch; no logical return (preserved).
 int CClientProcess::OnMsg_2F03(CMsg* /*pMsg*/, CMassiveMsg* /*pMassive*/)
 {
-    return (int)g_pEngine_115B0C4;
+    return (int)g_pBSNet;
 }
 
 // 0x4D01E0 op 0x6105: free the old auxiliary blob, parse the new one, notify 0x1402.

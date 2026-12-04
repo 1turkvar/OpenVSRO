@@ -11,7 +11,7 @@
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): window, current process
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SSoundManagerView.h"                  // g_pSoundManager (snd_error)
-#include "SClientNetView.h"                     // g_pClientNet (the server notice)
+#include "Launcher/ClientNet.h"                 // g_pClientNet (the server notice)
 #include "SServerNotice.h"
 #include "SPerFrameObjectView.h"                // entity / terrain manager per-frame slots
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
@@ -202,7 +202,7 @@ void CPSOuterInterface::HandleDisconnect(CMsgStreamBuffer* pMsg)
     notice.byType = 0;
     notice.byKind = 0;
     notice.dwValue = 0;
-    g_pClientNet->vfptr->GetServerNotice(g_pClientNet, &notice);
+    g_pClientNet->GetServerNotice(&notice);
     LWString strNotice = FormatTimeNoticeMessage(&notice);
 
     CIFWnd* pLog = FindLogTextBox();

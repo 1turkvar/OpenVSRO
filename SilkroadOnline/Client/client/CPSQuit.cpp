@@ -7,7 +7,7 @@
 #include "CGFXMainFrame.h"                      // the main frame / CGame: Shutdown, the game window
 #include "CMsgHooker.h"                         // g_pMsgHooker
 #include "CEntityManager.h"                     // g_pEntityManager
-#include "SClientNetView.h"                     // g_pClientNet
+#include "Launcher/ClientNet.h"                 // g_pClientNet
 #include "SPerFrameObjectView.h"                // the world loader (CGWorld)
 #include "SSoundManagerView.h"                  // g_pSoundManager: the music
 #include "SWorldView.h"                         // g_World: the caches
@@ -102,7 +102,7 @@ void CPSQuit::UpdateChildrenAndOrder()
 
     if ( g_pClientNet )
     {
-        g_pClientNet->vfptr->Shutdown(g_pClientNet);
+        g_pClientNet->Shutdown();
         g_pClientNet = NULL;
     }
     g_worldView.vfptr->ResetWorldCaches(&g_worldView);

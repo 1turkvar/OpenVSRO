@@ -9,7 +9,7 @@
 #include "CCameraWorking.h"                     // the intro camera path (m_pCamera)
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): its camera, the next process
 #include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state wrapper)
-#include "SClientNetView.h"                     // g_pClientNet: the gateway requests
+#include "Launcher/ClientNet.h"                 // g_pClientNet: the gateway requests
 #include "SWorldView.h"                         // g_World
 #include "SIntroView.h"                         // g_Intro: the intro movie
 #include "SIFScrollBarView.h"                   // the unity-server scroll bar position
@@ -265,7 +265,7 @@ void CPSTitle::UpdateChildrenAndOrder()
     CPSOuterInterface::UpdateChildrenAndOrder();
 
     // Ping round: stamp every ping server, probe all endpoints.
-    if ( g_pClientNet->nState == 1 )
+    if ( g_pClientNet->m_dwShardListFormat == 1 )
     {
         m_fPingTimer -= g_fElapsedTime;
         if ( m_fPingTimer < 0.0f )
@@ -340,7 +340,7 @@ char CPSTitle::DispatchInputTree(MSG* pMsg)
 void CPSTitle::RequestServerList(BYTE bRequested)
 {
     m_bServerListRequested = bRequested;
-    g_pClientNet->vfptr->RequestShardList(g_pClientNet);
+    g_pClientNet->RequestShardList();
     m_fServerListRefresh = kServerListRefreshSec;
 }
 
@@ -558,8 +558,8 @@ int CPSTitle::ReturnZeroForArgument(void* pArg)
         {
         case CONNECT_OK:
             RequestServerList(1);
-            if ( g_pClientNet->nState == 1 )
-                g_pClientNet->vfptr->RequestPingServerList(g_pClientNet);
+            if ( g_pClientNet->m_dwShardListFormat == 1 )
+                g_pClientNet->RequestShardListPing();
             break;
         case CONNECT_BAD_VERSION:
             ShowLocalizedMessageBox(L"UIO_MSG_ERROR_VERSION");
@@ -605,7 +605,7 @@ int CPSTitle::ReturnZeroForArgument(void* pArg)
             {
                 std::string strReasonA;
                 std::string strEndTimeA;
-                g_pClientNet->vfptr->GetBlockInfo(g_pClientNet, &strReasonA, &strEndTimeA);
+                g_pClientNet->GetBlockInfo(&strReasonA, &strEndTimeA);
                 LWString strReason = MultiToLWString(strReasonA.c_str());
                 LWString strEndTime = MultiToLWString(strEndTimeA.c_str());
                 if ( EndsWithWideSubstring(strReason.c_str(), L"#") )
@@ -795,17 +795,17 @@ char CPSTitle::OnCreate(int nParam)
     m_fPingTimer = kNoPingYetSec;
     if ( g_Game.m_settings.dwLanguage == 1 )
     {
-        g_pClientNet->vfptr->SetConnectionMode(g_pClientNet, 1);
-        g_pClientNet->vfptr->RequestPingServerList(g_pClientNet);
+        g_pClientNet->SetShardListFormat(1);
+        g_pClientNet->RequestShardListPing();
     }
     else if ( g_Game.m_settings.dwLanguage == 5 )
     {
-        g_pClientNet->vfptr->SetConnectionMode(g_pClientNet, 4);
-        g_pClientNet->vfptr->RequestPingServerList(g_pClientNet);
+        g_pClientNet->SetShardListFormat(4);
+        g_pClientNet->RequestShardListPing();
     }
     else
     {
-        g_pClientNet->vfptr->SetConnectionMode(g_pClientNet, 4);
+        g_pClientNet->SetShardListFormat(4);
     }
     g_nOuterScreenFlag = 1;   // setter 0x849C50
     g_worldView.vfptr->SetOption(&g_worldView, WORLD_OPTION_LOD, 0);
@@ -1331,8 +1331,7 @@ void CPSTitle::RequestLogin()
 
     ShowLocalizedMessageBox(L"UIO_MSG_ERROR_CITATION");
     AdjustInputLockCount(1);
-    bool bSent = g_pClientNet->vfptr->RequestLogin(g_pClientNet, WideToLString(strAccount).c_str(),
-                                                   strPasswordA.c_str(), wShardId, 0);
+    bool bSent = g_pClientNet->Login(WideToLString(strAccount).c_str(), strPasswordA.c_str(), wShardId, 0);
     if ( !bSent )
         ShowLocalizedMessageBox(L"UIO_MSG_ERROR_SEVER_CONNECT");
     g_nSelectedShardId = wShardId;
@@ -1394,12 +1393,12 @@ void CPSTitle::PopulateServerList()
         CIFOListCtrl_GetCellText(pList, pListView->nSelectedRow, COLUMN_NAME, &strSelected);
 
     // m_servers = the gateway's shards.
-    const LList<SShardInfo>::Type* pShards = g_pClientNet->vfptr->GetShardList(g_pClientNet);
+    const ClientShardList* pShards = g_pClientNet->GetShardList();
     m_servers.clear();
-    for ( LList<SShardInfo>::Type::const_iterator it = pShards->begin(); it != pShards->end(); ++it )
+    for ( ClientShardList::const_iterator it = pShards->begin(); it != pShards->end(); ++it )
     {
         SServerEntry entry;
-        entry.AssignShard(*it);
+        entry.AssignShard(**it);
         m_servers.push_back(entry);
     }
 
@@ -1471,7 +1470,7 @@ void CPSTitle::PopulateServerList()
         int nRow = pListView->nRowCount;
         CIFOListCtrl_InsertRow(pList, nRow, row.strDisplayName, 0, row.bTaggedServer ? kTaggedRowColor : kRowColor);
 
-        if ( g_pClientNet->nState == 1 )
+        if ( g_pClientNet->m_dwShardListFormat == 1 )
         {
             LMap<DWORD, SPingServer>::Type::iterator itPing = m_pingServers.find(row.byFarmId);
             if ( itPing != m_pingServers.end() )
