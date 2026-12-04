@@ -29,10 +29,10 @@ int CRefScrapOfPackageItemData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_
     m_Data.nPackageID = g_GlobalDataManager.FindPackageByName(strToken)->GetData()->nID;
 
     pLine->ReadToken(&strToken, pSeparators, true, false);
-    SRefObjectView* pItem = g_GlobalDataManager.sub_9461A0(strToken);
+    SObjectDefinition* pItem = g_GlobalDataManager.FindObjectRecordByCodeName(strToken);
     if (!pItem)
         return 0;   // quirk: item lookup failed -> record is left half-filled and the line unread.
-    m_Data.nScrapItemID = pItem->nID;
+    m_Data.nScrapItemID = pItem->dwID;
 
     m_Data.byField = (BYTE)pLine->ReadInt(NULL, true);
     m_Data.llA = pLine->ReadInt64(NULL, true);

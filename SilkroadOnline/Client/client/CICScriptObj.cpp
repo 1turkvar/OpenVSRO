@@ -232,9 +232,8 @@ int CICScriptObj::InitializeScriptCharacter(CCharacterData* pData, WORD wRegion,
 int CICScriptObj::SetupScriptCharacter(const LWString& strCodeName, WORD wRegion, const D3DXVECTOR3* pPos,
                                        float fAngle, float fScale)
 {
-    // 0x945AE0 returns the CCharacterData of the code name (the view's return type is a narrower
-    // record view of the same object).
-    CCharacterData* pData = reinterpret_cast<CCharacterData*>(g_GlobalDataManager.FindRefObjectByName(strCodeName));
+    // 0x945AE0: the CCharacterData of the code name.
+    CCharacterData* pData = g_GlobalDataManager.FindCharacterDataByCodeName(strCodeName);
     if (!pData)
         return 0;
 
@@ -266,8 +265,7 @@ int CICScriptObj::SetupScriptCharacter(const LWString& strCodeName, WORD wRegion
     m_strName.assign(pName->c_str(), wcslen(pName->c_str()));
     if (m_strName.empty())
     {
-        SObjectDefinition* pOrg = reinterpret_cast<SObjectDefinition*>(
-            g_GlobalDataManager.sub_9461A0(m_pCharRecord->strOrgObjCodeName));
+        SObjectDefinition* pOrg = g_GlobalDataManager.FindObjectRecordByCodeName(m_pCharRecord->strOrgObjCodeName);
         if (pOrg)
             m_strName.assign(g_TextStringManager.GetText(pOrg->strNameStrID)->c_str());
     }

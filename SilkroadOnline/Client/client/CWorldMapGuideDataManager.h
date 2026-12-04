@@ -14,6 +14,9 @@
 
 // CWorldMapGuideDataManager (vftable 0xDE0FB4, slot 0 = scalar deleting dtor 0x96FBD0), size 0x40.
 // No base class.
+class CStringProcessW;
+struct STRING_SEPARATORS_W;
+
 class CWorldMapGuideDataManager
 {
 public:
@@ -21,6 +24,9 @@ public:
     CWorldMapGuideDataManager();
     // 0x96FB10 (scalar deleting dtor 0x96FBD0, vtable slot 0)
     virtual ~CWorldMapGuideDataManager();                               // slot 0
+
+    // 0x96FBF0 (unported): one MAP_MANAGER row of worldmapguidedata.txt; its name into *pOutKey.
+    LWString* ParseRecord(LWString* pOutKey, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
 
 public:
     // +04..+20: eight DWORD values the foreign reader 0x96FBF0 writes in sequence (pairs/ints, with a

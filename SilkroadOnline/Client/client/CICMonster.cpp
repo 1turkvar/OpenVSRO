@@ -534,9 +534,9 @@ void CICMonster::BuildJobDisguise(BYTE byAvatarIndex)
     else
         swprintf_s(szItemCode, 128, L"ITEM_%s_%C_TRADE_HUNTER_%02d", szRace, chGender, nGrade);
     LWString strItemCode(szItemCode, wcslen(szItemCode));
-    // 0x9461A0 returns the item's shared SObjectDefinition record (SRefObjectView is its first 8 bytes).
+    // 0x9461A0 returns the item's shared SObjectDefinition record .
     // BUG(CL-1022): the item record is not null-checked.
-    SObjectDefinition* pItem = reinterpret_cast<SObjectDefinition*>(g_GlobalDataManager.sub_9461A0(strItemCode));
+    SObjectDefinition* pItem = g_GlobalDataManager.FindObjectRecordByCodeName(strItemCode);
     LoadEquipmentModel(&pItem->strModelFile);
 
     if (pSkill && pSkill->dwIdleEffectId)

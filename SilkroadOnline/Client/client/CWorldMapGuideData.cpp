@@ -4,6 +4,7 @@
 
 #include "gfx/gfxmainframe/StringProcessW.h"        // CStringProcessW::ReadToken / ReadInt
 #include "client/Data/RefShopLookups.h"             // g_GlobalDataManager + the guide finders
+#include "client/Data/CCharacterData.h"             // FindCharacterDataByCodeName's record
 
 // Section constants the readers compare against (string pool of sro_client.exe).
 static const wchar_t* const kMain = L"main";        // 0xDE0FC0
@@ -88,9 +89,9 @@ LWString* CWorldMapGuideData::Parse(LWString* pOutKey, CStringProcessW* pLine,
     }
     else if (strToken == kSub)
     {
-        CWorldMapGuideRefObject* pRef = g_GlobalDataManager.FindRefObjectByName(m_monster.strName);
+        CCharacterData* pRef = g_GlobalDataManager.FindCharacterDataByCodeName(m_monster.strName);
         // BUG(CL-0990): the ref-object lookup result is used without a NULL check; a miss faults here.
-        m_monster.dwObjectParam = pRef->GetData()->dwObjectParam;   // GetData() = ref+8; field at +0x1C0
+        m_monster.dwObjectParam = pRef->GetRecord()->dwExt1C0;
         bSub = true;
     }
     // else: token neither main nor sub -> bSub=0, strText/dwObjectParam stay as-is (quirk 6).
