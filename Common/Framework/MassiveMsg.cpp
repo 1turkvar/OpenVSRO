@@ -11,8 +11,11 @@
 #endif
 
 // The file name of the asserts: the 2011 servers have the Source\Common path, the older ones
-// (GatewayServer 0x41f6f9 / 0x41f77d, DownloadServer, MachineManager) the framework's own.
-#ifdef JMX_FRAMEWORK_2011
+// (GatewayServer 0x41f6f9 / 0x41f77d, DownloadServer, MachineManager) the framework's own, the
+// game client (sro_client 0x4D60F0) the relative name.
+#if defined(SRO_CLIENT)
+#define MASSIVE_ASSERT_FILE ".\\massivemsg.cpp"
+#elif defined(JMX_FRAMEWORK_2011)
 #define MASSIVE_ASSERT_FILE "D:\\WORK2005\\Source\\Common\\Framework\\MassiveMsg.cpp"
 #else
 #define MASSIVE_ASSERT_FILE "D:\\WORK2005\\JMX_ServerFramework\\ServerFramework\\MassiveMsg.cpp"
@@ -201,19 +204,24 @@ void CMassiveMsg::SendTo(DWORD dwSessionID, BOOL bKeep)
     }
 }
 
+// sro_client 0x4D6430 has no check.
 void CMassiveMsg::SetRecvHeader(WORD wOpcode, WORD wPartCount)
 {
     m_wPendingParts = wPartCount;
     m_wOpcode = wOpcode;
+#ifndef SRO_CLIENT
     if (m_MsgList.size())
         BSAssertFail();
+#endif
 }
 
-// Returns true once the last part arrived.
+// Returns true once the last part arrived. sro_client 0x4D6440 has no check.
 bool CMassiveMsg::AddRecvPart(CMsg* pMsg)
 {
+#ifndef SRO_CLIENT
     if (!m_wPendingParts)
         BSAssertFail();
+#endif
     InterlockedIncrement(&pMsg->m_lRefCount);
     m_MsgList.push_back(pMsg);
     m_nCurrentReadMsg = 0;

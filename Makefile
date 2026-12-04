@@ -1619,7 +1619,6 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientMsg.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IResourceMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ResourceMgr.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\ClientProcess.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObjChild.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STimerListNode.obj \
@@ -1895,10 +1894,13 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\BSNet\KeepAlive.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\NetEngine.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Launcher\ClientNetData.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\Launcher\ClientNet.obj
+	$(CL_OBJ)\SilkroadOnline\Client\Launcher\ClientNet.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Launcher\ClientProcess.obj \
+	$(CL_OBJ)\Common\Framework\MassiveMsg.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \
 $(CL_OBJ)\SilkroadOnline\Client\Launcher \
+$(CL_OBJ)\Common\Framework \
 $(CL_OBJ)\JMX_Library\BSLib\thread \
 $(CL_OBJ)\JMX_Library\BSLib\file \
 $(CL_OBJ)\JMX_Library\BSNet \
@@ -1939,11 +1941,17 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\thread\ /Fd$(C
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\file\ /Fd$(CL_OBJ)\JMX_Library\BSLib\file\ $<
 <<
 
-# The network object the launcher and the client share (CClientNet / CClientNetData, SRO_CLIENT
-# selects the client's copy).
+# The network object the launcher and the client share (CClientNet / CClientNetData /
+# CClientProcess, SRO_CLIENT selects the client's copy).
 {SilkroadOnline\Client\Launcher}.cpp{$(CL_OBJ)\SilkroadOnline\Client\Launcher}.obj::
 	cl @<<
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\SilkroadOnline\Client\Launcher\ /Fd$(CL_OBJ)\SilkroadOnline\Client\Launcher\ $<
+<<
+
+# The framework's CMassiveMsg (and g_pBSNet), the same code in the client (sro_client 0x4D5F20..).
+{Common\Framework}.cpp{$(CL_OBJ)\Common\Framework}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\Common\Framework\ /Fd$(CL_OBJ)\Common\Framework\ $<
 <<
 
 {JMX_Library\NavMesh_new}.cpp{$(CL_OBJ)\JMX_Library\NavMesh_new}.obj::
@@ -1983,7 +1991,7 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\EngineCommon\ /Fd$(C
 
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\SilkroadOnline\Client\Launcher $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security$(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\SilkroadOnline\Client\Launcher $(CL_OBJ)\Common\Framework $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 

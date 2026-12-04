@@ -6,11 +6,7 @@
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "BSNet/Session.h"
-#ifdef SRO_CLIENT
-#include "client/ClientProcess.h"           // the client's own CClientProcess (vftable 0xE1B454)
-#else
-#include "Launcher/ClientProcess.h"
-#endif
+#include "Launcher/ClientProcess.h"      // shared with the client (vftable 0xE1B454 there)
 
 DWORD g_dwNetIoTaskID = NETENGINE_TASK_IO;
 DWORD g_dwClientTaskID = 0x01000000;
