@@ -21,11 +21,6 @@
 #include "Landscape/MapEngine/STile2DInfo.h"
 #include "Landscape/MapEngine/SBlockGridVertex.h"
 
-// 0xB8BCF0 (63 bytes, free, unported): device->CreateTexture(w, h, levels, 0, format, pool); NULL on
-// failure.
-extern IDirect3DTexture9* CreateDirect3DTexture(IDirect3DDevice9* pDevice, UINT nWidth, UINT nHeight,
-                                                UINT nLevels, D3DFORMAT format, D3DPOOL pool);
-
 namespace
 {
     // The empty-box sentinels of the constructors (9.9999997e37).

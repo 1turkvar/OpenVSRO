@@ -266,10 +266,6 @@ static IDirect3DTexture9* InitializeWaterBumpTexture(D3DFORMAT /*format*/)
 }
 
 // --- foreign functions (unported) ------------------------------------------------------------------
-// 0xB8BCF0 (63 bytes, free): device->CreateTexture(w, h, levels, 0, format, pool); NULL on failure.
-extern IDirect3DTexture9* CreateDirect3DTexture(IDirect3DDevice9* pDevice, UINT nWidth, UINT nHeight,
-                                                UINT nLevels, D3DFORMAT format, D3DPOOL pool);
-
 namespace
 {
     // The options SWorld itself acts on (SetOption); the others are only stored.
