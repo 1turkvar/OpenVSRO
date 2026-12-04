@@ -36,7 +36,7 @@
 #include "CGame.h"                              // g_Game: the client settings, the media pack; GetCurrentDisplayConfig
 #include "client.h"                             // g_szServerName (written by SelectServer)
 #include "SSoundManagerView.h"                  // g_pSoundManager
-#include "SIFOListCtrlView.h"                   // the server list's row fields
+#include "CIFOListCtrl.h"                      // the server list (control 51)
 #include "SIFLinkedScrollWndView.h"             // the unity text's CLinkedScroll part
 #include "SConfirmCodeImageView.h"              // the confirmation-code picture (0x1002)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager: the unity-server names
@@ -64,9 +64,6 @@ extern int g_bUnityServer;
 extern void (__thiscall* CCameraWorking_Advance)(CCameraWorking* pCamera, float fSeconds);       // 0x4E5BF0
 // CIntro::ReleaseMovie (unported).
 extern void (__thiscall* CIntro_ReleaseMovie)(SIntroView* pIntro);                               // 0x56A950
-// CIFOListCtrl (unported).
-extern int  (__thiscall* CIFOListCtrl_SetSelectedRow)(CIFWnd* pList, int nRow);                  // 0x80E320
-extern int  (__thiscall* CIFOListCtrl_SetFirstVisibleRow)(CIFWnd* pList, int nRow);              // 0x80E3F0
 // The cached render-state setter of the device wrapper.
 extern int  (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);          // 0x471360
 
@@ -89,21 +86,6 @@ extern int g_nSelectedShardId;
 
 extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
 
-// CIFOListCtrl (unported): the server list.
-extern int  (__thiscall* CIFOListCtrl_FindRowByText)(CIFWnd* pList, int nColumn, const wchar_t* pszText); // 0x80E640
-extern void (__thiscall* CIFOListCtrl_GetCellText)(CIFWnd* pList, int nRow, int nColumn, LWString* pOut); // 0x80E260
-extern void (__thiscall* CIFOListCtrl_GetCellData)(CIFWnd* pList, int nRow, int nColumn, int* pOut);      // 0x80E2C0
-extern void (__thiscall* CIFOListCtrl_ClearRows)(CIFWnd* pList);                                           // 0x80DDC0
-extern void (__thiscall* CIFOListCtrl_InsertRow)(CIFWnd* pList, int nRow, LWString strText, int nData,
-                                                 DWORD dwColor);                                           // 0x80DE20
-extern void (__thiscall* CIFOListCtrl_SetCellText)(CIFWnd* pList, int nRow, int nColumn, LWString strText,
-                                                   int nData, DWORD dwColor);                              // 0x80E130
-extern void (__thiscall* CIFOListCtrl_SetColumnTextStyleAlternate)(CIFWnd* pList, int nStyle);            // 0x80E4D0
-extern void (__thiscall* CIFOListCtrl_AddColumn)(CIFWnd* pList, int nX, int nWidth);                       // 0x80EED0
-extern void (__thiscall* CIFOListCtrl_SetHighlightRect)(CIFWnd* pList, int nX, int nY, int nCx, int nCy);  // 0x80CD50
-extern void (__thiscall* CIFOListCtrl_SetSelectionTexture)(CIFWnd* pList, LString strTexture);             // 0x80D5D0
-extern void (__thiscall* CIFOListCtrl_SetHoverTexture)(CIFWnd* pList, LString strTexture);                 // 0x80D690
-extern void (__thiscall* CIFOListCtrl_SetColumnEnabled)(CIFWnd* pList, int nColumn, int nEnabled);        // 0x80E390
 // CIFEdit (unported): the account / password edits.
 extern HIMC (__thiscall* CIFEdit_AddEditStyle)(CIFWnd* pEdit, int nStyle);                                 // 0x635150
 extern char (__thiscall* CIFEdit_IsFocused)(CIFWnd* pEdit);                                                // 0x634EA0
@@ -353,13 +335,14 @@ int CPSTitle::HandleLoginConfirmation(int /*wParam*/, int /*lParam*/)
 // 0x864CB0 (notify 0x806D from control 51)
 int CPSTitle::OnServerListRowNotify(const SControlNotify* pNotify, int /*nUnused*/)
 {
-    return CIFOListCtrl_SetSelectedRow(FindControl(CONTROL_SERVER_LIST), pNotify->nValue);
+    return static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST))->SetSelectedRow(pNotify->nValue);
 }
 
 // 0x864CE0 (notify 0x806B from control 54)
 int CPSTitle::OnServerSliderScrolled(const SControlNotify* pNotify, int /*nUnused*/)
 {
-    return CIFOListCtrl_SetFirstVisibleRow(FindControl(CONTROL_SERVER_LIST), pNotify->nValue);
+    static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST))->SetFirstVisibleRow(pNotify->nValue);
+    return pNotify->nValue;   // the original returns SetFirstVisibleRow's EAX residue (unused by the dispatcher)
 }
 
 // 0x864D10 (notify 0x806B from control 76)
@@ -449,11 +432,6 @@ namespace
     const wchar_t* GetUiText(const wchar_t* pszKey)
     {
         return TextTable_GetText(&g_nameTextTable, pszKey)->c_str();
-    }
-
-    SIFOListCtrlView* AsListView(CIFWnd* pList)
-    {
-        return reinterpret_cast<SIFOListCtrlView*>(pList);
     }
 
     int ClampToZero(int nValue)
@@ -867,15 +845,15 @@ char CPSTitle::OnCreate(int nParam)
                                       static_cast<CIFButton*>(FindControl(CONTROL_SERVER_SLIDER_DOWN)),
                                       static_cast<CIFButton*>(FindControl(CONTROL_SERVER_SLIDER_THUMB)));
     pServerSlider->SetTrackLength(246);
-    CIFWnd* pList = FindControl(CONTROL_SERVER_LIST);
-    CIFOListCtrl_SetColumnTextStyleAlternate(pList, 13);
-    CIFOListCtrl_AddColumn(pList, 15, 120);    // server name
-    CIFOListCtrl_AddColumn(pList, 100, 45);    // ping
-    CIFOListCtrl_AddColumn(pList, 152, 45);    // status
-    CIFOListCtrl_SetHighlightRect(pList, 0, 0, 204, 20);
-    CIFOListCtrl_SetSelectionTexture(pList, LString("interface\\outer\\server_select.ddj"));
-    CIFOListCtrl_SetHoverTexture(pList, LString("interface\\outer\\server_rollover.ddj"));
-    CIFOListCtrl_SetColumnEnabled(pList, COLUMN_PING, 2);
+    CIFOListCtrl* pList = static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST));
+    pList->SetMaxVisibleRows(13);
+    pList->AddColumn(15, 120);    // server name
+    pList->AddColumn(100, 45);    // ping
+    pList->AddColumn(152, 45);    // status
+    pList->SetHighlightRect(0, 0, 204, 20);
+    pList->SetSelectionTexture(LString("interface\\outer\\server_select.ddj"));
+    pList->SetHoverTexture(LString("interface\\outer\\server_rollover.ddj"));
+    pList->SetColumnAlignment(COLUMN_PING, 2);
 
     CIFStatic* pConfirm = static_cast<CIFStatic*>(FindControl(CONTROL_LOGIN_CONFIRM));
     pConfirm->SetOverlayColor(kBlackOverlay);
@@ -986,9 +964,8 @@ void CPSTitle::SetServerListVisible(BYTE bShow, BYTE bQuiet)
     if ( bShow )
     {
         RequestServerList(1);
-        CIFWnd* pList = FindControl(CONTROL_SERVER_LIST);
-        CIFOListCtrl_SetSelectedRow(pList, CIFOListCtrl_FindRowByText(pList, COLUMN_NAME,
-                                                                      FindControl(CONTROL_SERVER_NAME)->GetText()));
+        CIFOListCtrl* pList = static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST));
+        pList->SetSelectedRow(pList->FindRowByText(COLUMN_NAME, FindControl(CONTROL_SERVER_NAME)->GetText()));
         FadeControl(CONTROL_SERVER_LIST_WINDOW, 255);
         FadeControl(CONTROL_SERVER_LIST_OK, 255);
         FadeControl(CONTROL_SERVER_LIST_CANCEL, 255);
@@ -1143,23 +1120,23 @@ void CPSTitle::LayoutLoginControls()
 // 0x866C30
 void CPSTitle::SelectServerByName(const wchar_t* pszName)
 {
-    CIFWnd* pList = FindControl(CONTROL_SERVER_LIST);
-    int nOperating = 0;
-    int nRow = CIFOListCtrl_FindRowByText(pList, COLUMN_NAME, pszName);
-    CIFOListCtrl_GetCellData(pList, nRow, COLUMN_STATUS, &nOperating);
+    CIFOListCtrl* pList = static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST));
+    DWORD nOperating = 0;
+    int nRow = pList->FindRowByText(COLUMN_NAME, pszName);
+    pList->GetCellData(nRow, COLUMN_STATUS, &nOperating);
     if ( nOperating )
     {
         LWString strName;
-        CIFOListCtrl_GetCellText(pList, nRow, COLUMN_NAME, &strName);
+        pList->GetCellText(nRow, COLUMN_NAME, &strName);
         FindControl(CONTROL_SERVER_NAME)->SetText(strName.c_str());
         g_Game.m_settings.strRecentServer = strName;
-        CIFOListCtrl_SetSelectedRow(pList, nRow);
+        pList->SetSelectedRow(nRow);
     }
     else
     {
         FindControl(CONTROL_SERVER_NAME)->SetText(kEmptyText);
         g_Game.m_settings.strRecentServer.assign(kEmptyText, 0);
-        CIFOListCtrl_SetSelectedRow(pList, -1);
+        pList->SetSelectedRow(-1);
     }
 }
 
@@ -1184,9 +1161,9 @@ void CPSTitle::SelectSecondChannel()
 // 0x866EB0 (command 56)
 void CPSTitle::ConfirmServerSelection()
 {
-    CIFWnd* pList = FindControl(CONTROL_SERVER_LIST);
+    CIFOListCtrl* pList = static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST));
     LWString strName;
-    CIFOListCtrl_GetCellText(pList, AsListView(pList)->nSelectedRow, COLUMN_NAME, &strName);
+    pList->GetCellText(pList->m_nSelectedRow, COLUMN_NAME, &strName);
     SelectServerByName(strName.c_str());
     SetServerListVisible(0, 0);
 }
@@ -1194,15 +1171,15 @@ void CPSTitle::ConfirmServerSelection()
 // 0x866F80 (notify 0x806E from control 51)
 int CPSTitle::HandleServerSelection(int /*wParam*/, int /*lParam*/)
 {
-    CIFWnd* pList = FindControl(CONTROL_SERVER_LIST);
+    CIFOListCtrl* pList = static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST));
     if ( m_nState == STATE_LOGIN )
     {
         g_pSoundManager->vfptr->PlayUiSound(g_pSoundManager, L"snd_button_click");
-        int nRow = AsListView(pList)->nSelectedRow;
+        int nRow = pList->m_nSelectedRow;
         if ( nRow != -1 )
         {
             LWString strName;
-            CIFOListCtrl_GetCellText(pList, nRow, COLUMN_NAME, &strName);
+            pList->GetCellText(nRow, COLUMN_NAME, &strName);
             SelectServerByName(strName.c_str());
             SetServerListVisible(0, 0);
         }
@@ -1354,11 +1331,10 @@ void CPSTitle::ResetLoginView()
 // 0x869CD0 (notification 0xFF2)
 void CPSTitle::PopulateServerList()
 {
-    CIFWnd* pList = FindControl(CONTROL_SERVER_LIST);
-    SIFOListCtrlView* pListView = AsListView(pList);
+    CIFOListCtrl* pList = static_cast<CIFOListCtrl*>(FindControl(CONTROL_SERVER_LIST));
     LWString strSelected;
-    if ( pListView->nSelectedRow != -1 )
-        CIFOListCtrl_GetCellText(pList, pListView->nSelectedRow, COLUMN_NAME, &strSelected);
+    if ( pList->m_nSelectedRow != -1 )
+        pList->GetCellText(pList->m_nSelectedRow, COLUMN_NAME, &strSelected);
 
     // m_servers = the gateway's shards.
     const LList<SShardInfo>::Type* pShards = g_pClientNet->vfptr->GetShardList(g_pClientNet);
@@ -1372,7 +1348,7 @@ void CPSTitle::PopulateServerList()
 
     // The rows in display order.
     LList<SServerEntry>::Type rows;
-    if ( pListView->nRowCount == 0 )
+    if ( pList->m_nRowCount == 0 )
     {
         // First fill: ascending by current users (equal loads keep their order) ...
         for ( LList<SServerEntry>::Type::iterator itServer = m_servers.begin(); itServer != m_servers.end();
@@ -1407,10 +1383,10 @@ void CPSTitle::PopulateServerList()
     else
     {
         // A refresh keeps the shown order: the rows' names, then each shard's values into its row.
-        for ( int nRow = 0; nRow < pListView->nRowCount; ++nRow )
+        for ( int nRow = 0; nRow < pList->m_nRowCount; ++nRow )
         {
             SServerEntry row;
-            CIFOListCtrl_GetCellText(pList, nRow, COLUMN_NAME, &row.strDisplayName);
+            pList->GetCellText(nRow, COLUMN_NAME, &row.strDisplayName);
             rows.push_back(row);
         }
         for ( LList<SServerEntry>::Type::iterator itServer = m_servers.begin(); itServer != m_servers.end();
@@ -1431,18 +1407,18 @@ void CPSTitle::PopulateServerList()
     double dExcellentBelow = _wtof(LWString(GetUiText(L"UIO_STT_SERVER_35")).c_str()) * kPercent;
     double dCrowdedBelow = _wtof(LWString(GetUiText(L"UIO_STT_SERVER_75")).c_str()) * kPercent;
 
-    CIFOListCtrl_ClearRows(pList);
+    pList->ClearRows();
     for ( LList<SServerEntry>::Type::iterator itRow = rows.begin(); itRow != rows.end(); ++itRow )
     {
         const SServerEntry& row = *itRow;
-        int nRow = pListView->nRowCount;
-        CIFOListCtrl_InsertRow(pList, nRow, row.strDisplayName, 0, row.bTaggedServer ? kTaggedRowColor : kRowColor);
+        int nRow = pList->m_nRowCount;
+        pList->InsertRow(nRow, row.strDisplayName, 0, row.bTaggedServer ? kTaggedRowColor : kRowColor);
 
         if ( g_pClientNet->nState == 1 )
         {
             LMap<DWORD, SPingServer>::Type::iterator itPing = m_pingServers.find(row.byFarmId);
             if ( itPing != m_pingServers.end() )
-                CIFOListCtrl_SetCellText(pList, nRow, COLUMN_PING, itPing->second.strLatency, 0, kPingColor);
+                pList->SetCellText(nRow, COLUMN_PING, itPing->second.strLatency, 0, kPingColor);
         }
 
         const wchar_t* pszStatusKey;
@@ -1479,22 +1455,21 @@ void CPSTitle::PopulateServerList()
                 dwStatusColor = kFullColor;
             }
         }
-        CIFOListCtrl_SetCellText(pList, nRow, COLUMN_STATUS, LWString(GetUiText(pszStatusKey)), nOperating,
-                                 dwStatusColor);
+        pList->SetCellText(nRow, COLUMN_STATUS, LWString(GetUiText(pszStatusKey)), nOperating, dwStatusColor);
     }
 
     // Keep the selected row; the first list after a request selects the recent server.
-    CIFOListCtrl_SetSelectedRow(pList, CIFOListCtrl_FindRowByText(pList, COLUMN_NAME, strSelected.c_str()));
+    pList->SetSelectedRow(pList->FindRowByText(COLUMN_NAME, strSelected.c_str()));
     if ( m_bServerListRequested )
     {
         m_bServerListRequested = 0;
         SelectServerByName(g_Game.m_settings.strRecentServer.c_str());
     }
-    if ( !FindControl(CONTROL_SERVER_NAME)->IsVisible() && !m_bServerListReceived && pListView->nSelectedRow == -1 )
+    if ( !FindControl(CONTROL_SERVER_NAME)->IsVisible() && !m_bServerListReceived && pList->m_nSelectedRow == -1 )
         FindControl(CONTROL_SERVER_NAME)->SetText(kEmptyText);
     m_bServerListReceived = 1;
 
-    int nHiddenRows = pListView->nRowCount - pListView->nVisibleRows;
+    int nHiddenRows = pList->m_nRowCount - pList->m_nMaxVisibleRows;
     static_cast<CIFSliderCtrl*>(FindControl(CONTROL_SERVER_SLIDER))->SetRange(0, ClampToZero(nHiddenRows), 1, TRUE);
 }
 
