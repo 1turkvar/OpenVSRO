@@ -28,6 +28,17 @@ extern void (__thiscall* CRTModSet_OnRegionShift)(CRTModSet* pSet, const D3DXVEC
 extern void (__thiscall* CRTModSet_SetNameAndType)(CRTModSet* pSet, const LString* pName, DWORD value); // 0xC7CB00 (index: SetModifierNameAndType; +0x18=value, +0x1C=name)
 extern int  (__thiscall* CRTModSet_IsHighPriority)(CRTModSet* pSet);                         // 0xC77DA0 (flags&1 at +0x54)
 extern void (__thiscall* CRTModSet_sub_C7B350)(CRTModSet* pSet, DWORD mode);                 // 0xC7B350 (index: free; the C472E0 active-set value walk)
+// The render-pass forwards (each walks the set's modifier list; the modifier type of CRTModSet's
+// LList<void*> list is not modelled yet, so these stay by address).
+extern void (__thiscall* CRTModSet_Reset)(CRTModSet* pSet);                                   // 0xC7B3F0 (every modifier's slot 3)
+extern void (__thiscall* CRTModSet_SetRange)(CRTModSet* pSet, SCompoundMaterial* pMaterial,
+                                             DWORD* pModifierFlags);                          // 0xC7B4E0
+extern void (__thiscall* CRTModSet_SetParameters)(CRTModSet* pSet, DWORD dwMaterialId,
+                                                  SCompoundMaterial* pMaterial,
+                                                  DWORD* pModifierFlags);                     // 0xC7B540 (type-2 modifiers' slot 4)
+extern void (__thiscall* CRTModSet_SetModValue)(CRTModSet* pSet, DWORD* pModifierFlags);     // 0xC7B5A0
+extern void (__thiscall* CRTModSet_SetModTrackValue)(CRTModSet* pSet, DWORD dwMaterialId,
+                                                     DWORD* pModifierFlags);                  // 0xC7B600 (type-2 modifiers' slot 5)
 
 // --- CRTAniMixer (unported) ---  returns the 12-byte std::list<SAniEntry*> control block for nAniType.
 extern LList<SAniEntry*>::Type* (__thiscall* CRTAniMixer_GetAniTypeList)(CRTAniMixer* pMixer, int nAniType); // 0xC52A30 (this+36+12*nAniType, nAniType<2)
@@ -283,5 +294,77 @@ void CRTModDriver::RebuildAniSets()
             if (pSet)
                 m_aniSets.push_back(pSet);
         }
+    }
+}
+
+// ---- the render-pass hooks (CObjRendererVS) ------------------------------------------------------
+
+// 0xC44FF0
+void CRTModDriver::ResetModifiers()
+{
+    for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
+        CRTModSet_Reset(*active);
+    for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
+        CRTModSet_Reset(*ani);
+}
+
+// 0xC45110
+void CRTModDriver::SetModifierRange(DWORD dwSetId, SCompoundMaterial* pMaterial, DWORD* pModifierFlags)
+{
+    for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
+    {
+        if ((*active)->m_dw04 == dwSetId)
+            CRTModSet_SetRange(*active, pMaterial, pModifierFlags);
+    }
+    for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
+    {
+        if ((*ani)->m_dw04 == dwSetId)
+            CRTModSet_SetRange(*ani, pMaterial, pModifierFlags);
+    }
+}
+
+// 0xC452B0
+void CRTModDriver::SetModifierValue(DWORD dwSetId, DWORD* pModifierFlags)
+{
+    for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
+    {
+        if ((*active)->m_dw04 == dwSetId)
+            CRTModSet_SetModValue(*active, pModifierFlags);
+    }
+    for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
+    {
+        if ((*ani)->m_dw04 == dwSetId)
+            CRTModSet_SetModValue(*ani, pModifierFlags);
+    }
+}
+
+// 0xC451E0
+void CRTModDriver::SetModifierParameters(DWORD dwSetId, DWORD dwMaterialId, SCompoundMaterial* pMaterial,
+                                         DWORD* pModifierFlags)
+{
+    for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
+    {
+        if ((*active)->m_dw04 == dwSetId)
+            CRTModSet_SetParameters(*active, dwMaterialId, pMaterial, pModifierFlags);
+    }
+    for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
+    {
+        if ((*ani)->m_dw04 == dwSetId)
+            CRTModSet_SetParameters(*ani, dwMaterialId, pMaterial, pModifierFlags);
+    }
+}
+
+// 0xC45360
+void CRTModDriver::SetModifierValues(DWORD dwSetId, DWORD dwMaterialId, DWORD* pModifierFlags)
+{
+    for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
+    {
+        if ((*active)->m_dw04 == dwSetId)
+            CRTModSet_SetModTrackValue(*active, dwMaterialId, pModifierFlags);
+    }
+    for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
+    {
+        if ((*ani)->m_dw04 == dwSetId)
+            CRTModSet_SetModTrackValue(*ani, dwMaterialId, pModifierFlags);
     }
 }

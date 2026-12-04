@@ -24271,3 +24271,8 @@ sro_client	0xbf4b00	sub_BF4B00	CObjRendererVS::RenderScaledObject
 sro_client	0xbf1d90	sub_BF1D90	CObjRendererVS::RenderUnlitObject
 sro_client	0xc337c0	sub_C337C0	CRTGeometry::GetIndexBufferVariant
 sro_client	0xc437d0	sub_C437D0	CObjRenderer::ResetRenderPassCounter
+sro_client	0xc44ff0	sub_C44FF0	CRTModDriver::ResetModifiers
+sro_client	0xc45110	sub_C45110	CRTModDriver::SetModifierRange
+sro_client	0xc451e0	sub_C451E0	CRTModDriver::SetModifierParameters
+sro_client	0xc452b0	sub_C452B0	CRTModDriver::SetModifierValue
+sro_client	0xc45360	sub_C45360	CRTModDriver::SetModifierValues

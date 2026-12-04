@@ -28,6 +28,7 @@
 // __thiscall functions).
 #include "CFxModManager.h"   // brings the real CFxModManager and CRTModPalette
 struct CRTAniMixer;          // opaque; animation mixer, *(CCompoundObj+0xF8)
+struct SCompoundMaterial;    // CCompoundObj.h: the model's D3DMATERIAL9-shaped material (CCompoundObj+0x04)
 
 class CRTModDriver
 {
@@ -82,6 +83,22 @@ public:
     // 0xC472E0: sibling of OnRegionShift (same 158-byte shape); RebuildAniSets() then the C7B350 value
     // walk over m_activeSets. Called from CCompoundObj::Update. (Index owner "free"; a CRTModDriver member.)
     void RefreshActiveMods(DWORD mode);
+
+    // The render-pass hooks CObjRendererVS calls around a geometry (dwSetId = the geometry's key in the
+    // model) and around each of its materials. Each one forwards to every set in m_activeSets and
+    // m_aniSets whose id (+0x04) is dwSetId; the sets pass it on to their modifiers, which may change the
+    // pass's modifier flags (*pModifierFlags).
+    // 0xC44FF0: reset every set's modifiers (after the model is drawn).
+    void ResetModifiers();
+    // 0xC45110: before a geometry (RenderObjects): the model's material and the pass flags.
+    void SetModifierRange(DWORD dwSetId, SCompoundMaterial* pMaterial, DWORD* pModifierFlags);
+    // 0xC452B0: after a geometry (RenderObjects).
+    void SetModifierValue(DWORD dwSetId, DWORD* pModifierFlags);
+    // 0xC451E0: before one material of a geometry (the mesh passes).
+    void SetModifierParameters(DWORD dwSetId, DWORD dwMaterialId, SCompoundMaterial* pMaterial,
+                               DWORD* pModifierFlags);
+    // 0xC45360: after one material of a geometry (the mesh passes).
+    void SetModifierValues(DWORD dwSetId, DWORD dwMaterialId, DWORD* pModifierFlags);
 
 public:
     // Exact byte layout. The polymorphic vptr occupies +0x00, so the first declared member is at +0x04.
