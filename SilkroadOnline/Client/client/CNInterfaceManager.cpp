@@ -5,6 +5,7 @@
 #include "SNIFTextBoxView.h"
 #include "CNIFWnd.h"
 #include "CNIFTileWnd.h"
+#include "CNIFButton.h"             // g_CNIFButtonRuntimeClass (0x0115DEC0)
 #include "CNGFontCharManager.h"   // g_NGFontCharManager.m_fonts: the font providers
 #include "SGWndRuntimeClass.h"
 #include "StringConvert.h"        // MultiToLWString
@@ -16,7 +17,6 @@ extern SGWndRuntimeClass g_CNIFMainFrameRuntimeClass;       // 0x0115DFA8  CNIFM
 extern SGWndRuntimeClass g_CNIFFrameRuntimeClass;           // 0x0115DF28  CNIFFrame
 extern SGWndRuntimeClass g_CNIFNormalTileRuntimeClass;      // 0x0115E328  CNIFNormalTile
 extern SGWndRuntimeClass g_CNIFStretchRuntimeClass;         // 0x0115E2A0  CNIFStretch
-extern SGWndRuntimeClass g_CNIFButtonRuntimeClass;          // 0x0115DEC0  CNIFButton
 extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;          // 0x0115E090  CNIFStatic
 extern SGWndRuntimeClass g_CNIFEditRuntimeClass;            // 0x0115E010  CNIFEdit
 extern SGWndRuntimeClass g_CNIFTextBoxRuntimeClass;         // 0x0115E070  CNIFTextBox

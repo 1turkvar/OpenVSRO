@@ -24688,3 +24688,24 @@ sro_client	0x657ba0	sub_657BA0	CIFRadioButton::SetButtonTexts
 sro_client	0x657c10	sub_657C10	CIFRadioButton::SetTitleText
 sro_client	0x657c40	sub_657C40	CIFRadioButton::CreateButtons
 sro_client	0xa5b9d0	sub_A5B9D0	CCObjCharacter::HasSelectedAttachment
+sro_client	0x471490	sub_471490	CNIFButton::GetClassMetadataAddress
+sro_client	0x4714a0	sub_4714A0	CNIFButton::GetClassMetadataValue
+sro_client	0x4714b0	sub_4714B0	CNIFButton::CreateObject
+sro_client	0x471520	sub_471520	CNIFButton::DestroyObject
+sro_client	0x471540	sub_471540	CNIFButton::GetSharedDispatchMetadata
+sro_client	0x471550	sub_471550	CNIFButton::CNIFButton
+sro_client	0x471630	sub_471630	CNIFButton::~CNIFButton (scalar deleting)
+sro_client	0x471650	sub_471650	CNIFButton::~CNIFButton
+sro_client	0x4717a0	sub_4717A0	CNIFButton::OnCreate
+sro_client	0x4717b0	sub_4717B0	CNIFButton::SetPrimaryTextureName
+sro_client	0x471c40	sub_471C40	CNIFButton::SetPressedTexture
+sro_client	0x471d00	sub_471D00	CNIFButton::SetDisabledTexture
+sro_client	0x471dc0	sub_471DC0	CNIFButton::SetEnabled
+sro_client	0x471e20	sub_471E20	CNIFButton::UpdateChildrenAndOrder
+sro_client	0x471e50	sub_471E50	CNIFButton::DispatchEnabledPhases
+sro_client	0x471ea0	sub_471EA0	CNIFButton::DispatchInputTree
+sro_client	0x472100	sub_472100	CNIFButton::OnTimer
+sro_client	0x472140	sub_472140	CNIFButton::OnWndMessage
+sro_client	0x4721f0	sub_4721F0	CNIFButton::SetVisible
+sro_client	0x4723b0	sub_4723B0	CNIFButton::~CNIFButton (CNIFTextBoard thunk)
+sro_client	0x475dd0	sub_475DD0	CNGFontTexture::SetState

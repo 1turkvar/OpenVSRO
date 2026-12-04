@@ -78,6 +78,11 @@ public:
     // 0x475E40: store the wrap-width limit (+0x2C) without recomputing any cached measurement.
     int SetWrapWidth(int width);
 
+    // 0x475DD0: select the colour state 0..3 (normal .. disabled; CNIFButton uses 0 and 3): the
+    // current colour (+0x10) becomes the state's colour (+0x14..+0x20), and when the state's flag mask
+    // (+0x54..+0x60) differs from the current one (+0x64) it is taken and the text rebuilt.
+    void SetState(unsigned char byState);
+
     // 0x476090: measure the glyph list into {final-line width, total height}; returns the output pointer.
     SNGMeasure* MeasureGlyphLines(SNGMeasure* out);
 
@@ -103,6 +108,7 @@ private:
     int  InitializeFontFlags(int a, int b);  // 0x477430
     int  BuildTextGlyphs(int inputText, int flag); // 0x476580
     void CopyGlyphTextToString();            // 0x477800
+    void RebuildText();                      // 0x476170 (original: this in ESI)
 
 public:
     void*          m_provider;      // +0x04 external font/metrics provider; measurement reads [provider+4]

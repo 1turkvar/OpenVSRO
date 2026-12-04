@@ -107,6 +107,30 @@ int CNGFontTexture::SetWrapWidth(int width)
     return width;
 }
 
+// 0x475DD0
+void CNGFontTexture::SetState(unsigned char byState)
+{
+    // m_config10 is the current colour, m_config14..m_config20 the colours of the states 0..3;
+    // m_flagMask0..3 their flag masks, m_flagMask4 the current mask.
+    int nMask;
+    switch ( byState )
+    {
+    case 0: m_config10 = m_config14; nMask = m_flagMask0; break;
+    case 1: m_config10 = m_config18; nMask = m_flagMask1; break;
+    case 2: m_config10 = m_config1C; nMask = m_flagMask2; break;
+    case 3: m_config10 = m_config20; nMask = m_flagMask3; break;
+    default:
+        // BUG(CL-2008): an unknown state compares the argument itself with the current mask.
+        nMask = byState;
+        break;
+    }
+    if ( m_flagMask4 != nMask )
+    {
+        m_flagMask4 = nMask;
+        RebuildText();
+    }
+}
+
 // 0x476090
 SNGMeasure* CNGFontTexture::MeasureGlyphLines(SNGMeasure* out)
 {
