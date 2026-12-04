@@ -21645,3 +21645,12 @@ sro_client	0x9c7260	sub_9C7260	CICGuard::OnTransformChanged (vslot 15)
 sro_client	0x9c6f20	sub_9C6F20	CICGuard::IsVisible (vslot 20)
 sro_client	0x9c70e0	sub_9C70E0	CICGuard::ReadSpawnData (vslot 25)
 sro_client	0x9c6ea0	sub_9C6EA0	CICGuard::GetGuildId (inline)
+sro_client	0x9daad0	sub_9DAAD0	CICRide::CICRide
+sro_client	0x9dab00	sub_9DAB00	CICRide::~CICRide
+sro_client	0x9dabb0	sub_9DABB0	CICRide::~CICRide (scalar deleting, vslot 2)
+sro_client	0x9dab40	sub_9DAB40	CICRide::CreateObject
+sro_client	0x9daab0	sub_9DAAB0	CICRide::DestroyObject
+sro_client	0x9daaf0	sub_9DAAF0	CICRide::GetClassMetadataAddress (vslot 0)
+sro_client	0x9dab30	sub_9DAB30	CICRide::GetClassMetadataValue (vslot 1)
+sro_client	0x9dabd0	sub_9DABD0	CICRide::Update (vslot 9)
+sro_client	0x9dab20	sub_9DAB20	CICRide::Render (vslot 10)

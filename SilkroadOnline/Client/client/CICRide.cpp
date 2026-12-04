@@ -1,0 +1,113 @@
+#include "CICRide.h"
+#include <new>                                  // placement new
+#include <d3dx9math.h>                          // D3DXMATRIX, D3DXMatrixIdentity
+#include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "CCObjAnimation.h"                     // m_pAnimation
+#include "ICompoundObj.h"                       // the engine model (SetTransform)
+
+// The runtime-class record and class id of CICRide (data of the class registration).
+extern BYTE  g_CICRideClassMeta;         // 0x00EF1B98  (slot 0, 0x9DAAF0)
+extern DWORD g_CICRideClassId;           // 0x00EF1BA4  (slot 1, 0x9DAB30)
+
+class CEntityManager;
+extern CEntityManager* g_pEntityManager; // 0x0110F7D8
+// CEntityManager members (unported).
+extern CIEntity* (__thiscall* FindMappedValueById)(CEntityManager* pManager, DWORD dwEntityId);  // 0x517250
+extern void (__thiscall* CEntityManager_DeferEntityRemoval)(CEntityManager* pManager, CIEntity* pEntity); // 0xBA3770
+// The rotation matrix of a yaw (receiver = the matrix; _13 = sin, _31 = -sin).
+extern void (__thiscall* MatrixRotationY)(D3DXMATRIX* pOut, float fAngle);                      // 0x43CDA0
+
+namespace
+{
+    // CICharactor::m_byRideMode values a ride follows its rider in.
+    enum
+    {
+        RIDE_MODE_TURN   = 0,   // at the rider's position, turned to its yaw
+        RIDE_MODE_PLAIN1 = 1,   // at the rider's position, unrotated
+        RIDE_MODE_PLAIN2 = 2,
+    };
+}
+
+// 0x9DAAD0
+CICRide::CICRide()
+{
+}
+
+// 0x9DAB00; scalar deleting dtor 0x9DABB0.
+CICRide::~CICRide()
+{
+    // Nothing of its own; ~CICNonuser (0x9D4330) follows.
+}
+
+// 0x9DAB40
+CICRide* CICRide::CreateObject()
+{
+    void* pBlock = MemCacheAlloc(sizeof(CICRide));
+    if (!pBlock)
+        return NULL;
+    return new (pBlock) CICRide();
+}
+
+// 0x9DAAB0
+void CICRide::DestroyObject(CICRide* pObject)
+{
+    // The original calls the scalar deleting destructor (slot 2) with flags 1.
+    if (pObject)
+    {
+        pObject->~CICRide();
+        MemCacheFree(pObject);
+    }
+}
+
+// 0x9DAAF0 (slot 0)
+void* CICRide::GetClassMetadataAddress()
+{
+    return &g_CICRideClassMeta;
+}
+
+// 0x9DAB30 (slot 1)
+int CICRide::GetClassMetadataValue()
+{
+    return (int)g_CICRideClassId;
+}
+
+// 0x9DABD0 (slot 9)
+void CICRide::Update()
+{
+    CICharactor* pRider = GetRiderObject();
+    if (!pRider)
+    {
+        // No rider: the ride removes itself (no CICharactor update this frame).
+        if (FindMappedValueById(g_pEntityManager, m_dwEntityId))
+            CEntityManager_DeferEntityRemoval(g_pEntityManager, this);
+        return;
+    }
+
+    m_vWorldPos = pRider->m_vWorldPos;
+    switch (m_byRideMode)
+    {
+    case RIDE_MODE_TURN:
+    case RIDE_MODE_PLAIN1:
+    case RIDE_MODE_PLAIN2:
+    {
+        D3DXMATRIX mTransform;
+        D3DXMatrixIdentity(&mTransform);
+        if (m_byRideMode == RIDE_MODE_TURN)
+            MatrixRotationY(&mTransform, pRider->m_fYaw);
+        mTransform._41 = pRider->m_vWorldPos.x;
+        mTransform._42 = pRider->m_vWorldPos.y;
+        mTransform._43 = pRider->m_vWorldPos.z;
+        GetCompoundObj()->SetTransform(&mTransform);    // ICompoundObj slot 3
+        break;
+    }
+    default:
+        break;
+    }
+    CICharactor::Update();
+}
+
+// 0x9DAB20 (slot 10)
+void CICRide::Render()
+{
+    CICharactor::Render();
+}
