@@ -17,10 +17,17 @@
 #include "client/CICharactor.h"                 // the CICharactor list (SetOption 14)
 #include "client/CCObjAnimation.h"              // CCObjAnimation::SetAnimationBlendTime
 #include "client/CDungeonObj.h"                 // IDungeonObj (the placed dungeons' objects)
+#include "client/CFrustum.h"                    // the view frustums (FindRegion)
+#include "client/CCompoundObj.h"                // the objects' models (OnRegionShift)
+#include "client/DDJTexture.h"                  // LoadJmxDdjTextureFromFileSystem
+#include "Landscape/MapEngine/STile2DInfo.h"
+#include "Landscape/MapEngine/SEnvironmentRecord.h"
 
-// SWorld (Landscape\MapEngine\Map.cpp). F1: the layout, the constructor / destructor and the slots the
-// login path calls; the region / block loading (F2), the per-frame update and the environment (F3), the
-// terrain / scene draws (F4 / F5), the shadows (F6) and the queries (F7) follow.
+// SWorld (Landscape\MapEngine\Map.cpp, MapCallBack.cpp). F1: the layout, the constructor / destructor
+// and the slots the login path calls; F2: the caches' callbacks, the region coordinates, the region
+// slots (0, 1, 14 .. 16) and the environment textures. The rest of F2 (slot 13, the visible-block
+// collection), the per-frame update and the environment (F3), the terrain / scene draws (F4 / F5), the
+// shadows (F6) and the queries (F7) follow (status: VSRO_Analysis work/port_briefs/SWorld_status.md).
 
 // 0x01101950
 SWorld g_World;
@@ -40,6 +47,9 @@ static float       s_fParam1814;
 static float       s_fParam1818;
 // 0x01101820: cleared by the constructor.
 static BYTE s_bParam1820;
+// 0x01101938: the shift of the last field-region change (SetCurrentRegion: the old region's offset
+// from the new one); the region / block visitors and the objects' models move by it.
+static D3DXVECTOR3 s_vRegionShift;
 // 0x01101920: SetRenderPhaseCallback (the interface render-state hook of CGame).
 static IMAP::PFN_RENDER_PHASE s_pfnRenderPhaseCallback;
 // 0x01101924: the terrain texture LOD of SetOption 5 (2 - option value, at least 0).
@@ -162,8 +172,8 @@ SWorld::SWorld()
     m_b069 = 0;
     m_b273D = 0;
     m_b274E = 0;
-    m_wMapInfo206A = 0;
-    m_wMapInfo206C = 0;
+    m_nMapWidth = 0;
+    m_nMapHeight = 0;
     m_w238D = 0;
     m_dw26D4 = 0;
     m_nTextureLodGeneration = 0;
@@ -175,8 +185,8 @@ SWorld::SWorld()
     m_nLoadedObjectModels = 0;
     m_dw26D8 = 0;
     m_b261B = 0;
-    m_dw2376 = 0;
-    m_dw237A = 0;
+    m_pDungeon = NULL;
+    m_pDungeonModel = NULL;
     m_dwResourceModelOption = 0;
     m_bResourceModelPrepare = 1;
     m_b2384 = 1;
@@ -185,34 +195,37 @@ SWorld::SWorld()
     D3DXMatrixTranslation(&m_mat26E9, 0.0f, 0.0f, 0.0f);
     D3DXMatrixIdentity(&m_matIdentity);
 
-    // Four 8 KB scratch buffers (+0x2787 is a second pointer to the one at +0x278B). operator new is
-    // malloc in this CRT; the destructor frees them with free.
-    m_pScratch2783 = static_cast<BYTE*>(operator new(0x2000));
+    // Four 8 KB buffers (2048 block pointers each; the visible-block list at +0x2787 is a second
+    // pointer to the one at +0x278B). operator new is malloc in this CRT; the destructor frees them
+    // with free.
+    m_ppSortedBlocks = static_cast<SBlockCache**>(operator new(0x2000));
     m_pScratch278B = static_cast<BYTE*>(operator new(0x2000));
     m_pScratch278F = static_cast<BYTE*>(operator new(0x2000));
     m_pScratch2793 = static_cast<BYTE*>(operator new(0x2000));
-    m_pScratch2787 = m_pScratch278B;
-    memset(m_pScratch2783, 0, 0x2000);
+    m_ppVisibleBlocks = reinterpret_cast<SBlockCache**>(m_pScratch278B);
+    memset(m_ppSortedBlocks, 0, 0x2000);
     memset(m_pScratch278B, 0, 0x2000);
     memset(m_pScratch278F, 0, 0x2000);
     memset(m_pScratch2793, 0, 0x2000);
 
-    m_dw26AB = 0;
-    m_dw26AF = 0;
-    m_dw2372 = 0;
-    m_pDungeonRegion = NULL;
-    m_dw236A = 0;
-    m_pOutdoorRegion = NULL;
+    m_nSortedBlocks = 0;
+    m_nVisibleBlocks = 0;
+    for ( int i = 0; i < kFrustumCount; ++i )
+        m_apFrustum[i] = NULL;
     BuildGeodesicDirectionTable();
 
-    memset(m_adw27DF, 0, sizeof(m_adw27DF));
-    memset(m_adw27F3, 0, sizeof(m_adw27F3));
-    m_dw27DB = 0;
+    m_pCloudTexture = NULL;
+    memset(m_adw27E3, 0, sizeof(m_adw27E3));
+    memset(m_apWaterTexture, 0, sizeof(m_apWaterTexture));
+    memset(m_adw286B, 0, sizeof(m_adw286B));
+    m_pWaterTexture2 = NULL;
+    memset(m_adw28AB, 0, sizeof(m_adw28AB));
+    m_pSkyGlowTexture = NULL;
     m_pWaterBumpTexture = NULL;
     m_pReflectionTexture = NULL;
-    memset(m_adw297B, 0, sizeof(m_adw297B));
-    memset(m_ab299B, 0, sizeof(m_ab299B));
-    memset(m_adw2A13, 0, sizeof(m_adw2A13));
+    memset(m_apLensTexture, 0, sizeof(m_apLensTexture));
+    memset(m_apMoonTexture, 0, sizeof(m_apMoonTexture));
+    memset(m_apWeatherTexture, 0, sizeof(m_apWeatherTexture));
     memset(m_apTerrainTexture, 0, sizeof(m_apTerrainTexture));
     memset(m_ab677A, 0, sizeof(m_ab677A));
 
@@ -243,7 +256,7 @@ SWorld::SWorld()
     m_adwOption[OPTION_SHADOW] = 1;
     for ( int nOption = 19; nOption <= OPTION_MODEL_LOD; ++nOption )
         m_adwOption[nOption] = 1;
-    m_dw2A3F = 0;
+    m_pShadowSphereTexture = NULL;
     m_dwObjectContext = 1;
     m_wMoonPhase = 15;
     m_dw67E2 = 0;
@@ -329,7 +342,7 @@ SWorld::SWorld()
 // lists, the atmosphere, the pools, the caches without their release callbacks, the clock).
 SWorld::~SWorld()
 {
-    free(m_pScratch2783);   // operator new (malloc) in the constructor
+    free(m_ppSortedBlocks); // operator new (malloc) in the constructor
     free(m_pScratch278B);
     free(m_pScratch278F);
     free(m_pScratch2793);
@@ -411,12 +424,12 @@ bool SWorld::GetRegionOffset(WORD wRegionId, WORD wOriginRegionId, D3DXVECTOR3* 
     return true;
 }
 
-// slot 8 (0x9FB150): the outdoor or the dungeon region renderer, by *pwRegionId (the current region
-// when NULL).
-SWorldRegionView* SWorld::FindRegion(const WORD* pwRegionId)
+// slot 8 (0x9FB150): the field or the dungeon view frustum, by *pwRegionId (the current region when
+// NULL).
+CFrustum* SWorld::FindRegion(const WORD* pwRegionId)
 {
     bool bField = pwRegionId ? (short)*pwRegionId >= 0 : (short)m_wCurrentRegion >= 0;
-    return bField ? m_pOutdoorRegion : m_pDungeonRegion;
+    return bField ? m_apFrustum[FRUSTUM_FIELD] : m_apFrustum[FRUSTUM_DUNGEON];
 }
 
 // slot 9 (0x9EF420)
@@ -593,7 +606,7 @@ BOOL SWorld::LoadMapInfo()
     }
     LoadEnvironmentTextures();
     ar.Read(szHeader, sizeof(szHeader));
-    ar.Read(reinterpret_cast<char*>(&m_wMapInfo206A), 12);   // m_wMapInfo206A .. m_abMapInfo206E
+    ar.Read(reinterpret_cast<char*>(&m_nMapWidth), 12);      // m_nMapWidth .. m_abMapInfo206E
     LoadEnvironmentAndObjectInfo();
     ar.Read(reinterpret_cast<char*>(m_abRegionMap), sizeof(m_abRegionMap));
     return TRUE;
@@ -736,7 +749,7 @@ int SWorld::SetOption(UINT nOption, int nValue)
             s_nTerrainTextureLod = 2 - nValue;
             if ( s_nTerrainTextureLod < 0 )
                 s_nTerrainTextureLod = 0;
-            for ( UINT i = 0; i < m_vecTerrainTextureIds.size(); ++i )
+            for ( UINT i = 0; i < m_vecTile2DInfo.size(); ++i )
             {
                 if ( m_apTerrainTexture[i] )
                     m_apTerrainTexture[i]->SetLOD(s_nTerrainTextureLod);
@@ -1184,7 +1197,7 @@ void SWorld::ReleaseMapDungeon(void* /*pOwner*/, SMapDungeon* pDungeon)
 }
 
 // 0xA306F0 (m_resourceCache): the model of the name (LoadObjectModel with the world's options).
-BOOL SWorld::LoadObjectResource(void* pOwner, const LString& strName, void** ppResource)
+BOOL SWorld::LoadObjectResource(void* pOwner, const LString& strName, CCompoundObj** ppResource)
 {
     SWorld* pWorld = static_cast<SWorld*>(pOwner);
     *ppResource = pWorld->LoadObjectModel(strName, pWorld->m_dwResourceModelOption, pWorld->m_bResourceModelPrepare);
@@ -1192,7 +1205,424 @@ BOOL SWorld::LoadObjectResource(void* pOwner, const LString& strName, void** ppR
 }
 
 // 0xA30720 (m_resourceCache): the model back to the resource manager.
-void SWorld::ReleaseObjectResource(void* /*pOwner*/, void* pResource)
+void SWorld::ReleaseObjectResource(void* /*pOwner*/, CCompoundObj* pResource)
 {
     g_GlobalObj.GetResourceManager()->DestroyCompoundObject(pResource);
+}
+
+// --- the region shift (SetCurrentRegion's cache visitors) ------------------------------------------
+
+// 0x9FB0B0: the region's offset from the current region moves by the shift.
+void SWorld::ShiftRegion(SRegionCache* pRegion)
+{
+    pRegion->vOffset += s_vRegionShift;
+}
+
+// 0xA14070: the block, its bounds, its cell's objects and its detail entries move by the shift; the
+// models of the cell's objects (not the large ones, the region keeps those) are told once per change.
+void SWorld::ShiftBlock(SBlockCache* pBlock)
+{
+    pBlock->vPosition += s_vRegionShift;
+    pBlock->vWorldMin = pBlock->vPosition + pBlock->vLocalMin;
+    pBlock->vWorldMax = pBlock->vPosition + pBlock->vLocalMax;
+    pBlock->UpdateObjectBounds(SRegionCell::PREPARED_DUNGEONS | SRegionCell::PREPARED_OBJECTS
+                               | SRegionCell::PREPARED_NEAR_OBJECTS);
+    for ( LVector<SBlockDetailEntry>::Type::iterator it = pBlock->vecDetail.begin(); it != pBlock->vecDetail.end(); ++it )
+        it->vPosition += s_vRegionShift;
+
+    SRegionCell* pCell = pBlock->pCell;
+    for ( LVector<SIsBig*>::Type::iterator it = pCell->vecNearObjects.begin(); it != pCell->vecNearObjects.end(); ++it )
+    {
+        SIsBig* pObject = *it;
+        if ( pObject->dwOffsetGeneration != g_World.m_nTextureLodGeneration )
+        {
+            pObject->dwOffsetGeneration = g_World.m_nTextureLodGeneration;
+            if ( pObject->pResource )
+                pObject->pResource->OnRegionShift(&s_vRegionShift);
+        }
+    }
+    for ( LVector<SIsBig*>::Type::iterator it = pCell->vecObjects.begin(); it != pCell->vecObjects.end(); ++it )
+    {
+        SIsBig* pObject = *it;
+        if ( !(pObject->record.byNameFlags & SMapObjectRecord::NAME_LARGE)
+             && pObject->dwOffsetGeneration != g_World.m_nTextureLodGeneration )
+        {
+            pObject->dwOffsetGeneration = g_World.m_nTextureLodGeneration;
+            if ( pObject->pResource )
+                pObject->pResource->OnRegionShift(&s_vRegionShift);
+        }
+    }
+}
+
+// --- the region / block coordinates ----------------------------------------------------------------
+
+// 0x9F6830
+DWORD* SWorld::PositionToClampedBlockKey(DWORD* pdwKey, const D3DXVECTOR3* pPosition)
+{
+    int nX = (int)((double)LOBYTE(m_wCurrentRegion) * 1920.0 + pPosition->x);
+    double dZ = 1920.0 * (double)HIBYTE(m_wCurrentRegion) + pPosition->z;
+    int nBlockX = nX / 320;
+    if ( nBlockX <= 0 )
+        nBlockX = 0;
+    int nBlockZ = (int)dZ / 320;
+    if ( nBlockZ <= 0 )
+        nBlockZ = 0;
+    if ( nBlockX >= kBlocksPerRegion * m_nMapWidth - 1 )
+        nBlockX = kBlocksPerRegion * m_nMapWidth - 1;
+    if ( nBlockZ >= kBlocksPerRegion * m_nMapHeight - 1 )
+        nBlockZ = kBlocksPerRegion * m_nMapHeight - 1;
+    *pdwKey = ((nBlockZ << 12) | (nBlockX & 0xFFF)) << 8;
+    return pdwKey;
+}
+
+// 0x9F6980: the x is cut to 16 bits before the division (as in the original).
+DWORD* SWorld::PositionToBlockKey(DWORD* pdwKey, const D3DXVECTOR3* pPosition)
+{
+    int nBlockX = (short)(int)(1920.0 * (double)LOBYTE(m_wCurrentRegion) + pPosition->x) / 320;
+    int nBlockZ = (int)((double)HIBYTE(m_wCurrentRegion) * 1920.0 + pPosition->z) / 320;
+    *pdwKey = ((nBlockX & 0xFFF) | (nBlockZ << 12)) << 8;
+    return pdwKey;
+}
+
+// 0x9F6A10: a coordinate under 0.1 counts to the previous region (also 0 .. 0.1).
+WORD SWorld::PositionToRegionId(const D3DXVECTOR3* pPosition)
+{
+    int nOffsetX = (int)pPosition->x / 1920;
+    int nOffsetZ = (int)pPosition->z / 1920;
+    if ( pPosition->x < 0.1f )
+        --nOffsetX;
+    if ( pPosition->z < 0.1f )
+        --nOffsetZ;
+    int nRegionX = LOBYTE(m_wCurrentRegion) + nOffsetX;
+    int nRegionZ = HIBYTE(m_wCurrentRegion) + nOffsetZ;
+    if ( nRegionX < 0 || nRegionX >= m_nMapWidth || nRegionZ < 0 || nRegionZ >= m_nMapHeight )
+        return 0xFFFF;
+    return (WORD)(nRegionX + (nRegionZ << 8));
+}
+
+// --- the region slots ------------------------------------------------------------------------------
+
+// slot 0 (0xA2ACD0; the loading of a teleport / the login): enter wRegionId (slot 1), then load what is
+// around *pPosition while the loading screen runs: in a dungeon the current block placed and every
+// block linked to it prepared; in the field the 31x31 blocks around the position's block: the terrain,
+// the dungeons and the objects within 15 blocks, the near objects within 7, the regions' objects.
+bool SWorld::PrepareRegionArea(WORD wRegionId, const D3DXVECTOR3* pPosition)
+{
+    m_dwMapResource = 0;
+    SetCurrentRegion(wRegionId);
+
+    if ( wRegionId & 0x8000 )
+    {
+        CRTDunBlock* pBlock = m_pDungeon->GetBlock(m_nCurrentInterior);
+        IDungeon* pNav = static_cast<IDungeon*>(g_pRegionManager->GetRegionNav(m_wCurrentRegion));
+        pBlock->vtbl->SetPosition(pBlock, pNav->GetBlockPos(m_nCurrentInterior));
+        std::vector<DWORD>* pLinked = pNav->GetBlockList114(m_nCurrentInterior);
+        int nCount = (int)pLinked->size();
+        int nProgress = 0;
+        for ( std::vector<DWORD>::iterator it = pLinked->begin(); it != pLinked->end(); ++it, nProgress += 1000 )
+        {
+            CRTDunBlock* pLinkedBlock = m_pDungeon->GetBlock(*it);
+            pLinkedBlock->vtbl->Prepare(pLinkedBlock);
+            g_pMainFrame->RequestFrameUpdate(nProgress / nCount, FALSE);
+        }
+    }
+    else
+    {
+        DWORD dwCenterKey;
+        PositionToBlockKey(&dwCenterKey, pPosition);
+        // (The original sums the references of the block and the region caches here and drops the
+        // sums.)
+        const int kRadius = 15;
+        int nCenterX = (dwCenterKey >> 8) & 0xFFF;
+        int nCenterZ = dwCenterKey >> 20;
+        int nDone = 0;
+        for ( int nDeltaZ = -kRadius; nDeltaZ <= kRadius; ++nDeltaZ )
+        {
+            for ( int nDeltaX = -kRadius; nDeltaX <= kRadius; ++nDeltaX )
+            {
+                int nBlockX = nCenterX + nDeltaX;
+                int nBlockZ = nCenterZ + nDeltaZ;
+                if ( nBlockX < 0 || nBlockX >= kBlocksPerRegion * m_nMapWidth
+                     || nBlockZ < 0 || nBlockZ >= kBlocksPerRegion * m_nMapHeight )
+                    continue;
+
+                DWORD dwKey = (nBlockX | (nBlockZ << 12)) << 8;
+                SBlockCache* pBlock = m_blockCache.Acquire(dwKey);
+                if ( pBlock )
+                {
+                    float fDistance = (float)sqrt((double)(nDeltaZ * nDeltaZ + nDeltaX * nDeltaX));
+                    if ( fDistance < 15.0 )
+                    {
+                        pBlock->pRegion->LoadTerrainTexture(m_dwObjectContext);
+                        pBlock->PrepareDungeons();
+                        pBlock->PrepareObjects();
+                        pBlock->BuildTerrainLayer(0);
+                        if ( !pBlock->bAlphaBuilt )
+                            pBlock->BuildAlphaTexture();
+                    }
+                    if ( fDistance < 7.0 )
+                        pBlock->PrepareNearObjects();
+                    pBlock->pRegion->PrepareRegionObjects();
+                    m_blockCache.Release(pBlock->dwKey);
+                }
+                // 961 = 31 * 31 blocks.
+                g_pMainFrame->RequestFrameUpdate(1000 * nDone / 961, FALSE);
+                ++nDone;
+            }
+        }
+    }
+
+    g_pMainFrame->RequestFrameUpdate(1000, TRUE);
+    g_RStateMgr.SetTexture(0, NULL);
+    g_RStateMgr.SetTexture(1, NULL);
+    return true;
+}
+
+// slot 1 (0xA178B0): enter wRegionId. A dungeon region acquires its dungeon object from the resource
+// manager (the old one released, the interior reset); a field region shifts everything loaded by the
+// old region's offset from the new one (the regions, the blocks, the decals) and counts the change.
+bool SWorld::SetCurrentRegion(WORD wRegionId)
+{
+    if ( m_wCurrentRegion == wRegionId )
+        return true;
+
+    if ( wRegionId & 0x8000 )
+    {
+        m_wCurrentRegion = wRegionId;
+        if ( m_pDungeon )
+        {
+            g_GlobalObj.GetResourceManager()->DestroyDungeonObject(m_pDungeon);
+            m_pDungeon = NULL;
+            m_nCurrentInterior = 0;
+        }
+        const std::string* pDofName = static_cast<const std::string*>(g_pRegionManager->GetDungeonInfo(m_wCurrentRegion));
+        LString strDofName(pDofName->c_str());
+        void* pDungeon = NULL;
+        g_GlobalObj.GetResourceManager()->AcquireDungeonObject(&strDofName, 0, &pDungeon);
+        m_pDungeon = static_cast<IDungeonObj*>(pDungeon);
+        return true;
+    }
+
+    Vector3 vShift;
+    g_pRegionManager->GetRegionOffset(wRegionId, m_wFieldRegion, &vShift);
+    s_vRegionShift = D3DXVECTOR3(vShift.x, vShift.y, vShift.z);
+    ++m_nTextureLodGeneration;
+    m_wFieldRegion = wRegionId;
+    m_wCurrentRegion = wRegionId;
+    m_regionCache.VisitValues(ShiftRegion);
+    m_blockCache.VisitValues(ShiftBlock);
+    for ( LList<SDecalObj2*>::Type::iterator it = m_listDecals.begin(); it != m_listDecals.end(); ++it )
+    {
+        SDecalObj2* pDecal = *it;
+        for ( DWORD nVertex = 0; nVertex < pDecal->nVertexCount; ++nVertex )
+            pDecal->aVertex[nVertex].vPosition += s_vRegionShift;
+    }
+    return true;
+}
+
+// slot 14 (0xA26A30; before a map is loaded again): the tile2d models given back, the environment
+// textures released, the caches rebuilt (slot 15), the persistent objects released, the object names,
+// the tile2d entries and the environment records deleted, the model cache cleared, the view frustums
+// deleted (the pointers are kept: LoadEnvironmentAndObjectInfo makes new ones) and the decals given
+// back with their texture names.
+void SWorld::ResetWorldCaches()
+{
+    for ( UINT i = 0; i < m_vecTile2DInfo.size(); ++i )
+    {
+        STile2DInfo* pInfo = m_vecTile2DInfo[i];
+        for ( UINT j = 0; j < pInfo->vecObjects.size(); ++j )
+            m_resourceCache.Release(m_vecModelNames[pInfo->vecObjects[j].wNameIndex].strName);
+    }
+    ReleaseEnvironmentTextures();
+    RebuildObjectCacheAssociations();
+    for ( LHashMap<DWORD, DWORD>::Type::iterator it = m_mapPersistentObjects.begin(); it != m_mapPersistentObjects.end(); ++it )
+        m_objectCache.ReleaseNow(it->first);
+
+    m_vecModelNames.clear();
+    for ( LVector<STile2DInfo*>::Type::iterator it = m_vecTile2DInfo.begin(); it != m_vecTile2DInfo.end(); ++it )
+    {
+        if ( *it )
+            delete *it;     // free (operator new is malloc in this CRT)
+    }
+    m_vecTile2DInfo.clear();
+
+    // The records by id 0 .. size - 1: a missing id is added (NULL) by the lookup, which also grows
+    // the bound of the loop, as in the original.
+    for ( UINT nId = 0; nId < m_named67EA.m_map.size(); ++nId )
+    {
+        SEnvironmentRecord*& pRecord = m_named67EA.m_map[(WORD)nId];
+        if ( pRecord )
+            delete pRecord;
+    }
+    m_named67EA.m_map.clear();
+    m_resourceCache.Clear();
+
+    for ( int i = 0; i < kFrustumCount; ++i )
+    {
+        if ( m_apFrustum[i] )
+            delete m_apFrustum[i];
+    }
+
+    for ( LList<SDecalObj2*>::Type::iterator it = m_listDecals.begin(); it != m_listDecals.end(); ++it )
+    {
+        SDecalObj2* pDecal = *it;
+        m_pfnReleaseTexture(*pDecal->pstrTexture);
+        m_decalObjectPool.Delete(pDecal);
+    }
+    m_listDecals.clear();
+}
+
+// slot 15 (0xA1B550): the persistent objects released, every cache unloaded (slot 16), the retired
+// models released, then the persistent objects made again (nameless; their key's region and id set).
+void SWorld::RebuildObjectCacheAssociations()
+{
+    for ( LHashMap<DWORD, DWORD>::Type::iterator it = m_mapPersistentObjects.begin(); it != m_mapPersistentObjects.end(); ++it )
+        m_objectCache.Release(it->first);
+    UnloadWorldCaches();
+    m_resourceCache.EvictRetired();
+    // (A stripped trace "m_sCObj.size() != 0" follows in the original when models are still cached.)
+    for ( LHashMap<DWORD, DWORD>::Type::iterator it = m_mapPersistentObjects.begin(); it != m_mapPersistentObjects.end(); ++it )
+    {
+        SMapObjectSource source = { (DWORD)-1, NULL };
+        SIsBig* pObject = m_objectCache.AcquireNew(it->first, source);
+        pObject->record.wRegionId = HIWORD(it->first);
+        pObject->record.wObjectId = LOWORD(it->first);
+    }
+}
+
+// slot 16 (0xA1B390): the visible blocks released, every retired region / block / object / dungeon
+// released (the caches must be empty then: Map.cpp asserts), the caches cleared, the dungeon object and
+// its model released.
+void SWorld::UnloadWorldCaches()
+{
+    for ( int i = 0; i < m_nVisibleBlocks; ++i )
+        m_blockCache.ReleaseNow(m_ppVisibleBlocks[i]->dwKey);
+    m_nSortedBlocks = 0;
+    m_nVisibleBlocks = 0;
+
+    m_blockCache.EvictRetired();
+    m_regionCache.EvictRetired();
+    m_dungeonCache.EvictRetired();
+    m_objectCache.EvictRetired();
+    if ( m_blockCache.size() && !BSAssertDialog(557, s_szMapFile, "m_BlockCache.size()==0") )
+        __debugbreak();
+    if ( m_regionCache.size() && !BSAssertDialog(558, s_szMapFile, "m_RegionCache.size()==0") )
+        __debugbreak();
+    if ( m_dungeonCache.size() && !BSAssertDialog(559, s_szMapFile, "m_Dungeon.size()==0") )
+        __debugbreak();
+    if ( m_objectCache.size() && !BSAssertDialog(560, s_szMapFile, "m_Object.size()==0") )
+        __debugbreak();
+    if ( m_hash274F.size() && !BSAssertDialog(561, s_szMapFile, "m_s2DTileCache.size()==0") )
+        __debugbreak();
+    m_blockCache.Clear();
+    m_regionCache.Clear();
+    m_dungeonCache.Clear();
+    m_objectCache.Clear();
+
+    if ( m_pDungeon )
+    {
+        g_GlobalObj.GetResourceManager()->DestroyDungeonObject(m_pDungeon);
+        m_pDungeon = NULL;
+    }
+    if ( m_pDungeonModel )
+    {
+        g_GlobalObj.GetResourceManager()->DestroyCompoundObject(m_pDungeonModel);
+        m_pDungeonModel = NULL;
+    }
+}
+
+// 0xA1B360
+void SWorld::ClearObjectCaches()
+{
+    m_regionCache.Clear();
+    m_blockCache.Clear();
+    m_objectCache.Clear();
+    m_resourceCache.Clear();
+}
+
+// --- the environment textures ----------------------------------------------------------------------
+
+namespace
+{
+    // A DDJ texture of the map pack by its formatted path (NULL when it cannot be loaded).
+    IDirect3DTexture9* LoadMapPackTexture(IFileManager* pMapFM, LString& strPath, const char* pszPath)
+    {
+        strPath.assign(pszPath, strlen(pszPath));
+        return LoadJmxDdjTextureFromFileSystem(g_pd3dDevice, pMapFM, strPath, TRUE);
+    }
+
+    template <int N>
+    void ReleaseTextures(IDirect3DTexture9* (&apTexture)[N])
+    {
+        for ( int i = 0; i < N; ++i )
+            ReleaseAndClear(apTexture[i]);
+    }
+}
+
+// 0xA0D1B0
+void SWorld::LoadEnvironmentTextures()
+{
+    ReleaseEnvironmentTextures();
+    char szPath[MAX_PATH];
+    LString strPath;
+
+    sprintf_s(szPath, sizeof(szPath), "skybox\\glow.ddj");
+    m_pSkyGlowTexture = LoadMapPackTexture(m_pMapFM, strPath, szPath);
+    for ( int i = 0; i < 8; ++i )
+    {
+        sprintf_s(szPath, sizeof(szPath), "sun\\lens%d.ddj", i + 1);
+        m_apLensTexture[i] = LoadMapPackTexture(m_pMapFM, strPath, szPath);
+    }
+    for ( int i = 0; i < 30; ++i )
+    {
+        sprintf_s(szPath, sizeof(szPath), "sun\\moon%02d.ddj", i + 1);
+        m_apMoonTexture[i] = LoadMapPackTexture(m_pMapFM, strPath, szPath);
+    }
+    for ( int i = 0; i < 3; ++i )
+    {
+        sprintf_s(szPath, sizeof(szPath), "weather\\attrib%02d.ddj", i + 1);
+        m_apWeatherTexture[i] = LoadMapPackTexture(m_pMapFM, strPath, szPath);
+    }
+    sprintf_s(szPath, sizeof(szPath), "skybox\\cloud%d.ddj", 1);
+    m_pCloudTexture = LoadMapPackTexture(m_pMapFM, strPath, szPath);
+    for ( int i = 0; i < 30; ++i )
+    {
+        sprintf_s(szPath, sizeof(szPath), "water\\water%d%02d.ddj", 1, i + 1);
+        m_apWaterTexture[i] = LoadMapPackTexture(m_pMapFM, strPath, szPath);
+    }
+    sprintf_s(szPath, sizeof(szPath), "water\\water%d%02d.ddj", 2, 1);
+    m_pWaterTexture2 = LoadMapPackTexture(m_pMapFM, strPath, szPath);
+    for ( int i = 0; i < 3; ++i )
+    {
+        sprintf_s(szPath, sizeof(szPath), "water\\wave%d.ddj", i + 1);
+        m_apWaterWaveTexture[i] = LoadMapPackTexture(m_pMapFM, strPath, szPath);
+    }
+    for ( int i = 0; i < 3; ++i )
+    {
+        sprintf_s(szPath, sizeof(szPath), "weather\\rain%d.ddj", i + 1);
+        m_apRainTexture[i] = LoadMapPackTexture(m_pMapFM, strPath, szPath);
+    }
+    for ( int i = 0; i < 2; ++i )
+    {
+        sprintf_s(szPath, sizeof(szPath), "weather\\snow%d.ddj", i + 1);
+        m_apSnowTexture[i] = LoadMapPackTexture(m_pMapFM, strPath, szPath);
+    }
+    sprintf_s(szPath, sizeof(szPath), "skybox\\shadowsphere.ddj");
+    m_pShadowSphereTexture = LoadMapPackTexture(m_pMapFM, strPath, szPath);
+}
+
+// 0x9F66B0
+void SWorld::ReleaseEnvironmentTextures()
+{
+    ReleaseAndClear(m_pSkyGlowTexture);
+    ReleaseTextures(m_apWaterWaveTexture);
+    ReleaseTextures(m_apLensTexture);
+    ReleaseTextures(m_apMoonTexture);
+    ReleaseTextures(m_apWeatherTexture);
+    ReleaseAndClear(m_pCloudTexture);
+    ReleaseTextures(m_apWaterTexture);
+    ReleaseAndClear(m_pWaterTexture2);
+    ReleaseTextures(m_apRainTexture);
+    ReleaseTextures(m_apSnowTexture);
+    ReleaseAndClear(m_pShadowSphereTexture);
 }

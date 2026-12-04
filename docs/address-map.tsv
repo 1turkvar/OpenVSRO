@@ -23758,3 +23758,19 @@ sro_client	0xa39170	sub_A39170	SIsBig::SIsBig
 sro_client	0xa38d20	sub_A38D20	SIsBig::ResetForPool
 sro_client	0xa390d0	sub_A390D0	SMapDungeon::SMapDungeon
 sro_client	0xa38e40	sub_A38E40	SMapDungeon::ClearLinks
+sro_client	0x9f6830	sub_9F6830	SWorld::PositionToClampedBlockKey
+sro_client	0x9f6900	sub_9F6900	SWorld::PositionToClampedBlockKey (the inlined wrapper GetClampedBlockKey)
+sro_client	0x9f6980	sub_9F6980	SWorld::PositionToBlockKey
+sro_client	0x9f6a10	sub_9F6A10	SWorld::PositionToRegionId
+sro_client	0xa2acd0	sub_A2ACD0	SWorld::PrepareRegionArea
+sro_client	0xa178b0	sub_A178B0	SWorld::SetCurrentRegion
+sro_client	0xa26a30	sub_A26A30	SWorld::ResetWorldCaches
+sro_client	0xa1b550	sub_A1B550	SWorld::RebuildObjectCacheAssociations
+sro_client	0xa1b390	sub_A1B390	SWorld::UnloadWorldCaches
+sro_client	0xa1b360	sub_A1B360	SWorld::ClearObjectCaches
+sro_client	0xa0d1b0	sub_A0D1B0	SWorld::LoadEnvironmentTextures
+sro_client	0x9f66b0	sub_9F66B0	SWorld::ReleaseEnvironmentTextures
+sro_client	0x9fb0b0	sub_9FB0B0	SWorld::ShiftRegion
+sro_client	0xa14070	sub_A14070	SWorld::ShiftBlock
+sro_client	0xa14010	sub_A14010	STile2DInfo::STile2DInfo (implicit: the members' constructors)
+sro_client	0xa05180	sub_A05180	STile2DInfo::~STile2DInfo (implicit: the members' destructors)

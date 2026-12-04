@@ -16,6 +16,7 @@
 #include "SMapObjectRecord.h"
 
 struct SModelNameEntry;
+class CCompoundObj;
 
 #pragma pack(push, 1)
 
@@ -32,7 +33,7 @@ struct SIsBig
     float               fFade;              // +0x23 (ResetForPool 0)
     DWORD               dwOffsetGeneration; // +0x27 the SWorld::m_nTextureLodGeneration the region shift was applied in
     DWORD               dw2B;               // +0x2B
-    void*               pResource;          // +0x2F the loaded model (LoadResourceByExtension); released by SWorld::ReleaseMapObject
+    CCompoundObj*       pResource;          // +0x2F the loaded model (SWorld::LoadObjectModel); released by SWorld::ReleaseMapObject
     DWORD               dw33;               // +0x33 1 (constructor)
     DWORD               dwPlacementKey;     // +0x37 RegisterWorldObject's key; 0 / -1: none (the control binder skips it)
     D3DXVECTOR3         vLocalMin;          // +0x3B the rotated resource bounds

@@ -53,6 +53,9 @@ struct SBlockCache
     void PrepareDungeons();
     void PrepareObjects();
     void PrepareNearObjects();
+    // 0xA33670 (771 bytes, F2 follow-up, unported; index UpdateObjectBoundsByMask): the world places
+    // and bounds of the cell's dungeons / objects / near objects (byMask 2 / 4 / 8).
+    void UpdateObjectBounds(BYTE byMask);
 
     SBlockMapData           mapData;            // +0x000 read raw from the region's height file
     SLOD*                   apLayer[kLayerCount]; // +0xA0F the terrain layers (SWorld::m_lodObjectPool)

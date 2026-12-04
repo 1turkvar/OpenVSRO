@@ -35,7 +35,7 @@ struct SMapDungeon
     SModelNameEntry*    pName;          // +0x3F the name entry
     D3DXVECTOR3         vMin;           // +0x43
     D3DXVECTOR3         vMax;           // +0x4F
-    BYTE                ab5B[0xC];      // +0x5B
+    D3DXVECTOR3         vWorldPosition; // +0x5B the position relative to the current region (SBlockCache::UpdateObjectBounds)
     D3DXVECTOR3         vWorldMin;      // +0x67
     D3DXVECTOR3         vWorldMax;      // +0x73
     BYTE                ab7F[0x60];     // +0x7F not touched by the F2 functions
@@ -51,7 +51,7 @@ C_ASSERT(FIELD_OFFSET(SMapDungeon, pBlock)      == 0x3B);
 C_ASSERT(FIELD_OFFSET(SMapDungeon, pName)       == 0x3F);
 C_ASSERT(FIELD_OFFSET(SMapDungeon, vMin)        == 0x43);
 C_ASSERT(FIELD_OFFSET(SMapDungeon, vMax)        == 0x4F);
-C_ASSERT(FIELD_OFFSET(SMapDungeon, ab5B)        == 0x5B);
+C_ASSERT(FIELD_OFFSET(SMapDungeon, vWorldPosition) == 0x5B);
 C_ASSERT(FIELD_OFFSET(SMapDungeon, vWorldMin)   == 0x67);
 C_ASSERT(FIELD_OFFSET(SMapDungeon, vWorldMax)   == 0x73);
 C_ASSERT(FIELD_OFFSET(SMapDungeon, ab7F)        == 0x7F);

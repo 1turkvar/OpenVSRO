@@ -26,7 +26,14 @@ class CRTDunBlock;
 struct CRTDunBlockVtbl
 {
     void*          (__thiscall* ScalarDeletingDtor)(CRTDunBlock* self, int flags); // slot 0
-    void*           reserved[10];                                                  // slots 1..10
+    void*           reserved1_2[2];                                                // slots 1..2
+    // slot 3 (+0x0C; SWorld::PrepareRegionArea 0xA2ACD0): the block placed at the dungeon nav mesh's
+    // position of the block.
+    void           (__thiscall* SetPosition)(CRTDunBlock* self, const Vector3* pPosition);
+    // slot 4 (+0x10; SWorld::PrepareRegionArea): the block's resources prepared (the linked blocks of
+    // the current one, while the loading screen runs).
+    void           (__thiscall* Prepare)(CRTDunBlock* self);
+    void*           reserved5_10[6];                                               // slots 5..10
     const LString* (__thiscall* GetName)(CRTDunBlock* self);                       // slot 11 (+0x2C)
 };
 
