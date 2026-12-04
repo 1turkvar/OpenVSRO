@@ -11,6 +11,17 @@ struct SRefSetItemGroup
 {
     enum { BONUS_COUNT = 11 };
 
+    // 0x9733C0 (thiscall): the number of bits set in dwEquipSlotMask, i.e. the number of member pieces
+    // (the original counts the 32 bits four at a time).
+    int CountEquipSlots() const
+    {
+        int nCount = 0;
+        for ( int nBit = 0; nBit < 32; ++nBit )
+            if ( (dwEquipSlotMask >> nBit) & 1 )
+                ++nCount;
+        return nCount;
+    }
+
     DWORD       dwID;           // +00 column 2
     LWString    str04;          // +04 column 3
     LWString    str20;          // +20 column 4
@@ -20,12 +31,14 @@ struct SRefSetItemGroup
     // +78 columns 8..18: the refmagicoptgroup.txt group of the bonus with n pieces equipped at
     // [n - 1] (0: none; CSOItem::UpdateSetBonus walks down from the equipped count).
     DWORD       adwBonusGroupId[BONUS_COUNT];
-    DWORD       dwValueA4;      // +A4 0 (set by the loader)
+    DWORD       dwEquipSlotMask; // +A4 0 (set by the loader); CItemData::Parse ORs in the bit of each
+                                 //     member item's equipment slot (GetEquipSlotFromTypeId; 0x1000 for
+                                 //     a two-slot piece)
 };
 
 C_ASSERT(FIELD_OFFSET(SRefSetItemGroup, strSetName) == 0x3C);
 C_ASSERT(FIELD_OFFSET(SRefSetItemGroup, str58) == 0x58);
 C_ASSERT(FIELD_OFFSET(SRefSetItemGroup, byValue74) == 0x74);
 C_ASSERT(FIELD_OFFSET(SRefSetItemGroup, adwBonusGroupId) == 0x78);
-C_ASSERT(FIELD_OFFSET(SRefSetItemGroup, dwValueA4) == 0xA4);
+C_ASSERT(FIELD_OFFSET(SRefSetItemGroup, dwEquipSlotMask) == 0xA4);
 C_ASSERT(sizeof(SRefSetItemGroup) == 0xA8);

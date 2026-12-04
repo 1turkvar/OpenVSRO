@@ -8,6 +8,9 @@
 #include "client/StringConvert.h"               // WideToLString
 #include "client/CDataManagerCore.h"            // CharacterVisualChange::CDataManagerCore
 #include "client/TypeID.h"                      // STypeID::IsArmor (0x56FA30)
+#include "client/CICUser.h"                     // GetEquipSlotFromTypeId (0x9DB5E0)
+#include "client/Data/SpecialItemSet.h"         // GetSpecialItemSet / RegisterSpecialItem
+#include "client/CGlobalDataManager.h"          // g_GlobalDataManager.GetItemData (0x93F5F0)
 
 // --- globals ---
 extern char g_gameDataManager;                  // 0xEEDF08 global static-data manager
@@ -34,7 +37,8 @@ struct SItemSetRecordView
     DWORD dwKeyBase;            // +00 the packed type word with its pad: the set keys' high half
     DWORD dwID;                 // +04 set record id
     BYTE  _reserved_008[0x9C];  // +08 .. +0xA3
-    DWORD dwItemClassMask;      // +0xA4 the ten CanXxx bytes reinterpreted; popcounted by 0x9733C0
+    DWORD dwItemClassMask;      // +0xA4 the ten CanXxx bytes reinterpreted; = SRefSetItemGroup::dwEquipSlotMask
+                                //   (popcounted by SRefSetItemGroup::CountEquipSlots 0x9733C0)
 };
 C_ASSERT(FIELD_OFFSET(SItemSetRecordView, dwID) == 0x04);
 C_ASSERT(FIELD_OFFSET(SItemSetRecordView, dwItemClassMask) == 0xA4);
@@ -51,15 +55,33 @@ C_ASSERT(sizeof(SSetItemList) == 0x2C);
 SItemSetRecordView* GameData_GetSetRecord(void* pManager, DWORD dwSetId);           // 0x941280
 SSetItemList*       GameData_GetOrCreateSetItemList(void* pManager, DWORD dwKey);   // 0x946D30
 
-// Item-type predicates / classifiers (foreign free functions; pwTypeWord points at the record's
-// packed type WORD at rec+0).
-int   GetItemSubtypeIndex(const WORD* pwTypeWord);                 // 0x9DB5E0 -> 0..11 or -1
-DWORD ClassifyItemType(const WORD* pwTypeWord);                    // 0x973680
-
-// Special-item index set (singleton 0xEEA49C via accessor 0x67CF30) and its indexer.
-void* GetSpecialItemSet();                                         // 0x67CF30
-void  IndexSpecialItem(void* pSet, DWORD dwItemId, const WORD* pwTypeWord,
-                       const LString* pstrCodeName);               // 0x9756A0
+// 0x973680 (cdecl): the equipment category bit of an item type word -- the armor pieces by TypeID4
+// (1 head, 4 shoulders, 2 chest, 16 legs, 8 hands, 32 feet), 64 a TypeID3 6 weapon, 128 a shield,
+// 256 a TypeID3 7 job suit; 0 for anything else. CItemData::Parse uses it when the item's param[6] does
+// not override the mask.
+static DWORD ClassifyItemType(WORD wTypeWord)
+{
+    const STypeID type(wTypeWord);
+    if ( type.IsArmor() )
+    {
+        switch ( type.GetTID4() )
+        {
+        case 1: return 1;
+        case 2: return 4;
+        case 3: return 2;
+        case 4: return 16;
+        case 5: return 8;
+        case 6: return 32;
+        }
+    }
+    if ( type.IsItem() && type.GetTID2() == 1 && type.GetTID3() == 6 )
+        return 64;
+    if ( type.IsShield() )                                      // 0x56FAB0
+        return 128;
+    if ( type.IsItem() && type.GetTID2() == 1 && type.GetTID3() == 7 )
+        return 256;
+    return 0;
+}
 
 // ------------------------------------------------------------------- SItemRecord
 
@@ -75,6 +97,17 @@ SItemRecord::SItemRecord()
 // 0x973A90 (folded): the string array and the base tear themselves down.
 SItemRecord::~SItemRecord()
 {
+}
+
+// 0x973640
+BOOL SItemRecord::HasModelFile() const
+{
+    if ( !strModelFile.empty() )
+        return TRUE;
+    if ( !dwOrgObjID )
+        return FALSE;
+    const SItemRecord* pOrg = g_GlobalDataManager.GetItemData(dwOrgObjID);   // 0x93F5F0
+    return pOrg && !pOrg->strModelFile.empty();
 }
 
 // ------------------------------------------------------------------- CItemData
@@ -118,7 +151,7 @@ DWORD CItemData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
         if (pSet)                                               // quirk 6: silently skipped if absent
         {
             int nNeed = 1;
-            int nIdx = GetItemSubtypeIndex(&m_record.wTypeBits);
+            int nIdx = GetEquipSlotFromTypeId(m_record.wTypeBits);          // 0x9DB5E0
             pSet->dwItemClassMask |= (1u << nIdx);
             if (nIdx >= 11)
             {
@@ -217,7 +250,7 @@ DWORD CItemData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
 
     // Special-item indexing.
     LString strCodeNarrow = WideToLString(m_record.strCodeName);
-    IndexSpecialItem(GetSpecialItemSet(), m_record.dwID, &m_record.wTypeBits, &strCodeNarrow);
+    RegisterSpecialItem(GetSpecialItemSet(), m_record.dwID, &m_record.wTypeBits, strCodeNarrow);   // 0x9756A0
 
     // Expression objects: only for a specific item type (tid1/2/3 == 3/3/13, tid4 in {14,15}).
     if (m_record.GetTID1() == 3 && m_record.GetTID2() == 3 && m_record.GetTID3() == 13
@@ -236,7 +269,7 @@ DWORD CItemData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
     if (m_record.GetTID1() == 3 && m_record.GetTID2() == 1)
     {
         m_record.dwItemCategoryMask = ((int)m_record.adwParamType[6] < 0)
-            ? ClassifyItemType(&m_record.wTypeBits)
+            ? ClassifyItemType(m_record.wTypeBits)
             : m_record.adwParamType[6];                         // quirk 3: param[6] overrides
         if (m_record.GetTID3() == 6)
             m_record.dwItemCategoryMask |= 0x40;

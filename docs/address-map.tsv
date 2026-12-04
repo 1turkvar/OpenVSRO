@@ -24385,3 +24385,9 @@ sro_client	0x975850	Construct	SItemExtraData::SItemExtraData
 sro_client	0x975910	Destruct	SItemExtraData::~SItemExtraData
 sro_client	0x82f020	ClearOwnedData	SItemExtraData::ClearOwnedData
 sro_client	0x82f310	ParseExpressionObjects	SItemExtraData::ParseExpressionObjects
+sro_client	0x9733c0	CountSetOptionBits	SRefSetItemGroup::CountEquipSlots
+sro_client	0x9734a0	CompareStringsIgnoreCase	CompareCodeNamePrefix
+sro_client	0x973640	HasLinkedProperty	SItemRecord::HasModelFile
+sro_client	0x973680	GetEquipmentSlotMask	ClassifyItemType
+sro_client	0x9756a0	AddSpecialItemCode	RegisterSpecialItem
+sro_client	0x67cf30	GetStaticList9	GetSpecialItemSet

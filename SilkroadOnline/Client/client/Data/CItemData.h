@@ -43,6 +43,10 @@ struct SItemRecord : public SObjectDefinition
     // 0x973A90 (folded): destroy the 20 param slots, then base dtor 0x9725E0.
     ~SItemRecord();
 
+    // 0x973640 (thiscall): the item has a model -- its own model file, or (when that is empty) the
+    // model file of its original object dwOrgObjID.
+    BOOL HasModelFile() const;
+
     DWORD       dwExt1C0;           // +1C0
     DWORD       dwExt1C4;           // +1C4 low byte used in the set key
     DWORD       dwExt1C8;           // +1C8

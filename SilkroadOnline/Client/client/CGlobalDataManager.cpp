@@ -1333,7 +1333,7 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                 ReadTokenColumn(pLine, &pGroup->str58, &separators);
                 pGroup->byValue74 = (BYTE)ReadIntColumn(pLine);
                 pGroup->adwBonusGroupId[0] = (DWORD)ReadIntColumn(pLine);
-                pGroup->dwValueA4 = 0;
+                pGroup->dwEquipSlotMask = 0;
                 for (int i = 1; i < SRefSetItemGroup::BONUS_COUNT; ++i)
                     pGroup->adwBonusGroupId[i] = (DWORD)ReadIntColumn(pLine);
                 m_hashSetItemGroup.insert(std::make_pair(pGroup->dwID, pGroup));
