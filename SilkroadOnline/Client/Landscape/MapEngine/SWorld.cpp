@@ -1,5 +1,7 @@
+#include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager / IDungeon (winsock2.h before windows.h)
 #include "Landscape/MapEngine/SWorld.h"
 #include <math.h>                               // pow
+#include <stdio.h>                              // sprintf_s
 #include <stdlib.h>                             // free
 #include <string.h>                             // memset, strlen
 #include <new>                                  // operator new
@@ -14,6 +16,7 @@
 #include "client/CMsgHandler.h"
 #include "client/CICharactor.h"                 // the CICharactor list (SetOption 14)
 #include "client/CCObjAnimation.h"              // CCObjAnimation::SetAnimationBlendTime
+#include "client/CDungeonObj.h"                 // IDungeonObj (the placed dungeons' objects)
 
 // SWorld (Landscape\MapEngine\Map.cpp). F1: the layout, the constructor / destructor and the slots the
 // login path calls; the region / block loading (F2), the per-frame update and the environment (F3), the
@@ -85,6 +88,11 @@ namespace
     const int MSG_WORLD_OPTION = 0x809;
     // The file assert lines of Map.cpp.
     const char* const s_szMapFile = "D:\\vss-od\\Silkroad\\Client\\Landscape\\MapEngine\\Map.cpp";
+    const char* const s_szMapCallBackFile = "D:\\vss-od\\Silkroad\\Client\\Landscape\\MapEngine\\MapCallBack.cpp";
+
+    // The terrain grid: a region is 6x6 blocks of 320 units.
+    const int   kBlocksPerRegion = 6;
+    const float kBlockSize       = 320.0f;
 
     // The sampler filters SWorld resets to linear (MIN, MAG, MIP, in this order) for the first
     // nSamplers samplers.
@@ -128,16 +136,16 @@ SWorld::SWorld()
     m_regionCache.m_pfnLoad = LoadRegionCache;
     m_regionCache.m_pfnRelease = ReleaseRegionCache;
     m_blockCache.m_pOwner = this;
-    m_blockCache.m_pfnLoad = CreateBlockForRegion;
-    m_blockCache.m_pfnRelease = ReleaseBlockResources;
-    m_largeObjectCache.m_pOwner = this;
-    m_largeObjectCache.m_pfnRelease = ReleaseLargeObject;
-    m_largeObjectCache.m_pfnCreate = CreateLargeObject;
-    m_lodObjectCache.m_pOwner = this;
-    m_lodObjectCache.m_pfnRelease = ReleaseLodObject;
-    m_lodObjectCache.m_pfnCreate = CreateLodObject;
+    m_blockCache.m_pfnLoad = CreateBlockCache;
+    m_blockCache.m_pfnRelease = ReleaseBlockCache;
+    m_objectCache.m_pOwner = this;
+    m_objectCache.m_pfnRelease = ReleaseMapObject;
+    m_objectCache.m_pfnCreate = CreateMapObject;
+    m_dungeonCache.m_pOwner = this;
+    m_dungeonCache.m_pfnRelease = ReleaseMapDungeon;
+    m_dungeonCache.m_pfnCreate = CreateMapDungeon;
     m_resourceCache.m_pOwner = this;
-    m_resourceCache.m_pfnLoad = ResolveObjectResource;
+    m_resourceCache.m_pfnLoad = LoadObjectResource;
     m_resourceCache.m_pfnRelease = ReleaseObjectResource;
 
     m_vecModelNames.reserve(0x1000);
@@ -164,13 +172,13 @@ SWorld::SWorld()
     m_bL8TextureSupported = 1;
     m_dw26E1 = 1;
     m_dw26E5 = 1;
-    m_dw672C = 0;
+    m_nLoadedObjectModels = 0;
     m_dw26D8 = 0;
     m_b261B = 0;
     m_dw2376 = 0;
     m_dw237A = 0;
-    m_dw7B18 = 0;
-    m_dw7B1C = 1;
+    m_dwResourceModelOption = 0;
+    m_bResourceModelPrepare = 1;
     m_b2384 = 1;
     m_pfnAcquireTexture = NULL;
     m_pfnReleaseTexture = NULL;
@@ -863,14 +871,15 @@ void SWorld::RegisterWorldObject(const char* pszCodeName, WORD wRegionId, const 
 
     SEnvironmentObjectEntry entry;
     memset(&entry, 0, sizeof(entry));
-    entry.fAngle = fAngle;
-    entry.vPosition = D3DXVECTOR3(pPos->x, pPos->y, pPos->z);
-    entry.wRegionId = wRegionId;
+    entry.record.fYaw = fAngle;
+    entry.record.vPosition = D3DXVECTOR3(pPos->x, pPos->y, pPos->z);
+    entry.record.wRegionId = wRegionId;
     entry.dwKey = dwKey;
-    // The 320-unit cell of the position inside its 8x8 cell block.
+    // The 320-unit cell of the position (bits 10..12 x, 13..15 z of the object id; the region loader
+    // numbers the objects of a cell in the low 10 bits).
     int nCellZ = (int)((double)(int)pPos->z / 320.0) & 7;
     int nCellX = (int)((double)(int)pPos->x / 320.0) & 7;
-    entry.dwCell = nCellZ * 8 + nCellX;
+    entry.record.wObjectId = (WORD)((nCellZ * 8 + nCellX) << 10);
 
     int nNameIndex = 0;
     LVector<SModelNameEntry>::Type::iterator itName = m_vecModelNames.begin();
@@ -885,11 +894,305 @@ void SWorld::RegisterWorldObject(const char* pszCodeName, WORD wRegionId, const 
     {
         SModelNameEntry newName;
         newName.strName.assign(pszCodeName, strlen(pszCodeName));
-        newName.dwValue = 0;
+        newName.dwFlags = 0;
         m_vecModelNames.push_back(newName);
         nNameIndex = (int)m_vecModelNames.size() - 1;
     }
 
-    entry.nNameIndex = nNameIndex;
+    entry.record.dwNameIndex = nNameIndex;
     pGroup->listObjects.push_back(entry);
+}
+
+// --- the cache callbacks (MapCallBack.cpp) ----------------------------------------------------------
+
+// 0xA361B0 (m_regionCache): region wRegionId: its place, the handle of its height file "<z>\<x>.m",
+// and the objects of its object file "<z>\<x>.o2" (per cell: a word not used, then the dungeons, the
+// objects and the near objects, each a count and 30-byte placement records; a record flagged
+// FLAG_SKIP drops its slot), then the objects RegisterWorldObject placed in the region (numbered per
+// cell from 0x3FF down).
+BOOL SWorld::LoadRegionCache(void* pOwner, const WORD& wRegionId, SRegionCache** ppRegion)
+{
+    SWorld* pWorld = static_cast<SWorld*>(pOwner);
+    SRegionCache* pRegion = pWorld->m_regionCachePool.Alloc();
+    *ppRegion = pRegion;
+    pRegion->bObjectsPrepared = 0;
+    pRegion->wRegionId = wRegionId;
+    pRegion->vPosition.x = (float)((double)LOBYTE(wRegionId) * kBlockSize * kBlocksPerRegion);
+    pRegion->vPosition.y = 0.0f;
+    pRegion->vPosition.z = (float)((double)HIBYTE(wRegionId) * kBlockSize * kBlocksPerRegion);
+    pWorld->GetRegionOffset(wRegionId, pWorld->m_wCurrentRegion, &pRegion->vOffset);
+
+    char szPath[0x200];
+    sprintf_s(szPath, sizeof(szPath), "%d\\%d.m", HIBYTE(wRegionId), LOBYTE(wRegionId));
+    pRegion->hHeightFile = pWorld->m_pMapFM->Open(szPath, GENERIC_READ, 0);
+    pRegion->bEnvironmentGroupEnabled = 0;
+
+    CJArchiveFm ar;
+    sprintf_s(szPath, sizeof(szPath), "%d\\%d.o2", HIBYTE(wRegionId), LOBYTE(wRegionId));
+    if ( !pWorld->m_pMapFM->OpenArchive(&ar, szPath, GENERIC_READ, 0)
+         && !BSAssertDialog(108, s_szMapCallBackFile, "m_pFMMap->CreateFile(ar,chFileName,GENERIC_READ)") )
+    {
+        __debugbreak();
+    }
+    char szHeader[12] = { 'J', 'M', 'X', 'V' };   // not checked
+    ar.Read(szHeader, sizeof(szHeader));
+
+    for ( int nCellZ = 0; nCellZ < SRegionCache::kCellsPerSide; ++nCellZ )
+    {
+        for ( int nCellX = 0; nCellX < SRegionCache::kCellsPerSide; ++nCellX )
+        {
+            SRegionCell& cell = pRegion->aCell[nCellZ * SRegionCache::kCellsPerSide + nCellX];
+            SMapObjectRecord record;
+            SMapObjectSource source = { 0, &record };
+            WORD wUnused;
+            ar.ReadValue(wUnused);
+
+            WORD nDungeons;
+            ar.ReadValue(nDungeons);
+            if ( nDungeons )
+                cell.vecDungeons.resize(nDungeons, NULL);
+            for ( UINT i = 0; i < nDungeons; ++i )
+            {
+                ar.Read(reinterpret_cast<char*>(&record), sizeof(record));
+                source.dwNameIndex = record.dwNameIndex;
+                cell.vecDungeons[i] = pWorld->m_dungeonCache.AcquireNew(record.GetCacheKey(), source);
+            }
+
+            WORD nObjects;
+            ar.ReadValue(nObjects);
+            if ( nObjects )
+                cell.vecObjects.resize(nObjects, NULL);
+            UINT nStored = 0;
+            for ( UINT i = 0; i < nObjects; ++i )
+            {
+                ar.Read(reinterpret_cast<char*>(&record), sizeof(record));
+                if ( record.byFlags & SMapObjectRecord::FLAG_SKIP )
+                {
+                    cell.vecObjects.resize(cell.vecObjects.size() - 1, NULL);
+                    continue;
+                }
+                DWORD dwKey = record.GetCacheKey();
+                source.dwNameIndex = record.dwNameIndex;
+                SIsBig* pObject = pWorld->m_objectCache.AcquireNew(dwKey, source);
+                if ( pObject->record.byNameFlags & SMapObjectRecord::NAME_LARGE )
+                    pRegion->mapLargeObjects[dwKey] = pObject;
+                cell.vecObjects[nStored++] = pObject;
+            }
+
+            WORD nNearObjects;
+            ar.ReadValue(nNearObjects);
+            if ( nNearObjects )
+                cell.vecNearObjects.resize(nNearObjects, NULL);
+            nStored = 0;
+            for ( UINT i = 0; i < nNearObjects; ++i )
+            {
+                ar.Read(reinterpret_cast<char*>(&record), sizeof(record));
+                if ( record.byFlags & SMapObjectRecord::FLAG_SKIP )
+                {
+                    cell.vecNearObjects.resize(cell.vecNearObjects.size() - 1, NULL);
+                    continue;
+                }
+                source.dwNameIndex = record.dwNameIndex;
+                cell.vecNearObjects[nStored++] = pWorld->m_objectCache.AcquireNew(record.GetCacheKey(), source);
+            }
+        }
+    }
+
+    // The objects RegisterWorldObject placed in the region.
+    LHashMap<DWORD, SEnvironmentGroup*>::Type::iterator itGroup = pWorld->m_mapEnvironmentGroups.find(wRegionId);
+    if ( itGroup != pWorld->m_mapEnvironmentGroups.end() )
+    {
+        SEnvironmentGroup* pGroup = itGroup->second;
+        int anSerial[SRegionCache::kCellCount];
+        for ( int nCell = 0; nCell < SRegionCache::kCellCount; ++nCell )
+            anSerial[nCell] = -1;
+        for ( LList<SEnvironmentObjectEntry>::Type::iterator it = pGroup->listObjects.begin();
+              it != pGroup->listObjects.end(); ++it )
+        {
+            SMapObjectRecord record = it->record;
+            int nCell = ((record.wObjectId >> 10) & 7) + SRegionCache::kCellsPerSide * (record.wObjectId >> 13);
+            record.wObjectId = (WORD)((record.wObjectId & ~0x3FF) | (anSerial[nCell] & 0x3FF));
+            --anSerial[nCell];
+            SMapObjectSource source = { record.dwNameIndex, &record };
+            SIsBig* pObject = pWorld->m_objectCache.AcquireNew(record.GetCacheKey(), source);
+            pObject->dwPlacementKey = it->dwKey;
+            pRegion->aCell[nCell].vecObjects.push_back(pObject);
+        }
+        if ( pGroup->bEnabled )
+            pRegion->bEnvironmentGroupEnabled = 1;
+    }
+    return TRUE;
+}
+
+// 0xA36BB0 (m_regionCache): the height file closed, every object of the cells released (an object with
+// a placement key is unbound first), the lists and the large-object map emptied, the texture reset and
+// the region given back to the pool.
+void SWorld::ReleaseRegionCache(void* pOwner, SRegionCache* pRegion)
+{
+    SWorld* pWorld = static_cast<SWorld*>(pOwner);
+    if ( pRegion->hHeightFile != INVALID_HANDLE_VALUE )
+        pWorld->m_pMapFM->Close(pRegion->hHeightFile);
+
+    for ( int nCell = 0; nCell < SRegionCache::kCellCount; ++nCell )
+    {
+        SRegionCell& cell = pRegion->aCell[nCell];
+        for ( UINT i = 0; i < cell.vecDungeons.size(); ++i )
+            pWorld->m_dungeonCache.Release(cell.vecDungeons[i]->record.GetCacheKey());
+        for ( UINT i = 0; i < cell.vecObjects.size(); ++i )
+        {
+            SIsBig* pObject = cell.vecObjects[i];
+            if ( pObject->dwPlacementKey && pObject->dwPlacementKey != (DWORD)-1 && pWorld->m_pfnBindControl )
+                pWorld->m_pfnBindControl(1, pObject->dwPlacementKey, &pObject->pResource);
+            pWorld->m_objectCache.Release(pObject->record.GetCacheKey());
+        }
+        for ( UINT i = 0; i < cell.vecNearObjects.size(); ++i )
+            pWorld->m_objectCache.Release(cell.vecNearObjects[i]->record.GetCacheKey());
+        cell.vecDungeons.clear();
+        cell.vecObjects.clear();
+        cell.vecNearObjects.clear();
+    }
+    pRegion->mapLargeObjects.clear();
+    pRegion->texture.ResetTexture();
+    pWorld->m_regionCachePool.Free(pRegion);
+}
+
+// 0xA35C50 (m_blockCache): block x << 8 | z << 20 of a region the map has (m_abRegionMap): placed in
+// its region (a reference of the region), its 2575 bytes read from the region's height file, its
+// bounds (the water raises the top), its height planes fitted. FALSE for a region the map lacks.
+BOOL SWorld::CreateBlockCache(void* pOwner, const DWORD& dwBlockKey, SBlockCache** ppBlock)
+{
+    SWorld* pWorld = static_cast<SWorld*>(pOwner);
+    DWORD dwKey = dwBlockKey;
+    UINT nBlockX = (dwKey >> 8) & 0xFFF;
+    UINT nBlockZ = dwKey >> 20;
+    UINT nCellX = nBlockX % kBlocksPerRegion;
+    UINT nCellZ = nBlockZ % kBlocksPerRegion;
+    WORD wRegionId = MAKEWORD(nBlockX / kBlocksPerRegion, nBlockZ / kBlocksPerRegion);
+    if ( !pWorld->IsRegionPresent(wRegionId) )
+        return FALSE;
+
+    SBlockCache* pBlock = pWorld->m_blockCachePool.Alloc();
+    *ppBlock = pBlock;
+    pBlock->dwKey = dwKey;
+    pBlock->dwCellKey = (pBlock->dwCellKey & 0xFF) | (nCellX << 8) | (nCellZ << 20);
+    pWorld->GetRegionOffset(wRegionId, pWorld->m_wCurrentRegion, &pBlock->vPosition);
+    pBlock->vPosition.x = (float)((double)nCellX * kBlockSize + pBlock->vPosition.x);
+    pBlock->vPosition.z = (float)((double)kBlockSize * nCellZ + pBlock->vPosition.z);
+    pBlock->wRegionId = wRegionId;
+
+    SRegionCache* pRegion = pWorld->m_regionCache.Acquire(wRegionId);
+    UINT nCell = nCellX + kBlocksPerRegion * nCellZ;
+    pBlock->pCell = &pRegion->aCell[nCell];
+    pBlock->pRegion = pRegion;
+    pBlock->pCell->byPrepared = 0;
+    // The height file: a 12-byte header, then the blocks cell by cell.
+    pWorld->m_pMapFM->Seek(pRegion->hHeightFile, (LONG)(sizeof(SBlockMapData) * nCell + 12), FILE_BEGIN);
+    DWORD dwRead;
+    pWorld->m_pMapFM->Read(pRegion->hHeightFile, &pBlock->mapData, sizeof(SBlockMapData), &dwRead);
+    if ( pRegion->bEnvironmentGroupEnabled )
+    {
+        pBlock->mapData.byWaterType = SBlockMapData::WATER_NONE;
+        pBlock->mapData.byWaterFlag = 0;
+    }
+
+    pBlock->vLocalMin = D3DXVECTOR3(0.0f, pBlock->mapData.fHeightMin, 0.0f);
+    pBlock->vLocalMax = D3DXVECTOR3(kBlockSize, pBlock->mapData.fHeightMax, kBlockSize);
+    BYTE byWaterFlag = pBlock->mapData.byWaterFlag;
+    if ( byWaterFlag != 0xFF && byWaterFlag && pBlock->mapData.fWaterHeight >= pBlock->vLocalMax.y )
+        pBlock->vLocalMax.y = pBlock->mapData.fWaterHeight;
+    pBlock->vWorldMin = pBlock->vPosition + pBlock->vLocalMin;
+    pBlock->vWorldMax = pBlock->vPosition + pBlock->vLocalMax;
+    pBlock->pAlphaTexture = NULL;
+    pBlock->bAlphaBuilt = 0;
+    pBlock->FitTerrainHeightPlanes();
+    return TRUE;
+}
+
+// 0xA35390 (m_blockCache): the alpha texture, the four terrain layers and the vertex buffer released,
+// the region's reference dropped and the block given back to the pool.
+void SWorld::ReleaseBlockCache(void* pOwner, SBlockCache* pBlock)
+{
+    SWorld* pWorld = static_cast<SWorld*>(pOwner);
+    if ( pBlock->pAlphaTexture )
+        pBlock->pAlphaTexture->Release();   // the pointer is not cleared
+    for ( int nLayer = 0; nLayer < SBlockCache::kLayerCount; ++nLayer )
+        pBlock->ReleaseTerrainLayer(nLayer);
+    g_GlobalObj.GetResourceManager()->DestroyStaticVertexBuffer(pBlock->pVertexBuffer);
+    pWorld->m_regionCache.Release(pBlock->wRegionId);
+    pWorld->m_blockCachePool.Free(pBlock);
+}
+
+// 0xA33530 (m_objectCache): an object from the pool; a named one links its name entry and copies the
+// placement record (the entry's flags written into the record first).
+BOOL SWorld::CreateMapObject(void* pOwner, const SMapObjectSource& source, SIsBig** ppObject)
+{
+    SWorld* pWorld = static_cast<SWorld*>(pOwner);
+    SIsBig* pObject = pWorld->m_largeObjectPool.Alloc();
+    *ppObject = pObject;
+    if ( source.dwNameIndex & SMapObjectRecord::NO_NAME )
+    {
+        pObject->pName = NULL;
+        return TRUE;
+    }
+    SModelNameEntry& name = pWorld->m_vecModelNames[source.dwNameIndex];
+    pObject->pName = &name;
+    if ( source.pRecord )
+    {
+        source.pRecord->byNameFlags = (BYTE)name.dwFlags;
+        pObject->record = *source.pRecord;
+    }
+    return TRUE;
+}
+
+// 0xA31CD0 (m_objectCache): the object's model back to the resource manager, the object to the pool.
+void SWorld::ReleaseMapObject(void* pOwner, SIsBig* pObject)
+{
+    SWorld* pWorld = static_cast<SWorld*>(pOwner);
+    if ( pObject->pResource )
+    {
+        g_GlobalObj.GetResourceManager()->DestroyCompoundObject(pObject->pResource);
+        pObject->pResource = NULL;
+        --pWorld->m_nLoadedObjectModels;
+    }
+    pWorld->m_largeObjectPool.Free(pObject);
+}
+
+// 0xA335B0 (m_dungeonCache): a new placed dungeon linked to its name entry, the placement record copied
+// (the entry's flags written into the record first). No check of the name index here.
+BOOL SWorld::CreateMapDungeon(void* pOwner, const SMapObjectSource& source, SMapDungeon** ppDungeon)
+{
+    SWorld* pWorld = static_cast<SWorld*>(pOwner);
+    SMapDungeon* pDungeon = new SMapDungeon;   // operator new(0xDF)
+    *ppDungeon = pDungeon;
+    pDungeon->ClearLinks();
+    SModelNameEntry& name = pWorld->m_vecModelNames[source.dwNameIndex];
+    pDungeon->pName = &name;
+    if ( source.pRecord )
+    {
+        source.pRecord->byNameFlags = (BYTE)name.dwFlags;
+        pDungeon->record = *source.pRecord;
+    }
+    return TRUE;
+}
+
+// 0xA306C0 (m_dungeonCache): the dungeon object deleted, the placement freed.
+void SWorld::ReleaseMapDungeon(void* /*pOwner*/, SMapDungeon* pDungeon)
+{
+    if ( pDungeon->pDungeonObj )
+        delete pDungeon->pDungeonObj;   // its scalar deleting destructor (slot 0)
+    delete pDungeon;                    // free (operator new is malloc in this CRT)
+}
+
+// 0xA306F0 (m_resourceCache): the model of the name (LoadObjectModel with the world's options).
+BOOL SWorld::LoadObjectResource(void* pOwner, const LString& strName, void** ppResource)
+{
+    SWorld* pWorld = static_cast<SWorld*>(pOwner);
+    *ppResource = pWorld->LoadObjectModel(strName, pWorld->m_dwResourceModelOption, pWorld->m_bResourceModelPrepare);
+    return TRUE;
+}
+
+// 0xA30720 (m_resourceCache): the model back to the resource manager.
+void SWorld::ReleaseObjectResource(void* /*pOwner*/, void* pResource)
+{
+    g_GlobalObj.GetResourceManager()->DestroyCompoundObject(pResource);
 }

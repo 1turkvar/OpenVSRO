@@ -1790,6 +1790,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMagicOptGroupRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorld.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorldSlotArray.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SBlockCache.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SRegionCache.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SIsBig.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SMapDungeon.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegDataMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCOSDataMgr.obj \

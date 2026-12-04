@@ -27,7 +27,9 @@ public:
     // phase hook (0x84C700).
     typedef IDirect3DTexture9* (__cdecl* PFN_ACQUIRE_TEXTURE)(const LString& strName);
     typedef int (__cdecl* PFN_RELEASE_TEXTURE)(const LString& strName);
-    typedef int (__cdecl* PFN_BIND_CONTROL)(int nArg0, int nArg1, int nArg2);
+    // The control binder: an object placed with a key (RegisterWorldObject) gets its model bound
+    // (nMode 0, when the model is made) or unbound (1, when the object is released).
+    typedef int (__cdecl* PFN_BIND_CONTROL)(int nMode, DWORD dwKey, void** ppModel);
     typedef int (__cdecl* PFN_RENDER_PHASE)(int nPhase);
 
     virtual bool  PrepareRegionArea(WORD wRegionId, const D3DXVECTOR3* pExtent) = 0;            // 0

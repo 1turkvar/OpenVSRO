@@ -34,6 +34,8 @@
 #include "Landscape/MapEngine/SBlockCache.h"
 #include "Landscape/MapEngine/SRegionCache.h"
 #include "Landscape/MapEngine/SIsBig.h"
+#include "Landscape/MapEngine/SMapDungeon.h"
+#include "Landscape/MapEngine/SMapObjectSource.h"
 #include "Landscape/MapEngine/SLOD.h"
 #include "Landscape/MapEngine/SDecalObj2.h"
 #include "Landscape/MapEngine/SNamedHashMap.h"
@@ -66,11 +68,12 @@ struct SWorld : public IMAP
     static const unsigned __int64 kTagLodObject     = 0x4D41503030340000ui64;   // "MAP004"
     static const unsigned __int64 kTagDecalObject   = 0x4D41503030350000ui64;   // "MAP005"
 
-    typedef SRefCache<WORD, SRegionCache*>      RegionCache;
-    typedef SRefCache<DWORD, SBlockCache*>      BlockCache;
-    typedef SRefCacheEx<DWORD, SIsBig*>         LargeObjectCache;
-    typedef SRefCacheEx<DWORD, SLOD*>           LodObjectCache;
-    typedef SRefCache<LString, void*>           ResourceCache;
+    // The caches and the names Map.cpp's asserts give them (UnloadWorldCaches 0xA1B390).
+    typedef SRefCache<WORD, SRegionCache*>                          RegionCache;    // "m_RegionCache"
+    typedef SRefCache<DWORD, SBlockCache*>                          BlockCache;     // "m_BlockCache"
+    typedef SRefCacheEx<DWORD, SIsBig*, SMapObjectSource>           ObjectCache;    // "m_Object"
+    typedef SRefCacheEx<DWORD, SMapDungeon*, SMapObjectSource>      DungeonCache;   // "m_Dungeon"
+    typedef SRefCache<LString, void*>                               ResourceCache;  // "m_sCObj"
 
     // 0xA2F370
     SWorld();
@@ -135,6 +138,12 @@ struct SWorld : public IMAP
     virtual void  SetEnvironmentGroupEnabled(BOOL bEnable, DWORD dwRegionId);               // 46 0xA28820 (F3)
 
     // --- non-virtual members the ported slots call (F2..F7) ---
+    // Inline (CreateBlockCache 0xA35C50): the map has region wRegionId (its bit in m_abRegionMap,
+    // most significant bit first).
+    BOOL IsRegionPresent(WORD wRegionId) const
+    {
+        return (m_abRegionMap[wRegionId >> 3] & (0x80 >> (wRegionId & 7))) != 0;
+    }
     // 0xA0D1B0 (1313 bytes): the water / rain / snow and environment textures (LoadMapInfo).
     void  LoadEnvironmentTextures();
     // 0x9FB180 (104 bytes): bind the shadow render surface (Draw).
@@ -146,17 +155,24 @@ struct SWorld : public IMAP
     // 0xA21280 (3618 bytes): the sun flare (Draw).
     void  DrawSunFlare();
 
-    // --- the cache callbacks (__thiscall on the owner in the original; F2) ---
-    static BOOL LoadRegionCache(void* pOwner, const WORD& wRegionId, SRegionCache** ppRegion);     // 0xA361B0
-    static void ReleaseRegionCache(void* pOwner, SRegionCache* pRegion);                           // 0xA36BB0
-    static BOOL CreateBlockForRegion(void* pOwner, const DWORD& dwBlockKey, SBlockCache** ppBlock); // 0xA35C50
-    static void ReleaseBlockResources(void* pOwner, SBlockCache* pBlock);                          // 0xA35390
-    static BOOL CreateLargeObject(void* pOwner, const DWORD& dwKey, SIsBig** ppObject);           // 0xA33530
-    static void ReleaseLargeObject(void* pOwner, SIsBig* pObject);                                 // 0xA31CD0
-    static BOOL CreateLodObject(void* pOwner, const DWORD& dwKey, SLOD** ppObject);               // 0xA335B0
-    static void ReleaseLodObject(void* pOwner, SLOD* pObject);                                     // 0xA306C0
-    static BOOL ResolveObjectResource(void* pOwner, const LString& strName, void** ppResource);    // 0xA306F0
-    static void ReleaseObjectResource(void* pOwner, void* pResource);                              // 0xA30720
+    // 0x9FE760 (399 bytes, F2 follow-up, unported; the index files it as the free
+    // LoadResourceByExtension, the callers pass g_World in ecx): the model of strName from the resource
+    // manager by the name's last letter ('d': a compound, 'r': a resource made into a compound with
+    // dwOption, prepared when bPrepare); NULL and a trace "LoadResource(%s) Fail" when it fails.
+    void* LoadObjectModel(const LString& strName, DWORD dwOption, DWORD bPrepare);
+
+    // --- the cache callbacks (MapCallBack.cpp; __thiscall on the owner in the original, the rewrite's
+    // caches pass the owner explicitly) ---
+    static BOOL LoadRegionCache(void* pOwner, const WORD& wRegionId, SRegionCache** ppRegion);          // 0xA361B0
+    static void ReleaseRegionCache(void* pOwner, SRegionCache* pRegion);                                // 0xA36BB0
+    static BOOL CreateBlockCache(void* pOwner, const DWORD& dwBlockKey, SBlockCache** ppBlock);         // 0xA35C50
+    static void ReleaseBlockCache(void* pOwner, SBlockCache* pBlock);                                   // 0xA35390
+    static BOOL CreateMapObject(void* pOwner, const SMapObjectSource& source, SIsBig** ppObject);       // 0xA33530
+    static void ReleaseMapObject(void* pOwner, SIsBig* pObject);                                        // 0xA31CD0
+    static BOOL CreateMapDungeon(void* pOwner, const SMapObjectSource& source, SMapDungeon** ppDungeon); // 0xA335B0
+    static void ReleaseMapDungeon(void* pOwner, SMapDungeon* pDungeon);                                 // 0xA306C0
+    static BOOL LoadObjectResource(void* pOwner, const LString& strName, void** ppResource);            // 0xA306F0
+    static void ReleaseObjectResource(void* pOwner, void* pResource);                                   // 0xA30720
 
 public:
     // +0x0000 vftable (IMAP)
@@ -192,8 +208,8 @@ public:
     WORD                    m_w238D;                    // +0x238D
     RegionCache             m_regionCache;              // +0x238F region -> SRegionCache (keeps none retired)
     BlockCache              m_blockCache;               // +0x23B7 block -> SBlockCache (SetOption 8: 800 .. 2048 retired)
-    LargeObjectCache        m_largeObjectCache;         // +0x23DF (256 retired)
-    LodObjectCache          m_lodObjectCache;           // +0x240B (64 retired)
+    ObjectCache             m_objectCache;              // +0x23DF the regions' map objects by key (256 retired)
+    DungeonCache            m_dungeonCache;             // +0x240B the dungeons placed on the map by key (64 retired)
     ResourceCache           m_resourceCache;            // +0x2437 name -> resource (256 retired)
     CInstPool<kTagBlockCache, SBlockCache, kPoolBlockCache, 1>    m_blockCachePool;   // +0x245F
     CInstPool<kTagRegionCache, SRegionCache, kPoolRegionCache, 1> m_regionCachePool;  // +0x24BB
@@ -266,7 +282,7 @@ public:
     DWORD                   m_dw671C;                   // +0x671C
     DWORD                   m_nTextureLodGeneration;    // +0x6720 SetOption 14 counts up
     BYTE                    m_ab6724[8];                // +0x6724
-    DWORD                   m_dw672C;                   // +0x672C
+    int                     m_nLoadedObjectModels;      // +0x672C SIsBig models loaded (ReleaseMapObject counts down)
     IUnknown*               m_pDeviceObject6730;        // +0x6730 released by OnDeviceDeleted
     IUnknown*               m_pDeviceObject6734;        // +0x6734
     IUnknown*               m_pDeviceObject6738;        // +0x6738
@@ -299,8 +315,8 @@ public:
     BYTE                    m_ab6910[8];                // +0x6910
     IDirect3DTexture9*      m_apTerrainTexture[kTerrainTextureCount]; // +0x6918 (SetOption 5: their LOD)
     D3DGAMMARAMP            m_gammaRamp;                // +0x7518 SetOption 0
-    DWORD                   m_dw7B18;                   // +0x7B18
-    DWORD                   m_dw7B1C;                   // +0x7B1C 1
+    DWORD                   m_dwResourceModelOption;    // +0x7B18 LoadObjectResource's dwOption (0)
+    DWORD                   m_bResourceModelPrepare;    // +0x7B1C LoadObjectResource's bPrepare (1)
     IFileManager*           m_pMapFM;                   // +0x7B20 SetFileManagers (Map.pk2)
     IFileManager*           m_pDataFM;                  // +0x7B24 SetFileManagers (Data.pk2)
     DWORD                   m_dwMapResource;            // +0x7B28 GetMapResource
@@ -347,8 +363,8 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_b238C)                  == 0x238C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_w238D)                  == 0x238D);
 C_ASSERT(FIELD_OFFSET(SWorld, m_regionCache)            == 0x238F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_blockCache)             == 0x23B7);
-C_ASSERT(FIELD_OFFSET(SWorld, m_largeObjectCache)       == 0x23DF);
-C_ASSERT(FIELD_OFFSET(SWorld, m_lodObjectCache)         == 0x240B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_objectCache)            == 0x23DF);
+C_ASSERT(FIELD_OFFSET(SWorld, m_dungeonCache)           == 0x240B);
 C_ASSERT(FIELD_OFFSET(SWorld, m_resourceCache)          == 0x2437);
 C_ASSERT(FIELD_OFFSET(SWorld, m_blockCachePool)         == 0x245F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_regionCachePool)        == 0x24BB);
@@ -421,7 +437,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_apBlockVertexBuffer)    == 0x2FFC);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dw671C)                 == 0x671C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nTextureLodGeneration)  == 0x6720);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab6724)                 == 0x6724);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw672C)                 == 0x672C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_nLoadedObjectModels)    == 0x672C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pDeviceObject6730)      == 0x6730);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pDeviceObject6734)      == 0x6734);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pDeviceObject6738)      == 0x6738);
@@ -454,8 +470,8 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_ab690B)                 == 0x690B);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab6910)                 == 0x6910);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apTerrainTexture)       == 0x6918);
 C_ASSERT(FIELD_OFFSET(SWorld, m_gammaRamp)              == 0x7518);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw7B18)                 == 0x7B18);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw7B1C)                 == 0x7B1C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_dwResourceModelOption)  == 0x7B18);
+C_ASSERT(FIELD_OFFSET(SWorld, m_bResourceModelPrepare)  == 0x7B1C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pMapFM)                 == 0x7B20);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pDataFM)                == 0x7B24);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dwMapResource)          == 0x7B28);
@@ -470,7 +486,8 @@ C_ASSERT(sizeof(SWorld) == 0x7BB4);
 
 // The members' own sizes the packed layout relies on.
 C_ASSERT(sizeof(SWorld::RegionCache)       == 0x28);
-C_ASSERT(sizeof(SWorld::LargeObjectCache)  == 0x2C);
+C_ASSERT(sizeof(SWorld::ObjectCache)       == 0x2C);
+C_ASSERT(sizeof(SWorld::DungeonCache)      == 0x2C);
 C_ASSERT(sizeof(SWorld::ResourceCache)     == 0x28);
 C_ASSERT(sizeof(SNamedHashMap<DWORD>)      == 0x45);
 C_ASSERT(sizeof(LHashMap<DWORD, DWORD>::Type) == 0x28);
