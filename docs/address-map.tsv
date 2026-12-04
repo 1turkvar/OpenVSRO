@@ -22709,3 +22709,37 @@ sro_client	0x80d040	sub_80D040	CIFSimpleListCtrl::GetClassMetadataValue (vslot 1
 sro_client	0x80d0d0	sub_80D0D0	CIFSimpleListCtrl::~CIFSimpleListCtrl (scalar deleting, vslot 2)
 sro_client	0x80d030	sub_80D030	CIFSimpleListCtrl::~CIFSimpleListCtrl (CTextBoard this-adjust thunk)
 sro_client	0x80cb60	nullsub_2257	CIFSimpleListCtrl::VirtualHook50 (vslot 50)
+sro_client	0x80e820	sub_80E820	CIFOListCtrl::CIFOListCtrl
+sro_client	0x80d950	sub_80D950	CIFOListCtrl::~CIFOListCtrl
+sro_client	0x80dda0	sub_80DDA0	CIFOListCtrl::~CIFOListCtrl (scalar deleting, vslot 2)
+sro_client	0x80dab0	sub_80DAB0	CIFOListCtrl::~CIFOListCtrl (CTextBoard this-adjust thunk)
+sro_client	0x80eb60	sub_80EB60	CIFOListCtrl::CreateObject
+sro_client	0x80f010	sub_80F010	CIFOListCtrl::DestroyObject
+sro_client	0x80daa0	sub_80DAA0	CIFOListCtrl::GetClassMetadataAddress (vslot 0)
+sro_client	0x80dac0	sub_80DAC0	CIFOListCtrl::GetClassMetadataValue (vslot 1)
+sro_client	0x80cba0	sub_80CBA0	CIFOListCtrl::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x80d0f0	sub_80D0F0	CIFOListCtrl::ReturnMinusOneForArgument (vslot 4, column id -> 10000)
+sro_client	0x80d130	sub_80D130	CIFOListCtrl::UpdateChildrenAndOrder (vslot 12, hover row)
+sro_client	0x80ebd0	sub_80EBD0	CIFOListCtrl::DispatchEnabledPhases (vslot 13)
+sro_client	0x80cde0	nullsub_2258	CIFOListCtrl::OnWndMessage (vslot 19)
+sro_client	0x80cdf0	sub_80CDF0	CIFOListCtrl::NotifyParentItemSelected
+sro_client	0x80ce30	sub_80CE30	CIFOListCtrl::NotifyParentItemActivated
+sro_client	0x80eed0	sub_80EED0	CIFOListCtrl::AddColumn
+sro_client	0x80e390	sub_80E390	CIFOListCtrl::SetColumnAlignment
+sro_client	0x80e4d0	sub_80E4D0	CIFOListCtrl::SetMaxVisibleRows
+sro_client	0x80e530	sub_80E530	CIFOListCtrl::SetRowHeight
+sro_client	0x80ddc0	sub_80DDC0	CIFOListCtrl::ClearRows
+sro_client	0x80de20	sub_80DE20	CIFOListCtrl::InsertRow
+sro_client	0x80e130	sub_80E130	CIFOListCtrl::SetCellText
+sro_client	0x80e260	sub_80E260	CIFOListCtrl::GetCellText
+sro_client	0x80e2c0	sub_80E2C0	CIFOListCtrl::GetCellData
+sro_client	0x80e640	sub_80E640	CIFOListCtrl::FindRowByText
+sro_client	0x80e320	sub_80E320	CIFOListCtrl::SetSelectedRow
+sro_client	0x80e3f0	sub_80E3F0	CIFOListCtrl::SetFirstVisibleRow
+sro_client	0x80cd50	sub_80CD50	CIFOListCtrl::SetHighlightRect
+sro_client	0x80d5d0	sub_80D5D0	CIFOListCtrl::SetSelectionTexture
+sro_client	0x80d690	sub_80D690	CIFOListCtrl::SetHoverTexture
+sro_client	0x80cbb0	sub_80CBB0	CIFOListCtrl::UpdateSelectionVertices
+sro_client	0x80cc80	sub_80CC80	CIFOListCtrl::UpdateHoverVertices
+sro_client	0x638c20	sub_638C20	CIFListCtrl::SetRowHeight
+sro_client	0x638c40	sub_638C40	CIFListCtrl::GetItems

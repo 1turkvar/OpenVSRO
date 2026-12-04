@@ -131,8 +131,11 @@ public:
     void  SetTextWidthRect(unsigned char b) { m_bTextWidthRect = b; }
     // 0x638D50
     void  SetOption388(unsigned char b) { m_by388 = b; }
-    // 0x638C30 (inlined accessor)
+    // 0x638C30 / 0x638C20 (inlined accessors)
     int   GetRowHeight() const { return m_nRowHeight; }
+    void  SetRowHeight(int nHeight) { m_nRowHeight = nHeight; }
+    // 0x638C40 (inlined accessor): the rows.
+    LList<SIFListItem>::Type* GetItems() { return &m_items; }
 
     enum
     {
