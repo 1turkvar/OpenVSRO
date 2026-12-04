@@ -30,8 +30,6 @@ extern void* g_pNGFontAtlas_11123CD;   // 0x11123CD (atlas-manager object; "this
 
 // ---- SNGFont (font-face) foreign members (GDI font creation is out of scope) ----
 extern void  (__thiscall* InitializeFontObjectString)(SNGFont* self);       // 0x468A50 ctor-string init
-extern int   (__thiscall* SNGFont_CreateFaces)(SNGFont* self, int height, short pointSize,
-                                               const char* name, char a, char b, char c); // 0xBAA110
 
 // ---- device DCs ------------------------------------------------------------
 HDC g_hFontDC_1119FFC = NULL;           // 0x1119FFC  CreateCompatibleDC(engine DC); font rasterisation
@@ -242,8 +240,8 @@ int CNGFontCharManager::CreateAndRegisterFont(const char* name, int height, shor
     else
         font = NULL;
 
-    // quirk: SNGFont_CreateFaces runs even when allocation failed (font == NULL).
-    if (SNGFont_CreateFaces(font, height, pointSize, name, 0, 1, 0))
+    // quirk: CreateFaces runs even when allocation failed (font == NULL).
+    if (font->CreateFaces(height, pointSize, name, 0, 1, 0))
     {
         m_fonts.push_back(font);
         return 1;
@@ -268,6 +266,55 @@ BOOL ReleaseEngineDC()
         DeleteDC(g_hEngineDC_110FAB0);
     g_hEngineDC_110FAB0 = NULL;
     return TRUE;
+}
+
+// 0xBAA110
+BOOL SNGFont::CreateFaces(int nHeight, int nPointSize, const char* pszName, BYTE bItalic, BYTE bBold,
+                          BYTE bUnderline)
+{
+    height = nHeight;
+    pointSize = nPointSize;
+    curStyle = 0;
+    name.assign(pszName, strlen(pszName));
+    const BYTE abWanted[STYLE_COUNT] = { 1, bItalic, bBold, bUnderline };
+    for (int i = 0; i < STYLE_COUNT; ++i)
+    {
+        if (!abWanted[i])
+        {
+            hFont[i] = NULL;
+            continue;
+        }
+        LOGFONTA lf;
+        lf.lfHeight = -MulDiv(pointSize, 96, 72);    // points at 96 dpi
+        lf.lfWidth = 0;
+        lf.lfEscapement = 0;
+        lf.lfOrientation = 0;
+        lf.lfWeight = (i == STYLE_BOLD) ? 600 : 0;
+        lf.lfItalic = (i == STYLE_ITALIC) ? 1 : 0;
+        lf.lfUnderline = (i == STYLE_UNDERLINE) ? 1 : 0;
+        lf.lfStrikeOut = 0;
+        lf.lfCharSet = DEFAULT_CHARSET;
+        lf.lfOutPrecision = 0;
+        lf.lfClipPrecision = 0;
+        lf.lfQuality = 0;
+        lf.lfPitchAndFamily = 0;
+        strncpy_s(lf.lfFaceName, LF_FACESIZE, name.c_str(), _TRUNCATE);   // at most 31 characters
+        hFont[i] = CreateFontIndirectA(&lf);
+        if (hFont[i])
+        {
+            SelectObject(g_hEngineDC_110FAB0, hFont[i]);
+            GetTextMetricsA(g_hEngineDC_110FAB0, &tm[i]);
+        }
+    }
+    return TRUE;
+}
+
+// 0xBAA0C0
+SIZE* SNGFont::MeasureWideString(SIZE* pOut, const LWString* pText, int nStyle)
+{
+    SelectObject(g_hEngineDC_110FAB0, hFont[nStyle]);
+    GetTextExtentPoint32W(g_hEngineDC_110FAB0, pText->c_str(), (int)pText->size(), pOut);
+    return pOut;
 }
 
 // 0xBA9F80

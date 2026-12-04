@@ -84,9 +84,6 @@ extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar
 // CIFMessageBox (unported). pfnOnButton: the plain function a button of the box calls.
 extern void (__thiscall* CIFMessageBox_SwitchBoxType)(CGWnd* pBox, int nType);                             // 0x643C20
 extern void (__thiscall* CIFMessageBox_SetupMessageBox)(CGWnd* pBox, int nType, void (*pfnOnButton)());    // 0x644C90
-// SNGFont (font creation is foreign): build the GDI faces of a font record.
-extern int  (__thiscall* SNGFont_CreateFaces)(SNGFont* pFont, int nHeight, short nPointSize,
-                                              const char* pszName, char a, char b, char c);                // 0xBAA110
 
 // Free functions (unported).
 // 0x849C70: scale an interface window from the 1024x768 layout to the screen.
@@ -571,8 +568,7 @@ int CPSTitle::ReturnZeroForArgument(void* pArg)
                         // BUG(CL-1202): the font record is a local: the button keeps a handle to it after
                         // it is gone (and its GDI faces are never released).
                         SNGFont font;
-                        SNGFont_CreateFaces(&font, 2, 10, WideToLString(GetUiText(L"UIC_STT_FONTNAME")).c_str(),
-                                            0, 0, 0);
+                        font.CreateFaces(2, 10, WideToLString(GetUiText(L"UIC_STT_FONTNAME")).c_str(), 0, 0, 0);
                         m_pBlockDetailWnd->SetFontHandle((int)(INT_PTR)&font);
                         m_pBlockDetailWnd->SetLayoutValue1(0);
                         m_pBlockDetailWnd->SetText(L"[Block Detail]");

@@ -22854,3 +22854,5 @@ sro_client	0x635200	sub_635200	CIFEdit::HideCompositionTarget
 sro_client	0x635390	sub_635390	UpdateImeLayoutInfo
 sro_client	0x6362d0	sub_6362D0	TruncateMultiByte (CIFEdit.cpp)
 sro_client	0x636bd0	sub_636BD0	GetClipboardText (CIFEdit.cpp)
+sro_client	0xbaa110	sub_BAA110	SNGFont::CreateFaces
+sro_client	0xbaa0c0	sub_BAA0C0	SNGFont::MeasureWideString

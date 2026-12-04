@@ -35,9 +35,6 @@ CGFXVideo3d*    g_pCamera = NULL;        // 0x0110F7EC the video object (CGFXVid
 DWORD CGFXMainFrame::s_dwLastFrameUpdateTick = 0;   // 0x0110F998
 DWORD CGFXMainFrame::s_dwSavedFocusWindowId = 0;    // 0x0110F99C
 
-// SNGFont's face builder (GDI CreateFontIndirect x4 + GetTextMetrics; unported).
-extern int (__thiscall* SNGFont_CreateFaces)(SNGFont* self, int height, short pointSize,
-                                             const char* name, char a, char b, char c);   // 0xBAA110
 
 
 namespace
@@ -543,7 +540,7 @@ char CGFXMainFrame::CreateFontFace(int nHeight, short nPointSize, const char* ps
     // Plain operator new (malloc); like the original, the face is built even when the allocation
     // failed, and it is not freed when the build fails.
     SNGFont* pFont = new SNGFont;
-    if ( SNGFont_CreateFaces(pFont, nHeight, nPointSize, pszName, cArg4, cArg5, cArg6) )
+    if ( pFont->CreateFaces(nHeight, nPointSize, pszName, cArg4, cArg5, cArg6) )
     {
         m_fonts.push_back(pFont);
         return 1;

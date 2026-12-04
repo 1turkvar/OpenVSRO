@@ -21,11 +21,6 @@ extern DWORD g_tssAlphaOp_1112860;    // 0x1112860  stage0 D3DTSS_ALPHAOP
 extern DWORD g_tssAlphaArg1_1112864;  // 0x1112864  stage0 D3DTSS_ALPHAARG1
 extern DWORD g_tssAlphaArg2_1112868;  // 0x1112868  stage0 D3DTSS_ALPHAARG2
 
-// 0xBAA0C0 (SNGFont, unported; index owner ?): the GDI extent of *pText in the face nStyle (the font's
-// HFONT selected into the engine DC).
-extern SIZE* (__thiscall* SNGFont_MeasureWideString)(SNGFont* pFont, SIZE* pOut, const LWString* pText,
-                                                    int nStyle);                                  // 0xBAA0C0
-
 namespace
 {
     // What the handlers of the row messages (0x806D / 0x806E) get in place of a MSG: two pointers, to
@@ -192,7 +187,7 @@ int CIFListCtrl::DispatchEnabledPhases()
             strText = GetText();
             if ( !m_items.empty() )
                 m_items.front().pFont->GetText(&strText);
-            SNGFont_MeasureWideString(pWindowFont, &sizeText, &strText, 0);
+            pWindowFont->MeasureWideString(&sizeText, &strText, SNGFont::STYLE_REGULAR);
             nRowTop += (m_nRowHeight - sizeText.cy) / 2;
         }
         else
@@ -212,7 +207,7 @@ int CIFListCtrl::DispatchEnabledPhases()
         if ( !m_items.empty() )
             m_items.front().pFont->GetText(&strText);
         strText = GetText();
-        SNGFont_MeasureWideString(pWindowFont, &sizeText, &strText, 0);
+        pWindowFont->MeasureWideString(&sizeText, &strText, SNGFont::STYLE_REGULAR);
         nRowTop += m_nRowHeight - sizeText.cy;
         break;
     }
