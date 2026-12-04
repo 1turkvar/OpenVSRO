@@ -24387,3 +24387,14 @@ sro_client	0xa58890	sub_A58890	SSplinePath::Evaluate
 sro_client	0xa5acf0	sub_A5ACF0	SetBoxCornerTable
 sro_client	0xa5af20	sub_A5AF20	RayHitsTriangleList
 sro_client	0xa5b000	sub_A5B000	RayDistanceToBounds
+sro_client	0x6ebc80	sub_6EBC80	CMessageBoxManager::HasMessageBoxes
+sro_client	0x6ebf50	sub_6EBF50	CMessageBoxManager::CMessageBoxManager
+sro_client	0x6ec400	sub_6EC400	CMessageBoxManager::HasMessageBox
+sro_client	0x6ec440	sub_6EC440	CMessageBoxManager::ClearMessageBoxes
+sro_client	0x6ec4b0	sub_6EC4B0	CMessageBoxManager::FindMessageBox
+sro_client	0x6ec550	sub_6EC550	CMessageBoxManager::~CMessageBoxManager
+sro_client	0x6ec5d0	sub_6EC5D0	CMessageBoxManager::CreateMessageBox
+sro_client	0x6ec7f0	sub_6EC7F0	CMessageBoxManager::CloseMessageBox
+sro_client	0x6ec860	sub_6EC860	CMessageBoxManager::CloseMessageBoxByWnd
+sro_client	0x6ec8d0	sub_6EC8D0	CMessageBoxManager::CloseGameplayMessageBoxes
+sro_client	0x6ec910	sub_6EC910	CMessageBoxManager::`scalar deleting destructor' (vslot 2)
