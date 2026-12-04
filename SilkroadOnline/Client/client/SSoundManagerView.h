@@ -34,8 +34,9 @@ struct SSoundManagerView
         void (__thiscall* SetThirdChannelVolume)(SSoundManagerView* pMgr, int nAttenuation);
         // slot 18 (+0x48): the music volume as a DirectSound attenuation (-10000 = silent; CGame start-up).
         void (__thiscall* SetMusicVolume)(SSoundManagerView* pMgr, int nAttenuation);
-        void* reserved_19_20[2];                                               // slots 19..20
-
+        // slot 19 (+0x4C, CGEffSoundBody::StopMusic 0xA768A0): stop the background music (CPSQuit).
+        int (__thiscall* StopMusic)(SSoundManagerView* pMgr);
+        void* reserved_20;                                                     // slot 20
         // slot 21 (+0x54): start a looping sound.
         void (__thiscall* PlayLoop)(SSoundManagerView* pMgr, const char* pszName, int nChannel, int nLoop);
         void* reserved_22;                                                     // slot 22

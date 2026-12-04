@@ -194,6 +194,7 @@ public:
 
     // --- not ported yet (CGame part B2) ---
     char LoadStartupOptions();                              // 0x8469C0 version, divisioninfo, option.txt, SilkCfg.dat, type.txt
+    void LoadGameData();                                    // 0x844CD0 the game data managers (CPSVersionCheck, after the version check)
 
 public:
     DWORD                         m_bPumpMessages;          // +0x490 Initialize sets 1; SetNextProcess clears it

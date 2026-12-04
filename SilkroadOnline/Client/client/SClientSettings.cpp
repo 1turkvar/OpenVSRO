@@ -8,12 +8,12 @@ SClientSettings::SClientSettings()
     fLodHeightFactor = -0.09f;
     bCheckGraphicDriver = 1;
     fLodHeightBias = 1.3f;
-    by12B = 1;
-    by129 = 1;
+    bShardSelected = 1;
+    byLoginOption129 = 1;
     by12C = 1;
-    by12D = 1;
-    by12E = 1;
-    dw02C = 0;
+    byLoginOption12D = 1;
+    byLoginOption12E = 1;
+    dwSelectedShardId = 0;
     bLodDebug = 0;
     bLodDebugTarget = 0;
     n084 = -1;

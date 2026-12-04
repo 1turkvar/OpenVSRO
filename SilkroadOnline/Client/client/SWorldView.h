@@ -8,7 +8,7 @@
 struct IDirect3DTexture9;
 
 class IFileManager;
-
+struct SGFXCamera;
 
 // SWorldView: a minimal typed view of the unported game world SWorld (single global g_World at
 // 0x1101950, reached through the inlined accessor 0x9EDD60). Only the vtable slots the entity layer
@@ -26,7 +26,11 @@ struct SWorldView
         void* reserved_02;                                                               // slot 2
         // slot 3 (+0x0C): the interior (dungeon object index) the local character is in; 0 = none.
         void (__thiscall* SetCurrentInterior)(SWorldView* pWorld, int nInteriorIndex);
-        void* reserved_04_06[3];                                                         // slots 4..6
+        // slot 4 (+0x10): per-frame world update around the camera (CPSTitle: the main frame's camera).
+        void (__thiscall* UpdateWorld)(SWorldView* pWorld, const SGFXCamera* pCamera);
+        // slot 5 (+0x14): draw the world (CPSTitle::Render passes 0).
+        int (__thiscall* Draw)(SWorldView* pWorld, int nParam);
+        void* reserved_06;                                                               // slot 6
         // slot 7 (+0x1C): write into *pOut the world offset of region wRegionId relative to region
         // wOriginRegionId (both pushed zero-extended).
         void (__thiscall* GetRegionOffset)(SWorldView* pWorld, WORD wRegionId, WORD wOriginRegionId,
@@ -41,7 +45,14 @@ struct SWorldView
                                                     int (__cdecl* pfnRelease)(const LString& strName));
         // slot 11 (+0x2C): the control binder (CGame start-up: BindControl 0x4FF8C0).
         void (__thiscall* SetControlBinder)(SWorldView* pWorld, int (__cdecl* pfnBind)(int, int, int));
-        void* reserved_12_34[23];                                                        // slots 12..34
+        void* reserved_12_13[2];                                                         // slots 12..13
+        // slot 14 (+0x38): drop the world's region / object caches (CPSQuit::Update on the way out).
+        void (__thiscall* ResetWorldCaches)(SWorldView* pWorld);
+        void* reserved_15_19[5];                                                         // slots 15..19
+        // slot 20 (+0x50): set the time of day (fraction of the day; CPSTitle::OnCreate picks one of
+        // four) with nZero 0.
+        void (__thiscall* SetTimeOfDay)(SWorldView* pWorld, float fDayFraction, int nZero);
+        void* reserved_21_34[14];                                                        // slots 21..34
         // slots 35..38 (+0x8C..+0x98): the device notifications CGame forwards from its render-event
         // handler: created (0x800), deleted (0x803), restored (0x802), invalidated (0x801).
         void (__thiscall* OnDeviceCreated)(SWorldView* pWorld);
@@ -49,7 +60,6 @@ struct SWorldView
         void (__thiscall* OnDeviceRestored)(SWorldView* pWorld);
         void (__thiscall* OnDeviceInvalidated)(SWorldView* pWorld);
         void* reserved_39_42[4];                                                         // slots 39..42
-
         // slot 43 (+0xAC): switch world option nOption on / off (CICharactor turns option 25 on while
         // a model whose record has flag 0x01 is loaded, and off when it is removed).
         void (__thiscall* SetOption)(SWorldView* pWorld, int nOption, int bEnable);

@@ -22,9 +22,9 @@ struct SClientSettings
     DWORD                dw004;
     DWORD                dw008;
     DWORD                dw00C;
-    LWString             wstr010;                 // +0x010
-    DWORD                dw02C;                   // +0x02C 0
-    LWString             wstr030;                 // +0x030
+    LWString             strAccountId;            // +0x010 the account name CPSTitle puts into the login form (control 41)
+    DWORD                dwSelectedShardId;       // +0x02C 0; shard of the last login request (CPSTitle::RequestLogin)
+    LWString             strRecentServer;         // +0x030 the selected / most recent server name (registry RECENTSERVER)
     LString              str04C;                  // +0x04C
     LString              str068;                  // +0x068
     int                  n084;                    // +0x084 -1
@@ -37,7 +37,8 @@ struct SClientSettings
     BYTE                 bCheckGraphicDriver;     // +0x0EC 1: CGame::Initialize checks the driver date; the
                                                   //        warning dialog's check box clears it (Setting\Exception.dat)
     BYTE                 abReserved0ED[3];        // +0x0ED
-    DWORD                dwValue0F0;              // +0x0F0 its last decimal digit starts the crash dump file name
+    DWORD                dwClientVersion;         // +0x0F0 the title screen shows "Ver %d.%03d" of (value + 1000);
+                                                  //        its last decimal digit starts the crash dump file name
     DWORD                dw0F4;                   // +0x0F4
     STimeCheck           timeCheck;               // +0x0F8 armed with 30 by CGame's start-up
     DWORD                dw114;                   // +0x114
@@ -46,12 +47,12 @@ struct SClientSettings
     DWORD                dw120;                   // +0x120
     SGWndRuntimeClass*   pStartProcessClass;      // +0x124 the first process (CGame::InitializeGame queues it)
     BYTE                 bForceWindowed;          // +0x128 windowed layout regardless of SGameOptions::bWindowed
-    BYTE                 by129;                   // +0x129 1
-    BYTE                 by12A;                   // +0x12A
-    BYTE                 by12B;                   // +0x12B 1
+    BYTE                 byLoginOption129;        // +0x129 1; CPSTitle::RequestLogin: 0 for a "#$T" tagged server, else 1
+    BYTE                 bTaggedServerLogin;      // +0x12A the chosen server carried the "#$T" tag (language 0 only)
+    BYTE                 bShardSelected;          // +0x12B 1; RequestLogin found the server name in the list
     BYTE                 by12C;                   // +0x12C 1
-    BYTE                 by12D;                   // +0x12D 1
-    BYTE                 by12E;                   // +0x12E 1
+    BYTE                 byLoginOption12D;        // +0x12D 1; as +0x129
+    BYTE                 byLoginOption12E;        // +0x12E 1; as +0x129
     BYTE                 bLodDebug;               // +0x12F with bLodDebugTarget: log the selected object's LOD change
     BYTE                 bLodDebugTarget;         // +0x130
     BYTE                 abReserved131[3];        // +0x131
@@ -61,18 +62,20 @@ struct SClientSettings
     DWORD                dw158;                   // +0x158 1 (set by CGame's constructor)
     DWORD                dw15C;                   // +0x15C 62 (set by CGame's constructor)
     DWORD                dwLanguage;              // +0x160 text-table language column / CStringCheck language;
-                                                  //        WinMain sets 5; the second SilkErrSender argument
+                                                  //        WinMain sets 5; the second SilkErrSender argument;
+                                                  //        1 shows the pre-logo (CPSLogo); CPSTitle tests 1 / 3 / 5
+                                                  //        and 0 (connection mode, server list status texts)
     LString              str164;                  // +0x164 the data path in Media.pk2 (CGame::LoadRegionCodes reads
-                                                  //        <str164>textdataegioncode.txt)
+                                                  //        <str164>textdata\regioncode.txt)
     LString              str180;                  // +0x180
     LString              str19C;                  // +0x19C
     LString              str1B8;                  // +0x1B8
-    LString              str1D4;                  // +0x1D4
+    LString              strTitleMusic;           // +0x1D4 the looping sound of the title screen
 };
 C_ASSERT(sizeof(SClientSettings) == 0x1F0);
-C_ASSERT(offsetof(SClientSettings, wstr010)              == 0x010);
-C_ASSERT(offsetof(SClientSettings, dw02C)                == 0x02C);
-C_ASSERT(offsetof(SClientSettings, wstr030)              == 0x030);
+C_ASSERT(offsetof(SClientSettings, strAccountId)         == 0x010);
+C_ASSERT(offsetof(SClientSettings, dwSelectedShardId)    == 0x02C);
+C_ASSERT(offsetof(SClientSettings, strRecentServer)      == 0x030);
 C_ASSERT(offsetof(SClientSettings, str04C)               == 0x04C);
 C_ASSERT(offsetof(SClientSettings, str068)               == 0x068);
 C_ASSERT(offsetof(SClientSettings, n084)                 == 0x084);
@@ -81,11 +84,16 @@ C_ASSERT(offsetof(SClientSettings, strMediaPath)         == 0x0A4);
 C_ASSERT(offsetof(SClientSettings, strGraphicDriverDate) == 0x0C0);
 C_ASSERT(offsetof(SClientSettings, stGraphicDriverDate)  == 0x0DC);
 C_ASSERT(offsetof(SClientSettings, bCheckGraphicDriver)  == 0x0EC);
-C_ASSERT(offsetof(SClientSettings, dwValue0F0)           == 0x0F0);
+C_ASSERT(offsetof(SClientSettings, dwClientVersion)      == 0x0F0);
 C_ASSERT(offsetof(SClientSettings, timeCheck)            == 0x0F8);
 C_ASSERT(offsetof(SClientSettings, dwValue118)           == 0x118);
 C_ASSERT(offsetof(SClientSettings, pStartProcessClass)   == 0x124);
 C_ASSERT(offsetof(SClientSettings, bForceWindowed)       == 0x128);
+C_ASSERT(offsetof(SClientSettings, byLoginOption129)     == 0x129);
+C_ASSERT(offsetof(SClientSettings, bTaggedServerLogin)   == 0x12A);
+C_ASSERT(offsetof(SClientSettings, bShardSelected)       == 0x12B);
+C_ASSERT(offsetof(SClientSettings, byLoginOption12D)     == 0x12D);
+C_ASSERT(offsetof(SClientSettings, byLoginOption12E)     == 0x12E);
 C_ASSERT(offsetof(SClientSettings, bLodDebug)            == 0x12F);
 C_ASSERT(offsetof(SClientSettings, bLodDebugTarget)      == 0x130);
 C_ASSERT(offsetof(SClientSettings, fLodHeightFactor)     == 0x134);
@@ -94,4 +102,4 @@ C_ASSERT(offsetof(SClientSettings, strDebugText)         == 0x13C);
 C_ASSERT(offsetof(SClientSettings, dw158)                == 0x158);
 C_ASSERT(offsetof(SClientSettings, dwLanguage)           == 0x160);
 C_ASSERT(offsetof(SClientSettings, str164)               == 0x164);
-C_ASSERT(offsetof(SClientSettings, str1D4)               == 0x1D4);
+C_ASSERT(offsetof(SClientSettings, strTitleMusic)        == 0x1D4);
