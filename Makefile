@@ -1559,6 +1559,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ResIDManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SQuestInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SQuest.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CQuestManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\LinearAlgebraAX.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MathMaticsAX.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\Util\StringCheck.obj \
@@ -1694,6 +1695,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTileWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFrame.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLattice.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNormalTile.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStretchWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSubFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
@@ -1911,9 +1916,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTileWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFrame.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLattice.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMainFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStatic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStretchWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \

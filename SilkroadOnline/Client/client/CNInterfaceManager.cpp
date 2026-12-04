@@ -5,6 +5,9 @@
 #include "SNIFTextBoxView.h"
 #include "CNIFWnd.h"
 #include "CNIFTileWnd.h"
+#include "CNIFNormalTile.h"       // g_CNIFNormalTileRuntimeClass (0x0115E328)
+#include "CNIFLattice.h"          // g_CNIFLatticeRuntimeClass (0x0115E348)
+#include "CNIFStretchWnd.h"       // g_CNIFStretchWndRuntimeClass (0x0115E2A0), LoadFrameTextures
 #include "CNGFontCharManager.h"   // g_NGFontCharManager.m_fonts: the font providers
 #include "SGWndRuntimeClass.h"
 #include "StringConvert.h"        // MultiToLWString
@@ -14,14 +17,11 @@
 // --- runtime-class records of the sriflib window classes (built by the unported registration code) ---
 extern SGWndRuntimeClass g_CNIFMainFrameRuntimeClass;       // 0x0115DFA8  CNIFMainFrame
 extern SGWndRuntimeClass g_CNIFFrameRuntimeClass;           // 0x0115DF28  CNIFFrame
-extern SGWndRuntimeClass g_CNIFNormalTileRuntimeClass;      // 0x0115E328  CNIFNormalTile
-extern SGWndRuntimeClass g_CNIFStretchRuntimeClass;         // 0x0115E2A0  CNIFStretch
 extern SGWndRuntimeClass g_CNIFButtonRuntimeClass;          // 0x0115DEC0  CNIFButton
 extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;          // 0x0115E090  CNIFStatic
 extern SGWndRuntimeClass g_CNIFEditRuntimeClass;            // 0x0115E010  CNIFEdit
 extern SGWndRuntimeClass g_CNIFTextBoxRuntimeClass;         // 0x0115E070  CNIFTextBox
 extern SGWndRuntimeClass g_CNIFSlotRuntimeClass;            // 0x0115E030  CNIFSlot
-extern SGWndRuntimeClass g_CNIFLatticeRuntimeClass;         // 0x0115E348  CNIFLattice
 extern SGWndRuntimeClass g_CNIFGaugeRuntimeClass;           // 0x0115E280  CNIFGauge
 extern SGWndRuntimeClass g_CNIFCheckBoxRuntimeClass;        // 0x0115E0D0  CNIFCheckBox
 extern SGWndRuntimeClass g_CNIFComboBoxRuntimeClass;        // 0x0115E130  CNIFComboBox
@@ -50,8 +50,6 @@ extern void (__thiscall* CNGFontTexture_SetStateColor)(CNGFontTexture* pFont, in
                                                        DWORD dwColor);                     // 0x475D10
 
 // --- the sriflib window classes CreateInterfaceWindow configures (unported) ---
-// 0x49B040 (window in ESI, name by value): CNIFStretch texture set "<base>..." from one base name.
-extern void (__thiscall* CNIFStretchWnd_SetTextureSet)(CNIFWnd* pStretch, LString strBaseName); // 0x49B040
 // 0x47A4E0 (window in ESI, name by value): the tab button's texture set from one base name.
 extern void (__thiscall* CNIFTabButton_SetTextureSetFromBaseName)(CNIFWnd* pTab, LString strBaseName); // 0x47A4E0
 // 0x485EE0: create the page manager's page buttons.
@@ -208,7 +206,7 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
         break;
     case WND_STRETCH:
     {
-        CNIFWnd* pWnd = CreateWindowOfClass(pParent, &g_CNIFStretchRuntimeClass, &rc, nId);
+        CNIFWnd* pWnd = CreateWindowOfClass(pParent, &g_CNIFStretchWndRuntimeClass, &rc, nId);
         pRec->pWnd = pWnd;
         pWnd->VirtualHook49(0);
         pRec->strTypeName = "CNIFStretch";
@@ -218,7 +216,7 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
         if ( strPath.empty() )
             strPath = "interface\\ifcommon\\com_blacksquare_";
         pRec->strFrameTexture = strPath;
-        CNIFStretchWnd_SetTextureSet(pWnd, strPath);
+        static_cast<CNIFStretchWnd*>(pWnd)->LoadFrameTextures(strPath);
         pWnd->RebuildGeometry();
         break;
     }
