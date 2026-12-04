@@ -40,7 +40,13 @@ struct SModelRendererView
         // slot 19 (+0x4C): advance the renderer by dwElapsed ms (CGame's PrepareOverlayRenderState
         // passes g_dwElapsedTime before the 2D pass).
         void (__thiscall* AdvanceTime)(SModelRendererView* pRenderer, DWORD dwElapsed);
-        void* reserved_20_24[5];                                                     // slots 20..24
+        // slot 20 (+0x50; CObjRendererVS::ClearTexture 0xBEEFD0): before a model is drawn on its own
+        // (SWorld::RenderObjectShadowTargets, into the shadow map).
+        void (__thiscall* ClearTexture)(SModelRendererView* pRenderer);
+        // slot 21 (+0x54; CObjRendererVS::RenderObjectWithoutTranslation 0xBF4FB0): draw the model at once,
+        // without its world translation (SWorld::RenderObjectShadowTargets: around the shadow camera).
+        void (__thiscall* RenderObjectWithoutTranslation)(SModelRendererView* pRenderer, ICompoundObj* pModel);
+        void* reserved_22_24[3];                                                     // slots 22..24
         // slot 25 (+0x64; CObjRendererVS::SetDirectionalLight 0xBEECC0): the directional light (a
         // D3DLIGHT9 of type D3DLIGHT_DIRECTIONAL; SWorld::ApplyWorldLight passes its light 0).
         void (__thiscall* SetDirectionalLight)(SModelRendererView* pRenderer, const D3DLIGHT9* pLight);

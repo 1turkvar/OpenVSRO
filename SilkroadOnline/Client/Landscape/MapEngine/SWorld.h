@@ -43,6 +43,8 @@
 #include "Landscape/MapEngine/SEnvironmentGroup.h"
 #include "Landscape/MapEngine/SWorldSlotArray.h"
 #include "Landscape/MapEngine/SShadowSlot.h"
+#include "Landscape/MapEngine/SShadowBatchList.h"
+#include "Landscape/MapEngine/SBlockCacheHandle.h"
 #include "Landscape/MapEngine/SAtmosphere.h"
 #include "Landscape/MapEngine/SObjExtInfo.h"
 #include "Landscape/MapEngine/fast_set.h"
@@ -125,15 +127,20 @@ struct SWorld : public IMAP
     virtual float GetTimeOfDay();                                                           // 19 0xA302A0
     virtual void  SetTimeOfDay(float fDayFraction, int nUnused);                            // 20 0x9F6FB0
     virtual void  SetMoonPhase(short nPhase);                                               // 21 0xA302B0
-    virtual int   RenderProjectedShadow(DWORD dwArg0, DWORD dwArg1, float fArg2, float fArg3,
-                                        DWORD dwArg4, DWORD dwArg5, DWORD dwArg6);          // 22 0x9F42D0 (F6)
-    virtual int   RenderProjectedShadowWithTexture(DWORD dwArg0, DWORD dwArg1, DWORD dwArg2,
-                                                   float fArg3, DWORD dwArg4, DWORD dwArg5,
-                                                   DWORD dwArg6, DWORD dwArg7, DWORD dwArg8); // 23 0x9F4BB0 (F6)
-    virtual int   RenderObjectShadowDecals(DWORD dwArg0);                                   // 24 0xA182F0 (F6)
-    virtual int   RenderObjectShadowTargets(DWORD dwArg0);                                  // 25 0xA17AB0 (F6)
-    virtual int   CreateProjectedShadow(DWORD dwArg0, DWORD dwArg1, DWORD dwArg2, float fArg3,
-                                        float fArg4, float fArg5, DWORD dwArg6, DWORD dwArg7); // 26 0x9F2C20 (F6)
+    virtual void  RenderProjectedShadow(IDirect3DTexture9* pTexture, const D3DXVECTOR3* pPosition,
+                                        float fSize, float fAngle, D3DCOLOR dwColor, BOOL bOnWater,
+                                        const SDecalObj2* pTransform);                      // 22 0x9F42D0
+    virtual void  RenderProjectedShadowWithTexture(IDirect3DTexture9* pTexture,
+                                                   IDirect3DTexture9* pTexture2,
+                                                   const D3DXVECTOR3* pPosition, float fSize,
+                                                   float fAngle, D3DCOLOR dwColor, DWORD dwUnused6,
+                                                   DWORD dwUnused7, DWORD dwUnused8);       // 23 0x9F4BB0
+    virtual void  RenderObjectShadowDecals(const fast_multi_map<DWORD, DWORD>* pObjects);  // 24 0xA182F0
+    virtual void  RenderObjectShadowTargets(const fast_multi_map<DWORD, DWORD>* pObjects); // 25 0xA17AB0
+    virtual SDecalObj2* CreateProjectedShadow(const LString* pstrTexture, int nLifeTime,
+                                              const D3DXVECTOR3* pPosition, float fWidth,
+                                              float fHeight, float fAngle, D3DCOLOR dwColor,
+                                              DWORD dwParam);                               // 26 0x9F2C20
     virtual IDirect3DTexture9* GetWaterWaveTexture(int nIndex);                             // 27 0xA302C0
     virtual IDirect3DTexture9* GetRainTexture(int nIndex);                                  // 28 0xA302D0
     virtual IDirect3DTexture9* GetSnowTexture(int nIndex);                                  // 29 0xA302E0
@@ -199,6 +206,29 @@ struct SWorld : public IMAP
     // passes, the light 0 with the environment's ambient and the fixed direction, set on the device and
     // on the object renderer.
     void  ApplyWorldLight();
+
+    // --- the shadows (DynamicShadow.cpp, F6) ---
+    // 0x9EF640 (index FindTerrainCellNeighborhood; free, on g_World): *pdwKey = the block key of *pPos,
+    // its block held in *pHandle; with the block, s_adwShadowNeighbourKeys = that key and the three
+    // blocks towards the corner nearest *pPos. FALSE when the block is not in the cache.
+    BOOL  FindShadowNeighbourhood(DWORD* pdwKey, SBlockCacheHandle* pHandle, const D3DXVECTOR3* pPos);
+    // 0x9F0D40 (index GatherTerrainTrianglesForShadow): the terrain cells within fRadius (+1 cell) of
+    // vCenter into pMesh: 4 world vertices and 2 triangles each (the diagonal of the checkerboard).
+    void  GatherTerrainTriangles(D3DXVECTOR3 vCenter, float fRadius, SDecalObj2* pMesh);
+    // 0x9F2F80 (index GatherBatchedTerrainTriangles): the cells within fRadius of (fX, fY, fZ) into
+    // s_shadowBatches, seen through the shadow slot's light (s_pmatShadowView / s_pmatShadowViewProj):
+    // alpha fading below the light's distance, cells wholly before it dropped.
+    void  GatherShadowSlotTriangles(float fX, float fY, float fZ, float fRadius);
+    // 0x9F3C10 (index GatherProjectedTerrainTriangles): the cells within fSize (+1 cell) of (fX, fY,
+    // fZ) into s_shadowBatches with their texture coordinates through s_pmatShadowViewProj (fAngle is
+    // not read).
+    void  GatherProjectedTriangles(float fX, float fY, float fZ, float fSize, float fAngle);
+    // 0x9F35F0 (index RenderProjectedShadowBatch): the slot's texture on the terrain around its object
+    // (100 units), seen from the slot's light (pLightDirection is not read).
+    void  RenderShadowSlotDecal(SShadowSlot* pSlot, const D3DXVECTOR3* pLightDirection);
+
+    // DynamicShadow.cpp's statics.
+    static SShadowBatchList s_shadowBatches;    // 0xEF1EB0
 
     // --- the terrain and water draws (F4) ---
     // 0xA1FDB0 (2544 bytes; DrawOutdoorWorld 0xA24E30): with option 19 and m_bTerrainEnabled, the

@@ -5,7 +5,7 @@
 // SWorld::RenderObjectShadowTargets (slot 25, 0xA17AB0) fills one slot per shadow-casting object of the
 // frame: the light's view of the object, its frustum, and the object drawn into the 96x96 shadow map
 // then copied into the slot's 32x32 texture (made by SetOption 2). RenderObjectShadowDecals (slot 24,
-// 0xA182F0) projects the slots' textures onto the terrain (RenderProjectedShadowBatch 0x9F35F0).
+// 0xA182F0) projects the slots' textures onto the terrain (RenderShadowSlotDecal 0x9F35F0).
 
 #include <windows.h>
 #include <d3d9.h>
