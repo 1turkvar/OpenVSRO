@@ -24730,3 +24730,18 @@ sro_client	0x489680	sub_489680	CNIFSliderCtrl::Decrement
 sro_client	0x4896a0	sub_4896A0	CNIFSliderCtrl::Increment
 sro_client	0x4896c0	sub_4896C0	CNIFSliderCtrl::UpdateThumbDrag
 sro_client	0x4897c0	sub_4897C0	CNIFSliderCtrl::~CNIFSliderCtrl (CNIFTextBoard thunk)
+sro_client	0x478670	sub_478670	CNIFScrollBar::GetClassMetadataAddress
+sro_client	0x478680	sub_478680	CNIFScrollBar::GetClassMetadataValue
+sro_client	0x478690	sub_478690	CNIFScrollBar::CreateObject
+sro_client	0x478720	sub_478720	CNIFScrollBar::DestroyObject
+sro_client	0x478770	sub_478770	CNIFScrollBar::~CNIFScrollBar (scalar deleting)
+sro_client	0x4787c0	sub_4787C0	CNIFScrollBar::OnCreate
+sro_client	0x478830	sub_478830	CNIFScrollBar::SetButtons
+sro_client	0x478920	nullsub_628	CNIFScrollBar::UpdateChildrenAndOrder
+sro_client	0x478930	sub_478930	CNIFScrollBar::DispatchEnabledPhases
+sro_client	0x478960	sub_478960	CNIFScrollBar::SetPos
+sro_client	0x478aa0	sub_478AA0	CNIFScrollBar::DispatchInputTree
+sro_client	0x478ab0	sub_478AB0	CNIFScrollBar::SetRange
+sro_client	0x478cc0	sub_478CC0	CNIFScrollBar::~CNIFScrollBar (CNIFTextBoard thunk)
+sro_client	0x4794d0	sub_4794D0	CNIFScrollBar::ScrollBackward
+sro_client	0x4794f0	sub_4794F0	CNIFScrollBar::ScrollForward
