@@ -9,7 +9,8 @@
 
 class CIFStatic;
 class CIFButton;
-class CIFListCtrl;
+class CIFEdit;
+class CIFTextBox;
 
 // CIFMessageBox (RTTI .?AVCIFMessageBox@@, source IFMessageBox.cpp): the general message / question
 // box of the game. A framed window (resinfo\ifmessagebox.txt section "Create", frame
@@ -399,7 +400,7 @@ public:
     CIFWnd*       m_pStoreMessage;      // +0x87C store layouts: child 9, the question line
     CIFStatic*    m_pTotalLabel;        // +0x880 store layouts: child 2, the total / number
     DWORD         m_dw884;              // +0x884
-    CIFStatic*    m_pQuantityEdit;      // +0x888 CIFEdit, store child 3 / store-confirm 80: the quantity
+    CIFEdit*      m_pQuantityEdit;      // +0x888 store child 3 / store-confirm 80: the quantity
     CIFWnd*       m_pQuantityFrame;     // +0x88C store child 4: shown / hidden with the quantity edit
     CIFWnd*       m_pStoreCtl890;       // +0x890 store-confirm child 75
     CIFWnd*       m_pStoreCtl894;       // +0x894 store-confirm child 77
@@ -408,8 +409,8 @@ public:
     CIFWnd*       m_pMaximumUnit;       // +0x8A0 store child 52: shown beside the maximum edit
     CIFWnd*       m_pMaximumCaption;    // +0x8A4 store child 50: shown beside the maximum edit
     DWORD         m_dw8A8;              // +0x8A8
-    CIFStatic*    m_pSecondEdit;        // +0x8AC CIFEdit, store-money child 11: the second value
-    CIFStatic*    m_pMaximumEdit;       // +0x8B0 CIFEdit, store child 51: limits the maximum
+    CIFEdit*      m_pSecondEdit;        // +0x8AC store-money child 11: the second value
+    CIFEdit*      m_pMaximumEdit;       // +0x8B0 store child 51: limits the maximum
     DWORD         m_dw8B4;              // +0x8B4
     __int64       m_nQuantity;          // +0x8B8 the typed quantity (SetVisible: 1)
     __int64       m_nSecondValue;       // +0x8C0 the second typed value
@@ -425,17 +426,17 @@ public:
     BYTE          m_bShowMaximum;       // +0x8F0 SetMessageType 15 / 21 show the maximum edit (OnCreate: 0)
     BYTE          m_pad8F1[3];          // +0x8F1
     CIFWnd*       m_pInputPrompt;       // +0x8F4 insert-msg child 10: the prompt above the input edit
-    CIFStatic*    m_pInputEdit;         // +0x8F8 CIFEdit: insert-msg 15, tax-levy 94, make-item 111
+    CIFEdit*      m_pInputEdit;         // +0x8F8 insert-msg 15, tax-levy 94, make-item 111
     BYTE          m_byInputBoxType;     // +0x8FC INPUTBOX_* of SetInputBoxLayout
     BYTE          m_pad8FD[3];          // +0x8FD
-    CIFWnd*       m_pDivideCtl900;      // +0x900 divide child 17
+    CIFEdit*      m_pDivideCtl900;      // +0x900 divide child 17 (an edit: its number is the quantity)
     CIFWnd*       m_pDivideCtl904;      // +0x904 divide child 15
     BYTE          m_byListButtons;      // +0x908 LISTBUTTONS_* of ConfigureTextDialog
     BYTE          m_pad909[3];          // +0x909
-    CIFListCtrl*  m_pTextBox;           // +0x90C CIFTextBox (a CIFListCtrl) of the simple layout, child 251
+    CIFTextBox*   m_pTextBox;           // +0x90C the text box of the simple layout, child 251
     DWORD         m_dw910;              // +0x910
     DWORD         m_dwPayloadWndId;     // +0x914 wParam of CancelPayloadMessage
-    CIFStatic*    m_apCouponEdit[COUPON_EDIT_COUNT];   // +0x918 CIFEdit, coupon children 325..328
+    CIFEdit*      m_apCouponEdit[COUPON_EDIT_COUNT];   // +0x918 coupon children 325..328
     LString       m_astrLabels[4];      // +0x928
     DWORD         m_adw998[4];          // +0x998 .. +0x9A7 (ResetDialogState: 0; no reader in the class)
     SUIEventInfo  m_request;            // +0x9A8 request sent by the confirm handlers (SetContext)
@@ -446,7 +447,7 @@ public:
     DWORD         m_dwAA0;              // +0xAA0
     CIFWnd*       m_pMakeItemCtlAA4;    // +0xAA4 make-item 115 / item-cancel 125
     DWORD         m_dwAA8;              // +0xAA8
-    CIFStatic*    m_pMentorEdit;        // +0xAAC CIFEdit, mentor child 513
+    CIFEdit*      m_pMentorEdit;        // +0xAAC mentor child 513
     CIFWnd*       m_pMentorRadio1;      // +0xAB0 CIFCheckBox, mentor child 507
     CIFWnd*       m_pMentorRadio2;      // +0xAB4 CIFCheckBox, mentor child 508
     LWString      m_wstrInputText;      // +0xAB8 the typed text (OnButtonYesText / GetInputText)

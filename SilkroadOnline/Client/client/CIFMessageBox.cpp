@@ -1,7 +1,9 @@
 #include "CIFMessageBox.h"
 #include "CIFStatic.h"
 #include "CIFButton.h"                          // g_CIFButtonRuntimeClass
-#include "CIFListCtrl.h"                        // the simple layout's text box (a CIFTextBox)
+#include "CIFTextBox.h"                         // the simple layout's text box
+#include "CIFEdit.h"                            // the quantity / input / coupon / mentor edits
+#include "CTextStringManager.h"                 // g_TextStringManager: the UI texts
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the default font, the quit process
 #include "SGInterfaceView.h"
@@ -19,7 +21,6 @@
 #include "BSLib/BSDebug.h"                      // BSDebugOutput
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <d3d9.h>                               // IDirect3DTexture9, D3DSURFACE_DESC
-#include <imm.h>                                // HIMC (CIFEdit_AddEditStyle)
 #include <new>                                  // placement new
 #include <stdio.h>                              // swprintf_s
 #include <stdlib.h>                             // _wtol, _i64tow_s
@@ -43,9 +44,6 @@ template <> BOOL CClassLink<CIFMessageBox>::ms_bAutoLink = TRUE;
 // The entry table is filled by a dynamic initializer; the dispatcher is the unported 0xB92790.
 extern BYTE g_CIFMessageBoxMessageMap_D9B174;
 
-// --- the text table ---
-extern char g_nameTextTable;   // 0xEEDE90
-extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);           // 0x8C9C30
 
 // --- the game interface (CGInterface, unported; g_pCGInterface 0x110F80C) and the sound manager ---
 extern SGInterfaceView*   g_pCGInterface;      // 0x0110F80C
@@ -57,23 +55,12 @@ extern CIFWnd* (__thiscall* CGInterface_GetWnd301)(SGInterfaceView* pInterface);
 // Hands the answer and the box's name argument to the game's message handler, then closes the box.
 extern void (__stdcall* ExecuteActionAndClose)(CIFMessageBox* pBox, int bResult, LWString* pName);     // 0x777DD0
 
-// --- unported controls of the layouts ---
-extern HIMC    (__thiscall* CIFEdit_AddEditStyle)(CIFWnd* pEdit, int nStyle);                           // 0x635150
-extern void    (__thiscall* CIFEdit_SetMaxLength)(CIFWnd* pEdit, int nLength);                          // 0x634F80
-extern void    (__thiscall* CIFEdit_SetMaxNumber)(CIFWnd* pEdit, __int64 nMaximum);                     // 0x634F20
-extern __int64 (__thiscall* CIFEdit_GetMaxNumber)(CIFWnd* pEdit);                                       // 0x634F70
-extern bool    (__thiscall* CIFEdit_IsNumericInput)(CIFWnd* pEdit);                                     // 0x635020
-extern __int64 (__thiscall* CIFEdit_GetNumericValue)(CIFWnd* pEdit);                                    // 0x636920
-extern void    (__thiscall* CIFTextBox_SetTextBoxInputOption)(CIFListCtrl* pTextBox, BYTE byOption);    // 0x64E3A0
-extern void    (__thiscall* CIFTextBox_SetTextBoxSelectionOption)(CIFListCtrl* pTextBox, BYTE byOption);// 0x64E390
+// --- unported controls of the layouts (CIFCheckBox, CIFPML) ---
 extern void    (__thiscall* CIFCheckBox_SetChecked)(CIFWnd* pCheckBox, BYTE bChecked);                 // 0x656D50
 extern BYTE    (__thiscall* CIFCheckBox_IsChecked)(CIFWnd* pCheckBox);                                  // 0x656DB0
 // CIFPML slot 49: vswprintf_s of the format, then the markup text.
 extern int     (__cdecl* CIFPML_SetFormattedText)(CIFWnd* pPml, const wchar_t* pszFormat, ...);         // 0x649B50
 
-// --- the embedded CGFontTexture of a text board ---
-extern void (__thiscall* CGFontTexture_SetMaskSlot)(void* font, int nSlot, DWORD dwMask);               // 0x8B4400
-extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);                    // 0x8B2B70
 
 // --- game data (unported) ---
 extern BYTE    (__thiscall* CGlobalDataManager_GetFlagBit0At1460)(CGlobalDataManager* pMgr, BYTE byFortress); // 0x939A60
@@ -84,8 +71,6 @@ extern SGuildMemberView* (__thiscall* CCharacterDependentData_FindGuildMember)(S
 extern bool (__cdecl* CheckWStringWithContext)(const LWString* pName, const LWString* pOther);          // 0x4E9530
 // printf into a function-static wide string; returns its text.
 extern const wchar_t* (__cdecl* FormatToStaticWString)(const wchar_t* pszFormat, ...);                 // 0x653950
-// The text of a text-table key held in a wide string (the item name of a ref record, ...).
-extern const LWString* (__thiscall* GetTextByAnsiKey)(void* pTable, const LWString* pKey);      // 0x8C9BB0
 // The name table of the ref objects (+0x548 of the data manager): ref id -> wide code name.
 extern LMap<DWORD, LWString>::Type* (__thiscall* CGlobalDataManager_GetObjNameTable)(CGlobalDataManager* pMgr); // 0x8CB9E0
 // The display name of a ref object of that table (an empty string when unknown).
@@ -115,18 +100,6 @@ extern void (__thiscall* CIFTimeDrivenWnd_SetCountdown)(CGWnd* pWnd, DWORD dwMil
 extern void (__thiscall* EnsureTimer10000)(CGWnd* pWnd);                                                // 0x4F6F00
 
 // --- more unported controls ---
-extern HIMC (__thiscall* CIFEdit_SetEditStyle)(CIFWnd* pEdit, int nStyle);                              // 0x635070
-extern void (__thiscall* CIFEdit_SetHighlighted)(CIFWnd* pEdit, BYTE bHighlighted);                     // 0x635030
-extern void (__thiscall* CIFEdit_SetByteField0x418)(CIFWnd* pEdit, BYTE byValue);                       // 0x634FF0
-extern void (__thiscall* CIFEdit_SetByteField0x419)(CIFWnd* pEdit, BYTE byValue);                       // 0x635000
-// Append one line (narrow / wide text) in three colour slots; returns nothing the box reads.
-extern void (__thiscall* CIFTextBox_AddTextA)(CIFListCtrl* pTextBox, const LString* pText, DWORD dwData,
-                                              DWORD dwColor1, DWORD dwColor2, DWORD dwColor3, int nParam6,
-                                              int nParam7);                                            // 0x64F660
-extern void (__thiscall* CIFTextBox_AddTextW)(CIFListCtrl* pTextBox, const LWString* pText, DWORD dwData,
-                                              DWORD dwColor1, DWORD dwColor2, DWORD dwColor3, int nParam6,
-                                              int nParam7);                                            // 0x64F8A0
-extern void (__thiscall* CIFTextBox_Clear)(CIFListCtrl* pTextBox);                                      // 0x64EE40
 // CIFPML: resize the window to its laid-out text.
 extern void (__thiscall* CIFPML_FitToText)(CIFWnd* pPml);                                              // 0x649BE0
 
@@ -189,7 +162,7 @@ namespace
     // The text of a text-table key.
     const wchar_t* UIText(const wchar_t* pszKey)
     {
-        return TextTable_GetText(&g_nameTextTable, pszKey)->c_str();
+        return g_TextStringManager.GetText(pszKey)->c_str();
     }
 
     // Move a child by (dx, dy) from its own position.
@@ -207,15 +180,15 @@ namespace
     }
 
     // Read the number typed into an edit: 0 for no text, else the edit's value, limited to its
-    // maximum when the edit takes numbers only (inlined three times in UpdateChildrenAndOrder).
-    __int64 ReadEditNumber(CIFWnd* pEdit)
+    // maximum when the edit clamps to it (inlined three times in UpdateChildrenAndOrder).
+    __int64 ReadEditNumber(CIFEdit* pEdit)
     {
         LWString strText(pEdit->GetText());
         if ( strText.empty() )
             return 0;
-        __int64 nValue = CIFEdit_GetNumericValue(pEdit);
-        if ( CIFEdit_IsNumericInput(pEdit) && nValue > CIFEdit_GetMaxNumber(pEdit) )
-            nValue = CIFEdit_GetMaxNumber(pEdit);
+        __int64 nValue = pEdit->GetNumericValue();
+        if ( pEdit->GetClampToMax() && nValue > pEdit->GetMaxNumber() )
+            nValue = pEdit->GetMaxNumber();
         return nValue;
     }
 
@@ -385,11 +358,11 @@ void CIFMessageBox::UpdateChildrenAndOrder()
         m_nQuantity = ReadEditNumber(m_pQuantityEdit);
         if ( m_pSecondEdit )
             m_nSecondValue = ReadEditNumber(m_pSecondEdit);
-        if ( m_pMaximumEdit && CIFEdit_IsNumericInput(m_pMaximumEdit)
-             && m_nMaximumQuantity > CIFEdit_GetMaxNumber(m_pMaximumEdit) )
+        if ( m_pMaximumEdit && m_pMaximumEdit->GetClampToMax()
+             && m_nMaximumQuantity > m_pMaximumEdit->GetMaxNumber() )
         {
             // BUG(CL-1401): the limit is cut to its low 32 bits (cdq of the low dword).
-            m_nMaximumQuantity = (int)CIFEdit_GetMaxNumber(m_pMaximumEdit);
+            m_nMaximumQuantity = (int)m_pMaximumEdit->GetMaxNumber();
         }
 
         switch ( m_nTotalMode )   // inlined getter 0x63BD20
@@ -841,7 +814,7 @@ void CIFMessageBox::AcceptNumericMessage()
     if ( m_nInputMode == 2 )
     {
         // The original also copies the edit text into an unused string.
-        m_nQuantity = CIFEdit_GetNumericValue(m_pQuantityEdit);
+        m_nQuantity = m_pQuantityEdit->GetNumericValue();
         nAnswer = 0;
     }
     CGWnd* pTarget = m_pNotifyTarget ? m_pNotifyTarget : GetParent();
@@ -856,7 +829,7 @@ void CIFMessageBox::OnButtonOkWithNumber()
     if ( m_nInputMode == 2 )
     {
         // The original also copies the edit text into an unused string.
-        m_nQuantity = CIFEdit_GetNumericValue(m_pQuantityEdit);
+        m_nQuantity = m_pQuantityEdit->GetNumericValue();
         nAnswer = 0;
     }
     CGWnd* pTarget = m_pNotifyTarget ? m_pNotifyTarget : GetParent();
@@ -868,7 +841,7 @@ void CIFMessageBox::OnButtonOkWithNumber()
 void CIFMessageBox::AcceptSecondNumericMessage()
 {
     // The original also copies the edit text into an unused string.
-    m_nQuantity = CIFEdit_GetNumericValue(m_pDivideCtl900);
+    m_nQuantity = m_pDivideCtl900->GetNumericValue();
     SetVisible(0);
     CGWnd* pTarget = m_pNotifyTarget ? m_pNotifyTarget : GetParent();
     pTarget->SendCommandMessage(CMD_MSGBOX_SECOND, (int)this, 0);
@@ -879,8 +852,8 @@ void CIFMessageBox::OnNumberUp()
 {
     LWString strText(m_pQuantityEdit->GetText());
     m_nQuantity = (__int64)_wtol(strText.c_str()) + 1;
-    if ( m_nQuantity > CIFEdit_GetMaxNumber(m_pQuantityEdit) )
-        m_nQuantity = CIFEdit_GetMaxNumber(m_pQuantityEdit);
+    if ( m_nQuantity > m_pQuantityEdit->GetMaxNumber() )
+        m_nQuantity = m_pQuantityEdit->GetMaxNumber();
     m_pQuantityEdit->SetTextFormatted(L"%u", (unsigned int)m_nQuantity);   // the low dword ("%u")
 }
 
@@ -959,7 +932,7 @@ void CIFMessageBox::AcceptMessageBox()
             CGWnd* pCountdown = CGWnd::CreateWnd(reinterpret_cast<CGWnd*>(g_pCGInterface),
                                                  &g_CIFTimeDrivenWndRuntimeClass, &rcNone, 30008, 0);
             CIFTimeDrivenWnd_SetCountdown(pCountdown, 10000, 17,
-                                          TextTable_GetText(&g_nameTextTable, L"UIIT_MSG_FLAGWAR_GO_TO_ZONE"));
+                                          g_TextStringManager.GetText(L"UIIT_MSG_FLAGWAR_GO_TO_ZONE"));
             EnsureTimer10000(pCountdown);
             CGInterface_CenterWndOnScreen(g_pCGInterface, pCountdown, 0);
         }
@@ -988,7 +961,7 @@ void CIFMessageBox::AcceptPayloadMessage()
     if ( bQuestInstance && !(g_pLocalPlayer->m_wActiveStates & 1) )
     {
         CGInterface_ShowNotificationIfNonEmpty(g_pCGInterface,
-                                               TextTable_GetText(&g_nameTextTable, L"UIIT_MSG_QUEST_INS_DEATH"));
+                                               g_TextStringManager.GetText(L"UIIT_MSG_QUEST_INS_DEATH"));
         return;
     }
     CGWnd* pTarget = m_pNotifyTarget ? m_pNotifyTarget : GetParent();
@@ -1168,13 +1141,13 @@ void CIFMessageBox::CreateStoreLayout()
     m_pStoreCaption = m_resource.FindValueByKey(1, true);
     m_pStoreMessage  = m_resource.FindValueByKey(9, true);
     m_pTotalLabel   = static_cast<CIFStatic*>(m_resource.FindValueByKey(2, true));
-    m_pQuantityEdit = static_cast<CIFStatic*>(m_resource.FindValueByKey(3, true));
+    m_pQuantityEdit = static_cast<CIFEdit*>(m_resource.FindValueByKey(3, true));
     m_pQuantityFrame  = m_resource.FindValueByKey(4, true);
     m_pTotalCaption  = m_resource.FindValueByKey(8, true);
     m_pCurrencyLabel  = m_resource.FindValueByKey(7, true);
-    m_pMaximumEdit  = static_cast<CIFStatic*>(m_resource.FindValueByKey(51, true));
+    m_pMaximumEdit  = static_cast<CIFEdit*>(m_resource.FindValueByKey(51, true));
     m_pMaximumEdit->SetLayoutValue2(2);
-    CIFEdit_AddEditStyle(m_pMaximumEdit, 0x81);
+    m_pMaximumEdit->AddEditStyle(CIFEdit::EDIT_STYLE_READ_ONLY | CIFEdit::EDIT_STYLE_NUMERIC);
     m_pMaximumUnit  = m_resource.FindValueByKey(52, true);
     m_pMaximumCaption  = m_resource.FindValueByKey(50, true);
     m_pMaximumEdit->SetVisible(0);
@@ -1195,7 +1168,7 @@ void CIFMessageBox::CreateStoreLayout()
         m_apRowValue[nRow]->SetLayoutValue1(2);
         rcValue.top += 16;
     }
-    CIFEdit_AddEditStyle(m_pQuantityEdit, 3);
+    m_pQuantityEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NUMERIC | CIFEdit::EDIT_STYLE_NOTIFY_KEYS);
     m_dw868 = 0;
     m_dw86C = 0;
 }
@@ -1210,14 +1183,14 @@ void CIFMessageBox::CreateStoreMoneyLayout()
     m_pStoreCaption = m_resource.FindValueByKey(1, true);
     m_pStoreMessage  = m_resource.FindValueByKey(9, true);
     m_pTotalLabel   = static_cast<CIFStatic*>(m_resource.FindValueByKey(2, true));
-    m_pQuantityEdit = static_cast<CIFStatic*>(m_resource.FindValueByKey(3, true));
+    m_pQuantityEdit = static_cast<CIFEdit*>(m_resource.FindValueByKey(3, true));
     m_pQuantityFrame  = m_resource.FindValueByKey(4, true);
     m_pTotalCaption  = m_resource.FindValueByKey(8, true);
-    m_pSecondEdit   = static_cast<CIFStatic*>(m_resource.FindValueByKey(11, true));
+    m_pSecondEdit   = static_cast<CIFEdit*>(m_resource.FindValueByKey(11, true));
     m_pQuantityEdit->SetText(s_szOne);
     m_pSecondEdit->SetText(s_szOne);
-    CIFEdit_AddEditStyle(m_pQuantityEdit, 1);
-    CIFEdit_AddEditStyle(m_pSecondEdit, 1);
+    m_pQuantityEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NUMERIC);
+    m_pSecondEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NUMERIC);
     m_dw868 = 0;
     m_dw86C = 0;
 }
@@ -1227,8 +1200,8 @@ void CIFMessageBox::CreateTextInputLayout()
 {
     m_resource.CreateControlsFromLayout(LString("MsgBoxInsertMsg"), this);
     m_pInputPrompt = m_resource.FindValueByKey(10, true);
-    m_pInputEdit    = static_cast<CIFStatic*>(m_resource.FindValueByKey(15, true));
-    CIFEdit_SetMaxLength(m_pInputEdit, 64);
+    m_pInputEdit    = static_cast<CIFEdit*>(m_resource.FindValueByKey(15, true));
+    m_pInputEdit->SetMaxLength(64);
     m_pButtonOk     = static_cast<CIFButton*>(m_resource.FindValueByKey(205, true));
     m_pButtonCancel = static_cast<CIFButton*>(m_resource.FindValueByKey(206, true));
 }
@@ -1239,7 +1212,7 @@ void CIFMessageBox::CreateDivideCountLayout()
     m_resource.CreateControlsFromLayout(LString("MsgBoxDivideCount"), this);
     m_pStoreCaption = m_resource.FindValueByKey(12, true);
     m_pStoreIcon = m_resource.FindValueByKey(11, true);
-    m_pDivideCtl900 = m_resource.FindValueByKey(17, true);
+    m_pDivideCtl900 = static_cast<CIFEdit*>(m_resource.FindValueByKey(17, true));
     m_pDivideCtl904 = m_resource.FindValueByKey(15, true);
     m_pButtonOk     = static_cast<CIFButton*>(m_resource.FindValueByKey(220, true));
     m_pButtonCancel = static_cast<CIFButton*>(m_resource.FindValueByKey(221, true));
@@ -1256,13 +1229,13 @@ void CIFMessageBox::CreateStoreConfirmLayout()
     m_pButtonCancel = static_cast<CIFButton*>(m_resource.FindValueByKey(84, true));
     m_pStoreCaption = m_resource.FindValueByKey(79, true);
     m_pTotalLabel   = static_cast<CIFStatic*>(m_resource.FindValueByKey(85, true));
-    m_pQuantityEdit = static_cast<CIFStatic*>(m_resource.FindValueByKey(80, true));
+    m_pQuantityEdit = static_cast<CIFEdit*>(m_resource.FindValueByKey(80, true));
     m_pQuantityFrame  = m_resource.FindValueByKey(78, true);
     m_pStoreCtl890  = m_resource.FindValueByKey(75, true);
     m_pStoreCtl894  = m_resource.FindValueByKey(77, true);
     m_pTotalCaption  = m_resource.FindValueByKey(86, true);
     m_pCurrencyLabel  = m_resource.FindValueByKey(87, true);
-    CIFEdit_AddEditStyle(m_pQuantityEdit, 3);
+    m_pQuantityEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NUMERIC | CIFEdit::EDIT_STYLE_NOTIFY_KEYS);
     m_dw868 = 0;
     m_dw86C = 0;
 }
@@ -1276,9 +1249,9 @@ void CIFMessageBox::CreateCouponNumberLayout()
     m_pButtonCancel = static_cast<CIFButton*>(m_resource.FindValueByKey(301, true));
     for ( int nEdit = 0; nEdit < COUPON_EDIT_COUNT; ++nEdit )
     {
-        m_apCouponEdit[nEdit] = static_cast<CIFStatic*>(m_resource.FindValueByKey(325 + nEdit, true));
-        CIFEdit_AddEditStyle(m_apCouponEdit[nEdit], 2);
-        CIFEdit_SetMaxLength(m_apCouponEdit[nEdit], 8);
+        m_apCouponEdit[nEdit] = static_cast<CIFEdit*>(m_resource.FindValueByKey(325 + nEdit, true));
+        m_apCouponEdit[nEdit]->AddEditStyle(CIFEdit::EDIT_STYLE_NOTIFY_KEYS);
+        m_apCouponEdit[nEdit]->SetMaxLength(8);
     }
     m_apCouponEdit[0]->SetText(s_emptyWide);
     m_apCouponEdit[0]->SetCanFocus(1);
@@ -1292,8 +1265,8 @@ void CIFMessageBox::CreateMentorMatchRegisterLayout()
     SetText(UIText(L"UIIT_CTL_TC_MACHING_ENTER"));
     m_pButtonOk     = static_cast<CIFButton*>(m_resource.FindValueByKey(502, true));
     m_pButtonCancel = static_cast<CIFButton*>(m_resource.FindValueByKey(501, true));
-    m_pMentorEdit   = static_cast<CIFStatic*>(m_resource.FindValueByKey(513, true));
-    CIFEdit_SetMaxLength(m_pMentorEdit, 50);
+    m_pMentorEdit   = static_cast<CIFEdit*>(m_resource.FindValueByKey(513, true));
+    m_pMentorEdit->SetMaxLength(50);
     m_pMentorRadio1 = m_resource.FindValueByKey(507, true);
     m_pMentorRadio2 = m_resource.FindValueByKey(508, true);
     CIFCheckBox_SetChecked(m_pMentorRadio1, 1);
@@ -1306,11 +1279,11 @@ void CIFMessageBox::CreateSimpleLayout()
     m_resource.CreateControlsFromLayout(LString("MsgBoxSimple"), this);
     m_pButtonOk     = static_cast<CIFButton*>(m_resource.FindValueByKey(252, true));
     m_pButtonCancel = static_cast<CIFButton*>(m_resource.FindValueByKey(253, true));
-    m_pTextBox      = static_cast<CIFListCtrl*>(m_resource.FindValueByKey(251, true));
+    m_pTextBox      = static_cast<CIFTextBox*>(m_resource.FindValueByKey(251, true));
     m_pTextBox->SetRowHeight(23);
     m_pTextBox->SetExtentAlias(600, 1);
-    CIFTextBox_SetTextBoxInputOption(m_pTextBox, 0);
-    CIFTextBox_SetTextBoxSelectionOption(m_pTextBox, 1);
+    m_pTextBox->SetTextBoxInputOption(0);
+    m_pTextBox->SetTextBoxSelectionOption(1);
     m_pTextBox->SetLayoutValue1(1);
     m_pTextBox->SetLayoutValue2(1);
     m_pExtraText = NULL;
@@ -1331,12 +1304,12 @@ void CIFMessageBox::CreateTaxModifyLayout()
 void CIFMessageBox::CreateTaxLevyLayout()
 {
     m_resource.CreateControlsFromLayout(LString("MsgBoxTaxLevy"), this);
-    m_pInputEdit = static_cast<CIFStatic*>(m_resource.FindValueByKey(94, true));
-    CIFEdit_SetMaxLength(m_pInputEdit, 64);
+    m_pInputEdit = static_cast<CIFEdit*>(m_resource.FindValueByKey(94, true));
+    m_pInputEdit->SetMaxLength(64);
     m_pInputEdit->SetLayoutValue1(2);
     __int64 nTax = m_request.nValue18;
-    if ( (unsigned __int64)CIFEdit_GetMaxNumber(m_pInputEdit) < (unsigned __int64)nTax )
-        CIFEdit_SetMaxNumber(m_pInputEdit, nTax);
+    if ( (unsigned __int64)m_pInputEdit->GetMaxNumber() < (unsigned __int64)nTax )
+        m_pInputEdit->SetMaxNumber(nTax);
     wchar_t szBuffer[256];
     _i64tow_s(m_request.nValue18, szBuffer, 256, 10);
     m_pInputEdit->SetText(szBuffer);
@@ -1350,7 +1323,7 @@ void CIFMessageBox::CreateMakeItemLayout()
     m_resource.CreateControlsFromLayout(LString("MsgBoxMakeItem"), this);
     m_apInfoLabel[0]      = m_resource.FindValueByKey(114, true);
     m_pMakeItemCtlAA4 = m_resource.FindValueByKey(115, true);
-    m_pInputEdit      = static_cast<CIFStatic*>(m_resource.FindValueByKey(116, true));
+    m_pInputEdit      = static_cast<CIFEdit*>(m_resource.FindValueByKey(116, true));
     m_pButtonOk       = static_cast<CIFButton*>(m_resource.FindValueByKey(111, true));
     m_pButtonCancel   = static_cast<CIFButton*>(m_resource.FindValueByKey(110, true));
 }
@@ -1361,8 +1334,8 @@ void CIFMessageBox::InitializeItemCancelDialog()
     m_resource.CreateControlsFromLayout(LString("MsgBoxMakeItemCancel"), this);
     m_apInfoLabel[0]      = m_resource.FindValueByKey(124, true);
     m_pMakeItemCtlAA4 = m_resource.FindValueByKey(125, true);
-    m_pInputEdit      = static_cast<CIFStatic*>(m_resource.FindValueByKey(126, true));
-    CIFEdit_SetMaxLength(m_pInputEdit, 16);
+    m_pInputEdit      = static_cast<CIFEdit*>(m_resource.FindValueByKey(126, true));
+    m_pInputEdit->SetMaxLength(16);
     m_pInputEdit->SetLayoutValue1(2);
     m_pInputEdit->SetEnabled(0);
     m_pInputEdit->SetTextFormatted(L"%d", GetParam("count"));
@@ -1502,8 +1475,8 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
         m_apLabel[0]->SetExtentAlias(306, 16);
         m_apLabel[1]->SetExtentAlias(306, 16);
         m_apLabel[2]->SetExtentAlias(306, 16);
-        CGFontTexture_SetMaskSlot(m_apLabel[2]->m_fontTexture, 5, 0x20);
-        CGFontTexture_SetAllColorSlots(m_apLabel[2]->m_fontTexture, 0xFFFFF1D3);
+        m_apLabel[2]->m_fontTexture.SetMaskSlot(CGFontTexture::SLOT_ALL, 0x20);
+        m_apLabel[2]->m_fontTexture.SetAllColorSlots(0xFFFFF1D3);
         m_apLabel[0]->SetText(UIText(L"UIIT_MSG_MSGBOX_ASK_SKL_RESURRECTION_0"));
         m_apLabel[1]->SetText(UIText(L"UIIT_MSG_MSGBOX_ASK_SKL_RESURRECTION_1"));
         m_apLabel[2]->SetText(UIText(L"UIIT_MSG_MSGBOX_ASK_SKL_RESURRECTION_2"));
@@ -1852,7 +1825,7 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
         m_pButtonReturn->SetExtentAlias(252, 24);
         m_pButtonReturn->MoveTo(pos.x + 25, pos.y + 138);
         m_pButtonReturn->SetText(UIText(L"UIIT_CLT_REVERSE_RETRUN_SCROLL_TO_APPOINT_CHANGE"));
-        CGFontTexture_SetAllColorSlots(m_pButtonReturn->m_fontTexture, 0xFFFEFBD8);
+        m_pButtonReturn->m_fontTexture.SetAllColorSlots(0xFFFEFBD8);
         m_pButtonReturn->SetVisible(1);
         m_apLabel[0]->MoveTo(pos.x + 27, pos.y + 48);
         m_apLabel[0]->SetExtentAlias(246, 20);
@@ -1875,7 +1848,7 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
         SetExtentAlias(360, 151);
         m_apLabel[0]->MoveTo(pos.x + 8, pos.y + 49);
         m_apLabel[0]->SetExtentAlias(343, 12);
-        CGFontTexture_SetAllColorSlots(m_apLabel[0]->m_fontTexture, 0xFFEFDAA4);
+        m_apLabel[0]->m_fontTexture.SetAllColorSlots(0xFFEFDAA4);
         m_apLabel[0]->SetLayoutValue1(1);
         m_apLabel[1]->MoveTo(pos.x + 25, pos.y + 78);
         m_apLabel[1]->SetExtentAlias(308, 12);
@@ -1894,7 +1867,7 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
         SetText(UIText(L"UIIT_STT_AGREEMENT_BOX"));
         SetExtentAlias(360, 151);
         m_apLabel[0]->SetExtentAlias(200, 12);
-        CGFontTexture_SetAllColorSlots(m_apLabel[0]->m_fontTexture, 0xFFEFDAA4);
+        m_apLabel[0]->m_fontTexture.SetAllColorSlots(0xFFEFDAA4);
         m_apLabel[0]->SetLayoutValue1(0);
         m_apLabel[1]->SetExtentAlias(200, 12);
         m_apLabel[1]->SetLayoutValue1(0);
@@ -2006,7 +1979,7 @@ void CIFMessageBox::SetMessageText(LWString strText, DWORD dwColor, int nLineOpt
         return;
     }
     m_pTextBox->SetExtentAlias(600, 1);
-    CIFTextBox_AddTextW(m_pTextBox, &strText, 0, dwColor, dwColor, dwColor, 0, nLineOption);
+    m_pTextBox->AddTextW(strText, 0, dwColor, dwColor, dwColor, 0, nLineOption);
     LayoutListMessageBox();
 }
 
@@ -2037,7 +2010,7 @@ void CIFMessageBox::SetListMessageText(const LWString& strText)
     {
         LString strBlank(" ");
         for ( ; nBlankLines; --nBlankLines )
-            CIFTextBox_AddTextA(m_pTextBox, &strBlank, 0, (DWORD)-1, (DWORD)-1, (DWORD)-1, 0, 1);
+            m_pTextBox->AddTextA(strBlank, 0, (DWORD)-1, (DWORD)-1, (DWORD)-1, 0, 1);
     }
     LayoutListMessageBox();
 }
@@ -2097,10 +2070,10 @@ void CIFMessageBox::ConfigureTextDialog(LWString strText, LWString strTitleKey, 
     SetExtentAlias(cx, cy);
     POINT pos;
     GetPosition(&pos);
-    SetText(GetTextByAnsiKey(&g_nameTextTable, &strTitleKey)->c_str());
+    SetText(g_TextStringManager.GetText(strTitleKey)->c_str());
     m_pTextBox->MoveTo(pos.x + 30, pos.y + 65);
     m_pTextBox->SetExtentAlias(cx - TEXT_DIALOG_MARGIN_X, cy - TEXT_DIALOG_MARGIN_Y);
-    CIFTextBox_Clear(m_pTextBox);
+    m_pTextBox->Clear();
 
     if ( !strText.empty() )
     {
@@ -2144,7 +2117,7 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
             m_pInputPrompt->SetText(UIText(L"UIIT_STT_INSERT_STALL_NAME"));
             Place(pFrameOuter, x + 11, y + 68, 257, 25);
             Place(pFrameInner, x + 15, y + 72, 249, 17);
-            CIFEdit_SetMaxLength(m_pInputEdit, 40);
+            m_pInputEdit->SetMaxLength(40);
             LWString* pStallName = g_pLocalPlayer->GetStallName();   // "[title]"
             if ( pStallName->size() )
             {
@@ -2163,7 +2136,7 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
             m_pInputPrompt->SetText(UIText(L"UIIT_STT_INSERT_OWNER_MESSAGE"));
             Place(pFrameOuter, x + 9, y + 66, 400, 28);
             Place(pFrameInner, x + 13, y + 70, 392, 20);
-            CIFEdit_SetMaxLength(m_pInputEdit, 64);
+            m_pInputEdit->SetMaxLength(64);
             if ( g_pLocalPlayer->m_strStallMessage.size() )
             {
                 m_pInputEdit->SetText(g_pLocalPlayer->m_strStallMessage.c_str());
@@ -2174,7 +2147,7 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
                 m_pInputEdit->SetText(szBuffer);
             }
             Place(m_pInputEdit, x + 16, y + 68, 386, 20);
-            CIFEdit_AddEditStyle(m_pInputEdit, 2);
+            m_pInputEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NOTIFY_KEYS);
             m_pButtonOk->MoveTo(x + 128, y + 104);
             m_pButtonCancel->MoveTo(x + 216, y + 104);
             break;
@@ -2185,11 +2158,11 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
             m_pInputPrompt->SetText(UIText(L"UIIT_MSG_GUILD_NAME_INPUT"));
             Place(pFrameOuter, x + 11, y + 68, 260, 28);
             Place(pFrameInner, x + 15, y + 72, 252, 20);
-            CIFEdit_SetMaxLength(m_pInputEdit, 12);
+            m_pInputEdit->SetMaxLength(12);
             m_pInputEdit->SetText(s_emptyWide);
         }
         Place(m_pInputEdit, x + 18, y + 70, 243, 20);
-        CIFEdit_AddEditStyle(m_pInputEdit, 2);
+        m_pInputEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NOTIFY_KEYS);
         m_pButtonOk->MoveTo(x + 55, y + 104);
         m_pButtonCancel->MoveTo(x + 143, y + 104);
         break;
@@ -2206,10 +2179,10 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
         m_pInputPrompt->SetText(szBuffer);
         Place(m_resource.FindValueByKey(CONTROL_INPUT_FRAME_OUTER, true), x + 51, y + 78, 260, 28);
         Place(m_resource.FindValueByKey(CONTROL_INPUT_FRAME_INNER, true), x + 55, y + 82, 252, 20);
-        CIFEdit_SetMaxLength(m_pInputEdit, 12);
+        m_pInputEdit->SetMaxLength(12);
         m_pInputEdit->SetText(s_emptyWide);
         Place(m_pInputEdit, x + 58, y + 82, 243, 20);
-        CIFEdit_AddEditStyle(m_pInputEdit, 2);
+        m_pInputEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NOTIFY_KEYS);
         m_pButtonOk->MoveTo(x + 95, y + 124);
         m_pButtonCancel->MoveTo(x + 183, y + 124);
         m_pNotifyTarget = CGInterface_GetWnd176(g_pCGInterface);
@@ -2235,7 +2208,7 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
             Place(pFrameInner, x + 106, y + 77, 152, 17);
             m_pInputEdit->SetText(s_emptyWide);
             Place(m_pInputEdit, x + 122, y + 76, 132, 20);
-            CIFEdit_AddEditStyle(m_pInputEdit, 2);
+            m_pInputEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NOTIFY_KEYS);
             m_pButtonOk->MoveTo(x + 102, y + 114);
             m_pButtonCancel->MoveTo(x + 185, y + 114);
             m_pInputEdit->SetFocusWindow();
@@ -2251,7 +2224,7 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
             Place(m_pInputPrompt, x + 1, y + 49, 305, 12);
         }
         m_pInputPrompt->SetLayoutValue1(1);
-        CGFontTexture_SetAllColorSlots(m_pInputPrompt->m_fontTexture, PROMPT_TEXT_COLOR);
+        m_pInputPrompt->m_fontTexture.SetAllColorSlots(PROMPT_TEXT_COLOR);
         const wchar_t* pszPromptKey = L"UIIT_MSG_FRIEND_IDINPUT";
         if ( byType == INPUTBOX_PET_NAME )
             pszPromptKey = L"UIIT_STT_COSPET_MAKENAME";
@@ -2262,18 +2235,18 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
         Place(pFrameInner, x + 16, y + 75, 273, 17);
         if ( byType == INPUTBOX_PET_NAME )
         {
-            CIFEdit_SetMaxLength(m_pInputEdit, 12);
+            m_pInputEdit->SetMaxLength(12);
             m_pInputEdit->SetText(s_emptyWide);
             Place(m_pInputEdit, x + 24, y + 78, 245, 16);
         }
         else
         {
             if ( byType == INPUTBOX_BLOCK_ENTRY )
-                CIFEdit_SetMaxLength(m_pInputEdit, 13);
+                m_pInputEdit->SetMaxLength(13);
             m_pInputEdit->SetText(s_emptyWide);
             Place(m_pInputEdit, x + 19, y + 73, 266, 20);
         }
-        CIFEdit_AddEditStyle(m_pInputEdit, 2);
+        m_pInputEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NOTIFY_KEYS);
         m_pButtonOk->MoveTo(x + 72, y + 114);
         m_pButtonCancel->MoveTo(x + 160, y + 114);
         m_pInputEdit->SetFocusWindow();
@@ -2302,12 +2275,12 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
     case INPUTBOX_TAX_LEVY:
         // A number up to the request's value.
         SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
-        CIFEdit_AddEditStyle(m_pInputEdit, 1);
-        CIFEdit_AddEditStyle(m_pInputEdit, 2);
-        CIFEdit_SetByteField0x418(m_pInputEdit, 0);
-        CIFEdit_SetByteField0x419(m_pInputEdit, 1);
+        m_pInputEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NUMERIC);
+        m_pInputEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NOTIFY_KEYS);
+        m_pInputEdit->SetClampToMin(0);
+        m_pInputEdit->SetClampToMax(1);
         m_pInputEdit->SetFocusWindow();
-        CIFEdit_SetMaxNumber(m_pInputEdit, m_request.nValue18);
+        m_pInputEdit->SetMaxNumber(m_request.nValue18);
         break;
 
     case INPUTBOX_MAKE_ITEM:
@@ -2316,29 +2289,29 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
         // The item name in the first line; a count of 0..20 to make, or of up to 512 to cancel.
         SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
         SItemDataView* pItem = g_GlobalDataManager.GetItemData(m_dwItemRefId);
-        const LWString* pItemName = GetTextByAnsiKey(&g_nameTextTable, &pItem->strNameStrId);
+        const LWString* pItemName = g_TextStringManager.GetText(pItem->strNameStrId);
         swprintf_s(szBuffer, 128, UIText(byType == INPUTBOX_MAKE_ITEM ? L"UIIT_MSG_FORT_SMITH_PRODUCT_WINDOW"
                                                                       : L"UIIT_MSG_FORT_SMITH_PRODUCT_CANCEL_WINDOW"),
                    pItemName->c_str());
         m_apInfoLabel[0]->SetText(szBuffer);
         if ( byType == INPUTBOX_MAKE_ITEM )
         {
-            CIFEdit_SetEditStyle(m_pInputEdit, 1);
+            m_pInputEdit->SetEditStyle(CIFEdit::EDIT_STYLE_NUMERIC);
             m_pInputEdit->SetText(s_szZero);
             m_pInputEdit->SetLayoutValue1(2);
-            CIFEdit_SetMaxLength(m_pInputEdit, 3);
-            CIFEdit_SetByteField0x418(m_pInputEdit, 0);
-            CIFEdit_SetByteField0x419(m_pInputEdit, 1);
-            CIFEdit_SetMaxNumber(m_pInputEdit, 20);
+            m_pInputEdit->SetMaxLength(3);
+            m_pInputEdit->SetClampToMin(0);
+            m_pInputEdit->SetClampToMax(1);
+            m_pInputEdit->SetMaxNumber(20);
             m_pInputEdit->SetFocusWindow();
         }
         else
         {
-            CIFEdit_AddEditStyle(m_pInputEdit, 1);
-            CIFEdit_AddEditStyle(m_pInputEdit, 2);
-            CIFEdit_SetByteField0x418(m_pInputEdit, 0);
-            CIFEdit_SetByteField0x419(m_pInputEdit, 1);
-            CIFEdit_SetMaxNumber(m_pInputEdit, 0x200);
+            m_pInputEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NUMERIC);
+            m_pInputEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NOTIFY_KEYS);
+            m_pInputEdit->SetClampToMin(0);
+            m_pInputEdit->SetClampToMax(1);
+            m_pInputEdit->SetMaxNumber(0x200);
         }
         break;
     }
@@ -2348,13 +2321,13 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
     }
 
     // Every kind: the insert-msg edit (child 15) takes the focus, its text selected.
-    CIFWnd* pEdit = m_resource.FindValueByKey(CONTROL_INPUT_EDIT, true);
+    CIFEdit* pEdit = static_cast<CIFEdit*>(m_resource.FindValueByKey(CONTROL_INPUT_EDIT, true));
     if ( pEdit )
     {
-        CIFEdit_AddEditStyle(pEdit, 2);
+        pEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NOTIFY_KEYS);
         pEdit->SetFocusWindow();
         if ( wcslen(pEdit->m_textString.c_str()) )
-            CIFEdit_SetHighlighted(pEdit, 1);
+            pEdit->SetHighlighted(1);
     }
 }
 
@@ -2395,7 +2368,7 @@ void CIFMessageBox::SetMessageType(int nType)
         m_pButtonCancel->SetText(UIText(L"UIIT_CTL_CANCEL"));
         m_resource.FindValueByKey(CONTROL_STORE_CTL81, true)->SetVisible(0);
         m_resource.FindValueByKey(CONTROL_STORE_CTL82, true)->SetVisible(0);
-        CIFEdit_AddEditStyle(m_pQuantityEdit, 0x81);
+        m_pQuantityEdit->AddEditStyle(CIFEdit::EDIT_STYLE_READ_ONLY | CIFEdit::EDIT_STYLE_NUMERIC);
         break;
 
     case STOREMSG_DEPOSIT:
@@ -2408,7 +2381,7 @@ void CIFMessageBox::SetMessageType(int nType)
         SetExtentAlias(327, 175);
         m_resource.FindValueByKey(CONTROL_STORE_CTL81, true)->SetVisible(0);
         m_resource.FindValueByKey(CONTROL_STORE_CTL82, true)->SetVisible(0);
-        CIFEdit_AddEditStyle(m_pQuantityEdit, 0x81);
+        m_pQuantityEdit->AddEditStyle(CIFEdit::EDIT_STYLE_READ_ONLY | CIFEdit::EDIT_STYLE_NUMERIC);
         m_pButtonOk->SetText(UIText(bDeposit ? L"UIIT_STT_DEPOSIT" : L"UIIT_STT_WITHDRAW"));
         m_pButtonCancel->SetText(UIText(L"UIIT_CTL_CANCEL"));
         if ( !bDeposit )
@@ -2582,7 +2555,7 @@ void CIFMessageBox::SetMessageType(int nType)
         m_pTotalLabel->MoveTo(pos.x + 176, ptRow.y + 4);
         m_pTotalLabel->SetLayoutValue1(2);
         m_pTotalLabel->SetExtentAlias(28, 14);
-        CGFontTexture_SetAllColorSlots(m_pTotalLabel->m_fontTexture, TOTAL_TEXT_COLOR);
+        m_pTotalLabel->m_fontTexture.SetAllColorSlots(TOTAL_TEXT_COLOR);
         Place(m_pCurrencyLabel, pos.x + 218, ptRow.y + 4, 26, 14);
         m_pCurrencyLabel->SetText(UIText(L"UIIT_STT_ROLL_OF_CLOTH"));
         m_pButtonOk->MoveTo(pos.x + 70, ptRow.y + 50);
