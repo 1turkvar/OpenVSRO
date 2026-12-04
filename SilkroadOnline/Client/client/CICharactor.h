@@ -133,8 +133,9 @@ public:
     // 0x9CFAC0 (slot 46): set the animation of a handle on the ride, the rider and self.
     virtual void SetAnimationState(LString* pName, int nIndex, DWORD dwParam);
     // 0x9CFB40 (slot 47): play a default animation on the ride, the rider (not a CICUser) and self.
-    virtual void PlayAnimation(int nIndex, DWORD dwMode, DWORD dwParam5, DWORD dwFlags, float fBlend,
-                               float fRange);
+    // Returns the play handle of the own model (the state handlers keep it in their slot).
+    virtual void* PlayAnimation(int nIndex, DWORD dwMode, DWORD dwParam5, DWORD dwFlags, float fBlend,
+                                float fRange);
     // 0x9CFC10 (slot 48): FindDefaultAnimation on the ride, the rider (not a CICUser) and self.
     virtual void SetAnimationOption(int nIndex, DWORD dwParam);
     // 0x9CFC80 (slot 49): SetDefaultAnimationSpeed on the ride, the rider and self.
@@ -218,6 +219,71 @@ public:
     void SetMotionMode(BYTE byMotion);
     // 0x9C7B20: 0 outside visibility mode 1; else 1, or 2 / 3 in Hwan mode (by m_byUnknown2C3).
     BYTE GetStealthKind();
+    // 0x9C7570 (inline): the action delay in ms (counts down; at 0 the character re-enters state 8).
+    void SetActionDelay(int nMs) { m_nActionDelayMs = nMs; }
+    // 0xA592F0: the loop motion of the standing states (m_aStateSlot[3].nTimer): with bStop, stop it;
+    // otherwise play motion 6 while an action delay runs, else 0 (0 on the model alone when riding
+    // or when the motion is missing). The extra motion m_nUnknown514 is stopped first.
+    void UpdateLoopMotion(int bStop);
+
+    // --- the state handlers of g_aStateHandlers (CICharactorStates.cpp; static initialiser 0xD772A0) --
+    // Enter handlers get the active states before the entry, animation-event handlers the event
+    // (nKind 1 / 2 / 100, nParam the play handle, nExtra the SAnimationEventKey of a kind-2 event).
+    // State 1: 0xA59CC0 / 0xA59E30 / 0xA59400.
+    void State1_Enter(int nPrevStates);
+    void State1_AnimEvent(int nZero, int nKind, int nParam, int nExtra);
+    void State1_Leave();
+    // State 2 (a skill cast; the slot parameter is the CIDecoSkill): 0xA59FC0 / 0xA59970 / 0xA599D0.
+    void State2_Enter(int nPrevStates);
+    void State2_AnimEvent(int nZero, int nKind, int nParam, int nExtra);
+    void State2_Leave();
+    // State 3: 0xA5A160 / 0xA59430.
+    void State3_Enter(int nPrevStates);
+    void State3_Leave();
+    // State 4: 0xA59F00 / 0xA59580 / 0xA595B0.
+    void State4_Enter(int nPrevStates);
+    void State4_Update();
+    void State4_Leave();
+    // State 5 (walk to the destination): 0xA595C0 / 0xA595F0 / 0xA59630.
+    void State5_Enter(int nPrevStates);
+    void State5_Update();
+    void State5_Leave();
+    // State 6: 0xA5A270 / 0xA59440.
+    void State6_Enter(int nPrevStates);
+    void State6_Leave();
+    // State 7 (an idle emote): 0xA59460 / 0xA59540 / 0xA59560.
+    void State7_Enter(int nPrevStates);
+    void State7_AnimEvent(int nZero, int nKind, int nParam, int nExtra);
+    void State7_Leave();
+    // State 8 (standing): 0xA59640 / 0xA59660.
+    void State8_Enter(int nPrevStates);
+    void State8_Leave();
+    // State 9 (moving): 0xA59680 / 0xA59710 / 0xA5A3F0 (footsteps) / 0xA5A6B0.
+    void State9_Enter(int nPrevStates);
+    void State9_Update();
+    void State9_AnimEvent(int nZero, int nKind, int nParam, int nExtra);
+    void State9_Leave();
+    // State 10: 0xA59A00 / 0xA59A60 / 0xA59AA0.
+    void State10_Enter(int nPrevStates);
+    void State10_AnimEvent(int nZero, int nKind, int nParam, int nExtra);
+    void State10_Leave();
+    // State 11: 0xA59B10 / 0xA59B70 / 0xA59B90 (empty).
+    void State11_Enter(int nPrevStates);
+    void State11_AnimEvent(int nZero, int nKind, int nParam, int nExtra);
+    void State11_Leave();
+    // State 12 (riding): 0xA59BA0 / 0xA59BB0 (both empty).
+    void State12_Enter(int nPrevStates);
+    void State12_Leave();
+    // State 13 (the slot parameter is a motion offset): 0xA59BC0 / 0xA59C30 / 0xA59C40.
+    void State13_Enter(int nPrevStates);
+    void State13_AnimEvent(int nZero, int nKind, int nParam, int nExtra);
+    void State13_Leave();
+    // State 14: 0xA59AC0 / 0xA59AF0.
+    void State14_Enter(int nPrevStates);
+    void State14_Leave();
+    // State 15 (stall): 0xA5A330 / 0xA59C90.
+    void State15_Enter(int nPrevStates);
+    void State15_Leave();
 
     // --- action flags (m_dwActionFlags) -----------------------------------------------------------
     // 0x9C7B50

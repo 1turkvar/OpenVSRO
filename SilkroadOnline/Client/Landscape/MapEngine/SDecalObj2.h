@@ -39,6 +39,14 @@ struct SDecalObj2
     {
     }
 
+    // 0x9EDD70 (decal in ecx): mirror the texture horizontally (u = 1 - u of every vertex); the right
+    // footprint of CICharactor's footsteps.
+    void MirrorU()
+    {
+        for (UINT i = 0; i < nVertexCount; ++i)
+            aVertex[i].fU = 1.0f - aVertex[i].fU;
+    }
+
     const LString*      pstrTexture;            // +0x0000 the texture name (SWorld::m_pfnReleaseTexture)
     IDirect3DTexture9*  pTexture;               // +0x0004 the texture of the name
     DWORD               nFadeIn;                // +0x0008 ms: the alpha rises over the first nFadeIn of nLifeTime (0: none)

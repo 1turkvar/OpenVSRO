@@ -987,8 +987,8 @@ void CICharactor::SetAnimationState(LString* pName, int nIndex, DWORD dwParam)
 }
 
 // 0x9CFB40 (slot 47)
-void CICharactor::PlayAnimation(int nIndex, DWORD dwMode, DWORD dwParam5, DWORD dwFlags, float fBlend,
-                                float fRange)
+void* CICharactor::PlayAnimation(int nIndex, DWORD dwMode, DWORD dwParam5, DWORD dwFlags, float fBlend,
+                                 float fRange)
 {
     CICharactor* pRide  = GetRideObject();
     CICharactor* pRider = GetRiderObject();
@@ -996,7 +996,7 @@ void CICharactor::PlayAnimation(int nIndex, DWORD dwMode, DWORD dwParam5, DWORD 
         pRide->m_pAnimation->PlayDefaultAnimation(nIndex, dwMode, dwParam5, dwFlags, fBlend, fRange);
     if (pRider && !pRider->IsKindOf(&g_CICUserRuntimeClass))
         pRider->m_pAnimation->PlayDefaultAnimation(nIndex, dwMode, dwParam5, dwFlags, fBlend, fRange);
-    m_pAnimation->PlayDefaultAnimation(nIndex, dwMode, dwParam5, dwFlags, fBlend, fRange);
+    return m_pAnimation->PlayDefaultAnimation(nIndex, dwMode, dwParam5, dwFlags, fBlend, fRange);
 }
 
 // 0x9CFC10 (slot 48)
