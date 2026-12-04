@@ -34,6 +34,24 @@ public:
     { return IsWindowed ? Windowed_VertexProcessingType : Fullscreen_VertexProcessingType; }
     UINT       PresentInterval()    { return IsWindowed ? Windowed_PresentInterval : Fullscreen_PresentInterval; }
 
+    // The SDK's inline setters (used by CD3DSettingsDialog): write the current mode's member.
+    void SetAdapterInfo(D3DAdapterInfo* pAdapterInfo)
+    { if (IsWindowed) pWindowed_AdapterInfo = pAdapterInfo; else pFullscreen_AdapterInfo = pAdapterInfo; }
+    void SetDeviceInfo(D3DDeviceInfo* pDeviceInfo)
+    { if (IsWindowed) pWindowed_DeviceInfo = pDeviceInfo; else pFullscreen_DeviceInfo = pDeviceInfo; }
+    void SetDeviceCombo(D3DDeviceCombo* pDeviceCombo)
+    { if (IsWindowed) pWindowed_DeviceCombo = pDeviceCombo; else pFullscreen_DeviceCombo = pDeviceCombo; }
+    void SetDepthStencilBufferFormat(D3DFORMAT fmt)
+    { if (IsWindowed) Windowed_DepthStencilBufferFormat = fmt; else Fullscreen_DepthStencilBufferFormat = fmt; }
+    void SetMultisampleType(D3DMULTISAMPLE_TYPE mst)
+    { if (IsWindowed) Windowed_MultisampleType = mst; else Fullscreen_MultisampleType = mst; }
+    void SetMultisampleQuality(DWORD dwQuality)
+    { if (IsWindowed) Windowed_MultisampleQuality = dwQuality; else Fullscreen_MultisampleQuality = dwQuality; }
+    void SetVertexProcessingType(VERTEXPROCESSING_TYPE vpt)
+    { if (IsWindowed) Windowed_VertexProcessingType = vpt; else Fullscreen_VertexProcessingType = vpt; }
+    void SetPresentInterval(UINT pi)
+    { if (IsWindowed) Windowed_PresentInterval = pi; else Fullscreen_PresentInterval = pi; }
+
 public:
     bool                  IsWindowed;                            // +0x00
     D3DAdapterInfo*       pWindowed_AdapterInfo;                 // +0x04
