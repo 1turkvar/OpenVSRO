@@ -24130,3 +24130,6 @@ sro_client	0x9f6520	sub_9F6520	GetTerrainMipLodBias (SWorld.cpp, inline)
 sro_client	0x9efc60	sub_9EFC60	SWorld::OnDeviceCreated
 sro_client	0x9efc40	sub_9EFC40	SShadowSlot::SShadowSlot
 sro_client	0x9ef400	sub_9EF400	NextStrictPowerOfTwo (SWorld.cpp)
+sro_client	0xa38270	sub_A38270	BuildGeodesicDirectionTable (SWorld.cpp)
+sro_client	0xa37100	sub_A37100	FindTerrainNormal (SWorld.cpp)
+sro_client	0x9f2050	sub_9F2050	InitializeWaterBumpTexture (SWorld.cpp)

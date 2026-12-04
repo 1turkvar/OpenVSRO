@@ -71,9 +71,11 @@ static D3DXVECTOR3 s_vDirection9510;
 static float s_fObjectViewDistance = 2500.0f;
 
 // 0x01109658 / 0x011096A0 (SBlockGridVertex.h): filled by BuildGeodesicDirectionTable (0xA38270, the
-// constructor; unported).
+// constructor).
 float       g_afBlockGridCoord[17];
 D3DXVECTOR3 g_avTerrainNormal[256];
+// 0x0110969C: the directions in g_avTerrainNormal (BuildGeodesicDirectionTable).
+static int  s_nTerrainNormalCount;
 
 // 0x00EC5190: the tile capacity and the columns x rows of each atlas layout; the layer sizes are 0 until
 // OnDeviceCreated (F6).
@@ -90,11 +92,169 @@ int SWorld::s_anTileAtlasLayoutByCount[SLOD::kMaxTiles + 1] =
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
 };
 
+// --- the direction table and the water bump texture (free functions of Map.cpp) ----------------------
+
+namespace
+{
+    // One triangle of the subdivided octahedron (BuildGeodesicDirectionTable): indices into
+    // g_avTerrainNormal.
+    struct SGeodesicTriangle
+    {
+        WORD wA;    // +0x00
+        WORD wB;    // +0x02
+        WORD wC;    // +0x04
+    };
+    C_ASSERT(sizeof(SGeodesicTriangle) == 6);
+
+    SGeodesicTriangle MakeGeodesicTriangle(WORD wA, WORD wB, WORD wC)
+    {
+        SGeodesicTriangle triangle = { wA, wB, wC };
+        return triangle;
+    }
+
+    // 0xA37100: the index of the table's direction equal to *pDirection (dot 0.999 .. 1.001);
+    // s_nTerrainNormalCount when there is none.
+    int FindTerrainNormal(const D3DXVECTOR3* pDirection)
+    {
+        int nIndex = 0;
+        for ( ; nIndex < s_nTerrainNormalCount; ++nIndex )
+        {
+            const D3DXVECTOR3& vNormal = g_avTerrainNormal[nIndex];
+            float fDot = vNormal.y * pDirection->y + vNormal.x * pDirection->x + vNormal.z * pDirection->z;
+            if ( fDot >= 0.9990000128746033 && fDot <= 1.001 )
+                break;
+        }
+        return nIndex;
+    }
+
+    // The middle of directions wA and wB, normalized (the zero vector stays zero; inline in
+    // BuildGeodesicDirectionTable).
+    D3DXVECTOR3 GeodesicMidpoint(WORD wA, WORD wB)
+    {
+        D3DXVECTOR3 vMiddle = (g_avTerrainNormal[wB] + g_avTerrainNormal[wA]) * 0.5f;
+        float fLength = sqrtf(vMiddle.x * vMiddle.x + vMiddle.y * vMiddle.y + vMiddle.z * vMiddle.z);
+        float fScale = fLength > 0.0f ? 1.0f / fLength : 0.0f;
+        return vMiddle * fScale;
+    }
+}
+
+// 0xA38270 (the constructor): g_afBlockGridCoord[i] = i * 20, and g_avTerrainNormal = the directions of
+// the upper half of an octahedron (up and the four sides) subdivided, each new middle direction added
+// once, until 256 directions or 10 rounds.
+static void BuildGeodesicDirectionTable()
+{
+    for ( int i = 0; i <= 16; ++i )
+        g_afBlockGridCoord[i] = (float)i * 20.0f;
+
+    g_avTerrainNormal[0] = D3DXVECTOR3( 0.0f, 1.0f,  0.0f);
+    g_avTerrainNormal[1] = D3DXVECTOR3( 0.0f, 0.0f,  1.0f);
+    g_avTerrainNormal[2] = D3DXVECTOR3( 1.0f, 0.0f,  0.0f);
+    g_avTerrainNormal[3] = D3DXVECTOR3( 0.0f, 0.0f, -1.0f);
+    g_avTerrainNormal[4] = D3DXVECTOR3(-1.0f, 0.0f,  0.0f);
+    s_nTerrainNormalCount = 5;
+
+    LVector<SGeodesicTriangle>::Type vecTriangles;
+    vecTriangles.push_back(MakeGeodesicTriangle(0, 1, 2));
+    vecTriangles.push_back(MakeGeodesicTriangle(0, 2, 3));
+    vecTriangles.push_back(MakeGeodesicTriangle(0, 3, 4));
+    vecTriangles.push_back(MakeGeodesicTriangle(0, 4, 1));
+
+    // Each round splits the triangles of the last round in four at their edges' middles.
+    int nRoundStart = 0;
+    for ( int nRound = 0; ; )
+    {
+        const int nRoundEnd = (int)vecTriangles.size();
+        for ( int nTriangle = nRoundStart; nTriangle < nRoundEnd; ++nTriangle )
+        {
+            const SGeodesicTriangle triangle = vecTriangles[nTriangle];
+            D3DXVECTOR3 avMiddle[3] =
+            {
+                GeodesicMidpoint(triangle.wA, triangle.wB),
+                GeodesicMidpoint(triangle.wB, triangle.wC),
+                GeodesicMidpoint(triangle.wA, triangle.wC),
+            };
+            WORD awMiddle[3];
+            for ( int nEdge = 0; nEdge < 3; ++nEdge )
+            {
+                int nIndex = FindTerrainNormal(&avMiddle[nEdge]);
+                if ( s_nTerrainNormalCount >= 256 )
+                    return;     // the table is full: the rest of the triangles are not split
+                if ( nIndex >= s_nTerrainNormalCount )
+                {
+                    nIndex = s_nTerrainNormalCount++;
+                    g_avTerrainNormal[nIndex] = avMiddle[nEdge];
+                }
+                awMiddle[nEdge] = (WORD)nIndex;
+            }
+            const WORD wAB = awMiddle[0];
+            const WORD wBC = awMiddle[1];
+            const WORD wCA = awMiddle[2];
+            vecTriangles.push_back(MakeGeodesicTriangle(triangle.wA, wAB, wCA));
+            vecTriangles.push_back(MakeGeodesicTriangle(triangle.wB, wAB, wBC));
+            vecTriangles.push_back(MakeGeodesicTriangle(wAB, wBC, wCA));
+            vecTriangles.push_back(MakeGeodesicTriangle(wBC, wCA, triangle.wC));
+        }
+        if ( s_nTerrainNormalCount >= 256 || ++nRound >= 10 )
+            return;
+        nRoundStart = nRoundEnd;
+    }
+}
+
+// 0x9F2050 (SetOption 6; the caller pushes D3DFMT_V8U8, the body does not read it): the bump map of the
+// water: skybox\waterbump3.ddj of the map pack made into a D3DFMT_V8U8 texture of its size, each texel
+// half the difference of the left and right (u) and the upper and lower (v) neighbours' first byte, the
+// edges wrapping. NULL when the file cannot be loaded or the texture made.
+static IDirect3DTexture9* InitializeWaterBumpTexture(D3DFORMAT /*format*/)
+{
+    IDirect3DTexture9* pBumpTexture = NULL;
+    IDirect3DTexture9* pSource;
+    {
+        LString strPath("skybox\\waterbump3.ddj", 21);
+        pSource = LoadJmxDdjTextureFromFileSystem(g_pd3dDevice, g_World.m_pMapFM, strPath, TRUE);
+    }
+    if ( !pSource )
+        return NULL;
+
+    D3DSURFACE_DESC desc;
+    pSource->GetLevelDesc(0, &desc);
+    if ( g_RStateMgr.m_pDevice->CreateTexture(desc.Width, desc.Height, 1, 0, D3DFMT_V8U8, D3DPOOL_MANAGED,
+                                              &pBumpTexture, NULL) < 0 )
+    {
+        return NULL;    // BUG(CL-1700): the loaded source texture is not released
+    }
+
+    D3DLOCKED_RECT sourceRect;
+    pSource->LockRect(0, &sourceRect, NULL, 0);
+    D3DLOCKED_RECT bumpRect;
+    pBumpTexture->LockRect(0, &bumpRect, NULL, 0);
+    const BYTE* pSourceBits = static_cast<const BYTE*>(sourceRect.pBits);
+    BYTE* pBumpRow = static_cast<BYTE*>(bumpRect.pBits);
+    const UINT nWidth = desc.Width;
+    const UINT nHeight = desc.Height;
+    for ( UINT nY = 0; nY < nHeight; ++nY, pBumpRow += bumpRect.Pitch )
+    {
+        // The 32-bit source rows above, at and below nY (wrapping).
+        const BYTE* pRow = pSourceBits + nY * sourceRect.Pitch;
+        const BYTE* pAbove = nY == 0 ? pSourceBits + (nHeight - 1) * sourceRect.Pitch : pRow - sourceRect.Pitch;
+        const BYTE* pBelow = nY == nHeight - 1 ? pSourceBits : pRow + sourceRect.Pitch;
+        BYTE* pBump = pBumpRow;
+        for ( UINT nX = 0; nX < nWidth; ++nX )
+        {
+            int nRight = nX == nWidth - 1 ? pRow[0] : pRow[4 * (nX + 1)];
+            int nLeft = nX ? pRow[4 * (nX - 1)] : pRow[4 * (nWidth - 1)];
+            int nUp = pAbove[4 * nX];
+            int nDown = pBelow[4 * nX];
+            *pBump++ = (BYTE)((nLeft - nRight) / 2);     // du
+            *pBump++ = (BYTE)((nUp - nDown) / 2);        // dv
+        }
+    }
+    pBumpTexture->UnlockRect(0);
+    pSource->UnlockRect(0);
+    pSource->Release();
+    return pBumpTexture;
+}
+
 // --- foreign functions (unported) ------------------------------------------------------------------
-// 0xA38270 (1916 bytes, free): the direction table of the sky dome (globals only).
-extern void BuildGeodesicDirectionTable();
-// 0x9F2050 (664 bytes, free): the water bump texture from skybox\waterbump3.ddj (SetOption 6 passes 60).
-extern IDirect3DTexture9* InitializeWaterBumpTexture(int nParam);
 // 0xB8BCF0 (63 bytes, free): device->CreateTexture(w, h, levels, 0, format, pool); NULL on failure.
 extern IDirect3DTexture9* CreateDirect3DTexture(IDirect3DDevice9* pDevice, UINT nWidth, UINT nHeight,
                                                 UINT nLevels, D3DFORMAT format, D3DPOOL pool);
@@ -1868,7 +2028,7 @@ int SWorld::OnDeviceCreated()
 
     m_pShadowSlots = new SShadowSlot[kShadowSlotCount];
     for ( int nSlot = 0; nSlot < kShadowSlotCount; ++nSlot )
-        m_pShadowSlots[nSlot].pFrustum = static_cast<CFrustum*>(g_GlobalObj.GetResourceManager()->CreateFrustum());
+        m_pShadowSlots[nSlot].pFrustum = static_cast<CFrustum*>(pResourceMgr->CreateFrustum());
 
     // The smallest layout with room for each tile count.
     for ( int nCount = 0; nCount <= SLOD::kMaxTiles; ++nCount )
@@ -2291,7 +2451,7 @@ int SWorld::SetOption(UINT nOption, int nValue)
             if ( nValue )
             {
                 if ( !m_pWaterBumpTexture )
-                    m_pWaterBumpTexture = InitializeWaterBumpTexture(60);
+                    m_pWaterBumpTexture = InitializeWaterBumpTexture(D3DFMT_V8U8);
                 if ( !m_pReflectionTexture )
                     g_RStateMgr.m_pDevice->CreateTexture(512, 512, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8,
                                                          D3DPOOL_DEFAULT, &m_pReflectionTexture, NULL);
