@@ -1788,6 +1788,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMasterySlotTable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SSiegeFortressRecord.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SSiegeFortressReward.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SMagicOptionAssign.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SItemOptAbilityRecord.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEventZoneRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMagicOptGroupRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorld.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorldSlotArray.obj \

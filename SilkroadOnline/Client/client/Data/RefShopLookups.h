@@ -131,8 +131,8 @@ struct SObjectDefinition;   // Data/SObjectDefinition.h
 class CItemData;            // Data/CItemData.h
 struct STeleportBuildingRecord;   // Data/CTeleportBuilding.h
 struct STypeID;             // TypeID.h
-struct SEventZoneRuleView;  // SEventZoneRuleView.h
-struct SStructNameRecordView; // SStructNameRecordView.h
+struct SEventZoneRecord;    // SEventZoneRecord.h
+struct SStructNameRecord;   // SStructNameRecord.h
 
 // --- CGlobalDataManager: client/CGlobalDataManager.h (the real class, ported from LoadData) ---
 

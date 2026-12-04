@@ -10,8 +10,7 @@
 // item state of the inventory (0x8BB130, 0x8BBF10).
 struct SRentItemRecord
 {
-    DWORD       dwValue00;      // +00
-    DWORD       dwValue04;      // +04
+    __int64     n64Duration;    // +00 rent flag 2: the duration in seconds (column minutes x 60)
     WORD        wValue08;       // +08
     WORD        wValue0A;       // +0A
     DWORD       dwFlags;        // +0C rent flags (bit 0: the period columns follow)
@@ -24,8 +23,7 @@ struct SRentItemRecord
 
     // 0x8BA750
     SRentItemRecord()
-        : dwValue00(0)
-        , dwValue04(0)
+        : n64Duration(0)
         , wValue08(0)
         , wValue0A(0)
         , dwFlags(0)
@@ -46,6 +44,11 @@ struct SRentItemRecord
     void SetValue0A(WORD wValue)
     {
         wValue0A = wValue;
+    }
+    // 0x8BA820
+    void SetDuration(__int64 n64Seconds)
+    {
+        n64Duration = n64Seconds;
     }
     // 0x8BA830: the period and its local times.
     void SetPeriod(__time32_t tBeginTime, __time32_t tEndTime)

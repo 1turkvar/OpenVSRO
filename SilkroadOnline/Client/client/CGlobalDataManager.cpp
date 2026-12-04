@@ -4,6 +4,7 @@
 #include <string.h>     // strlen, _strlwr_s
 #include <wchar.h>      // wcscmp, wcslen
 #include <new>          // ::operator new
+#include <time.h>         // struct tm, _mktime32
 
 #include "BSLib/BSDebug.h"                            // BSAssertDialog
 #include "GFXFileManager/FileManager.h"               // IFileManager (Open 11 / Close 17 / Read 18 / GetFileSize 35)
@@ -86,10 +87,12 @@
 #include "client/SMagicOptGroupRecord.h"
 #include "client/SRentItemRecord.h"
 #include "client/SGhachaTreeCategory.h"
-#include "client/SItemOptAbilityRecordView.h"
-#include "client/SItemOptLevelRecordView.h"
-#include "client/SEventZoneRuleView.h"
-#include "client/SStructNameRecordView.h"
+#include "client/SItemOptAbilityRecord.h"
+#include "client/SItemOptLevelRecord.h"
+#include "client/SEventZoneRecord.h"
+#include "client/SStructNameRecord.h"
+#include "client/SSiegeFortressReward.h"
+#include "client/SMagicOptionAssign.h"
 #include "client/SPlayerSkillLists.h"
 #include "client/CTextStringManager.h"           // g_TextStringManager
 #include "client/CSOItem.h"
@@ -135,6 +138,81 @@ namespace
     }
 }
 
+// 0x4FA1C0 (cdecl; also called by 0x4FAC00): mktime of tm with daylight saving time on.
+__time32_t MakeDaylightTime(struct tm* pTime)
+{
+    pTime->tm_isdst = 1;
+    return _mktime32(pTime);
+}
+
+namespace
+{
+    // LoadData data type 99: a "YYYY-MM-DD hh:mm:ss" column as a time (MakeDaylightTime).
+    __time32_t ParseRentTime(const LWString& strTime)
+    {
+        CStringProcessW lineTime;
+        lineTime.Attach(const_cast<wchar_t*>(strTime.c_str()));
+        struct tm tmTime;
+        memset(&tmTime, 0, sizeof(tmTime));
+        tmTime.tm_year = lineTime.ReadInt(NULL, true) - 1900;
+        lineTime.SkipTo(L'-', true);
+        tmTime.tm_mon = lineTime.ReadInt(NULL, true) - 1;
+        lineTime.SkipTo(L'-', true);
+        tmTime.tm_mday = lineTime.ReadInt(NULL, true);
+        lineTime.SkipTo(L' ', true);
+        tmTime.tm_hour = lineTime.ReadInt(NULL, true);
+        lineTime.SkipTo(L':', true);
+        tmTime.tm_min = lineTime.ReadInt(NULL, true);
+        lineTime.SkipTo(L':', true);
+        tmTime.tm_sec = lineTime.ReadInt(NULL, true);
+        return MakeDaylightTime(&tmTime);
+    }
+
+    // 0x745100 (index ReadCategoryHierarchy; thiscall on the tree): one refgachatreeforclientuidata
+    // row with a nonzero service byte. A new category takes the row's TypeID and name; the item is
+    // filed in its category (BUG(CL-1602): a second item of an ID replaces the first, which leaks).
+    void ReadCategoryHierarchy(CGlobalDataManager::GhachaTree* pTree, CStringProcessW* pLine,
+                               STRING_SEPARATORS_W* pSeparators)
+    {
+        if (!(BYTE)pLine->ReadInt(NULL, true))
+            return;
+        BYTE byTID1 = (BYTE)pLine->ReadInt(NULL, true);
+        BYTE byTID2 = (BYTE)pLine->ReadInt(NULL, true);
+        BYTE byTID3 = (BYTE)pLine->ReadInt(NULL, true);
+        BYTE byTID4 = (BYTE)pLine->ReadInt(NULL, true);
+        WORD wTypeID = (WORD)(((byTID1 & 7) << 2) | ((byTID2 & 3) << 5) | ((byTID3 & 0xF) << 7) | (byTID4 << 11));
+        DWORD dwCategoryID = (DWORD)pLine->ReadInt(NULL, true);
+        LWString strCategoryName;
+        pLine->ReadToken(&strCategoryName, pSeparators, true, false);
+        DWORD dwItemID = (DWORD)pLine->ReadInt(NULL, true);
+        LWString strItemName;
+        pLine->ReadToken(&strItemName, pSeparators, true, false);
+        BYTE byValue = (BYTE)pLine->ReadInt(NULL, true);
+
+        SGhachaTreeCategory* pCategory;
+        CGlobalDataManager::GhachaTree::iterator it = pTree->find(dwCategoryID);
+        if (it == pTree->end())
+        {
+            pCategory = new SGhachaTreeCategory;
+            pCategory->dwCategoryID = dwCategoryID;
+            pCategory->wTypeID = wTypeID;
+            pCategory->strName = strCategoryName;
+            (*pTree)[dwCategoryID] = pCategory;
+        }
+        else
+        {
+            pCategory = it->second;
+        }
+
+        SGhachaTreeItem* pItem = new SGhachaTreeItem;
+        pItem->dwItemID = dwItemID;
+        pItem->wTypeID = wTypeID;
+        pItem->strName = strItemName;
+        pItem->byValue24 = byValue;
+        pCategory->mapItems[dwItemID] = pItem;
+    }
+}
+
 // ================================================================================================
 // LoadData 0x952890
 // ================================================================================================
@@ -165,7 +243,7 @@ namespace
 //   99 refrentitem  102 siegefortressreward  103 refsiegeblessbuff  104 refsiegedungeon
 //   106 groupworld_config_forclient
 // Not ported yet (their rows are skipped here; see AppCore_notes.md "Login path gaps"): 17, 26 (with
-// its after-load pass), 35, 39, 40, 52, 53, 55, 58, 66, 67, 74, 75, 76, 77, 99, 102, 104.
+// its after-load pass), 35, 39, 40, 52, 53, 77.
 BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nDataType, int nFileList)
 {
     HANDLE hFile = pFM->Open(pszPath, GENERIC_READ, 0);                // slot 11
@@ -1392,6 +1470,210 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                 else
                 {
                     it->second.push_back(pBuff);
+                }
+            }
+            break;
+
+        case 55:
+            if (ReadIntColumn(pLine))
+            {
+                // The zone by ID and by name (BARRICADE / HEADQUARTERS zones also in their own map),
+                // and an empty structure record by ID.
+                SEventZoneRecord* pZone = new SEventZoneRecord;
+                DWORD dwID = pZone->Read(pLine, &separators);
+                const LWString& strName = pZone->astrText50[1];
+                if (pZone->strZoneType == L"BARRICADE")
+                    m_mapBarricadeByName.insert(std::make_pair(strName, pZone));
+                if (pZone->strZoneType == L"HEADQUARTERS")
+                    m_mapHeadquartersByName.insert(std::make_pair(strName, pZone));
+                m_mapEventZoneByName.insert(std::make_pair(strName, pZone));
+                m_mapEventZone.insert(std::make_pair((BYTE)dwID, pZone));
+                m_mapStructure.insert(std::make_pair((BYTE)dwID, new SStructNameRecord));
+            }
+            break;
+
+        case 58:
+            if (ReadIntColumn(pLine))
+            {
+                // One record per fortress; the entry is filed under its item, the item ID in the
+                // record's list of its TypeID kind.
+                SSiegeItemForgeEntry* pEntry = new SSiegeItemForgeEntry;
+                pEntry->dwFortressID = (DWORD)ReadIntColumn(pLine);
+                pEntry->dwItemID     = (DWORD)ReadIntColumn(pLine);
+                pEntry->n64Value08   = ReadIntColumn(pLine);
+                pEntry->dwValue10    = (DWORD)ReadIntColumn(pLine);
+                pEntry->dwValue14    = (DWORD)ReadIntColumn(pLine);
+                // The item record of GetItemData 0x93F5F0 (read on demand). BUG(CL-1602): an unknown
+                // item ID is dereferenced.
+                bool bTypeId3332 = FindItemDataOnDemand(pEntry->dwItemID)->GetRecord()->IsTypeId_3_3_3_2();
+                LMap<DWORD, SSiegeItemForgeRecord*>::Type::iterator it = m_mapSiegeItemForge.find(pEntry->dwFortressID);
+                if (it == m_mapSiegeItemForge.end())
+                {
+                    SSiegeItemForgeRecord* pRecord = new SSiegeItemForgeRecord;
+                    pRecord->InsertEntry(pEntry->dwItemID, pEntry);
+                    if (bTypeId3332)
+                        pRecord->AddTypeId3332ItemId(pEntry->dwItemID);
+                    else
+                        pRecord->AddItemId(pEntry->dwItemID);
+                    m_mapSiegeItemForge.insert(std::make_pair(pEntry->dwFortressID, pRecord));
+                }
+                else
+                {
+                    SSiegeItemForgeRecord* pRecord = it->second;
+                    if (bTypeId3332)
+                        pRecord->AddTypeId3332ItemId(pEntry->dwItemID);
+                    else
+                        pRecord->AddItemId(pEntry->dwItemID);
+                    pRecord->InsertEntry(pEntry->dwItemID, pEntry);
+                }
+            }
+            break;
+
+        case 66:
+            if (ReadIntColumn(pLine))
+            {
+                SMagicOptionAssign* pAssign = new SMagicOptionAssign;
+                if (pAssign->Read(pLine, &separators))
+                    m_listMagicOptionAssign.push_back(pAssign);
+            }
+            break;
+
+        case 67:
+            if (!m_pGhachaTree)
+                m_pGhachaTree = new GhachaTree;     // 0x745030
+            ReadCategoryHierarchy(m_pGhachaTree, pLine, &separators);
+            break;
+
+        case 74:
+            if (ReadIntColumn(pLine))
+            {
+                // The record of column 3 gets the slot of column 4 (column 2 in it); every row makes
+                // a level record for column 2 (BUG(CL-1602): a second one for a known key is not filed
+                // and leaks).
+                DWORD dwLevelKey   = (DWORD)ReadIntColumn(pLine);
+                DWORD dwAbilityKey = (DWORD)ReadIntColumn(pLine);
+                BYTE  byIndex      = (BYTE)ReadIntColumn(pLine);
+                SItemOptAbilityRecord::SSlot slot;
+                slot.byIndex = byIndex;
+                slot.abyPad01[0] = slot.abyPad01[1] = slot.abyPad01[2] = 0;
+                slot.dwValue = dwLevelKey;
+                LMap<DWORD, SItemOptAbilityRecord*>::Type::iterator it = m_mapItemOptAbility.find(dwAbilityKey);
+                if (it != m_mapItemOptAbility.end())
+                {
+                    it->second->SetSlot(&slot, byIndex);
+                }
+                else
+                {
+                    SItemOptAbilityRecord* pRecord = new SItemOptAbilityRecord;
+                    pRecord->SetSlot(&slot, byIndex);
+                    m_mapItemOptAbility.insert(std::make_pair(dwAbilityKey, pRecord));
+                }
+                m_mapItemOptLevel.insert(std::make_pair(dwLevelKey, new SItemOptLevelRecord));
+            }
+            break;
+
+        case 75:
+        {
+            // No service column. Column 2 is in the set +0x684 and the level record of column 1.
+            DWORD dwLevelKey = (DWORD)ReadIntColumn(pLine);
+            DWORD dwValue    = (DWORD)ReadIntColumn(pLine);
+            m_setItemOptSkill.insert(dwValue);
+            LMap<DWORD, SItemOptLevelRecord*>::Type::iterator it = m_mapItemOptLevel.find(dwLevelKey);
+            if (it != m_mapItemOptLevel.end())
+                it->second->vecValueIds.push_back(dwValue);
+            break;
+        }
+
+        case 76:
+        {
+            // No service column. The row goes by value to the level record of column 1.
+            SItemOptMagicEntry entry;
+            DWORD dwLevelKey = (DWORD)ReadIntColumn(pLine);
+            entry.wValue00  = (WORD)ReadIntColumn(pLine);
+            entry.wValue02  = (WORD)ReadIntColumn(pLine);
+            entry.byValue04 = (BYTE)ReadIntColumn(pLine);
+            entry.abyPad05[0] = entry.abyPad05[1] = entry.abyPad05[2] = 0;
+            ReadTokenColumn(pLine, &entry.strText08, &separators);
+            LMap<DWORD, SItemOptLevelRecord*>::Type::iterator it = m_mapItemOptLevel.find(dwLevelKey);
+            if (it != m_mapItemOptLevel.end())
+                it->second->vecEntries.push_back(entry);
+            break;
+        }
+
+        case 99:
+        {
+            // A row with a zero service byte does not count (the original goes straight to the next
+            // line).
+            if (!(BYTE)ReadIntColumn(pLine))
+                continue;
+            LWString strCodeName;
+            ReadTokenColumn(pLine, &strCodeName, &separators);
+            ReadIntColumn(pLine);                                   // not used
+            LHashMap<LWString, SRentItemRecord*>::Type::iterator it = m_hashRentItem.find(strCodeName);
+            if (it == m_hashRentItem.end())
+            {
+                m_hashRentItem.insert(std::make_pair(strCodeName, new SRentItemRecord));
+                it = m_hashRentItem.find(strCodeName);
+            }
+            SRentItemRecord* pRent = it->second;
+            pRent->SetValue08((WORD)ReadIntColumn(pLine));
+            pRent->SetValue0A((WORD)ReadIntColumn(pLine));
+            DWORD dwFlags = (DWORD)ReadIntColumn(pLine);
+            pRent->AddFlags(dwFlags);
+            if (dwFlags & 1)
+            {
+                // The period: two "YYYY-MM-DD hh:mm:ss" columns.
+                __time32_t atTime[2];
+                for (int i = 0; i < 2; ++i)
+                {
+                    LWString strTime;
+                    ReadTokenColumn(pLine, &strTime, &separators);
+                    atTime[i] = ParseRentTime(strTime);
+                }
+                pRent->SetPeriod(atTime[0], atTime[1]);
+            }
+            if (dwFlags & 2)
+            {
+                // The duration: the rest split at blanks too; the fourth piece is minutes.
+                STRING_SEPARATORS_W blankSeparators;
+                blankSeparators.AddSeparator(0);
+                blankSeparators.AddSeparator(L'\t');
+                blankSeparators.AddSeparator(L'\r');
+                blankSeparators.AddSeparator(L' ');
+                LWString strToken;
+                pLine->ReadToken(&strToken, &blankSeparators, true, false);
+                pLine->ReadToken(&strToken, &blankSeparators, true, false);
+                ReadIntColumn(pLine);                               // not used
+                int nMinutes = ReadIntColumn(pLine);
+                pRent->SetDuration((__int64)nMinutes * 60);
+            }
+            break;
+        }
+
+        case 102:
+            if (ReadIntColumn(pLine))
+            {
+                SSiegeFortressReward* pReward = new SSiegeFortressReward;
+                pReward->Read(pLine, &separators);
+                DWORD dwFortressId = FindMapCategoryIdByName(pReward->strFortressCodeName);
+                m_mapSiegeFortressReward.insert(std::make_pair(dwFortressId, pReward));
+                m_hashSiegeFortressRewardId.insert(std::make_pair(pReward->strCodeName, dwFortressId));
+            }
+            break;
+
+        case 104:
+            if (ReadIntColumn(pLine))
+            {
+                // refsiegedungeon.txt: the world place of a fortress's reward.
+                DWORD dwFortressId = (DWORD)ReadIntColumn(pLine);
+                LMap<DWORD, SSiegeFortressReward*>::Type::iterator it = m_mapSiegeFortressReward.find(dwFortressId);
+                if (it != m_mapSiegeFortressReward.end())
+                {
+                    WORD wRegionID = (WORD)ReadIntColumn(pLine);
+                    int  nX = ReadIntColumn(pLine);
+                    int  nY = ReadIntColumn(pLine);
+                    int  nZ = ReadIntColumn(pLine);
+                    it->second->SetWorldPosition(wRegionID, nX, nY, nZ);
                 }
             }
             break;

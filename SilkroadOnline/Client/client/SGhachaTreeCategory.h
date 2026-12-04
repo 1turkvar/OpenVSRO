@@ -13,9 +13,10 @@
 // CGlobalDataManager::ReleaseAllData (DestroyGhachaTree 0x7453A0) first.
 struct SGhachaTreeCategory
 {
-    DWORD                                   dwValue00;      // +00
-    DWORD                                   dwValue04;      // +04
-    LWString                                strName;        // +08
+    WORD                                    wTypeID;        // +00 the packed TypeID of the row (columns 2..5)
+    WORD                                    wPad02;         // +02 not written
+    DWORD                                   dwCategoryID;   // +04 column 6 (the tree key)
+    LWString                                strName;        // +08 column 7
     LMap<DWORD, SGhachaTreeItem*>::Type     mapItems;       // +24
 };
 

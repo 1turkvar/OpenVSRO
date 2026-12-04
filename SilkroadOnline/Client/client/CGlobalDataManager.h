@@ -13,7 +13,7 @@
 // constructors it calls), the inserts of LoadData 0x952890 (key / value types) and the releases of
 // ReleaseAllData 0x94DC00 / Destroy 0x951B90 (value types: how each value is freed, which member
 // destructors are shared). Values still typed void* are plain blocks freed with free whose filler is
-// unported (+0x704, +0x764), or are not touched by any ported body (+0x1F0, +0x608, +0x620).
+// unported (+0x704, +0x764), or are not touched by any ported body (+0x608).
 
 #include <windows.h>
 
@@ -84,8 +84,10 @@ struct SSiegeItemForgeRecord;
 struct SMagicOptGroupRecord;
 struct SRentItemRecord;
 struct SGhachaTreeCategory;
-struct SItemOptAbilityRecordView;       // unported item option level record (data type 74), view
-struct SItemOptLevelRecordView;         // unported item option level record (data type 74), view
+struct SItemOptAbilityRecord;
+struct SItemOptLevelRecord;
+struct SSiegeFortressReward;
+struct SMagicOptionAssign;
 struct SMallHotItem;
 struct SSiegeBlessBuff;
 struct SForceAddObject;
@@ -102,8 +104,8 @@ struct SEventData;
 struct SNpcCustomizationRecord;
 struct SSkillRecord;                    // Data/CSkillData.h
 struct SPlayerSkillLists;               // SPlayerSkillLists.h (the local player's skill window)
-struct SEventZoneRuleView;             // unported event-zone record (data type 55), view
-struct SStructNameRecordView;           // unported structure record (data type 55), view
+struct SEventZoneRecord;
+struct SStructNameRecord;
 
 // From RefShopLookups.h / Data (records of the finders).
 struct SItemDataView;
@@ -296,9 +298,9 @@ public:
 
     // --- event zones / structures ---
     // 0x9383E0 (index name FindRecordAt1364): the event zone byKey (map +0x554), NULL on a miss.
-    SEventZoneRuleView*        FindRecordAt1364(BYTE byKey);                       // 0x9383E0
+    SEventZoneRecord*          FindRecordAt1364(BYTE byKey);                       // 0x9383E0
     // 0x938A10 (index name FindRecordAt1412): the structure record byKey (map +0x584).
-    SStructNameRecordView*     FindRecordAt1412(BYTE byKey);                       // 0x938A10
+    SStructNameRecord*         FindRecordAt1412(BYTE byKey);                       // 0x938A10
     // 0x9373B0 / 0x937410: the group-world config record of dwId (map +0x854) / add one.
     SGroupWorldConfig*         FindRecordAt2132(DWORD dwId);                       // 0x9373B0
     void                       InsertRecordAt2132(DWORD dwId, SGroupWorldConfig* pRecord); // 0x937410
@@ -333,7 +335,7 @@ public:
     LMap<DWORD, CWorldMap_MapInfo*>::Type           m_mapWorldMapInfo;          // +1CC worldmap_mapinfo WLocalmap
     LMap<DWORD, CWorldMap_LocalInfo*>::Type         m_mapWorldMapLocalInfo;     // +1D8 worldmap_localinfo.txt
     LMap<DWORD, CWorldMap_InstanceInfo*>::Type      m_mapWorldMapInstanceInfo;  // +1E4 worldmap_instanceinfo.txt
-    LMap<DWORD, void*>::Type                        m_mapSiegeFortressReward;   // +1F0 siegefortressreward.txt (record 0x62AB30 unported; never freed)
+    LMap<DWORD, SSiegeFortressReward*>::Type        m_mapSiegeFortressReward;   // +1F0 siegefortressreward.txt by fortress ID (never freed)
     LHashMap<LWString, DWORD>::Type                 m_hashSiegeFortressRewardId; // +1FC its names -> id
     LMap<DWORD, CWorldMap_DungeonMapInfo*>::Type    m_mapWorldMapDungeonInfo;   // +224 worldmap_mapinfo Dungeonmap
     LHashMap<LWString, WORD>::Type                  m_hashEventWord;            // +230 eventword.txt
@@ -396,11 +398,11 @@ public:
     LMap<LWString, CStallNetworkData*>::Type        m_mapFmnCategoryTree;       // +530 fmncategorytreedata.txt
     LMap<WORD, SFmnTidGroupMapRecord*>::Type        m_mapFmnTidGroup;           // +53C fmntidgroupmapdata.txt
     LMap<DWORD, SSiegeFortressRecord*>::Type        m_mapSiegeFortress;         // +548 siegefortress.txt
-    LMap<BYTE, SEventZoneRuleView*>::Type           m_mapEventZone;             // +554 eventzonedata.txt
-    LMultiMap<LWString, SEventZoneRuleView*>::Type  m_mapEventZoneByName;       // +560
-    LMultiMap<LWString, SEventZoneRuleView*>::Type  m_mapBarricadeByName;       // +56C BARRICADE zones
-    LMultiMap<LWString, SEventZoneRuleView*>::Type  m_mapHeadquartersByName;    // +578 HEADQUARTERS zones
-    LMap<BYTE, SStructNameRecordView*>::Type        m_mapStructure;             // +584 one per event zone
+    LMap<BYTE, SEventZoneRecord*>::Type             m_mapEventZone;             // +554 eventzonedata.txt
+    LMultiMap<LWString, SEventZoneRecord*>::Type    m_mapEventZoneByName;       // +560
+    LMultiMap<LWString, SEventZoneRecord*>::Type    m_mapBarricadeByName;       // +56C BARRICADE zones
+    LMultiMap<LWString, SEventZoneRecord*>::Type    m_mapHeadquartersByName;    // +578 HEADQUARTERS zones
+    LMap<BYTE, SStructNameRecord*>::Type            m_mapStructure;             // +584 one per event zone
     LMap<WORD, SGameWorldData*>::Type               m_mapGameWorld;             // +590 gameworlddata.txt
     LMap<DWORD, SSiegeItemForgeRecord*>::Type       m_mapSiegeItemForge;        // +59C siegefortressitemforge.txt
     // The siege state of the fortresses by fortress ID (filled outside the loaders): the name of
@@ -415,12 +417,12 @@ public:
     LList<SForceAddObject*>::Type                   m_listForceAddObject;       // +5FC force_addobject.txt
     LList<void*>::Type                              m_list608;                  // +608
     LMap<DWORD, SObjectVariant>::Type               m_mapObjectVariant;         // +614 data type 65 (ParseObjectVariant)
-    LList<void*>::Type                              m_listMagicOptionAssign;    // +620 magicoptionassign.txt (record 0x97ACA0 unported; never freed)
+    LList<SMagicOptionAssign*>::Type                m_listMagicOptionAssign;    // +620 magicoptionassign.txt (never freed)
     LMap<BYTE, LVector<LWString>::Type>::Type       m_mapHwanLevel;             // +62C hwanleveldata.txt
     LMap<DWORD, LVector<DWORD>::Type*>::Type        m_mapSpecialItemRefs;       // +638 BuildSpecialItemIndex
     LHashMap<LWString, SNpcCustomizationRecord*>::Type m_hashNpcCustomization; // +644 event_npc_look.txt
-    LMap<DWORD, SItemOptAbilityRecordView*>::Type   m_mapItemOptAbility;        // +66C data type 74 (0x8CC record)
-    LMap<DWORD, SItemOptLevelRecordView*>::Type     m_mapItemOptLevel;          // +678 data type 74 (0x3C record)
+    LMap<DWORD, SItemOptAbilityRecord*>::Type       m_mapItemOptAbility;        // +66C data type 74 (0x8CC record)
+    LMap<DWORD, SItemOptLevelRecord*>::Type         m_mapItemOptLevel;          // +678 data types 74..76 (0x3C record)
     LSet<DWORD>::Type                               m_setItemOptSkill;          // +684 refskillbyitemoptleveldata ids
     LMap<DWORD, SOptionalTeleport*>::Type           m_mapOptionalTeleport;      // +690 refoptionalteleport.txt
     LMap<DWORD, LVector<DWORD>::Type>::Type         m_mapOptionalTeleportByRegion; // +69C region -> teleport ids

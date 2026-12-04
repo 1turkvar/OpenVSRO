@@ -2,7 +2,7 @@
 #include "EventZoneCallback.h"
 #include "BSLib/PoolStl.h"                  // LSet, LMap
 #include "Data/RefShopLookups.h"            // g_GlobalDataManager (FindRecordAt1364 0x9383E0)
-#include "SEventZoneRuleView.h"
+#include "SEventZoneRecord.h"
 #include "CICPlayer.h"                      // g_pLocalPlayer (its event team)
 
 // The event zones currently entered (CIEventRuntimeObj::OnLeave 0x5356F0 erases its zone id).
@@ -46,21 +46,21 @@ int __cdecl OnEventZoneObject(void* pZone, DWORD dwFlags, void* pObj)
         return GetEventZoneState(dwZoneId) == 0;
 
     // BUG(CL-1020): the rule map is keyed by a BYTE, so only the low byte of the zone id is looked up.
-    SEventZoneRuleView* pRule = g_GlobalDataManager.FindRecordAt1364((BYTE)dwZoneId);
+    SEventZoneRecord* pRule = g_GlobalDataManager.FindRecordAt1364((BYTE)dwZoneId);
     if (!pRule)
         return 0;
 
     switch (pRule->nEntryRule)
     {
-    case SEventZoneRuleView::RULE_CLOSED:
+    case SEventZoneRecord::RULE_CLOSED:
         return 0;
-    case SEventZoneRuleView::RULE_OPEN:
+    case SEventZoneRecord::RULE_OPEN:
         return 1;
-    case SEventZoneRuleView::RULE_CONDITION_A:
+    case SEventZoneRecord::RULE_CONDITION_A:
         if (AllStageConditionsMetA(dwZoneId))
             return 0;
         break;
-    case SEventZoneRuleView::RULE_CONDITION_AB:
+    case SEventZoneRecord::RULE_CONDITION_AB:
         if (AllStageConditionsMetA(dwZoneId) || AllStageConditionsMetB(dwZoneId))
             return 0;
         break;
