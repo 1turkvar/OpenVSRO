@@ -239,3 +239,13 @@ void CGlobalObj::SetTextureLOD(int nLOD)
     for ( CResourceMgr::ResourceCache::iterator it = textures.begin(); it != textures.end(); ++it )
         static_cast<CPrimTexture*>(it->second)->m_runtime.SetLOD(nLOD);   // 0xB87510
 }
+
+// 0xBC11F0
+void CGlobalObj::SetOption19C(DWORD dwValue)
+{
+    if ( m_dw19C == dwValue )
+        return;
+    m_dw19C = dwValue;
+    if ( m_pResourceMgr )
+        m_pResourceMgr->NotifyAllRegisteredObjects();
+}

@@ -1784,6 +1784,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMessageTipManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShopData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalDataManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorld.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorldSlotArray.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegDataMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCOSDataMgr.obj \
@@ -1986,6 +1988,7 @@ $(CL_OBJ)\SilkroadOnline\Client\client \
 $(CL_OBJ)\SilkroadOnline\Client\client\Data \
 $(CL_OBJ)\JMX_Library\BSLib\Util \
 $(CL_OBJ)\JMX_Library\gfx\gfxmainframe \
+$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine \
 $(CL_OBJ)\JMX_Library\EngineCommon:
 	@if not exist $@ mkdir $@
 
@@ -2064,9 +2067,14 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ /F
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\EngineCommon\ /Fd$(CL_OBJ)\JMX_Library\EngineCommon\ $<
 <<
 
+{SilkroadOnline\Client\Landscape\MapEngine}.cpp{$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\ /Fd$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\ $<
+<<
+
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\SilkroadOnline\Client\Launcher $(CL_OBJ)\Common\Framework $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\ThirdParty\libogg-1.1.3\src $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\SilkroadOnline\Client\Launcher $(CL_OBJ)\Common\Framework $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine $(CL_OBJ)\ThirdParty\libogg-1.1.3\src $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 

@@ -30,6 +30,9 @@ public:
     // cache (the original keeps the map sentinels and returns the resource sentinel; no repo caller uses the
     // return, so this returns NULL). Not the destructor.
     void* Clear();
+    // 0xBEA840 (index NotifyAllRegisteredObjects, unported): every object of the registration map
+    // (0x0111414C) gets its slot 64 then its slot 27 call (CGlobalObj::SetOption19C).
+    void NotifyAllRegisteredObjects();
 
     // --- vtable overrides, in slot order (bodies at the listed addresses) ---
     virtual void* CreateCompoundFromResource(void* pResource, int nOption);     // 0  0xBEC340
