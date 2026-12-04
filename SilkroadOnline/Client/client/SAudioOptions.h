@@ -5,15 +5,15 @@
 
 // SAudioOptions: the three volumes of the sound options and their mute flags (embedded at
 // CGame+0x560; CGame::ApplyAudioOptions 0x835280 copies one in as four dwords and hands the volumes
-// to the sound manager). No RTTI; name ours. Volume i goes to the sound manager slot of channel i:
-// 0 the music (SetMusicVolume), 1 and 2 the two other channels (SSoundManagerView slots 16 / 17).
+// to the sound body). No RTTI; name ours. Volume i goes to the sound body (CGEffSoundBody) setter of
+// channel i: 0 SetMusicVolume, 1 SetMasterVolume (the effect sounds), 2 SetEnvironmentVolume.
 struct SAudioOptions
 {
     enum
     {
         CHANNEL_MUSIC  = 0,
-        CHANNEL_SECOND = 1,   // sound manager slot 16
-        CHANNEL_THIRD  = 2,   // sound manager slot 17
+        CHANNEL_EFFECT = 1,       // CGEffSoundBody slot 16
+        CHANNEL_ENVIRONMENT = 2,  // CGEffSoundBody slot 17
         CHANNEL_COUNT  = 3
     };
 

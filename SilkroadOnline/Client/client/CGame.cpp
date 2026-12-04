@@ -34,12 +34,11 @@
 #include "CBufRender.h"                         // g_pGfxDevice_1112428 (the render-state cache)
 #include "ISNGDynVB.h"
 #include "SRenderContextView.h"
-#include "SResourceManagerView.h"
+#include "IResourceMgr.h"                      // g_renderContextView.pResourceManager
 #include "IDxSound.h"                         // m_pAudioDevice (the CDxSound of the resource manager)
 #include "CStreamingMusicPlayer.h"            // CreateGlobalAudioStream / DestroyGlobalAudioStream
 #include "SWorldView.h"
 #include "Launcher/ClientNet.h"               // g_pClientNet (CClientNet)
-#include "SSoundManagerView.h"
 #include "SCharDependentDataView.h"
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "StringConvert.h"                      // WideToLString, MultiToLWString
@@ -143,8 +142,6 @@ extern IDirect3DTexture9* CreateTextureFromFile(IDirect3DDevice9* pDev, IFileMan
 extern int   BindControl(int nArg0, int nArg1, int nArg2);                                            // 0x4FF8C0
 
 // Audio.
-extern void PostMusicFinishedMessage(LONG lGeneration);                                               // 0xA63680
-extern void DestroyAudioSingleton();                                                                  // 0xA63540
 
 // Shut-down of the data managers.
 extern void (__thiscall* CGlobalDataManager_ReleaseAllData)(CGlobalDataManager* pManager);            // 0x94DC00
@@ -307,11 +304,11 @@ CGame::CGame()
     m_abSilkCfgOption[SILKCFG_QUALITY_PRESET2] = 2;
     m_abSilkCfgOption[SILKCFG_DISPLAY_CONFIG] = 1;
     m_audioOptions.anVolume[SAudioOptions::CHANNEL_MUSIC] = 30;
-    m_audioOptions.anVolume[SAudioOptions::CHANNEL_SECOND] = 50;
-    m_audioOptions.anVolume[SAudioOptions::CHANNEL_THIRD] = 50;
+    m_audioOptions.anVolume[SAudioOptions::CHANNEL_EFFECT] = 50;
+    m_audioOptions.anVolume[SAudioOptions::CHANNEL_ENVIRONMENT] = 50;
     m_audioOptions.abMute[SAudioOptions::CHANNEL_MUSIC] = 0;
-    m_audioOptions.abMute[SAudioOptions::CHANNEL_SECOND] = 0;
-    m_audioOptions.abMute[SAudioOptions::CHANNEL_THIRD] = 0;
+    m_audioOptions.abMute[SAudioOptions::CHANNEL_EFFECT] = 0;
+    m_audioOptions.abMute[SAudioOptions::CHANNEL_ENVIRONMENT] = 0;
 
     m_mediaTextures.m_pfnLoad = &CGame::LoadMediaTexture;
     m_mediaTextures.m_pfnRelease = &CGame::ReleaseMediaTexture;
@@ -438,17 +435,16 @@ char CGame::Initialize(int /*nParam*/)
 
     // Audio: the device of the resource manager (published in the render context when it opened),
     // the global music stream, the music volume.
-    SResourceManagerView* pResourceManager = g_renderContextView.pResourceManager;   // 0xBBDA50
-    m_pAudioDevice = pResourceManager->vfptr->GetAudioDevice(pResourceManager);
+    IResourceMgr* pResourceManager = g_renderContextView.pResourceManager;   // 0xBBDA50
+    m_pAudioDevice = static_cast<IDxSound*>(pResourceManager->CreateDxSound());   // slot 11
     if ( m_pAudioDevice->Create(GetHWnd(), DSSCL_PRIORITY, 22, 16, 1, 10.0f) )
         g_renderContextView.pAudioDevice = m_pAudioDevice;                              // 0xBBDB40
     m_pAudioDevice->SetDistanceRange(100.0f, 300.0f);
     CreateGlobalAudioStream(GetHWnd(), m_pAudioDevice->GetDirectSound(), m_pMusicFM, PostMusicFinishedMessage);
     if ( m_audioOptions.abMute[SAudioOptions::CHANNEL_MUSIC] )
-        g_pSoundManager->vfptr->SetMusicVolume(g_pSoundManager, -10000);
+        g_pSoundBody->SetMusicVolume(-10000);   // slot 18
     else
-        g_pSoundManager->vfptr->SetMusicVolume(g_pSoundManager,
-                                               ConvertVolumeToAttenuation(m_audioOptions.anVolume[SAudioOptions::CHANNEL_MUSIC]));
+        g_pSoundBody->SetMusicVolume(ConvertVolumeToAttenuation(m_audioOptions.anVolume[SAudioOptions::CHANNEL_MUSIC]));
 
     // The video object.
     g_pCamera = new CGFXVideo3d;
@@ -614,8 +610,8 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
     }
     case 0x801:   // device lost: drop the device objects
     {
-        SResourceManagerView* pResourceManager = g_renderContextView.pResourceManager;
-        pResourceManager->vfptr->ReleaseDynamicVB(pResourceManager, g_pFontDynVB_EECD74);
+        IResourceMgr* pResourceManager = g_renderContextView.pResourceManager;
+        pResourceManager->DestroyDynamicVertexBuffer(g_pFontDynVB_EECD74);   // slot 16
         g_pFontDynVB_EECD74 = NULL;
         g_worldView.vfptr->OnDeviceInvalidated(&g_worldView);
         SModelRendererView* pRenderer = g_renderContextView.pRenderer;   // 0xBBDA90
@@ -625,9 +621,9 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
     }
     case 0x802:   // device reset (wParam x lParam): rebuild the device objects, publish the size
     {
-        SResourceManagerView* pResourceManager = g_renderContextView.pResourceManager;
-        g_pFontDynVB_EECD74 = pResourceManager->vfptr->CreateDynamicVB(pResourceManager, D3DFVF_XYZRHW | D3DFVF_TEX1,
-                                                                       24, 1000);
+        IResourceMgr* pResourceManager = g_renderContextView.pResourceManager;
+        g_pFontDynVB_EECD74 = static_cast<ISNGDynVB*>(pResourceManager->CreateDynamicVertexBuffer(   // slot 15
+                                  D3DFVF_XYZRHW | D3DFVF_TEX1, 24, 1000));
         int nWidth = pMsg->wParam;
         int nHeight = pMsg->lParam;
         g_nBackBufferWidth = nWidth;
@@ -1237,15 +1233,15 @@ void CGame::ApplyVideoOptions(const SDisplaySettings* pSettings)
 void CGame::ApplyAudioOptions(const SAudioOptions* pOptions)
 {
     m_audioOptions = *pOptions;
-    if ( !g_pSoundManager )
+    if ( !g_pSoundBody )
         return;
     const SAudioOptions& options = m_audioOptions;
-    g_pSoundManager->vfptr->SetMusicVolume(g_pSoundManager, options.abMute[SAudioOptions::CHANNEL_MUSIC]
+    g_pSoundBody->SetMusicVolume(options.abMute[SAudioOptions::CHANNEL_MUSIC]
         ? -10000 : ConvertVolumeToAttenuation(options.anVolume[SAudioOptions::CHANNEL_MUSIC]));
-    g_pSoundManager->vfptr->SetSecondChannelVolume(g_pSoundManager, options.abMute[SAudioOptions::CHANNEL_SECOND]
-        ? -10000 : ConvertVolumeToAttenuation(options.anVolume[SAudioOptions::CHANNEL_SECOND]));
-    g_pSoundManager->vfptr->SetThirdChannelVolume(g_pSoundManager, options.abMute[SAudioOptions::CHANNEL_THIRD]
-        ? -10000 : ConvertVolumeToAttenuation(options.anVolume[SAudioOptions::CHANNEL_THIRD]));
+    g_pSoundBody->SetMasterVolume(options.abMute[SAudioOptions::CHANNEL_EFFECT]
+        ? -10000 : ConvertVolumeToAttenuation(options.anVolume[SAudioOptions::CHANNEL_EFFECT]));
+    g_pSoundBody->SetEnvironmentVolume(options.abMute[SAudioOptions::CHANNEL_ENVIRONMENT]
+        ? -10000 : ConvertVolumeToAttenuation(options.anVolume[SAudioOptions::CHANNEL_ENVIRONMENT]));
 }
 
 // 0x83B070
@@ -2129,11 +2125,11 @@ void CGame::LoadStartupOptions()
     SGameOptions gameOptions;
     SAudioOptions audioOptions;
     audioOptions.anVolume[SAudioOptions::CHANNEL_MUSIC] = 30;
-    audioOptions.anVolume[SAudioOptions::CHANNEL_SECOND] = 50;
-    audioOptions.anVolume[SAudioOptions::CHANNEL_THIRD] = 50;
+    audioOptions.anVolume[SAudioOptions::CHANNEL_EFFECT] = 50;
+    audioOptions.anVolume[SAudioOptions::CHANNEL_ENVIRONMENT] = 50;
     audioOptions.abMute[SAudioOptions::CHANNEL_MUSIC] = 0;
-    audioOptions.abMute[SAudioOptions::CHANNEL_SECOND] = 0;
-    audioOptions.abMute[SAudioOptions::CHANNEL_THIRD] = 0;
+    audioOptions.abMute[SAudioOptions::CHANNEL_EFFECT] = 0;
+    audioOptions.abMute[SAudioOptions::CHANNEL_ENVIRONMENT] = 0;
 
     char szPath[512];
     sprintf_s(szPath, sizeof(szPath), "%s\\Setting\\Exception.dat", m_szProgramDir);
@@ -2204,8 +2200,8 @@ void CGame::LoadStartupOptions()
         }
         BYTE bMute = m_abSilkCfgOption[SILKCFG_SOUND_ON] == 0;
         audioOptions.abMute[SAudioOptions::CHANNEL_MUSIC] = bMute;
-        audioOptions.abMute[SAudioOptions::CHANNEL_SECOND] = bMute;
-        audioOptions.abMute[SAudioOptions::CHANNEL_THIRD] = bMute;
+        audioOptions.abMute[SAudioOptions::CHANNEL_EFFECT] = bMute;
+        audioOptions.abMute[SAudioOptions::CHANNEL_ENVIRONMENT] = bMute;
         ApplyVideoOptions(&displaySettings);
         ApplyAudioOptions(&audioOptions);
         ApplyGameOptions(&gameOptions);

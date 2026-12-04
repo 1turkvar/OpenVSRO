@@ -84,6 +84,9 @@ public:
 
     // 0x9E1670: fade the item out over 1.8 s (a CIDecoDisappear on the entity).
     void StartDisappearance();
+    // 0xA63500 (index IsCategoryTwoOrSix, owner '?'; CGEffSoundBody::PlayItemCategoryActionSound): the
+    // drop source is 2 or 6 (the "RARE" drop sound).
+    bool IsRareDrop() const;
 
 public:
     BYTE                m_bHasOwner;          // +0x254 only m_dwOwnerId may pick it up (cleared for the local player)

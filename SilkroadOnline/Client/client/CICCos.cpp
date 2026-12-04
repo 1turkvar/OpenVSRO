@@ -19,7 +19,7 @@
 #include "SSkillDataView.h"
 #include "SFontTextureView.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
-#include "SSoundManagerView.h"
+#include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "EquipGearByLevel.h"                   // EquipGearByLevelImpl
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
@@ -450,7 +450,7 @@ void CICCos::ReadSpawnType(CMsgStreamBuffer* pMsg)
     CIEntity* pDeco = g_pfnCreateSkillDeco();
     StartSkillActionById(pDeco, 0, this, kSummonEffectId, 0, 1, 0);
     AddAttachedEntity(pDeco);
-    g_pSoundManager->vfptr->PlayEventSound(g_pSoundManager, s_szSummonSound, this, 0);
+    g_pSoundBody->PlayDispatchedSound(s_szSummonSound, this, 0);   // slot 9
 }
 
 // 0x9C60B0 (slot 25)

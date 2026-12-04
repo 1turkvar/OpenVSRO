@@ -10,7 +10,7 @@
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (HandleDisconnect)
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): window, current process
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
-#include "SSoundManagerView.h"                  // g_pSoundManager (snd_error)
+#include "CGEffSoundBody.h"                     // g_pSoundBody (snd_error)
 #include "Launcher/ClientNet.h"                 // g_pClientNet (the server notice)
 #include "SServerNotice.h"
 #include "CEntityManager.h"                     // g_pEntityManager
@@ -220,7 +220,7 @@ void CPSOuterInterface::ShowErrorMessage(const wchar_t* pszText, DWORD dwColor)
     {
         LWString strText(pszText);
         CIFTextBox_AddTextDefaultColors(pLog, &strText, 0, dwColor, 1);
-        g_pSoundManager->vfptr->PlayUiSound(g_pSoundManager, L"snd_error");
+        g_pSoundBody->PlayUiSound(L"snd_error");   // slot 10
         KillTimer(TIMER_LOG_CLEAR);
         AddTimer(TIMER_LOG_CLEAR, LOG_CLEAR_DELAY_MS);
         return;

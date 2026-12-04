@@ -2,6 +2,11 @@
 
 #include <stddef.h>   // offsetof
 #include "CGObj.h"
+#include "BSLib/PoolStl.h"              // LString / LVector
+#include "EngineCommon/EngineMath.h"    // Vector3
+
+class CIGIDObject;
+class IPrimSound;
 
 // CGEffSound (RTTI .?AVCGEffSound@@, vftable 0xDE6204, 30 slots). Abstract sound-effect base. Direct
 // base CGObj at +0 (nonvirtual); full chain CGEffSound(+0) -> CGObj(+0) -> CObjChild(+0) -> CObj(+0),
@@ -21,11 +26,9 @@
 //   slot 5 OnTimer                   (inherited CObjChild, 0x46FD90)
 //   slot 6 ReturnZeroForArgument     (inherited CObjChild, 0x46FD80)
 //   slots 7..29  pure virtual sound operations, every entry 0xB436FD = __purecall
-// The 23 pure slots carry no recovered signature (RTTI exposes none); CGEffSoundBody supplies their
-// overrides. They are declared pure here so the compiler emits __purecall in each slot, matching the
-// binary exactly. Their argument lists are unknown and modelled as `()`; argument count does not move
-// a slot in the MSVC vftable, so this preserves the slot layout. Recover real signatures from the
-// CGEffSoundBody overrides and call sites in that later wave.
+// The 23 pure slots are declared pure here so the compiler emits __purecall in each slot, matching the
+// binary exactly; their signatures are the ones of the CGEffSoundBody overrides (argument counts from
+// the overrides' retn and the call sites).
 class CGEffSound : public CGObj
 {
 public:
@@ -35,34 +38,31 @@ public:
     // bit 0 is set and returns the original this. EAX is the base-cleanup residue, not normalized.
     virtual ~CGEffSound();
 
-    // slots 7..29: 23 pure-virtual sound operations (every entry is __purecall 0xB436FD in this base).
-    // CGEffSoundBody supplies the real overrides; the slot NAMES below are recovered from that override
-    // wave (G14) so the derived class can bind by name. Argument lists are still partly unproven and are
-    // modelled minimally; argument count does not move a slot in the MSVC vftable, so the slot layout is
-    // preserved. Pure here so each slot stays __purecall in the CGEffSound table.
-    virtual void ClearSoundTables() = 0;                        // slot 7  (0xA75D80 in CGEffSoundBody)
-    virtual void LoadSoundTables() = 0;                         // slot 8  (0xA75020)
-    virtual void PlayDispatchedSound() = 0;                     // slot 9  (0xA72A70)
-    virtual void PlayUiSound() = 0;                             // slot 10 (0xA72D40)
-    virtual void PlayNamedDispatchedSound() = 0;               // slot 11 (0xA72E40)
-    virtual void PlayOneShotSound() = 0;                        // slot 12 (0xA72FB0)
-    virtual void PlayLoopingSound() = 0;                        // slot 13 (0xA73050)
-    virtual int  StopNamedSound(int a, int b, int c) = 0;      // slot 14 (0xA730E0, ret 0xC)
-    virtual void CreateLoadedSound() = 0;                       // slot 15 (0xA67760)
-    virtual void* SetMasterVolume(int volume) = 0;             // slot 16 (0xA73290)
-    virtual void SetEnvironmentVolume(int volume) = 0;         // slot 17 (0xA6E350)
-    virtual void SetMusicVolume(int volume) = 0;               // slot 18 (0xA6B560)
-    virtual int  StopMusic() = 0;                              // slot 19 (0xA768A0)
-    virtual int  GetMusicPriority() = 0;                       // slot 20 (0xA76880)
-    virtual void SetMusicPriority() = 0;                        // slot 21 (0xA76060)
-    virtual void AppendMusicPriority() = 0;                     // slot 22 (0xA76280)
-    virtual void ClearMusicPriority() = 0;                      // slot 23 (0xA6E400)
-    virtual void* GetPriorityQueue(int index) = 0;            // slot 24 (0xA63640)
-    virtual void AdvanceMusic() = 0;                            // slot 25 (0xA6B6B0)
-    virtual void SelectEnvironmentSoundSet() = 0;              // slot 26 (0xA732D0)
-    virtual int  SetEnvironmentVariant(int variant) = 0;      // slot 27 (0xA63650)
-    virtual void ReleaseEnvironmentSounds() = 0;               // slot 28 (0xA6E5E0)
-    virtual void SetSoundPathPrefix() = 0;                     // slot 29 (0xA67DD0)
+    // slots 7..29: 23 pure-virtual sound operations (every entry is __purecall 0xB436FD in this base);
+    // CGEffSoundBody 0xA6xxxx / 0xA7xxxx supplies them (see CGEffSoundBody.h for what each does).
+    virtual int  ClearSoundTables() = 0;                                                   // slot 7
+    virtual int  LoadSoundTables() = 0;                                                    // slot 8
+    virtual int  PlayDispatchedSound(const wchar_t* pszName, CIGIDObject* pObject, int nParam) = 0;   // slot 9
+    virtual int  PlayUiSound(const wchar_t* pszName) = 0;                                  // slot 10
+    virtual int  PlayNamedDispatchedSound(const wchar_t* pszName, int nParam, CIGIDObject* pObject) = 0; // slot 11
+    virtual int  PlayOneShotSound(const LString& strFile, const Vector3* pPosition, float fScale) = 0;  // slot 12
+    virtual int  PlayLoopingSound(const LString& strFile, const Vector3* pPosition, float fScale) = 0;  // slot 13
+    virtual int  StopNamedSound(const LString& strFile, int nUnused1, int nUnused2) = 0;  // slot 14
+    virtual IPrimSound* CreateLoadedSound(const LString& strFile) = 0;                    // slot 15
+    virtual void SetMasterVolume(LONG lVolume) = 0;                                        // slot 16
+    virtual void SetEnvironmentVolume(LONG lVolume) = 0;                                   // slot 17
+    virtual void SetMusicVolume(LONG lVolume) = 0;                                         // slot 18
+    virtual int  StopMusic() = 0;                                                          // slot 19
+    virtual int  GetMusicPriority() = 0;                                                   // slot 20
+    virtual void SetMusicPriority(const char* pszFile, UINT nPriority, int nUnused) = 0;  // slot 21
+    virtual void AppendMusicPriority(const char* pszFile, UINT nPriority) = 0;            // slot 22
+    virtual void ClearMusicPriority(BOOL bAll, UINT nPriority) = 0;                       // slot 23
+    virtual LVector<LString>::Type* GetPriorityQueue(int nPriority) = 0;                  // slot 24
+    virtual int  AdvanceMusic(LONG lGeneration) = 0;                                       // slot 25
+    virtual void SelectEnvironmentSoundSet(const char* pszArea) = 0;                       // slot 26
+    virtual int  SetEnvironmentVariant(int nVariant) = 0;                                  // slot 27
+    virtual void ReleaseEnvironmentSounds() = 0;                                           // slot 28
+    virtual void SetSoundSoloFilter(const char* pszFile) = 0;                              // slot 29
 
 protected:
     // 0xA63490 (non-SEED supplemental sequence): call CGObj::CGObj at the unchanged receiver, install

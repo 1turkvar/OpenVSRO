@@ -19,7 +19,7 @@
 #include "Data/SObjectDefinition.h"             // m_pRefObj / the type word
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
-#include "SSoundManagerView.h"
+#include "CGEffSoundBody.h"                  // g_pSoundBody
 
 // --- statics of the item source file (initialized by the dynamic initializers 0xD76640 / 0xD76680) -----
 namespace
@@ -111,7 +111,7 @@ namespace
         vPos.x = vWorldPos.x;
         vPos.y = vWorldPos.y;
         vPos.z = vWorldPos.z;
-        g_pSoundManager->vfptr->PlaySoundAt(g_pSoundManager, pName, &vPos, fVolume);
+        g_pSoundBody->PlayOneShotSound(*pName, &vPos, fVolume);   // slot 12
     }
 }
 
@@ -286,7 +286,7 @@ void CIItem::LoadReferenceModel(int /*nFlags*/)
             m_pDroppedModel->PlayDefaultAnimation(0, 0, 0, 0, 1.0f, 1.0f);   // slot 3
             pModel = &s_strGoldPileModel;
         }
-        g_pSoundManager->vfptr->PlayItemSound(g_pSoundManager, s_szDropSound, m_wTypeId, this);
+        g_pSoundBody->PlayNamedDispatchedSound(s_szDropSound, m_wTypeId, this);   // slot 11
     }
     LoadModelWithFallback(const_cast<LString*>(pModel), 1);
     m_pAnimation->PlayDefaultAnimation(0, 0, 0, 0, 1.0f, 1.0f);              // slot 3
@@ -424,4 +424,10 @@ void CIItem::StartDisappearance()
     CIEntity* pDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
     if (pDisappear)
         SetFadeFromFull(pDisappear, m_dwEntityId, kDisappearFadeSeconds);
+}
+
+// 0xA63500
+bool CIItem::IsRareDrop() const
+{
+    return m_byDropSource == 6 || m_byDropSource == 2;
 }

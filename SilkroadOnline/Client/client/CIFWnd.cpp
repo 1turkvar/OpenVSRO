@@ -3,7 +3,7 @@
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the default font
 #include "SGInterfaceView.h"
 #include "SIFHelperBubbleView.h"
-#include "SSoundManagerView.h"
+#include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "CNInterfaceManager.h"                 // RefreshContainedWindows
 #include "IFDrawHelpers.h"                      // the cached FVF / texture binds and the quad draw
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -31,7 +31,6 @@ extern BYTE g_CIFWndMessageMap_D9E6CC;
 
 // --- the game interface (CGInterface, unported; g_pCGInterface 0x110F80C) and the sound manager ---
 extern SGInterfaceView*   g_pCGInterface;      // 0x0110F80C
-extern SSoundManagerView* g_pSoundManager;     // 0x0110AAD8
 extern void (__thiscall* CGInterface_SetBaseValue)(SGInterfaceView* pInterface, int nValue);           // 0x777EC0
 extern void (__thiscall* CGInterface_ToggleInventoryWnd)(SGInterfaceView* pInterface, int bShow, int nArg); // 0x79DBD0
 extern void (__thiscall* CGInterface_ToggleEnchantWnd)(SGInterfaceView* pInterface, int bShow);        // 0x798E20
@@ -481,7 +480,7 @@ char CIFWnd::CloseWindow()
 {
     if ( IsKindOf(&g_CIFStoreRuntimeClass) && g_pCGInterface->byUnknown7B4 )
     {
-        g_pSoundManager->vfptr->PlayUiSound(g_pSoundManager, L"snd_window_close");
+        g_pSoundBody->PlayUiSound(L"snd_window_close");   // slot 10
         CGInterface_ToggleInventoryWnd(g_pCGInterface, 0, 0);
         return 0;
     }

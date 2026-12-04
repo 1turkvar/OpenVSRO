@@ -26,7 +26,7 @@
 #include "SGInterfaceView.h"
 #include "SWorldView.h"
 #include "SRenderContextView.h"
-#include "SSoundManagerView.h"
+#include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "SNavCellView.h"
 #include "SInteriorManagerView.h"
 #include "SGameProcessView.h"
@@ -1073,7 +1073,7 @@ void CICPlayer::UpdateAbsorptionParticles()
             pParticle->pEffect->vfptr->SetPosition(pParticle->pEffect, &pParticle->trajectory.vPos);
             pParticle->byState = stAbsorptionParticle::STATE_ARRIVED;
             LString strSound("prim\\snd\\ui\\hyanget.wav", 0x17);
-            g_pSoundManager->vfptr->PlaySoundAt(g_pSoundManager, &strSound, &pParticle->trajectory.vPos, 1.0f);
+            g_pSoundBody->PlayOneShotSound(strSound, &pParticle->trajectory.vPos, 1.0f);   // slot 12
         }
 
         if (pParticle->byState == stAbsorptionParticle::STATE_ARRIVED

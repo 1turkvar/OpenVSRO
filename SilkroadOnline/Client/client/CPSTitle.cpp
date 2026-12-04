@@ -31,7 +31,7 @@
 #include "StringConvert.h"                      // WideToLString / MultiToWide / MultiToLWString
 #include "CGame.h"                              // g_Game: the client settings, the media pack; GetCurrentDisplayConfig
 #include "client.h"                             // g_szServerName (written by SelectServer)
-#include "SSoundManagerView.h"                  // g_pSoundManager
+#include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "SIFOListCtrlView.h"                   // the server list's row fields
 #include "SIFLinkedScrollWndView.h"             // the unity text's CLinkedScroll part
 #include "SConfirmCodeImageView.h"              // the confirmation-code picture (0x1002)
@@ -977,7 +977,7 @@ char CPSTitle::OnCreate(int nParam)
     FindControl(CONTROL_CHANNEL_TEXT)->SetVisible(0);
     FindControl(CONTROL_CHANNEL_BUTTON)->SetVisible(0);
     FindControl(CONTROL_CHANNEL_EXPLANATION)->SetVisible(0);
-    g_pSoundManager->vfptr->PlayLoop(g_pSoundManager, g_Game.m_settings.strTitleMusic.c_str(), 0, 1);
+    g_pSoundBody->SetMusicPriority(g_Game.m_settings.strTitleMusic.c_str(), 0, 1);   // slot 21
 
     // Entry mode 0 (from the logo screen): the intro; 1 (back from the character select): the form.
     if ( m_nEntryMode == 0 )
@@ -1032,7 +1032,7 @@ void CPSTitle::SetServerListVisible(BYTE bShow, BYTE bQuiet)
         FadeControl(CONTROL_LOGIN_BUTTON, 0);
         FadeControl(CONTROL_QUIT_BUTTON, 0);
         if ( !bQuiet )
-            g_pSoundManager->vfptr->PlayUiSound(g_pSoundManager, L"snd_window_open");
+            g_pSoundBody->PlayUiSound(L"snd_window_open");
     }
     else
     {
@@ -1046,7 +1046,7 @@ void CPSTitle::SetServerListVisible(BYTE bShow, BYTE bQuiet)
         if ( g_bUnityServer )
             FadeControl(CONTROL_UNITY_WINDOW, 255);
         if ( !bQuiet )
-            g_pSoundManager->vfptr->PlayUiSound(g_pSoundManager, L"snd_window_close");
+            g_pSoundBody->PlayUiSound(L"snd_window_close");
     }
 }
 
@@ -1230,7 +1230,7 @@ int CPSTitle::HandleServerSelection(int /*wParam*/, int /*lParam*/)
     CIFWnd* pList = FindControl(CONTROL_SERVER_LIST);
     if ( m_nState == STATE_LOGIN )
     {
-        g_pSoundManager->vfptr->PlayUiSound(g_pSoundManager, L"snd_button_click");
+        g_pSoundBody->PlayUiSound(L"snd_button_click");
         int nRow = AsListView(pList)->nSelectedRow;
         if ( nRow != -1 )
         {

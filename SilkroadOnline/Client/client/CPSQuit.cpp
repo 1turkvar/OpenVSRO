@@ -9,7 +9,7 @@
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "Launcher/ClientNet.h"                 // g_pClientNet
 #include "CGWorld.h"                            // g_pGWorld (the world loader)
-#include "SSoundManagerView.h"                  // g_pSoundManager: the music
+#include "CGEffSoundBody.h"                     // g_pSoundBody: the music
 #include "SWorldView.h"                         // g_World: the caches
 #include "CStreamingMusicPlayer.h"              // DestroyGlobalAudioStream
 
@@ -77,7 +77,7 @@ char CPSQuit::OnCreate(int nParam)
         if ( g_pGWorld )
             delete g_pGWorld;         // scalar deleting destructor (slot 2), flags 1
     }
-    g_pSoundManager->vfptr->StopMusic(g_pSoundManager);
+    g_pSoundBody->StopMusic();   // slot 19
     DestroyGlobalAudioStream();
     g_pRegionManager->Clear();
     // The original ends with a stripped trace call (nullsub "CPSQuit(OnCreate)").

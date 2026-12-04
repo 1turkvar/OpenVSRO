@@ -15,14 +15,14 @@ class IPrimSound
 {
 public:
     virtual ~IPrimSound();                                         // slot 0
-    virtual int  OnCreateFromArchive(int n3dParam, int pName, const void* pDesc) = 0;  // slot 1
+    virtual int  OnCreateFromArchive(const LString* pName, const void* pDesc) = 0;  // slot 1
     virtual int  Update3D(int channel, float* pListener) = 0;      // slot 2
-    virtual int  Play(int nPriority, int bRestart, int nFlags, int nListenerPos) = 0;         // slot 3
+    virtual int  Play(int nPriority, int bRestart, int nFlags, const float* pPosition) = 0;   // slot 3
     virtual void SetVolumeDistanceScale(float scale) = 0;          // slot 4
-    virtual int  StopAll() = 0;                                    // slot 5
-    virtual int  GetNameHolder() = 0;                              // slot 6
-    virtual void SetFrequency(int hz) = 0;                         // slot 7
-    virtual int  ReleaseBuffers() = 0;                             // slot 8
+    virtual int  IsPlaying() = 0;                                  // slot 5
+    virtual const LString* GetName() = 0;                          // slot 6
+    virtual void SetAttenuation(LONG lVolume) = 0;                 // slot 7
+    virtual int  Stop() = 0;                                       // slot 8
     virtual BOOL IsValid() = 0;                                    // slot 9
     virtual void SetVolume(float v) = 0;                           // slot 10
 };
@@ -66,30 +66,33 @@ public:
 
     // ---- IPrimSound overrides (secondary vtable 0x00E0CA88) --------------------------------------------
 
-    // slot 1 body (0xC1EE40; thunk 0xC1EF00): acquire the sound device, store the base prim name, copy the
-    // 0x30 descriptor, create the sound buffers, prime every channel, and build the 3D buffers when 3D.
-    virtual int OnCreateFromArchive(int n3dParam, int pName, const void* pDesc);
+    // slot 1 body (0xC1EE40; thunk 0xC1EF00, retn 8): acquire the sound device, store the base prim name,
+    // copy the 0x30 descriptor (SPrimSoundDesc), create the sound buffers, prime every channel, and build
+    // the 3D buffers when 3D.
+    virtual int OnCreateFromArchive(const LString* pName, const void* pDesc);
 
     // slot 2 (0xC1ED50): recompute and apply this channel's 3D pan + frequency from the listener position.
     virtual int Update3D(int channel, float* pListener);
 
-    // slot 3 (0xC1E670): pick/restore a free channel and start it playing.
-    virtual int Play(int nPriority, int bRestart, int nFlags, int nListenerPos);
+    // slot 3 (0xC1E670): pick/restore a free channel and start it playing (nFlags: DSBPLAY_LOOPING);
+    // with a position the channel is first panned / attenuated for it (Update3D).
+    virtual int Play(int nPriority, int bRestart, int nFlags, const float* pPosition);
 
     // slot 4 (0xC1E270): set the distance-attenuation scalar.
     virtual void SetVolumeDistanceScale(float scale);
 
-    // slot 5 (0xC1DDA0): stop (restore) every channel; returns the OR of the per-channel results.
-    virtual int StopAll();
+    // slot 5 (0xC1DDA0): nonzero when a channel is playing (the OR of IsChannelPlaying).
+    virtual int IsPlaying();
 
-    // slot 6 (0xC1E280): return the CPrim-base name holder (the thunk adjusts this back to the CPrim base).
-    virtual int GetNameHolder();
+    // slot 6 (0xC1E280): the CPrim name (0xBC4A10 = &m_name; the thunk adjusts this back to the CPrim base).
+    virtual const LString* GetName();
 
-    // slot 7 (0xC1DE50): set the playback frequency on every channel (when the 3D flag bit is clear).
-    virtual void SetFrequency(int hz);
+    // slot 7 (0xC1DE50): the DirectSound volume (attenuation) of every channel, when the volume-control
+    // flag bit (0x80) is set; kept in m_frequency.
+    virtual void SetAttenuation(LONG lVolume);
 
-    // slot 8 (0xC1DC30): release/stop every channel buffer (when the sound device is up).
-    virtual int ReleaseBuffers();
+    // slot 8 (0xC1DC30): stop every channel buffer (when the sound device is up).
+    virtual int Stop();
 
     // slot 9 (0xC1DBE0): true when the sound-buffer array exists.
     virtual BOOL IsValid();
@@ -106,7 +109,9 @@ public:
     int PickChannel();
 
     // 0xC1DC90: stop one channel (vtable release). 0xC1DD00: reset one channel to its start.
+    // 0xC1DD60: 1 when the channel's buffer is playing (GetStatus & DSBSTATUS_PLAYING).
     int StopChannel(int channel);
+    int IsChannelPlaying(int channel);
     int ResetChannel(int channel);
 
     // 0xC1DFD0 / 0xC1E000: set one channel's frequency / volume (guarded by the 3D flag bits).
@@ -114,7 +119,7 @@ public:
     int SetChannelVolume(int channel, int value);
 
     // 0xC1E310: create the per-channel IDirectSound3DBuffer interfaces and seed their 3D parameters.
-    int CreateSound3DBuffers(int n3dParam);
+    int CreateSound3DBuffers();
 
     // 0xC1E840: create the primary sound buffer (and its duplicates), then fill it with wave data.
     int CreateSoundBuffer(int pWaveFile, int nLoop);

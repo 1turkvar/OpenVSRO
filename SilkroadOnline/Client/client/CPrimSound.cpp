@@ -12,7 +12,6 @@ extern char  g_resourceRegistry;                 // 0x01112FB0 resource/file-sys
 extern int   g_soundRangeLow;                    // 0x01113180 lowest 3D channel-range value
 extern int   g_soundRangeHigh;                   // 0x01113184 highest 3D channel-range value
 extern void* sub_BC10A0(void* pRegistry);        // 0xBC10A0 free: fetch the sound-engine object from the registry
-extern int   sub_BC4A10(void* pCprimBase);       // 0xBC4A10 free: CPrim-base name-holder getter
 extern void  sub_BBDD10(void* pConfig);          // 0xBBDD10 free: construct the embedded 3D config sub-object
 extern void  sub_BF7D60(int hr);                 // 0xBF7D60 free: log a wave/sound error
 extern double sub_45C590(float* pVec);           // 0x45C590 free: angle of a 2D/3D vector (radians)
@@ -114,7 +113,7 @@ CPrimSound::~CPrimSound()
 // 0xC1D980 (primary vtable slot 2)
 void CPrimSound::ClearElements()
 {
-    ReleaseBuffers();   // the original dispatches IPrimSound slot 8 on the secondary subobject
+    Stop();   // the original dispatches IPrimSound slot 8 on the secondary subobject
 
     if (m_sound3DBuffers)
     {
@@ -149,7 +148,7 @@ void CPrimSound::ClearElements()
 // ------------------------------------------------------------------------------------------------
 
 // 0xC1EE40 (secondary vtable slot 1; thunk 0xC1EF00)
-int CPrimSound::OnCreateFromArchive(int n3dParam, int pName, const void* pDesc)
+int CPrimSound::OnCreateFromArchive(const LString* pName, const void* pDesc)
 {
     if (!sub_BC10A0(&g_resourceRegistry))
     {
@@ -164,7 +163,7 @@ int CPrimSound::OnCreateFromArchive(int n3dParam, int pName, const void* pDesc)
     memcpy(&m_flags, pDesc, 0x30);
     m_flags = 192;                         // 0xC0
 
-    if (!CreateSoundBuffer(pName, 0))
+    if (!CreateSoundBuffer((int)pName, 0))
         return 0;
 
     // Rewind every channel to its start.
@@ -178,7 +177,7 @@ int CPrimSound::OnCreateFromArchive(int n3dParam, int pName, const void* pDesc)
     // Build the 3D buffers when the 3D flag bit is set.
     if ((m_flags & 0x10) == 0)
         return 1;
-    return CreateSound3DBuffers(n3dParam);
+    return CreateSound3DBuffers();
 }
 
 // 0xC1ED50 (secondary vtable slot 2)
@@ -207,7 +206,7 @@ int CPrimSound::Update3D(int channel, float* pListener)
 }
 
 // 0xC1E670 (secondary vtable slot 3)
-int CPrimSound::Play(int nPriority, int bRestart, int nFlags, int nListenerPos)
+int CPrimSound::Play(int nPriority, int bRestart, int nFlags, const float* pPosition)
 {
     if (!m_soundBuffers)
         return -1;
@@ -263,7 +262,7 @@ int CPrimSound::Play(int nPriority, int bRestart, int nFlags, int nListenerPos)
         ((FnBufSetCurrentPosition)VtblOf(buf)[13])(buf, 0);
     }
 
-    if (!nListenerPos || Update3D(channel, (float*)nListenerPos))
+    if (!pPosition || Update3D(channel, const_cast<float*>(pPosition)))
         ((FnBufPlay)VtblOf(buf)[12])(buf, 0, nPriority, nFlags);
     return channel;
 }
@@ -275,40 +274,40 @@ void CPrimSound::SetVolumeDistanceScale(float scale)
 }
 
 // 0xC1DDA0 (secondary vtable slot 5)
-int CPrimSound::StopAll()
+int CPrimSound::IsPlaying()
 {
     if (!m_soundBuffers)
         return 0;
     int result = 0;
     for (unsigned i = 0; i < (unsigned)m_bufferCount; ++i)
-        result |= StopChannel((int)i);
+        result |= IsChannelPlaying((int)i);
     return result;
 }
 
 // 0xC1E280 (secondary vtable slot 6; the compiler emits the this-adjustor to the CPrim base)
-int CPrimSound::GetNameHolder()
+const LString* CPrimSound::GetName()
 {
-    return sub_BC4A10((CPrim*)this);
+    return &m_name;   // 0xBC4A10
 }
 
 // 0xC1DE50 (secondary vtable slot 7)
-void CPrimSound::SetFrequency(int hz)
+void CPrimSound::SetAttenuation(LONG lVolume)
 {
     if (!m_soundBuffers)
         return;
-    if ((m_flags & 0x80) == 0)   // apply only when the high flag bit is set (char < 0)
+    if ((m_flags & 0x80) == 0)   // apply only when the volume-control flag bit is set (char < 0)
         return;
-    m_frequency = hz;
+    m_frequency = lVolume;
     for (unsigned i = 0; i < (unsigned)m_bufferCount; ++i)
     {
         void* buf = m_soundBuffers[i];
         if (buf)
-            ((FnBufSetFrequency)VtblOf(buf)[16])(buf, (DWORD)hz);
+            ((FnBufSetVolume)VtblOf(buf)[15])(buf, lVolume);   // vtable +60 = SetVolume
     }
 }
 
 // 0xC1DC30 (secondary vtable slot 8)
-int CPrimSound::ReleaseBuffers()
+int CPrimSound::Stop()
 {
     int result = (int)sub_BC10A0(&g_resourceRegistry);
     if (!result)
@@ -410,6 +409,19 @@ int CPrimSound::StopChannel(int channel)
     return channel;
 }
 
+// 0xC1DD60
+int CPrimSound::IsChannelPlaying(int channel)
+{
+    if (channel < 0 || (unsigned)channel >= (unsigned)m_bufferCount)
+        return 0;
+    void* buf = m_soundBuffers[channel];
+    if (!buf)
+        return 0;
+    DWORD status = 0;
+    ((FnBufGetStatus)VtblOf(buf)[9])(buf, &status);
+    return status & 1;   // DSBSTATUS_PLAYING
+}
+
 // 0xC1DD00
 int CPrimSound::ResetChannel(int channel)
 {
@@ -445,7 +457,7 @@ int CPrimSound::SetChannelVolume(int channel, int value)
 // ------------------------------------------------------------------------------------------------
 
 // 0xC1E310
-int CPrimSound::CreateSound3DBuffers(int /*a2*/)
+int CPrimSound::CreateSound3DBuffers()
 {
     m_sound3DBuffers = (void**)malloc(4 * (size_t)m_bufferCount);
     memset(m_sound3DBuffers, 0, 4 * (size_t)m_bufferCount);

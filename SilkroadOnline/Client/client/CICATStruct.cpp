@@ -15,7 +15,7 @@
 #include "SGuildView.h"
 #include "SGInterfaceView.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
-#include "SSoundManagerView.h"
+#include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "SEventZoneRuleView.h"
 #include "SEventZoneAnchorView.h"
 #include "SStructNameRecordView.h"
@@ -244,7 +244,7 @@ int CICATStruct::SetVisualStage(int nStage)
     {
         LWString* pSound = FindStageSound(m_dwRefObjId, nStage);
         if (pSound && !pSound->empty())
-            g_pSoundManager->vfptr->PlayEventSound(g_pSoundManager, pSound->c_str(), this, 0);
+            g_pSoundBody->PlayDispatchedSound(pSound->c_str(), this, 0);   // slot 9
         if (GetStageSoundParam(m_dwRefObjId, nStage) > 0)
             CGInterface_StartCameraTween(g_pCGInterface, kCameraShakeKind, kCameraShakeRange, kCameraShakeMs,
                                          kCameraShakeStepMs);

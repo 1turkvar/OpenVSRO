@@ -8,7 +8,7 @@
 
 class IFileManager;
 class IDxSound;
-struct SResourceManagerView;
+class IResourceMgr;
 
 // SRenderContextView: a minimal view of the engine render context object at 0x1112FB0 (unported).
 // Modelled: the +0x20 renderer pointer (returned by 0xBC1030), the +0x24 effect manager (0xBC1070,
@@ -25,14 +25,16 @@ struct SRenderContextView
     BYTE                  reserved_00[0x0C];                      // +0x00 .. +0x0B (+0x04 / +0x08: 0xBC1B30)
     IDxSound*             pAudioDevice;                           // +0x0C
     IFileManager*         apFileManager[FILE_MANAGER_SLOTS];      // +0x10 0 data, 1 particles, 2 data (extra pack if any)
-    SResourceManagerView* pResourceManager;                       // +0x1C
+    IResourceMgr*         pResourceManager;                       // +0x1C
     SModelRendererView*   pRenderer;                              // +0x20
     SEffectManagerView*   pEffectManager;                         // +0x24
     D3DXVECTOR3           vViewDirection;                         // +0x28 the camera's normalized view direction
                                                                   //       (0xBC1040, inlined 0xBBDB50; CGame::PrepareSceneRendering)
     BYTE                  reserved_34[0x138];                     // +0x34 .. +0x16B
     DWORD                 dwEffectTime;                           // +0x16C the time the effects are advanced to
-    BYTE                  reserved_170[0x1F0];                    // +0x170 .. +0x35F
+    LONG                  lSoundVolume;                           // +0x170 the effect-sound volume (DirectSound attenuation;
+                                                                  //        inlined setter 0xBBDB30, CGEffSoundBody::SetMasterVolume)
+    BYTE                  reserved_174[0x1EC];                    // +0x174 .. +0x35F
     DWORD                 dwBatchLimit;                           // +0x360 (the global 0x01113310; CGame sets 4096; name ours)
 };
 C_ASSERT(offsetof(SRenderContextView, pAudioDevice)     == 0x0C);
@@ -43,4 +45,5 @@ C_ASSERT(offsetof(SRenderContextView, dwBatchLimit)     == 0x360);
 C_ASSERT(offsetof(SRenderContextView, pRenderer)      == 0x20);
 C_ASSERT(offsetof(SRenderContextView, pEffectManager) == 0x24);
 C_ASSERT(offsetof(SRenderContextView, dwEffectTime)   == 0x16C);
+C_ASSERT(offsetof(SRenderContextView, lSoundVolume)   == 0x170);
 C_ASSERT(offsetof(SRenderContextView, vViewDirection) == 0x28);

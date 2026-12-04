@@ -1654,6 +1654,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGWorld.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGEffSound.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGEffSoundBody.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CSoundCache.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ICompoundObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModSet.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModPalette.obj \

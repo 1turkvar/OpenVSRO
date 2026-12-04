@@ -21,7 +21,7 @@
 #include "SCharDependentDataView.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer and its members
 #include "SNavCellView.h"
-#include "SSoundManagerView.h"
+#include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "CICGuard.h"
 #include "CICCos.h"
 #include "SGuildView.h"
@@ -72,8 +72,7 @@ extern SRenderContextView g_renderContextView;   // 0x01112FB0
 struct SGlobalIdHashMapView;
 extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
-// The navigation cell under the character (SNavCellView.h) and the sound manager (SSoundManagerView.h,
-// g_pSoundManager 0x0110AAD8): typed-vtable views of the unported objects.
+// The navigation cell under the character (SNavCellView.h): typed-vtable view of the unported object.
 
 // The guilds the local guild is at war with (map at 0x00EEDC04; only find() is used).
 extern LMap<DWORD, DWORD>::Type g_guildWarMap;   // 0x00EEDC04
@@ -574,7 +573,7 @@ void CICharactor::OnTransformChanged(int nKind, int nParam)
         if (m_pLodData && (m_pLodData->byFlags & kLodFlagWorldOption))
             g_worldView.vfptr->SetOption(&g_worldView, kWorldOptionModelSfx, 0);
         if (m_pLodData && m_pLodData->pSoundName)
-            g_pSoundManager->vfptr->StopLoop(g_pSoundManager, 0, kSoundChannelLoop);
+            g_pSoundBody->ClearMusicPriority(FALSE, kSoundChannelLoop);   // slot 23
         break;
     case TRANSFORM_ANGLE:
     {
@@ -625,7 +624,7 @@ void CICharactor::LoadReferenceData(CMsgStreamBuffer* /*pMsg*/)
     if (m_pLodData && (m_pLodData->byFlags & kLodFlagWorldOption))
         g_worldView.vfptr->SetOption(&g_worldView, kWorldOptionModelSfx, 1);
     if (m_pLodData && m_pLodData->pSoundName)
-        g_pSoundManager->vfptr->PlayLoop(g_pSoundManager, m_pLodData->pSoundName->c_str(), kSoundChannelLoop, 1);
+        g_pSoundBody->SetMusicPriority(m_pLodData->pSoundName->c_str(), kSoundChannelLoop, 1);   // slot 21
     if (m_pLodData)
         m_dwExtraRefData = m_pLodData->dwExtraRefData;
 }
@@ -1113,7 +1112,7 @@ int CICharactor::OnAnimationEvent(int nKind, int nParam, int nExtra)
         const LString* pSound = reinterpret_cast<const LString*>(nParam);
         LString strSound(pSound->c_str());
         LWString strWide = MultiToLWString(strSound);
-        g_pSoundManager->vfptr->PlayEventSound(g_pSoundManager, strWide.c_str(), this, 0);
+        g_pSoundBody->PlayDispatchedSound(strWide.c_str(), this, 0);   // slot 9
         return 0;
     }
     if (nKind == EVENT_LIGHT_ON)
