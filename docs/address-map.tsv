@@ -22813,3 +22813,9 @@ sro_client	0x640420	sub_640420	CIFMessageBox::CreateTaxLevyLayout
 sro_client	0x6405d0	sub_6405D0	CIFMessageBox::CreateMakeItemLayout
 sro_client	0x6433b0	sub_6433B0	CIFMessageBox::InitializeItemCancelDialog
 sro_client	0x644c90	sub_644C90	CIFMessageBox::SetupMessageBox
+sro_client	0x63b8b0	sub_63B8B0	CIFMessageBox::CancelMessageBox
+sro_client	0x63d7f0	sub_63D7F0	CIFMessageBox::AcceptNumericMessage
+sro_client	0x63dcc0	sub_63DCC0	CIFMessageBox::OnButtonOkWithNumber
+sro_client	0x63d920	sub_63D920	CIFMessageBox::AcceptSecondNumericMessage
+sro_client	0x63da40	sub_63DA40	CIFMessageBox::OnNumberUp
+sro_client	0x63db90	sub_63DB90	CIFMessageBox::OnNumberDown

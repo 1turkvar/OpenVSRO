@@ -48,9 +48,10 @@ extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar
 // --- the game interface (CGInterface, unported; g_pCGInterface 0x110F80C) and the sound manager ---
 extern SGInterfaceView*   g_pCGInterface;      // 0x0110F80C
 extern SSoundManagerView* g_pSoundManager;     // 0x0110AAD8
-// The interface's windows 300 / 304 (its resource map, FindValueByKey(id, true)).
+// The interface's windows 300 / 304 / 301 (its resource map, FindValueByKey(id, true)).
 extern CIFWnd* (__thiscall* CGInterface_GetWnd300)(SGInterfaceView* pInterface);                        // 0x799770
 extern CIFWnd* (__thiscall* CGInterface_GetWnd304)(SGInterfaceView* pInterface);                        // 0x7997D0
+extern CIFWnd* (__thiscall* CGInterface_GetWnd301)(SGInterfaceView* pInterface);                        // 0x799750
 // Hands the answer and the box's name argument to the game's message handler, then closes the box.
 extern void (__stdcall* ExecuteActionAndClose)(CIFMessageBox* pBox, int bResult, LWString* pName);     // 0x777DD0
 
@@ -691,6 +692,94 @@ void CIFMessageBox::ConfirmNumericAction()
     m_request.dwFieldA4 = m_dw878;
     CGInterface_GetWnd304(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 1);
     SetVisible(0);
+}
+
+// 0x63B8B0
+void CIFMessageBox::CancelMessageBox()
+{
+    m_nAnswer = 0;
+    switch ( m_nMsgType )
+    {
+    case MSGBOX_HIDE_THIRD_BUTTON:
+        GetParent()->SendCommandMessage(CMD_MSGBOX_YES, (int)this, 0);
+        break;
+    case MSGBOX_SET_REBIRTH_POINT:
+        ExecuteActionAndClose(this, 0, &m_wstrName);
+        break;
+    case MSGBOX_PARTYMATCH_JOIN:
+        ExecuteActionAndClose(this, 1, &m_wstrName);
+        break;
+    case MSGBOX_FORT_AIDE_REPAIR:
+    case MSGBOX_FORT_STRUCTURE:
+    case MSGBOX_FORT_STRUCTURE2:
+        if ( CGInterface_GetWnd301(g_pCGInterface) )
+            CGInterface_GetWnd301(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, m_nAnswer);
+        break;
+    default:
+        BSDebugOutput("\xc5\xb8\xc0\xce\xc0\xc7 \xb1\xb8\xc1\xb6\xb8\xa6 \xb1\xe2\xb4\xd9\xb8\xb3\xb4\xcf\xb4\xd9.");   // "waiting for the other's rescue" (Korean, CP949)
+        ExecuteActionAndClose(this, 0, &m_wstrName);
+        break;
+    }
+}
+
+// 0x63D7F0
+void CIFMessageBox::AcceptNumericMessage()
+{
+    int nAnswer = 1;
+    if ( m_nInputMode == 2 )
+    {
+        // The original also copies the edit text into an unused string.
+        m_nQuantity = CIFEdit_GetNumericValue(m_pQuantityEdit);
+        nAnswer = 0;
+    }
+    CGWnd* pTarget = m_pNotifyTarget ? m_pNotifyTarget : GetParent();
+    pTarget->SendCommandMessage(CMD_MSGBOX_OK, (int)this, nAnswer);
+    SetVisible(0);
+}
+
+// 0x63DCC0
+void CIFMessageBox::OnButtonOkWithNumber()
+{
+    int nAnswer = 1;
+    if ( m_nInputMode == 2 )
+    {
+        // The original also copies the edit text into an unused string.
+        m_nQuantity = CIFEdit_GetNumericValue(m_pQuantityEdit);
+        nAnswer = 0;
+    }
+    CGWnd* pTarget = m_pNotifyTarget ? m_pNotifyTarget : GetParent();
+    pTarget->SendCommandMessage(CMD_MSGBOX_OK, (int)this, nAnswer);
+    SetVisible(0);
+}
+
+// 0x63D920
+void CIFMessageBox::AcceptSecondNumericMessage()
+{
+    // The original also copies the edit text into an unused string.
+    m_nQuantity = CIFEdit_GetNumericValue(m_pDivideCtl900);
+    SetVisible(0);
+    CGWnd* pTarget = m_pNotifyTarget ? m_pNotifyTarget : GetParent();
+    pTarget->SendCommandMessage(CMD_MSGBOX_SECOND, (int)this, 0);
+}
+
+// 0x63DA40
+void CIFMessageBox::OnNumberUp()
+{
+    LWString strText(m_pQuantityEdit->GetText());
+    m_nQuantity = (__int64)_wtol(strText.c_str()) + 1;
+    if ( m_nQuantity > CIFEdit_GetMaxNumber(m_pQuantityEdit) )
+        m_nQuantity = CIFEdit_GetMaxNumber(m_pQuantityEdit);
+    m_pQuantityEdit->SetTextFormatted(L"%u", (unsigned int)m_nQuantity);   // the low dword ("%u")
+}
+
+// 0x63DB90
+void CIFMessageBox::OnNumberDown()
+{
+    LWString strText(m_pQuantityEdit->GetText());
+    m_nQuantity = (__int64)_wtol(strText.c_str());
+    if ( m_nQuantity > 0 )
+        m_nQuantity = m_nQuantity - 1;
+    m_pQuantityEdit->SetTextFormatted(L"%u", (unsigned int)m_nQuantity);   // the low dword ("%u")
 }
 
 // 0x641EB0

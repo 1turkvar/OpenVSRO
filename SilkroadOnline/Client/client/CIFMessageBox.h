@@ -146,6 +146,20 @@ public:
     void  ConfirmAction();
     // 0x643310: the typed count as request value, type 14 / 18 (param "type" 100 / 101).
     void  ConfirmNumericAction();
+    // 0x63B8B0: the "no" answer (answer 0) per type: command 0x8077 to the parent (type 43), the
+    // game handler with 0 (type 5, and every other type after a debug line), with 1 (type 14), or
+    // command 0x8075 to the interface's window 301 (fortress aide / structure boxes).
+    void  CancelMessageBox();
+    // 0x63D7F0 / 0x63DCC0: in input mode 2 take the typed quantity (answer 0), else answer 1;
+    // command 0x8074 with the answer, hide.
+    void  AcceptNumericMessage();
+    void  OnButtonOkWithNumber();
+    // 0x63D920: take the divide count (child 17), hide, command 0x8076.
+    void  AcceptSecondNumericMessage();
+    // 0x63DA40 / 0x63DB90: the quantity edit's number plus / minus one (limited to the edit's
+    // maximum / to 0), written back to the edit.
+    void  OnNumberUp();
+    void  OnNumberDown();
     // 0x641EB0: the alternate (third) button: answer 2, then per type: the quit process
     // (MSGBOX_NETOFF), the "default" function (MSGBOX_NO_ACCOUNT) or command 0x8077 (type 44).
     void  HandleAlternateAction();
