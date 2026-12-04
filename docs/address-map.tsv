@@ -24362,3 +24362,9 @@ sro_client	0x6554c0	sub_6554C0	RestoreTextureAlphaModes
 sro_client	0x653950	sub_653950	FormatToStaticWString
 sro_client	0x475870	sub_475870	DrawLine
 sro_client	0x753210	sub_753210	SGameWorldData::~SGameWorldData
+sro_client	0xa76ba0	sub_A76BA0	FindCharacterFrom
+sro_client	0xa76bf0	sub_A76BF0	CopySubstringTerminated
+sro_client	0xa76c50	sub_A76C50	ParseFloatPair
+sro_client	0xa76cf0	sub_A76CF0	ParseFloatTriple
+sro_client	0xa7b330	sub_A7B330	ReadPackedEffectColor
+sro_client	0xa7f5a0	sub_A7F5A0	ReadOptionalEffectVector

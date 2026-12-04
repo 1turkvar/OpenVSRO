@@ -8,6 +8,7 @@
 #include "GFXFileManager/FileManager.h"            // IFileManager
 #include "gfx/gfxmainframe/StringLineReaderW.h"    // CStringLineReaderW, CStringProcessW
 #include "client/CGame.h"                          // g_Game (Media.pk2, the data root)
+#include "client/CommaFloatParse.h"                // ParseFloatPair, ParseFloatTriple
 #include "client/CTextureCache.h"                  // ReleaseParticleTextureNow
 #include "client/SCharLodData.h"
 #include "client/SItemOptionVariantRecord.h"
@@ -79,9 +80,6 @@ extern void FinalizeSkillEffectTables();                             // 0xA95310
 // The damage-number textures (0x0110AB38..0x0110AB40).
 extern void LoadHitCountResources();                                 // 0xA92F70
 extern void ReleaseHitCountResources();                              // 0xA934A0
-// "x,y" / "x,y,z" into pafOut (left as it is when a comma is missing).
-extern void ParseFloatPair(const char* psz, float* pafOut);          // 0xA76C50
-extern void ParseFloatTriple(const char* psz, float* pafOut);        // 0xA76CF0
 
 // ---------------------------------------------------------------------------------------------
 // Helpers (inline in the original's loaders).
@@ -188,7 +186,54 @@ void GlobalEffectAssert(const char* pszExpression)
         __debugbreak();
 }
 
-// 0xA9F220. The two values are stored after the containers are built (in the body).
+// 0xA7B330 (the light / skill effect readers): "a,r,g,b" as one ARGB value (the first number in
+// the high byte; the other three are cut to a byte each).
+DWORD ReadPackedEffectColor(CStringProcessW* pStr)
+{
+    pStr->SkipBlanks();
+    int nFirst = pStr->ReadInt(NULL, true);
+    if ( pStr->GetData() != L',' )
+        GlobalEffectAssert("pStr->GetData() == ','");
+    BYTE bySecond = (BYTE)pStr->ReadInt(NULL, true);
+    if ( pStr->GetData() != L',' )
+        GlobalEffectAssert("pStr->GetData() == ','");
+    BYTE byThird = (BYTE)pStr->ReadInt(NULL, true);
+    if ( pStr->GetData() != L',' )
+        GlobalEffectAssert("pStr->GetData() == ','");
+    BYTE byFourth = (BYTE)pStr->ReadInt(NULL, true);
+    return (((((DWORD)nFirst << 8) | bySecond) << 8 | byThird) << 8) | byFourth;
+}
+
+// 0xA7F5A0 (the environment / character / skill object effect readers): "none" (vOut zeroed,
+// FALSE) or "x,y,z" (TRUE).
+BOOL ReadOptionalEffectVector(CStringProcessW* pStr, D3DXVECTOR3* pvOut)
+{
+    pStr->SkipBlanks();
+    if ( pStr->m_nPos < pStr->m_nLen && pStr->m_pszLine[pStr->m_nPos] == L'n' )
+    {
+        STRING_SEPARATORS_W separators;
+        separators.Add(L'\t', 0);
+        LWString str;
+        pStr->ReadToken(&str, &separators, true, false);
+        if ( str.compare(0, str.size(), L"none", 4) != 0
+          && !BSAssertDialog(602, "D:\\vss-od\\Silkroad\\Client\\client\\GlobalEffectManager.cpp", "str == L\"none\"") )
+            __debugbreak();
+        pvOut->x = 0.0f;
+        pvOut->y = 0.0f;
+        pvOut->z = 0.0f;
+        return FALSE;
+    }
+    pvOut->x = pStr->ReadFloat(NULL, true);
+    if ( pStr->GetData() != L',' )
+        GlobalEffectAssert("pStr->GetData() == ','");
+    pvOut->y = pStr->ReadFloat(NULL, true);
+    if ( pStr->GetData() != L',' )
+        GlobalEffectAssert("pStr->GetData() == ','");
+    pvOut->z = pStr->ReadFloat(NULL, true);
+    return TRUE;
+}
+
+// 0xA9F220.The two values are stored after the containers are built (in the body).
 CGlobalEffectManager::CGlobalEffectManager()
 {
     m_bAniSet2 = false;

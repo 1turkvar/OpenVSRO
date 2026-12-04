@@ -1628,6 +1628,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\JArchiveMem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MsgStreamBuffer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientMsg.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CommaFloatParse.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IResourceMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ResourceMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObj.obj \

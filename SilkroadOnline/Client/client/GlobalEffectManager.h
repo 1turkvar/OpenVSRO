@@ -14,6 +14,7 @@
 // use `this` except LoadSkillEffectTables, which sets m_bAniSet2).
 
 #include <windows.h>
+#include <d3dx9math.h>              // D3DXVECTOR3
 
 #include <functional>
 #include <hash_map>
@@ -21,6 +22,7 @@
 
 #include "BSLib/PoolStl.h"          // LWString, std::allocator_nonthread
 
+class CStringProcessW;
 struct SCharLodData;
 struct SObjectDefinition;
 
@@ -77,3 +79,8 @@ extern CGlobalEffectManager g_GlobalEffectManager;   // 0x0110AF80
 // 0xA7B2F0 (index GlobalEffectManagerAssertFail): the assert of GlobalEffectManager.cpp ("LINE:%d
 // <%s> <%s>": the skilleffect.txt line being read, pszExpression, the current effect name).
 void GlobalEffectAssert(const char* pszExpression);
+
+// 0xA7B330: "a,r,g,b" of the effect text as one ARGB value (the first number in the high byte).
+DWORD ReadPackedEffectColor(CStringProcessW* pStr);
+// 0xA7F5A0: "none" (*pvOut zeroed, FALSE) or "x,y,z" into *pvOut (TRUE).
+BOOL ReadOptionalEffectVector(CStringProcessW* pStr, D3DXVECTOR3* pvOut);
