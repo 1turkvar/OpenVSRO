@@ -22119,3 +22119,24 @@ sro_client	0x482280	sub_482280	CNIFStatic::SetText (vslot 47)
 sro_client	0x4822c0	sub_4822C0	CNIFStatic::SetTextFormatted (vslot 50)
 sro_client	0x482400	sub_482400	CNIFStatic::DrawText (CNIFTextBoard vslot 4)
 sro_client	0x482360	sub_482360	CNIFStatic::SetTextAndClip
+sro_client	0xba9780	sub_BA9780	CProcess::CProcess
+sro_client	0xba9660	sub_BA9660	CProcess::~CProcess
+sro_client	0xba9870	sub_BA9870	CProcess::`scalar deleting destructor' (vslot 2)
+sro_client	0xba9890	sub_BA9890	CProcess::CreateObject
+sro_client	0xba7b50	sub_BA7B50	CProcess::DestroyObject
+sro_client	0xba9750	sub_BA9750	CProcess::GetClassMetadataAddress (vslot 0)
+sro_client	0xba9760	sub_BA9760	CProcess::GetClassMetadataValue (vslot 1)
+sro_client	0x84a150	sub_84A150	CProcess::OnCreate (vslot 10)
+sro_client	0x84a160	sub_84A160	CProcess::OnDestroy (vslot 11)
+sro_client	0xba9770	sub_BA9770	CProcess::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x84a170	sub_84A170	CProcess::DispatchEnabledPhases (vslot 13)
+sro_client	0x84a180	sub_84A180	CProcess::DispatchInputTree (vslot 17)
+sro_client	0x84a190	sub_84A190	CProcess::OnRun (vslot 38)
+sro_client	0x84a1a0	sub_84A1A0	CProcess::OnInputEvent (vslot 39)
+sro_client	0xba75f0	sub_BA75F0	CProcess::ChangeProcess
+sro_client	0xba7600	sub_BA7600	CProcess::WaitProcess
+sro_client	0xba7620	sub_BA7620	CProcess::RunProcess
+sro_client	0xba7b90	sub_BA7B90	CProcess::CreateChildProcess
+sro_client	0xba8e70	sub_BA8E70	CProcess::RegisterHandler
+sro_client	0xba8ed0	sub_BA8ED0	CProcess::UnregisterHandler
+sro_client	0xba8f70	sub_BA8F70	CProcess::DispatchToHandlers

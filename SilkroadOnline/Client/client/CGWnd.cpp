@@ -1,5 +1,6 @@
 #include "CGWnd.h"
 #include "CGWndBase.h"
+#include "CProcess.h"                           // g_CProcessRuntimeClass
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -13,7 +14,7 @@ extern void DebugLogPrintf(const char* pszFmt, ...);                            
 
 // Runtime-class records (built by the unported class-registration code).
 extern SGWndRuntimeClass g_CGWndRuntimeClass;      // 0x0110F94C
-extern SGWndRuntimeClass g_CProcessRuntimeClass;   // 0x0110FA70  process windows (CProcess family)
+// g_CProcessRuntimeClass (0x0110FA70, process windows) is declared by CProcess.h.
 
 // 0xB92790 (free, unported): the message-map dispatcher of the CObjChild family - decrements *pDepth
 // (fails at <= 0), unpacks dwMessage, walks the object's message maps (vtable slots 3/4) and invokes
