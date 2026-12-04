@@ -173,6 +173,12 @@ int CIGIDObject::GetClassMetadataValue()
     return (int)g_iGIDObjectMetaValue;
 }
 
+// 0x535520 (slot 33)
+float CIGIDObject::IntersectRay(const D3DXVECTOR3* /*pOrigin*/, const D3DXVECTOR3* /*pDir*/)
+{
+    return -1.0f;
+}
+
 // ---- GID registration -------------------------------------------------------------------------------
 
 // 0x9C3790

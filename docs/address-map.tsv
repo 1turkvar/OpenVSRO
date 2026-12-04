@@ -21748,3 +21748,12 @@ sro_client	0x9e36f0	sub_9E36F0	CICScriptObjManager::CreateScriptObject
 sro_client	0x9e48c0	sub_9E48C0	CICScriptObjManager::RemoveObjectByKey
 sro_client	0x9e4960	sub_9E4960	CICScriptObjManager::FindLiveObject
 sro_client	0x9e4d20	sub_9E4D20	CICScriptObjManager::GetAnimationID
+sro_client	0x56de60	sub_56DE60	CIRuntimeStruct::CIRuntimeStruct
+sro_client	0x56dec0	sub_56DEC0	CIRuntimeStruct::~CIRuntimeStruct
+sro_client	0x56df80	sub_56DF80	CIRuntimeStruct::~CIRuntimeStruct (scalar deleting, vslot 2)
+sro_client	0x56df10	sub_56DF10	CIRuntimeStruct::CreateObject
+sro_client	0x56de40	sub_56DE40	CIRuntimeStruct::DestroyObject
+sro_client	0x56dea0	sub_56DEA0	CIRuntimeStruct::GetClassMetadataAddress (vslot 0)
+sro_client	0x56deb0	sub_56DEB0	CIRuntimeStruct::GetClassMetadataValue (vslot 1)
+sro_client	0x56dfa0	sub_56DFA0	CIRuntimeStruct::ReadSpawnData (vslot 25)
+sro_client	0x535520	sub_535520	CIGIDObject::IntersectRay (vslot 33)

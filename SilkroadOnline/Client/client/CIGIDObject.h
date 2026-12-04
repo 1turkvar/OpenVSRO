@@ -10,7 +10,7 @@
 class CMsgStreamBuffer;
 struct SObjectDefinition;
 
-// CIGIDObject (RTTI .?AVCIGIDObject@@, primary vftable 0xDE1D2C, 33 slots; secondary vftable 0xDE1D1C
+// CIGIDObject (RTTI .?AVCIGIDObject@@, primary vftable 0xDE1D2C, 34 slots; secondary vftable 0xDE1D1C
 // for the CAnimationCallback base, not overridden; original Silkroad\Client\client\IGIDObject.cpp).
 // Base CIObject at +0. sizeof 0x254: the factory CreateObject (0x9C2620) allocates 596 bytes, and
 // CICharactor's second base SICharInfo starts at +0x254. Direct base of CICharactor, CISkillObj,
@@ -31,8 +31,8 @@ struct SObjectDefinition;
 //   18 ChangeGID            22 LoadReferenceData   26 ReadSpawnType          30 SetTitle
 //   19 Despawn              23 ReadSpawnPosition   27 ApplySpawnPosition     31 GetRefObjId
 //   20 IsVisible            24 LoadReferenceModel  28 UpdateModelHeight      32 ChangeReferenceObject
-//   21 CanDisplay           25 ReadSpawnData       29 SetName
-// CICharactor continues at slot 33.
+//   21 CanDisplay           25 ReadSpawnData       29 SetName                33 IntersectRay
+// CICharactor continues at slot 34.
 class CIGIDObject : public CIObject
 {
 public:
@@ -86,6 +86,10 @@ public:
     // scale percent, re-place it and keep the yaw; characters also reset their state bits and
     // movement.
     virtual void ChangeReferenceObject(DWORD dwRefObjId);
+    // 0x535520 (slot 33, `fld -1.0; retn 8`): distance along the pick ray (pOrigin, pDir) to the
+    // object, -1 = not hit. Default: never hit. CICharactor, CIItem and CITeleportGate override it;
+    // CISkillObj and CIRuntimeStruct keep this one.
+    virtual float IntersectRay(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3* pDir);
 
 public:
     // 0x9C2340: CIObject base, CClassLink<CIGIDObject> member, both strings and font textures; the

@@ -27,7 +27,7 @@ struct SSkillRowView;
 // CreateObject (0x9D2EE0) allocates 1932 bytes and CICNonuser / CIParticleObj place their first own
 // member at 0x78C. Own members 0x274..0x78B.
 //
-// Primary vftable 0xDE256C (54 slots: 0-32 CIGIDObject's, 33-53 new); the CAnimationCallback table at
+// Primary vftable 0xDE256C (54 slots: 0-33 CIGIDObject's, 34-53 new); the CAnimationCallback table at
 // 0xDE2560 overrides slot 0 (OnAnimationEvent 0x9CB980). Direct base of CICNonuser, CICUser (->
 // CICPlayer), CICNPC, CICRide, CICScriptObj, CICATStruct, CICCos, CICGuard, CICMonster,
 // CIParticleObj and CICMonsterNPC.
@@ -102,10 +102,11 @@ public:
     // 0x9C74A0 (slot 31, GetEffectiveReferenceId): the override ref object id, else the own one.
     virtual DWORD GetRefObjId();
 
-    // --- new slots ---
-    // 0x9C7620 (slot 33, IntersectBounds): distance along the ray to the model's bounding box, -1
-    // when not visible / no model.
+    // 0x9C7620 (slot 33, IntersectBounds; CIGIDObject's slot): distance along the ray to the model's
+    // bounding box, -1 when not visible / no model.
     virtual float IntersectRay(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3* pDir);
+
+    // --- new slots ---
     // 0x9D15A0 (slot 34): read the custom-data block of the spawn packet.
     virtual void ReadCustomData(CMsgStreamBuffer* pMsg);
     // 0x52EA00 (slot 35, shared nullsub `retn 4`): TryEnterState calls it after every entry.
