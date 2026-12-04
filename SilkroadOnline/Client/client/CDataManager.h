@@ -19,10 +19,9 @@
 #include "Condition_DefaultCloth.h"
 #include "Condition_OptimizeCloth.h"
 
-// The game character entity passed to the skill-visual helpers; its owned character (+0x9C) is the
-// CharacterVisualChange::Context the apply/restore helpers operate on. Full definition in
-// CharacterVisualChangeForeign.h; only a pointer is used in the signatures below.
-struct SCharacterEntityView;
+// The game object passed to the skill-visual helpers; its model (CIObject::m_pAnimation, a
+// CCObjCharacter for a character) is what the apply/restore helpers operate on.
+class CIObject;
 
 class CharacterVisualChange::CDataManager : public CharacterVisualChange::CDataManagerCore
 {
@@ -56,10 +55,10 @@ public:
 
     // 0x4ECD30: for every object matching skill id nValue, APPLY its visual to pEntity's owned character,
     // then refresh the character model. TRUE when applied, FALSE on a null/visual-less entity or no match.
-    BOOL ApplyMatchingSkillVisuals(SCharacterEntityView* pEntity, int nValue);
+    BOOL ApplyMatchingSkillVisuals(CIObject* pEntity, int nValue);
 
     // 0x4ECE40: the mirror of ApplyMatchingSkillVisuals — RESTORE each matching object's visual instead.
-    BOOL RemoveMatchingSkillVisuals(SCharacterEntityView* pEntity, int nValue);
+    BOOL RemoveMatchingSkillVisuals(CIObject* pEntity, int nValue);
 
 public:
     WORD                    m_wGameTime;          // +0x20  current game time (0xFFFF = unset); 0x22 pad
@@ -81,3 +80,6 @@ C_ASSERT(offsetof(CharacterVisualChange::CDataManager, m_condAddAttach)     == 0
 C_ASSERT(offsetof(CharacterVisualChange::CDataManager, m_condDefaultCloth)  == 0x94);
 C_ASSERT(offsetof(CharacterVisualChange::CDataManager, m_condOptimizeCloth) == 0xA4);
 C_ASSERT(sizeof(CharacterVisualChange::CDataManager)                        == 0xB4);
+
+// 0xEE73C0: the one instance, the character visual-change table (CGame::LoadGameData fills it).
+extern CharacterVisualChange::CDataManager g_charVisualChangeData;

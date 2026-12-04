@@ -1149,8 +1149,8 @@ void CGlobalEffectManager::LoadItemOptionVariantTable(const char* pszPath)
     LString strToken;
     SItemOptionVariantRecord record;
     record.fColumn3Percent = 1.0f;
-    record.byColumn6 = 0;
-    record.chColumn7 = -1;
+    record.byMinPlus = 0;
+    record.byMaxPlus = 0xFF;   // (char)-1
     while ( CStringProcess* pLine = reader.NextNonEmptyLine() )
     {
         pLine->ReadToken(&strToken, &separators, true, false);
@@ -1184,13 +1184,13 @@ void CGlobalEffectManager::LoadItemOptionVariantTable(const char* pszPath)
         pLine->ReadToken(&strToken, &separators, true, false);
         ParseFloatTriple(strToken.c_str(), record.afColumn5);
         if ( pLine->ReadToken(&strToken, &separators, true, false) && strToken.size() )
-            record.byColumn6 = (BYTE)atol(strToken.c_str());
+            record.byMinPlus = (BYTE)atol(strToken.c_str());
         else
-            record.byColumn6 = 0;
+            record.byMinPlus = 0;
         if ( pLine->ReadToken(&strToken, &separators, true, false) && strToken.size() )
-            record.chColumn7 = (char)atol(strToken.c_str());
+            record.byMaxPlus = (BYTE)atol(strToken.c_str());
         else
-            record.chColumn7 = -1;
+            record.byMaxPlus = 0xFF;   // (char)-1
         pRecords->push_back(record);
     }
     ShareWithOrgNameGroups(s_mapItemOptionVariant, mapIdByName, mapIdsByOrgName);

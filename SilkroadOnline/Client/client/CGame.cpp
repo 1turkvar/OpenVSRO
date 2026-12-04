@@ -8,7 +8,7 @@
 #include "GFXFileManager/JArchiveFm.h"          // CJArchiveFm (divisioninfo.txt)
 #include "CRuntimeClassRegistry.h"              // g_RuntimeClassRegistry (the first process)
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
-#include "CDataManagerCore.h"                   // CharacterVisualChange::CDataManagerCore
+#include "CDataManager.h"                       // g_charVisualChangeData (0xEE73C0)
 #include "DistanceIndexes.h"
 #include "CGWorld.h"                            // g_pGWorld (the world loader)
 #include "BSLib/BSDebug.h"                      // BSAssertDialog (0x49E490)
@@ -140,8 +140,6 @@ extern void (__thiscall* CCharacterDependentData_ClearTrainingCampMembers)(SChar
 extern void ShutdownAsyncObjects();                                                                   // 0x4FFAA0
 
 // The game data (LoadGameData).
-// 0xEE73C0: the character visual-change table (really the derived CDataManager).
-extern CharacterVisualChange::CDataManagerCore g_charVisualChangeData;
 // LoadGameData's helpers (Game.cpp; defined before CGame::LoadGameData).
 static void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE byOption);            // 0x840670
 static void InitializeSiegeFortressObjects();                                                         // 0x840A80

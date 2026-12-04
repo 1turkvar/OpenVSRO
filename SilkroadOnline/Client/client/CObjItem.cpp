@@ -1,7 +1,8 @@
 #include "CObjItem.h"
 
 #include "Condition_Item.h"                 // the owned condition class (Condition_* batch)
-#include "CharacterVisualChangeForeign.h"   // CCObjCharacter_* / sub_A5BBD0 / g_GlobalDataManager
+#include "CCObjCharacter.h"                 // the queried character model (equipment slots)
+#include "Data/RefShopLookups.h"            // SItemRecord, g_GlobalDataManager (0x93F5F0 item lookup)
 
 typedef CharacterVisualChange::Condition   Condition;
 typedef CharacterVisualChange::VisualData  VisualData;
@@ -26,29 +27,29 @@ VisualData* CharacterVisualChange::CObjItem::CreateVisualData()
 
 // 0x4E8830 (vftable slot 3): refuse (return 0) only for a weapon-slot item while the character's
 // alternate appearance is active; otherwise accept (1).
-int CharacterVisualChange::CObjItem::AcceptRequest(const Context* pChar)
+int CharacterVisualChange::CObjItem::AcceptRequest(const CCObjCharacter* pChar)
 {
     if (!pChar)
         return 1;
-    DWORD dwSlot = CCObjCharacter_FindEquipmentSlot(pChar, m_dwID);
-    if (dwSlot >= 9)
+    UINT nSlot = (UINT)pChar->FindEquipmentSlot(m_dwID);
+    if (nSlot >= 9)
         return 1;
-    if (dwSlot != 6 && dwSlot != 7)   // only the two weapon slots matter
+    if (nSlot != 6 && nSlot != 7)   // only the two weapon slots matter
         return 1;
-    return CCObjCharacter_IsAlternateAppearanceActive(pChar) == 1 ? 0 : 1;
+    return pChar->IsRiding() == 1 ? 0 : 1;
 }
 
 // 0x4E8870 (vftable slot 4): 1 when this item's visual is currently applied on the character, else 0.
-int CharacterVisualChange::CObjItem::RejectSecondaryRequest(const Context* pChar)
+int CharacterVisualChange::CObjItem::RejectSecondaryRequest(const CCObjCharacter* pChar)
 {
     if (!pChar)
         return 0;
-    return CCObjCharacter_IsEquipmentVisualChanged(pChar, m_dwID) == 1 ? 1 : 0;
+    return pChar->IsEquipVisualChanged(m_dwID) == 1 ? 1 : 0;
 }
 
 // 0x4EA960 (vftable slot 2): fill pOut from the item equipped in this object's slot. The zeroing
 // prologue leaves pOut cleared on every early-out.
-int CharacterVisualChange::CObjItem::BuildVisualOutput(const Context* pChar, VisualOutput* pOut)
+int CharacterVisualChange::CObjItem::BuildVisualOutput(const CCObjCharacter* pChar, VisualOutput* pOut)
 {
     pOut->nField10 = 0;
     pOut->byFlag   = 0;
@@ -60,11 +61,11 @@ int CharacterVisualChange::CObjItem::BuildVisualOutput(const Context* pChar, Vis
     if (!pChar)
         return 0;
 
-    DWORD dwSlot = CCObjCharacter_FindEquipmentSlot(pChar, m_dwID);
-    if (dwSlot >= 9)
+    UINT nSlot = (UINT)pChar->FindEquipmentSlot(m_dwID);
+    if (nSlot >= 9)
         return 0;
 
-    SItemRecord* pItem = sub_A5BBD0(pChar, dwSlot);   // CCObjCharacter::GetEquippedItemData
+    SItemRecord* pItem = pChar->GetEquippedItemData(nSlot);
     if (!pItem || pItem->HasModelFile() != TRUE)
         return 0;
 
@@ -78,11 +79,11 @@ int CharacterVisualChange::CObjItem::BuildVisualOutput(const Context* pChar, Vis
     }
 
     pOut->nField10 = reinterpret_cast<int>(pItem);                     // header: int (really CItemData*)
-    pOut->byFlag   = (BYTE)CCObjCharacter_GetEquipmentVariant(pChar, dwSlot);
-    pOut->nField08 = (int)dwSlot;
+    pOut->byFlag   = pChar->GetEquipPlus(nSlot);
+    pOut->nField08 = (int)nSlot;
     pOut->strVisual.assign(*pName, 0, LString::npos);
     pOut->dwID     = m_dwID;
-    if (dwSlot == 6 || dwSlot == 7)
+    if (nSlot == 6 || nSlot == 7)
         pOut->nField04 = 1;
     return 1;
 }

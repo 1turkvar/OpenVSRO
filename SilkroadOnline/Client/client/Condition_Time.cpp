@@ -16,7 +16,7 @@ extern int __cdecl sub_A950A0(const wchar_t* pName, int* pFound);   // 0xA950A0
 // 0x4E8120
 CharacterVisualChange::Condition_Time::Condition_Time()
 {
-    m_dwReserved10  = 0;
+    m_dwLastInRange = 0;
     m_wStartHour    = 0;
     m_wEndHour      = 0;
     m_dwResourceIdA = 0;

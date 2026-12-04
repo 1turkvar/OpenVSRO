@@ -17,7 +17,8 @@
 #include "CICUser.h"                            // GetEquipSlotFromTypeId
 #include "Data/SObjectDefinition.h"
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
-#include "SItemPaletteEffect.h"
+#include "GlobalEffectManager.h"         // g_GlobalEffectManager.FindItemOptionVariants (0xA93A80)
+#include "SItemOptionVariantRecord.h"
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // Runtime-class records of the IsKindOf tests.
@@ -25,14 +26,7 @@ extern SGWndRuntimeClass g_CICUserRuntimeClass;   // 0x00EF1BC0  CICUser
 extern SGWndRuntimeClass g_CICCosRuntimeClass;   // 0x00EEF6F0  CICCos
 extern SGWndRuntimeClass g_CICScriptObjRuntimeClass;   // 0x00EF1D8C  CICScriptObj
 // The file manager of the resource files is g_Game.m_pDataFM (0x00EED34C; its slot 46 is Access).
-// The global-id hash map behind 0xA93A80 (instance 0x0110AF80, unported).
-struct SGlobalIdHashMapView;
-extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
-// --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// The palette effects of an item id (free; receiver = the global-id hash map; NULL when none).
-extern LVector<SItemPaletteEffect>::Type* (__thiscall* FindGlobalCharMapValue)(SGlobalIdHashMapView* pMap,
-                                                                              DWORD dwItemId);  // 0xA93A80
 
 namespace
 {
@@ -175,16 +169,16 @@ int TryEquipItemByName(CICharactor* pChar, int nGender, const wchar_t* pszName, 
     if (bAttachEffects)
     {
         DWORD dwItemId = g_GlobalDataManager.GetItemIdByWideName(pszName);
-        LVector<SItemPaletteEffect>::Type* pEffects = FindGlobalCharMapValue(&g_globalIdHashMap, dwItemId);
+        LVector<SItemOptionVariantRecord>::Type* pEffects = g_GlobalEffectManager.FindItemOptionVariants(dwItemId);
         if (pEffects)
         {
             ICompoundObj* pModel = pChar->m_pAnimation->m_pAnim;
-            for (LVector<SItemPaletteEffect>::Type::iterator it = pEffects->begin(); it != pEffects->end(); ++it)
+            for (LVector<SItemOptionVariantRecord>::Type::iterator it = pEffects->begin(); it != pEffects->end(); ++it)
             {
                 // ICompoundObj slot 51 takes its pointer arguments as words.
-                pModel->ConfigurePaletteModifier(nHandle, reinterpret_cast<int>(&it->strName10),
-                                                 reinterpret_cast<int>(&it->strName2C),
-                                                 reinterpret_cast<int>(it->abBlock04), 1, it->fParam, 0);
+                pModel->ConfigurePaletteModifier(nHandle, reinterpret_cast<int>(&it->strColumn2),
+                                                 reinterpret_cast<int>(&it->strColumn4),
+                                                 reinterpret_cast<int>(it->afColumn5), 1, it->fColumn3Percent, 0);
             }
         }
     }

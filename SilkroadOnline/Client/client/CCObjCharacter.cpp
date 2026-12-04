@@ -14,38 +14,22 @@
 #include "CICUser.h"                      // GetEquipSlotFromTypeId (0x9DB5E0)
 #include "StringConvert.h"                // WideToLString
 #include "TypeID.h"                       // STypeID
-#include "SItemPaletteEffect.h"
-#include "SItemPlusEffect.h"
+#include "GlobalEffectManager.h"         // g_GlobalEffectManager: the item glow / palette effect tables
+#include "SItemOptionVariantRecord.h"
+#include "SItemTypeNumberRecord.h"
 #include "Data/RefShopLookups.h"          // g_GlobalDataManager, SItemRecord
 #include "Data/CCharacterData.h"          // CCharacterData / SCharacterRecord
 #include "Data/SObjectDefinition.h"
 
 // --- foreign globals --------------------------------------------------------------------------------
-// 0xEE73C0: the character visual-change table (really the derived CDataManager).
-extern CharacterVisualChange::CDataManagerCore g_charVisualChangeData;
-// The global-id hash map (instance 0x0110AF80, unported): the glow and palette effects of the items.
-struct SGlobalIdHashMapView;
-extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// The glow of an item at a plus value (free in the index; receiver = the global-id hash map).
-extern const SItemPlusEffect* (__thiscall* FindItemVisualEffect)(SGlobalIdHashMapView* pMap, DWORD dwItemId,
-                                                                 BYTE byPlus);                   // 0xA93900
-// The palette effects of an item id (NULL when none).
-extern LVector<SItemPaletteEffect>::Type* (__thiscall* FindGlobalCharMapValue)(SGlobalIdHashMapView* pMap,
-                                                                              DWORD dwItemId);  // 0xA93A80
 // The number of pieces of an item set (owner unresolved in the index: CountSetOptionBits).
 struct SRefSetItemGroup;
 extern int (__thiscall* CountSetOptionBits)(const SRefSetItemGroup* pGroup);                    // 0x9733C0
 
 namespace
 {
-    // The CharacterVisualChange table is a CDataManager; the base declaration is the shared extern.
-    CharacterVisualChange::CDataManager& VisualChangeManager()
-    {
-        return static_cast<CharacterVisualChange::CDataManager&>(g_charVisualChangeData);
-    }
-
     // 0x00EC64B0: the uniform model scale of the body-shape presets 0..4.
     const float s_afBodyScales[5] = { 0.94f, 0.97f, 1.0f, 1.03f, 1.06f };
 
@@ -403,7 +387,7 @@ int CCObjCharacter::SetEquipVisual(UINT nSlot, DWORD dwItemId, BYTE byPlus, int 
             dwSetItemId = dwWorn;
             if (IsEquipmentSetComplete(dwWorn))
                 m_bSetComplete = 1;
-            dwVisualId = VisualChangeManager().FindVisualForItem(dwWorn);
+            dwVisualId = g_charVisualChangeData.FindVisualForItem(dwWorn);
             if (dwVisualId)
             {
                 RemoveAttachedVisual(dwVisualId, bPrimaryOnly);
@@ -415,7 +399,7 @@ int CCObjCharacter::SetEquipVisual(UINT nSlot, DWORD dwItemId, BYTE byPlus, int 
     {
         if (CurrentSlot(nSlot, bPrimaryOnly).dwItemId)
             SetEquipVisual(nSlot, 0, byPlus, bPrimaryOnly);
-        dwVisualId = VisualChangeManager().FindVisualForItem(dwItemId);
+        dwVisualId = g_charVisualChangeData.FindVisualForItem(dwItemId);
         if (dwVisualId)
         {
             AddAttachedVisual(dwVisualId, bPrimaryOnly);
@@ -506,12 +490,12 @@ void CCObjCharacter::AddItemVisuals(DWORD dwItemId)
 {
     if (!dwItemId)
         return;
-    const DWORD dwVisualId = VisualChangeManager().FindVisualForItem(dwItemId);
+    const DWORD dwVisualId = g_charVisualChangeData.FindVisualForItem(dwItemId);
     if (!dwVisualId)
         return;
     AddAttachedVisual(dwVisualId, 0);
     if (m_pOwner)
-        AddAttachedVisual(VisualChangeManager().FindVisualForGameTime(dwItemId), 0);
+        AddAttachedVisual(g_charVisualChangeData.FindVisualForGameTime(dwItemId), 0);
     ItemVisualMap& items = IsTransformed() ? m_mapItemVisualsTransformed : m_mapItemVisuals;
     items.insert(ItemVisualMap::value_type(dwItemId, dwVisualId));
 }
@@ -521,9 +505,9 @@ void CCObjCharacter::RemoveItemVisuals(DWORD dwItemId)
 {
     if (!dwItemId)
         return;
-    RemoveAttachedVisual(VisualChangeManager().FindVisualForItem(dwItemId), 0);
+    RemoveAttachedVisual(g_charVisualChangeData.FindVisualForItem(dwItemId), 0);
     if (m_pOwner)
-        RemoveAttachedVisual(VisualChangeManager().FindVisualForGameTime(dwItemId), 0);
+        RemoveAttachedVisual(g_charVisualChangeData.FindVisualForGameTime(dwItemId), 0);
     ItemVisualMap& items = IsTransformed() ? m_mapItemVisualsTransformed : m_mapItemVisuals;
     items.erase(dwItemId);
 }
@@ -554,14 +538,14 @@ void CCObjCharacter::SetSelectedAttachment(int nAttachment)
     DWORD dwVisualId;
     if (nAttachment == -1)
     {
-        dwVisualId = VisualChangeManager().FindOptimizeClothVisual(m_nSelectedAttachment);
+        dwVisualId = g_charVisualChangeData.FindOptimizeClothVisual(m_nSelectedAttachment);
         RemoveAttachedVisual(dwVisualId, 0);
     }
     else
     {
         if (m_nSelectedAttachment != -1)
-            RemoveAttachedVisual(VisualChangeManager().FindOptimizeClothVisual(m_nSelectedAttachment), 0);
-        dwVisualId = VisualChangeManager().FindOptimizeClothVisual(nAttachment);
+            RemoveAttachedVisual(g_charVisualChangeData.FindOptimizeClothVisual(m_nSelectedAttachment), 0);
+        dwVisualId = g_charVisualChangeData.FindOptimizeClothVisual(nAttachment);
         AddAttachedVisual(dwVisualId, 0);
     }
     if (dwVisualId)
@@ -621,7 +605,7 @@ void CCObjCharacter::RebuildEquipmentVisuals()
     {
         CharacterVisualChange::CObject* pObject = g_charVisualChangeData.GetObject(it->second.dwVisualId);
         BS_ASSERT_DIALOG(pObject);
-        if (pObject->RejectSecondaryRequest(AsVisualContext()) != 1 && pObject->AcceptRequest(AsVisualContext())
+        if (pObject->RejectSecondaryRequest(this) != 1 && pObject->AcceptRequest(this)
             && HasAttachedVisual(pObject->m_dwID, 1))
         {
             ++it;
@@ -666,7 +650,7 @@ int CCObjCharacter::AttachVisualObject(DWORD dwVisualId)
     BS_ASSERT_DIALOG(m_pAnim);   // "GetCompoundObj()"
     CharacterVisualChange::CObject* pObject = g_charVisualChangeData.GetObject(dwVisualId);
     BS_ASSERT_DIALOG(pObject);
-    if (!pObject->AcceptRequest(AsVisualContext()))
+    if (!pObject->AcceptRequest(this))
         return 0;
     BS_ASSERT_DIALOG(pObject->m_pVisualData);   // "pAttachData"
 
@@ -677,7 +661,7 @@ int CCObjCharacter::AttachVisualObject(DWORD dwVisualId)
     output.dwID     = 0;
     output.nField10 = 0;
     CharacterVisualChange::CObject* pBuilder = g_charVisualChangeData.GetObject(dwVisualId);
-    if (!pBuilder || !pBuilder->BuildVisualOutput(AsVisualContext(), &output))
+    if (!pBuilder || !pBuilder->BuildVisualOutput(this, &output))
         return 0;
 
     SEquipVisual visual = LoadVisualAttachment(&output);
@@ -773,7 +757,7 @@ CCObjCharacter::SEquipVisual CCObjCharacter::LoadEquipmentVisual(const LString* 
 
         // The add-attach model of the item: the first of its two visual names that is set.
         const CharacterVisualChange::VisualData* pAddVisual =
-            g_charVisualChangeData.GetVisualData(VisualChangeManager().FindAddAttachVisual(pItem->dwID));
+            g_charVisualChangeData.GetVisualData(g_charVisualChangeData.FindAddAttachVisual(pItem->dwID));
         if (pAddVisual)
         {
             int nName = 0;
@@ -806,29 +790,29 @@ void CCObjCharacter::ApplyItemVisualEffects(DWORD dwItemId, int nResource, BYTE 
         return;
     if (byPlus)
     {
-        const SItemPlusEffect* pGlow = FindItemVisualEffect(&g_globalIdHashMap, dwItemId, byPlus);
+        const SItemTypeNumberRecord* pGlow = g_GlobalEffectManager.FindItemTypeNumberRecord(dwItemId, byPlus);
         if (pGlow)
         {
             // ICompoundObj slot 50 takes its pointer arguments as words.
-            m_pAnim->ConfigureGeometryEffect(nResource, reinterpret_cast<int>(pGlow->abBlock04),
-                                             reinterpret_cast<int>(&pGlow->strName0C), pGlow->byParam28,
-                                             pGlow->byParam29, reinterpret_cast<int>(pGlow->abBlock2C),
-                                             reinterpret_cast<int>(pGlow->abBlock38), (int)pGlow->dwParam44,
-                                             pGlow->byParam48);
+            m_pAnim->ConfigureGeometryEffect(nResource, reinterpret_cast<int>(pGlow->afColumn3),
+                                             reinterpret_cast<int>(&pGlow->strColumn4), pGlow->byColumn5,
+                                             pGlow->byColumn6, reinterpret_cast<int>(pGlow->afColumn7),
+                                             reinterpret_cast<int>(pGlow->afColumn8), (int)pGlow->dwColumn9,
+                                             pGlow->bColumn10);
         }
     }
     BS_ASSERT_DIALOG(g_GlobalDataManager.GetItemData(dwItemId));   // "pItemData"
-    LVector<SItemPaletteEffect>::Type* pEffects = FindGlobalCharMapValue(&g_globalIdHashMap, dwItemId);
+    LVector<SItemOptionVariantRecord>::Type* pEffects = g_GlobalEffectManager.FindItemOptionVariants(dwItemId);
     if (!pEffects)
         return;
-    for (LVector<SItemPaletteEffect>::Type::iterator it = pEffects->begin(); it != pEffects->end(); ++it)
+    for (LVector<SItemOptionVariantRecord>::Type::iterator it = pEffects->begin(); it != pEffects->end(); ++it)
     {
         if (byPlus >= it->byMinPlus && byPlus <= it->byMaxPlus)
         {
             // ICompoundObj slot 51 takes its pointer arguments as words.
-            m_pAnim->ConfigurePaletteModifier(nResource, reinterpret_cast<int>(&it->strName10),
-                                              reinterpret_cast<int>(&it->strName2C),
-                                              reinterpret_cast<int>(it->abBlock04), 1, it->fParam, 0);
+            m_pAnim->ConfigurePaletteModifier(nResource, reinterpret_cast<int>(&it->strColumn2),
+                                              reinterpret_cast<int>(&it->strColumn4),
+                                              reinterpret_cast<int>(it->afColumn5), 1, it->fColumn3Percent, 0);
         }
     }
 }
@@ -932,7 +916,7 @@ int CCObjCharacter::AddVisualMask(DWORD dwVisualId)
         EquipVisualMap::iterator it = m_mapEquipVisuals.find(dwVisualId);
         if (it != m_mapEquipVisuals.end())
         {
-            const DWORD dwAddVisualId = VisualChangeManager().FindAddAttachVisual(it->second.dwItemId);
+            const DWORD dwAddVisualId = g_charVisualChangeData.FindAddAttachVisual(it->second.dwItemId);
             if (dwAddVisualId)
             {
                 const CharacterVisualChange::VisualData* pAddVisual = g_charVisualChangeData.GetVisualData(dwAddVisualId);
@@ -1019,7 +1003,7 @@ void CCObjCharacter::LoadDefaultWear(UINT nWear, UINT nEquipSlot)
 
     const STypeID type = BuildDefaultWearType(pRecord->byCountry, nWear);
     const CharacterVisualChange::VisualData* pVisual =
-        g_charVisualChangeData.GetVisualData(VisualChangeManager().FindDefaultClothVisual(type.wValue));
+        g_charVisualChangeData.GetVisualData(g_charVisualChangeData.FindDefaultClothVisual(type.wValue));
     BS_ASSERT_DIALOG(pVisual);   // "pVisualData"
 
     // The cloth of the gender (+0x1C4): 0 the second visual name, 1 the first.

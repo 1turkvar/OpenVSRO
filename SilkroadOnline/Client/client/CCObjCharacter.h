@@ -4,7 +4,7 @@
 #include <stddef.h>                  // offsetof
 #include "BSLib/PoolStl.h"           // LMap / LMultiMap / LString
 #include "CCObjAnimation.h"          // the base: the engine model wrapper
-#include "CharacterVisualChange.h"   // VisualData / VisualOutput / Context
+#include "CharacterVisualChange.h"   // VisualData / VisualOutput
 #include "TypeID.h"                  // STypeID
 
 class CICharactor;
@@ -238,11 +238,6 @@ public:
                                        SObjectDefinition* pRefData, int bTransformed);
 
 private:
-    // The CharacterVisualChange objects read the model through their Context view (vptr, model).
-    const CharacterVisualChange::Context* AsVisualContext() const
-    {
-        return reinterpret_cast<const CharacterVisualChange::Context*>(this);
-    }
     // The current slot set (alternate while transformed unless bPrimaryOnly).
     SEquipSlot& CurrentSlot(UINT nSlot, int bPrimaryOnly);
 
