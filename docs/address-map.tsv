@@ -22702,3 +22702,10 @@ sro_client	0x639000	sub_639000	SIFListItem::CreateText
 sro_client	0x561db0	sub_561DB0	SIFListItem::SIFListItem
 sro_client	0x561de0	sub_561DE0	SIFListItem::~SIFListItem
 sro_client	0x639360	sub_639360	SIFListItem::operator=
+sro_client	0x80d050	sub_80D050	CIFSimpleListCtrl::CreateObject
+sro_client	0x80cb00	sub_80CB00	CIFSimpleListCtrl::DestroyObject
+sro_client	0x80cb50	sub_80CB50	CIFSimpleListCtrl::GetClassMetadataAddress (vslot 0)
+sro_client	0x80d040	sub_80D040	CIFSimpleListCtrl::GetClassMetadataValue (vslot 1)
+sro_client	0x80d0d0	sub_80D0D0	CIFSimpleListCtrl::~CIFSimpleListCtrl (scalar deleting, vslot 2)
+sro_client	0x80d030	sub_80D030	CIFSimpleListCtrl::~CIFSimpleListCtrl (CTextBoard this-adjust thunk)
+sro_client	0x80cb60	nullsub_2257	CIFSimpleListCtrl::VirtualHook50 (vslot 50)

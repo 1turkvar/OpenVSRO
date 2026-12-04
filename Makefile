@@ -1675,6 +1675,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmbox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFListItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFListCtrl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSimpleListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLLayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIRMManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNInterfaceManager.obj \
