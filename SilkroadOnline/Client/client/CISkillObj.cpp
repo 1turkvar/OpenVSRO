@@ -15,7 +15,8 @@
 #include "SEffectManagerView.h"
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "Data/CSkillData.h"
-#include "SSkillRowView.h"
+#include "SSkillEffectDef.h"
+#include "GlobalEffectManager.h"                // g_GlobalEffectManager.FindSkillEffectDef
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class record and class id of CISkillObj (data of the class registration).
@@ -26,13 +27,8 @@ SGWndRuntimeClass g_CISkillObjRuntimeClass("CISkillObj", CISkillObj::CreateObjec
 
 // The engine render context (renderer, effect manager, effect time; unported).
 
-// The global-id hash map behind 0xA95DC0 (instance 0x0110AF80, unported): the skill table rows.
-struct SGlobalIdHashMapView;
-extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
-
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The skill table row of nId (free; receiver = the global-id hash map; logs a miss).
-extern const SSkillRowView* (__thiscall* FindInGlobalIdHashMapOrLog)(SGlobalIdHashMapView* pMap, int nId); // 0xA95DC0
 // Raise the 32 slot levels of the set mask bits to pMask->dwLevel (bReset: zero them first) (free).
 extern void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMask, DWORD adwSlots[32]); // 0x9C7830
 
@@ -207,14 +203,14 @@ void CISkillObj::ReadSpawnData(CMsgStreamBuffer* pMsg)
     m_pSkillData = g_GlobalDataManager.FindSkillDataOnDemand(m_dwSkillId);
     CIGIDObject::ReadSpawnPosition(pMsg);
 
-    m_pSkillRow = FindInGlobalIdHashMapOrLog(&g_globalIdHashMap, (int)m_dwSkillId);
-    if (m_pSkillRow->byVisualKind == SSkillRowView::VISUAL_EFFECT)
+    m_pSkillRow = g_GlobalEffectManager.FindSkillEffectDef((int)m_dwSkillId);
+    if (m_pSkillRow->byVisualKind == SSkillEffectDef::VISUAL_EFFECT)
     {
         SEffectManagerView* pEffects = g_GlobalObj.m_pEffectManager;
         pEffects->CreateEffect(m_pSkillRow->pVisualFile, &m_pEffect);
         m_pEffect->SetLoop(1);
     }
-    else if (m_pSkillRow->byVisualKind == SSkillRowView::VISUAL_MODEL)
+    else if (m_pSkillRow->byVisualKind == SSkillEffectDef::VISUAL_MODEL)
     {
         m_pAnimation = new CCObjAnimation();
         m_pAnimation->LoadAnimationByName(m_pSkillRow->pVisualFile, 1);

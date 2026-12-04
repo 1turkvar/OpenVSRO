@@ -36,6 +36,9 @@ struct STypeID
     bool IsTypeId_4_2() const { return !Bionic() && GetTID1() == 4 && GetTID2() == 2; }
     // 0x69A3F0: bionic, TypeID1 1, TypeID2 2, TypeID3 2 (CICNPC).
     bool IsTypeId_Flag1_1_2_2() const { return Bionic() && GetTID1() == 1 && GetTID2() == 2 && GetTID3() == 2; }
+    // (Inline in the binary, e.g. the character state handlers 0xA59FC0 / 0xA5A6B0): a player character
+    // (TypeID 1 / 1).
+    bool IsPlayer() const { return Bionic() && GetTID1() == 1 && GetTID2() == 1; }
     // 0x504F20: bionic, TypeID1 1, TypeID2 2, TypeID3 3 (CICCos).
     bool IsTypeId_1_2_3() const { return Bionic() && GetTID1() == 1 && GetTID2() == 2 && GetTID3() == 3; }
     // 0x564A60: bionic, TypeID1 1, TypeID2 2, TypeID3 4 (CICGuard).

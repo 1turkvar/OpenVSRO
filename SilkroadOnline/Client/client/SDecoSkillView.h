@@ -4,7 +4,7 @@
 #include <stddef.h>          // offsetof
 #include "BSLib/PoolStl.h"   // LString, LList
 #include "Data/CSkillData.h"
-#include "SSkillRowView.h"
+#include "SSkillEffectDef.h"
 
 class CIEntity;
 class CICharactor;
@@ -25,7 +25,7 @@ struct SDecoSkillView
     int                          nPhase;               // +0x054 2 started by the server, 3 started from a script
     CICharactor*                 pCaster;              // +0x058
     int                          nSkillId;             // +0x05C skill (effect) id; <= 0 for client-side effects
-    const SSkillRowView*         pSkillRow;            // +0x060
+    const SSkillEffectDef*       pSkillRow;            // +0x060 the skill effect definition
     BYTE                         reserved_064[0x10];   // +0x064
     LString                      strName;              // +0x074
     LList<SActiveEffect>::Type   listEffects;          // +0x090 the running effects
@@ -35,7 +35,13 @@ struct SDecoSkillView
     DWORD                        dwParamC8;            // +0x0C8
     BYTE                         reserved_0CC[0x30];   // +0x0CC
     DWORD                        dwFlagsFC;            // +0x0FC bit 0 set by CICUser::SetHwanEffect on its Hwan deco
-    BYTE                         reserved_100[0x54];   // +0x100
+    BYTE                         reserved_100[0x38];   // +0x100
+    int                          n138;                 // +0x138 negative: the caster gets a 5 s action delay
+                                                       //        when its cast state (2) starts
+    BYTE                         reserved_13C[0x10];   // +0x13C
+    DWORD                        dwAnimHandle;         // +0x14C the caster's play handle whose animation events
+                                                       //        (1 next effect group, 100 end) drive the cast
+    BYTE                         reserved_150[4];      // +0x150
     CSkillData*                  pSkillData;           // +0x154 the skill record (NULL for client-side effects)
 
     static SDecoSkillView* From(CIEntity* pDeco) { return reinterpret_cast<SDecoSkillView*>(pDeco); }
@@ -52,4 +58,6 @@ C_ASSERT(offsetof(SDecoSkillView, listEffects)         == 0x090);
 C_ASSERT(offsetof(SDecoSkillView, bMovementRegistered) == 0x0C6);
 C_ASSERT(offsetof(SDecoSkillView, dwParamC8)           == 0x0C8);
 C_ASSERT(offsetof(SDecoSkillView, dwFlagsFC)           == 0x0FC);
+C_ASSERT(offsetof(SDecoSkillView, n138)                == 0x138);
+C_ASSERT(offsetof(SDecoSkillView, dwAnimHandle)        == 0x14C);
 C_ASSERT(offsetof(SDecoSkillView, pSkillData)          == 0x154);

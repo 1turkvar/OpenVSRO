@@ -20,7 +20,7 @@
 #include "SCharDependentDataView.h"
 #include "CICPlayer.h"                         // g_pLocalPlayer and the local character's members
 #include "SDecoSkillView.h"
-#include "SSkillRowView.h"
+#include "SSkillEffectDef.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "Landscape/MapEngine/SWorld.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
@@ -56,10 +56,6 @@ class CGuildManager;
 extern CGuildManager g_guildManager;             // 0x00EEEF70
 
 
-// The global-id hash map (instance 0x0110AF80, unported): the skill rows by id.
-struct SGlobalIdHashMapView;
-extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
-
 // The text tables (unported): the name table.
 
 
@@ -86,10 +82,6 @@ extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, C
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 extern void (__thiscall* BeginSkillAction)(CIEntity* pDeco, DWORD dwToken, CIGIDObject* pTarget, DWORD dwEffectId,
                                            int nZero, CMsgStreamBuffer* pParams, int nZero2);   // 0xA54F00
-// The id of a code name (free; pFound is an optional out-pointer, passed NULL).
-extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                // 0xA950A0
-// The skill row of an id, logging a miss (free; receiver = the global-id hash map).
-extern const SSkillRowView* (__thiscall* FindInGlobalIdHashMapOrLog)(SGlobalIdHashMapView* pMap, int nId); // 0xA95DC0
 
 // --- statics of ICUser.cpp ------------------------------------------------------------------------------
 int   CICUser::s_nRenderCount     = 0;   // 0x00EF1BBC
@@ -1025,20 +1017,22 @@ void CICUser::OnPendingStateEntered(DWORD dwStateBit)
         int nShieldKey = pModel->ReturnZeroForRequestA(reinterpret_cast<void*>(PART_SHIELD));
         if (nShieldKey != -1)
         {
-            const SSkillRowView* pRow = FindInGlobalIdHashMapOrLog(&g_globalIdHashMap,
-                                                                   ResolveNameToId(L"SKILL_CH_SWORD_CHAIN_A", NULL));
-            if (pRow)
-                pModel->StartFirstAfterimage(nShieldKey, pRow->byAfterimageKey, pRow->dwAfterimage98,
-                                             pRow->dwAfterimage8C, pRow->dwAfterimage90, 0);
+            const SSkillEffectDef* pDef =
+                g_GlobalEffectManager.FindSkillEffectDef(ResolveNameToId(L"SKILL_CH_SWORD_CHAIN_A", NULL));
+            if (pDef)
+                pModel->StartFirstAfterimage(nShieldKey, pDef->afterimage.byKey,
+                                             reinterpret_cast<DWORD>(pDef->afterimage.pTexture),
+                                             pDef->afterimage.dwColor, pDef->afterimage.dwBlend, 0);
         }
         int nWeaponKey = pModel->ReturnZeroForRequestA(reinterpret_cast<void*>(PART_WEAPON));
         if (nWeaponKey != -1)
         {
-            const SSkillRowView* pRow = FindInGlobalIdHashMapOrLog(&g_globalIdHashMap,
-                                                                   ResolveNameToId(L"SKILL_CH_SWORD_CHAIN_A", NULL));
-            if (pRow)
-                pModel->StartSecondAfterimage(nWeaponKey, pRow->byAfterimageKey, pRow->dwAfterimage98,
-                                              pRow->dwAfterimage8C, pRow->dwAfterimage90, 0);
+            const SSkillEffectDef* pDef =
+                g_GlobalEffectManager.FindSkillEffectDef(ResolveNameToId(L"SKILL_CH_SWORD_CHAIN_A", NULL));
+            if (pDef)
+                pModel->StartSecondAfterimage(nWeaponKey, pDef->afterimage.byKey,
+                                              reinterpret_cast<DWORD>(pDef->afterimage.pTexture),
+                                              pDef->afterimage.dwColor, pDef->afterimage.dwBlend, 0);
         }
     }
 }

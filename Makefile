@@ -1651,6 +1651,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIGIDObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICharactor.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CICharactorStates.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICNonuser.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICATStruct.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICNPC.obj \
@@ -1698,6 +1699,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStretchWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSubFrame.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButton.obj \
@@ -1916,6 +1918,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLattice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFNormalTile.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMainFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStretchWnd.obj \

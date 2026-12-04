@@ -5,8 +5,10 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "CCObjAnimation.h"
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager, SItemRecord (GetItemData 0x93F5F0)
-#include "SSkillRowView.h"
-#include "SSkillEffectSetView.h"
+#include "GlobalEffectManager.h"                // g_GlobalEffectManager.FindSkillEffectDefByName
+#include "SSkillEffectDef.h"
+#include "SSkillEffectPhaseGroup.h"
+#include "SSkillEffectPhaseTable.h"
 #include "SParticleObjCreateParam.h"
 
 // The runtime-class record and class id of CIParticleObj (data of the class registration).
@@ -15,15 +17,10 @@ SGWndRuntimeClass g_CIParticleObjRuntimeClass("CIParticleObj", CIParticleObj::Cr
                                               &g_CICharactorRuntimeClass, sizeof(CIParticleObj), 0);
 
 
-// The global-id hash map (instance 0x0110AF80, unported): the skill rows by code name.
-struct SGlobalIdHashMapView;
-extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
-extern const SSkillRowView* (__thiscall* FindInGlobalNameHashMap)(SGlobalIdHashMapView* pMap,
-                                                                  const LWString* pCodeName);    // 0xA95F10
 // The skill decoration factory (data-section function pointer) and the skill action starter on it.
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillAction)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                           const SSkillRowView* pRow, int nArg3, int nArg4, int nArg5); // 0xA53850
+                                           const SSkillEffectDef* pDef, int nArg3, int nArg4, int nArg5); // 0xA53850
 
 namespace
 {
@@ -94,14 +91,15 @@ void CIParticleObj::OnCreate(void* pCreateParam)
     m_vWorldPos   = pSource->m_vWorldPos;
 
     SItemRecord* pItem = g_GlobalDataManager.GetItemData(pParam->dwItemId);
-    m_pSkillRow = FindInGlobalNameHashMap(&g_globalIdHashMap, &pItem->strCodeName);
+    m_pSkillRow = g_GlobalEffectManager.FindSkillEffectDefByName(pItem->strCodeName);
     LoadModelWithFallback(&pItem->strAssocFileDrop, 1);
     UpdateWorldPosition(1);
     m_bounds.max.y = (float)(m_bounds.max.y + kBoundsRaise);
 
-    // The repeat count of the first entry of the first effect group (both bounds-checked).
-    const SSkillEffectGroupView* pGroup = m_pSkillRow->pEffectSet->groups[0];
-    m_dwEmitCount = pGroup->entries[0].byRepeatCount;
+    // The repeat count of the first entry of the first group of the particle phase (both
+    // bounds-checked).
+    const SSkillEffectPhaseGroup* pGroup = m_pSkillRow->apPhaseTables[SSkillEffectDef::PHASE_PARTICLE]->vecGroups[0];
+    m_dwEmitCount = pGroup->vecPhase[0].byRepeatCount;
     m_dwEmittedCount = 0;
     m_dwEmitIntervalMs = kEmitIntervalMs;
 }
