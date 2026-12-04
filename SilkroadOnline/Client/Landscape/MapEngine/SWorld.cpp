@@ -263,7 +263,7 @@ SWorld::SWorld()
     memset(m_apMoonTexture, 0, sizeof(m_apMoonTexture));
     memset(m_apWeatherTexture, 0, sizeof(m_apWeatherTexture));
     memset(m_apTerrainTexture, 0, sizeof(m_apTerrainTexture));
-    memset(m_ab677A, 0, sizeof(m_ab677A));
+    memset(&m_light, 0, sizeof(m_light));
 
     m_fViewDistance = 3500.0f;
     m_adwOption[OPTION_VIEW_DISTANCE] = 2;
@@ -295,23 +295,23 @@ SWorld::SWorld()
     m_pShadowSphereTexture = NULL;
     m_dwObjectContext = 1;
     m_wMoonPhase = 15;
-    m_dw67E2 = 0;
+    m_dwFogColor = 0;
     m_pShadowMapTexture = NULL;
     m_pfnBindControl = NULL;
 
     const D3DXVECTOR3 vZero(0.0f, 0.0f, 0.0f);
-    m_vColor682F = vZero;
-    m_vColor683B = vZero;
-    m_vColor6847 = vZero;
-    m_vEnvironmentColor = vZero;
-    m_vColor685F = vZero;
-    m_vColor686B = vZero;
-    m_f689B = 0.0f;
-    m_f68AF = 0.0f;
-    m_fTerrainDistance = 0.0f;
-    m_f689F = 1.0f;
-    m_v68A3 = vZero;
-    m_f68CB = -1.0f;
+    m_vCloudColor = vZero;
+    m_vSkyTopColor = vZero;
+    m_vLightDiffuse = vZero;
+    m_vLightAmbient = vZero;
+    m_vSunGlowColor = vZero;
+    m_vTerrainColor = vZero;
+    m_fSunGlowSize = 0.0f;
+    m_fFogStart = 0.0f;
+    m_fFogEnd = 0.0f;
+    m_fSkyGradient = 1.0f;
+    m_vFogColor = vZero;
+    m_fStarIntensity = -1.0f;
 
     // The texture-coordinate scales (xy) 1, 0.5, 0.25, 2 and 4; the last three matrices stay 0.
     memset(m_amatTextureScale, 0, sizeof(m_amatTextureScale));
@@ -595,6 +595,280 @@ int SWorld::UpdateWorld(SGFXCamera* pCamera)
     return nBlock;
 }
 
+namespace
+{
+    // The environment of one frame as UpdateEnvironment builds it (in the order of SWorld's members
+    // +0x682F .. +0x68CB).
+    struct SEnvironmentSample
+    {
+        D3DXVECTOR3 vCloudColor;
+        D3DXVECTOR3 vSkyTopColor;
+        D3DXVECTOR3 vLightDiffuse;
+        D3DXVECTOR3 vLightAmbient;
+        D3DXVECTOR3 vSunGlowColor;
+        D3DXVECTOR3 vTerrainColor;
+        D3DXVECTOR3 vSkyHorizonColor;
+        D3DXVECTOR3 vTerrainColor2;
+        D3DXVECTOR3 vObjectColor;
+        float       fSunGlowSize;
+        float       fSkyGradient;
+        D3DXVECTOR3 vFogColor;
+        float       fFogStart;
+        float       fFogEnd;
+        float       fCloudAlpha;
+        float       fStarIntensity;
+    };
+
+    D3DXVECTOR3 SampleColor(SCameraVecTrack& track, float fTime)
+    {
+        const float* pfValue = track.Evaluate(fTime);
+        return D3DXVECTOR3(pfValue[0], pfValue[1], pfValue[2]);
+    }
+
+    float SampleScalar(SCameraScalarTrack& track, float fTime)
+    {
+        return *track.Evaluate(fTime);
+    }
+
+    float ClampFloat(float fValue, float fMin, float fMax)
+    {
+        if ( fValue < fMin )
+            return fMin;
+        if ( fValue > fMax )
+            return fMax;
+        return fValue;
+    }
+
+    void ClampColor(D3DXVECTOR3* pColor)
+    {
+        pColor->x = ClampFloat(pColor->x, 0.0f, 1.0f);
+        pColor->y = ClampFloat(pColor->y, 0.0f, 1.0f);
+        pColor->z = ClampFloat(pColor->z, 0.0f, 1.0f);
+    }
+
+    // 0x9F6C10 (index ConvertColorToAverageGray; free): every channel the mean of the three.
+    void ConvertColorToAverageGray(D3DXVECTOR3* pColor)
+    {
+        float fGray = (pColor->x + pColor->y + pColor->z) / 3.0f;
+        pColor->z = fGray;
+        pColor->y = fGray;
+        pColor->x = fGray;
+    }
+
+    // 0x9F6C40 (index AddAndClampColorChannels; free): fDelta added to every channel, each clamped to
+    // 0 .. 1.
+    void AddAndClampColorChannels(D3DXVECTOR3* pColor, float fDelta)
+    {
+        pColor->x = pColor->x + fDelta;
+        pColor->y = pColor->y + fDelta;
+        pColor->z = fDelta + pColor->z;
+        ClampColor(pColor);
+    }
+
+    // The member moved the fraction fStep of the way to the sampled value.
+    void EaseTowards(D3DXVECTOR3* pCurrent, const D3DXVECTOR3& vTarget, float fStep)
+    {
+        *pCurrent = (vTarget - *pCurrent) * fStep + *pCurrent;
+    }
+    void EaseTowards(float* pfCurrent, float fTarget, float fStep)
+    {
+        *pfCurrent = (fTarget - *pfCurrent) * fStep + *pfCurrent;
+    }
+
+    // A colour of the device light / material (alpha 0).
+    D3DCOLORVALUE ToColorValue(const D3DXVECTOR3& vColor, float fScale)
+    {
+        D3DCOLORVALUE color = { vColor.x * fScale, vColor.y * fScale, vColor.z * fScale, 0.0f };
+        return color;
+    }
+
+    void HalveColorValue(D3DCOLORVALUE* pColor)
+    {
+        pColor->r = pColor->r * 0.5f;
+        pColor->g = pColor->g * 0.5f;
+        pColor->b = pColor->b * 0.5f;
+    }
+
+    // The built-in environment of OPTION_FIXED_ENVIRONMENT (byte colours / 255).
+    D3DXVECTOR3 ByteColor(int nRed, int nGreen, int nBlue)
+    {
+        return D3DXVECTOR3(nRed / 255.0f, nGreen / 255.0f, nBlue / 255.0f);
+    }
+}
+
+// 0xA1BAF0: the light 0 reset to an empty directional light; the environment of the nearest sorted
+// block (its record by the block's environment id; none: m_pEnvironment NULL and nothing more). Its
+// tracks are sampled at m_fTimeOfDay (OPTION_FIXED_ENVIRONMENT: built-in colours instead; terrain
+// detail 2 / 3: grey skies, darker light and terrain, no clouds / stars), then taken over at once (the
+// first frame, or without OPTION_ENVIRONMENT_BLEND) or eased towards (half of the frame's seconds of
+// the way), the colours clamped to 0 .. 1. The device light 0 (diffuse / ambient scaled, halved under
+// water) is set and disabled, the material set, the stars told.
+void SWorld::UpdateEnvironment()
+{
+    memset(&m_light, 0, sizeof(m_light));
+    float fTime = m_fTimeOfDay;
+    m_light.Type = D3DLIGHT_DIRECTIONAL;
+    SBlockCache* pNearestBlock = m_ppSortedBlocks[0];
+    if ( !pNearestBlock )
+    {
+        m_pEnvironment = NULL;
+        return;
+    }
+    LHashMap<WORD, SEnvironmentRecord*>::Type::iterator itRecord =
+        m_named67EA.m_map.find(pNearestBlock->mapData.wEnvironmentId);
+    if ( itRecord == m_named67EA.m_map.end() )
+    {
+        m_pEnvironment = NULL;
+        return;
+    }
+    m_pEnvironment = itRecord->second;
+    SEnvironmentRecord* pRecord = m_pEnvironment;
+
+    SEnvironmentSample sample;
+    sample.vCloudColor      = SampleColor(pRecord->trackCloudColor, fTime);
+    sample.vSkyTopColor     = SampleColor(pRecord->trackSkyTopColor, fTime);
+    sample.vLightDiffuse    = SampleColor(pRecord->trackLightDiffuse, fTime);
+    sample.vLightAmbient    = SampleColor(pRecord->trackLightAmbient, fTime);
+    sample.vSunGlowColor    = SampleColor(pRecord->trackSunGlowColor, fTime);
+    sample.vTerrainColor    = SampleColor(pRecord->trackTerrainColor, fTime);
+    sample.vTerrainColor2   = SampleColor(pRecord->trackTerrainColor2, fTime);
+    sample.vFogColor        = SampleColor(pRecord->trackFogColor, fTime);
+    sample.vSkyHorizonColor = SampleColor(pRecord->trackSkyHorizonColor, fTime);
+    sample.vObjectColor     = SampleColor(pRecord->trackObjectColor, fTime);
+    sample.fSunGlowSize     = (SampleScalar(pRecord->trackSunGlowSize, fTime) + 1.0f) * 0.5f;
+    sample.fSkyGradient     = SampleScalar(pRecord->trackSkyGradient, fTime);
+    sample.fFogStart        = SampleScalar(pRecord->trackFogStart, fTime) * s_fObjectViewDistance;
+    sample.fFogEnd          = SampleScalar(pRecord->trackFogEnd, fTime) * s_fObjectViewDistance;
+    sample.fCloudAlpha      = (SampleScalar(pRecord->trackCloudAlpha, fTime) + 1.0f) * 0.5f;
+    sample.fStarIntensity   = SampleScalar(pRecord->trackStarIntensity, fTime);
+    sample.fSkyGradient     = 2.0f - (ClampFloat(sample.fSkyGradient, -1.0f, 1.0f) + 1.0f);
+
+    if ( m_adwOption[OPTION_FIXED_ENVIRONMENT] == 1 )
+    {
+        sample.vSkyTopColor     = ByteColor(46, 75, 156);
+        sample.vSkyHorizonColor = ByteColor(105, 76, 138);
+        sample.vFogColor        = ByteColor(11, 9, 12);
+        sample.vCloudColor      = D3DXVECTOR3(1.0f, 1.0f, 1.0f);
+        sample.vSunGlowColor    = ByteColor(104, 66, 115);
+        sample.vLightDiffuse    = ByteColor(128, 49, 62);
+        sample.vLightAmbient    = ByteColor(117, 101, 120);
+        sample.vTerrainColor    = ByteColor(134, 139, 86);
+        sample.vTerrainColor2   = ByteColor(1, 1, 1);
+        sample.vObjectColor     = ByteColor(88, 151, 192);
+        sample.fSunGlowSize     = 0.695f;
+        sample.fSkyGradient     = 1.0f;
+        sample.fFogStart        = -0.2f * s_fObjectViewDistance;
+        sample.fFogEnd          = s_fObjectViewDistance;
+        sample.fCloudAlpha      = 1.0f;
+        sample.fStarIntensity   = -1.0f;
+    }
+    else if ( m_adwOption[OPTION_TERRAIN_DETAIL] == 2 || m_adwOption[OPTION_TERRAIN_DETAIL] == 3 )
+    {
+        ConvertColorToAverageGray(&sample.vSkyTopColor);
+        ConvertColorToAverageGray(&sample.vFogColor);
+        sample.fSkyGradient     = 1.0f;
+        sample.vSunGlowColor    = sample.vSkyTopColor;
+        sample.vSkyHorizonColor = sample.vFogColor;
+        AddAndClampColorChannels(&sample.vLightDiffuse, -0.2f);
+        AddAndClampColorChannels(&sample.vTerrainColor, -0.2f);
+        sample.fFogStart        = sample.fFogStart * 0.5f;
+        sample.fStarIntensity   = -1.0f;
+        sample.fCloudAlpha      = 0.0f;
+        sample.fSunGlowSize     = 0.0f;
+    }
+
+    if ( !m_adwOption[OPTION_ENVIRONMENT_BLEND] || m_b238C )
+    {
+        m_vCloudColor      = sample.vCloudColor;
+        m_vSkyTopColor     = sample.vSkyTopColor;
+        m_vLightDiffuse    = sample.vLightDiffuse;
+        m_vLightAmbient    = sample.vLightAmbient;
+        m_vSunGlowColor    = sample.vSunGlowColor;
+        m_vTerrainColor    = sample.vTerrainColor;
+        m_vSkyHorizonColor = sample.vSkyHorizonColor;
+        m_vTerrainColor2   = sample.vTerrainColor2;
+        m_vObjectColor     = sample.vObjectColor;
+        m_fSunGlowSize     = sample.fSunGlowSize;
+        m_fSkyGradient     = sample.fSkyGradient;
+        m_vFogColor        = sample.vFogColor;
+        m_fFogStart        = sample.fFogStart;
+        m_fFogEnd          = sample.fFogEnd;
+        m_fCloudAlpha      = sample.fCloudAlpha;
+        m_fStarIntensity   = sample.fStarIntensity;
+        m_b238C = 0;
+    }
+    else
+    {
+        float fStep = g_fElapsedTime * 0.5f;
+        if ( fStep > 1.0f )
+            fStep = 1.0f;
+        EaseTowards(&m_vCloudColor, sample.vCloudColor, fStep);
+        EaseTowards(&m_vSkyTopColor, sample.vSkyTopColor, fStep);
+        EaseTowards(&m_vLightDiffuse, sample.vLightDiffuse, fStep);
+        EaseTowards(&m_vLightAmbient, sample.vLightAmbient, fStep);
+        EaseTowards(&m_vSunGlowColor, sample.vSunGlowColor, fStep);
+        EaseTowards(&m_vTerrainColor, sample.vTerrainColor, fStep);
+        EaseTowards(&m_vTerrainColor2, sample.vTerrainColor2, fStep);
+        EaseTowards(&m_vFogColor, sample.vFogColor, fStep);
+        EaseTowards(&m_vSkyHorizonColor, sample.vSkyHorizonColor, fStep);
+        EaseTowards(&m_vObjectColor, sample.vObjectColor, fStep);
+        EaseTowards(&m_fSunGlowSize, sample.fSunGlowSize, fStep);
+        EaseTowards(&m_fSkyGradient, sample.fSkyGradient, fStep);
+        EaseTowards(&m_fFogStart, sample.fFogStart, fStep);
+        EaseTowards(&m_fFogEnd, sample.fFogEnd, fStep);
+        EaseTowards(&m_fCloudAlpha, sample.fCloudAlpha, fStep);
+        EaseTowards(&m_fStarIntensity, sample.fStarIntensity, fStep);
+    }
+
+    m_fCloudAlpha = ClampFloat(m_fCloudAlpha, 0.0f, 1.0f);
+    ClampColor(&m_vCloudColor);
+    ClampColor(&m_vSkyTopColor);
+    ClampColor(&m_vLightDiffuse);
+    ClampColor(&m_vLightAmbient);
+    ClampColor(&m_vSunGlowColor);
+    ClampColor(&m_vTerrainColor);
+    ClampColor(&m_vTerrainColor2);
+    ClampColor(&m_vFogColor);
+    ClampColor(&m_vSkyHorizonColor);
+    ClampColor(&m_vObjectColor);
+    m_vFogColorSqrt = D3DXVECTOR3((float)sqrt(m_vFogColor.x), (float)sqrt(m_vFogColor.y), (float)sqrt(m_vFogColor.z));
+
+    // The device light 0: the sampled diffuse / ambient scaled (halved with the eye under water), white
+    // specular, the fixed direction. (The original then switches on the type it has just set: the
+    // point / spot cases, placing the light at the sun, are never taken.)
+    m_fLightScale = m_adwOption[OPTION_GLOW] ? 0.8f : 0.6f;
+    m_light.Diffuse = ToColorValue(m_vLightDiffuse, m_fLightScale);
+    m_light.Specular.r = 1.0f;
+    m_light.Specular.g = 1.0f;
+    m_light.Specular.b = 1.0f;
+    m_light.Ambient = ToColorValue(m_vLightAmbient, m_fLightScale);
+    m_light.Range = 1000000.0f;
+    if ( m_bEyeBelowWater )
+    {
+        HalveColorValue(&m_light.Diffuse);
+        HalveColorValue(&m_light.Ambient);
+    }
+    m_light.Direction = s_vDirection1944;
+    g_RStateMgr.m_pDevice->SetLight(0, &m_light);
+    // The render-state cache's light enable, inlined: light 0 off.
+    if ( g_RStateMgr.m_adwLightEnable[0] )
+    {
+        g_RStateMgr.m_adwLightEnable[0] = FALSE;
+        g_RStateMgr.m_pDevice->LightEnable(0, FALSE);
+    }
+
+    D3DMATERIAL9 material;
+    memset(&material, 0, sizeof(material));
+    material.Diffuse = ToColorValue(m_vLightDiffuse, 1.0f);
+    material.Ambient = ToColorValue(m_vLightAmbient, 1.0f);
+    material.Specular.r = 1.0f;
+    material.Specular.g = 1.0f;
+    material.Specular.b = 1.0f;
+    material.Emissive = ToColorValue(m_vSkyTopColor, 1.0f);
+    g_RStateMgr.m_pDevice->SetMaterial(&material);
+    m_atmosphere.SetStarIntensity(m_fStarIntensity);
+}
+
 // slot 5 (0xA2DA50): the frame's world: the sampler filters, the sky colours, the scene, the shadows
 // and the sun flare; the visible-slot table is cleared afterwards. The original returns the memset's
 // result (the slot table, never NULL after OnDeviceRestored); callers only pass it on.
@@ -617,8 +891,8 @@ int SWorld::Draw(BYTE byPass)
     SetLinearSamplerFilters(2);
 
     BindShadowRenderSurface();
-    m_atmosphere.UpdateSkyColors(m_abSkyState, &m_vColor683B, &m_vSunPosition, &m_vColor682F,
-                                 &m_vColor685F, m_f689F, m_f689B, m_dw67E2);
+    m_atmosphere.UpdateSkyColors(&m_vSkyHorizonColor, &m_vSkyTopColor, &m_vSunPosition, &m_vCloudColor,
+                                 &m_vSunGlowColor, m_fSkyGradient, m_fSunGlowSize, m_dwFogColor);
     DrawWorldScene();
     RenderFrameShadows();
     if ( !m_adwOption[OPTION_MODEL_LOD] && m_adwOption[OPTION_SUN_FLARE] && !m_bShadowsDrawn
@@ -748,7 +1022,7 @@ float SWorld::GetWaterHeight()
 // slot 33 (0xA30300)
 void* SWorld::GetEnvironmentColorData()
 {
-    return &m_vEnvironmentColor;
+    return &m_vLightAmbient;
 }
 
 // slot 36 (0x9EF470; CGame on the device-deleted message 0x803): give the shadow frustums and the
@@ -864,9 +1138,9 @@ float SWorld::GetRegionLightFactor(WORD wRegionId, const Vector3* pPos)
 }
 
 // slot 42 (0xA30310)
-DWORD SWorld::GetMapResource()
+SEnvironmentRecord* SWorld::GetCurrentEnvironment()
 {
-    return m_dwMapResource;
+    return m_pEnvironment;
 }
 
 // slot 43 (0xA194A0): apply world option nOption (CGame::ApplyDisplaySettings, the title screen, the
@@ -1582,7 +1856,7 @@ WORD SWorld::PositionToRegionId(const D3DXVECTOR3* pPosition)
 // the dungeons and the objects within 15 blocks, the near objects within 7, the regions' objects.
 bool SWorld::PrepareRegionArea(WORD wRegionId, const D3DXVECTOR3* pPosition)
 {
-    m_dwMapResource = 0;
+    m_pEnvironment = NULL;
     SetCurrentRegion(wRegionId);
 
     if ( wRegionId & 0x8000 )
@@ -2180,7 +2454,7 @@ namespace
 void SWorld::PrepareVisibleBlocks()
 {
     s_setSortedRegions.Clear();
-    m_nTerrainBlocks = CountBlocksWithin(m_fTerrainDistance + 1280.0f);
+    m_nTerrainBlocks = CountBlocksWithin(m_fFogEnd + 1280.0f);
     m_nObjectBlocks = CountBlocksWithin(s_fObjectViewDistance + 320.0f);
 
     m_nSortedBlocks = 0;

@@ -19,7 +19,8 @@ struct SBlockMapData
         WATER_NONE          = 0xFF,     // byWaterType when the region's object group is enabled
     };
 
-    BYTE        abHeader[6];                                    // +0x000
+    BYTE        abHeader[4];                                    // +0x000
+    WORD        wEnvironmentId;                                 // +0x004 the environment.ifo record (SWorld::UpdateEnvironment)
     SMapVertex  aVertex[kVerticesPerSide * kVerticesPerSide];   // +0x006
     BYTE        byWaterType;                                    // +0x7ED
     BYTE        byWaterFlag;                                    // +0x7EE 0 / 0xFF: no water
@@ -32,6 +33,7 @@ struct SBlockMapData
 
 #pragma pack(pop)
 
+C_ASSERT(FIELD_OFFSET(SBlockMapData, wEnvironmentId) == 0x004);
 C_ASSERT(FIELD_OFFSET(SBlockMapData, aVertex)      == 0x006);
 C_ASSERT(FIELD_OFFSET(SBlockMapData, byWaterType)  == 0x7ED);
 C_ASSERT(FIELD_OFFSET(SBlockMapData, byWaterFlag)  == 0x7EE);

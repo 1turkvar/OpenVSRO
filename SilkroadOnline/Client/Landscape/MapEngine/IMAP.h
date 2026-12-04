@@ -19,6 +19,7 @@ class IFileManager;
 class CFrustum;
 class CCompoundObj;
 struct SGFXCamera;
+struct SEnvironmentRecord;
 
 class IMAP
 {
@@ -82,7 +83,7 @@ public:
     virtual BOOL  LoadMapInfo() = 0;                                                            // 39
     virtual void  SetRenderPhaseCallback(PFN_RENDER_PHASE pfnCallback) = 0;                     // 40
     virtual float GetRegionLightFactor(WORD wRegionId, const Vector3* pPos) = 0;                // 41
-    virtual DWORD GetMapResource() = 0;                                                         // 42
+    virtual SEnvironmentRecord* GetCurrentEnvironment() = 0;                                    // 42 (the environment.ifo record of the frame)
     virtual int   SetOption(UINT nOption, int nValue) = 0;                                      // 43
     virtual int   IsOptionEnabled(int nOption) = 0;                                             // 44
     virtual void  RegisterWorldObject(const char* pszCodeName, WORD wRegionId, const Vector3* pPos,

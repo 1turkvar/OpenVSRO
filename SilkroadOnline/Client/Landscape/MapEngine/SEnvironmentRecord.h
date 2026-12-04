@@ -5,8 +5,8 @@
 // SWorld::LoadEnvironmentAndObjectInfo (0xA291A0: operator new(0x398), the constructor 0xA24CD0, the
 // serialiser 0xA1B650), deleted by SWorld::ResetWorldCaches (0xA26A30: the destructor 0xA08D20, then
 // free). A name, two 40-character texts, the group name of the file's group table and the day-time
-// key tracks (Catmull-Rom splines of colours / scalars) SWorld::UpdateEnvironment (0xA1BAF0, F3) samples
-// at the time of day; F3 names the tracks by what they drive (until then by their offset).
+// key tracks (Catmull-Rom splines of colours / scalars) SWorld::UpdateEnvironment (0xA1BAF0) samples at
+// the time of day. The file names none of them: each track is named after the SWorld member it drives.
 
 #include <windows.h>
 #include <stddef.h>
@@ -23,9 +23,9 @@ struct SEnvironmentRecord
     // ...). Older files miss tracks; the serialiser gives those default keys.
     enum
     {
-        VERSION_1001 = 0x31303031,  // trackS340 in the file
-        VERSION_1002 = 0x31303032,  // trackV1F4 / trackV228 / trackS36C in the file
-        VERSION_1003 = 0x31303033,  // trackV1C0 in the file
+        VERSION_1001 = 0x31303031,  // trackCloudAlpha in the file
+        VERSION_1002 = 0x31303032,  // trackSkyHorizonColor / trackObjectColor / trackStarIntensity in the file
+        VERSION_1003 = 0x31303033,  // trackTerrainColor2 in the file
     };
 
     // 0xA24CD0 (348 bytes): the strings empty, every track empty (the out-of-line track constructors
@@ -42,42 +42,43 @@ struct SEnvironmentRecord
     char                achText1C[40];  // +0x01C length-prefixed in the file
     char                achText44[40];  // +0x044 length-prefixed in the file
     LString             strGroup;       // +0x06C the name of the group (environment.ifo's group table) that lists the record
-    SCameraVecTrack     trackV088;      // +0x088
-    SCameraVecTrack     trackV0BC;      // +0x0BC
-    SCameraVecTrack     trackV0F0;      // +0x0F0
-    SCameraVecTrack     trackV124;      // +0x124
-    SCameraVecTrack     trackV158;      // +0x158
-    SCameraVecTrack     trackV18C;      // +0x18C
-    SCameraVecTrack     trackV1C0;      // +0x1C0 (0, 0, 0) at 0 and 1 before VERSION_1003
-    SCameraVecTrack     trackV1F4;      // +0x1F4 (1, 1, 1) at 0 and 1 before VERSION_1002
-    SCameraVecTrack     trackV228;      // +0x228 (1, 1, 1) at 0 and 1 before VERSION_1002
-    SCameraScalarTrack  trackS25C;      // +0x25C
-    SCameraScalarTrack  trackS288;      // +0x288
-    SCameraVecTrack     trackV2B4;      // +0x2B4
-    SCameraScalarTrack  trackS2E8;      // +0x2E8
-    SCameraScalarTrack  trackS314;      // +0x314
-    SCameraScalarTrack  trackS340;      // +0x340 1 at 0 and 1 before VERSION_1001
-    SCameraScalarTrack  trackS36C;      // +0x36C 1 at 0 and 1 before VERSION_1002
+    // The day tracks (time 0 .. 1) and the SWorld member UpdateEnvironment samples each into.
+    SCameraVecTrack     trackCloudColor;        // +0x088 m_vCloudColor
+    SCameraVecTrack     trackSkyTopColor;       // +0x0BC m_vSkyTopColor
+    SCameraVecTrack     trackLightDiffuse;      // +0x0F0 m_vLightDiffuse
+    SCameraVecTrack     trackLightAmbient;      // +0x124 m_vLightAmbient
+    SCameraVecTrack     trackSunGlowColor;      // +0x158 m_vSunGlowColor
+    SCameraVecTrack     trackTerrainColor;      // +0x18C m_vTerrainColor
+    SCameraVecTrack     trackTerrainColor2;     // +0x1C0 m_vTerrainColor2; (0, 0, 0) at 0 and 1 before VERSION_1003
+    SCameraVecTrack     trackSkyHorizonColor;   // +0x1F4 m_vSkyHorizonColor; (1, 1, 1) at 0 and 1 before VERSION_1002
+    SCameraVecTrack     trackObjectColor;       // +0x228 m_vObjectColor; (1, 1, 1) at 0 and 1 before VERSION_1002
+    SCameraScalarTrack  trackSunGlowSize;       // +0x25C m_fSunGlowSize ((v + 1) / 2)
+    SCameraScalarTrack  trackSkyGradient;       // +0x288 m_fSkyGradient (1 - v, v clamped to -1 .. 1)
+    SCameraVecTrack     trackFogColor;          // +0x2B4 m_vFogColor
+    SCameraScalarTrack  trackFogStart;          // +0x2E8 m_fFogStart (v * the object view distance)
+    SCameraScalarTrack  trackFogEnd;            // +0x314 m_fFogEnd (v * the object view distance)
+    SCameraScalarTrack  trackCloudAlpha;        // +0x340 m_fCloudAlpha ((v + 1) / 2); 1 at 0 and 1 before VERSION_1001
+    SCameraScalarTrack  trackStarIntensity;     // +0x36C m_fStarIntensity; 1 at 0 and 1 before VERSION_1002
 };
 
 C_ASSERT(offsetof(SEnvironmentRecord, strName)   == 0x000);
 C_ASSERT(offsetof(SEnvironmentRecord, achText1C) == 0x01C);
 C_ASSERT(offsetof(SEnvironmentRecord, achText44) == 0x044);
 C_ASSERT(offsetof(SEnvironmentRecord, strGroup)  == 0x06C);
-C_ASSERT(offsetof(SEnvironmentRecord, trackV088) == 0x088);
-C_ASSERT(offsetof(SEnvironmentRecord, trackV0BC) == 0x0BC);
-C_ASSERT(offsetof(SEnvironmentRecord, trackV0F0) == 0x0F0);
-C_ASSERT(offsetof(SEnvironmentRecord, trackV124) == 0x124);
-C_ASSERT(offsetof(SEnvironmentRecord, trackV158) == 0x158);
-C_ASSERT(offsetof(SEnvironmentRecord, trackV18C) == 0x18C);
-C_ASSERT(offsetof(SEnvironmentRecord, trackV1C0) == 0x1C0);
-C_ASSERT(offsetof(SEnvironmentRecord, trackV1F4) == 0x1F4);
-C_ASSERT(offsetof(SEnvironmentRecord, trackV228) == 0x228);
-C_ASSERT(offsetof(SEnvironmentRecord, trackS25C) == 0x25C);
-C_ASSERT(offsetof(SEnvironmentRecord, trackS288) == 0x288);
-C_ASSERT(offsetof(SEnvironmentRecord, trackV2B4) == 0x2B4);
-C_ASSERT(offsetof(SEnvironmentRecord, trackS2E8) == 0x2E8);
-C_ASSERT(offsetof(SEnvironmentRecord, trackS314) == 0x314);
-C_ASSERT(offsetof(SEnvironmentRecord, trackS340) == 0x340);
-C_ASSERT(offsetof(SEnvironmentRecord, trackS36C) == 0x36C);
+C_ASSERT(offsetof(SEnvironmentRecord, trackCloudColor) == 0x088);
+C_ASSERT(offsetof(SEnvironmentRecord, trackSkyTopColor) == 0x0BC);
+C_ASSERT(offsetof(SEnvironmentRecord, trackLightDiffuse) == 0x0F0);
+C_ASSERT(offsetof(SEnvironmentRecord, trackLightAmbient) == 0x124);
+C_ASSERT(offsetof(SEnvironmentRecord, trackSunGlowColor) == 0x158);
+C_ASSERT(offsetof(SEnvironmentRecord, trackTerrainColor) == 0x18C);
+C_ASSERT(offsetof(SEnvironmentRecord, trackTerrainColor2) == 0x1C0);
+C_ASSERT(offsetof(SEnvironmentRecord, trackSkyHorizonColor) == 0x1F4);
+C_ASSERT(offsetof(SEnvironmentRecord, trackObjectColor) == 0x228);
+C_ASSERT(offsetof(SEnvironmentRecord, trackSunGlowSize) == 0x25C);
+C_ASSERT(offsetof(SEnvironmentRecord, trackSkyGradient) == 0x288);
+C_ASSERT(offsetof(SEnvironmentRecord, trackFogColor) == 0x2B4);
+C_ASSERT(offsetof(SEnvironmentRecord, trackFogStart) == 0x2E8);
+C_ASSERT(offsetof(SEnvironmentRecord, trackFogEnd) == 0x314);
+C_ASSERT(offsetof(SEnvironmentRecord, trackCloudAlpha) == 0x340);
+C_ASSERT(offsetof(SEnvironmentRecord, trackStarIntensity) == 0x36C);
 C_ASSERT(sizeof(SEnvironmentRecord) == 0x398);

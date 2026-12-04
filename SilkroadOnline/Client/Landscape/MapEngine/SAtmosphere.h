@@ -26,10 +26,13 @@ struct SAtmosphere
     void ReleaseGfxBuffers();
     // 0xA3EB40 (index UpdateSkyColors, 1583 bytes): the sky colours of the frame from SWorld's
     // environment state (SWorld::Draw); the arguments are SWorld members (+0x6877, +0x683B, the
-    // light direction +0x208E, +0x682F, +0x685F, +0x689F, +0x689B, +0x67E2).
-    void UpdateSkyColors(void* pSkyState, const D3DXVECTOR3* pColor683B, const D3DXVECTOR3* pLightDirection,
-                         const D3DXVECTOR3* pColor682F, const D3DXVECTOR3* pColor685F, float fParam689F,
-                         float fParam689B, DWORD dwParam67E2);
+    // sun position +0x208E, +0x682F, +0x685F, +0x689F, +0x689B, +0x67E2).
+    void UpdateSkyColors(const D3DXVECTOR3* pHorizonColor, const D3DXVECTOR3* pTopColor, const D3DXVECTOR3* pSunPosition,
+                         const D3DXVECTOR3* pCloudColor, const D3DXVECTOR3* pSunGlowColor, float fGradient,
+                         float fSunGlowSize, DWORD dwFogColor);
+    // 0xA39400 (index SetLightningIntensity; SWorld::UpdateEnvironment): the stars' intensity, clamped
+    // to -1 .. 1 (F3 group 4).
+    void SetStarIntensity(float fIntensity);
 
     BYTE    m_abUnrecovered[461];   // +0x000 (F3)
 };

@@ -147,7 +147,7 @@ struct SWorld : public IMAP
     virtual BOOL  LoadMapInfo();                                                            // 39 0xA0D6E0
     virtual void  SetRenderPhaseCallback(PFN_RENDER_PHASE pfnCallback);                     // 40 0x9F7040
     virtual float GetRegionLightFactor(WORD wRegionId, const Vector3* pPos);                // 41 0xA19430
-    virtual DWORD GetMapResource();                                                         // 42 0xA30310
+    virtual SEnvironmentRecord* GetCurrentEnvironment();                                    // 42 0xA30310
     virtual int   SetOption(UINT nOption, int nValue);                                      // 43 0xA194A0
     virtual int   IsOptionEnabled(int nOption);                                             // 44 0x9F7050
     virtual void  RegisterWorldObject(const char* pszCodeName, WORD wRegionId, const Vector3* pPos,
@@ -344,7 +344,7 @@ public:
     void*                   m_apBlockVertexBuffer[4][18][49]; // +0x2FFC static vertex buffers (resource manager)
     DWORD                   m_dw671C;                   // +0x671C
     DWORD                   m_nTextureLodGeneration;    // +0x6720 SetOption 14 and every field-region change (SetCurrentRegion) count up; the objects compare it (SMapObjectFade::dwGeneration: the region shift, the fade's 50-generation keep)
-    int                     m_nTerrainBlocks;           // +0x6724 PrepareVisibleBlocks: the sorted blocks within m_fTerrainDistance + 1280 (their terrain layers built)
+    int                     m_nTerrainBlocks;           // +0x6724 PrepareVisibleBlocks: the sorted blocks within m_fFogEnd + 1280 (their terrain layers built)
     int                     m_nObjectBlocks;            // +0x6728 PrepareVisibleBlocks: the sorted blocks within s_fObjectViewDistance + 320 (their objects prepared)
     int                     m_nLoadedObjectModels;      // +0x672C SIsBig models loaded (ReleaseMapObject counts down)
     IUnknown*               m_pDeviceObject6730;        // +0x6730 released by OnDeviceDeleted
@@ -353,24 +353,30 @@ public:
     BYTE                    m_ab673C[0x28];             // +0x673C
     float                   m_af6764[5];                // +0x6764 0
     WORD                    m_wMoonPhase;               // +0x6778 15
-    BYTE                    m_ab677A[0x68];             // +0x677A zeroed (constructor)
-    DWORD                   m_dw67E2;                   // +0x67E2
+    D3DLIGHT9               m_light;                    // +0x677A zeroed (constructor); UpdateEnvironment: the device light 0 (directional)
+    DWORD                   m_dwFogColor;               // +0x67E2 DrawWorldScene (F5): m_vFogColor as a D3DCOLOR; SAtmosphere::UpdateSkyColors
     BYTE                    m_ab67E6[4];                // +0x67E6
     SNamedHashMap<WORD, SEnvironmentRecord*> m_named67EA; // +0x67EA "m_cEnvironmentList" (environment.ifo): id -> record
-    D3DXVECTOR3             m_vColor682F;               // +0x682F
-    D3DXVECTOR3             m_vColor683B;               // +0x683B
-    D3DXVECTOR3             m_vColor6847;               // +0x6847
-    D3DXVECTOR3             m_vEnvironmentColor;        // +0x6853 GetEnvironmentColorData
-    D3DXVECTOR3             m_vColor685F;               // +0x685F
-    D3DXVECTOR3             m_vColor686B;               // +0x686B
-    BYTE                    m_abSkyState[0x24];         // +0x6877 SAtmosphere::UpdateSkyColors' first argument
-    float                   m_f689B;                    // +0x689B 0
-    float                   m_f689F;                    // +0x689F 1
-    D3DXVECTOR3             m_v68A3;                    // +0x68A3
-    float                   m_f68AF;                    // +0x68AF 0
-    float                   m_fTerrainDistance;         // +0x68B3 0; PrepareVisibleBlocks adds 1280 for the terrain range
-    BYTE                    m_ab68B7[0x14];             // +0x68B7
-    float                   m_f68CB;                    // +0x68CB -1
+    // The environment of the frame (UpdateEnvironment: the current environment record's tracks sampled
+    // at m_fTimeOfDay; the colours clamped to 0 .. 1). The names follow what reads them.
+    D3DXVECTOR3             m_vCloudColor;              // +0x682F trackCloudColor; DrawWorldScene: the clouds' texture factor
+    D3DXVECTOR3             m_vSkyTopColor;             // +0x683B trackSkyTopColor; the sky dome's colour up high (UpdateSkyColors), the material's emissive
+    D3DXVECTOR3             m_vLightDiffuse;            // +0x6847 trackLightDiffuse; the light's / material's diffuse
+    D3DXVECTOR3             m_vLightAmbient;            // +0x6853 trackLightAmbient; the light's / material's ambient (GetEnvironmentColorData)
+    D3DXVECTOR3             m_vSunGlowColor;            // +0x685F trackSunGlowColor; the sky dome's colour at the sun (UpdateSkyColors)
+    D3DXVECTOR3             m_vTerrainColor;            // +0x686B trackTerrainColor; the terrain lighting passes, DrawWorldScene's material
+    D3DXVECTOR3             m_vSkyHorizonColor;         // +0x6877 trackSkyHorizonColor; the sky dome's colour at the horizon (UpdateSkyColors)
+    D3DXVECTOR3             m_vTerrainColor2;           // +0x6883 trackTerrainColor2; the terrain lighting passes
+    D3DXVECTOR3             m_vObjectColor;             // +0x688F trackObjectColor; DrawEnvironmentObjects, the terrain passes
+    float                   m_fSunGlowSize;             // +0x689B 0; trackSunGlowSize (-1 .. 1 made 0 .. 1): the sun glow reaches 80000 * it (UpdateSkyColors)
+    float                   m_fSkyGradient;             // +0x689F 1; 1 - trackSkyGradient (clamped -1 .. 1): the height scale of the sky dome's gradient
+    D3DXVECTOR3             m_vFogColor;                // +0x68A3 trackFogColor; DrawWorldScene packs it into m_dwFogColor
+    float                   m_fFogStart;                // +0x68AF 0; trackFogStart * the object view distance
+    float                   m_fFogEnd;                  // +0x68B3 0; trackFogEnd * the object view distance; PrepareVisibleBlocks adds 1280 for the terrain range
+    D3DXVECTOR3             m_vFogColorSqrt;            // +0x68B7 the square roots of m_vFogColor (DrawWorldScene)
+    float                   m_fLightScale;              // +0x68C3 0.8 with OPTION_GLOW, else 0.6: the light's diffuse / ambient scale
+    float                   m_fCloudAlpha;              // +0x68C7 trackCloudAlpha (-1 .. 1 made 0 .. 1); the clouds' alpha (RenderClouds)
+    float                   m_fStarIntensity;           // +0x68CB -1; trackStarIntensity; SAtmosphere::SetStarIntensity (the stars show over 0)
     DWORD                   m_dwObjectContext;          // +0x68CF 1
     BYTE                    m_ab68D3[0xC];              // +0x68D3
     IDirect3DTexture9*      m_pWaterBumpTexture;        // +0x68DF SetOption 6 (InitializeWaterBumpTexture)
@@ -384,7 +390,7 @@ public:
     DWORD                   m_bResourceModelPrepare;    // +0x7B1C LoadObjectResource's bPrepare (1)
     IFileManager*           m_pMapFM;                   // +0x7B20 SetFileManagers (Map.pk2)
     IFileManager*           m_pDataFM;                  // +0x7B24 SetFileManagers (Data.pk2)
-    DWORD                   m_dwMapResource;            // +0x7B28 GetMapResource
+    SEnvironmentRecord*     m_pEnvironment;             // +0x7B28 UpdateEnvironment: the record of the nearest sorted block's environment (NULL: none); GetCurrentEnvironment
     PFN_ACQUIRE_TEXTURE     m_pfnAcquireTexture;        // +0x7B2C
     PFN_RELEASE_TEXTURE     m_pfnReleaseTexture;        // +0x7B30
     PFN_BIND_CONTROL        m_pfnBindControl;           // +0x7B34
@@ -512,24 +518,28 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_pDeviceObject6738)      == 0x6738);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab673C)                 == 0x673C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_af6764)                 == 0x6764);
 C_ASSERT(FIELD_OFFSET(SWorld, m_wMoonPhase)             == 0x6778);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab677A)                 == 0x677A);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw67E2)                 == 0x67E2);
+C_ASSERT(FIELD_OFFSET(SWorld, m_light)                  == 0x677A);
+C_ASSERT(FIELD_OFFSET(SWorld, m_dwFogColor)             == 0x67E2);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab67E6)                 == 0x67E6);
 C_ASSERT(FIELD_OFFSET(SWorld, m_named67EA)              == 0x67EA);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vColor682F)             == 0x682F);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vColor683B)             == 0x683B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vColor6847)             == 0x6847);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vEnvironmentColor)      == 0x6853);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vColor685F)             == 0x685F);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vColor686B)             == 0x686B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_abSkyState)             == 0x6877);
-C_ASSERT(FIELD_OFFSET(SWorld, m_f689B)                  == 0x689B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_f689F)                  == 0x689F);
-C_ASSERT(FIELD_OFFSET(SWorld, m_v68A3)                  == 0x68A3);
-C_ASSERT(FIELD_OFFSET(SWorld, m_f68AF)                  == 0x68AF);
-C_ASSERT(FIELD_OFFSET(SWorld, m_fTerrainDistance)       == 0x68B3);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab68B7)                 == 0x68B7);
-C_ASSERT(FIELD_OFFSET(SWorld, m_f68CB)                  == 0x68CB);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vCloudColor)            == 0x682F);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vSkyTopColor)           == 0x683B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vLightDiffuse)          == 0x6847);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vLightAmbient)          == 0x6853);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vSunGlowColor)          == 0x685F);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vTerrainColor)          == 0x686B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vSkyHorizonColor)       == 0x6877);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vTerrainColor2)         == 0x6883);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vObjectColor)           == 0x688F);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fSunGlowSize)           == 0x689B);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fSkyGradient)           == 0x689F);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vFogColor)              == 0x68A3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fFogStart)              == 0x68AF);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fFogEnd)                == 0x68B3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vFogColorSqrt)          == 0x68B7);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fLightScale)            == 0x68C3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fCloudAlpha)            == 0x68C7);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fStarIntensity)         == 0x68CB);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dwObjectContext)        == 0x68CF);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab68D3)                 == 0x68D3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pWaterBumpTexture)      == 0x68DF);
@@ -543,7 +553,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_dwResourceModelOption)  == 0x7B18);
 C_ASSERT(FIELD_OFFSET(SWorld, m_bResourceModelPrepare)  == 0x7B1C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pMapFM)                 == 0x7B20);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pDataFM)                == 0x7B24);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dwMapResource)          == 0x7B28);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pEnvironment)           == 0x7B28);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pfnAcquireTexture)      == 0x7B2C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pfnReleaseTexture)      == 0x7B30);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pfnBindControl)         == 0x7B34);
