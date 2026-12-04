@@ -7,7 +7,7 @@
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the default font, the quit process
 #include "SGInterfaceView.h"
-#include "SSoundManagerView.h"
+#include "CGEffSoundBody.h"                     // g_pSoundBody (snd_window_open / _close)
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CIGIDObject.h"                        // GetGidObject
 #include "SCharDependentDataView.h"
@@ -44,9 +44,8 @@ template <> BOOL CClassLink<CIFMessageBox>::ms_bAutoLink = TRUE;
 extern BYTE g_CIFMessageBoxMessageMap_D9B174;
 
 
-// --- the game interface (CGInterface, unported; g_pCGInterface 0x110F80C) and the sound manager ---
+// --- the game interface (CGInterface, unported; g_pCGInterface 0x110F80C) ---
 extern SGInterfaceView*   g_pCGInterface;      // 0x0110F80C
-extern SSoundManagerView* g_pSoundManager;     // 0x0110AAD8
 // The interface's windows 300 / 304 / 301 (its resource map, FindValueByKey(id, true)).
 extern CIFWnd* (__thiscall* CGInterface_GetWnd300)(SGInterfaceView* pInterface);                        // 0x799770
 extern CIFWnd* (__thiscall* CGInterface_GetWnd304)(SGInterfaceView* pInterface);                        // 0x7997D0
@@ -413,12 +412,12 @@ int CIFMessageBox::SetVisible(unsigned char bVisible)
     {
         m_nQuantity = 1;
         if ( bInterfaceShown )
-            g_pSoundManager->vfptr->PlayUiSound(g_pSoundManager, L"snd_window_open");
+            g_pSoundBody->PlayUiSound(L"snd_window_open");
         RequestTailReorder();
     }
     else if ( bInterfaceShown )
     {
-        g_pSoundManager->vfptr->PlayUiSound(g_pSoundManager, L"snd_window_close");
+        g_pSoundBody->PlayUiSound(L"snd_window_close");
     }
     return CIFWnd::SetVisible(bVisible);
 }

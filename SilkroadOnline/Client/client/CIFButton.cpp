@@ -1,7 +1,7 @@
 #include "CIFButton.h"
 #include "SGWndRuntimeClass.h"
 #include "SGInterfaceView.h"
-#include "SSoundManagerView.h"
+#include "CGEffSoundBody.h"                     // g_pSoundBody (snd_button_click)
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <math.h>                               // sqrt
@@ -17,9 +17,8 @@ SGWndRuntimeClass g_CIFButtonRuntimeClass("CIFButton", CIFButton::CreateObject, 
 // initializer (0xD6B250); the dispatcher is the unported 0xB92790.
 extern BYTE g_CIFButtonMessageMap_D9E8D0;
 
-// --- the game interface (unported; only its presence matters here) and the sound manager ---
+// --- the game interface (unported; only its presence matters here) ---
 extern SGInterfaceView*   g_pCGInterface;      // 0x0110F80C
-extern SSoundManagerView* g_pSoundManager;     // 0x0110AAD8
 
 // --- the texture cache (unported) ---
 extern void*  AcquireCachedTextureByName(void* pName);              // 0x5008F0 -> resource in EAX
@@ -227,7 +226,7 @@ char CIFButton::DispatchInputTree(MSG* pMsg)
                 if ( ContainsPoint(x, y) )
                 {
                     BubbleMessage(GetControlId(), 0, NULL, NULL);
-                    g_pSoundManager->vfptr->PlayUiSound(g_pSoundManager, L"snd_button_click");
+                    g_pSoundBody->PlayUiSound(L"snd_button_click");
                 }
                 else if ( HasButtonFlags(BUTTON_FLAG_NOTIFY_DRAG) )
                 {
