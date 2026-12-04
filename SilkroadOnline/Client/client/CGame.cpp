@@ -48,6 +48,9 @@
 #include "client/ClientNet.h"               // g_pClientNet (CClientNet)
 #include "SCharDependentDataView.h"
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
+#include "CIntro.h"                             // g_Intro (the intro camera script and its regions)
+#include "SEventZoneRecord.h"                   // the siege fortress structures' event zones
+#include "SSiegeFortressRecord.h"
 #include "StringConvert.h"                      // WideToLString, MultiToLWString
 #include <d3dx9math.h>                          // D3DXVec3Normalize
 #include <imm.h>                                // ImmAssociateContext
@@ -133,11 +136,19 @@ extern SDistanceIndexView g_distanceToPlayerIndex;   // 0x00EC24C0
 extern SDistanceIndexView g_distanceToCameraIndex;   // 0x00EC24E4
 // 0xEE73C0: the character visual-change table (really the derived CDataManager).
 extern CharacterVisualChange::CDataManagerCore g_charVisualChangeData;
-// 0x840670 (Game.cpp): the intro camera script *pstrIntroName (CIntro 0x56CB10), then every region of the
-// intro's region list is loaded and prepared around (960, 0, 960).
-extern void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE byOption);            // 0x840670
-// 0x840A80 (Game.cpp): register the names / positions of the siege fortress objects with the world.
-extern void InitializeSiegeFortressObjects();                                                         // 0x840A80
+// LoadGameData's helpers (Game.cpp; defined before CGame::LoadGameData).
+static void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE byOption);            // 0x840670
+static void InitializeSiegeFortressObjects();                                                         // 0x840A80
+// The siege fortress lookups of the game-data manager (CGlobalDataManager members, unported).
+// 0x939030: the name of the map object strRefType (L"REF_SIEGE_FORTRESS") of the fortress strCodeName;
+// L"" when there is none.
+extern LWString* (__thiscall* CGlobalDataManager_FindMapCodeName)(CGlobalDataManager* pManager,
+    LWString* pResult, LWString strCodeName, LWString strRefType);                                    // 0x939030
+// 0x946B90: the event zones filed under strName (the multimap at +0x560).
+extern LVector<SEventZoneRecord*>::Type* (__thiscall* CGlobalDataManager_CollectEventZonesByName)(
+    CGlobalDataManager* pManager, LVector<SEventZoneRecord*>::Type* pResult, LWString strName);       // 0x946B90
+// 0x531460: the model of stage nStage (0..2) of the structure dwRefObjId; NULL when it has none.
+LString* FindStageModel(DWORD dwRefObjId, int nStage);                                                // 0x531460
 // 0x84C700: the world's render-phase hook (phase 1: the interface render states).
 extern int __cdecl UiRenderStateCallback(int nPhase);                                                 // 0x84C700
 
@@ -2150,6 +2161,71 @@ void CGame::LoadStartupOptions()
     ApplyVideoOptions(&displaySettings);
     ApplyAudioOptions(&audioOptions);
     ApplyGameOptions(&gameOptions);
+}
+
+// 0x840670: the intro camera script *pstrIntroName, then every region of the intro's region list is
+// loaded (with its neighbours) and the world prepares its area around (960, 0, 960).
+static void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE byOption)
+{
+    g_Intro.LoadCameraScript(*pstrIntroName, pFM, (char)byOption);
+    LSet<WORD>::Type& regions = g_Intro.GetRegions();
+    for ( LSet<WORD>::Type::iterator it = regions.begin(); it != regions.end(); ++it )
+    {
+        WORD wRegionId = *it;
+        g_pGWorld->LoadRegionWithNeighbours(wRegionId, true);
+        D3DXVECTOR3 vCenter(960.0f, 0.0f, 960.0f);
+        g_World.PrepareRegionArea(wRegionId, &vCenter);
+    }
+}
+
+// 0x840A80: the structures of every siege fortress (the event zones of its REF_SIEGE_FORTRESS map
+// object) are registered with the world: the model of stage 0 (else the object's own model) under
+// the key zone id | (fortress id | 0x100) << 16, the stage-2 model under the same key | 0x80000000.
+static void InitializeSiegeFortressObjects()
+{
+    LMap<DWORD, SSiegeFortressRecord*>::Type* pFortresses = g_GlobalDataManager.GetSiegeFortressMap();
+    for ( LMap<DWORD, SSiegeFortressRecord*>::Type::iterator itFortress = pFortresses->begin();
+          itFortress != pFortresses->end(); ++itFortress )
+    {
+        SSiegeFortressRecord* pFortress = itFortress->second;
+        DWORD dwFortressId = pFortress->dwID;
+
+        LWString strZoneName;
+        CGlobalDataManager_FindMapCodeName(&g_GlobalDataManager, &strZoneName, pFortress->strCodeName,
+                                           LWString(L"REF_SIEGE_FORTRESS"));
+        if ( strZoneName.empty() && !BSAssertDialog(2860, kGameSourceFile, "SiegeFortress.txt") )
+            __debugbreak();
+
+        LVector<SEventZoneRecord*>::Type zones;
+        CGlobalDataManager_CollectEventZonesByName(&g_GlobalDataManager, &zones, strZoneName);
+        for ( size_t i = 0; i < zones.size(); ++i )
+        {
+            SEventZoneRecord* pZone = zones[i];
+            SObjectDefinition* pObject = g_GlobalDataManager.FindObjectRecordByCodeName(pZone->astrText50[0]);
+            if ( !pObject )
+                continue;
+            // The objects of type 1 / 2 / 5 / 6 are left out.
+            if ( pObject->Bionic() && pObject->GetTID1() == 1 && pObject->GetTID2() == 2
+                 && pObject->GetTID3() == 5 && pObject->GetTID4() == 6 )
+                continue;
+
+            DWORD dwKey = pZone->dwID | ((dwFortressId | 0x100) << 16);
+            const SNavCallBack* pPlace = pZone->pZoneObject;
+            // The zone object's position (m_fX, m_fY, m_fZ) and its rotation (m_fRadius of an object zone).
+            const Vector3* pPosition = reinterpret_cast<const Vector3*>(&pPlace->m_fX);
+
+            LString* pModel = FindStageModel(pObject->dwID, 0);
+            LString* pStage2Model = FindStageModel(pObject->dwID, 2);
+            if ( !pModel )
+                pModel = &pObject->strModelFile;
+            if ( !pModel->empty() )
+                g_World.RegisterWorldObject(pModel->c_str(), pPlace->m_wRegionID, pPosition,
+                                            pPlace->m_fRadius, dwKey);
+            if ( pStage2Model && !pStage2Model->empty() )
+                g_World.RegisterWorldObject(pStage2Model->c_str(), pPlace->m_wRegionID, pPosition,
+                                            pPlace->m_fRadius, dwKey | 0x80000000);
+        }
+    }
 }
 
 // 0x844CD0

@@ -24214,3 +24214,5 @@ sro_client	0xc428c0	sub_C428C0	CObjRenderer::ApplyColorBlend
 sro_client	0xc429f0	sub_C429F0	CObjRenderer::RestoreColorBlend
 sro_client	0xc42a60	sub_C42A60	CObjRenderer::ApplyMaterialFlags
 sro_client	0xc42b40	sub_C42B40	CObjRenderer::RestoreMaterialFlags
+sro_client	0x840670	sub_840670	LoadRegionResources (Game.cpp)
+sro_client	0x840a80	sub_840A80	InitializeSiegeFortressObjects (Game.cpp)
