@@ -1,4 +1,5 @@
 #include "CIParticleObj.h"
+#include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -13,11 +14,6 @@
 SGWndRuntimeClass g_CIParticleObjRuntimeClass("CIParticleObj", CIParticleObj::CreateObject, CIParticleObj::DestroyObject,
                                               &g_CICharactorRuntimeClass, sizeof(CIParticleObj), 0);
 
-class CEntityManager;
-extern CEntityManager* g_pEntityManager; // 0x0110F7D8
-// CEntityManager members (unported).
-extern CIEntity* (__thiscall* FindMappedValueById)(CEntityManager* pManager, DWORD dwEntityId);  // 0x517250
-extern void (__thiscall* CEntityManager_DeferEntityRemoval)(CEntityManager* pManager, CIEntity* pEntity); // 0xBA3770
 
 // The global-id hash map (instance 0x0110AF80, unported): the skill rows by code name.
 struct SGlobalIdHashMapView;
@@ -117,8 +113,8 @@ void CIParticleObj::Update()
     if (m_dwEmittedCount >= m_dwEmitCount)
     {
         // All started: remove the object once the last effect has finished.
-        if (m_decoList.empty() && FindMappedValueById(g_pEntityManager, m_dwEntityId))
-            CEntityManager_DeferEntityRemoval(g_pEntityManager, this);
+        if (m_decoList.empty() && g_pEntityManager->FindEntity(m_dwEntityId))
+            g_pEntityManager->DeferEntityRemoval(this);
         return;
     }
     if (m_dwEmittedCount * m_dwEmitIntervalMs > m_dwElapsedTime)

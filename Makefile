@@ -1620,11 +1620,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientMsg.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IResourceMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ResourceMgr.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\ClientProcess.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObjChild.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STimerListNode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIEntity.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManagerClient.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIGIDObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICharactor.obj \
@@ -1651,6 +1652,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompSimple.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompBldg.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGObj.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGWorld.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGEffSound.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGEffSoundBody.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ICompoundObj.obj \
@@ -1876,22 +1878,144 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SClientSettings.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextureCache.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGame.obj \
-	$(CL_OBJ)\JMX_Library\BSLib\BSDebug.obj
+	$(CL_OBJ)\JMX_Library\BSNet\security\BlowFish.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\BSDebug.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\thread\SynchObject.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\thread\SimpleThread.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\thread\ThreadManager.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\thread\Task.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\thread\System.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\thread\ServiceObject.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\file\IFile.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\file\FileMem.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\file\FileLegacy.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\file\FileMM.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\file\FileSystem.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\security\MD5.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\security\KeyExchange.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\security\Security.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\security\SecurityConstants.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\Msg.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\MsgPool.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\NetEngineLog.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\Proactor.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\PeerProcess.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\Maintainer.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\NetEngineGlobals.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\BaseSocket.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\SockStream.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\SockListener.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\SockDatagram.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\SockPool.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\SockSystem.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\Session.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\SessionTable.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\FileTransfer.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\KeepAlive.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\NetEngine.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Launcher\ClientNetData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Launcher\ClientNet.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Launcher\ClientProcess.obj \
+	$(CL_OBJ)\Common\Framework\MassiveMsg.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\COggStreamDecoder.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CStreamingMusicPlayer.obj \
+	$(CL_VORBIS_OBJS)
 
+# libogg 1.1.3 / libvorbis 1.2.0 (the official Xiph sources in ThirdParty): the client links
+# libvorbisfile statically (sro_client 0xCC5080..0xCC77C0, OggVorbis_File 0x2D0) for the streaming
+# music (CStreamingMusicPlayer). The decoder files of win32\vorbis_static.dsp plus vorbisfile.c;
+# lookup.c is #included by lsp.c.
+CL_VORBIS_INC = /IThirdParty\libogg-1.1.3\include /IThirdParty\libvorbis-1.2.0\include
+CL_DEFS = $(CL_DEFS) $(CL_VORBIS_INC)
+CL_VORBIS_OBJS = $(CL_OBJ)\ThirdParty\libogg-1.1.3\src\bitwise.obj \
+	$(CL_OBJ)\ThirdParty\libogg-1.1.3\src\framing.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\analysis.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\bitrate.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\block.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\codebook.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\envelope.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\floor0.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\floor1.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\info.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\lpc.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\lsp.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\mapping0.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\mdct.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\psy.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\registry.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\res0.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\sharedbook.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\smallft.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\synthesis.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\window.obj \
+	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\vorbisfile.obj
+
+{ThirdParty\libogg-1.1.3\src}.c{$(CL_OBJ)\ThirdParty\libogg-1.1.3\src}.obj::
+	cl @<<
+$(CFLAGS) $(CL_VORBIS_INC) /wd4244 /wd4267 /wd4996 /Fo$(CL_OBJ)\ThirdParty\libogg-1.1.3\src\ /Fd$(CL_OBJ)\ThirdParty\libogg-1.1.3\src\ $<
+<<
+
+{ThirdParty\libvorbis-1.2.0\lib}.c{$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib}.obj::
+	cl @<<
+$(CFLAGS) $(CL_VORBIS_INC) /wd4244 /wd4267 /wd4305 /wd4996 /Fo$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\ /Fd$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\ $<
+<<
+
+$(CL_OBJ)\ThirdParty\libogg-1.1.3\src \
+$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib \
 $(CL_OBJ)\JMX_Library\BSLib \
+$(CL_OBJ)\SilkroadOnline\Client\Launcher \
+$(CL_OBJ)\Common\Framework \
+$(CL_OBJ)\JMX_Library\BSLib\thread \
+$(CL_OBJ)\JMX_Library\BSLib\file \
+$(CL_OBJ)\JMX_Library\BSNet \
+$(CL_OBJ)\JMX_Library\BSNet\security \
 $(CL_OBJ)\JMX_Library\NavMesh_new \
 $(CL_OBJ)\JMX_Library\GFXFileManager \
 $(CL_OBJ)\SilkroadOnline\Client\client \
 $(CL_OBJ)\SilkroadOnline\Client\client\Data \
 $(CL_OBJ)\JMX_Library\BSLib\Util \
 $(CL_OBJ)\JMX_Library\gfx\gfxmainframe \
-$(CL_OBJ)\JMX_Library\EngineCommon \
-$(CL_OBJ)\JMX_Library\BSNet:
+$(CL_OBJ)\JMX_Library\EngineCommon:
 	@if not exist $@ mkdir $@
 
 {JMX_Library\BSLib}.cpp{$(CL_OBJ)\JMX_Library\BSLib}.obj::
 	cl @<<
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\ /Fd$(CL_OBJ)\JMX_Library\BSLib\ $<
+<<
+
+{JMX_Library\BSNet\security}.cpp{$(CL_OBJ)\JMX_Library\BSNet\security}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSNet\security\ /Fd$(CL_OBJ)\JMX_Library\BSNet\security\ $<
+<<
+
+# BSNet and its BSLib thread / file layer in the client build: JMX_FRAMEWORK_2011 stays undefined,
+# so CNetEngine has the 2008 layout (0x3D4) the client was built with.
+{JMX_Library\BSNet}.cpp{$(CL_OBJ)\JMX_Library\BSNet}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSNet\ /Fd$(CL_OBJ)\JMX_Library\BSNet\ $<
+<<
+
+{JMX_Library\BSLib\thread}.cpp{$(CL_OBJ)\JMX_Library\BSLib\thread}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\thread\ /Fd$(CL_OBJ)\JMX_Library\BSLib\thread\ $<
+<<
+
+{JMX_Library\BSLib\file}.cpp{$(CL_OBJ)\JMX_Library\BSLib\file}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\file\ /Fd$(CL_OBJ)\JMX_Library\BSLib\file\ $<
+<<
+
+# The network object the launcher and the client share (CClientNet / CClientNetData /
+# CClientProcess, SRO_CLIENT selects the client's copy).
+{SilkroadOnline\Client\Launcher}.cpp{$(CL_OBJ)\SilkroadOnline\Client\Launcher}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\SilkroadOnline\Client\Launcher\ /Fd$(CL_OBJ)\SilkroadOnline\Client\Launcher\ $<
+<<
+
+# The framework's CMassiveMsg (and g_pBSNet), the same code in the client (sro_client 0x4D5F20..).
+{Common\Framework}.cpp{$(CL_OBJ)\Common\Framework}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\Common\Framework\ /Fd$(CL_OBJ)\Common\Framework\ $<
 <<
 
 {JMX_Library\NavMesh_new}.cpp{$(CL_OBJ)\JMX_Library\NavMesh_new}.obj::
@@ -1929,14 +2053,9 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ /F
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\EngineCommon\ /Fd$(CL_OBJ)\JMX_Library\EngineCommon\ $<
 <<
 
-{JMX_Library\BSNet}.cpp{$(CL_OBJ)\JMX_Library\BSNet}.obj::
-	cl @<<
-$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSNet\ /Fd$(CL_OBJ)\JMX_Library\BSNet\ $<
-<<
-
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\SilkroadOnline\Client\Launcher $(CL_OBJ)\Common\Framework $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\ThirdParty\libogg-1.1.3\src $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 

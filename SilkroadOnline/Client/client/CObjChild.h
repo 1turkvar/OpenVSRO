@@ -5,6 +5,7 @@
 #include "CObj.h"
 #include "STimerEntry.h"
 #include "STimerListNode.h"
+#include "SMsgMap.h"
 
 // CObjChild (RTTI .?AVCObjChild@@, vftable 0xD949F8, 7 slots). Direct base CObj at +0 (nonvirtual);
 // base chain CObjChild(+0) -> CObj(+0), no further base. sizeof 0x20: the factory CreateObject
@@ -77,6 +78,14 @@ public:
     // 0xB934D0: run UpdateTimers on every object in the timer-owner list.
     static void UpdateAllObjectTimers();
 
+    // 0xB92790: the message-map dispatcher of every CObjChild-family message map (CGWnd::BubbleMessage
+    // calls it). Fails when *pDepth (optional) is already <= 0, else decrements it. dwMessage holds the
+    // command (low word) and its notify code (high word; 1 when it is 0 or dwMessage is -1, which also
+    // keeps the whole -1 as the command); slot 4 may translate nId. Walks the map of slot 3 and its
+    // base maps for the first entry of the command and code whose id range holds nId and calls its
+    // handler (InvokeMessageHandler). 0 when no entry matches, else the handler's result.
+    int DispatchMessageToHandlers(UINT nId, DWORD dwMessage, const MSG* pMsg, int* pDepth);
+
 public:
     STimerListNode             m_timerNode;   // +0x04  link in the timer-owner list (s_pTimerObjects)
     // +0x14  the timer table. std::list over std::allocator_nonthread: under _SECURE_SCL=1 its
@@ -91,6 +100,15 @@ private:
 };
 
 C_ASSERT(sizeof(CObjChild) == 0x20);
+
+// 0xB92500 (cdecl): the first entry of pEntries for (nCode, nCommand) whose id range holds nId; NULL
+// when the table (ended by nSig 0) has none.
+const SMsgMapEntry* FindMessageMapEntry(const SMsgMapEntry* pEntries, UINT nCode, UINT nCommand, UINT nId);
+// 0xB92540 (cdecl): call pEntry's handler on pTarget (adjusted by nThisAdjust) with the arguments of
+// its signature, taken from nId and pMsg. 1 when the entry has no handler; for the void signatures 1
+// (44 / 45: 1 unless the handler set the field at MSG +0x14, which is cleared); else the handler's
+// result; 0 for an unknown signature. The original also receives the command (not used).
+int InvokeMessageHandler(CObjChild* pTarget, UINT nId, const SMsgMapEntry* pEntry, const MSG* pMsg);
 
 // 0x0110F818: the CObjChild runtime-class record (defined in CObjChild.cpp).
 struct SGWndRuntimeClass;

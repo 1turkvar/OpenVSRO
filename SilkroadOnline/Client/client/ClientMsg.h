@@ -21,8 +21,8 @@ public:
 public:
     // 0x834920: the front received stream (NULL when the receive list is empty), removed from the list.
     CMsgStreamBuffer* PopFrontStream();
-    // 0x834720 (not ported yet): take the received packets of the network interface into streams
-    // (offered to the message hook first, else queued in m_listRecv). 1.
+    // 0x834720: take the received packets of the network object (CClientNet receive queue) into
+    // streams (offered to the message hook first, else queued in m_listRecv). 1.
     char PollNetworkStreams();
 
 public:

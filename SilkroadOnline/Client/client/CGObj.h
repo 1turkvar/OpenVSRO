@@ -36,7 +36,17 @@ public:
     // 0xBA9900: call CObjChild::CObjChild at the unchanged receiver, install the CGObj vptr, return
     // this. Initializes no additional CGObj storage (exact).
     CGObj();
+
+    // 0xBA9930: factory create entry: MemCacheAlloc(0x20) + ctor; NULL when the allocation fails.
+    static CGObj* CreateObject();
+    // 0xBA99A0: factory destroy entry: deleting destructor (slot 2, flags 1) on a non-null object.
+    static void DestroyObject(CGObj* pObject);
 };
 
-// CGObj declares no data member of its own, so its size equals the inherited 0x20 prefix.
+/// CGObj declares no data member of its own, so its size equals the inherited 0x20 prefix (the factory
+// CreateObject 0xBA9930 allocates 32 bytes).
 C_ASSERT(sizeof(CGObj) == 0x20);
+
+// 0x0110FA90: the CGObj runtime-class record (defined in CGObj.cpp).
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CGObjRuntimeClass;

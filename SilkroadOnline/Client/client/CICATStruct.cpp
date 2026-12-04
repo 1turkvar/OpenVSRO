@@ -1,5 +1,6 @@
 #include "CICATStruct.h"
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
+#include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <stdio.h>                              // swprintf_s
@@ -30,8 +31,6 @@ extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppe
 
 extern SGInterfaceView*    g_pCGInterface;     // 0x0110F80C
 
-class CEntityManager;
-extern CEntityManager* g_pEntityManager; // 0x0110F7D8
 
 class CGuildManager;
 extern CGuildManager g_guildManager;     // 0x00EEEF70
@@ -39,8 +38,6 @@ extern CGuildManager g_guildManager;     // 0x00EEEF70
 // The text table (unported).
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-extern CIEntity* (__thiscall* CEntityManager_CreateEntity)(CEntityManager* pManager, const void* pRuntimeClass,
-                                                           void* pCreateParam);                 // 0xBA36D0
 // CIDecoAppear: fade the entity dwTargetEntityId in over fSeconds.
 extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds); // 0xA48A20
 // CGuildManager members (unported; receiver = g_guildManager).
@@ -197,7 +194,7 @@ void CICATStruct::InitializeVisual(int bFadeIn)
     if (bFadeIn)
     {
         // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
-        CIEntity* pAppear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoAppearRuntimeClass, NULL);
+        CIEntity* pAppear = g_pEntityManager->CreateEntity(&g_CIDecoAppearRuntimeClass, NULL);
         SetFadeFromZero(pAppear, m_dwEntityId, kSpawnFadeSeconds);
     }
     else if (g_pLocalPlayer)

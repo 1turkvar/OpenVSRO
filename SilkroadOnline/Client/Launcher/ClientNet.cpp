@@ -6,7 +6,7 @@
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
 #include "BSNet/Session.h"
-#include "Launcher/ClientProcess.h"
+#include "Launcher/ClientProcess.h"      // shared with the client (vftable 0xE1B454 there)
 
 DWORD g_dwNetIoTaskID = NETENGINE_TASK_IO;
 DWORD g_dwClientTaskID = 0x01000000;
@@ -97,10 +97,10 @@ BYTE CClientNet::Start(DWORD dwStartMode, DWORD dwTaskParam, BYTE byLocale,
     g_pClientNetData->m_dwLocalIP = dwLocalIP;
     g_pClientNetData->m_strLocalHostName.assign(pHost->h_name, strlen(pHost->h_name));
 
-    LString strHost;
+    ClientNetString strHost;
     for (GatewayAddrMap::const_iterator it = pGateways->begin(); it != pGateways->end(); ++it)
     {
-        strHost.assign(it->second.second, 0, LString::npos);
+        strHost.assign(it->second.second, 0, ClientNetString::npos);
         *pbyGatewayID = it->second.first;
         if (!g_pBSNet->Connect(strHost.c_str(), wPort, NULL, g_dwClientTaskID, 0))
             continue;
@@ -109,7 +109,7 @@ BYTE CClientNet::Start(DWORD dwStartMode, DWORD dwTaskParam, BYTE byLocale,
         g_pClientNetData->m_dwConnectTick = GetTickCount();
         g_pClientNetData->m_dwLastSendTick = GetTickCount();
         g_pClientNetData->m_bReconnecting = 0;
-        g_pClientNetData->m_strServerHost.assign(strHost, 0, LString::npos);
+        g_pClientNetData->m_strServerHost.assign(strHost, 0, ClientNetString::npos);
         g_pClientNetData->m_wServerPort = wPort;
         g_pClientNetData->m_bPatchNeeded = 0;
         if (!pszClientPath || !lstrlenA(pszClientPath))
@@ -175,13 +175,17 @@ bool CClientNet::Login(const char* pszID, const char* pszPassword, WORD wShardID
     *pMsg << pszID;
     *pMsg << pszPassword;
     pMsg->WriteBytes(&wShardID, 2);
+#ifndef SRO_CLIENT
     pMsg->WriteBytes(&byFlag, 1);
+#endif
     SendMsg(pMsg);
 
     g_pClientNetData->m_strUserID.assign(pszID, strlen(pszID));
     g_pClientNetData->m_strPassword.assign(pszPassword, strlen(pszPassword));
+#ifndef SRO_CLIENT
     g_pClientNetData->m_byLoginFlag = byFlag;
-    LString& strID = g_pClientNetData->m_strUserID;
+#endif
+    ClientNetString& strID = g_pClientNetData->m_strUserID;
     _strlwr_s((char*)strID.c_str(), strID.size() + 1);
     return true;
 }
@@ -335,10 +339,10 @@ int CClientNet::SendPeerHello(BYTE bySlot)
     return SendToPeer(bySlot, pMsg);
 }
 
-void CClientNet::GetLocalAddress(DWORD* pdwIP, LString* pstrHostName)
+void CClientNet::GetLocalAddress(DWORD* pdwIP, ClientNetString* pstrHostName)
 {
     *pdwIP = g_pClientNetData->m_dwLocalIP;
-    pstrHostName->assign(g_pClientNetData->m_strLocalHostName, 0, LString::npos);
+    pstrHostName->assign(g_pClientNetData->m_strLocalHostName, 0, ClientNetString::npos);
 }
 
 LONG CClientNet::BroadcastToPeers(CMsg* pMsg)
@@ -394,10 +398,10 @@ BOOL CClientNet::IsConnected()
     return g_pClientNetData->m_dwSessionID != 0;
 }
 
-void CClientNet::GetBlockInfo(LString* pstrReason, LString* pstrEndTime)
+void CClientNet::GetBlockInfo(ClientNetString* pstrReason, ClientNetString* pstrEndTime)
 {
-    pstrReason->assign(g_pClientNetData->m_strBlockReason, 0, LString::npos);
-    pstrEndTime->assign(g_pClientNetData->m_strBlockEndTime, 0, LString::npos);
+    pstrReason->assign(g_pClientNetData->m_strBlockReason, 0, ClientNetString::npos);
+    pstrEndTime->assign(g_pClientNetData->m_strBlockEndTime, 0, ClientNetString::npos);
 }
 
 BYTE CClientNet::IsConnecting()
@@ -405,11 +409,28 @@ BYTE CClientNet::IsConnecting()
     return g_pClientNetData->m_bConnecting;
 }
 
+#ifdef SRO_CLIENT
+void CClientNet::GetServerNotice(SServerNotice* pNotice)
+{
+    // Two dwords: b34, b35 and the padding, then dw38.
+    memcpy(pNotice, &g_ClientNetShared.b34, sizeof(SServerNotice));
+}
+
+// BUG(CL-1050): the message is never released (the other senders release it after SendMsg).
+int CClientNet::SendStringRequest(const ClientNetString* pstr)
+{
+    CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
+    pMsg->SetOpcode(GATEWAY_MSG_STRING_REQ);
+    *pMsg << pstr->c_str();
+    return g_pBSNet->SendMsg(g_pClientNetData->m_dwSessionID, pMsg);
+}
+#else
 void CClientNet::GetShared34(DWORD* pdw)
 {
     // Two dwords: b34, b35 and the padding, then dw38.
     memcpy(pdw, &g_ClientNetShared.b34, 8);
 }
+#endif
 
 void CClientNet::SetShardListFormat(DWORD dwFormat)
 {

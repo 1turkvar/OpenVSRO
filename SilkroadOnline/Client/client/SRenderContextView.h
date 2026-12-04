@@ -7,7 +7,7 @@
 #include "SEffectManagerView.h"
 
 class IFileManager;
-struct SAudioDeviceView;
+class IDxSound;
 struct SResourceManagerView;
 
 // SRenderContextView: a minimal view of the engine render context object at 0x1112FB0 (unported).
@@ -23,7 +23,7 @@ struct SRenderContextView
     enum { FILE_MANAGER_SLOTS = 3 };
 
     BYTE                  reserved_00[0x0C];                      // +0x00 .. +0x0B (+0x04 / +0x08: 0xBC1B30)
-    SAudioDeviceView*     pAudioDevice;                           // +0x0C
+    IDxSound*             pAudioDevice;                           // +0x0C
     IFileManager*         apFileManager[FILE_MANAGER_SLOTS];      // +0x10 0 data, 1 particles, 2 data (extra pack if any)
     SResourceManagerView* pResourceManager;                       // +0x1C
     SModelRendererView*   pRenderer;                              // +0x20

@@ -16,5 +16,5 @@ SClientSettings::SClientSettings()
     dwSelectedShardId = 0;
     bLodDebug = 0;
     bLodDebugTarget = 0;
-    n084 = -1;
+    nGameType = -1;
 }

@@ -20,6 +20,12 @@ using ServerFramework::CMassiveMsg;
 
 BS_IMPLEMENT_DYNCREATE(CClientProcess, &CServiceObject::classCServiceObject)
 
+#ifdef SRO_CLIENT
+BYTE g_byConfirmCodeType = 0;                       // 0x0115E49C
+WORD g_wConfirmCodeSize = 0;                        // 0x0115E49E
+SConfirmCodeImageView* g_pConfirmCodeImage = NULL;  // 0x0115E4A0
+#endif
+
 namespace
 {
 
@@ -46,6 +52,10 @@ const CLIENT_HANDLER_ENTRY s_aHandlers[] =
     { CLIENT_MSG_CONNECT_DOWNLOAD,  &CClientProcess::OnMsg_2F01 },
     { CLIENT_MSG_CANCEL_DOWNLOAD,   &CClientProcess::OnMsg_2F02 },
     { CLIENT_MSG_TIMER,             &CClientProcess::OnMsg_2F03 },
+#ifdef SRO_CLIENT
+    { GATEWAY_MSG_CONFIRM_CODE,     &CClientProcess::OnMsg_2322 },
+    { GATEWAY_MSG_CONFIRM_CODE_ACK, &CClientProcess::OnMsg_A323 },
+#endif
     { CLIENT_MSG_FILE_PROGRESS,     &CClientProcess::OnMsg_1004 },
     { CLIENT_MSG_FILE_DONE,         &CClientProcess::OnMsg_1005 },
     { CLIENT_MSG_FILE_FAILED,       &CClientProcess::OnMsg_1006 },
@@ -120,8 +130,8 @@ void ReadPeerEntry(CMsg* pMsg, PEER_ENTRY* pPeer)
           >> pPeer->m_Addr.sin_addr.s_addr >> pPeer->m_Addr.sin_port;
 }
 
-// 0x40eab0: {WORD length, characters}.
-void ReadMassiveString(CMassiveMsg* pMassive, LString* pstr)
+// 0x40eab0 [0x4D3750]: {WORD length, characters}.
+void ReadMassiveString(CMassiveMsg* pMassive, ClientNetString* pstr)
 {
     WORD wLen = 0;
     pMassive->Read(&wLen, 2);
@@ -134,11 +144,13 @@ void ReadMassiveString(CMassiveMsg* pMassive, LString* pstr)
     pMassive->Read(&(*pstr)[0], wLen);
 }
 
+#ifndef SRO_CLIENT
 // 0x40df70
 LString GetGfxDllPath(LString strDir)
 {
     return strDir + "\\GFXFileManager.dll";
 }
+#endif
 
 } // namespace
 
@@ -159,6 +171,7 @@ BOOL CClientProcess::Initialize(void* pOwner, void* pParam)
     for (size_t i = 0; i < sizeof(s_aHandlers) / sizeof(s_aHandlers[0]); ++i)
         m_aHandler[s_aHandlers[i].wOpcode] = s_aHandlers[i].pfnHandler;
     m_pOwner = pOwner;
+    // BUG(CL-0973): TRUE even when timeSetEvent fails.
     m_uTimerID = timeSetEvent(1666, 1000, OnTimerEvent, (DWORD_PTR)pOwner, TIME_PERIODIC);
     m_bIdentified = FALSE;
     m_pMassive = NULL;
@@ -180,7 +193,12 @@ DWORD CClientProcess::Run(volatile LONG* pbStop, int)
 
 int CClientProcess::SignalStop()
 {
+#ifdef SRO_CLIENT
+    timeKillEvent(m_uTimerID);
+    return 1;
+#else
     return (int)timeKillEvent(m_uTimerID);
+#endif
 }
 
 void CALLBACK CClientProcess::OnTimerEvent(UINT, UINT, DWORD_PTR dwUser, DWORD_PTR, DWORD_PTR)
@@ -324,6 +342,7 @@ void CClientProcess::OnMsg_1004(CMsg* pMsg, CMassiveMsg*)
     DWORD dwValue;
     DWORD dwReceived;
     *pMsg >> dwValue >> dwReceived;
+    // BUG(CL-0974): no guard against an empty file.
     g_ClientNetShared.byFilePercent =
         (BYTE)(100 * dwReceived / g_ClientNetShared.pCurrentFile->dwSize);
     Notify(CLIENT_WM_DOWNLOAD_PROGRESS, 0, (LPARAM)&g_ClientNetShared);
@@ -352,7 +371,7 @@ void CClientProcess::OnMsg_1005(CMsg* pMsg, CMassiveMsg*)
     else if (_stricmp(pCurrent->szName, "Replacer.exe")
              && _stricmp(pCurrent->szName, "SMCReplacer.exe"))
     {
-        LString strPath(pCurrent->szLocalPath);
+        ClientNetString strPath(pCurrent->szLocalPath);
         HANDLE hFile = CreateFileA(strPath.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
                                    OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
         if (hFile == INVALID_HANDLE_VALUE)
@@ -389,6 +408,7 @@ void CClientProcess::OnMsg_1005(CMsg* pMsg, CMassiveMsg*)
         FILE_TRANS_ENTRY* pNext = NULL;
         if (mgr.m_RecvQueue.size())
             pNext = &mgr.m_RecvQueue.front();
+        // BUG(CL-0975): no guard against a zero file count.
         g_ClientNetShared.byTotalPercent =
             (BYTE)(100 * g_ClientNetShared.dwFilesDone / g_ClientNetShared.dwFileCount);
         g_ClientNetShared.pCurrentFile->dwReceivedSize = dwSize;
@@ -423,7 +443,7 @@ void CClientProcess::OnMsg_1006(CMsg* pMsg, CMassiveMsg*)
 // receiving the patch files. Any other module is disconnected.
 void CClientProcess::OnMsg_2001(CMsg* pMsg, CMassiveMsg*)
 {
-    LString strName;
+    ClientNetString strName;
     BYTE byValue;
     *pMsg >> strName >> byValue;
 
@@ -466,7 +486,7 @@ void CClientProcess::OnMsg_2001(CMsg* pMsg, CMassiveMsg*)
         g_ClientNetShared.byTotalPercent = 0;
         g_ClientNetShared.pCurrentFile = NULL;
         g_ClientNetShared.byFilePercent = 0;
-        g_ClientNetShared.strClientPath.assign(pData->m_strClientPath, 0, LString::npos);
+        g_ClientNetShared.strClientPath.assign(pData->m_strClientPath, 0, ClientNetString::npos);
 
         // Where each file is received: the pack file directory for packed files, else the
         // client directory, the file's directory (or "TempPath", except for the replacers)
@@ -628,7 +648,9 @@ void CClientProcess::OnMsg_A102(CMsg* pMsg, CMassiveMsg*)
     {
         CClientNetData* pData = g_pClientNetData;
         *pMsg >> pData->m_dwLoginToken >> pData->m_strAgentHost >> pData->m_wAgentPort;
+#ifndef SRO_CLIENT
         *pMsg >> g_pClientNetData->m_byLoginFlag;
+#endif
         g_pBSNet->DisconnectSession(pMsg->m_dwSessionID, 1);
         g_pClientNetData->m_bReconnecting = 1;
         if (!g_pBSNet->Connect(g_pClientNetData->m_strAgentHost.c_str(),
@@ -645,7 +667,18 @@ void CClientProcess::OnMsg_A102(CMsg* pMsg, CMassiveMsg*)
     LPARAM lParam;
     switch (byError)
     {
-    case 1:     lParam = 2;     break;
+    case 1:
+    {
+#ifdef SRO_CLIENT
+        // The client reads two DWORDs and reports their low words as wParam.
+        DWORD dwLow;
+        DWORD dwHigh;
+        *pMsg >> dwLow >> dwHigh;
+        wParam = MAKELONG(LOWORD(dwLow), LOWORD(dwHigh));
+#endif
+        lParam = 2;
+        break;
+    }
     case 2:
     {
         // Blocked: 1 with the reason and the end of the block.
@@ -665,7 +698,7 @@ void CClientProcess::OnMsg_A102(CMsg* pMsg, CMassiveMsg*)
             st.wHour = dt.wHour;
             st.wMinute = dt.wMinute;
             st.wSecond = dt.wSecond;
-            g_pClientNetData->m_strBlockEndTime.assign(FormatDateTime(&st), 0, LString::npos);
+            g_pClientNetData->m_strBlockEndTime.assign(FormatDateTime(&st), 0, ClientNetString::npos);
             wParam = 1;
             break;
         }
@@ -737,7 +770,7 @@ void CClientProcess::OnMsg_A004(CMsg* pMsg, CMassiveMsg*)
 
 // Header {BYTE 1, WORD part count, WORD opcode} or part {BYTE 0, data}; the complete message
 // is dispatched as a massive message of the inner opcode.
-// BUG(LD-024): a header drops an unfinished message without freeing it, and a part without a
+/// BUG(LD-024) / BUG(CL-0976): a header drops an unfinished message without freeing it, and a part without a
 // header uses the NULL m_pMassive.
 void CClientProcess::OnMsg_600D(CMsg* pMsg, CMassiveMsg*)
 {
@@ -840,6 +873,36 @@ void CClientProcess::OnMsg_2F03(CMsg*, CMassiveMsg*)
     }
 }
 
+/#ifdef SRO_CLIENT
+// The confirmation-code picture: the old one is dropped first.
+void CClientProcess::OnMsg_2322(CMsg* pMsg, CMassiveMsg*)
+{
+    if (g_pConfirmCodeImage)
+        free(g_pConfirmCodeImage);  // operator new is malloc in this CRT
+    g_byConfirmCodeType = 0;
+    g_wConfirmCodeSize = 0;
+    g_pConfirmCodeImage = NULL;
+    ReadConfirmCodeImage(pMsg);
+    Notify(CLIENT_WM_CONFIRM_CODE, 0, 0);
+}
+
+// {BYTE result}, result 2 with two DWORDs whose low words go to wParam.
+void CClientProcess::OnMsg_A323(CMsg* pMsg, CMassiveMsg*)
+{
+    BYTE byResult;
+    *pMsg >> byResult;
+    WPARAM wParam = 0;
+    if (byResult == 2)
+    {
+        DWORD dwLow;
+        DWORD dwHigh;
+        *pMsg >> dwLow >> dwHigh;
+        wParam = MAKELONG(LOWORD(dwLow), LOWORD(dwHigh));
+    }
+    Notify(CLIENT_WM_CONFIRM_CODE_RESULT, wParam, byResult);
+}
+#endif
+
 // {DWORD server IP, WORD port, WORD, BYTE slot count, BYTE own slot, DWORD, DWORD, pair
 // values}: sets up the peer table and answers the server with the datagram 0x6011.
 void CClientProcess::OnMsg_2012(CMsg* pMsg, CMassiveMsg*)
@@ -893,12 +956,14 @@ void CClientProcess::OnMsg_200F(CMsg* pMsg, CMassiveMsg*)
     BYTE bySlot;
     BYTE byReason;
     *pMsg >> bySlot >> byReason;
+    // BUG(CL-0977): the result of the removal is not checked; the notification goes out anyway.
     g_pClientNetData->m_PeerTable.Remove(bySlot);
     Notify(CLIENT_WM_PEER_CHANGED, bySlot, byReason);
 }
 
 void CClientProcess::OnMsg_2013(CMsg* pMsg, CMassiveMsg*)
 {
+    // BUG(CL-0978): no null check of the message.
     pMsg->SkipRemaining();
 }
 
@@ -923,7 +988,7 @@ void ReadPatchFileList(CMassiveMsg* pMassive)
     {
         CLIENT_PATCH_FILE* pFile = new CLIENT_PATCH_FILE;
         pFile->dwReceivedSize = 0;
-        LString str;
+        ClientNetString str;
         pMassive->Read(&pFile->dwID, 4);
         ReadMassiveString(pMassive, &str);
         strcpy_s(pFile->szName, MAX_PATH, str.c_str());
@@ -975,15 +1040,27 @@ void ReadShardList(CMsg* pMsg, DWORD dwFormat)
     while (byMore == 1)
     {
         CLIENT_SHARD* pShard = new CLIENT_SHARD;
+#ifdef SRO_CLIENT
+        // SShardInfo (client/SShardInfo.h): the same fields under the client's names.
+        *pMsg >> pShard->wShardId >> pShard->strName >> pShard->wCurrentUsers >> pShard->wMaxUsers
+              >> pShard->bOperating;
+        if (dwFormat == 1 || dwFormat == 4)
+            *pMsg >> pShard->byFarmId;
+#else
         *pMsg >> pShard->wID >> pShard->strName >> pShard->wCurUsers >> pShard->wMaxUsers
               >> pShard->byStatus;
         if (dwFormat == 1 || dwFormat == 4)
             *pMsg >> pShard->byFarmID;
+#endif
         pData->m_listShards.push_back(pShard);
         *pMsg >> byMore;
     }
 }
 
+// The client's copy (0x4CCAD0) goes with its file transfer manager (Launcher/FileTransMgrFM.cpp,
+// not in the client build yet: its CAutoFileManager is the server form there), so it is only
+// declared for SRO_CLIENT.
+#ifndef SRO_CLIENT
 // BUG(LD-021): the FindFirstFileA handle is never closed.
 BOOL LoadPackFiles(const char* pszDir, CPackFileManager* pManager)
 {
@@ -1026,8 +1103,20 @@ BOOL LoadPackFiles(const char* pszDir, CPackFileManager* pManager)
             return GetLastError() == ERROR_NO_MORE_FILES;
     }
 }
+#endif
 
-LString FormatDateTime(const SYSTEMTIME* pDate)
+#ifdef SRO_CLIENT
+void ReadConfirmCodeImage(CMsg* pMsg)
+{
+    *pMsg >> g_byConfirmCodeType >> g_wConfirmCodeSize;
+    if (g_pConfirmCodeImage)
+        free(g_pConfirmCodeImage);  // operator new is malloc in this CRT
+    g_pConfirmCodeImage = static_cast<SConfirmCodeImageView*>(operator new(g_wConfirmCodeSize));
+    pMsg->ReadBytes(g_pConfirmCodeImage, g_wConfirmCodeSize);
+}
+#endif
+
+ClientNetString FormatDateTime(const SYSTEMTIME* pDate)
 {
     char szDateFormat[MAX_PATH];
     char szTimeFormat[MAX_PATH];
@@ -1048,5 +1137,5 @@ LString FormatDateTime(const SYSTEMTIME* pDate)
                    MAX_PATH);
     strcat_s(szDate, MAX_PATH, " ");
     strcat_s(szDate, MAX_PATH, szTime);
-    return LString(szDate, strlen(szDate));
+    return ClientNetString(szDate, strlen(szDate));
 }

@@ -1,6 +1,15 @@
+#include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager (winsock2.h before windows.h)
 #include "CGame.h"
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "client.h"                             // TopLevelExceptionFilter, g_bDebugMode
+#include "BSNet/security/BlowFish.h"            // CBlowFish (sv.t)
+#include "BSNet/Msg.h"                          // CMsg (the network interface's outgoing message)
+#include "GFXFileManager/JArchiveFm.h"          // CJArchiveFm (divisioninfo.txt)
+#include "CRuntimeClassRegistry.h"              // g_RuntimeClassRegistry (the first process)
+#include "CNInterfaceResource.h"                // g_NInterfaceResource
+#include "CDataManagerCore.h"                   // CharacterVisualChange::CDataManagerCore
+#include "SDistanceIndexView.h"
+#include "CGWorld.h"                            // g_pGWorld (the world loader)
 #include "BSLib/BSDebug.h"                      // BSAssertDialog (0x49E490)
 #include "BSLib/Util/StringCheck.h"             // CStringCheck (m_pStringCheck), CStringLineReader, STRING_SEPARATORS
 #include "GFXFileManager/FileManager.h"         // IFileManager
@@ -27,9 +36,10 @@
 #include "ISNGDynVB.h"
 #include "SRenderContextView.h"
 #include "SResourceManagerView.h"
-#include "SAudioDeviceView.h"
+#include "IDxSound.h"                         // m_pAudioDevice (the CDxSound of the resource manager)
+#include "CStreamingMusicPlayer.h"            // CreateGlobalAudioStream / DestroyGlobalAudioStream
 #include "SWorldView.h"
-#include "SClientNetView.h"
+#include "Launcher/ClientNet.h"               // g_pClientNet (CClientNet)
 #include "SSoundManagerView.h"
 #include "SCharDependentDataView.h"
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
@@ -105,7 +115,7 @@ struct SGlobalIdHashMapView;
 extern SGlobalIdHashMapView g_globalIdHashMap;           // 0x0110AF80 the model / animation / visual records
 extern char                g_GFontCharManager;           // 0x00EEDD28 the CGFontCharManager instance (unported)
 extern char                g_renderCache;                // 0x011131F4 the render cache (unported)
-extern void*               g_pTerrainLightInfo;          // 0x0110F810
+extern char                g_nameTextTable;              // 0x00EEDE90 the text tables
 
 // The render context's device binding (members of the object at 0x01112FB0, reached through the
 // inlined accessors 0xBBDB80 / 0xBBDB90 / 0xBBDAB0) and the render cache shut-down (0xBBDD00).
@@ -127,10 +137,7 @@ extern IDirect3DTexture9* CreateTextureFromFile(IDirect3DDevice9* pDev, IFileMan
 extern int   BindControl(int nArg0, int nArg1, int nArg2);                                            // 0x4FF8C0
 
 // Audio.
-extern void SubmitBufferDesc(void* pDesc);                                                            // 0xA63680
-extern void CreateGlobalAudioStream(HWND hWnd, void* pSoundObject, IFileManager* pMusicFM,
-                                    void (*pfnSubmit)(void* pDesc));                                  // 0xBB6340
-extern void DestroyGlobalAudioStream();                                                               // 0xBB6260
+extern void PostMusicFinishedMessage(LONG lGeneration);                                               // 0xA63680
 extern void DestroyAudioSingleton();                                                                  // 0xA63540
 
 // Shut-down of the data managers.
@@ -141,14 +148,38 @@ extern void (__thiscall* ClearGlobalVisualAssets)(SGlobalIdHashMapView* pMap);  
 extern void (__thiscall* CCharacterDependentData_ClearTrainingCampMembers)(SCharDependentDataView* pData); // 0x992EC0
 extern void (__thiscall* CGFontCharManager_ClearGlyphCache)(void* pManager);                          // 0x8B1F50
 extern void ShutdownAsyncObjects();                                                                   // 0x4FFAA0
-extern void PrepareOverlayRenderState();                                                              // 0x8408C0
+
+// The start-up options (LoadStartupOptions): Setting\SROptionSet.dat and its hotkey table.
+enum { HOTKEY_COUNT = 33 };
+// 0x7778B0: the default virtual-key codes of the 33 hotkeys into padwHotkey; FALSE unless nCount is 33.
+extern BOOL FillDefaultHotkeyVKs(DWORD* padwHotkey, int nCount);                                      // 0x7778B0
+// 0x502680: read SROptionSet.dat (magic 13, key / value records) into the option sets; FALSE when the
+// file does not open.
+extern BOOL LoadClientOptions(const char* pszPath, SDisplaySettings* pDisplay, SAudioOptions* pAudio,
+                              SGameOptions* pGame, DWORD* padwHotkey, BYTE* pbyOptionFlag);          // 0x502680
+// 0x501720: write the option sets to SROptionSet.dat.
+extern void SaveClientOptions(const char* pszPath, const SDisplaySettings* pDisplay, const SAudioOptions* pAudio,
+                              const SGameOptions* pGame, const DWORD* padwHotkey, BYTE byOptionFlag); // 0x501720
+
+// The game data (LoadGameData).
+extern SDistanceIndexView g_distanceToPlayerIndex;   // 0x00EC24C0
+extern SDistanceIndexView g_distanceToCameraIndex;   // 0x00EC24E4
+// 0xEE73C0: the character visual-change table (really the derived CDataManager).
+extern CharacterVisualChange::CDataManagerCore g_charVisualChangeData;
+extern void (__thiscall* GlobalIdHashMap_LoadItemOptionAndTypeNumberTables)(SGlobalIdHashMapView* pMap);   // 0xA9F2E0
+extern void (__thiscall* GlobalIdHashMap_LoadItemOptionVariantTable)(SGlobalIdHashMapView* pMap,
+                                                                     const char* pszPath);                // 0xAA0270
+extern void (__thiscall* CGlobalEffectManager_LoadSkillEffectTables)(SGlobalIdHashMapView* pMap);           // 0xA9EB60
+// 0x840670 (Game.cpp): the intro camera script *pstrIntroName (CIntro 0x56CB10), then every region of the
+// intro's region list is loaded and prepared around (960, 0, 960).
+extern void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE byOption);            // 0x840670
+// 0x840A80 (Game.cpp): register the names / positions of the siege fortress objects with the world.
+extern void InitializeSiegeFortressObjects();                                                         // 0x840A80
+// 0x84C700: the world's render-phase hook (phase 1: the interface render states).
+extern int __cdecl UiRenderStateCallback(int nPhase);                                                 // 0x84C700
 
 // Pack files and text tables.
 
-// The network interface's outgoing message (BSNet CMsg; its header cannot be included after
-// windows.h, so the one member used here is a typed extern).
-class CMsg;
-extern void (__thiscall* CMsg_WriteBytes)(CMsg* pMsg, const void* pSrc, WORD wLength);              // 0x4ACE70
 // 0x2113: the anti-cheat module's answer to the server's challenge (index lib; third-party code).
 extern int sub_B78FD0(const BYTE* pChallenge, BYTE* pResponse, int nParam);                          // 0xB78FD0
 
@@ -159,16 +190,17 @@ extern void (__thiscall* CGInterface_ShowSystemMessageByType)(SGInterfaceView* p
                                                               const wchar_t* pszText);              // 0x7781B0
 extern DWORD g_dwAutoMobItemRefObjId;          // 0x00EEEB7C the ITEM_ETC_AUTOMOB reference object id
 
-// Display modes (Game.cpp, unported): make *pMode the fullscreen mode of the video object (its
-// resolution) and tell the game interface.
-extern void SetViewportAndNotifyGlobalWindows(const D3DDISPLAYMODE* pMode);                         // 0x8354C0
-
 // The debug overlay (RenderOverlay).
 extern char g_szRenderStats[256];              // 0x01101820 "USER:..,PRIM:..,POLYS:.." of the last overlay
 extern int  g_nDebugRefCount;                  // 0x00EC5DC8 the "[Ref:%d]" value (no writer found)
 extern BOOL FormatUnsignedNumber(DWORD dwValue, char* pszOut, int nRadix, size_t nSize, char nPadMode,
                                  char bGrouping);                                                  // 0xBAA2A0
-extern void DrawScreenLine(int x1, int y1, int x2, int y2, DWORD dwColor, float fZ);               // 0x841F30
+
+// 0x00EEF6A8 / 0x0110AFD8: two code pointers LoadGameData calls between the data loads and the entity
+// manager reset. The image holds -1 in both and the client never writes them: they are filled at run
+// time by code outside the client (the protector). Defined here as NULL and called only when set.
+void (__cdecl* g_pfnRuntimeHook_EEF6A8)() = NULL;
+void (__cdecl* g_pfnRuntimeHook_110AFD8)() = NULL;
 
 namespace
 {
@@ -247,17 +279,17 @@ CGame::CGame()
 {
     // Base CGFXMainFrame (0xBA5A50); m_clientMsg (0x8336E0), m_mapOpcodeCounts, m_gameOptions
     // (0x7776C0), m_displaySettings (0x5F7620), m_textureLoading (0xB8BBC0), m_mapRegionNames,
-    // m_mapNames660, the two texture caches (0x848AB0), m_settings (0x503360) and m_timer (0x62BE20)
+    // m_mapDefineValues, the two texture caches (0x848AB0), m_settings (0x503360) and m_timer (0x62BE20)
     // are constructed in declaration order. The pointers the constructor does not write
     // (m_pFontTexture, the pack-file managers, m_pConsole, m_pStringCheck) rely on the static storage
     // of g_Game being zero.
-    m_abVideoOption[2] = 0;
-    m_abVideoOption[0] = 2;
-    m_abVideoOption[1] = 2;
-    m_abVideoOption[3] = 1;
-    m_abVideoOption[4] = 0;
-    m_abVideoOption[5] = 2;
-    m_abVideoOption[6] = 1;
+    m_abSilkCfgOption[SILKCFG_APPLY_TO_OPTIONS] = 0;
+    m_abSilkCfgOption[SILKCFG_QUALITY_PRESET] = 2;
+    m_abSilkCfgOption[SILKCFG_OPTION21] = 2;
+    m_abSilkCfgOption[SILKCFG_SOUND_ON] = 1;
+    m_abSilkCfgOption[SILKCFG_OPTION_4] = 0;
+    m_abSilkCfgOption[SILKCFG_QUALITY_PRESET2] = 2;
+    m_abSilkCfgOption[SILKCFG_DISPLAY_CONFIG] = 1;
     m_audioOptions.anVolume[SAudioOptions::CHANNEL_MUSIC] = 30;
     m_audioOptions.anVolume[SAudioOptions::CHANNEL_SECOND] = 50;
     m_audioOptions.anVolume[SAudioOptions::CHANNEL_THIRD] = 50;
@@ -284,8 +316,8 @@ CGame::CGame()
 
     for ( int i = 0; i < LOADER_PACK_COUNT; ++i )
         m_apLoaderPackFM[i] = NULL;
-    m_settings.dw158 = 1;
-    m_settings.dw15C = 62;
+    m_settings.dwStartCharacter = 1;
+    m_settings.dwStartWeapon = 62;
     m_settings.dwValue118 = 0;
     m_pAudioDevice = NULL;
     m_bShowDebugInfo = 0;
@@ -352,7 +384,7 @@ void CGame::OnTimer(DWORD dwTimerId)
     if ( dwTimerId != TIMER_CONNECTION )
         return;
     KillTimer(TIMER_CONNECTION);
-    if ( !g_pClientNet->vfptr->IsConnected(g_pClientNet) )
+    if ( !g_pClientNet->IsConnected() )
         static_cast<CPSilkroad*>(m_pProcess)->ShowQuitDialog();   // slot 40
 }
 
@@ -392,11 +424,10 @@ char CGame::Initialize(int /*nParam*/)
     // the global music stream, the music volume.
     SResourceManagerView* pResourceManager = g_renderContextView.pResourceManager;   // 0xBBDA50
     m_pAudioDevice = pResourceManager->vfptr->GetAudioDevice(pResourceManager);
-    if ( m_pAudioDevice->vfptr->Initialize(m_pAudioDevice, GetHWnd(), 2, 22, 16, 1, 10.0f) )
+    if ( m_pAudioDevice->Create(GetHWnd(), DSSCL_PRIORITY, 22, 16, 1, 10.0f) )
         g_renderContextView.pAudioDevice = m_pAudioDevice;                              // 0xBBDB40
-    m_pAudioDevice->vfptr->SetDistanceRange(m_pAudioDevice, 100.0f, 300.0f);
-    CreateGlobalAudioStream(GetHWnd(), m_pAudioDevice->vfptr->GetSoundObject(m_pAudioDevice), m_pMusicFM,
-                            SubmitBufferDesc);
+    m_pAudioDevice->SetDistanceRange(100.0f, 300.0f);
+    CreateGlobalAudioStream(GetHWnd(), m_pAudioDevice->GetDirectSound(), m_pMusicFM, PostMusicFinishedMessage);
     if ( m_audioOptions.abMute[SAudioOptions::CHANNEL_MUSIC] )
         g_pSoundManager->vfptr->SetMusicVolume(g_pSoundManager, -10000);
     else
@@ -443,7 +474,7 @@ char CGame::Shutdown()
     CGWnd::DestroyWnd(m_pConsole);
     m_pConsole = NULL;
     DestroyGlobalAudioStream();
-    m_pAudioDevice->vfptr->Release(m_pAudioDevice);
+    m_pAudioDevice->Release();
 
     ReleaseGraphicsObject(m_pMediaFM);
     ReleaseGraphicsObject(m_pMapFM);
@@ -462,9 +493,9 @@ char CGame::Shutdown()
 
     // BUG(CL-1046): the entity manager, terrain and font texture pointers are left dangling.
     if ( g_pEntityManager )
-        g_pEntityManager->Clear();   // slot 8
-    if ( g_pTerrainLightInfo )
-        delete static_cast<CObj*>(g_pTerrainLightInfo);   // scalar deleting destructor (slot 2), flags 1
+        g_pEntityManager->ClearAll();   // slot 8
+    if ( g_pGWorld )
+        delete g_pGWorld;                                  // scalar deleting destructor (slot 2), flags 1
     if ( g_pEntityManager )
         delete g_pEntityManager;                           // the pointer is not cleared (as in the original)
     if ( m_pFontTexture )
@@ -1203,7 +1234,7 @@ void CGame::InitializeEventRefObjIds()
 void CGame::LoadRegionCodes()
 {
     // (The original reads the settings through the accessor of g_Game 0x4F9CA0; this is that object.)
-    LString strPath(m_settings.str164, 0, LString::npos);
+    LString strPath(m_settings.strMediaPath, 0, LString::npos);
     strPath.append("textdata\\regioncode.txt", 23);
     HANDLE hFile = m_pMediaFM->Open(strPath.c_str(), GENERIC_READ, 0);
     if ( hFile == INVALID_HANDLE_VALUE && !BSAssertDialog(2918, kGameSourceFile, "hf != INVALID_HANDLE_VALUE") )
@@ -1444,7 +1475,7 @@ void SendNetMessageNow(CMsgStreamBuffer* pMsg)
         s_listSentOpcodes.pop_front();
 
     WORD wOpcode = pMsg->m_wMsgID;
-    CMsg* pNetMsg = g_pClientNet->vfptr->NewMessage(g_pClientNet, wOpcode, wOpcode == 0x704C);
+    CMsg* pNetMsg = g_pClientNet->AllocMsg(wOpcode, wOpcode == 0x704C);
     if ( s_bShowSentOpcodes )
     {
         if ( g_pCGInterface )
@@ -1459,8 +1490,8 @@ void SendNetMessageNow(CMsgStreamBuffer* pMsg)
 
     BYTE abData[0x1000];
     pMsg->ReadBytes(abData, pMsg->m_nWritten);
-    CMsg_WriteBytes(pNetMsg, abData, (WORD)pMsg->m_nWritten);
-    g_pClientNet->vfptr->SendMsg(g_pClientNet, pNetMsg);
+    pNetMsg->WriteBytes(abData, (WORD)pMsg->m_nWritten);
+    g_pClientNet->SendMsg(pNetMsg);
     if ( g_bDebugMode )
         ++s_dwStatMessages;
 }
@@ -1507,4 +1538,877 @@ void EndNetRequest(WORD wAckOpcode)
     if ( itPending == g_mapRequestPending.end() )
         return;
     itPending->second = 0;
+}
+
+// =====================================================================================================
+// CGame part B2: start-up options, game data, display mode, screen lines, 2D render states
+// =====================================================================================================
+
+namespace
+{
+    // sv.t of Media.pk2: the length of the version text and the Blowfish-encrypted text.
+    struct SVersionFile
+    {
+        DWORD dwLength;          // +0x000
+        char  abData[1020];      // +0x004
+    };
+    C_ASSERT(sizeof(SVersionFile) == 1024);
+
+    // One gateway of a division of divisioninfo.txt (an element of SDivisionInfo::vecGateway).
+    struct SGatewayInfo
+    {
+        BYTE    byIndex;         // +0x00 its position in the division (0xFF for the resize default)
+        LString strAddress;      // +0x04
+    };
+    C_ASSERT(sizeof(SGatewayInfo) == 0x20);
+    C_ASSERT(offsetof(SGatewayInfo, strAddress) == 0x04);
+
+    // One division of divisioninfo.txt (operator new(0x2C); destructor 0x840E20).
+    struct SDivisionInfo
+    {
+        LString                       strName;       // +0x00
+        LVector<SGatewayInfo>::Type   vecGateway;    // +0x1C
+    };
+    C_ASSERT(sizeof(SDivisionInfo) == 0x2C);
+    C_ASSERT(offsetof(SDivisionInfo, vecGateway) == 0x1C);
+
+    // type.txt Language: the language number and the login options the language turns off.
+    struct SLanguageName
+    {
+        const char* pszName;
+        DWORD       dwLanguage;
+        bool        bClearOption12C;     // SClientSettings::by12C
+        bool        bClearOption12E;     // SClientSettings::byLoginOption12E
+        bool        bClearOption129;     // SClientSettings::byLoginOption129
+    };
+    // "Vietnam" is compared too, without any effect.
+    const SLanguageName kLanguageNames[] =
+    {
+        { "Korean",    0, false, false, false },
+        { "Chinese",   1, false, true,  true  },
+        { "Taiwan",    2, false, false, true  },
+        { "Japan",     3, false, false, true  },
+        { "English",   4, true,  false, true  },
+        { "Thailand",  8, true,  false, true  },
+        { "Russia",    9, true,  false, true  },
+        { "Turkey",    7, true,  false, true  },
+        { "Spain",    10, true,  false, true  },
+        { "Arabic",   11, true,  false, true  },
+    };
+
+    // The data tables of LoadGameData: path format (after the media path), data type and the
+    // file-list flag of CGlobalDataManager::LoadData.
+    struct SDataTableFile
+    {
+        const char* pszFormat;
+        int         nDataType;
+        BOOL        bFileList;
+    };
+    const SDataTableFile kSkillTables[] =
+    {
+        { "%stextdata\\refabilitybyitemoptleveldata.txt",   74, FALSE },
+        { "%stextdata\\refskillbyitemoptleveldata.txt",     75, FALSE },
+        { "%stextdata\\refmagicoptbyitemoptleveldata.txt",  76, FALSE },
+        { "%stextdata\\skillmasterydata.txt",                0, FALSE },
+        { "%stextdata\\skilldataenc.txt",                    1, TRUE  },
+        { "%stextdata\\skilldata_virtual.txt",               1, FALSE },
+    };
+    const SDataTableFile kObjectTables[] =
+    {
+        { "%stextdata\\siegefortress.txt",                  54, FALSE },
+        { "%stextdata\\characterdata.txt",                   5, TRUE  },
+        { "%stextdata\\refsetitemgroup.txt",                81, FALSE },
+        { "%stextdata\\itemdata.txt",                        2, TRUE  },
+    };
+    const SDataTableFile kTeleportTables[] =
+    {
+        { "%stextdata\\teleportdata.txt",                   18, FALSE },
+        { "%stextdata\\teleportlink.txt",                   19, FALSE },
+        { "%stextdata\\teleportbuilding.txt",               20, FALSE },
+        { "%stextdata\\worldmap_mapinfo.txt",                3, FALSE },
+        { "%stextdata\\worldmap_localinfo.txt",              4, FALSE },
+    };
+    const SDataTableFile kShopTables[] =
+    {
+        { "%stextdata\\gameguidedata.txt",                   6, FALSE },
+        { "%stextdata\\usableresobjiddata.txt",              7, FALSE },
+        { "%stextdata\\leveldata.txt",                       8, FALSE },
+        { "%stextdata\\actionwnddata.txt",                   9, FALSE },
+        { "%stextdata\\erasableskill.txt",                  12, FALSE },
+        { "%stextdata\\erasablemastery.txt",                13, FALSE },
+        { "%stextdata\\skillgroup.txt",                     23, FALSE },
+        { "%stextdata\\refshop.txt",                        35, FALSE },
+        { "%stextdata\\refshopgroup.txt",                   52, FALSE },
+        { "%stextdata\\refmappingshopgroup.txt",            53, FALSE },
+        { "%stextdata\\refshoptabgroup.txt",                36, FALSE },
+        { "%stextdata\\refshoptab.txt",                     37, FALSE },
+        { "%stextdata\\refmappingshopwithtab.txt",          38, FALSE },
+        { "%stextdata\\refpackageitem.txt",                 39, FALSE },
+        { "%stextdata\\refscrapofpackageitem.txt",          41, FALSE },
+        { "%stextdata\\refshopgoods.txt",                   40, FALSE },
+        { "%stextdata\\refpricepolicyofitem.txt",           42, FALSE },
+        { "%stextdata\\refaccesspermissionofshop.txt",      43, FALSE },
+        { "%stextdata\\reftreatitemofshop.txt",             44, FALSE },
+        { "%stextdata\\refrewardpolicytosellpackageitem.txt", 46, FALSE },
+        { "%stextdata\\refrewardpolicytobuyscrapitem.txt",  45, FALSE },
+        { "%stextdata\\refrewardpolicytosellscrapitem.txt", 47, FALSE },
+        { "%stextdata\\refconditiontosellpackageitem.txt",  48, FALSE },
+        { "%stextdata\\refconditiontobuyscrapitem.txt",     49, FALSE },
+        { "%stextdata\\refconditiontosellscrapitem.txt",    50, FALSE },
+        { "%stextdata\\shopitemstockquantity.txt",          51, FALSE },
+        { "%stextdata\\refshopitemstockperiod.txt",         86, FALSE },
+        { "%stextdata\\mallitemmenulistdata.txt",           85, FALSE },
+        { "%stextdata\\npcchat.txt",                        21, FALSE },
+    };
+    const SDataTableFile kQuestTables[] =
+    {
+        { "%stextdata\\magicoption.txt",                    24, FALSE },
+        { "%stextdata\\magicoptionassign.txt",              66, FALSE },
+        { "%stextdata\\questdata.txt",                      25, FALSE },
+        { "%stextdata\\questcontentsdata.txt",              26, FALSE },
+        { "%stextdata\\refqusetreward.txt",                 95, FALSE },
+        { "%stextdata\\refquestrewarditems.txt",            94, FALSE },
+        { "%stextdata\\refeventreward.txt",                101, FALSE },
+        { "%stextdata\\refeventrewarditems.txt",           100, FALSE },
+        { "%stextdata\\npcpos.txt",                         29, FALSE },
+        { "%stextdata\\dg.txt",                             28, FALSE },
+        { "%stextdata\\gachaitemset.txt",                   30, FALSE },
+        { "%stextdata\\gachanpcmap.txt",                    31, FALSE },
+        { "%stextdata\\refgachatreeforclientuidata.txt",    67, FALSE },
+        { "%stextdata\\fmncategorytreedata.txt",            33, FALSE },
+        { "%stextdata\\fmntidgroupmapdata.txt",             34, FALSE },
+        { "%stextdata\\levelgold.txt",                      32, FALSE },
+    };
+    const SDataTableFile kWorldTables[] =
+    {
+        { "%stextdata\\eventzonedata.txt",                  55, FALSE },
+        { "%stextdata\\gameworlddata.txt",                  56, FALSE },
+        { "%stextdata\\gameworldconfigdata.txt",            87, FALSE },
+        { "%stextdata\\siegefortressitemforge.txt",         58, FALSE },
+        { "%stextdata\\siegefortressbattlerank.txt",        59, FALSE },
+        { "%stextdata\\atstructeffect.txt",                 57, FALSE },
+        { "%stextdata\\siegestructupgradedata.txt",         60, FALSE },
+        { "%stextdata\\refsiegeblessbuff.txt",             103, FALSE },
+        { "%stextdata\\siegefortressreward.txt",           102, FALSE },
+        { "%stextdata\\refsiegedungeon.txt",               104, FALSE },
+        { "%stextdata\\hwanleveldata.txt",                  68, FALSE },
+        { "%stextdata\\eventdata.txt",                      69, FALSE },
+        { "%sevent\\event_npc_look.txt",                    72, FALSE },
+        { "%stextdata\\itemeffect.txt",                     77, FALSE },
+        { "%stextdata\\refoptionalteleport.txt",            78, FALSE },
+        { "%stextdata\\eventguidedata.txt",                 79, FALSE },
+        { "%stextdata\\item_grouping.txt",                  80, FALSE },
+        { "%stextdata\\refmagicoptgroup.txt",               91, FALSE },
+        { "%stextdata\\specialnpcdata.txt",                 82, FALSE },
+        { "%stextdata\\maxtradescaledata.txt",              83, FALSE },
+        { "%stextdata\\worldmapguidedata.txt",              89, FALSE },
+        { "%stextdata\\worldmapguidedata_region.txt",       93, FALSE },
+        { "%stextdata\\eventword.txt",                      90, FALSE },
+        { "%stextdata\\collectionbook_theme.txt",           97, FALSE },
+        { "%stextdata\\collectionbook_item.txt",            98, FALSE },
+        { "%stextdata\\groupworld_config_forclient.txt",   106, FALSE },
+        { "%stextdata\\refrentitem.txt",                    99, FALSE },
+    };
+
+    // The distance indexes get one node block each (LoadGameData).
+    const DWORD kDistanceIndexNodes = 10000;
+    C_ASSERT(sizeof(SDistanceIndexNode) == 0x1C);
+
+    // The pre-transformed vertex of DrawScreenLine (D3DFVF_XYZRHW).
+    struct SScreenLineVertex
+    {
+        float x;
+        float y;
+        float z;
+        float rhw;
+    };
+    C_ASSERT(sizeof(SScreenLineVertex) == 16);
+
+    // The data tables aTables of pFM (each path formatted with the media path).
+    template <size_t N>
+    void LoadDataTables(IFileManager* pFM, const LString& strMediaPath, const SDataTableFile (&aTables)[N])
+    {
+        char szPath[512];
+        for ( size_t i = 0; i < N; ++i )
+        {
+            sprintf_s(szPath, sizeof(szPath), aTables[i].pszFormat, strMediaPath.c_str());
+            g_GlobalDataManager.LoadData(pFM, szPath, aTables[i].nDataType, aTables[i].bFileList);
+        }
+    }
+
+    // A text file of pFM read whole into a new buffer with a terminator (operator new: release it
+    // with free); NULL when the file does not open.
+    char* ReadPackTextFile(IFileManager* pFM, const char* pszName, DWORD* pdwSize)
+    {
+        HANDLE hFile = pFM->Open(pszName, GENERIC_READ, 0);
+        if ( hFile == INVALID_HANDLE_VALUE )
+            return NULL;
+        DWORD dwSize = pFM->GetFileSize(hFile, NULL);
+        char* pszText = static_cast<char*>(operator new(dwSize + 1));
+        pszText[dwSize] = 0;
+        DWORD dwRead;
+        pFM->Read(hFile, pszText, dwSize, &dwRead);
+        pFM->Close(hFile);
+        *pdwSize = dwSize;
+        return pszText;
+    }
+
+    // The separators of option.txt and type.txt: '=' (ends the token and belongs to it), '"', ',', ' '.
+    void AddOptionSeparators(STRING_SEPARATORS& separators)
+    {
+        separators.Add('=', 1);
+        separators.Add('"', 0);
+        separators.Add(',', 0);
+        separators.Add(' ', 0);
+    }
+
+    // type.txt keys are compared ignoring case and kana type.
+    bool IsTypeFileKey(const LString& strToken, const char* pszKey)
+    {
+        return CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE | NORM_IGNOREKANATYPE, pszKey, lstrlenA(pszKey),
+                              strToken.c_str(), lstrlenA(strToken.c_str())) == CSTR_EQUAL;
+    }
+}
+
+// 0x835250
+void CGame::ApplyGameOptions(const SGameOptions* pOptions)
+{
+    m_gameOptions = *pOptions;
+}
+
+// 0x8469C0
+void CGame::LoadStartupOptions()
+{
+    // The first process. (option.txt has a StartProcess key, but its value is not read.)
+    LString strStartProcess("CPSVersionCheck", 15);
+
+    // The command line: after its first '/' the numbers "<mode> <division> <gateway>" (only while the
+    // mode is still 0).
+    const char* pszCommandLine = GetCommandLineA();
+    LString strCommandLine(pszCommandLine, strlen(pszCommandLine));
+    size_t nSlash = strCommandLine.find('/', 0);
+    if ( nSlash != LString::npos )
+    {
+        strCommandLine.assign(strCommandLine.substr(nSlash + 1), 0, LString::npos);
+        if ( !strCommandLine.empty() && !m_settings.dwValue118 )
+            sscanf_s(strCommandLine.c_str(), "%d %d %d", &m_settings.dwValue118, &m_settings.nDivisionIndex,
+                     &m_settings.nGatewayIndex);
+    }
+
+    // The client version: sv.t holds the Blowfish-encrypted version number (key "SILKROADVERSION",
+    // of which the cipher uses the first 8 bytes).
+    HANDLE hVersion = m_pMediaFM->Open("sv.t", GENERIC_READ, 0);
+    if ( hVersion == INVALID_HANDLE_VALUE )
+    {
+        // "Version \xc1\xa4\xba\xb8\xb8\xa6 \xc0\xd0\xc0\xbb\xbc\xf6 \xbe\xf8\xb4\xd9." (CP949: the version cannot be read).
+        MessageBoxA(NULL, "Version \xc1\xa4\xba\xb8\xb8\xa6 \xc0\xd0\xc0\xbb\xbc\xf6 \xbe\xf8\xb4\xd9.", "", MB_OK);
+    }
+    else
+    {
+        SVersionFile versionFile;
+        DWORD dwRead;
+        m_pMediaFM->Read(hVersion, &versionFile, sizeof(versionFile), &dwRead);
+        m_pMediaFM->Close(hVersion);
+        char szKey[16] = { 0 };
+        strcpy_s(szKey, sizeof(szKey), "SILKROADVERSION");
+        char szVersion[1024];
+        memset(szVersion, 0, sizeof(szVersion));
+        CBlowFish blowFish;
+        blowFish.Initialize(reinterpret_cast<const BYTE*>(szKey), 8);
+        blowFish.Decrypt(versionFile.abData, szVersion, versionFile.dwLength);
+        m_settings.dwClientVersion = atol(szVersion);
+    }
+
+    // divisioninfo.txt: a locale byte, then the divisions (name, gateways (address, one more byte)).
+    // The command line's division / gateway gives the gateway address. Without the file nothing else
+    // is loaded.
+    CJArchiveFm archive;
+    if ( !m_pMediaFM->OpenArchive(&archive, "divisioninfo.txt", GENERIC_READ, 0) )
+    {
+        MessageBoxA(NULL, "divisioninfo.txt open fail", "Error", MB_OK);
+        return;
+    }
+    LVector<SDivisionInfo*>::Type vecDivisions;
+    BYTE byLocale;
+    archive.ReadValue(byLocale);   // not used
+    BYTE byDivisionCount;
+    archive.ReadValue(byDivisionCount);
+    for ( BYTE byDivision = 0; byDivision < byDivisionCount; ++byDivision )
+    {
+        SDivisionInfo* pDivision = new SDivisionInfo;
+        archive.ReadString(pDivision->strName);
+        BYTE byGatewayCount;
+        archive.ReadValue(byGatewayCount);
+        SGatewayInfo emptyGateway;
+        emptyGateway.byIndex = 0xFF;
+        pDivision->vecGateway.resize(byGatewayCount, emptyGateway);
+        for ( BYTE byGateway = 0; byGateway < byGatewayCount; ++byGateway )
+        {
+            SGatewayInfo& gateway = pDivision->vecGateway[byGateway];
+            gateway.byIndex = byGateway;
+            archive.ReadString(gateway.strAddress);
+            BYTE byUnused;
+            archive.ReadValue(byUnused);
+        }
+        vecDivisions.push_back(pDivision);
+    }
+    // (Checked indexing: an index out of range ends the client, as in the original.)
+    const char* pszGateway =
+        vecDivisions[m_settings.nDivisionIndex]->vecGateway[m_settings.nGatewayIndex].strAddress.c_str();
+    m_settings.strGatewayAddress.assign(pszGateway, strlen(pszGateway));
+    for ( size_t i = 0; i < vecDivisions.size(); ++i )
+    {
+        if ( vecDivisions[i] )
+            delete vecDivisions[i];
+    }
+    vecDivisions.clear();
+
+    // gateport.txt: the gateway port as text.
+    char szGatewayPort[8] = { 0 };   // BUG(CL-1048): eight characters leave no terminator
+    HANDLE hPort = m_pMediaFM->Open("gateport.txt", GENERIC_READ, 0);
+    if ( hPort != INVALID_HANDLE_VALUE )
+    {
+        DWORD dwRead;
+        m_pMediaFM->Read(hPort, szGatewayPort, sizeof(szGatewayPort), &dwRead);
+        m_pMediaFM->Close(hPort);
+        if ( strlen(szGatewayPort) )
+            m_settings.wGatewayPort = (WORD)atol(szGatewayPort);
+    }
+
+    // config\option.txt: <key> "<value>" lines.
+    DWORD dwSize;
+    LString strToken;
+    if ( char* pszText = ReadPackTextFile(m_pMediaFM, "config\\option.txt", &dwSize) )
+    {
+        CStringLineReader reader(TRUE, TRUE);
+        reader.Attach(pszText, dwSize);
+        STRING_SEPARATORS separators;
+        AddOptionSeparators(separators);
+        while ( CStringProcess* pLine = reader.NextNonEmptyLine() )
+        {
+            pLine->ReadToken(&strToken, &separators, true, false);
+            const char* pszKey = strToken.c_str();
+            if ( !strcmp("StartProcess", pszKey) )
+                continue;
+            if ( !strcmp("Id", pszKey) )
+            {
+                pLine->SkipTo('"', true);
+                pLine->ReadToken(&strToken, &separators, true, false);
+                MultiToWide(strToken.c_str(), &m_settings.strAccountId);
+            }
+            else if ( !strcmp("Map", pszKey) )
+            {
+                pLine->SkipTo('"', true);
+                pLine->ReadInt(NULL, true);   // read, not used
+            }
+            else if ( !strcmp("StartCharacter", pszKey) )
+            {
+                pLine->SkipTo('"', true);
+                m_settings.dwStartCharacter = pLine->ReadInt(NULL, true);
+            }
+            else if ( !strcmp("StartWeapon", pszKey) )
+            {
+                pLine->SkipTo('"', true);
+                m_settings.dwStartWeapon = pLine->ReadInt(NULL, true);
+            }
+            else if ( !strcmp("IntroName", pszKey) )
+            {
+                pLine->SkipTo('"', true);
+                pLine->ReadToken(&strToken, &separators, true, false);
+                m_settings.strIntroName.assign(strToken, 0, LString::npos);
+            }
+            else if ( !strcmp("IntroBGM", pszKey) )
+            {
+                pLine->SkipTo('"', true);
+                pLine->ReadToken(&strToken, &separators, true, false);
+                m_settings.strTitleMusic.assign(strToken, 0, LString::npos);
+            }
+        }
+        free(pszText);   // operator new is malloc in this CRT
+    }
+
+    // <program dir>SilkCfg.dat (version < 4): m_dw530, the requested resolution and the option bytes
+    // (the two flags stored as bytes, the last two only in version 3).
+    LString strSilkCfgPath = m_szProgramDir + LString("SilkCfg.dat", 11);
+    HANDLE hSilkCfg = CreateFileA(strSilkCfgPath.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                                  FILE_ATTRIBUTE_NORMAL, NULL);
+    if ( hSilkCfg != INVALID_HANDLE_VALUE )
+    {
+        DWORD dwVersion = 0;
+        DWORD dwRead;
+        ReadFile(hSilkCfg, &dwVersion, sizeof(dwVersion), &dwRead, NULL);
+        if ( dwVersion < 4 )
+        {
+            ReadFile(hSilkCfg, &m_dw530, sizeof(m_dw530), &dwRead, NULL);
+            ReadFile(hSilkCfg, &m_nRequestedWidth, sizeof(m_nRequestedWidth), &dwRead, NULL);
+            ReadFile(hSilkCfg, &m_nRequestedHeight, sizeof(m_nRequestedHeight), &dwRead, NULL);
+            ReadFile(hSilkCfg, &m_abSilkCfgOption[SILKCFG_QUALITY_PRESET], 1, &dwRead, NULL);
+            ReadFile(hSilkCfg, &m_abSilkCfgOption[SILKCFG_OPTION21], 1, &dwRead, NULL);
+            BYTE byFlag = 0;
+            ReadFile(hSilkCfg, &byFlag, 1, &dwRead, NULL);
+            m_abSilkCfgOption[SILKCFG_APPLY_TO_OPTIONS] = byFlag != 0;
+            ReadFile(hSilkCfg, &byFlag, 1, &dwRead, NULL);
+            m_abSilkCfgOption[SILKCFG_SOUND_ON] = byFlag != 0;
+            ReadFile(hSilkCfg, &m_abSilkCfgOption[SILKCFG_OPTION_4], 1, &dwRead, NULL);
+            if ( dwVersion == 3 )
+            {
+                ReadFile(hSilkCfg, &m_abSilkCfgOption[SILKCFG_QUALITY_PRESET2], 1, &dwRead, NULL);
+                ReadFile(hSilkCfg, &m_abSilkCfgOption[SILKCFG_DISPLAY_CONFIG], 1, &dwRead, NULL);
+            }
+        }
+        CloseHandle(hSilkCfg);
+    }
+    if ( (DWORD)m_nRequestedWidth < 800 || (DWORD)m_nRequestedHeight < 600 )
+    {
+        m_dw530 = 1;
+        m_nRequestedWidth = 1024;
+        m_nRequestedHeight = 768;
+        m_abSilkCfgOption[SILKCFG_QUALITY_PRESET] = 2;
+        m_abSilkCfgOption[SILKCFG_OPTION21] = 2;
+        m_abSilkCfgOption[SILKCFG_APPLY_TO_OPTIONS] = 0;
+        m_abSilkCfgOption[SILKCFG_SOUND_ON] = 1;
+        m_abSilkCfgOption[SILKCFG_OPTION_4] = 0;
+        m_abSilkCfgOption[SILKCFG_QUALITY_PRESET2] = 2;
+        m_abSilkCfgOption[SILKCFG_DISPLAY_CONFIG] = 1;
+    }
+
+    // type.txt of Media.pk2: Language, GameType, GameGuard, MarkFTPAddr, MarkFTPPath. Each key test
+    // reads the current token, which a matched key has replaced by its value.
+    if ( char* pszText = ReadPackTextFile(m_pMediaFM, "type.txt", &dwSize) )
+    {
+        CStringLineReader reader(TRUE, TRUE);
+        reader.Attach(pszText, dwSize);
+        STRING_SEPARATORS separators;
+        AddOptionSeparators(separators);
+        while ( CStringProcess* pLine = reader.NextNonEmptyLine() )
+        {
+            pLine->ReadToken(&strToken, &separators, true, false);
+            if ( IsTypeFileKey(strToken, "Language") )
+            {
+                pLine->SkipTo('"', true);
+                pLine->ReadToken(&strToken, &separators, true, false);
+                for ( size_t i = 0; i < sizeof(kLanguageNames) / sizeof(kLanguageNames[0]); ++i )
+                {
+                    const SLanguageName& language = kLanguageNames[i];
+                    if ( strcmp(language.pszName, strToken.c_str()) )
+                        continue;
+                    m_settings.dwLanguage = language.dwLanguage;
+                    if ( language.bClearOption12C )
+                        m_settings.by12C = 0;
+                    if ( language.bClearOption12E )
+                        m_settings.byLoginOption12E = 0;
+                    if ( language.bClearOption129 )
+                        m_settings.byLoginOption129 = 0;
+                }
+            }
+            if ( IsTypeFileKey(strToken, "GameType") )
+            {
+                pLine->SkipTo('"', true);
+                pLine->ReadToken(&strToken, &separators, true, false);
+                if ( !strcmp("Silkroad", strToken.c_str()) )
+                {
+                    m_settings.strGameName.assign("Silkroad", 8);
+                    m_settings.nGameType = 0;
+                }
+                if ( !strcmp("Silkroad_TestIn", strToken.c_str()) )
+                {
+                    m_settings.strGameName.assign("Silkroad_TestIn", 15);
+                    m_settings.nGameType = 1;
+                }
+                if ( !strcmp("Silkroad_TestExt", strToken.c_str()) )
+                {
+                    m_settings.strGameName.assign("Silkroad_TestExt", 16);
+                    m_settings.nGameType = 2;
+                }
+            }
+            if ( IsTypeFileKey(strToken, "GameGuard") )
+            {
+                pLine->SkipTo('"', true);
+                pLine->ReadToken(&m_settings.strGameGuard, &separators, true, false);
+            }
+            if ( IsTypeFileKey(strToken, "MarkFTPAddr") )
+            {
+                pLine->SkipTo('"', true);
+                pLine->ReadToken(&m_settings.strMarkFtpAddr, &separators, true, false);
+            }
+            if ( IsTypeFileKey(strToken, "MarkFTPPath") )
+            {
+                pLine->SkipTo('"', true);
+                pLine->ReadToken(&m_settings.strMarkFtpPath, &separators, true, false);
+            }
+        }
+        free(pszText);   // operator new is malloc in this CRT
+    }
+
+    // config\define.txt: <name> <value> lines into m_mapDefineValues; a value of 0 becomes 1 (the
+    // original logs "%s Value 0 => 1" through a debug print that is empty in this client).
+    if ( char* pszText = ReadPackTextFile(m_pMediaFM, "config\\define.txt", &dwSize) )
+    {
+        CStringLineReader reader(TRUE, TRUE);
+        reader.Attach(pszText, dwSize);
+        STRING_SEPARATORS separators;
+        separators.Add('=', 1);
+        separators.Add('"', 0);
+        separators.Add(',', 0);
+        separators.Add(' ', 0);
+        separators.Add('\t', 0);
+        while ( CStringProcess* pLine = reader.NextNonEmptyLine() )
+        {
+            pLine->ReadToken(&strToken, &separators, true, false);
+            int nValue = pLine->ReadInt(NULL, true);
+            if ( !nValue )
+                nValue = 1;
+            m_mapDefineValues[strToken] = nValue;
+        }
+        // BUG(CL-1049): pszText is never released.
+    }
+
+    // The first process; a CPSMission start forces the windowed layout and mode 1.
+    m_settings.pStartProcessClass = g_RuntimeClassRegistry.FindClass(strStartProcess);
+    if ( strStartProcess.compare(0, strStartProcess.size(), "CPSMission", 10) )
+    {
+        m_settings.bForceWindowed = 0;
+    }
+    else
+    {
+        m_settings.bForceWindowed = 1;
+        m_settings.dwValue118 = 1;
+    }
+
+    // The registry key and the media path ("server_dep\<game of the mode>\", lower case).
+    m_settings.strRegistryKey.assign("Software\\Joymax\\", 16);
+    m_settings.strRegistryKey.append(m_settings.strGameName, 0, LString::npos);
+    m_settings.strMediaPath.assign("server_dep\\", 11);
+    if ( m_settings.dwValue118 == 1 )
+        m_settings.strMediaPath.append("Silkroad_TestIn", 15);
+    else if ( m_settings.dwValue118 == 6 )
+        m_settings.strMediaPath.append("Silkroad_TestExt", 16);
+    else
+        m_settings.strMediaPath.append("Silkroad", 8);
+    m_settings.strMediaPath.append("\\", 1);
+    _strlwr_s(&m_settings.strMediaPath[0], m_settings.strMediaPath.size() + 1);
+
+    // The option sets: the defaults, Setting\Exception.dat (the driver check flag), then
+    // Setting\SROptionSet.dat (written with the defaults when it cannot be read).
+    SDisplaySettings displaySettings;
+    SGameOptions gameOptions;
+    SAudioOptions audioOptions;
+    audioOptions.anVolume[SAudioOptions::CHANNEL_MUSIC] = 30;
+    audioOptions.anVolume[SAudioOptions::CHANNEL_SECOND] = 50;
+    audioOptions.anVolume[SAudioOptions::CHANNEL_THIRD] = 50;
+    audioOptions.abMute[SAudioOptions::CHANNEL_MUSIC] = 0;
+    audioOptions.abMute[SAudioOptions::CHANNEL_SECOND] = 0;
+    audioOptions.abMute[SAudioOptions::CHANNEL_THIRD] = 0;
+
+    char szPath[512];
+    sprintf_s(szPath, sizeof(szPath), "%s\\Setting\\Exception.dat", m_szProgramDir);
+    HANDLE hException = CreateFileA(szPath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL,
+                                    NULL);
+    if ( hException != INVALID_HANDLE_VALUE )
+    {
+        DWORD dwVersion = 0;
+        DWORD dwRead;
+        ReadFile(hException, &dwVersion, sizeof(dwVersion), &dwRead, NULL);
+        ReadFile(hException, &m_settings.bCheckGraphicDriver, 1, &dwRead, NULL);
+        CloseHandle(hException);
+    }
+
+    char szOptionPath[512];
+    StringCchPrintfA(szOptionPath, sizeof(szOptionPath), "%s\\Setting\\%s", m_szProgramDir, "SROptionSet.dat");
+    DWORD adwHotkey[HOTKEY_COUNT];
+    FillDefaultHotkeyVKs(adwHotkey, HOTKEY_COUNT);
+    BYTE byOptionFlag = 0;
+    if ( !LoadClientOptions(szOptionPath, &displaySettings, &audioOptions, &gameOptions, adwHotkey, &byOptionFlag) )
+        SaveClientOptions(szOptionPath, &displaySettings, &audioOptions, &gameOptions, adwHotkey, byOptionFlag);
+
+    // SilkCfg.dat asks once for its settings to replace the option sets: clear the request, write the
+    // file back as version 3, then the resolution, presets, display configuration and sound switch go
+    // into the option sets, which are applied and saved.
+    if ( m_abSilkCfgOption[SILKCFG_APPLY_TO_OPTIONS] )
+    {
+        m_abSilkCfgOption[SILKCFG_APPLY_TO_OPTIONS] = 0;
+        HANDLE hSilkCfgOut = CreateFileA(strSilkCfgPath.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
+                                         FILE_ATTRIBUTE_NORMAL, NULL);
+        if ( hSilkCfgOut != INVALID_HANDLE_VALUE )
+        {
+            DWORD dwWritten;
+            DWORD dwVersion = 3;
+            WriteFile(hSilkCfgOut, &dwVersion, sizeof(dwVersion), &dwWritten, NULL);
+            WriteFile(hSilkCfgOut, &m_dw530, sizeof(m_dw530), &dwWritten, NULL);
+            WriteFile(hSilkCfgOut, &m_nRequestedWidth, sizeof(m_nRequestedWidth), &dwWritten, NULL);
+            WriteFile(hSilkCfgOut, &m_nRequestedHeight, sizeof(m_nRequestedHeight), &dwWritten, NULL);
+            WriteFile(hSilkCfgOut, &m_abSilkCfgOption[SILKCFG_QUALITY_PRESET], 1, &dwWritten, NULL);
+            WriteFile(hSilkCfgOut, &m_abSilkCfgOption[SILKCFG_OPTION21], 1, &dwWritten, NULL);
+            BYTE byFlag = m_abSilkCfgOption[SILKCFG_APPLY_TO_OPTIONS] != 0;
+            WriteFile(hSilkCfgOut, &byFlag, 1, &dwWritten, NULL);
+            byFlag = m_abSilkCfgOption[SILKCFG_SOUND_ON] != 0;
+            WriteFile(hSilkCfgOut, &byFlag, 1, &dwWritten, NULL);
+            WriteFile(hSilkCfgOut, &m_abSilkCfgOption[SILKCFG_OPTION_4], 1, &dwWritten, NULL);
+            WriteFile(hSilkCfgOut, &m_abSilkCfgOption[SILKCFG_QUALITY_PRESET2], 1, &dwWritten, NULL);
+            WriteFile(hSilkCfgOut, &m_abSilkCfgOption[SILKCFG_DISPLAY_CONFIG], 1, &dwWritten, NULL);
+            CloseHandle(hSilkCfgOut);
+        }
+
+        if ( m_abSilkCfgOption[SILKCFG_DISPLAY_CONFIG] == 1 )
+            displaySettings.nSelected = 0;
+        else if ( m_abSilkCfgOption[SILKCFG_DISPLAY_CONFIG] == 2 )
+            displaySettings.nSelected = 1;
+        for ( int nConfig = 0; nConfig < SDisplaySettings::CONFIG_COUNT; ++nConfig )
+        {
+            SDisplayConfig& config = displaySettings.aConfig[nConfig];
+            config.nScreenHeight = m_nRequestedHeight;
+            config.nScreenWidth = m_nRequestedWidth;
+            BYTE byPreset = nConfig == 0 ? m_abSilkCfgOption[SILKCFG_QUALITY_PRESET]
+                                         : m_abSilkCfgOption[SILKCFG_QUALITY_PRESET2];
+            if ( byPreset <= SDisplayConfig::PRESET_3 )
+            {
+                config.ApplyPreset(byPreset);
+                config.byPreset = byPreset;
+            }
+            config.byOption21 = m_abSilkCfgOption[SILKCFG_OPTION21];
+        }
+        BYTE bMute = m_abSilkCfgOption[SILKCFG_SOUND_ON] == 0;
+        audioOptions.abMute[SAudioOptions::CHANNEL_MUSIC] = bMute;
+        audioOptions.abMute[SAudioOptions::CHANNEL_SECOND] = bMute;
+        audioOptions.abMute[SAudioOptions::CHANNEL_THIRD] = bMute;
+        ApplyVideoOptions(&displaySettings);
+        ApplyAudioOptions(&audioOptions);
+        ApplyGameOptions(&gameOptions);
+        StringCchPrintfA(szOptionPath, sizeof(szOptionPath), "%s\\Setting\\%s", m_szProgramDir, "SROptionSet.dat");
+        SaveClientOptions(szOptionPath, &displaySettings, &audioOptions, &gameOptions, adwHotkey, byOptionFlag);
+    }
+
+    // A selected resolution below 800 x 600 becomes 1024 x 768; then the option sets are applied.
+    SDisplayConfig& selectedConfig = displaySettings.GetSelectedConfig();
+    if ( selectedConfig.nScreenWidth < 800 || selectedConfig.nScreenHeight < 600 )
+    {
+        selectedConfig.nScreenWidth = 1024;
+        selectedConfig.nScreenHeight = 768;
+    }
+    ApplyVideoOptions(&displaySettings);
+    ApplyAudioOptions(&audioOptions);
+    ApplyGameOptions(&gameOptions);
+}
+
+// 0x844CD0
+char CGame::LoadGameData()
+{
+    // The two distance indexes get their node blocks.
+    SDistanceIndexView* apDistanceIndex[] = { &g_distanceToPlayerIndex, &g_distanceToCameraIndex };
+    for ( int i = 0; i < 2; ++i )
+    {
+        SDistanceIndexView* pIndex = apDistanceIndex[i];
+        pIndex->pFirstBlock = operator new(kDistanceIndexNodes * sizeof(SDistanceIndexNode));
+        pIndex->pNextFree = pIndex->pFirstBlock;
+        pIndex->nCapacity = kDistanceIndexNodes;
+        pIndex->nCount = 0;
+        pIndex->pRoot = NULL;
+    }
+
+    // The map information and the navigation data of Data.pk2.
+    g_worldView.vfptr->LoadMapInfo(&g_worldView);                // slot 39
+    g_pRegionManager->Load(m_pDataFM, m_szProgramDir, 0, 0);     // slot 1
+    g_pRegionManager->ActivateMeshes(0);                         // slot 26
+
+    // The data tables of Media.pk2, with the indexes built after the skills and the objects.
+    const LString& strMediaPath = m_settings.strMediaPath;
+    char szPath[512];
+    LoadDataTables(m_pMediaFM, strMediaPath, kSkillTables);
+    g_GlobalDataManager.BuildSkillAndMasteryIndexes();
+    LoadDataTables(m_pMediaFM, strMediaPath, kObjectTables);
+    g_GlobalDataManager.BuildSpecialItemIndex();
+    LoadDataTables(m_pMediaFM, strMediaPath, kTeleportTables);
+    sprintf_s(szPath, sizeof(szPath), "%stextdata\\worldmap_instanceinfo.txt", strMediaPath.c_str());
+    if ( !m_pMediaFM->Access(szPath, 0) )
+        g_GlobalDataManager.LoadData(m_pMediaFM, szPath, 71, FALSE);
+    LoadDataTables(m_pMediaFM, strMediaPath, kShopTables);
+    sprintf_s(szPath, sizeof(szPath), "%stextdata\\messagetipdata.txt", strMediaPath.c_str());
+    g_GlobalDataManager.LoadMessageTipData(m_pMediaFM, szPath, 22);
+    LoadDataTables(m_pMediaFM, strMediaPath, kQuestTables);
+
+    // The name filter of the language, and silk.dat.
+    m_pStringCheck = new CStringCheck((int)m_settings.dwLanguage);
+    sprintf_s(szPath, sizeof(szPath), "%stextdata\\abusefilter.txt", strMediaPath.c_str());
+    m_pStringCheck->LoadFromFile(szPath, m_pMediaFM);
+    sprintf_s(szPath, sizeof(szPath), "silk.dat");
+    g_GlobalDataManager.LoadBinaryData(m_pMediaFM, szPath);
+
+    LoadDataTables(m_pMediaFM, strMediaPath, kWorldTables);
+
+    // The item option tables, the region codes and the sound tables.
+    GlobalIdHashMap_LoadItemOptionAndTypeNumberTables(&g_globalIdHashMap);
+    GlobalIdHashMap_LoadItemOptionVariantTable(&g_globalIdHashMap, "resinfo\\itemrare.txt");
+    GlobalIdHashMap_LoadItemOptionVariantTable(&g_globalIdHashMap, "resinfo\\itemoptionefp.txt");
+    LoadRegionCodes();
+    m_pSoundBody->LoadSoundTables();   // slot 8
+
+    sprintf_s(szPath, sizeof(szPath), "%stextdata\\force_addobject.txt", strMediaPath.c_str());
+    g_GlobalDataManager.LoadData(m_pMediaFM, szPath, 61, FALSE);
+
+    // The world objects, the skill effects and the character visual changes.
+    g_GlobalDataManager.CreateRegisteredWorldObjects();
+    InitializeSiegeFortressObjects();
+    CGlobalEffectManager_LoadSkillEffectTables(&g_globalIdHashMap);
+    g_charVisualChangeData.LoadData();
+
+    if ( g_pfnRuntimeHook_EEF6A8 )
+        g_pfnRuntimeHook_EEF6A8();
+    g_pEntityManager->ResetEntityMaps(30000);                                    // slot 7
+    if ( g_pfnRuntimeHook_110AFD8 )
+        g_pfnRuntimeHook_110AFD8();
+    g_pGWorld->Initialize(0);                                                    // slot 7
+    g_worldView.vfptr->SetRenderPhaseCallback(&g_worldView, UiRenderStateCallback);   // slot 40
+
+    InitializeEventRefObjIds();
+    ClearWorldObjects();
+    LoadRegionResources(&m_settings.strIntroName, m_pMediaFM, m_gameOptions.byOption0A);
+
+    // The interface resource: the media pack, the language, the screen size of the selected display
+    // configuration and the interface font.
+    const SDisplayConfig* pConfig = GetCurrentDisplayConfig();
+    SIZE screenSize;
+    screenSize.cx = pConfig->nScreenWidth;
+    screenSize.cy = pConfig->nScreenHeight;
+    LString strFontFace = WideToLString(*TextTable_GetText(&g_nameTextTable, L"UIC_STT_FONTNAME"));
+    BYTE byLanguage = (BYTE)m_settings.dwLanguage;
+    // (The original passes the media pack through the inlined accessor 0x4F9C70.)
+    g_NInterfaceResource.Initialize(reinterpret_cast<DWORD>(m_pMediaFM), byLanguage, byLanguage, 0, &screenSize,
+                                    strFontFace.c_str());
+    return 1;
+}
+
+// 0x8371D0
+void CGame::ClearWorldObjects()
+{
+    if ( g_pEntityManager && g_pEntityManager->m_mapActive.size()
+         && !BSAssertDialog(1827, kGameSourceFile, "CObjChild::m_pGfxEttManager->GetUsedIDNum() == 0") )
+        __debugbreak();
+    g_GlobalDataManager.ClearReferenceObjects();
+}
+
+// 0x8354C0
+void SetViewportAndNotifyGlobalWindows(const D3DDISPLAYMODE* pMode)
+{
+    g_pCamera->m_d3dSettings.Fullscreen_DisplayMode = *pMode;
+    UINT nWidth = pMode->Width;
+    UINT nHeight = pMode->Height;
+    g_pCamera->SetResolution(nWidth, nHeight);   // slot 20
+    // CGInterface is a CIFWnd: its CGWnd slot 21 takes the new extent.
+    if ( g_pCGInterface )
+        reinterpret_cast<CGWnd*>(g_pCGInterface)->SetExtentAlias((int)nWidth, (int)nHeight);
+}
+
+// 0x841F30
+void DrawScreenLine(int x1, int y1, int x2, int y2, DWORD dwColor, float fZ)
+{
+    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_TEXTUREFACTOR, (int)dwColor);
+    const SScreenLineVertex aVertex[2] =
+    {
+        { (float)x1, (float)y1, fZ, 0.1f },
+        { (float)x2, (float)y2, fZ, 0.1f },
+    };
+    if ( g_dwCurFVF != D3DFVF_XYZRHW )
+    {
+        g_dwCurFVF = D3DFVF_XYZRHW;
+        if ( !g_bFvfLocked )
+            IFDraw::Device()->SetFVF(D3DFVF_XYZRHW);
+    }
+    if ( g_pCurTexStage0 && g_bTexBindCacheEnabled )
+    {
+        g_pCurTexStage0 = NULL;
+        IFDraw::Device()->SetTexture(0, NULL);
+    }
+    SetStageStateCached(g_tssColorOp_1112854, 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    SetStageStateCached(g_tssColorArg1_1112858, 0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
+    FlushRenderStates(&g_pGfxDevice_1112428);
+    ++g_nTrianglesDrawn;
+    ++g_nDrawCalls;
+    IFDraw::Device()->DrawPrimitiveUP(D3DPT_LINELIST, 1, aVertex, sizeof(SScreenLineVertex));
+    SetStageStateCached(g_tssColorArg1_1112858, 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+}
+
+// 0x8408C0
+void PrepareOverlayRenderState()
+{
+    SModelRendererView* pRenderer = g_renderContextView.pRenderer;   // 0xBBDA90
+    pRenderer->vfptr->AdvanceTime(pRenderer, g_dwElapsedTime);       // slot 19
+    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_LIGHTING, FALSE);
+    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, FALSE);
+    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_FOGENABLE, FALSE);
+    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ALPHABLENDENABLE, TRUE);
+    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    SetStageStateCached(g_tssStage1ColorOp_11128D4, 1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    SetSamplerStateCached(g_sampAddressU_1112C54, 0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    SetSamplerStateCached(g_sampAddressV_1112C58, 0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+    SetSamplerStateCached(g_sampMipFilter_1112C6C, 0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+    SetStageStateCached(g_tssColorOp_1112854, 0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    SetStageStateCached(g_tssColorArg1_1112858, 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    SetStageStateCached(g_tssColorArg2_111285C, 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+
+    D3DMATERIAL9 material;
+    memset(&material, 0, sizeof(material));
+    material.Emissive.r = 1.0f;
+    material.Emissive.g = 1.0f;
+    material.Emissive.b = 1.0f;
+    IFDraw::Device()->SetMaterial(&material);
+}
+
+// 0xB3EB30
+int BindInstanceGuardPort()
+{
+    WSADATA wsaData;
+    if ( WSAStartup(MAKEWORD(2, 2), &wsaData) )
+        return 0;
+    SOCKET hSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if ( hSocket == INVALID_SOCKET )
+    {
+        WSACleanup();
+        return 0;
+    }
+    sockaddr_in addr;
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(15779);
+    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    if ( bind(hSocket, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) == SOCKET_ERROR )
+    {
+        closesocket(hSocket);
+        WSACleanup();
+        return 0;
+    }
+    return 1;   // the socket stays open for the process lifetime
+}
+
+// 0x8449F0
+int InitializeGatewayConnection()
+{
+    ClientNetString strGateway(g_Game.m_settings.strGatewayAddress.c_str());
+    BSDebugOutput("GateWay : %s", g_Game.m_settings.strGatewayAddress.c_str());
+
+    GatewayAddrMap mapGateways;
+    GatewayAddrMap::mapped_type& gateway = mapGateways[0];
+    gateway.first = 0;
+    gateway.second.assign(strGateway, 0, ClientNetString::npos);
+
+    // The original tested the result and showed "Silkroad is already running." ("\xbd\xc7\xc5\xa9
+    // \xb7\xce\xb5\xe5\xb0\xa1 \xc0\xcc\xb9\xcc \xbd\xc7\xc7\xe0 \xc1\xdf \xc0\xd4\xb4\xcf\xb4\xd9.", CP949)
+    // on failure; the shipped exe jumps over that test, so the result is ignored.
+    BindInstanceGuardPort();
+
+    BYTE byGatewayId;
+    BYTE byResult = g_pClientNet->Start(2, (DWORD)(DWORD_PTR)g_Game.GetHWnd(), (BYTE)g_Game.m_settings.dwValue118,
+                                        "SR_Client", g_Game.m_settings.dwClientVersion, &mapGateways,
+                                        &byGatewayId, g_Game.m_settings.wGatewayPort, g_Game.m_szProgramDir,
+                                        0, 1);
+    if ( byResult )
+    {
+        // "\xc1\xa2\xbc\xd3 \xbd\xc7\xc6\xd0(%d)" (CP949: connection failed (%d)).
+        char szText[256];
+        sprintf_s(szText, sizeof(szText), "\xc1\xa2\xbc\xd3 \xbd\xc7\xc6\xd0(%d)", byResult);
+        MessageBoxA(NULL, szText, "Error", MB_OK);
+        return 0;
+    }
+    if ( g_pMsgHooker )
+        g_pMsgHooker->Slot4();
+    return 1;
 }

@@ -83,8 +83,11 @@ void CMsg::FreeExtBuffer()
 
 void CMsg::SetPayloadSize(WORD wSize)
 {
+#ifndef SRO_CLIENT
+    // The client copy (0x4ACE50) has no size check.
     if (wSize > MSG_SIZE_MASK)
         BSAssertFail();
+#endif
     *m_pSize = wSize | (*m_pSize & MSG_ENCRYPTED);
 }
 

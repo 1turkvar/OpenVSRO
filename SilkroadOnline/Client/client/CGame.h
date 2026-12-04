@@ -21,7 +21,7 @@ class CGFontTexture;
 class CGEffSoundBody;
 class CStringCheck;
 class CMsgStreamBuffer;
-struct SAudioDeviceView;
+class IDxSound;
 
 // CGame (RTTI .?AVCGame@@, primary vftable 0xDD3F4C, 18 slots; secondary vftable 0xDD3F44 for the
 // CMsgHandler sub-object at +0x20; sizeof 0x960 -- the factory CreateObject 0x8495E0 allocates 2400
@@ -60,6 +60,20 @@ public:
         EVENT_REF_AUTOMOB_ITEM  = 2,  // ITEM_ETC_AUTOMOB (also published in g_dwAutoMobItemRefObjId)
         EVENT_REF_AUTOMOB       = 3,  // MOB_AUTOMOB
         EVENT_REF_COUNT         = 4
+    };
+
+    // m_abSilkCfgOption: the option bytes of <program dir>SilkCfg.dat (written by the launcher's
+    // option dialog; LoadStartupOptions reads them after m_dw530 and the requested resolution).
+    enum
+    {
+        SILKCFG_QUALITY_PRESET      = 0,  // the quality preset of display configuration 0 (0..3)
+        SILKCFG_OPTION21            = 1,  // SDisplayConfig::byOption21 of both configurations
+        SILKCFG_APPLY_TO_OPTIONS    = 2,  // nonzero: hand the file's settings to SROptionSet.dat once
+        SILKCFG_SOUND_ON            = 3,  // 0: every sound channel is muted
+        SILKCFG_OPTION_4            = 4,  // read and written back only
+        SILKCFG_QUALITY_PRESET2     = 5,  // the quality preset of display configuration 1 (version 3)
+        SILKCFG_DISPLAY_CONFIG      = 6,  // 1: select configuration 0, 2: configuration 1 (version 3)
+        SILKCFG_OPTION_COUNT        = 7
     };
 
 public:
@@ -155,6 +169,8 @@ public:
     void ApplyVideoOptions(const SDisplaySettings* pSettings);
     // 0x835280: copy pOptions and, with a sound manager, set the three channel volumes.
     void ApplyAudioOptions(const SAudioOptions* pOptions);
+    // 0x835250 (index lib:crt): copy pOptions.
+    void ApplyGameOptions(const SGameOptions* pOptions);
     // 0x83B070 (index InitializeAutoMobReferenceIds; called by LoadGameData): the reference object ids
     // of the EVENT_REF_* code names (an id stays as it was when its name is not found); publishes the
     // automob item's.
@@ -164,7 +180,7 @@ public:
     {
         return nIndex < EVENT_REF_COUNT ? m_adwEventRefObjId[nIndex] : 0;
     }
-    // 0x844310 (called by LoadGameData): fill m_mapRegionNames from <str164>textdata\regioncode.txt of
+    // 0x844310 (called by LoadGameData): fill m_mapRegionNames from <strMediaPath>textdata\regioncode.txt of
     // Media.pk2: tab-separated lines "<enabled> <code> <name>"; enabled lines whose name is not "xxx"
     // are kept (the first entry of a code wins).
     void LoadRegionCodes();
@@ -192,15 +208,29 @@ public:
     // 0x834D90 (inlined accessor): the server time of the week in seconds.
     float GetServerTimeSeconds() const { return m_fServerTime; }
 
-    // --- not ported yet (CGame part B2) ---
-    char LoadStartupOptions();                              // 0x8469C0 version, divisioninfo, option.txt, SilkCfg.dat, type.txt
-    void LoadGameData();                                    // 0x844CD0 the game data managers (CPSVersionCheck, after the version check)
+    // 0x8469C0 (index lib:crt; Startup): the start-up options. The command line ("/<mode> <division>
+    // <gateway>"), the client version (sv.t of Media.pk2, Blowfish), the gateway address of the chosen
+    // division / gateway (divisioninfo.txt; a missing file ends the function), the gateway port
+    // (gateport.txt), config\option.txt (account id, start character / weapon, intro, title music),
+    // SilkCfg.dat (requested resolution and the m_abSilkCfgOption bytes), type.txt (language, game
+    // type, GameGuard, mark FTP), config\define.txt (m_mapDefineValues), the first process, the
+    // registry key and media path, Setting\Exception.dat and Setting\SROptionSet.dat; then the
+    // display / audio / game options are applied.
+    void LoadStartupOptions();
+    // 0x844CD0 (CPSVersionCheck, after the version check; CPSQuickStart): the distance indexes, the
+    // navigation data, every data table of Media.pk2 (CGlobalDataManager), the name filter, the item
+    // and effect tables, the region codes, the sound tables, the world objects, the reference object
+    // ids, the intro and the interface resource. 1.
+    char LoadGameData();
+    // 0x8371D0 (index ClearWorldObjects; thunk 0x837210): assert that no entity id is in use, then
+    // clear the data manager's reference objects.
+    void ClearWorldObjects();
 
 public:
     DWORD                         m_bPumpMessages;          // +0x490 Initialize sets 1; SetNextProcess clears it
     CGFontTexture*                m_pFontTexture;           // +0x494 owned (Shutdown deletes it)
     CClientMsg                    m_clientMsg;              // +0x498 the received / sent message streams
-    SAudioDeviceView*             m_pAudioDevice;           // +0x4C0 from the resource manager (released by Shutdown)
+    IDxSound*                     m_pAudioDevice;           // +0x4C0 from the resource manager (released by Shutdown)
     IFileManager*                 m_pMediaFM;               // +0x4C4 Media.pk2 (global 0x00EED344)
     IFileManager*                 m_pMapFM;                 // +0x4C8 Map.pk2
     IFileManager*                 m_pDataFM;                // +0x4CC Data.pk2 (global 0x00EED34C)
@@ -213,17 +243,17 @@ public:
     CGWnd*                        m_pConsole;               // +0x4F4 the debug console (CIFConsole, Initialize)
     DWORD                         m_adwEventRefObjId[EVENT_REF_COUNT];    // +0x4F8 InitializeEventRefObjIds
     LHashMap<DWORD, DWORD>::Type  m_mapOpcodeCounts;        // +0x508 (16-byte nodes; no reader in part B1)
-    DWORD                         m_dw530;                  // +0x530 1
-    int                           m_nRequestedWidth;        // +0x534 1024
+    DWORD                         m_dw530;                  // +0x530 1; SilkCfg.dat (read and written back only)
+    int                           m_nRequestedWidth;        // +0x534 1024; SilkCfg.dat resolution
     int                           m_nRequestedHeight;       // +0x538 768
-    BYTE                          m_abVideoOption[7];       // +0x53C 2, 2, 0, 1, 0, 2, 1
+    BYTE                          m_abSilkCfgOption[SILKCFG_OPTION_COUNT];  // +0x53C SilkCfg.dat: 2, 2, 0, 1, 0, 2, 1
     SGameOptions                  m_gameOptions;            // +0x543 (global 0x00EED3C3)
     SAudioOptions                 m_audioOptions;           // +0x560 30 / 50 / 50, none muted
     SDisplaySettings              m_displaySettings;        // +0x570
     CTextureLoadingManager        m_textureLoading;         // +0x5CC the background texture loader
     DWORD                         m_dw634;                  // +0x634
     LHashMap<WORD, LWString>::Type  m_mapRegionNames;       // +0x638 region code -> name (LoadRegionCodes)
-    LHashMap<DWORD, LString>::Type  m_mapNames660;          // +0x660 (40-byte nodes; no reader in part B1)
+    LHashMap<LString, int>::Type  m_mapDefineValues;        // +0x660 config\define.txt: name -> value (0 read as 1)
     CTextureCache                 m_mediaTextures;          // +0x688 textures of Media.pk2
     CTextureCache                 m_particleTextures;       // +0x6C0 textures of Particles.pk2
     SClientSettings               m_settings;               // +0x6F8 (global 0x00EED578)
@@ -259,14 +289,14 @@ C_ASSERT(offsetof(CGame, m_adwEventRefObjId)    == 0x4F8);
 C_ASSERT(offsetof(CGame, m_mapOpcodeCounts)     == 0x508);
 C_ASSERT(offsetof(CGame, m_dw530)               == 0x530);
 C_ASSERT(offsetof(CGame, m_nRequestedWidth)     == 0x534);
-C_ASSERT(offsetof(CGame, m_abVideoOption)       == 0x53C);
+C_ASSERT(offsetof(CGame, m_abSilkCfgOption)     == 0x53C);
 C_ASSERT(offsetof(CGame, m_gameOptions)         == 0x543);
 C_ASSERT(offsetof(CGame, m_audioOptions)        == 0x560);
 C_ASSERT(offsetof(CGame, m_displaySettings)     == 0x570);
 C_ASSERT(offsetof(CGame, m_textureLoading)      == 0x5CC);
 C_ASSERT(offsetof(CGame, m_dw634)               == 0x634);
 C_ASSERT(offsetof(CGame, m_mapRegionNames)      == 0x638);
-C_ASSERT(offsetof(CGame, m_mapNames660)         == 0x660);
+C_ASSERT(offsetof(CGame, m_mapDefineValues)     == 0x660);
 C_ASSERT(offsetof(CGame, m_mediaTextures)       == 0x688);
 C_ASSERT(offsetof(CGame, m_particleTextures)    == 0x6C0);
 C_ASSERT(offsetof(CGame, m_settings)            == 0x6F8);
@@ -300,6 +330,29 @@ void ReadGraphicDriverDate();
 // texts UILM_MSG_DRIVER_UPDATE (its first "\n" made a line break) and UILM_MSG_DRIVER_UPDATE_2; OK
 // stores "do not check again" (check box 1000) in bCheckGraphicDriver and Setting\Exception.dat.
 INT_PTR CALLBACK DriverDateDialogProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);
+// 0x8354C0 (index SetViewportAndNotifyGlobalWindows; SelectSupportedDisplayMode): *pMode becomes the
+// fullscreen display mode of the video object, whose resolution is set to it (slot 20); the game
+// interface gets the new extent (slot 21).
+void SetViewportAndNotifyGlobalWindows(const D3DDISPLAYMODE* pMode);
+// 0x841F30 (index DrawScreenLine; RenderOverlay, interface debug frames): a pre-transformed line from
+// (x1, y1) to (x2, y2) at depth fZ in dwColor (texture factor, no texture), through the cached
+// device states.
+void DrawScreenLine(int x1, int y1, int x2, int y2, DWORD dwColor, float fZ);
+// 0x8408C0 (index PrepareOverlayRenderState; GFXMSG_RENDER_2D): advance the renderer's clock, then
+// the 2D render states: no lighting / depth / fog, alpha blending, clamped unfiltered stage 0
+// texture modulated with the diffuse colour, stage 1 off, a white emissive material. (1 in the
+// original; no caller reads it.)
+void PrepareOverlayRenderState();
+// 0x8449F0 (index InitializeGatewayConnection; CPSVersionCheck): start the client network object on
+// the gateway of the client settings (gateway ID 0): mode 2, the main window, the command-line value
+// as the locale, "SR_Client", the client version, the gateway port and the program directory, with
+// the message queue. A failed start shows "connection failed (code)" and returns 0; else the message
+// hook's slot 4 runs and 1 is returned.
+int InitializeGatewayConnection();
+// 0xB3EB30 (index BindInstanceGuardPort; only caller InitializeGatewayConnection): Winsock 2.2 and a
+// TCP socket bound to port 15779 on any address, kept open (the single-instance guard). 1 when bound,
+// else 0 (socket closed, Winsock cleaned up).
+int BindInstanceGuardPort();
 
 // The outgoing network messages. A request opcode of the request / acknowledge table is sent once
 // until the server acknowledges it. While g_bQueueNetMessages is set the messages are queued as

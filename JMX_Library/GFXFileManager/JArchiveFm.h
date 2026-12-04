@@ -4,6 +4,9 @@
 #include <windows.h>
 
 #include <string>
+#ifdef SRO_CLIENT
+#include "BSLib/PoolStl.h"                      // LString (the client's pooled string)
+#endif
 
 #include "GFXFileManager/GFXFileManager.h"      // Skip (IFileManager::Seek)
 
@@ -47,6 +50,19 @@ public:
     // sub_99EDD0 (string in eax, archive in ecx): a DWORD length, the string resized to it (grown
     // with 0 characters) and the characters read into it. Returns the archive.
     CJArchiveFm& ReadString(std::string& str);
+#ifdef SRO_CLIENT
+    // sro_client 0x43C250: ReadString into the client's pooled string (the same steps: a DWORD
+    // length, the string resized with 0 characters, the characters read into it).
+    CJArchiveFm& ReadString(LString& str)
+    {
+        UINT nSize;
+        ReadValue(nSize);
+        str.resize(nSize, '\0');
+        if (nSize)
+            Read(&str[0], nSize);
+        return *this;
+    }
+#endif
     // The inline reads of the loaders (name ours): refill when fewer than sizeof(T) bytes are
     // buffered, then copy the value and move on. Returns the archive: the client's out-of-line
     // COMDAT copies return it in eax (sro_client 0x410F50 for a DWORD, objengine callers; 0x43CE60

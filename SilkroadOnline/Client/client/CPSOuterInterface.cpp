@@ -13,9 +13,10 @@
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): window, current process
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SSoundManagerView.h"                  // g_pSoundManager (snd_error)
-#include "SClientNetView.h"                     // g_pClientNet (the server notice)
+#include "Launcher/ClientNet.h"                 // g_pClientNet (the server notice)
 #include "SServerNotice.h"
-#include "SPerFrameObjectView.h"                // entity / terrain manager per-frame slots
+#include "CEntityManager.h"                     // g_pEntityManager
+#include "CGWorld.h"                            // g_pGWorld
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 // 0x00EED954 (registered at 0xD750D0): "CPSOuterInterface", sizeof 0x10C, base CPSilkroad.
@@ -27,9 +28,6 @@ extern SGWndRuntimeClass g_CPSQuitRuntimeClass;   // 0x00EED894
 extern SGWndRuntimeClass g_CPSRestartRuntimeClass;   // 0x00EED994
 extern SGWndRuntimeClass g_CPSVersionCheckRuntimeClass;   // 0x00EEDBE4
 
-// Engine singletons driven by Update / Render (unported).
-extern SPerFrameObjectView* g_pEntityManagerFrameView;   // 0x0110F7D8 CEntityManager
-extern SPerFrameObjectView* g_pTerrainManagerFrameView;  // 0x0110F810 terrain / region manager
 extern BYTE  g_soundManager;                              // 0x011123CC (receiver of the frame clock)
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
@@ -135,10 +133,10 @@ void CPSOuterInterface::OnTimer(DWORD dwTimerId)
 // slot 12 (0x860CC0)
 void CPSOuterInterface::UpdateChildrenAndOrder()
 {
-    if ( g_pEntityManagerFrameView )
-        g_pEntityManagerFrameView->vfptr->Update(g_pEntityManagerFrameView);
-    if ( g_pTerrainManagerFrameView )
-        g_pTerrainManagerFrameView->vfptr->Update(g_pTerrainManagerFrameView);
+    if ( g_pEntityManager )
+        g_pEntityManager->UpdateEntities();   // slot 9
+    if ( g_pGWorld )
+        g_pGWorld->UpdateLoadedRegions();   // slot 9
     CPSilkroad::UpdateChildrenAndOrder();
     FrameClock_Advance(&g_soundManager, g_dwElapsedTime);
 }
@@ -146,8 +144,8 @@ void CPSOuterInterface::UpdateChildrenAndOrder()
 // slot 13 (0x860ED0)
 int CPSOuterInterface::DispatchEnabledPhases()
 {
-    if ( g_pEntityManagerFrameView )
-        return g_pEntityManagerFrameView->vfptr->Render(g_pEntityManagerFrameView);
+    if ( g_pEntityManager )
+        return g_pEntityManager->RenderEntities();   // slot 10
     return 0;   // the original leaves EAX untouched here
 }
 
@@ -189,7 +187,7 @@ void CPSOuterInterface::HandleDisconnect(CMsgStreamBuffer* pMsg)
     notice.byType = 0;
     notice.byKind = 0;
     notice.dwValue = 0;
-    g_pClientNet->vfptr->GetServerNotice(g_pClientNet, &notice);
+    g_pClientNet->GetServerNotice(&notice);
     LWString strNotice = FormatTimeNoticeMessage(&notice);
 
     CIFTextBox* pLog = FindLogTextBox();

@@ -19,8 +19,14 @@ public:
     CBlowFish();
     virtual ~CBlowFish();
 
+#ifdef SRO_CLIENT
+    // Key schedule over nKeyLen bytes (sro_client 0x4AA4C0: the client's copy takes the key
+    // length; every client caller passes 8).
+    void Initialize(const BYTE* pKey, int nKeyLen = KEY_SIZE);
+#else
     // Key schedule. Always reads KEY_SIZE bytes.
     void Initialize(const BYTE* pKey);
+#endif
 
     void EncryptBlock(DWORD* pL, DWORD* pR) const;
     void DecryptBlock(DWORD* pL, DWORD* pR) const;

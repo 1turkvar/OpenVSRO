@@ -11,6 +11,8 @@
 
 #include "BSLib/PoolStl.h"          // LWString
 
+class IFileManager;
+
 // --- Offset views of the foreign records (named fields at the GetData() result) ---
 
 // CRefShopdata::GetData() (0x982750 = record at this+4): one shopdata.txt row. [GetData()+4] = id.
@@ -193,6 +195,23 @@ public:
     LMap<WORD, LWString>::Type* GetUnityServerMap();                             // 0x8CB920
     // 0x940400 (index lib:stl): the map's entry of wServerId = strName.
     void                       AddUnityServer(WORD wServerId, LWString strName); // 0x940400
+
+    // --- the data-table loading of CGame::LoadGameData (0x844CD0) ---
+    // 0x952890 (27071 bytes): read the table pszPath of pFM as data type nDataType (bFileList: the
+    // file lists the files to read: skilldataenc / characterdata / itemdata).
+    BOOL                       LoadData(IFileManager* pFM, const char* pszPath, int nDataType, BOOL bFileList);
+    // 0x936BF0: messagetipdata.txt (UTF-16) as data type nDataType (22).
+    void                       LoadMessageTipData(IFileManager* pFM, const char* pszPath, int nDataType);
+    // 0x94CCA0: the skill indexes, then the mastery indexes.
+    void                       BuildSkillAndMasteryIndexes();
+    // 0x93A830: the special-item index over the item records.
+    void                       BuildSpecialItemIndex();
+    // 0x8CB960: the binary file pszPath of pFM into the buffer at +0x860 (silk.dat).
+    void                       LoadBinaryData(IFileManager* pFM, const char* pszPath);
+    // 0x927620: create and register the world objects of the loaded tables.
+    void                       CreateRegisteredWorldObjects();
+    // 0x925860: destroy the reference objects (CGame::ClearWorldObjects).
+    void                       ClearReferenceObjects();
 };
 
 extern CGlobalDataManager g_GlobalDataManager;   // 0xEEDF08

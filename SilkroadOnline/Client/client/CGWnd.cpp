@@ -16,13 +16,6 @@ SGWndRuntimeClass g_CGWndRuntimeClass("CGWnd", CGWnd::CreateObject, CGWnd::Destr
                                       &g_CGWndBaseRuntimeClass, sizeof(CGWnd), 0);
 // g_CProcessRuntimeClass (0x0110FA70, process windows) is declared by CProcess.h.
 
-// 0xB92790 (free, unported): the message-map dispatcher of the CObjChild family - decrements *pDepth
-// (fails at <= 0), unpacks dwMessage, walks the object's message maps (vtable slots 3/4) and invokes
-// the matching handler. VC8 forbids a free __thiscall declaration, so it is reached through a named
-// __thiscall function pointer (ECX receiver first); unresolved in the FAST client_lib.
-extern int (__thiscall* DispatchMessageToHandlers)(void* self, int nId, DWORD dwMessage, const MSG* pMsg,
-                                                   int* pDepth);
-
 // --- process-global window state (gwnd.cpp) ---
 CGWnd* CGWnd::s_pCaptureWindow = NULL;            // 0x0110F5FC
 CGWnd* CGWnd::s_pFocusWindow   = NULL;            // 0x0110F600
@@ -219,7 +212,7 @@ char CGWnd::BubbleMessage(int nId, DWORD dwMessage, const MSG* pMsg, int* pDepth
 {
     if ( !s_pMessageSender )
         s_pMessageSender = this;
-    if ( DispatchMessageToHandlers(this, nId, dwMessage, pMsg, pDepth) )
+    if ( DispatchMessageToHandlers(nId, dwMessage, pMsg, pDepth) )
     {
         s_pMessageSender = NULL;
         return 1;

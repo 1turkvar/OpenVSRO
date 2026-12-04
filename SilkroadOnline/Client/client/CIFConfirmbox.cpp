@@ -1,7 +1,7 @@
+#include "Launcher/ClientNet.h"                 // g_pClientNet (winsock2.h before windows.h)
 #include "CIFConfirmbox.h"
 #include "CIFEdit.h"                            // the code box (child 6)
 #include "SGWndRuntimeClass.h"
-#include "SClientNetView.h"
 #include "SDisplayConfig.h"
 #include "CGame.h"                              // GetCurrentDisplayConfig
 #include "StringConvert.h"                      // WideToLString
@@ -127,7 +127,7 @@ void CIFConfirmbox::SubmitInput()
     CTextBoard* pEditText = m_resource.FindValueByKey(CONTROL_EDIT, true);
     LString strNarrow = WideToLString(pEditText->m_textString.c_str());
     std::string strText(strNarrow.c_str());
-    g_pClientNet->vfptr->SendConfirmationText(g_pClientNet, &strText);
+    g_pClientNet->SendStringRequest(&strText);
     CGWnd::SetEnabled(0);
 }
 

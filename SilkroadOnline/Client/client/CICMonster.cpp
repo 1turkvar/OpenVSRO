@@ -1,4 +1,5 @@
 #include "CICMonster.h"
+#include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <math.h>                               // sqrt
@@ -65,12 +66,6 @@ extern char g_resourceManagerRoot;                                              
 extern void* (__thiscall* ResManager_GetMember28)(void* root);                                  // 0xBC1020
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-class CEntityManager;
-extern CEntityManager* g_pEntityManager; // 0x0110F7D8
-extern CIEntity* (__thiscall* CEntityManager_CreateEntity)(CEntityManager* pManager, const void* pRuntimeClass,
-                                                           void* pCreateParam);                 // 0xBA36D0
-extern void (__thiscall* CEntityManager_DeferEntityRemoval)(CEntityManager* pManager, CIEntity* pEntity); // 0xBA3770
-extern CIEntity* (__thiscall* FindMappedValueById)(CEntityManager* pManager, DWORD dwEntityId);  // 0x517250
 // CIDecoDisappear / CIDecoAppear: fade the entity dwTargetEntityId out / in over fSeconds.
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
 extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds);    // 0xA48A20
@@ -291,21 +286,21 @@ void CICMonster::Despawn(int bImmediate)
     if (!bImmediate && m_pAnimation && m_pAnimation->m_pAnim)
     {
         // Leave fading copies of the model and of the ride behind.
-        CIEntity* pDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearRuntimeClass, NULL);
+        CIEntity* pDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
         // BUG(CL-1021): pDisappear is NULL while the entity manager is locked.
         SetFadeFromFull(pDisappear, m_dwEntityId, GetDespawnFadeSeconds(this));
         if (m_pLodData->pRideModelFile)
         {
             // BUG(CL-1021): the ride is not null-checked.
             CICharactor* pRide = GetRideObject();
-            CIEntity* pRideDisappear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoDisappearRuntimeClass, NULL);
+            CIEntity* pRideDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
             SetFadeFromFull(pRideDisappear, pRide->m_dwEntityId, GetDespawnFadeSeconds(this));
         }
         return;
     }
 
-    if (FindMappedValueById(g_pEntityManager, m_dwEntityId))
-        CEntityManager_DeferEntityRemoval(g_pEntityManager, this);
+    if (g_pEntityManager->FindEntity(m_dwEntityId))
+        g_pEntityManager->DeferEntityRemoval(this);
 }
 
 // 0x9D2F90 (slot 22)
@@ -395,7 +390,7 @@ void CICMonster::ReadSpawnData(CMsgStreamBuffer* pMsg)
     // speeds, and fade it in.
     // BUG(CL-1021): the ride is NULL while the entity manager is locked.
     CICharactor* pRide = static_cast<CICharactor*>(
-        CEntityManager_CreateEntity(g_pEntityManager, &g_CICRideRuntimeClass, NULL));
+        g_pEntityManager->CreateEntity(&g_CICRideRuntimeClass, NULL));
     SetRideGid(pRide);
     pRide->m_byRideMode = m_pLodData->byRideMode;
     pRide->LoadModelWithFallback(m_pLodData->pRideModelFile, 1);
@@ -426,7 +421,7 @@ void CICMonster::ReadSpawnData(CMsgStreamBuffer* pMsg)
     pRide->SetScaleTarget(0);
 
     // BUG(CL-1021): no null check of the created entity.
-    CIEntity* pAppear = CEntityManager_CreateEntity(g_pEntityManager, &g_CIDecoAppearRuntimeClass, NULL);
+    CIEntity* pAppear = g_pEntityManager->CreateEntity(&g_CIDecoAppearRuntimeClass, NULL);
     SetFadeFromZero(pAppear, pRide->m_dwEntityId, kSpawnFadeSeconds);
 }
 
