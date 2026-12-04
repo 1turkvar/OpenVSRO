@@ -18,7 +18,7 @@
 // pick the texture coordinates; the default frame uses one corner and two side textures). Bases as
 // CIFWnd (CGWnd at +0, CTextBoard at +0x84); own members +0x36C..+0x7C3, sizeof 0x7C4 (factory
 // CreateObject 0x819950 allocates 1988 bytes). Base of CIFNPCName and the other bubble windows.
-// Runtime-class record 0xEECB94 (registered by the static initialiser at 0xD74281).
+// Runtime-class record 0xEECB94 (registered at 0xD74290).
 //
 // Primary vtable 0xDD2174 (49 slots, CIFWnd's layout); overrides:
 //   0 0x7775D0 GetClassMetadataAddress (folded with CIFNPCName's)   1 0x777610 GetClassMetadataValue
@@ -60,7 +60,7 @@ public:
     // 0x819950: factory create entry of the runtime-class record: MemCacheAlloc(0x7C4) + ctor; NULL
     // when the allocation fails.
     static CIFStretchWnd* CreateObject();
-    // 0x81A470: deleting destructor (slot 2, flags 1) on a non-null object.
+    // 0x817C60: deleting destructor (slot 2, flags 1) on a non-null object.
     static void DestroyObject(CIFStretchWnd* pObject);
 
     // 0x817C90 / 0x817CF0 / 0x817D50 / 0x817DB0: texture coordinates of corner quad 0..3, given as

@@ -30,6 +30,7 @@ CIFLattice* CIFLattice::CreateObject()
     return new (pBlock) CIFLattice();
 }
 
+// 0x816390
 void CIFLattice::DestroyObject(CIFLattice* pObject)
 {
     // The original calls the scalar deleting destructor (slot 2) with flags 1.

@@ -9,7 +9,7 @@
 // last column, the bottom-left piece along the last row and the bottom-right piece in the last cell.
 // Only the four corner pieces are loaded ("<prefix>left_up.ddj" ...). No own members: sizeof 0x7B0 =
 // CIFTileWnd (factory CreateObject 0x816420 allocates 1968 bytes). Runtime-class record 0xEECB34
-// (registered by the static initialiser at 0xD741A1 under CIFTileWnd's 0xEECBD4).
+// (registered at 0xD741B0 under CIFTileWnd's 0xEECBD4).
 //
 // Primary vtable 0xDD1DFC (50 slots, CIFTileWnd's layout); overrides:
 //   0 0x8163D0 GetClassMetadataAddress   1 0x816410 GetClassMetadataValue   2 0x816490 ~CIFLattice
@@ -39,7 +39,7 @@ public:
     // 0x816420: factory create entry of the runtime-class record: MemCacheAlloc(0x7B0) + ctor; NULL
     // when the allocation fails.
     static CIFLattice* CreateObject();
-    // Deleting destructor (slot 2, flags 1) on a non-null object (the record's delete entry).
+    // 0x816390: deleting destructor (slot 2, flags 1) on a non-null object.
     static void DestroyObject(CIFLattice* pObject);
 
 private:

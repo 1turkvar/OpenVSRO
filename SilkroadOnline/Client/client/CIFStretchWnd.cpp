@@ -156,7 +156,7 @@ CIFStretchWnd* CIFStretchWnd::CreateObject()
     return new (pBlock) CIFStretchWnd();
 }
 
-// 0x81A470
+// 0x817C60 (the record's delete entry)
 void CIFStretchWnd::DestroyObject(CIFStretchWnd* pObject)
 {
     // The original calls the scalar deleting destructor (slot 2) with flags 1.

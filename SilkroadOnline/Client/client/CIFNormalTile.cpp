@@ -40,6 +40,7 @@ CIFNormalTile* CIFNormalTile::CreateObject()
     return new (pBlock) CIFNormalTile();
 }
 
+// 0x817300
 void CIFNormalTile::DestroyObject(CIFNormalTile* pObject)
 {
     // The original calls the scalar deleting destructor (slot 2) with flags 1.

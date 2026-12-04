@@ -24679,3 +24679,33 @@ sro_client	0x819c00	sub_819C00	CIFStretchWnd::LoadFrameTextures
 sro_client	0x819d80	sub_819D80	CIFStretchWnd::RenderWithOpacity
 sro_client	0x81a450	sub_81A450	CIFStretchWnd::DispatchEnabledPhases
 sro_client	0x81a470	sub_81A470	CIFStretchWnd::DestroyObject
+sro_client	0x498d70	GetRuntimeClass	CNIFStretchWnd::GetClassMetadataAddress
+sro_client	0x498d80	GetClassId	CNIFStretchWnd::GetClassMetadataValue
+sro_client	0x498d90	sub_498D90	CNIFStretchWnd::CreateObject
+sro_client	0x498e00	sub_498E00	CNIFStretchWnd::DestroyObject
+sro_client	0x498e20	sub_498E20	CNIFStretchWnd::CNIFStretchWnd
+sro_client	0x498fb0	sub_498FB0	CNIFStretchWnd::`scalar deleting destructor'
+sro_client	0x498fd0	sub_498FD0	CNIFStretchWnd::~CNIFStretchWnd
+sro_client	0x4990f0	sub_4990F0	CNIFStretchWnd::VirtualHook40
+sro_client	0x499460	sub_499460	CNIFStretchWnd::LoadSharedCornerTexture
+sro_client	0x499590	sub_499590	CNIFStretchWnd::LoadSharedEdgeTexture
+sro_client	0x4996c0	sub_4996C0	CNIFStretchWnd::LoadCornerTextures
+sro_client	0x499980	sub_499980	CNIFStretchWnd::LoadEdgeTextures
+sro_client	0x499db0	sub_499DB0	CNIFStretchWnd::SetCenteredPosition
+sro_client	0x499e10	sub_499E10	CNIFStretchWnd::UpdateVerticesAtPosition
+sro_client	0x49a140	sub_49A140	CNIFStretchWnd::SetCornerOrientation
+sro_client	0x49a410	sub_49A410	CNIFStretchWnd::SetEdgeOrientation
+sro_client	0x49a7d0	sub_49A7D0	CNIFStretchWnd::RenderWithOpacity
+sro_client	0x49aea0	sub_49AEA0	CNIFStretchWnd::OnCreate
+sro_client	0x49aeb0	sub_49AEB0	CNIFStretchWnd::DispatchEnabledPhases
+sro_client	0x49aef0	sub_49AEF0	CNIFStretchWnd::RenderAtPosition
+sro_client	0x49afe0	sub_49AFE0	CNIFStretchWnd::MoveToAlias
+sro_client	0x49b010	sub_49B010	CNIFStretchWnd::MoveTo
+sro_client	0x49b040	sub_49B040	CNIFStretchWnd::LoadFrameTextures
+sro_client	0x49b1e0	sub_49B1E0	CNIFStretchWnd::VirtualHook49
+sro_client	0x49b220	sub_49B220	CNIFStretchWnd::RebuildGeometry
+sro_client	0x49b560	sub_49B560	CNIFStretchWnd::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x817c60	sub_817C60	CIFStretchWnd::DestroyObject
+sro_client	0x816390	sub_816390	CIFLattice::DestroyObject
+sro_client	0x817300	sub_817300	CIFNormalTile::DestroyObject
+sro_client	0x81a470	sub_81A470	CIFSubFrame::DestroyObject
