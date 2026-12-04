@@ -202,8 +202,14 @@ CBlowFish::~CBlowFish()
     operator delete(m_pS);
 }
 
+#ifdef SRO_CLIENT
+void CBlowFish::Initialize(const BYTE* pKey, int nKeyLen)
+{
+#else
 void CBlowFish::Initialize(const BYTE* pKey)
 {
+    const int nKeyLen = KEY_SIZE;
+#endif
     int i;
     for (i = 0; i < P_COUNT; ++i)
         m_pP[i] = s_InitP[i];
@@ -213,10 +219,10 @@ void CBlowFish::Initialize(const BYTE* pKey)
     int k = 0;
     for (i = 0; i < P_COUNT; ++i)
     {
-        DWORD dw = ((DWORD)pKey[k] << 24) | ((DWORD)pKey[(k + 1) % KEY_SIZE] << 16)
-                   | ((DWORD)pKey[(k + 2) % KEY_SIZE] << 8) | pKey[(k + 3) % KEY_SIZE];
+        DWORD dw = ((DWORD)pKey[k] << 24) | ((DWORD)pKey[(k + 1) % nKeyLen] << 16)
+                   | ((DWORD)pKey[(k + 2) % nKeyLen] << 8) | pKey[(k + 3) % nKeyLen];
         m_pP[i] ^= dw;
-        k = (k + 4) % KEY_SIZE;
+        k = (k + 4) % nKeyLen;
     }
 
     DWORD L = 0;

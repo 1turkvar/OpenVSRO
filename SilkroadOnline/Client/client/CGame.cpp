@@ -2,6 +2,7 @@
 #include "CGame.h"
 #include "client.h"                             // TopLevelExceptionFilter, g_bDebugMode
 #include "BSNet/security/BlowFish.h"            // CBlowFish (sv.t)
+#include "BSNet/Msg.h"                          // CMsg (the network interface's outgoing message)
 #include "GFXFileManager/JArchiveFm.h"          // CJArchiveFm (divisioninfo.txt)
 #include "CRuntimeClassRegistry.h"              // g_RuntimeClassRegistry (the first process)
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
@@ -190,10 +191,6 @@ extern int __cdecl UiRenderStateCallback(int nPhase);                           
 // Pack files and text tables.
 extern char (__thiscall* TextTable_LoadDefineStrings)(void* pTable, const char* pszPath, IFileManager* pFM); // 0x8CA8F0
 
-// The network interface's outgoing message (BSNet CMsg; its header cannot be included after
-// windows.h, so the one member used here is a typed extern).
-class CMsg;
-extern void (__thiscall* CMsg_WriteBytes)(CMsg* pMsg, const void* pSrc, WORD wLength);              // 0x4ACE70
 // 0x2113: the anti-cheat module's answer to the server's challenge (index lib; third-party code).
 extern int sub_B78FD0(const BYTE* pChallenge, BYTE* pResponse, int nParam);                          // 0xB78FD0
 
@@ -1533,7 +1530,7 @@ void SendNetMessageNow(CMsgStreamBuffer* pMsg)
 
     BYTE abData[0x1000];
     pMsg->ReadBytes(abData, pMsg->m_nWritten);
-    CMsg_WriteBytes(pNetMsg, abData, (WORD)pMsg->m_nWritten);
+    pNetMsg->WriteBytes(abData, (WORD)pMsg->m_nWritten);
     g_pClientNet->vfptr->SendMsg(g_pClientNet, pNetMsg);
     if ( g_bDebugMode )
         ++s_dwStatMessages;
@@ -1857,7 +1854,7 @@ void CGame::LoadStartupOptions()
         char szVersion[1024];
         memset(szVersion, 0, sizeof(szVersion));
         CBlowFish blowFish;
-        blowFish.Initialize(reinterpret_cast<const BYTE*>(szKey));
+        blowFish.Initialize(reinterpret_cast<const BYTE*>(szKey), 8);
         blowFish.Decrypt(versionFile.abData, szVersion, versionFile.dwLength);
         m_settings.dwClientVersion = atol(szVersion);
     }

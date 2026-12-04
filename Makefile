@@ -1857,9 +1857,45 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextureCache.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\security\BlowFish.obj \
-	$(CL_OBJ)\JMX_Library\BSLib\BSDebug.obj
+	$(CL_OBJ)\JMX_Library\BSLib\BSDebug.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\thread\SynchObject.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\thread\SimpleThread.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\thread\ThreadManager.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\thread\Task.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\thread\System.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\thread\ServiceObject.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\file\IFile.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\file\FileMem.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\file\FileLegacy.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\file\FileMM.obj \
+	$(CL_OBJ)\JMX_Library\BSLib\file\FileSystem.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\security\MD5.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\security\KeyExchange.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\security\Security.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\security\SecurityConstants.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\Msg.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\MsgPool.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\NetEngineLog.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\Proactor.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\PeerProcess.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\Maintainer.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\NetEngineGlobals.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\BaseSocket.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\SockStream.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\SockListener.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\SockDatagram.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\SockPool.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\SockSystem.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\Session.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\SessionTable.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\FileTransfer.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\KeepAlive.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\NetEngine.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \
+$(CL_OBJ)\JMX_Library\BSLib\thread \
+$(CL_OBJ)\JMX_Library\BSLib\file \
+$(CL_OBJ)\JMX_Library\BSNet \
 $(CL_OBJ)\JMX_Library\BSNet\security \
 $(CL_OBJ)\JMX_Library\NavMesh_new \
 $(CL_OBJ)\JMX_Library\GFXFileManager \
@@ -1878,6 +1914,23 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\ /Fd$(CL_OBJ)\
 {JMX_Library\BSNet\security}.cpp{$(CL_OBJ)\JMX_Library\BSNet\security}.obj::
 	cl @<<
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSNet\security\ /Fd$(CL_OBJ)\JMX_Library\BSNet\security\ $<
+<<
+
+# BSNet and its BSLib thread / file layer in the client build: JMX_FRAMEWORK_2011 stays undefined,
+# so CNetEngine has the 2008 layout (0x3D4) the client was built with.
+{JMX_Library\BSNet}.cpp{$(CL_OBJ)\JMX_Library\BSNet}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSNet\ /Fd$(CL_OBJ)\JMX_Library\BSNet\ $<
+<<
+
+{JMX_Library\BSLib\thread}.cpp{$(CL_OBJ)\JMX_Library\BSLib\thread}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\thread\ /Fd$(CL_OBJ)\JMX_Library\BSLib\thread\ $<
+<<
+
+{JMX_Library\BSLib\file}.cpp{$(CL_OBJ)\JMX_Library\BSLib\file}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSLib\file\ /Fd$(CL_OBJ)\JMX_Library\BSLib\file\ $<
 <<
 
 {JMX_Library\NavMesh_new}.cpp{$(CL_OBJ)\JMX_Library\NavMesh_new}.obj::
@@ -1917,7 +1970,7 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\EngineCommon\ /Fd$(C
 
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security$(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 

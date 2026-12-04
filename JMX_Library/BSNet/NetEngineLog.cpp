@@ -5,8 +5,8 @@
 #include <stdarg.h>
 #include <strsafe.h>
 
-#ifdef JMX_FRAMEWORK_2011
-// AgentServer 0x46cff0: nothing without an engine; formatting and the receiver run under a
+#if defined(JMX_FRAMEWORK_2011) || defined(SRO_CLIENT)
+// AgentServer 0x46cff0, sro_client 0x4A17A0: nothing without an engine; formatting and the receiver run under a
 // structured exception handler that ignores faults.
 void NetEngineLog(DWORD dwFlags, const char* pszFormat, ...)
 {

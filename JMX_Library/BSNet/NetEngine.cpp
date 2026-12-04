@@ -602,8 +602,8 @@ void CNetEngine::CloseAllFiles()
     CFileSystem::GetInstance()->Cleanup();
 }
 
-#ifdef JMX_FRAMEWORK_2007
-// FarmManager 0x464800: empty.
+#if defined(JMX_FRAMEWORK_2007) || defined(SRO_CLIENT)
+// FarmManager 0x464800, sro_client 0x4A0EC0: empty.
 void CNetEngine::DumpMsgPool(BYTE, DWORD)
 {
 }
