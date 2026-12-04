@@ -1541,6 +1541,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPhysiqueModifier.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDropItemManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCObjAnimation.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CCObjCharacter.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMsgHooker.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CVisibleChecker.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CScreenDistortion.obj \

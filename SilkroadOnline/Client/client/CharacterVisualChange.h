@@ -95,7 +95,7 @@ struct CharacterVisualChange
         int         nValue08;        // +0x08  ReadInt
         int         nValue0C;        // +0x0C  ReadInt
         int         nValue10;        // +0x10  ReadInt
-        const void* pAnimationSet;   // +0x14  the animation-set table entry of the first token
+        const LString* pAnimationSet; // +0x14  the animation-set table entry of the first token
                                      //        (FindAnimationSetByName 0xA5B300); NULL for L"xxx"
         LWString    strVisual[2];    // +0x18, +0x34  [0] used when the target's secondary slot is off, [1] on
     };

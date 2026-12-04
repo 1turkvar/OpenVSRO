@@ -1,4 +1,5 @@
 #include "CGEffSoundBody.h"
+#include "CCObjCharacter.h"               // the character model (m_pAnimation)
 #include "SGWndRuntimeClass.h"
 #include "CGame.h"                              // g_Game: Media.pk2, the media path, the console; CMD_ADVANCE_MUSIC
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the camera focus (the listener)
@@ -110,10 +111,6 @@ extern void ShowSystemMessageColorFormat(SGInterfaceView* pInterface, int nChann
 extern int  ConsolePrintf(CGWnd* pConsole, DWORD dwColor, const wchar_t* pszFormat, ...);  // 0x541DB0
 // Lower-case the multibyte string psz into *pstrOut (double-byte characters kept).
 extern void LowercaseMultibyteString(LString* pstrOut, const char* psz);                    // 0x8C16B0
-// CCObjCharacter (the character model behind CIObject::m_pAnimation, unported): the item record of
-// the visual equipment slot dwSlotPos (< 9; asserts CObjCharacter.cpp:1905), NULL when it is empty.
-extern SItemRecord* (__thiscall* CCObjCharacter_GetEquipVisualItem)(CCObjAnimation* pModel,
-                                                                     DWORD dwSlotPos);        // 0xA5BBD0
 
 namespace
 {
@@ -255,8 +252,8 @@ namespace
     // of the character's weapon; "PUNCH" without one.
     const wchar_t* GetWeaponCategoryName(const CICharactor* pCharacter)
     {
-        const SItemRecord* pWeapon = CCObjCharacter_GetEquipVisualItem(pCharacter->m_pAnimation,
-                                                                          kEquipVisualWeapon);
+        const SItemRecord* pWeapon = static_cast<const CCObjCharacter*>(pCharacter->m_pAnimation)
+                                         ->GetEquippedItemData(kEquipVisualWeapon);
         if ( !pWeapon )
             return L"PUNCH";
         return GetEquipCategoryName(pWeapon->wTypeBits);

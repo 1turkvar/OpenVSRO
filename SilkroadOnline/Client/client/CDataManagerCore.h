@@ -60,11 +60,9 @@ public:
     // is no such object.
     VisualData* GetVisualData(DWORD dwID) const;
 
-private:
-    // 0x4EC960: map find helper; the object with this id, or NULL.
+    // 0x4EC960: map find helper; the object with this id, or NULL (also CCObjCharacter).
     CObject* GetObject(DWORD dwID) const;
 
-public:
     ObjectMap    m_mapObjects;   // +0x04  owned visual objects, keyed by CObject::m_dwID
     ItemIdVector m_vecItemIds;   // +0x10  item ref-ids that carry a visual change
 };

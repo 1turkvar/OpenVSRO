@@ -1,4 +1,6 @@
 #include "CICScriptObj.h"
+#include "CCObjCharacter.h"               // the character model (m_pAnimation)
+#include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
@@ -13,7 +15,6 @@
 #include "Data/CCharacterData.h"                // CCharacterData / SCharacterRecord
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "SCharLodData.h"
-#include "SCObjCharacterView.h"
 #include "ICScriptObjManager.h"                 // g_ICScriptObjManager
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): FindCharLodData
@@ -32,9 +33,6 @@ extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoD
 
 
 // The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported); returns the model record.
-
-// The default animation name of a rider (an LString global).
-extern LString g_strRiderAnimation;      // 0x00EC62F0
 
 // The text table (unported).
 
@@ -298,8 +296,8 @@ void CICScriptObj::AttachToScriptObject(int nTarget)
     pRide->SetRiderGid(this);
     SetRideGid(pRide);
     GetCompoundObj()->SetAttachmentVisibility(1, 0);   // ICompoundObj slot 22
-    reinterpret_cast<SCObjCharacterView*>(m_pAnimation)->pAnimationSetName = &g_strRiderAnimation;
-    SetAnimation(&g_strRiderAnimation, 0, 0, 0, 0, 1.0f, 1.0f);   // slot 45
+    static_cast<CCObjCharacter*>(m_pAnimation)->m_pAnimationSetName = &g_aAnimationSetNames[ANIMSET_CART];
+    SetAnimation(&g_aAnimationSetNames[ANIMSET_CART], 0, 0, 0, 0, 1.0f, 1.0f);   // slot 45
 }
 
 // --- the move queue --------------------------------------------------------------------------------------

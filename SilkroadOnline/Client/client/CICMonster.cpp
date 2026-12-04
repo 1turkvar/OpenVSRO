@@ -1,4 +1,5 @@
 #include "CICMonster.h"
+#include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
@@ -40,9 +41,6 @@ extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
 // The record a CICMonster takes the interface's substitute ref object for (CPSMission's ctor sets it to
 // the record of a fixed id).
 extern SObjectDefinition* g_pSubstituteMonsterRecord;   // 0x00EF1A7C
-
-// The default animation name of a rider (an LString global).
-extern LString g_strRiderAnimation;      // 0x00EC62F0
 
 // The avatar character ids of the global data manager (0xEEDF08; inline accessors 0x8CB860 / 0x8CB880):
 // the vectors at +0x294 (Chinese) and +0x2BC (European).
@@ -390,7 +388,7 @@ void CICMonster::ReadSpawnData(CMsgStreamBuffer* pMsg)
     pRide->m_byRideMode = m_pLodData->byRideMode;
     pRide->LoadModelWithFallback(m_pLodData->pRideModelFile, 1);
     pRide->SetRiderGid(this);
-    pRide->SetAnimation(&g_strRiderAnimation, 0, 0, 0, 0, 1.0f, 1.0f);   // slot 45
+    pRide->SetAnimation(&g_aAnimationSetNames[ANIMSET_CART], 0, 0, 0, 0, 1.0f, 1.0f);   // slot 45
 
     pRide->m_movement.serverPos = m_movement.serverPos;
     // The place block CIObject +0x74 .. +0x8F (cell, mesh object, region, position, heading).

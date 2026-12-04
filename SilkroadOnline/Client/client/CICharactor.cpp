@@ -1,4 +1,6 @@
 #include "CICharactor.h"
+#include "CCObjCharacter.h"               // the character model (m_pAnimation)
+#include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "CEntityManager.h"
 #include "CGWorld.h"                    // g_pGWorld (the terrain light)
@@ -102,8 +104,6 @@ extern SQuestStateView* (__thiscall* CQuestManager_FindActiveQuest)(CQuestManage
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
-// The default animation name of a rider (an LString global).
-extern LString g_strRiderAnimation;                                                             // 0x00EC62F0
 // CIDecoSkill::BeginSkill (unported).
 extern void (__thiscall* CIDecoSkill_BeginSkill)(CIEntity* pSkill, DWORD dwSkillId);           // 0xA53610
 // The record type predicate (free; receiver = the record).
@@ -971,7 +971,7 @@ void CICharactor::SetAnimation(LString* pName, int nIndex, DWORD dwMode, DWORD d
     if (pRide)
         pRide->m_pAnimation->PlayNamedAnimationWithFallback(pName, nIndex, dwMode, dwParam5, dwFlags, fBlend, fRange);
     if (pRider)
-        pRider->m_pAnimation->PlayNamedAnimationWithFallback(&g_strRiderAnimation, nIndex, dwMode, dwParam5,
+        pRider->m_pAnimation->PlayNamedAnimationWithFallback(&g_aAnimationSetNames[ANIMSET_CART], nIndex, dwMode, dwParam5,
                                                             dwFlags, fBlend, fRange);
     m_pAnimation->PlayNamedAnimationWithFallback(pName, nIndex, dwMode, dwParam5, dwFlags, fBlend, fRange);
 }
@@ -984,7 +984,7 @@ void CICharactor::SetAnimationState(LString* pName, int nIndex, DWORD dwParam)
     if (pRide)
         pRide->m_pAnimation->SetAnimationOnHandle(pName, nIndex, dwParam, 0);
     if (pRider)
-        pRider->m_pAnimation->SetAnimationOnHandle(&g_strRiderAnimation, nIndex, dwParam, 0);
+        pRider->m_pAnimation->SetAnimationOnHandle(&g_aAnimationSetNames[ANIMSET_CART], nIndex, dwParam, 0);
     m_pAnimation->SetAnimationOnHandle(pName, nIndex, dwParam, 0);
 }
 
@@ -1364,10 +1364,6 @@ extern BYTE (__thiscall* CCharacterDependentData_IsHostileGuildName)(SCharDepend
 extern BYTE (__thiscall* CCharacterDependentData_ContainsKeyAt772)(SCharDependentDataView* pData, DWORD dwGuildId);             // 0x998230
 extern int  (__thiscall* CCharacterDependentData_GetGuildRelationshipCode)(SCharDependentDataView* pData, DWORD dwGuildId);     // 0x998280
 extern void (__thiscall* CCharacterDependentData_SetWStringAt548)(SCharDependentDataView* pData, const wchar_t* pszText);       // 0x98C8E0
-// CCObjCharacter members (unported; receiver = the character model m_pAnimation).
-extern void (__thiscall* CCObjCharacter_SwapAppearanceEquipment)(CCObjAnimation* pModel, int bTransformed); // 0xA605A0
-extern void (__thiscall* CCObjCharacter_SetEquipVisual)(CCObjAnimation* pModel, int nSlot, DWORD dwItemId,
-                                                        int nZero1, int nZero2);                // 0xA61010
 // The interface windows (unported; CGWnd-derived receivers).
 class CIFMainPopup;
 class CIFEquipment;
@@ -2260,7 +2256,7 @@ void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type*
         {
             DWORD dwOwnRefObjId = m_dwRefObjId;
             if (bUser)
-                CCObjCharacter_SwapAppearanceEquipment(m_pAnimation, 1);
+                static_cast<CCObjCharacter*>(m_pAnimation)->SwapAppearanceEquipment(1);
             SCharacterRecord* pRecord = g_GlobalDataManager.GetCharacterData(dwRefObjId);
             DWORD dwResKey = 0;
             switch (pRecord->byExt260)
@@ -2284,7 +2280,7 @@ void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type*
                     {
                         int nSlot = GetEquipSlotFromTypeId(wTypeBits);
                         if (nSlot >= 0)
-                            CCObjCharacter_SetEquipVisual(m_pAnimation, nSlot, dwItemId, 0, 0);   // inlined 0x9DAF70
+                            static_cast<CCObjCharacter*>(m_pAnimation)->SetEquipVisual(nSlot, dwItemId, 0, 0);   // inlined 0x9DAF70
                     }
                 }
             }
@@ -2299,7 +2295,7 @@ void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type*
         m_dwOverrideRefObjId = 0;
         if (bUser)
         {
-            CCObjCharacter_SwapAppearanceEquipment(m_pAnimation, 0);
+            static_cast<CCObjCharacter*>(m_pAnimation)->SwapAppearanceEquipment(0);
             RefreshModel();
         }
     }

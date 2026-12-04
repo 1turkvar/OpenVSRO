@@ -1,4 +1,6 @@
 #include "CICCos.h"
+#include "CCObjCharacter.h"               // the character model (m_pAnimation)
+#include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
@@ -35,7 +37,6 @@ extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoD
 
 extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no COS of owners of relation 201 / 203 are drawn
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no COS of owners of relation 202 / 204 are drawn
-extern LString g_strDefaultAnimName;     // 0x00EC6280
 
 // CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
@@ -50,8 +51,6 @@ extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                             
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 // The text table lookups (free; receiver = the table).
-// CCObjCharacter (unported): the model of characters with equipment (operator new 0x1A4).
-extern CCObjAnimation* (__thiscall* CCObjCharacter_Construct)(void* pMemory, CICharactor* pOwner); // 0xA61C90
 
 namespace
 {
@@ -101,7 +100,6 @@ namespace
     const double kOwnerLabelRaise     = 20.0;     // dbl_E1B830
     const int    kLabelAlpha          = 255;
     const D3DRENDERSTATETYPE    kFogEnable           = D3DRS_FOGENABLE;
-    const size_t kCCObjCharacterSize  = 0x1A4;
     // EquipGearByLevelImpl weapon kinds / gear classes of a fellow.
     const DWORD  kWeaponNoSkillOwner  = 255;      // the local character stands in for the owner
     const BYTE   kCountryEurope       = 1;
@@ -121,8 +119,7 @@ CICCos::CICCos()
 
     // A COS animates a character model (equipment of a fellow) instead of CICNonuser's plain one.
     delete m_pAnimation;
-    void* pModelMemory = operator new(kCCObjCharacterSize);
-    m_pAnimation = pModelMemory ? CCObjCharacter_Construct(pModelMemory, NULL) : NULL;
+    m_pAnimation = new CCObjCharacter(NULL);
 }
 
 // 0x9C5D90; scalar deleting dtor 0x9C5E80.
@@ -369,7 +366,7 @@ void CICCos::OnTimer(DWORD dwTimerId)
             bool bOwnStall = (m_wActiveStates & kStateStallBit) != 0;
             if (bOwnerStall && !bOwnStall)
             {
-                if (m_pAnimation->HasAnimation(&g_strDefaultAnimName, kStallAnimIndex, 1))
+                if (m_pAnimation->HasAnimation(&g_aAnimationSetNames[ANIMSET_DEFAULT], kStallAnimIndex, 1))
                     TryEnterState(STATE_STALL, 0);
             }
             else if (!bOwnerStall && bOwnStall)

@@ -1,4 +1,5 @@
 #include "CCObjAnimation.h"
+#include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CCompoundObj.h"            // SCompoundBounds (the AABB record ICompoundObj::GetBounds returns)
 #include "Data/SObjectDefinition.h"  // m_pResData (strModelFile)
 #include "Data/RefShopLookups.h"     // g_GlobalDataManager.FindObjectRecordById (0x93F710)
@@ -12,10 +13,6 @@ extern void          AnimInstance_Release(ICompoundObj* pAnim, LString* pKey);  
 
 // In-module free helpers (not CCObjAnimation members; reused as-is).
 extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);         // 0xA5ADE0
-
-// The default animation-set name (entry 0 of the runtime LString table at 0xEC6280) and this frame's
-// elapsed time, slot 14's first argument.
-extern LString g_strDefaultAnimName;   // 0xEC6280
 
 namespace
 {
@@ -73,7 +70,7 @@ void CCObjAnimation::LoadAnimationByName(LString* pPath, int nFlags)
 void* CCObjAnimation::PlayDefaultAnimation(int nIndex, DWORD dwMode, DWORD dwParam5, DWORD dwFlags,
                                            float fBlend, float fRange)
 {
-    return PlayNamedAnimationWithFallback(&g_strDefaultAnimName, nIndex,
+    return PlayNamedAnimationWithFallback(&g_aAnimationSetNames[ANIMSET_DEFAULT], nIndex,
                                           dwMode, dwParam5, dwFlags, fBlend, fRange);
 }
 
@@ -85,7 +82,7 @@ void* CCObjAnimation::PlayNamedAnimationWithFallback(LString* pName, int nIndex,
     void* pHandle = FindAnimation(&strLocal, nIndex, 1);
     if (!pHandle)
     {
-        strLocal = g_strDefaultAnimName;             // fall back to the default name and retry
+        strLocal = g_aAnimationSetNames[ANIMSET_DEFAULT];             // fall back to the default name and retry
         pHandle = FindAnimation(&strLocal, nIndex, 1);
     }
     if (!pHandle)
@@ -123,7 +120,7 @@ void* CCObjAnimation::PlayNamedAnimation(LString* pName, int nIndex, DWORD dwMod
 void* CCObjAnimation::PlayAnimationOnChannel(int nChannel, int nIndex, DWORD dwMode, DWORD dwParam5,
                                              DWORD dwFlags, float fBlend, float fRange)
 {
-    void* pHandle = FindAnimation(&g_strDefaultAnimName, nIndex, nChannel);
+    void* pHandle = FindAnimation(&g_aAnimationSetNames[ANIMSET_DEFAULT], nIndex, nChannel);
     if (!pHandle)
         return 0;
 
@@ -144,7 +141,7 @@ int CCObjAnimation::SetAnimationOnHandle(LString* pName, int nIndex, DWORD dwPar
     {
         if (bNoFallback)
             return 0;
-        pHandle = FindAnimation(&g_strDefaultAnimName, nIndex, 1);
+        pHandle = FindAnimation(&g_aAnimationSetNames[ANIMSET_DEFAULT], nIndex, 1);
         if (!pHandle)
             return 0;
     }
@@ -168,12 +165,12 @@ void* CCObjAnimation::SetNamedAnimationSpeed(LString* pName, int nIndex, float f
 
 int CCObjAnimation::FindDefaultAnimation(int nIndex, DWORD dwParam)
 {
-    return SetAnimationOnHandle(&g_strDefaultAnimName, nIndex, dwParam, 0);
+    return SetAnimationOnHandle(&g_aAnimationSetNames[ANIMSET_DEFAULT], nIndex, dwParam, 0);
 }
 
 void CCObjAnimation::SetDefaultAnimationSpeed(int nIndex, float fWeight)
 {
-    SetNamedAnimationSpeed(&g_strDefaultAnimName, nIndex, fWeight);
+    SetNamedAnimationSpeed(&g_aAnimationSetNames[ANIMSET_DEFAULT], nIndex, fWeight);
 }
 
 void* CCObjAnimation::FindAnimation(LString* pName, int nIndex, int nKind)

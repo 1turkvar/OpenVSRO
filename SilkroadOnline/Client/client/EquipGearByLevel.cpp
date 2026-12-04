@@ -1,4 +1,6 @@
 #include "EquipGearByLevel.h"
+#include "CCObjCharacter.h"               // the character model (m_pAnimation)
+#include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "CGame.h"                      // g_Game (its pack files / settings)
 #include "SGWndRuntimeClass.h"
@@ -15,7 +17,6 @@
 #include "CICUser.h"                            // GetEquipSlotFromTypeId
 #include "Data/SObjectDefinition.h"
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
-#include "SCObjCharacterView.h"
 #include "SItemPaletteEffect.h"
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
@@ -27,24 +28,8 @@ extern SGWndRuntimeClass g_CICScriptObjRuntimeClass;   // 0x00EF1D8C  CICScriptO
 // The global-id hash map behind 0xA93A80 (instance 0x0110AF80, unported).
 struct SGlobalIdHashMapView;
 extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
-// The animation-set names of the weapon stances: entries of the runtime LString table at 0xEC6280
-// (entry 0 the default set, entry 4 the rider set).
-extern LString g_strAnimSetSword;        // 0x00EC629C  entry 1  (CH sword, blade)
-extern LString g_strAnimSetSpear;        // 0x00EC62B8  entry 2  (spear, glaive)
-extern LString g_strAnimSetBow;          // 0x00EC62D4  entry 3  (bow, crossbow)
-extern LString g_strAnimSetStaff;        // 0x00EC630C  entry 5  (staff)
-extern LString g_strAnimSetEuSword;      // 0x00EC6328  entry 6  (EU one-handed sword)
-extern LString g_strAnimSetTwoHandSword; // 0x00EC6344  entry 7
-extern LString g_strAnimSetDagger;       // 0x00EC6360  entry 8
-extern LString g_strAnimSetAxe;          // 0x00EC637C  entry 9
-extern LString g_strAnimSetHarp;         // 0x00EC6398  entry 10
-extern LString g_strAnimSetTwoHandStaff; // 0x00EC63B4  entry 11
-extern LString g_strAnimSetDarkStaff;    // 0x00EC63D0  entry 12
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CCObjCharacter::SetEquipVisual (unported; receiver = the character model; inlined thunk 0x9DAF70).
-extern void (__thiscall* CCObjCharacter_SetEquipVisual)(CCObjAnimation* pModel, int nSlot, DWORD dwItemId,
-                                                        int nZero1, int nZero2);                // 0xA61010
 // The palette effects of an item id (free; receiver = the global-id hash map; NULL when none).
 extern LVector<SItemPaletteEffect>::Type* (__thiscall* FindGlobalCharMapValue)(SGlobalIdHashMapView* pMap,
                                                                               DWORD dwItemId);  // 0xA93A80
@@ -83,20 +68,20 @@ namespace
     const int kFirstWeaponKind = 2;
     const SWeaponKind s_aWeaponKinds[] =
     {
-        { L"ITEM_%s_SWORD_%02d_A",     L"ITEM_%s_SWORD_%02d_A_RARE",     &g_strAnimSetSword },        //  2
-        { L"ITEM_%s_BLADE_%02d_A",     L"ITEM_%s_BLADE_%02d_A_RARE",     &g_strAnimSetSword },        //  3
-        { L"ITEM_%s_SPEAR_%02d_A",     L"ITEM_%s_SPEAR_%02d_A_RARE",     &g_strAnimSetSpear },        //  4
-        { L"ITEM_%s_TBLADE_%02d_A",    L"ITEM_%s_TBLADE_%02d_A_RARE",    &g_strAnimSetSpear },        //  5
-        { L"ITEM_%s_BOW_%02d_A",       L"ITEM_%s_BOW_%02d_A_RARE",       &g_strAnimSetBow },          //  6
-        { L"ITEM_%s_SWORD_%02d_A",     L"ITEM_%s_SWORD_%02d_A_RARE",     &g_strAnimSetEuSword },      //  7
-        { L"ITEM_%s_TSWORD_%02d_A",    L"ITEM_%s_TSWORD_%02d_A_RARE",    &g_strAnimSetTwoHandSword }, //  8
-        { L"ITEM_%s_AXE_%02d_A",       L"ITEM_%s_AXE_%02d_A_RARE",       &g_strAnimSetAxe },          //  9
-        { L"ITEM_%s_DARKSTAFF_%02d_A", L"ITEM_%s_DARKSTAFF_%02d_A_RARE", &g_strAnimSetDarkStaff },    // 10
-        { L"ITEM_%s_TSTAFF_%02d_A",    L"ITEM_%s_TSTAFF_%02d_A_RARE",    &g_strAnimSetTwoHandStaff }, // 11
-        { L"ITEM_%s_CROSSBOW_%02d_A",  L"ITEM_%s_CROSSBOW_%02d_A_RARE",  &g_strAnimSetBow },          // 12
-        { L"ITEM_%s_DAGGER_%02d_A",    L"ITEM_%s_DAGGER_%02d_A_RARE",    &g_strAnimSetDagger },       // 13
-        { L"ITEM_%s_HARP_%02d_A",      L"ITEM_%s_HARP_%02d_A_RARE",      &g_strAnimSetHarp },         // 14
-        { L"ITEM_%s_STAFF_%02d_A",     L"ITEM_%s_STAFF_%02d_A_RARE",     &g_strAnimSetStaff },        // 15
+        { L"ITEM_%s_SWORD_%02d_A",     L"ITEM_%s_SWORD_%02d_A_RARE",     &g_aAnimationSetNames[ANIMSET_SWORD] },        //  2
+        { L"ITEM_%s_BLADE_%02d_A",     L"ITEM_%s_BLADE_%02d_A_RARE",     &g_aAnimationSetNames[ANIMSET_SWORD] },        //  3
+        { L"ITEM_%s_SPEAR_%02d_A",     L"ITEM_%s_SPEAR_%02d_A_RARE",     &g_aAnimationSetNames[ANIMSET_SPEAR] },        //  4
+        { L"ITEM_%s_TBLADE_%02d_A",    L"ITEM_%s_TBLADE_%02d_A_RARE",    &g_aAnimationSetNames[ANIMSET_SPEAR] },        //  5
+        { L"ITEM_%s_BOW_%02d_A",       L"ITEM_%s_BOW_%02d_A_RARE",       &g_aAnimationSetNames[ANIMSET_BOW] },          //  6
+        { L"ITEM_%s_SWORD_%02d_A",     L"ITEM_%s_SWORD_%02d_A_RARE",     &g_aAnimationSetNames[ANIMSET_ONEHAND_SWORD] },      //  7
+        { L"ITEM_%s_TSWORD_%02d_A",    L"ITEM_%s_TSWORD_%02d_A_RARE",    &g_aAnimationSetNames[ANIMSET_TWOHAND_SWORD] }, //  8
+        { L"ITEM_%s_AXE_%02d_A",       L"ITEM_%s_AXE_%02d_A_RARE",       &g_aAnimationSetNames[ANIMSET_DUAL_AXE] },          //  9
+        { L"ITEM_%s_DARKSTAFF_%02d_A", L"ITEM_%s_DARKSTAFF_%02d_A_RARE", &g_aAnimationSetNames[ANIMSET_DARK_STAFF] },    // 10
+        { L"ITEM_%s_TSTAFF_%02d_A",    L"ITEM_%s_TSTAFF_%02d_A_RARE",    &g_aAnimationSetNames[ANIMSET_TWOHAND_STAFF] }, // 11
+        { L"ITEM_%s_CROSSBOW_%02d_A",  L"ITEM_%s_CROSSBOW_%02d_A_RARE",  &g_aAnimationSetNames[ANIMSET_BOW] },          // 12
+        { L"ITEM_%s_DAGGER_%02d_A",    L"ITEM_%s_DAGGER_%02d_A_RARE",    &g_aAnimationSetNames[ANIMSET_DAGGER] },       // 13
+        { L"ITEM_%s_HARP_%02d_A",      L"ITEM_%s_HARP_%02d_A_RARE",      &g_aAnimationSetNames[ANIMSET_HARP] },         // 14
+        { L"ITEM_%s_STAFF_%02d_A",     L"ITEM_%s_STAFF_%02d_A_RARE",     &g_aAnimationSetNames[ANIMSET_ONEHAND_STAFF] },        // 15
     };
     const int kWeaponKindCount = sizeof(s_aWeaponKinds) / sizeof(s_aWeaponKinds[0]);
 
@@ -154,7 +139,7 @@ int TryEquipItemByName(CICharactor* pChar, int nGender, const wchar_t* pszName, 
         int nSlot = GetEquipSlotFromTypeId(pItem->wTypeBits);
         if ((unsigned int)nSlot < (unsigned int)kEquipSlotCount)
         {
-            CCObjCharacter_SetEquipVisual(pChar->m_pAnimation, nSlot, pItem->dwID, 0, 1);
+            static_cast<CCObjCharacter*>(pChar->m_pAnimation)->SetEquipVisual(nSlot, pItem->dwID, 0, 1);
             return 1;
         }
     }
@@ -248,7 +233,7 @@ BYTE EquipGearByLevelImpl(CICharactor* pChar, BYTE byRace, int nGender, int nLev
         if (TryEquipItemByName(pChar, nGender, szName, bRare))
         {
             if (pAnimSet && (pChar->IsKindOf(&g_CICUserRuntimeClass) || pChar->IsKindOf(&g_CICCosRuntimeClass)))
-                reinterpret_cast<SCObjCharacterView*>(pChar->m_pAnimation)->pAnimationSetName = pAnimSet;
+                static_cast<CCObjCharacter*>(pChar->m_pAnimation)->m_pAnimationSetName = pAnimSet;
             break;
         }
     }

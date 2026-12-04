@@ -15,11 +15,14 @@ struct SItemPaletteEffect
     BYTE    abBlock04[0x0C]; // +0x04 passed by address (argument 5)
     LString strName10;       // +0x10 passed by address (argument 3)
     LString strName2C;       // +0x2C passed by address (argument 4)
-    DWORD   dwUnknown48;     // +0x48
+    BYTE    byMinPlus;       // +0x48 the plus range the effect applies to (CCObjCharacter::
+    BYTE    byMaxPlus;       // +0x49  ApplyItemVisualEffects: byMinPlus <= plus <= byMaxPlus)
+    BYTE    abPad4A[2];      // +0x4A
 };
 
 C_ASSERT(offsetof(SItemPaletteEffect, abBlock04)   == 0x04);
 C_ASSERT(offsetof(SItemPaletteEffect, strName10)   == 0x10);
 C_ASSERT(offsetof(SItemPaletteEffect, strName2C)   == 0x2C);
-C_ASSERT(offsetof(SItemPaletteEffect, dwUnknown48) == 0x48);
+C_ASSERT(offsetof(SItemPaletteEffect, byMinPlus)   == 0x48);
+C_ASSERT(offsetof(SItemPaletteEffect, byMaxPlus)   == 0x49);
 C_ASSERT(sizeof(SItemPaletteEffect) == 0x4C);

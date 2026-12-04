@@ -4,6 +4,7 @@
 #include "gfx/gfxmainframe/StringProcessW.h"        // CStringProcessW
 #include "gfx/gfxmainframe/StringSeparatorsW.h"     // STRING_SEPARATORS_W
 #include "StringConvert.h"                          // WideToLString
+#include "AnimationSetNames.h"                      // FindAnimationSetByName (0xA5B300)
 
 // The Condition token parser is still unported (index owner ?, pending): it drives the Condition's
 // LoadArguments (vftable slot 3). A thiscall function on the created sub-object; keep its binary
@@ -11,9 +12,6 @@
 // collapses into a real method once its owner lands.
 extern BOOL (__thiscall* sub_4ED040)(CharacterVisualChange::Condition* pCondition,
                                      CStringProcessW* pStr, STRING_SEPARATORS_W* pStrEnd);   // 0x4ED040
-// The animation-set table entry named strName (free, unported): a linear search of the static
-// table at 0xEC6294; NULL when none.
-extern const void* FindAnimationSetByName(const LString* pstrName);                           // 0xA5B300
 
 // 0x4E7F80
 CharacterVisualChange::Condition::Condition()
