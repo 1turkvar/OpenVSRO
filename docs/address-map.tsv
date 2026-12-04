@@ -21960,3 +21960,17 @@ sro_client	0x815260	sub_815260	CIFFrame::GetClassMetadataValue (vslot 1)
 sro_client	0x815230	sub_815230	CIFFrame::OnCreate (vslot 10)
 sro_client	0x815490	sub_815490	CIFFrame::DispatchEnabledPhases (vslot 13)
 sro_client	0x815300	sub_815300	CIFFrame::LoadFrameTextures (vslot 49)
+sro_client	0x816f20	sub_816F20	CIFMainFrame::CIFMainFrame
+sro_client	0x816f60	sub_816F60	CIFMainFrame::~CIFMainFrame
+sro_client	0x8172e0	sub_8172E0	CIFMainFrame::`scalar deleting destructor' (vslot 2)
+sro_client	0x817250	sub_817250	CIFMainFrame::`scalar deleting destructor' (CTextBoard thunk, vslot 0)
+sro_client	0x817270	sub_817270	CIFMainFrame::CreateObject
+sro_client	0x816ef0	sub_816EF0	CIFMainFrame::DestroyObject
+sro_client	0x816f50	sub_816F50	CIFMainFrame::GetClassMetadataAddress (vslot 0)
+sro_client	0x817260	sub_817260	CIFMainFrame::GetClassMetadataValue (vslot 1)
+sro_client	0x816f10	sub_816F10	CIFMainFrame::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x816f80	sub_816F80	CIFMainFrame::OnCreate (vslot 10)
+sro_client	0x817210	sub_817210	CIFMainFrame::SetExtentAlias (vslot 21)
+sro_client	0x817230	sub_817230	CIFMainFrame::SetText (vslot 45)
+sro_client	0x817240	loc_817240	CIFMainFrame::OnCloseButtonClicked
+sro_client	0x817170	sub_817170	CIFMainFrame::LayoutCaptionControls
