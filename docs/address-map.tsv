@@ -24709,3 +24709,6 @@ sro_client	0x817c60	sub_817C60	CIFStretchWnd::DestroyObject
 sro_client	0x816390	sub_816390	CIFLattice::DestroyObject
 sro_client	0x817300	sub_817300	CIFNormalTile::DestroyObject
 sro_client	0x81a470	sub_81A470	CIFSubFrame::DestroyObject
+
+sro_client	0x7775d0	sub_7775D0	CIFStretchWnd::GetClassMetadataAddress
+sro_client	0x777610	sub_777610	CIFStretchWnd::GetClassMetadataValue
