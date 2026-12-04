@@ -24427,3 +24427,12 @@ sro_client	0x84a7f0	FormatTimeNoticeMessage	FormatTimeNoticeMessage
 sro_client	0x8ca6a0	sub_8CA6A0	CTextStringManager::CTextStringManager
 sro_client	0x666470	sub_666470	SRefSetItemGroup::PackArmorSetKey
 sro_client	0x946d30	sub_946D30	CGlobalDataManager::GetOrCreateSetItemList
+
+sro_client	0x849d60	sub_849D60	CAvlTree<unsigned long,unsigned long>::AllocateNode
+sro_client	0x849d90	sub_849D90	CAvlTree<unsigned long,unsigned long>::RotateRight
+sro_client	0x849e40	sub_849E40	CAvlTree<unsigned long,unsigned long>::RotateLeftRight
+sro_client	0x849f60	sub_849F60	CAvlTree<unsigned long,unsigned long>::RotateRightLeft
+sro_client	0x84a090	sub_84A090	CAvlTree<unsigned long,unsigned long>::RotateLeft
+sro_client	0x84a350	sub_84A350	CAvlTree<unsigned long,unsigned long>::InsertKey
+sro_client	0x84a230	sub_84A230	CAvlTree<unsigned long,unsigned long>::RebalanceAfterInsert
+sro_client	0x837280	sub_837280	fast_multi_map<unsigned long,unsigned long>::~fast_multi_map

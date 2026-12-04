@@ -31,7 +31,7 @@
 #include "SInteriorManagerView.h"
 #include "SGameProcessView.h"
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): game camera
-#include "SDistanceIndexView.h"
+#include "DistanceIndexes.h"
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 // --- module globals of ICPlayer.cpp (defined here) ---------------------------------------------------
@@ -65,8 +65,6 @@ extern WORD  g_wPlayerUnknownEF1B74;             // 0x00EF1B74
 extern BYTE  g_byPlayerUnknownEF1B76;            // 0x00EF1B76
 // The two distance indexes of OnTimer(TIMER_DISTANCE_INDEX) and the renderer's crowd flag (inlined
 // setter 0xBBDB00).
-extern SDistanceIndexView g_distanceToPlayerIndex;   // 0x00EC24C0
-extern SDistanceIndexView g_distanceToCameraIndex;   // 0x00EC24E4
 extern DWORD g_bManyCharacters;                      // 0x01113194
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
@@ -129,7 +127,6 @@ extern void (__thiscall* STrajectory_Translate)(STrajectory* pTraj, const D3DXVE
 // The weather objects follow a region change (free; receiver = g_pGameProcess->pWeatherObjects).
 extern void (__thiscall* TranslateWeatherObjects)(void* pWeather, const D3DXVECTOR3* pOffset);  // 0xA42D70
 // Insert a key into a distance index (lib code; returns the node, the caller stores its value).
-extern SDistanceIndexNode* (__thiscall* DistanceIndex_Insert)(SDistanceIndexView* pIndex, const DWORD* pKey); // 0x84A350
 
 namespace
 {
@@ -160,7 +157,7 @@ namespace
     const int   kVisibilityTranslucent = 4;
     const int   kStateDeath          = 1;
     const int   kCrowdCharacterCount = 100;     // g_bManyCharacters from this many characters on
-    const int   kDistanceIndexLimit  = 10000;
+    const DWORD kDistanceIndexLimit  = 10000;
     const int   kIconFreePvpOff      = 84;
     const int   kIconFreePvpOn       = 85;
     const DWORD kAttachedEffectCape  = 0x8000002B;  // + cape 1..5
@@ -712,8 +709,8 @@ void CICPlayer::OnTimer(DWORD dwTimerId)
     {
         // Rebuild both distance indexes over every GID object; the distances are stored on the
         // objects too. The renderer's crowd flag follows the number of characters.
-        g_distanceToCameraIndex.Reset();
-        g_distanceToPlayerIndex.Reset();
+        g_distanceToCameraIndex.Clear();
+        g_distanceToPlayerIndex.Clear();
         D3DXVECTOR3 vPlayer = m_vWorldPos;
         D3DXVECTOR3 vCamera = g_pMainFrame->m_Camera.vEye;
         typedef CClassLink<CIGIDObject> GidLink;
@@ -722,15 +719,15 @@ void CICPlayer::OnTimer(DWORD dwTimerId)
             CIGIDObject* pObject = CONTAINING_RECORD(pLink, CIGIDObject, m_gidLink);
             if (!pObject)
                 continue;
-            if (g_distanceToPlayerIndex.nCount >= kDistanceIndexLimit)
+            if (g_distanceToPlayerIndex.GetCount() >= kDistanceIndexLimit)
                 break;
             pObject->m_fDistanceToPlayer = Distance(vPlayer, pObject->m_vWorldPos);
             DWORD dwKey = (DWORD)(__int64)(pObject->m_fDistanceToPlayer * 10.0);
-            DistanceIndex_Insert(&g_distanceToPlayerIndex, &dwKey)->dwValue = pObject->m_dwEntityId;
+            g_distanceToPlayerIndex.InsertKey(dwKey)->value = pObject->m_dwEntityId;     // 0x84A350
 
             pObject->m_fLodDistance = Distance(vCamera, pObject->m_vWorldPos);
             dwKey = (DWORD)(__int64)(pObject->m_fLodDistance * 10.0);
-            DistanceIndex_Insert(&g_distanceToCameraIndex, &dwKey)->dwValue = pObject->m_dwEntityId;
+            g_distanceToCameraIndex.InsertKey(dwKey)->value = pObject->m_dwEntityId;
         }
         g_bManyCharacters = CharLink::ms_nCount >= kCrowdCharacterCount;
         return;

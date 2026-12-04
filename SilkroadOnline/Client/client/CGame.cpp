@@ -8,7 +8,7 @@
 #include "CRuntimeClassRegistry.h"              // g_RuntimeClassRegistry (the first process)
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
 #include "CDataManagerCore.h"                   // CharacterVisualChange::CDataManagerCore
-#include "SDistanceIndexView.h"
+#include "DistanceIndexes.h"
 #include "CGWorld.h"                            // g_pGWorld (the world loader)
 #include "BSLib/BSDebug.h"                      // BSAssertDialog (0x49E490)
 #include "CGFontCharManager.h"                  // g_GFontCharManager (0x00EEDD28)
@@ -140,8 +140,6 @@ extern void (__thiscall* CCharacterDependentData_ClearTrainingCampMembers)(SChar
 extern void ShutdownAsyncObjects();                                                                   // 0x4FFAA0
 
 // The game data (LoadGameData).
-extern SDistanceIndexView g_distanceToPlayerIndex;   // 0x00EC24C0
-extern SDistanceIndexView g_distanceToCameraIndex;   // 0x00EC24E4
 // 0xEE73C0: the character visual-change table (really the derived CDataManager).
 extern CharacterVisualChange::CDataManagerCore g_charVisualChangeData;
 // LoadGameData's helpers (Game.cpp; defined before CGame::LoadGameData).
@@ -1691,9 +1689,9 @@ namespace
         { "%stextdata\\refrentitem.txt",                    99, FALSE },
     };
 
-    // The distance indexes get one node block each (LoadGameData).
+    // The distance indexes get one node arena each (LoadGameData).
     const DWORD kDistanceIndexNodes = 10000;
-    C_ASSERT(sizeof(SDistanceIndexNode) == 0x1C);
+    C_ASSERT(sizeof(fast_multi_map<DWORD, DWORD>::SNode) == 0x1C);
 
     // The pre-transformed vertex of DrawScreenLine (D3DFVF_XYZRHW).
     struct SScreenLineVertex
@@ -2239,17 +2237,9 @@ static void InitializeSiegeFortressObjects()
 // 0x844CD0
 char CGame::LoadGameData()
 {
-    // The two distance indexes get their node blocks.
-    SDistanceIndexView* apDistanceIndex[] = { &g_distanceToPlayerIndex, &g_distanceToCameraIndex };
-    for ( int i = 0; i < 2; ++i )
-    {
-        SDistanceIndexView* pIndex = apDistanceIndex[i];
-        pIndex->pFirstBlock = operator new(kDistanceIndexNodes * sizeof(SDistanceIndexNode));
-        pIndex->pNextFree = pIndex->pFirstBlock;
-        pIndex->nCapacity = kDistanceIndexNodes;
-        pIndex->nCount = 0;
-        pIndex->pRoot = NULL;
-    }
+    // The two distance indexes get their node arenas.
+    g_distanceToPlayerIndex.Create(kDistanceIndexNodes);
+    g_distanceToCameraIndex.Create(kDistanceIndexNodes);
 
     // The map information and the navigation data of Data.pk2.
     g_World.LoadMapInfo();                // slot 39
