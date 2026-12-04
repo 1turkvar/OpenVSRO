@@ -22,13 +22,14 @@
 #include "client/IResObject.h"                 // LoadObjectModel's resources
 #include "client/IVBStatic.h"                  // the blocks' vertex buffers (CollectVisibleWorldBlocks)
 #include "client/DDJTexture.h"                  // LoadJmxDdjTextureFromFileSystem
+#include "BSLib/Util/StringCheck.h"             // CStringLineReader, CStringProcess, STRING_SEPARATORS (the .ifo text files)
 #include "Landscape/MapEngine/STile2DInfo.h"
 #include "Landscape/MapEngine/SEnvironmentRecord.h"
+#include "Landscape/MapEngine/SIfoHeader.h"
 
 // SWorld (Landscape\MapEngine\Map.cpp, MapCallBack.cpp). F1: the layout, the constructor / destructor
 // and the slots the login path calls; F2: the caches' callbacks, the region coordinates, the region
-// slots (0, 1, 14 .. 16) and the environment textures. The rest of F2 (slot 13, the visible-block
-// collection), the per-frame update and the environment (F3), the terrain / scene draws (F4 / F5), the
+// slots (0, 1, 13 .. 16), the environment textures and the visible-block collection. The per-frame update and the environment (F3), the terrain / scene draws (F4 / F5), the
 // shadows (F6) and the queries (F7) follow (status: VSRO_Analysis work/port_briefs/SWorld_status.md).
 
 // 0x01101950
@@ -128,6 +129,33 @@ namespace
             pObject = NULL;
         }
     }
+
+    // The close of an archive's file (inline in LoadEnvironmentAndObjectInfo): flush, close, no handle.
+    void CloseArchiveFile(CJArchiveFm& ar)
+    {
+        if ( ar.m_hFile != INVALID_HANDLE_VALUE )
+        {
+            ar.Flush();
+            ar.m_pFileManager->Close(ar.m_hFile);
+        }
+        ar.m_hFile = INVALID_HANDLE_VALUE;
+    }
+
+    // The whole open file of ar into a new terminated buffer (operator new, freed with free), the file
+    // closed (inline in LoadEnvironmentAndObjectInfo). *pnSize: the file's size.
+    char* ReadArchiveText(CJArchiveFm& ar, int* pnSize)
+    {
+        int nSize = (int)ar.m_pFileManager->GetFileSize(ar.m_hFile, NULL);
+        char* pszText = static_cast<char*>(operator new(nSize + 1));
+        pszText[nSize] = 0;
+        ar.Read(pszText, nSize);
+        CloseArchiveFile(ar);
+        *pnSize = nSize;
+        return pszText;
+    }
+
+    // tile2d.ifo's version without the texture column ("1000").
+    const DWORD kTile2DVersionNoTexture = 0x31303030;
 
     // The CICharactor that owns a list link (container_of the m_charLink member).
     CICharactor* CharactorFromLink(CClassLink<CICharactor>* pLink)
@@ -1461,6 +1489,270 @@ bool SWorld::SetCurrentRegion(WORD wRegionId)
             pDecal->aVertex[nVertex].vPosition += s_vRegionShift;
     }
     return true;
+}
+
+// slot 13 (0xA291A0, 6955 bytes; LoadMapInfo, after the map size is read): the view frustums and the
+// visibility sets' arenas made, the region table and the caches cleared, then the info files of the map
+// pack: environment.ifo (the environment records by id, then the group table naming each record's
+// group), object.ifo (the object names), objext.ifo and objectstring.ifo (both optional) and tile2d.ifo
+// (the 2D tiles, their textures and objects); then the terrain texture LOD applied again. The text files
+// are 12-byte headers and lines: the first line is the count the asserts check. Returns 0 (the original
+// returns what is left in eax).
+int SWorld::LoadEnvironmentAndObjectInfo()
+{
+    for ( int i = 0; i < kFrustumCount; ++i )
+        m_apFrustum[i] = static_cast<CFrustum*>(g_GlobalObj.GetResourceManager()->CreateFrustum());
+    // BUG(CL-1068): the arenas of the previous load are not freed.
+    s_setVisibleCells.Create(10000);
+    s_mapBlocksByDistance.Create(10000);
+    s_setSortedRegions.Create(1000);
+    s_setTerrainLayerKeys.Create(1024);
+
+    m_b069 = 0;
+    memset(m_abRegionMap, 0, sizeof(m_abRegionMap));
+    m_vMapMin.x = 0.0f;
+    m_vMapMin.z = 0.0f;
+    m_vMapMax.x = (float)((double)m_nMapWidth * 1920.0 + 0.0);
+    m_vMapMax.z = (float)(1920.0 * (double)m_nMapHeight + 0.0);
+    ClearObjectCaches();
+    m_vecModelNames.clear();
+
+    CJArchiveFm ar;
+    m_pMapFM->ResetDirectory();
+    m_wCurrentRegion = 0;
+    m_wFieldRegion = m_wCurrentRegion;
+
+    CStringLineReader reader(TRUE, TRUE);
+    LString strToken;
+    STRING_SEPARATORS separators;
+    separators.Add('"', 0);
+
+    // --- environment.ifo: the header, the records, the group table ---
+    if ( !m_pMapFM->OpenArchive(&ar, "environment.ifo", GENERIC_READ, 0)
+         && !BSAssertDialog(842, s_szMapFile, "m_pFMMap->CreateFile(ar,\"environment.ifo\",GENERIC_READ)") )
+    {
+        __debugbreak();
+    }
+    SIfoHeader header;
+    ar.ReadValue(header);
+    WORD nRecords;
+    ar.ReadValue(nRecords);
+    ar.ReadString(m_named67EA.m_strName);
+    for ( int nRecord = nRecords; nRecord; --nRecord )
+    {
+        SEnvironmentRecord* pRecord = new SEnvironmentRecord;
+        WORD wId;
+        ar.ReadValue(wId);
+        m_named67EA.m_map[wId] = pRecord;
+        pRecord->Serialize(ar, header.GetVersion());
+    }
+
+    // The group table: a name and three DWORDs (not used), then per group its entry count, its name and
+    // three DWORDs, and per entry a DWORD, its name, the record id and two DWORDs; the record listed by an
+    // entry takes the group's name.
+    DWORD dwUnused;
+    int nGroups;
+    ar.ReadValue(nGroups);
+    LString strTableName;
+    ar.ReadString(strTableName).ReadValue(dwUnused).ReadValue(dwUnused).ReadValue(dwUnused);
+    for ( int nGroup = 0; nGroup < nGroups; ++nGroup )
+    {
+        int nEntries;
+        ar.ReadValue(nEntries);
+        LString strGroup;
+        ar.ReadString(strGroup).ReadValue(dwUnused).ReadValue(dwUnused).ReadValue(dwUnused);
+        for ( int nEntry = 0; nEntry < nEntries; ++nEntry )
+        {
+            ar.ReadValue(dwUnused);
+            LString strEntry;
+            DWORD dwId;
+            ar.ReadString(strEntry).ReadValue(dwId).ReadValue(dwUnused).ReadValue(dwUnused);
+            LHashMap<WORD, SEnvironmentRecord*>::Type::iterator it = m_named67EA.m_map.find((WORD)dwId);
+            if ( it == m_named67EA.m_map.end()
+                 && !BSAssertDialog(896, s_szMapFile, "it != m_cEnvironmentList.end()") )
+            {
+                __debugbreak();
+            }
+            it->second->strGroup = strGroup;
+        }
+    }
+    CloseArchiveFile(ar);
+
+    // --- object.ifo: per line an index, the flags (hex) and the quoted name (lowercased) ---
+    if ( !m_pMapFM->OpenArchive(&ar, "object.ifo", GENERIC_READ, 0)
+         && !BSAssertDialog(907, s_szMapFile, "m_pFMMap->CreateFile(ar,\"object.ifo\",GENERIC_READ)") )
+    {
+        __debugbreak();
+    }
+    int nSize;
+    char* pszText = ReadArchiveText(ar, &nSize);
+    reader.Attach(pszText + sizeof(SIfoHeader), nSize - (int)sizeof(SIfoHeader));
+    int nObjects = reader.NextNonEmptyLine()->ReadInt(NULL, true);
+    for ( CStringProcess* pLine = reader.NextNonEmptyLine(); pLine; pLine = reader.NextNonEmptyLine() )
+    {
+        pLine->ReadInt(NULL, true);
+        DWORD dwFlags = 0;
+        sscanf_s(pLine->m_pszLine + pLine->m_nPos, "%x", &dwFlags);
+        pLine->SkipTo('"', true);
+        pLine->ReadToken(&strToken, &separators, true, false);
+        SModelNameEntry entry;
+        entry.dwFlags = dwFlags;
+        entry.strName = strToken;
+        // _strlwr_s on the string's own buffer, as the original does.
+        _strlwr_s(const_cast<char*>(entry.strName.c_str()), entry.strName.size() + 1);
+        m_vecModelNames.push_back(entry);
+    }
+    if ( nObjects != (int)m_vecModelNames.size()
+         && !BSAssertDialog(935, s_szMapFile, "lnObjSize == m_sObjectInfo.size()") )
+    {
+        __debugbreak();
+    }
+    free(pszText);      // operator new is malloc in this CRT
+
+    // --- objext.ifo (optional): per line the placement key (hex) and two quoted strings ---
+    if ( m_pMapFM->OpenArchive(&ar, "objext.ifo", GENERIC_READ, 0) )
+    {
+        pszText = ReadArchiveText(ar, &nSize);
+        reader.Attach(pszText + sizeof(SIfoHeader), nSize - (int)sizeof(SIfoHeader));
+        nObjects = reader.NextNonEmptyLine()->ReadInt(NULL, true);
+        for ( CStringProcess* pLine = reader.NextNonEmptyLine(); pLine; pLine = reader.NextNonEmptyLine() )
+        {
+            DWORD dwKey = 0;
+            sscanf_s(pLine->m_pszLine + pLine->m_nPos, "%x", &dwKey);
+            SObjExtInfo info;
+            pLine->SkipTo('"', true);
+            pLine->ReadToken(&strToken, &separators, true, false);
+            info.strName = strToken;
+            pLine->SkipTo('"', true);       // the first string's closing quote
+            pLine->SkipTo('"', true);       // the second string's opening quote
+            pLine->ReadToken(&strToken, &separators, true, false);
+            info.strBlockName = strToken;
+            SObjExtInfo& entry = m_mapObjExtInfo[dwKey];
+            entry.strName = info.strName;
+            entry.strBlockName = info.strBlockName;
+        }
+        if ( nObjects != (int)m_mapObjExtInfo.size()
+             && !BSAssertDialog(969, s_szMapFile, "lnObjSize == m_sObjExtInfo.size()") )
+        {
+            __debugbreak();
+        }
+        free(pszText);
+    }
+
+    // --- objectstring.ifo (optional): per line "%x %x %d %d %x %x %x %x" and a quoted string ---
+    if ( m_pMapFM->OpenArchive(&ar, "objectstring.ifo", GENERIC_READ, 0) )
+    {
+        pszText = ReadArchiveText(ar, &nSize);
+        reader.Attach(pszText + sizeof(SIfoHeader), nSize - (int)sizeof(SIfoHeader));
+        nObjects = reader.NextNonEmptyLine()->ReadInt(NULL, true);
+        for ( CStringProcess* pLine = reader.NextNonEmptyLine(); pLine; pLine = reader.NextNonEmptyLine() )
+        {
+            DWORD dwKey = 0;
+            SObjectString record;
+            int nRegionX;
+            int nRegionZ;
+            sscanf_s(pLine->m_pszLine + pLine->m_nPos, "%x %x %d %d %x %x %x %x", &dwKey, &record.dwValue1C,
+                     &nRegionX, &nRegionZ, &record.dwValue22, &record.dwValue26, &record.dwValue2A,
+                     &record.fValue2E);
+            record.wRegionId = (WORD)((BYTE)nRegionX | ((BYTE)nRegionZ << 8));
+            pLine->SkipTo('"', true);
+            pLine->ReadToken(&strToken, &separators, true, false);
+            record.strText = strToken;
+            pLine->SkipTo('"', true);       // the closing quote
+            pLine->SkipTo('"', true);       // (a next quote: none on the game's lines)
+            SObjectString& entry = m_named2644.m_map[dwKey];
+            entry.strText = record.strText;
+            entry.dwValue1C = record.dwValue1C;
+            entry.wRegionId = record.wRegionId;
+            entry.dwValue22 = record.dwValue22;
+            entry.dwValue26 = record.dwValue26;
+            entry.dwValue2A = record.dwValue2A;
+            entry.fValue2E = record.fValue2E;
+        }
+        if ( nObjects != (int)m_named2644.m_map.size()
+             && !BSAssertDialog(1007, s_szMapFile, "lnObjSize == m_sObjString.size()") )
+        {
+            __debugbreak();
+        }
+        free(pszText);
+    }
+
+    // --- tile2d.ifo: per line an index, the id (hex), the texture (not in the "1000" format) and the
+    // name (quoted), then "{name index, value}" pairs: the objects whose model file exists ---
+    m_pMapFM->OpenArchive(&ar, "tile2d.ifo", GENERIC_READ, 0);     // not checked
+    pszText = ReadArchiveText(ar, &nSize);
+    SIfoHeader tileHeader;
+    memcpy(&tileHeader, pszText, sizeof(tileHeader));
+    reader.Attach(pszText + sizeof(SIfoHeader), nSize - (int)sizeof(SIfoHeader));
+    nObjects = reader.NextNonEmptyLine()->ReadInt(NULL, true);
+    m_hash274F.clear();
+    m_mapTile2DTextures.clear();
+    for ( CStringProcess* pLine = reader.NextNonEmptyLine(); pLine; pLine = reader.NextNonEmptyLine() )
+    {
+        pLine->ReadInt(NULL, true);
+        DWORD dwId = 0;
+        STile2DInfo* pInfo = new STile2DInfo;
+        if ( tileHeader.GetVersion() == kTile2DVersionNoTexture )
+        {
+            m_b274E = 1;
+            pLine->ReadInt(NULL, true);
+            sscanf_s(pLine->m_pszLine + pLine->m_nPos, "%x", &dwId);
+        }
+        else
+        {
+            sscanf_s(pLine->m_pszLine + pLine->m_nPos, "%x", &dwId);
+            pLine->SkipTo('"', true);
+            pLine->ReadToken(&strToken, &separators, true, false);
+            pLine->SkipTo('"', true);
+            pInfo->strTexture = strToken;
+        }
+        pLine->SkipTo('"', true);
+        pLine->ReadToken(&strToken, &separators, true, false);
+        pInfo->dwId = dwId;
+        pInfo->strName = strToken;
+        _strlwr_s(const_cast<char*>(pInfo->strName.c_str()), pInfo->strName.size() + 1);
+        if ( pLine->SkipTo('{', true) )
+        {
+            do
+            {
+                STile2DObject object;
+                object.wNameIndex = (WORD)pLine->ReadInt(NULL, true);
+                if ( !pLine->SkipTo(',', true)
+                     && !BSAssertDialog(1065, s_szMapFile, "pStr->SearchContinue(',')") )
+                {
+                    __debugbreak();
+                }
+                object.wValue = (WORD)pLine->ReadInt(NULL, true);
+                if ( !pLine->SkipTo('}', true)
+                     && !BSAssertDialog(1067, s_szMapFile, "pStr->SearchContinue('}')") )
+                {
+                    __debugbreak();
+                }
+                // (A name index past the table fails the checked subscript, as in the original.)
+                if ( !m_pDataFM->Access(m_vecModelNames[object.wNameIndex].strName.c_str(), 0) )
+                {
+                    object.pModel = m_resourceCache.Acquire(m_vecModelNames[object.wNameIndex].strName);
+                    pInfo->vecObjects.push_back(object);
+                }
+            } while ( pLine->SkipTo('{', true) );
+        }
+        m_vecTile2DInfo.push_back(pInfo);
+        if ( !pInfo->strTexture.empty()
+             && m_mapTile2DTextures.find(pInfo->strTexture) == m_mapTile2DTextures.end() )
+        {
+            m_mapTile2DTextures[pInfo->strTexture] = 0;
+        }
+        // (The original also builds "tile2d\\" + the name in a local string here and does not use it.)
+    }
+    if ( nObjects != (int)m_vecTile2DInfo.size()
+         && !BSAssertDialog(1103, s_szMapFile, "lnObjSize == m_s2DTileInfo.size()") )
+    {
+        __debugbreak();
+    }
+    free(pszText);
+
+    SetOption(OPTION_TERRAIN_TEXTURE_LOD, m_adwOption[OPTION_TERRAIN_TEXTURE_LOD]);
+    return 0;
 }
 
 // slot 14 (0xA26A30; before a map is loaded again): the tile2d models given back, the environment

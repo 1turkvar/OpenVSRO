@@ -47,7 +47,7 @@
 #include "Landscape/MapEngine/SObjExtInfo.h"
 #include "Landscape/MapEngine/fast_set.h"
 #include "Landscape/MapEngine/fast_multi_map.h"
-#include "Landscape/MapEngine/SWorldRecord34.h"
+#include "Landscape/MapEngine/SObjectString.h"
 
 class CFrustum;
 class CCompoundObj;
@@ -112,7 +112,7 @@ struct SWorld : public IMAP
                                            PFN_RELEASE_TEXTURE pfnRelease);                 // 10 0x9EF440
     virtual void  SetControlBinder(PFN_BIND_CONTROL pfnBind);                               // 11 0x9EF460
     virtual void  SetExtendedContext(DWORD dwContext);                                      // 12 0x9F66A0
-    virtual int   LoadEnvironmentAndObjectInfo();                                           // 13 0xA291A0 (F2)
+    virtual int   LoadEnvironmentAndObjectInfo();                                           // 13 0xA291A0
     virtual void  ResetWorldCaches();                                                       // 14 0xA26A30
     virtual void  RebuildObjectCacheAssociations();                                         // 15 0xA1B550
     virtual void  UnloadWorldCaches();                                                      // 16 0xA1B390
@@ -240,7 +240,8 @@ public:
     short                   m_nMapWidth;                // +0x206A mapinfo.mfo (the 12 bytes after the header): regions along x
     short                   m_nMapHeight;               // +0x206C regions along z
     BYTE                    m_abMapInfo206E[8];         // +0x206E
-    BYTE                    m_ab2076[0x18];             // +0x2076
+    D3DXVECTOR3             m_vMapMin;                  // +0x2076 LoadEnvironmentAndObjectInfo: x, z = 0 (y not written)
+    D3DXVECTOR3             m_vMapMax;                  // +0x2082 x = m_nMapWidth * 1920, z = m_nMapHeight * 1920 (y not written)
     D3DXVECTOR3             m_vLightDirection;          // +0x208E (0, 1, 0); the sky colours' light direction
     D3DXVECTOR3             m_vLightDirection2;         // +0x209A (0, 1, 0)
     BYTE                    m_ab20A6[0xC];              // +0x20A6
@@ -272,7 +273,7 @@ public:
     CMemPool<kTagDecalObject, SDecalObj2, kPoolObject, 1>         m_decalObjectPool;  // +0x25C7
     BYTE                    m_b261B;                    // +0x261B
     ObjExtInfoMap           m_mapObjExtInfo;            // +0x261C "m_sObjExtInfo" (objext.ifo): placement key -> block name
-    SNamedHashMap<DWORD, SWorldRecord34> m_named2644;   // +0x2644 "m_sObjString" (objectstring.ifo)
+    SNamedHashMap<DWORD, SObjectString> m_named2644;    // +0x2644 "m_sObjString" (objectstring.ifo): the line's key -> its values
     BYTE                    m_ab2689[0xE];              // +0x2689
     D3DXVECTOR3             m_v2697;                    // +0x2697
     float                   m_fTimeOfDay;               // +0x26A3 fraction of the day (0.5)
@@ -297,7 +298,7 @@ public:
     LVector<SModelNameEntry>::Type m_vecModelNames;     // +0x272D "m_sObjectInfo" (object.ifo) and RegisterWorldObject's names (room for 4096)
     BYTE                    m_b273D;                    // +0x273D
     LVector<STile2DInfo*>::Type m_vecTile2DInfo;        // +0x273E "m_s2DTileInfo" (tile2d.ifo); one per m_apTerrainTexture entry
-    BYTE                    m_b274E;                    // +0x274E 1: tile2d.ifo is the "0001" format
+    BYTE                    m_b274E;                    // +0x274E 1: tile2d.ifo is the "1000" format (no texture column; set per line)
     LHashMap<DWORD, DWORD>::Type m_hash274F;            // +0x274F "m_s2DTileCache"
     LList<SDecalObj2*>::Type m_listDecals;              // +0x2777 m_decalObjectPool's decals in use
     SBlockCache**           m_ppSortedBlocks;           // +0x2783 8 KB, zeroed (constructor): the visible blocks nearest first
@@ -399,7 +400,8 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_abRegionMap)            == 0x006A);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nMapWidth)              == 0x206A);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nMapHeight)             == 0x206C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_abMapInfo206E)          == 0x206E);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab2076)                 == 0x2076);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vMapMin)                == 0x2076);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vMapMax)                == 0x2082);
 C_ASSERT(FIELD_OFFSET(SWorld, m_vLightDirection)        == 0x208E);
 C_ASSERT(FIELD_OFFSET(SWorld, m_vLightDirection2)       == 0x209A);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab20A6)                 == 0x20A6);

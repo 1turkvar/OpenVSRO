@@ -23827,3 +23827,6 @@ sro_client	0xa1ba90	sub_A1BA90	SCameraScalarTrack::SCameraScalarTrack (out-of-li
 sro_client	0x4e62d0	sub_4E62D0	SCameraVecTrack::SCameraVecTrack (the init part)
 sro_client	0x4e6320	sub_4E6320	SCameraScalarTrack::SCameraScalarTrack (the init part)
 sro_client	0xa09210	sub_A09210	CJArchiveFm::ReadString (LString; out-of-line copy)
+sro_client	0xa291a0	sub_A291A0	SWorld::LoadEnvironmentAndObjectInfo
+sro_client	0xa17830	sub_A17830	SNamedHashMap<DWORD,SObjectString>::~SNamedHashMap (implicit: the members' destructors)
+sro_client	0xa08ca0	sub_A08CA0	SNamedHashMap<WORD,SEnvironmentRecord*>::~SNamedHashMap (implicit: the members' destructors)
