@@ -17,13 +17,16 @@ struct SBlockMapData
         kVerticesPerSide    = 17,
         kTilesPerSide       = 16,
         WATER_NONE          = 0xFF,     // byWaterType when the region's object group is enabled
+        FLAG_NO_TERRAIN     = 0x01,     // byFlags: the terrain passes skip the block (SWorld::RenderTerrainPasses)
     };
 
-    BYTE        abHeader[4];                                    // +0x000
+    BYTE        byFlags;                                        // +0x000 FLAG_*
+    BYTE        abHeader[3];                                    // +0x001
     WORD        wEnvironmentId;                                 // +0x004 the environment.ifo record (SWorld::UpdateEnvironment)
     SMapVertex  aVertex[kVerticesPerSide * kVerticesPerSide];   // +0x006
-    BYTE        byWaterType;                                    // +0x7ED
-    BYTE        byWaterFlag;                                    // +0x7EE 0 / 0xFF: no water
+    BYTE        byWaterType;                                    // +0x7ED 0: reflecting water (alpha by depth), 1: plain water, WATER_NONE
+    BYTE        byWaterFlag;                                    // +0x7EE 0 / 0xFF: no water; SBlockCache::BuildAlphaTexture: 0 dry, 1 all under
+                                                                //        water, 2 shallow (some dry), 3 deep and dry
     float       fWaterHeight;                                   // +0x7EF
     WORD        awTile[kTilesPerSide * kTilesPerSide];          // +0x7F3
     float       fHeightMax;                                     // +0x9F3
@@ -33,6 +36,7 @@ struct SBlockMapData
 
 #pragma pack(pop)
 
+C_ASSERT(FIELD_OFFSET(SBlockMapData, abHeader)     == 0x001);
 C_ASSERT(FIELD_OFFSET(SBlockMapData, wEnvironmentId) == 0x004);
 C_ASSERT(FIELD_OFFSET(SBlockMapData, aVertex)      == 0x006);
 C_ASSERT(FIELD_OFFSET(SBlockMapData, byWaterType)  == 0x7ED);

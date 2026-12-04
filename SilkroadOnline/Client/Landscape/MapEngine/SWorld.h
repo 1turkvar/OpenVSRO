@@ -48,8 +48,11 @@
 #include "Landscape/MapEngine/fast_set.h"
 #include "Landscape/MapEngine/fast_multi_map.h"
 #include "Landscape/MapEngine/SObjectString.h"
+#include "Landscape/MapEngine/STileAtlasLayout.h"
 
 class CFrustum;
+class IIBStaticW;
+class IVBStatic;
 class CCompoundObj;
 class IDungeonObj;
 struct STile2DInfo;
@@ -68,6 +71,7 @@ struct SWorld : public IMAP
         kOptionCount        = 63,       // the DWORD option table +0x2E50 .. +0x2F4C
         kTerrainTextureCount = 768,
         kShadowSlotCount    = 10,
+        kTileAtlasLayoutCount = 18,     // s_aTileAtlasLayout
     };
     static const unsigned __int64 kTagBlockCache    = 0x4D41503030310000ui64;   // "MAP001"
     static const unsigned __int64 kTagRegionCache   = 0x4D41503030320000ui64;   // "MAP002"
@@ -193,6 +197,38 @@ struct SWorld : public IMAP
     // on the object renderer.
     void  ApplyWorldLight();
 
+    // --- the terrain and water draws (F4) ---
+    // 0xA1FDB0 (2544 bytes; DrawOutdoorWorld 0xA24E30): with option 19 and m_bTerrainEnabled, the
+    // terrain range's blocks: the lighting pass (per tile batch: the layer's alpha atlas over the
+    // tile texture), the modulation pass with the region textures (option 56), the far blocks in the
+    // fog colour; then the decals of m_listDecals.
+    void  RenderTerrainPasses();
+    // 0xA18740 / 0xA18B20: the states of the lighting pass and back (EndTerrainLighting uses no member).
+    void  BeginTerrainLighting();
+    static void EndTerrainLighting();
+    // 0xA18D10 / 0xA18F00: the states of the modulation pass and back.
+    void  BeginTerrainModulation();
+    static void EndTerrainModulation();
+    // 0xA19020 / 0xA19120: the states of the fog-colour pass of the far blocks and back.
+    void  BeginTerrainColorPass();
+    static void EndTerrainColorPass();
+    // 0xA2DF70 (5044 bytes; index DrawTerrainPasses; DrawOutdoorWorld): with water in view
+    // (m_bWaterVisible) the reflection texture drawn, then the water quads of the object range's
+    // blocks: from above, the bump-mapped reflection with the blocks' depth alpha (type 0) and the plain
+    // water texture (type 1) (option 52); from below, a tinted quad. The fog range is handed to the
+    // object renderer.
+    void  DrawWaterSurfaces();
+    // 0xA2DC20 (844 bytes, F5, unported; index DrawReflectionTexture): the scene mirrored at
+    // fWaterHeight into m_pReflectionTexture.
+    void  DrawReflectionTexture(float fWaterHeight);
+    // 0xA1EBD0 (4569 bytes; DrawWorldScene, the editor views): over the 32 nearest sorted blocks, the
+    // tile cells whose attribute byte meets m_dwTileAttributeMask (bTileAttributes), the steep cells
+    // (m_bShowSlopeOverlay) and the cells in the tile range pnSelectMin .. pnSelectMax (both given;
+    // tile x, z in the world) as textured quads; with bGrid the vertex rows and columns as lines (a
+    // region border in red).
+    void  RenderTerrainGridOverlay(bool bGrid, bool bTileAttributes, const int* pnSelectMin,
+                                   const int* pnSelectMax);
+
     // --- the visible blocks (the visibility sets below; F2) ---
     // 0xA2B370 (6937 bytes; UpdateWorld, F3): the blocks of the frame around the eye (fX, fY, fZ): the
     // cells under the view pyramid (and the eye's cell) acquired into the other visible-block buffer
@@ -213,7 +249,18 @@ struct SWorld : public IMAP
     static fast_set<DWORD>                      s_setVisibleCells;      // 0xEC54BC cells z | x << 16 under the view pyramid (10000)
     static fast_multi_map<DWORD, SBlockCache*>  s_mapBlocksByDistance;  // 0xEC54E0 squared block distance -> visible block in the frustum (10000)
     static fast_set<DWORD>                      s_setSortedRegions;     // 0xEC5504 the regions (SRegionCache*) of the sorted blocks (1000)
-    static fast_set<WORD>                       s_setTerrainLayerKeys;  // 0xEC5528 SBlockCache::BuildTerrainLayer (F4) (1024)
+    static fast_set<WORD>                       s_setTerrainLayerKeys;  // 0xEC5528 SBlockCache::BuildTerrainLayer: the layer's tile sort keys (1024)
+
+    // The alpha atlas layouts of the terrain layers (SBlockCache::BuildTerrainLayer; the layer sizes and
+    // the layout by tile count are filled by OnDeviceCreated 0x9EFC60, F6).
+    static STileAtlasLayout s_aTileAtlasLayout[kTileAtlasLayoutCount];  // 0xEC5190
+    static int s_anTileAtlasLayoutByCount[SLOD::kMaxTiles + 1];       // 0xEF1DE0 (-1 until OnDeviceCreated)
+    // 0x011015B8: the place of each vertex of a block's 17x17 grid in the drawing order of the vertex
+    // buffers (the top and bottom rows, the left and right columns, then the inner vertices; built by
+    // the constructor).
+    static WORD s_awGridVertexRemap[17 * 17];
+    // 0x01101924: the LOD of the terrain textures (SetOption 5: 2 - option value, at least 0).
+    static int s_nTerrainTextureLod;
 
     // 0x9FE760 (399 bytes; the index files it as the free LoadResourceByExtension, the callers pass
     // g_World in ecx): the model of strName from the resource
@@ -261,7 +308,7 @@ public:
     WORD                    m_wCurrentRegion;           // +0x237E bit 15: a dungeon region
     WORD                    m_wFieldRegion;             // +0x2380 the last field region SetCurrentRegion entered
     WORD                    m_wCameraRegion;            // +0x2382 the camera block's region (CollectVisibleWorldBlocks)
-    BYTE                    m_b2384;                    // +0x2384 1
+    BYTE                    m_bTerrainEnabled;          // +0x2384 1: the blocks get vertex buffers and terrain layers, the terrain is drawn
     int                     m_nCurrentInterior;         // +0x2385 SetCurrentInterior
     BYTE                    m_b2389;                    // +0x2389
     BYTE                    m_b238A;                    // +0x238A 1
@@ -295,18 +342,18 @@ public:
     float                   m_fWaterHeight;             // +0x26C4
     BYTE                    m_ab26C8[8];                // +0x26C8
     DWORD                   m_nUpdateCount;             // +0x26D0 UpdateWorld counts up
-    DWORD                   m_dw26D4;                   // +0x26D4
-    DWORD                   m_dw26D8;                   // +0x26D8
+    DWORD                   m_dwTileAttributeMask;      // +0x26D4 0; RenderTerrainGridOverlay: the tile attribute bits shown (low byte)
+    DWORD                   m_bShowSlopeOverlay;        // +0x26D8 0; RenderTerrainGridOverlay: the steep tile cells shown
     BYTE                    m_ab26DC[5];                // +0x26DC
-    DWORD                   m_dw26E1;                   // +0x26E1 1
+    DWORD                   m_bFogEnabled;              // +0x26E1 1; DrawWaterSurfaces: the fog range of the frame, else 10000 .. 10000
     DWORD                   m_dw26E5;                   // +0x26E5 1
-    D3DXMATRIX              m_mat26E9;                  // +0x26E9 identity (a zero translation)
+    D3DXMATRIX              m_matTerrainWorld;          // +0x26E9 identity; the terrain draws set its translation to each block's corner
     float                   m_fViewDistance;            // +0x2729 SetOption 8: 1500 .. 5500 (3500)
     LVector<SModelNameEntry>::Type m_vecModelNames;     // +0x272D "m_sObjectInfo" (object.ifo) and RegisterWorldObject's names (room for 4096)
     BYTE                    m_b273D;                    // +0x273D
     LVector<STile2DInfo*>::Type m_vecTile2DInfo;        // +0x273E "m_s2DTileInfo" (tile2d.ifo); one per m_apTerrainTexture entry
     BYTE                    m_b274E;                    // +0x274E 1: tile2d.ifo is the "1000" format (no texture column; set per line)
-    LHashMap<DWORD, DWORD>::Type m_hash274F;            // +0x274F "m_s2DTileCache"
+    LHashMap<DWORD, DWORD>::Type m_mapTileTextureRefs;  // +0x274F "m_s2DTileCache": tile -> the terrain layers using its m_apTerrainTexture
     LList<SDecalObj2*>::Type m_listDecals;              // +0x2777 m_decalObjectPool's decals in use
     SBlockCache**           m_ppSortedBlocks;           // +0x2783 8 KB, zeroed (constructor): the visible blocks nearest first
     SBlockCache**           m_ppVisibleBlocks;          // +0x2787 one of m_apVisibleBlockBuffer: the visible blocks
@@ -335,7 +382,7 @@ public:
     IDirect3DTexture9*      m_apSnowTexture[2];         // +0x2973 weather\snow1 .. 2.ddj
     IDirect3DTexture9*      m_apLensTexture[8];         // +0x297B sun\lens1 .. 8.ddj
     IDirect3DTexture9*      m_apMoonTexture[30];        // +0x299B sun\moon01 .. 30.ddj
-    IDirect3DTexture9*      m_apWeatherTexture[10];     // +0x2A13 weather\attrib01 .. 03.ddj (10 released)
+    IDirect3DTexture9*      m_apAttributeTexture[10];   // +0x2A13 weather\attrib01 .. 03.ddj (10 released): RenderTerrainGridOverlay's attribute / slope / selection quads
     BYTE                    m_ab2A3B[4];                // +0x2A3B
     IDirect3DTexture9*      m_pShadowSphereTexture;     // +0x2A3F skybox\shadowsphere.ddj
     SAtmosphere             m_atmosphere;               // +0x2A43 the sky (0x1C0)
@@ -343,17 +390,17 @@ public:
     D3DXMATRIX              m_matTextureRotation;       // +0x2C10 identity; UpdateWorld: _11 _12 / _21 _22 the rotation by 4.5 rad per second of the frame clock, scaled 0.04 (F4 / F5 read it)
     D3DXMATRIX              m_amatTextureScale[8];      // +0x2C50 xy scale 1, 0.5, 0.25, 2, 4; the rest 0
     DWORD                   m_adwOption[kOptionCount];  // +0x2E50 SetOption / IsOptionEnabled
-    void*                   m_apIndexBuffer[4];         // +0x2F4C static index buffers (resource manager)
-    BYTE                    m_ab2F5C[0x10];             // +0x2F5C
-    void*                   m_apVertexBuffer[6][6];     // +0x2F6C static vertex buffers (resource manager)
-    void*                   m_apBlockVertexBuffer[4][18][49]; // +0x2FFC static vertex buffers (resource manager)
+    IIBStaticW*             m_apIndexBuffer[4];         // +0x2F4C by terrain layer: the whole grid's triangles (resource manager; F6)
+    DWORD                   m_anIndexTriangles[4];      // +0x2F5C the triangles of m_apIndexBuffer
+    IVBStatic*              m_apCellTexCoordBuffer[6][6]; // +0x2F6C [cell z][cell x]: the block's texture coordinates in the region texture (8-byte vertices; F6)
+    IVBStatic*              m_apTileTexCoordBuffer[4][18][49]; // +0x2FFC [layer][atlas layout][tile]: the texture coordinates of the tile's atlas cell (16-byte vertices; F6)
     DWORD                   m_dw671C;                   // +0x671C
     DWORD                   m_nTextureLodGeneration;    // +0x6720 SetOption 14 and every field-region change (SetCurrentRegion) count up; the objects compare it (SMapObjectFade::dwGeneration: the region shift, the fade's 50-generation keep)
     int                     m_nTerrainBlocks;           // +0x6724 PrepareVisibleBlocks: the sorted blocks within m_fFogEnd + 1280 (their terrain layers built)
     int                     m_nObjectBlocks;            // +0x6728 PrepareVisibleBlocks: the sorted blocks within s_fObjectViewDistance + 320 (their objects prepared)
     int                     m_nLoadedObjectModels;      // +0x672C SIsBig models loaded (ReleaseMapObject counts down)
-    IUnknown*               m_pDeviceObject6730;        // +0x6730 released by OnDeviceDeleted
-    IUnknown*               m_pDeviceObject6734;        // +0x6734
+    IDirect3DVertexDeclaration9* m_pTerrainLightingDeclaration;   // +0x6730 the lighting pass's streams (F6; released by OnDeviceDeleted)
+    IDirect3DVertexDeclaration9* m_pTerrainModulationDeclaration; // +0x6734 the modulation pass's streams
     IDirect3DVertexDeclaration9* m_pSkyVertexDeclaration; // +0x6738 (made by F6; SAtmosphere::RenderSky reads it as the global 0x01108088)
     BYTE                    m_ab673C[0x28];             // +0x673C
     float                   m_af6764[5];                // +0x6764 0
@@ -428,7 +475,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_pDungeonModel)          == 0x237A);
 C_ASSERT(FIELD_OFFSET(SWorld, m_wCurrentRegion)         == 0x237E);
 C_ASSERT(FIELD_OFFSET(SWorld, m_wFieldRegion)           == 0x2380);
 C_ASSERT(FIELD_OFFSET(SWorld, m_wCameraRegion)          == 0x2382);
-C_ASSERT(FIELD_OFFSET(SWorld, m_b2384)                  == 0x2384);
+C_ASSERT(FIELD_OFFSET(SWorld, m_bTerrainEnabled)        == 0x2384);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nCurrentInterior)       == 0x2385);
 C_ASSERT(FIELD_OFFSET(SWorld, m_b2389)                  == 0x2389);
 C_ASSERT(FIELD_OFFSET(SWorld, m_b238A)                  == 0x238A);
@@ -462,18 +509,18 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_bShadowsDrawn)          == 0x26C3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_fWaterHeight)           == 0x26C4);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab26C8)                 == 0x26C8);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nUpdateCount)           == 0x26D0);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw26D4)                 == 0x26D4);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw26D8)                 == 0x26D8);
+C_ASSERT(FIELD_OFFSET(SWorld, m_dwTileAttributeMask)    == 0x26D4);
+C_ASSERT(FIELD_OFFSET(SWorld, m_bShowSlopeOverlay)      == 0x26D8);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab26DC)                 == 0x26DC);
-C_ASSERT(FIELD_OFFSET(SWorld, m_dw26E1)                 == 0x26E1);
+C_ASSERT(FIELD_OFFSET(SWorld, m_bFogEnabled)            == 0x26E1);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dw26E5)                 == 0x26E5);
-C_ASSERT(FIELD_OFFSET(SWorld, m_mat26E9)                == 0x26E9);
+C_ASSERT(FIELD_OFFSET(SWorld, m_matTerrainWorld)        == 0x26E9);
 C_ASSERT(FIELD_OFFSET(SWorld, m_fViewDistance)          == 0x2729);
 C_ASSERT(FIELD_OFFSET(SWorld, m_vecModelNames)          == 0x272D);
 C_ASSERT(FIELD_OFFSET(SWorld, m_b273D)                  == 0x273D);
 C_ASSERT(FIELD_OFFSET(SWorld, m_vecTile2DInfo)          == 0x273E);
 C_ASSERT(FIELD_OFFSET(SWorld, m_b274E)                  == 0x274E);
-C_ASSERT(FIELD_OFFSET(SWorld, m_hash274F)               == 0x274F);
+C_ASSERT(FIELD_OFFSET(SWorld, m_mapTileTextureRefs)     == 0x274F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_listDecals)             == 0x2777);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ppSortedBlocks)         == 0x2783);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ppVisibleBlocks)        == 0x2787);
@@ -501,7 +548,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_apRainTexture)          == 0x2967);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apSnowTexture)          == 0x2973);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apLensTexture)          == 0x297B);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apMoonTexture)          == 0x299B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_apWeatherTexture)       == 0x2A13);
+C_ASSERT(FIELD_OFFSET(SWorld, m_apAttributeTexture)     == 0x2A13);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab2A3B)                 == 0x2A3B);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pShadowSphereTexture)   == 0x2A3F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_atmosphere)             == 0x2A43);
@@ -510,16 +557,16 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_matTextureRotation)     == 0x2C10);
 C_ASSERT(FIELD_OFFSET(SWorld, m_amatTextureScale)       == 0x2C50);
 C_ASSERT(FIELD_OFFSET(SWorld, m_adwOption)              == 0x2E50);
 C_ASSERT(FIELD_OFFSET(SWorld, m_apIndexBuffer)          == 0x2F4C);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab2F5C)                 == 0x2F5C);
-C_ASSERT(FIELD_OFFSET(SWorld, m_apVertexBuffer)         == 0x2F6C);
-C_ASSERT(FIELD_OFFSET(SWorld, m_apBlockVertexBuffer)    == 0x2FFC);
+C_ASSERT(FIELD_OFFSET(SWorld, m_anIndexTriangles)       == 0x2F5C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_apCellTexCoordBuffer)   == 0x2F6C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_apTileTexCoordBuffer)   == 0x2FFC);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dw671C)                 == 0x671C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nTextureLodGeneration)  == 0x6720);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nTerrainBlocks)         == 0x6724);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nObjectBlocks)          == 0x6728);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nLoadedObjectModels)    == 0x672C);
-C_ASSERT(FIELD_OFFSET(SWorld, m_pDeviceObject6730)      == 0x6730);
-C_ASSERT(FIELD_OFFSET(SWorld, m_pDeviceObject6734)      == 0x6734);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pTerrainLightingDeclaration)   == 0x6730);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pTerrainModulationDeclaration) == 0x6734);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pSkyVertexDeclaration) == 0x6738);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab673C)                 == 0x673C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_af6764)                 == 0x6764);

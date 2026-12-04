@@ -26,6 +26,8 @@
 #include "Landscape/MapEngine/STile2DInfo.h"
 #include "Landscape/MapEngine/SEnvironmentRecord.h"
 #include "Landscape/MapEngine/SIfoHeader.h"
+#include "Landscape/MapEngine/SBlockGridVertex.h"
+#include "Landscape/MapEngine/STerrainQuad.h"
 #include "NavMesh_new/MapLoader.h"              // SDungeonEnterPos (UpdateWorld's dungeon blocks)
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime
 
@@ -41,9 +43,8 @@ SWorld g_World;
 // --- Map.cpp statics -------------------------------------------------------------------------------
 // 0x011015B0: the pass of the current Draw (Draw's argument).
 static BYTE s_byDrawPass;
-// 0x011015B8: the vertex of each entry of a block's 17x17 grid in the drawing order (border rows and
-// columns first, then the inner vertices row by row); built by the constructor.
-static WORD s_awGridVertexRemap[17 * 17];
+// 0x011015B8
+WORD SWorld::s_awGridVertexRemap[17 * 17];
 // 0x011017FC .. 0x01101818: written only by the constructor here; read by the F3 / F5 code.
 static D3DXVECTOR3 s_vParam17FC;
 static float       s_fParam1808;
@@ -58,13 +59,33 @@ static BYTE s_bParam1820;
 static D3DXVECTOR3 s_vRegionShift;
 // 0x01101920: SetRenderPhaseCallback (the interface render-state hook of CGame).
 static IMAP::PFN_RENDER_PHASE s_pfnRenderPhaseCallback;
-// 0x01101924: the terrain texture LOD of SetOption 5 (2 - option value, at least 0).
-static int s_nTerrainTextureLod;
+// 0x01101924
+int SWorld::s_nTerrainTextureLod;
 // 0x01101944: the normalized (-5, -1, 0); 0x01109510: the normalized (-1, -1, 0) (the constructor).
 static D3DXVECTOR3 s_vDirection1944;
 static D3DXVECTOR3 s_vDirection9510;
 // 0x00EC54B0: the object view distance, 0.8 * the world's view distance, at most 2500 (SetOption 8).
 static float s_fObjectViewDistance = 2500.0f;
+
+// 0x01109658 / 0x011096A0 (SBlockGridVertex.h): filled by BuildGeodesicDirectionTable (0xA38270, the
+// constructor; unported).
+float       g_afBlockGridCoord[17];
+D3DXVECTOR3 g_avTerrainNormal[256];
+
+// 0x00EC5190: the tile capacity and the columns x rows of each atlas layout; the layer sizes are 0 until
+// OnDeviceCreated (F6).
+STileAtlasLayout SWorld::s_aTileAtlasLayout[kTileAtlasLayoutCount] =
+{
+    {  1, 1, 1 }, {  2, 1, 2 }, {  4, 2, 2 }, {  6, 2, 3 }, {  8, 2, 4 }, {  9, 3, 3 },
+    { 10, 2, 5 }, { 12, 3, 4 }, { 15, 3, 5 }, { 16, 4, 4 }, { 20, 4, 5 }, { 24, 4, 6 },
+    { 25, 5, 5 }, { 30, 5, 6 }, { 32, 4, 8 }, { 36, 6, 6 }, { 42, 6, 7 }, { 49, 7, 7 },
+};
+// 0x00EF1DE0: -1 for every count until OnDeviceCreated (F6) picks the layouts.
+int SWorld::s_anTileAtlasLayoutByCount[SLOD::kMaxTiles + 1] =
+{
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+};
 
 // --- foreign functions (unported) ------------------------------------------------------------------
 // 0xA38270 (1916 bytes, free): the direction table of the sky dome (globals only).
@@ -211,24 +232,24 @@ SWorld::SWorld()
     m_nMapWidth = 0;
     m_nMapHeight = 0;
     m_w238D = 0;
-    m_dw26D4 = 0;
+    m_dwTileAttributeMask = 0;
     m_nTextureLodGeneration = 0;
     m_nUpdateCount = 0;
     m_b238A = 1;
     m_bL8TextureSupported = 1;
-    m_dw26E1 = 1;
+    m_bFogEnabled = 1;
     m_dw26E5 = 1;
     m_nLoadedObjectModels = 0;
-    m_dw26D8 = 0;
+    m_bShowSlopeOverlay = 0;
     m_b261B = 0;
     m_pDungeon = NULL;
     m_pDungeonModel = NULL;
     m_dwResourceModelOption = 0;
     m_bResourceModelPrepare = 1;
-    m_b2384 = 1;
+    m_bTerrainEnabled = 1;
     m_pfnAcquireTexture = NULL;
     m_pfnReleaseTexture = NULL;
-    D3DXMatrixTranslation(&m_mat26E9, 0.0f, 0.0f, 0.0f);
+    D3DXMatrixTranslation(&m_matTerrainWorld, 0.0f, 0.0f, 0.0f);
     D3DXMatrixIdentity(&m_matTextureRotation);
 
     // Four 8 KB buffers (2048 block pointers each; the visible-block list at +0x2787 is a second
@@ -261,7 +282,7 @@ SWorld::SWorld()
     m_pReflectionTexture = NULL;
     memset(m_apLensTexture, 0, sizeof(m_apLensTexture));
     memset(m_apMoonTexture, 0, sizeof(m_apMoonTexture));
-    memset(m_apWeatherTexture, 0, sizeof(m_apWeatherTexture));
+    memset(m_apAttributeTexture, 0, sizeof(m_apAttributeTexture));
     memset(m_apTerrainTexture, 0, sizeof(m_apTerrainTexture));
     memset(&m_light, 0, sizeof(m_light));
 
@@ -349,8 +370,8 @@ SWorld::SWorld()
     }
 
     m_pSkyVertexDeclaration = NULL;
-    m_pDeviceObject6734 = NULL;
-    m_pDeviceObject6730 = NULL;
+    m_pTerrainModulationDeclaration = NULL;
+    m_pTerrainLightingDeclaration = NULL;
 
     s_fParam1814 = 0.1f;
     s_bParam180C = TRUE;
@@ -1061,11 +1082,11 @@ int SWorld::OnDeviceDeleted()
         g_GlobalObj.GetResourceManager()->DestroyStaticIndexBuffer(m_apIndexBuffer[i]);
     for ( int nRow = 0; nRow < 6; ++nRow )
         for ( int nColumn = 0; nColumn < 6; ++nColumn )
-            g_GlobalObj.GetResourceManager()->DestroyStaticVertexBuffer(m_apVertexBuffer[nRow][nColumn]);
+            g_GlobalObj.GetResourceManager()->DestroyStaticVertexBuffer(m_apCellTexCoordBuffer[nRow][nColumn]);
     for ( int nLevel = 0; nLevel < 4; ++nLevel )
         for ( int nRow = 0; nRow < 18; ++nRow )
             for ( int nColumn = 0; nColumn < 49; ++nColumn )
-                g_GlobalObj.GetResourceManager()->DestroyStaticVertexBuffer(m_apBlockVertexBuffer[nLevel][nRow][nColumn]);
+                g_GlobalObj.GetResourceManager()->DestroyStaticVertexBuffer(m_apTileTexCoordBuffer[nLevel][nRow][nColumn]);
 
     m_atmosphere.ReleaseGfxBuffers();
     ReleaseAndClear(m_pWaterBumpTexture);
@@ -1073,8 +1094,8 @@ int SWorld::OnDeviceDeleted()
         ReleaseAndClear(m_pShadowSlots[nSlot].pTexture);
     free(m_pShadowSlots);   // allocated by OnDeviceCreated (F6); the pointer is not cleared
 
-    ReleaseAndClear(m_pDeviceObject6730);
-    ReleaseAndClear(m_pDeviceObject6734);
+    ReleaseAndClear(m_pTerrainLightingDeclaration);
+    ReleaseAndClear(m_pTerrainModulationDeclaration);
     ReleaseAndClear(m_pSkyVertexDeclaration);
     return 0;
 }
@@ -2215,7 +2236,7 @@ int SWorld::LoadEnvironmentAndObjectInfo()
     memcpy(&tileHeader, pszText, sizeof(tileHeader));
     reader.Attach(pszText + sizeof(SIfoHeader), nSize - (int)sizeof(SIfoHeader));
     nObjects = reader.NextNonEmptyLine()->ReadInt(NULL, true);
-    m_hash274F.clear();
+    m_mapTileTextureRefs.clear();
     m_mapTile2DTextures.clear();
     for ( CStringProcess* pLine = reader.NextNonEmptyLine(); pLine; pLine = reader.NextNonEmptyLine() )
     {
@@ -2377,7 +2398,7 @@ void SWorld::UnloadWorldCaches()
         __debugbreak();
     if ( m_objectCache.size() && !BSAssertDialog(560, s_szMapFile, "m_Object.size()==0") )
         __debugbreak();
-    if ( m_hash274F.size() && !BSAssertDialog(561, s_szMapFile, "m_s2DTileCache.size()==0") )
+    if ( m_mapTileTextureRefs.size() && !BSAssertDialog(561, s_szMapFile, "m_s2DTileCache.size()==0") )
         __debugbreak();
     m_blockCache.Clear();
     m_regionCache.Clear();
@@ -2425,17 +2446,6 @@ extern void RasterizeExpandedTriangleKeys(float fX1, float fY1, float fZ1, float
 
 namespace
 {
-    // A vertex of a block's static vertex buffer (17x17, the order of s_awGridVertexRemap; 24 bytes).
-    // CollectVisibleWorldBlocks writes only the heights of the edge vertices.
-    struct SBlockGridVertex
-    {
-        D3DXVECTOR3 vPosition;      // +0x00
-        DWORD       dwField0C;      // +0x0C (F4)
-        DWORD       dwField10;      // +0x10
-        DWORD       dwField14;      // +0x14
-    };
-    C_ASSERT(sizeof(SBlockGridVertex) == 24);
-
     const int kGridSide = SBlockMapData::kVerticesPerSide;     // 17
     // m_fWaterHeight without water (-9.9999997e37).
     const float kNoWaterHeight = -1e38f;
@@ -2481,7 +2491,7 @@ namespace
                            + mapData.aVertex[nVertex - nStep * nStride].fHeight) * 0.5f;
             else
                 fHeight = mapData.aVertex[nVertex].fHeight;
-            pVertices[s_awGridVertexRemap[nVertex]].vPosition.y = fHeight;
+            pVertices[SWorld::s_awGridVertexRemap[nVertex]].vPosition.y = fHeight;
         }
     }
 
@@ -2682,17 +2692,18 @@ void SWorld::CollectVisibleWorldBlocks(float fX, float fY, float fZ)
     {
         SBlockCache* pBlock = pNode->value;
         const STerrainHeightPlane& plane = pBlock->heightPlane;
-        D3DXVECTOR3 avQuad[4];
-        pBlock->heightPlane.BuildSlopedTerrainQuad(avQuad, pBlock->vWorldMin.x, pBlock->vWorldMin.z,
-                                                   pBlock->vWorldMax.x, pBlock->vWorldMax.z, 1);
+        STerrainQuad quad;
+        pBlock->heightPlane.BuildSlopedTerrainQuad(&quad, pBlock->vWorldMin.x, pBlock->vWorldMin.z,
+                                                   pBlock->vWorldMax.x, pBlock->vWorldMax.z,
+                                                   STerrainHeightPlane::QUAD_BELOW);
         D3DXVECTOR4 avBottom[4];
         for ( int i = 0; i < 4; ++i )
-            D3DXVec3Transform(&avBottom[i], &avQuad[i], &matWorldViewProj);
+            D3DXVec3Transform(&avBottom[i], &quad.avCorner[i], &matWorldViewProj);
         if ( pNode->key > 9 )
         {
             // Beyond 3 blocks: the top quad of the plane and its sides are tested (the results are not
             // used, as in the original).
-            float fTop = plane.fHeightBase + plane.fHeightTop;
+            float fTop = plane.fHeightBase + plane.fMaxDeviation;
             float fDropX = plane.fSlopeX * 320.0f;
             float fDropZ = 320.0f * plane.fSlopeZ;
             D3DXVECTOR3 avTop[4] =
@@ -2751,7 +2762,7 @@ void SWorld::CollectVisibleWorldBlocks(float fX, float fY, float fZ)
             m_blockCache.Release(adwNeighbour[nSide]);
         }
         pBlock->byPrevLayer = pBlock->byLayer;
-        if ( !byStitchMask || !m_b2384 )
+        if ( !byStitchMask || !m_bTerrainEnabled )
             continue;
 
         IDirect3DVertexBuffer9* pVertexBuffer = pBlock->pVertexBuffer->GetVertexBuffer();
@@ -2853,7 +2864,7 @@ void SWorld::LoadEnvironmentTextures()
     for ( int i = 0; i < 3; ++i )
     {
         sprintf_s(szPath, sizeof(szPath), "weather\\attrib%02d.ddj", i + 1);
-        m_apWeatherTexture[i] = LoadMapPackTexture(m_pMapFM, strPath, szPath);
+        m_apAttributeTexture[i] = LoadMapPackTexture(m_pMapFM, strPath, szPath);
     }
     sprintf_s(szPath, sizeof(szPath), "skybox\\cloud%d.ddj", 1);
     m_pCloudTexture = LoadMapPackTexture(m_pMapFM, strPath, szPath);
@@ -2890,7 +2901,7 @@ void SWorld::ReleaseEnvironmentTextures()
     ReleaseTextures(m_apWaterWaveTexture);
     ReleaseTextures(m_apLensTexture);
     ReleaseTextures(m_apMoonTexture);
-    ReleaseTextures(m_apWeatherTexture);
+    ReleaseTextures(m_apAttributeTexture);
     ReleaseAndClear(m_pCloudTexture);
     ReleaseTextures(m_apWaterTexture);
     ReleaseAndClear(m_pWaterTexture2);

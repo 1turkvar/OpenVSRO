@@ -10,12 +10,13 @@
 struct SMapVertex
 {
     float   fHeight;        // +0x00
-    WORD    wTexture;       // +0x04
-    BYTE    byBrightness;   // +0x06
+    WORD    wTexture;       // +0x04 the tile: bits 0..9 the tile2d.ifo entry, bits 13..15 its texture scale
+                            //       (SWorld::m_amatTextureScale; SBlockCache::BuildTerrainLayer)
+    BYTE    byNormal;       // +0x06 the vertex normal: index in the normal table g_avTerrainNormal
 };
 
 #pragma pack(pop)
 
 C_ASSERT(FIELD_OFFSET(SMapVertex, wTexture)     == 4);
-C_ASSERT(FIELD_OFFSET(SMapVertex, byBrightness) == 6);
+C_ASSERT(FIELD_OFFSET(SMapVertex, byNormal)     == 6);
 C_ASSERT(sizeof(SMapVertex) == 7);

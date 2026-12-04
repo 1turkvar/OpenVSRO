@@ -24108,3 +24108,12 @@ sro_client	0xa3f570	sub_A3F570	SAtmosphere::RenderClouds
 sro_client	0xa39a70	sub_A39A70	InterpolateRandomPoint (SAtmosphere.cpp)
 sro_client	0xa3dda0	sub_A3DDA0	RemoveTrianglesUsingVertex (SAtmosphere.cpp)
 sro_client	0xa19160	sub_A19160	SWorld::ApplyWorldLight
+sro_client	0xa232a0	sub_A232A0	SBlockCache::ReleaseTerrainLayer
+sro_client	0x9fb500	sub_9FB500	SBlockCache::FitTerrainHeightPlanes
+sro_client	0xa27880	sub_A27880	SBlockCache::BuildTerrainLayer
+sro_client	0x9fb280	sub_9FB280	SBlockCache::BuildAlphaTexture
+sro_client	0x9f6550	sub_9F6550	SBlockCache::BuildWaterEdgeCodes
+sro_client	0x9f6370	sub_9F6370	SolveTerrainHeightCoefficients (SBlockCache.cpp)
+sro_client	0x9f6ef0	sub_9F6EF0	InterpolateWaterCornerHeight (SBlockCache.cpp)
+sro_client	0x9fad30	sub_9FAD30	STerrainHeightPlane::BuildSlopedTerrainQuad
+sro_client	0x9facc0	sub_9FACC0	STerrainQuad::STerrainQuad
