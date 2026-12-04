@@ -22,7 +22,17 @@ extern CharacterVisualChange::CDataManagerCore g_charVisualChangeData;
 // view -- only the two fields the item parse touches; the rest of the record is opaque.
 struct SItemSetRecordView
 {
-    BYTE  _reserved_000[4];     // +00 packed type word etc.
+    // 0x666470 (thiscall on the record): the set-item list key of an armor piece:
+    // dwKeyBase << 16 | 3 * (byExt1C4 + 3 * (byCountry + 3 * (byExt1D0 + 37 * byRarity))) + the
+    // armor kind (TypeID3 1..3 -> 0..2, 9..11 -> 0..2).
+    DWORD PackArmorSetKey(BYTE byTID3, BYTE byCountry, BYTE byExt1C4, BYTE byExt1D0, BYTE byRarity) const
+    {
+        const DWORD dwKind = (byTID3 <= 3) ? (DWORD)(byTID3 - 1) : (DWORD)(byTID3 - 9);
+        const DWORD dwGroup = byExt1C4 + 3 * (byCountry + 3 * (byExt1D0 + 37 * byRarity));
+        return (dwKeyBase << 16) | (3 * dwGroup + dwKind);
+    }
+
+    DWORD dwKeyBase;            // +00 the packed type word with its pad: the set keys' high half
     DWORD dwID;                 // +04 set record id
     BYTE  _reserved_008[0x9C];  // +08 .. +0xA3
     DWORD dwItemClassMask;      // +0xA4 the ten CanXxx bytes reinterpreted; popcounted by 0x9733C0
@@ -46,8 +56,6 @@ SSetItemList*       GameData_GetOrCreateSetItemList(void* pManager, DWORD dwKey)
 // packed type WORD at rec+0).
 int   GetItemSubtypeIndex(const WORD* pwTypeWord);                 // 0x9DB5E0 -> 0..11 or -1
 DWORD ClassifyItemType(const WORD* pwTypeWord);                    // 0x973680
-DWORD PackTypeGroupIdentifier(SItemSetRecordView* pSet, DWORD dwTID4, DWORD dwCountryCopy,
-                              DWORD dwExt1C4Low, DWORD dwExt1D0, DWORD dwRarity);   // 0x666470
 
 // Special-item index set (singleton 0xEEA49C via accessor 0x67CF30) and its indexer.
 void* GetSpecialItemSet();                                         // 0x67CF30
@@ -128,11 +136,11 @@ DWORD CItemData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
             }
             DWORD dwKey;
             if (STypeID(m_record.wTypeBits).IsArmor())   // 0x56FA30
-                dwKey = PackTypeGroupIdentifier(pSet, m_record.GetTID4(), m_record.byCountryCopy,
-                                                (BYTE)m_record.dwExt1C4, m_record.byExt1D0,
-                                                m_record.dwRarity);
+                dwKey = pSet->PackArmorSetKey(m_record.GetTID3(), m_record.byCountryCopy,
+                                              (BYTE)m_record.dwExt1C4, m_record.byExt1D0,
+                                              (BYTE)m_record.dwRarity);
             else
-                dwKey = (pSet->dwID << 16)
+                dwKey = (pSet->dwKeyBase << 16)
                       | (9 * (m_record.byCountryCopy
                               + 3 * (m_record.byExt1D0 + 37 * m_record.dwRarity)) + 5);
             SSetItemList* pList = GameData_GetOrCreateSetItemList(&g_gameDataManager, dwKey);

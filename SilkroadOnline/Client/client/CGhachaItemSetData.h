@@ -15,6 +15,7 @@
 // VC8 vector default ctor does.
 class CStringProcessW;
 struct STRING_SEPARATORS_W;
+class CGachaFreeParam;      // the free-gacha expression object (0x14 bytes, ctor 0x830720; unported)
 
 class CGhachaItemSetData
 {
@@ -24,7 +25,10 @@ public:
     // 0x743930: reset the vftable, then the vector member dtor (was the 0x4EAB10 destroy helper).
     virtual ~CGhachaItemSetData();
 
-    // 0x744BD0 (unported): one gachaitemset.txt row; returns the gacha ID (0: the row is not filed).
+    // 0x744BD0: one gachaitemset.txt row after its service column (0: the row is skipped, 0
+    // returned): the gacha ID (m_result05, returned), the four values, an ignored column, then four
+    // (kind, text) slots; the texts are kept in m_vecStrings, a kind-1 text is parsed into a new
+    // free-gacha expression object (the previous one is not released).
     BYTE ReadItemCategoryRecord(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
 
 public:
@@ -37,7 +41,9 @@ public:
     DWORD  m_dword10;    // +0x10  zeroed by ctor
     DWORD  m_dword14;    // +0x14  zeroed by ctor
     // +0x18..+0x2F  not initialized by the constructor
-    BYTE   m_gap18[0x18];
+    DWORD  m_dword18;                 // +0x18  not written by the ported code
+    int    m_anSlotKind[4];           // +0x1C  the kind column of each slot (1: an expression)
+    CGachaFreeParam* m_pFreeParam;    // +0x2C  the expression object of the last row read
     LVector<LWString>::Type m_vecStrings;  // +0x30  pooled vector of wide strings (stride 0x1C)
 };
 
@@ -49,4 +55,6 @@ C_ASSERT(offsetof(CGhachaItemSetData, m_token08)   == 0x08);
 C_ASSERT(offsetof(CGhachaItemSetData, m_word0C)    == 0x0C);
 C_ASSERT(offsetof(CGhachaItemSetData, m_dword10)   == 0x10);
 C_ASSERT(offsetof(CGhachaItemSetData, m_dword14)   == 0x14);
+C_ASSERT(offsetof(CGhachaItemSetData, m_anSlotKind) == 0x1C);
+C_ASSERT(offsetof(CGhachaItemSetData, m_pFreeParam) == 0x2C);
 C_ASSERT(offsetof(CGhachaItemSetData, m_vecStrings) == 0x30);

@@ -56,6 +56,10 @@ public:
     // on success (1), or the file-open assert dialog's result when the file is missing.
     int LoadData();
 
+    // 0x4EC9B0 (CCObjCharacter's visual code): the visual record of the object dwID; NULL when there
+    // is no such object.
+    VisualData* GetVisualData(DWORD dwID) const;
+
 private:
     // 0x4EC960: map find helper; the object with this id, or NULL.
     CObject* GetObject(DWORD dwID) const;

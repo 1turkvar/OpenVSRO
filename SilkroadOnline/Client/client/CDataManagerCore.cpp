@@ -26,23 +26,9 @@ typedef CharacterVisualChange::Condition  Condition;
 // The visual-change object factory CreateVisualChangeObject (0x4E9E50) is now ported; its declaration
 // lives in CharacterVisualChange.h and its body in CreateVisualChangeObject.cpp.
 
-// --- the object-vs-query predicate used by FindMatchingVisual / CollectMatchingObjectIds -----------
-// 0x4E8800 (inlined by the callers): true when both the query and the object's own condition are set
-// and the object's STORED condition matches the query. The stored (derived) condition's MatchesCondition
-// override reads the query's m_value (+0x04) and its own added id fields (+0x0C / +0x10). The query is a
-// real Condition-derived object (built as a Condition_Item / Condition_Avartar in CheckEquipItemVisualSlot
-// below), so it is forwarded as a Condition* — the base-signature fix replaced the former Target type and
-// its reinterpret_cast here.
-namespace {
-
-bool MatchesObjectCondition(CObject* pObj, const Condition* pQuery)
-{
-    if (!pQuery || !pObj->m_pCondition)
-        return false;
-    return pObj->m_pCondition->MatchesCondition(pQuery) != 0;
-}
-
-} // namespace
+// The object-vs-query predicate of FindMatchingVisual / CollectMatchingObjectIds is
+// CObject::MatchesCondition (0x4E8800). The query is a real Condition-derived object (built as a
+// Condition_Item / Condition_Avartar in CheckEquipItemVisualSlot below).
 
 // 0x4EDB00
 CharacterVisualChange::CDataManagerCore::CDataManagerCore()
@@ -87,7 +73,7 @@ DWORD CharacterVisualChange::CDataManagerCore::FindMatchingVisual(const Conditio
     for (ObjectMap::iterator it = m_mapObjects.begin(); it != m_mapObjects.end(); ++it)
     {
         CObject* pObj = it->second;
-        if (pObj && MatchesObjectCondition(pObj, pCondition))
+        if (pObj && pObj->MatchesCondition(pCondition))
             return (DWORD)pObj->m_dwID;
     }
     return 0;
@@ -144,7 +130,7 @@ void CharacterVisualChange::CDataManagerCore::CollectMatchingObjectIds(const Con
     for (ObjectMap::iterator it = m_mapObjects.begin(); it != m_mapObjects.end(); ++it)
     {
         CObject* pObj = it->second;
-        if (pObj && MatchesObjectCondition(pObj, pCondition))
+        if (pObj && pObj->MatchesCondition(pCondition))
             pOut->push_back((DWORD)pObj->m_dwID);
     }
 }
@@ -154,6 +140,13 @@ CharacterVisualChange::CObject* CharacterVisualChange::CDataManagerCore::GetObje
 {
     ObjectMap::const_iterator it = m_mapObjects.find(dwID);
     return it != m_mapObjects.end() ? it->second : NULL;
+}
+
+// 0x4EC9B0
+CharacterVisualChange::VisualData* CharacterVisualChange::CDataManagerCore::GetVisualData(DWORD dwID) const
+{
+    CObject* pObject = GetObject(dwID);
+    return pObject ? pObject->m_pVisualData : NULL;
 }
 
 // 0x4ED530

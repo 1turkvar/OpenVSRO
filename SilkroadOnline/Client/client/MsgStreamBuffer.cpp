@@ -249,3 +249,14 @@ int CMsgStreamBuffer::CheckFullyRead()
     }
     return result;
 }
+
+// 0x4F7A70
+CMsgStreamBuffer& CMsgStreamBuffer::operator>>(LString& str)
+{
+    short nLength;
+    ReadBytes(&nLength, 2);
+    // The original grows with append(n, 0) or shrinks with erase(n): resize.
+    str.resize(nLength);
+    ReadBytes(&str[0], nLength);
+    return *this;
+}

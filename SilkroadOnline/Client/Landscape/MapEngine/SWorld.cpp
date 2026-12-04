@@ -3455,7 +3455,8 @@ namespace
     {
         D3DXVECTOR3 vEye(pPosition->x, pPosition->y - 1000.0f, pPosition->z);
         D3DXMATRIX matRotation;
-        D3DXMatrixRotationY(&matRotation, fAngle);      // 0x43CDA0 on an identity matrix
+        // 0x43CDA0 (Matrix44_RotationY): _13 = sin, _31 = -sin, the transpose of D3DXMatrixRotationY.
+        Matrix44_RotationY(reinterpret_cast<Matrix44*>(&matRotation), fAngle);
         // (1, 0, 0) through the rotation: the view's up.
         D3DXVECTOR3 vUp(matRotation._11 + matRotation._41, matRotation._12 + matRotation._42,
                         matRotation._13 + matRotation._43);

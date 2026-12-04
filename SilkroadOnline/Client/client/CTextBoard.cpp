@@ -4,14 +4,13 @@
 #include <wchar.h>        // wcslen
 #include <string.h>       // strlen
 #include "CRStateMgr.h"                      // g_RStateMgr (0x01112428)
+#include "IFDrawHelpers.h"               // RestoreTextureAlphaModes (0x6554C0)
 
 // CTextBoard is now complete: the leaf hooks/flags/alpha (above) plus the constructor, destructor, the
 // x87 fade chain, Render, the layout-value setters and every texture setter below. Foreign callees
 // (the embedded CGFontTexture, the texture-cache manager, the render device) are modelled as exact
 // typed externs; unresolved in the FAST client_lib, resolved by their owners. The pooled narrow/wide
 // names are the real LString / LWString, so their ctor/dtor/assign/clear are the inlined pool ops.
-
-extern "C" void RestoreTextureCoordinateModes(void);  // 0x6554C0 (free; resets texture-stage globals)
 
 // COM-style Release through the texture resource's vtable slot +0x08 (stdcall, pointer on the stack).
 static void ReleaseTextureResource(void* pTexture)
@@ -333,7 +332,7 @@ void CTextBoard::Render()
     if (!m_fontTexture.m_listGlyphs.empty())   // the CGFontTexture has laid-out text
         DrawText();                 // virtual slot 4
 
-    RestoreTextureCoordinateModes();   // tail: restore the texture-coordinate stage globals
+    RestoreTextureAlphaModes();   // tail: restore the texture-coordinate stage globals
 }
 
 // slot 3: 0x4F4CC0 — raw body is a single `ret`; an empty hook that preserves EAX.

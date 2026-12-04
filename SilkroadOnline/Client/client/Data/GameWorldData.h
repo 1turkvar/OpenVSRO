@@ -7,7 +7,9 @@
 // and filed under the ID Read returns (0x92B6B0). Member names after the server's _RefGame_World
 // row (RefGameWorld: ID, WorldCodeName128, Type, WorldMaxCount, WorldMaxUserCount,
 // ConfigGroupCodeName128); the client file has only these six columns (the server's entry /
-// leave / time columns are not read). The destructor is implicit (inline in the manager).
+// leave / time columns are not read). The destructor is implicit (0x753210, the two strings,
+// reached through the thunk 0x753270 from CGlobalDataManager::ReleaseAllData and the scalar
+// deleting destructor 0x8CB6D0).
 
 #include <windows.h>
 

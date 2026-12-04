@@ -94,10 +94,6 @@ extern BYTE (__thiscall* CCharacterDependentData_HasPartyMemberNamed)(SCharDepen
 extern BYTE (__thiscall* CCharacterDependentData_IsHostileGuildName)(SCharDependentDataView* pData, const LWString* pName);  // 0x992A90
 extern void (__thiscall* CCharacterDependentData_CollectPartyObjects)(SCharDependentDataView* pData,
                                                                       LVector<CIGIDObject*>::Type* pOut); // 0x998F70
-// CMsgStreamBuffer: read a WORD-length-prefixed narrow string (not yet a declared member).
-extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
-// Guild-name test (free, cdecl).
-extern bool (__cdecl* CheckWStringWithContext)(const LWString* pName, const LWString* pOther);  // 0x4E9530
 // The skill decoration factory (data-section function pointer), the skill action starters on it.
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
@@ -725,12 +721,12 @@ void CICUser::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
     BYTE bPlayer = IsKindOf(&g_CICPlayerRuntimeClass);
 
     LString strNarrow;
-    MsgStream_ReadStringW16(pMsg, &strNarrow);
+    *pMsg >> strNarrow;     // 0x4F7A70
     m_strName = MultiToLWString(strNarrow);
     if (bPlayer)
     {
         LString strJobAlias;
-        MsgStream_ReadStringW16(pMsg, &strJobAlias);
+        *pMsg >> strJobAlias;     // 0x4F7A70
         LWString strJobAliasWide = MultiToLWString(strJobAlias);
         static_cast<CICPlayer*>(this)->SetJobAlias(strJobAliasWide);
     }
@@ -774,14 +770,14 @@ void CICUser::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
         DWORD dwUnionId = 0;
         DWORD dwUnionCrestRevision = 0;
         LString strGuildNarrow;
-        MsgStream_ReadStringW16(pMsg, &strGuildNarrow);
+        *pMsg >> strGuildNarrow;     // 0x4F7A70
         m_strGuildName = MultiToLWString(strGuildNarrow);
 
         if (GetObjectKind() == KIND_DEFAULT)
         {
             LString strGrantNarrow;
             pMsg->ReadBytes(&dwGuildId, 4);
-            MsgStream_ReadStringW16(pMsg, &strGrantNarrow);
+            *pMsg >> strGrantNarrow;     // 0x4F7A70
             LWString strGrant = MultiToLWString(strGrantNarrow);
             pMsg->ReadBytes(&dwCrestRevision, 4);
             pMsg->ReadBytes(&dwUnionId, 4);
@@ -812,7 +808,7 @@ void CICUser::ReadSpawnPosition(CMsgStreamBuffer* pMsg)
         {
             DWORD dwStallItemId = 0;
             LString strStallNarrow;
-            MsgStream_ReadStringW16(pMsg, &strStallNarrow);
+            *pMsg >> strStallNarrow;     // 0x4F7A70
             pMsg->ReadBytes(&dwStallItemId, 4);
             MultiToWide(strStallNarrow.c_str(), &m_strStallName);
             m_strStallName = L"[" + m_strStallName;
@@ -990,7 +986,7 @@ bool CICUser::CanAttack(int bForce)
     if ((byRelation & RELATION_GUILD_WAR) && byRelation < RELATION_JOB)
     {
         LWString strLocalGuild = g_charDependentDataView.strLocalGuildName;
-        if (!strLocalGuild.empty() && CheckWStringWithContext(&strLocalGuild, &pGuild->strName))
+        if (!strLocalGuild.empty() && strLocalGuild == pGuild->strName)
             return false;
     }
     return CCharacterDependentData_IsHostileGuildName(&g_charDependentDataView, &pGuild->strName) != 0;

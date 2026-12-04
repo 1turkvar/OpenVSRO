@@ -20,6 +20,9 @@ struct SSiegeFortressReward
     // string) and the place (+0x2C..+0x3B).
     SSiegeFortressReward();
 
+    // 0x62AB00: zero the head and the place, empty the two code names.
+    void Reset();
+
     // 0x62ABA0 (retn 8): the two code names and the four values after the service column.
     void Read(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
     // 0x62A9F0

@@ -3,6 +3,7 @@
 #include <math.h>     // sqrt
 #include <stdlib.h>   // malloc, free, rand, abs
 #include <string.h>   // memset, memcpy
+#include "EngineCommon/EngineMath.h"   // Vector3::Angle (0x45C590)
 
 // Foreign callees resolved through the sro_client coverage index (house style: named typed externs at
 // their original address; the real symbols resolve at the final client link). This TU compiles into the
@@ -12,7 +13,6 @@
 extern int   g_soundRangeLow;                    // 0x01113180 lowest 3D channel-range value
 extern int   g_soundRangeHigh;                   // 0x01113184 highest 3D channel-range value
 extern void  sub_BF7D60(int hr);                 // 0xBF7D60 free: log a wave/sound error
-extern double sub_45C590(float* pVec);           // 0x45C590 free: angle of a 2D/3D vector (radians)
 extern int   sub_C66770(int pSource, int nReserved, int bInMemory); // 0xC66770 CWaveFile load-to-memory (LoadWaveFileToMemory)
 extern int   sub_C66050(int pWaveFile);          // 0xC66050 free: CWaveFile ResetFile
 
@@ -616,9 +616,9 @@ void CPrimSound::Compute3DPan(float* pSelf, float* pListenerPos, int* pOutRange,
     }
 
     *pOutPan = (DWORD)abs((int)(panValue / cam[13] * 10000.0f));
-    float probe[3];
-    probe[0] = dx; probe[1] = dy; probe[2] = dz;
-    if (sub_45C590(probe) < 1.570796370506287)
+    // 0x45C590 (Vector3::Angle, receiver cam + 9: the camera's direction vector).
+    Vector3 probe = { dx, dy, dz };
+    if (Vector3::Angle(reinterpret_cast<const Vector3*>(&cam[9]), &probe) < 1.570796370506287)
         *pOutPan = (DWORD)(-(int)*pOutPan);
 }
 

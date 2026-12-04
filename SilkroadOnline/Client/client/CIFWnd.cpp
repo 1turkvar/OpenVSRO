@@ -13,6 +13,8 @@
 #include <d3d9.h>                               // IDirect3DDevice9, D3DTSS_*, D3DFVF_*, D3DPT_TRIANGLEFAN
 #include <new>                                  // placement new
 #include <wchar.h>                              // wcslen
+#include <stdarg.h>                             // va_list
+#include <stdio.h>                              // vswprintf_s
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 #include "CRStateMgr.h"                      // g_RStateMgr (0x01112428)
 
@@ -801,7 +803,7 @@ unsigned char CIFWnd::DrawFlatBuffered(DWORD dwColor)
     g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1);
     g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-    RestoreTextureCoordinateModes();
+    RestoreTextureAlphaModes();
 
     m_currentAlpha = savedAlpha;
     return savedAlpha;
@@ -894,4 +896,28 @@ void CIFWnd::StopAnimationTimers()
     KillTimer(2);
     KillTimer(3);
     SetVisible(0);
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Free helpers of IFWnd.cpp
+
+// 0x653950
+const wchar_t* FormatToStaticWString(const wchar_t* pszFormat, ...)
+{
+    wchar_t szBuffer[4096];
+    va_list args;
+    va_start(args, pszFormat);
+    vswprintf_s(szBuffer, 4096, pszFormat, args);
+    va_end(args);
+    // 0x00EE97E8 (guard 0xEE9804, atexit 0xD7C1F0).
+    static LWString s_strResult;
+    s_strResult.assign(szBuffer, wcslen(szBuffer));
+    return s_strResult.c_str();
+}
+
+// 0x6554C0
+void RestoreTextureAlphaModes()
+{
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
 }

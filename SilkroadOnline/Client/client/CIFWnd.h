@@ -279,6 +279,10 @@ C_ASSERT(offsetof(CIFWnd, m_bAnimating)         == 0x33D);
 C_ASSERT(offsetof(CIFWnd, m_animSettings)       == 0x340);
 C_ASSERT(offsetof(CIFWnd, m_animFrames)         == 0x35C);
 
+// 0x653950 (IFWnd.cpp): printf-style formatting (up to 4096 characters) into a function-static wide
+// string; its text, valid until the next call.
+const wchar_t* FormatToStaticWString(const wchar_t* pszFormat, ...);
+
 // 0x00EE9808: the CIFWnd runtime-class record (defined in CIFWnd.cpp).
 struct SGWndRuntimeClass;
 extern SGWndRuntimeClass g_CIFWndRuntimeClass;

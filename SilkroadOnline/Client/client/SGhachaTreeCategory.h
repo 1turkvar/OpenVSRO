@@ -13,6 +13,12 @@
 // CGlobalDataManager::ReleaseAllData (DestroyGhachaTree 0x7453A0) first.
 struct SGhachaTreeCategory
 {
+    // 0x745060: wTypeID 0, the name and the item map empty (dwCategoryID is left as it is).
+    SGhachaTreeCategory()
+        : wTypeID(0)
+    {
+    }
+
     WORD                                    wTypeID;        // +00 the packed TypeID of the row (columns 2..5)
     WORD                                    wPad02;         // +02 not written
     DWORD                                   dwCategoryID;   // +04 column 6 (the tree key)

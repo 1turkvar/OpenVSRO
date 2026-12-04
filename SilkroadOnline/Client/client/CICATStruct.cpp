@@ -5,6 +5,7 @@
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <stdio.h>                              // swprintf_s
+#include <string.h>                             // _wcslwr_s
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer::ReadBytes
@@ -21,6 +22,9 @@
 #include "SEventZoneRecord.h"
 #include "SStructNameRecord.h"
 #include "SStructureStageEffect.h"
+#include "SStructureVisual.h"                   // the structure visual table / registry (below)
+#include "SBoundControl.h"                      // FindBoundControl (the gates of UpdateStructureAnimation)
+#include "gfx/gfxmainframe/StringProcessW.h"    // CStringProcessW (ParseStructureVisualRecord)
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class record and class id of CICATStruct (data of the class registration).
@@ -44,8 +48,6 @@ extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntit
 extern SGuildView* (__thiscall* CGuildManager_AcquireGuild)(CGuildManager* pMgr, const LWString* pName,
                                                             DWORD dwGuildId);                   // 0x9A4F40
 extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
-// The spawn-packet string reader (free; narrow string with a 16-bit length).
-extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
 // The text table lookup (free; receiver = the table).
 // CGInterface members (unported; receiver = g_pCGInterface).
 extern void (__thiscall* CGInterface_ShowSystemMessageByType)(SGInterfaceView* pInterface, int nType,
@@ -53,21 +55,6 @@ extern void (__thiscall* CGInterface_ShowSystemMessageByType)(SGInterfaceView* p
 extern void (__thiscall* CGInterface_StartCameraTween)(SGInterfaceView* pInterface, int nKind, int nRange,
                                                        int nDurationMs, int nStepMs);           // 0x78DB50
 
-// --- the structure visual table of ICATStruct.cpp (free cdecl functions, unported) --------------------
-// The model file of model stage nStage (0..2) of dwRefObjId, or NULL.
-LString* FindStageModel(DWORD dwRefObjId, int nStage);                                          // 0x531460
-// The sound of model stage nStage, or NULL.
-LWString* FindStageSound(DWORD dwRefObjId, int nStage);                                         // 0x5314D0
-// The camera-shake parameter of model stage nStage (0 = none).
-int GetStageSoundParam(DWORD dwRefObjId, int nStage);                                           // 0x531540
-// The effects of effect stage nStage (0..5), or NULL.
-LVector<SStructureStageEffect>::Type* FindStageEffects(DWORD dwRefObjId, int nStage);           // 0x5315A0
-// Add / remove the structure under its structure id.
-int RegisterStructure(CICATStruct* pStruct);                                                    // 0x5340C0
-int UnregisterStructure(CICATStruct* pStruct);                                                  // 0x531620
-// Reset the open / close animation of the structure objects of dwStructId and start the one bLeave /
-// wFlags select; returns whether it was active before.
-int UpdateStructureAnimation(DWORD dwFortressId, DWORD dwStructId, int bLeave, WORD wFlags);    // 0x531890
 
 namespace
 {
@@ -280,7 +267,7 @@ int CICATStruct::SetEffectStage(int nStage, int bForce)
             continue;
         // ICompoundObj slot 51 takes its object arguments as integers.
         pModel->ConfigurePaletteModifier(kPaletteChannel, reinterpret_cast<int>(&it->strEffectName),
-                                         reinterpret_cast<int>(&strNone), reinterpret_cast<int>(it->adwParam00),
+                                         reinterpret_cast<int>(&strNone), reinterpret_cast<int>(it->afParam00),
                                          (int)it->dwParam2C, 1.0f, (int)it->dwParam28);
     }
     m_nEffectStage = nStage;
@@ -401,7 +388,7 @@ void CICATStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
         if (m_dwGuildId)
         {
             LString strNarrow;
-            MsgStream_ReadStringW16(pMsg, &strNarrow);
+            *pMsg >> strNarrow;     // 0x4F7A70
             MultiToWide(strNarrow.c_str(), &m_strGuildName);
         }
         m_pGuild = CGuildManager_AcquireGuild(&g_guildManager, &m_strGuildName, m_dwGuildId);
@@ -425,4 +412,295 @@ void CICATStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
     ResetAnimation();                               // slot 50
     PlayAnimation((m_wStructFlags & STRUCT_OPEN) ? kAnimationOpen : kAnimationClosed, 0, kAnimationParam, 0,
                   1.0f, 1.0f);                      // slot 47
+}
+
+// ---------------------------------------------------------------------------------------------------
+// The structure visual table and the structure registry (free functions of ICATStruct.cpp)
+
+extern LString g_strDefaultAnimName;            // 0x00EC6280 the default animation name
+
+namespace
+{
+    // 0x00EE7778: ref object id -> the structure's look.
+    typedef LMap<DWORD, SStructureVisual>::Type StructureVisualMap;
+    StructureVisualMap g_mapStructureVisual;
+
+    // 0x00EE776C: structure id -> the spawned structures of it.
+    typedef LVector<CICATStruct*>::Type StructureList;
+    typedef LMap<DWORD, StructureList>::Type StructureGroupMap;
+    StructureGroupMap g_mapStructureGroup;
+
+    // 0x00EE7788: the row keywords of atstructeffect.txt (filled while it is empty).
+    typedef LHashMap<LWString, int>::Type VisualKeywordMap;
+    VisualKeywordMap g_mapVisualKeyword;
+
+    enum EVisualKeyword
+    {
+        KEYWORD_TARGET = 0,   // "#TARGET"
+        KEYWORD_BSR    = 1,   // "#BSR"
+        KEYWORD_EFFECT = 2,   // "#EFFECT"
+        KEYWORD_SOUND  = 3,   // "#SOUND"
+    };
+
+    // The look of dwRefObjId; NULL when it has none.
+    SStructureVisual* FindStructureVisual(DWORD dwRefObjId)
+    {
+        StructureVisualMap::iterator it = g_mapStructureVisual.find(dwRefObjId);
+        if (it == g_mapStructureVisual.end())
+            return NULL;
+        return &it->second;
+    }
+
+    // The look of dwRefObjId, inserted empty when it has none (the find / insert / find of the setters).
+    SStructureVisual& AcquireStructureVisual(DWORD dwRefObjId)
+    {
+        StructureVisualMap::iterator it = g_mapStructureVisual.find(dwRefObjId);
+        if (it == g_mapStructureVisual.end())
+            it = g_mapStructureVisual.insert(StructureVisualMap::value_type(dwRefObjId, SStructureVisual())).first;
+        return it->second;
+    }
+}
+
+// 0x52D460
+BOOL StopModelAnimation(ICompoundObj* pModel, const LString& strName, int nIndex, DWORD dwParam)
+{
+    void* pHandle = pModel->FindOrCreateAnimation(1, strName, nIndex);   // slot 42
+    if (!pHandle)
+        return FALSE;
+    const int nKind = pModel->GetAttachedOperationIndex(pHandle);        // slot 28
+    if (nKind == -1)
+    {
+        pModel->GetAttachedOperationIndex(pHandle);                      // asked again, result unused
+        return FALSE;
+    }
+    if (nKind == 0)
+        pModel->QueueGeometryCommandTypeTwo(pHandle, dwParam);           // slot 46
+    else if (nKind == 1)
+        pModel->QueueGeometryCommandTypeFive(pHandle, dwParam);          // slot 47
+    return TRUE;
+}
+
+// 0x52D4E0
+void* PlayModelAnimation(ICompoundObj* pModel, const LString& strName, int nIndex, DWORD dwMode,
+                         DWORD dwParam5, DWORD dwFlags, float fBlend, float fRange)
+{
+    void* pHandle = pModel->FindOrCreateAnimation(1, strName, nIndex);   // slot 42
+    if (!pHandle)
+        return NULL;
+    const int nKind = pModel->GetAttachedOperationIndex(pHandle);        // slot 28
+    if (nKind == 0)
+        pModel->QueueGeometryCommandTypeZero(pHandle, fRange, dwMode, fBlend, dwFlags);    // slot 29
+    else if (nKind == 1)
+        pModel->QueueGeometryCommandTypeOne(pHandle, dwMode, dwParam5, fBlend, dwFlags);   // slot 30
+    return pHandle;
+}
+
+// 0x531460
+LString* FindStageModel(DWORD dwRefObjId, int nStage)
+{
+    if ((unsigned int)nStage >= SStructureVisual::MODEL_STAGE_COUNT)
+        return NULL;
+    SStructureVisual* pVisual = FindStructureVisual(dwRefObjId);
+    return pVisual ? &pVisual->astrModel[nStage] : NULL;
+}
+
+// 0x5314D0
+LWString* FindStageSound(DWORD dwRefObjId, int nStage)
+{
+    if ((unsigned int)nStage >= SStructureVisual::MODEL_STAGE_COUNT)
+        return NULL;
+    SStructureVisual* pVisual = FindStructureVisual(dwRefObjId);
+    return pVisual ? &pVisual->awstrSound[nStage] : NULL;
+}
+
+// 0x531540
+int GetStageSoundParam(DWORD dwRefObjId, int nStage)
+{
+    if ((unsigned int)nStage >= SStructureVisual::MODEL_STAGE_COUNT)
+        return 0;
+    SStructureVisual* pVisual = FindStructureVisual(dwRefObjId);
+    return pVisual ? (int)pVisual->adwSoundParam[nStage] : 0;
+}
+
+// 0x5315A0
+LVector<SStructureStageEffect>::Type* FindStageEffects(DWORD dwRefObjId, int nStage)
+{
+    if ((unsigned int)nStage >= SStructureVisual::EFFECT_STAGE_COUNT)
+        return NULL;
+    SStructureVisual* pVisual = FindStructureVisual(dwRefObjId);
+    return pVisual ? &pVisual->avecEffect[nStage] : NULL;
+}
+
+// 0x533450
+BOOL SetStageModel(DWORD dwRefObjId, int nStage, const LString& strModel)
+{
+    if ((unsigned int)nStage >= SStructureVisual::MODEL_STAGE_COUNT)
+        return FALSE;
+    AcquireStructureVisual(dwRefObjId).astrModel[nStage] = strModel;
+    return TRUE;
+}
+
+// 0x533600
+BOOL SetStageSound(DWORD dwRefObjId, int nStage, const LWString& strSound, DWORD dwParam)
+{
+    if ((unsigned int)nStage >= SStructureVisual::MODEL_STAGE_COUNT)
+        return FALSE;
+    SStructureVisual& visual = AcquireStructureVisual(dwRefObjId);
+    LWString& strStageSound = visual.awstrSound[nStage];
+    strStageSound = strSound;
+    // Lower case in place (the buffer and its length + 1).
+    _wcslwr_s(&strStageSound[0], strStageSound.size() + 1);
+    visual.adwSoundParam[nStage] = dwParam;
+    return TRUE;
+}
+
+// 0x5337D0
+BOOL AddStageEffect(DWORD dwRefObjId, int nStage, const SStructureStageEffect& effect)
+{
+    if ((unsigned int)nStage >= SStructureVisual::EFFECT_STAGE_COUNT)
+        return FALSE;
+    AcquireStructureVisual(dwRefObjId).avecEffect[nStage].push_back(effect);
+    return TRUE;
+}
+
+// 0x5339F0
+BOOL ParseStructureVisualRecord(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators, DWORD* pdwRefObjId)
+{
+    if (g_mapVisualKeyword.empty())
+    {
+        g_mapVisualKeyword.insert(VisualKeywordMap::value_type(LWString(L"#TARGET"), KEYWORD_TARGET));
+        g_mapVisualKeyword.insert(VisualKeywordMap::value_type(LWString(L"#BSR"), KEYWORD_BSR));
+        g_mapVisualKeyword.insert(VisualKeywordMap::value_type(LWString(L"#EFFECT"), KEYWORD_EFFECT));
+        g_mapVisualKeyword.insert(VisualKeywordMap::value_type(LWString(L"#SOUND"), KEYWORD_SOUND));
+    }
+
+    LWString strToken;
+    pLine->ReadToken(&strToken, pSeparators, true, false);
+    VisualKeywordMap::iterator itKeyword = g_mapVisualKeyword.find(strToken);
+    if (itKeyword == g_mapVisualKeyword.end())
+        return FALSE;
+
+    switch (itKeyword->second)
+    {
+    case KEYWORD_TARGET:
+    {
+        pLine->ReadToken(&strToken, pSeparators, true, false);
+        SObjectDefinition* pRecord = g_GlobalDataManager.FindObjectRecordByCodeName(strToken);
+        *pdwRefObjId = pRecord ? pRecord->dwID : 0;
+        return TRUE;
+    }
+    case KEYWORD_BSR:
+    {
+        if (!*pdwRefObjId)
+            return TRUE;
+        int nStage = pLine->ReadInt(NULL, true);
+        pLine->ReadToken(&strToken, pSeparators, true, false);
+        return SetStageModel(*pdwRefObjId, nStage, WideToLString(strToken));
+    }
+    case KEYWORD_EFFECT:
+    {
+        if (!*pdwRefObjId)
+            return TRUE;
+        SStructureStageEffect effect;
+        int nStage = pLine->ReadInt(NULL, true);
+        LWString strEffect;
+        pLine->ReadToken(&strEffect, pSeparators, true, false);
+        WideToMulti(strEffect.c_str(), &effect.strEffectName);
+        effect.afParam00[0] = pLine->ReadFloat(NULL, true);
+        effect.afParam00[1] = pLine->ReadFloat(NULL, true);
+        effect.afParam00[2] = pLine->ReadFloat(NULL, true);
+        effect.dwParam28 = (DWORD)pLine->ReadInt(NULL, true);
+        effect.dwParam2C = pLine->ReadInt(NULL, true) > 0;
+        effect.nTransition = pLine->ReadInt(NULL, true);
+        if (effect.nTransition > SStructureStageEffect::TRANSITION_FALLING)
+            effect.nTransition = SStructureStageEffect::TRANSITION_ANY;
+        return AddStageEffect(*pdwRefObjId, nStage, effect);
+    }
+    case KEYWORD_SOUND:
+    {
+        if (!*pdwRefObjId)
+            return TRUE;
+        int nStage = pLine->ReadInt(NULL, true);
+        pLine->ReadToken(&strToken, pSeparators, true, false);
+        DWORD dwParam = (DWORD)pLine->ReadInt(NULL, true);
+        return SetStageSound(*pdwRefObjId, nStage, strToken, dwParam);
+    }
+    default:
+        return TRUE;
+    }
+}
+
+// 0x5340C0
+void RegisterStructure(CICATStruct* pStruct)
+{
+    StructureGroupMap::iterator it = g_mapStructureGroup.find(pStruct->m_dwStructId);
+    if (it == g_mapStructureGroup.end())
+        it = g_mapStructureGroup.insert(StructureGroupMap::value_type(pStruct->m_dwStructId, StructureList())).first;
+    it->second.push_back(pStruct);
+}
+
+// 0x531620
+BOOL UnregisterStructure(CICATStruct* pStruct)
+{
+    StructureGroupMap::iterator itGroup = g_mapStructureGroup.find(pStruct->m_dwStructId);
+    if (itGroup == g_mapStructureGroup.end())
+        return FALSE;
+    StructureList& list = itGroup->second;
+    for (StructureList::iterator it = list.begin(); it != list.end(); ++it)
+    {
+        if (*it == pStruct)
+        {
+            list.erase(it);
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+// 0x5316F0
+int CountRegisteredStructures(DWORD dwStructId)
+{
+    StructureGroupMap::iterator it = g_mapStructureGroup.find(dwStructId);
+    if (it == g_mapStructureGroup.end())
+        return 0;
+    return (int)it->second.size();
+}
+
+// 0x531890
+int UpdateStructureAnimation(DWORD dwFortressId, DWORD dwStructId, int nDirection, WORD wFlags)
+{
+    // The binding key of the gate (SBoundControl.h): kind 1, the fortress, the structure; bit 31
+    // selects the second side.
+    const DWORD dwKey = dwStructId | ((dwFortressId | 0x100) << 16);
+    SBoundModelSlot* apSide[2];
+    int bWasAnimating = 0;
+    for (int i = 0; i < 2; ++i)
+    {
+        SBoundModelSlot* pSlot = FindBoundControl(dwKey | ((DWORD)i << 31));
+        apSide[i] = pSlot;
+        if (!pSlot)
+            continue;
+        if (pSlot->bAnimating)
+            bWasAnimating = 1;
+        pSlot->bAnimating = 0;
+        if (pSlot->pModel)
+        {
+            StopModelAnimation(pSlot->pModel, g_strDefaultAnimName, 0, 0);
+            StopModelAnimation(pSlot->pModel, g_strDefaultAnimName, 61, 0);
+        }
+    }
+
+    if (CountRegisteredStructures(dwStructId) > 0)
+        return 1;
+    if (nDirection == 0 || (nDirection < 0 && !bWasAnimating))
+        return bWasAnimating;
+
+    SBoundModelSlot* pSlot = ((wFlags & 1) && apSide[1]) ? apSide[1] : apSide[0];
+    if (!pSlot)
+        return 0;
+    if (nDirection > 0 || bWasAnimating)
+        pSlot->bAnimating = 1;
+    if (pSlot->pModel)
+        PlayModelAnimation(pSlot->pModel, g_strDefaultAnimName, (wFlags & 2) ? 61 : 0, 0, 200, 0, 1.0f, 1.0f);
+    return bWasAnimating;
 }

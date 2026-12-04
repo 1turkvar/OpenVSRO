@@ -5,14 +5,15 @@
 #include "gfx/gfxmainframe/StringSeparatorsW.h"     // STRING_SEPARATORS_W
 #include "StringConvert.h"                          // WideToLString
 
-// The two token parsers are still unported (index owner ?, pending): one drives the Condition's
-// LoadArguments (vftable slot 3), the other fills a VisualData record. They are thiscall functions on
-// the created sub-object; keep their binary linkage symbols with the owner noted, as the rules allow for
-// genuinely-unresolved callees. They collapse into real methods once their owners land.
+// The Condition token parser is still unported (index owner ?, pending): it drives the Condition's
+// LoadArguments (vftable slot 3). A thiscall function on the created sub-object; keep its binary
+// linkage symbol with the owner noted, as the rules allow for genuinely-unresolved callees. It
+// collapses into a real method once its owner lands.
 extern BOOL (__thiscall* sub_4ED040)(CharacterVisualChange::Condition* pCondition,
                                      CStringProcessW* pStr, STRING_SEPARATORS_W* pStrEnd);   // 0x4ED040
-extern BOOL (__thiscall* sub_4EA570)(CharacterVisualChange::VisualData* pVisualData,
-                                     CStringProcessW* pStr, STRING_SEPARATORS_W* pStrEnd);   // 0x4EA570
+// The animation-set table entry named strName (free, unported): a linear search of the static
+// table at 0xEC6294; NULL when none.
+extern const void* FindAnimationSetByName(const LString* pstrName);                           // 0xA5B300
 
 // 0x4E7F80
 CharacterVisualChange::Condition::Condition()
@@ -76,8 +77,41 @@ int CharacterVisualChange::Condition::EvaluateSecondary(CICharactor* pChar)
 // then calls LWString::assign(L"", 0) twice, a no-op on an already-empty SSO string. Shared owner for
 // the derived CObj* CreateVisualData factories (each does `new VisualData`).
 CharacterVisualChange::VisualData::VisualData()
-    : byFlag(0), nValue04(0), nValue08(0), nValue0C(0), nValue10(0), nResourceId(0)
+    : byFlag(0), nValue04(0), nValue08(0), nValue0C(0), nValue10(0), pAnimationSet(NULL)
 {
+}
+
+// 0x4EA570
+BOOL CharacterVisualChange::VisualData::Parse(CStringProcessW* pStr, STRING_SEPARATORS_W* pStrEnd)
+{
+    // Original source file/line: CharacterVisualChangeManager.cpp lines 510/511.
+    BS_ASSERT( NULL != pStr );
+    BS_ASSERT( NULL != pStrEnd );
+
+    nValue04 = pStr->ReadInt(NULL, true);
+    nValue08 = pStr->ReadInt(NULL, true);
+    nValue0C = pStr->ReadInt(NULL, true);
+    byFlag   = (BYTE)pStr->ReadInt(NULL, true);
+    nValue10 = pStr->ReadInt(NULL, true);
+
+    // "xxx" is the empty-field sentinel.
+    LWString strToken;
+    pStr->ReadToken(&strToken, pStrEnd, true, false);
+    if (strToken == L"xxx")
+        pAnimationSet = NULL;
+    else
+    {
+        LString strName = WideToLString(strToken);
+        pAnimationSet = FindAnimationSetByName(&strName);
+    }
+
+    for (int i = 0; i < 2; ++i)
+    {
+        pStr->ReadToken(&strVisual[i], pStrEnd, true, false);
+        if (strVisual[i] == L"xxx")
+            strVisual[i].clear();
+    }
+    return TRUE;
 }
 
 // ---- CharacterVisualChange::CObject ----
@@ -130,6 +164,32 @@ int CharacterVisualChange::CObject::RestoreVisualChange(CICharactor* pChar)
     if ( !m_pCondition )
         return 0;
     return m_pCondition->EvaluateSecondary(pChar);
+}
+
+// 0x4E8800
+int CharacterVisualChange::CObject::MatchesCondition(const Condition* pQuery)
+{
+    if ( !pQuery || !m_pCondition )
+        return 0;
+    return m_pCondition->MatchesCondition(pQuery);
+}
+
+// ---- CharacterVisualChange::VisualOutput ----
+
+// 0x4E8750
+BOOL CharacterVisualChange::VisualOutput::ConflictsWith(const VisualOutput* pOther) const
+{
+    if ( !pOther )
+        return FALSE;
+    if ( !(nField04 & pOther->nField04) )
+        return FALSE;
+    return !dwID || (nField04 & ~nField08 & pOther->nField04) || dwID != pOther->dwID;
+}
+
+// 0x4E8F90
+BOOL CharacterVisualChange::VisualOutput::CanOverride(const VisualOutput* pOther) const
+{
+    return !pOther || !ConflictsWith(pOther) || pOther->byFlag > byFlag;
 }
 
 // 0x4E9950: release the owned condition (via its virtual dtor) and the visual record; always returns 1.
@@ -185,7 +245,7 @@ BOOL CharacterVisualChange::CObject::LoadFromTokens(int dwID, CStringProcessW* p
         return 0;
 
     m_pVisualData = CreateVisualData();
-    if ( m_pVisualData && !sub_4EA570(m_pVisualData, pStr, pStrEnd) )
+    if ( m_pVisualData && !m_pVisualData->Parse(pStr, pStrEnd) )
         return 0;
 
     return 1;

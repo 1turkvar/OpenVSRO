@@ -11,7 +11,7 @@ SCameraScalarTrack::SCameraScalarTrack()
       m_initZero0(0.0f),
       m_initZero1(0.0f),
       pfnPrepare(0),
-      pfnInterpolate(sub_4DF7D0),   // scalar Catmull-Rom
+      pfnInterpolate(CatmullRomScalar),   // scalar Catmull-Rom
       cursor(0),
       result(0.0f)
 {

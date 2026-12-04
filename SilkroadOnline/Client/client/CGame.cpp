@@ -52,6 +52,10 @@
 #include "SEventZoneRecord.h"                   // the siege fortress structures' event zones
 #include "SSiegeFortressRecord.h"
 #include "StringConvert.h"                      // WideToLString, MultiToLWString
+#include "SBoundControl.h"                      // the control binder's list (BindControl)
+#include "SStructureVisual.h"                   // PlayModelAnimation (ICATStruct.cpp)
+#include "SStructNameRecord.h"                  // FindStructure's record (BindControl)
+#include "ICompoundObj.h"                       // the bound models (BindControl)
 #include <d3dx9math.h>                          // D3DXVec3Normalize
 #include <imm.h>                                // ImmAssociateContext
 #include <stdio.h>                              // sprintf_s, swprintf_s
@@ -122,8 +126,12 @@ extern DWORD               g_dwRenderBatchLimit;
 
 // Text tables.
 
-// The world callbacks.
-extern int   BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel);                             // 0x4FF8C0
+// The world callbacks: the interface's action binding value (CGInterface, unported; receiver =
+// g_pCGInterface).
+struct SGInterfaceView;
+extern DWORD (__thiscall* CGInterface_GetActionBindingValue)(SGInterfaceView* pInterface, int nSide,
+                                                             WORD wActionId);                    // 0x789300
+extern LString g_strDefaultAnimName;           // 0x00EC6280 the default animation name
 
 // Audio.
 
@@ -2437,4 +2445,103 @@ int InitializeGatewayConnection()
     if ( g_pMsgHooker )
         g_pMsgHooker->Slot4();
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// The control binder of the world (SWorld::SetControlBinder) and the define.txt lookup
+
+namespace
+{
+    // 0x00EE75F8: the world objects placed with a binding key (SBoundControl.h).
+    typedef LList<SBoundControl>::Type BoundControlList;
+    BoundControlList g_listBoundControls;
+}
+
+// 0x4FEA50
+SBoundModelSlot* FindBoundControl(DWORD dwKey)
+{
+    for (BoundControlList::iterator it = g_listBoundControls.begin(); it != g_listBoundControls.end(); ++it)
+    {
+        if (it->dwKey == dwKey)
+            return it->pSlot;
+    }
+    return NULL;
+}
+
+// 0x4FF8C0
+int BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel)
+{
+    // The world passes &object.pResource, which is followed by the object's animation flag.
+    SBoundModelSlot* pSlot = reinterpret_cast<SBoundModelSlot*>(ppModel);
+    if (nMode == 0)
+    {
+        SBoundControl entry;
+        entry.dwKey = dwKey;
+        entry.pSlot = pSlot;
+        g_listBoundControls.push_back(entry);
+
+        const bool bSecondSide = (dwKey >> 31) != 0;
+        const DWORD dwKind = (dwKey & 0x7FFFFFFF) >> 24;
+        if (dwKind == 0)
+        {
+            // An interface action binding: the model shows the bound value of side 0, side 1, or
+            // (side 2) both.
+            if (!g_pCGInterface)
+                return 0;
+            const WORD wActionId = (WORD)dwKey;
+            const BYTE bySide = (BYTE)((dwKey >> 16) & 0xF);
+            if (bySide == 0 || bySide == 1)
+            {
+                pSlot->pModel->QueryGeometryTransform(1, 0, 0, CGInterface_GetActionBindingValue(g_pCGInterface,
+                                                                                                 bySide, wActionId));
+            }
+            else if (bySide == 2)
+            {
+                pSlot->pModel->QueryGeometryTransform(1, 0, 0, CGInterface_GetActionBindingValue(g_pCGInterface,
+                                                                                                 0, wActionId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 1, CGInterface_GetActionBindingValue(g_pCGInterface,
+                                                                                                 1, wActionId));
+            }
+        }
+        else if (dwKind == 1)
+        {
+            // A fortress structure gate: the side whose state the structure record selects (wValue20
+            // bit 0; bit 1: animation 61) starts its open animation.
+            // The original pushes the key's low word; FindStructure takes the zone id byte.
+            SStructNameRecord* pRecord = g_GlobalDataManager.FindStructure((BYTE)dwKey);
+            if (bSecondSide == ((pRecord->wValue20 & 1) != 0))
+            {
+                pSlot->bAnimating = 1;
+                PlayModelAnimation(pSlot->pModel, g_strDefaultAnimName, (pRecord->wValue20 & 2) ? 61 : 0, 0, 200, 0,
+                                   1.0f, 1.0f);
+            }
+            else
+            {
+                pSlot->bAnimating = 0;
+            }
+        }
+        return 0;
+    }
+
+    if (nMode == 1)
+    {
+        for (BoundControlList::iterator it = g_listBoundControls.begin(); it != g_listBoundControls.end(); ++it)
+        {
+            if (it->pSlot == pSlot)
+            {
+                g_listBoundControls.erase(it);
+                break;
+            }
+        }
+    }
+    return 0;
+}
+
+// 0x5004A0
+int GetDefineValue(const char* pszName)
+{
+    LHashMap<LString, int>::Type::iterator it = g_Game.m_mapDefineValues.find(LString(pszName));
+    if (it == g_Game.m_mapDefineValues.end())
+        return 0;
+    return it->second;
 }

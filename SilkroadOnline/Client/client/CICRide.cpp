@@ -6,14 +6,12 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "CCObjAnimation.h"                     // m_pAnimation
 #include "ICompoundObj.h"                       // the engine model (SetTransform)
+#include "EngineCommon/EngineMath.h"            // Matrix44_RotationY
 
 // The runtime-class record and class id of CICRide (data of the class registration).
 // 0x00EF1B98 (registered at 0xD765D0): "CICRide", sizeof 0x79C, base CICNonuser.
 SGWndRuntimeClass g_CICRideRuntimeClass("CICRide", CICRide::CreateObject, CICRide::DestroyObject,
                                         &g_CICNonuserRuntimeClass, sizeof(CICRide), 0);
-
-// The rotation matrix of a yaw (receiver = the matrix; _13 = sin, _31 = -sin).
-extern void (__thiscall* MatrixRotationY)(D3DXMATRIX* pOut, float fAngle);                      // 0x43CDA0
 
 namespace
 {
@@ -91,7 +89,7 @@ void CICRide::Update()
         D3DXMATRIX mTransform;
         D3DXMatrixIdentity(&mTransform);
         if (m_byRideMode == RIDE_MODE_TURN)
-            MatrixRotationY(&mTransform, pRider->m_fYaw);
+            Matrix44_RotationY(reinterpret_cast<Matrix44*>(&mTransform), pRider->m_fYaw);   // 0x43CDA0
         mTransform._41 = pRider->m_vWorldPos.x;
         mTransform._42 = pRider->m_vWorldPos.y;
         mTransform._43 = pRider->m_vWorldPos.z;

@@ -26,8 +26,6 @@ extern SGuildView* (__thiscall* CGuildManager_AcquireGuild)(CGuildManager* pMgr,
 extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
 // CCharacterDependentData::GetGuildRelationshipCode (unported; receiver = g_charDependentDataView).
 extern int  (__thiscall* CCharacterDependentData_GetGuildRelationshipCode)(SCharDependentDataView* pData, DWORD dwGuildId); // 0x998280
-// The spawn-packet string reader (free; narrow string with a 16-bit length).
-extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
 
 namespace
 {
@@ -155,7 +153,7 @@ void CICGuard::ReadSpawnData(CMsgStreamBuffer* pMsg)
 
     pMsg->ReadBytes(&m_dwGuildId, sizeof(m_dwGuildId));
     LString strNarrow;
-    MsgStream_ReadStringW16(pMsg, &strNarrow);
+    *pMsg >> strNarrow;     // 0x4F7A70
     m_strGuildName = MultiToLWString(strNarrow);
     // The previous record (a second spawn of the same object) is not released.
     m_pGuild = CGuildManager_AcquireGuild(&g_guildManager, &m_strGuildName, m_dwGuildId);

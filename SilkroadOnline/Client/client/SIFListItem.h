@@ -12,7 +12,7 @@ class CIFWnd;
 // an image row (byType 1) shows a child window instead. Rows whose byId is 0xFF start a group: the
 // state of a group (hover / selected) is drawn on its first row and on every row after it up to the
 // next group start (CIFListCtrl::SetItemGroupState). The record is copied by value (operator= 0x639360,
-// memberwise) and destroyed by 0x561DE0 (only the string). Neither the copy nor the destructor
+// copy constructor 0x6391A0, both memberwise) and destroyed by 0x561DE0 (only the string). Neither the copy nor the destructor
 // releases pFont / pWnd: the list control does (DeleteItem / DeleteAllItems).
 struct SIFListItem
 {

@@ -43,8 +43,6 @@ extern int  (__thiscall* CCObjCharacter_GetEquippedSetCount)(CCObjAnimation* pMo
 // SCOSInfo members (receiver = the COS of a pet item).
 extern void (__thiscall* SCOSInfo_SetCooldown)(SCOSInfo* pCos, DWORD dwId, DWORD dwMs);         // 0x9A07C0
 extern void (__thiscall* SCOSInfo_AddTimedEntry)(SCOSInfo* pCos, DWORD dwId, BYTE byValue, DWORD dwSeconds); // 0x9A0970
-// CMsgStreamBuffer: a WORD-length-prefixed narrow string.
-extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);       // 0x4F7A70
 
 namespace
 {
@@ -423,7 +421,7 @@ void CSOItem::Read(CMsgStreamBuffer* pMsg, BYTE bValid)
         WORD wQuantity = 0;
         pMsg->ReadBytes(&wQuantity, 2);
         LString strText;
-        MsgStream_ReadStringW16(pMsg, &strText);
+        *pMsg >> strText;     // 0x4F7A70
         m_strExtraText = MultiToLWString(strText);
         m_dwQuantity = wQuantity;
     }
@@ -475,7 +473,7 @@ void CSOItem::Read(CMsgStreamBuffer* pMsg, BYTE bValid)
             {
                 LString strNameA;
                 LWString strName;
-                MsgStream_ReadStringW16(pMsg, &strNameA);
+                *pMsg >> strNameA;     // 0x4F7A70
                 MultiToWide(strNameA.c_str(), &strName);
                 m_strName = strName;     // 0x8BC050 (the name taken by value)
                 if (STypeID(pCosRecord->wTypeBits).IsTypeId_1_2_3_4())

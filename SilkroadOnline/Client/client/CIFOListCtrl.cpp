@@ -184,7 +184,7 @@ int CIFOListCtrl::DispatchEnabledPhases()
         g_RStateMgr.SetTexture(0, m_pHoverTexture);
         IFDraw::DrawQuadFan(m_aHoverQuad);
     }
-    RestoreTextureCoordinateModes();
+    RestoreTextureAlphaModes();
     RestoreFullViewport();
     return 0;
 }

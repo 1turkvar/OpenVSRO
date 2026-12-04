@@ -95,6 +95,14 @@ struct STypeID
     // 0x56FCA0 / 0x56FCE0 (index IsTypeId3_3_11_1 / _2): consumable TypeID3 11, TypeID4 1 / 2.
     bool IsTypeId_3_3_11_1() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 1; }
     bool IsTypeId_3_3_11_2() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 2; }
+    // 0x56FD60 / 0x591EC0 (index IsTypeId3_3_11_4 / IsItemType_3_3_11_8): consumable TypeID3 11,
+    // TypeID4 4 / 8.
+    bool IsTypeId_3_3_11_4() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 4; }
+    bool IsTypeId_3_3_11_8() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 8; }
+    // 0x666DE0: consumable TypeID3 1 (the potions).
+    bool IsTypeId_3_3_1() const { return IsItem() && GetTID2() == 3 && GetTID3() == 1; }
+    // 0x5DD680: consumable TypeID3 13.
+    bool IsTypeId_3_3_13() const { return IsItem() && GetTID2() == 3 && GetTID3() == 13; }
 
     // The item kinds of the item instance code (CSOItem, SOItem.cpp; out-of-line __thiscall on the
     // type word in the original, names after the index).
@@ -130,6 +138,15 @@ struct STypeID
     bool IsTypeId_1_2_3_1() const { return IsCos() && GetTID4() == 1; }
     bool IsTypeId_1_2_3_2() const { return IsCos() && GetTID4() == 2; }
     bool IsTypeId_1_2_3_4() const { return IsCos() && GetTID4() == 4; }
+    // 0x666C00 / 0x69A470 (index IsTypeId_1_2_3_3 / IsTypeId_Flag1_1_2_3_5): COS TypeID4 3 (the
+    // guards) / 5 (the trade COS).
+    bool IsTypeId_1_2_3_3() const { return IsCos() && GetTID4() == 3; }
+    bool IsTypeId_1_2_3_5() const { return IsCos() && GetTID4() == 5; }
+    // 0x779DD0 / 0x779E20 (index IsPackedTypeIdMatch / IsItemTypeGroup1800B): bionic, TypeID1 1,
+    // TypeID2 2, TypeID3 1 (monster), TypeID4 2 / 3 (the thief / hunter side monsters of a trade
+    // job: CICMonster tests them by the local character's job kind 2 / 3).
+    bool IsTypeId_1_2_1_2() const { return Bionic() && GetTID1() == 1 && GetTID2() == 2 && GetTID3() == 1 && GetTID4() == 2; }
+    bool IsTypeId_1_2_1_3() const { return Bionic() && GetTID1() == 1 && GetTID2() == 2 && GetTID3() == 1 && GetTID4() == 3; }
     // 0x69A420 (index IsTypeId_Flag1_1_2_3_Tier34): COS TypeID4 3 or 4.
     bool IsTypeId_1_2_3_Tier34() const { return IsCos() && (GetTID4() == 3 || GetTID4() == 4); }
 

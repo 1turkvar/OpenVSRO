@@ -11,7 +11,7 @@ SCameraVecTrack::SCameraVecTrack()
       m_initZero0(0.0f),
       m_initZero1(0.0f),
       pfnPrepare(0),
-      pfnInterpolate(sub_4E0920),   // vec3 Catmull-Rom (the default when the ctor arg is null)
+      pfnInterpolate(CatmullRomVec3),   // vec3 Catmull-Rom (the default when the ctor arg is null)
       cursor(0)
 {
     result[0] = result[1] = result[2] = 0.0f;

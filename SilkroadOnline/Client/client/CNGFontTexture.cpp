@@ -1,4 +1,5 @@
 #include "CNGFontTexture.h"
+#include "CRStateMgr.h"                      // g_RStateMgr (0x01112428): DrawLine
 
 // Library / cross-batch helpers this class drives. In the binary they use optimized register
 // conventions (e.g. the sentinel allocator takes no receiver; ClearListNodes receives the list in a
@@ -176,3 +177,25 @@ bool CNGFontTexture::HasFlagMask(unsigned char selector, int mask)
 // the first four are own members not yet analysed (no body in G40), and SetTextWithEllipsis hands
 // input/output to BuildTextGlyphs/CopyGlyphTextToString through EAX/EBX registers that cannot be
 // reproduced byte-exact until those bodies are recovered. They are declared in the header.
+
+// 0x475870
+void DrawLine(DWORD dwColor, int nX1, int nY1, int nX2, int nY2, float fZ)
+{
+    // Two D3DFVF_XYZRHW vertices (rhw 0.1).
+    struct SLineVertex
+    {
+        float x, y, z, rhw;
+    };
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, dwColor);
+    const SLineVertex aVertices[2] =
+    {
+        { (float)nX1, (float)nY1, fZ, 0.1f },
+        { (float)nX2, (float)nY2, fZ, 0.1f },
+    };
+    g_RStateMgr.SetFVF(D3DFVF_XYZRHW);
+    g_RStateMgr.SetTexture(0, NULL);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
+    g_RStateMgr.DrawPrimitiveUP(D3DPT_LINELIST, 1, aVertices, sizeof(SLineVertex));
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+}

@@ -52,8 +52,6 @@ extern BYTE  g_bShowItemNames;           // 0x00EEF5F5
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
-// CMsgStreamBuffer: read a WORD-length-prefixed narrow string into pOut (not yet declared on the class).
-extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
 // The text table lookups (free; receiver = the table).
 
 namespace
@@ -295,7 +293,7 @@ void CIItem::ReadSpawnData(CMsgStreamBuffer* pMsg)
     }
     LString strOwnerName;
     if (HasOwnerName(pRec))
-        MsgStream_ReadStringW16(pMsg, &strOwnerName);
+        *pMsg >> strOwnerName;     // 0x4F7A70
     m_strOwnerName.assign(MultiToLWString(strOwnerName), 0, LWString::npos);
     if (IsGold(pRec))
         pMsg->ReadBytes(&m_dwGoldAmount, 4);

@@ -58,6 +58,12 @@ struct Vector3
     // matrix (rotation rows 0 .. 2, translation row 3; no division by w); returns pOut.
     // 0x997330
     static Vector3* TransformCoord(Vector3* pOut, const Vector3* pVec, const Matrix44* pMatrix);
+    // sro_client 0x45E030 (thiscall on the matrix, retn 8): the direction transformed by the upper
+    // 3x3 of the row matrix (no translation, D3DXVec3TransformNormal); returns pOut.
+    static Vector3* TransformNormal(Vector3* pOut, const Vector3* pVec, const Matrix44* pMatrix);
+    // sro_client 0x4FA840 (thiscall, retn 4): the vector divided by its length into pOut (no zero
+    // check: a zero vector gives NaNs); returns pOut.
+    Vector3* Normalized(Vector3* pOut) const;
     // sub_9BF8B0 (__fastcall; the copy in the binary lies in the RTNavCellTri.cpp range): the
     // three components are equal.
     static BOOL IsEqual(const Vector3* pA, const Vector3* pB);              // 0x9BF8B0
