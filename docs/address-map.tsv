@@ -22836,3 +22836,4 @@ sro_client	0x63ea80	sub_63EA80	CIFMessageBox::SetMessageType
 sro_client	0x502680	sub_502680	LoadClientOptions
 sro_client	0x501720	sub_501720	SaveClientOptions
 sro_client	0x7778b0	sub_7778B0	FillDefaultHotkeyVKs
+sro_client	0x8c4a10	sub_8C4A10	CStringCheck::LoadFromFile
