@@ -127,6 +127,7 @@ public:
 };
 
 struct SObjectDefinition;   // Data/SObjectDefinition.h
+class CItemData;            // Data/CItemData.h
 struct STeleportBuildingRecord;   // Data/CTeleportBuilding.h
 struct STypeID;             // TypeID.h
 struct SEventZoneRuleView;  // SEventZoneRuleView.h
@@ -169,6 +170,9 @@ public:
     // GetRecord), item (0x93F2F0 -> CItemData::GetRecord) or teleport-building (0x937190 ->
     // CTeleportBuilding::GetRecord) record, i.e. their shared SObjectDefinition base; NULL when none.
     SObjectDefinition*         FindObjectRecordById(DWORD dwRefObjId);           // 0x93F710
+    // 0x8CB810 (inline accessor): the item records by ref id (the map at +0x258; the item effect
+    // tables of CGlobalEffectManager walk it).
+    LMap<DWORD, CItemData*>::Type* GetItemDataMap();                             // 0x8CB810
     // 0x946380: the item id of the wide code name pszCodeName (0 when unknown).
     DWORD                      GetItemIdByWideName(LPCWSTR pszCodeName);         // 0x946380
     // 0x937F80: the teleport-building record of dwRefObjId (CITeleportGate::ReadSpawnData).

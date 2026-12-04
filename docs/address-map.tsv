@@ -22837,3 +22837,12 @@ sro_client	0x502680	sub_502680	LoadClientOptions
 sro_client	0x501720	sub_501720	SaveClientOptions
 sro_client	0x7778b0	sub_7778B0	FillDefaultHotkeyVKs
 sro_client	0x8c4a10	sub_8C4A10	CStringCheck::LoadFromFile
+sro_client	0xa9eb60	sub_A9EB60	CGlobalEffectManager::LoadSkillEffectTables
+sro_client	0xa9f2e0	sub_A9F2E0	CGlobalEffectManager::LoadItemOptionAndTypeNumberTables
+sro_client	0xaa0270	sub_AA0270	CGlobalEffectManager::LoadItemOptionVariantTable
+sro_client	0xa95d30	sub_A95D30	CGlobalEffectManager::FindCharLodData
+sro_client	0xa95a70	sub_A95A70	CGlobalEffectManager::ClearItemOptionTables
+sro_client	0xa95bb0	sub_A95BB0	CGlobalEffectManager::ClearItemOptionVariantTables
+sro_client	0xa991c0	sub_A991C0	CGlobalEffectManager::ClearSkillEffectTables
+sro_client	0xa7b2f0	sub_A7B2F0	GlobalEffectAssert
+sro_client	0x500490	sub_500490	ReleaseParticleTextureNow
