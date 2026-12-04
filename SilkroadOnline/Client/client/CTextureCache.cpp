@@ -120,3 +120,9 @@ int ReleaseParticleTextureNow(const LString& strName)
 {
     return g_Game.m_particleTextures.ReleaseNow(strName);
 }
+
+// 0x500900
+IDirect3DTexture9* AcquireParticleTexture(const LString& strName)
+{
+    return g_Game.m_particleTextures.Acquire(strName);
+}

@@ -12,7 +12,7 @@
 #include "client/CGame.h"                          // g_Game (Media.pk2, the data root)
 #include "client/CICPlayer.h"                      // g_pLocalPlayer (account flag 0: developer lines)
 #include "client/CommaFloatParse.h"                // ParseFloatPair, ParseFloatTriple
-#include "client/CTextureCache.h"                  // ReleaseParticleTextureNow
+#include "client/CTextureCache.h"                  // AcquireParticleTexture, ReleaseParticleTextureNow
 #include "client/EffectEnumTables.h"
 #include "client/SCharLodData.h"
 #include "client/SEnvironmentEffect.h"
@@ -94,9 +94,8 @@ CGlobalEffectManager g_GlobalEffectManager;   // 0x0110AF80
 // ---------------------------------------------------------------------------------------------
 // Foreign functions (unported).
 
-// The skilleffect.txt section readers of the skill effect rows: one row from *ppLine (the line is
-// rewound to its start).
-extern void ReadSkillEffectRecord(CStringProcessW** ppLine);         // 0xA9C470
+// The skilleffect.txt "#section skilleffectset" reader: one row from *ppLine (the line is rewound to
+// its start).
 extern void ReadSkillObjectEffectRecord(CStringProcessW** ppLine);   // 0xA9D0F0
 // The pack file of pszPath exists (nArchive 1: Data.pk2, 2 / 4: Media.pk2 ...); otherwise a
 // "File Not Found" message box (pack mode only). Returns nonzero when it exists.
@@ -110,6 +109,7 @@ extern SGInterfaceView* g_pCGInterface;          // 0x0110F80C
 
 // The file-scope functions of GlobalEffectManager.cpp defined below.
 static void ReadCharacterEffectRecord(CStringProcessW** ppLine);     // 0xA9AE80
+static void ReadSkillEffectRecord(CStringProcessW** ppLine);         // 0xA9C470
 static void ReadSkillLightRecord(CStringProcessW** ppLine);          // 0xA9BA20
 static void ReadEnvironmentEffectRecord(CStringProcessW** ppLine);   // 0xA98F90
 static void InitializeSkillNameRegistries();                         // 0xA9BDF0
@@ -772,11 +772,194 @@ SSkillEffectDef* CreateSkillEffectRecord(const wchar_t* pszName)
     return pDef;
 }
 
+// 0xA9BBD0: the texture column of a skill effect row: "none" (pTextureName NULL, pTexture kept) or
+// a texture of Particles.pk2 under textures\ (checked, then taken from the particle cache).
+static void ReadOptionalEffectTexture(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators,
+                                      SSkillEffectSprite* pSprite)
+{
+    LWString strToken;
+    pLine->ReadToken(&strToken, pSeparators, true, false);
+    if ( strToken == L"none" )
+    {
+        pSprite->pTextureName = NULL;
+        return;
+    }
+    LowercaseToken(strToken);
+    wchar_t szPath[512];
+    wcscpy_s(szPath, 512, L"textures\\");
+    wcscat_s(szPath, 512, strToken.c_str());
+    pSprite->pTextureName = InternName(WideToLString(szPath).c_str());
+    CheckFileExistsOrReportError(pSprite->pTextureName->c_str(), 2, 0);
+    pSprite->pTexture = AcquireParticleTexture(*pSprite->pTextureName);
+}
+
+// Inline in ReadSkillEffectRecord: the interned file name of the token (lower-cased first with
+// bLowercase); NULL for "none".
+namespace
+{
+    LString* ReadEffectFileToken(LWString& strToken, bool bLowercase)
+    {
+        if ( strToken == L"none" )
+            return NULL;
+        if ( bLowercase )
+            LowercaseToken(strToken);
+        return InternName(WideToLString(strToken).c_str());
+    }
+}
+
+// 0xA9C470: one "#section skillaniset" / "skillaniset2" row (tab / comma / quote separated). A
+// skillaniset2 row starts with an on / off number; an "off" row only files its name in
+// m_setDisabledName. The definition is filed under the row name's id (a skill line name files it
+// under every skill of the line); a name already filed overwrites that definition's columns.
+static void ReadSkillEffectRecord(CStringProcessW** ppLine)
+{
+    LWString strToken;
+    STRING_SEPARATORS_W separators;
+    separators.Add(L'\t', 0);
+    separators.Add(L',', 0);
+    separators.Add(L'"', 0);
+
+    int bEnabled = 1;
+    if ( g_GlobalEffectManager.m_bAniSet2 )
+        bEnabled = (*ppLine)->ReadInt(NULL, true);
+    (*ppLine)->ReadToken(&strToken, &separators, true, false);
+    (*ppLine)->ReadToken(&strToken, &separators, true, false);
+    if ( !bEnabled )
+    {
+        g_GlobalEffectManager.m_setDisabledName.insert(strToken);
+        return;
+    }
+
+    s_strCurrentEffectName.assign(strToken, 0, LWString::npos);
+    int bGroup;
+    int nId = RegisterSkillEffectName(strToken.c_str(), &bGroup);
+    SSkillEffectDef* pDef;
+    LHashMap<DWORD, SSkillEffectDef*>::Type::iterator itDef = s_mapSkillEffectBySkill.find((DWORD)nId);
+    if ( itDef == s_mapSkillEffectBySkill.end() )
+    {
+        pDef = CreateSkillEffectRecord(strToken.c_str());
+        if ( !nId )
+            nId = (int)g_GlobalEffectManager.m_dwNextEffectId++;
+        s_mapSkillEffectDef[(DWORD)nId] = pDef;
+        if ( nId != -1 )
+        {
+            if ( nId < 0 )
+            {
+                s_mapSkillEffectBySkill[(DWORD)nId] = pDef;
+            }
+            else
+            {
+                CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand((DWORD)nId);
+                if ( bGroup && pSkill->GetRecord()->dwGroupID )
+                {
+                    LVector<DWORD>::Type* pSkillIds = g_GlobalDataManager.FindSkillGroup(pSkill->GetRecord()->dwGroupID);
+                    for ( size_t i = 0; i < pSkillIds->size(); ++i )
+                        s_mapSkillEffectBySkill[(*pSkillIds)[i]] = pDef;
+                }
+                else
+                {
+                    s_mapSkillEffectBySkill[(DWORD)nId] = pDef;
+                }
+            }
+        }
+    }
+    else
+    {
+        pDef = itDef->second;
+    }
+
+    pDef->byColumn00 = (BYTE)(*ppLine)->ReadInt(NULL, true);
+    (*ppLine)->ReadToken(&strToken, &separators, true, false);
+    pDef->bColumn01 = FindEffectEnumValue(g_mapEffectBool, strToken) != 0;
+    pDef->byColumn02 = (BYTE)(*ppLine)->ReadInt(NULL, true);
+    (*ppLine)->ReadToken(&strToken, &separators, true, false);
+    LowercaseToken(strToken);
+    pDef->pFile04 = InternName(WideToLString(strToken).c_str());
+
+    // Six animation columns, each a comma-separated list of g_mapEffectAnimation names.
+    for ( int nGroup = 0; nGroup < SSkillEffectDef::ANIMATION_GROUP_COUNT; ++nGroup )
+    {
+        do
+        {
+            (*ppLine)->ReadToken(&strToken, &separators, true, false);
+            DWORD dwAnimation = FindEffectEnumValue(g_mapEffectAnimation, strToken);
+            if ( dwAnimation != (DWORD)-1 )
+                pDef->aawAnimation[nGroup][pDef->abAnimationCount[nGroup]++] = (WORD)dwAnimation;
+        }
+        while ( (*ppLine)->GetData() == L',' );
+    }
+
+    (*ppLine)->ReadToken(&strToken, &separators, true, false);
+    pDef->pName80 = ReadEffectFileToken(strToken, false);
+    (*ppLine)->ReadToken(&strToken, &separators, true, false);
+    pDef->sprite.pFile = ReadEffectFileToken(strToken, true);
+    pDef->sprite.byValue04 = (BYTE)(*ppLine)->ReadInt(NULL, true);
+    pDef->sprite.dwColor = ReadPackedEffectColor(*ppLine);
+    (*ppLine)->ReadToken(&strToken, &separators, true, false);
+    pDef->sprite.dwBlend = FindEffectEnumValue(g_mapEffectBlend, strToken);
+    ReadOptionalEffectTexture(*ppLine, &separators, &pDef->sprite);
+
+    (*ppLine)->ReadToken(&strToken, &separators, true, false);
+    pDef->sprite2.pFile = ReadEffectFileToken(strToken, true);
+    pDef->sprite2.byValue04 = pDef->sprite.byValue04;
+    pDef->sprite2.dwColor = pDef->sprite.dwColor;
+    pDef->sprite2.dwBlend = pDef->sprite.dwBlend;
+    pDef->sprite2.pTextureName = pDef->sprite.pTextureName;
+    pDef->sprite2.pTexture = pDef->sprite.pTexture;
+
+    (*ppLine)->ReadToken(&strToken, &separators, true, false);
+    pDef->pFileE4 = ReadEffectFileToken(strToken, true);
+    if ( pDef->pFileE4 )
+        CheckFileExistsOrReportError(WideToLString(strToken).c_str(), 2, 0);
+
+    (*ppLine)->ReadToken(&strToken, &separators, true, false);
+    if ( strToken == L"none" )
+    {
+        pDef->pFileE8 = NULL;
+    }
+    else
+    {
+        LowercaseToken(strToken);
+        CheckFileExistsOrReportError(WideToLString(strToken).c_str(), 2, 0);
+        pDef->pFileE8 = InternName(WideToLString(strToken).c_str());
+    }
+
+    (*ppLine)->ReadToken(&strToken, &separators, true, false);
+    pDef->pLight = NULL;
+    if ( strToken != L"none" )
+    {
+        LHashMap<LWString, SSkillLight*>::Type::iterator itLight = g_sSkillLightMap.find(strToken);
+        // A missing light only goes to the original's disabled debug log ("Skill Light Set(%s)").
+        if ( itLight != g_sSkillLightMap.end() )
+            pDef->pLight = itLight->second;
+    }
+    pDef->dwB8 = 0;
+
+    (*ppLine)->ReadToken(&strToken, &separators, true, false);
+    if ( strToken == L"none" )
+    {
+        pDef->byResourceType = 0;
+        pDef->pResourceFile = NULL;
+    }
+    else
+    {
+        // The type comes from the last three characters (the extension).
+        LWString strExtension(strToken.c_str() + strToken.size() - 3);
+        pDef->byResourceType = (BYTE)FindEffectEnumValue(g_mapEffectResourceType, strExtension);
+        pDef->pResourceFile = InternName(WideToLString(strToken).c_str());
+    }
+
+    (*ppLine)->ReadToken(&strToken, &separators, true, false);
+    pDef->byRotation = (BYTE)FindEffectEnumValue(g_mapEffectRotation, strToken);
+    pDef->bColumnF9 = (*ppLine)->ReadInt(NULL, true) != 0;
+    pDef->bColumnFA = (*ppLine)->ReadInt(NULL, true) != 0;
+}
+
 // 0xA9F220. The two values are stored after the containers are built (in the body).
 CGlobalEffectManager::CGlobalEffectManager()
 {
     m_bAniSet2 = false;
-    m_fValue = -2.0f;
+    m_dwNextEffectId = 0xC0000000;
 }
 
 // 0xA9EA70
@@ -1152,8 +1335,8 @@ void CGlobalEffectManager::ClearSkillEffectTables()
           it != s_mapSkillEffectDef.end(); ++it )
     {
         SSkillEffectDef* pDef = it->second;
-        if ( pDef->pTextureName && pDef->pTexture )
-            ReleaseParticleTextureNow(*pDef->pTextureName);
+        if ( pDef->sprite.pTextureName && pDef->sprite.pTexture )
+            ReleaseParticleTextureNow(*pDef->sprite.pTextureName);
         for ( int nPhase = 0; nPhase < SSkillEffectDef::PHASE_COUNT; ++nPhase )
         {
             LVector<SSkillEffectPhaseGroup*>::Type* pGroups = pDef->apPhaseGroups[nPhase];

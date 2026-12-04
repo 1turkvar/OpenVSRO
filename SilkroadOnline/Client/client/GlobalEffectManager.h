@@ -18,6 +18,7 @@
 
 #include <functional>
 #include <hash_map>
+#include <hash_set>
 #include <set>
 
 #include "BSLib/PoolStl.h"          // LWString, std::allocator_nonthread
@@ -36,9 +37,9 @@ class CGlobalEffectManager
 {
 public:
     typedef std::set<DWORD, std::less<DWORD>, std::allocator_nonthread<DWORD> > IDSet;
-    typedef stdext::hash_map<DWORD, LWString> NameMap;
+    typedef stdext::hash_set<LWString> NameSet;
 
-    // 0xA9F220: both containers, then m_bAniSet2 = 0 and m_fValue = -2.0f.
+    // 0xA9F220: both containers, then m_bAniSet2 = 0 and m_dwNextEffectId = 0xC0000000.
     CGlobalEffectManager();
     // 0xA9EA70 (scalar deleting dtor 0xA9F2C0): the set is cleared first, then the members'
     // destructors run.
@@ -83,12 +84,13 @@ public:
 public:
     IDSet       m_setID;        // +04
     bool        m_bAniSet2;     // +10 the last "#section" was skillaniset2 (skillaniset: false)
-    float       m_fValue;       // +14 -2.0f
-    NameMap     m_mapName;      // +18
+    DWORD       m_dwNextEffectId;   // +14 0xC0000000 (stored as the float -2.0f): the next id of a skill
+                                    //     effect row whose name resolves to no id (ReadSkillEffectRecord)
+    NameSet     m_setDisabledName;  // +18 skillaniset2 rows switched off (first column 0), by name
 };
 
 C_ASSERT(sizeof(CGlobalEffectManager::IDSet) == 0x0C);
-C_ASSERT(sizeof(CGlobalEffectManager::NameMap) == 0x28);
+C_ASSERT(sizeof(CGlobalEffectManager::NameSet) == 0x28);
 C_ASSERT(sizeof(CGlobalEffectManager) == 0x40);
 
 extern CGlobalEffectManager g_GlobalEffectManager;   // 0x0110AF80

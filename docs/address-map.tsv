@@ -24406,3 +24406,7 @@ sro_client	0xb37730	sub_B37730	SIFTVariable::ToQuotedString
 sro_client	0xb37a30	sub_B37A30	ReadPreprocessedLine
 sro_client	0xb37c40	sub_B37C40	ReadLine
 sro_client	0xb3a430	sub_B3A430	IInterfaceControl::~IInterfaceControl
+sro_client	0xa9bbd0	sub_A9BBD0	ReadOptionalEffectTexture
+sro_client	0xa9c470	sub_A9C470	ReadSkillEffectRecord
+sro_client	0x500900	sub_500900	AcquireParticleTexture
+sro_client	0x9376f0	sub_9376F0	CGlobalDataManager::FindSkillGroup

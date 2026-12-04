@@ -3,35 +3,65 @@
 #include <windows.h>
 #include <stddef.h>          // offsetof
 #include "BSLib/PoolStl.h"   // LString, LVector
+#include "SSkillEffectSprite.h"
 
-struct IDirect3DTexture9;
 struct SSkillEffectPhase;
 struct SSkillEffectPhaseGroup;
+struct SSkillLight;
 
 // SSkillEffectDef: the 0xFC-byte skill effect definition of the "#section skilleffectset" /
 // "skillaniset" rows of textdata\skilleffect.txt (created zeroed by CreateSkillEffectRecord 0xA9C090
 // for ReadSkillEffectRecord 0xA9C470 / ReadSkillObjectEffectRecord 0xA9D0F0), filed by name in
 // g_sSkillEffMapStr and by id in the skill-effect table, freed by ClearSkillEffectTables 0xA991C0.
 // Trivially destructible (freed with operator delete; the LString* members are not freed). No
-// RTTI; name ours. Only the fields the ported code uses are named.
+// RTTI; name ours. The column fields of the skillaniset row (ReadSkillEffectRecord) are named after
+// their column; the meaning of the plain numbers is not known yet.
 struct SSkillEffectDef
 {
-    enum { PHASE_COUNT = 10 };
+    enum { PHASE_COUNT = 10, ANIMATION_GROUP_COUNT = 6, ANIMATION_GROUP_SIZE = 9 };
 
-    BYTE                                    reserved_00[0x7A];   // +0x00 (+0x04 name ...)
+    BYTE                                    byColumn00;          // +0x00 a number
+    bool                                    bColumn01;           // +0x01 TRUE / FALSE (g_mapEffectBool)
+    BYTE                                    byColumn02;          // +0x02 a number
+    BYTE                                    byReserved03;
+    LString*                                pFile04;             // +0x04 interned lower-case file name
+    BYTE                                    abAnimationCount[ANIMATION_GROUP_COUNT];    // +0x08
+    WORD                                    aawAnimation[ANIMATION_GROUP_COUNT][ANIMATION_GROUP_SIZE];
+                                                                 // +0x0E g_mapEffectAnimation values,
+                                                                 //       a comma-separated list per column
     BYTE                                    byKeyEntryCount;     // +0x7A entries with FLAG_KEY (FinalizeSkillEffectTables)
-    BYTE                                    reserved_7B[0x19];   // +0x7B
-    LString*                                pTextureName;        // +0x94 texture of Particles.pk2
-    IDirect3DTexture9*                      pTexture;            // +0x98 non-NULL: pTextureName is held in the particle cache
-    BYTE                                    reserved_9C[0x20];   // +0x9C
+    BYTE                                    byReserved7B;
+    DWORD                                   dwReserved7C;        // +0x7C
+    LString*                                pName80;             // +0x80 interned name (case kept), NULL for "none"
+    SSkillEffectSprite                      sprite;              // +0x84 (sprite.pTextureName +0x94 / pTexture +0x98)
+    SSkillLight*                            pLight;              // +0x9C g_sSkillLightMap entry, NULL for "none" / unknown
+    SSkillEffectSprite                      sprite2;             // +0xA0 sprite's values with its own file
+    DWORD                                   dwB8;                // +0xB8 0
     LVector<SSkillEffectPhaseGroup*>::Type* apPhaseGroups[PHASE_COUNT]; // +0xBC per phase, NULL when none
-    BYTE                                    reserved_E4[0x10];   // +0xE4
+    LString*                                pFileE4;             // +0xE4 interned lower-case file of Media.pk2
+    LString*                                pFileE8;             // +0xE8 interned lower-case file of Media.pk2
+    BYTE                                    byResourceType;      // +0xEC g_mapEffectResourceType of pResourceFile's extension
+    BYTE                                    abReservedED[3];
+    LString*                                pResourceFile;       // +0xF0 interned file name (case kept), NULL for "none"
     SSkillEffectPhase*                      pLightPhase;         // +0xF4 the last entry of type 7..11
-    BYTE                                    reserved_F8[4];      // +0xF8
+    BYTE                                    byRotation;          // +0xF8 g_mapEffectRotation value
+    bool                                    bColumnF9;           // +0xF9 a number, nonzero
+    bool                                    bColumnFA;           // +0xFA a number, nonzero
+    BYTE                                    byReservedFB;
 };
 C_ASSERT(sizeof(SSkillEffectDef) == 0xFC);
+C_ASSERT(offsetof(SSkillEffectDef, pFile04)         == 0x04);
+C_ASSERT(offsetof(SSkillEffectDef, abAnimationCount) == 0x08);
+C_ASSERT(offsetof(SSkillEffectDef, aawAnimation)    == 0x0E);
 C_ASSERT(offsetof(SSkillEffectDef, byKeyEntryCount) == 0x7A);
-C_ASSERT(offsetof(SSkillEffectDef, pTextureName)    == 0x94);
-C_ASSERT(offsetof(SSkillEffectDef, pTexture)        == 0x98);
+C_ASSERT(offsetof(SSkillEffectDef, pName80)         == 0x80);
+C_ASSERT(offsetof(SSkillEffectDef, sprite)          == 0x84);
+C_ASSERT(offsetof(SSkillEffectDef, pLight)          == 0x9C);
+C_ASSERT(offsetof(SSkillEffectDef, sprite2)         == 0xA0);
+C_ASSERT(offsetof(SSkillEffectDef, dwB8)            == 0xB8);
 C_ASSERT(offsetof(SSkillEffectDef, apPhaseGroups)   == 0xBC);
+C_ASSERT(offsetof(SSkillEffectDef, pFileE4)         == 0xE4);
+C_ASSERT(offsetof(SSkillEffectDef, byResourceType)  == 0xEC);
+C_ASSERT(offsetof(SSkillEffectDef, pResourceFile)   == 0xF0);
 C_ASSERT(offsetof(SSkillEffectDef, pLightPhase)     == 0xF4);
+C_ASSERT(offsetof(SSkillEffectDef, byRotation)      == 0xF8);
