@@ -24712,3 +24712,12 @@ sro_client	0x81a470	sub_81A470	CIFSubFrame::DestroyObject
 
 sro_client	0x7775d0	sub_7775D0	CIFStretchWnd::GetClassMetadataAddress
 sro_client	0x777610	sub_777610	CIFStretchWnd::GetClassMetadataValue
+sro_client	0x81a490	sub_81A490	CIFSubFrame::CIFSubFrame
+sro_client	0x81a500	sub_81A500	CIFSubFrame::GetClassMetadataAddress
+sro_client	0x81a510	sub_81A510	CIFSubFrame::~CIFSubFrame
+sro_client	0x81a530	sub_81A530	CIFSubFrame::OnCreate
+sro_client	0x81a610	sub_81A610	CIFSubFrame::SetText
+sro_client	0x81a620	sub_81A620	CIFSubFrame::IsTitleHovered
+sro_client	0x81a660	sub_81A660	CIFSubFrame::GetClassMetadataValue
+sro_client	0x81a670	sub_81A670	CIFSubFrame::CreateObject
+sro_client	0x81a6e0	sub_81A6E0	CIFSubFrame::`scalar deleting destructor'
