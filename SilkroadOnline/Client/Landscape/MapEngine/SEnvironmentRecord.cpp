@@ -20,7 +20,7 @@ void SEnvironmentRecord::Serialize(CJArchiveFm& ar, DWORD dwVersion)
         WriteText(ar, strName.c_str());
         WriteText(ar, achText1C);
         WriteText(ar, achText44);
-        trackCloudColor.Serialize(ar);
+        trackSunColor.Serialize(ar);
         trackSkyTopColor.Serialize(ar);
         trackLightDiffuse.Serialize(ar);
         trackLightAmbient.Serialize(ar);
@@ -54,7 +54,7 @@ void SEnvironmentRecord::Serialize(CJArchiveFm& ar, DWORD dwVersion)
     ar.ReadValue(nLength);
     ar.Read(achText44, nLength);
 
-    trackCloudColor.Serialize(ar);
+    trackSunColor.Serialize(ar);
     trackSkyTopColor.Serialize(ar);
     trackLightDiffuse.Serialize(ar);
     trackLightAmbient.Serialize(ar);

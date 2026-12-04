@@ -23843,3 +23843,14 @@ sro_client	0x9f6c10	sub_9F6C10	ConvertColorToAverageGray (SWorld.cpp)
 sro_client	0x9f6c40	sub_9F6C40	AddAndClampColorChannels (SWorld.cpp)
 sro_client	0xa30310	sub_A30310	SWorld::GetCurrentEnvironment (was GetMapResource)
 sro_client	0xa28820	sub_A28820	SWorld::SetEnvironmentGroupEnabled
+sro_client	0xa40ef0	sub_A40EF0	SAtmosphere::SAtmosphere
+sro_client	0xa3b130	sub_A3B130	SAtmosphere::~SAtmosphere
+sro_client	0xa3fc10	sub_A3FC10	SAtmosphere::BuildSkyDomeGeometry
+sro_client	0xa3de90	sub_A3DE90	SAtmosphere::CreateGfxBuffers
+sro_client	0xa39340	sub_A39340	SAtmosphere::ReleaseGfxBuffers
+sro_client	0xa3eb40	sub_A3EB40	SAtmosphere::UpdateSkyColors
+sro_client	0xa39400	sub_A39400	SAtmosphere::SetStarIntensity
+sro_client	0xa3f170	sub_A3F170	SAtmosphere::RenderSky
+sro_client	0xa3f570	sub_A3F570	SAtmosphere::RenderClouds
+sro_client	0xa39a70	sub_A39A70	InterpolateRandomPoint (SAtmosphere.cpp)
+sro_client	0xa3dda0	sub_A3DDA0	RemoveTrianglesUsingVertex (SAtmosphere.cpp)

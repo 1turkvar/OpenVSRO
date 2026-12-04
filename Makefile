@@ -1801,6 +1801,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SEnvironmentRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SBlockCacheHandle.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SRegionCacheHandle.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SAtmosphere.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegDataMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCOSDataMgr.obj \

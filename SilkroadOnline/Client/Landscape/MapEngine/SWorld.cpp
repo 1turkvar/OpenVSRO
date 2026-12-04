@@ -300,7 +300,7 @@ SWorld::SWorld()
     m_pfnBindControl = NULL;
 
     const D3DXVECTOR3 vZero(0.0f, 0.0f, 0.0f);
-    m_vCloudColor = vZero;
+    m_vSunColor = vZero;
     m_vSkyTopColor = vZero;
     m_vLightDiffuse = vZero;
     m_vLightAmbient = vZero;
@@ -348,7 +348,7 @@ SWorld::SWorld()
         m_gammaRamp.blue[i] = wValue;
     }
 
-    m_pDeviceObject6738 = NULL;
+    m_pSkyVertexDeclaration = NULL;
     m_pDeviceObject6734 = NULL;
     m_pDeviceObject6730 = NULL;
 
@@ -601,7 +601,7 @@ namespace
     // +0x682F .. +0x68CB).
     struct SEnvironmentSample
     {
-        D3DXVECTOR3 vCloudColor;
+        D3DXVECTOR3 vSunColor;
         D3DXVECTOR3 vSkyTopColor;
         D3DXVECTOR3 vLightDiffuse;
         D3DXVECTOR3 vLightAmbient;
@@ -725,7 +725,7 @@ void SWorld::UpdateEnvironment()
     SEnvironmentRecord* pRecord = m_pEnvironment;
 
     SEnvironmentSample sample;
-    sample.vCloudColor      = SampleColor(pRecord->trackCloudColor, fTime);
+    sample.vSunColor        = SampleColor(pRecord->trackSunColor, fTime);
     sample.vSkyTopColor     = SampleColor(pRecord->trackSkyTopColor, fTime);
     sample.vLightDiffuse    = SampleColor(pRecord->trackLightDiffuse, fTime);
     sample.vLightAmbient    = SampleColor(pRecord->trackLightAmbient, fTime);
@@ -748,7 +748,7 @@ void SWorld::UpdateEnvironment()
         sample.vSkyTopColor     = ByteColor(46, 75, 156);
         sample.vSkyHorizonColor = ByteColor(105, 76, 138);
         sample.vFogColor        = ByteColor(11, 9, 12);
-        sample.vCloudColor      = D3DXVECTOR3(1.0f, 1.0f, 1.0f);
+        sample.vSunColor        = D3DXVECTOR3(1.0f, 1.0f, 1.0f);
         sample.vSunGlowColor    = ByteColor(104, 66, 115);
         sample.vLightDiffuse    = ByteColor(128, 49, 62);
         sample.vLightAmbient    = ByteColor(117, 101, 120);
@@ -779,7 +779,7 @@ void SWorld::UpdateEnvironment()
 
     if ( !m_adwOption[OPTION_ENVIRONMENT_BLEND] || m_b238C )
     {
-        m_vCloudColor      = sample.vCloudColor;
+        m_vSunColor        = sample.vSunColor;
         m_vSkyTopColor     = sample.vSkyTopColor;
         m_vLightDiffuse    = sample.vLightDiffuse;
         m_vLightAmbient    = sample.vLightAmbient;
@@ -802,7 +802,7 @@ void SWorld::UpdateEnvironment()
         float fStep = g_fElapsedTime * 0.5f;
         if ( fStep > 1.0f )
             fStep = 1.0f;
-        EaseTowards(&m_vCloudColor, sample.vCloudColor, fStep);
+        EaseTowards(&m_vSunColor, sample.vSunColor, fStep);
         EaseTowards(&m_vSkyTopColor, sample.vSkyTopColor, fStep);
         EaseTowards(&m_vLightDiffuse, sample.vLightDiffuse, fStep);
         EaseTowards(&m_vLightAmbient, sample.vLightAmbient, fStep);
@@ -821,7 +821,7 @@ void SWorld::UpdateEnvironment()
     }
 
     m_fCloudAlpha = ClampFloat(m_fCloudAlpha, 0.0f, 1.0f);
-    ClampColor(&m_vCloudColor);
+    ClampColor(&m_vSunColor);
     ClampColor(&m_vSkyTopColor);
     ClampColor(&m_vLightDiffuse);
     ClampColor(&m_vLightAmbient);
@@ -891,7 +891,7 @@ int SWorld::Draw(BYTE byPass)
     SetLinearSamplerFilters(2);
 
     BindShadowRenderSurface();
-    m_atmosphere.UpdateSkyColors(&m_vSkyHorizonColor, &m_vSkyTopColor, &m_vSunPosition, &m_vCloudColor,
+    m_atmosphere.UpdateSkyColors(&m_vSkyHorizonColor, &m_vSkyTopColor, &m_vSunPosition, &m_vSunColor,
                                  &m_vSunGlowColor, m_fSkyGradient, m_fSunGlowSize, m_dwFogColor);
     DrawWorldScene();
     RenderFrameShadows();
@@ -1051,7 +1051,7 @@ int SWorld::OnDeviceDeleted()
 
     ReleaseAndClear(m_pDeviceObject6730);
     ReleaseAndClear(m_pDeviceObject6734);
-    ReleaseAndClear(m_pDeviceObject6738);
+    ReleaseAndClear(m_pSkyVertexDeclaration);
     return 0;
 }
 

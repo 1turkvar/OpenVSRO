@@ -334,7 +334,8 @@ public:
     IDirect3DTexture9*      m_apWeatherTexture[10];     // +0x2A13 weather\attrib01 .. 03.ddj (10 released)
     BYTE                    m_ab2A3B[4];                // +0x2A3B
     IDirect3DTexture9*      m_pShadowSphereTexture;     // +0x2A3F skybox\shadowsphere.ddj
-    SAtmosphere             m_atmosphere;               // +0x2A43
+    SAtmosphere             m_atmosphere;               // +0x2A43 the sky (0x1C0)
+    BYTE                    m_ab2C03[0xD];              // +0x2C03 (no reader found)
     D3DXMATRIX              m_matTextureRotation;       // +0x2C10 identity; UpdateWorld: _11 _12 / _21 _22 the rotation by 4.5 rad per second of the frame clock, scaled 0.04 (F4 / F5 read it)
     D3DXMATRIX              m_amatTextureScale[8];      // +0x2C50 xy scale 1, 0.5, 0.25, 2, 4; the rest 0
     DWORD                   m_adwOption[kOptionCount];  // +0x2E50 SetOption / IsOptionEnabled
@@ -349,7 +350,7 @@ public:
     int                     m_nLoadedObjectModels;      // +0x672C SIsBig models loaded (ReleaseMapObject counts down)
     IUnknown*               m_pDeviceObject6730;        // +0x6730 released by OnDeviceDeleted
     IUnknown*               m_pDeviceObject6734;        // +0x6734
-    IUnknown*               m_pDeviceObject6738;        // +0x6738
+    IDirect3DVertexDeclaration9* m_pSkyVertexDeclaration; // +0x6738 (made by F6; SAtmosphere::RenderSky reads it as the global 0x01108088)
     BYTE                    m_ab673C[0x28];             // +0x673C
     float                   m_af6764[5];                // +0x6764 0
     WORD                    m_wMoonPhase;               // +0x6778 15
@@ -359,7 +360,7 @@ public:
     SNamedHashMap<WORD, SEnvironmentRecord*> m_named67EA; // +0x67EA "m_cEnvironmentList" (environment.ifo): id -> record
     // The environment of the frame (UpdateEnvironment: the current environment record's tracks sampled
     // at m_fTimeOfDay; the colours clamped to 0 .. 1). The names follow what reads them.
-    D3DXVECTOR3             m_vCloudColor;              // +0x682F trackCloudColor; DrawWorldScene: the clouds' texture factor
+    D3DXVECTOR3             m_vSunColor;                // +0x682F trackSunColor; the sun / moon draws (DrawWorldScene's texture factor before them, 0xA207A0)
     D3DXVECTOR3             m_vSkyTopColor;             // +0x683B trackSkyTopColor; the sky dome's colour up high (UpdateSkyColors), the material's emissive
     D3DXVECTOR3             m_vLightDiffuse;            // +0x6847 trackLightDiffuse; the light's / material's diffuse
     D3DXVECTOR3             m_vLightAmbient;            // +0x6853 trackLightAmbient; the light's / material's ambient (GetEnvironmentColorData)
@@ -500,6 +501,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_apWeatherTexture)       == 0x2A13);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab2A3B)                 == 0x2A3B);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pShadowSphereTexture)   == 0x2A3F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_atmosphere)             == 0x2A43);
+C_ASSERT(FIELD_OFFSET(SWorld, m_ab2C03)                 == 0x2C03);
 C_ASSERT(FIELD_OFFSET(SWorld, m_matTextureRotation)     == 0x2C10);
 C_ASSERT(FIELD_OFFSET(SWorld, m_amatTextureScale)       == 0x2C50);
 C_ASSERT(FIELD_OFFSET(SWorld, m_adwOption)              == 0x2E50);
@@ -514,7 +516,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_nObjectBlocks)          == 0x6728);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nLoadedObjectModels)    == 0x672C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pDeviceObject6730)      == 0x6730);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pDeviceObject6734)      == 0x6734);
-C_ASSERT(FIELD_OFFSET(SWorld, m_pDeviceObject6738)      == 0x6738);
+C_ASSERT(FIELD_OFFSET(SWorld, m_pSkyVertexDeclaration) == 0x6738);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab673C)                 == 0x673C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_af6764)                 == 0x6764);
 C_ASSERT(FIELD_OFFSET(SWorld, m_wMoonPhase)             == 0x6778);
@@ -522,7 +524,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_light)                  == 0x677A);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dwFogColor)             == 0x67E2);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab67E6)                 == 0x67E6);
 C_ASSERT(FIELD_OFFSET(SWorld, m_named67EA)              == 0x67EA);
-C_ASSERT(FIELD_OFFSET(SWorld, m_vCloudColor)            == 0x682F);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vSunColor)              == 0x682F);
 C_ASSERT(FIELD_OFFSET(SWorld, m_vSkyTopColor)           == 0x683B);
 C_ASSERT(FIELD_OFFSET(SWorld, m_vLightDiffuse)          == 0x6847);
 C_ASSERT(FIELD_OFFSET(SWorld, m_vLightAmbient)          == 0x6853);

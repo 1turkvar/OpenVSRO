@@ -43,7 +43,7 @@ struct SEnvironmentRecord
     char                achText44[40];  // +0x044 length-prefixed in the file
     LString             strGroup;       // +0x06C the name of the group (environment.ifo's group table) that lists the record
     // The day tracks (time 0 .. 1) and the SWorld member UpdateEnvironment samples each into.
-    SCameraVecTrack     trackCloudColor;        // +0x088 m_vCloudColor
+    SCameraVecTrack     trackSunColor;          // +0x088 m_vSunColor
     SCameraVecTrack     trackSkyTopColor;       // +0x0BC m_vSkyTopColor
     SCameraVecTrack     trackLightDiffuse;      // +0x0F0 m_vLightDiffuse
     SCameraVecTrack     trackLightAmbient;      // +0x124 m_vLightAmbient
@@ -65,7 +65,7 @@ C_ASSERT(offsetof(SEnvironmentRecord, strName)   == 0x000);
 C_ASSERT(offsetof(SEnvironmentRecord, achText1C) == 0x01C);
 C_ASSERT(offsetof(SEnvironmentRecord, achText44) == 0x044);
 C_ASSERT(offsetof(SEnvironmentRecord, strGroup)  == 0x06C);
-C_ASSERT(offsetof(SEnvironmentRecord, trackCloudColor) == 0x088);
+C_ASSERT(offsetof(SEnvironmentRecord, trackSunColor) == 0x088);
 C_ASSERT(offsetof(SEnvironmentRecord, trackSkyTopColor) == 0x0BC);
 C_ASSERT(offsetof(SEnvironmentRecord, trackLightDiffuse) == 0x0F0);
 C_ASSERT(offsetof(SEnvironmentRecord, trackLightAmbient) == 0x124);
