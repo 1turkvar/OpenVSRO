@@ -10,6 +10,7 @@
 #include "gfx/gfxmainframe/StringLineReaderW.h"       // CStringLineReaderW
 #include "gfx/gfxmainframe/StringProcessW.h"          // CStringProcessW
 #include "gfx/gfxmainframe/StringSeparatorsW.h"       // STRING_SEPARATORS_W
+#include "BSLib/Util/StringCheck.h"                   // CStringLineReader, CStringProcess, STRING_SEPARATORS
 #include "client/StringConvert.h"                     // WideToLString
 #include "client/TypeID.h"                            // STypeID
 #include "client/Data/RefShopLookups.h"               // the unported shop records' views (AddTabGroup, AddItem ...)
@@ -51,6 +52,7 @@
 #include "client/Data/GameWorldConfigData.h"
 #include "client/Data/EventData.h"
 #include "client/Data/MallItemMenuListData.h"
+#include "client/Data/MessageTipData.h"
 #include "client/Data/SNpcCustomizationRecord.h"
 #include "client/FmnTidGroupMapRecord.h"
 #include "client/WorldMap_MapInfo.h"
@@ -76,6 +78,9 @@
 #include "client/SCollectionBookTheme.h"
 #include "client/SCollectionBookItem.h"
 #include "client/SGroupWorldConfig.h"
+#include "client/SWorldView.h"
+
+extern SWorldView g_worldView;          // 0x01101950 (inlined accessor 0x9EDD60)
 
 // --- foreign free functions (unported) ---------------------------------------------------------
 
@@ -86,6 +91,9 @@ unsigned int DecodeBuffer(BYTE* pData, int nSize, int nKey, unsigned int nStart)
 // 0x5339F0: one atstructeffect.txt row (data type 57); *pdwState carries the current structure
 // between rows.
 void ParseStructureVisualRecord(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators, DWORD* pdwState);
+// 0x4FA040: a UTF-16 file image (dwSize bytes, byte-order mark first) as a new ANSI text (release
+// with free); its length into *pnLength.
+char* ConvertUtf16FileToAnsi(const void* pData, DWORD dwSize, int* pnLength);
 
 namespace
 {
@@ -822,12 +830,12 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             LWString strToken;
             ReadTokenColumn(pLine, &strToken, &separators);
             pObject->strCodeName = strToken;
-            pObject->byValue1C = (BYTE)ReadIntColumn(pLine);
-            pObject->byValue1D = (BYTE)ReadIntColumn(pLine);
-            pObject->fX = pLine->ReadFloat(NULL, true);
-            pObject->fY = pLine->ReadFloat(NULL, true);
-            pObject->fZ = pLine->ReadFloat(NULL, true);
-            pObject->fValue2C = pLine->ReadFloat(NULL, true);
+            pObject->byRegionX = (BYTE)ReadIntColumn(pLine);
+            pObject->byRegionZ = (BYTE)ReadIntColumn(pLine);
+            pObject->vPos.x = pLine->ReadFloat(NULL, true);
+            pObject->vPos.y = pLine->ReadFloat(NULL, true);
+            pObject->vPos.z = pLine->ReadFloat(NULL, true);
+            pObject->fAngle = pLine->ReadFloat(NULL, true);
             pObject->byValue30 = (BYTE)ReadIntColumn(pLine);
             pObject->byValue31 = (BYTE)ReadIntColumn(pLine);
             ReadTokenColumn(pLine, &strToken, &separators);
@@ -1429,4 +1437,114 @@ SObjectDefinition* CGlobalDataManager::FindObjectRecordByCodeName(const LWString
 CCharacterData* CGlobalDataManager::FindCharacterDataByCodeName(const LWString& strCodeName)
 {
     return FindCharacterDataByNarrowName(WideToLString(strCodeName));
+}
+
+// 0x94CCA0
+void CGlobalDataManager::BuildSkillAndMasteryIndexes()
+{
+    BuildSkillIndexes();
+    PopulateMasterySkillSlots();
+}
+
+// 0x927620. Every force_addobject.txt row goes to the world (slot 45) with its ANSI code name.
+void CGlobalDataManager::CreateRegisteredWorldObjects()
+{
+    for (LList<SForceAddObject*>::Type::iterator it = m_listForceAddObject.begin();
+         it != m_listForceAddObject.end(); ++it)
+    {
+        SForceAddObject* pObject = *it;
+        LString strCodeName = WideToLString(pObject->strCodeName);
+        g_worldView.vfptr->RegisterWorldObject(&g_worldView, strCodeName.c_str(),
+                                               MAKEWORD(pObject->byRegionX, pObject->byRegionZ),
+                                               &pObject->vPos, pObject->fAngle, pObject->dwKey);
+    }
+}
+
+// 0x936BF0. messagetipdata.txt: UTF-16 converted to ANSI first, one tip per row with a nonzero
+// service column, filed under the ID Read returns. Only data type 22 files rows.
+void CGlobalDataManager::LoadMessageTipData(IFileManager* pFM, const char* pszPath, int nDataType)
+{
+    HANDLE hFile = pFM->Open(pszPath, GENERIC_READ, 0);                // slot 11
+    if (hFile == INVALID_HANDLE_VALUE)
+    {
+        if (!BSAssertDialog(__LINE__, __FILE__, "File Not Find. (LoadData) : \"%s\"", pszPath))
+            __debugbreak();
+        return;
+    }
+
+    DWORD dwSize = pFM->GetFileSize(hFile, NULL);                      // slot 35
+    void* pFileData = ::operator new(dwSize);
+    DWORD dwRead;
+    pFM->Read(hFile, pFileData, dwSize, &dwRead);                      // slot 18
+    int nLength;
+    char* pszText = ConvertUtf16FileToAnsi(pFileData, dwSize, &nLength);
+    free(pFileData);   // operator new is malloc in this CRT
+
+    CStringLineReader reader(FALSE, TRUE);
+    reader.Attach(pszText, nLength);
+    STRING_SEPARATORS separators;
+    separators.Add(0, 0);
+    separators.Add('\t', 0);
+    separators.Add('\r', 0);
+    while (CStringProcess* pLine = reader.NextNonEmptyLine())
+    {
+        if (nDataType == 22 && pLine->ReadInt(NULL, true))
+        {
+            CMessageTipData* pTip = new CMessageTipData;
+            DWORD dwID = pTip->Read(pLine, &separators);
+            m_mapMessageTip.insert(std::make_pair(dwID, pTip));
+        }
+    }
+    free(pszText);
+    pFM->Close(hFile);                                                 // slot 17
+}
+
+namespace
+{
+    // The items of BuildSpecialItemIndex (all not bionic, TypeID1 3, TypeID2 3).
+    bool IsSpecialIndexedItem(const SItemRecord* pRecord)
+    {
+        if (pRecord->Bionic() || pRecord->GetTID1() != 3 || pRecord->GetTID2() != 3)
+            return false;
+        BYTE byTID3 = pRecord->GetTID3();
+        BYTE byTID4 = pRecord->GetTID4();
+        if (byTID3 == 3 && byTID4 == 2)
+            return true;
+        if (byTID3 == 11 && (byTID4 == 3 || byTID4 == 4))
+            return true;
+        if (byTID3 == 1 && byTID4 == 10)
+            return true;
+        if (byTID3 == 13)
+        {
+            if (byTID4 == 1 || byTID4 == 2 || byTID4 == 3)
+                return true;
+            if (pRecord->IsTypeId_3_3_13_15() && (pRecord->adwParamType[5] & 2) != 0)
+                return true;
+        }
+        return false;
+    }
+}
+
+// 0x93A830. The special items (and TypeID 3/3/11/8) get the ids their records refer to
+// (CItemData::CollectReferences), filed by item id at +0x638.
+void CGlobalDataManager::BuildSpecialItemIndex()
+{
+    for (LMap<DWORD, CItemData*>::Type::iterator it = m_dsItemMap.begin(); it != m_dsItemMap.end(); ++it)
+    {
+        CItemData* pItem = it->second;
+        SItemRecord* pRecord = pItem->GetRecord();
+        if (IsSpecialIndexedItem(pRecord))
+        {
+            LVector<DWORD>::Type* pRefs = new LVector<DWORD>::Type;
+            pItem->CollectReferences(pRefs);
+            m_mapSpecialItemRefs.insert(std::make_pair(pRecord->dwID, pRefs));
+        }
+        if (!pRecord->Bionic() && pRecord->GetTID1() == 3 && pRecord->GetTID2() == 3
+            && pRecord->GetTID3() == 11 && pRecord->GetTID4() == 8)
+        {
+            LVector<DWORD>::Type* pRefs = new LVector<DWORD>::Type;
+            pItem->CollectReferences(pRefs);
+            m_mapSpecialItemRefs.insert(std::make_pair(pRecord->dwID, pRefs));
+        }
+    }
 }

@@ -23432,3 +23432,8 @@ sro_client	0x952890	sub_952890	CGlobalDataManager::LoadData
 sro_client	0x8cb960	sub_8CB960	CGlobalDataManager::LoadBinaryData
 sro_client	0x9461a0	sub_9461A0	CGlobalDataManager::FindObjectRecordByCodeName
 sro_client	0x945ae0	sub_945AE0	CGlobalDataManager::FindCharacterDataByCodeName
+sro_client	0x94cca0	sub_94CCA0	CGlobalDataManager::BuildSkillAndMasteryIndexes
+sro_client	0x927620	sub_927620	CGlobalDataManager::CreateRegisteredWorldObjects
+sro_client	0x936bf0	sub_936BF0	CGlobalDataManager::LoadMessageTipData
+sro_client	0x93a830	sub_93A830	CGlobalDataManager::BuildSpecialItemIndex
+sro_client	0x5dd780	sub_5DD780	SObjectDefinition::IsTypeId_3_3_13_15

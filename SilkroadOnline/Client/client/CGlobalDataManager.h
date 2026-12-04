@@ -68,6 +68,7 @@ class CQuestData;
 class CQuestRewardData;
 class CDropGoldData;
 class CMallItemMenuListData;
+class CMessageTipData;
 class CGhachaItemSetData;
 class CGhachaNpcData;
 class CStallNetworkData;
@@ -134,6 +135,9 @@ public:
     void                       ReleaseAllData();
 
     // --- LoadData's row loaders and post passes (unported members) ---
+    // 0x945B60 / 0x946040: the skill indexes / the mastery skill slots (BuildSkillAndMasteryIndexes).
+    void                       BuildSkillIndexes();
+    void                       PopulateMasterySkillSlots();
     // 0x936E40: a skilldata row into a new CSkillData filed in the skill map; its ID.
     DWORD                      CreateAndRegisterSkillRecord(CStringProcessW* pLine);
     // 0x93EDD0 / 0x93EC90: an itemdata / characterdata row into the record maps; its ID.
@@ -271,7 +275,7 @@ public:
     LMap<DWORD, CTeleportLink*>::Type               m_mapTeleportLink;          // +428 teleportlink.txt (by row)
     LMap<DWORD, CTeleportBuilding*>::Type           m_mapTeleportBuilding;      // +434 teleportbuilding.txt
     LMap<DWORD, CNPCChatData*>::Type                m_mapNPCChat;               // +440 npcchat.txt (by owner id)
-    LMap<DWORD, void*>::Type                        m_map44C;                   // +44C
+    LMap<DWORD, CMessageTipData*>::Type             m_mapMessageTip;            // +44C messagetipdata.txt
     LMap<DWORD, CMagicOptionData*>::Type            m_mapMagicOption;           // +458 magicoption.txt
     LMap<DWORD, CQuestData*>::Type                  m_mapQuest;                 // +464 questdata.txt
     LMap<DWORD, LMap<DWORD, DWORD>::Type*>::Type    m_mapLinkedIdCounts;        // +470 data type 27
@@ -311,7 +315,7 @@ public:
     LMap<DWORD, void*>::Type                        m_map614;                   // +614
     LList<void*>::Type                              m_listMagicOptionAssign;    // +620 magicoptionassign.txt (unported)
     LMap<BYTE, LVector<LWString>::Type>::Type       m_mapHwanLevel;             // +62C hwanleveldata.txt
-    LMap<DWORD, void*>::Type                        m_map638;                   // +638
+    LMap<DWORD, LVector<DWORD>::Type*>::Type        m_mapSpecialItemRefs;       // +638 BuildSpecialItemIndex
     LHashMap<LWString, SNpcCustomizationRecord*>::Type m_hashNpcCustomization; // +644 event_npc_look.txt
     LMap<DWORD, void*>::Type                        m_mapItemOptAbility;        // +66C refabilitybyitemoptleveldata (unported)
     LMap<DWORD, void*>::Type                        m_mapItemOptLevel;          // +678 (unported record)

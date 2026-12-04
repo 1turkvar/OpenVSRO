@@ -75,6 +75,10 @@ struct SWorldView
         // slot 44 (+0xB0): nonzero when world option nOption is on (CIObject::Render asks option 23,
         // the model LOD switch).
         int (__thiscall* IsOptionEnabled)(SWorldView* pWorld, int nOption);
+        // slot 45 (+0xB4): place the object pszCodeName at *pPos (angle fAngle) in region wRegionId
+        // under dwKey (CGlobalDataManager::CreateRegisteredWorldObjects, force_addobject.txt).
+        void (__thiscall* RegisterWorldObject)(SWorldView* pWorld, const char* pszCodeName, WORD wRegionId,
+                                               const Vector3* pPos, float fAngle, DWORD dwKey);
     };
     const Vtbl* vfptr;   // +0x00
 };

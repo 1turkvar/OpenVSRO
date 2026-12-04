@@ -44,6 +44,11 @@ struct SObjectDefinition
     bool IsWeapon() const { return IsEquipment() && GetTID3() == 6; }
     // 0x666D40 (__thiscall on the type word): not bionic, TypeID1 3, TypeID2 3, TypeID3 8.
     bool IsTypeId_3_3_8() const { return !Bionic() && GetTID1() == 3 && GetTID2() == 3 && GetTID3() == 8; }
+    // 0x5DD780 (__thiscall on the type word): not bionic, TypeID 3 / 3 / 13 / 15.
+    bool IsTypeId_3_3_13_15() const
+    {
+        return !Bionic() && GetTID1() == 3 && GetTID2() == 3 && GetTID3() == 13 && GetTID4() == 15;
+    }
 
     // --- layout, rec +0x000 .. +0x1BF (see SObjectDefinition.h header note) ---
     WORD        wTypeBits;          // +000 packed: b0 CashItem, b1 Bionic, b2-4 TID1, b5-6 TID2,
