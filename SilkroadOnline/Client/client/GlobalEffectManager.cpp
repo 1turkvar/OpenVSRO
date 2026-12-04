@@ -22,6 +22,7 @@
 #include "client/SItemTypeNumberRecord.h"
 #include "client/SSkillEffectDef.h"
 #include "client/SSkillEffectPhaseGroup.h"
+#include "client/SSkillEffectPhaseTable.h"
 #include "client/SSiegeFortressRecord.h"
 #include "client/SSkillLight.h"
 #include "client/StringConvert.h"                  // MultiToLWString
@@ -85,8 +86,8 @@ static LMap<DWORD, ItemOptionVariantRecords*>::Type s_mapItemOptionVariantOwned;
 // 0x0110AF70
 LMap<DWORD, IDirect3DBaseTexture9*>::Type g_fortressIconTextures;
 
-// 0x00EC7550: the name of the effect being read (written by the unported readers; the assert
-// message shows it).
+// 0x00EC7550: the name of the effect being read (written by the readers; the assert message
+// shows it).
 static LWString s_strCurrentEffectName;
 
 CGlobalEffectManager g_GlobalEffectManager;   // 0x0110AF80
@@ -94,9 +95,6 @@ CGlobalEffectManager g_GlobalEffectManager;   // 0x0110AF80
 // ---------------------------------------------------------------------------------------------
 // Foreign functions (unported).
 
-// The skilleffect.txt "#section skilleffectset" reader: one row from *ppLine (the line is rewound to
-// its start).
-extern void ReadSkillObjectEffectRecord(CStringProcessW** ppLine);   // 0xA9D0F0
 // The pack file of pszPath exists (nArchive 1: Data.pk2, 2 / 4: Media.pk2 ...); otherwise a
 // "File Not Found" message box (pack mode only). Returns nonzero when it exists.
 extern int CheckFileExistsOrReportError(const char* pszPath, int nArchive, int nReserved);   // 0x83A330
@@ -110,6 +108,7 @@ extern SGInterfaceView* g_pCGInterface;          // 0x0110F80C
 // The file-scope functions of GlobalEffectManager.cpp defined below.
 static void ReadCharacterEffectRecord(CStringProcessW** ppLine);     // 0xA9AE80
 static void ReadSkillEffectRecord(CStringProcessW** ppLine);         // 0xA9C470
+static void ReadSkillObjectEffectRecord(CStringProcessW** ppLine);   // 0xA9D0F0
 static void ReadSkillLightRecord(CStringProcessW** ppLine);          // 0xA9BA20
 static void ReadEnvironmentEffectRecord(CStringProcessW** ppLine);   // 0xA98F90
 static void InitializeSkillNameRegistries();                         // 0xA9BDF0
@@ -497,11 +496,12 @@ static void FinalizeSkillEffectTables()
         int nKeyEntries = 0;
         for ( int nPhase = 0; nPhase < SSkillEffectDef::PHASE_COUNT; ++nPhase )
         {
-            LVector<SSkillEffectPhaseGroup*>::Type* pGroups = pDef->apPhaseGroups[nPhase];
-            if ( !pGroups )
+            SSkillEffectPhaseTable* pTable = pDef->apPhaseTables[nPhase];
+            if ( !pTable )
                 continue;
-            for ( LVector<SSkillEffectPhaseGroup*>::Type::iterator itGroup = pGroups->begin();
-                  itGroup != pGroups->end(); ++itGroup )
+            // BUG(CL-2005): the default group (pTable->pDefaultGroup) is not visited.
+            for ( LVector<SSkillEffectPhaseGroup*>::Type::iterator itGroup = pTable->vecGroups.begin();
+                  itGroup != pTable->vecGroups.end(); ++itGroup )
             {
                 SSkillEffectPhaseGroup* pGroup = *itGroup;
                 if ( !pGroup )
@@ -868,7 +868,7 @@ static void ReadSkillEffectRecord(CStringProcessW** ppLine)
         pDef = itDef->second;
     }
 
-    pDef->byColumn00 = (BYTE)(*ppLine)->ReadInt(NULL, true);
+    pDef->byLevel = (BYTE)(*ppLine)->ReadInt(NULL, true);
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
     pDef->bColumn01 = FindEffectEnumValue(g_mapEffectBool, strToken) != 0;
     pDef->byColumn02 = (BYTE)(*ppLine)->ReadInt(NULL, true);
@@ -953,6 +953,360 @@ static void ReadSkillEffectRecord(CStringProcessW** ppLine)
     pDef->byRotation = (BYTE)FindEffectEnumValue(g_mapEffectRotation, strToken);
     pDef->bColumnF9 = (*ppLine)->ReadInt(NULL, true) != 0;
     pDef->bColumnFA = (*ppLine)->ReadInt(NULL, true) != 0;
+}
+
+// Inline in ReadSkillObjectEffectRecord.
+namespace
+{
+    // g_mapEffectResourceType of a sound file: its path gets the sound folder in front.
+    const BYTE kResourceKindSound = 3;
+    const wchar_t kSoundFolder[] = L"prim\\snd\\";   // 0x00DE7B24
+
+    float DegreesToRadians(double fDegrees)
+    {
+        return (float)(fDegrees / 360.0 * 6.283185482025146);
+    }
+
+    // The comma between two numbers of a column (asserted; the original has both spellings of the
+    // assert text).
+    void ExpectComma(CStringProcessW* pLine, const char* pszExpression)
+    {
+        if ( pLine->GetData() != L',' )
+            GlobalEffectAssert(pszExpression);
+    }
+
+    // "r,g,b" as an opaque ARGB colour.
+    DWORD ReadOpaqueColor(CStringProcessW* pLine)
+    {
+        BYTE byRed = (BYTE)pLine->ReadInt(NULL, true);
+        ExpectComma(pLine, "pStr->GetData() == L','");
+        BYTE byGreen = (BYTE)pLine->ReadInt(NULL, true);
+        ExpectComma(pLine, "pStr->GetData() == L','");
+        BYTE byBlue = (BYTE)pLine->ReadInt(NULL, true);
+        return 0xFF000000 | ((DWORD)byRed << 16) | ((DWORD)byGreen << 8) | byBlue;
+    }
+
+    // The interned name copy is lower-cased in place (its map key keeps the original case).
+    void LowercaseInternedName(LString* pName)
+    {
+        if ( pName->size() )
+            _strlwr_s(&(*pName)[0], pName->size() + 1);
+    }
+
+    // g_mapEffectResourceType of the file extension (the last three characters of strFile).
+    BYTE FindResourceKind(const LWString& strFile)
+    {
+        return (BYTE)FindEffectEnumValue(g_mapEffectResourceType, LWString(strFile.c_str() + strFile.size() - 3));
+    }
+
+    // A target column other than "none" / '*': '@' + name (*pwKind kept), '#' + name (TARGET_HASH)
+    // or a plain name (TARGET_NAME); the interned name without its marker.
+    LString* ReadTargetName(const LWString& strToken, WORD* pwKind)
+    {
+        int nSkip = 0;
+        if ( strToken[0] == L'@' )
+        {
+            nSkip = 1;
+        }
+        else if ( strToken[0] == L'#' )
+        {
+            *pwKind = SSkillEffectPhase::TARGET_HASH;
+            nSkip = 1;
+        }
+        else
+        {
+            *pwKind = SSkillEffectPhase::TARGET_NAME;
+        }
+        return InternName(WideToLString(strToken).c_str() + nSkip);
+    }
+
+    // A sound column: NULL for "none", else the interned lower-case path under the sound folder.
+    LString* ReadSoundPath(LWString& strToken)
+    {
+        if ( strToken == L"none" )
+            return NULL;
+        LowercaseToken(strToken);
+        wchar_t szPath[512];
+        wcscpy_s(szPath, 512, kSoundFolder);
+        wcscat_s(szPath, 512, strToken.c_str());
+        return InternName(WideToLString(szPath).c_str());
+    }
+}
+
+// 0xA9D0F0: one "#section skilleffectset" row (tab / '|' / comma / quote separated): an effect entry
+// (SSkillEffectPhase) of a skill effect definition, appended to the group of its phase. The
+// definition is the one filed under the row name's id, else the one of that name, else a new one
+// filed under the next free effect id. A name switched off by skillaniset2 (m_setDisabledName) is
+// only read when its id already has a definition.
+static void ReadSkillObjectEffectRecord(CStringProcessW** ppLine)
+{
+    LWString strToken;
+    STRING_SEPARATORS_W separators;
+    separators.Add(L'\t', 0);
+    separators.Add(L'|', 0);
+    separators.Add(L',', 0);
+    separators.Add(L'"', 0);
+    CStringProcessW* pLine = *ppLine;
+
+    pLine->ReadToken(&strToken, &separators, true, false);
+    pLine->ReadToken(&strToken, &separators, true, false);
+    if ( g_GlobalEffectManager.m_setDisabledName.find(strToken) != g_GlobalEffectManager.m_setDisabledName.end() )
+    {
+        int nId = ResolveNameToId(strToken.c_str(), NULL);
+        if ( !nId || s_mapSkillEffectBySkill.find((DWORD)nId) == s_mapSkillEffectBySkill.end() )
+            return;
+    }
+
+    s_strCurrentEffectName.assign(strToken, 0, LWString::npos);
+    DWORD dwId = (DWORD)RegisterSkillEffectName(strToken.c_str(), NULL);
+    SSkillEffectDef* pDef;
+    LHashMap<DWORD, SSkillEffectDef*>::Type::iterator itDef = s_mapSkillEffectBySkill.find(dwId);
+    if ( itDef == s_mapSkillEffectBySkill.end() )
+    {
+        pDef = g_GlobalEffectManager.FindSkillEffectDefByName(strToken);
+        if ( !pDef )
+        {
+            pDef = CreateSkillEffectRecord(strToken.c_str());
+            s_mapSkillEffectDef[g_GlobalEffectManager.m_dwNextEffectId++] = pDef;
+        }
+    }
+    else
+    {
+        pDef = itDef->second;
+    }
+
+    SSkillEffectPhase entry;
+    memset(&entry, 0, sizeof(entry));
+    pLine->ReadToken(&strToken, &separators, true, false);
+    entry.byAniType = (BYTE)FindEffectEnumValue(g_mapEffectSkillPhase, strToken);
+    int nGroup = pLine->ReadInt(NULL, true);
+    entry.byGroupIndex = (BYTE)nGroup;
+    pLine->ReadToken(&strToken, &separators, true, false);
+    entry.byFlags = FindEffectEnumValue(g_mapEffectBool, strToken) != 0 ? SSkillEffectPhase::FLAG_KEY : 0;
+    do
+    {
+        pLine->ReadToken(&strToken, &separators, true, false);
+        entry.byHitTypeMask |= (BYTE)FindEffectEnumValue(g_mapEffectHitType, strToken);
+    }
+    while ( pLine->GetData() == L'|' );
+
+    pLine->ReadToken(&strToken, &separators, true, false);
+    entry.byBaseType = (BYTE)FindEffectEnumValue(g_mapEffectBaseType, strToken);
+    entry.byColumn05 = (BYTE)pLine->ReadInt(NULL, true);
+    entry.byColumn06 = (BYTE)pLine->ReadInt(NULL, true);
+    entry.byColumn07 = (BYTE)pLine->ReadInt(NULL, true);
+    entry.byColumn08 = (BYTE)pLine->ReadInt(NULL, true);
+    pLine->SkipBlanks();
+    entry.byColumn09 = (BYTE)pLine->ReadInt(NULL, true);
+    pLine->SkipBlanks();
+    entry.wColumn0A = (WORD)pLine->ReadInt(NULL, true);
+    ExpectComma(pLine, "pStr->GetData() == ','");
+    entry.wColumn0C = (WORD)pLine->ReadInt(NULL, true);
+    pLine->SkipBlanks();
+    pLine->ReadToken(&strToken, &separators, true, false);
+    entry.byType = (BYTE)FindEffectEnumValue(g_mapEffectAttachType, strToken);
+    pLine->ReadToken(&strToken, &separators, true, false);
+    entry.byMoveType = (BYTE)FindEffectEnumValue(g_mapEffectMoveType, strToken);
+    ExpectComma(pLine, "pStr->GetData() == ','");
+    entry.wColumn10 = (WORD)pLine->ReadInt(NULL, true);
+    ExpectComma(pLine, "pStr->GetData() == ','");
+    entry.wColumn12 = (WORD)pLine->ReadInt(NULL, true);
+    ExpectComma(pLine, "pStr->GetData() == ','");
+    entry.wColumn14 = (WORD)pLine->ReadInt(NULL, true);
+    entry.nColumn18 = pLine->ReadInt(NULL, true);
+    ExpectComma(pLine, "pStr->GetData() == ','");
+    entry.nColumn1C = pLine->ReadInt(NULL, true);
+    ExpectComma(pLine, "pStr->GetData() == ','");
+    entry.nColumn20 = pLine->ReadInt(NULL, true);
+
+    pLine->ReadToken(&strToken, &separators, true, false);
+    entry.bColumn24 = FindEffectEnumValue(g_mapEffectBool, strToken) != 0;
+    ExpectComma(pLine, "pStr->GetData() == L','");
+    entry.fAngle28 = DegreesToRadians(pLine->ReadInt(NULL, true));
+    ExpectComma(pLine, "pStr->GetData() == L','");
+    entry.fColumn2C = (float)pLine->ReadInt(NULL, true);
+    ExpectComma(pLine, "pStr->GetData() == L','");
+    entry.fColumn30 = (float)pLine->ReadInt(NULL, true);
+    ExpectComma(pLine, "pStr->GetData() == L','");
+    entry.wColumn34 = (WORD)pLine->ReadInt(NULL, true);
+    ExpectComma(pLine, "pStr->GetData() == L','");
+    pLine->ReadToken(&strToken, &separators, true, false);
+    entry.bColumn36 = FindEffectEnumValue(g_mapEffectBool, strToken) != 0;
+
+    // The folder of the resource file ("none": none), then the file ("WEAPON": the weapon itself).
+    wchar_t szFolder[512];
+    pLine->ReadToken(&strToken, &separators, true, false);
+    if ( strToken == L"none" )
+        szFolder[0] = 0;
+    else
+        wcscpy_s(szFolder, 512, strToken.c_str());
+    pLine->ReadToken(&strToken, &separators, true, false);
+    if ( strToken == L"none" )
+    {
+        entry.byResourceKind = 0;
+        entry.pResourceFile = NULL;
+    }
+    else if ( strToken == L"WEAPON" )
+    {
+        entry.byResourceKind = 5;
+        entry.pResourceFile = NULL;
+    }
+    else
+    {
+        LowercaseToken(strToken);
+        BYTE byKind = FindResourceKind(strToken);
+        entry.byResourceKind = byKind;
+        LString* pFile;
+        if ( byKind == kResourceKindSound )
+        {
+            wchar_t szPath[512];
+            wcscpy_s(szPath, 512, kSoundFolder);
+            wcscat_s(szPath, 512, szFolder);
+            wcscat_s(szPath, 512, strToken.c_str());
+            pFile = InternName(WideToLString(szPath).c_str());
+        }
+        else
+        {
+            wcscat_s(szFolder, 512, strToken.c_str());
+            pFile = InternName(WideToLString(szFolder).c_str());
+        }
+        entry.pResourceFile = pFile;
+        LowercaseInternedName(pFile);
+        CheckFileExistsOrReportError(pFile->c_str(), byKind, 0);
+    }
+
+    // The two target columns, each followed by its offset vector.
+    entry.wTargetKindA = SSkillEffectPhase::TARGET_NONE_OR_AT;
+    pLine->ReadToken(&strToken, &separators, true, false);
+    if ( strToken == L"none" )
+    {
+        entry.pTargetA = NULL;
+    }
+    else if ( strToken[0] == L'*' )
+    {
+        entry.wTargetKindA = SSkillEffectPhase::TARGET_STAR;
+        entry.pTargetA = NULL;
+    }
+    else
+    {
+        entry.pTargetA = ReadTargetName(strToken, &entry.wTargetKindA);
+    }
+    ReadOptionalEffectVector(pLine, &entry.vOffsetA);
+
+    entry.wTargetKindB = SSkillEffectPhase::TARGET_NONE_OR_AT;
+    pLine->ReadToken(&strToken, &separators, true, false);
+    if ( strToken == L"none" )
+    {
+        entry.pTargetB = NULL;
+    }
+    else if ( strToken[0] == L'*' )
+    {
+        // BUG(CL-2007): '*' in the second column changes the first column's fields.
+        entry.wTargetKindA |= 2;
+        entry.pTargetA = NULL;
+        entry.wTargetKindB = SSkillEffectPhase::TARGET_STAR_B;
+    }
+    else
+    {
+        entry.pTargetB = ReadTargetName(strToken, &entry.wTargetKindB);
+    }
+    ReadOptionalEffectVector(pLine, &entry.vOffsetB);
+
+    pLine->ReadToken(&strToken, &separators, true, false);
+    if ( strToken == L"none" )
+    {
+        entry.pFile74 = NULL;
+    }
+    else
+    {
+        LowercaseToken(strToken);
+        LString* pFile = InternName(WideToLString(strToken).c_str());
+        entry.pFile74 = pFile;
+        CheckFileExistsOrReportError(pFile->c_str(), FindResourceKind(strToken), 0);
+    }
+
+    // The angle: up to 360 as it is, up to 720 and above as whole turns plus the rest.
+    int nDegrees = pLine->ReadInt(NULL, true);
+    if ( !nDegrees )
+    {
+        entry.fRotation = 0.0f;
+    }
+    else if ( nDegrees <= 360 )
+    {
+        entry.byRotationTurns = 0;
+        entry.fRotation = DegreesToRadians(nDegrees);
+    }
+    else if ( nDegrees <= 720 )
+    {
+        entry.byRotationTurns = 1;
+        entry.fRotation = DegreesToRadians(nDegrees - 360);
+    }
+    else
+    {
+        entry.byRotationTurns = 2;
+        entry.fRotation = DegreesToRadians(nDegrees - 720);
+    }
+
+    pLine->ReadToken(&strToken, &separators, true, false);
+    entry.dwScriptFlags = FindEffectEnumValue(g_mapEffectScriptFlag, strToken);
+    switch ( entry.dwScriptFlags )
+    {
+    case SSkillEffectPhase::SCRIPT_ROTATE:
+        ExpectComma(pLine, "pStr->GetData() == L','");
+        entry.fScriptAngle = DegreesToRadians(pLine->ReadFloat(NULL, true));
+        break;
+    case SSkillEffectPhase::SCRIPT_COLOR:
+        ExpectComma(pLine, "pStr->GetData() == L','");
+        entry.dwColorFrom = ReadOpaqueColor(pLine);
+        ExpectComma(pLine, "pStr->GetData() == L','");
+        entry.dwColorTo = ReadOpaqueColor(pLine);
+        ExpectComma(pLine, "pStr->GetData() == L','");
+        entry.nColorTime = pLine->ReadInt(NULL, true);
+        break;
+    case SSkillEffectPhase::SCRIPT_0x1000:
+        ExpectComma(pLine, "pStr->GetData() == L','");
+        entry.fScript8C = pLine->ReadFloat(NULL, true);
+        ExpectComma(pLine, "pStr->GetData() == L','");
+        entry.fScriptSeconds90 = (float)(pLine->ReadInt(NULL, true) * (double)0.001f);
+        break;
+    case SSkillEffectPhase::SCRIPT_0x2000:
+        ExpectComma(pLine, "pStr->GetData() == L','");
+        entry.fScript94 = pLine->ReadFloat(NULL, true);
+        break;
+    }
+
+    pLine->ReadToken(&strToken, &separators, true, false);
+    entry.pSound98 = ReadSoundPath(strToken);
+    pLine->ReadToken(&strToken, &separators, true, false);
+    entry.pSound9C = ReadSoundPath(strToken);
+
+    if ( entry.byAniType >= SSkillEffectDef::PHASE_COUNT
+      && !BSAssertDialog(1569, "D:\\vss-od\\Silkroad\\Client\\client\\GlobalEffectManager.cpp",
+                         "SETOE.m_byAniType < MAX_SKILL_EFF_TABLE") )
+        __debugbreak();
+
+    // The entry goes to its group of its phase (group -1: the default group).
+    SSkillEffectPhaseTable*& pTable = pDef->apPhaseTables[entry.byAniType];
+    if ( !pTable )
+        pTable = new SSkillEffectPhaseTable();
+    // BUG(CL-2006): group -1 is byte 0xFF here, so the group vector grows to 256 NULL entries.
+    while ( pTable->vecGroups.size() <= entry.byGroupIndex )
+        pTable->vecGroups.push_back(NULL);
+    SSkillEffectPhaseGroup* pGroup;
+    if ( nGroup < 0 )
+    {
+        if ( !pTable->pDefaultGroup )
+            pTable->pDefaultGroup = new SSkillEffectPhaseGroup();
+        pGroup = pTable->pDefaultGroup;
+    }
+    else
+    {
+        SSkillEffectPhaseGroup*& pSlot = pTable->vecGroups[entry.byGroupIndex];
+        if ( !pSlot )
+            pSlot = new SSkillEffectPhaseGroup();
+        pGroup = pSlot;
+    }
+    pGroup->vecPhase.push_back(entry);
 }
 
 // 0xA9F220. The two values are stored after the containers are built (in the body).
@@ -1339,16 +1693,17 @@ void CGlobalEffectManager::ClearSkillEffectTables()
             ReleaseParticleTextureNow(*pDef->afterimage.pTextureName);
         for ( int nPhase = 0; nPhase < SSkillEffectDef::PHASE_COUNT; ++nPhase )
         {
-            LVector<SSkillEffectPhaseGroup*>::Type* pGroups = pDef->apPhaseGroups[nPhase];
-            if ( !pGroups )
+            SSkillEffectPhaseTable* pTable = pDef->apPhaseTables[nPhase];
+            if ( !pTable )
                 continue;
-            for ( LVector<SSkillEffectPhaseGroup*>::Type::iterator itGroup = pGroups->begin();
-                  itGroup != pGroups->end(); ++itGroup )
+            // BUG(CL-2005): the default group (pTable->pDefaultGroup) is not visited.
+            for ( LVector<SSkillEffectPhaseGroup*>::Type::iterator itGroup = pTable->vecGroups.begin();
+                  itGroup != pTable->vecGroups.end(); ++itGroup )
             {
                 delete *itGroup;
             }
-            delete pGroups;
-            pDef->apPhaseGroups[nPhase] = NULL;
+            delete pTable;
+            pDef->apPhaseTables[nPhase] = NULL;
         }
         delete pDef;
     }

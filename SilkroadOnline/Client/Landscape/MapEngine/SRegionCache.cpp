@@ -5,10 +5,7 @@
 #include "Landscape/MapEngine/SWorld.h"         // g_World: the map file manager
 #include "Landscape/MapEngine/SIsBig.h"
 #include "client/CD3DApplication.h"             // g_pd3dDevice
-
-// 0xB8BCF0 (free, SWorld.cpp): device->CreateTexture(w, h, levels, 0, format, pool); NULL on failure.
-extern IDirect3DTexture9* CreateDirect3DTexture(IDirect3DDevice9* pDevice, UINT nWidth, UINT nHeight,
-                                                UINT nLevels, D3DFORMAT format, D3DPOOL pool);
+#include "client/DDJTexture.h"                  // CreateDirect3DTexture
 
 namespace
 {

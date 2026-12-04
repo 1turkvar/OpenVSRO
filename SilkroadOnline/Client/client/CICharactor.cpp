@@ -18,7 +18,7 @@
 #include "SDecoView.h"                          // slots 14-16 of the attached decorations
 #include "SDecoSkillView.h"                     // the CIDecoSkill fields of the attached decorations
 #include "Data/CSkillData.h"
-#include "SSkillRowView.h"
+#include "SSkillEffectDef.h"
 #include "CICMonster.h"                         // CICMonster rarity (SetName)
 #include "CICUser.h"                            // the user fields CICharactor reads after IsKindOf(CICUser)
 #include "SCharDependentDataView.h"
@@ -2659,17 +2659,17 @@ int CICharactor::GetActiveEffectId()
 }
 
 // 0x9CD3F0
-const SSkillRowView* CICharactor::FindHighestDetectionEffect(int* pnEffectId)
+const SSkillEffectDef* CICharactor::FindHighestDetectionEffect(int* pnEffectId)
 {
     *pnEffectId = 0;
-    const SSkillRowView* pBest = NULL;
+    const SSkillEffectDef* pBest = NULL;
     for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
     {
         if (!IsDecoSkill(*it))
             continue;
         SDecoSkillView* pDeco = SDecoSkillView::From(*it);
-        const SSkillRowView* pRow = pDeco->pSkillRow;
-        if (pDeco->nSkillId && pRow && pRow->dwParam84 && (!pBest || pBest->byLevel <= pRow->byLevel))
+        const SSkillEffectDef* pRow = pDeco->pSkillRow;
+        if (pDeco->nSkillId && pRow && pRow->afterimage.pFile && (!pBest || pBest->byLevel <= pRow->byLevel))
         {
             pBest = pRow;
             *pnEffectId = pDeco->nSkillId;
@@ -2679,39 +2679,39 @@ const SSkillRowView* CICharactor::FindHighestDetectionEffect(int* pnEffectId)
 }
 
 // 0x9CD480
-DWORD CICharactor::GetHighestEffectValue(int* pnEffectId)
+const LString* CICharactor::GetHighestEffectName(int* pnEffectId)
 {
     *pnEffectId = 0;
-    const SSkillRowView* pBest = NULL;
+    const SSkillEffectDef* pBest = NULL;
     for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
     {
         if (!IsDecoSkill(*it))
             continue;
         SDecoSkillView* pDeco = SDecoSkillView::From(*it);
-        const SSkillRowView* pRow = pDeco->pSkillRow;
-        if (pDeco->nSkillId && pRow && pRow->dwValue80 && (!pBest || pBest->byLevel < pRow->byLevel))
+        const SSkillEffectDef* pRow = pDeco->pSkillRow;
+        if (pDeco->nSkillId && pRow && pRow->pName80 && (!pBest || pBest->byLevel < pRow->byLevel))
         {
             pBest = pRow;
             *pnEffectId = pDeco->nSkillId;
         }
     }
-    return pBest ? pBest->dwValue80 : 0;
+    return pBest ? pBest->pName80 : NULL;
 }
 
 // 0x9CD530
-const DWORD* CICharactor::GetHighestEffectParameters()
+const SSkillAfterimage* CICharactor::GetHighestAfterimage()
 {
-    const SSkillRowView* pBest = NULL;
+    const SSkillEffectDef* pBest = NULL;
     for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
     {
         if (!IsDecoSkill(*it))
             continue;
         SDecoSkillView* pDeco = SDecoSkillView::From(*it);
-        const SSkillRowView* pRow = pDeco->pSkillRow;
-        if (pDeco->nSkillId && pRow && pRow->dwParam94 && (!pBest || pBest->byLevel <= pRow->byLevel))
+        const SSkillEffectDef* pRow = pDeco->pSkillRow;
+        if (pDeco->nSkillId && pRow && pRow->afterimage.pTextureName && (!pBest || pBest->byLevel <= pRow->byLevel))
             pBest = pRow;
     }
-    return pBest ? &pBest->dwParam84 : NULL;
+    return pBest ? &pBest->afterimage : NULL;
 }
 
 // 0x9CF960

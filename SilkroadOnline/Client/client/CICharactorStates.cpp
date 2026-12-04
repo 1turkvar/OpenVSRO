@@ -93,17 +93,16 @@ namespace
         return reinterpret_cast<SNavCellView*>(dwCell);
     }
 
-    // The afterimage block of the highest attached skill (GetHighestEffectParameters returns the
-    // address of the SSkillAfterimage at +0x84 of the skill row).
+    // The afterimage block of the highest attached skill (the SSkillAfterimage at +0x84 of its row).
     const SSkillAfterimage* HighestAfterimage(CICharactor* pChar)
     {
-        return reinterpret_cast<const SSkillAfterimage*>(pChar->GetHighestEffectParameters());
+        return pChar->GetHighestAfterimage();
     }
 
     // The skill row of a cast (the decoration's row is an SSkillEffectDef).
     const SSkillEffectDef* CastSkillDef(const SDecoSkillView* pDeco)
     {
-        return reinterpret_cast<const SSkillEffectDef*>(pDeco->pSkillRow);
+        return pDeco->pSkillRow;
     }
 
     // The cast decoration a state-2 slot keeps as its entry parameter.

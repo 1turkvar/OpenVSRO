@@ -3,7 +3,7 @@
 #include <stddef.h>               // offsetof
 #include "CICharactor.h"
 
-struct SSkillRowView;
+struct SSkillEffectDef;
 
 // CIParticleObj (RTTI .?AVCIParticleObj@@): a short-lived character-like object that emits the
 // effect of an item's skill row a number of times (every 2 s) at the position of a source character,
@@ -49,7 +49,7 @@ public:
     DWORD                   m_dwEmittedCount;   // +0x78C effects started so far
     DWORD                   m_dwEmitCount;      // +0x790 effects to start (the entry's repeat count)
     DWORD                   m_dwEmitIntervalMs; // +0x794 2000: effect n starts at m_dwElapsedTime n * interval
-    const SSkillRowView*    m_pSkillRow;        // +0x798 the skill row of the item's code name
+    const SSkillEffectDef*  m_pSkillRow;        // +0x798 the skill effect definition of the item's code name
 
 private:
     CIParticleObj(const CIParticleObj&);              // not defined
