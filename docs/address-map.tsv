@@ -22743,3 +22743,33 @@ sro_client	0x80cbb0	sub_80CBB0	CIFOListCtrl::UpdateSelectionVertices
 sro_client	0x80cc80	sub_80CC80	CIFOListCtrl::UpdateHoverVertices
 sro_client	0x638c20	sub_638C20	CIFListCtrl::SetRowHeight
 sro_client	0x638c40	sub_638C40	CIFListCtrl::GetItems
+sro_client	0x64f260	sub_64F260	CIFTextBox::CIFTextBox
+sro_client	0x64f110	sub_64F110	CIFTextBox::~CIFTextBox
+sro_client	0x64f300	sub_64F300	CIFTextBox::~CIFTextBox (scalar deleting, vslot 2)
+sro_client	0x64f170	sub_64F170	CIFTextBox::~CIFTextBox (CTextBoard this-adjust thunk)
+sro_client	0x64f500	sub_64F500	CIFTextBox::CreateObject
+sro_client	0x64e2c0	sub_64E2C0	CIFTextBox::DestroyObject
+sro_client	0x64f160	sub_64F160	CIFTextBox::GetClassMetadataAddress (vslot 0)
+sro_client	0x64f180	sub_64F180	CIFTextBox::GetClassMetadataValue (vslot 1)
+sro_client	0x64e2e0	sub_64E2E0	CIFTextBox::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x64f190	sub_64F190	CIFTextBox::OnCreate (vslot 10)
+sro_client	0x64e320	sub_64E320	CIFTextBox::SetExtentAlias (vslot 21)
+sro_client	0x64e2f0	sub_64E2F0	CIFTextBox::SetExtent (vslot 22)
+sro_client	0x64fa30	sub_64FA30	CIFTextBox::SetText (vslot 45)
+sro_client	0x64e360	nullsub_1738	CIFTextBox::VirtualHook50 (vslot 50)
+sro_client	0x64fb10	sub_64FB10	CIFTextBox::SetTextFormatted (vslot 51)
+sro_client	0x64e350	sub_64E350	CIFListCtrl::DispatchEnabledPhases (CIFTextBox vslot 13 jump thunk)
+sro_client	0x64e370	sub_64E370	CIFListCtrl::DispatchInputTree (CIFTextBox vslot 17 jump thunk)
+sro_client	0x64f8a0	sub_64F8A0	CIFTextBox::AddTextW
+sro_client	0x64f660	sub_64F660	CIFTextBox::AddTextA
+sro_client	0x64f9d0	sub_64F9D0	CIFTextBox::SetTextStyled
+sro_client	0x64fa10	sub_64FA10	CIFTextBox::SetTextColored
+sro_client	0x64ee40	sub_64EE40	CIFTextBox::Clear
+sro_client	0x64f570	sub_64F570	CIFTextBox::RefreshStoredText
+sro_client	0x64e930	sub_64E930	CIFTextBox::AppendWrappedLine
+sro_client	0x64e380	sub_64E380	CIFTextBox::SetIndentWrappedLines
+sro_client	0x64e390	sub_64E390	CIFTextBox::SetTextBoxSelectionOption
+sro_client	0x64e3a0	sub_64E3A0	CIFTextBox::SetTextBoxInputOption
+sro_client	0x64e3b0	sub_64E3B0	CIFTextBox::SetTextFlag
+sro_client	0x64e3c0	sub_64E3C0	CIFTextBox::SetTrimWrappedLines
+sro_client	0x64e8e0	sub_64E8E0	SIFTextBoxLine::SIFTextBoxLine (copy, compiler-generated)

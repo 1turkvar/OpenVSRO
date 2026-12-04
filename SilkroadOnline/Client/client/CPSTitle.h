@@ -257,7 +257,7 @@ public:
         CONTROL_SERVER_SLIDER_THUMB = 63,
         CONTROL_UNITY_WINDOW        = 70,       // the "UnityServer" layout
         CONTROL_UNITY_SCROLL        = 71,       // CIFScrollBar of the unity-server window
-        CONTROL_UNITY_TEXT          = 72,       // CLinkedScroll host linked to 71
+        CONTROL_UNITY_TEXT          = 72,       // CIFTextBox linked to 71
         CONTROL_UNITY_SLIDER_UP     = 73,       // the unity slider's three parts
         CONTROL_UNITY_SLIDER_DOWN   = 74,
         CONTROL_UNITY_SLIDER_THUMB  = 75,

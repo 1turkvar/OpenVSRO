@@ -40,6 +40,23 @@ public:
     void SelectState(int nState);
     // 0x8B2B90 (inlined accessor)
     void SetOption(int nOption) { m_nOption = nOption; }
+    // 0x8B37A0: drop the laid-out glyphs (each released to the glyph cache); the text size 0.
+    void ClearGlyphs();
+    // 0x8B3EF0: lay out pszText up to the wrap width (m_nMaxWidth): the glyphs of the first line (a
+    // break at the last space, else at the last glyph that fits). Returns where the next line starts,
+    // NULL when the whole text fitted. bOption: the client setting by12C.
+    const wchar_t* LayoutText(const wchar_t* pszText, int bOption);
+    // 0x8B2CC0: the extent of the glyph ch in the font style nStyle: the width in the high word, the
+    // height in the low word.
+    DWORD MeasureGlyph(int nStyle, wchar_t ch);
+    // 0x8B3820: the extent {cx, cy} of the first nGlyphs laid-out glyphs (wrapped at m_nMaxWidth, char
+    // 10 breaks a line), i.e. the position after them.
+    struct SExtent16 { short cx; short cy; };
+    SExtent16* MeasureText(SExtent16* pOut, int nGlyphs);
+    // 0x8B2C60 (inlined accessor): the wrap width of the following layouts.
+    void SetMaxWidth(int nWidth) { m_nMaxWidth = nWidth; }
+    // 0x8B2C70 (index name IsDirty): the number of laid-out lines.
+    int  GetLineCount() const { return m_nLineCount; }
     // 0x8B2F20 (inlined accessor): the laid-out text size in pixels.
     short GetTextWidth() const  { return m_nTextWidth; }
     short GetTextHeight() const { return m_nTextHeight; }

@@ -28,7 +28,6 @@
 #include "gfx/gfxmainframe/StringSeparatorsW.h" // STRING_SEPARATORS_W
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (ProcessPacket)
 #include "CIFStatic.h"                          // the overlay / text labels, the version label
-#include "CLinkedScroll.h"
 #include "CMsgHooker.h"                         // g_pMsgHooker
 #include "CControler.h"                         // g_szScreenShotTag
 #include "CNGFontCharManager.h"                 // SNGFont (the block-detail button font)
@@ -37,8 +36,7 @@
 #include "client.h"                             // g_szServerName (written by SelectServer)
 #include "SSoundManagerView.h"                  // g_pSoundManager
 #include "CIFOListCtrl.h"                      // the server list (control 51)
-#include "CIFListCtrl.h"                       // the log box's row height
-#include "SIFLinkedScrollWndView.h"             // the unity text's CLinkedScroll part
+#include "CIFTextBox.h"                         // the log box, the unity-server text (control 72)
 #include "SConfirmCodeImageView.h"              // the confirmation-code picture (0x1002)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager: the unity-server names
 
@@ -792,10 +790,10 @@ char CPSTitle::OnCreate(int nParam)
                                     static_cast<CIFButton*>(FindControl(CONTROL_UNITY_SLIDER_THUMB)));
         pSlider->SetTrackLength(234);
         pScrollBar->SetVisible(0);
-        CIFWnd* pText = FindControl(CONTROL_UNITY_TEXT);
+        // A CIFTextBox: one SetText fills it with several wrapped rows, scrolled by bar 71.
+        CIFTextBox* pText = static_cast<CIFTextBox*>(FindControl(CONTROL_UNITY_TEXT));
         pText->SetText(GetUiText(L"UIO_STT_UNITY_SERVER_CHANGE_WINDOW"));
-        CLinkedScroll* pLinkedScroll = static_cast<SIFLinkedScrollWndView*>(pText);
-        pLinkedScroll->SetScrollBar(pScrollBar);
+        pText->SetScrollBar(pScrollBar);
         pSlider->SetPos(pScrollBar->m_nPos, TRUE);
         pSlider->SetRange(pScrollBar->GetMin(), pScrollBar->m_nMax - 4, pScrollBar->GetLineStep(), TRUE);
     }
@@ -810,8 +808,8 @@ char CPSTitle::OnCreate(int nParam)
     ScaleInterfaceToViewport(FindControl(CONTROL_LOGIN_FRAME), 0);
     ScaleInterfaceToViewport(FindControl(CONTROL_LOGIN_CONFIRM), 0);
     LayoutLoginControls();
-    // The log box (a CIFTextBox, derived from CIFListCtrl): 15-pixel rows (inlined setter 0x638C20).
-    static_cast<CIFListCtrl*>(FindControl(CONTROL_LOG_TEXTBOX))->SetRowHeight(15);
+    // The log box: 15-pixel rows (inlined setter 0x638C20).
+    static_cast<CIFTextBox*>(FindControl(CONTROL_LOG_TEXTBOX))->SetRowHeight(15);
 
     // Start state: the title covered in black, the login parts hidden and transparent.
     CIFStatic* pFade1 = static_cast<CIFStatic*>(FindControl(CONTROL_TITLE_FADE_1));
