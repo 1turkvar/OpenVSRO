@@ -82,7 +82,7 @@ public:
     DWORD AddButtonFlags(DWORD dwFlags) { m_dwButtonFlags |= dwFlags; return dwFlags; }
     bool  HasButtonFlags(DWORD dwFlags) const { return (dwFlags & m_dwButtonFlags) != 0; }
     // 0x655F10
-    bool  IsEnabled() const { return m_bEnabled != 0; }
+    bool  IsEnabled() const { return m_bButtonEnabled != 0; }
     // 0x655FE0: radio buttons only (asserted): selected shows the pressed picture, else the normal one.
     void  SetRadioSelected(bool bSelected);
     // 0x656590: the pressed picture by texture file name (empty: none); the old one is released.
@@ -114,7 +114,7 @@ public:
     void*         m_pPressedTexture;  // +0x394 cached texture of m_strPressedName
     LString       m_strDisabledName;  // +0x398
     LString       m_strPressedName;   // +0x3B4
-    unsigned char m_bEnabled;         // +0x3D0 (ctor 1; SetEnabled)
+    unsigned char m_bButtonEnabled;         // +0x3D0 (ctor 1; SetEnabled)
     unsigned char m_pad3D1[3];        // +0x3D1
 
 private:
@@ -131,7 +131,7 @@ C_ASSERT(offsetof(CIFButton, m_pDisabledTexture) == 0x390);
 C_ASSERT(offsetof(CIFButton, m_pPressedTexture)  == 0x394);
 C_ASSERT(offsetof(CIFButton, m_strDisabledName)  == 0x398);
 C_ASSERT(offsetof(CIFButton, m_strPressedName)   == 0x3B4);
-C_ASSERT(offsetof(CIFButton, m_bEnabled)         == 0x3D0);
+C_ASSERT(offsetof(CIFButton, m_bButtonEnabled)         == 0x3D0);
 
 // 0x00EE9828: the CIFButton runtime-class record (defined in CIFButton.cpp).
 struct SGWndRuntimeClass;

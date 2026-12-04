@@ -58,7 +58,7 @@ CIFButton::CIFButton()   // : CIFStatic() (0x64D5F0)
     m_dwButtonFlags = 0;
     m_nLastMouseX = 0;
     m_nLastMouseY = 0;
-    m_bEnabled = 1;
+    m_bButtonEnabled = 1;
     m_auxCachedTexture = NULL;
 }
 
@@ -132,7 +132,7 @@ char CIFButton::OnCreate(int nParam)
 // slot 12 (0x655F20)
 void CIFButton::UpdateChildrenAndOrder()
 {
-    if ( m_bEnabled )
+    if ( m_bButtonEnabled )
         CIFStatic::UpdateChildrenAndOrder();
 }
 
@@ -145,7 +145,7 @@ int CIFButton::DispatchEnabledPhases()
 // slot 17 (0x656160)
 char CIFButton::DispatchInputTree(MSG* pMsg)
 {
-    if ( !m_bEnabled )
+    if ( !m_bButtonEnabled )
         return 1;
 
     RECT rcWnd;
@@ -369,7 +369,7 @@ int CIFButton::OnCaptureChanged(int bCaptured, int /*lParam*/)
 // 0x655EC0
 void CIFButton::SetEnabled(bool bEnabled)
 {
-    m_bEnabled = bEnabled;
+    m_bButtonEnabled = bEnabled;
     if ( bEnabled )
     {
         CGFontTexture_SelectState(m_fontTexture, FONT_STATE_NORMAL);
