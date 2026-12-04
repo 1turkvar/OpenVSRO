@@ -111,6 +111,7 @@ struct SStructNameRecord;
 
 // From RefShopLookups.h / Data (records of the finders).
 struct SItemRecord;                     // Data/CItemData.h
+struct SItemReferenceEntry;             // Data/CItemData.h
 struct SObjectDefinition;
 struct STeleportBuildingRecord;
 struct STypeID;
@@ -444,7 +445,7 @@ public:
     LMap<DWORD, SObjectVariant>::Type               m_mapObjectVariant;         // +614 data type 65 (ParseObjectVariant)
     LList<SMagicOptionAssign*>::Type                m_listMagicOptionAssign;    // +620 magicoptionassign.txt (never freed)
     LMap<BYTE, LVector<LWString>::Type>::Type       m_mapHwanLevel;             // +62C hwanleveldata.txt
-    LMap<DWORD, LVector<DWORD>::Type*>::Type        m_mapSpecialItemRefs;       // +638 BuildSpecialItemIndex
+    LMap<DWORD, LVector<SItemReferenceEntry>::Type*>::Type m_mapSpecialItemRefs; // +638 BuildSpecialItemIndex
     LHashMap<LWString, SNpcCustomizationRecord*>::Type m_hashNpcCustomization; // +644 event_npc_look.txt
     LMap<DWORD, SItemOptAbilityRecord*>::Type       m_mapItemOptAbility;        // +66C data type 74 (0x8CC record)
     LMap<DWORD, SItemOptLevelRecord*>::Type         m_mapItemOptLevel;          // +678 data types 74..76 (0x3C record)

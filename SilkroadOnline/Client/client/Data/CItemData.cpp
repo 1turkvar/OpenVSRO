@@ -259,7 +259,7 @@ DWORD CItemData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
 // md). Porting it from the approximate description would be invention, not a faithful port. Left as
 // a documented defer per PORTING_RULES "the body bytes are genuinely absent" clause; wire up once
 // the expression-object family and the 0x925F90 / 0x9461A0 / 0x56FD60 / 0x591EC0 helpers are dumped.
-int CItemData::CollectReferences(LVector<DWORD>::Type* /*pOutIds*/)
+int CItemData::CollectReferences(LVector<SItemReferenceEntry>::Type* /*pOutRefs*/)
 {
     return 0;
 }

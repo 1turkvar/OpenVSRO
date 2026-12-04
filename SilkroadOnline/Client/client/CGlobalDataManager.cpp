@@ -1976,14 +1976,14 @@ void CGlobalDataManager::BuildSpecialItemIndex()
         SItemRecord* pRecord = pItem->GetRecord();
         if (IsSpecialIndexedItem(pRecord))
         {
-            LVector<DWORD>::Type* pRefs = new LVector<DWORD>::Type;
+            LVector<SItemReferenceEntry>::Type* pRefs = new LVector<SItemReferenceEntry>::Type;
             pItem->CollectReferences(pRefs);
             m_mapSpecialItemRefs.insert(std::make_pair(pRecord->dwID, pRefs));
         }
         if (!pRecord->Bionic() && pRecord->GetTID1() == 3 && pRecord->GetTID2() == 3
             && pRecord->GetTID3() == 11 && pRecord->GetTID4() == 8)
         {
-            LVector<DWORD>::Type* pRefs = new LVector<DWORD>::Type;
+            LVector<SItemReferenceEntry>::Type* pRefs = new LVector<SItemReferenceEntry>::Type;
             pItem->CollectReferences(pRefs);
             m_mapSpecialItemRefs.insert(std::make_pair(pRecord->dwID, pRefs));
         }
@@ -3059,7 +3059,7 @@ void CGlobalDataManager::PropagateSkillChainIds(DWORD dwRootId, DWORD dwPrevId, 
 // 0x941140. An item without a record is dereferenced (GetItemData asserts and returns NULL).
 void CGlobalDataManager::AttachSpecialItemReferences()
 {
-    for (LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator it = m_mapSpecialItemRefs.begin();
+    for (LMap<DWORD, LVector<SItemReferenceEntry>::Type*>::Type::iterator it = m_mapSpecialItemRefs.begin();
          it != m_mapSpecialItemRefs.end(); ++it)
         GetItemData(it->first)->pSpecialItemRefs = it->second;
 }
