@@ -13,7 +13,7 @@
 class CProcess;
 struct SGWndRuntimeClass;
 struct SNGFont;
-struct SControlerView;
+class CControler;
 
 // CGFXMainFrame (RTTI .?AVCGFXMainFrame@@, primary vftable 0xE09194, 18 slots; secondary vftable
 // 0xE09188 for the CMsgHandler sub-object at +0x20; sizeof 0x490 -- the factory CreateObject 0xBA6020
@@ -183,7 +183,7 @@ extern SGWndRuntimeClass g_CGFXMainFrameRuntimeClass;
 // 0x0110F7D0: the main frame (the CGame object); set by the ctor, cleared by the dtor.
 extern CGFXMainFrame* g_pMainFrame;
 // 0x0110F7D4: the input controller the main frame owns.
-extern SControlerView* g_pControler;
+extern CControler* g_pControler;
 // 0x0110F7C4 / 0x0110F7C8: the locked 2D frame buffer while the software path renders (else 0).
 extern void* g_pFrameBits;
 extern int   g_nFramePitch;

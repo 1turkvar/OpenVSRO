@@ -22268,3 +22268,20 @@ sro_client	0xbae9a0	sub_BAE9A0	CGFXVideo3d::CheckDeviceState
 sro_client	0xbad490	sub_BAD490	CGFXVideo3d::ChangeDisplaySettingsWithLog
 sro_client	0xbae580	sub_BAE580	SGFXCamera::UpdatePose
 sro_client	0xbae810	sub_BAE810	SGFXCamera::UpdateMatrices
+sro_client	0xba6960	sub_BA6960	CControler::CControler
+sro_client	0xba6880	sub_BA6880	CControler::~CControler
+sro_client	0xba6910	sub_BA6910	CControler::`scalar deleting destructor' (vslot 2)
+sro_client	0xba68d0	sub_BA68D0	CControler::GetClassMetadataAddress (vslot 0)
+sro_client	0xba68e0	sub_BA68E0	CControler::GetClassMetadataValue (vslot 1)
+sro_client	0xba6a20	sub_BA6A20	CControler::CreateObject
+sro_client	0xba6550	sub_BA6550	CControler::DestroyObject
+sro_client	0xba61e0	sub_BA61E0	CControler::ShowCursor
+sro_client	0xba6260	sub_BA6260	CControler::SetCursorResource
+sro_client	0xba6210	sub_BA6210	CControler::IsKeyDown
+sro_client	0xba6240	sub_BA6240	CControler::IsMouseButtonDown
+sro_client	0xba67c0	sub_BA67C0	CControler::ClearEventQueue
+sro_client	0xba6f00	sub_BA6F00	CControler::PushEvent
+sro_client	0xba6f10	sub_BA6F10	CControler::WindowProc
+sro_client	0xba7240	sub_BA7240	CControler::PollEvent
+sro_client	0xba6e50	sub_BA6E50	CLockedQueue<MSG>::Push
+sro_client	0xba71b0	sub_BA71B0	CLockedQueue<MSG>::Pop

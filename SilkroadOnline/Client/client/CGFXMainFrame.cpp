@@ -2,7 +2,7 @@
 #include "CProcess.h"
 #include "CGWnd.h"
 #include "SGWndRuntimeClass.h"
-#include "SControlerView.h"
+#include "CControler.h"
 #include "CGFXVideo3d.h"                        // g_pCamera / g_pd3dDevice / g_d3dCaps (defined here with the other gfxmainframe globals)
 #include "CNGFontCharManager.h"                 // SNGFont (the m_fonts element)
 #include "gfx/gfxmainframe/FrameTime.h"         // the per-frame time globals ProcessFrame publishes
@@ -18,19 +18,11 @@
 // Diagnostics (free): the client's printf-style assert dialog (AL = continue/stop).
 extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszFmt, ...);   // 0x49E490
 
-// Unported CControler (index owner CControler): constructor on a raw 0x25C block, the input pump and
-// the queue reset (both under the queue lock).
-extern SControlerView* (__thiscall* CControler_Construct)(void* pBlock);                 // 0xBA6960
-extern MSG*  (__thiscall* CControler_PollEvent)(SControlerView* pThis, MSG* pOut);       // 0xBA7240
-extern void  (__thiscall* CControler_ClearEventQueue)(SControlerView* pThis);           // 0xBA67C0
-
 // SNGFont (CNGFontCharManager.h): DeleteObject of its 4 HFONTs (unported face helper).
 extern void  (__thiscall* SNGFont_ReleaseFonts)(SNGFont* self);             // 0xBA9F80 DeleteObject x4
 
-extern BOOL              g_bAppActive;   // 0x00ED7CB4 the game window is active (window procedure)
-
 CGFXMainFrame*  g_pMainFrame = NULL;     // 0x0110F7D0
-SControlerView* g_pControler = NULL;     // 0x0110F7D4
+CControler*     g_pControler = NULL;     // 0x0110F7D4
 void*           g_pFrameBits = NULL;     // 0x0110F7C4
 int             g_nFramePitch = 0;       // 0x0110F7C8
 D3DSURFACE_DESC g_d3dsdBackBuffer;       // 0x0110F670 the back buffer description (GFXMSG_DEVICE_RESET)
@@ -56,8 +48,8 @@ CGFXMainFrame::CGFXMainFrame()   // : CObjChild(), CMsgHandler(); both font list
     // m_FrameTimer, m_RenderTimer (CETime ctor 0xBA9CC0) and m_Camera (0xBAE0A0) are constructed here.
     g_pMainFrame = this;
 
-    void* pBlock = operator new(sizeof(SControlerView));
-    g_pControler = pBlock ? CControler_Construct(pBlock) : NULL;
+    void* pBlock = operator new(sizeof(CControler));   // plain operator new (malloc), not the factory
+    g_pControler = pBlock ? new (pBlock) CControler() : NULL;
 
     m_hWnd = NULL;
     m_szProgramDir[0] = '\0';
@@ -117,8 +109,11 @@ CGFXMainFrame::~CGFXMainFrame()
     g_pMainFrame = NULL;
 
     // The controller: destructor only (flags 0), then the block is freed (operator new = malloc).
-    void* pBlock = g_pControler ? g_pControler->vfptr->ScalarDeletingDestructor(g_pControler, 0) : NULL;
-    free(pBlock);
+    if ( g_pControler )
+    {
+        g_pControler->~CControler();
+        free(g_pControler);
+    }
     g_pControler = NULL;
 
     for ( LVector<SNGFont*>::Type::iterator it = m_fonts.begin(); it != m_fonts.end(); ++it )
@@ -193,7 +188,7 @@ void CGFXMainFrame::ProcessFrame()
         m_pNextProcess = NULL;
         m_pProcess->OnCreate(0);   // the process builds its screen now (CreateWnd did not call it)
         SendGraphicsMessage(GFXMSG_PROCESS_CHANGED, 0, 0);
-        CControler_ClearEventQueue(g_pControler);
+        g_pControler->ClearEventQueue();
         m_FrameTimer.Update();     // restart both clocks from now (results discarded)
         m_RenderTimer.Update();
     }
@@ -316,7 +311,7 @@ char CGFXMainFrame::ProcessInputEvents()
     while ( g_pControler->HasQueuedEvents() )
     {
         MSG msg;
-        CControler_PollEvent(g_pControler, &msg);
+        g_pControler->PollEvent(&msg);
 
         if ( !OnInputEvent(&msg) && m_pProcess )
             m_pProcess->OnInputEvent(&msg);           // process slot 39

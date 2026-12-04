@@ -1836,7 +1836,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGFXCamera.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFXMainFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CD3DApplication.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\CGFXVideo3d.obj
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGFXVideo3d.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CControler.obj
 
 $(CL_OBJ)\JMX_Library\BSLib \
 $(CL_OBJ)\JMX_Library\NavMesh_new \
