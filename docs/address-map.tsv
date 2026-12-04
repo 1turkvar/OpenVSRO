@@ -24414,3 +24414,10 @@ sro_client	0x8c5370	GetLanguageColumn	GetLanguageColumn
 sro_client	0x8c1350	InsertThousandsSeparators	InsertThousandsSeparators
 sro_client	0x8c1660	AssignLowercase	AssignLowercase
 sro_client	0x8c16b0	LowercaseMultibyteString	LowercaseMultibyteString
+sro_client	0x842230	DrawScreenFilledRect	DrawScreenFilledRect
+sro_client	0x8c0570	Construct	SItemOptLevelRecord::SItemOptLevelRecord (compiler generated)
+sro_client	0x8c0420	ClearAll	SItemOptLevelRecord::~SItemOptLevelRecord (compiler generated)
+sro_client	0x8c05d0	DestructorBody	SItemOptAbilityRecord::~SItemOptAbilityRecord (compiler generated)
+sro_client	0x97aca0	Construct	SMagicOptionAssign::SMagicOptionAssign (compiler generated)
+sro_client	0x97b280	Construct	SMagicOptGroupRecord::SMagicOptGroupRecord (compiler generated)
+sro_client	0x84b0d0	DestroyMissionRecord	SEnvironmentRecord::~SEnvironmentRecord (the string members; compiler generated)
