@@ -22,6 +22,7 @@
 #include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "EquipGearByLevel.h"                   // EquipGearByLevelImpl
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
+#include "TypeID.h"                             // STypeID: the COS type predicates
 
 // The runtime-class record and class id of CICCos (data of the class registration).
 // 0x00EEF6F0 (registered at 0xD76400): "CICCos", sizeof 0x838, base CICNonuser.
@@ -36,13 +37,6 @@ extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no COS of owners of rela
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no COS of owners of relation 202 / 204 are drawn
 extern LString g_strDefaultAnimName;     // 0x00EC6280
 
-
-// The class tests (free; receiver = the object).
-// The COS record type predicates (free; receiver = the record).
-extern BYTE  (__thiscall* IsTypeId_1_2_3_3)(const SObjectDefinition* pRecord);                  // 0x666C00
-extern BYTE  (__thiscall* IsTypeId_1_2_3_4)(const SObjectDefinition* pRecord);                  // 0x666C40
-extern BYTE  (__thiscall* IsTypeId_Flag1_1_2_3_5)(const SObjectDefinition* pRecord);            // 0x69A470
-extern BYTE  (__thiscall* IsTypeId_Flag1_1_2_3_Tier34)(const SObjectDefinition* pRecord);       // 0x69A420
 // CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
 // CCharacterDependentData members (unported; receiver = g_charDependentDataView).
@@ -55,8 +49,6 @@ extern void (__thiscall* SCOSInfo_UpdateTimedEntry)(SCOSInfo* pInfo, BYTE bySlot
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
-// The spawn-packet string reader (free; narrow string with a 16-bit length).
-extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
 // The text table lookups (free; receiver = the table).
 // CCObjCharacter (unported): the model of characters with equipment (operator new 0x1A4).
 extern CCObjAnimation* (__thiscall* CCObjCharacter_Construct)(void* pMemory, CICharactor* pOwner); // 0xA61C90
@@ -217,7 +209,7 @@ bool CICCos::ShouldDisplay()
                 return false;
         }
     }
-    if (IsTypeId_1_2_3_4(m_pCharRecord) && g_Game.m_gameOptions.bHidePickPets)
+    if (STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_3_4() && g_Game.m_gameOptions.bHidePickPets)
         return false;
     return true;
 }
@@ -250,9 +242,9 @@ bool CICCos::CanAttack(int nUnused)
     }
     if (nKind != COS_TRANSPORT)
     {
-        if (!IsTypeId_1_2_3_3(m_pCharRecord) && !IsTypeId_Flag1_1_2_3_5(m_pCharRecord))
+        if (!STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_3_3() && !STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_3_5())
         {
-            IsTypeId_1_2_3_4(m_pCharRecord);   // result unused in the original
+            STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_3_4();   // result unused in the original
             return false;
         }
         CIGIDObject* pOwner = CIGIDObject::GetGidObject(m_dwOwnerGID);
@@ -418,7 +410,7 @@ void CICCos::LoadReferenceData(CMsgStreamBuffer* pMsg)
 void CICCos::ReadSpawnType(CMsgStreamBuffer* pMsg)
 {
     CIGIDObject::ReadSpawnType(pMsg);
-    if (m_bySpawnType != kSpawnSummoned || !IsTypeId_Flag1_1_2_3_Tier34(m_pCharRecord))
+    if (m_bySpawnType != kSpawnSummoned || !STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_3_Tier34())
         return;
     CIEntity* pDeco = g_pfnCreateSkillDeco();
     StartSkillActionById(pDeco, 0, this, kSummonEffectId, 0, 1, 0);
@@ -548,7 +540,7 @@ void CICCos::ReadCustomData(CMsgStreamBuffer* pMsg)
     if (m_byUnknown4FC & kCustomName)
     {
         LString strNarrow;
-        MsgStream_ReadStringW16(pMsg, &strNarrow);
+        *pMsg >> strNarrow;     // 0x4F7A70
         MultiToWide(strNarrow.c_str(), &m_strName);
     }
     if (m_byUnknown4FC & kCustomFlags)
@@ -565,17 +557,17 @@ void CICCos::ReadCustomData(CMsgStreamBuffer* pMsg)
 
     int nKind = GetCosKind();
     if (nKind != COS_TRANSPORT && nKind != COS_ATTACK && nKind != COS_PICK && nKind != COS_KIND6
-        && !IsTypeId_Flag1_1_2_3_5(m_pCharRecord))
+        && !STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_3_5())
         return;
 
     // Pets carry their own name.
     if (nKind == COS_ATTACK || nKind == COS_PICK)
     {
         LString strNarrow;
-        MsgStream_ReadStringW16(pMsg, &strNarrow);
+        *pMsg >> strNarrow;     // 0x4F7A70
         m_strName = MultiToLWString(strNarrow);
     }
-    MsgStream_ReadStringW16(pMsg, &m_strOwnerName);
+    *pMsg >> m_strOwnerName;     // 0x4F7A70
     if (GetCosKind() == COS_KIND6)
         return;
 
@@ -608,7 +600,7 @@ void CICCos::SetOwnerName(const LString* pName, int bRebuildLabel)
     if (!m_strOwnerName.empty())
     {
         MultiToWide(m_strOwnerName.c_str(), &strLabel);
-        if (GetObjectKind() != kObjectKindNoStar && !IsTypeId_Flag1_1_2_3_5(m_pCharRecord))
+        if (GetObjectKind() != kObjectKindNoStar && !STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_3_5())
             strLabel = L"*" + strLabel;
     }
     if (GetCosKind() == COS_FELLOW)

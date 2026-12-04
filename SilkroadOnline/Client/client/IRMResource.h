@@ -13,7 +13,7 @@
 struct SIRMAnimation;
 
 // size 0xF8 (operator new(0xF8) in 0x82C1D0). The destructor is compiler generated (0x827C50:
-// the five strings).
+// the five strings; a second copy 0x48ECD0 in the CNIRMManager code).
 struct SIRMResource
 {
     // Inlined in 0x82C1D0: the strings empty, m_dwStretchType and m_pAnimation 0.

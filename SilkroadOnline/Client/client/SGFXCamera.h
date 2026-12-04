@@ -10,7 +10,8 @@
 // friends construct their own with 0xBAE0A0). sizeof 0x154: CGFXMainFrame ends exactly at
 // 0x33C + 0x154 = 0x490, CGFXVideo3d's next member sits at 0x35C + 0x154 = 0x4B0.
 //
-// The copy assignment 0x80BEB0 (field by field, then the four matrices) is the implicit one. The
+// The copy assignment 0x80BEB0 (field by field, then the four matrices; a second copy 0x6D8000) is
+// the implicit one. The
 // rows 0xBAEDE0 / 0xBAEED0 that sit after the camera code are DXUtil media-path helpers of the
 // DirectX SDK framework (lib:dxutil), not camera members.
 struct SGFXCamera

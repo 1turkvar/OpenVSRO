@@ -95,8 +95,6 @@ extern double (__cdecl* RayBoundingBoxDistance)(const D3DXVECTOR3* pOrigin, cons
                                                 const SCompoundBounds* pBounds, void* pTransform);  // 0xA5B000
 // Movement packet reader (free; receiver = SICharInfo's move-destination record).
 extern void (__thiscall* DeserializeMovement)(SMoveDestination* pDest, CMsgStreamBuffer* pMsg, int bFull); // 0x8A5640
-// CMsgStreamBuffer: read a WORD-length-prefixed narrow string (not yet a declared member).
-extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
 // The text table lookups (free; receiver = the table).
 // CQuestManager::FindActiveQuest (unported): the active quest of the NPC dwGID, or NULL. The local
 // player's quest manager is CICPlayer::m_pQuestManager (+0x20D0, inline getter 0x9D4C60).
@@ -112,9 +110,6 @@ extern LString g_strRiderAnimation;                                             
 // CIDecoSkill::BeginSkill (unported).
 extern void (__thiscall* CIDecoSkill_BeginSkill)(CIEntity* pSkill, DWORD dwSkillId);           // 0xA53610
 // The record type predicate (free; receiver = the record).
-extern BYTE (__thiscall* IsTypeId_1_2_3_3)(const SObjectDefinition* pRecord);                   // 0x666C00
-// Guild-name test (free, cdecl).
-extern bool (__cdecl* CheckWStringWithContext)(const LWString* pName, const LWString* pOther);  // 0x4E9530
 
 namespace
 {
@@ -805,7 +800,7 @@ void CICharactor::ReadCustomData(CMsgStreamBuffer* pMsg)
     if (m_byUnknown4FC & CUSTOM_NAME)
     {
         LString strName;
-        MsgStream_ReadStringW16(pMsg, &strName);
+        *pMsg >> strName;     // 0x4F7A70
         MultiToWide(strName.c_str(), &m_strName);
         if (!m_strName.empty() && IsKindOf(&g_CICNPCRuntimeClass))
             m_nameFont.SetAllColorSlots(kNpcNameColor);
@@ -918,7 +913,7 @@ bool CICharactor::IsFriendly()
 bool CICharactor::CanAttack(int nUnused)
 {
     if (!IsKindOf(&g_CICUserRuntimeClass) && !IsRecordType_1_2_3_2(m_pCharRecord)
-        && !IsTypeId_1_2_3_3(m_pCharRecord))
+        && !STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_3_3())
         return false;
 
     // Never attack the local character itself.
@@ -951,7 +946,7 @@ bool CICharactor::CanAttack(int nUnused)
     if (!pGuild)
         return true;
     LWString strLocalGuild = g_charDependentDataView.strLocalGuildName;
-    if (!strLocalGuild.empty() && CheckWStringWithContext(&strLocalGuild, &pGuild->strName)
+    if (!strLocalGuild.empty() && strLocalGuild == pGuild->strName
         && g_guildWarMap.find(pGuild->dwGuildId) != g_guildWarMap.end())
         return false;
     return true;
@@ -1340,10 +1335,6 @@ extern void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMas
 extern void (__thiscall* PoolReleaseHandle)(SHealthUpdate* pUpdate, CICharactor* pOwner);       // 0xA560B0
 // Finish a running skill decoration (free in the index; receiver = the decoration).
 extern void (__thiscall* FinishSkillAction)(CIEntity* pDeco);                                   // 0xA53120
-// The record type predicates (free; receiver = the record).
-extern BYTE (__thiscall* IsTypeId_1_2_3_1)(const SObjectDefinition* pRecord);                   // 0x666B80
-extern BYTE (__thiscall* IsTypeId_1_2_3_2)(const SObjectDefinition* pRecord);                   // 0x666BC0
-extern BYTE (__thiscall* IsTypeId_1_2_3_4)(const SObjectDefinition* pRecord);                   // 0x666C40
 // CCharacterDependentData members (unported; receiver = g_charDependentDataView, 0xEEEBD8).
 extern BYTE (__thiscall* CCharacterDependentData_HasPartyMemberNamed)(SCharDependentDataView* pData, const LWString* pName);     // 0x992940
 extern SPartyMemberView* (__thiscall* CCharacterDependentData_FindPartyPlayerByName)(SCharDependentDataView* pData,
@@ -1951,13 +1942,13 @@ BOOL CICharactor::ShouldDrawStatusBars()
         if (!g_pLocalPlayer->GetCosDataMgr()->FindCos(m_dwGID))
             return FALSE;
         // A ride COS shows no bar while its owner rides it.
-        if (IsTypeId_1_2_3_1(m_pCharRecord) || IsTypeId_1_2_3_2(m_pCharRecord))
+        if (STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_3_1() || STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_3_2())
         {
             CIGIDObject* pOwner = CIGIDObject::GetGidObject(static_cast<CICCos*>(this)->m_dwOwnerGID);
             if (!pOwner || static_cast<CICharactor*>(pOwner)->GetRideObject())
                 return FALSE;
         }
-        if (!IsTypeId_1_2_3_4(m_pCharRecord))
+        if (!STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_3_4())
             return TRUE;
     }
 
@@ -2101,7 +2092,7 @@ void CICharactor::UpdateNameColor()
                 if (pGuild)
                 {
                     LWString strLocalGuild = g_charDependentDataView.strLocalGuildName;
-                    if (!strLocalGuild.empty() && CheckWStringWithContext(&strLocalGuild, &pGuild->strName)
+                    if (!strLocalGuild.empty() && strLocalGuild == pGuild->strName
                         && g_guildWarMap.find(pGuild->dwGuildId) != g_guildWarMap.end())
                         bSpecial = 1;
                 }

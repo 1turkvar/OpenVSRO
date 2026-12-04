@@ -44,8 +44,6 @@ extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntit
 extern SGuildView* (__thiscall* CGuildManager_AcquireGuild)(CGuildManager* pMgr, const LWString* pName,
                                                             DWORD dwGuildId);                   // 0x9A4F40
 extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
-// The spawn-packet string reader (free; narrow string with a 16-bit length).
-extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
 // The text table lookup (free; receiver = the table).
 // CGInterface members (unported; receiver = g_pCGInterface).
 extern void (__thiscall* CGInterface_ShowSystemMessageByType)(SGInterfaceView* pInterface, int nType,
@@ -401,7 +399,7 @@ void CICATStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
         if (m_dwGuildId)
         {
             LString strNarrow;
-            MsgStream_ReadStringW16(pMsg, &strNarrow);
+            *pMsg >> strNarrow;     // 0x4F7A70
             MultiToWide(strNarrow.c_str(), &m_strGuildName);
         }
         m_pGuild = CGuildManager_AcquireGuild(&g_guildManager, &m_strGuildName, m_dwGuildId);

@@ -10,6 +10,7 @@
 #include "EngineCommon/MemPool.h"   // CMemPool
 #include "client/MsgStreamBuffer.h" // CMsgStreamBuffer (ReadBytes 0x4F7220, already ported)
 #include "client/StringConvert.h"   // MultiToWide (0x4FC700, already ported)
+#include "client/TypeID.h"           // STypeID: the COS type predicates (0x666C40 / 0x666C00 / 0x69A470)
 
 // ===================================================================================================
 // Foreign dependencies (owners not yet ported; typed views / externs, address in a comment). Each is
@@ -56,18 +57,7 @@ struct SCosTypeRow
 extern SItemDataEntry*  (__thiscall* GameData_GetItemData)(void* pMgr, DWORD dwItemId);   // 0x93F250
 extern SCosTypeRow*     (__thiscall* GameData_GetCosTypeRow)(void* pMgr, BYTE byIndex);   // 0x937F20
 
-// 0x666C40 / 0x666C00 / 0x69A470: CharData predicates classifying the COS type (pet / guard / trade).
-// Index names sub_*, owner resolved to CharData.
-extern bool (__thiscall* CharData_IsCosTypePet)(SCharacterRecord* pCharData);     // 0x666C40 -> type 2
-extern bool (__thiscall* CharData_IsCosTypeGuard)(SCharacterRecord* pCharData);   // 0x666C00 -> type 3
-extern bool (__thiscall* CharData_IsCosTypeTrade)(SCharacterRecord* pCharData);   // 0x69A470 -> type 4
-
 // 0x8C9BB0: default display name from the name/text table (sro_client unk_EEDE90) given a name-ref.
-
-// 0x4F7A70: CMsgStreamBuffer -- read a WORD-length-prefixed narrow string into pOut. Not yet declared
-// in MsgStreamBuffer.h, so externed as the one method at its address; the object stays a real
-// CMsgStreamBuffer*.
-extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);   // 0x4F7A70
 
 // 0x99DBD0: SCOSInfo item-slot accessor (maps a linear index to page/slot). The SCOSInfo item helpers
 // are not yet ported.
@@ -155,9 +145,9 @@ DWORD* CCOSDataMgr::ReadCosInfo(DWORD* pCosIdOut, CMsgStreamBuffer* pMsg)
         }
         if (!bClassified)
         {
-            if (CharData_IsCosTypePet(pCharData))        byType = 2;
-            else if (CharData_IsCosTypeGuard(pCharData)) byType = 3;
-            else if (CharData_IsCosTypeTrade(pCharData)) byType = 4;
+            if (STypeID(pCharData->wTypeBits).IsTypeId_1_2_3_4())        byType = 2;
+            else if (STypeID(pCharData->wTypeBits).IsTypeId_1_2_3_3()) byType = 3;
+            else if (STypeID(pCharData->wTypeBits).IsTypeId_1_2_3_5()) byType = 4;
         }
     }
 
@@ -200,7 +190,7 @@ DWORD* CCOSDataMgr::ReadCosInfo(DWORD* pCosIdOut, CMsgStreamBuffer* pMsg)
 
     if (byType == 2 || byType == 3)
     {
-        MsgStream_ReadStringW16(pMsg, &strNarrow);
+        *pMsg >> strNarrow;     // 0x4F7A70
         MultiToWide(strNarrow.c_str(), &strName);
     }
 

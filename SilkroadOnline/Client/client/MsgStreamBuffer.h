@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include "EngineCommon/MemPool.h"
+#include "BSLib/PoolStl.h"          // LString
 
 // CMsgStreamBuffer (RTTI .?AVCMsgStreamBuffer@@, vftable 0xD831E4: scalar deleting destructor only).
 // A message payload held as a chain of fixed 4096-byte nodes drawn from the "MSG001" pool
@@ -66,6 +67,18 @@ public:
     int DumpContents();
     // 0x5061C0: if R != W, dump the stream, assert, and set R = W.
     int CheckFullyRead();
+
+    // The packet readers of the payload (out-of-line copies 0x4F7460 <BYTE> and 0x4F74C0 <DWORD>;
+    // the other sizes are inlined): ReadBytes(&value, sizeof(T)).
+    template <class T>
+    CMsgStreamBuffer& operator>>(T& value)
+    {
+        ReadBytes(&value, sizeof(T));
+        return *this;
+    }
+    // 0x4F7A70: a narrow string with a 16-bit length: the length, then that many bytes into str
+    // (resized to the length).
+    CMsgStreamBuffer& operator>>(LString& str);
 
 private:
     // The pool allocation shared by every constructor and WriteBytes: one node with its pData set

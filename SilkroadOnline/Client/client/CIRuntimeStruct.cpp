@@ -11,8 +11,6 @@ SGWndRuntimeClass g_CIRuntimeStructRuntimeClass("CIRuntimeStruct", CIRuntimeStru
                                                 &g_CIGIDObjectRuntimeClass, sizeof(CIRuntimeStruct), 0);
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CMsgStreamBuffer: read a WORD-length-prefixed narrow string into pOut (not yet declared on the class).
-extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);      // 0x4F7A70
 
 // --- lifecycle ---------------------------------------------------------------------------------------
 
@@ -70,7 +68,7 @@ void CIRuntimeStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
     pMsg->ReadBytes(&m_bHasOwner, 1);
     pMsg->ReadBytes(&m_byOwnerKind, 1);
     if (m_byOwnerKind == OWNER_NAMED)
-        MsgStream_ReadStringW16(pMsg, &m_strOwnerName);
+        *pMsg >> m_strOwnerName;     // 0x4F7A70
     else
         pMsg->ReadBytes(&m_dwOwnerId, 4);
     pMsg->ReadBytes(&m_dwRequiredItemId, 4);

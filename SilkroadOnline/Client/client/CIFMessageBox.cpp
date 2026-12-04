@@ -63,7 +63,6 @@ extern int     (__cdecl* CIFPML_SetFormattedText)(CIFWnd* pPml, const wchar_t* p
 // --- game data (unported) ---
 extern BYTE (__thiscall* CCharacterDependentData_ContainsKeyAt772)(SCharDependentDataView* pData, DWORD dwGuildId);  // 0x998230
 extern SGuildMemberView* (__thiscall* CCharacterDependentData_FindGuildMember)(SCharDependentDataView* pData, DWORD dwMemberId); // 0x996040
-extern bool (__cdecl* CheckWStringWithContext)(const LWString* pName, const LWString* pOther);          // 0x4E9530
 // printf into a function-static wide string; returns its text.
 extern const wchar_t* (__cdecl* FormatToStaticWString)(const wchar_t* pszFormat, ...);                 // 0x653950
 // True for a text in "<sml2>...</sml2>" markup.
@@ -1408,8 +1407,7 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
                 {
                     strFortressGuild.assign(g_GlobalDataManager.GetFortressGuildName(byFortress),
                                             0, LWString::npos);
-                    bool bOwnFortress = CheckWStringWithContext(&strFortressGuild,
-                                                                &g_charDependentDataView.strLocalGuildName);
+                    bool bOwnFortress = strFortressGuild == g_charDependentDataView.strLocalGuildName;
                     m_apLabel[1]->SetText(UIText(bOwnFortress ? L"UIIT_MSG_FORT_REVIVE_TEXT_03"
                                                               : L"UIIT_MSG_FORT_REVIVE_TEXT_04"));
                     m_apLabel[2]->SetText(UIText(L"UIIT_MSG_FORT_REVIVE_PENALTY_TEXT_01"));

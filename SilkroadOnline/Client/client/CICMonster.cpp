@@ -23,6 +23,7 @@
 #include "SGInterfaceView.h"
 #include "SScreenVertexBufferView.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer
+#include "TypeID.h"                             // STypeID: the trade-job monster predicates
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class records (each class's slot 0 returns its record) and CICMonster's class id.
@@ -69,8 +70,6 @@ extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEn
 extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds);    // 0xA48A20
 // CGlobalDataManager members (unported).
 // The job-monster record types (free; receiver = the record): type 1/2/3/2 and 1/2/3/3.
-extern BOOL (__thiscall* IsPackedTypeIdMatch)(const SObjectDefinition* pRecord);                // 0x779DD0
-extern BOOL (__thiscall* IsItemTypeGroup1800B)(const SObjectDefinition* pRecord);               // 0x779E20
 // The gear-by-level equip routine (free, cdecl; the character is the first argument).
 extern BYTE EquipGearByLevelImpl(CICharactor* pChar, BYTE byLevel, int nArg2, int nArg3, int nArg4,
                                  int nArg5, int nArg6);                                         // 0x9E3C40
@@ -444,9 +443,9 @@ bool CICMonster::IsSelectableForLocalJob()
 {
     if (g_pLocalPlayer->GetObjectKind() == 1 && IsHunterJobRecord(m_pCharRecord))
         return false;
-    if (g_pLocalPlayer->GetObjectKind() == 2 && IsPackedTypeIdMatch(m_pCharRecord))
+    if (g_pLocalPlayer->GetObjectKind() == 2 && STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_1_2())
         return false;
-    if (g_pLocalPlayer->GetObjectKind() == 3 && IsItemTypeGroup1800B(m_pCharRecord))
+    if (g_pLocalPlayer->GetObjectKind() == 3 && STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_1_3())
         return false;
     return true;
 }
