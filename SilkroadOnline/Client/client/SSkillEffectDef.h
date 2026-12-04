@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <stddef.h>          // offsetof
 #include "BSLib/PoolStl.h"   // LString, LVector
-#include "SSkillEffectSprite.h"
+#include "SSkillAfterimage.h"
 
 struct SSkillEffectPhase;
 struct SSkillEffectPhaseGroup;
@@ -33,16 +33,17 @@ struct SSkillEffectDef
     BYTE                                    byReserved7B;
     DWORD                                   dwReserved7C;        // +0x7C
     LString*                                pName80;             // +0x80 interned name (case kept), NULL for "none"
-    SSkillEffectSprite                      sprite;              // +0x84 (sprite.pTextureName +0x94 / pTexture +0x98)
+    SSkillAfterimage                        afterimage;          // +0x84 (afterimage.pTextureName +0x94 / pTexture +0x98)
     SSkillLight*                            pLight;              // +0x9C g_sSkillLightMap entry, NULL for "none" / unknown
-    SSkillEffectSprite                      sprite2;             // +0xA0 sprite's values with its own file
+    SSkillAfterimage                        afterimage2;         // +0xA0 afterimage's values with its own file
     DWORD                                   dwB8;                // +0xB8 0
     LVector<SSkillEffectPhaseGroup*>::Type* apPhaseGroups[PHASE_COUNT]; // +0xBC per phase, NULL when none
     LString*                                pFileE4;             // +0xE4 interned lower-case file of Media.pk2
     LString*                                pFileE8;             // +0xE8 interned lower-case file of Media.pk2
-    BYTE                                    byResourceType;      // +0xEC g_mapEffectResourceType of pResourceFile's extension
+    BYTE                                    byVisualKind;        // +0xEC g_mapEffectResourceType of pVisualFile's extension
+                                                                 //       (1 bsr: a model, 2 efp: an effect; CISkillObj)
     BYTE                                    abReservedED[3];
-    LString*                                pResourceFile;       // +0xF0 interned file name (case kept), NULL for "none"
+    LString*                                pVisualFile;         // +0xF0 interned file name (case kept), NULL for "none"
     SSkillEffectPhase*                      pLightPhase;         // +0xF4 the last entry of type 7..11
     BYTE                                    byRotation;          // +0xF8 g_mapEffectRotation value
     bool                                    bColumnF9;           // +0xF9 a number, nonzero
@@ -55,13 +56,13 @@ C_ASSERT(offsetof(SSkillEffectDef, abAnimationCount) == 0x08);
 C_ASSERT(offsetof(SSkillEffectDef, aawAnimation)    == 0x0E);
 C_ASSERT(offsetof(SSkillEffectDef, byKeyEntryCount) == 0x7A);
 C_ASSERT(offsetof(SSkillEffectDef, pName80)         == 0x80);
-C_ASSERT(offsetof(SSkillEffectDef, sprite)          == 0x84);
+C_ASSERT(offsetof(SSkillEffectDef, afterimage)          == 0x84);
 C_ASSERT(offsetof(SSkillEffectDef, pLight)          == 0x9C);
-C_ASSERT(offsetof(SSkillEffectDef, sprite2)         == 0xA0);
+C_ASSERT(offsetof(SSkillEffectDef, afterimage2)         == 0xA0);
 C_ASSERT(offsetof(SSkillEffectDef, dwB8)            == 0xB8);
 C_ASSERT(offsetof(SSkillEffectDef, apPhaseGroups)   == 0xBC);
 C_ASSERT(offsetof(SSkillEffectDef, pFileE4)         == 0xE4);
-C_ASSERT(offsetof(SSkillEffectDef, byResourceType)  == 0xEC);
-C_ASSERT(offsetof(SSkillEffectDef, pResourceFile)   == 0xF0);
+C_ASSERT(offsetof(SSkillEffectDef, byVisualKind)    == 0xEC);
+C_ASSERT(offsetof(SSkillEffectDef, pVisualFile)     == 0xF0);
 C_ASSERT(offsetof(SSkillEffectDef, pLightPhase)     == 0xF4);
 C_ASSERT(offsetof(SSkillEffectDef, byRotation)      == 0xF8);

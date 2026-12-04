@@ -775,22 +775,22 @@ SSkillEffectDef* CreateSkillEffectRecord(const wchar_t* pszName)
 // 0xA9BBD0: the texture column of a skill effect row: "none" (pTextureName NULL, pTexture kept) or
 // a texture of Particles.pk2 under textures\ (checked, then taken from the particle cache).
 static void ReadOptionalEffectTexture(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators,
-                                      SSkillEffectSprite* pSprite)
+                                      SSkillAfterimage* pAfterimage)
 {
     LWString strToken;
     pLine->ReadToken(&strToken, pSeparators, true, false);
     if ( strToken == L"none" )
     {
-        pSprite->pTextureName = NULL;
+        pAfterimage->pTextureName = NULL;
         return;
     }
     LowercaseToken(strToken);
     wchar_t szPath[512];
     wcscpy_s(szPath, 512, L"textures\\");
     wcscat_s(szPath, 512, strToken.c_str());
-    pSprite->pTextureName = InternName(WideToLString(szPath).c_str());
-    CheckFileExistsOrReportError(pSprite->pTextureName->c_str(), 2, 0);
-    pSprite->pTexture = AcquireParticleTexture(*pSprite->pTextureName);
+    pAfterimage->pTextureName = InternName(WideToLString(szPath).c_str());
+    CheckFileExistsOrReportError(pAfterimage->pTextureName->c_str(), 2, 0);
+    pAfterimage->pTexture = AcquireParticleTexture(*pAfterimage->pTextureName);
 }
 
 // Inline in ReadSkillEffectRecord: the interned file name of the token (lower-cased first with
@@ -892,20 +892,20 @@ static void ReadSkillEffectRecord(CStringProcessW** ppLine)
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
     pDef->pName80 = ReadEffectFileToken(strToken, false);
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
-    pDef->sprite.pFile = ReadEffectFileToken(strToken, true);
-    pDef->sprite.byValue04 = (BYTE)(*ppLine)->ReadInt(NULL, true);
-    pDef->sprite.dwColor = ReadPackedEffectColor(*ppLine);
+    pDef->afterimage.pFile = ReadEffectFileToken(strToken, true);
+    pDef->afterimage.byKey = (BYTE)(*ppLine)->ReadInt(NULL, true);
+    pDef->afterimage.dwColor = ReadPackedEffectColor(*ppLine);
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
-    pDef->sprite.dwBlend = FindEffectEnumValue(g_mapEffectBlend, strToken);
-    ReadOptionalEffectTexture(*ppLine, &separators, &pDef->sprite);
+    pDef->afterimage.dwBlend = FindEffectEnumValue(g_mapEffectBlend, strToken);
+    ReadOptionalEffectTexture(*ppLine, &separators, &pDef->afterimage);
 
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
-    pDef->sprite2.pFile = ReadEffectFileToken(strToken, true);
-    pDef->sprite2.byValue04 = pDef->sprite.byValue04;
-    pDef->sprite2.dwColor = pDef->sprite.dwColor;
-    pDef->sprite2.dwBlend = pDef->sprite.dwBlend;
-    pDef->sprite2.pTextureName = pDef->sprite.pTextureName;
-    pDef->sprite2.pTexture = pDef->sprite.pTexture;
+    pDef->afterimage2.pFile = ReadEffectFileToken(strToken, true);
+    pDef->afterimage2.byKey = pDef->afterimage.byKey;
+    pDef->afterimage2.dwColor = pDef->afterimage.dwColor;
+    pDef->afterimage2.dwBlend = pDef->afterimage.dwBlend;
+    pDef->afterimage2.pTextureName = pDef->afterimage.pTextureName;
+    pDef->afterimage2.pTexture = pDef->afterimage.pTexture;
 
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
     pDef->pFileE4 = ReadEffectFileToken(strToken, true);
@@ -938,15 +938,15 @@ static void ReadSkillEffectRecord(CStringProcessW** ppLine)
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
     if ( strToken == L"none" )
     {
-        pDef->byResourceType = 0;
-        pDef->pResourceFile = NULL;
+        pDef->byVisualKind = 0;
+        pDef->pVisualFile = NULL;
     }
     else
     {
         // The type comes from the last three characters (the extension).
         LWString strExtension(strToken.c_str() + strToken.size() - 3);
-        pDef->byResourceType = (BYTE)FindEffectEnumValue(g_mapEffectResourceType, strExtension);
-        pDef->pResourceFile = InternName(WideToLString(strToken).c_str());
+        pDef->byVisualKind = (BYTE)FindEffectEnumValue(g_mapEffectResourceType, strExtension);
+        pDef->pVisualFile = InternName(WideToLString(strToken).c_str());
     }
 
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
@@ -1335,8 +1335,8 @@ void CGlobalEffectManager::ClearSkillEffectTables()
           it != s_mapSkillEffectDef.end(); ++it )
     {
         SSkillEffectDef* pDef = it->second;
-        if ( pDef->sprite.pTextureName && pDef->sprite.pTexture )
-            ReleaseParticleTextureNow(*pDef->sprite.pTextureName);
+        if ( pDef->afterimage.pTextureName && pDef->afterimage.pTexture )
+            ReleaseParticleTextureNow(*pDef->afterimage.pTextureName);
         for ( int nPhase = 0; nPhase < SSkillEffectDef::PHASE_COUNT; ++nPhase )
         {
             LVector<SSkillEffectPhaseGroup*>::Type* pGroups = pDef->apPhaseGroups[nPhase];
