@@ -24709,3 +24709,24 @@ sro_client	0x472140	sub_472140	CNIFButton::OnWndMessage
 sro_client	0x4721f0	sub_4721F0	CNIFButton::SetVisible
 sro_client	0x4723b0	sub_4723B0	CNIFButton::~CNIFButton (CNIFTextBoard thunk)
 sro_client	0x475dd0	sub_475DD0	CNGFontTexture::SetState
+sro_client	0x4884d0	sub_4884D0	CNIFSliderCtrl::GetClassMetadataAddress
+sro_client	0x4884e0	sub_4884E0	CNIFSliderCtrl::GetClassMetadataValue
+sro_client	0x4884f0	sub_4884F0	CNIFSliderCtrl::CreateObject
+sro_client	0x488560	sub_488560	CNIFSliderCtrl::DestroyObject
+sro_client	0x488580	sub_488580	CNIFSliderCtrl::GetSharedDispatchMetadata
+sro_client	0x488590	sub_488590	CNIFSliderCtrl::CNIFSliderCtrl
+sro_client	0x488620	sub_488620	CNIFSliderCtrl::~CNIFSliderCtrl (scalar deleting)
+sro_client	0x488640	sub_488640	CNIFSliderCtrl::~CNIFSliderCtrl
+sro_client	0x4886e0	sub_4886E0	CNIFSliderCtrl::OnCreate
+sro_client	0x488800	sub_488800	CNIFSliderCtrl::SetPrimaryTextureName
+sro_client	0x488f40	sub_488F40	CNIFSliderCtrl::SetTrackTexture
+sro_client	0x489000	sub_489000	CNIFSliderCtrl::SetExtentAlias
+sro_client	0x489470	sub_489470	CNIFSliderCtrl::SetTrackLength
+sro_client	0x489490	sub_489490	CNIFSliderCtrl::DispatchEnabledPhases
+sro_client	0x4894c0	sub_4894C0	CNIFSliderCtrl::SetPos
+sro_client	0x489600	sub_489600	CNIFSliderCtrl::SetRange
+sro_client	0x489670	sub_489670	CNIFSliderCtrl::SetAlpha
+sro_client	0x489680	sub_489680	CNIFSliderCtrl::Decrement
+sro_client	0x4896a0	sub_4896A0	CNIFSliderCtrl::Increment
+sro_client	0x4896c0	sub_4896C0	CNIFSliderCtrl::UpdateThumbDrag
+sro_client	0x4897c0	sub_4897C0	CNIFSliderCtrl::~CNIFSliderCtrl (CNIFTextBoard thunk)
