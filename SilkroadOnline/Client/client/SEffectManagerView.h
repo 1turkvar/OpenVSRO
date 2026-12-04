@@ -11,7 +11,10 @@ struct SEffectManagerView
 {
     struct Vtbl
     {
-        void* reserved_00_01[2];                                                   // slots 0..1
+        // slots 0 / 1 (+0x00 / +0x04): the device was reset / is lost (CObjRenderer's
+        // RestoreDeviceObjects / InvalidateDeviceObjects).
+        void (__thiscall* RestoreDeviceObjects)(SEffectManagerView* pMgr);
+        void (__thiscall* InvalidateDeviceObjects)(SEffectManagerView* pMgr);
         // slot 2 (+0x08): start the effect file *pPath; the instance goes to *ppEffect.
         void (__thiscall* CreateEffect)(SEffectManagerView* pMgr, const LString* pPath,
                                         SEffectInstanceView** ppEffect);

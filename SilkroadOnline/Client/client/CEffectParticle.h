@@ -29,7 +29,15 @@ public:
     int            m_field5C;        // +0x5C
     LString        m_name;           // +0x60 - pooled narrow name (proxy +0x60, buffer +0x64); proxy
                                      //         word left untouched by the ctor, as the original did
-    unsigned char  gap_7C[0x30];     // +0x7C
+    float          m_offset[3];      // +0x7C - descriptor offset (CRTModParticle's ParticleEntry view)
+    int            m_field88;        // +0x88
+    int            m_field8C;        // +0x8C - descriptor registry key
+    unsigned char  m_byDeferredRender;    // +0x90 - drawn through the renderer's occlusion test
+                                          //         (CObjRenderer pulls the test point by this - 1)
+    unsigned char  m_byRequireRenderGate; // +0x91 - bit 0: only with CGlobalObj's night option
+    unsigned char  gap_92[2];        // +0x92
+    float          m_localOffset[3]; // +0x94
+    float          m_worldPosition[3];   // +0xA0
     int            m_fieldAC;        // +0xAC
     int            m_fieldB0;        // +0xB0
     int            m_fieldB4;        // +0xB4
@@ -45,6 +53,9 @@ C_ASSERT(offsetof(CEffectParticle, m_transform) == 0x0C);
 C_ASSERT(offsetof(CEffectParticle, m_field54)   == 0x54);
 C_ASSERT(offsetof(CEffectParticle, m_field5C)   == 0x5C);
 C_ASSERT(offsetof(CEffectParticle, m_name)      == 0x60);
+C_ASSERT(offsetof(CEffectParticle, m_byDeferredRender)    == 0x90);
+C_ASSERT(offsetof(CEffectParticle, m_byRequireRenderGate) == 0x91);
+C_ASSERT(offsetof(CEffectParticle, m_worldPosition)       == 0xA0);
 C_ASSERT(offsetof(CEffectParticle, m_fieldAC)   == 0xAC);
 C_ASSERT(offsetof(CEffectParticle, m_fieldCC)   == 0xCC);
 C_ASSERT(sizeof(CEffectParticle) == 0xD0);
