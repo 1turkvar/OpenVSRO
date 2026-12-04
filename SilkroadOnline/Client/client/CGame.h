@@ -2,7 +2,7 @@
 
 #include <windows.h>
 #include <stddef.h>                 // offsetof
-#include <time.h>                   // struct tm, __time64_t
+#include <time.h>                   // struct tm, __time32_t
 #include <d3d9.h>                   // IDirect3DTexture9
 #include "BSLib/PoolStl.h"          // LHashMap / LString / LWString
 #include "CGFXMainFrame.h"
@@ -12,6 +12,7 @@
 #include "SGameOptions.h"
 #include "SDisplaySettings.h"
 #include "SClientSettings.h"
+#include "SAudioOptions.h"
 #include "SimpleTimer.h"
 
 class IFileManager;
@@ -19,6 +20,7 @@ class CGWnd;
 class CGFontTexture;
 class CGEffSoundBody;
 class CStringCheck;
+class CMsgStreamBuffer;
 struct SAudioDeviceView;
 
 // CGame (RTTI .?AVCGame@@, primary vftable 0xDD3F4C, 18 slots; secondary vftable 0xDD3F44 for the
@@ -27,7 +29,8 @@ struct SAudioDeviceView;
 // the client: the one instance is the static object g_Game (0x00EECE80, constructed by a static
 // initializer, destroyed at exit); g_pMainFrame points at it. It owns the pack-file managers, the
 // options (game, display, client settings), the network message pump (CClientMsg), the two texture
-// caches, the background texture loader, the debug console window and the server clock.
+// caches, the background texture loader, the debug console window, the region names and the server
+// clock.
 //
 // Vtable (slot: address name), [inherited CGFXMainFrame / CObjChild]:
 //   0 0x848F00 GetClassMetadataAddress   1 0x848F10 GetClassMetadataValue   2 0x849650 ~CGame (body 0x848F20)
@@ -44,11 +47,19 @@ class CGame : public CGFXMainFrame
 public:
     enum
     {
-        EXTRA_PACK_COUNT    = 5,      // m_apExtraPackFM
-        RESOURCE_SLOT_COUNT = 4,      // m_apResourceSlot
-        VOLUME_COUNT        = 3,      // m_anVolume / m_abMute
+        LOADER_PACK_COUNT   = 5,      // m_apLoaderPackFM
         TIMER_CONNECTION    = 1,      // OnTimer: the connection check
         CMD_ADVANCE_MUSIC   = 0x1000  // OnInputEvent: the queued command message
+    };
+
+    // m_adwEventRefObjId: the reference object ids InitializeEventRefObjIds looks up by code name.
+    enum
+    {
+        EVENT_REF_MANGNYANG     = 0,  // MOB_CH_MANGNYANG
+        EVENT_REF_KISAENG       = 1,  // NPC_CH_EVENT_KISAENG1
+        EVENT_REF_AUTOMOB_ITEM  = 2,  // ITEM_ETC_AUTOMOB (also published in g_dwAutoMobItemRefObjId)
+        EVENT_REF_AUTOMOB       = 3,  // MOB_AUTOMOB
+        EVENT_REF_COUNT         = 4
     };
 
 public:
@@ -101,8 +112,8 @@ public:
     // configuration centred on the screen, video resolution; else the fullscreen path through
     // ReapplyDisplayOptions(1) and a style without caption/border bits.
     void ApplyWindowMode();
-    // 0x842AF0: empty the message-name table. 1.
-    char ClearMessageNames();
+    // 0x842AF0 (index ClearMessageNames): empty the region-name table. 1.
+    char ClearRegionNames();
     // 0x834FB0: on cards with at most two texture stages clear option 6 of the selected display
     // configuration and pass it to the render context.
     void ResetSelectedVideoFlag();
@@ -117,14 +128,72 @@ public:
     void ReleaseMediaTexture(IDirect3DTexture9* pTexture);
     void ReleaseParticleTexture(IDirect3DTexture9* pTexture);
 
-    // --- not ported yet (CGame part B) ---
-    char OpenPackFiles();                                   // 0x83A7A0 Media/Map/Data/Music/Particles.pk2 + extra packs
+    // 0x83A7A0 (index lib:crt): open Media / Map / Data / Music / Particles.pk2 of the program
+    // directory (key "169841"; a failure ends the client with "Pack File Open Faile ..."), load the
+    // define strings of Media.pk2, configure the packs and set their root directories, then open a
+    // second Data / Map / Media / Particles.pk2 for the background texture loader.
+    void OpenPackFiles();
+    // 0x842FF0: poll the network, then handle the received messages while the pump runs: 0xFFB arms
+    // the connection timer and stops, 0x2113 answers the anti-cheat challenge, 0x2110 is skipped,
+    // the rest goes to the current screen's handlers; a message not read to the end is asserted. 1.
+    char PumpClientMessages();
+    // 0x840760 (GFXMSG_RENDER_3D): clear the draw counters, apply the game camera, publish its view
+    // direction to the render context, set the 3D render / texture-stage / sampler states. (1 in the
+    // original; no caller reads it.)
+    void PrepareSceneRendering();
+    // 0x8423D0 (GFXMSG_POST_RENDER): the debug console, the dragged window at the cursor, the overlay
+    // render states, the debug information lines (m_bShowDebugInfo), then the game camera again. (1
+    // in the original; no caller reads it.)
+    void RenderOverlay();
+    // 0x83F4A0: of the adapters' 24 / 32-bit display modes of at least 800 x 600 (refresh 0 or 60 and
+    // up) take the one of the selected configuration's resolution, else the nearest one (written back
+    // to the configuration), and make it the fullscreen mode.
+    void SelectSupportedDisplayMode();
+    // 0x835000: copy pSettings (a changed byUnknown0F of the selected configuration refreshes the
+    // player models first), pass the selected quality levels to the world options and reset video
+    // option 6 on two-stage cards.
+    void ApplyVideoOptions(const SDisplaySettings* pSettings);
+    // 0x835280: copy pOptions and, with a sound manager, set the three channel volumes.
+    void ApplyAudioOptions(const SAudioOptions* pOptions);
+    // 0x83B070 (index InitializeAutoMobReferenceIds; called by LoadGameData): the reference object ids
+    // of the EVENT_REF_* code names (an id stays as it was when its name is not found); publishes the
+    // automob item's.
+    void InitializeEventRefObjIds();
+    // 0x834F80 (inlined accessor): the id of EVENT_REF_* nIndex, 0 out of range.
+    DWORD GetEventRefObjId(unsigned int nIndex) const
+    {
+        return nIndex < EVENT_REF_COUNT ? m_adwEventRefObjId[nIndex] : 0;
+    }
+    // 0x844310 (called by LoadGameData): fill m_mapRegionNames from <str164>textdata\regioncode.txt of
+    // Media.pk2: tab-separated lines "<enabled> <code> <name>"; enabled lines whose name is not "xxx"
+    // are kept (the first entry of a code wins).
+    void LoadRegionCodes();
+    // 0x842A00 (index FindMessageName): the name of region code wCode; an empty string when unknown.
+    const LWString& GetRegionName(WORD wCode);
+
+    // The server clock. The server sends its date (SetServerTimeBase); the clock keeps the time of the
+    // week in ms (m_dwServerWeekTime) and advances it with the game clock m_timer (UpdateProcess).
+    // 0x834BF0: the date of the clock base (seconds .. weekday of *pTime; day of year and DST 0).
+    void SetServerTimeBase(const struct tm* pTime);
+    // 0x834C70: the clock base advanced by the game clock's total time, normalized by mktime into
+    // *pOut; returns that mktime.
+    __time32_t GetCurrentServerTime(struct tm* pOut);
+    // 0x834D40: GetCurrentServerTime as a time value.
+    __time32_t GetCurrentServerTimeT();
+    // 0x834DF0: restart the clock at the base date: the week time of its weekday / hour / minute /
+    // second, its time value, and the game clock reset.
+    void ResetServerTimeBase();
+    // 0x834E60: a new base date of the same clock: advance the week time by the seconds since the old
+    // base (a date before it restarts the clock first) and correct the drift against the running clock
+    // smoothly (ConsumeTimeCorrection) unless it exceeds 2 s; the game clock is reset.
+    void UpdateServerTimeDrift();
+    // 0x834D80 (inlined accessor): a base date was set.
+    bool HasServerTimeBase() const { return m_tmServerBase.tm_year != 0; }
+    // 0x834D90 (inlined accessor): the server time of the week in seconds.
+    float GetServerTimeSeconds() const { return m_fServerTime; }
+
+    // --- not ported yet (CGame part B2) ---
     char LoadStartupOptions();                              // 0x8469C0 version, divisioninfo, option.txt, SilkCfg.dat, type.txt
-    char PumpClientMessages();                              // 0x842FF0
-    void PrepareSceneRendering();                           // 0x840760
-    void RenderOverlay();                                   // 0x8423D0
-    void SelectSupportedDisplayMode();                      // 0x83F4A0
-    void ApplyVideoOptions(SDisplaySettings* pSettings);    // 0x835000
 
 public:
     DWORD                         m_bPumpMessages;          // +0x490 Initialize sets 1; SetNextProcess clears it
@@ -137,24 +206,23 @@ public:
     IFileManager*                 m_pDataExtFM;             // +0x4D0 an optional second data pack (NULL by default)
     IFileManager*                 m_pMusicFM;               // +0x4D4 Music.pk2
     IFileManager*                 m_pParticlesFM;           // +0x4D8 Particles.pk2
-    IFileManager*                 m_apExtraPackFM[EXTRA_PACK_COUNT];      // +0x4DC extra .pk2 files
+    IFileManager*                 m_apLoaderPackFM[LOADER_PACK_COUNT];    // +0x4DC the texture loader's own Data /
+                                                                          //        Map / Media / - / Particles.pk2
     CGEffSoundBody*               m_pSoundBody;             // +0x4F0 the sound body (Startup)
     CGWnd*                        m_pConsole;               // +0x4F4 the debug console (CIFConsole, Initialize)
-    void*                         m_apResourceSlot[RESOURCE_SLOT_COUNT];  // +0x4F8 (index GetResourceSlot 0x834F80)
-    LHashMap<DWORD, DWORD>::Type  m_mapOpcodeCounts;        // +0x508 (16-byte nodes; part B names it)
+    DWORD                         m_adwEventRefObjId[EVENT_REF_COUNT];    // +0x4F8 InitializeEventRefObjIds
+    LHashMap<DWORD, DWORD>::Type  m_mapOpcodeCounts;        // +0x508 (16-byte nodes; no reader in part B1)
     DWORD                         m_dw530;                  // +0x530 1
     int                           m_nRequestedWidth;        // +0x534 1024
     int                           m_nRequestedHeight;       // +0x538 768
     BYTE                          m_abVideoOption[7];       // +0x53C 2, 2, 0, 1, 0, 2, 1
     SGameOptions                  m_gameOptions;            // +0x543 (global 0x00EED3C3)
-    int                           m_anVolume[VOLUME_COUNT]; // +0x560 30 / 50 / 50; [0] the music volume
-    BYTE                          m_abMute[VOLUME_COUNT];   // +0x56C [0] mutes the music
-    BYTE                          m_byReserved56F;          // +0x56F
+    SAudioOptions                 m_audioOptions;           // +0x560 30 / 50 / 50, none muted
     SDisplaySettings              m_displaySettings;        // +0x570
     CTextureLoadingManager        m_textureLoading;         // +0x5CC the background texture loader
     DWORD                         m_dw634;                  // +0x634
-    LHashMap<DWORD, LWString>::Type m_mapMessageNames;      // +0x638 opcode -> name (FindMessageName 0x842A00)
-    LHashMap<DWORD, LString>::Type  m_mapNames660;          // +0x660 (40-byte nodes; part B names it)
+    LHashMap<WORD, LWString>::Type  m_mapRegionNames;       // +0x638 region code -> name (LoadRegionCodes)
+    LHashMap<DWORD, LString>::Type  m_mapNames660;          // +0x660 (40-byte nodes; no reader in part B1)
     CTextureCache                 m_mediaTextures;          // +0x688 textures of Media.pk2
     CTextureCache                 m_particleTextures;       // +0x6C0 textures of Particles.pk2
     SClientSettings               m_settings;               // +0x6F8 (global 0x00EED578)
@@ -171,7 +239,8 @@ public:
     BYTE                          m_bCorrectionBackward;    // +0x932 1: the correction is subtracted
     BYTE                          m_byReserved933;          // +0x933
     struct tm                     m_tmServerBase;           // +0x934 server date of the clock base
-    __time64_t                    m_tServerBase;            // +0x958 mktime of m_tmServerBase
+    __time32_t                    m_tServerBase;            // +0x958 _mktime32 of m_tmServerBase
+    DWORD                         m_dwReserved95C;          // +0x95C
 };
 
 C_ASSERT(sizeof(CGame) == 0x960);
@@ -182,21 +251,20 @@ C_ASSERT(offsetof(CGame, m_pAudioDevice)        == 0x4C0);
 C_ASSERT(offsetof(CGame, m_pMediaFM)            == 0x4C4);
 C_ASSERT(offsetof(CGame, m_pDataFM)             == 0x4CC);
 C_ASSERT(offsetof(CGame, m_pParticlesFM)        == 0x4D8);
-C_ASSERT(offsetof(CGame, m_apExtraPackFM)       == 0x4DC);
+C_ASSERT(offsetof(CGame, m_apLoaderPackFM)      == 0x4DC);
 C_ASSERT(offsetof(CGame, m_pSoundBody)          == 0x4F0);
 C_ASSERT(offsetof(CGame, m_pConsole)            == 0x4F4);
-C_ASSERT(offsetof(CGame, m_apResourceSlot)      == 0x4F8);
+C_ASSERT(offsetof(CGame, m_adwEventRefObjId)    == 0x4F8);
 C_ASSERT(offsetof(CGame, m_mapOpcodeCounts)     == 0x508);
 C_ASSERT(offsetof(CGame, m_dw530)               == 0x530);
 C_ASSERT(offsetof(CGame, m_nRequestedWidth)     == 0x534);
 C_ASSERT(offsetof(CGame, m_abVideoOption)       == 0x53C);
 C_ASSERT(offsetof(CGame, m_gameOptions)         == 0x543);
-C_ASSERT(offsetof(CGame, m_anVolume)            == 0x560);
-C_ASSERT(offsetof(CGame, m_abMute)              == 0x56C);
+C_ASSERT(offsetof(CGame, m_audioOptions)        == 0x560);
 C_ASSERT(offsetof(CGame, m_displaySettings)     == 0x570);
 C_ASSERT(offsetof(CGame, m_textureLoading)      == 0x5CC);
 C_ASSERT(offsetof(CGame, m_dw634)               == 0x634);
-C_ASSERT(offsetof(CGame, m_mapMessageNames)     == 0x638);
+C_ASSERT(offsetof(CGame, m_mapRegionNames)      == 0x638);
 C_ASSERT(offsetof(CGame, m_mapNames660)         == 0x660);
 C_ASSERT(offsetof(CGame, m_mediaTextures)       == 0x688);
 C_ASSERT(offsetof(CGame, m_particleTextures)    == 0x6C0);
@@ -221,3 +289,32 @@ extern CGame g_Game;
 int __stdcall ConvertVolumeToAttenuation(int nVolume);
 // 0x4F9CD0: the selected display configuration of g_Game.
 SDisplayConfig* GetCurrentDisplayConfig();
+
+// --- the other free functions of Game.cpp ----------------------------------------------------------
+// 0x83B1E0 (index RefreshVideoModuleTimestamp; CGame::Initialize): with the video object, the last
+// write time of the fullscreen adapter's display driver file (system directory) as local time into
+// g_Game.m_settings.stGraphicDriverDate and as "yyyy-mm-dd hh:mm" into strGraphicDriverDate.
+void ReadGraphicDriverDate();
+// 0x83B360 (index DialogFunc, lib:crt): the old-driver warning dialog (resource 0xA4): centred, the
+// texts UILM_MSG_DRIVER_UPDATE (its first "\n" made a line break) and UILM_MSG_DRIVER_UPDATE_2; OK
+// stores "do not check again" (check box 1000) in bCheckGraphicDriver and Setting\Exception.dat.
+INT_PTR CALLBACK DriverDateDialogProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);
+
+// The outgoing network messages. A request opcode of the request / acknowledge table is sent once
+// until the server acknowledges it. While g_bQueueNetMessages is set the messages are queued as
+// copies and sent by the next FlushNetMessageQueue; the last 500 sent opcodes are remembered.
+// 0x8418D0 (index QueueOrDispatchNetMessage): send (or queue) pMsg; its request becomes pending.
+void SendNetMessage(CMsgStreamBuffer* pMsg);
+// 0x841590 (index DispatchNetMessage; pMsg in esi): copy pMsg into a network message of the network
+// interface and send it; the debug statistics count it.
+void SendNetMessageNow(CMsgStreamBuffer* pMsg);
+// 0x841700 (UpdateProcess): unless queueing, send and delete the queued messages.
+void FlushNetMessageQueue();
+// 0x841780 (index CheckPacketOpcodeFirstSeen): FALSE when wOpcode is a request whose acknowledge is
+// still pending; else TRUE, and with bMarkPending the request becomes pending.
+BOOL BeginNetRequest(WORD wOpcode, BOOL bMarkPending);
+// 0x841840 (index ClearRelatedOpcodeState): wAckOpcode acknowledges its request: no longer pending.
+void EndNetRequest(WORD wAckOpcode);
+
+// 0x00EECD50: queue the outgoing messages instead of sending them (no writer in Game.cpp).
+extern BYTE g_bQueueNetMessages;

@@ -31,12 +31,11 @@ struct SClientSettings
     LString              str088;                  // +0x088
     LString              strMediaPath;            // +0x0A4 the data root ("%stextdata\\..." prefix)
     LString              strGraphicDriverDate;    // +0x0C0 appended to the crash report after "Graphic Driver Date : "
-    WORD                 wGraphicDriverYear;      // +0x0DC below 2004 (and nonzero): the old-driver warning dialog
-    WORD                 w0DE;                    // +0x0DE
-    DWORD                dw0E0;                   // +0x0E0 0
-    DWORD                dw0E4;                   // +0x0E4 0
-    DWORD                dw0E8;                   // +0x0E8 0
-    BYTE                 bCheckGraphicDriver;     // +0x0EC 1: CGame::InitializeGame checks wGraphicDriverYear
+    SYSTEMTIME           stGraphicDriverDate;     // +0x0DC last write time (local) of the display driver file
+                                                  //        (ReadGraphicDriverDate 0x83B1E0); a year below 2004
+                                                  //        (and nonzero): the old-driver warning dialog
+    BYTE                 bCheckGraphicDriver;     // +0x0EC 1: CGame::Initialize checks the driver date; the
+                                                  //        warning dialog's check box clears it (Setting\Exception.dat)
     BYTE                 abReserved0ED[3];        // +0x0ED
     DWORD                dwValue0F0;              // +0x0F0 its last decimal digit starts the crash dump file name
     DWORD                dw0F4;                   // +0x0F4
@@ -63,7 +62,8 @@ struct SClientSettings
     DWORD                dw15C;                   // +0x15C 62 (set by CGame's constructor)
     DWORD                dwLanguage;              // +0x160 text-table language column / CStringCheck language;
                                                   //        WinMain sets 5; the second SilkErrSender argument
-    LString              str164;                  // +0x164
+    LString              str164;                  // +0x164 the data path in Media.pk2 (CGame::LoadRegionCodes reads
+                                                  //        <str164>textdataegioncode.txt)
     LString              str180;                  // +0x180
     LString              str19C;                  // +0x19C
     LString              str1B8;                  // +0x1B8
@@ -79,7 +79,7 @@ C_ASSERT(offsetof(SClientSettings, n084)                 == 0x084);
 C_ASSERT(offsetof(SClientSettings, str088)               == 0x088);
 C_ASSERT(offsetof(SClientSettings, strMediaPath)         == 0x0A4);
 C_ASSERT(offsetof(SClientSettings, strGraphicDriverDate) == 0x0C0);
-C_ASSERT(offsetof(SClientSettings, wGraphicDriverYear)   == 0x0DC);
+C_ASSERT(offsetof(SClientSettings, stGraphicDriverDate)  == 0x0DC);
 C_ASSERT(offsetof(SClientSettings, bCheckGraphicDriver)  == 0x0EC);
 C_ASSERT(offsetof(SClientSettings, dwValue0F0)           == 0x0F0);
 C_ASSERT(offsetof(SClientSettings, timeCheck)            == 0x0F8);

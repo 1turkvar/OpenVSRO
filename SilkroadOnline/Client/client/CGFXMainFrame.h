@@ -11,6 +11,7 @@
 #include "SGFXMessage.h"
 
 class CProcess;
+class IFileManager;
 struct SGWndRuntimeClass;
 struct SNGFont;
 class CControler;
@@ -124,6 +125,11 @@ public:
     // 0xBA3CF0: hand pObject back to the graphics DLL (its "GFXDllReleaseObject" export). 0 without
     // the DLL or the object.
     char ReleaseGraphicsObject(void* pObject);
+    // 0xBA47D0 (index lib:crt): a file manager object of the graphics DLL ("GFXDllCreateObject" with
+    // nObjectType and version 0x1007) with the pack file strPath opened under the key strKey (the
+    // result of OpenContainer is not checked; the caller asks IsOpen). NULL without the DLL. The
+    // original takes both strings by value.
+    IFileManager* CreatePackFileManager(const LString& strPath, const LString& strKey, int nObjectType);
     // 0xBA3FA0: make pProcess the next process directly (a child process that already exists), stop
     // the frame-update request and allow process switching.
     void QueueNextProcess(CProcess* pProcess);
@@ -167,7 +173,7 @@ public:
     DWORD       m_dwFrameUpdateRequest;   // +0x044 RequestFrameUpdate argument
     BYTE        m_bInFrameUpdate;         // +0x048 RequestFrameUpdate in progress
     BYTE        m_bFrameUpdateAlways;     // +0x049 frame updates also without a child process
-    BYTE        m_byFlag4A;               // +0x04A zeroed by the ctors (here and CGame); no reader here
+    BYTE        m_bShowDebugInfo;         // +0x04A the debug overlay of CGame::RenderOverlay (0 by the ctors)
     LVector<SFontResource>::Type m_fontResources;   // +0x04C registered font files
     LVector<SNGFont*>::Type      m_fonts;           // +0x05C font faces (filled by CGame); owned
     CETime      m_FrameTimer;             // +0x06C update clock
@@ -207,7 +213,7 @@ C_ASSERT(offsetof(CGFXMainFrame, m_bAllowProcessSwitch)  == 0x041);
 C_ASSERT(offsetof(CGFXMainFrame, m_dwFrameUpdateRequest) == 0x044);
 C_ASSERT(offsetof(CGFXMainFrame, m_bInFrameUpdate)       == 0x048);
 C_ASSERT(offsetof(CGFXMainFrame, m_bFrameUpdateAlways)   == 0x049);
-C_ASSERT(offsetof(CGFXMainFrame, m_byFlag4A)             == 0x04A);
+C_ASSERT(offsetof(CGFXMainFrame, m_bShowDebugInfo)       == 0x04A);
 C_ASSERT(offsetof(CGFXMainFrame, m_fontResources)        == 0x04C);
 C_ASSERT(offsetof(CGFXMainFrame, m_fonts)                == 0x05C);
 C_ASSERT(offsetof(CGFXMainFrame, m_FrameTimer)           == 0x06C);

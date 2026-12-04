@@ -1,13 +1,19 @@
 #include "CGame.h"
 #include "client.h"                             // TopLevelExceptionFilter, g_bDebugMode
 #include "BSLib/BSDebug.h"                      // BSAssertDialog (0x49E490)
-#include "BSLib/Util/StringCheck.h"             // CStringCheck (m_pStringCheck)
+#include "BSLib/Util/StringCheck.h"             // CStringCheck (m_pStringCheck), CStringLineReader, STRING_SEPARATORS
 #include "GFXFileManager/FileManager.h"         // IFileManager
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
-#include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime
+#include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime, g_dwFrameTime
 #include "SGWndRuntimeClass.h"
 #include "CD3DApplication.h"                    // g_nBackBuffer* / g_fBackBuffer* / g_fScreenScale*, g_d3dCaps
 #include "CGFXVideo3d.h"                        // g_pCamera, g_pd3dDevice
+#include "D3DAdapterInfo.h"                     // the adapters' display modes / driver name
+#include "CControler.h"                         // g_pControler (the mouse position)
+#include "CICPlayer.h"                          // g_pLocalPlayer, CICUser::s_nRenderCount
+#include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
+#include "SSentOpcode.h"
+#include "IFDrawHelpers.h"                      // IFDraw::Device, g_nDrawCalls / g_nTrianglesDrawn
 #include "CProcess.h"
 #include "CPSilkroad.h"                         // ShowQuitDialog (slot 40)
 #include "CGWnd.h"
@@ -26,18 +32,22 @@
 #include "SSoundManagerView.h"
 #include "SCharDependentDataView.h"
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
-#include "StringConvert.h"                      // WideToLString
+#include "StringConvert.h"                      // WideToLString, MultiToLWString
+#include <d3dx9math.h>                          // D3DXVec3Normalize
 #include <imm.h>                                // ImmAssociateContext
-#include <stdio.h>                              // sprintf_s
-#include <string.h>                             // strlen
+#include <stdio.h>                              // sprintf_s, swprintf_s
+#include <stdlib.h>                             // atol, abs, exit, free
+#include <string.h>                             // strlen, strcat_s, memset, memcpy
+#include <time.h>                               // _mktime32
 #include <new>                                  // placement new
 #include <intrin.h>                             // __debugbreak
+#include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
 // --- the request / acknowledge opcode table (0x00EC2474) and its three maps -------------------------
 // Every request opcode the client may send only once until the server acknowledges it: the request
 // opcode maps to its key, the key to its pending flag, and the acknowledge opcode back to the key.
-// The constructor fills the maps; the packet code (CheckPacketOpcodeFirstSeen 0x841780,
-// ClearRelatedOpcodeState 0x841840, Game.cpp, part B) reads them.
+// The constructor fills the maps; BeginNetRequest (0x841780) and EndNetRequest (0x841840) read and
+// update them.
 struct SRequestAckEntry
 {
     DWORD dwRequestOpcode;   // +0x00 0 ends the table
@@ -62,7 +72,14 @@ LHashMap<DWORD, DWORD>::Type g_mapAckOpcodes;       // 0x00EECE3C acknowledge op
 HIMC        g_hSavedImc = NULL;              // 0x00EED800 the window's input context before Initialize detached it
 ISNGDynVB*  g_pFontDynVB_EECD74 = NULL;      // 0x00EECD74 the interface vertex ring (device restore / invalidate)
 
-// The per-second message statistics of the debug mode (g_bDebugMode; DispatchNetMessage 0x841590 counts
+// The outgoing network messages (SendNetMessage / SendNetMessageNow / FlushNetMessageQueue).
+BYTE                              g_bQueueNetMessages = 0;     // 0x00EECD50
+static LList<CMsgStreamBuffer*>::Type s_listQueuedNetMessages; // 0x00EECE64 copies waiting for the flush
+static LList<SSentOpcode>::Type   s_listSentOpcodes;           // 0x00EECD78 the last 500 sent opcodes
+static int                        s_bShowSentOpcodes = 0;      // 0x00EECD68 print each sent opcode (no writer)
+static DWORD                      s_dwSentOpcodeLine = 0;      // 0x00EECD6C line number of that print (0..999)
+
+// The per-second message statistics of the debug mode (g_bDebugMode; SendNetMessageNow 0x841590 counts
 // the messages of the current second).
 static int   s_nStatElapsed = 0;             // 0x00EECD58 ms into the current second
 static DWORD s_dwStatMessages = 0;           // 0x00EECD54 messages this second
@@ -133,10 +150,41 @@ extern void (__thiscall* CGFontCharManager_ClearGlyphCache)(void* pManager);    
 extern void ShutdownAsyncObjects();                                                                   // 0x4FFAA0
 extern void PrepareOverlayRenderState();                                                              // 0x8408C0
 
-// Free functions of Game.cpp that are not ported yet (CGame part B).
-extern void FlushNetMessageQueue();                                                                   // 0x841700
-extern void RefreshVideoModuleTimestamp();                                                            // 0x83B1E0
-extern INT_PTR CALLBACK DriverDateDialogProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);     // 0x83B360
+// Pack files and text tables.
+extern char (__thiscall* TextTable_LoadDefineStrings)(void* pTable, const char* pszPath, IFileManager* pFM); // 0x8CA8F0
+
+// The network interface's outgoing message (BSNet CMsg; its header cannot be included after
+// windows.h, so the one member used here is a typed extern).
+class CMsg;
+extern void (__thiscall* CMsg_WriteBytes)(CMsg* pMsg, const void* pSrc, WORD wLength);              // 0x4ACE70
+// 0x2113: the anti-cheat module's answer to the server's challenge (index lib; third-party code).
+extern int sub_B78FD0(const BYTE* pChallenge, BYTE* pResponse, int nParam);                          // 0xB78FD0
+
+// The game interface (CGInterface) and the world / player objects.
+struct SGInterfaceView;
+extern SGInterfaceView* g_pCGInterface;                                                              // 0x0110F80C
+extern void (__thiscall* CGInterface_ShowSystemMessageByType)(SGInterfaceView* pInterface, int nType,
+                                                              const wchar_t* pszText);              // 0x7781B0
+extern DWORD g_dwAutoMobItemRefObjId;          // 0x00EEEB7C the ITEM_ETC_AUTOMOB reference object id
+
+// Display modes (Game.cpp, unported): make *pMode the fullscreen mode of the video object (its
+// resolution) and tell the game interface.
+extern void SetViewportAndNotifyGlobalWindows(const D3DDISPLAYMODE* pMode);                         // 0x8354C0
+
+// The debug overlay (RenderOverlay).
+extern char g_szRenderStats[256];              // 0x01101820 "USER:..,PRIM:..,POLYS:.." of the last overlay
+extern int  g_nDebugRefCount;                  // 0x00EC5DC8 the "[Ref:%d]" value (no writer found)
+extern BOOL FormatUnsignedNumber(DWORD dwValue, char* pszOut, int nRadix, size_t nSize, char nPadMode,
+                                 char bGrouping);                                                  // 0xBAA2A0
+extern void DrawScreenLine(int x1, int y1, int x2, int y2, DWORD dwColor, float fZ);               // 0x841F30
+
+// The render-state caches of the device wrapper at 0x01112428 (shared with the interface draws).
+extern DWORD g_tssColorOp_1112854;             // 0x01112854 stage 0 D3DTSS_COLOROP
+extern DWORD g_tssColorArg1_1112858;           // 0x01112858 stage 0 D3DTSS_COLORARG1
+extern DWORD g_tssColorArg2_111285C;           // 0x0111285C stage 0 D3DTSS_COLORARG2
+extern DWORD g_tssStage1ColorOp_11128D4;       // 0x011128D4 stage 1 D3DTSS_COLOROP
+extern DWORD g_sampAddressU_1112C54;           // 0x01112C54 sampler 0 D3DSAMP_ADDRESSU
+extern DWORD g_sampAddressV_1112C58;           // 0x01112C58 sampler 0 D3DSAMP_ADDRESSV
 
 namespace
 {
@@ -214,7 +262,7 @@ CGame::CGame()
     , m_nRequestedHeight(768)
 {
     // Base CGFXMainFrame (0xBA5A50); m_clientMsg (0x8336E0), m_mapOpcodeCounts, m_gameOptions
-    // (0x7776C0), m_displaySettings (0x5F7620), m_textureLoading (0xB8BBC0), m_mapMessageNames,
+    // (0x7776C0), m_displaySettings (0x5F7620), m_textureLoading (0xB8BBC0), m_mapRegionNames,
     // m_mapNames660, the two texture caches (0x848AB0), m_settings (0x503360) and m_timer (0x62BE20)
     // are constructed in declaration order. The pointers the constructor does not write
     // (m_pFontTexture, the pack-file managers, m_pConsole, m_pStringCheck) rely on the static storage
@@ -226,12 +274,12 @@ CGame::CGame()
     m_abVideoOption[4] = 0;
     m_abVideoOption[5] = 2;
     m_abVideoOption[6] = 1;
-    m_anVolume[0] = 30;
-    m_anVolume[1] = 50;
-    m_anVolume[2] = 50;
-    m_abMute[0] = 0;
-    m_abMute[1] = 0;
-    m_abMute[2] = 0;
+    m_audioOptions.anVolume[SAudioOptions::CHANNEL_MUSIC] = 30;
+    m_audioOptions.anVolume[SAudioOptions::CHANNEL_SECOND] = 50;
+    m_audioOptions.anVolume[SAudioOptions::CHANNEL_THIRD] = 50;
+    m_audioOptions.abMute[SAudioOptions::CHANNEL_MUSIC] = 0;
+    m_audioOptions.abMute[SAudioOptions::CHANNEL_SECOND] = 0;
+    m_audioOptions.abMute[SAudioOptions::CHANNEL_THIRD] = 0;
 
     m_mediaTextures.m_pfnLoad = &CGame::LoadMediaTexture;
     m_mediaTextures.m_pfnRelease = &CGame::ReleaseMediaTexture;
@@ -250,15 +298,15 @@ CGame::CGame()
         g_mapAckOpcodes[pEntry->dwAckOpcode] = pEntry->dwRequestKey;
     }
 
-    for ( int i = 0; i < EXTRA_PACK_COUNT; ++i )
-        m_apExtraPackFM[i] = NULL;
+    for ( int i = 0; i < LOADER_PACK_COUNT; ++i )
+        m_apLoaderPackFM[i] = NULL;
     m_settings.dw158 = 1;
     m_settings.dw15C = 62;
     m_settings.dwValue118 = 0;
     m_pAudioDevice = NULL;
-    m_byFlag4A = 0;
-    for ( int i = 0; i < RESOURCE_SLOT_COUNT; ++i )
-        m_apResourceSlot[i] = NULL;
+    m_bShowDebugInfo = 0;
+    for ( int i = 0; i < EVENT_REF_COUNT; ++i )
+        m_adwEventRefObjId[i] = 0;
     m_fServerTime = 0.0f;
     m_dwServerWeekTime = (DWORD)-1;
     m_bServerTimeValid = 0;
@@ -365,22 +413,23 @@ char CGame::Initialize(int /*nParam*/)
     m_pAudioDevice->vfptr->SetDistanceRange(m_pAudioDevice, 100.0f, 300.0f);
     CreateGlobalAudioStream(GetHWnd(), m_pAudioDevice->vfptr->GetSoundObject(m_pAudioDevice), m_pMusicFM,
                             SubmitBufferDesc);
-    if ( m_abMute[0] )
+    if ( m_audioOptions.abMute[SAudioOptions::CHANNEL_MUSIC] )
         g_pSoundManager->vfptr->SetMusicVolume(g_pSoundManager, -10000);
     else
-        g_pSoundManager->vfptr->SetMusicVolume(g_pSoundManager, ConvertVolumeToAttenuation(m_anVolume[0]));
+        g_pSoundManager->vfptr->SetMusicVolume(g_pSoundManager,
+                                               ConvertVolumeToAttenuation(m_audioOptions.anVolume[SAudioOptions::CHANNEL_MUSIC]));
 
     // The video object.
     g_pCamera = new CGFXVideo3d;
     g_pCamera->m_d3dEnumeration.m_dwMinDepthBits = 24;
     g_pCamera->m_bManageDisplayMode = 1;
     g_pCamera->InitializeDisplay(GetHWnd(), static_cast<CMsgHandler*>(this), 0);   // slot 17
-    RefreshVideoModuleTimestamp();
+    ReadGraphicDriverDate();
 
     // Warn about a graphics driver older than 2004.
     if ( m_settings.bCheckGraphicDriver )
     {
-        WORD wYear = m_settings.wGraphicDriverYear;
+        WORD wYear = m_settings.stGraphicDriverDate.wYear;
         if ( wYear && wYear < 2004 )
             DialogBoxParamA(GetInstance(), MAKEINTRESOURCEA(0xA4), GetHWnd(), DriverDateDialogProc, 0);
     }
@@ -402,7 +451,7 @@ char CGame::Initialize(int /*nParam*/)
 // slot 8 (0x844180)
 char CGame::Shutdown()
 {
-    ClearMessageNames();
+    ClearRegionNames();
     CGlobalDataManager_ReleaseAllData(&g_GlobalDataManager);
     ClearGlobalModelRecords(&g_globalIdHashMap);
     ClearGlobalAnimationRecords(&g_globalIdHashMap);
@@ -418,12 +467,12 @@ char CGame::Shutdown()
     ReleaseGraphicsObject(m_pDataExtFM);
     ReleaseGraphicsObject(m_pMusicFM);
     ReleaseGraphicsObject(m_pParticlesFM);
-    for ( int i = 0; i < EXTRA_PACK_COUNT; ++i )
+    for ( int i = 0; i < LOADER_PACK_COUNT; ++i )
     {
-        if ( m_apExtraPackFM[i] )
+        if ( m_apLoaderPackFM[i] )
         {
-            ReleaseGraphicsObject(m_apExtraPackFM[i]);
-            m_apExtraPackFM[i] = NULL;
+            ReleaseGraphicsObject(m_apLoaderPackFM[i]);
+            m_apLoaderPackFM[i] = NULL;
         }
     }
 
@@ -684,9 +733,9 @@ void CGame::ApplyWindowMode()
 }
 
 // 0x842AF0
-char CGame::ClearMessageNames()
+char CGame::ClearRegionNames()
 {
-    m_mapMessageNames.clear();
+    m_mapRegionNames.clear();
     return 1;
 }
 
@@ -750,4 +799,747 @@ void CGame::ReleaseParticleTexture(IDirect3DTexture9* pTexture)
 {
     if ( pTexture )
         pTexture->Release();
+}
+
+// =====================================================================================================
+// CGame part B1: pack files, network pump and send queue, display / audio options, server clock,
+// region names, rendering hooks
+// =====================================================================================================
+
+namespace
+{
+    // The cached SetTextureStageState / SetSamplerState of the device wrapper (inlined in the original).
+    void SetStageStateCached(DWORD& dwCache, DWORD dwStage, D3DTEXTURESTAGESTATETYPE type, DWORD dwValue)
+    {
+        if ( dwCache != dwValue )
+        {
+            dwCache = dwValue;
+            IFDraw::Device()->SetTextureStageState(dwStage, type, dwValue);
+        }
+    }
+
+    void SetSamplerStateCached(DWORD& dwCache, DWORD dwSampler, D3DSAMPLERSTATETYPE type, DWORD dwValue)
+    {
+        if ( dwCache != dwValue )
+        {
+            dwCache = dwValue;
+            IFDraw::Device()->SetSamplerState(dwSampler, type, dwValue);
+        }
+    }
+
+    // OpenPackFiles: a pack file that does not open ends the client.
+    void ExitOnPackFileError()
+    {
+        MessageBoxA(NULL, "Pack File Open Faile ...", "Error", MB_OK);
+        exit(1);
+    }
+
+    const char kPackKey[] = "169841";
+
+    // RenderOverlay: the frame of the hover window cycles its colour by 10 per channel and frame.
+    BYTE s_byHoverRed   = 0x00;   // 0x00EED804
+    BYTE s_byHoverGreen = 0x80;   // 0x00EC25D8
+    BYTE s_byHoverBlue  = 0xFF;   // 0x00EC25D7
+}
+
+// 0x83A7A0
+void CGame::OpenPackFiles()
+{
+    const LString strProgramDir(m_szProgramDir, strlen(m_szProgramDir));
+    const LString strKey(kPackKey);
+    m_pMediaFM     = CreatePackFileManager(strProgramDir + "Media.pk2", strKey, 1);
+    m_pMapFM       = CreatePackFileManager(strProgramDir + "Map.pk2", strKey, 1);
+    m_pDataFM      = CreatePackFileManager(strProgramDir + "Data.pk2", strKey, 1);
+    m_pMusicFM     = CreatePackFileManager(strProgramDir + "Music.pk2", strKey, 1);
+    m_pParticlesFM = CreatePackFileManager(strProgramDir + "Particles.pk2", strKey, 1);
+    m_pDataExtFM   = NULL;
+    if ( !m_pMediaFM->IsOpen() || !m_pMapFM->IsOpen() || !m_pDataFM->IsOpen() || !m_pMusicFM->IsOpen()
+      || !m_pParticlesFM->IsOpen() )
+        ExitOnPackFileError();
+
+    TextTable_LoadDefineStrings(&g_nameTextTable, "resinfo\\stringtext.txt", m_pMediaFM);
+    m_pMapFM->SetConfig(1, 500);
+    m_pDataFM->SetConfig(1, 500);
+    m_pMapFM->SetConfig(2, 1);
+    m_pDataFM->SetConfig(2, 1);
+    m_pParticlesFM->SetConfig(2, 1);
+    m_pMediaFM->SetConfig(2, 1);
+    m_pMusicFM->SetConfig(2, 1);
+
+    m_pMediaFM->SetRootDirectory((strProgramDir + "Media\\").c_str());
+    m_pMapFM->SetRootDirectory((strProgramDir + "Map\\").c_str());
+    m_pDataFM->SetRootDirectory((strProgramDir + "Data\\").c_str());
+    m_pMusicFM->SetRootDirectory((strProgramDir + "Music\\").c_str());
+    m_pParticlesFM->SetRootDirectory((strProgramDir + "Particles\\").c_str());
+    if ( m_pDataExtFM )   // never: cleared above
+        m_pDataExtFM->SetRootDirectory((strProgramDir + "Data\\").c_str());
+
+    m_pMapFM->LockDirectory(2);
+    m_pDataFM->LockDirectory(2);
+    m_pParticlesFM->LockDirectory(2);
+    m_pMediaFM->LockDirectory(2);
+    m_pMusicFM->LockDirectory(2);
+
+    // The background texture loader reads through its own pack objects (by loader slot; slot 3 has
+    // no pack).
+    const LString astrLoaderPack[LOADER_PACK_COUNT] =
+    {
+        LString("Data"), LString("Map"), LString("Media"), LString(""), LString("Particles")
+    };
+    for ( int i = 0; i < LOADER_PACK_COUNT; ++i )
+    {
+        if ( astrLoaderPack[i].empty() )
+            continue;
+        IFileManager* pFileManager = CreatePackFileManager(strProgramDir + astrLoaderPack[i] + ".pk2", strKey, 1);
+        if ( !pFileManager->IsOpen() )
+            ExitOnPackFileError();
+        pFileManager->SetConfig(1, 500);
+        pFileManager->SetConfig(2, 1);
+        pFileManager->SetRootDirectory((strProgramDir + astrLoaderPack[i] + "\\").c_str());
+        pFileManager->LockDirectory(2);
+        m_textureLoading.SetFileManagerByIndex(i, pFileManager);
+        m_apLoaderPackFM[i] = pFileManager;
+    }
+}
+
+// 0x842FF0
+char CGame::PumpClientMessages()
+{
+    m_clientMsg.PollNetworkStreams();
+    while ( m_bPumpMessages )
+    {
+        CMsgStreamBuffer* pMsg = m_clientMsg.PopFrontStream();
+        if ( !pMsg )
+            break;
+
+        WORD wMsgId = pMsg->m_wMsgID;
+        EndNetRequest(wMsgId);
+        switch ( wMsgId )
+        {
+        case 0x0FFB:   // the connection is going down: check it again in 5 s (OnTimer) and stop here
+            AddTimer(TIMER_CONNECTION, 5000);
+            pMsg->m_nRead = pMsg->m_nWritten;
+            ReleaseMessageStream(pMsg);
+            return 1;
+
+        case 0x2113:   // the anti-cheat challenge: answer it with the module's response
+        {
+            BYTE byKind = 0;
+            BYTE abBlock[1 + 0x400];   // [0] the block kind, then 1024 bytes
+            BYTE abResponse[0x80];
+            memset(abBlock, 0, sizeof(abBlock));
+            memset(abResponse, 0, sizeof(abResponse));
+            pMsg->ReadBytes(&byKind, 1);
+            if ( byKind != 1 )
+                break;
+            pMsg->ReadBytes(&abBlock[0], 1);
+            pMsg->ReadBytes(&abBlock[1], 0x400);
+            if ( abBlock[0] != 1 )
+                break;
+            sub_B78FD0(&abBlock[1], abResponse, 19);
+            abBlock[0] = 2;
+            memset(&abBlock[1], 0, 0x400);
+            memcpy(&abBlock[1], abResponse, sizeof(abResponse));
+            if ( BeginNetRequest(0x2113, FALSE) )
+            {
+                CMsgStreamBuffer reply(0x2113);
+                reply.BeginWrite();
+                byKind = 2;
+                reply.WriteBytes(&byKind, 1);
+                reply.WriteBytes(&abBlock[0], 1);
+                reply.WriteBytes(&abBlock[1], 0x400);
+                reply.BeginRead();
+                SendNetMessage(&reply);
+            }
+            break;
+        }
+
+        case 0x2110:   // ignored
+            pMsg->m_nRead = pMsg->m_nWritten;
+            break;
+
+        default:
+            m_pProcess->DispatchToHandlers(pMsg);
+            break;
+        }
+
+        if ( pMsg->m_nRead != pMsg->m_nWritten )
+        {
+            // A handler did not read the whole message ("(not fully read)" in the original's text).
+            pMsg->DumpContents();
+            const SGWndRuntimeClass* pClass =
+                static_cast<const SGWndRuntimeClass*>(g_pMainFrame->m_pProcess->GetClassMetadataAddress());
+            if ( !BSAssertDialog(186, "d:\\vss-od\\silkroad\\client\\client\\MsgStreamBuffer.h",
+                                 "(%s) MSGID:0x%X,R(%d),W(%d),(\xb4\xfa\xbb\xaf\xc0\xbd)", pClass->pszName,
+                                 pMsg->m_wMsgID, pMsg->m_nRead, pMsg->m_nWritten) )
+                __debugbreak();
+            pMsg->m_nRead = pMsg->m_nWritten;
+        }
+        ReleaseMessageStream(pMsg);
+    }
+    return 1;
+}
+
+// 0x840760
+void CGame::PrepareSceneRendering()
+{
+    g_nTrianglesDrawn = 0;
+    g_nDrawCalls = 0;
+    m_Camera.UpdateMatrices(TRUE);
+    g_pCamera->ApplyCameraTransforms(&m_Camera);   // slot 23
+
+    D3DXVECTOR3 vDirection = m_Camera.vLookAt - m_Camera.vEye;
+    D3DXVec3Normalize(&vDirection, &vDirection);   // 0x410CD0
+    g_renderContextView.vViewDirection = vDirection;
+
+    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DITHERENABLE, TRUE);
+    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, TRUE);
+    SetStageStateCached(g_tssColorOp_1112854, 0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    SetStageStateCached(g_tssColorArg1_1112858, 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    SetStageStateCached(g_tssColorArg2_111285C, 0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    SetSamplerStateCached(g_sampAddressU_1112C54, 0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    SetSamplerStateCached(g_sampAddressV_1112C58, 0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+}
+
+// 0x8423D0
+void CGame::RenderOverlay()
+{
+    // The debug console is not in the process tree: draw it here (slot 16).
+    if ( m_pConsole->IsVisible() )
+        m_pConsole->DispatchEnabledPhasesAlias();
+
+    // The dragged window follows the cursor (centred on it).
+    if ( CGWnd* pDragWindow = CGWnd::s_pDragWindow )
+    {
+        SIZE size;
+        pDragWindow->GetSize(&size);
+        pDragWindow->RedrawAtReferenceOffset(g_pControler->m_nMouseX - size.cx / 2,
+                                             g_pControler->m_nMouseY - size.cy / 2);
+    }
+
+    D3DMATERIAL9 material;
+    memset(&material, 0, sizeof(material));
+    material.Emissive.r = 1.0f;
+    material.Emissive.g = 1.0f;
+    material.Emissive.b = 1.0f;
+    IFDraw::Device()->SetMaterial(&material);
+    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_LIGHTING, FALSE);
+    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ZENABLE, FALSE);
+    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_ALPHABLENDENABLE, TRUE);
+    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    CachedRenderStateSet(&g_pGfxDevice_1112428, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    SetStageStateCached(g_tssColorOp_1112854, 0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    SetStageStateCached(g_tssColorArg1_1112858, 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    SetStageStateCached(g_tssColorArg2_111285C, 0, D3DTSS_COLORARG2, D3DTA_TEXTURE);
+    SetStageStateCached(g_tssStage1ColorOp_11128D4, 1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+
+    if ( m_bShowDebugInfo )
+    {
+        // [S:] a statistic that is always 0 in this client (0x8353D0), [V:] the free texture memory.
+        char szStatistic[256];
+        char szTextureMemory[256];
+        FormatUnsignedNumber(0, szStatistic, 10, 20, 0, 1);
+        FormatUnsignedNumber(g_pd3dDevice->GetAvailableTextureMem(), szTextureMemory, 10, 20, 0, 1);
+
+        int nEntities = g_pEntityManager ? (int)g_pEntityManager->m_mapActive.size() : 0;
+        sprintf_s(g_szRenderStats, sizeof(g_szRenderStats), "USER:%d(%d),PRIM:%d,POLYS:%d", CICUser::s_nRenderCount,
+                  nEntities, g_nDrawCalls, g_nTrianglesDrawn);
+        if ( g_worldView.vfptr->IsOptionEnabled(&g_worldView, 23) )   // the model LOD switch
+            strcat_s(g_szRenderStats, sizeof(g_szRenderStats), "<LOD>");
+        g_pd3dDevice->AddRef();
+        g_pd3dDevice->Release();
+
+        // The window under the cursor: a colour-cycling frame and "<class>,<control id>".
+        char szHover[128];
+        if ( CGWnd* pHoverWindow = CGWnd::GetHoverWindow() )
+        {
+            RECT rcWindow;   // {x, y, cx, cy}
+            pHoverWindow->GetRect(&rcWindow);
+            int x = rcWindow.left;
+            int y = rcWindow.top;
+            int cx = rcWindow.right - 1;
+            int cy = rcWindow.bottom - 1;
+            s_byHoverRed += 10;
+            s_byHoverGreen += 10;
+            s_byHoverBlue += 10;
+            DWORD dwColor = D3DCOLOR_ARGB(0xFF, s_byHoverRed, s_byHoverGreen, s_byHoverBlue);
+            DrawScreenLine(x, y, x + cx, y, dwColor, 1.0f);
+            DrawScreenLine(x + cx, y, x + cx, y + cy, dwColor, 1.0f);
+            DrawScreenLine(x + cx, y + cy, x, y + cy, dwColor, 1.0f);
+            DrawScreenLine(x, y + cy, x, y, dwColor, 1.0f);
+            const SGWndRuntimeClass* pClass =
+                static_cast<const SGWndRuntimeClass*>(pHoverWindow->GetClassMetadataAddress());
+            sprintf_s(szHover, sizeof(szHover), "%s,%d", pClass->pszName, pHoverWindow->GetControlId());
+        }
+        else
+        {
+            szHover[0] = 0;
+        }
+
+        // BUG(CL-1047): the format has one %d more than the arguments; the original prints whatever
+        // follows them on the stack.
+        const SGWndRuntimeClass* pProcessClass =
+            static_cast<const SGWndRuntimeClass*>(m_pProcess->GetClassMetadataAddress());
+        char szLine[256];
+        sprintf_s(szLine, sizeof(szLine), "<%s> [%s] [%s], D:%d, WH:%d [S:%s][V:%s],[Ref:%d] %d",
+                  pProcessClass->pszName, g_szRenderStats, szHover, m_RenderTimer.m_nFps,
+                  (int)CGWnd::s_windowMap.size(), szStatistic, szTextureMemory, g_nDebugRefCount);
+        LString strLine(szLine, strlen(szLine));
+        m_pFontTexture->SetFontHandle(GetFontHandle(0));
+        m_pFontTexture->SetTextAnsi(strLine);
+        int y = 5;
+        m_pFontTexture->DrawTextAt(200, y, 0xFF);
+
+        if ( g_pLocalPlayer )
+        {
+            // [area][world]: "\xc0\xcf\xb9\xdd" (normal) for area 0x10001 else "\xc0\xce\xbd\xba" (instance);
+            // "\xb4\xf8\xc1\xaf" (dungeon) for a dungeon region else "\xbf\xf9\xb5\xe5" (world) (CP949).
+            const char* pszArea = g_pLocalPlayer->GetAreaId() == 0x10001 ? "\xc0\xcf\xb9\xdd" : "\xc0\xce\xbd\xba";
+            const char* pszWorld = (g_pLocalPlayer->m_wRegionId & 0x8000) ? "\xb4\xf8\xc1\xaf" : "\xbf\xf9\xb5\xe5";
+            const D3DXVECTOR3& vPos = g_pLocalPlayer->m_vLocalPos;
+            StringCchPrintfA(szLine, sizeof(szLine), "Position : (%d, %d) - (%.3f, %.3f, %.3f)[%s%s]",
+                             LOBYTE(g_pLocalPlayer->m_wRegionId), HIBYTE(g_pLocalPlayer->m_wRegionId),
+                             vPos.x, vPos.y, vPos.z, pszArea, pszWorld);
+            strLine.assign(szLine, strlen(szLine));
+            y = 20;
+            m_pFontTexture->SetTextAnsi(strLine);
+            m_pFontTexture->DrawTextAt(200, y, 0xFF);
+        }
+
+        if ( m_settings.bLodDebug && m_settings.bLodDebugTarget )
+        {
+            y += 15;
+            m_pFontTexture->SetTextAnsi(m_settings.strDebugText);
+            m_pFontTexture->DrawTextAt(200, y, 0xFF);
+        }
+    }
+
+    m_Camera.UpdateMatrices(TRUE);
+    g_pCamera->ApplyCameraTransforms(&m_Camera);   // slot 23
+}
+
+// 0x83F4A0
+void CGame::SelectSupportedDisplayMode()
+{
+    // The candidate modes of every adapter. (The original also walks each adapter's device list
+    // without using it.)
+    LList<D3DDISPLAYMODE>::Type listModes;
+    CArrayList* pAdapterList = g_pCamera->m_d3dEnumeration.m_pAdapterInfoList;
+    UINT nAdapterCount = pAdapterList->Count();
+    for ( UINT nAdapter = 0; nAdapter < nAdapterCount; ++nAdapter )
+    {
+        D3DAdapterInfo* pAdapter = static_cast<D3DAdapterInfo*>(pAdapterList->GetPtr(nAdapter));
+        for ( UINT nMode = 0; nMode < pAdapter->pDisplayModeList->Count(); ++nMode )
+        {
+            const D3DDISPLAYMODE& mode = *static_cast<D3DDISPLAYMODE*>(pAdapter->pDisplayModeList->GetPtr(nMode));
+            bool bFormat = mode.Format == D3DFMT_X8R8G8B8 || mode.Format == D3DFMT_R8G8B8
+                        || mode.Format == D3DFMT_A8R8G8B8;
+            if ( bFormat && (!mode.RefreshRate || mode.RefreshRate >= 60) && mode.Width >= 800 && mode.Height >= 600 )
+                listModes.push_back(mode);
+        }
+    }
+
+    // The configuration's resolution when supported, else the nearest supported one.
+    SDisplayConfig& config = m_displaySettings.GetSelectedConfig();
+    D3DDISPLAYMODE bestMode;
+    memset(&bestMode, 0, sizeof(bestMode));
+    int nBestDistance = 0x7FFFFFFF;
+    for ( LList<D3DDISPLAYMODE>::Type::iterator it = listModes.begin(); it != listModes.end(); ++it )
+    {
+        D3DDISPLAYMODE mode = *it;
+        int nDistance = abs(config.nScreenHeight - (int)mode.Height) + abs(config.nScreenWidth - (int)mode.Width);
+        if ( nDistance < nBestDistance )
+        {
+            bestMode = mode;
+            nBestDistance = nDistance;
+        }
+        if ( (int)mode.Width == config.nScreenWidth && (int)mode.Height == config.nScreenHeight )
+        {
+            SetViewportAndNotifyGlobalWindows(&mode);
+            return;
+        }
+    }
+    if ( bestMode.Width && bestMode.Height )
+    {
+        config.nScreenWidth = bestMode.Width;
+        config.nScreenHeight = bestMode.Height;
+        SetViewportAndNotifyGlobalWindows(&bestMode);
+    }
+}
+
+// 0x835000
+void CGame::ApplyVideoOptions(const SDisplaySettings* pSettings)
+{
+    BYTE byNewUnknown0F = pSettings->GetSelectedConfig().current.byUnknown0F;
+    SDisplayQuality& currentQuality = m_displaySettings.GetSelectedConfig().current;
+    if ( currentQuality.byUnknown0F != byNewUnknown0F )
+    {
+        currentQuality.byUnknown0F = byNewUnknown0F;
+        if ( g_pLocalPlayer )
+            g_pLocalPlayer->RefreshAllUserObjects(1);
+    }
+    m_displaySettings = *pSettings;
+
+    // The world options (slot 43) of the selected quality levels.
+    const SDisplayConfig& config = m_displaySettings.GetSelectedConfig();
+    const SDisplayQuality& quality = config.current;
+    SWorldView* pWorld = &g_worldView;
+    pWorld->vfptr->SetOption(pWorld, 10, quality.abLevel[9] > 1 ? 1 : 0);
+    pWorld->vfptr->SetOption(pWorld, 11, quality.abLevel[7]);
+    pWorld->vfptr->SetOption(pWorld, 12, quality.abLevel[6]);
+    pWorld->vfptr->SetOption(pWorld, 5, quality.abLevel[9]);
+    pWorld->vfptr->SetOption(pWorld, 0, config.byOption21);
+    pWorld->vfptr->SetOption(pWorld, 6, quality.abLevel[4]);
+    pWorld->vfptr->SetOption(pWorld, 7, quality.abLevel[5]);
+    pWorld->vfptr->SetOption(pWorld, 8, quality.abLevel[2]);
+    pWorld->vfptr->SetOption(pWorld, 9, quality.abLevel[3]);
+    pWorld->vfptr->SetOption(pWorld, 2, quality.abLevel[1]);
+    pWorld->vfptr->SetOption(pWorld, 1, quality.abLevel[11]);
+    pWorld->vfptr->SetOption(pWorld, 13, quality.abLevel[10]);
+    pWorld->vfptr->SetOption(pWorld, 14, quality.abLevel[12]);
+    pWorld->vfptr->SetOption(pWorld, 15, quality.byEffectDetail);
+    pWorld->vfptr->SetOption(pWorld, 16, quality.byLevel0E);
+    ResetSelectedVideoFlag();
+}
+
+// 0x835280
+void CGame::ApplyAudioOptions(const SAudioOptions* pOptions)
+{
+    m_audioOptions = *pOptions;
+    if ( !g_pSoundManager )
+        return;
+    const SAudioOptions& options = m_audioOptions;
+    g_pSoundManager->vfptr->SetMusicVolume(g_pSoundManager, options.abMute[SAudioOptions::CHANNEL_MUSIC]
+        ? -10000 : ConvertVolumeToAttenuation(options.anVolume[SAudioOptions::CHANNEL_MUSIC]));
+    g_pSoundManager->vfptr->SetSecondChannelVolume(g_pSoundManager, options.abMute[SAudioOptions::CHANNEL_SECOND]
+        ? -10000 : ConvertVolumeToAttenuation(options.anVolume[SAudioOptions::CHANNEL_SECOND]));
+    g_pSoundManager->vfptr->SetThirdChannelVolume(g_pSoundManager, options.abMute[SAudioOptions::CHANNEL_THIRD]
+        ? -10000 : ConvertVolumeToAttenuation(options.anVolume[SAudioOptions::CHANNEL_THIRD]));
+}
+
+// 0x83B070
+void CGame::InitializeEventRefObjIds()
+{
+    const LWString astrCodeName[EVENT_REF_COUNT] =
+    {
+        LWString(L"MOB_CH_MANGNYANG"), LWString(L"NPC_CH_EVENT_KISAENG1"), LWString(L"ITEM_ETC_AUTOMOB"),
+        LWString(L"MOB_AUTOMOB")
+    };
+    for ( int i = 0; i < EVENT_REF_COUNT; ++i )
+    {
+        SRefObjectView* pRecord = g_GlobalDataManager.sub_9461A0(astrCodeName[i]);
+        if ( pRecord )
+            m_adwEventRefObjId[i] = pRecord->nID;
+    }
+    g_dwAutoMobItemRefObjId = m_adwEventRefObjId[EVENT_REF_AUTOMOB_ITEM];
+}
+
+// 0x844310
+void CGame::LoadRegionCodes()
+{
+    // (The original reads the settings through the accessor of g_Game 0x4F9CA0; this is that object.)
+    LString strPath(m_settings.str164, 0, LString::npos);
+    strPath.append("textdata\\regioncode.txt", 23);
+    HANDLE hFile = m_pMediaFM->Open(strPath.c_str(), GENERIC_READ, 0);
+    if ( hFile == INVALID_HANDLE_VALUE && !BSAssertDialog(2918, kGameSourceFile, "hf != INVALID_HANDLE_VALUE") )
+        __debugbreak();
+    DWORD dwSize = m_pMediaFM->GetFileSize(hFile, NULL);
+    char* pszText = static_cast<char*>(operator new(dwSize + 1));
+    pszText[dwSize] = 0;
+    DWORD dwRead;
+    m_pMediaFM->Read(hFile, pszText, dwSize, &dwRead);
+    m_pMediaFM->Close(hFile);
+
+    CStringLineReader reader(TRUE, TRUE);
+    reader.Attach(pszText, dwSize);
+    STRING_SEPARATORS separators;
+    separators.Add('=', 1);
+    separators.Add('\t', 0);
+    LString strToken;
+    LString strName;
+    while ( CStringProcess* pLine = reader.NextNonEmptyLine() )
+    {
+        pLine->ReadToken(&strToken, &separators, true, false);
+        if ( !atol(strToken.c_str()) )
+            continue;
+        pLine->ReadToken(&strToken, &separators, true, false);
+        if ( strToken.empty() )
+            continue;
+        WORD wCode = (WORD)atol(strToken.c_str());
+        pLine->ReadToken(&strToken, &separators, true, false);
+        strName.assign(strToken, 0, LString::npos);
+        if ( strName == "xxx" )
+            continue;
+        m_mapRegionNames.insert(LHashMap<WORD, LWString>::Type::value_type(wCode, MultiToLWString(strName)));
+    }
+    free(pszText);   // operator new is malloc in this CRT
+}
+
+// 0x842A00
+const LWString& CGame::GetRegionName(WORD wCode)
+{
+    LHashMap<WORD, LWString>::Type::const_iterator it = m_mapRegionNames.find(wCode);
+    if ( it == m_mapRegionNames.end() )
+    {
+        static const LWString s_strNoName;   // 0x00EED808 (built on first use, destroyed at exit)
+        return s_strNoName;
+    }
+    return it->second;
+}
+
+// 0x834BF0
+void CGame::SetServerTimeBase(const struct tm* pTime)
+{
+    memset(&m_tmServerBase, 0, sizeof(m_tmServerBase));
+    m_tmServerBase.tm_wday = pTime->tm_wday;
+    m_tmServerBase.tm_year = pTime->tm_year;
+    m_tmServerBase.tm_mon = pTime->tm_mon;
+    m_tmServerBase.tm_mday = pTime->tm_mday;
+    m_tmServerBase.tm_hour = pTime->tm_hour;
+    m_tmServerBase.tm_min = pTime->tm_min;
+    m_tmServerBase.tm_sec = pTime->tm_sec;
+}
+
+// 0x834C70
+__time32_t CGame::GetCurrentServerTime(struct tm* pOut)
+{
+    DWORD dwSeconds = m_timer.m_dwTotalTime / 1000;
+    struct tm tmNow;
+    memset(&tmNow, 0, sizeof(tmNow));
+    tmNow.tm_year = m_tmServerBase.tm_year;
+    tmNow.tm_mon = m_tmServerBase.tm_mon;
+    tmNow.tm_mday = m_tmServerBase.tm_mday + dwSeconds / 86400;
+    tmNow.tm_hour = m_tmServerBase.tm_hour + dwSeconds % 86400 / 3600;
+    tmNow.tm_min = m_tmServerBase.tm_min + dwSeconds % 86400 % 3600 / 60;
+    tmNow.tm_sec = m_tmServerBase.tm_sec + dwSeconds % 86400 % 3600 % 60;
+    __time32_t tNow = _mktime32(&tmNow);
+    *pOut = tmNow;
+    return tNow;
+}
+
+// 0x834D40
+__time32_t CGame::GetCurrentServerTimeT()
+{
+    struct tm tmNow;
+    memset(&tmNow, 0, sizeof(tmNow));
+    GetCurrentServerTime(&tmNow);
+    return _mktime32(&tmNow);
+}
+
+// 0x834DF0
+void CGame::ResetServerTimeBase()
+{
+    int nMinuteOfWeek = m_tmServerBase.tm_min + 60 * (m_tmServerBase.tm_hour + 24 * m_tmServerBase.tm_wday);
+    DWORD dwWeekTime = 1000 * (m_tmServerBase.tm_sec + 60 * nMinuteOfWeek);
+    m_dwServerWeekTime = dwWeekTime;
+    m_dwServerTime = dwWeekTime;
+    m_tServerBase = _mktime32(&m_tmServerBase);
+    m_timer.Reset();
+}
+
+// 0x834E60
+void CGame::UpdateServerTimeDrift()
+{
+    __time32_t tBase = _mktime32(&m_tmServerBase);
+    if ( tBase < m_tServerBase )
+        ResetServerTimeBase();
+    int nElapsedSeconds = tBase - m_tServerBase;
+    m_tServerBase = tBase;
+    DWORD dwWeekTime = m_dwServerWeekTime + 1000 * nElapsedSeconds;
+    int nDrift = (int)(dwWeekTime - m_dwServerTime);
+    m_bCorrectionBackward = nDrift > 0;
+    int nPending = abs(nDrift);
+    m_dwCorrectionPending = nPending;
+    if ( nPending > 2000 )
+    {
+        m_dwCorrectionPending = 0;
+        m_nCorrection = 0;
+    }
+    m_dwServerWeekTime = dwWeekTime;
+    m_timer.Reset();
+}
+
+// --- free functions of Game.cpp ----------------------------------------------------------------------
+
+// 0x83B1E0
+void ReadGraphicDriverDate()
+{
+    if ( !g_pCamera )
+        return;
+    char szPath[512];
+    GetSystemDirectoryA(szPath, MAX_PATH);
+    strcat_s(szPath, sizeof(szPath), "\\");
+    strcat_s(szPath, sizeof(szPath), g_pCamera->m_d3dSettings.pFullscreen_AdapterInfo->AdapterIdentifier.Driver);
+    HANDLE hFile = CreateFileA(szPath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
+                               FILE_ATTRIBUTE_NORMAL, NULL);
+    if ( hFile == INVALID_HANDLE_VALUE )
+        return;
+    FILETIME ftCreation;
+    FILETIME ftLastAccess;
+    FILETIME ftLastWrite;
+    FILETIME ftLocal;
+    GetFileTime(hFile, &ftCreation, &ftLastAccess, &ftLastWrite);
+    CloseHandle(hFile);
+    FileTimeToLocalFileTime(&ftLastWrite, &ftLocal);
+    SYSTEMTIME stDate;
+    FileTimeToSystemTime(&ftLocal, &stDate);
+    char szDate[256];
+    sprintf_s(szDate, sizeof(szDate), "%4d-%2d-%2d %02d:%02d", stDate.wYear, stDate.wMonth, stDate.wDay,
+              stDate.wHour, stDate.wMinute);
+    g_Game.m_settings.stGraphicDriverDate = stDate;
+    g_Game.m_settings.strGraphicDriverDate.assign(szDate, strlen(szDate));
+}
+
+// 0x83B360
+INT_PTR CALLBACK DriverDateDialogProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM /*lParam*/)
+{
+    if ( uMsg == WM_INITDIALOG )
+    {
+        RECT rcDesktop;
+        GetClientRect(GetDesktopWindow(), &rcDesktop);   // read but not used
+        RECT rcDialog;
+        GetClientRect(hDlg, &rcDialog);
+        AdjustWindowRect(&rcDialog, GetWindowLongA(hDlg, GWL_STYLE), FALSE);
+        int cx = rcDialog.right - rcDialog.left;
+        int cy = rcDialog.bottom - rcDialog.top;
+        MoveWindow(hDlg, (GetSystemMetrics(SM_CXSCREEN) - cx) / 2, (GetSystemMetrics(SM_CYSCREEN) - cy) / 2, cx, cy,
+                   TRUE);
+
+        // The message: its first "\n" (backslash, n) becomes a line break. Without one the result is
+        // the text, a line break and the text from its second character (npos + 2 wraps to 1).
+        LWString strText(TextTable_GetText(&g_nameTextTable, L"UILM_MSG_DRIVER_UPDATE")->c_str());
+        size_t nBreak = strText.find(L"\\n", 0, 2);
+        LWString strMessage(strText, 0, nBreak);
+        strMessage.append(L"\n", 1);
+        strMessage.append(LWString(strText, nBreak + 2, strText.size()), 0, LWString::npos);
+        SetWindowTextW(GetDlgItem(hDlg, 1002), strMessage.c_str());
+
+        strText.assign(TextTable_GetText(&g_nameTextTable, L"UILM_MSG_DRIVER_UPDATE_2")->c_str());
+        SetWindowTextW(GetDlgItem(hDlg, 1000), strText.c_str());
+        return TRUE;
+    }
+    if ( uMsg != WM_COMMAND )
+        return FALSE;
+
+    WORD wCommand = LOWORD(wParam);
+    if ( wCommand == IDOK )
+    {
+        // Setting\Exception.dat: version 0x10000, then the check flag.
+        char szPath[512];
+        sprintf_s(szPath, sizeof(szPath), "%s\\Setting\\Exception.dat", g_Game.m_szProgramDir);
+        HANDLE hFile = CreateFileA(szPath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        if ( hFile != INVALID_HANDLE_VALUE )
+        {
+            DWORD dwVersion = 0x10000;
+            DWORD dwWritten;
+            g_Game.m_settings.bCheckGraphicDriver = IsDlgButtonChecked(hDlg, 1000) == BST_UNCHECKED;
+            WriteFile(hFile, &dwVersion, sizeof(dwVersion), &dwWritten, NULL);
+            WriteFile(hFile, &g_Game.m_settings.bCheckGraphicDriver, 1, &dwWritten, NULL);
+            CloseHandle(hFile);
+        }
+    }
+    else if ( wCommand != IDCANCEL )
+    {
+        return FALSE;
+    }
+    EndDialog(hDlg, wCommand);
+    return TRUE;
+}
+
+// 0x8418D0
+void SendNetMessage(CMsgStreamBuffer* pMsg)
+{
+    BeginNetRequest(pMsg->m_wMsgID, TRUE);
+    if ( !g_bQueueNetMessages )
+    {
+        FlushNetMessageQueue();
+        SendNetMessageNow(pMsg);
+        return;
+    }
+
+    // Queue a copy of the message's bytes.
+    BYTE abData[0x1000];
+    pMsg->ReadBytes(abData, pMsg->m_nWritten);
+    CMsgStreamBuffer* pCopy = new CMsgStreamBuffer();
+    pCopy->m_wMsgID = pMsg->m_wMsgID;
+    pCopy->BeginWrite();
+    pCopy->WriteBytes(abData, pMsg->m_nWritten);
+    pCopy->BeginRead();
+    s_listQueuedNetMessages.push_back(pCopy);
+}
+
+// 0x841590
+void SendNetMessageNow(CMsgStreamBuffer* pMsg)
+{
+    SSentOpcode sent;
+    sent.wOpcode = pMsg->m_wMsgID;
+    sent.wTime = (WORD)(g_dwFrameTime / 100);
+    s_listSentOpcodes.push_back(sent);
+    if ( s_listSentOpcodes.size() > 500 )
+        s_listSentOpcodes.pop_front();
+
+    WORD wOpcode = pMsg->m_wMsgID;
+    CMsg* pNetMsg = g_pClientNet->vfptr->NewMessage(g_pClientNet, wOpcode, wOpcode == 0x704C);
+    if ( s_bShowSentOpcodes )
+    {
+        if ( g_pCGInterface )
+        {
+            wchar_t szLine[100];
+            swprintf_s(szLine, 100, L"(%03d) Message : 0x%04x", s_dwSentOpcodeLine, pMsg->m_wMsgID);
+            CGInterface_ShowSystemMessageByType(g_pCGInterface, 0, szLine);
+        }
+        if ( ++s_dwSentOpcodeLine > 999 )
+            s_dwSentOpcodeLine = 0;
+    }
+
+    BYTE abData[0x1000];
+    pMsg->ReadBytes(abData, pMsg->m_nWritten);
+    CMsg_WriteBytes(pNetMsg, abData, (WORD)pMsg->m_nWritten);
+    g_pClientNet->vfptr->SendMsg(g_pClientNet, pNetMsg);
+    if ( g_bDebugMode )
+        ++s_dwStatMessages;
+}
+
+// 0x841700
+void FlushNetMessageQueue()
+{
+    if ( g_bQueueNetMessages )
+        return;
+    for ( LList<CMsgStreamBuffer*>::Type::iterator it = s_listQueuedNetMessages.begin();
+          it != s_listQueuedNetMessages.end(); ++it )
+    {
+        CMsgStreamBuffer* pMsg = *it;
+        SendNetMessageNow(pMsg);
+        if ( pMsg )
+            delete pMsg;   // scalar deleting destructor (slot 0), flags 1
+    }
+    s_listQueuedNetMessages.clear();
+}
+
+// 0x841780
+BOOL BeginNetRequest(WORD wOpcode, BOOL bMarkPending)
+{
+    LHashMap<DWORD, DWORD>::Type::iterator itRequest = g_mapRequestOpcodes.find(wOpcode);
+    if ( itRequest == g_mapRequestOpcodes.end() )
+        return TRUE;
+    LHashMap<DWORD, DWORD>::Type::iterator itPending = g_mapRequestPending.find(itRequest->second);
+    if ( itPending == g_mapRequestPending.end() )
+        return TRUE;
+    if ( itPending->second == 1 )
+        return FALSE;
+    if ( bMarkPending )
+        itPending->second = 1;
+    return TRUE;
+}
+
+// 0x841840
+void EndNetRequest(WORD wAckOpcode)
+{
+    LHashMap<DWORD, DWORD>::Type::iterator itAck = g_mapAckOpcodes.find(wAckOpcode);
+    if ( itAck == g_mapAckOpcodes.end() )
+        return;
+    LHashMap<DWORD, DWORD>::Type::iterator itPending = g_mapRequestPending.find(itAck->second);
+    if ( itPending == g_mapRequestPending.end() )
+        return;
+    itPending->second = 0;
 }

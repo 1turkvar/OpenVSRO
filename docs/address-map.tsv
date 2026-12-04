@@ -22422,3 +22422,30 @@ sro_client	0x500250	sub_500250	CTextureCache::ReleaseNow
 sro_client	0x5008f0	sub_5008F0	AcquireCachedTextureByName
 sro_client	0x500460	sub_500460	ReleaseCachedTextureByName
 sro_client	0x500470	sub_500470	ReleaseCachedTextureNow
+sro_client	0x83a7a0	sub_83A7A0	CGame::OpenPackFiles
+sro_client	0x842ff0	sub_842FF0	CGame::PumpClientMessages
+sro_client	0x840760	sub_840760	CGame::PrepareSceneRendering
+sro_client	0x8423d0	sub_8423D0	CGame::RenderOverlay
+sro_client	0x83f4a0	sub_83F4A0	CGame::SelectSupportedDisplayMode
+sro_client	0x835000	sub_835000	CGame::ApplyVideoOptions
+sro_client	0x835280	sub_835280	CGame::ApplyAudioOptions
+sro_client	0x83b070	sub_83B070	CGame::InitializeEventRefObjIds
+sro_client	0x834f80	sub_834F80	CGame::GetEventRefObjId (inline accessor)
+sro_client	0x844310	sub_844310	CGame::LoadRegionCodes
+sro_client	0x842a00	sub_842A00	CGame::GetRegionName
+sro_client	0x834bf0	sub_834BF0	CGame::SetServerTimeBase
+sro_client	0x834c70	sub_834C70	CGame::GetCurrentServerTime
+sro_client	0x834d40	sub_834D40	CGame::GetCurrentServerTimeT
+sro_client	0x834df0	sub_834DF0	CGame::ResetServerTimeBase
+sro_client	0x834e60	sub_834E60	CGame::UpdateServerTimeDrift
+sro_client	0x834d80	sub_834D80	CGame::HasServerTimeBase (inline accessor)
+sro_client	0x834d90	sub_834D90	CGame::GetServerTimeSeconds (inline accessor)
+sro_client	0x83b1e0	sub_83B1E0	ReadGraphicDriverDate
+sro_client	0x83b360	DialogFunc	DriverDateDialogProc
+sro_client	0x8418d0	sub_8418D0	SendNetMessage
+sro_client	0x841590	sub_841590	SendNetMessageNow
+sro_client	0x841700	sub_841700	FlushNetMessageQueue
+sro_client	0x841780	sub_841780	BeginNetRequest
+sro_client	0x841840	sub_841840	EndNetRequest
+sro_client	0xba47d0	sub_BA47D0	CGFXMainFrame::CreatePackFileManager
+sro_client	0x842af0	sub_842AF0	CGame::ClearRegionNames (renamed)

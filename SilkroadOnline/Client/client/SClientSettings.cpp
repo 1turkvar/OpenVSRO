@@ -1,13 +1,10 @@
 #include "SClientSettings.h"
+#include <string.h>   // memset
 
 // 0x503360. The strings and timeCheck (0x8B0070) are constructed by their own constructors.
 SClientSettings::SClientSettings()
 {
-    wGraphicDriverYear = 0;
-    w0DE = 0;
-    dw0E0 = 0;
-    dw0E4 = 0;
-    dw0E8 = 0;
+    memset(&stGraphicDriverDate, 0, sizeof(stGraphicDriverDate));
     fLodHeightFactor = -0.09f;
     bCheckGraphicDriver = 1;
     fLodHeightBias = 1.3f;

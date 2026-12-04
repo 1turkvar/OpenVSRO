@@ -2,6 +2,7 @@
 #include "CCOSDataMgr.h"        // CCOSDataMgr, SCOSInfo (real COS record and its named fields)
 #include "CICPlayer.h"          // g_pLocalPlayer (the local character)
 #include "MsgStreamBuffer.h"    // CMsgStreamBuffer (real, ported) for the 0x70C5 pickup packet
+#include "CGame.h"              // SendNetMessage (0x8418D0) / BeginNetRequest (0x841780)
 #include <string.h>             // memcpy (real CRT)
 #include "CObj.h"               // CObj::IsKindOf
 #include "BSLib/BSDebug.h"      // BSAssertDialog (0x49E490)
@@ -35,9 +36,6 @@ extern const float* Entity_GetPos6C0(void* pObj);             // obj+0x6C0 (worl
 // Region-aware squared distance between two (region, xyz) points. Returns a double. 0x9ED1E0.
 extern double Region_SquaredDistance(WORD wRegionA, const float* pPosA, WORD wRegionB, const float* pPosB);
 
-// Network send of a built message, and the opcode-enabled gate. 0x8418D0 / 0x841780.
-extern void Net_SendMessage(CMsgStreamBuffer* pMsg);    // 0x8418D0
-extern bool Net_IsOpcodeEnabled(int nOpcode, int nSub); // 0x841780
 
 // BSAssert dialog (ported) used where the original asserts dwGIDItem != 0.
 
@@ -289,7 +287,7 @@ bool CDropItemManager::UpdatePetPickup(int nDtMs)
         if (!FindNearestPickupItem(byMode, wRegion, pSearchPos, &dwGid))
             continue;
 
-        if (Net_IsOpcodeEnabled(0x70C5, 0))
+        if (BeginNetRequest(0x70C5, FALSE))
         {
             CMsgStreamBuffer msg((WORD)0x70C5);
             DWORD dwCos = pCos->dwCosId;
@@ -297,7 +295,7 @@ bool CDropItemManager::UpdatePetPickup(int nDtMs)
             msg.WriteBytes(&dwCos, 4);
             msg.WriteBytes(&by, 1);
             msg.WriteBytes(&dwGid, 4);
-            Net_SendMessage(&msg);
+            SendNetMessage(&msg);
 
             // BUG(CL-0992): the original re-looks-up the GID here and ORs flag 0x2 without checking for
             // end(); the item was just confirmed present, so it is safe in practice, but there is no
