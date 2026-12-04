@@ -1,5 +1,6 @@
 #include "CRTGeometry.h"
 #include "CCompoundObj.h"    // m_owner->m_lodIndex (GetIndexBufferVariant)
+#include "CGlobalObj.h"      // g_GlobalObj (0x01112FB0): the dynamic batching switch
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the real engine pools backing the meshes/batches/caches
 #include <new>                        // placement new over a pool block (the mapped object ctors)
@@ -23,9 +24,6 @@ extern char g_meshPool_1114260;         // 0x1114260  CRTMesh pool (0x20 objects
 extern char g_dynamicMeshPool_11142B8;  // 0x11142B8  CRTMeshDynamic pool (0x30 objects)
 extern char g_batchPool_1114310;        // 0x1114310  SCRTGeometryBatchElem pool (0x80 objects)
 extern char g_geometryCachePool_1114368;// 0x1114368  SCRTGeometryCacheElem pool (0x50 objects)
-
-// --- global render switch read by the runtime-geometry builder. ------------------------------------
-extern int g_dynamicBatchEnabled_111314C;   // 0x111314C  nonzero enables dynamic batching
 
 // --- effect modifier-data factory / release (free __cdecl) and the per-effect / owner thiscalls. ---
 extern SCRTGeometryEffectElem* CreateGeometryEffectData_C0B460(int type);     // 0xC0B460
@@ -208,7 +206,7 @@ BOOL CRTGeometry::BuildRuntimeGeometry()
 {
     ClearRuntimeMeshes();
 
-    const int dynamicBatchEnabled = g_dynamicBatchEnabled_111314C;
+    const int dynamicBatchEnabled = g_GlobalObj.IsDynamicBatchEnabled();   // 0x0111314C (g_GlobalObj + 0x19C)
 
     for (LVector<SCRTGeometryBranchElem*>::Type::iterator bit = m_resource->branches.begin();
          bit != m_resource->branches.end(); ++bit)

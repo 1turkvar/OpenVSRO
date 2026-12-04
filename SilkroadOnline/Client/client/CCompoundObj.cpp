@@ -185,8 +185,6 @@ extern void       (__thiscall* PoolFreeAniMixer)(void* pool, CAniMixer* mix);  /
 extern void  (__thiscall* ResManager_ReleaseResourceRef)(void* manager, CResObject* res); // 0xBEBBD0
 
 
-extern int g_dynamicBatchEnabled;    // 0x111314C
-extern int g_lodThreshold;           // 0x1113150
 
 extern int   ValidateLod_BD04E0(int lod, int flag);                                // 0xBD04E0
 extern void  MergeBounds_C26A40(SCompoundBounds* dst, const SCompoundBounds* src); // 0xC26A40
@@ -844,7 +842,7 @@ int CCompoundObj::EnsureAnimationControllers(CResObject* resource)
         // helper has no distinct false return in the dump body, so initialization is taken to succeed.
     }
 
-    if (g_dynamicBatchEnabled)
+    if (g_GlobalObj.IsDynamicBatchEnabled())
     {
         m_resourceFlags0 |= (DWORD)Resource_QueryRenderFlags(resource, 0);
         m_resourceFlags1 |= (DWORD)Resource_QueryRenderFlags(resource, 1);
@@ -880,7 +878,7 @@ void CCompoundObj::RefreshResourceFlags()
 {
     m_resourceFlags0 = 0;
     m_resourceFlags1 = 0;
-    if (!g_dynamicBatchEnabled)
+    if (!g_GlobalObj.IsDynamicBatchEnabled())
         return;
     for (LMap<DWORD, CResObject*>::Type::iterator it = m_resources.begin(); it != m_resources.end(); ++it)
     {
@@ -1584,9 +1582,9 @@ double CCompoundObj::Update(int dt, int active, float emissionScale)
     {
         if (m_pModDriver)
             m_pModDriver->RefreshActiveMods((DWORD)remaining);
-        if (g_dynamicBatchEnabled)
+        if (g_GlobalObj.IsDynamicBatchEnabled())
         {
-            BOOL belowThreshold = (m_lodIndex < g_lodThreshold);
+            BOOL belowThreshold = (m_lodIndex < g_GlobalObj.GetBlendLodThreshold());
             if (m_resourceFlags0 == 1 && m_pSkeleton)
                 UpdateCompoundPhysiqueState_C526E0(this, belowThreshold);
             if (belowThreshold && (m_resourceFlags1 || m_resourceFlags0))

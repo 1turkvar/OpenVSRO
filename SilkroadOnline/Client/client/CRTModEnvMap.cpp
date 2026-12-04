@@ -2,9 +2,8 @@
 #include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 
-// Module globals this modifier reads (addresses in comments; named, not raw g_dword_).
-extern int g_rtModRenderEnabled_1113144;   // 0x1113144  master enable for the env/bump render passes
-// With no colour source the texture factor is the object light colour (CGlobalObj +0x1E0, 0x1113190).
+// The render-context fields this modifier reads: the detail level (+0x194, 0x1113144) switches its
+// passes on. With no colour source the texture factor is the object light colour (CGlobalObj +0x1E0, 0x1113190).
 
 // The animated mesh/material subobject m_field04 points to. Only the fields the passes touch are modeled.
 struct EnvMapMeshView
@@ -79,7 +78,7 @@ int CRTModEnvMap::Reserved04(int id, int /*param2*/, int* pStateFlags)
     result = MeetsContextThreshold();
     if (!result)
         return result;
-    if (!g_rtModRenderEnabled_1113144)
+    if (!g_GlobalObj.GetDetailLevel())
         return result;
 
     const EnvMapContextView* pCtx = reinterpret_cast<const EnvMapContextView*>(m_context08);
@@ -151,7 +150,7 @@ int CRTModEnvMap::Reserved05(int id, int* pStateFlags)
     }
 
     result = MeetsContextThreshold();
-    if (result && g_rtModRenderEnabled_1113144
+    if (result && g_GlobalObj.GetDetailLevel()
         && reinterpret_cast<const EnvMapContextView*>(m_context08)->signature4C == static_cast<int>(0xFF000000))
     {
         result = static_cast<int>(m_field04);

@@ -3,9 +3,6 @@
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include <string.h>
 
-// ---- engine globals (named; addresses in comments, never raw g_dword_) ------------------------------
-extern int g_texAniRenderParam_1113174;   // 0x1113174  render-mode argument passed to the context
-
 // 0xAA37F1 / 0xAA3AFE: engine matrix-conversion thunks (jump through off_EC772C / off_EC77B4). Index
 // owner 'free', still unnamed, so they keep their sub_ spelling with this explanatory note.
 extern "C" int __stdcall sub_AA37F1(void* dst, int src);
@@ -13,7 +10,7 @@ extern "C" int __stdcall sub_AA3AFE(void* dst, const float* src);
 
 // The context object CRTMod::m_context08 points to. Only vtable slot 6 (+0x18) is called: it returns the
 // current transform for the given render parameter.
-struct TexAniContextVtbl { void* _slots[6]; int (__thiscall* GetTransform)(void* self, int param); };
+struct TexAniContextVtbl { void* _slots[6]; int (__thiscall* GetTransform)(void* self, const D3DXMATRIX* pView); };
 struct TexAniContext     { TexAniContextVtbl* vtbl; };
 
 // The animated mesh/material subobject m_field04 points to. Only the fields the callbacks touch are
@@ -247,7 +244,7 @@ int CRTModTexAni::Reserved04(int id, int /*param2*/, int* pStateFlags)
         *pStateFlags |= 0x8000000u;
 
     TexAniContext* ctx = reinterpret_cast<TexAniContext*>(m_context08);
-    int transform = ctx->vtbl->GetTransform(ctx, g_texAniRenderParam_1113174);
+    int transform = ctx->vtbl->GetTransform(ctx, g_GlobalObj.GetView());   // 0x01113174 (g_GlobalObj + 0x1C4)
 
     BYTE scratchA[60];
     BYTE scratchB[64];

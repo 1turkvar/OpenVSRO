@@ -5,7 +5,6 @@
 extern "C" void __cdecl _invalid_parameter_noinfo(void);   // CRT: _SECURE_SCL range-check trap
 
 // Module globals (addresses in comments; named, not raw g_dword_).
-extern int g_rtModBumpEnabled_1113148;     // 0x1113148  master enable for the bump render pass
 extern int g_renderPassCounter_11143BC;    // 0x11143BC  running stage-token allocation counter
 
 // A pooled pointer-vector image ({proxy, first, last}); used by VectorAt's range check.
@@ -70,7 +69,7 @@ CRTModBumpEnv::~CRTModBumpEnv() {}
 int CRTModBumpEnv::Reserved04(int id, int param2, int* /*pStateFlags*/)
 {
     int result = MeetsContextThreshold();
-    if (!result || !g_rtModBumpEnabled_1113148)
+    if (!result || !g_GlobalObj.IsBumpMappingEnabled())
         return result;
 
     const BumpMeshView* pMesh = reinterpret_cast<const BumpMeshView*>(m_field04);
@@ -113,7 +112,7 @@ int CRTModBumpEnv::Reserved04(int id, int param2, int* /*pStateFlags*/)
 int CRTModBumpEnv::Reserved05(int id, int* /*pStateFlags*/)
 {
     int result = MeetsContextThreshold();
-    if (result && g_rtModBumpEnabled_1113148)
+    if (result && g_GlobalObj.IsBumpMappingEnabled())
     {
         const BumpMeshView* pMesh = reinterpret_cast<const BumpMeshView*>(m_field04);
         if (pMesh->id == id)
