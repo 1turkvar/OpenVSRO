@@ -24438,3 +24438,5 @@ sro_client	0x84a230	sub_84A230	CAvlTree<unsigned long,unsigned long>::RebalanceA
 sro_client	0x837280	sub_837280	fast_multi_map<unsigned long,unsigned long>::~fast_multi_map
 sro_client	0x83a330	sub_83A330	CheckFileExistsOrReportError
 sro_client	0x8f0860	sub_8F0860	SEventData::`scalar deleting destructor'
+sro_client	0x96f0b0	sub_96F0B0	CWorldMap_LocalInfo::GetData (COMDAT copy)
+sro_client	0xa58010	sub_A58010	CNavigatedObject::`scalar deleting destructor'
