@@ -14,23 +14,32 @@
 // use `this` except LoadSkillEffectTables, which sets m_bAniSet2).
 
 #include <windows.h>
+#include <d3dx9math.h>              // D3DXVECTOR3
 
 #include <functional>
 #include <hash_map>
+#include <hash_set>
 #include <set>
 
 #include "BSLib/PoolStl.h"          // LWString, std::allocator_nonthread
 
+class CStringProcessW;
+struct IDirect3DBaseTexture9;
 struct SCharLodData;
+struct SHitDigitTextures;
+struct SHitMarkTextures;
+struct SItemOptionVariantRecord;
+struct SItemTypeNumberRecord;
 struct SObjectDefinition;
+struct SSkillEffectDef;
 
 class CGlobalEffectManager
 {
 public:
     typedef std::set<DWORD, std::less<DWORD>, std::allocator_nonthread<DWORD> > IDSet;
-    typedef stdext::hash_map<DWORD, LWString> NameMap;
+    typedef stdext::hash_set<LWString> NameSet;
 
-    // 0xA9F220: both containers, then m_bAniSet2 = 0 and m_fValue = -2.0f.
+    // 0xA9F220: both containers, then m_bAniSet2 = 0 and m_dwNextEffectId = 0xC0000000.
     CGlobalEffectManager();
     // 0xA9EA70 (scalar deleting dtor 0xA9F2C0): the set is cleared first, then the members'
     // destructors run.
@@ -51,6 +60,17 @@ public:
     // 0xA95D30: the character effect record of dwRefObjId; on a miss the one of pFallback's
     // dwOrgObjID, then the default record. NULL when there is no default record.
     SCharLodData* FindCharLodData(DWORD dwRefObjId, const SObjectDefinition* pFallback);
+    // 0xA93900 (CCObjCharacter): the itemtypenumber.txt row of dwItemId's option number with the
+    // highest level (byColumn2) not above dwLevel; NULL when the item has no option or no such row.
+    SItemTypeNumberRecord* FindItemTypeNumberRecord(DWORD dwItemId, DWORD dwLevel);
+    // 0xA93A80: the option variant rows of dwItemId (itemrare.txt / itemoptionefp.txt); NULL if none.
+    LVector<SItemOptionVariantRecord>::Type* FindItemOptionVariants(DWORD dwItemId);
+    // 0xA95DC0: the skill effect definition of nSkillId (a skill with a Basic_Original uses the
+    // original's). A miss shows a line in the system message window when the local player has
+    // account flag 0, and returns NULL.
+    SSkillEffectDef* FindSkillEffectDef(int nSkillId);
+    // 0xA95F10: the skill effect definition named strName; NULL if none.
+    SSkillEffectDef* FindSkillEffectDefByName(const LWString& strName);
 
     // CGame::ShutdownGame 0x844180:
     // 0xA95A70 (index ClearGlobalModelRecords): the item option map and the type-number table.
@@ -64,12 +84,13 @@ public:
 public:
     IDSet       m_setID;        // +04
     bool        m_bAniSet2;     // +10 the last "#section" was skillaniset2 (skillaniset: false)
-    float       m_fValue;       // +14 -2.0f
-    NameMap     m_mapName;      // +18
+    DWORD       m_dwNextEffectId;   // +14 0xC0000000 (stored as the float -2.0f): the next id of a skill
+                                    //     effect row whose name resolves to no id (ReadSkillEffectRecord)
+    NameSet     m_setDisabledName;  // +18 skillaniset2 rows switched off (first column 0), by name
 };
 
 C_ASSERT(sizeof(CGlobalEffectManager::IDSet) == 0x0C);
-C_ASSERT(sizeof(CGlobalEffectManager::NameMap) == 0x28);
+C_ASSERT(sizeof(CGlobalEffectManager::NameSet) == 0x28);
 C_ASSERT(sizeof(CGlobalEffectManager) == 0x40);
 
 extern CGlobalEffectManager g_GlobalEffectManager;   // 0x0110AF80
@@ -77,3 +98,24 @@ extern CGlobalEffectManager g_GlobalEffectManager;   // 0x0110AF80
 // 0xA7B2F0 (index GlobalEffectManagerAssertFail): the assert of GlobalEffectManager.cpp ("LINE:%d
 // <%s> <%s>": the skilleffect.txt line being read, pszExpression, the current effect name).
 void GlobalEffectAssert(const char* pszExpression);
+
+// 0xA7B330: "a,r,g,b" of the effect text as one ARGB value (the first number in the high byte).
+DWORD ReadPackedEffectColor(CStringProcessW* pStr);
+// 0xA7F5A0: "none" (*pvOut zeroed, FALSE) or "x,y,z" into *pvOut (TRUE).
+BOOL ReadOptionalEffectVector(CStringProcessW* pStr, D3DXVECTOR3* pvOut);
+
+// 0xA950A0: the id of a skill code name (*pbGroup = 0), of a skill line's code name (the first skill
+// of the line; *pbGroup = 1), of a system effect name (SYSTEM_*) or of a skill effect name of
+// skilleffect.txt; 0 when none. pbGroup may be NULL.
+int ResolveNameToId(const wchar_t* pszName, int* pbGroup);
+// 0xA95240: ResolveNameToId, or a new id (from 0xC1000000 up) filed under pszName.
+int RegisterSkillEffectName(const wchar_t* pszName, int* pbGroup);
+// 0xA9C090: a new zeroed skill effect definition filed under pszName (asserts the name is new).
+SSkillEffectDef* CreateSkillEffectRecord(const wchar_t* pszName);
+
+// The texture blocks of LoadHitCountResources (0xA92F70).
+extern IDirect3DBaseTexture9**  g_ppCommonIconTextures;     // 0x0110AB38 12 common icons (job, party, fortress marks)
+extern SHitMarkTextures*        g_pHitMarkTextures;         // 0x0110AB3C
+extern SHitDigitTextures*       g_paHitDigitTextures;       // 0x0110AB40 ten digits
+// The flag icon of each siege fortress, by fortress id.
+extern LMap<DWORD, IDirect3DBaseTexture9*>::Type g_fortressIconTextures;   // 0x0110AF70

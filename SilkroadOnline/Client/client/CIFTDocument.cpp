@@ -1,20 +1,11 @@
 #include "client/CIFTDocument.h"
 #include "GFXFileManager/FileManager.h"   // IFileManager (ported): Open(11)/Close(17)/Write(19)
+#include "client/IFTText.h"               // ReadLine (0xB37C40)
 
 #include <windows.h>
 #include <stdio.h>    // sprintf_s
 #include <string.h>   // strncmp, strchr, strlen
 
-// ------------------------------------------------------------------------------------------------
-// Free .ift text helpers (owner free; IFT text parsing, not yet ported as a class). Declared at their
-// addresses; they resolve when the IFT text-helper obj lands. They are NOT members of any ported class.
-// ------------------------------------------------------------------------------------------------
-
-// 0xB37C40: read one line of the open file into pszLine (wraps the 0xB37A30 line reader). Returns
-// nonzero while a line was read, 0 at end of file.
-extern int ReadLine(IFileManager* pFileManager, HANDLE hFile, char* pszLine);
-// 0xB36F20: skip one comma/whitespace-delimited field and return the pointer just past it.
-extern char* SkipField(char* psz);
 
 // ------------------------------------------------------------------------------------------------
 // Lifecycle
@@ -131,7 +122,6 @@ CIFTSection* CIFTDocument::FindSectionByName(const char* pszName)
 
 // 0xB39180: write the whole document. The file manager path and the raw Win32 path are the two arms of
 // the original. Every Write / WriteToFile result is ignored (quirk).
-// TODO reconcile: CIFTSection::WriteToFile is still a stub body (returns 0) in CIFTSection.cpp.
 char CIFTDocument::SaveToFile(IFileManager* pFileManager, const char* pszFileName)
 {
     HANDLE hFile;
@@ -166,7 +156,6 @@ char CIFTDocument::SaveToFile(IFileManager* pFileManager, const char* pszFileNam
 }
 
 // 0xB37E80: parse the .ift text file into sections.
-// TODO reconcile: CIFTSection::ReadFromFile is still a stub body (returns 0) in CIFTSection.cpp.
 char CIFTDocument::LoadFromFile(IFileManager* pFileManager, const char* pszFileName)
 {
     ClearSections();        // virtual slot 5
@@ -203,9 +192,9 @@ char CIFTDocument::LoadFromFile(IFileManager* pFileManager, const char* pszFileN
 
         CIFTSection* pSection = CreateSection(pszSectionName);           // virtual slot 1
 
-        // The two fields after the section name are read and discarded.
-        char* pszRest = SkipField(pszComma + 1);
-        SkipField(pszRest);
+        // The quoted RECT and FLOAT values after the section name.
+        char* pszRest = pSection->m_varRect.ReadQuotedValue(pszComma + 1);
+        pSection->m_varFloat.ReadQuotedValue(pszRest);
 
         pSection->ReadFromFile(pFileManager, hFile);
     }

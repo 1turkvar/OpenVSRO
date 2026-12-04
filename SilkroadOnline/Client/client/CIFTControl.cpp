@@ -1,8 +1,8 @@
 #include "client/CIFTControl.h"
+#include "client/IFTText.h"             // ReadLine, FindInterfaceTypeByName, WriteText, g_aszIFTTypeName
 
-// SIFTVariable value setter (thiscall; its body lives in SIFTVariable's TU and is not fully analysed
-// yet, so it is wired as a typed extern rather than re-derived). value NULL -> empty value.
-extern void (__thiscall* SIFTVariable_SetFromString)(SIFTVariable*, const char* pszValue);  // 0xB367B0
+#include <stdio.h>      // sprintf_s
+#include <string.h>     // strcmp, strchr
 
 // 0xB3C020
 CIFTControl::CIFTControl()
@@ -70,7 +70,7 @@ SIFTVariable* CIFTControl::SetVariable(const char* pszName, int nType, const cha
     LString strKey(pszName);
     SIFTVariable* pVar = &m_mapVariables[strKey];       // creates SIFTVariable(-1,0) if absent
     pVar->SetType(nType);                               // 0xB36380 (quirk 3: retypes/resets)
-    SIFTVariable_SetFromString(pVar, pszValue);         // 0xB367B0
+    pVar->SetFromString(pszValue);                      // 0xB367B0
     return pVar;
 }
 
@@ -86,18 +86,59 @@ SIFTVariable* CIFTControl::FindVariableByName(const char* pszName)
     return &it->second;
 }
 
-// 0xB3C110 / 0xB3B270: the .ift text serialisers. DEFERRED. Both method bodies exist in the binary,
-// but a faithful port needs (a) SIFTVariable::SetFromString / ParseValue / QuoteInterfaceValue,
-// whose bodies are not in the available analysis, (b) the interface-type-name lookup and line
-// reader free functions, and (c) the file-manager write slot (vtbl+0x4C, slot 19) whose exact
-// IFileManager type is unresolved. Left as a documented defer per PORTING_RULES; wire up once those
-// helpers and the file-manager interface are dumped. The data model above is complete.
-int CIFTControl::ReadFromFile(void* /*pFileManager*/, HANDLE /*hFile*/)
+// 0xB3C110: the lines carry two leading tabs. A line without '=' or ',' dereferences NULL
+// (BUG(CL-2004)); the "\t{" search does not stop at end of file either.
+int CIFTControl::ReadFromFile(IFileManager* pFileManager, HANDLE hFile)
 {
-    return 0;
+    char szLine[0x400];
+    do
+        ReadLine(pFileManager, hFile, szLine);
+    while (strcmp(szLine, "\t{") != 0);
+
+    int nResult;
+    while ((nResult = ReadLine(pFileManager, hFile, szLine)) != 0)
+    {
+        if (!szLine[0])
+            continue;
+        if (strcmp(szLine, "\t}") == 0)
+            return nResult;
+
+        char* pszName = szLine + 2;
+        char* pszType = strchr(pszName, '=');
+        *pszType++ = 0;
+        char* pszValue = strchr(pszType, ',');
+        *pszValue++ = 0;
+
+        SIFTVariable* pVar = SetVariable(pszName, FindInterfaceTypeByName(pszType), NULL);
+        pVar->ReadQuotedValue(pszValue);
+        if (strcmp("Rect", pszName) == 0)
+            m_pRect = pVar;
+        else if (strcmp("Color", pszName) == 0)
+            m_pColor = pVar;
+        else if (strcmp("SubSection", pszName) == 0)
+            m_pSubSection = pVar;
+    }
+    return nResult;
 }
 
-int CIFTControl::WriteToFile(void* /*pFileManager*/, HANDLE /*hFile*/)
+// 0xB3B270
+int CIFTControl::WriteToFile(IFileManager* pFileManager, HANDLE hFile)
 {
-    return 0;
+    char szLine[0x400];
+    sprintf_s(szLine, 0x400, "\t%s:%s\r\n\t{\r\n", m_strName.c_str(), m_strTypeName.c_str());
+    WriteText(pFileManager, hFile, szLine);
+
+    for (LMap<LString, SIFTVariable>::Type::iterator it = m_mapVariables.begin();
+         it != m_mapVariables.end(); ++it)
+    {
+        SIFTVariable& var = it->second;
+        LString strValue = var.ToQuotedString();
+        // An out-of-range type tag indexes past the name table (as in the original).
+        sprintf_s(szLine, 0x400, "\t\t%s=%s,%s\r\n", var.m_strName.c_str(), g_aszIFTTypeName[var.m_nType],
+                  strValue.c_str());
+        WriteText(pFileManager, hFile, szLine);
+    }
+
+    sprintf_s(szLine, 0x400, "\t}\r\n");
+    return WriteText(pFileManager, hFile, szLine);
 }

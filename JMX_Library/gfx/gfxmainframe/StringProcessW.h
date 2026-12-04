@@ -50,6 +50,14 @@ public:
         m_nPos = nPos > m_nLen ? 0 : nPos;
         return nPos;
     }
+    // Inline only (name from the effect readers' assert "pStr->GetData() == ','"): the character
+    // at the position, stepped over; 0 at the end (the position then stays).
+    wchar_t GetData()
+    {
+        if (m_nPos >= m_nLen)
+            return 0;
+        return m_pszLine[m_nPos++];
+    }
     // 0x4E8D30 (no caller; owner from its place between the inline members)
     void ResetPos()
     {

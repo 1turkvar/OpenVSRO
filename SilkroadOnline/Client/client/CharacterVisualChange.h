@@ -7,12 +7,11 @@
 class CStringProcessW;        // gfx/gfxmainframe/StringProcessW.h (the wide token reader)
 struct STRING_SEPARATORS_W;   // gfx/gfxmainframe/StringSeparatorsW.h
 
-// The game character the Condition predicates apply/restore a visual change on (CICharactor.h). Only a
-// pointer is used in the slot signatures, so a forward declaration is enough here. NOTE: this is NOT the same view as CharacterVisualChange::
-// Context (the CCObjCharacter equipment-query view used by the CObject factory slots). They may be the
-// same underlying game object, but no caller in scope links them, and the two views occupy non-overlapping
-// offsets, so they are modelled separately. See CObject::ApplyVisualChange / Condition::EvaluatePrimary.
+// The game character the Condition predicates apply/restore a visual change on (CICharactor.h), and its
+// equipment-wearing model (CCObjCharacter.h) that the CObject factory slots query. Only pointers are used
+// in the slot signatures, so forward declarations are enough here.
 class CICharactor;
+class CCObjCharacter;
 
 // CharacterVisualChange — enclosing scope for the visual-change condition types. Its nested Condition
 // base (RTTI .?AUCondition@CharacterVisualChange@@, vftable 0x00D81AAC, 6 slots) and the CObject record
@@ -95,7 +94,7 @@ struct CharacterVisualChange
         int         nValue08;        // +0x08  ReadInt
         int         nValue0C;        // +0x0C  ReadInt
         int         nValue10;        // +0x10  ReadInt
-        const void* pAnimationSet;   // +0x14  the animation-set table entry of the first token
+        const LString* pAnimationSet; // +0x14  the animation-set table entry of the first token
                                      //        (FindAnimationSetByName 0xA5B300); NULL for L"xxx"
         LWString    strVisual[2];    // +0x18, +0x34  [0] used when the target's secondary slot is off, [1] on
     };
@@ -119,26 +118,6 @@ struct CharacterVisualChange
         LString strVisual;  // +0x14  the chosen visual name, converted to narrow
     };
 
-    // The context passed to BuildVisualOutput. Only +0x04 (the visual target) is read.
-    struct IVisualTarget;
-    struct Context
-    {
-        int           reserved_00;  // +0x00
-        IVisualTarget* pTarget;     // +0x04
-    };
-
-    // Foreign (unported) interface the context points at; BuildVisualOutput calls one slot on it. Modeled
-    // as a typed vtable so the call reads as a named method, not raw slot arithmetic.
-    struct IVisualTarget
-    {
-        struct Vtbl
-        {
-            void* slot00_12[13];                             // slots 0..12 (not used here)
-            BOOL (__thiscall* UseSecondaryVisual)(IVisualTarget*);  // slot 13 (+0x34), BOOL, no args
-        };
-        const Vtbl* vfptr;  // +0x00
-    };
-
     // CharacterVisualChange::CObject (RTTI .?AV...@CharacterVisualChange@@, vftable 0xD81C34, 7 slots,
     // object extent 0x10). Owns a polymorphic Condition and a VisualData record.
     class CObject
@@ -159,15 +138,15 @@ struct CharacterVisualChange
 
         // slot 2 (0x4EA860): build the visual output string for a context. The first parameter is
         // the character being queried (CObjItem/CObjAvartar read equipment through it).
-        virtual int BuildVisualOutput(const Context* pContext, VisualOutput* pOut);
+        virtual int BuildVisualOutput(const CCObjCharacter* pChar, VisualOutput* pOut);
 
         // slot 3 (0x4E8790): ignores its argument, returns 1. True parameter is the character being
         // queried (the CObjItem override 0x4E8830 reads its equipment); the base body ignores it.
-        virtual int AcceptRequest(const Context* pChar);
+        virtual int AcceptRequest(const CCObjCharacter* pChar);
 
         // slot 4 (0x4E87A0): ignores its argument, returns 0. (Distinct slot from RejectRequest.)
         // True parameter is the character being queried (CObjItem override 0x4E8870).
-        virtual int RejectSecondaryRequest(const Context* pChar);
+        virtual int RejectSecondaryRequest(const CCObjCharacter* pChar);
 
         // slot 5 (0xB436FD __purecall): derived factory, creates the owned Condition.
         virtual Condition* CreateCondition() = 0;

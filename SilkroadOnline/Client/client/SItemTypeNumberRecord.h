@@ -7,7 +7,11 @@
 // SItemTypeNumberRecord: one row of resinfo\itemtypenumber.txt (CGlobalEffectManager::
 // LoadItemOptionAndTypeNumberTables 0xA9F2E0). The rows of a type number are kept in a vector of
 // the type-number table (vector append 0xA9A050, element destructor range 0xA812B0). No RTTI; name
-// ours. The readers of the fields are not ported, so the fields are named after their columns.
+// ours. A row is the glow of an item at a plus level (FindItemTypeNumberRecord 0xA93900):
+// CCObjCharacter::ApplyItemVisualEffects hands it to the engine model (ICompoundObj::
+// ConfigureGeometryEffect, slot 50: afColumn3 / strColumn4 / afColumn7 / afColumn8 by address, the
+// rest by value); their roles inside the engine are not recovered, so the fields keep their column
+// names.
 struct SItemTypeNumberRecord
 {
     BYTE    byColumn2;        // +0x00 column 2 (atol)

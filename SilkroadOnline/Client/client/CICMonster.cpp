@@ -1,4 +1,5 @@
 #include "CICMonster.h"
+#include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
@@ -24,6 +25,7 @@
 #include "SScreenVertexBufferView.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "TypeID.h"                             // STypeID: the trade-job monster predicates
+#include "GlobalEffectManager.h"   // g_ppCommonIconTextures (0..2 job icons, 4 name flag, 5 monster marker, 6..11 siege marks)
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class records (each class's slot 0 returns its record) and CICMonster's class id.
@@ -41,9 +43,6 @@ extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
 // the record of a fixed id).
 extern SObjectDefinition* g_pSubstituteMonsterRecord;   // 0x00EF1A7C
 
-// The default animation name of a rider (an LString global).
-extern LString g_strRiderAnimation;      // 0x00EC62F0
-
 // The avatar character ids of the global data manager (0xEEDF08; inline accessors 0x8CB860 / 0x8CB880):
 // the vectors at +0x294 (Chinese) and +0x2BC (European).
 struct SAvatarListsView
@@ -58,8 +57,6 @@ C_ASSERT(offsetof(SAvatarListsView, chineseAvatarIds)  == 0x294);
 C_ASSERT(offsetof(SAvatarListsView, europeanAvatarIds) == 0x2BC);
 extern SAvatarListsView g_avatarListsView;      // 0x00EEDF08 (same object as g_GlobalDataManager)
 
-// The 12 common icon textures (operator new 0x30 at 0x0110AB38); entry 5 is the monster marker icon.
-extern IDirect3DBaseTexture9** g_ppCommonIconTextures;  // 0x0110AB38
 
 // The device texture / stage-state caches and frame statistics.
 
@@ -390,7 +387,7 @@ void CICMonster::ReadSpawnData(CMsgStreamBuffer* pMsg)
     pRide->m_byRideMode = m_pLodData->byRideMode;
     pRide->LoadModelWithFallback(m_pLodData->pRideModelFile, 1);
     pRide->SetRiderGid(this);
-    pRide->SetAnimation(&g_strRiderAnimation, 0, 0, 0, 0, 1.0f, 1.0f);   // slot 45
+    pRide->SetAnimation(&g_aAnimationSetNames[ANIMSET_CART], 0, 0, 0, 0, 1.0f, 1.0f);   // slot 45
 
     pRide->m_movement.serverPos = m_movement.serverPos;
     // The place block CIObject +0x74 .. +0x8F (cell, mesh object, region, position, heading).

@@ -1,7 +1,8 @@
 #include "CObjAvartar.h"
 
 #include "Condition_Avartar.h"              // the owned condition class (Condition_* batch)
-#include "CharacterVisualChangeForeign.h"   // CCObjCharacter_FindVisualKey / g_GlobalDataManager
+#include "CCObjCharacter.h"                 // the queried character model
+#include "Data/RefShopLookups.h"            // SItemRecord, g_GlobalDataManager (0x93F5F0 item lookup)
 
 typedef CharacterVisualChange::Condition   Condition;
 typedef CharacterVisualChange::VisualData  VisualData;
@@ -27,7 +28,7 @@ VisualData* CharacterVisualChange::CObjAvartar::CreateVisualData()
 // character, then read that item's visual name. BUG: the base-item fallback lookup is dereferenced
 // without a null check (a release crash if the base item is gone) and there is no HasRequiredReference
 // gate as CObjItem has.
-int CharacterVisualChange::CObjAvartar::BuildVisualOutput(const Context* pChar, VisualOutput* pOut)
+int CharacterVisualChange::CObjAvartar::BuildVisualOutput(const CCObjCharacter* pChar, VisualOutput* pOut)
 {
     pOut->nField10 = 0;
     pOut->byFlag   = 0;
@@ -39,7 +40,7 @@ int CharacterVisualChange::CObjAvartar::BuildVisualOutput(const Context* pChar, 
     if (!pChar)
         return 0;
 
-    int nKey = CCObjCharacter_FindVisualKey(pChar, m_dwID);
+    int nKey = pChar->FindItemByVisual(m_dwID);
     if (nKey == -1)
         return 0;
 

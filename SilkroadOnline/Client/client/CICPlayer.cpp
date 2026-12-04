@@ -104,9 +104,6 @@ extern void (__thiscall* SetGameMenuBtnState2)(void* pButtons, BYTE bOn);       
 extern void (__thiscall* SetGameMenuBtnState3)(void* pButtons, BYTE bOn);                       // 0x5A5390
 extern void (__thiscall* SetGameMenuBtnState4)(void* pButtons, BYTE bOn);                       // 0x5A53B0
 extern void (__thiscall* SetFiveButtonsState)(void* pButtons, BYTE bOn);                        // 0x5A54E0
-// CMessageBoxManager::CreateMessageBox (unported; receiver = the CGInterface member +0x748).
-extern void (__thiscall* CMessageBoxManager_CreateMessageBox)(void* pMgr, SGInterfaceView* pOwner, int nType,
-                                                              BYTE byParam, DWORD dwGID, LWString strText); // 0x6EC5D0
 // CAutoPotion::UpdatePotionThreshold (unported; nKind 0 = HP, 1 = MP).
 extern void (__thiscall* CAutoPotion_UpdatePotionThreshold)(CAutoPotion* pPotion, int nKind);   // 0x82CDB0
 // The movement-mode request (free, cdecl).
@@ -727,8 +724,9 @@ void CICPlayer::OnTimer(DWORD dwTimerId)
     {
         if (m_wActiveStates & kStateDeathBit)
         {
-            CMessageBoxManager_CreateMessageBox(g_pCGInterface->msgBoxManager, g_pCGInterface, 3,
-                                                g_pCGInterface->byUnknown648, g_dwLocalPlayerGID, LWString(L""));
+            // The interface is the parent window (CGInterface derives from CGWnd; the view does not).
+            g_pCGInterface->msgBoxManager.CreateMessageBox(reinterpret_cast<CGWnd*>(g_pCGInterface), 3,
+                                                           g_pCGInterface->byUnknown648, g_dwLocalPlayerGID, LWString(L""));
         }
         KillTimer(TIMER_DEATH_MESSAGE);
     }

@@ -1519,6 +1519,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceVariable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFTVariable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceControl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IFTText.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTControl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceSection.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTSection.obj \
@@ -1541,6 +1542,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPhysiqueModifier.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDropItemManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCObjAnimation.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CCObjCharacter.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMsgHooker.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CVisibleChecker.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CScreenDistortion.obj \
@@ -1600,6 +1602,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TeleportLink.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\ActionWndData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\DropGoldData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\SNpcCustomizationRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\GameGuideData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\LevelData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\LevelGoldData.obj \
@@ -1631,6 +1634,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\JArchiveMem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MsgStreamBuffer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientMsg.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CommaFloatParse.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EffectEnumTables.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IResourceMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ResourceMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObj.obj \
@@ -1707,6 +1712,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTextBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SUIEventInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMessageBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CMessageBoxManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLLayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIRMManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNInterfaceManager.obj \
@@ -1882,6 +1888,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFUpdater.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGhachaItemSetData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLParser.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\PMLTagPools.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SPMLDocument.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SPMLTableInfo.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\EngineMath.obj \

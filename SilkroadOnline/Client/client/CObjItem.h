@@ -11,9 +11,9 @@ class CharacterVisualChange::CObjItem : public CharacterVisualChange::CObject
 public:
     CObjItem();   // 0x4E9A50 (base ctor zeroes the fields; this installs the CObjItem vftable)
 
-    virtual int         BuildVisualOutput(const Context* pChar, VisualOutput* pOut);  // slot 2, 0x4EA960
-    virtual int         AcceptRequest(const Context* pChar);                          // slot 3, 0x4E8830
-    virtual int         RejectSecondaryRequest(const Context* pChar);                 // slot 4, 0x4E8870
+    virtual int         BuildVisualOutput(const CCObjCharacter* pChar, VisualOutput* pOut);  // slot 2, 0x4EA960
+    virtual int         AcceptRequest(const CCObjCharacter* pChar);                          // slot 3, 0x4E8830
+    virtual int         RejectSecondaryRequest(const CCObjCharacter* pChar);                 // slot 4, 0x4E8870
     virtual Condition*  CreateCondition();                                            // slot 5, 0x4E9A70
     virtual VisualData* CreateVisualData();                                           // slot 6, 0x4EA260
 };

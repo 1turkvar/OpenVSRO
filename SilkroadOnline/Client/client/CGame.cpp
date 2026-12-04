@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager (winsock2.h before windows.h)
+#include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CGame.h"
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "client.h"                             // TopLevelExceptionFilter, g_bDebugMode
@@ -7,7 +8,7 @@
 #include "GFXFileManager/JArchiveFm.h"          // CJArchiveFm (divisioninfo.txt)
 #include "CRuntimeClassRegistry.h"              // g_RuntimeClassRegistry (the first process)
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
-#include "CDataManagerCore.h"                   // CharacterVisualChange::CDataManagerCore
+#include "CDataManager.h"                       // g_charVisualChangeData (0xEE73C0)
 #include "DistanceIndexes.h"
 #include "CGWorld.h"                            // g_pGWorld (the world loader)
 #include "BSLib/BSDebug.h"                      // BSAssertDialog (0x49E490)
@@ -131,7 +132,6 @@ extern DWORD               g_dwRenderBatchLimit;
 struct SGInterfaceView;
 extern DWORD (__thiscall* CGInterface_GetActionBindingValue)(SGInterfaceView* pInterface, int nSide,
                                                              WORD wActionId);                    // 0x789300
-extern LString g_strDefaultAnimName;           // 0x00EC6280 the default animation name
 
 // Audio.
 
@@ -140,8 +140,6 @@ extern void (__thiscall* CCharacterDependentData_ClearTrainingCampMembers)(SChar
 extern void ShutdownAsyncObjects();                                                                   // 0x4FFAA0
 
 // The game data (LoadGameData).
-// 0xEE73C0: the character visual-change table (really the derived CDataManager).
-extern CharacterVisualChange::CDataManagerCore g_charVisualChangeData;
 // LoadGameData's helpers (Game.cpp; defined before CGame::LoadGameData).
 static void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE byOption);            // 0x840670
 static void InitializeSiegeFortressObjects();                                                         // 0x840A80
@@ -2535,7 +2533,7 @@ int BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel)
             if (bSecondSide == ((pRecord->wValue20 & 1) != 0))
             {
                 pSlot->bAnimating = 1;
-                PlayModelAnimation(pSlot->pModel, g_strDefaultAnimName, (pRecord->wValue20 & 2) ? 61 : 0, 0, 200, 0,
+                PlayModelAnimation(pSlot->pModel, g_aAnimationSetNames[ANIMSET_DEFAULT], (pRecord->wValue20 & 2) ? 61 : 0, 0, 200, 0,
                                    1.0f, 1.0f);
             }
             else

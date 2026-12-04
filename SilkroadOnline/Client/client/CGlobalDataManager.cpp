@@ -2878,6 +2878,15 @@ DWORD CGlobalDataManager::LoadCharacterRecord(CStringProcessW* pLine)
 // Skills: on-demand records, indexes, mastery slots, level links and chains
 // ================================================================================================
 
+// 0x9376F0
+LVector<DWORD>::Type* CGlobalDataManager::FindSkillGroup(DWORD dwGroupId)
+{
+    LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator it = m_mapSkillIdsByGroup.find(dwGroupId);
+    if (it == m_mapSkillIdsByGroup.end())
+        return NULL;
+    return it->second;
+}
+
 // 0x93F250
 CSkillData* CGlobalDataManager::FindSkillDataOnDemand(DWORD dwSkillId)
 {

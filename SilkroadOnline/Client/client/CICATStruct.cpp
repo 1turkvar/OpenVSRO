@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // SNavCallBack (winsock2.h before windows.h)
+#include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CICATStruct.h"
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "CEntityManager.h"
@@ -417,7 +418,6 @@ void CICATStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
 // ---------------------------------------------------------------------------------------------------
 // The structure visual table and the structure registry (free functions of ICATStruct.cpp)
 
-extern LString g_strDefaultAnimName;            // 0x00EC6280 the default animation name
 
 namespace
 {
@@ -685,8 +685,8 @@ int UpdateStructureAnimation(DWORD dwFortressId, DWORD dwStructId, int nDirectio
         pSlot->bAnimating = 0;
         if (pSlot->pModel)
         {
-            StopModelAnimation(pSlot->pModel, g_strDefaultAnimName, 0, 0);
-            StopModelAnimation(pSlot->pModel, g_strDefaultAnimName, 61, 0);
+            StopModelAnimation(pSlot->pModel, g_aAnimationSetNames[ANIMSET_DEFAULT], 0, 0);
+            StopModelAnimation(pSlot->pModel, g_aAnimationSetNames[ANIMSET_DEFAULT], 61, 0);
         }
     }
 
@@ -701,6 +701,6 @@ int UpdateStructureAnimation(DWORD dwFortressId, DWORD dwStructId, int nDirectio
     if (nDirection > 0 || bWasAnimating)
         pSlot->bAnimating = 1;
     if (pSlot->pModel)
-        PlayModelAnimation(pSlot->pModel, g_strDefaultAnimName, (wFlags & 2) ? 61 : 0, 0, 200, 0, 1.0f, 1.0f);
+        PlayModelAnimation(pSlot->pModel, g_aAnimationSetNames[ANIMSET_DEFAULT], (wFlags & 2) ? 61 : 0, 0, 200, 0, 1.0f, 1.0f);
     return bWasAnimating;
 }

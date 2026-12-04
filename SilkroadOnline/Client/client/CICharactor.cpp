@@ -1,4 +1,6 @@
 #include "CICharactor.h"
+#include "CCObjCharacter.h"               // the character model (m_pAnimation)
+#include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "CEntityManager.h"
 #include "CGWorld.h"                    // g_pGWorld (the terrain light)
@@ -91,9 +93,6 @@ extern const wchar_t g_szMonsterRankTextKey[];       // 0x00DA51E4
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
 // CIDecoAppear (owner of the record 0x110A770): fade the entity dwTargetEntityId in over fSeconds.
 extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds); // 0xA48A20
-// The ray / bounding-box test (free; pDir is also passed in ECX by the original).
-extern double (__cdecl* RayBoundingBoxDistance)(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3* pDir,
-                                                const SCompoundBounds* pBounds, void* pTransform);  // 0xA5B000
 // The text table lookups (free; receiver = the table).
 // CQuestManager::FindActiveQuest (unported): the active quest of the NPC dwGID, or NULL. The local
 // player's quest manager is CICPlayer::m_pQuestManager (+0x20D0, inline getter 0x9D4C60).
@@ -103,8 +102,6 @@ class CQuestManager;
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
-// The default animation name of a rider (an LString global).
-extern LString g_strRiderAnimation;                                                             // 0x00EC62F0
 // CIDecoSkill::BeginSkill (unported).
 extern void (__thiscall* CIDecoSkill_BeginSkill)(CIEntity* pSkill, DWORD dwSkillId);           // 0xA53610
 // The record type predicate (free; receiver = the record).
@@ -784,7 +781,7 @@ float CICharactor::IntersectRay(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3* p
     ICompoundObj* pModel = GetCompoundObj();
     if (!pModel)
         return -1.0f;
-    return (float)RayBoundingBoxDistance(pOrigin, pDir, &m_bounds, pModel->GetTransform());
+    return (float)RayDistanceToBounds(pOrigin, pDir, &m_bounds, pModel->GetTransform());
 }
 
 // 0x9D15A0 (slot 34)
@@ -972,7 +969,7 @@ void CICharactor::SetAnimation(LString* pName, int nIndex, DWORD dwMode, DWORD d
     if (pRide)
         pRide->m_pAnimation->PlayNamedAnimationWithFallback(pName, nIndex, dwMode, dwParam5, dwFlags, fBlend, fRange);
     if (pRider)
-        pRider->m_pAnimation->PlayNamedAnimationWithFallback(&g_strRiderAnimation, nIndex, dwMode, dwParam5,
+        pRider->m_pAnimation->PlayNamedAnimationWithFallback(&g_aAnimationSetNames[ANIMSET_CART], nIndex, dwMode, dwParam5,
                                                             dwFlags, fBlend, fRange);
     m_pAnimation->PlayNamedAnimationWithFallback(pName, nIndex, dwMode, dwParam5, dwFlags, fBlend, fRange);
 }
@@ -985,7 +982,7 @@ void CICharactor::SetAnimationState(LString* pName, int nIndex, DWORD dwParam)
     if (pRide)
         pRide->m_pAnimation->SetAnimationOnHandle(pName, nIndex, dwParam, 0);
     if (pRider)
-        pRider->m_pAnimation->SetAnimationOnHandle(&g_strRiderAnimation, nIndex, dwParam, 0);
+        pRider->m_pAnimation->SetAnimationOnHandle(&g_aAnimationSetNames[ANIMSET_CART], nIndex, dwParam, 0);
     m_pAnimation->SetAnimationOnHandle(pName, nIndex, dwParam, 0);
 }
 
@@ -1325,10 +1322,34 @@ extern BYTE  g_actionSourceHideC;        // 0x00EC6440
 extern const char* GetAbnormalStateInfo(DWORD dwStateBit, int nOne);                            // 0x7FDAB0
 // The id of a code name (free; pFound is an optional out-pointer, passed NULL).
 extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                // 0xA950A0
-// The effect id of a quest mark kind (free).
-extern int GetStateEffectId(BYTE byMarkState);                                                  // 0x9C75E0
-// Raise the 32 slot levels of the set mask bits to pMask->dwLevel (bReset: zero them first) (free).
-extern void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMask, DWORD adwSlots[32]); // 0x9C7830
+// 0x9C75E0 (free): the effect id of a quest mark kind.
+int GetStateEffectId(BYTE byMarkState)
+{
+    switch (byMarkState)
+    {
+    case 2:  return (int)0x8000001C;
+    case 3:  return (int)0x8000001B;
+    case 4:  return (int)0x80000027;
+    default: return (int)0x8000001A;
+    }
+}
+// 0x9C7830 (free): raise the 32 slot levels of the set mask bits to pMask->dwLevel (bReset: zero
+// them first).
+void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMask, DWORD adwSlots[32])
+{
+    DWORD dwMask = pMask->dwMask;
+    for (int i = 0; i < 32; ++i)
+    {
+        if (bReset)
+            adwSlots[i] = 0;
+        if (dwMask & 1)
+        {
+            if (adwSlots[i] < pMask->dwLevel)
+                adwSlots[i] = pMask->dwLevel;
+        }
+        dwMask >>= 1;
+    }
+}
 // Return a pending health update to its pool, applying its health to pOwner (lib:pool).
 extern void (__thiscall* PoolReleaseHandle)(SHealthUpdate* pUpdate, CICharactor* pOwner);       // 0xA560B0
 // Finish a running skill decoration (free in the index; receiver = the decoration).
@@ -1341,10 +1362,6 @@ extern BYTE (__thiscall* CCharacterDependentData_IsHostileGuildName)(SCharDepend
 extern BYTE (__thiscall* CCharacterDependentData_ContainsKeyAt772)(SCharDependentDataView* pData, DWORD dwGuildId);             // 0x998230
 extern int  (__thiscall* CCharacterDependentData_GetGuildRelationshipCode)(SCharDependentDataView* pData, DWORD dwGuildId);     // 0x998280
 extern void (__thiscall* CCharacterDependentData_SetWStringAt548)(SCharDependentDataView* pData, const wchar_t* pszText);       // 0x98C8E0
-// CCObjCharacter members (unported; receiver = the character model m_pAnimation).
-extern void (__thiscall* CCObjCharacter_SwapAppearanceEquipment)(CCObjAnimation* pModel, int bTransformed); // 0xA605A0
-extern void (__thiscall* CCObjCharacter_SetEquipVisual)(CCObjAnimation* pModel, int nSlot, DWORD dwItemId,
-                                                        int nZero1, int nZero2);                // 0xA61010
 // The interface windows (unported; CGWnd-derived receivers).
 class CIFMainPopup;
 class CIFEquipment;
@@ -2237,7 +2254,7 @@ void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type*
         {
             DWORD dwOwnRefObjId = m_dwRefObjId;
             if (bUser)
-                CCObjCharacter_SwapAppearanceEquipment(m_pAnimation, 1);
+                static_cast<CCObjCharacter*>(m_pAnimation)->SwapAppearanceEquipment(1);
             SCharacterRecord* pRecord = g_GlobalDataManager.GetCharacterData(dwRefObjId);
             DWORD dwResKey = 0;
             switch (pRecord->byExt260)
@@ -2261,7 +2278,7 @@ void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type*
                     {
                         int nSlot = GetEquipSlotFromTypeId(wTypeBits);
                         if (nSlot >= 0)
-                            CCObjCharacter_SetEquipVisual(m_pAnimation, nSlot, dwItemId, 0, 0);   // inlined 0x9DAF70
+                            static_cast<CCObjCharacter*>(m_pAnimation)->SetEquipVisual(nSlot, dwItemId, 0, 0);   // inlined 0x9DAF70
                     }
                 }
             }
@@ -2276,7 +2293,7 @@ void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type*
         m_dwOverrideRefObjId = 0;
         if (bUser)
         {
-            CCObjCharacter_SwapAppearanceEquipment(m_pAnimation, 0);
+            static_cast<CCObjCharacter*>(m_pAnimation)->SwapAppearanceEquipment(0);
             RefreshModel();
         }
     }
@@ -2520,8 +2537,8 @@ D3DXVECTOR3* CICharactor::ComputeEffectOrigin(const D3DXVECTOR3* pTarget, D3DXVE
 {
     // The model's effect offset: x, height, distance towards the target; relative to a bone when
     // the record names one, carried by the ride's seat while riding.
-    Vector3 vOffset = { m_pLodData->afEffectOffset[0], m_pLodData->afEffectOffset[1],
-                        m_pLodData->afEffectOffset[2] };
+    Vector3 vOffset = { m_pLodData->vEffectOffset.x, m_pLodData->vEffectOffset.y,
+                        m_pLodData->vEffectOffset.z };
     LString* pBoneName = m_pLodData->pEffectBoneName;
     if (pBoneName)
     {

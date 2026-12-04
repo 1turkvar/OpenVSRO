@@ -6,7 +6,7 @@
 #include "gfx/gfxmainframe/StringProcessW.h"    // CStringProcessW, STRING_SEPARATORS_W
 #include "client/RefDataString.h"               // SetRefDataString, REFDATA_FOLDER_*
 #include "client/StringConvert.h"               // WideToLString
-#include "client/CDataManagerCore.h"            // CharacterVisualChange::CDataManagerCore
+#include "client/CDataManager.h"                // g_charVisualChangeData (0xEE73C0)
 #include "client/TypeID.h"                      // STypeID::IsArmor (0x56FA30)
 #include "client/CICUser.h"                     // GetEquipSlotFromTypeId (0x9DB5E0)
 #include "client/Data/SpecialItemSet.h"         // GetSpecialItemSet / RegisterSpecialItem
@@ -16,9 +16,6 @@
 #include "client/SSetItemList.h"
 
 // --- globals ---
-// 0xEE73C0: the character visual-change table (really the derived CDataManager; the base method is
-// all this file calls).
-extern CharacterVisualChange::CDataManagerCore g_charVisualChangeData;
 
 // 0x973680 (cdecl): the equipment category bit of an item type word -- the armor pieces by TypeID4
 // (1 head, 4 shoulders, 2 chest, 16 legs, 8 hands, 32 feet), 64 a TypeID3 6 weapon, 128 a shield,

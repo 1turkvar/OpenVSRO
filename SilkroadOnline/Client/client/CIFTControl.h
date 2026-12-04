@@ -13,6 +13,7 @@
 #include "BSLib/PoolStl.h"                  // LMap, LList, LString
 
 class CIFTSection;
+class IFileManager;
 
 class CIFTControl : public IInterfaceControl
 {
@@ -34,9 +35,11 @@ public:
     // 0xB3B640: non-virtual C-string twin of FindVariable; NULL on a NULL name or a miss.
     SIFTVariable* FindVariableByName(const char* pszName);
 
-    // 0xB3C110 / 0xB3B270: .ift text serialisers. DEFERRED -- see CIFTControl.cpp.
-    int ReadFromFile(void* pFileManager, HANDLE hFile);
-    int WriteToFile(void* pFileManager, HANDLE hFile);
+    // 0xB3C110: read the "\t{" .. "\t}" block of the control: one "\t\tname=TYPE,\"value\"" line per
+    // variable (Rect / Color / SubSection re-cache). Returns 0 at end of file.
+    int ReadFromFile(IFileManager* pFileManager, HANDLE hFile);
+    // 0xB3B270: write the control header line and its variables in name order.
+    int WriteToFile(IFileManager* pFileManager, HANDLE hFile);
 
 public:
     LMap<LString, SIFTVariable>::Type m_mapVariables;   // +3C named variables
