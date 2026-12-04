@@ -19,8 +19,13 @@ struct SSkillLight;
 struct SSkillEffectDef
 {
     enum { PHASE_COUNT = 10, ANIMATION_GROUP_COUNT = 6, ANIMATION_GROUP_SIZE = 9 };
+    // Values of byVisualKind (g_mapEffectResourceType).
+    enum { VISUAL_MODEL = 1, VISUAL_EFFECT = 2 };
+    // The phase whose first entry's repeat count CIParticleObj uses.
+    enum { PHASE_PARTICLE = 6 };
 
-    BYTE                                    byColumn00;          // +0x00 a number
+    BYTE                                    byLevel;             // +0x00 a number; compared between the skill
+                                                                 //       decorations of a character (the highest wins)
     bool                                    bColumn01;           // +0x01 TRUE / FALSE (g_mapEffectBool)
     BYTE                                    byColumn02;          // +0x02 a number
     BYTE                                    byReserved03;

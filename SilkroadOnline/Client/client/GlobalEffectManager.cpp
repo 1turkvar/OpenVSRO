@@ -868,7 +868,7 @@ static void ReadSkillEffectRecord(CStringProcessW** ppLine)
         pDef = itDef->second;
     }
 
-    pDef->byColumn00 = (BYTE)(*ppLine)->ReadInt(NULL, true);
+    pDef->byLevel = (BYTE)(*ppLine)->ReadInt(NULL, true);
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
     pDef->bColumn01 = FindEffectEnumValue(g_mapEffectBool, strToken) != 0;
     pDef->byColumn02 = (BYTE)(*ppLine)->ReadInt(NULL, true);

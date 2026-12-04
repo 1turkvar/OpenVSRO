@@ -24411,3 +24411,5 @@ sro_client	0xa9c470	sub_A9C470	ReadSkillEffectRecord
 sro_client	0x500900	sub_500900	AcquireParticleTexture
 sro_client	0x9376f0	sub_9376F0	CGlobalDataManager::FindSkillGroup
 sro_client	0xa9d0f0	sub_A9D0F0	ReadSkillObjectEffectRecord
+sro_client	0x9cd480	sub_9CD480	CICharactor::GetHighestEffectName
+sro_client	0x9cd530	sub_9CD530	CICharactor::GetHighestAfterimage

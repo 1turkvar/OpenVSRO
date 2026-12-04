@@ -19,7 +19,8 @@
 class CMsgStreamBuffer;
 struct SCharacterRecord;
 struct SPointLightParam;
-struct SSkillRowView;
+struct SSkillAfterimage;
+struct SSkillEffectDef;
 
 // CICharactor (RTTI .?AVCICharactor@@; original D:\vss-od\Silkroad\Client\client\ICharactor.cpp).
 // Bases (RTTI PMD): CIGIDObject @0, SICharInfo @0x254 (the 0x20-byte move/speed record). The
@@ -309,10 +310,11 @@ public:
     CIEntity* FindEffectById(int nEffectId);
     // 0x9CE0D0: the effect id of the first skill decoration with a running animation, or 0.
     int GetActiveEffectId();
-    // 0x9CD3F0 / 0x9CD480 / 0x9CD530: the highest-level skill row with the queried parameter.
-    const SSkillRowView* FindHighestDetectionEffect(int* pnEffectId);
-    DWORD GetHighestEffectValue(int* pnEffectId);
-    const DWORD* GetHighestEffectParameters();
+    // 0x9CD3F0 / 0x9CD480 / 0x9CD530: of the skill decorations, the effect definition with the highest
+    // byLevel that has an afterimage file / a name (pName80) / an afterimage texture name.
+    const SSkillEffectDef* FindHighestDetectionEffect(int* pnEffectId);
+    const LString* GetHighestEffectName(int* pnEffectId);
+    const SSkillAfterimage* GetHighestAfterimage();
     // 0x9CF960 / 0x9CD5C0: the single "attached" effect (m_dwAttachedEffectId).
     void SetAttachedEffect(int nEffectId);
     void ClearAttachedEffect();

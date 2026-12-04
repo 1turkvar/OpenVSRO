@@ -51,7 +51,7 @@ struct SSkillEffectPhase
     BYTE         byColumn06;         // +0x06
     BYTE         byColumn07;         // +0x07
     BYTE         byColumn08;         // +0x08
-    BYTE         byColumn09;         // +0x09
+    BYTE         byRepeatCount;      // +0x09 how many times the effect is started (CIParticleObj: particle count)
     WORD         wColumn0A;          // +0x0A
     WORD         wColumn0C;          // +0x0C
     BYTE         byType;             // +0x0E g_mapEffectAttachType (AT_*); 3..11: typed (FLAG_LAST_TYPED);
