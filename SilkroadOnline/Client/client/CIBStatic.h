@@ -9,8 +9,6 @@
 #include "BSLib/BSDebug.h"     // BSAssertDialog
 #include "CBufRender.h"        // IGfxDevice* g_pGfxDevice_1112428 (the D3D9 device global)
 
-// 0x49D640: the BSTrace logger (printf-style; index name sub_49D640).
-extern void BSTraceLog(const char* pszFmt, ...);   // 0x49D640
 
 // Assert source path baked into IndexBuffer.h (lines 320/356/359 drive the three BSAssertDialog sites).
 static const char* const s_szIBFile =
@@ -132,7 +130,7 @@ inline T* CIBStatic<T>::Lock(UINT nCount, DWORD* pOutErr)
         this->m_nUsed += nCount;        // quirk: Unlock never decrements m_nUsed
         return pData;
     }
-    BSTraceLog("Static Index Buffer Lock Error.");
+    BSDebugOutput("Static Index Buffer Lock Error.");
     return 0;
 }
 

@@ -1,4 +1,5 @@
 #include "CRTBranch.h"
+#include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include <intrin.h>   // __debugbreak
 
 // ==================================================================================================
@@ -59,8 +60,6 @@ extern SRTSocket* (__thiscall* FindBranchSocket)(CRTBranch* branch, const LStrin
 //     ResolveSkeletonSocketHierarchy rebuilds parent/child socket links from the root runtime socket.
 extern void (__thiscall* ResolveSkeletonSocketHierarchy)(SRTSocket* rootSocket);                          // 0xC4FB00
 
-// --- assert dialog (variadic) used by the CreateSockets failure path; AL = continue/stop. ------------
-extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszFormat, ...);   // 0x49E490
 
 // Source compiland named by the original's failure diagnostic.
 static const char s_szRTSkeletonFile[] =

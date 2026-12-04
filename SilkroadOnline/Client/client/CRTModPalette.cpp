@@ -1,4 +1,5 @@
 #include "CRTModPalette.h"
+#include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "CRTModSet.h"                 // CRTModSet (ported); the pooled element of every container here
 #include "CRTGeometry.h"              // CRTGeometry (ported); SetNamedGeometryCacheValueB + the geometry type
 #include "EngineCommon/MemPool.h"     // CMemPool<tag,T,count,flag> : the engine's typed object pool
@@ -13,7 +14,6 @@ extern CMemPool<0x5330303038310000ui64, CRTModSet, 100, 1> g_modSetPool;   // 0x
 
 // The modifier-set assert dialog used by the original (0x49E490, AL = continue/stop); declared locally as
 // in CRTGeometry.cpp / CGWndBase.cpp rather than via BSDebug.h (whose BSAssertDialog is the 0x411480 one).
-extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszExpr);   // 0x49E490
 
 // FxModManager.cpp assert path (lines 499 / 527), expression text "NULL".
 static const char s_szFxModManagerFile[] =

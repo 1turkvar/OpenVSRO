@@ -4,6 +4,8 @@
 #include "MsgStreamBuffer.h"    // CMsgStreamBuffer (real, ported) for the 0x70C5 pickup packet
 #include <string.h>             // memcpy (real CRT)
 #include "CObj.h"               // CObj::IsKindOf
+#include "BSLib/BSDebug.h"      // BSAssertDialog (0x49E490)
+#include <intrin.h>             // __debugbreak
 #include "SGWndRuntimeClass.h"
 
 // ---- globals (addresses in comments; real pooled std::map, real pool) ----------------------------
@@ -38,7 +40,6 @@ extern void Net_SendMessage(CMsgStreamBuffer* pMsg);    // 0x8418D0
 extern bool Net_IsOpcodeEnabled(int nOpcode, int nSub); // 0x841780
 
 // BSAssert dialog (ported) used where the original asserts dwGIDItem != 0.
-extern void BSAssertDialog(const char* pExpr, const char* pFile, int nLine);  // 0x49E490
 
 // ---- ctor / dtor ---------------------------------------------------------------------------------
 CDropItemManager::CDropItemManager()
@@ -209,8 +210,9 @@ void CDropItemManager::HandlePickupResult(DWORD dwCosId, BYTE byResult, DWORD dw
         return;
     if (dwGID == 0)
     {
-        // assert dwGIDItem (DropItemManager.cpp:357) then __debugbreak in the original.
-        BSAssertDialog("dwGIDItem", "DropItemManager.cpp", 357);
+        // assert dwGIDItem (DropItemManager.cpp:357).
+        if (!BSAssertDialog(357, "DropItemManager.cpp", "dwGIDItem"))
+            __debugbreak();
         return;
     }
 

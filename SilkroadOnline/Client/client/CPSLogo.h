@@ -31,7 +31,7 @@ public:
     // is compiler-emitted and frees through MemCacheFree.
     virtual ~CPSLogo();
 
-    // slot 10 (0x860B80): reset the timer; with the pre-logo service mode create the full-screen logo
+    // slot 10 (0x860B80): reset the timer; with the pre-logo language (1) create the full-screen logo
     // window, otherwise mark the timer expired so the first Update leaves.
     virtual char OnCreate(int nParam);
     // slot 11 (0x860A20): nothing to release; 1.
@@ -69,8 +69,8 @@ private:
     CPSLogo& operator=(const CPSLogo&);   // not defined
 };
 
-// 0x00EED934: the CPSLogo runtime-class record (registered at 0xD75080: "CPSLogo", sizeof 0x110, base
-// CPSOuterInterface; defined with the class registration).
+// 0x00EED934: the CPSLogo runtime-class record (registered at 0xD750A0: "CPSLogo", sizeof 0x110, base
+// CPSOuterInterface; defined in CPSLogo.cpp).
 extern SGWndRuntimeClass g_CPSLogoRuntimeClass;
 
 C_ASSERT(sizeof(CPSLogo) == 0x110);

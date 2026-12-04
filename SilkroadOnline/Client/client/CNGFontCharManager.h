@@ -68,6 +68,10 @@ struct SNGFont
     BYTE        pad25[3];            // +0x25
     HFONT       hFont[4];            // +0x28  normal / italic / bold / underline
     TEXTMETRICA tm[4];               // +0x38  (4 * 0x38 = 0xE0)
+
+    // 0xBA9F80: DeleteObject each created HFONT and clear it. TRUE. (Called by CGFXMainFrame's destructor
+    // before its NULL test of the face, so the original runs it on a NULL face too.)
+    BOOL ReleaseFonts();
 };
 C_ASSERT(sizeof(SNGFont)          == 0x118);
 C_ASSERT(offsetof(SNGFont, name)  == 0x08);
@@ -154,3 +158,10 @@ C_ASSERT(offsetof(CNGFontCharManager, m_fonts)    == 0x80);
 C_ASSERT(offsetof(CNGFontCharManager, m_quad)     == 0x90);
 
 extern CNGFontCharManager g_NGFontCharManager;   // 0x115E170
+
+// The memory DC the font faces are measured in (0x110FAB0) and its two free helpers of the SNGFont
+// translation unit (0xBA9F40 / 0xBA9F60; CGame creates it at start-up and releases it at shut-down).
+extern HDC g_hEngineDC_110FAB0;
+bool CreateEngineDC();
+BOOL ReleaseEngineDC();
+

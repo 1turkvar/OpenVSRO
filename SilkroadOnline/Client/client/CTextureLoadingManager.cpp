@@ -1,4 +1,5 @@
 #include "CTextureLoadingManager.h"
+#include "BSLib/BSDebug.h"   // BSDebugOutput (0x49D640)
 #include "CTextureRuntime.h"
 #include "STextureLoadRequest.h"
 #include "GFXFileManager/FileManager.h"   // IFileManager
@@ -6,8 +7,6 @@
 #include <stdlib.h>                        // malloc / free (operator new maps to malloc in this CRT)
 
 // Assert / log helpers (static-linked in the exe).
-extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszExpr, ...);   // 0x49E490
-extern void DebugLog(const char* pszFmt, ...);                                          // 0x49D640
 
 static const char s_szRtLoadingFile[] = ".\\rtloading.cpp";
 
@@ -336,7 +335,7 @@ IDirect3DTexture9* CTextureLoadingManager::CreateTextureFromDDJStream(IDirect3DD
     {
         char szName[512];
         pFM->GetFileName(hFile, szName, 512);             // slot 34
-        DebugLog("DDJCreateTextureHForMThread Error - %s", szName);
+        BSDebugOutput("DDJCreateTextureHForMThread Error - %s", szName);
         return NULL;
     }
 

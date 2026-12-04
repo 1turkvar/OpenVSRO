@@ -1,12 +1,17 @@
 #include "NavMesh_new/RegionManagerBody.h"   // (winsock2.h before windows.h, as the other window users)
 #include "CPSRestart.h"
 #include <new>                                  // placement new
+#include "BSLib/BSDebug.h"                      // BSDebugOutput (0x49D640)
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "SGWndRuntimeClass.h"
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): the next process
 #include "CMsgHooker.h"                         // g_pMsgHooker
 #include "SClientNetView.h"                     // g_pClientNet: the reconnect
+
+// 0x00EED994 (registered at 0xD75130): "CPSRestart", sizeof 0x10C, base CPSOuterInterface.
+SGWndRuntimeClass g_CPSRestartRuntimeClass("CPSRestart", CPSRestart::CreateObject, CPSRestart::DestroyObject,
+                                           &g_CPSOuterInterfaceRuntimeClass, sizeof(CPSRestart), 0);
 
 // Runtime-class records (defined with the class registration).
 extern SGWndRuntimeClass g_CPSQuitRuntimeClass;              // 0x00EED894
@@ -15,7 +20,6 @@ extern SGWndRuntimeClass g_CPSCharacterSelectRuntimeClass;   // 0x00EED914
 // 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
 extern int g_nOuterScreenFlag;
 
-extern void DebugLogPrintf(const char* pszFmt, ...);                                            // 0x49D640
 
 namespace
 {
@@ -117,7 +121,7 @@ int CPSRestart::ReturnZeroForArgument(void* pArg)
 // slot 10 (0x8644D0)
 char CPSRestart::OnCreate(int nParam)
 {
-    DebugLogPrintf("CPSRestart::OnCreate (%d)", nParam);
+    BSDebugOutput("CPSRestart::OnCreate (%d)", nParam);
     g_nOuterScreenFlag = 1;   // setter 0x849C50
     return 1;
 }

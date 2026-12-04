@@ -26,8 +26,7 @@
 #include "SWorldView.h"
 #include "SRenderContextView.h"
 #include "SGInterfaceView.h"
-#include "SGameOptionsView.h"
-#include "SDisplayConfigView.h"
+#include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SPartyMemberView.h"
 #include "SEquipSlotView.h"
 #include "SEntityManagerView.h"
@@ -1346,7 +1345,6 @@ extern SGWndRuntimeClass g_CICPlayerRuntimeClass;   // 0x00EF1B44  CICPlayer (th
 extern SGWndRuntimeClass g_CICGuardRuntimeClass;   // 0x00EEF710  CICGuard
 extern SGWndRuntimeClass g_CIDecoSkillRuntimeClass;   // 0x0110A808  CIDecoSkill (runtime class of the skill decorations)
 extern SGInterfaceView*  g_pCGInterface;    // 0x0110F80C
-extern SGameOptionsView  g_gameOptions;     // 0x00EED3C3 (inlined accessor 0x4F9D00)
 extern BYTE  g_bShowCharacterLabels;     // 0x00EC4B58  titles and names are drawn
 extern LString g_strRideBoneName;        // 0x00EC4CFC  the bone a rider sits on
 // The three action sources that hide the model's attachments (ProcessActionFlagKind2).
@@ -1357,9 +1355,6 @@ extern BYTE  g_actionSourceHideC;        // 0x00EC6440
 // --- foreign functions used by part B -------------------------------------------------------------------
 // Runtime-class test variant (free in the index; receiver = the object).
 // The BSTrace logger (printf-style).
-extern void BSTraceLog(const char* pszFmt, ...);                                                // 0x49D640
-// The current display configuration record (free).
-extern SDisplayConfigView* GetCurrentDisplayConfig();                                           // 0x4F9CD0
 // The abnormal-state name of a state bit (free; the second argument is 1 at every call).
 extern const char* GetAbnormalStateInfo(DWORD dwStateBit, int nOne);                            // 0x7FDAB0
 // The id of a code name (free; pFound is an optional out-pointer, passed NULL).
@@ -1981,23 +1976,23 @@ BOOL CICharactor::ShouldDrawName()
 
     if (IsKindOf(&g_CICMonsterRuntimeClass) || IsKindOf(&g_CICCosRuntimeClass))
     {
-        if (g_gameOptions.bShowMonsterNames && !GetRiderObject())
+        if (g_Game.m_gameOptions.bShowMonsterNames && !GetRiderObject())
             return TRUE;
     }
     else if (IsKindOf(&g_CICNPCRuntimeClass))
     {
-        return g_gameOptions.bShowNpcNames != 0;
+        return g_Game.m_gameOptions.bShowNpcNames != 0;
     }
     else if (IsKindOf(&g_CICUserRuntimeClass))
     {
         if (this == g_pLocalPlayer)
-            return g_gameOptions.bShowOwnName != 0;
-        if (g_gameOptions.bShowPlayerNames)
+            return g_Game.m_gameOptions.bShowOwnName != 0;
+        if (g_Game.m_gameOptions.bShowPlayerNames)
             return TRUE;
         bool bSameGuild = false;
         if (g_pLocalPlayer)
             bSameGuild = g_pLocalPlayer->m_pGuild == AsUser(this)->m_pGuild;
-        if (g_gameOptions.bShowGuildNames && bSameGuild)
+        if (g_Game.m_gameOptions.bShowGuildNames && bSameGuild)
             return TRUE;
     }
     return FALSE;
@@ -2008,10 +2003,10 @@ BOOL CICharactor::ShouldDrawStatusBars()
 {
     if (g_pCGInterface->bHideStatusBars)
         return FALSE;
-    if (g_gameOptions.bShowOwnBars && g_dwLocalPlayerGID == m_dwGID)
+    if (g_Game.m_gameOptions.bShowOwnBars && g_dwLocalPlayerGID == m_dwGID)
         return TRUE;
 
-    if (g_gameOptions.bShowCosBars && IsKindOf(&g_CICCosRuntimeClass))
+    if (g_Game.m_gameOptions.bShowCosBars && IsKindOf(&g_CICCosRuntimeClass))
     {
         if (!g_pLocalPlayer->GetCosDataMgr()->FindCos(m_dwGID))
             return FALSE;
@@ -2026,7 +2021,7 @@ BOOL CICharactor::ShouldDrawStatusBars()
             return TRUE;
     }
 
-    if (g_gameOptions.bShowPartyBars && IsKindOf(&g_CICUserRuntimeClass))
+    if (g_Game.m_gameOptions.bShowPartyBars && IsKindOf(&g_CICUserRuntimeClass))
     {
         if (g_dwLocalPlayerGID == m_dwGID)
             return FALSE;
@@ -2035,7 +2030,7 @@ BOOL CICharactor::ShouldDrawStatusBars()
     }
 
     DWORD dwSelected = g_pCGInterface->dwSelectedObjectId;
-    return g_gameOptions.bShowTargetBars && IsKindOf(&g_CICMonsterRuntimeClass) && dwSelected
+    return g_Game.m_gameOptions.bShowTargetBars && IsKindOf(&g_CICMonsterRuntimeClass) && dwSelected
         && dwSelected == m_dwGID;
 }
 
@@ -2845,7 +2840,7 @@ void CICharactor::SpawnPendingHitEffects()
     if (!m_abyPendingHit[0] && !m_abyPendingHit[1] && !m_abyPendingHit[2] && !m_byUnknown75C)
         return;
 
-    if (GetCurrentDisplayConfig()->byEffectDetail > 1)
+    if (GetCurrentDisplayConfig()->current.byEffectDetail > 1)
     {
         // The particles fly from the Bip01 bone (the position when the model has none).
         LString strBone("Bip01");
@@ -2931,7 +2926,7 @@ void CICharactor::ProcessHealthUpdates(SHealthUpdate* pUpdate)
                 m_dwHealthUpdateTime = g_dwFrameTime;
                 // BUG(CL-1018): the dropped update is not returned to its pool.
                 m_healthUpdates.pop_front();
-                BSTraceLog(s_szHealthDropped, pFront->nPendingHits, (int)m_healthUpdates.size());
+                BSDebugOutput(s_szHealthDropped, pFront->nPendingHits, (int)m_healthUpdates.size());
             }
             return;
         }
@@ -3228,8 +3223,8 @@ void CICharactor::ReadAbnormalStates(DWORD dwMask, CMsgStreamBuffer* pMsg)
 
         if (pMsg->m_nWritten - pMsg->m_nRead == 0)
         {
-            BSTraceLog("AbnormalState Err. (%s)", m_strName.c_str());
-            BSTraceLog("    -> (%d - %x, %x)", i, dwMask, dwBit);
+            BSDebugOutput("AbnormalState Err. (%s)", m_strName.c_str());
+            BSDebugOutput("    -> (%d - %x, %x)", i, dwMask, dwBit);
         }
         BYTE byLevel;
         pMsg->ReadBytes(&byLevel, 1);

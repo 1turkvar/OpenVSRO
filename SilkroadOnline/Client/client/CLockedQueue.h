@@ -5,8 +5,9 @@
 
 // CLockedQueue<T>: a FIFO queue guarded by its own critical section (no vtable, so no RTTI; the name
 // is ours). sizeof 0x24 = CRITICAL_SECTION (0x18) + the 12-byte LList control block. Instantiations:
-// T = MSG in CControler (+0x2C, the window-input queue: Push 0xBA6E50, Pop 0xBA71B0) and a second one
-// in the WinMain code (Push 0x831FE0). The thiscall bodies take the critical section as `this`.
+// T = MSG in CControler (+0x2C, the window-input queue: Push 0xBA6E50, Pop 0xBA71B0) and T = SLogEntry*
+// in client.cpp (the debug-log queue 0x00EECD1C: Push 0x831FE0, Pop 0x832090). The thiscall bodies take
+// the critical section as `this`.
 template <typename T>
 class CLockedQueue
 {
@@ -26,7 +27,7 @@ public:
         // then the list destructor frees the nodes and the head
     }
 
-    // 0xBA6E50 (T = MSG): append a copy of the element under the lock.
+    // 0xBA6E50 (T = MSG) / 0x831FE0 (T = SLogEntry*): append a copy of the element under the lock.
     void Push(const T& item)
     {
         EnterCriticalSection(&m_cs);
@@ -34,15 +35,16 @@ public:
         LeaveCriticalSection(&m_cs);
     }
 
-    // 0xBA71B0 (T = MSG): copy the front element into *pOut and remove it, under the lock. The caller
-    // checks IsEmpty first (the checked list asserts on an empty front()). Returns pOut.
-    T* Pop(T* pOut)
+    // 0xBA71B0 (T = MSG, returned through the hidden result pointer) / 0x832090 (T = SLogEntry*):
+    // remove the front element and return it, under the lock. The caller checks IsEmpty / GetCount
+    // first (the checked list asserts on an empty front()).
+    T Pop()
     {
         EnterCriticalSection(&m_cs);
-        *pOut = m_list.front();
+        T item = m_list.front();
         m_list.pop_front();
         LeaveCriticalSection(&m_cs);
-        return pOut;
+        return item;
     }
 
     // Inlined by the callers (out-of-line copy 0xBA6570 is unreferenced): no element queued.
@@ -52,6 +54,15 @@ public:
         bool bEmpty = m_list.size() == 0;
         LeaveCriticalSection(&m_cs);
         return bEmpty;
+    }
+
+    // Inlined by the client.cpp log functions: the number of queued elements.
+    size_t GetCount()
+    {
+        EnterCriticalSection(&m_cs);
+        size_t nCount = m_list.size();
+        LeaveCriticalSection(&m_cs);
+        return nCount;
     }
 
     // Inlined in CControler::ClearEventQueue (0xBA67C0): drop every element under the lock.

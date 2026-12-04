@@ -1,26 +1,26 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
 #include "CPSQuit.h"
 #include <new>                                  // placement new
+#include "BSLib/BSDebug.h"                      // BSDebugOutput (0x49D640)
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // the main frame / CGame: Shutdown, the game window
 #include "CMsgHooker.h"                         // g_pMsgHooker
+#include "CEntityManager.h"                     // g_pEntityManager
 #include "SClientNetView.h"                     // g_pClientNet
 #include "SPerFrameObjectView.h"                // the world loader (CGWorld)
 #include "SSoundManagerView.h"                  // g_pSoundManager: the music
 #include "SWorldView.h"                         // g_World: the caches
 
-class CEntityManager;
+// 0x00EED894 (registered at 0xD74630): "CPSQuit", sizeof 0xE4, base CPSilkroad.
+SGWndRuntimeClass g_CPSQuitRuntimeClass("CPSQuit", CPSQuit::CreateObject, CPSQuit::DestroyObject,
+                                        &g_CPSilkroadRuntimeClass, sizeof(CPSQuit), 0);
 
-extern CEntityManager*      g_pEntityManager;            // 0x0110F7D8
 extern SPerFrameObjectView* g_pTerrainManagerFrameView;  // 0x0110F810 CGWorld
 extern SWorldView           g_worldView;                 // 0x01101950 (accessor 0x9EDD60 inlined)
 
-extern void DebugLogPrintf(const char* pszFmt, ...);                                            // 0x49D640
 // 0xBB6260 (free): destroy the global audio stream (0x011114A8) when it exists.
 extern void DestroyGlobalAudioStream();
-// CEntityManager::Clear (unported): release every entity and reset the manager.
-extern void (__thiscall* CEntityManager_Clear)(CEntityManager* pManager);                        // 0xBA3A30
 
 // 0x84CBA0
 CPSQuit::CPSQuit()   // : CPSilkroad()
@@ -68,11 +68,11 @@ int CPSQuit::GetClassMetadataValue()
 // slot 10 (0x84CBE0)
 char CPSQuit::OnCreate(int nParam)
 {
-    DebugLogPrintf("CPSQuit::OnCreate (%d)", nParam);
+    BSDebugOutput("CPSQuit::OnCreate (%d)", nParam);
     if ( g_pMsgHooker )
         g_pMsgHooker->Slot6();
     if ( g_pEntityManager )
-        CEntityManager_Clear(g_pEntityManager);
+        g_pEntityManager->Clear();   // 0xBA3A30: release every entity and reset the manager
     if ( g_pTerrainManagerFrameView )
     {
         g_pTerrainManagerFrameView->vfptr->UnloadRegions(g_pTerrainManagerFrameView);

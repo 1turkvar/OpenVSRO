@@ -51,7 +51,8 @@ public:
     virtual void AppendMusicPriority();                    // 22 0xA76280 (deferred: EH)
     virtual void ClearMusicPriority();                     // 23 0xA6E400 (deferred: EH)
     virtual void* GetPriorityQueue(int index);             // 24 0xA63640 DEFINED
-    virtual void AdvanceMusic();                           // 25 0xA6B6B0 (deferred)
+    virtual void AdvanceMusic(int nParam);                 // 25 0xA6B6B0 (deferred; `retn 4`: CGame's queued command 0x1000 passes its lParam)
+
     virtual void SelectEnvironmentSoundSet();              // 26 0xA732D0 (deferred: EH)
     virtual int  SetEnvironmentVariant(int variant);       // 27 0xA63650 DEFINED
     virtual void ReleaseEnvironmentSounds();               // 28 0xA6E5E0 (deferred)

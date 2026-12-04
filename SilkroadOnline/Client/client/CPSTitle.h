@@ -317,8 +317,8 @@ private:
     CPSTitle& operator=(const CPSTitle&);   // not defined
 };
 
-// 0x00EEDBC4: the CPSTitle runtime-class record (registered at 0xD75860: "CPSTitle", sizeof 0x1C8, base
-// CPSOuterInterface; defined with the class registration).
+// 0x00EEDBC4: the CPSTitle runtime-class record (registered at 0xD75880: "CPSTitle", sizeof 0x1C8, base
+// CPSOuterInterface; defined in CPSTitle.cpp).
 extern SGWndRuntimeClass g_CPSTitleRuntimeClass;
 
 C_ASSERT(sizeof(CPSTitle::SPingServer) == 0x28);

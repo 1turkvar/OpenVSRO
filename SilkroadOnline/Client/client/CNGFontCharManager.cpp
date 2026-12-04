@@ -32,11 +32,10 @@ extern void* g_pNGFontAtlas_11123CD;   // 0x11123CD (atlas-manager object; "this
 extern void  (__thiscall* InitializeFontObjectString)(SNGFont* self);       // 0x468A50 ctor-string init
 extern int   (__thiscall* SNGFont_CreateFaces)(SNGFont* self, int height, short pointSize,
                                                const char* name, char a, char b, char c); // 0xBAA110
-extern void  (__thiscall* SNGFont_ReleaseFonts)(SNGFont* self);             // 0xBA9F80 DeleteObject x4
 
 // ---- device DCs ------------------------------------------------------------
 HDC g_hFontDC_1119FFC = NULL;           // 0x1119FFC  CreateCompatibleDC(engine DC); font rasterisation
-extern HDC g_hEngineDC_110FAB0;         // 0x110FAB0  engine window DC
+HDC g_hEngineDC_110FAB0 = NULL;         // 0x110FAB0  engine memory DC (CreateEngineDC / ReleaseEngineDC)
 
 // ---- cached render-state helpers (shared with CScreenDistortion/CEFRenderSystem/...) ----
 extern int  (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);          // 0x471360
@@ -255,6 +254,37 @@ int CNGFontCharManager::CreateAndRegisterFont(const char* name, int height, shor
     return 0;
 }
 
+// 0xBA9F40 (called by CGame's start-up)
+bool CreateEngineDC()
+{
+    g_hEngineDC_110FAB0 = CreateCompatibleDC(NULL);
+    return g_hEngineDC_110FAB0 != NULL;
+}
+
+// 0xBA9F60 (called by CGame::Shutdown). TRUE.
+BOOL ReleaseEngineDC()
+{
+    if (g_hEngineDC_110FAB0)
+        DeleteDC(g_hEngineDC_110FAB0);
+    g_hEngineDC_110FAB0 = NULL;
+    return TRUE;
+}
+
+// 0xBA9F80
+BOOL SNGFont::ReleaseFonts()
+
+{
+    for (int i = 0; i < 4; ++i)
+    {
+        if (hFont[i])
+        {
+            DeleteObject(hFont[i]);
+            hFont[i] = NULL;
+        }
+    }
+    return TRUE;
+}
+
 // 0x4928B0 (index name "ClearGlyphResources" is misleading: it destroys fonts, not glyphs)
 void CNGFontCharManager::DestroyFonts()
 {
@@ -263,7 +293,7 @@ void CNGFontCharManager::DestroyFonts()
         SNGFont* p = *it;
         if (p)
         {
-            SNGFont_ReleaseFonts(p);   // DeleteObject of the 4 HFONTs
+            p->ReleaseFonts();         // DeleteObject of the 4 HFONTs
             p->name.~LString();        // 0x468AA0 (the name string, then raw free below)
             free(p);                   // ::operator new maps to malloc; paired with free
         }

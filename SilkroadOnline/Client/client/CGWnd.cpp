@@ -1,4 +1,5 @@
 #include "CGWnd.h"
+#include "BSLib/BSDebug.h"   // BSDebugOutput (0x49D640)
 #include "CGWndBase.h"
 #include "CProcess.h"                           // g_CProcessRuntimeClass
 #include "SGWndRuntimeClass.h"
@@ -8,9 +9,6 @@
 #include <utility>                              // std::pair
 #include <intrin.h>                             // __debugbreak
 
-// Diagnostics (free): the client's printf-style assert dialog (AL = continue/stop) and debug log.
-extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszFmt, ...);   // 0x49E490
-extern void DebugLogPrintf(const char* pszFmt, ...);                                  // 0x49D640
 
 // Runtime-class records (built by the unported class-registration code).
 // 0x0110F94C (registered at 0xD78EB0): "CGWnd", sizeof 0x84, base CGWndBase.
@@ -580,21 +578,21 @@ void CGWnd::LogWindowStatistics()
         ++countByName[strName];
     }
 
-    DebugLogPrintf("T(%d), D(%d : %d), S(%d), C(%d) ST(%d)", nTotal, nDead, (int)s_pendingDeleteIds.size(),
+    BSDebugOutput("T(%d), D(%d : %d), S(%d), C(%d) ST(%d)", nTotal, nDead, (int)s_pendingDeleteIds.size(),
                    nVisible, (int)countByName.size(), (int)staticCountByPosition.size());
     for ( LHashMap<LString, int>::Type::iterator it = countByName.begin(); it != countByName.end(); ++it )
     {
         if ( (unsigned)it->second >= (unsigned)nReportThreshold )
-            DebugLogPrintf("%s - %d", it->first.c_str(), it->second);
+            BSDebugOutput("%s - %d", it->first.c_str(), it->second);
     }
-    DebugLogPrintf("%s : child(%d), RefChild(%d)", s_szMagicStateBoard, nMagicStateBoardChildren, nMagicStateBoardSlots);
-    DebugLogPrintf("%s : child(%d), RefChild(%d)", s_szBuffViewer, nBuffViewerChildren, nBuffViewerSlots);
+    BSDebugOutput("%s : child(%d), RefChild(%d)", s_szMagicStateBoard, nMagicStateBoardChildren, nMagicStateBoardSlots);
+    BSDebugOutput("%s : child(%d), RefChild(%d)", s_szBuffViewer, nBuffViewerChildren, nBuffViewerSlots);
     for ( LHashMap<LString, int>::Type::iterator it = deadCountByName.begin(); it != deadCountByName.end(); ++it )
     {
         if ( (unsigned)it->second >= (unsigned)nReportThreshold )
-            DebugLogPrintf("Dead Wnd : %s - %d", it->first.c_str(), it->second);
+            BSDebugOutput("Dead Wnd : %s - %d", it->first.c_str(), it->second);
     }
-    DebugLogPrintf("Del WndCnt( Cnt:%d)", (int)s_pendingDeleteIds.size());
+    BSDebugOutput("Del WndCnt( Cnt:%d)", (int)s_pendingDeleteIds.size());
 }
 
 // 0xBA20B0

@@ -3,6 +3,7 @@
 #include <new>                                  // placement new
 #include <stdlib.h>                             // rand
 #include <strsafe.h>                            // StringCchPrintfA
+#include "BSLib/BSDebug.h"                      // BSDebugOutput (0x49D640)
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "BSLib/PoolStl.h"                      // LString
 #include "GFXFileManager/FileManager.h"         // IFileManager::Access
@@ -11,30 +12,25 @@
 #include "CIFWnd.h"                             // the loading picture window (CTextBoard primary texture)
 #include "CGFXMainFrame.h"                      // the main frame / CGame (0x0110F7D0 / 0x00EECE80)
 #include "CControler.h"                         // g_pControler: the cursor
-#include "SClientSettingsView.h"                // the debug flag
+#include "CGame.h"                              // g_Game: the debug flag, the media pack, LoadGameData / ApplyWindowMode
+
+// 0x00EEDBE4 (registered at 0xD75AB0): "CPSVersionCheck", sizeof 0x110, base CPSOuterInterface.
+SGWndRuntimeClass g_CPSVersionCheckRuntimeClass("CPSVersionCheck", CPSVersionCheck::CreateObject, CPSVersionCheck::DestroyObject,
+                                                &g_CPSOuterInterfaceRuntimeClass, sizeof(CPSVersionCheck), 0);
 
 // Runtime-class records (defined with the class registration).
 extern SGWndRuntimeClass g_CIFWndRuntimeClass;     // 0x00EE9808
 extern SGWndRuntimeClass g_CPSLogoRuntimeClass;    // 0x00EED934
 extern SGWndRuntimeClass g_CPSQuitRuntimeClass;    // 0x00EED894
 
-extern SClientSettingsView g_clientSettings;       // 0x00EED578 (accessor 0x4F9CA0 inlined)
-extern IFileManager*       g_pFileManager;         // 0x00EED344 (accessor 0x4F9C70 inlined)
-
 // 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
 extern int g_nOuterScreenFlag;
 // 0x00EB6A48 (initially 1): a plain left click on a pick-up window makes it the drag window.
 extern int g_bClickToDrag;
 
-extern void DebugLogPrintf(const char* pszFmt, ...);                                            // 0x49D640
 // 0x8449F0 (free): connect the client network to the gateway (host / port of the client settings);
 // zero on failure.
 extern int InitializeGatewayConnection();
-
-// CGame (unported; the object at 0x00EECE80 that g_pMainFrame points at). Thiscall members modelled as
-// typed pointers; the first parameter is ECX.
-extern void (__thiscall* CGame_LoadGameData)(CGFXMainFrame* pGame);                              // 0x844CD0
-extern void (__thiscall* CGame_ApplyWindowMode)(CGFXMainFrame* pGame);                           // 0x840E90
 
 namespace
 {
@@ -128,15 +124,15 @@ int CPSVersionCheck::ReturnZeroForArgument(void* pArg)
 // slot 10 (0x86D370)
 char CPSVersionCheck::OnCreate(int nParam)
 {
-    DebugLogPrintf("CPSVersionCheck::OnCreate (%d)", nParam);
+    BSDebugOutput("CPSVersionCheck::OnCreate (%d)", nParam);
     if ( !InitializeGatewayConnection() )
     {
         ChangeProcess(&g_CPSQuitRuntimeClass);
         return 0;
     }
 
-    if ( g_pFileManager->Access(kDebugMarkerFile, 0) == 0 )
-        g_clientSettings.bLodDebug = 1;
+    if ( g_Game.m_pMediaFM->Access(kDebugMarkerFile, 0) == 0 )
+        g_Game.m_settings.bLodDebug = 1;
 
     // The game window: a WINDOW_WIDTH x WINDOW_HEIGHT client area centred on the desktop.
     HWND hWnd = g_pMainFrame->GetHWnd();
@@ -189,7 +185,7 @@ void CPSVersionCheck::UpdateChildrenAndOrder()
         if ( !m_bGameDataLoaded )
         {
             m_bGameDataLoaded = 1;
-            CGame_LoadGameData(g_pMainFrame);
+            g_Game.LoadGameData();
         }
         g_nOuterScreenFlag = 1;
     }
@@ -199,7 +195,7 @@ void CPSVersionCheck::UpdateChildrenAndOrder()
         if ( WaitProcess(m_pProcessChild, CHILD_WAIT_MS) != WAIT_TIMEOUT )
         {
             SetVisible(0);
-            CGame_ApplyWindowMode(g_pMainFrame);
+            g_Game.ApplyWindowMode();
             g_pMainFrame->QueueNextProcess(m_pProcessChild);
         }
     }

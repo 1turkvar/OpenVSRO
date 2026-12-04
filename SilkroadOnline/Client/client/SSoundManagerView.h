@@ -27,7 +27,9 @@ struct SSoundManagerView
         // (CICPlayer: the Hwan orb arrival).
         void (__thiscall* PlaySoundAt)(SSoundManagerView* pMgr, const LString* pName, const Vector3* pPos,
                                        float fVolume);
-        void* reserved_13_18[6];                                               // slots 13..18
+        void* reserved_13_17[5];                                               // slots 13..17
+        // slot 18 (+0x48): the music volume as a DirectSound attenuation (-10000 = silent; CGame start-up).
+        void (__thiscall* SetMusicVolume)(SSoundManagerView* pMgr, int nAttenuation);
         // slot 19 (+0x4C, CGEffSoundBody::StopMusic 0xA768A0): stop the background music (CPSQuit).
         int (__thiscall* StopMusic)(SSoundManagerView* pMgr);
         void* reserved_20;                                                     // slot 20

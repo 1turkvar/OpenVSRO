@@ -2,6 +2,7 @@
 #include "CPSTitle.h"
 #include <new>                                  // placement new
 #include <d3d9.h>                               // D3DRS_ZENABLE
+#include "BSLib/BSDebug.h"                      // BSDebugOutput (0x49D640)
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "SGWndRuntimeClass.h"
 #include "CIFWnd.h"                             // the controls of the layout
@@ -28,13 +29,17 @@
 #include "CControler.h"                         // g_szScreenShotTag
 #include "CNGFontCharManager.h"                 // SNGFont (the block-detail button font)
 #include "StringConvert.h"                      // WideToLString / MultiToWide / MultiToLWString
-#include "SClientSettingsView.h"                // g_clientSettings (accessor 0x4F9CA0 inlined)
-#include "SDisplayConfigView.h"                 // GetCurrentDisplayConfig: the screen size
+#include "CGame.h"                              // g_Game: the client settings, the media pack; GetCurrentDisplayConfig
+#include "client.h"                             // g_szServerName (written by SelectServer)
 #include "SSoundManagerView.h"                  // g_pSoundManager
 #include "SIFOListCtrlView.h"                   // the server list's row fields
 #include "SIFLinkedScrollWndView.h"             // the unity text's CLinkedScroll part
 #include "SConfirmCodeImageView.h"              // the confirmation-code picture (0x1002)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager: the unity-server names
+
+// 0x00EEDBC4 (registered at 0xD75880): "CPSTitle", sizeof 0x1C8, base CPSOuterInterface.
+SGWndRuntimeClass g_CPSTitleRuntimeClass("CPSTitle", CPSTitle::CreateObject, CPSTitle::DestroyObject,
+                                         &g_CPSOuterInterfaceRuntimeClass, sizeof(CPSTitle), 0);
 
 // Runtime-class records (defined with the class registration).
 extern SGWndRuntimeClass g_CPSQuitRuntimeClass;              // 0x00EED894
@@ -82,18 +87,13 @@ extern void DispatchOptionalClientCallback(const D3DXVECTOR3* pPosition, const D
 extern SGWndRuntimeClass g_CIFButtonRuntimeClass;       // 0x00EE9828 (the "[Block Detail]" button)
 extern SGWndRuntimeClass g_CIFMessageBoxRuntimeClass;   // 0x00EE95A0
 
-extern SClientSettingsView g_clientSettings;    // 0x00EED578 (accessor 0x4F9CA0 inlined)
-extern IFileManager*       g_pFileManager;      // 0x00EED344 (accessor 0x4F9C70 inlined)
 // The text table of the UI strings (receiver of GetText).
 extern char g_nameTextTable;                    // 0x00EEDE90
 // 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
 extern int g_nOuterScreenFlag;
-// 0x00EED9C0: the server name of the game (written by SelectServer; defined with the WinMain layer).
-extern wchar_t g_szServerName[128];
 // 0x00EED9BC: the shard of the last login request.
 extern int g_nSelectedShardId;
 
-extern void DebugLogPrintf(const char* pszFmt, ...);                                            // 0x49D640
 extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
 
 // CInterfaceResource (unported): the layout file of the screen, the controls of one of its layouts.
@@ -155,7 +155,6 @@ extern void (__thiscall* CCameraWorking_AddKey)(CCameraWorking* pCamera, float f
                                                 const D3DXVECTOR3* pPosition, const float* pTrack);        // 0x4E67B0
 
 // Free functions (unported).
-extern SDisplayConfigView* GetCurrentDisplayConfig();                                                       // 0x4F9CD0
 // 0x849C70: scale an interface window from the 1024x768 layout to the screen.
 extern void ScaleInterfaceToViewport(CIFWnd* pWnd, int nZero);
 // 0x4FB510: make wRegionId the active region and refresh the region list (the intro camera's region).
@@ -790,16 +789,16 @@ int CPSTitle::ReturnZeroForArgument(void* pArg)
 // slot 10 (0x86B190)
 char CPSTitle::OnCreate(int nParam)
 {
-    DebugLogPrintf("CPSTitle::OnCreate (%d)", nParam);
+    BSDebugOutput("CPSTitle::OnCreate (%d)", nParam);
     if ( g_pMsgHooker )
         g_pMsgHooker->Slot6();
     m_fPingTimer = kNoPingYetSec;
-    if ( g_clientSettings.nServiceMode == 1 )
+    if ( g_Game.m_settings.dwLanguage == 1 )
     {
         g_pClientNet->vfptr->SetConnectionMode(g_pClientNet, 1);
         g_pClientNet->vfptr->RequestPingServerList(g_pClientNet);
     }
-    else if ( g_clientSettings.nServiceMode == 5 )
+    else if ( g_Game.m_settings.dwLanguage == 5 )
     {
         g_pClientNet->vfptr->SetConnectionMode(g_pClientNet, 4);
         g_pClientNet->vfptr->RequestPingServerList(g_pClientNet);
@@ -833,7 +832,7 @@ char CPSTitle::OnCreate(int nParam)
     FindControl(CONTROL_UNITY_WINDOW)->SetVisible(0);
 
     // The unity-server window, when event\unity_server.txt opens it.
-    LString strUnityPath(g_clientSettings.strMediaPath);
+    LString strUnityPath(g_Game.m_settings.strMediaPath);
     strUnityPath += "event\\unity_server.txt";
     g_bUnityServer = LoadServerList(strUnityPath.c_str());
     if ( g_bUnityServer )
@@ -919,19 +918,19 @@ char CPSTitle::OnCreate(int nParam)
     BYTE abyRecentServer[256];
     DWORD cbRecentServer = 255;
     if ( ReadRegistryString(HKEY_CURRENT_USER, kRegistryKey, kRecentServerValue, abyRecentServer, &cbRecentServer) )
-        MultiToWide(reinterpret_cast<LPCSTR>(abyRecentServer), &g_clientSettings.strRecentServer);
+        MultiToWide(reinterpret_cast<LPCSTR>(abyRecentServer), &g_Game.m_settings.strRecentServer);
     else
-        g_clientSettings.strRecentServer.assign(kEmptyText, 0);
+        g_Game.m_settings.strRecentServer.assign(kEmptyText, 0);
     FindControl(CONTROL_CHANNEL_TEXT)->SetText(m_strSelectedChannel.c_str());
     static_cast<CIFStatic*>(FindControl(CONTROL_CHANNEL_EXPLANATION))->SetTextFormatted(
         GetUiText(L"UILM_MSG_SELECTED_CHANNEL_EXPLANATION"), m_strSelectedChannel.c_str());
     CIFWnd* pAccount = FindControl(CONTROL_ACCOUNT_EDIT);
     CIFEdit_AddEditStyle(pAccount, 2);
-    pAccount->SetText(g_clientSettings.strAccountId.c_str());
+    pAccount->SetText(g_Game.m_settings.strAccountId.c_str());
     CIFWnd* pPassword = FindControl(CONTROL_PASSWORD_EDIT);
     pPassword->AddStyle(2);
     CIFEdit_AddEditStyle(pPassword, 10);
-    FindControl(CONTROL_SERVER_NAME)->SetText(g_clientSettings.strRecentServer.c_str());
+    FindControl(CONTROL_SERVER_NAME)->SetText(g_Game.m_settings.strRecentServer.c_str());
 
     // The client version, bottom left.
     RECT rcVersion;
@@ -940,12 +939,12 @@ char CPSTitle::OnCreate(int nParam)
     rcVersion.right  = 80;
     rcVersion.bottom = 20;
     CIFStatic* pVersion = static_cast<CIFStatic*>(CGWnd::CreateWnd(this, &g_CIFStaticRuntimeClass, &rcVersion, 0, 0));
-    DWORD dwVersion = g_clientSettings.dwClientVersion + 1000;
+    DWORD dwVersion = g_Game.m_settings.dwClientVersion + 1000;
     CGFontTexture_SetAllColorSlots(&pVersion->m_fontTexture[0], kVersionColor);
     pVersion->SetTextFormatted(L"Ver %d.%03d", dwVersion / 1000, dwVersion % 1000);
 
-    // Service mode 3: the Intel Centrino logo in the bottom title picture's corner.
-    if ( g_clientSettings.nServiceMode == 3 )
+    // Language 3: the Intel Centrino logo in the bottom title picture's corner.
+    if ( g_Game.m_settings.dwLanguage == 3 )
     {
         SIZE sizeTitle;
         FindControl(CONTROL_TITLE_BOTTOM)->GetSize(&sizeTitle);
@@ -978,7 +977,7 @@ char CPSTitle::OnCreate(int nParam)
     FindControl(CONTROL_CHANNEL_TEXT)->SetVisible(0);
     FindControl(CONTROL_CHANNEL_BUTTON)->SetVisible(0);
     FindControl(CONTROL_CHANNEL_EXPLANATION)->SetVisible(0);
-    g_pSoundManager->vfptr->PlayLoop(g_pSoundManager, g_clientSettings.strTitleMusic.c_str(), 0, 1);
+    g_pSoundManager->vfptr->PlayLoop(g_pSoundManager, g_Game.m_settings.strTitleMusic.c_str(), 0, 1);
 
     // Entry mode 0 (from the logo screen): the intro; 1 (back from the character select): the form.
     if ( m_nEntryMode == 0 )
@@ -1068,7 +1067,7 @@ void CPSTitle::ShowLoginForm()
     FadeControl(CONTROL_TITLE_FADE_2, 0);
     FadeControl(CONTROL_TITLE_LOGO, 0);
     FadeControl(CONTROL_LOGIN_BACKGROUND, 255);
-    SetServerListVisible(g_clientSettings.strRecentServer.empty(), 1);
+    SetServerListVisible(g_Game.m_settings.strRecentServer.empty(), 1);
     FindControl(CONTROL_ACCOUNT_EDIT)->SetFocusWindow();
     m_nState = STATE_LOGIN;
 }
@@ -1186,13 +1185,13 @@ void CPSTitle::SelectServerByName(const wchar_t* pszName)
         LWString strName;
         CIFOListCtrl_GetCellText(pList, nRow, COLUMN_NAME, &strName);
         FindControl(CONTROL_SERVER_NAME)->SetText(strName.c_str());
-        g_clientSettings.strRecentServer = strName;
+        g_Game.m_settings.strRecentServer = strName;
         CIFOListCtrl_SetSelectedRow(pList, nRow);
     }
     else
     {
         FindControl(CONTROL_SERVER_NAME)->SetText(kEmptyText);
-        g_clientSettings.strRecentServer.assign(kEmptyText, 0);
+        g_Game.m_settings.strRecentServer.assign(kEmptyText, 0);
         CIFOListCtrl_SetSelectedRow(pList, -1);
     }
 }
@@ -1248,7 +1247,7 @@ int CPSTitle::HandleServerSelection(int /*wParam*/, int /*lParam*/)
 // 0x867930
 bool CPSTitle::LoadServerList(const char* pszPath)
 {
-    IFileManager* pFM = g_pFileManager;
+    IFileManager* pFM = g_Game.m_pMediaFM;
     HANDLE hFile = pFM->Open(pszPath, GENERIC_READ, 0);                 // slot 11
     if ( hFile == INVALID_HANDLE_VALUE )
         return false;
@@ -1316,16 +1315,16 @@ void CPSTitle::RequestLogin()
         if ( it->strDisplayName != strServer )
             continue;
         wShardId = it->wShardId;
-        if ( g_clientSettings.nServiceMode == 0 )
+        if ( g_Game.m_settings.dwLanguage == 0 )
         {
-            g_clientSettings.bTaggedServerLogin = it->bTaggedServer;
-            BYTE byOption = g_clientSettings.bTaggedServerLogin ? 0 : 1;
-            g_clientSettings.byLoginOption129 = byOption;
-            g_clientSettings.byLoginOption12D = byOption;
-            g_clientSettings.byLoginOption12E = byOption;
+            g_Game.m_settings.bTaggedServerLogin = it->bTaggedServer;
+            BYTE byOption = g_Game.m_settings.bTaggedServerLogin ? 0 : 1;
+            g_Game.m_settings.byLoginOption129 = byOption;
+            g_Game.m_settings.byLoginOption12D = byOption;
+            g_Game.m_settings.byLoginOption12E = byOption;
         }
-        g_clientSettings.bShardSelected = 1;
-        g_clientSettings.dwSelectedShardId = wShardId;
+        g_Game.m_settings.bShardSelected = 1;
+        g_Game.m_settings.dwSelectedShardId = wShardId;
     }
     if ( !wShardId )
         return;
@@ -1426,7 +1425,7 @@ void CPSTitle::PopulateServerList()
             rows.push_back(moved);
         }
         // ... and the recent server goes first.
-        LString strRecent = WideToLString(g_clientSettings.strRecentServer);
+        LString strRecent = WideToLString(g_Game.m_settings.strRecentServer);
         for ( LList<SServerEntry>::Type::iterator itRow = rows.begin(); itRow != rows.end(); ++itRow )
         {
             if ( itRow->strName.compare(strRecent.c_str()) == 0 )
@@ -1505,11 +1504,11 @@ void CPSTitle::PopulateServerList()
             else if ( fLoad < 1.0 )
             {
                 pszStatusKey = L"UIO_STT_SERVER_FULL";
-                dwStatusColor = g_clientSettings.nServiceMode ? kFullColor : kFullServiceColor;
+                dwStatusColor = g_Game.m_settings.dwLanguage ? kFullColor : kFullServiceColor;
             }
             else
             {
-                pszStatusKey = g_clientSettings.nServiceMode ? L"UIO_STT_SERVER_FULL" : L"UIO_STT_SERVER_MAX_FULL";
+                pszStatusKey = g_Game.m_settings.dwLanguage ? L"UIO_STT_SERVER_FULL" : L"UIO_STT_SERVER_MAX_FULL";
                 dwStatusColor = kFullColor;
             }
         }
@@ -1522,7 +1521,7 @@ void CPSTitle::PopulateServerList()
     if ( m_bServerListRequested )
     {
         m_bServerListRequested = 0;
-        SelectServerByName(g_clientSettings.strRecentServer.c_str());
+        SelectServerByName(g_Game.m_settings.strRecentServer.c_str());
     }
     if ( !FindControl(CONTROL_SERVER_NAME)->IsVisible() && !m_bServerListReceived && pListView->nSelectedRow == -1 )
         FindControl(CONTROL_SERVER_NAME)->SetText(kEmptyText);

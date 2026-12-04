@@ -1,4 +1,5 @@
 #include "CCompoundObj.h"
+#include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the transform-matrix pool (0x1112F10)
 #include "EngineCommon/MemPool.h"     // CMemPool<tag,T,count,flag>: geometry/skeleton/driver/palette pools
 #include "GFXFileManager/FileManager.h" // IFileManager (archive seek slot 38) for Load/SaveCompoundArchive
@@ -178,7 +179,6 @@ extern void       (__thiscall* PoolFreeAniMixer)(void* pool, CAniMixer* mix);  /
 // reached by their address). The FAST client_lib leaves them unresolved; they resolve when the owners
 // land. Exact calling conventions are a runtime concern, not a build one.
 // --------------------------------------------------------------------------------------------------
-extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszFmt, ...);  // 0x49E490 (printf-style)
 
 extern char g_resourceManagerRoot;   // 0x1112FB0
 extern void* (__thiscall* ResManager_GetMember28)(void* root);                     // 0xBC1020

@@ -1,4 +1,5 @@
 #include "ResourceMgr.h"
+#include "BSLib/BSDebug.h"           // BSAssertDialog (0x49E490)
 #include "ObjGeneralInfo.h"          // 0xBD48E0 ObjGeneralInfo::~ObjGeneralInfo is a ported class - real symbol
 
 #include "EngineCommon/MemPool.h"    // CMemPool<tag,T,count,flag> : the engine's typed object pool
@@ -63,9 +64,8 @@ extern void  (__thiscall* FreeDungeonObj)(CDungeonObjPool* pPool, CDungeonObj* p
 // ECX receiver).
 // ---------------------------------------------------------------------------------------------------------
 extern "C" {
-// mapped (docs/address-map.tsv): BSAssertDialog. (The sized pool free and the narrow-string assign the
-// prior pass externed are gone: the ObjGeneralInfo name is now a real LString that frees/assigns itself.)
-int  __cdecl    BSAssertDialog(int nLine, const char* pszFile, const char* pszFormat, ...); // 0x49E490
+// (BSAssertDialog 0x49E490 comes from BSLib/BSDebug.h. The sized pool free and the narrow-string assign
+// the prior pass externed are gone: the ObjGeneralInfo name is now a real LString that frees/assigns itself.)
 
 // resource release dispatchers (free; take the mapped resource / primitive pointer).
 int  __cdecl    DestroyResourceByType(int pMapped);         // 0xBEA480 primitive-cache release dispatcher

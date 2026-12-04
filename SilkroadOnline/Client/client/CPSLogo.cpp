@@ -2,6 +2,7 @@
 #include "CPSLogo.h"
 #include <new>                                  // placement new
 #include <d3dx9math.h>                          // D3DXVECTOR3
+#include "BSLib/BSDebug.h"                      // BSDebugOutput (0x49D640)
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "BSLib/PoolStl.h"                      // LString
 #include "SGWndRuntimeClass.h"
@@ -9,26 +10,28 @@
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): the next process
 #include "CGFXVideo3d.h"                        // g_pCamera: the clear colour
 #include "CD3DApplication.h"                    // g_nBackBufferWidth / g_nBackBufferHeight
-#include "SClientSettingsView.h"                // the service mode
+#include "CGame.h"                              // g_Game: the language (pre-logo)
 #include "SWorldView.h"                         // g_World: the title-screen region
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime
+
+// 0x00EED934 (registered at 0xD750A0): "CPSLogo", sizeof 0x110, base CPSOuterInterface.
+SGWndRuntimeClass g_CPSLogoRuntimeClass("CPSLogo", CPSLogo::CreateObject, CPSLogo::DestroyObject,
+                                        &g_CPSOuterInterfaceRuntimeClass, sizeof(CPSLogo), 0);
 
 // Runtime-class records (defined with the class registration).
 extern SGWndRuntimeClass g_CIFWndRuntimeClass;     // 0x00EE9808
 extern SGWndRuntimeClass g_CPSTitleRuntimeClass;   // 0x00EEDBC4
 
-extern SClientSettingsView g_clientSettings;       // 0x00EED578 (accessor 0x4F9CA0 inlined)
 extern SWorldView          g_worldView;            // 0x01101950 (accessor 0x9EDD60 inlined)
 
 // 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
 extern int g_nOuterScreenFlag;
 
-extern void DebugLogPrintf(const char* pszFmt, ...);                                            // 0x49D640
 
 namespace
 {
     const char  kPreLogoTexture[] = "interface\\outer\\pre_logo.ddj";
-    const int   kPreLogoServiceMode = 1;
+    const DWORD kPreLogoLanguage = 1;
     const float kTitleRegionExtent = 960.0f;   // 0xD87A0C: half a region on x and z
 }
 
@@ -77,9 +80,9 @@ int CPSLogo::GetClassMetadataValue()
 // slot 10 (0x860B80)
 char CPSLogo::OnCreate(int nParam)
 {
-    DebugLogPrintf("CPSLogo::OnCreate (%d)", nParam);
+    BSDebugOutput("CPSLogo::OnCreate (%d)", nParam);
     m_dwElapsedMs = 0;
-    if ( g_clientSettings.nServiceMode == kPreLogoServiceMode )
+    if ( g_Game.m_settings.dwLanguage == kPreLogoLanguage )
     {
         RECT rcLogo;   // {x, y, cx, cy}: the whole back buffer
         rcLogo.left = 0;

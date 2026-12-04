@@ -1,0 +1,23 @@
+#include "SClientSettings.h"
+
+// 0x503360. The strings and timeCheck (0x8B0070) are constructed by their own constructors.
+SClientSettings::SClientSettings()
+{
+    wGraphicDriverYear = 0;
+    w0DE = 0;
+    dw0E0 = 0;
+    dw0E4 = 0;
+    dw0E8 = 0;
+    fLodHeightFactor = -0.09f;
+    bCheckGraphicDriver = 1;
+    fLodHeightBias = 1.3f;
+    bShardSelected = 1;
+    byLoginOption129 = 1;
+    by12C = 1;
+    byLoginOption12D = 1;
+    byLoginOption12E = 1;
+    dwSelectedShardId = 0;
+    bLodDebug = 0;
+    bLodDebugTarget = 0;
+    n084 = -1;
+}

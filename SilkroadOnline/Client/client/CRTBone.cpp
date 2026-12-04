@@ -1,4 +1,5 @@
 #include "client/CRTBone.h"
+#include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "client/CPrimNode.h"   // the source primitive's real type (its pose triple at +0x20)
 
 // --- shared transform helpers (free functions / foreign-owner methods; unresolved externs in the FAST
@@ -11,8 +12,6 @@ extern void (__thiscall* QuatSlerp)(float* pSelfQuat, const float* pOtherQuat, f
 // STransform7::Interpolate 0xBFC280: lerp the receiver's translation and slerp its quaternion toward
 // `pOther` by `t` (uses 0xBFC120 for the quaternion), in place.
 extern void (__thiscall* Transform7_Interpolate)(STransform7* pSelf, float t, const STransform7* pOther);
-// 0x49E490: the engine assert dialog (ported). Reproduces the RTSkeleton.cpp scale assert.
-extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszFormat, ...);
 
 // 0x111316C: a shared 64-byte scratch matrix (slot 0 of the stride-64 matrix array CFrustum.cpp documents).
 extern D3DXMATRIX g_sharedScratchMatrix;

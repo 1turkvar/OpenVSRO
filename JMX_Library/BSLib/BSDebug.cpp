@@ -1,6 +1,7 @@
+#include <windows.h>
+#include <dbghelp.h>   // before BSDebug.h, which then declares g_pfnMiniDumpWriteDump
 #include "BSDebug.h"
 
-#include <dbghelp.h>
 #include <eh.h>
 #include <mbstring.h>
 #include <stdio.h>
@@ -24,10 +25,6 @@ static char* g_pszCallStack;                // output of the stack walk filter
 static bool  g_bDbgHelpLoaded;
 static HMODULE g_hDbgHelp;
 
-typedef BOOL  (WINAPI* PFN_MINIDUMPWRITEDUMP)(HANDLE, DWORD, HANDLE, MINIDUMP_TYPE,
-                                              PMINIDUMP_EXCEPTION_INFORMATION,
-                                              PMINIDUMP_USER_STREAM_INFORMATION,
-                                              PMINIDUMP_CALLBACK_INFORMATION);
 typedef BOOL  (WINAPI* PFN_STACKWALK)(DWORD, HANDLE, HANDLE, LPSTACKFRAME, PVOID,
                                       PREAD_PROCESS_MEMORY_ROUTINE,
                                       PFUNCTION_TABLE_ACCESS_ROUTINE,
@@ -40,7 +37,7 @@ typedef BOOL  (WINAPI* PFN_SYMGETLINEFROMADDR)(HANDLE, DWORD, PDWORD, PIMAGEHLP_
 typedef BOOL  (WINAPI* PFN_SYMGETSYMFROMADDR)(HANDLE, DWORD, PDWORD, PIMAGEHLP_SYMBOL);
 typedef BOOL  (WINAPI* PFN_SYMGETMODULEINFO)(HANDLE, DWORD, PIMAGEHLP_MODULE);
 
-static PFN_MINIDUMPWRITEDUMP          g_pfnMiniDumpWriteDump;
+PFN_MINIDUMPWRITEDUMP                 g_pfnMiniDumpWriteDump;
 static PFN_STACKWALK                  g_pfnStackWalk;
 static PFUNCTION_TABLE_ACCESS_ROUTINE g_pfnSymFunctionTableAccess;
 static PGET_MODULE_BASE_ROUTINE       g_pfnSymGetModuleBase;

@@ -7,8 +7,6 @@
 static const char* const s_szFile =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\VertexBuffer.cpp";
 
-// 0x49D640: the BSTrace logger (printf-style; index name sub_49D640).
-extern void BSTraceLog(const char* pszFmt, ...);   // 0x49D640
 
 namespace {
     inline IDirect3DDevice9* Device()
@@ -100,7 +98,7 @@ void* CVBDynamic::Lock(unsigned nCount, int* pOutStartVertex)
     if (hr != 0)
     {
         // quirk: the error logs the (null) data pointer, not hr.
-        BSTraceLog("Dynamic Vertex Buffer Lock Error (%d,%d, %d, %x)", m_field08, m_field10, nCount, pData);
+        BSDebugOutput("Dynamic Vertex Buffer Lock Error (%d,%d, %d, %x)", m_field08, m_field10, nCount, pData);
         return 0;
     }
     m_field0C = 1;

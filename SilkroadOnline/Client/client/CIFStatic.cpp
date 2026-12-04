@@ -8,9 +8,7 @@
 
 class CObj;
 
-// --- runtime-class records (built by the unported class-registration code) ---
-extern SGWndRuntimeClass g_CIFWndRuntimeClass;   // the CIFWnd record (defined with CIFWnd)
-
+// --- runtime-class records ---
 // 0x00EE9720 (registered at 0xD6AFE0): "CIFStatic", sizeof 0x380, base CIFWnd.
 SGWndRuntimeClass g_CIFStaticRuntimeClass("CIFStatic", CIFStatic::CreateObject, CIFStatic::DestroyObject,
                                           &g_CIFWndRuntimeClass, sizeof(CIFStatic), 0);

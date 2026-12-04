@@ -13,7 +13,7 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "SGuildView.h"
 #include "SGInterfaceView.h"
-#include "SClientSettingsView.h"
+#include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SSoundManagerView.h"
 #include "SEventZoneRuleView.h"
 #include "SEventZoneAnchorView.h"
@@ -28,7 +28,6 @@ SGWndRuntimeClass g_CICATStructRuntimeClass("CICATStruct", CICATStruct::CreateOb
 extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppear (the spawn fade-in)
 
 extern SGInterfaceView*    g_pCGInterface;     // 0x0110F80C
-extern SClientSettingsView g_clientSettings;   // 0x00EED578 (bLodDebug also enables the spawn debug line)
 
 class CEntityManager;
 extern CEntityManager* g_pEntityManager; // 0x0110F7D8
@@ -389,7 +388,7 @@ void CICATStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
     pMsg->ReadBytes(&m_wStructFlags, sizeof(m_wStructFlags));
     m_dwMaxHealth = m_pCharRecord->dwExt1C8;
 
-    if (g_clientSettings.bLodDebug)
+    if (g_Game.m_settings.bLodDebug)
     {
         LWString strName;
         SStructNameRecordView* pNameRecord = g_GlobalDataManager.FindRecordAt1412((BYTE)m_dwStructId);

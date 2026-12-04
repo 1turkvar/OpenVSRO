@@ -30,7 +30,10 @@ struct SClientNetView
         void* reserved_06_14[9];                                                   // slots 6..14
         // slot 15 (+0x3C): the gateway's shard list (0xA101), the source of CPSTitle's server list.
         const LList<SShardInfo>::Type* (__thiscall* GetShardList)(SClientNetView* pNet);
-        void* reserved_16_26[11];                                                  // slots 16..26
+        void* reserved_16_25[10];                                                  // slots 16..25
+        // slot 26 (+0x68): nonzero while connected (CGame's timer 1: when 0, the screen's quit dialog
+        // is shown). Name ours.
+        int  (__thiscall* IsConnected)(SClientNetView* pNet);
         // slot 27 (+0x6C): the block reason ("text#link#" when a detail link follows) and the block end
         // time of a rejected login (CPSTitle::ProcessPacket, 0xFF3 result 3 / 1).
         void (__thiscall* GetBlockInfo)(SClientNetView* pNet, std::string* pstrReason, std::string* pstrEndTime);

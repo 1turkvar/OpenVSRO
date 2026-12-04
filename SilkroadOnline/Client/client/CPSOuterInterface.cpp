@@ -9,7 +9,7 @@
 #include "CIFWnd.h"                             // the log text box (a CIFWnd-derived CIFTextBox)
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (HandleDisconnect)
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): window, current process
-#include "SDisplayConfigView.h"                 // GetCurrentDisplayConfig: the screen resolution
+#include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SSoundManagerView.h"                  // g_pSoundManager (snd_error)
 #include "SClientNetView.h"                     // g_pClientNet (the server notice)
 #include "SServerNotice.h"
@@ -51,7 +51,6 @@ extern void (__thiscall* CIFMessageBox_SetupMessageBox)(CGWnd* pBox, int nType, 
 extern void (__thiscall* FrameClock_Advance)(void* pOwner, DWORD dwElapsedMs);                  // 0xBBDA80
 
 // Free functions (unported).
-extern SDisplayConfigView* GetCurrentDisplayConfig();                                           // 0x4F9CD0
 // Format the notice text of *pNotice (string-table formats, localtime); cdecl, result by value.
 extern LWString FormatTimeNoticeMessage(const SServerNotice* pNotice);                          // 0x84A7F0
 
@@ -169,7 +168,7 @@ int CPSOuterInterface::DispatchEnabledPhases()
 // slot 40 (0x862450)
 void CPSOuterInterface::ShowQuitDialog()
 {
-    SDisplayConfigView* pDisplay = GetCurrentDisplayConfig();
+    SDisplayConfig* pDisplay = GetCurrentDisplayConfig();
     RECT rcBox;   // {x, y, cx, cy} as CGWnd::CreateWnd takes it
     rcBox.left = pDisplay->nScreenWidth / 2 - 150;
     rcBox.top = GetCurrentDisplayConfig()->nScreenHeight / 2 - 72;

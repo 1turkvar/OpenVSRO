@@ -25,9 +25,6 @@ namespace
         "\xB4\xFA\xBB\xAF\xC0\xBD\x29";
 }
 
-// 0x49D640: the client's debug line logger (format then newline to the log callback). A shared debug
-// helper, resolved elsewhere; declared here for DumpContents.
-extern void LogDebugLine(const char* pszFormat, ...);
 
 CMsgStreamBuffer::SMsgStreamNode* CMsgStreamBuffer::AllocNode()
 {
@@ -227,7 +224,7 @@ int CMsgStreamBuffer::DumpContents()
         char text[800];
         CAllocPool::DumpMemory(text, 0x320, 0, line, chunk, 0);
         result = 0;
-        LogDebugLine(text);
+        BSDebugOutput(text);
         remaining -= chunk;
     }
     m_nRead = saved;   // BUG(CL-0966): only R is restored; m_pCur is left at the dump's last node.

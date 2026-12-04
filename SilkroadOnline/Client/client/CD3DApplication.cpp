@@ -14,6 +14,11 @@ int   g_nBackBufferWidth   = 0;             // 0x00ED7CB8
 int   g_nBackBufferHeight  = 0;             // 0x00ED7CBC
 float g_fBackBufferWidth   = 0.0f;          // 0x00ED7CC0
 float g_fBackBufferHeight  = 0.0f;          // 0x00ED7CC4
+float g_fReferenceWidth    = 1600.0f;       // 0x00ED7CC8 the interface layout resolution
+float g_fReferenceHeight   = 1200.0f;       // 0x00ED7CCC
+float g_fScreenScaleX      = 1.0f;          // 0x00ED7CD0 back buffer / reference (CGame, device reset)
+float g_fScreenScaleY      = 1.0f;          // 0x00ED7CD4
+
 
 namespace
 {

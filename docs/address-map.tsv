@@ -22422,3 +22422,93 @@ sro_client	0x866070	sub_866070	CPSTitle::SServerEntry::~SServerEntry (implicit)
 sro_client	0x8664d0	sub_8664D0	SShardInfo::SShardInfo (implicit copy constructor)
 sro_client	0x866b50	sub_866B50	CPSTitle::SServerEntry::SServerEntry (implicit copy constructor)
 sro_client	0x866bd0	sub_866BD0	CPSTitle::SServerEntry::operator= (implicit)
+sro_client	0x8328c0	_WinMain@16	WinMain
+sro_client	0x831060	sub_831060	InitInstance
+sro_client	0x831310	sub_831310	MyRegisterClass
+sro_client	0x8311c0	sub_8311C0	WndProc
+sro_client	0x830c30	sub_830C30	CheckLauncherHandshake
+sro_client	0x832110	TopLevelExceptionFilter	TopLevelExceptionFilter
+sro_client	0x830da0	sub_830DA0	AssertFailHandler
+sro_client	0x8327d0	sub_8327D0	EnqueueLogMessage
+sro_client	0x831fe0	sub_831FE0	CLockedQueue<SLogEntry*>::Push
+sro_client	0x832090	sub_832090	CLockedQueue<SLogEntry*>::Pop
+sro_client	0x830d10	sub_830D10	GetExecutableDirectory
+sro_client	0x830d60	sub_830D60	GetDumpDirectory
+sro_client	0x56e040	sub_56E040	MsgHooker_Startup
+sro_client	0x56e050	sub_56E050	MsgHooker_Shutdown
+sro_client	0xba9af0	sub_BA9AF0	InitFrameTime
+sro_client	0x49d640	sub_49D640	BSDebugOutput
+sro_client	0x49d630	sub_49D630	BSDebugSetOutputCallback
+sro_client	0x49e470	sub_49E470	BSDebugSetAssertCallback
+sro_client	0x49e450	sub_49E450	BSDebugSetFlags
+sro_client	0x49dba0	sub_49DBA0	BSDebugLoadDbgHelp
+sro_client	0xba9f80	sub_BA9F80	SNGFont::ReleaseFonts
+sro_client	0x489910	sub_489910	CNInterfaceManager::CNInterfaceManager
+sro_client	0x489a10	sub_489A10	CNInterfaceManager::~CNInterfaceManager
+sro_client	0x489b10	sub_489B10	CNInterfaceManager::GetInstance
+sro_client	0x489b80	sub_489B80	CNInterfaceManager::CreateInterfaceWindow
+sro_client	0x48b3f0	sub_48B3F0	CNInterfaceManager::RemoveWindowRecursive
+sro_client	0x48b970	sub_48B970	CNInterfaceManager::ClearAllRecords
+sro_client	0x48bc70	sub_48BC70	CNInterfaceManager::FindWindowByIdAndParent
+sro_client	0x48be70	sub_48BE70	CNInterfaceManager::FindRecordByIdAndParent
+sro_client	0x48c640	sub_48C640	CNInterfaceManager::CollectChildWindowIds
+sro_client	0x48c930	sub_48C930	CNInterfaceManager::ClearSelection
+sro_client	0x48cb00	sub_48CB00	CNInterfaceManager::ReparentSelectionInto
+sro_client	0x48cf10	sub_48CF10	CNInterfaceManager::RefreshContainedWindows
+sro_client	0x48cf60	sub_48CF60	CNInterfaceManager::RemoveTopmostWindow
+sro_client	0x4897d0	sub_4897D0	SNInterfaceRecord::SNInterfaceRecord
+sro_client	0x48b5a0	sub_48B5A0	SNInterfaceRecord::~SNInterfaceRecord (implicit)
+sro_client	0x4688e0	sub_4688E0	CNInterfaceResource::CNInterfaceResource
+sro_client	0x468b30	sub_468B30	CNInterfaceResource::~CNInterfaceResource
+sro_client	0x469350	sub_469350	CNInterfaceResource::Initialize
+sro_client	0x4694d0	sub_4694D0	CNInterfaceResource::SetScreenSize
+sro_client	0x469020	sub_469020	CNInterfaceResource::GetInterface
+sro_client	0x468fa0	sub_468FA0	CNInterfaceResource::AddInterfaceIfAbsent
+sro_client	0x468c50	sub_468C50	CNInterfaceResource::RemoveInterface
+sro_client	0x468d20	sub_468D20	CNInterfaceResource::ReconcileWindows
+sro_client	0x469140	sub_469140	CNInterfaceResource::LoadInterfaceFile
+sro_client	0x48f3d0	sub_48F3D0	CNInterfaceResource::ParseInterfaceFile
+sro_client	0x497b80	sub_497B80	MultiToWide (sriflib copy of 0x4FC700)
+sro_client	0x497c60	sub_497C60	MultiToLWString(LPCSTR) (sriflib copy of 0x4FC780)
+sro_client	0x497cd0	sub_497CD0	MultiToLWString(const LString&) (sriflib copy of 0x4FC7F0)
+sro_client	0x848be0	sub_848BE0	CGame::CGame
+sro_client	0x848f20	sub_848F20	CGame::~CGame
+sro_client	0x849650	sub_849650	CGame::`scalar deleting destructor' (vslot 2)
+sro_client	0x848f00	sub_848F00	CGame::GetClassMetadataAddress (vslot 0)
+sro_client	0x848f10	sub_848F10	CGame::GetClassMetadataValue (vslot 1)
+sro_client	0x8495e0	sub_8495E0	CGame::CreateObject
+sro_client	0x834b80	sub_834B80	CGame::DestroyObject
+sro_client	0x836760	sub_836760	CGame::OnTimer (vslot 5)
+sro_client	0x841a60	sub_841A60	CGame::Initialize (vslot 7)
+sro_client	0x844180	sub_844180	CGame::Shutdown (vslot 8)
+sro_client	0x834fa0	sub_834FA0	CGame::SetNextProcess (vslot 10)
+sro_client	0x8432d0	sub_8432D0	CGame::UpdateProcess (vslot 11)
+sro_client	0x842b60	sub_842B60	CGame::OnGraphicsMessage (vslot 15)
+sro_client	0x835480	sub_835480	CGame::OnInputEvent (vslot 16)
+sro_client	0x840730	sub_840730	CGame::ReapplyDisplayOptions (vslot 17)
+sro_client	0x849110	sub_849110	CGame::Startup
+sro_client	0x840e90	sub_840E90	CGame::ApplyWindowMode
+sro_client	0x842af0	sub_842AF0	CGame::ClearMessageNames
+sro_client	0x834fb0	sub_834FB0	CGame::ResetSelectedVideoFlag
+sro_client	0x834ef0	sub_834EF0	CGame::ConsumeTimeCorrection
+sro_client	0x8353e0	sub_8353E0	CGame::LoadMediaTexture
+sro_client	0x835430	sub_835430	CGame::LoadParticleTexture
+sro_client	0x835410	sub_835410	CGame::ReleaseMediaTexture
+sro_client	0x835460	sub_835460	CGame::ReleaseParticleTexture
+sro_client	0x835380	sub_835380	ConvertVolumeToAttenuation
+sro_client	0x4f9cd0	sub_4F9CD0	GetCurrentDisplayConfig
+sro_client	0x837220	sub_837220	TraceCacheEntry
+sro_client	0x7776c0	sub_7776C0	SGameOptions::SGameOptions
+sro_client	0x5015a0	sub_5015A0	SDisplayConfig::ApplyPreset
+sro_client	0x5f7620	sub_5F7620	SDisplaySettings::SDisplaySettings
+sro_client	0x8b0070	sub_8B0070	STimeCheck::STimeCheck
+sro_client	0x8b00a0	sub_8B00A0	STimeCheck::Start
+sro_client	0x503360	sub_503360	SClientSettings::SClientSettings
+sro_client	0x838b80	sub_838B80	SClientSettings::~SClientSettings
+sro_client	0x848ab0	sub_848AB0	CTextureCache::CTextureCache
+sro_client	0x848b50	sub_848B50	CTextureCache::~CTextureCache
+sro_client	0x841100	sub_841100	CTextureCache::DrainParked
+sro_client	0xba4f10	sub_BA4F10	CGFXMainFrame::LoadGfxFileManagerDll
+sro_client	0xba6140	sub_BA6140	CGFXMainFrame::CreateFontFace
+sro_client	0xba9f40	sub_BA9F40	CreateEngineDC
+sro_client	0xba9f60	sub_BA9F60	ReleaseEngineDC
