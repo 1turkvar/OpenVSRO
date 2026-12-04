@@ -3,8 +3,7 @@
 #include "SGInterfaceView.h"
 #include "SIFHelperBubbleView.h"
 #include "SSoundManagerView.h"
-#include "CBufRender.h"                         // g_pGfxDevice_1112428 (the D3D9 device / render-state wrapper)
-#include "ISNGDynVB.h"                          // the dynamic vertex-buffer ring g_pFontDynVB_EECD74
+#include "IFDrawHelpers.h"                      // the cached FVF / texture binds and the quad draw
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <d3d9.h>                               // IDirect3DDevice9, D3DTSS_*, D3DFVF_*, D3DPT_TRIANGLEFAN
 #include <new>                                  // placement new
@@ -69,25 +68,21 @@ extern float g_fFrameElapsed;                   // 0x0110F7FC elapsed seconds of
 // makes it the drag window instead of a button release.
 extern int   g_bClickToDrag;
 
-// --- render-state caches (shared with CTextBoard / CNGFontCharManager / CEFRenderSystem) ---
-extern int  (__thiscall* FlushRenderStates)(void* pWrapper);    // 0x4700A0
-extern "C" void RestoreTextureCoordinateModes(void);            // 0x6554C0 (alpha op / arg1 back to 2)
-extern IDirect3DBaseTexture9* g_pCurTexStage0;        // 0x1112830
-extern int                    g_bTexBindCacheEnabled; // 0x1112E48
-extern DWORD                  g_dwCurFVF;             // 0x111282C
-extern int                    g_bFvfLocked;           // 0x1112E58
+// --- stage-0 texture-stage state caches (the FVF / texture / draw caches are in IFDrawHelpers.h) ---
 extern DWORD g_tssColorOp_1112854;    // 0x1112854  stage0 D3DTSS_COLOROP
 extern DWORD g_tssColorArg1_1112858;  // 0x1112858  stage0 D3DTSS_COLORARG1
 extern DWORD g_tssAlphaOp_1112860;    // 0x1112860  stage0 D3DTSS_ALPHAOP
 extern DWORD g_tssAlphaArg1_1112864;  // 0x1112864  stage0 D3DTSS_ALPHAARG1
 extern DWORD g_tssAlphaArg2_1112868;  // 0x1112868  stage0 D3DTSS_ALPHAARG2
-extern int   g_nTrianglesDrawn;       // 0x1112E50
-extern int   g_nDrawCalls;            // 0x1112E54
+
+using IFDraw::Device;
+using IFDraw::BindInterfaceFvf;
+using IFDraw::BindStage0Texture;
+using IFDraw::SetStage0State;
+using IFDraw::DrawQuadFan;
 
 namespace
 {
-    const DWORD IF_FVF = D3DFVF_XYZRHW | D3DFVF_TEX1;   // 0x104
-
     // Command ids of the interface (CGWnd message numbering).
     const UINT MSG_HOVER_ENTER   = 0x4009;   // CGWnd::SetHoverWindow -> new hover window
     const UINT MSG_HOVER_LEAVE   = 0x400A;   // CGWnd::SetHoverWindow -> previous hover window
@@ -95,49 +90,6 @@ namespace
     const int  CMD_FADE_COMPLETE = 0x8064;   // CIFWnd::OnFadeComplete
 
     const int  SOUND_VALUE_WINDOW = 0x95;    // CGInterface::SetBaseValue argument of SetVisible
-
-    inline IDirect3DDevice9* Device()
-    {
-        // g_pGfxDevice_1112428 is the D3D9 device (its vtable is the device vtable).
-        return reinterpret_cast<IDirect3DDevice9*>(g_pGfxDevice_1112428);
-    }
-
-    // The cached SetFVF of the interface draws.
-    void BindInterfaceFvf()
-    {
-        if ( g_dwCurFVF != IF_FVF )
-        {
-            g_dwCurFVF = IF_FVF;
-            if ( !g_bFvfLocked )
-                Device()->SetFVF(IF_FVF);
-        }
-    }
-
-    // The cached SetTextureStageState(0, type, value) through one of the stage-0 caches.
-    void SetStage0State(DWORD& dwCache, D3DTEXTURESTAGESTATETYPE type, DWORD dwValue)
-    {
-        if ( dwCache != dwValue )
-        {
-            dwCache = dwValue;
-            Device()->SetTextureStageState(0, type, dwValue);
-        }
-    }
-
-    // Append four vertices to the dynamic ring and draw them as a triangle fan of two triangles.
-    void DrawQuadFan(const SIFVertex* pVertices)
-    {
-        int nBaseVertex;
-        if ( g_pFontDynVB_EECD74->vtbl->AppendVertices(g_pFontDynVB_EECD74, pVertices, 4 * sizeof(SIFVertex),
-                                                     &nBaseVertex) )
-        {
-            IDirect3DVertexBuffer9* pBuffer = g_pFontDynVB_EECD74->vtbl->GetVertexBuffer(g_pFontDynVB_EECD74);
-            Device()->SetStreamSource(0, pBuffer, 0, sizeof(SIFVertex));
-            FlushRenderStates(&g_pGfxDevice_1112428);
-            g_nTrianglesDrawn += 2;
-            ++g_nDrawCalls;
-            Device()->DrawPrimitive(D3DPT_TRIANGLEFAN, nBaseVertex, 2);
-        }
-    }
 
     // Empty UTF-16 literal (word_E17460 = L"").
     const wchar_t s_emptyWide[] = L"";
@@ -629,12 +581,7 @@ unsigned char CIFWnd::GetAlpha()
 void CIFWnd::DrawPrimaryTexture()
 {
     BindInterfaceFvf();
-    IDirect3DBaseTexture9* pTexture = static_cast<IDirect3DBaseTexture9*>(m_currentPrimaryTexture);
-    if ( g_pCurTexStage0 != pTexture && g_bTexBindCacheEnabled )
-    {
-        g_pCurTexStage0 = pTexture;
-        Device()->SetTexture(0, pTexture);
-    }
+    BindStage0Texture(static_cast<IDirect3DBaseTexture9*>(m_currentPrimaryTexture));
     DrawQuadFan(&m_aVertices[0]);
 }
 

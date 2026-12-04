@@ -1665,6 +1665,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CInterfaceResource.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTileWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLLayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIRMManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNGFontTexture.obj \

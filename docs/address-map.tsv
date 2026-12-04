@@ -21949,3 +21949,14 @@ sro_client	0x81ae80	sub_81AE80	CIFTileWnd::LoadCornerTextures
 sro_client	0x81b1b0	sub_81B1B0	CIFTileWnd::LoadEdgeTextures
 sro_client	0x81aa20	sub_81AA20	CIFTileWnd::ResetCornerTextureCoordinates
 sro_client	0x81a930	sub_81A930	CIFTileWnd::ResetEdgeTextureCoordinates
+sro_client	0x8151e0	sub_8151E0	CIFFrame::CIFFrame
+sro_client	0x815210	sub_815210	CIFFrame::~CIFFrame
+sro_client	0x8152e0	sub_8152E0	CIFFrame::`scalar deleting destructor' (vslot 2)
+sro_client	0x815250	sub_815250	CIFFrame::`scalar deleting destructor' (CTextBoard thunk, vslot 0)
+sro_client	0x815270	sub_815270	CIFFrame::CreateObject
+sro_client	0x8151c0	sub_8151C0	CIFFrame::DestroyObject
+sro_client	0x815200	sub_815200	CIFFrame::GetClassMetadataAddress (vslot 0)
+sro_client	0x815260	sub_815260	CIFFrame::GetClassMetadataValue (vslot 1)
+sro_client	0x815230	sub_815230	CIFFrame::OnCreate (vslot 10)
+sro_client	0x815490	sub_815490	CIFFrame::DispatchEnabledPhases (vslot 13)
+sro_client	0x815300	sub_815300	CIFFrame::LoadFrameTextures (vslot 49)
