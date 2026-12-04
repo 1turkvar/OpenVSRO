@@ -13,6 +13,7 @@
 #include "CPrimTexture.h"
 #include "CPrimSound.h"
 #include "CIBStaticW.h"              // the static index buffers (slots 21 / 22)
+#include "CIBDynamicW.h"             // the dynamic index buffers (slots 19 / 20)
 
 #include <new>
 #include <stdlib.h>
@@ -93,9 +94,6 @@ extern void* (__thiscall* CDxSound_ctor)(void* pMem);       // 0xBF7AC0 CDxSound
 extern void* (__thiscall* CFrustum_ctor)(void* pMem);       // 0xBC0750 CFrustum::CFrustum
 extern void* (__thiscall* CVBDynamic_ctor)(void* pMem);     // 0xC02650 CVBDynamic::CVBDynamic
 extern void* (__thiscall* CVBStatic_ctor)(void* pMem);      // 0xC02710 CVBStatic::CVBStatic
-extern void* (__thiscall* CIBDynamicW_ctor)(void* pMem);    // 0xC1C880 CIBDynamicW::CIBDynamicW
-extern int   (__thiscall* CIBDynamicW_InitializeBuffer)(void* pWrapper, const UINT* pnCount, int nMode);  // 0xC1C3F0
-extern void  (__thiscall* CIBDynamicW_dtor)(void* pWrapper);  // 0xC1C8C0 CIBDynamicW::~CIBDynamicW
 // ObjGeneralInfo is a ported class (ObjGeneralInfo.h): CreateCompoundFromResource constructs a real one
 // on the stack, so its ctor/dtor/name-assign come from its own object - no deferred thunk or vftable
 // boundary global is declared for it here.
@@ -484,12 +482,9 @@ int CResourceMgr::DestroyStaticVertexBuffer(void* pInterface)
 // allocation is still used as the receiver.
 void* CResourceMgr::CreateDynamicIndexBuffer(const UINT* pnCount)
 {
-    void* pMem = ::operator new(0x30u);
-    void* pObj = 0;
-    if ( pMem )
-        pObj = CIBDynamicW_ctor(pMem);
+    CIBDynamicW* pBuffer = new CIBDynamicW;
     int nMode = g_GlobalObj.IsSoftwareSkinning();
-    return CIBDynamicW_InitializeBuffer(pObj, pnCount, nMode) != 0 ? pObj : 0;
+    return pBuffer->InitializeBuffer(pnCount, nMode) ? pBuffer : 0;
 }
 
 // 20 0xBE8720
@@ -497,8 +492,7 @@ int CResourceMgr::DestroyDynamicIndexBuffer(void* pWrapper)
 {
     if ( pWrapper )
     {
-        CIBDynamicW_dtor(pWrapper);
-        free(pWrapper);
+        delete static_cast<CIBDynamicW*>(pWrapper);
     }
     return 0;
 }

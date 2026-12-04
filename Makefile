@@ -1855,6 +1855,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEESaveArchive.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEasyFxEffect.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IIBDynamicW.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIBDynamicW.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__SQuestContents.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraSlid.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDDJD3D.obj \

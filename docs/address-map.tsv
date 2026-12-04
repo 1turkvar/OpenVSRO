@@ -24155,3 +24155,18 @@ sro_client	0xa41d40	sub_A41D40	ProjectToViewport (SWorldSlotArray.cpp)
 sro_client	0xa41730	sub_A41730	FloorToInt (SWorldSlotArray.cpp)
 sro_client	0xa417a0	sub_A417A0	CeilToInt (SWorldSlotArray.cpp)
 sro_client	0xa40fe0	RasterizeExpandedTriangleKeys	RasterizeExpandedTriangleKeys (SWorld.cpp)
+sro_client	0xbee090	sub_BEE090	IIndexBuffer<unsigned short>::SetData
+sro_client	0xc1c5d0	sub_C1C5D0	CIBDynamic<unsigned short>::CIBDynamic
+sro_client	0xc1c6d0	sub_C1C6D0	CIBDynamic<unsigned short>::~CIBDynamic
+sro_client	0xc1c860	sub_C1C860	CIBDynamic<unsigned short>::'scalar deleting destructor'
+sro_client	0xc1c430	sub_C1C430	CIBDynamic<unsigned short>::Release
+sro_client	0xc1c740	sub_C1C740	CIBDynamic<unsigned short>::Create
+sro_client	0xc1c600	sub_C1C600	CIBDynamic<unsigned short>::Lock
+sro_client	0xc1c6a0	sub_C1C6A0	CIBDynamic<unsigned short>::Unlock
+sro_client	0xc1c880	sub_C1C880	CIBDynamicW::CIBDynamicW
+sro_client	0xc1c8c0	sub_C1C8C0	CIBDynamicW::~CIBDynamicW
+sro_client	0xc1c460	sub_C1C460	CIBDynamicW::GetIndexBuffer
+sro_client	0xc1c3d0	sub_C1C3D0	CIBDynamicW::GetCapacity
+sro_client	0xc1c3e0	sub_C1C3E0	CIBDynamicW::IsLocked
+sro_client	0xc1c470	sub_C1C470	CIBDynamicW::SetData
+sro_client	0xc1c3f0	sub_C1C3F0	CIBDynamicW::InitializeBuffer
