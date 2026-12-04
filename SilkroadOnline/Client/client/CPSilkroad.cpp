@@ -6,7 +6,7 @@
 #include "BSNet/CClassLink.h"                   // CClassLink<T>
 #include "SGWndRuntimeClass.h"
 #include "CIGIDObject.h"                        // the GID object list and its distance fields
-#include "SActiveContextView.h"                 // the main frame (0x0110F7D0): camera position
+#include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): camera position
 #include "SDistanceIndexView.h"
 
 class CICharactor;
@@ -92,7 +92,7 @@ void CPSilkroad::OnTimer(DWORD dwTimerId)
 
     // Only the camera index is rebuilt here (the game process has CICPlayer rebuild both).
     g_distanceToCameraIndex.Reset();
-    D3DXVECTOR3 vCamera = g_pActiveContextView->vCameraPos;
+    D3DXVECTOR3 vCamera = g_pMainFrame->m_Camera.vEye;
     typedef CClassLink<CIGIDObject> GidLink;
     for ( GidLink* pLink = GidLink::IterFirst(); pLink; pLink = GidLink::IterNext() )
     {

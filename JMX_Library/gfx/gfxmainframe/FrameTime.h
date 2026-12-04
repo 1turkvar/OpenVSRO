@@ -1,10 +1,10 @@
 #pragma once
 
 // FrameTime.h: the frame time globals of gfxmainframe (.bss 0x110F7F0..0x110F803). The frame
-// update of CGFXMainFrame (0xBA4020, not ported yet) sets them once per frame from its timer;
-// game code reads them (CItemReuseDelayManager::Update, CEntityManager 0xBA34E0, ~30 interface
-// / object functions). No symbol names survive: names ours; the defining file is ours too
-// (FrameTime.cpp) until CGFXMainFrame is ported.
+// update of CGFXMainFrame (CGFXMainFrame::ProcessFrame 0xBA4020) sets them once per frame from its
+// update clock; game code reads them (CItemReuseDelayManager::Update, CEntityManager 0xBA34E0, ~30
+// interface / object functions). No symbol names survive: names ours; the defining file is ours too
+// (FrameTime.cpp).
 
 #include <windows.h>
 

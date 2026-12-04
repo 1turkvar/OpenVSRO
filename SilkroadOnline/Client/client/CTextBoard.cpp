@@ -1,4 +1,5 @@
 #include "CTextBoard.h"
+#include "CGFXMainFrame.h"   // g_pMainFrame: the default font
 #include "CBufRender.h"   // IGfxDevice + the render device global g_pGfxDevice_1112428 (0x1112428)
 #include <wchar.h>        // wcslen
 #include <string.h>       // strlen
@@ -14,19 +15,17 @@ extern void*  AcquireCachedTextureByName(void* pName);              // 0x5008F0 
 extern void   ReleaseCachedTextureByName(void* pName);             // 0x500460
 extern void   ReleaseCachedTextureByNameAlternate(void* pName);    // 0x500470
 
-// --- embedded CGFontTexture at +0x0C, and the context lookup (all __thiscall) ---
+// --- embedded CGFontTexture at +0x0C (all __thiscall) ---
 extern void (__thiscall* CGFontTexture_Construct)(void* font);                  // 0x8B4F30
 extern void (__thiscall* CGFontTexture_Destruct)(void* font);                   // 0x8B3CD0
 extern void (__thiscall* CGFontTexture_SetFontHandle)(void* font, int handle);  // 0x8B2B50
 extern char (__thiscall* CGFontTexture_SetTextString)(void* font, void* pWide); // 0x8B3B60
 extern int  (__thiscall* CGFontTexture_ClearText)(void* font);                  // 0x8B37A0
-extern int  (__thiscall* LookupContextFontHandle)(void* context, int index);   // 0xBA5460
 extern int  (__thiscall* CGFontTexture_SetField0C)(void* font, int value);      // 0x8B2B90 (+0x0C = value)
 
 // --- render-state helpers / globals ---
 extern int  (__thiscall* CachedRenderStateSet)(void* wrapper, int stage, int argb);  // 0x471360
 extern "C" void RestoreTextureCoordinateModes(void);  // 0x6554C0 (free; resets texture-stage globals)
-extern void* g_pFontContext_110F7D0;            // 0x0110F7D0 font-context object (font-handle lookup)
 
 // 0x1112854..0x1112868: six consecutive cached texture-stage-state values. Each mirrors the last value
 // written for one D3D stage-0 state type so Render / ApplyTextureFactor can skip redundant device calls.
@@ -68,7 +67,7 @@ CTextBoard::CTextBoard()
     m_fadeDuration = 0.0f;
     m_textureFactorColor = 0;
 
-    int fontHandle = LookupContextFontHandle(g_pFontContext_110F7D0, 0);
+    int fontHandle = g_pMainFrame->GetFontHandle(0);
     m_fontContextHandle = fontHandle;
     CGFontTexture_SetFontHandle(&m_fontTexture[0], fontHandle);
 

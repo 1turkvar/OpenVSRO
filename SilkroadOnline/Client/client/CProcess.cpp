@@ -1,16 +1,12 @@
 #include "CProcess.h"
 #include "SGWndRuntimeClass.h"
-#include "SActiveContextView.h"                 // the main frame (0x0110F7D0): SetNextProcess
+#include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): SetNextProcess, CreateFullscreenWindow
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
 #include <intrin.h>                             // __debugbreak
 
 // Diagnostics (free): the client's printf-style assert dialog (AL = continue/stop).
 extern char BSAssertDialog(int nLine, const char* pszFile, const char* pszFmt, ...);   // 0x49E490
-
-// 0xBA3C40 (free, gfxmainframe, unported; index name CreateFullscreenWindow): when pClass derives from
-// CProcess, CGWnd::CreateWnd((CGWnd*)-1, pClass, {0, 0, 100000, 100000}, 0, 0); else NULL.
-extern CGWnd* __stdcall CreateFullscreenWindow(SGWndRuntimeClass* pClass);
 
 // 0xBA9780
 CProcess::CProcess()   // : CGWnd() runs first; m_sThreadList and m_handlers are constructed empty
@@ -111,7 +107,7 @@ int CProcess::OnInputEvent(MSG* /*pEvent*/)
 // the class record argument is forwarded to its SetNextProcess.
 void CProcess::ChangeProcess(SGWndRuntimeClass* pClass)
 {
-    g_pActiveContextView->vfptr->SetNextProcess(g_pActiveContextView, pClass);
+    g_pMainFrame->SetNextProcess(pClass);   // slot 10
 }
 
 // 0xBA7600
@@ -143,7 +139,7 @@ CProcess* CProcess::CreateChildProcess(SGWndRuntimeClass* pClass, BOOL bRun)
 {
     if ( m_pProcessChild && !BSAssertDialog(40, ".\\process.cpp", "!m_pProcessChild") )
         __debugbreak();
-    m_pProcessChild = static_cast<CProcess*>(CreateFullscreenWindow(pClass));
+    m_pProcessChild = CGFXMainFrame::CreateFullscreenWindow(pClass);
     if ( bRun )
         RunProcess(m_pProcessChild);
     return m_pProcessChild;

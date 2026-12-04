@@ -1,5 +1,6 @@
 #include "CIFMainFrame.h"
 #include "SGWndRuntimeClass.h"
+#include "CGFXMainFrame.h"                      // g_pMainFrame: the default font
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
 
@@ -14,17 +15,13 @@ extern SGWndRuntimeClass g_CIFCloseButtonRuntimeClass;     // 0x00EE9868  CIFClo
 // entry's handler is stored by a dynamic initializer (0xD741F0); the dispatcher is the unported 0xB92790.
 extern BYTE g_CIFMainFrameMessageMap_DD1ED0;
 
-// --- font context (the default caption font) ---
-extern int  (__thiscall* LookupContextFontHandle)(void* context, int index);                      // 0xBA5460
-extern void* g_pFontContext_110F7D0;            // 0x0110F7D0 font-context object (font-handle lookup)
-
 namespace
 {
     // Caption child: no client margins, the context's default font, layout values 1 / 0.
     void SetupCaptionChild(CIFWnd* pChild, const RECT* pNoMargins)
     {
         pChild->SetClientMargins(pNoMargins);
-        pChild->SetFontHandle(LookupContextFontHandle(g_pFontContext_110F7D0, 0));
+        pChild->SetFontHandle(g_pMainFrame->GetFontHandle(0));
         pChild->SetLayoutValue1(1);
         pChild->SetLayoutValue2(0);
     }

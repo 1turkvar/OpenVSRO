@@ -4,6 +4,9 @@
 
 #include "BSLib/BSDebug.h"          // BSAssertDialog
 #include "EngineCommon/AllocPool.h" // CAllocPool::DumpMemory (static)
+#include "CGFXMainFrame.h"          // g_pMainFrame: the current process for the check assert
+#include "CProcess.h"
+#include "SGWndRuntimeClass.h"
 
 // The MSG001 pool instance (0xEECD98). The stream nodes are its objects.
 CMemPool<0x4d53473030310000ui64, CMsgStreamBuffer::SMsgStreamNode, 20, 1> g_poolMsgStreamNode;
@@ -20,22 +23,7 @@ namespace
     // 0xD83150: "(%s) MSGID:0x%X,R(%d),W(%d),(" + "\xB4\xFA..\xBD)".
     const char g_szFmtCheck[] = "(%s) MSGID:0x%X,R(%d),W(%d),("
         "\xB4\xFA\xBB\xAF\xC0\xBD\x29";
-
-    // External boundary: the active client context (sro_client 0x110F7D0, a pointer variable). Its
-    // +0x24 sub-object's first vtable slot returns a record whose first field is the name string the
-    // check assert prints with %s. Modelled minimally; not a reconstructed context class.
-    struct SDiagNameRecord
-    {
-        const char* pszName;
-    };
-    struct IActiveContextName
-    {
-        virtual SDiagNameRecord* GetNameRecord() = 0;   // slot 0
-    };
 }
-
-// 0x110F7D0.
-extern void* g_pActiveContext_110F7D0;
 
 // 0x49D640: the client's debug line logger (format then newline to the log callback). A shared debug
 // helper, resolved elsewhere; declared here for DumpContents.
@@ -253,10 +241,10 @@ int CMsgStreamBuffer::CheckFullyRead()
     if (m_nRead != m_nWritten)
     {
         DumpContents();
-        IActiveContextName* pSub =
-            *reinterpret_cast<IActiveContextName**>(static_cast<char*>(g_pActiveContext_110F7D0) + 0x24);
-        SDiagNameRecord* rec = pSub->GetNameRecord();
-        result = BSAssertDialog(186, g_szAssertFile, g_szFmtCheck, rec->pszName,
+        // The class name of the current process (main frame +0x24, its slot 0 runtime-class record).
+        const SGWndRuntimeClass* pClass =
+            static_cast<const SGWndRuntimeClass*>(g_pMainFrame->m_pProcess->GetClassMetadataAddress());
+        result = BSAssertDialog(186, g_szAssertFile, g_szFmtCheck, pClass->pszName,
                                 m_wMsgID, m_nRead, m_nWritten);
         if (!static_cast<BYTE>(result))
             __debugbreak();

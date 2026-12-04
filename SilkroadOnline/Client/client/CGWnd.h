@@ -181,6 +181,9 @@ public:
     // 0xBA1190: destroy a window now: its children first, OnDestroy, hover/parent/map unlink, then the
     // runtime class's destroy entry. Returns 0 when the window is not in the map.
     static int DestroyWnd(CGWnd* pWnd);
+    // 0xBA12B0 (free function of the original): destroy every window queued by ScheduleWindowDelete
+    // that still exists, then empty the queue. The main frame runs it at the start of every frame. 1.
+    static int DestroyScheduledWindows();
     // 0xBA1950: debug dump of the window population to the log (called when the 7000 limit is hit).
     static void LogWindowStatistics();
     // 0xBA20B0: create a window of pClass under pParent ((CGWnd*)-1 = none, NULL asserts), at pRect

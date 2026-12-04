@@ -22172,3 +22172,36 @@ sro_client	0x861a40	sub_861A40	CPSOuterInterface::HandleCharacterCreationError
 sro_client	0x8622a0	sub_8622A0	CPSOuterInterface::SetInputBlocked
 sro_client	0x862410	sub_862410	CPSOuterInterface::AdjustInputLockCount
 sro_client	0x8626e0	sub_8626E0	CPSOuterInterface::SetInputBlockExceptions
+sro_client	0xba5a50	sub_BA5A50	CGFXMainFrame::CGFXMainFrame
+sro_client	0xba5c10	sub_BA5C10	CGFXMainFrame::~CGFXMainFrame
+sro_client	0xba6090	sub_BA6090	CGFXMainFrame::`scalar deleting destructor' (vslot 2)
+sro_client	0xba6020	sub_BA6020	CGFXMainFrame::CreateObject
+sro_client	0xba3f00	sub_BA3F00	CGFXMainFrame::DestroyObject
+sro_client	0xba5bc0	sub_BA5BC0	CGFXMainFrame::GetClassMetadataAddress (vslot 0)
+sro_client	0xba5bd0	sub_BA5BD0	CGFXMainFrame::GetClassMetadataValue (vslot 1)
+sro_client	0xba4f00	sub_BA4F00	CGFXMainFrame::Initialize (vslot 7)
+sro_client	0xba3c00	sub_BA3C00	CGFXMainFrame::Shutdown (vslot 8)
+sro_client	0xba4020	sub_BA4020	CGFXMainFrame::ProcessFrame (vslot 9)
+sro_client	0xba3f40	sub_BA3F40	CGFXMainFrame::SetNextProcess (vslot 10)
+sro_client	0xba5600	sub_BA5600	CGFXMainFrame::UpdateProcess (vslot 11)
+sro_client	0xba5690	sub_BA5690	CGFXMainFrame::RenderProcess (vslot 12)
+sro_client	0xba4450	sub_BA4450	CGFXMainFrame::ProcessInputEvents (vslot 13)
+sro_client	0xba3c10	sub_BA3C10	CGFXMainFrame::AssertNotDrawing (vslot 14)
+sro_client	0xba5bf0	sub_BA5BF0	CGFXMainFrame::OnGraphicsMessage (vslot 15)
+sro_client	0xba5be0	sub_BA5BE0	CGFXMainFrame::OnInputEvent (vslot 16)
+sro_client	0xba5c00	sub_BA5C00	CGFXMainFrame::ReapplyDisplayOptions (vslot 17)
+sro_client	0xba5800	sub_BA5800	CGFXMainFrame::HandleMessage (CMsgHandler vslot 0)
+sro_client	0xba3c40	sub_BA3C40	CGFXMainFrame::CreateFullscreenWindow
+sro_client	0xba3cc0	sub_BA3CC0	CGFXMainFrame::SendGraphicsMessage
+sro_client	0xba3cf0	sub_BA3CF0	CGFXMainFrame::ReleaseGraphicsObject
+sro_client	0xba3fa0	sub_BA3FA0	CGFXMainFrame::QueueNextProcess
+sro_client	0xba3fc0	sub_BA3FC0	CGFXMainFrame::RequestFrameUpdate
+sro_client	0xba4a30	sub_BA4A30	CGFXMainFrame::ParseExecutablePath
+sro_client	0xba60b0	sub_BA60B0	CGFXMainFrame::AddTrackedFontResource
+sro_client	0xba5460	sub_BA5460	CGFXMainFrame::GetFontHandle
+sro_client	0xba3ca0	sub_BA3CA0	CGFXMainFrame::GetHWnd
+sro_client	0xba3cb0	sub_BA3CB0	CGFXMainFrame::GetInstance
+sro_client	0xba3ec0	sub_BA3EC0	CGFXMainFrame::GetPreviousProcessClass
+sro_client	0xba3f20	sub_BA3F20	CGFXMainFrame::SetAllowProcessSwitch
+sro_client	0xba12b0	sub_BA12B0	CGWnd::DestroyScheduledWindows
+sro_client	0xbae0a0	sub_BAE0A0	SGFXCamera::SGFXCamera

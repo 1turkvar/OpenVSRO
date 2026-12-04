@@ -469,6 +469,19 @@ CGWnd* CGWnd::GetWindowById(DWORD dwId)
     return it->second;
 }
 
+// 0xBA12B0
+int CGWnd::DestroyScheduledWindows()
+{
+    for ( LList<DWORD>::Type::iterator it = s_pendingDeleteIds.begin(); it != s_pendingDeleteIds.end(); ++it )
+    {
+        CGWnd* pWnd = GetWindowById(*it);
+        if ( pWnd )
+            DestroyWnd(pWnd);
+    }
+    s_pendingDeleteIds.clear();
+    return 1;
+}
+
 // 0xBA1190
 int CGWnd::DestroyWnd(CGWnd* pWnd)
 {

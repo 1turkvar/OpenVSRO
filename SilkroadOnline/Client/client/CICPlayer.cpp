@@ -27,7 +27,7 @@
 #include "SNavCellView.h"
 #include "SInteriorManagerView.h"
 #include "SGameProcessView.h"
-#include "SActiveContextView.h"
+#include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): game camera
 #include "SDistanceIndexView.h"
 
 // --- module globals of ICPlayer.cpp (defined here) ---------------------------------------------------
@@ -748,7 +748,7 @@ void CICPlayer::OnTimer(DWORD dwTimerId)
         g_distanceToCameraIndex.Reset();
         g_distanceToPlayerIndex.Reset();
         D3DXVECTOR3 vPlayer = m_vWorldPos;
-        D3DXVECTOR3 vCamera = g_pActiveContextView->vCameraPos;
+        D3DXVECTOR3 vCamera = g_pMainFrame->m_Camera.vEye;
         typedef CClassLink<CIGIDObject> GidLink;
         for (GidLink* pLink = GidLink::IterFirst(); pLink; pLink = GidLink::IterNext())
         {

@@ -1,5 +1,6 @@
 #include "CIFWnd.h"
 #include "SGWndRuntimeClass.h"
+#include "CGFXMainFrame.h"                      // g_pMainFrame: the default font
 #include "SGInterfaceView.h"
 #include "SIFHelperBubbleView.h"
 #include "SSoundManagerView.h"
@@ -58,10 +59,8 @@ struct SNIFInterfaceManagerView;
 extern SNIFInterfaceManagerView* GetInterfaceManager();                                            // 0x489B10
 extern int (__thiscall* InterfaceManager_RefreshContainedWindows)(SNIFInterfaceManagerView* pManager); // 0x48CF10
 
-// --- the embedded CGFontTexture of the text board, and the font context ---
+// --- the embedded CGFontTexture of the text board ---
 extern void (__thiscall* CGFontTexture_SetAllColorSlots)(void* font, DWORD dwColor);              // 0x8B2B70
-extern int  (__thiscall* LookupContextFontHandle)(void* context, int index);                      // 0xBA5460
-extern void* g_pFontContext_110F7D0;            // 0x0110F7D0 font-context object (font-handle lookup)
 
 // --- frame time / input mode ---
 extern float g_fFrameElapsed;                   // 0x0110F7FC elapsed seconds of this frame
@@ -115,7 +114,7 @@ CIFWnd::CIFWnd()   // : CGWnd() (0xB9E270), CTextBoard() (0x655B50), then the me
     m_by1B8 = 0;
     m_dwStyle = 0;
 
-    SetFontHandle(LookupContextFontHandle(g_pFontContext_110F7D0, 0));
+    SetFontHandle(g_pMainFrame->GetFontHandle(0));
     CIFWnd::SetText(s_emptyWide);
     m_currentPrimaryTexture = 0;
     CGFontTexture_SetAllColorSlots(&m_fontTexture[0], 0xFFFFFFFF);

@@ -8,7 +8,7 @@
 #include "CCameraWorking.h"
 #include "CIFWnd.h"                             // the log text box (a CIFWnd-derived CIFTextBox)
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (HandleDisconnect)
-#include "SActiveContextView.h"                 // the main frame (0x0110F7D0): window, current process
+#include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): window, current process
 #include "SDisplayConfigView.h"                 // GetCurrentDisplayConfig: the screen resolution
 #include "SSoundManagerView.h"                  // g_pSoundManager (snd_error)
 #include "SClientNetView.h"                     // g_pClientNet (the server notice)
@@ -177,12 +177,12 @@ void CPSOuterInterface::ShowQuitDialog()
 
     if ( IsExactKindOf(this, &g_CPSVersionCheckRuntimeClass) )
     {
-        MessageBoxW(g_pActiveContextView->hWnd, GetUiText(kQuitNetOffKey), kNetErrorCaption, MB_OK);
+        MessageBoxW(g_pMainFrame->m_hWnd, GetUiText(kQuitNetOffKey), kNetErrorCaption, MB_OK);
         ChangeProcess(&g_CPSQuitRuntimeClass);
     }
     else
     {
-        CGWnd* pBox = CGWnd::CreateWnd(g_pActiveContextView->pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox, 0, 0);
+        CGWnd* pBox = CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox, 0, 0);
         CIFMessageBox_SwitchBoxType(pBox, 1);
         CIFMessageBox_SetupMessageBox(pBox, 1, 0);
     }
@@ -247,7 +247,7 @@ void CPSOuterInterface::ShowErrorMessage(const wchar_t* pszText, DWORD dwColor)
         nSlash = strSource.find(L'\\', nStart);
     }
     strText.append(strSource.substr(nStart));
-    MessageBoxW(g_pActiveContextView->hWnd, strText.c_str(), kNetErrorCaption, MB_OK);
+    MessageBoxW(g_pMainFrame->m_hWnd, strText.c_str(), kNetErrorCaption, MB_OK);
 }
 
 // 0x861850
