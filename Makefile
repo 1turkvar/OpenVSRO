@@ -1669,6 +1669,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLLayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIRMManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNInterfaceManager.obj \

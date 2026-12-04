@@ -22435,3 +22435,30 @@ sro_client	0x8b5250	sub_8B5250	CInterfaceResource::ReplaceInterface
 sro_client	0x8b5580	sub_8B5580	CInterfaceResource::CreateControlsFromLayout
 sro_client	0x8b59f0	sub_8B59F0	CInterfaceResource::DestroyControlsFromLayout
 sro_client	0x8b5510	sub_8B5510	CInterfaceResource::DestroyControlsFromLayout (map erase by key, inlined)
+sro_client	0x656490	sub_656490	CIFButton::CIFButton
+sro_client	0x656760	sub_656760	CIFButton::~CIFButton
+sro_client	0x656c30	sub_656C30	CIFButton::~CIFButton (scalar deleting, vslot 2)
+sro_client	0x656570	sub_656570	CIFButton::~CIFButton (CTextBoard this-adjust thunk)
+sro_client	0x6566f0	sub_6566F0	CIFButton::CreateObject
+sro_client	0x655e60	sub_655E60	CIFButton::DestroyObject
+sro_client	0x656560	sub_656560	CIFButton::GetClassMetadataAddress (vslot 0)
+sro_client	0x656580	sub_656580	CIFButton::GetClassMetadataValue (vslot 1)
+sro_client	0x655e80	sub_655E80	CIFButton::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x655f40	sub_655F40	CIFButton::OnTimer (vslot 5)
+sro_client	0x655e90	sub_655E90	CIFButton::OnCreate (vslot 10)
+sro_client	0x655f20	sub_655F20	CIFButton::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x655f30	sub_655F30	CIFButton::DispatchEnabledPhases (vslot 13)
+sro_client	0x656160	sub_656160	CIFButton::DispatchInputTree (vslot 17)
+sro_client	0x656430	sub_656430	CIFButton::OnWndMessage (vslot 19)
+sro_client	0x656040	sub_656040	CIFButton::SetVisible (vslot 23)
+sro_client	0x655ea0	sub_655EA0	CIFButton::VirtualHook40 (vslot 40)
+sro_client	0x6560b0	sub_6560B0	CIFButton::ContainsPoint (vslot 44)
+sro_client	0x656880	sub_656880	CIFButton::SetPrimaryTextureName (CTextBoard vslot 13)
+sro_client	0x656060	sub_656060	CIFButton::OnCaptureChanged
+sro_client	0x655ec0	sub_655EC0	CIFButton::SetEnabled
+sro_client	0x655fa0	sub_655FA0	CIFButton::AddButtonFlags
+sro_client	0x655fb0	sub_655FB0	CIFButton::HasButtonFlags
+sro_client	0x655f10	sub_655F10	CIFButton::IsEnabled
+sro_client	0x655fe0	sub_655FE0	CIFButton::SetRadioSelected
+sro_client	0x656590	sub_656590	CIFButton::SetPressedTexture
+sro_client	0x656640	sub_656640	CIFButton::SetDisabledTexture

@@ -1,4 +1,5 @@
 #include "CIFWnd.h"
+#include "CIFButton.h"                                 // g_CIFButtonRuntimeClass
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the default font
 #include "SGInterfaceView.h"
@@ -17,7 +18,6 @@
 SGWndRuntimeClass g_CIFWndRuntimeClass("CIFWnd", CIFWnd::CreateObject, CIFWnd::DestroyObject,
                                        &g_CGWndRuntimeClass, sizeof(CIFWnd), 1000);
 extern SGWndRuntimeClass g_CIFWndResizerRuntimeClass;      // 0x00EE7BC8  CIFWndResizer
-extern SGWndRuntimeClass g_CIFButtonRuntimeClass;          // 0x00EE9828  CIFButton
 extern SGWndRuntimeClass g_CIFSelectableAreaRuntimeClass;  // 0x00EE96C0  CIFSelectableArea
 extern SGWndRuntimeClass g_CIFStoreRuntimeClass;           // 0x00EEAD90  CIFStore
 extern SGWndRuntimeClass g_CNIFEnchantWndRuntimeClass;     // 0x00EE82D4  CNIFEnchantWnd
