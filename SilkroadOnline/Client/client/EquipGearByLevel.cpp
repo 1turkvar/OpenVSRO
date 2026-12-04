@@ -144,8 +144,8 @@ int TryEquipItemByName(CICharactor* pChar, int nGender, const wchar_t* pszName, 
     strName.assign(pszName, wcslen(pszName));
     if (strName.empty())
         return 0;
-    // 0x9461A0 returns the item's shared SObjectDefinition record (SRefObjectView is its first 8 bytes).
-    SObjectDefinition* pItem = reinterpret_cast<SObjectDefinition*>(g_GlobalDataManager.sub_9461A0(strName));
+    // 0x9461A0 returns the item's shared SObjectDefinition record.
+    SObjectDefinition* pItem = g_GlobalDataManager.FindObjectRecordByCodeName(strName);
     if (!pItem)
         return 0;
 

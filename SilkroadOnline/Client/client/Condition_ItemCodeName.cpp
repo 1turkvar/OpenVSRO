@@ -1,6 +1,6 @@
 #include "Condition_ItemCodeName.h"
 
-#include "Data/RefShopLookups.h"   // g_GlobalDataManager.sub_9461A0 -> SRefObjectView (0x9461A0 / 0xEEDF08)
+#include "Data/RefShopLookups.h"   // g_GlobalDataManager.FindObjectRecordByCodeName (0x9461A0 / 0xEEDF08)
 
 // 0x4E80D0
 CharacterVisualChange::Condition_ItemCodeName::Condition_ItemCodeName()
@@ -26,9 +26,9 @@ bool CharacterVisualChange::Condition_ItemCodeName::LoadArguments(
     // The original copies token[0] into a temporary wide string (assign(str, 0, npos)); the SEH frame
     // tears it down on the way out. A real LWString copy reproduces both the copy and the teardown.
     LWString strCode((*pTokens)[0]);
-    SRefObjectView* pRef = g_GlobalDataManager.sub_9461A0(strCode);
+    SObjectDefinition* pRef = g_GlobalDataManager.FindObjectRecordByCodeName(strCode);
     if (!pRef)
         return false;
-    m_dwItemId = pRef->nID;
+    m_dwItemId = pRef->dwID;
     return true;
 }

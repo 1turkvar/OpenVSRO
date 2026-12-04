@@ -1,0 +1,408 @@
+#pragma once
+
+// CGlobalDataManager.h: the client's reference-data store (GlobalDataManager.cpp,
+// "D:\vss-od\Silkroad\Client\client\GlobalDataManager.cpp"). One static instance g_GlobalDataManager
+// (0xEEDF08), built by the static initialiser 0xD75CE0 (Construct 0x959410, atexit 0xD7CC80).
+// CGame::LoadGameData fills it from the Media.pk2 text tables through LoadData (one call per table,
+// the data type selects the row reader and the container) and the index builders.
+//
+// RTTI .?AVCGlobalDataManager@@, vftable 0xDDF7A4 (1 slot: scalar deleting dtor 0x95A360, body
+// Destroy 0x951B90). No base class. sizeof 0xB94 (Construct writes the last tree at +0xB88).
+//
+// Layout from Construct 0x959410 (container kind of every member: the tree / list / hash / vector
+// constructors it calls) and from the inserts of LoadData 0x952890 (key / value types). Members that
+// LoadData does not fill keep a void* value until their users (ReleaseAllData 0x94DC00, the index
+// builders, the finders) are ported; their keys are 4-byte as the tree node size (flag at +21) shows.
+
+#include <windows.h>
+
+#include "BSLib/PoolStl.h"                          // LMap / LMultiMap / LList / LVector / LHashMap / LSet
+#include "gfx/gfxmainframe/StringSeparatorsW.h"     // STRING_SEPARATORS_W (embedded at +0x2C)
+#include "client/SRecordFileLocation.h"
+#include "client/SGhachaItemEntry.h"
+
+class IFileManager;
+class CStringProcessW;
+
+// Records of the tables (pointers only here).
+class CMasteryData;
+class CWorldMap_MapInfo;
+class CWorldMap_LocalInfo;
+class CWorldMap_InstanceInfo;
+class CWorldMap_DungeonMapInfo;
+class CSkillGroupData;
+class CItemData;
+class CCharacterData;
+class CTeleportBuilding;
+class CTeleportData;
+class CTeleportLink;
+class CGameGuideData;
+class CActionWndData;
+class CShopData;
+class CShopGroupData;
+class CShopTabData;
+class CShopItemData;                    // unported (data type 17)
+class CRefScrapOfPackageItemData;
+class CRefPackageItemData;              // unported (data type 39), view class in RefShopLookups.h
+class CRefPricePolicyOfItem;
+class CRefShopdata;                     // unported (data type 35), view class in RefShopLookups.h
+class CRefShopTabGroupData;
+class CRefShopTabData;
+class CRefShopMappingData;              // unported (data type 52), view class in RefShopLookups.h
+class CRefAccessPermissionOfShop;
+class CRefTreatItemOfShop;
+class CRefRewardPolicyToSellPackageItem;
+class CRefRewardPolicyToBuyScrapItem;
+class CRefRewardPolicyToSellScrapItem;
+class CRefConditionToSellPackageItem;
+class CRefConditionToBuyScrapItem;
+class CRefConditionToSellScrapItem;
+class CShopItemStockQuantity;
+class CShopItemStockPeriod;
+class CLevelData;
+class CLevelGoldData;
+class CNPCChatData;
+class CNPCPosData;
+class CMagicOptionData;
+class CQuestData;
+class CQuestRewardData;
+class CDropGoldData;
+class CMallItemMenuListData;
+class CGhachaItemSetData;
+class CGhachaNpcData;
+class CStallNetworkData;
+class CWorldMapGuideDataManager;
+class CWorldMapGuideData;
+class CEventGuideManagerCore;
+struct SMallHotItem;
+struct SSiegeBlessBuff;
+struct SWorldMapGuideSection;
+struct SFmnTidGroupMapRecord;
+struct SGameWorldData;
+struct SGameWorldConfigData;
+struct SEventData;
+struct SNpcCustomizationRecord;
+struct SEventZoneRuleView;              // unported event-zone record (data type 55), view
+struct SStructNameRecordView;           // unported structure record (data type 55), view
+
+// From RefShopLookups.h / Data (records of the finders).
+struct SItemDataView;
+struct SObjectDefinition;
+struct STeleportBuildingRecord;
+struct STypeID;
+
+class CGlobalDataManager
+{
+public:
+    // The data types of LoadData that keep their file open for on-demand rows (index into
+    // m_mapRecordLocation): data type 5 characterdata, 1 skilldataenc, 2 itemdata.
+    enum
+    {
+        RECORD_FILE_CHARACTER   = 0,
+        RECORD_FILE_SKILL       = 1,
+        RECORD_FILE_ITEM        = 2,
+        RECORD_FILE_COUNT       = 3,
+    };
+
+    // Construct 0x959410 / Destroy 0x951B90 (scalar deleting dtor 0x95A360, slot 0): unported.
+    virtual ~CGlobalDataManager();                                          // slot 0
+
+    // --- the data-table loading of CGame::LoadGameData (0x844CD0) ---
+    // 0x952890 (27071 bytes): read the table pszPath of pFM as data type nDataType. nFileList 1:
+    // every row names a file (in the table's folder) to read as the same type; 2: such a listed file
+    // (skilldataenc rows are encrypted then). 0 / 2 resolve the linked object ids afterwards.
+    BOOL                       LoadData(IFileManager* pFM, const char* pszPath, int nDataType, int nFileList);
+    // 0x936BF0: messagetipdata.txt (UTF-16) as data type nDataType (22).
+    void                       LoadMessageTipData(IFileManager* pFM, const char* pszPath, int nDataType);
+    // 0x94CCA0: the skill indexes, then the mastery indexes.
+    void                       BuildSkillAndMasteryIndexes();
+    // 0x93A830: the special-item index over the item records.
+    void                       BuildSpecialItemIndex();
+    // 0x8CB960: the binary file pszPath of pFM into the buffer at +0x860 (silk.dat).
+    void                       LoadBinaryData(IFileManager* pFM, const char* pszPath);
+    // 0x927620: create and register the world objects of the loaded tables.
+    void                       CreateRegisteredWorldObjects();
+    // 0x925860: destroy the reference objects (CGame::ClearWorldObjects).
+    void                       ClearReferenceObjects();
+    // 0x94DC00: free every table (CGame::ShutdownGame).
+    void                       ReleaseAllData();
+
+    // --- LoadData's row loaders and post passes (unported members) ---
+    // 0x936E40: a skilldata row into a new CSkillData filed in the skill map; its ID.
+    DWORD                      CreateAndRegisterSkillRecord(CStringProcessW* pLine);
+    // 0x93EDD0 / 0x93EC90: an itemdata / characterdata row into the record maps; its ID.
+    DWORD                      LoadItemRecord(CStringProcessW* pLine);
+    DWORD                      LoadCharacterRecord(CStringProcessW* pLine);
+    // 0x93F2F0 / 0x93F370: the item / character record of dwRefObjId (read on demand); NULL if none.
+    CItemData*                 FindItemDataOnDemand(DWORD dwRefObjId);
+    CCharacterData*            FindCharacterDataOnDemand(DWORD dwRefObjId);
+    // 0x93F980 / 0x93F3F0: the item / character record of the ANSI code name (on demand).
+    CItemData*                 FindItemDataByNarrowName(const LString& strCodeName);
+    CCharacterData*            FindCharacterDataByNarrowName(const LString& strCodeName);
+    // 0x945EE0: the mastery slot tables (after skillmasterydata.txt).
+    void                       AllocateMasterySlotTables();
+    // 0x93FB50: resolve the object ids the rows of nDataType link to.
+    void                       ResolveLinkedObjectIds(int nDataType);
+    // 0x94CCB0: one refabilitybyitemoptleveldata row (data type 65).
+    void                       ParseObjectVariant(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators,
+                                                  DWORD* pdwResult);
+    // 0x946E80: dwRefObjId into the vector at +0x754 (maxtradescaledata.txt, data type 83).
+    void                       AppendReferenceId(DWORD dwRefObjId);
+    // 0x9417F0 (index name FindRecordByCodeName3): the MONSTER guide strName (hash +0x7A8); NULL.
+    CWorldMapGuideData*        FindMonsterGuideByName(const LWString& strName);
+
+    // --- ref-object finders by code name ---
+    // 0x9461A0: the shared record of the character, item or teleport building strCodeName; NULL.
+    SObjectDefinition*         FindObjectRecordByCodeName(const LWString& strCodeName);
+    // 0x945AE0: the character record strCodeName (ANSI key, on demand); NULL if none.
+    CCharacterData*            FindCharacterDataByCodeName(const LWString& strCodeName);
+
+    // --- code-name finders of the shop ref-data family (Data/CRef*.cpp) ---
+    CRefShopdata*              FindShopByName(const LWString& strCodeName);        // 0x926560 (map +0x35C)
+    CRefShopTabData*           FindShopTabByName(const LWString& strCodeName);     // 0x926670 (map +0x368)
+    CRefPackageItemData*       FindPackageByName(const LWString& strCodeName);     // 0x926880 (map +0x344)
+    CRefShopMappingData*       FindShopMappingByName(const LWString& strCodeName); // 0x926340 (map +0x38C)
+    // 0x938140: the quest record of questId (map +0x464), NULL on a miss.
+    CQuestData*                sub_938140(DWORD questId);                          // 0x938140
+    // 0x93F5F0: item-data lookup by item ref-id (asserts at GlobalDataManager.cpp:4935 on a miss).
+    // The record is CItemData; modelled through SItemDataView by its callers.
+    SItemDataView*             GetItemData(DWORD dwRefItemId);                     // 0x93F5F0
+
+    // --- worldmapguidedata.txt finders (used by CWorldMapGuideData's readers) ---
+    // 0x941710: a guide-manager record by name (index name "FindNamedRecordAt1924").
+    CWorldMapGuideDataManager* FindNamedRecordAt1924(const LWString& strName);     // 0x941710
+    // 0x9419B0: the guide text for a name (map +0x7D0); L"" on a miss. Fills and returns *pOut.
+    LWString*                  GetNamedRecordText(LWString* pOut, const LWString& strName);  // 0x9419B0
+
+    // --- ref-object finders by id (CCObjAnimation / CIGIDObject) ---
+    // 0x93F710: the character, item or teleport-building record of dwRefObjId; NULL when none.
+    SObjectDefinition*         FindObjectRecordById(DWORD dwRefObjId);             // 0x93F710
+    // 0x8CB810 (inline accessor): the item records by ref id (+0x258).
+    LMap<DWORD, CItemData*>::Type* GetItemDataMap();                               // 0x8CB810
+    // 0x946380: the item id of the wide code name pszCodeName (0 when unknown).
+    DWORD                      GetItemIdByWideName(LPCWSTR pszCodeName);           // 0x946380
+    // 0x937F80: the teleport-building record of dwRefObjId (CITeleportGate::ReadSpawnData).
+    STeleportBuildingRecord*   GetTeleportBuildingRecord(DWORD dwRefObjId);        // 0x937F80
+    // 0x93F670: the packed TypeID word of dwRefObjId's record.
+    STypeID                    GetTIDFromObjectID(DWORD dwRefObjId);               // 0x93F670
+
+    // --- event zones / structures ---
+    // 0x9383E0 (index name FindRecordAt1364): the event zone byKey (map +0x554), NULL on a miss.
+    SEventZoneRuleView*        FindRecordAt1364(BYTE byKey);                       // 0x9383E0
+    // 0x938A10 (index name FindRecordAt1412): the structure record byKey (map +0x584).
+    SStructNameRecordView*     FindRecordAt1412(BYTE byKey);                       // 0x938A10
+    // 0x9373B0 / 0x937410: the group-world config record of dwId (map +0x854) / add one.
+    void*                      FindRecordAt2132(DWORD dwId);                       // 0x9373B0
+    void                       InsertRecordAt2132(DWORD dwId, void* pRecord);      // 0x937410
+    // 0x927350: the id of the map category (siege fortress) named strCodeName.
+    DWORD                      FindMapCategoryIdByName(LWString strCodeName);      // 0x927350
+    // 0x926EC0: the quest id of the code name strCodeName (0 when unknown).
+    DWORD                      FindRecordIdByName(LWString strCodeName);           // 0x926EC0
+
+    // --- unity servers (event\unity_server.txt, read by CPSTitle::LoadServerList) ---
+    // 0x8CB920: the server-name map at +0x4E4.
+    LMap<WORD, LWString>::Type* GetUnityServerMap();                               // 0x8CB920
+    // 0x940400 (index lib:stl): the map's entry of wServerId = strName.
+    void                       AddUnityServer(WORD wServerId, LWString strName);   // 0x940400
+
+public:
+    LMap<DWORD, SRecordFileLocation>::Type          m_mapRecordLocation[RECORD_FILE_COUNT]; // +004 row -> file place
+    IFileManager*                                   m_pSeekIFileMgr;            // +028 the manager of the kept files
+    STRING_SEPARATORS_W                             m_separators;               // +02C 0, '\t', '\r'
+    LHashMap<LString, DWORD>::Type*                 m_pCharacterIdByName;       // +160 ANSI code name -> id
+    LHashMap<LWString, CTeleportBuilding*>::Type*   m_pTeleportBuildingByName;  // +164
+    LHashMap<LString, DWORD>::Type*                 m_pItemIdByName;            // +168 ANSI code name -> id
+    LMap<DWORD, void*>::Type                        m_mapSkillChains;           // +16C BuildSkillChains
+    LMap<DWORD, void*>::Type                        m_mapSkill178;              // +178
+    LMap<WORD, LVector<CSkillGroupData*>::Type*>::Type m_mapSkillGroups;       // +184 skillgroup.txt
+    LMap<DWORD, void*>::Type                        m_mapSkill190;              // +190
+    LMap<DWORD, void*>::Type                        m_mapSkill19C;              // +19C
+    LMap<DWORD, void*>::Type                        m_mapSkill1A8;              // +1A8
+    LMap<DWORD, void*>::Type                        m_mapSkill1B4;              // +1B4
+    LMap<DWORD, CMasteryData*>::Type                m_mapMastery;               // +1C0 skillmasterydata.txt
+    LMap<DWORD, CWorldMap_MapInfo*>::Type           m_mapWorldMapInfo;          // +1CC worldmap_mapinfo WLocalmap
+    LMap<DWORD, CWorldMap_LocalInfo*>::Type         m_mapWorldMapLocalInfo;     // +1D8 worldmap_localinfo.txt
+    LMap<DWORD, CWorldMap_InstanceInfo*>::Type      m_mapWorldMapInstanceInfo;  // +1E4 worldmap_instanceinfo.txt
+    LMap<DWORD, void*>::Type                        m_mapSiegeFortressReward;   // +1F0 siegefortressreward.txt (unported record)
+    LHashMap<LWString, DWORD>::Type                 m_hashSiegeFortressRewardId; // +1FC its names -> id
+    LMap<DWORD, CWorldMap_DungeonMapInfo*>::Type    m_mapWorldMapDungeonInfo;   // +224 worldmap_mapinfo Dungeonmap
+    LHashMap<LWString, WORD>::Type                  m_hashEventWord;            // +230 eventword.txt
+    LMap<DWORD, CItemData*>::Type                   m_dsItemMap;                // +258 (original name, assert)
+    LMap<DWORD, CCharacterData*>::Type              m_dsCharacterMap;           // +264 (original name, assert)
+    LMap<DWORD, CGameGuideData*>::Type              m_mapGameGuide;             // +270 gameguidedata.txt
+    LList<CGameGuideData*>::Type                    m_listGameGuide;            // +27C the same in file order
+    LList<DWORD>::Type                              m_listUsableResObj;         // +288 usableresobjiddata.txt (country 0)
+    LVector<DWORD>::Type                            m_vecUsableCharacterObj;    // +294 its character ids
+    LMap<DWORD, void*>::Type                        m_map2A4;                   // +2A4
+    LList<DWORD>::Type                              m_listUsableResObjEurope;   // +2B0 (country 1)
+    LVector<DWORD>::Type                            m_vecUsableCharacterObjEurope; // +2BC
+    LMap<DWORD, CActionWndData*>::Type              m_mapActionWnd;             // +2CC actionwnddata.txt
+    LMap<DWORD, LList<DWORD>::Type*>::Type          m_mapIdLists[4];            // +2D8 data types 10..13 (12 erasableskill, 13 erasablemastery)
+    LMap<DWORD, CShopData*>::Type                   m_mapShopData;              // +308
+    LMap<DWORD, CShopGroupData*>::Type              m_mapShopGroupData;         // +314
+    LMap<DWORD, CShopTabData*>::Type                m_mapShopTabData;           // +320
+    LMap<DWORD, LList<CShopItemData*>::Type*>::Type m_mapShopItems;             // +32C
+    LMap<DWORD, CRefScrapOfPackageItemData*>::Type  m_mapScrapOfPackageItem;    // +338 refscrapofpackageitem.txt
+    LMap<DWORD, CRefPackageItemData*>::Type         m_mapPackageItem;           // +344 refpackageitem.txt
+    LMap<DWORD, CRefPricePolicyOfItem*>::Type       m_mapPricePolicyOfItem;     // +350 refpricepolicyofitem.txt
+    LMap<DWORD, CRefShopdata*>::Type                m_mapRefShop;               // +35C refshop.txt
+    LMap<DWORD, CRefShopTabGroupData*>::Type        m_mapRefShopTabGroup;       // +368 refshoptabgroup.txt
+    LMap<DWORD, CRefShopTabData*>::Type             m_mapRefShopTab;            // +374 refshoptab.txt
+    LMap<DWORD, CRefShopMappingData*>::Type         m_mapRefShopGroup;          // +380 refshopgroup.txt
+    LMap<LWString, CRefShopMappingData*>::Type      m_mapRefShopGroupByName;    // +38C
+    LMap<DWORD, CRefAccessPermissionOfShop*>::Type  m_mapAccessPermissionOfShop; // +398
+    LMap<DWORD, CRefTreatItemOfShop*>::Type         m_mapTreatItemOfShop;       // +3A4
+    LMap<DWORD, CRefRewardPolicyToSellPackageItem*>::Type m_mapRewardPolicyToSellPackageItem; // +3B0
+    LMap<DWORD, CRefRewardPolicyToBuyScrapItem*>::Type    m_mapRewardPolicyToBuyScrapItem;    // +3BC
+    LMap<DWORD, CRefRewardPolicyToSellScrapItem*>::Type   m_mapRewardPolicyToSellScrapItem;   // +3C8
+    LMap<DWORD, CRefConditionToSellPackageItem*>::Type    m_mapConditionToSellPackageItem;    // +3D4
+    LMap<DWORD, CRefConditionToBuyScrapItem*>::Type       m_mapConditionToBuyScrapItem;       // +3E0
+    LMap<DWORD, CRefConditionToSellScrapItem*>::Type      m_mapConditionToSellScrapItem;      // +3EC
+    LSet<WORD>::Type                                m_setStockQuantityKey;      // +3F8 shopitemstockquantity.txt keys
+    LMap<WORD, CShopItemStockQuantity*>::Type       m_mapStockQuantity;         // +404
+    LMap<BYTE, CLevelData*>::Type                   m_mapLevel;                 // +410 leveldata.txt
+    LMap<DWORD, CTeleportData*>::Type               m_mapTeleport;              // +41C teleportdata.txt
+    LMap<DWORD, CTeleportLink*>::Type               m_mapTeleportLink;          // +428 teleportlink.txt (by row)
+    LMap<DWORD, CTeleportBuilding*>::Type           m_mapTeleportBuilding;      // +434 teleportbuilding.txt
+    LMap<DWORD, CNPCChatData*>::Type                m_mapNPCChat;               // +440 npcchat.txt (by owner id)
+    LMap<DWORD, void*>::Type                        m_map44C;                   // +44C
+    LMap<DWORD, CMagicOptionData*>::Type            m_mapMagicOption;           // +458 magicoption.txt
+    LMap<DWORD, CQuestData*>::Type                  m_mapQuest;                 // +464 questdata.txt
+    LMap<DWORD, LMap<DWORD, DWORD>::Type*>::Type    m_mapLinkedIdCounts;        // +470 data type 27
+    LMap<BYTE, CDropGoldData*>::Type                m_mapDropGold;              // +47C dg.txt
+    LMap<DWORD, CNPCPosData*>::Type                 m_mapNPCPos;                // +488 npcpos.txt
+    LMap<WORD, CMallItemMenuListData*>::Type        m_mapMallItemMenu;          // +494 ITEMMALL_MENU_LIST
+    LMap<DWORD, CShopItemStockPeriod*>::Type        m_mapStockPeriod;           // +4A0 refshopitemstockperiod.txt
+    LMap<WORD, SMallHotItem*>::Type                 m_mapMallHotItem;           // +4AC ITEMMALL_HOTITEM_LIST
+    LHashMap<LWString, void*>::Type                 m_hashRentItem;             // +4B8 refrentitem.txt (unported record)
+    DWORD                                           m_dw4E0;                    // +4E0 Construct: 0
+    LMap<WORD, LWString>::Type                      m_mapUnityServer;           // +4E4 event\unity_server.txt
+    LMap<DWORD, void*>::Type                        m_map4F0;                   // +4F0
+    LMultiMap<BYTE, CGhachaItemSetData*>::Type      m_mapGhachaItemSet;         // +4FC gachaitemset.txt
+    LMap<DWORD, CGhachaNpcData*>::Type              m_mapGhachaNpc;             // +508 gachanpcmap.txt
+    LMap<DWORD, LList<SGhachaItemEntry>::Type>::Type m_mapGhachaNpcItems;      // +514 npc -> its gacha's item sets
+    void*                                           m_pGhachaTree;              // +520 refgachatreeforclientuidata.txt (unported)
+    LMap<BYTE, CLevelGoldData*>::Type               m_mapLevelGold;             // +524 levelgold.txt
+    LMap<LWString, CStallNetworkData*>::Type        m_mapFmnCategoryTree;       // +530 fmncategorytreedata.txt
+    LMap<WORD, SFmnTidGroupMapRecord*>::Type        m_mapFmnTidGroup;           // +53C fmntidgroupmapdata.txt
+    LMap<DWORD, void*>::Type                        m_mapSiegeFortress;         // +548 siegefortress.txt (unported record)
+    LMap<BYTE, SEventZoneRuleView*>::Type           m_mapEventZone;             // +554 eventzonedata.txt
+    LMultiMap<LWString, SEventZoneRuleView*>::Type  m_mapEventZoneByName;       // +560
+    LMultiMap<LWString, SEventZoneRuleView*>::Type  m_mapBarricadeByName;       // +56C BARRICADE zones
+    LMultiMap<LWString, SEventZoneRuleView*>::Type  m_mapHeadquartersByName;    // +578 HEADQUARTERS zones
+    LMap<BYTE, SStructNameRecordView*>::Type        m_mapStructure;             // +584 one per event zone
+    LMap<WORD, SGameWorldData*>::Type               m_mapGameWorld;             // +590 gameworlddata.txt
+    LMap<DWORD, void*>::Type                        m_mapSiegeItemForge;        // +59C siegefortressitemforge.txt (unported)
+    LMap<DWORD, void*>::Type                        m_map5A8;                   // +5A8
+    LMap<DWORD, void*>::Type                        m_map5B4;                   // +5B4
+    LMap<DWORD, BYTE>::Type                         m_mapBattleRank;            // +5C0 siegefortressbattlerank.txt
+    LMap<BYTE, LString>::Type                       m_mapBattleRankName;        // +5CC
+    LMap<DWORD, DWORD>::Type                        m_mapStructUpgrade;         // +5D8 siegestructupgradedata.txt
+    LMap<DWORD, DWORD>::Type                        m_map5E4;                   // +5E4
+    LMap<DWORD, DWORD>::Type                        m_map5F0;                   // +5F0
+    LList<void*>::Type                              m_listForceAddObject;       // +5FC force_addobject.txt (unported record)
+    LList<void*>::Type                              m_list608;                  // +608
+    LMap<DWORD, void*>::Type                        m_map614;                   // +614
+    LList<void*>::Type                              m_listMagicOptionAssign;    // +620 magicoptionassign.txt (unported)
+    LMap<BYTE, LVector<LWString>::Type>::Type       m_mapHwanLevel;             // +62C hwanleveldata.txt
+    LMap<DWORD, void*>::Type                        m_map638;                   // +638
+    LHashMap<LWString, SNpcCustomizationRecord*>::Type m_hashNpcCustomization; // +644 event_npc_look.txt
+    LMap<DWORD, void*>::Type                        m_mapItemOptAbility;        // +66C refabilitybyitemoptleveldata (unported)
+    LMap<DWORD, void*>::Type                        m_mapItemOptLevel;          // +678 (unported record)
+    LSet<DWORD>::Type                               m_setItemOptSkill;          // +684 refskillbyitemoptleveldata ids
+    LMap<DWORD, void*>::Type                        m_mapOptionalTeleport;      // +690 refoptionalteleport.txt (unported)
+    LMap<DWORD, LVector<void*>::Type>::Type         m_mapOptionalTeleportByRegion; // +69C
+    LMap<WORD, LWString>::Type                      m_mapItemGroupingByTID;     // +6A8 item_grouping.txt GROUPING_TID
+    LHashMap<LWString, LWString>::Type              m_hashItemGroupingByName;   // +6B4 GROUPING_CODENAME
+    LHashMap<DWORD, void*>::Type                    m_hashSetItemGroup;         // +6DC refsetitemgroup.txt (unported)
+    LHashMap<DWORD, void*>::Type                    m_hash704;                  // +704
+    LMultiMap<DWORD, void*>::Type                   m_mapMagicOptGroup;         // +72C refmagicoptgroup.txt (unported)
+    LVector<DWORD*>::Type                           m_vecSpecialNpc;            // +738 specialnpcdata.txt
+    LSet<DWORD>::Type                               m_setSpecialNpc;            // +748
+    LVector<DWORD>::Type                            m_vecMaxTradeScale;         // +754 maxtradescaledata.txt
+    LMap<DWORD, void*>::Type                        m_map764;                   // +764
+    LVector<SGameWorldConfigData*>::Type            m_vecGameWorldConfig;       // +770 gameworldconfigdata.txt
+    LHashMap<LWString, CWorldMapGuideDataManager*>::Type m_hashGuideManager;    // +780 MAP_MANAGER
+    LHashMap<LWString, CWorldMapGuideData*>::Type   m_hashMonsterGuide;         // +7A8 MONSTER
+    LHashMap<LWString, CWorldMapGuideData*>::Type   m_hashAreaGuide;            // +7D0 AREA
+    LVector<SWorldMapGuideSection*>::Type           m_vecGuideSections;         // +7F8
+    LHashMap<LWString, LVector<CWorldMapGuideData*>::Type*>::Type m_hashQuestGuides; // +808 QUEST
+    LMap<DWORD, CQuestRewardData*>::Type            m_mapQuestReward;           // +830 refqusetreward / refeventreward
+    LMap<DWORD, void*>::Type                        m_mapCollectionBookTheme;   // +83C (unported record)
+    LMap<DWORD, void*>::Type                        m_mapCollectionBookItem;    // +848 (unported record)
+    LMap<DWORD, void*>::Type                        m_mapGroupWorldConfig;      // +854 groupworld_config_forclient.txt
+    BYTE                                            m_abSilkData[0x300];        // +860 silk.dat (LoadBinaryData)
+    LMap<DWORD, SEventData*>::Type                  m_mapEventData;             // +B60 eventdata.txt
+    CEventGuideManagerCore*                         m_pEventGuideManager;       // +B6C (a CEventGuideManager, 0x28)
+    LMap<DWORD, void*>::Type                        m_mapB70;                   // +B70
+    LMap<DWORD, LWString>::Type                     m_mapStringById;            // +B7C
+    LMap<DWORD, LVector<SSiegeBlessBuff*>::Type>::Type m_mapSiegeBlessBuff;     // +B88 refsiegeblessbuff.txt
+};
+
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapRecordLocation)  == 0x004);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_pSeekIFileMgr)      == 0x028);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_separators)         == 0x02C);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_pCharacterIdByName) == 0x160);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapSkillChains)     == 0x16C);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapSkillGroups)     == 0x184);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapMastery)         == 0x1C0);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_hashSiegeFortressRewardId) == 0x1FC);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapWorldMapDungeonInfo) == 0x224);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_hashEventWord)      == 0x230);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_dsItemMap)          == 0x258);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_listGameGuide)      == 0x27C);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_vecUsableCharacterObj) == 0x294);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_vecUsableCharacterObjEurope) == 0x2BC);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapActionWnd)       == 0x2CC);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapIdLists)         == 0x2D8);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapShopData)        == 0x308);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapPackageItem)     == 0x344);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapRefShop)         == 0x35C);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapRefShopTabGroup) == 0x368);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapRefShopGroupByName) == 0x38C);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_setStockQuantityKey) == 0x3F8);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapLevel)           == 0x410);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapNPCChat)         == 0x440);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapMagicOption)     == 0x458);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapQuest)           == 0x464);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapMallHotItem)     == 0x4AC);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_hashRentItem)       == 0x4B8);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_dw4E0)              == 0x4E0);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapUnityServer)     == 0x4E4);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapGhachaItemSet)   == 0x4FC);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_pGhachaTree)        == 0x520);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapFmnTidGroup)     == 0x53C);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapEventZone)       == 0x554);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapStructure)       == 0x584);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapGameWorld)       == 0x590);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapBattleRankName)  == 0x5CC);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapStructUpgrade)   == 0x5D8);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_listForceAddObject) == 0x5FC);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_listMagicOptionAssign) == 0x620);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapHwanLevel)       == 0x62C);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_hashNpcCustomization) == 0x644);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapItemOptAbility)  == 0x66C);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_setItemOptSkill)    == 0x684);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapItemGroupingByTID) == 0x6A8);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_hashItemGroupingByName) == 0x6B4);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_hashSetItemGroup)   == 0x6DC);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapMagicOptGroup)   == 0x72C);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_vecSpecialNpc)      == 0x738);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_setSpecialNpc)      == 0x748);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_vecMaxTradeScale)   == 0x754);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_vecGameWorldConfig) == 0x770);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_hashGuideManager)   == 0x780);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_hashMonsterGuide)   == 0x7A8);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_hashAreaGuide)      == 0x7D0);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_vecGuideSections)   == 0x7F8);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_hashQuestGuides)    == 0x808);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapQuestReward)     == 0x830);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapGroupWorldConfig) == 0x854);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_abSilkData)         == 0x860);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapEventData)       == 0xB60);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_pEventGuideManager) == 0xB6C);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapStringById)      == 0xB7C);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapSiegeBlessBuff)  == 0xB88);
+C_ASSERT(sizeof(CGlobalDataManager) == 0xB94);
+
+extern CGlobalDataManager g_GlobalDataManager;   // 0xEEDF08

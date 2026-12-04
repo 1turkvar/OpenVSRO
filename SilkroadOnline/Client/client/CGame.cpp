@@ -137,7 +137,6 @@ extern int   BindControl(int nArg0, int nArg1, int nArg2);                      
 // Audio.
 
 // Shut-down of the data managers.
-extern void (__thiscall* CGlobalDataManager_ReleaseAllData)(CGlobalDataManager* pManager);            // 0x94DC00
 extern void (__thiscall* CCharacterDependentData_ClearTrainingCampMembers)(SCharDependentDataView* pData); // 0x992EC0
 extern void (__thiscall* CGFontCharManager_ClearGlyphCache)(void* pManager);                          // 0x8B1F50
 extern void ShutdownAsyncObjects();                                                                   // 0x4FFAA0
@@ -443,7 +442,7 @@ char CGame::Initialize(int /*nParam*/)
 char CGame::Shutdown()
 {
     ClearRegionNames();
-    CGlobalDataManager_ReleaseAllData(&g_GlobalDataManager);
+    g_GlobalDataManager.ReleaseAllData();
     g_GlobalEffectManager.ClearItemOptionTables();
     g_GlobalEffectManager.ClearItemOptionVariantTables();
     DestroyAudioSingleton();
@@ -1199,9 +1198,9 @@ void CGame::InitializeEventRefObjIds()
     };
     for ( int i = 0; i < EVENT_REF_COUNT; ++i )
     {
-        SRefObjectView* pRecord = g_GlobalDataManager.sub_9461A0(astrCodeName[i]);
+        SObjectDefinition* pRecord = g_GlobalDataManager.FindObjectRecordByCodeName(astrCodeName[i]);
         if ( pRecord )
-            m_adwEventRefObjId[i] = pRecord->nID;
+            m_adwEventRefObjId[i] = pRecord->dwID;
     }
     g_dwAutoMobItemRefObjId = m_adwEventRefObjId[EVENT_REF_AUTOMOB_ITEM];
 }

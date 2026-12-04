@@ -23428,3 +23428,7 @@ sro_client	0xc1dda0	sub_C1DDA0	CPrimSound::IsPlaying
 sro_client	0xc1e280	sub_C1E280	CPrimSound::GetName
 sro_client	0xc1de50	sub_C1DE50	CPrimSound::SetAttenuation
 sro_client	0xc1dc30	sub_C1DC30	CPrimSound::Stop
+sro_client	0x952890	sub_952890	CGlobalDataManager::LoadData
+sro_client	0x8cb960	sub_8CB960	CGlobalDataManager::LoadBinaryData
+sro_client	0x9461a0	sub_9461A0	CGlobalDataManager::FindObjectRecordByCodeName
+sro_client	0x945ae0	sub_945AE0	CGlobalDataManager::FindCharacterDataByCodeName

@@ -17,11 +17,17 @@
 // Field names are semantic guesses (the data-table loaders that fill them, sub_97E470 / sub_97E890 /
 // sub_97EF70, are a separate chunk); rename once the CIFQuestReward consumers are ported. m_byType
 // > 0x6E (110) makes the global data loader discard the record - not this class's concern.
+class CStringProcessW;
+struct STRING_SEPARATORS_W;
+
 class CQuestData
 {
 public:
     CQuestData();            // 0x97E870
     virtual ~CQuestData();   // body 0x97E780; vtable slot 0 deleting thunk 0x97E790
+
+    // 0x97E470 (unported): one questdata.txt row; returns the quest ID.
+    DWORD ParseRecord(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
 
 public:
     DWORD     m_dwId;        // +0x04  record key

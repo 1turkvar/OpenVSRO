@@ -9,6 +9,9 @@
 // the thunk 0x9D4680; no vptr, no RTTI, name ours). CGlobalDataManager files it under its code name
 // (map at +0x648, finder 0x93F460) and CICNPC::ReadSpawnData overrides the NPC's model, name, size,
 // scale and heading with it. The loader-side methods stay with the loader (not ported here).
+class CStringProcessW;
+struct STRING_SEPARATORS_W;
+
 struct SNpcCustomizationRecord
 {
     LWString strCodeName;      // +0x00 the NPC's CodeName128 (the key; Parse skips the 3 next columns)
@@ -17,6 +20,9 @@ struct SNpcCustomizationRecord
     int      nScalePercent;    // +0x54 model scale in percent (100 = unscaled; 0 also clears the name)
     float    fSize;            // +0x58 nonzero: half of it becomes the model record's height
     float    fHeadingOffset;   // +0x5C radians (Parse converts the degree column), added to the heading
+
+    // 0x9D4510 (unported): one event_npc_look.txt row.
+    void Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
 };
 
 C_ASSERT(sizeof(LWString) == 0x1C);

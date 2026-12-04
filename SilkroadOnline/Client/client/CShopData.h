@@ -37,6 +37,9 @@ C_ASSERT(FIELD_OFFSET(SShopDataRecord, strField6C) == 0x6C);
 C_ASSERT(FIELD_OFFSET(SShopDataRecord, strField88) == 0x88);
 
 // CShopData (vftable 0xDDFA60, 1 slot: scalar deleting dtor 0x95EC20), size 0xDC. No base class.
+class CStringProcessW;
+struct STRING_SEPARATORS_W;
+
 class CShopData
 {
 public:
@@ -51,6 +54,11 @@ public:
     CShopData();
     // 0x95E950 (scalar deleting dtor 0x95EC20, vtable slot 0)
     virtual ~CShopData();                                               // slot 0
+
+    // 0x95E5F0 (unported): one refshop row of shopdata.txt into m_Data; returns the shop ID.
+    int Read(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
+    // 0x95E790 (unported): groups the shop's tabs into m_mapTabsByGroup.
+    void LinkTabs();
 
 public:
     TabsByGroupMap  m_mapTabsByGroup;   // +04 (0x0C)

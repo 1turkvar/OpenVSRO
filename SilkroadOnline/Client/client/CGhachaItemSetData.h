@@ -13,6 +13,9 @@
 // erase helper 0x54D9C0 collapse into the real ~LVector / clear(); the constructor only sets the
 // vector's first/last/end words (it does NOT touch the proxy word at +0x30), which is exactly what the
 // VC8 vector default ctor does.
+class CStringProcessW;
+struct STRING_SEPARATORS_W;
+
 class CGhachaItemSetData
 {
 public:
@@ -20,6 +23,9 @@ public:
     CGhachaItemSetData();
     // 0x743930: reset the vftable, then the vector member dtor (was the 0x4EAB10 destroy helper).
     virtual ~CGhachaItemSetData();
+
+    // 0x744BD0 (unported): one gachaitemset.txt row; returns the gacha ID (0: the row is not filed).
+    BYTE ReadItemCategoryRecord(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
 
 public:
     BYTE   m_state04;    // +0x04  byte state, zeroed by ctor

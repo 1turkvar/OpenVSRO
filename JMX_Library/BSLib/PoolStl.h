@@ -43,6 +43,12 @@ struct LMap
     typedef std::map<K, V, Pr, POOLSTL_ALLOCATOR<std::pair<const K, V> > > Type;
 };
 
+template <class K, class V, class Pr = std::less<K> >
+struct LMultiMap
+{
+    typedef std::multimap<K, V, Pr, POOLSTL_ALLOCATOR<std::pair<const K, V> > > Type;
+};
+
 template <class K, class V>
 struct LHashMap
 {
