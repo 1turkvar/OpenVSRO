@@ -6,6 +6,7 @@
 #include <string.h>                             // memset, strlen
 #include <new>                                  // operator new
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
+#include "EngineCommon/EngineMath.h"            // Matrix44_RotationY (the shadow map's view)
 #include "GFXFileManager/JArchiveFm.h"          // CJArchiveFm, IFileManager::OpenArchive
 #include "client/CRStateMgr.h"                  // g_RStateMgr (0x01112428): the render-state cache and the device
 #include "client/CGlobalObj.h"                  // g_GlobalObj (0x01112FB0): the resource manager, the texture LOD
