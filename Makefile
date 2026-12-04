@@ -1696,6 +1696,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLattice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNormalTile.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStretchWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButton.obj \
