@@ -29,6 +29,11 @@ struct SMapObjectRecord
         return wObjectId | ((DWORD)wRegionId << 16);
     }
 
+    // 0xA38EA0 (index ComputeRelativePosition; SBlockCache::UpdateObjectBounds,
+    // SRegionCache::PrepareRegionObjects): the position relative to the current region: vPosition less
+    // SWorld::GetOffsetFromCurrentRegion(wRegion).
+    void ComputeRelativePosition(D3DXVECTOR3* pOut, WORD wRegion) const;
+
     DWORD       dwNameIndex;    // +0x00 index in SWorld::m_vecModelNames (bit 31: no name)
     D3DXVECTOR3 vPosition;      // +0x04 in the region
     WORD        wState;         // +0x10 0xFFFF once the object's resource is made

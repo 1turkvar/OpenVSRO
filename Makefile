@@ -1794,6 +1794,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SRegionCache.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SIsBig.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SMapDungeon.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SMapObjectFade.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SMapObjectRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegDataMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCOSDataMgr.obj \
@@ -1866,6 +1868,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EasyFx.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CFrustum.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SOrientedBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTBone.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTDummy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimBone.obj \

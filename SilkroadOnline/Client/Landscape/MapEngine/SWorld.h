@@ -44,7 +44,7 @@
 #include "Landscape/MapEngine/SWorldSlotArray.h"
 #include "Landscape/MapEngine/SShadowSlot.h"
 #include "Landscape/MapEngine/SAtmosphere.h"
-#include "Landscape/MapEngine/SWorldRecord38.h"
+#include "Landscape/MapEngine/SObjExtInfo.h"
 #include "Landscape/MapEngine/SWorldRecord34.h"
 
 class CFrustum;
@@ -79,6 +79,7 @@ struct SWorld : public IMAP
     typedef SRefCacheEx<DWORD, SIsBig*, SMapObjectSource>           ObjectCache;    // "m_Object"
     typedef SRefCacheEx<DWORD, SMapDungeon*, SMapObjectSource>      DungeonCache;   // "m_Dungeon"
     typedef SRefCache<LString, CCompoundObj*>                       ResourceCache;  // "m_sCObj"
+    typedef LHashMap<DWORD, SObjExtInfo>::Type                      ObjExtInfoMap;  // "m_sObjExtInfo"
 
     // The view frustums of the resource manager (LoadEnvironmentAndObjectInfo): FindRegion's field and
     // dungeon ones and two more.
@@ -183,8 +184,8 @@ struct SWorld : public IMAP
     // 0xA21280 (3618 bytes): the sun flare (Draw).
     void  DrawSunFlare();
 
-    // 0x9FE760 (399 bytes, F2 follow-up, unported; the index files it as the free
-    // LoadResourceByExtension, the callers pass g_World in ecx): the model of strName from the resource
+    // 0x9FE760 (399 bytes; the index files it as the free LoadResourceByExtension, the callers pass
+    // g_World in ecx): the model of strName from the resource
     // manager by the name's last letter ('d': a compound, 'r': a resource made into a compound with
     // dwOption, prepared when bPrepare); NULL and a trace "LoadResource(%s) Fail" when it fails.
     CCompoundObj* LoadObjectModel(const LString& strName, DWORD dwOption, DWORD bPrepare);
@@ -246,7 +247,7 @@ public:
     CMemPool<kTagLodObject, SLOD, kPoolObject, 1>                 m_lodObjectPool;    // +0x2573
     CMemPool<kTagDecalObject, SDecalObj2, kPoolObject, 1>         m_decalObjectPool;  // +0x25C7
     BYTE                    m_b261B;                    // +0x261B
-    LHashMap<DWORD, SWorldRecord38>::Type m_hash261C;   // +0x261C
+    ObjExtInfoMap           m_mapObjExtInfo;            // +0x261C "m_sObjExtInfo" (objext.ifo): placement key -> block name
     SNamedHashMap<DWORD, SWorldRecord34> m_named2644;   // +0x2644 "m_sObjString" (objectstring.ifo)
     BYTE                    m_ab2689[0xE];              // +0x2689
     D3DXVECTOR3             m_v2697;                    // +0x2697
@@ -314,7 +315,7 @@ public:
     void*                   m_apVertexBuffer[6][6];     // +0x2F6C static vertex buffers (resource manager)
     void*                   m_apBlockVertexBuffer[4][18][49]; // +0x2FFC static vertex buffers (resource manager)
     DWORD                   m_dw671C;                   // +0x671C
-    DWORD                   m_nTextureLodGeneration;    // +0x6720 SetOption 14 and every field-region change (SetCurrentRegion) count up; the objects compare it (SIsBig::dwOffsetGeneration)
+    DWORD                   m_nTextureLodGeneration;    // +0x6720 SetOption 14 and every field-region change (SetCurrentRegion) count up; the objects compare it (SMapObjectFade::dwGeneration: the region shift, the fade's 50-generation keep)
     BYTE                    m_ab6724[8];                // +0x6724
     int                     m_nLoadedObjectModels;      // +0x672C SIsBig models loaded (ReleaseMapObject counts down)
     IUnknown*               m_pDeviceObject6730;        // +0x6730 released by OnDeviceDeleted
@@ -403,7 +404,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_largeObjectPool)        == 0x2517);
 C_ASSERT(FIELD_OFFSET(SWorld, m_lodObjectPool)          == 0x2573);
 C_ASSERT(FIELD_OFFSET(SWorld, m_decalObjectPool)        == 0x25C7);
 C_ASSERT(FIELD_OFFSET(SWorld, m_b261B)                  == 0x261B);
-C_ASSERT(FIELD_OFFSET(SWorld, m_hash261C)               == 0x261C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_mapObjExtInfo)          == 0x261C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_named2644)              == 0x2644);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab2689)                 == 0x2689);
 C_ASSERT(FIELD_OFFSET(SWorld, m_v2697)                  == 0x2697);

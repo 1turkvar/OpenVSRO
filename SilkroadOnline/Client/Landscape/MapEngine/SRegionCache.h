@@ -33,10 +33,13 @@ struct SRegionCache
     // state byte cleared and every cell's three object lists emptied.
     void ResetForPool(int bAcquire);
 
-    // 0xA31D20 (F4, unported; the index files it under SBlockCache, but the callers pass the region):
-    // the region texture for the object context.
-    void LoadTerrainTexture(DWORD dwObjectContext);
-    // 0xA34A90 (F2 follow-up, unported): once per load, the large objects' resources and world bounds.
+    // 0xA31D20 (the index files it under SBlockCache, but the callers pass the region): unless loaded
+    // or loading, the region texture "<z>\<x>.t" of the map pack: its light map read, the texture
+    // loaded now (bLoadNow; the callers pass SWorld::m_dwObjectContext) or queued; an empty 512x512
+    // DXT1 texture when the file is missing or not version "1001".
+    void LoadTerrainTexture(BOOL bLoadNow);
+    // 0xA34A90: once per load, the large objects' models (started with the default animation) and
+    // world bounds.
     void PrepareRegionObjects();
 
     HANDLE                  hHeightFile;        // +0x0000 "<z>\<x>.m" of the map pack (SWorld's map file manager)

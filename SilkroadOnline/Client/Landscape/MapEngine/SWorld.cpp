@@ -19,6 +19,7 @@
 #include "client/CDungeonObj.h"                 // IDungeonObj (the placed dungeons' objects)
 #include "client/CFrustum.h"                    // the view frustums (FindRegion)
 #include "client/CCompoundObj.h"                // the objects' models (OnRegionShift)
+#include "client/IResObject.h"                 // LoadObjectModel's resources
 #include "client/DDJTexture.h"                  // LoadJmxDdjTextureFromFileSystem
 #include "Landscape/MapEngine/STile2DInfo.h"
 #include "Landscape/MapEngine/SEnvironmentRecord.h"
@@ -1204,6 +1205,47 @@ BOOL SWorld::LoadObjectResource(void* pOwner, const LString& strName, CCompoundO
     return TRUE;
 }
 
+// 0x9FE760 (index LoadResourceByExtension; the original never reads this): by the name's last letter,
+// a compound ('d') or a resource ('r') made into a compound of its packed type, its general info
+// applied, the resource added with dwOption and, with bPrepare, its geometry and animation refreshed.
+// Another letter asserts; a failed acquire returns the (NULL) result after a stripped trace
+// "LoadResource(%s) Fail".
+CCompoundObj* SWorld::LoadObjectModel(const LString& strName, DWORD dwOption, DWORD bPrepare)
+{
+    void* pModel = NULL;
+    LString* pName = const_cast<LString*>(&strName);   // the resource manager takes the key untyped
+    switch ( strName[strName.size() - 1] )
+    {
+    case 'D':
+    case 'd':
+        g_GlobalObj.GetResourceManager()->AcquireCompoundObject(pName, 0, &pModel);
+        return static_cast<CCompoundObj*>(pModel);
+
+    case 'R':
+    case 'r':
+    {
+        void* pAcquired = NULL;
+        if ( !g_GlobalObj.GetResourceManager()->AcquireResourceObject(pName, 0, &pAcquired) )
+            return NULL;
+        IResObject* pResource = static_cast<IResObject*>(pAcquired);
+        CCompoundObj* pCompound = static_cast<CCompoundObj*>(
+            g_GlobalObj.GetResourceManager()->CreateCompoundByType(pResource->GetPackedType()));
+        if ( !pCompound->ApplyGeneralInfo(pResource->GetGeneralInfo()) && !BSAssertDialog(6017, s_szMapFile, "0") )
+            __debugbreak();
+        if ( !pCompound->DispatchResourceOperation(pResource, dwOption, 0) && !BSAssertDialog(6021, s_szMapFile, "0") )
+            __debugbreak();
+        if ( bPrepare )
+            pCompound->RefreshGeometryAndAnimation();
+        return pCompound;
+    }
+
+    default:
+        if ( !BSAssertDialog(6043, s_szMapFile, "(%s)", strName.c_str()) )
+            __debugbreak();
+        return NULL;
+    }
+}
+
 // 0xA30720 (m_resourceCache): the model back to the resource manager.
 void SWorld::ReleaseObjectResource(void* /*pOwner*/, CCompoundObj* pResource)
 {
@@ -1234,9 +1276,9 @@ void SWorld::ShiftBlock(SBlockCache* pBlock)
     for ( LVector<SIsBig*>::Type::iterator it = pCell->vecNearObjects.begin(); it != pCell->vecNearObjects.end(); ++it )
     {
         SIsBig* pObject = *it;
-        if ( pObject->dwOffsetGeneration != g_World.m_nTextureLodGeneration )
+        if ( pObject->fade.dwGeneration != g_World.m_nTextureLodGeneration )
         {
-            pObject->dwOffsetGeneration = g_World.m_nTextureLodGeneration;
+            pObject->fade.dwGeneration = g_World.m_nTextureLodGeneration;
             if ( pObject->pResource )
                 pObject->pResource->OnRegionShift(&s_vRegionShift);
         }
@@ -1245,9 +1287,9 @@ void SWorld::ShiftBlock(SBlockCache* pBlock)
     {
         SIsBig* pObject = *it;
         if ( !(pObject->record.byNameFlags & SMapObjectRecord::NAME_LARGE)
-             && pObject->dwOffsetGeneration != g_World.m_nTextureLodGeneration )
+             && pObject->fade.dwGeneration != g_World.m_nTextureLodGeneration )
         {
-            pObject->dwOffsetGeneration = g_World.m_nTextureLodGeneration;
+            pObject->fade.dwGeneration = g_World.m_nTextureLodGeneration;
             if ( pObject->pResource )
                 pObject->pResource->OnRegionShift(&s_vRegionShift);
         }

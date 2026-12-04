@@ -35,6 +35,8 @@ struct CRTDunBlockVtbl
     void           (__thiscall* Prepare)(CRTDunBlock* self);
     void*           reserved5_10[6];                                               // slots 5..10
     const LString* (__thiscall* GetName)(CRTDunBlock* self);                       // slot 11 (+0x2C)
+    // slot 12 (+0x30; SMapDungeon::EnsureResource 0xA39240): the block's bounds (min.xyz, max.xyz).
+    const float*   (__thiscall* GetBounds)(CRTDunBlock* self);
 };
 
 class CRTDunBlock

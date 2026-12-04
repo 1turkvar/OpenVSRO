@@ -23774,3 +23774,20 @@ sro_client	0x9fb0b0	sub_9FB0B0	SWorld::ShiftRegion
 sro_client	0xa14070	sub_A14070	SWorld::ShiftBlock
 sro_client	0xa14010	sub_A14010	STile2DInfo::STile2DInfo (implicit: the members' constructors)
 sro_client	0xa05180	sub_A05180	STile2DInfo::~STile2DInfo (implicit: the members' destructors)
+sro_client	0xa34200	sub_A34200	SBlockCache::PrepareDungeons
+sro_client	0xa34140	sub_A34140	SBlockCache::PrepareObjects
+sro_client	0xa342b0	sub_A342B0	SBlockCache::PrepareNearObjects
+sro_client	0xa33670	sub_A33670	SBlockCache::UpdateObjectBounds
+sro_client	0xa34a90	sub_A34A90	SRegionCache::PrepareRegionObjects
+sro_client	0xa31d20	sub_A31D20	SRegionCache::LoadTerrainTexture
+sro_client	0xa38f60	sub_A38F60	SIsBig::EnsureMapObjectResource
+sro_client	0xa38dc0	sub_A38DC0	SIsBig::PlayAnimation
+sro_client	0xa38da0	sub_A38DA0	SIsBig::FindAnimation
+sro_client	0xa30f20	sub_A30F20	ComputeRotatedBounds
+sro_client	0xa39240	sub_A39240	SMapDungeon::EnsureResource
+sro_client	0x9fe760	sub_9FE760	SWorld::LoadObjectModel
+sro_client	0xa38ea0	sub_A38EA0	SMapObjectRecord::ComputeRelativePosition
+sro_client	0xbbef30	sub_BBEF30	SOrientedBox::ComputeCorners
+sro_client	0xa389f0	sub_A389F0	SMapObjectFade::SetRadiusFromBounds
+sro_client	0xa38a50	sub_A38A50	SMapObjectFade::UpdateRadiusAdjustedFade
+sro_client	0xa38bc0	sub_A38BC0	SMapObjectFade::UpdateDistanceFade

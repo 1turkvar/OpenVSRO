@@ -48,13 +48,16 @@ struct SBlockCache
     void BuildTerrainLayer(int nLayer);
     // 0x9FB280 (F4, unported): the alpha texture of the block (sets bAlphaBuilt).
     void BuildAlphaTexture();
-    // 0xA34200 / 0xA34140 / 0xA342B0 (F2 follow-up, unported): once per cell load, the resources of
-    // the cell's dungeons / objects / near objects (SRegionCell::PREPARED_*).
+    // 0xA34200 / 0xA34140 / 0xA342B0: once per cell load (SRegionCell::PREPARED_*), the resources of
+    // the cell's dungeons / objects / near objects (an object whose model loads here gets the record
+    // state 0xFFFF and starts its animation; a placed one is bound to its control first), then their
+    // world bounds.
     void PrepareDungeons();
     void PrepareObjects();
     void PrepareNearObjects();
-    // 0xA33670 (771 bytes, F2 follow-up, unported; index UpdateObjectBoundsByMask): the world places
-    // and bounds of the cell's dungeons / objects / near objects (byMask 2 / 4 / 8).
+    // 0xA33670 (771 bytes; index UpdateObjectBoundsByMask): the world places and bounds of the cell's
+    // dungeons / objects / near objects (byMask 2 / 4 / 8); their dungeon blocks and models are moved
+    // there.
     void UpdateObjectBounds(BYTE byMask);
 
     SBlockMapData           mapData;            // +0x000 read raw from the region's height file
