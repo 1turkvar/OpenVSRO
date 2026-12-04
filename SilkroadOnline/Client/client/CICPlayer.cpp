@@ -71,12 +71,6 @@ extern DWORD g_bManyCharacters;                      // 0x01113194
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The debug log (free, cdecl; owner '?').
-// CSOItem (unported; CSOItem.h).
-extern CSOItem* (__thiscall* CSOItem_Construct)(CSOItem* pItem);                                // 0x8BEF90
-extern void (__thiscall* CSOItem_Destruct)(CSOItem* pItem);                                     // 0x8BEDD0
-extern void (__thiscall* CSOItem_ScalarDeletingDestructor)(CSOItem* pItem, unsigned int nFlags); // 0x5D2CB0 (vtable slot 2)
-extern void (__thiscall* CSOItem_Read)(CSOItem* pItem, CMsgStreamBuffer* pMsg, int nFlag);      // 0x8BE4F0
-extern void* (__thiscall* CSOItem_GetRefObjData)(CSOItem* pItem);                               // 0x8BA440
 // CQuestManager (unported; receiver = m_pQuestManager).
 extern CQuestManager* (__thiscall* CQuestManager_Construct)(void* pMemory);                     // 0x8BA070
 extern void (__thiscall* CQuestManager_ClearQuests)(CQuestManager* pMgr);                       // 0x8B8F00
@@ -208,10 +202,8 @@ namespace
 CICPlayer::CICPlayer()
 {
     // CICUser base (0x9DBF50); the strings, maps, the buff list, the particle vector and the set are
-    // default-constructed; the equipment items are CSOItem objects (eh vector constructor iterator).
-    for (int i = 0; i < EQUIP_SLOT_COUNT; ++i)
-        CSOItem_Construct(&m_aEquipItems[i]);
-
+    // default-constructed; the equipment items are CSOItem objects (eh vector constructor iterator
+    // of CSOItem::CSOItem, run by the member array).
     BSDebugOutput("CICPlayer::CICPlayer()");
     g_pLocalPlayer = this;
     m_dwUnknown848 = 0;
@@ -273,9 +265,7 @@ CICPlayer::~CICPlayer()
     ClearPlayerAttachedEntities();
     // The members tear themselves down (the particle vector frees only its buffer, the temporary
     // inventory map only its nodes); the equipment items are destroyed by the eh vector destructor
-    // iterator; then ~CICUser (0x9DC120).
-    for (int i = EQUIP_SLOT_COUNT - 1; i >= 0; --i)
-        CSOItem_Destruct(&m_aEquipItems[i]);
+    // iterator (CSOItem::~CSOItem, run by the member array); then ~CICUser (0x9DC120).
 }
 
 // 0x9DAA40
@@ -404,14 +394,14 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
         if (bySlot < EQUIP_SLOT_COUNT)
         {
             CSOItem* pItem = &m_aEquipItems[bySlot];
-            CSOItem_Read(pItem, pMsg, 1);
-            SetEquipVisual(bySlot, pItem->dwRefItemId, pItem->byOptLevel);
+            pItem->Read(pMsg, 1);
+            SetEquipVisual(bySlot, pItem->m_dwRefItemId, pItem->m_byOptLevel);
         }
         else
         {
             void* pMemory = MemCacheAlloc(sizeof(CSOItem));
-            CSOItem* pItem = pMemory ? CSOItem_Construct(static_cast<CSOItem*>(pMemory)) : NULL;
-            CSOItem_Read(pItem, pMsg, 1);
+            CSOItem* pItem = pMemory ? new (pMemory) CSOItem : NULL;
+            pItem->Read(pMsg, 1);
             m_mapTempInvenItem.insert(ItemMap::value_type((BYTE)(bySlot - kInventoryEquipSlots), pItem));
         }
     }
@@ -430,11 +420,11 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
         BYTE bySlot;
         pMsg->ReadBytes(&bySlot, 1);
         void* pMemory = MemCacheAlloc(sizeof(CSOItem));
-        CSOItem* pItem = pMemory ? CSOItem_Construct(static_cast<CSOItem*>(pMemory)) : NULL;
-        CSOItem_Read(pItem, pMsg, 1);
-        CSOItem_GetRefObjData(pItem);   // result not used
+        CSOItem* pItem = pMemory ? new (pMemory) CSOItem : NULL;
+        pItem->Read(pMsg, 1);
+        pItem->GetRefObjData();   // result not used
         m_mapAvatarItem.insert(ItemMap::value_type(bySlot, pItem));
-        ApplyItemVisualChange(pItem->dwRefItemId);
+        ApplyItemVisualChange(pItem->m_dwRefItemId);
     }
     m_movement.SetActive(1);
 
@@ -1127,7 +1117,11 @@ void CICPlayer::ClearTemporaryInventory()
     for (ItemMap::iterator it = m_mapTempInvenItem.begin(); it != m_mapTempInvenItem.end(); ++it)
     {
         if (it->second)
-            CSOItem_ScalarDeletingDestructor(it->second, 1);
+        {
+            // The deleting destructor (slot 2, flags 1): ~CSOItem, then MemCacheFree.
+            it->second->~CSOItem();
+            MemCacheFree(it->second);
+        }
     }
     m_mapTempInvenItem.clear();
 }
@@ -1140,7 +1134,11 @@ void CICPlayer::ClearAvatarItems()
     for (ItemMap::iterator it = m_mapAvatarItem.begin(); it != m_mapAvatarItem.end(); ++it)
     {
         if (it->second)
-            CSOItem_ScalarDeletingDestructor(it->second, 1);
+        {
+            // The deleting destructor (slot 2, flags 1): ~CSOItem, then MemCacheFree.
+            it->second->~CSOItem();
+            MemCacheFree(it->second);
+        }
     }
     m_mapAvatarItem.clear();
 }

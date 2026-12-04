@@ -31,7 +31,7 @@
 #include "SGInterfaceView.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SPartyMemberView.h"
-#include "SEquipSlotView.h"
+#include "CSOItem.h"                            // the equipment window slot items
 #include "SQuestStateView.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
 #include "SPointLightParam.h"
@@ -1363,7 +1363,7 @@ class CIFMainPopup;
 class CIFEquipment;
 extern CIFMainPopup* (__thiscall* CGInterface_FindValueByKey)(SGInterfaceView* pInterface, int nKey, int nOne); // 0x8B51F0
 extern CIFEquipment* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);           // 0x6A1D50
-extern SEquipSlotView* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFEquipment* pEquip, int nSlot); // 0x6AB6E0
+extern CSOItem* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFEquipment* pEquip, int nSlot);        // 0x6AB6E0
 extern void (__thiscall* CIFQuickStateWnd_SetPrimaryFill)(CGWnd* pWnd, float fFill);             // 0x55E2D0
 extern void (__thiscall* CIFQuickStateWnd_SetSecondaryFill)(CGWnd* pWnd, float fFill);           // 0x55E300
 extern void (__thiscall* CIFQuickStateHalfWnd_SetFill)(CGWnd* pWnd, float fFill);                // 0x55E0B0
@@ -2062,7 +2062,7 @@ void CICharactor::UpdateNameColor()
         // The equipment window's slot 8 item decides the job war sides.
         CIFMainPopup*   pPopup = CGInterface_FindValueByKey(g_pCGInterface, 25, 1);   // inlined 0x798D00
         CIFEquipment*   pEquip = CIFMainPopup_GetSecondPanel(pPopup);
-        SEquipSlotView* pSlot  = CIFEquipment_GetEquipSlotObject(pEquip, 8);
+        CSOItem*        pSlot  = CIFEquipment_GetEquipSlotObject(pEquip, 8);
         int  bAttackable   = 0;
         BYTE byFaction     = AsUser(this)->m_byPvpCape;
         BYTE byLocalFaction = g_pLocalPlayer->m_byPvpCape;
@@ -2074,9 +2074,9 @@ void CICharactor::UpdateNameColor()
             if (IsExactKindOf(&g_CICUserRuntimeClass) && byFaction == byLocalFaction)
                 bSpecial = 1;
         }
-        if (pSlot && pSlot->dwItemId && GetObjectKind() != KIND_DEFAULT)
+        if (pSlot && pSlot->GetRefItemId() && GetObjectKind() != KIND_DEFAULT)
         {
-            const SItemRecord* pItem = g_GlobalDataManager.GetItemData(pSlot->dwItemId);   // inlined 0x8BA440
+            const SItemRecord* pItem = pSlot->GetRefObjData();
             STypeID suitType(pItem->wTypeBits);
             if (suitType.IsJobSuit())
             {

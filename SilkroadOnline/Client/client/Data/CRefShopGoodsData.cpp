@@ -3,19 +3,13 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc
 #include "gfx/gfxmainframe/StringProcessW.h"    // CStringProcessW
 #include "client/Data/RefShopLookups.h"         // g_GlobalDataManager (the shop finders)
-#include "client/Data/CRefShopTabData.h"        // CSOPackageItem, SRefShopTabData
+#include "client/Data/CRefShopTabData.h"        // SRefShopTabData
 #include "client/Data/CRefPackageItemData.h"
-
-// --- CSOPackageItem (unported class): the entry points the goods row needs --------------------------
-extern CSOPackageItem* (__thiscall* SOPackageItem_Construct)(void* pBlock);                 // 0x8BF150
-extern void            (__thiscall* SOPackageItem_SelectPackageData)(CSOPackageItem*, int nPackageID); // 0x8BF0A0
-extern void            (__thiscall* SOPackageItem_BuildItemsFromPackage)(CSOPackageItem*);  // 0x8BF3A0
+#include "client/CSOPackageItem.h"
+#include <new>                                  // placement new
 
 namespace
 {
-    // CSOPackageItem's deleting destructor: vtable slot 2, called with flag 1.
-    typedef void (__thiscall* SOPackageItemDeleteFn)(CSOPackageItem*, int nFlags);
-
     // The (int, text) column pairs after the slot (read and dropped).
     const int REFSHOPGOODS_DROPPED_PAIRS = 4;
 }
@@ -24,7 +18,7 @@ namespace
 CRefShopGoodsData::CRefShopGoodsData()
 {
     void* pBlock = MemCacheAlloc(sizeof(CSOPackageItem));
-    m_pPackageItem = pBlock ? SOPackageItem_Construct(pBlock) : NULL;
+    m_pPackageItem = pBlock ? new (pBlock) CSOPackageItem : NULL;
 }
 
 // 0x983AE0
@@ -32,8 +26,9 @@ CRefShopGoodsData::~CRefShopGoodsData()
 {
     if (m_pPackageItem)
     {
-        SOPackageItemDeleteFn pDelete = reinterpret_cast<SOPackageItemDeleteFn>(m_pPackageItem->vftable[2]);
-        pDelete(m_pPackageItem, 1);
+        // The deleting destructor (slot 2, flags 1): ~CSOPackageItem, then MemCacheFree.
+        m_pPackageItem->~CSOPackageItem();
+        MemCacheFree(m_pPackageItem);
         m_pPackageItem = NULL;
     }
 }
@@ -62,7 +57,7 @@ void CRefShopGoodsData::InitializeItem()
 {
     if (m_pPackageItem)
     {
-        SOPackageItem_SelectPackageData(m_pPackageItem, m_Data.nPackageID);
-        SOPackageItem_BuildItemsFromPackage(m_pPackageItem);
+        m_pPackageItem->SelectPackage((DWORD)m_Data.nPackageID);
+        m_pPackageItem->BuildItems();
     }
 }

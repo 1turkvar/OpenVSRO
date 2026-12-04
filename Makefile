@@ -1632,6 +1632,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ResourceMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObjChild.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CSObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CSOItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CSOPackageItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SRentItemRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STimerListNode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIEntity.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManager.obj \

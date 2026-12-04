@@ -10,22 +10,7 @@
 
 #include "BSLib/PoolStl.h"          // LWString, LVector<T>::Type
 
-// CSOPackageItem: unported foreign class (sizeof 60; pooled via MemCacheAlloc(60); its virtual
-// destructor is vtable slot 2). Only the vftable pointer is modelled, so ~CRefShopTabData can
-// dispatch the deleting destructor; the three entry points SetGoodsSlot needs are typed
-// __thiscall externs in the .cpp. Replace with the real header once CSOPackageItem is ported.
-struct CSOItem;                     // CSOItem.h
-struct CSOPackageItem
-{
-    void** vftable;                 // +00  (slot 2 = scalar deleting destructor)
-    BYTE   _opaque04[0x24];         // +04  rest opaque to the data layer
-    LVector<CSOItem*>::Type vecItems;   // +28  the items of the package (accessor 0x8BF090;
-                                        //      CGlobalDataManager::AssignShopNpcIdsToItems)
-    BYTE   _opaque38[60 - 0x38];    // +38
-};
-
-C_ASSERT(FIELD_OFFSET(CSOPackageItem, vecItems) == 0x28);
-C_ASSERT(sizeof(CSOPackageItem) == 60);
+class CSOPackageItem;               // CSOPackageItem.h (the goods: MemCacheAlloc(60), owned)
 
 // SRefShopTabData (0x54): record part, placed at the owner+4.
 struct SRefShopTabData

@@ -89,6 +89,7 @@ struct SItemOptAbilityRecord;
 struct SItemOptLevelRecord;
 struct SSiegeFortressReward;
 struct SMagicOptionAssign;
+struct SMagicOptionRecord;              // Data/MagicOptionData.h
 struct SMallHotItem;
 struct SSiegeBlessBuff;
 struct SForceAddObject;
@@ -207,6 +208,24 @@ public:
     SRefShopTabData*           FindShopTabByName(const LWString& strCodeName);
     CRefPackageItemData*       FindPackageByName(const LWString& strCodeName);     // 0x926880 (map +0x344)
     CRefShopGroupData*         FindShopGroupByName(const LWString& strCodeName);   // 0x926340 (map +0x38C)
+    // --- the item option finders (CSOItem / CSOPackageItem) ---
+    // 0x9380C0 (index FindMagicOptionByByteKey): the magic option dwId (map +0x458); NULL if none.
+    CMagicOptionData*          FindMagicOption(DWORD dwId);                        // 0x9380C0
+    // 0x938120 (index GetRecordById): the record of the magic option dwId. BUG(CL-1605): an unknown
+    // id is dereferenced.
+    SMagicOptionRecord*        GetMagicOptionRecord(DWORD dwId);                   // 0x938120
+    // 0x926A20: the record of the magic option strName (a linear search of +0x458); NULL if none.
+    SMagicOptionRecord*        FindMagicOptionByName(const LWString& strName);     // 0x926A20
+    // 0x926CD0 (index FindRecordByBytePair): the magicoptionassign.txt row of the item kind byTID3 /
+    // byTID4 (list +0x620); NULL if none.
+    SMagicOptionAssign*        FindMagicOptionAssign(BYTE byTID3, BYTE byTID4);    // 0x926CD0
+    // 0x937E60 (index FindShopData): the package dwPackageId (map +0x344); NULL if none.
+    CRefPackageItemData*       FindPackageItem(DWORD dwPackageId);                 // 0x937E60
+    // 0x941280 (index FindValueInDwordHashMap1756): the set dwSetId (hash +0x6DC); NULL if none.
+    SRefSetItemGroup*          FindSetItemGroup(DWORD dwSetId);                    // 0x941280
+    // 0x9412E0 (index CollectRecordsByKey): every refmagicoptgroup.txt row of dwGroupId (multimap
+    // +0x72C) appended to *pOut.
+    void                       CollectMagicOptGroups(DWORD dwGroupId, LList<SMagicOptGroupRecord*>::Type* pOut); // 0x9412E0
     // 0x938140: the quest record of questId (map +0x464), NULL on a miss.
     CQuestData*                sub_938140(DWORD questId);                          // 0x938140
     // 0x93F5F0: the record of the item dwRefItemId (read on demand); asserts (GlobalDataManager.cpp

@@ -102,6 +102,7 @@
 #include "client/SPlayerSkillLists.h"
 #include "client/CTextStringManager.h"           // g_TextStringManager
 #include "client/CSOItem.h"
+#include "client/CSOPackageItem.h"
 #include "client/WStringFromQuotedLine.h"
 #include "client/CItemEffect.h"
 
@@ -1239,13 +1240,13 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                 pGroup->dwID = (DWORD)ReadIntColumn(pLine);
                 ReadTokenColumn(pLine, &pGroup->str04, &separators);
                 ReadTokenColumn(pLine, &pGroup->str20, &separators);
-                ReadTokenColumn(pLine, &pGroup->str3C, &separators);
+                ReadTokenColumn(pLine, &pGroup->strSetName, &separators);
                 ReadTokenColumn(pLine, &pGroup->str58, &separators);
                 pGroup->byValue74 = (BYTE)ReadIntColumn(pLine);
-                pGroup->dwValue78 = (DWORD)ReadIntColumn(pLine);
+                pGroup->adwBonusGroupId[0] = (DWORD)ReadIntColumn(pLine);
                 pGroup->dwValueA4 = 0;
-                for (int i = 0; i < 10; ++i)
-                    pGroup->adwValue[i] = (DWORD)ReadIntColumn(pLine);
+                for (int i = 1; i < SRefSetItemGroup::BONUS_COUNT; ++i)
+                    pGroup->adwBonusGroupId[i] = (DWORD)ReadIntColumn(pLine);
                 m_hashSetItemGroup.insert(std::make_pair(pGroup->dwID, pGroup));
             }
             break;
@@ -2437,6 +2438,72 @@ CRefPackageItemData* CGlobalDataManager::FindPackageByName(const LWString& strCo
     return NULL;
 }
 
+// ================================================================================================
+// The item option finders (CSOItem / CSOPackageItem)
+// ================================================================================================
+
+// 0x9380C0
+CMagicOptionData* CGlobalDataManager::FindMagicOption(DWORD dwId)
+{
+    LMap<DWORD, CMagicOptionData*>::Type::iterator it = m_mapMagicOption.find(dwId);
+    return it != m_mapMagicOption.end() ? it->second : NULL;
+}
+
+// 0x938120. BUG(CL-1605): FindMagicOption's NULL is dereferenced.
+SMagicOptionRecord* CGlobalDataManager::GetMagicOptionRecord(DWORD dwId)
+{
+    return FindMagicOption(dwId)->GetData();
+}
+
+// 0x926A20
+SMagicOptionRecord* CGlobalDataManager::FindMagicOptionByName(const LWString& strName)
+{
+    for (LMap<DWORD, CMagicOptionData*>::Type::iterator it = m_mapMagicOption.begin();
+         it != m_mapMagicOption.end(); ++it)
+    {
+        if (it->second->GetData()->strMOptName128 == strName)
+            return it->second->GetData();
+    }
+    return NULL;
+}
+
+// 0x926CD0
+SMagicOptionAssign* CGlobalDataManager::FindMagicOptionAssign(BYTE byTID3, BYTE byTID4)
+{
+    for (LList<SMagicOptionAssign*>::Type::iterator it = m_listMagicOptionAssign.begin();
+         it != m_listMagicOptionAssign.end(); ++it)
+    {
+        SMagicOptionAssign* pAssign = *it;
+        if (pAssign->abyKey[1] == byTID3 && pAssign->abyKey[2] == byTID4)
+            return pAssign;
+    }
+    return NULL;
+}
+
+// 0x937E60
+CRefPackageItemData* CGlobalDataManager::FindPackageItem(DWORD dwPackageId)
+{
+    LMap<DWORD, CRefPackageItemData*>::Type::iterator it = m_mapPackageItem.find(dwPackageId);
+    return it != m_mapPackageItem.end() ? it->second : NULL;
+}
+
+// 0x941280
+SRefSetItemGroup* CGlobalDataManager::FindSetItemGroup(DWORD dwSetId)
+{
+    LHashMap<DWORD, SRefSetItemGroup*>::Type::iterator it = m_hashSetItemGroup.find(dwSetId);
+    return it != m_hashSetItemGroup.end() ? it->second : NULL;
+}
+
+// 0x9412E0
+void CGlobalDataManager::CollectMagicOptGroups(DWORD dwGroupId, LList<SMagicOptGroupRecord*>::Type* pOut)
+{
+    std::pair<LMultiMap<DWORD, SMagicOptGroupRecord*>::Type::iterator,
+              LMultiMap<DWORD, SMagicOptGroupRecord*>::Type::iterator> range =
+        m_mapMagicOptGroup.equal_range(dwGroupId);
+    for (LMultiMap<DWORD, SMagicOptGroupRecord*>::Type::iterator it = range.first; it != range.second; ++it)
+        pOut->push_back(it->second);
+}
+
 // 0x926340. A linear search over the by-name map, comparing the records' code names.
 CRefShopGroupData* CGlobalDataManager::FindShopGroupByName(const LWString& strCodeName)
 {
@@ -3031,9 +3098,9 @@ void CGlobalDataManager::AssignShopNpcIdsToItems()
                     for (LVector<CSOPackageItem*>::Type::iterator itGoods = vecGoods.begin();
                          itGoods != vecGoods.end() && *itGoods; ++itGoods)
                     {
-                        LVector<CSOItem*>::Type& vecItems = (*itGoods)->vecItems;
+                        CSOPackageItem::ItemVec& vecItems = *(*itGoods)->GetItems();
                         for (size_t i = 0; i < vecItems.size(); ++i)
-                            FindItemDataOnDemand(vecItems[i]->dwRefItemId)->GetRecord()->dwShopNpcID = dwNpcId;
+                            FindItemDataOnDemand(vecItems[i]->GetRefItemId())->GetRecord()->dwShopNpcID = dwNpcId;
                     }
                 }
             }

@@ -4,7 +4,7 @@
 #include <stddef.h>
 
 class CShopItemData;    // Data/CShopItemData.h
-struct CSOItem;         // CSOItem.h
+class CSOItem;          // CSOItem.h
 
 // CMallItemData (RTTI .?AVCMallItemData@@, vftable 0x00DE11B0, 1 slot). Polymorphic root, no base.
 // A mall shop-item record: a reference to a CShopItemData plus packed mall values and flags. The one

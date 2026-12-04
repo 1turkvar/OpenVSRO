@@ -8,7 +8,7 @@
 
 #include <windows.h>                // C_ASSERT, FIELD_OFFSET, BYTE
 
-struct CSOPackageItem;              // Data/CRefShopTabData.h (unported class, sized view)
+class CSOPackageItem;               // CSOPackageItem.h
 class CStringProcessW;
 struct STRING_SEPARATORS_W;
 

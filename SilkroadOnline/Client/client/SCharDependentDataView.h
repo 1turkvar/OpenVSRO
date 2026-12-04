@@ -22,7 +22,9 @@ struct SCharDependentDataView
     DWORD                    dwPartyId;            // +0x07C (sub-object +0x5C) the local party (CITeleportGate owner test)
     BYTE                     reserved_080[0xC8];   // +0x080 .. +0x147
     DWORD                    dwLocalGuildId;       // +0x148 the local guild (0 = none)
-    BYTE                     reserved_14C[0x14];   // +0x14C .. +0x15F
+    BYTE                     reserved_14C[0x10];   // +0x14C .. +0x15B
+    DWORD                    dwLocalGuildFortressId; // +0x15C (guild block +0x14) the guild's siege fortress
+                                                   //        (CSOItem::CanUseFortressItem)
     LWString                 strLocalGuildName;    // +0x160
     BYTE                     reserved_17C[0x9C];   // +0x17C .. +0x217
     // The local character's derived stats: the block the inlined accessor 0x987090 returns (+0x200),
@@ -40,6 +42,7 @@ C_ASSERT(offsetof(SCharDependentDataView, dwPartyMasterId)   == 0x034);
 C_ASSERT(offsetof(SCharDependentDataView, listedNames)       == 0x03C);
 C_ASSERT(offsetof(SCharDependentDataView, dwPartyId)         == 0x07C);
 C_ASSERT(offsetof(SCharDependentDataView, dwLocalGuildId)    == 0x148);
+C_ASSERT(offsetof(SCharDependentDataView, dwLocalGuildFortressId) == 0x15C);
 C_ASSERT(offsetof(SCharDependentDataView, strLocalGuildName) == 0x160);
 C_ASSERT(offsetof(SCharDependentDataView, dwMaxHealth)       == 0x218);
 C_ASSERT(offsetof(SCharDependentDataView, wIntellect)        == 0x222);

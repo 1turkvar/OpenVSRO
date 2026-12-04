@@ -9,7 +9,7 @@
 
 #include <windows.h>                // C_ASSERT, FIELD_OFFSET, DWORD
 
-struct CSOItem;                     // CSOItem.h (unported class, sized record)
+class CSOItem;                      // CSOItem.h
 class CStringProcessW;
 struct STRING_SEPARATORS_W;
 
@@ -32,7 +32,7 @@ class CShopItemData
 public:
     // 0x95EE40: a new CSOItem (MemCacheAlloc(0x1D0) + its ctor 0x8BEF90).
     CShopItemData();
-    // 0x95EEB0 (scalar deleting dtor 0x95F000): deletes the CSOItem through its vtable (slot 2).
+    // 0x95EEB0 (scalar deleting dtor 0x95F000): deletes the CSOItem (its deleting destructor, slot 2).
     virtual ~CShopItemData();                                                  // 0
 
     // 0x95EF80 (inline)
@@ -43,7 +43,7 @@ public:
     // 0x95EEE0: the eight columns, then seven dropped columns. Returns dwRefItemID.
     DWORD ParseRecord(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
     // 0x95EF90: the CSOItem takes the item, its plus value, the stat rolls of its TypeID and the
-    // record's +0x1C0 column; it is marked as a shop item.
+    // record's +0x1C0 column (the stack size) as its quantity; it is marked valid.
     void InitializeItem();
 
 private:
