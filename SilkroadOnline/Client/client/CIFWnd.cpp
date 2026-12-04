@@ -8,6 +8,7 @@
 #include "SSoundManagerView.h"
 #include "CNInterfaceManager.h"                 // RefreshContainedWindows
 #include "IFDrawHelpers.h"                      // the cached FVF / texture binds and the quad draw
+#include "CD3DApplication.h"                    // g_nBackBufferWidth / g_nBackBufferHeight
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <d3d9.h>                               // IDirect3DDevice9, D3DTSS_*, D3DFVF_*, D3DPT_TRIANGLEFAN
 #include <new>                                  // placement new
@@ -668,6 +669,32 @@ int CIFWnd::GetClientAreaRect(RECT* pOut)
     int nVertical = m_rcMargins.top + m_rcMargins.bottom;
     pOut->bottom -= nVertical;
     return nVertical;
+}
+
+// 0x6531A0
+void CIFWnd::SetClippedViewport(const RECT* pRect)
+{
+    D3DVIEWPORT9 viewport;
+    viewport.X = pRect->left > 0 ? pRect->left : 0;
+    viewport.Y = pRect->top > 0 ? pRect->top : 0;
+    viewport.Width = (pRect->left < 0 ? pRect->left : 0) + pRect->right;
+    viewport.Height = (pRect->top < 0 ? pRect->top : 0) + pRect->bottom;
+    viewport.MinZ = 0.0f;
+    viewport.MaxZ = 1.0f;
+    IFDraw::Device()->SetViewport(&viewport);
+}
+
+// 0x653220
+void CIFWnd::RestoreFullViewport()
+{
+    D3DVIEWPORT9 viewport;
+    viewport.X = 0;
+    viewport.Y = 0;
+    viewport.Width = g_nBackBufferWidth;
+    viewport.Height = g_nBackBufferHeight;
+    viewport.MinZ = 0.0f;
+    viewport.MaxZ = 1.0f;
+    IFDraw::Device()->SetViewport(&viewport);
 }
 
 // 0x652B00

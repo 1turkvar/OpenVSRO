@@ -21,8 +21,6 @@ extern DWORD g_tssAlphaOp_1112860;    // 0x1112860  stage0 D3DTSS_ALPHAOP
 extern DWORD g_tssAlphaArg1_1112864;  // 0x1112864  stage0 D3DTSS_ALPHAARG1
 extern DWORD g_tssAlphaArg2_1112868;  // 0x1112868  stage0 D3DTSS_ALPHAARG2
 
-// 0x653220 (free, unported): the viewport back to the whole screen (0, 0, screen width / height, 0..1).
-extern void RestoreFullViewport();
 // 0xBAA0C0 (SNGFont, unported; index owner ?): the GDI extent of *pText in the face nStyle (the font's
 // HFONT selected into the engine DC).
 extern SIZE* (__thiscall* SNGFont_MeasureWideString)(SNGFont* pFont, SIZE* pOut, const LWString* pText,

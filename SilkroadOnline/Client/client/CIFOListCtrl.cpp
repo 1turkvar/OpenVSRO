@@ -27,9 +27,6 @@ extern DWORD g_tssAlphaOp_1112860;    // 0x1112860  stage0 D3DTSS_ALPHAOP
 extern DWORD g_tssAlphaArg1_1112864;  // 0x1112864  stage0 D3DTSS_ALPHAARG1
 extern DWORD g_tssAlphaArg2_1112868;  // 0x1112868  stage0 D3DTSS_ALPHAARG2
 
-// 0x653220 (free, unported): the viewport back to the whole screen (0, 0, screen width / height, 0..1).
-extern void RestoreFullViewport();
-
 namespace
 {
     // What the handlers of the row messages (0x806D / 0x806E) get in place of a MSG (as CIFListCtrl
