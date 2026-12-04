@@ -1713,6 +1713,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNGFontCharManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRStateMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextStringManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\TextUtil.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CAnimationCallback.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMod.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModDyVertex.obj \

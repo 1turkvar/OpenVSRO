@@ -1,4 +1,5 @@
 #include "CIFStatic.h"
+#include "TextUtil.h"                    // InsertThousandsSeparators (0x8C1350)
 #include "CGFontTexture.h"                      // the text board's colour slots
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -16,9 +17,6 @@ SGWndRuntimeClass g_CIFStaticRuntimeClass("CIFStatic", CIFStatic::CreateObject, 
                                           &g_CIFWndRuntimeClass, sizeof(CIFStatic), 0);
 extern SGWndRuntimeClass g_CIFListCtrlRuntimeClass;   // 0x00EE9580  CIFListCtrl
 
-// 0x8C1350: insert ',' every nGroupDigits digits from the right (after a leading '-') into a decimal
-// wide string.
-extern void InsertThousandsSeparators(LWString* pText, int nGroupDigits);                         // 0x8C1350
 
 namespace
 {
