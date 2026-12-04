@@ -45,6 +45,7 @@
 #include <string.h>                             // memset
 #include <wchar.h>                              // wcsncmp
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
+#include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): FindCharLodData
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // Runtime-class records (each class's slot 0 returns its record) and CICharactor's class id.
@@ -69,8 +70,6 @@ extern SRenderContextView g_renderContextView;   // 0x01112FB0
 
 
 // The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported); returns the model record.
-struct SGlobalIdHashMapView;
-extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
 // The navigation cell under the character (SNavCellView.h) and the sound manager (SSoundManagerView.h,
 // g_pSoundManager 0x0110AAD8): typed-vtable views of the unported objects.
@@ -93,8 +92,6 @@ extern const wchar_t g_szMonsterRankTextKey[];       // 0x00DA51E4
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
 // CIDecoAppear (owner of the record 0x110A770): fade the entity dwTargetEntityId in over fSeconds.
 extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds); // 0xA48A20
-extern SCharLodData* (__thiscall* FindInGlobalIdHashMap)(SGlobalIdHashMapView* pMap, DWORD dwId,
-                                                         const SObjectDefinition* pFallback);   // 0xA95D30
 // The ray / bounding-box test (free; pDir is also passed in ECX by the original).
 extern double (__cdecl* RayBoundingBoxDistance)(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3* pDir,
                                                 const SCompoundBounds* pBounds, void* pTransform);  // 0xA5B000
@@ -609,7 +606,7 @@ void CICharactor::LoadReferenceData(CMsgStreamBuffer* /*pMsg*/)
     // The main model file = the first AssocFileObj path (checked vector access).
     m_pCharRecord->strModelFile.assign(m_pCharRecord->m_vecAssocFileObj.at(0)->c_str());
 
-    m_pLodData = FindInGlobalIdHashMap(&g_globalIdHashMap, m_dwRefObjId, m_pCharRecord);
+    m_pLodData = g_GlobalEffectManager.FindCharLodData(m_dwRefObjId, m_pCharRecord);
     if (m_pLodData && (m_pLodData->byFlags & kLodFlagWorldOption))
         g_worldView.vfptr->SetOption(&g_worldView, kWorldOptionModelSfx, 1);
     if (m_pLodData && m_pLodData->pSoundName)
@@ -1072,7 +1069,7 @@ void CICharactor::ResetReferenceData()
     // The original builds an empty message buffer here that nothing reads (destroyed at the end).
     CMsgStreamBuffer msgUnused;
     m_pCharRecord = static_cast<SCharacterRecord*>(m_pRefObj);
-    m_pLodData = FindInGlobalIdHashMap(&g_globalIdHashMap, m_dwRefObjId, m_pCharRecord);
+    m_pLodData = g_GlobalEffectManager.FindCharLodData(m_dwRefObjId, m_pCharRecord);
     if (m_pLodData && (m_pLodData->byFlags & kLodFlagWorldOption))
         g_worldView.vfptr->SetOption(&g_worldView, kWorldOptionModelSfx, 1);
     if (m_pLodData)
@@ -2318,7 +2315,7 @@ void CICharactor::SetTransformObject(DWORD dwRefObjId, const LList<DWORD>::Type*
         m_dwRideEntityId = 0;
     }
     m_byObjectKind = byKind;
-    m_pLodData = FindInGlobalIdHashMap(&g_globalIdHashMap, m_dwRefObjId, m_pCharRecord);
+    m_pLodData = g_GlobalEffectManager.FindCharLodData(m_dwRefObjId, m_pCharRecord);
     UpdateModelHeight();
     m_blend22C.SetTarget(m_fModelHeight);
 }

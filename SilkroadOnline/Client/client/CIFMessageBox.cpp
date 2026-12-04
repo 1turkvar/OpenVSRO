@@ -13,8 +13,7 @@
 #include "SCharDependentDataView.h"
 #include "SGuildMemberView.h"
 #include "SPartyMatchRequestView.h"
-#include "SGFontTextureView.h"                   // FontTextureView().nTextWidth
-#include "CGFontTexture.h"                      // the text width of a text-box row
+#include "CGFontTexture.h"                      // the text width of a text-box row / label
 #include "SIFListItem.h"                        // the text-box rows
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "Data/CCharacterData.h"                // SCharacterRecord (byCountry)
@@ -1878,8 +1877,8 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
         m_apLabel[0]->SetText(szBuffer);
         m_apLabel[1]->SetText(UIText(L"UIIT_MSG_FRIEND_REQUEST_01"));
         // "'name'" and the request text side by side, centred in the 343-pixel line.
-        int nNameWidth = m_apLabel[0]->FontTextureView().nTextWidth + 3;
-        int nLeft = (343 - m_apLabel[1]->FontTextureView().nTextWidth - nNameWidth) / 2;
+        int nNameWidth = m_apLabel[0]->FontTexture().GetTextWidth() + 3;
+        int nLeft = (343 - m_apLabel[1]->FontTexture().GetTextWidth() - nNameWidth) / 2;
         m_apLabel[0]->MoveTo(nLeft + pos.x + 8, pos.y + 49);
         m_apLabel[1]->MoveTo(nNameWidth + nLeft + pos.x + 8, pos.y + 49);
         m_apLabel[2]->SetText(UIText(L"UIIT_MSG_FRIEND_REQUEST_02"));

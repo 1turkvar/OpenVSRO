@@ -13,6 +13,7 @@
 #include "CICharactor.h"                        // the character part of ChangeReferenceObject / SetTitle
 #include "CICMonster.h"                          // CICMonster substitution flag (Despawn)
 #include "SGInterfaceView.h"
+#include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): FindCharLodData
 
 // --- the GID maps (IGIDObject.cpp statics) -----------------------------------------------------------
 LMap<DWORD, CIGIDObject*>::Type g_sHashGID;           // 0x00EEF5F8
@@ -42,8 +43,6 @@ extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
 
 // The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported); it returns the model record
 // (SCharLodData) whose dwExtraRefData ChangeReferenceObject copies into the character.
-struct SGlobalIdHashMapView;
-extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
@@ -52,8 +51,6 @@ extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
 // CICharactor members (unported).
 // The global-id lookup (free in the index): the record of dwId, retried with dwFallback / a default.
-extern SCharLodData* (__thiscall* FindInGlobalIdHashMap)(SGlobalIdHashMapView* pMap, DWORD dwId,
-                                                         const SObjectDefinition* pFallback);   // 0xA95D30
 // CGInterface::SetSelectedTarget (unported).
 extern void (__thiscall* CGInterface_SetSelectedTarget)(SGInterfaceView* pInterface, DWORD dwGID); // 0x778650
 
@@ -375,7 +372,7 @@ void CIGIDObject::ChangeReferenceObject(DWORD dwRefObjId)
         CICharactor* pChar = AsCharactor(this);
         pChar->ApplyMovementState();
         // No null check of the record (exact).
-        pChar->m_dwExtraRefData = FindInGlobalIdHashMap(&g_globalIdHashMap, dwRefObjId, NULL)->dwExtraRefData;
+        pChar->m_dwExtraRefData = g_GlobalEffectManager.FindCharLodData(dwRefObjId, NULL)->dwExtraRefData;
     }
 }
 
