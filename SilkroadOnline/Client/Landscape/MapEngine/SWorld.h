@@ -187,7 +187,9 @@ struct SWorld : public IMAP
     void  DrawWorldScene();
     // 0xA1D790 (3474 bytes): the projected shadows of the frame (Draw).
     void  RenderFrameShadows();
-    // 0xA21280 (3618 bytes): the sun flare (Draw).
+    // 0xA21280 (3618 bytes): the sun flare (Draw): with the sun high enough and in view, its
+    // occlusion sampled at five points, the eased visibility m_fSunFlareAlpha; over 0.1 the 30 lens
+    // sprites along the line from the sun through the screen centre.
     void  DrawSunFlare();
     // 0xA1BAF0 (6639 bytes; UpdateWorld): the environment of the nearest visible block sampled at the
     // time of day into the colours / fog / light of the frame, the device light 0 and material set.
@@ -228,6 +230,20 @@ struct SWorld : public IMAP
     // region border in red).
     void  RenderTerrainGridOverlay(bool bGrid, bool bTileAttributes, const int* pnSelectMin,
                                    const int* pnSelectMax);
+
+    // --- the sky (F5) ---
+    // 0x9FB1F0 (17 bytes; the sky draws of DrawWorldScene): the current region is a field region.
+    BOOL  IsOutdoorRegion() const { return !(m_wCurrentRegion & 0x8000); }
+    // 0xA192D0 (index RenderSkyGeometry): in the field, the sky dome (no blending, no texture).
+    void  RenderSkyGeometry();
+    // 0xA19330 (index RenderCloudGeometry): the cloud plane, blended, in m_fCloudAlpha.
+    void  RenderCloudGeometry();
+    // 0xA207A0 (1462 bytes): by day (time 0.25 .. 0.875) the sun on its circle (m_vSunPosition), a
+    // quad in the sun colour when it projects into the view (m_vSunScreenPosition).
+    void  DrawSun();
+    // 0xA20D60 (1312 bytes): by night (outside 0.5 .. 0.75) the moon texture of m_wMoonPhase on its
+    // own circle (phases 29 and up: no moon).
+    void  DrawMoon();
 
     // --- the visible blocks (the visibility sets below; F2) ---
     // 0xA2B370 (6937 bytes; UpdateWorld, F3): the blocks of the frame around the eye (fX, fY, fZ): the
@@ -338,7 +354,7 @@ public:
     SShadowSlot*            m_pShadowSlots;             // +0x26B7 kShadowSlotCount slots (OnDeviceCreated)
     BOOL                    m_bEyeBelowWater;           // +0x26BB CollectVisibleWorldBlocks: the eye under the water line (+0.5) of a camera block with water
     BOOL                    m_bWaterVisible;            // +0x26BF CollectVisibleWorldBlocks: water reflection on (option 6) and a terrain block has water
-    BYTE                    m_bShadowsDrawn;            // +0x26C3 Draw clears it; the sun flare needs it clear
+    BYTE                    m_bReflectionPass;          // +0x26C3 1 while DrawReflectionTexture draws the mirrored scene (Draw clears it): no sun flare, no render-phase callbacks, no grid overlay
     float                   m_fWaterHeight;             // +0x26C4
     BYTE                    m_ab26C8[8];                // +0x26C8
     DWORD                   m_nUpdateCount;             // +0x26D0 UpdateWorld counts up
@@ -402,8 +418,12 @@ public:
     IDirect3DVertexDeclaration9* m_pTerrainLightingDeclaration;   // +0x6730 the lighting pass's streams (F6; released by OnDeviceDeleted)
     IDirect3DVertexDeclaration9* m_pTerrainModulationDeclaration; // +0x6734 the modulation pass's streams
     IDirect3DVertexDeclaration9* m_pSkyVertexDeclaration; // +0x6738 (made by F6; SAtmosphere::RenderSky reads it as the global 0x01108088)
-    BYTE                    m_ab673C[0x28];             // +0x673C
-    float                   m_af6764[5];                // +0x6764 0
+    D3DXVECTOR3             m_vSunScreenPosition;       // +0x673C DrawSun: the sun's screen position (x, y in pixels, z depth) when it is in view
+    BYTE                    m_ab6748[0x18];             // +0x6748
+    BYTE                    m_bSunVisible;              // +0x6760 DrawSun clears it when the sun is out of view (no writer of 1 found)
+    BYTE                    m_ab6761[3];                // +0x6761
+    float                   m_fSunFlareAlpha;           // +0x6764 0; DrawSunFlare: the flare's eased visibility (drawn over 0.1)
+    float                   m_af6768[4];                // +0x6768 0
     WORD                    m_wMoonPhase;               // +0x6778 15
     D3DLIGHT9               m_light;                    // +0x677A zeroed (constructor); UpdateEnvironment: the device light 0 (directional)
     DWORD                   m_dwFogColor;               // +0x67E2 DrawWorldScene (F5): m_vFogColor as a D3DCOLOR; SAtmosphere::UpdateSkyColors
@@ -505,7 +525,7 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_dw26B3)                 == 0x26B3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pShadowSlots)           == 0x26B7);
 C_ASSERT(FIELD_OFFSET(SWorld, m_bEyeBelowWater)         == 0x26BB);
 C_ASSERT(FIELD_OFFSET(SWorld, m_bWaterVisible)          == 0x26BF);
-C_ASSERT(FIELD_OFFSET(SWorld, m_bShadowsDrawn)          == 0x26C3);
+C_ASSERT(FIELD_OFFSET(SWorld, m_bReflectionPass)        == 0x26C3);
 C_ASSERT(FIELD_OFFSET(SWorld, m_fWaterHeight)           == 0x26C4);
 C_ASSERT(FIELD_OFFSET(SWorld, m_ab26C8)                 == 0x26C8);
 C_ASSERT(FIELD_OFFSET(SWorld, m_nUpdateCount)           == 0x26D0);
@@ -568,8 +588,12 @@ C_ASSERT(FIELD_OFFSET(SWorld, m_nLoadedObjectModels)    == 0x672C);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pTerrainLightingDeclaration)   == 0x6730);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pTerrainModulationDeclaration) == 0x6734);
 C_ASSERT(FIELD_OFFSET(SWorld, m_pSkyVertexDeclaration) == 0x6738);
-C_ASSERT(FIELD_OFFSET(SWorld, m_ab673C)                 == 0x673C);
-C_ASSERT(FIELD_OFFSET(SWorld, m_af6764)                 == 0x6764);
+C_ASSERT(FIELD_OFFSET(SWorld, m_vSunScreenPosition)     == 0x673C);
+C_ASSERT(FIELD_OFFSET(SWorld, m_ab6748)                 == 0x6748);
+C_ASSERT(FIELD_OFFSET(SWorld, m_bSunVisible)            == 0x6760);
+C_ASSERT(FIELD_OFFSET(SWorld, m_ab6761)                 == 0x6761);
+C_ASSERT(FIELD_OFFSET(SWorld, m_fSunFlareAlpha)         == 0x6764);
+C_ASSERT(FIELD_OFFSET(SWorld, m_af6768)                 == 0x6768);
 C_ASSERT(FIELD_OFFSET(SWorld, m_wMoonPhase)             == 0x6778);
 C_ASSERT(FIELD_OFFSET(SWorld, m_light)                  == 0x677A);
 C_ASSERT(FIELD_OFFSET(SWorld, m_dwFogColor)             == 0x67E2);

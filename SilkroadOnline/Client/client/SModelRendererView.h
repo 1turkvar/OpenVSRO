@@ -4,6 +4,7 @@
 #include <d3d9.h>       // D3DLIGHT9
 
 class ICompoundObj;
+class IVisibleChecker;
 
 // SModelRendererView: a minimal typed view of the renderer object held at +0x20 of the engine render
 // context (CGlobalObj::m_pRenderer; the accessor 0xBC1030, reached through the inlined thunk 0xBBDA90):
@@ -21,7 +22,9 @@ struct SModelRendererView
         // slot 2 (+0x08): release them (CGlobalObj::ReleaseRendererResources).
         void (__thiscall* Release)(SModelRendererView* pRenderer);
         void (__thiscall* RenderPass3)(SModelRendererView* pRenderer);              // slot 3  (+0x0C)
-        void* reserved_04;                                                           // slot 4
+        // slot 4 (+0x10; 0xC414A0): render nCount items of a queue of the world (SWorld's global
+        // object queues of {0, model} pairs, FlushGlobalObjectQueue 0xA185F0).
+        void (__thiscall* RenderItems)(SModelRendererView* pRenderer, int nCount, const void* pItems);
         void (__thiscall* RenderPass5)(SModelRendererView* pRenderer);              // slot 5  (+0x14)
         void (__thiscall* RenderPass6)(SModelRendererView* pRenderer);              // slot 6  (+0x18)
         // slots 7 / 8 (+0x1C / +0x20): the device is lost / was reset (CGame's render-event handler,
@@ -32,7 +35,10 @@ struct SModelRendererView
 
         // slot 10 (+0x28): queue the model for rendering (second argument 0 at every CIObject call).
         void (__thiscall* SubmitModel)(SModelRendererView* pRenderer, ICompoundObj* pModel, int nZero);
-        void* reserved_11_13[3];                                                     // slots 11..13
+        // slot 11 (+0x2C; 0xC413C0): the texture transform of the object passes (SWorld's outdoor
+        // scene passes 0).
+        void (__thiscall* ApplyTextureTransform)(SModelRendererView* pRenderer, int nMode);
+        void* reserved_12_13[2];                                                     // slots 12..13
         // slot 14 (+0x38; CObjRendererVS::SetFog 0xBEEB80): the fog range of the vertex shaders (the
         // world passes its fog start / end and 0, or 10000 / 10000 with the fog off).
         void (__thiscall* SetFog)(SModelRendererView* pRenderer, float fStart, float fEnd, float fDensity);
@@ -47,6 +53,13 @@ struct SModelRendererView
         // slot 26 (+0x68): set the dynamic point light (CICharactor::OnAnimationEvent kind 5 passes
         // its D3DLIGHT9; kind 6 passes NULL to remove it).
         void (__thiscall* SetDynamicLight)(SModelRendererView* pRenderer, const void* pLight);
+        // slot 27 (+0x6C; 0xBF76E0, the index name GetLocation is a CRT mislabel): the renderer's
+        // occlusion-query point tester (its CVisibleChecker at +0x88; SWorld::DrawSunFlare).
+        IVisibleChecker* (__thiscall* GetVisibleChecker)(SModelRendererView* pRenderer);
+        void* reserved_28_29[2];                                                     // slots 28..29
+        // slot 30 (+0x78; 0xC41000): the render option of the object shaders (SWorld's scene: 0 in
+        // the field, 1 in a dungeon).
+        void (__thiscall* SetRenderOption)(SModelRendererView* pRenderer, DWORD dwOption);
     };
     const Vtbl* vfptr;   // +0x00
 };

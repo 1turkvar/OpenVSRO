@@ -31,6 +31,8 @@
 #include "Landscape/MapEngine/STerrainQuad.h"
 #include "NavMesh_new/MapLoader.h"              // SDungeonEnterPos (UpdateWorld's dungeon blocks)
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime
+#include "client/SInterp.h"                     // SInterpFloat (the sun flare fade)
+#include "client/IVisibleChecker.h"             // the renderer's point tester (DrawSunFlare)
 
 // SWorld (Landscape\MapEngine\Map.cpp, MapCallBack.cpp). F1: the layout, the constructor / destructor
 // and the slots the login path calls; F2: the caches' callbacks, the region coordinates, the region
@@ -46,13 +48,8 @@ SWorld g_World;
 static BYTE s_byDrawPass;
 // 0x011015B8
 WORD SWorld::s_awGridVertexRemap[17 * 17];
-// 0x011017FC .. 0x01101818: written only by the constructor here; read by the F3 / F5 code.
-static D3DXVECTOR3 s_vParam17FC;
-static float       s_fParam1808;
-static BOOL        s_bParam180C;
-static float       s_fParam1810;
-static float       s_fParam1814;
-static float       s_fParam1818;
+// 0x011017FC: the eased visibility of the sun flare (0.1 s; DrawSunFlare).
+static SInterpFloat s_sunFlareFade;
 // 0x01101820: cleared by the constructor.
 static BYTE s_bParam1820;
 // 0x01101938: the shift of the last field-region change (SetCurrentRegion: the old region's offset
@@ -292,7 +289,8 @@ SWorld::SWorld()
     m_adwOption[9] = 2;
     m_adwOption[OPTION_TERRAIN_TEXTURE_LOD] = 2;
     m_adwOption[50] = 0;
-    memset(m_af6764, 0, sizeof(m_af6764));
+    m_fSunFlareAlpha = 0.0f;
+    memset(m_af6768, 0, sizeof(m_af6768));
     m_bDrawing = 0;
     m_adwOption[52] = 1;
     m_adwOption[53] = 1;
@@ -374,12 +372,7 @@ SWorld::SWorld()
     m_pTerrainModulationDeclaration = NULL;
     m_pTerrainLightingDeclaration = NULL;
 
-    s_fParam1814 = 0.1f;
-    s_bParam180C = TRUE;
-    s_fParam1818 = 10.0f;
-    s_vParam17FC = vZero;
-    s_fParam1808 = 0.0f;
-    s_fParam1810 = 1.0f;
+    s_sunFlareFade.Reset(0.0f, 0.1f);
     s_vDirection1944 = D3DXVECTOR3(-5.0f, -1.0f, 0.0f);
     D3DXVec3Normalize(&s_vDirection1944, &s_vDirection1944);
     s_vDirection9510 = D3DXVECTOR3(-1.0f, -1.0f, 0.0f);
@@ -1677,6 +1670,332 @@ void SWorld::RenderTerrainGridOverlay(bool bGrid, bool bTileAttributes, const in
     g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
 }
 
+// --- F5: the sky -------------------------------------------------------------------------------------
+
+namespace
+{
+    // The options the sky and scene draws read.
+    enum
+    {
+        OPTION_SKY  = 20,   // the sky dome, the clouds, the sun and the moon
+    };
+
+    const float kTwoPi = 6.2831855f;    // 0x00D81930 (a double holding the float 2 pi)
+
+    // 0x00EC554C: the corners of the sun / moon quad, in the x = 0 plane.
+    const D3DXVECTOR3 s_avSkyQuadCorner[4] =
+    {
+        D3DXVECTOR3(0.0f, -1.0f,  1.0f), D3DXVECTOR3(0.0f, 1.0f,  1.0f),
+        D3DXVECTOR3(0.0f,  1.0f, -1.0f), D3DXVECTOR3(0.0f, -1.0f, -1.0f),
+    };
+
+    // The sun / moon quad (inlined in both draws): the corners turned by fRotation about the z axis,
+    // scaled by fSize, around vCenter, with the quad texture coordinates.
+    void BuildSkyQuad(STexturedVertex aVertex[4], float fRotation, float fSize, const D3DXVECTOR3& vCenter)
+    {
+        float fCos = (float)cos(fRotation);
+        float fSin = (float)sin(fRotation);
+        for ( int i = 0; i < 4; ++i )
+        {
+            const D3DXVECTOR3& vCorner = s_avSkyQuadCorner[i];
+            aVertex[i].vPosition.x = (vCorner.x * fCos + vCorner.y * fSin) * fSize + vCenter.x;
+            aVertex[i].vPosition.y = (vCorner.y * fCos - vCorner.x * fSin) * fSize + vCenter.y;
+            aVertex[i].vPosition.z = vCorner.z * fSize + vCenter.z;
+            aVertex[i].fU = s_afQuadTexCoord[2 * i];
+            aVertex[i].fV = s_afQuadTexCoord[2 * i + 1];
+        }
+    }
+
+    // A pre-transformed sprite vertex of the sun flare (D3DFVF_XYZRHW | D3DFVF_TEX1).
+    struct SScreenVertex
+    {
+        D3DXVECTOR3 vPosition;  // x, y in pixels, z depth
+        float       fRhw;
+        float       fU;
+        float       fV;
+    };
+    C_ASSERT(sizeof(SScreenVertex) == 24);
+
+    // 0x00EC557C: the corners of a flare sprite (in screen x, y).
+    const D3DXVECTOR3 s_avFlareCorner[4] =
+    {
+        D3DXVECTOR3(-1.0f, -1.0f, 0.0f), D3DXVECTOR3(1.0f, -1.0f, 0.0f),
+        D3DXVECTOR3( 1.0f,  1.0f, 0.0f), D3DXVECTOR3(-1.0f, 1.0f, 0.0f),
+    };
+
+    // The sprites of the sun flare along the line from the sun (sprite 2, the glow) through the screen
+    // centre: 0x00EC587C the lens texture (m_apLensTexture index), 0x00EC58A0 the half size in pixels
+    // (0: not drawn).
+    const int kFlareSprites = 30;
+    const BYTE s_abFlareTexture[kFlareSprites] =
+    {
+        6, 5, 2, 6, 5, 6, 3, 6, 5, 6, 4, 5, 6, 4, 5, 6, 4, 5, 6, 4, 4, 5, 7, 4, 5, 6, 6, 5, 6, 4,
+    };
+    const float s_afFlareSize[kFlareSprites] =
+    {
+        30.0f, 40.0f, 150.0f, 30.0f, 40.0f, 50.0f, 300.0f, 40.0f, 30.0f, 50.0f,
+         0.0f, 30.0f,  40.0f,  0.0f, 40.0f, 30.0f,   0.0f, 80.0f, 40.0f,  0.0f,
+         0.0f, 30.0f, 120.0f,  0.0f, 40.0f, 30.0f,  30.0f, 80.0f, 40.0f,  0.0f,
+    };
+    const int   kFlareGlowSprite = 2;
+    const float kFlareRhw        = 0.1f;
+
+    // The alpha of flare sprite nSprite at full visibility: the glow 255, the first two 10, then 20,
+    // fading by one per sprite from the tenth.
+    int GetFlareSpriteAlpha(int nSprite)
+    {
+        if ( nSprite <= 1 )
+            return 10;
+        if ( nSprite == kFlareGlowSprite )
+            return 255;
+        if ( nSprite >= 10 )
+            return 20 + 10 - nSprite;
+        return 20;
+    }
+
+    // The lens textures drawn over the inverse source alpha (the others add).
+    bool IsBlendedFlareTexture(BYTE byTexture)
+    {
+        return byTexture == 3 || byTexture == 7;
+    }
+}
+
+// 0xA192D0
+void SWorld::RenderSkyGeometry()
+{
+    if ( !IsOutdoorRegion() )
+        return;
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetTexture(0, NULL);
+    m_atmosphere.RenderSky();
+}
+
+// 0xA19330
+void SWorld::RenderCloudGeometry()
+{
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetTexture(0, m_pCloudTexture);
+    m_atmosphere.RenderClouds((BYTE)(int)(m_fCloudAlpha * 255.0));
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+}
+
+// 0xA207A0: the sun quad is lens texture 2 (sun\lens2.ddj) in the sun colour, 666.67 units around the
+// sun, turned with the day.
+void SWorld::DrawSun()
+{
+    if ( m_fTimeOfDay > 0.875 || 0.25f > m_fTimeOfDay )
+    {
+        m_bSunVisible = 0;
+        return;
+    }
+
+    float fAngle = (float)((m_fTimeOfDay - 0.25) * kTwoPi);
+    D3DXVECTOR3 vSun((float)(cos(fAngle) * 20000.0), (float)(sin(fAngle) * 20000.0), 0.0f);
+    m_vSunPosition = vSun;
+
+    D3DXVECTOR3 vScreen;
+    D3DXVECTOR3 vNdc;
+    g_pCamera->ProjectVertices(false, &vScreen, &vNdc, &vSun, 1);
+    if ( vNdc.x < -1.1 || vNdc.x > 1.1 || vNdc.y < -1.1 || vNdc.y > 1.1 || vNdc.z > 1.0f )
+    {
+        m_bSunVisible = 0;
+        return;
+    }
+    m_vSunScreenPosition = vScreen;
+
+    g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
+    g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, ScaledColor(0xFF, m_vSunColor, 255.0));
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+
+    STexturedVertex aVertex[4];
+    BuildSkyQuad(aVertex, kTwoPi - fAngle, 666.66669f, vSun);
+    g_RStateMgr.SetTexture(0, m_apLensTexture[1]);
+    g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertex, sizeof(STexturedVertex));
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+}
+
+// 0xA20D60: the moon runs 1.2 times as fast as the sun around its own quarter-day point; its quad
+// (1000 units) keeps the texture factor DrawWorldScene set (the sun colour) for its alpha.
+void SWorld::DrawMoon()
+{
+    if ( (short)m_wMoonPhase >= 29 || (m_fTimeOfDay >= 0.5 && m_fTimeOfDay <= 0.75) )
+        return;
+
+    float fPhase = m_fTimeOfDay - 0.75f;
+    if ( fPhase < 0.0f )
+        fPhase = fPhase + 1.0f;
+    float fAngle = (float)(((fPhase - 0.25) * 1.2000000476837158 + 0.25) * kTwoPi);
+    D3DXVECTOR3 vMoon((float)(cos(fAngle) * 20000.0), (float)(sin(fAngle) * 20000.0), 0.0f);
+
+    g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+
+    STexturedVertex aVertex[4];
+    BuildSkyQuad(aVertex, kTwoPi - fAngle, 1000.0f, vMoon);
+    g_RStateMgr.SetTexture(0, m_apMoonTexture[(short)m_wMoonPhase]);
+    g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertex, sizeof(STexturedVertex));
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+}
+
+// 0xA21280: the flare source is the sun's direction at the view distance; the second projected point
+// (the view direction, 20 units) gives the flare's screen axis. The visibility: the renderer's
+// occlusion test of the source (0.3) and of four points around it (0.175 each), offset by a
+// hundredth of the back-buffer width.
+void SWorld::DrawSunFlare()
+{
+    D3DXVECTOR3 vSunDirection = m_vSunPosition;
+    D3DXVec3Normalize(&vSunDirection, &vSunDirection);     // 0x410CD0 Vector3::Normalize
+    D3DXVECTOR3 avPoint[2];
+    avPoint[0] = vSunDirection * m_fViewDistance;
+
+    SGFXCamera camera = *g_pCamera->GetCamera();
+    D3DXVECTOR3 vView = camera.vLookAt - camera.vEye;
+    float fViewLength = (float)sqrt(vView.x * vView.x + vView.y * vView.y + vView.z * vView.z);
+    avPoint[1] = vView / fViewLength;
+    if ( m_vSunPosition.y < 700.0f )
+        return;
+    avPoint[1] *= 20.0f;
+
+    // Behind the camera: nothing.
+    D3DXMATRIX matViewProjection;
+    D3DXMatrixMultiply(&matViewProjection, &camera.matAux2, &camera.matProj);
+    D3DXVECTOR4 vClip;
+    D3DXVec3Transform(&vClip, &avPoint[0], &matViewProjection);
+    if ( vClip.z < 0.0f )
+        return;
+
+    D3DXVECTOR3 avScreen[2];
+    D3DXVECTOR3 avNdc[2];
+    g_pCamera->ProjectVertices(true, avScreen, avNdc, avPoint, 2);
+    if ( avNdc[0].x < -1.1 || avNdc[0].x > 1.1 || avNdc[0].y < -1.1 || avNdc[0].y > 1.1 )
+        return;
+
+    // The visibility of the source and of the four points around it.
+    SModelRendererView* pRenderer = g_GlobalObj.GetRenderer();   // 0xBBDA90
+    IVisibleChecker* pChecker = pRenderer->vfptr->GetVisibleChecker(pRenderer);
+    D3DXVECTOR3 vTest = camera.vEye + avPoint[0];
+    float fVisibility = 0.0f;
+    if ( pChecker->IsPointVisible(&vTest) )
+        fVisibility = (float)(fVisibility + 0.30000001192092896);
+    vTest.z = (float)(g_fBackBufferWidth * 0.0009765625 * 10.0 + vTest.z);
+    if ( pChecker->IsPointVisible(&vTest) )
+        fVisibility = (float)(fVisibility + 0.17499999701976776);
+    vTest.z = (float)(vTest.z - g_fBackBufferWidth * 0.0009765625 * 20.0);
+    if ( pChecker->IsPointVisible(&vTest) )
+        fVisibility = (float)(fVisibility + 0.17499999701976776);
+    double dOffset = g_fBackBufferWidth * 0.0009765625 * 10.0;
+    vTest.z = (float)(vTest.z + dOffset);
+    vTest.x = (float)(dOffset + vTest.x);
+    if ( pChecker->IsPointVisible(&vTest) )
+        fVisibility = (float)(fVisibility + 0.17499999701976776);
+    vTest.x = (float)(vTest.x - g_fBackBufferWidth * 0.0009765625 * 20.0);
+    if ( pChecker->IsPointVisible(&vTest) )
+        fVisibility = (float)(fVisibility + 0.17499999701976776);
+
+    s_sunFlareFade.SetTarget(fVisibility);
+    s_sunFlareFade.Step(g_fElapsedTime);
+    m_fSunFlareAlpha = s_sunFlareFade.vCurrent;
+    if ( m_fSunFlareAlpha <= 0.10000000149011612 )
+        return;
+
+    g_RStateMgr.SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+
+    // 0x01109648 (a function static): the flare axis on the screen, eased halfway each frame towards
+    // 2.2 times the projected view direction's offset from the source.
+    static D3DXVECTOR3 s_vFlareAxis(0.0f, 0.0f, 0.0f);
+    D3DXVECTOR3 vAxis = (avScreen[1] - avScreen[0]) * 2.2f;
+    s_vFlareAxis += (vAxis - s_vFlareAxis) * 0.5f;
+
+    for ( int nSprite = 0; nSprite < kFlareSprites; ++nSprite )
+    {
+        float fSize = s_afFlareSize[nSprite];
+        if ( !(0.0f < fSize) )
+            continue;
+
+        float fT = (float)((double)(nSprite - 2) / 19.0);
+        D3DXVECTOR3 vCenter = s_vFlareAxis * fT + avScreen[0];
+        DWORD dwAlpha = (DWORD)(__int64)((double)GetFlareSpriteAlpha(nSprite) * m_fSunFlareAlpha);
+        g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, (dwAlpha << 24) | 0x00FFFFFF);
+        BYTE byTexture = s_abFlareTexture[nSprite];
+        g_RStateMgr.SetTexture(0, m_apLensTexture[byTexture]);
+
+        if ( nSprite == kFlareGlowSprite )
+        {
+            // The glow: a fan from the centre (the texture's middle) over the corners at twice the
+            // size, closed on the first corner.
+            SScreenVertex aVertex[6];
+            aVertex[0].vPosition = vCenter;
+            aVertex[0].fRhw = kFlareRhw;
+            aVertex[0].fU = 0.5f;
+            aVertex[0].fV = 0.5f;
+            for ( int i = 0; i < 4; ++i )
+            {
+                aVertex[i + 1].vPosition = s_avFlareCorner[i] * 2.0f * fSize + vCenter;
+                aVertex[i + 1].fRhw = kFlareRhw;
+                aVertex[i + 1].fU = s_afQuadTexCoord[2 * i];
+                aVertex[i + 1].fV = s_afQuadTexCoord[2 * i + 1];
+            }
+            aVertex[5] = aVertex[1];
+            g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+            g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 4, aVertex, sizeof(SScreenVertex));
+            g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+        }
+        else
+        {
+            SScreenVertex aVertex[4];
+            for ( int i = 0; i < 4; ++i )
+            {
+                aVertex[i].vPosition = s_avFlareCorner[i] * fSize + vCenter;   // 0x45C560 Vector3::Multiply
+                aVertex[i].fRhw = kFlareRhw;
+                aVertex[i].fU = s_afQuadTexCoord[2 * i];
+                aVertex[i].fV = s_afQuadTexCoord[2 * i + 1];
+            }
+            if ( IsBlendedFlareTexture(byTexture) )
+                g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+            g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aVertex, sizeof(SScreenVertex));
+            if ( IsBlendedFlareTexture(byTexture) )
+                g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+        }
+    }
+
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+}
+
 // slot 5 (0xA2DA50): the frame's world: the sampler filters, the sky colours, the scene, the shadows
 // and the sun flare; the visible-slot table is cleared afterwards. The original returns the memset's
 // result (the slot table, never NULL after OnDeviceRestored); callers only pass it on.
@@ -1692,7 +2011,7 @@ int SWorld::Draw(BYTE byPass)
     {
         g_RStateMgr.SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
     }
-    m_bShadowsDrawn = 0;
+    m_bReflectionPass = 0;
     m_adwOption[OPTION_22] = 0;
     m_bDrawing = 1;
     s_byDrawPass = byPass;
@@ -1703,7 +2022,7 @@ int SWorld::Draw(BYTE byPass)
                                  &m_vSunGlowColor, m_fSkyGradient, m_fSunGlowSize, m_dwFogColor);
     DrawWorldScene();
     RenderFrameShadows();
-    if ( !m_adwOption[OPTION_MODEL_LOD] && m_adwOption[OPTION_SUN_FLARE] && !m_bShadowsDrawn
+    if ( !m_adwOption[OPTION_MODEL_LOD] && m_adwOption[OPTION_SUN_FLARE] && !m_bReflectionPass
          && m_adwOption[OPTION_TERRAIN_DETAIL] == 1 && (short)m_wCurrentRegion >= 0 )
     {
         DrawSunFlare();
