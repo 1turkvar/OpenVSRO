@@ -22831,3 +22831,4 @@ sro_client	0x643250	sub_643250	CIFMessageBox::SetMessageText
 sro_client	0x6419f0	sub_6419F0	CIFMessageBox::SetListMessageText
 sro_client	0x6413a0	sub_6413A0	CIFMessageBox::LayoutListMessageBox
 sro_client	0x643e50	sub_643E50	CIFMessageBox::ConfigureTextDialog
+sro_client	0x641f40	sub_641F40	CIFMessageBox::SetInputBoxLayout

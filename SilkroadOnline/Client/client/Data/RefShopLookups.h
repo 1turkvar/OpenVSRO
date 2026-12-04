@@ -57,7 +57,8 @@ struct SItemDataView
     LWString strCodeName;           // +0x008 .. +0x023  CodeName128 (wide, SSO)
     BYTE    _reserved_024[0x38];    // +0x024 .. +0x05B  (unmodelled item fields)
     DWORD   dwBaseItemRef;          // +0x05C  base item ref-id; used when strVisualName is empty
-    BYTE    _reserved_060[0xC4];    // +0x060 .. +0x123  (unmodelled item fields)
+    LWString strNameStrId;          // +0x060 .. +0x07B  NameStrID128: the text-table key of the name
+    BYTE    _reserved_07C[0xA8];    // +0x07C .. +0x123  (unmodelled item fields)
     LString strVisualName;          // +0x124 .. +0x13F  item visual name (narrow, SSO)
     LString strAssocFileDrop;       // +0x140 .. +0x15B  AssocFileDrop128: the model of the dropped item
     BYTE    _reserved_15C[0x158];   // +0x15C .. +0x2B3  (unmodelled item fields)
@@ -70,6 +71,7 @@ struct SItemDataView
 };
 C_ASSERT(FIELD_OFFSET(SItemDataView, strCodeName)        == 0x008);
 C_ASSERT(FIELD_OFFSET(SItemDataView, dwBaseItemRef)      == 0x05C);
+C_ASSERT(FIELD_OFFSET(SItemDataView, strNameStrId)       == 0x060);
 C_ASSERT(FIELD_OFFSET(SItemDataView, strVisualName)      == 0x124);
 C_ASSERT(FIELD_OFFSET(SItemDataView, strAssocFileDrop)   == 0x140);
 C_ASSERT(FIELD_OFFSET(SItemDataView, dwItemClass)        == 0x2B4);

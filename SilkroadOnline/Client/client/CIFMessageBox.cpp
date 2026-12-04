@@ -219,6 +219,13 @@ namespace
         return nValue;
     }
 
+    // Move a control to (x, y) and give it the size cx x cy.
+    void Place(CIFWnd* pWnd, int x, int y, int cx, int cy)
+    {
+        pWnd->MoveTo(x, y);
+        pWnd->SetExtentAlias(cx, cy);
+    }
+
     // The buttons of a text dialog for byListButtons, centred on x + cx / 2 at height y (inlined in
     // LayoutListMessageBox and ConfigureTextDialog): "yes" / "no" side by side, or one button.
     void PlaceTextDialogButtons(CIFButton* pOk, CIFButton* pCancel, BYTE byListButtons, int x, int cx, int y)
@@ -2106,4 +2113,247 @@ void CIFMessageBox::ConfigureTextDialog(LWString strText, LWString strTitleKey, 
     // BUG(CL-1403): the button row is placed at the box height, without the box's y position.
     PlaceTextDialogButtons(m_pButtonOk, m_pButtonCancel, byListButtons, pos.x, size.cx,
                            size.cy - TEXT_DIALOG_BUTTON_Y);
+}
+
+// --- input box --------------------------------------------------------------------------------------
+
+// 0x641F40
+void CIFMessageBox::SetInputBoxLayout(BYTE byType)
+{
+    m_byInputBoxType = byType;
+    RECT rcBox;
+    GetRect(&rcBox);   // {x, y, cx, cy}
+    int x = rcBox.left;
+    int y = rcBox.top;
+    SetText(UIText(L"UIIT_STT_INPUT_BOX"));
+
+    wchar_t szBuffer[128];
+    switch ( byType )
+    {
+    case INPUTBOX_STALL_NAME:
+    case INPUTBOX_STALL_MESSAGE:
+    case INPUTBOX_GUILD_NAME:
+    {
+        // The prompt, the two frames and the edit in a row; the stall kinds prefill the edit with the
+        // current text or the default one.
+        CIFWnd* pFrameOuter = m_resource.FindValueByKey(CONTROL_INPUT_FRAME_OUTER, true);
+        CIFWnd* pFrameInner = m_resource.FindValueByKey(CONTROL_INPUT_FRAME_INNER, true);
+        if ( byType == INPUTBOX_STALL_NAME )
+        {
+            Place(m_pInputPrompt, x + 27, y + 47, 225, 14);
+            m_pInputPrompt->SetText(UIText(L"UIIT_STT_INSERT_STALL_NAME"));
+            Place(pFrameOuter, x + 11, y + 68, 257, 25);
+            Place(pFrameInner, x + 15, y + 72, 249, 17);
+            CIFEdit_SetMaxLength(m_pInputEdit, 40);
+            LWString* pStallName = g_pLocalPlayer->GetStallName();   // "[title]"
+            if ( pStallName->size() )
+            {
+                LWString strTitle = pStallName->substr(1, pStallName->size() - 2);
+                m_pInputEdit->SetText(strTitle.c_str());
+            }
+            else
+            {
+                swprintf_s(szBuffer, 128, UIText(L"UIIT_STT_STALL_DEFAULT_TITLE"), g_pLocalPlayer->m_strName.c_str());
+                m_pInputEdit->SetText(szBuffer);
+            }
+        }
+        else if ( byType == INPUTBOX_STALL_MESSAGE )
+        {
+            Place(m_pInputPrompt, x, y + 48, 420, 12);
+            m_pInputPrompt->SetText(UIText(L"UIIT_STT_INSERT_OWNER_MESSAGE"));
+            Place(pFrameOuter, x + 9, y + 66, 400, 28);
+            Place(pFrameInner, x + 13, y + 70, 392, 20);
+            CIFEdit_SetMaxLength(m_pInputEdit, 64);
+            if ( g_pLocalPlayer->m_strStallMessage.size() )
+            {
+                m_pInputEdit->SetText(g_pLocalPlayer->m_strStallMessage.c_str());
+            }
+            else
+            {
+                swprintf_s(szBuffer, 128, UIText(L"UIIT_STT_STALL_DEFAULT_OWNERMSG"), g_pLocalPlayer->m_strName.c_str());
+                m_pInputEdit->SetText(szBuffer);
+            }
+            Place(m_pInputEdit, x + 16, y + 68, 386, 20);
+            CIFEdit_AddEditStyle(m_pInputEdit, 2);
+            m_pButtonOk->MoveTo(x + 128, y + 104);
+            m_pButtonCancel->MoveTo(x + 216, y + 104);
+            break;
+        }
+        else
+        {
+            Place(m_pInputPrompt, x + 27, y + 47, 225, 14);
+            m_pInputPrompt->SetText(UIText(L"UIIT_MSG_GUILD_NAME_INPUT"));
+            Place(pFrameOuter, x + 11, y + 68, 260, 28);
+            Place(pFrameInner, x + 15, y + 72, 252, 20);
+            CIFEdit_SetMaxLength(m_pInputEdit, 12);
+            m_pInputEdit->SetText(s_emptyWide);
+        }
+        Place(m_pInputEdit, x + 18, y + 70, 243, 20);
+        CIFEdit_AddEditStyle(m_pInputEdit, 2);
+        m_pButtonOk->MoveTo(x + 55, y + 104);
+        m_pButtonCancel->MoveTo(x + 143, y + 104);
+        break;
+    }
+
+    case INPUTBOX_GUILD_NAME_GRANT:
+    {
+        // The nickname of the guild member "UserName"; the answer goes to the interface's window 176.
+        SetExtentAlias(360, 170);
+        Place(m_pInputPrompt, x + 67, y + 57, 225, 14);
+        SGuildMemberView* pMember = CCharacterDependentData_FindGuildMember(&g_charDependentDataView,
+                                                                            GetParam("UserName"));
+        swprintf_s(szBuffer, 128, UIText(L"UIIT_MSG_GUILD_NAME_GRANT_INPUT"), pMember->strName.c_str());
+        m_pInputPrompt->SetText(szBuffer);
+        Place(m_resource.FindValueByKey(CONTROL_INPUT_FRAME_OUTER, true), x + 51, y + 78, 260, 28);
+        Place(m_resource.FindValueByKey(CONTROL_INPUT_FRAME_INNER, true), x + 55, y + 82, 252, 20);
+        CIFEdit_SetMaxLength(m_pInputEdit, 12);
+        m_pInputEdit->SetText(s_emptyWide);
+        Place(m_pInputEdit, x + 58, y + 82, 243, 20);
+        CIFEdit_AddEditStyle(m_pInputEdit, 2);
+        m_pButtonOk->MoveTo(x + 95, y + 124);
+        m_pButtonCancel->MoveTo(x + 183, y + 124);
+        m_pNotifyTarget = CGInterface_GetWnd176(g_pCGInterface);
+        break;
+    }
+
+    case INPUTBOX_FRIEND_NAME:
+    case INPUTBOX_MENTOR_ID:
+    case INPUTBOX_PET_NAME:
+    case INPUTBOX_BLOCK_ENTRY:
+    {
+        // A one-line centred prompt in the prompt colour (not for the mentor id); the edit gets the
+        // keyboard focus.
+        CIFWnd* pFrameOuter = m_resource.FindValueByKey(CONTROL_INPUT_FRAME_OUTER, true);
+        CIFWnd* pFrameInner = m_resource.FindValueByKey(CONTROL_INPUT_FRAME_INNER, true);
+        if ( byType == INPUTBOX_MENTOR_ID )
+        {
+            SetExtentAlias(360, 151);
+            Place(m_pInputPrompt, x + 7, y + 49, 344, 16);
+            m_pInputPrompt->SetLayoutValue1(1);
+            m_pInputPrompt->SetText(UIText(L"UIIT_MSG_MRECOM_INPUTID"));
+            Place(pFrameOuter, x + 102, y + 73, 160, 25);
+            Place(pFrameInner, x + 106, y + 77, 152, 17);
+            m_pInputEdit->SetText(s_emptyWide);
+            Place(m_pInputEdit, x + 122, y + 76, 132, 20);
+            CIFEdit_AddEditStyle(m_pInputEdit, 2);
+            m_pButtonOk->MoveTo(x + 102, y + 114);
+            m_pButtonCancel->MoveTo(x + 185, y + 114);
+            m_pInputEdit->SetFocusWindow();
+            break;
+        }
+        if ( byType == INPUTBOX_PET_NAME )
+        {
+            SetExtentAlias(306, 151);
+            Place(m_pInputPrompt, x + 16, y + 49, 275, 11);
+        }
+        else
+        {
+            Place(m_pInputPrompt, x + 1, y + 49, 305, 12);
+        }
+        m_pInputPrompt->SetLayoutValue1(1);
+        CGFontTexture_SetAllColorSlots(m_pInputPrompt->m_fontTexture, PROMPT_TEXT_COLOR);
+        const wchar_t* pszPromptKey = L"UIIT_MSG_FRIEND_IDINPUT";
+        if ( byType == INPUTBOX_PET_NAME )
+            pszPromptKey = L"UIIT_STT_COSPET_MAKENAME";
+        else if ( byType == INPUTBOX_BLOCK_ENTRY )
+            pszPromptKey = L"UIIT_STT_BLOCKMAN_ENTRY_WND";
+        m_pInputPrompt->SetText(UIText(pszPromptKey));
+        Place(pFrameOuter, x + 12, y + 71, 281, 25);
+        Place(pFrameInner, x + 16, y + 75, 273, 17);
+        if ( byType == INPUTBOX_PET_NAME )
+        {
+            CIFEdit_SetMaxLength(m_pInputEdit, 12);
+            m_pInputEdit->SetText(s_emptyWide);
+            Place(m_pInputEdit, x + 24, y + 78, 245, 16);
+        }
+        else
+        {
+            if ( byType == INPUTBOX_BLOCK_ENTRY )
+                CIFEdit_SetMaxLength(m_pInputEdit, 13);
+            m_pInputEdit->SetText(s_emptyWide);
+            Place(m_pInputEdit, x + 19, y + 73, 266, 20);
+        }
+        CIFEdit_AddEditStyle(m_pInputEdit, 2);
+        m_pButtonOk->MoveTo(x + 72, y + 114);
+        m_pButtonCancel->MoveTo(x + 160, y + 114);
+        m_pInputEdit->SetFocusWindow();
+        break;
+    }
+
+    case INPUTBOX_TAX_CHANGE:
+    {
+        // The tax-modify layout: the fortress name and the two tax rates.
+        SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
+        LMap<DWORD, LWString>::Type* pNames = CGlobalDataManager_GetObjNameTable(&g_GlobalDataManager);
+        if ( pNames->find(m_request.dwSenderId) != pNames->end() )
+        {
+            LWString strFortress = CGlobalDataManager_GetMapCategoryNameById(&g_GlobalDataManager,
+                                                                             m_request.dwSenderId);
+            swprintf_s(szBuffer, 128, UIText(L"UIIT_MSG_FORT_MANAGER_TAXCHANGE_WINDOW1"), strFortress.c_str());
+            m_apInfoLabel[0]->SetText(szBuffer);
+        }
+        swprintf_s(szBuffer, 128, UIText(L"UIIT_MSG_FORT_MANAGER_TAXCHANGE_WINDOW2"), (int)(short)m_request.wField0C);
+        m_apInfoLabel[1]->SetText(szBuffer);
+        swprintf_s(szBuffer, 128, UIText(L"UIIT_MSG_FORT_MANAGER_TAXCHANGE_WINDOW3"), (int)(short)m_request.wField0E);
+        m_apInfoLabel[2]->SetText(szBuffer);
+        break;
+    }
+
+    case INPUTBOX_TAX_LEVY:
+        // A number up to the request's value.
+        SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
+        CIFEdit_AddEditStyle(m_pInputEdit, 1);
+        CIFEdit_AddEditStyle(m_pInputEdit, 2);
+        CIFEdit_SetByteField0x418(m_pInputEdit, 0);
+        CIFEdit_SetByteField0x419(m_pInputEdit, 1);
+        m_pInputEdit->SetFocusWindow();
+        CIFEdit_SetMaxNumber(m_pInputEdit, m_request.nValue18);
+        break;
+
+    case INPUTBOX_MAKE_ITEM:
+    case INPUTBOX_MAKE_ITEM_CANCEL:
+    {
+        // The item name in the first line; a count of 0..20 to make, or of up to 512 to cancel.
+        SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
+        SItemDataView* pItem = g_GlobalDataManager.GetItemData(m_dwItemRefId);
+        const LWString* pItemName = GetTextByAnsiKey(&g_nameTextTable, &pItem->strNameStrId);
+        swprintf_s(szBuffer, 128, UIText(byType == INPUTBOX_MAKE_ITEM ? L"UIIT_MSG_FORT_SMITH_PRODUCT_WINDOW"
+                                                                      : L"UIIT_MSG_FORT_SMITH_PRODUCT_CANCEL_WINDOW"),
+                   pItemName->c_str());
+        m_apInfoLabel[0]->SetText(szBuffer);
+        if ( byType == INPUTBOX_MAKE_ITEM )
+        {
+            CIFEdit_SetEditStyle(m_pInputEdit, 1);
+            m_pInputEdit->SetText(s_szZero);
+            m_pInputEdit->SetLayoutValue1(2);
+            CIFEdit_SetMaxLength(m_pInputEdit, 3);
+            CIFEdit_SetByteField0x418(m_pInputEdit, 0);
+            CIFEdit_SetByteField0x419(m_pInputEdit, 1);
+            CIFEdit_SetMaxNumber(m_pInputEdit, 20);
+            m_pInputEdit->SetFocusWindow();
+        }
+        else
+        {
+            CIFEdit_AddEditStyle(m_pInputEdit, 1);
+            CIFEdit_AddEditStyle(m_pInputEdit, 2);
+            CIFEdit_SetByteField0x418(m_pInputEdit, 0);
+            CIFEdit_SetByteField0x419(m_pInputEdit, 1);
+            CIFEdit_SetMaxNumber(m_pInputEdit, 0x200);
+        }
+        break;
+    }
+
+    default:
+        break;
+    }
+
+    // Every kind: the insert-msg edit (child 15) takes the focus, its text selected.
+    CIFWnd* pEdit = m_resource.FindValueByKey(CONTROL_INPUT_EDIT, true);
+    if ( pEdit )
+    {
+        CIFEdit_AddEditStyle(pEdit, 2);
+        pEdit->SetFocusWindow();
+        if ( wcslen(pEdit->m_textString.c_str()) )
+            CIFEdit_SetHighlighted(pEdit, 1);
+    }
 }
