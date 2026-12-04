@@ -2117,6 +2117,51 @@ void CGlobalDataManager::ParseObjectVariant(CStringProcessW* pLine, STRING_SEPAR
 // The skill, item and character rows (LoadData / LoadRecordOnDemand)
 // ================================================================================================
 
+// 0x936E40
+DWORD CGlobalDataManager::CreateAndRegisterSkillRecord(CStringProcessW* pLine)
+{
+    CSkillData* pSkill = new CSkillData;
+    DWORD dwID = pSkill->ParseRecord(pLine, &m_separators);
+    m_mapSkill.insert(std::make_pair(dwID, pSkill));
+    return dwID;
+}
+
+// 0x93EDD0. A known OrgObjCodeName resolves to its ID at once (ResolveLinkedObjectIds does the rest
+// after the table).
+DWORD CGlobalDataManager::LoadItemRecord(CStringProcessW* pLine)
+{
+    CItemData* pItem = new CItemData;
+    DWORD dwID = pItem->Parse(pLine, &m_separators);
+    m_dsItemMap.insert(std::make_pair(dwID, pItem));
+    SItemRecord* pRecord = pItem->GetRecord();
+    if (!pRecord->strOrgObjCodeName.empty())
+    {
+        LHashMap<LString, DWORD>::Type::iterator it =
+            m_pItemIdByName->find(WideToLString(pRecord->strOrgObjCodeName));
+        if (it != m_pItemIdByName->end())
+            pRecord->dwOrgObjID = it->second;
+    }
+    return dwID;
+}
+
+// 0x93EC90
+DWORD CGlobalDataManager::LoadCharacterRecord(CStringProcessW* pLine)
+{
+    CCharacterData* pCharacter = new CCharacterData;
+    DWORD dwID = pCharacter->Parse(pLine, &m_separators);
+    m_dsCharacterMap.insert(std::make_pair(dwID, pCharacter));
+    SCharacterRecord* pRecord = pCharacter->GetRecord();
+    if (!pRecord->strOrgObjCodeName.empty())
+    {
+        LHashMap<LString, DWORD>::Type::iterator it =
+            m_pCharacterIdByName->find(WideToLString(pRecord->strOrgObjCodeName));
+        if (it != m_pCharacterIdByName->end())
+            pRecord->dwOrgObjID = it->second;
+    }
+    return dwID;
+}
+
+// ================================================================================================
 // Skills: on-demand records, indexes, mastery slots, level links and chains
 // ================================================================================================
 
@@ -2239,6 +2284,80 @@ namespace
     bool CodeContains(const LWString& strCode, const wchar_t* pszPart, size_t nLength)
     {
         return strCode.find(pszPart, 0, nLength) != LWString::npos;
+    }
+}
+
+// 0x945B60. Every skill by its group and its first mastery; the imbue skills by their imbue value.
+// Quirk: a skill with an imbue slot whose code lacks that imbue's name skips its later slots.
+void CGlobalDataManager::BuildSkillIndexes()
+{
+    for (LMap<DWORD, CSkillData*>::Type::iterator it = m_mapSkill.begin(); it != m_mapSkill.end(); ++it)
+    {
+        CSkillData* pSkill = it->second;
+        SSkillRecord* pRecord = pSkill->GetRecord();
+        DWORD dwID = pRecord->dwID;
+        AppendSkillId(m_mapSkillIdsByGroup, pRecord->dwGroupID, dwID);
+
+        DWORD dwMastery = pRecord->adwReqCommonMastery[0];
+        if (dwMastery)
+        {
+            LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator itMastery = m_mapSkillIdsByMastery.find(dwMastery);
+            LVector<DWORD>::Type* pIds;
+            if (itMastery == m_mapSkillIdsByMastery.end())
+            {
+                pIds = new LVector<DWORD>::Type;
+                m_mapSkillIdsByMastery[dwMastery] = pIds;
+            }
+            else
+            {
+                pIds = itMastery->second;
+            }
+            pIds->push_back(pRecord->dwID);
+        }
+
+        if (!pRecord->dwGroupID)
+            continue;
+        const SSkillParamPointers& params = pSkill->m_params;
+        if (params.pColdImbue1)
+        {
+            if (!CodeContains(pRecord->strBasicCode, L"COLD_GIGONGTA", 13))
+                continue;
+            m_mapColdImbueSkills.insert(std::make_pair(*params.pColdImbue1, pRecord->dwID));
+        }
+        if (params.pColdImbue2)
+        {
+            if (!CodeContains(pRecord->strBasicCode, L"COLD_GIGONGTA", 13))
+                continue;
+            m_mapColdImbueSkills.insert(std::make_pair(*params.pColdImbue2, pRecord->dwID));
+        }
+        if (params.pFireImbue)
+        {
+            if (!CodeContains(pRecord->strBasicCode, L"FIRE_GIGONGTA", 13))
+                continue;
+            m_mapFireImbueSkills.insert(std::make_pair(*params.pFireImbue, pRecord->dwID));
+        }
+        if (params.pLightningImbue)
+        {
+            if (CodeContains(pRecord->strBasicCode, L"LIGHTNING_GIGONGTA", 18))
+                m_mapLightningImbueSkills.insert(std::make_pair(*params.pLightningImbue, pRecord->dwID));
+        }
+    }
+}
+
+// 0x946040. The skills in descending ID order (the first skill of a window cell keeps it).
+void CGlobalDataManager::PopulateMasterySkillSlots()
+{
+    for (LMap<DWORD, CSkillData*>::Type::reverse_iterator it = m_mapSkill.rbegin(); it != m_mapSkill.rend(); ++it)
+    {
+        CSkillData* pSkill = it->second;
+        SSkillRecord* pRecord = pSkill->GetRecord();
+        CMasteryData* pMastery = FindMasteryData(pRecord->adwReqCommonMastery[0]);
+        if (!pMastery)
+            continue;
+        SMasterySlotTable* pTable = FindMasterySlotTable((DWORD)pMastery->GetData()->nID);
+        if (pTable && pSkill->IsEnabled())
+            pTable->AddSlot(pRecord->dwUISkillColumn, pRecord->dwUISkillRow, pRecord->dwID,
+                            pRecord->byBasicLevel, pRecord->dwGroupID);
     }
 }
 

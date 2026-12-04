@@ -34,6 +34,36 @@ void SMasterySlotTable::AllocateSlotGroups(int nRows)
         vecRows.push_back(new SlotRow);
 }
 
+// 0x9447F0. The heap slot goes to its row, a copy to the slot list.
+void SMasterySlotTable::AddSlot(DWORD dwRow, DWORD dwColumn, DWORD dwSkillID, BYTE byLevel, DWORD dwGroupID)
+{
+    if (dwRow == SLOT_ROW_NONE)
+        return;
+    SlotRow* pRow = vecRows[dwRow];
+    for (SlotRow::iterator it = pRow->begin(); it != pRow->end(); ++it)
+    {
+        if ((*it)->dwColumn == dwColumn)
+        {
+            if ((*it)->dwGroupID != dwGroupID
+                && !BSAssertDialog(__LINE__, __FILE__, "slot->dwGroupID == dwGroupID"))
+                __debugbreak();
+            return;
+        }
+    }
+    if (g_GlobalDataManager.GetSkillData(dwSkillID)->abyReqCommonMasteryLevel[0] > SLOT_MAX_MASTERY_LEVEL)
+        return;
+
+    SMasterySkillSlot* pSlot = new SMasterySkillSlot;
+    pSlot->dwRow = dwRow;
+    pSlot->dwColumn = dwColumn;
+    pSlot->dwSkillID = dwSkillID;
+    pSlot->byLevel = byLevel;
+    pSlot->dwGroupID = dwGroupID;
+    listSlots.push_back(*pSlot);
+    pRow->push_back(pSlot);
+    ++nSlotCount;
+}
+
 // 0x944940. The row is the skill record's dwUISkillColumn.
 bool SMasterySlotTable::ContainsSkill(DWORD dwSkillID)
 {

@@ -23747,3 +23747,9 @@ sro_client	0x95ff90	sub_95FF90	CSkillData::ClearLevelLinks
 sro_client	0x96cf90	sub_96CF90	CSkillData::AddPreviousLevel
 sro_client	0x96cfd0	sub_96CFD0	CSkillData::AddNextLevel
 sro_client	0x95fc40	sub_95FC40	CSkillData::ClearEffects
+sro_client	0x936e40	sub_936E40	CGlobalDataManager::CreateAndRegisterSkillRecord
+sro_client	0x93edd0	sub_93EDD0	CGlobalDataManager::LoadItemRecord
+sro_client	0x93ec90	sub_93EC90	CGlobalDataManager::LoadCharacterRecord
+sro_client	0x945b60	sub_945B60	CGlobalDataManager::BuildSkillIndexes
+sro_client	0x946040	sub_946040	CGlobalDataManager::PopulateMasterySkillSlots
+sro_client	0x9447f0	sub_9447F0	SMasterySlotTable::AddSlot
