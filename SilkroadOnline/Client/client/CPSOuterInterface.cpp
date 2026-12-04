@@ -36,9 +36,6 @@ extern char g_nameTextTable;                              // 0x00EEDE90
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 extern const LWString* (__thiscall* TextTable_GetText)(void* pTable, const wchar_t* pszKey);    // 0x8C9C30
-// CInterfaceResource::FindValueByKey (unported): the child interface window with control id nKey.
-extern CIFWnd* (__thiscall* CInterfaceResource_FindValueByKey)(CInterfaceResource* pResource, int nKey,
-                                                               int nOne);                       // 0x8B51F0
 // CIFTextBox (unported): clear the text, append a line in a colour.
 extern void (__thiscall* CIFTextBox_Clear)(CIFWnd* pTextBox);                                    // 0x64EE40
 extern void (__thiscall* CIFTextBox_AddTextDefaultColors)(CIFWnd* pTextBox, const LWString* pText,
@@ -120,7 +117,7 @@ int CPSOuterInterface::GetClassMetadataValue()
 
 CIFWnd* CPSOuterInterface::FindLogTextBox()
 {
-    return CInterfaceResource_FindValueByKey(&m_resource, LOG_TEXTBOX_ID, 1);
+    return m_resource.FindValueByKey(LOG_TEXTBOX_ID, true);
 }
 
 // 0x860CA0
