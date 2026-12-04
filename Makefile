@@ -1668,6 +1668,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTileWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
+	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLLayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIRMManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNInterfaceManager.obj \
@@ -1860,7 +1861,8 @@ $(CL_OBJ)\SilkroadOnline\Client\client \
 $(CL_OBJ)\SilkroadOnline\Client\client\Data \
 $(CL_OBJ)\JMX_Library\BSLib\Util \
 $(CL_OBJ)\JMX_Library\gfx\gfxmainframe \
-$(CL_OBJ)\JMX_Library\EngineCommon:
+$(CL_OBJ)\JMX_Library\EngineCommon \
+$(CL_OBJ)\JMX_Library\BSNet:
 	@if not exist $@ mkdir $@
 
 {JMX_Library\BSLib}.cpp{$(CL_OBJ)\JMX_Library\BSLib}.obj::
@@ -1903,9 +1905,14 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ /F
 $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\EngineCommon\ /Fd$(CL_OBJ)\JMX_Library\EngineCommon\ $<
 <<
 
+{JMX_Library\BSNet}.cpp{$(CL_OBJ)\JMX_Library\BSNet}.obj::
+	cl @<<
+$(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\JMX_Library\BSNet\ /Fd$(CL_OBJ)\JMX_Library\BSNet\ $<
+<<
+
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 

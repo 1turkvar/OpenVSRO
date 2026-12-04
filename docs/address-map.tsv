@@ -22416,3 +22416,16 @@ sro_client	0xba4f10	sub_BA4F10	CGFXMainFrame::LoadGfxFileManagerDll
 sro_client	0xba6140	sub_BA6140	CGFXMainFrame::CreateFontFace
 sro_client	0xba9f40	sub_BA9F40	CreateEngineDC
 sro_client	0xba9f60	sub_BA9F60	ReleaseEngineDC
+sro_client	0x4ab180	sub_4AB180	CUdpPingClient::CUdpPingClient
+sro_client	0x4ab260	sub_4AB260	CUdpPingClient::~CUdpPingClient (scalar deleting)
+sro_client	0x4ab2d0	sub_4AB2D0	CUdpPingClient::~CUdpPingClient
+sro_client	0x4ab350	sub_4AB350	CUdpPingClient::Open
+sro_client	0x4ab380	sub_4AB380	CUdpPingClient::Close
+sro_client	0x4ab3f0	sub_4AB3F0	CUdpPingClient::AddTarget
+sro_client	0x4ab530	sub_4AB530	CUdpPingClient::SendPing
+sro_client	0x4ab5a0	sub_4AB5A0	CUdpPingClient::PingTarget
+sro_client	0x4ab780	sub_4AB780	CUdpPingClient::OnRecv
+sro_client	0x4ab170	sub_4AB170	CUdpPingClient::ThreadProc
+sro_client	0x4aac50	sub_4AAC50	CUdpPingBase::~CUdpPingBase
+sro_client	0x4aacb0	sub_4AACB0	CUdpPingClient::AddTarget (SockAddr_FromHostPort, inlined)
+sro_client	0x4aab80	sub_4AAB80	UdpPing_SendReq
