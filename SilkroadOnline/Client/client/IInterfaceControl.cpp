@@ -5,3 +5,8 @@
 IInterfaceControl::IInterfaceControl()
 {
 }
+
+// 0xB3A430
+IInterfaceControl::~IInterfaceControl()
+{
+}

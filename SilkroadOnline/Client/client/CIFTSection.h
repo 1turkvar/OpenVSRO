@@ -29,9 +29,11 @@ public:
     // 0xB3DEA0: create and append a control; NULL on a NULL/duplicate name.
     CIFTControl* AddControl(const char* pszName);
 
-    // 0xB3E4D0 / 0xB3C770: .ift text serialisers. DEFERRED -- see CIFTSection.cpp.
-    int ReadFromFile(void* pFileManager, HANDLE hFile);
-    int WriteToFile(void* pFileManager, HANDLE hFile);
+    // 0xB3E4D0: read the "{" .. "}" block of the section: one "\tname:TypeName" line per control,
+    // each followed by the control's own block. Returns 0 at end of file.
+    int ReadFromFile(IFileManager* pFileManager, HANDLE hFile);
+    // 0xB3C770: write the "Section = name,\"rect\",\"float\"" line and every control in list order.
+    int WriteToFile(IFileManager* pFileManager, HANDLE hFile);
 
 public:
     LString      m_strName;         // +04 section name (assigned by CIFTDocument)
