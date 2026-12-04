@@ -24663,3 +24663,27 @@ sro_client	0xa592f0	sub_A592F0	CICharactor::UpdateLoopMotion
 sro_client	0x9c7570	sub_9C7570	CICharactor::SetActionDelay
 sro_client	0x9edd70	sub_9EDD70	SDecalObj2::MirrorU
 sro_client	0xbbe700	sub_BBE700	SAnimationEventKey::SAnimationEventKey
+sro_client	0x6576c0	sub_6576C0	CIFRadioButton::DestroyObject
+sro_client	0x6576e0	sub_6576E0	CIFRadioButton::GetSharedDispatchMetadata
+sro_client	0x6576f0	sub_6576F0	CIFRadioButton::CIFRadioButton
+sro_client	0x657770	sub_657770	CIFRadioButton::GetClassMetadataAddress
+sro_client	0x657780	sub_657780	CIFRadioButton::~CIFRadioButton
+sro_client	0x6577e0	sub_6577E0	CIFRadioButton::OnCreate
+sro_client	0x657890	sub_657890	CIFRadioButton::SetButtonEnabled
+sro_client	0x657910	sub_657910	CIFRadioButton::SetOrigin
+sro_client	0x657930	sub_657930	CIFRadioButton::SetUnitSpacing
+sro_client	0x657940	sub_657940	CIFRadioButton::SetLabelOffset
+sro_client	0x657950	sub_657950	CIFRadioButton::SetLabelLayout
+sro_client	0x657960	sub_657960	CIFRadioButton::SetLabelWidth
+sro_client	0x657970	sub_657970	CIFRadioButton::CheckUnitCount
+sro_client	0x6579a0	sub_6579A0	CIFRadioButton::ShowTitle
+sro_client	0x6579b0	sub_6579B0	CIFRadioButton::SelectButton
+sro_client	0x657a10	sub_657A10	CIFRadioButton::GetSelectedIndex
+sro_client	0x657a20	sub_657A20	CIFRadioButton::~CIFRadioButton (CTextBoard thunk)
+sro_client	0x657a30	sub_657A30	CIFRadioButton::GetClassMetadataValue
+sro_client	0x657a40	sub_657A40	CIFRadioButton::CreateObject
+sro_client	0x657ab0	sub_657AB0	CIFRadioButton::~CIFRadioButton (scalar deleting)
+sro_client	0x657ad0	sub_657AD0	CIFRadioButton::OnButtonPressed
+sro_client	0x657ba0	sub_657BA0	CIFRadioButton::SetButtonTexts
+sro_client	0x657c10	sub_657C10	CIFRadioButton::SetTitleText
+sro_client	0x657c40	sub_657C40	CIFRadioButton::CreateButtons
