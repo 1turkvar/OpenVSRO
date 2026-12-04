@@ -24797,3 +24797,22 @@ sro_client	0xa592f0	sub_A592F0	CICharactor::UpdateLoopMotion
 sro_client	0x9c7570	sub_9C7570	CICharactor::SetActionDelay
 sro_client	0x9edd70	sub_9EDD70	SDecalObj2::MirrorU
 sro_client	0xbbe700	sub_BBE700	SAnimationEventKey::SAnimationEventKey
+sro_client	0x776930	sub_776930	CIFHelperBubbleWindow::CIFHelperBubbleWindow
+sro_client	0x776980	sub_776980	CIFHelperBubbleWindow::~CIFHelperBubbleWindow
+sro_client	0x776b90	sub_776B90	CIFHelperBubbleWindow::`scalar deleting destructor'
+sro_client	0x776b00	sub_776B00	CIFHelperBubbleWindow::~CIFHelperBubbleWindow (CTextBoard thunk)
+sro_client	0x776970	sub_776970	CIFHelperBubbleWindow::GetClassMetadataAddress
+sro_client	0x776b10	sub_776B10	CIFHelperBubbleWindow::GetClassMetadataValue
+sro_client	0x776b20	sub_776B20	CIFHelperBubbleWindow::CreateObject
+sro_client	0x776910	sub_776910	CIFHelperBubbleWindow::DestroyObject
+sro_client	0x7769a0	sub_7769A0	CIFHelperBubbleWindow::SetTipText
+sro_client	0x776a00	sub_776A00	CIFHelperBubbleWindow::ResetBubble
+sro_client	0x776a60	sub_776A60	CIFHelperBubbleWindow::SetItemSignsVisible
+sro_client	0x776aa0	sub_776AA0	CIFHelperBubbleWindow::SetMarksVisible
+sro_client	0x776bb0	sub_776BB0	CIFHelperBubbleWindow::DispatchEnabledPhases
+sro_client	0x776c00	sub_776C00	CIFHelperBubbleWindow::PositionNear
+sro_client	0x776d20	AddTextLinePadded	CIFHelperBubbleWindow::AddTextLine
+sro_client	0x776ea0	sub_776EA0	CIFHelperBubbleWindow::OnCreate
+sro_client	0x777020	sub_777020	CIFHelperBubbleWindow::ResizeToText
+sro_client	0x7771e0	sub_7771E0	CIFHelperBubbleWindow::AddDiamondTextLine
+sro_client	0x777390	sub_777390	CIFHelperBubbleWindow::SetPmlText
