@@ -22808,3 +22808,18 @@ sro_client	0x9c4770	sub_9C4770	CEntityManagerClient::CollectActiveEntityIds (vsl
 sro_client	0x9c40f0	sub_9C40F0	CEntityManagerClient::CEntityManagerClient
 sro_client	0x9c4480	sub_9C4480	CEntityManagerClient::CreateObject
 sro_client	0x9c4020	sub_9C4020	CEntityManagerClient::DestroyObject
+sro_client	0xaa1710	sub_AA1710	CGWorld::GetClassMetadataAddress (vslot 0)
+sro_client	0xaa1720	sub_AA1720	CGWorld::GetClassMetadataValue (vslot 1)
+sro_client	0xaa16d0	sub_AA16D0	CGWorld::~CGWorld
+sro_client	0xaa1730	sub_AA1730	CGWorld::~CGWorld scalar deleting destructor (vslot 2)
+sro_client	0xaa1020	sub_AA1020	CGWorld::Initialize (vslot 7)
+sro_client	0xaa1fe0	sub_AA1FE0	CGWorld::UnloadRegions (vslot 8)
+sro_client	0xaa2280	sub_AA2280	CGWorld::UpdateLoadedRegions (vslot 9)
+sro_client	0xaa2070	sub_AA2070	CGWorld::Render (vslot 10)
+sro_client	0xaa1f80	sub_AA1F80	CGWorld::CGWorld
+sro_client	0xaa2120	sub_AA2120	CGWorld::CreateObject
+sro_client	0xaa1000	sub_AA1000	CGWorld::DestroyObject
+sro_client	0xaa1030	sub_AA1030	CGWorld::GetRegionLightFactor
+sro_client	0xaa2190	sub_AA2190	CGWorld::LoadRegionWithNeighbours
+sro_client	0xba9930	sub_BA9930	CGObj::CreateObject
+sro_client	0xba99a0	sub_BA99A0	CGObj::DestroyObject

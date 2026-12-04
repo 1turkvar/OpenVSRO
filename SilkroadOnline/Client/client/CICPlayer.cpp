@@ -1,5 +1,6 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
 #include "CEntityManager.h"
+#include "CGWorld.h"                    // g_pGWorld (the region loader)
 #include "SGWndRuntimeClass.h"
 #include "CICPlayer.h"
 #include <new>                                  // placement new
@@ -51,7 +52,6 @@ extern SGInterfaceView*   g_pCGInterface;        // 0x0110F80C
 extern SWorldView         g_worldView;           // 0x01101950 (inlined accessor 0x9EDD60)
 extern SRenderContextView g_renderContextView;   // 0x01112FB0
 extern WORD  g_wOriginRegionId;                  // 0x00EEF68C  the region the world coordinates start in
-extern void* g_pTerrainLightInfo;                // 0x0110F810  the terrain / region manager (unported)
 
 
 // The gold of the local character (read by LoadReferenceData, handed to the inventory).
@@ -149,8 +149,6 @@ extern int  (__thiscall* STrajectory_Update)(STrajectory* pTraj, DWORD dwElapsed
 extern void (__thiscall* STrajectory_Translate)(STrajectory* pTraj, const D3DXVECTOR3* pOffset); // 0x9EB080
 // The weather objects follow a region change (free; receiver = g_pGameProcess->pWeatherObjects).
 extern void (__thiscall* TranslateWeatherObjects)(void* pWeather, const D3DXVECTOR3* pOffset);  // 0xA42D70
-// Load a region and its neighbours (free in the index; receiver = g_pTerrainLightInfo).
-extern void (__thiscall* RequestGlyphWithNeighbors)(void* pTerrain, WORD wRegionId, int nOne);  // 0xAA2190
 // Insert a key into a distance index (lib code; returns the node, the caller stores its value).
 extern SDistanceIndexNode* (__thiscall* DistanceIndex_Insert)(SDistanceIndexView* pIndex, const DWORD* pKey); // 0x84A350
 
@@ -653,7 +651,7 @@ void CICPlayer::UpdateQuestState(BYTE byKind, DWORD dwQuestId, SQuestStateRecord
 // 0x9D53D0 (slot 27)
 void CICPlayer::ApplySpawnPosition()
 {
-    RequestGlyphWithNeighbors(g_pTerrainLightInfo, m_wSpawnRegionId, 1);
+    g_pGWorld->LoadRegionWithNeighbours(m_wSpawnRegionId, true);
     if (g_pGameProcess->nState != kGameStateNoArea)
     {
         D3DXVECTOR3 vExtent(kAreaExtent, 0.0f, kAreaExtent);

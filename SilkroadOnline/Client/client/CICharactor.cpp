@@ -1,5 +1,6 @@
 #include "CICharactor.h"
 #include "CEntityManager.h"
+#include "CGWorld.h"                    // g_pGWorld (the terrain light)
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include <stdlib.h>                             // rand
@@ -98,9 +99,6 @@ extern SCharLodData* (__thiscall* FindInGlobalIdHashMap)(SGlobalIdHashMapView* p
 // The ray / bounding-box test (free; pDir is also passed in ECX by the original).
 extern double (__cdecl* RayBoundingBoxDistance)(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3* pDir,
                                                 const SCompoundBounds* pBounds, void* pTransform);  // 0xA5B000
-// The terrain light factor at a position (receiver: the object pointed to by 0x0110F810).
-extern void* g_pTerrainLightInfo;                                                               // 0x0110F810
-extern double (__thiscall* QueryRegionRenderFactor)(void* pInfo, WORD wRegionId, const Vector3* pPos); // 0xAA1030
 // Movement packet reader (free; receiver = SICharInfo's move-destination record).
 extern void (__thiscall* DeserializeMovement)(SMoveDestination* pDest, CMsgStreamBuffer* pMsg, int bFull); // 0x8A5640
 // CMsgStreamBuffer: read a WORD-length-prefixed narrow string (not yet a declared member).
@@ -891,7 +889,7 @@ void CICharactor::SetWorldPosition(const NavPlace* pPlace)
 {
     // Tint the model with the terrain light of the new place (0.6 off the outdoor cells). No null
     // check of the model (exact).
-    float fLight = (float)QueryRegionRenderFactor(g_pTerrainLightInfo, pPlace->wRegionID, &pPlace->pos);
+    float fLight = g_pGWorld->GetRegionLightFactor(pPlace->wRegionID, &pPlace->pos);
     SNavCellView* pCell = AsNavCell(m_dwUnknown74);
     float fFactor = (pCell && pCell->vfptr->Slot02(pCell)) ? fLight : kNoLightFactor;
     GetCompoundObj()->SetColorComponents(fFactor, fFactor, fFactor);

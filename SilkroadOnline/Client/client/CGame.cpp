@@ -8,7 +8,7 @@
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
 #include "CDataManagerCore.h"                   // CharacterVisualChange::CDataManagerCore
 #include "SDistanceIndexView.h"
-#include "SPerFrameObjectView.h"
+#include "CGWorld.h"                            // g_pGWorld (the world loader)
 #include "BSLib/BSDebug.h"                      // BSAssertDialog (0x49E490)
 #include "BSLib/Util/StringCheck.h"             // CStringCheck (m_pStringCheck), CStringLineReader, STRING_SEPARATORS
 #include "GFXFileManager/FileManager.h"         // IFileManager
@@ -114,7 +114,6 @@ extern SGlobalIdHashMapView g_globalIdHashMap;           // 0x0110AF80 the model
 extern char                g_GFontCharManager;           // 0x00EEDD28 the CGFontCharManager instance (unported)
 extern char                g_renderCache;                // 0x011131F4 the render cache (unported)
 extern char                g_nameTextTable;              // 0x00EEDE90 the text tables
-extern void*               g_pTerrainLightInfo;          // 0x0110F810
 
 // The render context's device binding (members of the object at 0x01112FB0, reached through the
 // inlined accessors 0xBBDB80 / 0xBBDB90 / 0xBBDAB0) and the render cache shut-down (0xBBDD00).
@@ -173,7 +172,6 @@ extern void SaveClientOptions(const char* pszPath, const SDisplaySettings* pDisp
 // The game data (LoadGameData).
 extern SDistanceIndexView g_distanceToPlayerIndex;   // 0x00EC24C0
 extern SDistanceIndexView g_distanceToCameraIndex;   // 0x00EC24E4
-extern SPerFrameObjectView* g_pTerrainManagerFrameView;   // 0x0110F810 CGWorld
 // 0xEE73C0: the character visual-change table (really the derived CDataManager).
 extern CharacterVisualChange::CDataManagerCore g_charVisualChangeData;
 extern void (__thiscall* GlobalIdHashMap_LoadItemOptionAndTypeNumberTables)(SGlobalIdHashMapView* pMap);   // 0xA9F2E0
@@ -515,8 +513,8 @@ char CGame::Shutdown()
     // BUG(CL-1046): the entity manager, terrain and font texture pointers are left dangling.
     if ( g_pEntityManager )
         g_pEntityManager->ClearAll();   // slot 8
-    if ( g_pTerrainLightInfo )
-        delete static_cast<CObj*>(g_pTerrainLightInfo);   // scalar deleting destructor (slot 2), flags 1
+    if ( g_pGWorld )
+        delete g_pGWorld;                                  // scalar deleting destructor (slot 2), flags 1
     if ( g_pEntityManager )
         delete g_pEntityManager;                           // the pointer is not cleared (as in the original)
     if ( m_pFontTexture )
@@ -2296,7 +2294,7 @@ char CGame::LoadGameData()
     g_pEntityManager->ResetEntityMaps(30000);                                    // slot 7
     if ( g_pfnRuntimeHook_110AFD8 )
         g_pfnRuntimeHook_110AFD8();
-    g_pTerrainManagerFrameView->vfptr->ReturnTrue(g_pTerrainManagerFrameView, 0);  // slot 7
+    g_pGWorld->Initialize(0);                                                    // slot 7
     g_worldView.vfptr->SetRenderPhaseCallback(&g_worldView, UiRenderStateCallback);   // slot 40
 
     InitializeEventRefObjIds();

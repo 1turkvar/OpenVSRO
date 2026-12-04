@@ -14,7 +14,7 @@
 #include "Launcher/ClientNet.h"                 // g_pClientNet (the server notice)
 #include "SServerNotice.h"
 #include "CEntityManager.h"                     // g_pEntityManager
-#include "SPerFrameObjectView.h"                // the world loader per-frame slots
+#include "CGWorld.h"                            // g_pGWorld
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 // 0x00EED954 (registered at 0xD750D0): "CPSOuterInterface", sizeof 0x10C, base CPSilkroad.
@@ -27,8 +27,6 @@ extern SGWndRuntimeClass g_CPSRestartRuntimeClass;   // 0x00EED994
 extern SGWndRuntimeClass g_CPSVersionCheckRuntimeClass;   // 0x00EEDBE4
 extern SGWndRuntimeClass g_CIFMessageBoxRuntimeClass;   // 0x00EE95A0
 
-// Engine singletons driven by Update / Render (unported).
-extern SPerFrameObjectView* g_pTerrainManagerFrameView;  // 0x0110F810 terrain / region manager
 extern BYTE  g_soundManager;                              // 0x011123CC (receiver of the frame clock)
 
 // The text table of the UI strings (receiver of GetText).
@@ -151,8 +149,8 @@ void CPSOuterInterface::UpdateChildrenAndOrder()
 {
     if ( g_pEntityManager )
         g_pEntityManager->UpdateEntities();   // slot 9
-    if ( g_pTerrainManagerFrameView )
-        g_pTerrainManagerFrameView->vfptr->Update(g_pTerrainManagerFrameView);
+    if ( g_pGWorld )
+        g_pGWorld->UpdateLoadedRegions();   // slot 9
     CPSilkroad::UpdateChildrenAndOrder();
     FrameClock_Advance(&g_soundManager, g_dwElapsedTime);
 }

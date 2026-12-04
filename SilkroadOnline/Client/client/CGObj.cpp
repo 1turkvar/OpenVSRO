@@ -1,9 +1,27 @@
 #include "CGObj.h"
 #include "SGWndRuntimeClass.h"
+#include <new>                                  // placement new
+#include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 
-// The CGObj runtime-class record (registered at 0xD78FCD with the factories 0xBA9930 / 0xBA99A0, which
-// are not ported yet, so the record is not defined here yet).
-extern SGWndRuntimeClass g_CGObjRuntimeClass;   // 0x0110FA90
+// 0x0110FA90 (registered at 0xD78FCD): "CGObj", sizeof 0x20, base CObjChild.
+SGWndRuntimeClass g_CGObjRuntimeClass("CGObj", CGObj::CreateObject, CGObj::DestroyObject,
+                                      &g_CObjChildRuntimeClass, sizeof(CGObj), 0);
+
+// 0xBA9930
+CGObj* CGObj::CreateObject()
+{
+    void* pBlock = MemCacheAlloc(sizeof(CGObj));
+    if ( !pBlock )
+        return NULL;
+    return new (pBlock) CGObj();
+}
+
+// 0xBA99A0
+void CGObj::DestroyObject(CGObj* pObject)
+{
+    if ( pObject )
+        delete pObject;   // scalar deleting destructor (slot 2), flags 1
+}
 
 // 0xBA9900
 CGObj::CGObj()

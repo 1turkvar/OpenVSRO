@@ -8,7 +8,7 @@
 #include "CMsgHooker.h"                         // g_pMsgHooker
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "Launcher/ClientNet.h"                 // g_pClientNet
-#include "SPerFrameObjectView.h"                // the world loader (CGWorld)
+#include "CGWorld.h"                            // g_pGWorld (the world loader)
 #include "SSoundManagerView.h"                  // g_pSoundManager: the music
 #include "SWorldView.h"                         // g_World: the caches
 
@@ -16,7 +16,6 @@
 SGWndRuntimeClass g_CPSQuitRuntimeClass("CPSQuit", CPSQuit::CreateObject, CPSQuit::DestroyObject,
                                         &g_CPSilkroadRuntimeClass, sizeof(CPSQuit), 0);
 
-extern SPerFrameObjectView* g_pTerrainManagerFrameView;  // 0x0110F810 CGWorld
 extern SWorldView           g_worldView;                 // 0x01101950 (accessor 0x9EDD60 inlined)
 
 // 0xBB6260 (free): destroy the global audio stream (0x011114A8) when it exists.
@@ -73,12 +72,12 @@ char CPSQuit::OnCreate(int nParam)
         g_pMsgHooker->Slot6();
     if ( g_pEntityManager )
         g_pEntityManager->Clear();   // 0xBA3A30: release every entity and reset the manager
-    if ( g_pTerrainManagerFrameView )
+    if ( g_pGWorld )
     {
-        g_pTerrainManagerFrameView->vfptr->UnloadRegions(g_pTerrainManagerFrameView);
-        // The global is re-read but not cleared here (the CGWorld destructor owns it).
-        if ( g_pTerrainManagerFrameView )
-            g_pTerrainManagerFrameView->vfptr->DeletingDestructor(g_pTerrainManagerFrameView, 1);
+        g_pGWorld->UnloadRegions();   // slot 8
+        // The global is re-read but not cleared here (the CGWorld destructor clears it).
+        if ( g_pGWorld )
+            delete g_pGWorld;         // scalar deleting destructor (slot 2), flags 1
     }
     g_pSoundManager->vfptr->StopMusic(g_pSoundManager);
     DestroyGlobalAudioStream();

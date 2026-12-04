@@ -1652,6 +1652,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompSimple.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompBldg.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGObj.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGWorld.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGEffSound.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGEffSoundBody.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ICompoundObj.obj \
