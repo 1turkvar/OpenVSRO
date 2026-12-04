@@ -4,7 +4,7 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "StringConvert.h"                      // WideToLString
 #include "SWorldView.h"
-#include "SRenderContextView.h"
+#include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "CICharactor.h"         // the character part of Render's LOD pick
 #include "CICMonster.h"          // CICMonster rarity
 #include "CIGIDObject.h"                         // the GID / name of a character (static_cast below)
@@ -26,7 +26,6 @@ extern WORD  g_wOriginRegionId;      // 0x00EEF68C
 // The game world SWorld (g_World; accessor 0x9EDD60 inlined), the engine render context, the client
 // settings (accessor 0x4F9CA0 inlined) and the CGInterface singleton pointer.
 extern SWorldView          g_worldView;         // 0x01101950
-extern SRenderContextView  g_renderContextView; // 0x01112FB0
 extern SGInterfaceView*    g_pCGInterface;      // 0x0110F80C
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
@@ -48,7 +47,7 @@ namespace
     // original does).
     SModelRendererView* GetModelRenderer()
     {
-        return g_renderContextView.pRenderer;
+        return g_GlobalObj.m_pRenderer;
     }
 
     // The [0,1] clamp ICompoundObj::SetNormalizedLod applies; Render repeats it only to print levels.

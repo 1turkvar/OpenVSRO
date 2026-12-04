@@ -36,8 +36,10 @@
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): the effect / item option tables
 #include "ClientOptions.h"                      // LoadClientOptions / SaveClientOptions / FillDefaultHotkeyVKs
 #include "ISNGDynVB.h"
-#include "SRenderContextView.h"
-#include "IResourceMgr.h"                      // g_renderContextView.pResourceManager
+#include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
+#include "EasyFx.h"                            // InitializeEasyFx / ShutdownEasyFx
+#include "DDJTexture.h"                        // LoadJmxDdjTextureFromFileSystem
+#include "IResourceMgr.h"                      // g_GlobalObj.m_pResourceMgr
 #include "IDxSound.h"                         // m_pAudioDevice (the CDxSound of the resource manager)
 #include "CStreamingMusicPlayer.h"            // CreateGlobalAudioStream / DestroyGlobalAudioStream
 #include "SWorldView.h"
@@ -109,29 +111,19 @@ CGame g_Game;
 
 // --- foreign objects and functions (unported; typed externs) -------------------------------------
 extern SGWndRuntimeClass   g_CIFConsoleRuntimeClass;     // 0x00EE78A8 CIFConsole
-extern SRenderContextView  g_renderContextView;          // 0x01112FB0 the render context
 extern SWorldView          g_worldView;                  // 0x01101950 (inlined accessor 0x9EDD60)
 extern SCharDependentDataView g_charDependentDataView;   // 0x00EEEBD8
 extern char                g_GFontCharManager;           // 0x00EEDD28 the CGFontCharManager instance (unported)
-extern char                g_renderCache;                // 0x011131F4 the render cache (unported)
+extern char                g_renderCache;                // 0x011131F4 the texture page manager (unported)
+// 0x01113310: the render batch limit (inlined setter 0xBBDB70; CGame sets 4096; name ours).
+extern DWORD               g_dwRenderBatchLimit;
 
-// The render context's device binding (members of the object at 0x01112FB0, reached through the
-// inlined accessors 0xBBDB80 / 0xBBDB90 / 0xBBDAB0) and the render cache shut-down (0xBBDD00).
-extern void (__thiscall* RenderContext_BindDevice)(SRenderContextView* pContext, IDirect3D9* pD3D,
-                                                    IDirect3DDevice9* pDevice, int nVertexProcessing); // 0xBC1B30
-extern void (__thiscall* RenderContext_ReleaseDevice)(SRenderContextView* pContext);                  // 0xBC1E10
-extern void (__thiscall* RenderContext_SetDetailOption)(SRenderContextView* pContext, int nValue);    // 0xBC11C0
+// The texture page manager shut-down (thunk 0xBBDD00).
 extern void (__thiscall* RenderCache_Shutdown)(void* pCache);                                         // 0xBC3580
-
-// The effect system (EasyFx).
-extern void InitializeEasyFx(SEffectManagerView** ppManager, IFileManager* pFM, int nZero);          // 0xC85030
-extern void ShutdownEasyFx(SEffectManagerView* pManager);                                            // 0xC85060
 
 // Text tables.
 
-// Textures and the world callbacks.
-extern IDirect3DTexture9* CreateTextureFromFile(IDirect3DDevice9* pDev, IFileManager* pFM, const LString& path,
-                                                BOOL bFlag);                                          // 0xB8C740
+// The world callbacks.
 extern int   BindControl(int nArg0, int nArg1, int nArg2);                                            // 0x4FF8C0
 
 // Audio.
@@ -399,10 +391,10 @@ char CGame::Initialize(int /*nParam*/)
 
     // Audio: the device of the resource manager (published in the render context when it opened),
     // the global music stream, the music volume.
-    IResourceMgr* pResourceManager = g_renderContextView.pResourceManager;   // 0xBBDA50
+    IResourceMgr* pResourceManager = g_GlobalObj.m_pResourceMgr;   // 0xBBDA50
     m_pAudioDevice = static_cast<IDxSound*>(pResourceManager->CreateDxSound());   // slot 11
     if ( m_pAudioDevice->Create(GetHWnd(), DSSCL_PRIORITY, 22, 16, 1, 10.0f) )
-        g_renderContextView.pAudioDevice = m_pAudioDevice;                              // 0xBBDB40
+        g_GlobalObj.m_pAudioDevice = m_pAudioDevice;                              // 0xBBDB40
     m_pAudioDevice->SetDistanceRange(100.0f, 300.0f);
     CreateGlobalAudioStream(GetHWnd(), m_pAudioDevice->GetDirectSound(), m_pMusicFM, PostMusicFinishedMessage);
     if ( m_audioOptions.abMute[SAudioOptions::CHANNEL_MUSIC] )
@@ -544,27 +536,27 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
     {
     case 0x800:   // device created
     {
-        g_renderContextView.apFileManager[0] = m_pDataFM;
-        g_renderContextView.apFileManager[1] = m_pParticlesFM;
-        g_renderContextView.apFileManager[2] = m_pDataExtFM ? m_pDataExtFM : m_pDataFM;
-        g_renderContextView.dwBatchLimit = 4096;
+        g_GlobalObj.m_apFileManager[0] = m_pDataFM;
+        g_GlobalObj.m_apFileManager[1] = m_pParticlesFM;
+        g_GlobalObj.m_apFileManager[2] = m_pDataExtFM ? m_pDataExtFM : m_pDataFM;
+        g_dwRenderBatchLimit = 4096;
         m_textureLoading.SetDevice(g_pd3dDevice);
         if ( !g_pd3dDevice && !BSAssertDialog(3814, kGameSourceFile, "CObjChild::m_pGfxDevice") )
             __debugbreak();
         int nVertexProcessing = g_pCamera->m_d3dSettings.GetVertexProcessingType() ? -1 : 1;
-        RenderContext_BindDevice(&g_renderContextView, g_pCamera->m_pD3D, g_pd3dDevice, nVertexProcessing);
+        g_GlobalObj.InitDeviceCaps(g_pCamera->m_pD3D, g_pd3dDevice, nVertexProcessing);   // 0xBBDB80
         g_worldView.vfptr->OnDeviceCreated(&g_worldView);
 
         // The texture path of the particle pack is built but not used.
         char szRoot[200];
         char szTexturePath[200];
-        IFileManager* pParticlesFM = g_renderContextView.apFileManager[1];
+        IFileManager* pParticlesFM = g_GlobalObj.m_apFileManager[1];
         pParticlesFM->GetCurrentDirectory(200, szRoot);
         sprintf_s(szTexturePath, 200, "%sTextures\\", szRoot);
 
         SEffectManagerView* pEffectManager = NULL;
         InitializeEasyFx(&pEffectManager, m_pParticlesFM, 0);
-        g_renderContextView.pEffectManager = pEffectManager;
+        g_GlobalObj.m_pEffectManager = pEffectManager;
         RestoreSamplerStates();
         g_RStateMgr.SetRenderState(D3DRS_DITHERENABLE, 1);
         g_RStateMgr.SetRenderState(D3DRS_ZENABLE, 1);
@@ -574,18 +566,18 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
     }
     case 0x801:   // device lost: drop the device objects
     {
-        IResourceMgr* pResourceManager = g_renderContextView.pResourceManager;
+        IResourceMgr* pResourceManager = g_GlobalObj.m_pResourceMgr;
         pResourceManager->DestroyDynamicVertexBuffer(g_pFontDynVB_EECD74);   // slot 16
         g_pFontDynVB_EECD74 = NULL;
         g_worldView.vfptr->OnDeviceInvalidated(&g_worldView);
-        SModelRendererView* pRenderer = g_renderContextView.pRenderer;   // 0xBBDA90
+        SModelRendererView* pRenderer = g_GlobalObj.m_pRenderer;   // 0xBBDA90
         pRenderer->vfptr->InvalidateDeviceObjects(pRenderer);
         m_textureLoading.ClearQueuedTextures();
         break;
     }
     case 0x802:   // device reset (wParam x lParam): rebuild the device objects, publish the size
     {
-        IResourceMgr* pResourceManager = g_renderContextView.pResourceManager;
+        IResourceMgr* pResourceManager = g_GlobalObj.m_pResourceMgr;
         g_pFontDynVB_EECD74 = static_cast<ISNGDynVB*>(pResourceManager->CreateDynamicVertexBuffer(   // slot 15
                                   D3DFVF_XYZRHW | D3DFVF_TEX1, 24, 1000));
         int nWidth = pMsg->wParam;
@@ -597,7 +589,7 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
         g_fScreenScaleX = g_fBackBufferWidth / g_fReferenceWidth;
         g_fScreenScaleY = g_fBackBufferHeight / g_fReferenceHeight;
         g_worldView.vfptr->OnDeviceRestored(&g_worldView);
-        SModelRendererView* pRenderer = g_renderContextView.pRenderer;
+        SModelRendererView* pRenderer = g_GlobalObj.m_pRenderer;
         pRenderer->vfptr->RestoreDeviceObjects(pRenderer);
         RestoreSamplerStates();
         g_RStateMgr.SetRenderState(D3DRS_DITHERENABLE, 1);
@@ -607,9 +599,9 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
     }
     case 0x803:   // device deleted
         g_worldView.vfptr->OnDeviceDeleted(&g_worldView);
-        if ( g_renderContextView.pEffectManager )
-            ShutdownEasyFx(g_renderContextView.pEffectManager);
-        g_renderContextView.pEffectManager = NULL;
+        if ( g_GlobalObj.m_pEffectManager )
+            ShutdownEasyFx();
+        g_GlobalObj.m_pEffectManager = NULL;
         m_mediaTextures.DrainParked();
         m_particleTextures.DrainParked();
         TraceCacheEntries(m_mediaTextures);
@@ -635,7 +627,7 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
         m_pProcess->DispatchInputTree(reinterpret_cast<MSG*>(pMsg));
         if ( pMsg->nMsg == 0x803 )
         {
-            RenderContext_ReleaseDevice(&g_renderContextView);
+            g_GlobalObj.ReleaseRendererResources();   // 0xBBDB90
             m_textureLoading.ClearQueuedTextures();
         }
     }
@@ -737,7 +729,7 @@ void CGame::ResetSelectedVideoFlag()
         return;
     SDisplayConfig& config = m_displaySettings.GetSelectedConfig();
     config.current.abLevel[6] = 0;
-    RenderContext_SetDetailOption(&g_renderContextView, config.current.abLevel[6]);   // 0xBBDAB0
+    g_GlobalObj.SetDetailLevel(config.current.abLevel[6]);   // 0xBBDAB0
 }
 
 // 0x834EF0: the pending offset shrinks by 0.8 of the last game-clock step per frame; m_nCorrection
@@ -767,14 +759,14 @@ void CGame::ConsumeTimeCorrection()
 // 0x8353E0. (The original reads the media pack of the static object, 0x00EED344.)
 bool CGame::LoadMediaTexture(const LString& strName, IDirect3DTexture9** ppTexture)
 {
-    *ppTexture = CreateTextureFromFile(g_pd3dDevice, m_pMediaFM, strName, FALSE);
+    *ppTexture = LoadJmxDdjTextureFromFileSystem(g_pd3dDevice, m_pMediaFM, strName, FALSE);
     return *ppTexture != NULL;
 }
 
 // 0x835430. (The original reads the particle pack of the static object, 0x00EED358.)
 bool CGame::LoadParticleTexture(const LString& strName, IDirect3DTexture9** ppTexture)
 {
-    *ppTexture = CreateTextureFromFile(g_pd3dDevice, m_pParticlesFM, strName, FALSE);
+    *ppTexture = LoadJmxDdjTextureFromFileSystem(g_pd3dDevice, m_pParticlesFM, strName, FALSE);
     return *ppTexture != NULL;
 }
 
@@ -962,7 +954,7 @@ void CGame::PrepareSceneRendering()
 
     D3DXVECTOR3 vDirection = m_Camera.vLookAt - m_Camera.vEye;
     D3DXVec3Normalize(&vDirection, &vDirection);   // 0x410CD0
-    g_renderContextView.vViewDirection = vDirection;
+    g_GlobalObj.m_vViewDirection = vDirection;
 
     g_RStateMgr.SetRenderState(D3DRS_DITHERENABLE, TRUE);
     g_RStateMgr.SetRenderState(D3DRS_ZENABLE, TRUE);
@@ -2294,7 +2286,7 @@ void DrawScreenLine(int x1, int y1, int x2, int y2, DWORD dwColor, float fZ)
 // 0x8408C0
 void PrepareOverlayRenderState()
 {
-    SModelRendererView* pRenderer = g_renderContextView.pRenderer;   // 0xBBDA90
+    SModelRendererView* pRenderer = g_GlobalObj.m_pRenderer;   // 0xBBDA90
     pRenderer->vfptr->AdvanceTime(pRenderer, g_dwElapsedTime);       // slot 19
     g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
     g_RStateMgr.SetRenderState(D3DRS_ZENABLE, FALSE);

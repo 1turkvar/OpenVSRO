@@ -21,7 +21,7 @@
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SWorldView.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
-#include "SRenderContextView.h"
+#include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "SScreenVertexBufferView.h"
 #include "SEquipCooldownWndView.h"
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the interface windows by id
@@ -42,7 +42,6 @@ extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no users of relation 201
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no users of relation 202 / 204 are drawn
 
 extern SWorldView         g_worldView;           // 0x01101950 (inlined accessor 0x9EDD60)
-extern SRenderContextView g_renderContextView;   // 0x01112FB0
 extern SGInterfaceView*   g_pCGInterface;        // 0x0110F80C
 
 // The guilds the local guild is at war with (map at 0x00EEDC04).
@@ -232,7 +231,7 @@ namespace
     // The renderer behind the render context (0xBBDA90 -> 0xBC1030).
     SModelRendererView* GetModelRenderer()
     {
-        return g_renderContextView.pRenderer;
+        return g_GlobalObj.m_pRenderer;
     }
 
 

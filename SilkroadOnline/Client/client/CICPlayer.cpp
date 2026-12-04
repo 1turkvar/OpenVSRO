@@ -25,7 +25,7 @@
 #include "SCharDependentDataView.h"
 #include "SGInterfaceView.h"
 #include "SWorldView.h"
-#include "SRenderContextView.h"
+#include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "SNavCellView.h"
 #include "SInteriorManagerView.h"
@@ -50,7 +50,6 @@ extern SGWndRuntimeClass g_CICNPCRuntimeClass;   // 0x00EF1AC4  CICNPC
 
 extern SGInterfaceView*   g_pCGInterface;        // 0x0110F80C
 extern SWorldView         g_worldView;           // 0x01101950 (inlined accessor 0x9EDD60)
-extern SRenderContextView g_renderContextView;   // 0x01112FB0
 extern WORD  g_wOriginRegionId;                  // 0x00EEF68C  the region the world coordinates start in
 
 
@@ -1000,7 +999,7 @@ void CICPlayer::CreateAbsorptionParticles(const Vector3* pFrom, BYTE byGreen, BY
         for (int i = 0; i < nCount; ++i)
         {
             stAbsorptionParticle* pParticle = g_poolAbsorptionParticle.New();
-            SEffectManagerView* pEffects = g_renderContextView.pEffectManager;
+            SEffectManagerView* pEffects = g_GlobalObj.m_pEffectManager;
             pEffects->vfptr->CreateEffect(pEffects, &strEffect, &pParticle->pEffect);
             pParticle->pEffect->vfptr->SetLoop(pParticle->pEffect, 1);
             pParticle->pEffect->vfptr->SetPosition(pParticle->pEffect, pFrom);
@@ -1043,7 +1042,7 @@ void CICPlayer::UpdateAbsorptionParticles()
             if (STrajectory_Update(&pParticle->trajectory, g_dwElapsedTime))
             {
                 pParticle->pEffect->vfptr->SetPosition(pParticle->pEffect, &pParticle->trajectory.vPos);
-                pParticle->pEffect->vfptr->Update(pParticle->pEffect, g_renderContextView.dwEffectTime);
+                pParticle->pEffect->vfptr->Update(pParticle->pEffect, g_GlobalObj.m_dwEffectTime);
                 ++it;
                 continue;
             }
@@ -1068,7 +1067,7 @@ void CICPlayer::UpdateAbsorptionParticles()
             default:
                 break;
             }
-            SEffectManagerView* pEffects = g_renderContextView.pEffectManager;
+            SEffectManagerView* pEffects = g_GlobalObj.m_pEffectManager;
             pEffects->vfptr->CreateEffect(pEffects, &strEffect, &pParticle->pEffect);
             pParticle->pEffect->vfptr->SetPosition(pParticle->pEffect, &pParticle->trajectory.vPos);
             pParticle->byState = stAbsorptionParticle::STATE_ARRIVED;
@@ -1077,7 +1076,7 @@ void CICPlayer::UpdateAbsorptionParticles()
         }
 
         if (pParticle->byState == stAbsorptionParticle::STATE_ARRIVED
-            && !pParticle->pEffect->vfptr->Update(pParticle->pEffect, g_renderContextView.dwEffectTime))
+            && !pParticle->pEffect->vfptr->Update(pParticle->pEffect, g_GlobalObj.m_dwEffectTime))
         {
             g_poolAbsorptionParticle.Delete(pParticle);
             it = m_vecAbsorptionParticles.erase(it);

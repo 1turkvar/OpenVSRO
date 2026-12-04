@@ -7,7 +7,7 @@
 #include "CIItem.h"                             // IsRareDrop
 #include "CPrimSound.h"                         // IPrimSound
 #include "IResourceMgr.h"                       // CreateSoundInterface / DestroySoundInterface
-#include "SRenderContextView.h"                 // the resource manager, the effect-sound volume
+#include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "SPrimSoundDesc.h"
 #include "SGInterfaceView.h"
 #include "CStreamingMusicPlayer.h"              // PlayStreamingMusic / StopStreamingMusic / SetStreamingMusicVolume
@@ -99,7 +99,6 @@ const SSoundDispatchEntry CGEffSoundBody::s_dispatchTable[CGEffSoundBody::DISPAT
 
 // The render context (0x01112FB0): its resource manager (the inlined accessor 0xBBDA50) creates and
 // destroys the sound primitives; the effect-sound volume is published in it (inlined setter 0xBBDB30).
-extern SRenderContextView g_renderContextView;   // 0x01112FB0
 // The game interface (CGInterface, unported).
 extern SGInterfaceView* g_pCGInterface;          // 0x0110F80C
 
@@ -132,7 +131,7 @@ namespace
 
     IResourceMgr* GetResourceManager()
     {
-        return g_renderContextView.pResourceManager;   // 0xBBDA50
+        return g_GlobalObj.m_pResourceMgr;   // 0xBBDA50
     }
 
     // 0xA63580 (index InvokeVirtualSlotSeven): the CSoundCache::ForEach visitor of SetMasterVolume.
@@ -751,7 +750,7 @@ IPrimSound* CGEffSoundBody::CreateLoadedSound(const LString& strFile)
 void CGEffSoundBody::SetMasterVolume(LONG lVolume)
 {
     if ( lVolume != VOLUME_MUTE )
-        g_renderContextView.lSoundVolume = lVolume;   // 0xBBDB30
+        g_GlobalObj.m_lSoundVolume = lVolume;   // 0xBBDB30
     if ( m_lMasterVolume != lVolume )
     {
         m_lMasterVolume = lVolume;

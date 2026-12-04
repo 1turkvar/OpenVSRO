@@ -27,7 +27,7 @@
 #include "CICCos.h"
 #include "SGuildView.h"
 #include "SWorldView.h"
-#include "SRenderContextView.h"
+#include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "SGInterfaceView.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SPartyMemberView.h"
@@ -67,7 +67,6 @@ extern BYTE  g_bCaptureMode;             // 0x00EEF5F4  only some characters are
 extern D3DXVECTOR3 g_vUpNormal;          // 0x00EE5C54  (0, 1, 0): the normal in dungeon regions
 
 extern SWorldView         g_worldView;           // 0x01101950
-extern SRenderContextView g_renderContextView;   // 0x01112FB0
 
 
 // The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported); returns the model record.
@@ -178,7 +177,7 @@ namespace
     // The renderer behind the render context (0xBBDA90 -> 0xBC1030).
     SModelRendererView* GetModelRenderer()
     {
-        return g_renderContextView.pRenderer;
+        return g_GlobalObj.m_pRenderer;
     }
 
     SNavCellView* AsNavCell(DWORD dwCell)

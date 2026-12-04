@@ -2,11 +2,8 @@
 #include "CTextureLoadingManager.h"
 #include "GFXFileManager/FileManager.h"   // IFileManager
 #include <string.h>                        // strlen
+#include "DDJTexture.h"                    // the main-thread DDJ texture loaders (0xB8C310 / 0xB8C740)
 
-// Free DDJ texture builders (main-thread versions, 0xB8C310 / 0xB8C740) in the DDJ translation unit;
-// they use the shared g_pDDJScratchBuffer. Kept as unresolved externs until that TU is ported.
-extern IDirect3DTexture9* CreateTextureFromDDJStream(IDirect3DDevice9* pDev, IFileManager* pFM, HANDLE hFile, BOOL bFlag); // 0xB8C310
-extern IDirect3DTexture9* CreateTextureFromFile(IDirect3DDevice9* pDev, IFileManager* pFM, const LString& path, BOOL bFlag); // 0xB8C740
 
 // 0xB8B080
 CTextureRuntime::CTextureRuntime()
@@ -166,7 +163,7 @@ int CTextureRuntime::LoadFromFileSync(IFileManager* pFM, const LString& path, BO
 {
     if (IsLoaded() || IsLoading())
         return 0;
-    IDirect3DTexture9* tex = CreateTextureFromFile(g_pRTTextureLoadingManager->GetDevice(), pFM, path, bFlag);
+    IDirect3DTexture9* tex = LoadJmxDdjTextureFromFileSystem(g_pRTTextureLoadingManager->GetDevice(), pFM, path, bFlag);
     if (!tex)
         return 0;
     EnterCriticalSection(&m_cs);
