@@ -24133,3 +24133,15 @@ sro_client	0xa19330	sub_A19330	SWorld::RenderCloudGeometry
 sro_client	0xa207a0	sub_A207A0	SWorld::DrawSun
 sro_client	0xa20d60	sub_A20D60	SWorld::DrawMoon
 sro_client	0xa21280	sub_A21280	SWorld::DrawSunFlare
+sro_client	0xa26f60	DrawWorldScene	SWorld::DrawWorldScene
+sro_client	0xa24e30	DrawOutdoorWorld	SWorld::DrawOutdoorWorld
+sro_client	0xa255c0	DrawDungeonWorld	SWorld::DrawDungeonWorld
+sro_client	0xa2dc20	DrawReflectionTexture	SWorld::DrawReflectionTexture
+sro_client	0xa220b0	DrawEnvironmentObjects	SWorld::DrawPlainWaterSurfaces
+sro_client	0xa1e530	RenderVisibleObjects	SWorld::RenderVisibleObjects
+sro_client	0xa1d4e0	QueueVisibleObjectByHeight	SWorld::QueueVisibleObjectByHeight
+sro_client	0xa185f0	FlushGlobalObjectQueue	SWorld::FlushGlobalObjectQueue
+sro_client	0x9fb210	ApplyTerrainDefaultMaterial	ApplyObjectDefaultMaterial
+sro_client	0x9f6de0	SubmitTerrainObjectToRenderer	SubmitDetailObject
+sro_client	0x9f6530	sub_9F6530	GetTerrainMipLodBias (SWorld.cpp, inline; DrawOutdoorWorld)
+sro_client	0xbbdaa0	SetGlobalLightVector	g_vObjectLightDirection (inlined setter; RenderVisibleObjects)
