@@ -24402,3 +24402,12 @@ sro_client	0x9704f0	ReleaseMembers	SMonsterGuide::~SMonsterGuide
 sro_client	0x96fb50	Destroy	SAreaGuide::~SAreaGuide
 sro_client	0x960010	Construct	SSkillRecord::SSkillRecord
 sro_client	0x9600a0	Destroy	SSkillRecord::~SSkillRecord
+sro_client	0x8ca720	Destroy	CTextStringManager::~CTextStringManager
+sro_client	0x8cb3a0	ScalarDeletingDestructor	CTextStringManager::~CTextStringManager (scalar deleting)
+sro_client	0x8ca8f0	LoadDefineStrings	CTextStringManager::LoadDefineStrings
+sro_client	0x8cac30	LoadTextStrings	CTextStringManager::LoadTextStrings
+sro_client	0x8c9b20	GetTextEntry	CTextStringManager::GetTextEntry
+sro_client	0x8c7020	ReadStringEntry	CTextStringManager::ReadTextEntry
+sro_client	0x8c6f50	AssignUnquoted	AssignUnquoted
+sro_client	0x8c6a90	ReadTextColumn	ReadTextColumn
+sro_client	0x8c5370	GetLanguageColumn	GetLanguageColumn
