@@ -10,7 +10,7 @@
 #include "CCObjAnimation.h"                     // the model
 #include "CICPlayer.h"                          // g_pLocalPlayer (owner name test)
 #include "Data/CTeleportBuilding.h"             // STeleportBuildingRecord
-#include "Data/RefShopLookups.h"                // g_GlobalDataManager, SItemDataView
+#include "Data/RefShopLookups.h"                // g_GlobalDataManager, SItemRecord
 #include "SCharDependentDataView.h"             // g_charDependentDataView (the local party)
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
@@ -134,17 +134,17 @@ void CITeleportGate::ReadSpawnData(CMsgStreamBuffer* pMsg)
 
     if (m_dwRequiredItemId)
     {
-        SItemDataView* pItem = g_GlobalDataManager.GetItemData(m_dwRequiredItemId);
+        SItemRecord* pItem = g_GlobalDataManager.GetItemData(m_dwRequiredItemId);
         if (pItem)
         {
             wchar_t szValue[kShortBufferChars];
             wchar_t szLine[kLineBufferChars];
-            swprintf_s(szValue, kShortBufferChars, s_szLevelRangeFormat, pItem->dwLevelRangeLow, pItem->dwLevelRangeHigh);
+            swprintf_s(szValue, kShortBufferChars, s_szLevelRangeFormat, pItem->adwParamType[2], pItem->adwParamType[3]);
             swprintf_s(szLine, kLineBufferChars, g_TextStringManager.GetText(s_szLevelExtent)->c_str(), szValue);
             m_texts.strLevelRange.assign(szLine, wcslen(szLine));
 
             const wchar_t* pszClassKey = NULL;
-            switch (pItem->dwItemClass)
+            switch (pItem->adwParamType[0])
             {
             case 1: pszClassKey = s_szItemClass1; break;
             case 2: pszClassKey = s_szItemClass2; break;

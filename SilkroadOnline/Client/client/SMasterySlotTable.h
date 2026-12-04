@@ -24,10 +24,11 @@ struct SMasterySlotTable
     void Reset();
     // 0x944710: append nRows empty rows.
     void AllocateSlotGroups(int nRows);
-    // 0x9447F0 (unported; needs the skill record of CGlobalDataManager::GetSkillData 0x93F5D0): add a
-    // slot at (dwRow, dwColumn) unless that cell holds one (whose group must be dwGroupID) or the
-    // skill is above level 110.
+    // 0x9447F0: add a slot at (dwRow, dwColumn) unless dwRow is 255, that cell holds one (whose
+    // group must be dwGroupID) or the skill needs a mastery level above 110.
     void AddSlot(DWORD dwRow, DWORD dwColumn, DWORD dwSkillID, BYTE byLevel, DWORD dwGroupID);
+    // 0x944940: whether the row of dwSkillID's window line holds that skill.
+    bool ContainsSkill(DWORD dwSkillID);
 };
 
 C_ASSERT(offsetof(SMasterySlotTable, nSlotCount) == 0x04);

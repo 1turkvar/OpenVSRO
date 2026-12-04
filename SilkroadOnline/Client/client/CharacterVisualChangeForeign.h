@@ -11,7 +11,7 @@
 #include <stddef.h>                  // offsetof
 
 #include "CharacterVisualChange.h"   // Context, Condition
-#include "Data/RefShopLookups.h"     // SItemDataView, g_GlobalDataManager (0x93F5F0 item lookup)
+#include "Data/RefShopLookups.h"     // SItemRecord, g_GlobalDataManager (0x93F5F0 item lookup)
 
 // --- CCObjCharacter member queries (thiscall; `this` = the queried character = Context view) --------
 extern DWORD (__thiscall* CCObjCharacter_FindEquipmentSlot)(const CharacterVisualChange::Context* pChar, DWORD dwVisualId);          // 0xA5BFE0
@@ -22,7 +22,7 @@ extern int   (__thiscall* CCObjCharacter_FindVisualKey)(const CharacterVisualCha
 extern int   (__thiscall* CCObjCharacter_HasVisualSlot)(const CharacterVisualChange::Context* pChar, DWORD dwSlotKey);               // 0xA5E1F0
 
 // CItemData::HasRequiredReference (owner unresolved in the index; real name kept, address noted).
-extern int   (__thiscall* CItemData_HasRequiredReference)(const SItemDataView* pItem);                                              // 0x973640, owner ?
+extern int   (__thiscall* CItemData_HasRequiredReference)(const SItemRecord* pItem);                                              // 0x973640, owner ?
 
 // CharacterVisualChange::Condition_Time::MatchesTimeRange: MatchesTag(pGameTime) ? in-range(WORDs
 // +0x14/+0x16) : 0. Non-virtual thiscall on the owned Condition_GameTime; the Condition_* batch owns
@@ -32,7 +32,7 @@ extern int   (__thiscall* Condition_Time_MatchesTimeRange)(const CharacterVisual
 
 // --- Free helpers (index lists them as free functions, no owner) ------------------------------------
 // CCObjCharacter::GetEquippedItemData (thiscall(pChar, slot) -> CItemData*).
-extern SItemDataView* (__thiscall* sub_A5BBD0)(const CharacterVisualChange::Context* pChar, DWORD dwSlot);                           // 0xA5BBD0
+extern SItemRecord* (__thiscall* sub_A5BBD0)(const CharacterVisualChange::Context* pChar, DWORD dwSlot);                           // 0xA5BBD0
 // Apply / restore a character's visual change (thiscall(pChar, visualId, 0)).
 extern void (__thiscall* sub_A609F0)(const CharacterVisualChange::Context* pChar, DWORD dwVisualId, int nZero);                      // 0xA609F0
 extern void (__thiscall* sub_A5FB90)(const CharacterVisualChange::Context* pChar, DWORD dwVisualId, int nZero);                      // 0xA5FB90

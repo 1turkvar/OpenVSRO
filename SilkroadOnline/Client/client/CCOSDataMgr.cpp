@@ -69,10 +69,9 @@ extern bool (__thiscall* CharData_IsCosTypeTrade)(SCharacterRecord* pCharData); 
 // CMsgStreamBuffer*.
 extern void (__thiscall* MsgStream_ReadStringW16)(CMsgStreamBuffer* pMsg, LString* pOut);   // 0x4F7A70
 
-// 0x99DBD0: SCOSInfo item-slot accessor (maps a linear index to page/slot). 0x8BE4F0: CSOItem::Read
-// from the stream. Owners (SCOSInfo item helpers / CSOItem) not yet ported.
+// 0x99DBD0: SCOSInfo item-slot accessor (maps a linear index to page/slot). The SCOSInfo item helpers
+// are not yet ported.
 extern CSOItem* (__thiscall* SCOSInfo_GetItemSlot)(SCOSInfo* pCos, int nIndex);                 // 0x99DBD0
-extern void     (__thiscall* CSOItem_Read)(CSOItem* pItem, CMsgStreamBuffer* pMsg, int nFlag);  // 0x8BE4F0
 
 // 0x4F9CA0: the client display-config singleton; +0x160 selects the display mode (3 = fixed rate).
 struct SClientDisplayConfig
@@ -242,7 +241,7 @@ DWORD* CCOSDataMgr::ReadCosInfo(DWORD* pCosIdOut, CMsgStreamBuffer* pMsg)
                 BYTE bySlotIndex = 0;
                 pMsg->ReadBytes(&bySlotIndex, 1);
                 CSOItem* pItem = SCOSInfo_GetItemSlot(pCos, bySlotIndex);
-                CSOItem_Read(pItem, pMsg, 1);
+                pItem->Read(pMsg, 1);
             }
         }
 

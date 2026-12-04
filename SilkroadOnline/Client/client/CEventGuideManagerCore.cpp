@@ -5,8 +5,9 @@
 
 #include "gfx/gfxmainframe/StringProcessW.h"     // CStringProcessW::ReadInt / ReadToken (ported)
 #include "gfx/gfxmainframe/StringSeparatorsW.h"  // STRING_SEPARATORS_W
-#include "Data/RefShopLookups.h"                 // g_GlobalDataManager, SItemDataView, GetItemData (0x93F5F0)
+#include "Data/RefShopLookups.h"                 // g_GlobalDataManager, SItemRecord, GetItemData (0x93F5F0)
 #include "CICPlayer.h"                           // g_pLocalPlayer (the local character)
+#include "TypeID.h"                              // STypeID (the COS kinds)
 
 // ---------------------------------------------------------------------------
 // Foreign objects and helpers (unported; typed externs / views).
@@ -14,38 +15,11 @@
 
 // The local player the collectors read is the real CICPlayer (g_pLocalPlayer, CICPlayer.h).
 
-// Fuller view of the foreign item record (RefObjItem row) than Data/RefShopLookups.h's SItemDataView:
-// the guide item collector also reads the representative-name string and the level-ref table.
-struct SGuideItemLevelRef
-{
-    BYTE  byLevel;                  // +0x00  required character level
-    BYTE  _pad01[3];
-    DWORD dwRefId;                  // +0x04  the item ref-id for this level band
-    BYTE  _pad08[0x18];             // +0x08 .. +0x1F
-};
-C_ASSERT(sizeof(SGuideItemLevelRef) == 0x20);
-
-struct SGuideItemView
-{
-    WORD    wFlags;                 // +0x000  packed type/flag bitfield
-    BYTE    _pad002[0x320 - 2];
-    LWString strRepName;            // +0x320  representative-item name (empty -> use the ref container)
-    BYTE    _pad33C[0x548 - 0x33C]; // +0x33C .. +0x547
-    LVector<SGuideItemLevelRef>::Type vecLevelRefs;   // +0x548  level -> ref-id table
-};
-C_ASSERT(FIELD_OFFSET(SGuideItemView, strRepName)   == 0x320);
-C_ASSERT(FIELD_OFFSET(SGuideItemView, vecLevelRefs) == 0x548);
-
 // 0x978140 SEventGuideCondition::Read(pStr, pSeparators): the entry-row parser (foreign, 150 bytes).
 // Fills dwCategory / dwCondition (via 0x977E80) / dwGuideId / dwRepeatable and builds qwMask. Returns 1
 // on success. thiscall (the row object is in ecx at the call site). Name kept sub_ (owner unresolved).
 extern int (__thiscall* sub_978140)(SEventGuideCondition* pEntry, CStringProcessW* pStr,
                                      STRING_SEPARATORS_W* pSeparators);
-
-// Item-flag predicates over the item / record flag bitfield (foreign, 64 bytes each). Names kept sub_.
-extern int sub_666DA0(SGuideItemView* pItem);   // 0x666DA0  "is a representative/avatar set item"
-extern int sub_666B80(void* pRefRecord);        // 0x666B80  predicate on the resolved ref record
-extern int sub_666BC0(void* pRefRecord);        // 0x666BC0  predicate on the resolved ref record
 
 // CheckContext (0x977040, foreign entry method): category-4 entries require a non-zero shown-mask.
 static bool ConditionMatchesContext(const SEventGuideCondition* pEntry, unsigned __int64 qwShownMask)
@@ -107,49 +81,41 @@ static void CollectRegionConditions(DWORD dwSub, LVector<int>::Type& out)
 // 0x979360
 static void CollectItemConditions(DWORD dwItemRefId, LVector<int>::Type& out)
 {
-    SItemDataView* pRaw = g_GlobalDataManager.GetItemData(dwItemRefId);   // 0x93F5F0
-    if (pRaw)
+    SItemRecord* pItem = g_GlobalDataManager.GetItemData(dwItemRefId);   // 0x93F5F0
+    if (pItem)
     {
-        SGuideItemView* pItem = reinterpret_cast<SGuideItemView*>(pRaw);
-        WORD w = pItem->wFlags;
-        if (!(w & 2) && (w & 0x1C) == 0xC && (w & 0x60) == 0x20)
+        if (pItem->IsEquipment())
         {
             out.push_back(1);
         }
-        else if (sub_666DA0(pItem))   // 0x666DA0
+        else if (pItem->IsTypeId_3_3_3_2())   // 0x666DA0
         {
-            // Resolve the representative ref-id for this item.
+            // The COS the item refers to (its reference list, SItemRecord::pSpecialItemRefs): without
+            // a second parameter string the first entry; else the entry of the character level (the
+            // last one whose level is reached, the first one at any rate).
+            LVector<SItemReferenceEntry>::Type& refs = *pItem->pSpecialItemRefs;
             DWORD dwRepRef = 0;
-            if (pItem->strRepName.empty())
+            if (pItem->astrParam[1].empty())
             {
-                // quirk: the empty-name path iterates the item's item-ref container via 0x573B50 /
-                // 0x573520 and takes [iter+4]; the container's offset within the item and the exact
-                // iterator semantics are UNPROVEN in the analysis, so this branch is left unresolved
-                // (dwRepRef stays 0 -> no push 2/3). Named-name items use the level-ref table below.
+                dwRepRef = refs.front().dwRefObjId;
             }
             else
             {
-                // Walk the level-ref table: keep the ref of the last record whose required level is at
-                // or below the player's level; fall back to the first record.
-                LVector<SGuideItemLevelRef>::Type& refs = pItem->vecLevelRefs;
-                if (!refs.empty())
+                int nIndex = 0;
+                for (LVector<SItemReferenceEntry>::Type::iterator it = refs.begin(); it != refs.end(); ++it, ++nIndex)
                 {
-                    BYTE byPlayerLevel = g_pLocalPlayer ? g_pLocalPlayer->m_byLevel : 0;
-                    dwRepRef = refs.front().dwRefId;
-                    for (LVector<SGuideItemLevelRef>::Type::iterator it = refs.begin(); it != refs.end(); ++it)
-                    {
-                        if (it->byLevel <= byPlayerLevel)
-                            dwRepRef = it->dwRefId;
-                    }
+                    if (it->byReqLevel <= g_pLocalPlayer->m_byLevel || !nIndex)
+                        dwRepRef = it->dwRefObjId;
                 }
             }
 
             SCharacterRecord* pRefRecord = g_GlobalDataManager.GetCharacterData(dwRepRef);   // 0x93F630
             if (pRefRecord)
             {
-                if (sub_666B80(pRefRecord) == 1)
+                STypeID refType(pRefRecord->wTypeBits);
+                if (refType.IsTypeId_1_2_3_1())
                     out.push_back(2);
-                else if (sub_666BC0(pRefRecord) == 1)
+                else if (refType.IsTypeId_1_2_3_2())
                     out.push_back(3);
             }
         }

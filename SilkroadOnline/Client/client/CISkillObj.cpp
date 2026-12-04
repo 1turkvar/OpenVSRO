@@ -14,7 +14,7 @@
 #include "SEffectInstanceView.h"
 #include "SEffectManagerView.h"
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
-#include "SSkillDataView.h"
+#include "Data/CSkillData.h"
 #include "SSkillRowView.h"
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
@@ -31,19 +31,17 @@ struct SGlobalIdHashMapView;
 extern SGlobalIdHashMapView g_globalIdHashMap;   // 0x0110AF80
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CGlobalDataManager::FindSkillDataOnDemand (unported): the skill record of dwSkillId.
-extern SSkillDataView* (__thiscall* FindSkillDataOnDemand)(CGlobalDataManager* pMgr, DWORD dwSkillId); // 0x93F250
 // The skill table row of nId (free; receiver = the global-id hash map; logs a miss).
 extern const SSkillRowView* (__thiscall* FindInGlobalIdHashMapOrLog)(SGlobalIdHashMapView* pMap, int nId); // 0xA95DC0
 // Raise the 32 slot levels of the set mask bits to pMask->dwLevel (bReset: zero them first) (free).
-extern void ApplyMaxToMaskedSlots(int bReset, const SSkillDataView::SLevelMask* pMask, DWORD adwSlots[32]); // 0x9C7830
+extern void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMask, DWORD adwSlots[32]); // 0x9C7830
 
 namespace
 {
     const DWORD kDetectionIntervalMs = 1000;
     const float kEffectHeight        = 10.0f;    // the effect sits this far above the world position
     const int   kStealthKinds        = 32;
-    // Bit of SSkillDataView::SLevelMask::dwMask that makes a skill object stealthy (timer + check).
+    // Bit of CSkillData::SLevelMask::dwMask that makes a skill object stealthy (timer + check).
     const DWORD kStealthMaskCheck    = 0x04;
 
     // The comparison results of Render's stealth test.
@@ -110,7 +108,7 @@ void CISkillObj::OnTimer(DWORD dwTimerId)
 {
     if (dwTimerId != TIMER_DETECTION)
         return;
-    const SSkillDataView::SLevelMask* pStealth = m_pSkillData->pStealthLevels;
+    const CSkillData::SLevelMask* pStealth = m_pSkillData->GetStealthLevels();
     if (!pStealth || !(pStealth->dwMask & kStealthMaskCheck) || !g_pLocalPlayer)
         return;
 
@@ -140,9 +138,9 @@ void CISkillObj::Update()
 // 0x9DF920 (slot 10)
 void CISkillObj::Render()
 {
-    if (!m_bDetected && m_pSkillData->pStealthLevels)
+    if (!m_bDetected && m_pSkillData->GetStealthLevels())
     {
-        const SSkillDataView::SLevelMask* pStealth = m_pSkillData->pStealthLevels;
+        const CSkillData::SLevelMask* pStealth = m_pSkillData->GetStealthLevels();
         DWORD adwStealth[kStealthKinds];
         DWORD adwDetect[kStealthKinds];
         DWORD adwRanges[kStealthKinds];
@@ -206,7 +204,7 @@ void CISkillObj::Despawn(int bImmediate)
 void CISkillObj::ReadSpawnData(CMsgStreamBuffer* pMsg)
 {
     pMsg->ReadBytes(&m_dwSkillId, 4);
-    m_pSkillData = FindSkillDataOnDemand(&g_GlobalDataManager, m_dwSkillId);
+    m_pSkillData = g_GlobalDataManager.FindSkillDataOnDemand(m_dwSkillId);
     CIGIDObject::ReadSpawnPosition(pMsg);
 
     m_pSkillRow = FindInGlobalIdHashMapOrLog(&g_globalIdHashMap, (int)m_dwSkillId);
@@ -244,7 +242,7 @@ void CISkillObj::ReadSpawnData(CMsgStreamBuffer* pMsg)
     }
     UpdateWorldPosition(1);
 
-    const SSkillDataView::SLevelMask* pStealth = m_pSkillData->pStealthLevels;
+    const CSkillData::SLevelMask* pStealth = m_pSkillData->GetStealthLevels();
     if (pStealth && (pStealth->dwMask & kStealthMaskCheck))
         AddTimer(TIMER_DETECTION, kDetectionIntervalMs);
 }

@@ -14,7 +14,7 @@ DWORD SSiegeFortressRecord::ReadRecord(CStringProcessW* pLine, STRING_SEPARATORS
     pLine->ReadToken(&strToken, pSeparators, true, false);
     strText3C.assign(strToken, 0, LWString::npos);
     pLine->ReadToken(&strToken, pSeparators, true, false);
-    strText58.assign(strToken, 0, LWString::npos);
+    strNameStrID.assign(strToken, 0, LWString::npos);
     pLine->ReadToken(&strToken, pSeparators, true, false);
     strText74.assign(strToken, 0, LWString::npos);
     byValue90 = (BYTE)pLine->ReadInt(NULL, true);

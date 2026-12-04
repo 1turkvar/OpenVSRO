@@ -21,5 +21,5 @@ SQuest::~SQuest()
 // On a lookup miss the finder returns NULL, which is stored as-is.
 void SQuest::ResolveQuestData()
 {
-    m_questData = g_GlobalDataManager.sub_938140(m_questId);
+    m_questData = g_GlobalDataManager.FindQuest(m_questId);
 }

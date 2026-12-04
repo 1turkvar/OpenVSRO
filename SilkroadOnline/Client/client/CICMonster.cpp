@@ -19,7 +19,7 @@
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "SCharLodData.h"
-#include "SSkillDataView.h"
+#include "Data/CSkillData.h"
 #include "SGInterfaceView.h"
 #include "SScreenVertexBufferView.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer
@@ -487,12 +487,12 @@ void CICMonster::BuildJobDisguise(BYTE byAvatarIndex)
     // The gear: by the weapon kind of the monster's first skill (2 without one) and the monster level.
     DWORD dwGender = pAvatar->dwExt1C4;
     DWORD dwWeaponType = 2;
-    SSkillRecordView* pSkill = NULL;
+    SSkillRecord* pSkill = NULL;
     if (m_pCharRecord->adwItemList[0])
     {
         pSkill = g_GlobalDataManager.GetSkillData(m_pCharRecord->adwItemList[0]);
         if (pSkill)
-            dwWeaponType = pSkill->dwWeaponType;
+            dwWeaponType = pSkill->adwReqCastWeapon[0];
     }
     int nLevel = (int)m_pCharRecord->dwExt1C0;
     bool bThief = IsThiefJobRecord(m_pRefObj);

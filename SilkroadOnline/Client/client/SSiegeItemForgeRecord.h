@@ -9,12 +9,12 @@
 // SSiegeItemForgeRecord: one fortress's record of siegefortressitemforge.txt (data type 58 of
 // CGlobalDataManager::LoadData: operator new(0x2C), ctor 0x752CF0). Filed in CGlobalDataManager's
 // map at +0x59C. No vptr, name ours. Destructor 0x752B50 (index DestroyTableContainers): ClearEntries,
-// then the containers.
+// then the containers. The item IDs are split by the item's TypeID (3/3/3/2 or not).
 struct SSiegeItemForgeRecord
 {
-    LVector<DWORD>::Type                        vecValue00;     // +00
-    LVector<DWORD>::Type                        vecValue10;     // +10
-    LMap<DWORD, SSiegeItemForgeEntry*>::Type    mapEntries;     // +20 owned entries
+    LVector<DWORD>::Type                        vecItemIds;         // +00 the other items
+    LVector<DWORD>::Type                        vecTypeId3332Ids;   // +10 the TypeID 3/3/3/2 items
+    LMap<DWORD, SSiegeItemForgeEntry*>::Type    mapEntries;         // +20 owned entries by item ID
 
     ~SSiegeItemForgeRecord()
     {
@@ -29,8 +29,24 @@ struct SSiegeItemForgeRecord
             delete it->second;
         mapEntries.clear();
     }
+
+    // 0x752770 (index InsertKeyValue): file pEntry under dwItemID (a second entry of an item is not
+    // filed).
+    void InsertEntry(DWORD dwItemID, SSiegeItemForgeEntry* pEntry)
+    {
+        mapEntries.insert(std::make_pair(dwItemID, pEntry));
+    }
+    // 0x752A20 / 0x752A30
+    void AddItemId(DWORD dwItemID)
+    {
+        vecItemIds.push_back(dwItemID);
+    }
+    void AddTypeId3332ItemId(DWORD dwItemID)
+    {
+        vecTypeId3332Ids.push_back(dwItemID);
+    }
 };
 
-C_ASSERT(offsetof(SSiegeItemForgeRecord, vecValue10) == 0x10);
+C_ASSERT(offsetof(SSiegeItemForgeRecord, vecTypeId3332Ids) == 0x10);
 C_ASSERT(offsetof(SSiegeItemForgeRecord, mapEntries) == 0x20);
 C_ASSERT(sizeof(SSiegeItemForgeRecord) == 0x2C);

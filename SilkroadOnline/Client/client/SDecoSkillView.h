@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <stddef.h>          // offsetof
 #include "BSLib/PoolStl.h"   // LString, LList
-#include "SSkillDataView.h"
+#include "Data/CSkillData.h"
 #include "SSkillRowView.h"
 
 class CIEntity;
@@ -36,7 +36,7 @@ struct SDecoSkillView
     BYTE                         reserved_0CC[0x30];   // +0x0CC
     DWORD                        dwFlagsFC;            // +0x0FC bit 0 set by CICUser::SetHwanEffect on its Hwan deco
     BYTE                         reserved_100[0x54];   // +0x100
-    SSkillDataView*              pSkillData;           // +0x154 the skill record (NULL for client-side effects)
+    CSkillData*                  pSkillData;           // +0x154 the skill record (NULL for client-side effects)
 
     static SDecoSkillView* From(CIEntity* pDeco) { return reinterpret_cast<SDecoSkillView*>(pDeco); }
 

@@ -10,7 +10,7 @@
 #include "gfx/gfxmainframe/StringLineReaderW.h"       // CStringLineReaderW
 #include "gfx/gfxmainframe/StringProcessW.h"          // CStringProcessW
 #include "gfx/gfxmainframe/StringSeparatorsW.h"       // STRING_SEPARATORS_W
-#include "Data/RefShopLookups.h"                      // g_GlobalDataManager + GetItemData / SItemDataView
+#include "Data/RefShopLookups.h"                      // g_GlobalDataManager + GetItemData / SItemRecord
 #include "Condition_Item.h"                           // the real query-condition classes (ex stand-ins)
 #include "Condition_Avartar.h"
 
@@ -101,10 +101,10 @@ BOOL CharacterVisualChange::CDataManagerCore::CheckEquipItemVisualSlot()
 
     for (ItemIdVector::iterator it = m_vecItemIds.begin(); it != m_vecItemIds.end(); ++it)
     {
-        SItemDataView* pItem = g_GlobalDataManager.GetItemData(*it);
+        SItemRecord* pItem = g_GlobalDataManager.GetItemData(*it);
         BS_ASSERT_DIALOG(pItem != NULL);   // quirk: release continues and dereferences NULL below
 
-        WORD wTypeId = pItem->wPackedTypeId;
+        WORD wTypeId = pItem->wTypeBits;
 
         const Condition* pCond;
         // tid1 == 3, tid2 == 1, tid3 == 13 -> an avatar item (matched on type id + visual slot).
@@ -112,7 +112,7 @@ BOOL CharacterVisualChange::CDataManagerCore::CheckEquipItemVisualSlot()
             (wTypeId & 0x60) == 0x20 && (wTypeId & 0x780) == 0x680)
         {
             condAvatar.m_dwTypeId     = wTypeId;
-            condAvatar.m_dwVisualSlot = pItem->dwAvatarVisualSlot;
+            condAvatar.m_dwVisualSlot = pItem->dwItemCategoryMask;
             pCond = &condAvatar;
         }
         else

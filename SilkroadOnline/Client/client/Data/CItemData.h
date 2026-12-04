@@ -26,6 +26,22 @@ struct SItemExtraData
 };
 C_ASSERT(sizeof(SItemExtraData) == 0x24);
 
+// SItemReferenceEntry (0x20; no RTTI, name ours): one object an item refers to, the element of the
+// reference list CItemData::CollectReferences builds (push 0x974A60) and CGlobalDataManager files by
+// item id (+0x638), then attaches to SItemRecord::pSpecialItemRefs. The guide's item collector
+// (CEventGuideManagerCore 0x979360) picks the entry for the character level.
+struct SItemReferenceEntry
+{
+    BYTE    byReqLevel;             // +00 the character level the entry starts at (0: any)
+    BYTE    abyPad01[3];            // +01
+    DWORD   dwRefObjId;             // +04 the referenced object (a COS character record, ...)
+    DWORD   adwRefObjIds[5];        // +08 the five-id form of CollectReferences
+    DWORD   dwLinkedId;             // +1C
+};
+C_ASSERT(FIELD_OFFSET(SItemReferenceEntry, dwRefObjId) == 0x04);
+C_ASSERT(FIELD_OFFSET(SItemReferenceEntry, dwLinkedId) == 0x1C);
+C_ASSERT(sizeof(SItemReferenceEntry) == 0x20);
+
 // The record embedded in CItemData: the shared SObjectDefinition base plus the item extension
 // (rec +0x1C0..+0x557). Field names past the base are ours (offset comments kept until the data
 // tables name them). Float columns stored into DWORD fields are marked int(F) -- read as float,
@@ -80,9 +96,11 @@ struct SItemRecord : public SObjectDefinition
     BYTE        byPad53D[3];        // +53D
     DWORD       dwCoolTimeParamId;  // +540 derived: adwParamType of the COOLTIME slot, 0 otherwise
     DWORD       dwItemCategoryMask; // +544 derived item category mask (RefShopLookups dwAvatarVisualSlot)
-    DWORD       dwPad548;           // +548 never written
+    LVector<SItemReferenceEntry>::Type* pSpecialItemRefs; // +548 the references of a special item (CGlobalDataManager::
+                                    //      AttachSpecialItemReferences; the vector is owned by +0x638)
     DWORD       dwPad54C;           // +54C never written
-    DWORD       dwReserved550;      // +550 ctor sets 0; never read
+    DWORD       dwShopNpcID;        // +550 the special NPC that sells the item (ctor sets 0;
+                                    //      CGlobalDataManager::AssignShopNpcIdsToItems)
     DWORD       dwPad554;           // +554 never written
 };
 
@@ -112,7 +130,7 @@ public:
 
     // 0x974FA0: collect the ref-object ids this item points at (by type). Caller
     // BuildItemReferenceLists 0x93A830. See CItemData.cpp for the defer note.
-    int CollectReferences(LVector<DWORD>::Type* pOutIds);
+    int CollectReferences(LVector<SItemReferenceEntry>::Type* pOutRefs);
 
 private:
     DWORD               m_dwPad4;       // +04 never written (vptr is at +00)

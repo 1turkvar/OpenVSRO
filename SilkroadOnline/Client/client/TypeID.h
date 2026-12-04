@@ -96,6 +96,43 @@ struct STypeID
     bool IsTypeId_3_3_11_1() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 1; }
     bool IsTypeId_3_3_11_2() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 2; }
 
+    // The item kinds of the item instance code (CSOItem, SOItem.cpp; out-of-line __thiscall on the
+    // type word in the original, names after the index).
+    // 0x4E8DF0: equipment TypeID3 13.
+    bool IsTypeId_3_1_13() const { return IsItem() && GetTID2() == 1 && GetTID3() == 13; }
+    // 0x55EDF0 (index TestTypeFlags): equipment TypeID3 14 (the time-limited equipment).
+    bool IsTypeId_3_1_14() const { return IsItem() && GetTID2() == 1 && GetTID3() == 14; }
+    // 0x56FB00 (index IsTypeId3_1_6_16): weapon TypeID4 16.
+    bool IsTypeId_3_1_6_16() const { return IsItem() && GetTID2() == 1 && GetTID3() == 6 && GetTID4() == 16; }
+    // 0x8BAC40 (index RefObjIsEquipCategory1or9): equipment TypeID3 1 or 9 (the garments).
+    bool IsGarment() const { return IsItem() && GetTID2() == 1 && (GetTID3() == 1 || GetTID3() == 9); }
+    // 0x56F9E0: TypeID2 2 (a COS item).
+    bool IsCosItem() const { return IsItem() && GetTID2() == 2; }
+    // 0x666C80 / 0x666CB0: COS items TypeID3 1 (the pet summoners) / 2.
+    bool IsTypeId_3_2_1() const { return IsItem() && GetTID2() == 2 && GetTID3() == 1; }
+    bool IsTypeId_3_2_2() const { return IsItem() && GetTID2() == 2 && GetTID3() == 2; }
+    // 0x56FE90 (index IsTypeId3_2_3_1): COS item TypeID3 3, TypeID4 1.
+    bool IsTypeId_3_2_3_1() const { return IsItem() && GetTID2() == 2 && GetTID3() == 3 && GetTID4() == 1; }
+    // 0x538410 (index IsEtcItem): TypeID2 3 (an expendable).
+    bool IsExpendable() const { return IsItem() && GetTID2() == 3; }
+    // 0x8BAC00: expendable TypeID3 1, TypeID4 10.
+    bool IsTypeId_3_3_1_10() const { return IsItem() && GetTID2() == 3 && GetTID3() == 1 && GetTID4() == 10; }
+    // The fortress structure items (expendable TypeID3 3) of CSOItem::CanUseFortressItem by TypeID4.
+    bool IsTypeId_3_3_3(BYTE byTid4) const { return IsTypeId_3_3_3() && GetTID4() == byTid4; }
+    // 0x667C40: expendable TypeID3 6, TypeID4 2.
+    bool IsTypeId_3_3_6_2() const { return IsItem() && GetTID2() == 3 && GetTID3() == 6 && GetTID4() == 2; }
+    // 0x666FC0: expendable TypeID3 14, TypeID4 2.
+    bool IsTypeId_3_3_14_2() const { return IsItem() && GetTID2() == 3 && GetTID3() == 14 && GetTID4() == 2; }
+
+    // The COS character kinds (bionic, TypeID1 1, TypeID2 2, TypeID3 3).
+    bool IsCos() const { return Bionic() && GetTID1() == 1 && GetTID2() == 2 && GetTID3() == 3; }
+    // 0x666B80 / 0x666BC0 / 0x666C40: COS TypeID4 1 / 2 / 4.
+    bool IsTypeId_1_2_3_1() const { return IsCos() && GetTID4() == 1; }
+    bool IsTypeId_1_2_3_2() const { return IsCos() && GetTID4() == 2; }
+    bool IsTypeId_1_2_3_4() const { return IsCos() && GetTID4() == 4; }
+    // 0x69A420 (index IsTypeId_Flag1_1_2_3_Tier34): COS TypeID4 3 or 4.
+    bool IsTypeId_1_2_3_Tier34() const { return IsCos() && (GetTID4() == 3 || GetTID4() == 4); }
+
     WORD        wValue;     // +00
 };
 

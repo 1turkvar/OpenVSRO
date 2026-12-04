@@ -13,7 +13,7 @@
 // constructors it calls), the inserts of LoadData 0x952890 (key / value types) and the releases of
 // ReleaseAllData 0x94DC00 / Destroy 0x951B90 (value types: how each value is freed, which member
 // destructors are shared). Values still typed void* are plain blocks freed with free whose filler is
-// unported (+0x704, +0x764), or are not touched by any ported body (+0x1F0, +0x608, +0x620).
+// unported (+0x704, +0x764), or are not touched by any ported body (+0x608).
 
 #include <windows.h>
 
@@ -44,14 +44,15 @@ class CActionWndData;
 class CShopData;
 class CShopGroupData;
 class CShopTabData;
-class CShopItemData;                    // unported (data type 17)
+class CShopItemData;
 class CRefScrapOfPackageItemData;
-class CRefPackageItemData;              // unported (data type 39), view class in RefShopLookups.h
+class CRefPackageItemData;
 class CRefPricePolicyOfItem;
-class CRefShopdata;                     // unported (data type 35), view class in RefShopLookups.h
+class CRefShopdata;
 class CRefShopTabGroupData;
 class CRefShopTabData;
-class CRefShopMappingData;              // unported (data type 52), view class in RefShopLookups.h
+struct SRefShopTabData;                 // Data/CRefShopTabData.h
+class CRefShopGroupData;
 class CRefAccessPermissionOfShop;
 class CRefTreatItemOfShop;
 class CRefRewardPolicyToSellPackageItem;
@@ -84,8 +85,11 @@ struct SSiegeItemForgeRecord;
 struct SMagicOptGroupRecord;
 struct SRentItemRecord;
 struct SGhachaTreeCategory;
-struct SItemOptAbilityRecordView;       // unported item option level record (data type 74), view
-struct SItemOptLevelRecordView;         // unported item option level record (data type 74), view
+struct SItemOptAbilityRecord;
+struct SItemOptLevelRecord;
+struct SSiegeFortressReward;
+struct SMagicOptionAssign;
+struct SMagicOptionRecord;              // Data/MagicOptionData.h
 struct SMallHotItem;
 struct SSiegeBlessBuff;
 struct SForceAddObject;
@@ -100,11 +104,14 @@ struct SGameWorldData;
 struct SGameWorldConfigData;
 struct SEventData;
 struct SNpcCustomizationRecord;
-struct SEventZoneRuleView;              // unported event-zone record (data type 55), view
-struct SStructNameRecordView;           // unported structure record (data type 55), view
+struct SSkillRecord;                    // Data/CSkillData.h
+struct SPlayerSkillLists;               // SPlayerSkillLists.h (the local player's skill window)
+struct SEventZoneRecord;
+struct SStructNameRecord;
 
 // From RefShopLookups.h / Data (records of the finders).
-struct SItemDataView;
+struct SItemRecord;                     // Data/CItemData.h
+struct SItemReferenceEntry;             // Data/CItemData.h
 struct SObjectDefinition;
 struct STeleportBuildingRecord;
 struct STypeID;
@@ -155,7 +162,7 @@ public:
     // 0x93AFB0 (index ClearEntryMapAt1892): free the values of the map at +0x764.
     void                       ClearEntryMap764();
 
-    // --- LoadData's row loaders and post passes (unported members) ---
+    // --- LoadData's row loaders and post passes ---
     // 0x945B60 / 0x946040: the skill indexes / the mastery skill slots (BuildSkillAndMasteryIndexes).
     void                       BuildSkillIndexes();
     void                       PopulateMasterySkillSlots();
@@ -193,16 +200,38 @@ public:
     // 0x945AE0: the character record strCodeName (ANSI key, on demand); NULL if none.
     CCharacterData*            FindCharacterDataByCodeName(const LWString& strCodeName);
 
-    // --- code-name finders of the shop ref-data family (Data/CRef*.cpp) ---
+    // --- code-name finders of the shop ref-data family (Data/CRef*.cpp): linear searches by the
+    // record's code name; NULL when none ---
     CRefShopdata*              FindShopByName(const LWString& strCodeName);        // 0x926560 (map +0x35C)
-    CRefShopTabData*           FindShopTabByName(const LWString& strCodeName);     // 0x926670 (map +0x368)
+    // 0x926670 (map +0x368; the folded GetData 0x985A30 reads the group's record).
+    CRefShopTabGroupData*      FindShopTabGroupByName(const LWString& strCodeName);
+    // 0x9260B0 (index FindReferenceByName; map +0x374): the record of the tab.
+    SRefShopTabData*           FindShopTabByName(const LWString& strCodeName);
     CRefPackageItemData*       FindPackageByName(const LWString& strCodeName);     // 0x926880 (map +0x344)
-    CRefShopMappingData*       FindShopMappingByName(const LWString& strCodeName); // 0x926340 (map +0x38C)
+    CRefShopGroupData*         FindShopGroupByName(const LWString& strCodeName);   // 0x926340 (map +0x38C)
+    // --- the item option finders (CSOItem / CSOPackageItem) ---
+    // 0x9380C0 (index FindMagicOptionByByteKey): the magic option dwId (map +0x458); NULL if none.
+    CMagicOptionData*          FindMagicOption(DWORD dwId);                        // 0x9380C0
+    // 0x938120 (index GetRecordById): the record of the magic option dwId. BUG(CL-1605): an unknown
+    // id is dereferenced.
+    SMagicOptionRecord*        GetMagicOptionRecord(DWORD dwId);                   // 0x938120
+    // 0x926A20: the record of the magic option strName (a linear search of +0x458); NULL if none.
+    SMagicOptionRecord*        FindMagicOptionByName(const LWString& strName);     // 0x926A20
+    // 0x926CD0 (index FindRecordByBytePair): the magicoptionassign.txt row of the item kind byTID3 /
+    // byTID4 (list +0x620); NULL if none.
+    SMagicOptionAssign*        FindMagicOptionAssign(BYTE byTID3, BYTE byTID4);    // 0x926CD0
+    // 0x937E60 (index FindShopData): the package dwPackageId (map +0x344); NULL if none.
+    CRefPackageItemData*       FindPackageItem(DWORD dwPackageId);                 // 0x937E60
+    // 0x941280 (index FindValueInDwordHashMap1756): the set dwSetId (hash +0x6DC); NULL if none.
+    SRefSetItemGroup*          FindSetItemGroup(DWORD dwSetId);                    // 0x941280
+    // 0x9412E0 (index CollectRecordsByKey): every refmagicoptgroup.txt row of dwGroupId (multimap
+    // +0x72C) appended to *pOut.
+    void                       CollectMagicOptGroups(DWORD dwGroupId, LList<SMagicOptGroupRecord*>::Type* pOut); // 0x9412E0
     // 0x938140: the quest record of questId (map +0x464), NULL on a miss.
-    CQuestData*                sub_938140(DWORD questId);                          // 0x938140
-    // 0x93F5F0: item-data lookup by item ref-id (asserts at GlobalDataManager.cpp:4935 on a miss).
-    // The record is CItemData; modelled through SItemDataView by its callers.
-    SItemDataView*             GetItemData(DWORD dwRefItemId);                     // 0x93F5F0
+    CQuestData*                FindQuest(DWORD dwQuestId);                         // 0x938140
+    // 0x93F5F0: the record of the item dwRefItemId (read on demand); asserts (GlobalDataManager.cpp
+    // line 4935) and returns NULL when there is none.
+    SItemRecord*               GetItemData(DWORD dwRefItemId);                     // 0x93F5F0
 
     // --- worldmapguidedata.txt finders (used by CWorldMapGuideData's readers) ---
     // 0x941710: a guide-manager record by name (index name "FindNamedRecordAt1924").
@@ -225,20 +254,86 @@ public:
     // --- the character / skill records by id (CGEffSoundBody's cue handlers) ---
     // 0x93F630: the character record of dwRefObjId (0x93F370 -> CCharacterData record, 0x971210).
     struct SCharacterRecord*   GetCharacterData(DWORD dwRefObjId);                 // 0x93F630
-    // 0x93F5D0: the skill record of dwSkillId (FindSkillDataOnDemand 0x93F250 -> +0x774, 0x95F4D0).
-    struct SSkillRecordView*   GetSkillData(DWORD dwSkillId);                      // 0x93F5D0
+    // 0x93F5D0: the skill record of dwSkillId (FindSkillDataOnDemand -> CSkillData::GetRecord).
+    struct SSkillRecord*       GetSkillData(DWORD dwSkillId);                      // 0x93F5D0
+    // 0x93F250: the skill of dwSkillId, read on demand (a skill read now gets its related imbue
+    // skill, ResolveRelatedSkill); NULL if none.
+    CSkillData*                FindSkillDataOnDemand(DWORD dwSkillId);             // 0x93F250
+    // 0x925B00: the imbue skill whose imbue value is nearest to pSkill's (the "T" / "H" SKILL
+    // skills only) into its record's dwIdleEffectId.
+    void                       ResolveRelatedSkill(CSkillData* pSkill);            // 0x925B00
+    // 0x937010 (index name FindMasteryRecordByByteKey): the mastery dwMasteryId; NULL if none.
+    CMasteryData*              FindMasteryData(DWORD dwMasteryId);                 // 0x937010
+    // 0x8D83A0 (index FindEntryById, free): the skill-window slot table of dwMasteryId; NULL.
+    SMasterySlotTable*         FindMasterySlotTable(DWORD dwMasteryId);            // 0x8D83A0
+
+    // --- the skill links of the local player (CICPlayer::ReadSpawnData) ---
+    // 0x9512E0: clear the level links of the skills of the player's masteries, then rebuild the
+    // level links and the chains.
+    void                       RebuildSkillLinks(struct SPlayerSkillLists* pLists); // 0x9512E0
+    // 0x9509B0: the previous / next level links of every learnable skill (the required skills of
+    // ReqLearn_Skill*, then the line one level lower).
+    void                       BuildSkillLevelLinks();                             // 0x9509B0
+    // BuildSkillLevelLinks' local index of the learnable skills: group ID -> (skill ID -> skill).
+    typedef LMap<DWORD, CSkillData*>::Type          SkillsById;
+    typedef LMap<DWORD, SkillsById*>::Type          SkillLines;
+    // 0x937850 (index LinkAdjacentSkillLevels, free; thiscall on the manager): link pSkill with
+    // the skills of its line one level lower.
+    void                       LinkAdjacentSkillLevels(SkillLines* pLines, CSkillData* pSkill); // 0x937850
+    // 0x93F540: the chain ids (dwChainRootID / dwChainPrevID) of every skill chain.
+    void                       BuildSkillChains();                                 // 0x93F540
+    // 0x9374A0: walk the chain from dwNextId: every skill gets dwRootId and the previous skill's ID.
+    void                       PropagateSkillChainIds(DWORD dwRootId, DWORD dwPrevId, DWORD dwNextId); // 0x9374A0
+
+    // --- the item references set after the loading (CICPlayer::ReadSpawnData) ---
+    // 0x941140 (index name AssignItemGroupIds): every special item's record gets its reference list
+    // (BuildSpecialItemIndex, +0x638).
+    void                       AttachSpecialItemReferences();                      // 0x941140
+    // 0x9413F0 (index name AssignShopIdsToItems): every item sold by a special NPC's shops gets the
+    // NPC's ID.
+    void                       AssignShopNpcIdsToItems();                          // 0x9413F0
+    // 0x926240 (index name FindRecordByField24): the shop group of the NPC dwNpcId; NULL if none.
+    CRefShopGroupData*         FindShopGroupByNpcId(DWORD dwNpcId);                // 0x926240
+
+    // --- siege fortresses ---
+    // 0x8CB9E0 (inline): the fortress records (+0x548).
+    LMap<DWORD, SSiegeFortressRecord*>::Type* GetSiegeFortressMap() { return &m_mapSiegeFortress; } // 0x8CB9E0
+    // 0x9274C0 (index name GetMapCategoryNameById): the display name of the fortress dwFortressId;
+    // L"" when unknown.
+    LWString                   GetSiegeFortressName(DWORD dwFortressId);           // 0x9274C0
+    // 0x939A60 (index name GetFlagBit0At1460): bit 0 of the fortress state (a fortress war is on).
+    BYTE                       IsFortressWarActive(DWORD dwFortressId);            // 0x939A60
+    // 0x939F70 (index name GetWStringAt1448): the owner guild of the fortress; L"" when none.
+    LWString                   GetFortressGuildName(DWORD dwFortressId);           // 0x939F70
+    // 0x93A610 (index name FindKeyByWStringAt1448): the fortress owned by the guild strGuildName; 0.
+    DWORD                      FindFortressIdByGuildName(LWString strGuildName);   // 0x93A610
+
+    // --- misc lookups ---
+    // 0x941000 (index name GetLocalizedStringVariant): title nIndex of the Hwan level byHwanLevel
+    // (hwanleveldata.txt); L"" when unknown.
+    LWString                   GetHwanTitle(BYTE byHwanLevel, BYTE nIndex);        // 0x941000
+    // 0x938A70 (index name FindMapEntryTextByNames): the STRING value strValueCodeName of the
+    // config group of the game world wWorldId; L"" when unknown.
+    LWString                   GetGameWorldConfigString(WORD wWorldId, LWString strValueCodeName); // 0x938A70
+    // 0x93F460 (index name FindRecordByCodeName): the event_npc_look.txt row of strCodeName; NULL.
+    SNpcCustomizationRecord*   FindNpcCustomization(LWString strCodeName);         // 0x93F460
+    // 0x8CBC20 (index SetControllerFlags, free): the already-shown guide bits of the event guide
+    // manager (the character's login data).
+    void                       SetShownGuideMask(ULONGLONG qwMask);                // 0x8CBC20
 
     // --- event zones / structures ---
-    // 0x9383E0 (index name FindRecordAt1364): the event zone byKey (map +0x554), NULL on a miss.
-    SEventZoneRuleView*        FindRecordAt1364(BYTE byKey);                       // 0x9383E0
-    // 0x938A10 (index name FindRecordAt1412): the structure record byKey (map +0x584).
-    SStructNameRecordView*     FindRecordAt1412(BYTE byKey);                       // 0x938A10
+    // 0x9383E0 (index name FindRecordAt1364): the event zone byZoneId (map +0x554); NULL if none.
+    SEventZoneRecord*          FindEventZone(BYTE byZoneId);                       // 0x9383E0
+    // 0x938A10 (index name FindRecordAt1412): the structure of the event zone byZoneId (map +0x584);
+    // NULL if none.
+    SStructNameRecord*         FindStructure(BYTE byZoneId);                       // 0x938A10
     // 0x9373B0 / 0x937410: the group-world config record of dwId (map +0x854) / add one.
     SGroupWorldConfig*         FindRecordAt2132(DWORD dwId);                       // 0x9373B0
     void                       InsertRecordAt2132(DWORD dwId, SGroupWorldConfig* pRecord); // 0x937410
     // 0x927350: the id of the map category (siege fortress) named strCodeName.
     DWORD                      FindMapCategoryIdByName(LWString strCodeName);      // 0x927350
-    // 0x926EC0: the quest id of the code name strCodeName (0 when unknown).
+    // 0x926EC0: the quest id of the code name strCodeName (a linear search of +0x464; 0 when
+    // unknown).
     DWORD                      FindRecordIdByName(LWString strCodeName);           // 0x926EC0
 
     // --- unity servers (event\unity_server.txt, read by CPSTitle::LoadServerList) ---
@@ -258,14 +353,16 @@ public:
     LMap<DWORD, LVector<DWORD>::Type*>::Type        m_mapSkillIdsByGroup;       // +178 group ID -> skill IDs (BuildSkillIndexes)
     LMap<WORD, LVector<CSkillGroupData*>::Type*>::Type m_mapSkillGroups;       // +184 skillgroup.txt
     LMap<DWORD, LVector<DWORD>::Type*>::Type        m_mapSkillIdsByMastery;     // +190 mastery ID -> skill IDs (BuildSkillIndexes)
-    LMap<DWORD, DWORD>::Type                        m_mapSkill19C;              // +19C (BuildSkillIndexes, COLD_GIGONGTA)
-    LMap<DWORD, DWORD>::Type                        m_mapSkill1A8;              // +1A8 (the same; destructor 0x450530)
-    LMap<DWORD, DWORD>::Type                        m_mapSkill1B4;              // +1B4
+    // The imbue skills by the first value of their imbue parameter (BuildSkillIndexes; destructor
+    // 0x450530): imbue value -> skill ID. ResolveRelatedSkill picks the nearest value.
+    LMap<DWORD, DWORD>::Type                        m_mapColdImbueSkills;       // +19C COLD_GIGONGTA skills
+    LMap<DWORD, DWORD>::Type                        m_mapFireImbueSkills;       // +1A8 FIRE_GIGONGTA skills
+    LMap<DWORD, DWORD>::Type                        m_mapLightningImbueSkills;  // +1B4 LIGHTNING_GIGONGTA skills
     LMap<DWORD, CMasteryData*>::Type                m_mapMastery;               // +1C0 skillmasterydata.txt
     LMap<DWORD, CWorldMap_MapInfo*>::Type           m_mapWorldMapInfo;          // +1CC worldmap_mapinfo WLocalmap
     LMap<DWORD, CWorldMap_LocalInfo*>::Type         m_mapWorldMapLocalInfo;     // +1D8 worldmap_localinfo.txt
     LMap<DWORD, CWorldMap_InstanceInfo*>::Type      m_mapWorldMapInstanceInfo;  // +1E4 worldmap_instanceinfo.txt
-    LMap<DWORD, void*>::Type                        m_mapSiegeFortressReward;   // +1F0 siegefortressreward.txt (record 0x62AB30 unported; never freed)
+    LMap<DWORD, SSiegeFortressReward*>::Type        m_mapSiegeFortressReward;   // +1F0 siegefortressreward.txt by fortress ID (never freed)
     LHashMap<LWString, DWORD>::Type                 m_hashSiegeFortressRewardId; // +1FC its names -> id
     LMap<DWORD, CWorldMap_DungeonMapInfo*>::Type    m_mapWorldMapDungeonInfo;   // +224 worldmap_mapinfo Dungeonmap
     LHashMap<LWString, WORD>::Type                  m_hashEventWord;            // +230 eventword.txt
@@ -283,15 +380,15 @@ public:
     LMap<DWORD, CShopData*>::Type                   m_mapShopData;              // +308
     LMap<DWORD, CShopGroupData*>::Type              m_mapShopGroupData;         // +314
     LMap<DWORD, CShopTabData*>::Type                m_mapShopTabData;           // +320
-    LMap<DWORD, LList<CShopItemData*>::Type*>::Type m_mapShopItems;             // +32C
+    LMap<DWORD, LList<CShopItemData*>::Type*>::Type m_mapShopItems;             // +32C shopitemdata.txt by tab
     LMap<DWORD, CRefScrapOfPackageItemData*>::Type  m_mapScrapOfPackageItem;    // +338 refscrapofpackageitem.txt
     LMap<DWORD, CRefPackageItemData*>::Type         m_mapPackageItem;           // +344 refpackageitem.txt
     LMap<DWORD, CRefPricePolicyOfItem*>::Type       m_mapPricePolicyOfItem;     // +350 refpricepolicyofitem.txt
     LMap<DWORD, CRefShopdata*>::Type                m_mapRefShop;               // +35C refshop.txt
     LMap<DWORD, CRefShopTabGroupData*>::Type        m_mapRefShopTabGroup;       // +368 refshoptabgroup.txt
     LMap<DWORD, CRefShopTabData*>::Type             m_mapRefShopTab;            // +374 refshoptab.txt
-    LMap<DWORD, CRefShopMappingData*>::Type         m_mapRefShopGroup;          // +380 refshopgroup.txt
-    LMap<LWString, CRefShopMappingData*>::Type      m_mapRefShopGroupByName;    // +38C
+    LMap<DWORD, CRefShopGroupData*>::Type           m_mapRefShopGroup;          // +380 refshopgroup.txt
+    LMap<LWString, CRefShopGroupData*>::Type        m_mapRefShopGroupByName;    // +38C
     LMap<DWORD, CRefAccessPermissionOfShop*>::Type  m_mapAccessPermissionOfShop; // +398
     LMap<DWORD, CRefTreatItemOfShop*>::Type         m_mapTreatItemOfShop;       // +3A4
     LMap<DWORD, CRefRewardPolicyToSellPackageItem*>::Type m_mapRewardPolicyToSellPackageItem; // +3B0
@@ -328,15 +425,17 @@ public:
     LMap<LWString, CStallNetworkData*>::Type        m_mapFmnCategoryTree;       // +530 fmncategorytreedata.txt
     LMap<WORD, SFmnTidGroupMapRecord*>::Type        m_mapFmnTidGroup;           // +53C fmntidgroupmapdata.txt
     LMap<DWORD, SSiegeFortressRecord*>::Type        m_mapSiegeFortress;         // +548 siegefortress.txt
-    LMap<BYTE, SEventZoneRuleView*>::Type           m_mapEventZone;             // +554 eventzonedata.txt
-    LMultiMap<LWString, SEventZoneRuleView*>::Type  m_mapEventZoneByName;       // +560
-    LMultiMap<LWString, SEventZoneRuleView*>::Type  m_mapBarricadeByName;       // +56C BARRICADE zones
-    LMultiMap<LWString, SEventZoneRuleView*>::Type  m_mapHeadquartersByName;    // +578 HEADQUARTERS zones
-    LMap<BYTE, SStructNameRecordView*>::Type        m_mapStructure;             // +584 one per event zone
+    LMap<BYTE, SEventZoneRecord*>::Type             m_mapEventZone;             // +554 eventzonedata.txt
+    LMultiMap<LWString, SEventZoneRecord*>::Type    m_mapEventZoneByName;       // +560
+    LMultiMap<LWString, SEventZoneRecord*>::Type    m_mapBarricadeByName;       // +56C BARRICADE zones
+    LMultiMap<LWString, SEventZoneRecord*>::Type    m_mapHeadquartersByName;    // +578 HEADQUARTERS zones
+    LMap<BYTE, SStructNameRecord*>::Type            m_mapStructure;             // +584 one per event zone
     LMap<WORD, SGameWorldData*>::Type               m_mapGameWorld;             // +590 gameworlddata.txt
     LMap<DWORD, SSiegeItemForgeRecord*>::Type       m_mapSiegeItemForge;        // +59C siegefortressitemforge.txt
-    LMap<DWORD, LWString>::Type                     m_map5A8;                   // +5A8 (constructor 0x556890 of +B70 / +B7C)
-    LMap<DWORD, BYTE>::Type                         m_map5B4;                   // +5B4 (destructor 0x94C550 of +5C0)
+    // The siege state of the fortresses by fortress ID (filled outside the loaders): the name of
+    // the owner guild, and the state flags (bit 0: a fortress war is on).
+    LMap<DWORD, LWString>::Type                     m_mapFortressGuildName;     // +5A8 (constructor 0x556890 of +B70 / +B7C)
+    LMap<DWORD, BYTE>::Type                         m_mapFortressState;         // +5B4 (destructor 0x94C550 of +5C0)
     LMap<DWORD, BYTE>::Type                         m_mapBattleRank;            // +5C0 siegefortressbattlerank.txt
     LMap<BYTE, LString>::Type                       m_mapBattleRankName;        // +5CC
     LMap<DWORD, DWORD>::Type                        m_mapStructUpgrade;         // +5D8 siegestructupgradedata.txt
@@ -345,12 +444,12 @@ public:
     LList<SForceAddObject*>::Type                   m_listForceAddObject;       // +5FC force_addobject.txt
     LList<void*>::Type                              m_list608;                  // +608
     LMap<DWORD, SObjectVariant>::Type               m_mapObjectVariant;         // +614 data type 65 (ParseObjectVariant)
-    LList<void*>::Type                              m_listMagicOptionAssign;    // +620 magicoptionassign.txt (record 0x97ACA0 unported; never freed)
+    LList<SMagicOptionAssign*>::Type                m_listMagicOptionAssign;    // +620 magicoptionassign.txt (never freed)
     LMap<BYTE, LVector<LWString>::Type>::Type       m_mapHwanLevel;             // +62C hwanleveldata.txt
-    LMap<DWORD, LVector<DWORD>::Type*>::Type        m_mapSpecialItemRefs;       // +638 BuildSpecialItemIndex
+    LMap<DWORD, LVector<SItemReferenceEntry>::Type*>::Type m_mapSpecialItemRefs; // +638 BuildSpecialItemIndex
     LHashMap<LWString, SNpcCustomizationRecord*>::Type m_hashNpcCustomization; // +644 event_npc_look.txt
-    LMap<DWORD, SItemOptAbilityRecordView*>::Type   m_mapItemOptAbility;        // +66C data type 74 (0x8CC record)
-    LMap<DWORD, SItemOptLevelRecordView*>::Type     m_mapItemOptLevel;          // +678 data type 74 (0x3C record)
+    LMap<DWORD, SItemOptAbilityRecord*>::Type       m_mapItemOptAbility;        // +66C data type 74 (0x8CC record)
+    LMap<DWORD, SItemOptLevelRecord*>::Type         m_mapItemOptLevel;          // +678 data types 74..76 (0x3C record)
     LSet<DWORD>::Type                               m_setItemOptSkill;          // +684 refskillbyitemoptleveldata ids
     LMap<DWORD, SOptionalTeleport*>::Type           m_mapOptionalTeleport;      // +690 refoptionalteleport.txt
     LMap<DWORD, LVector<DWORD>::Type>::Type         m_mapOptionalTeleportByRegion; // +69C region -> teleport ids
@@ -424,8 +523,10 @@ C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapFmnTidGroup)     == 0x53C);
 C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapEventZone)       == 0x554);
 C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapStructure)       == 0x584);
 C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapGameWorld)       == 0x590);
-C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_map5A8)             == 0x5A8);
-C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_map5B4)             == 0x5B4);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapColdImbueSkills) == 0x19C);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapLightningImbueSkills) == 0x1B4);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapFortressGuildName) == 0x5A8);
+C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapFortressState)   == 0x5B4);
 C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapBattleRankName)  == 0x5CC);
 C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_mapStructUpgrade)   == 0x5D8);
 C_ASSERT(FIELD_OFFSET(CGlobalDataManager, m_listForceAddObject) == 0x5FC);

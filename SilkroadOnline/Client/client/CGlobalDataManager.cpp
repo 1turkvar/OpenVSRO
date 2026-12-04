@@ -4,6 +4,7 @@
 #include <string.h>     // strlen, _strlwr_s
 #include <wchar.h>      // wcscmp, wcslen
 #include <new>          // ::operator new
+#include <time.h>         // struct tm, _mktime32
 
 #include "BSLib/BSDebug.h"                            // BSAssertDialog
 #include "GFXFileManager/FileManager.h"               // IFileManager (Open 11 / Close 17 / Read 18 / GetFileSize 35)
@@ -13,7 +14,7 @@
 #include "BSLib/Util/StringCheck.h"                   // CStringLineReader, CStringProcess, STRING_SEPARATORS
 #include "client/StringConvert.h"                     // WideToLString
 #include "client/TypeID.h"                            // STypeID
-#include "client/Data/RefShopLookups.h"               // the unported shop records' views (AddTabGroup, AddItem ...)
+#include "client/Data/RefShopLookups.h"               // the shop record classes of the finders
 #include "client/Data/SObjectDefinition.h"
 #include "client/Data/CCharacterData.h"
 #include "client/Data/CItemData.h"
@@ -34,6 +35,12 @@
 #include "client/Data/LevelGoldData.h"
 #include "client/Data/StallNetworkData.h"
 #include "client/Data/CRefShopTabGroupData.h"
+#include "client/Data/CShopItemData.h"
+#include "client/Data/CRefShopdata.h"
+#include "client/Data/CRefPackageItemData.h"
+#include "client/Data/CRefShopGoodsData.h"
+#include "client/Data/CRefShopGroupData.h"
+#include "client/Data/CRefMappingShopGroup.h"
 #include "client/Data/CRefShopTabData.h"
 #include "client/Data/CRefMappingShopWithTabData.h"
 #include "client/Data/CRefScrapOfPackageItemData.h"
@@ -86,10 +93,18 @@
 #include "client/SMagicOptGroupRecord.h"
 #include "client/SRentItemRecord.h"
 #include "client/SGhachaTreeCategory.h"
-#include "client/SItemOptAbilityRecordView.h"
-#include "client/SItemOptLevelRecordView.h"
-#include "client/SEventZoneRuleView.h"
-#include "client/SStructNameRecordView.h"
+#include "client/SItemOptAbilityRecord.h"
+#include "client/SItemOptLevelRecord.h"
+#include "client/SEventZoneRecord.h"
+#include "client/SStructNameRecord.h"
+#include "client/SSiegeFortressReward.h"
+#include "client/SMagicOptionAssign.h"
+#include "client/SPlayerSkillLists.h"
+#include "client/CTextStringManager.h"           // g_TextStringManager
+#include "client/CSOItem.h"
+#include "client/CSOPackageItem.h"
+#include "client/WStringFromQuotedLine.h"
+#include "client/CItemEffect.h"
 
 // --- foreign free functions (unported) ---------------------------------------------------------
 
@@ -128,6 +143,81 @@ namespace
     }
 }
 
+// 0x4FA1C0 (cdecl; also called by 0x4FAC00): mktime of tm with daylight saving time on.
+__time32_t MakeDaylightTime(struct tm* pTime)
+{
+    pTime->tm_isdst = 1;
+    return _mktime32(pTime);
+}
+
+namespace
+{
+    // LoadData data type 99: a "YYYY-MM-DD hh:mm:ss" column as a time (MakeDaylightTime).
+    __time32_t ParseRentTime(const LWString& strTime)
+    {
+        CStringProcessW lineTime;
+        lineTime.Attach(const_cast<wchar_t*>(strTime.c_str()));
+        struct tm tmTime;
+        memset(&tmTime, 0, sizeof(tmTime));
+        tmTime.tm_year = lineTime.ReadInt(NULL, true) - 1900;
+        lineTime.SkipTo(L'-', true);
+        tmTime.tm_mon = lineTime.ReadInt(NULL, true) - 1;
+        lineTime.SkipTo(L'-', true);
+        tmTime.tm_mday = lineTime.ReadInt(NULL, true);
+        lineTime.SkipTo(L' ', true);
+        tmTime.tm_hour = lineTime.ReadInt(NULL, true);
+        lineTime.SkipTo(L':', true);
+        tmTime.tm_min = lineTime.ReadInt(NULL, true);
+        lineTime.SkipTo(L':', true);
+        tmTime.tm_sec = lineTime.ReadInt(NULL, true);
+        return MakeDaylightTime(&tmTime);
+    }
+
+    // 0x745100 (index ReadCategoryHierarchy; thiscall on the tree): one refgachatreeforclientuidata
+    // row with a nonzero service byte. A new category takes the row's TypeID and name; the item is
+    // filed in its category (BUG(CL-1602): a second item of an ID replaces the first, which leaks).
+    void ReadCategoryHierarchy(CGlobalDataManager::GhachaTree* pTree, CStringProcessW* pLine,
+                               STRING_SEPARATORS_W* pSeparators)
+    {
+        if (!(BYTE)pLine->ReadInt(NULL, true))
+            return;
+        BYTE byTID1 = (BYTE)pLine->ReadInt(NULL, true);
+        BYTE byTID2 = (BYTE)pLine->ReadInt(NULL, true);
+        BYTE byTID3 = (BYTE)pLine->ReadInt(NULL, true);
+        BYTE byTID4 = (BYTE)pLine->ReadInt(NULL, true);
+        WORD wTypeID = (WORD)(((byTID1 & 7) << 2) | ((byTID2 & 3) << 5) | ((byTID3 & 0xF) << 7) | (byTID4 << 11));
+        DWORD dwCategoryID = (DWORD)pLine->ReadInt(NULL, true);
+        LWString strCategoryName;
+        pLine->ReadToken(&strCategoryName, pSeparators, true, false);
+        DWORD dwItemID = (DWORD)pLine->ReadInt(NULL, true);
+        LWString strItemName;
+        pLine->ReadToken(&strItemName, pSeparators, true, false);
+        BYTE byValue = (BYTE)pLine->ReadInt(NULL, true);
+
+        SGhachaTreeCategory* pCategory;
+        CGlobalDataManager::GhachaTree::iterator it = pTree->find(dwCategoryID);
+        if (it == pTree->end())
+        {
+            pCategory = new SGhachaTreeCategory;
+            pCategory->dwCategoryID = dwCategoryID;
+            pCategory->wTypeID = wTypeID;
+            pCategory->strName = strCategoryName;
+            (*pTree)[dwCategoryID] = pCategory;
+        }
+        else
+        {
+            pCategory = it->second;
+        }
+
+        SGhachaTreeItem* pItem = new SGhachaTreeItem;
+        pItem->dwItemID = dwItemID;
+        pItem->wTypeID = wTypeID;
+        pItem->strName = strItemName;
+        pItem->byValue24 = byValue;
+        pCategory->mapItems[dwItemID] = pItem;
+    }
+}
+
 // ================================================================================================
 // LoadData 0x952890
 // ================================================================================================
@@ -157,8 +247,6 @@ namespace
 //   95 / 101 refqusetreward / refeventreward  97 collectionbook_theme  98 collectionbook_item
 //   99 refrentitem  102 siegefortressreward  103 refsiegeblessbuff  104 refsiegedungeon
 //   106 groupworld_config_forclient
-// Not ported yet (their rows are skipped here; see AppCore_notes.md "Login path gaps"): 17, 26 (with
-// its after-load pass), 35, 39, 40, 52, 53, 55, 58, 66, 67, 74, 75, 76, 77, 99, 102, 104.
 BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nDataType, int nFileList)
 {
     HANDLE hFile = pFM->Open(pszPath, GENERIC_READ, 0);                // slot 11
@@ -187,6 +275,19 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
     separators.Add(0, 0);
     separators.Add(L'\t', 0);
     separators.Add(L'\r', 0);
+
+    // questcontentsdata.txt (26): the quests by code name (from questdata.txt, loaded before), and the
+    // code names the rows refer to with the ids of the quests that name them.
+    LHashMap<LWString, CQuestData*>::Type mapQuestByName;
+    CQuestData::QuestRefMap mapQuestRefs;
+    if (nDataType == 26)
+    {
+        // (GlobalDataManager.cpp line 1369 in the original)
+        if (m_mapQuest.empty() && !BSAssertDialog(__LINE__, __FILE__, "Quest is empty!!"))
+            __debugbreak();
+        for (LMap<DWORD, CQuestData*>::Type::iterator it = m_mapQuest.begin(); it != m_mapQuest.end(); ++it)
+            mapQuestByName.insert(std::make_pair(it->second->m_strCodeName, it->second));
+    }
 
     // The seekable tables keep their file open: each row's place is filed for the on-demand reader.
     int nRecordFile = -1;
@@ -458,6 +559,28 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             }
             break;
 
+        case 17:
+            if (ReadIntColumn(pLine))
+            {
+                // The goods of a tab, in file order.
+                CShopItemData* pItem = new CShopItemData;
+                pItem->ParseRecord(pLine, &separators);
+                pItem->InitializeItem();
+                DWORD dwTabID = (DWORD)pItem->GetData()->nTabID;
+                LMap<DWORD, LList<CShopItemData*>::Type*>::Type::iterator it = m_mapShopItems.find(dwTabID);
+                if (it != m_mapShopItems.end())
+                {
+                    it->second->push_back(pItem);
+                }
+                else
+                {
+                    LList<CShopItemData*>::Type* pItems = new LList<CShopItemData*>::Type;
+                    pItems->push_back(pItem);
+                    m_mapShopItems.insert(std::make_pair(dwTabID, pItems));
+                }
+            }
+            break;
+
         case 18:
             if (ReadIntColumn(pLine))
             {
@@ -552,6 +675,18 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             }
             break;
 
+        case 26:
+        {
+            // The rest of the row belongs to the quest of the code name (an unknown one is skipped).
+            LWString strCodeName;
+            pLine->ReadToken(&strCodeName, &separators, true, false);
+            LWString strKey(strCodeName);
+            LHashMap<LWString, CQuestData*>::Type::iterator it = mapQuestByName.find(strKey);
+            if (it != mapQuestByName.end())
+                it->second->ParseContents(pLine, &separators, &mapQuestRefs);
+            break;
+        }
+
         case 27:
         {
             DWORD dwKey = (DWORD)ReadIntColumn(pLine);
@@ -634,6 +769,15 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             }
             break;
 
+        case 35:
+            if ((BYTE)ReadIntColumn(pLine))
+            {
+                CRefShopdata* pShop = new CRefShopdata;
+                int nID = pShop->ParseRecord(pLine, &separators);
+                m_mapRefShop.insert(std::make_pair((DWORD)nID, pShop));
+            }
+            break;
+
         case 36:
             if ((BYTE)ReadIntColumn(pLine))
             {
@@ -667,6 +811,29 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                 LMap<DWORD, CRefShopTabGroupData*>::Type::iterator itGroup =
                     m_mapRefShopTabGroup.find((DWORD)mapping.GetData()->nTabID);
                 itShop->second->AddTabGroup(itGroup->second);
+            }
+            break;
+
+        case 39:
+            if ((BYTE)ReadIntColumn(pLine))
+            {
+                CRefPackageItemData* pPackage = new CRefPackageItemData;
+                int nID = pPackage->ParseRecord(pLine, &separators);
+                m_mapPackageItem.insert(std::make_pair((DWORD)nID, pPackage));
+            }
+            break;
+
+        case 40:
+            if ((BYTE)ReadIntColumn(pLine))
+            {
+                // The package goes into its tab's slot; the row object (and the package item it
+                // builds) is dropped. BUG(CL-1059): the tab and the package are not checked for a miss.
+                CRefShopGoodsData goods;
+                goods.ParseRecord(pLine, &separators);
+                CRefShopTabData* pTab = m_mapRefShopTab.find((DWORD)goods.GetData()->nTabID)->second;
+                CRefPackageItemData* pPackage = m_mapPackageItem.find((DWORD)goods.GetData()->nPackageID)->second;
+                pTab->SetGoodsSlot(pPackage, goods.GetData()->bySlotIndex);
+                goods.InitializeItem();
             }
             break;
 
@@ -771,6 +938,28 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                 WORD wKey = pStock->Parse(pLine, &separators);
                 m_setStockQuantityKey.insert(wKey);
                 m_mapStockQuantity.insert(std::make_pair(wKey, pStock));
+            }
+            break;
+
+        case 52:
+            if ((BYTE)ReadIntColumn(pLine))
+            {
+                // Filed by its id and by its code name.
+                CRefShopGroupData* pGroup = new CRefShopGroupData;
+                WORD wGroupID = pGroup->ParseRecord(pLine, &separators);
+                m_mapRefShopGroup.insert(std::make_pair((DWORD)wGroupID, pGroup));
+                m_mapRefShopGroupByName.insert(std::make_pair(pGroup->GetData()->strCodeName, pGroup));
+            }
+            break;
+
+        case 53:
+            if ((BYTE)ReadIntColumn(pLine))
+            {
+                // BUG(CL-1059): the group and the shop are not checked for a miss.
+                CRefMappingShopGroup mapping;
+                WORD wGroupID = mapping.ParseRecord(pLine, &separators);
+                CRefShopGroupData* pGroup = m_mapRefShopGroup.find((DWORD)wGroupID)->second;
+                pGroup->AddShop(m_mapRefShop.find((DWORD)mapping.GetData()->nShopID)->second);
             }
             break;
 
@@ -986,6 +1175,50 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                 m_pEventGuideManager->ReadCondition(pLine, &separators);
             break;
 
+        case 77:
+        {
+            // itemeffect.txt: "#section itemcodename" rows give an item code name, "#section
+            // itemtypeid" rows the four TypeID columns; then the effect, the category and a value. The
+            // section survives the call.
+            static BYTE s_byItemEffectSection = 0;          // 0xEEEAA1
+            LWString strToken;
+            ReadTokenColumn(pLine, &strToken, &separators);
+            if (IsToken(strToken, L"#section"))
+            {
+                ReadTokenColumn(pLine, &strToken, &separators);
+                if (IsToken(strToken, L"itemcodename"))
+                    s_byItemEffectSection = 1;
+                else if (IsToken(strToken, L"itemtypeid"))
+                    s_byItemEffectSection = 2;
+            }
+            else if (s_byItemEffectSection == 1)
+            {
+                // The TypeID of these entries is unused (the original leaves it uninitialised).
+                SItemEffectEntry entry;
+                entry.wTypeID = 0;
+                entry.strItemCodeName = strToken;
+                ReadTokenColumn(pLine, &entry.strEffectName, &separators);
+                BYTE byCategory = (BYTE)ReadIntColumn(pLine);
+                entry.byValue3A = (BYTE)ReadIntColumn(pLine);
+                CItemEffect::GetInstance()->AddByItemCodeName(entry, byCategory);
+            }
+            else if (s_byItemEffectSection == 2)
+            {
+                SItemEffectEntry entry;
+                WORD wTypeID1 = (WORD)_wtol(strToken.c_str());
+                WORD wTypeID2 = (WORD)ReadIntColumn(pLine);
+                WORD wTypeID3 = (WORD)ReadIntColumn(pLine);
+                WORD wTypeID4 = (WORD)ReadIntColumn(pLine);
+                ReadTokenColumn(pLine, &entry.strEffectName, &separators);
+                STypeID tid(0, (BYTE)wTypeID1, (BYTE)wTypeID2, (BYTE)wTypeID3, wTypeID4);
+                BYTE byCategory = (BYTE)ReadIntColumn(pLine);
+                entry.wTypeID = tid.wValue;
+                entry.byValue3A = (BYTE)ReadIntColumn(pLine);
+                CItemEffect::GetInstance()->AddByTypeID(entry, byCategory);
+            }
+            break;
+        }
+
         case 80:
         {
             // item_grouping.txt: "#section GROUPING_TID" rows map a type id to a group name,
@@ -1030,13 +1263,13 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                 pGroup->dwID = (DWORD)ReadIntColumn(pLine);
                 ReadTokenColumn(pLine, &pGroup->str04, &separators);
                 ReadTokenColumn(pLine, &pGroup->str20, &separators);
-                ReadTokenColumn(pLine, &pGroup->str3C, &separators);
+                ReadTokenColumn(pLine, &pGroup->strSetName, &separators);
                 ReadTokenColumn(pLine, &pGroup->str58, &separators);
                 pGroup->byValue74 = (BYTE)ReadIntColumn(pLine);
-                pGroup->dwValue78 = (DWORD)ReadIntColumn(pLine);
+                pGroup->adwBonusGroupId[0] = (DWORD)ReadIntColumn(pLine);
                 pGroup->dwValueA4 = 0;
-                for (int i = 0; i < 10; ++i)
-                    pGroup->adwValue[i] = (DWORD)ReadIntColumn(pLine);
+                for (int i = 1; i < SRefSetItemGroup::BONUS_COUNT; ++i)
+                    pGroup->adwBonusGroupId[i] = (DWORD)ReadIntColumn(pLine);
                 m_hashSetItemGroup.insert(std::make_pair(pGroup->dwID, pGroup));
             }
             break;
@@ -1389,6 +1622,209 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
             }
             break;
 
+        case 55:
+            if (ReadIntColumn(pLine))
+            {
+                // The zone by ID and by name (BARRICADE / HEADQUARTERS zones also in their own map),
+                // and an empty structure record by ID.
+                SEventZoneRecord* pZone = new SEventZoneRecord;
+                DWORD dwID = pZone->Read(pLine, &separators);
+                const LWString& strName = pZone->astrText50[1];
+                if (pZone->strZoneType == L"BARRICADE")
+                    m_mapBarricadeByName.insert(std::make_pair(strName, pZone));
+                if (pZone->strZoneType == L"HEADQUARTERS")
+                    m_mapHeadquartersByName.insert(std::make_pair(strName, pZone));
+                m_mapEventZoneByName.insert(std::make_pair(strName, pZone));
+                m_mapEventZone.insert(std::make_pair((BYTE)dwID, pZone));
+                m_mapStructure.insert(std::make_pair((BYTE)dwID, new SStructNameRecord));
+            }
+            break;
+
+        case 58:
+            if (ReadIntColumn(pLine))
+            {
+                // One record per fortress; the entry is filed under its item, the item ID in the
+                // record's list of its TypeID kind.
+                SSiegeItemForgeEntry* pEntry = new SSiegeItemForgeEntry;
+                pEntry->dwFortressID = (DWORD)ReadIntColumn(pLine);
+                pEntry->dwItemID     = (DWORD)ReadIntColumn(pLine);
+                pEntry->n64Value08   = ReadIntColumn(pLine);
+                pEntry->dwValue10    = (DWORD)ReadIntColumn(pLine);
+                pEntry->dwValue14    = (DWORD)ReadIntColumn(pLine);
+                // BUG(CL-1602): an unknown item ID is dereferenced (GetItemData asserts and returns NULL).
+                bool bTypeId3332 = GetItemData(pEntry->dwItemID)->IsTypeId_3_3_3_2();
+                LMap<DWORD, SSiegeItemForgeRecord*>::Type::iterator it = m_mapSiegeItemForge.find(pEntry->dwFortressID);
+                if (it == m_mapSiegeItemForge.end())
+                {
+                    SSiegeItemForgeRecord* pRecord = new SSiegeItemForgeRecord;
+                    pRecord->InsertEntry(pEntry->dwItemID, pEntry);
+                    if (bTypeId3332)
+                        pRecord->AddTypeId3332ItemId(pEntry->dwItemID);
+                    else
+                        pRecord->AddItemId(pEntry->dwItemID);
+                    m_mapSiegeItemForge.insert(std::make_pair(pEntry->dwFortressID, pRecord));
+                }
+                else
+                {
+                    SSiegeItemForgeRecord* pRecord = it->second;
+                    if (bTypeId3332)
+                        pRecord->AddTypeId3332ItemId(pEntry->dwItemID);
+                    else
+                        pRecord->AddItemId(pEntry->dwItemID);
+                    pRecord->InsertEntry(pEntry->dwItemID, pEntry);
+                }
+            }
+            break;
+
+        case 66:
+            if (ReadIntColumn(pLine))
+            {
+                SMagicOptionAssign* pAssign = new SMagicOptionAssign;
+                if (pAssign->Read(pLine, &separators))
+                    m_listMagicOptionAssign.push_back(pAssign);
+            }
+            break;
+
+        case 67:
+            if (!m_pGhachaTree)
+                m_pGhachaTree = new GhachaTree;     // 0x745030
+            ReadCategoryHierarchy(m_pGhachaTree, pLine, &separators);
+            break;
+
+        case 74:
+            if (ReadIntColumn(pLine))
+            {
+                // The record of column 3 gets the slot of column 4 (column 2 in it); every row makes
+                // a level record for column 2 (BUG(CL-1602): a second one for a known key is not filed
+                // and leaks).
+                DWORD dwLevelKey   = (DWORD)ReadIntColumn(pLine);
+                DWORD dwAbilityKey = (DWORD)ReadIntColumn(pLine);
+                BYTE  byIndex      = (BYTE)ReadIntColumn(pLine);
+                SItemOptAbilityRecord::SSlot slot;
+                slot.byIndex = byIndex;
+                slot.abyPad01[0] = slot.abyPad01[1] = slot.abyPad01[2] = 0;
+                slot.dwValue = dwLevelKey;
+                LMap<DWORD, SItemOptAbilityRecord*>::Type::iterator it = m_mapItemOptAbility.find(dwAbilityKey);
+                if (it != m_mapItemOptAbility.end())
+                {
+                    it->second->SetSlot(&slot, byIndex);
+                }
+                else
+                {
+                    SItemOptAbilityRecord* pRecord = new SItemOptAbilityRecord;
+                    pRecord->SetSlot(&slot, byIndex);
+                    m_mapItemOptAbility.insert(std::make_pair(dwAbilityKey, pRecord));
+                }
+                m_mapItemOptLevel.insert(std::make_pair(dwLevelKey, new SItemOptLevelRecord));
+            }
+            break;
+
+        case 75:
+        {
+            // No service column. Column 2 is in the set +0x684 and the level record of column 1.
+            DWORD dwLevelKey = (DWORD)ReadIntColumn(pLine);
+            DWORD dwValue    = (DWORD)ReadIntColumn(pLine);
+            m_setItemOptSkill.insert(dwValue);
+            LMap<DWORD, SItemOptLevelRecord*>::Type::iterator it = m_mapItemOptLevel.find(dwLevelKey);
+            if (it != m_mapItemOptLevel.end())
+                it->second->vecValueIds.push_back(dwValue);
+            break;
+        }
+
+        case 76:
+        {
+            // No service column. The row goes by value to the level record of column 1.
+            SItemOptMagicEntry entry;
+            DWORD dwLevelKey = (DWORD)ReadIntColumn(pLine);
+            entry.wValue00  = (WORD)ReadIntColumn(pLine);
+            entry.wValue02  = (WORD)ReadIntColumn(pLine);
+            entry.byValue04 = (BYTE)ReadIntColumn(pLine);
+            entry.abyPad05[0] = entry.abyPad05[1] = entry.abyPad05[2] = 0;
+            ReadTokenColumn(pLine, &entry.strText08, &separators);
+            LMap<DWORD, SItemOptLevelRecord*>::Type::iterator it = m_mapItemOptLevel.find(dwLevelKey);
+            if (it != m_mapItemOptLevel.end())
+                it->second->vecEntries.push_back(entry);
+            break;
+        }
+
+        case 99:
+        {
+            // A row with a zero service byte does not count (the original goes straight to the next
+            // line).
+            if (!(BYTE)ReadIntColumn(pLine))
+                continue;
+            LWString strCodeName;
+            ReadTokenColumn(pLine, &strCodeName, &separators);
+            ReadIntColumn(pLine);                                   // not used
+            LHashMap<LWString, SRentItemRecord*>::Type::iterator it = m_hashRentItem.find(strCodeName);
+            if (it == m_hashRentItem.end())
+            {
+                m_hashRentItem.insert(std::make_pair(strCodeName, new SRentItemRecord));
+                it = m_hashRentItem.find(strCodeName);
+            }
+            SRentItemRecord* pRent = it->second;
+            pRent->SetValue08((WORD)ReadIntColumn(pLine));
+            pRent->SetValue0A((WORD)ReadIntColumn(pLine));
+            DWORD dwFlags = (DWORD)ReadIntColumn(pLine);
+            pRent->AddFlags(dwFlags);
+            if (dwFlags & 1)
+            {
+                // The period: two "YYYY-MM-DD hh:mm:ss" columns.
+                __time32_t atTime[2];
+                for (int i = 0; i < 2; ++i)
+                {
+                    LWString strTime;
+                    ReadTokenColumn(pLine, &strTime, &separators);
+                    atTime[i] = ParseRentTime(strTime);
+                }
+                pRent->SetPeriod(atTime[0], atTime[1]);
+            }
+            if (dwFlags & 2)
+            {
+                // The duration: the rest split at blanks too; the fourth piece is minutes.
+                STRING_SEPARATORS_W blankSeparators;
+                blankSeparators.AddSeparator(0);
+                blankSeparators.AddSeparator(L'\t');
+                blankSeparators.AddSeparator(L'\r');
+                blankSeparators.AddSeparator(L' ');
+                LWString strToken;
+                pLine->ReadToken(&strToken, &blankSeparators, true, false);
+                pLine->ReadToken(&strToken, &blankSeparators, true, false);
+                ReadIntColumn(pLine);                               // not used
+                int nMinutes = ReadIntColumn(pLine);
+                pRent->SetDuration((__int64)nMinutes * 60);
+            }
+            break;
+        }
+
+        case 102:
+            if (ReadIntColumn(pLine))
+            {
+                SSiegeFortressReward* pReward = new SSiegeFortressReward;
+                pReward->Read(pLine, &separators);
+                DWORD dwFortressId = FindMapCategoryIdByName(pReward->strFortressCodeName);
+                m_mapSiegeFortressReward.insert(std::make_pair(dwFortressId, pReward));
+                m_hashSiegeFortressRewardId.insert(std::make_pair(pReward->strCodeName, dwFortressId));
+            }
+            break;
+
+        case 104:
+            if (ReadIntColumn(pLine))
+            {
+                // refsiegedungeon.txt: the world place of a fortress's reward.
+                DWORD dwFortressId = (DWORD)ReadIntColumn(pLine);
+                LMap<DWORD, SSiegeFortressReward*>::Type::iterator it = m_mapSiegeFortressReward.find(dwFortressId);
+                if (it != m_mapSiegeFortressReward.end())
+                {
+                    WORD wRegionID = (WORD)ReadIntColumn(pLine);
+                    int  nX = ReadIntColumn(pLine);
+                    int  nY = ReadIntColumn(pLine);
+                    int  nZ = ReadIntColumn(pLine);
+                    it->second->SetWorldPosition(wRegionID, nX, nY, nZ);
+                }
+            }
+            break;
+
         default:
             break;
         }
@@ -1399,6 +1835,32 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
     if (nDataType == 0)
     {
         AllocateMasterySlotTables();
+    }
+    else if (nDataType == 26)
+    {
+        // Every quest named by the rows gets the ids of the quests that name it. The walk visits each
+        // entry, so a name filed n times is handled n times (the same list each time).
+        LList<DWORD>::Type listReferrers;
+        for (CQuestData::QuestRefMap::iterator it = mapQuestRefs.begin(); it != mapQuestRefs.end(); ++it)
+        {
+            LWString strName(it->first);
+            std::pair<CQuestData::QuestRefMap::iterator, CQuestData::QuestRefMap::iterator> range =
+                mapQuestRefs.equal_range(strName);
+            for (CQuestData::QuestRefMap::iterator itRef = range.first; itRef != range.second; ++itRef)
+                listReferrers.push_back(itRef->second);
+            if (FindRecordIdByName(strName))
+            {
+                DWORD dwQuestId = FindRecordIdByName(strName);
+                FindQuest(dwQuestId)->AssignReferenceList(listReferrers);
+                listReferrers.clear();
+            }
+            else
+            {
+                // The original prints the ANSI name through an empty debug function (0x49D620).
+                // BUG(CL-1611): the ids collected for the unknown name are not dropped; they go to
+                // the next name's quest as well.
+            }
+        }
     }
     else if (nDataType == 31)
     {
@@ -1563,14 +2025,14 @@ void CGlobalDataManager::BuildSpecialItemIndex()
         SItemRecord* pRecord = pItem->GetRecord();
         if (IsSpecialIndexedItem(pRecord))
         {
-            LVector<DWORD>::Type* pRefs = new LVector<DWORD>::Type;
+            LVector<SItemReferenceEntry>::Type* pRefs = new LVector<SItemReferenceEntry>::Type;
             pItem->CollectReferences(pRefs);
             m_mapSpecialItemRefs.insert(std::make_pair(pRecord->dwID, pRefs));
         }
         if (!pRecord->Bionic() && pRecord->GetTID1() == 3 && pRecord->GetTID2() == 3
             && pRecord->GetTID3() == 11 && pRecord->GetTID4() == 8)
         {
-            LVector<DWORD>::Type* pRefs = new LVector<DWORD>::Type;
+            LVector<SItemReferenceEntry>::Type* pRefs = new LVector<SItemReferenceEntry>::Type;
             pItem->CollectReferences(pRefs);
             m_mapSpecialItemRefs.insert(std::make_pair(pRecord->dwID, pRefs));
         }
@@ -1918,6 +2380,17 @@ CItemData* CGlobalDataManager::FindItemDataOnDemand(DWORD dwRefObjId)
     return it->second;
 }
 
+// 0x93F5F0. The assert text is the original's CP949 bytes ("item:%d" in Korean).
+SItemRecord* CGlobalDataManager::GetItemData(DWORD dwRefItemId)
+{
+    CItemData* pItem = FindItemDataOnDemand(dwRefItemId);
+    if (pItem)
+        return pItem->GetRecord();
+    if (!BSAssertDialog(__LINE__, __FILE__, "\xBE\xC6\xC0\xCC\xC5\xDB:%d", dwRefItemId))
+        __debugbreak();
+    return NULL;
+}
+
 // 0x93F370
 CCharacterData* CGlobalDataManager::FindCharacterDataOnDemand(DWORD dwRefObjId)
 {
@@ -1966,6 +2439,170 @@ DWORD CGlobalDataManager::GetItemIdByWideName(LPCWSTR pszCodeName)
     if (!pItem)
         return 0;
     return pItem->GetRecord()->dwID;
+}
+
+// 0x926560
+CRefShopdata* CGlobalDataManager::FindShopByName(const LWString& strCodeName)
+{
+    for (LMap<DWORD, CRefShopdata*>::Type::iterator it = m_mapRefShop.begin(); it != m_mapRefShop.end(); ++it)
+    {
+        if (it->second->GetData()->strCodeName == strCodeName)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x926670
+CRefShopTabGroupData* CGlobalDataManager::FindShopTabGroupByName(const LWString& strCodeName)
+{
+    for (LMap<DWORD, CRefShopTabGroupData*>::Type::iterator it = m_mapRefShopTabGroup.begin();
+         it != m_mapRefShopTabGroup.end(); ++it)
+    {
+        if (it->second->GetData()->strCodeName == strCodeName)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x9260B0
+SRefShopTabData* CGlobalDataManager::FindShopTabByName(const LWString& strCodeName)
+{
+    for (LMap<DWORD, CRefShopTabData*>::Type::iterator it = m_mapRefShopTab.begin(); it != m_mapRefShopTab.end(); ++it)
+    {
+        if (it->second->GetData()->strCodeName == strCodeName)
+            return it->second->GetData();
+    }
+    return NULL;
+}
+
+// 0x926880
+CRefPackageItemData* CGlobalDataManager::FindPackageByName(const LWString& strCodeName)
+{
+    for (LMap<DWORD, CRefPackageItemData*>::Type::iterator it = m_mapPackageItem.begin();
+         it != m_mapPackageItem.end(); ++it)
+    {
+        if (it->second->GetData()->strCodeName == strCodeName)
+            return it->second;
+    }
+    return NULL;
+}
+
+// ================================================================================================
+// The quest finders (questcontentsdata.txt, SQuest)
+// ================================================================================================
+
+// 0x938140
+CQuestData* CGlobalDataManager::FindQuest(DWORD dwQuestId)
+{
+    LMap<DWORD, CQuestData*>::Type::iterator it = m_mapQuest.find(dwQuestId);
+    return it != m_mapQuest.end() ? it->second : NULL;
+}
+
+// 0x926EC0
+DWORD CGlobalDataManager::FindRecordIdByName(LWString strCodeName)
+{
+    for (LMap<DWORD, CQuestData*>::Type::iterator it = m_mapQuest.begin(); it != m_mapQuest.end(); ++it)
+    {
+        if (it->second->m_strCodeName == strCodeName)
+            return it->second->m_dwId;
+    }
+    return 0;
+}
+
+// ================================================================================================
+// The item option finders (CSOItem / CSOPackageItem)
+// ================================================================================================
+
+// 0x9380C0
+CMagicOptionData* CGlobalDataManager::FindMagicOption(DWORD dwId)
+{
+    LMap<DWORD, CMagicOptionData*>::Type::iterator it = m_mapMagicOption.find(dwId);
+    return it != m_mapMagicOption.end() ? it->second : NULL;
+}
+
+// 0x938120. BUG(CL-1605): FindMagicOption's NULL is dereferenced.
+SMagicOptionRecord* CGlobalDataManager::GetMagicOptionRecord(DWORD dwId)
+{
+    return FindMagicOption(dwId)->GetData();
+}
+
+// 0x926A20
+SMagicOptionRecord* CGlobalDataManager::FindMagicOptionByName(const LWString& strName)
+{
+    for (LMap<DWORD, CMagicOptionData*>::Type::iterator it = m_mapMagicOption.begin();
+         it != m_mapMagicOption.end(); ++it)
+    {
+        if (it->second->GetData()->strMOptName128 == strName)
+            return it->second->GetData();
+    }
+    return NULL;
+}
+
+// 0x926CD0
+SMagicOptionAssign* CGlobalDataManager::FindMagicOptionAssign(BYTE byTID3, BYTE byTID4)
+{
+    for (LList<SMagicOptionAssign*>::Type::iterator it = m_listMagicOptionAssign.begin();
+         it != m_listMagicOptionAssign.end(); ++it)
+    {
+        SMagicOptionAssign* pAssign = *it;
+        if (pAssign->abyKey[1] == byTID3 && pAssign->abyKey[2] == byTID4)
+            return pAssign;
+    }
+    return NULL;
+}
+
+// 0x937E60
+CRefPackageItemData* CGlobalDataManager::FindPackageItem(DWORD dwPackageId)
+{
+    LMap<DWORD, CRefPackageItemData*>::Type::iterator it = m_mapPackageItem.find(dwPackageId);
+    return it != m_mapPackageItem.end() ? it->second : NULL;
+}
+
+// 0x941280
+SRefSetItemGroup* CGlobalDataManager::FindSetItemGroup(DWORD dwSetId)
+{
+    LHashMap<DWORD, SRefSetItemGroup*>::Type::iterator it = m_hashSetItemGroup.find(dwSetId);
+    return it != m_hashSetItemGroup.end() ? it->second : NULL;
+}
+
+// 0x9412E0
+void CGlobalDataManager::CollectMagicOptGroups(DWORD dwGroupId, LList<SMagicOptGroupRecord*>::Type* pOut)
+{
+    std::pair<LMultiMap<DWORD, SMagicOptGroupRecord*>::Type::iterator,
+              LMultiMap<DWORD, SMagicOptGroupRecord*>::Type::iterator> range =
+        m_mapMagicOptGroup.equal_range(dwGroupId);
+    for (LMultiMap<DWORD, SMagicOptGroupRecord*>::Type::iterator it = range.first; it != range.second; ++it)
+        pOut->push_back(it->second);
+}
+
+// 0x926340. A linear search over the by-name map, comparing the records' code names.
+CRefShopGroupData* CGlobalDataManager::FindShopGroupByName(const LWString& strCodeName)
+{
+    for (LMap<LWString, CRefShopGroupData*>::Type::iterator it = m_mapRefShopGroupByName.begin();
+         it != m_mapRefShopGroupByName.end(); ++it)
+    {
+        if (it->second->GetData()->strCodeName == strCodeName)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x9383E0
+SEventZoneRecord* CGlobalDataManager::FindEventZone(BYTE byZoneId)
+{
+    LMap<BYTE, SEventZoneRecord*>::Type::iterator it = m_mapEventZone.find(byZoneId);
+    if (it == m_mapEventZone.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x938A10
+SStructNameRecord* CGlobalDataManager::FindStructure(BYTE byZoneId)
+{
+    LMap<BYTE, SStructNameRecord*>::Type::iterator it = m_mapStructure.find(byZoneId);
+    if (it == m_mapStructure.end())
+        return NULL;
+    return it->second;
 }
 
 // 0x9417F0
@@ -2104,4 +2741,535 @@ void CGlobalDataManager::ParseObjectVariant(CStringProcessW* pLine, STRING_SEPAR
         __debugbreak();
     variant.byPriority = (BYTE)dwPriority;
     m_mapObjectVariant.insert(std::make_pair(*pdwResult, variant));
+}
+
+// ================================================================================================
+// The skill, item and character rows (LoadData / LoadRecordOnDemand)
+// ================================================================================================
+
+// 0x936E40
+DWORD CGlobalDataManager::CreateAndRegisterSkillRecord(CStringProcessW* pLine)
+{
+    CSkillData* pSkill = new CSkillData;
+    DWORD dwID = pSkill->ParseRecord(pLine, &m_separators);
+    m_mapSkill.insert(std::make_pair(dwID, pSkill));
+    return dwID;
+}
+
+// 0x93EDD0. A known OrgObjCodeName resolves to its ID at once (ResolveLinkedObjectIds does the rest
+// after the table).
+DWORD CGlobalDataManager::LoadItemRecord(CStringProcessW* pLine)
+{
+    CItemData* pItem = new CItemData;
+    DWORD dwID = pItem->Parse(pLine, &m_separators);
+    m_dsItemMap.insert(std::make_pair(dwID, pItem));
+    SItemRecord* pRecord = pItem->GetRecord();
+    if (!pRecord->strOrgObjCodeName.empty())
+    {
+        LHashMap<LString, DWORD>::Type::iterator it =
+            m_pItemIdByName->find(WideToLString(pRecord->strOrgObjCodeName));
+        if (it != m_pItemIdByName->end())
+            pRecord->dwOrgObjID = it->second;
+    }
+    return dwID;
+}
+
+// 0x93EC90
+DWORD CGlobalDataManager::LoadCharacterRecord(CStringProcessW* pLine)
+{
+    CCharacterData* pCharacter = new CCharacterData;
+    DWORD dwID = pCharacter->Parse(pLine, &m_separators);
+    m_dsCharacterMap.insert(std::make_pair(dwID, pCharacter));
+    SCharacterRecord* pRecord = pCharacter->GetRecord();
+    if (!pRecord->strOrgObjCodeName.empty())
+    {
+        LHashMap<LString, DWORD>::Type::iterator it =
+            m_pCharacterIdByName->find(WideToLString(pRecord->strOrgObjCodeName));
+        if (it != m_pCharacterIdByName->end())
+            pRecord->dwOrgObjID = it->second;
+    }
+    return dwID;
+}
+
+// ================================================================================================
+// Skills: on-demand records, indexes, mastery slots, level links and chains
+// ================================================================================================
+
+// 0x93F250
+CSkillData* CGlobalDataManager::FindSkillDataOnDemand(DWORD dwSkillId)
+{
+    LMap<DWORD, CSkillData*>::Type::iterator it = m_mapSkill.find(dwSkillId);
+    if (it == m_mapSkill.end())
+    {
+        if (!LoadRecordOnDemand(RECORD_FILE_SKILL, dwSkillId))
+            return NULL;
+        it = m_mapSkill.find(dwSkillId);
+        ResolveRelatedSkill(it->second);
+    }
+    return it->second;
+}
+
+// 0x93F5D0
+SSkillRecord* CGlobalDataManager::GetSkillData(DWORD dwSkillId)
+{
+    return FindSkillDataOnDemand(dwSkillId)->GetRecord();
+}
+
+// 0x93F630
+SCharacterRecord* CGlobalDataManager::GetCharacterData(DWORD dwRefObjId)
+{
+    return FindCharacterDataOnDemand(dwRefObjId)->GetRecord();
+}
+
+namespace
+{
+    // ResolveRelatedSkill: the imbue skill of map whose imbue value is nearest to dwValue (closer
+    // than *pnBestDiff); every skill of the map is read on demand.
+    void FindNearestImbueSkill(CGlobalDataManager* pMgr, LMap<DWORD, DWORD>::Type& mapImbue, DWORD dwValue,
+                               CSkillData** ppBest, int* pnBestDiff)
+    {
+        for (LMap<DWORD, DWORD>::Type::iterator it = mapImbue.begin(); it != mapImbue.end(); ++it)
+        {
+            CSkillData* pSkill = pMgr->FindSkillDataOnDemand(it->second);
+            int nDiff = abs((int)(it->first - dwValue));
+            if (nDiff < *pnBestDiff)
+            {
+                *ppBest = pSkill;
+                *pnBestDiff = nDiff;
+            }
+        }
+    }
+
+    // The code names of the skills ResolveRelatedSkill links: "T" or "H", then "SKIL".
+    bool IsImbueLinkedSkill(const LWString& strCode)
+    {
+        const wchar_t* pszCode = strCode.c_str();
+        return (pszCode[0] == L'T' || pszCode[0] == L'H') && wcsncmp(pszCode + 1, L"SKILL", 4) == 0;
+    }
+}
+
+// 0x925B00. The nearest value over the cold (two slots), fire and lightning imbue tables, starting
+// below 1000.
+void CGlobalDataManager::ResolveRelatedSkill(CSkillData* pSkill)
+{
+    SSkillRecord* pRecord = pSkill->GetRecord();
+    pRecord->dwIdleEffectId = 0;
+    if (!IsImbueLinkedSkill(pRecord->strBasicCode))
+        return;
+
+    CSkillData* pBest = NULL;
+    int nBestDiff = 1000;
+    const SSkillParamPointers& params = pSkill->m_params;
+    if (params.pColdImbue1)
+        FindNearestImbueSkill(this, m_mapColdImbueSkills, *params.pColdImbue1, &pBest, &nBestDiff);
+    if (params.pColdImbue2)
+        FindNearestImbueSkill(this, m_mapColdImbueSkills, *params.pColdImbue2, &pBest, &nBestDiff);
+    if (params.pFireImbue)
+        FindNearestImbueSkill(this, m_mapFireImbueSkills, *params.pFireImbue, &pBest, &nBestDiff);
+    if (params.pLightningImbue)
+        FindNearestImbueSkill(this, m_mapLightningImbueSkills, *params.pLightningImbue, &pBest, &nBestDiff);
+    if (pBest)
+        pRecord->dwIdleEffectId = pBest->GetRecord()->dwID;
+}
+
+// 0x937010
+CMasteryData* CGlobalDataManager::FindMasteryData(DWORD dwMasteryId)
+{
+    LMap<DWORD, CMasteryData*>::Type::iterator it = m_mapMastery.find(dwMasteryId);
+    if (it == m_mapMastery.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x8D83A0: the tables are in the mastery map's order (AllocateMasterySlotTables).
+SMasterySlotTable* CGlobalDataManager::FindMasterySlotTable(DWORD dwMasteryId)
+{
+    int nTables = (int)m_mapMastery.size();
+    for (int i = 0; i < nTables; ++i)
+    {
+        if (m_pMasterySlotTables[i].dwMasteryID == dwMasteryId)
+            return &m_pMasterySlotTables[i];
+    }
+    return NULL;
+}
+
+namespace
+{
+    // BuildSkillIndexes: the skill IDs of key in map (a new vector for a new key).
+    void AppendSkillId(LMap<DWORD, LVector<DWORD>::Type*>::Type& map, DWORD dwKey, DWORD dwSkillId)
+    {
+        LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator it = map.find(dwKey);
+        if (it == map.end())
+        {
+            LVector<DWORD>::Type* pIds = new LVector<DWORD>::Type;
+            pIds->push_back(dwSkillId);
+            map.insert(std::make_pair(dwKey, pIds));
+        }
+        else
+        {
+            it->second->push_back(dwSkillId);
+        }
+    }
+
+    bool CodeContains(const LWString& strCode, const wchar_t* pszPart, size_t nLength)
+    {
+        return strCode.find(pszPart, 0, nLength) != LWString::npos;
+    }
+}
+
+// 0x945B60. Every skill by its group and its first mastery; the imbue skills by their imbue value.
+// Quirk: a skill with an imbue slot whose code lacks that imbue's name skips its later slots.
+void CGlobalDataManager::BuildSkillIndexes()
+{
+    for (LMap<DWORD, CSkillData*>::Type::iterator it = m_mapSkill.begin(); it != m_mapSkill.end(); ++it)
+    {
+        CSkillData* pSkill = it->second;
+        SSkillRecord* pRecord = pSkill->GetRecord();
+        DWORD dwID = pRecord->dwID;
+        AppendSkillId(m_mapSkillIdsByGroup, pRecord->dwGroupID, dwID);
+
+        DWORD dwMastery = pRecord->adwReqCommonMastery[0];
+        if (dwMastery)
+        {
+            LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator itMastery = m_mapSkillIdsByMastery.find(dwMastery);
+            LVector<DWORD>::Type* pIds;
+            if (itMastery == m_mapSkillIdsByMastery.end())
+            {
+                pIds = new LVector<DWORD>::Type;
+                m_mapSkillIdsByMastery[dwMastery] = pIds;
+            }
+            else
+            {
+                pIds = itMastery->second;
+            }
+            pIds->push_back(pRecord->dwID);
+        }
+
+        if (!pRecord->dwGroupID)
+            continue;
+        const SSkillParamPointers& params = pSkill->m_params;
+        if (params.pColdImbue1)
+        {
+            if (!CodeContains(pRecord->strBasicCode, L"COLD_GIGONGTA", 13))
+                continue;
+            m_mapColdImbueSkills.insert(std::make_pair(*params.pColdImbue1, pRecord->dwID));
+        }
+        if (params.pColdImbue2)
+        {
+            if (!CodeContains(pRecord->strBasicCode, L"COLD_GIGONGTA", 13))
+                continue;
+            m_mapColdImbueSkills.insert(std::make_pair(*params.pColdImbue2, pRecord->dwID));
+        }
+        if (params.pFireImbue)
+        {
+            if (!CodeContains(pRecord->strBasicCode, L"FIRE_GIGONGTA", 13))
+                continue;
+            m_mapFireImbueSkills.insert(std::make_pair(*params.pFireImbue, pRecord->dwID));
+        }
+        if (params.pLightningImbue)
+        {
+            if (CodeContains(pRecord->strBasicCode, L"LIGHTNING_GIGONGTA", 18))
+                m_mapLightningImbueSkills.insert(std::make_pair(*params.pLightningImbue, pRecord->dwID));
+        }
+    }
+}
+
+// 0x946040. The skills in descending ID order (the first skill of a window cell keeps it).
+void CGlobalDataManager::PopulateMasterySkillSlots()
+{
+    for (LMap<DWORD, CSkillData*>::Type::reverse_iterator it = m_mapSkill.rbegin(); it != m_mapSkill.rend(); ++it)
+    {
+        CSkillData* pSkill = it->second;
+        SSkillRecord* pRecord = pSkill->GetRecord();
+        CMasteryData* pMastery = FindMasteryData(pRecord->adwReqCommonMastery[0]);
+        if (!pMastery)
+            continue;
+        SMasterySlotTable* pTable = FindMasterySlotTable((DWORD)pMastery->GetData()->nID);
+        if (pTable && pSkill->IsEnabled())
+            pTable->AddSlot(pRecord->dwUISkillColumn, pRecord->dwUISkillRow, pRecord->dwID,
+                            pRecord->byBasicLevel, pRecord->dwGroupID);
+    }
+}
+
+// 0x9512E0
+void CGlobalDataManager::RebuildSkillLinks(SPlayerSkillLists* pLists)
+{
+    for (SPlayerSkillLists::EntryMap::iterator it = pLists->masteries.begin(); it != pLists->masteries.end(); ++it)
+    {
+        LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator itIds = m_mapSkillIdsByMastery.find(it->second->dwId);
+        if (itIds == m_mapSkillIdsByMastery.end())
+            continue;
+        LVector<DWORD>::Type* pIds = itIds->second;
+        for (size_t i = 0; i < pIds->size(); ++i)
+            g_GlobalDataManager.FindSkillDataOnDemand((*pIds)[i])->ClearLevelLinks();
+    }
+    BuildSkillLevelLinks();
+    BuildSkillChains();
+}
+
+// 0x9509B0. BUG(CL-1600): the line of a required skill group and the slot table of a required
+// skill's mastery are used without a check (no learnable skill in that group / no such mastery).
+void CGlobalDataManager::BuildSkillLevelLinks()
+{
+    // The learnable skills by group.
+    SkillLines lines;
+    for (LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator it = m_mapSkillIdsByGroup.begin();
+         it != m_mapSkillIdsByGroup.end(); ++it)
+    {
+        LVector<DWORD>::Type* pIds = it->second;
+        for (size_t i = 0; i < pIds->size(); ++i)
+        {
+            CSkillData* pSkill = FindSkillDataOnDemand((*pIds)[i]);
+            SSkillRecord* pRecord = pSkill->GetRecord();
+            if (!pSkill->IsEnabled())
+                continue;
+            SkillLines::iterator itLine = lines.find(pRecord->dwGroupID);
+            if (itLine != lines.end())
+            {
+                itLine->second->insert(std::make_pair(pRecord->dwID, pSkill));
+            }
+            else
+            {
+                SkillsById* pLine = new SkillsById;
+                pLine->insert(std::make_pair(pRecord->dwID, pSkill));
+                lines.insert(std::make_pair(pRecord->dwGroupID, pLine));
+            }
+        }
+    }
+
+    // The required skills (group and level) are the previous levels; a required skill shown in its
+    // mastery's window also gets this skill as a next level. Then the line one level lower.
+    for (LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator it = m_mapSkillIdsByGroup.begin();
+         it != m_mapSkillIdsByGroup.end(); ++it)
+    {
+        LVector<DWORD>::Type* pIds = it->second;
+        for (size_t i = 0; i < pIds->size(); ++i)
+        {
+            CSkillData* pSkill = FindSkillDataOnDemand((*pIds)[i]);
+            if (!pSkill->IsEnabled())
+                continue;
+            SSkillRecord* pRecord = pSkill->GetRecord();
+            for (int nReq = 0; nReq < 3; ++nReq)
+            {
+                if (!pRecord->adwReqLearnSkill[nReq])
+                    continue;
+                SkillsById* pLine = lines.find(pRecord->adwReqLearnSkill[nReq])->second;
+                for (SkillsById::iterator itReq = pLine->begin(); itReq != pLine->end(); ++itReq)
+                {
+                    CSkillData* pRequired = itReq->second;
+                    SSkillRecord* pRequiredRecord = pRequired->GetRecord();
+                    if (pRequiredRecord->byBasicLevel != pRecord->abyReqLearnSkillLevel[nReq])
+                        continue;
+                    pSkill->AddPreviousLevel(pRequired);
+                    SMasterySlotTable* pTable = FindMasterySlotTable(pRequiredRecord->adwReqCommonMastery[0]);
+                    if (pTable->ContainsSkill(pRequiredRecord->dwID))
+                        pRequired->AddNextLevel(pSkill);
+                }
+            }
+            LinkAdjacentSkillLevels(&lines, pSkill);
+        }
+    }
+
+    for (SkillLines::iterator it = lines.begin(); it != lines.end(); ++it)
+        delete it->second;
+}
+
+// 0x937850
+void CGlobalDataManager::LinkAdjacentSkillLevels(SkillLines* pLines, CSkillData* pSkill)
+{
+    SSkillRecord* pRecord = pSkill->GetRecord();
+    SkillsById* pLine = pLines->find(pRecord->dwGroupID)->second;
+    for (SkillsById::iterator it = pLine->begin(); it != pLine->end(); ++it)
+    {
+        CSkillData* pOther = it->second;
+        if (pRecord->byBasicLevel > 1 && pOther->GetRecord()->byBasicLevel == pRecord->byBasicLevel - 1)
+        {
+            pSkill->AddPreviousLevel(pOther);
+            pOther->AddNextLevel(pSkill);
+        }
+    }
+}
+
+// 0x93F540. A skill with a chain code that no chain reached yet starts one.
+void CGlobalDataManager::BuildSkillChains()
+{
+    for (LMap<DWORD, CSkillData*>::Type::iterator it = m_mapSkill.begin(); it != m_mapSkill.end(); ++it)
+    {
+        SSkillRecord* pRecord = it->second->GetRecord();
+        if (pRecord->dwBasicChainCode && !pRecord->dwChainRootID)
+        {
+            pRecord->dwChainRootID = pRecord->dwID;
+            PropagateSkillChainIds(pRecord->dwID, pRecord->dwID, pRecord->dwBasicChainCode);
+        }
+    }
+}
+
+// 0x9374A0. Only the loaded skills (no on-demand read); the walk ends at an unknown ID or a skill
+// without a chain code.
+void CGlobalDataManager::PropagateSkillChainIds(DWORD dwRootId, DWORD dwPrevId, DWORD dwNextId)
+{
+    for (;;)
+    {
+        LMap<DWORD, CSkillData*>::Type::iterator it = m_mapSkill.find(dwNextId);
+        if (it == m_mapSkill.end())
+            return;
+        SSkillRecord* pRecord = it->second->GetRecord();
+        pRecord->dwChainRootID = dwRootId;
+        pRecord->dwChainPrevID = dwPrevId;
+        if (!pRecord->dwBasicChainCode)
+            return;
+        dwPrevId = pRecord->dwID;
+        dwNextId = pRecord->dwBasicChainCode;
+    }
+}
+
+// ================================================================================================
+// Item references, shops, siege fortresses and the small lookups
+// ================================================================================================
+
+// 0x941140. An item without a record is dereferenced (GetItemData asserts and returns NULL).
+void CGlobalDataManager::AttachSpecialItemReferences()
+{
+    for (LMap<DWORD, LVector<SItemReferenceEntry>::Type*>::Type::iterator it = m_mapSpecialItemRefs.begin();
+         it != m_mapSpecialItemRefs.end(); ++it)
+        GetItemData(it->first)->pSpecialItemRefs = it->second;
+}
+
+// 0x926240: a linear search of the shop groups.
+CRefShopGroupData* CGlobalDataManager::FindShopGroupByNpcId(DWORD dwNpcId)
+{
+    for (LMap<DWORD, CRefShopGroupData*>::Type::iterator it = m_mapRefShopGroup.begin();
+         it != m_mapRefShopGroup.end(); ++it)
+    {
+        if (it->second->GetData()->dwNpcID == dwNpcId)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x9413F0. NPC -> shop group -> shops -> tab groups -> tabs -> goods (up to the first empty slot)
+// -> package items. BUG(CL-1601): a special NPC without a shop group, and an item id without a
+// record, are dereferenced unchecked.
+void CGlobalDataManager::AssignShopNpcIdsToItems()
+{
+    for (size_t nNpc = 0; nNpc < m_vecSpecialNpc.size(); ++nNpc)
+    {
+        DWORD dwNpcId = *m_vecSpecialNpc[nNpc];
+        LVector<CRefShopdata*>::Type& vecShops = FindShopGroupByNpcId(dwNpcId)->GetData()->vecShops;
+        for (LVector<CRefShopdata*>::Type::iterator itShop = vecShops.begin(); itShop != vecShops.end(); ++itShop)
+        {
+            LVector<CRefShopTabGroupData*>::Type& vecTabGroups = (*itShop)->GetData()->vecTabGroups;
+            for (LVector<CRefShopTabGroupData*>::Type::iterator itGroup = vecTabGroups.begin();
+                 itGroup != vecTabGroups.end(); ++itGroup)
+            {
+                LVector<CRefShopTabData*>::Type& vecTabs = (*itGroup)->GetData()->vecTabs;
+                for (LVector<CRefShopTabData*>::Type::iterator itTab = vecTabs.begin(); itTab != vecTabs.end(); ++itTab)
+                {
+                    LVector<CSOPackageItem*>::Type& vecGoods = (*itTab)->GetData()->vecGoods;
+                    for (LVector<CSOPackageItem*>::Type::iterator itGoods = vecGoods.begin();
+                         itGoods != vecGoods.end() && *itGoods; ++itGoods)
+                    {
+                        CSOPackageItem::ItemVec& vecItems = *(*itGoods)->GetItems();
+                        for (size_t i = 0; i < vecItems.size(); ++i)
+                            FindItemDataOnDemand(vecItems[i]->GetRefItemId())->GetRecord()->dwShopNpcID = dwNpcId;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// 0x9274C0. The record's name key through the text table, its quotes resolved (0x8C7110).
+LWString CGlobalDataManager::GetSiegeFortressName(DWORD dwFortressId)
+{
+    for (LMap<DWORD, SSiegeFortressRecord*>::Type::iterator it = m_mapSiegeFortress.begin();
+         it != m_mapSiegeFortress.end(); ++it)
+    {
+        if (it->second->dwID == dwFortressId)
+        {
+            const LWString* pText = g_TextStringManager.GetText(it->second->strNameStrID);
+            return WStringFromQuotedLine(pText->c_str());
+        }
+    }
+    return LWString(L"");
+}
+
+// 0x939A60
+BYTE CGlobalDataManager::IsFortressWarActive(DWORD dwFortressId)
+{
+    LMap<DWORD, BYTE>::Type::iterator it = m_mapFortressState.find(dwFortressId);
+    if (it == m_mapFortressState.end())
+        return 0;
+    return it->second & 1;
+}
+
+// 0x939F70
+LWString CGlobalDataManager::GetFortressGuildName(DWORD dwFortressId)
+{
+    LMap<DWORD, LWString>::Type::iterator it = m_mapFortressGuildName.find(dwFortressId);
+    if (it == m_mapFortressGuildName.end())
+        return LWString(L"");
+    return it->second;
+}
+
+// 0x93A610. A fortress without an owner (empty name) never matches.
+DWORD CGlobalDataManager::FindFortressIdByGuildName(LWString strGuildName)
+{
+    for (LMap<DWORD, LWString>::Type::iterator it = m_mapFortressGuildName.begin();
+         it != m_mapFortressGuildName.end(); ++it)
+    {
+        LWString strOwner = it->second;
+        if (!strOwner.empty() && strOwner == strGuildName)
+            return it->first;
+    }
+    return 0;
+}
+
+// 0x941000. The title key through the text table (an unknown level gives the text of L"").
+LWString CGlobalDataManager::GetHwanTitle(BYTE byHwanLevel, BYTE nIndex)
+{
+    LWString strTitle;
+    LMap<BYTE, LVector<LWString>::Type>::Type::iterator it = m_mapHwanLevel.find(byHwanLevel);
+    if (it != m_mapHwanLevel.end())
+    {
+        LVector<LWString>::Type vecTitles = it->second;
+        strTitle = vecTitles[nIndex];
+    }
+    strTitle = *g_TextStringManager.GetText(strTitle);
+    return strTitle;
+}
+
+// 0x938A70. The value row of the world's config group (gameworldconfigdata.txt) named
+// strValueCodeName.
+LWString CGlobalDataManager::GetGameWorldConfigString(WORD wWorldId, LWString strValueCodeName)
+{
+    LMap<WORD, SGameWorldData*>::Type::iterator it = m_mapGameWorld.find(wWorldId);
+    if (it == m_mapGameWorld.end())
+        return LWString(L"");
+    SGameWorldData* pWorld = it->second;
+    for (LVector<SGameWorldConfigData*>::Type::iterator itConfig = m_vecGameWorldConfig.begin();
+         itConfig != m_vecGameWorldConfig.end(); ++itConfig)
+    {
+        SGameWorldConfigData* pConfig = *itConfig;
+        if (pWorld->strConfigGroupCodeName == pConfig->strGroupCodeName
+            && strValueCodeName == pConfig->strValueCodeName)
+            return pConfig->strValue;
+    }
+    return LWString(L"");
+}
+
+// 0x93F460
+SNpcCustomizationRecord* CGlobalDataManager::FindNpcCustomization(LWString strCodeName)
+{
+    LHashMap<LWString, SNpcCustomizationRecord*>::Type::iterator it = m_hashNpcCustomization.find(strCodeName);
+    if (it == m_hashNpcCustomization.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x8CBC20
+void CGlobalDataManager::SetShownGuideMask(ULONGLONG qwMask)
+{
+    if (m_pEventGuideManager)
+        m_pEventGuideManager->qwMask = qwMask;
 }

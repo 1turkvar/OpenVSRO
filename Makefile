@@ -1536,6 +1536,8 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavEdge.obj \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\JArchiveFm.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\WStringFromQuotedLine.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CItemEffect.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPhysiqueModifier.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDropItemManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCObjAnimation.obj \
@@ -1572,6 +1574,13 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefScrapOfPackageItemData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefShopTabData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefShopTabGroupData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CShopItemData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefShopdata.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\SPackagePaymentData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefPackageItemData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefShopGoodsData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefShopGroupData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefMappingShopGroup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CRefTreatItemOfShop.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CShopItemStockPeriod.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CShopItemStockQuantity.obj \
@@ -1581,6 +1590,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CTeleportBuilding.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CCharacterData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CItemData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Data\CSkillData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_LocalInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WorldMap_MapInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\TeleportData.obj \
@@ -1622,6 +1632,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ResourceMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CObjChild.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CSObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CSOItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CSOPackageItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SRentItemRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STimerListNode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIEntity.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManager.obj \
@@ -1789,6 +1803,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMasterySlotTable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SSiegeFortressRecord.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SSiegeFortressReward.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SMagicOptionAssign.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SItemOptAbilityRecord.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEventZoneRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMagicOptGroupRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorld.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorldSlotArray.obj \

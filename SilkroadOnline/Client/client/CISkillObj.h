@@ -5,7 +5,7 @@
 #include "CIGIDObject.h"
 
 class CMsgStreamBuffer;
-struct SSkillDataView;
+class CSkillData;
 struct SSkillRowView;
 struct SEffectInstanceView;
 
@@ -69,7 +69,7 @@ public:
 public:
     DWORD                   m_bDetected;    // +0x254 the local player sees through the stealth (OnTimer)
     DWORD                   m_dwSkillId;    // +0x258 spawn data
-    SSkillDataView*         m_pSkillData;   // +0x25C the skill record (stealth levels)
+    CSkillData*             m_pSkillData;   // +0x25C the skill record (stealth levels)
     const SSkillRowView*    m_pSkillRow;    // +0x260 the skill table row (the visual)
     SEffectInstanceView*    m_pEffect;      // +0x264 the running effect (VISUAL_EFFECT), else NULL
 

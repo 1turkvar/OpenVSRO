@@ -1,6 +1,6 @@
 #include "CDataManager.h"
 
-#include "Data/RefShopLookups.h"            // g_GlobalDataManager + GetItemData / SItemDataView (0x93F5F0)
+#include "Data/RefShopLookups.h"            // g_GlobalDataManager + GetItemData / SItemRecord (0x93F5F0)
 #include "CharacterVisualChangeForeign.h"   // SCharacterEntityView, Context, sub_A609F0/sub_A5FB90, refresh
 
 typedef CharacterVisualChange::Condition  Condition;
@@ -47,18 +47,18 @@ DWORD CharacterVisualChange::CDataManager::FindOptimizeClothVisual(DWORD dwValue
 // visual slot), every other qualifying item uses the Item probe.
 DWORD CharacterVisualChange::CDataManager::FindVisualForItem(DWORD dwItemId)
 {
-    SItemDataView* pItem = g_GlobalDataManager.GetItemData(dwItemId);   // 0x93F5F0 on g_GlobalDataManager
+    SItemRecord* pItem = g_GlobalDataManager.GetItemData(dwItemId);   // 0x93F5F0 on g_GlobalDataManager
     if (!pItem)
         return 0;
 
-    WORD wType = pItem->wPackedTypeId;             // packed TID bitfield at item+0x00
+    WORD wType = pItem->wTypeBits;             // packed TID bitfield at item+0x00
     if ((wType & 2) != 0 || (wType & 0x1C) != 0xC || (wType & 0x60) != 0x20)
         return 0;                                   // not an equippable visual-change item
 
     if ((wType & 0x780) == 0x680)                   // avatar item
     {
         m_condAvartar.m_dwTypeId     = wType;
-        m_condAvartar.m_dwVisualSlot = pItem->dwAvatarVisualSlot;   // item+0x544
+        m_condAvartar.m_dwVisualSlot = pItem->dwItemCategoryMask;   // item+0x544
         return FindMatchingVisual(&m_condAvartar);
     }
 

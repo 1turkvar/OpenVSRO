@@ -1,3 +1,4 @@
+#include "NavMesh_new/RegionManagerBody.h"   // SNavCallBack (winsock2.h before windows.h)
 #include "CICATStruct.h"
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "CEntityManager.h"
@@ -17,9 +18,8 @@
 #include "SGInterfaceView.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "CGEffSoundBody.h"                  // g_pSoundBody
-#include "SEventZoneRuleView.h"
-#include "SEventZoneAnchorView.h"
-#include "SStructNameRecordView.h"
+#include "SEventZoneRecord.h"
+#include "SStructNameRecord.h"
 #include "SStructureStageEffect.h"
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
@@ -384,7 +384,7 @@ void CICATStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
     if (g_Game.m_settings.bLodDebug)
     {
         LWString strName;
-        SStructNameRecordView* pNameRecord = g_GlobalDataManager.FindRecordAt1412((BYTE)m_dwStructId);
+        SStructNameRecord* pNameRecord = g_GlobalDataManager.FindStructure((BYTE)m_dwStructId);
         strName.assign(*g_TextStringManager.GetText(pNameRecord->strNameKey), 0, LWString::npos);
         wchar_t szLine[kDebugBufferChars];
         swprintf_s(szLine, kDebugBufferChars, L"%s [ %d ] [%s]", L"[Debug] OnEntered", m_dwStructId,
@@ -416,8 +416,8 @@ void CICATStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
     LoadReferenceModel(1);                          // slot 24
 
     // The structure stands at the height of its zone's anchor.
-    SEventZoneRuleView* pZone = g_GlobalDataManager.FindRecordAt1364((BYTE)m_dwStructId);
-    m_movement.serverPos.place.y = pZone->pAnchor->fHeight;
+    SEventZoneRecord* pZone = g_GlobalDataManager.FindEventZone((BYTE)m_dwStructId);
+    m_movement.serverPos.place.y = pZone->pZoneObject->m_fY;
     SetWorldPosition(&m_movement.serverPos.place);  // slot 37
 
     if (!GetCompoundObj() && !BSAssertDialog(kLineCompoundObj, s_szATStructFile, "GetCompoundObj()"))

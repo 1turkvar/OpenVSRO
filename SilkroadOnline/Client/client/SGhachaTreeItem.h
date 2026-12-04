@@ -10,10 +10,11 @@
 // SGhachaTreeCategory. No vptr, name ours.
 struct SGhachaTreeItem
 {
-    DWORD       dwValue00;          // +00
-    DWORD       dwValue04;          // +04
-    LWString    strName;            // +08
-    BYTE        byValue24;          // +24
+    WORD        wTypeID;            // +00 the packed TypeID of the row (columns 2..5)
+    WORD        wPad02;             // +02 not written
+    DWORD       dwItemID;           // +04 column 8 (the category's key)
+    LWString    strName;            // +08 column 9
+    BYTE        byValue24;          // +24 column 10
     BYTE        _pad25[3];
 };
 

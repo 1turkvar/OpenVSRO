@@ -3,6 +3,9 @@
 #include <windows.h>
 #include <stddef.h>
 
+class CShopItemData;    // Data/CShopItemData.h
+class CSOItem;          // CSOItem.h
+
 // CMallItemData (RTTI .?AVCMallItemData@@, vftable 0x00DE11B0, 1 slot). Polymorphic root, no base.
 // A mall shop-item record: a reference to a CShopItemData plus packed mall values and flags. The one
 // vtable slot is the scalar deleting destructor; the non-deleting destructor only resets the vptr, so
@@ -22,13 +25,13 @@ public:
 
     // 0x0097FA20: DEAD in the original (no callers). Stores four of the fields; kept for fidelity.
     // Returns the stored value04 with its low byte replaced by flag09 (the original EAX shape).
-    int SetShopItemData(int value04, char flag08, char flag09, int shopItemRef);
+    int SetShopItemData(int value04, char flag08, char flag09, CShopItemData* pShopItem);
 
     // 0x0097FA80: return the borrowed CShopItemData reference at +0x0C.
-    int GetShopItem();
+    CShopItemData* GetShopItem();
 
-    // 0x0097FAA0: fetch the +0x0C CShopItemData reference and tail-call its accessor at 0x0095EFF0.
-    int GetReferencedShopValue();
+    // 0x0097FAA0: the CSOItem of the +0x0C CShopItemData (CShopItemData::GetItem 0x0095EFF0).
+    CSOItem* GetReferencedShopValue();
 
 public:
     int           m_value04;        // +0x04
@@ -36,7 +39,7 @@ public:
     unsigned char m_flag09;         // +0x09
     unsigned char m_pad0A;          // +0x0A: untouched
     unsigned char m_pad0B;          // +0x0B
-    int           m_shopItemRef;    // +0x0C: borrowed CShopItemData reference (not owned)
+    CShopItemData* m_shopItemRef;   // +0x0C: borrowed CShopItemData reference (not owned)
     int           m_value10;        // +0x10
     int           m_value14;        // +0x14
     int           m_value18;        // +0x18

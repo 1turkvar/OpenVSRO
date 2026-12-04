@@ -23,7 +23,7 @@ WORD CShopItemStockQuantity::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* 
 
     pLine->ReadToken(&strToken, pSeparators, true, false);
     // BUG(CL-SHOP-NULLDEREF): mapping lookup result dereferenced without a null check.
-    m_Data.wGroupID = g_GlobalDataManager.FindShopMappingByName(strToken)->GetData()->wGroupID;
+    m_Data.wGroupID = g_GlobalDataManager.FindShopGroupByName(strToken)->GetData()->wGroupID;
 
     pLine->ReadToken(&strToken, pSeparators, true, false);
     // BUG(CL-SHOP-NULLDEREF): package lookup result dereferenced without a null check.
