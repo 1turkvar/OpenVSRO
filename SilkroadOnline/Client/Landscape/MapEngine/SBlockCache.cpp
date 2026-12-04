@@ -304,7 +304,8 @@ void SBlockCache::BuildTerrainLayer(int nLayer)
                     if ( itObject->wValue <= rand() % 100 || !itObject->pModel )
                         continue;
 
-                    // The rest of the original's entry is not initialised (only the first fade byte).
+                    // BUG(CL-1074): the original leaves the rest of the fade (and +0x51) uninitialised;
+                    // the rewrite zeroes the record.
                     SBlockDetailEntry entry;
                     memset(&entry, 0, sizeof(entry));
                     entry.pModel = itObject->pModel;
@@ -389,6 +390,7 @@ void SBlockCache::BuildTerrainLayer(int nLayer)
                                                 layout.aLayer[nLayer].nHeight, 1, D3DFMT_A1R5G5B5,
                                                 D3DPOOL_MANAGED);
     D3DLOCKED_RECT lockedRect;
+    // BUG(CL-1073): neither the layout (-1 before OnDeviceCreated) nor the texture is checked.
     if ( pLayer->pAlphaAtlas->LockRect(0, &lockedRect, NULL, 0) != D3D_OK )
         return;
 
