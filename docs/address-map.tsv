@@ -22150,3 +22150,25 @@ sro_client	0x84a1b0	sub_84A1B0	CPSilkroad::GetClassMetadataValue (vslot 1)
 sro_client	0x84a610	sub_84A610	CPSilkroad::OnTimer (vslot 5)
 sro_client	0x849c60	sub_849C60	CPSilkroad::UpdateChildrenAndOrder (vslot 12)
 sro_client	0x849c20	sub_849C20	CPSilkroad::ShowQuitDialog (vslot 40)
+sro_client	0x8629a0	sub_8629A0	CPSOuterInterface::CPSOuterInterface
+sro_client	0x8628b0	sub_8628B0	CPSOuterInterface::~CPSOuterInterface
+sro_client	0x862aa0	sub_862AA0	CPSOuterInterface::`scalar deleting destructor' (vslot 2)
+sro_client	0x862ac0	sub_862AC0	CPSOuterInterface::CreateObject
+sro_client	0x860c40	sub_860C40	CPSOuterInterface::DestroyObject
+sro_client	0x862980	sub_862980	CPSOuterInterface::GetClassMetadataAddress (vslot 0)
+sro_client	0x862990	sub_862990	CPSOuterInterface::GetClassMetadataValue (vslot 1)
+sro_client	0x860c60	sub_860C60	CPSOuterInterface::OnTimer (vslot 5)
+sro_client	0x860cc0	sub_860CC0	CPSOuterInterface::UpdateChildrenAndOrder (vslot 12, per-frame Update)
+sro_client	0x860ed0	sub_860ED0	CPSOuterInterface::DispatchEnabledPhases (vslot 13, Render)
+sro_client	0x862450	sub_862450	CPSOuterInterface::ShowQuitDialog (vslot 40)
+sro_client	0x860ca0	sub_860CA0	CPSOuterInterface::GetLogTextColor
+sro_client	0x8611d0	sub_8611D0	CPSOuterInterface::HandleDisconnect
+sro_client	0x8613b0	sub_8613B0	CPSOuterInterface::ShowErrorMessage
+sro_client	0x861850	sub_861850	CPSOuterInterface::ShowLocalizedMessageBox
+sro_client	0x861890	sub_861890	CPSOuterInterface::ShowCodedError
+sro_client	0x8619e0	sub_8619E0	CPSOuterInterface::ShowLocalizedError
+sro_client	0x861a20	sub_861A20	CPSOuterInterface::ShowMessage
+sro_client	0x861a40	sub_861A40	CPSOuterInterface::HandleCharacterCreationError
+sro_client	0x8622a0	sub_8622A0	CPSOuterInterface::SetInputBlocked
+sro_client	0x862410	sub_862410	CPSOuterInterface::AdjustInputLockCount
+sro_client	0x8626e0	sub_8626E0	CPSOuterInterface::SetInputBlockExceptions
