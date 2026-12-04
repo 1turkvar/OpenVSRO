@@ -206,3 +206,8 @@ C_ASSERT(offsetof(CIGIDObject, m_fModelHeight)      == 0x228);
 C_ASSERT(offsetof(CIGIDObject, m_blend22C)         == 0x22C);
 C_ASSERT(offsetof(CIGIDObject, m_fDistanceToPlayer) == 0x24C);
 C_ASSERT(offsetof(CIGIDObject, m_dwUnknown250)      == 0x250);
+
+// 0x4FB510 (index name SetActiveIdAndRefreshList; a free function): make wRegionId the origin region of
+// the world coordinates (g_wOriginRegionId, the world's current region) and recompute the world
+// position of every CIGIDObject.
+void SetOriginRegion(WORD wRegionId);

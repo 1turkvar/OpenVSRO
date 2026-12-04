@@ -22858,3 +22858,9 @@ sro_client	0xbaa110	sub_BAA110	SNGFont::CreateFaces
 sro_client	0xbaa0c0	sub_BAA0C0	SNGFont::MeasureWideString
 sro_client	0x8c9c30	sub_8C9C30	CTextStringManager::GetText
 sro_client	0x8ca6a0	sub_8CA6A0	CTextStringManager::CTextStringManager (unported; g_TextStringManager 0xEEDE90)
+sro_client	0xbb7930	sub_BB7930	ReadRegistryString
+sro_client	0xbb79d0	sub_BB79D0	WriteRegistryString
+sro_client	0x854790	sub_854790	FindWideSubstring
+sro_client	0x849c70	sub_849C70	ScaleInterfaceToViewport
+sro_client	0x834bc0	sub_834BC0	DispatchOptionalClientCallback
+sro_client	0x4fb510	sub_4FB510	SetOriginRegion

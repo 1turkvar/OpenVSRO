@@ -1601,6 +1601,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\StringProcessW.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\StringLineReaderW.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\FrameTime.obj \
+	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\RegistryString.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\ETimeHighPerformance.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\TimeSleep.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\FrameTimeSmoother.obj \
@@ -1848,6 +1849,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimDummy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CProcess.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSilkroad.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPSCharacterCreateEurope.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSOuterInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSLogo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSVersionCheck.obj \

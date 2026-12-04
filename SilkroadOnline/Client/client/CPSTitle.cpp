@@ -30,6 +30,11 @@
 #include "CIFStatic.h"                          // the overlay / text labels, the version label
 #include "CIFEdit.h"                            // the account / password edits (41 / 42)
 #include "CTextStringManager.h"                 // g_TextStringManager: the UI texts
+#include "CPSilkroad.h"                         // ScaleInterfaceToViewport
+#include "CPSCharacterCreateEurope.h"           // FindWideSubstring
+#include "ClientMsg.h"                          // DispatchOptionalClientCallback (the camera frame)
+#include "CIGIDObject.h"                        // SetOriginRegion (the intro camera's region)
+#include "gfx/gfxmainframe/RegistryString.h"    // Read / WriteRegistryString (the last server)
 #include "CGFontTexture.h"                      // the version label's colour
 #include "CMsgHooker.h"                         // g_pMsgHooker
 #include "CControler.h"                         // g_szScreenShotTag
@@ -64,11 +69,6 @@ extern int g_bUnityServer;
 // The cached render-state setter of the device wrapper.
 extern int  (__thiscall* CachedRenderStateSet)(void* pWrapper, int nState, int nValue);          // 0x471360
 
-// Free functions (unported).
-// 0x834BC0: forward the camera frame to the sound listener at 0x00EED340 (its slot 4) when it exists.
-extern void DispatchOptionalClientCallback(const D3DXVECTOR3* pPosition, const D3DXVECTOR3* pFront,
-                                           const D3DXVECTOR3* pTop);
-
 // --- login screen (ProcessPacket / OnCreate and their helpers) ---------------------------------------
 
 // Runtime-class records (defined with the class registration; CIFButton's comes with CIFButton.h).
@@ -82,18 +82,6 @@ extern int g_nSelectedShardId;
 // CIFMessageBox (unported). pfnOnButton: the plain function a button of the box calls.
 extern void (__thiscall* CIFMessageBox_SwitchBoxType)(CGWnd* pBox, int nType);                             // 0x643C20
 extern void (__thiscall* CIFMessageBox_SetupMessageBox)(CGWnd* pBox, int nType, void (*pfnOnButton)());    // 0x644C90
-
-// Free functions (unported).
-// 0x849C70: scale an interface window from the 1024x768 layout to the screen.
-extern void ScaleInterfaceToViewport(CIFWnd* pWnd, int nZero);
-// 0x4FB510: make wRegionId the active region and refresh the region list (the intro camera's region).
-extern void SetActiveIdAndRefreshList(WORD wRegionId);
-// 0xBB7930 / 0xBB79D0: read / write a registry string value (nonzero on success).
-extern int  ReadRegistryString(HKEY hRoot, const char* pszKey, const char* pszValue, BYTE* pData,
-                               DWORD* pcbData);
-extern int  WriteRegistryString(HKEY hRoot, const char* pszKey, const char* pszValue, const BYTE* pData);
-// 0x854790: the BYTE offset (not the character index) of the first pszFind in psz, -1 when none.
-extern int  FindWideSubstring(const wchar_t* psz, const wchar_t* pszFind);
 
 namespace
 {
@@ -886,7 +874,7 @@ char CPSTitle::OnCreate(int nParam)
     D3DXVECTOR3 vPosition(1035.6f, 126.8f, 2134.7f);              // 0xDD8D98 / 0xDD8D94 / 0xDD8D90
     float afTrack[4] = { -0.334f, 5.894f, 0.017f, 10.0f };        // 0xDD8D8C / 0xDD8D88 / 0xDD8D84 / 0xD81A88
     g_Intro.GetLastCameraKeyframe(&wRegionId, &vPosition, afTrack);
-    SetActiveIdAndRefreshList(wRegionId);
+    SetOriginRegion(wRegionId);
     SGFXCamera& camera = g_pMainFrame->m_Camera;
     camera.vLookAt   = vPosition;
     camera.fPitch    = afTrack[0];

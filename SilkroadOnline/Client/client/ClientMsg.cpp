@@ -38,3 +38,30 @@ CMsgStreamBuffer* CClientMsg::PopFrontStream()
     m_listRecv.pop_front();
     return p;
 }
+
+namespace
+{
+    // The camera-frame listener: an object with the callback in its vtable slot 4 (class unknown).
+    struct SCameraFrameListenerView
+    {
+        struct Vtbl
+        {
+            void* reserved_00_03[4];                                                    // slots 0..3
+            // slot 4 (+0x10)
+            void (__thiscall* OnCameraFrame)(SCameraFrameListenerView* pListener, const D3DXVECTOR3* pPosition,
+                                             const D3DXVECTOR3* pFront, const D3DXVECTOR3* pTop);
+        };
+        const Vtbl* vfptr;   // +0x00
+    };
+}
+
+// 0x00EED340: read only by DispatchOptionalClientCallback; never assigned in this client.
+static SCameraFrameListenerView* g_pCameraFrameListener = NULL;
+
+// 0x834BC0
+void DispatchOptionalClientCallback(const D3DXVECTOR3* pPosition, const D3DXVECTOR3* pFront,
+                                    const D3DXVECTOR3* pTop)
+{
+    if ( g_pCameraFrameListener )
+        g_pCameraFrameListener->vfptr->OnCameraFrame(g_pCameraFrameListener, pPosition, pFront, pTop);
+}
