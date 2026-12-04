@@ -181,6 +181,12 @@ public:
     // 0x938A10 (index name FindRecordAt1412): the record of byKey in the map at +0x584
     // (std::map<BYTE, record*>), NULL on a miss; CICATStruct's debug line names a structure with it.
     SStructNameRecordView*     FindRecordAt1412(BYTE byKey);                     // 0x938A10
+
+    // --- unity servers (event\unity_server.txt, read by CPSTitle::LoadServerList) ---
+    // 0x8CB920: the server-name map at +0x4E4 (std::map<WORD, LWString>, 0x30-byte nodes).
+    LMap<WORD, LWString>::Type* GetUnityServerMap();                             // 0x8CB920
+    // 0x940400 (index lib:stl): the map's entry of wServerId = strName.
+    void                       AddUnityServer(WORD wServerId, LWString strName); // 0x940400
 };
 
 extern CGlobalDataManager g_GlobalDataManager;   // 0xEEDF08

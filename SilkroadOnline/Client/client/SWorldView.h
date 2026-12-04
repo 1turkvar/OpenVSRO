@@ -36,7 +36,11 @@ struct SWorldView
         void* reserved_09_13[5];                                                         // slots 9..13
         // slot 14 (+0x38): drop the world's region / object caches (CPSQuit::Update on the way out).
         void (__thiscall* ResetWorldCaches)(SWorldView* pWorld);
-        void* reserved_15_42[28];                                                        // slots 15..42
+        void* reserved_15_19[5];                                                         // slots 15..19
+        // slot 20 (+0x50): set the time of day (fraction of the day; CPSTitle::OnCreate picks one of
+        // four) with nZero 0.
+        void (__thiscall* SetTimeOfDay)(SWorldView* pWorld, float fDayFraction, int nZero);
+        void* reserved_21_42[22];                                                        // slots 21..42
         // slot 43 (+0xAC): switch world option nOption on / off (CICharactor turns option 25 on while
         // a model whose record has flag 0x01 is loaded, and off when it is removed).
         void (__thiscall* SetOption)(SWorldView* pWorld, int nOption, int bEnable);
