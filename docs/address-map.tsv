@@ -21757,3 +21757,15 @@ sro_client	0x56dea0	sub_56DEA0	CIRuntimeStruct::GetClassMetadataAddress (vslot 0
 sro_client	0x56deb0	sub_56DEB0	CIRuntimeStruct::GetClassMetadataValue (vslot 1)
 sro_client	0x56dfa0	sub_56DFA0	CIRuntimeStruct::ReadSpawnData (vslot 25)
 sro_client	0x535520	sub_535520	CIGIDObject::IntersectRay (vslot 33)
+sro_client	0x9ea6b0	sub_9EA6B0	CITeleportGate::CITeleportGate
+sro_client	0x9ea610	sub_9EA610	CITeleportGate::~CITeleportGate
+sro_client	0x9ea7f0	sub_9EA7F0	CITeleportGate::~CITeleportGate (scalar deleting, vslot 2)
+sro_client	0x9ea810	sub_9EA810	CITeleportGate::CreateObject
+sro_client	0x9e9ad0	sub_9E9AD0	CITeleportGate::DestroyObject
+sro_client	0x9ea690	sub_9EA690	CITeleportGate::GetClassMetadataAddress (vslot 0)
+sro_client	0x9ea6a0	sub_9EA6A0	CITeleportGate::GetClassMetadataValue (vslot 1)
+sro_client	0x9e9eb0	sub_9E9EB0	CITeleportGate::ReadSpawnData (vslot 25)
+sro_client	0x9e9b60	sub_9E9B60	CITeleportGate::IntersectRay (vslot 33)
+sro_client	0x9ea880	sub_9EA880	CITeleportGate::BuildTooltip
+sro_client	0x9e9af0	sub_9E9AF0	CITeleportGate::HasRequiredItem (inline)
+sro_client	0x9e9cf0	sub_9E9CF0	STeleportGateTexts::~STeleportGateTexts (compiler-generated)
