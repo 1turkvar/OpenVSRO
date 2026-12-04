@@ -1863,6 +1863,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGameOptions.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SDisplayConfig.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SDisplaySettings.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ClientOptions.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STimeCheck.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SClientSettings.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextureCache.obj \
