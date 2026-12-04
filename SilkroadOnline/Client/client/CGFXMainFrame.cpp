@@ -21,8 +21,6 @@ SGWndRuntimeClass g_CGFXMainFrameRuntimeClass("CGFXMainFrame", CGFXMainFrame::Cr
                                               &g_CObjChildRuntimeClass, sizeof(CGFXMainFrame), 0);
 
 
-// SNGFont (CNGFontCharManager.h): DeleteObject of its 4 HFONTs (unported face helper).
-extern void  (__thiscall* SNGFont_ReleaseFonts)(SNGFont* self);             // 0xBA9F80 DeleteObject x4
 
 CGFXMainFrame*  g_pMainFrame = NULL;     // 0x0110F7D0
 CControler*     g_pControler = NULL;     // 0x0110F7D4
@@ -122,7 +120,7 @@ CGFXMainFrame::~CGFXMainFrame()
     for ( LVector<SNGFont*>::Type::iterator it = m_fonts.begin(); it != m_fonts.end(); ++it )
     {
         SNGFont* pFont = *it;
-        SNGFont_ReleaseFonts(pFont);   // called before the null test, as in the original
+        pFont->ReleaseFonts();         // called before the null test, as in the original
         if ( pFont )
         {
             pFont->name.~LString();

@@ -32,7 +32,6 @@ extern void* g_pNGFontAtlas_11123CD;   // 0x11123CD (atlas-manager object; "this
 extern void  (__thiscall* InitializeFontObjectString)(SNGFont* self);       // 0x468A50 ctor-string init
 extern int   (__thiscall* SNGFont_CreateFaces)(SNGFont* self, int height, short pointSize,
                                                const char* name, char a, char b, char c); // 0xBAA110
-extern void  (__thiscall* SNGFont_ReleaseFonts)(SNGFont* self);             // 0xBA9F80 DeleteObject x4
 
 // ---- device DCs ------------------------------------------------------------
 HDC g_hFontDC_1119FFC = NULL;           // 0x1119FFC  CreateCompatibleDC(engine DC); font rasterisation
@@ -255,6 +254,20 @@ int CNGFontCharManager::CreateAndRegisterFont(const char* name, int height, shor
     return 0;
 }
 
+// 0xBA9F80
+BOOL SNGFont::ReleaseFonts()
+{
+    for (int i = 0; i < 4; ++i)
+    {
+        if (hFont[i])
+        {
+            DeleteObject(hFont[i]);
+            hFont[i] = NULL;
+        }
+    }
+    return TRUE;
+}
+
 // 0x4928B0 (index name "ClearGlyphResources" is misleading: it destroys fonts, not glyphs)
 void CNGFontCharManager::DestroyFonts()
 {
@@ -263,7 +276,7 @@ void CNGFontCharManager::DestroyFonts()
         SNGFont* p = *it;
         if (p)
         {
-            SNGFont_ReleaseFonts(p);   // DeleteObject of the 4 HFONTs
+            p->ReleaseFonts();         // DeleteObject of the 4 HFONTs
             p->name.~LString();        // 0x468AA0 (the name string, then raw free below)
             free(p);                   // ::operator new maps to malloc; paired with free
         }

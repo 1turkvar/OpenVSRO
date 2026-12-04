@@ -68,6 +68,10 @@ struct SNGFont
     BYTE        pad25[3];            // +0x25
     HFONT       hFont[4];            // +0x28  normal / italic / bold / underline
     TEXTMETRICA tm[4];               // +0x38  (4 * 0x38 = 0xE0)
+
+    // 0xBA9F80: DeleteObject each created HFONT and clear it. TRUE. (Called by CGFXMainFrame's destructor
+    // before its NULL test of the face, so the original runs it on a NULL face too.)
+    BOOL ReleaseFonts();
 };
 C_ASSERT(sizeof(SNGFont)          == 0x118);
 C_ASSERT(offsetof(SNGFont, name)  == 0x08);

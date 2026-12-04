@@ -22346,3 +22346,4 @@ sro_client	0x49d630	sub_49D630	BSDebugSetOutputCallback
 sro_client	0x49e470	sub_49E470	BSDebugSetAssertCallback
 sro_client	0x49e450	sub_49E450	BSDebugSetFlags
 sro_client	0x49dba0	sub_49DBA0	BSDebugLoadDbgHelp
+sro_client	0xba9f80	sub_BA9F80	SNGFont::ReleaseFonts
