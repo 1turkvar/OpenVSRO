@@ -26495,3 +26495,37 @@ sro_client	0x607c80	sub_607C80	CNIFSummonPartyUserWnd::SummonSelectedUser
 sro_client	0x6076d0	sub_6076D0	CNIFSummonPartyUserWnd::OnSummonConfirmation
 sro_client	0x609ac0	sub_609AC0	CNIFSummonPartyUserWnd::RefreshSlots
 sro_client	0x607630	sub_607630	CNIFSummonPartyUserSlot::IsSummonable
+sro_client	0x5b29b0	sub_5B29B0	CNIFGuildWar::CreateObject
+sro_client	0x5ad710	sub_5AD710	CNIFGuildWar::DestroyObject
+sro_client	0x5b23c0	sub_5B23C0	CNIFGuildWar::CNIFGuildWar
+sro_client	0x5af9d0	sub_5AF9D0	CNIFGuildWar::~CNIFGuildWar
+sro_client	0x5afbe0	sub_5AFBE0	CNIFGuildWar::`scalar deleting destructor'
+sro_client	0x5afb50	sub_5AFB50	CNIFGuildWar::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5afb40	sub_5AFB40	CNIFGuildWar::GetClassMetadataAddress
+sro_client	0x5afb60	sub_5AFB60	CNIFGuildWar::GetClassMetadataValue
+sro_client	0x5ad770	sub_5AD770	CNIFGuildWar::GetSharedDispatchMetadata
+sro_client	0x5ae220	sub_5AE220	CNIFGuildWar::OnTimer
+sro_client	0x5b3980	sub_5B3980	CNIFGuildWar::SetVisible
+sro_client	0x5b1610	sub_5B1610	CNIFGuildWar::OnMouseWheel
+sro_client	0x5b39b0	sub_5B39B0	CNIFGuildWar::OnBindControls
+sro_client	0x5b17f0	sub_5B17F0	CNIFGuildWar::EnsureRowsInitialized
+sro_client	0x5b3930	loc_5B3930	CNIFGuildWar::OnSortButtonClicked
+sro_client	0x5b1520	loc_5B1520	CNIFGuildWar::RefreshVisibleContributions
+sro_client	0x5b1810	sub_5B1810	CNIFGuildWar::SelectGuild
+sro_client	0x5b2d80	sub_5B2D80	CNIFGuildWar::RegisterGuildSlot
+sro_client	0x5b2e90	sub_5B2E90	CNIFGuildWar::RegisterContributionSlot
+sro_client	0x5b24c0	sub_5B24C0	CNIFGuildWar::ClearPendingWars
+sro_client	0x5b2a20	sub_5B2A20	CNIFGuildWar::AddPendingWar
+sro_client	0x5b2500	sub_5B2500	CNIFGuildWar::RemovePendingWar
+sro_client	0x5b3a70	sub_5B3A70	CNIFGuildWar::ResetSelection
+sro_client	0x5ad780	sub_5AD780	CNIFGuildWar::TickTimeLeft
+sro_client	0x5af160	sub_5AF160	CNIFGuildWar::RefreshSelectedInfoPanel
+sro_client	0x5b1720	sub_5B1720	CNIFGuildWar::RefreshEntryRows
+sro_client	0x5b3100	sub_5B3100	CNIFGuildWar::SortContributions
+sro_client	0x5b2a80	sub_5B2A80	CNIFGuildWar::OnGuildWarStarted
+sro_client	0x5afc70	sub_5AFC70	CNIFGuildWar::OnGuildWarKill
+sro_client	0x5b25a0	sub_5B25A0	CNIFGuildWar::OnGuildWarEnded
+sro_client	0x5af760	sub_5AF760	CNIFGuildWar::OnGuildWarChanged
+sro_client	0x5b3c50	sub_5B3C50	GetHostileGuildWnd (CNIFGuildWar.cpp helper, thiscall on the community window)
+sro_client	0x5b0970	sub_5B0970	CNIFGuildWarSlot::SetGuild
+sro_client	0x5bbef0	sub_5BBEF0	CNIFHostileGuild::SetEndWarEnabled

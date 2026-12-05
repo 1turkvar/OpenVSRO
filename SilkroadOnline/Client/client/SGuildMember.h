@@ -13,7 +13,7 @@ struct SGuildMember
     // 0x98AE90
     SGuildMember()
         : dwMemberId(0), dwRefObjId(0), by24(1), by25(0), by26(0), by27(0), dw28(0), dw2C(0),
-          dwDonatedPoints(0), dw34(0), dw38(0), dwRank(0), byAuthority(0)
+          dwDonatedPoints(0), dwWarKills(0), dwWarDeaths(0), dwRank(0), byAuthority(0)
     {
     }
 
@@ -27,8 +27,8 @@ struct SGuildMember
     DWORD    dw28;              // +0x28
     DWORD    dw2C;              // +0x2C
     DWORD    dwDonatedPoints;   // +0x30 shown by CNIFContributionSlot (control 505); the rank key
-    DWORD    dw34;              // +0x34 (not set by the constructor; zeroed here)
-    DWORD    dw38;              // +0x38 (not set by the constructor; zeroed here)
+    DWORD    dwWarKills;        // +0x34 guild-war kills (CNIFGuildWar::OnGuildWarKill; not set by the constructor)
+    DWORD    dwWarDeaths;       // +0x38 guild-war deaths (CNIFGuildWar::OnGuildWarKill; not set by the constructor)
     DWORD    dwRank;            // +0x3C the contribution rank (RecomputeGuildMemberRanks: 1 for the
                                 //        most points, equal points share a rank); shown by
                                 //        CNIFContributionSlot (control 504)

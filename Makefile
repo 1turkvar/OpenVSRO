@@ -1984,6 +1984,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildWarSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildWar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFContributionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBlockSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeSlot.obj \

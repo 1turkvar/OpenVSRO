@@ -1,5 +1,8 @@
 #include "CNIFGuildWarSlot.h"
 #include "CNIFStatic.h"
+#include "CNIFGuildWar.h"                       // the row's parent
+#include "CCharacterDependentData.h"            // g_charDependentData (0xEEEBD8)
+#include "SHostileGuildInfo.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -14,12 +17,6 @@ SGWndRuntimeClass g_CNIFGuildWarSlotRuntimeClass("CNIFGuildWarSlot", CNIFGuildWa
 // OnBindControls (0x5B2FA0), stored by the dynamic initializer 0xD67C00; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
 extern BYTE g_CNIFGuildWarSlotMessageMap_D91E14;
-
-// --- foreign (unported): CNIFGuildWar, the row's parent ---
-// Select the guild dwGuildId.
-extern void (__thiscall* CNIFGuildWar_SelectGuild)(CGWnd* pWarWnd, DWORD dwGuildId);                  // 0x5B1810
-// Take pSlot as one of the guild list's rows.
-extern void (__thiscall* CNIFGuildWar_RegisterGuildSlot)(CGWnd* pWarWnd, CNIFGuildWarSlot* pSlot);    // 0x5B2D80
 
 namespace
 {
@@ -85,7 +82,7 @@ void* CNIFGuildWarSlot::GetSharedDispatchMetadata()
 char CNIFGuildWarSlot::DispatchInputTree(MSG* pMsg)
 {
     if ( pMsg->message == WM_LBUTTONDOWN && m_dwGuildId )
-        CNIFGuildWar_SelectGuild(GetParent(), m_dwGuildId);
+        static_cast<CNIFGuildWar*>(GetParent())->SelectGuild(m_dwGuildId);
     return 1;
 }
 
@@ -94,7 +91,7 @@ int CNIFGuildWarSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgume
 {
     m_pMark = static_cast<CNIFStatic*>(FindChildById(CONTROL_MARK));
     m_pMark->SetVisible(0);
-    CNIFGuildWar_RegisterGuildSlot(GetParent(), this);
+    static_cast<CNIFGuildWar*>(GetParent())->RegisterGuildSlot(this);
     return 0;
 }
 
@@ -109,6 +106,23 @@ void CNIFGuildWarSlot::UpdateSelection(DWORD dwSelectedGuildId)
     else
     {
         m_bSelected = 0;
+        SetPrimaryTextureName(LString(kPlainBarTexture), 0, 0);
+    }
+}
+
+// 0x5B0970: the mark (control 518) shows the hostile guild's name of war dwWarId; an empty row hides
+// it and takes the plain bar texture (the selection flag is left as it is).
+void CNIFGuildWarSlot::SetGuild(DWORD dwWarId)
+{
+    m_dwGuildId = dwWarId;
+    if ( dwWarId )
+    {
+        m_pMark->SetText(g_charDependentData.FindHostileGuild(dwWarId)->strHostileGuildName.c_str());
+        m_pMark->SetVisible(1);
+    }
+    else
+    {
+        m_pMark->SetVisible(0);
         SetPrimaryTextureName(LString(kPlainBarTexture), 0, 0);
     }
 }

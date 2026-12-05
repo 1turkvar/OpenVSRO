@@ -52,6 +52,8 @@ public:
     // 0x5B0A20: the highlighted bar when this row shows dwSelectedGuildId, else the plain one (an empty
     // row matches a selection of 0).
     void UpdateSelection(DWORD dwSelectedGuildId);
+    // 0x5B0970: show war dwWarId (its hostile guild's name on the mark), 0 for an empty row.
+    void SetGuild(DWORD dwWarId);
 
 public:
     DWORD       m_dwGuildId;       // +0x4E4 0: an empty row (the war window sets it)

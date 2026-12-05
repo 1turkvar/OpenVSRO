@@ -1,5 +1,6 @@
 #include "CNIFContributionSlot.h"
 #include "CNIFStatic.h"
+#include "CNIFGuildWar.h"                       // the row's parent
 #include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
 #include "SGuildMember.h"
 #include "SGWndRuntimeClass.h"
@@ -16,10 +17,6 @@ SGWndRuntimeClass g_CNIFContributionSlotRuntimeClass("CNIFContributionSlot", CNI
 // handler, OnBindControls (0x5B2FE0), stored by the dynamic initializer 0xD67C80; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
 extern BYTE g_CNIFContributionSlotMessageMap_D91E1C;
-
-// --- foreign (unported) ---
-// CNIFGuildWar (the row's parent): take pSlot as one of the contribution list's rows.
-extern void (__thiscall* CNIFGuildWar_RegisterContributionSlot)(CGWnd* pWarWnd, CNIFContributionSlot* pSlot); // 0x5B2E90
 
 namespace
 {
@@ -92,7 +89,7 @@ int CNIFContributionSlot::OnBindControls(const int* /*pInfo*/, const void* /*pAr
     m_pName->SetVisible(0);
     m_pLevel->SetVisible(0);
     m_pDonatedPoints->SetVisible(0);
-    CNIFGuildWar_RegisterContributionSlot(GetParent(), this);
+    static_cast<CNIFGuildWar*>(GetParent())->RegisterContributionSlot(this);
     return 0;
 }
 
