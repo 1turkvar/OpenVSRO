@@ -1942,6 +1942,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIBDynamicW.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__SQuestContents.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraSlid.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CCameraScenario.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDDJD3D.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDDJFile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFGlobal.obj \
@@ -2041,6 +2042,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGScript.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SScriptCameraShake.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEventGuideCondition.obj \

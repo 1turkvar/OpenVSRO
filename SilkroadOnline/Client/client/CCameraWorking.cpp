@@ -71,6 +71,20 @@ int CCameraWorking::AddKey(float fTime, const float* pPosition, const float* pTr
     return posTrack.InsertKey(fTime, pPosition);
 }
 
+// 0x4E68C0
+int CCameraWorking::AddKeyInRegion(float fTime, WORD wRegionId, const float* pPosition, const float* pTrack)
+{
+    float position[3] = { pPosition[0], pPosition[1], pPosition[2] };
+    if ( baseRegionId != wRegionId )
+    {
+        const int nDeltaX = (int)LOBYTE(wRegionId) - (int)LOBYTE(baseRegionId);
+        const int nDeltaZ = (int)HIBYTE(wRegionId) - (int)HIBYTE(baseRegionId);
+        position[0] = (float)nDeltaX * kRegionSize + position[0];
+        position[2] = kRegionSize * (float)nDeltaZ + position[2];
+    }
+    return AddKey(fTime, position, pTrack);
+}
+
 // 0x4E5BF0
 void CCameraWorking::Advance(float fSeconds)
 {

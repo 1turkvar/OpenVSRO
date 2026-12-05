@@ -16,7 +16,7 @@ class CIEntity;
 class CIObject;
 class CICharactor;
 class CIFWnd;
-class CCameraWorking;
+class CCameraScenario;
 struct sIFStaticFade;
 struct SGWndRuntimeClass;
 
@@ -75,8 +75,29 @@ public:
     // 0x503D30: aim the script camera at m_pCameraTarget, lifted by the local player's height for the
     // game camera's zoom (whose distance it takes).
     void  UpdateCameraTarget();
-    // 0x506BC0: move the script camera along the camera track m_pCameraTrack.
+    // 0x506BC0: move the script camera along the camera scenario m_pCameraTrack.
     void  UpdateCameraPath();
+    // 0x506AD0: drop the camera scenario and give the game camera back: its distance kept
+    // (FLAG_END_KEEP_CAMERA, S_End) or the camera saved when the script camera took over restored.
+    void  EndCinematicMode();
+    // 0x503D10 (inline): bit FLAG_CAMERA_TRACK of m_dwFlags.
+    void  SetCameraTrackEnabled(BOOL bEnabled)
+    {
+        if ( bEnabled )
+            m_dwFlags |= FLAG_CAMERA_TRACK;
+        else
+            m_dwFlags &= ~FLAG_CAMERA_TRACK;
+    }
+    // (inline in 0x506F40 / 0x507000) the script camera takes over the game camera; the game camera
+    // and the world's region are kept for EndCinematicMode.
+    void  BeginScriptCamera();
+
+    // m_dwFlags
+    enum
+    {
+        FLAG_CAMERA_TRACK    = 0x01,   // the camera follows m_pCameraTrack
+        FLAG_END_KEEP_CAMERA = 0x02,   // S_End: the game camera stays where the script left it
+    };
     // 0x503C70 (cdecl; the script argument is unused): bActive 1 hides the interface windows (unless the
     // status bars are already hidden) and locks the input; 0 shows them and unlocks it.
     void  SetUiModeActive(int bActive);
@@ -155,7 +176,14 @@ public:
     void* LoadAnimation(const LWString& strName);
 
     // --- the parse handlers (the function table's "<token>" entries) ---
+    // S_CameraRelease (0x504370) and S_CameraStart (0x5043A0) take no arguments: a plain CScriptCommandBase.
+    void  Parse_S_CameraRelease(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);       // 0x504370
+    void  Parse_S_CameraStart(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);         // 0x5043A0
     void  Parse_S_SetWorldTime(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x50A750
+    void  Parse_S_CameraCreate(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x50AD90
+    void  Parse_S_CameraInsert(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x50AEA0
+    void  Parse_S_CameraTeleport(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);      // 0x50B1A0
+    void  Parse_S_CameraShake(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);         // 0x50B460
     void  Parse_S_CameraSetState(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);      // 0x50B600
     void  Parse_S_ViewSightRanger(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);     // 0x50B710
     void  Parse_S_SubTitle(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);            // 0x50B880
@@ -189,11 +217,17 @@ public:
 
     // --- the execute handlers (the function table's "Process_<token>" entries; see PFN_SCRIPT_PROCESS) ---
     int   Process_S_SetWorldTime(CScriptCommandBase* pCommand);          // 0x5041B0
+    int   Process_S_CameraRelease(CScriptCommandBase* pCommand);         // 0x504400
+    int   Process_S_CameraInsert(CScriptCommandBase* pCommand);          // 0x504440
     int   Process_S_CameraSetState(CScriptCommandBase* pCommand);        // 0x504480
     int   Process_S_ViewSightRanger(CScriptCommandBase* pCommand);       // 0x5044A0
+    int   Process_S_CameraStart(CScriptCommandBase* pCommand);           // 0x506F40
+    int   Process_S_CameraTeleport(CScriptCommandBase* pCommand);        // 0x507000
+    int   Process_S_CameraShake(CScriptCommandBase* pCommand);           // 0x5070F0
     int   Process_S_SubTitle(CScriptCommandBase* pCommand);              // 0x507190
     int   Process_S_SoundPlay(CScriptCommandBase* pCommand);             // 0x5098C0
     int   Process_S_SetBGM(CScriptCommandBase* pCommand);                // 0x509950
+    int   Process_S_CameraCreate(CScriptCommandBase* pCommand);          // 0x50EB10
     int   Process_S_ObjectOptionSet(CScriptCommandBase* pCommand);       // 0x51AE40
     int   Process_S_ObjectEquipSet(CScriptCommandBase* pCommand);        // 0x51B000
     int   Process_S_ObjectRelease(CScriptCommandBase* pCommand);         // 0x51B0A0
@@ -247,7 +281,7 @@ public:
         void* pPrimitive;
     };
 
-    DWORD  m_dwFlags;                               // +0x084 bit 0: the camera follows the camera track
+    DWORD  m_dwFlags;                               // +0x084 FLAG_*
     BYTE   m_bGameStateSaved;                       // +0x088 SaveGameData ran (the destructor restores)
     BYTE   abyPad089[3];
     LHashMap<LString, SAnimation>::Type m_hashAnimations;    // +0x08C the animation files by name
@@ -265,13 +299,19 @@ public:
     DWORD  m_dwScriptTimeMs;                        // +0x134 the script time
     LList<CScriptCommandBase*>::Type m_lstParsed;   // +0x138 the commands in script order (ParseCommand)
     LList<CScriptCommandBase*>::Type m_lstQueue;    // +0x144 the commands to run, by time
-    CCameraWorking* m_pCameraTrack;                 // +0x150 the camera track (UpdateCameraPath)
+    CCameraScenario* m_pCameraTrack;                // +0x150 the camera scenario (S_CameraCreate; UpdateCameraPath)
     int    m_nSavedViewRange;                       // +0x154 the world's view range (SWorld option 8)
                                                     //        before S_ViewSightRanger (-1: unchanged)
     BYTE   m_bCustomCamera;                         // +0x158 the camera does not follow m_pCameraTarget
     BYTE   abyPad159[3];
     DWORD  m_bCameraActive;                         // +0x15C 1: the script camera drives the game camera
-    DWORD  m_adwSavedState[8];                      // +0x160 the game state SaveGameData keeps
+    D3DXVECTOR3 m_vSavedLookAt;                     // +0x160 the game camera when the script camera took
+    float  m_fSavedPitch;                           // +0x16C over (BeginScriptCamera; EndCinematicMode
+    float  m_fSavedYaw;                             // +0x170 restores it)
+    float  m_fSavedRoll;                            // +0x174
+    float  m_fSavedDistance;                        // +0x178
+    WORD   m_wSavedRegionId;                        // +0x17C the world's current region then
+    WORD   wPad17E;
     D3DXVECTOR3 m_vCameraLookAt;                    // +0x180 the script camera: look-at point,
     float  m_fCameraPitch;                          // +0x18C pitch,
     float  m_fCameraYaw;                            // +0x190 yaw,
@@ -323,6 +363,10 @@ C_ASSERT(offsetof(CGScript, m_pCameraTrack)        == 0x150);
 C_ASSERT(offsetof(CGScript, m_nSavedViewRange)     == 0x154);
 C_ASSERT(offsetof(CGScript, m_bCustomCamera)       == 0x158);
 C_ASSERT(offsetof(CGScript, m_bCameraActive)       == 0x15C);
+C_ASSERT(offsetof(CGScript, m_vSavedLookAt)        == 0x160);
+C_ASSERT(offsetof(CGScript, m_fSavedPitch)         == 0x16C);
+C_ASSERT(offsetof(CGScript, m_fSavedDistance)      == 0x178);
+C_ASSERT(offsetof(CGScript, m_wSavedRegionId)      == 0x17C);
 C_ASSERT(offsetof(CGScript, m_vCameraLookAt)       == 0x180);
 C_ASSERT(offsetof(CGScript, m_fCameraPitch)        == 0x18C);
 C_ASSERT(offsetof(CGScript, m_fCameraDistance)     == 0x198);

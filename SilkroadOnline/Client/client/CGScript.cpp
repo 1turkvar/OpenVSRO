@@ -44,6 +44,12 @@
 #include "SC_ViewSightRanger.h"
 #include "SC_SoundPlay.h"
 #include "SC_SetBGM.h"
+#include "SC_CameraCreate.h"
+#include "SC_CameraInsert.h"
+#include "SC_CameraTeleport.h"
+#include "SC_CameraShake.h"
+#include "CCameraScenario.h"
+#include "SGFXCamera.h"
 #include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CCOSDataMgr.h"                        // the local player's COS list
 #include "CICCos.h"                             // g_CICCosRuntimeClass
@@ -86,8 +92,7 @@ extern BYTE g_CGScriptMessageMap_D82F84;
 // --- unported callees ---
 // 0x529580 (index RegisterScriptFunctions): fill s_hashScriptFunctions once (106 entries).
 extern void (__cdecl* CGScript_RegisterScriptFunctions)();                                          // 0x529580
-// 0x506AD0 (free, index EndCinematicMode): leave the cinema mode (the saved game state back).
-extern void (__thiscall* CGScript_EndCinematicMode)(CGScript* pScript);                             // 0x506AD0
+
 // 0x513680 (free, index SetObjectsHiddenFlag): hide / show the world objects for a script.
 extern void (__cdecl* SetObjectsHiddenFlag)(int bShow);                                             // 0x513680
 // 0x4EFC00: blank out the /* */ and // comments of the script text in place; 0 on an unclosed comment.
@@ -100,11 +105,7 @@ extern BOOL LoadUtf16TextFile(wchar_t** ppszText, DWORD* pnChars, const LString&
 extern void (__thiscall* CGInterface_SetHideAllWndsMode)(CGInterface* pInterface, int bHide);         // 0x79DFF0
 // 0x518250 (free, index FormatScriptCommand): "Time : N, FunName: Name" of pCommand.
 extern LWString (__cdecl* FormatScriptCommand)(CScriptCommandBase* pCommand);                       // 0x518250
-// 0x4E5E00 (CCameraWorking, index EvaluateCameraTrack): the track's camera at fTime into *pvLookAt and
-// the pitch / yaw / roll / distance at pfAngles.
-extern void (__thiscall* CCameraWorking_EvaluateCameraTrack)(CCameraWorking* pTrack, float fTime,
-                                                             CGScript** ppScript, D3DXVECTOR3* pvLookAt,
-                                                             float* pfAngles);                      // 0x4E5E00
+
 // 0xA55B70 (CIDecoStopObj, index FinishEffect): play the end effect and release the object.
 extern void (__thiscall* CIDecoStopObj_FinishEffect)(CIEntity* pStopObj);                           // 0xA55B70
 
@@ -113,7 +114,7 @@ namespace
     const DWORD TIMER_CAMERA_END   = 1;
     const DWORD TIMER_CAMERA_SHAKE = 2;
     const UINT  WORLD_OPTION_VIEW_RANGE = 8;   // SWorld::SetOption / IsOptionEnabled: the view range
-    const DWORD FLAG_CAMERA_TRACK  = 0x01;  // m_dwFlags: the camera follows m_pCameraTrack
+
     const DWORD STOP_EFFECT_NONE   = (DWORD)-1;
     const int   SCRIPT_STOP        = -1;    // PFN_SCRIPT_PROCESS results
     const int   SCRIPT_YIELD       = 2;
@@ -253,7 +254,7 @@ void CGScript::OnTimer(DWORD dwTimerId)
     }
     else if ( dwTimerId == TIMER_CAMERA_SHAKE && m_cameraShake.bActive == 1 )
     {
-        SScriptCameraShake_Update(&m_cameraShake, g_dwFrameTime - CObjChild::s_pCurrentTimer->dwLastFireTime);
+        m_cameraShake.Update(g_dwFrameTime - CObjChild::s_pCurrentTimer->dwLastFireTime);
     }
 }
 
@@ -399,7 +400,7 @@ void CGScript::RestoreGameState()
 {
     g_pLocalPlayer->m_dwRenderFlags &= ~CIObject::RENDER_HIDDEN;
     SetPlayerObjectsVisible(1);
-    CGScript_EndCinematicMode(this);
+    EndCinematicMode();
 }
 
 // 0x518770
@@ -456,9 +457,8 @@ void CGScript::UpdateCameraTarget()
 // 0x506BC0
 void CGScript::UpdateCameraPath()
 {
-    CGScript* pScript = this;
-    CCameraWorking_EvaluateCameraTrack(m_pCameraTrack, g_fElapsedTime, &pScript, &m_vCameraLookAt,
-                                       &m_fCameraPitch);
+    WORD wRegionId;   // not used
+    m_pCameraTrack->Evaluate(g_fElapsedTime, &wRegionId, &m_vCameraLookAt, &m_fCameraPitch);
 }
 
 // 0x503E50
@@ -2616,4 +2616,275 @@ void CGScript::SetPlayerObjectsVisible(BYTE bVisible)
         else
             pCos->AddRenderFlags(CIObject::RENDER_HIDDEN);
     }
+}
+
+// --- the camera commands ---
+
+namespace
+{
+    // 0xD83340: "camera working is running" (Korean).
+    const wchar_t kCameraRunning[] = L"\uCE74\uBA54\uB77C \uC6CC\uD0B9\uC774 \uC2E4\uD589\uC911";
+    const float kTwoPi = 6.283184051513672f;
+
+    // 0x504120 (stdcall, index NormalizeAngle2Pi): a positive angle wrapped below 2 pi, a negative one
+    // above -2 pi.
+    void NormalizeAngle2Pi(float* pfAngle)
+    {
+        if ( *pfAngle > 0.0f )
+        {
+            for ( ; *pfAngle >= kTwoPi; *pfAngle -= kTwoPi )
+                ;
+        }
+        else if ( *pfAngle < 0.0f && *pfAngle <= -kTwoPi )
+        {
+            do
+                *pfAngle += kTwoPi;
+            while ( *pfAngle <= -kTwoPi );
+        }
+    }
+
+    // The region arguments of the camera commands: the x sector into the low byte, the z sector into the
+    // high byte of the region id.
+    void SetRegionSectorX(WORD& wRegionId, BYTE bySector)
+    {
+        wRegionId = (WORD)((wRegionId & 0xFF00) | bySector);
+    }
+    void SetRegionSectorZ(WORD& wRegionId, BYTE bySector)
+    {
+        wRegionId = (WORD)((wRegionId & 0x00FF) | (bySector << 8));
+    }
+}
+
+// (inline in 0x506F40 / 0x507000)
+void CGScript::BeginScriptCamera()
+{
+    if ( m_bCameraActive )
+        return;
+    m_bCameraActive = 1;
+    const SGFXCamera& camera = g_pMainFrame->m_Camera;
+    m_vSavedLookAt = camera.vLookAt;
+    m_fSavedPitch = camera.fPitch;
+    m_fSavedYaw = camera.fYaw;
+    m_fSavedRoll = camera.fRoll;
+    m_fSavedDistance = camera.fDistance;
+    WORD wRegionId;
+    m_wSavedRegionId = *g_World.GetCurrentRegion(&wRegionId);
+}
+
+// 0x506AD0
+void CGScript::EndCinematicMode()
+{
+    if ( m_pCameraTrack )
+    {
+        m_pCameraTrack->Clear();
+        SetCameraTrackEnabled(FALSE);
+        delete m_pCameraTrack;
+        m_pCameraTrack = NULL;
+    }
+    if ( m_dwFlags & FLAG_END_KEEP_CAMERA )
+    {
+        g_pCGInterface->SetCameraDistanceBoth(g_pMainFrame->m_Camera.fDistance);
+    }
+    else if ( m_bCameraActive )
+    {
+        SGFXCamera& camera = g_pMainFrame->m_Camera;
+        camera.vLookAt = m_vSavedLookAt;
+        camera.fPitch = m_fSavedPitch;
+        camera.fYaw = m_fSavedYaw;
+        camera.fRoll = m_fSavedRoll;
+        camera.fDistance = m_fSavedDistance;
+        SetOriginRegion(m_wSavedRegionId);
+    }
+    m_bCameraActive = 0;
+}
+
+// 0x50AD90
+void CGScript::Parse_S_CameraCreate(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                    STRING_SEPARATORS_W* pSeparators)
+{
+    SC_CameraCreate* pCommand = new SC_CameraCreate;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( ReadArgument(pLine, pSeparators, strArg) )
+        pCommand->m_bNormalizeYaw = _wtol(strArg.c_str()) != 0;
+}
+
+// 0x504370
+void CGScript::Parse_S_CameraRelease(CScriptCommandBase** ppCommand, CStringProcessW* /*pLine*/,
+                                     STRING_SEPARATORS_W* /*pSeparators*/)
+{
+    *ppCommand = new CScriptCommandBase;
+}
+
+// 0x50AEA0
+void CGScript::Parse_S_CameraInsert(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                    STRING_SEPARATORS_W* pSeparators)
+{
+    SC_CameraInsert* pCommand = new SC_CameraInsert;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_fTime = (float)_wtof(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    SetRegionSectorX(pCommand->m_wRegionId, (BYTE)_wtol(strArg.c_str()));
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    SetRegionSectorZ(pCommand->m_wRegionId, (BYTE)_wtol(strArg.c_str()));
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_vPosition.x = (float)_wtof(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_vPosition.y = (float)_wtof(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_vPosition.z = (float)_wtof(strArg.c_str());
+    for ( int i = 0; i < 4; ++i )
+    {
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_afTrack[i] = (float)_wtof(strArg.c_str());
+    }
+}
+
+// 0x5043A0
+void CGScript::Parse_S_CameraStart(CScriptCommandBase** ppCommand, CStringProcessW* /*pLine*/,
+                                   STRING_SEPARATORS_W* /*pSeparators*/)
+{
+    *ppCommand = new CScriptCommandBase;
+}
+
+// 0x50B1A0
+void CGScript::Parse_S_CameraTeleport(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                      STRING_SEPARATORS_W* pSeparators)
+{
+    SC_CameraTeleport* pCommand = new SC_CameraTeleport;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    SetRegionSectorX(pCommand->m_wRegionId, (BYTE)_wtol(strArg.c_str()));
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    SetRegionSectorZ(pCommand->m_wRegionId, (BYTE)_wtol(strArg.c_str()));
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_vLookAt.x = (float)_wtof(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_vLookAt.y = (float)_wtof(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_vLookAt.z = (float)_wtof(strArg.c_str());
+    for ( int i = 0; i < 4; ++i )
+    {
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_afTrack[i] = (float)_wtof(strArg.c_str());
+    }
+}
+
+// 0x50B460
+void CGScript::Parse_S_CameraShake(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                   STRING_SEPARATORS_W* pSeparators)
+{
+    SC_CameraShake* pCommand = new SC_CameraShake;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_nAxis = _wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_nAmplitude = _wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwDurationMs = _wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwIntervalMs = _wtol(strArg.c_str());
+}
+
+// 0x50EB10
+int CGScript::Process_S_CameraCreate(CScriptCommandBase* pCommandBase)
+{
+    SC_CameraCreate* pCommand = static_cast<SC_CameraCreate*>(pCommandBase);
+    if ( m_pCameraTrack )
+    {
+        DebugLog(L"%s", kCameraRunning);
+        EndCinematicMode();
+    }
+    if ( pCommand->m_bNormalizeYaw )
+    {
+        NormalizeAngle2Pi(&g_pMainFrame->m_Camera.fYaw);
+        m_fSavedYaw = g_pMainFrame->m_Camera.fYaw;
+    }
+    m_pCameraTrack = new CCameraScenario;
+    m_pCameraTrack->SetSubdivisions(1);
+    return 1;
+}
+
+// 0x504400
+int CGScript::Process_S_CameraRelease(CScriptCommandBase* /*pCommand*/)
+{
+    if ( m_pCameraTrack )
+    {
+        delete m_pCameraTrack;
+        m_pCameraTrack = NULL;
+        SetCameraTrackEnabled(FALSE);
+    }
+    return 1;
+}
+
+// 0x504440 (through the thunk 0x4E7EB0); m_pCameraTrack is not checked
+int CGScript::Process_S_CameraInsert(CScriptCommandBase* pCommandBase)
+{
+    SC_CameraInsert* pCommand = static_cast<SC_CameraInsert*>(pCommandBase);
+    m_pCameraTrack->AddEntry(0.0f, pCommand->m_fTime, &pCommand->m_wRegionId, &pCommand->m_vPosition,
+                             pCommand->m_afTrack);
+    return 1;
+}
+
+// 0x506F40; m_pCameraTrack is not checked
+int CGScript::Process_S_CameraStart(CScriptCommandBase* /*pCommand*/)
+{
+    BeginScriptCamera();
+    m_pCameraTrack->Rebuild();
+    SetCameraTrackEnabled(TRUE);
+    return 1;
+}
+
+// 0x507000
+int CGScript::Process_S_CameraTeleport(CScriptCommandBase* pCommandBase)
+{
+    SC_CameraTeleport* pCommand = static_cast<SC_CameraTeleport*>(pCommandBase);
+    BeginScriptCamera();
+    m_vCameraLookAt = pCommand->m_vLookAt;
+    m_fCameraPitch = pCommand->m_afTrack[0];
+    m_fCameraYaw = pCommand->m_afTrack[1];
+    m_fCameraRoll = pCommand->m_afTrack[2];
+    m_fCameraDistance = pCommand->m_afTrack[3];
+    SetOriginRegion(pCommand->m_wRegionId);
+    return SCRIPT_YIELD;
+}
+
+// 0x5070F0
+int CGScript::Process_S_CameraShake(CScriptCommandBase* pCommandBase)
+{
+    SC_CameraShake* pCommand = static_cast<SC_CameraShake*>(pCommandBase);
+    m_cameraShake.Reset();
+    m_cameraShake.nAxis = pCommand->m_nAxis;
+    m_cameraShake.nAmplitude = pCommand->m_nAmplitude;
+    m_cameraShake.dwDurationMs = pCommand->m_dwDurationMs;
+    m_cameraShake.bActive = 1;
+    m_cameraShake.dwIntervalMs = pCommand->m_dwIntervalMs;
+    if ( HasTimer(TIMER_CAMERA_END) )
+        KillTimer(TIMER_CAMERA_END);
+    if ( HasTimer(TIMER_CAMERA_SHAKE) )
+        KillTimer(TIMER_CAMERA_SHAKE);
+    AddTimer(TIMER_CAMERA_END, m_cameraShake.dwDurationMs);
+    AddTimer(TIMER_CAMERA_SHAKE, m_cameraShake.dwIntervalMs);
+    return 1;
 }
