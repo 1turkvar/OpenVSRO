@@ -28028,3 +28028,9 @@ sro_client	0x8a7950	sub_8A7950	CNetProcessIn::OnObjectActionState
 sro_client	0x8a7ee0	sub_8A7EE0	CNetProcessIn::OnSelectedObjectEffect
 sro_client	0x8a8ea0	sub_8A8EA0	CNetProcessIn::OnTargetRequestError
 sro_client	0x8a7550	sub_8A7550	CNetProcessIn::OnSlotCount
+sro_client	0x872010	sub_872010	CNetProcessIn::OnChatCooldown
+sro_client	0x872500	sub_872500	CNetProcessIn::OnStallBuyResult
+sro_client	0x8726e0	sub_8726E0	CNetProcessIn::OnSkipDwordByte
+sro_client	0x872710	sub_872710	CNetProcessIn::OnInterfaceByte648
+sro_client	0x872740	sub_872740	CNetProcessIn::OnHealthChange
+sro_client	0x8727a0	sub_8727A0	CNetProcessIn::OnTransitionCancelResult

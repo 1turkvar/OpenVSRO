@@ -80,13 +80,13 @@ namespace
         { 0xB045, NULL },  // 0x88B200
         { 0x303D, NULL },  // 0x880F80
         { 0x30D2, NULL },  // 0x8ADD60
-        { 0x30CF, NULL },  // 0x8726E0
-        { 0x3011, NULL },  // 0x872710
-        { 0x3058, NULL },  // 0x872740
+        { 0x30CF, &CNetProcessIn::OnSkipDwordByte },
+        { 0x3011, &CNetProcessIn::OnInterfaceByte648 },
+        { 0x3058, &CNetProcessIn::OnHealthChange },
         { 0xB025, NULL },  // 0x877340
         { 0x3026, NULL },  // 0x877810
         { 0x3091, &CNetProcessIn::OnObjectActionState },
-        { 0x302D, NULL },  // 0x872010
+        { 0x302D, &CNetProcessIn::OnChatCooldown },
         { 0xB021, NULL },  // 0x8A5750
         { 0xB024, &CNetProcessIn::OnObjectTurn },
         { 0xB023, &CNetProcessIn::OnObjectStop },
@@ -136,7 +136,7 @@ namespace
         { 0xB074, &CNetProcessIn::OnActionLockMode },
         { 0x30EB, &CNetProcessIn::OnSkipDword },
         { 0xB0EA, NULL },  // 0x881690
-        { 0xB05B, NULL },  // 0x8727A0
+        { 0xB05B, &CNetProcessIn::OnTransitionCancelResult },
         { 0x34B1, NULL },  // 0x871D50
         { 0xB060, &CNetProcessIn::OnCreatePartyAck },
         { 0x3864, NULL },  // 0x886B10
@@ -168,7 +168,7 @@ namespace
         { 0x30B7, NULL },  // 0x87A260
         { 0xB0B3, NULL },  // 0x873FF0
         { 0xB0B5, NULL },  // 0x872450
-        { 0xB0B4, NULL },  // 0x872500
+        { 0xB0B4, &CNetProcessIn::OnStallBuyResult },
         { 0xB0BA, NULL },  // 0x878230
         { 0x30BB, NULL },  // 0x873D60
         { 0xB0A7, &CNetProcessIn::OnResultError26 },

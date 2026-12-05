@@ -69,6 +69,18 @@ public:
     void OnResetClient(CMsgStreamBuffer* pMsg);
     // 0x86E100 [0x34B5]: answer the reset request (0x34B6), then OnResetClient.
     void OnResetClientRequest(CMsgStreamBuffer* pMsg);
+    // 0x872010 [0x302D]: the chat input waits the seconds of the message.
+    void OnChatCooldown(CMsgStreamBuffer* pMsg);
+    // 0x872500 [0xB0B4]: the stall purchase answer: result 1 the bought row is shown, 2 an error (message 10).
+    void OnStallBuyResult(CMsgStreamBuffer* pMsg);
+    // 0x8726E0 [0x30CF]: a DWORD and a byte, dropped.
+    void OnSkipDwordByte(CMsgStreamBuffer* pMsg);
+    // 0x872710 [0x3011]: the interface byte +0x648.
+    void OnInterfaceByte648(CMsgStreamBuffer* pMsg);
+    // 0x872740 [0x3058]: a health change of a character for its running skill actions.
+    void OnHealthChange(CMsgStreamBuffer* pMsg);
+    // 0x8727A0 [0xB05B]: result 1 shows the transition-cancel text; 2 an error code (dropped).
+    void OnTransitionCancelResult(CMsgStreamBuffer* pMsg);
     // 0x87FCD0 [0x34B3]: rewind the chunk stream for the guild information.
     void OnGuildInfoBegin(CMsgStreamBuffer* pMsg);
     // 0x880010 [0xB060]: the party creation answer: result 1 the party number, 2 an error (message 2).
