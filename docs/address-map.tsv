@@ -28612,3 +28612,15 @@ sro_client	0x7fc260	sub_7FC260	CIFBuffViewer::BuildBuffTooltip
 sro_client	0x7ff240	sub_7FF240	GetStateIconPath
 sro_client	0x7fb0f0	sub_7FB0F0	SBuffViewerEntry::SBuffViewerEntry
 sro_client	0x7fb070	sub_7FB070	SBuffViewerEntry::~SBuffViewerEntry
+sro_client	0x55de30	sub_55DE30	CIFPopupWnd::CIFPopupWnd
+sro_client	0x55dc50	sub_55DC50	CIFPopupWnd::~CIFPopupWnd
+sro_client	0x55dce0	sub_55DCE0	CIFPopupWnd::~CIFPopupWnd (scalar deleting, slot 2)
+sro_client	0x55df70	sub_55DF70	CIFPopupWnd::CreateObject
+sro_client	0x55dbb0	sub_55DBB0	CIFPopupWnd::DestroyObject
+sro_client	0x55dcb0	sub_55DCB0	CIFPopupWnd::GetClassMetadataAddress
+sro_client	0x55dcd0	sub_55DCD0	CIFPopupWnd::GetClassMetadataValue
+sro_client	0x55dfe0	sub_55DFE0	CIFPopupWnd::CreatePopupEntry
+sro_client	0x6764e0	sub_6764E0	CIFPopupWnd::ClearPopupEntries
+sro_client	0x55dea0	sub_55DEA0	CIFPopupWnd::StackPopupChildren
+sro_client	0x55dbd0	sub_55DBD0	CIFPopupWnd::PlacePopupWithinFrame
+sro_client	0x55df50	sub_55DF50	CIFPopupWnd::SetPopupAnchor

@@ -1,6 +1,7 @@
 #include "CIFEquipment.h"
 #include "CIFEquipSkillSlotWnd.h"
 #include "CIFSlotWithHelp.h"
+#include "CIFPopupWnd.h"                        // the help overlay
 #include "CIFButton.h"                          // AddButtonFlags
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "CICPlayer.h"                          // g_pLocalPlayer
@@ -38,14 +39,6 @@ SGWndRuntimeClass g_CIFEquipmentRuntimeClass("CIFEquipment", CIFEquipment::Creat
 extern BYTE g_CIFEquipmentMessageMap_DA6E88;
 
 // --- unported callees ---
-extern SGWndRuntimeClass g_CIFPopupWndRuntimeClass;       // 0x00EE79C8  CIFPopupWnd
-// The help overlay (a CIFPopupWnd): the slot that shows it (+0x384).
-struct SPopupWndView
-{
-    BYTE                reserved_000[0x384];
-    CIFSlotWithHelp*    pOwnerSlot;     // +0x384
-};
-C_ASSERT(offsetof(SPopupWndView, pOwnerSlot) == 0x384);
 // CIFPlayerMiniInfo (unported, interface child 11): the portrait is redrawn (+0x38C = 1, 0x7B4C00 inlined).
 struct SPlayerMiniInfoView
 {
@@ -435,7 +428,7 @@ int CIFEquipment::SetVisible(unsigned char bVisible)
             m_pHelpOverlay->SetVisible(0);
             if ( m_pHelpOverlay )
             {
-                CIFSlotWithHelp* pOwner = reinterpret_cast<SPopupWndView*>(m_pHelpOverlay)->pOwnerSlot;
+                CIFSlotWithHelp* pOwner = static_cast<CIFPopupWnd*>(m_pHelpOverlay)->m_pAnchor;
                 if ( pOwner )
                     pOwner->HideHelpOverlay();
             }
@@ -966,7 +959,7 @@ void CIFEquipment::UpdateSlotVisibility()
     CGWnd* pOverlay = GetHelpOverlay();
     if ( pOverlay )
     {
-        CIFSlotWithHelp* pOwner = reinterpret_cast<SPopupWndView*>(pOverlay)->pOwnerSlot;
+        CIFSlotWithHelp* pOwner = static_cast<CIFPopupWnd*>(pOverlay)->m_pAnchor;
         if ( pOwner )
             pOwner->HideHelpOverlay();
     }
