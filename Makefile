@@ -1851,6 +1851,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDurabilityErr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDraggedStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEventGate.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEventGather.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmReputationGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFContributionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEventGuide.obj \

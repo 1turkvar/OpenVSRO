@@ -35351,3 +35351,26 @@ sro_client	0x70b7b0	sub_70B7B0	CIFGuildNotifyWrite::SubmitNotice
 sro_client	0x70ba30	sub_70BA30	CIFGuildNotifyWrite::OnConfirm
 sro_client	0x70b5f0	sub_70B5F0	CIFGuildNotifyWrite::OnCancel
 sro_client	0x6659f0	sub_6659F0	CIFRegionView::HasRegionTitle
+sro_client	0x7f99f0	sub_7F99F0	CIFEventGather::CIFEventGather
+sro_client	0x7f9530	sub_7F9530	CIFEventGather::~CIFEventGather
+sro_client	0x7f9e10	sub_7F9E10	CIFEventGather::CreateObject
+sro_client	0x7f8380	sub_7F8380	CIFEventGather::DestroyObject
+sro_client	0x7f9640	sub_7F9640	CIFEventGather::GetClassMetadataAddress
+sro_client	0x7f9660	sub_7F9660	CIFEventGather::GetClassMetadataValue
+sro_client	0x7f83a0	sub_7F83A0	CIFEventGather::OnTimer
+sro_client	0x7f83d0	sub_7F83D0	CIFEventGather::ResetCompletionEffect
+sro_client	0x7f8ee0	sub_7F8EE0	CIFEventGather::FindItemIndex
+sro_client	0x7f8fb0	sub_7F8FB0	CIFEventGather::FindItemIndexByCode
+sro_client	0x7f9110	sub_7F9110	CIFEventGather::RefreshItemIcons
+sro_client	0x7f9180	sub_7F9180	CIFEventGather::CheckCollectionComplete
+sro_client	0x7f91e0	sub_7F91E0	CIFEventGather::AddItemCount
+sro_client	0x7f92b0	sub_7F92B0	CIFEventGather::HideItemIcons
+sro_client	0x7f9670	sub_7F9670	CIFEventGather::RefreshFromInventory
+sro_client	0x7f9760	sub_7F9760	CIFEventGather::StartCompletionEffect
+sro_client	0x7f9840	sub_7F9840	CIFEventGather::RemoveItemCount
+sro_client	0x7f9900	sub_7F9900	CIFEventGather::UpdateCompletionState
+sro_client	0x7f9e80	sub_7F9E80	CIFEventGather::RenderCompletionEffect
+sro_client	0x7fa070	sub_7FA070	CIFEventGather::DispatchEnabledPhases
+sro_client	0x7fa120	sub_7FA120	CIFEventGather::OnCreate
+sro_client	0x7f88e0	sub_7F88E0	SEventGatherItem::SEventGatherItem
+sro_client	0x7f9a70	sub_7F9A70	CIFEventGather::~CIFEventGather (scalar deleting)
