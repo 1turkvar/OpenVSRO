@@ -27057,3 +27057,21 @@ sro_client	0x5beba0	sub_5BEBA0	CNIFLetter::IsDetailVisible
 sro_client	0x5bebb0	sub_5BEBB0	CNIFLetter::ShowDetail
 sro_client	0x798be0	sub_798BE0	CGInterface::CenterNifWndOnScreen
 sro_client	0x997840	sub_997840	CCharacterDependentData::SetStoredEntryText
+
+sro_client	0x5a39b0	sub_5A39B0	CNIFEventWord::CreateObject
+sro_client	0x59fde0	loc_59FDE0	CNIFEventWord::DestroyObject
+sro_client	0x5a38c0	sub_5A38C0	CNIFEventWord::CNIFEventWord
+sro_client	0x5a3750	sub_5A3750	CNIFEventWord::~CNIFEventWord
+sro_client	0x5a3990	sub_5A3990	CNIFEventWord::`scalar deleting destructor'
+sro_client	0x5a3890	sub_5A3890	CNIFEventWord::GetClassMetadataAddress
+sro_client	0x5a38b0	sub_5A38B0	CNIFEventWord::GetClassMetadataValue
+sro_client	0x59fe00	sub_59FE00	CNIFEventWord::GetSharedDispatchMetadata
+sro_client	0x5a3060	sub_5A3060	CNIFEventWord::OnBindControls
+sro_client	0x59fe10	sub_59FE10	CNIFEventWord::CenterHorizontally
+sro_client	0x5a28a0	sub_5A28A0	CNIFEventWord::RefreshLetterCells
+sro_client	0x5a2d90	sub_5A2D90	CNIFEventWord::AddLetterCode
+sro_client	0x5a2e40	sub_5A2E40	CNIFEventWord::ClearLetterCodes
+sro_client	0x5a2e90	sub_5A2E90	CNIFEventWord::RebuildFromInventory
+sro_client	0x5a2f10	sub_5A2F10	CNIFEventWord::AddLetterByCodeName
+sro_client	0x5a3520	sub_5A3520	CNIFEventWord::RemoveLetterCode
+sro_client	0x5a35b0	sub_5A35B0	CNIFEventWord::RemoveLetterByCodeName
