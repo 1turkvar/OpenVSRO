@@ -26120,3 +26120,6 @@ sro_client	0x66fd60	sub_66FD60	CIFSlotWithHelp::AppendSocketReinforcementStatus
 sro_client	0x66feb0	sub_66FEB0	CIFSlotWithHelp::AppendItemQuantity
 sro_client	0x672740	sub_672740	CIFSlotWithHelp::AppendSocketHelp
 sro_client	0x673e80	sub_673E80	CIFSlotWithHelp::AppendPetInventoryHelp
+sro_client	0x66e220	sub_66E220	CIFSlotWithHelp::AppendConsumableEffects
+sro_client	0x6703a0	sub_6703A0	CIFSlotWithHelp::AppendMasteryHelp
+sro_client	0x672990	sub_672990	CIFSlotWithHelp::AppendRentalInfo

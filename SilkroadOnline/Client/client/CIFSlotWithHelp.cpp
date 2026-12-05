@@ -20,6 +20,8 @@
 #include "CPMLParser.h"                        // IsSml2Text
 #include "CIFStatic.h"                         // g_CIFStaticRuntimeClass (the effect child)
 #include "CObjChild.h"                         // g_CObjChildRuntimeClass
+#include "Data/MasteryData.h"                   // CMasteryData / SMasteryRecord
+#include "Data/LevelData.h"                     // SLevelRecord
 #include <new>                                  // placement new
 #include <stdio.h>                              // sprintf_s
 #include <stdlib.h>                             // rand
@@ -67,6 +69,31 @@ C_ASSERT(offsetof(SBufStatusEntry, vecParams) == 0x2C);
 extern SBufStatusEntry* __stdcall LookupBufStatusByName(DWORD dwCode, const LString* pName);   // 0x82F2B0
 // 0x00EB7904: the key of the pet-inventory buff (a string built by a static initialiser, not read).
 extern LString g_strPetInventoryBuffName;
+// --- CGlobalDataManager members not ported yet ---
+// 0x9371F0 (index FindRecordAt1644): the m_mapItemOptAbility record of dwId, NULL if none.
+extern SItemOptAbilityRecord* (__thiscall* CGlobalDataManager_FindItemOptAbility)(CGlobalDataManager* pMgr,
+                                                                                   DWORD dwId);
+// 0x937F20 (index GetLevelData): the leveldata.txt row of byLevel.
+extern SLevelRecord* (__thiscall* CGlobalDataManager_GetLevelData)(CGlobalDataManager* pMgr, BYTE byLevel);
+// --- the skill window (CIFMainPopup's third panel, +0x7C4; unported) ---
+// 0x6A1D80 (index GetThirdPanel).
+extern CIFWnd* (__thiscall* CIFMainPopup_GetThirdPanel)(CIFMainPopup* pPopup);
+// The skill window's progress of a mastery (the value of its map; +0x04 the mastery level).
+struct SMasteryProgress
+{
+    DWORD dw00;             // +0x00
+    BYTE  byLevel;          // +0x04 the mastery level
+};
+// The skill window's first own member: its masteries by id (find 0x9C1180).
+class CIFSkillPanelView : public CIFWnd
+{
+public:
+    LMap<BYTE, SMasteryProgress*>::Type m_mapMasteryProgress;   // +0x36C
+};
+C_ASSERT(offsetof(CIFSkillPanelView, m_mapMasteryProgress) == 0x36C);
+// --- free helpers not ported yet ---
+// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
+extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
 namespace
 {
@@ -87,6 +114,8 @@ namespace
     const DWORD kColorSeal           = 0xFFFFD953;
     const DWORD kColorSetName        = 0xFF6CE675;
     const DWORD kColorUnusedSocket   = 0xFFC8C8C8;
+    const DWORD kColorRequirement    = 0xFFEFDAA4;    // the next-level requirement lines
+    const DWORD kColorUnmet          = 0xFFFF4A4A;    // a requirement the player does not meet
 
     const DWORD kPetInventoryBuffCode = 0x42435331;   // passed to LookupBufStatusByName (unused there)
 }
@@ -1190,5 +1219,294 @@ void CIFSlotWithHelp::AppendPetInventoryHelp(CIFHelperBubbleWindow* pBubble)
             swprintf_s(szLine, 511, L"%d%s", nSeconds, Text(L"PARAM_SECOND"));
             pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
         }
+    }
+}
+
+// 0x66E220
+void CIFSlotWithHelp::AppendConsumableEffects(CIFHelperBubbleWindow* pBubble)
+{
+    SItemRecord* pRecord = m_pItem->GetRefObjData();
+    const DWORD* adwParam = pRecord->adwParamType;   // Param1 .. Param6
+    STypeID type(pRecord->wTypeBits);
+    wchar_t szLine[512];
+
+    if ( type.IsTypeId_3_3_1() )
+    {
+        // A potion (consumable TypeID3 1), by TypeID4.
+        BYTE byTid4 = pRecord->GetTID4();
+        if ( byTid4 == 9 )
+        {
+            if ( (int)adwParam[0] > 0 )
+            {
+                LWString strLine(*g_TextStringManager.GetText(L"PARAM_HEAL_HGP"));
+                swprintf_s(szLine, 512, L"[%d%%]", adwParam[0]);
+                strLine.append(szLine, wcslen(szLine));
+                pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+            }
+        }
+        else if ( byTid4 == 10 )
+        {
+            // The cool-down of its group, or the record's cool-down when none runs.
+            int nRemainMs = g_pCGInterface->m_pItemReuseDelay->GetGroupRemainTime(pRecord->byCoolTime);
+            if ( nRemainMs )
+            {
+                AddTimer(TIMER_REUSE_DELAY, 1000);
+            }
+            else
+            {
+                nRemainMs = (int)pRecord->dwCoolTimeParamId;
+                if ( !nRemainMs )
+                    return;
+            }
+            swprintf_s(szLine, 512, L"%s %d%s", Text(L"UIIT_STT_ITEM_FORMAT_COOLTIME"), nRemainMs / 1000,
+                       Text(L"PARAM_SECOND"));
+            pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+        }
+        else if ( byTid4 != 6 && byTid4 != 8 )
+        {
+            // Param1 / Param2: HP amount / percent, Param3 / Param4: MP amount / percent.
+            static const wchar_t* const s_apszHealKey[4] = { L"PARAM_HEAL_HP", L"PARAM_HEAL_HP",
+                                                             L"PARAM_HEAL_MP", L"PARAM_HEAL_MP" };
+            static const wchar_t* const s_apszHealFormat[4] = { L"[%d]", L"[%d]%%", L"[%d]", L"[%d]%%" };
+            for ( int i = 0; i < 4; ++i )
+            {
+                if ( (int)adwParam[i] <= 0 )
+                    continue;
+                LWString strLine(*g_TextStringManager.GetText(s_apszHealKey[i]));
+                swprintf_s(szLine, 512, s_apszHealFormat[i], adwParam[i]);
+                strLine.append(szLine);
+                pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+            }
+        }
+        return;
+    }
+
+    if ( type.IsExpendable() && type.GetTID3() == 2 )
+    {
+        // A cure pill (consumable TypeID3 2): TypeID4 1 lists the cured state groups of the Param1
+        // mask at grade Param2.
+        if ( pRecord->GetTID4() != 1 )
+            return;
+        static const DWORD          s_adwCureMask[3] = { 0x1E2800, 0x1C0, 0x1E18600 };
+        static const wchar_t* const s_apszCureKey[3] = { L"PARAM_WEAKLY", L"PARAM_RESTRICTION", L"PARAM_CURSING" };
+        for ( int i = 0; i < 3; ++i )
+        {
+            if ( !(adwParam[0] & s_adwCureMask[i]) )
+                continue;
+            swprintf_s(szLine, 512, L"%s%s %d%s", Text(s_apszCureKey[i]), Text(L"PARAM_CURE"), adwParam[1],
+                       Text(L"UIIT_STT_GRADE"));
+            pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+        }
+        return;
+    }
+
+    // The other items: the cure levels of the abnormal states (Param1 .. Param6); all six set reads
+    // as one "cure all states" line.
+    if ( (int)adwParam[0] > 0 )
+    {
+        if ( (int)adwParam[1] > 0 && (int)adwParam[2] > 0 && (int)adwParam[3] > 0 && (int)adwParam[4] > 0
+          && (int)adwParam[5] > 0 )
+        {
+            swprintf_s(szLine, 512, L"%s %d", Text(L"PARAM_CURE_STATE"), adwParam[0]);
+            pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+            return;
+        }
+    }
+    static const wchar_t* const s_apszCureLevelKey[6] = { L"PARAM_CURE_FROZEN_LV", L"PARAM_CURE_FROSTBITE_LV",
+                                                          L"PARAM_CURE_BURN_LV", L"PARAM_CURE_ESHOCK_LV",
+                                                          L"PARAM_CURE_POISON_LV", L"PARAM_CURE_ZOMBIE_LV" };
+    for ( int i = 0; i < 6; ++i )
+    {
+        if ( (int)adwParam[i] <= 0 )
+            continue;
+        swprintf_s(szLine, 512, L"%s %d", Text(s_apszCureLevelKey[i]), adwParam[i]);
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+}
+
+// 0x6703A0
+void CIFSlotWithHelp::AppendMasteryHelp(CIFHelperBubbleWindow* pBubble)
+{
+    DWORD dwMasteryId = GetHelpTargetId();
+    if ( CGlobalDataManager_FindItemOptAbility(&g_GlobalDataManager, dwMasteryId) )
+        return;
+
+    // The mastery level the skill window keeps (the original reads through a NULL entry when the
+    // mastery is missing).
+    CIFSkillPanelView* pSkillPanel =
+        static_cast<CIFSkillPanelView*>(CIFMainPopup_GetThirdPanel(g_pCGInterface->GetMainPopup()));
+    LMap<BYTE, SMasteryProgress*>::Type::iterator it = pSkillPanel->m_mapMasteryProgress.find((BYTE)dwMasteryId);
+    SMasteryProgress* pProgress = it != pSkillPanel->m_mapMasteryProgress.end() ? it->second : NULL;
+    BYTE byLevel = pProgress->byLevel;
+    SMasteryRecord* pMastery = g_GlobalDataManager.FindMasteryData(dwMasteryId)->GetData();
+
+    LWString strLine(L"");
+    LWString strBonus;
+    wchar_t szText[2048];
+
+    swprintf_s(szText, 2048, L"%s %s %s %d\n ", Text(pMastery->strNameCode), Text(L"PARAM_MASTERY"),
+               Text(L"UIIT_STT_LEVEL_LV"), byLevel);
+    strLine.assign(szText, wcslen(szText));
+    pBubble->SetTipText(strLine, 0, kColorWhite, 3);
+
+    swprintf_s(szText, 2048, L"%s", Text(pMastery->strDescriptionID));
+    strLine.assign(szText, wcslen(szText));
+    pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+
+    if ( pMastery->bySkillToolTipType == 0 )
+    {
+        // The weapons the mastery strengthens (up to three).
+        wchar_t aszWeapon[3][128];
+        for ( int i = 0; i < 3; ++i )
+        {
+            const wchar_t* pszKey = NULL;
+            switch ( pMastery->byWeaponType[i] )
+            {
+            case 2: pszKey = L"PARAM_WEAPON_SWORD";  break;
+            case 3: pszKey = L"PARAM_WEAPON_BLADE";  break;
+            case 4: pszKey = L"PARAM_WEAPON_SPEAR";  break;
+            case 5: pszKey = L"PARAM_WEAPON_TBLADE"; break;
+            case 6: pszKey = L"PARAM_WEAPON_BOW";    break;
+            }
+            if ( pszKey )
+                swprintf_s(aszWeapon[i], 128, L"%s", Text(pszKey));
+            else
+                aszWeapon[i][0] = L'\0';
+        }
+        if ( wcslen(aszWeapon[0]) )
+        {
+            wchar_t szWeapons[128];
+            if ( !wcslen(aszWeapon[1]) )
+                swprintf_s(szWeapons, 128, L"%s ", aszWeapon[0]);
+            else if ( !wcslen(aszWeapon[2]) )
+                swprintf_s(szWeapons, 128, L"%s/%s ", aszWeapon[0], aszWeapon[1]);
+            else
+                swprintf_s(szWeapons, 128, L"%s/%s/%s ", aszWeapon[0], aszWeapon[1], aszWeapon[2]);
+            strBonus.append(szWeapons, wcslen(szWeapons));
+            swprintf_s(szText, 2048, Text(L"PARAM_MASTERY_WEAPON_ATT_INCREASE"), byLevel);
+            strBonus.append(szText, wcslen(szText));
+        }
+    }
+    else if ( pMastery->bySkillToolTipType == 1 )
+    {
+        swprintf_s(szText, 2048, L"%s ", Text(pMastery->strNameCode));
+        strBonus.append(szText, wcslen(szText));
+        swprintf_s(szText, 2048, Text(L"PARAM_MASTERY_ATT_INCREASE"), byLevel);
+        strBonus.append(szText, wcslen(szText));
+    }
+    if ( !strBonus.empty() )
+        pBubble->AddTextLine(strBonus, 0, kColorRequirement, 0, 1);
+    strBonus.assign(L"", 0);
+
+    if ( byLevel < 120 )
+    {
+        // The next level's requirements.
+        strBonus.assign(1, L'\n');
+        pBubble->AddTextLine(strBonus, 0, kColorWhite, 0, 1);
+        swprintf_s(szText, 2048, Text(L"PARAM_CONDITION_OF_NEXT_LEVEL"));
+        strBonus.assign(szText, wcslen(szText));
+        pBubble->AddDiamondTextLine(strBonus, 0, kColorRequirement, 1, 1);
+
+        DWORD dwColor = g_pLocalPlayer->m_byLevel < byLevel + 1 ? kColorUnmet : kColorRequirement;
+        swprintf_s(szText, 2048, L"%s: %d", Text(L"PARAM_CHARACTER_LEVEL"), byLevel + 1);
+        strBonus.assign(szText, wcslen(szText));
+        pBubble->AddTextLine(strBonus, 0, dwColor, 0, 1);
+
+        int nRequiredSp = 0;
+        if ( byLevel )
+            nRequiredSp = CGlobalDataManager_GetLevelData(&g_GlobalDataManager, byLevel)->nExp_M;
+        dwColor = g_pLocalPlayer->m_dwSkillPoints < (DWORD)nRequiredSp ? kColorUnmet : kColorRequirement;
+        swprintf_s(szText, 2048, L"%s : %d", Text(L"PARAM_REQ_SP"), nRequiredSp);
+        strBonus.assign(szText, wcslen(szText));
+        pBubble->AddTextLine(strBonus, 0, dwColor, 0, 1);
+    }
+}
+
+// 0x672990
+void CIFSlotWithHelp::AppendRentalInfo(CIFHelperBubbleWindow* pBubble)
+{
+    LWString strBlank(L" ");
+    LWString strLine;
+    SItemRecord* pRecord = m_pItem->GetRefObjData();
+    SRentItemRecord* pRent = m_pItem->GetRentInfo();
+    DWORD dwState = pRent->GetState();
+    DWORD dwFlags = pRent->GetFlags();
+    WORD  wDeleteWhenOver = pRent->GetValue08();
+    WORD  wRenewable = pRent->GetValue0A();
+    // 0x666F80 (index IsTypeId_3_3_12_7): consumable TypeID3 12, TypeID4 7.
+    STypeID type(pRecord->wTypeBits);
+    bool bTimedItem = type.IsItem() && type.GetTID2() == 3 && type.GetTID3() == 12 && type.GetTID4() == 7;
+    wchar_t szLine[256];
+
+    if ( !dwFlags )
+        return;
+    pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+
+    if ( dwState == SRentItemRecord::RENT_STATE_NOT_YET )
+    {
+        if ( dwFlags & SRentItemRecord::RENT_FLAG_PERIOD )
+        {
+            struct tm tmBegin = *pRent->GetBeginTm();
+            struct tm tmEnd = *pRent->GetEndTm();
+            swprintf_s(szLine, 255, L"%s", Text(L"UIIT_STT_RENT_USED_TIME"));
+            strLine.assign(szLine, wcslen(szLine));
+            pBubble->AddTextLine(strLine, 0, kColorRequirement, 0, 2);
+            swprintf_s(szLine, 256, L"%d%s %d%s %d%s ~ %d%s %d%s %d%s",
+                       tmBegin.tm_year + 1900, Text(L"PARAM_YEAR"), tmBegin.tm_mon + 1, Text(L"PARAM_MONTH"),
+                       tmBegin.tm_mday, Text(L"PARAM_DAY"),
+                       tmEnd.tm_year + 1900, Text(L"PARAM_YEAR"), tmEnd.tm_mon + 1, Text(L"PARAM_MONTH"),
+                       tmEnd.tm_mday, Text(L"PARAM_DAY"));
+            strLine.assign(szLine, wcslen(szLine));
+            pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        }
+    }
+    else if ( dwState == SRentItemRecord::RENT_STATE_ACTIVE )
+    {
+        if ( dwFlags & SRentItemRecord::RENT_FLAG_DURATION )
+        {
+            swprintf_s(szLine, 255, L"%s", Text(bTimedItem ? L"UIIT_STT_REMAIN_TIME" : L"UIIT_STT_RENT_USED_TIME"));
+            strLine = szLine;
+            pBubble->AddTextLine(strLine, 0, kColorRequirement, 0, 2);
+            __int64 n64Left = pRent->GetDuration();
+            int nDays = (int)(n64Left / 86400000);
+            DWORD dwRest = (DWORD)(n64Left % 86400000);
+            swprintf_s(szLine, 255, L"%d%s %d%s %d%s", nDays, Text(L"PARAM_DAY"), dwRest / 3600000,
+                       Text(L"PARAM_HOUR"), dwRest % 3600000 / 60000, Text(L"PARAM_MINUTE"));
+            strLine = szLine;
+            pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        }
+        if ( dwFlags & SRentItemRecord::RENT_FLAG_PERIOD )
+        {
+            struct tm tmEnd = *pRent->GetEndTm();
+            swprintf_s(szLine, 256, L"%s ", Text(L"UIIT_STT_RENT_USED_TIME"));
+            strLine = szLine;
+            pBubble->AddTextLine(strLine, 0, kColorRequirement, 0, 2);
+            LWString strEnd;
+            FormatWString(&strEnd, Text(L"UIIT_STT_RENT_END_TIME"), tmEnd.tm_year + 1900, tmEnd.tm_mon + 1,
+                          tmEnd.tm_mday);
+            strLine = strEnd;
+            pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        }
+    }
+    else if ( dwState == SRentItemRecord::RENT_STATE_EXPIRED )
+    {
+        swprintf_s(szLine, 256, L"%s", Text(L"UIIT_STT_RENT_USED_TIME_OVER"));
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+    }
+
+    if ( wDeleteWhenOver == 1 )
+    {
+        if ( bTimedItem )
+            return;
+        swprintf_s(szLine, 256, L"%s", Text(L"UIIT_STT_RENT_TIME_OVER_DEL"));
+        strLine.assign(szLine, wcslen(szLine));
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+    }
+    if ( wRenewable == 1 )
+    {
+        swprintf_s(szLine, 256, L"%s", Text(L"UIIT_STT_RENT_RENEW_POSSIBLE"));
+        strLine.assign(szLine, wcslen(szLine));
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
     }
 }

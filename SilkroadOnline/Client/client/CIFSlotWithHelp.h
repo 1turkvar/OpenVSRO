@@ -249,6 +249,17 @@ public:
     // 0x673E80: a pet summon scroll (3/3/13/15): the inventory size bonus and its duration, the
     // summon duration in seconds.
     void  AppendPetInventoryHelp(CIFHelperBubbleWindow* pBubble);
+    // 0x66E220 (index AppendItemUsageRestrictions): the effect lines of a consumable: the HP / MP
+    // heal amounts of a potion (or its group cool-down), the cure grades of a cure pill, the cured
+    // abnormal states (Param1 .. Param6) of the other items.
+    void  AppendConsumableEffects(CIFHelperBubbleWindow* pBubble);
+    // 0x6703A0 (index AppendSkillHelp): the mastery help of the help target (a mastery id): name and
+    // level, description, the weapon / mastery attack bonus, and below level 120 the next level's
+    // character level and SP requirement (red when the player lacks them).
+    void  AppendMasteryHelp(CIFHelperBubbleWindow* pBubble);
+    // 0x672990 (index AppendBindingRestrictions): the rental terms of the item: the period, the time
+    // left, the end date, "deleted when over", "renewable".
+    void  AppendRentalInfo(CIFHelperBubbleWindow* pBubble);
 
 public:
     DWORD                m_dwSlotKind;           // +0x36C SLOT_KIND_* (ctor 0)
