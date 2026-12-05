@@ -35706,3 +35706,4 @@ sro_client	0x53bba0	sub_53BBA0	DispatchConsoleMessage
 sro_client	0x5016d0	sub_5016D0	SGameOptions::SetBeginnerMark
 sro_client	0x509580	sub_509580	CMsgStreamBuffer::operator<< <BYTE>
 sro_client	0x5095a0	sub_5095A0	CMsgStreamBuffer::operator<< <DWORD> (second instantiation)
+sro_client	0x745ab0	sub_745AB0	HasGachaCoinInInventory

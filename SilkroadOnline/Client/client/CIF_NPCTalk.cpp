@@ -10,6 +10,7 @@
 #include "CIFVerticalScroll.h"
 #include "CIFMessageBox.h"                   // g_CIFMessageBoxRuntimeClass
 #include "CIFInventory.h"
+#include "GachaInventory.h"                  // HasGachaCoinInInventory (0x745AB0)
 #include "CIFStorageRoom.h"
 #include "CGInterface.h"                     // g_pCGInterface
 #include "CMessageBoxManager.h"
@@ -78,9 +79,6 @@ class CIFMainPopup;
 class CStringCheck;
 // CIFFortressMap (unported, window 301): show the fortress state of the request block pInfo.
 extern void (__thiscall* CIFFortressMap_OnFortressInfoReceived)(CIFWnd* pMap, SUIEventInfo* pInfo);   // 0x75D740
-// 0x745AB0 (free, index HasInventoryItemWithTypeMask): the inventory holds a gacha coin (an item of
-// TypeID 3/3/3/... per its record's type word).
-extern bool (__cdecl* HasInventoryItemWithTypeMask)();                                                 // 0x745AB0
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 #include "WStringFormat.h"               // FormatWString (0x653A20)
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
@@ -2350,7 +2348,7 @@ char CIF_NPCTalk::OnSelectOption()
         break;
 
     case OPTION_GACHA_OPERATOR:
-        if ( HasInventoryItemWithTypeMask() )
+        if ( HasGachaCoinInInventory() )
         {
             // A gacha coin: the inventory opens and the operator takes it.
             g_pCGInterface->ShowInventoryPanel();

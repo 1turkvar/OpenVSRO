@@ -1763,6 +1763,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFWorldMap.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIF_NPCTalk.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\GachaInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIF_NPCWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStorageRoom.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStatic.obj \
