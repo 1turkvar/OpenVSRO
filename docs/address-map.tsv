@@ -33721,3 +33721,16 @@ sro_client	0x7d23d0	sub_7D23D0	CIFItemMallInventory::SetInventorySlot
 sro_client	0x7d2540	sub_7D2540	CIFItemMallInventory::RefreshSelectedPage
 sro_client	0x7d2b60	sub_7D2B60	CIFItemMallInventory::RefreshInventoryCapacity
 sro_client	0x7d27b0	sub_7D27B0	CIFItemMallInventory::`scalar deleting destructor'
+sro_client	0x7d1710	sub_7D1710	CIFMallNotifyWnd::CIFMallNotifyWnd
+sro_client	0x7d1780	sub_7D1780	CIFMallNotifyWnd::~CIFMallNotifyWnd
+sro_client	0x7d17e0	sub_7D17E0	CIFMallNotifyWnd::CreateObject
+sro_client	0x7d1670	sub_7D1670	CIFMallNotifyWnd::DestroyObject
+sro_client	0x7d1750	sub_7D1750	CIFMallNotifyWnd::GetClassMetadataAddress
+sro_client	0x7d1770	sub_7D1770	CIFMallNotifyWnd::GetClassMetadataValue
+sro_client	0x7d1690	sub_7D1690	CIFMallNotifyWnd::GetSharedDispatchMetadata
+sro_client	0x7d16a0	sub_7D16A0	CIFMallNotifyWnd::CloseWindow
+sro_client	0x7d20b0	sub_7D20B0	CIFMallNotifyWnd::OnCreate
+sro_client	0x7d16e0	sub_7D16E0	CIFMallNotifyWnd::ReadQuotedInteger
+sro_client	0x7d1870	sub_7D1870	CIFMallNotifyWnd::DecodeTextEscapes
+sro_client	0x7d1920	sub_7D1920	CIFMallNotifyWnd::LoadNotificationText
+sro_client	0x7d1850	sub_7D1850	CIFMallNotifyWnd::`scalar deleting destructor'

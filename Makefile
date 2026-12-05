@@ -1935,6 +1935,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFListItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMagicStateBoard.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMallNotifyWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSimpleListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTextBox.obj \
