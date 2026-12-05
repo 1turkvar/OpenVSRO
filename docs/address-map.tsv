@@ -31764,3 +31764,15 @@ sro_client	0x768cc0	sub_768CC0	CIFGGSubSlot::SetParentGuideId
 sro_client	0x768cd0	sub_768CD0	CIFGGSubSlot::GetGuideId
 sro_client	0x768ce0	sub_768CE0	CIFGGSubSlot::ShowIndicator
 sro_client	0x766140	sub_766140	CIFGGMenu::GetSelectedCategory
+sro_client	0x7554b0	sub_7554B0	CIFFortressBusiness::CIFFortressBusiness
+sro_client	0x755430	sub_755430	CIFFortressBusiness::~CIFFortressBusiness
+sro_client	0x755520	sub_755520	CIFFortressBusiness::CreateObject
+sro_client	0x754cd0	sub_754CD0	CIFFortressBusiness::DestroyObject
+sro_client	0x755460	sub_755460	CIFFortressBusiness::GetClassMetadataAddress
+sro_client	0x755480	sub_755480	CIFFortressBusiness::GetClassMetadataValue
+sro_client	0x754cf0	sub_754CF0	CIFFortressBusiness::GetSharedDispatchMetadata
+sro_client	0x755190	sub_755190	CIFFortressBusiness::OnCreate
+sro_client	0x754d10	sub_754D10	CIFFortressBusiness::CloseWindow
+sro_client	0x755590	sub_755590	CIFFortressBusiness::OnBusinessInfoReceived
+sro_client	0x7551f0	sub_7551F0	CIFFortressBusiness::RefreshBusinessInfo
+sro_client	0x754d30	sub_754D30	CIFFortressBusiness::FormatScheduleTime
