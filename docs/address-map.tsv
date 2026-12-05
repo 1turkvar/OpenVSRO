@@ -26510,3 +26510,4 @@ sro_client	0x7994c0	sub_7994C0	CGInterface::FindValueByKey(19) (inlined)
 sro_client	0x798d20	sub_798D20	CGInterface::FindValueByKey(36) (inlined)
 sro_client	0x7996c0	sub_7996C0	CGInterface::FindValueByKey(153) (inlined)
 sro_client	0x7995b0	sub_7995B0	CNInterfaceResource::GetInterface(188) (inlined)
+sro_client	0x79e620	sub_79E620	CGInterface::SaveWindowPositions
