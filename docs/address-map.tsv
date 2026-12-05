@@ -28425,3 +28425,29 @@ sro_client	0x6a2530	sub_6A2530	CIFMainPopup::OnPartyTab
 sro_client	0x6a2540	sub_6A2540	CIFMainPopup::OnQuestTab
 sro_client	0x6a2550	sub_6A2550	CIFMainPopup::OnApprenticeShipTab
 sro_client	0x6a2560	sub_6A2560	CIFMainPopup::OnCreate (vslot 10)
+sro_client	0x74e010	sub_74E010	CIFSpecialtyDeal::DestroyObject
+sro_client	0x74e030	sub_74E030	CIFSpecialtyDeal::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x74e040	sub_74E040	CIFSpecialtyDeal::CIFSpecialtyDeal
+sro_client	0x74e0e0	sub_74E0E0	CIFSpecialtyDeal::GetClassMetadataAddress (vslot 0)
+sro_client	0x74e0f0	sub_74E0F0	CIFSpecialtyDeal::~CIFSpecialtyDeal
+sro_client	0x74e110	sub_74E110	CIFSpecialtyDeal::CloseWindow (vslot 43)
+sro_client	0x74e130	sub_74E130	CIFSpecialtyDeal::SetTransactionValues
+sro_client	0x74e180	sub_74E180	CIFSpecialtyDeal::SetDealing
+sro_client	0x74e1d0	sub_74E1D0	CIFSpecialtyDeal::CloseDeal
+sro_client	0x74e230	sub_74E230	CIFSpecialtyDeal::CalculateTradeScale
+sro_client	0x74e340	sub_74E340	CIFSpecialtyDeal::SetScaleChangeEnabled
+sro_client	0x74e350	sub_74E350	CIFSpecialtyDeal::OnMessageBoxResult
+sro_client	0x74e3e0	sub_74E3E0	CIFSpecialtyDeal::~CIFSpecialtyDeal (CTextBoard thunk, compiler)
+sro_client	0x74e3f0	sub_74E3F0	CIFSpecialtyDeal::GetClassMetadataValue (vslot 1)
+sro_client	0x74e400	sub_74E400	CIFSpecialtyDeal::CreateObject
+sro_client	0x74e470	sub_74E470	CIFSpecialtyDeal::~CIFSpecialtyDeal (scalar deleting, vslot 2)
+sro_client	0x74e490	sub_74E490	CIFSpecialtyDeal::OnTimer (vslot 5)
+sro_client	0x74e4c0	sub_74E4C0	CIFSpecialtyDeal::SetupItemPurchase
+sro_client	0x74e900	sub_74E900	CIFSpecialtyDeal::ShowPurchaseProgress
+sro_client	0x74e9e0	sub_74E9E0	CIFSpecialtyDeal::OnQuantityChanged
+sro_client	0x74edd0	sub_74EDD0	CIFSpecialtyDeal::OnCreate (vslot 10)
+sro_client	0x74ee30	sub_74EE30	CIFSpecialtyDeal::SetupSpecialtyPurchase
+sro_client	0x74f430	sub_74F430	CIFSpecialtyDeal::SetupItemSale
+sro_client	0x74f960	sub_74F960	CIFSpecialtyDeal::AddDealCount
+sro_client	0x74fbf0	sub_74FBF0	CIFSpecialtyDeal::OnOkClicked
+sro_client	0x74fce0	sub_74FCE0	CIFSpecialtyDeal::OnTradeScaleChanged
