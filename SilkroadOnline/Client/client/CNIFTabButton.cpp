@@ -15,18 +15,9 @@ SGWndRuntimeClass g_CNIFTabButtonRuntimeClass("CNIFTabButton", CNIFTabButton::Cr
 // 0xE15F18: the CNIFTabButton message map, walked by the unported dispatcher.
 extern BYTE g_CNIFTabButtonMessageMap_E15F18;
 
-// --- the embedded CNGFontTexture (unported members) ---
-// 0x4774F0 / 0x477690: add / remove nMask in the state flags of state nState.
-extern void (__thiscall* CNGFontTexture_AddStateFlags)(CNGFontTexture* pFont, unsigned char nState,
-                                                       int nMask);                                  // 0x4774F0
-extern void (__thiscall* CNGFontTexture_RemoveStateFlags)(CNGFontTexture* pFont, unsigned char nState,
-                                                          int nMask);                               // 0x477690
-// 0x475DD0: show the colour of state nState.
-extern void (__thiscall* CNGFontTexture_SelectState)(CNGFontTexture* pFont, int nState);               // 0x475DD0
-
 namespace
 {
-    const int   FONT_FLAG_SELECTED = 2;       // the font state flag of a selected tab
+    const DWORD FONT_FLAG_SELECTED = CNGFontTexture::STYLE_BOLD;   // a selected tab's caption is bold
     const int   VALIGN_CENTER      = 1;       // CNIFTextBoard::m_layoutValue2
     const float kTextDropPixels    = 3.0f;    // a centred tab text sits this much lower
     const size_t kMinBaseNameChars = 5;       // shorter base names are ignored
@@ -108,9 +99,9 @@ char CNIFTabButton::DispatchInputTree(MSG* pMsg)
         CNIFTabButton* pTab = static_cast<CNIFTabButton*>(*it);
         if ( !pTab->m_bLocked )
         {
-            CNGFontTexture_RemoveStateFlags(&pTab->m_font, 0, FONT_FLAG_SELECTED);
+            pTab->m_font.ClearMaskSlot(CNGFontTexture::SLOT_NORMAL, FONT_FLAG_SELECTED);
             pTab->m_currentPrimaryTexture = pTab->m_pTexOff;
-            CNGFontTexture_SelectState(&pTab->m_font, 0);
+            pTab->m_font.SelectState(CNGFontTexture::SLOT_NORMAL);
             pTab->m_savedPrimaryTexture = pTab->m_currentPrimaryTexture;
             pTab->m_bSelected = 0;
             pTab->OnContentChanged();
@@ -122,9 +113,9 @@ char CNIFTabButton::DispatchInputTree(MSG* pMsg)
 
     if ( !m_bLocked )
     {
-        CNGFontTexture_AddStateFlags(&m_font, 0, FONT_FLAG_SELECTED);
+        m_font.AddMaskSlot(CNGFontTexture::SLOT_NORMAL, FONT_FLAG_SELECTED);
         m_currentPrimaryTexture = m_pTexOn;
-        CNGFontTexture_SelectState(&m_font, 0);
+        m_font.SelectState(CNGFontTexture::SLOT_NORMAL);
         m_savedPrimaryTexture = m_currentPrimaryTexture;
         m_bSelected = 1;
         OnContentChanged();
@@ -140,9 +131,9 @@ char CNIFTabButton::DispatchInputTree(MSG* pMsg)
 void CNIFTabButton::OnContentChanged()
 {
     CNIFStatic::OnContentChanged();
-    if ( m_font.m_list.count && m_layoutValue2 == VALIGN_CENTER )
+    if ( m_font.HasText() && m_layoutValue2 == VALIGN_CENTER )
     {
-        const float fHeight = (float)m_font.m_totalHeight;
+        const float fHeight = (float)m_font.GetTextHeight();
         m_fTextTop = (m_fTextBottom + m_fTextTop - fHeight) * 0.5f + kTextDropPixels;
         m_fTextBottom = fHeight + m_fTextTop;
     }
@@ -155,15 +146,15 @@ void CNIFTabButton::SetSelected(unsigned char bSelected)
         return;
     if ( bSelected )
     {
-        CNGFontTexture_AddStateFlags(&m_font, 0, FONT_FLAG_SELECTED);
+        m_font.AddMaskSlot(CNGFontTexture::SLOT_NORMAL, FONT_FLAG_SELECTED);
         m_currentPrimaryTexture = m_pTexOn;
     }
     else
     {
-        CNGFontTexture_RemoveStateFlags(&m_font, 0, FONT_FLAG_SELECTED);
+        m_font.ClearMaskSlot(CNGFontTexture::SLOT_NORMAL, FONT_FLAG_SELECTED);
         m_currentPrimaryTexture = m_pTexOff;
     }
-    CNGFontTexture_SelectState(&m_font, 0);
+    m_font.SelectState(CNGFontTexture::SLOT_NORMAL);
     m_savedPrimaryTexture = m_currentPrimaryTexture;
     m_bSelected = bSelected;
     OnContentChanged();

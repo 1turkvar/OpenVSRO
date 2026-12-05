@@ -145,7 +145,7 @@ void CNIFHelperBubbleWindow::ResizeToText()
     LList<SNIFListItem>::Type* pRows = m_pTextBox->GetItems();
     for ( LList<SNIFListItem>::Type::iterator it = pRows->begin(); it != pRows->end(); ++it, ++nLines )
     {
-        const int nWidth = it->pFont->m_maxLineWidth;
+        const int nWidth = it->pFont->GetTextWidth();
         if ( nWidth > m_nTextWidth )
             m_nTextWidth = nWidth;
     }
