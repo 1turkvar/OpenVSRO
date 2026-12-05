@@ -1708,6 +1708,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButton.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAllianceGuildSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipHonorSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBarWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleWindow.obj \
@@ -1715,20 +1717,28 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFComboBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDecoratedStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmReputationGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFContributionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEventGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEventGuideSecond.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLetterAlarmGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLetterSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOpenMarketAlramGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestInfoGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFServerEventGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSilkRecieveListSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusinessSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWndSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWarSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndQuotationSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndStoreSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFScrollBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHorizontalScroll.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHostileGuildSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHScroll_Option.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRankSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmbox.obj \

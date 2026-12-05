@@ -25734,6 +25734,117 @@ sro_client	0xbce230	sub_BCE230	CRTBranch::FindSocketByName
 sro_client	0xbd3de0	sub_BD3DE0	MeshDataBlock::m_mapVertexRemap.find (inline lib)
 sro_client	0xbde0b0	sub_BDE0B0	MeshDataBlock::m_mapVertexRemap.operator[] (inline lib)
 sro_client	0xbe17b0	sub_BE17B0	MeshDataBlock::m_vecBonePalette.push_back (inline lib)
+sro_client	0x70c8f0	sub_70C8F0	CIFAllianceGuildSlot::CIFAllianceGuildSlot
+sro_client	0x70c930	sub_70C930	CIFAllianceGuildSlot::~CIFAllianceGuildSlot
+sro_client	0x70ca20	sub_70CA20	CIFAllianceGuildSlot::`scalar deleting destructor'
+sro_client	0x70c990	sub_70C990	CIFAllianceGuildSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x70c9b0	sub_70C9B0	CIFAllianceGuildSlot::CreateObject
+sro_client	0x70c8d0	sub_70C8D0	CIFAllianceGuildSlot::DestroyObject
+sro_client	0x70c920	sub_70C920	CIFAllianceGuildSlot::GetClassMetadataAddress
+sro_client	0x70c9a0	sub_70C9A0	CIFAllianceGuildSlot::GetClassMetadataValue
+sro_client	0x70cbe0	sub_70CBE0	CIFAllianceGuildSlot::OnCreate
+sro_client	0x70c950	sub_70C950	CIFAllianceGuildSlot::DispatchInputTree
+sro_client	0x70ccf0	sub_70CCF0	CIFHostileGuildSlot::CIFHostileGuildSlot
+sro_client	0x70cd30	sub_70CD30	CIFHostileGuildSlot::~CIFHostileGuildSlot
+sro_client	0x70ce20	sub_70CE20	CIFHostileGuildSlot::`scalar deleting destructor'
+sro_client	0x70cd90	sub_70CD90	CIFHostileGuildSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x70cdb0	sub_70CDB0	CIFHostileGuildSlot::CreateObject
+sro_client	0x70ccd0	sub_70CCD0	CIFHostileGuildSlot::DestroyObject
+sro_client	0x70cd20	sub_70CD20	CIFHostileGuildSlot::GetClassMetadataAddress
+sro_client	0x70cda0	sub_70CDA0	CIFHostileGuildSlot::GetClassMetadataValue
+sro_client	0x70cf20	sub_70CF20	CIFHostileGuildSlot::OnCreate
+sro_client	0x70cd50	sub_70CD50	CIFHostileGuildSlot::DispatchInputTree
+sro_client	0x7125b0	sub_7125B0	CIFContributionSlot::CIFContributionSlot
+sro_client	0x7125f0	sub_7125F0	CIFContributionSlot::~CIFContributionSlot
+sro_client	0x7127a0	sub_7127A0	CIFContributionSlot::`scalar deleting destructor'
+sro_client	0x712710	sub_712710	CIFContributionSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x712730	sub_712730	CIFContributionSlot::CreateObject
+sro_client	0x712590	sub_712590	CIFContributionSlot::DestroyObject
+sro_client	0x7125e0	sub_7125E0	CIFContributionSlot::GetClassMetadataAddress
+sro_client	0x712720	sub_712720	CIFContributionSlot::GetClassMetadataValue
+sro_client	0x712610	sub_712610	CIFContributionSlot::OnCreate
+sro_client	0x7126f0	sub_7126F0	CIFContributionSlot::StubReturnZero29
+sro_client	0x7127c0	sub_7127C0	CIFContributionSlot::SetMember
+sro_client	0x71a240	sub_71A240	CIFGuildWarSlot::CIFGuildWarSlot
+sro_client	0x71a280	sub_71A280	CIFGuildWarSlot::~CIFGuildWarSlot
+sro_client	0x71a3d0	sub_71A3D0	CIFGuildWarSlot::`scalar deleting destructor'
+sro_client	0x71a340	sub_71A340	CIFGuildWarSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x71a360	sub_71A360	CIFGuildWarSlot::CreateObject
+sro_client	0x71a220	sub_71A220	CIFGuildWarSlot::DestroyObject
+sro_client	0x71a270	sub_71A270	CIFGuildWarSlot::GetClassMetadataAddress
+sro_client	0x71a350	sub_71A350	CIFGuildWarSlot::GetClassMetadataValue
+sro_client	0x71a2a0	sub_71A2A0	CIFGuildWarSlot::OnCreate
+sro_client	0x71a320	sub_71A320	CIFGuildWarSlot::StubReturnZero29
+sro_client	0x71a3f0	sub_71A3F0	CIFGuildWarSlot::SetGuild
+sro_client	0x71a470	sub_71A470	CIFGuildWarSlot::SetSelected
+sro_client	0x74c750	sub_74C750	CIFJobContributionRankSlot::CIFJobContributionRankSlot
+sro_client	0x74c780	sub_74C780	CIFJobContributionRankSlot::~CIFJobContributionRankSlot
+sro_client	0x74c8b0	sub_74C8B0	CIFJobContributionRankSlot::`scalar deleting destructor'
+sro_client	0x74c820	sub_74C820	CIFJobContributionRankSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x74c840	sub_74C840	CIFJobContributionRankSlot::CreateObject
+sro_client	0x74c730	sub_74C730	CIFJobContributionRankSlot::DestroyObject
+sro_client	0x74c770	sub_74C770	CIFJobContributionRankSlot::GetClassMetadataAddress
+sro_client	0x74c830	sub_74C830	CIFJobContributionRankSlot::GetClassMetadataValue
+sro_client	0x74ca40	sub_74CA40	CIFJobContributionRankSlot::OnCreate
+sro_client	0x74c7a0	sub_74C7A0	CIFJobContributionRankSlot::ClearRow
+sro_client	0x74c8d0	sub_74C8D0	CIFJobContributionRankSlot::SetRow
+sro_client	0x74d3f0	sub_74D3F0	CIFJobRankSlot::CIFJobRankSlot
+sro_client	0x74d420	sub_74D420	CIFJobRankSlot::~CIFJobRankSlot
+sro_client	0x74d570	sub_74D570	CIFJobRankSlot::`scalar deleting destructor'
+sro_client	0x74d4e0	sub_74D4E0	CIFJobRankSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x74d500	sub_74D500	CIFJobRankSlot::CreateObject
+sro_client	0x74d3d0	sub_74D3D0	CIFJobRankSlot::DestroyObject
+sro_client	0x74d410	sub_74D410	CIFJobRankSlot::GetClassMetadataAddress
+sro_client	0x74d4f0	sub_74D4F0	CIFJobRankSlot::GetClassMetadataValue
+sro_client	0x74d720	sub_74D720	CIFJobRankSlot::OnCreate
+sro_client	0x74d440	sub_74D440	CIFJobRankSlot::ClearRow
+sro_client	0x74d590	sub_74D590	CIFJobRankSlot::SetRow
+sro_client	0x7d6950	sub_7D6950	CIFSilkRecieveListSlot::CIFSilkRecieveListSlot
+sro_client	0x7d6980	sub_7D6980	CIFSilkRecieveListSlot::~CIFSilkRecieveListSlot
+sro_client	0x7d6af0	sub_7D6AF0	CIFSilkRecieveListSlot::`scalar deleting destructor'
+sro_client	0x7d6a00	sub_7D6A00	CIFSilkRecieveListSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x7d6a80	sub_7D6A80	CIFSilkRecieveListSlot::CreateObject
+sro_client	0x7d6930	sub_7D6930	CIFSilkRecieveListSlot::DestroyObject
+sro_client	0x7d6970	sub_7D6970	CIFSilkRecieveListSlot::GetClassMetadataAddress
+sro_client	0x7d6a70	sub_7D6A70	CIFSilkRecieveListSlot::GetClassMetadataValue
+sro_client	0x7d6c70	sub_7D6C70	CIFSilkRecieveListSlot::OnCreate
+sro_client	0x7d69a0	sub_7D69A0	CIFSilkRecieveListSlot::ClearRow
+sro_client	0x7d6b10	sub_7D6B10	CIFSilkRecieveListSlot::SetRow
+sro_client	0x807f80	sub_807F80	CIFApprenticeShipHonorSlot::CIFApprenticeShipHonorSlot
+sro_client	0x807fc0	sub_807FC0	CIFApprenticeShipHonorSlot::~CIFApprenticeShipHonorSlot
+sro_client	0x808070	sub_808070	CIFApprenticeShipHonorSlot::`scalar deleting destructor'
+sro_client	0x807fe0	sub_807FE0	CIFApprenticeShipHonorSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x808000	sub_808000	CIFApprenticeShipHonorSlot::CreateObject
+sro_client	0x807f60	sub_807F60	CIFApprenticeShipHonorSlot::DestroyObject
+sro_client	0x807fb0	sub_807FB0	CIFApprenticeShipHonorSlot::GetClassMetadataAddress
+sro_client	0x807ff0	sub_807FF0	CIFApprenticeShipHonorSlot::GetClassMetadataValue
+sro_client	0x808090	sub_808090	CIFApprenticeShipHonorSlot::OnCreate
+sro_client	0x808100	sub_808100	CIFApprenticeShipHonorSlot::SetRow
+sro_client	0x808440	sub_808440	CIFApprenticeShipHonorSlot::ClearRow
+sro_client	0x75bd10	sub_75BD10	CIFFortressMakeItemWndSlot::CIFFortressMakeItemWndSlot
+sro_client	0x75bc40	sub_75BC40	CIFFortressMakeItemWndSlot::~CIFFortressMakeItemWndSlot
+sro_client	0x75bcf0	sub_75BCF0	CIFFortressMakeItemWndSlot::`scalar deleting destructor'
+sro_client	0x75bcd0	sub_75BCD0	CIFFortressMakeItemWndSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x75bdf0	sub_75BDF0	CIFFortressMakeItemWndSlot::CreateObject
+sro_client	0x75b880	sub_75B880	CIFFortressMakeItemWndSlot::DestroyObject
+sro_client	0x75bcc0	sub_75BCC0	CIFFortressMakeItemWndSlot::GetClassMetadataAddress
+sro_client	0x75bce0	sub_75BCE0	CIFFortressMakeItemWndSlot::GetClassMetadataValue
+sro_client	0x75b8b0	sub_75B8B0	CIFFortressMakeItemWndSlot::GetSharedDispatchMetadata
+sro_client	0x75bb60	sub_75BB60	CIFFortressMakeItemWndSlot::OnCreate
+sro_client	0x75b900	sub_75B900	CIFFortressMakeItemWndSlot::SetMakeButtonEnabled
+sro_client	0x75ba30	sub_75BA30	CIFFortressMakeItemWndSlot::SetItem
+sro_client	0x711af0	sub_711AF0	CIFLetterSlot::CIFLetterSlot
+sro_client	0x711b30	sub_711B30	CIFLetterSlot::~CIFLetterSlot
+sro_client	0x711c70	sub_711C70	CIFLetterSlot::`scalar deleting destructor'
+sro_client	0x711be0	sub_711BE0	CIFLetterSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x711c00	sub_711C00	CIFLetterSlot::CreateObject
+sro_client	0x711ad0	sub_711AD0	CIFLetterSlot::DestroyObject
+sro_client	0x711b20	sub_711B20	CIFLetterSlot::GetClassMetadataAddress
+sro_client	0x711bf0	sub_711BF0	CIFLetterSlot::GetClassMetadataValue
+sro_client	0x711c90	sub_711C90	CIFLetterSlot::OnCreate
+sro_client	0x711b50	sub_711B50	CIFLetterSlot::ApplyReadStyle
+sro_client	0x711d20	sub_711D20	CIFLetterSlot::SetLetter
+sro_client	0x711fc0	sub_711FC0	CIFLetterSlot::SetSelected
 sro_client	0xc253b0	sub_C253B0	CCompoundObj::HasResourceSerializedMesh
 sro_client	0xc25600	sub_C25600	CCompoundObj::GetResourceCacheKey
 sro_client	0xc00d90	sub_C00D90	Animation::Animation
