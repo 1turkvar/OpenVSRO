@@ -31790,3 +31790,4 @@ sro_client	0x7c6340	sub_7C6340	CItemMallUsePoint::GetClassMetadataValue
 sro_client	0x7c62d0	sub_7C62D0	CItemMallUsePoint::GetSharedDispatchMetadata
 sro_client	0x7c6560	sub_7C6560	CItemMallUsePoint::OnCreate
 sro_client	0x7c63e0	sub_7C63E0	CItemMallUsePoint::OnConfirm
+sro_client	0x82ff90	sub_82FF90	SGachaExprToken::Parse

@@ -2071,6 +2071,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFUpdater.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGhachaItemSetData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGachaFreeParam.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGachaExprToken.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLParser.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\PMLTagPools.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SPMLDocument.obj \
