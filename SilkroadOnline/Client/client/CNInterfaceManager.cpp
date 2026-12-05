@@ -7,6 +7,7 @@
 #include "CNIFTileWnd.h"
 #include "CNIFButton.h"             // g_CNIFButtonRuntimeClass (0x0115DEC0)
 #include "CNIFSlot.h"               // g_CNIFSlotRuntimeClass (0x0115E030)
+#include "CNIFCheckBox.h"           // g_CNIFCheckBoxRuntimeClass (0x0115E0D0)
 #include "CNIFNormalTile.h"       // g_CNIFNormalTileRuntimeClass (0x0115E328)
 #include "CNIFLattice.h"          // g_CNIFLatticeRuntimeClass (0x0115E348)
 #include "CNIFStretchWnd.h"       // g_CNIFStretchWndRuntimeClass (0x0115E2A0), LoadFrameTextures
@@ -22,7 +23,6 @@ extern SGWndRuntimeClass g_CNIFFrameRuntimeClass;           // 0x0115DF28  CNIFF
 extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;          // 0x0115E090  CNIFStatic
 extern SGWndRuntimeClass g_CNIFEditRuntimeClass;            // 0x0115E010  CNIFEdit
 extern SGWndRuntimeClass g_CNIFGaugeRuntimeClass;           // 0x0115E280  CNIFGauge
-extern SGWndRuntimeClass g_CNIFCheckBoxRuntimeClass;        // 0x0115E0D0  CNIFCheckBox
 extern SGWndRuntimeClass g_CNIFComboBoxRuntimeClass;        // 0x0115E130  CNIFComboBox
 extern SGWndRuntimeClass g_CNIFVirticalScrollRuntimeClass;  // 0x0115DF88  CNIFVirticalScroll
 extern SGWndRuntimeClass g_CNIFPageManagerRuntimeClass;     // 0x0115E110  CNIFPageManager

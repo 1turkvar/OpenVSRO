@@ -25130,3 +25130,16 @@ sro_client	0x49ba90	sub_49BA90	CNIFPopupListCtrl::OnMouseWheel
 sro_client	0x49baf0	sub_49BAF0	CNIFPopupListCtrl::DispatchInputTree
 sro_client	0x49bba0	sub_49BBA0	CNIFPopupListCtrl::LayoutScrollBar
 sro_client	0x49bc90	ScalarDeletingDestructorThunk	CNIFPopupListCtrl::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x482930	sub_482930	CNIFCheckBox::GetClassMetadataAddress
+sro_client	0x482940	sub_482940	CNIFCheckBox::GetClassMetadataValue
+sro_client	0x482950	sub_482950	CNIFCheckBox::CreateObject
+sro_client	0x4829f0	sub_4829F0	CNIFCheckBox::DestroyObject
+sro_client	0x482a50	sub_482A50	CNIFCheckBox::`scalar deleting destructor'
+sro_client	0x482aa0	sub_482AA0	CNIFCheckBox::OnCreate
+sro_client	0x482b60	sub_482B60	CNIFCheckBox::DispatchEnabledPhases
+sro_client	0x482b70	sub_482B70	CNIFCheckBox::DispatchInputTree
+sro_client	0x482bd0	sub_482BD0	CNIFCheckBox::SetCheckMarkTexture
+sro_client	0x482d00	sub_482D00	CNIFCheckBox::SetEnabled
+sro_client	0x482d50	sub_482D50	CNIFCheckBox::SetExtentAlias
+sro_client	0x482dc0	sub_482DC0	CNIFCheckBox::ReplacePrimaryTextureName
+sro_client	0x483020	sub_483020	CNIFCheckBox::`scalar deleting destructor' (CNIFTextBoard thunk)
