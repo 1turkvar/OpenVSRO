@@ -34769,3 +34769,36 @@ sro_client	0x7f5e30	sub_7F5E30	CIFCASRequestService::SelectTab
 sro_client	0x7f5f10	sub_7F5F10	CIFCASRequestService::OnTabClicked
 sro_client	0x7f0660	sub_7F0660	CIFCASRequestHelp::~CIFCASRequestHelp (scalar deleting)
 sro_client	0x7f6010	sub_7F6010	CIFCASRequestService::~CIFCASRequestService (scalar deleting)
+sro_client	0x7ee650	sub_7EE650	CIFChangePlayerModel::CIFChangePlayerModel
+sro_client	0x7ee2c0	sub_7EE2C0	CIFChangePlayerModel::~CIFChangePlayerModel
+sro_client	0x7ee790	sub_7EE790	CIFChangePlayerModel::CreateObject
+sro_client	0x7edb70	sub_7EDB70	CIFChangePlayerModel::DestroyObject
+sro_client	0x7ee360	sub_7EE360	CIFChangePlayerModel::GetClassMetadataAddress
+sro_client	0x7ee380	sub_7EE380	CIFChangePlayerModel::GetClassMetadataValue
+sro_client	0x7edba0	sub_7EDBA0	CIFChangePlayerModel::GetSharedDispatchMetadata
+sro_client	0x7eeca0	sub_7EECA0	CIFChangePlayerModel::OnCreate
+sro_client	0x7ee0a0	sub_7EE0A0	CIFChangePlayerModel::UpdateChildrenAndOrder
+sro_client	0x7ee800	sub_7EE800	CIFChangePlayerModel::OnPhaseLast
+sro_client	0x7edc30	sub_7EDC30	CIFChangePlayerModel::SetExtentAlias
+sro_client	0x7edff0	sub_7EDFF0	CIFChangePlayerModel::VirtualHook40
+sro_client	0x7edc50	sub_7EDC50	CIFChangePlayerModel::CloseWindow
+sro_client	0x7edbb0	sub_7EDBB0	CIFChangePlayerModel::LayoutTitleControls
+sro_client	0x7edc90	sub_7EDC90	CIFChangePlayerModel::UpdateApplyButton
+sro_client	0x7edeb0	sub_7EDEB0	CIFChangePlayerModel::SelectModelType
+sro_client	0x7ee1b0	sub_7EE1B0	CIFChangePlayerModel::SetAppearance
+sro_client	0x7ee390	sub_7EE390	CIFChangePlayerModel::SetBodyScale
+sro_client	0x7ee3c0	sub_7EE3C0	CIFChangePlayerModel::SetHeightLevel
+sro_client	0x7ee450	sub_7EE450	CIFChangePlayerModel::SelectPlayerModel
+sro_client	0x7eeb30	sub_7EEB30	CIFChangePlayerModel::LoadPlayerModels
+sro_client	0x7edcf0	sub_7EDCF0	CIFChangePlayerModel::OnApplyClicked
+sro_client	0x7edd40	sub_7EDD40	CIFChangePlayerModel::RotatePreviewLeft
+sro_client	0x7edd80	sub_7EDD80	CIFChangePlayerModel::ResetPreviewRotation
+sro_client	0x7edda0	sub_7EDDA0	CIFChangePlayerModel::RotatePreviewRight
+sro_client	0x7edf10	sub_7EDF10	CIFChangePlayerModel::OnSelectType0
+sro_client	0x7edef0	sub_7EDEF0	CIFChangePlayerModel::OnSelectType1
+sro_client	0x7ee620	sub_7EE620	CIFChangePlayerModel::OnPlayerModelChanged
+sro_client	0x7ee3f0	sub_7EE3F0	CIFChangePlayerModel::OnBodyScaleChanged
+sro_client	0x7ee410	sub_7EE410	CIFChangePlayerModel::OnHeightChanged
+sro_client	0x7ee430	sub_7EE430	CIFChangePlayerModel::~CIFChangePlayerModel (scalar deleting)
+sro_client	0x7edc70	sub_7EDC70	CIFChangePlayerModel::SetInventorySlot
+sro_client	0x7edc80	sub_7EDC80	CIFChangePlayerModel::GetInventorySlot

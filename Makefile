@@ -1803,6 +1803,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestService.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASResultSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASUserAnswer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChangePlayerModel.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAllianceGuildSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShip.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipHonorRanking.obj \
