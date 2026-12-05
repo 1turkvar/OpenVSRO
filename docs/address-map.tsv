@@ -35213,3 +35213,12 @@ sro_client	0x55ce10	sub_55CE10	CIFNumberWnd::ConfigureDigits
 sro_client	0x55c500	sub_55C500	CIFNumberWnd::GetDigitRect
 sro_client	0x55d5b0	sub_55D5B0	CIFNumberWnd::SetNumber
 sro_client	0x55cbf0	sub_55CBF0	CIFNumberWnd::~CIFNumberWnd (scalar deleting)
+sro_client	0x64dcc0	sub_64DCC0	CIFStaticWithPictureClip::CIFStaticWithPictureClip
+sro_client	0x64dd70	sub_64DD70	CIFStaticWithPictureClip::~CIFStaticWithPictureClip
+sro_client	0x64ddf0	sub_64DDF0	CIFStaticWithPictureClip::CreateObject
+sro_client	0x64dc60	sub_64DC60	CIFStaticWithPictureClip::DestroyObject
+sro_client	0x64dd40	sub_64DD40	CIFStaticWithPictureClip::GetClassMetadataAddress
+sro_client	0x64dd60	sub_64DD60	CIFStaticWithPictureClip::GetClassMetadataValue
+sro_client	0x64dc80	sub_64DC80	CIFStaticWithPictureClip::OnCreate
+sro_client	0x64de80	sub_64DE80	CIFStaticWithPictureClip::DispatchEnabledPhases
+sro_client	0x64de60	sub_64DE60	CIFStaticWithPictureClip::~CIFStaticWithPictureClip (scalar deleting)
