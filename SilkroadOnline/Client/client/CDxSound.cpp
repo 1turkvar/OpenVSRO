@@ -14,10 +14,7 @@ static const char s_szDxSoundFile[] = "DxSound.cpp";
 // uninitialised exactly as the original (operator new does not zero).
 CDxSound::CDxSound()
 {
-    // Pose initializer (inlined 0xBF7A40).
-    m_pose.vFront.x = 0.0f; m_pose.vFront.y = 0.0f; m_pose.vFront.z = 1.0f;
-    m_pose.vUp.x    = 0.0f; m_pose.vUp.y    = 1.0f; m_pose.vUp.z    = 0.0f;
-    m_pose.vRight.x = -1.0f; m_pose.vRight.y = 0.0f; m_pose.vRight.z = 0.0f;
+    // m_pose: its constructor (0xBF7A40) seeds the basis.
     m_pDirectSound = NULL;
 }
 

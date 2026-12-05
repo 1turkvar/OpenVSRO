@@ -4,6 +4,7 @@
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame (module handle, window, program directory)
 #include "CGFXVideo3d.h"                        // g_pd3dDevice
+#include "JpegFile.h"                           // SaveJpegWithMetadata (0xBAABF0)
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <d3d9.h>
 #include <d3dx9tex.h>                           // D3DXLoadSurfaceFromSurface (lib:d3dx 0xAA9E39)
@@ -16,10 +17,6 @@ SGWndRuntimeClass g_CControlerRuntimeClass("CControler", CControler::CreateObjec
                                            &g_CObjChildRuntimeClass, sizeof(CControler), 0);
 
 // Diagnostics (free): the BSTrace logger.
-// Screenshots (free): write a JPEG of a 24-bit RGB image (bColor 0 = grayscale) with the comment
-// appended (libjpeg).
-extern void SaveJpegWithMetadata(const char* pszPath, const BYTE* pRgb, int nWidth, int nHeight,
-                                 int bColor, int nQuality, const char* pszComment);         // 0xBAABF0
 
 BOOL g_bAppActive = TRUE;               // 0x00ED7CB4
 char g_szScreenShotTag[128];            // 0x0110F9D0

@@ -35657,3 +35657,18 @@ sro_client	0x75e920	sub_75E920	CIFFortressMapFrame::~CIFFortressMapFrame (CTextB
 sro_client	0x75d830	sub_75D830	CIFFortressMapFrame::OnTimer (jump thunk to CIFWorldMap::OnTimer)
 sro_client	0x75d790	sub_75D790	CIFFortressMapFrame::VirtualHook40 (jump thunk to CIFWorldMap)
 sro_client	0x4f8890	sub_4F8890	HandleFlagWarStatusPacket
+sro_client	0xbaa5c0	sub_BAA5C0	JpegErrorExit
+sro_client	0xbaa690	sub_BAA690	ScreenshotCrc32
+sro_client	0xbaa6d0	sub_BAA6D0	ComputeScreenshotChecksum
+sro_client	0xbaa780	sub_BAA780	AppendScreenshotChecksum
+sro_client	0xbaabf0	sub_BAABF0	SaveJpegWithMetadata
+sro_client	0xbf7a40	sub_BF7A40	SDxListenerPose::SDxListenerPose
+sro_client	0xcc8ba0	sub_CC8BA0	jpeg_CreateCompress (libjpeg, library)
+sro_client	0xcc8c60	sub_CC8C60	jpeg_destroy_compress (libjpeg, library)
+sro_client	0xcc8cf0	sub_CC8CF0	jpeg_finish_compress (libjpeg, library)
+sro_client	0xcc8ed0	sub_CC8ED0	jpeg_start_compress (libjpeg, library)
+sro_client	0xcc8f50	sub_CC8F50	jpeg_write_scanlines (libjpeg, library)
+sro_client	0xcc9320	sub_CC9320	jpeg_set_quality (libjpeg, library)
+sro_client	0xcc99e0	sub_CC99E0	jpeg_set_defaults (libjpeg, library)
+sro_client	0xcc9bc0	sub_CC9BC0	jpeg_stdio_dest (libjpeg, library)
+sro_client	0xcc9d90	sub_CC9D90	jpeg_std_error (libjpeg, library)
