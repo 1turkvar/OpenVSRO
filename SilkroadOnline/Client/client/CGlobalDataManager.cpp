@@ -2569,6 +2569,13 @@ CQuestData* CGlobalDataManager::FindQuest(DWORD dwQuestId)
     return it != m_mapQuest.end() ? it->second : NULL;
 }
 
+// 0x93B2D0
+CQuestRewardData* CGlobalDataManager::FindQuestReward(DWORD dwRewardId)
+{
+    LMap<DWORD, CQuestRewardData*>::Type::iterator it = m_mapQuestReward.find(dwRewardId);
+    return it != m_mapQuestReward.end() ? it->second : NULL;
+}
+
 // 0x926EC0
 DWORD CGlobalDataManager::FindRecordIdByName(LWString strCodeName)
 {

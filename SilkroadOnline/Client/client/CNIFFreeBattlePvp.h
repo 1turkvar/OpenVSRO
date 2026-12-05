@@ -4,6 +4,7 @@
 #include "CNIFWnd.h"
 
 struct SGWndRuntimeClass;
+class CNIFFreeBattlePvpSlot;
 
 // CNIFFreeBattlePvp (RTTI .?AVCNIFFreeBattlePvp@@, sriflib): the free-PVP window (NIF interface 187,
 // res_ui\frpvp.2dt, CGInterface::GetFrPvpWnd): the cape choice row (CNIFFreeBattlePvpSlot, control
@@ -53,7 +54,7 @@ public:
     void OnToggleClicked();
 
     // 0x5A4E50 (inlined): the cape row.
-    CNIFWnd* GetCapeButtons() const { return m_pCapeButtons; }
+    CNIFFreeBattlePvpSlot* GetCapeButtons() const { return m_pCapeButtons; }
 
 private:
     enum
@@ -64,7 +65,7 @@ private:
     };
 
 public:
-    CNIFWnd*    m_pCapeButtons;              // +0x348 control 2, a CNIFFreeBattlePvpSlot (ctor NULL)
+    CNIFFreeBattlePvpSlot* m_pCapeButtons;   // +0x348 control 2 (ctor NULL)
     CNIFWnd*    m_pDragArea;                 // +0x34C the CNIFDragableArea over the window (control 5)
     CNIFWnd*    m_pToggleButton;             // +0x350 control 8
     BYTE        m_bCapeRowHidden;            // +0x354 the next toggle shows the row (ctor 0)

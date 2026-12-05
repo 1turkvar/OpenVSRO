@@ -8,6 +8,7 @@
 #include "CCOSDataMgr.h"
 #include "CGame.h"                              // g_Game, BeginNetRequest / SendNetMessage
 #include "CGInterface.h"                        // g_pCGInterface
+#include "CIFInventory.h"
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "CICPlayer.h"                          // g_pLocalPlayer, g_dwLocalPlayerGID
 #include "CMessageBoxManager.h"
@@ -48,12 +49,9 @@ class CIFMainPopup;
 // 0x00EEA4D0: the runtime-class record of CIFSlotWithHelpEx (the NIF host of an item slot, unported).
 extern SGWndRuntimeClass g_CIFSlotWithHelpExRuntimeClass;
 // CIFMainPopup panels: the inventory (first) and the equipment (second).
-extern CGWnd* (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                  // 0x6A1D20
+extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                  // 0x6A1D20
 extern CGWnd* (__thiscall* CIFMainPopup_GetEquipmentWnd)(CIFMainPopup* pPopup);                  // 0x6A1D50
 extern CIFAction* (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);                 // 0x6A1DB0
-extern BYTE     (__thiscall* CIFInventory_GetItemListSize)(CGWnd* pInventoryWnd);                // 0x6AF600
-extern CSOItem* (__thiscall* CIFInventory_GetItemAt)(CGWnd* pInventoryWnd, int nSlot);           // 0x6B3E50
-extern CIFSlotWithHelp* (__thiscall* CIFInventory_GetSlotWnd)(CGWnd* pInventoryWnd, int nIndex);  // 0x6B3EA0
 // CIFEquipment: the item of equipment slot nSlot (0 .. 12); the equipment / avatar slot windows.
 extern CSOItem* (__thiscall* CIFEquipment_GetEquipItem)(CGWnd* pEquipmentWnd, int nSlot);        // 0x6AB6E0
 extern CIFSlotWithHelp* (__thiscall* CIFEquipment_FindMatchingEquippedSlot)(CGWnd* pEquipmentWnd, int nSlot); // 0x6AB700
@@ -135,9 +133,9 @@ namespace
         swprintf_s(szOut, cchOut, g_TextStringManager.GetText(pszFormatKey)->c_str(), strKey.c_str());
     }
 
-    CGWnd* GetInventoryWnd()
+    CIFInventory* GetInventoryWnd()
     {
-        return CIFMainPopup_GetInventoryWnd(g_pCGInterface->GetMainPopup());
+        return CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
     }
 
     CGWnd* GetEquipmentWnd()
@@ -534,7 +532,7 @@ void CNIFUnderMenuBar::SetShortcutState(int nContext)
 // 0x60A940
 void CNIFUnderMenuBar::RefreshShortcutsForSkill(int nInventorySlot)
 {
-    CSOItem* pItem = CIFInventory_GetItemAt(GetInventoryWnd(), nInventorySlot);
+    CSOItem* pItem = GetInventoryWnd()->GetItemAt(nInventorySlot);
     if ( !pItem->IsValid() )
         return;
     for ( int i = 0; i < QUICKSLOT_COUNT; ++i )
@@ -650,12 +648,12 @@ void CNIFUnderMenuBar::ResizeMenuToFitText()
 // 0x60B1D0
 bool CNIFUnderMenuBar::CanUseItemShortcut(int nIndex)
 {
-    CGWnd* pInventory = GetInventoryWnd();
+    CIFInventory* pInventory = GetInventoryWnd();
     CIFSlotWithHelp* pSlot = GetSlot(nIndex);
     if ( pSlot->m_primaryTextureName.empty() || pSlot->GetSubKind() != CIFSlotWithHelp::SLOT_KIND_REUSE_ITEM
       || !pSlot->GetSlotObject() )
         return false;
-    CSOItem* pItem = CIFInventory_GetItemAt(pInventory, pSlot->GetSourceSlot());
+    CSOItem* pItem = pInventory->GetItemAt(pSlot->GetSourceSlot());
     return STypeID(pItem->GetRefObjData()->wTypeBits).IsTypeId_3_3_1or2();
 }
 
@@ -687,7 +685,7 @@ void CNIFUnderMenuBar::ApplyPendingQuickSlots()
 // 0x60B850
 void CNIFUnderMenuBar::UseShortcutSlot(int nIndex)
 {
-    CGWnd* pInventory = GetInventoryWnd();
+    CIFInventory* pInventory = GetInventoryWnd();
     CGWnd* pEquipment = GetEquipmentWnd();
     CIFSlotWithHelp* pSlot = GetSlot(nIndex);
     if ( pSlot->m_primaryTextureName.empty() )
@@ -715,18 +713,18 @@ void CNIFUnderMenuBar::UseShortcutSlot(int nIndex)
     {
         if ( !pSlot->GetSlotObject() )
             break;
-        CSOItem* pItem = CIFInventory_GetItemAt(pInventory, pSlot->GetSourceSlot());
+        CSOItem* pItem = pInventory->GetItemAt(pSlot->GetSourceSlot());
         if ( !pItem->IsValid() || !pItem->IsSameItem(&pSlot->m_slotItem) || CGWnd::s_pDragWindow )
             break;
         const STypeID type(pItem->GetRefObjData()->wTypeBits);
         if ( (type.IsExpendable() && !type.IsTypeId_3_3_4()) || type.IsCosItem() )
         {
-            CIFInventory_GetSlotWnd(pInventory, pSlot->GetSourceSlot())->ActivateInventoryItem();
+            pInventory->GetSlotWnd(pSlot->GetSourceSlot())->ActivateInventoryItem();
         }
         else
         {
             // Equipment: dropped on the equipment window (unless a pending action blocks it).
-            CIFSlotWithHelp* pInventorySlot = CIFInventory_GetSlotWnd(pInventory, pSlot->GetSourceSlot());
+            CIFSlotWithHelp* pInventorySlot = pInventory->GetSlotWnd(pSlot->GetSourceSlot());
             if ( g_pCGInterface->m_set4FC.empty() )
             {
                 CGWnd::SetDragWindow(pInventorySlot);
@@ -791,7 +789,7 @@ void CNIFUnderMenuBar::SendQuickSlotSave(BYTE byIndex)
         dwData = pSlot->GetHelpTargetId();
         break;
     case CIFSlotWithHelp::SLOT_KIND_REUSE_ITEM:
-        if ( pSlot->GetSourceSlot() >= 0 && pSlot->GetSourceSlot() < CIFInventory_GetItemListSize(GetInventoryWnd()) )
+        if ( pSlot->GetSourceSlot() >= 0 && pSlot->GetSourceSlot() < GetInventoryWnd()->GetItemListSize() )
             dwData = pSlot->GetSourceSlot();
         break;
     case CIFSlotWithHelp::SLOT_KIND_REUSE_ITEM_2:
@@ -875,12 +873,12 @@ void CNIFUnderMenuBar::UpdateSkillShortcuts(DWORD dwSkillId, char bLevelUp)
 // 0x60C430
 void CNIFUnderMenuBar::RefreshItemShortcuts(int nInventorySlot, DWORD dwRefItemId, char bSearch)
 {
-    CGWnd* pInventory = GetInventoryWnd();
+    CIFInventory* pInventory = GetInventoryWnd();
     int nFound = -1;
     CSOItem* pFound = NULL;
     if ( !bSearch )
     {
-        CSOItem* pItem = CIFInventory_GetItemAt(pInventory, nInventorySlot);
+        CSOItem* pItem = pInventory->GetItemAt(nInventorySlot);
         if ( pItem->IsValid() && pItem->GetRefItemId() == dwRefItemId && pItem->IsValid() )
         {
             nFound = nInventorySlot;
@@ -889,9 +887,9 @@ void CNIFUnderMenuBar::RefreshItemShortcuts(int nInventorySlot, DWORD dwRefItemI
     }
     else
     {
-        for ( int nSlot = 0; nSlot < CIFInventory_GetItemListSize(pInventory); ++nSlot )
+        for ( int nSlot = 0; nSlot < pInventory->GetItemListSize(); ++nSlot )
         {
-            CSOItem* pItem = CIFInventory_GetItemAt(pInventory, nSlot);
+            CSOItem* pItem = pInventory->GetItemAt(nSlot);
             if ( pItem->IsValid() && pItem->GetRefItemId() == dwRefItemId && pItem->IsValid() )
             {
                 nFound = nSlot;
@@ -1110,7 +1108,7 @@ void CNIFUnderMenuBar::RemapShortcutReferences(BYTE byOldKind, BYTE byOldSlot, B
             switch ( byNewKind )
             {
             case CIFSlotWithHelp::SLOT_KIND_REUSE_ITEM:
-                pSource = CIFInventory_GetSlotWnd(GetInventoryWnd(), byNewSlot);
+                pSource = GetInventoryWnd()->GetSlotWnd(byNewSlot);
                 break;
             case CIFSlotWithHelp::SLOT_KIND_REUSE_ITEM_2:
                 pSource = CIFEquipment_GetEquipSlotWnd(GetEquipmentWnd(), byNewSlot);
@@ -1142,7 +1140,7 @@ void CNIFUnderMenuBar::RemapShortcutReferences(BYTE byOldKind, BYTE byOldSlot, B
         switch ( byOldKind )
         {
         case CIFSlotWithHelp::SLOT_KIND_REUSE_ITEM:
-            pSlot->CopyFromSlot(CIFInventory_GetSlotWnd(GetInventoryWnd(), bySourceSlot));
+            pSlot->CopyFromSlot(GetInventoryWnd()->GetSlotWnd(bySourceSlot));
             SendQuickSlotSave(byIndex);
             break;
         case CIFSlotWithHelp::SLOT_KIND_REUSE_ITEM_2:

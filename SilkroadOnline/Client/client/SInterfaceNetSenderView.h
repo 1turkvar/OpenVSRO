@@ -89,10 +89,20 @@ struct SInterfaceNetSenderView
     void SendAllianceExpel(DWORD dwGuildId);
     // 0x820540 (index SendOp7112): request 0x7112, end the guild war dwWarId (CNIFHostileGuild).
     void SendEndGuildWar(DWORD dwWarId);
+    // 0x8231D0 (index SendOp7516): request 0x7516, wear free-PVP cape byCape (1 .. 5; 0 takes it off)
+    // (CNIFFreeBattlePvpSlot).
+    void SendFreePvpCape(BYTE byCape);
     // 0x823900 (index SendOpenMarketClose): tell the server the open market window closed.
     void SendOpenMarketClose();
+    // 0x821AE0 (index SendOp7461): request 0x7461, the stall network search: mode (1 first, 2 new,
+    // 3 another page), the page, the item group and the class (CNIFStallNetwork::SendSearch).
+    void SendStallNetworkSearch(BYTE byMode, BYTE byPage, DWORD dwGroupId, BYTE byClass);
     // 0x821BD0 (index SendOp7462): cancel the pending stall network request (CGInterface::ToggleStallNetworkWnd).
     void SendOp7462();
+    // 0x821C70 (index SendOp7463): request 0x7463, buy an item found by the stall network search
+    // (CNIFStallNetwork::SendBuyRequest; the fields of its SStallNetworkEntry).
+    void SendStallNetworkBuy(DWORD dwStallId, BYTE byStallSlot, __int64 n64Price, WORD wQuantity,
+                             BYTE byExtraValue, __int64 n64ItemSerial);
     // 0x820840 (index SendOp7250Or7251): the guild storage request; CGInterface::ToggleGuildStorageRoomWnd
     // sends the storage window's +0x7C8 value with 0 on close.
     void SendOp7250Or7251(DWORD dwValue, int nOpen);
@@ -109,6 +119,9 @@ struct SInterfaceNetSenderView
     // 0x824760 (index SendMemoRequest): request 0x7309 {name, text} (narrow), send a letter to
     // *pAddressee (refused for an empty or "*" name, or a job suit: UIIT_MSG_MEMO_NOTUSE_JOB).
     void SendLetter(LWString* pAddressee, LWString* pText);
+    // 0x8252D0 (index SendOp7515IdList): request 0x7515, the reward items *pItemIds chosen for the
+    // quest reward dwRewardId (CNIFQuestReward).
+    void SendQuestRewardSelection(LVector<DWORD>::Type* pItemIds, DWORD dwRewardId);
     // 0x825490 (index SendMemoToRecipients): request 0x730C {byKind, count, names, text}, the guild
     // (byKind 1) or union (2) letter to every name of *pNames.
     void SendMultiLetter(LVector<LWString>::Type* pNames, LWString strText, BYTE byKind);

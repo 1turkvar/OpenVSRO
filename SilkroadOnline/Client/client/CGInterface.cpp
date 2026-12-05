@@ -12,6 +12,7 @@
 #include "CNIFEnchantWnd.h"
 #include "CNIFFreeBattlePvp.h"
 #include "CNIFServerEvent.h"
+#include "CNIFStallNetwork.h"
 #include "CNIFUnderMenuBar.h"
 #include "CCameraSlid.h"
 #include "CGEffSoundBody.h"                     // g_pSoundBody
@@ -2605,9 +2606,6 @@ LVector<CGWnd*>::Type CGInterface::s_vecHiddenWindows;
 // windows; CNIFOpenMarketSearchWnd::OnSearchButtonClicked 0x5F2CE0 sets it). Defined here until those
 // windows are ported.
 BYTE g_byOpenMarketMode = 0;
-// 0x00EEA828: a stall network request is pending (inline accessors 0x6BC690 / 0x6BC6A0; the unported
-// CNIFStallNetwork::OnSearchClicked 0x6C9D70 sets it). Defined here until CNIFStallNetwork is ported.
-BYTE g_bStallNetworkRequested = 0;
 
 // CGlobalDataManager (unported member): the quests a character of level byLevel and country byCountry can
 // take now, at most nMax into *pList; their number.
@@ -2616,8 +2614,6 @@ extern int (__thiscall* CGlobalDataManager_CollectAvailableQuests)(CGlobalDataMa
                                                                    int nMax);   // 0x940210
 // CIFTimerSummonedMob (151): start the countdown.
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
-// CNIFStallNetwork (NIF 150): its stall mode (index SetUiMode18).
-extern void (__thiscall* CNIFStallNetwork_SetUiMode18)(CNIFWnd* pWnd, BYTE bOn);   // 0x6BC710
 // CIFParty (the main popup's fifth panel): control 21 and the settings dialog.
 extern void (__thiscall* CIFParty_SetCtrl21Visible)(CGWnd* pParty, BYTE bVisible);   // 0x6D5AB0
 extern void (__thiscall* CIFParty_DestroySettingsDialog)(CGWnd* pParty);             // 0x6D5AF0
@@ -2747,10 +2743,10 @@ void CGInterface::ToggleStallNetworkWnd(BYTE bOpen)
         CenterNifWnd(NIF_STALL_NETWORK);
         return;
     }
-    if ( g_bStallNetworkRequested )
+    if ( CNIFStallNetwork::IsSearchRequested() )        // inlined 0x6BC690
     {
         g_InterfaceNetSender.SendOp7462();
-        g_bStallNetworkRequested = 0;
+        CNIFStallNetwork::SetSearchRequested(0);        // inlined 0x6BC6A0
     }
     g_NInterfaceResource.RemoveInterface(NIF_STALL_NETWORK);
 }
@@ -2792,12 +2788,12 @@ void CGInterface::ShowOpenMarketRegistration(BYTE bShow)
 }
 
 // 0x799390
-void CGInterface::EnsureQuestRewardWnd()
+CGWnd* CGInterface::EnsureQuestRewardWnd()
 {
-    if ( GetChildById(WND_QUEST_REWARD) )
-        return;
+    if ( CGWnd* pWnd = GetChildById(WND_QUEST_REWARD) )
+        return pWnd;
     RECT rc = { m_nScreenX, m_nScreenY, QUEST_REWARD_CX, QUEST_REWARD_CY };   // {x, y, cx, cy}
-    CGWnd::CreateWnd(this, &g_CIFQuestRewardRuntimeClass, &rc, WND_QUEST_REWARD, 0);
+    return CGWnd::CreateWnd(this, &g_CIFQuestRewardRuntimeClass, &rc, WND_QUEST_REWARD, 0);
 }
 
 // 0x799B10
@@ -2904,7 +2900,7 @@ char CGInterface::ToggleStallWnd(BYTE bOpen)
             m_windows.DestroyControlsFromLayout(LString("IFStall"));
         }
         if ( g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK) )
-            CNIFStallNetwork_SetUiMode18(g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK), 1);
+            static_cast<CNIFStallNetwork*>(g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK))->SetStallButtonEnabled(1);
         return 1;
     }
     if ( IsUiBlockingInput(TRUE) )
@@ -2918,7 +2914,7 @@ char CGInterface::ToggleStallWnd(BYTE bOpen)
         pWnd->SetVisible(0);
         static_cast<CIFStall*>(pWnd)->ResetRows();
         if ( g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK) )
-            CNIFStallNetwork_SetUiMode18(g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK), 0);
+            static_cast<CNIFStallNetwork*>(g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK))->SetStallButtonEnabled(0);
     }
     return 1;
 }

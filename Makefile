@@ -1747,6 +1747,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotWithHelpForPackage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSpinButtonCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStall.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallNetwork.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallNetworkSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStoreForPackage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusinessSlot.obj \
@@ -1991,9 +1993,17 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLattice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMenuButton.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniQuestSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniQuestWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMultiLetter.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuest.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_ConfirmWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_GoldWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_ItemWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileGuild.obj \
@@ -2035,8 +2045,14 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniConfirm.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOption.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFreeBattlePvp.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFreeBattlePvpSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEnchantWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFServerEvent.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPageManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStallNetwork.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStallNetworkMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStallNetworkSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SStallNetworkEntry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFUnderMenuBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaRankWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaScoreWnd.obj \
