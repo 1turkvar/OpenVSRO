@@ -1773,6 +1773,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEdit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEquipSkillSlotWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEquipment.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFontTexture.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFontCharManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGFontChar.obj \

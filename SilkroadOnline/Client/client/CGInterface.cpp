@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
@@ -94,16 +95,6 @@ extern void (__thiscall* CIFSystemMessage_AppendFilteredMessage)(CIFWnd* pWnd, i
                                                                  int nArg5);                       // 0x7B89E0
 extern void (__thiscall* CIFSystemMessage_DispatchSystemMessage)(CIFWnd* pWnd, char cType, int nTextId,
                                                                  DWORD dwColor, int nArg4, int nArg5); // 0x7B8B40
-// CIFMainPopup (control 25): its second panel, the equipment window (CIFEquipment).
-extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                    // 0x6A1D50
-// CIFMainPopup: its first panel; OnCreate hands it windows 15 and 19 (+0x36C / +0x370).
-struct SMainPopupFirstPanelView
-{
-    BYTE    abyIFWnd[0x36C];   // the CIFWnd base
-    CIFWnd* pWnd15;            // +0x36C
-    CIFWnd* pWnd19;            // +0x370
-};
-extern SMainPopupFirstPanelView* (__thiscall* CIFMainPopup_GetFirstPanel)(CIFMainPopup* pPopup);   // 0x6A1D20
 // CIFFade (unported, record 0x00EECA34): the screen fade window; its colour at +0x36C.
 extern SGWndRuntimeClass g_CIFFadeRuntimeClass;   // 0x00EECA34
 struct SIFFadeView
@@ -868,8 +859,8 @@ CIFWnd* CGInterface::GetQuickPartyWnd()
 // 0x798D00
 CIFMainPopup* CGInterface::GetMainPopup()
 {
-    // A CIFMainPopup (unported) registered as control 25.
-    return reinterpret_cast<CIFMainPopup*>(m_windows.FindValueByKey(CONTROL_MAIN_POPUP, true));
+    // The CIFMainPopup registered as control 25.
+    return static_cast<CIFMainPopup*>(m_windows.FindValueByKey(CONTROL_MAIN_POPUP, true));
 }
 
 // 0x7994E0
@@ -1121,7 +1112,7 @@ void CGInterface::SetCursor(int nCursor)
 // 0x777B50
 void CGInterface::UpdateCachedIndex()
 {
-    CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(GetMainPopup());
+    CIFWnd* pEquipment = GetMainPopup()->GetEquipment();
     m_dw61C = CACHED_INDEX_EMPTY - (static_cast<CIFEquipment*>(pEquipment)->GetEquipSlotObject(EQUIP_SLOT_6)->IsValid() != 0);
 }
 
@@ -1260,11 +1251,11 @@ char CGInterface::OnCreate(int nParam)
     m_windows.FindValueByKey(CONTROL_WINDOW_23, true)->SetVisible(0);
     m_windows.FindValueByKey(WND_EXCHANGE, true)->SetVisible(0);
 
-    CIFMainPopup* pMainPopup = reinterpret_cast<CIFMainPopup*>(m_pMainPopupWnd);
+    CIFMainPopup* pMainPopup = static_cast<CIFMainPopup*>(m_pMainPopupWnd);
     CIFWnd* pWnd15 = m_windows.FindValueByKey(WND_NPC_STORE, true);
-    CIFMainPopup_GetFirstPanel(pMainPopup)->pWnd15 = pWnd15;
+    pMainPopup->GetInventory()->m_pNpcStoreWnd = pWnd15;
     CIFWnd* pWnd19 = m_windows.FindValueByKey(CONTROL_WINDOW_19, true);
-    CIFMainPopup_GetFirstPanel(pMainPopup)->pWnd19 = pWnd19;
+    pMainPopup->GetInventory()->m_pStorageRoom = pWnd19;
 
     m_windows.FindValueByKey(CONTROL_WINDOW_99, true)->SetAlpha(0xFF);   // CTextBoard slot 9
     m_windows.FindValueByKey(CONTROL_WINDOW_99, true)->SetVisible(0);
@@ -1556,14 +1547,6 @@ void CGInterface::CloseSimpleMsgBox(DWORD dwBoxId)
 // The panel windows (GInterfaceWndRelation.cpp of the original)
 // =====================================================================================================
 
-// CIFMainPopup (control 25, unported): which panel it shows, switching it, and the panels themselves.
-extern BYTE   (__thiscall* CIFMainPopup_IsPanelShown)(CIFMainPopup* pPopup, int nPanelId);        // 0x6A1CF0
-extern void   (__thiscall* CIFMainPopup_ShowPanel)(CIFMainPopup* pPopup, int nPanelId);           // 0x6A1F70
-extern CGWnd* (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                  // 0x6A1D20 (70)
-extern CGWnd* (__thiscall* CIFMainPopup_GetSkillWnd70A)(CIFMainPopup* pPopup);                   // 0x6A1D80 (73)
-extern CGWnd* (__thiscall* CIFMainPopup_GetFifthPanel)(CIFMainPopup* pPopup);                    // 0x6A1DE0 (72)
-extern CGWnd* (__thiscall* CIFMainPopup_GetQuestPanel)(CIFMainPopup* pPopup);                    // 0x6A1E10 (75)
-extern CGWnd* (__thiscall* CIFMainPopup_GetPanel77)(CIFMainPopup* pPopup);                       // 0x6A1E70 (77)
 // The windows the section toggles hand their arguments to (all unported).
 extern void (__thiscall* CIFQuestInfo_RebuildQuestEntries)(CIFWnd* pWnd);                        // 0x7318D0
 extern void (__thiscall* CIFGuildNotifyWrite_SetNoticeType)(CIFWnd* pWnd, int nNoticeType);      // 0x70B720
@@ -1606,13 +1589,20 @@ namespace
     const int  EXT_QUICK_SLOT_RIGHT    = 26;    // default place: right edge - width - 26, y 181
     const int  EXT_QUICK_SLOT_Y        = 181;
 
+    // The panel getters of the toggles (the original passes the CIFMainPopup getters themselves).
+    CGWnd* InventoryPanel(CIFMainPopup* pPopup)       { return pPopup->GetInventory(); }
+    CGWnd* PartyPanel(CIFMainPopup* pPopup)           { return pPopup->GetPartyWnd(); }
+    CGWnd* SkillPanel(CIFMainPopup* pPopup)           { return reinterpret_cast<CGWnd*>(pPopup->GetSkillWnd()); }   // the view is the panel
+    CGWnd* PlayerInfoPanel(CIFMainPopup* pPopup)      { return pPopup->GetPlayerInfoWnd(); }
+    CGWnd* ApprenticeShipPanel(CIFMainPopup* pPopup)  { return pPopup->GetApprenticeShipWnd(); }
+
     // The main popup panel toggles: hide the popup when it already shows nPanelId, else show it and
     // switch to that panel unless the panel is already visible.
-    void ToggleMainPopupPanel(CGInterface* pInterface, int nPanelId, CGWnd* (__thiscall* pfnGetPanel)(CIFMainPopup*))
+    void ToggleMainPopupPanel(CGInterface* pInterface, int nPanelId, CGWnd* (*pfnGetPanel)(CIFMainPopup*))
     {
         CGWnd* pPopupWnd = pInterface->m_pMainPopupWnd;
-        CIFMainPopup* pPopup = reinterpret_cast<CIFMainPopup*>(pPopupWnd);
-        if ( pPopupWnd->IsVisible() && CIFMainPopup_IsPanelShown(pPopup, nPanelId) )
+        CIFMainPopup* pPopup = static_cast<CIFMainPopup*>(pPopupWnd);
+        if ( pPopupWnd->IsVisible() && pPopup->IsPanelShown(nPanelId) )
         {
             pPopupWnd->SetVisible(0);
         }
@@ -1620,19 +1610,19 @@ namespace
         {
             pPopupWnd->SetVisible(1);
             if ( !pfnGetPanel(pPopup)->IsVisible() )
-                CIFMainPopup_ShowPanel(pPopup, nPanelId);
+                pPopup->SetPanel(nPanelId);
         }
         pInterface->OnWndToggled(pPopupWnd);
     }
 
     // The show-only variant (0x79AF20 / 0x79AF70).
-    void ShowMainPopupPanel(CGInterface* pInterface, int nPanelId, CGWnd* (__thiscall* pfnGetPanel)(CIFMainPopup*))
+    void ShowMainPopupPanel(CGInterface* pInterface, int nPanelId, CGWnd* (*pfnGetPanel)(CIFMainPopup*))
     {
         CGWnd* pPopupWnd = pInterface->m_pMainPopupWnd;
-        CIFMainPopup* pPopup = reinterpret_cast<CIFMainPopup*>(pPopupWnd);
+        CIFMainPopup* pPopup = static_cast<CIFMainPopup*>(pPopupWnd);
         pPopupWnd->SetVisible(1);
         if ( !pfnGetPanel(pPopup)->IsVisible() )
-            CIFMainPopup_ShowPanel(pPopup, nPanelId);
+            pPopup->SetPanel(nPanelId);
         pInterface->OnWndToggled(pPopupWnd);
     }
 }
@@ -1720,45 +1710,45 @@ void CGInterface::ToggleWorldMapGuide()
 // 0x79B020
 void CGInterface::ToggleInventoryPanel()
 {
-    ToggleMainPopupPanel(this, PANEL_INVENTORY, CIFMainPopup_GetInventoryWnd);
+    ToggleMainPopupPanel(this, PANEL_INVENTORY, InventoryPanel);
 }
 
 // 0x79AF20
 void CGInterface::ShowInventoryPanel()
 {
-    ShowMainPopupPanel(this, PANEL_INVENTORY, CIFMainPopup_GetInventoryWnd);
+    ShowMainPopupPanel(this, PANEL_INVENTORY, InventoryPanel);
 }
 
 // 0x79AE90
 void CGInterface::ToggleWindow72()
 {
-    ToggleMainPopupPanel(this, PANEL_72, CIFMainPopup_GetFifthPanel);
+    ToggleMainPopupPanel(this, PANEL_72, PartyPanel);
     g_GlobalDataManager.RequestWindowGuide(PANEL_72);
 }
 
 // 0x79AE00
 void CGInterface::ToggleSkillPanel()
 {
-    ToggleMainPopupPanel(this, PANEL_SKILL, CIFMainPopup_GetSkillWnd70A);
+    ToggleMainPopupPanel(this, PANEL_SKILL, SkillPanel);
 }
 
 // 0x79ACE0
 void CGInterface::ToggleQuestPanel()
 {
-    ToggleMainPopupPanel(this, PANEL_QUEST, CIFMainPopup_GetQuestPanel);
+    ToggleMainPopupPanel(this, PANEL_QUEST, PlayerInfoPanel);
 }
 
 // 0x79B0B0
 void CGInterface::ToggleWindow77()
 {
-    ToggleMainPopupPanel(this, PANEL_77, CIFMainPopup_GetPanel77);
+    ToggleMainPopupPanel(this, PANEL_77, ApprenticeShipPanel);
     g_GlobalDataManager.RequestWindowGuide(PANEL_77);
 }
 
 // 0x79AF70
 void CGInterface::ShowPanel77()
 {
-    ShowMainPopupPanel(this, PANEL_77, CIFMainPopup_GetPanel77);
+    ShowMainPopupPanel(this, PANEL_77, ApprenticeShipPanel);
     g_GlobalDataManager.RequestWindowGuide(PANEL_77);
 }
 
@@ -2549,15 +2539,15 @@ void CGInterface::ToggleGrantMagicAttributeWnd(BYTE bOpen)
 // 0x79D5B0: hide the main popup when it shows panel 74, else show it on panel 74.
 void CGInterface::ToggleWindow74()
 {
-    CIFMainPopup* pPopup = reinterpret_cast<CIFMainPopup*>(m_pMainPopupWnd);
-    if ( m_pMainPopupWnd->IsVisible() && CIFMainPopup_IsPanelShown(pPopup, PANEL_74) )
+    CIFMainPopup* pPopup = static_cast<CIFMainPopup*>(m_pMainPopupWnd);
+    if ( m_pMainPopupWnd->IsVisible() && pPopup->IsPanelShown(PANEL_74) )
     {
         m_pMainPopupWnd->SetVisible(0);
     }
     else
     {
         m_pMainPopupWnd->SetVisible(1);
-        CIFMainPopup_ShowPanel(pPopup, PANEL_74);
+        pPopup->SetPanel(PANEL_74);
     }
     OnWndToggled(m_pMainPopupWnd);
 }
@@ -2962,8 +2952,8 @@ void CGInterface::TogglePartyMatchWnd(BYTE bOpen)
         m_windows.FindValueByKey(WND_PARTY_MATCH, true)->SetVisible(1);
         LiftTradeWindow(m_windows.FindValueByKey(WND_PARTY_MATCH, true));
         OnWndToggled(m_windows.FindValueByKey(WND_PARTY_MATCH, true));
-        CIFParty_SetCtrl21Visible(CIFMainPopup_GetFifthPanel(GetMainPopup()), 0);
-        CIFParty_DestroySettingsDialog(CIFMainPopup_GetFifthPanel(GetMainPopup()));
+        CIFParty_SetCtrl21Visible(GetMainPopup()->GetPartyWnd(), 0);
+        CIFParty_DestroySettingsDialog(GetMainPopup()->GetPartyWnd());
         return;
     }
     if ( !pWnd || IsJoinProgressWndOpen(pWnd) )
@@ -2974,7 +2964,7 @@ void CGInterface::TogglePartyMatchWnd(BYTE bOpen)
     // The original copies the local character's registration entry and tests its first byte: no own
     // registration shows control 21 of the party panel again.
     if ( !g_charDependentData.m_partyReg.m_entry.raw10[0] )
-        CIFParty_SetCtrl21Visible(CIFMainPopup_GetFifthPanel(GetMainPopup()), 1);
+        CIFParty_SetCtrl21Visible(GetMainPopup()->GetPartyWnd(), 1);
 }
 
 // 0x79DF10
@@ -2986,7 +2976,7 @@ void CGInterface::ToggleExchangeWnd(BYTE bOpen)
     {
         pExchange->SetVisible(1);
         static_cast<CIFWnd*>(m_pMainPopupWnd)->SetVisible(1);
-        CIFMainPopup_ShowPanel(GetMainPopup(), PANEL_INVENTORY);   // the popup is m_pMainPopupWnd (25)
+        GetMainPopup()->SetPanel(PANEL_INVENTORY);   // the popup is m_pMainPopupWnd (25)
         static_cast<CIFWnd*>(m_pMainPopupWnd)->RequestTailReorder();
         pExchange->RequestTailReorder();
         POINT pt;
@@ -3331,7 +3321,7 @@ void CGInterface::SendPetItemAction(int nAction, int nArea, BYTE bySlot)
 // 0x7901C0
 char CGInterface::UseGlobalChatItem(int nSlot, LWString strMessage)
 {
-    CIFInventory* pInventory = static_cast<CIFInventory*>(CIFMainPopup_GetInventoryWnd(GetMainPopup()));
+    CIFInventory* pInventory = GetMainPopup()->GetInventory();
     CSOItem* pItem = pInventory->GetItemAt(nSlot);
     if ( !pItem->m_bValid )
         return 0;
@@ -3566,8 +3556,8 @@ namespace
 // 0x796660
 char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
 {
-    CIFInventory* pInventory = static_cast<CIFInventory*>(CIFMainPopup_GetInventoryWnd(GetMainPopup()));
-    CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(GetMainPopup());
+    CIFInventory* pInventory = GetMainPopup()->GetInventory();
+    CIFWnd* pEquipment = GetMainPopup()->GetEquipment();
     CSOItem* pItem = pInventory->GetItemAt(nSlot);
     if ( !pItem->m_bValid )
         return 0;
@@ -4112,7 +4102,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         return;
     }
 
-    CIFInventory* pInventory = static_cast<CIFInventory*>(CIFMainPopup_GetInventoryWnd(GetMainPopup()));
+    CIFInventory* pInventory = GetMainPopup()->GetInventory();
     const BYTE kInv = kEquipmentSlotCount;      // inventory slot numbers follow the equipment slots
 
     SItemOperation op;
@@ -4345,7 +4335,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         if ( nDstArea == kAreaInventory )
         {
             const int nInventorySize = pInventory->GetItemListSize();
-            CIFMainPopup_GetSecondPanel(GetMainPopup());          // read but unused by the original
+            GetMainPopup()->GetEquipment();          // read but unused by the original
             if ( nSrcSlot < nInventorySize && nDstSlot < nInventorySize )
             {
                 op.bySlotFrom = (BYTE)nSrcSlot;
@@ -4765,7 +4755,7 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
         {
             // the storage (19) beside the inventory
             static_cast<CIFWnd*>(m_pMainPopupWnd)->SetVisible(1);
-            CIFMainPopup_ShowPanel(GetMainPopup(), PANEL_INVENTORY);
+            GetMainPopup()->SetPanel(PANEL_INVENTORY);
             static_cast<CIFWnd*>(m_pMainPopupWnd)->RequestTailReorder();
             pTradeWnd = m_windows.FindValueByKey(WND_STORAGE, true);
             pTradeWnd->SetVisible(1);
@@ -4788,7 +4778,7 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
             else if ( m_set4FC.find(kTalkOptionShop) != m_set4FC.end() )
             {
                 static_cast<CIFWnd*>(m_pMainPopupWnd)->SetVisible(1);
-                CIFMainPopup_ShowPanel(GetMainPopup(), PANEL_INVENTORY);
+                GetMainPopup()->SetPanel(PANEL_INVENTORY);
                 static_cast<CIFWnd*>(m_pMainPopupWnd)->RequestTailReorder();
             }
             pTradeWnd = m_windows.FindValueByKey(WND_NPC_STORE, true);
@@ -4842,9 +4832,8 @@ struct SMagicItemStateView
     DWORD dwRefItemId;     // +0x04 the item that gives the state
 };
 extern LMap<DWORD, SMagicItemStateView*>::Type* (__thiscall* CIFMagicStateBoard_GetItemStateMap)(CIFWnd* pBoard); // 0x7FDAA0
-// 0x6A1DB0 / 0x6A2B60 (CIFMainPopup / CIFAction): the fourth panel of the main popup / its cooldown.
+// 0x6A2B60 (CIFAction, the action panel of the main popup): its cooldown.
 class CIFAction;
-extern CIFAction*    (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);           // 0x6A1DB0
 extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
 // 0x99DD50 (SCOSInfo, index IsStateTwoOrThree): the COS is summoned (state 2 or 3).
 extern BYTE  (__thiscall* SCOSInfo_IsStateTwoOrThree)(SCOSInfo* pCos);                              // 0x99DD50
@@ -4985,7 +4974,7 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
         g_InterfaceNetSender.SendExchangeRequest(0);
         break;
     case HOTKEY_PARTY_SETTING:
-        CIFParty_SyncPartySetting(CIFMainPopup_GetFifthPanel(GetMainPopup()));
+        CIFParty_SyncPartySetting(GetMainPopup()->GetPartyWnd());
         break;
     case HOTKEY_PICK_UP_ITEM:
     {
@@ -5098,7 +5087,7 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
             const DWORD dwFortressId = g_GlobalDataManager.FindFortressIdByGuildName(strGuildName);
             if ( dwFortressId )
             {
-                if ( CIFAction_GetCooldown(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup())) <= 0 )
+                if ( CIFAction_GetCooldown(g_pCGInterface->GetMainPopup()->GetActionWnd()) <= 0 )
                 {
                     g_InterfaceNetSender.SendOp705D(dwFortressId);
                     break;
@@ -5493,7 +5482,7 @@ char CGInterface::SendBuyItemMallItem(int nMallKind, DWORD dwShopId, BYTE byTab,
     if ( nMallKind != kMallKindItemMall )
         return 0;
 
-    if ( static_cast<CIFInventory*>(CIFMainPopup_GetInventoryWnd(GetMainPopup()))->CountEmptySlots() < nQuantity )
+    if ( GetMainPopup()->GetInventory()->CountEmptySlots() < nQuantity )
     {
         PostItemOperationError(kTextMallNoSlots);
         return 0;

@@ -1,4 +1,5 @@
 #include "CIFCOSInventory.h"
+#include "CIFMainPopup.h"
 #include "CIFInventory.h"
 #include "CIFCOS.h"
 #include "CIFSlotWithHelpForPackage.h"
@@ -35,9 +36,6 @@ extern SGWndRuntimeClass g_CIFSlotWithHelpRuntimeClass;   // 0x00EE9B18  CIFSlot
 // --- unported callees ---
 class CIFMainPopup;
 class CSOPackageItem;
-// CIFMainPopup (unported): the inventory panel; a panel is shown.
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                // 0x6A1D20
-extern BYTE   (__thiscall* CIFMainPopup_IsPanelShown)(CIFMainPopup* pPopup, int nPanelId);        // 0x6A1CF0
 // SCOSInfo (CCOSDataMgr.h; the member is unported): every one of the 7 x 28 item slots is empty.
 extern bool   (__thiscall* SCOSInfo_IsInventoryEmpty)(const SCOSInfo* pCos);                      // 0x99DD00
 // CIFSpecialtyDeal (unported, the specialty trade window 67): sell pItem of the COS dwCosRefId / buy
@@ -372,10 +370,10 @@ int CIFCOSInventory::OnQuantityToInventoryResult(CIFMessageBox* /*pBox*/, int nR
 
     if ( nResult == 1 )
     {
-        CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
         if ( pInventory
              && g_pCGInterface->IsWndVisible(WND_MAIN_POPUP)
-             && CIFMainPopup_IsPanelShown(g_pCGInterface->GetMainPopup(), PANEL_INVENTORY) )
+             && g_pCGInterface->GetMainPopup()->IsPanelShown(PANEL_INVENTORY) )
         {
             CIFWnd* pCosWnd = InterfaceWindow(WND_COS);
             if ( pCosWnd && static_cast<CIFCOS*>(pCosWnd)->IsInventoryWindowVisible() )

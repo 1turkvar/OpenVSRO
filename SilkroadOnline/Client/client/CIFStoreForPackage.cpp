@@ -1,4 +1,5 @@
 #include "CIFStoreForPackage.h"
+#include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CIFCOS.h"
@@ -41,9 +42,6 @@ extern BYTE g_CIFStoreForPackageMessageMap_DA8D58;
 
 // --- unported callees ---
 class CIFMainPopup;
-// CIFMainPopup (unported): the inventory / equipment panels.
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                       // 0x6A1D20
-extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                              // 0x6A1D50
 // CIFCOSManager / CIFCOSStatus (unported): the status window of a COS; its pet details box.
 extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);            // 0x8106C0
 extern void    (__thiscall* CIFCOSStatus_ShowPetDetails)(CIFWnd* pStatus);                                   // 0x7A90F0
@@ -495,8 +493,8 @@ void CIFStoreForPackage::OnTabClicked()
 void CIFStoreForPackage::OnRepairAllClicked()
 {
     CIFMainPopup* pPopup = g_pCGInterface->GetMainPopup();
-    const int nCost = static_cast<CIFEquipment*>(CIFMainPopup_GetSecondPanel(pPopup))->SumEquipmentRepairCost()
-                    + CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->SumRepairCost();
+    const int nCost = pPopup->GetEquipment()->SumEquipmentRepairCost()
+                    + g_pCGInterface->GetMainPopup()->GetInventory()->SumRepairCost();
     if ( nCost )
     {
         // 0x77F0A0: the interface's message box manager.
@@ -693,7 +691,7 @@ char CIFStoreForPackage::DefaultReject(CGWnd* pSource, int /*arg2*/, int /*nDept
         }
         else
         {
-            CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->OpenSellDialog(pSlot, pSlot->GetSlotKind());
+            g_pCGInterface->GetMainPopup()->GetInventory()->OpenSellDialog(pSlot, pSlot->GetSlotKind());
         }
         return 1;
     }

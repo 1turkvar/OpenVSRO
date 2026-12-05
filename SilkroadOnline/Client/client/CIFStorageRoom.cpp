@@ -1,4 +1,5 @@
 #include "CIFStorageRoom.h"
+#include "CIFMainPopup.h"
 #include "CIFSlotWithHelp.h"                    // g_CIFSlotWithHelpRuntimeClass
 #include "CIFSpinButtonCtrl.h"
 #include "CIFStatic.h"
@@ -26,8 +27,6 @@ extern BYTE g_CIFStorageRoomMessageMap_DA8960;
 // --- unported callees ---
 class CIFMainPopup;
 extern SGWndRuntimeClass g_CIFDraggedStaticRuntimeClass;   // 0x00EE9518  CIFDraggedStatic
-// CIFMainPopup (unported): the inventory panel.
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                   // 0x6A1D20
 // CIFDraggedStatic (unported, the drag picture window 99): the slot kind of the dragged picture.
 extern int  (__thiscall* CIFDraggedStatic_GetDragId)(CGWnd* pDragged);                                // 0x634A40
 extern void (__thiscall* CIFDraggedStatic_SetDragId)(CGWnd* pDragged, int nDragId);                   // 0x634A30
@@ -61,7 +60,7 @@ namespace
     // The inventory through the main popup.
     CIFInventory* MainInventory()
     {
-        return CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        return g_pCGInterface->GetMainPopup()->GetInventory();
     }
 
     // The slot shows pItem (NULL: empty).

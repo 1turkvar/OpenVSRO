@@ -1,4 +1,5 @@
 #include "CNIFEnchantWnd.h"
+#include "CIFMainPopup.h"
 #include "CGame.h"                              // GetCurrentDisplayConfig
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CSOItem.h"
@@ -21,7 +22,6 @@ BYTE CNIFEnchantWnd::s_bQuietSuccess;
 
 // --- unported callees ---
 class CIFMainPopup;
-extern CGWnd*   (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                  // 0x6A1D20
 extern CSOItem* (__thiscall* CIFInventory_GetItemAt)(CGWnd* pInventoryWnd, int nSlot);           // 0x6B3E50
 // CNIFSocketWnd (the socket page): reset a pending operation, stop the running one, reset the page.
 extern void (__thiscall* CNIFSocketWnd_ResetOperation)(CNIFWnd* pSocket);                         // 0x5918A0
@@ -125,7 +125,7 @@ int CNIFEnchantWnd::OnBindControls(const int* /*pInfo*/, const void* /*pArgument
 // 0x592650
 void CNIFEnchantWnd::ShowReinforceResult(BYTE bySlot, BYTE byFlags, int nPrevDurability, int nPrevOptLevel)
 {
-    CSOItem* pItem = CIFInventory_GetItemAt(CIFMainPopup_GetInventoryWnd(g_pCGInterface->GetMainPopup()), bySlot);
+    CSOItem* pItem = CIFInventory_GetItemAt(g_pCGInterface->GetMainPopup()->GetInventory(), bySlot);
     if ( !pItem )
         return;
 

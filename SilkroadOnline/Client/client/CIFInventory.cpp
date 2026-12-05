@@ -1,4 +1,5 @@
 #include "CIFInventory.h"
+#include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFSlotWithHelpForPackage.h"
@@ -44,8 +45,6 @@ extern SGWndRuntimeClass g_CIFDraggedStaticRuntimeClass;   // 0x00EE9518  CIFDra
 // --- unported callees ---
 class CIFMainPopup;
 class CNIFWnd;
-// CIFMainPopup (unported): the inventory panel (this window).
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                   // 0x6A1D20
 // CIFDraggedStatic (unported): the slot kind of the dragged picture.
 extern int (__thiscall* CIFDraggedStatic_GetDragId)(CGWnd* pDragged);                                  // 0x634A40
 // The item mall (window 50, unported): its trunk (child 102), the trunk's inventory list.
@@ -183,7 +182,7 @@ namespace
     // The inventory through the main popup (the original asks the popup, not this window).
     CIFInventory* MainInventory()
     {
-        return CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        return g_pCGInterface->GetMainPopup()->GetInventory();
     }
 
     // 0x799610 (inlined): the item mall's trunk (child 102) while the item mall (50) exists.
@@ -230,7 +229,7 @@ namespace
 
 // 0x6B5770
 CIFInventory::CIFInventory()   // : CIFWnd() (0x654520)
-    : m_dw36C(0),
+    : m_pNpcStoreWnd(NULL),
       m_pStorageRoom(NULL),
       m_n64Gold(0),
       m_nSelectedSlot(-1),

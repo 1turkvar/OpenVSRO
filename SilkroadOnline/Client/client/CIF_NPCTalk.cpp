@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"         // g_pRegionManager (winsock2.h before windows.h)
+#include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 #include "CIF_NPCTalk.h"
 #include "CIF_NPCWindow.h"
@@ -72,9 +73,6 @@ DWORD g_dwFlagWarJoinOffered = 0;
 // --- unported callees ---
 class CIFMainPopup;
 class CStringCheck;
-// CIFMainPopup (unported): the inventory / equipment panels.
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                  // 0x6A1D20
-extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                       // 0x6A1D50
 // CIFFortressMap (unported, window 301): show the fortress state of the request block pInfo.
 extern void (__thiscall* CIFFortressMap_OnFortressInfoReceived)(CIFWnd* pMap, SUIEventInfo* pInfo);   // 0x75D740
 // 0x745AB0 (free, index HasInventoryItemWithTypeMask): the inventory holds a gacha coin (an item of
@@ -197,7 +195,7 @@ namespace
     // The inventory through the main popup.
     CIFInventory* MainInventory()
     {
-        return CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        return g_pCGInterface->GetMainPopup()->GetInventory();
     }
 
     // A request {dwNpcId, byKind} (the NPC function the player opens).
@@ -1624,7 +1622,7 @@ BOOL CIF_NPCTalk::HandleFortressOption(const SNPCTalkOption* pOption)
             if ( g_pCGInterface->GetWnd304() )
                 g_pCGInterface->ToggleFortressMakeItemWnd(0, 0);
             g_pCGInterface->ShowInventoryPanel();
-            const int nCost = static_cast<CIFEquipment*>(CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup()))->SumEquipmentRepairCost()
+            const int nCost = g_pCGInterface->GetMainPopup()->GetEquipment()->SumEquipmentRepairCost()
                             + MainInventory()->SumRepairCost();
             if ( nCost )
             {

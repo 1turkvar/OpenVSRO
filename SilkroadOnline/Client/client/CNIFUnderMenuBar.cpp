@@ -1,4 +1,5 @@
 #include "CNIFUnderMenuBar.h"
+#include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 #include "CIFSlotWithHelp.h"
 #include "CNIFGauge.h"
@@ -48,10 +49,6 @@ class CIFAction;
 class CIFMainPopup;
 // 0x00EEA4D0: the runtime-class record of CIFSlotWithHelpEx (the NIF host of an item slot, unported).
 extern SGWndRuntimeClass g_CIFSlotWithHelpExRuntimeClass;
-// CIFMainPopup panels: the inventory (first) and the equipment (second).
-extern CGWnd* (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                  // 0x6A1D20
-extern CGWnd* (__thiscall* CIFMainPopup_GetEquipmentWnd)(CIFMainPopup* pPopup);                  // 0x6A1D50
-extern CIFAction* (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);                 // 0x6A1DB0
 extern BYTE     (__thiscall* CIFInventory_GetItemListSize)(CGWnd* pInventoryWnd);                // 0x6AF600
 extern CSOItem* (__thiscall* CIFInventory_GetItemAt)(CGWnd* pInventoryWnd, int nSlot);           // 0x6B3E50
 extern CIFSlotWithHelp* (__thiscall* CIFInventory_GetSlotWnd)(CGWnd* pInventoryWnd, int nIndex);  // 0x6B3EA0
@@ -134,12 +131,12 @@ namespace
 
     CGWnd* GetInventoryWnd()
     {
-        return CIFMainPopup_GetInventoryWnd(g_pCGInterface->GetMainPopup());
+        return g_pCGInterface->GetMainPopup()->GetInventory();
     }
 
     CGWnd* GetEquipmentWnd()
     {
-        return CIFMainPopup_GetEquipmentWnd(g_pCGInterface->GetMainPopup());
+        return g_pCGInterface->GetMainPopup()->GetEquipment();
     }
 
     // The action slots of UpdateActionShortcutIcons: the event, the action, its icon and its text.
@@ -955,7 +952,7 @@ void CNIFUnderMenuBar::RefreshShortcutTooltips()
         if ( pSlot->GetSubKind() == CIFSlotWithHelp::SLOT_KIND_ACTION )
         {
             LWString strTooltip;
-            strTooltip = *CIFAction_GetActionTooltip(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()),
+            strTooltip = *CIFAction_GetActionTooltip(g_pCGInterface->GetMainPopup()->GetActionWnd(),
                                                      pSlot->GetHelpTargetId());
             pSlot->SetTooltipText(&strTooltip);
         }

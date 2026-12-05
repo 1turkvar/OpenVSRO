@@ -28394,3 +28394,34 @@ sro_client	0x6aed40	sub_6AED40	CIFEquipSkillSlotWnd::GetClassMetadataValue (vslo
 sro_client	0x6aed50	sub_6AED50	CIFEquipSkillSlotWnd::CreateObject
 sro_client	0x6aedc0	sub_6AEDC0	CIFEquipSkillSlotWnd::~CIFEquipSkillSlotWnd (scalar deleting, vslot 2)
 sro_client	0x6aede0	sub_6AEDE0	CIFEquipSkillSlotWnd::OnCreate (vslot 10)
+sro_client	0x6a1b90	sub_6A1B90	CIFMainPopup::DestroyObject
+sro_client	0x6a1bb0	sub_6A1BB0	CIFMainPopup::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6a1bc0	sub_6A1BC0	CIFMainPopup::CIFMainPopup
+sro_client	0x6a1c20	sub_6A1C20	CIFMainPopup::GetClassMetadataAddress (vslot 0)
+sro_client	0x6a1c30	sub_6A1C30	CIFMainPopup::~CIFMainPopup
+sro_client	0x6a1c50	sub_6A1C50	CIFMainPopup::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6a1c60	sub_6A1C60	CIFMainPopup::DispatchEnabledPhases (vslot 13)
+sro_client	0x6a1c70	sub_6A1C70	CIFMainPopup::HideAllPanels
+sro_client	0x6a1cf0	sub_6A1CF0	CIFMainPopup::IsPanelShown
+sro_client	0x6a1d20	sub_6A1D20	CIFMainPopup::GetInventory
+sro_client	0x6a1d50	sub_6A1D50	CIFMainPopup::GetEquipment
+sro_client	0x6a1d80	sub_6A1D80	CIFMainPopup::GetSkillWnd
+sro_client	0x6a1db0	sub_6A1DB0	CIFMainPopup::GetActionWnd
+sro_client	0x6a1de0	sub_6A1DE0	CIFMainPopup::GetPartyWnd
+sro_client	0x6a1e10	sub_6A1E10	CIFMainPopup::GetPlayerInfoWnd
+sro_client	0x6a1e40	sub_6A1E40	CIFMainPopup::GetQuestWnd
+sro_client	0x6a1e70	sub_6A1E70	CIFMainPopup::GetApprenticeShipWnd
+sro_client	0x6a1ec0	sub_6A1EC0	CIFMainPopup::~CIFMainPopup (CTextBoard thunk, compiler)
+sro_client	0x6a1ed0	sub_6A1ED0	CIFMainPopup::GetClassMetadataValue (vslot 1)
+sro_client	0x6a1ee0	sub_6A1EE0	CIFMainPopup::CreateObject
+sro_client	0x6a1f50	sub_6A1F50	CIFMainPopup::~CIFMainPopup (scalar deleting, vslot 2)
+sro_client	0x6a1f70	sub_6A1F70	CIFMainPopup::SetPanel
+sro_client	0x6a2390	sub_6A2390	CIFMainPopup::SetVisible (vslot 23)
+sro_client	0x6a24f0	sub_6A24F0	CIFMainPopup::OnPlayerInfoTab
+sro_client	0x6a2500	sub_6A2500	CIFMainPopup::OnInventoryTab
+sro_client	0x6a2510	sub_6A2510	CIFMainPopup::OnSkillTab
+sro_client	0x6a2520	sub_6A2520	CIFMainPopup::OnActionTab
+sro_client	0x6a2530	sub_6A2530	CIFMainPopup::OnPartyTab
+sro_client	0x6a2540	sub_6A2540	CIFMainPopup::OnQuestTab
+sro_client	0x6a2550	sub_6A2550	CIFMainPopup::OnApprenticeShipTab
+sro_client	0x6a2560	sub_6A2560	CIFMainPopup::OnCreate (vslot 10)

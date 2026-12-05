@@ -1,4 +1,5 @@
 #include "CNIFOption.h"
+#include "CIFMainPopup.h"
 #include "CNIFCheckBox.h"
 #include "CNIFComboBox.h"
 #include "CNIFGameOptionSlot.h"
@@ -38,7 +39,6 @@ class CIFAction;
 class CIFMainPopup;
 // CIFSystemWnd::ToggleOptionWnd (the system menu; bShow 0 removes the option window, interface 98).
 extern int  (__thiscall* CIFSystemWnd_ToggleOptionWnd)(CGWnd* pSystemWnd, char bShow);                // 0x6F5100
-extern CIFAction* (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);                      // 0x6A1DB0
 extern void (__thiscall* CIFAction_RefreshActionCaptions)(CIFAction* pAction);                       // 0x6A4320
 // CIFCOSManager::FindCOSControlWindow: the command window of COS dwCosId (NULL when none).
 extern CGWnd* (__thiscall* CIFCOSManager_FindCOSControlWindow)(CIFWnd* pManager, DWORD dwCosId);     // 0x810EF0
@@ -325,7 +325,7 @@ void CNIFOption::ResetCurrentTab()
 static void RefreshHotkeyCaptions()
 {
     g_pCGInterface->GetUnderMenuBar()->UpdateHotkeyLabels();
-    CIFAction_RefreshActionCaptions(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()));
+    CIFAction_RefreshActionCaptions(g_pCGInterface->GetMainPopup()->GetActionWnd());
     // (The original looks the command window up twice.)
     const DWORD dwCosId = g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId;   // 0x99DE40 (inline)
     CGWnd* pCommand = CIFCOSManager_FindCOSControlWindow(g_pCGInterface->GetCosManagerWnd(), dwCosId);

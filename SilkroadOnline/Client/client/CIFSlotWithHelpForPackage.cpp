@@ -1,4 +1,5 @@
 #include "CIFSlotWithHelpForPackage.h"
+#include "CIFMainPopup.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFHelperBubbleWindow.h"
 #include "CIFTextBox.h"
@@ -33,8 +34,6 @@ SGWndRuntimeClass g_CIFSlotWithHelpForPackageRuntimeClass("CIFSlotWithHelpForPac
 
 // --- unported callees ---
 class CIFMainPopup;
-// CIFMainPopup (unported): its inventory panel.
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);   // 0x6A1D20
 
 namespace
 {
@@ -277,7 +276,7 @@ int CIFSlotWithHelpForPackage::StubReturnZero29(int /*arg1*/, int /*arg2*/, int 
     if ( !pRecord->IsTypeId_3_3_8() )
     {
         // Into the inventory, which remembers the package bought.
-        CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
         pInventory->m_pPurchasePackage = m_pPackage;
         int nQuantity;
         if ( m_pPackage->HasSeveralItems() )
