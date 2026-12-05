@@ -16,6 +16,10 @@
 #include "STrainingCampValue.h"
 #include "SGuildPositionRecord.h"
 #include "SGuildWarDef.h"
+#include "SPartyMemberPacket.h"
+
+class CIGIDObject;
+class CMsgStreamBuffer;
 
 // CCharacterDependentData: the data of the logged-in character that the server streams after the
 // character select (party, party matching, guild, alliance, hostile guilds, votes, friends, stored
@@ -40,12 +44,22 @@ public:
     LWString*                GetLocalName()             { return &m_strLocalName; }     // 0x9870F0
     DWORD                    GetAllianceMasterGuildId() const { return m_dwAllianceMasterGuildId; } // 0x987110
     STrainingCampInfo*       GetTrainingCamp()          { return &m_camp; }             // 0x987130
+    // 0x9870E0: the guild's +0x04 byte (CNIFHostileGuild enables its buttons only when set).
+    bool                     IsGuildByte04Set()         { return GetGuild()->by04 != 0; }
+    // 0x988A70: the guild has guild wars (mapHostileGuilds not empty).
+    bool                     HasHostileGuilds()         { return GetGuild()->mapHostileGuilds.size() != 0; }
+    // 0x989CE0: strName is the guild master's name.
+    bool                     IsGuildMaster(const LWString& strName) { return GetGuild()->strMasterName == strName; }
     DWORD                    GetSiegeGuildCount() const { return (DWORD)m_setSiegeGuilds.size(); } // 0x988A90
 
     // 0x98C8E0: assign the local character name.
     void SetLocalName(const wchar_t* pszName);
     // 0x99A290: reset all the character data (logout / character select).
     void ResetCharacterData();
+    // 0x986FC0: the default orbit of the game camera (CGInterface::OnCreate on a fresh login):
+    // field of view 60, focus (0, 0, 80), pitch 0.19, yaw 3.14, roll 0, distance 40. The receiver is
+    // unused; the main frame's camera is written.
+    void SetDefaultCameraParameters();
 
     // --- party -----------------------------------------------------------------------------
     // 0x998BE0: free every member's name label, empty the member list, reset the leader / count.
@@ -71,6 +85,15 @@ public:
     bool          HasPartyMemberNamed(const LWString& strName);
     // 0x9958A0: set the party master and move its member to the front of the list.
     void          SetPartyLeader(DWORD dwLeaderId);
+    // 0x99A2E0: append a member (window slot = the old member count) with its name label and its
+    // id -> name entry. The label shows "*" + name while SPartyInfo::by0C is set.
+    void          AddPartyMember(SPartyMemberPacket packet);
+    // 0x998CB0: remove the member dwPlayerId (its label too) and close the window-slot gap.
+    void          RemovePartyMember(DWORD dwPlayerId);
+    // 0x992490: swap the window slots of two members; false when either is missing.
+    bool          SwapPartyMemberSlots(DWORD dwPlayerId1, DWORD dwPlayerId2);
+    // 0x998F70: the game objects of the named members that are alive or down (life state 3 / 2).
+    void          CollectPartyObjects(LVector<CIGIDObject*>::Type* pOut);
 
     // --- friends -----------------------------------------------------------------------------
     void          ClearFriends();                                                       // 0x9970E0
@@ -108,6 +131,14 @@ public:
     SGuildMember* FindGuildMemberByName(const LWString& strName);                       // 0x9960A0
     void          RemoveGuildMember(DWORD dwMemberId);                                  // 0x996540
     void          SetGuildMemberName(DWORD dwMemberId, const LWString& strName);        // 0x996C20
+    // 0x9961A0: add a member record (byAuthority picks the fortress role title text); an existing id
+    // keeps its record (the new one leaks, as in the original).
+    void          AddGuildMember(DWORD dwMemberId, const LWString& strName, DWORD dwRefObjId, BYTE by24,
+                                 BYTE by25, DWORD dw28, DWORD dw2C, BYTE by26, DWORD dwDonatedPoints,
+                                 DWORD dw34, DWORD dw38, LWString strNickName, BYTE byAuthority);
+    // 0x99C3E0: rank the members by dwDonatedPoints (most points rank 1, equal points share a
+    // rank, the next distinct value is the previous rank + 1).
+    void          RecomputeGuildMemberRanks();
     bool          IsGuildMemberWithRole1(const LWString& strName);                      // 0x997EA0
     bool          IsGuildMemberWithRole2(const LWString& strName);                      // 0x997ED0
     bool          IsGuildMemberWithRole4(const LWString& strName);                      // 0x997F00
@@ -152,9 +183,13 @@ public:
     void          ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex);     // 0x99DAF0
     SGuildVote*   SetVoteValue0C(DWORD dwVoteId, DWORD dwValue);                        // 0x99DB20
 
-    // --- guild positions / the vector +0x320 ------------------------------------------------------
+    // --- guild positions ------------------------------------------------------------------------
     SGuildPositionRecord* FindLocalGuildPosition();                                     // 0x998480
-    LVector<DWORD>::Type GetValues320() const { return m_vec320; }                      // 0x998560 (a copy)
+    LVector<SGuildPositionRecord*>::Type GetRankedPositions() const { return m_vecRankedPositions; } // 0x998560 (a copy)
+    // 0x99C5B0: rank the position records by dwValue (ascending; equal values share the rank of the
+    // first, the next value skips the shared places) and list them in that order (by name within
+    // a value) in m_vecRankedPositions. Returns true.
+    bool          RankGuildPositions();
 
     // --- reference flags (a bit vector per key) -------------------------------------------------
     void          ClearReferenceFlags();                                                // 0x998640
@@ -185,13 +220,34 @@ public:
     void          CopyTrainingCampValues(LMap<DWORD, STrainingCampValue*>::Type& mapOut); // 0x997DB0
     STrainingCampValue* FindTrainingCampValue(DWORD dwKey);                             // 0x997E40
     void          AddTrainingCampMemberValue(DWORD dwKey, DWORD dwValue);               // 0x999960
+    // 0x98CB60: assign the camp name (m_camp.strName) from a member name.
+    void          SetTrainingCampName(const LWString& strName);
+    // 0x98E120 (index name ComputeRankFromValue): the member's rank from its grade (byValue44) and
+    // level (byValue59): grade 0 at level 60+ is rank 7 and names the camp after the member; grade 1
+    // at 40..49 / 50+ is 5 / 6; grade 2 at 1..10 / 11..20 / 21..30 / 31+ is 1 / 2 / 3 / 4.
+    void          ComputeRankFromValue(STrainingCampMember* pMember);
 
-    // Not ported yet (bodies dumped in work/GPT_tmp, see the queue note): AddPartyMember 0x99A2E0,
-    // RemovePartyMember 0x998CB0, SwapPartyMemberSlots 0x992490, CollectPartyObjects 0x998F70,
-    // AddGuildMember 0x9961A0, ReadGuildData 0x9965E0, ReadFriends 0x9993B0, ReadStoredEntries
-    // 0x9976A0, ReadAllianceGuilds 0x99A810, ReadHostileGuilds 0x99AB20, ReadTrainingCampMembers
-    // 0x999550, ReadTrainingCampData 0x99ACE0, ReadVoteResult 0x99D920, RecomputeGuildMemberRanks
-    // 0x99C3E0, BuildCharacterReferenceIndexes 0x99C5B0.
+    // --- packet readers (the strings arrive narrow and are converted) -----------------------------
+    // 0x9965E0: the guild header (id, name, the texts +0x50 / +0x6C, ...), its members (the member
+    // whose by25 is 0 also names the guild master) and its votes.
+    void          ReadGuildData(CMsgStreamBuffer* pMsg);
+    // 0x9993B0: the friend list (count byte, then id / name / model / status).
+    void          ReadFriends(CMsgStreamBuffer* pMsg);
+    // 0x9976A0: the stored entries; sets m_bStoredEntriesLoaded.
+    void          ReadStoredEntries(CMsgStreamBuffer* pMsg);
+    // 0x99A810: the union ids (+0x248 / +0x244), the alliance master and the alliance guilds (their
+    // emblems registered with the guild manager).
+    void          ReadAllianceGuilds(CMsgStreamBuffer* pMsg);
+    // 0x99AB20: the hostile guild wars (an empty war record is skipped).
+    void          ReadHostileGuilds(CMsgStreamBuffer* pMsg);
+    // 0x999550: the training camp members (at most 8).
+    void          ReadTrainingCampMembers(CMsgStreamBuffer* pMsg);
+    // 0x99ACE0: the training camp header, then its members.
+    void          ReadTrainingCampData(CMsgStreamBuffer* pMsg);
+    // 0x99D920: the result of a guild vote (its choices appended).
+    void          ReadVoteResult(CMsgStreamBuffer* pMsg);
+    // 0x987100
+    void          SetAllianceMasterGuildId(DWORD dwGuildId) { m_dwAllianceMasterGuildId = dwGuildId; }
 
 public:
     SPartyInfo                                      m_party;                   // +0x020
@@ -217,7 +273,7 @@ public:
     LSet<DWORD>::Type                               m_setSiegeGuilds;          // +0x304
     DWORD                                           m_dw310;                   // +0x310
     LMap<LWString, SGuildPositionRecord*>::Type     m_mapGuildPositions;       // +0x314 keyed by the member name
-    LVector<DWORD>::Type                            m_vec320;                  // +0x320
+    LVector<SGuildPositionRecord*>::Type            m_vecRankedPositions;      // +0x320 RankGuildPositions
     LMap<DWORD, LVector<DWORD>::Type>::Type         m_mapReferenceFlags;       // +0x330
 
 };
@@ -239,7 +295,15 @@ C_ASSERT(offsetof(CCharacterDependentData, m_listInvitations)         == 0x2E4);
 C_ASSERT(offsetof(CCharacterDependentData, m_mapCampValues)           == 0x2F4);
 C_ASSERT(offsetof(CCharacterDependentData, m_setSiegeGuilds)          == 0x304);
 C_ASSERT(offsetof(CCharacterDependentData, m_mapGuildPositions)       == 0x314);
-C_ASSERT(offsetof(CCharacterDependentData, m_vec320)                  == 0x320);
+C_ASSERT(offsetof(CCharacterDependentData, m_vecRankedPositions)      == 0x320);
 C_ASSERT(offsetof(CCharacterDependentData, m_mapReferenceFlags)       == 0x330);
 
 extern CCharacterDependentData g_charDependentData;   // 0x00EEEBD8
+
+// 0x00EEDC04: the ids of the guilds at war with the local guild (ReadHostileGuilds inserts the local
+// guild; CICUser keeps it current; CICharactor colours the names of their members). Owner unresolved.
+extern LSet<DWORD>::Type g_guildWarMap;
+
+// 0x98CAA0 (free, cdecl, returns by value): the kindred icon of a country (0 China, 1 Europe; an
+// empty path otherwise); bSmall picks the 16-pixel icon.
+LString GetKindredIconPath(BYTE byCountry, BOOL bSmall);

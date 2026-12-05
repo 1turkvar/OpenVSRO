@@ -18,7 +18,7 @@
 #include "Data/CCharacterData.h"                // SCharacterRecord (m_pCharRecord, the owner's record)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "SGuildView.h"
-#include "SCharDependentDataView.h"
+#include "CCharacterDependentData.h"
 #include "Data/CSkillData.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "CGEffSoundBody.h"                  // g_pSoundBody
@@ -40,9 +40,6 @@ extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no COS of owners of rela
 
 // CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
-// CCharacterDependentData members (unported; receiver = g_charDependentDataView).
-extern int  (__thiscall* CCharacterDependentData_GetGuildRelationshipCode)(SCharDependentDataView* pData, DWORD dwGuildId); // 0x998280
-extern BYTE (__thiscall* CCharacterDependentData_HasPartyMemberNamed)(SCharDependentDataView* pData, const LWString* pName); // 0x992940
 // SCOSInfo members (unported; receiver = the COS record).
 extern void (__thiscall* SCOSInfo_UpdateCooldowns)(SCOSInfo* pInfo, DWORD dwElapsedMs);          // 0x99F800
 extern void (__thiscall* SCOSInfo_UpdateTimedEntry)(SCOSInfo* pInfo, BYTE bySlot, DWORD dwElapsedMs); // 0x9A0AA0
@@ -177,7 +174,7 @@ bool CICCos::IsOwnerPartyMember()
 {
     CIGIDObject* pOwner = CIGIDObject::GetGidObject(m_dwOwnerGID);
     return pOwner && pOwner->IsKindOf(&g_CICUserRuntimeClass)
-        && CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &pOwner->m_strName);
+        && g_charDependentData.HasPartyMemberNamed(pOwner->m_strName);
 }
 
 // 0x9C56C0
@@ -198,8 +195,7 @@ bool CICCos::ShouldDisplay()
         SGuildView* pGuild = static_cast<CICUser*>(pOwner)->GetGuild();
         if (pGuild)
         {
-            int nRelation = CCharacterDependentData_GetGuildRelationshipCode(&g_charDependentDataView,
-                                                                             pGuild->dwGuildId);
+            int nRelation = g_charDependentData.GetGuildRelationshipCode(pGuild->dwGuildId);
             if (g_bHideSiegeAllies && (nRelation == RELATION_201 || nRelation == RELATION_203))
                 return false;
             if (g_bHideSiegeEnemies && (nRelation == RELATION_202 || nRelation == RELATION_204))

@@ -12,7 +12,7 @@ class CGFontTexture;
 struct STrainingCampMember
 {
     STrainingCampMember()
-        : dwValue00(0), dwMemberId(0), dwValue08(0), byValue44(0), byValue46(0), dwValue48(0),
+        : dwValue00(0), dwMemberId(0), dwValue08(0), byValue44(0), byRank(0), byValue46(0), dwValue48(0),
           dwValue4C(0), dwValue50(0), dwValue54(0), byValue58(0), byValue59(0), dwValue5C(0),
           byValue74(0), dwValue78(0), wValue7C(0), wValue7E(0), wValue80(0), wValue82(0), pNameLabel(NULL)
     {
@@ -24,7 +24,7 @@ struct STrainingCampMember
     LWString       strName;           // +0x0C
     LWString       strText;           // +0x28 (UpdateTrainingCampMember)
     BYTE           byValue44;         // +0x44 the camp grade: IsCategoryFull counts 1 (limit 2) / 2 (limit 5)
-    BYTE           byReserved45;
+    BYTE           byRank;            // +0x45 ComputeRankFromValue (1..7)
     BYTE           byValue46;         // +0x46
     BYTE           byReserved47;
     DWORD          dwValue48;         // +0x48
@@ -49,6 +49,7 @@ C_ASSERT(sizeof(STrainingCampMember) == 0x88);
 C_ASSERT(offsetof(STrainingCampMember, strName)    == 0x0C);
 C_ASSERT(offsetof(STrainingCampMember, strText)    == 0x28);
 C_ASSERT(offsetof(STrainingCampMember, byValue44)  == 0x44);
+C_ASSERT(offsetof(STrainingCampMember, byRank)     == 0x45);
 C_ASSERT(offsetof(STrainingCampMember, dwValue48)  == 0x48);
 C_ASSERT(offsetof(STrainingCampMember, byValue58)  == 0x58);
 C_ASSERT(offsetof(STrainingCampMember, dwValue5C)  == 0x5C);

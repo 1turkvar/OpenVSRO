@@ -7,7 +7,7 @@
 #include "StringConvert.h"                      // MultiToLWString
 #include "Data/CCharacterData.h"                // SCharacterRecord (m_pCharRecord)
 #include "SGuildView.h"
-#include "SCharDependentDataView.h"
+#include "CCharacterDependentData.h"
 
 // The runtime-class record and class id of CICGuard (data of the class registration).
 // 0x00EEF710 (registered at 0xD76430): "CICGuard", sizeof 0x7C4, base CICNPC.
@@ -24,8 +24,6 @@ extern CGuildManager g_guildManager;     // 0x00EEEF70
 extern SGuildView* (__thiscall* CGuildManager_AcquireGuild)(CGuildManager* pMgr, const LWString* pName,
                                                             DWORD dwGuildId);                   // 0x9A4F40
 extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
-// CCharacterDependentData::GetGuildRelationshipCode (unported; receiver = g_charDependentDataView).
-extern int  (__thiscall* CCharacterDependentData_GetGuildRelationshipCode)(SCharDependentDataView* pData, DWORD dwGuildId); // 0x998280
 
 namespace
 {
@@ -104,7 +102,7 @@ bool CICGuard::ShouldDisplay()
 {
     if (!m_dwGuildId)
         return true;
-    int nRelation = CCharacterDependentData_GetGuildRelationshipCode(&g_charDependentDataView, m_dwGuildId);
+    int nRelation = g_charDependentData.GetGuildRelationshipCode(m_dwGuildId);
     if (g_bHideSiegeAllies && (nRelation == RELATION_201 || nRelation == RELATION_203))
         return false;
     if (g_bHideSiegeEnemies && (nRelation == RELATION_202 || nRelation == RELATION_204))

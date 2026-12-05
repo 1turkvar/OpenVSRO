@@ -47,7 +47,7 @@
 #include "CStreamingMusicPlayer.h"            // CreateGlobalAudioStream / DestroyGlobalAudioStream
 #include "Landscape/MapEngine/SWorld.h"
 #include "client/ClientNet.h"               // g_pClientNet (CClientNet)
-#include "SCharDependentDataView.h"
+#include "CCharacterDependentData.h"
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "CIntro.h"                             // g_Intro (the intro camera script and its regions)
 #include "SEventZoneRecord.h"                   // the siege fortress structures' event zones
@@ -122,7 +122,6 @@ CGame g_Game;
 
 // --- foreign objects and functions (unported; typed externs) -------------------------------------
 extern SGWndRuntimeClass   g_CIFConsoleRuntimeClass;     // 0x00EE78A8 CIFConsole
-extern SCharDependentDataView g_charDependentDataView;   // 0x00EEEBD8
 // 0x01113310: the animation type version the resource objects are written with / must carry (inlined
 // setter 0xBBDB70; CGame sets 4096; defined in CResObject.cpp).
 extern DWORD               g_dwAnimationTypeVersion;
@@ -132,7 +131,6 @@ extern DWORD               g_dwAnimationTypeVersion;
 // Audio.
 
 // Shut-down of the data managers.
-extern void (__thiscall* CCharacterDependentData_ClearTrainingCampMembers)(SCharDependentDataView* pData); // 0x992EC0
 extern void ShutdownAsyncObjects();                                                                   // 0x4FFAA0
 
 // The game data (LoadGameData).
@@ -473,7 +471,7 @@ char CGame::Shutdown()
     ReleaseEngineDC();
     CGFXMainFrame::Shutdown();
     g_GlobalEffectManager.ClearSkillEffectTables();
-    CCharacterDependentData_ClearTrainingCampMembers(&g_charDependentDataView);
+    g_charDependentData.ClearTrainingCampMembers();
     g_GFontCharManager.ClearGlyphCache();
     g_NGFontCharManager.m_cache.DrainAll();   // 0x468C40
     DestroyAllTexturePages();                 // 0xBBDD00

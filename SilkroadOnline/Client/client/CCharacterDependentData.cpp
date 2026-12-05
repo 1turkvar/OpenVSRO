@@ -6,6 +6,15 @@
 #include "CICPlayer.h"              // g_pLocalPlayer
 #include "CGlobalDataManager.h"     // g_GlobalDataManager (IsFortressWarActive)
 #include "SHostileGuildWar.h"       // the hostile guild entries
+#include "StringConvert.h"          // MultiToWide / MultiToLWString
+#include "CIGIDObject.h"            // GetGidObjectByName
+#include "CICharactor.h"            // GetStealthKind (the life state)
+#include "CGFXMainFrame.h"          // g_pMainFrame (the default camera)
+#include "CTextStringManager.h"     // g_TextStringManager (the fortress role titles)
+#include "WStringFromQuotedLine.h"
+#include "MsgStreamBuffer.h"        // the packet readers
+#include "SGuildVote.h"
+#include "SGuildVoteChoice.h"
 
 // 0x00EEEBD8: the one instance (CRT initialiser 0xD75D85, atexit destructor 0xD7CD30).
 CCharacterDependentData g_charDependentData;
@@ -13,6 +22,7 @@ CCharacterDependentData g_charDependentData;
 namespace
 {
     const char s_szFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\CharacterDependentData.cpp";
+    const char s_szVoteFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\CharacterDependentData_Vote.cpp";
 
     // The member functions of the party list assert a named member at the given source line; two
     // of the original texts spell it "Incorrent".
@@ -38,9 +48,7 @@ extern CGuildManager g_guildManager;     // 0x00EEEF70
 extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, const LWString* pName, DWORD dwGuildId,
                                                            DWORD dwCrestRevision, DWORD dwUnionId,
                                                            DWORD dwUnionCrestRevision);         // 0x9A4780
-// 0x98E120 (free, index name ComputeRankFromValue; unported): the last call of AddTrainingCampMember,
-// on the new member.
-extern int ComputeRankFromValue(STrainingCampMember* pMember);                                 // 0x98E120
+LSet<DWORD>::Type g_guildWarMap;   // 0x00EEDC04
 
 // 0x99C1C0: the members construct themselves (the party, the party matching manager, the dungeon
 // block set, the guild, the containers); the scalars below are the original's explicit stores.
@@ -66,6 +74,20 @@ CCharacterDependentData::~CCharacterDependentData()
 void CCharacterDependentData::SetLocalName(const wchar_t* pszName)
 {
     m_strLocalName.assign(pszName, wcslen(pszName));
+}
+
+// 0x986FC0
+void CCharacterDependentData::SetDefaultCameraParameters()
+{
+    SGFXCamera& camera = g_pMainFrame->m_Camera;
+    camera.fFovDegrees = 60.0f;
+    camera.vLookAt.x   = 0.0f;
+    camera.vLookAt.y   = 0.0f;
+    camera.vLookAt.z   = 80.0f;
+    camera.fPitch      = 0.19f;
+    camera.fYaw        = 3.14f;
+    camera.fRoll       = 0.0f;
+    camera.fDistance   = 40.0f;
 }
 
 // 0x99A290
@@ -306,6 +328,133 @@ void CCharacterDependentData::SetPartyLeader(DWORD dwLeaderId)
     }
     // BUG(CL-2012): the original goes on with the end iterator when the leader is not a member
     // (checked-iterator failure); the port leaves the list unchanged.
+}
+
+// 0x99A2E0
+void CCharacterDependentData::AddPartyMember(SPartyMemberPacket packet)
+{
+    SPartyMember member;
+    member.dwPlayerId = packet.dwPlayerId;
+    member.dwLevel    = packet.byLevel;
+    member.nHealth    = packet.byHealthMana & 0x0F;
+    member.nMaxHealth = packet.nMaxHealth;
+    member.nMana      = packet.byHealthMana >> 4;
+    member.nMaxMana   = packet.nMaxMana;
+    MultiToWide(packet.strName.c_str(), &member.strName);
+    MultiToWide(packet.strGuildName.c_str(), &member.strGuildName);
+    member.fPosX           = (float)packet.nPosX;
+    member.fPosY           = (float)packet.nPosY;
+    member.fPosZ           = (float)packet.nPosZ;
+    member.wRegionId       = packet.wRegionId;
+    member.dwPositionExtra = packet.dwPositionExtra;
+    member.dwState1        = packet.dwState1;
+    member.dwState2        = packet.dwState2;
+    member.nSlotIndex      = m_party.nMemberCount;
+    ++m_party.nMemberCount;
+    Assert(m_party.nMemberCount <= 8, 226, "party usernum > 8");
+    m_party.listMembers.push_back(member);
+
+    LString strLabelText;
+    if (m_party.by0C)
+        strLabelText = LString("*") + packet.strName;
+    else
+        strLabelText = packet.strName;
+
+    CGFontTexture* pLabel = new CGFontTexture;
+    pLabel->SetTextFromString(strLabelText);
+    m_party.hashNameLabels.insert(LHashMap<LWString, CGFontTexture*>::Type::value_type(
+        MultiToLWString(packet.strName.c_str()), pLabel));
+
+    m_party.mapMemberNames[member.dwPlayerId] = member.strName;
+}
+
+// 0x998CB0
+void CCharacterDependentData::RemovePartyMember(DWORD dwPlayerId)
+{
+    LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin();
+    for (; it != m_party.listMembers.end(); ++it)
+    {
+        CheckPartyMemberName(*it, 262, s_szNameSizeZero);
+        if (it->dwPlayerId == dwPlayerId)
+            break;
+    }
+
+    if (it != m_party.listMembers.end())
+    {
+        LHashMap<LWString, CGFontTexture*>::Type::iterator itLabel = m_party.hashNameLabels.find(it->strName);
+        delete itLabel->second;
+        m_party.hashNameLabels.erase(itLabel);
+
+        int nRemovedSlot = it->nSlotIndex;
+        --m_party.nMemberCount;
+        m_party.listMembers.erase(it);
+        for (LList<SPartyMember>::Type::iterator itRest = m_party.listMembers.begin();
+             itRest != m_party.listMembers.end(); ++itRest)
+        {
+            CheckPartyMemberName(*itRest, 292, s_szNameSizeZero);
+            if (itRest->nSlotIndex > nRemovedSlot)
+                --itRest->nSlotIndex;
+        }
+    }
+    else
+    {
+        // 0xDE14EC (CP949): "a member who is not there left, JID:%d".
+        if (!BSAssertDialog(304, s_szFile,
+                            "\xbe\xf8\xb4\xc2 \xbb\xe7\xb6\xf7\xc0\xcc \xc5\xbb\xc5\xf0\xc7\xdf\xb4\xd9\xb0\xed \xc7\xd1\xb4\xd9 JID:%d",
+                            dwPlayerId))
+            __debugbreak();
+    }
+
+    LMap<DWORD, LWString>::Type::iterator itName = m_party.mapMemberNames.find(dwPlayerId);
+    if (itName != m_party.mapMemberNames.end())
+        m_party.mapMemberNames.erase(itName);
+}
+
+// 0x992490: the original walks copies of the members (for the name check).
+bool CCharacterDependentData::SwapPartyMemberSlots(DWORD dwPlayerId1, DWORD dwPlayerId2)
+{
+    LList<SPartyMember>::Type::iterator itFirst = m_party.listMembers.begin();
+    for (; itFirst != m_party.listMembers.end(); ++itFirst)
+    {
+        CheckPartyMemberName(*itFirst, 599, s_szNameSizeZero2);
+        if (itFirst->dwPlayerId == dwPlayerId1)
+            break;
+    }
+    if (itFirst == m_party.listMembers.end())
+        return false;
+
+    LList<SPartyMember>::Type::iterator itSecond = m_party.listMembers.begin();
+    for (; itSecond != m_party.listMembers.end(); ++itSecond)
+    {
+        CheckPartyMemberName(*itSecond, 614, s_szNameSizeZero2);
+        if (itSecond->dwPlayerId == dwPlayerId2)
+            break;
+    }
+    if (itSecond == m_party.listMembers.end())
+        return false;
+
+    int nSlot = itFirst->nSlotIndex;
+    itFirst->nSlotIndex  = itSecond->nSlotIndex;
+    itSecond->nSlotIndex = nSlot;
+    return true;
+}
+
+// 0x998F70
+void CCharacterDependentData::CollectPartyObjects(LVector<CIGIDObject*>::Type* pOut)
+{
+    pOut->clear();
+    for (LMap<DWORD, LWString>::Type::iterator it = m_party.mapMemberNames.begin();
+         it != m_party.mapMemberNames.end(); ++it)
+    {
+        LWString strName = it->second;
+        CIGIDObject* pObject = CIGIDObject::GetGidObjectByName(strName);
+        if (pObject)
+        {
+            BYTE byLifeState = static_cast<CICharactor*>(pObject)->GetStealthKind();
+            if (byLifeState == 3 || byLifeState == 2)
+                pOut->push_back(pObject);
+        }
+    }
 }
 
 // --- friends --------------------------------------------------------------------------------------
@@ -583,6 +732,71 @@ void CCharacterDependentData::SetGuildMemberName(DWORD dwMemberId, const LWStrin
     SGuildMember* pMember = FindGuildMember(dwMemberId);
     if (pMember)
         pMember->strName = strName;
+}
+
+// 0x9961A0
+void CCharacterDependentData::AddGuildMember(DWORD dwMemberId, const LWString& strName, DWORD dwRefObjId, BYTE by24,
+                                             BYTE by25, DWORD dw28, DWORD dw2C, BYTE by26, DWORD dwDonatedPoints,
+                                             DWORD dw34, DWORD dw38, LWString strNickName, BYTE byAuthority)
+{
+    SGuildMember* pMember   = new SGuildMember;
+    pMember->dwMemberId      = dwMemberId;
+    pMember->strName         = strName;
+    pMember->by25            = by25;
+    pMember->dw28            = dw28;
+    pMember->by24            = by24;
+    pMember->by26            = by26;
+    pMember->dwDonatedPoints = dwDonatedPoints;
+    pMember->dw2C            = dw2C;
+    pMember->dw38            = dw38;
+    pMember->dw34            = dw34;
+    pMember->strNickName     = strNickName;
+    pMember->dwRefObjId      = dwRefObjId;
+    pMember->byAuthority     = byAuthority;
+
+    const wchar_t* pszTitleKey = NULL;
+    switch (byAuthority)
+    {
+    case 0:  pMember->strSiegeAuthority = L"";                      break;
+    case 1:  pszTitleKey = L"UIIT_STT_FORT_GUILD_COMMANDER";         break;
+    case 2:  pszTitleKey = L"UIIT_STT_FORT_GUILD_SUBCOMMANDER";      break;
+    case 4:  pszTitleKey = L"UIIT_STT_FORT_GUILD_BATTLEMANAGER";     break;
+    case 8:  pszTitleKey = L"UIIT_STT_FORT_GUILD_PRODUCTMANAGER";    break;
+    case 16: pszTitleKey = L"UIIT_STT_FORT_GUILD_TRAINERMANAGER";    break;
+    case 32: pszTitleKey = L"UIIT_STT_FORT_GUILD_ENGINEER";          break;
+    default: break;
+    }
+    if (pszTitleKey)
+        pMember->strSiegeAuthority = WStringFromQuotedLine(g_TextStringManager.GetText(pszTitleKey)->c_str());
+
+    pMember->by27 = (pMember->by26 == 0);
+    GetGuild()->mapMembers.insert(LMap<DWORD, SGuildMember*>::Type::value_type(dwMemberId, pMember));
+}
+
+// 0x99C3E0: the original walks a multimap of the members by points from its end.
+void CCharacterDependentData::RecomputeGuildMemberRanks()
+{
+    LMultiMap<DWORD, SGuildMember*>::Type membersByPoints;
+    for (LMap<DWORD, SGuildMember*>::Type::iterator it = GetGuild()->mapMembers.begin();
+         it != GetGuild()->mapMembers.end(); ++it)
+    {
+        membersByPoints.insert(LMultiMap<DWORD, SGuildMember*>::Type::value_type(it->second->dwDonatedPoints,
+                                                                                 it->second));
+    }
+
+    SGuildMember* pPrevious = NULL;
+    for (LMultiMap<DWORD, SGuildMember*>::Type::reverse_iterator it = membersByPoints.rbegin();
+         it != membersByPoints.rend(); ++it)
+    {
+        SGuildMember* pMember = it->second;
+        if (!pPrevious)
+            pMember->dwRank = 1;
+        else if (pPrevious->dwDonatedPoints == pMember->dwDonatedPoints)
+            pMember->dwRank = pPrevious->dwRank;
+        else
+            pMember->dwRank = pPrevious->dwRank + 1;
+        pPrevious = pMember;
+    }
 }
 
 // 0x997EA0 / 0x997ED0 / 0x997F00
@@ -883,6 +1097,44 @@ SGuildPositionRecord* CCharacterDependentData::FindLocalGuildPosition()
     return (it != m_mapGuildPositions.end()) ? it->second : NULL;
 }
 
+// 0x99C5B0
+bool CCharacterDependentData::RankGuildPositions()
+{
+    LMultiMap<DWORD, SGuildPositionRecord*>::Type recordsByValue;
+    LSet<DWORD>::Type                             values;
+    for (LMap<LWString, SGuildPositionRecord*>::Type::iterator it = m_mapGuildPositions.begin();
+         it != m_mapGuildPositions.end(); ++it)
+    {
+        values.insert(it->second->dwValue);
+        recordsByValue.insert(LMultiMap<DWORD, SGuildPositionRecord*>::Type::value_type(it->second->dwValue,
+                                                                                        it->second));
+    }
+
+    m_vecRankedPositions.clear();
+    int nPlace = 1;
+    for (LSet<DWORD>::Type::iterator itValue = values.begin(); itValue != values.end(); ++itValue)
+    {
+        std::pair<LMultiMap<DWORD, SGuildPositionRecord*>::Type::iterator,
+                  LMultiMap<DWORD, SGuildPositionRecord*>::Type::iterator> range = recordsByValue.equal_range(*itValue);
+
+        LMap<LWString, SGuildPositionRecord*>::Type recordsByName;
+        BYTE byRank = (BYTE)nPlace;
+        for (LMultiMap<DWORD, SGuildPositionRecord*>::Type::iterator it = range.first; it != range.second; ++it)
+        {
+            it->second->byRank = byRank;
+            LWString strName = it->second->strName;
+            recordsByName.insert(LMap<LWString, SGuildPositionRecord*>::Type::value_type(strName, it->second));
+            ++nPlace;
+        }
+        for (LMap<LWString, SGuildPositionRecord*>::Type::iterator it = recordsByName.begin();
+             it != recordsByName.end(); ++it)
+        {
+            m_vecRankedPositions.push_back(it->second);
+        }
+    }
+    return true;
+}
+
 // --- reference flags --------------------------------------------------------------------------------
 
 // 0x998640
@@ -1030,6 +1282,46 @@ void CCharacterDependentData::AddTrainingCampMember(DWORD dwValue00, DWORD dwMem
     ComputeRankFromValue(pMember);
 }
 
+// 0x98CB60
+void CCharacterDependentData::SetTrainingCampName(const LWString& strName)
+{
+    m_camp.strName.assign(strName.c_str(), wcslen(strName.c_str()));
+}
+
+// 0x98E120
+void CCharacterDependentData::ComputeRankFromValue(STrainingCampMember* pMember)
+{
+    const BYTE byLevel = pMember->byValue59;
+    switch (pMember->byValue44)
+    {
+    case 0:
+        if (byLevel >= 60)
+        {
+            SetTrainingCampName(pMember->strName);
+            pMember->byRank = 7;
+        }
+        break;
+    case 1:
+        if (byLevel >= 50)
+            pMember->byRank = 6;
+        else if (byLevel >= 40)
+            pMember->byRank = 5;
+        break;
+    case 2:
+        if (byLevel == 0)
+            break;
+        if (byLevel <= 10)
+            pMember->byRank = 1;
+        else if (byLevel <= 20)
+            pMember->byRank = 2;
+        else if (byLevel <= 30)
+            pMember->byRank = 3;
+        else
+            pMember->byRank = 4;
+        break;
+    }
+}
+
 // 0x997B20
 void CCharacterDependentData::UpdateTrainingCampMember(DWORD dwMemberId, LWString strText, WORD wValue7C,
                                                        WORD wValue7E, WORD wValue80, WORD wValue82,
@@ -1098,4 +1390,305 @@ void CCharacterDependentData::AddTrainingCampMemberValue(DWORD dwKey, DWORD dwVa
     pValue->dwKey   = dwKey;
     pValue->dwValue = dwValue;
     m_mapCampValues.insert(LMap<DWORD, STrainingCampValue*>::Type::value_type(dwKey, pValue));
+}
+
+// --- packet readers --------------------------------------------------------------------------------
+
+// 0x9965E0
+void CCharacterDependentData::ReadGuildData(CMsgStreamBuffer* pMsg)
+{
+    DWORD   dwGuildId = 0;
+    LString strName;
+    BYTE    by05 = 0;
+    DWORD   dw0C = 0;
+    LString strText50;
+    LString strText6C;
+    *pMsg >> dwGuildId;
+    *pMsg >> strName;
+    *pMsg >> by05;
+    *pMsg >> dw0C;
+    *pMsg >> strText50;
+    *pMsg >> strText6C;
+
+    SGuildInfo* pGuild = GetGuild();
+    MultiToWide(strText50.c_str(), &pGuild->str50);
+    MultiToWide(strText6C.c_str(), &pGuild->str6C);
+
+    DWORD dw08 = 0;
+    BYTE  by10 = 0;
+    BYTE  byMemberCount = 0;
+    *pMsg >> dw08;
+    *pMsg >> by10;
+    *pMsg >> byMemberCount;
+
+    pGuild->dwGuildId = dwGuildId;
+    pGuild->by04      = 1;
+    MultiToWide(strName.c_str(), &pGuild->strName);
+    pGuild->by05      = by05;
+    pGuild->dw0C      = dw0C;
+    pGuild->dw08      = dw08;
+    pGuild->dw10      = by10;   // the original stores the byte only (the upper bytes keep their value)
+
+    for (BYTE byIndex = 0; byIndex < byMemberCount; ++byIndex)
+    {
+        DWORD   dwMemberId = 0;
+        LString strMemberName;
+        BYTE    by25 = 0;
+        BYTE    by24 = 0;
+        DWORD   dw28 = 0;
+        DWORD   dw2C = 0;
+        DWORD   dwDonatedPoints = 0;
+        DWORD   dw34 = 0;
+        DWORD   dw38 = 0;
+        LString strNickName;
+        DWORD   dwRefObjId = 0;
+        BYTE    byAuthority = 0;
+        BYTE    by26 = 0;
+        *pMsg >> dwMemberId;
+        *pMsg >> strMemberName;
+        *pMsg >> by25;
+        *pMsg >> by24;
+        *pMsg >> dw28;
+        *pMsg >> dw2C;
+        *pMsg >> dwDonatedPoints;
+        *pMsg >> dw34;
+        *pMsg >> dw38;
+        *pMsg >> strNickName;
+        *pMsg >> dwRefObjId;
+        *pMsg >> byAuthority;
+        *pMsg >> by26;
+
+        LWString strWideName = MultiToLWString(strMemberName);
+        AddGuildMember(dwMemberId, strWideName, dwRefObjId, by24, by25, dw28, dw2C, by26, dwDonatedPoints, dw34,
+                       dw38, MultiToLWString(strNickName), byAuthority);
+        if (!by25)
+            pGuild->strMasterName = strWideName;
+    }
+
+    BYTE byVoteCount = 0;
+    *pMsg >> byVoteCount;
+    for (BYTE byIndex = 0; byIndex < byVoteCount; ++byIndex)
+    {
+        DWORD dwVoteId  = 0;
+        BYTE  byType    = 0;
+        DWORD dwValue0C = 0;
+        *pMsg >> dwVoteId;
+        *pMsg >> byType;
+        *pMsg >> dwValue0C;
+        AddVote(dwVoteId, byType, dwValue0C);
+    }
+}
+
+// 0x9993B0
+void CCharacterDependentData::ReadFriends(CMsgStreamBuffer* pMsg)
+{
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    for (BYTE byIndex = 0; byIndex < byCount; ++byIndex)
+    {
+        DWORD   dwFriendId = 0;
+        LString strName;
+        DWORD   dwRefObjId = 0;
+        BYTE    byStatus   = 0;
+        *pMsg >> dwFriendId;
+        *pMsg >> strName;
+        *pMsg >> dwRefObjId;
+        *pMsg >> byStatus;
+        AddFriend(dwFriendId, MultiToLWString(strName), dwRefObjId, byStatus);
+    }
+}
+
+// 0x9976A0
+void CCharacterDependentData::ReadStoredEntries(CMsgStreamBuffer* pMsg)
+{
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    for (BYTE byIndex = 0; byIndex < byCount; ++byIndex)
+    {
+        LString strName;
+        DWORD   dwValue1C = 0;
+        DWORD   dwValue3C = 0;
+        BYTE    bChanged  = 0;
+        *pMsg >> strName;
+        *pMsg >> dwValue1C;
+        *pMsg >> dwValue3C;
+        *pMsg >> bChanged;
+        AddStoredEntry(MultiToLWString(strName), dwValue1C, dwValue3C, bChanged);
+    }
+    m_bStoredEntriesLoaded = 1;
+}
+
+// 0x99A810
+void CCharacterDependentData::ReadAllianceGuilds(CMsgStreamBuffer* pMsg)
+{
+    *pMsg >> m_dw248;
+    *pMsg >> m_dwAllianceId;
+    DWORD dwMasterGuildId = 0;
+    BYTE  byCount = 0;
+    *pMsg >> dwMasterGuildId;
+    *pMsg >> byCount;
+    SetAllianceMasterGuildId(dwMasterGuildId);
+
+    for (BYTE byIndex = 0; byIndex < byCount; ++byIndex)
+    {
+        DWORD   dwGuildId = 0;
+        LString strName;
+        BYTE    byMemberCount = 0;
+        LString strMasterName;
+        DWORD   dwValue40 = 0;
+        BYTE    byValue44 = 0;
+        *pMsg >> dwGuildId;
+        *pMsg >> strName;
+        *pMsg >> byMemberCount;
+        *pMsg >> strMasterName;
+        *pMsg >> dwValue40;
+        *pMsg >> byValue44;
+
+        LWString strWideName = MultiToLWString(strName);
+        AddAllianceGuild(dwGuildId, byMemberCount, strWideName, MultiToLWString(strMasterName), dwValue40, byValue44);
+        CGuildManager_UpdateGuildEmblems(&g_guildManager, &strWideName, dwGuildId, (DWORD)-1, m_dw248,
+                                         m_dwAllianceId);
+    }
+}
+
+// 0x99AB20
+void CCharacterDependentData::ReadHostileGuilds(CMsgStreamBuffer* pMsg)
+{
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    for (BYTE byIndex = 0; byIndex < byCount; ++byIndex)
+    {
+        SGuildWarDef def;
+        def.Read(pMsg);
+        if (!def.dwGuildWarID)
+            continue;
+        LString strName;
+        *pMsg >> strName;
+        AddHostileGuild(def, MultiToLWString(strName));
+    }
+    // A non-empty list puts the local guild into the war set.
+    if (byCount)
+        g_guildWarMap.insert(GetGuild()->dwGuildId);
+}
+
+// 0x999550: the two strings live across the loop in the original.
+void CCharacterDependentData::ReadTrainingCampMembers(CMsgStreamBuffer* pMsg)
+{
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    Assert(byCount <= 8, 2388, "TraningCampMember is Over than 8");
+
+    LString strName;
+    LString strText;
+    for (BYTE byIndex = 0; byIndex < byCount; ++byIndex)
+    {
+        DWORD dwValue00 = 0, dwMemberId = 0, dwValue08 = 0;
+        BYTE  byValue44 = 0, byValue46 = 0;
+        DWORD dwValue48 = 0, dwValue4C = 0, dwValue50 = 0, dwValue54 = 0;
+        BYTE  byValue58 = 0, byValue59 = 0;
+        DWORD dwValue5C = 0;
+        BYTE  byValue74 = 0;
+        DWORD dwValue78 = 0;
+        WORD  wValue7C = 0, wValue7E = 0, wValue80 = 0, wValue82 = 0;
+        *pMsg >> dwValue00;
+        *pMsg >> dwMemberId;
+        *pMsg >> dwValue08;
+        *pMsg >> strName;
+        *pMsg >> byValue44;
+        *pMsg >> byValue46;
+        *pMsg >> dwValue48;
+        *pMsg >> dwValue4C;
+        *pMsg >> dwValue50;
+        *pMsg >> dwValue54;
+        *pMsg >> byValue58;
+        *pMsg >> byValue59;
+        *pMsg >> dwValue5C;
+        *pMsg >> byValue74;
+        *pMsg >> dwValue78;
+        *pMsg >> wValue7C;
+        *pMsg >> wValue7E;
+        *pMsg >> wValue80;
+        *pMsg >> wValue82;
+        *pMsg >> strText;
+        AddTrainingCampMember(dwValue00, dwMemberId, dwValue08, MultiToLWString(strName), byValue44, byValue46,
+                              dwValue48, dwValue4C, dwValue50, dwValue54, byValue58, byValue59, dwValue5C,
+                              byValue74, dwValue78, wValue7C, wValue7E, wValue80, wValue82,
+                              MultiToLWString(strText));
+    }
+}
+
+// 0x99ACE0
+void CCharacterDependentData::ReadTrainingCampData(CMsgStreamBuffer* pMsg)
+{
+    DWORD   dwCampId = 0;
+    DWORD   adwValues[4];
+    BYTE    byValue34 = 0;
+    LString strText38;
+    LString strText54;
+    *pMsg >> dwCampId;
+    pMsg->ReadBytes(adwValues, sizeof(adwValues));
+    *pMsg >> byValue34;
+    *pMsg >> strText38;
+    *pMsg >> strText54;
+
+    STrainingCampInfo* pCamp = GetTrainingCamp();
+    MultiToWide(strText38.c_str(), &pCamp->strText38);
+    MultiToWide(strText54.c_str(), &pCamp->strText54);
+    pCamp->dwCampId  = dwCampId;
+    pCamp->byValue20 = 1;
+    pCamp->dwValue24 = adwValues[0];
+    pCamp->dwValue28 = adwValues[1];
+    pCamp->dwValue2C = adwValues[2];
+    pCamp->dwValue30 = adwValues[3];
+    pCamp->byValue34 = byValue34;
+    ReadTrainingCampMembers(pMsg);
+}
+
+// 0x99D920
+void CCharacterDependentData::ReadVoteResult(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwVoteId    = 0;
+    DWORD dwValue0C   = 0;
+    BYTE  byChoiceCount = 0;
+    *pMsg >> dwVoteId;
+    *pMsg >> dwValue0C;
+    *pMsg >> byChoiceCount;
+
+    LMap<DWORD, SGuildVote*>::Type::iterator it = GetGuild()->mapVotes.find(dwVoteId);
+    if (it == GetGuild()->mapVotes.end())
+    {
+        // 0xDE1604 (CP949): "wrong vote ID [%d]".
+        if (!BSAssertDialog(124, s_szVoteFile, "\xc0\xdf\xb8\xf8\xb5\xc8 \xc5\xf5\xc7\xa5ID [%d]", dwVoteId))
+            __debugbreak();
+        // BUG(CL-2015): the original goes on with the end iterator (checked-iterator failure); the
+        // port skips the update (the choices stay unread).
+        return;
+    }
+
+    SGuildVote* pVote = it->second;
+    pVote->dwValue0C = dwValue0C;
+    pVote->byState   = 1;
+    pVote->dwValue10 = byChoiceCount;
+    for (BYTE byIndex = 0; byIndex < byChoiceCount; ++byIndex)
+    {
+        SGuildVoteChoice choice;
+        choice.dwChoiceId = 0;
+        choice.byCount    = 0;
+        *pMsg >> choice.dwChoiceId;
+        *pMsg >> choice.byCount;
+        pVote->listChoices.push_back(choice);
+    }
+}
+
+// --- free ------------------------------------------------------------------------------------------
+
+// 0x98CAA0
+LString GetKindredIconPath(BYTE byCountry, BOOL bSmall)
+{
+    LString strPath;
+    if (byCountry == 0)
+        strPath = bSmall ? "interface\\ifcommon\\com_kindred_china16.ddj" : "interface\\ifcommon\\com_kindred_china.ddj";
+    else if (byCountry == 1)
+        strPath = bSmall ? "interface\\ifcommon\\com_kindred_europe16.ddj" : "interface\\ifcommon\\com_kindred_europe.ddj";
+    return strPath;
 }

@@ -9,7 +9,7 @@
 #include "CCameraSlid.h"
 #include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
-#include "SCharDependentDataView.h"             // g_charDependentDataView
+#include "CCharacterDependentData.h"            // g_charDependentData
 #include "ClientOptions.h"                      // FillDefaultHotkeyVKs / LoadClientOptions
 #include "CGame.h"                              // GetCurrentDisplayConfig, the option sets
 #include "CControler.h"                         // g_pControler
@@ -55,7 +55,6 @@ extern void (__thiscall* CNavigationDeadreckon_Destruct)(SNavDeadreckonView* pNa
 
 // --- other unported callees ---
 extern void ToggleGlobalWndWithText(int nWnd, const wchar_t* pszText);                             // 0x77CB80
-extern void (__thiscall* CCharacterDependentData_ClearPartyMembers)(SCharDependentDataView* pData); // 0x998BE0
 extern void (__thiscall* CGlobalDataManager_ResetEntryValues)(CGlobalDataManager* pData);           // 0x9277F0
 // CIFSystemMessage (control 68): the channel filter and the line append.
 extern bool (__thiscall* CIFSystemMessage_IsMessageTypeEnabled)(CIFWnd* pWnd, int nType);          // 0x7B85F0
@@ -90,8 +89,6 @@ struct SMainFrameHolderView
 // CIFNotify (controls 20 / 35 / 42): the line's vertical position and its text colour.
 extern void (__thiscall* CIFNotify_SetVerticalPosition)(CIFWnd* pWnd, int y);                      // 0x7B3D40
 extern void (__thiscall* CIFNotify_SetTextColor)(CIFWnd* pWnd, int nRed, int nGreen, int nBlue);    // 0x7B3D10
-// CCharacterDependentData (unported; the static object g_charDependentDataView): the default camera.
-extern void (__thiscall* CCharacterDependentData_SetDefaultCameraParameters)(SCharDependentDataView* pData); // 0x986FC0
 // CIFEquipment: the slot object of equipment slot nSlot; its byte +0x28 is set while an item is in it.
 struct SEquipSlotObjectView
 {
@@ -449,7 +446,7 @@ char CGInterface::OnDestroy()
 {
     ClearGuilds();
     delete m_pCameraSlid;   // vslot 0, flags 1; the pointer is not cleared
-    CCharacterDependentData_ClearPartyMembers(&g_charDependentDataView);
+    g_charDependentData.ClearPartyMembers();
     CGlobalDataManager_ResetEntryValues(&g_GlobalDataManager);
     m_windows.DestroyControlsFromLayout(LString(s_szCreateSection));
     return 1;
@@ -1115,7 +1112,7 @@ char CGInterface::OnCreate(int nParam)
     SetVisible(0);
     LoadCommandDefinitions();
     if (!nParam)
-        CCharacterDependentData_SetDefaultCameraParameters(&g_charDependentDataView);
+        g_charDependentData.SetDefaultCameraParameters();
 
     m_fCameraDistance = g_pMainFrame->m_Camera.fDistance;
     m_fCameraZoom     = m_fCameraDistance;

@@ -10,8 +10,8 @@
 #include "CGEffSoundBody.h"                     // g_pSoundBody (snd_window_open / _close)
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CIGIDObject.h"                        // GetGidObject
-#include "SCharDependentDataView.h"
-#include "SGuildMemberView.h"
+#include "CCharacterDependentData.h"
+#include "SGuildMember.h"
 #include "SPartyMatchRequestView.h"
 #include "CGFontTexture.h"                      // the text width of a text-box row / label
 #include "SIFListItem.h"                        // the text-box rows
@@ -57,8 +57,6 @@ extern int     (__cdecl* CIFPML_SetFormattedText)(CIFWnd* pPml, const wchar_t* p
 
 
 // --- game data (unported) ---
-extern BYTE (__thiscall* CCharacterDependentData_ContainsKeyAt772)(SCharDependentDataView* pData, DWORD dwGuildId);  // 0x998230
-extern SGuildMemberView* (__thiscall* CCharacterDependentData_FindGuildMember)(SCharDependentDataView* pData, DWORD dwMemberId); // 0x996040
 // printf into a function-static wide string; returns its text.
 // True for a text in "<sml2>...</sml2>" markup.
 extern bool (__cdecl* IsSml2Text)(const LWString* pText);                                              // 0x9B3AA0
@@ -1390,11 +1388,11 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
             LWString strFortressGuild;
             if ( g_GlobalDataManager.IsFortressWarActive(byFortress) )
             {
-                if ( CCharacterDependentData_ContainsKeyAt772(&g_charDependentDataView, g_pLocalPlayer->GetGuildId()) )
+                if ( g_charDependentData.IsSiegeGuild(g_pLocalPlayer->GetGuildId()) )
                 {
                     strFortressGuild.assign(g_GlobalDataManager.GetFortressGuildName(byFortress),
                                             0, LWString::npos);
-                    bool bOwnFortress = strFortressGuild == g_charDependentDataView.strLocalGuildName;
+                    bool bOwnFortress = strFortressGuild == g_charDependentData.m_guild.strName;
                     m_apLabel[1]->SetText(UIText(bOwnFortress ? L"UIIT_MSG_FORT_REVIVE_TEXT_03"
                                                               : L"UIIT_MSG_FORT_REVIVE_TEXT_04"));
                     m_apLabel[2]->SetText(UIText(L"UIIT_MSG_FORT_REVIVE_PENALTY_TEXT_01"));
@@ -1686,8 +1684,7 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
     {
         SetExtentAlias(380, 160);
         SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
-        SGuildMemberView* pMember = CCharacterDependentData_FindGuildMember(&g_charDependentDataView,
-                                                                            GetParam("default"));
+        SGuildMember* pMember = g_charDependentData.FindGuildMember(GetParam("default"));
         wchar_t szQuestion[128];
         swprintf_s(szQuestion, 128, UIText(L"UIIT_MSG_GUILD_QUESTION_NAME_GRANT"), pMember->strName.c_str(),
                    m_wstrName.c_str());
@@ -2149,8 +2146,7 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
         // The nickname of the guild member "UserName"; the answer goes to the interface's window 176.
         SetExtentAlias(360, 170);
         Place(m_pInputPrompt, x + 67, y + 57, 225, 14);
-        SGuildMemberView* pMember = CCharacterDependentData_FindGuildMember(&g_charDependentDataView,
-                                                                            GetParam("UserName"));
+        SGuildMember* pMember = g_charDependentData.FindGuildMember(GetParam("UserName"));
         swprintf_s(szBuffer, 128, UIText(L"UIIT_MSG_GUILD_NAME_GRANT_INPUT"), pMember->strName.c_str());
         m_pInputPrompt->SetText(szBuffer);
         Place(m_resource.FindValueByKey(CONTROL_INPUT_FRAME_OUTER, true), x + 51, y + 78, 260, 28);

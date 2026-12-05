@@ -1,7 +1,7 @@
 #include "CNIFContributionSlot.h"
 #include "CNIFStatic.h"
-#include "SCharDependentDataView.h"             // g_charDependentDataView (0xEEEBD8)
-#include "SGuildMemberView.h"
+#include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
+#include "SGuildMember.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -18,9 +18,6 @@ SGWndRuntimeClass g_CNIFContributionSlotRuntimeClass("CNIFContributionSlot", CNI
 extern BYTE g_CNIFContributionSlotMessageMap_D91E1C;
 
 // --- foreign (unported) ---
-// CCharacterDependentData::FindGuildMember: the guild member record of an id.
-extern SGuildMemberView* (__thiscall* CCharacterDependentData_FindGuildMember)(SCharDependentDataView* pData,
-                                                                               DWORD dwMemberId);    // 0x996040
 // CNIFGuildWar (the row's parent): take pSlot as one of the contribution list's rows.
 extern void (__thiscall* CNIFGuildWar_RegisterContributionSlot)(CGWnd* pWarWnd, CNIFContributionSlot* pSlot); // 0x5B2E90
 
@@ -90,11 +87,11 @@ void* CNIFContributionSlot::GetSharedDispatchMetadata()
 int CNIFContributionSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
 {
     m_pName    = static_cast<CNIFStatic*>(FindChildById(CONTROL_NAME));
-    m_pValue3C = static_cast<CNIFStatic*>(FindChildById(CONTROL_VALUE_3C));
-    m_pValue30 = static_cast<CNIFStatic*>(FindChildById(CONTROL_VALUE_30));
+    m_pLevel = static_cast<CNIFStatic*>(FindChildById(CONTROL_VALUE_3C));
+    m_pDonatedPoints = static_cast<CNIFStatic*>(FindChildById(CONTROL_VALUE_30));
     m_pName->SetVisible(0);
-    m_pValue3C->SetVisible(0);
-    m_pValue30->SetVisible(0);
+    m_pLevel->SetVisible(0);
+    m_pDonatedPoints->SetVisible(0);
     CNIFGuildWar_RegisterContributionSlot(GetParent(), this);
     return 0;
 }
@@ -105,16 +102,16 @@ void CNIFContributionSlot::SetMember(DWORD dwMemberId)
     if ( !dwMemberId )
     {
         m_pName->SetVisible(0);
-        m_pValue3C->SetVisible(0);
-        m_pValue30->SetVisible(0);
+        m_pLevel->SetVisible(0);
+        m_pDonatedPoints->SetVisible(0);
         return;
     }
 
-    const SGuildMemberView* pMember = CCharacterDependentData_FindGuildMember(&g_charDependentDataView, dwMemberId);
+    const SGuildMember* pMember = g_charDependentData.FindGuildMember(dwMemberId);
     m_pName->SetText(pMember->strName.c_str());
-    m_pValue3C->SetTextFormatted(kNumberFormat, pMember->dwLevel);
-    m_pValue30->SetTextFormatted(kNumberFormat, pMember->dwDonatedPoints);
+    m_pLevel->SetTextFormatted(kNumberFormat, pMember->dwRank);
+    m_pDonatedPoints->SetTextFormatted(kNumberFormat, pMember->dwDonatedPoints);
     m_pName->SetVisible(1);
-    m_pValue3C->SetVisible(1);
-    m_pValue30->SetVisible(1);
+    m_pLevel->SetVisible(1);
+    m_pDonatedPoints->SetVisible(1);
 }

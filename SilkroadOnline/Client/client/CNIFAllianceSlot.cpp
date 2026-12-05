@@ -1,8 +1,8 @@
 #include "CNIFAllianceSlot.h"
 #include "CNIFStatic.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SAllianceGuildView.h"
-#include "SCharDependentDataView.h"             // g_charDependentDataView (0xEEEBD8)
+#include "SAllianceGuild.h"
+#include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -19,9 +19,6 @@ SGWndRuntimeClass g_CNIFAllianceSlotRuntimeClass("CNIFAllianceSlot", CNIFAllianc
 extern BYTE g_CNIFAllianceSlotMessageMap_D8C430;
 
 // --- foreign (unported) ---
-// CCharacterDependentData::FindAllianceGuild: the alliance guild record of an id.
-extern SAllianceGuildView* (__thiscall* CCharacterDependentData_FindAllianceGuild)(SCharDependentDataView* pData,
-                                                                                   DWORD dwGuildId); // 0x996E70
 // CNIFAllianceGuild (the alliance list, the row's parent): select the guild dwGuildId.
 extern void (__thiscall* CNIFAllianceGuild_SelectGuild)(CGWnd* pList, DWORD dwGuildId);              // 0x57E680
 // CNIFAllianceGuild: take pSlot as one of the list's rows.
@@ -129,9 +126,9 @@ void CNIFAllianceSlot::SetGuild(DWORD dwGuildId)
         return;
     }
 
-    const SAllianceGuildView* pGuild =
-        CCharacterDependentData_FindAllianceGuild(&g_charDependentDataView, dwGuildId);
-    const DWORD dwColor = (g_charDependentDataView.dwGuildId240 == dwGuildId) ? kOwnGuildColor
+    const SAllianceGuild* pGuild =
+        g_charDependentData.FindAllianceGuild(dwGuildId);
+    const DWORD dwColor = (g_charDependentData.m_dwAllianceMasterGuildId == dwGuildId) ? kOwnGuildColor
                                                                               : kOtherGuildColor;
     m_pName->m_font.SetColorSlot(CNGFontTexture::SLOT_ALL, dwColor);
     m_pMemberCount->m_font.SetColorSlot(CNGFontTexture::SLOT_ALL, dwColor);

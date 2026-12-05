@@ -10,6 +10,8 @@ struct SInterfaceNetSenderView
     void SendGuideShownMask(unsigned __int64 qwMask);
     // 0x822C30 (index SendOp74DF): request 0x74DF with the two words (CIFConfirmReputationGuide: 1, 0).
     void SendOp74DF(int nArg1, int nArg2);
+    // 0x820540 (index SendOp7112): request 0x7112, end the guild war dwWarId (CNIFHostileGuild).
+    void SendEndGuildWar(DWORD dwWarId);
 };
 
 extern SInterfaceNetSenderView g_InterfaceNetSender;   // 0xEECBF4
