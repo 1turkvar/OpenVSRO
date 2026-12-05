@@ -6,7 +6,8 @@
 #include "GFXFileManager/FileManager.h"    // IFileManager::OpenArchive (slot 10)
 #include "JmxvFileHeader.h"          // ReadJmxvFileHeader: the shared header check
 #include "SResFileHeader.h"          // the .bsr header (ReadAndValidateResourceHeader / WriteResourceHeader)
-#include "SResObjectCacheView.h"     // CResObject's cache reference count and key (CResObject unported)
+#include "CResChar.h"                // CResObject / CResAttachable / CResChar: the resource objects
+#include "CResObjSimple.h"
 #include "SCompoundFileHeader.h"     // the .cpd header (ReadAndValidateCompoundHeader 0xC27FD0)
 #include "IResObject.h"
 
@@ -60,56 +61,25 @@ CMemPool<0x5330303037340000ui64, CCompBldg,      1000, 1> g_poolCompBldg;       
 CMemPool<0x5330303037350000ui64, CCompSimple,    1000, 1> g_poolCompSimple;     // 0x11139A0 "S00075"
 CMemPool<0x5330303037360000ui64, CDungeonObj,    1,    1> g_poolDungeonObj;     // 0x11139F8 "S00076"
 
-typedef CMemPool<0x5330303037300000ui64, CResChar,       1000, 1> CResCharPool;        // "S00070"
-typedef CMemPool<0x5330303037310000ui64, CResObjSimple,  1000, 1> CResObjSimplePool;   // "S00071"
-typedef CMemPool<0x5330303037320000ui64, CResAttachable, 1000, 1> CResAttachablePool;  // "S00072"
-typedef CMemPool<0x5330303037330000ui64, CCompChar,      1000, 1> CCompCharPool;       // "S00073"
+CMemPool<0x5330303037300000ui64, CResChar,       1000, 1> g_poolResChar;        // 0x11137E8 "S00070"
+CMemPool<0x5330303037310000ui64, CResObjSimple,  1000, 1> g_poolResObjSimple;   // 0x1113840 "S00071"
+CMemPool<0x5330303037320000ui64, CResAttachable, 1000, 1> g_poolResAttachable;  // 0x1113898 "S00072"
 
-extern CResCharPool       g_poolResChar;        // 0x11137E8
-extern CResObjSimplePool  g_poolResObjSimple;   // 0x1113840
-extern CResAttachablePool g_poolResAttachable;  // 0x1113898
+typedef CMemPool<0x5330303037330000ui64, CCompChar,      1000, 1> CCompCharPool;       // "S00073"
 extern CCompCharPool      g_poolCompChar;       // 0x11138F0
 
 extern "C" {
 // pool.New() of the unported element classes (the element's constructor installs its vtable).
-extern IResObject*   (__thiscall* ResCharPool_New)(CResCharPool* pPool);                 // 0xBE8D50
-extern IResObject*   (__thiscall* ResObjSimplePool_New)(CResObjSimplePool* pPool);       // 0xBE8DC0
-extern IResObject*   (__thiscall* ResAttachablePool_New)(CResAttachablePool* pPool);     // 0xBE8E20
 extern CCompoundObj* (__thiscall* CompCharPool_New)(CCompCharPool* pPool);               // 0xBE8E90
 // pool.Delete(p) of the same classes.
-extern void (__thiscall* ResCharPool_Delete)(CResCharPool* pPool, IResObject* pObj);             // 0xBE9A90
-extern void (__thiscall* ResObjSimplePool_Delete)(CResObjSimplePool* pPool, IResObject* pObj);   // 0xBE9BA0
-extern void (__thiscall* ResAttachablePool_Delete)(CResAttachablePool* pPool, IResObject* pObj); // 0xBE9CB0
 extern void (__thiscall* CompCharPool_Delete)(CCompCharPool* pPool, CCompoundObj* pObj);         // 0xBE9DC0
 
 // CPrimAnimation (ported class, this member not yet): prepare the loaded animation for playback.
 extern void (__thiscall* CPrimAnimation_IsResourceReady)(CPrimAnimation* pAnimation);   // 0xC02050
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// Foreign virtual-call interface: CResObject's own slots past IResObject's five (CResObject is unported;
-// the borrowed pointer is reinterpret_cast to call through its vtable; never instantiated).
-// ---------------------------------------------------------------------------------------------------------
-struct IResObjectLoader
-{
-    virtual void        Vf00_Destruct() = 0;                                        // slot 0
-    virtual int         GetPackedType() = 0;                                        // slot 1
-    virtual const void* GetGeneralInfo() = 0;                                       // slot 2
-    virtual void        Vf0C() = 0;                                                 // slot 3
-    virtual void        Vf10() = 0;                                                 // slot 4
-    virtual int         ApplyGeneralInfo(const ObjGeneralInfo* pInfo) = 0;          // slot 5 (+0x14)
-    virtual void        Vf18() = 0;                                                 // slot 6
-    virtual int         LoadArchive(CJArchiveFm* pArchive, const SResFileHeader* pHeader,
-                                    void* pLoadAux) = 0;                            // slot 7 (+0x1C)
-};
-
 namespace
 {
-    SResObjectCacheView* CacheView(IResObject* pResource)
-    {
-        return reinterpret_cast<SResObjectCacheView*>(pResource);
-    }
-
     // The low word of a packed type (the kind every dispatcher switches on).
     short PackedKind(DWORD dwPackedType)
     {
@@ -280,11 +250,11 @@ IResObject* CreateResObjectByType(short nKind)
     switch (nKind)
     {
         case 0:
-            return ResCharPool_New(&g_poolResChar);
+            return g_poolResChar.New();
         case 5:
-            return ResAttachablePool_New(&g_poolResAttachable);
+            return g_poolResAttachable.New();
         case 1: case 2: case 3: case 4: case 6: case 7:
-            return ResObjSimplePool_New(&g_poolResObjSimple);
+            return g_poolResObjSimple.New();
         default:
             return 0;
     }
@@ -296,13 +266,13 @@ void DestroyResObject(IResObject* pResource)
     switch (PackedKind(pResource->GetPackedType()))
     {
         case 0:
-            ResCharPool_Delete(&g_poolResChar, pResource);
+            g_poolResChar.Delete(static_cast<CResChar*>(pResource));
             break;
         case 5:
-            ResAttachablePool_Delete(&g_poolResAttachable, pResource);
+            g_poolResAttachable.Delete(static_cast<CResAttachable*>(pResource));
             break;
         case 1: case 2: case 3: case 4: case 6: case 7:
-            ResObjSimplePool_Delete(&g_poolResObjSimple, pResource);
+            g_poolResObjSimple.Delete(static_cast<CResObjSimple*>(pResource));
             break;
         default:
             break;
@@ -360,16 +330,15 @@ IResObject* CResourceMgr::LoadResObject(DWORD /*dwPackedType*/, const LString& s
     ObjGeneralInfo info;
     info.packedType = 0x2FFFF;
     info.Read(&ar);
-    IResObject* pResource = CreateResObjectByType(PackedKind(info.packedType));
-    IResObjectLoader* pLoader = reinterpret_cast<IResObjectLoader*>(pResource);
-    if (!pLoader->ApplyGeneralInfo(&info))
+    CResObject* pResource = static_cast<CResObject*>(CreateResObjectByType(PackedKind(info.packedType)));
+    if (!pResource->SetGeneralInfo(&info))
     {
         if (!BSAssertDialog(509, kResourceMgrCpp, "ResObj Data Loading Failed [%s]", strKey.c_str()))
             __debugbreak();
         DestroyResObject(pResource);
         return 0;
     }
-    if (!pLoader->LoadArchive(&ar, &header, pLoadAux))
+    if (!pResource->ReadFromArchive(&ar, &header, static_cast<const int*>(pLoadAux)))
     {
         DestroyResObject(pResource);
         return 0;
@@ -385,7 +354,7 @@ int CResourceMgr::AcquireResObject(DWORD dwPackedType, const LString& strKey, vo
     if (pResource || (pResource = LoadResObject(dwPackedType, strKey, pLoadAux)) != 0)
     {
         *ppOut = pResource;
-        ++CacheView(pResource)->nCacheRefCount;     // 0xBE7C50
+        ++static_cast<CResObject*>(pResource)->m_nCacheRefCount;     // 0xBE7C50
         return 1;
     }
     if (PackedKind(dwPackedType) != 5)
@@ -398,12 +367,12 @@ int CResourceMgr::AcquireResObject(DWORD dwPackedType, const LString& strKey, vo
 // BUG(CL-1905): when the cache no longer holds the object's key, the object is never destroyed.
 int CResourceMgr::ReleaseResObjectRef(IResObject* pResource)
 {
-    SResObjectCacheView* pView = CacheView(pResource);
-    int nRemaining = --pView->nCacheRefCount;
+    CResObject* pObject = static_cast<CResObject*>(pResource);
+    int nRemaining = --pObject->m_nCacheRefCount;
     if (nRemaining)
         return nRemaining;
 
-    ResourceCache::iterator it = m_resCache.find(pView->strCacheKey);
+    ResourceCache::iterator it = m_resCache.find(pObject->m_strCacheKey);
     if (it != m_resCache.end())
     {
         m_resCache.erase(it);
@@ -609,7 +578,7 @@ void* CResourceMgr::CreateCompoundFromResource(void* pResource, int nOption)
         og.name       = pInfo->name;
         og.fieldA     = pInfo->fieldA;
         og.fieldB     = pInfo->fieldB;
-        dwType = CacheView(pSource)->wObjectKind | 0x30000;
+        dwType = (WORD)static_cast<CResObject*>(pSource)->m_generalInfo.packedType | 0x30000;
     }
     else
     {

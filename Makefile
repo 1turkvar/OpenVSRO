@@ -1726,6 +1726,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNGFontTexture.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNGFontCharManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRStateMgr.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CResAttachable.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CResChar.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CResObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextStringManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TextUtil.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScreenPrimitives.obj \

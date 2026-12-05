@@ -24831,3 +24831,45 @@ sro_client	0xbe7c70	sub_BE7C70	AcquireCompoundByType (inlined disabled compound-
 sro_client	0xbe8fe0	sub_BE8FE0	LoadDungeonFile (g_poolDungeonObj.New, CMemPool<S00076,CDungeonObj>::New)
 sro_client	0xbea0e0	sub_BEA0E0	LoadDungeonFile (g_poolDungeonObj.Delete, CMemPool<S00076,CDungeonObj>::Delete)
 sro_client	0xc5b8f0	sub_C5B8F0	ModDataProgEquipPow::ReleaseResource
+sro_client	0xbe6210	sub_BE6210	CResObject::CResObject
+sro_client	0xbe5d70	sub_BE5D70	CResObject::~CResObject
+sro_client	0xbe6600	sub_BE6600	CResObject::`scalar deleting destructor'
+sro_client	0xbe6000	sub_BE6000	CResObject::GetPackedType
+sro_client	0xbe6010	sub_BE6010	CResObject::GetGeneralInfo
+sro_client	0xbe6020	sub_BE6020	CResObject::GetAttachmentInfo
+sro_client	0xbd3bf0	sub_BD3BF0	CResObject::ResetAnimations
+sro_client	0xbd8c20	sub_BD8C20	CResObject::SetGeneralInfo
+sro_client	0xbe3f20	sub_BE3F20	CResObject::Clear
+sro_client	0xbe41d0	sub_BE41D0	CResObject::ReadFromArchive
+sro_client	0xbd2da0	sub_BD2DA0	CResObject::RemovePrimitive
+sro_client	0xbc7f90	sub_BC7F90	CResObject::FindMaterialIndex
+sro_client	0xbd04e0	sub_BD04E0	CResObject::LoadMaterialSet
+sro_client	0xbcb2d0	sub_BCB2D0	CResObject::ReleaseMaterialSet
+sro_client	0xbcb370	sub_BCB370	CResObject::ReleaseMaterialSets
+sro_client	0xbcb1a0	sub_BCB1A0	CResObject::FindPrimitiveIndex
+sro_client	0xbe3fb0	sub_BE3FB0	CResObject::LoadMesh
+sro_client	0xbe04b0	sub_BE04B0	CResObject::ClearMeshes
+sro_client	0xbd0460	sub_BD0460	CResObject::LoadSkeleton
+sro_client	0xbcb290	sub_BCB290	CResObject::ReleaseSkeleton
+sro_client	0xbd2ad0	sub_BD2AD0	CResObject::FindMeshGroupByMesh
+sro_client	0xbe2430	sub_BE2430	CResObject::FindOrCreateMeshGroup
+sro_client	0xbe3f60	sub_BE3F60	CResObject::AssignMeshToGroup
+sro_client	0xbcb4f0	sub_BCB4F0	CResObject::HasResourceRenderEntries
+sro_client	0xbc6a60	sub_BC6A60	PrimGroup::AddPrimitive
+sro_client	0xbbe9f0	sub_BBE9F0	SAttachmentInfo::SAttachmentInfo
+sro_client	0xbbe8b0	sub_BBE8B0	SAttachmentInfo::Reset
+sro_client	0xbbda10	sub_BBDA10	SAttachmentEntry::SAttachmentEntry
+sro_client	0xbe6620	sub_BE6620	CResAttachable::CResAttachable
+sro_client	0xbe6030	sub_BE6030	CResAttachable::~CResAttachable
+sro_client	0xbe6680	sub_BE6680	CResAttachable::`scalar deleting destructor'
+sro_client	0xbe60e0	sub_BE60E0	CResAttachable::GetAttachmentInfo
+sro_client	0xbe4b80	sub_BE4B80	CResAttachable::Clear
+sro_client	0xbe4b90	sub_BE4B90	CResAttachable::ReadFromArchive
+sro_client	0xbd56c0	sub_BD56C0	CResAttachable::RemovePrimitive
+sro_client	0xc1ef10	sub_C1EF10	CResChar::CResChar
+sro_client	0xc1ef50	sub_C1EF50	CResChar::~CResChar
+sro_client	0xc1ef40	sub_C1EF40	CResChar::Clear
+sro_client	0xc1efd0	sub_C1EFD0	CResChar::ReadFromArchive
+sro_client	0xc1f040	sub_C1F040	CResChar::WriteToArchive
+sro_client	0xbc1010	?GetNumberOfBoundContexts@SchedulerBase@details@Concurrency@@IBEKXZ_0	CGlobalObj::GetProgramType
+sro_client	0xbc1000	sub_BC1000	CGlobalObj::SetProgramType

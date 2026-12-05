@@ -59,7 +59,7 @@ CGlobalObj::CGlobalObj()
     m_dw19C = 1;
     m_n1D0 = -3000;
     m_dw1D4 = 0;
-    m_dwOption190 = 0;
+    m_dwProgramType = 0;
     m_dwOption1A8 = 0;
     m_dw1B8 = 2;
     m_nTextureLOD = 0;
