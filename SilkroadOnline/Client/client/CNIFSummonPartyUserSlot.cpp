@@ -1,4 +1,5 @@
 #include "CNIFSummonPartyUserSlot.h"
+#include "CNIFSummonPartyUserWnd.h"             // the parent window
 #include "CNIFStatic.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
@@ -19,15 +20,6 @@ SGWndRuntimeClass g_CNIFSummonPartyUserSlotRuntimeClass("CNIFSummonPartyUserSlot
 // handler, OnBindControls (0x60A100), stored by the dynamic initializer 0xD69B10; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
 extern BYTE g_CNIFSummonPartyUserSlotMessageMap_D97EE4;
-
-// --- foreign (unported) ---
-// CNIFSummonPartyUserWnd (the row's parent): enable / disable the summon button.
-extern void (__thiscall* CNIFSummonPartyUserWnd_SetSummonButtonEnabled)(CGWnd* pWnd, int bEnabled);  // 0x607730
-// CNIFSummonPartyUserWnd: make pSlot the selected row.
-extern void (__thiscall* CNIFSummonPartyUserWnd_SetSelectedSlot)(CGWnd* pWnd,
-                                                                 CNIFSummonPartyUserSlot* pSlot);    // 0x6096E0
-// CNIFSummonPartyUserWnd: take pSlot as one of the rows.
-extern void (__thiscall* CNIFSummonPartyUserWnd_AddSlot)(CGWnd* pWnd, CNIFSummonPartyUserSlot* pSlot); // 0x609FF0
 
 namespace
 {
@@ -115,7 +107,7 @@ void CNIFSummonPartyUserSlot::OnTimer(DWORD dwTimerId)
     if ( dwTimerId != TIMER_SUMMON_COOLDOWN )
         return;
     m_bCooldown = 0;
-    CNIFSummonPartyUserWnd_SetSummonButtonEnabled(GetParent(), 1);
+    static_cast<CNIFSummonPartyUserWnd*>(GetParent())->SetSummonButtonEnabled(1);
     KillTimer(TIMER_SUMMON_COOLDOWN);
 }
 
@@ -123,7 +115,7 @@ void CNIFSummonPartyUserSlot::OnTimer(DWORD dwTimerId)
 char CNIFSummonPartyUserSlot::DispatchInputTree(MSG* pMsg)
 {
     if ( pMsg->message == WM_LBUTTONDOWN && m_pEntry )
-        CNIFSummonPartyUserWnd_SetSelectedSlot(GetParent(), this);
+        static_cast<CNIFSummonPartyUserWnd*>(GetParent())->SetSelectedSlot(this);
     return 1;
 }
 
@@ -134,7 +126,7 @@ int CNIFSummonPartyUserSlot::OnBindControls(const int* /*pInfo*/, const void* /*
     m_pState   = static_cast<CNIFStatic*>(FindChildById(CONTROL_STATE));
     m_pLevel   = static_cast<CNIFStatic*>(FindChildById(CONTROL_LEVEL));
     m_pMinutes = static_cast<CNIFStatic*>(FindChildById(CONTROL_MINUTES));
-    CNIFSummonPartyUserWnd_AddSlot(GetParent(), this);
+    static_cast<CNIFSummonPartyUserWnd*>(GetParent())->AddSlot(this);   // the row's parent
     return 0;
 }
 
@@ -143,7 +135,7 @@ void CNIFSummonPartyUserSlot::StartSummonCooldown()
 {
     AddTimer(TIMER_SUMMON_COOLDOWN, kCooldownMs);
     m_bCooldown = 1;
-    CNIFSummonPartyUserWnd_SetSummonButtonEnabled(GetParent(), 0);
+    static_cast<CNIFSummonPartyUserWnd*>(GetParent())->SetSummonButtonEnabled(0);
 }
 
 // 0x608780

@@ -1989,6 +1989,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMultiLetterSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSummonPartyUserSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSummonPartyUserWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBothSidesGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEdit.obj \

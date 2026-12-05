@@ -26511,3 +26511,26 @@ sro_client	0x798d20	sub_798D20	CGInterface::FindValueByKey(36) (inlined)
 sro_client	0x7996c0	sub_7996C0	CGInterface::FindValueByKey(153) (inlined)
 sro_client	0x7995b0	sub_7995B0	CNInterfaceResource::GetInterface(188) (inlined)
 sro_client	0x79e620	sub_79E620	CGInterface::SaveWindowPositions
+sro_client	0x6086b0	sub_6086B0	CNIFSummonPartyUserWnd::GetClassMetadataAddress
+sro_client	0x6086d0	sub_6086D0	CNIFSummonPartyUserWnd::GetClassMetadataValue
+sro_client	0x608720	sub_608720	CNIFSummonPartyUserWnd::`scalar deleting destructor'
+sro_client	0x6086c0	sub_6086C0	CNIFSummonPartyUserWnd::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x608610	sub_608610	CNIFSummonPartyUserWnd::~CNIFSummonPartyUserWnd
+sro_client	0x607650	sub_607650	CNIFSummonPartyUserWnd::GetSharedDispatchMetadata
+sro_client	0x607680	sub_607680	CNIFSummonPartyUserWnd::OnTimer
+sro_client	0x6077a0	sub_6077A0	CNIFSummonPartyUserWnd::SetVisible
+sro_client	0x609c90	sub_609C90	CNIFSummonPartyUserWnd::CNIFSummonPartyUserWnd
+sro_client	0x609f10	sub_609F10	CNIFSummonPartyUserWnd::CreateObject
+sro_client	0x607590	sub_607590	CNIFSummonPartyUserWnd::DestroyObject
+sro_client	0x607730	sub_607730	CNIFSummonPartyUserWnd::SetSummonButtonEnabled
+sro_client	0x6096e0	sub_6096E0	CNIFSummonPartyUserWnd::SetSelectedSlot
+sro_client	0x609ff0	sub_609FF0	CNIFSummonPartyUserWnd::AddSlot
+sro_client	0x609d40	sub_609D40	CNIFSummonPartyUserWnd::ClearUsers
+sro_client	0x609d60	sub_609D60	CNIFSummonPartyUserWnd::AddUser
+sro_client	0x608a60	sub_608A60	CNIFSummonPartyUserWnd::ShowSummonRequest
+sro_client	0x607780	sub_607780	CNIFSummonPartyUserWnd::OnKeyDown
+sro_client	0x607660	sub_607660	CNIFSummonPartyUserWnd::OnSummonClicked
+sro_client	0x607c80	sub_607C80	CNIFSummonPartyUserWnd::SummonSelectedUser
+sro_client	0x6076d0	sub_6076D0	CNIFSummonPartyUserWnd::OnSummonConfirmation
+sro_client	0x609ac0	sub_609AC0	CNIFSummonPartyUserWnd::RefreshSlots
+sro_client	0x607630	sub_607630	CNIFSummonPartyUserSlot::IsSummonable
