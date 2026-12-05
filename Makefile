@@ -1914,6 +1914,15 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEECommand.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFController.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCLinkMode.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLife.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLoopLife.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCProgram.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCStaticEmit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCViewMode.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFStoredObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEFControllerRegistry.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEFRenderData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEERefObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IModData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataMultiTex.obj \

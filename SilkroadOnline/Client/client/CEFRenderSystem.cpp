@@ -18,7 +18,7 @@ extern DWORD g_efDynVbProvider_1119F70;  // 0x1119F70  dynamic vertex-buffer pro
 extern DWORD g_efDynIbProvider_EDBF68;   // 0xEDBF68   dynamic index-buffer provider object
 extern IDirect3DIndexBuffer9* g_efIndexBuffer_EDBF6C; // 0xEDBF6C  the dynamic index buffer (SetIndices)
 extern int   g_efApplyStatesEnabled_EDBD44; // 0xEDBD44  apply render states before each draw
-extern DWORD g_efLargeBatch_1119EAC;        // 0x1119EAC per-batch cap selector (25000 vs 2500)
+#include "SEFControllerRegistry.h"   // g_bEFControllerMode (0x1119EAC): per-batch cap selector (25000 vs 2500)
 
 // Foreign buffer/draw helpers used by Flush / BeginRender. The index names are still sub_ with
 // unresolved owners, so they are kept as named typed externs with the call shape recovered from the
@@ -151,7 +151,7 @@ void CEFRenderSystem::Flush()
 int CEFRenderSystem::AppendGeometry(D3DPRIMITIVETYPE primType, const SEFVertex* pVerts, int nVerts,
                                     const WORD* pIndices, int nIndices)
 {
-    const int cap = g_efLargeBatch_1119EAC ? 25000 : 2500;
+    const int cap = g_bEFControllerMode ? 25000 : 2500;
 
     if (m_ePrimitiveType != primType ||
         (int)(nVerts + m_nQueuedVertices) > cap ||

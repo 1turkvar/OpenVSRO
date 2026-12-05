@@ -18,6 +18,14 @@ struct SEERuntimeClass
     int                     m_nObjectSize;      // +04 sizeof the class
     PFN_CreateObject        m_pfnCreateObject;  // +08 NULL for an abstract class
     const SEERuntimeClass*  m_pBaseClass;       // +0C the base class record, NULL for CEEObject
+
+    // 0xCC4C20: a new object of the class, NULL for an abstract class.
+    CEEObject* CreateObject() const
+    {
+        if (!m_pfnCreateObject)
+            return NULL;
+        return m_pfnCreateObject();
+    }
 };
 
 C_ASSERT(sizeof(SEERuntimeClass) == 0x10);

@@ -2,6 +2,9 @@
 
 #include <string.h>
 
+// 0x01119E58
+SEETypeRegistry g_EETypeRegistry;
+
 // 0xCA8080
 void SEETypeRegistry::RegisterParameter(const char* name, PFN_CreateParameter pfnCreate)
 {
