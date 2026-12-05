@@ -2048,6 +2048,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFKeyOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVideoOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSimpleMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSocketWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniConfirm.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarket.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketAlramSlot.obj \
