@@ -476,8 +476,8 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_pCameraDataWnd = NULL;
     m_bDragging = 0;
     m_bDragMoved = 0;
-    m_nDragX = 0;
-    m_nDragY = 0;
+    m_ptDragStart.x = 0;
+    m_ptDragStart.y = 0;
     m_pBattleArena = NULL;
     m_pOpenMarket = NULL;
     m_pOpenMarketRegister = NULL;
@@ -6189,6 +6189,204 @@ BOOL CGInterface::HandleTargetingMouseWheel(int nKeys, int nDelta, int x, int y)
     return TRUE;
 }
 
+namespace
+{
+    const DWORD NIF_TARGET_MENU            = 174;   // res_ui\targetmenu.2dt (the right-click menu)
+    const int   CAMERA_MODE_QUARTER        = 2;     // the quarter view keeps its pitch
+    const int   MOUSE_BUTTON_RIGHT         = 1;     // CControler::IsMouseButtonDown
+    const int   MOUSE_BUTTON_MIDDLE        = 2;
+    const BYTE  CAMERA_BUTTON_MIDDLE       = 1;     // ReadInterfaceOptionByte: the camera turns with
+                                                    // the middle button (0: the right one)
+
+    // The cursor of a drag returns to where the drag began (game option 0x1C); pMsg's point becomes
+    // that place in client coordinates.
+    void RestoreDragCursor(CGInterface* pInterface, MSG* pMsg)
+    {
+        POINT& ptDrag = pInterface->m_ptDragStart;
+        if ( ptDrag.x || ptDrag.y )
+            SetCursorPos(ptDrag.x, ptDrag.y);
+        POINT pt = ptDrag;
+        pInterface->m_bDragMoved = 0;
+        ScreenToClient(g_pMainFrame->GetHWnd(), &pt);
+        pMsg->pt.x = pt.x;
+        pMsg->pt.y = pt.y;
+    }
+
+    // A camera button released without moving (game option 0x1A): the target menu opens at the
+    // cursor over a selected player.
+    void OpenTargetMenu(CGInterface* pInterface, const MSG* pMsg)
+    {
+        if ( pInterface->m_bDragging == 1 && pInterface->SelectPlayerUnderCursor(pMsg)
+             && !g_NInterfaceResource.GetInterface(NIF_TARGET_MENU) )
+        {
+            g_NInterfaceResource.LoadInterfaceFile("res_ui\\targetmenu.2dt", g_pCGInterface, false)
+                ->MoveTo(pMsg->pt.x, pMsg->pt.y);
+        }
+    }
+
+    // A camera button pressed or released moved the mouse more than 5 pixels: no target menu.
+    void CheckDragDistance(CGInterface* pInterface, const MSG* pMsg)
+    {
+        if ( abs(pInterface->m_nMouseX - pMsg->pt.x) > DRAG_CANCEL_PIXELS
+             || abs(pInterface->m_nMouseY - pMsg->pt.y) > DRAG_CANCEL_PIXELS )
+            pInterface->m_bDragging = 0;
+    }
+}
+
+// 0x77C260 (slot 17)
+char CGInterface::DispatchInputTree(MSG* pMsg)
+{
+    // The last cursor position of a camera turn (0xEEC00C / 0xEEC010).
+    static int s_nLastMouseX;
+    static int s_nLastMouseY;
+
+    if ( m_bInputLock == 1 )
+        return 1;
+    if ( m_nTargetingMode && HandleTargetingMouseInput(pMsg) )
+        return 1;
+
+    const SGameOptions& options = g_Game.m_gameOptions;
+    switch ( pMsg->message )
+    {
+    case WM_CLOSE:
+        g_pMainFrame->SetNextProcess(&g_CPSQuitRuntimeClass);   // slot 10
+        return 1;
+
+    case WM_MOUSEMOVE:
+    {
+        const int x = (short)LOWORD(pMsg->lParam);
+        const int y = (short)HIWORD(pMsg->lParam);
+        // The camera turns while its button is held.
+        if ( (g_pControler->IsMouseButtonDown(MOUSE_BUTTON_RIGHT) && ReadInterfaceOptionByte() == CAMERA_BUTTON_MIDDLE)
+             || (g_pControler->IsMouseButtonDown(MOUSE_BUTTON_MIDDLE) && !ReadInterfaceOptionByte()) )
+        {
+            SGFXCamera& camera = g_pMainFrame->m_Camera;
+            if ( m_nCameraMode != CAMERA_MODE_QUARTER && options.byOption1B )
+            {
+                camera.fPitch = (float)(camera.fPitch - (double)(s_nLastMouseY - y) * MOUSE_TURN_SPEED);
+                if ( camera.fPitch > CAMERA_PITCH_LIMIT )
+                    camera.fPitch = CAMERA_PITCH_LIMIT;
+            }
+            g_pLocalPlayer->SetFadeMode(camera.fPitch < CAMERA_PITCH_FADE);
+            if ( options.byOption1B )
+            {
+                if ( camera.fPitch < -CAMERA_PITCH_LIMIT )
+                    camera.fPitch = -CAMERA_PITCH_LIMIT;
+                camera.fYaw = (float)(camera.fYaw - (double)(s_nLastMouseX - x) * MOUSE_TURN_SPEED);
+            }
+            RefreshCameraAndWorldMap(1, 0);
+            UpdateCameraCollision(0);
+        }
+        s_nLastMouseX = x;
+        s_nLastMouseY = y;
+        return 1;
+    }
+
+    case WM_LBUTTONDOWN:
+        SetFocus(g_pMainFrame->GetHWnd());
+        m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true)->GetParent()->SetFocusWindow();
+        if ( options.byOption1A )
+            g_NInterfaceResource.RemoveInterface(NIF_TARGET_MENU);
+        GetUnderMenuBar()->SetMenuVisible(0);
+        HandleLeftClick(pMsg);
+        return 1;
+
+    case WM_LBUTTONUP:
+        CancelTargetMenuAction();
+        return 1;
+
+    case WM_LBUTTONDBLCLK:
+        HandleDoubleClick(pMsg);
+        return 1;
+
+    case WM_RBUTTONDOWN:
+        if ( options.byOption1A )
+        {
+            m_bDragging = 1;
+            g_NInterfaceResource.RemoveInterface(NIF_TARGET_MENU);
+        }
+        if ( !ReadInterfaceOptionByte() )
+        {
+            GetCursorPos(&m_ptDragStart);
+            if ( options.byOption1C )
+                m_bDragMoved = 1;
+        }
+        GetUnderMenuBar()->SetMenuVisible(0);
+        m_pCameraSlid->m_bTurning = 0;
+        SetCapture();
+        // a right click cancels a forced cursor (and a waiting socket operation)
+        if ( g_pCGInterface->m_nCursorOverride >= 0 )
+        {
+            CNIFEnchantWnd* pEnchant = static_cast<CNIFEnchantWnd*>(g_NInterfaceResource.GetInterface(NIF_ENCHANT));
+            if ( pEnchant && pEnchant->m_by7A0 == 1 )
+            {
+                CNIFSocketWnd* pSocket = static_cast<CNIFSocketWnd*>(pEnchant->m_pSocketWnd);
+                if ( !pSocket->m_bBusy
+                     && (pSocket->m_nState == CNIFSocketWnd::STATE_MAKE || pSocket->m_nState == CNIFSocketWnd::STATE_REMOVE) )
+                    pSocket->CancelOperation();
+            }
+            SetCursor(-1);
+        }
+        if ( ReadInterfaceOptionByte() == CAMERA_BUTTON_MIDDLE )
+        {
+            GetUnderMenuBar()->ActivateShortcut(0);
+            return 1;
+        }
+        m_nMouseX = pMsg->pt.x;
+        m_nMouseY = pMsg->pt.y;
+        return 1;
+
+    case WM_RBUTTONUP:
+        if ( options.byOption1B && !ReadInterfaceOptionByte() )
+            CheckDragDistance(this, pMsg);
+        if ( options.byOption1C && !ReadInterfaceOptionByte() )
+            RestoreDragCursor(this, pMsg);
+        if ( options.byOption1A )
+            OpenTargetMenu(this, pMsg);
+        m_ptDragStart.x = 0;
+        m_ptDragStart.y = 0;
+        ReleaseCapture();
+        return 1;
+
+    case WM_MBUTTONDOWN:
+        if ( ReadInterfaceOptionByte() )
+        {
+            m_nMouseX = pMsg->pt.x;
+            m_nMouseY = pMsg->pt.y;
+        }
+        else
+        {
+            GetUnderMenuBar()->ActivateShortcut(0);
+        }
+        if ( ReadInterfaceOptionByte() == CAMERA_BUTTON_MIDDLE )
+            SetCapture();
+        if ( ReadInterfaceOptionByte() == CAMERA_BUTTON_MIDDLE )
+        {
+            GetCursorPos(&m_ptDragStart);
+            if ( options.byOption1C )
+                m_bDragMoved = 1;
+        }
+        return 1;
+
+    case WM_MBUTTONUP:
+        if ( ReadInterfaceOptionByte() == CAMERA_BUTTON_MIDDLE )
+            ReleaseCapture();
+        if ( options.byOption1B && !ReadInterfaceOptionByte() )
+            CheckDragDistance(this, pMsg);
+        if ( options.byOption1C && ReadInterfaceOptionByte() == CAMERA_BUTTON_MIDDLE )
+        {
+            RestoreDragCursor(this, pMsg);
+            OpenTargetMenu(this, pMsg);
+            m_ptDragStart.x = 0;
+            m_ptDragStart.y = 0;
+        }
+        return 1;
+
+    default:
+        return 0;
+    }
+}
+
 // 0x77B000
 void CGInterface::ResetInteractionWindows()
 {
@@ -7212,8 +7410,8 @@ void CGInterface::UpdateChildrenAndOrder()
         if ( m_bDragMoved )
         {
             POINT pt;
-            pt.x = m_nDragX;
-            pt.y = m_nDragY;
+            pt.x = m_ptDragStart.x;
+            pt.y = m_ptDragStart.y;
             ScreenToClient(g_pMainFrame->GetHWnd(), &pt);
             if ( m_nCameraMode != 2 )
             {
@@ -7225,7 +7423,7 @@ void CGInterface::UpdateChildrenAndOrder()
                 camera.fPitch = -CAMERA_PITCH_LIMIT;
             camera.fYaw = (float)(camera.fYaw - MOUSE_TURN_SPEED * (double)(pt.x - nMouseX));
             g_pControler->ShowCursor(false);
-            SetCursorPos(m_nDragX, m_nDragY);
+            SetCursorPos(m_ptDragStart.x, m_ptDragStart.y);
             if ( abs(pt.x - nMouseX) > DRAG_CANCEL_PIXELS || abs(pt.y - nMouseY) > DRAG_CANCEL_PIXELS )
                 m_bDragging = 0;
         }

@@ -873,8 +873,7 @@ public:
     BYTE   m_bDragging;                           // +0x82C HandleMouseInput
     BYTE   m_bDragMoved;                          // +0x82D
     BYTE   abyPad82E[2];
-    int    m_nDragX;                              // +0x830
-    int    m_nDragY;                              // +0x834
+    POINT  m_ptDragStart;                         // +0x830 the screen cursor where a camera drag began (GetCursorPos)
     LVector<DWORD>::Type m_vecTrackedQuestIds;    // +0x838 the mini quest list's quests kept over CloseInterfaceWindows
     LMap<DWORD, void*>::Type m_mapOwnedData;      // +0x848 Register / Find / RemoveOwnedData (malloc'ed blocks)
 
@@ -942,7 +941,7 @@ C_ASSERT(offsetof(CGInterface, m_nScreenX)             == 0x794);
 C_ASSERT(offsetof(CGInterface, m_pPendingItemRecord)   == 0x818);
 C_ASSERT(offsetof(CGInterface, m_pBattleArena)         == 0x81C);
 C_ASSERT(offsetof(CGInterface, m_pOpenMarket)          == 0x820);
-C_ASSERT(offsetof(CGInterface, m_nDragX)               == 0x830);
+C_ASSERT(offsetof(CGInterface, m_ptDragStart)          == 0x830);
 C_ASSERT(offsetof(CGInterface, m_vecTrackedQuestIds)               == 0x838);
 C_ASSERT(offsetof(CGInterface, m_mapOwnedData)         == 0x848);
 

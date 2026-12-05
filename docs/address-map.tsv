@@ -34680,3 +34680,4 @@ sro_client	0x78f8d0	sub_78F8D0	CGInterface::MovePlayerFromMouse
 sro_client	0x799440	sub_799440	CGInterface::ShowBeginnerGuideIcon
 sro_client	0x786f30	sub_786F30	CGInterface::InitializeGameWindows
 sro_client	0x789820	sub_789820	CGInterface::OnTimer
+sro_client	0x77c260	sub_77C260	CGInterface::DispatchInputTree
