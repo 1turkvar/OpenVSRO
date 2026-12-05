@@ -34858,3 +34858,14 @@ sro_client	0x67eec0	sub_67EEC0	CIFSlotWithHelp::AppendItemRequirements
 sro_client	0x666850	sub_666850	CIFSlotWithHelp::SetRemainTimer
 sro_client	0x669e20	sub_669E20	FindAvatarAttributeDescription
 sro_client	0x66a8c0	sub_66A8C0	FormatAvatarAttributeDescription
+sro_client	0x811f40	sub_811F40	CIFDurabilityErr::CIFDurabilityErr
+sro_client	0x811e70	sub_811E70	CIFDurabilityErr::~CIFDurabilityErr
+sro_client	0x811fc0	sub_811FC0	CIFDurabilityErr::CreateObject
+sro_client	0x811b30	sub_811B30	CIFDurabilityErr::DestroyObject
+sro_client	0x811eb0	sub_811EB0	CIFDurabilityErr::GetClassMetadataAddress
+sro_client	0x811ed0	sub_811ED0	CIFDurabilityErr::GetClassMetadataValue
+sro_client	0x811b70	sub_811B70	CIFDurabilityErr::OnTimer
+sro_client	0x811b50	sub_811B50	CIFDurabilityErr::UpdateChildrenAndOrder
+sro_client	0x811b60	sub_811B60	CIFDurabilityErr::DispatchEnabledPhases
+sro_client	0x812030	sub_812030	CIFDurabilityErr::OnCreate
+sro_client	0x811b80	sub_811B80	CIFDurabilityErr::SetWarningState

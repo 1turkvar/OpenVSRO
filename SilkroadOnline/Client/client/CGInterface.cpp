@@ -27,6 +27,7 @@
 #include "CIFNewItemMall.h"                     // the new item mall window (167)
 #include "CIFNewItemMallShopSlot.h"              // FindMallItem
 #include "CIFChangePlayerModel.h"                // the skin change window (54)
+#include "CIFDurabilityErr.h"                    // the durability warning (34)
 #include "CIFTargetWindow.h"                     // the target window (16)
 #include "CIFSystemMessage.h"                    // the system message window (68)
 #include "CIFChatModule.h"                      // AppendWindowRefChat
@@ -8486,10 +8487,6 @@ void CGInterface::ShowGameGuideOrIcon(int nTopic, int /*nUnused*/)
 
 // --- the interface timers (OnTimer) ---
 
-// 0x811B80 (CIFDurabilityErr, unported; window 34): the warning frame nFrame (0..16) of the
-// durability warning.
-extern void (__thiscall* CIFDurabilityErr_SetWarningState)(CIFWnd* pWnd, int nFrame);              // 0x811B80
-
 namespace
 {
     // The cursors of the object under the mouse (SetBaseValue).
@@ -8766,7 +8763,7 @@ void CGInterface::OnTimer(DWORD dwTimerId)
         // The next frame of the slot warnings (durability, inventory, equipment, quick bar).
         if ( ++m_nSlotFrame >= SLOT_FRAME_COUNT )
             m_nSlotFrame = 0;
-        CIFDurabilityErr_SetWarningState(m_windows.FindValueByKey(WND_EQUIP_34, true), m_nSlotFrame);
+        static_cast<CIFDurabilityErr*>(m_windows.FindValueByKey(WND_EQUIP_34, true))->SetWarningState(m_nSlotFrame);
         GetMainPopup()->GetInventory()->SetSlotTooltipContext(m_nSlotFrame);
         GetMainPopup()->GetEquipment()->SetSlotTooltipContext(m_nSlotFrame);
         if ( GetUnderMenuBar() )
