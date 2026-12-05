@@ -1791,6 +1791,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCountBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGhaCha.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWar.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildSummonReq.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRadioButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \

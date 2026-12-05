@@ -34961,3 +34961,16 @@ sro_client	0x660500	sub_660500	CIFLoading::GetClassMetadataValue
 sro_client	0x660470	sub_660470	CIFLoading::OnCreate
 sro_client	0x660490	sub_660490	CIFLoading::DispatchInputTree
 sro_client	0x660580	sub_660580	CIFLoading::~CIFLoading (scalar deleting)
+sro_client	0x660130	sub_660130	CIFGuildSummonReq::CIFGuildSummonReq
+sro_client	0x65ff00	sub_65FF00	CIFGuildSummonReq::~CIFGuildSummonReq
+sro_client	0x6601b0	sub_6601B0	CIFGuildSummonReq::CreateObject
+sro_client	0x65fd70	sub_65FD70	CIFGuildSummonReq::DestroyObject
+sro_client	0x65ff30	sub_65FF30	CIFGuildSummonReq::GetClassMetadataAddress
+sro_client	0x65ff50	sub_65FF50	CIFGuildSummonReq::GetClassMetadataValue
+sro_client	0x65fd90	sub_65FD90	CIFGuildSummonReq::GetSharedDispatchMetadata
+sro_client	0x65fe60	sub_65FE60	CIFGuildSummonReq::OnTimer
+sro_client	0x660220	sub_660220	CIFGuildSummonReq::OnCreate
+sro_client	0x65fda0	sub_65FDA0	CIFGuildSummonReq::SetSummonRequest
+sro_client	0x65fdd0	sub_65FDD0	CIFGuildSummonReq::OnAcceptButton
+sro_client	0x65fe20	sub_65FE20	CIFGuildSummonReq::OnRefuseButton
+sro_client	0x65fff0	sub_65FFF0	CIFGuildSummonReq::~CIFGuildSummonReq (scalar deleting)
