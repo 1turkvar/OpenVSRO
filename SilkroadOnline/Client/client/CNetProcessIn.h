@@ -103,6 +103,8 @@ public:
     void OnExchangeConfirmed(CMsgStreamBuffer* pMsg);
     // 0x880520 [0xB084]: result 1 closes the exchange window; 2 an error.
     void OnExchangeClosed(CMsgStreamBuffer* pMsg);
+    // 0x880590 [0x3089]: an item (1) or the gold (2) of the own exchange offer.
+    void OnExchangeOwnOffer(CMsgStreamBuffer* pMsg);
     // 0x880970 [0x30E8]: the own COS grade (stored in the local player, shown in the COS inventory).
     void OnCosGrade(CMsgStreamBuffer* pMsg);
     // 0x8809D0 [0xB05A]: result 2 carries an error (system message 13).
@@ -116,6 +118,8 @@ public:
     // 0x880B60 [0xB074]: the interface action lock mode (+0x620); below 2 the action flag is cleared;
     // result 3 shows an error (system message 25).
     void OnActionLockMode(CMsgStreamBuffer* pMsg);
+    // 0x880F80 [0x303D]: the own character's derived stats (max HP / MP, strength, intellect, ...).
+    void OnDerivedStats(CMsgStreamBuffer* pMsg);
     // 0x881090 [0x30CD]: the PK penalty seconds (GM accounts also see them).
     void OnPkPenaltyPoint(CMsgStreamBuffer* pMsg);
     // 0x881100 [0x30CE]: the daily PK count.
@@ -149,6 +153,8 @@ public:
     void OnGuildNpcMenuResultChecked(CMsgStreamBuffer* pMsg);
     // 0x881A70 [0xB0F9]: result 1 the guild notice was updated (notice text); 2 an error.
     void OnGuildNoticeUpdated(CMsgStreamBuffer* pMsg);
+    // 0x881AE0 [0xB0F6]: result 1 the donated guild points (system message), 2 an error (16).
+    void OnGuildPointsDonated(CMsgStreamBuffer* pMsg);
     // 0x881D00 [0xB106]: result 1 the vote result (the guild master election window); 2 an error (21).
     void OnGuildVoteResult(CMsgStreamBuffer* pMsg);
     // 0x881D80 [0xB107]: result 2 carries an error (system message 21).

@@ -25,6 +25,9 @@
 #include "CNIFLetter.h"
 #include "CIFStoreForPackage.h"
 #include "SServerNotice.h"
+#include "CSOItem.h"
+#include "SCharacterDerivedStats.h"
+#include <stdio.h>                      // swprintf_s
 #include "CICharactor.h"
 #include "CGEffSoundBody.h"             // g_pSoundBody
 
@@ -62,6 +65,8 @@ namespace
     const UINT  CONTROL_SPECIALTY_STORE = 15;       // CGInterface panel: CIFStoreForPackage
     const WORD  ERROR_GUILD_INVITATION_CLOSED = 0x4C10;   // OnGuildDataRefresh: closes the invitation box
     const int   MSGBOX_GUILD_INVITATION = 15;       // CMessageBoxManager::CloseMessageBox
+    const BYTE  EXCHANGE_OFFER_ITEM     = 1;        // OnExchangeOwnOffer kinds
+    const BYTE  EXCHANGE_OFFER_GOLD     = 2;
     const BYTE  GUILD_WAR_LIST_ADD      = 0;        // OnGuildWarListChange operations
     const BYTE  GUILD_WAR_LIST_REMOVE   = 1;
     const UINT  CONTROL_COS         = 120;      // CGInterface panel: CIFCOS
@@ -769,4 +774,67 @@ void CNetProcessIn::OnGuildWarListChange(CMsgStreamBuffer* pMsg)
         g_guildWarMap.insert(dwGuildId);
     else if ( byOperation == GUILD_WAR_LIST_REMOVE )
         g_guildWarMap.erase(dwGuildId);
+}
+
+// 0x880590 [0x3089]
+void CNetProcessIn::OnExchangeOwnOffer(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    if ( byKind == EXCHANGE_OFFER_ITEM )
+    {
+        CSOItem item;
+        BYTE bySlot = 0;
+        *pMsg >> bySlot;
+        item.Read(pMsg, 1);
+        GetExchangeWnd()->SetSlotItem(false, bySlot, &item);
+    }
+    else if ( byKind == EXCHANGE_OFFER_GOLD )
+    {
+        __int64 n64Gold = 0;
+        *pMsg >> n64Gold;
+        GetExchangeWnd()->SetSelfGold(n64Gold);
+    }
+}
+
+// 0x880F80 [0x303D]
+void CNetProcessIn::OnDerivedStats(CMsgStreamBuffer* pMsg)
+{
+    SCharacterDerivedStats* pStats = g_charDependentData.GetDerivedStats();
+    *pMsg >> pStats->dwValue00;
+    *pMsg >> pStats->dwValue04;
+    *pMsg >> pStats->dwValue08;
+    *pMsg >> pStats->dwValue0C;
+    pMsg->ReadBytes(&pStats->dwValue10, 8);      // four WORDs (+0x10 .. +0x16)
+    *pMsg >> pStats->dwMaxHealth;
+    *pMsg >> pStats->dwMaxMana;
+    *pMsg >> pStats->wStrength;
+    *pMsg >> pStats->wIntellect;
+    if ( !g_pLocalPlayer )
+        return;
+    g_pLocalPlayer->SetMaxHealth(pStats->dwMaxHealth);
+    g_pLocalPlayer->SetMaxMana(pStats->dwMaxMana);
+    g_pLocalPlayer->SetStrength(pStats->wStrength);
+    g_pLocalPlayer->SetIntellect(pStats->wIntellect);
+}
+
+// 0x881AE0 [0xB0F6]
+void CNetProcessIn::OnGuildPointsDonated(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwPoints = 0;
+        *pMsg >> dwPoints;
+        wchar_t szText[256];
+        swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILD_GP_SUBSCRIPION_RESULT")->c_str(), dwPoints);
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
 }

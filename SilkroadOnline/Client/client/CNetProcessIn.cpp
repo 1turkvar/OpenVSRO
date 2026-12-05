@@ -78,7 +78,7 @@ namespace
         { 0x3052, &CNetProcessIn::OnItemDurability },
         { 0x3057, &CNetProcessIn::OnHealthManaUpdate },
         { 0xB045, NULL },  // 0x88B200
-        { 0x303D, NULL },  // 0x880F80
+        { 0x303D, &CNetProcessIn::OnDerivedStats },
         { 0x30D2, &CNetProcessIn::OnOwnAbnormalStates },
         { 0x30CF, &CNetProcessIn::OnSkipDwordByte },
         { 0x3011, &CNetProcessIn::OnInterfaceByte648 },
@@ -155,7 +155,7 @@ namespace
         { 0xB082, &CNetProcessIn::OnExchangePartnerLocked },
         { 0xB083, &CNetProcessIn::OnExchangeConfirmed },
         { 0xB084, &CNetProcessIn::OnExchangeClosed },
-        { 0x3089, NULL },  // 0x880590
+        { 0x3089, &CNetProcessIn::OnExchangeOwnOffer },
         { 0x3086, NULL },  // 0x87FCB0
         { 0x3087, NULL },  // 0x88BB50
         { 0x3088, NULL },  // 0x880840
@@ -203,7 +203,7 @@ namespace
         { 0x3101, &CNetProcessIn::OnAppendChunk },
         { 0x34B4, &CNetProcessIn::OnGuildInfoEnd },
         { 0xB0F9, &CNetProcessIn::OnGuildNoticeUpdated },
-        { 0xB0F6, NULL },  // 0x881AE0
+        { 0xB0F6, &CNetProcessIn::OnGuildPointsDonated },
         { 0xB0FA, &CNetProcessIn::OnGuildNpcMenuResultChecked },  // 0x881BD0 (a copy)
         { 0xB103, NULL },  // 0x889680
         { 0xB104, &CNetProcessIn::OnResult2Error16 },  // 0x881CB0 (a copy)
