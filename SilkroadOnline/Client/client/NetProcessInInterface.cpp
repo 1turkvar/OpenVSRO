@@ -11,6 +11,11 @@
 #include "CIFCOSInventory.h"
 #include "CIFExchange.h"
 #include "CIFWnd.h"                     // FormatToStaticWString
+#include "CIFPlayerMiniInfo.h"
+#include "CIFGhaCha.h"
+#include "CIFRequestGuildWar.h"
+#include "CIFFortressBusiness.h"
+#include "GlobalEffectManager.h"         // ResolveNameToId
 #include "CIFButton.h"
 #include "CCharacterDependentData.h"     // g_charDependentData: the party
 #include "SPartyInfo.h"
@@ -114,8 +119,6 @@
 #include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- unported callees ---
-// 0xA950A0: the id of the skill code name pszName (*pFound: found).
-extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
 // The party-match auto-match queue at CGInterface +0x64C (m_dw64C, m_dw650, m_vecCommandQueue; owner
 // free in the index): dropped / the next queued registration asked (false: none left).
 // 0x77F150 (CGInterface, index ClearPendingActionAndNotify; unported): the pending player action is
@@ -130,19 +133,11 @@ extern bool (__thiscall* CGInterface_ProcessNextAutoMatchId)(DWORD* pQueue);    
 extern void __cdecl ShowItemStatChangeMessages(CSOItem* pItem);                                   // 0x594F40
 // 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
-// 0x7B60A0 (CIFPlayerMiniInfo, index RefreshPkPenaltyTooltip): the PK tooltip of the player window (11).
-extern void (__thiscall* CIFPlayerMiniInfo_RefreshPkPenaltyTooltip)(CGWnd* pPlayerMiniInfo);       // 0x7B60A0
 // 0x780EE0 (CGInterface, index OnTargetChanged): the target windows follow dwObjectId.
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
-// 0x747890 (CIFGhaCha, index ClearInventorySlot): the gacha window drops the inventory slot nSlot.
-extern void (__thiscall* CIFGhaCha_ClearInventorySlot)(CIFWnd* pGhaCha, int nSlot);               // 0x747890
 // 0x9D4C80 (owner ?, called on the local player): calls 0x79F6F0 on this - 0x50 when the interface exists.
 extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);                        // 0x9D4C80
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
-// CIFRequestGuildWar (the guild war request window, control 59; unported): its details and parameters.
-extern void (__thiscall* CIFRequestGuildWar_SetWarDetails)(CIFWnd* pWnd, LWString strGuildName, BYTE byWarKind,
-                                                           DWORD dwValue1, DWORD dwValue2, DWORD dwValue3); // 0x71BF30
-extern void (__thiscall* CIFRequestGuildWar_SetParameter)(CIFWnd* pWnd, const char* pszName, DWORD dwValue); // 0x71BE10
 // 0x79E350 (CGInterface, index OnEscapeCloseWnds): close the windows an escape closes.
 extern void (__thiscall* CGInterface_OnEscapeCloseWnds)(CGInterface* pInterface);              // 0x79E350
 // 0x74AD60 (CIFJobAlias, unported): the server accepted the alias strAlias.
@@ -157,7 +152,6 @@ extern void (__thiscall* CGInterface_StartTimer13)(CGInterface* pInterface, int 
 extern void (__thiscall* CIFTaxManagement_OnTaxInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo);          // 0x764FA0
 extern void (__thiscall* CIFTaxManagement_OnTaxRateChanged)(CIFWnd* pWnd, WORD wTaxRate);                 // 0x764870
 extern void (__thiscall* CIFTaxManagement_OnTaxCollected)(CIFWnd* pWnd, __int64 nAmount);                 // 0x764990
-extern void (__thiscall* CIFFortressBusiness_OnBusinessInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo);  // 0x755590
 extern void (__thiscall* CIFFortressWarApplyWnd_OnApplicationInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo); // 0x762350
 extern void (__thiscall* CIFFortressMakeItemWnd_OnCraftingResponse)(CIFWnd* pWnd, SUIEventInfo* pInfo);   // 0x75AB80
 extern void (__thiscall* CIFFortressMakeItemWnd_RefreshCraftingInfo)(CIFWnd* pWnd, int nMode);           // 0x759680
@@ -1081,7 +1075,7 @@ void CNetProcessIn::OnPkPenaltyPoint(CMsgStreamBuffer* pMsg)
     g_pLocalPlayer->SetPKPenaltyPoint(dwSeconds);
     if ( !g_pCGInterface )
         return;
-    CIFPlayerMiniInfo_RefreshPkPenaltyTooltip(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO));
+    static_cast<CIFPlayerMiniInfo*>(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO))->RefreshPkPenaltyTooltip();
     if ( g_pLocalPlayer->GetAccountFlag0() )
         g_pCGInterface->ShowSystemMessageColorFormat(0xFF, kSystemMessageColor, 1, L"(Test_GM)PK Penalties:%dseconds", dwSeconds);
 }
@@ -1094,7 +1088,7 @@ void CNetProcessIn::OnDailyPkCount(CMsgStreamBuffer* pMsg)
     g_pLocalPlayer->SetDailyPK(byCount);
     if ( !g_pCGInterface )
         return;
-    CIFPlayerMiniInfo_RefreshPkPenaltyTooltip(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO));
+    static_cast<CIFPlayerMiniInfo*>(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO))->RefreshPkPenaltyTooltip();
     if ( g_pLocalPlayer->GetAccountFlag0() )
         g_pCGInterface->ShowSystemMessageColorFormat(0xFF, kSystemMessageColor, 1, L"(Test_GM)PKCnt D:%d", byCount);
 }
@@ -1107,7 +1101,7 @@ void CNetProcessIn::OnTotalPkCount(CMsgStreamBuffer* pMsg)
     g_pLocalPlayer->SetTotalPK(wCount);
     if ( !g_pCGInterface )
         return;
-    CIFPlayerMiniInfo_RefreshPkPenaltyTooltip(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO));
+    static_cast<CIFPlayerMiniInfo*>(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO))->RefreshPkPenaltyTooltip();
     if ( g_pLocalPlayer->GetAccountFlag0() )
         g_pCGInterface->ShowSystemMessageColorFormat(0xFF, kSystemMessageColor, 1, L"(Test_GM)PKLevel L:%d", wCount);
 }
@@ -1554,8 +1548,8 @@ namespace
             break;
         case FORTRESS_BUSINESS_INFO:
             g_pCGInterface->ToggleFortressBusinessWnd(1);
-            if ( CIFWnd* pBusiness = g_pCGInterface->m_windows.FindValueByKey(CONTROL_FORTRESS_BUSINESS, true) )   // inline 0x799790
-                CIFFortressBusiness_OnBusinessInfoReceived(pBusiness, &info);
+            if ( CIFFortressBusiness* pBusiness = static_cast<CIFFortressBusiness*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_FORTRESS_BUSINESS, true)) )   // inline 0x799790
+                pBusiness->OnBusinessInfoReceived(&info);
             break;
         case FORTRESS_WAR_APPLY_INFO:
         case FORTRESS_WAR_APPLIED:
@@ -2731,11 +2725,11 @@ void CNetProcessIn::OnGuildWarRequest(CMsgStreamBuffer* pMsg)
     *pMsg >> byWarKind;
     *pMsg >> dwValue2;
     g_pCGInterface->ToggleRequestGuildWarWnd(1, 3);
-    if ( CIFWnd* pRequestWnd = g_pCGInterface->m_windows.FindValueByKey(CONTROL_REQUEST_GUILD_WAR, true) )   // inline 0x799890
+    if ( CIFRequestGuildWar* pRequestWnd = static_cast<CIFRequestGuildWar*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_REQUEST_GUILD_WAR, true)) )   // inline 0x799890
     {
-        CIFRequestGuildWar_SetWarDetails(pRequestWnd, strWideName, byWarKind, dwValue1, dwValue2, 0);
-        CIFRequestGuildWar_SetParameter(pRequestWnd, "overlapped_job_id", 0);
-        CIFRequestGuildWar_SetParameter(pRequestWnd, "sender_jid", 0);
+        pRequestWnd->SetWarDetails(strWideName, byWarKind, dwValue1, dwValue2);
+        pRequestWnd->SetParam("overlapped_job_id", 0);
+        pRequestWnd->SetParam("sender_jid", 0);
     }
     else
     {
@@ -4137,7 +4131,7 @@ void CNetProcessIn::OnItemChanged(CMsgStreamBuffer* pMsg)
     CIFEquipment* pEquipment = g_pCGInterface->GetMainPopup()->GetEquipment();
     CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
     CSOItem item;
-    CIFWnd* pGhaCha = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GHACHA, true);    // inlined 0x799660
+    CIFGhaCha* pGhaCha = static_cast<CIFGhaCha*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_GHACHA, true));    // inlined 0x799660
     // Slots below 13 are the equipment, the others the inventory (slot - 13).
     const bool bInventory = bySlot >= EQUIPMENT_SLOT_COUNT;
     const int  nInventorySlot = (BYTE)(bySlot - EQUIPMENT_SLOT_COUNT);
@@ -4171,7 +4165,7 @@ void CNetProcessIn::OnItemChanged(CMsgStreamBuffer* pMsg)
             pInventory->RefreshSlot(nInventorySlot, &item);
             pInventory->FlashSlot2(nInventorySlot);
             if ( pGhaCha )
-                CIFGhaCha_ClearInventorySlot(pGhaCha, nInventorySlot);
+                pGhaCha->FlashInventorySlot(nInventorySlot);
             static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
                 ->RefreshItemShortcuts(nInventorySlot, dwRefItemId, 0);
         }

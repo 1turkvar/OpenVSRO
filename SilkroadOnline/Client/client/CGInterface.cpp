@@ -111,9 +111,10 @@
 #include "CPreUseItem.h"
 #include <stdio.h>                              // vswprintf_s
 #include <stdarg.h>
+#include "NavPlaceMath.h"                       // the free navigation helpers (0x9EC850 .. 0x9ED850)
+#include "NearestItemSearch.h"                  // FindNearestItemId (0x9E18F0)
 #include <math.h>                               // sin
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
-#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
 
@@ -4262,8 +4263,6 @@ CIFMessageBox* CGInterface::CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString str
 // The free helpers of the slot windows (unported).
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 extern BYTE  (__cdecl* IsItemOperationLocked)();                                                      // 0x6668E0 (byte 0xEE9B10)
-// 0x667CB0 (owner ?, index TestFlag): whether the price block can be paid with device nDevice.
-extern BOOL     (__thiscall* sub_667CB0)(const SPackagePaymentData* pPayment, int nDevice);           // 0x667CB0
 
 namespace
 {
@@ -4354,7 +4353,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
             for ( int i = 0; i < 5; ++i )
             {
                 const SPackagePaymentData payment = pPackage->GetPackage()->GetPaymentData();
-                if ( sub_667CB0(&payment, kMallDevices[i]) )
+                if ( payment.HasDevice(kMallDevices[i]) )
                 {
                     op.byOperation = 43;
                     break;
@@ -5046,8 +5045,6 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
 
 // --- the hotkey commands (config\command.txt ids) ---
 
-// 0x9E18F0 (free, index FindNearestItemId): the GID of the nearest dropped item (0: none).
-extern DWORD (__cdecl* FindNearestItemId)();                                                         // 0x9E18F0
 // 0x78F700 (CGInterface, index SendPacket7402Byte): send the name effect flags byNameEffects.
 extern void  (__thiscall* CGInterface_SendNameEffects)(CGInterface* pInterface, BYTE byNameEffects); // 0x78F700
 // 0x6A2B60 (CIFAction, the action panel of the main popup): its cooldown.

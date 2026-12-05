@@ -49,8 +49,6 @@ extern DWORD (__cdecl* FinishSkillActionById)(DWORD dwToken, DWORD* pdwSkillId);
 // 0xA56230 (free, index AttachHandleToActorActions): the health change nDelta (to nHealth) of pCharactor
 // for its running skill actions.
 extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int nHealth, int nDelta); // 0xA56230
-// 0xA950A0: the id of the skill code name pszName (*pFound: found).
-extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 // 0xA56600 (free, index GetSkillActionSkillId): the skill of the running action dwToken (0: none).
@@ -59,8 +57,6 @@ extern DWORD (__cdecl* GetSkillActionSkillId)(DWORD dwToken);                   
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 // 0x77B7D0 (CGInterface, index TurnCameraToTarget): turn the camera to the object dwGID.
 extern void  (__thiscall* CGInterface_TurnCameraToTarget)(CGInterface* pInterface, DWORD dwGID);      // 0x77B7D0
-// 0x7A5420 (CIFCOSInfo, index BuildStatusSlots): rebuild the status slots of the COS information page.
-extern void (__thiscall* CIFCOSInfo_BuildStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A5420
 
 // 0x0110A7D0: a skill action message arrived (set by OnSkillAction; read by the skill deco code).
 BYTE g_bSkillActionReceived = 0;
@@ -634,7 +630,7 @@ void CNetProcessIn::OnBuffStateUpdate(CMsgStreamBuffer* pMsg)
             return;
         DWORD dwShownCosId = 0;
         if ( *pCosWnd->GetCosId(&dwShownCosId) == dwCosGID && pCosWnd->GetInfoWnd() )
-            CIFCOSInfo_BuildStatusSlots(pCosWnd->GetInfoWnd());
+            pCosWnd->GetInfoWnd()->BuildStatusSlots();
         return;
     }
     // The remaining time of a buff.
