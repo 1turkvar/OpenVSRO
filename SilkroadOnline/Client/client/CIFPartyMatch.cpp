@@ -37,8 +37,7 @@ extern BYTE g_CIFPartyMatchMessageMap_DB3740;
 BYTE CIFPartyMatch::s_bDeleteForReRegister = 0;
 
 // --- unported callees ---
-// 0x8C1FB0 (free, index WStringLessNoCase): the case-insensitive order of two names.
-extern char (__cdecl* WStringLessNoCase)(const LWString* pLeft, const LWString* pRight);              // 0x8C1FB0
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 // CIFChatViewer (interface window 1, unported; copied from CIFStallNetwork): whisper to a name.
 
 namespace

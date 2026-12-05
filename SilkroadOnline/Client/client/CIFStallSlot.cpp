@@ -19,8 +19,7 @@ SGWndRuntimeClass g_CIFStallSlotRuntimeClass("CIFStallSlot", CIFStallSlot::Creat
 extern BYTE g_CIFStallSlotMessageMap_DA87B4;
 
 // --- unported callees ---
-// 0x8C1D50 (free): nValue in decimal with a separator every nGroupDigits digits into *pOut.
-extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 // 0x5D3DF0 (CNIFOpenMarketBalanceWnd.cpp): the colour of a gold amount (by its size).
 extern DWORD GetGoldAmountColor(__int64 n64Gold);
 

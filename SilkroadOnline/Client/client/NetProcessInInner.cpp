@@ -34,7 +34,7 @@
 #include "CGFXMainFrame.h"              // g_pMainFrame
 #include "CGame.h"                      // GetCurrentDisplayConfig, g_dwAutoMobItemRefObjId
 #include "SDisplayConfig.h"
-#include "SGameProcessView.h"           // g_pGameProcess
+#include "CPSMission.h"                 // g_pGameProcess
 #include "gfx/gfxmainframe/FrameTime.h" // g_dwFrameTime
 #include "CCharacterDependentData.h"    // g_charDependentData
 #include "SCollectionBookItem.h"
@@ -69,9 +69,7 @@
 extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int nHealth, int nDelta); // 0xA56230
 // 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
-// 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
-// given) the colour of the amount.
-extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);   // 0x8C1D50
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 // 0x7B15A0 (CIFDelayGaugeBoard, index AddDelay; panel 40): a gauge of kind byKind for dwOperationId.
 extern void  (__thiscall* CIFDelayGaugeBoard_AddDelay)(CIFWnd* pBoard, BYTE byKind, DWORD dwOperationId,
                                                        DWORD dwTime, int nArg);                    // 0x7B15A0
@@ -1140,7 +1138,7 @@ namespace
     const int   ASSERT_LINE_CURE_COUNTRY    = 1796;
     const BYTE  DELAY_GAUGE_TELEPORT        = 0;        // CIFDelayGaugeBoard::AddDelay kinds
     const BYTE  DELAY_GAUGE_RECOVERY        = 4;
-    const int   GAME_PROCESS_TELEPORT_CAST  = 2;        // g_pGameProcess->nState (inline setter 0x84AB10)
+    const int   GAME_PROCESS_TELEPORT_CAST  = 2;        // CPSMission::SetState (inline setter 0x84AB10)
     const int   GAME_PROCESS_STATE_6        = 6;
     const DWORD ABNORMAL_BIT_21             = 0x00200000;   // CICharactor::m_dwAbnormalMask: the HP /
     const DWORD ABNORMAL_BIT_22             = 0x00400000;   // MP potion delay gets 4 s more
@@ -1318,7 +1316,7 @@ void CNetProcessIn::OnItemUseResult(CMsgStreamBuffer* pMsg)
                 CSOItem* pScroll = pInventory->GetItemAt(nSlot);
                 CIFWnd* pGauge = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true);
                 CIFDelayGaugeBoard_AddDelay(pGauge, DELAY_GAUGE_TELEPORT, pScroll->GetRefItemId(), 0, 0);
-                g_pGameProcess->nState = GAME_PROCESS_TELEPORT_CAST;      // inline setter 0x84AB10
+                g_pGameProcess->SetState(GAME_PROCESS_TELEPORT_CAST);     // inline setter 0x84AB10
             }
             break;
         case 2:
@@ -1363,7 +1361,7 @@ void CNetProcessIn::OnItemUseResult(CMsgStreamBuffer* pMsg)
             case 7:  g_pCGInterface->AddReuseDelayByType(23, 1000, NULL); break;
             case 8:  g_pCGInterface->AddReuseDelayByType(24, 1000, NULL); break;
             case 9:
-                g_pGameProcess->nState = GAME_PROCESS_STATE_6;           // inline setter 0x84AB10
+                g_pGameProcess->SetState(GAME_PROCESS_STATE_6);          // inline setter 0x84AB10
                 g_pCGInterface->AddReuseDelayByType(25, 1000, NULL);
                 break;
             case 10: g_pCGInterface->AddReuseDelayByType(26, 1000, NULL); break;

@@ -8,9 +8,12 @@ struct SPartyMatchRegistration;
 struct SMentorRegPacket;
 struct SAlchemyProcessSlot;
 
-// SInterfaceNetSenderView: the object at 0xEECBF4 the interface packets are sent through (index:
-// "InterfaceNetSender", members of owner free). Unported; a view with the one method used here.
-struct SInterfaceNetSenderView
+// SInterfaceNetSender: the object at 0xEECBF4 the interface packets are sent through (original source
+// D:ss-od\Silkroad\Client\client\InterfaceNetSender.cpp; no RTTI, no data: every member is
+// __stdcall / ignores ECX). Each sender asks BeginNetRequest for its opcode and sends one message.
+// Bodies: InterfaceNetSender.cpp (0x81C5B0 .. 0x825DC0).
+// SInterfaceNetSenderView is the old name of the class (kept for the files that still use it).
+struct SInterfaceNetSender
 {
     // 0x81E690 (index SendPacket70A7): request 0x70A7 {byArg}, release the Hwan (berserk) gauge.
     void SendHwanRelease(BYTE byArg);
@@ -22,11 +25,12 @@ struct SInterfaceNetSenderView
     // 0x8223A0 (index SendOp705EItemAction): send the interface request pEvent (CNIFGuildIntroWnd: type
     // 26, the guild introduction text).
     void SendUIEvent(SUIEventInfo* pEvent);
-    // 0x822C30 (index SendOp74DF): request 0x74DF with the two words (CIFConfirmReputationGuide: 1, 0).
-    void SendOp74DF(int nArg1, int nArg2);
+    // 0x822C30 (index SendOp74DF): request 0x74DF {byMode}, mode 0 also {dwNpcId}: the reputation guide
+    // (CIFConfirmReputationGuide: 1, 0) / the shrine NPC talk (CIF_NPCTalk: 0, the NPC).
+    void SendOp74DF(BYTE byMode, DWORD dwNpcId);
     // 0x823290 / 0x8234F0 (index SendOp7519 / SendOp751D): the party summon / leave the dungeon
     // (CIF_NPCTalk, dwNpcId: the NPC talked with).
-    void SendPartySummonRequest(DWORD dwNpcId);
+    void SendPartySummonByNpc(DWORD dwNpcId);
     void SendDungeonExit(DWORD dwNpcId);
     // 0x822D10 (index SendPacket74E0): request 0x74E0, the Egypt shrine reputation state
     // (CNIFConfirmReputation's timer).
@@ -311,6 +315,61 @@ struct SInterfaceNetSenderView
     // 0x81BA10 (index RequestActionOnTarget): use the skill dwSkillId on the current target
     // (CIFSlotWithHelp::OnRightClick: 0 from the skill window, 1 from a quick-bar skill slot).
     void RequestActionOnTarget(DWORD dwSkillId, int bFromQuickBar);
+
+    // --- further members (InterfaceNetSender.cpp), in address order ---
+    // 0x81D610 (index SendOp7031): request 0x7031 {dwArg1, dwArg2, byArg3} (0x65FDD0).
+    void SendRequest7031(DWORD dwArg1, DWORD dwArg2, BYTE byArg3);
+    // 0x81D6F0: request 0x725A (no body) (0x7A0980).
+    void SendRequest725A();
+    // 0x81E750: request 0x704F {byMode}, the movement mode (CICPlayer: 2 / 3 / 4; 0x9D4A00).
+    void SendRequest704F(BYTE byArg);
+    // 0x81E8D0: request 0x7116 {dwArg} (0x7A0980).
+    void SendRequest7116(DWORD dwArg);
+    // 0x81E990: request 0x70C7 {the NPC talked with (CGInterface +0x62C), 3}.
+    void SendNpcRequest70C7();
+    // 0x81EA70: request 0x7420 {dwArg1, byArg2, dwArg3} (0x7A0140).
+    void SendRequest7420(DWORD dwArg1, BYTE byArg2, DWORD dwArg3);
+    // 0x81EB50: request 0x70CB {byKind, dwArg} (0x7A0980).
+    void SendRequest70CB(DWORD dwArg, BYTE byKind);
+    // 0x81EC20 / 0x81ECE0: request 0x70D8 / 0x70D9 {dwArg} (0x6E4EC0 / 0x6E4A80).
+    void SendRequest70D8(DWORD dwArg);
+    void SendRequest70D9(DWORD dwArg);
+    // 0x81EE60: cancel a casting: 0 / 2 the teleport (0x705B), 1 request 0x70DB {dwArg}, 4 the silk-mall
+    // item of the delay gauge board (SendSilkMallItemCancel).
+    void SendCastingCancel(BYTE byKind, DWORD dwArg);
+    // 0x81F100: request 0x7006 (no body), cancel the restart.
+    void SendRestartCancel();
+    // 0x81F9E0 / 0x81FAB0: request 0x70FF {dwArg1, byArg2} / 0x7258 {dwArg} (guild windows 0x70C190 /
+    // 0x70BCD0).
+    void SendRequest70FF(DWORD dwArg1, BYTE byArg2);
+    void SendRequest7258(DWORD dwArg);
+    // 0x81FDC0: request 0x70FA {the selected object} (0x707CB0).
+    void SendRequest70FA();
+    // 0x8200D0 (index SendPacket7107): request 0x7107 {dwArg1, dwArg2, byArg3} (CIF_NPCTalk 0x708310).
+    void SendRequest7107(DWORD dwArg1, DWORD dwArg2, BYTE byArg3);
+    // 0x820450 (index SendGuildWarResponse): request 0x3080 {1, bAccept}, answer the guild war request
+    // (the job ids are not sent); the hostile-guild tab's +0x78C flag is set.
+    void SendGuildWarResponse(DWORD dwOverlappedJobId, DWORD dwSenderJid, BYTE bAccept);
+    // 0x8214F0 (index SendReinforcementSlots): request 0x7150 {byCount, the slots + 13}.
+    void SendReinforcementSlots(BYTE byCount, const BYTE* pbySlots);
+    // 0x8215F0 (index SendAdvancedReinforcementSlots): request 0x7151 {kind (2: 5, 1: 4, else none),
+    // byCount, the slots + 13}.
+    void SendStoneReinforcementSlots(BYTE byCount, const BYTE* pbySlots, BYTE byKind);
+    // 0x822A30 (index SendGrantMagicAttribute): request 0x34A9 {the inventory slot + 13, *pText (narrow)}.
+    void SendGrantMagicAttribute(BYTE bySlot, const LWString* pText);
+    // 0x822B70 (index SendPacket74D4): request 0x74D4 {dwArg} (CNIF 0x569DD0).
+    void SendRequest74D4(DWORD dwArg);
+    // 0x824030 (index SendJobAlias): request 0x70E3 {dwNpcId, byArg, the alias (narrow)}.
+    void SendJobAlias(DWORD dwNpcId, BYTE byArg, LWString strAlias);
+    // 0x824360 / 0x824560 (index SendGuildNotice / SendAcademyNotice): request 0x70F9 / 0x7477 {title,
+    // text} (narrow, quotes and semicolons blanked), the guild / training camp notice.
+    void SendGuildNotice(const LWString* pTitle, const LWString* pText);
+    void SendTrainingCampNotice(const LWString* pTitle, const LWString* pText);
+    // 0x824A30 (index SendGuildWarRequest): request 0x7110 {guild name, 0, dwWarPeriod, byVictoryPointId,
+    // the low DWORD of n64Gold}; the hostile-guild tab's +0x78C flag is set.
+    void SendGuildWarRequest(const LWString* pGuildName, BYTE byVictoryPointId, DWORD dwWarPeriod, __int64 n64Gold);
 };
 
-extern SInterfaceNetSenderView g_InterfaceNetSender;   // 0xEECBF4
+typedef SInterfaceNetSender SInterfaceNetSenderView;
+
+extern SInterfaceNetSender g_InterfaceNetSender;   // 0xEECBF4

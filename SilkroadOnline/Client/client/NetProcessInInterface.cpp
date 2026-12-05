@@ -143,8 +143,7 @@ extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, 
 extern void (__thiscall* CIFGhaCha_ClearInventorySlot)(CIFWnd* pGhaCha, int nSlot);               // 0x747890
 // 0x9D4C80 (owner ?, called on the local player): calls 0x79F6F0 on this - 0x50 when the interface exists.
 extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);                        // 0x9D4C80
-// 0x8C1B40 (cdecl, result by hidden pointer): the decimal text of nValue grouped by nGroupDigits.
-extern LWString FormatInt(int nValue, int nGroupDigits, int nOption);                          // 0x8C1B40
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 // CIFRequestGuildWar (the guild war request window, control 59; unported): its details and parameters.
 extern void (__thiscall* CIFRequestGuildWar_SetWarDetails)(CIFWnd* pWnd, LWString strGuildName, BYTE byWarKind,
                                                            DWORD dwValue1, DWORD dwValue2, DWORD dwValue3); // 0x71BF30

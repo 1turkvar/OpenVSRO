@@ -9,6 +9,8 @@
 #include <windows.h>                // C_ASSERT, DWORD, BYTE
 #include <stddef.h>                 // offsetof
 
+class CMsgStreamBuffer;
+
 #include "BSLib/PoolStl.h"          // LString
 
 struct SMentorRegPacket
@@ -20,6 +22,10 @@ struct SMentorRegPacket
         , byRecruitKind(0)
     {
     }
+
+    // 0x823CC0 (InterfaceNetSender.cpp): the request body: the two DWORDs, the bytes, then the text
+    // (zero-terminated, a 16-bit length first).
+    void Write(CMsgStreamBuffer& msg) const;
 
     DWORD   dwRegId;            // +00 the registration id
     DWORD   dwCampId;           // +04 the training camp

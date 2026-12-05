@@ -323,8 +323,7 @@ namespace
     };
 }
 
-// 0x8C1D50 (free, unported): nValue in decimal with a separator every nGroupDigits digits into *pOut.
-extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 // 0x7B8B40
 void CIFSystemMessage::DispatchSystemMessage(char cType, WORD wTextId, DWORD dwColor, int nType, int nMaskValue)

@@ -44,7 +44,7 @@
 #include "SFortressGuildInfo.h"         // the fortress owner guild (0x385F)
 #include "SStructNameRecord.h"
 #include "SStructureVisual.h"           // UpdateStructureAnimation
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 #include "CICATStruct.h"
 #include "CNIFWorldMap.h"
 #include "CIFWnd.h"                     // FormatToStaticWString
@@ -1981,7 +1981,7 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
         if ( g_pLocalPlayer )
         {
             const wchar_t* pszLine;
-            if ( SGuildView* pOwnGuild = g_pLocalPlayer->GetGuild() )
+            if ( SGuildRecord* pOwnGuild = g_pLocalPlayer->GetGuild() )
                 pszLine = g_charDependentData.IsSiegeGuild(pOwnGuild->dwGuildId) ? kDebugOwnGuildDefends
                                                                                  : kDebugOwnGuildAttacks;
             else

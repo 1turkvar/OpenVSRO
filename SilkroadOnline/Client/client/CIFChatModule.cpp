@@ -24,8 +24,7 @@ extern BYTE g_CIFChatModuleMessageMap_D9F8EC;
 
 // --- unported callees ---
 class CStringCheck;
-// CStringCheck (the main frame's abuse filter): the text holds a banned word.
-extern bool (__thiscall* CStringCheck_IsTextBanned)(CStringCheck* pCheck, const LWString* pText);   // 0x8C4020
+#include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 
 namespace
 {
@@ -233,7 +232,7 @@ int CIFChatModule::OnChatKey(UINT nChar, UINT /*nRepeat*/, UINT /*nFlags*/)
     }
 
     CStringCheck* pFilter = static_cast<CGame*>(g_pMainFrame)->m_pStringCheck;   // 0x4F9C90 (inline)
-    if ( CStringCheck_IsTextBanned(pFilter, &strText) )
+    if ( pFilter->IsBannedText(strText) )
     {
         AppendChatText(g_TextStringManager.GetText(L"UIIT_MSG_CHATWND_MESSAGE_FILTER")->c_str(), COLOR_FILTER);
         m_pInput->SetText(L"");

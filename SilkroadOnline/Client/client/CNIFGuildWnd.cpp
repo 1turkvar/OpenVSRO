@@ -57,8 +57,7 @@ extern SGWndRuntimeClass g_CIFGuildPointUpRuntimeClass;        // 0x00EEB388 CIF
 extern SGWndRuntimeClass g_CIFGuildPositionGrantRuntimeClass;  // 0x00EEB3A8 CIFGuildPositionGrant (CIFMainFrame, 0x7DC)
 // 0x70C1E0 (inlined setter of CIFGuildPositionGrant): the member whose position the window grants.
 extern void (__thiscall* CIFGuildPositionGrant_SetMemberId)(CIFFrame* pWnd, DWORD dwMemberId);
-// CStringCheck (the main frame's abuse filter): the name may be used.
-extern bool (__thiscall* CStringCheck_IsNameAllowed)(CStringCheck* pCheck, const LWString* pName);   // 0x8C3DE0
+#include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 
 namespace
 {
@@ -718,7 +717,7 @@ int CNIFGuildWnd::OnNicknameBoxResult(CIFMessageBox* pBox, int nResult)
             return 0;   // the box stays open
         }
         CStringCheck* pFilter = static_cast<CGame*>(g_pMainFrame)->m_pStringCheck;   // 0x4F9C90 (inline)
-        if ( CStringCheck_IsNameAllowed(pFilter, &strNickName) )
+        if ( pFilter->IsAllowedGuildName(strNickName) )
             g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(g_pCGInterface, MSGBOX_TYPE_GUILD_NICKNAME,
                                                                      m_dwSelectedMemberId, g_dwLocalPlayerGID,
                                                                      strNickName);
