@@ -1,5 +1,6 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
 #include "CPSMission.h"
+#include "ProcessCheckList.h"                  // ClearProcessCheckList (0xB3FAF0)
 #include <new>                                  // placement new
 #include <stdio.h>                              // sprintf_s
 #include <stdlib.h>                             // rand
@@ -61,9 +62,6 @@ static BYTE s_bGameProcessAlive = 0;
 // 0x4E8890 (CharacterVisualChange::CDataManager, index SetRegion): the game time (hour) the visual
 // changes are matched against; refreshes the time probe when it changes.
 extern int (__thiscall* CDataManager_SetGameTime)(CharacterVisualChange::CDataManager* pData, WORD wHour); // 0x4E8890
-// 0xB3FAF0 (free, index ResetMissionEntries): empty the global entry vector 0x0110D640 (its count
-// 0x0110D63C = 0). The original pushes g_Game.m_pMediaFM, which it does not read.
-extern void __cdecl ResetMissionEntries();                                                      // 0xB3FAF0
 
 namespace
 {
@@ -561,7 +559,7 @@ char CPSMission::OnCreate(int nParam)
     m_loadingLayout.SetResourceNameAndHash(kszLayoutFile);
     SetState(STATE_FIRST_ENTRY);
     ShowRegionLoadingScreen(0);
-    ResetMissionEntries();
+    ClearProcessCheckList();   // 0xB3FAF0 (the original also pushes the unread m_pMediaFM)
 
     pBlock = MemCacheAlloc(sizeof(CNetProcessSecond));
     m_pNetProcessSecond = pBlock ? new (pBlock) CNetProcessSecond() : NULL;
