@@ -24878,3 +24878,28 @@ sro_client	0x496c90	RecalcLayout	CNIFHelperBubbleWindow::ResizeToText
 sro_client	0x4972b0	ShowHelperBubble	CNIFHelperBubbleWindow::ShowText
 sro_client	0x497350	PositionHelperBubble	CNIFHelperBubbleWindow::PositionNear
 sro_client	0x4977b0	DeletingDestructorThunk	CNIFHelperBubbleWindow::~CNIFHelperBubbleWindow (CNIFTextBoard thunk)
+sro_client	0x64c3d0	sub_64C3D0	CIFPopup::DestroyObject
+sro_client	0x64c3f0	GetMessageMap	CIFPopup::GetSharedDispatchMetadata
+sro_client	0x64c400	Construct	CIFPopup::CIFPopup
+sro_client	0x64c430	GetRuntimeClass	CIFPopup::GetClassMetadataAddress
+sro_client	0x64c450	AcquireCurrentWindow	CIFPopup::OnCreate
+sro_client	0x64c460	DispatchInput	CIFPopup::DispatchInputTree
+sro_client	0x64c490	EnsureCurrentWindow	CIFPopup::UpdateChildrenAndOrder
+sro_client	0x64c4c0	SetNotificationTarget	CIFPopup::SetNotificationTarget
+sro_client	0x64c4d0	ScalarDeletingDestructorThunk	CIFPopup::~CIFPopup (CTextBoard thunk)
+sro_client	0x64c4e0	GetClassId	CIFPopup::GetClassMetadataValue
+sro_client	0x64c4f0	sub_64C4F0	CIFPopup::CreateObject
+sro_client	0x64c560	ScalarDeletingDestructor	CIFPopup::`scalar deleting destructor'
+sro_client	0x64c6c0	CallSub_B90B00_With4	CGWndBase::GetChildById (inlined copy, id 4)
+sro_client	0x64c6e0	OnListScrollMessage	CIFPopup::OnListScrollMessage
+sro_client	0x49bca0	GetRuntimeClass	CNIFPopup::GetClassMetadataAddress
+sro_client	0x49bcb0	GetClassId	CNIFPopup::GetClassMetadataValue
+sro_client	0x49bcc0	CreateObject	CNIFPopup::CreateObject
+sro_client	0x49bd50	sub_49BD50	CNIFPopup::DestroyObject
+sro_client	0x49bd70	GetMessageMap	CNIFPopup::GetSharedDispatchMetadata
+sro_client	0x49bdb0	ScalarDeletingDestructor	CNIFPopup::`scalar deleting destructor'
+sro_client	0x49bdd0	OnCreate	CNIFPopup::OnCreate
+sro_client	0x49bde0	OnMessage	CNIFPopup::DispatchInputTree
+sro_client	0x49be10	OnUpdate	CNIFPopup::UpdateChildrenAndOrder
+sro_client	0x49be40	SetPopupOwner	CNIFPopup::SetPopupOwner
+sro_client	0x49be50	DeletingDestructorThunk	CNIFPopup::~CNIFPopup (CNIFTextBoard thunk)
