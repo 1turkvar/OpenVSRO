@@ -359,8 +359,18 @@ public:
     // characters (its byte-order mark replaced by the terminator at the end); FALSE when it does not open or
     // is empty.
     static BOOL  LoadUtf16TextFile(wchar_t** ppszText, DWORD* pnChars, const LString& strPath);
+    // 0x513680 (cdecl): show (bShow TRUE) or hide every party member's object (CIObject::RENDER_HIDDEN).
+    static void  ShowPartyMembers(BOOL bShow);
     // 0x515FC0 (cdecl): schedule every live script window for deletion and forget them all.
     static void  DestroyAllScripts();
+    // 0x516080 (cdecl): destroy every live script window at once and forget them all.
+    static void  DestroyAllScriptsNow();
+    // 0x516140 (cdecl): forget pScript and destroy its window; nothing when it is not a live script.
+    static void  DestroyScript(CGScript* pScript);
+    // 0x518190 (cdecl): the name of the function-table entry whose handler is pfnProcess.
+    static LWString GetScriptFunctionName(PFN_SCRIPT_PROCESS pfnProcess);
+    // 0x518250 (cdecl): "Time : <ms>, FunName: <name>" of pCommand (the script log line).
+    static LWString FormatScriptCommand(CScriptCommandBase* pCommand);
     // 0x518920: nCount random players and COS mounts (with a rider) in the nAreas circles of pAreas, each
     // walking a random route through the circles (their manager keys go to m_lstScriptObjKeys).
     void  SpawnRandomObjects(int nCount, int nAreas, const SScriptSpawnArea* pAreas);

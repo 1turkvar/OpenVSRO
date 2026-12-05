@@ -35691,3 +35691,8 @@ sro_client	0x4b6cd0	sub_4B6CD0	CFileSystem::Cleanup
 sro_client	0x4b76e0	sub_4B76E0	CFileSystem::ReleaseFileEntry
 sro_client	0x4bea10	sub_4BEA10	StringToLowerMbcs
 sro_client	0x4bf900	sub_4BF900	Security_BuildCrcTable
+sro_client	0x513680	sub_513680	CGScript::ShowPartyMembers
+sro_client	0x516080	sub_516080	CGScript::DestroyAllScriptsNow
+sro_client	0x516140	sub_516140	CGScript::DestroyScript
+sro_client	0x518190	sub_518190	CGScript::GetScriptFunctionName
+sro_client	0x518250	sub_518250	CGScript::FormatScriptCommand
