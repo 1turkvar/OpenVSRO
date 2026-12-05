@@ -29099,3 +29099,7 @@ sro_client	0x561480	sub_561480	CIFRenderStatic::RemoveModelByObjectId
 sro_client	0x561630	sub_561630	CIFRenderStatic::CreateObject
 sro_client	0x561780	sub_561780	CIFRenderStatic::AddModelByObjectId
 sro_client	0x561930	sub_561930	CIFRenderStatic::AddItemModel
+sro_client	0x880840	sub_880840	CNetProcessIn::OnExchangeFailed
+sro_client	0x884a30	sub_884A30	CNetProcessIn::OnQuestTalkNotice
+sro_client	0x884ca0	sub_884CA0	CNetProcessIn::OnQuestRewardWindow
+sro_client	0x884dd0	sub_884DD0	CNetProcessIn::OnJobExpUpdate

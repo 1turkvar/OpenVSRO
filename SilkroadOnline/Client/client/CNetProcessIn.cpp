@@ -158,7 +158,7 @@ namespace
         { 0x3089, &CNetProcessIn::OnExchangeOwnOffer },
         { 0x3086, NULL },  // 0x87FCB0
         { 0x3087, NULL },  // 0x88BB50
-        { 0x3088, NULL },  // 0x880840
+        { 0x3088, &CNetProcessIn::OnExchangeFailed },
         { 0x30E8, &CNetProcessIn::OnCosGrade },
         { 0x308C, &CNetProcessIn::OnExchangeItems },
         { 0xB0B1, NULL },  // 0x872040
@@ -178,12 +178,12 @@ namespace
         { 0x30D5, &CNetProcessIn::OnQuestUpdate },
         { 0xB0D8, &CNetProcessIn::OnQuestStarted },
         { 0xB0D9, &CNetProcessIn::OnQuestAbortResult },
-        { 0x30EC, NULL },  // 0x884A30
+        { 0x30EC, &CNetProcessIn::OnQuestTalkNotice },
         { 0x30DC, &CNetProcessIn::OnSelectedObjectEffect },
         { 0xB515, &CNetProcessIn::OnQuestRewardResult },
-        { 0x3514, NULL },  // 0x884CA0
+        { 0x3514, &CNetProcessIn::OnQuestRewardWindow },
         { 0x3CA2, &CNetProcessIn::OnQuestScript },
-        { 0x30E6, NULL },  // 0x884DD0
+        { 0x30E6, &CNetProcessIn::OnJobExpUpdate },
         { 0xB0E1, &CNetProcessIn::OnJobGuildJoined },
         { 0xB0E2, &CNetProcessIn::OnJobGuildLeft },
         { 0xB0E3, NULL },  // 0x889370

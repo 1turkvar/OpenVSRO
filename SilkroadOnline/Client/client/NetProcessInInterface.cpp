@@ -15,6 +15,11 @@
 #include "SPartyInfo.h"
 #include "CMessageBoxManager.h"
 #include "CTextStringManager.h"         // g_TextStringManager
+#include "CIFMessageBox.h"              // MSGBOX_*
+#include "CNIFQuestReward.h"
+#include "SInterfaceNetSenderView.h"     // g_InterfaceNetSender
+#include "StringConvert.h"              // MultiToLWString
+#include "Data/LevelData.h"             // SLevelRecord
 #include "BSLib/BSDebug.h"              // BSDebugOutput
 #include "CNIFGuildWnd.h"
 #include "CNIFGuildWar.h"
@@ -75,6 +80,8 @@ extern void (__thiscall* CGlobalDataManager_NotifyKind3)(CGlobalDataManager* pDa
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 // 0x747890 (CIFGhaCha, index ClearInventorySlot): the gacha window drops the inventory slot nSlot.
 extern void (__thiscall* CIFGhaCha_ClearInventorySlot)(CIFWnd* pGhaCha, int nSlot);               // 0x747890
+// 0x79A200 (CGInterface, index ClearModalEntry): the modal window list (0xEEC03C) drops dwWindowId.
+extern void (__thiscall* CGInterface_ClearModalEntry)(CGInterface* pInterface, DWORD dwWindowId);   // 0x79A200
 // 0x8CBA80 (CGlobalDataManager, index NotifyKind2): a quest was added.
 extern void (__thiscall* CGlobalDataManager_NotifyKind2)(CGlobalDataManager* pData, DWORD dwQuestId); // 0x8CBA80
 // 0x8CBA40 (CGlobalDataManager, index NotifyKind5): the job type change notification.
@@ -91,6 +98,11 @@ namespace
     const DWORD kSystemMessageColor = 0xFFDBC99B;
     const char  kSourceFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\NetProcessInInterface.cpp";
     const int   ASSERT_LINE_EXCHANGE_PARTNER = 1549;   // OnExchangeStarted: GetGidObjectChecked
+    const int   ASSERT_LINE_JOB_TYPE = 3092;           // OnJobExpUpdate
+    const BYTE  JOB_TYPE_TRADER = 1;                   // CICUser::GetJobType
+    const BYTE  JOB_TYPE_THIEF  = 2;
+    const BYTE  JOB_TYPE_HUNTER = 3;
+    const DWORD NIF_QUEST_RE    = 188;                 // g_NInterfaceResource: CNIFQuestReward
     const int   CONTROL_PLAYER_MINI_INFO = 11;      // CGInterface child: CIFPlayerMiniInfo
     const UINT  CONTROL_SPECIALTY_STORE = 15;       // CGInterface panel: CIFStoreForPackage
     const WORD  ERROR_GUILD_INVITATION_CLOSED = 0x4C10;   // OnGuildDataRefresh: closes the invitation box
@@ -302,6 +314,28 @@ void CNetProcessIn::OnExchangeClosed(CMsgStreamBuffer* pMsg)
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
     }
+}
+
+// 0x880840 [0x3088]
+void CNetProcessIn::OnExchangeFailed(CMsgStreamBuffer* pMsg)
+{
+    WORD wError = 0;
+    *pMsg >> wError;
+    if ( g_pCGInterface->m_by508 )                      // inline 0x777D70: the exchange window is open
+        g_InterfaceNetSender.SendExchangeCancel();
+    if ( g_pCGInterface->m_bHideStatusBars )            // inline 0x798DA0
+        CGInterface_ClearModalEntry(g_pCGInterface, GetExchangeWnd()->GetWindowId());
+    // The window must not be kept while it is hidden now (restored at the end).
+    if ( !GetExchangeWnd()->IsKeepWhileHidden() )
+        GetExchangeWnd()->SetKeepWhileHidden(1);
+    g_pCGInterface->ToggleExchangeWnd(0);
+    g_pCGInterface->m_by509 = 0;                        // inline setter 0x777BD0
+    g_pCGInterface->GetMessageBoxManager()->CloseMessageBox(CIFMessageBox::MSGBOX_PARTY_PROPOSAL2);
+    g_pCGInterface->GetMessageBoxManager()->CloseMessageBox(CIFMessageBox::MSGBOX_PARTY_PROPOSAL);
+    g_pCGInterface->GetMessageBoxManager()->CloseMessageBox(CIFMessageBox::MSGBOX_DEAL_ASK);
+    g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
+    g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_STT_STRGERR_ITEM_EXCHANGE_FAILED"));
+    GetExchangeWnd()->SetKeepWhileHidden(0);
 }
 
 // 0x880970 [0x30E8]
@@ -1121,6 +1155,128 @@ void CNetProcessIn::OnSilkResult(CMsgStreamBuffer* pMsg)
     wchar_t szText[256];
     swprintf_s(szText, 256, g_TextStringManager.GetText(s_apszSilkTexts[byKind])->c_str(), dwAmount);
     g_pCGInterface->ShowSystemMessageByType(0, szText);
+}
+
+// 0x884A30 [0x30EC]
+void CNetProcessIn::OnQuestTalkNotice(CMsgStreamBuffer* pMsg)
+{
+    LString strKey;
+    *pMsg >> strKey;
+    LWString strWideKey;
+    strWideKey.assign(MultiToLWString(strKey), 0, LWString::npos);
+
+    // While NPC talk windows are open (m_set4FC, inline 0x7787D0) a key repeated in a row is shown once.
+    if ( !g_pCGInterface->m_set4FC.empty() )
+    {
+        if ( m_strLastTalkKey.compare(0, m_strLastTalkKey.size(), strKey.c_str(), strKey.size()) == 0 )
+            return;
+        m_strLastTalkKey.assign(strKey, 0, LString::npos);
+    }
+
+    const LWString* pText = g_TextStringManager.GetText(strWideKey);
+    LWString strText;
+    strText.assign(pText->c_str(), wcslen(pText->c_str()));
+    g_pCGInterface->ShowNotificationIfNonEmpty42(&strText);
+    if ( strKey.compare(0, strKey.size(), "SN_TALK_COMMON_END", 18) == 0 )
+        g_pSoundBody->PlayUiSound(L"snd_quest_end");
+}
+
+// 0x884CA0 [0x3514]
+void CNetProcessIn::OnQuestRewardWindow(CMsgStreamBuffer* pMsg)
+{
+    if ( CIFWnd* pNpcWnd = g_pCGInterface->GetNpcWindow() )
+        pNpcWnd->SetVisible(0);
+
+    DWORD   dwRewardId = 0;
+    BYTE    byUnused = 0;                               // read, not used
+    LString strTextKey;
+    *pMsg >> dwRewardId;
+    *pMsg >> byUnused;
+    *pMsg >> strTextKey;
+    g_pCGInterface->ToggleQuestReWnd(1);
+    if ( g_NInterfaceResource.GetInterface(NIF_QUEST_RE) )        // inline 0x7995B0
+    {
+        CNIFQuestReward* pReward = static_cast<CNIFQuestReward*>(g_NInterfaceResource.GetInterface(NIF_QUEST_RE));
+        pReward->SetQuestRewards(pMsg, dwRewardId, MultiToLWString(strTextKey), 0);
+    }
+}
+
+// 0x884DD0 [0x30E6]
+void CNetProcessIn::OnJobExpUpdate(CMsgStreamBuffer* pMsg)
+{
+    BYTE  byJobType = 0;
+    BYTE  byJobLevel = 0;
+    DWORD dwJobExp = 0;
+    *pMsg >> byJobType;
+    *pMsg >> byJobLevel;
+    *pMsg >> dwJobExp;
+
+    const BYTE  byOldLevel = g_pLocalPlayer->GetJobLevel();
+    const DWORD dwOldExp   = g_pLocalPlayer->GetJobData0();
+    if ( g_pLocalPlayer->GetJobType() != byJobType
+         && !BSAssertDialog(ASSERT_LINE_JOB_TYPE, kSourceFile, "g_pMyPlayerObj->GetJobType() == byJobType") )
+        __debugbreak();
+    g_pLocalPlayer->UpdateJobLevel(byJobLevel, dwJobExp);
+
+    LWString strJob;
+    switch ( g_pLocalPlayer->GetJobType() )
+    {
+    case JOB_TYPE_TRADER: strJob.assign(L"MERCHANT", 8); break;
+    case JOB_TYPE_THIEF:  strJob.assign(L"THIEF", 5);    break;
+    case JOB_TYPE_HUNTER: strJob.assign(L"HUNTER", 6);   break;
+    }
+
+    wchar_t szKey[256];
+    wchar_t szText[512];
+    if ( byJobLevel > byOldLevel )
+    {
+        // The new class: its name, the level-up notice, then the experience gained over the old level.
+        wchar_t szClassKey[256] = L"";     // the original leaves it uninitialised for another race
+        wchar_t szLevelUpKey[256];
+        switch ( g_pLocalPlayer->GetEffectiveReferenceData()->byCountry )   // slot 36
+        {
+        case 0: swprintf_s(szClassKey, 256, L"UIIT_STT_CLASS_%s_%d", strJob.c_str(), byJobLevel);    break;
+        case 1: swprintf_s(szClassKey, 256, L"UIIT_STT_CLASS_EU_%s_%d", strJob.c_str(), byJobLevel); break;
+        }
+        swprintf_s(szLevelUpKey, 256, L"UIIT_STT_JOB_LVUP_%s_CLASS", strJob.c_str());
+        const wchar_t* pszClass = g_TextStringManager.GetText(szClassKey)->c_str();
+        swprintf_s(szText, 512, g_TextStringManager.GetText(szLevelUpKey)->c_str(), pszClass);
+        LWString strNotice;
+        strNotice.assign(szText, wcslen(szText));
+        g_pCGInterface->ShowNotificationIfNonEmpty(&strNotice);
+
+        swprintf_s(szKey, 256, L"UIIT_STT_JOB_EXP_%s_GET", strJob.c_str());
+        // BUG(CL-1935): the trader column whatever the job type.
+        SLevelRecord* pOldLevel = g_GlobalDataManager.GetLevelData(byOldLevel);
+        swprintf_s(szText, 512, g_TextStringManager.GetText(szKey)->c_str(),
+                   dwJobExp + pOldLevel->nJobExp_Trader - dwOldExp);
+        g_pCGInterface->ShowSystemMessageByType(1, szText);
+        return;
+    }
+
+    if ( byJobLevel < byOldLevel )
+    {
+        swprintf_s(szKey, 256, L"UIIT_STT_JOB_EXP_%s_LOST", strJob.c_str());
+        // BUG(CL-1935): the robber column whatever the job type.
+        SLevelRecord* pNewLevel = g_GlobalDataManager.GetLevelData(byJobLevel);
+        swprintf_s(szText, 256, g_TextStringManager.GetText(szKey)->c_str(),
+                   dwOldExp + pNewLevel->nJobExp_Robber - dwJobExp);
+    }
+    else if ( dwJobExp > dwOldExp )
+    {
+        swprintf_s(szKey, 256, L"UIIT_STT_JOB_EXP_%s_GET", strJob.c_str());
+        swprintf_s(szText, 256, g_TextStringManager.GetText(szKey)->c_str(), dwJobExp - dwOldExp);
+    }
+    else if ( dwJobExp < dwOldExp )
+    {
+        swprintf_s(szKey, 256, L"UIIT_STT_JOB_EXP_%s_LOST", strJob.c_str());
+        swprintf_s(szText, 512, g_TextStringManager.GetText(szKey)->c_str(), dwOldExp - dwJobExp);
+    }
+    else
+    {
+        return;
+    }
+    g_pCGInterface->ShowSystemMessageByType(1, szText);
 }
 
 // 0x8852C0 [0xB0F0]

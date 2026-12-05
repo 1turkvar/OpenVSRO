@@ -107,6 +107,9 @@ public:
     void OnExchangeOwnOffer(CMsgStreamBuffer* pMsg);
     // 0x8806B0 [0x308C]: the item list of one side of the exchange (the own list locks its inventory slots).
     void OnExchangeItems(CMsgStreamBuffer* pMsg);
+    // 0x880840 [0x3088]: the exchange failed: an open exchange is cancelled, the window and the exchange /
+    // party boxes close, the error and the failure notice are shown.
+    void OnExchangeFailed(CMsgStreamBuffer* pMsg);
     // 0x880970 [0x30E8]: the own COS grade (stored in the local player, shown in the COS inventory).
     void OnCosGrade(CMsgStreamBuffer* pMsg);
     // 0x8809D0 [0xB05A]: result 2 carries an error (system message 13).
@@ -197,6 +200,13 @@ public:
     void OnSilkResult(CMsgStreamBuffer* pMsg);
     // 0x8832A0 [0x0FFC]: the client network's server notice as a system message (the message is skipped).
     void OnServerNotice(CMsgStreamBuffer* pMsg);
+    // 0x884A30 [0x30EC]: the text of a quest talk key as a notice (a key repeated while NPC talk windows
+    // are open is shown once); SN_TALK_COMMON_END plays the quest-end sound.
+    void OnQuestTalkNotice(CMsgStreamBuffer* pMsg);
+    // 0x884CA0 [0x3514]: the NPC window hides and the quest reward window (NIF 188) shows the rewards.
+    void OnQuestRewardWindow(CMsgStreamBuffer* pMsg);
+    // 0x884DD0 [0x30E6]: the new job level / experience of the local player with its notices.
+    void OnJobExpUpdate(CMsgStreamBuffer* pMsg);
     // 0x8852C0 [0xB0F0]: result 1 the new guild (data, windows, notice), 2 an error (0x4C3C: the penalty time).
     void OnGuildCreated(CMsgStreamBuffer* pMsg);
     // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the
@@ -391,7 +401,7 @@ public:
     LHashMap<WORD, PFN_PACKET_HANDLER>::Type m_hashHandlers;  // +0x020 opcode -> handler
     LList<SNetObjectList>::Type m_lstObjectLists;   // +0x048 the group spawn lists
     CMsgStreamBuffer* m_pChunkStream;               // +0x054 the multi-message transfers (owned)
-    LString           m_str58;                      // +0x058 (empty; no handler of this unit uses it)
+    LString           m_strLastTalkKey;             // +0x058 the last quest talk key (OnQuestTalkNotice)
     DWORD             m_dw74;                       // +0x074 (not set by the constructor)
     SUIEventInfo      m_uiEventInfo;                // +0x078
 
@@ -403,6 +413,6 @@ private:
 C_ASSERT(offsetof(CNetProcessIn, m_hashHandlers)   == 0x020);
 C_ASSERT(offsetof(CNetProcessIn, m_lstObjectLists) == 0x048);
 C_ASSERT(offsetof(CNetProcessIn, m_pChunkStream)   == 0x054);
-C_ASSERT(offsetof(CNetProcessIn, m_str58)          == 0x058);
+C_ASSERT(offsetof(CNetProcessIn, m_strLastTalkKey) == 0x058);
 C_ASSERT(offsetof(CNetProcessIn, m_uiEventInfo)    == 0x078);
 C_ASSERT(sizeof(CNetProcessIn) == 0x160);
