@@ -176,6 +176,10 @@ BOOL CIFSlotView::InsertStackedWindow(CIFWnd* pWnd, CIFWnd* pAfter, BOOL bRightA
     pWnd->MoveTo(x, rcAfter.top + rcAfter.bottom);
     ++it;
     m_listSlots.insert(it, pWnd);
+    // 0x62D570 (std::for_each with the TranslateSubtree forwarder 0xB90DB0): the windows after the
+    // inserted one move down by its height.
+    for ( ; it != m_listSlots.end(); ++it )
+        (*it)->TranslateSubtree(0, sizeWnd.cy);
     SetExtentAlias(rcView.right, rcView.bottom + sizeWnd.cy);
     return TRUE;
 }

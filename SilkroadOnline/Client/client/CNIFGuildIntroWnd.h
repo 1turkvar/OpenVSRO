@@ -53,6 +53,11 @@ public:
     // the abuse filter rejects shows the chat filter message, any other is sent. The window hides.
     void OnConfirmClicked();
 
+    // 0x5B7440 (CNetProcessIn::OnFortressAnswer, the guild introduction answer): the request block takes
+    // the answer's ids and text; only the guild master (CCharacterDependentData role 1) may edit it and
+    // confirm (1228); the edit shows the text and takes the focus.
+    void SetIntroduction(const SUIEventInfo* pInfo);
+
 private:
     enum
     {

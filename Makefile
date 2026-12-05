@@ -1548,6 +1548,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\AutoFileManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STransform7.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\STrackedSizePool.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptText.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IndexedBitmap.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptKeywordTable.obj \
@@ -1666,6 +1667,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientResolution.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WStringFormat.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NearestItemSearch.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\PickObjectAtScreenPosition.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STrajectory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNavigationDeadreckon.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPreUseItem.obj \
@@ -1811,6 +1813,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDropDownButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButtonPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButtonTree.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBlocking.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBltImage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASChatView.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestHelp.obj \
@@ -2005,6 +2008,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallTrunkExpandBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobRankSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobRank.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVideoOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotView.obj \

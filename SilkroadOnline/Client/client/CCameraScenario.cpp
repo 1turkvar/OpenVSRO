@@ -7,15 +7,7 @@
 #include <stdio.h>                              // swprintf_s
 #include <string.h>                             // memset / wcslen
 
-// --- the tracked size-class pool (unported; accessor 0x62ACC0 inlined) ---
-// 0x00EE93BC: a pool of freed blocks per block size that also records every live block (pointer ->
-// size). No RTTI, name ours.
-struct STrackedSizePool;
-extern STrackedSizePool g_TrackedSizePool;                                                         // 0x00EE93BC
-// 0x4E65E0 (index PoolAllocateTrackedGlobal): a cb-byte block of g_TrackedSizePool (recorded as live).
-extern void* TrackedSizePool_Allocate(size_t cb);                                                  // 0x4E65E0
-// 0x4E6BA0 (index FreeAllocation): the live block p back to its size's free list.
-extern void (__thiscall* STrackedSizePool_Free)(STrackedSizePool* pPool, void* p);                 // 0x4E6BA0
+#include "STrackedSizePool.h"                   // g_TrackedSizePool, TrackedSizePool_Allocate
 
 namespace
 {
@@ -74,7 +66,7 @@ void CCameraScenario::Clear()
 void CCameraScenario::ClearEntries()
 {
     for ( LList<SCameraScenarioEntry*>::Type::iterator it = m_lstEntries.begin(); it != m_lstEntries.end(); ++it )
-        STrackedSizePool_Free(&g_TrackedSizePool, *it);
+        g_TrackedSizePool.Free(*it);
     m_lstEntries.clear();
 }
 
@@ -82,7 +74,7 @@ void CCameraScenario::ClearEntries()
 void CCameraScenario::ClearFrames()
 {
     for ( LList<SCameraScenarioFrame*>::Type::iterator it = m_lstFrames.begin(); it != m_lstFrames.end(); ++it )
-        STrackedSizePool_Free(&g_TrackedSizePool, *it);
+        g_TrackedSizePool.Free(*it);
     m_lstFrames.clear();
 }
 
@@ -132,7 +124,7 @@ BOOL CCameraScenario::RemoveCurrentEntry()
     while ( it != m_lstEntries.end() && *it != m_pCurrentEntry )
         ++it;
     // The current key is always in the list (the original does not check).
-    STrackedSizePool_Free(&g_TrackedSizePool, *it);
+    g_TrackedSizePool.Free(*it);
     if ( it == m_lstEntries.begin() )
     {
         LList<SCameraScenarioEntry*>::Type::iterator itNext = it;

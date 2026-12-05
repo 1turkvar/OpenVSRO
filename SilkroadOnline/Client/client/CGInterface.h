@@ -502,6 +502,9 @@ public:
     // 0x78F5F0: select the object dwTargetId (request 0x7045) unless the NPC window (30) already talks
     // with it; then only the action flag is dropped.
     void  SendSelectTargetPacket(DWORD dwTargetId);
+    // 0x78F700 (stdcall in the original; index SendPacket7402Byte): request 0x7402 {byNameEffects}, the
+    // name effect flags (the hotkey, CNIFOption).
+    void  SendNameEffects(BYTE byNameEffects);
     // 0x78FF60 (stdcall in the original, this passed through): byKind 0 selects dwTargetId, 2 sends request
     // 0x70B3 for it.
     void  SelectTargetByKind(BYTE byKind, DWORD dwTargetId);

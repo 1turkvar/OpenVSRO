@@ -164,12 +164,13 @@ public:
 
     enum { TEXT_BUFFER_CHARS = 0x1001 };
 
-private:
-    // 0x47E150: the EDIT window's messages (keys, IME, clipboard paste).
-    LRESULT EditWndProc(HWND hWnd, UINT nMsg, WPARAM wParam, LPARAM lParam);
     // 0x47CE50: the buffer into the window text (password mask, length / byte limit, numeric range and
     // grouping, the scroll range); then the caret into view and the parent notified (2).
     void SyncTextFromBuffer();
+
+private:
+    // 0x47E150: the EDIT window's messages (keys, IME, clipboard paste).
+    LRESULT EditWndProc(HWND hWnd, UINT nMsg, WPARAM wParam, LPARAM lParam);
     // The scroll range of a multi-line box from the laid-out lines (part of SetText and
     // SyncTextFromBuffer).
     void UpdateScrollRange();

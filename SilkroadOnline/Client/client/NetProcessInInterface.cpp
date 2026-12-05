@@ -37,6 +37,7 @@
 #include "StringConvert.h"              // MultiToLWString
 #include "Data/LevelData.h"             // SLevelRecord
 #include "BSLib/BSDebug.h"              // BSDebugOutput
+#include "CNIFGuildIntroWnd.h"
 #include "CNIFGuildWnd.h"
 #include "CNIFFreeBattlePvp.h"
 #include "CNIFFreeBattlePvpSlot.h"
@@ -136,8 +137,6 @@ extern void (__thiscall* CIFTaxManagement_OnTaxCollected)(CIFWnd* pWnd, __int64 
 extern void (__thiscall* FortressMapWnd_RefreshWorldMap)(CIFWnd* pFortressWnd);                          // 0x75C070
 // 0x75CB60 (index RefreshSelectedInfo, owner unresolved): the fortress window shows the selected marker's info.
 extern void (__thiscall* RefreshSelectedInfo)(CGWnd* pFortressWnd);                                      // 0x75CB60
-// 0x5B7440 (CNIFGuildIntroWnd, index SetDialogData): the request block of the introduction window.
-extern void (__thiscall* CNIFGuildIntroWnd_SetEventInfo)(CNIFWnd* pWnd, SUIEventInfo* pInfo);            // 0x5B7440
 
 namespace
 {
@@ -1469,7 +1468,7 @@ namespace
                 CGInterface::CenterNifWndOnScreen(pIntro);
                 pIntro->SetVisible(1);
                 pIntro->RequestTailReorder();
-                CNIFGuildIntroWnd_SetEventInfo(pIntro, &info);
+                static_cast<CNIFGuildIntroWnd*>(pIntro)->SetIntroduction(&info);
             }
             break;
         }

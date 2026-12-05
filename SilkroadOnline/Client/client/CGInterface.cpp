@@ -15,6 +15,8 @@
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
+#include "PickObjectAtScreenPosition.h"
+#include "CIFJobRank.h"
 #include "CGuildManager.h"                   // g_guildManager (0x00EEEF70)
 #include "CIFChatViewer.h"
 #include "CIFCOS.h"
@@ -1897,7 +1899,6 @@ void CGInterface::CloseSimpleMsgBox(DWORD dwBoxId)
 extern void (__thiscall* CIFWholeChat_SetInventorySlot)(CIFWnd* pWnd, int nSlot);                // 0x7EF3E0
 extern void (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, int nCount);           // 0x7EF400
 extern void (__thiscall* CIFJobAlias_SetMode)(CIFWnd* pWnd, BYTE byMode, int nArg);              // 0x74B6C0
-extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);                     // 0x74D2E0
 extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
 extern void (__thiscall* CIFCompositeItemWnd_PopulateCompositeChoices)(CIFWnd* pWnd, int nArg);  // 0x7AF830
 
@@ -2530,7 +2531,7 @@ void CGInterface::ToggleJobActiveRankWnd(BYTE bOpen, int nJobType)
         if ( pWnd )
             return;
         pWnd = CreateSectionWindow(this, "JobActiveRank", WND_JOB_ACTIVE_RANK);
-        CIFJobRank_SetJobType(pWnd, nJobType);
+        static_cast<CIFJobRank*>(pWnd)->SetJobType((BYTE)nJobType);
         CenterWndAndSavePosition(WND_JOB_ACTIVE_RANK, NULL);
         pWnd->SetVisible(1);
         OnWndToggled(pWnd);
@@ -3508,6 +3509,7 @@ namespace
     const WORD kOpPetInventoryAction  = 0x703E;
     const WORD kOpPetInventoryDrop    = 0x703F;
     const WORD kOpSelectObject        = 0x7045;
+    const WORD kOpNameEffects         = 0x7402;
     const WORD kOpNpcClose            = 0x704B;
     const WORD kOpUseItem             = 0x704C;
     const WORD kOpChat                = 0x7025;
@@ -3568,6 +3570,18 @@ void CGInterface::SendSelectTargetPacket(DWORD dwTargetId)
         msg.BeginRead();
         SendNetMessage(&msg);
     }
+}
+
+// 0x78F700
+void CGInterface::SendNameEffects(BYTE byNameEffects)
+{
+    if ( !BeginNetRequest(kOpNameEffects, FALSE) )
+        return;
+    CMsgStreamBuffer msg(kOpNameEffects);
+    msg.BeginWrite();
+    msg << byNameEffects;
+    msg.BeginRead();
+    SendNetMessage(&msg);
 }
 
 // 0x78FF60
@@ -4837,9 +4851,6 @@ void CGInterface::UpdateFollowCamera()
 
 // --- the mouse paths: double click, object interaction, the NPC trade windows ---
 
-// 0x78EE20 (free, index PickObjectAtScreenPosition): the object under the screen point (x, y) (a 3x3 ray
-// grid); nFlags 1 also picks the objects marked unpickable.
-extern CIGIDObject* (__cdecl* PickObjectAtScreenPosition)(int x, int y, int nFlags);              // 0x78EE20
 // 0x811130 / 0x811310 (CIFCOSManager): activate the owned COS of type byType (FALSE: none) / give the
 // active COS the command byCommand with the argument byArg.
 extern BYTE  (__thiscall* CIFCOSManager_SelectCOSByType)(CIFWnd* pWnd, BYTE byType);                // 0x811130
@@ -5148,8 +5159,6 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
 
 // --- the hotkey commands (config\command.txt ids) ---
 
-// 0x78F700 (CGInterface, index SendPacket7402Byte): send the name effect flags byNameEffects.
-extern void  (__thiscall* CGInterface_SendNameEffects)(CGInterface* pInterface, BYTE byNameEffects); // 0x78F700
 // 0x6A2B60 (CIFAction, the action panel of the main popup): its cooldown.
 class CIFAction;
 extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
@@ -5383,8 +5392,8 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
     case HOTKEY_NAME_EFFECT:
     {
         const BYTE byEffects = g_pLocalPlayer->GetNameEffects();
-        CGInterface_SendNameEffects(this, (byEffects & kNameEffectHidden) ? (BYTE)(byEffects & ~kNameEffectHidden)
-                                                                          : (BYTE)(byEffects | kNameEffectHidden));
+        SendNameEffects((byEffects & kNameEffectHidden) ? (BYTE)(byEffects & ~kNameEffectHidden)
+                                                        : (BYTE)(byEffects | kNameEffectHidden));
         break;
     }
     case HOTKEY_AUTO_POTION:
