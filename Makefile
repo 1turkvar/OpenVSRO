@@ -2061,6 +2061,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEventZoneRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMagicOptGroupRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorld.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\ModelResourceCache.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorldSlotArray.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SBlockCache.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SRegionCache.obj \

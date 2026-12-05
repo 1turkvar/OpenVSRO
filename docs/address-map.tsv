@@ -33317,3 +33317,8 @@ sro_client	0xa56570	sub_A56570	UnregisterSkillInstance
 sro_client	0xa5ade0	sub_A5ADE0	ScreenToWorldRay
 sro_client	0xa56230	sub_A56230	AttachHandleToActorActions
 sro_client	0xa560b0	sub_A560B0	SHealthUpdate::ReturnToPool
+sro_client	0x9eedf0	sub_9EEDF0	SRefCache<LString,CCompoundObj*>::FindValue
+sro_client	0x9eee50	sub_9EEE50	SRefCache<LString,CCompoundObj*>::ReleaseByName
+sro_client	0x9ef120	sub_9EF120	SRefCache<LString,CCompoundObj*>::AcquireByName
+sro_client	0x9ef0c0	sub_9EF0C0	AnimInstance_Release
+sro_client	0x9ef2f0	sub_9EF2F0	AnimInstance_Acquire

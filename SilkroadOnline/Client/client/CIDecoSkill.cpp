@@ -49,11 +49,9 @@
                                                 // ComputeAttachWorldPosition
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime / g_nFrameTickDelta
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
+#include "Landscape/MapEngine/ModelResourceCache.h" // the model instances (0x9EF0C0 / 0x9EF2F0)
 
 // --- unported callees (typed externs with their addresses) ------------------------------------------------
-// The model instance cache (free; also used by CCObjAnimation / CIDecoStopObj).
-extern ICompoundObj* AnimInstance_Acquire(LString* pPath, DWORD dwKey, int nFlags);  // 0x9EF2F0
-extern void          AnimInstance_Release(ICompoundObj* pAnim, LString* pKey);      // 0x9EF0C0
 // 0xA4A680 (index ComputeSkillAttachmentTransform, free; unported): the world transform (without the
 // position) of the target column pTarget on pOwner's model into *pTransform.
 extern void ComputeSkillAttachmentTransform(CICharactor* pOwner, const SSkillEffectTarget* pTarget,

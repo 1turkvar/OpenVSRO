@@ -7,11 +7,9 @@
 #include "EngineCommon/EngineMath.h"      // Vector3 / Matrix44 / NavTriangle (the ray / box test)
 #include "CGFXVideo3d.h"                // g_pCamera (0x0110F7EC): the view / projection and the viewport
 #include "SGFXCamera.h"
+#include "Landscape/MapEngine/ModelResourceCache.h" // the model instances (0x9EF0C0 / 0x9EF2F0)
 
 // ---- engine / module helpers (index names sub_*; typed externs for readability) ------------------
-// Resource-manager acquire/release of the engine model (free wrappers over the model cache).
-extern ICompoundObj* AnimInstance_Acquire(LString* pPath, DWORD dwKey, int nFlags);  // 0x9EF2F0
-extern void          AnimInstance_Release(ICompoundObj* pAnim, LString* pKey);      // 0x9EF0C0
 
 
 namespace
