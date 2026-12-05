@@ -1699,6 +1699,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CITeleportGate.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CISkillObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client${C}.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EquipGearByLevel.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIntLerp.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMovementCtl.obj \
