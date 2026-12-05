@@ -38,7 +38,7 @@
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGameProcessView.h"                   // g_pGameProcess (0x00EED870)
 #include "SInterfaceNetSenderView.h"           // g_InterfaceNetSender (0x00EECBF4)
-#include "SNPCWindowView.h"                     // the NPC window's talk target (control 30)
+#include "CIF_NPCWindow.h"                      // the NPC window (control 30)
 #include "CICATStruct.h"                        // g_CICATStructRuntimeClass
 #include "CICGuard.h"                           // g_CICGuardRuntimeClass
 #include "CICNPC.h"                             // g_CICNPCRuntimeClass
@@ -3034,8 +3034,6 @@ void CGInterface::ToggleEnchantWnd(int bShow)
 
 // CIFQuestReward (38): the reward window is open.
 extern bool (__thiscall* CIFQuestReward_IsOpen)(CGWnd* pWnd);         // 0x6E4A60
-// CIF_NPCWindow (30): hide the storage windows the NPC opened.
-extern void (__thiscall* CIF_NPCWindow_HideStorageWindows)(CIFWnd* pWnd);   // 0x7058C0
 
 namespace
 {
@@ -3097,7 +3095,7 @@ void CGInterface::HandleEscape()
     }
     if ( m_by7B4 )
     {
-        CIF_NPCWindow_HideStorageWindows(m_windows.FindValueByKey(WND_NPC, true));
+        static_cast<CIF_NPCWindow*>(m_windows.FindValueByKey(WND_NPC, true))->HideStorageWindows();
         m_windows.FindValueByKey(WND_STORAGE, true)->CloseWindow();
         return;
     }
@@ -3249,7 +3247,7 @@ void CGInterface::SendSelectTargetPacket(DWORD dwTargetId)
 {
     CGWnd* pNpcWnd = m_pWnd30;
     if ( pNpcWnd->IsVisible()
-         && reinterpret_cast<SNPCWindowView*>(pNpcWnd)->dwTalkTargetId == dwTargetId )
+         && static_cast<CIF_NPCWindow*>(pNpcWnd)->GetNpcUniqueId() == dwTargetId )
     {
         SetActionFlag(0);
         return;
@@ -4523,8 +4521,6 @@ void CGInterface::UpdateFollowCamera()
 // 0x78EE20 (free, index PickObjectAtScreenPosition): the object under the screen point (x, y) (a 3x3 ray
 // grid); nFlags 1 also picks the objects marked unpickable.
 extern CIGIDObject* (__cdecl* PickObjectAtScreenPosition)(int x, int y, int nFlags);              // 0x78EE20
-// 0x704050 (CIF_NPCWindow, index GetNpcName): the localized name of the NPC the window talks with.
-extern const LWString* (__thiscall* CIF_NPCWindow_GetNpcName)(CGWnd* pNpcWnd);                     // 0x704050
 // 0x811130 / 0x811310 (CIFCOSManager): activate the owned COS of type byType (FALSE: none) / give the
 // active COS the command byCommand with the argument byArg.
 extern BYTE  (__thiscall* CIFCOSManager_SelectCOSByType)(CIFWnd* pWnd, BYTE byType);                // 0x811130
@@ -4801,7 +4797,7 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
             }
             pTradeWnd = m_windows.FindValueByKey(WND_NPC_STORE, true);
             pTradeWnd->SetVisible(1);
-            static_cast<CIFStoreForPackage*>(pTradeWnd)->SetTitleText(*CIF_NPCWindow_GetNpcName(m_pWnd30));
+            static_cast<CIFStoreForPackage*>(pTradeWnd)->SetTitleText(*static_cast<CIF_NPCWindow*>(m_pWnd30)->GetNpcName());
             POINT pt;
             pTradeWnd->GetPosition(&pt);
             pTradeWnd->MoveToAlias(pt.x, pt.y);
@@ -5574,7 +5570,7 @@ void CGInterface::OnMessageBoxResult(int nMsgType, int nAnswer, LWString* pName,
     case CIFMessageBox::MSGBOX_SET_REBIRTH_POINT:
         if ( nAnswer == 1 )
         {
-            const DWORD dwNpcId = reinterpret_cast<SNPCWindowView*>(GetChildById(WND_NPC))->dwTalkTargetId;
+            const DWORD dwNpcId = static_cast<CIF_NPCWindow*>(GetChildById(WND_NPC))->GetNpcUniqueId();
             if ( BeginNetRequest(kOpRebirthAtNpc, FALSE) )
             {
                 CMsgStreamBuffer msg(kOpRebirthAtNpc);

@@ -15,6 +15,8 @@
 #include "CNGFontTexture.h"
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
 #include "CIFFrame.h"
+#include "CIF_NPCWindow.h"                      // the NPC window (30) and its talk panel
+#include "CIF_NPCTalk.h"
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CMessageBoxManager.h"
@@ -61,12 +63,6 @@ class CGuildManager;
 extern CGuildManager g_guildManager;             // 0x00EEEF70
 extern LWString* (__thiscall* CGuildManager_GetGuildName)(CGuildManager* pMgr, LWString* pOut);   // 0x9A2D70
 extern void (__thiscall* CGuildManager_SetGuildName)(CGuildManager* pMgr, LWString strName);       // 0x9A2E30
-// The NPC window (CIF_NPCWindow, interface 30) and its talk panel (CIF_NPCTalk).
-class CIF_NPCTalk;
-extern CIF_NPCTalk* (__thiscall* CIF_NPCWindow_GetTalk)(CIFWnd* pWnd);                      // 0x703FC0 (inline)
-extern BOOL (__thiscall* CIF_NPCTalk_HasMenu)(CIF_NPCTalk* pTalk, BYTE byMenu);            // 0x5B9180
-extern void (__thiscall* CIF_NPCTalk_ShowNpcMenu)(CIF_NPCTalk* pTalk);                     // 0x701540
-extern void (__thiscall* CIF_NPCTalk_BuildSkillResetInfoMenu)(CIF_NPCTalk* pTalk, DWORD* pArg); // 0x701560
 
 namespace
 {
@@ -127,7 +123,6 @@ namespace
     enum { MEMBER_ONLINE = 0 };
     enum { POSITION_MASTER = 0 };
     // The NPC talk menu that a guild master change refreshes.
-    enum { NPC_MENU_GUILD = 15 };
     // CMessageBoxManager type of the nickname confirmation.
     enum { MSGBOX_TYPE_GUILD_NICKNAME = 23 };
     // The member's fortress role (SGuildMember::byAuthority) and its title text.
@@ -816,10 +811,10 @@ void CNIFGuildWnd::OnGuildUpdate(CMsgStreamBuffer* pMsg)
         else
             *pbyFlags = 0;
         CIFWnd* pNpcWindow = g_pCGInterface->GetNpcWindow();
-        if ( reinterpret_cast<CGWnd*>(CIF_NPCWindow_GetTalk(pNpcWindow))->IsVisible() )
+        if ( static_cast<CIF_NPCWindow*>(pNpcWindow)->GetTalk()->IsVisible() )
         {
-            DWORD dwArg = 1;
-            CIF_NPCTalk_BuildSkillResetInfoMenu(CIF_NPCWindow_GetTalk(g_pCGInterface->GetNpcWindow()), &dwArg);
+            int nIndex = 1;
+            static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowGuildSoldierAbilityMenu(&nIndex);
         }
     }
     if ( pGuild->byLevel == MAX_GUILD_LEVEL )
@@ -1176,9 +1171,9 @@ void CNIFGuildWnd::OnMemberUpdate(DWORD dwMemberId, BYTE byFlags, CMsgStreamBuff
             CIFWnd* pNpcWindow = g_pCGInterface->GetNpcWindow();
             if ( pNpcWindow->IsVisible() )
             {
-                CIF_NPCTalk* pTalk = CIF_NPCWindow_GetTalk(pNpcWindow);
-                if ( CIF_NPCTalk_HasMenu(pTalk, NPC_MENU_GUILD) )
-                    CIF_NPCTalk_ShowNpcMenu(pTalk);
+                CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(pNpcWindow)->GetTalk();
+                if ( pTalk->HasFunction(CIF_NPCTalk::FUNC_GUILD) )
+                    pTalk->ShowNpcMenu();
             }
             if ( g_charDependentData.HasAllianceGuilds() )
             {

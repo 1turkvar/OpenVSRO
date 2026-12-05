@@ -102,6 +102,7 @@ struct SGroupWorldConfig;
 struct SWorldMapGuideSection;
 struct SFmnTidGroupMapRecord;
 struct SGameWorldData;
+struct SRefShopTabGroupData;                  // Data/CRefShopTabGroupData.h
 struct SGameWorldConfigData;
 struct SEventData;
 struct SNpcCustomizationRecord;
@@ -251,6 +252,8 @@ public:
     // --- ref-object finders by id (CCObjAnimation / CIGIDObject) ---
     // 0x93F710: the character, item or teleport-building record of dwRefObjId; NULL when none.
     SObjectDefinition*         FindObjectRecordById(DWORD dwRefObjId);             // 0x93F710
+    // 0x93FA50 (index GetShopTabRecord): the record of the shop tab group dwId (map +0x368); NULL.
+    SRefShopTabGroupData*      FindShopTabGroupData(DWORD dwId);                   // 0x93FA50
     // 0x8CB810 (inline accessor): the item records by ref id (+0x258).
     LMap<DWORD, CItemData*>::Type* GetItemDataMap();                               // 0x8CB810
     // 0x946380: the item id of the wide code name pszCodeName (0 when unknown).
@@ -320,6 +323,16 @@ public:
     void                       AssignShopNpcIdsToItems();                          // 0x9413F0
     // 0x926240 (index name FindRecordByField24): the shop group of the NPC dwNpcId; NULL if none.
     CRefShopGroupData*         FindShopGroupByNpcId(DWORD dwNpcId);                // 0x926240
+    // --- the NPC talk panel's lookups (CIF_NPCTalk) ---
+    // 0x926990 (index FindRecordIdByField20): the teleport whose gate / NPC object is dwRefObjId (a
+    // linear search of +0x41C); 0 when none.
+    DWORD                      FindTeleportIdByObjectId(DWORD dwRefObjId);         // 0x926990
+    // 0x926D50 (index FindRecordByNameMap464): the quest of the code name strCodeName (a linear
+    // search of +0x464); NULL when none.
+    CQuestData*                FindQuestByCodeName(LWString strCodeName);          // 0x926D50
+    // 0x9271E0 (index FindMapCategoryByLocalName): the siege fortress whose strText20 is strName (a
+    // linear search of +0x548); NULL when none.
+    SSiegeFortressRecord*      FindSiegeFortressByText20(LWString strName);        // 0x9271E0
 
     // --- siege fortresses ---
     // 0x8CB9E0 (inline): the fortress records (+0x548).
@@ -331,6 +344,13 @@ public:
     BYTE                       IsFortressWarActive(DWORD dwFortressId);            // 0x939A60
     // 0x939F70 (index name GetWStringAt1448): the owner guild of the fortress; L"" when none.
     LWString                   GetFortressGuildName(DWORD dwFortressId);           // 0x939F70
+    // 0x93A390 (index FindRecordPtrAt2952): the bless buffs of the fortress dwFortressId (map +0xB88);
+    // NULL if none.
+    LVector<SSiegeBlessBuff*>::Type* FindSiegeBlessBuffs(DWORD dwFortressId);      // 0x93A390
+    // 0x93A3F0 (index GetMapEntryByKey): the game world wWorldId (map +0x590); NULL if none.
+    SGameWorldData*            FindGameWorldData(WORD wWorldId);                   // 0x93A3F0
+    // 0x93A550 (index FindRecordAt1508): the value of dwKey in m_map5E4; 0 if none.
+    DWORD                      GetMap5E4Value(DWORD dwKey);                        // 0x93A550
     // 0x93A610 (index name FindKeyByWStringAt1448): the fortress owned by the guild strGuildName; 0.
     DWORD                      FindFortressIdByGuildName(LWString strGuildName);   // 0x93A610
 
@@ -363,6 +383,11 @@ public:
     // NULL if none.
     SStructNameRecord*         FindStructure(BYTE byZoneId);                       // 0x938A10
     // 0x9373B0 / 0x937410: the group-world config record of dwId (map +0x854) / add one.
+    // 0x9370D0 / 0x937130 / 0x937190 (index FindRecordAt1052 / 1064 / 1076): the teleport (map
+    // +0x41C), the teleport link (+0x428), the teleport building (+0x434) of dwId; NULL if none.
+    CTeleportData*             FindTeleportData(DWORD dwId);                       // 0x9370D0
+    CTeleportLink*             FindTeleportLink(DWORD dwId);                       // 0x937130
+    CTeleportBuilding*         FindTeleportBuilding(DWORD dwId);                   // 0x937190
     SGroupWorldConfig*         FindRecordAt2132(DWORD dwId);                       // 0x9373B0
     void                       InsertRecordAt2132(DWORD dwId, SGroupWorldConfig* pRecord); // 0x937410
     // 0x927350: the id of the map category (siege fortress) named strCodeName.

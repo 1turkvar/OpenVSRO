@@ -10,6 +10,8 @@
 #include "CIFStallSlot.h"
 #include "CIFCOS.h"                             // the COS window (120)
 #include "CIFCOSInventory.h"
+#include "CIF_NPCWindow.h"                      // the NPC window (30) and its talk panel
+#include "CIF_NPCTalk.h"
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CSOItem.h"
@@ -39,7 +41,6 @@ extern SGWndRuntimeClass g_CIFDraggedStaticRuntimeClass;   // 0x00EE9518  CIFDra
 
 // --- unported callees ---
 class CIFMainPopup;
-class CIFNPCTalk;
 class CNIFWnd;
 // CIFMainPopup (unported): the inventory panel (this window).
 extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                   // 0x6A1D20
@@ -49,21 +50,6 @@ extern int (__thiscall* CIFDraggedStatic_GetDragId)(CGWnd* pDragged);           
 extern int (__thiscall* CIFEquipment_GetAvatarItemIndex)(CGWnd* pEquipment, CSOItem* pItem);          // 0x6AB7D0
 // CIFStorageRoom (unported): the item of storage tab nTab, slot nSlot.
 extern CSOItem* (__thiscall* CIFStorageRoom_GetItem)(CIFWnd* pStorage, int nTab, int nSlot);          // 0x6CCD00
-// 0x703FC0 (index GetField0x7C8, inline getter, owner unresolved): the NPC talk object of window 30.
-extern CIFNPCTalk* (__thiscall* GetField0x7C8)(CIFWnd* pWnd30);                                       // 0x703FC0
-// 0x6FC910 (CIFNPCTalk, index GetDiscountedPrice): n64Price changed by the talk's discount percent
-// (bIncrease: raised instead of lowered).
-extern __int64 (__thiscall* CIFNPCTalk_GetDiscountedPrice)(CIFNPCTalk* pTalk, __int64 n64Price,
-                                                           bool bIncrease);                           // 0x6FC910
-// The NPC talk's price block (+0x7F8, unported): the sell-price rate in percent at +0x0C.
-struct SNpcTalkPriceInfo
-{
-    BYTE  abyReserved[0x0C];
-    short nSellRatePercent;     // +0x0C
-};
-C_ASSERT(offsetof(SNpcTalkPriceInfo, nSellRatePercent) == 0x0C);
-// 0x6F7460 (index GetAddrField0x7F8, inline, owner unresolved): the talk's price block.
-extern SNpcTalkPriceInfo* (__thiscall* GetAddrField0x7F8)(CIFNPCTalk* pTalk);                        // 0x6F7460
 // The storage windows (CIFStorageRoom 19 / the guild storage 145, unported): the fields read here.
 struct SIFStorageRoomView
 {
@@ -440,9 +426,9 @@ void CIFInventory::OpenBuybackDialog(CSOItem* pItem, CIFSlotWithHelp* pSlot)
 
     // The buy-back price is the sell price, at least what the NPC's discount makes of it.
     unsigned __int64 n64Price = pRecord->qwSellPrice;
-    if ( CIFNPCTalk* pTalk = GetField0x7C8(g_pCGInterface->GetNpcWindow()) )
+    if ( CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk() )
     {
-        const DWORD dwDiscounted = (DWORD)CIFNPCTalk_GetDiscountedPrice(pTalk, (__int64)n64Price, false);
+        const DWORD dwDiscounted = (DWORD)pTalk->GetDiscountedPrice((__int64)n64Price, false);
         if ( n64Price <= dwDiscounted )
             n64Price = dwDiscounted;
     }
@@ -476,7 +462,7 @@ void CIFInventory::OpenSellDialog(CIFSlotWithHelp* pSlot, int nSlotKind)
     DestroyItemDialog();
     GetParent()->RequestTailReorder();
     g_pCGInterface->RaiseOverlayWindows();
-    CIFNPCTalk* pTalk = GetField0x7C8(g_pCGInterface->GetNpcWindow());
+    CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk();
     CSOItem* pItem = pSlot->GetSlotObject();
     if ( !pItem )
         return;
@@ -486,7 +472,7 @@ void CIFInventory::OpenSellDialog(CIFSlotWithHelp* pSlot, int nSlotKind)
     SItemRecord* pRecord = pItem->GetRefObjData();
     const __int64 n64SellPrice = (__int64)pRecord->qwSellPrice;
     if ( pTalk )
-        m_pItemDialog->m_fDiscountRate = (float)((double)GetAddrField0x7F8(pTalk)->nSellRatePercent / 100.0);
+        m_pItemDialog->m_fDiscountRate = (float)((double)(short)pTalk->GetRequest()->wField0C / 100.0);
     m_pItemDialog->SetUnitPrice(pItem->IsRepairable() ? n64SellPrice : 1);
     m_pItemDialog->m_dwItemRefId = pItem->m_dwRefItemId;
 
