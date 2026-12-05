@@ -2966,3 +2966,233 @@ char CIFSlotWithHelp::OpenStorageExpansionBox(SItemRecord* pRecord, int nSlot)
     pBox->LayoutButtons();
     return 1;
 }
+
+// --- the tooltip assembly (ShowTooltip, AppendItemHelp, AppendEquipmentHelp) ---------------------
+namespace
+{
+    // The slot kinds whose tooltip is the item help (ShowTooltip).
+    bool IsItemHelpKind(DWORD dwKind)
+    {
+        switch ( dwKind )
+        {
+        case 15: case 19: case 26: case 33: case 51: case 53: case 69: case 70: case 71: case 78:
+        case 82: case 122: case 140: case 145: case 156: case 167: case 168: case 188: case 190:
+        case 192: case 304:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    // The second helper bubble (control 103) next to the first one: the set / socket lines.
+    CIFHelperBubbleWindow* GetSecondBubble()
+    {
+        return static_cast<CIFHelperBubbleWindow*>(g_pCGInterface->GetWindow103());   // 0x798DC0
+    }
+
+    // The hovered window is a package slot (CIFSlotWithHelpForPackage).
+    bool IsHoverPackageSlot()
+    {
+        return CGWnd::s_pHoverWindow->GetClassMetadataAddress() == &g_CIFSlotWithHelpForPackageRuntimeClass;
+    }
+}
+
+// 0x686DB0 (vslot 48): fill the helper bubble for the slot (the tooltip text, the skill / mastery /
+// action / item help) and place it next to the slot; the second bubble (set and socket lines) goes
+// to its right.
+void CIFSlotWithHelp::ShowTooltip()
+{
+    CIFHelperBubbleWindow* pBubble = g_pCGInterface->m_pHelperBubble;   // 0x798DB0
+    CIFHelperBubbleWindow* pBubble2 = GetSecondBubble();
+    pBubble->SetVisible(1);
+    pBubble->m_pTextBox->SetExtentAlias(200, 1);
+    // a package slot under the cursor places the bubble at its own rectangle
+    RECT rcSlot;
+    if ( IsHoverPackageSlot() )
+        CGWnd::s_pHoverWindow->GetRect(&rcSlot);
+    else
+        GetRect(&rcSlot);
+    m_bTooltipShown = 0;
+    pBubble->m_pTargetWnd = this;
+    pBubble->ResetBubble();
+    pBubble2->ResetBubble();
+
+    const DWORD dwKind = GetSlotKind();
+    if ( dwKind != SLOT_KIND_QUICKBAR )
+    {
+        if ( m_wstrTooltip.empty() || dwKind == 168 )
+        {
+            if ( dwKind == SLOT_KIND_SKILL_2 || dwKind == SLOT_KIND_SKILL )
+            {
+                AppendSkillDetails(pBubble);
+            }
+            else if ( dwKind == SLOT_KIND_HOVER_TEXTURE )
+            {
+                if ( GetHelpTargetId() )
+                    AppendMasteryHelp(pBubble);
+            }
+            else if ( dwKind == SLOT_KIND_HOVER_TEXTURE_2 )
+            {
+                AppendHelpText(pBubble);
+            }
+            else if ( dwKind == SLOT_KIND_ACTION )
+            {
+                AppendFortressPortalCooldown(pBubble);
+            }
+            else if ( IsItemHelpKind(dwKind) || IsHoverPackageSlot() )
+            {
+                if ( dwKind != 168 || m_pItem )
+                    AppendItemHelp(pBubble);
+                else if ( m_wstrTooltip.empty() )
+                    pBubble->SetVisible(0);
+                else
+                    pBubble->SetTipText(m_wstrTooltip, 0, 0xFFFFFFFF, 1);
+            }
+        }
+        else
+        {
+            pBubble->SetTipText(m_wstrTooltip, 0, 0xFFFFFFFF, 1);
+        }
+        pBubble->ResizeToText();
+        pBubble->PositionNear(&rcSlot, 0);
+        pBubble->SetVisible(1);
+    }
+    else
+    {
+        const DWORD dwSubKind = GetSubKind();
+        if ( !m_wstrTooltip.empty() )
+        {
+            pBubble->SetTipText(m_wstrTooltip, 0, 0xFFFFFFFF, 1);
+        }
+        else if ( dwSubKind == SLOT_KIND_SKILL_2 || dwSubKind == SLOT_KIND_SKILL )
+        {
+            if ( GetHelpTargetId() )
+                AppendSkillDetails(pBubble);
+        }
+        else if ( dwSubKind == SLOT_KIND_ACTION )
+        {
+            AppendFortressPortalCooldown(pBubble);
+        }
+        else if ( dwSubKind == SLOT_KIND_REUSE_ITEM || dwSubKind == SLOT_KIND_REUSE_ITEM_2 || dwSubKind == 15
+                  || dwSubKind == 19 || dwSubKind == 145 || dwSubKind == SLOT_KIND_RENT_ITEM )
+        {
+            AppendItemHelp(pBubble);
+        }
+        pBubble->ResizeToText();
+        pBubble->PositionNear(&rcSlot, 0);
+    }
+
+    pBubble->RequestTailReorder();
+    if ( !pBubble->m_nTextWidth )
+        pBubble->SetVisible(0);
+    pBubble2->ResizeToText();
+    if ( !pBubble2->m_nTextWidth )
+    {
+        pBubble2->SetVisible(0);
+        return;
+    }
+    // the second bubble: right of the first one (the slot's width and 16 pixels further), not
+    // further left or up than the slot
+    RECT rcSecond;
+    pBubble->GetRect(&rcSecond);
+    rcSecond.right += rcSlot.right + 16;
+    if ( rcSecond.left >= rcSlot.left )
+        rcSecond.left = rcSlot.left;
+    if ( rcSecond.top >= rcSlot.top )
+        rcSecond.top = rcSlot.top;
+    pBubble2->PositionNear(&rcSecond, 0);
+    pBubble2->SetVisible(1);
+    pBubble2->RequestTailReorder();
+}
+
+// 0x686C50: the item help of m_pItem: equipment, expendables and COS items each with their
+// builders, then the alchemy yield and the rental terms.
+void CIFSlotWithHelp::AppendItemHelp(CIFHelperBubbleWindow* pBubble)
+{
+    if ( !m_pItem || (m_pItem->GetObjectFlags() & 1) == 0 || !m_pItem->GetRefObjData() )
+        return;
+    STypeID type(m_pItem->GetRefObjData()->wTypeBits);
+    // the related-item tooltip shows the set bonus of the equipped pieces
+    const bool bRelated = GetSlotKind() == SLOT_KIND_REUSE_ITEM_2
+                          || (GetSlotKind() == SLOT_KIND_QUICKBAR && GetSubKind() == SLOT_KIND_REUSE_ITEM_2);
+    m_pItem->UpdateSetBonus(bRelated);
+    if ( !type.Bionic() && type.GetTID1() == 3 && type.GetTID2() == 1 )   // equipment
+    {
+        AppendEquipmentHelp(pBubble);
+        AppendAlchemyRondoYield(pBubble);
+        AppendRentalInfo(pBubble);
+        return;
+    }
+    if ( type.IsExpendable() )
+    {
+        AppendMiscItemHelp(pBubble);
+        AppendAlchemyRondoYield(pBubble);
+        AppendRentalInfo(pBubble);
+        return;
+    }
+    if ( type.IsCosItem() )
+    {
+        if ( type.IsTypeId_3_2_1() )
+        {
+            AppendCosItemHelp(pBubble);
+            AppendRentalInfo(pBubble);
+            return;
+        }
+        if ( type.IsTypeId_3_2_2() )
+        {
+            AppendSpecialConsumableHelp(pBubble);
+            AppendRentalInfo(pBubble);
+            return;
+        }
+        if ( type.IsTypeId_3_2_3_1() )
+            AppendMiscItemHelp(pBubble);
+    }
+    AppendRentalInfo(pBubble);
+}
+
+// 0x685F20: the equipment help by TypeID3 (armor, shield, accessory, weapon, job suit, avatar,
+// time-limited); the second bubble gets the set lines of a high-rarity item and the sockets.
+void CIFSlotWithHelp::AppendEquipmentHelp(CIFHelperBubbleWindow* pBubble)
+{
+    SItemRecord* pRecord = m_pItem->GetRefObjData();
+    const WORD wTypeBits = pRecord->wTypeBits;
+    if ( pRecord->dwSetId )
+        m_pItem->ApplyAllStatRolls(wTypeBits);
+    if ( GetSlotKind() == 188 )
+        m_pItem->ApplyAllStatRolls(wTypeBits);
+    STypeID type(wTypeBits);
+    switch ( type.GetTID3() )
+    {
+    case 1: case 2: case 3: case 9: case 10: case 11:
+        AppendArmorHelp(pBubble);
+        break;
+    case 4:
+        if ( type.GetTID4() == 1 || type.GetTID4() == 2 )
+            AppendShieldHelp(pBubble);
+        break;
+    case 5: case 12:
+        AppendAccessoryHelp(pBubble);
+        break;
+    case 6:
+        AppendWeaponHelp(pBubble);
+        break;
+    case 7:
+        AppendJobSuitHelp(pBubble);
+        break;
+    case 13:
+        AppendAvatarItemHelp(pBubble);
+        break;
+    case 14:
+        AppendSpecialEquipmentHelp(pBubble);
+        break;
+    default:
+        break;
+    }
+    CIFHelperBubbleWindow* pBubble2 = GetSecondBubble();
+    pBubble2->ResetBubble();
+    pBubble2->m_pTextBox->SetExtentAlias(200, 1);
+    if ( CSOItem::IsHighRarity(pRecord) )
+        AppendEquipmentSetHelp(pBubble2);
+    if ( GetSlotObject()->HasMagicOptions() )
+        AppendSocketHelp(pBubble2);
+}

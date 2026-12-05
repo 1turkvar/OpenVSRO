@@ -26392,3 +26392,6 @@ sro_client	0x666d10	sub_666D10	STypeID::IsTypeId_3_3_9
 sro_client	0x666f00	sub_666F00	STypeID::IsTypeId_3_3_12_2
 sro_client	0x666f40	sub_666F40	STypeID::IsTypeId_3_3_12_5
 sro_client	0x666f80	sub_666F80	STypeID::IsTypeId_3_3_12_7
+sro_client	0x686db0	sub_686DB0	CIFSlotWithHelp::ShowTooltip
+sro_client	0x686c50	sub_686C50	CIFSlotWithHelp::AppendItemHelp
+sro_client	0x685f20	sub_685F20	CIFSlotWithHelp::AppendEquipmentHelp
