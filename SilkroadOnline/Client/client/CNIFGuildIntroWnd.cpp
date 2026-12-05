@@ -1,6 +1,9 @@
 #include "CNIFGuildIntroWnd.h"
 #include "CNIFEdit.h"
 #include "CNIFStatic.h"
+#include "CNIFButton.h"
+#include "CICPlayer.h"                          // g_pLocalPlayer (SetIntroduction)
+#include "CCharacterDependentData.h"            // g_charDependentData (SetIntroduction)
 #include "SUIEventInfo.h"
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CGame.h"                              // m_pStringCheck
@@ -120,4 +123,23 @@ void CNIFGuildIntroWnd::OnConfirmClicked()
     else
         g_InterfaceNetSender.SendUIEvent(m_pEventInfo);
     SetVisible(0);
+}
+
+// 0x5B7440
+void CNIFGuildIntroWnd::SetIntroduction(const SUIEventInfo* pInfo)
+{
+    m_pEventInfo->dwField00  = pInfo->dwField00;
+    m_pEventInfo->strText    = pInfo->strText;
+    m_pEventInfo->dwSenderId = pInfo->dwSenderId;
+
+    const bool bMaster = g_charDependentData.IsGuildMemberWithRole1(g_pLocalPlayer->GetCharName());
+    if ( bMaster )
+        m_pEdit->RemoveEditStyle(CNIFEdit::EDIT_STYLE_READ_ONLY);
+    else
+        m_pEdit->AddEditStyle(CNIFEdit::EDIT_STYLE_READ_ONLY);
+    static_cast<CNIFButton*>(FindChildById(CONTROL_CONFIRM))->SetEnabled(bMaster);
+
+    m_pEdit->SetText(m_pEventInfo->strText.c_str());
+    m_pEdit->SyncTextFromBuffer();
+    m_pEdit->SetFocusWindow();
 }
