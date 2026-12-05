@@ -35632,3 +35632,8 @@ sro_client	0x75d790	sub_75D790	CIFFortressMapFrame::VirtualHook40 (jump thunk to
 sro_client	0x4f8890	sub_4F8890	HandleFlagWarStatusPacket
 sro_client	0x4f3310	sub_4F3310	LoadEventActionScript
 sro_client	0x8a7820	sub_8A7820	CNetProcessIn::OnNpcRecordsEnd (inline record reader)
+sro_client	0x8ba1d0	sub_8BA1D0	CQuestManager::GetObjectiveIds (list copy, inlined at its callers)
+sro_client	0x43a3c0	sub_43A3C0	std::operator+ (the "data\\" prefix of CMapLoader names)
+sro_client	0x43c860	sub_43C860	CAutoFileManager::CreateObject
+sro_client	0x43c9c0	sub_43C9C0	CAutoFileManager::LoadDll
+sro_client	0x4ad9e0	sub_4AD9E0	CreateDirectoryTreeForPath
