@@ -45,6 +45,8 @@ extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterf
 extern void (__thiscall* CIFEquipment_ConsumeEquippedItem)(CIFWnd* pEquipment, int nParam);       // 0x6AE4E0
 // 0x6A1EA0 (CIFMainPopup): refresh its party panel (+0x7CC, CIFParty::RefreshParty 0x6D6640).
 extern void (__thiscall* CIFMainPopup_RefreshParty)(CIFMainPopup* pPopup);                         // 0x6A1EA0
+// 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
+extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // 0x6A1D20 (CIFMainPopup): the inventory panel of the main popup.
 extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);             // 0x6A1D20
 // 0x7B60A0 (CIFPlayerMiniInfo, index RefreshPkPenaltyTooltip): the PK tooltip of the player window (11).
@@ -97,6 +99,8 @@ namespace
     const BYTE  EXCHANGE_OFFER_ITEM     = 1;        // OnExchangeOwnOffer kinds
     const int   EQUIPMENT_SLOT_COUNT    = 13;       // inventory slots of the messages count the equipment
     const BYTE  SILK_RESULT_FAILURE     = 0xFF;     // OnSilkResult
+    const UINT  CONTROL_NOTIFY          = 20;       // CGInterface panel: CIFNotify (inline 0x777BF0)
+    const WORD  ERROR_GUILD_SECESSION_PENALTY = 0x4C3C;   // OnGuildCreated: the remaining penalty follows
     const BYTE  EXCHANGE_OFFER_GOLD     = 2;
     const BYTE  GUILD_WAR_LIST_ADD      = 0;        // OnGuildWarListChange operations
     const BYTE  GUILD_WAR_LIST_REMOVE   = 1;
@@ -1055,4 +1059,46 @@ void CNetProcessIn::OnSilkResult(CMsgStreamBuffer* pMsg)
     wchar_t szText[256];
     swprintf_s(szText, 256, g_TextStringManager.GetText(s_apszSilkTexts[byKind])->c_str(), dwAmount);
     g_pCGInterface->ShowSystemMessageByType(0, szText);
+}
+
+// 0x8852C0 [0xB0F0]
+void CNetProcessIn::OnGuildCreated(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        g_charDependentData.ReadGuildData(pMsg);
+        CIF_NPCTalk_ShowNpcMenu(CIF_NPCWindow_GetTalk(g_pCGInterface->GetNpcWindow()));
+        static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RefreshGuildInfo();
+        static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RebuildMemberList();
+        wchar_t szText[256];
+        swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILD_CREATE_RESULT")->c_str(),
+                   g_charDependentData.GetGuild()->strName.c_str());
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+        LWString strNotice(szText, wcslen(szText));
+        // inline 0x777BF0: the notify window (20) shows the text.
+        CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true), &strNotice);
+        CIFMainPopup_RefreshParty(g_pCGInterface->GetMainPopup());
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError == ERROR_GUILD_SECESSION_PENALTY )
+        {
+            // The remaining penalty time: days, hours, minutes.
+            DWORD dwSeconds = 0;
+            *pMsg >> dwSeconds;
+            DWORD dwHours = dwSeconds / 60 / 60;
+            wchar_t szText[256];
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILD_SECESSION_PENALTY")->c_str(),
+                       dwHours / 24, dwHours % 24, dwSeconds / 60 % 60);
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+        }
+        else
+        {
+            g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+        }
+    }
 }

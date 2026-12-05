@@ -181,6 +181,8 @@ public:
     void OnSilkResult(CMsgStreamBuffer* pMsg);
     // 0x8832A0 [0x0FFC]: the client network's server notice as a system message (the message is skipped).
     void OnServerNotice(CMsgStreamBuffer* pMsg);
+    // 0x8852C0 [0xB0F0]: result 1 the new guild (data, windows, notice), 2 an error (0x4C3C: the penalty time).
+    void OnGuildCreated(CMsgStreamBuffer* pMsg);
     // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the
     // local player's guild / grant name / siege authority set; a pending master release vote shows its notice.
     void ApplyGuildInfoBlock(CMsgStreamBuffer* pMsg);

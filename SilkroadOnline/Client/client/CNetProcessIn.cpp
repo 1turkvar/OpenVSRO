@@ -190,7 +190,7 @@ namespace
         { 0xB0E4, NULL },  // 0x88A130
         { 0xB0E5, NULL },  // 0x8830F0
         { 0xB0E6, &CNetProcessIn::OnPrevJobInfo },
-        { 0xB0F0, NULL },  // 0x8852C0
+        { 0xB0F0, &CNetProcessIn::OnGuildCreated },
         { 0x38F5, NULL },  // 0x887330
         { 0xB0F1, &CNetProcessIn::OnGuildNpcMenuResult },
         { 0xB0F8, &CNetProcessIn::OnGuildDataRefresh },
