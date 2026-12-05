@@ -71,7 +71,8 @@ public:
     void ApplyPaymentData(CRefPricePolicyOfItem* pPrice);
 
 public:
-    DWORD                                       m_dwReserved04;     // +004 never written
+    // +004: compiler padding after the vptr (m_Payment / m_llPreviousCost hold __int64, so the
+    // class is 8-aligned and MSVC pads the vfptr to 8); never written.
     SRefPackageItemData                         m_Data;             // +008
     LVector<CRefScrapOfPackageItemData*>::Type  m_vecItems;         // +0BC
     SPackagePaymentData                         m_Payment;          // +0D0 (8-aligned)

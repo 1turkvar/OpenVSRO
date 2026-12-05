@@ -188,11 +188,13 @@ D3DXMATRIX* CCameraScenario::BuildFrame(float /*fTime*/, const WORD* /*pwRegionI
     D3DXMatrixMultiply(&matRotation, &matPitchYaw, &matRoll);
     pFrame->matRotation = matRotation;
 
-    pFrame->vEye = *pvLookAt;
+    // The eye goes in the translation row of the matrix (+0x48).
     pFrame->vToEye = camera.vEye - *pvLookAt;
     D3DXVec3Normalize(&pFrame->vToEye, &pFrame->vToEye);   // Vector3::Normalize 0x410CD0
     pFrame->vToEye *= pfTrack[3];
-    pFrame->vEye += pFrame->vToEye;
+    pFrame->matRotation._41 = pvLookAt->x + pFrame->vToEye.x;
+    pFrame->matRotation._42 = pvLookAt->y + pFrame->vToEye.y;
+    pFrame->matRotation._43 = pvLookAt->z + pFrame->vToEye.z;
 
     if ( nKind == FRAME_BETWEEN )
     {

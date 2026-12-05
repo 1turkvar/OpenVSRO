@@ -126,9 +126,10 @@ public:
     // BuildItemReferenceLists 0x93A830. See CItemData.cpp for the defer note.
     int CollectReferences(LVector<SItemReferenceEntry>::Type* pOutRefs);
 
-private:
-    DWORD               m_dwPad4;       // +04 never written (vptr is at +00)
-    SItemExtraData*     m_pExtra;       // +08 expression-object trees (NULL unless the item has them)
+public:
+    // +04: compiler padding after the vptr (the record holds __int64 members, so the class is
+    // 8-aligned and MSVC pads the vfptr to 8); never written.
+    SItemExtraData*     m_pExtra;      // +08 expression-object trees (NULL unless the item has them)
     DWORD               m_dwPadC;       // +0C never written
     SItemRecord         m_record;       // +10
 };

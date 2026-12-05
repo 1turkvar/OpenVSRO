@@ -66,8 +66,9 @@ public:
     // (leftover register; the only caller, 0x93EC90, ignores it).
     DWORD Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
 
-private:
-    DWORD               m_dwPad4;       // +04 never written
+public:
+    // +04: compiler padding after the vptr (the record holds __int64 members, so the class is
+    // 8-aligned and MSVC pads the vfptr to 8); never written.
     SCharacterRecord    m_record;       // +08
 };
 

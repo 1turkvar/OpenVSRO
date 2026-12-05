@@ -76,8 +76,7 @@ BOOL SItemRecord::HasModelFile() const
 
 // 0x974A00
 CItemData::CItemData()
-    : m_dwPad4(0)
-    , m_pExtra(NULL)
+    : m_pExtra(NULL)
     , m_dwPadC(0)
 {
     m_record.dwShopNpcID = 0;       // explicit in the original ctor (already zeroed by the record)

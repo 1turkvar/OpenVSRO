@@ -12,13 +12,12 @@ struct SCameraScenarioFrame
 {
     D3DXVECTOR3 vLookAt;       // +0x00
     D3DXVECTOR3 vToEye;        // +0x0C the direction to the eye times the camera distance
-    D3DXMATRIX  matRotation;   // +0x18 rotation x (pitch) * y (yaw) * z (roll); scaled by 0.5 for the
-                               //       in-between frames
-    D3DXVECTOR3 vEye;          // +0x48 vLookAt + vToEye
-    DWORD       dwReserved54;  // +0x54 not written
+    D3DXMATRIX  matRotation;   // +0x18 the gizmo's world matrix: rotation x (pitch) * y (yaw) * z (roll),
+                               //       scaled by 0.5 for the in-between frames; its translation row
+                               //       (_41.._43, +0x48) is the eye, vLookAt + vToEye
 };
 
 C_ASSERT(offsetof(SCameraScenarioFrame, vToEye)      == 0x0C);
 C_ASSERT(offsetof(SCameraScenarioFrame, matRotation) == 0x18);
-C_ASSERT(offsetof(SCameraScenarioFrame, vEye)        == 0x48);
+C_ASSERT(offsetof(SCameraScenarioFrame, matRotation._41) == 0x48);
 C_ASSERT(sizeof(SCameraScenarioFrame) == 0x58);

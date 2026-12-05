@@ -19,6 +19,8 @@ struct SCharacterListEntry
         DWORD dwRefItemId;    // +0x00 0: the slot is empty
         BYTE  byPlus;         // +0x04 the +N of the item
         BYTE  abReserved05[3];
+        DWORD dwReserved08;   // +0x08 not read (Deserialize 0x85E620 walks the slots at stride 12;
+                              //       the memset of the 9 slots is 0x6C)
     };
 
     // 0x85A380: no ref object, empty names, no worn items, no avatars (the other fields are left).

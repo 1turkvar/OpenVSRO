@@ -35,7 +35,6 @@ SCharacterRecord::SCharacterRecord()
 
 // 0x971C20
 CCharacterData::CCharacterData()
-    : m_dwPad4(0)
 {
 }
 

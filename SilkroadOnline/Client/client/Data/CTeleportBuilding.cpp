@@ -4,7 +4,6 @@
 
 // 0x976770
 CTeleportBuilding::CTeleportBuilding()
-    : m_dwPad4(0)
 {
     // m_record (SObjectDefinition base) constructs itself; dwTeleportParam left uninitialised to
     // match the original (quirk 2).
