@@ -1,4 +1,5 @@
 #include "CNIFAlchemySubWndType1.h"
+#include "CAlchemyMgr.h"
 #include "CIFSlotWithHelp.h"
 #include "CNIFGauge.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
@@ -20,13 +21,6 @@ extern BYTE g_CNIFAlchemySubWndType1MessageMap_D8ECF4;
 
 // 0x59CC80: hosts 17, 26 .. 29.
 const int CNIFAlchemySubWndType1::s_anSlotHostIds[SLOT_COUNT] = { 17, 26, 27, 28, 29 };
-
-// --- unported callees ---
-// CAlchemyMgr (the alchemy managers of CNIFAlchemyWnd, unported).
-class CAlchemyMgr;
-extern int   (__thiscall* CAlchemyMgr_CountRondoItems)(CAlchemyMgr* pManager);                         // 0x570D20
-extern void* (__thiscall* CAlchemyMgr_FindRondoSlot)(CAlchemyMgr* pManager);                           // 0x570DC0
-extern int   (__thiscall* CAlchemyMgr_TryLoadItem)(CAlchemyMgr* pManager, void* pSlot);                // 0x57A490
 
 namespace
 {
@@ -120,8 +114,8 @@ void CNIFAlchemySubWndType1::ResetDisjointingSlots()
     }
     SNIFAlchemyWndManagersView* pPane = reinterpret_cast<SNIFAlchemyWndManagersView*>(GetParent());
     CAlchemyMgr* pManager = pPane->mapManagers[kDisjointingManager];
-    if ( CAlchemyMgr_CountRondoItems(pManager) )
-        CAlchemyMgr_TryLoadItem(pManager, CAlchemyMgr_FindRondoSlot(pManager));
+    if ( CAlchemyMgr::CountRondo01Items() )
+        pManager->TryLoadItem(CAlchemyMgr::FindRondo01Slot());
     m_pGauge->m_fCurrent = 0.0f;
     m_pGauge->m_fTarget = 0.0f;
 }

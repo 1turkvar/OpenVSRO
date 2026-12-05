@@ -1837,6 +1837,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextStringManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TextUtil.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScreenPrimitives.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CAlchemyMgr.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CAlchemyMgrDecompAccessory.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CAlchemyMgrDecompEquipment.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CAlchemyMgrManufacturing.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CAlchemyMgrReinforce.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CAnimationCallback.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMod.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModDyVertex.obj \

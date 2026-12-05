@@ -235,6 +235,22 @@ struct SInterfaceNetSenderView
     void SendItemStateRequest(DWORD dwKind, DWORD dwRefItemId);
     // 0x821D80 (index SendOp7121): request 0x7121 {wShopGroupId}, the stock of the item mall shop.
     void SendItemMallStockRequest(WORD wShopGroupId);
+    // The alchemy requests of the CAlchemyMgr pages (pSlots: the inventory slots of the loaded items).
+    // 0x8210F0 (index SendAlchemyStart): the reinforce kind byKind (0 elixir, 1 attribute stone,
+    // 2 magic stone) of the loaded ingredient (CAlchemyMgrReinforce::SendPrepareRequest).
+    void SendAlchemyReinforceKind(BYTE byKind);
+    // 0x825830 (index SendAccessoryDecompositionSlots): byMode 2 disjoint *pSlots, 1 cancel (NULL).
+    void SendAccessoryDecomposition(BYTE byMode, LVector<BYTE>::Type* pSlots);
+    // 0x8259A0 (index SendEquipmentDecompositionSlots): dismantle *pSlots.
+    void SendEquipmentDecomposition(LVector<BYTE>::Type* pSlots);
+    // 0x825AE0 (index SendManufacturingSlots): byMode 2 manufacture from *pSlots.
+    void SendManufacturing(BYTE byMode, LVector<BYTE>::Type* pSlots);
+    // 0x825C50 (index SendReinforcementSlotVector): reinforce with an elixir: byKind 3 for a 3/3/10/1
+    // or 3/2/3/1 ingredient, 8 for a 3/3/10/4 one.
+    void SendReinforcement(LVector<BYTE>::Type* pSlots, BYTE byKind);
+    // 0x825DC0 (index SendAdvancedReinforcementSlotVector): the attribute (1) / magic (2) stone
+    // reinforcement.
+    void SendStoneReinforcement(LVector<BYTE>::Type* pSlots, BYTE byKind);
     // 0x823350 (index SendPacket751A): request 0x751A, summon the party member dwPlayerId.
     void SendPartySummonRequest(DWORD dwPlayerId);
     // 0x823410 (index SendPacket751C): request 0x751C, answer the summon call dwRequestId of the party
