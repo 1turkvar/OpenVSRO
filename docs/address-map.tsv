@@ -31167,3 +31167,4 @@ sro_client	0x871d60	sub_871D60	STypeID::IsTypeId_1_2_5_2
 sro_client	0x871da0	sub_871DA0	STypeID::IsTypeId_1_2_5_4
 sro_client	0x987180	sub_987180	CCharacterDependentData::SetDw310
 sro_client	0x874e30	sub_874E30	CNetProcessIn::OnFortressAnswer (unused local text record ctor, dropped)
+sro_client	0x7b8b40	sub_7B8B40	CIFSystemMessage::DispatchSystemMessage

@@ -121,9 +121,6 @@ extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);    
 extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
                                           const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
 extern void (__thiscall* CGlobalDataManager_ResetEntryValues)(CGlobalDataManager* pData);           // 0x9277F0
-// CIFSystemMessage (control 68, unported member): the (type, text id) message dispatch.
-extern void (__thiscall* CIFSystemMessage_DispatchSystemMessage)(CIFWnd* pWnd, char cType, int nTextId,
-                                                                 DWORD dwColor, int nArg4, int nArg5); // 0x7B8B40
 // CIFFade (unported, record 0x00EECA34): the screen fade window; its colour at +0x36C.
 extern SGWndRuntimeClass g_CIFFadeRuntimeClass;   // 0x00EECA34
 struct SIFFadeView
@@ -817,8 +814,8 @@ void CGInterface::ShowSystemMessageByType(int nType, const wchar_t* pszText)
 // 0x778190
 void CGInterface::ShowSystemMessage(int nType, int nTextId, DWORD dwColor, int nArg4, int nArg5)
 {
-    if ( CIFWnd* pWnd = m_windows.FindValueByKey(CONTROL_SYSTEM_MESSAGE, true) )
-        CIFSystemMessage_DispatchSystemMessage(pWnd, (char)nType, nTextId, dwColor, nArg4, nArg5);
+    if ( CIFSystemMessage* pWnd = static_cast<CIFSystemMessage*>(m_windows.FindValueByKey(CONTROL_SYSTEM_MESSAGE, true)) )
+        pWnd->DispatchSystemMessage((char)nType, (WORD)nTextId, dwColor, nArg4, nArg5);
 }
 
 // 0x7780C0

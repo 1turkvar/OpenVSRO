@@ -21,8 +21,8 @@ class CIFVerticalScroll;
 //   3 0x7B8440 GetSharedDispatchMetadata 10 0x7BC150 OnCreate               36 0x7B86B0 OnMouseWheel
 // Secondary (CTextBoard): only slot 0 0x7B86F0 (dtor thunk).
 // Message map 0xDBDA78: OnSizeButton 0x7B89C0, OnFilterButton 0x7B8680.
-// The message text dispatch 0x7B8B40 (CGInterface::ShowSystemMessage's (type, text id) switch) is not
-// ported yet; CGInterface reaches it through an extern.
+// DispatchSystemMessage 0x7B8B40 turns CGInterface::ShowSystemMessage's (type, text id) pair into a text
+// key and shows it (s_aTexts holds the original's ~700-case switch as a sorted table).
 class CIFSystemMessage : public CIFWnd
 {
 public:
@@ -50,6 +50,25 @@ public:
         CHANNEL_ALWAYS_0        = 0,
         CHANNEL_NOTICE          = 6,
         CHANNEL_ALSO_FILTER_5   = 7,
+    };
+
+    // What DispatchSystemMessage does with the text of a (type, text id) pair (STextEntry::byActions).
+    enum
+    {
+        TEXT_NONE               = 0x00,     // nothing (the key is read but not shown)
+        TEXT_NOTIFY             = 0x01,     // the screen notification (CGInterface::ShowNotificationIfNonEmpty)
+        TEXT_WINDOW             = 0x02,     // a line in this window in the caller's colour and channel
+        TEXT_CHANNEL_4          = 0x04,     // a line of channel 4 (CGInterface::ShowSystemMessageByType)
+        TEXT_CHANNEL_5          = 0x08,     // a line of channel 5
+    };
+
+    // One (type, text id) case of DispatchSystemMessage: its text key and what is done with the text.
+    struct STextEntry
+    {
+        BYTE            byType;
+        WORD            wTextId;
+        BYTE            byActions;          // TEXT_*
+        const wchar_t*  pszKey;             // UIIT_* text key (L"" for the empty text)
     };
 
     // --- CIFWnd slot overrides ---
@@ -100,6 +119,24 @@ public:
     // 0x7B89E0: a non-empty text line (nAlpha 255 only) of channel nType (1 .. 5 only when enabled)
     // into the text box in dwColor.
     void AppendFilteredMessage(int nAlpha, DWORD dwColor, const wchar_t* pszText, int nType, int nMaskValue);
+    // 0x7B8B40 (CGInterface::ShowSystemMessage): the text of the (cType, wTextId) pair shown as the
+    // pair's entry in s_aTexts says; a few pairs pick their key at run time (race, server, fortress war)
+    // or format their text. A pair without an entry shows nothing for the types 1 .. 24 (but 3, 6, 9,
+    // 15 and 23) and the empty text (no line) for the others. dwColor / nType / nMaskValue go to
+    // AppendFilteredMessage.
+    void DispatchSystemMessage(char cType, WORD wTextId, DWORD dwColor, int nType, int nMaskValue);
+
+private:
+    // (part of 0x7B8B40) the text of pszKey shown as byActions (TEXT_*) says.
+    void ShowText(BYTE byActions, const wchar_t* pszKey, DWORD dwColor, int nType, int nMaskValue);
+    // (part of 0x7B8B40) the s_aTexts entry of (byType, wTextId); NULL when there is none.
+    static const STextEntry* FindText(BYTE byType, WORD wTextId);
+    // (part of 0x7B8B40) the types whose pairs without an entry show nothing.
+    static bool IsSilentType(char cType);
+
+    // The (type, text id) table of DispatchSystemMessage, sorted by type then text id.
+    static const STextEntry s_aTexts[];
+    static const size_t     s_nTexts;
 
 public:
     BYTE                    m_bControlsVisible;     // +0x36C SetControlsVisible
