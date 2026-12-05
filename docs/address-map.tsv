@@ -31737,3 +31737,13 @@ sro_client	0x830720	sub_830720	CGachaFreeParam::CGachaFreeParam
 sro_client	0x8308f0	sub_8308F0	CGachaFreeParam::~CGachaFreeParam
 sro_client	0x830a70	sub_830A70	CGachaFreeParam::ParseExpressionText
 sro_client	0x830a50	sub_830A50	CGachaFreeParam::~CGachaFreeParam scalar deleting destructor (vslot 0)
+sro_client	0x65c940	sub_65C940	CEquipStateImg::CEquipStateImg
+sro_client	0x65ca10	sub_65CA10	CEquipStateImg::~CEquipStateImg
+sro_client	0x65cab0	sub_65CAB0	CEquipStateImg::CreateObject
+sro_client	0x65c920	sub_65C920	CEquipStateImg::DestroyObject
+sro_client	0x65c9e0	sub_65C9E0	CEquipStateImg::GetClassMetadataAddress
+sro_client	0x65ca00	sub_65CA00	CEquipStateImg::GetClassMetadataValue
+sro_client	0x65ceb0	sub_65CEB0	CEquipStateImg::OnCreate
+sro_client	0x65cb40	sub_65CB40	CEquipStateImg::RefreshEquipmentIcons
+sro_client	0x65cc50	sub_65CC50	CEquipStateImg::UpdateEquipmentCondition
+sro_client	0x65cd20	sub_65CD20	CEquipStateImg::CreateEquipmentIcons
