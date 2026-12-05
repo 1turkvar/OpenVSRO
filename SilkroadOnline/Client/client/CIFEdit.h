@@ -7,7 +7,7 @@
 #include "gfx/gfxmainframe/ETime.h"   // CETime (the caret blink clock)
 #include "CIFStatic.h"
 
-class CIFScrollBar;
+class CIFVerticalScroll;
 
 // CIFEdit (RTTI .?AVCIFEdit@@): a text input box. The keyboard and IME input go to a hidden Win32 EDIT
 // window (m_hEdit, created at -100,-100 under the game window and subclassed by EditWndProc); the box
@@ -214,7 +214,7 @@ public:
     unsigned char m_pad41B;                      // +0x41B
     int           m_nLastCaretIndex;             // +0x41C GetCaretIndex(1) of the last update
     LString       m_strMultiByte;                // +0x420 the text in the IME code page (byte limit)
-    CIFScrollBar* m_pScrollBar;                  // +0x43C the CIFVerticalScroll of a multi-line box
+    CIFVerticalScroll* m_pScrollBar;             // +0x43C the vertical scroll bar of a multi-line box
     int           m_nLength;                     // +0x440 characters in m_szText
     int           m_nCursor;                     // +0x444 the insertion point
     int           m_nCaret;                      // +0x448 the drawn caret (cursor + composition)

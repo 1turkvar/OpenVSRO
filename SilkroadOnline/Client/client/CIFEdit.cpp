@@ -2,7 +2,7 @@
 #include "ScreenPrimitives.h"                  // DrawScreenFilledRect (0x842230)
 #include "CGFontTexture.h"                      // the text layout of the box (CTextBoard::FontTexture)
 #include "CNGFontCharManager.h"                 // SNGFont (the font record behind a font handle)
-#include "CIFScrollBar.h"                       // the multi-line box's scroll bar
+#include "CIFVerticalScroll.h"                  // the multi-line box's scroll bar
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the game window, the current process
 #include "CProcess.h"                           // the current process (a click outside the box)
 #include "CControler.h"                         // g_pControler: the game's input handling
@@ -23,8 +23,6 @@
 // 0x00EE9540 (registered at 0xD6A710): "CIFEdit", sizeof 0xB480, base CIFStatic.
 SGWndRuntimeClass g_CIFEditRuntimeClass("CIFEdit", CIFEdit::CreateObject, CIFEdit::DestroyObject,
                                         &g_CIFStaticRuntimeClass, sizeof(CIFEdit), 0);
-// 0x00EE9968: the CIFVerticalScroll runtime-class record (registered at 0xD6B6F0; class unported).
-extern SGWndRuntimeClass g_CIFVerticalScrollRuntimeClass;
 
 // 0xD9ADE4: the CIFEdit message map {base map 0xD9E6CC (CIFWnd's), entries 0xEB5D00}: 0x4006 -> OnMove
 // (0x634C80), 0x4008 -> OnFocusChanged (0x634CB0), command 2 from control 1 -> OnScrollBarCommand
@@ -39,11 +37,6 @@ UINT  g_nImeCodePage = 0;               // 0x0110F9C4
 int   g_nImeLanguage = 0;               // 0x0110F9C8
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CIFVerticalScroll (unported): slot 49 enables / disables its buttons.
-extern void (__thiscall* CIFVerticalScroll_SetChildrenEnabled)(CIFScrollBar* pBar, int bEnabled); // 0x65A310
-// CIFVerticalScroll (unported): track length, range nMin..nMax and the line step.
-extern void (__thiscall* CIFVerticalScroll_Initialize)(CIFScrollBar* pBar, short nTrackLength, int nMin,
-                                                      int nMax, int nStep);                     // 0x65A390
 
 // Free functions (unported).
 // 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
@@ -366,7 +359,7 @@ HIMC CIFEdit::SetEditStyle(DWORD dwStyle)
     {
         // Along the right edge, 16 pixels from the top, 48 pixels shorter than the box: {x, y, cx, cy}.
         RECT rcBar = { m_nExtentX - kScrollBarWidth, kScrollBarWidth, kScrollBarWidth, m_nExtentY - kScrollBarInset };
-        m_pScrollBar = static_cast<CIFScrollBar*>(CGWnd::CreateWnd(this, &g_CIFVerticalScrollRuntimeClass, &rcBar,
+        m_pScrollBar = static_cast<CIFVerticalScroll*>(CGWnd::CreateWnd(this, &g_CIFVerticalScrollRuntimeClass, &rcBar,
                                                                    CONTROL_SCROLL_BAR, 0));
         hResult = (HIMC)m_pScrollBar;
     }
@@ -481,15 +474,15 @@ void CIFEdit::UpdateScrollRange()
     if ( nHiddenLines < 1 )
     {
         m_pScrollBar->SetPos(0);
-        CIFVerticalScroll_SetChildrenEnabled(m_pScrollBar, 0);
+        m_pScrollBar->SetChildrenEnabled(0);
         return;
     }
-    CIFVerticalScroll_SetChildrenEnabled(m_pScrollBar, 1);
+    m_pScrollBar->SetChildrenEnabled(1);
     const float fTrackLength = (float)(m_nExtentY - kScrollBarInset);
     if ( nHiddenLines != m_pScrollBar->m_nMax )
     {
         const int nPos = m_pScrollBar->m_nPos;
-        CIFVerticalScroll_Initialize(m_pScrollBar, (short)(int)fTrackLength, 0, nHiddenLines, 1);
+        m_pScrollBar->Initialize((short)(int)fTrackLength, 0, nHiddenLines, 1);
         m_pScrollBar->SetPos(nPos);
         EnsureCaretVisible();
     }
