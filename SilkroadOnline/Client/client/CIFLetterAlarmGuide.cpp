@@ -1,6 +1,7 @@
 #include "CIFLetterAlarmGuide.h"
 #include "CGInterface.h"
 #include "CNIFGuildWnd.h"
+#include "CNIFCommunityWnd.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -14,9 +15,6 @@ SGWndRuntimeClass g_CIFLetterAlarmGuideRuntimeClass("CIFLetterAlarmGuide", CIFLe
 
 // --- foreign (unported) callees ---
 // CGInterface (inlined getters): the community window (NIF interface 176) and its tab window (+0x7A4).
-// CIFCommunity::ToggleCommunityWindow: show / hide the community window.
-// CNIFCommunityWnd::OpenCommunityTab: select tab nTab.
-extern void (__thiscall* CNIFCommunityWnd_OpenCommunityTab)(CGWnd* pTabWnd, int nTab);    // 0x58EEC0
 // CGInterface (index ToggleIcon55): icon 55 (the letter alarm) of the alarm-guide bar on / off.
 
 namespace
@@ -101,6 +99,6 @@ int CIFLetterAlarmGuide::StubReturnZero29(int /*nFlags*/, int /*x*/, int /*y*/)
 {
     if ( !g_pCGInterface->GetCommunityTabWnd()->IsVisible() )
         static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->ToggleCommunityWindow();
-    CNIFCommunityWnd_OpenCommunityTab(g_pCGInterface->GetCommunityTabWnd(), TAB_LETTER);
+    static_cast<CNIFCommunityWnd*>(g_pCGInterface->GetCommunityTabWnd())->OpenCommunityTab(TAB_LETTER);
     return (unsigned char)CloseWindow();
 }

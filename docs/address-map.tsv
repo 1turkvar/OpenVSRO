@@ -27090,3 +27090,15 @@ sro_client	0x60a330	sub_60A330	CNIFTargetMenu::OnPartyClicked
 sro_client	0x60a3d0	sub_60A3D0	CNIFTargetMenu::OnActionClicked
 sro_client	0x60a4b0	sub_60A4B0	CNIFTargetMenu::SetTargetName
 sro_client	0x799630	sub_799630	CGInterface::GetChatViewer
+sro_client	0x58ef60	sub_58EF60	CNIFCommunityWnd::CreateObject
+sro_client	0x58ebc0	sub_58EBC0	CNIFCommunityWnd::DestroyObject
+sro_client	0x58ebf0	sub_58EBF0	CNIFCommunityWnd::CNIFCommunityWnd
+sro_client	0x58ec20	sub_58EC20	CNIFCommunityWnd::~CNIFCommunityWnd
+sro_client	0x58efd0	sub_58EFD0	CNIFCommunityWnd::`scalar deleting destructor'
+sro_client	0x58ec10	sub_58EC10	CNIFCommunityWnd::GetClassMetadataAddress
+sro_client	0x58ef50	sub_58EF50	CNIFCommunityWnd::GetClassMetadataValue
+sro_client	0x58ebe0	sub_58EBE0	CNIFCommunityWnd::GetSharedDispatchMetadata
+sro_client	0x58ec40	sub_58EC40	CNIFCommunityWnd::SetVisible
+sro_client	0x58ec70	sub_58EC70	CNIFCommunityWnd::OnBindControls
+sro_client	0x58ef20	sub_58EF20	CNIFCommunityWnd::OnTabSelected
+sro_client	0x58eec0	sub_58EEC0	CNIFCommunityWnd::OpenCommunityTab
