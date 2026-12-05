@@ -1,5 +1,6 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
 #include "CIFCOSManager.h"
+#include "CIFJobAlias.h"
 #include "CIFPlayerMiniInfo.h"                  // the player info window (11)
 #include "CIFRequestGuildWar.h"                 // the guild war dialog (59)
 #include "CIFMainPopup.h"
@@ -1885,7 +1886,6 @@ extern void (__thiscall* CIFQuestInfo_RebuildQuestEntries)(CIFWnd* pWnd);       
 extern void (__thiscall* CIFGuildNotifyWrite_SetNoticeType)(CIFWnd* pWnd, int nNoticeType);      // 0x70B720
 extern void (__thiscall* CIFSkillWithdrawal_SetWithdrawalType)(CIFWnd* pWnd, int nType);         // 0x7BCDE0
 extern void (__thiscall* CIFGuildMasterElection_ResetListAndFill)(CIFWnd* pWnd, int nArg, int nIndex); // 0x709340
-extern void (__thiscall* CIFJobAlias_SetMode)(CIFWnd* pWnd, BYTE byMode, int nArg);              // 0x74B6C0
 extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);                     // 0x74D2E0
 extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
 extern void (__thiscall* CIFPrevJobInfo_SetJobProgress)(CIFWnd* pWnd, BYTE byA, int nA, BYTE byB, int nB,
@@ -2492,7 +2492,7 @@ void CGInterface::ToggleJobAliasWnd(BYTE bOpen, BYTE byMode, int nArg)
         if ( pWnd )
             return;
         pWnd = CreateSectionWindow(this, "JobAlias", WND_JOB_ALIAS);
-        CIFJobAlias_SetMode(pWnd, byMode, nArg);
+        static_cast<CIFJobAlias*>(pWnd)->SetMode(byMode, nArg);
         CenterWndAndSavePosition(WND_JOB_ALIAS, NULL);
         pWnd->SetVisible(1);
         OnWndToggled(pWnd);
