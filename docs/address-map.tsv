@@ -34041,3 +34041,15 @@ sro_client	0x69ac40	sub_69AC40	CIFTargetWindowJobPlayer::OnCreate
 sro_client	0x69ac90	sub_69AC90	CIFTargetWindowJobPlayer::SetTarget
 sro_client	0x69b0b0	sub_69B0B0	CIFTargetWindowPlayer::~CIFTargetWindowPlayer (scalar deleting)
 sro_client	0x69ac20	sub_69AC20	CIFTargetWindowJobPlayer::~CIFTargetWindowJobPlayer (scalar deleting)
+sro_client	0x69a370	sub_69A370	CIFTargetWindowCommonEnemy::CIFTargetWindowCommonEnemy
+sro_client	0x69a3a0	sub_69A3A0	CIFTargetWindowCommonEnemy::~CIFTargetWindowCommonEnemy
+sro_client	0x69a4c0	sub_69A4C0	CIFTargetWindowCommonEnemy::CreateObject
+sro_client	0x69a350	sub_69A350	CIFTargetWindowCommonEnemy::DestroyObject
+sro_client	0x69a390	sub_69A390	CIFTargetWindowCommonEnemy::GetClassMetadataAddress
+sro_client	0x69a4b0	sub_69A4B0	CIFTargetWindowCommonEnemy::GetClassMetadataValue
+sro_client	0x69aaa0	sub_69AAA0	CIFTargetWindowCommonEnemy::OnCreate
+sro_client	0x69a550	sub_69A550	CIFTargetWindowCommonEnemy::UpdateChildrenAndOrder
+sro_client	0x69a6c0	sub_69A6C0	CIFTargetWindowCommonEnemy::SetTarget
+sro_client	0x69aa10	sub_69AA10	CIFTargetWindowCommonEnemy::SetTargetName
+sro_client	0x69aa50	sub_69AA50	CIFTargetWindowCommonEnemy::SetIconTexture
+sro_client	0x69a530	sub_69A530	CIFTargetWindowCommonEnemy::~CIFTargetWindowCommonEnemy (scalar deleting)
