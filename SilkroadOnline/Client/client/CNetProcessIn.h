@@ -130,6 +130,8 @@ public:
     void OnQuestAbortResult(CMsgStreamBuffer* pMsg);
     // 0x881570 [0xB515]: the quest reward answer: error 2 shows its text.
     void OnQuestRewardResult(CMsgStreamBuffer* pMsg);
+    // 0x881600 [0x30E0]: the market prices of the specialty goods (the specialty store window).
+    void OnSpecialtyPrices(CMsgStreamBuffer* pMsg);
     // 0x881670 [0x30EB]: a DWORD, dropped.
     void OnSkipDword(CMsgStreamBuffer* pMsg);
     // 0x881820 [0xB0F1]: result 1 the NPC talk menu again; 2 an error (system message 16).
@@ -138,6 +140,9 @@ public:
     void OnResult2Error16ClearWait(CMsgStreamBuffer* pMsg);
     // 0x8819B0 [0x3100]: a user's guild data is released.
     void OnGuildDataReleased(CMsgStreamBuffer* pMsg);
+    // 0x8819E0 [0xB0F2], 0x881BD0 [0xB0FA] (two copies): result 1 the NPC talk menu again (when the NPC
+    // window and its talk exist); 2 an error (system message 16).
+    void OnGuildNpcMenuResultChecked(CMsgStreamBuffer* pMsg);
     // 0x881A70 [0xB0F9]: result 1 the guild notice was updated (notice text); 2 an error.
     void OnGuildNoticeUpdated(CMsgStreamBuffer* pMsg);
     // 0x881D00 [0xB106]: result 1 the vote result (the guild master election window); 2 an error (21).
@@ -152,6 +157,10 @@ public:
     void OnResultDwordError19(CMsgStreamBuffer* pMsg);
     // 0x882030 [0xB30B]: result 1 the letter list (the letter window is rebuilt); 2 an error (20).
     void OnLetterList(CMsgStreamBuffer* pMsg);
+    // 0x8820B0 [0xB309]: result 1 the letter was sent (notice), 2 an error (20); the letter buttons follow.
+    void OnLetterSent(CMsgStreamBuffer* pMsg);
+    // 0x882130 [0xB30A]: result 1 a stored letter was removed (the list is rebuilt), 2 an error (20).
+    void OnLetterDeleted(CMsgStreamBuffer* pMsg);
     // 0x882280 [0x3201]: the equipment window's slot 7 value.
     void OnEquipmentSlot7(CMsgStreamBuffer* pMsg);
     // 0x882DE0 [0x3153]: the three interface values at +0x4AC.
@@ -159,6 +168,8 @@ public:
     // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the
     // local player's guild / grant name / siege authority set; a pending master release vote shows its notice.
     void ApplyGuildInfoBlock(CMsgStreamBuffer* pMsg);
+    // 0x886AC0 [0xB04B]: the windows an escape closes are closed; result 2 carries an error (dropped).
+    void OnEscapeResult(CMsgStreamBuffer* pMsg);
     // 0x887300 [0x34B4]: read the collected guild information (0x885550).
     void OnGuildInfoEnd(CMsgStreamBuffer* pMsg);
     // 0x8A4960 [0xB071]: a skill action state change (HandleSkillActionPacket 0xA56680); flags that one

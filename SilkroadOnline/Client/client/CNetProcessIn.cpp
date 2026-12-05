@@ -118,7 +118,7 @@ namespace
         { 0xB04C, NULL },  // 0x87A7B0
         { 0x3068, NULL },  // 0x873990
         { 0x305C, NULL },  // 0x8735D0
-        { 0x30E0, NULL },  // 0x881600
+        { 0x30E0, &CNetProcessIn::OnSpecialtyPrices },
         { 0x3040, NULL },  // 0x88BF30
         { 0x3201, &CNetProcessIn::OnEquipmentSlot7 },
         { 0x3041, NULL },  // 0x8822C0
@@ -126,7 +126,7 @@ namespace
         { 0x3153, &CNetProcessIn::OnInterfaceValues4AC },
         { 0x3154, NULL },  // 0x882E50
         { 0xB046, NULL },  // 0x888E30
-        { 0xB04B, NULL },  // 0x886AC0
+        { 0xB04B, &CNetProcessIn::OnEscapeResult },
         { 0xB0C0, NULL },  // 0x87FFD0
         { 0xB050, &CNetProcessIn::OnStatPointUsed },
         { 0xB051, &CNetProcessIn::OnStatPointReturned },
@@ -197,14 +197,14 @@ namespace
         { 0xB0F3, &CNetProcessIn::OnResult2Error16ClearWait },
         { 0x30FF, NULL },  // 0x88A420
         { 0x3100, &CNetProcessIn::OnGuildDataReleased },
-        { 0xB0F2, NULL },  // 0x8819E0
+        { 0xB0F2, &CNetProcessIn::OnGuildNpcMenuResultChecked },
         { 0xB0F4, &CNetProcessIn::OnResult2Error16 },  // 0x881C60 (a copy)
         { 0x34B3, &CNetProcessIn::OnGuildInfoBegin },
         { 0x3101, &CNetProcessIn::OnAppendChunk },
         { 0x34B4, &CNetProcessIn::OnGuildInfoEnd },
         { 0xB0F9, &CNetProcessIn::OnGuildNoticeUpdated },
         { 0xB0F6, NULL },  // 0x881AE0
-        { 0xB0FA, NULL },  // 0x881BD0
+        { 0xB0FA, &CNetProcessIn::OnGuildNpcMenuResultChecked },  // 0x881BD0 (a copy)
         { 0xB103, NULL },  // 0x889680
         { 0xB104, &CNetProcessIn::OnResult2Error16 },  // 0x881CB0 (a copy)
         { 0xB105, NULL },  // 0x8857B0
@@ -229,8 +229,8 @@ namespace
         { 0x7302, NULL },  // 0x886000
         { 0xB30B, &CNetProcessIn::OnLetterList },
         { 0xB308, NULL },  // 0x886170
-        { 0xB309, NULL },  // 0x8820B0
-        { 0xB30A, NULL },  // 0x882130
+        { 0xB309, &CNetProcessIn::OnLetterSent },
+        { 0xB30A, &CNetProcessIn::OnLetterDeleted },
         { 0x3B07, NULL },  // 0x886310
         { 0x3204, NULL },  // 0x87FE00
         { 0xB155, NULL },  // 0x872810

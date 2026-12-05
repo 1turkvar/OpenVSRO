@@ -22,6 +22,7 @@
 #include "SGuildVote.h"
 #include "CNIFHostileGuild.h"
 #include "CNIFLetter.h"
+#include "CIFStoreForPackage.h"
 #include "CICharactor.h"
 #include "CGEffSoundBody.h"             // g_pSoundBody
 
@@ -43,6 +44,8 @@ extern void (__thiscall* CIFPlayerMiniInfo_RefreshPkPenaltyTooltip)(CGWnd* pPlay
 class CIF_NPCTalk;
 extern CIF_NPCTalk* (__thiscall* CIF_NPCWindow_GetTalk)(CIFWnd* pWnd);                      // 0x703FC0 (inline)
 extern void (__thiscall* CIF_NPCTalk_ShowNpcMenu)(CIF_NPCTalk* pTalk);                     // 0x701540
+// 0x79E350 (CGInterface, index OnEscapeCloseWnds): close the windows an escape closes.
+extern void (__thiscall* CGInterface_OnEscapeCloseWnds)(CGInterface* pInterface);              // 0x79E350
 class CGuildManager;                    // unported
 extern CGuildManager g_guildManager;     // 0x00EEEF70
 // 0x9A4450 (CGuildManager, index UpdateGuildNameColors): recolour the guild names (hostile / allied / own).
@@ -54,6 +57,7 @@ namespace
     const char  kSourceFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\NetProcessInInterface.cpp";
     const int   ASSERT_LINE_EXCHANGE_PARTNER = 1549;   // OnExchangeStarted: GetGidObjectChecked
     const int   CONTROL_PLAYER_MINI_INFO = 11;      // CGInterface child: CIFPlayerMiniInfo
+    const UINT  CONTROL_SPECIALTY_STORE = 15;       // CGInterface panel: CIFStoreForPackage
     const UINT  CONTROL_COS         = 120;      // CGInterface panel: CIFCOS
     const UINT  CONTROL_EXCHANGE    = 26;       // CGInterface panel: CIFExchange
     const WORD  ERROR_PARTY_JOIN_CANCELLED = 0x2C10;   // OnJoinPartyAck: closes the invitation box instead
@@ -589,4 +593,98 @@ void CNetProcessIn::OnLetterList(CMsgStreamBuffer* pMsg)
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(20, wError, kSystemMessageColor, 0, 1);
     }
+}
+
+// 0x881600 [0x30E0]
+void CNetProcessIn::OnSpecialtyPrices(CMsgStreamBuffer* pMsg)
+{
+    CIFStoreForPackage* pStore = static_cast<CIFStoreForPackage*>(
+        g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_STORE, true));   // 0x7994B0
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    for ( int nLeft = byCount; nLeft > 0; --nLeft )
+    {
+        DWORD dwRefItemId = 0;
+        DWORD dwPrice = 0;
+        *pMsg >> dwRefItemId;
+        *pMsg >> dwPrice;
+        pStore->SetItemPrice(dwRefItemId, dwPrice);
+    }
+}
+
+// 0x8819E0 [0xB0F2], 0x881BD0 [0xB0FA] (two copies)
+void CNetProcessIn::OnGuildNpcMenuResultChecked(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        if ( CIFWnd* pNpcWnd = g_pCGInterface->GetNpcWindow() )
+        {
+            if ( CIF_NPCTalk* pTalk = CIF_NPCWindow_GetTalk(pNpcWnd) )
+                CIF_NPCTalk_ShowNpcMenu(pTalk);
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8820B0 [0xB309]
+void CNetProcessIn::OnLetterSent(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_LETTER_SENDOK"));
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(20, wError, kSystemMessageColor, 0, 1);
+    }
+    else
+    {
+        return;
+    }
+    static_cast<CNIFLetter*>(g_pCGInterface->FindWnd177Child700())->UpdateGuildLetterButtons();
+}
+
+// 0x882130 [0xB30A]
+void CNetProcessIn::OnLetterDeleted(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byIndex = 0;
+        *pMsg >> byIndex;
+        g_charDependentData.RemoveStoredEntry(byIndex);
+        static_cast<CNIFLetter*>(g_pCGInterface->FindWnd177Child700())->RebuildLetterList();
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(20, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x886AC0 [0xB04B]
+void CNetProcessIn::OnEscapeResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    CGInterface_OnEscapeCloseWnds(g_pCGInterface);
+    if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+    }
+    // (The original also assigns "" to an unused local string here.)
 }

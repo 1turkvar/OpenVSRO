@@ -28235,3 +28235,9 @@ sro_client	0x881ec0	sub_881EC0	CNetProcessIn::OnHostileGuildResult
 sro_client	0x881f80	sub_881F80	CNetProcessIn::OnResult2Error16 (copy)
 sro_client	0x881fd0	sub_881FD0	CNetProcessIn::OnResultDwordError19
 sro_client	0x882030	sub_882030	CNetProcessIn::OnLetterList
+sro_client	0x881600	sub_881600	CNetProcessIn::OnSpecialtyPrices
+sro_client	0x8819e0	sub_8819E0	CNetProcessIn::OnGuildNpcMenuResultChecked
+sro_client	0x881bd0	sub_881BD0	CNetProcessIn::OnGuildNpcMenuResultChecked (copy)
+sro_client	0x8820b0	sub_8820B0	CNetProcessIn::OnLetterSent
+sro_client	0x882130	sub_882130	CNetProcessIn::OnLetterDeleted
+sro_client	0x886ac0	sub_886AC0	CNetProcessIn::OnEscapeResult
