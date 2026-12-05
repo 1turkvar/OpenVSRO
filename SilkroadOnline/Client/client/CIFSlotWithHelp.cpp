@@ -3,6 +3,7 @@
 #include "SGWndRuntimeClass.h"
 #include "CTextureCache.h"                      // Acquire / ReleaseCachedTextureByName
 #include "CIFHelperBubbleWindow.h"              // SetTipText
+#include "CNIFUnderMenuBar.h"
 #include "CGInterface.h"                        // g_pCGInterface: the two tooltip bubbles, the delay managers, GetMainPopup
 #include "ItemReuseDelayManager.h"              // CItemReuseDelayManager
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager.FindSkillDataOnDemand
@@ -2619,9 +2620,6 @@ int CIFSlotWithHelp::StubReturnZero33(int /*arg1*/, int /*arg2*/, int /*arg3*/)
 
 // --- the right click / item use (OnRightClick, ActivateInventoryItem) ----------------------------
 // Unported callees (typed externs; the owners are not ported yet).
-class CNIFUnderMenuBar;
-// 0x60BB80 (CNIFUnderMenuBar, index ActivateShortcut): use the quick-bar entry nIndex.
-extern void  (__thiscall* CNIFUnderMenuBar_ActivateShortcut)(CNIFUnderMenuBar* pBar, int nIndex);   // 0x60BB80
 // 0x811310 (CIFCOSManager, index RelayToActiveCOSControl): give the active COS the command byCommand.
 extern void  (__thiscall* CIFCOSManager_RelayCommand)(CIFWnd* pCosPanel, BYTE byCommand, BYTE byArg); // 0x811310
 // 0x7890C0 (CGInterface, index ClearPendingObjectList)
@@ -2690,7 +2688,7 @@ char CIFSlotWithHelp::OnRightClick()
     switch ( GetSlotKind() )
     {
     case SLOT_KIND_QUICKBAR:
-        CNIFUnderMenuBar_ActivateShortcut(g_pCGInterface->GetUnderMenuBar(), GetSourceIndex());
+        g_pCGInterface->GetUnderMenuBar()->ActivateShortcut(GetSourceIndex());
         return 0;
     case SLOT_KIND_SKILL:
         if ( HasNoIcon() )

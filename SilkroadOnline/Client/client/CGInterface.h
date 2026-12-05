@@ -31,11 +31,11 @@ class CAutoPotion;             // unported
 class CBattleArenaMgr;         // unported
 class CNIFWnd;
 class CIFMainPopup;            // unported
-class CNIFUnderMenuBar;        // unported
+class CNIFUnderMenuBar;
 class CIFMessageBox;
 class CIFHelperBubbleWindow;
 struct SItemRecord;
-struct SFrPvpWndView;
+class CNIFFreeBattlePvp;
 
 // CGInterface (RTTI .?AVCGInterface@@, source D:\vss-od\Silkroad\Client\client\GInterface.cpp): the
 // in-game interface root. One instance, g_pCGInterface (0x0110F80C), set by the constructor and
@@ -78,13 +78,15 @@ public:
     CIFWnd*           GetQuickPartyWnd();                   // 0x798CF0 (id 24, CIFQuickPartyWnd)
     CIFMainPopup*     GetMainPopup();                       // 0x798D00 (id 25)
     CNIFUnderMenuBar* GetUnderMenuBar();                    // 0x7994E0 (id 175)
-    SFrPvpWndView*    GetFrPvpWnd();                        // 0x799A10 (id 187)
+    CNIFFreeBattlePvp* GetFrPvpWnd();                       // 0x799A10 (id 187)
     CGWnd*            GetCommunityTabWnd();                 // 0x7994F0
     CGWnd*            GetCommunityWnd();                    // 0x799510 (id 176)
     CIFWnd*           GetWnd300();                          // 0x799770
     CIFWnd*           GetWnd301();                          // 0x799750
     CIFWnd*           GetWnd304();                          // 0x7997D0
     CIFWnd*           GetCosManagerWnd();                   // 0x799360 (id 39, CIFCOSManager)
+    CIFWnd*           GetNewItemMallWnd();                  // 0x7995E0 (id 167)
+    CIFWnd*           GetExtQuickSlotWnd();                 // 0x799840 (id 133, CIFExtQuickSlot)
     CGWnd*            GetAlarmGuideManager();               // 0x799900
     CGWnd*            GetWorldMapWnd();                     // 0x799920
     CIFWnd*           FindWindow98();                       // 0x798D10
@@ -492,6 +494,7 @@ public:
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  ArrangeWindows();                                                 // 0x79F030
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
+    void  ShowSystemMessageFormat(int nType, const wchar_t* pszFormat, ...); // 0x778210 (cdecl)
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetCameraMode(int nMode);                                       // 0x780420
     void  CycleCameraMode(int nParam);                                    // 0x780590
