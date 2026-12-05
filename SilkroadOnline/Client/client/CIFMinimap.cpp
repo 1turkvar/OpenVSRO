@@ -47,8 +47,6 @@ SGWndRuntimeClass g_CIFMinimapRuntimeClass("CIFMinimap", CIFMinimap::CreateObjec
 // 0xDA0B54: the CIFMinimap message map, walked by the dispatcher.
 extern BYTE g_CIFMinimapMessageMap_DA0B54;
 
-// --- unported callees ---
-
 namespace
 {
     const char s_szLayout[] = "resinfo\\ifminimap.txt";

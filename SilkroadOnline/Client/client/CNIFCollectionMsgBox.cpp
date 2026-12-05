@@ -19,8 +19,6 @@ SGWndRuntimeClass g_CNIFCollectionMsgBoxRuntimeClass("CNIFCollectionMsgBox",
 // 0xD8DD34: the CNIFCollectionMsgBox message map, walked by the unported dispatcher.
 extern BYTE g_CNIFCollectionMsgBoxMessageMap_D8DD34;
 
-// --- unported callees ---
-
 // 0x588F80
 CNIFCollectionMsgBox::CNIFCollectionMsgBox()   // : CNIFMainFrame() (0x4799C0)
     : m_pIcon(NULL)

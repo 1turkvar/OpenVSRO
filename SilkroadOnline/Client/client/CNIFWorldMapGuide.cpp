@@ -28,8 +28,6 @@ SGWndRuntimeClass g_CNIFWorldMapGuideRuntimeClass("CNIFWorldMapGuide", CNIFWorld
 // 0xD99DDC: the CNIFWorldMapGuide message map, walked by the unported dispatcher.
 extern BYTE g_CNIFWorldMapGuideMessageMap_D99DDC;
 
-// --- unported callees ---
-
 namespace
 {
     const int   kCategoryIdStep       = 100;   // the control id of a category button: 100 * its kind

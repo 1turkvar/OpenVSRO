@@ -30985,3 +30985,71 @@ sro_client	0x946b90	sub_946B90	CGlobalDataManager::CollectEventZonesByName
 sro_client	0x946e20	sub_946E20	CGlobalDataManager::CollectSpecialNpcIds
 sro_client	0x94cf60	sub_94CF60	CGlobalDataManager::CollectCollectionBookItems
 sro_client	0x94d270	sub_94D270	CGlobalDataManager::GetOptionalTeleportsByRegion
+sro_client	0x6dbda0	sub_6DBDA0	CIFQuest::DestroyObject
+sro_client	0x6dbeb0	sub_6DBEB0	CIFQuest::GetSharedDispatchMetadata
+sro_client	0x6dbec0	sub_6DBEC0	CIFQuest::ReturnMinusOneForArgument
+sro_client	0x6dbef0	sub_6DBEF0	CIFQuest::FindPlayerQuest
+sro_client	0x6dbf10	sub_6DBF10	CIFQuest::GetSelectedQuestId
+sro_client	0x6df820	sub_6DF820	CIFQuest::OnCreate
+sro_client	0x6e12d0	sub_6E12D0	CIFQuest::SetVisible
+sro_client	0x6e2440	sub_6E2440	CIFQuest::ClearRows
+sro_client	0x6e2720	sub_6E2720	CIFQuest::NextMainRowIndex
+sro_client	0x6e27c0	sub_6E27C0	CIFQuest::NextSubRowIndex
+sro_client	0x6e2870	sub_6E2870	CIFQuest::FillEmptyRows
+sro_client	0x6e2950	sub_6E2950	CIFQuest::TrimEmptyRows
+sro_client	0x6e2a50	sub_6E2A50	CIFQuest::SelectQuest
+sro_client	0x6e2b10	sub_6E2B10	CIFQuest::OnSlotClicked
+sro_client	0x6e3100	sub_6E3100	CIFQuest::AddQuest
+sro_client	0x6e4140	sub_6E4140	CIFQuest::~CIFQuest
+sro_client	0x6e42a0	sub_6E42A0	CIFQuest::GetClassMetadataAddress
+sro_client	0x6e42c0	sub_6E42C0	CIFQuest::GetClassMetadataValue
+sro_client	0x6e4350	sub_6E4350	CIFQuest::CIFQuest
+sro_client	0x6e4430	sub_6E4430	CIFQuest::~CIFQuest (scalar deleting)
+sro_client	0x6e4480	sub_6E4480	CIFQuest::CreateObject
+sro_client	0x6e5120	sub_6E5120	CIFQuestSlot::DestroyObject
+sro_client	0x6e52d0	sub_6E52D0	CIFQuestSlot::CIFQuestSlot
+sro_client	0x6e52f0	sub_6E52F0	CIFQuestSlot::GetClassMetadataAddress
+sro_client	0x6e5300	sub_6E5300	CIFQuestSlot::~CIFQuestSlot
+sro_client	0x6e53c0	sub_6E53C0	CIFQuestSlot::GetClassMetadataValue
+sro_client	0x6e53d0	sub_6E53D0	CIFQuestSlot::CreateObject
+sro_client	0x6e5460	sub_6E5460	CIFQuestSlot::~CIFQuestSlot (scalar deleting)
+sro_client	0x6e59c0	sub_6E59C0	CIFQuestSlot::OnCreate
+sro_client	0x6e6030	sub_6E6030	CIFQuestSlotMain::DestroyObject
+sro_client	0x6e6060	sub_6E6060	CIFQuestSlotMain::GetSharedDispatchMetadata
+sro_client	0x6e6070	sub_6E6070	CIFQuestSlotMain::DispatchInputTree
+sro_client	0x6e60b0	sub_6E60B0	CIFQuestSlotMain::SetLayoutDirty
+sro_client	0x6e60c0	sub_6E60C0	CIFQuestSlotMain::IsLayoutDirty
+sro_client	0x6e60d0	sub_6E60D0	CIFQuestSlotMain::IsExpanded
+sro_client	0x6e60e0	sub_6E60E0	CIFQuestSlotMain::SetSelected
+sro_client	0x6e6100	sub_6E6100	CIFQuestSlotMain::OnContentView
+sro_client	0x6e6450	sub_6E6450	CIFQuestSlotMain::UpdateRemainingTime
+sro_client	0x6e69b0	sub_6E69B0	CIFQuestSlotMain::~CIFQuestSlotMain
+sro_client	0x6e6a10	sub_6E6A10	CIFQuestSlotMain::GetClassMetadataAddress
+sro_client	0x6e6a20	sub_6E6A20	CIFQuestSlotMain::~CIFQuestSlotMain (secondary-table thunk)
+sro_client	0x6e6a30	sub_6E6A30	CIFQuestSlotMain::GetClassMetadataValue
+sro_client	0x6e6a70	sub_6E6A70	CIFQuestSlotMain::~CIFQuestSlotMain (scalar deleting)
+sro_client	0x6e6a90	sub_6E6A90	CIFQuestSlotMain::ShowQuestTimeoutWarning
+sro_client	0x6e6d80	sub_6E6D80	CIFQuestSlotMain::OnCreate
+sro_client	0x6e6e60	sub_6E6E60	CIFQuestSlotMain::OnTimer
+sro_client	0x6e7220	sub_6E7220	CIFQuestSlotMain::UpdateDifficultyIcon
+sro_client	0x6e78f0	sub_6E78F0	CIFQuestSlotMain::CIFQuestSlotMain
+sro_client	0x6e7970	sub_6E7970	CIFQuestSlotMain::SetQuest
+sro_client	0x6e7bb0	sub_6E7BB0	CIFQuestSlotMain::ExpandObjectives
+sro_client	0x6e7d40	sub_6E7D40	CIFQuestSlotMain::OnToggleExpand
+sro_client	0x6e7e30	sub_6E7E30	CIFQuestSlotMain::CreateObject
+sro_client	0x6e7ea0	sub_6E7EA0	CIFQuestSlotMain::CreateObjectiveSlot
+sro_client	0x6e7fb0	sub_6E7FB0	CIFQuestSlotMain::RemoveObjectiveSlots
+sro_client	0x6e8090	sub_6E8090	CIFQuestSlotMain::GetLastVisibleSlotId
+sro_client	0x6e80f0	sub_6E80F0	CIFQuestSlotSub::DestroyObject
+sro_client	0x6e8110	sub_6E8110	CIFQuestSlotSub::CIFQuestSlotSub
+sro_client	0x6e8150	sub_6E8150	CIFQuestSlotSub::GetClassMetadataAddress
+sro_client	0x6e8160	sub_6E8160	CIFQuestSlotSub::~CIFQuestSlotSub
+sro_client	0x6e8180	sub_6E8180	CIFQuestSlotSub::UpdateText (vswprintf_s helper)
+sro_client	0x6e81a0	sub_6E81A0	CIFQuestSlotSub::~CIFQuestSlotSub (secondary-table thunk)
+sro_client	0x6e81b0	sub_6E81B0	CIFQuestSlotSub::GetClassMetadataValue
+sro_client	0x6e81c0	sub_6E81C0	CIFQuestSlotSub::CreateObject
+sro_client	0x6e8230	sub_6E8230	CIFQuestSlotSub::~CIFQuestSlotSub (scalar deleting)
+sro_client	0x6e8250	sub_6E8250	CIFQuestSlotSub::UpdateText
+sro_client	0x6e8360	sub_6E8360	CIFQuestSlotSub::UpdateStatus
+sro_client	0x6e8440	sub_6E8440	CIFQuestSlotSub::SetObjective
+sro_client	0x6e85d0	sub_6E85D0	CIFQuestSlotSub::OnCreate

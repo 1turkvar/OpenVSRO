@@ -27,8 +27,6 @@ SGWndRuntimeClass g_CNIFCollectionWndRuntimeClass("CNIFCollectionWnd", CNIFColle
 // 0xD8DE70: the CNIFCollectionWnd message map, walked by the unported dispatcher.
 extern BYTE g_CNIFCollectionWndMessageMap_D8DE70;
 
-// --- unported callees ---
-
 namespace
 {
     const char* const BAR_PICTURE          = "interface\\ifcommon\\com_bar01_Left.ddj";

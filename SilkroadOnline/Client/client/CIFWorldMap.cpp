@@ -6,6 +6,7 @@
 #include "CIFMessageBox.h"
 #include "CIFHelperBubbleWindow.h"
 #include "CIFMainPopup.h"                       // GetQuestWnd
+#include "CIFQuest.h"
 #include "CGInterface.h"                        // g_pCGInterface, GetMessageBoxManager, GetHelperBubble, GetMainPopup
 #include "CMessageBoxManager.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer
@@ -61,16 +62,6 @@ SGWndRuntimeClass g_CIFWorldMapRuntimeClass("CIFWorldMap", CIFWorldMap::CreateOb
 
 // 0xDA4EE0: the CIFWorldMap message map, walked by the unported dispatcher.
 extern BYTE g_CIFWorldMapMessageMap_DA4EE0;
-
-// --- unported callees ---
-
-// CIFQuest (unported; the quest window, main popup panel 76): 0x6DBF10 (inline) reads the quest id
-// of its selected row at +0x398.
-struct SIFQuestView
-{
-    BYTE  abyReserved[0x398];
-    DWORD dwSelectedQuestId;   // +0x398
-};
 
 namespace
 {
@@ -981,9 +972,9 @@ void CIFWorldMap::LoadDestinationMarkers()
 void CIFWorldMap::DrawQuestNpcMarkers()
 {
     // The quest selected in the quest window (main popup panel 76).
-    const SIFQuestView* pQuestWnd = reinterpret_cast<const SIFQuestView*>(
+    const CIFQuest* pQuestWnd = static_cast<CIFQuest*>(
         g_pCGInterface->GetMainPopup()->GetQuestWnd());   // 0x798D00 / 0x6A1E40
-    const DWORD dwQuestId = pQuestWnd->dwSelectedQuestId;   // 0x6DBF10 (inline)
+    const DWORD dwQuestId = pQuestWnd->GetSelectedQuestId();   // 0x6DBF10 (inline)
     if ( !dwQuestId )
         return;
     SQuest* pQuest = g_pLocalPlayer->GetQuestManager()->FindQuest(dwQuestId);
