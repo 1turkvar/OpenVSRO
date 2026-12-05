@@ -181,8 +181,8 @@ public:
     virtual float* GetPosition(float* out);                                               // slot 20
     virtual void   SetColorComponents(float red, float green, float blue);                // slot 21
     virtual void   SetAttachmentVisibility(int filter, int suppress);                     // slot 22
-    virtual int    ForwardAnimationRange(int a, int b);                                   // slot 23
-    virtual int    ForwardAnimationState(int a);                                          // slot 24
+    virtual int    ActivateModSet(const LString* pName, DWORD dwValue);                   // slot 23
+    virtual int    DeactivateModSet(const LString* pName);                                // slot 24
     virtual int    SetAuxiliaryValue(int value);                                          // slot 25
     virtual void*  SetEmptyTypeSource(void* source);                                      // slot 26
     virtual void   RefreshGeometryAndAnimation();                                         // slot 27 (DEFERRED)

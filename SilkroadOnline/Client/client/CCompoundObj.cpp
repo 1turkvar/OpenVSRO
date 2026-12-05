@@ -140,7 +140,6 @@ extern float (__thiscall* Mixer_Update)(CAniMixer* mixer, DWORD dt);            
 extern void  (__thiscall* Mixer_UpdateTransform)(CAniMixer* mixer, DWORD dt, int intermediate); // 0xC54200
 
 extern void  (__thiscall* ModDriver_UpdateInactive)(CRTModDriver* driver, int leftover); // 0xC45080
-extern int   (__thiscall* ModDriver_ForwardAnimationState)(CRTModDriver* driver, int value); // 0xC46130
 
 extern void  UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicate);        // 0xC526E0
 extern void  EmitCompoundParticles_C0D720(int count, CCompoundObj* self, void* geometryMap, int zero, float scale); // 0xC0D720
@@ -148,7 +147,6 @@ extern void  EmitCompoundParticles_C0D720(int count, CCompoundObj* self, void* g
 extern int   (__thiscall* FxMgr_EnsureRuntimeModPalette)(CFxModManager* mgr, DWORD key, CResObject* res); // 0xC80140
 
 extern int   (__thiscall* Geometry_TestIntersection)(CRTGeometry* geom, int a, int b, int c, int d); // 0xC337F0
-extern void  (__thiscall* Geometry_ComputeTransformedBounds)(CRTGeometry* geom, float* out, const SCompoundMatrix* m); // 0xC391E0
 
 // Queued-command dispatch helpers (transitive through ProcessQueuedCommands). Types 0/1/6/7 take the
 // compound object as receiver; types 2/3/5 take the animation mixer.
@@ -558,19 +556,19 @@ const LString* CCompoundObj::GetResourceCacheKey()
     return &res->m_strCacheKey;
 }
 
-// slot 23 (0xC25490). Forward two words to the mod driver's ActivateModSet; EAX undefined if absent.
-int CCompoundObj::ForwardAnimationRange(int a, int b)
+// slot 23 (0xC25490). Forward to the mod driver's ActivateModSet; EAX undefined if absent.
+int CCompoundObj::ActivateModSet(const LString* pName, DWORD dwValue)
 {
     if (m_pModDriver)
-        return m_pModDriver->ActivateModSet(*reinterpret_cast<const LString*>(a), (DWORD)b);
+        return m_pModDriver->ActivateModSet(*pName, dwValue);
     return 0;
 }
 
-// slot 24 (0xC254B0). Forward one word to the mod driver (0xC46130); EAX undefined if absent.
-int CCompoundObj::ForwardAnimationState(int a)
+// slot 24 (0xC254B0). Forward to the mod driver's DeactivateModSet (0xC46130); EAX undefined if absent.
+int CCompoundObj::DeactivateModSet(const LString* pName)
 {
     if (m_pModDriver)
-        return ModDriver_ForwardAnimationState(m_pModDriver, a);
+        return m_pModDriver->DeactivateModSet(*pName);
     return 0;
 }
 
@@ -1043,7 +1041,7 @@ int CCompoundObj::TestGeometryIntersection(int a, int b, int c)
 void CCompoundObj::ComputeGeometryBounds(float* outBounds)
 {
     for (LMap<DWORD, CRTGeometry*>::Type::iterator it = m_geometry.begin(); it != m_geometry.end(); ++it)
-        Geometry_ComputeTransformedBounds(it->second, outBounds, m_pTransform);
+        it->second->CalculateTransformedBounds(outBounds, m_pTransform);
 }
 
 // slot 38 (0xC2A8C0). Short-circuit false when any geometry/lod mesh's referenced animation is not ready.

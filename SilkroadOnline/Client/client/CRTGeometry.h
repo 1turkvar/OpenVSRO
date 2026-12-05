@@ -32,6 +32,7 @@ struct SCRTGeometryBatchElem;
 struct SCRTGeometryMaterialResourceElem;
 struct SCRTGeometryEffectElem;
 class CResObject;
+struct SCompoundMatrix;                 // CCompoundObj.h: a 4x4 float matrix
 
 // --------------------------------------------------------------------------------------------------
 // Owned container element value types (stored by value, so they need a complete definition).
@@ -208,6 +209,9 @@ public:
     // Queries.
     int  CountGeometryTriangles() const;                     // 0xC39050
     int  CountGeometryVertices() const;                      // 0xC390C0
+    // 0xC391E0: the bounds (min.xyz, max.xyz) of every runtime mesh's vertices placed by pMatrix
+    // (empty bounds first).
+    void CalculateTransformedBounds(float* pOutBounds, const SCompoundMatrix* pMatrix);
     void ApplyMeshState(int enabled);                        // 0xC392A0
     // 0xC35050 (index owner CRTGeometry): enable / disable mesh nIndex (out of range: nothing).
     void SetMeshState(int nIndex, int enabled);
