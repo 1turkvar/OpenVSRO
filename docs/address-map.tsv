@@ -34023,3 +34023,21 @@ sro_client	0x7d65f0	sub_7D65F0	CIFSilkRecieveList::RebuildReceiveRows
 sro_client	0x7d6840	sub_7D6840	CIFSilkRecieveList::SelectTab
 sro_client	0x7d5e20	sub_7D5E20	CIFSilkRecieveList::~CIFSilkRecieveList (scalar deleting)
 sro_client	0x7d5d80	sub_7D5D80	CIFSilkRecieveList::IsRequestPending
+sro_client	0x69afd0	sub_69AFD0	CIFTargetWindowPlayer::CIFTargetWindowPlayer
+sro_client	0x69b000	sub_69B000	CIFTargetWindowPlayer::~CIFTargetWindowPlayer
+sro_client	0x69b040	sub_69B040	CIFTargetWindowPlayer::CreateObject
+sro_client	0x69afb0	sub_69AFB0	CIFTargetWindowPlayer::DestroyObject
+sro_client	0x69aff0	sub_69AFF0	CIFTargetWindowPlayer::GetClassMetadataAddress
+sro_client	0x69b030	sub_69B030	CIFTargetWindowPlayer::GetClassMetadataValue
+sro_client	0x69b180	sub_69B180	CIFTargetWindowPlayer::OnCreate
+sro_client	0x69b0d0	sub_69B0D0	CIFTargetWindowPlayer::SetTarget
+sro_client	0x69ab40	sub_69AB40	CIFTargetWindowJobPlayer::CIFTargetWindowJobPlayer
+sro_client	0x69ab70	sub_69AB70	CIFTargetWindowJobPlayer::~CIFTargetWindowJobPlayer
+sro_client	0x69abb0	sub_69ABB0	CIFTargetWindowJobPlayer::CreateObject
+sro_client	0x69ab20	sub_69AB20	CIFTargetWindowJobPlayer::DestroyObject
+sro_client	0x69ab60	sub_69AB60	CIFTargetWindowJobPlayer::GetClassMetadataAddress
+sro_client	0x69aba0	sub_69ABA0	CIFTargetWindowJobPlayer::GetClassMetadataValue
+sro_client	0x69ac40	sub_69AC40	CIFTargetWindowJobPlayer::OnCreate
+sro_client	0x69ac90	sub_69AC90	CIFTargetWindowJobPlayer::SetTarget
+sro_client	0x69b0b0	sub_69B0B0	CIFTargetWindowPlayer::~CIFTargetWindowPlayer (scalar deleting)
+sro_client	0x69ac20	sub_69AC20	CIFTargetWindowJobPlayer::~CIFTargetWindowJobPlayer (scalar deleting)
