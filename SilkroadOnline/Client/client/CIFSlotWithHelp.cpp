@@ -22,9 +22,13 @@
 #include "CObjChild.h"                         // g_CObjChildRuntimeClass
 #include "Data/MasteryData.h"                   // CMasteryData / SMasteryRecord
 #include "Data/LevelData.h"                     // SLevelRecord
+#include "Data/MagicOptionData.h"               // SMagicOptionRecord (AvailItemGroup)
+#include "IFDrawHelpers.h"                     // IFDraw::DrawQuadFan, g_RStateMgr (the number / mark quads)
+#include "CIGIDObject.h"                        // CIGIDObject::GetGidObject (the summoned COS)
 #include <new>                                  // placement new
 #include <stdio.h>                              // sprintf_s
-#include <stdlib.h>                             // rand
+#include <stdlib.h>                             // rand, _itoa_s
+#include <string.h>                             // strlen
 
 // --- the main popup panels ---
 class CIFAction;
@@ -69,12 +73,6 @@ C_ASSERT(offsetof(SBufStatusEntry, vecParams) == 0x2C);
 extern SBufStatusEntry* __stdcall LookupBufStatusByName(DWORD dwCode, const LString* pName);   // 0x82F2B0
 // 0x00EB7904: the key of the pet-inventory buff (a string built by a static initialiser, not read).
 extern LString g_strPetInventoryBuffName;
-// --- CGlobalDataManager members not ported yet ---
-// 0x9371F0 (index FindRecordAt1644): the m_mapItemOptAbility record of dwId, NULL if none.
-extern SItemOptAbilityRecord* (__thiscall* CGlobalDataManager_FindItemOptAbility)(CGlobalDataManager* pMgr,
-                                                                                   DWORD dwId);
-// 0x937F20 (index GetLevelData): the leveldata.txt row of byLevel.
-extern SLevelRecord* (__thiscall* CGlobalDataManager_GetLevelData)(CGlobalDataManager* pMgr, BYTE byLevel);
 // --- the skill window (CIFMainPopup's third panel, +0x7C4; unported) ---
 // 0x6A1D80 (index GetThirdPanel).
 extern CIFWnd* (__thiscall* CIFMainPopup_GetThirdPanel)(CIFMainPopup* pPopup);
@@ -91,6 +89,26 @@ public:
     LMap<BYTE, SMasteryProgress*>::Type m_mapMasteryProgress;   // +0x36C
 };
 C_ASSERT(offsetof(CIFSkillPanelView, m_mapMasteryProgress) == 0x36C);
+// The skill window's skill tree (the object at +0x36C of the skill panel; unported, owner unresolved).
+// 0x9C0B90: the skill dwSkillId or a higher level of its line is learned.
+extern bool  (__thiscall* SkillTree_IsSkillOrHigherKnown)(LMap<BYTE, SMasteryProgress*>::Type* pTree,
+                                                          DWORD dwSkillId);                        // 0x9C0B90
+// 0x9C0F40: the learned skill of the skill line dwGroupId.
+extern DWORD (__thiscall* SkillTree_FindSkillByGroup)(LMap<BYTE, SMasteryProgress*>::Type* pTree,
+                                                      DWORD dwGroupId);                            // 0x9C0F40
+// --- the source windows of a quick-bar item (unported) ---
+// 0x6A1D20 (index GetFirstPanel): the inventory window of the main popup.
+extern CGWnd* (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                  // 0x6A1D20
+// 0x6B3EA0: the inventory slot nIndex, NULL out of range.
+extern CIFSlotWithHelp* (__thiscall* CIFInventory_GetSlotWnd)(CGWnd* pInventoryWnd, int nIndex); // 0x6B3EA0
+// 0x6AB850 / 0x6AB780: the equipment slot nIndex (<= 12) / the avatar slot nIndex (<= 4), NULL
+// out of range.
+extern CIFSlotWithHelp* (__thiscall* CIFEquipment_GetEquipSlotWnd)(CGWnd* pEquipmentWnd, int nIndex);  // 0x6AB850
+extern CIFSlotWithHelp* (__thiscall* CIFEquipment_GetAvatarSlotWnd)(CGWnd* pEquipmentWnd, int nIndex); // 0x6AB780
+// 0x00EEA518: the CIFSlotWithHelpForPackage runtime-class record (unported class).
+extern SGWndRuntimeClass g_CIFSlotWithHelpForPackageRuntimeClass;
+// 0x00EEEB7C: the ITEM_ETC_AUTOMOB reference object id (CGame::LoadGameData publishes it).
+extern DWORD g_dwAutoMobItemRefObjId;
 // --- free helpers not ported yet ---
 // 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
@@ -195,12 +213,12 @@ CIFSlotWithHelp::CIFSlotWithHelp()   // : CIFWnd() (0x654520), m_slotItem (0x8BE
 {
     m_pItem = NULL;
     m_pPackageObject = NULL;
-    m_n378 = -1;
-    m_n374 = -1;
+    m_nSourceSlot = -1;
+    m_nSourceIndex = -1;
     m_nIconWidth = 64;
     m_nIconHeight = 64;
     m_bSlotEnabled = 1;
-    m_n658 = -1;
+    m_nHelpKind = -1;
     m_dwHelpTargetId = (DWORD)-1;
     SetFlag64(1);
     SetPrimaryTextureName(LString(""), 0, 0);
@@ -920,7 +938,7 @@ void CIFSlotWithHelp::AppendAlchemyRondoYield(CIFHelperBubbleWindow* pBubble)
 // 0x66EEA0
 void CIFSlotWithHelp::AppendFortressPortalCooldown(CIFHelperBubbleWindow* pBubble)
 {
-    if ( m_n658 != 100 || m_dwHelpTargetId != 1015 )
+    if ( m_nHelpKind != 100 || m_dwHelpTargetId != 1015 )
         return;
     CIFAction* pAction = CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup());
     int nCooldown = CIFAction_GetCooldown(pAction);
@@ -1328,7 +1346,7 @@ void CIFSlotWithHelp::AppendConsumableEffects(CIFHelperBubbleWindow* pBubble)
 void CIFSlotWithHelp::AppendMasteryHelp(CIFHelperBubbleWindow* pBubble)
 {
     DWORD dwMasteryId = GetHelpTargetId();
-    if ( CGlobalDataManager_FindItemOptAbility(&g_GlobalDataManager, dwMasteryId) )
+    if ( g_GlobalDataManager.FindItemOptAbility(dwMasteryId) )
         return;
 
     // The mastery level the skill window keeps (the original reads through a NULL entry when the
@@ -1414,7 +1432,7 @@ void CIFSlotWithHelp::AppendMasteryHelp(CIFHelperBubbleWindow* pBubble)
 
         int nRequiredSp = 0;
         if ( byLevel )
-            nRequiredSp = CGlobalDataManager_GetLevelData(&g_GlobalDataManager, byLevel)->nExp_M;
+            nRequiredSp = g_GlobalDataManager.GetLevelData(byLevel)->nExp_M;
         dwColor = g_pLocalPlayer->m_dwSkillPoints < (DWORD)nRequiredSp ? kColorUnmet : kColorRequirement;
         swprintf_s(szText, 2048, L"%s : %d", Text(L"PARAM_REQ_SP"), nRequiredSp);
         strBonus.assign(szText, wcslen(szText));
@@ -1509,4 +1527,623 @@ void CIFSlotWithHelp::AppendRentalInfo(CIFHelperBubbleWindow* pBubble)
         strLine.assign(szLine, wcslen(szLine));
         pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
     }
+}
+
+// ================================================================================================
+// The slot object
+// ================================================================================================
+
+namespace
+{
+    // The front colour of a time-limited (3/1/14) equipment piece whose time ran out.
+    const DWORD kColorExpired = 0x80004B7E;
+    // An AvailItemGroup of the magic option named by the item's first parameter: an armlet avatar
+    // item does not draw its plus value.
+    const wchar_t kAvatarArmletGroup[] = L"avatar_special_armlet";
+    // adwParamType[5] bit 1 of a pet summon scroll (3/3/13/15): the slot shows the used charge, not
+    // the stack count.
+    const DWORD kPetScrollChargeFlag = 2;
+}
+
+// 0x6871D0
+void CIFSlotWithHelp::SetSlotObject(CSOItem* pItem)
+{
+    m_pItem = pItem;
+    if ( pItem )
+    {
+        m_slotItem = *pItem;
+        if ( !pItem->GetRefObjData() )
+            return;
+        m_fOverlayAlpha = 0.0f;
+
+        // An inventory item with timed effects (a pet item) counts them down.
+        if ( GetSlotKind() == SLOT_KIND_REUSE_ITEM && !pItem->GetTimedEffects()->empty() )
+            AddTimer(TIMER_TIMED_EFFECT, 1000);
+
+        // The summoned COS of a pet item with running cool-downs refreshes them every second.
+        SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(pItem->GetCosUniqueId());
+        if ( pCos && GetSlotKind() == SLOT_KIND_REUSE_ITEM
+             && (!pCos->m_mapCooldown.empty() || !pCos->m_mapSkillCooldown.empty()) )
+        {
+            CIGIDObject* pCosObject = CIGIDObject::GetGidObject(pItem->GetCosUniqueId());
+            if ( pCosObject )
+                pCosObject->AddTimer(1001, 1000);
+        }
+
+        // A pet summon scroll with the charge flag: the used fraction of its charge (minutes).
+        SItemRecord* pRecord = pItem->GetRefObjData();
+        if ( pRecord && pRecord->IsTypeId_3_3_13_15() && (pRecord->adwParamType[5] & kPetScrollChargeFlag) != 0 )
+        {
+            unsigned int nTotal = 60000 * pItem->GetRefObjData()->dwExt1C0;
+            unsigned int nUsed = 60000 * (pItem->GetRefObjData()->dwExt1C0 - pItem->GetOverlapCount());
+            double dUsed = (double)nUsed / (double)nTotal;
+            if ( dUsed <= 0.0 )
+                dUsed = 0.0;
+            m_fOverlayAlpha = (float)dUsed;
+        }
+
+        // A time-limited equipment piece: red when expired; its clock catches up with the frame time.
+        if ( STypeID(pItem->GetRefObjData()->wTypeBits).IsTypeId_3_1_14() && GetSlotKind() != SLOT_KIND_ITEM_167 )
+        {
+            SetFrontColor(pItem->GetState() == 1 && pItem->GetRemainTime() <= 0 ? kColorExpired : 0);
+            if ( pItem->GetRemainTime() > 0 )
+            {
+                DWORD dwElapsed = g_dwFrameTime - pItem->m_dwRemainStamp;
+                pItem->m_dwRemainStamp = g_dwFrameTime;
+                pItem->SetRemainTime(pItem->GetRemainTime() - dwElapsed);
+            }
+            AddTimer(TIMER_REMAIN_200, 1000);
+            StartSparkle2();
+        }
+
+        // The armlet avatar group hides the plus value.
+        LWString strOptionName(pRecord->astrParam[0]);
+        SMagicOptionRecord* pOption = g_GlobalDataManager.FindMagicOptionByName(strOptionName);
+        LSet<LWString>::Type setGroups;
+        for ( int i = 0; i < 10; ++i )
+        {
+            if ( pOption )
+                setGroups.insert(pOption->astrAvailItemGroup[i]);
+        }
+        if ( setGroups.find(LWString(kAvatarArmletGroup)) != setGroups.end() )
+            m_bShowDegree = 0;
+
+        if ( m_pItem->GetObjectFlags() == CSObject::OBJECT_FLAG_ITEM && pItem->GetRefObjData() )
+            SetPrimaryTextureName(LString(pItem->GetRefObjData()->strAssocFileIcon), 0, 0);
+
+        if ( pItem->m_bValid || GetSlotKind() == 69 )
+        {
+            if ( CSOItem::IsRarity2Or6(pItem->GetRefObjData()) )
+                StartSparkle();
+        }
+        m_bShowOverlapCount = pItem->GetRefObjData()->dwExt1C0 > 1;
+        ApplySlotState(pItem->GetState());
+        UpdateStateTimers(pItem->GetRentInfo()->GetState());
+    }
+    else
+    {
+        ApplySlotState(0);
+    }
+
+    RefreshItemOverlay();
+    RefreshQuantityState();
+    if ( CGWnd::s_pDragWindow == this )
+        CGWnd::SetDragWindow(NULL);
+    if ( CGWnd::GetHoverWindow() == this )
+        ShowTooltip();
+    // A package slot under the cursor (the item mall) shows this slot's tooltip.
+    if ( m_pItem && CGWnd::GetHoverWindow()
+         && CGWnd::GetHoverWindow()->GetClassMetadataAddress() == &g_CIFSlotWithHelpForPackageRuntimeClass
+         && GetSlotKind() != SLOT_KIND_REUSE_ITEM )
+        ShowTooltip();
+}
+
+// 0x687710
+void CIFSlotWithHelp::SetSlotObjectFromValue(const CSOItem* pSource)
+{
+    CSOItem copy;
+    copy = *pSource;
+    copy.SetQuantity(pSource->GetOverlapCount());
+    copy.SetRefItemId(pSource->GetRefItemId());
+    m_slotItem = copy;
+    SetSlotObject(&m_slotItem);
+    m_slotItem.SetRefItemId(copy.GetRefItemId());
+}
+
+// 0x687800
+void CIFSlotWithHelp::RefreshFromSourceWindow()
+{
+    CIFSlotWithHelp* pSource;
+    switch ( GetSubKind() )
+    {
+    case SLOT_KIND_REUSE_ITEM:      // an inventory item
+        pSource = CIFInventory_GetSlotWnd(CIFMainPopup_GetInventoryWnd(g_pCGInterface->GetMainPopup()),
+                                          (int)GetHelpTargetId());
+        break;
+    case SLOT_KIND_REUSE_ITEM_2:    // an equipped item
+        pSource = CIFEquipment_GetEquipSlotWnd(CIFMainPopup_GetEquipmentWnd(g_pCGInterface->GetMainPopup()),
+                                               (int)GetHelpTargetId());
+        break;
+    case SLOT_KIND_RENT_ITEM:       // an avatar item
+        pSource = CIFEquipment_GetAvatarSlotWnd(CIFMainPopup_GetEquipmentWnd(g_pCGInterface->GetMainPopup()),
+                                                (int)GetHelpTargetId());
+        break;
+    default:
+        // assert FALSE (IFSlotWithHelp.cpp line 8571)
+        SetSubKind(0);
+        return;
+    }
+    if ( !pSource )
+    {
+        SetSubKind(0);
+        return;
+    }
+    if ( !pSource->GetSlotObject() )
+        return;
+
+    SetPrimaryTextureName(LString(pSource->GetSlotObject()->GetRefObjData()->strAssocFileIcon), 0, 0);
+    SetTooltipText(&pSource->m_wstrTooltip);
+    CSOItem copy;
+    copy = *pSource->GetSlotObject();
+    copy.SetQuantity(pSource->GetSlotObject()->GetOverlapCount());
+    copy.SetRefItemId(pSource->GetSlotObject()->GetRefItemId());
+    SetSlotObject(pSource->GetSlotObject());
+    m_slotItem = copy;
+    SetSourceSlot(pSource->GetSourceIndex());
+}
+
+// 0x687A10
+void CIFSlotWithHelp::CopyFromSlot(CIFSlotWithHelp* pSource)
+{
+    if ( !pSource )
+        return;
+    if ( pSource->GetSlotObject() )
+    {
+        CSOItem copy;
+        copy = *pSource->GetSlotObject();
+        copy.SetQuantity(pSource->GetSlotObject()->GetOverlapCount());
+        copy.SetRefItemId(pSource->GetSlotObject()->GetRefItemId());
+        SetSlotObject(pSource->GetSlotObject());
+        m_slotItem = copy;
+        m_slotItem.SetRefItemId(copy.GetRefItemId());
+        SetTooltipText(&pSource->m_wstrTooltip);
+    }
+    else
+    {
+        SetSlotObject(NULL);
+    }
+
+    if ( pSource->GetSlotKind() == SLOT_KIND_QUICKBAR )
+    {
+        SetSubKind(pSource->GetSubKind());
+        SetSourceSlot(pSource->GetSourceSlot());
+    }
+    else
+    {
+        SetSubKind(pSource->GetSlotKind());
+        SetSourceSlot(pSource->GetSourceIndex());
+    }
+    SetHelpTarget(pSource->GetHelpTargetId());
+    SetHelpKind(pSource->GetHelpKind());
+    SetTooltipText(&pSource->m_wstrTooltip);
+}
+
+// 0x687BC0
+void CIFSlotWithHelp::SetKindAndTarget(BYTE bySubKind, DWORD dwTargetId)
+{
+    SetSubKind(bySubKind);
+    SetHelpTarget(dwTargetId);
+    switch ( bySubKind )
+    {
+    case SLOT_KIND_SKILL:
+    case SLOT_KIND_SKILL_2:
+        RefreshSlotTexture();
+        break;
+    case SLOT_KIND_COS_COMMAND:
+        RefreshSlotIconFromPlayer();
+        break;
+    case SLOT_KIND_REUSE_ITEM:
+    case SLOT_KIND_REUSE_ITEM_2:
+    case SLOT_KIND_RENT_ITEM:
+        RefreshFromSourceWindow();
+        break;
+    case SLOT_KIND_ACTION:
+        LoadSlotIconAndTooltip();
+        break;
+    default:
+        break;
+    }
+}
+
+// 0x687C70
+void CIFSlotWithHelp::SetUnderbarSlotItem(CIFSlotWithHelp* pSource)
+{
+    // assert GetParentWndKind() == GDR_UNDERBAR (IFSlotWithHelp.cpp line 8827)
+    CopyFromSlot(pSource);
+}
+
+// 0x67ECE0
+void CIFSlotWithHelp::ClearSlot()
+{
+    DWORD dwKind = GetSlotKind();
+    if ( dwKind == SLOT_KIND_QUICKBAR || dwKind == 168 || dwKind == 156 || dwKind == 190 || dwKind == 192 )
+        m_pItem = NULL;
+    if ( GetSlotKind() == SLOT_KIND_QUICKBAR )
+        g_pCGInterface->GetUnderMenuBar();   // 0x777F10: the lookup, then an empty call on it
+    SetShownNumber(-1);
+    KillTimer(TIMER_SKILL_LINK);
+    m_dwSubKind = 0;
+    m_nSourceSlot = -1;
+    if ( m_pEffectWnd )
+    {
+        CGWnd::ScheduleWindowDelete(m_pEffectWnd);
+        m_pEffectWnd = NULL;
+    }
+    RenderCooldown(0);
+    SetPrimaryTextureName(LString(""), 0, 0);
+    if ( GetSlotKind() == 168 )
+        return;
+    LWString strEmpty;
+    SetTooltipText(&strEmpty);
+    RefreshQuantityState();
+}
+
+// 0x6809A0
+void CIFSlotWithHelp::RefreshSlotTexture()
+{
+    if ( !GetHelpTargetId() )
+        return;
+    CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(GetHelpTargetId());
+    if ( pSkill )
+    {
+        CIFSkillPanelView* pSkillPanel =
+            static_cast<CIFSkillPanelView*>(CIFMainPopup_GetThirdPanel(g_pCGInterface->GetMainPopup()));
+        if ( SkillTree_IsSkillOrHigherKnown(&pSkillPanel->m_mapMasteryProgress, pSkill->GetRecord()->dwID) )
+        {
+            // The learned level of the skill's line, when it is higher.
+            pSkillPanel =
+                static_cast<CIFSkillPanelView*>(CIFMainPopup_GetThirdPanel(g_pCGInterface->GetMainPopup()));
+            DWORD dwLearned = SkillTree_FindSkillByGroup(&pSkillPanel->m_mapMasteryProgress,
+                                                         pSkill->GetRecord()->dwGroupID);
+            CSkillData* pLearned = g_GlobalDataManager.FindSkillDataOnDemand(dwLearned);
+            CSkillData* pShown = pSkill;
+            if ( pLearned && pSkill->GetRecord()->byBasicLevel < pLearned->GetRecord()->byBasicLevel )
+            {
+                SetHelpTarget(dwLearned);
+                pShown = pLearned;
+            }
+            SetPrimaryTextureName(LString(pShown->GetRecord()->strUIIconFile), 0, 0);
+            return;
+        }
+    }
+    if ( g_GlobalDataManager.IsItemOptSkill(GetHelpTargetId()) )
+    {
+        // BUG(CL-2116): the original reads the icon of the NULL skill of an unknown id here; the
+        // port leaves the icon unchanged.
+        if ( pSkill )
+            SetPrimaryTextureName(LString(pSkill->GetRecord()->strUIIconFile), 0, 0);
+        return;
+    }
+    if ( pSkill )
+        SetPrimaryTextureName(LString(pSkill->GetRecord()->strUIIconFile), 0, 0);
+    else
+        ClearSlot();
+}
+
+// ================================================================================================
+// Render helpers
+// ================================================================================================
+
+namespace
+{
+    // The four corners {left, top} .. {right, bottom} of a quad over the whole texture.
+    void SetQuad(SIFVertex* pQuad, float fLeft, float fTop, float fRight, float fBottom)
+    {
+        for ( int i = 0; i < 4; ++i )
+        {
+            pQuad[i].z = 1.0f;
+            pQuad[i].rhw = 0.1f;
+        }
+        pQuad[0].x = fLeft;   pQuad[0].y = fTop;     pQuad[0].u = 0.0f; pQuad[0].v = 0.0f;
+        pQuad[1].x = fRight;  pQuad[1].y = fTop;     pQuad[1].u = 1.0f; pQuad[1].v = 0.0f;
+        pQuad[2].x = fRight;  pQuad[2].y = fBottom;  pQuad[2].u = 1.0f; pQuad[2].v = 1.0f;
+        pQuad[3].x = fLeft;   pQuad[3].y = fBottom;  pQuad[3].u = 0.0f; pQuad[3].v = 1.0f;
+    }
+
+    // One textured quad through the interface FVF.
+    void DrawTexturedQuad(const SIFVertex* pQuad, IDirect3DTexture9* pTexture)
+    {
+        g_RStateMgr.SetFVF(IFDraw::IF_FVF);
+        g_RStateMgr.SetTexture(0, pTexture);
+        IFDraw::DrawQuadFan(pQuad);
+    }
+
+    // The colours of the cool-down number: hours, minutes, seconds.
+    const DWORD kCooldownHourColor   = 0xFF000CA9;
+    const DWORD kCooldownMinuteColor = 0xFFE1E700;
+    const DWORD kCooldownSecondColor = 0xFFFFFFFF;
+    // flt_E1B7FC: the u of the cool-down quad's fourth corner.
+    const float kCooldownCornerU = 0.1f;
+}
+
+// 0x680DA0
+bool CIFSlotWithHelp::CanRenderOverlapCount()
+{
+    if ( !m_pItem || HasNoIcon() )
+        return false;
+    switch ( GetSlotKind() )
+    {
+    case SLOT_KIND_QUICKBAR:
+        if ( GetSubKind() != SLOT_KIND_REUSE_ITEM )
+            return false;
+        if ( !STypeID(m_slotItem.GetRefObjData()->wTypeBits).IsExpendable() )
+            return false;
+        if ( m_pItem->GetOverlapCount() )
+            return true;
+        ClearSlot();
+        return false;
+    case 19: case 26: case 33: case 51: case 69: case 70: case 71: case 82:
+    case 122: case 145: case 188: case 190: case 192:
+        if ( !STypeID(m_pItem->GetRefObjData()->wTypeBits).IsExpendable() )
+            return false;
+        // assert ((CSOItem*)m_pObject)->GetOverlapCount() (IFSlotWithHelp.cpp line 1303)
+        return true;
+    case 140:
+        if ( GetSubKind() != SLOT_KIND_REUSE_ITEM )
+            return false;
+        return STypeID(m_pItem->GetRefObjData()->wTypeBits).IsExpendable();
+    case 168:
+        if ( GetByteField0x7A0(g_NInterfaceResource.GetInterface(168)) )
+            return false;
+        return STypeID(m_pItem->GetRefObjData()->wTypeBits).IsExpendable();
+    default:
+        return false;
+    }
+}
+
+// 0x67BD70
+void CIFSlotWithHelp::RenderOverlapCount(int nCount)
+{
+    if ( !m_bShowOverlapCount )
+        return;
+    SItemRecord* pRecord = g_GlobalDataManager.GetItemData(m_pItem->GetRefItemId());
+    if ( pRecord && pRecord->IsTypeId_3_3_13_15() && (pRecord->adwParamType[5] & kPetScrollChargeFlag) != 0 )
+        return;
+
+    RECT rc;
+    GetRect(&rc);
+    char szDigits[20];
+    _itoa_s(nCount, szDigits, sizeof(szDigits), 10);
+    size_t nDigits = strlen(szDigits);
+    int nX = rc.left + 4 * (int)nDigits - 2;
+    const float fTop = (float)(rc.top + 2) - 0.5f;
+    const float fBottom = (float)(rc.top + 2) + 7.5f;
+    SIFVertex quad[4];
+    while ( nDigits )
+    {
+        int nDigit = szDigits[--nDigits] - '0';
+        SetQuad(quad, (float)nX - 0.5f, fTop, (float)nX + 7.5f, fBottom);
+        DrawTexturedQuad(quad, m_apNumberTex[nDigit]);
+        nX -= 5;
+    }
+}
+
+// 0x67C010
+void CIFSlotWithHelp::RenderEquipmentDegree()
+{
+    STypeID type(m_pItem->GetRefObjData()->wTypeBits);
+    if ( !type.IsTypeId_3_3_11_2() && !type.IsTypeId_3_3_11_1() && !type.IsTypeId_3_3_11_7()
+         && !type.IsTypeId_3_3_11_5() && !type.IsTypeId_3_3_11_3() && !type.IsTypeId_3_3_10_2() )
+        return;
+    BYTE byDegree = m_pItem->GetRefObjData()->byExt1D0;   // the degree (1 .. 20)
+    RECT rc;
+    GetRect(&rc);
+    SIFVertex quad[4];
+    SetQuad(quad, (float)(rc.left + 2) - 0.5f, (float)(rc.top + 20) - 0.5f,
+            (float)(rc.left + 2) + 23.5f, (float)(rc.top + 20) + 8.5f);
+    DrawTexturedQuad(quad, m_apAlchemyTex[byDegree - 1]);
+}
+
+// 0x67C2D0
+void CIFSlotWithHelp::RenderSlotNumber(int nNumber)
+{
+    RECT rc;
+    GetRect(&rc);
+    char szDigits[20];
+    _itoa_s(nNumber, szDigits, sizeof(szDigits), 10);
+    size_t nDigits = strlen(szDigits);
+    int nX = rc.right + rc.left - 6;
+    const float fTop = (float)(rc.top + 2) - 0.5f;
+    const float fBottom = (float)(rc.top + 2) + 7.5f;
+    SIFVertex quad[4];
+    while ( nDigits )
+    {
+        int nDigit = szDigits[--nDigits] - '0';
+        SetQuad(quad, (float)nX - 0.5f, fTop, (float)nX + 7.5f, fBottom);
+        DrawTexturedQuad(quad, m_apNumberTex[nDigit]);
+        nX -= 5;
+    }
+}
+
+// 0x67C540
+void CIFSlotWithHelp::RenderCenteredNumber(int nValue, DWORD dwColor)
+{
+    RECT rc;
+    GetRect(&rc);
+    char szDigits[20];
+    _itoa_s(nValue, szDigits, sizeof(szDigits), 10);
+    size_t nDigits = strlen(szDigits);
+    int nX = rc.left + rc.right / 2 + 4 * (int)nDigits - 8;
+    const float fTop = (float)(rc.bottom / 2 + rc.top - 6) - 0.5f;
+    const float fBottom = (float)(rc.bottom / 2 + rc.top - 6) + 12.0f;
+    SIFVertex quad[4];
+    while ( nDigits )
+    {
+        int nDigit = szDigits[--nDigits] - '0';
+        SetQuad(quad, (float)nX - 0.5f, fTop, (float)nX + 8.0f, fBottom);
+        g_RStateMgr.SetFVF(IFDraw::IF_FVF);
+        g_RStateMgr.SetTexture(0, m_apCoolTimeTex[nDigit]);
+        // The digit picture tinted with dwColor.
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+        g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, dwColor);
+        IFDraw::DrawQuadFan(quad);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+        nX -= 8;
+    }
+}
+
+// 0x67C920
+void CIFSlotWithHelp::RenderCooldown(int nRemainMs)
+{
+    SIFVertex quad[4];
+    for ( int i = 0; i < 4; ++i )
+        quad[i] = m_aVertices[i];
+    if ( !nRemainMs )
+        return;
+
+    // The darkening picture over the icon, then the time left in hours / minutes / seconds.
+    const int nSeconds = nRemainMs / 1000;
+    IDirect3DTexture9* pTexture = nSeconds > 3600 ? m_apEffectTex[EFFECT_INT] : m_apEffectTex[EFFECT_ICON];
+    quad[0].u = 0.0f;              quad[0].v = 0.0f;
+    quad[1].u = 1.0f;              quad[1].v = 0.0f;
+    quad[2].u = 1.0f;              quad[2].v = 1.0f;
+    quad[3].u = kCooldownCornerU;  quad[3].v = 1.0f;
+    DrawTexturedQuad(quad, pTexture);
+
+    int nShown;
+    DWORD dwColor;
+    if ( nSeconds > 3600 )
+    {
+        nShown = nSeconds / 3600;
+        dwColor = kCooldownHourColor;
+    }
+    else if ( nSeconds > 60 )
+    {
+        nShown = nSeconds / 60;
+        dwColor = kCooldownMinuteColor;
+    }
+    else
+    {
+        nShown = nSeconds;
+        dwColor = kCooldownSecondColor;
+    }
+    if ( nShown >= 0 )
+        RenderCenteredNumber(nShown, dwColor);
+}
+
+// 0x67CBF0
+void CIFSlotWithHelp::UpdateItemCooldown(CSOItem* pItem)
+{
+    if ( !pItem )
+    {
+        RenderCooldown(0);
+        return;
+    }
+
+    CItemReuseDelayManager* pDelays = g_pCGInterface->m_pItemReuseDelay;   // 0x778BC0
+    SItemRecord* pRecord = pItem->GetRefObjData();
+    STypeID type(pRecord->wTypeBits);
+    const BYTE byTid4 = type.GetTID4();
+    DWORD dwKind = 0;      // the reuse-delay kind of the item kind
+
+    if ( type.IsTypeId_3_3_1() )             // the potions
+    {
+        switch ( byTid4 )
+        {
+        case 1: dwKind = 1; break;
+        case 2: dwKind = 2; break;
+        case 3:
+            if ( pRecord->dwCoolTimeParamId )
+            {
+                if ( pRecord->byCoolTime )
+                    RenderCooldown(pDelays->GetGroupRemainTime(pRecord->byCoolTime));
+                else
+                    RenderCooldown(pDelays->GetItemRemainTime(pItem->GetRefItemId()));
+                return;
+            }
+            dwKind = 3;
+            break;
+        case 4: dwKind = 4; break;
+        case 5: dwKind = 5; break;
+        case 7: dwKind = 6; break;
+        case 9: dwKind = 7; break;
+        case 10:
+            // A group potion: its cool-down group, else the low byte of its id.
+            if ( pRecord->byCoolTime )
+                RenderCooldown(pDelays->GetGroupRemainTime(pRecord->byCoolTime));
+            else
+                RenderCooldown(pDelays->GetGroupRemainTime((BYTE)pItem->GetRefItemId()));
+            return;
+        default:
+            RenderCooldown(0);
+            return;
+        }
+        RenderCooldown(pDelays->GetRemainTime(dwKind));
+        return;
+    }
+    if ( type.IsTypeId_3_3_2() )             // the cure pills
+    {
+        switch ( byTid4 )
+        {
+        case 1: dwKind = 13; break;
+        case 6: dwKind = 14; break;
+        case 7: dwKind = 15; break;
+        default:
+            RenderCooldown(0);
+            return;
+        }
+        RenderCooldown(pDelays->GetRemainTime(dwKind));
+        return;
+    }
+    if ( type.IsJobSuit() )
+    {
+        RenderCooldown(pDelays->GetRemainTime(16));
+        return;
+    }
+    if ( type.IsTypeId_3_3_3_2() )
+    {
+        RenderCooldown(pItem->GetRefItemId() == g_dwAutoMobItemRefObjId ? pDelays->GetRemainTime(17) : 0);
+        return;
+    }
+    if ( type.IsTypeId_3_3_13() && !pRecord->dwCoolTimeParamId )
+    {
+        switch ( byTid4 )
+        {
+        case 1:  dwKind = 19; break;
+        case 2:  dwKind = 20; break;
+        case 3:  dwKind = 21; break;
+        case 6:  dwKind = 22; break;
+        case 7:  dwKind = 23; break;
+        case 8:  dwKind = 24; break;
+        case 9:  dwKind = 25; break;
+        case 10: dwKind = 26; break;
+        case 11: dwKind = 27; break;
+        default:
+            RenderCooldown(0);
+            return;
+        }
+        RenderCooldown(pDelays->GetRemainTime(dwKind));
+        return;
+    }
+    if ( type.IsTypeId_3_3_12_3() )
+    {
+        RenderCooldown(pDelays->GetRemainTime(29));
+        return;
+    }
+    if ( type.IsTypeId_3_3_12_123() )
+    {
+        RenderCooldown(byTid4 == 1 ? pDelays->GetRemainTime(30) : 0);
+        return;
+    }
+    if ( type.IsTypeId_3_3_6() && !type.IsTypeId_3_3_6_2() )
+    {
+        RenderCooldown(pDelays->GetRemainTime(31));
+        return;
+    }
+    // The rest: the item's cool-down group, else its own delay.
+    if ( pRecord->byCoolTime )
+        RenderCooldown(pDelays->GetGroupRemainTime(pRecord->byCoolTime));
+    else
+        RenderCooldown(pDelays->GetItemRemainTime(pItem->GetRefItemId()));
 }
