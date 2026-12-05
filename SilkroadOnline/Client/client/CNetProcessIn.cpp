@@ -94,7 +94,7 @@ namespace
         { 0xB04F, &CNetProcessIn::OnResultError14 },
         { 0x30D0, &CNetProcessIn::OnObjectSpeed },
         { 0x3200, &CNetProcessIn::OnObjectHwanSpeed },
-        { 0xB070, NULL },  // 0x8A5FD0
+        { 0xB070, &CNetProcessIn::OnSkillActionResult },
         { 0xB071, &CNetProcessIn::OnSkillAction },
         { 0xB0BD, &CNetProcessIn::OnSkillCast },
         { 0x330F, &CNetProcessIn::OnMonsterCapture },

@@ -146,7 +146,7 @@ extern void (__thiscall* CIDecoStopObj_InitializeEffect)(CIEntity* pStopObj, con
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                                 // 0x110A820
 // 0xA54F00 (CIDecoSkill, index BeginSkillAction): start the skill dwSkillId of pSource at pTarget with the
 // action parameters pParams (five arguments at every call site: 0x51F1FE, 0x8A6164, 0x9DD803).
-extern void (__thiscall* CIDecoSkill_BeginSkillAction)(CIEntity* pDeco, DWORD dwToken, CIGIDObject* pSource,
+extern BOOL (__thiscall* CIDecoSkill_BeginSkillAction)(CIEntity* pDeco, DWORD dwToken, CIGIDObject* pSource,
                                                         DWORD dwSkillId, CMsgStreamBuffer* pParams,
                                                         CIGIDObject* pTarget);                      // 0xA54F00
 // 0xA53090 (CIDecoSkill, index ExecuteFinalEffectGroup): the shot of a ready - wait - shot skill.

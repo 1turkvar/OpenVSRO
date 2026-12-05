@@ -24,6 +24,8 @@
 #include "CSOItem.h"
 #include "BSLib/BSDebug.h"              // BSDebugOutput / BSAssertDialog
 #include "CTextStringManager.h"         // g_TextStringManager
+#include "CGame.h"                      // BeginNetRequest / SendNetMessage
+#include "CCharacterDependentData.h"     // g_charDependentData
 #include <stdio.h>                      // swprintf_s
 #include <wchar.h>                      // wcslen
 
@@ -92,6 +94,17 @@ extern void (__thiscall* CSkillRunTimeManager_RegisterSkillEntry)(CSkillRunTimeM
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 // 0x77B7D0 (CGInterface, index TurnCameraToTarget): turn the camera to the object dwGID.
 extern void  (__thiscall* CGInterface_TurnCameraToTarget)(CGInterface* pInterface, DWORD dwGID);      // 0x77B7D0
+// 0xA54BE0 / 0xA54F00 / 0xA50BF0 / 0xA4D5D0 (CIDecoSkill, index ApplyActionPacketState / BeginSkillAction /
+// FindUserTarget / GetTarget).
+extern void (__thiscall* CIDecoSkill_ApplyActionPacketState)(CIEntity* pDeco, CMsgStreamBuffer* pMsg, DWORD dwSkillId,
+                                                             int bNew);                          // 0xA54BE0
+extern BOOL (__thiscall* CIDecoSkill_BeginSkillAction)(CIEntity* pDeco, DWORD dwToken, CIGIDObject* pSource,
+                                                        DWORD dwSkillId, CMsgStreamBuffer* pParams,
+                                                        CIGIDObject* pTarget);                      // 0xA54F00
+extern CIGIDObject* (__thiscall* CIDecoSkill_FindUserTarget)(CIEntity* pDeco);                    // 0xA50BF0
+extern CIGIDObject* (__thiscall* CIDecoSkill_GetTarget)(CIEntity* pDeco);                         // 0xA4D5D0
+// 0x778910 (CGInterface, index ApplyItemReuseDelay): the group reuse delay of the skill dwSkillId.
+extern void (__thiscall* CGInterface_ApplyItemReuseDelay)(CGInterface* pInterface, DWORD dwSkillId);  // 0x778910
 // 0x7A5420 (CIFCOSInfo, index BuildStatusSlots): rebuild the status slots of the COS information page.
 extern void (__thiscall* CIFCOSInfo_BuildStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A5420
 
@@ -140,6 +153,60 @@ namespace
     const int   ASSERT_LINE_CAST_TARGET = 301;   // OnSkillCast: GetGidObjectChecked / the asserts after it
     const int   ASSERT_LINE_CAST_CASTER = 332;
     const int   WND_TARGET_VALUE        = 16;    // the window whose value is the selected target (0x778140)
+
+    const WORD  ACTION_RESULT_BEGIN     = 0x3000;   // OnSkillActionResult: the results it handles
+    const WORD  ACTION_RESULT_CHAIN     = 0x3002;
+    const int   ASSERT_LINE_RESULT_CASTER = 82;
+    const int   ASSERT_LINE_RESULT_KIND = 240;
+    const int   ASSERT_LINE_RESULT_LEFT = 246;
+    const DWORD TIMER_LAST_ATTACKED_USER = 6;       // CGInterface timer (SetLocalName's user)
+    const DWORD LAST_ATTACKED_USER_MS   = 20000;
+    const WORD  MSG_COS_COMMAND         = 0x70C5;   // the COS command request
+    const BYTE  COS_COMMAND_ATTACK      = 2;
+    const WORD  STATES_NO_COS_COMMAND   = 0x476;    // CICharactor::m_wActiveStates that refuse a command
+    const BYTE  COS_TYPE_ATTACK_PET     = 3;        // SCOSInfo::byType (inline test 0x99DD70)
+
+    // 0x8A4920 (cdecl): the first skill of dwSkillId's chain when that is another skill, else 0.
+    DWORD GetChainRootSkillId(DWORD dwSkillId)
+    {
+        CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId);
+        DWORD dwRootId = pSkill->GetRecord()->dwChainRootID;
+        if ( !dwRootId )
+            return 0;
+        return dwSkillId != dwRootId ? dwRootId : 0;
+    }
+
+    // (inline in OnSkillActionResult) every own COS without an order that can take one (no COS record, or
+    // an attack pet in attack mode) is sent to attack dwTargetGID (0x70C5) and remembers the target.
+    void CommandPetsToAttack(DWORD dwTargetGID)
+    {
+        CCOSDataMgr::CosMap& mapCos = g_pLocalPlayer->GetCosDataMgr()->m_mapCos;
+        for ( CCOSDataMgr::CosMap::iterator it = mapCos.begin(); it != mapCos.end(); ++it )
+        {
+            SCOSInfo* pCos = it->second;
+            if ( pCos && !(pCos->byType == COS_TYPE_ATTACK_PET && pCos->dwField163A8 == 1) )
+                continue;
+            DWORD dwCosGID = it->first;
+            CICharactor* pCosObject = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwCosGID));
+            if ( !pCosObject || (pCosObject->m_wActiveStates & STATES_NO_COS_COMMAND) )
+                continue;
+            if ( pCos && pCos->dwField163CC )
+                continue;
+            if ( BeginNetRequest(MSG_COS_COMMAND, FALSE) )
+            {
+                CMsgStreamBuffer msgCommand(MSG_COS_COMMAND);
+                msgCommand.BeginWrite();
+                BYTE byCommand = COS_COMMAND_ATTACK;
+                msgCommand << dwCosGID;
+                msgCommand << byCommand;
+                msgCommand << dwTargetGID;
+                msgCommand.BeginRead();
+                SendNetMessage(&msgCommand);
+            }
+            if ( pCos )
+                pCos->dwField163CC = dwTargetGID;
+        }
+    }
 
     // The value window 16 of the interface (its dword +0x370; inline 0x778140).
     struct STargetValueWndView { BYTE abyIFWnd[0x370]; DWORD dwValue; };
@@ -648,4 +715,89 @@ void CNetProcessIn::OnOwnBuffStarted(CMsgStreamBuffer* pMsg)
         CSkillRunTimeManager_RegisterSkillUsage(pRunTime, dwSkillId);
     if ( pSkill->m_params.pHntp )
         CSkillRunTimeManager_RegisterSkillEntry(pRunTime, dwParam, dwToken, &strExtra);
+}
+
+// 0x8A5FD0 [0xB070]
+void CNetProcessIn::OnSkillActionResult(CMsgStreamBuffer* pMsg)
+{
+    g_bSkillActionReceived = 0;
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult != 1 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(4, wError, kSystemMessageColor, 0, 1);
+        pMsg->m_nRead = pMsg->m_nWritten;          // skip the rest of the message
+        return;
+    }
+
+    WORD  wActionResult = 0;
+    DWORD dwSkillId = 0;
+    DWORD dwCasterGID = 0;
+    DWORD dwToken = 0;
+    *pMsg >> wActionResult;
+    *pMsg >> dwSkillId;
+    *pMsg >> dwCasterGID;
+    *pMsg >> dwToken;
+    CICharactor* pCaster = static_cast<CICharactor*>(
+        CIGIDObject::GetGidObjectChecked(dwCasterGID, kSourceFile, ASSERT_LINE_RESULT_CASTER));
+    if ( !pCaster && !BSAssertDialog(ASSERT_LINE_RESULT_CASTER + 1, kSourceFile, "pChar") )
+        __debugbreak();
+
+    if ( wActionResult == ACTION_RESULT_BEGIN || wActionResult == ACTION_RESULT_CHAIN )
+    {
+        CIEntity* pDeco = NULL;
+        if ( DWORD dwChainRootId = GetChainRootSkillId(dwSkillId) )
+        {
+            // A later skill of a chain continues the running decoration of its first skill.
+            pDeco = pCaster->FindEffectById(dwChainRootId);
+            if ( !pDeco )
+            {
+                CIEntity* pTemp = g_pfnCreateSkillDeco();
+                SDecoSkillView::From(pTemp)->pCaster = pCaster;
+                CIDecoSkill_ApplyActionPacketState(pTemp, pMsg, dwSkillId, 1);
+                delete pTemp;
+                return;
+            }
+            CIDecoSkill_ApplyActionPacketState(pDeco, pMsg, dwSkillId, 0);
+        }
+        else
+        {
+            pDeco = g_pfnCreateSkillDeco();
+            if ( !CIDecoSkill_BeginSkillAction(pDeco, dwToken, pCaster, dwSkillId, pMsg, NULL) )
+                pDeco = NULL;
+        }
+
+        if ( g_pLocalPlayer )
+        {
+            if ( SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCasterGID) )
+                pCos->dwField163D0 = 0xFFFFFFFF;
+        }
+        if ( dwCasterGID == g_dwLocalPlayerGID )
+        {
+            CGInterface_ApplyItemReuseDelay(g_pCGInterface, dwSkillId);
+            if ( pDeco )
+            {
+                // An attack on a user: remember the name and restart the 20 s timer 6 of the interface.
+                CIGIDObject* pUser = CIDecoSkill_FindUserTarget(pDeco);
+                if ( pUser && g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId)->HasActiveEffects() )
+                {
+                    g_charDependentData.SetLocalName(pUser->m_strName.c_str());
+                    g_pCGInterface->KillTimer(TIMER_LAST_ATTACKED_USER);
+                    g_pCGInterface->AddTimer(TIMER_LAST_ATTACKED_USER, LAST_ATTACKED_USER_MS);
+                }
+                // The skill orders the attack pets to the target.
+                CIGIDObject* pTarget = CIDecoSkill_GetTarget(pDeco);
+                if ( pTarget && g_GlobalEffectManager.FindSkillEffectDef(dwSkillId)->bColumnF9 )
+                    CommandPetsToAttack(pTarget->m_dwGID);
+            }
+        }
+    }
+    else if ( !BSAssertDialog(ASSERT_LINE_RESULT_KIND, kSourceFile, "wResult(%d,%d)", wActionResult, dwSkillId) )
+    {
+        __debugbreak();
+    }
+    if ( pMsg->m_nWritten != pMsg->m_nRead && !BSAssertDialog(ASSERT_LINE_RESULT_LEFT, kSourceFile, "0") )
+        __debugbreak();
 }

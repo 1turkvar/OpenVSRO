@@ -28195,3 +28195,5 @@ sro_client	0x8a6650	OnPacketSelectEntityRefresh	CNetProcessIn::OnCosAdded
 sro_client	0x8a5360	OnPacketBuffStateUpdate	CNetProcessIn::OnBuffStateUpdate
 sro_client	0x8a59e0	OnPacketSkillBeginCast	CNetProcessIn::OnSkillCast
 sro_client	0x8a5da0	OnPacketSkillCastResult	CNetProcessIn::OnOwnBuffStarted
+sro_client	0x8a5fd0	OnPacketSkillResult	CNetProcessIn::OnSkillActionResult
+sro_client	0x8a4920	GetOtherPartyMemberId	CNetProcessIn::GetChainRootSkillId (file-local)
