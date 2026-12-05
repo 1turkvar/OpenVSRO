@@ -96,12 +96,16 @@ public:
     // 0x8A6CC0 [0x3016] (cdecl in the original; also the despawn record of a group): the object of the
     // GID disappears (CIGIDObject::Despawn); logged when it is the own character.
     void OnObjectDespawn(CMsgStreamBuffer* pMsg);
+    // 0x8A7020 [0x3054]: the level-up effect on a character or COS; the own ones also play "snd_levup".
+    void OnLevelUpEffect(CMsgStreamBuffer* pMsg);
     // 0x8A74F0 [0x3047]: rewind the chunk stream for the storage; the storage gold.
     void OnStorageBegin(CMsgStreamBuffer* pMsg);
     // 0x8A75C0 [0x304D]: a dropped item loses its owner; listed again in the drop item manager.
     void OnItemOwnerReleased(CMsgStreamBuffer* pMsg);
     // 0x8A7630 [0x30DF]: the Hwan mode of a character.
     void OnHwanMode(CMsgStreamBuffer* pMsg);
+    // 0x8A7690 [0x30CA]: flag 1 the object kind, flag 2 the PK state of a character.
+    void OnObjectKindAndPk(CMsgStreamBuffer* pMsg);
     // 0x8A7870 [0x30C3]: the collected NPC records (count byte, then the records; 0x8A7820 each).
     void OnNpcRecordsEnd(CMsgStreamBuffer* pMsg);
     // 0x8A7A20 [0xB0A7]: a result; an error is shown as system message 26.

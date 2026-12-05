@@ -67,12 +67,12 @@ namespace
         { 0x30C9, NULL },  // 0x8AA340
         { 0x30E7, NULL },  // 0x883B10
         { 0xB0C7, &CNetProcessIn::OnSlotAlphaResult },
-        { 0x30CA, NULL },  // 0x8A7690
+        { 0x30CA, &CNetProcessIn::OnObjectKindAndPk },
         { 0xB116, &CNetProcessIn::OnResultError12Only2 },
         { 0xB117, NULL },  // 0x8A7B80
         { 0xB420, NULL },  // 0x8A7D20
         { 0x30D4, NULL },  // 0x889D90
-        { 0x3054, NULL },  // 0x8A7020
+        { 0x3054, &CNetProcessIn::OnLevelUpEffect },
         { 0x3056, NULL },  // 0x8A97C0
         { 0x304E, NULL },  // 0x8A70D0
         { 0x3052, NULL },  // 0x8ADF50

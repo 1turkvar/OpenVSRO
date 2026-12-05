@@ -9,6 +9,9 @@
 #include "CGlobalDataManager.h"         // g_GlobalDataManager: the object records
 #include "Data/SObjectDefinition.h"
 #include "CICPlayer.h"                  // g_pLocalPlayer
+#include "CICCos.h"                     // g_CICCosRuntimeClass
+#include "CCOSDataMgr.h"
+#include "CGEffSoundBody.h"             // g_pSoundBody
 #include "CISkillObj.h"                 // g_CISkillObjRuntimeClass
 #include "TypeID.h"
 #include "CGInterface.h"                // g_pCGInterface
@@ -26,6 +29,10 @@ extern void (__thiscall* CIFStorageRoom_SetGold)(CIFWnd* pStorage, __int64 nGold
 extern void (__stdcall* HandleStorageItemList)(CMsgStreamBuffer* pMsg);                         // 0x8A8C20
 // 0x885550 (free, index ApplyGuildInfoBlock): read the collected guild information.
 extern void (__stdcall* ApplyGuildInfoBlock)(CMsgStreamBuffer* pMsg);                           // 0x885550
+// The skill decoration factory (data-section function pointer) and the skill action starter on it.
+extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
+extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
+                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 // 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
 // 0x8AB0E0 ("OnMyCharacterEntered"): read the collected own character's data and enter the world.
@@ -43,6 +50,8 @@ namespace
     const BYTE  OBJECT_LIST_DESPAWN = 2;
     const UINT  CONTROL_STORAGE     = 19;           // CGInterface panel: CIFStorageRoom
     const DWORD kSystemMessageColor = 0xFFDBC99B;
+    const DWORD SKILL_LEVEL_UP_COS  = 0x80000022;   // the level-up effects (system skills)
+    const DWORD SKILL_LEVEL_UP      = 0x80000006;
 
     // 0xD879D0 (EUC-KR): "***** Big trouble. Told to destroy My Player."
     const char kDespawnOwnPlayer[] =
@@ -397,5 +406,52 @@ void CNetProcessIn::OnResultError12Only2(CMsgStreamBuffer* pMsg)
         WORD wError = 0;
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(12, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8A7020 [0x3054]
+void CNetProcessIn::OnLevelUpEffect(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    *pMsg >> dwGID;
+    CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwGID));
+    if ( !pCharactor )
+        return;
+    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    bool bOwn;
+    if ( pCharactor->IsExactKindOf(&g_CICCosRuntimeClass) )
+    {
+        StartSkillActionById(pDeco, 0, pCharactor, SKILL_LEVEL_UP_COS, 0, 1, 0);
+        bOwn = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwGID) != NULL;
+    }
+    else
+    {
+        StartSkillActionById(pDeco, 0, pCharactor, SKILL_LEVEL_UP, 0, 1, 0);
+        bOwn = CICPlayer::IsLocalPlayer(pCharactor);
+    }
+    if ( bOwn )
+        g_pSoundBody->PlayDispatchedSound(L"snd_levup", pCharactor, 0);
+    pCharactor->AddAttachedEntity(pDeco);
+}
+
+// 0x8A7690 [0x30CA]
+void CNetProcessIn::OnObjectKindAndPk(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE  byFlags = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byFlags;
+    CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwGID));
+    if ( byFlags & 1 )
+    {
+        BYTE byKind = 0;
+        *pMsg >> byKind;
+        pCharactor->SetObjectKind(byKind);
+    }
+    if ( byFlags & 2 )
+    {
+        BYTE byPkState = 0;
+        *pMsg >> byPkState;
+        pCharactor->SetPkState(byPkState);
     }
 }

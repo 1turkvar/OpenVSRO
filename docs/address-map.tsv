@@ -28000,3 +28000,5 @@ sro_client	0x8a7a20	sub_8A7A20	CNetProcessIn::OnResultError26
 sro_client	0x8a7a70	sub_8A7A70	CNetProcessIn::OnResultError12
 sro_client	0x8a7ac0	sub_8A7AC0	CNetProcessIn::OnSlotAlphaResult
 sro_client	0x8a7b30	sub_8A7B30	CNetProcessIn::OnResultError12Only2
+sro_client	0x8a7020	sub_8A7020	CNetProcessIn::OnLevelUpEffect
+sro_client	0x8a7690	sub_8A7690	CNetProcessIn::OnObjectKindAndPk
