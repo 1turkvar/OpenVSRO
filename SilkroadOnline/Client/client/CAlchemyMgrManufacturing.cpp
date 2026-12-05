@@ -54,8 +54,8 @@ void CAlchemyMgrManufacturing::ResetSlot(CIFSlotWithHelp* pSlot)
     pSlot->SetTooltipText(g_TextStringManager.GetText(s_szElementTip));
 }
 
-// slot 40 (0x56F010): no preparation request.
-void CAlchemyMgrManufacturing::SendPrepareRequest()
+// slot 40 (0x56F010): nothing to cancel.
+void CAlchemyMgrManufacturing::SendCancelRequest()
 {
 }
 

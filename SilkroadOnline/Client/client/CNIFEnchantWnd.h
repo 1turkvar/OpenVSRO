@@ -3,6 +3,8 @@
 #include <stddef.h>           // offsetof
 #include "CNIFMainFrame.h"
 
+class CNIFAlchemyWnd;
+
 struct SGWndRuntimeClass;
 
 // CNIFEnchantWnd (RTTI .?AVCNIFEnchantWnd@@, sriflib; source NIFEnchantWnd.cpp): the alchemy window
@@ -85,7 +87,7 @@ private:
     };
 
 public:
-    CNIFWnd*    m_pTabWnd;          // +0x798 control 5, the alchemy tab page
+    CNIFAlchemyWnd* m_pTabWnd;      // +0x798 control 5, the alchemy tab page (0x5914E0 inline getter)
     CNIFWnd*    m_pSocketWnd;       // +0x79C control 72, CNIFSocketWnd
     BYTE        m_by7A0;            // +0x7A0 1: the socket page shows (OnSocketTab; OnBindControls 0)
     BYTE        m_abyPad7A1[3];

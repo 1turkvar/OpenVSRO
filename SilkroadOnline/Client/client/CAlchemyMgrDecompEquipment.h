@@ -10,7 +10,7 @@
 // unreferenced: the scalar deleting destructor 0x574B40 inlines it.)
 //
 // Vtable 0xD8BBC4 (slots 38..54 implemented, the rest inherited):
-//  38 0x5770B0 StartOperation    39 0x56EF60 ResetSlot           40 0x56EF90 SendPrepareRequest (empty)
+//  38 0x5770B0 StartOperation    39 0x56EF60 ResetSlot           40 0x56EF90 SendCancelRequest (empty)
 //  41 0x574C20 ResetSlots        42 0x57A760 InitializeOperation 43 0x56EFE0 OnSlotLoaded (empty)
 //  44 0x5707B0 SetIdleButtonText 45 0x574B70 OnOperationAnswer   46 0x56EFA0 ResetOperation
 //  47 0x5771E0 UpdateEffectPosition  48 0x57A370 CompleteOperation  49 0x56F000 Activate
@@ -24,7 +24,7 @@ public:
 
     virtual void StartOperation();                          // slot 38 (0x5770B0)
     virtual void ResetSlot(CIFSlotWithHelp* pSlot);         // slot 39 (0x56EF60)
-    virtual void SendPrepareRequest();                      // slot 40 (0x56EF90)
+    virtual void SendCancelRequest();                      // slot 40 (0x56EF90)
     virtual void ResetSlots();                              // slot 41 (0x574C20)
     virtual void InitializeOperation();                     // slot 42 (0x57A760)
     virtual void OnSlotLoaded(CIFSlotWithHelp* pSlot);      // slot 43 (0x56EFE0)

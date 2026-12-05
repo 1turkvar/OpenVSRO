@@ -3,6 +3,9 @@
 #include "CNIFStatic.h"
 #include "CNGFontTexture.h"
 #include "CIFSlotWithHelp.h"
+#include "CSOItem.h"
+#include "Data/CItemData.h"                     // SItemRecord
+#include <stdio.h>                              // swprintf_s
 #include "SSlotWithHelpExView.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"
@@ -31,7 +34,7 @@ namespace
 // 0x5916E0
 CNIFMiniConfirm::CNIFMiniConfirm()   // : CNIFMainFrame() (0x4799C0)
     : m_pSlot(NULL),
-      m_dw7A8(0)
+      m_pOwner(NULL)
 {
 }
 
@@ -136,4 +139,32 @@ void CNIFMiniConfirm::SetMode(BYTE byMode)
         return;
     }
     m_pNotice->AddTextW(*g_TextStringManager.GetText(pszNotice), 0, (DWORD)-1, (DWORD)-1, (DWORD)-1, 0, 0);
+}
+
+// 0x59EFA0
+void CNIFMiniConfirm::ShowAlchemyItem(CIFSlotWithHelp* pSource)
+{
+    CSOItem* pSourceItem = pSource->GetSlotObject();
+    CSOItem item;
+    item = *pSourceItem;
+    item.SetQuantity(pSourceItem->GetOverlapCount());
+    item.SetRefItemId(pSourceItem->GetRefItemId());
+
+    m_pSlot->SetSlotObject(pSourceItem);
+    m_pSlot->m_slotItem = item;
+    m_pSlot->m_slotItem.SetRefItemId(item.GetRefItemId());
+    m_pSlot->SetSourceSlot(pSource->GetSourceIndex());
+    m_pSlot->SetTooltipText(&pSource->m_wstrTooltip);
+    m_pSlot->SetPrimaryTextureName(pSource->m_primaryTextureName, 0, 0);
+    m_pSlot->SetSubKind(pSource->GetSlotKind());
+    m_pSlot->SetHelpTarget(pSource->GetHelpTargetId());
+    m_pSlot->SetHelpKind(pSource->GetHelpKind());
+
+    wchar_t szName[256];
+    swprintf_s(szName, 256, L"%s + %d",
+               g_TextStringManager.GetText(m_pSlot->m_slotItem.GetRefObjData()->strNameStrID)->c_str(),
+               m_pSlot->m_slotItem.GetOptLevel());
+    LWString strName(szName);
+    m_pNotice->Clear();
+    m_pNotice->AddTextW(strName, 0, (DWORD)-1, (DWORD)-1, (DWORD)-1, 0, 2);
 }

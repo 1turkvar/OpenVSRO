@@ -150,6 +150,8 @@ public:
     void  DestroyWindow520();
     void  DestroyWindow521();
     void  DestroyWindow522();
+    // 0x778210 (cdecl varargs): a formatted ShowSystemMessageByType line of channel nType.
+    void __cdecl ShowSystemMessageFormat(int nType, const wchar_t* pszFormat, ...);
     // 0x778280 (cdecl varargs): a formatted line in the system message window (control 68), appended
     // with alpha nAlpha, colour dwColor and the append flag nArg5.
     void __cdecl ShowSystemMessageColorFormat(int nAlpha, DWORD dwColor, int nArg5, const wchar_t* pszFormat, ...);
@@ -424,6 +426,9 @@ public:
     // 0x787C10 (index AddEntryWithAutoId): give *pMessage the next chat sequence number and keep a copy in
     // m_mapPendingChats until the server answers; the number wraps after 250.
     void  QueueChatMessage(SChatMessage* pMessage);
+    // 0x787DB0: take the pending chat line bySequence out of m_mapPendingChats (byChatType, the type the
+    // server echoes, is not used). A sequence number not pending gives an empty line of type 1.
+    SChatMessage TakePendingChat(BYTE byChatType, BYTE bySequence);
     // 0x78F5F0: select the object dwTargetId (request 0x7045) unless the NPC window (30) already talks
     // with it; then only the action flag is dropped.
     void  SendSelectTargetPacket(DWORD dwTargetId);
@@ -510,7 +515,6 @@ public:
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  ArrangeWindows();                                                 // 0x79F030
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
-    void  ShowSystemMessageFormat(int nType, const wchar_t* pszFormat, ...); // 0x778210 (cdecl)
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetCameraMode(int nMode);                                       // 0x780420
     void  CycleCameraMode(int nParam);                                    // 0x780590

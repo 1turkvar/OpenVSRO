@@ -82,7 +82,7 @@ void CAlchemyMgrDecompAccessory::ResetSlot(CIFSlotWithHelp* pSlot)
 }
 
 // slot 40 (0x56EEB0)
-void CAlchemyMgrDecompAccessory::SendPrepareRequest()
+void CAlchemyMgrDecompAccessory::SendCancelRequest()
 {
     g_InterfaceNetSender.SendAccessoryDecomposition(1, NULL);
 }

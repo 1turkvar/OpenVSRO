@@ -55,6 +55,7 @@ public:
     STrainingCampInfo*       GetTrainingCamp()          { return &m_camp; }             // 0x987130
     // 0x987140: the local player has a training camp (its +0x20 byte).
     bool                     HasTrainingCamp()          { return GetTrainingCamp()->byValue20 != 0; }
+    void                     SetTrainingCampHonorLevel(BYTE byLevel) { m_camp.byValue34 = byLevel; } // 0x987150
     // 0x9870E0: the guild's +0x04 byte (CNIFHostileGuild enables its buttons only when set).
     bool                     IsGuildByte04Set()         { return GetGuild()->by04 != 0; }
     // 0x988A50: the guild belongs to an alliance (mapAllianceGuilds not empty).
@@ -239,6 +240,8 @@ public:
     void          AddTrainingCampMemberValue(DWORD dwKey, DWORD dwValue);               // 0x999960
     // 0x98CB60: assign the camp name (m_camp.strName) from a member name.
     void          SetTrainingCampName(const LWString& strName);
+    // 0x98CBB0: the camp notice: its title (m_camp.strText38) and text (m_camp.strText54).
+    void          SetTrainingCampNotice(const LWString& strTitle, const LWString& strText);
     // 0x98E120 (index name ComputeRankFromValue): the member's rank from its grade (byValue44) and
     // level (byValue59): grade 0 at level 60+ is rank 7 and names the camp after the member; grade 1
     // at 40..49 / 50+ is 5 / 6; grade 2 at 1..10 / 11..20 / 21..30 / 31+ is 1 / 2 / 3 / 4.

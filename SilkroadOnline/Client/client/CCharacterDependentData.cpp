@@ -1300,6 +1300,13 @@ void CCharacterDependentData::SetTrainingCampName(const LWString& strName)
     m_camp.strName.assign(strName.c_str(), wcslen(strName.c_str()));
 }
 
+// 0x98CBB0
+void CCharacterDependentData::SetTrainingCampNotice(const LWString& strTitle, const LWString& strText)
+{
+    m_camp.strText38.assign(strTitle, 0, LWString::npos);
+    m_camp.strText54.assign(strText, 0, LWString::npos);
+}
+
 // 0x98E120
 void CCharacterDependentData::ComputeRankFromValue(STrainingCampMember* pMember)
 {

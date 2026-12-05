@@ -1730,7 +1730,11 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAllianceGuildSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShip.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipHonorRanking.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipHonorSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipJudge.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBarWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleWindow.obj \
@@ -2078,6 +2082,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildUserSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAlchemySubWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAlchemyWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAlchemySubWndType1.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAlchemySubWndType2.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceSlot.obj \

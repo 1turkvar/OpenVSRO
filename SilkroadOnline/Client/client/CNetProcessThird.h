@@ -154,6 +154,10 @@ public:
     void OnTrainingCampBuff(CMsgStreamBuffer* pMsg);
     // 0x89BF00 [0x3C86]: the minutes of the own training camp buff.
     void OnTrainingCampBuffTime(CMsgStreamBuffer* pMsg);
+    // 0x8A2110 [0x3C80]: a training camp event: 1 dissolved, 2 a member joined, 3 a member left / was
+    // expelled, 4 a member graduated, 5 a member update (CIFApprenticeShip::OnMemberUpdate), 7 the notice
+    // changed, 10 the own camp joined (or an error, 29), 12 the honor level, 13 a member's values.
+    void OnTrainingCampEvent(CMsgStreamBuffer* pMsg);
 
 public:
     LHashMap<WORD, PFN_PACKET_HANDLER>::Type m_hashHandlers;  // +0x20 opcode -> handler

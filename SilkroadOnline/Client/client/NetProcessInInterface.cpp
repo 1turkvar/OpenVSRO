@@ -58,6 +58,10 @@
 #include "CICNPC.h"                     // g_CICNPCRuntimeClass
 #include "CICMonster.h"                 // g_CICMonsterRuntimeClass
 #include "CICCos.h"                     // g_CICCosRuntimeClass
+#include "CIFChatViewer.h"              // RememberWhisperTarget
+#include "CNIFWnd.h"
+#include "CNIFBlockWnd.h"               // IsPermanentlyBlocked
+#include "SChatMessage.h"
 #include "CITeleportGate.h"             // g_CITeleportGateRuntimeClass
 #include "Data/CTeleportBuilding.h"
 #include "Data/CItemData.h"
@@ -67,6 +71,7 @@
 #include "SDungeonEntry.h"
 #include "CNInterfaceResource.h"        // g_NInterfaceResource
 #include "CNIFEnchantWnd.h"              // the alchemy window (NIF 168)
+#include "CNIFAlchemyWnd.h"              // its alchemy pane
 #include "CNIFSocketWnd.h"
 #include "CCOSDataMgr.h"
 #include "CDropItemManager.h"             // g_DropItemManager
@@ -104,13 +109,6 @@ extern void (__thiscall* CGInterface_ResetAutoMatchQueue)(DWORD* pQueue);       
 extern bool (__thiscall* CGInterface_ProcessNextAutoMatchId)(DWORD* pQueue);                        // 0x786E70
 // 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
 extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
-// CNIFAlchemyWnd (the alchemy tab page of CNIFEnchantWnd, +0x798; unported): the result of the running
-// compound in inventory slot bySlot (CNIFEnchantWnd::ShowReinforceResult flags), the compound cancelled,
-// the failure effect.
-extern void (__thiscall* CNIFAlchemyWnd_OnAlchemyResult)(CNIFWnd* pPane, BYTE bySlot, BYTE byFlags,
-                                                         int nPrevDurability, int nPrevOptLevel);   // 0x59EB20
-extern void (__thiscall* CNIFAlchemyWnd_CancelAlchemyProgress)(CNIFWnd* pPane);                   // 0x59C5D0
-extern void (__thiscall* CNIFAlchemyWnd_PlayFailEffect)(CNIFWnd* pPane);                          // 0x593350
 // 0x594F40 (free, index ShowItemStatChangeMessages, cdecl; 29 KB): the changed stats of pItem as
 // system messages.
 extern void __cdecl ShowItemStatChangeMessages(CSOItem* pItem);                                   // 0x594F40
@@ -3570,6 +3568,7 @@ namespace
 {
     const int   SYSMSG_LOGOUT           = 15;       // CGInterface::ShowSystemMessage types
     const int   SYSMSG_ALCHEMY          = 18;
+    const int   SYSMSG_ALCHEMY_COMPOUND = 23;
     const int   SYSMSG_SOCKET           = 33;
     const int   MESSAGE_TYPE_ERROR      = 0;        // CGInterface::ShowSystemMessageByType
     const int   MESSAGE_TYPE_PUNISHMENT = 5;
@@ -3596,26 +3595,26 @@ namespace
     }
 
     // The alchemy tab page of the enchant window (0x5914E0), or NULL.
-    CNIFWnd* AlchemyPane()
+    CNIFAlchemyWnd* AlchemyPane()
     {
         CNIFEnchantWnd* pEnchant = EnchantWnd();
         return pEnchant ? pEnchant->m_pTabWnd : NULL;
     }
 
     // The reinforcement result goes to the alchemy pane when it exists, else to the system messages.
-    void ReportReinforceResult(CNIFWnd* pPane, BYTE bySlot, BYTE byFlags, int nPrevDurability, int nPrevOptLevel)
+    void ReportReinforceResult(CNIFAlchemyWnd* pPane, BYTE bySlot, BYTE byFlags, int nPrevDurability, int nPrevOptLevel)
     {
         if ( pPane )
-            CNIFAlchemyWnd_OnAlchemyResult(pPane, bySlot, byFlags, nPrevDurability, nPrevOptLevel);   // 0x59EB20
+            pPane->OnAlchemyResult(bySlot, byFlags, nPrevDurability, nPrevOptLevel);   // 0x59EB20
         else
             CNIFEnchantWnd::ShowReinforceResult(bySlot, byFlags, nPrevDurability, nPrevOptLevel);    // 0x592650
     }
 
     // The alchemy answers' kind 1: the running compound is cancelled.
-    void ReportAlchemyCancelled(CNIFWnd* pPane)
+    void ReportAlchemyCancelled(CNIFAlchemyWnd* pPane)
     {
         if ( pPane )
-            CNIFAlchemyWnd_CancelAlchemyProgress(pPane);                                          // 0x59C5D0
+            pPane->CancelAlchemyProgress();                                                       // 0x59C5D0
         g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_ERROR,
             g_TextStringManager.GetText(L"UIIT_MSG_ALCHEMY_CANCELED_COMPOUND")->c_str());
     }
@@ -3682,12 +3681,85 @@ void CNetProcessIn::OnGmPunishment(CMsgStreamBuffer* pMsg)
     g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_PUNISHMENT, szText);
 }
 
+// 0x872810 [0xB155, 0x3156]
+void CNetProcessIn::OnAlchemyCompoundAnswer(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    CNIFEnchantWnd* pEnchant = EnchantWnd();
+    if ( byResult == 1 )
+    {
+        DWORD dwQuantity = 0;
+        BYTE byKind = 0;
+        *pMsg >> byKind;
+        if ( byKind == ALCHEMY_CANCELLED )
+        {
+            if ( pEnchant )
+            {
+                g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_ERROR,
+                    g_TextStringManager.GetText(L"UIIT_MSG_ALCHEMY_CANCELED_COMPOUND")->c_str());
+                if ( CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd )
+                    pPane->OnOperationResult();                                     // 0x59D350
+            }
+            return;
+        }
+        if ( byKind == ALCHEMY_DONE )
+        {
+            BYTE byUnused = 0;
+            *pMsg >> byUnused >> dwQuantity;
+        }
+        if ( pEnchant )
+        {
+            if ( CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd )
+                pPane->OnAlchemyStart(CNIFAlchemyWnd::RESULT_STARTED, (int)dwQuantity);   // 0x59C680
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( pEnchant )
+        {
+            if ( CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd )
+                pPane->OnAlchemyStart(CNIFAlchemyWnd::RESULT_FAILED, 0);
+        }
+        g_pCGInterface->ShowSystemMessage(SYSMSG_ALCHEMY_COMPOUND, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x872940 [0xB157]
+void CNetProcessIn::OnAlchemyReinforceAnswer(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    CNIFEnchantWnd* pEnchant = EnchantWnd();
+    if ( byResult == 1 )
+    {
+        if ( pEnchant )
+        {
+            if ( CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd )
+                pPane->OnAlchemyStart(CNIFAlchemyWnd::RESULT_STARTED, 0);
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( pEnchant )
+        {
+            if ( CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd )
+                pPane->OnAlchemyStart(CNIFAlchemyWnd::RESULT_FAILED, 0);
+        }
+        g_pCGInterface->ShowSystemMessage(SYSMSG_ALCHEMY_COMPOUND, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
 // 0x8729E0 [0xB150]
 void CNetProcessIn::OnReinforceResult(CMsgStreamBuffer* pMsg)
 {
     BYTE byResult = 0;
     *pMsg >> byResult;
-    CNIFWnd* pPane = AlchemyPane();
+    CNIFAlchemyWnd* pPane = AlchemyPane();
     if ( byResult == 1 )
     {
         BYTE byKind = 0;
@@ -3746,7 +3818,7 @@ void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
 {
     BYTE byResult = 0;
     *pMsg >> byResult;
-    CNIFWnd* pPane = AlchemyPane();
+    CNIFAlchemyWnd* pPane = AlchemyPane();
     if ( byResult == 1 )
     {
         BYTE byKind = 0;
@@ -3766,7 +3838,7 @@ void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
                 pInventory->RefreshSlot(bySlotIndex, pItem);
                 if ( pPane )
                 {
-                    CNIFAlchemyWnd_OnAlchemyResult(pPane, bySlotIndex, REINFORCE_SUCCESS, 0, 0);   // 0x59EB20
+                    pPane->OnAlchemyResult(bySlotIndex, REINFORCE_SUCCESS, 0, 0);   // 0x59EB20
                     ShowItemStatChangeMessages(pItem);                                              // 0x594F40
                     if ( pItem )
                     {
@@ -3801,14 +3873,14 @@ void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
         if ( wError == ERROR_ELIXIR_FAIL )
         {
             if ( pPane )
-                CNIFAlchemyWnd_OnAlchemyResult(pPane, 0, REINFORCE_ERROR, 0, 0);
+                pPane->OnAlchemyResult(0, REINFORCE_ERROR, 0, 0);
             else
                 g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_ERROR,
                     g_TextStringManager.GetText(L"UIIT_MSG_REINFORCERR_FAIL")->c_str());
             return;
         }
         if ( pPane )
-            CNIFAlchemyWnd_PlayFailEffect(pPane);                                                   // 0x593350
+            pPane->PlayFailEffect();                                                                // 0x593350
         g_pCGInterface->ShowSystemMessage(SYSMSG_ALCHEMY, wError, kSystemMessageColor, 0, 1);
     }
 }
@@ -4070,4 +4142,432 @@ void CNetProcessIn::OnCosCommandResult(CMsgStreamBuffer* pMsg)
         return;
     }
     g_pCGInterface->ShowSystemMessage(SYSMSG_COS, wError, kSystemMessageColor, 0, 1);
+}
+
+// --- chat: 0x876810 ShowChatMessage, 0x877340 [0xB025], 0x877810 [0x3026] ---
+
+namespace
+{
+    // The chat types (SChatMessage::byChatType).
+    const BYTE  CHAT_ALL            = 1;
+    const BYTE  CHAT_WHISPER        = 2;
+    const BYTE  CHAT_GM             = 3;
+    const BYTE  CHAT_PARTY          = 4;
+    const BYTE  CHAT_GUILD          = 5;
+    const BYTE  CHAT_GLOBAL         = 6;
+    const BYTE  CHAT_NOTICE         = 7;
+    const BYTE  CHAT_STALL          = 9;
+    const BYTE  CHAT_ASK            = 10;
+    const BYTE  CHAT_UNION          = 11;
+    const BYTE  CHAT_TEXT_KEY       = 13;   // the message is a text key, the speaker a GID
+    const BYTE  CHAT_TRAINING_CAMP  = 16;
+
+    const BYTE  CHAT_RESULT_OK      = 1;    // OnChatAnswer results
+    const BYTE  CHAT_RESULT_ERROR   = 2;
+    const int   CHAT_SYSTEM_MESSAGE_TYPE = 0;   // CGInterface::ShowSystemMessageByType
+    const int   CHAT_PRINT_ARG      = 1;    // CGInterface::PrintChat's last argument
+    const BYTE  CHAT_REF_STALL      = 1;    // CGInterface::AppendWindowRefChat: the stall chat
+    const int   CHAT_COMMUNITY_CONTROL_BLOCK = 0x3B;    // the block window in the community tab window
+    const int   CHAT_CONTROL_CHAT_VIEWER = 1;           // CGInterface panel: CIFChatViewer
+    const int   CHAT_CONTROL_NOTIFY = 20;               // CGInterface panel: CIFNotify (inline 0x777BF0)
+    const int   GAME_OPTION_ACCEPT_WHISPERS = 4;        // SGameOptions::abOption00 (0x4F9D00 + 4)
+    const int   CHAT_LIMIT_SECONDS  = 10;               // UIIT_STT_CANT_CHATTING's value
+
+    // The chat errors of OnChatAnswer.
+    const WORD  CHAT_ERROR_TARGET_NOT_FOUND = 3;
+    const WORD  CHAT_ERROR_SQUELCHED        = 8198;
+    const WORD  CHAT_ERROR_INVALID_COMMAND  = 8200;
+    const WORD  CHAT_ERROR_NOT_IN_PARTY     = 8202;
+    const WORD  CHAT_ERROR_ALLIANCE_DENIED  = 8203;
+    const WORD  CHAT_ERROR_ALLIANCE_DENIED2 = 8204;
+    const WORD  CHAT_ERROR_CANT_CHAT        = 8205;
+    const WORD  CHAT_ERROR_UNION_LIMIT      = 8206;
+
+    const wchar_t* ChatText(const wchar_t* pszKey)
+    {
+        return g_TextStringManager.GetText(pszKey)->c_str();
+    }
+
+    // The CICharactor of a CClassLink<CICharactor> entry.
+    CICharactor* ChatCharactorFromLink(CClassLink<CICharactor>* pLink)
+    {
+        return reinterpret_cast<CICharactor*>(reinterpret_cast<BYTE*>(pLink) - FIELD_OFFSET(CICharactor, m_charLink));
+    }
+
+    // The colour of a chat type's lines.
+    DWORD ChatColor(BYTE byChatType)
+    {
+        switch ( byChatType )
+        {
+        case CHAT_GM:
+        case CHAT_NOTICE:           return 0xFFFFAEC3;
+        case CHAT_PARTY:            return 0xFF9AFFD0;
+        case CHAT_GUILD:            return 0xFFFFB541;
+        case CHAT_GLOBAL:           return 0xFFFFFF00;
+        case CHAT_WHISPER:
+        case CHAT_ASK:              return 0xFF9FFFFE;
+        case CHAT_UNION:            return 0xFFC2F573;
+        case CHAT_TEXT_KEY:         return 0xFFDBADF8;
+        case CHAT_TRAINING_CAMP:    return 0xFF64C7FF;
+        default:                    return 0xFFFFFFFF;
+        }
+    }
+
+    // "(" + the text of pszKey + "):"
+    LWString ChatChannelLabel(const wchar_t* pszKey)
+    {
+        return LWString(L"(") + ChatText(pszKey) + L"):";
+    }
+}
+
+// 0x876810
+void CNetProcessIn::ShowChatMessage(BYTE byChatType, const LWString* pSender, DWORD dwGid, const LWString* pText,
+                                    BYTE bOwn)
+{
+    LWString strSender(*pSender);
+    LWString strText(*pText);
+
+    // A permanently blocked sender: the private channels drop the line.
+    CNIFWnd* pCommunityTab = static_cast<CNIFWnd*>(g_pCGInterface->GetCommunityTabWnd());
+    CNIFBlockWnd* pBlockWnd = static_cast<CNIFBlockWnd*>(pCommunityTab->FindChildById(CHAT_COMMUNITY_CONTROL_BLOCK));
+    if ( !bOwn && pBlockWnd->IsPermanentlyBlocked(strSender) )
+    {
+        switch ( byChatType )
+        {
+        case CHAT_ALL: case CHAT_WHISPER: case CHAT_GM: case CHAT_PARTY: case CHAT_GUILD: case CHAT_UNION:
+        case CHAT_TRAINING_CAMP:
+            return;
+        default:
+            break;
+        }
+    }
+
+    // The two-character sequences backslash-n and the line feeds are removed.
+    for ( ;; )
+    {
+        const LWString::size_type nEscape = strText.find(L"\\n", 0, 2);
+        if ( nEscape != LWString::npos )
+            strText = strText.substr(0, nEscape) + strText.substr(nEscape + 2, strText.size());
+        const LWString::size_type nLineFeed = strText.find(L"\n", 0, 1);
+        if ( nLineFeed != LWString::npos )
+        {
+            strText.erase(nLineFeed, 1);
+            continue;
+        }
+        if ( nEscape == LWString::npos )
+            break;
+    }
+
+    // Whispers only while the option accepts them.
+    if ( byChatType == CHAT_WHISPER && !g_Game.m_gameOptions.abOption00[GAME_OPTION_ACCEPT_WHISPERS] )
+        return;
+    DWORD dwColor = ChatColor(byChatType);
+
+    // The label between the sender and the text.
+    LWString strLabel;
+    switch ( byChatType )
+    {
+    case CHAT_ALL:
+    case CHAT_GLOBAL:
+    case CHAT_STALL:
+    case CHAT_TEXT_KEY:
+        strLabel = L":";
+        break;
+    case CHAT_WHISPER:
+    {
+        LWString strDirection(ChatText(bOwn ? L"UIIT_CHATERR_WHISPER_TO_MESSAGE" : L"UIIT_CHATERR_WHISPER_FROM_MESSAGE"));
+        strLabel = LWString(L"(") + strDirection + L")" + L":";
+        break;
+    }
+    case CHAT_GM:
+        // A GM line starting with ';' is shown as a white "all" line without the ';'.
+        strLabel = L":";
+        if ( !strText.empty() && strText[0] == L';' )
+        {
+            strText = strText.substr(1, strText.size() - 1);
+            dwColor = 0xFFFFFFFF;
+            byChatType = CHAT_ALL;
+        }
+        break;
+    case CHAT_PARTY:
+        strLabel = ChatChannelLabel(L"UIIT_CTL_PARTY");
+        break;
+    case CHAT_GUILD:
+        strLabel = ChatChannelLabel(L"UIIT_CTL_GUILD");
+        break;
+    case CHAT_NOTICE:
+    {
+        // A notice: the notification window and a GM-coloured line, no sender, no bubble.
+        CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(CHAT_CONTROL_NOTIFY, true), &strText);
+        strText = ChatChannelLabel(L"UIIT_MSG_NOTIFY") + strText;
+        g_pCGInterface->PrintChat(CHAT_GM, strText.c_str(), dwColor, CHAT_PRINT_ARG);
+        return;
+    }
+    case CHAT_ASK:
+        strLabel = L"(ASK):";       // 0xDDA390
+        break;
+    case CHAT_UNION:
+        strLabel = LWString(L"(") + ChatText(L"UIIT_STT_GUILD_RESPECT_ALLY");
+        break;
+    case CHAT_TRAINING_CAMP:
+        strLabel = ChatChannelLabel(L"UIIT_CTL_TC_TRAININGCAMP");
+        break;
+    default:
+        return;
+    }
+
+    const LWString strLine = strSender + strLabel + strText;
+    if ( byChatType == CHAT_STALL )
+    {
+        g_pCGInterface->AppendWindowRefChat(CHAT_REF_STALL, strLine.c_str(), dwColor);
+        return;
+    }
+    g_pCGInterface->PrintChat(byChatType, strLine.c_str(), dwColor, CHAT_PRINT_ARG);
+    if ( byChatType == CHAT_WHISPER )
+    {
+        // inline 0x777CF0: the whisper partner is remembered by the chat viewer.
+        static_cast<CIFChatViewer*>(g_pCGInterface->m_windows.FindValueByKey(CHAT_CONTROL_CHAT_VIEWER, true))
+            ->RememberWhisperTarget(pSender);
+        return;
+    }
+    if ( byChatType != CHAT_ALL && byChatType != CHAT_GM && byChatType != CHAT_GLOBAL && byChatType != CHAT_TEXT_KEY )
+        return;
+
+    // The speaker shows the line as a bubble: the object dwGid, else the first character (not a pet)
+    // carrying the sender's name.
+    CICharactor* pSpeaker = NULL;
+    if ( dwGid )
+    {
+        pSpeaker = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwGid));
+    }
+    else
+    {
+        for ( CClassLink<CICharactor>* pLink = CClassLink<CICharactor>::IterFirst(); pLink;
+              pLink = CClassLink<CICharactor>::IterNext() )
+        {
+            CICharactor* pCharacter = ChatCharactorFromLink(pLink);
+            if ( !pCharacter->IsKindOf(&g_CICCosRuntimeClass) && pCharacter->m_strName == strSender )
+            {
+                pSpeaker = pCharacter;
+                break;
+            }
+        }
+    }
+    if ( pSpeaker )
+        pSpeaker->ShowChatMessage(&strText, dwColor);
+}
+
+// 0x877340 [0xB025]
+void CNetProcessIn::OnChatAnswer(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult;
+    *pMsg >> byResult;
+    if ( byResult == CHAT_RESULT_OK )
+    {
+        BYTE byChatType;
+        BYTE bySequence;
+        *pMsg >> byChatType;
+        *pMsg >> bySequence;
+        SChatMessage chat = g_pCGInterface->TakePendingChat(byChatType, bySequence);
+        if ( chat.byChatType == CHAT_NOTICE )
+            return;
+        // The sender shown: the whisper partner, else the local player ("*" + name while his object kind
+        // is not the default one on the public channels).
+        LWString strSender;
+        if ( !chat.strReceiver.empty() )
+        {
+            strSender.assign(chat.strReceiver, 0, LWString::npos);
+        }
+        else
+        {
+            switch ( byChatType )
+            {
+            case CHAT_ALL:
+            case CHAT_GM:
+            case CHAT_PARTY:
+            case CHAT_STALL:
+                strSender.assign(g_pLocalPlayer->m_strName, 0, LWString::npos);
+                if ( g_pLocalPlayer->GetObjectKind() != CICharactor::KIND_DEFAULT )
+                    strSender.assign(LWString(L"*") + strSender, 0, LWString::npos);
+                break;
+            default:
+                strSender.assign(g_pLocalPlayer->GetCharName(), 0, LWString::npos);
+                break;
+            }
+        }
+        ShowChatMessage(chat.byChatType, &strSender, 0, &chat.strMessage, 1);
+        return;
+    }
+    if ( byResult != CHAT_RESULT_ERROR )
+        return;
+
+    WORD wError;
+    BYTE byChatType;
+    BYTE bySequence;
+    *pMsg >> wError;
+    // (the original logs "Chatting Error : %d" through an empty debug function)
+    *pMsg >> byChatType;
+    *pMsg >> bySequence;
+    SChatMessage chat = g_pCGInterface->TakePendingChat(byChatType, bySequence);
+    wchar_t szText[256];
+    switch ( wError )
+    {
+    case CHAT_ERROR_TARGET_NOT_FOUND:
+        swprintf_s(szText, 256, ChatText(L"UIIT_CHATERR_CANT_FIND_TARGET"), chat.strReceiver.c_str());
+        break;
+    case CHAT_ERROR_SQUELCHED:
+        swprintf_s(szText, 256, ChatText(L"UIIT_CHATERR_YOU_ARE_SQUELCHED"), chat.strReceiver.c_str());
+        break;
+    case CHAT_ERROR_INVALID_COMMAND:
+        swprintf_s(szText, 256, ChatText(L"UIIT_CHATERR_INVALID_COMMAND"));
+        break;
+    case CHAT_ERROR_NOT_IN_PARTY:
+        swprintf_s(szText, 256, ChatText(L"UIIT_CHATERR_NOT_A_PARTY_MEMBER"));
+        break;
+    case CHAT_ERROR_ALLIANCE_DENIED:
+    case CHAT_ERROR_ALLIANCE_DENIED2:
+        swprintf_s(szText, 256, ChatText(L"UIIT_CHATERR_ALLIANCE_PERMISSION_DENIED"));
+        break;
+    case CHAT_ERROR_CANT_CHAT:
+        swprintf_s(szText, 256, ChatText(L"UIIT_STT_CANT_CHATTING"), CHAT_LIMIT_SECONDS);
+        break;
+    case CHAT_ERROR_UNION_LIMIT:
+        swprintf_s(szText, 256, ChatText(L"UIIT_MSG_GUILD_UNION_CHAT_LIMIT"));
+        break;
+    default:
+        swprintf_s(szText, 256, L"");
+        break;
+    }
+    g_pCGInterface->ShowSystemMessageByType(CHAT_SYSTEM_MESSAGE_TYPE, szText);
+}
+
+// 0x877810 [0x3026]
+void CNetProcessIn::OnChatMessage(CMsgStreamBuffer* pMsg)
+{
+    BYTE byChatType = 0;
+    DWORD dwSpeakerGid = 0;
+    DWORD dwBubbleGid = 0;          // only a text-key line names its speaker by GID for the bubble
+    BYTE bOwn = 0;
+    LString strSender;
+    LString strMessage;
+    LWString strWideSender;
+    LWString strWideText;
+    *pMsg >> byChatType;
+
+    switch ( byChatType )
+    {
+    case CHAT_ALL:
+    case CHAT_GM:
+    {
+        // A character in sight: its name ("*" + name for a player whose object kind is not the default
+        // one); the local player's own line was shown by OnChatAnswer.
+        *pMsg >> dwSpeakerGid;
+        *pMsg >> strMessage;
+        MultiToWide(strMessage.c_str(), &strWideText);
+        CIGIDObject* pSpeaker = CIGIDObject::GetGidObject(dwSpeakerGid);
+        if ( pSpeaker )
+        {
+            if ( pSpeaker->IsExactKindOf(&g_CICPlayerRuntimeClass) )
+                return;
+            strWideSender.assign(pSpeaker->m_strName, 0, LWString::npos);
+            if ( pSpeaker->IsKindOf(&g_CICUserRuntimeClass)
+                 && static_cast<CICharactor*>(pSpeaker)->GetObjectKind() != CICharactor::KIND_DEFAULT )
+                strWideSender.assign(LWString(L"*") + strWideSender, 0, LWString::npos);
+        }
+        else
+        {
+            strWideSender.assign(L"???");
+        }
+        break;
+    }
+    case CHAT_PARTY:
+        *pMsg >> strSender;
+        *pMsg >> strMessage;
+        MultiToWide(strMessage.c_str(), &strWideText);
+        MultiToWide(strSender.c_str(), &strWideSender);
+        if ( g_pLocalPlayer->m_strName == strWideSender )        // 0x4E9530
+            return;
+        if ( g_charDependentData.GetParty()->by0C )
+            strWideSender.assign(LWString(L"*") + strWideSender, 0, LWString::npos);
+        break;
+    case CHAT_GLOBAL:
+        *pMsg >> strSender;
+        *pMsg >> strMessage;
+        MultiToWide(strMessage.c_str(), &strWideText);
+        MultiToWide(strSender.c_str(), &strWideSender);
+        if ( strWideSender.empty() )
+            strWideSender.assign(L"???");
+        if ( g_pLocalPlayer->GetCharName() == strWideSender )
+            bOwn = 1;
+        break;
+    case CHAT_NOTICE:
+        *pMsg >> strMessage;
+        MultiToWide(strMessage.c_str(), &strWideText);
+        bOwn = 0;
+        break;
+    case CHAT_STALL:
+        *pMsg >> strSender;
+        *pMsg >> strMessage;
+        MultiToWide(strMessage.c_str(), &strWideText);
+        MultiToWide(strSender.c_str(), &strWideSender);
+        if ( g_pLocalPlayer->m_strName == strWideSender )
+            return;
+        break;
+    case CHAT_TEXT_KEY:
+    {
+        *pMsg >> dwSpeakerGid;
+        *pMsg >> strMessage;
+        dwBubbleGid = dwSpeakerGid;
+        CIGIDObject* pSpeaker = CIGIDObject::GetGidObject(dwSpeakerGid);
+        if ( pSpeaker )
+        {
+            if ( pSpeaker->IsExactKindOf(&g_CICPlayerRuntimeClass) )
+            {
+                strWideSender.assign(g_pLocalPlayer->GetCharName(), 0, LWString::npos);
+                bOwn = 1;
+            }
+            else
+            {
+                strWideSender.assign(pSpeaker->m_strName, 0, LWString::npos);
+            }
+        }
+        else
+        {
+            strWideSender.assign(L"???");
+        }
+        // The message is a text key.
+        MultiToWide(strMessage.c_str(), &strWideText);
+        strWideText.assign(*g_TextStringManager.GetText(strWideText), 0, LWString::npos);
+        // A player's text-key line is shown as an "all" line.
+        // BUG(CL-1952): the original asks a missing speaker (unknown GID) too, through a NULL pointer.
+        if ( pSpeaker && pSpeaker->IsKindOf(&g_CICUserRuntimeClass) )
+            byChatType = CHAT_ALL;
+        break;
+    }
+    case CHAT_TRAINING_CAMP:
+        *pMsg >> strSender;
+        *pMsg >> strMessage;
+        MultiToWide(strMessage.c_str(), &strWideText);
+        MultiToWide(strSender.c_str(), &strWideSender);
+        if ( g_pLocalPlayer->GetCharName() == strWideSender )
+            return;
+        break;
+    default:
+        // Whisper, guild, union, ask...: the sender's name; the local player's own line is dropped.
+        *pMsg >> strSender;
+        *pMsg >> strMessage;
+        MultiToWide(strMessage.c_str(), &strWideText);
+        MultiToWide(strSender.c_str(), &strWideSender);
+        if ( g_pLocalPlayer->GetCharName() == strWideSender )
+            return;
+        break;
+    }
+
+    if ( !g_pLocalPlayer )
+        return;
+    if ( strWideSender.empty() )
+        MultiToWide(strSender.c_str(), &strWideSender);
+    if ( strWideText.empty() )
+        MultiToWide(strMessage.c_str(), &strWideText);
+    ShowChatMessage(byChatType, &strWideSender, dwBubbleGid, &strWideText, bOwn);
 }

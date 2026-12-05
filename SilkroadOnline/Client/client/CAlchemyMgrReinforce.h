@@ -11,7 +11,7 @@
 // allocates 816 bytes). Base CAlchemyMgr.
 //
 // Vtable 0xD8BF7C (slots 38..54 implemented, the rest inherited):
-//  38 0x57A810 StartOperation    39 0x577F20 ResetSlot           40 0x578090 SendPrepareRequest
+//  38 0x57A810 StartOperation    39 0x577F20 ResetSlot           40 0x578090 SendCancelRequest
 //  41 0x5757A0 ResetSlots        42 0x5708F0 InitializeOperation 43 0x578500 OnSlotLoaded
 //  44 0x570990 SetIdleButtonText 45 0x56F090 OnOperationAnswer   46 0x56F0A0 ResetOperation
 //  47 0x578190 UpdateEffectPosition  48 0x56F0E0 CompleteOperation  49 0x56F0F0 Activate
@@ -26,7 +26,7 @@ public:
 
     virtual void StartOperation();                          // slot 38 (0x57A810)
     virtual void ResetSlot(CIFSlotWithHelp* pSlot);         // slot 39 (0x577F20)
-    virtual void SendPrepareRequest();                      // slot 40 (0x578090)
+    virtual void SendCancelRequest();                      // slot 40 (0x578090)
     virtual void ResetSlots();                              // slot 41 (0x5757A0)
     virtual void InitializeOperation();                     // slot 42 (0x5708F0)
     virtual void OnSlotLoaded(CIFSlotWithHelp* pSlot);      // slot 43 (0x578500)

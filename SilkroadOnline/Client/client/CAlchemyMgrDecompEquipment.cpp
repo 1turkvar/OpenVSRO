@@ -68,8 +68,8 @@ void CAlchemyMgrDecompEquipment::ResetSlot(CIFSlotWithHelp* pSlot)
     pSlot->SetTooltipText(g_TextStringManager.GetText(s_szEquipmentTip));
 }
 
-// slot 40 (0x56EF90): no preparation request.
-void CAlchemyMgrDecompEquipment::SendPrepareRequest()
+// slot 40 (0x56EF90): nothing to cancel.
+void CAlchemyMgrDecompEquipment::SendCancelRequest()
 {
 }
 
