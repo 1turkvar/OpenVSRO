@@ -24,7 +24,7 @@ struct SGWndRuntimeClass;
 //  15 0x632190 OnPhaseLast
 // Secondary (CTextBoard, 0xD9AA54): 0 0x632760 dtor thunk, 5 0x6321E0 SetLayoutValue1.
 //
-// Message map 0xD9AA44 {base 0xD9E6CC (CIFStatic's), entries 0xEB5BD8, handlers stored by the dynamic
+// Message map 0xD9AA44 {base 0xD9E6CC (CIFWnd's), entries 0xEB5BD8, handlers stored by the dynamic
 // initializer 0xD6A650}: control 1 (the arrow) MSGSIG 0xC: OpenDropDown; control 4 (the drop-down list)
 // code 2 command 0x806D MSGSIG 0x26: OnDropDownSelect; then the end entry.
 class CIFComboBox : public CIFStatic

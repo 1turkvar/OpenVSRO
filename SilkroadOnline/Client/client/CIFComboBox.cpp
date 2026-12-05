@@ -16,7 +16,7 @@ SGWndRuntimeClass g_CIFComboBoxRuntimeClass("CIFComboBox", CIFComboBox::CreateOb
                                             CIFComboBox::DestroyObject, &g_CIFStaticRuntimeClass,
                                             sizeof(CIFComboBox), 0);
 
-// 0xD9AA44: the CIFComboBox message map {base map 0xD9E6CC (CIFStatic's), entries 0xEB5BD8}: control 1
+// 0xD9AA44: the CIFComboBox message map {base map 0xD9E6CC (CIFWnd's), entries 0xEB5BD8}: control 1
 // (the arrow) MSGSIG 0xC: OpenDropDown; control 4 (the drop-down list) code 2 command 0x806D MSGSIG
 // 0x26: OnDropDownSelect; then the end entry. The handler pointers are stored by the dynamic initializer
 // 0xD6A650; the dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).

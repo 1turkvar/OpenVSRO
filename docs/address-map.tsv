@@ -25337,3 +25337,18 @@ sro_client	0x64c990	sub_64C990	CIFPopupListCtrl::OnListActivated
 sro_client	0x64c9a0	sub_64C9A0	CIFPopupListCtrl::OnListSelected
 sro_client	0x64c6d0	sub_64C6D0	CIFPopupListCtrl::GetScrollBar
 sro_client	0x64c4c0	SetNotificationTarget	CIFPopup::SetOwnerId
+sro_client	0x6ed130	sub_6ED130	CIFHScroll_Option::CIFHScroll_Option
+sro_client	0x6ed170	sub_6ED170	CIFHScroll_Option::~CIFHScroll_Option
+sro_client	0x6ed300	sub_6ED300	CIFHScroll_Option::`scalar deleting destructor'
+sro_client	0x6ed270	sub_6ED270	CIFHScroll_Option::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x6ed290	sub_6ED290	CIFHScroll_Option::CreateObject
+sro_client	0x6ed100	sub_6ED100	CIFHScroll_Option::DestroyObject
+sro_client	0x6ed160	sub_6ED160	CIFHScroll_Option::GetClassMetadataAddress
+sro_client	0x6ed280	sub_6ED280	CIFHScroll_Option::GetClassMetadataValue
+sro_client	0x6ed120	sub_6ED120	CIFHScroll_Option::GetSharedDispatchMetadata
+sro_client	0x6ed3c0	sub_6ED3C0	CIFHScroll_Option::OnCreate
+sro_client	0x6ed490	sub_6ED490	CIFHScroll_Option::DispatchEnabledPhases
+sro_client	0x6ed190	sub_6ED190	CIFHScroll_Option::ConfigureRange
+sro_client	0x6ed230	sub_6ED230	CIFHScroll_Option::DecreaseValue
+sro_client	0x6ed250	sub_6ED250	CIFHScroll_Option::IncreaseValue
+sro_client	0x6ed320	sub_6ED320	CIFHScroll_Option::UpdateValueFromCursor
