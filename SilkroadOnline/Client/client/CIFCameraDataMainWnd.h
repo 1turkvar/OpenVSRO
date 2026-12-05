@@ -4,6 +4,8 @@
 #include <stddef.h>           // offsetof
 #include "CIFWnd.h"
 
+class CCamerWorkingObject;
+
 class CIObject;
 struct SGWndRuntimeClass;
 
@@ -67,10 +69,10 @@ public:
     void OnDrawClicked();
 
     // 0x535A70: the camera object the buttons work on (CIFCameraDataWnd's).
-    void SetCameraObject(CIObject* pCameraObject) { m_pCameraObject = pCameraObject; }
+    void SetCameraObject(CCamerWorkingObject* pCameraObject) { m_pCameraObject = pCameraObject; }
 
 public:
-    CIObject*  m_pCameraObject;   // +0x36C the tool camera, a CCamerWorkingObject (unported; not owned)
+    CCamerWorkingObject* m_pCameraObject;   // +0x36C the tool camera (not owned)
 
 private:
     CIFCameraDataMainWnd(const CIFCameraDataMainWnd&);            // not defined

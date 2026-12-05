@@ -32826,3 +32826,21 @@ sro_client	0xa50dc0	sub_A50DC0	ShouldDisplayEntityEffect
 sro_client	0xa51120	sub_A51120	CreateScaledEntityEffect
 sro_client	0xa4a140	sub_A4A140	ComputeAttachWorldPosition
 sro_client	0xa54330	sub_A54330	CIDecoSkill::~CIDecoSkill (scalar deleting destructor)
+sro_client	0x4e0180	sub_4E0180	CCamerWorkingObject::CCamerWorkingObject
+sro_client	0x4df0f0	sub_4DF0F0	CCamerWorkingObject::~CCamerWorkingObject
+sro_client	0x4e0ef0	sub_4E0EF0	CCamerWorkingObject::CreateObject
+sro_client	0x4df090	sub_4DF090	CCamerWorkingObject::DestroyObject
+sro_client	0x4df140	sub_4DF140	CCamerWorkingObject::GetClassMetadataAddress
+sro_client	0x4dff50	sub_4DFF50	CCamerWorkingObject::GetClassMetadataValue
+sro_client	0x4e76e0	sub_4E76E0	CCamerWorkingObject::OnCreate
+sro_client	0x4e7f30	sub_4E7F30	CCamerWorkingObject::OnDestroy
+sro_client	0x4e04e0	sub_4E04E0	CCamerWorkingObject::SetCameraPose
+sro_client	0x4e0540	sub_4E0540	CCamerWorkingObject::GetCameraPose
+sro_client	0x4e01e0	sub_4E01E0	CCamerWorkingObject::CreateDebugMesh
+sro_client	0x4e7770	sub_4E7770	CCamerWorkingObject::Render
+sro_client	0x4e4cc0	sub_4E4CC0	CCameraScenario::GetLastEntryTime
+sro_client	0x4e4cf0	sub_4E4CF0	CCameraScenario::SelectNextEntry
+sro_client	0x4e4dd0	sub_4E4DD0	CCameraScenario::SelectPrevEntry
+sro_client	0x4e4eb0	sub_4E4EB0	CCameraScenario::SaveScript
+sro_client	0x4e01c0	sub_4E01C0	CCamerWorkingObject::~CCamerWorkingObject (scalar deleting destructor)
+sro_client	0x4df180	sub_4DF180	CCamerWorkingObject::GetScenario (inline accessor)
