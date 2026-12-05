@@ -77,6 +77,11 @@ public:
     void  UpdateCameraTarget();
     // 0x506BC0: move the script camera along the camera track m_pCameraTrack.
     void  UpdateCameraPath();
+    // 0x503C70 (cdecl; the script argument is unused): bActive 1 hides the interface windows (unless the
+    // status bars are already hidden) and locks the input; 0 shows them and unlocks it.
+    void  SetUiModeActive(int bActive);
+    // 0x5161F0 (stdcall): show (bVisible 1) or hide the local player's COS objects.
+    void  SetPlayerObjectsVisible(BYTE bVisible);
 
     // 0x503E50: the 800 x 600 script coordinates (x, y) on the screen size of OnCreate.
     void  ScaleScreenCoordinates(int x, int y, int* px, int* py);

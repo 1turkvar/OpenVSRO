@@ -27144,3 +27144,5 @@ sro_client	0x50ad30	sub_50AD30	SC_SoundPlay::SC_SoundPlay
 sro_client	0x50c260	sub_50C260	SC_SoundPlay::~SC_SoundPlay
 sro_client	0x50a5e0	sub_50A5E0	SC_SetBGM::SC_SetBGM
 sro_client	0x50c140	sub_50C140	SC_SetBGM::~SC_SetBGM
+sro_client	0x503c70	sub_503C70	CGScript::SetUiModeActive
+sro_client	0x5161f0	sub_5161F0	CGScript::SetPlayerObjectsVisible

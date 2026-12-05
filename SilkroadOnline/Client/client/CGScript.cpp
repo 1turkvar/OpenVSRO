@@ -45,6 +45,8 @@
 #include "SC_SoundPlay.h"
 #include "SC_SetBGM.h"
 #include "CGEffSoundBody.h"                     // g_pSoundBody
+#include "CCOSDataMgr.h"                        // the local player's COS list
+#include "CICCos.h"                             // g_CICCosRuntimeClass
 #include "CIObject.h"
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "ICScriptObjManager.h"                 // g_ICScriptObjManager
@@ -84,10 +86,6 @@ extern BYTE g_CGScriptMessageMap_D82F84;
 // --- unported callees ---
 // 0x529580 (index RegisterScriptFunctions): fill s_hashScriptFunctions once (106 entries).
 extern void (__cdecl* CGScript_RegisterScriptFunctions)();                                          // 0x529580
-// 0x503C70 (free, index SetUiModeActive): show (bActive 0) / hide the game interface for a script.
-extern void (__thiscall* CGScript_SetUiModeActive)(CGScript* pScript, BYTE bActive);                // 0x503C70
-// 0x5161F0 (free, index SetPlayerObjectsVisible): show / hide the script's player objects.
-extern void (__thiscall* CGScript_SetPlayerObjectsVisible)(CGScript* pScript, BYTE bVisible);       // 0x5161F0
 // 0x506AD0 (free, index EndCinematicMode): leave the cinema mode (the saved game state back).
 extern void (__thiscall* CGScript_EndCinematicMode)(CGScript* pScript);                             // 0x506AD0
 // 0x513680 (free, index SetObjectsHiddenFlag): hide / show the world objects for a script.
@@ -98,6 +96,8 @@ extern int  StripScriptComments(wchar_t* pszText);                              
 // *pnChars characters (its byte-order mark replaced by the terminator at the end); FALSE when it does
 // not open or is empty.
 extern BOOL LoadUtf16TextFile(wchar_t** ppszText, DWORD* pnChars, const LString& strPath);         // 0x507F30
+// 0x79DFF0 (CGInterface, index SetHideAllWndsMode; unported): hide (bHide 1) / show every interface window.
+extern void (__thiscall* CGInterface_SetHideAllWndsMode)(CGInterface* pInterface, int bHide);         // 0x79DFF0
 // 0x518250 (free, index FormatScriptCommand): "Time : N, FunName: Name" of pCommand.
 extern LWString (__cdecl* FormatScriptCommand)(CScriptCommandBase* pCommand);                       // 0x518250
 // 0x4E5E00 (CCameraWorking, index EvaluateCameraTrack): the track's camera at fTime into *pvLookAt and
@@ -199,7 +199,7 @@ CGScript::~CGScript()
     if ( m_bGameStateSaved == 1 )
         RestoreGameState();
     if ( s_setInstances.empty() )
-        CGScript_SetUiModeActive(this, 0);
+        SetUiModeActive(0);
     if ( m_nSavedViewRange != -1 )
         g_World.SetOption(WORLD_OPTION_VIEW_RANGE, m_nSavedViewRange);
     // The containers and CGWnd destruct implicitly.
@@ -398,7 +398,7 @@ void CGScript::ClearAll(int bImmediate)
 void CGScript::RestoreGameState()
 {
     g_pLocalPlayer->m_dwRenderFlags &= ~CIObject::RENDER_HIDDEN;
-    CGScript_SetPlayerObjectsVisible(this, 1);
+    SetPlayerObjectsVisible(1);
     CGScript_EndCinematicMode(this);
 }
 
@@ -2576,4 +2576,44 @@ int CGScript::Process_S_SetBGM(CScriptCommandBase* pCommandBase)
     const LString strFile = WideToLString(pCommand->m_strFile);
     g_pSoundBody->SetMusicPriority(strFile.c_str(), kScriptMusicPriority, 1);
     return 1;
+}
+
+// --- the game state around a script ---
+
+// 0x503C70
+void CGScript::SetUiModeActive(int bActive)
+{
+    if ( !g_pCGInterface )
+        return;
+    if ( bActive )
+    {
+        if ( !g_pCGInterface->m_bHideStatusBars )   // inline 0x798DA0
+            CGInterface_SetHideAllWndsMode(g_pCGInterface, 1);
+        g_pCGInterface->m_bInputLock = 1;           // inline 0x779290
+    }
+    else
+    {
+        CGInterface_SetHideAllWndsMode(g_pCGInterface, 0);
+        g_pCGInterface->m_bInputLock = 0;
+    }
+}
+
+// 0x5161F0
+void CGScript::SetPlayerObjectsVisible(BYTE bVisible)
+{
+    if ( !g_pLocalPlayer )
+        return;
+    CCOSDataMgr* pCosManager = g_pLocalPlayer->GetCosDataMgr();
+    if ( !pCosManager )
+        return;
+    for ( CCOSDataMgr::CosMap::iterator it = pCosManager->m_mapCos.begin(); it != pCosManager->m_mapCos.end(); ++it )
+    {
+        CIGIDObject* pCos = CIGIDObject::GetGidObjectChecked(it->first, kScriptSourceFile, 875);
+        if ( !pCos->IsExactKindOf(&g_CICCosRuntimeClass) )
+            continue;
+        if ( bVisible == 1 )
+            pCos->RemoveRenderFlags(CIObject::RENDER_HIDDEN);
+        else
+            pCos->AddRenderFlags(CIObject::RENDER_HIDDEN);
+    }
 }
