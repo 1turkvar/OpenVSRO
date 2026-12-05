@@ -1,16 +1,12 @@
 #include "client/CItemEffect.h"
 
 #include "client/CICharactor.h"         // AddAttachedEntity
+#include "CIDecoSkill.h"
+#include "GlobalEffectManager.h"         // ResolveNameToId (0xA950A0)
 
 class CIEntity;
 
 // --- foreign (unported) entry points ----------------------------------------------------------------
-// The skill decoration factory (data-section function pointer) and the skill action starter on it.
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
-// The id of a code name (free; pFound is an optional out-pointer, passed NULL).
-extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                // 0xA950A0
 
 // 0x95E3D0
 CItemEffect::CItemEffect()
@@ -61,8 +57,8 @@ BOOL CItemEffect::AttachEffect(BYTE byCategory, LWString strItemCodeName, WORD w
         entry = itType->second;
     }
 
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
-    StartSkillActionById(pDeco, 0, pCharacter, (DWORD)ResolveNameToId(entry.strEffectName.c_str(), NULL), 0, 1, 0);
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+    pDeco->StartSkillActionById(0, pCharacter, (DWORD)ResolveNameToId(entry.strEffectName.c_str(), NULL), 0, 1, 0);
     pCharacter->AddAttachedEntity(pDeco);
     return TRUE;
 }

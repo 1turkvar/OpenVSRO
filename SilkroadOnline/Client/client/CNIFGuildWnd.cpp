@@ -1,4 +1,5 @@
 #include "CNIFGuildWnd.h"
+#include "CGuildManager.h"
 #include "CNIFGuildUserSlot.h"
 #include "CNIFGuildNotifyView.h"
 #include "CNIFGuildNotifySlot.h"
@@ -57,11 +58,6 @@ extern SGWndRuntimeClass g_CIFGuildPositionGrantRuntimeClass;  // 0x00EEB3A8 CIF
 // 0x70C1E0 (inlined setter of CIFGuildPositionGrant): the member whose position the window grants.
 extern void (__thiscall* CIFGuildPositionGrant_SetMemberId)(CIFFrame* pWnd, DWORD dwMemberId);
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
-// The guild manager (CGuildManager, unported): the name of the guild that was just joined.
-class CGuildManager;
-extern CGuildManager g_guildManager;             // 0x00EEEF70
-extern LWString* (__thiscall* CGuildManager_GetGuildName)(CGuildManager* pMgr, LWString* pOut);   // 0x9A2D70
-extern void (__thiscall* CGuildManager_SetGuildName)(CGuildManager* pMgr, LWString strName);       // 0x9A2E30
 
 namespace
 {
@@ -1124,13 +1120,13 @@ void CNIFGuildWnd::OnMemberUpdate(DWORD dwMemberId, BYTE byFlags, CMsgStreamBuff
         else
         {
             LWString strJoinedGuild;
-            CGuildManager_GetGuildName(&g_guildManager, &strJoinedGuild);
+            strJoinedGuild = g_guildManager.GetGuildName();
             if ( pMember->strName == strJoinedGuild )
             {
                 // The member just joined: the join message once, then the pending name is cleared.
                 swprintf_s(szText, 128, Text(L"UIIT_MSG_GUILD_JOIN_RESULT"), pMember->strName.c_str());
                 g_pCGInterface->ShowSystemMessageByType(0, szText);
-                CGuildManager_SetGuildName(&g_guildManager, LWString(L""));
+                g_guildManager.SetGuildName(LWString(L""));
                 pMember->bConnectNoticed = 1;
             }
             else

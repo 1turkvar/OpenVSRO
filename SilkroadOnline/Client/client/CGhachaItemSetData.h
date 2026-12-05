@@ -15,7 +15,7 @@
 // VC8 vector default ctor does.
 class CStringProcessW;
 struct STRING_SEPARATORS_W;
-class CGachaFreeParam;      // the free-gacha expression object (0x14 bytes, ctor 0x830720; unported)
+class CGachaFreeParam;      // the free-gacha expression object (0x14 bytes, ctor 0x830720; CGachaFreeParam.h)
 
 class CGhachaItemSetData
 {

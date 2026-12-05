@@ -6,6 +6,7 @@
 #include "CInterfaceResource.h"
 
 class CIEntity;
+class CGWeatherManager;
 class CNetProcessIn;
 class CNetProcessSecond;
 class CNetProcessThird;
@@ -127,7 +128,7 @@ public:
     CInterfaceResource  m_loadingLayout;    // +0x0E8 resinfo\psmission.txt
     BOOL                m_bWaitMyCharData;  // +0x118 drop the messages until the character data
     CNetProcessIn*      m_pNetProcessIn;    // +0x11C
-    CIEntity*           m_pWeather;         // +0x120 the CGWeatherManager (its runtime-class factory)
+    CGWeatherManager*   m_pWeather;         // +0x120 created through its runtime-class factory
     // The local time and the weather of the CNetProcessIn handlers 0x3020 / 0x3027 / 0x3809.
     DWORD               m_dwLocalRealTime;  // +0x124 the timer interval (0x3020 sets 30)
     WORD                m_wLocalDay;        // +0x128

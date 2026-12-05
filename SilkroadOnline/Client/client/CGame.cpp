@@ -101,7 +101,7 @@ ISNGDynVB*  g_pFontDynVB_EECD74 = NULL;      // 0x00EECD74 the interface vertex 
 BYTE                              g_bQueueNetMessages = 0;     // 0x00EECD50
 static LList<CMsgStreamBuffer*>::Type s_listQueuedNetMessages; // 0x00EECE64 copies waiting for the flush
 static LList<SSentOpcode>::Type   s_listSentOpcodes;           // 0x00EECD78 the last 500 sent opcodes
-static int                        s_bShowSentOpcodes = 0;      // 0x00EECD68 print each sent opcode (no writer)
+int                               g_bShowSentOpcodes = 0;      // 0x00EECD68 print each sent opcode (the console's "MsgShow")
 static DWORD                      s_dwSentOpcodeLine = 0;      // 0x00EECD6C line number of that print (0..999)
 
 // The per-second message statistics of the debug mode (g_bDebugMode; SendNetMessageNow 0x841590 counts
@@ -1441,7 +1441,7 @@ void SendNetMessageNow(CMsgStreamBuffer* pMsg)
 
     WORD wOpcode = pMsg->m_wMsgID;
     CMsg* pNetMsg = g_pClientNet->AllocMsg(wOpcode, wOpcode == 0x704C);
-    if ( s_bShowSentOpcodes )
+    if ( g_bShowSentOpcodes )
     {
         if ( g_pCGInterface )
         {
@@ -2497,14 +2497,15 @@ int BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel)
                 return 0;
             const WORD wGuildId = (WORD)dwKey;
             const BYTE bySide = (BYTE)((dwKey >> 16) & 0xF);
+            // The slot takes the emblem texture object as a DWORD argument (value of slot 65, unported semantics).
             if (bySide == 0 || bySide == 1)
             {
-                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetGuildEmblemHandle(bySide, wGuildId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 0, reinterpret_cast<DWORD>(g_pCGInterface->GetGuildEmblem(bySide, wGuildId)));
             }
             else if (bySide == 2)
             {
-                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetGuildEmblemHandle(0, wGuildId));
-                pSlot->pModel->QueryGeometryTransform(1, 0, 1, g_pCGInterface->GetGuildEmblemHandle(1, wGuildId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 0, reinterpret_cast<DWORD>(g_pCGInterface->GetGuildEmblem(0, wGuildId)));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 1, reinterpret_cast<DWORD>(g_pCGInterface->GetGuildEmblem(1, wGuildId)));
             }
         }
         else if (dwKind == 1)

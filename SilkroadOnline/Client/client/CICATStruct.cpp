@@ -16,7 +16,8 @@
 #include "Data/CCharacterData.h"                // SCharacterRecord (m_pCharRecord)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "CICPlayer.h"                          // g_pLocalPlayer
-#include "SGuildView.h"
+#include "SGuildRecord.h"
+#include "CGuildManager.h"
 #include "CGInterface.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "CGEffSoundBody.h"                  // g_pSoundBody
@@ -26,28 +27,20 @@
 #include "SStructureVisual.h"                   // the structure visual table / registry (below)
 #include "SBoundControl.h"                      // FindBoundControl (the gates of UpdateStructureAnimation)
 #include "gfx/gfxmainframe/StringProcessW.h"    // CStringProcessW (ParseStructureVisualRecord)
+#include "CIDecoAppear.h"
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class record and class id of CICATStruct (data of the class registration).
 // 0x00EE774C (registered at 0xD65580): "CICATStruct", sizeof 0x7F8, base CICNonuser.
 SGWndRuntimeClass g_CICATStructRuntimeClass("CICATStruct", CICATStruct::CreateObject, CICATStruct::DestroyObject,
                                             &g_CICNonuserRuntimeClass, sizeof(CICATStruct), 0);
-extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppear (the spawn fade-in)
 
 
 
-class CGuildManager;
-extern CGuildManager g_guildManager;     // 0x00EEEF70
 
 // The text table (unported).
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CIDecoAppear: fade the entity dwTargetEntityId in over fSeconds.
-extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds); // 0xA48A20
-// CGuildManager members (unported; receiver = g_guildManager).
-extern SGuildView* (__thiscall* CGuildManager_AcquireGuild)(CGuildManager* pMgr, const LWString* pName,
-                                                            DWORD dwGuildId);                   // 0x9A4F40
-extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
 // The text table lookup (free; receiver = the table).
 // CGInterface members (unported; receiver = g_pCGInterface).
 
@@ -178,7 +171,7 @@ void CICATStruct::InitializeVisual(int bFadeIn)
     {
         // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
         CIEntity* pAppear = g_pEntityManager->CreateEntity(&g_CIDecoAppearRuntimeClass, NULL);
-        SetFadeFromZero(pAppear, m_dwEntityId, kSpawnFadeSeconds);
+        static_cast<CIDecoAppear*>(pAppear)->SetFadeFromZero(m_dwEntityId, kSpawnFadeSeconds);
     }
     else if (g_pLocalPlayer)
     {
@@ -329,7 +322,7 @@ void CICATStruct::Despawn(int /*bImmediate*/)
     UpdateStructureAnimation(m_dwFortressId, m_dwStructId, 1, m_wStructFlags);
     if (m_pGuild)
     {
-        CGuildManager_ReleaseGuild(&g_guildManager, m_pGuild);
+        g_guildManager.ReleaseGuild(m_pGuild);
         m_pGuild = NULL;
     }
     // The base despawn gets the spawn's animation result, not bImmediate.
@@ -387,7 +380,7 @@ void CICATStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
             *pMsg >> strNarrow;     // 0x4F7A70
             MultiToWide(strNarrow.c_str(), &m_strGuildName);
         }
-        m_pGuild = CGuildManager_AcquireGuild(&g_guildManager, &m_strGuildName, m_dwGuildId);
+        m_pGuild = g_guildManager.AcquireGuild(&m_strGuildName, m_dwGuildId);
     }
 
     if (g_pLocalPlayer)

@@ -2,6 +2,8 @@
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "BSLib/BSDebug.h"                      // BSAssertDialog
+#include "CEntityManager.h"                     // g_pEntityManager: DeferEntityRemoval
 
 // 0x0110F86C (registered at 0xD78DCD): "CIEntity", sizeof 0x54, base CObjChild.
 SGWndRuntimeClass g_CIEntityRuntimeClass("CIEntity", CIEntity::CreateObject, CIEntity::DestroyObject,
@@ -39,6 +41,32 @@ CIEntity::~CIEntity()
         m_pEventQueue = NULL;
     }
     // m_link's destructor (vptr 0xE08E4C + Unlink 0xB938C0) and ~CObjChild (0xB92B80) follow.
+}
+
+namespace
+{
+    const char s_szEntityHeader[] = "d:\\vss-od\\jmx_library\\gfx\\gfxmainframe\\IEntity.h";
+    // The IEntity.h:114 assertion text (Korean, CP949; 0xDE2410): "wrong destructor call (only entities
+    // created with CreateEntityIC may use DestroyEntityIC)".
+    const char s_szWrongDestroy[] =
+        "\xc0\xdf\xb8\xf8\xb5\xc8 \xc6\xc4\xb1\xab\xc0\xda \xc8\xa3\xc3\xe2\xc0\xcc\xb4\xd9.\n"
+        "(CreateEntityIC \xc0\xcc\xbf\xeb\xc7\xd1 \xbb\xfd\xbc\xba\xb8\xb8 DestroyEntityIC\xb8\xa6 "
+        "\xbb\xe7\xbf\xeb\xc7\xd8\xbe\xdf\xc7\xd1\xb4\xd9.";
+}
+
+// IEntity.h:114 as inlined into CWeather's users (0xA42680, 0xA442C0, 0xA44A00, ...), CIDamageText::Update
+// (0xA465A0) and the other entities that remove themselves.
+void CIEntity::RequestRemoval()
+{
+    if (m_dwEntityId)
+    {
+        if (!BSAssertDialog(114, s_szEntityHeader, s_szWrongDestroy))
+            __debugbreak();
+    }
+    else
+    {
+        g_pEntityManager->DeferEntityRemoval(this);
+    }
 }
 
 // 0xB93C90

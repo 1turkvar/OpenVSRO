@@ -10,6 +10,7 @@
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
+#include "CGuildManager.h"                   // g_guildManager (0x00EEEF70)
 #include "CIFChatViewer.h"
 #include "CIFCOS.h"
 #include "CCameraWorking.h"
@@ -110,6 +111,8 @@
 #include "CPreUseItem.h"
 #include <stdio.h>                              // vswprintf_s
 #include <stdarg.h>
+#include "NavPlaceMath.h"                       // the free navigation helpers (0x9EC850 .. 0x9ED850)
+#include "NearestItemSearch.h"                  // FindNearestItemId (0x9E18F0)
 #include <math.h>                               // sin
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
@@ -118,9 +121,6 @@
 // --- other unported callees ---
 // 0xA5ADE0 (free): the near / far points of the screen position (px, py) on the camera ray.
 extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);                    // 0xA5ADE0
-// 0x9ED1E0 (index ComputeRegionDistanceSquared): the squared distance between two region positions.
-extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
-                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
 // CIFFade (unported, record 0x00EECA34): the screen fade window; its colour at +0x36C.
 extern SGWndRuntimeClass g_CIFFadeRuntimeClass;   // 0x00EECA34
 struct SIFFadeView
@@ -432,7 +432,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_pPendingItemRecord = NULL;
     m_pWnd410 = NULL;
     m_bInputLock = 0;
-    m_dw400 = 0;
+    m_pCameraDataWnd = NULL;
     m_bDragging = 0;
     m_bDragMoved = 0;
     m_nDragX = 0;
@@ -795,19 +795,18 @@ void CGInterface::RemoveOwnedData(DWORD dwKey)
 }
 
 // 0x789300
-DWORD CGInterface::GetGuildEmblemHandle(int nSide, WORD wGuildId)
+CFTPRuntimeTexture* CGInterface::GetGuildEmblem(int nSide, WORD wGuildId)
 {
     if ( !wGuildId )
-        return 0;
-    LMap<DWORD, SGuildView*>::Type::iterator it = m_mapGuilds.find(wGuildId);
+        return NULL;
+    LMap<DWORD, SGuildRecord*>::Type::iterator it = m_mapGuilds.find(wGuildId);
     if ( it == m_mapGuilds.end() )
-        return 0;
-    // The emblem pointer goes to the model as its DWORD texture argument (ICompoundObj slot 65).
+        return NULL;
     if ( nSide == 0 )
-        return reinterpret_cast<DWORD>(it->second->pGuildEmblem);
+        return it->second->pGuildEmblem;
     if ( nSide == 1 )
-        return reinterpret_cast<DWORD>(it->second->pUnionEmblem);
-    return 0;
+        return it->second->pUnionEmblem;
+    return NULL;
 }
 
 // 0x7781B0: a line in the system message window (control 68) when its channel nType is enabled;
@@ -2518,12 +2517,9 @@ void CGInterface::SetTargetingMode(int nMode)
 
 // --- the guild records / camera and world map refresh ---
 
-// CGuildManager (unported; receiver = g_guildManager 0xEEEF70): drop one reference of a guild record.
-class CGuildManager;
-extern CGuildManager g_guildManager;     // 0x00EEEF70
-extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
-// 0x4FEA80 (free, cdecl; unported): tell the controls bound to the guild dwGuildId about a change.
-extern void NotifyBoundControls(DWORD dwGuildId, int nArg2, int nArg3);
+// 0x4FEA80 (free, cdecl; unported): tell the controls bound to the guild (fortress) dwGuildId about the emblems
+// of its owner guild (ClearGuilds passes none).
+extern void NotifyBoundControls(DWORD dwGuildId, int nGuildEmblem, int nUnionEmblem);
 
 namespace
 {
@@ -2533,9 +2529,9 @@ namespace
 // 0x785060
 void CGInterface::ClearGuilds()
 {
-    for ( LMap<DWORD, SGuildView*>::Type::iterator it = m_mapGuilds.begin(); it != m_mapGuilds.end(); ++it )
+    for ( LMap<DWORD, SGuildRecord*>::Type::iterator it = m_mapGuilds.begin(); it != m_mapGuilds.end(); ++it )
     {
-        CGuildManager_ReleaseGuild(&g_guildManager, it->second);
+        g_guildManager.ReleaseGuild(it->second);
         NotifyBoundControls(it->first, 0, 0);
     }
     m_mapGuilds.clear();
@@ -4267,8 +4263,6 @@ CIFMessageBox* CGInterface::CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString str
 // The free helpers of the slot windows (unported).
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 extern BYTE  (__cdecl* IsItemOperationLocked)();                                                      // 0x6668E0 (byte 0xEE9B10)
-// 0x667CB0 (owner ?, index TestFlag): whether the price block can be paid with device nDevice.
-extern BOOL     (__thiscall* sub_667CB0)(const SPackagePaymentData* pPayment, int nDevice);           // 0x667CB0
 
 namespace
 {
@@ -4359,7 +4353,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
             for ( int i = 0; i < 5; ++i )
             {
                 const SPackagePaymentData payment = pPackage->GetPackage()->GetPaymentData();
-                if ( sub_667CB0(&payment, kMallDevices[i]) )
+                if ( payment.HasDevice(kMallDevices[i]) )
                 {
                     op.byOperation = 43;
                     break;
@@ -5051,8 +5045,6 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
 
 // --- the hotkey commands (config\command.txt ids) ---
 
-// 0x9E18F0 (free, index FindNearestItemId): the GID of the nearest dropped item (0: none).
-extern DWORD (__cdecl* FindNearestItemId)();                                                         // 0x9E18F0
 // 0x78F700 (CGInterface, index SendPacket7402Byte): send the name effect flags byNameEffects.
 extern void  (__thiscall* CGInterface_SendNameEffects)(CGInterface* pInterface, BYTE byNameEffects); // 0x78F700
 // 0x6A2B60 (CIFAction, the action panel of the main popup): its cooldown.

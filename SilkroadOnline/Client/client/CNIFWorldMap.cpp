@@ -23,7 +23,7 @@
 #include "CCharacterDependentData.h"            // g_charDependentData
 #include "SGuildInfo.h"
 #include "SAllianceGuild.h"
-#include "SGuildEmblemView.h"
+#include "CFTPRuntimeTexture.h"
 #include "SSiegeFortressReward.h"
 #include "SMapMarker.h"
 #include "SMapOverlay.h"
@@ -69,6 +69,7 @@
 #include <wchar.h>                              // swprintf_s
 #include <math.h>                               // fabs
 #include <new>                                  // placement new
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- runtime-class record (built by the unported class-registration code) ---
 // 0x00EE933C: "CNIFWorldMap", sizeof 0x229EC, base CNIFMainFrame (registered at 0xD6A120).
@@ -80,8 +81,6 @@ SGWndRuntimeClass g_CNIFWorldMapRuntimeClass("CNIFWorldMap", CNIFWorldMap::Creat
 extern BYTE g_CNIFWorldMapMessageMap_D99074;
 
 // --- unported callees ---
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
 namespace
 {
@@ -3020,9 +3019,9 @@ void CNIFWorldMap::LoadGuildMarks()
           it != g_GlobalDataManager.m_mapSiegeFortressReward.end(); ++it )
     {
         const WORD wFortressId = (WORD)it->first;
-        const DWORD hGuildEmblem = g_pCGInterface->GetGuildEmblemHandle(0, wFortressId);
-        const DWORD hUnionEmblem = g_pCGInterface->GetGuildEmblemHandle(1, wFortressId);
-        if ( !hGuildEmblem && !hUnionEmblem )
+        CFTPRuntimeTexture* const pGuildEmblem = g_pCGInterface->GetGuildEmblem(0, wFortressId);
+        CFTPRuntimeTexture* const pUnionEmblem = g_pCGInterface->GetGuildEmblem(1, wFortressId);
+        if ( !pGuildEmblem && !pUnionEmblem )
             continue;
         SGuildMarkGroup* pGroup = new SGuildMarkGroup;
         const SSiegeFortressReward* pFortress = it->second;
@@ -3042,17 +3041,15 @@ void CNIFWorldMap::LoadGuildMarks()
         ptScreen.x = pGroup->GetMapPosition()->x + m_rcViewport.left;
         ptScreen.y = pGroup->GetMapPosition()->y + m_rcViewport.top;
         pGroup->SetScreenPosition(&ptScreen);
-        if ( hUnionEmblem )
+        if ( pUnionEmblem )
         {
-            SGuildEmblemView* pEmblem = reinterpret_cast<SGuildEmblemView*>(hUnionEmblem);
-            if ( IDirect3DBaseTexture9* pTexture = pEmblem->vfptr->GetTexture(pEmblem) )
-                pGroup->AddGuildMark(static_cast<IDirect3DTexture9*>(pTexture));
+            if ( IDirect3DTexture9* pTexture = pUnionEmblem->GetTexture() )
+                pGroup->AddGuildMark(pTexture);
         }
-        if ( hGuildEmblem )
+        if ( pGuildEmblem )
         {
-            SGuildEmblemView* pEmblem = reinterpret_cast<SGuildEmblemView*>(hGuildEmblem);
-            if ( IDirect3DBaseTexture9* pTexture = pEmblem->vfptr->GetTexture(pEmblem) )
-                pGroup->AddGuildMark(static_cast<IDirect3DTexture9*>(pTexture));
+            if ( IDirect3DTexture9* pTexture = pGuildEmblem->GetTexture() )
+                pGroup->AddGuildMark(pTexture);
         }
         m_vecGuildMarks.push_back(pGroup);
     }

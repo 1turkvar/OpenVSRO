@@ -19,7 +19,7 @@
 #include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "CGWorld.h"                            // g_pGWorld
-#include "CIEntity.h"                           // the weather manager's interface
+#include "CGWeatherManager.h"                   // the weather manager (g_CGWeatherManagerRuntimeClass)
 #include "CIGIDObject.h"                        // CIGIDObject::ReleaseAllGidObjects
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CNetProcessIn.h"
@@ -53,19 +53,11 @@ static SObjectDefinition* s_pAutoMobItemRecord = NULL;
 // 0x00EECEC9: 1 while a game process exists (written by the constructor / destructor only).
 static BYTE s_bGameProcessAlive = 0;
 
-// The CGWeatherManager runtime-class record (0x0110A2BC, registered at 0xD769A0: sizeof 0xD8, base
-// CIEntity); OnCreate makes the weather manager through its create entry (+0x18, 0x0110A2D4).
-extern SGWndRuntimeClass g_CGWeatherManagerRuntimeClass;
-
 extern BYTE g_soundManager;                              // 0x011123CC (receiver of the frame clock)
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The frame clock of the renderer / sound facade (free, unported; the receiver is ECX).
 extern void (__thiscall* FrameClock_Advance)(void* pOwner, DWORD dwElapsedMs);                  // 0xBBDA80
-// 0x8B0170 (STimeCheck, index UpdateTickCount): count the GetTickCount wrap-arounds.
-extern void (__thiscall* STimeCheck_UpdateTickCount)(STimeCheck* pTimer);                      // 0x8B0170
-// 0x8B01B0 (STimeCheck, index GetCurrentTime): the local clock's day, hour, minute and second.
-extern void (__thiscall* STimeCheck_GetCurrentTime)(STimeCheck* pTimer, SLocalClock* pClock);       // 0x8B01B0
 // 0x4E8890 (CharacterVisualChange::CDataManager, index SetRegion): the game time (hour) the visual
 // changes are matched against; refreshes the time probe when it changes.
 extern int (__thiscall* CDataManager_SetGameTime)(CharacterVisualChange::CDataManager* pData, WORD wHour); // 0x4E8890
@@ -319,12 +311,12 @@ int CPSMission::DispatchEnabledPhases()
 // 0x84AC90
 void CPSMission::UpdateWorldTimeOfDay(int /*nUnused*/)
 {
-    STimeCheck_UpdateTickCount(&g_Game.m_settings.timeCheck);
+    g_Game.m_settings.timeCheck.UpdateTickCount();
     SLocalClock clock;
     clock.wDay = 0;
     clock.byHour = 0;
     clock.byMinute = 0;
-    STimeCheck_GetCurrentTime(&g_Game.m_settings.timeCheck, &clock);
+    g_Game.m_settings.timeCheck.GetCurrentTime(&clock);
     if ( g_pCGInterface->m_by7CD )       // the interface holds the local time
         return;
 
@@ -565,7 +557,7 @@ char CPSMission::OnCreate(int nParam)
                       g_Game.m_displaySettings.GetSelectedConfig().current.abLevel[DISPLAY_LEVEL_WORLD_OPTION_8]);
     g_charDependentData.ResetCharacterData();
 
-    m_pWeather = static_cast<CIEntity*>(g_CGWeatherManagerRuntimeClass.pfnCreateObject());
+    m_pWeather = static_cast<CGWeatherManager*>(g_CGWeatherManagerRuntimeClass.pfnCreateObject());
     m_pWeather->OnCreate(NULL);   // slot 7
 
     void* pBlock = MemCacheAlloc(sizeof(CNetProcessIn));

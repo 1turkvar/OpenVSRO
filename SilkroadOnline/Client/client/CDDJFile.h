@@ -2,58 +2,54 @@
 
 #include <windows.h>
 #include <stddef.h>
+#include <d3d9.h>
+#include <d3dx9tex.h>        // D3DXIMAGE_INFO
 #include "BSLib/PoolStl.h"   // LString : the client's pooled (allocator_nonthread) std::string
 
 // CDDJFile (RTTI .?AVCDDJFile@@, vftable 0x00E08904). Root class, no base. One virtual slot (the
-// scalar deleting destructor). It embeds a pooled narrow string (LString, 0x1C-byte VC2005 layout) at
-// +0x04 and holds two nullable pointers to foreign polymorphic objects at +0x48/+0x4C that it releases
-// through their vtable slot 2 (byte offset +8), COM-Release style. The exact whole-object size is not
-// proven (the highest write is a DWORD at +0x4C, so the extent is at least 0x50), so sizeof is NOT
-// asserted.
-
-// Foreign polymorphic object released by the destructor through vtable slot 2 (byte offset +8), with
-// the object pointer passed as the single argument. Its real interface type is unresolved (G86).
-struct SDDJReleasable
-{
-    void** vtbl;                    // +0x00  slot 2 (vtbl[2]) is Release(this)
-};
-
+// scalar deleting destructor). A DDJ texture file loaded through D3DX for one-off texture work (the
+// caller builds a CDDJD3D device first and passes its device and the window to the constructor).
+// sizeof 0x50 (the caller's stack frame of CDDJFile + CDDJD3D at 0xB8CA20 holds it as 80 bytes).
 class CDDJFile
 {
 public:
-    // 0x00B8C8E0: default construct - empty string, config zeros, format 'DXT1', then InitializeResourceState.
+    // 0x00B8C8E0: default construct - empty string, no device or window, a DXT1 2D texture image info.
     CDDJFile();
-    // 0x00B8C990: two-config construct - stores configSecond at +0x20, configFirst at +0x24.
-    CDDJFile(int configFirst, int configSecond);
-    // 0x00B8EAD0 (scalar deleting destructor 0x00B8C970): release both foreign objects, free the heap
-    // string if large, and reset the string to empty.
+    // 0x00B8C990: stores the device at +0x24 and the window at +0x20.
+    CDDJFile(IDirect3DDevice9* pDevice, HWND hWnd);
+    // 0x00B8EAD0 (scalar deleting destructor 0x00B8C970): release both textures and reset the name to
+    // empty.
     virtual ~CDDJFile();
 
-    // 0x00B8D600: zero the two releasable pointers and +0x44; returns 0.
+    // 0x00B8D600: zero the two texture pointers and +0x44; returns 0.
     int InitializeResourceState();
 
+    // 0x00B8DCE0: the pixel format of level 0 of pTexture (a volume texture when the image has a depth,
+    // a cube texture when the cube flag is set, a 2D texture otherwise).
+    D3DFORMAT GetTextureFormat(IDirect3DBaseTexture9* pTexture);
+    // 0x00B8DDC0: copies every mip level of pSrc into pDst with D3DX (cube: the face given; volume: the
+    // volume levels; 2D: the surface levels). Always 0.
+    int CopyTextureLevels(D3DCUBEMAP_FACES face, IDirect3DBaseTexture9* pSrc, IDirect3DBaseTexture9* pDst);
+    // 0x00B8EB60: reads a .ddj (20 byte "JMXV" header skipped) or .dds file into the shared scratch
+    // buffer and creates the texture of its resource type (2D, volume or cube) on the device. FALSE (after
+    // a message box) when the file cannot be read or D3DX refuses it.
+    BOOL LoadFromFile(const char* pszFileName);
+
 public:
-    LString m_name;                 // +0x04  pooled narrow name (ends at +0x1F)
-    DWORD m_config20;               // +0x20  second ctor argument (default 0)
-    DWORD m_config24;               // +0x24  first ctor argument (default 0)
-    DWORD m_dw28;                   // +0x28  ctor sets 0
-    DWORD m_dw2C;                   // +0x2C  ctor sets 0
-    DWORD m_dw30;                   // +0x30  ctor sets 0
-    DWORD m_dw34;                   // +0x34  ctor sets 1
-    DWORD m_format;                 // +0x38  ctor sets 0x31545844 ('DXT1')
-    DWORD m_dw3C;                   // +0x3C  ctor sets 3
-    DWORD m_dw40;                   // +0x40  ctor sets 4
-    DWORD m_dw44;                   // +0x44  InitializeResourceState sets 0
-    SDDJReleasable* m_pResource48;  // +0x48  released via vtbl[2] then nulled
-    SDDJReleasable* m_pResource4C;  // +0x4C  released via vtbl[2] then nulled
+    LString                 m_name;             // +0x04  file name as given to LoadFromFile
+    HWND                    m_hWnd;             // +0x20  owner of the message boxes
+    IDirect3DDevice9*       m_pDevice;          // +0x24
+    D3DXIMAGE_INFO          m_ImageInfo;        // +0x28  Width, Height, Depth, MipLevels, Format, ...
+    DWORD                   m_dwCubeFlag;       // +0x44  nonzero for a cube texture (0xFE00 after load)
+    IDirect3DBaseTexture9*  m_pTexture;         // +0x48  released and nulled by the destructor
+    IDirect3DBaseTexture9*  m_pTexture2;        // +0x4C  released and nulled by the destructor
 };
 
 C_ASSERT(offsetof(CDDJFile, m_name)        == 0x04);
-C_ASSERT(offsetof(CDDJFile, m_config20)    == 0x20);
-C_ASSERT(offsetof(CDDJFile, m_config24)    == 0x24);
-C_ASSERT(offsetof(CDDJFile, m_dw34)        == 0x34);
-C_ASSERT(offsetof(CDDJFile, m_format)      == 0x38);
-C_ASSERT(offsetof(CDDJFile, m_dw40)        == 0x40);
-C_ASSERT(offsetof(CDDJFile, m_dw44)        == 0x44);
-C_ASSERT(offsetof(CDDJFile, m_pResource48) == 0x48);
-C_ASSERT(offsetof(CDDJFile, m_pResource4C) == 0x4C);
+C_ASSERT(offsetof(CDDJFile, m_hWnd)        == 0x20);
+C_ASSERT(offsetof(CDDJFile, m_pDevice)     == 0x24);
+C_ASSERT(offsetof(CDDJFile, m_ImageInfo)   == 0x28);
+C_ASSERT(offsetof(CDDJFile, m_dwCubeFlag)  == 0x44);
+C_ASSERT(offsetof(CDDJFile, m_pTexture)    == 0x48);
+C_ASSERT(offsetof(CDDJFile, m_pTexture2)   == 0x4C);
+C_ASSERT(sizeof(CDDJFile) == 0x50);

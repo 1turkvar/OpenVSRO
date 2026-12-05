@@ -14,7 +14,7 @@
 #include "SGInterfaceRecord1C.h"
 #include "SGInterfaceChatLine.h"
 #include "SChatMessage.h"
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 
 class CObj;
 class CPreUseItem;
@@ -37,6 +37,8 @@ class CNIFUnderMenuBar;
 class CIFMessageBox;
 class CIFQuickPartyWnd;
 class CIFHelperBubbleWindow;
+class CIFCameraDataWnd;
+class CIFCameraDataMainWnd;
 struct SItemRecord;
 struct NavPlace;               // NavMesh_new/RegionID.h
 class CNIFFreeBattlePvp;
@@ -169,6 +171,9 @@ public:
     void  DestroyWindow520();
     void  DestroyWindow521();
     void  DestroyWindow522();
+    // 0x777C10 (unported): pszText in the system message window in colour dwColor (the debug console's
+    // "IsAttack" results).
+    void  ShowColoredSystemMessage(const wchar_t* pszText, DWORD dwColor, int nArg);
     // 0x7780C0 (ECX unused): the colour tier of a level byLevel against the local player's: 0 seven or
     // more below, 1 four to six below, 2 up to equal, 3 one to five above, 4 more than five above.
     static int GetLevelDiffTier(BYTE byLevel);
@@ -298,7 +303,7 @@ public:
     void  RemoveOwnedData(DWORD dwKey);
     // 0x789300: the emblem of the guild wGuildId (nSide 0 the guild's, 1 its union's) as the texture
     // handle a model's guild flag takes (CGame); 0 when the guild is not known.
-    DWORD GetGuildEmblemHandle(int nSide, WORD wGuildId);
+    CFTPRuntimeTexture* GetGuildEmblem(int nSide, WORD wGuildId);
 
     // 0x778650: select pTarget (NULL: clear the selection id only); the selection decal follows it.
     void  SetSelectedTarget(CIGIDObject* pTarget);
@@ -597,8 +602,8 @@ public:
     BYTE   abyPad3F5[3];
     float  m_f3F8;                                // +0x3F8 50.0
     CCameraWorking* m_pCameraWorking;             // +0x3FC owned (operator new 0x118)
-    DWORD  m_dw400;                               // +0x400
-    DWORD  m_dw404;                               // +0x404
+    CIFCameraDataWnd*     m_pCameraDataWnd;       // +0x400 the console's "Camera" key window
+    CIFCameraDataMainWnd* m_pCameraDataMainWnd;   // +0x404 its main window
     DWORD  m_adwTimerState[4];                    // +0x408 .. +0x414 OnTimer
     float  m_f418;                                // +0x418
     float  m_f41C;                                // +0x41C
@@ -620,8 +625,8 @@ public:
     DWORD  m_dw4B4;                               // +0x4B4
     LList<SGInterfaceValuePair>::Type m_listQueuedActions;    // +0x4B8 UpdateQueuedAction 0x783CB0
     LList<SGInterfaceValuePair>::Type m_listPendingActions;   // +0x4C4 {nAction, nParam}
-    LMap<DWORD, SGuildView*>::Type m_mapGuilds;   // +0x4D0 the guild records by guild id (shared through the
-                                                  //        guild manager; GetGuildEmblemHandle, ClearGuilds)
+    LMap<DWORD, SGuildRecord*>::Type m_mapGuilds;   // +0x4D0 the guild records by guild id (shared through the
+                                                  //        guild manager; GetGuildEmblem, ClearGuilds)
     LList<SGInterfaceRecord1C>::Type m_list4DC;   // +0x4DC OnTimer
     DWORD  m_dwSubstituteRefObjId;                // +0x4E8 ref object a CICMonster of the substitute record takes
     DWORD  m_dw4EC;                               // +0x4EC OnTimer

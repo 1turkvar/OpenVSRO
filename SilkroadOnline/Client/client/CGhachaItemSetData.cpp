@@ -1,20 +1,10 @@
 #include "CGhachaItemSetData.h"
+#include "CGachaFreeParam.h"
 
 #include <new>                                      // operator new
 #include "gfx/gfxmainframe/StringProcessW.h"        // CStringProcessW (ReadInt / ReadToken)
 #include "gfx/gfxmainframe/StringSeparatorsW.h"     // STRING_SEPARATORS_W
 #include "StringConvert.h"                          // WideToLString
-
-// The free-gacha expression object (CGachaFreeParam, unported; thiscall members as typed pointers).
-extern void (__thiscall* CGachaFreeParam_Construct)(CGachaFreeParam* pParam);                  // 0x830720
-extern void (__thiscall* CGachaFreeParam_ParseExpressionText)(CGachaFreeParam* pParam,
-                                                              const LString* pstrText);       // 0x830A70
-
-namespace
-{
-    // operator new(0x14) of ReadItemCategoryRecord: sizeof CGachaFreeParam.
-    const size_t kGachaFreeParamSize = 0x14;
-}
 
 // 0x7444B0
 CGhachaItemSetData::CGhachaItemSetData()
@@ -52,10 +42,10 @@ BYTE CGhachaItemSetData::ReadItemCategoryRecord(CStringProcessW* pLine, STRING_S
     m_vecStrings.clear();
     // operator new(sizeof CGachaFreeParam) + its constructor; NULL on a failed allocation.
     // BUG(CL-1800): the previous object is overwritten without being released.
-    void* pBlock = operator new(kGachaFreeParamSize);
-    m_pFreeParam = static_cast<CGachaFreeParam*>(pBlock);
-    if (m_pFreeParam)
-        CGachaFreeParam_Construct(m_pFreeParam);
+    void* pBlock = operator new(sizeof(CGachaFreeParam));
+    m_pFreeParam = NULL;
+    if (pBlock)
+        m_pFreeParam = new (pBlock) CGachaFreeParam();
 
     for (int i = 0; i < 4; ++i)
     {
@@ -66,7 +56,7 @@ BYTE CGhachaItemSetData::ReadItemCategoryRecord(CStringProcessW* pLine, STRING_S
         if (m_anSlotKind[i] == 1)
         {
             LString strExpression = WideToLString(strText.c_str());
-            CGachaFreeParam_ParseExpressionText(m_pFreeParam, &strExpression);
+            m_pFreeParam->ParseExpressionText(&strExpression);
         }
     }
     return m_result05;

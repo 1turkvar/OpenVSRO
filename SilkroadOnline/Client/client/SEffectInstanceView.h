@@ -23,9 +23,16 @@ struct SEffectInstanceView
         void* reserved_05;                                                         // slot 5
         // slot 6 (+0x18): move by the region-change offset (the CIObject slot-14 argument).
         void (__thiscall* Translate)(SEffectInstanceView* pEffect, const D3DXVECTOR3* pOffset);
-        void* reserved_07;                                                         // slot 7
+        // slot 7 (+0x1C): place the effect by a world transform (CIDecoDamageEffect passes the attacker's
+        // model matrix with the effect origin in its translation row).
+        void (__thiscall* SetTransform)(SEffectInstanceView* pEffect, const D3DXMATRIX* pTransform);
         // slot 8 (+0x20): place the effect at *pPos.
         void (__thiscall* SetPosition)(SEffectInstanceView* pEffect, const Vector3* pPos);
+        // slot 9 (+0x24): the effect's alpha (255 = opaque); CIDecoDamageEffect::IsRunning sets 255 every frame,
+        // CIDecoSkill::UpdateActiveEffects passes the byte at SActiveEffect +0x10.
+        void (__thiscall* SetAlpha)(SEffectInstanceView* pEffect, int nAlpha);
+        // slot 10 (+0x28): the effect's scale (CIDecoStopObj::LoadEffect passes the owner's scale).
+        void (__thiscall* SetScale)(SEffectInstanceView* pEffect, float fScale);
     };
     const Vtbl* vfptr;   // +0x00
 };

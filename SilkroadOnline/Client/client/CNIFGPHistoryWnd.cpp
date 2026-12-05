@@ -5,6 +5,7 @@
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- runtime-class record ---
 // 0x00EE87D0 (registered at 0xD680F0): "CNIFGPHistoryWnd", sizeof 0x7AC, base CNIFMainFrame.
@@ -16,8 +17,6 @@ SGWndRuntimeClass g_CNIFGPHistoryWndRuntimeClass("CNIFGPHistoryWnd", CNIFGPHisto
 extern BYTE g_CNIFGPHistoryWndMessageMap_D92370;
 
 // --- unported callees ---
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
 namespace
 {

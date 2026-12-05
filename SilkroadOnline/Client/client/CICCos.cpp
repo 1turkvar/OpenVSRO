@@ -17,7 +17,7 @@
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "Data/CCharacterData.h"                // SCharacterRecord (m_pCharRecord, the owner's record)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 #include "CCharacterDependentData.h"
 #include "Data/CSkillData.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
@@ -25,6 +25,8 @@
 #include "EquipGearByLevel.h"                   // EquipGearByLevelImpl
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 #include "TypeID.h"                             // STypeID: the COS type predicates
+#include "CIDecoDisappear.h"
+#include "CIDecoSkill.h"
 
 // The runtime-class record and class id of CICCos (data of the class registration).
 // 0x00EEF6F0 (registered at 0xD76400): "CICCos", sizeof 0x838, base CICNonuser.
@@ -33,17 +35,10 @@ SGWndRuntimeClass g_CICCosRuntimeClass("CICCos", CICCos::CreateObject, CICCos::D
 extern SGWndRuntimeClass g_CICUserRuntimeClass;   // 0x00EF1BC0  CICUser
 extern SGWndRuntimeClass g_CICPlayerRuntimeClass;   // 0x00EF1B44  CICPlayer
 extern SGWndRuntimeClass g_CICharactorRuntimeClass;   // 0x00EF1A5C  CICharactor
-extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoDisappear
 
 extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no COS of owners of relation 201 / 203 are drawn
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no COS of owners of relation 202 / 204 are drawn
 
-// CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
-extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
-// The skill decoration factory (data-section function pointer) and the skill action starter on it.
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 // The text table lookups (free; receiver = the table).
 
 namespace
@@ -189,7 +184,7 @@ bool CICCos::ShouldDisplay()
     if (g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress())
         && pOwner->IsKindOf(&g_CICUserRuntimeClass))
     {
-        SGuildView* pGuild = static_cast<CICUser*>(pOwner)->GetGuild();
+        SGuildRecord* pGuild = static_cast<CICUser*>(pOwner)->GetGuild();
         if (pGuild)
         {
             int nRelation = g_charDependentData.GetGuildRelationshipCode(pGuild->dwGuildId);
@@ -304,7 +299,7 @@ void CICCos::Update()
         m_ownerFont.SetAllColorSlots(pOwner->m_nameFont.m_dwDefaultColor);
         if (GetCosKind() == COS_FELLOW)
         {
-            SGuildView* pGuild = static_cast<CICUser*>(pOwner)->GetGuild();
+            SGuildRecord* pGuild = static_cast<CICUser*>(pOwner)->GetGuild();
             if (pGuild)
                 m_ownerFont.SetAllColorSlots(pGuild->pNameLabel->m_dwDefaultColor);
         }
@@ -402,8 +397,8 @@ void CICCos::ReadSpawnType(CMsgStreamBuffer* pMsg)
     CIGIDObject::ReadSpawnType(pMsg);
     if (m_bySpawnType != kSpawnSummoned || !STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_3_Tier34())
         return;
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
-    StartSkillActionById(pDeco, 0, this, kSummonEffectId, 0, 1, 0);
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+    pDeco->StartSkillActionById(0, this, kSummonEffectId, 0, 1, 0);
     AddAttachedEntity(pDeco);
     g_pSoundBody->PlayDispatchedSound(s_szSummonSound, this, 0);   // slot 9
 }
@@ -625,14 +620,14 @@ void CICCos::Despawn(int bImmediate)
         // Leave a fading copy of the model behind (and of the ride shown under it).
         // BUG(CL-1014): the decorations are NULL while the entity manager is locked.
         CIEntity* pDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
-        SetFadeFromFull(pDisappear, m_dwEntityId, kDespawnFadeSeconds);
+        static_cast<CIDecoDisappear*>(pDisappear)->SetFadeFromFull(m_dwEntityId, kDespawnFadeSeconds);
         if (m_pLodData->pRideModelFile)
         {
             // BUG(CL-1026): the ride is not checked.
             CICharactor* pRide = GetRideObject();
             CIEntity* pRideDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass,
                                                                    NULL);
-            SetFadeFromFull(pRideDisappear, pRide->m_dwEntityId, kDespawnFadeSeconds);
+            static_cast<CIDecoDisappear*>(pRideDisappear)->SetFadeFromFull(pRide->m_dwEntityId, kDespawnFadeSeconds);
         }
         return;
     }

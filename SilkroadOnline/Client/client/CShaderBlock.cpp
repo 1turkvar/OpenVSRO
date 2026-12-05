@@ -32,3 +32,28 @@ const char* CShaderBlock::FindParameter(const LString& name)
         return 0;
     return it->second;
 }
+
+// 0xC58010
+BOOL CShaderBlock::ExtractSectionByName(const LString* pName, LString* pOut)
+{
+    pOut->clear();
+    if (pName->size() == 0)
+        return FALSE;
+
+    LString strMarker("##", 2);
+    strMarker.append(*pName, 0, LString::npos);
+
+    int nMarker = (int)m_str.find(strMarker.c_str(), 0, strMarker.size());
+    if (nMarker < 0)
+        return FALSE;
+
+    int nOpen = (int)m_str.find("{", nMarker, 1);
+    if (nOpen < 0)
+        return FALSE;
+    int nClose = (int)m_str.find("}", nOpen, 1);
+    if (nClose < 0)
+        return FALSE;
+
+    LString strSection = m_str.substr(nOpen + 1, nClose - nOpen - 1);
+    return ResolveDefines(&strSection, pOut);
+}

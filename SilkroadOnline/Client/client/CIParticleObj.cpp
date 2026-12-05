@@ -10,6 +10,7 @@
 #include "SSkillEffectPhaseGroup.h"
 #include "SSkillEffectPhaseTable.h"
 #include "SParticleObjCreateParam.h"
+#include "CIDecoSkill.h"
 
 // The runtime-class record and class id of CIParticleObj (data of the class registration).
 // 0x00EEF6D0 (registered at 0xD763D0): "CIParticleObj", sizeof 0x79C, base CICharactor.
@@ -17,10 +18,6 @@ SGWndRuntimeClass g_CIParticleObjRuntimeClass("CIParticleObj", CIParticleObj::Cr
                                               &g_CICharactorRuntimeClass, sizeof(CIParticleObj), 0);
 
 
-// The skill decoration factory (data-section function pointer) and the skill action starter on it.
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillAction)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                           const SSkillEffectDef* pDef, int nArg3, int nArg4, int nArg5); // 0xA53850
 
 namespace
 {
@@ -119,9 +116,9 @@ void CIParticleObj::Update()
         return;
 
     ++m_dwEmittedCount;
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
     m_vWorldPos.y = (float)(m_vWorldPos.y + kEmitHeight);
-    StartSkillAction(pDeco, 0, this, m_pSkillRow, 0, 1, 0);
+    pDeco->StartSkillAction(0, this, m_pSkillRow, 0, 1, 0);
     m_vWorldPos.y = (float)(m_vWorldPos.y - kEmitHeight);
     AddAttachedEntity(pDeco);
 }

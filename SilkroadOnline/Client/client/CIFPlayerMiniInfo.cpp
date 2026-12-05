@@ -37,6 +37,7 @@
 #include <algorithm>                            // std::min
 #include <stdlib.h>                             // rand
 #include <new>                                  // placement new
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- runtime-class record ---
 // 0x00EEC248 (registered at 0xD71D30): "CIFPlayerMiniInfo", sizeof 0x470, base CIFStatic.
@@ -52,22 +53,6 @@ extern BYTE g_CIFPlayerMiniInfoMessageMap_DBD474;
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 // 0x7B4800 (CIFPetMiniInfo, index BindPet; unported): the pet mini info shows the COS dwCosId.
 extern void (__thiscall* CIFPetMiniInfo_BindPet)(CIFWnd* pMiniInfo, DWORD dwCosId);               // 0x7B4800
-// 0x939BE0 (CGlobalDataManager, index FindByteValueForKeyAtOrBelow): the fortress war rank of
-// dwKills kills (0: none).
-extern BYTE (__thiscall* CGlobalDataManager_FindByteValueForKeyAtOrBelow)(CGlobalDataManager* pData,
-                                                                         DWORD dwKills);         // 0x939BE0
-// 0x939C50 (CGlobalDataManager, index GetStringAt1484): the icon file of the rank byRank (+0x5CC).
-extern LString* (__thiscall* CGlobalDataManager_GetStringAt1484)(CGlobalDataManager* pData, LString* pOut,
-                                                                 BYTE byRank);                  // 0x939C50
-// 0x901AD0 (CGlobalDataManager, index GetLocalizedTextByType): the title text of the rank byRank.
-extern LWString* (__thiscall* CGlobalDataManager_GetLocalizedTextByType)(CGlobalDataManager* pData,
-                                                                         LWString* pOut, BYTE byRank); // 0x901AD0
-// 0x93A5B0 (CGlobalDataManager, index FindRecordAt1520): the fort stone countdown (seconds) of the
-// fortress dwFortressId (map +0x5F0); 0 if none.
-extern DWORD (__thiscall* CGlobalDataManager_FindRecordAt1520)(CGlobalDataManager* pData,
-                                                               DWORD dwFortressId);              // 0x93A5B0
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
 namespace
 {
@@ -604,7 +589,7 @@ void CIFPlayerMiniInfo::RefreshFortressRank()
 {
     BYTE byRank = 0;
     if ( g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress()) )
-        byRank = CGlobalDataManager_FindByteValueForKeyAtOrBelow(&g_GlobalDataManager, g_pLocalPlayer->GetUnknown20C0());
+        byRank = g_GlobalDataManager.GetBattleRankForScore(g_pLocalPlayer->GetUnknown20C0());
     if ( !byRank )
     {
         HideFortressRank();
@@ -616,10 +601,8 @@ void CIFPlayerMiniInfo::RefreshFortressRank()
     FormatWString(&strKills, g_TextStringManager.GetText(s_szFortKills)->c_str(), g_pLocalPlayer->GetUnknown20C0());
     LWString strDeaths;
     FormatWString(&strDeaths, g_TextStringManager.GetText(s_szFortDeaths)->c_str(), g_pLocalPlayer->GetUnknown20C4());
-    LWString strTitle;
-    CGlobalDataManager_GetLocalizedTextByType(&g_GlobalDataManager, &strTitle, byRank);
-    LString strIconFile;
-    CGlobalDataManager_GetStringAt1484(&g_GlobalDataManager, &strIconFile, byRank);
+    LWString strTitle = g_GlobalDataManager.GetBattleRankTitle(byRank);
+    LString strIconFile = g_GlobalDataManager.GetBattleRankName(byRank);
     LString strIcon;
     SetRefDataString(&strIcon, strIconFile.c_str(), REFDATA_FOLDER_ICON);
 
@@ -659,7 +642,7 @@ void CIFPlayerMiniInfo::RefreshFortressStatus()
         AppendCountdown(&strTooltip, dwEnterSeconds, s_szEnterNotice, s_szEnterLabel);
         bCountdown = true;
     }
-    const DWORD dwStoneSeconds = CGlobalDataManager_FindRecordAt1520(&g_GlobalDataManager, dwFortressId);
+    const DWORD dwStoneSeconds = g_GlobalDataManager.GetMap5F0Value(dwFortressId);
     if ( dwStoneSeconds )
         AppendCountdown(&strTooltip, dwStoneSeconds, s_szStoneNotice, s_szStoneLabel);
     else if ( !bCountdown )

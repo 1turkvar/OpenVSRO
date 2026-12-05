@@ -122,6 +122,10 @@ public:
     virtual BYTE IsConnecting();                                                    // 28
 
 protected:
+    // 0x4C86D0 (usercall: bySlot in bl, g_pClientNetData for the rest): the pair value of (own slot,
+    // bySlot) of the pair table, 0xFFFF when either is above the table's m_nMax.
+    static WORD GetPeerPairValue(BYTE bySlot);
+
     CClientNetBase() {}
     // Not virtual: the program's destructor takes the last slot.
     ~CClientNetBase() {}

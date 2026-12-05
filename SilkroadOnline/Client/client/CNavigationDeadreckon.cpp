@@ -15,13 +15,8 @@
 #include "CIODecal.h"
 #include "SMovementCtl.h"               // g_pLocalMovementOwner
 #include "gfx/gfxmainframe/FrameTime.h" // g_dwElapsedTime
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
-// 0x9ED1E0: the squared 3D distance from (region A, position A) to (region B, position B);
-// pOutDelta (optional) gets the delta.
-extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
-                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
-// 0x9ECC70: the distance from pFrom to pTo in the XZ plane; pOutDelta gets the delta.
-extern float ComputeRegionDistanceXZ(const NavPlace* pFrom, const NavPlace* pTo, Vector3* pOutDelta);   // 0x9ECC70
 
 namespace
 {

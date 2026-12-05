@@ -2,7 +2,7 @@
 
 // ==================================================================================================
 // Foreign boundaries reached from here. The runtime socket (CRTSocket base) is only ever passed around
-// as an opaque pointer, so an incomplete SRTSocket suffices. CRTBranch is REAL (ported): its members and
+// as an opaque pointer, so the forward-declared CRTSocket suffices. CRTBranch is REAL (ported): its members and
 // its ResetResolvedAttachment/ResolveAttachment/CreateSockets methods are called directly. Branch methods
 // NOT in CRTBranch.h, the branch object pool, and the free socket-dirty helpers are reached through typed
 // externs at their original addresses (VC2005 forbids a free __thiscall function, so the ECX receiver is
@@ -12,14 +12,14 @@
 
 // --- one branch's socket name map lookup (CRTBranch method absent from CRTBranch.h). ECX = branch, one
 //     stack argument; returns the named socket or NULL. ----------------------------------------------
-extern SRTSocket* (__thiscall* FindBranchSocket)(CRTBranch* branch, const LString* name);   // 0xC2C820
+extern CRTSocket* (__thiscall* FindBranchSocket)(CRTBranch* branch, const LString* name);   // 0xC2C820
 
 // --- socket-dirty traversal helpers (free, __cdecl, single socket pointer). -----------------------
 //     ClearSocketDirtyRecursive: clear the dirty bit on a socket and recurse through its children,
 //     stopping on a null or already-clean socket. MarkSocketAncestorsDirty: mark the socket dirty and
 //     walk up parentSocket while the owning branch matches (never crossing into another branch).
-extern void ClearSocketDirtyRecursive(SRTSocket* socket);   // 0xC4BFA0
-extern void MarkSocketAncestorsDirty(SRTSocket* socket);    // 0xC47A40
+extern void ClearSocketDirtyRecursive(CRTSocket* socket);   // 0xC4BFA0
+extern void MarkSocketAncestorsDirty(CRTSocket* socket);    // 0xC47A40
 
 // --- evaluate the root subtrees (a CRTSkeleton helper not in the seed set, body not in this dump).
 //     ECX = skeleton; walks m_roots and evaluates each root branch's hierarchy with the dirty-only flag.
@@ -75,7 +75,7 @@ void CRTSkeleton::DestroyBranches()
 // --------------------------------------------------------------------------------------------------
 
 // 0xC2C890
-CRTBranch* CRTSkeleton::FindBranchContainingSocket(const LString& name, SRTSocket** outSocket)
+CRTBranch* CRTSkeleton::FindBranchContainingSocket(const LString& name, CRTSocket** outSocket)
 {
     // BUG("FindBranchContainingSocket leaves outSocket unchanged for an empty registry"): outSocket is
     // written only inside the loop, so an empty map leaves the caller's value untouched. Do not initialise
@@ -83,7 +83,7 @@ CRTBranch* CRTSkeleton::FindBranchContainingSocket(const LString& name, SRTSocke
     for (BranchMap::iterator it = m_branches.begin(); it != m_branches.end(); ++it)
     {
         CRTBranch* branch = it->second;
-        SRTSocket* socket = FindBranchSocket(branch, &name);
+        CRTSocket* socket = FindBranchSocket(branch, &name);
         if (outSocket)
             *outSocket = socket;
         if (socket)
@@ -109,7 +109,7 @@ void CRTSkeleton::RefreshBranchRoots()
     for (BranchMap::iterator it = m_branches.begin(); it != m_branches.end(); ++it)
     {
         CRTBranch* branch = it->second;
-        SRTSocket* firstSocket = branch->m_sockets.empty() ? NULL : branch->m_sockets.front();
+        CRTSocket* firstSocket = branch->m_sockets.empty() ? NULL : branch->m_sockets.front();
         ClearSocketDirtyRecursive(firstSocket);
     }
 }
@@ -120,7 +120,7 @@ void CRTSkeleton::InvalidateSocketChain(const LString& name, int branchId)
     BranchMap::iterator it = m_branches.find(branchId);
     if (it == m_branches.end())
         return;
-    SRTSocket* socket = FindBranchSocket(it->second, &name);
+    CRTSocket* socket = FindBranchSocket(it->second, &name);
     if (socket)
         MarkSocketAncestorsDirty(socket);
 }

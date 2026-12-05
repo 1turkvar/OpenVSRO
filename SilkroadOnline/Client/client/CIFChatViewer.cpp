@@ -28,6 +28,7 @@
 #include "SPartyMember.h"
 #include "SChatMessage.h"
 #include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CIFConsole.h"                         // CIFConsole::SplitCommandLine
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
 #include "CProcess.h"                           // CProcess::DispatchToHandlers
 #include "StringConvert.h"                      // WideToMulti / WideToLString
@@ -57,8 +58,6 @@ class CStringCheck;
 // pszLine was one.
 extern int (__thiscall* CGInterface_ResolveSlashCommand)(CGInterface* pInterface, const wchar_t* pszLine,
                                                          int* pnCommand, LVector<LWString>::Type* pArgs); // 0x78BEA0
-// CIFConsole (unported): pszLine split at the blanks into *pArgs; the argument count.
-extern int (__cdecl* CIFConsole_SplitCommandLine)(const wchar_t* pszLine, LVector<LWString>::Type* pArgs); // 0x557930
 // CIFCOSManager (unported, CGInterface panel 39): give the active COS the command byCommand.
 extern void (__thiscall* CIFCOSManager_RelayToActiveCOSControl)(CIFWnd* pWnd, BYTE byCommand,
                                                                 BYTE byArg);                 // 0x811310
@@ -805,7 +804,7 @@ int CIFChatViewer::OnKeyDownSubmitChat(int nKey, int /*nParam2*/, int /*nParam3*
 bool CIFChatViewer::ProcessChatCommand(const wchar_t* pszLine)
 {
     LVector<LWString>::Type vecArgs;
-    const int nArgs = CIFConsole_SplitCommandLine(pszLine, &vecArgs);
+    const int nArgs = CIFConsole::SplitCommandLine(pszLine, &vecArgs);
     bool bHandled = false;
 
     // The developer camera tween: "/cs a b c d".

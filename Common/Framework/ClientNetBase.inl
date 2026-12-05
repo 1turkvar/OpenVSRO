@@ -268,21 +268,25 @@ TShared* CClientNetBase<TData, TShared>::GetShared()
 }
 
 template <class TData, class TShared>
+WORD CClientNetBase<TData, TShared>::GetPeerPairValue(BYTE bySlot)
+{
+    BYTE bySelf = g_pClientNetData->m_bySelfSlot;
+    PEER_PAIR_TABLE* pTable = g_pClientNetData->m_pPairTable;
+    BYTE nMax = pTable->m_nMax;
+    if (nMax < bySelf || nMax < bySlot)
+        return 0xFFFF;
+    return pTable->m_vecValues[bySelf + bySlot * (nMax + 1)];
+}
+
+template <class TData, class TShared>
 CMsg* CClientNetBase<TData, TShared>::CreatePeerMsg(WORD wOpcode, BYTE bySlot)
 {
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     pMsg->SetOpcode(wOpcode);
     pMsg->WriteBytes(&g_pClientNetData->m_bySelfSlot, 1);
 
-    BYTE bySelf = g_pClientNetData->m_bySelfSlot;
-    PEER_PAIR_TABLE* pTable = g_pClientNetData->m_pPairTable;
-    BYTE nMax = pTable->m_nMax;
-    DWORD dwValue;
-    if (nMax < bySelf || nMax < bySlot)
-        dwValue = 0xFFFF;
-    else
-        dwValue = pTable->m_vecValues[bySelf + bySlot * (nMax + 1)];
-    pMsg->WriteBytes(&dwValue, 2);
+    WORD wValue = GetPeerPairValue(bySlot);
+    pMsg->WriteBytes(&wValue, 2);
     return pMsg;
 }
 

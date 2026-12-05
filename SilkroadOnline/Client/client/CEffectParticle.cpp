@@ -1,10 +1,17 @@
 #include "CEffectParticle.h"
 #include <string.h>
 
-// ReleaseOwnedObject takes the receiver in ECX (recovered from the dtor's call-site asm), so it is a
-// __thiscall function pointer. Its owning class is unresolved in the index ('?'), so it stays an opaque
-// typed extern that resolves when its owner is ported.
-extern void  (__thiscall* ReleaseOwnedObject)(CEffectParticle* self);   // 0x0C80EF0 owner '?' - release the referenced foreign object
+// The particle-effect runtime at +0x54 (a foreign EasyFx object; CRTModParticle.cpp models its whole
+// vtable). Only slot 2, the stop, is reached from here.
+struct SParticleRuntimeStopView
+{
+    struct Vtbl
+    {
+        void* reserved00[2];                                          // +0x00 update, render
+        int (__thiscall* Stop)(SParticleRuntimeStopView* pRuntime);   // +0x08
+    };
+    const Vtbl* vtbl;
+};
 
 // 0x0C815B0: the original zero-fills the transform and sets it to identity, initialises the scalar
 // state and the inline name, then redundantly zero-fills and re-identities the transform a second time.
@@ -44,5 +51,19 @@ CEffectParticle::CEffectParticle()
 // by m_name's implicit destructor after this body.
 CEffectParticle::~CEffectParticle()
 {
-    ReleaseOwnedObject(this);
+    ReleaseRuntime();
+}
+
+// 0xC80EF0
+void CEffectParticle::ReleaseRuntime()
+{
+    m_fieldB4 = 0;
+    if (m_field54)
+    {
+        SParticleRuntimeStopView* pRuntime = static_cast<SParticleRuntimeStopView*>(m_field54);
+        pRuntime->vtbl->Stop(pRuntime);
+        m_field54 = NULL;
+    }
+    gap_58 = 0;
+    m_field50 = 0;
 }

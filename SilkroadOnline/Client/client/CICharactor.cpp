@@ -18,8 +18,8 @@
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager (FindObjectRecordById 0x93F710)
 #include "SStateHandler.h"                      // g_aStateHandlers
-#include "SDecoView.h"                          // slots 14-16 of the attached decorations
-#include "SDecoSkillView.h"                     // the CIDecoSkill fields of the attached decorations
+#include "CIDeco.h"                             // the attached decorations (m_decoList): IsRunning / Draw / OnRegionShift
+#include "CIDecoSkill.h"
 #include "Data/CSkillData.h"
 #include "SSkillEffectDef.h"
 #include "CICMonster.h"                         // CICMonster rarity (SetName)
@@ -30,7 +30,7 @@
 #include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "CICGuard.h"
 #include "CICCos.h"
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 #include "Landscape/MapEngine/SWorld.h"
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "CGInterface.h"
@@ -40,7 +40,7 @@
 #include "CQuestManager.h"
 #include "SQuestStateRecord.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
-#include "SPointLightParam.h"
+#include "SSkillLight.h"
 #include "CGWnd.h"                              // the quick-state windows (DrawStatusBars)
 #include "CCOSDataMgr.h"                        // CCOSDataMgr::FindCos (DrawStatusBars)
 #include "EngineCommon/EngineMath.h"            // Vector3 / Matrix44
@@ -53,6 +53,7 @@
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): FindCharLodData
 #include "TypeID.h"                             // STypeID: the job-suit predicates
+#include "CIDecoAppear.h"
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // Runtime-class records (each class's slot 0 returns its record) and CICharactor's class id.
@@ -65,7 +66,6 @@ extern SGWndRuntimeClass g_CICNonuserRuntimeClass;   // 0x00EF1AA4  base of COS 
 extern SGWndRuntimeClass g_CICNPCRuntimeClass;   // 0x00EF1AC4  CICNPC
 extern SGWndRuntimeClass g_CICCosRuntimeClass;   // 0x00EEF6F0  CICCos
 extern SGWndRuntimeClass g_CICATStructRuntimeClass;   // 0x00EE774C  CICATStruct
-extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppear (the spawn fade-in)
 
 // The capture-mode flag, frame time and the current time (the local character g_pLocalPlayer is
 // declared in CICPlayer.h).
@@ -91,19 +91,10 @@ extern const wchar_t g_szMonsterRankTextKey[];       // 0x00DA51E4
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
-// CIDecoAppear (owner of the record 0x110A770): fade the entity dwTargetEntityId in over fSeconds.
-extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds); // 0xA48A20
 // The text table lookups (free; receiver = the table).
 // CQuestManager::FindActiveQuest (unported): the active quest of the NPC dwGID, or NULL. The local
 // player's quest manager is CICPlayer::m_pQuestManager (+0x20D0, inline getter 0x9D4C60).
 class CQuestManager;
-// The skill decoration factory (data-section function pointer; the result is the CIDeco that the
-// character adopts with AddAttachedEntity) and the skill action starter on it (free in the index).
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
-// CIDecoSkill::BeginSkill (unported).
-extern void (__thiscall* CIDecoSkill_BeginSkill)(CIEntity* pSkill, DWORD dwSkillId);           // 0xA53610
 // The record type predicate (free; receiver = the record).
 
 namespace
@@ -383,7 +374,7 @@ void CICharactor::Update()
         else
         {
             ReloadModelFromRecord();
-            CIDecoSkill_BeginSkill(m_pRefreshSkill, m_dwRefreshSkillId);
+            static_cast<CIDecoSkill*>(m_pRefreshSkill)->BeginSkill(this, (int)m_dwRefreshSkillId);
         }
         m_bRefreshPending = 0;
         m_bRefreshPlain   = 0;
@@ -473,7 +464,7 @@ void CICharactor::Update()
     while (it != m_decoList.end())
     {
         CIEntity* pDeco = *it;
-        if (SDecoView::From(pDeco)->vfptr->IsRunning(SDecoView::From(pDeco)))
+        if (static_cast<CIDeco*>(pDeco)->IsRunning())
         {
             ++it;
         }
@@ -514,7 +505,7 @@ void CICharactor::Render()
     if (m_bVisible || (g_pLocalPlayer == this && pRide))
     {
         for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
-            SDecoView::From(*it)->vfptr->Render(SDecoView::From(*it));
+            static_cast<CIDeco*>(*it)->Draw();
         DrawNameLabels();
     }
 }
@@ -532,7 +523,7 @@ void CICharactor::OnRegionShift(const D3DXVECTOR3* pOffset)
 {
     CIObject::OnRegionShift(pOffset);
     for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
-        SDecoView::From(*it)->vfptr->OnRegionShift(SDecoView::From(*it), pOffset);
+        static_cast<CIDeco*>(*it)->OnRegionShift(pOffset);
 }
 
 // 0x9CF1B0 (slot 15)
@@ -673,7 +664,7 @@ void CICharactor::ApplySpawnPosition()
     if (m_byUnknown770)
     {
         CIEntity* pAppear = g_pEntityManager->CreateEntity(&g_CIDecoAppearRuntimeClass, NULL);
-        SetFadeFromZero(pAppear, m_dwEntityId, kSpawnFadeSeconds);
+        static_cast<CIDecoAppear*>(pAppear)->SetFadeFromZero(m_dwEntityId, kSpawnFadeSeconds);
     }
 
     CIGIDObject::ApplySpawnPosition();
@@ -714,8 +705,8 @@ void CICharactor::ApplySpawnPosition()
     DWORD dwEffectId = m_pLodData->dwSpawnEffectId;
     if (dwEffectId)
     {
-        CIEntity* pDeco = g_pfnCreateSkillDeco();
-        StartSkillActionById(pDeco, 0, this, dwEffectId, 1, 0, 0);
+        CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+        pDeco->StartSkillActionById(0, this, dwEffectId, 1, 0, 0);
         AddAttachedEntity(pDeco);
     }
 }
@@ -937,7 +928,7 @@ bool CICharactor::CanAttack(int nUnused)
     BYTE byLocalRelation = g_pLocalPlayer->GetCombatRelationFlags();
     if (byLocalRelation & AsUser(this)->GetCombatRelationFlags() & kGuildWarRelation)
         return false;
-    SGuildView* pGuild = AsUser(this)->m_pGuild;
+    SGuildRecord* pGuild = AsUser(this)->m_pGuild;
     if (!pGuild)
         return true;
     LWString strLocalGuild = g_charDependentData.m_guild.strName;
@@ -961,7 +952,7 @@ BYTE CICharactor::SetObjectKind(BYTE byKind)
 }
 
 // 0x9CFA00 (slot 45)
-void CICharactor::SetAnimation(LString* pName, int nIndex, DWORD dwMode, DWORD dwParam5, DWORD dwFlags,
+void* CICharactor::SetAnimation(LString* pName, int nIndex, DWORD dwMode, DWORD dwParam5, DWORD dwFlags,
                                float fBlend, float fRange)
 {
     CICharactor* pRide  = GetRideObject();
@@ -971,7 +962,7 @@ void CICharactor::SetAnimation(LString* pName, int nIndex, DWORD dwMode, DWORD d
     if (pRider)
         pRider->m_pAnimation->PlayNamedAnimationWithFallback(&g_aAnimationSetNames[ANIMSET_CART], nIndex, dwMode, dwParam5,
                                                             dwFlags, fBlend, fRange);
-    m_pAnimation->PlayNamedAnimationWithFallback(pName, nIndex, dwMode, dwParam5, dwFlags, fBlend, fRange);
+    return m_pAnimation->PlayNamedAnimationWithFallback(pName, nIndex, dwMode, dwParam5, dwFlags, fBlend, fRange);
 }
 
 // 0x9CFAC0 (slot 46)
@@ -1315,10 +1306,6 @@ extern BYTE  g_actionSourceHideB;        // 0x00EC6424
 extern BYTE  g_actionSourceHideC;        // 0x00EC6440
 
 // --- foreign functions used by part B -------------------------------------------------------------------
-// Runtime-class test variant (free in the index; receiver = the object).
-// The BSTrace logger (printf-style).
-// The id of a code name (free; pFound is an optional out-pointer, passed NULL).
-extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                // 0xA950A0
 // 0x9C75E0 (free): the effect id of a quest mark kind.
 int GetStateEffectId(BYTE byMarkState)
 {
@@ -1349,8 +1336,6 @@ void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMask, DWOR
 }
 // Return a pending health update to its pool, applying its health to pOwner (lib:pool).
 extern void (__thiscall* PoolReleaseHandle)(SHealthUpdate* pUpdate, CICharactor* pOwner);       // 0xA560B0
-// Finish a running skill decoration (free in the index; receiver = the decoration).
-extern void (__thiscall* FinishSkillAction)(CIEntity* pDeco);                                   // 0xA53120
 // The interface windows (unported; CGWnd-derived receivers).
 class CIFMainPopup;
 class CIFEquipment;
@@ -1977,7 +1962,7 @@ void CICharactor::UpdateGuildNameColor()
     DWORD dwGuildId;
     if (IsKindOf(&g_CICUserRuntimeClass))
     {
-        SGuildView* pGuild = AsUser(this)->m_pGuild;
+        SGuildRecord* pGuild = AsUser(this)->m_pGuild;
         if (!pGuild)
         {
             SetNameColor(kColorWhite);
@@ -2089,7 +2074,7 @@ void CICharactor::UpdateNameColor()
             if (bSpecial || !g_charDependentData.IsHostileGuildName(AsUser(this)->m_strGuildName))
             {
                 // A member of a guild the local guild is at war with.
-                SGuildView* pGuild = AsUser(this)->m_pGuild;
+                SGuildRecord* pGuild = AsUser(this)->m_pGuild;
                 if (pGuild)
                 {
                     LWString strLocalGuild = g_charDependentData.m_guild.strName;
@@ -2152,7 +2137,7 @@ void CICharactor::UpdateNameColor()
             SetNameColor(kColorWhite);
         if (!bExempt && !IsExactKindOf(&g_CICPlayerRuntimeClass) && GetObjectKind() != KIND_DEFAULT)
         {
-            SGuildView* pGuild = AsUser(this)->m_pGuild;
+            SGuildRecord* pGuild = AsUser(this)->m_pGuild;
             if (pGuild && g_charDependentData.IsHostileGuildName(pGuild->strName))
                 SetNameColor(kColorHostileGuild);
         }
@@ -2341,7 +2326,7 @@ void CICharactor::UpdateOrientation()
 }
 
 // 0x9C9AC0
-void CICharactor::StartColorEffect(const D3DXVECTOR3* pPos, const SPointLightParam* pParam)
+void CICharactor::StartColorEffect(const D3DXVECTOR3* pPos, const SSkillLight* pParam)
 {
     if (!pParam)
         return;
@@ -2615,8 +2600,8 @@ void CICharactor::RemoveAttachedEntitiesWithId(int nEffectId)
     for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
     {
         CIEntity* pDeco = *it;
-        if (IsDecoSkill(pDeco) && nEffectId == SDecoSkillView::From(pDeco)->nSkillId)
-            FinishSkillAction(pDeco);
+        if (IsDecoSkill(pDeco) && nEffectId == static_cast<CIDecoSkill*>(pDeco)->m_nSkillId)
+            static_cast<CIDecoSkill*>(pDeco)->FinishSkillAction();
     }
 }
 
@@ -2626,7 +2611,7 @@ CIEntity* CICharactor::FindEffectById(int nEffectId)
     for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
     {
         CIEntity* pDeco = *it;
-        if (IsDecoSkill(pDeco) && SDecoSkillView::From(pDeco)->nSkillId == nEffectId)
+        if (IsDecoSkill(pDeco) && static_cast<CIDecoSkill*>(pDeco)->m_nSkillId == nEffectId)
             return pDeco;
     }
     return NULL;
@@ -2638,8 +2623,8 @@ int CICharactor::GetActiveEffectId()
     for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
     {
         CIEntity* pDeco = *it;
-        if (IsDecoSkill(pDeco) && SDecoSkillView::From(pDeco)->bMovementRegistered)
-            return SDecoSkillView::From(pDeco)->nSkillId;
+        if (IsDecoSkill(pDeco) && static_cast<CIDecoSkill*>(pDeco)->m_bCastState)
+            return static_cast<CIDecoSkill*>(pDeco)->m_nSkillId;
     }
     return 0;
 }
@@ -2653,12 +2638,12 @@ const SSkillEffectDef* CICharactor::FindHighestDetectionEffect(int* pnEffectId)
     {
         if (!IsDecoSkill(*it))
             continue;
-        SDecoSkillView* pDeco = SDecoSkillView::From(*it);
-        const SSkillEffectDef* pRow = pDeco->pSkillRow;
-        if (pDeco->nSkillId && pRow && pRow->afterimage.pFile && (!pBest || pBest->byLevel <= pRow->byLevel))
+        CIDecoSkill* pDeco = static_cast<CIDecoSkill*>(*it);
+        const SSkillEffectDef* pRow = pDeco->m_pEffectDef;
+        if (pDeco->m_nSkillId && pRow && pRow->afterimage.pFile && (!pBest || pBest->byLevel <= pRow->byLevel))
         {
             pBest = pRow;
-            *pnEffectId = pDeco->nSkillId;
+            *pnEffectId = pDeco->m_nSkillId;
         }
     }
     return pBest;
@@ -2673,12 +2658,12 @@ const LString* CICharactor::GetHighestEffectName(int* pnEffectId)
     {
         if (!IsDecoSkill(*it))
             continue;
-        SDecoSkillView* pDeco = SDecoSkillView::From(*it);
-        const SSkillEffectDef* pRow = pDeco->pSkillRow;
-        if (pDeco->nSkillId && pRow && pRow->pName80 && (!pBest || pBest->byLevel < pRow->byLevel))
+        CIDecoSkill* pDeco = static_cast<CIDecoSkill*>(*it);
+        const SSkillEffectDef* pRow = pDeco->m_pEffectDef;
+        if (pDeco->m_nSkillId && pRow && pRow->pName80 && (!pBest || pBest->byLevel < pRow->byLevel))
         {
             pBest = pRow;
-            *pnEffectId = pDeco->nSkillId;
+            *pnEffectId = pDeco->m_nSkillId;
         }
     }
     return pBest ? pBest->pName80 : NULL;
@@ -2692,9 +2677,9 @@ const SSkillAfterimage* CICharactor::GetHighestAfterimage()
     {
         if (!IsDecoSkill(*it))
             continue;
-        SDecoSkillView* pDeco = SDecoSkillView::From(*it);
-        const SSkillEffectDef* pRow = pDeco->pSkillRow;
-        if (pDeco->nSkillId && pRow && pRow->afterimage.pTextureName && (!pBest || pBest->byLevel <= pRow->byLevel))
+        CIDecoSkill* pDeco = static_cast<CIDecoSkill*>(*it);
+        const SSkillEffectDef* pRow = pDeco->m_pEffectDef;
+        if (pDeco->m_nSkillId && pRow && pRow->afterimage.pTextureName && (!pBest || pBest->byLevel <= pRow->byLevel))
             pBest = pRow;
     }
     return pBest ? &pBest->afterimage : NULL;
@@ -2704,8 +2689,8 @@ const SSkillAfterimage* CICharactor::GetHighestAfterimage()
 void CICharactor::SetAttachedEffect(int nEffectId)
 {
     ClearAttachedEffect();
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
-    StartSkillActionById(pDeco, 0, this, nEffectId, 1, 0, 0);
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+    pDeco->StartSkillActionById(0, this, nEffectId, 1, 0, 0);
     AddAttachedEntity(pDeco);
     m_dwAttachedEffectId = nEffectId;
 }
@@ -2729,8 +2714,8 @@ void CICharactor::CreatePendingSkillEffects()
         CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId);
         if (pSkill->GetRecord()->byBasicActivity)
         {
-            CIEntity* pDeco = g_pfnCreateSkillDeco();
-            StartSkillActionById(pDeco, g_adwPendingBuffToken[i], this, dwSkillId, 1, 0, g_abPendingBuffFlag[i]);
+            CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+            pDeco->StartSkillActionById(g_adwPendingBuffToken[i], this, dwSkillId, 1, 0, g_abPendingBuffFlag[i]);
             AddAttachedEntity(pDeco);
         }
     }
@@ -2751,10 +2736,10 @@ void CICharactor::UpdateStateEffect(int bShow)
         if (m_byQuestMarkState != kQuestMarkNone)
             RemoveAttachedEntitiesWithId(GetStateEffectId(m_byQuestMarkState));
         m_byQuestMarkState = pQuest->byState;
-        CIEntity* pDeco = g_pfnCreateSkillDeco();
-        StartSkillActionById(pDeco, 0, this, GetStateEffectId(pQuest->byState), 1, 0, 0);
+        CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+        pDeco->StartSkillActionById(0, this, GetStateEffectId(pQuest->byState), 1, 0, 0);
         // BUG(CL-1019): a decoration that started no effect is neither adopted nor deleted.
-        if (!SDecoSkillView::From(pDeco)->listEffects.empty())
+        if (!pDeco->m_listEffects.empty())
             AddAttachedEntity(pDeco);
     }
     else if (m_byQuestMarkState != kQuestMarkNone)
@@ -2813,7 +2798,7 @@ void CICharactor::RequestModelRefresh(DWORD dwSkillId, BYTE bPlain)
         return;
     }
     m_dwRefreshRequested = 1;
-    m_pRefreshSkill = g_pfnCreateSkillDeco();
+    m_pRefreshSkill = CIDecoSkill::CreateObject();
 }
 
 // 0x9D1A50
@@ -2880,7 +2865,7 @@ BOOL CICharactor::GetStealthLevels(DWORD adwLevels[32])
     {
         if (!IsDecoSkill(*it))
             continue;
-        CSkillData* pSkill = SDecoSkillView::From(*it)->pSkillData;
+        CSkillData* pSkill = static_cast<CIDecoSkill*>(*it)->m_pSkillData;
         if (pSkill && pSkill->GetStealthLevels() && pSkill->GetStealthLevels()->dwMask)
         {
             ApplyMaxToMaskedSlots(bFound == FALSE, pSkill->GetStealthLevels(), adwLevels);
@@ -2901,7 +2886,7 @@ namespace
         {
             if (!IsDecoSkill(*it))
                 continue;
-            CSkillData* pSkill = SDecoSkillView::From(*it)->pSkillData;
+            CSkillData* pSkill = static_cast<CIDecoSkill*>(*it)->m_pSkillData;
             if (!pSkill)
                 continue;
             const CSkillData::SLevelMask* pMask = (pSkill->*pGetLevels)();
@@ -2956,21 +2941,21 @@ int CICharactor::CollectAttachedEffectInfos(LVector<SAttachedEffectInfo>::Type* 
     {
         if (!IsDecoSkill(*it))
             continue;
-        SDecoSkillView* pDeco = SDecoSkillView::From(*it);
-        if (pDeco->nSkillId <= 0)
+        CIDecoSkill* pDeco = static_cast<CIDecoSkill*>(*it);
+        if (pDeco->m_nSkillId <= 0)
             continue;
 
         SAttachedEffectInfo info;
-        info.nSkillId  = pDeco->nSkillId;
-        info.dwParam   = pDeco->dwParamC8;
+        info.nSkillId  = pDeco->m_nSkillId;
+        info.dwParam   = pDeco->m_dwParamC8;
         info.bDetected = 0;
         // Detected: the character's reveal levels reach every stealth kind of the effect.
-        if (pDeco->pSkillData && pDeco->pSkillData->GetStealthLevels())
+        if (pDeco->m_pSkillData && pDeco->m_pSkillData->GetStealthLevels())
         {
             DWORD adwStealth[32];
             DWORD adwReveal[32];
             DWORD adwRanges[32];
-            ApplyMaxToMaskedSlots(1, pDeco->pSkillData->GetStealthLevels(), adwStealth);
+            ApplyMaxToMaskedSlots(1, pDeco->m_pSkillData->GetStealthLevels(), adwStealth);
             if (CollectAttachedEffectLevels(adwReveal, adwRanges))
             {
                 int nResult = 0;
@@ -2983,16 +2968,16 @@ int CICharactor::CollectAttachedEffectInfos(LVector<SAttachedEffectInfo>::Type* 
                     info.bDetected = 1;
             }
         }
-        if (pDeco->nPhase == kDecoPhaseServer)
+        if (pDeco->m_nState == kDecoPhaseServer)
         {
             info.byKind = 0;
             info.pName  = NULL;
             pOut->push_back(info);
         }
-        else if (pDeco->nPhase == kDecoPhaseScript)
+        else if (pDeco->m_nState == kDecoPhaseScript)
         {
             info.byKind = 1;
-            info.pName  = &pDeco->strName;
+            info.pName  = &pDeco->m_strName;
             pOut->push_back(info);
         }
     }
@@ -3021,8 +3006,8 @@ DWORD CICharactor::SetAbnormalStateMask(DWORD dwMask)
         if (dwBit & dwMask)
         {
             // The state starts: its effect, a colour fade and the animation speed.
-            CIEntity* pDeco = g_pfnCreateSkillDeco();
-            StartSkillActionById(pDeco, 0, this, nEffectId, 0, 0, 0);
+            CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+            pDeco->StartSkillActionById(0, this, nEffectId, 0, 0, 0);
             switch (dwBit)
             {
             case ABNORMAL_FROZEN:

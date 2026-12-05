@@ -10,8 +10,9 @@ float* CatmullRomVec3(void* pTrack, float t, float* pOut,
 // 0x4DF7D0: the scalar Catmull-Rom sampler, same shape into a single float.
 float* CatmullRomScalar(void* pTrack, float t, float* pOut,
                         float* p0, float* p1, float* p2, float* p3);
-// angle pre-processor: unwraps the 4 control-point angles in place so interpolation takes the short arc.
-void   sub_4DEEE0(float* p0, float* p1, float* p2, float* p3);   // 0x4DEEE0 (UnwrapAngleKeys)
+// 0x4DEEE0: angle pre-processor: unwraps the 4 control-point angles in place (p1 against p0, p2 against
+// p1, p3 against p2) so interpolation takes the short arc.
+void   UnwrapAngleSequence4(float* p0, float* p1, float* p2, float* p3);
 
 typedef float* (*PFN_CamKeyInterp)(void* pTrack, float t, float* pOut,
                                    float* p0, float* p1, float* p2, float* p3);

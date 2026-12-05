@@ -265,3 +265,23 @@ BOOL ReadAndValidateDofHeader(CJArchiveFm& ar, SDunFileHeader& header)
     };
     return ReadJmxvFileHeader(ar, header, s_check);
 }
+
+// -------------------------------------------------------------------------------------------------
+// SaveLayerLists (0xC21ED0): the writing counterpart of the layer lists of LoadArchive. Every value
+// written is the original's inlined archive write.
+// -------------------------------------------------------------------------------------------------
+int CDungeonObj::SaveLayerLists(CJArchiveFm& ar, SDunFileHeader* header)
+{
+    ar.Flush();
+    header->offLayerLists = ar.m_pFileManager->Seek(ar.m_hFile, 0, FILE_CURRENT);
+
+    ar.WriteValue((int)m_blocks.size());
+    for (LVector<CRTDunBlock*>::Type::iterator itBlock = m_blocks.begin(); itBlock != m_blocks.end(); ++itBlock)
+    {
+        const LVector<DWORD>::Type& layer = (*itBlock)->m_aLayers[2];
+        ar.WriteValue((int)layer.size());
+        for (LVector<DWORD>::Type::const_iterator itObject = layer.begin(); itObject != layer.end(); ++itObject)
+            ar.WriteValue(*itObject);
+    }
+    return 1;
+}

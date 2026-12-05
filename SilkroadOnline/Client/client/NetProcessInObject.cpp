@@ -23,6 +23,8 @@
 #include "SGWndRuntimeClass.h"
 #include "CNIFUnderMenuBar.h"
 #include "CIFWnd.h"
+#include "CIFPlayerMiniInfo.h"
+#include "GlobalEffectManager.h"         // ResolveNameToId
 #include "CICNPC.h"                      // g_CICNPCRuntimeClass
 #include "Data/LevelData.h"               // SLevelRecord
 #include "SPartyInfo.h"
@@ -45,6 +47,7 @@
 #include "CGame.h"                      // g_Game: the media pack
 #include "BSLib/BSDebug.h"              // BSDebugOutput / BSAssertDialog
 #include "CPSMission.h"                 // g_pGameProcess / the current mission's time and weather
+#include "CGWeatherManager.h"            // StartColorFade (0xA42D20)
 #include "CCharacterDependentData.h"     // g_guildWarMap
 #include "SPendingQuickSlot.h"           // g_pPendingQuickSlots
 #include "SCameraData.h"
@@ -63,12 +66,10 @@
 #include <stdlib.h>                     // atol / atof / free
 #include <time.h>                       // _mktime32
 #include <string.h>                     // _strlwr_s
+#include "CIDecoSkill.h"
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // --- unported callees ---
-// The skill decoration factory (data-section function pointer) and the skill action starter on it.
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 // 0x7A8290 (CIFCOSSetup, index SetPet): show the settings of the pet dwCosId.
 extern void (__thiscall* CIFCOSSetup_SetPet)(CIFWnd* pSetup, DWORD dwCosId);                     // 0x7A8290
 // 0x778B20 (CGInterface, index HideWnd34AndRefresh).
@@ -81,9 +82,6 @@ extern void (__thiscall* CGInterface_CloseInteractionWindows)(CGInterface* pInte
 extern void (__thiscall* CGInterface_ResetInteractionWindows)(CGInterface* pInterface);         // 0x77B000
 class CIFAction;                        // unported
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);                 // 0x6A3FB0
-// 0xA42D20 (index StartColorFade): a screen colour fade of the weather objects.
-extern void (__thiscall* StartColorFade)(void* pWeatherObjects, const float* pColor, float fSeconds,
-                                         float fHold);                                         // 0xA42D20
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 // The flag-war countdown window (CIFTimeDrivenWnd, unported): the open one, NULL for none.
@@ -101,11 +99,7 @@ extern void (__thiscall* CGInterface_ShowIcon30006)(CGInterface* pInterface);   
 // CIFCOSManager / CIFCOSInfo / CIFCOSStatus / CIFPlayerMiniInfo / CIFPetMiniInfo (unported).
 extern void (__thiscall* CIFCOSManager_RemoveCOS)(CIFWnd* pManager, DWORD dwCosId);                 // 0x8116F0
 extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);  // 0x8106C0
-extern void (__thiscall* CIFCOSInfo_UpdateHpAndLevelDisplay)(CIFWnd* pInfo, BYTE bLevelUp);       // 0x7A30A0
-extern void (__thiscall* CIFCOSInfo_RefreshPetInfo)(CIFWnd* pInfo);                               // 0x7A3E60
-extern void (__thiscall* CIFCOSInfo_RefreshPetName)(CIFWnd* pInfo);                               // 0x7A3F20
 extern void (__thiscall* CIFCOSStatus_SetPet)(CIFWnd* pStatus, DWORD dwCosId);                    // 0x7A8D70
-extern CIFWnd* (__thiscall* CIFPlayerMiniInfo_GetVisiblePetMiniInfo)(CGWnd* pPlayerMiniInfo);      // 0x7B5460
 extern void (__thiscall* CIFPetMiniInfo_BindPet)(CIFWnd* pMiniInfo, DWORD dwCosId);               // 0x7B4800
 // 0x811500 (CIFCOSManager, index AddCOS): a COS of the local player from the message.
 extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
@@ -150,18 +144,9 @@ namespace
 }
 
 // --- unported callees of the own character's entry, the local time and the storage list ---
-// 0x8B00F0 / 0x8B01B0 (STimeCheck, index InitTimer / GetCurrentTime): start the local-time clock /
-// read the clock's day, hour and minute.
-extern BOOL (__thiscall* STimeCheck_InitTimer)(STimeCheck* pTimer, DWORD dwRealTime, DWORD dwDay, DWORD dwHour,
-                                               DWORD dwMinute, int nSecond);                       // 0x8B00F0
-extern void (__thiscall* STimeCheck_GetCurrentTime)(STimeCheck* pTimer, SLocalClock* pClock);       // 0x8B01B0
 // 0x4F6F40 (owner of 0x00EE75C4 unresolved; ECX unused): message 0x3013 hides the arena window when
 // the local player is in no event team. Always 1.
 extern int (__thiscall* sub_4F6F40)(LMap<DWORD, DWORD>::Type* pOwner, DWORD dwMsgId, int nParam);   // 0x4F6F40
-// 0xA950A0: the id of the skill code name pszName (*pFound: found).
-extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
-// 0x9ECDB0: the 3D distance from pFrom to pTo; pOutDelta optional.
-extern float ComputeRegionDistance3D(const NavPlace* pFrom, const NavPlace* pTo, Vector3* pOutDelta);
 
 // The quick-bar list's marker (0x8A7C50; CGInterface::InitializeGameWindows 0x786F30 reads it).
 BOOL g_bPendingQuickSlotsDiscarded = FALSE;      // 0x00EF1B64
@@ -326,7 +311,7 @@ namespace
     // The pet mini information of the player window (11) shows the pet dwCosId.
     void BindPetMiniInfo(DWORD dwCosId)
     {
-        if ( CIFWnd* pMiniInfo = CIFPlayerMiniInfo_GetVisiblePetMiniInfo(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO)) )
+        if ( CIFWnd* pMiniInfo = static_cast<CIFPlayerMiniInfo*>(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO))->GetVisiblePetMiniInfo() )
             CIFPetMiniInfo_BindPet(pMiniInfo, dwCosId);
     }
 
@@ -352,8 +337,8 @@ namespace
     // The set-item effect on pUser (system skill pszEffect) with its interface sound.
     void PlaySetItemEffect(CICUser* pUser, const wchar_t* pszEffect, const wchar_t* pszSound)
     {
-        CIEntity* pDeco = g_pfnCreateSkillDeco();
-        StartSkillActionById(pDeco, 0, pUser, ResolveNameToId(pszEffect, NULL), 0, 1, 0);
+        CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+        pDeco->StartSkillActionById(0, pUser, ResolveNameToId(pszEffect, NULL), 0, 1, 0);
         pUser->AddAttachedEntity(pDeco);
         g_pSoundBody->PlayUiSound(pszSound);
     }
@@ -367,7 +352,7 @@ namespace
     // Restart the local-time clock with the mission's time (asserts on failure).
     void StartLocalTimer(const CPSMission* pMission, int nAssertLine)
     {
-        if ( !STimeCheck_InitTimer(&g_Game.m_settings.timeCheck, pMission->m_dwLocalRealTime, pMission->m_wLocalDay,
+        if ( !g_Game.m_settings.timeCheck.InitTimer(pMission->m_dwLocalRealTime, pMission->m_wLocalDay,
                                    pMission->m_byLocalHour, pMission->m_byLocalMinute, 0)
              && !BSAssertDialog(nAssertLine, kSourceFile,
                                 "Fun_GetCfgGame()->m_LocalTime.InitTimer(pM->dwRealTime,pM->m_wDay,pM->m_byHour,pM->m_byMin,0)") )
@@ -760,16 +745,16 @@ void CNetProcessIn::OnLevelUpEffect(CMsgStreamBuffer* pMsg)
     CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwGID));
     if ( !pCharactor )
         return;
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
     bool bOwn;
     if ( pCharactor->IsExactKindOf(&g_CICCosRuntimeClass) )
     {
-        StartSkillActionById(pDeco, 0, pCharactor, SKILL_LEVEL_UP_COS, 0, 1, 0);
+        pDeco->StartSkillActionById(0, pCharactor, SKILL_LEVEL_UP_COS, 0, 1, 0);
         bOwn = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwGID) != NULL;
     }
     else
     {
-        StartSkillActionById(pDeco, 0, pCharactor, SKILL_LEVEL_UP, 0, 1, 0);
+        pDeco->StartSkillActionById(0, pCharactor, SKILL_LEVEL_UP, 0, 1, 0);
         bOwn = CICPlayer::IsLocalPlayer(pCharactor);
     }
     if ( bOwn )
@@ -950,7 +935,7 @@ void CNetProcessIn::OnLocalTime(CMsgStreamBuffer* pMsg)
     clock.wDay = 0;
     clock.byHour = 0;
     clock.byMinute = 0;
-    STimeCheck_GetCurrentTime(&g_Game.m_settings.timeCheck, &clock);   // (the result is not used)
+    g_Game.m_settings.timeCheck.GetCurrentTime(&clock);   // (the result is not used)
     StartLocalTimer(pMission, ASSERT_LINE_LOCAL_TIME);
 }
 
@@ -1607,8 +1592,8 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
             pCharactor->SetVisibilityMode(byValue, 0, byStealthKind);
             if ( byValue && bOwn )
             {
-                const float afColor[4] = { 255.0f, 255.0f, 255.0f, 128.0f };
-                StartColorFade(g_pGameProcess->m_pWeather, afColor, 0.2f, 0.5f);
+                const D3DXVECTOR4 vColor(255.0f, 255.0f, 255.0f, 128.0f);
+                g_pGameProcess->m_pWeather->StartColorFade(&vColor, 0.2f, 0.5f);
             }
         }
         if ( bOwn && byValue == 1 )
@@ -2160,7 +2145,7 @@ void CNetProcessIn::OnCosUpdate(CMsgStreamBuffer* pMsg)
         if ( CIFCOS* pCosWnd = GetCosWndShowing(dwCosId) )
         {
             if ( pCosWnd->GetInfoWnd() )
-                CIFCOSInfo_UpdateHpAndLevelDisplay(pCosWnd->GetInfoWnd(), bLevelUp);
+                pCosWnd->GetInfoWnd()->UpdateHpAndLevelDisplay(bLevelUp != 0);
         }
         if ( pCos->byType == COS_TYPE_GOLD_PET && bLevelUp )
             BindPetMiniInfo(dwCosId);
@@ -2181,7 +2166,7 @@ void CNetProcessIn::OnCosUpdate(CMsgStreamBuffer* pMsg)
             if ( CIFCOS* pCosWnd = GetCosWndShowing(dwCosId) )
             {
                 if ( pCosWnd->GetInfoWnd() )
-                    CIFCOSInfo_RefreshPetName(pCosWnd->GetInfoWnd());
+                    pCosWnd->GetInfoWnd()->RefreshPetName();
             }
             if ( CSOItem* pItem = g_pCGInterface->GetMainPopup()->GetInventory()->FindItemByCosUniqueId(dwCosId) )
                 pItem->m_strName = LWString(strWideName);                       // 0x8BC050 (by value)
@@ -2218,7 +2203,7 @@ void CNetProcessIn::OnCosUpdate(CMsgStreamBuffer* pMsg)
         if ( CIFCOS* pCosWnd = GetCosWndShowing(dwCosId) )
         {
             if ( pCosWnd->GetInfoWnd() )
-                CIFCOSInfo_RefreshPetInfo(pCosWnd->GetInfoWnd());
+                pCosWnd->GetInfoWnd()->RefreshPetInfo();
         }
         if ( CIFWnd* pStatus = CIFCOSManager_FindCOSWindowByCOSId(g_pCGInterface->GetCosManagerWnd(), dwCosId) )
             CIFCOSStatus_SetPet(pStatus, dwCosId);

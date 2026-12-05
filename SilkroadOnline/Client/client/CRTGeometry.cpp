@@ -1,4 +1,5 @@
 #include "CRTGeometry.h"
+#include "SMaterialTextureSource.h"
 #include "CCompoundObj.h"    // m_owner->m_lodIndex (GetIndexBufferVariant)
 #include "CResObject.h"      // m_resource: the meshes, material sets, render buffers and batch slots
 #include "CPrimMesh.h"       // the resource's mesh primitives
@@ -370,6 +371,27 @@ void CRTGeometry::ApplyMeshState(int enabled)
 {
     for (LVector<CRTMesh*>::Type::iterator it = m_meshes.begin(); it != m_meshes.end(); ++it)
         CRTMesh_SetEnabled(*it, enabled);     // writes mesh+0x10; no rebuild
+}
+
+// 0xC39F70
+IDirect3DBaseTexture9* CRTGeometry::GetMaterialTexture(DWORD dwMaterialId)
+{
+    if (!m_materialOverrides.empty())
+    {
+        const DWORD dwKey = ((DWORD)(WORD)m_materialSet << 16) | (WORD)dwMaterialId;
+        LHashMap<DWORD, DWORD>::Type::iterator it = m_materialOverrides.find(dwKey);
+        if (it != m_materialOverrides.end())
+        {
+            // The payload is the override object (stored as a DWORD).
+            SMaterialTextureSource* pSource = reinterpret_cast<SMaterialTextureSource*>(it->second);
+            if (pSource->vfptr->GetTexture(pSource))
+                return pSource->vfptr->GetTexture(pSource);
+        }
+    }
+    SCRTGeometryMaterialResourceElem* pMaterial = m_resource->GetMaterial(m_materialSet, dwMaterialId);
+    if (!pMaterial)
+        return NULL;
+    return reinterpret_cast<IDirect3DBaseTexture9*>(Material_GetHandle_BF8280(pMaterial));
 }
 
 // 0xC35050
