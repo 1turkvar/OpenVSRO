@@ -33327,3 +33327,5 @@ sro_client	0x4f9d70	sub_4F9D70	BmpToPaletteIndices
 sro_client	0x4fb2a0	sub_4FB2A0	WriteIndexedBmpWithTag
 sro_client	0x4fea80	sub_4FEA80	NotifyBoundControls
 sro_client	0x4ffb50	sub_4FFB50	UpdateAsyncObjects
+sro_client	0x4f2240	sub_4F2240	RegisterScriptKeyword
+sro_client	0x4f2350	sub_4F2350	LookupScriptKeyword
