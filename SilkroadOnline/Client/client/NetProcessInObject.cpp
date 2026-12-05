@@ -1,6 +1,7 @@
 // NetProcessInObject.cpp (D:\vss-od\Silkroad\Client\client\NetProcessInObject.cpp): the CNetProcessIn handlers
 // of the object spawns and the multi-message transfers collected in the chunk stream.
 #include "Landscape/MapEngine/SWorld.h"   // g_World (accessor 0x9EDD60 inlined; first: winsock2.h)
+#include "CIFSlotWithHelp.h"            // ResetAllSlotAlpha
 #include "CNetProcessIn.h"
 #include "CIFMagicStateBoard.h"
 #include "MsgStreamBuffer.h"
@@ -92,8 +93,6 @@ extern void (__thiscall* CIFPetMiniInfo_BindPet)(CIFWnd* pMiniInfo, DWORD dwCosI
 extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
 extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pManager, int bFlag); // 0x8113D0
-// 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
-extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
 
 namespace
 {
@@ -697,7 +696,7 @@ void CNetProcessIn::OnSlotAlphaResult(CMsgStreamBuffer* pMsg)
 {
     BYTE byResult = 0;
     *pMsg >> byResult;
-    ResetAllSlotAlpha();
+    CIFSlotWithHelp::ResetAllSlotAlpha();
     if ( byResult == 1 )
     {
         BYTE byValue = 0;

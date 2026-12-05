@@ -37,8 +37,6 @@ extern SGWndRuntimeClass g_CIFSlotWithHelpRuntimeClass;   // 0x00EE9B18  CIFSlot
 // --- unported callees ---
 class CIFMainPopup;
 class CSOPackageItem;
-// The quick-slot / drag alpha of every slot back to opaque (free function).
-extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 
 namespace
 {
@@ -349,7 +347,7 @@ int CIFCOSInventory::OnQuantityBoxResult(CIFMessageBox* /*pBox*/, int nResult)
         }
         else
         {
-            ResetAllSlotAlpha();
+            CIFSlotWithHelp::ResetAllSlotAlpha();
         }
     }
     DestroyQuantityDialog();

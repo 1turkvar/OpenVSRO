@@ -65,8 +65,6 @@
 #include <intrin.h>                     // __debugbreak
 
 // --- unported callees ---
-// 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
-extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 // 0x7B15A0 (CIFDelayGaugeBoard, index AddDelay; panel 40): a gauge of kind byKind for dwOperationId.
 extern void  (__thiscall* CIFDelayGaugeBoard_AddDelay)(CIFWnd* pBoard, BYTE byKind, DWORD dwOperationId,
@@ -929,7 +927,7 @@ void CNetProcessIn::OnStallUpdateResult(CMsgStreamBuffer* pMsg)
             SkipRemaining(pMsg);
             return;
         }
-        ResetAllSlotAlpha();                                    // 0x674B00
+        CIFSlotWithHelp::ResetAllSlotAlpha();                                    // 0x674B00
         switch ( byKind )
         {
         case STALL_UPDATE_PRICE:
@@ -1008,7 +1006,7 @@ void CNetProcessIn::OnStallUpdateResult(CMsgStreamBuffer* pMsg)
         WORD wError = 0;
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(SYSMSG_STALL, wError, kSystemMessageColor, 0, 1);
-        ResetAllSlotAlpha();
+        CIFSlotWithHelp::ResetAllSlotAlpha();
     }
 }
 
@@ -2486,7 +2484,7 @@ void CNetProcessIn::OnItemMoveResult(CMsgStreamBuffer* pMsg)
     BYTE byResult = 0;
     *pMsg >> byResult;
     g_pCGInterface->SetItemMovePending(0);
-    ResetAllSlotAlpha();
+    CIFSlotWithHelp::ResetAllSlotAlpha();
     if ( byResult == 1 )
     {
         SItemOperation op;
