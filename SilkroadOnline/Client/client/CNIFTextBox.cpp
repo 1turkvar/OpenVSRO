@@ -5,6 +5,7 @@
 #include <stdio.h>                              // vswprintf_s
 #include <stdarg.h>                             // va_list
 #include <new>                                  // placement new
+#include "CNInterfaceResource.h"   // g_NInterfaceResource: the sriflib settings (0x115DD40)
 
 // --- runtime-class records ---
 // 0x0115E070 (registered at 0xD649B0): "CNIFTextBox", sizeof 0x3B8, base CNIFListCtrl.
@@ -14,10 +15,6 @@ SGWndRuntimeClass g_CNIFTextBoxRuntimeClass("CNIFTextBox", CNIFTextBox::CreateOb
 // 0xE15F08: the CNIFTextBox message map: message 5 -> RebuildLines (0x4805C0), filled by the dynamic
 // initializer 0xD649C0 and walked by the unported dispatcher.
 extern BYTE g_CNIFTextBoxMessageMap_E15F08;
-
-// 0x0115DD73: the sriflib line-break option handed to the text layout (break anywhere, not only after
-// a space); the IF box uses SClientSettings::by12C.
-extern BYTE g_byNIFBreakAnywhere;
 
 namespace
 {
@@ -289,7 +286,7 @@ char CNIFTextBox::AppendWrappedLine(const SIFTextBoxLine* pLine)
             if ( m_bIndentWrappedLines && !bFirstRow )
             {
                 font.SetMaxWidth(nWidth - nSpaceWidth * nIndentSpaces);
-                pszRest = font.LayoutText(pszRow, g_byNIFBreakAnywhere);
+                pszRest = font.LayoutText(pszRow, g_NInterfaceResource.m_bBreakAnywhere);
                 font.GetText(&strRow);
                 for ( int i = 0; i < nIndentSpaces; ++i )
                     strRow.insert(strRow.begin(), L' ');
@@ -297,7 +294,7 @@ char CNIFTextBox::AppendWrappedLine(const SIFTextBoxLine* pLine)
             else
             {
                 font.SetMaxWidth(nWidth);
-                pszRest = font.LayoutText(pszRow, g_byNIFBreakAnywhere);
+                pszRest = font.LayoutText(pszRow, g_NInterfaceResource.m_bBreakAnywhere);
                 font.GetText(&strRow);
             }
 

@@ -6,8 +6,26 @@
 
 // Foreign callees resolved through the sro_client coverage index (named typed externs at their original
 // address; real symbols resolve at the final client link). Compiles into the client lib only.
-extern int   TextureFormatBlockSize(int d3dFormat);               // 0xC1C940 bytes per format block (8/16/32/-1)
 extern void  Vector3Normalize(float* pOut, const float* pIn);     // 0xAA2B2F normalize a 3-float vector
+
+// 0xC1C940 (a free function of PrimTexture.cpp): the size value the texture keeps per D3D format -
+// 16 for the DXT1..DXT5 formats and R8G8B8 / R5G6B5 / X1R5G5B5 / A1R5G5B5 / A4R4G4B4 / X4R4G4B4 /
+// A8R3G3B2, 32 for A8R8G8B8 / X8R8G8B8, 8 for R3G3B2 / A8, -1 for any other format.
+static int TextureFormatBlockSize(int d3dFormat)
+{
+    switch (d3dFormat)
+    {
+    case D3DFMT_DXT1: case D3DFMT_DXT2: case D3DFMT_DXT3: case D3DFMT_DXT4: case D3DFMT_DXT5:
+    case D3DFMT_R8G8B8: case D3DFMT_R5G6B5: case D3DFMT_X1R5G5B5: case D3DFMT_A1R5G5B5:
+    case D3DFMT_A4R4G4B4: case D3DFMT_A8R3G3B2: case D3DFMT_X4R4G4B4:
+        return 16;
+    case D3DFMT_A8R8G8B8: case D3DFMT_X8R8G8B8:
+        return 32;
+    case D3DFMT_R3G3B2: case D3DFMT_A8:
+        return 8;
+    }
+    return -1;
+}
 
 // Globals (named file-scope, address in the comment; never raw g_dword_XXXX in code).
 extern int   g_textureTag;         // 0x0111318C shared texture-cache tag

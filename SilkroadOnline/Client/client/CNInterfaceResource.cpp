@@ -57,7 +57,7 @@ namespace
 
 // 0x4688E0
 CNInterfaceResource::CNInterfaceResource()
-    : m_pRMManager(NULL), m_pFileManager(NULL), m_bEditMode(1), m_by31(0xFF), m_by32(0xFF), m_by33(1)
+    : m_pRMManager(NULL), m_pFileManager(NULL), m_bEditMode(1), m_byLanguage(0xFF), m_byImeLanguage(0xFF), m_bBreakAnywhere(1)
 {
     // m_interfacemap, m_setKeptIds and the two strings self-construct; m_dw48 / m_dw4C stay
     // uninitialized as in the original.
@@ -75,11 +75,11 @@ CNInterfaceResource::~CNInterfaceResource()
 }
 
 // 0x469350
-void CNInterfaceResource::Initialize(DWORD dwRMHandle, BYTE by31, BYTE by32, BYTE bEditMode,
+void CNInterfaceResource::Initialize(DWORD dwRMHandle, BYTE byLanguage, BYTE byImeLanguage, BYTE bEditMode,
                                      const SIZE* pScreenSize, const char* pszFontFace)
 {
-    m_by31 = by31;
-    m_by32 = by32;
+    m_byLanguage = byLanguage;
+    m_byImeLanguage = byImeLanguage;
     m_bEditMode = bEditMode;
     if ( !m_pRMManager )
         m_pRMManager = new CNIRMManager;

@@ -32,7 +32,12 @@ class CRTAnimation; // foreign runtime animation (unported); returned by FindOrC
 struct SCompoundVec3 { float x, y, z; };
 struct SCompoundVec4 { float x, y, z, w; };
 struct SCompoundMatrix { float m[16]; };
-struct SCompoundBounds { SCompoundVec3 min, max; };
+struct SCompoundBounds
+{
+    SCompoundVec3 min, max;
+    // 0xC26A40: grow this box to contain src.
+    void Merge(const SCompoundBounds& src);
+};
 struct SCompoundMaterial { SCompoundVec4 rgba[4]; float power; };
 C_ASSERT(sizeof(SCompoundVec3) == 0xC);
 C_ASSERT(sizeof(SCompoundVec4) == 0x10);
@@ -192,7 +197,7 @@ public:
     virtual void   ClearFirstAfterimagePosition();                                        // slot 36
     virtual void   ClearSecondAfterimagePosition();                                       // slot 37
     virtual int    AreAllGeometryBuffersReady();                                          // slot 38
-    virtual void*  GetResourceAuxiliaryHandle();                                          // slot 39
+    virtual BOOL   HasResourceSerializedMesh();                                          // slot 39
     virtual int    TestGeometryIntersection(int a, int b, int c);                         // slot 40
     virtual int    ApplyGeneralInfo(const void* info);                                    // slot 41 (DEFERRED)
     virtual void*  FindOrCreateAnimation(DWORD key, const LString& name, int arg4);         // slot 42 (DEFERRED)
@@ -209,7 +214,7 @@ public:
     virtual float  GetYaw();                                                              // slot 53
     virtual void   ResetAllResources();                                                   // slot 54
     virtual int    QueueResourceCommandTypeSeven(DWORD resource, void* geometry, float range, DWORD mode, float blend, DWORD flags); // slot 55
-    virtual void*  GetResourceBoundingData();                                             // slot 56
+    virtual const LString* GetResourceCacheKey();                                             // slot 56
     virtual char   GetBehaviorByte();                                                     // slot 57
     virtual char   SetBehaviorByte(char value);                                           // slot 58
     virtual int    CountGeometryPrimitives();                                             // slot 62

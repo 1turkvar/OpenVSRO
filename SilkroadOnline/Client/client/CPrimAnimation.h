@@ -3,21 +3,7 @@
 #include <windows.h>
 #include <stddef.h>   // offsetof
 #include "CPrim.h"    // base: CPrim : public IPrim (sizeof 0x38, LString m_name, LVector<int> m_elements)
-
-// Foreign sub-object held by CPrimAnimation at +0x38: the "Animation" class (RTTI .?AVAnimation@@,
-// vftable 0x00E0C1B8). Constructed by 0xC00D90, destroyed by 0xC01550, filled from the .ban by 0xC01CA0.
-// It is unported, so it is modelled as a typed struct: only the embedded per-bone int vector (its own
-// std::vector at +0x40) is reached into by CPrimAnimation::Load; the rest is opaque and owned by Animation.
-struct AnimationData
-{
-    void* vftable;         // +0x00  Animation vftable
-    BYTE  _members[0x3C];  // +0x04..+0x3F  two pooled strings + scalar state (opaque, owned by Animation)
-    int*  boneFirst;       // +0x40  std::vector<int>::_Myfirst : per-bone source handles read from the file
-    int*  boneLast;        // +0x44  _Mylast
-    int*  boneEnd;         // +0x48  _Myend (capacity)
-};
-C_ASSERT(sizeof(AnimationData)              == 0x4C);
-C_ASSERT(offsetof(AnimationData, boneFirst) == 0x40);
+#include "Animation.h" // m_animation (+0x38)
 
 // One entry of CPrimAnimation's animation-key list (the std::list node value; node = 8-byte links + this
 // 16-byte value, matching the 24-byte node freed by the original). The leading pair is the bone handle
@@ -65,7 +51,7 @@ public:
     BOOL ReadFromArchive(CJArchiveFm* pAr)  { return CPrim::ReadFromArchive(pAr, FALSE) != 0; }
 
 public:
-    AnimationData        m_animation;  // +0x38  Animation sub-object (ctor 0xC00D90 / dtor 0xC01550)
+    Animation            m_animation;  // +0x38  Animation sub-object (ctor 0xC00D90 / dtor 0xC01550)
     LString              m_name2;      // +0x84  second copy of the source path (set by OnQueryName)
     BYTE                 m_loaded;     // +0xA0  non-zero once Load() has populated the set
     LList<AnimKeyRef>::Type m_animKeys; // +0xA4 per-bone animation-key list

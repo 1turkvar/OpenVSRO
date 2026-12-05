@@ -30,7 +30,7 @@ public:
     // 0x469350: create the resource manager on the first call and hand it dwRMHandle and the editor
     // mode; set the editor mode of the interface manager; register the five interface fonts (face
     // pszFontFace, default "GulimChe"); remember the screen size when given. `ret 18h`.
-    void Initialize(DWORD dwRMHandle, BYTE by31, BYTE by32, BYTE bEditMode, const SIZE* pScreenSize,
+    void Initialize(DWORD dwRMHandle, BYTE byLanguage, BYTE byImeLanguage, BYTE bEditMode, const SIZE* pScreenSize,
                      const char* pszFontFace);
     // 0x4694D0
     void SetScreenSize(const SIZE* pSize);
@@ -62,10 +62,14 @@ public:
     LString                          m_str10;         // +0x10 (only the ctor / dtor touch it)
     IFileManager*                    m_pFileManager;  // +0x2C layout file source in game mode (ctor NULL)
     BYTE                             m_bEditMode;     // +0x30 editor mode: layouts from disk (ctor 1)
-    BYTE                             m_by31;          // +0x31 (ctor 0xFF; Initialize)
-    BYTE                             m_by32;          // +0x32 (ctor 0xFF; Initialize)
-    BYTE                             m_by33;          // +0x33 (ctor 1)
-    SIZE                             m_sizeScreen;    // +0x34 screen size (the helper bubble placement reads it)
+    BYTE                             m_byLanguage;    // +0x31 (0x115DD71) game language (ctor 0xFF;
+                                                      //       Initialize); CNIFEdit: 4 = no IME
+    BYTE                             m_byImeLanguage; // +0x32 (0x115DD72) IME language of the composition
+                                                      //       branches of CNIFEdit (ctor 0xFF; Initialize)
+    BYTE                             m_bBreakAnywhere;// +0x33 (0x115DD73) line-break option of the NIF text
+                                                      //       layout: break anywhere, not only after a space (ctor 1)
+    SIZE                             m_sizeScreen;    // +0x34 (0x115DD74 / 0x115DD78) screen size (the helper
+                                                      //       bubble placement reads it)
     LSet<DWORD>::Type                m_setKeptIds;    // +0x3C ids ReconcileWindows keeps
     DWORD                            m_dw48;          // +0x48 (never initialized or read)
     DWORD                            m_dw4C;          // +0x4C (never initialized or read)
@@ -81,6 +85,9 @@ C_ASSERT(offsetof(CNInterfaceResource, m_interfacemap) == 0x04);
 C_ASSERT(offsetof(CNInterfaceResource, m_str10)        == 0x10);
 C_ASSERT(offsetof(CNInterfaceResource, m_pFileManager) == 0x2C);
 C_ASSERT(offsetof(CNInterfaceResource, m_bEditMode)    == 0x30);
+C_ASSERT(offsetof(CNInterfaceResource, m_byLanguage)     == 0x31);
+C_ASSERT(offsetof(CNInterfaceResource, m_byImeLanguage)  == 0x32);
+C_ASSERT(offsetof(CNInterfaceResource, m_bBreakAnywhere) == 0x33);
 C_ASSERT(offsetof(CNInterfaceResource, m_sizeScreen)   == 0x34);
 C_ASSERT(offsetof(CNInterfaceResource, m_setKeptIds)   == 0x3C);
 C_ASSERT(offsetof(CNInterfaceResource, m_str50)        == 0x50);

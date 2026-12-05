@@ -40,7 +40,7 @@ CNIFTextBoard::CNIFTextBoard()
     m_font.SetFont(pFont);
 
     m_dw94 = 0xFFFFFFFF;
-    m_dw98 = 0;
+    m_dwBackColor = 0;
     SetText(s_emptyWide);
 
     m_layoutValue1 = 1;

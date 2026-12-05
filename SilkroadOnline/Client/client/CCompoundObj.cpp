@@ -10,6 +10,8 @@
 #include "ResourceMgr.h"                // CResourceMgr: the resource-object cache
 #include "CResObject.h"                 // the resource objects (cache reference count)
 #include "IResObject.h"
+#include "SAttachmentInfo.h"              // GetAttachmentInfo (the attachment kind)
+#include "CPrimAnimation.h"               // a resource's animations (m_loaded)
 #include "SCompoundFileHeader.h"        // the .cpd header; ReadAndValidateCompoundHeader (0xC27FD0)
 #include "JmxvFileHeader.h"             // ReadJmxvFileHeader: the shared header check
 #include <new>                        // placement new over a pooled block (inlined by CMemPool::New)
@@ -41,50 +43,14 @@
 // about the full foreign allocation).
 // --------------------------------------------------------------------------------------------------
 
-// Borrowed resource descriptor (CResObject prefix). Field access only; its virtuals are dispatched
-// through IResourceObject below.
-struct SCompoundResourceView
+// The bounds of a resource as the compound's box type (CResObject +0x284 min / +0x290 max).
+static SCompoundBounds ResourceBounds(const CResObject* pResource)
 {
-    void* vptr;                                       // +0x000
-    DWORD field04[(0x174 - 0x004) / 4];
-    void* meshBegin;                                  // +0x174
-    void* meshEnd;                                    // +0x178
-    DWORD field17C[(0x184 - 0x17C) / 4];
-    void* aniBegin;                                   // +0x184
-    void* aniEnd;                                     // +0x188
-    DWORD field18C[(0x250 - 0x18C) / 4];
-    void* skeletonData;                               // +0x250
-    DWORD field254;                                   // +0x254
-    BYTE  archivePathInline[0x284 - 0x258];           // +0x258  GetResourceBoundingData returns &this+0x258
-    SCompoundBounds bounds;                            // +0x284
-    DWORD field29C[(0x304 - 0x29C) / 4];
-    DWORD animationDirty;                             // +0x304
-    DWORD field308[(0x310 - 0x308) / 4];
-    void* auxiliaryHandle;                            // +0x310
-    DWORD field314;                                   // +0x314
-};
-C_ASSERT(offsetof(SCompoundResourceView, meshBegin) == 0x174);
-C_ASSERT(offsetof(SCompoundResourceView, aniBegin) == 0x184);
-C_ASSERT(offsetof(SCompoundResourceView, skeletonData) == 0x250);
-C_ASSERT(offsetof(SCompoundResourceView, bounds) == 0x284);
-C_ASSERT(offsetof(SCompoundResourceView, animationDirty) == 0x304);
-C_ASSERT(offsetof(SCompoundResourceView, auxiliaryHandle) == 0x310);
-
-// The info object returned by the resource's slot-2 virtual: WORD type at +4, DWORD flags at +0x28.
-struct SResourceInfoView
-{
-    DWORD field00;
-    WORD  type;                                       // +0x04
-    WORD  field06;
-    DWORD field08[(0x28 - 8) / 4];
-    DWORD infoFlags;                                  // +0x28
-};
-C_ASSERT(offsetof(SResourceInfoView, type) == 4);
-C_ASSERT(offsetof(SResourceInfoView, infoFlags) == 0x28);
-
-// The category object returned by the resource's slot-3 virtual: DWORD at +4.
-struct SResourceCategoryView { DWORD field00; DWORD classId; };
-C_ASSERT(offsetof(SResourceCategoryView, classId) == 4);
+    SCompoundBounds bounds;
+    bounds.min.x = pResource->m_vBoundMin.x; bounds.min.y = pResource->m_vBoundMin.y; bounds.min.z = pResource->m_vBoundMin.z;
+    bounds.max.x = pResource->m_vBoundMax.x; bounds.max.y = pResource->m_vBoundMax.y; bounds.max.z = pResource->m_vBoundMax.z;
+    return bounds;
+}
 
 // Borrowed runtime-geometry prefix for the two fields CCompoundObj reads directly.
 struct SCompoundGeometryView
@@ -113,25 +79,11 @@ struct SCompoundOperationEntryView { DWORD field00, field04, field08; int operat
 C_ASSERT(offsetof(SCompoundOperationEntryView, operationIndex) == 0x0C);
 
 
-// CResObject (unported) derives from IResObject at +0; the resource manager's cache takes the root type.
-static IResObject* AsResObject(CResObject* pResource)
-{
-    return reinterpret_cast<IResObject*>(pResource);
-}
 
 // --------------------------------------------------------------------------------------------------
 // Foreign virtual-call interfaces (reinterpret_cast the borrowed pointer to call through its vtable;
 // never instantiated, so no vtable is emitted for these).
 // --------------------------------------------------------------------------------------------------
-
-struct IResourceObject
-{
-    virtual void  Vf00_Destruct() = 0;                // slot 0
-    virtual int   Acquire() = 0;                      // slot 1 (+0x04)
-    virtual void* GetInfo() = 0;                      // slot 2 (+0x08)
-    virtual void* GetCategory() = 0;                  // slot 3 (+0x0C)
-    virtual void  Reset() = 0;                        // slot 4 (+0x10)
-};
 
 struct IAttachmentCallback
 {
@@ -184,7 +136,6 @@ extern void       (__thiscall* PoolFreeAniMixer)(void* pool, CAniMixer* mix);  /
 
 
 extern int   ValidateLod_BD04E0(int lod, int flag);                                // 0xBD04E0
-extern void  MergeBounds_C26A40(SCompoundBounds* dst, const SCompoundBounds* src); // 0xC26A40
 extern void  (__thiscall* Mixer_InitializePhysique)(CAniMixer* mixer, CCompoundObj* owner); // 0xC52990
 extern float (__thiscall* Mixer_Update)(CAniMixer* mixer, DWORD dt);               // 0xC53E80
 extern void  (__thiscall* Mixer_UpdateTransform)(CAniMixer* mixer, DWORD dt, int intermediate); // 0xC54200
@@ -244,15 +195,13 @@ extern unsigned int (__thiscall* SplinePushPoint)(SCCompoundObjSplineElem* splin
 extern SCCompoundObjTrailPointElem* (__thiscall* SplineEvaluate)(SCCompoundObjSplineElem* spline, float t, int index); // 0xA58890
 extern void (__thiscall* EraseSplinePoint)(SCCompoundObjSplineElem* spline, int index);                        // 0xC2AB60
 
-// Node-rotation math (free math helpers) and the toward-target integrator.
-extern int  AdvanceFloatTowardTarget(float* value, float target, float step);                      // 0xC25510
+// Node-rotation math (free math helpers).
 extern void QuaternionFromEuler(float* out, float x, float y, float z);                            // 0xAA5553
 extern void QuaternionMultiply(float* out, const float* a, const float* b);                        // 0xAA563F
 
 
 // Archive string reader (receiver the archive) and the raw header writer.
 extern void (__thiscall* ReadArchiveString)(CJArchiveFm* archive, LString* out);                   // 0xA09210
-extern void WriteCompoundFileHeader(CJArchiveFm* archive, const SCompoundFileHeader* header);      // 0xC28930
 
 // The global registry of live compound objects (20-byte set nodes @0x111414C; the constructor inserts,
 // the destructor erases; CResourceMgr::NotifyAllRegisteredObjects walks it).
@@ -261,6 +210,23 @@ LSet<CCompoundObj*>::Type g_liveCompounds;   // 0x111414C
 // Node name tables / math used by the (deferred) rotation integrator live with those bodies.
 
 // The default animation name the constructor/Clear assign to each of the four slots.
+// 0xC25510 (a free function of CompoundObj.cpp): move *pValue toward fTarget by at most fStep; 1 once it
+// is there (it is then set exactly), else 0.
+static int AdvanceFloatTowardTarget(float* pValue, float fTarget, float fStep)
+{
+    if (fTarget == *pValue)
+        return 1;
+    const float fDelta = fTarget - *pValue;
+    const float fDistance = fDelta < 0.0f ? -fDelta : fDelta;
+    if (fStep < fDistance)
+    {
+        *pValue = fDelta >= 0.0f ? *pValue + fStep : *pValue - fStep;
+        return 0;
+    }
+    *pValue = fTarget;
+    return 1;
+}
+
 static const char DEFAULT_ANIM_NAME[] = "default";
 
 // Source file name for the original's assert path.
@@ -363,7 +329,7 @@ void CCompoundObj::Clear()
     {
         CResourceMgr* pResourceMgr = g_GlobalObj.GetResourceManager();
         for (LMap<DWORD, CResObject*>::Type::iterator it = m_resources.begin(); it != m_resources.end(); ++it)
-            pResourceMgr->ReleaseResObjectRef(AsResObject(it->second));
+            pResourceMgr->ReleaseResObjectRef(it->second);
         m_resources.clear();
     }
 
@@ -577,24 +543,23 @@ void CCompoundObj::SetEmptyTypeParameter(int value)
 int CCompoundObj::GetResourceInfoFlags()
 {
     CResObject* res = FindResourceByKey(1);
-    void* info = reinterpret_cast<IResourceObject*>(res)->GetInfo();
-    return (int)reinterpret_cast<SResourceInfoView*>(info)->infoFlags;
+    return res->GetGeneralInfo()->fieldB;
 }
 
-// slot 39 (0xC253B0). resource(1) auxiliary handle +0x310, or null.
-void* CCompoundObj::GetResourceAuxiliaryHandle()
+// slot 39 (0xC253B0). resource(1)'s serialized-mesh flag (+0x310), FALSE without resource 1.
+BOOL CCompoundObj::HasResourceSerializedMesh()
+{
+    CResObject* res = FindResourceByKey(1);
+    if (!res) return FALSE;
+    return res->m_bHasSerializedMesh;
+}
+
+// slot 56 (0xC25600). resource(1)'s cache key (+0x258), NULL without resource 1.
+const LString* CCompoundObj::GetResourceCacheKey()
 {
     CResObject* res = FindResourceByKey(1);
     if (!res) return NULL;
-    return reinterpret_cast<SCompoundResourceView*>(res)->auxiliaryHandle;
-}
-
-// slot 56 (0xC25600). resource(1)+0x258 archive-path inline data (misnamed historically).
-void* CCompoundObj::GetResourceBoundingData()
-{
-    CResObject* res = FindResourceByKey(1);
-    if (!res) return NULL;
-    return reinterpret_cast<SCompoundResourceView*>(res)->archivePathInline;
+    return &res->m_strCacheKey;
 }
 
 // slot 23 (0xC25490). Forward two words to the mod driver's ActivateModSet; EAX undefined if absent.
@@ -852,9 +817,7 @@ BOOL CCompoundObj::CreateModDriver()
 // resource flags. BUG(CL-skeleton-null): a skeleton setup failure releases but does not null m_pSkeleton.
 int CCompoundObj::EnsureAnimationControllers(CResObject* resource)
 {
-    SCompoundResourceView* res = reinterpret_cast<SCompoundResourceView*>(resource);
-
-    if (res->skeletonData)
+    if (resource->m_pSkeleton)
     {
         if (!m_pSkeleton)
         {
@@ -867,10 +830,8 @@ int CCompoundObj::EnsureAnimationControllers(CResObject* resource)
         }
     }
 
-    int aniCount = res->aniBegin
-        ? (int)((reinterpret_cast<char*>(res->aniEnd) - reinterpret_cast<char*>(res->aniBegin)) >> 2)
-        : 0;
-    bool needMixer = res->aniBegin && aniCount > 0 && res->skeletonData && !m_pMixer;
+    const CResObject::PrimitiveVector& vecAnimations = resource->m_avecPrimitives[CResObject::PRIMLIST_ANIMATION];
+    bool needMixer = !vecAnimations.empty() && resource->m_pSkeleton && !m_pMixer;
     if (needMixer)
     {
         m_pMixer = PoolAllocAniMixer(&g_aniMixerPool);
@@ -928,7 +889,7 @@ void CCompoundObj::RefreshResourceFlags()
 void CCompoundObj::ResetAllResources()
 {
     for (LMap<DWORD, CResObject*>::Type::iterator it = m_resources.begin(); it != m_resources.end(); ++it)
-        reinterpret_cast<IResourceObject*>(it->second)->Reset();
+        it->second->ResetAnimations();
 }
 
 // slot 45 (0xC29AE0). Reset every resource buffer; when a skeleton exists reset each geometry too.
@@ -948,10 +909,8 @@ void CCompoundObj::ResetResourceAndGeometryBuffers()
 // place (geometry can already be inserted when the FX step fails).
 int CCompoundObj::AddResource(CResObject* resource, int lod, int flags)
 {
-    SCompoundResourceView* res = reinterpret_cast<SCompoundResourceView*>(resource);
-
-    // Acquire / prepare (resource virtual +4).
-    reinterpret_cast<IResourceObject*>(resource)->Acquire();
+    // The resource's packed type (slot 1); the original discards the result.
+    resource->GetPackedType();
 
     // Validate the LOD, falling back to 0.
     if (!ValidateLod_BD04E0(lod, 0))
@@ -971,13 +930,15 @@ int CCompoundObj::AddResource(CResObject* resource, int lod, int flags)
     if (!m_resources.empty())
     {
         CResObject* primary = FindResourceByKey(1);
-        void* info = reinterpret_cast<IResourceObject*>(primary)->GetInfo();
-        if (reinterpret_cast<SResourceInfoView*>(info)->type)
-            MergeBounds_C26A40(&m_bounds, &res->bounds);
+        if (static_cast<WORD>(primary->GetGeneralInfo()->packedType))
+        {
+            SCompoundBounds bounds = ResourceBounds(resource);
+            m_bounds.Merge(bounds);
+        }
     }
     else
     {
-        m_bounds = res->bounds;
+        m_bounds = ResourceBounds(resource);
     }
 
     // Allocate an unused, nonzero resource key.
@@ -991,15 +952,14 @@ int CCompoundObj::AddResource(CResObject* resource, int lod, int flags)
     while (FindResourceByKey(key));
 
     // Create the skeleton branch when the resource carries skeleton data.
-    if (res->skeletonData && m_pSkeleton)
-        m_pSkeleton->CreateBranch((int)key, reinterpret_cast<CPrimBranch*>(res->skeletonData));
+    if (resource->m_pSkeleton && m_pSkeleton)
+        m_pSkeleton->CreateBranch((int)key, resource->m_pSkeleton);
 
     // Build the resource buffer (own helper).
     CreateResourceBuffer(key, resource, flags);
 
     // Create the runtime geometry when the resource has meshes.
-    if (res->meshBegin &&
-        ((reinterpret_cast<char*>(res->meshEnd) - reinterpret_cast<char*>(res->meshBegin)) >> 2))
+    if (!resource->m_avecPrimitives[CResObject::PRIMLIST_MESH].empty())
     {
         CRTGeometry* geom = g_geometryPool.New();
         if (!geom->InitializeRuntimeGeometry(this, resource, lod))
@@ -1074,7 +1034,7 @@ int CCompoundObj::TestGeometryIntersection(int a, int b, int c)
         SCompoundGeometryView* gv = reinterpret_cast<SCompoundGeometryView*>(it->second);
         if (!gv->resource)
             continue;
-        if (!reinterpret_cast<SCompoundResourceView*>(gv->resource)->auxiliaryHandle)
+        if (!gv->resource->m_bHasSerializedMesh)
             continue;
         if (Geometry_TestIntersection(it->second, a, b, c, 1) == 1)
             return 1;
@@ -1145,7 +1105,7 @@ void CCompoundObj::RefreshResourceAnimations()
     for (LMap<DWORD, CRTGeometry*>::Type::iterator it = m_geometry.begin(); it != m_geometry.end(); ++it)
     {
         SCompoundGeometryView* gv = reinterpret_cast<SCompoundGeometryView*>(it->second);
-        if (gv->resource && reinterpret_cast<SCompoundResourceView*>(gv->resource)->animationDirty)
+        if (gv->resource && gv->resource->m_bHasClothMesh)
             it->second->RebuildGeometryDataStreams();
     }
 }
@@ -1758,11 +1718,11 @@ int CCompoundObj::RemoveResource(DWORD dwKey)
     // Drop queued commands and mixer animations for every animation this resource drives.
     if (m_pMixer)
     {
-        SCompoundResourceView* res = reinterpret_cast<SCompoundResourceView*>(resource);
-        for (void** p = reinterpret_cast<void**>(res->aniBegin); p != reinterpret_cast<void**>(res->aniEnd); ++p)
+        const CResObject::PrimitiveVector& vecAnimations = resource->m_avecPrimitives[CResObject::PRIMLIST_ANIMATION];
+        for (CResObject::PrimitiveVector::const_iterator p = vecAnimations.begin(); p != vecAnimations.end(); ++p)
         {
-            void* animation = *p;
-            if (*(reinterpret_cast<BYTE*>(animation) + 0xA0))
+            CPrimAnimation* animation = static_cast<CPrimAnimation*>(*p);
+            if (animation->m_loaded)
             {
                 RemoveQueuedCommandsForResource(dwKey, animation);
                 Mixer_RemoveAnimation(m_pMixer, dwKey, animation);
@@ -1775,7 +1735,7 @@ int CCompoundObj::RemoveResource(DWORD dwKey)
         LMap<DWORD, CResObject*>::Type::iterator it = m_resources.find(dwKey);
         if (it != m_resources.end())
         {
-            g_GlobalObj.GetResourceManager()->ReleaseResObjectRef(AsResObject(it->second));
+            g_GlobalObj.GetResourceManager()->ReleaseResObjectRef(it->second);
             m_resources.erase(it);
         }
     }
@@ -1788,16 +1748,15 @@ int CCompoundObj::RemoveResource(DWORD dwKey)
     bool primaryBoundsOnly = true;
     if (primary)
     {
-        void* info = reinterpret_cast<IResourceObject*>(primary)->GetInfo();
-        if (reinterpret_cast<SResourceInfoView*>(info)->type == 0)
+        if (static_cast<WORD>(primary->GetGeneralInfo()->packedType) == 0)
             primaryBoundsOnly = true;
     }
     m_bounds.min.x = m_bounds.min.y = m_bounds.min.z = 9.9999997e37f;
     m_bounds.max.x = m_bounds.max.y = m_bounds.max.z = -9.9999997e37f;
     for (LMap<DWORD, CResObject*>::Type::iterator it = m_resources.begin(); it != m_resources.end(); ++it)
     {
-        MergeBounds_C26A40(&m_bounds,
-            reinterpret_cast<SCompoundBounds*>(reinterpret_cast<char*>(it->second) + 0x284));
+        SCompoundBounds bounds = ResourceBounds(it->second);
+        m_bounds.Merge(bounds);
         if (primaryBoundsOnly)
             break;
     }
@@ -1961,10 +1920,10 @@ void CCompoundObj::BindAfterimageEndpoints()
         DWORD key = it->first;
         if (key == 1)
             continue;
-        void* category = reinterpret_cast<IResourceObject*>(it->second)->GetCategory();
+        const SAttachmentInfo* category = it->second->GetAttachmentInfo();
         if (!category)
             continue;
-        DWORD classId = reinterpret_cast<SResourceCategoryView*>(category)->classId;
+        DWORD classId = static_cast<DWORD>(category->nAttachKind);
         if (classId == 6)
         {
             CRTBranch* branch = Skeleton_FindBranch(m_pSkeleton, key);
@@ -2393,7 +2352,7 @@ int CCompoundObj::SaveCompoundArchive(void* archivePtr)
     DWORD endPos = archive->m_pFileManager->Seek(archive->m_hFile, 0, FILE_CURRENT);
     archive->Flush();
     archive->m_pFileManager->Seek(archive->m_hFile, 0, FILE_BEGIN);
-    WriteCompoundFileHeader(archive, &header);
+    WriteCompoundFileHeader(*archive, header);
     archive->Flush();
     archive->m_pFileManager->Seek(archive->m_hFile, (LONG)endPos, FILE_BEGIN);
     return 1;
@@ -2413,4 +2372,26 @@ BOOL ReadAndValidateCompoundHeader(CJArchiveFm& ar, SCompoundFileHeader& header)
         2296, "\"%s\" File Version Error. [\xC7\xF6\xC0\xE7 \xB9\xF6\xC0\xFC: %d - Data \xC8\xAD\xC0\xCF \xB9\xF6\xC0\xFC: %d]",
     };
     return ReadJmxvFileHeader(ar, header, s_check);
+}
+
+// 0xC28930
+CJArchiveFm& WriteCompoundFileHeader(CJArchiveFm& ar, const SCompoundFileHeader& header)
+{
+    ar.Write(header.szSignature, sizeof(header.szSignature));
+    ar.WriteValue(header.nameOffset);
+    ar.WriteValue(header.resourceOffset);
+    for (int i = 0; i < 5; ++i)
+        ar.WriteValue(header.field14[i]);
+    return ar;
+}
+
+// 0xC26A40
+void SCompoundBounds::Merge(const SCompoundBounds& src)
+{
+    if (src.min.x < min.x) min.x = src.min.x;
+    if (src.min.y < min.y) min.y = src.min.y;
+    if (src.min.z < min.z) min.z = src.min.z;
+    if (src.max.x > max.x) max.x = src.max.x;
+    if (src.max.y > max.y) max.y = src.max.y;
+    if (src.max.z > max.z) max.z = src.max.z;
 }
