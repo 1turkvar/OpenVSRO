@@ -1910,6 +1910,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CBuffer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\_ICell.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\sFadeBase.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\sIFStaticFade.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEGlobalData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEffectParticle.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMesh.obj \

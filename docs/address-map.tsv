@@ -26943,3 +26943,22 @@ sro_client	0x602960	sub_602960	CNIFGoldSlot::CreateObject
 sro_client	0x602a20	sub_602A20	CNIFGoldSlot::`scalar deleting destructor'
 sro_client	0x603340	sub_603340	CNIFGoldSlot::SetReward
 sro_client	0x605620	sub_605620	CNIFGoldSlot::OnBindControls
+sro_client	0x793b00	sub_793B00	CGInterface::OnHotkeyCommand
+sro_client	0x96b150	sub_96B150	CSkillData::AppendAccumulatedEffectDescription
+sro_client	0x96d0e0	sub_96D0E0	CSkillData::BuildMasterySummaryRows
+sro_client	0x96d7e0	sub_96D7E0	CSkillData::AppendSkillRequirementText
+sro_client	0x96e480	sub_96E480	CSkillData::BuildSkillTooltip
+sro_client	0x67a3f0	sub_67A3F0	SSkillTooltipInfo::SSkillTooltipInfo
+sro_client	0x677100	sub_677100	SSkillTooltipInfo::~SSkillTooltipInfo
+sro_client	0x67a480	sub_67A480	CIFSlotWithHelp::AppendItemSkillHelp
+sro_client	0x67a970	sub_67A970	CIFSlotWithHelp::AppendSkillDetails
+sro_client	0x93f770	sub_93F770	CGlobalDataManager::FindSkillInGroupByLevel
+sro_client	0x777dd0	sub_777DD0	CGInterface::ExecuteActionAndClose
+sro_client	0x793570	sub_793570	CGInterface::HandleLeftClick
+sro_client	0x7978a0	sub_7978A0	CGInterface::SendBuyItemMallItem
+sro_client	0x797d90	sub_797D90	CGInterface::OnMessageBoxResult
+sro_client	0x507230	sub_507230	sIFStaticFade::sIFStaticFade
+sro_client	0x5048f0	sub_5048F0	sIFStaticFade::~sIFStaticFade
+sro_client	0x504900	sub_504900	sIFStaticFade::ResetTimings
+sro_client	0x504910	sub_504910	sIFStaticFade::OnFinished
+sro_client	0x504930	sub_504930	sIFStaticFade::Update

@@ -263,6 +263,9 @@ public:
     // 0x93F250: the skill of dwSkillId, read on demand (a skill read now gets its related imbue
     // skill, ResolveRelatedSkill); NULL if none.
     CSkillData*                FindSkillDataOnDemand(DWORD dwSkillId);             // 0x93F250
+    // 0x93F770 (index FindSkillInGroupByLevel): the skill of the line dwGroupId at level byLevel; NULL
+    // if none.
+    CSkillData*                FindSkillInGroupByLevel(DWORD dwGroupId, BYTE byLevel); // 0x93F770
     // 0x9376F0: the skill ids of the skill line dwGroupId (m_mapSkillIdsByGroup); NULL if none.
     LVector<DWORD>::Type*      FindSkillGroup(DWORD dwGroupId);                    // 0x9376F0
     // 0x9371F0 (index FindRecordAt1644): the itemoptability record of dwId (m_mapItemOptAbility);

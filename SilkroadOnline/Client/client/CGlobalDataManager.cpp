@@ -2939,6 +2939,22 @@ CSkillData* CGlobalDataManager::FindSkillDataOnDemand(DWORD dwSkillId)
     return it->second;
 }
 
+// 0x93F770
+CSkillData* CGlobalDataManager::FindSkillInGroupByLevel(DWORD dwGroupId, BYTE byLevel)
+{
+    LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator it = m_mapSkillIdsByGroup.find(dwGroupId);
+    if (it == m_mapSkillIdsByGroup.end())
+        return NULL;
+    LVector<DWORD>::Type* pSkillIds = it->second;
+    for (size_t i = 0; i < pSkillIds->size(); ++i)
+    {
+        CSkillData* pSkill = FindSkillDataOnDemand((*pSkillIds)[i]);
+        if (pSkill->GetRecord()->byBasicLevel == byLevel)
+            return pSkill;
+    }
+    return NULL;
+}
+
 // 0x93F5D0
 SSkillRecord* CGlobalDataManager::GetSkillData(DWORD dwSkillId)
 {

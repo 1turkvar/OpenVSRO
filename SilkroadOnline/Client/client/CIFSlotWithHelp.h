@@ -352,6 +352,7 @@ public:
     // The per-kind builders the assemblers call (the armor / shield / accessory / weapon / job suit
     // ones are ported; the others not yet: units C_CIFSlotWithHelp_1 .. _3). The names follow the
     // TypeID3 each one is called for.
+    void  AppendItemSkillHelp(CIFHelperBubbleWindow* pBubble);           // 0x67A480 (the skill an item casts)
     void  AppendSkillDetails(CIFHelperBubbleWindow* pBubble);            // 0x67A970
     void  AppendEquipmentSetHelp(CIFHelperBubbleWindow* pBubble);        // 0x67A330
     void  AppendSpecialEquipmentHelp(CIFHelperBubbleWindow* pBubble);    // 0x67B460 (TypeID3 14)

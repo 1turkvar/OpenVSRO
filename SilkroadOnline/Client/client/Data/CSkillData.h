@@ -10,10 +10,11 @@
 // inline accessors 0x95F4D0 (record), 0x95F4E0 (+0x9DC), 0x95F4F0 (+0xAB8).
 //
 // PARTIAL PORT: the members the skill-index builders of CGlobalDataManager need (ctor, dtor,
-// ParseRecord, the record, the level lists, ClearEffects). Still unported (no ported caller yet):
-// HasActiveEffects 0x95F510, AccumulateEffects 0x95F690, AppendEffectDescription 0x960B50,
-// AppendAccumulatedEffectDescription 0x96B150, BuildMasterySummaryRows 0x96D0E0,
-// AppendSkillRequirementText 0x96D7E0, BuildSkillTooltip 0x96E480. The parameter pointer block
+// ParseRecord, the record, the level lists, ClearEffects) and the tooltip builders
+// (AppendAccumulatedEffectDescription 0x96B150, BuildMasterySummaryRows 0x96D0E0,
+// AppendSkillRequirementText 0x96D7E0, BuildSkillTooltip 0x96E480). Declared, still unported:
+// HasActiveEffects 0x95F510, AccumulateEffects 0x95F690, AppendEffectDescription 0x960B50 (42 KB).
+// The parameter pointer block
 // (+0x004) is filled by the free BindSkillParameterPointers 0x9BBCA0 (CSkillData.cpp).
 
 #include <windows.h>
@@ -22,6 +23,7 @@
 
 class CStringProcessW;
 struct STRING_SEPARATORS_W;
+struct SSkillTooltipInfo;
 
 // SSkillRecord (0x26C): the skilldata row (record part at CSkillData+0x774, accessor 0x95F4D0;
 // CGlobalDataManager::GetSkillData 0x93F5D0 returns it). Columns in file order after the service
@@ -431,20 +433,39 @@ public:
     void AddNextLevel(CSkillData* pSkill);
     // 0x95FC40: clear the accumulated effects (+0x3BC block, +0x9E0, +0xA40).
     void ClearEffects();
+    // 0x95F690 (unported): add the effect values of pLevelParams (one level of the chain) into
+    // pAccumulated and the effect slots (+0x9E0 / +0xA40).
+    void AccumulateEffects(const SSkillParamPointers* pLevelParams, SSkillParamPointers* pAccumulated);
+    // 0x960B50 (unported, 42 KB): append the effect lines of this skill to *pText.
+    void AppendEffectDescription(LWString* pText, BYTE bExtended);
+    // 0x96B150: append the abnormal-state / imbue lines of the accumulated effect slots to *pText.
+    void AppendAccumulatedEffectDescription(LWString* pText, const SSkillParamPointers* pAccumulated);
+    // 0x96D0E0: pInfo->listRows: required mastery level, STR, INT, previous skills, learn SP.
+    void BuildMasterySummaryRows(SSkillTooltipInfo* pInfo);
+    // 0x96D7E0: pInfo->strRequirements (consumed HP / MP, weapon types), the required items
+    // (pInfo->strItemRequirements, vecRequiredItems, bEssentialItem).
+    void AppendSkillRequirementText(SSkillTooltipInfo* pInfo);
+    // 0x96E480: the tooltip of the skill. nParts 1: the requirements, 2: the effect lines (of the whole
+    // chain for a chain skill), 4: the requirement rows. bExtended goes to AppendEffectDescription.
+    void BuildSkillTooltip(BYTE nParts, SSkillTooltipInfo* pInfo, BYTE bExtended);
 
 public:
     SSkillParamPointers m_params;                   // +004 parameter pointers (BindSkillParameterPointers)
-    DWORD               m_adwAccumulated[0xEE];     // +3BC accumulated effect values (AccumulateEffects)
+    SSkillParamPointers m_accumulatedParams;        // +3BC the chain's effect values summed up
+                                                    //      (AccumulateEffects; BuildSkillTooltip)
     SSkillRecord        m_record;                   // +774
     int                 m_anEffectValue[24];        // +9E0 (ClearEffects)
     BYTE                m_abyEffectFlag[24];        // +A40 (ClearEffects)
-    BYTE                m_abyReservedA58[0x60];     // +A58 no ported body touches these
+    BYTE                m_abyReservedA58[0x5C];     // +A58 no ported body touches these
+    int                 m_nKnockdownLevel;          // +AB4 the 'ko' level of the accumulated effects
+                                                    //      (AppendAccumulatedEffectDescription)
     LevelList           m_listPreviousLevels;       // +AB8 the skills of the line one level lower
     LevelList           m_listNextLevels;           // +AC4 the skills of the line one level higher
 };
 
 C_ASSERT(FIELD_OFFSET(CSkillData, m_params)             == 0x004);
-C_ASSERT(FIELD_OFFSET(CSkillData, m_adwAccumulated)     == 0x3BC);
+C_ASSERT(FIELD_OFFSET(CSkillData, m_accumulatedParams)  == 0x3BC);
+C_ASSERT(FIELD_OFFSET(CSkillData, m_nKnockdownLevel)    == 0xAB4);
 C_ASSERT(FIELD_OFFSET(CSkillData, m_record)             == 0x774);
 C_ASSERT(FIELD_OFFSET(CSkillData, m_anEffectValue)      == 0x9E0);
 C_ASSERT(FIELD_OFFSET(CSkillData, m_abyEffectFlag)      == 0xA40);

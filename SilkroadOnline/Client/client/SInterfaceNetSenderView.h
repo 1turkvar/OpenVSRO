@@ -19,6 +19,38 @@ struct SInterfaceNetSenderView
     // 0x81E170 (index SendPacket70B3, stdcall on this object): request 0x70B3 for the object dwTargetId
     // (0: the interface's selected object).
     void SendOp70B3(DWORD dwTargetId);
+    // The message box answers (CGInterface::OnMessageBoxResult), in address order:
+    // 0x81C5B0 (index SendActionRequestSubtype5): request 0x7074 {1, 5, dwSlot, [dwArg,] 0}, the answer of
+    // the silk-mall item cancel box (MSGBOX_SILKMALL_ITEM_CANCEL) for the item dwSlot.
+    void SendSilkMallItemCancel(DWORD dwSlot, DWORD dwArg);
+    // 0x81CC30 / 0x81CD20: request 0x3080, accept {1, 1} / refuse {2, text 0x2C0C} the party invitation.
+    void SendPartyInviteAccept();
+    void SendPartyInviteRefuse();
+    // 0x81CE00 / 0x81CEF0: the same for the second party invitation box (refuse: text 0x2C17).
+    void SendPartyInvite2Accept();
+    void SendPartyInvite2Refuse();
+    // 0x81D530 (index SendOp347F): request 0x347F {dwRequestA, dwRequestB, bAccept}, answer the party
+    // match join request.
+    void SendPartyMatchJoinReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept);
+    // 0x81D790 (index SendExchangeRequest): ask the selected player for an exchange (CGInterface hotkey
+    // 1006 passes 0).
+    void SendExchangeRequest(DWORD dwArg);
+    // 0x81DB80 (index SendOp3080Type1Value): request 0x3080 {1, byAnswer}, answer the exchange request.
+    void SendExchangeAnswer(BYTE byAnswer);
+    // 0x81E810 (index SendOp70C6): request 0x70C6 {dwCosId}, clean the COS.
+    void SendCosClean(DWORD dwCosId);
+    // 0x81F5A0 (index SendOp70F0NameString): request 0x70F0, create the guild *pName (text 19481 for an
+    // invalid name).
+    void SendGuildCreate(LWString* pName);
+    // 0x81F710 / 0x81F7D0 (index SendOp70F1 / SendOp70F2): request 0x70F1 disband the guild / 0x70F2
+    // leave it.
+    void SendGuildDisband();
+    void SendGuildLeave();
+    // 0x81F890 (index SendOp7256): request 0x7256 {dwMemberId, *pName}, grant the guild nickname.
+    void SendGuildNicknameGrant(DWORD dwMemberId, LWString* pName);
+    // 0x822970 (index SendOp705D): request 0x705D for the fortress dwFortressId (the guild's fortress
+    // return, CGInterface hotkey 1015).
+    void SendOp705D(DWORD dwFortressId);
     // 0x8201B0 (index SendOp70FBTargetId): request 0x70FB, invite the selected target's guild into the
     // alliance (CNIFAllianceGuild button 51).
     void SendAllianceInvite();
@@ -35,6 +67,14 @@ struct SInterfaceNetSenderView
     // 0x820840 (index SendOp7250Or7251): the guild storage request; CGInterface::ToggleGuildStorageRoomWnd
     // sends the storage window's +0x7C8 value with 0 on close.
     void SendOp7250Or7251(DWORD dwValue, int nOpen);
+    // 0x820B20 (index SendOp3303AndClose): request 0x3303 {dwRequestA, dwRequestB, bAccept}, answer the
+    // friend request.
+    void SendFriendRequestReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept);
+    // 0x821720 (index SendOp715F): request 0x715F {dwSlot, dwArg, byMode}, use the reverse return scroll
+    // (byMode 2 the last recall point, 3 the death point, 7 a world map point).
+    void SendReverseReturn(DWORD dwSlot, DWORD dwArg, BYTE byMode);
+    // 0x821D80 (index SendOp7121): request 0x7121 {wShopGroupId}, the stock of the item mall shop.
+    void SendItemMallStockRequest(WORD wShopGroupId);
     // 0x823350 (index SendPacket751A): request 0x751A, summon the party member dwPlayerId.
     void SendPartySummonRequest(DWORD dwPlayerId);
     // 0x823410 (index SendPacket751C): request 0x751C, answer the summon call dwRequestId of the party
