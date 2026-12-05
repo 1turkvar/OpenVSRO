@@ -26345,3 +26345,20 @@ sro_client	0x79d4a0	sub_79D4A0	CGInterface::ToggleGrantMagicAttributeWnd
 sro_client	0x79d5b0	sub_79D5B0	CGInterface::ToggleWindow74
 sro_client	0x79c600	sub_79C600	CGInterface::ToggleExtQuickSlotWnd
 sro_client	0x799330	sub_799330	CGInterface::SetFortressWarApplyShown
+sro_client	0x4de400	sub_4DE400	CBattleArenaMgr::CBattleArenaMgr
+sro_client	0x4de420	sub_4DE420	CBattleArenaMgr::CreateRankWindow
+sro_client	0x4de470	sub_4DE470	CBattleArenaMgr::CreateScoreWindow
+sro_client	0x4de4c0	sub_4DE4C0	CBattleArenaMgr::GetArenaMode
+sro_client	0x4de4f0	sub_4DE4F0	CBattleArenaMgr::EnsureResultWindow
+sro_client	0x4de530	sub_4DE530	CBattleArenaMgr::SetArenaMode
+sro_client	0x4de550	sub_4DE550	CBattleArenaMgr::SetArenaWindowVisible
+sro_client	0x4de5c0	sub_4DE5C0	CBattleArenaMgr::EnsureScoreWindow
+sro_client	0x4de5e0	sub_4DE5E0	CBattleArenaMgr::SetWindowsVisible
+sro_client	0x4de620	sub_4DE620	CBattleArenaMgr::~CBattleArenaMgr (body)
+sro_client	0x4de730	sub_4DE730	CBattleArenaMgr::~CBattleArenaMgr
+sro_client	0x4de740	sub_4DE740	CBattleArenaMgr::`scalar deleting destructor'
+sro_client	0x468f80	sub_468F80	CNInterfaceResource::KeepInterface
+sro_client	0x777a30	sub_777A30	CGInterface::GetArenaWnd
+sro_client	0x7793c0	sub_7793C0	CGInterface::GetOrCreateBattleArena
+sro_client	0x779430	sub_779430	CGInterface::DestroyBattleArena
+sro_client	0x779260	sub_779260	CGInterface::SetTargetingMode

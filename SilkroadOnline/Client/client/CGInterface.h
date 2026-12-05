@@ -117,9 +117,14 @@ public:
     void  ClearMessageBoxReference(CObj* pWnd);
     // 0x779390: keep pResource as the pending resource unless one is pending; 1 when taken.
     BOOL  SetPendingResource(DWORD dwResource);
-    // 0x779430: delete the auxiliary object (CBattleArenaMgr, unported; its slot 0 is the deleting
-    // destructor) - not ported yet.
-    void  DestroyAuxiliaryObject();
+    // 0x7793C0: the battle arena manager, created on the first call.
+    CBattleArenaMgr* GetOrCreateBattleArena();
+    // 0x779430: delete the battle arena manager (when there is one) and forget it.
+    void  DestroyBattleArena();
+    // 0x777A30: the arena window (control 410).
+    CGWnd* GetArenaWnd()          { return m_pWnd410; }
+    // 0x779260: set the targeting mode; mode 0 also hides the selection marker and drops its target.
+    void  SetTargetingMode(int nMode);
     // 0x7795E0 / 0x779610 / 0x779640: delete the open-market windows (slot 2, flags 1) and forget them.
     void  DestroyWindow520();
     void  DestroyWindow521();

@@ -15,6 +15,7 @@
 #include "CControler.h"                         // g_pControler
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CIODecal.h"                           // the selection marker
+#include "CBattleArenaMgr.h"                    // m_pBattleArena
 #include "CCOSDataMgr.h"                        // the local player's COS list (SetSelectedTarget)
 #include "CIItem.h"                             // g_CIItemRuntimeClass
 #include "CICMonster.h"                         // g_CICMonsterRuntimeClass
@@ -2138,6 +2139,37 @@ void CGInterface::ToggleJobContributionRankWnd(BYTE bOpen, BYTE byJobType)
         OnWndToggled(pWnd);
         DestroySection(this, "JobContributionRank");
     }
+}
+
+// --- the battle arena manager / targeting ---
+
+// 0x7793C0
+CBattleArenaMgr* CGInterface::GetOrCreateBattleArena()
+{
+    if ( !m_pBattleArena )
+        m_pBattleArena = new CBattleArenaMgr();
+    return m_pBattleArena;
+}
+
+// 0x779430
+void CGInterface::DestroyBattleArena()
+{
+    if ( m_pBattleArena )
+    {
+        delete m_pBattleArena;   // slot 0, flags 1
+        m_pBattleArena = NULL;
+    }
+}
+
+// 0x779260
+void CGInterface::SetTargetingMode(int nMode)
+{
+    if ( !nMode )
+    {
+        m_pSelectionDecal->m_bShown = FALSE;
+        m_pSelectionDecal->m_dwTrackedGID = 0;
+    }
+    m_nTargetingMode = nMode;
 }
 
 // 0x79CAF0
