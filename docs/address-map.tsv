@@ -29163,3 +29163,30 @@ sro_client	0x6293b0	sub_6293B0	CNIFWorldMapGuide::GetClassMetadataValue
 sro_client	0x6293c0	sub_6293C0	CNIFWorldMapGuide::CNIFWorldMapGuide
 sro_client	0x629510	sub_629510	CNIFWorldMapGuide::`scalar deleting destructor'
 sro_client	0x629530	sub_629530	CNIFWorldMapGuide::CreateObject
+sro_client	0x5912c0	sub_5912C0	CNIFAlchemySubWnd::DestroyObject
+sro_client	0x591660	sub_591660	CNIFAlchemySubWnd::GetSharedDispatchMetadata
+sro_client	0x591670	sub_591670	CNIFAlchemySubWnd::OnBindControls
+sro_client	0x592810	sub_592810	CNIFAlchemySubWnd::SetHelpText
+sro_client	0x59e630	sub_59E630	CNIFAlchemySubWnd::~CNIFAlchemySubWnd
+sro_client	0x59e6d0	sub_59E6D0	CNIFAlchemySubWnd::GetClassMetadataAddress
+sro_client	0x59e6f0	sub_59E6F0	CNIFAlchemySubWnd::GetClassMetadataValue
+sro_client	0x59e700	sub_59E700	CNIFAlchemySubWnd::`scalar deleting destructor'
+sro_client	0x59e800	sub_59E800	CNIFAlchemySubWnd::CNIFAlchemySubWnd
+sro_client	0x59e890	sub_59E890	CNIFAlchemySubWnd::CreateObject
+sro_client	0x591310	sub_591310	CNIFAlchemySubWndType1::DestroyObject
+sro_client	0x5916b0	sub_5916B0	CNIFAlchemySubWndType1::GetSharedDispatchMetadata
+sro_client	0x59cc80	sub_59CC80	CNIFAlchemySubWndType1::OnBindControls
+sro_client	0x59cf60	sub_59CF60	CNIFAlchemySubWndType1::ResetDisjointingSlots
+sro_client	0x59e920	sub_59E920	CNIFAlchemySubWndType1::GetClassMetadataAddress
+sro_client	0x59e940	sub_59E940	CNIFAlchemySubWndType1::GetClassMetadataValue
+sro_client	0x59e950	sub_59E950	CNIFAlchemySubWndType1::~CNIFAlchemySubWndType1
+sro_client	0x59e970	sub_59E970	CNIFAlchemySubWndType1::`scalar deleting destructor'
+sro_client	0x59ea40	sub_59EA40	CNIFAlchemySubWndType1::CreateObject
+sro_client	0x591330	sub_591330	CNIFAlchemySubWndType2::DestroyObject
+sro_client	0x5916c0	sub_5916C0	CNIFAlchemySubWndType2::GetSharedDispatchMetadata
+sro_client	0x59cda0	sub_59CDA0	CNIFAlchemySubWndType2::OnBindControls
+sro_client	0x59e9c0	sub_59E9C0	CNIFAlchemySubWndType2::GetClassMetadataAddress
+sro_client	0x59e9e0	sub_59E9E0	CNIFAlchemySubWndType2::GetClassMetadataValue
+sro_client	0x59e9f0	sub_59E9F0	CNIFAlchemySubWndType2::~CNIFAlchemySubWndType2
+sro_client	0x59ea10	sub_59EA10	CNIFAlchemySubWndType2::`scalar deleting destructor'
+sro_client	0x59eab0	sub_59EAB0	CNIFAlchemySubWndType2::CreateObject
