@@ -29,8 +29,6 @@ SGWndRuntimeClass g_CISkillObjRuntimeClass("CISkillObj", CISkillObj::CreateObjec
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The skill table row of nId (free; receiver = the global-id hash map; logs a miss).
-// Raise the 32 slot levels of the set mask bits to pMask->dwLevel (bReset: zero them first) (free).
-extern void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMask, DWORD adwSlots[32]); // 0x9C7830
 
 namespace
 {

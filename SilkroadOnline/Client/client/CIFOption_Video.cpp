@@ -1,4 +1,5 @@
 #include "CIFOption_Video.h"
+#include "ClientResolution.h"                   // ApplyClientResolution (0x835510)
 #include "CIFOption.h"                          // g_CIFOptionRuntimeClass (the parent window)
 #include "CIFVideoOptionSlot.h"
 #include "CIFComboBox.h"
@@ -27,8 +28,6 @@ extern BYTE g_CIFOption_VideoMessageMap_DAC064;
 
 
 // --- unported callees ---
-// ApplyClientResolution (free): switch the screen to pMode.
-extern void (__cdecl* ApplyClientResolution)(D3DDISPLAYMODE* pMode);                               // 0x835510
 
 namespace
 {

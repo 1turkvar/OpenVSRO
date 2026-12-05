@@ -487,3 +487,7 @@ C_ASSERT(sizeof(CSkillData) == 0xAD0);
 // 0x9BBCA0 (free, cdecl): point the parameter slots of pSkill (m_params) at the values of the
 // parameter codes in its record's anParam (Param2 onwards).
 void BindSkillParameterPointers(CSkillData* pSkill);
+
+// 0x9C7830 (free; defined in CICharactor.cpp): raise the 32 slot levels of the set mask bits to
+// pMask->dwLevel (bReset: zero them first).
+void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMask, DWORD adwSlots[32]);

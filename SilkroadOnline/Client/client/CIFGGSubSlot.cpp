@@ -14,10 +14,6 @@ SGWndRuntimeClass g_CIFGGSubSlotRuntimeClass("CIFGGSubSlot",
                                              &g_CIFWndRuntimeClass,
                                              sizeof(CIFGGSubSlot), 0);
 
-// --- unported callees ---
-// CGlobalDataManager::FindGameGuide (ported on master; not on this branch yet).
-extern CGameGuideData* (__thiscall* CGlobalDataManager_FindGameGuide)(CGlobalDataManager* pManager, DWORD dwId); // 0x937070
-
 namespace
 {
     const char* const s_szLayout        = "resinfo\\ifggsubslot.txt";
@@ -126,7 +122,7 @@ void CIFGGSubSlot::SetSelected(BYTE bSelected)
 void CIFGGSubSlot::SetGuideData(DWORD dwGuideId, DWORD dwColor)
 {
     m_dwGuideId = dwGuideId;
-    m_pRecord = CGlobalDataManager_FindGameGuide(&g_GlobalDataManager, dwGuideId)->GetData();
+    m_pRecord = g_GlobalDataManager.FindGameGuide(dwGuideId)->GetData();
     SetParentGuideId(m_pRecord->dwColumn5);
 
     // The picture and the lamp / title places (their own heights kept) by the kind of entry.

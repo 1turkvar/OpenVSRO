@@ -3,7 +3,7 @@
 #include "CControler.h"                         // g_pControler: the cursor position
 #include "SGWndRuntimeClass.h"
 #include "CGInterface.h"
-#include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "CTextureCache.h"                      // AcquireCachedTextureByName / ReleaseCachedTextureByName/n#include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <d3d9.h>                               // IDirect3DTexture9 / D3DSURFACE_DESC
 #include <new>                                  // placement new
 
@@ -20,10 +20,6 @@ SGWndRuntimeClass g_CIFSliderCtrlRuntimeClass("CIFSliderCtrl", CIFSliderCtrl::Cr
 extern BYTE g_CIFSliderCtrlMessageMap_D9F640;
 
 // --- the game interface (unported; only its presence matters here) ---
-
-// --- the texture cache (unported) ---
-extern void*  AcquireCachedTextureByName(void* pName);              // 0x5008F0 -> resource in EAX
-extern void   ReleaseCachedTextureByName(void* pName);             // 0x500460
 
 namespace
 {
@@ -349,10 +345,10 @@ void CIFSliderCtrl::SetRange(int nFirst, int nSecond, int nStep, BOOL bNotify)
 void CIFSliderCtrl::SetDisabledTexture(LString strName)
 {
     if ( m_pDisabledTexture )
-        ReleaseCachedTextureByName(&m_strDisabledName);
+        ReleaseCachedTextureByName(m_strDisabledName);
     if ( !strName.empty() )
     {
-        m_pDisabledTexture = AcquireCachedTextureByName(&strName);
+        m_pDisabledTexture = AcquireCachedTextureByName(strName);
         m_strDisabledName.assign(strName, 0, LString::npos);
     }
     else

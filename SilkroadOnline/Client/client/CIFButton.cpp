@@ -1,7 +1,7 @@
 #include "CIFButton.h"
 #include "SGWndRuntimeClass.h"
 #include "CGInterface.h"
-#include "CGEffSoundBody.h"                     // g_pSoundBody (snd_button_click)
+#include "CTextureCache.h"                      // AcquireCachedTextureByName / ReleaseCachedTextureByName/n#include "CGEffSoundBody.h"                     // g_pSoundBody (snd_button_click)
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <math.h>                               // sqrt
@@ -18,10 +18,6 @@ SGWndRuntimeClass g_CIFButtonRuntimeClass("CIFButton", CIFButton::CreateObject, 
 extern BYTE g_CIFButtonMessageMap_D9E8D0;
 
 // --- the game interface (unported; only its presence matters here) ---
-
-// --- the texture cache (unported) ---
-extern void*  AcquireCachedTextureByName(void* pName);              // 0x5008F0 -> resource in EAX
-extern void   ReleaseCachedTextureByName(void* pName);             // 0x500460
 
 namespace
 {
@@ -391,10 +387,10 @@ void CIFButton::SetRadioSelected(bool bSelected)
 void CIFButton::SetPressedTexture(LString strName)
 {
     if ( m_pPressedTexture )
-        ReleaseCachedTextureByName(&m_strPressedName);
+        ReleaseCachedTextureByName(m_strPressedName);
     if ( !strName.empty() )
     {
-        m_pPressedTexture = AcquireCachedTextureByName(&strName);
+        m_pPressedTexture = AcquireCachedTextureByName(strName);
         m_strPressedName.assign(strName, 0, LString::npos);
     }
     else
@@ -407,10 +403,10 @@ void CIFButton::SetPressedTexture(LString strName)
 void CIFButton::SetDisabledTexture(LString strName)
 {
     if ( m_pDisabledTexture )
-        ReleaseCachedTextureByName(&m_strDisabledName);
+        ReleaseCachedTextureByName(m_strDisabledName);
     if ( !strName.empty() )
     {
-        m_pDisabledTexture = AcquireCachedTextureByName(&strName);
+        m_pDisabledTexture = AcquireCachedTextureByName(strName);
         m_strDisabledName.assign(strName, 0, LString::npos);
     }
     else

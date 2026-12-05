@@ -33700,3 +33700,4 @@ sro_client	0xc604c0	sub_C604C0	ModDataSound::Serialize
 sro_client	0xc63f30	sub_C63F30	ModDataSound::DeserializePayload
 sro_client	0xbbe470	sub_BBE470	SPrimSoundDesc::Write
 sro_client	0xbbe240	sub_BBE240	SPrimSoundDesc::Read
+sro_client	0x11149e8	dword_11149E8	g_modParticlePool

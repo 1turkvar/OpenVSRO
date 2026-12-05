@@ -1,6 +1,7 @@
 #include "CIGIDObject.h"
 #include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
+#include "CIDecoDisappear.h"                     // CIDecoDisappear::SetFadeFromFull (0xA49970)
 #include <new>                                  // placement new
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -45,9 +46,6 @@ extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoD
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
-// CIDecoDisappear (owner of the record 0x110A790): start fading the entity dwTargetEntityId out over
-// fSeconds (alpha 255, rate 255 / fSeconds).
-extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
 // CICharactor members (unported).
 // The global-id lookup (free in the index): the record of dwId, retried with dwFallback / a default.
 // CGInterface::SetSelectedTarget (unported).
@@ -444,7 +442,7 @@ void CIGIDObject::Despawn(int bImmediate)
             && static_cast<CICMonster*>(this)->m_dwSubstituted)
             fSeconds = 0.0f;
         // BUG(CL-1014): pDisappear is NULL while the entity manager is locked.
-        SetFadeFromFull(pDisappear, m_dwEntityId, fSeconds);
+        static_cast<CIDecoDisappear*>(pDisappear)->SetFadeFromFull(m_dwEntityId, fSeconds);
         return;
     }
 

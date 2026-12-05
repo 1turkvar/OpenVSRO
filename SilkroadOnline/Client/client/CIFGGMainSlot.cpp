@@ -1,4 +1,5 @@
 #include "CIFGGMainSlot.h"
+#include "CIFDropDownButton.h"                    // the expand button (SetExpanded / SetExpandedPicture)
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "Data/GameGuideData.h"                 // CGameGuideData / SGameGuideRecord
@@ -16,14 +17,6 @@ SGWndRuntimeClass g_CIFGGMainSlotRuntimeClass("CIFGGMainSlot",
 
 // 0xDB7C0C: the CIFGGMainSlot message map (static data of the original).
 extern BYTE g_CIFGGMainSlotMessageMap_DB7C0C;
-
-// --- unported callees ---
-// CGlobalDataManager::FindGameGuide (ported on master; not on this branch yet): the gameguidedata.txt
-// row of an id, NULL when none.
-extern CGameGuideData* (__thiscall* CGlobalDataManager_FindGameGuide)(CGlobalDataManager* pManager, DWORD dwId); // 0x937070
-// CIFDropDownButton (ported on master): the expanded state's picture; expanded / collapsed.
-extern void (__thiscall* CIFDropDownButton_SetOpenTextureName)(CIFWnd* pButton, LString strName);   // 0x657420
-extern void (__thiscall* CIFDropDownButton_SetExpanded)(CIFWnd* pButton, BYTE bExpanded);           // 0x6573C0
 
 namespace
 {
@@ -99,7 +92,7 @@ char CIFGGMainSlot::OnCreate(int /*nParam*/)
     m_resource.CreateControlsFromLayout(LString("Create"), this);
     m_pTitle = m_resource.FindValueByKey(CONTROL_TITLE, true);
     m_pExpandButton = m_resource.FindValueByKey(CONTROL_EXPAND_BUTTON, true);
-    CIFDropDownButton_SetOpenTextureName(m_pExpandButton, LString(s_szButtonOpen));
+    static_cast<CIFDropDownButton*>(m_pExpandButton)->SetExpandedPicture(LString(s_szButtonOpen));
     SetExpanded(0);
     return 1;
 }
@@ -136,7 +129,7 @@ void CIFGGMainSlot::NotifyIndexClicked()
 void CIFGGMainSlot::SetGuideId(DWORD dwGuideId)
 {
     m_dwGuideId = dwGuideId;
-    m_pRecord = CGlobalDataManager_FindGameGuide(&g_GlobalDataManager, dwGuideId)->GetData();
+    m_pRecord = g_GlobalDataManager.FindGameGuide(dwGuideId)->GetData();
     m_pTitle->SetText(g_TextStringManager.GetText(m_pRecord->strTitleStrID)->c_str());
     SetPrimaryTextureName(LString(s_szRowPicture), 0, 0);
 }
@@ -151,5 +144,5 @@ void CIFGGMainSlot::SetExpanded(BYTE bExpanded)
 // 0x765DE0
 void CIFGGMainSlot::SetButtonExpanded(BYTE bExpanded)
 {
-    CIFDropDownButton_SetExpanded(m_pExpandButton, bExpanded);
+    static_cast<CIFDropDownButton*>(m_pExpandButton)->SetExpanded(bExpanded);
 }

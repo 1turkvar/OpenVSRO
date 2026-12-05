@@ -26,7 +26,7 @@
 #include "MsgStreamBuffer.h"
 #include "SChatMessage.h"
 #include "StringConvert.h"                      // WideToLString / MultiToLWString / ...
-#include "ScriptText.h"                         // LoadNamedFileSection
+#include "ScriptText.h"                         // LoadNamedFileSection, StripComments (0x4EFDF0)
 #include "TypeID.h"
 #include "Data/CItemData.h"                     // SItemRecord
 #include "SGWndRuntimeClass.h"
@@ -87,9 +87,7 @@ CGWnd*   g_pConsoleScriptWnd = NULL;
 // --- unported callees and globals ---
 extern CIFTextBox* g_pScriptLogTextBox;               // 0x00EE785C  (CGScript.cpp)
 
-// IFConsole.cpp text helpers (unported): remove the comments of a narrow text in place; the value
-// of a hex digit string.
-extern BOOL StripTextComments(char* pszText, int nParam);                                           // 0x4EFDF0
+// IFConsole.cpp text helper (unported): the value of a hex digit string.
 extern BOOL ParseHexString(const LString& strHex, DWORD* pdwValue);                                 // 0x53B9B0
 // The wide twin: a "0x"-prefixed hex string into *pdwValue.
 extern BOOL ParsePrefixedWideHexString(LWString* pstrHex, DWORD* pdwValue);                         // 0x53B830
@@ -1201,7 +1199,7 @@ int CIFConsole::LoadHexByteResourceFile(const LString& strPath, WORD* pwOpcode, 
     DWORD dwRead = 0;
     ReadFile(hFile, pszText, dwSize, &dwRead, NULL);
     CloseHandle(hFile);
-    if ( !StripTextComments(pszText, 0) )
+    if ( !StripComments(pszText) )
     {
         delete[] pszText;
         return 0;

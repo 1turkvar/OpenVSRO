@@ -15,6 +15,7 @@
 #include "Data/CCharacterData.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "CGame.h"                              // g_pMainFrame: the name filter; BeginNetRequest / SendNetMessage
+#include "BSLib/Util/StringCheck.h"             // CStringCheck::IsAllowedName (0x8C3CB0)
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
 #include "StringConvert.h"                      // WideToLString
 #include "SGWndRuntimeClass.h"
@@ -31,10 +32,6 @@ SGWndRuntimeClass g_CIFCOSInfoRuntimeClass("CIFCOSInfo", CIFCOSInfo::CreateObjec
 
 // 0xDBAA28: the CIFCOSInfo message map, walked by the dispatcher.
 extern BYTE g_CIFCOSInfoMessageMap_DBAA28;
-
-// --- unported callees ---
-// 0x8C3CB0 (CStringCheck, unported): the wide name passes the abuse filter.
-extern bool (__thiscall* CStringCheck_IsAllowedNameW)(CStringCheck* pCheck, const LWString* pName); // 0x8C3CB0
 
 namespace
 {
@@ -564,7 +561,7 @@ int CIFCOSInfo::OnRenameInputResult(CIFMessageBox* pBox, int nResult)
         const LWString strName(reinterpret_cast<const wchar_t*>(pBox->GetParam(s_szParamString)));
         const int nLength = (int)WideToLString(strName).size();
         CStringCheck* pFilter = static_cast<CGame*>(g_pMainFrame)->m_pStringCheck;   // 0x4F9C90 (inline)
-        if ( nLength < PET_NAME_MIN || nLength > PET_NAME_MAX || !CStringCheck_IsAllowedNameW(pFilter, &strName) )
+        if ( nLength < PET_NAME_MIN || nLength > PET_NAME_MAX || !pFilter->IsAllowedName(strName) )
         {
             g_pCGInterface->ShowSystemMessage(12, SYSMSG_INVALID_PET_NAME, SYSMSG_COLOR, 0, 1);
             return 1;
