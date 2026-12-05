@@ -35129,3 +35129,24 @@ sro_client	0x70b5a0	sub_70B5A0	CIFGuildNotifyWrite::OnTabKey
 sro_client	0x70b7b0	sub_70B7B0	CIFGuildNotifyWrite::SubmitNotice
 sro_client	0x70ba30	sub_70BA30	CIFGuildNotifyWrite::OnConfirm
 sro_client	0x70b5f0	sub_70B5F0	CIFGuildNotifyWrite::OnCancel
+sro_client	0x730770	sub_730770	CIFQuestInfo::CIFQuestInfo
+sro_client	0x730590	sub_730590	CIFQuestInfo::~CIFQuestInfo
+sro_client	0x7307f0	sub_7307F0	CIFQuestInfo::CreateObject
+sro_client	0x72fec0	sub_72FEC0	CIFQuestInfo::DestroyObject
+sro_client	0x7305e0	sub_7305E0	CIFQuestInfo::GetClassMetadataAddress
+sro_client	0x730600	sub_730600	CIFQuestInfo::GetClassMetadataValue
+sro_client	0x72ff00	sub_72FF00	CIFQuestInfo::UpdateChildrenAndOrder
+sro_client	0x730c70	sub_730C70	CIFQuestInfo::OnCreate
+sro_client	0x730d10	sub_730D10	CIFQuestInfo::ResizeQuestEntries
+sro_client	0x731380	sub_731380	CIFQuestInfo::AppendQuestEntry
+sro_client	0x731440	sub_731440	CIFQuestInfo::ClearQuestEntries
+sro_client	0x7318d0	sub_7318D0	CIFQuestInfo::RebuildQuestEntries
+sro_client	0x731c00	sub_731C00	CIFQuestInfoSlot::CIFQuestInfoSlot
+sro_client	0x731c30	sub_731C30	CIFQuestInfoSlot::~CIFQuestInfoSlot
+sro_client	0x731c70	sub_731C70	CIFQuestInfoSlot::CreateObject
+sro_client	0x731be0	sub_731BE0	CIFQuestInfoSlot::DestroyObject
+sro_client	0x731c20	sub_731C20	CIFQuestInfoSlot::GetClassMetadataAddress
+sro_client	0x731c60	sub_731C60	CIFQuestInfoSlot::GetClassMetadataValue
+sro_client	0x731dd0	sub_731DD0	CIFQuestInfoSlot::OnCreate
+sro_client	0x731d00	sub_731D00	CIFQuestInfoSlot::SetQuestText
+sro_client	0x7305f0	sub_7305F0	CIFQuestInfo::~CIFQuestInfo (CTextBoard thunk)
