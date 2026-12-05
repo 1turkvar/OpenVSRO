@@ -1826,6 +1826,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFComboBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDecoratedStatic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildMasterLeave.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildMasterLeaveSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAlchemyEnchantMagic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAlchemyBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client$n.obj \
