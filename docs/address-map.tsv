@@ -25206,3 +25206,13 @@ sro_client	0x65a590	SetByteField0x3B8	CIFVerticalScroll::SetDrawTrack (inline)
 sro_client	0x65a7e0	SetDecrementTexture	CIFVerticalScroll::SetUpTexture
 sro_client	0x65a880	SetIncrementTexture	CIFVerticalScroll::SetDownTexture
 sro_client	0x65a920	SetThumbTexture	CIFVerticalScroll::SetThumbTexture
+sro_client	0x6589b0	Construct	CIFHorizontalScroll::CIFHorizontalScroll
+sro_client	0x6589f0	Destruct	CIFHorizontalScroll::~CIFHorizontalScroll
+sro_client	0x658c40	ScalarDeletingDestructor	CIFHorizontalScroll::~CIFHorizontalScroll (scalar deleting)
+sro_client	0x658bb0	ScalarDeletingDestructorThunk	CIFHorizontalScroll::~CIFHorizontalScroll (CTextBoard thunk)
+sro_client	0x658bd0	CreateCIFHorizontalScroll	CIFHorizontalScroll::CreateObject
+sro_client	0x658990	sub_658990	CIFHorizontalScroll::DestroyObject
+sro_client	0x6589e0	GetRuntimeClass	CIFHorizontalScroll::GetClassMetadataAddress (vslot 0)
+sro_client	0x658bc0	GetRuntimeClassValue	CIFHorizontalScroll::GetClassMetadataValue (vslot 1)
+sro_client	0x658c60	OnCreate	CIFHorizontalScroll::OnCreate (vslot 10)
+sro_client	0x658e30	Render	CIFHorizontalScroll::DrawPrimaryTexture (CTextBoard vslot 11)
