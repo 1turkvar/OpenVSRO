@@ -2,6 +2,7 @@
 #include "CIFInventory.h"
 #include "CIFEquipment.h"
 #include "CIFParty.h"
+#include "CIFSkill.h"
 #include "CIFButton.h"                          // AddButtonFlags
 #include "CGame.h"                              // GetCurrentDisplayConfig
 #include "SDisplayConfig.h"
@@ -21,8 +22,6 @@ SGWndRuntimeClass g_CIFMainPopupRuntimeClass("CIFMainPopup", CIFMainPopup::Creat
 extern BYTE g_CIFMainPopupMessageMap_DA65FC;
 
 // --- unported callees ---
-// CIFSkill (unported, the skill panel): its window type.
-extern void (__thiscall* CIFSkill_SetWindowType)(CIFWnd* pSkillWnd, int nType);       // 0x6A6E60
 
 namespace
 {
@@ -137,7 +136,7 @@ char CIFMainPopup::OnCreate(int nParam)
     static_cast<CIFButton*>(m_pActionTab)->AddButtonFlags(BUTTON_FLAG_TAB);
     static_cast<CIFButton*>(m_pPartyTab)->AddButtonFlags(BUTTON_FLAG_TAB);
     static_cast<CIFButton*>(m_pQuestTab)->AddButtonFlags(BUTTON_FLAG_TAB);
-    CIFSkill_SetWindowType(m_pSkillWnd, 1);
+    static_cast<CIFSkill*>(m_pSkillWnd)->SetWindowType(CIFSkill::SKILLWND_TYPE_MAIN);
 
     LWString strTooltip;
     SetTabTooltip(m_pInventoryTab, strTooltip, L"UIIT_STT_TOGGLE_INVENTORY");
@@ -319,11 +318,11 @@ CIFEquipment* CIFMainPopup::GetEquipment()
     return m_pEquipment;
 }
 
-// 0x6A1D80: the CIFSkill panel, seen through its mastery / skill lists.
-SSkillWndView* CIFMainPopup::GetSkillWnd()
+// 0x6A1D80: the CIFSkill panel.
+CIFSkill* CIFMainPopup::GetSkillWnd()
 {
     AssertPanel(m_pSkillWnd, 294, "Mainpop\xbf\xa1 \xbc\xbc\xc6\xc3\xb5\xc8 Skill\xc0\xcc \xc0\xcc\xbb\xf3\xc7\xcf\xb4\xd9");
-    return reinterpret_cast<SSkillWndView*>(m_pSkillWnd);
+    return static_cast<CIFSkill*>(m_pSkillWnd);
 }
 
 // 0x6A1DB0: the CIFAction panel (unported; declared only).

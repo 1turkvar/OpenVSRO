@@ -29819,3 +29819,206 @@ sro_client	0x614280	sub_614280	CNIFWorldMap::FindDungeonMapForRegion
 sro_client	0x6143b0	sub_6143B0	CNIFWorldMap::FindDungeonFloorMap
 sro_client	0x5942f0	sub_5942F0	CNIFEnchantWnd::OnAlchemyTab
 sro_client	0x59e2d0	sub_59E2D0	CNIFEnchantWnd::OnSocketTab
+sro_client	0x806350	sub_806350	CIFMagicStateBoard::CIFMagicStateBoard
+sro_client	0x806210	sub_806210	CIFMagicStateBoard::~CIFMagicStateBoard
+sro_client	0x806440	sub_806440	CIFMagicStateBoard::~CIFMagicStateBoard (scalar deleting, slot 2)
+sro_client	0x806460	sub_806460	CIFMagicStateBoard::CreateObject
+sro_client	0x7fd9b0	sub_7FD9B0	CIFMagicStateBoard::DestroyObject
+sro_client	0x806320	sub_806320	CIFMagicStateBoard::GetClassMetadataAddress
+sro_client	0x806340	sub_806340	CIFMagicStateBoard::GetClassMetadataValue
+sro_client	0x8050a0	sub_8050A0	CIFMagicStateBoard::OnTimer
+sro_client	0x7feda0	sub_7FEDA0	CIFMagicStateBoard::OnCreate
+sro_client	0x7fee40	sub_7FEE40	CIFMagicStateBoard::OnDestroy
+sro_client	0x8056a0	sub_8056A0	CIFMagicStateBoard::UpdateChildrenAndOrder
+sro_client	0x800430	sub_800430	CIFMagicStateBoard::StubReturnZero29
+sro_client	0x7fda40	sub_7FDA40	CIFMagicStateBoard::StubReturnZero32
+sro_client	0x800820	sub_800820	CIFMagicStateBoard::StubReturnZero33
+sro_client	0x8051a0	sub_8051A0	CIFMagicStateBoard::ShowStateTooltip
+sro_client	0x7fda20	sub_7FDA20	CIFMagicStateBoard::CanDisplaySkill
+sro_client	0x7fda90	sub_7FDA90	CIFMagicStateBoard::GetSkillStateMap
+sro_client	0x7fdaa0	sub_7FDAA0	CIFMagicStateBoard::GetItemStateMap
+sro_client	0x7ffc10	sub_7FFC10	CIFMagicStateBoard::LayoutStateIcons
+sro_client	0x800030	sub_800030	CIFMagicStateBoard::HasState
+sro_client	0x800100	sub_800100	CIFMagicStateBoard::SetSkillAdmittanceState
+sro_client	0x800160	sub_800160	CIFMagicStateBoard::RefreshAdmittanceStates
+sro_client	0x800210	sub_800210	CIFMagicStateBoard::FindAbnormalState
+sro_client	0x800380	sub_800380	CIFMagicStateBoard::FindSkillState
+sro_client	0x803c10	sub_803C10	CIFMagicStateBoard::FindAvailableSlotId
+sro_client	0x803cd0	sub_803CD0	CIFMagicStateBoard::CreateStateSlot
+sro_client	0x803e00	sub_803E00	CIFMagicStateBoard::RefreshItemStateData
+sro_client	0x803e70	sub_803E70	CIFMagicStateBoard::SetPremiumStateFlag
+sro_client	0x8048c0	sub_8048C0	CIFMagicStateBoard::AddSkillState
+sro_client	0x804ab0	sub_804AB0	CIFMagicStateBoard::UpdateSkillStateTime
+sro_client	0x804b30	sub_804B30	CIFMagicStateBoard::RemoveSkillState
+sro_client	0x804cf0	sub_804CF0	CIFMagicStateBoard::UpdateState
+sro_client	0x804e20	sub_804E20	CIFMagicStateBoard::ClearMagicStates
+sro_client	0x805a40	sub_805A40	CIFMagicStateBoard::UpdateSpecialState
+sro_client	0x805ea0	sub_805EA0	CIFMagicStateBoard::UpdateAbnormalState
+sro_client	0x805230	sub_805230	CIFMagicStateBoard::AddSkillStateMapping
+sro_client	0x805290	sub_805290	CIFMagicStateBoard::AddItemStateMapping
+sro_client	0x8052f0	sub_8052F0	CIFMagicStateBoard::RemoveSkillStateMapping
+sro_client	0x805360	sub_805360	CIFMagicStateBoard::RemoveItemStateMapping
+sro_client	0x805430	sub_805430	CIFMagicStateBoard::DecrementSkillStateCount
+sro_client	0x805480	sub_805480	CIFMagicStateBoard::RefreshSkillStateCount
+sro_client	0x7fda70	sub_7FDA70	CIFMagicStateBoard::ReleaseStateSlot
+sro_client	0x803db0	sub_803DB0	CIFMagicStateBoard::ClearStateList
+sro_client	0x7fdab0	sub_7FDAB0	GetAbnormalStateInfo
+sro_client	0x7fe850	sub_7FE850	SMagicState::SMagicState
+sro_client	0x7fe730	sub_7FE730	SMagicState::~SMagicState
+sro_client	0x7fec30	sub_7FEC30	SMagicState::SMagicState (copy)
+sro_client	0x6a0690	sub_6A0690	CIFSkillSlot::DestroyObject
+sro_client	0x6a06b0	sub_6A06B0	CIFSkillSlot::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6a06c0	sub_6A06C0	CIFSkillSlot::DispatchEnabledPhases (vslot 13)
+sro_client	0x6a06d0	sub_6A06D0	CIFSkillSlot::SetDragEnabled (vslot 49)
+sro_client	0x6a06f0	sub_6A06F0	CIFSkillSlot::SetSlotIndex (inline)
+sro_client	0x6a0700	sub_6A0700	CIFSkillSlot::OnUpgradeClicked
+sro_client	0x6a07f0	sub_6A07F0	CIFSkillSlot::CIFSkillSlot
+sro_client	0x6a0860	sub_6A0860	CIFSkillSlot::GetClassMetadataAddress (vslot 0)
+sro_client	0x6a0870	sub_6A0870	CIFSkillSlot::~CIFSkillSlot (CTextBoard thunk, compiler)
+sro_client	0x6a0880	sub_6A0880	CIFSkillSlot::GetClassMetadataValue (vslot 1)
+sro_client	0x6a0890	sub_6A0890	CIFSkillSlot::~CIFSkillSlot
+sro_client	0x6a08f0	sub_6A08F0	CIFSkillSlot::CreateObject
+sro_client	0x6a0960	sub_6A0960	CIFSkillSlot::~CIFSkillSlot (scalar deleting, vslot 2)
+sro_client	0x6a0980	sub_6A0980	CIFSkillSlot::OnCreate (vslot 10)
+sro_client	0x6a0a00	sub_6A0A00	CIFSkillSlot::ClearSkill
+sro_client	0x6a0a50	sub_6A0A50	CIFSkillSlot::UpdateLevelDigits
+sro_client	0x6a0f20	sub_6A0F20	CIFSkillSlot::UpdateUpgradeButton
+sro_client	0x6a15f0	sub_6A15F0	CIFSkillSlot::SetSkill
+sro_client	0x6a50d0	sub_6A50D0	CIFSkill::DestroyObject
+sro_client	0x6a5100	sub_6A5100	CIFSkill::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6a5110	sub_6A5110	CIFSkill::UpdateSkillPoints
+sro_client	0x6a5250	sub_6A5250	CIFSkill::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6a5260	sub_6A5260	CIFSkill::UpdateMasterySkills
+sro_client	0x6a52a0	sub_6A52A0	CIFSkill::SetRefreshPending (inline)
+sro_client	0x6a6bc0	sub_6A6BC0	CIFSkill::UpdateWithdrawalInfo
+sro_client	0x6a6e00	sub_6A6E00	CIFSkill::OnCreate (vslot 10)
+sro_client	0x6a6e60	sub_6A6E60	CIFSkill::SetWindowType
+sro_client	0x6a9ce0	sub_6A9CE0	CIFSkill::SelectMasteryCategory
+sro_client	0x6a9db0	sub_6A9DB0	CIFSkill::SetSelectedMastery
+sro_client	0x6a9de0	sub_6A9DE0	CIFSkill::OnCategoryTabClicked
+sro_client	0x6aa3e0	sub_6AA3E0	CIFSkill::RefreshSkills
+sro_client	0x6aa6f0	sub_6AA6F0	CIFSkill::SetVisible (vslot 23)
+sro_client	0x6aa7d0	sub_6AA7D0	SPlayerSkillLists::~SPlayerSkillLists
+sro_client	0x6aa880	sub_6AA880	SPlayerSkillLists::SPlayerSkillLists
+sro_client	0x6aa920	sub_6AA920	CIFSkill::~CIFSkill
+sro_client	0x6aab00	sub_6AAB00	CIFSkill::GetClassMetadataAddress (vslot 0)
+sro_client	0x6aab10	sub_6AAB10	CIFSkill::~CIFSkill (CTextBoard thunk, compiler)
+sro_client	0x6aab20	sub_6AAB20	CIFSkill::GetClassMetadataValue (vslot 1)
+sro_client	0x6aaba0	sub_6AABA0	CIFSkill::CIFSkill
+sro_client	0x6aacd0	sub_6AACD0	CIFSkill::~CIFSkill (scalar deleting, vslot 2)
+sro_client	0x6aacf0	sub_6AACF0	CIFSkill::RebuildMasteryCategories
+sro_client	0x6ab410	sub_6AB410	CIFSkill::CreateObject
+sro_client	0x9c0c80	sub_9C0C80	SPlayerSkillLists::HasRequiredMastery
+sro_client	0x9c0e30	sub_9C0E30	SPlayerSkillLists::GetWithdrawableLevelCount
+sro_client	0x9c1370	sub_9C1370	SPlayerSkillLists::GetTotalMasteryLevel
+sro_client	0x800a10	sub_800A10	CIFMagicStateBoard::BuildHoveredStateTooltip
+sro_client	0x7a97d0	sub_7A97D0	CIFChatViewer::DestroyObject
+sro_client	0x7a9960	sub_7A9960	CIFChatViewer::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x7a9970	sub_7A9970	CIFChatViewer::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x7a99a0	sub_7A99A0	CIFChatViewer::DispatchEnabledPhases (vslot 13)
+sro_client	0x7a99b0	sub_7A99B0	CIFChatViewer::TogglePinned
+sro_client	0x7a99d0	sub_7A99D0	CIFChatViewer::ToggleWhisperList
+sro_client	0x7a9a00	sub_7A9A00	CIFChatViewer::OnMouseWheel (vslot 36)
+sro_client	0x7a9a40	sub_7A9A40	CIFChatViewer::RestoreGameFocus
+sro_client	0x7a9a70	sub_7A9A70	CIFChatViewer::FocusInput (inline)
+sro_client	0x7a9a80	sub_7A9A80	CIFChatViewer::SetCollapsed
+sro_client	0x7a9b60	sub_7A9B60	CIFChatViewer::SetVisible (vslot 23)
+sro_client	0x7a9b90	sub_7A9B90	CIFChatViewer::GetInputEdit (inline)
+sro_client	0x7a9bb0	sub_7A9BB0	CIFChatViewer::StartChatCooldown
+sro_client	0x7a9bd0	sub_7A9BD0	CIFChatViewer::ShowChatViewerControls
+sro_client	0x7a9d00	sub_7A9D00	CIFChatViewer::IsPinned (inline)
+sro_client	0x7a9d10	sub_7A9D10	CIFChatViewer::ContainsScreenPoint
+sro_client	0x7a9d60	sub_7A9D60	CIFChatViewer::PositionModeViewer
+sro_client	0x7a9f10	sub_7A9F10	CIFChatViewer::ToggleModeViewer
+sro_client	0x7a9f70	sub_7A9F70	CIFChatViewer::OnTimer (vslot 5)
+sro_client	0x7aa2b0	sub_7AA2B0	CIFChatViewer::GetLastWhisperTarget
+sro_client	0x7aa530	sub_7AA530	CIFChatViewer::~CIFChatViewer
+sro_client	0x7aa620	sub_7AA620	CIFChatViewer::GetClassMetadataAddress (vslot 0)
+sro_client	0x7aa630	sub_7AA630	CIFChatViewer::~CIFChatViewer (CTextBoard thunk, compiler)
+sro_client	0x7aa640	sub_7AA640	CIFChatViewer::GetClassMetadataValue (vslot 1)
+sro_client	0x7aa690	sub_7AA690	CIFChatViewer::SelectChatTab
+sro_client	0x7aaa50	sub_7AAA50	CIFChatViewer::AppendWideText (vslot 49)
+sro_client	0x7aab40	sub_7AAB40	CIFChatViewer::AppendTextToBoard (file-local)
+sro_client	0x7aac20	sub_7AAC20	CIFChatViewer::UpdateLayout
+sro_client	0x7ab230	sub_7AB230	CIFChatViewer::SeparateWhisperName
+sro_client	0x7ab470	sub_7AB470	CIFChatViewer::SetWhisperPrefix
+sro_client	0x7ab5c0	sub_7AB5C0	CIFChatViewer::UpdateWhisperTarget
+sro_client	0x7ab900	sub_7AB900	CIFChatViewer::~CIFChatViewer (scalar deleting, vslot 2)
+sro_client	0x7ab920	sub_7AB920	CIFChatViewer::OnCreate (vslot 10)
+sro_client	0x7ac2a0	sub_7AC2A0	CIFChatViewer::CycleChatHeight
+sro_client	0x7ac2d0	sub_7AC2D0	CIFChatViewer::OnChatTabClicked
+sro_client	0x7ac310	sub_7AC310	CIFChatViewer::OnChatLineClicked
+sro_client	0x7ac940	sub_7AC940	CIFChatViewer::AppendAnsiText (vslot 50)
+sro_client	0x7aca30	sub_7ACA30	CIFChatViewer::AppendChatMessage
+sro_client	0x7acfd0	sub_7ACFD0	CIFChatViewer::RememberWhisperTarget
+sro_client	0x7ad2d0	sub_7AD2D0	CIFChatViewer::CIFChatViewer
+sro_client	0x7af5c0	sub_7AF5C0	CIFChatViewer::CreateObject
+sro_client	0x69bad0	sub_69BAD0	CIFSkillBoard::DestroyObject
+sro_client	0x69baf0	sub_69BAF0	CIFSkillBoard::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x69bb00	sub_69BB00	CIFSkillBoard::CIFSkillBoard
+sro_client	0x69bb40	sub_69BB40	CIFSkillBoard::GetClassMetadataAddress (vslot 0)
+sro_client	0x69bb50	sub_69BB50	CIFSkillBoard::~CIFSkillBoard
+sro_client	0x69bb90	sub_69BB90	CIFSkillBoard::GetMasteryId (inline)
+sro_client	0x69bba0	sub_69BBA0	CIFSkillBoard::UpdateSkill
+sro_client	0x69bc20	sub_69BC20	CIFSkillBoard::ClearSkillGroups
+sro_client	0x69bca0	sub_69BCA0	CIFSkillBoard::OpenMasteryDialog
+sro_client	0x69bf60	sub_69BF60	CIFSkillBoard::~CIFSkillBoard (CTextBoard thunk, compiler)
+sro_client	0x69bf70	sub_69BF70	CIFSkillBoard::GetClassMetadataValue (vslot 1)
+sro_client	0x69bf80	sub_69BF80	CIFSkillBoard::CreateObject
+sro_client	0x69bff0	sub_69BFF0	CIFSkillBoard::~CIFSkillBoard (scalar deleting, vslot 2)
+sro_client	0x69c4e0	sub_69C4E0	CIFSkillBoard::OnCreate (vslot 10)
+sro_client	0x69c5f0	sub_69C5F0	CIFSkillBoard::RefreshMasteryControls
+sro_client	0x69d380	sub_69D380	CIFSkillBoard::UpdateSkillAvailability
+sro_client	0x69d790	sub_69D790	CIFSkillBoard::OnSkillPointsChanged
+sro_client	0x69d7b0	sub_69D7B0	CIFSkillBoard::PopulateSkillGroups
+sro_client	0x69d930	sub_69D930	CIFSkillBoard::SetMastery
+sro_client	0x69d990	sub_69D990	CIFSkillGroup::DestroyObject
+sro_client	0x69d9b0	sub_69D9B0	CIFSkillGroup::SetMode (inline)
+sro_client	0x69dff0	sub_69DFF0	CIFSkillGroup::OnCreate (vslot 10)
+sro_client	0x69ef80	sub_69EF80	CIFSkillGroup::SetSkillGroup
+sro_client	0x69f380	sub_69F380	CIFSkillGroup::GetSkillSlot (inline)
+sro_client	0x69f4c0	sub_69F4C0	CIFSkillGroup::~CIFSkillGroup
+sro_client	0x69f580	sub_69F580	CIFSkillGroup::GetClassMetadataAddress (vslot 0)
+sro_client	0x69f590	sub_69F590	CIFSkillGroup::~CIFSkillGroup (CTextBoard thunk, compiler)
+sro_client	0x69f5a0	sub_69F5A0	CIFSkillGroup::GetClassMetadataValue (vslot 1)
+sro_client	0x69f5b0	sub_69F5B0	CIFSkillGroup::CIFSkillGroup
+sro_client	0x69f660	sub_69F660	CIFSkillGroup::~CIFSkillGroup (scalar deleting, vslot 2)
+sro_client	0x69f680	sub_69F680	CIFSkillGroup::CreateObject
+sro_client	0x69f6f0	sub_69F6F0	CIFSkillMastery::DestroyObject
+sro_client	0x69f710	sub_69F710	CIFSkillMastery::CIFSkillMastery
+sro_client	0x69f740	sub_69F740	CIFSkillMastery::GetClassMetadataAddress (vslot 0)
+sro_client	0x69f750	sub_69F750	CIFSkillMastery::~CIFSkillMastery
+sro_client	0x69f770	sub_69F770	CIFSkillMastery::DispatchInputTree (vslot 17)
+sro_client	0x69f7a0	sub_69F7A0	CIFSkillMastery::GetMasteryId (inline)
+sro_client	0x69f7b0	sub_69F7B0	CIFSkillMastery::~CIFSkillMastery (CTextBoard thunk, compiler)
+sro_client	0x69f7c0	sub_69F7C0	CIFSkillMastery::GetClassMetadataValue (vslot 1)
+sro_client	0x69f7d0	sub_69F7D0	CIFSkillMastery::CreateObject
+sro_client	0x69f840	sub_69F840	CIFSkillMastery::~CIFSkillMastery (scalar deleting, vslot 2)
+sro_client	0x69f860	sub_69F860	CIFSkillMastery::SetMasteryId
+sro_client	0x69f8e0	sub_69F8E0	CIFSkillMastery::OnCreate (vslot 10)
+sro_client	0x69f940	sub_69F940	CIFSkillMastery::SetSelected
+sro_client	0x69f9c0	sub_69F9C0	CIFSkillMasteryWndManager::DestroyObject
+sro_client	0x69f9e0	sub_69F9E0	CIFSkillMasteryWndManager::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x69f9f0	sub_69F9F0	CIFSkillMasteryWndManager::OnCreate (vslot 10)
+sro_client	0x69fd40	sub_69FD40	CIFSkillMasteryWndManager::~CIFSkillMasteryWndManager
+sro_client	0x69fd80	sub_69FD80	CIFSkillMasteryWndManager::GetClassMetadataAddress (vslot 0)
+sro_client	0x69fd90	sub_69FD90	CIFSkillMasteryWndManager::~CIFSkillMasteryWndManager (CTextBoard thunk, compiler)
+sro_client	0x69fda0	sub_69FDA0	CIFSkillMasteryWndManager::GetClassMetadataValue (vslot 1)
+sro_client	0x69fe10	sub_69FE10	CIFSkillMasteryWndManager::~CIFSkillMasteryWndManager (scalar deleting, vslot 2)
+sro_client	0x69fe70	sub_69FE70	CIFSkillMasteryWndManager::CIFSkillMasteryWndManager
+sro_client	0x69fef0	sub_69FEF0	CIFSkillMasteryWndManager::CreateObject
+sro_client	0x6a0320	sub_6A0320	CIFSkillMasteryWndManager::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x6a0380	sub_6A0380	CIFSkillMasteryWndManager::ClearMasteryTabs
+sro_client	0x6a0400	sub_6A0400	CIFSkillMasteryWndManager::AddMasteryTab
+sro_client	0x6a04e0	sub_6A04E0	CIFSkillMasteryWndManager::SelectMastery
+sro_client	0x6a05d0	sub_6A05D0	CIFSkillMasteryWndManager::OnMasteryTabClicked
+sro_client	0x6a0650	sub_6A0650	CIFSkillMasteryWndManager::SelectFirstMastery
+sro_client	0x670db0	sub_670DB0	CIFSlotWithHelp::SetHelpText
+sro_client	0x936f90	sub_936F90	CGlobalDataManager::FindSkillGroupData
+sro_client	0x937690	sub_937690	CGlobalDataManager::GetSkillGroupRecord
+sro_client	0x9376b0	sub_9376B0	CGlobalDataManager::GetMasteryRecord
+sro_client	0x96ee20	sub_96EE20	CSkillGroupData::GetData (inline)
+sro_client	0x9c0d30	sub_9C0D30	SPlayerSkillLists::IsSkillWithdrawable
+sro_client	0x9c13d0	sub_9C13D0	SPlayerSkillLists::IsMasteryWithdrawable
+sro_client	0x9c14d0	sub_9C14D0	SPlayerSkillLists::GetWithdrawableMasteryLevelCount
+sro_client	0xba1330	sub_BA1330	CGWnd::ScheduleWindowDeleteById

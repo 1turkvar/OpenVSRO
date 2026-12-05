@@ -466,6 +466,15 @@ int CGWnd::DestroyScheduledWindows()
     return 1;
 }
 
+// 0xBA1330
+int CGWnd::ScheduleWindowDeleteById(DWORD dwId)
+{
+    CGWnd* pWnd = GetWindowById(dwId);
+    if ( !pWnd )
+        return 0;
+    return ScheduleWindowDelete(pWnd);
+}
+
 // 0xBA1190
 int CGWnd::DestroyWnd(CGWnd* pWnd)
 {

@@ -203,6 +203,9 @@ struct SInterfaceNetSenderView
     // 0x821720 (index SendOp715F): request 0x715F {dwSlot, dwArg, byMode}, use the reverse return scroll
     // (byMode 2 the last recall point, 3 the death point, 7 a world map point).
     void SendReverseReturn(DWORD dwSlot, DWORD dwArg, BYTE byMode);
+    // 0x821850 (index SendPacket7160): request 0x7160 {dwKind, dwRefItemId}, the state of an item
+    // state of the magic state board (CIFMagicStateBoard::RefreshItemStateData).
+    void SendItemStateRequest(DWORD dwKind, DWORD dwRefItemId);
     // 0x821D80 (index SendOp7121): request 0x7121 {wShopGroupId}, the stock of the item mall shop.
     void SendItemMallStockRequest(WORD wShopGroupId);
     // 0x823350 (index SendPacket751A): request 0x751A, summon the party member dwPlayerId.

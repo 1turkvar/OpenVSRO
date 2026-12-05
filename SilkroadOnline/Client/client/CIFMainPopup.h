@@ -4,7 +4,7 @@
 #include "CIFMainFrame.h"
 
 struct SGWndRuntimeClass;
-struct SSkillWndView;
+class CIFSkill;
 class CIFInventory;
 class CIFEquipment;
 class CIFAction;
@@ -116,7 +116,7 @@ public:
     // --- the panels (each asserts that the layout created it) ---
     CIFInventory*   GetInventory();         // 0x6A1D20 (70)
     CIFEquipment*   GetEquipment();         // 0x6A1D50 (71)
-    SSkillWndView*  GetSkillWnd();          // 0x6A1D80 (73, CIFSkill)
+    CIFSkill*       GetSkillWnd();          // 0x6A1D80 (73)
     CIFAction*      GetActionWnd();         // 0x6A1DB0 (74)
     CIFParty*       GetPartyWnd();          // 0x6A1DE0 (72)
     CIFWnd*         GetPlayerInfoWnd();     // 0x6A1E10 (75)

@@ -184,6 +184,8 @@ public:
     // 0xBA12B0 (free function of the original): destroy every window queued by ScheduleWindowDelete
     // that still exists, then empty the queue. The main frame runs it at the start of every frame. 1.
     static int DestroyScheduledWindows();
+    // 0xBA1330 (free function of the original): ScheduleWindowDelete of the window dwId (when it exists).
+    static int ScheduleWindowDeleteById(DWORD dwId);
     // 0xBA1950: debug dump of the window population to the log (called when the 7000 limit is hit).
     static void LogWindowStatistics();
     // 0xBA20B0: create a window of pClass under pParent ((CGWnd*)-1 = none, NULL asserts), at pRect

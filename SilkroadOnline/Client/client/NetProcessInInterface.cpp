@@ -69,7 +69,7 @@
 #include "CNIFUnderMenuBar.h"
 #include "CNIFEventWord.h"
 #include "CIFVerticalScroll.h"
-#include "SSkillWndView.h"
+#include "CIFSkill.h"
 #include "SQuestStateRecord.h"
 #include "SQuestInfo.h"
 #include "SQuest.h"
@@ -3097,11 +3097,11 @@ void CNetProcessIn::OnSkillLearned(CMsgStreamBuffer* pMsg)
     {
         DWORD dwSkillId = 0;
         *pMsg >> dwSkillId;
-        if ( g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.IsSkillOrHigherKnown(dwSkillId)
+        if ( g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.IsSkillOrHigherKnown(dwSkillId)
              && !BSAssertDialog(ASSERT_LINE_SKILL_LEARNED, kSourceFile,
                                 "!m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedSkill(dwSkillID)") )
             __debugbreak();
-        g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.LearnSkill(dwSkillId);
+        g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.LearnSkill(dwSkillId);
         CGInterface_RefreshHudAfterAction(g_pCGInterface);
         g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(dwSkillId, 1);     // inline 0x778840
     }
@@ -3124,11 +3124,11 @@ void CNetProcessIn::OnMasteryLevelUp(CMsgStreamBuffer* pMsg)
         BYTE  byLevel = 0;
         *pMsg >> dwMasteryId;
         *pMsg >> byLevel;
-        if ( !g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.HasMastery(dwMasteryId)
+        if ( !g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.HasMastery(dwMasteryId)
              && !BSAssertDialog(ASSERT_LINE_MASTERY_LEVEL_UP, kSourceFile,
                                 "m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedMastery(dwMasteryID)") )
             __debugbreak();
-        g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.FindMastery(dwMasteryId)->byLevel = byLevel;
+        g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.FindMastery(dwMasteryId)->byLevel = byLevel;
         CGInterface_RefreshHudAfterAction(g_pCGInterface);
     }
     else if ( byResult == 2 )
@@ -3150,12 +3150,12 @@ void CNetProcessIn::OnSkillWithdrawn(CMsgStreamBuffer* pMsg)
         DWORD dwSkillId = 0;
         *pMsg >> dwSkillId;
         SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
-        SPlayerSkillLists& lists = g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists;
+        SPlayerSkillLists& lists = g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists;
         const DWORD dwLearnedSkillId = lists.FindSkillByGroup(pSkill->dwGroupID);
         if ( dwLearnedSkillId == dwSkillId )
-            g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.ReplaceSkill(dwLearnedSkillId, 0);
+            g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.ReplaceSkill(dwLearnedSkillId, 0);
         else
-            g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.ReplaceSkill(dwLearnedSkillId, dwSkillId);
+            g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.ReplaceSkill(dwLearnedSkillId, dwSkillId);
         CGInterface_RefreshHudAfterAction(g_pCGInterface);
         g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(dwSkillId, 0);     // inline 0x778840
     }
@@ -3178,11 +3178,11 @@ void CNetProcessIn::OnMasteryWithdrawn(CMsgStreamBuffer* pMsg)
         BYTE  byLevel = 0;
         *pMsg >> dwMasteryId;
         *pMsg >> byLevel;
-        if ( !g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.HasMastery(dwMasteryId)
+        if ( !g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.HasMastery(dwMasteryId)
              && !BSAssertDialog(ASSERT_LINE_MASTERY_WITHDRAWN, kSourceFile,
                                 "m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedMastery(dwMasteryID)") )
             __debugbreak();
-        g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.FindMastery(dwMasteryId)->byLevel = byLevel;
+        g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.FindMastery(dwMasteryId)->byLevel = byLevel;
         CGInterface_RefreshHudAfterAction(g_pCGInterface);
     }
     else if ( byResult == 2 )

@@ -5,6 +5,7 @@
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
+#include "CIFChatViewer.h"
 #include "CIFCOS.h"
 #include "CCameraWorking.h"
 #include "CMessageTipManager.h"
@@ -71,6 +72,7 @@
 #include "Data/CItemData.h"                     // SItemRecord
 #include "CSOPackageItem.h"                     // the package of a pending purchase
 #include "CMallItemData.h"                      // the mall item of a pending purchase
+#include "CIFMagicStateBoard.h"                  // the magic state board (window 22)
 #include "Data/CRefPackageItemData.h"            // its payment devices
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "CGFXMainFrame.h"                      // g_pMainFrame (the current process)
@@ -125,9 +127,6 @@ struct SMainFrameHolderView
 // CIFNotify (controls 20 / 35 / 42): the line's vertical position and its text colour.
 extern void (__thiscall* CIFNotify_SetVerticalPosition)(CIFWnd* pWnd, int y);                      // 0x7B3D40
 extern void (__thiscall* CIFNotify_SetTextColor)(CIFWnd* pWnd, int nRed, int nGreen, int nBlue);    // 0x7B3D10
-// CIFChatViewer (control 1): append a chat line.
-extern void (__thiscall* CIFChatViewer_AppendChatMessage)(CIFWnd* pViewer, int nAlpha, DWORD dwColor,
-                                                          const wchar_t* pszText, int nArg4, int nArg5); // 0x7ACA30
 // CIFCOSManager (control 39): make the COS dwCosId the active one of the COS panel.
 extern void (__thiscall* CIFCOSManager_SetActiveCOS)(CIFWnd* pWnd, DWORD dwCosId);                 // 0x810FD0
 // CIFNotify (controls 35 / 42): show a notice line.
@@ -1163,8 +1162,8 @@ void CGInterface::UpdateCachedIndex()
 // 0x777C30
 void CGInterface::PrintChat(int nAlpha, const wchar_t* pszText, DWORD dwColor, int nArg)
 {
-    CIFChatViewer_AppendChatMessage(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true), nAlpha, dwColor,
-                                    pszText, 0, nArg);
+    static_cast<CIFChatViewer*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
+        ->AppendChatMessage(nAlpha, dwColor, pszText, 0, nArg);
 }
 
 // 0x777C60
@@ -1175,8 +1174,8 @@ void CGInterface::PrintFormattedChat(int nAlpha, DWORD dwColor, int nArg, const 
     va_start(args, pszFormat);
     vswprintf_s(szText, CHAT_FORMAT_CHARS, pszFormat, args);
     va_end(args);
-    CIFChatViewer_AppendChatMessage(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true), nAlpha, dwColor,
-                                    szText, 0, nArg);
+    static_cast<CIFChatViewer*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
+        ->AppendChatMessage(nAlpha, dwColor, szText, 0, nArg);
 }
 
 // 0x78BB50
@@ -3519,7 +3518,6 @@ void CGInterface::AttackTarget(DWORD dwTargetId)
 
 // 0x00EEEB7C: the ITEM_ETC_AUTOMOB reference object id (CGame::LoadGameData publishes it).
 extern DWORD g_dwAutoMobItemRefObjId;
-extern bool     (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId); // 0x800030
 
 namespace
 {
@@ -3891,8 +3889,8 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
         else if ( dwParamType == kParamTypeSpeedUp )
         {
             const DWORD dwRefId = pRecord->dwID;
-            CIFWnd* pBoard = m_windows.FindValueByKey(WND_MAGIC_STATE_22, true);
-            if ( CIFMagicStateBoard_HasState(pBoard, 10, dwRefId) )
+            CIFMagicStateBoard* pBoard = static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true));
+            if ( pBoard->HasState(10, dwRefId) )
             {
                 ShowTextMessage(this, 0, L"UIIT_MSG_MOVE_SPEED_UP_FAIL_OVERLAP");
                 return 0;
@@ -4816,8 +4814,8 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
     CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
     SCOSInfo* pCos = pCosData->FindCos(pCosData->m_dwCurrentCosId);
     if ( !pCos || !pStore->HasTradeGoods() || !pStore->IsCosTradeMode() || !SCOSInfo_GetInventoryFlag(pCos)
-         || CIFMagicStateBoard_HasState(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true),
-                                        kMagicStateTradeMode, 0) )
+         || static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))
+                ->HasState(kMagicStateTradeMode, 0) )
     {
         pStore->UpdateSellAllButtonForCos();
         SendNpcCloseRequest();
@@ -4840,13 +4838,6 @@ extern void  (__thiscall* CGlobalDataManager_NotifyKind7)(CGlobalDataManager* pD
 extern DWORD (__cdecl* FindNearestItemId)();                                                         // 0x9E18F0
 // 0x78F700 (CGInterface, index SendPacket7402Byte): send the name effect flags byNameEffects.
 extern void  (__thiscall* CGInterface_SendNameEffects)(CGInterface* pInterface, BYTE byNameEffects); // 0x78F700
-// 0x7FDAA0 (CIFMagicStateBoard, inline GetItemStateMap): the item states of the board (window 22).
-struct SMagicItemStateView
-{
-    DWORD dwKind;          // +0x00
-    DWORD dwRefItemId;     // +0x04 the item that gives the state
-};
-extern LMap<DWORD, SMagicItemStateView*>::Type* (__thiscall* CIFMagicStateBoard_GetItemStateMap)(CIFWnd* pBoard); // 0x7FDAA0
 // 0x6A2B60 (CIFAction, the action panel of the main popup): its cooldown.
 class CIFAction;
 extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
@@ -5030,10 +5021,10 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
     case HOTKEY_STALL:
     {
         // A premium avatar shop state (consumable TypeID 3/3/3/4) on the magic state board asks first.
-        LMap<DWORD, SMagicItemStateView*>::Type* pStates =
-            CIFMagicStateBoard_GetItemStateMap(g_pCGInterface->m_windows.FindValueByKey(WND_MAGIC_STATE_22, true));
+        CIFMagicStateBoard::ItemStateMap* pStates = static_cast<CIFMagicStateBoard*>(
+            g_pCGInterface->m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))->GetItemStateMap();
         bool bAvatarShop = false;
-        for ( LMap<DWORD, SMagicItemStateView*>::Type::iterator it = pStates->begin(); it != pStates->end(); ++it )
+        for ( CIFMagicStateBoard::ItemStateMap::iterator it = pStates->begin(); it != pStates->end(); ++it )
         {
             const SItemRecord* pRecord = g_GlobalDataManager.GetItemData(it->second->dwRefItemId);
             if ( STypeID(pRecord->wTypeBits).IsTypeId_3_3_3(4) )
@@ -5139,8 +5130,6 @@ extern void  (__thiscall* CGInterface_RemoveTargetHighlights)(CGInterface* pInte
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
 // 0x629F00 (CPreUseItem, index BeginItemTargeting): start the item targeting of the context nContext.
 extern BYTE  (__thiscall* CPreUseItem_BeginItemTargeting)(CObj* pPreUseItem, int nContext);           // 0x629F00
-// 0x7AB470 (CIFChatViewer, index SetWhisperPrefix): start a whisper line to *pName.
-extern void  (__thiscall* CIFChatViewer_SetWhisperPrefix)(CIFWnd* pViewer, const LWString* pName);    // 0x7AB470
 // 0x7E28E0 (CIFNewItemMallShopSlot, index FindMallItem): the mall item of shop dwShopId, tab byTab,
 // slot bySlot (NULL: none).
 extern CMallItemData* (__thiscall* CIFNewItemMallShopSlot_FindMallItem)(void* pShopSlot, DWORD dwShopId,
@@ -5429,8 +5418,8 @@ void CGInterface::HandleLeftClick(const MSG* pMsg)
     if ( pObject->IsKindOf(&g_CICUserRuntimeClass) )
     {
         if ( bShift )   // inline 0x777D10: whisper to the clicked player
-            CIFChatViewer_SetWhisperPrefix(g_pCGInterface->m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true),
-                                           &pObject->m_strName);
+            static_cast<CIFChatViewer*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
+                ->SetWhisperPrefix(&pObject->m_strName);
         if ( pCharactor->m_byStance == kStanceStall )
         {
             SendSelectTargetPacket(dwId);

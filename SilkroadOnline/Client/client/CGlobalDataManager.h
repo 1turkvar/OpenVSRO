@@ -301,6 +301,13 @@ public:
     void                       ResolveRelatedSkill(CSkillData* pSkill);            // 0x925B00
     // 0x937010 (index name FindMasteryRecordByByteKey): the mastery dwMasteryId; NULL if none.
     CMasteryData*              FindMasteryData(DWORD dwMasteryId);                 // 0x937010
+    // 0x936F90 (index GetSkillByGroupAndIndex): the skill group nRow of the mastery wMasteryId
+    // (m_mapSkillGroups; the row is range-checked); NULL without the mastery.
+    CSkillGroupData*           FindSkillGroupData(WORD wMasteryId, DWORD nRow);    // 0x936F90
+    // 0x937690 (index GetRecordByGroupAndIndex): FindSkillGroupData(...)->GetData() (no NULL check).
+    struct SSkillGroupRecord*  GetSkillGroupRecord(WORD wMasteryId, DWORD nRow);   // 0x937690
+    // 0x9376B0 (index GetMasteryRecord): FindMasteryData(dwMasteryId)->GetData() (no NULL check).
+    struct SMasteryRecord*     GetMasteryRecord(DWORD dwMasteryId);                // 0x9376B0
     // 0x8D83A0 (index FindEntryById, free): the skill-window slot table of dwMasteryId; NULL.
     SMasterySlotTable*         FindMasterySlotTable(DWORD dwMasteryId);            // 0x8D83A0
 

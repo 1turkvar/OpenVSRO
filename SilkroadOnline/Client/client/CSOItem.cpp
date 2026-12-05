@@ -19,7 +19,7 @@
 #include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
 #include "SGuildMember.h"
 #include "CGInterface.h"
-#include "SSkillWndView.h"                      // the mastery list of the skill window
+#include "CIFSkill.h"                           // the mastery list of the skill window
 #include "SPlayerSkillLists.h"
 #include "SSkillListEntry.h"
 
@@ -1051,7 +1051,7 @@ bool CSOItem::CheckRequirements(WORD wChecks)
             if ((int)GetRefObjData()->adwReqLevelType[i] <= (int)REQ_TYPE_MASTERY_MIN)
                 continue;
             SPlayerSkillLists::EntryMap& masteries =
-                g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.masteries;
+                g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.masteries;
             SPlayerSkillLists::EntryMap::iterator itMastery = masteries.find(GetRefObjData()->adwReqLevelType[i]);
             if (itMastery == masteries.end() || !itMastery->second)
                 continue;

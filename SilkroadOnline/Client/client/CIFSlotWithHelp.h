@@ -221,6 +221,8 @@ public:
     void  SetHelpTarget(DWORD dwTargetId);
     // 0x670BE0: the icon and tooltip of the summoned pet's command m_dwHelpTargetId.
     void  RefreshSlotIconFromPlayer();
+    // 0x670DB0: the plain help text (AppendHelpText shows it).
+    void  SetHelpText(const LWString& strText) { m_wstrHelpText.assign(strText, 0, LWString::npos); }
     // 0x6725E0: drop the effect child; a CObjChild-exact item that cannot be repaired gets a new
     // CIFStatic child (control 20, the slot's size) showing the window_all.ddj warning frame.
     void  RefreshItemOverlay();

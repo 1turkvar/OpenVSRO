@@ -1,5 +1,6 @@
 #include "CIFBuffViewer.h"
 #include "CIFStateSlot.h"
+#include "CIFMagicStateBoard.h"                 // GetAbnormalStateInfo
 #include "CICharactor.h"                        // FindAbnormalState
 #include "CICPlayer.h"                          // g_pLocalPlayer, GetCosDataMgr
 #include "CCOSDataMgr.h"                        // FindCos, SCOSInfo
@@ -22,11 +23,6 @@
 SGWndRuntimeClass g_CIFBuffViewerRuntimeClass("CIFBuffViewer", CIFBuffViewer::CreateObject,
                                               CIFBuffViewer::DestroyObject, &g_CIFWndRuntimeClass,
                                               sizeof(CIFBuffViewer), 0);
-
-// --- unported callees ---
-// 0x7FDAB0 (IFMagicStateBoard.cpp range): the icon file (nField 0), the name (1) or the description
-// key (2) of the abnormal-state bit dwStateBit (copied from CICharactor.cpp).
-extern const char* GetAbnormalStateInfo(DWORD dwStateBit, int nOne);                         // 0x7FDAB0
 
 namespace
 {

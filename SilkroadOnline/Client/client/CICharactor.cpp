@@ -1,6 +1,7 @@
 #include "CICharactor.h"
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
+#include "CIFMagicStateBoard.h"           // GetAbnormalStateInfo
 #include "CCObjCharacter.h"               // the character model (m_pAnimation)
 #include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
@@ -1316,8 +1317,6 @@ extern BYTE  g_actionSourceHideC;        // 0x00EC6440
 // --- foreign functions used by part B -------------------------------------------------------------------
 // Runtime-class test variant (free in the index; receiver = the object).
 // The BSTrace logger (printf-style).
-// The abnormal-state name of a state bit (free; the second argument is 1 at every call).
-extern const char* GetAbnormalStateInfo(DWORD dwStateBit, int nOne);                            // 0x7FDAB0
 // The id of a code name (free; pFound is an optional out-pointer, passed NULL).
 extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                // 0xA950A0
 // 0x9C75E0 (free): the effect id of a quest mark kind.

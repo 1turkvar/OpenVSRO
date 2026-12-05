@@ -21,7 +21,7 @@
 #include "SQuestStateRecord.h"
 #include "CQuestManager.h"
 #include "SPlayerSkillLists.h"
-#include "SSkillWndView.h"
+#include "CIFSkill.h"
 #include "CNIFFreeBattlePvp.h"
 #include "CNIFFreeBattlePvpSlot.h"
 #include "CCharacterDependentData.h"
@@ -77,7 +77,6 @@ class CIFMainPopup;
 class CIFInventory;
 class CIFAction;
 class CAutoPotion;
-extern void (__thiscall* CIFSkill_RebuildMasteryCategories)(SSkillWndView* pSkill);             // 0x6AACF0
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
 // CAutoPotion::UpdatePotionThreshold (unported; nKind 0 = HP, 1 = MP).
 extern void (__thiscall* CAutoPotion_UpdatePotionThreshold)(CAutoPotion* pPotion, int nKind);   // 0x82CDB0
@@ -387,13 +386,13 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
     m_movement.SetActive(1);
 
     // The masteries and skills.
-    SSkillWndView* pSkillWnd = g_pCGInterface->GetMainPopup()->GetSkillWnd();
-    SPlayerSkillLists* pLists = &pSkillWnd->lists;
+    CIFSkill* pSkillWnd = g_pCGInterface->GetMainPopup()->GetSkillWnd();
+    SPlayerSkillLists* pLists = &pSkillWnd->m_skillLists;
     pLists->Clear();                                   // 0x6A98E0
     ReadSkillLists(pLists, pMsg);
     g_GlobalDataManager.RebuildSkillLinks(pLists);
     g_GlobalDataManager.AssignShopNpcIdsToItems();
-    CIFSkill_RebuildMasteryCategories(g_pCGInterface->GetMainPopup()->GetSkillWnd());
+    g_pCGInterface->GetMainPopup()->GetSkillWnd()->RebuildMasteryCategories();
 
     ReadQuestData(pMsg);
 
