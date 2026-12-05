@@ -15,7 +15,7 @@
 //   3 0x64C3F0 GetSharedDispatchMetadata 10 0x64C450 OnCreate               12 0x64C490 UpdateChildrenAndOrder
 //  17 0x64C460 DispatchInputTree
 // Secondary (CTextBoard, 0xD9DAE4): only slot 0 0x64C4D0 (dtor thunk).
-// Message map 0xD9DAD4: the list scroll message -> OnListScrollMessage (0x64C6E0).
+// Message map 0xD9DAD4: empty (OnListScrollMessage 0x64C6E0 is an entry of CIFPopupListCtrl's map).
 class CIFPopup : public CIFStretchWnd
 {
 public:

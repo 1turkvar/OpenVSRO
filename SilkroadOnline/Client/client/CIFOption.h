@@ -18,9 +18,10 @@ struct SGWndRuntimeClass;
 //   0 0x6EE2E0 GetClassMetadataAddress   1 0x6EEB80 GetClassMetadataValue   2 0x6EEC00 ~CIFOption
 //   3 0x6EE270 GetSharedDispatchMetadata 10 0x6EEE60 OnCreate   23 0x6EE330 SetVisible   43 0x6EE3B0 CloseWindow
 // Secondary (CTextBoard): only slot 0 0x6EEB70 (dtor thunk).
-// Message map 0xDAB65C: the keys OnKeyDown 0x6EE450, the tabs OnTabClick 0x6EE490, OK OnApply 0x6EEE40,
-// Cancel OnCancel 0x6EE470, the close button OnCloseButton 0x6EEB30, the video preset
-// OnVideoPresetChanged 0x6EEB50.
+// Message map 0xDAB65C (by control id): WM_KEYDOWN OnKeyDown 0x6EE450, 100 OnTabClick 0x6EE490,
+// 50 OnButton50Clicked 0x6EEAA0, 51 OnApply 0x6EEE40, 52 OnCloseButton 0x6EEB30, 53 OnVideoPresetChanged
+// 0x6EEB50, 2 OnCancel 0x6EE470. (So 51 / 52 act as OK / cancel; the CONTROL_BUTTON_* names below
+// follow the layout positions.)
 class CIFOption : public CIFMainFrame
 {
 public:

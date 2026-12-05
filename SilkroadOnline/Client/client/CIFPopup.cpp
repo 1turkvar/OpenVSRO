@@ -9,8 +9,9 @@
 SGWndRuntimeClass g_CIFPopupRuntimeClass("CIFPopup", CIFPopup::CreateObject, CIFPopup::DestroyObject,
                                          &g_CIFStretchWndRuntimeClass, sizeof(CIFPopup), 0);
 
-// 0xD9DAD4: the CIFPopup message map: the list scroll message -> OnListScrollMessage (0x64C6E0), filled
-// by a dynamic initializer and walked by CObjChild::DispatchMessageToHandlers.
+// 0xD9DAD4: the CIFPopup message map {base CIFWnd's, entries 0xEE9678 (.bss)}: only the end entry (its
+// null handler stored by the dynamic initializer 0xD6AE50). OnListScrollMessage (0x64C6E0) is an entry
+// of the derived CIFPopupListCtrl's map.
 BEGIN_MSGMAP(CIFPopup, CIFWnd)
 END_MSGMAP()
 
