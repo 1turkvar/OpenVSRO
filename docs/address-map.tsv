@@ -28451,3 +28451,16 @@ sro_client	0x74f430	sub_74F430	CIFSpecialtyDeal::SetupItemSale
 sro_client	0x74f960	sub_74F960	CIFSpecialtyDeal::AddDealCount
 sro_client	0x74fbf0	sub_74FBF0	CIFSpecialtyDeal::OnOkClicked
 sro_client	0x74fce0	sub_74FCE0	CIFSpecialtyDeal::OnTradeScaleChanged
+sro_client	0x634980	sub_634980	CIFDraggedStatic::DestroyObject
+sro_client	0x6349a0	sub_6349A0	CIFDraggedStatic::CIFDraggedStatic
+sro_client	0x6349d0	sub_6349D0	CIFDraggedStatic::GetClassMetadataAddress (vslot 0)
+sro_client	0x6349e0	sub_6349E0	CIFDraggedStatic::~CIFDraggedStatic
+sro_client	0x634a00	sub_634A00	CIFDraggedStatic::VirtualHook52 (vslot 52)
+sro_client	0x634a20	sub_634A20	CIFDraggedStatic::DispatchInputTree (vslot 17)
+sro_client	0x634a30	sub_634A30	CIFDraggedStatic::SetDragId
+sro_client	0x634a40	sub_634A40	CIFDraggedStatic::GetDragId
+sro_client	0x634a50	sub_634A50	CIFDraggedStatic::SetVisible (vslot 23)
+sro_client	0x634a80	sub_634A80	CIFDraggedStatic::~CIFDraggedStatic (CTextBoard thunk, compiler)
+sro_client	0x634a90	sub_634A90	CIFDraggedStatic::GetClassMetadataValue (vslot 1)
+sro_client	0x634aa0	sub_634AA0	CIFDraggedStatic::CreateObject
+sro_client	0x634b10	sub_634B10	CIFDraggedStatic::~CIFDraggedStatic (scalar deleting, vslot 2)

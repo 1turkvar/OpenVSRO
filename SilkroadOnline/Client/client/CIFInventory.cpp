@@ -1,4 +1,5 @@
 #include "CIFInventory.h"
+#include "CIFDraggedStatic.h"
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 #include "CIFSlotWithHelp.h"
@@ -40,13 +41,10 @@ SGWndRuntimeClass g_CIFInventoryRuntimeClass("CIFInventory", CIFInventory::Creat
 // 0xDA7650: the CIFInventory message map, walked by the unported dispatcher.
 extern BYTE g_CIFInventoryMessageMap_DA7650;
 
-extern SGWndRuntimeClass g_CIFDraggedStaticRuntimeClass;   // 0x00EE9518  CIFDraggedStatic
 
 // --- unported callees ---
 class CIFMainPopup;
 class CNIFWnd;
-// CIFDraggedStatic (unported): the slot kind of the dragged picture.
-extern int (__thiscall* CIFDraggedStatic_GetDragId)(CGWnd* pDragged);                                  // 0x634A40
 // The item mall (window 50, unported): its trunk (child 102), the trunk's inventory list.
 extern CIFWnd* (__thiscall* CIFItemMall_GetTrunk)(CIFWnd* pItemMall);                                 // 0x7BD330
 extern CIFWnd* (__thiscall* CIFItemMallTrunk_GetInventoryWindow)(CIFWnd* pTrunk);                     // 0x7D3450
@@ -1523,7 +1521,7 @@ char CIFInventory::DefaultReject(CGWnd* pSource, int arg2, int /*nDepth*/)
     if ( pSource->IsExactKindOf(&g_CIFSlotWithHelpRuntimeClass) )
         nKind = (int)pSlot->GetSlotKind();
     else if ( pSource->IsExactKindOf(&g_CIFDraggedStaticRuntimeClass) )
-        nKind = CIFDraggedStatic_GetDragId(pSource);
+        nKind = static_cast<CIFDraggedStatic*>(pSource)->GetDragId();
 
     // BUG(CL-2132): an equipment / avatar slot without an item (or an avatar item whose slot has no
     // parent) leaves the source slot unset in the original (stack garbage); 0 here.
