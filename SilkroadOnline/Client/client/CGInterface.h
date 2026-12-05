@@ -17,6 +17,7 @@
 #include "SGuildView.h"
 
 class CObj;
+class CPreUseItem;
 class CGWnd;
 class CSOItem;
 class CCameraWorking;
@@ -121,7 +122,7 @@ public:
     LList<SGInterfaceValuePair>::Type* GetPendingActionList() { return &m_listPendingActions; }  // 0x778EC0
     BOOL  IsTargetingModeActive() { return m_nTargetingMode != 0; }  // 0x779180 / 0x779190
     int   GetTargetingContext()   { return m_nTargetingContext; }    // 0x7792C0
-    CObj* GetTargetingObject()    { return m_pTargetingObject; }     // 0x7792D0
+    CPreUseItem* GetTargetingObject() { return m_pTargetingObject; }  // 0x7792D0
     LList<DWORD>::Type* GetQuestInfoEntries() { return &m_listQuestInfo; }   // 0x72FEE0
     int   GetQuestInfoEntryCount() { return m_nQuestInfoCount; }     // 0x72FEF0
     void  SetScreenCoordinates(int x, int y) { m_nScreenX = x; m_nScreenY = y; }   // 0x799370
@@ -723,7 +724,7 @@ public:
     DWORD  m_adwArrowKey[3];                      // +0x7E0 UpdateArrowKeyMovement 0x77B070
     int    m_nTargetingMode;                      // +0x7EC
     int    m_nTargetingContext;                   // +0x7F0 -1
-    CObj*  m_pTargetingObject;                    // +0x7F4 owned CPreUseItem (MemCacheAlloc 0x20, ctor 0x629ED0)
+    CPreUseItem* m_pTargetingObject;              // +0x7F4 owned (MemCacheAlloc 0x20, ctor 0x629ED0)
     LList<DWORD>::Type m_listQuestInfo;           // +0x7F8 GetQuestInfoEntries
     int    m_nQuestInfoCount;                     // +0x804
     LList<DWORD>::Type m_listTargetHighlights;    // +0x808 RemoveTargetHighlights 0x788FB0

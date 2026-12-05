@@ -31069,3 +31069,11 @@ sro_client	0x9ec660	sub_9EC660	CNavigationDeadreckon::MoveToPositionWithAction
 sro_client	0x9ec6b0	sub_9EC6B0	CNavigationDeadreckon::ApproachTarget
 sro_client	0x9c4060	sub_9C4060	AngleMinusHalfPiNormalized (CNavigationDeadreckon.cpp)
 sro_client	0x9eb130	sub_9EB130	CNavigationDeadreckon::SetSendDelay (inline)
+sro_client	0x629ed0	sub_629ED0	CPreUseItem::CPreUseItem
+sro_client	0x629f80	sub_629F80	CPreUseItem::`scalar deleting destructor'
+sro_client	0x629f00	sub_629F00	CPreUseItem::BeginItemTargeting
+sro_client	0x629fa0	sub_629FA0	CPreUseItem::UpdateItemTargeting
+sro_client	0x62a1c0	sub_62A1C0	CPreUseItem::ConfirmItemTarget
+sro_client	0x62a5a0	sub_62A5A0	CPreUseItem::ConfirmAlternateItemTarget
+sro_client	0x62a900	sub_62A900	CPreUseItem::DispatchItemTargetAction
+sro_client	0x629ef0	sub_629EF0	CPreUseItem::~CPreUseItem

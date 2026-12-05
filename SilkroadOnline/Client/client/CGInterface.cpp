@@ -102,13 +102,13 @@
 #include <stdlib.h>                             // free
 #include "CSkillRunTimeManager.h"
 #include <new>                                  // placement new
+#include "CPreUseItem.h"
 #include <stdio.h>                              // vswprintf_s
 #include <stdarg.h>
 #include <math.h>                               // sin
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
-extern CObj* (__thiscall* CPreUseItem_Construct)(void* pMemory);                                   // 0x629ED0
 
 // --- other unported callees ---
 // 0xA5ADE0 (free): the near / far points of the screen position (px, py) on the camera ray.
@@ -394,7 +394,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_pSkillRunTime = new CSkillRunTimeManager();   // operator new(0x24) + 0x9C0320
     m_pTargetingObject = NULL;
     if ( void* pMemory = MemCacheAlloc(0x20) )
-        m_pTargetingObject = CPreUseItem_Construct(pMemory);
+        m_pTargetingObject = new (pMemory) CPreUseItem();
     m_f63C = 20.0f;
     m_f638 = 40.0f;
     m_dwLastSimpleMsgBoxId = 0;
@@ -472,7 +472,7 @@ CGInterface::~CGInterface()
     if ( m_pTargetingObject )
     {
         // Slot 2 of the CPreUseItem (scalar deleting, MemCacheFree).
-        m_pTargetingObject->~CObj();
+        m_pTargetingObject->~CPreUseItem();
         MemCacheFree(m_pTargetingObject);
         m_pTargetingObject = NULL;
     }
@@ -5364,8 +5364,6 @@ extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, 
 extern void  (__thiscall* CGInterface_RemoveTargetHighlights)(CGInterface* pInterface, DWORD dwEntityId); // 0x788FB0
 // 0x7890C0 (CGInterface, index ClearPendingObjectList; unported)
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
-// 0x629F00 (CPreUseItem, index BeginItemTargeting): start the item targeting of the context nContext.
-extern BYTE  (__thiscall* CPreUseItem_BeginItemTargeting)(CObj* pPreUseItem, int nContext);           // 0x629F00
 // 0x7E28E0 (CIFNewItemMallShopSlot, index FindMallItem): the mall item of shop dwShopId, tab byTab,
 // slot bySlot (NULL: none).
 extern CMallItemData* (__thiscall* CIFNewItemMallShopSlot_FindMallItem)(void* pShopSlot, DWORD dwShopId,
@@ -5583,7 +5581,7 @@ void CGInterface::HandleLeftClick(const MSG* pMsg)
             if ( m_nTargetingMode == kTargetingModeItem )
             {
                 CGInterface_RemoveTargetHighlights(this, pObject->m_dwEntityId);
-                CPreUseItem_BeginItemTargeting(m_pTargetingObject, m_nTargetingContext);
+                m_pTargetingObject->BeginItemTargeting(m_nTargetingContext);
             }
             return;
         }
