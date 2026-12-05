@@ -106,6 +106,10 @@ public:
     void OnPartySummonRequest(CMsgStreamBuffer* pMsg);
     // 0x89B660 [0xB15F]: result 1 a counted skill state was used; result 2 goes on as the answer 0xB04C.
     void OnSkillStateUsed(CMsgStreamBuffer* pMsg);
+    // 0x8986C0 [0x3C81]: the training camp data (the apprenticeship panel follows).
+    void OnTrainingCampData(CMsgStreamBuffer* pMsg);
+    // 0x899630 [0xB470]: result 1 the training camp was opened, 2 an error (29).
+    void OnTrainingCampOpened(CMsgStreamBuffer* pMsg);
 
 public:
     LHashMap<WORD, PFN_PACKET_HANDLER>::Type m_hashHandlers;  // +0x20 opcode -> handler

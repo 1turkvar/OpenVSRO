@@ -24,6 +24,10 @@
 #include "CNIFSummonPartyUserWnd.h"
 #include "CGFXMainFrame.h"              // g_pMainFrame: the current process
 #include "CProcess.h"                   // DispatchToHandlers
+#include "CCharacterDependentData.h"     // g_charDependentData: the training camp
+#include "STrainingCampInfo.h"
+#include "CIF_NPCWindow.h"
+#include "CIF_NPCTalk.h"
 
 // --- unported callees ---
 // 0x777F20 (CGInterface, index SendMessageByType).
@@ -64,6 +68,10 @@ extern void (__thiscall* CGlobalDataManager_SetReputationEntry)(CGlobalDataManag
                                                                 const BYTE* pabySecond, const BYTE* pabyFirst); // 0x93ADB0
 extern void (__thiscall* CGlobalDataManager_SetReputationValues)(CGlobalDataManager* pData, DWORD dwIndex,
                                                                  DWORD dwValue1, DWORD dwValue2); // 0x93AE90
+// 0x6A1EB0 (CIFMainPopup, inline: its panel +0x7D8, CIFApprenticeShip::RefreshMembers 0x6E9B00).
+extern void (__thiscall* CIFMainPopup_RefreshApprenticeShip)(CIFMainPopup* pPopup);             // 0x6A1EB0
+// 0x777A20 (CGInterface, index RefreshChildWnd3A8): window 161 (+0x3A8) refreshed (0x564370).
+extern void (__thiscall* CGInterface_RefreshWnd161)(CGInterface* pInterface);                    // 0x777A20
 
 namespace
 {
@@ -97,6 +105,7 @@ namespace
     const DWORD NIF_SUMMON_PARTY_USER   = 214;
     const int   CONTROL_COMPOSITE_ITEM  = 36;       // CGInterface panel: CIFCompositeItemWnd (0x798D20)
     const WORD  MSG_ITEM_USE_ANSWER     = 0xB04C;
+    const WORD  ERROR_TRAINING_CAMP_OPEN_WITH_VALUE = 0x681C;
 
     // The reputation window shows the reputation entries again (when it is open).
     void RefreshReputationWnd()
@@ -162,8 +171,8 @@ namespace
         { 0xB121, &CNetProcessThird::OnStockQuantityUpdate },
         { 0xB30D, NULL },  // 0x89C3A0
         { 0xB168, &CNetProcessThird::OnResult2Error1 },  // 0x8995E0
-        { 0xB470, NULL },  // 0x899630
-        { 0x3C81, NULL },  // 0x8986C0
+        { 0xB470, &CNetProcessThird::OnTrainingCampOpened },  // 0x899630
+        { 0x3C81, &CNetProcessThird::OnTrainingCampData },  // 0x8986C0
         { 0xB471, &CNetProcessThird::OnTrainingCampResult },  // 0x899730
         { 0xB472, &CNetProcessThird::OnResult2Error29ClearWait },  // 0x8997A0
         { 0xB473, &CNetProcessThird::OnResult2Error29 },  // 0x899800
@@ -828,5 +837,47 @@ void CNetProcessThird::OnSkillStateUsed(CMsgStreamBuffer* pMsg)
         msgUseAnswer.WriteBytes(&wError, sizeof(wError));
         msgUseAnswer.BeginRead();
         g_pMainFrame->m_pProcess->DispatchToHandlers(&msgUseAnswer);
+    }
+}
+
+// 0x8986C0 [0x3C81]: the training camp data (the apprenticeship panel follows; a camp with its flag set
+// hides window 161 and refreshes it).
+void CNetProcessThird::OnTrainingCampData(CMsgStreamBuffer* pMsg)
+{
+    g_charDependentData.ResetTrainingCampState();
+    g_charDependentData.ReadTrainingCampData(pMsg);
+    CIFMainPopup_RefreshApprenticeShip(g_pCGInterface->GetMainPopup());
+    if ( g_charDependentData.GetTrainingCamp()->byValue20 )
+    {
+        g_pCGInterface->HideWnd161();           // the original passes 1, the callee hides anyway
+        CGInterface_RefreshWnd161(g_pCGInterface);
+    }
+}
+
+// 0x899630 [0xB470]: result 1 the training camp was opened (its data, the NPC menu, panel 77, the
+// apprenticeship panel, a message); 2 an error (29; 0x681C carries a DWORD).
+void CNetProcessThird::OnTrainingCampOpened(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        g_charDependentData.ReadTrainingCampData(pMsg);
+        static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowNpcMenu();
+        g_pCGInterface->ShowPanel77();
+        CIFMainPopup_RefreshApprenticeShip(g_pCGInterface->GetMainPopup());
+        g_pCGInterface->HideWnd161();           // the original passes 1, the callee hides anyway
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_TC_OPEN_SUCCESS")->c_str());
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(29, wError, kSystemMessageColor, 0, 1);
+        if ( wError == ERROR_TRAINING_CAMP_OPEN_WITH_VALUE )
+        {
+            DWORD dwValue = 0;
+            *pMsg >> dwValue;
+        }
     }
 }
