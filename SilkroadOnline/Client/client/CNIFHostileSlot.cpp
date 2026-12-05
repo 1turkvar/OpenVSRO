@@ -1,7 +1,7 @@
 #include "CNIFHostileSlot.h"
 #include "CNIFStatic.h"
 #include "SHostileGuildInfo.h"
-#include "SCharDependentDataView.h"             // g_charDependentDataView (0xEEEBD8)
+#include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -18,9 +18,6 @@ SGWndRuntimeClass g_CNIFHostileSlotRuntimeClass("CNIFHostileSlot", CNIFHostileSl
 extern BYTE g_CNIFHostileSlotMessageMap_D93624;
 
 // --- foreign (unported) ---
-// CCharacterDependentData::FindHostileGuild: the hostile guild record of an id.
-extern SHostileGuildInfo* (__thiscall* CCharacterDependentData_FindHostileGuild)(SCharDependentDataView* pData,
-                                                                                 DWORD dwGuildId);   // 0x997080
 // CNIFHostileGuild (the hostile guild list, the row's parent): select the guild dwGuildId.
 extern void (__thiscall* CNIFHostileGuild_SelectGuild)(CGWnd* pList, DWORD dwGuildId);              // 0x5BDD40
 // CNIFHostileGuild: take pSlot as one of the list's rows.
@@ -126,7 +123,7 @@ void CNIFHostileSlot::SetGuild(DWORD dwGuildId)
     }
 
     const SHostileGuildInfo* pGuild =
-        CCharacterDependentData_FindHostileGuild(&g_charDependentDataView, dwGuildId);
+        g_charDependentData.FindHostileGuild(dwGuildId);
     m_pName->SetText(pGuild->strHostileGuildName.c_str());
     m_pSecondColumn->SetText(kSecondColumnText);
     m_pName->SetVisible(1);

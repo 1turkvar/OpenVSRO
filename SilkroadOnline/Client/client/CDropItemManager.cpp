@@ -1,6 +1,7 @@
 #include "CDropItemManager.h"
 #include "CCOSDataMgr.h"        // CCOSDataMgr, SCOSInfo (real COS record and its named fields)
 #include "CICPlayer.h"          // g_pLocalPlayer (the local character)
+#include "CCharacterDependentData.h"  // g_charDependentData (the local party)
 #include "MsgStreamBuffer.h"    // CMsgStreamBuffer (real, ported) for the 0x70C5 pickup packet
 #include "CGame.h"              // SendNetMessage (0x8418D0) / BeginNetRequest (0x841780)
 #include <string.h>             // memcpy (real CRT)
@@ -21,7 +22,6 @@ extern bool ItemType_IsTypeID31(WORD wTypeId);    // 0x4E8DD0  typeID(3,1)
 // Party manager (0xEEEBD8) membership test. The original inlines a scan of the party member list
 // (member id at +0x44) when the party is active and in mode 1; modeled here as one typed membership
 // query because the party manager class is not yet ported.
-extern bool Party_IsActiveMemberOwner(DWORD dwOwnerId);      // 0x987070 / 0x986F50 + inlined scan
 
 // World object table lookup by GID and the few foreign game-entity fields this manager reads. These
 // are offset views into the unported game-entity class (CIObject); they bind to real field reads when
@@ -75,7 +75,7 @@ void CDropItemManager::AddItem(DWORD dwGID, int nTimerMs, const SDropSpawnPos* p
     bool bOwned;
     if (dwOwnerId == 0)
         bOwned = false;
-    else if (Party_IsActiveMemberOwner(dwOwnerId))   // active party, mode 1: owner is a party member
+    else if (g_charDependentData.HasPartyMember(dwOwnerId))   // active party, mode 1: owner is a party member
         bOwned = true;
     else
         bOwned = (dwOwnerId == g_pLocalPlayer->GetAccountId());

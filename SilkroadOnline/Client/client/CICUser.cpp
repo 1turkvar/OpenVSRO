@@ -17,7 +17,7 @@
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager, SItemRecord
 #include "Data/SObjectDefinition.h"             // GetEffectiveReferenceData()->byCountry
 #include "SGuildView.h"
-#include "SCharDependentDataView.h"
+#include "CCharacterDependentData.h"
 #include "CICPlayer.h"                         // g_pLocalPlayer and the local character's members
 #include "SDecoSkillView.h"
 #include "SSkillEffectDef.h"
@@ -67,12 +67,7 @@ extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, 
                                                            DWORD dwCrestRevision, DWORD dwUnionId,
                                                            DWORD dwUnionCrestRevision);         // 0x9A4780
 extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
-// CCharacterDependentData members (unported; receiver = g_charDependentDataView).
-extern int  (__thiscall* CCharacterDependentData_GetGuildRelationshipCode)(SCharDependentDataView* pData, DWORD dwGuildId); // 0x998280
-extern BYTE (__thiscall* CCharacterDependentData_ContainsKeyAt772)(SCharDependentDataView* pData, DWORD dwGuildId);  // 0x998230
-extern BYTE (__thiscall* CCharacterDependentData_HasPartyMemberNamed)(SCharDependentDataView* pData, const LWString* pName); // 0x992940
-extern BYTE (__thiscall* CCharacterDependentData_IsHostileGuildName)(SCharDependentDataView* pData, const LWString* pName);  // 0x992A90
-extern void (__thiscall* CCharacterDependentData_CollectPartyObjects)(SCharDependentDataView* pData,
+extern void (__thiscall* CCharacterDependentData_CollectPartyObjects)(CCharacterDependentData* pData,
                                                                       LVector<CIGIDObject*>::Type* pOut); // 0x998F70
 // The skill decoration factory (data-section function pointer), the skill action starters on it.
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
@@ -514,12 +509,11 @@ void CICUser::DrawSiegeIcon(SNGFontVertex* quad, const D3DXVECTOR3* pScreen)
 {
     if (!IsLocalInSiegeFortress() || !g_Game.m_gameOptions.bShowSiegeIcons)
         return;
-    int nRelation = CCharacterDependentData_GetGuildRelationshipCode(&g_charDependentDataView, m_pGuild->dwGuildId);
+    int nRelation = g_charDependentData.GetGuildRelationshipCode(m_pGuild->dwGuildId);
     if (!m_pGuild->dwGuildId)
         return;
 
-    bool bLocalDefends = CCharacterDependentData_ContainsKeyAt772(&g_charDependentDataView,
-                                                                  g_charDependentDataView.dwLocalGuildId) != 0;
+    bool bLocalDefends = g_charDependentData.IsSiegeGuild(g_charDependentData.m_guild.dwGuildId) != 0;
     int nIcon = -1;
     switch (nRelation)
     {
@@ -559,7 +553,7 @@ void CICUser::DrawSiegeIcon(SNGFontVertex* quad, const D3DXVECTOR3* pScreen)
         fRaise = kSiegeIconRaiseGuild;
     if (IsExactKindOf(&g_CICPlayerRuntimeClass) && g_Game.m_gameOptions.bShowOwnBars && g_dwLocalPlayerGID == m_dwGID)
         fRaise = fRaise + kSiegeIconRaiseBars;
-    if (CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName)
+    if (g_charDependentData.HasPartyMemberNamed(m_strName)
         && g_Game.m_gameOptions.bShowPartyBars && g_dwLocalPlayerGID != m_dwGID)
         fRaise = fRaise + kSiegeIconRaiseBars;
     PlaceIcon(quad, pScreen->x - kIconSize, pScreen->y - fRaise, kSiegeIconSize);
@@ -915,7 +909,7 @@ bool CICUser::CanAttack(int bForce)
     SGuildView* pGuild = m_pGuild;
     if (IsLocalInSiegeFortress() && pGuild)
     {
-        switch (CCharacterDependentData_GetGuildRelationshipCode(&g_charDependentDataView, pGuild->dwGuildId))
+        switch (g_charDependentData.GetGuildRelationshipCode(pGuild->dwGuildId))
         {
         case RELATION_201:
         case RELATION_203:
@@ -957,11 +951,11 @@ bool CICUser::CanAttack(int bForce)
     BYTE byRelation = pLocal->GetCombatRelationFlags() & GetCombatRelationFlags();
     if ((byRelation & RELATION_GUILD_WAR) && byRelation < RELATION_JOB)
     {
-        LWString strLocalGuild = g_charDependentDataView.strLocalGuildName;
+        LWString strLocalGuild = g_charDependentData.m_guild.strName;
         if (!strLocalGuild.empty() && strLocalGuild == pGuild->strName)
             return false;
     }
-    return CCharacterDependentData_IsHostileGuildName(&g_charDependentDataView, &pGuild->strName) != 0;
+    return g_charDependentData.IsHostileGuildName(pGuild->strName) != 0;
 }
 
 // 0x9DB010 (slot 51)
@@ -1067,7 +1061,7 @@ bool CICUser::ShouldDisplay()
 {
     if (IsExactKindOf(&g_CICPlayerRuntimeClass) || !m_pGuild)
         return true;
-    int nRelation = CCharacterDependentData_GetGuildRelationshipCode(&g_charDependentDataView, m_pGuild->dwGuildId);
+    int nRelation = g_charDependentData.GetGuildRelationshipCode(m_pGuild->dwGuildId);
     if (g_bHideSiegeAllies && (nRelation == RELATION_201 || nRelation == RELATION_203))
         return false;
     if (g_bHideSiegeEnemies && (nRelation == RELATION_202 || nRelation == RELATION_204))
@@ -1174,8 +1168,8 @@ void CICUser::ApplySiegeAttachment()
     }
 
     int nAttachment = ATTACHMENT_SIEGE_OTHER;
-    int nRelation = CCharacterDependentData_GetGuildRelationshipCode(&g_charDependentDataView, pGuild->dwGuildId);
-    if (CCharacterDependentData_ContainsKeyAt772(&g_charDependentDataView, g_pLocalPlayer->GetGuildId()))
+    int nRelation = g_charDependentData.GetGuildRelationshipCode(pGuild->dwGuildId);
+    if (g_charDependentData.IsSiegeGuild(g_pLocalPlayer->GetGuildId()))
     {
         if (nRelation == RELATION_201)
             nAttachment = ATTACHMENT_SIEGE_ALLY;
@@ -1188,7 +1182,7 @@ void CICUser::ApplySiegeAttachment()
     {
         nAttachment = ATTACHMENT_SIEGE_ENEMY;
     }
-    if (!g_charDependentDataView.dwUnknown30C)
+    if (!g_charDependentData.GetSiegeGuildCount())
         nAttachment = ATTACHMENT_SIEGE_ALLY;
     static_cast<CCObjCharacter*>(m_pAnimation)->SetSelectedAttachment(nAttachment);
 }
@@ -1352,7 +1346,7 @@ void CICUser::SetHwanEffect(int bOn, int nParam, BYTE byLink)
     {
         // Link mode: every other party member gets the link-start effect carrying this user's GID.
         LVector<CIGIDObject*>::Type partyObjects;
-        CCharacterDependentData_CollectPartyObjects(&g_charDependentDataView, &partyObjects);
+        CCharacterDependentData_CollectPartyObjects(&g_charDependentData, &partyObjects);
         DWORD dwOwnGID = m_dwGID;
         BYTE byZero = 0;
         for (BYTE byIndex = 0; byIndex < partyObjects.size(); ++byIndex)
@@ -1554,10 +1548,10 @@ void CICUser::UpdateNameColorByName(const LWString& strName)
 // 0x9DCEB0
 void CICUser::UpdateListedNameColors()
 {
-    LList<LWString>::Type& names = g_charDependentDataView.listedNames;
-    for (LList<LWString>::Type::iterator it = names.begin(); it != names.end(); ++it)
+    LList<SPartyMember>::Type& members = g_charDependentData.m_party.listMembers;
+    for (LList<SPartyMember>::Type::iterator it = members.begin(); it != members.end(); ++it)
     {
-        CICharactor* pChar = static_cast<CICharactor*>(GetGidObjectByName(*it));
+        CICharactor* pChar = static_cast<CICharactor*>(GetGidObjectByName(it->strName));
         if (pChar)
             pChar->UpdateNameColor();
     }
@@ -1566,10 +1560,10 @@ void CICUser::UpdateListedNameColors()
 // 0x9DCF00
 void CICUser::UpdateListedNameColorsAndReset()
 {
-    LList<LWString>::Type& names = g_charDependentDataView.listedNames;
-    for (LList<LWString>::Type::iterator it = names.begin(); it != names.end(); ++it)
+    LList<SPartyMember>::Type& members = g_charDependentData.m_party.listMembers;
+    for (LList<SPartyMember>::Type::iterator it = members.begin(); it != members.end(); ++it)
     {
-        CICharactor* pChar = static_cast<CICharactor*>(GetGidObjectByName(*it));
+        CICharactor* pChar = static_cast<CICharactor*>(GetGidObjectByName(it->strName));
         if (!pChar)
             continue;
         pChar->UpdateNameColor();

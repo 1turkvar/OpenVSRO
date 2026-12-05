@@ -52,8 +52,8 @@ public:
 
 public:
     CNIFStatic* m_pName;           // +0x4E4 control 503
-    CNIFStatic* m_pValue3C;        // +0x4E8 control 504: the member record's +0x3C
-    CNIFStatic* m_pValue30;        // +0x4EC control 505: the member record's +0x30
+    CNIFStatic* m_pLevel;        // +0x4E8 control 504: the member level (SGuildMember::dwLevel)
+    CNIFStatic* m_pDonatedPoints;        // +0x4EC control 505: the donated points (SGuildMember::dwDonatedPoints)
 
 private:
     CNIFContributionSlot(const CNIFContributionSlot&);            // not defined
@@ -62,8 +62,8 @@ private:
 
 C_ASSERT(sizeof(CNIFContributionSlot) == 0x4F0);
 C_ASSERT(offsetof(CNIFContributionSlot, m_pName)    == 0x4E4);
-C_ASSERT(offsetof(CNIFContributionSlot, m_pValue3C) == 0x4E8);
-C_ASSERT(offsetof(CNIFContributionSlot, m_pValue30) == 0x4EC);
+C_ASSERT(offsetof(CNIFContributionSlot, m_pLevel) == 0x4E8);
+C_ASSERT(offsetof(CNIFContributionSlot, m_pDonatedPoints) == 0x4EC);
 
 // 0x00EE8730: the CNIFContributionSlot runtime-class record (defined in CNIFContributionSlot.cpp).
 extern SGWndRuntimeClass g_CNIFContributionSlotRuntimeClass;

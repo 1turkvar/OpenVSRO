@@ -1,7 +1,7 @@
 #include "CNIFSummonPartyUserSlot.h"
 #include "CNIFStatic.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SCharDependentDataView.h"             // g_charDependentDataView (0xEEEBD8)
+#include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
 #include "SSummonPartyEntry.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -21,9 +21,6 @@ SGWndRuntimeClass g_CNIFSummonPartyUserSlotRuntimeClass("CNIFSummonPartyUserSlot
 extern BYTE g_CNIFSummonPartyUserSlotMessageMap_D97EE4;
 
 // --- foreign (unported) ---
-// CCharacterDependentData::FindPartyPlayerById: the name of the party member dwId.
-extern const LWString* (__thiscall* CCharacterDependentData_FindPartyPlayerById)(SCharDependentDataView* pData,
-                                                                                 DWORD dwId);        // 0x9921E0
 // CNIFSummonPartyUserWnd (the row's parent): enable / disable the summon button.
 extern void (__thiscall* CNIFSummonPartyUserWnd_SetSummonButtonEnabled)(CGWnd* pWnd, int bEnabled);  // 0x607730
 // CNIFSummonPartyUserWnd: make pSlot the selected row.
@@ -166,8 +163,8 @@ void CNIFSummonPartyUserSlot::SetEntry(const SSummonPartyEntry* pEntry)
         return;
     }
 
-    const LWString* pName = CCharacterDependentData_FindPartyPlayerById(&g_charDependentDataView, pEntry->dwPlayerId);
-    m_pName->SetText(pName->c_str());
+    const SPartyMember* pMember = g_charDependentData.FindPartyPlayerById(pEntry->dwPlayerId);
+    m_pName->SetText(pMember->strName.c_str());
 
     switch ( pEntry->byState )
     {

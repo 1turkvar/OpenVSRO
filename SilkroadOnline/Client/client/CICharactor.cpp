@@ -21,7 +21,7 @@
 #include "SSkillEffectDef.h"
 #include "CICMonster.h"                         // CICMonster rarity (SetName)
 #include "CICUser.h"                            // the user fields CICharactor reads after IsKindOf(CICUser)
-#include "SCharDependentDataView.h"
+#include "CCharacterDependentData.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer and its members
 #include "SNavCellView.h"
 #include "CGEffSoundBody.h"                  // g_pSoundBody
@@ -32,7 +32,7 @@
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "SGInterfaceView.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
-#include "SPartyMemberView.h"
+#include "SPartyMember.h"
 #include "CSOItem.h"                            // the equipment window slot items
 #include "CQuestManager.h"
 #include "SQuestStateRecord.h"
@@ -899,7 +899,7 @@ bool CICharactor::IsFriendly()
 {
     if (!IsKindOf(&g_CICUserRuntimeClass) && !IsRecordType_1_2_3_2(m_pCharRecord))
         return false;
-    if (g_charDependentDataView.strLocalName == m_strName)
+    if (g_charDependentData.m_strLocalName == m_strName)
         return true;
     return GetObjectKind() == KIND_DEFAULT || g_pLocalPlayer->GetObjectKind() == KIND_DEFAULT;
 }
@@ -912,7 +912,7 @@ bool CICharactor::CanAttack(int nUnused)
         return false;
 
     // Never attack the local character itself.
-    if (g_charDependentDataView.strLocalName == m_strName)
+    if (g_charDependentData.m_strLocalName == m_strName)
         return true;
 
     BYTE byLocalKind = g_pLocalPlayer->GetObjectKind();
@@ -940,7 +940,7 @@ bool CICharactor::CanAttack(int nUnused)
     SGuildView* pGuild = AsUser(this)->m_pGuild;
     if (!pGuild)
         return true;
-    LWString strLocalGuild = g_charDependentDataView.strLocalGuildName;
+    LWString strLocalGuild = g_charDependentData.m_guild.strName;
     if (!strLocalGuild.empty() && strLocalGuild == pGuild->strName
         && g_guildWarMap.find(pGuild->dwGuildId) != g_guildWarMap.end())
         return false;
@@ -1354,14 +1354,6 @@ void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMask, DWOR
 extern void (__thiscall* PoolReleaseHandle)(SHealthUpdate* pUpdate, CICharactor* pOwner);       // 0xA560B0
 // Finish a running skill decoration (free in the index; receiver = the decoration).
 extern void (__thiscall* FinishSkillAction)(CIEntity* pDeco);                                   // 0xA53120
-// CCharacterDependentData members (unported; receiver = g_charDependentDataView, 0xEEEBD8).
-extern BYTE (__thiscall* CCharacterDependentData_HasPartyMemberNamed)(SCharDependentDataView* pData, const LWString* pName);     // 0x992940
-extern SPartyMemberView* (__thiscall* CCharacterDependentData_FindPartyPlayerByName)(SCharDependentDataView* pData,
-                                                                                     const LWString* pName); // 0x992260
-extern BYTE (__thiscall* CCharacterDependentData_IsHostileGuildName)(SCharDependentDataView* pData, const LWString* pName);      // 0x992A90
-extern BYTE (__thiscall* CCharacterDependentData_ContainsKeyAt772)(SCharDependentDataView* pData, DWORD dwGuildId);             // 0x998230
-extern int  (__thiscall* CCharacterDependentData_GetGuildRelationshipCode)(SCharDependentDataView* pData, DWORD dwGuildId);     // 0x998280
-extern void (__thiscall* CCharacterDependentData_SetWStringAt548)(SCharDependentDataView* pData, const wchar_t* pszText);       // 0x98C8E0
 // The interface windows (unported; CGWnd-derived receivers).
 class CIFMainPopup;
 class CIFEquipment;
@@ -1475,9 +1467,9 @@ BYTE CICharactor::TryEnterState(BYTE nState, int nParam)
         if (IsExactKindOf(&g_CICNPCRuntimeClass))
             return 0;
         // The local character's own death clears the string the client data keeps at +0x548.
-        if (g_charDependentDataView.strLocalName.compare(0, g_charDependentDataView.strLocalName.size(),
+        if (g_charDependentData.m_strLocalName.compare(0, g_charDependentData.m_strLocalName.size(),
                                                          m_strName.c_str(), m_strName.size()) == 0)
-            CCharacterDependentData_SetWStringAt548(&g_charDependentDataView, L"");
+            g_charDependentData.SetLocalName(L"");
         if (m_byUnknown448 == 1)
             return 0;
     }
@@ -1865,9 +1857,9 @@ void CICharactor::DrawStatusBars()
         }
         else
         {
-            if (!CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+            if (!g_charDependentData.HasPartyMemberNamed(m_strName))
                 return;
-            SPartyMemberView* pMember = CCharacterDependentData_FindPartyPlayerByName(&g_charDependentDataView, &m_strName);
+            SPartyMember* pMember = g_charDependentData.FindPartyPlayerByName(m_strName);
             if (!pMember)
                 return;
             int nMaxHealth = pMember->nMaxHealth;
@@ -1971,7 +1963,7 @@ BOOL CICharactor::ShouldDrawStatusBars()
     {
         if (g_dwLocalPlayerGID == m_dwGID)
             return FALSE;
-        if (CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+        if (g_charDependentData.HasPartyMemberNamed(m_strName))
             return TRUE;
     }
 
@@ -2014,10 +2006,10 @@ void CICharactor::UpdateGuildNameColor()
         return;
     }
 
-    int nRelation = CCharacterDependentData_GetGuildRelationshipCode(&g_charDependentDataView, dwGuildId);
+    int nRelation = g_charDependentData.GetGuildRelationshipCode(dwGuildId);
     DWORD dwLocalGuildId = g_pLocalPlayer->GetGuildId();
     DWORD dwColor = kColorWhite;
-    if (CCharacterDependentData_ContainsKeyAt772(&g_charDependentDataView, dwLocalGuildId))
+    if (g_charDependentData.IsSiegeGuild(dwLocalGuildId))
     {
         if (nRelation == 204)
             dwColor = kColorEnemy;
@@ -2047,7 +2039,7 @@ void CICharactor::UpdateNameColor()
             return;
         }
         if (g_pCGInterface->dwUnknown81C
-            && !CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName)
+            && !g_charDependentData.HasPartyMemberNamed(m_strName)
             && !IsExactKindOf(&g_CICPlayerRuntimeClass) && CanAttack(0))
         {
             SetNameColor(kColorEnemy);
@@ -2056,7 +2048,7 @@ void CICharactor::UpdateNameColor()
         BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
         if (g_GlobalDataManager.IsFortressWarActive(byFortress) && AsUser(this)->m_pGuild)
         {
-            if (CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+            if (g_charDependentData.HasPartyMemberNamed(m_strName))
                 SetNameColor(kColorParty);
             else
                 UpdateGuildNameColor();
@@ -2073,7 +2065,7 @@ void CICharactor::UpdateNameColor()
         if (byFaction != 0xFF && byFaction && byLocalFaction != 0xFF && byLocalFaction)
         {
             if ((byFaction != byLocalFaction || byLocalFaction == 5)
-                && !CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+                && !g_charDependentData.HasPartyMemberNamed(m_strName))
                 bAttackable = 1;
             if (IsExactKindOf(&g_CICUserRuntimeClass) && byFaction == byLocalFaction)
                 bSpecial = 1;
@@ -2100,21 +2092,21 @@ void CICharactor::UpdateNameColor()
         bool bTestAttack = bAttackable != 0;
         if (!IsExactKindOf(&g_CICPlayerRuntimeClass) && IsKindOf(&g_CICUserRuntimeClass))
         {
-            if (bSpecial || !CCharacterDependentData_IsHostileGuildName(&g_charDependentDataView, &AsUser(this)->m_strGuildName))
+            if (bSpecial || !g_charDependentData.IsHostileGuildName(AsUser(this)->m_strGuildName))
             {
                 // A member of a guild the local guild is at war with.
                 SGuildView* pGuild = AsUser(this)->m_pGuild;
                 if (pGuild)
                 {
-                    LWString strLocalGuild = g_charDependentDataView.strLocalGuildName;
+                    LWString strLocalGuild = g_charDependentData.m_guild.strName;
                     if (!strLocalGuild.empty() && strLocalGuild == pGuild->strName
                         && g_guildWarMap.find(pGuild->dwGuildId) != g_guildWarMap.end())
                         bSpecial = 1;
                 }
-                if (!CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+                if (!g_charDependentData.HasPartyMemberNamed(m_strName))
                     SetNameColor(kColorWhite);
             }
-            else if (!CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+            else if (!g_charDependentData.HasPartyMemberNamed(m_strName))
             {
                 bTestAttack = true;
             }
@@ -2160,14 +2152,14 @@ void CICharactor::UpdateNameColor()
 
     if (IsKindOf(&g_CICUserRuntimeClass))
     {
-        if (CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+        if (g_charDependentData.HasPartyMemberNamed(m_strName))
             SetNameColor(kColorParty);
         else
             SetNameColor(kColorWhite);
         if (!bExempt && !IsExactKindOf(&g_CICPlayerRuntimeClass) && GetObjectKind() != KIND_DEFAULT)
         {
             SGuildView* pGuild = AsUser(this)->m_pGuild;
-            if (pGuild && CCharacterDependentData_IsHostileGuildName(&g_charDependentDataView, &pGuild->strName))
+            if (pGuild && g_charDependentData.IsHostileGuildName(pGuild->strName))
                 SetNameColor(kColorHostileGuild);
         }
     }
@@ -2450,7 +2442,7 @@ void CICharactor::UpdateStealthVisibility()
                 nState = 1;
         }
         // Party members always see each other.
-        if (nState == 2 && CCharacterDependentData_HasPartyMemberNamed(&g_charDependentDataView, &m_strName))
+        if (nState == 2 && g_charDependentData.HasPartyMemberNamed(m_strName))
             nState = 1;
     }
 

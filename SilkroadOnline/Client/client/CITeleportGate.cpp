@@ -11,7 +11,7 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer (owner name test)
 #include "Data/CTeleportBuilding.h"             // STeleportBuildingRecord
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager, SItemRecord
-#include "SCharDependentDataView.h"             // g_charDependentDataView (the local party)
+#include "CCharacterDependentData.h"             // g_charDependentData (the local party)
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class record and class id of CITeleportGate (data of the class registration).
@@ -22,9 +22,6 @@ SGWndRuntimeClass g_CITeleportGateRuntimeClass("CITeleportGate", CITeleportGate:
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The text of a text-table key (free; receiver = the table).
-// CCharacterDependentData::FindPartyPlayerById (unported): the name of the party member dwId.
-extern const LWString* (__thiscall* CCharacterDependentData_FindPartyPlayerById)(SCharDependentDataView* pData,
-                                                                               DWORD dwId);    // 0x9921E0
 
 namespace
 {
@@ -112,13 +109,12 @@ void CITeleportGate::ReadSpawnData(CMsgStreamBuffer* pMsg)
         if (m_byOwnerKind == OWNER_PARTY_MASTER)
         {
             // Only the local party's gate is set up.
-            if (m_dwOwnerId != g_charDependentDataView.dwPartyId)
+            if (m_dwOwnerId != g_charDependentData.m_party.dwPartyId)
                 return;
-            const LWString* pMaster = CCharacterDependentData_FindPartyPlayerById(&g_charDependentDataView,
-                                                                                 g_charDependentDataView.dwPartyMasterId);
+            const SPartyMember* pMaster = g_charDependentData.FindPartyPlayerById(g_charDependentData.m_party.dwLeaderId);
             wchar_t szLine[kNameBufferChars];
             swprintf_s(szLine, kNameBufferChars, g_TextStringManager.GetText(s_szPartyMaster)->c_str(),
-                       pMaster->c_str());
+                       pMaster->strName.c_str());
             m_texts.strPartyMaster.assign(szLine, wcslen(szLine));
         }
         else if (m_byOwnerKind == OWNER_NAMED)

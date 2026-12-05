@@ -3,9 +3,9 @@
 #include "CNIFStatic.h"
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager (0xEEDF08)
 #include "Data/CCharacterData.h"                // CCharacterData::GetRecord (country)
-#include "SAllianceGuildView.h"
-#include "SCharDependentDataView.h"             // g_charDependentDataView (0xEEEBD8)
-#include "SGuildMemberView.h"
+#include "SAllianceGuild.h"
+#include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
+#include "SGuildMember.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -22,12 +22,6 @@ SGWndRuntimeClass g_CNIFMultiLetterSlotRuntimeClass("CNIFMultiLetterSlot", CNIFM
 extern BYTE g_CNIFMultiLetterSlotMessageMap_D9424C;
 
 // --- foreign (unported) ---
-// CCharacterDependentData::FindAllianceGuild: the alliance guild record of an id.
-extern SAllianceGuildView* (__thiscall* CCharacterDependentData_FindAllianceGuild)(SCharDependentDataView* pData,
-                                                                                   DWORD dwGuildId); // 0x996E70
-// CCharacterDependentData::FindGuildMember: the guild member record of an id.
-extern SGuildMemberView* (__thiscall* CCharacterDependentData_FindGuildMember)(SCharDependentDataView* pData,
-                                                                               DWORD dwMemberId);    // 0x996040
 // CNIFMultiLetter (the row's parent): the recipient dwRecipientId is (de)selected.
 extern void (__thiscall* CNIFMultiLetter_SetRecipientSelected)(CGWnd* pWnd, DWORD dwRecipientId,
                                                                int bSelected);                        // 0x5CB540
@@ -128,8 +122,8 @@ void CNIFMultiLetterSlot::SetAllianceGuild(DWORD dwGuildId, unsigned char bCheck
         return;
     }
 
-    const SAllianceGuildView* pGuild =
-        CCharacterDependentData_FindAllianceGuild(&g_charDependentDataView, dwGuildId);
+    const SAllianceGuild* pGuild =
+        g_charDependentData.FindAllianceGuild(dwGuildId);
     m_pName->SetText(pGuild->strName.c_str());
     m_pCheck->SetChecked(bChecked);
     m_pCheck->SetVisible(1);
@@ -148,7 +142,7 @@ void CNIFMultiLetterSlot::SetGuildMember(DWORD dwMemberId, unsigned char bChecke
         return;
     }
 
-    const SGuildMemberView* pMember = CCharacterDependentData_FindGuildMember(&g_charDependentDataView, dwMemberId);
+    const SGuildMember* pMember = g_charDependentData.FindGuildMember(dwMemberId);
     LString strKindredIcon;
     CCharacterData* pCharacter = g_GlobalDataManager.FindCharacterDataOnDemand(pMember->dwRefObjId);
     if ( pCharacter )

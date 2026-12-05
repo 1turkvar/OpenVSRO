@@ -215,7 +215,7 @@ public:
     static void UpdateAllUserNameColors();
     // 0x9DB020 / 0x9DB040 (two identical copies): recolour the name of the character named strName.
     static void UpdateNameColorByName(const LWString& strName);
-    // 0x9DCEB0 / 0x9DCF00: recolour the characters of g_charDependentDataView.listedNames; the second
+    // 0x9DCEB0 / 0x9DCF00: recolour the characters of the party members (g_charDependentData.m_party.listMembers); the second
     // also whitens the names of the ones without PK state that cannot be attacked.
     static void UpdateListedNameColors();
     static void UpdateListedNameColorsAndReset();

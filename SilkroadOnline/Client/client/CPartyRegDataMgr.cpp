@@ -4,6 +4,7 @@
 
 #include "EngineCommon/MemPool.h"   // CMemPool
 #include "client/StringConvert.h"   // MultiToWide (0x4FC700, already ported)
+#include "CCharacterDependentData.h"   // g_charDependentData (the local party)
 #include "CICPlayer.h"               // g_pLocalPlayer (the local character)
 #include "Data/SObjectDefinition.h" // SObjectDefinition::byCountry
 
@@ -20,12 +21,6 @@ extern CMemPool<0x5245474441540000ui64, CPartyRegData, 100, 1> g_poolPartyRegDat
 // CCharacterDependentData global instance (sro_client 0xEEEBD8); the CPartyRegDataMgr is its embedded
 // member at +0x80. Owner not yet ported; the two tiny getters SetRegistration calls are typed externs
 // at their addresses (each reads from this+0x20).
-struct CCharacterDependentData;
-extern CCharacterDependentData g_charDependentData;   // 0xEEEBD8 (unk_EEEBD8)
-// 0x987070: the "selection valid" flag ((this+0x20)+0x0E) as a bool.
-extern bool (__thiscall* CharDependentData_IsSelectionValid)(CCharacterDependentData* pData);   // 0x987070
-// 0x986F50: the selected byte ((this+0x20)+0x10).
-extern BYTE (__thiscall* CharDependentData_GetSelectedByte)(CCharacterDependentData* pData);    // 0x986F50
 
 
 // 0x97E3B0
@@ -66,8 +61,8 @@ void CPartyRegDataMgr::SetRegistration(const SPartyRegPacket* pPacket)
 
     m_entry.raw10[0x8] = g_pLocalPlayer->GetEffectiveReferenceData()->byCountry;
 
-    if (CharDependentData_IsSelectionValid(&g_charDependentData))
-        m_entry.raw10[0x9] = CharDependentData_GetSelectedByte(&g_charDependentData);
+    if (g_charDependentData.IsPartyActive())
+        m_entry.raw10[0x9] = (BYTE)g_charDependentData.GetParty()->nMemberCount;
     else
         m_entry.raw10[0x9] = 1;
 

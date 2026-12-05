@@ -14,8 +14,8 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CCOSDataMgr.h"                        // SCOSInfo, CCOSDataMgr::FindCos
 #include "CItemEffect.h"                        // the expiry effect of SetRemainTime
-#include "SCharDependentDataView.h"             // g_charDependentDataView (0xEEEBD8)
-#include "SGuildMemberView.h"
+#include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
+#include "SGuildMember.h"
 #include "SGInterfaceView.h"
 #include "SSkillWndView.h"                      // the mastery list of the skill window
 #include "SPlayerSkillLists.h"
@@ -33,10 +33,6 @@ extern void (__thiscall* CGInterface_ShowSystemMessage)(SGInterfaceView* pIface,
 extern CIFEquipment*  (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);           // 0x6A1D50
 extern SSkillWndView* (__thiscall* CIFMainPopup_GetSkillWnd)(CIFMainPopup* pPopup);              // 0x6A1D80
 extern CSOItem*       (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFEquipment* pEquip, int nSlot); // 0x6AB6E0
-// CCharacterDependentData members (receiver = g_charDependentDataView).
-extern SGuildMemberView* (__thiscall* CCharacterDependentData_FindGuildMemberByName)(SCharDependentDataView* pData,
-                                                                                     const LWString* pName); // 0x9960A0
-extern BYTE (__thiscall* CCharacterDependentData_ContainsKeyAt772)(SCharDependentDataView* pData, DWORD dwGuildId); // 0x998230
 // The equipped pieces of the set dwSetId on the character model (CCObjCharacter, owner unresolved;
 // the key is a byte in the original map).
 extern int  (__thiscall* CCObjCharacter_GetEquippedSetCount)(CCObjAnimation* pModel, DWORD dwSetId); // 0x6763E0
@@ -1124,7 +1120,7 @@ bool CSOItem::CheckRequirements(WORD wChecks)
         && STypeID(GetRefObjData()->wTypeBits).IsTypeId_3_1_6_16())
     {
         LWString strName = g_pLocalPlayer->GetCharName();
-        SGuildMemberView* pMember = CCharacterDependentData_FindGuildMemberByName(&g_charDependentDataView, &strName);
+        SGuildMember* pMember = g_charDependentData.FindGuildMemberByName(strName);
         if (pMember)
             return ((BYTE)GetRefObjData()->adwParamType[4] & pMember->byAuthority) != 0;
     }
@@ -1151,7 +1147,7 @@ bool CSOItem::CanUseFortressItem(BYTE byChecks)
     {
         // The guild member's authority bits must meet the item's (when the item names any).
         LWString strName = g_pLocalPlayer->GetCharName();
-        SGuildMemberView* pMember = CCharacterDependentData_FindGuildMemberByName(&g_charDependentDataView, &strName);
+        SGuildMember* pMember = g_charDependentData.FindGuildMemberByName(strName);
         if (pMember && !((BYTE)GetRefObjData()->adwParamType[4] & pMember->byAuthority)
             && GetRefObjData()->adwParamType[4])
             return false;
@@ -1165,7 +1161,7 @@ bool CSOItem::CanUseFortressItem(BYTE byChecks)
     }
     if (byChecks & 4)
     {
-        DWORD dwFortressId = g_charDependentDataView.dwLocalGuildFortressId;
+        DWORD dwFortressId = g_charDependentData.m_guild.dwFortressId;
         if (((GetRefObjData()->adwParamType[2] & 1) && !g_GlobalDataManager.IsFortressWarActive(dwFortressId))
             || ((GetRefObjData()->adwParamType[2] & 2) && g_GlobalDataManager.IsFortressWarActive(dwFortressId)))
             return false;
@@ -1174,7 +1170,7 @@ bool CSOItem::CanUseFortressItem(BYTE byChecks)
     {
         // The manual structure of the guild's side (an owner places barricades, an attacker camps).
         const wchar_t* pszOwnSide =
-            CCharacterDependentData_ContainsKeyAt772(&g_charDependentDataView, g_charDependentDataView.dwLocalGuildId)
+            g_charDependentData.IsSiegeGuild(g_charDependentData.m_guild.dwGuildId)
                 ? L"ITEM_FORT_MANUAL_BATTLECAMP" : L"ITEM_FORT_MANUAL_BARRICADE";
         if (GetRefObjData()->strCodeName == pszOwnSide)
             return false;
