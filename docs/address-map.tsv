@@ -34966,3 +34966,15 @@ sro_client	0x70ad60	sub_70AD60	CIFGuildMasterLeaveSlot::GetMemberName
 sro_client	0x70ae50	sub_70AE50	CIFGuildMasterLeaveSlot::SetMemberData
 sro_client	0x70ae20	sub_70AE20	CIFGuildMasterLeaveSlot::OnSelectionClick
 sro_client	0x70ad70	sub_70AD70	CIFGuildMasterLeaveSlot::~CIFGuildMasterLeaveSlot (CTextBoard thunk)
+sro_client	0x7c80b0	sub_7C80B0	CIFItemMallHotStore::CIFItemMallHotStore
+sro_client	0x7cab30	sub_7CAB30	CIFItemMallHotStore::~CIFItemMallHotStore
+sro_client	0x7c8470	sub_7C8470	CIFItemMallHotStore::CreateObject
+sro_client	0x7c8090	sub_7C8090	CIFItemMallHotStore::DestroyObject
+sro_client	0x7c80d0	sub_7C80D0	CIFItemMallHotStore::GetClassMetadataAddress
+sro_client	0x7c8460	sub_7C8460	CIFItemMallHotStore::GetClassMetadataValue
+sro_client	0x7ca210	sub_7CA210	CIFItemMallHotStore::OnCreate
+sro_client	0x7c9580	sub_7C9580	CIFItemMallHotStore::ResetPages
+sro_client	0x7c9e40	sub_7C9E40	CIFItemMallHotStore::RefreshPage
+sro_client	0x7cac00	sub_7CAC00	CIFItemMallHotStore::RebuildCategoryItems
+sro_client	0x7cafd0	sub_7CAFD0	CIFItemMallHotStore::SelectTab
+sro_client	0x7c8450	sub_7C8450	CIFItemMallHotStore::~CIFItemMallHotStore (CTextBoard thunk)
