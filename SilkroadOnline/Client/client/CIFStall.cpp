@@ -1,5 +1,8 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager->IsTown, NavPlace (winsock2.h before windows.h)
 #include "CIFStall.h"
+#include "CIFSelectableArea.h"
+#include "CIFScrollManager.h"
+#include "CIFChatModule.h"
 #include "CIFStallSlot.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFMessageBox.h"                      // GetParam, SwitchBoxType, g_CIFMessageBoxRuntimeClass
@@ -28,35 +31,12 @@ SGWndRuntimeClass g_CIFStallRuntimeClass("CIFStall", CIFStall::CreateObject, CIF
 // 0xDA7CAC: the CIFStall message map, walked by the unported dispatcher.
 extern BYTE g_CIFStallMessageMap_DA7CAC;
 
-extern SGWndRuntimeClass g_CIFSelectableAreaRuntimeClass;   // 0x00EE96C0  CIFSelectableArea
-
 // --- unported callees ---
 class CIFMainPopup;
 class CStringCheck;
 class CNIFWnd;
 // CStringCheck (client wide-string member, not ported): the text has no forbidden word.
 extern bool (__thiscall* CStringCheck_IsTextAllowed)(CStringCheck* pCheck, const LWString* pText);        // 0x8C3F10
-// CIFChatModule (control 3, unported): its flags, the two scroll ranges, clear, the chat users.
-extern void (__thiscall* CIFChatModule_SetChatFlag)(CIFWnd* pChat, BYTE byFlag);                          // 0x65AD90
-extern void (__thiscall* CIFChatModule_SetChatScrollRange)(CIFWnd* pChat, int nTop, int nArg2, int nBottom, int nArg4);     // 0x65AD40
-extern void (__thiscall* CIFChatModule_SetHistoryScrollRange)(CIFWnd* pChat, int nTop, int nArg2, int nBottom, int nArg4);  // 0x65AD50
-extern void (__thiscall* CIFChatModule_ClearChat)(CIFWnd* pChat);                                         // 0x65B2B0
-extern void (__thiscall* CIFChatModule_AddUser)(CIFWnd* pChat, const LWString* pName);                    // 0x65ADA0
-extern void (__thiscall* CIFChatModule_RemoveUser)(CIFWnd* pChat, const LWString* pName);                 // 0x65B040
-extern void (__thiscall* CIFChatModule_CollectUsers)(CIFWnd* pChat, LVector<LWString>::Type* pOut);       // 0x65BA30
-// CIFScrollManager (control 12, unported): the row list.
-extern void (__thiscall* CIFScrollManager_ResetScroll)(CIFWnd* pList);                                    // 0x8123E0
-extern void (__thiscall* CIFScrollManager_ConfigureMargins)(CIFWnd* pList, int nX, int nY);               // 0x812420
-extern void (__thiscall* CIFScrollManager_SetScrollManagerWord)(CIFWnd* pList, int nValue);              // 0x8124C0
-extern void (__thiscall* CIFScrollManager_SetColumnCount)(CIFWnd* pList, int nCount);                     // 0x812530
-extern void (__thiscall* CIFScrollManager_SetColumnSpacing)(CIFWnd* pList, int nSpacing);                 // 0x812540
-extern void (__thiscall* CIFScrollManager_SetAlwaysShowScrollBar)(CIFWnd* pList, BYTE bShow);             // 0x812510
-extern void (__thiscall* CIFScrollManager_SetAuxiliaryWord)(CIFWnd* pList, int nValue);                   // 0x8123F0
-extern void (__thiscall* CIFScrollManager_InsertItem)(CIFWnd* pList, CGWnd* pItem, int nArg2, int nArg3); // 0x812C20
-// CIFSelectableArea (unported): the selected / normal picture; the three state pictures.
-extern void (__thiscall* CIFSelectableArea_SetSelected)(CIFWnd* pArea, BYTE bSelected);                   // 0x64CC30
-extern void (__thiscall* CIFSelectableArea_SetStateTextures)(CIFWnd* pArea, LString strSelected,
-                                                             LString strNormal, LString strThird);      // 0x64CE30
 // CIFMainPopup / CIFInventory (unported): the inventory panel; its slots released (1); the item of a
 // slot; the stall sell dialog of an inventory slot; show an item in a slot (-1: the info view).
 extern CGWnd*   (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                       // 0x6A1D20
@@ -204,7 +184,7 @@ char CIFStall::CloseWindow()
 // 0x6B96D0
 void CIFStall::ResetRows()
 {
-    CIFChatModule_ClearChat(m_pChat);
+    m_pChat->ClearChat();
     for ( int i = 0; i < ROW_COUNT; ++i )
         m_apRows[i]->Clear();
     CIFInventory_SetAllSlotWndValue(InventoryWnd(), 1);
@@ -387,7 +367,7 @@ void CIFStall::AddChatUser(DWORD dwGID)
 {
     CIGIDObject* pObject = CIGIDObject::GetGidObjectChecked(dwGID, s_szSourceFile, 422);
     const LWString strName(pObject->m_strName);
-    CIFChatModule_AddUser(m_pChat, &strName);
+    m_pChat->AddUser(&strName);
 }
 
 // 0x6BA440
@@ -610,7 +590,7 @@ void CIFStall::SetOwner(DWORD dwOwnerGID)
 // 0x6BAFB0
 void CIFStall::ResetStall()
 {
-    CIFScrollManager_ResetScroll(m_pRowList);
+    m_pRowList->ResetScroll();
     for ( int i = 0; i < ROW_COUNT; ++i )
         m_apRows[i]->Clear();
     m_listItems.clear();
@@ -672,10 +652,10 @@ char CIFStall::OnCreate(int nParam)
     m_resource.SetResourceNameAndHash(s_szLayout);
     m_resource.CreateControlsFromLayout(LString("Create"), this);
 
-    m_pChat = m_resource.FindValueByKey(CONTROL_CHAT, true);
-    CIFChatModule_SetChatFlag(m_pChat, 9);
-    CIFChatModule_SetChatScrollRange(m_pChat, 29, 0, 45, 1);
-    CIFChatModule_SetHistoryScrollRange(m_pChat, 52, 0, 68, 1);
+    m_pChat = static_cast<CIFChatModule*>(m_resource.FindValueByKey(CONTROL_CHAT, true));
+    m_pChat->SetChatType(9);
+    m_pChat->InitChatScrollBar(29, 0, 45, 1);
+    m_pChat->InitUserScrollBar(52, 0, 68, 1);
     g_pCGInterface->SetWindowReference(m_pChat, 1);
 
     m_pStartEndButton      = static_cast<CIFButton*>(m_resource.FindValueByKey(CONTROL_START_END, true));
@@ -690,16 +670,16 @@ char CIFStall::OnCreate(int nParam)
 
     m_pTitleText   = m_resource.FindValueByKey(CONTROL_TITLE, true);
     m_pMessageText = m_resource.FindValueByKey(CONTROL_MESSAGE, true);
-    m_pRowList     = m_resource.FindValueByKey(CONTROL_ROW_LIST, true);
+    m_pRowList     = static_cast<CIFScrollManager*>(m_resource.FindValueByKey(CONTROL_ROW_LIST, true));
     m_pStateText   = m_resource.FindValueByKey(CONTROL_STATE_TEXT, true);
     m_pStateIcon   = m_resource.FindValueByKey(CONTROL_STATE_ICON, true);
 
-    CIFScrollManager_ConfigureMargins(m_pRowList, 6, 6);
-    CIFScrollManager_SetScrollManagerWord(m_pRowList, 41);
-    CIFScrollManager_SetColumnCount(m_pRowList, 2);
-    CIFScrollManager_SetColumnSpacing(m_pRowList, 206);
-    CIFScrollManager_SetAlwaysShowScrollBar(m_pRowList, 0);
-    CIFScrollManager_SetAuxiliaryWord(m_pRowList, 10);
+    m_pRowList->ConfigureMargins(6, 6);
+    m_pRowList->SetRowHeight(41);
+    m_pRowList->SetColumnCount(2);
+    m_pRowList->SetColumnWidth(206);
+    m_pRowList->SetAlwaysShowScrollBar(0);
+    m_pRowList->SetVisibleItemCount(10);
 
     RECT rcRow = { 0, 0, 208, 44 };
     for ( int i = 0; i < ROW_COUNT; ++i )
@@ -708,7 +688,7 @@ char CIFStall::OnCreate(int nParam)
             CGWnd::CreateWnd(this, &g_CIFStallSlotRuntimeClass, &rcRow, CONTROL_ROW + i, 0));
         m_apRows[i]->SetPrimaryTextureName(LString(s_szRowPicture), 0, 0);
         m_apRows[i]->SetSlotIndex(i);
-        CIFScrollManager_InsertItem(m_pRowList, m_apRows[i], 1, 0);
+        m_pRowList->InsertItem(m_apRows[i], CIFScrollManager::INSERT_BACK, 0);
     }
     m_pSellRow = static_cast<CIFStallSlot*>(
         CGWnd::CreateWnd(this, &g_CIFStallSlotRuntimeClass, &rcRow, CONTROL_ROW + ROW_COUNT, 0));
@@ -718,27 +698,27 @@ char CIFStall::OnCreate(int nParam)
     SetMessage(DefaultOwnerMessage(), true);
     m_pStartEndButton->SetText(Text(L"UIIT_STT_START_STALL"));
 
-    m_apTabs = new CIFWnd*[TAB_COUNT];
+    m_apTabs = new CIFSelectableArea*[TAB_COUNT];
     for ( int i = 0; i < TAB_COUNT; ++i )
     {
         RECT rcMargins = { 0, 10, 0, 5 };
         RECT rcTab = { 83 * i + 28, 86, 80, 24 };
-        m_apTabs[i] = static_cast<CIFWnd*>(
+        m_apTabs[i] = static_cast<CIFSelectableArea*>(
             CGWnd::CreateWnd(this, &g_CIFSelectableAreaRuntimeClass, &rcTab, CONTROL_TAB + i, 0));
         m_apTabs[i]->SetClientMargins(&rcMargins);
         m_apTabs[i]->SetFontHandle(g_pMainFrame->GetFontHandle(0));
         m_apTabs[i]->SetFontOption(0);
-        CIFSelectableArea_SetStateTextures(m_apTabs[i], LString(s_szTabOn), LString(s_szTabOff), LString());
+        m_apTabs[i]->SetStateTextures(LString(s_szTabOn), LString(s_szTabOff), LString());
         const wchar_t* pszKey;
         if ( i )
         {
             pszKey = L"UIIT_STT_BUY_GOODS";
-            CIFSelectableArea_SetSelected(m_apTabs[i], 0);
+            m_apTabs[i]->SetSelected(0);
         }
         else
         {
             pszKey = L"UIIT_STT_SELL_GOODS";
-            CIFSelectableArea_SetSelected(m_apTabs[i], 1);
+            m_apTabs[i]->SetSelected(1);
         }
         m_apTabs[i]->SetText(g_TextStringManager.GetText(LWString(pszKey))->c_str());
     }
@@ -765,17 +745,17 @@ void CIFStall::RemoveChatUser(DWORD dwGID)
     if ( CIGIDObject* pObject = CIGIDObject::GetGidObject(dwGID) )
     {
         const LWString strName(pObject->m_strName);
-        CIFChatModule_RemoveUser(m_pChat, &strName);
+        m_pChat->RemoveUser(&strName);
         return;
     }
 
     // Unknown player: forget every user who is not around any more.
     LVector<LWString>::Type vecNames;
-    CIFChatModule_CollectUsers(m_pChat, &vecNames);
+    m_pChat->CollectUsers(&vecNames);
     for ( size_t i = 0; i < vecNames.size(); ++i )
     {
         if ( !CIGIDObject::GetGidObjectByName(vecNames[i]) )
-            CIFChatModule_RemoveUser(m_pChat, &vecNames[i]);
+            m_pChat->RemoveUser(&vecNames[i]);
     }
 }
 

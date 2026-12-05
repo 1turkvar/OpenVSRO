@@ -1,4 +1,7 @@
 #include "CIFStoreForPackage.h"
+#include "CIFCOS.h"
+#include "CIFSlotWithHelpForPackage.h"
+#include "CIFSelectableArea.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFSpinButtonCtrl.h"
 #include "CIFMessageBox.h"                      // SetParam / SetNumber / SetMessageText, MSGBOX_REPAIR_ALL
@@ -34,20 +37,8 @@ SGWndRuntimeClass g_CIFStoreForPackageRuntimeClass("CIFStoreForPackage", CIFStor
 // 0xDA8D58: the CIFStoreForPackage message map, walked by the unported dispatcher.
 extern BYTE g_CIFStoreForPackageMessageMap_DA8D58;
 
-extern SGWndRuntimeClass g_CIFSelectableAreaRuntimeClass;   // 0x00EE96C0  CIFSelectableArea
-
 // --- unported callees ---
 class CIFMainPopup;
-// CIFSelectableArea (unported): the selected / normal picture; the three state pictures.
-extern void (__thiscall* CIFSelectableArea_SetSelected)(CIFWnd* pArea, BYTE bSelected);                       // 0x64CC30
-extern void (__thiscall* CIFSelectableArea_SetStateTextures)(CIFWnd* pArea, LString strSelected,
-                                                             LString strNormal, LString strThird);          // 0x64CE30
-// CIFSlotWithHelpForPackage (unported): the store window kind, the slot mode, the slot number, the
-// package shown (NULL: none).
-extern void (__thiscall* CIFSlotWithHelpForPackage_SetParentWindowKind)(CIFWnd* pSlot, int nKind);            // 0x687ED0
-extern void (__thiscall* CIFSlotWithHelpForPackage_SetSlotMode)(CIFWnd* pSlot, BYTE byMode);                  // 0x687EF0
-extern void (__thiscall* CIFSlotWithHelpForPackage_SetItemId)(CIFWnd* pSlot, int nItemId);                    // 0x687F00
-extern void (__thiscall* CIFSlotWithHelpForPackage_SetPackage)(CIFWnd* pSlot, CSOPackageItem* pPackage);      // 0x68AEA0
 // CIFMainPopup (unported): the inventory / equipment panels.
 extern CGWnd*  (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                             // 0x6A1D20
 extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                              // 0x6A1D50
@@ -55,10 +46,6 @@ extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup); 
 extern int  (__thiscall* CIFEquipment_SumEquipmentRepairCost)(CIFWnd* pEquipment);                           // 0x6ABD50
 extern int  (__thiscall* CIFInventory_SumQuantityOfMatchingItems)(CGWnd* pInventory);                        // 0x6B6050
 extern void (__thiscall* CIFInventory_OpenSellDialog)(CGWnd* pInventory, CGWnd* pSlot, int nSlotKind);       // 0x6B07D0
-// CIFCOS (unported): the COS id shown, its item window is shown, its item window (+0x7D4).
-extern DWORD*           (__thiscall* CIFCOS_GetCosId)(CIFWnd* pCosWnd, DWORD* pdwOut);                       // 0x79F8E0
-extern BYTE             (__thiscall* CIFCOS_IsInventoryWindowVisible)(CIFWnd* pCosWnd);                      // 0x79F870
-extern CIFCOSInventory* (__thiscall* CIFCOS_GetInventoryWnd)(CIFWnd* pCosWnd);                               // 0x79F8C0
 // CIFCOSManager / CIFCOSStatus (unported): the status window of a COS; its pet details box.
 extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);            // 0x8106C0
 extern void    (__thiscall* CIFCOSStatus_ShowPetDetails)(CIFWnd* pStatus);                                   // 0x7A90F0
@@ -328,23 +315,23 @@ void CIFStoreForPackage::SetShopItem(int nTab, int nPage, int nIndex, CSOPackage
     pPackage->RefreshItems();
     if ( nTab == m_nCurTab && nPage == m_nCurPage )
     {
-        CIFWnd* pSlot = m_apPackageSlots[nIndex];
+        CIFSlotWithHelpForPackage* pSlot = m_apPackageSlots[nIndex];
         pSlot->SetPrimaryTextureName(PackageIcon(pPackage), 0, 0);
-        CIFSlotWithHelpForPackage_SetPackage(pSlot, pPackage);
+        pSlot->SetPackage(pPackage);
     }
 }
 
 void CIFStoreForPackage::ShowPackageSlot(int nIndex, CSOPackageItem* pPackage)
 {
-    CIFWnd* pSlot = m_apPackageSlots[nIndex];
+    CIFSlotWithHelpForPackage* pSlot = m_apPackageSlots[nIndex];
     if ( pPackage )
     {
-        CIFSlotWithHelpForPackage_SetPackage(pSlot, pPackage);
+        pSlot->SetPackage(pPackage);
         pSlot->SetPrimaryTextureName(PackageIcon(pPackage), 0, 0);
     }
     else
     {
-        CIFSlotWithHelpForPackage_SetPackage(pSlot, NULL);
+        pSlot->SetPackage(NULL);
         pSlot->SetPrimaryTextureName(LString(), 0, 0);
     }
 }
@@ -374,21 +361,21 @@ char CIFStoreForPackage::OnCreate(int nParam)
     m_pPageSpin = static_cast<CIFSpinButtonCtrl*>(m_resource.FindValueByKey(CONTROL_PAGE_SPIN, true));
 
     // The tabs: 56 x 24 at y 38 from x 16, the text inset 4 / 4 / 7 / 4.
-    m_apTabs = new CIFWnd*[TAB_COUNT];
+    m_apTabs = new CIFSelectableArea*[TAB_COUNT];
     for ( int i = 0; i < TAB_COUNT; ++i )
     {
         m_anTabIds[i] = -1;
         RECT rcTab = { 16 + 56 * i, 38, 56, 24 };
-        m_apTabs[i] = static_cast<CIFWnd*>(
+        m_apTabs[i] = static_cast<CIFSelectableArea*>(
             CGWnd::CreateWnd(this, &g_CIFSelectableAreaRuntimeClass, &rcTab, CONTROL_TAB + i, 0));
         RECT rcMargins = { 4, 4, 7, 4 };
         m_apTabs[i]->SetClientMargins(&rcMargins);
         m_apTabs[i]->SetFontHandle((int)m_fontContextHandle);
         m_apTabs[i]->SetLayoutValue1(1);
         m_apTabs[i]->SetLayoutValue2(1);
-        CIFSelectableArea_SetStateTextures(m_apTabs[i], LString(s_szTabOn), LString(s_szTabOff), LString());
+        m_apTabs[i]->SetStateTextures(LString(s_szTabOn), LString(s_szTabOff), LString());
     }
-    CIFSelectableArea_SetSelected(m_apTabs[0], 1);
+    m_apTabs[0]->SetSelected(1);
 
     for ( int nTab = 0; nTab < TAB_COUNT; ++nTab )
         for ( int nPage = 0; nPage < PAGES_PER_TAB; ++nPage )
@@ -398,13 +385,13 @@ char CIFStoreForPackage::OnCreate(int nParam)
                 m_apGoods[nTab][nPage][i]    = NULL;
             }
 
-    m_apPackageSlots = new CIFWnd*[SLOTS_PER_PAGE];
+    m_apPackageSlots = new CIFSlotWithHelpForPackage*[SLOTS_PER_PAGE];
     for ( int i = 0; i < SLOTS_PER_PAGE; ++i )
     {
-        m_apPackageSlots[i] = m_resource.FindValueByKey(CONTROL_PACKAGE + i, true);
-        CIFSlotWithHelpForPackage_SetParentWindowKind(m_apPackageSlots[i], SLOT_KIND_STORE);
-        CIFSlotWithHelpForPackage_SetSlotMode(m_apPackageSlots[i], 1);
-        CIFSlotWithHelpForPackage_SetItemId(m_apPackageSlots[i], i);
+        m_apPackageSlots[i] = static_cast<CIFSlotWithHelpForPackage*>(m_resource.FindValueByKey(CONTROL_PACKAGE + i, true));
+        m_apPackageSlots[i]->SetParentWindowKind(SLOT_KIND_STORE);
+        m_apPackageSlots[i]->SetSlotMode(1);
+        m_apPackageSlots[i]->SetItemId(i);
         // The tables were just cleared: every slot starts empty.
         ShowPackageSlot(i, m_apPackages[0][0][i]);
     }
@@ -421,9 +408,9 @@ int CIFStoreForPackage::SetVisible(unsigned char bVisible)
     {
         m_nCurTab  = 0;
         m_nCurPage = 0;
-        CIFSelectableArea_SetSelected(m_apTabs[0], 1);
+        m_apTabs[0]->SetSelected(1);
         for ( int i = 1; i < TAB_COUNT; ++i )
-            CIFSelectableArea_SetSelected(m_apTabs[i], 0);
+            m_apTabs[i]->SetSelected(0);
         m_pPageSpin->SetValue(0);
         m_pPageSpin->UpdateValueText();
         m_nCurPage = m_pPageSpin->GetValue();
@@ -488,7 +475,7 @@ void CIFStoreForPackage::OnTabClicked()
         return;
 
     for ( int i = 0; i < TAB_COUNT; ++i )
-        CIFSelectableArea_SetSelected(m_apTabs[i], i == nTab);
+        m_apTabs[i]->SetSelected(i == nTab);
 
     if ( nTab != m_nCurTab )
     {
@@ -593,8 +580,8 @@ void CIFStoreForPackage::UpdateSellAllButtonForCos()
     if ( !pCos )
         return;
     pCos->byField163D4 = 0;       // 0x99DDC0: the pet no longer trades at the store
-    if ( pCosWnd && CIFCOS_IsInventoryWindowVisible(pCosWnd) )
-        CIFCOS_GetInventoryWnd(pCosWnd)->UpdateSellAllButton(true);
+    if ( pCosWnd && static_cast<CIFCOS*>(pCosWnd)->IsInventoryWindowVisible() )
+        static_cast<CIFCOS*>(pCosWnd)->GetInventoryWnd()->UpdateSellAllButton(true);
 }
 
 // 0x6D4750
@@ -720,12 +707,12 @@ char CIFStoreForPackage::DefaultReject(CGWnd* pSource, int /*arg2*/, int /*nDept
         {
             CIFWnd* pCosWnd = g_pCGInterface->m_windows.FindValueByKey(WND_COS, true);
             DWORD dwCosId;
-            dwCosId = *CIFCOS_GetCosId(pCosWnd, &dwCosId);
+            dwCosId = *static_cast<CIFCOS*>(pCosWnd)->GetCosId(&dwCosId);
             // The COS is not checked for NULL.
             if ( g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosId)->byType == COS_TYPE_TRADE )
             {
-                if ( pCosWnd && CIFCOS_IsInventoryWindowVisible(pCosWnd) )
-                    CIFCOS_GetInventoryWnd(pCosWnd)->OpenSellItemDialog(pSlot, pSlot->GetSlotKind());
+                if ( pCosWnd && static_cast<CIFCOS*>(pCosWnd)->IsInventoryWindowVisible() )
+                    static_cast<CIFCOS*>(pCosWnd)->GetInventoryWnd()->OpenSellItemDialog(pSlot, pSlot->GetSlotKind());
                 return 1;
             }
         }

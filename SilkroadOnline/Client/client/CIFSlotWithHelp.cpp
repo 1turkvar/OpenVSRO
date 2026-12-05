@@ -1,4 +1,5 @@
 #include "CIFSlotWithHelp.h"
+#include "CIFSlotWithHelpForPackage.h"           // g_CIFSlotWithHelpForPackageRuntimeClass
 #include "SGWndRuntimeClass.h"
 #include "CTextureCache.h"                      // Acquire / ReleaseCachedTextureByName
 #include "CIFHelperBubbleWindow.h"              // SetTipText
@@ -138,8 +139,6 @@ extern CIFSlotWithHelp* (__thiscall* CIFInventory_GetSlotWnd)(CGWnd* pInventoryW
 // out of range.
 extern CIFSlotWithHelp* (__thiscall* CIFEquipment_GetEquipSlotWnd)(CGWnd* pEquipmentWnd, int nIndex);  // 0x6AB850
 extern CIFSlotWithHelp* (__thiscall* CIFEquipment_GetAvatarSlotWnd)(CGWnd* pEquipmentWnd, int nIndex); // 0x6AB780
-// 0x00EEA518: the CIFSlotWithHelpForPackage runtime-class record (unported class).
-extern SGWndRuntimeClass g_CIFSlotWithHelpForPackageRuntimeClass;
 // --- free helpers not ported yet ---
 // 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);

@@ -42,6 +42,11 @@ struct SInterfaceNetSenderView
     // 0x81D790 (index SendExchangeRequest): ask the selected player for an exchange (CGInterface hotkey
     // 1006 passes 0).
     void SendExchangeRequest(DWORD dwArg);
+    // 0x81D9A0 / 0x81DA40 / 0x81DAE0 (index SendPacket7082 / SendPacket7083 / SendOp7084): the exchange:
+    // lock the own offer / agree / cancel.
+    void SendExchangeLock();
+    void SendExchangeAgree();
+    void SendExchangeCancel();
     // 0x81DB80 (index SendOp3080Type1Value): request 0x3080 {1, byAnswer}, answer the exchange request.
     void SendExchangeAnswer(BYTE byAnswer);
     // 0x81DF20 (index SendOp70B1NameString): request 0x70B1 with the stall title *pTitle (ANSI).
