@@ -22,6 +22,7 @@
 #include "CIFMentorMatch.h"                     // the mentor match window (153)
 #include "CIFNewItemMall.h"                     // the new item mall window (167)
 #include "CIFNewItemMallShopSlot.h"              // FindMallItem
+#include "CIFSystemMessage.h"                    // the system message window (68)
 #include "CIFChatModule.h"                      // AppendWindowRefChat
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
@@ -121,11 +122,7 @@ extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);    
 extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
                                           const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
 extern void (__thiscall* CGlobalDataManager_ResetEntryValues)(CGlobalDataManager* pData);           // 0x9277F0
-// CIFSystemMessage (control 68): the channel filter and the line append.
-extern bool (__thiscall* CIFSystemMessage_IsMessageTypeEnabled)(CIFWnd* pWnd, int nType);          // 0x7B85F0
-extern void (__thiscall* CIFSystemMessage_AppendFilteredMessage)(CIFWnd* pWnd, int nAlpha, DWORD dwColor,
-                                                                 const wchar_t* pszText, int nArg4,
-                                                                 int nArg5);                       // 0x7B89E0
+// CIFSystemMessage (control 68, unported member): the (type, text id) message dispatch.
 extern void (__thiscall* CIFSystemMessage_DispatchSystemMessage)(CIFWnd* pWnd, char cType, int nTextId,
                                                                  DWORD dwColor, int nArg4, int nArg5); // 0x7B8B40
 // CIFFade (unported, record 0x00EECA34): the screen fade window; its colour at +0x36C.
@@ -811,11 +808,11 @@ DWORD CGInterface::GetGuildEmblemHandle(int nSide, WORD wGuildId)
 // notices (6) in light blue, the rest in beige.
 void CGInterface::ShowSystemMessageByType(int nType, const wchar_t* pszText)
 {
-    CIFWnd* pWnd = m_windows.FindValueByKey(CONTROL_SYSTEM_MESSAGE, true);
-    if ( !CIFSystemMessage_IsMessageTypeEnabled(pWnd, nType) )
+    CIFSystemMessage* pWnd = static_cast<CIFSystemMessage*>(m_windows.FindValueByKey(CONTROL_SYSTEM_MESSAGE, true));
+    if ( !pWnd->IsMessageTypeEnabled(nType) )
         return;
     const DWORD dwColor = ( nType == SYSTEM_MESSAGE_NOTICE ) ? COLOR_NOTICE : COLOR_DEFAULT;
-    CIFSystemMessage_AppendFilteredMessage(pWnd, SYSTEM_MESSAGE_ALPHA, dwColor, pszText, 0, 1);
+    pWnd->AppendFilteredMessage(SYSTEM_MESSAGE_ALPHA, dwColor, pszText, 0, 1);
 }
 
 // --- system messages and notices ---
@@ -891,7 +888,7 @@ void __cdecl CGInterface::ShowSystemMessageColorFormat(int nAlpha, DWORD dwColor
     vswprintf_s(szText, SYSTEM_MESSAGE_FORMAT_CHARS, pszFormat, args);
     va_end(args);
     if ( CIFWnd* pWnd = m_windows.FindValueByKey(CONTROL_SYSTEM_MESSAGE, true) )
-        CIFSystemMessage_AppendFilteredMessage(pWnd, nAlpha, dwColor, szText, 0, nArg5);
+        static_cast<CIFSystemMessage*>(pWnd)->AppendFilteredMessage(nAlpha, dwColor, szText, 0, nArg5);
 }
 
 // 0x77B580
