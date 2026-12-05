@@ -14,7 +14,7 @@
 #include "CIGIDObject.h"                        // GetGidObject
 #include "CCharacterDependentData.h"
 #include "SGuildMember.h"
-#include "SPartyMatchRequestView.h"
+#include "SMentorJoinRequest.h"
 #include "CGFontTexture.h"                      // the text width of a text-box row / label
 #include "SIFListItem.h"                        // the text-box rows
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
@@ -1568,9 +1568,9 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
 
     case MSGBOX_PARTYMATCH_JOIN:
     {
-        const SPartyMatchRequestView* pRequest = reinterpret_cast<const SPartyMatchRequestView*>(dwParam);
-        m_dwRequestParam1 = pRequest->dwParam1;
-        m_dwRequestParam2 = pRequest->dwParam2;
+        const SMentorJoinRequest* pRequest = reinterpret_cast<const SMentorJoinRequest*>(dwParam);
+        m_dwRequestParam1 = pRequest->dwRequestParam1;
+        m_dwRequestParam2 = pRequest->dwRequestParam2;
         SetText(UIText(L"UIIT_PAG_PARTYMATCH_JOINREQUEST"));
         SetExtentAlias(360, 215);
         m_pButtonOk->MoveTo(pos.x + 101, pos.y + 174);

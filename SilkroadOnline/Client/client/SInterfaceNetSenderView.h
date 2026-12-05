@@ -5,6 +5,7 @@
 
 struct SUIEventInfo;
 struct SPartyMatchRegistration;
+struct SMentorRegPacket;
 
 // SInterfaceNetSenderView: the object at 0xEECBF4 the interface packets are sent through (index:
 // "InterfaceNetSender", members of owner free). Unported; a view with the one method used here.
@@ -68,6 +69,12 @@ struct SInterfaceNetSenderView
     // 0x81D210 (index SendPacket306E): request 0x306E {dwRequestA, dwRequestB, byAnswer}, the party
     // leader answers a party match join request (CIFPartyMatchReqJoin: 0 refuse, 1 accept, 2 timed out).
     void SendPartyMatchJoinAnswer(DWORD dwRequestA, DWORD dwRequestB, BYTE byAnswer);
+    // 0x81D2F0 / 0x81D3B0 / 0x81D470 (index SendOp747C / SendOp747D / SendOp747E): the mentor match:
+    // request 0x747C {dwRegId} delete the own registration, 0x747D {byPage} the list page byPage,
+    // 0x747E {dwRegId} ask to join the training camp of registration dwRegId.
+    void SendMentorMatchDelete(DWORD dwRegId);
+    void SendMentorMatchListRequest(BYTE byPage);
+    void SendMentorMatchJoinRequest(DWORD dwRegId);
     // 0x81D530 (index SendOp347F): request 0x347F {dwRequestA, dwRequestB, bAccept}, answer the party
     // match join request.
     void SendPartyMatchJoinReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept);
@@ -175,6 +182,10 @@ struct SInterfaceNetSenderView
     // register / 0x706A edit the party match entry *pReg (written by 0x823C20).
     void SendPartyMatchRegister(const SPartyMatchRegistration* pReg);
     void SendPartyMatchUpdate(const SPartyMatchRegistration* pReg);
+    // 0x823EB0 / 0x823F70 (index SendOp747A / SendOp747B): request 0x747A register / 0x747B modify the
+    // mentor match registration *pReg (written by 0x823CC0).
+    void SendMentorMatchRegister(const SMentorRegPacket* pReg);
+    void SendMentorMatchUpdate(const SMentorRegPacket* pReg);
     // 0x821AE0 (index SendOp7461): request 0x7461, the stall network search: mode (1 first, 2 new,
     // 3 another page), the page, the item group and the class (CNIFStallNetwork::SendSearch).
     void SendStallNetworkSearch(BYTE byMode, BYTE byPage, DWORD dwGroupId, BYTE byClass);

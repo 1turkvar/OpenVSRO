@@ -13,6 +13,7 @@
 #include "ItemReuseDelayManager.h"
 #include "CSOItem.h"
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
+#include "CIFMentorMatch.h"                     // the mentor match window (153)
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
 #include "CNIFEnchantWnd.h"
@@ -1600,7 +1601,6 @@ extern void (__thiscall* CIFWholeChat_SetInventorySlot)(CIFWnd* pWnd, int nSlot)
 extern void (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, int nCount);           // 0x7EF400
 extern void (__thiscall* CIFGuildMasterElection_ResetListAndFill)(CIFWnd* pWnd, int nArg, int nIndex); // 0x709340
 extern BYTE (__thiscall* CIFRequestGuildWar_SetDialogMode)(CIFWnd* pWnd, BYTE byMode);           // 0x71B620
-extern BYTE (__thiscall* CIFMentorMatch_IsWnd200Open)(CIFWnd* pWnd);                             // 0x769530
 extern void (__thiscall* CIFJobAlias_SetMode)(CIFWnd* pWnd, BYTE byMode, int nArg);              // 0x74B6C0
 extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);                     // 0x74D2E0
 extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
@@ -2148,7 +2148,7 @@ void CGInterface::ToggleMentorMatchWnd(BYTE bOpen)
         m_windows.FindValueByKey(WND_MENTOR_MATCH, true)->SetVisible(1);
         OnWndToggled(m_windows.FindValueByKey(WND_MENTOR_MATCH, true));
     }
-    else if ( pWnd && !CIFMentorMatch_IsWnd200Open(pWnd) )
+    else if ( pWnd && !static_cast<CIFMentorMatch*>(pWnd)->IsJoinProgressOpen() )   // 0x769530
     {
         // Not while its sub window 200 is open; the controls go without a hide.
         PlayCloseSound();

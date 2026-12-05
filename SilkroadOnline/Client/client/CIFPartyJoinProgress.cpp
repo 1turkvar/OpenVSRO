@@ -2,6 +2,7 @@
 #include "CIFStatic.h"
 #include "CIFGauge.h"
 #include "CIFPartyMatch.h"
+#include "CIFMentorMatch.h"
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CGFXMainFrame.h"                      // g_pMainFrame (the font)
 #include "CTextStringManager.h"                 // g_TextStringManager
@@ -17,10 +18,6 @@ SGWndRuntimeClass g_CIFPartyJoinProgressRuntimeClass("CIFPartyJoinProgress", CIF
 
 // --- unported callees ---
 extern SGWndRuntimeClass g_CIFDragableAreaRuntimeClass;    // 0x00EEA6BC  CIFDragableArea
-// 0x770050 (the mentor match window 153, unported; index ShowJoinProgress2): its join progress shown /
-// closed (the two names are narrow here).
-extern void (__thiscall* CIFMentorMatch_ShowJoinProgress)(CIFWnd* pMentorMatch, char bShow, LString strRequester,
-                                                          LString strMaster);                         // 0x770050
 
 namespace
 {
@@ -164,7 +161,7 @@ void CIFPartyJoinProgress::OnTimer(DWORD dwTimerId)
     {
         CIFWnd* pMentorMatch = g_pCGInterface->m_windows.FindValueByKey(WND_MENTOR_MATCH, true);
         if ( pMentorMatch )
-            CIFMentorMatch_ShowJoinProgress(pMentorMatch, 0, LString(""), LString(""));
+            static_cast<CIFMentorMatch*>(pMentorMatch)->ShowJoinProgress(0, LString(""), LString(""));
     }
 }
 

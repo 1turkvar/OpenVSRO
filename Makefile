@@ -1756,6 +1756,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchReqJoin.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchRegister.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMentorMatch.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMentorMatchSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartySlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPractice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestInfoGuide.obj \
@@ -1957,6 +1959,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SShadowBatchList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPartyRegDataMgr.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CMentorRegData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CMentorRegDataMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCOSDataMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWorldMapGuideDataManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWorldMapGuideData.obj \

@@ -30223,3 +30223,98 @@ sro_client	0x7073a0	sub_7073A0	CIFSkillRemovalBox::OnDecrease
 sro_client	0x7073c0	sub_7073C0	CIFSkillRemovalBox::SetRemovalLimits
 sro_client	0x707600	sub_707600	CIFSkillRemovalBox::SetRemovalData
 sro_client	0x7077c0	sub_7077C0	CIFSkillRemovalBox::OnCreate
+sro_client	0x776160	sub_776160	CMentorRegData::CMentorRegData
+sro_client	0x776000	sub_776000	CMentorRegData::~CMentorRegData
+sro_client	0x7738b0	sub_7738B0	CMentorRegData::GetEntries
+sro_client	0x7759a0	sub_7759A0	CMentorRegData::AddEntry
+sro_client	0x775a50	sub_775A50	CMentorRegData::RemoveEntry
+sro_client	0x775aa0	sub_775AA0	CMentorRegData::FindEntry
+sro_client	0x772f00	sub_772F00	SMentorRegEntry::SMentorRegEntry
+sro_client	0x76f360	sub_76F360	SMentorRegEntry::SMentorRegEntry (copy, compiler-generated)
+sro_client	0x773160	sub_773160	SMentorRegEntry::operator= (compiler-generated)
+sro_client	0x76e290	sub_76E290	SMentorRegEntry::~SMentorRegEntry
+sro_client	0x7742e0	sub_7742E0	SMentorRegEntry::Reset
+sro_client	0x76f300	sub_76F300	SMentorRegPacket::SMentorRegPacket
+sro_client	0x76e2f0	sub_76E2F0	SMentorRegPacket::~SMentorRegPacket
+sro_client	0x776470	sub_776470	CMentorRegDataMgr::CMentorRegDataMgr
+sro_client	0x7760b0	sub_7760B0	CMentorRegDataMgr::~CMentorRegDataMgr
+sro_client	0x776200	sub_776200	CMentorRegDataMgr::Clear
+sro_client	0x7738c0	sub_7738C0	CMentorRegDataMgr::SetPageInfo
+sro_client	0x7738d0	sub_7738D0	CMentorRegDataMgr::GetEntry
+sro_client	0x7738e0	sub_7738E0	CMentorRegDataMgr::SetEntryValue14
+sro_client	0x7747c0	sub_7747C0	CMentorRegDataMgr::SetEntry
+sro_client	0x775b00	sub_775B00	CMentorRegDataMgr::FindPageRegistrations
+sro_client	0x775bc0	sub_775BC0	CMentorRegDataMgr::SetRegistration
+sro_client	0x776360	sub_776360	CMentorRegDataMgr::SetPageRegistrations
+sro_client	0x7761a0	sub_7761A0	CMemPool<CMentorRegData>::Delete (g_poolMentorRegData)
+sro_client	0x88e2d0	sub_88E2D0	CMemPool<CMentorRegData>::New (g_poolMentorRegData)
+sro_client	0x88f1b0	sub_88F1B0	SMentorJoinRequest::SMentorJoinRequest
+sro_client	0x88f110	sub_88F110	SMentorJoinRequest::SMentorJoinRequest (leading record part, inlined)
+sro_client	0x88f4d0	sub_88F4D0	SMentorJoinRequest::Read
+sro_client	0x772fd0	sub_772FD0	CIFMentorMatchSlot::CIFMentorMatchSlot
+sro_client	0x772f70	sub_772F70	CIFMentorMatchSlot::~CIFMentorMatchSlot
+sro_client	0x773040	sub_773040	CIFMentorMatchSlot::`scalar deleting destructor'
+sro_client	0x773060	sub_773060	CIFMentorMatchSlot::CreateObject
+sro_client	0x772d30	sub_772D30	CIFMentorMatchSlot::DestroyObject
+sro_client	0x772fa0	sub_772FA0	CIFMentorMatchSlot::GetClassMetadataAddress
+sro_client	0x772fc0	sub_772FC0	CIFMentorMatchSlot::GetClassMetadataValue
+sro_client	0x773840	sub_773840	CIFMentorMatchSlot::OnCreate
+sro_client	0x772d70	sub_772D70	CIFMentorMatchSlot::ShowTooltip
+sro_client	0x772d60	sub_772D60	CIFMentorMatchSlot::GetRegId
+sro_client	0x772e60	sub_772E60	CIFMentorMatchSlot::SetRaceText
+sro_client	0x7730d0	sub_7730D0	CIFMentorMatchSlot::SetSelected
+sro_client	0x7731e0	sub_7731E0	CIFMentorMatchSlot::SetHonorIcon
+sro_client	0x773320	sub_773320	CIFMentorMatchSlot::SetEntry
+sro_client	0x770850	sub_770850	CIFMentorMatch::CIFMentorMatch
+sro_client	0x76e5e0	sub_76E5E0	CIFMentorMatch::~CIFMentorMatch
+sro_client	0x76f180	sub_76F180	CIFMentorMatch::`scalar deleting destructor'
+sro_client	0x770ff0	sub_770FF0	CIFMentorMatch::CreateObject
+sro_client	0x7692e0	sub_7692E0	CIFMentorMatch::DestroyObject
+sro_client	0x76e690	sub_76E690	CIFMentorMatch::GetClassMetadataAddress
+sro_client	0x76e6b0	sub_76E6B0	CIFMentorMatch::GetClassMetadataValue
+sro_client	0x769360	sub_769360	CIFMentorMatch::GetSharedDispatchMetadata
+sro_client	0x769370	sub_769370	CIFMentorMatch::ReturnMinusOneForArgument
+sro_client	0x770f40	sub_770F40	CIFMentorMatch::OnTimer
+sro_client	0x770910	sub_770910	CIFMentorMatch::OnCreate
+sro_client	0x769950	sub_769950	CIFMentorMatch::OnMouseWheel
+sro_client	0x769f40	sub_769F40	CIFMentorMatch::CloseWindow
+sro_client	0x769f70	sub_769F70	CIFMentorMatch::OnRefreshButton
+sro_client	0x771990	sub_771990	CIFMentorMatch::OnSearchButton
+sro_client	0x770690	sub_770690	CIFMentorMatch::OnJoinButton
+sro_client	0x76f6d0	sub_76F6D0	CIFMentorMatch::OnWhisperButton
+sro_client	0x7693d0	sub_7693D0	CIFMentorMatch::OnRegisterButton
+sro_client	0x769470	sub_769470	CIFMentorMatch::OnEditButton
+sro_client	0x769510	sub_769510	CIFMentorMatch::OnDeleteButton
+sro_client	0x7727c0	sub_7727C0	CIFMentorMatch::OnSortColumn
+sro_client	0x770e40	sub_770E40	CIFMentorMatch::OnSelectRow
+sro_client	0x76fcc0	sub_76FCC0	CIFMentorMatch::OnMessageBoxResult
+sro_client	0x770f90	sub_770F90	CIFMentorMatch::OnScroll
+sro_client	0x769530	sub_769530	CIFMentorMatch::IsJoinProgressOpen
+sro_client	0x769930	sub_769930	CIFMentorMatch::RequestListPage
+sro_client	0x76f430	sub_76F430	CIFMentorMatch::RefreshButtonStates
+sro_client	0x76f7b0	sub_76F7B0	CIFMentorMatch::DeleteRegistrationIfCampFull
+sro_client	0x770050	sub_770050	CIFMentorMatch::ShowJoinProgress
+sro_client	0x770bc0	sub_770BC0	CIFMentorMatch::RefreshMemberRows
+sro_client	0x770dd0	sub_770DD0	CIFMentorMatch::ClearMatchLists
+sro_client	0x770ed0	sub_770ED0	CIFMentorMatch::RemoveMatchId
+sro_client	0x771060	sub_771060	CIFMentorMatch::AppendMatchId
+sro_client	0x771090	sub_771090	CIFMentorMatch::OnMatchListReceived
+sro_client	0x771270	sub_771270	CIFMentorMatch::FilterMatchList
+sro_client	0x769550	sub_769550	CIFMentorMatch LevelLess (file-local sort order)
+sro_client	0x7695b0	sub_7695B0	CIFMentorMatch LevelGreater (file-local sort order)
+sro_client	0x769610	sub_769610	CIFMentorMatch RaceLess (file-local sort order)
+sro_client	0x769670	sub_769670	CIFMentorMatch RaceGreater (file-local sort order)
+sro_client	0x7696d0	sub_7696D0	CIFMentorMatch MasterLess (file-local sort order)
+sro_client	0x769740	sub_769740	CIFMentorMatch MasterLess2 (file-local sort order)
+sro_client	0x7697b0	sub_7697B0	CIFMentorMatch Value14Less (file-local sort order)
+sro_client	0x769810	sub_769810	CIFMentorMatch Value14Greater (file-local sort order)
+sro_client	0x769870	sub_769870	CIFMentorMatch HonorLess (file-local sort order)
+sro_client	0x7698d0	sub_7698D0	CIFMentorMatch HonorGreater (file-local sort order)
+sro_client	0x7715f0	sub_7715F0	CIFMentorMatch MembersLess (file-local sort order)
+sro_client	0x7717c0	sub_7717C0	CIFMentorMatch MembersGreater (file-local sort order)
+sro_client	0x88df80	sub_88DF80	CNetProcessSecond::OnMentorMatchDeleted
+sro_client	0x8907f0	sub_8907F0	CNetProcessSecond::OnMentorMatchRegistered
+sro_client	0x890960	sub_890960	CNetProcessSecond::OnMentorMatchModified
+sro_client	0x890ab0	sub_890AB0	CNetProcessSecond::OnMentorMatchList
+sro_client	0x890fa0	sub_890FA0	CNetProcessSecond::OnMentorMatchJoinRequest
+sro_client	0x892c50	sub_892C50	CNetProcessSecond::OnMentorMatchJoinAnswer

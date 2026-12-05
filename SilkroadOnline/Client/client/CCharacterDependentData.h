@@ -6,7 +6,7 @@
 #include "CObjChild.h"
 #include "CPartyRegDataMgr.h"
 #include "SPartyInfo.h"
-#include "SRTDunBlockSet.h"
+#include "CMentorRegDataMgr.h"
 #include "SGuildInfo.h"
 #include "SCharacterDerivedStats.h"
 #include "SFriend.h"
@@ -267,7 +267,7 @@ public:
 public:
     SPartyInfo                                      m_party;                   // +0x020
     CPartyRegDataMgr                                m_partyReg;                // +0x080 (global 0xEEEC58)
-    SRTDunBlockSet                                  m_dunBlocks;               // +0x0DC
+    CMentorRegDataMgr                               m_mentorReg;               // +0x0DC (global 0xEEECB4)
     SGuildInfo                                      m_guild;                   // +0x148
     SCharacterDerivedStats                          m_derivedStats;            // +0x200 (uninitialised by
                                                                                //   the original; zeroed)
@@ -297,7 +297,7 @@ public:
 C_ASSERT(sizeof(CCharacterDependentData) == 0x33C);
 C_ASSERT(offsetof(CCharacterDependentData, m_party)                   == 0x020);
 C_ASSERT(offsetof(CCharacterDependentData, m_partyReg)                == 0x080);
-C_ASSERT(offsetof(CCharacterDependentData, m_dunBlocks)               == 0x0DC);
+C_ASSERT(offsetof(CCharacterDependentData, m_mentorReg)               == 0x0DC);
 C_ASSERT(offsetof(CCharacterDependentData, m_guild)                   == 0x148);
 C_ASSERT(offsetof(CCharacterDependentData, m_derivedStats)            == 0x200);
 C_ASSERT(offsetof(CCharacterDependentData, m_strLocalName)            == 0x224);

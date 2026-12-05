@@ -29,6 +29,13 @@
 #include "CNIFEventWord.h"
 #include "CNIFLetter.h"
 #include "ItemReuseDelayManager.h"
+#include "CIFMentorMatch.h"
+#include "CIFMessageBox.h"
+#include "CMessageBoxManager.h"
+#include "CMentorRegDataMgr.h"             // g_poolMentorRegData
+#include "SMentorJoinRequest.h"
+#include "Data/CCharacterData.h"           // SCharacterRecord (byCountry)
+#include "gfx/gfxmainframe/FrameTime.h"     // g_dwFrameTime
 
 // --- unported callees ---
 class CIFAction;                        // unported
@@ -124,6 +131,10 @@ namespace
     const BYTE  EMBLEM_UNION            = 2;
     const DWORD NO_EMBLEM               = (DWORD)-1;
 
+    const int   MESSAGE_TYPE_NOTICE     = 4;        // CGInterface::ShowSystemMessageByType
+    const int   SYSMSG_MENTOR_MATCH     = 29;       // CGInterface::ShowSystemMessage type of the mentor match
+    const int   CONTROL_MENTOR_MATCH    = 153;      // CGInterface panel (0x7996C0)
+
     // The text of the UIIT_ key pszKey.
     const LWString* Text(const wchar_t* pszKey)
     {
@@ -133,6 +144,20 @@ namespace
     CIFWnd* InterfaceWindow(int nId)
     {
         return g_pCGInterface->m_windows.FindValueByKey(nId, true);
+    }
+
+    // The mentor match window, when open (inlined 0x7996C0).
+    CIFMentorMatch* MentorMatchWnd()
+    {
+        return static_cast<CIFMentorMatch*>(InterfaceWindow(CONTROL_MENTOR_MATCH));
+    }
+
+    // The mentor match answers' result 2: a WORD text id (system message 29).
+    void ShowMentorMatchError(CMsgStreamBuffer* pMsg)
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(SYSMSG_MENTOR_MATCH, wError, kSystemMessageColor, 0, 1);
     }
 
     // Result 2 carries a WORD text id shown as a system message of nType; other results nothing.
@@ -209,12 +234,12 @@ namespace
         { 0xB461, &CNetProcessSecond::OnStallNetworkSearchResult },
         { 0xB463, &CNetProcessSecond::OnStallNetworkBuyResult },
         { 0xB462, &CNetProcessSecond::OnSkipByte },
-        { 0xB47A, NULL },  // 0x8907F0
-        { 0xB47B, NULL },  // 0x890960
-        { 0xB47C, NULL },  // 0x88DF80
-        { 0xB47D, NULL },  // 0x890AB0
-        { 0x747E, NULL },  // 0x890FA0
-        { 0xB47E, NULL },  // 0x892C50
+        { 0xB47A, &CNetProcessSecond::OnMentorMatchRegistered },
+        { 0xB47B, &CNetProcessSecond::OnMentorMatchModified },
+        { 0xB47C, &CNetProcessSecond::OnMentorMatchDeleted },
+        { 0xB47D, &CNetProcessSecond::OnMentorMatchList },
+        { 0x747E, &CNetProcessSecond::OnMentorMatchJoinRequest },
+        { 0xB47E, &CNetProcessSecond::OnMentorMatchJoinAnswer },
         { 0xB0FF, &CNetProcessSecond::OnFortressPositionGranted },
         { 0x3103, &CNetProcessSecond::OnFortressPositionChanged },
         { 0x385F, NULL },  // 0x895BB0
@@ -648,6 +673,42 @@ void CNetProcessSecond::OnSkipByte(CMsgStreamBuffer* pMsg)
     *pMsg >> byValue;
 }
 
+// 0x88DF80 [0xB47C]
+void CNetProcessSecond::OnMentorMatchDeleted(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        DWORD dwRegId = 0;
+        *pMsg >> dwRegId;
+        CMentorRegDataMgr& mentorReg = g_charDependentData.m_mentorReg;
+        if ( mentorReg.GetEntry()->dwRegId == dwRegId )
+            mentorReg.SetEntry(NULL);
+        else if ( CMentorRegData* pPage = mentorReg.GetCurrentPageRegistrations() )
+            pPage->RemoveEntry(dwRegId);
+        else
+            g_InterfaceNetSender.SendMentorMatchListRequest(mentorReg.m_byPage);
+        if ( CIFMentorMatch* pMentorMatch = MentorMatchWnd() )
+        {
+            pMentorMatch->RemoveMatchId(dwRegId);
+            pMentorMatch->RefreshMemberRows();
+            pMentorMatch->RefreshButtonStates();
+        }
+        // A delete made because the camp is full (CIFMentorMatch::DeleteRegistrationIfCampFull) reports
+        // its own text.
+        const BYTE byPullKind = CIFMentorMatch::s_byPullDeleteKind;
+        g_pCGInterface->ShowNotificationIfNonEmpty(Text(byPullKind == 1 || byPullKind == 2
+                                                            ? L"UIIT_STT_TC_MACHING_PULL_DELETE"
+                                                            : L"UIIT_STT_TC_MACHING_DELETE"));
+        CIFMentorMatch::s_byPullDeleteKind = 0;
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        ShowMentorMatchError(pMsg);
+    }
+}
+
 // 0x88E090 [0x3077]
 void CNetProcessSecond::OnCooldownList(CMsgStreamBuffer* pMsg)
 {
@@ -884,6 +945,134 @@ void CNetProcessSecond::OnGuildNickNameChanged(CMsgStreamBuffer* pMsg)
         pMember->strNickName = strWideNick;
 }
 
+// 0x8907F0 [0xB47A]
+void CNetProcessSecond::OnMentorMatchRegistered(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        SMentorRegPacket packet;
+        *pMsg >> packet.dwRegId >> packet.dwCampId >> packet.byRecruitKind >> packet.strMessage;
+        DWORD dwValue14 = 0;
+        *pMsg >> dwValue14;
+        CMentorRegDataMgr& mentorReg = g_charDependentData.m_mentorReg;
+        mentorReg.SetRegistration(&packet);
+        mentorReg.SetEntryValue14(dwValue14);
+        if ( CIFMentorMatch* pMentorMatch = MentorMatchWnd() )
+        {
+            pMentorMatch->RefreshMemberRows();
+            pMentorMatch->RefreshButtonStates();
+        }
+        g_pCGInterface->ShowNotificationIfNonEmpty(Text(L"UIIT_STT_TC_MACHING_ENTRY"));
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        ShowMentorMatchError(pMsg);
+    }
+}
+
+// 0x890960 [0xB47B]
+void CNetProcessSecond::OnMentorMatchModified(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        SMentorRegPacket packet;
+        *pMsg >> packet.dwRegId >> packet.dwCampId >> packet.byRecruitKind >> packet.strMessage;
+        g_charDependentData.m_mentorReg.SetRegistration(&packet);
+        if ( CIFMentorMatch* pMentorMatch = MentorMatchWnd() )
+        {
+            pMentorMatch->RefreshMemberRows();
+            pMentorMatch->RefreshButtonStates();
+        }
+        g_pCGInterface->ShowNotificationIfNonEmpty(Text(L"UIIT_STT_TC_MACHING_CORRECT"));
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        ShowMentorMatchError(pMsg);
+    }
+}
+
+// 0x890AB0 [0xB47D]
+void CNetProcessSecond::OnMentorMatchList(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        BYTE byPageCount = 0;
+        BYTE byPage = 0;
+        BYTE byCount = 0;
+        *pMsg >> byPageCount >> byPage >> byCount;
+        CMentorRegDataMgr& mentorReg = g_charDependentData.m_mentorReg;
+        mentorReg.SetPageInfo(byPage, byPageCount);
+
+        const LWString strOwnName = g_pLocalPlayer->GetCharName();
+        CMentorRegData* pPage = NULL;
+        if ( byCount )
+        {
+            pPage = g_poolMentorRegData.New();                  // 0x88E2D0
+            pPage->m_dwArrivalTime = g_dwFrameTime;
+        }
+        SMentorRegEntry entry;
+        bool bOwnFound = false;
+        for ( int i = 0; i < byCount; ++i )
+        {
+            SMentorRegPacket packet;
+            LString strName;
+            *pMsg >> packet.dwRegId >> packet.dwCampId >> packet.byRecruitKind >> packet.strMessage;
+            *pMsg >> entry.dwCampId >> entry.byLevel >> entry.byMaxLevel >> entry.dwRefObjId >> strName;
+            *pMsg >> entry.dwValue14 >> entry.byHonorLevel >> entry.dwGuardianCount >> entry.dwStudentCount;
+            MultiToWide(strName.c_str(), &entry.strName);
+            entry.dwRegId = packet.dwRegId;
+            entry.byRecruitKind = packet.byRecruitKind;
+            MultiToWide(packet.strMessage.c_str(), &entry.strMessage);
+            entry.byCountry = g_GlobalDataManager.GetCharacterData(entry.dwRefObjId)->byCountry;
+            // Only the first registration can be the own one; it is kept apart from the page.
+            if ( i == 0 && entry.strName == strOwnName )
+            {
+                mentorReg.SetEntry(&entry);
+                bOwnFound = true;
+            }
+            else if ( !bOwnFound || entry.strName != strOwnName )
+            {
+                pPage->AddEntry(&entry);
+            }
+        }
+        mentorReg.SetPageRegistrations(byPage, pPage);
+        if ( CIFMentorMatch* pMentorMatch = MentorMatchWnd() )
+        {
+            pMentorMatch->OnMatchListReceived();
+            pMentorMatch->RefreshButtonStates();
+        }
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        ShowMentorMatchError(pMsg);
+    }
+}
+
+// 0x88F4D0
+void SMentorJoinRequest::Read(CMsgStreamBuffer* pMsg)
+{
+    *pMsg >> dwValue00 >> dwValue04 >> byLevel >> byMaxLevel >> dwRefObjId >> strName;
+}
+
+// 0x890FA0 [0x747E]
+void CNetProcessSecond::OnMentorMatchJoinRequest(CMsgStreamBuffer* pMsg)
+{
+    SMentorJoinRequest request;
+    *pMsg >> request.dwRequestParam1 >> request.dwRequestParam2;
+    request.Read(pMsg);
+    // The box reads the request at once (CIFMessageBox::SetupMessageBox); the address does not outlive
+    // the call.
+    g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(g_pCGInterface, CIFMessageBox::MSGBOX_PARTYMATCH_JOIN,
+                                                             (DWORD)&request, 0,
+                                                             MultiToLWString(request.strName));   // 0x77F0A0
+}
+
 // 0x891080 [0x34D5]
 void CNetProcessSecond::OnSafeTradeState(CMsgStreamBuffer* pMsg)
 {
@@ -915,6 +1104,30 @@ void CNetProcessSecond::OnSafeTradeState(CMsgStreamBuffer* pMsg)
         if ( byError == SAFE_TRADE_ERROR_COUNT_LIMIT )
             g_pCGInterface->ShowSystemMessageByType(0, Text(L"UIIT_MSG_SAFETRADE_NUMBER_ERR_LIMIT")->c_str());
     }
+}
+
+// 0x892C50 [0xB47E]
+void CNetProcessSecond::OnMentorMatchJoinAnswer(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        BYTE byAnswer = 0;
+        *pMsg >> byAnswer;
+        if ( byAnswer == 1 )
+            g_pCGInterface->ShowNotificationIfNonEmpty(Text(L"UIIT_STT_TC_MACHING_COMPLETE"));
+        else if ( byAnswer == 0 )
+            g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_NOTICE, Text(L"UIIT_MSG_TC_JOIN_CANCEL")->c_str());
+        else if ( byAnswer == 2 )
+            g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_NOTICE, Text(L"UIIT_MSG_TC_JOIN_NOREPLY")->c_str());
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        ShowMentorMatchError(pMsg);
+    }
+    if ( CIFMentorMatch* pMentorMatch = MentorMatchWnd() )
+        pMentorMatch->ShowJoinProgress(0, LString(""), LString(""));
 }
 
 // 0x895530 [0xB30C]
