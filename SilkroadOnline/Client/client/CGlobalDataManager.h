@@ -218,6 +218,11 @@ public:
     SMagicOptionRecord*        GetMagicOptionRecord(DWORD dwId);                   // 0x938120
     // 0x926A20: the record of the magic option strName (a linear search of +0x458); NULL if none.
     SMagicOptionRecord*        FindMagicOptionByName(const LWString& strName);     // 0x926A20
+    // 0x926B30: the magic option strName of level nLevel (a linear search of +0x458); NULL if none.
+    SMagicOptionRecord*        FindMagicOptionByNameAndLevel(const LWString& strName, int nLevel); // 0x926B30
+    // 0x926C50 (index FindMagicOptionById): the magic option whose Param1 is nParam1 (a linear search of
+    // +0x458); NULL if none.
+    SMagicOptionRecord*        FindMagicOptionByParam1(int nParam1);               // 0x926C50
     // 0x926CD0 (index FindRecordByBytePair): the magicoptionassign.txt row of the item kind byTID3 /
     // byTID4 (list +0x620); NULL if none.
     SMagicOptionAssign*        FindMagicOptionAssign(BYTE byTID3, BYTE byTID4);    // 0x926CD0

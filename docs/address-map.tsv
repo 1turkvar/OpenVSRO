@@ -26834,3 +26834,7 @@ sro_client	0x93f770	sub_93F770	CGlobalDataManager::FindSkillInGroupByLevel
 sro_client	0x95f510	sub_95F510	CSkillData::HasActiveEffects
 sro_client	0x95f690	sub_95F690	CSkillData::AccumulateEffects
 sro_client	0x960b50	sub_960B50	CSkillData::AppendEffectDescription
+sro_client	0x926b30	sub_926B30	CGlobalDataManager::FindMagicOptionByNameAndLevel
+sro_client	0x926c50	sub_926C50	CGlobalDataManager::FindMagicOptionByParam1
+sro_client	0x670dd0	sub_670DD0	CIFSlotWithHelp::AppendMagicOptionHelp
+sro_client	0x6780c0	sub_6780C0	CIFSlotWithHelp::AppendMagicOptions

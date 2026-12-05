@@ -3807,10 +3807,6 @@ void CIFSlotWithHelp::AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble
 // The equipped set pieces of the local player's model (CCObjCharacter members, not ported yet).
 extern int   (__thiscall* CCObjCharacter_GetEquippedSetCount)(CCObjAnimation* pModel, DWORD dwSetId); // 0x6763E0
 extern DWORD (__thiscall* CCObjCharacter_GetEquippedSetMask)(CCObjAnimation* pModel, DWORD dwSetId);  // 0x676440
-// 0x926B30 (CGlobalDataManager, not ported yet): the magic option of a code name at a level.
-extern SMagicOptionRecord* (__thiscall* CGlobalDataManager_FindMagicOptionByNameAndLevel)(CGlobalDataManager* pMgr,
-                                                                                          const LWString* pName,
-                                                                                          int nLevel);   // 0x926B30
 
 // The text keys of a magic attribute (returned by FindAvatarAttributeDescription 0x669E20, a static
 // table; only these three strings are read here).
@@ -3891,8 +3887,8 @@ namespace
         {
             const SMagicOptGroupRecord* pGroup = *it;   // (0x97AF60 returns the node value itself)
             SMagicOptionRecord* pOption = g_GlobalDataManager.GetMagicOptionRecord(pGroup->dwValue24);
-            SMagicOptionRecord* pLevelled = CGlobalDataManager_FindMagicOptionByNameAndLevel(
-                &g_GlobalDataManager, &pOption->strMOptName128, pGroup->dwValue28);
+            SMagicOptionRecord* pLevelled = g_GlobalDataManager.FindMagicOptionByNameAndLevel(
+                pOption->strMOptName128, pGroup->dwValue28);
             const SMagicAttributeText* pText = FindAvatarAttributeDescription(pLevelled->strMOptName128);
             if ( pText->strAttrName.empty() )
                 continue;
@@ -4110,4 +4106,283 @@ void CIFSlotWithHelp::AppendGachaRewardHelp(CIFHelperBubbleWindow* pBubble)
     swprintf_s(szLine, 512, Text(L"UIIT_STT_GACHA_WIN_ITEM"), Text(pPrize->GetRecord()->strNameStrID), dwCount);
     pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
     pBubble->AddTextLine(LWString(kBlankLine), 0, kColorWhite, 0, 1);
+}
+
+// --- the magic option lines (AppendMagicOptionHelp, AppendMagicOptions) -----------------------------
+// 0x66A8C0 (free, cdecl, not ported yet): the avatar attribute line of the option strAttrName with
+// the value dwValue in the range wMin..wMax (bDetailed: with the percent); empty when the attribute
+// has no description.
+extern LWString __cdecl FormatAvatarAttributeDescription(LWString strAttrName, WORD wMax, WORD wMin,
+                                                         DWORD dwValue, bool bDetailed);   // 0x66A8C0
+
+namespace
+{
+    const DWORD kColorMagicOption = 0xFF00EEFF;   // the magic option lines of an item
+
+    // The value range of a magic option (inlined in 0x670DD0 / 0x6780C0): Param2..Param4 hold word
+    // pairs (high word first); the maximum is the last non-zero word of the run, the minimum the
+    // high word of Param2.
+    void GetMagicOptionRange(const SMagicOptionRecord* pOption, int* pnMax, int* pnMin)
+    {
+        int nMax = 0;
+        for ( int i = 1; i < 4; ++i )
+        {
+            const DWORD dwParam = (DWORD)pOption->anParam[i];
+            if ( !HIWORD(dwParam) )
+                break;
+            nMax = HIWORD(dwParam);
+            if ( !LOWORD(dwParam) )
+                break;
+            nMax = LOWORD(dwParam);
+        }
+        *pnMax = nMax;
+        *pnMin = HIWORD((DWORD)pOption->anParam[1]);
+    }
+}
+
+// 0x670DD0: the line of the magic option pOption with the value dwValue on an item of TypeID
+// wTypeBits and degree byDegree, in dwColor. nMax / nMin is the option's value range (the "+n%"
+// shown is the value's place in it); an option of another level than the item's class
+// ((degree - 1) / 3 + 1) is measured against the range of the option of that class. A bonus
+// option ('+' in AttrType) is formatted by its name (MATTR_*); job suit / avatar / devil spirit
+// items drop the "(+n%)" part, and avatar items get the attribute description line as well. A
+// penalty option ('-') is shown in red.
+void CIFSlotWithHelp::AppendMagicOptionHelp(CIFHelperBubbleWindow* pBubble, WORD wTypeBits, BYTE byDegree,
+                                            SMagicOptionRecord* pOption, int nMax, int nMin, DWORD dwValue,
+                                            DWORD dwColor)
+{
+    wchar_t szLine[128];
+    memset(szLine, 0, sizeof(szLine));
+    LWString strLine(L"");
+    if ( !pOption )
+        return;
+    const LWString& strName = pOption->strMOptName128;
+
+    if ( pOption->strAttrType.find(L'+') != LWString::npos )
+    {
+        const BYTE byClass = (BYTE)(((int)byDegree - 1) / 3 + 1);
+        if ( pOption->nMLevel != byClass )
+        {
+            SMagicOptionRecord* pClassOption = g_GlobalDataManager.FindMagicOptionByNameAndLevel(strName, byClass);
+            if ( !pClassOption )
+                return;
+            GetMagicOptionRange(pClassOption, &nMax, &nMin);
+        }
+        const double dMin   = (double)(WORD)nMin;
+        const double dRange = (double)(WORD)nMax - dMin;
+        int nPercent = (int)(((double)dwValue - dMin) / dRange * 100.0);
+        if ( nPercent < 0 )
+            nPercent = 0;
+        const int  nBaseStat     = HIWORD((DWORD)pOption->anParam[1]);   // the 3JOB options' fixed value
+        bool       bStripPercent = true;   // job suit / avatar / devil spirit items show no "(+n%)"
+
+        if ( strName == L"MATTR_STR" || strName == L"MATTR_STR_SET" )
+        {
+            if ( dwValue )
+                swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_STR"), dwValue, Text(L"PARAM_INCREASE"),
+                           nPercent);
+            else
+                swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_STR"), pOption->nMLevel,
+                           Text(L"PARAM_INCREASE"), (int)(((double)(DWORD)pOption->nMLevel - dMin) / dRange * 100.0));
+        }
+        else if ( strName == L"MATTR_INT" || strName == L"MATTR_INT_SET" )
+        {
+            if ( dwValue )
+                swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_INT"), dwValue, Text(L"PARAM_INCREASE"),
+                           nPercent);
+            else
+                swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_INT"), pOption->nMLevel,
+                           Text(L"PARAM_INCREASE"), (int)(((double)(DWORD)pOption->nMLevel - dMin) / dRange * 100.0));
+        }
+        else if ( strName == L"MATTR_APE" )
+            swprintf_s(szLine, 128, L"%s: %d %s", Text(L"PARAM_ATTR_ASSIMILATION"), dwValue, Text(L"UIIT_STT_COUNT"));
+        else if ( strName == L"MATTR_RESIST_FROSTBITE" )
+            swprintf_s(szLine, 128, L"%s,%s%s %d%% %s (+%d%%)", Text(L"PARAM_FZ"), Text(L"PARAM_FB"),
+                       Text(L"PARAM_HOUR"), dwValue, Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_ESHOCK" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_ES"), Text(L"PARAM_HOUR"), dwValue,
+                       Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_BURN" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_BU"), Text(L"PARAM_HOUR"), dwValue,
+                       Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_POISON" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_PS"), Text(L"PARAM_HOUR"), dwValue,
+                       Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_ZOMBIE" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_ZB"), Text(L"PARAM_HOUR"), dwValue,
+                       Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_ATHANASIA" )
+            swprintf_s(szLine, 128, L"%s(%d%s)", Text(L"PARAM_ATHANASIA"), dwValue, Text(L"UIIT_STT_COUNT"));
+        else if ( strName == L"MATTR_SOLID" )
+            swprintf_s(szLine, 128, L"%s(%d%s)", Text(L"PARAM_SOLID"), dwValue, Text(L"UIIT_STT_COUNT"));
+        else if ( strName == L"MATTR_LUCK" || strName == L"MATTR_LUCK_SET" )
+            swprintf_s(szLine, 128, L"%s(%d%s)", Text(L"PARAM_LUCK"), dwValue, Text(L"UIIT_STT_COUNT"));
+        else if ( strName == L"MATTR_DUR" || strName == L"MATTR_DUR_SET" )
+            swprintf_s(szLine, 128, L"%s %d%% %s (+%d%%)", Text(L"PARAM_DUR"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+        else if ( strName == L"MATTR_HR" )
+            swprintf_s(szLine, 128, L"%s %d%% %s (+%d%%)", Text(L"PARAM_HR"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+        else if ( strName == L"MATTR_EVADE_BLOCK" )
+            swprintf_s(szLine, 128, L"%s %d (+%d%%)", Text(L"PARAM_IGNORE_BLOCKING"), dwValue, nPercent);
+        else if ( strName == L"MATTR_EVADE_CRITICAL" )
+            swprintf_s(szLine, 128, L"%s %d (+%d%%)", Text(L"PARAM_EVADE_CRITICAL"), dwValue, nPercent);
+        else if ( strName == L"MATTR_ER" || strName == L"MATTR_ER_SET" )
+            swprintf_s(szLine, 128, L"%s %d%% %s (+%d%%)", Text(L"PARAM_ER"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+        else if ( strName == L"MATTR_HP" || strName == L"MATTR_HP_SET" )
+            swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_HP"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+        else if ( strName == L"MATTR_MP" || strName == L"MATTR_MP_SET" )
+            swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_MP"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+        else if ( strName == L"MATTR_ASTRAL" )
+            swprintf_s(szLine, 128, L"%s %d %s", Text(L"PARAM_ASTRAL"), dwValue, Text(L"UIIT_STT_COUNT"));
+        else if ( strName == L"MATTR_REINFORCE_ITEM" )
+        {
+            // the reinforcement (+Param3) for a time in ms
+            if ( dwValue < 60000 )
+                swprintf_s(szLine, 128, L"+%d %s(%d%s)", pOption->anParam[2], Text(L"PARAM_REINFORCE"),
+                           dwValue / 1000, Text(L"PARAM_SECOND"));
+            else
+                swprintf_s(szLine, 128, L"+%d %s(%d%s %d%s)", pOption->anParam[2], Text(L"PARAM_REINFORCE"),
+                           dwValue / 60000, Text(L"PARAM_MINUTE"), dwValue % 60000 / 1000, Text(L"PARAM_SECOND"));
+        }
+        else if ( strName == L"MATTR_STR_3JOB" )
+            swprintf_s(szLine, 128, L"%s %d %s", Text(L"PARAM_STR"), nBaseStat, Text(L"PARAM_INCREASE"));
+        else if ( strName == L"MATTR_INT_3JOB" )
+            swprintf_s(szLine, 128, L"%s %d %s", Text(L"PARAM_INT"), nBaseStat, Text(L"PARAM_INCREASE"));
+        else if ( strName == L"MATTR_STR_AVATAR" )
+            swprintf_s(szLine, 128, L"%s %d %s", Text(L"PARAM_STR"), dwValue ? dwValue : (DWORD)pOption->nMLevel,
+                       Text(L"PARAM_INCREASE"));
+        else if ( strName == L"MATTR_INT_AVATAR" )
+            swprintf_s(szLine, 128, L"%s %d %s", Text(L"PARAM_INT"), dwValue ? dwValue : (DWORD)pOption->nMLevel,
+                       Text(L"PARAM_INCREASE"));
+        else if ( strName == L"MATTR_REPAIR" )
+        {
+            // the repair count shown is one less (the lowered value also reaches the avatar line below)
+            dwValue = dwValue > 1 ? dwValue - 1 : 0;
+            swprintf_s(szLine, 128, L"%s (%d%s)", Text(L"PARAM_REPAIR"), dwValue, Text(L"UIIT_STT_COUNT"));
+        }
+        else if ( strName == L"MATTR_CRITICAL" )
+            swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_CRITICAL"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+        else if ( strName == L"MATTR_BLOCKRATE" )
+            swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_BLOCKING"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+        else if ( strName == L"MATTR_RESIST_STUN" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_STUN"), Text(L"UIIT_STT_PROBABILITY"),
+                       dwValue, Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_REGENHPMP" )
+            swprintf_s(szLine, 128, L"%s/%s %d%% %s (+%d%%)", Text(L"PARAM_HEAL_HP"), Text(L"PARAM_HEAL_MP"),
+                       dwValue, Text(L"PARAM_INCREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_CSMP" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_CURSIE_MP"), Text(L"UIIT_STT_PROBABILITY"),
+                       dwValue, Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_DISEASE" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_DISEASE"), Text(L"UIIT_STT_PROBABILITY"),
+                       dwValue, Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_SLEEP" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_SLEEP"), Text(L"UIIT_STT_PROBABILITY"),
+                       dwValue, Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_FEAR" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_FEAR"), Text(L"UIIT_STT_PROBABILITY"),
+                       dwValue, Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_NASRUN_HPNA" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s", Text(L"PARAM_MAX"), Text(L"PARAM_HP"), dwValue,
+                       Text(L"PARAM_INCREASE"));
+        else if ( strName == L"MATTR_NASRUN_MPNA" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s", Text(L"PARAM_MAX"), Text(L"PARAM_MP"), dwValue,
+                       Text(L"PARAM_INCREASE"));
+        else if ( strName == L"MATTR_NASRUN_UMDU" )
+        {
+            bStripPercent = false;
+            swprintf_s(szLine, 128, L"%d%% %s (+%d%%)", dwValue, Text(L"PARAM_NASRUN_UMDU"), nPercent);
+        }
+        else if ( strName == L"MATTR_NASRUN_BLOCKRATE" )
+            swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_BLOCKING"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+
+        strLine.assign(szLine);
+        const int nPercentPos = (int)strLine.find(L"+") - 1;   // the blank before "(+n%)"
+        const STypeID type(wTypeBits);
+        if ( type.IsItem() && type.GetTID2() == 1
+             && (type.GetTID3() == 7 || type.GetTID3() == 13 || type.GetTID3() == 14)
+             && bStripPercent && nPercentPos > 0 )
+            strLine.resize(nPercentPos);
+        if ( !strLine.empty() )
+            pBubble->AddTextLine(strLine, 0, dwColor, 0, dwColor == kColorWhite ? 1 : 3);
+        if ( STypeID(m_pItem->GetRefObjData()->wTypeBits).IsTypeId_3_1_13() )
+        {
+            strLine = FormatAvatarAttributeDescription(strName, (WORD)nMax, (WORD)nMin, dwValue, false);
+            if ( !strLine.empty() )
+                pBubble->AddTextLine(strLine, 0, dwColor, 0, 3);
+        }
+        return;
+    }
+
+    if ( pOption->strAttrType.find(L'-') == LWString::npos )
+        return;
+    if ( strName == L"MATTR_DEC_MAXDUR" )
+    {
+        // (an accessory gets an empty line)
+        if ( !STypeID(wTypeBits).IsAccessory() )
+            swprintf_s(szLine, 128, L"%s %d%% %s", Text(L"PARAM_MAX_DURABILITY"), dwValue, Text(L"PARAM_DECREASE"));
+    }
+    else if ( strName == L"MATTR_NOT_REPARABLE" )
+        swprintf_s(szLine, 128, L"%s (%s %d%% %s)", Text(L"PARAM_NOT_REPAIRABLE"), Text(L"PARAM_MAX_DURABILITY"),
+                   pOption->anParam[2], Text(L"PARAM_INCREASE"));
+    strLine.assign(szLine);
+    pBubble->AddTextLine(strLine, 0, kColorUnmet, 0, 3);
+}
+
+// 0x6780C0: the magic option lines of m_pItem (after a blank line, except on a devil spirit): its
+// magic parameters, or, for a free-gacha preview slot (kind 140), the 'M' terms of the gacha item
+// set that gives the item.
+void CIFSlotWithHelp::AppendMagicOptions(CIFHelperBubbleWindow* pBubble)
+{
+    CSOItem* pItem = m_pItem;
+    if ( !pItem )
+        return;
+    LWString strBlank(L" ");
+    if ( !pItem->GetMagicParamNum() && GetSubKind() != 140 )
+        return;
+    if ( !STypeID(pItem->GetRefObjData()->wTypeBits).IsTypeId_3_1_14() )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+
+    if ( GetSubKind() == 140 )
+    {
+        LMultiMap<BYTE, CGhachaItemSetData*>::Type& sets = g_GlobalDataManager.m_mapGhachaItemSet;   // 0x8CB950
+        for ( LMultiMap<BYTE, CGhachaItemSetData*>::Type::iterator it = sets.begin(); it != sets.end(); ++it )
+        {
+            CGhachaItemSetData* pSet = it->second;
+            if ( pItem->GetRefItemId() != pSet->m_token08 )   // 0x7422B0
+                continue;
+            const SGachaFreeParamView* pParam = reinterpret_cast<const SGachaFreeParamView*>(pSet->m_pFreeParam);
+            for ( size_t i = 0; i < pParam->vecTerms.size(); ++i )
+            {
+                const SGachaFreeParamTerm* pTerm = pParam->vecTerms[i];
+                if ( pTerm->byKind != 1 || pTerm->byCode != 'M' )
+                    continue;
+                // an 'M' term names its option by the option's first parameter (0x926C50)
+                SMagicOptionRecord* pOption = g_GlobalDataManager.FindMagicOptionByParam1(pTerm->dwOptionId);
+                int nMax, nMin;
+                GetMagicOptionRange(pOption, &nMax, &nMin);
+                AppendMagicOptionHelp(pBubble, pItem->GetRefObjData()->wTypeBits, pItem->GetRefObjData()->byExt1D0,
+                                      pOption, nMax, nMin, pTerm->dwValue, kColorMagicOption);
+            }
+            break;
+        }
+        return;
+    }
+
+    CSOItem::MagicParamMap* pParams = pItem->GetMagicParams();
+    for ( CSOItem::MagicParamMap::iterator it = pParams->begin(); it != pParams->end(); ++it )
+    {
+        SMagicOptionRecord* pOption = g_GlobalDataManager.FindMagicOption(it->first)->GetData();
+        int nMax, nMin;
+        GetMagicOptionRange(pOption, &nMax, &nMin);
+        AppendMagicOptionHelp(pBubble, pItem->GetRefObjData()->wTypeBits, pItem->GetRefObjData()->byExt1D0,
+                              pOption, nMax, nMin, it->second, kColorMagicOption);
+    }
 }

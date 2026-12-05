@@ -11,6 +11,7 @@ struct SGWndRuntimeClass;
 class CIFHelperBubbleWindow;
 class CItemReuseDelayManager;
 struct SItemRecord;
+struct SMagicOptionRecord;
 
 // CIFSlotWithHelp (RTTI .?AVCIFSlotWithHelp@@; source IFSlotWithHelp.cpp): the item / skill slot
 // widget of the inventory, storage, shop, stall, quick-bar and skill windows - an icon with the
@@ -373,6 +374,10 @@ public:
     char  AppendItemName(CIFHelperBubbleWindow* pBubble);                // 0x67A570 (1: a line was added)
     void  AppendItemRequirements(CIFHelperBubbleWindow* pBubble);        // 0x67EEC0
     void  AppendMagicOptions(CIFHelperBubbleWindow* pBubble);            // 0x6780C0
+    // 0x670DD0: the line of one magic option (pOption, value dwValue in nMin..nMax) of an item of
+    // TypeID wTypeBits and degree byDegree, in dwColor.
+    void  AppendMagicOptionHelp(CIFHelperBubbleWindow* pBubble, WORD wTypeBits, BYTE byDegree,
+                                SMagicOptionRecord* pOption, int nMax, int nMin, DWORD dwValue, DWORD dwColor);
     void  AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble);           // 0x6784A0
     void  AppendEquipmentStats(CIFHelperBubbleWindow* pBubble);          // 0x66C5B0
     // Parts of the equipment builders: the item type line (szLine: 256 characters, kept for the

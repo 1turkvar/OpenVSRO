@@ -2608,6 +2608,31 @@ SMagicOptionRecord* CGlobalDataManager::FindMagicOptionByName(const LWString& st
     return NULL;
 }
 
+// 0x926B30
+SMagicOptionRecord* CGlobalDataManager::FindMagicOptionByNameAndLevel(const LWString& strName, int nLevel)
+{
+    for (LMap<DWORD, CMagicOptionData*>::Type::iterator it = m_mapMagicOption.begin();
+         it != m_mapMagicOption.end(); ++it)
+    {
+        SMagicOptionRecord* pRecord = it->second->GetData();
+        if (pRecord->strMOptName128 == strName && pRecord->nMLevel == nLevel)
+            return pRecord;
+    }
+    return NULL;
+}
+
+// 0x926C50
+SMagicOptionRecord* CGlobalDataManager::FindMagicOptionByParam1(int nParam1)
+{
+    for (LMap<DWORD, CMagicOptionData*>::Type::iterator it = m_mapMagicOption.begin();
+         it != m_mapMagicOption.end(); ++it)
+    {
+        if (it->second->GetData()->anParam[0] == nParam1)
+            return it->second->GetData();
+    }
+    return NULL;
+}
+
 // 0x926CD0
 SMagicOptionAssign* CGlobalDataManager::FindMagicOptionAssign(BYTE byTID3, BYTE byTID4)
 {
