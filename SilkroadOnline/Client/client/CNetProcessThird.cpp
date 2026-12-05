@@ -1,5 +1,6 @@
 // CNetProcessThird.cpp: the third handler set of the game server's messages (see CNetProcessThird.h).
 #include "CNetProcessThird.h"
+#include "CIFMagicStateBoard.h"
 #include "MsgStreamBuffer.h"
 #include "CGInterface.h"                // g_pCGInterface
 #include "CGlobalDataManager.h"         // g_GlobalDataManager: the item mall stock
@@ -62,13 +63,6 @@
 extern void (__thiscall* CGInterface_ToggleIcon165)(CGInterface* pInterface, BYTE bShow);        // 0x799B90
 // CIFMagicStateBoard (unported; interface panel 22): the skill / item state maps (the original passes
 // the board in esi).
-extern void (__thiscall* CIFMagicStateBoard_AddSkillStateMapping)(CIFWnd* pBoard, DWORD dwId, DWORD dwKey,
-                                                                  BYTE byCount);                // 0x805230
-extern void (__thiscall* CIFMagicStateBoard_AddItemStateMapping)(CIFWnd* pBoard, DWORD dwId, DWORD dwKey); // 0x805290
-extern void (__thiscall* CIFMagicStateBoard_RemoveSkillStateMapping)(CIFWnd* pBoard, DWORD dwKey);  // 0x8052F0
-extern void (__thiscall* CIFMagicStateBoard_RemoveItemStateMapping)(CIFWnd* pBoard, DWORD dwKey);   // 0x805360
-extern void (__thiscall* CIFMagicStateBoard_RefreshSkillStateCount)(CIFWnd* pBoard, DWORD dwFirst,
-                                                                    DWORD dwSecond);              // 0x805480
 // 0x5359C0 (CIEventRuntimeObj, inside UpdateVisualState 0x535750): the event object shows byState.
 extern void (__thiscall* CIEventRuntimeObj_SetVisualState)(CIGIDObject* pObject, BYTE byState);  // 0x5359C0
 // SCOSInfo (unported members): the timed entries of a COS.
@@ -93,10 +87,6 @@ extern void (__thiscall* SCOSInfo_RemoveCooldown)(SCOSInfo* pCos, int bByKey, DW
 extern LString g_strCosInventoryBuffName;
 // 0x80A6F0 (CIFGrantMagicAttributeWnd, index OnAttributeRemoved).
 extern void (__thiscall* CIFGrantMagicAttributeWnd_OnAttributeRemoved)(CIFWnd* pWnd, DWORD dwRefItemId); // 0x80A6F0
-// 0x800030 (CIFMagicStateBoard, index HasState).
-extern bool (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId);   // 0x800030
-// 0x805430 (CIFMagicStateBoard, index DecrementSkillStateCount).
-extern void (__thiscall* CIFMagicStateBoard_DecrementSkillStateCount)(CIFWnd* pBoard, DWORD dwItemId); // 0x805430
 // 0x7B0440 (CIFCompositeItemWnd, index StartDelayForItem; interface panel 36).
 extern void (__thiscall* CIFCompositeItemWnd_StartDelayForItem)(CIFWnd* pWnd, DWORD dwItemId);   // 0x7B0440
 // 0x799460 (CGInterface, index ToggleIcon179): the event icon 179 of window 158 on (1) / off (0).
@@ -252,9 +242,9 @@ namespace
         }
     }
 
-    CIFWnd* MagicStateBoard()
+    CIFMagicStateBoard* MagicStateBoard()
     {
-        return g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true);
+        return static_cast<CIFMagicStateBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true));
     }
 
     // Result 2 carries a WORD text id shown as a system message of nType; other results nothing.
@@ -530,7 +520,7 @@ void CNetProcessThird::OnSkillStateAdded(CMsgStreamBuffer* pMsg)
     *pMsg >> dwValue;
     *pMsg >> dwKey;
     *pMsg >> byCount;
-    CIFMagicStateBoard_AddSkillStateMapping(MagicStateBoard(), dwId, dwKey, byCount);
+    MagicStateBoard()->AddSkillStateMapping(dwId, dwKey, byCount);
     g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_STATE, dwId, 1, dwValue, 0, 1, 0);
 }
 
@@ -552,7 +542,7 @@ void CNetProcessThird::OnSkillStateRemoved(CMsgStreamBuffer* pMsg)
     DWORD dwKey = 0;
     *pMsg >> dwId;
     *pMsg >> dwKey;
-    CIFMagicStateBoard_RemoveSkillStateMapping(MagicStateBoard(), dwKey);
+    MagicStateBoard()->RemoveSkillStateMapping(dwKey);
     g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_STATE, dwId, 0, 0, 0, 1, 0);
 }
 
@@ -563,7 +553,7 @@ void CNetProcessThird::OnSkillStateCount(CMsgStreamBuffer* pMsg)
     DWORD dwSecond = 0;
     *pMsg >> dwFirst;
     *pMsg >> dwSecond;
-    CIFMagicStateBoard_RefreshSkillStateCount(MagicStateBoard(), dwFirst, dwSecond);
+    MagicStateBoard()->RefreshSkillStateCount(dwFirst, dwSecond);
 }
 
 // 0x899480 [0x315C]
@@ -575,7 +565,7 @@ void CNetProcessThird::OnItemStateAdded(CMsgStreamBuffer* pMsg)
     *pMsg >> dwId;
     *pMsg >> dwUnused;
     *pMsg >> dwKey;
-    CIFMagicStateBoard_AddItemStateMapping(MagicStateBoard(), dwId, dwKey);
+    MagicStateBoard()->AddItemStateMapping(dwId, dwKey);
 }
 
 // 0x8994E0 [0x315D]: three DWORDs, dropped.
@@ -594,7 +584,7 @@ void CNetProcessThird::OnItemStateRemoved(CMsgStreamBuffer* pMsg)
     DWORD dwKey = 0;
     *pMsg >> dwUnused;
     *pMsg >> dwKey;
-    CIFMagicStateBoard_RemoveItemStateMapping(MagicStateBoard(), dwKey);
+    MagicStateBoard()->RemoveItemStateMapping(dwKey);
 }
 
 // 0x899580 [0xB160]: result 1 two DWORDs, 2 a byte; all dropped.
@@ -1408,7 +1398,7 @@ void CNetProcessThird::OnTrainingCampMemberBuffs(CMsgStreamBuffer* pMsg)
             *pMsg >> dwMinutes;
             *pMsg >> dwKey;
             *pMsg >> dwValue;
-            if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_HONOR_BUFF, dwKey) )
+            if ( MagicStateBoard()->HasState(INTERFACE_MESSAGE_HONOR_BUFF, dwKey) )
             {
                 g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_HONOR_BUFF, dwKey, 0, 0, 0, 1, 0);
                 g_charDependentData.EraseTrainingCampValue(dwKey);
@@ -1456,26 +1446,26 @@ void CNetProcessThird::OnFatigueTime(CMsgStreamBuffer* pMsg)
         g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL, 1,
                                       (WORD)(3600 * s_byStartHour - wPlayTime), 0, 1, 0);
         g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_100")->c_str());
-        if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF) )
+        if ( MagicStateBoard()->HasState(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF) )
             g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF, 0, 0, 0, 1, 0);
-        else if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE) )
+        else if ( MagicStateBoard()->HasState(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE) )
             g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE, 0, 0, 0, 1, 0);
         break;
     case FATIGUE_MODE_HALF:
         g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF, 1,
                                       (WORD)(3600 * s_byEndHour - wPlayTime), 0, 1, 0);
         g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_50")->c_str());
-        if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL) )
+        if ( MagicStateBoard()->HasState(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL) )
             g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL, 0, 0, 0, 1, 0);
-        else if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE) )
+        else if ( MagicStateBoard()->HasState(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE) )
             g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE, 0, 0, 0, 1, 0);
         break;
     case FATIGUE_MODE_NONE:
         g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE, 1, 0, 0, 1, 0);
         g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_0")->c_str());
-        if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL) )
+        if ( MagicStateBoard()->HasState(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL) )
             g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL, 0, 0, 0, 1, 0);
-        else if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF) )
+        else if ( MagicStateBoard()->HasState(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF) )
             g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF, 0, 0, 0, 1, 0);
         break;
     }
@@ -1910,7 +1900,7 @@ void CNetProcessThird::OnItemParamTimerEnded(CMsgStreamBuffer* pMsg)
     }
     if ( dwCode == ITEM_PARAM_CODE_PREU || dwCode == ITEM_PARAM_CODE_PRSU )
     {
-        if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_ITEM_TIMER, dwItemId) )
+        if ( MagicStateBoard()->HasState(INTERFACE_MESSAGE_ITEM_TIMER, dwItemId) )
             g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_ITEM_TIMER, dwItemId, 0, 0, 0, 1, 0);
     }
 }
@@ -2046,7 +2036,7 @@ void CNetProcessThird::OnSkillStateUsed(CMsgStreamBuffer* pMsg)
         DWORD dwItemId = 0;
         *pMsg >> dwItemId;                      // a DWORD first, overwritten by the item id
         *pMsg >> dwItemId;
-        CIFMagicStateBoard_DecrementSkillStateCount(MagicStateBoard(), dwItemId);
+        MagicStateBoard()->DecrementSkillStateCount(dwItemId);
         CIFCompositeItemWnd_StartDelayForItem(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COMPOSITE_ITEM, true),
                                               dwItemId);
     }
@@ -2212,7 +2202,7 @@ namespace
         for ( LMap<DWORD, STrainingCampValue*>::Type::iterator it = mapValues.begin(); it != mapValues.end(); ++it )
         {
             const DWORD dwKey = it->second->dwKey;
-            if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_HONOR_BUFF, dwKey) )
+            if ( MagicStateBoard()->HasState(INTERFACE_MESSAGE_HONOR_BUFF, dwKey) )
             {
                 g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_HONOR_BUFF, dwKey, 0, 0, 0, 1, 0);
                 g_charDependentData.EraseTrainingCampValue(dwKey);
@@ -2229,7 +2219,7 @@ namespace
         g_charDependentData.RemoveTrainingCampMember(dwMemberId);
         RefreshApprenticeShipPanel();
         CGInterface_RefreshWnd161(g_pCGInterface);
-        if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_HONOR_BUFF, dwMemberId) )
+        if ( MagicStateBoard()->HasState(INTERFACE_MESSAGE_HONOR_BUFF, dwMemberId) )
         {
             g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_HONOR_BUFF, dwMemberId, 0, 0, 0, 1, 0);
             g_charDependentData.EraseTrainingCampValue(dwMemberId);
@@ -2239,7 +2229,7 @@ namespace
     // The camp buff state (interface message 7) of the member dwMemberId is dropped.
     void RemoveCampBuffState(DWORD dwMemberId)
     {
-        if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_CAMP_BUFF, dwMemberId) )
+        if ( MagicStateBoard()->HasState(INTERFACE_MESSAGE_CAMP_BUFF, dwMemberId) )
             g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_CAMP_BUFF, dwMemberId, 0, 0, 0, 1, 0);
     }
 

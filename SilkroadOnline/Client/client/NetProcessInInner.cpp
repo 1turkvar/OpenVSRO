@@ -1,6 +1,7 @@
 // NetProcessInInner.cpp (D:\vss-od\Silkroad\Client\client\NetProcessInInner.cpp): the CNetProcessIn handlers of
 // the chat, the stalls and the character's own state.
 #include "CNetProcessIn.h"
+#include "CIFChatViewer.h"
 #include "MsgStreamBuffer.h"
 #include "CIGIDObject.h"
 #include "CICharactor.h"
@@ -53,8 +54,6 @@
 #include "Data/CRefShopdata.h"
 
 // --- unported callees ---
-// 0x7A9BB0 (CIFChatViewer, index StartChatCooldown): the chat input waits bySeconds.
-extern void (__thiscall* CIFChatViewer_StartChatCooldown)(CIFWnd* pChatViewer, BYTE bySeconds);    // 0x7A9BB0
 // 0xA56230 (free, index AttachHandleToActorActions): the health change nDelta (to nHealth) of pCharactor
 // for its running skill actions.
 extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int nHealth, int nDelta); // 0xA56230
@@ -156,7 +155,7 @@ void CNetProcessIn::OnChatCooldown(CMsgStreamBuffer* pMsg)
 {
     BYTE bySeconds = 0;
     *pMsg >> bySeconds;
-    CIFChatViewer_StartChatCooldown(g_pCGInterface->GetChatViewer(), bySeconds);
+    static_cast<CIFChatViewer*>(g_pCGInterface->GetChatViewer())->StartChatCooldown(bySeconds);
 }
 
 // 0x872040 [0xB0B1]

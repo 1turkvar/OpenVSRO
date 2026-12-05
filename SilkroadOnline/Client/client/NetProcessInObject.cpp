@@ -2,6 +2,7 @@
 // of the object spawns and the multi-message transfers collected in the chunk stream.
 #include "Landscape/MapEngine/SWorld.h"   // g_World (accessor 0x9EDD60 inlined; first: winsock2.h)
 #include "CNetProcessIn.h"
+#include "CIFMagicStateBoard.h"
 #include "MsgStreamBuffer.h"
 #include "CIGIDObject.h"
 #include "CICharactor.h"
@@ -94,8 +95,6 @@ extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, 
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
 // 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
 extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
-// 0x800030 (CIFMagicStateBoard, index HasState).
-extern bool (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId);  // 0x800030
 // 0x8CBA20 (CGlobalDataManager, index NotifyKind1): the level-up notification of byLevel.
 extern void (__thiscall* CGlobalDataManager_NotifyKind1)(CGlobalDataManager* pData, DWORD dwLevel); // 0x8CBA20
 // 0x799440 (CGInterface, inline in the original): the beginner guide icon 30006 (NIF 158).
@@ -1962,7 +1961,7 @@ void CNetProcessIn::OnExperienceGain(CMsgStreamBuffer* pMsg)
                 g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_CAMP, dwMemberId, 1, 0, 0, 1, 0);
             }
         }
-        else if ( CIFMagicStateBoard_HasState(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true),
+        else if ( static_cast<CIFMagicStateBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true))->HasState(
                                               INTERFACE_MESSAGE_CAMP, dwMemberId) )
         {
             g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_CAMP, dwMemberId, 0, 0, 0, 1, 0);

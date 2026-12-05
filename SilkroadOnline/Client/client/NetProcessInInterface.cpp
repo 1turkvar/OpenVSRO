@@ -149,8 +149,6 @@ extern LWString FormatInt(int nValue, int nGroupDigits, int nOption);           
 extern void (__thiscall* CIFRequestGuildWar_SetWarDetails)(CIFWnd* pWnd, LWString strGuildName, BYTE byWarKind,
                                                            DWORD dwValue1, DWORD dwValue2, DWORD dwValue3); // 0x71BF30
 extern void (__thiscall* CIFRequestGuildWar_SetParameter)(CIFWnd* pWnd, const char* pszName, DWORD dwValue); // 0x71BE10
-// 0x79A200 (CGInterface, index ClearModalEntry): the modal window list (0xEEC03C) drops dwWindowId.
-extern void (__thiscall* CGInterface_ClearModalEntry)(CGInterface* pInterface, DWORD dwWindowId);   // 0x79A200
 // 0x8CBA80 (CGlobalDataManager, index NotifyKind2): a quest was added.
 extern void (__thiscall* CGlobalDataManager_NotifyKind2)(CGlobalDataManager* pData, DWORD dwQuestId); // 0x8CBA80
 // 0x8CBA40 (CGlobalDataManager, index NotifyKind5): the job type change notification.
@@ -679,7 +677,7 @@ void CNetProcessIn::OnExchangeFailed(CMsgStreamBuffer* pMsg)
     if ( g_pCGInterface->m_by508 )                      // inline 0x777D70: the exchange window is open
         g_InterfaceNetSender.SendExchangeCancel();
     if ( g_pCGInterface->m_bHideStatusBars )            // inline 0x798DA0
-        CGInterface_ClearModalEntry(g_pCGInterface, GetExchangeWnd()->GetWindowId());
+        CGInterface::ForgetHiddenWindow(GetExchangeWnd()->GetWindowId());
     // The window must not be kept while it is hidden now (restored at the end).
     if ( !GetExchangeWnd()->IsKeepWhileHidden() )
         GetExchangeWnd()->SetKeepWhileHidden(1);

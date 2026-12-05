@@ -1,4 +1,5 @@
 #include "CIFPartyMatch.h"
+#include "CIFChatViewer.h"
 #include "CIFPartyJoinProgress.h"
 #include "CIFPartyMatchRegister.h"
 #include "CIFPartyMatchSlot.h"
@@ -39,8 +40,6 @@ BYTE CIFPartyMatch::s_bDeleteForReRegister = 0;
 // 0x8C1FB0 (free, index WStringLessNoCase): the case-insensitive order of two names.
 extern char (__cdecl* WStringLessNoCase)(const LWString* pLeft, const LWString* pRight);              // 0x8C1FB0
 // CIFChatViewer (interface window 1, unported; copied from CIFStallNetwork): whisper to a name.
-extern void   (__thiscall* CIFChatViewer_SetWhisperPrefix)(CIFWnd* pViewer, const LWString* pName);   // 0x7AB470
-extern CGWnd* (__thiscall* CIFChatViewer_GetInputWnd)(CIFWnd* pViewer);                              // 0x7A9B90
 
 namespace
 {
@@ -406,8 +405,8 @@ void CIFPartyMatch::OnWhisperButton()
     SPartyRegEntry* pEntry = pPage->FindEntry(dwRegId);
     if ( !pEntry )
         return;
-    CIFChatViewer_SetWhisperPrefix(g_pCGInterface->GetChatViewer(), &pEntry->strTitle);   // inlined 0x777D10
-    CIFChatViewer_GetInputWnd(g_pCGInterface->GetChatViewer())->SetFocusWindow();       // 0x7A9A70
+    static_cast<CIFChatViewer*>(g_pCGInterface->GetChatViewer())->SetWhisperPrefix(&pEntry->strTitle);   // inlined 0x777D10
+    static_cast<CIFChatViewer*>(g_pCGInterface->GetChatViewer())->GetInputEdit()->SetFocusWindow();       // 0x7A9A70
 }
 
 // 0x7387C0
