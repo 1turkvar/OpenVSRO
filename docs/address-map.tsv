@@ -25183,3 +25183,26 @@ sro_client	0x656cd0	sub_656CD0	CIFCheckBox::DispatchEnabledPhases (vslot 13)
 sro_client	0x656ce0	sub_656CE0	CIFCheckBox::DispatchInputTree (vslot 17)
 sro_client	0x656dc0	sub_656DC0	CIFCheckBox::SetEnabled
 sro_client	0x656ec0	sub_656EC0	CIFCheckBox::SetCheckImage
+sro_client	0x65a2b0	Construct	CIFVerticalScroll::CIFVerticalScroll
+sro_client	0x65a2f0	Destruct	CIFVerticalScroll::~CIFVerticalScroll
+sro_client	0x65a700	ScalarDeletingDestructor	CIFVerticalScroll::~CIFVerticalScroll (scalar deleting)
+sro_client	0x65a670	ScalarDeletingDestructorThunk	CIFVerticalScroll::~CIFVerticalScroll (CTextBoard thunk)
+sro_client	0x65a690	CreateCIFVerticalScroll	CIFVerticalScroll::CreateObject
+sro_client	0x65a280	DeleteCIFSliderCtrl	CIFVerticalScroll::DestroyObject
+sro_client	0x65a2e0	GetRuntimeClass	CIFVerticalScroll::GetClassMetadataAddress (vslot 0)
+sro_client	0x65a680	GetRuntimeClassValue	CIFVerticalScroll::GetClassMetadataValue (vslot 1)
+sro_client	0x65a2a0	GetMessageMap	CIFVerticalScroll::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x65a9c0	OnCreate	CIFVerticalScroll::OnCreate (vslot 10)
+sro_client	0x65a310	SetChildrenEnabled	CIFVerticalScroll::SetChildrenEnabled (vslot 49)
+sro_client	0x65aac0	Render	CIFVerticalScroll::DrawPrimaryTexture (CTextBoard vslot 11)
+sro_client	0x65a350	OnScrollUp	CIFVerticalScroll::ScrollUp
+sro_client	0x65a370	OnScrollDown	CIFVerticalScroll::ScrollDown
+sro_client	0x65a720	ScrollToCursor	CIFVerticalScroll::ScrollToCursor
+sro_client	0x65a390	Initialize	CIFVerticalScroll::Initialize
+sro_client	0x65a430	FitVerticalTrack	CIFVerticalScroll::FitVerticalTrack
+sro_client	0x65a500	SetVerticalExtent	CIFVerticalScroll::SetTrackLength
+sro_client	0x65a5a0	ScrollBackward	CIFVerticalScroll::ScrollBackward
+sro_client	0x65a590	SetByteField0x3B8	CIFVerticalScroll::SetDrawTrack (inline)
+sro_client	0x65a7e0	SetDecrementTexture	CIFVerticalScroll::SetUpTexture
+sro_client	0x65a880	SetIncrementTexture	CIFVerticalScroll::SetDownTexture
+sro_client	0x65a920	SetThumbTexture	CIFVerticalScroll::SetThumbTexture
