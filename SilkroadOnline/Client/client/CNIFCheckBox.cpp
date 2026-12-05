@@ -122,6 +122,15 @@ void CNIFCheckBox::SetEnabled(bool bEnabled)
     SetAlpha(bEnabled ? kEnabledAlpha : kDisabledAlpha);
 }
 
+// 0x482CB0
+void CNIFCheckBox::SetChecked(unsigned char bChecked)
+{
+    if ( !m_bEnabled )
+        return;
+    m_bChecked = bChecked & 1;
+    m_pCheckMark->SetVisible(m_bChecked ? 1 : 0);
+}
+
 // 0x482BD0
 void CNIFCheckBox::SetCheckMarkTexture(LString strName)
 {

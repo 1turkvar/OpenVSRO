@@ -25674,3 +25674,17 @@ sro_client	0x589390	sub_589390	CNIFCollectionThemeSlot::GetSharedDispatchMetadat
 sro_client	0x58dcc0	sub_58DCC0	CNIFCollectionThemeSlot::DispatchInputTree
 sro_client	0x58e890	sub_58E890	CNIFCollectionThemeSlot::OnBindControls
 sro_client	0x58b790	sub_58B790	CNIFCollectionThemeSlot::SetTheme
+sro_client	0x482cb0	sub_482CB0	CNIFCheckBox::SetChecked
+sro_client	0x5c9100	sub_5C9100	CNIFMultiLetterSlot::CNIFMultiLetterSlot
+sro_client	0x5c9140	sub_5C9140	CNIFMultiLetterSlot::~CNIFMultiLetterSlot
+sro_client	0x5c9610	sub_5C9610	CNIFMultiLetterSlot::`scalar deleting destructor'
+sro_client	0x5c9580	sub_5C9580	CNIFMultiLetterSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5c95a0	sub_5C95A0	CNIFMultiLetterSlot::CreateObject
+sro_client	0x5c9050	sub_5C9050	CNIFMultiLetterSlot::DestroyObject
+sro_client	0x5c9130	sub_5C9130	CNIFMultiLetterSlot::GetClassMetadataAddress
+sro_client	0x5c9590	sub_5C9590	CNIFMultiLetterSlot::GetClassMetadataValue
+sro_client	0x5c90f0	sub_5C90F0	CNIFMultiLetterSlot::GetSharedDispatchMetadata
+sro_client	0x5cc020	sub_5CC020	CNIFMultiLetterSlot::OnBindControls
+sro_client	0x5cb680	sub_5CB680	CNIFMultiLetterSlot::OnCheckToggled
+sro_client	0x5c9890	sub_5C9890	CNIFMultiLetterSlot::SetAllianceGuild
+sro_client	0x5ca320	sub_5CA320	CNIFMultiLetterSlot::SetGuildMember
