@@ -26714,3 +26714,25 @@ sro_client	0x588410	sub_588410	CNIFBlockWnd::AddPermanentName
 sro_client	0x5887e0	sub_5887E0	CNIFBlockWnd::OnServerBlockResult
 sro_client	0x588900	sub_588900	CNIFBlockWnd::LoadPermanentList
 sro_client	0x588ac0	sub_588AC0	CNIFBlockWnd::OnInputBoxResult
+sro_client	0x5a9a60	sub_5A9A60	CNIFGuildGrantPow::DestroyObject
+sro_client	0x5a9ad0	sub_5A9AD0	CNIFGuildGrantPow::GetSharedDispatchMetadata
+sro_client	0x5a9ae0	sub_5A9AE0	CNIFGuildGrantPow::OnBindControls
+sro_client	0x5aaf00	sub_5AAF00	CNIFGuildGrantPow::~CNIFGuildGrantPow
+sro_client	0x5aafe0	sub_5AAFE0	CNIFGuildGrantPow::GetClassMetadataAddress
+sro_client	0x5ab000	sub_5AB000	CNIFGuildGrantPow::GetClassMetadataValue
+sro_client	0x5ab070	sub_5AB070	CNIFGuildGrantPow::`scalar deleting destructor'
+sro_client	0x5ab0f0	sub_5AB0F0	CNIFGuildGrantPow::ShowPageCounterText
+sro_client	0x5abf90	sub_5ABF90	CNIFGuildGrantPow::CountCheckedEntries
+sro_client	0x5ac000	sub_5AC000	CNIFGuildGrantPow::SetRowsEditable
+sro_client	0x5ac060	sub_5AC060	CNIFGuildGrantPow::GetStoredFlagsForId
+sro_client	0x5ac0e0	sub_5AC0E0	CNIFGuildGrantPow::SetStoredFlagsForId
+sro_client	0x5ac150	sub_5AC150	CNIFGuildGrantPowSlot::SetMember
+sro_client	0x5ac8d0	sub_5AC8D0	CNIFGuildGrantPow::RefreshRows
+sro_client	0x5ac9b0	sub_5AC9B0	CNIFGuildGrantPow::OnScrollChanged
+sro_client	0x5ac9d0	sub_5AC9D0	CNIFGuildGrantPow::OnMouseWheel
+sro_client	0x5acbe0	sub_5ACBE0	CNIFGuildGrantPow::CNIFGuildGrantPow
+sro_client	0x5acdf0	sub_5ACDF0	CNIFGuildGrantPow::CreateObject
+sro_client	0x5ace60	sub_5ACE60	CNIFGuildGrantPow::SendChangedRights
+sro_client	0x5ad140	sub_5AD140	CNIFGuildGrantPow::RegisterSlot
+sro_client	0x5ad250	sub_5AD250	CNIFGuildGrantPow::OnButtonClicked
+sro_client	0x5ad320	sub_5AD320	CNIFGuildGrantPow::RebuildEntryList
