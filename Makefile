@@ -1994,6 +1994,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMenuButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniQuestSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniQuestWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGPHistoryWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMultiLetter.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopup.obj \

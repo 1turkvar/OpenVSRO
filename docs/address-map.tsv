@@ -28581,3 +28581,18 @@ sro_client	0x5822b0	sub_5822B0	CNIFBattleArenaGuildWnd::OnSelectGuildMember
 sro_client	0x582310	sub_582310	CNIFBattleArenaGuildWnd::OnSelectArenaMember
 sro_client	0x582920	sub_582920	CNIFBattleArenaGuildWnd::OnGuildMembersScrolled
 sro_client	0x582980	sub_582980	CNIFBattleArenaGuildWnd::OnArenaMembersScrolled
+sro_client	0x5ba1f0	sub_5BA1F0	CNIFGPHistoryWnd::CNIFGPHistoryWnd
+sro_client	0x5ba000	sub_5BA000	CNIFGPHistoryWnd::~CNIFGPHistoryWnd
+sro_client	0x5ba280	sub_5BA280	CNIFGPHistoryWnd::`scalar deleting destructor'
+sro_client	0x5ba0b0	sub_5BA0B0	CNIFGPHistoryWnd::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5ba2a0	sub_5BA2A0	CNIFGPHistoryWnd::CreateObject
+sro_client	0x5b3b20	sub_5B3B20	CNIFGPHistoryWnd::DestroyObject
+sro_client	0x5ba0a0	sub_5BA0A0	CNIFGPHistoryWnd::GetClassMetadataAddress
+sro_client	0x5ba0c0	sub_5BA0C0	CNIFGPHistoryWnd::GetClassMetadataValue
+sro_client	0x5b3ea0	sub_5B3EA0	CNIFGPHistoryWnd::GetSharedDispatchMetadata
+sro_client	0x5b3eb0	sub_5B3EB0	CNIFGPHistoryWnd::OnMouseWheel
+sro_client	0x5b3f10	sub_5B3F10	CNIFGPHistoryWnd::CloseWindow
+sro_client	0x5b3ef0	sub_5B3EF0	CNIFGPHistoryWnd::HideAndClearHistory
+sro_client	0x5ba0d0	sub_5BA0D0	CNIFGPHistoryWnd::OnCreate
+sro_client	0x5b9d70	sub_5B9D70	CNIFGPHistoryWnd::InitializeHistoryLabels
+sro_client	0x5b9b30	sub_5B9B30	CNIFGPHistoryWnd::AddHistoryEntry
