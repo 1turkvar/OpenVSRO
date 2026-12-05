@@ -1431,6 +1431,29 @@ bool CGInterface::LoadCommandDefinitions()
     return true;
 }
 
+// 0x78BEA0. The command is the first token of the line, its leading '/' included (config\command.txt
+// names start with it); only the second token is handed back as an argument.
+int CGInterface::ResolveSlashCommand(const wchar_t* pszLine, int* pnUnused, LVector<LWString>::Type* pArgs)
+{
+    if ( pszLine[0] != L'/' )
+        return -1;
+
+    CStringProcessW line;
+    line.Attach(const_cast<wchar_t*>(pszLine));
+    STRING_SEPARATORS_W separators;
+    separators.AddSeparator(L'\t').AddSeparator(L'\r').AddSeparator(L' ');
+
+    LWString strToken;
+    if ( !line.ReadToken(&strToken, &separators, true, false) )
+        return -1;
+    LHashMap<LWString, DWORD>::Type::iterator it = m_hashCommandIds.find(strToken);
+    if ( it == m_hashCommandIds.end() )
+        return -1;
+    if ( line.ReadToken(&strToken, &separators, true, false) && !strToken.empty() )
+        pArgs->push_back(strToken);
+    return (int)it->second;
+}
+
 // 0x77BA50
 BYTE* CGInterface::GetFatigueThresholds()
 {
@@ -5349,18 +5372,6 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
 
 // --- the left click, the item mall purchase and the message box answers ---
 
-// 0x78F8D0 (CGInterface, index MovePlayerFromMouse; unported): move the player to the click of pMsg;
-// bTarget approaches the object m_dw634 (to within m_f638), nMode 0 / 2 the action on arrival.
-extern void  (__thiscall* CGInterface_MovePlayerFromMouse)(CGInterface* pInterface, const MSG* pMsg,
-                                                            int bTarget, int nMode);                   // 0x78F8D0
-// 0x780EE0 (CGInterface, index OnTargetChanged; unported): the target windows follow dwObjectId.
-extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
-// 0x788FB0 (CGInterface, index RemoveTargetHighlights; unported): drop the entity dwEntityId from
-// m_listTargetHighlights.
-extern void  (__thiscall* CGInterface_RemoveTargetHighlights)(CGInterface* pInterface, DWORD dwEntityId); // 0x788FB0
-// 0x7890C0 (CGInterface, index ClearPendingObjectList; unported)
-extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
-
 // CImitationObj (unported; base CIGIDObject): the placement preview of an item targeting.
 extern SGWndRuntimeClass g_CImitationObjRuntimeClass;   // 0x00EEF64C
 
@@ -5525,14 +5536,14 @@ void CGInterface::HandleLeftClick(const MSG* pMsg)
             pObject = NULL;
     }
     if ( pObject == g_pLocalPlayer && !(g_pLocalPlayer->m_wActiveStates & kStateBit0) )
-        CGInterface_OnTargetChanged(this, g_pLocalPlayer->m_dwGID);
+        OnTargetChanged(g_pLocalPlayer->m_dwGID);
 
     if ( !pObject )
     {
         // a click on the ground
         if ( m_nTargetingMode == kTargetingModeItem )
         {
-            CGInterface_ClearPendingObjectList(this);
+            ClearTargetHighlights();
             SetTargetingMode(0);
         }
         if ( m_windows.FindValueByKey(WND_NPC, true)->IsVisible() )
@@ -5541,7 +5552,7 @@ void CGInterface::HandleLeftClick(const MSG* pMsg)
         entry.byUnknown0 = 0;
         entry.dwUnknown1 = 0;
         entry.byUnknown5 = 0;
-        CGInterface_MovePlayerFromMouse(this, pMsg, 0, 0);
+        MovePlayerFromMouse(pMsg, 0, 0);
 
         // resume the world map's suspended auto move
         CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(GetWorldMapWnd());
@@ -5560,12 +5571,12 @@ void CGInterface::HandleLeftClick(const MSG* pMsg)
         {
             if ( m_nTargetingMode == kTargetingModeItem )
             {
-                CGInterface_RemoveTargetHighlights(this, pObject->m_dwEntityId);
+                RemoveTargetHighlights(pObject->m_dwEntityId);
                 m_pTargetingObject->BeginItemTargeting(m_nTargetingContext);
             }
             return;
         }
-        CGInterface_ClearPendingObjectList(this);
+        ClearTargetHighlights();
         SetTargetingMode(0);
     }
 
@@ -5580,7 +5591,7 @@ void CGInterface::HandleLeftClick(const MSG* pMsg)
         m_f63C = kApproachStep;
         m_f638 = kTeleportApproach;
         m_dw634 = dwId;
-        CGInterface_MovePlayerFromMouse(this, pMsg, 1, 0);
+        MovePlayerFromMouse(pMsg, 1, 0);
         return;
     }
 
@@ -5633,7 +5644,7 @@ void CGInterface::HandleLeftClick(const MSG* pMsg)
                 m_f63C = kApproachStep;
                 m_dw634 = dwId;
                 m_f638 = kStallApproach;
-                CGInterface_MovePlayerFromMouse(this, pMsg, 1, 2);
+                MovePlayerFromMouse(pMsg, 1, 2);
             }
             else
             {
@@ -5655,7 +5666,7 @@ void CGInterface::HandleLeftClick(const MSG* pMsg)
     m_f63C = kApproachStep;
     m_f638 = kNpcTalkRange;
     m_dw634 = dwId;
-    CGInterface_MovePlayerFromMouse(this, pMsg, 1, 0);
+    MovePlayerFromMouse(pMsg, 1, 0);
 }
 
 // 0x7978A0
@@ -6558,6 +6569,100 @@ void CGInterface::RequestStopMovement()
         SendNetMessage(&msg);
     }
     s_dwLastRequest = g_dwFrameTime;
+}
+
+namespace
+{
+    const WORD  kStateSitting          = 0x0040;   // CICharactor::m_wActiveStates bit of state 6
+    const WORD  kStateMoving           = 0x0200;   // state 9: the character walks
+    const DWORD TIMER_HEADING_MOVE     = 7;        // the move along a heading (also the arrow keys)
+    const DWORD HEADING_MOVE_PERIOD_MS = 500;
+    const float HEADING_RESEND_ANGLE   = 0.08726646f;   // 5 degrees
+
+    // The CIObject region place (+0x74 .. +0x8B) as a NavPlace.
+    NavPlace GetObjectPlace(const CIObject* pObject)
+    {
+        NavPlace place;
+        place.dw00      = pObject->m_dwUnknown74;
+        place.dw04      = pObject->m_dwUnknown78;
+        place.wRegionID = pObject->m_wRegionId;
+        place.w0A       = pObject->m_wPad7E;
+        place.x         = pObject->m_vLocalPos.x;
+        place.y         = pObject->m_vLocalPos.y;
+        place.z         = pObject->m_vLocalPos.z;
+        return place;
+    }
+}
+
+// 0x78F8D0
+void CGInterface::MovePlayerFromMouse(const MSG* pMsg, BYTE bTarget, BYTE byArrivalAction)
+{
+    if ( IsUiBlockingInput(FALSE) )
+        return;
+
+    if ( m_by620 && !IsActionLocked() )
+    {
+        // stop the current action first
+        const BYTE byAction = kActionCancel;
+        SetActionFlag(1);
+        if ( BeginNetRequest(kOpPlayerAction, FALSE) )
+        {
+            CMsgStreamBuffer msg(kOpPlayerAction);
+            msg.BeginWrite();
+            msg << byAction;
+            msg.BeginRead();
+            SendNetMessage(&msg);
+        }
+    }
+    if ( m_bCountdownActive )
+        g_InterfaceNetSender.SendRestartCancel();
+
+    // a sitting player stands up first
+    if ( g_pLocalPlayer->m_wActiveStates & kStateSitting )
+    {
+        g_pLocalPlayer->RequestSitToggle();
+        return;
+    }
+    CICharactor* pMover = g_pLocalPlayer;
+    if ( g_pLocalPlayer->GetRideObject() )
+        pMover = g_pLocalPlayer->GetRideObject();
+
+    if ( bTarget )
+    {
+        KillTimer(TIMER_HEADING_MOVE);
+        m_navDeadreckon.ApproachTarget(m_dw634, m_f63C, m_f638, byArrivalAction);
+        return;
+    }
+
+    D3DXVECTOR3 vNear;
+    D3DXVECTOR3 vFar;
+    ScreenToWorldRay(pMsg->pt.x, pMsg->pt.y, &vNear.x, &vFar.x);
+    const D3DXVECTOR3 vDirection = vFar - vNear;
+
+    const NavPlace place = GetObjectPlace(pMover);
+    WORD        wHitRegion;
+    D3DXVECTOR3 vHit;
+    if ( g_World.IntersectWorldSegment(&place, vNear, vDirection, &wHitRegion, &vHit) )
+    {
+        // the ground was clicked: walk there
+        KillTimer(TIMER_HEADING_MOVE);
+        const Vector3 vDestination = { vHit.x, vHit.y, vHit.z };
+        m_navDeadreckon.MoveToPosition(&wHitRegion, &vDestination);
+        return;
+    }
+
+    // the sky was clicked: walk along the X-Z direction of the ray
+    Vector3 vHeading = { vDirection.x, 0.0f, vDirection.z };
+    vHeading.Normalize();
+    float fHeading = pMover->m_fYaw;
+    HeadingFromVector(&vHeading, &fHeading);
+    if ( !(pMover->m_wActiveStates & kStateMoving)
+         || pMover->m_movement.byMode == SMovementCtl::MODE_TO_POSITION
+         || fabs(pMover->m_fYaw - fHeading) > HEADING_RESEND_ANGLE )
+    {
+        m_navDeadreckon.SendHeading(fHeading, 1);
+        AddTimer(TIMER_HEADING_MOVE, HEADING_MOVE_PERIOD_MS);
+    }
 }
 
 // 0x65EEF0 (CIFExtQuickSlot, unported; window 133): drop the textures of the linked slots.

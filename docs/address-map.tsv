@@ -34675,3 +34675,5 @@ sro_client	0x564b50	sub_564B50	STypeID::IsTypeId_1_2_5_6
 sro_client	0x674b90	sub_674B90	CIFSlotWithHelp::UseItem
 sro_client	0x668aa0	sub_668AA0	MatchesItemRestriction (CIFSlotWithHelp.cpp)
 sro_client	0x683290	sub_683290	CIFSlotWithHelp::AppendAlchemyItemHelp
+sro_client	0x78bea0	sub_78BEA0	CGInterface::ResolveSlashCommand
+sro_client	0x78f8d0	sub_78F8D0	CGInterface::MovePlayerFromMouse

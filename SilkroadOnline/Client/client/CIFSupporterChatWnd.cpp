@@ -32,10 +32,6 @@ SGWndRuntimeClass g_CIFSupporterChatWndRuntimeClass("CIFSupporterChatWnd",
 // 0xD89FF8: the CIFSupporterChatWnd message map, walked by the dispatcher.
 extern BYTE g_CIFSupporterChatWndMessageMap_D89FF8;
 
-// --- unported callees ---
-// 0x78BEA0 (CGInterface, index ResolveSlashCommand; unported): the debug slash command of pszLine.
-extern int (__thiscall* CGInterface_ResolveSlashCommand)(CGInterface* pInterface, const wchar_t* pszLine,
-                                                         int* pnCommand, LVector<LWString>::Type* pArgs); // 0x78BEA0
 
 namespace
 {
@@ -437,7 +433,7 @@ int CIFSupporterChatWnd::OnKeyDown(UINT nChar, UINT /*nRepeat*/, UINT /*nFlags*/
     LVector<LWString>::Type vecDebugArgs;
     int nDebugCommand = 0;
     if ( !(g_bDebugMode
-           && CGInterface_ResolveSlashCommand(g_pCGInterface, pszText, &nDebugCommand, &vecDebugArgs) >= 0) )
+           && g_pCGInterface->ResolveSlashCommand(pszText, &nDebugCommand, &vecDebugArgs) >= 0) )
     {
         if ( !g_Game.m_settings.bForceWindowed )   // inline 0x4F9C50: not in the start-up mission
         {

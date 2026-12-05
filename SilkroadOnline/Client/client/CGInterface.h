@@ -328,6 +328,10 @@ public:
     // 0x78BB50: read config\command.txt (lines `<id> "<name>"`) into m_hashCommandIds; a duplicate
     // name asserts. FALSE when the file does not open.
     bool  LoadCommandDefinitions();
+    // 0x78BEA0: a line starting with '/' whose first token (the '/' included) is a command of
+    // config\command.txt: its id, a non-empty second token appended to *pArgs; -1 otherwise.
+    // pnUnused is not touched.
+    int   ResolveSlashCommand(const wchar_t* pszLine, int* pnUnused, LVector<LWString>::Type* pArgs);
     // 0x77BA50 (free): the two hour thresholds of the fatigue condition (a function-local pair, zero
     // until written).
     static BYTE* GetFatigueThresholds();
@@ -673,6 +677,11 @@ public:
     BOOL  CanCycleToTarget(CICharactor* pTarget);
     // 0x78F7C0: stop the moving local character (request 0x7074 {2}), at most every 2 s.
     void  RequestStopMovement();
+    // 0x78F8D0: the click of pMsg moves the player (the ride when riding): with bTarget it approaches
+    // the object m_dw634 (byArrivalAction: what happens on arrival), else it walks to the ground point
+    // under the cursor or, over the sky, along that heading. Stops the current action (m_by620) and the
+    // restart countdown first; a sitting player only stands up.
+    void  MovePlayerFromMouse(const MSG* pMsg, BYTE bTarget, BYTE byArrivalAction);
     // 0x79DFF0: bHide hides every visible child window (remembered in s_vecHiddenWindows, the target
     // window excepted); off shows the remembered ones again.
     void  SetHideAllWndsMode(BYTE bHide);
