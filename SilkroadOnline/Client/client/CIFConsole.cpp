@@ -7,6 +7,8 @@
 #include "CIFTreeCtrl.h"
 #include "CIFEventGate.h"
 #include "CIFConsoleObj.h"
+#include "CIFCameraDataWnd.h"
+#include "CIFCameraDataMainWnd.h"
 #include "CIFVerticalScroll.h"
 #include "CIFPopupListCtrl.h"
 #include "CICUser.h"
@@ -81,8 +83,6 @@ CIEntity* g_pConsoleRegionDrawer = NULL;
 CGWnd*   g_pConsoleScriptWnd = NULL;
 
 // --- unported callees and globals ---
-extern SGWndRuntimeClass g_CIFCameraDataWndRuntimeClass;     // 0x00EE7818 CIFCameraDataWnd (unported)
-extern SGWndRuntimeClass g_CIFCameraDataMainWndRuntimeClass; // 0x00EE77F8 CIFCameraDataMainWnd (unported)
 extern CIFTextBox* g_pScriptLogTextBox;               // 0x00EE785C  (CGScript.cpp)
 
 // IFConsole.cpp text helpers (unported): remove the comments of a narrow text in place; the value
@@ -104,15 +104,12 @@ extern void (__thiscall* CClientMsg_QueueMessage)(CGame* pGame, CMsgStreamBuffer
 // 0x8B00F0 (STimeCheck, index InitTimer): start the local-time clock.
 extern BOOL (__thiscall* STimeCheck_InitTimer)(STimeCheck* pTimer, DWORD dwRealTime, DWORD dwDay, DWORD dwHour,
                                                DWORD dwMinute, int nSecond);                       // 0x8B00F0
-// The camera tool (unported CIFCameraDataWnd / CIFCameraDataMainWnd and their camera object): the
-// key window's camera object (+0x3A4, inlined accessor), the object's path (+0x168, inlined accessor),
-// the object's region / focus point / angles, the main window's object; the path saved as a camera
-// script.
-extern void*            (__thiscall* CIFCameraDataWnd_GetCameraObject)(CIFWnd* pDataWnd);                   // 0x535D00
+// The camera tool's camera object (unported CCamerWorkingObject): its path (+0x168, inlined accessor)
+// and its region / focus point / angles; the path saved as a camera script (CCameraScenario member not
+// ported yet).
 extern CCameraScenario* (__thiscall* CameraTool_GetScenario)(void* pCameraObject);                         // 0x4DF180
 extern void             (__thiscall* CameraTool_GetRegionPositionRotation)(void* pCameraObject, WORD* pwRegionId,
                                                                            D3DXVECTOR3* pvLookAt, float* pafAngles); // 0x4E0540
-extern void             (__thiscall* CIFCameraDataMainWnd_SetCameraObject)(CIFWnd* pMainWnd, void* pCameraObject); // 0x535A70
 extern BOOL             (__thiscall* CCameraScenario_SaveScript)(CCameraScenario* pScenario, const LWString* pstrPath); // 0x4E4EB0
 // The forced object LOD of "PLOD" (level 0 = off, distance).
 extern int  g_nForcedLodLevel;      // 0x01114D54
@@ -2661,8 +2658,8 @@ int CIFConsole::CmdScriptCWExport(LVector<LWString>::Type& vecArgs)
 {
     if ( vecArgs.size() != 2 || vecArgs[1].empty() )
         return 0;
-    if ( CIFWnd* pDataWnd = g_pCGInterface->m_pCameraDataWnd )
-        CCameraScenario_SaveScript(CameraTool_GetScenario(CIFCameraDataWnd_GetCameraObject(pDataWnd)), &vecArgs[1]);
+    if ( CIFCameraDataWnd* pDataWnd = g_pCGInterface->m_pCameraDataWnd )
+        CCameraScenario_SaveScript(CameraTool_GetScenario(pDataWnd->GetCameraObject()), &vecArgs[1]);
     return 1;
 }
 
@@ -2958,8 +2955,8 @@ int CIFConsole::CmdCamera(LVector<LWString>::Type& vecArgs)
     if ( vecArgs.size() != 1 )
         return 0;
     g_pCGInterface->m_bCameraFlag3CE = !g_pCGInterface->m_bCameraFlag3CE;
-    CIFWnd* pDataWnd = g_pCGInterface->m_pCameraDataWnd;
-    CIFWnd* pMainWnd = g_pCGInterface->m_pCameraDataMainWnd;
+    CIFCameraDataWnd* pDataWnd = g_pCGInterface->m_pCameraDataWnd;
+    CIFCameraDataMainWnd* pMainWnd = g_pCGInterface->m_pCameraDataMainWnd;
     wchar_t szText[256];
     if ( g_pCGInterface->m_bCameraFlag3CE )
     {
@@ -2969,14 +2966,14 @@ int CIFConsole::CmdCamera(LVector<LWString>::Type& vecArgs)
             CGWnd::DestroyWnd(pMainWnd);
         }
         RECT rcData = { 0, 0, 400, 200 };
-        pDataWnd = static_cast<CIFWnd*>(
+        pDataWnd = static_cast<CIFCameraDataWnd*>(
             CGWnd::CreateWnd(g_pCGInterface, &g_CIFCameraDataWndRuntimeClass, &rcData, 9000000, 0));
         pDataWnd->SetPrimaryTextureName(LString("interface\\option\\opt_camera.ddj"), 0, 0);
         RECT rcMain = { 0, 0, 150, 120 };
-        pMainWnd = static_cast<CIFWnd*>(
+        pMainWnd = static_cast<CIFCameraDataMainWnd*>(
             CGWnd::CreateWnd(g_pCGInterface, &g_CIFCameraDataMainWndRuntimeClass, &rcMain, 9000001, 0));
         pMainWnd->SetPrimaryTextureName(LString("interface\\option\\opt_camera.ddj"), 0, 0);
-        CIFCameraDataMainWnd_SetCameraObject(pMainWnd, CIFCameraDataWnd_GetCameraObject(pDataWnd));
+        pMainWnd->SetCameraObject(pDataWnd->GetCameraObject());
         g_pCGInterface->m_by3CC = 1;   // inline 0x78DB40
         swprintf_s(szText, 256, L"Free Camera On");
     }
@@ -2984,7 +2981,7 @@ int CIFConsole::CmdCamera(LVector<LWString>::Type& vecArgs)
     {
         // Back to the region the tool's camera is in, with the game camera there.
         WORD wRegionId = 0;
-        CameraTool_GetRegionPositionRotation(CIFCameraDataWnd_GetCameraObject(pDataWnd), &wRegionId,
+        CameraTool_GetRegionPositionRotation(pDataWnd->GetCameraObject(), &wRegionId,
                                              &g_pMainFrame->m_Camera.vLookAt, &g_pMainFrame->m_Camera.fPitch);
         g_World.SetCurrentRegion(wRegionId);
         CGWnd::DestroyWnd(pDataWnd);
@@ -3016,7 +3013,7 @@ int CIFConsole::CmdCWClear(LVector<LWString>::Type& vecArgs)
 {
     if ( vecArgs.size() != 1 )
         return 0;
-    CameraTool_GetScenario(CIFCameraDataWnd_GetCameraObject(g_pCGInterface->m_pCameraDataWnd))->Clear();
+    CameraTool_GetScenario(g_pCGInterface->m_pCameraDataWnd->GetCameraObject())->Clear();
     g_pCGInterface->m_bCameraFlag3CD = 0;
     return 1;
 }
@@ -3026,7 +3023,7 @@ int CIFConsole::CmdCWGo(LVector<LWString>::Type& vecArgs)
 {
     if ( !g_pCGInterface->m_bCameraFlag3CE )
         return 0;
-    if ( !CameraTool_GetScenario(CIFCameraDataWnd_GetCameraObject(g_pCGInterface->m_pCameraDataWnd))->Rebuild() )
+    if ( !CameraTool_GetScenario(g_pCGInterface->m_pCameraDataWnd->GetCameraObject())->Rebuild() )
         return 0;
     g_pCGInterface->m_bCameraFlag3CD = 1;
     return 1;
