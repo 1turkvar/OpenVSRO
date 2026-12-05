@@ -109,6 +109,14 @@ struct STypeID
     // 0x666E10 / 0x666CE0: consumable TypeID3 2 / 6.
     bool IsTypeId_3_3_2() const { return IsItem() && GetTID2() == 3 && GetTID3() == 2; }
     bool IsTypeId_3_3_6() const { return IsItem() && GetTID2() == 3 && GetTID3() == 6; }
+    // 0x60AE50 (index IsTypeId_3_3_Tid3_1or2): consumable TypeID3 1 or 2 (potions, cure pills).
+    bool IsTypeId_3_3_1or2() const { return IsItem() && GetTID2() == 3 && (GetTID3() == 1 || GetTID3() == 2); }
+    // 0x666D10: consumable TypeID3 9.
+    bool IsTypeId_3_3_9() const { return IsItem() && GetTID2() == 3 && GetTID3() == 9; }
+    // 0x666F00 / 0x666F40 / 0x666F80: consumable TypeID3 12, TypeID4 2 / 5 / 7.
+    bool IsTypeId_3_3_12_2() const { return IsItem() && GetTID2() == 3 && GetTID3() == 12 && GetTID4() == 2; }
+    bool IsTypeId_3_3_12_5() const { return IsItem() && GetTID2() == 3 && GetTID3() == 12 && GetTID4() == 5; }
+    bool IsTypeId_3_3_12_7() const { return IsItem() && GetTID2() == 3 && GetTID3() == 12 && GetTID4() == 7; }
     // 0x56FBF0 (index IsItemType_3_3_10_2): consumable TypeID3 10, TypeID4 2.
     bool IsTypeId_3_3_10_2() const { return IsItem() && GetTID2() == 3 && GetTID3() == 10 && GetTID4() == 2; }
     // 0x56FD20 / 0x56FDA0 / 0x56FE20: consumable TypeID3 11, TypeID4 3 / 5 / 7.

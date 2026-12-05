@@ -26382,3 +26382,13 @@ sro_client	0x79d4a0	sub_79D4A0	CGInterface::ToggleGrantMagicAttributeWnd
 sro_client	0x79d5b0	sub_79D5B0	CGInterface::ToggleWindow74
 sro_client	0x79c600	sub_79C600	CGInterface::ToggleExtQuickSlotWnd
 sro_client	0x799330	sub_799330	CGInterface::SetFortressWarApplyShown
+sro_client	0x67cfb0	sub_67CFB0	CIFSlotWithHelp::RenderItemOverlays
+sro_client	0x685e50	sub_685E50	CIFSlotWithHelp::DispatchEnabledPhases
+sro_client	0x685ee0	sub_685EE0	CIFSlotWithHelp::StubReturnZero33
+sro_client	0x682040	sub_682040	CIFSlotWithHelp::OnRightClick
+sro_client	0x676570	sub_676570	CIFSlotWithHelp::ActivateInventoryItem
+sro_client	0x60ae50	sub_60AE50	STypeID::IsTypeId_3_3_1or2
+sro_client	0x666d10	sub_666D10	STypeID::IsTypeId_3_3_9
+sro_client	0x666f00	sub_666F00	STypeID::IsTypeId_3_3_12_2
+sro_client	0x666f40	sub_666F40	STypeID::IsTypeId_3_3_12_5
+sro_client	0x666f80	sub_666F80	STypeID::IsTypeId_3_3_12_7

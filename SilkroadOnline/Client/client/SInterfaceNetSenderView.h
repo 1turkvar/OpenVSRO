@@ -10,6 +10,9 @@ struct SInterfaceNetSenderView
     void SendGuideShownMask(unsigned __int64 qwMask);
     // 0x822C30 (index SendOp74DF): request 0x74DF with the two words (CIFConfirmReputationGuide: 1, 0).
     void SendOp74DF(int nArg1, int nArg2);
+    // 0x81BA10 (index RequestActionOnTarget): use the skill dwSkillId on the current target
+    // (CIFSlotWithHelp::OnRightClick: 0 from the skill window, 1 from a quick-bar skill slot).
+    void RequestActionOnTarget(DWORD dwSkillId, int bFromQuickBar);
 };
 
 extern SInterfaceNetSenderView g_InterfaceNetSender;   // 0xEECBF4
