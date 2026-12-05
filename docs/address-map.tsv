@@ -25143,3 +25143,20 @@ sro_client	0x482d00	sub_482D00	CNIFCheckBox::SetEnabled
 sro_client	0x482d50	sub_482D50	CNIFCheckBox::SetExtentAlias
 sro_client	0x482dc0	sub_482DC0	CNIFCheckBox::ReplacePrimaryTextureName
 sro_client	0x483020	sub_483020	CNIFCheckBox::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x47f830	sub_47F830	CNIFBothSidesGauge::GetClassMetadataAddress
+sro_client	0x47f840	sub_47F840	CNIFBothSidesGauge::GetClassMetadataValue
+sro_client	0x47f850	sub_47F850	CNIFBothSidesGauge::CreateObject
+sro_client	0x47f8c0	sub_47F8C0	CNIFBothSidesGauge::DestroyObject
+sro_client	0x47f8e0	sub_47F8E0	CNIFBothSidesGauge::CNIFBothSidesGauge
+sro_client	0x47f960	sub_47F960	CNIFBothSidesGauge::`scalar deleting destructor'
+sro_client	0x47f980	sub_47F980	CNIFBothSidesGauge::~CNIFBothSidesGauge
+sro_client	0x47fac0	sub_47FAC0	CNIFBothSidesGauge::OnCreate
+sro_client	0x47fbb0	sub_47FBB0	CNIFBothSidesGauge::InitBarVertices
+sro_client	0x47fc40	Update	CNIFBothSidesGauge::UpdateChildrenAndOrder
+sro_client	0x47fc50	sub_47FC50	CNIFBothSidesGauge::DispatchEnabledPhases
+sro_client	0x47fea0	sub_47FEA0	CNIFBothSidesGauge::RebuildGeometry
+sro_client	0x47ff50	sub_47FF50	CNIFBothSidesGauge::SetLeftTexture
+sro_client	0x480000	loc_480000	CNIFBothSidesGauge::SetRightTexture
+sro_client	0x4800f0	sub_4800F0	CNIFBothSidesGauge::SetValues
+sro_client	0x480130	sub_480130	CNIFBothSidesGauge::SetRatioLimits
+sro_client	0x480160	ScalarDeletingDestructorThunk	CNIFBothSidesGauge::`scalar deleting destructor' (CNIFTextBoard thunk)
