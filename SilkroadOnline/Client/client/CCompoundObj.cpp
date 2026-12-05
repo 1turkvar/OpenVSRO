@@ -136,7 +136,6 @@ extern void       (__thiscall* PoolFreeAniMixer)(void* pool, CAniMixer* mix);  /
 
 
 extern int   ValidateLod_BD04E0(int lod, int flag);                                // 0xBD04E0
-extern void  MergeBounds_C26A40(SCompoundBounds* dst, const SCompoundBounds* src); // 0xC26A40
 extern void  (__thiscall* Mixer_InitializePhysique)(CAniMixer* mixer, CCompoundObj* owner); // 0xC52990
 extern float (__thiscall* Mixer_Update)(CAniMixer* mixer, DWORD dt);               // 0xC53E80
 extern void  (__thiscall* Mixer_UpdateTransform)(CAniMixer* mixer, DWORD dt, int intermediate); // 0xC54200
@@ -196,15 +195,13 @@ extern unsigned int (__thiscall* SplinePushPoint)(SCCompoundObjSplineElem* splin
 extern SCCompoundObjTrailPointElem* (__thiscall* SplineEvaluate)(SCCompoundObjSplineElem* spline, float t, int index); // 0xA58890
 extern void (__thiscall* EraseSplinePoint)(SCCompoundObjSplineElem* spline, int index);                        // 0xC2AB60
 
-// Node-rotation math (free math helpers) and the toward-target integrator.
-extern int  AdvanceFloatTowardTarget(float* value, float target, float step);                      // 0xC25510
+// Node-rotation math (free math helpers).
 extern void QuaternionFromEuler(float* out, float x, float y, float z);                            // 0xAA5553
 extern void QuaternionMultiply(float* out, const float* a, const float* b);                        // 0xAA563F
 
 
 // Archive string reader (receiver the archive) and the raw header writer.
 extern void (__thiscall* ReadArchiveString)(CJArchiveFm* archive, LString* out);                   // 0xA09210
-extern void WriteCompoundFileHeader(CJArchiveFm* archive, const SCompoundFileHeader* header);      // 0xC28930
 
 // The global registry of live compound objects (20-byte set nodes @0x111414C; the constructor inserts,
 // the destructor erases; CResourceMgr::NotifyAllRegisteredObjects walks it).
@@ -213,6 +210,23 @@ LSet<CCompoundObj*>::Type g_liveCompounds;   // 0x111414C
 // Node name tables / math used by the (deferred) rotation integrator live with those bodies.
 
 // The default animation name the constructor/Clear assign to each of the four slots.
+// 0xC25510 (a free function of CompoundObj.cpp): move *pValue toward fTarget by at most fStep; 1 once it
+// is there (it is then set exactly), else 0.
+static int AdvanceFloatTowardTarget(float* pValue, float fTarget, float fStep)
+{
+    if (fTarget == *pValue)
+        return 1;
+    const float fDelta = fTarget - *pValue;
+    const float fDistance = fDelta < 0.0f ? -fDelta : fDelta;
+    if (fStep < fDistance)
+    {
+        *pValue = fDelta >= 0.0f ? *pValue + fStep : *pValue - fStep;
+        return 0;
+    }
+    *pValue = fTarget;
+    return 1;
+}
+
 static const char DEFAULT_ANIM_NAME[] = "default";
 
 // Source file name for the original's assert path.
@@ -919,7 +933,7 @@ int CCompoundObj::AddResource(CResObject* resource, int lod, int flags)
         if (static_cast<WORD>(primary->GetGeneralInfo()->packedType))
         {
             SCompoundBounds bounds = ResourceBounds(resource);
-            MergeBounds_C26A40(&m_bounds, &bounds);
+            m_bounds.Merge(bounds);
         }
     }
     else
@@ -1742,7 +1756,7 @@ int CCompoundObj::RemoveResource(DWORD dwKey)
     for (LMap<DWORD, CResObject*>::Type::iterator it = m_resources.begin(); it != m_resources.end(); ++it)
     {
         SCompoundBounds bounds = ResourceBounds(it->second);
-        MergeBounds_C26A40(&m_bounds, &bounds);
+        m_bounds.Merge(bounds);
         if (primaryBoundsOnly)
             break;
     }
@@ -2338,7 +2352,7 @@ int CCompoundObj::SaveCompoundArchive(void* archivePtr)
     DWORD endPos = archive->m_pFileManager->Seek(archive->m_hFile, 0, FILE_CURRENT);
     archive->Flush();
     archive->m_pFileManager->Seek(archive->m_hFile, 0, FILE_BEGIN);
-    WriteCompoundFileHeader(archive, &header);
+    WriteCompoundFileHeader(*archive, header);
     archive->Flush();
     archive->m_pFileManager->Seek(archive->m_hFile, (LONG)endPos, FILE_BEGIN);
     return 1;
@@ -2358,4 +2372,26 @@ BOOL ReadAndValidateCompoundHeader(CJArchiveFm& ar, SCompoundFileHeader& header)
         2296, "\"%s\" File Version Error. [\xC7\xF6\xC0\xE7 \xB9\xF6\xC0\xFC: %d - Data \xC8\xAD\xC0\xCF \xB9\xF6\xC0\xFC: %d]",
     };
     return ReadJmxvFileHeader(ar, header, s_check);
+}
+
+// 0xC28930
+CJArchiveFm& WriteCompoundFileHeader(CJArchiveFm& ar, const SCompoundFileHeader& header)
+{
+    ar.Write(header.szSignature, sizeof(header.szSignature));
+    ar.WriteValue(header.nameOffset);
+    ar.WriteValue(header.resourceOffset);
+    for (int i = 0; i < 5; ++i)
+        ar.WriteValue(header.field14[i]);
+    return ar;
+}
+
+// 0xC26A40
+void SCompoundBounds::Merge(const SCompoundBounds& src)
+{
+    if (src.min.x < min.x) min.x = src.min.x;
+    if (src.min.y < min.y) min.y = src.min.y;
+    if (src.min.z < min.z) min.z = src.min.z;
+    if (src.max.x > max.x) max.x = src.max.x;
+    if (src.max.y > max.y) max.y = src.max.y;
+    if (src.max.z > max.z) max.z = src.max.z;
 }

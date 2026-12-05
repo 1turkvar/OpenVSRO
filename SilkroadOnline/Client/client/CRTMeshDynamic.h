@@ -33,3 +33,6 @@ public:
 
 C_ASSERT(offsetof(CRTMeshDynamic, m_dynVertices) == 0x20);
 C_ASSERT(sizeof(CRTMeshDynamic) == 0x30);
+
+// 0x011142B8: the CRTMeshDynamic pool ("S00047"; static initialiser 0xD7A4A0).
+extern CMemPool<0x5330303034370000ui64, CRTMeshDynamic, 1000, 1> g_poolRTMeshDynamic;

@@ -3,6 +3,9 @@
 #include <stdlib.h>
 #include <new>
 
+// 0x01114260 "S00046" (static initialiser 0xD7A460).
+CMemPool<0x5330303034360000ui64, CRTMesh, 1000, 1> g_poolRTMesh;
+
 // 0x0C336F0
 CRTMesh::CRTMesh()
 {

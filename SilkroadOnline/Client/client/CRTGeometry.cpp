@@ -2,6 +2,7 @@
 #include "CCompoundObj.h"    // m_owner->m_lodIndex (GetIndexBufferVariant)
 #include "CResObject.h"      // m_resource: the meshes, material sets, render buffers and batch slots
 #include "CPrimMesh.h"       // the resource's mesh primitives
+#include "CRTMeshDynamic.h"  // g_poolRTMeshDynamic / g_poolRTMesh (the runtime mesh pools)
 #include "PrimGroup.h"       // the resource's mesh groups
 #include "CPrimMtrlSet.h"    // CResObject::GetMaterialCount
 #include "CPrimTexture.h"    // SCRTGeometryRangeElem::GetLightmapTexture
@@ -25,8 +26,6 @@
 
 // --- the four pooled allocators (CAllocPool globals). Only their addresses are taken; the accessed
 //     layout is the real CAllocPool view (EngineCommon/AllocPool.h). -------------------------------
-extern char g_meshPool_1114260;         // 0x1114260  CRTMesh pool (0x20 objects)
-extern char g_dynamicMeshPool_11142B8;  // 0x11142B8  CRTMeshDynamic pool (0x30 objects)
 extern char g_batchPool_1114310;        // 0x1114310  SCRTGeometryBatchElem pool (0x80 objects)
 extern char g_geometryCachePool_1114368;// 0x1114368  SCRTGeometryCacheElem pool (0x50 objects)
 
@@ -38,9 +37,7 @@ extern BOOL (__thiscall* CCompoundObj_SetResourceModifier)(CCompoundObj* owner, 
 extern void (__thiscall* CCompoundObj_SetAlternateFlag)(CCompoundObj* owner, int flag); // 0xC25410
 
 // --- runtime mesh construction (CRTMeshDynamic is unported) / enable / release. --------------------
-extern void (__thiscall* CRTMeshDynamic_Construct)(void* self);   // 0xC80590 (chains CRTMesh::CRTMesh)
 extern void (__thiscall* CRTMesh_SetEnabled)(CRTMesh* mesh, int enabled); // 0xC33760 (writes mesh+0x10)
-extern int  ReleaseRuntimeMesh_C38F20(CRTMesh* mesh);             // 0xC38F20 (dispatches on mesh+0x1C)
 
 // --- material batch lifecycle + CPU-buffer helpers (owner '?', kept opaque on the batch view). ------
 extern SCRTGeometryBatchElem* (__thiscall* ConstructMaterialBatch_C3E490)(SCRTGeometryBatchElem* batch); // 0xC3E490
@@ -62,8 +59,15 @@ static const char s_szResObjectFile[] =
 // Pooled object helpers (the inlined tails of the original's pool pop / push-free paths).
 // --------------------------------------------------------------------------------------------------
 
-static CAllocPool* MeshPool()        { return reinterpret_cast<CAllocPool*>(&g_meshPool_1114260); }
-static CAllocPool* DynamicMeshPool() { return reinterpret_cast<CAllocPool*>(&g_dynamicMeshPool_11142B8); }
+// 0xC38F20 (a free function of RTGeometry.cpp): return a runtime mesh to its pool - the dynamic pool
+// when its m_flag1C is set (CRTMeshDynamic sets it), else the plain one.
+static void ReleaseRuntimeMesh(CRTMesh* mesh)
+{
+    if (mesh->m_flag1C)
+        g_poolRTMeshDynamic.Delete(static_cast<CRTMeshDynamic*>(mesh));
+    else
+        g_poolRTMesh.Delete(mesh);
+}
 static CAllocPool* BatchPool()       { return reinterpret_cast<CAllocPool*>(&g_batchPool_1114310); }
 static CAllocPool* CachePool()       { return reinterpret_cast<CAllocPool*>(&g_geometryCachePool_1114368); }
 
@@ -154,7 +158,7 @@ void CRTGeometry::ClearRuntimeMeshes()
     m_batches.clear();
 
     for (LVector<CRTMesh*>::Type::iterator mit = m_meshes.begin(); mit != m_meshes.end(); ++mit)
-        ReleaseRuntimeMesh_C38F20(*mit);
+        ReleaseRuntimeMesh(*mit);
     m_meshes.clear();
 }
 
@@ -228,25 +232,15 @@ BOOL CRTGeometry::BuildRuntimeGeometry()
             // unchecked by the original (the vtable call below would then fault).
             CRTMesh* mesh;
             if (eligible)
-            {
-                void* block = DynamicMeshPool()->Alloc();
-                mesh = reinterpret_cast<CRTMesh*>(block);
-                if (mesh)
-                    CRTMeshDynamic_Construct(mesh);        // 0xC80590
-            }
+                mesh = g_poolRTMeshDynamic.New();         // CRTMeshDynamic ctor 0xC80590
             else
-            {
-                void* block = MeshPool()->Alloc();
-                mesh = reinterpret_cast<CRTMesh*>(block);
-                if (mesh)
-                    new (mesh) CRTMesh();                   // 0xC336F0
-            }
+                mesh = g_poolRTMesh.New();                // CRTMesh ctor 0xC336F0
 
             // Virtual slot 1 = Initialize(primitive); the dynamic override is dispatched for a dynamic
             // mesh. On failure release only this mesh (BUG: earlier appended meshes/batches are kept).
             if (!mesh->Initialize(primitive))
             {
-                ReleaseRuntimeMesh_C38F20(mesh);
+                ReleaseRuntimeMesh(mesh);
                 return FALSE;
             }
 

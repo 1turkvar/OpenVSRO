@@ -1,6 +1,9 @@
 #include "CRTMeshDynamic.h"
 #include <algorithm>
 
+// 0x011142B8 "S00047" (static initialiser 0xD7A4A0).
+CMemPool<0x5330303034370000ui64, CRTMeshDynamic, 1000, 1> g_poolRTMeshDynamic;
+
 // CRTMeshDynamic : public CRTMesh. Adds a pooled std::vector of 24-byte dynamic-vertex records and keeps
 // it in sync with the bound primitive. The vector's construction/teardown/resize/copy are the compiler's
 // inlined std::vector operations (the originals call the shared out-of-line pool-vector helpers 0xC19E60

@@ -25511,3 +25511,10 @@ sro_client	0xc014e0	sub_C014E0	Animation::ClearTracks
 sro_client	0xc00e20	sub_C00E20	Animation::GetTrackCount
 sro_client	0xc01ca0	sub_C01CA0	Animation::ReadFromArchive
 sro_client	0xc00630	sub_C00630	AnimationTrack::ReadFromArchive
+sro_client	0xc38f20	sub_C38F20	ReleaseRuntimeMesh (CRTGeometry.cpp static)
+sro_client	0xc26a40	sub_C26A40	SCompoundBounds::Merge
+sro_client	0xc25510	sub_C25510	AdvanceFloatTowardTarget (CCompoundObj.cpp static)
+sro_client	0xc28930	sub_C28930	WriteCompoundFileHeader
+sro_client	0xc1c940	sub_C1C940	TextureFormatBlockSize (CPrimTexture.cpp static)
+sro_client	0xc37d60	sub_C37D60	g_poolRTMesh.Delete (inline CMemPool)
+sro_client	0xc37e60	sub_C37E60	g_poolRTMeshDynamic.Delete (inline CMemPool)

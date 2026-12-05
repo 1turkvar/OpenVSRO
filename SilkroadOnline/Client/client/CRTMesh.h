@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <stddef.h>
+#include "EngineCommon/MemPool.h"   // CMemPool (g_poolRTMesh)
 
 // CRTMesh (RTTI .?AVCRTMesh@@, primary vftable 0xE0D848 with two slots). Root class, no base, size
 // 0x20. It borrows a primitive resource and owns two raw buffers sized from that primitive's vertex
@@ -50,3 +51,6 @@ C_ASSERT(offsetof(CRTMesh, m_bufferA)   == 0x14);
 C_ASSERT(offsetof(CRTMesh, m_bufferB)   == 0x18);
 C_ASSERT(offsetof(CRTMesh, m_flag1C)    == 0x1C);
 C_ASSERT(sizeof(CRTMesh) == 0x20);
+
+// 0x01114260: the CRTMesh pool ("S00046"; static initialiser 0xD7A460).
+extern CMemPool<0x5330303034360000ui64, CRTMesh, 1000, 1> g_poolRTMesh;

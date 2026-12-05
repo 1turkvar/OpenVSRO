@@ -32,7 +32,12 @@ class CRTAnimation; // foreign runtime animation (unported); returned by FindOrC
 struct SCompoundVec3 { float x, y, z; };
 struct SCompoundVec4 { float x, y, z, w; };
 struct SCompoundMatrix { float m[16]; };
-struct SCompoundBounds { SCompoundVec3 min, max; };
+struct SCompoundBounds
+{
+    SCompoundVec3 min, max;
+    // 0xC26A40: grow this box to contain src.
+    void Merge(const SCompoundBounds& src);
+};
 struct SCompoundMaterial { SCompoundVec4 rgba[4]; float power; };
 C_ASSERT(sizeof(SCompoundVec3) == 0xC);
 C_ASSERT(sizeof(SCompoundVec4) == 0x10);
