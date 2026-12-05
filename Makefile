@@ -1771,6 +1771,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLetterAlarmGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLetterSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOpenMarketAlramGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Game.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Video.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFParty.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyJoinProgress.obj \
@@ -1814,6 +1815,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusiness.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWndSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGameGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGameOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGGMainSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGGMenu.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGGSubSlot.obj \

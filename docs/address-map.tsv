@@ -31873,3 +31873,34 @@ sro_client	0x6f4860	sub_6F4860	CIFOption_Video::OnProfileTab1
 sro_client	0x6f6f80	sub_6F6F80	CIFVideoOptionSlot::~CIFVideoOptionSlot (scalar deleting)
 sro_client	0x6f6e40	sub_6F6E40	CIFVideoOptionSlot::~CIFVideoOptionSlot (CTextBoard thunk)
 sro_client	0x6f6e30	sub_6F6E30	CIFVideoOptionSlot::SetKind
+sro_client	0x6efd60	sub_6EFD60	CIFOption_Game::CIFOption_Game
+sro_client	0x6efda0	sub_6EFDA0	CIFOption_Game::~CIFOption_Game
+sro_client	0x6f0550	sub_6F0550	CIFOption_Game::CreateObject
+sro_client	0x6efd30	sub_6EFD30	CIFOption_Game::DestroyObject
+sro_client	0x6efd90	sub_6EFD90	CIFOption_Game::GetClassMetadataAddress
+sro_client	0x6f0540	sub_6F0540	CIFOption_Game::GetClassMetadataValue
+sro_client	0x6efd50	sub_6EFD50	CIFOption_Game::GetSharedDispatchMetadata
+sro_client	0x6f0890	sub_6F0890	CIFOption_Game::OnCreate
+sro_client	0x6efe00	sub_6EFE00	CIFOption_Game::UpdateDependentOptions
+sro_client	0x6f0210	sub_6F0210	CIFOption_Game::ApplySettings
+sro_client	0x6f05e0	sub_6F05E0	CIFOption_Game::ResetDefaults
+sro_client	0x6f04e0	sub_6F04E0	CIFOption_Game::OnKeyUp
+sro_client	0x6ecbc0	sub_6ECBC0	CIFGameOptionSlot::CIFGameOptionSlot
+sro_client	0x6ecc10	sub_6ECC10	CIFGameOptionSlot::~CIFGameOptionSlot
+sro_client	0x6ece50	sub_6ECE50	CIFGameOptionSlot::CreateObject
+sro_client	0x6ec950	sub_6EC950	CIFGameOptionSlot::DestroyObject
+sro_client	0x6ecc00	sub_6ECC00	CIFGameOptionSlot::GetClassMetadataAddress
+sro_client	0x6ece40	sub_6ECE40	CIFGameOptionSlot::GetClassMetadataValue
+sro_client	0x6ecbb0	sub_6ECBB0	CIFGameOptionSlot::GetSharedDispatchMetadata
+sro_client	0x6ed040	sub_6ED040	CIFGameOptionSlot::OnCreate
+sro_client	0x6ecc30	sub_6ECC30	CIFGameOptionSlot::SetOptionEnabled
+sro_client	0x6eccf0	sub_6ECCF0	CIFGameOptionSlot::IsChecked
+sro_client	0x6ecf70	sub_6ECF70	CIFGameOptionSlot::SetLabels
+sro_client	0x6eccb0	sub_6ECCB0	CIFGameOptionSlot::SetChecked
+sro_client	0x6ecd00	sub_6ECD00	CIFGameOptionSlot::OnCheckClicked
+sro_client	0x6f05c0	sub_6F05C0	CIFOption_Game::~CIFOption_Game (scalar deleting)
+sro_client	0x6f0530	sub_6F0530	CIFOption_Game::~CIFOption_Game (CTextBoard thunk)
+sro_client	0x6ecee0	sub_6ECEE0	CIFGameOptionSlot::~CIFGameOptionSlot (scalar deleting)
+sro_client	0x6ecdb0	sub_6ECDB0	CIFGameOptionSlot::~CIFGameOptionSlot (CTextBoard thunk)
+sro_client	0x6ecc90	sub_6ECC90	CIFGameOptionSlot::IsOptionEnabled
+sro_client	0x6ecca0	sub_6ECCA0	CIFGameOptionSlot::SetOptionId
