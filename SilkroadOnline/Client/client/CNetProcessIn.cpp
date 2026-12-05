@@ -231,7 +231,7 @@ namespace
         { 0xB308, &CNetProcessIn::OnLetterText },  // 0x886170
         { 0xB309, &CNetProcessIn::OnLetterSent },
         { 0xB30A, &CNetProcessIn::OnLetterDeleted },
-        { 0x3B07, NULL },  // 0x886310
+        { 0x3B07, &CNetProcessIn::OnMessengerNotice },  // 0x886310
         { 0x3204, NULL },  // 0x87FE00
         { 0xB155, NULL },  // 0x872810
         { 0x3156, NULL },  // 0x872810

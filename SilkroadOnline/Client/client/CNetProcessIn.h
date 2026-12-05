@@ -246,6 +246,9 @@ public:
     // 0x88A420 [0x30FF]: the guild of a user (name, grant name, crests, siege authority, the guild war
     // set); the own guild window's name.
     void OnUserGuildInfo(CMsgStreamBuffer* pMsg);
+    // 0x886310 [0x3B07]: the messenger: a friend added / removed / logged in or out, a letter arrived,
+    // an unknown letter.
+    void OnMessengerNotice(CMsgStreamBuffer* pMsg);
     // 0x8852C0 [0xB0F0]: result 1 the new guild (data, windows, notice), 2 an error (0x4C3C: the penalty time).
     void OnGuildCreated(CMsgStreamBuffer* pMsg);
     // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the

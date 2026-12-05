@@ -26,6 +26,7 @@
 #include "CNIFFreeBattlePvp.h"
 #include "CNIFFreeBattlePvpSlot.h"
 #include "CNIFFriendWnd.h"
+#include "SFriend.h"
 #include "CNIFGPHistoryWnd.h"
 #include "CNIFGuildWar.h"
 #include "SGuildInfo.h"
@@ -171,6 +172,14 @@ namespace
     const BYTE  TIMER_FREE_PVP_CAPE_FIRST = 27;     // CGInterface::RestartTimer, cape 1
     const BYTE  GUILD_WAR_JOINED        = 0;        // OnUserGuildInfo: the guild war byte
     const BYTE  GUILD_WAR_LEFT          = 1;
+    const BYTE  MESSENGER_FRIEND_ADDED  = 2;        // OnMessengerNotice jobs (MsgrJobNM)
+    const BYTE  MESSENGER_FRIEND_REMOVED = 3;
+    const BYTE  MESSENGER_FRIEND_STATUS = 4;
+    const BYTE  MESSENGER_LETTER_RECEIVED = 8;
+    const BYTE  MESSENGER_LETTER_UNKNOWN = 9;
+    const BYTE  FRIEND_ONLINE           = 0;        // SFriend::byStatus
+    const BYTE  FRIEND_OFFLINE          = 1;
+    const int   ASSERT_LINE_MESSENGER_JOB = 5667;
 
     // The talk of a guild NPC (window shown) shows its menu again.
     void RefreshGuildNpcMenu()
@@ -1993,6 +2002,91 @@ void CNetProcessIn::OnUserGuildInfo(CMsgStreamBuffer* pMsg)
     {
         if ( CGWnd* pCommunity = g_pCGInterface->GetCommunityWnd() )
             static_cast<CNIFGuildWnd*>(pCommunity)->SetGuildName(strGuildName);
+    }
+}
+
+// 0x886310 [0x3B07]
+void CNetProcessIn::OnMessengerNotice(CMsgStreamBuffer* pMsg)
+{
+    BYTE byJob = 0;
+    *pMsg >> byJob;
+    switch ( byJob )
+    {
+    case MESSENGER_FRIEND_ADDED:
+    {
+        DWORD dwFriendId = 0;
+        LString strNameNarrow;
+        DWORD dwRefObjId = 0;
+        *pMsg >> dwFriendId;
+        *pMsg >> strNameNarrow;
+        *pMsg >> dwRefObjId;
+        LWString strName = MultiToLWString(strNameNarrow);
+        g_charDependentData.AddFriend(dwFriendId, strName, dwRefObjId, FRIEND_ONLINE);
+        FriendWnd()->RebuildFriendList();
+        g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(
+            g_pCGInterface, CIFMessageBox::MSGBOX_FRIEND_CONCLUSION, 0, g_dwLocalPlayerGID, strName);   // 0x77F0A0
+        break;
+    }
+    case MESSENGER_FRIEND_REMOVED:
+    {
+        DWORD dwFriendId = 0;
+        *pMsg >> dwFriendId;
+        g_charDependentData.RemoveFriend(dwFriendId);
+        FriendWnd()->RebuildFriendList();
+        break;
+    }
+    case MESSENGER_FRIEND_STATUS:
+    {
+        DWORD dwFriendId = 0;
+        BYTE byStatus = 0xFF;
+        *pMsg >> dwFriendId;
+        *pMsg >> byStatus;
+        g_charDependentData.SetFriendStatus(dwFriendId, byStatus);
+        FriendWnd()->RefreshFriendRow(dwFriendId);
+        const SFriend* pFriend = g_charDependentData.FindFriend(dwFriendId);
+        // A friend of another name than the own character's logs in / out: a system line.
+        const wchar_t* pszKey = NULL;
+        if ( byStatus == FRIEND_ONLINE )
+            pszKey = L"UIIT_MSG_FRIEND_CONNECT";        // 0xDDBFBC
+        else if ( byStatus == FRIEND_OFFLINE )
+            pszKey = L"UIIT_MSG_FRIEND_DISCONNECT";     // 0xDDBF84
+        if ( pszKey && g_pLocalPlayer->GetCharName() != pFriend->strName )
+        {
+            wchar_t szText[128];
+            swprintf_s(szText, 128, g_TextStringManager.GetText(pszKey)->c_str(), pFriend->strName.c_str());
+            LWString strText(szText);
+            g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
+        }
+        break;
+    }
+    case MESSENGER_LETTER_RECEIVED:
+    {
+        LString strSenderNarrow;
+        DWORD dwValue = 0;
+        DWORD dwPackedTime = 0;
+        *pMsg >> strSenderNarrow;
+        *pMsg >> dwValue;
+        *pMsg >> dwPackedTime;
+        LWString strSender = MultiToLWString(strSenderNarrow);
+        g_charDependentData.AddStoredEntry(strSender, dwValue, dwPackedTime, 0);
+        static_cast<CNIFLetter*>(g_pCGInterface->FindWnd177Child700())->RebuildLetterList();
+        // The letter icon unless the letter page is in view.
+        if ( !g_pCGInterface->GetCommunityTabWnd()->IsVisible()
+             || !static_cast<CGWnd*>(g_pCGInterface->FindWnd177Child700())->IsVisible() )
+            g_pCGInterface->ToggleLetterAlarmIcon(1);
+        break;
+    }
+    case MESSENGER_LETTER_UNKNOWN:
+    {
+        BYTE byUnused = 0;
+        *pMsg >> byUnused;
+        g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_LETTERERR_UNKNOWNLETTER"));   // 0xDDBF40
+        break;
+    }
+    default:
+        if ( !BSAssertDialog(ASSERT_LINE_MESSENGER_JOB, kSourceFile, "\xc0\xdf\xb8\xf8\xb5\xc8 MsgrJobNM (%d)", byJob) )   // "wrong MsgrJobNM (%d)" (EUC-KR)
+            __debugbreak();
+        break;
     }
 }
 

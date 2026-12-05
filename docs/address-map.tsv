@@ -29498,3 +29498,4 @@ sro_client	0x889d90	sub_889D90	CNetProcessIn::OnQuestTalk
 sro_client	0x8897c0	sub_8897C0	CNetProcessIn::OnGuildVote
 sro_client	0x8822c0	sub_8822C0	CNetProcessIn::OnEquipCooldown
 sro_client	0x88a420	sub_88A420	CNetProcessIn::OnUserGuildInfo
+sro_client	0x886310	sub_886310	CNetProcessIn::OnMessengerNotice
