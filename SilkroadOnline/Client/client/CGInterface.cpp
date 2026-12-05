@@ -31,6 +31,7 @@
 #include "CIFHelperBubbleWindow.h"
 #include "CIFStoreForPackage.h"                   // the NPC store (window 15)
 #include "CIFStall.h"                             // the stall window (33)
+#include "CIFExchange.h"                          // the exchange window (26)
 #include "CGFXVideo3d.h"                        // g_pCamera
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGameProcessView.h"                   // g_pGameProcess (0x00EED870)
@@ -2572,8 +2573,6 @@ extern void (__thiscall* CIFParty_SetCtrl21Visible)(CGWnd* pParty, BYTE bVisible
 extern void (__thiscall* CIFParty_DestroySettingsDialog)(CGWnd* pParty);             // 0x6D5AF0
 // CIFPartyMatch (130): a join request window is open (owner free in the index).
 extern bool (__thiscall* IsJoinProgressWndOpen)(CIFWnd* pWnd);   // 0x732AE0
-// CIFExchange (26): reset the exchange.
-extern void (__thiscall* CIFExchange_ResetExchange)(CIFWnd* pWnd);   // 0x7B36B0
 // The open market (NIF 190) and its pages.
 extern void (__thiscall* CNIFOpenMarketSearchWnd_ResetOpenMarketSearch)(CNIFWnd* pWnd);             // 0x5F30A0
 extern void (__thiscall* CNIFOpenMarketRegistrationWnd_ResetCurrentPage)(CNIFWnd* pWnd);           // 0x5E6B90
@@ -2950,7 +2949,7 @@ void CGInterface::ToggleExchangeWnd(BYTE bOpen)
         pExchange->GetPosition(&pt);
         pExchange->MoveToAlias(pt.x, pt.y);   // slot 39: re-place at its own position
         m_by509 = 0;
-        CIFExchange_ResetExchange(pExchange);
+        static_cast<CIFExchange*>(pExchange)->Reset();
     }
     else
     {
