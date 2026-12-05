@@ -33994,3 +33994,18 @@ sro_client	0x7d0750	sub_7D0750	CIFItemMallZzim::RefreshPage
 sro_client	0x7d0c40	sub_7D0C40	CIFItemMallZzim::RebuildBookmarks
 sro_client	0x7d0ea0	sub_7D0EA0	CIFItemMallZzim::SelectTab
 sro_client	0x7d0e80	sub_7D0E80	CIFItemMallZzim::~CIFItemMallZzim (scalar deleting)
+sro_client	0x7d1110	sub_7D1110	CIFMallEventPopup::CIFMallEventPopup
+sro_client	0x7d0fe0	sub_7D0FE0	CIFMallEventPopup::~CIFMallEventPopup
+sro_client	0x7d1600	sub_7D1600	CIFMallEventPopup::CreateObject
+sro_client	0x7d0f30	sub_7D0F30	CIFMallEventPopup::DestroyObject
+sro_client	0x7d1010	sub_7D1010	CIFMallEventPopup::GetClassMetadataAddress
+sro_client	0x7d1030	sub_7D1030	CIFMallEventPopup::GetClassMetadataValue
+sro_client	0x7d0f50	sub_7D0F50	CIFMallEventPopup::GetSharedDispatchMetadata
+sro_client	0x7d0f60	sub_7D0F60	CIFMallEventPopup::OnDestroy
+sro_client	0x7d1180	sub_7D1180	CIFMallEventPopup::OnCreate
+sro_client	0x7d1290	sub_7D1290	CIFMallEventPopup::ApplyEventRecord
+sro_client	0x7d0f70	sub_7D0F70	CIFMallEventPopup::OnOpenEventPopup
+sro_client	0x7d0f90	sub_7D0F90	CIFMallEventPopup::OpenEventCategory
+sro_client	0x7d1040	sub_7D1040	CIFMallEventPopup::~CIFMallEventPopup (scalar deleting)
+sro_client	0x7d1020	sub_7D1020	CIFMallEventPopup::~CIFMallEventPopup (CTextBoard thunk)
+sro_client	0x7d1060	sub_7D1060	SMallNotifyRecord::operator= (implicit)

@@ -1,5 +1,6 @@
 #include "CIFItemMall.h"
 #include "CIFItemMallShop.h"
+#include "CIFMallEventPopup.h"
 #include "CIFSelectableArea.h"
 #include "CIFMessageBox.h"
 #include "CIFEdit.h"                            // SetMaxNumber / SetClampToMax of the silk-point edit
@@ -59,9 +60,6 @@ extern BYTE g_CIFItemMallMessageMap_DC88E4;
 extern BYTE  (__thiscall* CIFSilkBuyList_IsRequestPending)(CIFWnd* pList);                 // 0x7D3B90
 extern BYTE  (__thiscall* CIFSilkRecieveList_IsRequestPending)(CIFWnd* pList);             // 0x7D5D80
 extern void  (__thiscall* CIFSilkRecieveList_RequestSilkHistory)(CIFWnd* pList);           // 0x7D6000
-// CIFMallEventPopup (unported): take the event notice of mall_notify.txt.
-extern void  (__thiscall* CIFMallEventPopup_ApplyEventRecord)(CIFWnd* pPopup,
-                                                              const SMallNotifyRecord* pRecord); // 0x7D1290
 
 namespace
 {
@@ -943,6 +941,6 @@ BOOL CIFItemMall::LoadMallNotify(const char* pszPath)
         }
     }
     free(pBuf);
-    CIFMallEventPopup_ApplyEventRecord(m_pEventPopup, &record);
+    static_cast<CIFMallEventPopup*>(m_pEventPopup)->ApplyEventRecord(&record);
     return TRUE;
 }
