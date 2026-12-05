@@ -18,11 +18,6 @@ class CPrimNode;             // owning render branch (ported); touched only as a
 // three local transforms, a pooled pose-matrix triple and a pooled world matrix. Source compiland:
 // objengine RTSkeleton.cpp. Obj in CRTSocket.cpp (ctor 0xC50920, dtor body 0xC518B0, scalar deleting
 // dtor 0xC51E40, BindPrimitiveSocket 0xC50A40, SetDirty 0xC479F0, ResolveSocketHierarchy 0xC4FB00).
-//
-// CRTBranch.cpp holds a minimal SRTSocket prefix view of this class (primitive@+4, branch@+8,
-// parent@+0C, kind@+90, hasAttachment@+A0 -- the last is a CRTBone field past this base). That view and
-// the real CRTSocket agree on every shared offset; it is left in place (minimal touch) and unified when
-// the runtime-socket cluster is finished.
 
 // STransform7 (one local transform: quaternion + translation) lives in its own header.
 
@@ -75,6 +70,14 @@ public:
 
     // 0xC479F0 (non-virtual): set or clear the dirty bit (flags bit 0).
     void SetDirty(char bDirty);
+    // 0xC47A40: mark this socket dirty, then its parents while they belong to the same branch.
+    void MarkAncestorsDirty();
+    // 0xC4AAF0: the socket scale; flags bit 1 while it is not 1, and the world matrix (64-byte pool block,
+    // zeroed) is allocated on the first scale.
+    void SetScale(float fScale);
+    // 0xC4BFA0 (cdecl): clear the dirty bit of a dirty socket and of its dirty descendants (nothing for
+    // NULL or a clean socket).
+    static void ClearDirtyRecursive(CRTSocket* pSocket);
 
     // 0xC4FB00 (non-virtual): rebuild this socket's parent/child links from the source primitive's
     // hierarchy (the branch sockets of the parent bone name and of the child primitives' names),

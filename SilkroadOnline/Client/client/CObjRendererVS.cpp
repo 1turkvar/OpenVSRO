@@ -24,7 +24,6 @@ class IFileManager;
 
 // Unported callees of the object passes (VC2005 has no free __thiscall declaration: the receiver is the
 // first parameter).
-extern void (__thiscall* CRTSocket_SetScale)(CRTSocket* pSocket, float fScale);                                    // 0xC4AAF0
 extern void UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicate);                                // 0xC526E0
 // The shader-block cache (CShaderBlockManager is ported; these two members are not).
 extern CShaderBlock* (__thiscall* CShaderBlockManager_GetOrLoadShaderBlock)(CShaderBlockManager* pManager,
@@ -743,7 +742,7 @@ void CObjRendererVS::RenderScaledObject(ICompoundObj* pModel, float fScale, D3DC
             {
                 CRTSocket* pSocket = *it;
                 afSavedScale[nSocket] = pSocket->m_scale;   // BUG(CL-1080): no bound on the socket count
-                CRTSocket_SetScale(pSocket, pSocket->m_scale * fScale);
+                pSocket->SetScale(pSocket->m_scale * fScale);   // 0xC4AAF0
             }
         }
         pMixer->ApplyAnimations(0, 0);   // 0xC54200
@@ -789,7 +788,7 @@ void CObjRendererVS::RenderScaledObject(ICompoundObj* pModel, float fScale, D3DC
         {
             LVector<CRTSocket*>::Type& sockets = itBranch->second->m_sockets;
             for (LVector<CRTSocket*>::Type::iterator it = sockets.begin(); it != sockets.end(); ++it, ++nSocket)
-                CRTSocket_SetScale(*it, afSavedScale[nSocket]);
+                (*it)->SetScale(afSavedScale[nSocket]);   // 0xC4AAF0
         }
         pMixer->ApplyAnimations(0, 0);   // 0xC54200
         if (g_GlobalObj.IsDynamicBatchEnabled())

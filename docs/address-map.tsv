@@ -35007,3 +35007,9 @@ sro_client	0xc66260	sub_C66260	CWaveFile::ReadFromData
 sro_client	0xc66290	sub_C66290	CWaveFile::Close
 sro_client	0xc66580	sub_C66580	CWaveFile::~CWaveFile
 sro_client	0xbbdf60	sub_BBDF60	SSegmentHit::SSegmentHit
+sro_client	0xc48d50	sub_C48D50	STransform7::Compose
+sro_client	0xc47a40	sub_C47A40	CRTSocket::MarkAncestorsDirty
+sro_client	0xc4aaf0	sub_C4AAF0	CRTSocket::SetScale
+sro_client	0xc4bfa0	sub_C4BFA0	CRTSocket::ClearDirtyRecursive
+sro_client	0xc48770	sub_C48770	RotateVectorByQuaternion
+sro_client	0xc48a40	sub_C48A40	MultiplyQuaternion

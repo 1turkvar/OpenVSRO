@@ -123,3 +123,44 @@ void CRTSocket::ResolveSocketHierarchy()
         pChild->ResolveSocketHierarchy();
     }
 }
+
+// 0xC47A40
+void CRTSocket::MarkAncestorsDirty()
+{
+    SetDirty(1);
+    CRTSocket* pSocket = this;
+    for (CRTSocket* pParent = m_pParent; pParent; pParent = pSocket->m_pParent)
+    {
+        if (pSocket->m_pBranch != pParent->m_pBranch)
+            break;
+        pParent->SetDirty(1);
+        pSocket = pParent;
+    }
+}
+
+// 0xC4AAF0
+void CRTSocket::SetScale(float fScale)
+{
+    m_scale = fScale;
+    if (fScale == 1.0f)
+    {
+        m_flags &= ~2u;
+        return;
+    }
+    m_flags |= 2u;
+    if (!m_pWorldMatrix)
+    {
+        m_pWorldMatrix = static_cast<D3DXMATRIX*>(g_matrixPool64_1112F10.Alloc());   // 0x425400
+        memset(m_pWorldMatrix, 0, sizeof(D3DXMATRIX));
+    }
+}
+
+// 0xC4BFA0
+void CRTSocket::ClearDirtyRecursive(CRTSocket* pSocket)
+{
+    if (!pSocket || !(pSocket->m_flags & 1))
+        return;
+    pSocket->SetDirty(0);
+    for (LList<CRTSocket*>::Type::iterator it = pSocket->m_children.begin(); it != pSocket->m_children.end(); ++it)
+        ClearDirtyRecursive(*it);
+}
