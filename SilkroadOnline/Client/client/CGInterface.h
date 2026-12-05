@@ -708,7 +708,8 @@ public:
     void  ShowGameGuideTopic(int nTopic, int bShow);
     // 0x79E510: create and show the trade information window (159, layout "TradeInfo"); close it.
     void  ToggleTradeInfoWnd(BYTE bOpen);
-    // 0x79F030 (unported)
+    // 0x79F030: place the HUD windows for the current screen size, centre the dialog windows and pull
+    // every child window that left the screen back in.
     void  ArrangeWindows();
     // 0x79F690: the help key: close the game guide or open it.
     void  ToggleHelpWindow();

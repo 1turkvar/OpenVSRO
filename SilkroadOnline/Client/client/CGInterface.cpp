@@ -8021,6 +8021,150 @@ int CGInterface::HandleMessageBoxResult(DWORD dwBox, int nAnswer)
     return 1;
 }
 
+// 0x810660 / 0x811410 (CIFCOSManager, unported; window 39): lay the COS status windows out / lay the
+// COS command cells out leftwards from the under menu bar.
+extern void (__thiscall* CIFCOSManager_ArrangeStatusWindows)(CIFWnd* pManager);                      // 0x810660
+extern void (__thiscall* CIFCOSManager_RefreshCOSControls)(CIFWnd* pManager);                        // 0x811410
+// 0x7B1470 (CIFDelayGaugeBoard, unported; window 40): lay the delay gauges out.
+extern void (__thiscall* CIFDelayGaugeBoard_LayoutDelays)(CIFWnd* pBoard);                           // 0x7B1470
+
+namespace
+{
+    // The windows ArrangeWindows places (m_windows / NIF control ids).
+    const int   ARRANGE_MINIMAP            = 10;
+    const int   ARRANGE_WND_410            = 410;
+    const int   ARRANGE_MAIN_POPUP         = 25;
+    const DWORD ARRANGE_NIF_MINI_QUEST     = 173;
+    const DWORD ARRANGE_NIF_EVENT_WORD     = 178;
+    const DWORD ARRANGE_NIF_SERVER_EVENT   = 180;
+    const int   ARRANGE_SYSTEM_MESSAGE     = 68;
+    const int   ARRANGE_COS_MANAGER        = 39;
+    const int   ARRANGE_ALARM_GUIDE        = 158;
+    const int   ARRANGE_EXT_QUICK_SLOT     = 133;
+    const int   ARRANGE_WND_28             = 28;    // lifted by 60 pixels
+    const int   ARRANGE_SCREEN_WIDTH_800   = 800;
+    const int   ARRANGE_EDGE_MARGIN        = 24;    // a window this close to the right / bottom edge is pulled in
+    // The windows centred (and their positions saved) on a new layout.
+    const int   s_anCenteredWindows[] = { 33, 15, 23, 19, 26, 98, 30, 32, 31, 28 };
+    // The windows that keep their height but move to x = 80.
+    const int   s_anLeftWindows[] = { 30, 19, 145, 15 };
+    const int   ARRANGE_LEFT_X             = 80;
+}
+
+// 0x79F030 (OnCreate and the resolution changes): place the HUD windows for the current screen size,
+// centre the dialog windows and pull every window that left the screen back in.
+void CGInterface::ArrangeWindows()
+{
+    const int nScreenWidth = GetCurrentDisplayConfig()->nScreenWidth;
+    const int nScreenHeight = GetCurrentDisplayConfig()->nScreenHeight;
+
+    // The top right: the minimap, window 410 left of it, the main popup above the bottom right.
+    static_cast<CIFWnd*>(m_windows.FindValueByKey(ARRANGE_MINIMAP, true))->MoveTo(nScreenWidth - 129, 0);
+    SIZE size;
+    m_windows.FindValueByKey(ARRANGE_WND_410, true)->GetSize(&size);
+    static_cast<CIFWnd*>(m_windows.FindValueByKey(ARRANGE_WND_410, true))->MoveTo(nScreenWidth - size.cx - 129, 68);
+    CIFWnd* pMainPopup = static_cast<CIFWnd*>(m_windows.FindValueByKey(ARRANGE_MAIN_POPUP, true));
+    SIZE sizePopup;
+    pMainPopup->GetSize(&sizePopup);
+    pMainPopup->MoveTo(nScreenWidth - sizePopup.cx - 44, nScreenHeight - sizePopup.cy - 200);
+
+    // The under menu bar at the bottom centre, the chat above it.
+    if ( GetUnderMenuBar() )
+    {
+        GetUnderMenuBar()->MoveTo((nScreenWidth - 800) / 2, nScreenHeight - 68);
+        SIZE sizeUnderBar;
+        GetUnderMenuBar()->GetSize(&sizeUnderBar);
+        SIZE sizeChat;
+        m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true)->GetSize(&sizeChat);
+        static_cast<CIFWnd*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
+            ->MoveTo(2, nScreenHeight - sizeUnderBar.cy - sizeChat.cy);
+    }
+    if ( g_NInterfaceResource.GetInterface(ARRANGE_NIF_MINI_QUEST) )
+    {
+        POINT pt;
+        g_NInterfaceResource.GetInterface(ARRANGE_NIF_MINI_QUEST)->GetPosition(&pt);
+        g_NInterfaceResource.GetInterface(ARRANGE_NIF_MINI_QUEST)->MoveTo(nScreenWidth - 324, pt.y);
+    }
+    if ( g_NInterfaceResource.GetInterface(ARRANGE_NIF_EVENT_WORD) )
+        static_cast<CNIFEventWord*>(g_NInterfaceResource.GetInterface(ARRANGE_NIF_EVENT_WORD))->CenterHorizontally();
+    static_cast<CIFSystemMessage*>(m_windows.FindValueByKey(ARRANGE_SYSTEM_MESSAGE, true))->Layout();
+    CIFCOSManager_ArrangeStatusWindows(m_windows.FindValueByKey(ARRANGE_COS_MANAGER, true));
+    CIFCOSManager_RefreshCOSControls(m_windows.FindValueByKey(ARRANGE_COS_MANAGER, true));
+    static_cast<CIFWnd*>(m_windows.FindValueByKey(WND_EQUIP_STATE_IMG, true))->MoveTo(nScreenWidth - 200, 74);
+    static_cast<CIFWnd*>(m_windows.FindValueByKey(ARRANGE_ALARM_GUIDE, true))->MoveTo(nScreenWidth - 6, 180);
+
+    // The delay gauges above the chat (centred, fixed at 800 x 600).
+    CIFWnd* pDelayGauge = static_cast<CIFWnd*>(m_windows.FindValueByKey(WND_DELAY_GAUGE, true));
+    if ( nScreenWidth == ARRANGE_SCREEN_WIDTH_800 )
+        pDelayGauge->MoveTo(405, nScreenHeight - 165);
+    else
+        pDelayGauge->MoveTo((nScreenWidth - 192) / 2, nScreenHeight - 165);
+    CIFDelayGaugeBoard_LayoutDelays(m_windows.FindValueByKey(WND_DELAY_GAUGE, true));
+
+    // The extension quick slot: its saved place, else the right edge.
+    if ( CIFWnd* pExtQuickSlot = static_cast<CIFWnd*>(m_windows.FindValueByKey(ARRANGE_EXT_QUICK_SLOT, true)) )
+    {
+        POINT ptSaved;
+        if ( GetSavedWndPosition(ARRANGE_EXT_QUICK_SLOT, &ptSaved, TRUE) )
+        {
+            pExtQuickSlot->MoveTo(ptSaved.x, ptSaved.y);
+        }
+        else
+        {
+            SIZE sizeSlot;
+            pExtQuickSlot->GetSize(&sizeSlot);
+            pExtQuickSlot->MoveTo(nScreenWidth - sizeSlot.cx - 26, 181);
+        }
+        POINT pt;
+        pExtQuickSlot->GetPosition(&pt);
+        SaveWndPosition(ARRANGE_EXT_QUICK_SLOT, pt.x, pt.y);
+    }
+    if ( g_NInterfaceResource.GetInterface(ARRANGE_NIF_SERVER_EVENT) )   // inlined 0x799490
+        g_NInterfaceResource.GetInterface(ARRANGE_NIF_SERVER_EVENT)->MoveTo(nScreenWidth - 244, 65);
+
+    // The dialog windows: centred, the storages and the NPC windows at the left.
+    for ( size_t i = 0; i < sizeof(s_anCenteredWindows) / sizeof(s_anCenteredWindows[0]); ++i )
+        CenterWndAndSavePosition(s_anCenteredWindows[i], NULL);
+    for ( size_t i = 0; i < sizeof(s_anLeftWindows) / sizeof(s_anLeftWindows[0]); ++i )
+    {
+        if ( m_windows.FindValueByKey(s_anLeftWindows[i], true) )
+        {
+            POINT pt;
+            m_windows.FindValueByKey(s_anLeftWindows[i], true)->GetPosition(&pt);
+            static_cast<CIFWnd*>(m_windows.FindValueByKey(s_anLeftWindows[i], true))->MoveTo(ARRANGE_LEFT_X, pt.y);
+        }
+    }
+    static_cast<CIFWnd*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))->MoveTo(218, 10);
+    m_windows.FindValueByKey(ARRANGE_WND_28, true)->TranslateSubtree(0, -60);   // via the stdcall forwarder 0xB90DB0
+    PositionFrPvpWnd();
+
+    // Every child window that left the screen (its left / top edge within 24 pixels of the right /
+    // bottom edge) is pulled back in.
+    LVector<int>::Type vecIds;
+    CollectChildControlIds(&vecIds);
+    for ( LVector<int>::Type::iterator it = vecIds.begin(); it != vecIds.end(); ++it )
+    {
+        CIFWnd* pWnd = static_cast<CIFWnd*>(m_windows.FindValueByKey(*it, true));
+        if ( !pWnd )
+            continue;
+        RECT rc;
+        pWnd->GetRect(&rc);   // {x, y, cx, cy}
+        bool bMove = false;
+        if ( nScreenWidth - ARRANGE_EDGE_MARGIN <= rc.left )
+        {
+            rc.left = nScreenWidth - rc.right;
+            bMove = true;
+        }
+        if ( nScreenHeight - ARRANGE_EDGE_MARGIN <= rc.top )
+        {
+            rc.top = nScreenHeight - rc.bottom;
+            bMove = true;
+        }
+        if ( bMove )
+            pWnd->MoveTo(rc.left, rc.top);
+    }
+}
+
 // 0x782620 (index CreateMessageBox): replace window 31 by a new practice box (kinds 0 / 3: the skill
 // practice box, 320 x 334; 1 / 4: the skill removal box, 300 x 244), raise it and centre it.
 CIFWnd* CGInterface::CreatePracticeBox(int nKind)
