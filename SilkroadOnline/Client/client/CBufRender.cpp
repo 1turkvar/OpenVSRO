@@ -2,7 +2,11 @@
 #include "BSLib/BSDebug.h"   // BSAssertDialog
 #include "CRStateMgr.h"      // g_RStateMgr: the D3D9 device
 
-// Source file name used by the two assertions (BufRender.cpp lines 49 and 50).
+// 0x0110F670: the back buffer description (CGFXMainFrame.cpp); its multisample type is used for the
+// depth/stencil surface.
+extern D3DSURFACE_DESC g_d3dsdBackBuffer;
+
+// Source file name used by the assertions (BufRender.cpp lines 36 / 37 and 49 / 50).
 static const char s_szBufRenderFile[] = "BufRender.cpp";
 
 // 0x9ED940
@@ -27,6 +31,38 @@ CBufRender::~CBufRender()
     // The vftable is reinstalled by the compiler, then cleanup is delegated to ReleaseResources
     // (original: a tail-jump to 0x9ED970 with ECX preserved).
     ReleaseResources();
+}
+
+// 0x9ED970
+int CBufRender::ReleaseResources()
+{
+    if (m_blRendering)
+        if (!BSAssertDialog(36, s_szBufRenderFile, "m_blRendering == false"))
+            __debugbreak();
+    if (m_blOldRendring)
+        if (!BSAssertDialog(37, s_szBufRenderFile, "m_blOldRendring == false"))
+            __debugbreak();
+
+    if (m_pTexture)      { m_pTexture->Release();      m_pTexture      = 0; }
+    if (m_pDepthSurface) { m_pDepthSurface->Release(); m_pDepthSurface = 0; }
+    return 1;
+}
+
+// 0x9EDAE0
+int CBufRender::Create(UINT cx, UINT cy)
+{
+    if ((int)g_RStateMgr.m_pDevice->CreateTexture(cx, cy, 1, D3DUSAGE_RENDERTARGET, D3DFMT_X1R5G5B5,
+                                                  D3DPOOL_DEFAULT, &m_pTexture, NULL) < 0)
+        return 0;
+
+    // Any nonzero result (not only a negative one) counts as a failure here.
+    if (g_RStateMgr.m_pDevice->CreateDepthStencilSurface(cx, cy, D3DFMT_D16, g_d3dsdBackBuffer.MultiSampleType,
+                                                         1, FALSE, &m_pDepthSurface, NULL) != D3D_OK)
+    {
+        if (m_pTexture) { m_pTexture->Release(); m_pTexture = 0; }
+        return 0;
+    }
+    return 1;
 }
 
 // 0x9EDB60

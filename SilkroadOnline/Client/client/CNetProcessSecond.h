@@ -80,6 +80,9 @@ public:
     void OnStallNetworkBuyResult(CMsgStreamBuffer* pMsg);
     // 0x88DF60 [0xB462]: a byte, dropped.
     void OnSkipByte(CMsgStreamBuffer* pMsg);
+    // 0x88DF80 [0xB47C]: result 1 a mentor match registration deleted (the own one, from the page, or the
+    // page requested again); the window follows; else an error (29).
+    void OnMentorMatchDeleted(CMsgStreamBuffer* pMsg);
     // 0x88E090 [0x3077]: the remaining cool downs of items and skills.
     void OnCooldownList(CMsgStreamBuffer* pMsg);
     // 0x88E1C0 [0xB05D]: result 2 carries an error (system message 31).
@@ -105,8 +108,20 @@ public:
     void OnFortressPositionChanged(CMsgStreamBuffer* pMsg);
     // 0x8905D0 [0x3256]: a user's guild nickname (its title and the guild member's).
     void OnGuildNickNameChanged(CMsgStreamBuffer* pMsg);
+    // 0x8907F0 [0xB47A] / 0x890960 [0xB47B]: result 1 the own mentor match registration registered /
+    // modified (the window follows, a notice); else an error (29).
+    void OnMentorMatchRegistered(CMsgStreamBuffer* pMsg);
+    void OnMentorMatchModified(CMsgStreamBuffer* pMsg);
+    // 0x890AB0 [0xB47D]: result 1 one page of the mentor match list (the own registration kept apart);
+    // else an error (29).
+    void OnMentorMatchList(CMsgStreamBuffer* pMsg);
+    // 0x890FA0 [0x747E]: a training camp join request (a message box of type 14).
+    void OnMentorMatchJoinRequest(CMsgStreamBuffer* pMsg);
     // 0x891080 [0x34D5]: the safe trade state (progress notice / the count error).
     void OnSafeTradeState(CMsgStreamBuffer* pMsg);
+    // 0x892C50 [0xB47E]: the answer to the own join request (complete / refused / no reply, or an
+    // error 29); the join progress closes.
+    void OnMentorMatchJoinAnswer(CMsgStreamBuffer* pMsg);
     // 0x895530 [0xB30C]: the guild letter answer: result 1 the recipient list (none: sent), 2 an error
     // (20); the letter buttons follow.
     void OnGuildLetterSent(CMsgStreamBuffer* pMsg);

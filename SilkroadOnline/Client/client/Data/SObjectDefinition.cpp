@@ -15,7 +15,7 @@ LMap<DWORD, LWString>::Type* GameData_GetObjNameTable(void* pManager);
 
 // 0x4FCDB0: split src on any of pszDelims starting at *pPos, skipping empty tokens. Source passed
 // BY VALUE in the original (seven dwords). Returns false at the end. Real std string ops.
-static bool SplitToken(LWString src, LWString* pOut, const wchar_t* pszDelims, size_t* pPos)
+bool SplitToken(LWString src, LWString* pOut, const wchar_t* pszDelims, size_t* pPos)
 {
     size_t start = src.find_first_not_of(pszDelims, *pPos);
     if (start == LWString::npos)

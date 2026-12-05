@@ -2,6 +2,7 @@
 #include "CNIFQuest.h"
 #include "CNIFCheckBox.h"
 #include "CNIFMiniQuestWnd.h"
+#include "CNIFWorldMap.h"                       // ValidateMapDestination / ShowTargetLocations
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CICPlayer.h"                          // g_pLocalPlayer
@@ -29,10 +30,6 @@ extern BYTE g_CNIFQuestSlotMessageMap_DAA15C;
 BYTE CNIFQuestSlot::s_byTrackedQuestCount = 0;
 
 // --- unported callees ---
-// CNIFWorldMap (the world map, NIF 28): a destination is known for the quest dwQuestId / show the
-// quest's target locations.
-extern bool (__thiscall* CNIFWorldMap_ValidateMapDestination)(CGWnd* pWorldMap, DWORD dwQuestId);   // 0x612E60
-extern void (__thiscall* CNIFWorldMap_ShowTargetLocations)(CGWnd* pWorldMap, DWORD dwQuestId);      // 0x6256E0
 // CIFQuestReward (the quest reward window 38): show the reward of the quest record dwQuestId.
 extern void (__thiscall* CIFQuestReward_SetQuest)(CGWnd* pRewardWnd, DWORD dwQuestId, BYTE byState); // 0x6E4C00
 
@@ -314,13 +311,13 @@ int CNIFQuestSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*
 void CNIFQuestSlot::OnSelect()
 {
     const DWORD dwQuestId = m_pQuest->m_questId;
-    if ( CNIFWorldMap_ValidateMapDestination(g_pCGInterface->GetWorldMapWnd(), dwQuestId) )
+    if ( static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->ValidateMapDestination(dwQuestId) )
     {
         if ( g_pCGInterface->GetWorldMapWnd() && g_pCGInterface->GetWorldMapWnd()->IsVisible() )
             g_pCGInterface->GetWorldMapWnd()->RequestTailReorder();   // slot 20: to the front
         else
             g_pCGInterface->ToggleWorldMapGuide();
-        CNIFWorldMap_ShowTargetLocations(g_pCGInterface->GetWorldMapWnd(), m_pQuest->m_questId);
+        static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->ShowTargetLocations(m_pQuest->m_questId);
     }
     CNIFQuest::s_dwSelectedQuestId = m_pQuest->m_questId;
 }

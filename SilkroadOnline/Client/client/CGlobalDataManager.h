@@ -387,6 +387,9 @@ public:
     // 0x8CBAC0 (index NotifyKind8, free): ask the event guide manager for the guide of the opened
     // window dwWndId (category 8); 0 without a manager.
     int                        RequestWindowGuide(DWORD dwWndId);                  // 0x8CBAC0
+    // 0x8CBBC0 (index NotifyKind9Sub5, free): ask the event guide manager for the stall guide (category
+    // 9, entry 5); 0 without a manager.
+    int                        RequestStallGuide();                                // 0x8CBBC0
 
     // --- event zones / structures ---
     // 0x9383E0 (index name FindRecordAt1364): the event zone byZoneId (map +0x554); NULL if none.

@@ -1,4 +1,6 @@
 #include "CIFSkillSlot.h"
+#include "CIFSkillPracticeBox.h"
+#include "CIFSkillRemovalBox.h"
 #include "CIFSkill.h"                           // the skill window's lists
 #include "CIFMainPopup.h"
 #include "CIFSlotWithHelp.h"
@@ -29,14 +31,6 @@ extern BYTE g_CIFSkillSlotMessageMap_DA61A4;
 // CGInterface (unported member): create the message box child (id 31) of type nType (0 / 3: the skill
 // practice box, 1 / 4: the skill removal box), show it and return it.
 extern CIFWnd* (__thiscall* CGInterface_CreateMessageBox)(CGInterface* pInterface, int nType);   // 0x782620
-// CIFSkillPracticeBox (unported, slot 52): the practice box for the skill dwSkillId.
-extern void (__thiscall* CIFSkillPracticeBox_SetPracticeData)(CIFWnd* pBox, int nMode, DWORD dwSkillId,
-                                                              int nParam);                     // 0x7063D0
-// CIFSkillRemovalBox (unported): the removal box for the skill dwSkillId (slot 51); the level of the
-// skill and how many levels can be withdrawn.
-extern void (__thiscall* CIFSkillRemovalBox_SetRemovalData)(CIFWnd* pBox, int nMode, DWORD dwSkillId); // 0x707600
-extern void (__thiscall* CIFSkillRemovalBox_SetRemovalLimits)(CIFWnd* pBox, BYTE byLevel,
-                                                              int nWithdrawable);              // 0x7073C0
 
 namespace
 {
@@ -174,14 +168,14 @@ void CIFSkillSlot::OnUpgradeClicked()
         CIFWnd* pBox = CGInterface_CreateMessageBox(g_pCGInterface, MSGBOX_SKILL_REMOVAL);
         pBox->SetVisible(1);
         pBox->RequestTailReorder();
-        CIFSkillRemovalBox_SetRemovalData(pBox, 0, m_dwSkillId);
+        static_cast<CIFSkillRemovalBox*>(pBox)->SetRemovalData(0, m_dwSkillId);
         int nWithdrawable = PlayerSkillLists().GetWithdrawableLevelCount(m_dwSkillId);
-        CIFSkillRemovalBox_SetRemovalLimits(pBox, m_byLevel, nWithdrawable);
+        static_cast<CIFSkillRemovalBox*>(pBox)->SetRemovalLimits(m_byLevel, (BYTE)nWithdrawable);
     }
     else
     {
         CIFWnd* pBox = CGInterface_CreateMessageBox(g_pCGInterface, MSGBOX_SKILL_PRACTICE);
-        CIFSkillPracticeBox_SetPracticeData(pBox, 0, m_dwUpgradeSkillId, 0);
+        static_cast<CIFSkillPracticeBox*>(pBox)->SetPracticeData(CIFSkillPracticeBox::MODE_SKILL, m_dwUpgradeSkillId, 0);
         pBox->SetVisible(1);
         pBox->RequestTailReorder();
     }

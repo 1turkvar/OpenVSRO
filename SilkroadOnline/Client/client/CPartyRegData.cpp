@@ -17,3 +17,29 @@ CPartyRegData::~CPartyRegData()
     // (erase-all via TreeEraseSubtree 0x97C620, which frees each node's two wide SSO strings and the
     // 0x5C node, then frees the tree head node). Nothing is borrowed, so there is nothing to spare.
 }
+
+// 0x97DCA0
+bool CPartyRegData::AddEntry(const SPartyRegEntry* pEntry)
+{
+    if ( m_mapEntries.find(pEntry->dwRegId) != m_mapEntries.end() )
+        return false;
+    m_mapEntries.insert(EntryMap::value_type(pEntry->dwRegId, *pEntry));
+    return true;
+}
+
+// 0x97DD40
+void CPartyRegData::RemoveEntry(DWORD dwRegId)
+{
+    EntryMap::iterator it = m_mapEntries.find(dwRegId);
+    if ( it != m_mapEntries.end() )
+        m_mapEntries.erase(it);
+}
+
+// 0x97DD90
+SPartyRegEntry* CPartyRegData::FindEntry(DWORD dwRegId)
+{
+    EntryMap::iterator it = m_mapEntries.find(dwRegId);
+    if ( it == m_mapEntries.end() )
+        return NULL;
+    return &it->second;
+}

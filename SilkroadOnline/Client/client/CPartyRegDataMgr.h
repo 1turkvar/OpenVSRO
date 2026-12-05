@@ -5,6 +5,7 @@
 
 #include "BSLib/PoolStl.h"          // LMap<K,V>::Type
 class CMsgStreamBuffer;
+#include "EngineCommon/MemPool.h"   // CMemPool (g_poolPartyRegData)
 #include "client/CPartyRegData.h"   // SPartyRegEntry (the +0x08 entry), CPartyRegData (the map value)
 
 // SPartyRegPacket (0x28): the party-registration request the packet handlers build on their own stack
@@ -44,6 +45,8 @@ public:
     // 0x97E2C0 (scalar deleting dtor 0x97E440, vtable slot 0).
     virtual ~CPartyRegDataMgr();                                            // slot 0
 
+    // 0x97B930 (inlined): the page of the party-match list received last and the page count.
+    void SetPageInfo(BYTE byPage, BYTE byPageCount) { m_byPage = byPage; m_byPageCount = byPageCount; }
     // 0x97B950 (inlined): the local character's own registration entry.
     SPartyRegEntry* GetEntry() { return &m_entry; }
     // 0x97C530: fills m_entry from the request packet and the local character (a NULL packet just
@@ -54,17 +57,27 @@ public:
     // 0x97D160: clears the two flag bytes and the entry, pool-deletes every mapped CPartyRegData and
     // empties the map.
     void ClearRegistrations();
+    // 0x97DDF0: the registrations of page byPage become pRegData (the old ones are returned to the
+    // pool); NULL removes the page and resets the own entry.
+    void SetPageRegistrations(BYTE byPage, CPartyRegData* pRegData);
+    // 0x97DF00: the registrations of page byPage, or NULL.
+    CPartyRegData* FindPageRegistrations(BYTE byPage);
+    // The registrations of the page received last (the original's FindPageRegistrations(m_byPage)).
+    CPartyRegData* GetCurrentPageRegistrations() { return FindPageRegistrations(m_byPage); }
 
 public:
-    BYTE            m_bReserved04;       // +04  set 0 by ClearRegistrations, never read in these fns
-    BYTE            m_bReserved05;       // +05  set 0 by ClearRegistrations, never read in these fns
+    BYTE            m_byPage;            // +04  the party-match list page received last (SetPageInfo)
+    BYTE            m_byPageCount;       // +05  the pages of the list
     // +06..+07 padding
     SPartyRegEntry  m_entry;             // +08  (0x48) the local character's own registration entry
-    RegistrationMap m_mapRegistrations;  // +50  (0x0C) other players' registrations keyed by id
+    RegistrationMap m_mapRegistrations;  // +50  (0x0C) the registrations of each received list page
 };
 
-C_ASSERT(FIELD_OFFSET(CPartyRegDataMgr, m_bReserved04) == 0x04);
-C_ASSERT(FIELD_OFFSET(CPartyRegDataMgr, m_bReserved05) == 0x05);
+C_ASSERT(FIELD_OFFSET(CPartyRegDataMgr, m_byPage) == 0x04);
+C_ASSERT(FIELD_OFFSET(CPartyRegDataMgr, m_byPageCount) == 0x05);
 C_ASSERT(FIELD_OFFSET(CPartyRegDataMgr, m_entry) == 0x08);
 C_ASSERT(FIELD_OFFSET(CPartyRegDataMgr, m_mapRegistrations) == 0x50);
 C_ASSERT(sizeof(CPartyRegDataMgr) == 0x5C);
+
+// 0xEEEB80: the CPartyRegData pool (defined in CPartyRegDataMgr.cpp).
+extern CMemPool<0x5245474441540000ui64, CPartyRegData, 100, 1> g_poolPartyRegData;

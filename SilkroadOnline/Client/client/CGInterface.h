@@ -33,6 +33,7 @@ class CNIFWnd;
 class CIFMainPopup;
 class CNIFUnderMenuBar;
 class CIFMessageBox;
+class CIFQuickPartyWnd;
 class CIFHelperBubbleWindow;
 struct SItemRecord;
 class CNIFFreeBattlePvp;
@@ -76,7 +77,7 @@ public:
     static void DestroyObject(CGInterface* pObject);
 
     // --- panels by control id (inlined FindValueByKey(id, 1) on m_windows) ---
-    CIFWnd*           GetQuickPartyWnd();                   // 0x798CF0 (id 24, CIFQuickPartyWnd)
+    CIFQuickPartyWnd* GetQuickPartyWnd();                   // 0x798CF0 (id 24)
     CIFMainPopup*     GetMainPopup();                       // 0x798D00 (id 25)
     CNIFUnderMenuBar* GetUnderMenuBar();                    // 0x7994E0 (id 175)
     CNIFFreeBattlePvp* GetFrPvpWnd();                       // 0x799A10 (id 187)
@@ -123,6 +124,9 @@ public:
 
     // 0x7789F0: remember the window pWnd in reference slot byIndex (0 / 1).
     BYTE  SetWindowReference(CGWnd* pWnd, BYTE byIndex);
+    // 0x778A10: the chat module remembered in reference slot byIndex (1: the stall chat) appends pszText
+    // in dwColor.
+    void  AppendWindowRefChat(BYTE byIndex, const wchar_t* pszText, DWORD dwColor);
     // 0x7787E0: forget the message box when pWnd is one (CObj::IsKindOf CIFMessageBox).
     void  ClearMessageBoxReference(CObj* pWnd);
     // 0x779390: keep pRecord as the pending item record unless one is pending; 1 when taken.
@@ -510,6 +514,9 @@ public:
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetCameraMode(int nMode);                                       // 0x780420
     void  CycleCameraMode(int nParam);                                    // 0x780590
+    // 0x780FE0: the logout countdown (timer 9, every second): byMode at +0x39C, nSeconds at +0x3A0, the
+    // remaining time as a notice and an error-type system message.
+    void  StartLogoutCountdown(BYTE byMode, int nSeconds);
     void  SetFortressReviveCount(int nCount);                               // 0x781120
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
     void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490

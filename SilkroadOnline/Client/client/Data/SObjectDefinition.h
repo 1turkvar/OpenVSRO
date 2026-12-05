@@ -119,3 +119,7 @@ C_ASSERT(FIELD_OFFSET(SObjectDefinition, qwPrice) == 0x0B0);
 C_ASSERT(FIELD_OFFSET(SObjectDefinition, dwLinkID) == 0x120);
 C_ASSERT(FIELD_OFFSET(SObjectDefinition, strModelFile) == 0x124);
 C_ASSERT(FIELD_OFFSET(SObjectDefinition, m_vecAssocFileObj) == 0x1B0);
+
+// 0x4FCDB0 (index GetNextToken, defined in SObjectDefinition.cpp): split src on any of pszDelims
+// starting at *pPos, skipping empty tokens; *pOut = the next token. false at the end.
+bool SplitToken(LWString src, LWString* pOut, const wchar_t* pszDelims, size_t* pPos);

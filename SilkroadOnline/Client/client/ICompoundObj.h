@@ -113,7 +113,7 @@ public:
     // slot 43 (0xC2BC30) create an animation from a primitive via the mixer.
     virtual void* SetGeometryAnimation(DWORD key, void* primitive) = 0;
     // slot 44 (0xC2B0C0) force-rebuild every resource buffer.
-    virtual void RebuildResourceBuffers(DWORD arg1, DWORD arg2) = 0;
+    virtual void RebuildResourceBuffers() = 0;
     // slot 45 (0xC29AE0) reset every resource/geometry buffer.
     virtual void ResetResourceAndGeometryBuffers() = 0;
     // slot 46 (0xC31C90) erase geometry commands then append type2.

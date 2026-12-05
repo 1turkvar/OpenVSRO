@@ -342,15 +342,15 @@ void CCharacterDependentData::SetPartyLeader(DWORD dwLeaderId)
 }
 
 // 0x99A2E0
-void CCharacterDependentData::AddPartyMember(SPartyMemberPacket packet)
+void CCharacterDependentData::AddPartyMember(SPartyMemberPacket packet, int nMaxHealth, int nMaxMana)
 {
     SPartyMember member;
     member.dwPlayerId = packet.dwPlayerId;
     member.dwLevel    = packet.byLevel;
     member.nHealth    = packet.byHealthMana & 0x0F;
-    member.nMaxHealth = packet.nMaxHealth;
+    member.nMaxHealth = nMaxHealth;
     member.nMana      = packet.byHealthMana >> 4;
-    member.nMaxMana   = packet.nMaxMana;
+    member.nMaxMana   = nMaxMana;
     MultiToWide(packet.strName.c_str(), &member.strName);
     MultiToWide(packet.strGuildName.c_str(), &member.strGuildName);
     member.fPosX           = (float)packet.nPosX;

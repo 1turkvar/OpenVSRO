@@ -11,10 +11,10 @@
 
 // --- Foreign dependencies (owners not yet ported; typed views / externs, address in a comment) ---
 
-// The global CPartyRegData object pool. ClearRegistrations returns each mapped registration to it.
-// The inserter that calls New() lives in another module, so only Delete() is used here. Its own
-// static ctor/dtor (0x97BFE0 / 0x97C000) are the pool's, not part of this class.
-extern CMemPool<0x5245474441540000ui64, CPartyRegData, 100, 1> g_poolPartyRegData;   // 0xEEEB80
+// 0xEEEB80: the global CPartyRegData object pool (its static constructor / destructor 0x97BFE0 /
+// 0x97C000 are the pool's). The party-match list answer allocates the pages from it; ClearRegistrations
+// and SetPageRegistrations return them.
+CMemPool<0x5245474441540000ui64, CPartyRegData, 100, 1> g_poolPartyRegData;
 
 // The local character is the real CICPlayer (g_pLocalPlayer, CICPlayer.h): its name and the country of
 // its effective reference record (slot 36, CICharactor::GetEffectiveReferenceData).
@@ -65,10 +65,10 @@ void CPartyRegDataMgr::SetRegistration(const SPartyRegPacket* pPacket)
     else
         m_entry.byMemberCount = 1;
 
-    m_entry.by0A = pPacket->byte09;   // note the +8/+9 swap into +0x0B / +0x0A
-    m_entry.by0B = pPacket->byte08;
-    m_entry.by0C = pPacket->byte0A;
-    m_entry.by0D = pPacket->byte0B;
+    m_entry.byPurpose = pPacket->byte09;   // note the +8/+9 swap into +0x0B / +0x0A
+    m_entry.byPartyMode = pPacket->byte08;
+    m_entry.byMinLevel = pPacket->byte0A;
+    m_entry.byMaxLevel = pPacket->byte0B;
 
     // First string = the local character's name (singleton +0x110); second = the party title text.
     // Field names (strTitle/strLeader) stay as declared in CPartyRegData.h; only the semantics differ.
@@ -103,8 +103,8 @@ void CPartyRegDataMgr::SetEntry(const SPartyRegEntry* pEntry)
 // 0x97D160
 void CPartyRegDataMgr::ClearRegistrations()
 {
-    m_bReserved04 = 0;
-    m_bReserved05 = 0;
+    m_byPage = 0;
+    m_byPageCount = 0;
     m_entry.Reset();                  // 0x97C3B0
 
     for (RegistrationMap::iterator it = m_mapRegistrations.begin();
@@ -115,4 +115,30 @@ void CPartyRegDataMgr::ClearRegistrations()
         g_poolPartyRegData.Delete(it->second);
     }
     m_mapRegistrations.clear();
+}
+
+// 0x97DDF0
+void CPartyRegDataMgr::SetPageRegistrations(BYTE byPage, CPartyRegData* pRegData)
+{
+    RegistrationMap::iterator it = m_mapRegistrations.find(byPage);
+    if ( it != m_mapRegistrations.end() )
+    {
+        g_poolPartyRegData.Delete(it->second);   // 0x97C050
+        m_mapRegistrations.erase(it);
+    }
+    if ( !pRegData )
+    {
+        m_entry.Reset();                      // 0x97C3B0
+        return;
+    }
+    m_mapRegistrations.insert(RegistrationMap::value_type(byPage, pRegData));
+}
+
+// 0x97DF00
+CPartyRegData* CPartyRegDataMgr::FindPageRegistrations(BYTE byPage)
+{
+    RegistrationMap::iterator it = m_mapRegistrations.find(byPage);
+    if ( it == m_mapRegistrations.end() )
+        return NULL;
+    return it->second;
 }

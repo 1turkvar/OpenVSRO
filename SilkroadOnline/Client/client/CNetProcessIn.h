@@ -95,6 +95,67 @@ public:
     void OnJoinPartyAck(CMsgStreamBuffer* pMsg);
     // 0x880330 [0xB081]: the exchange answer: result 1 the partner (the exchange window opens), 2 an error.
     void OnExchangeStarted(CMsgStreamBuffer* pMsg);
+    // 0x88AA60 [0x3080]: a question from another player (kind byte + sender id): an exchange, a party
+    // invitation (refused at once when the options say so), a resurrection, a guild / union invitation,
+    // a quest instance, a rebirth mutation, a training camp join request, or a guild war request.
+    void OnQuestionRequest(CMsgStreamBuffer* pMsg);
+    // 0x86DBD0 [0xB006]: result 1 the pending action is cancelled (the action state refreshed), 2 an
+    // error (system message type 15).
+    void OnActionCancelAck(CMsgStreamBuffer* pMsg);
+    // 0x86DB40 [0xB005]: result 1 the logout countdown starts (seconds, mode); 2 an error (15).
+    void OnLogoutCountdown(CMsgStreamBuffer* pMsg);
+    // 0x86E5B0 [0x3405]: a GM chat (0) / trade (1) block until the packed end time (notice + message 5).
+    void OnGmPunishment(CMsgStreamBuffer* pMsg);
+    // 0x8729E0 [0xB150]: the reinforcement answer: the item of the slot again, the result to the alchemy
+    // pane (or the system messages); kind 1 the compound cancelled; 2 an error (18).
+    void OnReinforceResult(CMsgStreamBuffer* pMsg);
+    // 0x872CD0 [0xB151]: the elixir / magic option answer, as OnReinforceResult (the stat changes shown).
+    void OnElixirResult(CMsgStreamBuffer* pMsg);
+    // 0x872FA0 [0xB16A]: the socket answer: the item of the slot again, the socket page told; 2 an error (33).
+    void OnSocketResult(CMsgStreamBuffer* pMsg);
+    // 0x873140 [0x3078]: the remaining time of a timed avatar item (equipment, else inventory).
+    void OnItemRemainTime(CMsgStreamBuffer* pMsg);
+    // 0x873990 [0x3068]: a party member (or the own character) picked up gold or an item: a system message.
+    void OnPartyItemPickedUp(CMsgStreamBuffer* pMsg);
+    // 0x8743A0 [0xB010]: the answer to a GM command (notice, object counts, move / recall, siege manager,
+    // trigger action) on the system messages or the console.
+    void OnGmCommandResult(CMsgStreamBuffer* pMsg);
+    // 0x872590 [0xB0C5]: the answer to a COS command: dismiss (2) / pick up (8) results and errors (12).
+    void OnCosCommandResult(CMsgStreamBuffer* pMsg);
+    // 0x871D50 [0x34B1]: the status message packet (HandleStatusMessagePacket 0x4F8890).
+    void OnStatusMessage(CMsgStreamBuffer* pMsg);
+    // 0x87FCB0 [0x3086]: the own exchange offer is locked.
+    void OnExchangeSelfLocked(CMsgStreamBuffer* pMsg);
+    // 0x87FD00 [0x3102]: the alliance guilds: the alliance window and the guild name colours follow, the
+    // local player takes the guild again.
+    void OnAllianceGuilds(CMsgStreamBuffer* pMsg);
+    // 0x87FD90 [0x3109]: the hostile guilds: the guild war window and every name colour follow.
+    void OnHostileGuilds(CMsgStreamBuffer* pMsg);
+    // 0x872040 [0xB0B1]: the own stall opened (its chat greets the local player, the window shows) or an
+    // error.
+    void OnStallOpenResult(CMsgStreamBuffer* pMsg);
+    // 0x8720F0 [0xB0B2]: the own stall closed (the window closes, the stance ends) or an error.
+    void OnStallCloseResult(CMsgStreamBuffer* pMsg);
+    // 0x8721B0 [0x30B9]: the stall of a player closed (the stall window when it shows that stall).
+    void OnStallClosed(CMsgStreamBuffer* pMsg);
+    // 0x872450 [0xB0B5]: the local player left a stall, or an error; the stall window closes.
+    void OnStallLeaveResult(CMsgStreamBuffer* pMsg);
+    // 0x873C10 [0x30B8]: a player opened a stall: its title, the stall stance and model.
+    void OnStallOpened(CMsgStreamBuffer* pMsg);
+    // 0x873D60 [0x30BB]: a stall was renamed: the owner's title label, the stall window's title.
+    void OnStallRenamed(CMsgStreamBuffer* pMsg);
+    // 0x873FF0 [0xB0B3]: the local player entered a stall: its owner, message, rows and visitors (the
+    // window opens; without it the stall is left again); 2 an error (10).
+    void OnStallEntered(CMsgStreamBuffer* pMsg);
+    // 0x878230 [0xB0BA]: the stall update answer: a row price, the rows again, the trading state (and the
+    // network registration), the message; 2 an error (10).
+    void OnStallUpdateResult(CMsgStreamBuffer* pMsg);
+    // 0x87A260 [0x30B7]: a stall event: a visitor left / entered, an item sold (also over the network:
+    // the fee), then the rows again; an emptied own stall is closed.
+    void OnStallEvent(CMsgStreamBuffer* pMsg);
+    // 0x872290 (stdcall): the stall rows again from the message (0xFF ends); the own stall disables the
+    // inventory slots of its items.
+    static void ReadStallItems(CMsgStreamBuffer* pMsg);
     // 0x8803F0 [0x3085]: another user opened an exchange with the own character (the window opens).
     void OnExchangeRequested(CMsgStreamBuffer* pMsg);
     // 0x880430 [0xB082]: result 1 the exchange partner locked his offer; 2 an error (system message 1).
@@ -252,6 +313,18 @@ public:
     // changed, 2 an error (2).
     void OnPartyMatchRegistered(CMsgStreamBuffer* pMsg);
     void OnPartyMatchModified(CMsgStreamBuffer* pMsg);
+    // 0x8801E0 [0xB06B]: result 1 the registration dwRegId was deleted (the own one, or one of the page),
+    // 2 an error.
+    void OnPartyMatchDeleted(CMsgStreamBuffer* pMsg);
+    // 0x8841F0 [0xB06C]: result 1 a page of the party-match list (the own registration kept apart), 2 an
+    // error.
+    void OnPartyMatchList(CMsgStreamBuffer* pMsg);
+    // 0x884660 [0x706D]: a player asks to join the own party (party match): the request window (131)
+    // opens and shows it.
+    void OnPartyMatchJoinRequest(CMsgStreamBuffer* pMsg);
+    // 0x8847D0 [0xB06D]: the answer to the own join request (1 accepted, 0 refused, 2 no reply; the
+    // auto match asks the next party), or an error; the join progress closes.
+    void OnPartyMatchJoinAnswer(CMsgStreamBuffer* pMsg);
     // 0x886B10 [0x3864]: the party changed: disbanded, a member joined / left / changed, a new leader.
     void OnPartyUpdate(CMsgStreamBuffer* pMsg);
     // 0x88A420 [0x30FF]: the guild of a user (name, grant name, crests, siege authority, the guild war

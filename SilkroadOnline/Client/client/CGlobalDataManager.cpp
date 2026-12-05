@@ -196,6 +196,8 @@ namespace
     // The event-guide categories of an item (RequestItemGuide) and an opened window (RequestWindowGuide).
     const DWORD GUIDE_CATEGORY_ITEM   = 4;
     const DWORD GUIDE_CATEGORY_WINDOW = 8;
+    const DWORD GUIDE_CATEGORY_STALL  = 9;
+    const DWORD GUIDE_STALL_ENTERED   = 5;
 
     // The service column of most tables: rows with 0 are skipped.
     int ReadIntColumn(CStringProcessW* pLine)
@@ -3597,6 +3599,14 @@ int CGlobalDataManager::RequestWindowGuide(DWORD dwWndId)
     if (!m_pEventGuideManager)
         return 0;
     return m_pEventGuideManager->GetGuide(GUIDE_CATEGORY_WINDOW, dwWndId);
+}
+
+// 0x8CBBC0
+int CGlobalDataManager::RequestStallGuide()
+{
+    if (!m_pEventGuideManager)
+        return 0;
+    return m_pEventGuideManager->GetGuide(GUIDE_CATEGORY_STALL, GUIDE_STALL_ENTERED);
 }
 
 // 0x8CBC20

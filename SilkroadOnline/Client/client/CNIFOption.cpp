@@ -1,6 +1,7 @@
 #include "CNIFOption.h"
 #include "CIFSystemWnd.h"
 #include "CIFMainPopup.h"
+#include "CIFQuickPartyWnd.h"
 #include "CNIFCheckBox.h"
 #include "CNIFComboBox.h"
 #include "CNIFGameOptionSlot.h"
@@ -42,7 +43,6 @@ extern void (__thiscall* CIFAction_RefreshActionCaptions)(CIFAction* pAction);  
 // CIFCOSManager::FindCOSControlWindow: the command window of COS dwCosId (NULL when none).
 extern CGWnd* (__thiscall* CIFCOSManager_FindCOSControlWindow)(CIFWnd* pManager, DWORD dwCosId);     // 0x810EF0
 extern void (__thiscall* CIFCOSCommand_RefreshCommandTooltips)(CGWnd* pCommand);                     // 0x7A1F70
-extern void (__thiscall* CIFQuickPartyWnd_RefreshQuickPartySlots)(CIFWnd* pQuickParty);              // 0x6DAE90
 // SGameOptions member (index SetCharacterOptionBit; this unused): a changed beginner-mark switch sets
 // bit 0 of the local player's name effects and sends them (CGInterface 0x78F700).
 extern void (__thiscall* SGameOptions_SetCharacterOptionBit)(SGameOptions* pOptions, BYTE bOn);      // 0x5016D0
@@ -1155,7 +1155,7 @@ void CNIFOption::ApplyGameSettings()
     options.byOption1C = m_aGameOption[15].bChecked;
     // (The window-mode switch m_aGameOption[6] is not written back.)
     if ( g_pCGInterface->GetQuickPartyWnd() )
-        CIFQuickPartyWnd_RefreshQuickPartySlots(g_pCGInterface->GetQuickPartyWnd());
+        g_pCGInterface->GetQuickPartyWnd()->RefreshQuickPartySlots();
     options.byOption0A = m_aGameOption[7].bChecked;
 }
 

@@ -1,5 +1,8 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
 #include "CIFMainPopup.h"
+#include "CIFParty.h"
+#include "CIFPartyMatch.h"
+#include "CIFQuickPartyWnd.h"
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
@@ -10,6 +13,8 @@
 #include "ItemReuseDelayManager.h"
 #include "CSOItem.h"
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
+#include "CIFMentorMatch.h"                     // the mentor match window (153)
+#include "CIFChatModule.h"                      // AppendWindowRefChat
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
 #include "CNIFEnchantWnd.h"
@@ -20,6 +25,7 @@
 #include "CNIFOpenMarketBalanceWnd.h"
 #include "CNIFServerEvent.h"
 #include "CNIFSocketWnd.h"
+#include "CNIFWorldMap.h"
 #include "CNIFStallNetwork.h"
 #include "CNIFUnderMenuBar.h"
 #include "CCameraSlid.h"
@@ -265,6 +271,7 @@ namespace
     const int   WND_GUILD_STORAGE          = 145;
     const int   WND_SUMMONED_MOB_TIMER     = 151;
     const int   WND_MENTOR_MATCH           = 153;
+    const DWORD TIMER_LOGOUT_COUNTDOWN     = 9;     // StartLogoutCountdown / OnTimer
     const int   WND_HONOR_RANK             = 154;
     const int   WND_APPRENTICESHIP_JUDGE   = 155;
     const int   WND_GRANT_MAGIC_ATTRIBUTE  = 156;
@@ -862,9 +869,9 @@ BOOL CGInterface::LoadControlSettings()
 // --- window helpers ---
 
 // 0x798CF0
-CIFWnd* CGInterface::GetQuickPartyWnd()
+CIFQuickPartyWnd* CGInterface::GetQuickPartyWnd()
 {
-    return m_windows.FindValueByKey(CONTROL_QUICK_PARTY, true);
+    return static_cast<CIFQuickPartyWnd*>(m_windows.FindValueByKey(CONTROL_QUICK_PARTY, true));
 }
 
 // 0x798D00
@@ -1596,7 +1603,6 @@ extern void (__thiscall* CIFWholeChat_SetInventorySlot)(CIFWnd* pWnd, int nSlot)
 extern void (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, int nCount);           // 0x7EF400
 extern void (__thiscall* CIFGuildMasterElection_ResetListAndFill)(CIFWnd* pWnd, int nArg, int nIndex); // 0x709340
 extern BYTE (__thiscall* CIFRequestGuildWar_SetDialogMode)(CIFWnd* pWnd, BYTE byMode);           // 0x71B620
-extern BYTE (__thiscall* CIFMentorMatch_IsWnd200Open)(CIFWnd* pWnd);                             // 0x769530
 extern void (__thiscall* CIFJobAlias_SetMode)(CIFWnd* pWnd, BYTE byMode, int nArg);              // 0x74B6C0
 extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);                     // 0x74D2E0
 extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
@@ -2144,7 +2150,7 @@ void CGInterface::ToggleMentorMatchWnd(BYTE bOpen)
         m_windows.FindValueByKey(WND_MENTOR_MATCH, true)->SetVisible(1);
         OnWndToggled(m_windows.FindValueByKey(WND_MENTOR_MATCH, true));
     }
-    else if ( pWnd && !CIFMentorMatch_IsWnd200Open(pWnd) )
+    else if ( pWnd && !static_cast<CIFMentorMatch*>(pWnd)->IsJoinProgressOpen() )   // 0x769530
     {
         // Not while its sub window 200 is open; the controls go without a hide.
         PlayCloseSound();
@@ -2304,7 +2310,6 @@ extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuild
 extern void NotifyBoundControls(DWORD dwGuildId, int nArg2, int nArg3);
 // CIFMinimap (control 10) / CNIFWorldMap (NIF 28): follow the local player.
 extern void (__thiscall* CIFMinimap_UpdateMapRegion)(CIFWnd* pMinimap, int nArg);                // 0x661CE0
-extern void (__thiscall* CNIFWorldMap_UpdatePlayerMapPosition)(CNIFWnd* pWorldMap, int nArg);    // 0x610980
 
 namespace
 {
@@ -2346,7 +2351,7 @@ void CGInterface::RefreshCameraAndWorldMap(BYTE bCamera, BYTE bWorldMap)
     {
         return;
     }
-    CNIFWorldMap_UpdatePlayerMapPosition(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP), 0);
+    static_cast<CNIFWorldMap*>(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP))->UpdatePlayerMapPosition(0);
 }
 
 // 0x79CAF0
@@ -2638,11 +2643,6 @@ extern int (__thiscall* CGlobalDataManager_CollectAvailableQuests)(CGlobalDataMa
                                                                    int nMax);   // 0x940210
 // CIFTimerSummonedMob (151): start the countdown.
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
-// CIFParty (the main popup's fifth panel): control 21 and the settings dialog.
-extern void (__thiscall* CIFParty_SetCtrl21Visible)(CGWnd* pParty, BYTE bVisible);   // 0x6D5AB0
-extern void (__thiscall* CIFParty_DestroySettingsDialog)(CGWnd* pParty);             // 0x6D5AF0
-// CIFPartyMatch (130): a join request window is open (owner free in the index).
-extern bool (__thiscall* IsJoinProgressWndOpen)(CIFWnd* pWnd);   // 0x732AE0
 // The enchant window (NIF 168): its tab page (+0x798) and socket window (+0x79C).
 extern bool (__thiscall* CallActiveTabVfn248)(CNIFWnd* pTab);   // 0x59C5B0 (owner free)
 extern void (__thiscall* CallActiveTabVfn160)(CNIFWnd* pTab);   // 0x59C640 (owner free)
@@ -2966,11 +2966,11 @@ void CGInterface::TogglePartyMatchWnd(BYTE bOpen)
         m_windows.FindValueByKey(WND_PARTY_MATCH, true)->SetVisible(1);
         LiftTradeWindow(m_windows.FindValueByKey(WND_PARTY_MATCH, true));
         OnWndToggled(m_windows.FindValueByKey(WND_PARTY_MATCH, true));
-        CIFParty_SetCtrl21Visible(GetMainPopup()->GetPartyWnd(), 0);
-        CIFParty_DestroySettingsDialog(GetMainPopup()->GetPartyWnd());
+        GetMainPopup()->GetPartyWnd()->SetSettingsButtonEnabled(0);
+        GetMainPopup()->GetPartyWnd()->DestroySettingsDialog();
         return;
     }
-    if ( !pWnd || IsJoinProgressWndOpen(pWnd) )
+    if ( !pWnd || static_cast<CIFPartyMatch*>(pWnd)->IsJoinProgressOpen() )
         return;
     g_pSoundBody->PlayUiSound(L"snd_window_close");
     pWnd->SetVisible(0);
@@ -2978,7 +2978,7 @@ void CGInterface::TogglePartyMatchWnd(BYTE bOpen)
     // The original copies the local character's registration entry and tests its first byte: no own
     // registration shows control 21 of the party panel again.
     if ( !(BYTE)g_charDependentData.m_partyReg.m_entry.dwRegId )
-        CIFParty_SetCtrl21Visible(GetMainPopup()->GetPartyWnd(), 1);
+        GetMainPopup()->GetPartyWnd()->SetSettingsButtonEnabled(1);
 }
 
 // 0x79DF10
@@ -3521,8 +3521,6 @@ void CGInterface::AttackTarget(DWORD dwTargetId)
 
 // 0x00EEEB7C: the ITEM_ETC_AUTOMOB reference object id (CGame::LoadGameData publishes it).
 extern DWORD g_dwAutoMobItemRefObjId;
-// CIFEquipment / CIFMagicStateBoard / CNIFWorldMap (unported).
-extern DWORD    (__thiscall* CNIFWorldMap_GetDestinationSelection)(CNIFWnd* pWorldMap);          // 0x60F650
 
 namespace
 {
@@ -3933,8 +3931,8 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
         // the teleport scroll on the world map: the chosen destination (0x78E870: TypeID3 3, TypeID4 3)
         if ( byTarget == 7 && type.IsItem() && type.GetTID2() == 3 && type.GetTID3() == 3 && byTid4 == 3 )
         {
-            CNIFWnd* pWorldMap = static_cast<CNIFWnd*>(GetWorldMapWnd());
-            if ( DWORD dwDestination = CNIFWorldMap_GetDestinationSelection(pWorldMap) )
+            CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(GetWorldMapWnd());
+            if ( DWORD dwDestination = pWorldMap->GetDestinationSelection() )
                 msg << dwDestination;
         }
     }
@@ -4841,8 +4839,6 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
 extern void  (__thiscall* CGlobalDataManager_NotifyKind7)(CGlobalDataManager* pData, DWORD dwCommandId); // 0x8CBB00
 // 0x9E18F0 (free, index FindNearestItemId): the GID of the nearest dropped item (0: none).
 extern DWORD (__cdecl* FindNearestItemId)();                                                         // 0x9E18F0
-// 0x6D5970 (free, index SyncPartySetting): the party panel (main popup panel 72) re-sends its setting.
-extern void  (__thiscall* CIFParty_SyncPartySetting)(CGWnd* pPartyPanel);                            // 0x6D5970
 // 0x78F700 (CGInterface, index SendPacket7402Byte): send the name effect flags byNameEffects.
 extern void  (__thiscall* CGInterface_SendNameEffects)(CGInterface* pInterface, BYTE byNameEffects); // 0x78F700
 // 0x6A2B60 (CIFAction, the action panel of the main popup): its cooldown.
@@ -4987,7 +4983,7 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
         g_InterfaceNetSender.SendExchangeRequest(0);
         break;
     case HOTKEY_PARTY_SETTING:
-        CIFParty_SyncPartySetting(GetMainPopup()->GetPartyWnd());
+        GetMainPopup()->GetPartyWnd()->OnInviteButton();
         break;
     case HOTKEY_PICK_UP_ITEM:
     {
@@ -5169,19 +5165,6 @@ struct SNewItemMallView
 C_ASSERT(offsetof(SNewItemMallView, pShopSlot)        == 0x7CC);
 C_ASSERT(offsetof(SNewItemMallView, nItemMallDealing) == 0x7DC);
 
-// The world map (CNIFWorldMap, NIF 28; unported): the auto-move flags of its inline accessors.
-struct SNIFWorldMapAutoMoveView
-{
-    BYTE  ab000[0x7B1];
-    BYTE  bAutoMovePending;           // +0x7B1 read 0x60FC00, set 0x60FC10
-    BYTE  ab7B2[0x9990 - 0x7B2];
-    BYTE  bDestinationMode;           // +0x9990 read 0x60FC40
-    BYTE  ab9991[0x229AC - 0x9991];
-    BYTE  bAutoMoveSuspended;         // +0x229AC read 0x60FC20, set 0x60FC30
-};
-C_ASSERT(offsetof(SNIFWorldMapAutoMoveView, bAutoMovePending)   == 0x7B1);
-C_ASSERT(offsetof(SNIFWorldMapAutoMoveView, bDestinationMode)   == 0x9990);
-C_ASSERT(offsetof(SNIFWorldMapAutoMoveView, bAutoMoveSuspended) == 0x229AC);
 
 namespace
 {
@@ -5362,11 +5345,11 @@ void CGInterface::HandleLeftClick(const MSG* pMsg)
         CGInterface_MovePlayerFromMouse(this, pMsg, 0, 0);
 
         // resume the world map's suspended auto move
-        SNIFWorldMapAutoMoveView* pWorldMap = reinterpret_cast<SNIFWorldMapAutoMoveView*>(GetWorldMapWnd());
-        if ( !pWorldMap->bDestinationMode && pWorldMap->bAutoMoveSuspended && !pWorldMap->bAutoMovePending )
+        CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(GetWorldMapWnd());
+        if ( !pWorldMap->IsDestinationMode() && pWorldMap->IsAutoMoveSuspended() && !pWorldMap->IsAutoMovePending() )
         {
-            pWorldMap->bAutoMoveSuspended = 0;
-            pWorldMap->bAutoMovePending = 1;
+            pWorldMap->SetAutoMoveSuspended(0);
+            pWorldMap->SetAutoMovePending(1);
         }
         return;
     }
@@ -5751,4 +5734,24 @@ void CGInterface::OnMessageBoxResult(int nMsgType, int nAnswer, LWString* pName,
     default:
         break;
     }
+}
+
+// 0x780FE0
+void CGInterface::StartLogoutCountdown(BYTE byMode, int nSeconds)
+{
+    KillTimer(TIMER_LOGOUT_COUNTDOWN);
+    AddTimer(TIMER_LOGOUT_COUNTDOWN, 1000);
+    m_bCountdownActive = byMode;
+    m_dwCountdownDeadline = nSeconds;
+    wchar_t szText[256];
+    swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_LOGOUT_REMAIN_TIME")->c_str(), nSeconds);
+    const LWString strText(szText);
+    ShowNotificationIfNonEmpty(&strText);
+    ShowSystemMessageByType(0, szText);
+}
+
+// 0x778A10
+void CGInterface::AppendWindowRefChat(BYTE byIndex, const wchar_t* pszText, DWORD dwColor)
+{
+    static_cast<CIFChatModule*>(m_apWindowRef[byIndex])->AppendChatText(pszText, dwColor);
 }

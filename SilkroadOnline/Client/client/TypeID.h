@@ -98,6 +98,8 @@ struct STypeID
     bool IsTypeId_3_3_4() const { return IsItem() && GetTID2() == 3 && GetTID3() == 4; }
     // 0x871DE0 (index IsTypeIdItem_3_3_5_NotFirst): consumable TypeID3 5 with TypeID4 not 1 (gold).
     bool IsGold() const { return IsItem() && GetTID2() == 3 && GetTID3() == 5 && GetTID4() != 1; }
+    // 0x56FBB0 (index IsItemType_3_3_10_1): consumable TypeID3 10, TypeID4 1.
+    bool IsTypeId_3_3_10_1() const { return IsItem() && GetTID2() == 3 && GetTID3() == 10 && GetTID4() == 1; }
     // 0x56FC30 (index IsTypeId3_3_10_4): consumable TypeID3 10, TypeID4 4.
     bool IsTypeId_3_3_10_4() const { return IsItem() && GetTID2() == 3 && GetTID3() == 10 && GetTID4() == 4; }
     // 0x56FCA0 / 0x56FCE0 (index IsTypeId3_3_11_1 / _2): consumable TypeID3 11, TypeID4 1 / 2.
@@ -127,6 +129,8 @@ struct STypeID
     // 0x56FD20 / 0x56FDA0 / 0x56FE20: consumable TypeID3 11, TypeID4 3 / 5 / 7.
     bool IsTypeId_3_3_11_3() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 3; }
     bool IsTypeId_3_3_11_5() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 5; }
+    // 0x56FDE0 (index IsItemType_3_3_11_6): consumable TypeID3 11, TypeID4 6.
+    bool IsTypeId_3_3_11_6() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 6; }
     bool IsTypeId_3_3_11_7() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 7; }
     // 0x666EB0 (index IsPackedTypeInGroup): consumable TypeID3 12, TypeID4 1, 2 or 3.
     bool IsTypeId_3_3_12_123() const
@@ -138,6 +142,8 @@ struct STypeID
 
     // The item kinds of the item instance code (CSOItem, SOItem.cpp; out-of-line __thiscall on the
     // type word in the original, names after the index).
+    // 0x56FA00 (index IsTypeId3_1_7): equipment TypeID3 7 (the job suits).
+    bool IsTypeId_3_1_7() const { return IsItem() && GetTID2() == 1 && GetTID3() == 7; }
     // 0x4E8DF0: equipment TypeID3 13.
     bool IsTypeId_3_1_13() const { return IsItem() && GetTID2() == 1 && GetTID3() == 13; }
     // 0x6ABB70 (index IsItemTypeGroup1800): avatar TypeID4 3 (the attachment that needs a dress).
