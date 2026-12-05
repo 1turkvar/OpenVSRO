@@ -115,7 +115,7 @@ namespace
         { 0xB03E, &CNetProcessIn::OnResultError13 },  // 0x880A20 (a copy)
         { 0xB03F, &CNetProcessIn::OnResultError13 },
         { 0x304D, &CNetProcessIn::OnItemOwnerReleased },
-        { 0xB04C, NULL },  // 0x87A7B0
+        { 0xB04C, &CNetProcessIn::OnItemUseResult },
         { 0x3068, &CNetProcessIn::OnPartyItemPickedUp },
         { 0x305C, &CNetProcessIn::OnItemUseEffect },
         { 0x30E0, &CNetProcessIn::OnSpecialtyPrices },

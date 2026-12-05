@@ -129,6 +129,9 @@ public:
     // 0x8743A0 [0xB010]: the answer to a GM command (notice, object counts, move / recall, siege manager,
     // trigger action) on the system messages or the console.
     void OnGmCommandResult(CMsgStreamBuffer* pMsg);
+    // 0x87A7B0 [0xB04C]: the answer to the own item use: the reuse delays of the item kind, casting
+    // gauges, special item windows / sounds; the inventory slot shows the count left (or is emptied).
+    void OnItemUseResult(CMsgStreamBuffer* pMsg);
     // 0x874EA0 [0x300C]: the game notices by sub kind (unique monsters appear / killed, event badges, the
     // tomb teleport, the Roc quest, the Egypt shrines and their unions, server text keys) on the system
     // messages and / or the notice window; an unknown kind shows system message 17.

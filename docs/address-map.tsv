@@ -30819,3 +30819,4 @@ sro_client	0x9399b0	sub_9399B0	CGlobalDataManager::GetGameWorldCodeName
 sro_client	0x93adb0	sub_93ADB0	CGlobalDataManager::SetShrineSchedule
 sro_client	0x93aef0	sub_93AEF0	CGlobalDataManager::SetShrineUnionKind
 sro_client	0x8735d0	sub_8735D0	CNetProcessIn::OnItemUseEffect
+sro_client	0x87a7b0	sub_87A7B0	CNetProcessIn::OnItemUseResult
