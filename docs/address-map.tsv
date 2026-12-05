@@ -35631,3 +35631,4 @@ sro_client	0x75d830	sub_75D830	CIFFortressMapFrame::OnTimer (jump thunk to CIFWo
 sro_client	0x75d790	sub_75D790	CIFFortressMapFrame::VirtualHook40 (jump thunk to CIFWorldMap)
 sro_client	0x4f8890	sub_4F8890	HandleFlagWarStatusPacket
 sro_client	0x4f3310	sub_4F3310	LoadEventActionScript
+sro_client	0x8a7820	sub_8A7820	CNetProcessIn::OnNpcRecordsEnd (inline record reader)
