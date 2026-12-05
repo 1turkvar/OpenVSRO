@@ -34,6 +34,7 @@ class CIFMainPopup;            // unported
 class CNIFUnderMenuBar;        // unported
 class CIFMessageBox;
 class CIFHelperBubbleWindow;
+struct SItemRecord;
 struct SFrPvpWndView;
 
 // CGInterface (RTTI .?AVCGInterface@@, source D:\vss-od\Silkroad\Client\client\GInterface.cpp): the
@@ -115,8 +116,8 @@ public:
     BYTE  SetWindowReference(CGWnd* pWnd, BYTE byIndex);
     // 0x7787E0: forget the message box when pWnd is one (CObj::IsKindOf CIFMessageBox).
     void  ClearMessageBoxReference(CObj* pWnd);
-    // 0x779390: keep pResource as the pending resource unless one is pending; 1 when taken.
-    BOOL  SetPendingResource(DWORD dwResource);
+    // 0x779390: keep pRecord as the pending item record unless one is pending; 1 when taken.
+    BOOL  SetPendingResource(const SItemRecord* pRecord);
     // 0x7793C0: the battle arena manager, created on the first call.
     CBattleArenaMgr* GetOrCreateBattleArena();
     // 0x779430: delete the battle arena manager (when there is one) and forget it.
@@ -250,6 +251,9 @@ public:
     // 0x79EB20: read Setting\wndpos.dat (version 3, written for the current resolution) and move the ten
     // movable windows to their saved positions; any other file is rewritten (SaveWindowPositions).
     void  LoadWindowPositions();
+    // 0x79E620: write Setting\wndpos.dat: version 3, the window count, the resolution, then the position
+    // of each movable window (a closed one: its saved position).
+    void  SaveWindowPositions();
 
     // --- the panel windows (GInterfaceWndRelation.cpp of the original): layout sections of m_windows ---
     // 0x79A8D0: the saved position of window nId into *pPos (FALSE when none is saved); with bClamp and
@@ -312,16 +316,90 @@ private:
     void  ToggleFortressSectionWnd(BYTE bOpen, const char* pszSection, int nId);
 public:
 
+    // 0x77C8E0: an interface state that blocks opening another trade window: a pending input lock entry
+    // (m_set4FC), the enchant window (NIF 168), a visible stall (33), the Ghacha window (140), the stall
+    // network (NIF 150), a busy window 40, a visible exchange (26) or open market (NIF 190), and with
+    // bCheckHiddenWindows the hide-all-windows mode (s_vecHiddenWindows not empty).
+    BOOL  IsUiBlockingInput(BYTE bCheckHiddenWindows);
+    // 0x798F60: with bShow, collect the quests the local player can take now into m_listQuestInfo (at most
+    // 40); while there are any the quest alarm icon (46) shows on the alarm guide manager, else it goes.
+    void  UpdateQuestAlarmIcon(BYTE bShow);
+    // 0x799020: open the stall network (NIF 150, res_ui\stallnetwork.2dt) in a town unless the interface
+    // blocks it or a stall is open; close it (cancelling a pending stall network request first).
+    void  ToggleStallNetworkWnd(BYTE bOpen);
+    // 0x799170: show the open market (NIF 190) with its search, registration and balance pages reset and
+    // centred; hide it (leaving the market mode) and tell the server.
+    void  ShowOpenMarketWindow(BYTE bShow);
+    // 0x799260 (stdcall, this unused): show (raised and centred) / hide the open market interface (NIF 197).
+    static void ShowOpenMarketRegistration(BYTE bShow);
+    // 0x799390: create the quest reward window (38) at m_nScreenX / m_nScreenY unless it exists.
+    void  EnsureQuestRewardWnd();
+    // 0x799B10: load the server event window (NIF 180) the first time (placed at the screen's right),
+    // then hand it the event progress.
+    void  ShowServerEventWnd(int nEventId, int nProgress, int nMax);
+    // 0x799EC0 (stdcall): window 99's text board texture.
+    void  SetWindow99Texture(LString strTexture);
+    // 0x799F70: show (created on first use, at the screen's right) the summoned-monster timer (151) with
+    // nSeconds left; hide and destroy it.
+    void  ShowSummonedMobTimer(BYTE bShow, int nSeconds);
+    // 0x79A9B0: remember the current positions of the ten movable windows (s_anSavedWndIds).
+    void  SaveCommonWndPositions();
+    // 0x79BCD0: open the COS window (120) for the COS dwCosId; close it (saving its position).
+    void  ToggleCOSWnd(BYTE bOpen, DWORD dwCosId, int nArg);
+    // 0x79BE20: create the stall window (33, hidden; the stall network leaves its stall mode); close it.
+    // FALSE when the interface blocks opening it.
+    char  ToggleStallWnd(BYTE bOpen);
+    // 0x79BF40: open the guild storage (145); close it and tell the server.
+    void  ToggleGuildStorageRoomWnd(BYTE bOpen);
+    // 0x79C170: open the party match window (130); close it unless a join request is in progress.
+    void  TogglePartyMatchWnd(BYTE bOpen);
+    // 0x79DF10: show the exchange window (26) beside the inventory panel of the main popup; hide it.
+    void  ToggleExchangeWnd(BYTE bOpen);
+    // 0x798E20: load the enchant window (NIF 168, res_ui\nifenchantwnd.2dt) unless the interface blocks
+    // it; close it (and its socket window, NIF 172), cancelling a running operation.
+    void  ToggleEnchantWnd(int bShow);
+    // 0x79D620: the Escape key: drop a forced cursor; else hide the visible system menu (98); else close
+    // a message box of type 30; else close the topmost open window in a fixed order (quest reward 38, game
+    // guide 32, world map guide NIF 28, 43, item mall 167, the NPC store, guild storage 145, window 30,
+    // stall 33, exchange 26, 23, enchant, main popup, COS, composite item, stall network, party match,
+    // mentor match, NIF 189 / 188); with nothing open, show the system menu (98).
+    void  HandleEscape();
+
+    // --- the input / packet paths (InterfaceNetwork of the original) ---
+    // 0x78F5F0: select the object dwTargetId (request 0x7045) unless the NPC window (30) already talks
+    // with it; then only the action flag is dropped.
+    void  SendSelectTargetPacket(DWORD dwTargetId);
+    // 0x78FF60 (stdcall in the original, this passed through): byKind 0 selects dwTargetId, 2 sends request
+    // 0x70B3 for it.
+    void  SelectTargetByKind(BYTE byKind, DWORD dwTargetId);
+    // 0x78FC20 (index SendPacket704BTargetId): when the talk partner m_dwTalkNpcId still exists, request
+    // 0x704B (end the NPC talk) for it.
+    void  SendNpcCloseRequest();
+    // 0x78FCF0 (index SendPetItemAction): the pet inventory requests: nAction 1 request 0x703E {COS, 1,
+    // slot}, 2 request 0x703E {COS, 2}, 3 request 0x703F {COS, slot}; a slot of area 70 (the inventory)
+    // is offset by the 13 equipment slots. The COS is m_dwTalkNpcId.
+    void  SendPetItemAction(int nAction, int nArea, BYTE bySlot);
+    // 0x7901C0 (index SendNamedItemAction): use the global chatting item (consumable TypeID3 3, TypeID4 5) of
+    // inventory slot nSlot with the text strMessage (request 0x704C); FALSE when the slot holds another
+    // item. Called by the whole-chat window (0x7EF550).
+    char  UseGlobalChatItem(int nSlot, LWString strMessage);
+    // 0x791D40 (index AttackTarget): attack dwTargetId. A user or a character with custom flag 5 (a
+    // monster) is attacked through request 0x7074 {1, 1, 1, id}, or while riding through the ridden COS
+    // (request 0x70C5 {COS, 2, id}); another character only when it is an attackable structure or a
+    // guard (else it is selected). A sitting player stands up instead.
+    void  AttackTarget(DWORD dwTargetId);
+
+    // 0x00EEC038: the windows the hide-all-windows mode hid (SetHideAllWndsMode 0x79DFF0 / ToggleAllWindows
+    // 0x79E1A0); empty while the mode is off.
+    static LVector<CGWnd*>::Type s_vecHiddenWindows;
+
     // --- not ported yet (bodies in later units; see the queue release notes) ---
-    void  SaveWindowPositions();                                            // 0x79E620
     void  ArrangeWindows();                                                 // 0x79F030
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
     void  UpdateFollowCamera();                                             // 0x78DC50
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetFortressReviveCount(int nCount);                               // 0x781120
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
-    void  SendPetItemAction(int nAction, int nSlot1, int nSlot2);           // 0x78FCF0
-    void  ToggleEnchantWnd(int bShow);                                      // 0x798E20
     void  ToggleInventoryWnd(int bShow, int nArg);                          // 0x79DBD0
     void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490
 
@@ -384,9 +462,9 @@ public:
     BYTE   m_bInterfaceOption;                    // +0x4F9 Read/WriteInterfaceOptionByte
     BYTE   abyPad4FA[2];
     LSet<BYTE>::Type m_set4FC;                    // +0x4FC
-    BYTE   m_by508;                               // +0x508
-    BYTE   m_by509;                               // +0x509
-    BYTE   m_by50A;                               // +0x50A
+    BYTE   m_by508;                               // +0x508 ToggleExchangeWnd: the exchange window is shown
+    BYTE   m_by509;                               // +0x509 ToggleExchangeWnd clears it
+    BYTE   m_bSelectRequested;                    // +0x50A SendSelectTargetPacket sets it (inline 0x7787B0)
     BYTE   abyPad50B;
     int    m_nCursorOverride;                     // +0x50C the cursor resource SetCursor forced (-1: the default)
     int    m_nDefaultCursor;                      // +0x510 the default cursor resource (SetBaseValue)
@@ -397,7 +475,7 @@ public:
     BYTE   abyPad621[3];
     DWORD  m_dw624;                               // +0x624
     DWORD  m_dwSelectedObjectId;                  // +0x628 GID of the selected object
-    DWORD  m_dw62C;                               // +0x62C
+    DWORD  m_dwTalkNpcId;                         // +0x62C the NPC the player talks with (SendNpcCloseRequest)
     DWORD  m_dwPrevSelectedObjectId;              // +0x630 the previous selection (SetSelectedTarget; not
                                                   //        updated when an item is selected)
     DWORD  m_dw634;                               // +0x634
@@ -484,7 +562,8 @@ public:
     int    m_nQuestInfoCount;                     // +0x804
     LList<DWORD>::Type m_listTargetHighlights;    // +0x808 RemoveTargetHighlights 0x788FB0
     DWORD  m_dw814;                               // +0x814
-    DWORD  m_dwPendingResource;                   // +0x818 SetPendingResource / LoadPendingResource 0x779340
+    const SItemRecord* m_pPendingItemRecord;      // +0x818 the item record SetPendingResource keeps (the skill
+                                                  //        withdrawal item; LoadPendingResource 0x779340)
     CBattleArenaMgr* m_pBattleArena;              // +0x81C GetOrCreateAuxiliaryObject 0x7793C0 (CICharactor::UpdateNameColor tests it)
     CNIFWnd* m_pOpenMarket;                       // +0x820 a CNIFOpenMarket (unported; GetOrCreateWindow520)
     CNIFWnd* m_pOpenMarketRegister;               // +0x824 a CNIFOpenMarketRegistrationWnd (GetOrCreateWindow521)
@@ -558,7 +637,7 @@ C_ASSERT(offsetof(CGInterface, m_listQuestInfo)        == 0x7F8);
 C_ASSERT(offsetof(CGInterface, m_nQuestInfoCount)      == 0x804);
 C_ASSERT(offsetof(CGInterface, m_listTargetHighlights) == 0x808);
 C_ASSERT(offsetof(CGInterface, m_nScreenX)             == 0x794);
-C_ASSERT(offsetof(CGInterface, m_dwPendingResource)    == 0x818);
+C_ASSERT(offsetof(CGInterface, m_pPendingItemRecord)   == 0x818);
 C_ASSERT(offsetof(CGInterface, m_pBattleArena)         == 0x81C);
 C_ASSERT(offsetof(CGInterface, m_pOpenMarket)          == 0x820);
 C_ASSERT(offsetof(CGInterface, m_nDragX)               == 0x830);

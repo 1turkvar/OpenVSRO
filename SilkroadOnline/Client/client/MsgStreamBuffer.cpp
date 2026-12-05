@@ -260,3 +260,21 @@ CMsgStreamBuffer& CMsgStreamBuffer::operator>>(LString& str)
     ReadBytes(&str[0], nLength);
     return *this;
 }
+
+// 0x53D8C0
+CMsgStreamBuffer& CMsgStreamBuffer::operator<<(const LString& str)
+{
+    short nLength = (short)str.size();
+    WriteBytes(&nLength, 2);
+    WriteBytes(str.c_str(), nLength);
+    return *this;
+}
+
+// 0x53D880
+CMsgStreamBuffer& CMsgStreamBuffer::WriteString(const char* psz)
+{
+    short nLength = (short)lstrlenA(psz);
+    WriteBytes(&nLength, 2);
+    WriteBytes(psz, nLength);
+    return *this;
+}

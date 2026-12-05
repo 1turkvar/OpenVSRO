@@ -26472,6 +26472,45 @@ sro_client	0x5cbf10	sub_5CBF10	CNIFMultiLetter::RegisterSlot
 sro_client	0x5cc1e0	sub_5CC1E0	CNIFMultiLetter::SetListMode
 sro_client	0x5cc0a0	sub_5CC0A0	CNIFMultiLetter::CollectSelectedNames
 sro_client	0x5cc1a0	sub_5CC1A0	CNIFMultiLetter::CountSelectedNames
+sro_client	0x77c8e0	sub_77C8E0	CGInterface::IsUiBlockingInput
+sro_client	0x798f60	sub_798F60	CGInterface::UpdateQuestAlarmIcon
+sro_client	0x799020	sub_799020	CGInterface::ToggleStallNetworkWnd
+sro_client	0x799170	sub_799170	CGInterface::ShowOpenMarketWindow
+sro_client	0x799260	sub_799260	CGInterface::ShowOpenMarketRegistration
+sro_client	0x799390	sub_799390	CGInterface::EnsureQuestRewardWnd
+sro_client	0x799b10	sub_799B10	CGInterface::ShowServerEventWnd
+sro_client	0x799ec0	sub_799EC0	CGInterface::SetWindow99Texture
+sro_client	0x799f70	sub_799F70	CGInterface::ShowSummonedMobTimer
+sro_client	0x79a9b0	sub_79A9B0	CGInterface::SaveCommonWndPositions
+sro_client	0x79bcd0	sub_79BCD0	CGInterface::ToggleCOSWnd
+sro_client	0x79be20	sub_79BE20	CGInterface::ToggleStallWnd
+sro_client	0x79bf40	sub_79BF40	CGInterface::ToggleGuildStorageRoomWnd
+sro_client	0x79c170	sub_79C170	CGInterface::TogglePartyMatchWnd
+sro_client	0x79df10	sub_79DF10	CGInterface::ToggleExchangeWnd
+sro_client	0x798e20	sub_798E20	CGInterface::ToggleEnchantWnd
+sro_client	0x7994d0	sub_7994D0	CGInterface::FindValueByKey(40) (inlined)
+sro_client	0x799580	sub_799580	CNInterfaceResource::GetInterface(168) (inlined)
+sro_client	0x799640	sub_799640	CGInterface::FindValueByKey(145) (inlined)
+sro_client	0x799660	sub_799660	CGInterface::FindValueByKey(140) (inlined)
+sro_client	0x799680	sub_799680	CGInterface::FindValueByKey(130) (inlined)
+sro_client	0x798d30	sub_798D30	CGInterface::FindValueByKey(26) (inlined)
+sro_client	0x799490	sub_799490	CNInterfaceResource::GetInterface(180) (inlined)
+sro_client	0x778a30	sub_778A30	CGInterface::FindValueByKey(33) (inlined)
+sro_client	0x778a40	sub_778A40	CNInterfaceResource::GetInterface(150) (inlined)
+sro_client	0x778ab0	sub_778AB0	CNInterfaceResource::GetInterface(190) (inlined)
+sro_client	0x777bd0	sub_777BD0	CGInterface::m_by509 (inlined setter)
+sro_client	0x777d60	sub_777D60	CGInterface::m_by508 (inlined setter)
+sro_client	0x79d620	sub_79D620	CGInterface::HandleEscape
+sro_client	0x7993f0	sub_7993F0	CGWndBase::GetChildById(38) (inlined)
+sro_client	0x799570	sub_799570	CGInterface::FindValueByKey(43) (inlined)
+sro_client	0x7995e0	sub_7995E0	CGInterface::FindValueByKey(167) (inlined)
+sro_client	0x7992e0	sub_7992E0	CGInterface::m_by7B4 (inlined getter)
+sro_client	0x798d40	sub_798D40	CGInterface::FindValueByKey(30) (inlined)
+sro_client	0x7994c0	sub_7994C0	CGInterface::FindValueByKey(19) (inlined)
+sro_client	0x798d20	sub_798D20	CGInterface::FindValueByKey(36) (inlined)
+sro_client	0x7996c0	sub_7996C0	CGInterface::FindValueByKey(153) (inlined)
+sro_client	0x7995b0	sub_7995B0	CNInterfaceResource::GetInterface(188) (inlined)
+sro_client	0x79e620	sub_79E620	CGInterface::SaveWindowPositions
 sro_client	0x6086b0	sub_6086B0	CNIFSummonPartyUserWnd::GetClassMetadataAddress
 sro_client	0x6086d0	sub_6086D0	CNIFSummonPartyUserWnd::GetClassMetadataValue
 sro_client	0x608720	sub_608720	CNIFSummonPartyUserWnd::`scalar deleting destructor'
@@ -26574,3 +26613,23 @@ sro_client	0x5aa220	sub_5AA220	CNIFGuildGrantPowSlot::GetClassMetadataValue
 sro_client	0x5a9b50	sub_5A9B50	CNIFGuildGrantPowSlot::GetSharedDispatchMetadata
 sro_client	0x5ad290	sub_5AD290	CNIFGuildGrantPowSlot::OnBindControls
 sro_client	0x5ac490	sub_5AC490	CNIFGuildGrantPowSlot::OnCheckBoxClicked
+sro_client	0x67cfb0	sub_67CFB0	CIFSlotWithHelp::RenderItemOverlays
+sro_client	0x685e50	sub_685E50	CIFSlotWithHelp::DispatchEnabledPhases
+sro_client	0x685ee0	sub_685EE0	CIFSlotWithHelp::StubReturnZero33
+sro_client	0x682040	sub_682040	CIFSlotWithHelp::OnRightClick
+sro_client	0x676570	sub_676570	CIFSlotWithHelp::ActivateInventoryItem
+sro_client	0x60ae50	sub_60AE50	STypeID::IsTypeId_3_3_1or2
+sro_client	0x666d10	sub_666D10	STypeID::IsTypeId_3_3_9
+sro_client	0x666f00	sub_666F00	STypeID::IsTypeId_3_3_12_2
+sro_client	0x666f40	sub_666F40	STypeID::IsTypeId_3_3_12_5
+sro_client	0x666f80	sub_666F80	STypeID::IsTypeId_3_3_12_7
+sro_client	0x78f5f0	sub_78F5F0	CGInterface::SendSelectTargetPacket
+sro_client	0x78ff60	sub_78FF60	CGInterface::SelectTargetByKind
+sro_client	0x78fc20	sub_78FC20	CGInterface::SendNpcCloseRequest
+sro_client	0x78fcf0	sub_78FCF0	CGInterface::SendPetItemAction
+sro_client	0x7901c0	sub_7901C0	CGInterface::UseGlobalChatItem
+sro_client	0x791d40	sub_791D40	CGInterface::AttackTarget
+sro_client	0x53d8c0	sub_53D8C0	CMsgStreamBuffer::operator<<(const LString&)
+sro_client	0x53d880	sub_53D880	CMsgStreamBuffer::WriteString
+sro_client	0x509560	sub_509560	CMsgStreamBuffer::operator<< <DWORD>
+sro_client	0x9eb130	sub_9EB130	SNavDeadreckonView::SetSendDelay (inline)

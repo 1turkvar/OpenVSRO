@@ -16,6 +16,8 @@ struct SNavDeadreckonView
 
     // 0x9EB160 (inlined; ClearTurnSendState): forget the pending turn.
     void ClearTurnSendState() { dwTurnSendState = 0; }
+    // 0x9EB130 (inlined; SetSendDelay): hold the next movement packet back for 500 ms.
+    void SetSendDelay() { dwSendDelay = 500; }
 
     BYTE  reserved_00[0x40];   // +0x00 .. +0x3F
     float fLastSentHeading;    // +0x40 SMovementCtl::BeginMoveToPosition updates it for the local mover

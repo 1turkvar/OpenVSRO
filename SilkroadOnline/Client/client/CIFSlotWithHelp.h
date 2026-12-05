@@ -9,6 +9,8 @@
 struct IDirect3DTexture9;
 struct SGWndRuntimeClass;
 class CIFHelperBubbleWindow;
+class CItemReuseDelayManager;
+struct SItemRecord;
 
 // CIFSlotWithHelp (RTTI .?AVCIFSlotWithHelp@@; source IFSlotWithHelp.cpp): the item / skill slot
 // widget of the inventory, storage, shop, stall, quick-bar and skill windows - an icon with the
@@ -134,6 +136,12 @@ public:
     virtual char DefaultReject(CGWnd* pSource, int arg2, int nDepth);
     // slot 32 (0x6665B0): take the mouse capture; handled.
     virtual int StubReturnZero32(int arg1, int arg2, int arg3);
+    // slot 13 (0x685E50): CIFWnd's draw, then the overlays (unless the gacha mark runs), the stack
+    // count and plus mark, the slot number.
+    virtual int DispatchEnabledPhases();
+    // slot 33 (0x685EE0, the right button press): release the capture; OnRightClick on a slot with
+    // an icon (not for kind 39). 1 (0 for kind 39).
+    virtual int StubReturnZero33(int arg1, int arg2, int arg3);
 
     // --- CTextBoard (secondary) slot override ---
     // secondary slot 13 (0x670CE0): set the icon by name; a non-empty name that did not load shows
@@ -310,6 +318,29 @@ public:
     void  RenderCooldown(int nRemainMs);
     // 0x67CBF0: the reuse delay of pItem's kind / group / item id, drawn by RenderCooldown.
     void  UpdateItemCooldown(CSOItem* pItem);
+    // 0x67CFB0: the overlay pictures: disabled / exchange marks, rental shade, pet / rare / Nasrun
+    // edges, the skill and item cool-down sweeps, the requirement marks, the flashes, the action
+    // cool-down, the darkening picture.
+    void  RenderItemOverlays();
+    // Parts of 0x67CFB0: the reuse-delay part still to run of pItem (false: no sweep for its kind);
+    // the cool-down group's or the item's own delay.
+    bool  GetReuseDelayRatio(CSOItem* pItem, float* pfRatio);
+    float GetGroupOrItemRatio(CItemReuseDelayManager* pDelays, CSOItem* pItem);
+
+    // --- item use ---
+    // 0x682040: the right click: cancel a cursor action, else by slot kind run the quick-bar entry,
+    // cast the skill, give the COS command, use the item, toggle the related tooltip, run the action.
+    char  OnRightClick();
+    // 0x676570: use the inventory item GetSourceIndex (message box, UseItem, or the use packet).
+    char  ActivateInventoryItem();
+    // Parts of 0x676570: select inventory slot nSlot with the slot-selection cursor; the storage
+    // expansion confirmation box of pRecord.
+    char  SelectInventorySlot(CGWnd* pInventoryWnd, int nSlot);
+    char  OpenStorageExpansionBox(SItemRecord* pRecord, int nSlot);
+    // 0x674B90 (not ported yet: unit C_CIFSlotWithHelp_1): the fortress manuals.
+    char  UseItem();
+    // 0x680CF0 (not ported yet: unit C_CIFSlotWithHelp_3): open / close the related-item tooltip.
+    void  ToggleRelatedItemTooltip();
 
 public:
     DWORD                m_dwSlotKind;           // +0x36C SLOT_KIND_* (ctor 0)
