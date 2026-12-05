@@ -6,7 +6,7 @@
 #include "CSOItem.h"
 #include "Data/CItemData.h"                     // SItemRecord
 #include <stdio.h>                              // swprintf_s
-#include "SSlotWithHelpExView.h"
+#include "CIFSlotWithHelpEx.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -106,7 +106,7 @@ int CNIFMiniConfirm::OnBindControls(const int* /*pInfo*/, const void* /*pArgumen
     m_pTitle->SetLayoutValue1(1);
     m_pTitle->SetLayoutValue2(1);
     static_cast<CNIFWnd*>(FindChildById(CONTROL_CANCEL))->SetText(Text(L"UIIT_CTL_ALCHEMYBOX_BUTTON_DISMANTLING_CANCEL"));
-    m_pSlot = reinterpret_cast<SSlotWithHelpExView*>(FindChildById(CONTROL_ITEM_SLOT))->pSlot;
+    m_pSlot = static_cast<CIFSlotWithHelpEx*>(FindChildById(CONTROL_ITEM_SLOT))->m_pSlot;
     m_pSlot->ClearSlot();
     m_pSlot->SetFlag64(0);
     m_pSlot->SetSlotKind(SLOT_KIND_ALCHEMY);

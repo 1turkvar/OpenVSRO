@@ -790,6 +790,7 @@ void CCObjCharacter::ApplyItemVisualEffects(DWORD dwItemId, int nResource, BYTE 
         const SItemTypeNumberRecord* pGlow = g_GlobalEffectManager.FindItemTypeNumberRecord(dwItemId, byPlus);
         if (pGlow)
         {
+            // ICompoundObj slot 50: the glow's scroll, texture, colour ops, colour pulse and alpha test.
             m_pAnim->ConfigureGeometryEffect(nResource, pGlow->afColumn3, &pGlow->strColumn4, pGlow->byColumn5,
                                              pGlow->byColumn6, pGlow->afColumn7, pGlow->afColumn8,
                                              pGlow->dwColumn9, pGlow->bColumn10);

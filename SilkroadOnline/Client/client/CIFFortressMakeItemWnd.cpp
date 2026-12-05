@@ -10,6 +10,8 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CCharacterDependentData.h"            // g_charDependentData (guild roles)
 #include "CGInterface.h"                        // g_pCGInterface
+#include "CIFMainPopup.h"                       // GetInventory
+#include "CIFInventory.h"                       // RefreshSlot
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
@@ -214,6 +216,18 @@ int CIFFortressMakeItemWnd::OnQuantityDialogResult(CIFMessageBox* pBox, int nRes
         g_InterfaceNetSender.SendUIEvent(&pBox->m_request);
     }
     return 0;
+}
+
+// 0x755A70
+void CIFFortressMakeItemWnd::ShowJobItemInInventory(WORD wCount)
+{
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+    const DWORD dwKeptCount = s_jobItem.GetOverlapCount();
+    s_jobItem.m_bValid = 1;
+    s_jobItem.SetRefItemId(s_jobItem.GetRefObjData()->dwID);
+    s_jobItem.SetQuantity(wCount);
+    pInventory->RefreshSlot(-1, &s_jobItem);
+    s_jobItem.SetQuantity(dwKeptCount);
 }
 
 // 0x756220

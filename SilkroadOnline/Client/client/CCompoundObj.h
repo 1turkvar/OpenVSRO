@@ -39,6 +39,8 @@ struct SCompoundMatrix { float m[16]; };
 struct SCompoundBounds
 {
     SCompoundVec3 min, max;
+    // 0x9F74C0 (index BoundingBoxExpand): grow this box to contain pt.
+    void Expand(const SCompoundVec3& pt);
     // 0xC26A40: grow this box to contain src.
     void Merge(const SCompoundBounds& src);
 };
@@ -195,7 +197,9 @@ public:
     virtual void   QueueGeometryCommandTypeFive(void* geometry, DWORD parameter);         // slot 47
     virtual int    QueueWeightCommand(void* geometry, float weight);                      // slot 48
     virtual void   SetIndexedNodeWeight(unsigned int index, float weight);                // slot 49
-    virtual int    ConfigureGeometryEffect(int dwGeometryKey, const float* pfScroll, const LString* pTexturePath, DWORD dwStage0ColorOp, DWORD dwStage1ColorOp, const float* pfColorFrom, const float* pfColorTo, DWORD dwPulsePeriod, BOOL bAlphaTest); // slot 50
+    virtual int    ConfigureGeometryEffect(int nKey, const float* pScroll, const LString* pTexture, DWORD dwStage0ColorOp,
+                                           DWORD dwStage1ColorOp, const float* pColorFrom, const float* pColorTo,
+                                           DWORD dwPulsePeriod, BOOL bAlphaTest); // slot 50
     virtual int    ConfigurePaletteModifier(int arg2, int arg3, int arg4, int arg5, int arg6, float arg7, int arg8);               // slot 51 (DEFERRED)
     virtual void   ClearPaletteModifiers();                                               // slot 52
     virtual float  GetYaw();                                                              // slot 53

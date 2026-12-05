@@ -3,7 +3,7 @@
 #include <stddef.h>           // offsetof
 #include "CNIFSlot.h"
 #include "SMarketEntry.h"
-#include "SSlotWithHelpExView.h"
+#include "CIFSlotWithHelpEx.h"
 
 struct SGWndRuntimeClass;
 class CNIFStatic;
@@ -98,7 +98,7 @@ public:
     // 0x5F3910
     BYTE  SetHasEntry(BYTE bHasEntry)               { m_bHasEntry = bHasEntry; return bHasEntry; }
     // 0x5F3920: the hosted item slot.
-    CIFSlotWithHelp* GetItemSlot() const            { return m_pItemSlotHost->pSlot; }
+    CIFSlotWithHelp* GetItemSlot() const            { return m_pItemSlotHost->m_pSlot; }
     // 0x5F3930 / 0x5F3940: the inventory slot of the waiting item (0xFF none).
     BYTE  GetSourceSlot() const                     { return m_bySourceSlot; }
     BYTE  SetSourceSlot(BYTE bySlot)                { m_bySourceSlot = bySlot; return bySlot; }
@@ -139,7 +139,7 @@ public:
     CNIFWnd*                m_pDetailsButton;   // +0x5A8 control 21 (ctor NULL)
     CNIFStatic*             m_pNumberLabel;     // +0x5AC control 10
     CNIFStatic*             m_pLevelLabel;      // +0x5B0 control 11
-    SSlotWithHelpExView*    m_pItemSlotHost;    // +0x5B4 control 20
+    CIFSlotWithHelpEx*      m_pItemSlotHost;    // +0x5B4 control 20
     SMarketEntry*           m_pEntry;           // +0x5B8 the shown page entry (ctor NULL)
     DWORD                   m_dwReserved5BC;    // +0x5BC
     CNIFStatic*             m_pNameLabel;       // +0x5C0 control 12

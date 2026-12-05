@@ -23,8 +23,15 @@ public:
     // 0xC57AA0: delete every owned block, then empty the map and the string.
     void Clear();
 
+    // 0xC57B50: every "#define <name>" line of *pText (up to CR LF) appends the value of <name> from the
+    // first block that has it, and CR LF, to *pOut. FALSE for an empty text or a name no block has.
+    BOOL ResolveDefines(const LString* pText, LString* pOut);
+    // 0xC58010 (dead in the original: only the dead 0xCB4FF0 calls it): the section of m_str after the
+    // marker "##<name>" between the next '{' and '}', resolved into *pOut (ResolveDefines). FALSE (with
+    // *pOut cleared) when the name is empty or the marker or a delimiter is missing.
+    BOOL ExtractSectionByName(const LString* pName, LString* pOut);
     // 0xC59650: the block loaded from pPath -- the cached one, else a new block read through pFileManager
-    // (CShaderBlock::LoadBlocksFromFile) and cached under the path. NULL when the file cannot be read.
+    // (CShaderBlock::LoadFromFile) and cached under the path. NULL when the file cannot be read.
     CShaderBlock* GetOrLoadShaderBlock(IFileManager* pFileManager, const LString* pPath);
 
 public:

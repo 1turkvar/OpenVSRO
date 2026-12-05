@@ -13,13 +13,14 @@
 // CRTMesh's compiler-generated scalar-deleting thunk (0xC34D80), which runs the destructor body 0xC33720
 // and optionally frees the object. Modelling it as a virtual dtor (rather than a bogus non-destructor
 // "VFunc0") lets derived scalar-deleting-dtor overrides such as CRTMeshDynamic bind at slot 0.
-// The four geometry/skinning members (TransformVerticesIntoBounds 0xC362C0, MapSkinnedTrianglePoint
-// 0xC3AFA0, SkinNavigationVertices 0xC3B320, FindSkinnedNavigationTriangle 0xC3B630) are DEFERRED: their
-// bodies iterate the borrowed primitive's vertex/triangle records whose element layout is a foreign
-// unported type; they are left for the wave that ports that primitive class. The dead body 0xC36D40 is
-// not ported.
+// The skinned-mesh hit members (MapSkinnedTrianglePoint 0xC3AFA0, SkinNavigationVertices 0xC3B320,
+// FindSkinnedNavigationTriangle 0xC3B630) are dead in the original: their only callers are the forwarders
+// 0xC3B9F0 / 0xC3BA10, reached only from the unreferenced fragments 0xC2BE80 / 0xC2BEF0. They and the dead
+// body 0xC36D40 are not ported.
 
 class CPrimMesh;   // the borrowed mesh primitive (CPrimMesh.h)
+struct SCompoundBounds;   // CCompoundObj.h
+struct SCompoundMatrix;   // CCompoundObj.h
 
 class CRTMesh
 {
@@ -28,11 +29,8 @@ public:
     virtual ~CRTMesh();                          // vftable slot 0 (dtor body 0x0C33720; scalar-deleting thunk 0x0C34D80)
     virtual int Initialize(CPrimMesh* primitive);       // vftable slot 1 (0x0C34DA0)
 
-    // Deferred geometry/skinning members (non-virtual; bodies left for the primitive-layout wave):
-    void TransformVerticesIntoBounds();          // 0x0C362C0
-    int  MapSkinnedTrianglePoint();              // 0x0C3AFA0
-    void SkinNavigationVertices();               // 0x0C3B320
-    int  FindSkinnedNavigationTriangle();        // 0x0C3B630
+    // 0x0C362C0: grow *pBounds by the primitive's vertices rotated / scaled by *pMatrix (no translation).
+    void TransformVerticesIntoBounds(SCompoundBounds* pBounds, const SCompoundMatrix* pMatrix);
 
     // vptr occupies +0x00.
     CPrimMesh*      m_primitive;   // +0x04 - borrowed; not released by the destructor

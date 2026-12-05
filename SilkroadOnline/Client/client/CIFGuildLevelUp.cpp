@@ -5,6 +5,8 @@
 #include "CCharacterDependentData.h"            // g_charDependentData: the guild
 #include "SGuildInfo.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
+#include "CGInterface.h"                        // g_pCGInterface: ToggleGuildLevelUpWnd
+#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -172,4 +174,17 @@ char CIFGuildLevelUp::OnCreate(int nParam)
     m_pQuestion->SetTextFormatted(g_TextStringManager.GetText(L"UIIT_MSG_QUESTION_GUILD_LEVEL_UP")->c_str(),
                                   pGuild->strName.c_str(), nNextLevel);
     return 1;
+}
+
+// 0x707CC0 (the request is the inlined 0x707CB0)
+void CIFGuildLevelUp::OnConfirm()
+{
+    g_InterfaceNetSender.SendRequest70FA();
+    g_pCGInterface->ToggleGuildLevelUpWnd(0);
+}
+
+// 0x707CE0
+void CIFGuildLevelUp::OnCancel()
+{
+    g_pCGInterface->ToggleGuildLevelUpWnd(0);
 }

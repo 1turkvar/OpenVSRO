@@ -31,7 +31,7 @@ struct SCRTGeometryCacheElem;
 struct SCRTGeometryBatchElem;
 class CPrimMtrl;                        // a resource material (CPrimMtrl.h)
 struct IDirect3DBaseTexture9;
-struct ModDataProgEquipPow;                // ModDataProgEquipPow.h: the owned equipment-glow modifier
+struct ModDataProgEquipPow;             // the equipment glow modifier data (ModDataProgEquipPow.h)
 class CResObject;
 struct SCompoundMatrix;                 // CCompoundObj.h: a 4x4 float matrix
 
@@ -213,11 +213,9 @@ public:
 
     // Material-pair overrides and effect modifier data.
     BOOL SetMaterialPairOverride(unsigned first, unsigned second, DWORD value);  // 0xC3F880
-    // 0xC350A0: replace the owned equipment-glow modifier (class id 7/0) by a new one built from the
-    // arguments and install it on the owner under modifierKey.
-    BOOL ConfigureGeometryEffectData(int modifierKey, const float* pfScroll, const LString* pTexturePath,
-                                     DWORD dwStage0ColorOp, DWORD dwStage1ColorOp, const float* pfColorFrom,
-                                     const float* pfColorTo, DWORD dwPulsePeriod, BOOL bAlphaTest);
+    BOOL ConfigureGeometryEffectData(int modifierKey, const float* pScroll, const LString* pTexture,
+                                     DWORD dwStage0ColorOp, DWORD dwStage1ColorOp, const float* pColorFrom,
+                                     const float* pColorTo, DWORD dwPulsePeriod, BOOL bAlphaTest); // 0xC350A0
 
     // 0xC405C0 (also called by CCompoundObj): the material coverage of the runtime meshes is dropped.
     void ClearMaterialCoverage();
@@ -240,7 +238,7 @@ public:
     LVector<SCRTGeometryMaterialSlotElem>::Type     m_materialSlots[5];       // +0x48  per-variant coverage
     DWORD                                           m_field98;                // +0x98  ctor writes 1
     LHashMap<DWORD, DWORD>::Type                    m_materialOverrides;      // +0x9C  packed-pair -> payload
-    ModDataProgEquipPow*                            m_effectData;             // +0xC4  owned modifier data
+    ModDataProgEquipPow*                            m_effectData;             // +0xC4  owned equipment glow (class id 0x70000)
 };
 
 C_ASSERT(sizeof(void*) == 4);

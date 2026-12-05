@@ -1,4 +1,5 @@
 #include "CICMonsterNPC.h"
+#include "CIFQuickStateHalfWnd.h"
 #include "SGWndRuntimeClass.h"
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -18,8 +19,6 @@ SGWndRuntimeClass g_CICMonsterNPCRuntimeClass("CICMonsterNPC", CICMonsterNPC::Cr
 // The game interface singleton.
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// The quick-state window helper (unported CIFQuickStateHalfWnd member).
-extern void (__thiscall* CIFQuickStateHalfWnd_SetFill)(CGWnd* pWnd, float fFill);                // 0x55E0B0
 
 namespace
 {
@@ -128,7 +127,7 @@ void CICMonsterNPC::DrawStatusBars()
     if (!dwMax || !GetClampedHealth())
         return;
     DWORD dwHealth = GetClampedHealth() < dwMax ? GetClampedHealth() : dwMax;
-    CIFQuickStateHalfWnd_SetFill(pWnd, (float)((double)dwHealth / (double)dwMax));
+    static_cast<CIFQuickStateHalfWnd*>(pWnd)->SetFill((float)((double)dwHealth / (double)dwMax));
 
     // Draw without fog, centred over the label position.
     DWORD dwFog = 0;

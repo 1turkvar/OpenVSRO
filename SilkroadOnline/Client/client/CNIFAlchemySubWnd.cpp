@@ -2,7 +2,7 @@
 #include "CIFWnd.h"
 #include "CIFSlotWithHelp.h"
 #include "CNIFGauge.h"
-#include "SSlotWithHelpExView.h"                // CIFSlotWithHelpEx (unported) host of an item slot
+#include "CIFSlotWithHelpEx.h"                // CIFSlotWithHelpEx host of an item slot
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -92,5 +92,5 @@ void CNIFAlchemySubWnd::SetHelpText(const LWString& strText)
 
 CIFSlotWithHelp* CNIFAlchemySubWnd::GetSlot(BYTE byIndex)
 {
-    return reinterpret_cast<SSlotWithHelpExView*>(m_mapSlotHosts[byIndex])->pSlot;
+    return static_cast<CIFSlotWithHelpEx*>(m_mapSlotHosts[byIndex])->m_pSlot;
 }

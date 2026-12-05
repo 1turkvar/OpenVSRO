@@ -11,6 +11,8 @@
 #include "ModDataFactory.h"   // CreateModData / DestroyModData (0xC0B460 / 0xC061E0)
 #include "ModDataProgEquipPow.h" // m_effectData: the owned equipment-glow modifier
 #include "CGlobalObj.h"      // g_GlobalObj (0x01112FB0): the dynamic batching switch
+#include "ModDataFactory.h"  // CreateModData / DestroyModData (0xC0B460 / 0xC061E0)
+#include "ModDataProgEquipPow.h"   // m_effectData: the equipment glow
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the real engine pools backing the meshes/batches/caches
 #include <new>                        // placement new over a pool block (the mapped object ctors)
@@ -35,14 +37,8 @@
 extern char g_batchPool_1114310;        // 0x1114310  SCRTGeometryBatchElem pool (0x80 objects)
 extern char g_geometryCachePool_1114368;// 0x1114368  SCRTGeometryCacheElem pool (0x50 objects)
 
-
 // --- runtime mesh construction (CRTMeshDynamic is unported) / enable / release. --------------------
 extern void (__thiscall* CRTMesh_SetEnabled)(CRTMesh* mesh, int enabled); // 0xC33760 (writes mesh+0x10)
-
-// --- the material record's texture handle (CPrimMtrl, unported; on the material view). ---------------
-// 0xC362C0 (CRTMesh::TransformVerticesIntoBounds, deferred in CRTMesh.h): grow the bounds by the mesh's
-// vertices placed by the matrix.
-extern void (__thiscall* CRTMesh_TransformVerticesIntoBounds)(CRTMesh* mesh, float* pBounds, const SCompoundMatrix* pMatrix);
 
 // ResObject.h assert path reproduced from the original material-set bounds check.
 static const char s_szResObjectFile[] =
@@ -351,7 +347,7 @@ void CRTGeometry::CalculateTransformedBounds(float* pOutBounds, const SCompoundM
     pOutBounds[4] = -kBoundsEmpty;
     pOutBounds[5] = -kBoundsEmpty;
     for (LVector<CRTMesh*>::Type::iterator it = m_meshes.begin(); it != m_meshes.end(); ++it)
-        CRTMesh_TransformVerticesIntoBounds(*it, pOutBounds, pMatrix);
+        (*it)->TransformVerticesIntoBounds(reinterpret_cast<SCompoundBounds*>(pOutBounds), pMatrix);   // the six floats
 }
 
 // 0xC392A0
@@ -516,9 +512,9 @@ BOOL CRTGeometry::SetMaterialPairOverride(unsigned first, unsigned second, DWORD
 }
 
 // 0xC350A0
-BOOL CRTGeometry::ConfigureGeometryEffectData(int modifierKey, const float* pfScroll, const LString* pTexturePath,
-                                              DWORD dwStage0ColorOp, DWORD dwStage1ColorOp, const float* pfColorFrom,
-                                              const float* pfColorTo, DWORD dwPulsePeriod, BOOL bAlphaTest)
+BOOL CRTGeometry::ConfigureGeometryEffectData(int modifierKey, const float* pScroll, const LString* pTexture,
+                                              DWORD dwStage0ColorOp, DWORD dwStage1ColorOp, const float* pColorFrom,
+                                              const float* pColorTo, DWORD dwPulsePeriod, BOOL bAlphaTest)
 {
     // BUG: the old effect is released before the replacement is known to load/install successfully.
     if (m_effectData)
@@ -527,14 +523,13 @@ BOOL CRTGeometry::ConfigureGeometryEffectData(int modifierKey, const float* pfSc
         m_effectData = NULL;
     }
 
-    const int nClassId = 0x70000;   // 7/0: ModDataProgEquipPow
     // BUG: the factory result is dereferenced without a null check.
-    ModDataProgEquipPow* effect = static_cast<ModDataProgEquipPow*>(CreateModData(nClassId));
-    effect->m_header   = nClassId;
-    effect->m_fScrollU = pfScroll[0];
-    effect->m_fScrollV = pfScroll[1];
+    ModDataProgEquipPow* effect = static_cast<ModDataProgEquipPow*>(CreateModData(PROG_EQUIP_POW_CLASS_ID));
+    effect->m_header = PROG_EQUIP_POW_CLASS_ID;
+    effect->m_fScrollU = pScroll[0];
+    effect->m_fScrollV = pScroll[1];
 
-    if (!effect->LoadTexture(*pTexturePath))
+    if (!effect->LoadTexture(pTexture))
     {
         DestroyModData(effect);
         return FALSE;
@@ -542,15 +537,16 @@ BOOL CRTGeometry::ConfigureGeometryEffectData(int modifierKey, const float* pfSc
 
     effect->m_dwStage0ColorOp = dwStage0ColorOp;
     effect->m_dwStage1ColorOp = dwStage1ColorOp;
-    for (int i = 0; i < 3; ++i)
-    {
-        effect->m_afColorFrom[i] = pfColorFrom[i];
-        effect->m_afColorTo[i]   = pfColorTo[i];
-    }
+    effect->m_afColorFrom[0] = pColorFrom[0];
+    effect->m_afColorFrom[1] = pColorFrom[1];
+    effect->m_afColorFrom[2] = pColorFrom[2];
+    effect->m_afColorTo[0] = pColorTo[0];
+    effect->m_afColorTo[1] = pColorTo[1];
+    effect->m_afColorTo[2] = pColorTo[2];
     effect->m_dwPulsePeriod = dwPulsePeriod;
-    effect->m_bAlphaTest    = bAlphaTest;
+    effect->m_bAlphaTest = bAlphaTest;
 
-    if (!m_owner->SetResourceModifier((DWORD)modifierKey, nClassId, effect))
+    if (!m_owner->SetResourceModifier((DWORD)modifierKey, PROG_EQUIP_POW_CLASS_ID, effect))
     {
         DestroyModData(effect);
         return FALSE;

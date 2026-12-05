@@ -14,12 +14,12 @@ void ModDataProgEquipPow::ReleaseResource()
     }
 }
 
-// 0xC5D550 (called by CRTGeometry::ConfigureGeometryEffectData 0xC350A0)
-BOOL ModDataProgEquipPow::LoadTexture(const LString& strPath)
+// 0xC5D550
+BOOL ModDataProgEquipPow::LoadTexture(const LString* pPath)
 {
     ReleaseResource();
     BYTE byLoadContext;   // the original's empty constructor (0xBC49B0) leaves it unset
-    return g_GlobalObj.GetResourceManager()->AcquirePrimitive(4, strPath, &byLoadContext, &m_pResource)
+    return g_GlobalObj.GetResourceManager()->AcquirePrimitive(4, *pPath, &byLoadContext, &m_pResource)
         && m_pResource;
 }
 

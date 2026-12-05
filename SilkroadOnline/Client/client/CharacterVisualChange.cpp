@@ -7,13 +7,8 @@
 #include "AnimationSetNames.h"                      // FindAnimationSetByName (0xA5B300)
 #include "CCObjCharacter.h"                         // the queried character model
 #include "ICompoundObj.h"                           // its engine model (m_pAnim)
+#include <intrin.h>                                 // __debugbreak
 
-// The Condition token parser is still unported (index owner ?, pending): it drives the Condition's
-// LoadArguments (vftable slot 3). A thiscall function on the created sub-object; keep its binary
-// linkage symbol with the owner noted, as the rules allow for genuinely-unresolved callees. It
-// collapses into a real method once its owner lands.
-extern BOOL (__thiscall* sub_4ED040)(CharacterVisualChange::Condition* pCondition,
-                                     CStringProcessW* pStr, STRING_SEPARATORS_W* pStrEnd);   // 0x4ED040
 
 // 0x4E7F80
 CharacterVisualChange::Condition::Condition()
@@ -242,7 +237,7 @@ BOOL CharacterVisualChange::CObject::LoadFromTokens(int dwID, CStringProcessW* p
 
     // A null-created sub-object is skipped and still counts as success ("xxx" is the empty-field sentinel).
     m_pCondition = CreateCondition();
-    if ( m_pCondition && !sub_4ED040(m_pCondition, pStr, pStrEnd) )
+    if ( m_pCondition && !m_pCondition->ParseArguments(pStr, pStrEnd) )
         return 0;
 
     m_pVisualData = CreateVisualData();
@@ -250,4 +245,31 @@ BOOL CharacterVisualChange::CObject::LoadFromTokens(int dwID, CStringProcessW* p
         return 0;
 
     return 1;
+}
+
+// 0x4ED040
+BOOL CharacterVisualChange::Condition::ParseArguments(CStringProcessW* pStr, STRING_SEPARATORS_W* pStrEnd)
+{
+    // Original source file/line: CharacterVisualChangeManager.cpp lines 23/24.
+    if ( !pStr && !BSAssertDialog(23, "D:\\vss-od\\Silkroad\\Client\\client\\CharacterVisualChangeManager.cpp",
+                                  "NULL != pStr") )
+        __debugbreak();
+    if ( !pStrEnd && !BSAssertDialog(24, "D:\\vss-od\\Silkroad\\Client\\client\\CharacterVisualChangeManager.cpp",
+                                     "NULL != pStrEnd") )
+        __debugbreak();
+
+    LWString strToken(L"");
+    LVector<int>::Type vecInts;
+    LVector<LWString>::Type vecTokens;
+    m_field08 = pStr->ReadInt(NULL, true);
+    for ( int i = 0; i < 4; ++i )
+        vecInts.push_back(pStr->ReadInt(NULL, true));
+    for ( int i = 0; i < 4; ++i )
+    {
+        pStr->ReadToken(&strToken, pStrEnd, true, false);
+        if ( strToken == L"xxx" )      // the empty-field sentinel
+            strToken.assign(L"", 0);
+        vecTokens.push_back(strToken);
+    }
+    return LoadArguments(&vecInts, &vecTokens) == true;
 }

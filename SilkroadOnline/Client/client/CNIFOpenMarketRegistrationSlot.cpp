@@ -134,8 +134,8 @@ char CNIFOpenMarketRegistrationSlot::DefaultReject(CGWnd* pSource, int /*arg2*/,
 // 0x5F37F0
 int CNIFOpenMarketRegistrationSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
 {
-    m_pItemSlotHost = reinterpret_cast<SSlotWithHelpExView*>(FindChildById(CONTROL_ITEM_SLOT));
-    m_pItemSlotHost->pSlot->SetFlag64(0);
+    m_pItemSlotHost = static_cast<CIFSlotWithHelpEx*>(FindChildById(CONTROL_ITEM_SLOT));
+    m_pItemSlotHost->m_pSlot->SetFlag64(0);
     m_pNumberLabel   = static_cast<CNIFStatic*>(FindChildById(CONTROL_NUMBER));
     m_pLevelLabel    = static_cast<CNIFStatic*>(FindChildById(CONTROL_LEVEL));
     m_pNameLabel     = static_cast<CNIFStatic*>(FindChildById(CONTROL_ITEM_NAME));
@@ -175,13 +175,13 @@ void CNIFOpenMarketRegistrationSlot::OnDetailsClicked(const int* /*pInfo*/, cons
 void CNIFOpenMarketRegistrationSlot::SetSlotIndex(int nIndex)
 {
     m_nSlotIndex = nIndex;
-    m_pItemSlotHost->pSlot->m_nSourceIndex = nIndex;
+    m_pItemSlotHost->m_pSlot->m_nSourceIndex = nIndex;
 }
 
 // 0x5F3970
 DWORD CNIFOpenMarketRegistrationSlot::GetWaitingItemRefId()
 {
-    CSOItem* pItem = m_pItemSlotHost->pSlot->m_pItem;
+    CSOItem* pItem = m_pItemSlotHost->m_pSlot->m_pItem;
     return pItem ? pItem->GetRefItemId() : 0;
 }
 
@@ -195,7 +195,7 @@ void CNIFOpenMarketRegistrationSlot::SetQuantity(DWORD dwQuantity)
 // 0x5F3A30
 void CNIFOpenMarketRegistrationSlot::SetItem(const CSOItem* pItem)
 {
-    m_pItemSlotHost->pSlot->SetSlotObjectFromValue(pItem);
+    m_pItemSlotHost->m_pSlot->SetSlotObjectFromValue(pItem);
 }
 
 // 0x5F3D70
@@ -205,7 +205,7 @@ bool CNIFOpenMarketRegistrationSlot::IsMouseOverItem()
         return false;
     RECT rcItem;
     RECT rcButton;
-    reinterpret_cast<CNIFWnd*>(m_pItemSlotHost)->GetRect(&rcItem);   // the host is a CNIFWnd
+    m_pItemSlotHost->GetRect(&rcItem);
     m_pDetailsButton->GetRect(&rcButton);
     POINT ptMouse = { g_pControler->m_nMouseX, g_pControler->m_nMouseY };
     return IsPointInRect(&ptMouse, &rcItem) || IsPointInRect(&ptMouse, &rcButton);
@@ -220,7 +220,7 @@ void CNIFOpenMarketRegistrationSlot::ShowWaitingText()
 // 0x5F3EA0
 void CNIFOpenMarketRegistrationSlot::RefreshItemName()
 {
-    CIFSlotWithHelp* pSlot = m_pItemSlotHost->pSlot;
+    CIFSlotWithHelp* pSlot = m_pItemSlotHost->m_pSlot;
     if ( !pSlot->m_pItem )
     {
         SetHasWaitingItem(0);
@@ -289,7 +289,7 @@ void CNIFOpenMarketRegistrationSlot::SetEntry(SMarketEntry* pEntry)
         break;
     }
 
-    CIFSlotWithHelp* pSlot = m_pItemSlotHost->pSlot;
+    CIFSlotWithHelp* pSlot = m_pItemSlotHost->m_pSlot;
     pSlot->SetSlotObjectFromValue(&m_pEntry->item);
     pSlot->m_bSlotEnabled = 1;
     pSlot->SetPrimaryTextureName(pRecord->strAssocFileIcon, 0, 0);
@@ -302,7 +302,7 @@ void CNIFOpenMarketRegistrationSlot::SetEntry(SMarketEntry* pEntry)
 // 0x5F5AF0
 bool CNIFOpenMarketRegistrationSlot::SetSelected(BYTE bSelected)
 {
-    if ( !m_bHasEntry && !m_pItemSlotHost->pSlot->m_pItem )
+    if ( !m_bHasEntry && !m_pItemSlotHost->m_pSlot->m_pItem )
         return false;
     m_bSelected = bSelected;
     ChildWnd(this, CONTROL_BAR)->SetPrimaryTextureName(LString(bSelected ? s_szBarSelected : s_szBar), 0, 0);
@@ -323,7 +323,7 @@ void CNIFOpenMarketRegistrationSlot::ClearEntry()
     ChildWnd(this, CONTROL_STATE)->SetText(L"");
     ChildWnd(this, CONTROL_BAR)->SetPrimaryTextureName(LString(s_szBar), 0, 0);
 
-    CIFSlotWithHelp* pSlot = m_pItemSlotHost->pSlot;
+    CIFSlotWithHelp* pSlot = m_pItemSlotHost->m_pSlot;
     pSlot->SetSlotObject(NULL);
     pSlot->m_slotItem.SetQuantity(1);
     pSlot->m_slotItem.SetRefItemId(0);
@@ -338,7 +338,7 @@ void CNIFOpenMarketRegistrationSlot::ResetWaitingItem()
     m_bySourceSlot = NO_SOURCE_SLOT;
     SetHasWaitingItem(0);
     m_pNameLabel->SetText(L"");
-    CIFSlotWithHelp* pSlot = m_pItemSlotHost->pSlot;
+    CIFSlotWithHelp* pSlot = m_pItemSlotHost->m_pSlot;
     pSlot->SetPrimaryTextureName(LString(""), 0, 0);
     pSlot->SetSlotObject(NULL);
     m_pQuantityLabel->SetText(L"");

@@ -64,6 +64,8 @@ public:
     // --- message-map handler ---
     // 0x70B100: inside the training camp window the panel hides.
     void OnClose();
+    // 0x70B130: the scroll bar moved: the text scrolled to its position (pMsg->lParam).
+    int  OnScrollMessage(const MSG* pMsg, int nParam);
 
 public:
     CIFTextBox*         m_pText;    // +0x7B0 control 6

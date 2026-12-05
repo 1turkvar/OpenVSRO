@@ -1,7 +1,7 @@
 #include "CNIFOpenMarketBalanceSlot.h"
 #include "CNIFOpenMarketBalanceWnd.h"           // RegisterSlot, GetGoldAmountColor
 #include "CIFSlotWithHelp.h"                    // the hosted item slot
-#include "SSlotWithHelpExView.h"                // CIFSlotWithHelpEx (unported) host of the item slot
+#include "CIFSlotWithHelpEx.h"                // CIFSlotWithHelpEx host of the item slot
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager.GetItemData
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "Data/CItemData.h"                     // SItemRecord
@@ -94,8 +94,8 @@ char CNIFOpenMarketBalanceSlot::OnCreate(int /*nParam*/)
 // 0x5F3A70
 int CNIFOpenMarketBalanceSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
 {
-    m_pItemSlotHost = reinterpret_cast<SSlotWithHelpExView*>(FindChildById(CONTROL_ITEM_SLOT));
-    m_pItemSlotHost->pSlot->SetFlag64(0);
+    m_pItemSlotHost = static_cast<CIFSlotWithHelpEx*>(FindChildById(CONTROL_ITEM_SLOT));
+    m_pItemSlotHost->m_pSlot->SetFlag64(0);
     static_cast<CNIFOpenMarketBalanceWnd*>(GetParent()->GetParent())->RegisterSlot(this);
     return 0;
 }
@@ -123,7 +123,7 @@ void CNIFOpenMarketBalanceSlot::SetEntry(SMarketEntry* pEntry)
     ChildWnd(this, CONTROL_PRICE)->m_font.SetAllColorSlots(GetGoldAmountColor(m_pEntry->n64Price));
     ChildWnd(this, CONTROL_STATE)->SetText(g_TextStringManager.GetText(L"UIIT_STT_FORT_SMITH_COMPLETE")->c_str());
 
-    m_pItemSlotHost->pSlot->SetPrimaryTextureName(pRecord->strAssocFileIcon, 0, 0);
+    m_pItemSlotHost->m_pSlot->SetPrimaryTextureName(pRecord->strAssocFileIcon, 0, 0);
     m_bHasEntry = 1;
 }
 
@@ -140,7 +140,7 @@ void CNIFOpenMarketBalanceSlot::ClearEntry()
     ChildWnd(this, CONTROL_STATE)->SetText(L"");
     ChildWnd(this, CONTROL_BAR)->SetPrimaryTextureName(LString(s_szBar), 0, 0);
 
-    CIFSlotWithHelp* pSlot = m_pItemSlotHost->pSlot;
+    CIFSlotWithHelp* pSlot = m_pItemSlotHost->m_pSlot;
     pSlot->SetSlotObject(NULL);
     pSlot->m_slotItem.SetRefItemId(0);
     pSlot->SetPrimaryTextureName(LString(""), 0, 0);

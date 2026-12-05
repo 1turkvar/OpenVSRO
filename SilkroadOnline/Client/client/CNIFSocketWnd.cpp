@@ -14,7 +14,7 @@
 #include "CSOItem.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
-#include "SSlotWithHelpExView.h"                // CIFSlotWithHelpEx (unported) host of an item slot
+#include "CIFSlotWithHelpEx.h"                // CIFSlotWithHelpEx host of an item slot
 #include "TypeID.h"
 #include "Data/CItemData.h"                     // SItemRecord
 #include "Data/CSkillData.h"                    // SSkillRecord
@@ -85,7 +85,7 @@ namespace
     // The item slot of a CIFSlotWithHelpEx host.
     CIFSlotWithHelp* HostSlot(CGWnd* pHost)
     {
-        return reinterpret_cast<SSlotWithHelpExView*>(pHost)->pSlot;
+        return static_cast<CIFSlotWithHelpEx*>(pHost)->m_pSlot;
     }
 
     // The main inventory (CIFMainPopup's first panel).

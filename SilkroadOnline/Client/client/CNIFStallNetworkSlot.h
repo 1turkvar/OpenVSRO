@@ -5,7 +5,7 @@
 #include "SStallNetworkEntry.h"
 
 struct SGWndRuntimeClass;
-struct SSlotWithHelpExView;
+class CIFSlotWithHelpEx;
 
 // CNIFStallNetworkSlot (RTTI .?AVCNIFStallNetworkSlot@@, sriflib): one result row of the stall
 // network search window (CNIFStallNetwork): the row bar (control 121, its picture shows the
@@ -78,7 +78,7 @@ private:
 
 public:
     SStallNetworkEntry      m_entryUnused;      // +0x348 constructed / destroyed only
-    SSlotWithHelpExView*    m_pItemSlotHost;    // +0x588 control 124
+    CIFSlotWithHelpEx*      m_pItemSlotHost;    // +0x588 control 124
     SStallNetworkEntry*     m_pEntry;           // +0x58C the shown page entry (ctor NULL)
     BYTE                    m_bHasEntry;        // +0x590 (ctor 0)
     BYTE                    m_bSelected;        // +0x591 (ctor 0)

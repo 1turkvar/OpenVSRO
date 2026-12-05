@@ -4,10 +4,11 @@
 
 #include "BSLib/PoolStl.h"   // LMap<K,V>::Type, LString
 
+class IFileManager;   // GFXFileManager/FileManager.h
+
 // CShaderBlock (vftable 0xE0DE78, 1 slot; heap object, operator new(0x2C)) — the parsed "#ifdef … #endif"
 // parameter block of one shader source file. Each parameter is a preprocessor macro: a name mapped to a
 // freshly-allocated C-string value. Owned by CShaderBlockManager (keyed by file path).
-class IFileManager;   // GFXFileManager/FileManager.h
 
 class CShaderBlock
 {
@@ -28,20 +29,14 @@ public:
     // 0xC56F40: look a parameter up by name; return its value string, or NULL when absent (tree lookup).
     const char* FindParameter(const LString& name);
 
-    // 0xC58010: the section of the shader source (m_str) that follows the marker "##<name>" and is
-    // delimited by the next '{' and '}'; its defines are resolved into *pOut. FALSE (with *pOut cleared)
-    // when the name is empty or the marker or a delimiter is missing.
-    BOOL ExtractSectionByName(const LString* pName, LString* pOut);
-    // 0xC57B50 (open unit L15, not ported yet): scans the section text for "#define" lines and appends the
-    // matching parameter values to *pOut.
-    BOOL ResolveDefines(const LString* pText, LString* pOut);
-    // 0xC58C70 (open unit, not ported yet): read the shader file pPath through pFileManager into m_str and
-    // its parameter blocks into m_params. FALSE when the file cannot be read.
-    BOOL LoadBlocksFromFile(IFileManager* pFileManager, const LString* pPath);
+    // 0xC58C70: the parameter blocks of the shader file pPath (through pFileManager): every
+    // "#ifdef <name>" line followed by its text up to "#endif" becomes a parameter. FALSE when the file
+    // does not open, a block has no end or an empty text, or a name repeats.
+    BOOL LoadFromFile(IFileManager* pFileManager, const LString* pPath);
 
 public:
     ParamMap m_params;   // +0x04
-    LString  m_str;      // +0x10  the shader source text ExtractSectionByName searches
+    LString  m_str;      // +0x10  the file the blocks were loaded from (LoadFromFile)
 };
 
 C_ASSERT(offsetof(CShaderBlock, m_params) == 0x04);

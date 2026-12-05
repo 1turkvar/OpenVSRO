@@ -25,7 +25,8 @@ class CIFStatic;
 // Secondary (CTextBoard, 0xDB0DA4): only slot 0 0x710AA0 (dtor thunk).
 // Message map 0xDB0D6C: the rows (OnFriendSelected 0x7103C0), the sort button (OnSortSelected
 // 0x710F70), the command buttons (AddTargetAsFriend 0x70E510, DeleteSelectedFriend 0x70E660,
-// OpenSelectedFriendChat 0x70D0D0), the add dialog's answer (OnAddFriendDialogResult 0x70E680).
+// OpenSelectedFriendChat 0x70D0D0), the add dialog's answer (OnAddFriendDialogResult 0x70E680), the delete
+// confirmation's answer (OnDeleteConfirmResult 0x70D110).
 class CIFFriend : public CIFFrame
 {
 public:
@@ -83,6 +84,9 @@ public:
     // 0x70E680: the add dialog answered: OK with a name other than ours asks it to be a friend; the
     // dialog goes. 1.
     int  OnAddFriendDialogResult(CIFMessageBox* pBox, int nResult);
+    // 0x70D110: the delete confirmation answered: OK on a delete box sends the friend's deletion; the box
+    // goes. 1.
+    int  OnDeleteConfirmResult(int nBoxId, int nResult);
     // 0x7103C0: a row clicked: its friend selected.
     void OnFriendSelected();
     // 0x710F70: the sort button clicked: the list sorted in its mode.

@@ -1,6 +1,9 @@
 #include "CIFFortressMakeItemWndSlot.h"
 #include "CIFButton.h"                          // SetEnabled
 #include "CSOItem.h"
+#include "CIFMessageBox.h"                      // the quantity box
+#include "CIFFortressMakeItemWnd.h"             // the forge window's mode
+#include "CGInterface.h"                        // g_pCGInterface
 #include "CIFSlotWithHelp.h"                    // the icon slot
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager.GetItemData
 #include "CTextStringManager.h"                 // g_TextStringManager
@@ -36,7 +39,7 @@ CIFFortressMakeItemWndSlot::CIFFortressMakeItemWndSlot()   // : CIFSlot() (0x64D
     m_pExtraA     = NULL;
     m_pExtraB     = NULL;
     m_pMakeButton = NULL;
-    m_dw384       = 0;
+    m_pQuantityBox = NULL;
     void* pMemory = MemCacheAlloc(sizeof(CSOItem));
     m_pItem = pMemory ? new (pMemory) CSOItem : NULL;
 }
@@ -108,6 +111,51 @@ char CIFFortressMakeItemWndSlot::OnCreate(int /*nParam*/)
     if ( m_pExtraB )
         m_pExtraB->SetVisible(0);
     return 1;
+}
+
+// 0x75B8C0
+char CIFFortressMakeItemWndSlot::CloseQuantityBox()
+{
+    if ( !m_pQuantityBox )
+        return 1;
+    if ( m_pQuantityBox->GetControlId() != BOX_ID )
+        return 0;
+    CGWnd::ScheduleWindowDelete(m_pQuantityBox);
+    m_pQuantityBox = NULL;
+    return 1;
+}
+
+// 0x75B910
+char CIFFortressMakeItemWndSlot::OpenQuantityBox(int nType)
+{
+    if ( m_pQuantityBox && !CloseQuantityBox() )
+        return 0;
+
+    RECT rcBox = { 0, 0, 286, 160 };
+    m_pQuantityBox = static_cast<CIFMessageBox*>(
+        CGWnd::CreateWnd(this, &g_CIFMessageBoxRuntimeClass, &rcBox, BOX_ID, 0));
+    m_pQuantityBox->SwitchBoxType(CIFMessageBox::LAYOUT_MAKE_ITEM);
+    m_pQuantityBox->m_dwItemRefId = m_dwRefItemId;
+    m_pQuantityBox->SetInputBoxLayout(CIFMessageBox::INPUTBOX_MAKE_ITEM);
+    if ( nType == BOX_TYPE_SMITH )
+        m_pQuantityBox->SetParam("type", BOX_TYPE_SMITH);
+    else if ( nType == BOX_TYPE_TRAINING )
+        m_pQuantityBox->SetParam("type", BOX_TYPE_TRAINING);
+    m_pQuantityBox->SetVisible(1);
+    m_pQuantityBox->SetNotifyTarget(this);
+    g_pCGInterface->CenterWndOnScreen(m_pQuantityBox, 0);
+    return 0;
+}
+
+// 0x75B9F0
+char CIFFortressMakeItemWndSlot::OnMakeClicked()
+{
+    const BYTE byMode = static_cast<CIFFortressMakeItemWnd*>(g_pCGInterface->GetWnd304())->m_byMode;
+    if ( byMode == CIFFortressMakeItemWnd::MODE_SMITH )
+        return OpenQuantityBox(BOX_TYPE_SMITH);
+    if ( byMode == CIFFortressMakeItemWnd::MODE_TRAINING )
+        return OpenQuantityBox(BOX_TYPE_TRAINING);
+    return byMode;
 }
 
 // 0x75B900

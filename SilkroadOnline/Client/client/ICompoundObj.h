@@ -125,9 +125,10 @@ public:
     virtual int QueueWeightCommand(void* geometry, float weight) = 0;
     // slot 49 (0xC2CA90) set a weight on an indexed node from the global name table.
     virtual void SetIndexedNodeWeight(unsigned int index, float weight) = 0;
-    // slot 50 (0xC2B260) find the geometry, then let it build its equipment-glow modifier
-    // (CRTGeometry::ConfigureGeometryEffectData) from the remaining arguments.
-    virtual int ConfigureGeometryEffect(int dwGeometryKey, const float* pfScroll, const LString* pTexturePath, DWORD dwStage0ColorOp, DWORD dwStage1ColorOp, const float* pfColorFrom, const float* pfColorTo, DWORD dwPulsePeriod, BOOL bAlphaTest) = 0;
+    // slot 50 (0xC2B260) find the geometry of nKey, forward the equipment glow to ConfigureGeometryEffectData.
+    virtual int ConfigureGeometryEffect(int nKey, const float* pScroll, const LString* pTexture, DWORD dwStage0ColorOp,
+                                        DWORD dwStage1ColorOp, const float* pColorFrom, const float* pColorTo,
+                                        DWORD dwPulsePeriod, BOOL bAlphaTest) = 0;
     // slot 51 (0xC30C20) find/create a pooled palette and configure its effect.
     virtual int ConfigurePaletteModifier(int arg2, int arg3, int arg4, int arg5, int arg6, float arg7, int arg8) = 0;
     // slot 52 (0xC2BD20) destroy/pool-release palettes and clear the map.

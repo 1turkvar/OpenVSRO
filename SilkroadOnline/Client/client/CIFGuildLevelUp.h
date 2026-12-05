@@ -60,6 +60,12 @@ public:
     // 0x707C40: the drag bar spans the window width less 21, 10 in from the left, 34 high.
     void LayoutControls();
 
+    // --- message-map handlers (0xDAFA40) ---
+    // 0x707CC0: the level-up asked for (request 0x70FA), the window closed.
+    void OnConfirm();
+    // 0x707CE0: the window closed.
+    void OnCancel();
+
 public:
     CIFWnd*     m_pControl2;    // +0x7B0 control 2 (ctor NULL)
     CIFWnd*     m_pControl3;    // +0x7B4 control 3 (ctor NULL)

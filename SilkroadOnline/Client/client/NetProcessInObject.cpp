@@ -71,14 +71,14 @@
 #include <string.h>                     // _strlwr_s
 #include "CIDecoSkill.h"
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
+#include "CIFDelayGaugeBoard.h"   // the delay gauges (panel 40)
+#include "FlagWarStatus.h"       // g_mapEventZoneState (0x00EE75C4)
 
 // --- unported callees ---
 // 0x7A8290 (CIFCOSSetup, index SetPet): show the settings of the pet dwCosId.
 extern void (__thiscall* CIFCOSSetup_SetPet)(CIFWnd* pSetup, DWORD dwCosId);                     // 0x7A8290
 class CIFAction;                        // unported
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);                 // 0x6A3FB0
-// 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
-extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 // The flag-war countdown window (CIFTimeDrivenWnd, unported): the open one, NULL for none.
 extern CGWnd* g_pCIFTimeDrivenWnd;                                                              // 0x00EE75A0
 // 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
@@ -140,8 +140,7 @@ extern WORD  g_wPlayerUnknownEF1B70;             // 0x00EF1B70
 extern WORD  g_wPlayerUnknownEF1B72;             // 0x00EF1B72
 extern WORD  g_wPlayerUnknownEF1B74;             // 0x00EF1B74
 extern BYTE  g_byPlayerUnknownEF1B76;            // 0x00EF1B76
-// Per-zone state values (EventZoneCallback.cpp); the receiver of 0x4F6F40.
-extern LMap<DWORD, DWORD>::Type g_mapEventZoneState;    // 0x00EE75C4
+// g_mapEventZoneState (FlagWarStatus.h) is the receiver of 0x4F6F40.
 
 namespace
 {
@@ -1615,8 +1614,8 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
         CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true);
         if ( reinterpret_cast<SDelayGaugeBoardView*>(pBoard)->dwActiveGauges )
             g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_TRANSITION_CANCEL_RESULT")->c_str());
-        CIFDelayGaugeBoard_RemoveDelay(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true), 0);
-        CIFDelayGaugeBoard_RemoveDelay(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true), 2);
+        static_cast<CIFDelayGaugeBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true))->RemoveDelay(0);
+        static_cast<CIFDelayGaugeBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true))->RemoveDelay(2);
         break;
     }
     default:
@@ -1795,7 +1794,7 @@ void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
                 CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true);
                 if ( g_pCGInterface->m_nTargetingMode == TARGETING_FORTRESS_ITEM && dwGID == g_dwLocalPlayerGID && pBoard )
                 {
-                    CIFDelayGaugeBoard_RemoveDelay(pBoard, DELAY_KIND_FORTRESS_ITEM);
+                    static_cast<CIFDelayGaugeBoard*>(pBoard)->RemoveDelay(DELAY_KIND_FORTRESS_ITEM);
                     g_pCGInterface->ClearTargetHighlights();
                     g_pCGInterface->SetTargetingMode(0);
                     LWString strText(g_TextStringManager.GetText(L"UIIT_STT_FORT_ITEMUSE_INTERRUPT")->c_str());
