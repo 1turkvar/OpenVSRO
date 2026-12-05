@@ -23,6 +23,8 @@
 #include "Data/LevelData.h"             // SLevelRecord
 #include "BSLib/BSDebug.h"              // BSDebugOutput
 #include "CNIFGuildWnd.h"
+#include "CNIFFreeBattlePvp.h"
+#include "CNIFFreeBattlePvpSlot.h"
 #include "CNIFFriendWnd.h"
 #include "CNIFGPHistoryWnd.h"
 #include "CNIFGuildWar.h"
@@ -161,6 +163,14 @@ namespace
     const int   ASSERT_LINE_GUILD_VOTE_RESULT = 4928;
     const int   ASSERT_LINE_GUILD_VOTE_COUNT  = 4960;
     const int   ASSERT_LINE_GUILD_VOTE_ACTION = 4982;
+    const BYTE  EQUIP_COOLDOWN_KIND     = 2;        // OnEquipCooldown
+    const BYTE  EQUIP_COOLDOWN_STARTED  = 1;
+    const BYTE  EQUIP_COOLDOWN_ENDED    = 2;
+    const DWORD FREE_PVP_CAPE_COUNT     = 5;        // CICUser::GetUnknown828: the free-PVP cape 1 .. 5
+    const int   EFFECT_FREE_PVP_CAPE_FIRST = (int)0x80000031;   // CICharactor::SetAttachedEffect, cape 1
+    const BYTE  TIMER_FREE_PVP_CAPE_FIRST = 27;     // CGInterface::RestartTimer, cape 1
+    const BYTE  GUILD_WAR_JOINED        = 0;        // OnUserGuildInfo: the guild war byte
+    const BYTE  GUILD_WAR_LEFT          = 1;
 
     // The talk of a guild NPC (window shown) shows its menu again.
     void RefreshGuildNpcMenu()
@@ -1902,6 +1912,87 @@ void CNetProcessIn::OnGuildVote(CMsgStreamBuffer* pMsg)
         if ( !BSAssertDialog(ASSERT_LINE_GUILD_VOTE_ACTION, kSourceFile, "FALSE") )
             __debugbreak();
         break;
+    }
+}
+
+// 0x8822C0 [0x3041]
+void CNetProcessIn::OnEquipCooldown(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE byKind = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byKind;
+    if ( byKind != EQUIP_COOLDOWN_KIND )
+        return;
+    BYTE byState = 0;
+    *pMsg >> byState;
+    if ( byState != EQUIP_COOLDOWN_STARTED && byState != EQUIP_COOLDOWN_ENDED )
+        return;
+    BYTE bySeconds = 0;
+    *pMsg >> bySeconds;
+    if ( g_pLocalPlayer->m_dwGID != dwGID )
+    {
+        // (The original does not check the object for NULL.)
+        CIGIDObject* pObject = CIGIDObject::GetGidObject(dwGID);
+        if ( pObject->IsKindOf(&g_CICUserRuntimeClass) )
+            static_cast<CICUser*>(pObject)->StartEquipCooldown(bySeconds);
+        return;
+    }
+    g_pLocalPlayer->StartEquipCooldown(bySeconds);
+    if ( byState != EQUIP_COOLDOWN_STARTED || !bySeconds )
+        return;
+    // The free-PVP cape of the own character (1 .. 5): its effect, its timer; the cape choice locks.
+    for ( DWORD dwCape = 1; dwCape <= FREE_PVP_CAPE_COUNT; ++dwCape )
+    {
+        if ( g_pLocalPlayer->GetUnknown828() != dwCape )
+            continue;
+        g_pLocalPlayer->SetAttachedEffect(EFFECT_FREE_PVP_CAPE_FIRST + (dwCape - 1));
+        g_pCGInterface->RestartTimer((BYTE)(TIMER_FREE_PVP_CAPE_FIRST + (dwCape - 1)), bySeconds);
+        CNIFFreeBattlePvp* pFreePvp = g_pCGInterface->GetFrPvpWnd();
+        if ( pFreePvp && pFreePvp->GetCapeButtons() )
+            pFreePvp->GetCapeButtons()->SetCapeChecksEnabled(0);
+    }
+}
+
+// 0x88A420 [0x30FF]
+void CNetProcessIn::OnUserGuildInfo(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    DWORD dwGuildId = 0;
+    LString strGuildNarrow;
+    *pMsg >> dwGID;
+    *pMsg >> dwGuildId;
+    *pMsg >> strGuildNarrow;
+    LWString strGuildName = MultiToLWString(strGuildNarrow);
+    // (The original casts the object to CICUser without a check.)
+    CICUser* pUser = static_cast<CICUser*>(CIGIDObject::GetGidObject(dwGID));
+    if ( !strGuildNarrow.empty() )
+    {
+        LString strGrantNarrow;
+        DWORD dwCrestRevision = 0;
+        DWORD dwUnionId = 0;
+        DWORD dwUnionCrestRevision = 0;
+        BYTE bySiegeAuthority = 0;
+        BYTE byWarState = 0;
+        *pMsg >> strGrantNarrow;
+        *pMsg >> dwCrestRevision;
+        *pMsg >> dwUnionId;
+        *pMsg >> dwUnionCrestRevision;
+        *pMsg >> bySiegeAuthority;
+        pUser->SetSiegeAuthority(bySiegeAuthority);
+        *pMsg >> byWarState;
+        // The guilds at war with the local guild.
+        if ( dwGuildId && byWarState == GUILD_WAR_JOINED )
+            g_guildWarMap.insert(dwGuildId);
+        if ( byWarState == GUILD_WAR_LEFT )
+            g_guildWarMap.erase(dwGuildId);
+        pUser->SetGuildByName(&strGuildName, dwGuildId, dwCrestRevision, dwUnionId, dwUnionCrestRevision);
+        pUser->SetGrantName(MultiToLWString(strGrantNarrow));
+    }
+    if ( pUser->m_dwGID == g_pLocalPlayer->m_dwGID )
+    {
+        if ( CGWnd* pCommunity = g_pCGInterface->GetCommunityWnd() )
+            static_cast<CNIFGuildWnd*>(pCommunity)->SetGuildName(strGuildName);
     }
 }
 

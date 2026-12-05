@@ -240,6 +240,12 @@ public:
     void OnQuestTalk(CMsgStreamBuffer* pMsg);
     // 0x8897C0 [0x3908]: a guild master vote started / ended / changed its counts / its time.
     void OnGuildVote(CMsgStreamBuffer* pMsg);
+    // 0x8822C0 [0x3041]: kind 2: the equipment cooldown of a user starts / ends (the own free-PVP cape
+    // effect, timer and cape choice).
+    void OnEquipCooldown(CMsgStreamBuffer* pMsg);
+    // 0x88A420 [0x30FF]: the guild of a user (name, grant name, crests, siege authority, the guild war
+    // set); the own guild window's name.
+    void OnUserGuildInfo(CMsgStreamBuffer* pMsg);
     // 0x8852C0 [0xB0F0]: result 1 the new guild (data, windows, notice), 2 an error (0x4C3C: the penalty time).
     void OnGuildCreated(CMsgStreamBuffer* pMsg);
     // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the

@@ -121,7 +121,7 @@ namespace
         { 0x30E0, &CNetProcessIn::OnSpecialtyPrices },
         { 0x3040, &CNetProcessIn::OnItemChanged },
         { 0x3201, &CNetProcessIn::OnEquipmentSlot7 },
-        { 0x3041, NULL },  // 0x8822C0
+        { 0x3041, &CNetProcessIn::OnEquipCooldown },  // 0x8822C0
         { 0x3042, NULL },  // 0x8825D0
         { 0x3153, &CNetProcessIn::OnInterfaceValues4AC },
         { 0x3154, &CNetProcessIn::OnSilkResult },
@@ -195,7 +195,7 @@ namespace
         { 0xB0F1, &CNetProcessIn::OnGuildNpcMenuResult },
         { 0xB0F8, &CNetProcessIn::OnGuildDataRefresh },
         { 0xB0F3, &CNetProcessIn::OnResult2Error16ClearWait },
-        { 0x30FF, NULL },  // 0x88A420
+        { 0x30FF, &CNetProcessIn::OnUserGuildInfo },  // 0x88A420
         { 0x3100, &CNetProcessIn::OnGuildDataReleased },
         { 0xB0F2, &CNetProcessIn::OnGuildNpcMenuResultChecked },
         { 0xB0F4, &CNetProcessIn::OnResult2Error16 },  // 0x881C60 (a copy)
