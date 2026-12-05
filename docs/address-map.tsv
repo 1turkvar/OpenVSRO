@@ -25589,3 +25589,14 @@ sro_client	0x5a6390	sub_5A6390	CNIFFriendSlot::GetSharedDispatchMetadata
 sro_client	0x5a8880	sub_5A8880	CNIFFriendSlot::DispatchInputTree
 sro_client	0x5a9400	sub_5A9400	CNIFFriendSlot::OnBindControls
 sro_client	0x5a7990	sub_5A7990	CNIFFriendSlot::SetFriend
+sro_client	0x5b3d70	sub_5B3D70	CNIFGuildUserSlot::CNIFGuildUserSlot
+sro_client	0x5b3db0	sub_5B3DB0	CNIFGuildUserSlot::~CNIFGuildUserSlot
+sro_client	0x5b4660	sub_5B4660	CNIFGuildUserSlot::`scalar deleting destructor'
+sro_client	0x5b4480	sub_5B4480	CNIFGuildUserSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5b44b0	sub_5B44B0	CNIFGuildUserSlot::CreateObject
+sro_client	0x5b3ac0	sub_5B3AC0	CNIFGuildUserSlot::DestroyObject
+sro_client	0x5b3da0	sub_5B3DA0	CNIFGuildUserSlot::GetClassMetadataAddress
+sro_client	0x5b44a0	sub_5B44A0	CNIFGuildUserSlot::GetClassMetadataValue
+sro_client	0x5b3d60	sub_5B3D60	CNIFGuildUserSlot::GetSharedDispatchMetadata
+sro_client	0x5b8790	sub_5B8790	CNIFGuildUserSlot::DispatchInputTree
+sro_client	0x5b9870	sub_5B9870	CNIFGuildUserSlot::OnBindControls

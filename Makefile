@@ -1948,6 +1948,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBarWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFriendSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildUserSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBothSidesGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEdit.obj \
