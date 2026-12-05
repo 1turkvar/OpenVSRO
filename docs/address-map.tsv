@@ -26855,3 +26855,23 @@ sro_client	0x5048f0	sub_5048F0	sIFStaticFade::~sIFStaticFade
 sro_client	0x504900	sub_504900	sIFStaticFade::ResetTimings
 sro_client	0x504910	sub_504910	sIFStaticFade::OnFinished
 sro_client	0x504930	sub_504930	sIFStaticFade::Update
+sro_client	0x657f00	sub_657F00	CIFSpinButtonCtrl::DestroyObject
+sro_client	0x657f20	sub_657F20	CIFSpinButtonCtrl::GetSharedDispatchMetadata
+sro_client	0x657f30	sub_657F30	CIFSpinButtonCtrl::CIFSpinButtonCtrl
+sro_client	0x657f70	sub_657F70	CIFSpinButtonCtrl::GetClassMetadataAddress
+sro_client	0x657f80	sub_657F80	CIFSpinButtonCtrl::~CIFSpinButtonCtrl
+sro_client	0x657fa0	sub_657FA0	CIFSpinButtonCtrl::DispatchInputTree
+sro_client	0x657fb0	sub_657FB0	CIFSpinButtonCtrl::UpdateValueText
+sro_client	0x658010	sub_658010	CIFSpinButtonCtrl::SetMaximum
+sro_client	0x658020	sub_658020	CIFSpinButtonCtrl::GetMaximum
+sro_client	0x658030	sub_658030	CIFSpinButtonCtrl::SetMinimum
+sro_client	0x658040	sub_658040	CIFSpinButtonCtrl::GetMinimum
+sro_client	0x658050	sub_658050	CIFSpinButtonCtrl::SetValue
+sro_client	0x658060	sub_658060	CIFSpinButtonCtrl::GetValue
+sro_client	0x658070	sub_658070	CIFSpinButtonCtrl::~CIFSpinButtonCtrl (CTextBoard thunk)
+sro_client	0x658080	sub_658080	CIFSpinButtonCtrl::GetClassMetadataValue
+sro_client	0x658090	sub_658090	CIFSpinButtonCtrl::CreateObject
+sro_client	0x658100	sub_658100	CIFSpinButtonCtrl::~CIFSpinButtonCtrl (scalar deleting)
+sro_client	0x658120	sub_658120	CIFSpinButtonCtrl::OnDecrement
+sro_client	0x658160	sub_658160	CIFSpinButtonCtrl::OnIncrement
+sro_client	0x6581a0	sub_6581A0	CIFSpinButtonCtrl::OnCreate
