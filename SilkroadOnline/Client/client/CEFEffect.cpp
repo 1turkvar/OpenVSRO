@@ -5,6 +5,8 @@
 #include "BSLib/BSDebug.h"   // BSAssertDialog
 #include "CEFRenderSystem.h"
 #include "CEFStoredEffect.h"
+#include "CEFSystem.h"         // ReleaseEFStoredEffect
+#include "EFGlobal.h"          // g_matEFBillboard / g_matEFBillboardUp
 #include "CEFUpdater.h"
 #include "CRStateMgr.h"
 #include "EngineCommon/EngineMath.h"   // Vector4
@@ -14,13 +16,6 @@ CEELinkedList<CEFEffect> g_EFEffectList(&CEFEffect::m_pPrevEffect, &CEFEffect::m
 int  g_bEFBatchRender = 1;     // 0xEDBD44
 BYTE g_byEFAlpha = 0xFF;       // 0xEDBD40
 
-// The camera-facing orientations of the view modes 1 and 2, rebuilt from the view matrix by the
-// effect system (CEFSystem::SetViewMatrix -> 0xCB0EE0; unported).
-extern D3DXMATRIX g_matEFBillboard;      // 0xEDBDE8 the inverse view rotation
-extern D3DXMATRIX g_matEFBillboardUp;    // 0xEDBE28 the same with the up axis kept
-
-// 0xCAD200 (unported, the stored-effect cache): drop the effect's reference on its file.
-extern void ReleaseEFStoredEffect(CEFStoredEffect* pStored);
 
 // The view modes of a stored object's view command (its m_nCommandId).
 enum
@@ -273,7 +268,7 @@ void CEFEffect::BuildRenderBatches()
         {
             bZWrite = 1;
             if (nPasses > 0 && m_renderPasses[nPasses - 1].bZWrite
-                && m_renderPasses[nPasses - 1].hTexture == pElement->m_hTexture)
+                && m_renderPasses[nPasses - 1].pTexture == pElement->m_pTexture)
                 nPass = nPasses - 1;
         }
         else
@@ -283,7 +278,7 @@ void CEFEffect::BuildRenderBatches()
             {
                 if (m_renderPasses[i].bZWrite)
                     break;
-                if (m_renderPasses[i].hTexture == pElement->m_hTexture)
+                if (m_renderPasses[i].pTexture == pElement->m_pTexture)
                 {
                     nPass = i;
                     break;
@@ -293,7 +288,7 @@ void CEFEffect::BuildRenderBatches()
         if (nPass < 0)
         {
             SEFRenderPass pass;
-            pass.hTexture = pElement->m_hTexture;
+            pass.pTexture = pElement->m_pTexture;
             pass.bZWrite = bZWrite;
             nPass = (int)m_renderPasses.size();
             m_renderPasses.push_back(pass);
@@ -429,7 +424,7 @@ void CEFEffect::Render()
     {
         if (itPass->bZWrite)
             g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
-        g_EFRenderSystem.SetTexture(reinterpret_cast<IDirect3DBaseTexture9*>(itPass->hTexture));
+        g_EFRenderSystem.SetTexture(itPass->pTexture);
         for (LVector<SEFRenderBatch>::Type::iterator itBatch = itPass->batches.begin(); itBatch != itPass->batches.end(); ++itBatch)
         {
             g_EFRenderSystem.SetRenderStates(&itBatch->states);
@@ -454,26 +449,26 @@ void CEFEffect::RenderUnbatched()
 
     g_EFRenderSystem.BeginRender();
     CEFStoredObject* pLastStored = NULL;
-    DWORD hTexture = 0;
+    IDirect3DTexture9* pTexture = NULL;
     for (CEFElement* pElement = m_elements.GetTail(); pElement; pElement = m_elements.GetPrev(pElement))
     {
         CEFStoredObject* pStored = StoredObjectOf(pElement);
         if (pStored == pLastStored)
         {
-            if (hTexture != pElement->m_hTexture)
+            if (pTexture != pElement->m_pTexture)
             {
                 g_EFRenderSystem.Flush();
-                hTexture = pElement->m_hTexture;
-                g_RStateMgr.SetTexture(0, reinterpret_cast<IDirect3DBaseTexture9*>(hTexture));
+                pTexture = pElement->m_pTexture;
+                g_RStateMgr.SetTexture(0, pTexture);
             }
         }
         else
         {
             // A new stored object: its texture and render states.
             g_EFRenderSystem.Flush();
-            hTexture = pElement->m_hTexture;
+            pTexture = pElement->m_pTexture;
             pLastStored = pStored;
-            g_RStateMgr.SetTexture(0, reinterpret_cast<IDirect3DBaseTexture9*>(hTexture));
+            g_RStateMgr.SetTexture(0, pTexture);
 
             const SEFRenderStates& states = pStored->m_renderData.states;
             g_RStateMgr.SetRenderState(D3DRS_CULLMODE, states.dwCullMode);

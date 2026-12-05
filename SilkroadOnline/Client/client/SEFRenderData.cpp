@@ -1,27 +1,20 @@
 #include "SEFRenderData.h"
 
+#include "EFGlobal.h"         // the resource caches
 #include "IEESaveArchive.h"
 #include "GFXFileManager/JArchiveFm.h"
-
-// The EasyFx resource caches (unported).
-extern void  ReleaseEFShape(DWORD hShape);                       // 0xCB7210
-extern void  ReleaseEFStoredObject(DWORD hObject);               // 0xCB7180
-extern DWORD AcquireEFStoredObjectByName(LString& name);         // 0xCB8770 (AcquireResourceByNameA)
-extern DWORD AcquireEFShapeByName(LString& name);                // 0xCB87C0 (AcquireResourceByNameB)
-extern void  GetEFShapeName(DWORD hShape, LString& name);        // 0xCB3A50 (GetMeshName)
-extern void  GetEFStoredObjectName(DWORD hObject, LString& name);// 0xCB39E0 (GetStoredObjectName)
 
 // 0xCBCC70
 void SEFRenderData::SResource::ReleaseHandles()
 {
-    if (hShape)
+    if (pMesh)
     {
-        ReleaseEFShape(hShape);
-        hShape = 0;
+        ReleaseEFMesh(pMesh);
+        pMesh = NULL;
     }
-    for (size_t i = 0; i < hObjects.size(); ++i)
-        ReleaseEFStoredObject(hObjects[i]);
-    hObjects.clear();
+    for (size_t i = 0; i < textures.size(); ++i)
+        ReleaseEFTexture(textures[i]);
+    textures.clear();
 }
 
 // 0xCC2A90
@@ -45,9 +38,9 @@ void SEFRenderData::Reset()
 SEFRenderData::SResource* SEFRenderData::AddResource(LString& shapeName)
 {
     SResource* pResource = new SResource;
-    if (pResource->hShape)
-        ReleaseEFShape(pResource->hShape);
-    pResource->hShape = AcquireEFShapeByName(shapeName);
+    if (pResource->pMesh)
+        ReleaseEFMesh(pResource->pMesh);
+    pResource->pMesh = AcquireEFMeshByName(shapeName);
     resources.push_back(pResource);
     return pResource;
 }
@@ -63,17 +56,17 @@ IEESaveArchive& operator<<(IEESaveArchive& archive, SEFRenderData& data)
         SEFRenderData::SResource* pResource = data.resources[i];
 
         LString shapeName;
-        if (pResource->hShape)
-            GetEFShapeName(pResource->hShape, shapeName);
+        if (pResource->pMesh)
+            GetEFMeshName(pResource->pMesh, shapeName);
         archive.WriteString(shapeName);
 
-        int nObjects = (int)pResource->hObjects.size();
-        archive.Write(&nObjects, 4);
-        for (int j = 0; j < nObjects; ++j)
+        int nTextures = (int)pResource->textures.size();
+        archive.Write(&nTextures, 4);
+        for (int j = 0; j < nTextures; ++j)
         {
-            LString objectName;
-            GetEFStoredObjectName(pResource->hObjects[j], objectName);
-            archive.WriteString(objectName);
+            LString textureName;
+            GetEFTextureName(pResource->textures[j], textureName);
+            archive.WriteString(textureName);
         }
     }
     return archive;
@@ -97,16 +90,16 @@ CJArchiveFm& operator>>(CJArchiveFm& archive, SEFRenderData& data)
 
         LString shapeName;
         archive.ReadString(shapeName);
-        pResource->hShape = AcquireEFShapeByName(shapeName);
+        pResource->pMesh = AcquireEFMeshByName(shapeName);
 
-        int nObjects;
-        archive.ReadValue(nObjects);
-        pResource->hObjects.resize(nObjects, 0);
-        for (int j = 0; j < nObjects; ++j)
+        int nTextures;
+        archive.ReadValue(nTextures);
+        pResource->textures.resize(nTextures, NULL);
+        for (int j = 0; j < nTextures; ++j)
         {
-            LString objectName;
-            archive.ReadString(objectName);
-            pResource->hObjects[j] = AcquireEFStoredObjectByName(objectName);
+            LString textureName;
+            archive.ReadString(textureName);
+            pResource->textures[j] = AcquireEFTextureByName(textureName);
         }
     }
     return archive;

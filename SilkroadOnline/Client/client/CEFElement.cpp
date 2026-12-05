@@ -7,7 +7,7 @@
 #include "CEFStoredObject.h"
 #include "CEFUpdater.h"
 #include "IEECommand.h"
-#include "SEFShapeMesh.h"
+#include "CEFMesh.h"
 
 LVector<SEFVertex>::Type g_EFScratchVertices;    // 0x01114F9C
 LVector<WORD>::Type      g_EFScratchIndices;     // 0x01114FAC
@@ -98,16 +98,16 @@ void CEFElement::CacheRenderResource()
     if (pStored->m_renderCommand.m_pCommand->m_nCommandId == 0)     // "RenderNone"
     {
         m_pRenderResource = NULL;
-        m_hTexture = 0;
+        m_pTexture = NULL;
         return;
     }
 
     LVector<SEFRenderData::SResource*>::Type& resources = pStored->m_renderData.resources;
     m_pRenderResource = resources.empty() ? NULL : resources.front();
-    if (m_pRenderResource && !m_pRenderResource->hObjects.empty())
-        m_hTexture = m_pRenderResource->hObjects.front();
+    if (m_pRenderResource && !m_pRenderResource->textures.empty())
+        m_pTexture = m_pRenderResource->textures.front();
     else
-        m_hTexture = 0;
+        m_pTexture = NULL;
 }
 
 // 0xC88490
@@ -198,15 +198,15 @@ void CEFElement::RenderQuad()
 // 0xC8BF50
 void CEFElement::RenderMesh()
 {
-    if (!m_pRenderResource || !m_pRenderResource->hShape)
+    if (!m_pRenderResource || !m_pRenderResource->pMesh)
         return;
-    const SEFShapeMesh* pMesh = reinterpret_cast<const SEFShapeMesh*>(m_pRenderResource->hShape);
+    const CEFMesh* pMesh = m_pRenderResource->pMesh;
 
-    if (g_EFScratchVertices.size() < pMesh->nVertices)
-        g_EFScratchVertices.resize(pMesh->nVertices);
+    if (g_EFScratchVertices.size() < pMesh->m_nVertices)
+        g_EFScratchVertices.resize(pMesh->m_nVertices);
     SEFVertex* pVertices = &g_EFScratchVertices[0];
-    memcpy(pVertices, pMesh->pVertices, pMesh->nVertices * sizeof(SEFVertex));
-    for (int i = 0; i < pMesh->nVertices; ++i)
+    memcpy(pVertices, pMesh->m_pVertices, pMesh->m_nVertices * sizeof(SEFVertex));
+    for (int i = 0; i < pMesh->m_nVertices; ++i)
     {
         PlaceVertex(pVertices[i], this);
         pVertices[i].color = m_dwDiffuse;
@@ -214,10 +214,10 @@ void CEFElement::RenderMesh()
         pVertices[i].v = m_fTexHeight * pVertices[i].v + m_fTexV;
     }
 
-    if (g_EFScratchIndices.size() < pMesh->nIndices)
-        g_EFScratchIndices.resize(pMesh->nIndices, 0);
-    for (int i = 0; i < pMesh->nIndices; ++i)
-        g_EFScratchIndices[i] = pMesh->pIndices[i];
+    if (g_EFScratchIndices.size() < pMesh->m_nIndices)
+        g_EFScratchIndices.resize(pMesh->m_nIndices, 0);
+    for (int i = 0; i < pMesh->m_nIndices; ++i)
+        g_EFScratchIndices[i] = pMesh->m_pIndices[i];
 
     // Drawn element by element (no batching), a depth-writing mesh is flushed on its own.
     BOOL bOwnDepthPass = !m_bNoZWrite && !g_bEFBatchRender;
@@ -226,8 +226,8 @@ void CEFElement::RenderMesh()
         g_EFRenderSystem.Flush();
         g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
     }
-    g_EFRenderSystem.AppendGeometry(D3DPT_TRIANGLELIST, &g_EFScratchVertices[0], pMesh->nVertices,
-                                    &g_EFScratchIndices[0], pMesh->nIndices);
+    g_EFRenderSystem.AppendGeometry(D3DPT_TRIANGLELIST, &g_EFScratchVertices[0], pMesh->m_nVertices,
+                                    &g_EFScratchIndices[0], pMesh->m_nIndices);
     if (bOwnDepthPass)
     {
         g_EFRenderSystem.Flush();

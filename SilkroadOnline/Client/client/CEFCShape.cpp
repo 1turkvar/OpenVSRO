@@ -1,11 +1,9 @@
 #include "CEFCShape.h"
 
 #include "CEFEffect.h"
+#include "EFGlobal.h"         // AcquireEFTextureByName
 #include "IEESaveArchive.h"
 #include "GFXFileManager/JArchiveFm.h"
-
-// 0xCB8770 (EasyFx texture cache, unported; index AcquireResourceByNameA): the texture of that name.
-extern DWORD AcquireEFStoredObjectByName(LString& name);
 
 // 0xE0F94C
 const SEERuntimeClass CEFCShape::classCEFCShape =
@@ -80,7 +78,7 @@ void CEFCShape::ApplyLinks()
     {
         SEFRenderData::SResource* pResource = m_pOwner->m_renderData.AddResource(m_entries[i].shapeName);
         for (size_t j = 0; j < m_entries[i].textureNames.size(); ++j)
-            pResource->hObjects.push_back(AcquireEFStoredObjectByName(m_entries[i].textureNames[j]));
+            pResource->textures.push_back(AcquireEFTextureByName(m_entries[i].textureNames[j]));
     }
     m_pOwner->m_renderData.states = m_states;
 

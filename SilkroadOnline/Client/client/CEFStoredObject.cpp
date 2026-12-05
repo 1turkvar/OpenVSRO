@@ -6,6 +6,7 @@
 #include "CEFController.h"
 #include "CEFUpdater.h"
 #include "CEEMemSaveArchive.h"
+#include "EFGlobal.h"         // ReleaseEFAnimation
 #include "IEESaveArchive.h"
 #include "SEERuntimeClass.h"
 #include "SEETypeRegistry.h"
@@ -14,9 +15,6 @@
 #include "GFXFileManager/JArchiveFm.h"
 
 class CPrimAnimation;
-
-// 0xCB72A0 (EasyFx animation cache, unported): drop one reference of an animation.
-extern void ReleaseEFAnimation(CPrimAnimation* pAnimation);
 
 // 0xCC2440: the registry name of a controller's class.
 static const LString& GetControllerName(CEFController* pController)

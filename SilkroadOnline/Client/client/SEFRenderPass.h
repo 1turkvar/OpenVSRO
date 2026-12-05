@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <stddef.h>
+#include <d3d9.h>                       // IDirect3DTexture9
 
 #include "BSLib/PoolStl.h"
 #include "SEFRenderBatch.h"
@@ -11,7 +12,7 @@
 // A mesh pass writes the depth buffer.
 struct SEFRenderPass
 {
-    DWORD                           hTexture;   // +0x00 CEFElement::m_hTexture of its elements
+    IDirect3DTexture9*              pTexture;   // +0x00 CEFElement::m_pTexture of its elements
     BYTE                            bZWrite;    // +0x04 a pass of depth-writing meshes
     LVector<SEFRenderBatch>::Type   batches;    // +0x08
 };

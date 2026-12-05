@@ -1951,6 +1951,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CResChar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CResObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\PrimAniGroup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\PointTransform.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextStringManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TextUtil.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\InterfaceNetSender.obj \
@@ -1994,6 +1995,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFElement.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFStoredObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFStoredEffect.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFSystem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEFControllerRegistry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEFRenderData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEERefObject.obj \
@@ -2328,6 +2330,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DebugDraw.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EasyFx.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EFGlobal.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CFrustum.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SOrientedBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTBone.obj \
