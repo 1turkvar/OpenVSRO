@@ -87,8 +87,9 @@ public:
     // 0x7AC310: a click on a board line: the sender name before ':' (without a known "(...)" tag)
     // starts a whisper to it.
     void OnChatLineClicked();
-    // 0x7AD400 (not ported yet: typed extern): the keys of the input line (Enter sends, Esc leaves,
-    // Tab); the chat mode prefixes, the anti-spam cooldown, the history.
+    // 0x7AD400: the keys of the input line (Enter sends, Esc leaves, Tab is eaten): the first character
+    // selects the chat type ($ # @ / % &), lines without a prefix count for the anti-spam cooldown, the
+    // "/" lines run ProcessChatCommand; afterwards the input keeps the prefix of the type / board.
     int  OnKeyDownSubmitChat(int nKey, int nParam2, int nParam3);
 
     // --- window state ---
@@ -130,8 +131,9 @@ public:
     void AppendChatMessage(int nType, DWORD dwColor, const wchar_t* pszText, int nUnused, DWORD dwMaskValue);
     // 0x7ACFD0: a whisper partner: into the whisper list, the last target.
     void RememberWhisperTarget(const LWString* pName);
-    // (0x7ADF70 ProcessChatCommand, the "/" chat commands, is reached only from OnKeyDownSubmitChat and
-    // is not ported yet.)
+    // 0x7ADF70: the "/" chat commands (trade, party, return scrolls, COS, friend / guild invite, block,
+    // reply, whisper); true when one was carried out.
+    bool ProcessChatCommand(const wchar_t* pszLine);
 
     enum
     {

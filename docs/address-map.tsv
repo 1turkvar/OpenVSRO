@@ -30442,3 +30442,7 @@ sro_client	0x57a390	sub_57A390	CAlchemyMgrReinforce::UpdateEquipmentSnapshot
 sro_client	0x56fa00	sub_56FA00	STypeID::IsTypeId_3_1_7
 sro_client	0x56fbb0	sub_56FBB0	STypeID::IsTypeId_3_3_10_1
 sro_client	0x56fde0	sub_56FDE0	STypeID::IsTypeId_3_3_11_6
+sro_client	0x7ad400	sub_7AD400	CIFChatViewer::OnKeyDownSubmitChat
+sro_client	0x7adf70	sub_7ADF70	CIFChatViewer::ProcessChatCommand
+sro_client	0x987140	sub_987140	CCharacterDependentData::HasTrainingCamp
+sro_client	0x7aa2f0	sub_7AA2F0	SWhisperLine::SWhisperLine
