@@ -55,6 +55,7 @@
 #include <new>                                  // placement new
 #include <stdio.h>                              // vswprintf_s
 #include <stdarg.h>
+#include <math.h>                               // sin
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
@@ -3931,4 +3932,65 @@ CIFMessageBox* CGInterface::CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString str
         __debugbreak();
     m_mapSimpleMsgBox.insert(std::make_pair(m_dwLastSimpleMsgBoxId, static_cast<CGWnd*>(pBox)));
     return pBox;
+}
+
+// --- the follow camera ---
+
+// 0x78DC50
+void CGInterface::UpdateFollowCamera()
+{
+    if ( m_bCameraFlag3CD || m_bCameraFlag3CE )
+        return;
+
+    CICPlayer* pPlayer = g_pLocalPlayer;
+    CICharactor* pRide = pPlayer->GetRideObject();
+    float fX, fZ, fBaseHeight;
+    if ( pRide )
+    {
+        fZ = pRide->m_vWorldPos.z;
+        fX = pRide->m_vWorldPos.x;
+        fBaseHeight = (float)(pRide->m_fModelHeight + pRide->m_vWorldPos.y - 13.0);
+    }
+    else
+    {
+        fZ = pPlayer->m_vWorldPos.z;
+        fX = pPlayer->m_vWorldPos.x;
+        float afModelPos[3];
+        fBaseHeight = pPlayer->m_pAnimation->m_pAnim->GetPosition(afModelPos)[1];
+    }
+
+    SGFXCamera& camera = g_pMainFrame->m_Camera;
+    if ( m_nCameraMode == 1 )
+        camera.fYaw = (float)(1.570000052452087 - pPlayer->m_fYaw + 1.570796370506287);
+
+    if ( camera.fPitch < 0.0f )
+    {
+        // a low camera: the zoom is limited to 40 .. 150 by the pitch
+        double fLimit = (1.0 - sin(1.570796370506287 * ((0.0 - camera.fPitch) / 0.8999999761581421))) * 110.0 + 40.0;
+        float fZoom = (float)fLimit;
+        if ( m_fCameraZoom < fLimit && m_fCameraDistance < fZoom )
+            fZoom = m_fCameraDistance;
+        m_fCameraZoom = fZoom;
+    }
+    else if ( m_bWheelEnabled && m_fCameraDistance > m_fCameraZoom )
+    {
+        m_fCameraZoom = m_fCameraDistance;
+    }
+
+    float fModelHeight = pPlayer->m_fModelHeight;
+    float fEyeHeight = pRide ? (float)(fModelHeight * 0.25) : (float)(fModelHeight - 3.799999952316284);
+    float fZoom = m_by3F4 ? m_f3F8 : m_fCameraZoom;
+    float fLift = (float)((14.19999980926514 - fEyeHeight) / 140.0 * (fZoom - 150.0) + 14.19999980926514);
+    camera.vLookAt.x = m_f418 + fX;
+    camera.vLookAt.y = m_f41C + fLift + fBaseHeight;
+    camera.vLookAt.z = fZ;
+    camera.fDistance = m_by3F4 ? m_f3F8 : m_fCameraZoom;
+
+    m_afFollowLookAt[0] = camera.vLookAt.x;
+    m_afFollowLookAt[1] = camera.vLookAt.y;
+    m_afFollowLookAt[2] = camera.vLookAt.z;
+    m_afFollowAngles[0] = camera.fPitch;
+    m_afFollowAngles[1] = camera.fYaw;
+    m_afFollowAngles[2] = camera.fRoll;
+    m_afFollowAngles[3] = camera.fDistance;
 }

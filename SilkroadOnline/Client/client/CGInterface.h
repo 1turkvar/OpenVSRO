@@ -407,6 +407,11 @@ public:
     // cooldowns, COS / pet checks and the non-stacking scrolls are tested first; a summon scroll goes
     // through the item operation request 0x7034. 0: refused with a message, 1: sent or ignored.
     char  SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea);
+    // 0x78DC50: unless camera flag 3CD / 3CE is set, aim the game camera at the local player (or the COS
+    // it rides): the look-at point above the character by a lift that grows with the zoom, the yaw
+    // behind the player in camera mode 1, the zoom limited by a low pitch; the result is kept in
+    // m_afFollowLookAt / m_afFollowAngles.
+    void  UpdateFollowCamera();
 
     // 0x00EEC038: the windows the hide-all-windows mode hid (SetHideAllWndsMode 0x79DFF0 / ToggleAllWindows
     // 0x79E1A0); empty while the mode is off.
@@ -415,7 +420,6 @@ public:
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  ArrangeWindows();                                                 // 0x79F030
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
-    void  UpdateFollowCamera();                                             // 0x78DC50
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetFortressReviveCount(int nCount);                               // 0x781120
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
@@ -457,8 +461,9 @@ public:
     BYTE   m_by424;                               // +0x424
     BYTE   abyPad425[3];
     float  m_afCameraTarget[3];                   // +0x428 copied from the engine camera (OnCreate)
-    float  m_afCameraTargetOffset[3];             // +0x434 TranslateCameraTarget
-    DWORD  m_adw440[4];                           // +0x440 .. +0x44C
+    float  m_afFollowLookAt[3];                   // +0x434 the look-at point UpdateFollowCamera last set
+    float  m_afFollowAngles[4];                   // +0x440 .. +0x44C the camera's pitch, yaw, roll and distance
+                                                  //        UpdateFollowCamera last left
     CCameraSlid* m_pCameraSlid;                   // +0x450 OnCreate (operator new 0x30); deleted by OnDestroy
     BYTE   m_bTimer13Active;                      // +0x454 StartTimer13 0x781250 / OnTimer
     BYTE   abyPad455[3];
