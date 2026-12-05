@@ -1,6 +1,7 @@
 #include "CNIFMainFrame.h"
 #include "SGWndRuntimeClass.h"
 #include "CNIFButton.h"                         // the close button (g_CNIFButtonRuntimeClass)
+#include "CNGFontCharManager.h"                 // g_NGFontCharManager.m_fonts: the default font
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
 
@@ -17,9 +18,6 @@ extern SGWndRuntimeClass g_CNIFDragableAreaRuntimeClass;   // 0x0115E0B0  CNIFDr
 // unported 0xB92790.
 extern BYTE g_CNIFMainFrameMessageMap_E15F20;
 
-// 0x115E1F0: the module's font-provider table (element [0] is the default font).
-extern LVector<void*>::Type g_vecFonts_115E1F0;
-
 namespace
 {
     // Caption child: no content margins, the default font, layout values 1 / 0.
@@ -27,9 +25,9 @@ namespace
     {
         pChild->SetContentMargins(pNoMargins);
         // The default font (checked access: an empty table is a range failure, 0x4942B0).
-        void* pFont = g_vecFonts_115E1F0[0];
+        SNGFont* pFont = g_NGFontCharManager.m_fonts[0];
         pChild->m_fontContextHandle = (DWORD)pFont;
-        pChild->m_font.m_provider = pFont;
+        pChild->m_font.SetFont(pFont);
         pChild->SetLayoutValue1(1);
         pChild->SetLayoutValue2(0);
     }

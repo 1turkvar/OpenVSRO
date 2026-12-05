@@ -14,9 +14,11 @@ SGWndRuntimeClass g_CNIFVerticalScrollRuntimeClass("CNIFVerticalScroll", CNIFVer
                                                    &g_CNIFScrollBarRuntimeClass,
                                                    sizeof(CNIFVerticalScroll), 0);
 
-// 0xE15F28: the CNIFVerticalScroll message map (base map 0xE15F38, CNIFWnd's); its entries (the
-// three parts' clicks: ScrollUp / ScrollDown / ScrollToMouse) are stored by a dynamic initializer;
-// the dispatcher is the unported 0xB92790.
+// 0xE15F28: the CNIFVerticalScroll message map {base map 0xE15F38 (CNIFWnd's), entries 0xEE5E18}.
+// Three entries, each notify code 1, command 0, signature MSGSIG_V, one sender id: CONTROL_UP
+// ScrollUp, CONTROL_DOWN ScrollDown, CONTROL_THUMB ScrollToMouse, then the end entry; the handler
+// pointers are stored by the dynamic initializer 0xD64720. The dispatcher is
+// CObjChild::DispatchMessageToHandlers (0xB92790).
 extern BYTE g_CNIFVerticalScrollMessageMap_E15F28;
 
 namespace

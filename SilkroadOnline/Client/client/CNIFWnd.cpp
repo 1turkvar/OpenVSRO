@@ -10,6 +10,7 @@
 #include <stdlib.h>                             // _itoa_s
 #include <wchar.h>                              // wcslen
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
+#include "CNGFontCharManager.h"            // g_NGFontCharManager.m_fonts: the default font
 #include "CRStateMgr.h"                      // g_RStateMgr (0x01112428)
 
 // --- runtime-class records ---
@@ -37,12 +38,6 @@ extern void (__thiscall* CNIFHelperBubbleWindow_RecalcLayout)(SNIFHelperBubbleVi
 extern void (__thiscall* PositionHelperBubble)(SNIFHelperBubbleView* pBubble, const RECT* pTargetRect,
                                                DWORD dwAnchor);                                     // 0x497350
 
-// --- the embedded CNGFontTexture: draw the laid-out text (font in EDI) ---
-extern void (__thiscall* CNGFontTexture_Render)(CNGFontTexture* pFont, int x, int y,
-                                                unsigned char byAlpha);                             // 0x476C80
-
-// 0x115E1F0: the module's font-provider table (element [0] is the default font).
-extern LVector<void*>::Type g_vecFonts_115E1F0;
 
 // --- frame time ---
 
@@ -85,16 +80,12 @@ CNIFWnd::CNIFWnd()   // : CGWnd() (0xB9E270), CNIFTextBoard() (0x470400), then t
     m_dwStyle = 0;
 
     // The default font (checked access: an empty table is a range failure, 0x4942B0).
-    void* pFont = g_vecFonts_115E1F0[0];
+    SNGFont* pFont = g_NGFontCharManager.m_fonts[0];
     m_fontContextHandle = (DWORD)pFont;
-    m_font.m_provider = pFont;
+    m_font.SetFont(pFont);
     CNIFWnd::SetText(s_emptyWide);
     m_currentPrimaryTexture = 0;
-    m_font.m_config14 = -1;   // the font colour values, all white
-    m_font.m_config18 = -1;
-    m_font.m_config1C = -1;
-    m_font.m_config20 = -1;
-    m_font.m_config10 = -1;
+    m_font.SetAllColorSlots(0xFFFFFFFF);   // the font colours, all white
 
     m_fScaleX = 1.0f;
     m_fScaleY = 1.0f;
@@ -488,7 +479,7 @@ void CNIFWnd::DrawText()
     POINT pos;
     GetPosition(&pos);
     unsigned char byAlpha = GetAlpha();   // virtual slot 8
-    CNGFontTexture_Render(&m_font, pos.x, pos.y, byAlpha);
+    m_font.DrawTextAt(pos.x, pos.y, byAlpha);
 }
 
 // secondary slot 7 (0x46CD10)

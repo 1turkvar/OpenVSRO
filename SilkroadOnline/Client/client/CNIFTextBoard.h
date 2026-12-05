@@ -80,7 +80,7 @@ public:
     LWString      m_text;                  // +0x78 pooled wide text string (VC2005 0x1C layout)
     DWORD         m_dw94;                   // +0x94 control value (ctor 0xFFFFFFFF)
     DWORD         m_dw98;                   // +0x98 config value (ctor 0; mirrored into m_font by dead setter)
-    DWORD         m_fontContextHandle;      // +0x9C font provider/context handle (also m_font.m_provider)
+    DWORD         m_fontContextHandle;      // +0x9C the font (SNGFont*), also m_font.m_pFont
     DWORD         m_textureFactorColor;     // +0xA0 texture-factor RGB tint (0 = none; ctor 0)
     unsigned char m_unknownA4[8];          // +0xA4 unknown storage (never accessed, ctor leaves it)
     unsigned char m_fadeStartAlpha;        // +0xAC fade starting alpha (uninitialized by ctor)

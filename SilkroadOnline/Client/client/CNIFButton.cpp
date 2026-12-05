@@ -10,8 +10,10 @@
 SGWndRuntimeClass g_CNIFButtonRuntimeClass("CNIFButton", CNIFButton::CreateObject, CNIFButton::DestroyObject,
                                            &g_CNIFStaticRuntimeClass, sizeof(CNIFButton), 0);
 
-// 0xE15F30: the CNIFButton message map {base map 0xE15F38 (CNIFWnd's), entries 0x115DEE0 (filled by
-// a dynamic initializer)}; the dispatcher is the unported 0xB92790.
+// 0xE15F30: the CNIFButton message map {base map 0xE15F38 (CNIFWnd's), entries 0x115DEE0}. The entry
+// table holds only the end entry (all zero; the dynamic initializer 0xD64600 just stores its
+// member-pointer fields), so CNIFButton handles no message of its own; the dispatcher
+// CObjChild::DispatchMessageToHandlers (0xB92790) goes straight to the base maps.
 extern BYTE g_CNIFButtonMessageMap_E15F30;
 
 namespace
@@ -297,13 +299,13 @@ void CNIFButton::SetEnabled(bool bEnabled)
     m_bButtonEnabled = bEnabled;
     if ( bEnabled )
     {
-        m_font.SetState(FONT_STATE_NORMAL);
+        m_font.SelectState(FONT_STATE_NORMAL);
         m_currentPrimaryTexture = m_savedPrimaryTexture;
     }
     else
     {
         ReleaseCapture();
-        m_font.SetState(FONT_STATE_DISABLED);
+        m_font.SelectState(FONT_STATE_DISABLED);
         m_currentPrimaryTexture = m_pDisabledTexture;
     }
 }

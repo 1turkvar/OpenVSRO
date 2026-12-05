@@ -24938,3 +24938,29 @@ sro_client	0xbe7c70	sub_BE7C70	AcquireCompoundByType (inlined disabled compound-
 sro_client	0xbe8fe0	sub_BE8FE0	LoadDungeonFile (g_poolDungeonObj.New, CMemPool<S00076,CDungeonObj>::New)
 sro_client	0xbea0e0	sub_BEA0E0	LoadDungeonFile (g_poolDungeonObj.Delete, CMemPool<S00076,CDungeonObj>::Delete)
 sro_client	0xc5b8f0	sub_C5B8F0	ModDataProgEquipPow::ReleaseResource
+sro_client	0x475c20	sub_475C20	CNGFontTexture::ClearGlyphs
+sro_client	0x475ce0	sub_475CE0	CNGFontTexture::SetAllColorSlots
+sro_client	0x475d10	sub_475D10	CNGFontTexture::SetColorSlot
+sro_client	0x475e70	sub_475E70	CNGFontTexture::MeasureText
+sro_client	0x476170	sub_476170	CNGFontTexture::RefreshText
+sro_client	0x476230	sub_476230	CNGFontTexture::GetFaceHeight
+sro_client	0x4762a0	sub_4762A0	CNGFontTexture::MeasureGlyph
+sro_client	0x476350	sub_476350	CNGFontTexture::SetText
+sro_client	0x476430	sub_476430	CNGFontTexture::SetTruncatedText
+sro_client	0x476580	sub_476580	CNGFontTexture::LayoutText
+sro_client	0x476960	sub_476960	CNGFontTexture::SetTextAnsi
+sro_client	0x476af0	sub_476AF0	CNGFontTexture::Render
+sro_client	0x476c80	sub_476C80	CNGFontTexture::DrawTextAt
+sro_client	0x4771a0	sub_4771A0	CNGFontTexture::RenderAtPosition
+sro_client	0x477430	sub_477430	CNGFontTexture::SetMaskSlot
+sro_client	0x4774f0	sub_4774F0	CNGFontTexture::AddMaskSlot
+sro_client	0x477690	sub_477690	CNGFontTexture::ClearMaskSlot
+sro_client	0x477750	sub_477750	CNGFontTexture::GetTextAnsi
+sro_client	0x477800	sub_477800	CNGFontTexture::GetText
+sro_client	0x497d50	sub_497D50	WideToMulti (sriflib copy of 0x4FC870)
+sro_client	0x475ad0	sub_475AD0	CNGFontTexture::CNGFontTexture(SNGFont*)
+sro_client	0x475bb0	sub_475BB0	CNGFontTexture::ResetStyle
+sro_client	0x475e40	sub_475E40	CNGFontTexture::SetMaxWidth
+sro_client	0x476090	sub_476090	CNGFontTexture::UpdateTextExtent
+sro_client	0x4775b0	sub_4775B0	CNGFontTexture::HasMaskInSlot
+sro_client	0x475dd0	sub_475DD0	CNGFontTexture::SelectState
