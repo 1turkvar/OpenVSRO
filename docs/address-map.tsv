@@ -31470,3 +31470,137 @@ sro_client	0xc68640	sub_C68640	BuildPointLight (CRTDunBlock.cpp)
 sro_client	0xc6be00	sub_C6BE00	LoadDungeonObject (CRTDunBlock.cpp)
 sro_client	0xc67500	sub_C67500	BuildEulerRotationMatrix
 sro_client	0xbbe6e0	sub_BBE6E0	SLight::SLight
+sro_client	0x4b2560	sub_4B2560	CSockListener::~CSockListener (scalar deleting)
+sro_client	0x4b2580	sub_4B2580	CSockListener::~CSockListener
+sro_client	0x4b2610	sub_4B2610	CSockListener::CreateAndBind
+sro_client	0x4b2680	sub_4B2680	CSockListener::Close
+sro_client	0x4b2730	sub_4B2730	CSockListener::ListenAndPostAccepts
+sro_client	0x4b28b0	sub_4B28B0	Listener_ForwardHandlerClosed
+sro_client	0x4b2990	sub_4B2990	CSockListener::OnIOCompletion
+sro_client	0x4b2b10	sub_4B2B10	CSockListener::ReplenishAcceptsLocked
+sro_client	0x4b2c00	sub_4B2C00	CSockListener::RepostAcceptForSocket
+sro_client	0x4b2c50	sub_4B2C50	CSockListener::AttachToProactor
+sro_client	0x4b3220	sub_4B3220	CQueMT9x<T>::CQueMT9x
+sro_client	0x4b32d0	sub_4B32D0	CQueMT9x<T>::~CQueMT9x
+sro_client	0x4b3370	sub_4B3370	CQueMT9x<T>::Close
+sro_client	0x4b3390	sub_4B3390	CQueMT9x<T>::GetSize
+sro_client	0x4b3420	sub_4B3420	CQueMT9x<T>::IsEmpty
+sro_client	0x4b34c0	sub_4B34C0	CQueMT9x<T>::IsFull
+sro_client	0x4b3590	sub_4B3590	CQueMT9x<T>::Push
+sro_client	0x4b3690	sub_4B3690	CQueMT9x<T>::Pop
+sro_client	0x4b37f0	sub_4B37F0	CQueMT9x<T>::Stop
+sro_client	0x4b38a0	sub_4B38A0	CQueMT9x<T>::Start
+sro_client	0x4b3990	sub_4B3990	CQueMT9x<T>::~CQueMT9x (scalar deleting)
+sro_client	0x4b4090	sub_4B4090	CTask::CTask
+sro_client	0x4b4120	sub_4B4120	CTask::~CTask (scalar deleting)
+sro_client	0x4b4140	sub_4B4140	Proactor_Create
+sro_client	0x4b4270	sub_4B4270	CTask::~CTask
+sro_client	0x4b4360	sub_4B4360	CTask::StopThreads
+sro_client	0x4b4440	sub_4B4440	CTask::SuspendThreads
+sro_client	0x4b4520	sub_4B4520	CTask::ResumeThreads
+sro_client	0x4b4600	sub_4B4600	CTask::StartThreads
+sro_client	0x4b6c20	sub_4B6C20	CFileSystem::~CFileSystem
+sro_client	0x4b6f30	sub_4B6F30	CFileSystem::OpenFile
+sro_client	0x4b7370	sub_4B7370	CFileSystem::GetFile
+sro_client	0x4b74a0	sub_4B74A0	CFileSystem::RegisterOpenFile
+sro_client	0x4b7800	sub_4B7800	CFileSystem::FindOrCreateFileObject
+sro_client	0x49f930	sub_49F930	CSessionTable::~CSessionTable
+sro_client	0x49fa40	sub_49FA40	CSessionTable::Initialize
+sro_client	0x49fb10	sub_49FB10	CSessionTable::FindSession
+sro_client	0x4aded0	sub_4ADED0	CSessionTable::GetCounters
+sro_client	0x4adf70	sub_4ADF70	CSessionTable::DisconnectAll
+sro_client	0x4ae1c0	sub_4AE1C0	CSessionTable::Close
+sro_client	0x4ae330	sub_4AE330	CSessionTable::ReapExpiredSessions
+sro_client	0x4ae4d0	sub_4AE4D0	CSessionTable::ReapClosedSessions
+sro_client	0x4ad060	sub_4AD060	CSession::CSession
+sro_client	0x4ad220	sub_4AD220	CSession::DisconnectSocketIfAny
+sro_client	0x4ad230	sub_4AD230	CSession::ResetIoFields
+sro_client	0x4ad2e0	sub_4AD2E0	CSession::Bind
+sro_client	0x4ad400	sub_4AD400	CSession::PostHandshakeEvent
+sro_client	0x4ad450	sub_4AD450	CSession::AttachTask
+sro_client	0x4ad490	sub_4AD490	CSession::IsAlive
+sro_client	0x4ad580	sub_4AD580	CSession::StartHandshake
+sro_client	0x4ad660	sub_4AD660	CSession::BeginFileTransfer
+sro_client	0x4ad770	sub_4AD770	CSession::SendFile
+sro_client	0x4ad900	sub_4AD900	CSession::OpenTransferFile
+sro_client	0x4adb80	sub_4ADB80	FileTransfer_AccumulateSent
+sro_client	0x4adba0	sub_4ADBA0	CSession::GetTransferPercent
+sro_client	0x4adc20	sub_4ADC20	FileTransfer_Finish
+sro_client	0x4adc80	sub_4ADC80	CSession::CloseTransferFile
+sro_client	0x4adcb0	sub_4ADCB0	CSession::SendMsg
+sro_client	0x4aebe0	sub_4AEBE0	CSession::~CSession (vector deleting)
+sro_client	0x4b4e50	sub_4B4E50	IFile::~IFile
+sro_client	0x4b4f80	sub_4B4F80	IFile::GetUserCount
+sro_client	0x4b52f0	sub_4B52F0	IFile::ReleaseHandle
+sro_client	0x4b5390	sub_4B5390	IFile::GetRemainingSize
+sro_client	0x4b5470	sub_4B5470	IFile::AddUser
+sro_client	0x4b55d0	sub_4B55D0	IFile::FindPosition
+sro_client	0x4b57d0	sub_4B57D0	IFile::RemoveUser
+sro_client	0x4b58d0	sub_4B58D0	IFile::Open
+sro_client	0x4b5b70	sub_4B5B70	IFile::Write
+sro_client	0x4b5cb0	sub_4B5CB0	IFile::Seek
+sro_client	0x4beea0	sub_4BEEA0	CSockDatagram::SetTask
+sro_client	0x4c3330	sub_4C3330	CSockDatagram::CSockDatagram
+sro_client	0x4c3430	sub_4C3430	CSockDatagram::~CSockDatagram
+sro_client	0x4c34b0	sub_4C34B0	CSockDatagram::Open
+sro_client	0x4c3590	sub_4C3590	CSockDatagram::Close
+sro_client	0x4c36c0	sub_4C36C0	CSockDatagram::ResetState
+sro_client	0x4c37a0	sub_4C37A0	CSockDatagram::CreateEventIfOverlapped
+sro_client	0x4c37d0	sub_4C37D0	CSockDatagram::InitCallbacks
+sro_client	0x4c3870	sub_4C3870	CSockDatagram::Send
+sro_client	0x4c38a0	sub_4C38A0	CSockDatagram::SendTo
+sro_client	0x4c39f0	sub_4C39F0	CSockDatagram::PostWSASendTo
+sro_client	0x4c3bc0	sub_4C3BC0	CSockDatagram::OnRecvComplete
+sro_client	0x4c3f50	sub_4C3F50	CSockDatagram::OnIOCompletion
+sro_client	0x4c40e0	sub_4C40E0	CSockDatagram::GetOverlapped
+sro_client	0x4a6ee0	sub_4A6EE0	CSockStream::~CSockStream (vector deleting)
+sro_client	0x4acf70	sub_4ACF70	CSockStream::SetTask
+sro_client	0x4aff50	sub_4AFF50	CSockStream::CSockStream
+sro_client	0x4b00d0	sub_4B00D0	CSockStream::~CSockStream
+sro_client	0x4b01e0	sub_4B01E0	CSockStream::ResetState
+sro_client	0x4b0350	sub_4B0350	CSockStream::DisconnectReuse
+sro_client	0x4b0450	sub_4B0450	CSockStream::Close
+sro_client	0x4b0740	sub_4B0740	CSockStream::GetIdleTicks
+sro_client	0x4b0770	sub_4B0770	CSockStream::GetOwnerSessionID
+sro_client	0x4b0870	sub_4B0870	CSockStream::Connect
+sro_client	0x4b0900	sub_4B0900	CSockStream::PrepareAccept
+sro_client	0x4b0b00	sub_4B0B00	CSockStream::SendHandshakeRequest
+sro_client	0x4b0cc0	sub_4B0CC0	Security_ApplyHandshakeFlags
+sro_client	0x4b0d70	sub_4B0D70	CSockStream::EncodeOutgoingPacket
+sro_client	0x4b0f60	sub_4B0F60	CSockStream::DecodeRecvPacket
+sro_client	0x4b10d0	sub_4B10D0	CSockStream::SendMsg
+sro_client	0x4b1100	sub_4B1100	CSockStream::PrepareOutgoingMsg
+sro_client	0x4b1150	sub_4B1150	CSockStream::SendQueued
+sro_client	0x4b1200	sub_4B1200	CSockStream::SendQueuedWithLimit
+sro_client	0x4b1370	sub_4B1370	CSockStream::PostWSASend
+sro_client	0x4b1440	sub_4B1440	CSockStream::SendFile
+sro_client	0x4b1570	sub_4B1570	CSockStream::OnIOCompletion
+sro_client	0x4b1750	sub_4B1750	CSockStream::FillSendBuffer
+sro_client	0x4b18b0	sub_4B18B0	CSockStream::OnFileSent
+sro_client	0x4b1af0	sub_4B1AF0	CSockStream::ProcessRecvData
+sro_client	0x4b1da0	sub_4B1DA0	CSockStream::OnMsgReceivedBeforeHandshake
+sro_client	0x4b2300	sub_4B2300	CSockStream::HandleFileTransferData
+sro_client	0x4b2400	sub_4B2400	CSockStream::SetHandshaked
+sro_client	0x4b2440	sub_4B2440	CSockStream::ClearCloseStateLocked
+sro_client	0x4b3b40	sub_4B3B40	CMsg::Read<BYTE>
+sro_client	0x4b3ba0	sub_4B3BA0	CMsg::Read<DWORD>
+sro_client	0x4d2820	sub_4D2820	CMsg::Read<WORD>
+sro_client	0x4d2900	sub_4D2900	CMsg::Read<16-byte block>
+sro_client	0x4d2c50	sub_4D2C50	CMsg::PopBack<WORD>
+sro_client	0x4d2cb0	sub_4D2CB0	CMsg::Read<16-byte block> (forward branch)
+sro_client	0x4d2d00	sub_4D2D00	CMsg::PopBack<16-byte block>
+sro_client	0x4ee660	sub_4EE660	CMsg::PopBack<float>
+sro_client	0x4ee700	sub_4EE700	CMsg::PopBack<DWORD>
+sro_client	0x4ee7a0	sub_4EE7A0	CMsg::PopBack<BYTE>
+sro_client	0x4eea40	sub_4EEA40	CMsg::Read<float>
+sro_client	0x4eeaa0	sub_4EEAA0	CMsg::Read<DWORD>
+sro_client	0x4eeb00	sub_4EEB00	CMsg::Read<BYTE>
+sro_client	0x4f2ac0	sub_4F2AC0	CMsg::PopBack<DWORD>
+sro_client	0x4f2b60	sub_4F2B60	CMsg::Read<DWORD>
+sro_client	0x53d440	sub_53D440	CMsgStreamBuffer::operator<< <WORD>
+sro_client	0x53d460	sub_53D460	CMsgStreamBuffer::operator<< <WORD>
+sro_client	0x5de520	sub_5DE520	CMsgStreamBuffer::operator<< <8-byte value>
+sro_client	0x5e8bd0	sub_5E8BD0	CMsgStreamBuffer::operator>> <8-byte value>
+sro_client	0x78f480	sub_78F480	CMsgStreamBuffer::operator<<(const LString&)
+sro_client	0x4b5170	sub_4B5170	IFile::Reset
+sro_client	0x4b5a30	sub_4B5A30	IFile::Read
