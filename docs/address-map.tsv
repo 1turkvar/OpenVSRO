@@ -25171,3 +25171,15 @@ sro_client	0x64d4b0	sub_64D4B0	CIFSlot::GetClassMetadataAddress (vslot 0)
 sro_client	0x64d530	sub_64D530	CIFSlot::GetClassMetadataValue (vslot 1)
 sro_client	0x64d4e0	sub_64D4E0	CIFSlot::StubReturnZero29 (vslot 29)
 sro_client	0x64d500	sub_64D500	CIFSlot::StubReturnZero31 (vslot 31)
+sro_client	0x656c70	sub_656C70	CIFCheckBox::CIFCheckBox
+sro_client	0x656cb0	sub_656CB0	CIFCheckBox::~CIFCheckBox
+sro_client	0x656ea0	sub_656EA0	CIFCheckBox::~CIFCheckBox (scalar deleting)
+sro_client	0x656e30	sub_656E30	CIFCheckBox::CreateObject
+sro_client	0x656c50	sub_656C50	CIFCheckBox::DestroyObject
+sro_client	0x656ca0	sub_656CA0	CIFCheckBox::GetClassMetadataAddress (vslot 0)
+sro_client	0x656e20	sub_656E20	CIFCheckBox::GetClassMetadataValue (vslot 1)
+sro_client	0x656f90	sub_656F90	CIFCheckBox::OnCreate (vslot 10)
+sro_client	0x656cd0	sub_656CD0	CIFCheckBox::DispatchEnabledPhases (vslot 13)
+sro_client	0x656ce0	sub_656CE0	CIFCheckBox::DispatchInputTree (vslot 17)
+sro_client	0x656dc0	sub_656DC0	CIFCheckBox::SetEnabled
+sro_client	0x656ec0	sub_656EC0	CIFCheckBox::SetCheckImage
