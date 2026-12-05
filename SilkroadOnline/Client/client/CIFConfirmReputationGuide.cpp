@@ -17,7 +17,9 @@ SGWndRuntimeClass g_CIFConfirmReputationGuideRuntimeClass("CIFConfirmReputationG
 // 0xD87600: the CIFConfirmReputationGuide message map {entries 0xEAF6B8}: control 1 MSGSIG 0xC:
 // OnReputationButton; the end entry. The handler pointer is stored by the dynamic initializer 0xD65880;
 // the dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CIFConfirmReputationGuideMessageMap_D87600;
+BEGIN_MSGMAP(CIFConfirmReputationGuide, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 1, 1, MSGSIG_V, CIFConfirmReputationGuide::OnReputationButton)   // 0x5376F0
+END_MSGMAP()
 
 namespace
 {
@@ -72,7 +74,7 @@ int CIFConfirmReputationGuide::GetClassMetadataValue()
 // slot 3 (0x537670)
 void* CIFConfirmReputationGuide::GetSharedDispatchMetadata()
 {
-    return &g_CIFConfirmReputationGuideMessageMap_D87600;
+    return &g_CIFConfirmReputationGuideMessageMap;
 }
 
 // slot 10 (0x5377B0)

@@ -34,9 +34,26 @@ SGWndRuntimeClass g_CPSCharacterCreateChinaRuntimeClass("CPSCharacterCreateChina
                                                          sizeof(CPSCharacterCreateChina), 0);
 
 // 0xDD4A1C: the CPSCharacterCreateChina message map {base map 0xE08E2C, entries 0xEC2780}; the
-// handlers are filled by the dynamic initializer 0xD74670 and walked by the unported dispatcher
+// handlers are filled by the dynamic initializer 0xD74670 and walked by CObjChild::DispatchMessageToHandlers
 // 0xB92790 (entries listed in CPSCharacterCreateChina.h).
-extern BYTE g_CPSCharacterCreateChinaMessageMap_DD4A1C;
+BEGIN_MSGMAP(CPSCharacterCreateChina, CObjChild)
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CPSCharacterCreateChina::OnBackClicked)                     // 0x84D300
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CPSCharacterCreateChina::OnCreateClicked)                   // 0x84ED50
+    MSGMAP_ENTRY(0x1, 0x0, 44, 44, MSGSIG_V, CPSCharacterCreateChina::OnFemaleClicked)                   // 0x84F540
+    MSGMAP_ENTRY(0x1, 0x0, 43, 43, MSGSIG_V, CPSCharacterCreateChina::OnMaleClicked)                     // 0x84F630
+    MSGMAP_ENTRY(0x1, 0x0, 42, 42, MSGSIG_V, CPSCharacterCreateChina::RequestNameValidation)             // 0x84ED90
+    MSGMAP_ENTRY(0x1, 0x0, 33, 33, MSGSIG_V, CPSCharacterCreateChina::OnCreateDialogCancel)              // 0x84CE90
+    MSGMAP_ENTRY(0x1, 0x0, 32, 32, MSGSIG_V, CPSCharacterCreateChina::OnCreateDialogOk)                  // 0x84CF20
+    MSGMAP_ENTRY(0x1, 0x0, 21, 21, MSGSIG_V, CPSCharacterCreateChina::RotateLeft)                        // 0x84CFB0
+    MSGMAP_ENTRY(0x1, 0x0, 22, 22, MSGSIG_V, CPSCharacterCreateChina::RotateRight)                       // 0x84CFD0
+    MSGMAP_ENTRY(0x1, 0x0, 23, 23, MSGSIG_V, CPSCharacterCreateChina::ToggleZoom)                        // 0x84FA90
+    MSGMAP_ENTRY(0x8064, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CPSCharacterCreateChina::OnFadeNotify)       // 0x84E610
+    MSGMAP_ENTRY(0x2, 0x806B, 45, 45, MSGSIG_V_MESSAGE_HWND, CPSCharacterCreateChina::OnModelChanged)    // 0x84DE60
+    MSGMAP_ENTRY(0x2, 0x806B, 46, 46, MSGSIG_V_MESSAGE_HWND, CPSCharacterCreateChina::OnHeightChanged)   // 0x84D040
+    MSGMAP_ENTRY(0x2, 0x806B, 47, 47, MSGSIG_V_MESSAGE_HWND, CPSCharacterCreateChina::OnVolumeChanged)   // 0x84D070
+    MSGMAP_ENTRY(0x2, 0x806B, 48, 48, MSGSIG_V_MESSAGE_HWND, CPSCharacterCreateChina::OnArmorChanged)    // 0x84DE90
+    MSGMAP_ENTRY(0x2, 0x806B, 49, 49, MSGSIG_V_MESSAGE_HWND, CPSCharacterCreateChina::OnWeaponChanged)   // 0x84DEE0
+END_MSGMAP()
 
 // --- unported callees ---
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
@@ -219,7 +236,7 @@ int CPSCharacterCreateChina::GetClassMetadataValue()
 // slot 3 (0x84CE40)
 void* CPSCharacterCreateChina::GetSharedDispatchMetadata()
 {
-    return &g_CPSCharacterCreateChinaMessageMap_DD4A1C;
+    return &g_CPSCharacterCreateChinaMessageMap;
 }
 
 // slot 11 (0x84CE50)

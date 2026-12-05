@@ -31,7 +31,11 @@ SGWndRuntimeClass g_CIFCOSInfoRuntimeClass("CIFCOSInfo", CIFCOSInfo::CreateObjec
                                            &g_CIFWndRuntimeClass, sizeof(CIFCOSInfo), 0);
 
 // 0xDBAA28: the CIFCOSInfo message map, walked by the dispatcher.
-extern BYTE g_CIFCOSInfoMessageMap_DBAA28;
+BEGIN_MSGMAP(CIFCOSInfo, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 26, 26, MSGSIG_V, CIFCOSInfo::BeginRename)                          // 0x7A4500
+    MSGMAP_ENTRY(0x8075, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFCOSInfo::OnRenameInputResult)   // 0x7A4550
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFCOSInfo::OnRenameConfirmed)     // 0x7A4170
+END_MSGMAP()
 
 namespace
 {
@@ -147,7 +151,7 @@ int CIFCOSInfo::GetClassMetadataValue()
 // slot 3 (0x7A2E40)
 void* CIFCOSInfo::GetSharedDispatchMetadata()
 {
-    return &g_CIFCOSInfoMessageMap_DBAA28;
+    return &g_CIFCOSInfoMessageMap;
 }
 
 // slot 10 (0x7A48D0)

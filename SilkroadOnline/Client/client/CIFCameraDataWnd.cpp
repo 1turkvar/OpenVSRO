@@ -23,7 +23,10 @@ SGWndRuntimeClass g_CIFCameraDataWndRuntimeClass("CIFCameraDataWnd",
                                                  sizeof(CIFCameraDataWnd), 0);
 
 // 0xD87404: the CIFCameraDataWnd message map (static data of the original).
-extern BYTE g_CIFCameraDataWndMessageMap_D87404;
+BEGIN_MSGMAP(CIFCameraDataWnd, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 1000, 1000, MSGSIG_V, CIFCameraDataWnd::OnOkClicked)      // 0x536FB0
+    MSGMAP_ENTRY(0x1, 0x0, 1001, 1001, MSGSIG_V, CIFCameraDataWnd::OnApplyClicked)   // 0x536450
+END_MSGMAP()
 
 // --- unported classes and callees ---
 
@@ -92,7 +95,7 @@ int CIFCameraDataWnd::GetClassMetadataValue()
 // slot 3 (0x535CC0)
 void* CIFCameraDataWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFCameraDataWndMessageMap_D87404;
+    return &g_CIFCameraDataWndMessageMap;
 }
 
 // slot 10 (0x5372E0)

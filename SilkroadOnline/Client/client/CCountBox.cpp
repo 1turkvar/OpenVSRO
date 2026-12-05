@@ -16,8 +16,10 @@
 SGWndRuntimeClass g_CCountBoxRuntimeClass("CCountBox", CCountBox::CreateObject, CCountBox::DestroyObject,
                                           &g_CIFStaticRuntimeClass, sizeof(CCountBox), 0);
 
-// 0x00D821C0 (off_D821C0): the CCountBox message map (unported data).
-extern BYTE g_CCountBoxMessageMap_D821C0;
+// 0x00D821C0 (off_D821C0): the CCountBox message map.
+BEGIN_MSGMAP(CCountBox, CIFWnd)
+    MSGMAP_ENTRY(0x80A, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CCountBox::SetAnchorPosition)   // 0x4F4730
+END_MSGMAP()
 
 namespace
 {
@@ -109,7 +111,7 @@ int CCountBox::GetClassMetadataValue()
 // 0x4F4690 (slot 3)
 void* CCountBox::GetSharedDispatchMetadata()
 {
-    return &g_CCountBoxMessageMap_D821C0;
+    return &g_CCountBoxMessageMap;
 }
 
 // 0x4F46A0

@@ -16,7 +16,9 @@ SGWndRuntimeClass g_CIFCASUserAnswerRuntimeClass("CIFCASUserAnswer", CIFCASUserA
                                                  sizeof(CIFCASUserAnswer), 0);
 
 // 0xDCEA98: the CIFCASUserAnswer message map (data; its entry is built by the dynamic initializer).
-extern BYTE g_CIFCASUserAnswerMessageMap_DCEA98;
+BEGIN_MSGMAP(CIFCASUserAnswer, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CIFCASUserAnswer::OnClose)   // 0x7F6790
+END_MSGMAP()
 
 namespace
 {
@@ -80,7 +82,7 @@ int CIFCASUserAnswer::GetClassMetadataValue()
 // slot 3 (0x7F6780)
 void* CIFCASUserAnswer::GetSharedDispatchMetadata()
 {
-    return &g_CIFCASUserAnswerMessageMap_DCEA98;
+    return &g_CIFCASUserAnswerMessageMap;
 }
 
 // slot 10 (0x7F69C0)

@@ -13,7 +13,9 @@ SGWndRuntimeClass g_CIFButtonPopupRuntimeClass("CIFButtonPopup", CIFButtonPopup:
 
 // 0x00D9A8E4: the CIFButtonPopup message map (one entry, id 100 -> OnPopupItemSelected, filled by
 // the static initializer 0xD6A5D0).
-extern BYTE g_CIFButtonPopupMessageMap_D9A8E4;
+BEGIN_MSGMAP(CIFButtonPopup, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFButtonPopup::OnPopupItemSelected)   // 0x6319A0
+END_MSGMAP()
 
 namespace
 {
@@ -68,7 +70,7 @@ int CIFButtonPopup::GetClassMetadataValue()
 // slot 3 (0x630D70)
 void* CIFButtonPopup::GetSharedDispatchMetadata()
 {
-    return &g_CIFButtonPopupMessageMap_D9A8E4;
+    return &g_CIFButtonPopupMessageMap;
 }
 
 // slot 4 (0x630F30)

@@ -194,7 +194,12 @@ extern void (__thiscall* CIFCOSManager_SetActiveCOS)(CIFWnd* pWnd, DWORD dwCosId
 
 // The message map of CGInterface (0xDB8D30, entries filled by 0xD71100: OnChar 0x78B660, OnKeyDown
 // 0x780610, OnKeyUp 0x77D8D0, HandleMessageBoxResult 0x788840).
-extern BYTE g_CGInterfaceMessageMap_DB8D30;
+BEGIN_MSGMAP(CGInterface, CIFWnd)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CGInterface::OnChar)             // 0x78B660
+    MSGMAP_ENTRY(0x100, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CGInterface::OnKeyDown)          // 0x780610
+    MSGMAP_ENTRY(0x101, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CGInterface::OnKeyUp)            // 0x77D8D0
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CGInterface::HandleMessageBoxResult)   // 0x788840
+END_MSGMAP()
 
 CGInterface* g_pCGInterface = NULL;   // 0x0110F80C
 // 0x00EB6A48 (initially 1): a plain left click on a pick-up window makes it the drag window; only
@@ -567,7 +572,7 @@ int CGInterface::GetClassMetadataValue()
 // slot 3 (0x7778A0)
 void* CGInterface::GetSharedDispatchMetadata()
 {
-    return &g_CGInterfaceMessageMap_DB8D30;
+    return &g_CGInterfaceMessageMap;
 }
 
 // slot 11 (0x787B60): leave the game interface: clear the entry map, delete the object at +0x450,

@@ -20,7 +20,10 @@ SGWndRuntimeClass g_CIFComboBoxRuntimeClass("CIFComboBox", CIFComboBox::CreateOb
 // (the arrow) MSGSIG 0xC: OpenDropDown; control 4 (the drop-down list) code 2 command 0x806D MSGSIG
 // 0x26: OnDropDownSelect; then the end entry. The handler pointers are stored by the dynamic initializer
 // 0xD6A650; the dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CIFComboBoxMessageMap_D9AA44;
+BEGIN_MSGMAP(CIFComboBox, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 1, 1, MSGSIG_V, CIFComboBox::OpenDropDown)                       // 0x633590
+    MSGMAP_ENTRY(0x2, 0x806D, 4, 4, MSGSIG_V_MESSAGE_HWND, CIFComboBox::OnDropDownSelect)   // 0x633840
+END_MSGMAP()
 
 namespace
 {
@@ -109,7 +112,7 @@ int CIFComboBox::GetClassMetadataValue()
 // slot 3 (0x632160)
 void* CIFComboBox::GetSharedDispatchMetadata()
 {
-    return &g_CIFComboBoxMessageMap_D9AA44;
+    return &g_CIFComboBoxMessageMap;
 }
 
 // slot 10 (0x6327F0)

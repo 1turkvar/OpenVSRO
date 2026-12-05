@@ -18,8 +18,11 @@ SGWndRuntimeClass g_CIFConfirmboxRuntimeClass("CIFConfirmbox", CIFConfirmbox::Cr
 
 // 0xD9A3F4: the CIFConfirmbox message map {base map 0xD9E6CC (CIFWnd's), entries 0xEB59C0}: WM_CHAR
 // (0x102) -> OnChar 0x62CE80; command 1 of child 7 (the OK button) -> SubmitInput 0x62CBE0. The
-// handlers are stored by a dynamic initializer (0xD6A480); the dispatcher is the unported 0xB92790.
-extern BYTE g_CIFConfirmboxMessageMap_D9A3F4;
+// handlers are stored by a dynamic initializer (0xD6A480); the dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).
+BEGIN_MSGMAP(CIFConfirmbox, CIFWnd)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFConfirmbox::OnChar)   // 0x62CE80
+    MSGMAP_ENTRY(0x1, 0x0, 7, 7, MSGSIG_V, CIFConfirmbox::SubmitInput)                     // 0x62CBE0
+END_MSGMAP()
 
 namespace
 {
@@ -77,7 +80,7 @@ int CIFConfirmbox::GetClassMetadataValue()
 // slot 3 (0x62CA40)
 void* CIFConfirmbox::GetSharedDispatchMetadata()
 {
-    return &g_CIFConfirmboxMessageMap_D9A3F4;
+    return &g_CIFConfirmboxMessageMap;
 }
 
 // slot 10 (0x62CD10)

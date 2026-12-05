@@ -292,3 +292,6 @@ const wchar_t* FormatToStaticWString(const wchar_t* pszFormat, ...);
 // 0x00EE9808: the CIFWnd runtime-class record (defined in CIFWnd.cpp).
 struct SGWndRuntimeClass;
 extern SGWndRuntimeClass g_CIFWndRuntimeClass;
+
+// 0x00D9E6CC: the CIFWnd message map (CIFWnd.cpp), the base map of its derived classes' maps.
+extern SMsgMap g_CIFWndMessageMap;

@@ -70,8 +70,12 @@ SGWndRuntimeClass g_CIFConsoleRuntimeClass("CIFConsole", CIFConsole::CreateObjec
                                            &g_CIFWndRuntimeClass, sizeof(CIFConsole), 0);
 
 // 0xD877BC: the CIFConsole message map (base CIFWnd's 0xD9E6CC, entries 0xEAF790: OnKeyDown,
-// OnSpecialKeyDown, OnCompletionRowSelected), walked by the unported dispatcher.
-extern BYTE g_CIFConsoleMessageMap_D877BC;
+// OnSpecialKeyDown, OnCompletionRowSelected), walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFConsole, CIFWnd)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFConsole::OnKeyDown)          // 0x5585D0
+    MSGMAP_ENTRY(0x101, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFConsole::OnSpecialKeyDown)   // 0x556CA0
+    MSGMAP_ENTRY(0x2, 0x806D, 1, 1, MSGSIG_V_MESSAGE_HWND, CIFConsole::OnCompletionRowSelected)   // 0x551250
+END_MSGMAP()
 
 // --- console globals (IFConsole.cpp) ---
 // 0x00EE7860: the script characters of "Script_Object_Create" / "Add_TempPos": name -> the key of the
@@ -305,7 +309,7 @@ int CIFConsole::GetClassMetadataValue()
 // slot 3 (0x537BB0)
 void* CIFConsole::GetSharedDispatchMetadata()
 {
-    return &g_CIFConsoleMessageMap_D877BC;
+    return &g_CIFConsoleMessageMap;
 }
 
 // slot 10 (0x559D40)

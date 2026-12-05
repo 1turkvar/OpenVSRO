@@ -25,7 +25,14 @@ SGWndRuntimeClass g_CIFAlchemyProcessRuntimeClass("CIFAlchemyProcess", CIFAlchem
                                                   sizeof(CIFAlchemyProcess), 0);
 
 // 0xDB2AE4: the CIFAlchemyProcess message map, walked by the dispatcher.
-extern BYTE g_CIFAlchemyProcessMessageMap_DB2AE4;
+BEGIN_MSGMAP(CIFAlchemyProcess, CIFWnd)
+    MSGMAP_ENTRY(0x101, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFAlchemyProcess::OnKeyTabEnter)   // 0x723C70
+    MSGMAP_ENTRY(0x1, 0x0, 31, 31, MSGSIG_V, CIFAlchemyProcess::OnProcessAllClicked)                  // 0x724750
+    MSGMAP_ENTRY(0x1, 0x0, 30, 30, MSGSIG_V, CIFAlchemyProcess::OnStartClicked)                       // 0x7250B0
+    MSGMAP_ENTRY(0x1, 0x0, 32, 32, MSGSIG_V, CIFAlchemyProcess::OnPrevPage)                           // 0x723EA0
+    MSGMAP_ENTRY(0x1, 0x0, 33, 33, MSGSIG_V, CIFAlchemyProcess::OnNextPage)                           // 0x723ED0
+    MSGMAP_ENTRY(0x1, 0x0, 35, 35, MSGSIG_V, CIFAlchemyProcess::OnStopClicked)                        // 0x726650
+END_MSGMAP()
 
 namespace
 {
@@ -132,7 +139,7 @@ int CIFAlchemyProcess::GetClassMetadataValue()
 // slot 3 (0x723870)
 void* CIFAlchemyProcess::GetSharedDispatchMetadata()
 {
-    return &g_CIFAlchemyProcessMessageMap_DB2AE4;
+    return &g_CIFAlchemyProcessMessageMap;
 }
 
 // 0x723880

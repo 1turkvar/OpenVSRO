@@ -16,8 +16,16 @@
 SGWndRuntimeClass g_CIFCOSSetupRuntimeClass("CIFCOSSetup", CIFCOSSetup::CreateObject, CIFCOSSetup::DestroyObject,
                                    &g_CIFWndRuntimeClass, sizeof(CIFCOSSetup), 0);
 
-// 0xDBB0E4: the CIFCOSSetup message map, walked by the unported dispatcher.
-extern BYTE g_CIFCOSSetupMessageMap_DBB0E4;
+// 0xDBB0E4: the CIFCOSSetup message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFCOSSetup, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 20, 20, MSGSIG_V, CIFCOSSetup::OnPickupOptionChanged)   // 0x7A83E0
+    MSGMAP_ENTRY(0x1, 0x0, 22, 22, MSGSIG_V, CIFCOSSetup::OnPickupOptionChanged)   // 0x7A83E0
+    MSGMAP_ENTRY(0x1, 0x0, 25, 25, MSGSIG_V, CIFCOSSetup::OnItemFilterChanged)     // 0x7A84C0
+    MSGMAP_ENTRY(0x1, 0x0, 26, 26, MSGSIG_V, CIFCOSSetup::OnItemFilterChanged)     // 0x7A84C0
+    MSGMAP_ENTRY(0x1, 0x0, 27, 27, MSGSIG_V, CIFCOSSetup::OnItemFilterChanged)     // 0x7A84C0
+    MSGMAP_ENTRY(0x1, 0x0, 40, 40, MSGSIG_V, CIFCOSSetup::ApplySettings)           // 0x7A85C0
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CIFCOSSetup::ResetSettings)           // 0x7A8600
+END_MSGMAP()
 
 namespace
 {
@@ -93,7 +101,7 @@ int CIFCOSSetup::GetClassMetadataValue()
 // slot 3 (0x7A8220)
 void* CIFCOSSetup::GetSharedDispatchMetadata()
 {
-    return &g_CIFCOSSetupMessageMap_DBB0E4;
+    return &g_CIFCOSSetupMessageMap;
 }
 
 // slot 10 (0x7A86C0)

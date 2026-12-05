@@ -136,3 +136,6 @@ C_ASSERT(offsetof(CIFButton, m_bButtonEnabled)         == 0x3D0);
 // 0x00EE9828: the CIFButton runtime-class record (defined in CIFButton.cpp).
 struct SGWndRuntimeClass;
 extern SGWndRuntimeClass g_CIFButtonRuntimeClass;
+
+// 0x00D9E8D0: the CIFButton message map (CIFButton.cpp), the base map of its derived classes' maps.
+extern SMsgMap g_CIFButtonMessageMap;

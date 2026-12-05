@@ -255,3 +255,6 @@ C_ASSERT(sizeof(CNIFStallNetwork) == 0x850);
 
 // 0x00EEA82C: the CNIFStallNetwork runtime-class record (defined in CNIFStallNetwork.cpp).
 extern SGWndRuntimeClass g_CNIFStallNetworkRuntimeClass;
+
+// 0x00DA8090: the CNIFStallNetwork message map (CNIFStallNetwork.cpp), the base map of its derived classes' maps.
+extern SMsgMap g_CNIFStallNetworkMessageMap;

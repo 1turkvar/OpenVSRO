@@ -31,7 +31,9 @@ SGWndRuntimeClass g_CIFCOSCommandRuntimeClass("CIFCOSCommand", CIFCOSCommand::Cr
                                               sizeof(CIFCOSCommand), 0);
 
 // 0xDBA274: the CIFCOSCommand message map, walked by the dispatcher.
-extern BYTE g_CIFCOSCommandMessageMap_DBA274;
+BEGIN_MSGMAP(CIFCOSCommand, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 3, 3, MSGSIG_V, CIFCOSCommand::ToggleCommandsExpanded)   // 0x7A2330
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -187,7 +189,7 @@ int CIFCOSCommand::GetClassMetadataValue()
 // slot 3 (0x7A0110)
 void* CIFCOSCommand::GetSharedDispatchMetadata()
 {
-    return &g_CIFCOSCommandMessageMap_DBA274;
+    return &g_CIFCOSCommandMessageMap;
 }
 
 // slot 10 (0x7A2970)

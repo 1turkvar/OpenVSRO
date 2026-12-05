@@ -35,9 +35,26 @@ SGWndRuntimeClass g_CPSCharacterCreateEuropeRuntimeClass("CPSCharacterCreateEuro
                                                          sizeof(CPSCharacterCreateEurope), 0);
 
 // 0xDD6048: the CPSCharacterCreateEurope message map {base map 0xE08E2C, entries 0xEC2A90}; the
-// handlers are filled by the dynamic initializer 0xD74890 and walked by the unported dispatcher
+// handlers are filled by the dynamic initializer 0xD74890 and walked by CObjChild::DispatchMessageToHandlers
 // 0xB92790 (entries listed in CPSCharacterCreateEurope.h).
-extern BYTE g_CPSCharacterCreateEuropeMessageMap_DD6048;
+BEGIN_MSGMAP(CPSCharacterCreateEurope, CObjChild)
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CPSCharacterCreateEurope::OnBackClicked)                     // 0x850DE0
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CPSCharacterCreateEurope::OnCreateClicked)                   // 0x8527E0
+    MSGMAP_ENTRY(0x1, 0x0, 44, 44, MSGSIG_V, CPSCharacterCreateEurope::OnFemaleClicked)                   // 0x852FF0
+    MSGMAP_ENTRY(0x1, 0x0, 43, 43, MSGSIG_V, CPSCharacterCreateEurope::OnMaleClicked)                     // 0x8530E0
+    MSGMAP_ENTRY(0x1, 0x0, 42, 42, MSGSIG_V, CPSCharacterCreateEurope::RequestNameValidation)             // 0x852830
+    MSGMAP_ENTRY(0x1, 0x0, 33, 33, MSGSIG_V, CPSCharacterCreateEurope::OnCreateDialogCancel)              // 0x850A10
+    MSGMAP_ENTRY(0x1, 0x0, 32, 32, MSGSIG_V, CPSCharacterCreateEurope::OnCreateDialogOk)                  // 0x850AA0
+    MSGMAP_ENTRY(0x1, 0x0, 21, 21, MSGSIG_V, CPSCharacterCreateEurope::RotateLeft)                        // 0x850B30
+    MSGMAP_ENTRY(0x1, 0x0, 22, 22, MSGSIG_V, CPSCharacterCreateEurope::RotateRight)                       // 0x850B50
+    MSGMAP_ENTRY(0x1, 0x0, 23, 23, MSGSIG_V, CPSCharacterCreateEurope::ToggleZoom)                        // 0x853850
+    MSGMAP_ENTRY(0x8064, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CPSCharacterCreateEurope::OnFadeNotify)       // 0x8520A0
+    MSGMAP_ENTRY(0x2, 0x806B, 45, 45, MSGSIG_V_MESSAGE_HWND, CPSCharacterCreateEurope::OnModelChanged)    // 0x851A50
+    MSGMAP_ENTRY(0x2, 0x806B, 46, 46, MSGSIG_V_MESSAGE_HWND, CPSCharacterCreateEurope::OnHeightChanged)   // 0x850BC0
+    MSGMAP_ENTRY(0x2, 0x806B, 47, 47, MSGSIG_V_MESSAGE_HWND, CPSCharacterCreateEurope::OnVolumeChanged)   // 0x850BF0
+    MSGMAP_ENTRY(0x2, 0x806B, 49, 49, MSGSIG_V_MESSAGE_HWND, CPSCharacterCreateEurope::OnWeaponChanged)   // 0x853400
+    MSGMAP_ENTRY(0x2, 0x806B, 48, 48, MSGSIG_V_MESSAGE_HWND, CPSCharacterCreateEurope::OnArmorChanged)    // 0x8531E0
+END_MSGMAP()
 
 // --- unported callees ---
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
@@ -242,7 +259,7 @@ int CPSCharacterCreateEurope::GetClassMetadataValue()
 // slot 3 (0x8509C0)
 void* CPSCharacterCreateEurope::GetSharedDispatchMetadata()
 {
-    return &g_CPSCharacterCreateEuropeMessageMap_DD6048;
+    return &g_CPSCharacterCreateEuropeMessageMap;
 }
 
 // slot 11 (0x8509D0)

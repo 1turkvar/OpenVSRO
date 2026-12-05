@@ -193,3 +193,6 @@ C_ASSERT(offsetof(CIFItemMallShop, m_pSilkInquiryButton)  == 0x424);
 
 // 0x00EEC468: the CIFItemMallShop runtime-class record (defined in CIFItemMallShop.cpp).
 extern SGWndRuntimeClass g_CIFItemMallShopRuntimeClass;
+
+// 0x00DCA968: the CIFItemMallShop message map (CIFItemMallShop.cpp), the base map of its derived classes' maps.
+extern SMsgMap g_CIFItemMallShopMessageMap;

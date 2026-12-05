@@ -79,3 +79,6 @@ extern SGWndRuntimeClass g_CIFMainFrameRuntimeClass;
 C_ASSERT(offsetof(CIFMainFrame, m_pTitle)       == 0x7B0);
 C_ASSERT(offsetof(CIFMainFrame, m_pDragArea)    == 0x7B4);
 C_ASSERT(offsetof(CIFMainFrame, m_pCloseButton) == 0x7B8);
+
+// 0x00DD1ED0: the CIFMainFrame message map (CIFMainFrame.cpp), the base map of its derived classes' maps.
+extern SMsgMap g_CIFMainFrameMessageMap;

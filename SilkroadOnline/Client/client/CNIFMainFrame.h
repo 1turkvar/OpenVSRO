@@ -81,3 +81,6 @@ extern SGWndRuntimeClass g_CNIFMainFrameRuntimeClass;
 C_ASSERT(offsetof(CNIFMainFrame, m_pTitle)       == 0x78C);
 C_ASSERT(offsetof(CNIFMainFrame, m_pDragArea)    == 0x790);
 C_ASSERT(offsetof(CNIFMainFrame, m_pCloseButton) == 0x794);
+
+// 0x00E15F20: the CNIFMainFrame message map (CNIFMainFrame.cpp), the base map of its derived classes' maps.
+extern SMsgMap g_CNIFMainFrameMessageMap;

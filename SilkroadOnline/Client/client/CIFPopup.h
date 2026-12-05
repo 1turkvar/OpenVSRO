@@ -72,3 +72,6 @@ C_ASSERT(offsetof(CIFPopup, m_bDispatching)        == 0x7C8);
 // 0x00EE9658: the CIFPopup runtime-class record (defined in CIFPopup.cpp).
 struct SGWndRuntimeClass;
 extern SGWndRuntimeClass g_CIFPopupRuntimeClass;
+
+// 0x00D9DAD4: the CIFPopup message map (CIFPopup.cpp), the base map of its derived classes' maps.
+extern SMsgMap g_CIFPopupMessageMap;

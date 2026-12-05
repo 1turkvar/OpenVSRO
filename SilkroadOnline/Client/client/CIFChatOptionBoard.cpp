@@ -13,7 +13,13 @@ SGWndRuntimeClass g_CIFChatOptionBoardRuntimeClass("CIFChatOptionBoard", CIFChat
                                                    sizeof(CIFChatOptionBoard), 0);
 
 // 0xDBB584: the CIFChatOptionBoard message map, walked by the dispatcher.
-extern BYTE g_CIFChatOptionBoardMessageMap_DBB584;
+BEGIN_MSGMAP(CIFChatOptionBoard, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFChatOptionBoard::SaveOptions)   // 0x7A9510
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFChatOptionBoard::SaveOptions)   // 0x7A9510
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFChatOptionBoard::SaveOptions)   // 0x7A9510
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFChatOptionBoard::SaveOptions)   // 0x7A9510
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFChatOptionBoard::SaveOptions)   // 0x7A9510
+END_MSGMAP()
 
 namespace
 {
@@ -68,7 +74,7 @@ int CIFChatOptionBoard::GetClassMetadataValue()
 // slot 3 (0x7A93A0)
 void* CIFChatOptionBoard::GetSharedDispatchMetadata()
 {
-    return &g_CIFChatOptionBoardMessageMap_DBB584;
+    return &g_CIFChatOptionBoardMessageMap;
 }
 
 // slot 17 (0x7A9450)

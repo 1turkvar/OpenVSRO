@@ -11,8 +11,9 @@ extern SGWndRuntimeClass g_CGWndRuntimeClass;
 SGWndRuntimeClass g_CEScriptRuntimeClass("CEScript", CEScript::CreateObject, CEScript::DestroyObject,
                                          &g_CGWndRuntimeClass, sizeof(CEScript), 0);
 
-// 0x00D82394 (off_D82394): the CEScript message map (unported data).
-extern BYTE g_CEScriptMessageMap_D82394;
+// 0x00D82394 (off_D82394): the CEScript message map.
+BEGIN_MSGMAP(CEScript, CObjChild)
+END_MSGMAP()
 
 // 0x4F6CC0
 CEScript::CEScript()
@@ -64,7 +65,7 @@ int CEScript::GetClassMetadataValue()
 // 0x4F51D0 (slot 3)
 void* CEScript::GetSharedDispatchMetadata()
 {
-    return &g_CEScriptMessageMap_D82394;
+    return &g_CEScriptMessageMap;
 }
 
 // 0x4F6840 (slot 5)

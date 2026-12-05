@@ -24,7 +24,9 @@ SGWndRuntimeClass g_CIFAlchemyReinforceRuntimeClass("CIFAlchemyReinforce", CIFAl
                                                     sizeof(CIFAlchemyReinforce), 0);
 
 // 0xDB2EE4: the CIFAlchemyReinforce message map, walked by the dispatcher.
-extern BYTE g_CIFAlchemyReinforceMessageMap_DB2EE4;
+BEGIN_MSGMAP(CIFAlchemyReinforce, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 30, 30, MSGSIG_V, CIFAlchemyReinforce::BeginMagicStoneReinforcement)   // 0x72DE50
+END_MSGMAP()
 
 BYTE     CIFAlchemyReinforce::s_byReinforceKind = CIFAlchemyReinforce::REINFORCE_ELIXIR;   // 0xEEB650
 CSOItem  CIFAlchemyReinforce::s_TargetSnapshot;                                           // 0xEEB678
@@ -177,7 +179,7 @@ int CIFAlchemyReinforce::GetClassMetadataValue()
 // slot 3 (0x727560)
 void* CIFAlchemyReinforce::GetSharedDispatchMetadata()
 {
-    return &g_CIFAlchemyReinforceMessageMap_DB2EE4;
+    return &g_CIFAlchemyReinforceMessageMap;
 }
 
 // 0x727610

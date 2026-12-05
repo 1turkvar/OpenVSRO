@@ -32,8 +32,11 @@ extern SGWndRuntimeClass g_CIFNewItemMallRuntimeClass;     // 0x00EEC5E8  CIFNew
 
 // 0xD9E6CC: the CIFWnd message map {base map 0xE08E2C (CObjChild's), entries 0xEB6A68}: command
 // 0x4001 -> OnWindowCreatedMessage (0x652390), 0x4006 -> OnWindowMovedMessage (0x6523B0). The entry
-// table is filled by a dynamic initializer (0xD6B1C0) and walked by the unported dispatcher 0xB92790.
-extern BYTE g_CIFWndMessageMap_D9E6CC;
+// table is filled by a dynamic initializer (0xD6B1C0) and walked by CObjChild::DispatchMessageToHandlers (0xB92790).
+BEGIN_MSGMAP(CIFWnd, CObjChild)
+    MSGMAP_ENTRY(0x4001, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFWnd::OnWindowCreatedMessage)   // 0x652390
+    MSGMAP_ENTRY(0x4006, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFWnd::OnWindowMovedMessage)     // 0x6523B0
+END_MSGMAP()
 
 // --- the game interface (CGInterface, g_pCGInterface 0x110F80C) and the sound manager ---
 
@@ -162,7 +165,7 @@ int CIFWnd::GetClassMetadataValue()
 // slot 3 (0x652380)
 void* CIFWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFWndMessageMap_D9E6CC;
+    return &g_CIFWndMessageMap;
 }
 
 // 0x652390

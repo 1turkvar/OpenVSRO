@@ -18,8 +18,14 @@ SGWndRuntimeClass g_CIFAlchemyBoxRuntimeClass("CIFAlchemyBox", CIFAlchemyBox::Cr
 
 // 0xDB243C: the CIFAlchemyBox message map {base map: CIFWnd's, entries 0xEBC110}: OnCloseClicked
 // 0x722410; OnTabClicked 0x7226F0 for both tabs and both lamps (stored by the dynamic initializer
-// 0xD6F690); the dispatcher is the unported 0xB92790.
-extern BYTE g_CIFAlchemyBoxMessageMap_DB243C;
+// 0xD6F690); the dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).
+BEGIN_MSGMAP(CIFAlchemyBox, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CIFAlchemyBox::OnCloseClicked)     // 0x722410
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFAlchemyBox::OnTabClicked)   // 0x7226F0
+    MSGMAP_ENTRY(0x1, 0x0, 101, 101, MSGSIG_V, CIFAlchemyBox::OnTabClicked)   // 0x7226F0
+    MSGMAP_ENTRY(0x1, 0x0, 200, 200, MSGSIG_V, CIFAlchemyBox::OnTabClicked)   // 0x7226F0
+    MSGMAP_ENTRY(0x1, 0x0, 201, 201, MSGSIG_V, CIFAlchemyBox::OnTabClicked)   // 0x7226F0
+END_MSGMAP()
 
 namespace
 {
@@ -101,7 +107,7 @@ int CIFAlchemyBox::GetClassMetadataValue()
 // slot 3 (0x722310)
 void* CIFAlchemyBox::GetSharedDispatchMetadata()
 {
-    return &g_CIFAlchemyBoxMessageMap_DB243C;
+    return &g_CIFAlchemyBoxMessageMap;
 }
 
 // slot 45 (0x722400)

@@ -21,8 +21,11 @@ SGWndRuntimeClass g_CNIFWndRuntimeClass("CNIFWnd", CNIFWnd::CreateObject, CNIFWn
 
 // 0xE15F38: the CNIFWnd message map {base map 0xE08E2C (CObjChild's), entries 0xEE5DA0}: command
 // 0x4001 -> OnWindowCreatedMessage (0x46C810), 0x4006 -> OnWindowMovedMessage (0x46C830). The entry
-// table is filled by a dynamic initializer (0xD64570) and walked by the unported dispatcher 0xB92790.
-extern BYTE g_CNIFWndMessageMap_E15F38;
+// table is filled by a dynamic initializer (0xD64570) and walked by CObjChild::DispatchMessageToHandlers (0xB92790).
+BEGIN_MSGMAP(CNIFWnd, CObjChild)
+    MSGMAP_ENTRY(0x4001, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFWnd::OnWindowCreatedMessage)   // 0x46C810
+    MSGMAP_ENTRY(0x4006, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFWnd::OnWindowMovedMessage)     // 0x46C830
+END_MSGMAP()
 
 
 
@@ -156,7 +159,7 @@ int CNIFWnd::GetClassMetadataValue()
 // slot 3 (0x46C3C0)
 void* CNIFWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFWndMessageMap_E15F38;
+    return &g_CNIFWndMessageMap;
 }
 
 // 0x46C810

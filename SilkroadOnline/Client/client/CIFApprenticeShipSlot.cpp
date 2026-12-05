@@ -35,8 +35,13 @@ SGWndRuntimeClass g_CIFApprenticeShipSlotRuntimeClass("CIFApprenticeShipSlot",
                                                        &g_CIFWndRuntimeClass,
                                                        sizeof(CIFApprenticeShipSlot), 0);
 
-// 0xDAABF0: the CIFApprenticeShipSlot message map, walked by the unported dispatcher.
-extern BYTE g_CIFApprenticeShipSlotMessageMap_DAABF0;
+// 0xDAABF0: the CIFApprenticeShipSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFApprenticeShipSlot, CIFWnd)
+    MSGMAP_ENTRY(0x801, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFApprenticeShipSlot::OnDeviceLost)          // 0x6EA670
+    MSGMAP_ENTRY(0x802, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFApprenticeShipSlot::OnDeviceReset)         // 0x6EA620
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFApprenticeShipSlot::OnMessageBoxResult)   // 0x6EA6F0
+    MSGMAP_ENTRY(0x1, 0x0, 18, 18, MSGSIG_V, CIFApprenticeShipSlot::OnClickAction)                       // 0x6EB0F0
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -178,7 +183,7 @@ int CIFApprenticeShipSlot::GetClassMetadataValue()
 // slot 3 (0x6EA550)
 void* CIFApprenticeShipSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFApprenticeShipSlotMessageMap_DAABF0;
+    return &g_CIFApprenticeShipSlotMessageMap;
 }
 
 // slot 10 (0x6EB590)
