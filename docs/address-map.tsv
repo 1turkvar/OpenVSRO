@@ -27143,3 +27143,27 @@ sro_client	0x6f6c50	sub_6F6C50	CNIFVideoOptionSlot::OnBindControls
 sro_client	0x6f6cc0	sub_6F6CC0	CNIFVideoOptionSlot::OnSelectionChanged
 sro_client	0x6f6d30	sub_6F6D30	CNIFVideoOptionSlot::RefreshSelection
 sro_client	0x6f7040	sub_6F7040	CNIFVideoOptionSlot::SetOptionData
+sro_client	0x59e790	sub_59E790	CNIFSimpleMsgBox::CreateObject
+sro_client	0x591370	sub_591370	CNIFSimpleMsgBox::DestroyObject
+sro_client	0x59e580	sub_59E580	CNIFSimpleMsgBox::CNIFSimpleMsgBox
+sro_client	0x59e190	sub_59E190	CNIFSimpleMsgBox::~CNIFSimpleMsgBox
+sro_client	0x59e610	sub_59E610	CNIFSimpleMsgBox::`scalar deleting destructor'
+sro_client	0x59e230	sub_59E230	CNIFSimpleMsgBox::GetClassMetadataAddress
+sro_client	0x59e250	sub_59E250	CNIFSimpleMsgBox::GetClassMetadataValue
+sro_client	0x5917b0	sub_5917B0	CNIFSimpleMsgBox::GetSharedDispatchMetadata
+sro_client	0x5917c0	sub_5917C0	CNIFSimpleMsgBox::OnBindControls
+sro_client	0x5917e0	sub_5917E0	CNIFSimpleMsgBox::OnYesClicked
+sro_client	0x591800	sub_591800	CNIFSimpleMsgBox::OnNoClicked
+sro_client	0x591fd0	sub_591FD0	CNIFMiniConfirm::CreateObject
+sro_client	0x591290	sub_591290	CNIFMiniConfirm::DestroyObject
+sro_client	0x5916e0	sub_5916E0	CNIFMiniConfirm::CNIFMiniConfirm
+sro_client	0x591720	sub_591720	CNIFMiniConfirm::~CNIFMiniConfirm
+sro_client	0x592160	sub_592160	CNIFMiniConfirm::`scalar deleting destructor'
+sro_client	0x591710	sub_591710	CNIFMiniConfirm::GetClassMetadataAddress
+sro_client	0x591fc0	sub_591FC0	CNIFMiniConfirm::GetClassMetadataValue
+sro_client	0x5916d0	sub_5916D0	CNIFMiniConfirm::GetSharedDispatchMetadata
+sro_client	0x591740	sub_591740	CNIFMiniConfirm::CloseWindow
+sro_client	0x591760	sub_591760	CNIFMiniConfirm::OnOkClicked
+sro_client	0x591780	sub_591780	CNIFMiniConfirm::OnCancelClicked
+sro_client	0x592840	sub_592840	CNIFMiniConfirm::OnBindControls
+sro_client	0x592940	sub_592940	CNIFMiniConfirm::SetMode
