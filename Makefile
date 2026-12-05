@@ -2019,6 +2019,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_ConfirmWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_GoldWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_ItemWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMapGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMapGuideMainSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMapGuideSubSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
@@ -2036,6 +2037,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSilkRecieveList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildUserSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAlchemySubWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAlchemySubWndType1.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAlchemySubWndType2.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceGuild.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileSlot.obj \
@@ -2059,6 +2063,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFKeyOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVideoOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSimpleMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSocketWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniConfirm.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarket.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketAlramSlot.obj \

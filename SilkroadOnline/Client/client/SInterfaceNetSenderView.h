@@ -26,6 +26,17 @@ struct SInterfaceNetSenderView
     // 0x822D10 (index SendPacket74E0): request 0x74E0, the Egypt shrine reputation state
     // (CNIFConfirmReputation's timer).
     void SendShrineStateRequest();
+    // The socket requests 0x716A of CNIFSocketWnd (bySocket: the socket 0 .. 2, byItemSlot: the
+    // inventory slot of the equipment item; the slots go out + 13; nUnused is not written):
+    // 0x822DB0 (index SendSocketOperation): {3, 8, item, socket} punch the socket.
+    void SendSocketCreate(BYTE bySocket, BYTE byItemSlot, int nUnused);
+    // 0x822EC0 (index SendSocketRemoval): {4, 10, item, socket} empty the socket.
+    void SendSocketRemove(BYTE bySocket, BYTE byItemSlot, int nUnused);
+    // 0x822FD0 (index SendOp716AMode2Move): {2, 9, item, stone, socket} insert the stone of the
+    // inventory slot byStoneSlot.
+    void SendSocketInsert(BYTE bySocket, BYTE byItemSlot, BYTE byStoneSlot, int nUnused);
+    // 0x8230F0 (index SendOp716AMode1): {1, 9} cancel the running insert.
+    void SendSocketCancel();
     // 0x81E170 (index SendPacket70B3, stdcall on this object): request 0x70B3 for the object dwTargetId
     // (0: the interface's selected object).
     void SendOp70B3(DWORD dwTargetId);

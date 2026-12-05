@@ -18,6 +18,7 @@
 #include "CNIFOpenMarketRegistrationWnd.h"
 #include "CNIFOpenMarketBalanceWnd.h"
 #include "CNIFServerEvent.h"
+#include "CNIFSocketWnd.h"
 #include "CNIFStallNetwork.h"
 #include "CNIFUnderMenuBar.h"
 #include "CCameraSlid.h"
@@ -2646,8 +2647,6 @@ extern bool (__thiscall* IsJoinProgressWndOpen)(CIFWnd* pWnd);   // 0x732AE0
 // The enchant window (NIF 168): its tab page (+0x798) and socket window (+0x79C).
 extern bool (__thiscall* CallActiveTabVfn248)(CNIFWnd* pTab);   // 0x59C5B0 (owner free)
 extern void (__thiscall* CallActiveTabVfn160)(CNIFWnd* pTab);   // 0x59C640 (owner free)
-extern void (__thiscall* CNIFSocketWnd_CancelOperation)(CNIFWnd* pSocket);   // 0x592B70
-extern void (__thiscall* FindWndById850)(CNIFWnd* pSocket);                  // 0x591A40 (owner free)
 // CIFQuestReward (38, record 0x00EEAEB4, unported).
 extern SGWndRuntimeClass g_CIFQuestRewardRuntimeClass;   // 0x00EEAEB4
 
@@ -3028,8 +3027,8 @@ void CGInterface::ToggleEnchantWnd(int bShow)
         CNIFWnd* pSocket = pView->m_pSocketWnd;
         if ( pSocket )
         {
-            CNIFSocketWnd_CancelOperation(pSocket);
-            FindWndById850(pSocket);
+            static_cast<CNIFSocketWnd*>(pSocket)->CancelOperation();
+            static_cast<CNIFSocketWnd*>(pSocket)->RemoveInterface850();
         }
     }
     g_pSoundBody->PlayUiSound(L"snd_window_close");

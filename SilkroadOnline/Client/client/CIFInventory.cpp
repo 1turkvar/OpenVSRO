@@ -17,6 +17,7 @@
 #include "CIFStorageRoom.h"                     // the storage windows (19 / 145)
 #include "CIF_NPCWindow.h"                      // the NPC window (30) and its talk panel
 #include "CIF_NPCTalk.h"
+#include "CNIFSocketWnd.h"                      // the alchemy window's socket pane
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CSOItem.h"
@@ -62,17 +63,8 @@ extern CNIFWnd* (__thiscall* GetField0x798)(CNIFWnd* pWnd);                     
 extern CNIFWnd* (__thiscall* GetField0x79C)(CNIFWnd* pWnd);                                           // 0x5914F0
 // 0x591520 (index GetByteField0x7AC): the enchant pane is busy.
 extern BYTE    (__thiscall* GetByteField0x7AC)(CNIFWnd* pPane);                                       // 0x591520
-// CNIFAlchemyWnd / CNIFSocketWnd (unported): the enchant pane takes pSlot's item; the socket pane is
-// reset.
+// CNIFAlchemyWnd (unported): the enchant pane takes pSlot's item.
 extern void    (__thiscall* CNIFAlchemyWnd_OnItemUpdated)(CNIFWnd* pPane, CGWnd* pSlot);              // 0x59E130
-extern void    (__thiscall* CNIFSocketWnd_ResetUi)(CNIFWnd* pPane);                                   // 0x593630
-// The socket pane's busy dword (+0x790).
-struct SSocketPaneView
-{
-    BYTE  abyReserved[0x790];
-    DWORD dwBusy;               // +0x790
-};
-C_ASSERT(offsetof(SSocketPaneView, dwBusy) == 0x790);
 // 0x78FF90 (CGInterface, index SendPacket7168): request 0x7168, buy back the sold item byRestoreIndex.
 extern void    (__thiscall* CGInterface_SendPacket7168)(CGInterface* pInterface, BYTE byRestoreIndex); // 0x78FF90
 // 0x8C1D50 (free): nValue in decimal with a separator every nGroupDigits digits into *pOut.
@@ -1596,10 +1588,10 @@ char CIFInventory::DefaultReject(CGWnd* pSource, int arg2, int /*nDepth*/)
         }
         if ( GetByteField0x7A0(pAlchemy) == 1 )
         {
-            CNIFWnd* pSocketPane = GetField0x79C(pAlchemy);
-            if ( reinterpret_cast<SSocketPaneView*>(pSocketPane)->dwBusy )
+            CNIFSocketWnd* pSocketPane = static_cast<CNIFSocketWnd*>(GetField0x79C(pAlchemy));
+            if ( pSocketPane->m_bBusy )
                 return 1;
-            CNIFSocketWnd_ResetUi(pSocketPane);
+            pSocketPane->ResetUi();
         }
         break;
     }

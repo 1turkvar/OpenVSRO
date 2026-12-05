@@ -4,6 +4,7 @@
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CIFInventory.h"
 #include "CSOItem.h"
+#include "CNIFSocketWnd.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -22,21 +23,9 @@ extern BYTE g_CNIFEnchantWndMessageMap_D8ECDC;
 BYTE CNIFEnchantWnd::s_bQuietSuccess;
 
 // --- unported callees ---
-// CNIFSocketWnd (the socket page): reset a pending operation, stop the running one, reset the page.
-extern void (__thiscall* CNIFSocketWnd_ResetOperation)(CNIFWnd* pSocket);                         // 0x5918A0
-extern void (__thiscall* CNIFSocketWnd_CancelOperation)(CNIFWnd* pSocket);                        // 0x592B70
-extern void (__thiscall* CNIFSocketWnd_ResetUi)(CNIFWnd* pSocket);                                // 0x593630
 
 namespace
 {
-    // The socket page's operation state (CNIFSocketWnd, unported).
-    struct SNIFSocketWndView
-    {
-        BYTE  abyNIFWnd[0x78C];
-        int   nOperation;       // +0x78C 3: the operation ResetOperation undoes
-        DWORD dwPending;        // +0x790 an operation is pending
-    };
-
     const int kWindowX = 50;
     const int kWindowBottomOffset = 609;
 }
@@ -92,11 +81,11 @@ void* CNIFEnchantWnd::GetSharedDispatchMetadata()
 // slot 43 (0x5942A0)
 char CNIFEnchantWnd::CloseWindow()
 {
-    const SNIFSocketWndView* pSocket = reinterpret_cast<const SNIFSocketWndView*>(m_pSocketWnd);
-    if ( pSocket->dwPending && pSocket->nOperation == 3 )
-        CNIFSocketWnd_ResetOperation(m_pSocketWnd);
-    CNIFSocketWnd_CancelOperation(m_pSocketWnd);
-    CNIFSocketWnd_ResetUi(m_pSocketWnd);
+    CNIFSocketWnd* pSocket = static_cast<CNIFSocketWnd*>(m_pSocketWnd);
+    if ( pSocket->m_bBusy && pSocket->m_nState == CNIFSocketWnd::STATE_INSERT )
+        pSocket->ResetOperation();
+    pSocket->CancelOperation();
+    pSocket->ResetUi();
     g_pCGInterface->ToggleEnchantWnd(0);
     return 1;
 }
