@@ -177,7 +177,7 @@ bool CIFRegionView::IsRegionTitleShown(WORD wRegionId)
     const LWString strName = m_pGame->GetRegionName(wRegionId);
     if ( strName.empty() )
     {
-        m_strRegionName.assign(L"", 0);
+        m_strRegionName.assign(L"", (size_t)0);
         return true;
     }
     return m_strRegionName == strName;

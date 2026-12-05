@@ -1,4 +1,5 @@
 #include "CNIFStallNetwork.h"
+#include "Data/CItemData.h"                     // SItemRecord
 #include "CIFChatViewer.h"
 #include "CNIFStallNetworkSlot.h"
 #include "CNIFStallNetworkMsgBox.h"

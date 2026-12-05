@@ -152,7 +152,9 @@ private:
     // 0x7464F0: the twelve reward slots reset (kind 140, empty, no effect) and their items deleted.
     void ResetRewardSlots();
     // 0x7465D0: show (bShow, once) / remove the category picker (section "GhachaSelect", window 600).
+public:   // CIFGhachaSelectWnd closes the picker
     void ShowCategoryPicker(BYTE bShow);
+private:
     // 0x7477C0: the chosen reward (the selected slot of the current page; its reward id kept); the
     // other reward slots lose their highlight. Whether a reward slot is selected.
     bool UpdateSelectedReward();

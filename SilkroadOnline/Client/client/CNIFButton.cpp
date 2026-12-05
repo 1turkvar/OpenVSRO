@@ -36,8 +36,8 @@ CNIFButton::CNIFButton()   // : CNIFStatic() (0x481F20)
 {
     m_pPressedTexture = NULL;
     m_pDisabledTexture = NULL;
-    m_strDisabledName.assign("", 0);
-    m_strPressedName.assign("", 0);
+    m_strDisabledName.assign("", (size_t)0);
+    m_strPressedName.assign("", (size_t)0);
     m_byState = 0;
     m_savedPrimaryTexture = NULL;
     m_dwButtonFlags = 0;

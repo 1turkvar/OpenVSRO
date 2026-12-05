@@ -41,7 +41,7 @@ static const char s_szSourceFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\NIFH
 CNIFHostileGuild::CNIFHostileGuild()   // : CNIFFrame() (0x473600)
     : m_by78C(0),
       m_dwSelectedWarId(0),
-      m_bySortMode(SORT_DEFAULT),
+      m_bySortMode(SORT_UNSORTED),
       m_dwSimpleMsgBoxId(0),
       m_bEndWarLocked(0)
 {
@@ -263,7 +263,7 @@ void CNIFHostileGuild::SortGuilds(BYTE bySortMode)
         for ( LMultiMap<LWString, DWORD>::Type::iterator it = mapByName.begin(); it != mapByName.end(); ++it )
             m_vecSortedWarIds.push_back(it->second);
     }
-    else if ( bySortMode == SORT_BY_WAR || bySortMode == SORT_DEFAULT )
+    else if ( bySortMode == SORT_BY_WAR || bySortMode == SORT_UNSORTED )
     {
         m_vecSortedWarIds = m_vecWarIds;
     }

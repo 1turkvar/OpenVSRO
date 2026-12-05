@@ -78,8 +78,10 @@ protected:
     // below the top, 48 shorter than the popup) with the range of the hidden rows.
     void UpdateScrollBar();
 
+public:   // CIFConsole
     // 0x64C6C0 (inlined into its callers)
     CIFListCtrl*       GetList();
+protected:
     // 0x64C6D0
     CIFVerticalScroll* GetScrollBar();
 

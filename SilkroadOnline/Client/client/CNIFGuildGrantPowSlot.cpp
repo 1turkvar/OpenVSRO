@@ -32,7 +32,7 @@ CNIFGuildGrantPowSlot::CNIFGuildGrantPowSlot()   // : CNIFBarWnd() (0x472480)
     : m_bEditable(0),
       m_dwMemberId(0),
       m_pdwRights(&m_dwRights),
-      m_pControl68(NULL)
+      m_pName(NULL)
 {
     for ( int i = 0; i < 5; ++i )
         m_apRight[i] = NULL;

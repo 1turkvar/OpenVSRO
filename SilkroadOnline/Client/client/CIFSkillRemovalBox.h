@@ -81,9 +81,11 @@ public:
 private:
     // 0x706BF0: the window size and the controls of layout byType (LAYOUT_PAID / LAYOUT_FREE).
     void SetLayoutType(BYTE byType);
+public:   // CGInterface refreshes it
     // 0x706FB0: the +/- buttons, the levels, the skill points returned and the gold cost follow the
     // chosen level count.
     void Refresh();
+private:
 
 public:
     BYTE                m_byLayoutType;     // +0x7C0 SetLayoutType

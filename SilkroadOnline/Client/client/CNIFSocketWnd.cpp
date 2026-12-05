@@ -88,7 +88,7 @@ namespace
     const DWORD kPlainColor       = 0xFFFFFFFF;
 
     // The item slot of a CIFSlotWithHelpEx host.
-    CIFSlotWithHelp* HostSlot(CGWnd* pHost)
+    CIFSlotWithHelp* HostSlot(CGWndBase* pHost)
     {
         return static_cast<CIFSlotWithHelpEx*>(pHost)->m_pSlot;
     }
@@ -476,7 +476,7 @@ int CNIFSocketWnd::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*
     m_pHelpText = static_cast<CNIFWnd*>(FindChildById(CONTROL_HELP_TEXT));
     SIZE size;
     m_pHelpText->GetSize(&size);
-    m_pHelpText->m_font.SetWrapWidth(size.cx);
+    m_pHelpText->m_font.SetMaxWidth(size.cx);
 
     m_pItemSlot = HostSlot(FindChildById(CONTROL_ITEM_SLOT));
     m_pItemSlot->ClearSlot();

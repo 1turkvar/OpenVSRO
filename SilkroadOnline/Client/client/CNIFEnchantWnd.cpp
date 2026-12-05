@@ -104,7 +104,7 @@ int CNIFEnchantWnd::OnBindControls(const int* /*pInfo*/, const void* /*pArgument
 {
     m_by7A0 = 0;
     MoveTo(kWindowX, GetCurrentDisplayConfig()->nScreenHeight - kWindowBottomOffset);
-    m_pTabWnd = static_cast<CNIFWnd*>(FindChildById(CONTROL_TAB_PAGE));
+    m_pTabWnd = static_cast<CNIFAlchemyWnd*>(FindChildById(CONTROL_TAB_PAGE));
     m_pTabWnd->SetVisible(1);
     SetText(g_TextStringManager.GetText(L"UIIT_CTL_ALCHEMYBOX")->c_str());
     m_pSocketWnd = static_cast<CNIFWnd*>(FindChildById(CONTROL_SOCKET_PAGE));

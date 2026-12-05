@@ -87,7 +87,7 @@ CIFWnd::CIFWnd()   // : CGWnd() (0xB9E270), CTextBoard() (0x655B50), then the me
     m_currentPrimaryTexture = 0;
     FontTexture().SetAllColorSlots(0xFFFFFFFF);
     m_nFadeVisibilityMode = 0;
-    m_wstrTooltip.assign(s_emptyWide, 0);
+    m_wstrTooltip.assign(s_emptyWide, (size_t)0);
 
     m_fExtentMulX = 1.0f;
     m_dw1EC = 0;

@@ -119,7 +119,7 @@ private:
         CONTROL_GUILD_PANEL_161   = 161,
         CONTROL_NO_SELECTION      = 136
     };
-    enum { SORT_BY_NAME = 0, SORT_BY_LEVEL = 1, SORT_DEFAULT = 2 };
+    enum { SORT_BY_NAME = 0, SORT_BY_LEVEL = 1, SORT_UNSORTED = 2 };
     enum { MSGBOX_LEAVE = 1, MSGBOX_EXPEL = 2 };
     enum { MAX_ALLIANCE_GUILDS = 8 };
 
@@ -147,7 +147,7 @@ public:
     CNIFButton*                        m_pExpel;             // +0x7BC control 53
     CNIFScrollBar*                     m_pScrollBar;         // +0x7C0 control 61
     DWORD                              m_dwSelectedGuildId;  // +0x7C4
-    BYTE                               m_bySortMode;         // +0x7C8 (ctor SORT_DEFAULT)
+    BYTE                               m_bySortMode;         // +0x7C8 (ctor SORT_UNSORTED)
     BYTE                               abyReserved7C9[3];
     DWORD                              m_dwSimpleMsgBoxId;   // +0x7CC the open confirmation box
     LVector<CNIFAllianceSlot*>::Type   m_vecSlots;           // +0x7D0 the rows, in registration order

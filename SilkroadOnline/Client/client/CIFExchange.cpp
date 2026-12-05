@@ -1,4 +1,5 @@
 #include "CIFExchange.h"
+#include "Data/CItemData.h"                     // SItemRecord
 #include "CIFMainPopup.h"
 #include "CIFInventory.h"
 #include "CIFSlotWithHelp.h"

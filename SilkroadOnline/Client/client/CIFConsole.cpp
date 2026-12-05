@@ -31,6 +31,7 @@
 #include "ScriptText.h"                         // LoadNamedFileSection, StripComments (0x4EFDF0)
 #include "TypeID.h"
 #include "Data/CItemData.h"                     // SItemRecord
+#include "Data/CCharacterData.h"                // CCharacterData::GetRecord
 #include "SGWndRuntimeClass.h"
 #include "BSLib/BSDebug.h"                      // BSDebugOutput / BSAssertDialog
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree

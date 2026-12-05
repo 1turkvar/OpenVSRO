@@ -23,6 +23,7 @@
 #include "SAlchemyProcessSlot.h"
 #include "StringConvert.h"                      // WideToLString
 #include "TextUtil.h"                           // SanitizeQuotesAndSemicolon
+#include "BSLib/Util/StringCheck.h"             // CStringCheck::IsAllowedName
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the enchant window
 #include "CNIFWnd.h"
 #include "CCharacterDependentData.h"            // g_charDependentData: the party settings
@@ -1117,7 +1118,7 @@ void CInterfaceNetSender::SendReinforcementSlots(BYTE byCount, const BYTE* pbySl
 }
 
 // 0x8215F0
-void CInterfaceNetSender::SendStoneReinforcementSlots(BYTE byCount, const BYTE* pbySlots, BYTE byKind)
+void CInterfaceNetSender::SendAdvancedReinforcementSlots(BYTE byCount, const BYTE* pbySlots, BYTE byKind)
 {
     if ( !BeginNetRequest(OPCODE_REINFORCE_STONE, FALSE) )
         return;

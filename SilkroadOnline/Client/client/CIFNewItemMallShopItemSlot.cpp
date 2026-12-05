@@ -1,4 +1,5 @@
 #include "CIFNewItemMallShopItemSlot.h"
+#include "TypeID.h"                             // STypeID
 #include "CIFNewItemMallMessageBox.h"
 #include "CNewItemMallConfirmBuy.h"
 #include "CIFNewItemMall.h"

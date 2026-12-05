@@ -167,8 +167,8 @@ void CIFTileWnd::InitializeTextures()
     {
         m_apCornerTex[i] = NULL;
         m_apEdgeTex[i] = NULL;
-        m_astrCornerName[i].assign("", 0);
-        m_astrEdgeName[i].assign("", 0);
+        m_astrCornerName[i].assign("", (size_t)0);
+        m_astrEdgeName[i].assign("", (size_t)0);
         m_aCornerSize[i].cx = 0;
         m_aCornerSize[i].cy = 0;
         m_aEdgeSize[i].cx = 0;
@@ -196,12 +196,12 @@ void CIFTileWnd::ReleaseTextures()
         if ( m_astrCornerName[i].size() )
         {
             ReleaseCachedTextureByName(m_astrCornerName[i]);
-            m_astrCornerName[i].assign("", 0);
+            m_astrCornerName[i].assign("", (size_t)0);
         }
         if ( m_astrEdgeName[i].size() )
         {
             ReleaseCachedTextureByName(m_astrEdgeName[i]);
-            m_astrEdgeName[i].assign("", 0);
+            m_astrEdgeName[i].assign("", (size_t)0);
         }
     }
 }
@@ -219,7 +219,7 @@ void CIFTileWnd::LoadCornerTextures(LString strTopLeft, LString strTopRight, LSt
         if ( m_astrCornerName[i].size() )
         {
             ReleaseCachedTextureByName(m_astrCornerName[i]);
-            m_astrCornerName[i].assign("", 0);
+            m_astrCornerName[i].assign("", (size_t)0);
         }
     }
     for ( int i = 0; i < PIECE_COUNT; ++i )
@@ -246,7 +246,7 @@ void CIFTileWnd::LoadEdgeTextures(LString strLeft, LString strTop, LString strRi
         if ( m_astrEdgeName[i].size() )
         {
             ReleaseCachedTextureByName(m_astrEdgeName[i]);
-            m_astrEdgeName[i].assign("", 0);
+            m_astrEdgeName[i].assign("", (size_t)0);
         }
     }
     // Unlike the corners, every edge name is looked up (an empty one too).

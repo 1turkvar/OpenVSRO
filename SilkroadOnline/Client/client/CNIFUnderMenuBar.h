@@ -136,11 +136,15 @@ private:
     // 0x60B850: use quick-bar slot nIndex by its kind (equipment skill, item, skill, action, COS
     // command).
     void UseShortcutSlot(int nIndex);
+public:   // CGInterface saves the default quick slots
     // 0x60BEA0: send quick-bar slot byIndex to the server (request 0x7158).
     void SendQuickSlotSave(BYTE byIndex);
+private:
 
-    // The item slot hosted by quick-bar slot nIndex.
+public:
+    // The item slot hosted by quick-bar slot nIndex (CIFExtQuickSlot links its cells to them).
     CIFSlotWithHelp* GetSlot(int nIndex) const;
+private:
 
     enum
     {

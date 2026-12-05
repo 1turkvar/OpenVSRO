@@ -1404,7 +1404,7 @@ void CIFSlotWithHelp::AppendMasteryHelp(CIFHelperBubbleWindow* pBubble)
     }
     if ( !strBonus.empty() )
         pBubble->AddTextLine(strBonus, 0, kColorRequirement, 0, 1);
-    strBonus.assign(L"", 0);
+    strBonus.assign(L"", (size_t)0);
 
     if ( byLevel < 120 )
     {
@@ -2158,7 +2158,7 @@ void CIFSlotWithHelp::UpdateItemCooldown(CSOItem* pItem)
         RenderCooldown(pDelays->GetRemainTime(16));
         return;
     }
-    if ( type.IsTypeId_3_3_3_2() )
+    if ( type.IsTypeId_3_3_3(2) )
     {
         RenderCooldown(pItem->GetRefItemId() == g_dwAutoMobItemRefObjId ? pDelays->GetRemainTime(17) : 0);
         return;
@@ -2340,7 +2340,7 @@ void CIFSlotWithHelp::RenderItemOverlays()
         const DWORD dwSkillId = GetHelpTargetId();
         if ( !dwSkillId )
             return;
-        CSkillData* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
+        const SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
         CSkillCoolTimeManager* pCoolTime = g_pCGInterface->m_pSkillCoolTime;   // 0x778BB0
         float fRatio = 0.0f;
         if ( (skillLists.IsSkillOrHigherKnown(dwSkillId)
@@ -3335,8 +3335,7 @@ namespace
         { L"honor",                 L"UIIT_STT_HONOR_TYPE" },
         { L"avatar_special_armlet", L"PARAM_NASRUN" },
     };
-    // The group of the avatar armlet stones: they have no degree line.
-    const wchar_t kAvatarArmletGroup[] = L"avatar_special_armlet";
+    // kAvatarArmletGroup (above): the group of the avatar armlet stones, they have no degree line.
     // The magic stone option whose targets are its fourth parameter (as for the attribute stones).
     const wchar_t kRepairOptionName[]  = L"MATTR_REPAIR";
 }
@@ -5057,7 +5056,7 @@ namespace
         const wchar_t* pszNameKey;
         const wchar_t* pszUnitKey;
     };
-    const SPaymentLine kPaymentLines[SPackagePaymentData::PAYMENT_DEVICE_COUNT] =
+    const SPaymentLine kPaymentLines[PAYMENT_DEVICE_COUNT] =
     {
         { L"%s : %I64d%s",  L"UIIT_STT_PRICE",                 L"UIIT_STT_GOLD"             },
         { L"%s : %I64d %s", L"UIIT_STT_SILKMALL_SILK",         L"UIIT_STT_ROLL_OF_CLOTH"    },
@@ -5229,7 +5228,7 @@ void CIFSlotWithHelp::AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble)
         return;
     const SPackagePaymentData payment = m_pPackageObject->GetPackage()->GetPaymentData();
     wchar_t szPayment[128];
-    for ( int nDevice = 0; nDevice < SPackagePaymentData::PAYMENT_DEVICE_COUNT; ++nDevice )
+    for ( int nDevice = 0; nDevice < PAYMENT_DEVICE_COUNT; ++nDevice )
     {
         if ( !(payment.dwDeviceMask & (1 << nDevice)) )
             continue;

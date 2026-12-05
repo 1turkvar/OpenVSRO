@@ -242,7 +242,7 @@ void CIFWhisperBlocking::RemoveBlockedName(LWString strName)
         pSlot->ClearBlockedName();
         CGWnd::ScheduleWindowDelete(pSlot);
         m_pList->RemoveItem(pSlot);
-        m_strSelected.assign(L"", 0);
+        m_strSelected.assign(L"", (size_t)0);
         m_mapSlots.erase(it);
         UpdateBlockedCount();
         return;

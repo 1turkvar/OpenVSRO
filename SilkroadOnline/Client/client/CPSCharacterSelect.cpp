@@ -1280,7 +1280,7 @@ void CPSCharacterSelect::CancelRename()
     if ( FindControl(CONTROL_NAME_IN_USE_WINDOW)->IsVisible() == 1 )
         return;
     ReturnToRow();
-    SetRenameDialogVisible(0, LWString(L"", 0));
+    SetRenameDialogVisible(0, LWString());
 }
 
 // 0x85E900
@@ -1572,7 +1572,7 @@ int CPSCharacterSelect::ReturnZeroForArgument(void* pMsgArg)
                 }
                 return 1;
             }
-            SetRenameDialogVisible(0, LWString(L""));
+            SetRenameDialogVisible(0, LWString());
             ReturnToRow();
             m_bListReceived = 0;
             RequestCharacterList();

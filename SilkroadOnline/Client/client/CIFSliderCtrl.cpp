@@ -3,7 +3,8 @@
 #include "CControler.h"                         // g_pControler: the cursor position
 #include "SGWndRuntimeClass.h"
 #include "CGInterface.h"
-#include "CTextureCache.h"                      // AcquireCachedTextureByName / ReleaseCachedTextureByName/n#include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "CTextureCache.h"                      // AcquireCachedTextureByName / ReleaseCachedTextureByName
+#include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <d3d9.h>                               // IDirect3DTexture9 / D3DSURFACE_DESC
 #include <new>                                  // placement new
 

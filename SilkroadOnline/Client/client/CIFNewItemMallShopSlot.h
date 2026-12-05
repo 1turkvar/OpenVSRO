@@ -132,7 +132,9 @@ private:
     void ClearVisibleItems();
     // 0x7E3660: back to the start view: the category bar cleared, no category selected, the column
     // view on page m_nHotColumnId of column 1, laid out again.
+public:   // CIFNewItemMall resets the shop view
     void ResetView();
+private:
     // 0x7E3090: the shop m_dwShopId has a shop tab with goods.
     BOOL IsCategoryAvailable();
     // 0x7E3220: the basket page (hidden), its id kept on pBasketTab.

@@ -408,7 +408,7 @@ void CIFQuickPartySlot::Clear()
     m_pHPGauge->m_fCurrent = 0.0f;
     m_pMPGauge->m_fCurrent = 0.0f;
     m_dwPlayerId = 0;
-    m_strName.assign(L"", 0);
+    m_strName.assign(L"", (size_t)0);
     m_dwModelId = 0;
     // BUG(CL-1940): the second mastery icon is hidden twice; the first one stays.
     m_pMastery2->SetVisible(0);

@@ -416,7 +416,7 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
         if (nPos >= 0)
             strFolder.resize(nPos + 1);
         else
-            strFolder.assign("", 0);
+            strFolder.assign("", (size_t)0);
     }
 
     int      nSection = 0;              // the current "#section" of the sectioned tables (3, 89)

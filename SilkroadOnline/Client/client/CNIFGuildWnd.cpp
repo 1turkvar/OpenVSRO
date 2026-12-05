@@ -1267,7 +1267,7 @@ void CNIFGuildWnd::OnMemberUpdate(DWORD dwMemberId, BYTE byFlags, CMsgStreamBuff
         }
         else
         {
-            pMember->strSiegeAuthority.assign(L"", 0);
+            pMember->strSiegeAuthority.assign(L"", (size_t)0);
             pMember->byAuthority = 0;
         }
         bRebuild = true;

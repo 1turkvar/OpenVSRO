@@ -115,7 +115,7 @@ void CIFBarWnd::ResetBarParts()
     for ( int nPart = 0; nPart < PART_COUNT; ++nPart )
     {
         m_apPartTex[nPart] = NULL;
-        m_astrPartName[nPart].assign("", 0);
+        m_astrPartName[nPart].assign("", (size_t)0);
         m_aPartSize[nPart].cx = 0;
         m_aPartSize[nPart].cy = 0;
         SIFVertex* pQuad = m_aPartQuad[nPart];
@@ -146,7 +146,7 @@ void CIFBarWnd::ReleaseTextures()
         if ( !m_astrPartName[nPart].empty() )
         {
             ReleaseCachedTextureByName(m_astrPartName[nPart]);
-            m_astrPartName[nPart].assign("", 0);
+            m_astrPartName[nPart].assign("", (size_t)0);
         }
     }
 }

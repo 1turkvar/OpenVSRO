@@ -137,8 +137,10 @@ protected:
     // The gauge shows 0.
     void ClearGauge();
 
+public:   // CNIFAlchemyWnd resets its powder slot too
     // The empty-slot picture of the alchemy slots.
     static const char* const s_szEmptySlotPicture;  // "interface\\skill\\skl_mastery_nothing.ddj"
+protected:
 
 public:
     CNIFGauge*                      m_pGauge;           // +0x084 the page's progress gauge (control 21)

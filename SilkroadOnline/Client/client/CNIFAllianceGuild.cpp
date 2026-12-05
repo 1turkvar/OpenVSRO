@@ -68,7 +68,7 @@ namespace
 // 0x57F810
 CNIFAllianceGuild::CNIFAllianceGuild()   // : CNIFFrame() (0x473600)
     : m_dwSelectedGuildId(0),
-      m_bySortMode(SORT_DEFAULT),
+      m_bySortMode(SORT_UNSORTED),
       m_dwSimpleMsgBoxId(0)
 {
 }
@@ -381,7 +381,7 @@ void CNIFAllianceGuild::RegisterSlot(CNIFAllianceSlot* pSlot)
 }
 
 // 0x57FFF0: SORT_BY_LEVEL walks the level multimap backwards (highest first, equal levels in reverse
-// insertion order); another mode above SORT_DEFAULT leaves the order and the mode as they are (after
+// insertion order); another mode above SORT_UNSORTED leaves the order and the mode as they are (after
 // clearing the shown list).
 void CNIFAllianceGuild::SortGuilds(BYTE bySortMode)
 {
@@ -408,7 +408,7 @@ void CNIFAllianceGuild::SortGuilds(BYTE bySortMode)
         for ( LMultiMap<BYTE, DWORD>::Type::reverse_iterator it = mapByLevel.rbegin(); it != mapByLevel.rend(); ++it )
             m_vecSortedGuildIds.push_back(it->second);
     }
-    else if ( bySortMode == SORT_DEFAULT )
+    else if ( bySortMode == SORT_UNSORTED )
     {
         m_vecSortedGuildIds = m_vecGuildIds;
     }

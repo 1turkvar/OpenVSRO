@@ -58,6 +58,7 @@ public:
 private:
     enum { CONTROL_LABEL = 216, CONTROL_COMBO = 217 };
     enum { COMBO_VISIBLE_ROWS = 5 };
+public:
     // SVideoOptionEntry::dwKind
     enum { KIND_SETTING = 0, KIND_PRESET = 1 };
 

@@ -1,4 +1,5 @@
 #include "CGFontCharManager.h"
+#include "GFXFileManager/FileManager.h"  // IFileManager (the media pack reader)
 #include "CGame.h"                // g_Game: the media pack (m_pMediaFM) and the client settings
 #include "CGFXMainFrame.h"        // g_pMainFrame->GetFontHandle
 #include "BSLib/BSDebug.h"        // BSAssertDialog (0x49E490)

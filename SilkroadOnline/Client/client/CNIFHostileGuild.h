@@ -99,7 +99,7 @@ private:
         CONTROL_NO_SELECTION    = 135,
         CONTROL_COMMUNITY_WAR   = 548      // the guild-war tab of the community window (CNIFGuildWar)
     };
-    enum { SORT_BY_NAME = 0, SORT_BY_WAR = 1, SORT_DEFAULT = 2 };
+    enum { SORT_BY_NAME = 0, SORT_BY_WAR = 1, SORT_UNSORTED = 2 };
     enum { MSGBOX_KIND_END_WAR = 102 };
 
     // 0x5BDDB0: fill the rows from the sorted war ids, starting at the scroll position.
@@ -129,7 +129,7 @@ public:
     CNIFButton*                        m_pEndWar;            // +0x7B0 control 53
     CNIFScrollBar*                     m_pScrollBar;         // +0x7B4 control 61
     DWORD                              m_dwSelectedWarId;    // +0x7B8
-    BYTE                               m_bySortMode;         // +0x7BC (ctor SORT_DEFAULT)
+    BYTE                               m_bySortMode;         // +0x7BC (ctor SORT_UNSORTED)
     BYTE                               abyReserved7BD[3];
     DWORD                              m_dw7C0;              // +0x7C0 (not touched)
     DWORD                              m_dwSimpleMsgBoxId;   // +0x7C4 the open confirmation box

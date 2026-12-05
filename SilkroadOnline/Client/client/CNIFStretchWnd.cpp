@@ -127,12 +127,12 @@ CNIFStretchWnd::~CNIFStretchWnd()
         if ( m_astrCornerName[i].size() )
         {
             ReleaseCachedTextureByName(m_astrCornerName[i]);
-            m_astrCornerName[i].assign("", 0);
+            m_astrCornerName[i].assign("", (size_t)0);
         }
         if ( m_astrEdgeName[i].size() )
         {
             ReleaseCachedTextureByName(m_astrEdgeName[i]);
-            m_astrEdgeName[i].assign("", 0);
+            m_astrEdgeName[i].assign("", (size_t)0);
         }
     }
     // The name strings, then ~CNIFWnd (0x46C690) - implicit.
@@ -374,7 +374,7 @@ void CNIFStretchWnd::LoadCornerTextures(LString strTopLeft, LString strTopRight,
         if ( m_astrCornerName[i].size() )
         {
             ReleaseCachedTextureByName(m_astrCornerName[i]);
-            m_astrCornerName[i].assign("", 0);
+            m_astrCornerName[i].assign("", (size_t)0);
         }
     }
     m_apCornerTex[CORNER_TOP_LEFT]     = AcquireCachedTextureByName(strTopLeft);
@@ -416,7 +416,7 @@ void CNIFStretchWnd::LoadEdgeTextures(LString strLeft, LString strTop, LString s
         if ( m_astrEdgeName[i].size() )
         {
             ReleaseCachedTextureByName(m_astrEdgeName[i]);
-            m_astrEdgeName[i].assign("", 0);
+            m_astrEdgeName[i].assign("", (size_t)0);
         }
     }
     m_apEdgeTex[EDGE_LEFT]   = AcquireCachedTextureByName(strLeft);

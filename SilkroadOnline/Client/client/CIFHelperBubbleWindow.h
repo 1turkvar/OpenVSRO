@@ -4,8 +4,8 @@
 #include <stddef.h>           // offsetof
 #include "BSLib/PoolStl.h"    // LWString
 #include "CIFStretchWnd.h"
+#include "CIFTextBox.h"      // m_pTextBox (the users size it through the bubble)
 
-class CIFTextBox;
 
 // CIFHelperBubbleWindow (RTTI .?AVCIFHelperBubbleWindow@@): the tooltip bubble of the game interface
 // (one instance, CGInterface+0x730). A CIFStretchWnd frame around a text box; the layout

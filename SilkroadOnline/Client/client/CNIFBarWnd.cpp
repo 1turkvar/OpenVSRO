@@ -90,7 +90,7 @@ void CNIFBarWnd::ResetParts()
     for ( int nPart = 0; nPart < PART_COUNT; ++nPart )
     {
         m_apPartTexture[nPart] = NULL;
-        m_astrPartTexture[nPart].assign("", 0);
+        m_astrPartTexture[nPart].assign("", (size_t)0);
         m_aPartSize[nPart].cx = 0;
         m_aPartSize[nPart].cy = 0;
         for ( int nCorner = 0; nCorner < 4; ++nCorner )
@@ -115,7 +115,7 @@ void CNIFBarWnd::ReleasePartTextures()
         if ( !m_astrPartTexture[nPart].empty() )
         {
             ReleaseCachedTextureByName(m_astrPartTexture[nPart]);
-            m_astrPartTexture[nPart].assign("", 0);
+            m_astrPartTexture[nPart].assign("", (size_t)0);
         }
     }
 }

@@ -1,4 +1,5 @@
 #include "CNIFUnderMenuBar.h"
+#include "ClientOptions.h"                      // CLIENT_HOTKEY_COUNT
 #include "CIFCOSManager.h"
 #include "CIFAction.h"
 #include "CIFMainPopup.h"

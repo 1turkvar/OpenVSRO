@@ -841,7 +841,7 @@ char CPSTitle::OnCreate(int nParam)
     if ( ReadRegistryString(HKEY_CURRENT_USER, kRegistryKey, kRecentServerValue, abyRecentServer, &cbRecentServer) )
         MultiToWide(reinterpret_cast<LPCSTR>(abyRecentServer), &g_Game.m_settings.strRecentServer);
     else
-        g_Game.m_settings.strRecentServer.assign(kEmptyText, 0);
+        g_Game.m_settings.strRecentServer.assign(kEmptyText, (size_t)0);
     FindControl(CONTROL_CHANNEL_TEXT)->SetText(m_strSelectedChannel.c_str());
     static_cast<CIFStatic*>(FindControl(CONTROL_CHANNEL_EXPLANATION))->SetTextFormatted(
         GetUiText(L"UILM_MSG_SELECTED_CHANNEL_EXPLANATION"), m_strSelectedChannel.c_str());
@@ -1111,7 +1111,7 @@ void CPSTitle::SelectServerByName(const wchar_t* pszName)
     else
     {
         FindControl(CONTROL_SERVER_NAME)->SetText(kEmptyText);
-        g_Game.m_settings.strRecentServer.assign(kEmptyText, 0);
+        g_Game.m_settings.strRecentServer.assign(kEmptyText, (size_t)0);
         pList->SetSelectedRow(-1);
     }
 }

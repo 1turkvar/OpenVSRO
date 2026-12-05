@@ -113,7 +113,9 @@ private:
     typedef LList<CNIFWnd*>::Type                       WndList;
     typedef LMap<DWORD, CNIFWnd*>::Type                 WndById;
     typedef LList<CNIFWorldMapGuideSubSlot*>::Type      SubSlotList;
+public:   // CNIFWorldMap walks the guides
     typedef LMap<DWORD, CWorldMapGuideData*>::Type      GuideByKey;
+private:
 
 public:
     CNIFWorldMapGuideMainSlot*  m_pCurrentMainSlot;     // +0x78C the main slot being filled (Create*Entries)

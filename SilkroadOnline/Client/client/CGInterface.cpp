@@ -228,6 +228,7 @@ namespace
     const DWORD TIMER_CAMERA_TWEEN_A   = 4;
     const DWORD TIMER_CAMERA_TWEEN_B   = 5;
     const DWORD TIMER_22               = 22;
+    const DWORD TIMER_23               = 23;      // SetTimer23 / OnTimer: the counter decrements
     const DWORD TIMER_ITEM_MOVE_PENDING = 10;    // SetItemMovePending: the answer wait
     const DWORD ITEM_MOVE_PENDING_MS   = 3000;
     const int  CONTROL_PLAYER_MINI_INFO = 11;
@@ -754,7 +755,6 @@ void CGInterface::SendMessageType14ForItem(DWORD dwItemId, DWORD dwValue)
 // 0x7792E0
 void CGInterface::SetTimer23(BYTE bOn)
 {
-    const DWORD TIMER_23 = 23;
     if ( bOn )
         AddTimer(TIMER_23, 1000);
     else
@@ -5469,7 +5469,6 @@ namespace
     const WORD  kOpRebirth             = 0x3053;
     const WORD  kOpRequestAnswer       = 0x3080;   // {1, answer} / {2, WORD refusal text}
     const WORD  kOpRebirthAtNpc        = 0x7059;   // the set-rebirth-point answer {DWORD NPC}
-    const BYTE  kActionPickUp          = 2;        // request 0x7074 {1, 2, 1, item}
 
     const int   kMallKindItemMall      = 12;       // SendBuyItemMallItem handles only this kind
     const BYTE  kItemOpBuyMallItem     = 24;       // SItemOperation::byOperation
@@ -6244,6 +6243,7 @@ BOOL CGInterface::HandleTargetingMouseWheel(int nKeys, int nDelta, int x, int y)
 namespace
 {
     const DWORD NIF_TARGET_MENU            = 174;   // res_ui\targetmenu.2dt (the right-click menu)
+    const int   DRAG_CANCEL_PIXELS         = 5;
     const int   CAMERA_MODE_QUARTER        = 2;     // the quarter view keeps its pitch
     const int   MOUSE_BUTTON_RIGHT         = 1;     // CControler::IsMouseButtonDown
     const int   MOUSE_BUTTON_MIDDLE        = 2;
@@ -6722,7 +6722,7 @@ BOOL CGInterface::HandleTargetingKeyUp(int nChar, int nRepCnt, DWORD dwFlags)
         SetTargetingMode(0);
         break;
     case 2:
-        g_pCGInterface->ClearPendingObjectList();
+        g_pCGInterface->ClearTargetHighlights();
         SetTargetingMode(0);
         break;
     default:
@@ -7312,7 +7312,6 @@ namespace
     const BYTE  MOVE_FLAG_TURN_RIGHT       = 32;
     const int   COMMAND_CAPTURE_MODE       = 'V';   // TranslateHotkeyToCommand results
     const int   COMMAND_ITEM_NAMES         = 'Z';
-    const int   DRAG_CANCEL_PIXELS         = 5;
 
     // 0x78DA50 (free, index UpdateAxisVelocity): one axis of the debug camera: the velocity grows
     // towards 1 while only bPositive is held, towards -1 while only bNegative is held, and falls back to
@@ -8242,7 +8241,7 @@ void CGInterface::ApplyOptionMask(DWORD dwMask, int /*nUnused*/, const LVector<S
     DWORD dwBit = 1;
     for ( int i = 0; i < ABNORMAL_STATE_COUNT; ++i, dwBit <<= 1 )
     {
-        strKey.assign(L"", 0);
+        strKey.assign(L"", (size_t)0);
         if ( dwMask & dwBit )
         {
             const SAbnormalState state = (*pSlots)[i];

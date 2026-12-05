@@ -1,4 +1,5 @@
 #include "CIFStoreForPackage.h"
+#include "TypeID.h"                             // STypeID
 #include "CIFCOSManager.h"
 #include "CIFCOSStatus.h"
 #include "CIFMainPopup.h"
@@ -653,7 +654,7 @@ char CIFStoreForPackage::DefaultReject(CGWnd* pSource, int /*arg2*/, int /*nDept
             pSlot->SetAlpha(255);
             return 1;
         }
-        if ( pRecord->IsTypeId_3_2_3_1() && pItem->m_dwGoldAmount != 0 && pItem->m_dwGoldAmount != (DWORD)-1 )
+        if ( STypeID(pRecord->wTypeBits).IsTypeId_3_2_3_1() && pItem->m_dwGoldAmount != 0 && pItem->m_dwGoldAmount != (DWORD)-1 )
         {
             ShowSysMsg(SYSMSG_CHANNEL_ITEM, SYSMSG_COS_HAS_GOLD);
             pSlot->SetAlpha(255);

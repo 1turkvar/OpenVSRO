@@ -1,7 +1,8 @@
 #include "CIFButton.h"
 #include "SGWndRuntimeClass.h"
 #include "CGInterface.h"
-#include "CTextureCache.h"                      // AcquireCachedTextureByName / ReleaseCachedTextureByName/n#include "CGEffSoundBody.h"                     // g_pSoundBody (snd_button_click)
+#include "CTextureCache.h"                      // AcquireCachedTextureByName / ReleaseCachedTextureByName
+#include "CGEffSoundBody.h"                     // g_pSoundBody (snd_button_click)
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <math.h>                               // sqrt
@@ -39,7 +40,7 @@ namespace
 // 0x656490
 CIFButton::CIFButton()   // : CIFStatic() (0x64D5F0)
 {
-    m_strDisabledName.assign("", 0);
+    m_strDisabledName.assign("", (size_t)0);
     m_byState = 0;
     m_by1B8 = 0;
     m_savedPrimaryTexture = NULL;

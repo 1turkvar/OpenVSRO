@@ -359,11 +359,6 @@ public:
     // 0x820450 (index SendGuildWarResponse): request 0x3080 {1, bAccept}, answer the guild war request
     // (the job ids are not sent); the hostile-guild tab's +0x78C flag is set.
     void SendGuildWarResponse(DWORD dwOverlappedJobId, DWORD dwSenderJid, BYTE bAccept);
-    // 0x8214F0 (index SendReinforcementSlots): request 0x7150 {byCount, the slots + 13}.
-    void SendReinforcementSlots(BYTE byCount, const BYTE* pbySlots);
-    // 0x8215F0 (index SendAdvancedReinforcementSlots): request 0x7151 {kind (2: 5, 1: 4, else none),
-    // byCount, the slots + 13}.
-    void SendStoneReinforcementSlots(BYTE byCount, const BYTE* pbySlots, BYTE byKind);
     // 0x822A30 (index SendGrantMagicAttribute): request 0x34A9 {the inventory slot + 13, *pText (narrow)}.
     void SendGrantMagicAttribute(BYTE bySlot, const LWString* pText);
     // 0x822B70 (index SendPacket74D4): request 0x74D4 {dwArg} (CNIF 0x569DD0).

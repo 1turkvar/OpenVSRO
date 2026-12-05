@@ -42,7 +42,7 @@ public:
     // 0x660400: deleting destructor (slot 2, flags 1) on a non-null object.
     static void DestroyObject(CIFLoading* pObject);
 
-private:
+public:
     DWORD m_dwReserved36C;   // +0x36C never initialised or read by the class
 
 private:

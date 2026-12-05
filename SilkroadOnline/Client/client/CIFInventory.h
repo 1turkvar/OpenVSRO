@@ -182,8 +182,10 @@ public:
 private:
     // 0x6AF530: a new item dialog (CIFMessageBox 308 x 148 in the main popup), centred.
     void      CreateItemDialog();
+public:   // CGInterface closes it
     // 0x6AEF20: delete the item dialog.
     void      DestroyItemDialog();
+private:
     // The tab button nTab (inlined in InitializeInventory / SetSlotCount): the first tab is a long tab
     // (selected), the extension tabs short ones; NULL when the window could not be created.
     CIFSelectableArea* CreateTab(int nTab);

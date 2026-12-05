@@ -273,8 +273,10 @@ private:
     // 0x6FD3E0: the teleport targets of the NPC's teleport, each with its fee (taxed), numbered from
     // *pIndex; then the "end" line.
     void ShowTeleportList(int* pIndex);
+public:   // the network handlers show the job answers
     // 0x6FDD40: the job outcome text (nValue gold) and its lines.
     void ShowJobOutcome(int* pIndex, int nValue);
+private:
     // 0x6FDEB0: the job menu of the job byJobType from nIndex. Returns the next number.
     int  AddJobMenuOptions(int nIndex, BYTE byJobType);
 public:

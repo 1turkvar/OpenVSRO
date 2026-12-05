@@ -3,6 +3,7 @@
 #include "CNIFUnderMenuBar.h"                   // the bar is laid out from it; its skill shortcuts
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CMessageBoxManager.h"
+#include "CIFMessageBox.h"                      // MSGBOX_COS_CLEAN
 #include "CICPlayer.h"                          // g_pLocalPlayer, g_dwLocalPlayerGID
 #include "CICUser.h"
 #include "CICCos.h"

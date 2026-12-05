@@ -95,12 +95,12 @@ CIFBubbleFrame::~CIFBubbleFrame()
         if ( m_astrCornerName[i].size() )
         {
             ReleaseCachedTextureByName(m_astrCornerName[i]);
-            m_astrCornerName[i].assign("", 0);
+            m_astrCornerName[i].assign("", (size_t)0);
         }
         if ( m_astrEdgeName[i].size() )
         {
             ReleaseCachedTextureByName(m_astrEdgeName[i]);
-            m_astrEdgeName[i].assign("", 0);
+            m_astrEdgeName[i].assign("", (size_t)0);
         }
     }
     // The name strings - implicit.

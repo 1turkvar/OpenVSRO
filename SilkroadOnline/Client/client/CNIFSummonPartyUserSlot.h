@@ -6,7 +6,7 @@
 
 class CNIFStatic;
 struct SGWndRuntimeClass;
-struct SSummonPartyEntry;
+#include "SSummonPartyEntry.h"   // IsSummonable reads byState
 
 // CNIFSummonPartyUserSlot (RTTI .?AVCNIFSummonPartyUserSlot@@, sriflib layout): one party member row
 // of the party summon window (CNIFSummonPartyUserWnd, the row's parent): the name, the summon state,

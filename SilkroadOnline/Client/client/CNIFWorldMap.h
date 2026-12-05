@@ -22,6 +22,10 @@ struct SMapOverlay;           // SMapOverlay.h
 struct SMapMarker;            // SMapMarker.h
 struct SCustomMapTile;        // SCustomMapTile.h
 struct SGuildMarkGroup;       // SGuildMarkGroup.h
+class CIFHelperBubbleWindow;
+class CIGIDObject;
+struct SEventZoneRecord;       // CGlobalDataManager.h
+struct SStructNameRecord;      // CGlobalDataManager.h
 
 // CNIFWorldMap (RTTI .?AVCNIFWorldMap@@, sriflib; source NIFWorldMap.cpp): the world map window
 // (NIF 28): the world overview (33 x 11 tiles map_world_<x>x<z>.ddj), the local maps, the dungeon maps

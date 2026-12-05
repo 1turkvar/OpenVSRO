@@ -1,4 +1,6 @@
 #include "Landscape/MapEngine/SWorld.h"          // ComputeRegionPositionDelta (first: winsock2.h)
+#include "CIFTextBox.h"                         // the helper bubble's text box
+#include "IFTText.h"                            // IsPointInRect (0xB35290)
 #include "NavMesh_new/RegionManagerBody.h"      // SNavCallBack (the event zones' objects)
 #include "CIFWorldMap.h"
 #include "CNIFWorldMap.h"                       // the shared marker helpers (FindMarkerById, SetMarkerPlace, SelectStructurePicture)

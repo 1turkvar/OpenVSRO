@@ -83,8 +83,10 @@ private:
     enum { RIGHT_LIMITED = 0x04, MAX_LIMITED_HOLDERS = 12 };
     enum { OPCODE_GRANT_RIGHTS = 0x7104 };
 
+public:   // CNIFGuildWnd
     // 0x5AC8D0: fill the rows from the member ids at the scroll position.
     void RefreshRows();
+private:
     // 0x5ACE60: request 0x7104 with BYTE count, then (DWORD member id, DWORD rights) for every member
     // whose edited rights differ from its stored ones; nothing when none changed.
     void SendChangedRights();

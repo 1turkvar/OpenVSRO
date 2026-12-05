@@ -17,6 +17,7 @@
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "CGame.h"                              // g_Game.m_settings
 #include "Data/CCharacterData.h"                // SCharacterRecord
+#include "Data/CItemData.h"                     // SItemRecord
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree

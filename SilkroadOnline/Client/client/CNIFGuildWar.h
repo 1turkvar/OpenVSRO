@@ -130,6 +130,7 @@ private:
 
     // 0x5AD780: one second off the selected war's time left, shown as "hh : mm : ss".
     void TickTimeLeft();
+public:   // CNIFGuildWnd refreshes the tab
     // 0x5AF160: show the details of war dwWarId (0: the selected one), or the "no selection" text.
     void RefreshSelectedInfoPanel(DWORD dwWarId);
     // 0x5B1720: fill the war rows from m_vecWarIds (the rest are cleared).
@@ -137,6 +138,7 @@ private:
     // 0x5B3100: copy the guild's member ids, order them by bySortMode into m_vecSortedMemberIds, set
     // the member scroll range.
     void SortContributions(BYTE bySortMode);
+private:
 
 public:
     DWORD                                   m_dwSelectedWarId;        // +0x78C
