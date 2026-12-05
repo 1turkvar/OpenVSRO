@@ -29,6 +29,7 @@
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "CIFStretchWnd.h"                      // the notice lines' frames (LoadEdgeTextures)
 #include "CIFHelperBubbleWindow.h"
+#include "CIFStoreForPackage.h"                   // the NPC store (window 15)
 #include "CGFXVideo3d.h"                        // g_pCamera
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGameProcessView.h"                   // g_pGameProcess (0x00EED870)
@@ -224,7 +225,7 @@ namespace
 
     // The window ids: m_windows keys (CGInterface::FindValueByKey) and the g_NInterfaceResource panels.
     const int   WND_EVENT_VALUE_16         = 16;   // the window whose value some scrolls send (GetWnd16Value)
-    const int   WND_NPC_STORE              = 15;   // CIFStore
+    const int   WND_NPC_STORE              = 15;   // CIFStoreForPackage
     const int   WND_STORAGE                = 19;   // CIFStorageRoom
     const int   WND_MAGIC_STATE_22         = 22;   // CIFMagicStateBoard
     const int   WND_23                     = 23;
@@ -4489,10 +4490,6 @@ void CGInterface::UpdateFollowCamera()
 extern CIGIDObject* (__cdecl* PickObjectAtScreenPosition)(int x, int y, int nFlags);              // 0x78EE20
 // 0x704050 (CIF_NPCWindow, index GetNpcName): the localized name of the NPC the window talks with.
 extern const LWString* (__thiscall* CIF_NPCWindow_GetNpcName)(CGWnd* pNpcWnd);                     // 0x704050
-// 0x6D2A90 (CIFStore, index SetTitleText): the store's title text.
-extern void  (__thiscall* CIFStore_SetTitleText)(CIFWnd* pStore, const LWString* pstrTitle);       // 0x6D2A90
-// 0x6D4670 (CIFStore, index UpdateSellAllButtonForCos): leave the COS trade mode of the store.
-extern void  (__thiscall* CIFStore_LeaveCosTrade)(CIFWnd* pStore);                                  // 0x6D4670
 // 0x811130 / 0x811310 (CIFCOSManager): activate the owned COS of type byType (FALSE: none) / give the
 // active COS the command byCommand with the argument byArg.
 extern BYTE  (__thiscall* CIFCOSManager_SelectCOSByType)(CIFWnd* pWnd, BYTE byType);                // 0x811130
@@ -4523,8 +4520,6 @@ namespace
 
     // Window 16's dword at +0x36C (inline 0x778120): clicking the selected target attacks it.
     struct SClickOptionWnd16View { BYTE abyIFWnd[0x36C]; DWORD bAttackOnReselect; };
-    // CIFStore's (window 15) COS trade fields (inline 0x6D29C0 / 0x6D29D0).
-    struct SStoreTradeView { BYTE abyIFWnd[0x25F0]; BYTE bCosTradeMode; BYTE abyPad[3]; DWORD dwCosTradeId; };
 
     // The local player wears a PVP cape (GetPvpCape not 0xFF / 0).
     bool LocalPlayerHasPvpCape()
@@ -4771,7 +4766,7 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
             }
             pTradeWnd = m_windows.FindValueByKey(WND_NPC_STORE, true);
             pTradeWnd->SetVisible(1);
-            CIFStore_SetTitleText(pTradeWnd, CIF_NPCWindow_GetNpcName(m_pWnd30));
+            static_cast<CIFStoreForPackage*>(pTradeWnd)->SetTitleText(*CIF_NPCWindow_GetNpcName(m_pWnd30));
             POINT pt;
             pTradeWnd->GetPosition(&pt);
             pTradeWnd->MoveToAlias(pt.x, pt.y);
@@ -4783,15 +4778,14 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
     }
 
     // Close: a trade COS still trading at the shop keeps it open behind the trade-shop warning.
-    CIFWnd* pStore = m_windows.FindValueByKey(WND_NPC_STORE, true);
-    SStoreTradeView* pStoreView = reinterpret_cast<SStoreTradeView*>(pStore);
+    CIFStoreForPackage* pStore = static_cast<CIFStoreForPackage*>(m_windows.FindValueByKey(WND_NPC_STORE, true));
     CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
     SCOSInfo* pCos = pCosData->FindCos(pCosData->m_dwCurrentCosId);
-    if ( !pCos || !pStoreView->dwCosTradeId || !pStoreView->bCosTradeMode || !SCOSInfo_GetInventoryFlag(pCos)
+    if ( !pCos || !pStore->HasTradeGoods() || !pStore->IsCosTradeMode() || !SCOSInfo_GetInventoryFlag(pCos)
          || CIFMagicStateBoard_HasState(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true),
                                         kMagicStateTradeMode, 0) )
     {
-        CIFStore_LeaveCosTrade(pStore);
+        pStore->UpdateSellAllButtonForCos();
         SendNpcCloseRequest();
         return;
     }

@@ -34,6 +34,7 @@
 #include "SSiegeItemForgeEntry.h"
 #include "CSOPackageItem.h"                      // the package object (AppendItemPriceInfo)
 #include "Data/CRefPackageItemData.h"
+#include "CIFStoreForPackage.h"                   // FindItemPrice (the market price of trade goods)
 #include "Data/SPackagePaymentData.h"
 #include "CCharacterDependentData.h"             // g_charDependentData (guild roles, party)
 #include "SPartyInfo.h"
@@ -4407,9 +4408,6 @@ extern __int64 (__thiscall* CIFNPCTalk_GetDiscountedPrice)(CIFNPCTalk* pTalk, __
                                                            bool bIncrease);                           // 0x6FC910
 // 0x6B97E0 (CIFStall, index IsOwnStall): the stall belongs to the local player.
 extern bool (__thiscall* CIFStall_IsOwnStall)(CIFWnd* pStall);                                       // 0x6B97E0
-// 0x6D45A0 (CIFStoreForPackage, index FindItemPrice): the market price of the item dwRefObjId (map
-// +0x7C4); -1 when it has none.
-extern __int64 (__thiscall* CIFStoreForPackage_FindItemPrice)(CIFWnd* pStore, DWORD dwRefObjId);      // 0x6D45A0
 
 namespace
 {
@@ -4609,7 +4607,7 @@ void CIFSlotWithHelp::AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble)
             {
                 // the market price and condition
                 CIFWnd* pStore = g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_15, true);
-                __int64 n64Unit = CIFStoreForPackage_FindItemPrice(pStore, pRecord->dwID);
+                __int64 n64Unit = static_cast<CIFStoreForPackage*>(pStore)->FindItemPrice(pRecord->dwID);
                 if ( pTalk )
                     n64Unit = (DWORD)CIFNPCTalk_GetDiscountedPrice(pTalk, n64Unit, false);
                 if ( n64Unit == -1 )
