@@ -50,6 +50,37 @@ bool SPlayerSkillLists::IsSkillOrHigherKnown(DWORD dwSkillId)
     return false;
 }
 
+// 0x9C0C80
+bool SPlayerSkillLists::HasRequiredMastery(DWORD dwSkillId)
+{
+    SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
+    if ( skills.find(dwSkillId) != skills.end() )
+        return false;
+    EntryMap::iterator itMastery = masteries.find(pSkill->adwReqCommonMastery[0]);
+    if ( itMastery == masteries.end() )
+        return false;
+    SSkillListEntry* pMastery = itMastery->second;
+    return pMastery && pSkill->abyReqCommonMasteryLevel[0] <= pMastery->byLevel;
+}
+
+// 0x9C0E30
+int SPlayerSkillLists::GetWithdrawableLevelCount(DWORD dwSkillId)
+{
+    SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
+    BYTE byRequiredLevel = 0;
+    for ( EntryMap::iterator it = skills.begin(); it != skills.end(); ++it )
+    {
+        SSkillRecord* pLearned = SkillRecordOf(it->second);
+        for ( int i = 0; i < 3; ++i )
+        {
+            if ( pLearned->adwReqLearnSkill[i] == pSkill->dwGroupID
+              && byRequiredLevel <= pLearned->abyReqLearnSkillLevel[i] )
+                byRequiredLevel = pLearned->abyReqLearnSkillLevel[i];
+        }
+    }
+    return pSkill->byBasicLevel - byRequiredLevel;
+}
+
 // 0x9C0F40
 DWORD SPlayerSkillLists::FindSkillByGroup(DWORD dwGroupId)
 {
@@ -86,6 +117,15 @@ void SPlayerSkillLists::AddSkill(DWORD dwSkillId)
         __debugbreak();
     CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId);
     skills.insert(EntryMap::value_type(dwSkillId, NewSkillEntry(dwSkillId, pSkill)));
+}
+
+// 0x9C1370
+int SPlayerSkillLists::GetTotalMasteryLevel()
+{
+    int nTotal = 0;
+    for ( EntryMap::iterator it = masteries.begin(); it != masteries.end(); ++it )
+        nTotal += it->second->byLevel;
+    return nTotal;
 }
 
 // 0x9C15D0

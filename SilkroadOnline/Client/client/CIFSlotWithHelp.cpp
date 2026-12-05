@@ -1,5 +1,5 @@
 #include "CIFSlotWithHelp.h"
-#include "SSkillWndView.h"              // the skill window's learned masteries / skills
+#include "CIFSkill.h"                  // the skill window's learned masteries / skills
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
@@ -1338,7 +1338,7 @@ void CIFSlotWithHelp::AppendMasteryHelp(CIFHelperBubbleWindow* pBubble)
 
     // The mastery level the skill window keeps (the original reads through a NULL entry when the
     // mastery is missing).
-    SSkillListEntry* pProgress = g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.FindMastery(dwMasteryId);
+    SSkillListEntry* pProgress = g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.FindMastery(dwMasteryId);
     BYTE byLevel = pProgress->byLevel;
     SMasteryRecord* pMastery = g_GlobalDataManager.FindMasteryData(dwMasteryId)->GetData();
 
@@ -1777,10 +1777,10 @@ void CIFSlotWithHelp::RefreshSlotTexture()
     CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(GetHelpTargetId());
     if ( pSkill )
     {
-        if ( g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.IsSkillOrHigherKnown(pSkill->GetRecord()->dwID) )
+        if ( g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.IsSkillOrHigherKnown(pSkill->GetRecord()->dwID) )
         {
             // The learned level of the skill's line, when it is higher.
-            DWORD dwLearned = g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.FindSkillByGroup(
+            DWORD dwLearned = g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.FindSkillByGroup(
                 pSkill->GetRecord()->dwGroupID);
             CSkillData* pLearned = g_GlobalDataManager.FindSkillDataOnDemand(dwLearned);
             CSkillData* pShown = pSkill;
@@ -2268,7 +2268,7 @@ void CIFSlotWithHelp::RenderItemOverlays()
          || (GetSlotKind() == SLOT_KIND_QUICKBAR && GetSubKind() == SLOT_KIND_SKILL_2)
          || GetSubKind() == SLOT_KIND_SKILL )
     {
-        SPlayerSkillLists& skillLists = g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists;
+        SPlayerSkillLists& skillLists = g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists;
         const DWORD dwSkillId = GetHelpTargetId();
         if ( !dwSkillId )
             return;
@@ -3598,7 +3598,7 @@ void CIFSlotWithHelp::AppendSkillDetails(CIFHelperBubbleWindow* pBubble)
         return;
 
     SMasterySlotTable* pSlotTable  = g_GlobalDataManager.FindMasterySlotTable(pRecord->adwReqCommonMastery[0]);
-    SPlayerSkillLists* pSkillTree = &g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists;
+    SPlayerSkillLists* pSkillTree = &g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists;
     DWORD dwColor = kColorWhite;   // the original's colour variable starts at -1
 
     if (pRecord->byBasicLevel != 1 || pSkillTree->IsSkillOrHigherKnown(dwSkillId))

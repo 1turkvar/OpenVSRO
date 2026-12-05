@@ -4,6 +4,7 @@
 #include "CIFWnd.h"
 
 struct SGWndRuntimeClass;
+class CIFSkillSlot;
 
 // CIFEquipSkillSlotWnd (RTTI .?AVCIFEquipSkillSlotWnd@@, IFEquipment.cpp): the skill strip of the
 // equipment window (control 500 of CIFEquipment, resinfo\ifequipskillslotwnd.txt): four skill slots
@@ -57,7 +58,7 @@ public:
     };
 
 public:
-    CIFWnd*     m_apSkillSlots[SKILL_SLOT_COUNT];   // +0x36C the CIFSkillSlot controls 1..4
+    CIFSkillSlot* m_apSkillSlots[SKILL_SLOT_COUNT]; // +0x36C controls 1..4
     CIFWnd*     m_apFrames[SKILL_SLOT_COUNT];       // +0x37C controls 21..24
 
 private:
