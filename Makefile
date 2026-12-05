@@ -1810,6 +1810,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButtonPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButtonTree.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBltImage.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASChatView.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestHelp.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestResult.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestService.obj \
