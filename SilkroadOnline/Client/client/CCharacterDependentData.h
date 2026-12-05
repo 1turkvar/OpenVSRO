@@ -19,6 +19,7 @@
 #include "SPartyMemberPacket.h"
 
 class CIGIDObject;
+class CMsgStreamBuffer;
 
 // CCharacterDependentData: the data of the logged-in character that the server streams after the
 // character select (party, party matching, guild, alliance, hostile guilds, votes, friends, stored
@@ -210,10 +211,27 @@ public:
     STrainingCampValue* FindTrainingCampValue(DWORD dwKey);                             // 0x997E40
     void          AddTrainingCampMemberValue(DWORD dwKey, DWORD dwValue);               // 0x999960
 
-    // Not ported yet (bodies dumped in work/GPT_tmp, see the queue note): ReadGuildData 0x9965E0,
-    // ReadFriends 0x9993B0, ReadStoredEntries 0x9976A0, ReadAllianceGuilds 0x99A810,
-    // ReadHostileGuilds 0x99AB20, ReadTrainingCampMembers 0x999550, ReadTrainingCampData 0x99ACE0,
-    // ReadVoteResult 0x99D920.
+    // --- packet readers (the strings arrive narrow and are converted) -----------------------------
+    // 0x9965E0: the guild header (id, name, the texts +0x50 / +0x6C, ...), its members (the member
+    // whose by25 is 0 also names the guild master) and its votes.
+    void          ReadGuildData(CMsgStreamBuffer* pMsg);
+    // 0x9993B0: the friend list (count byte, then id / name / model / status).
+    void          ReadFriends(CMsgStreamBuffer* pMsg);
+    // 0x9976A0: the stored entries; sets m_bStoredEntriesLoaded.
+    void          ReadStoredEntries(CMsgStreamBuffer* pMsg);
+    // 0x99A810: the union ids (+0x248 / +0x244), the alliance master and the alliance guilds (their
+    // emblems registered with the guild manager).
+    void          ReadAllianceGuilds(CMsgStreamBuffer* pMsg);
+    // 0x99AB20: the hostile guild wars (an empty war record is skipped).
+    void          ReadHostileGuilds(CMsgStreamBuffer* pMsg);
+    // 0x999550: the training camp members (at most 8).
+    void          ReadTrainingCampMembers(CMsgStreamBuffer* pMsg);
+    // 0x99ACE0: the training camp header, then its members.
+    void          ReadTrainingCampData(CMsgStreamBuffer* pMsg);
+    // 0x99D920: the result of a guild vote (its choices appended).
+    void          ReadVoteResult(CMsgStreamBuffer* pMsg);
+    // 0x987100
+    void          SetAllianceMasterGuildId(DWORD dwGuildId) { m_dwAllianceMasterGuildId = dwGuildId; }
 
 public:
     SPartyInfo                                      m_party;                   // +0x020

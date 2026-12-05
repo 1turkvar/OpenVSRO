@@ -11,6 +11,9 @@
 #include "CICharactor.h"            // GetStealthKind (the life state)
 #include "CTextStringManager.h"     // g_TextStringManager (the fortress role titles)
 #include "WStringFromQuotedLine.h"
+#include "MsgStreamBuffer.h"        // the packet readers
+#include "SGuildVote.h"
+#include "SGuildVoteChoice.h"
 
 // 0x00EEEBD8: the one instance (CRT initialiser 0xD75D85, atexit destructor 0xD7CD30).
 CCharacterDependentData g_charDependentData;
@@ -18,6 +21,7 @@ CCharacterDependentData g_charDependentData;
 namespace
 {
     const char s_szFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\CharacterDependentData.cpp";
+    const char s_szVoteFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\CharacterDependentData_Vote.cpp";
 
     // The member functions of the party list assert a named member at the given source line; two
     // of the original texts spell it "Incorrent".
@@ -46,6 +50,9 @@ extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, 
 // 0x98E120 (free, index name ComputeRankFromValue; unported): the last call of AddTrainingCampMember,
 // on the new member.
 extern int ComputeRankFromValue(STrainingCampMember* pMember);                                 // 0x98E120
+// The guilds at war (a DWORD set at 0x00EEDC04, owner unresolved; ReadHostileGuilds inserts the local
+// guild).
+extern LSet<DWORD>::Type g_guildWarMap;   // 0x00EEDC04
 
 // 0x99C1C0: the members construct themselves (the party, the party matching manager, the dungeon
 // block set, the guild, the containers); the scalars below are the original's explicit stores.
@@ -1333,6 +1340,294 @@ void CCharacterDependentData::AddTrainingCampMemberValue(DWORD dwKey, DWORD dwVa
     pValue->dwKey   = dwKey;
     pValue->dwValue = dwValue;
     m_mapCampValues.insert(LMap<DWORD, STrainingCampValue*>::Type::value_type(dwKey, pValue));
+}
+
+// --- packet readers --------------------------------------------------------------------------------
+
+// 0x9965E0
+void CCharacterDependentData::ReadGuildData(CMsgStreamBuffer* pMsg)
+{
+    DWORD   dwGuildId = 0;
+    LString strName;
+    BYTE    by05 = 0;
+    DWORD   dw0C = 0;
+    LString strText50;
+    LString strText6C;
+    *pMsg >> dwGuildId;
+    *pMsg >> strName;
+    *pMsg >> by05;
+    *pMsg >> dw0C;
+    *pMsg >> strText50;
+    *pMsg >> strText6C;
+
+    SGuildInfo* pGuild = GetGuild();
+    MultiToWide(strText50.c_str(), &pGuild->str50);
+    MultiToWide(strText6C.c_str(), &pGuild->str6C);
+
+    DWORD dw08 = 0;
+    BYTE  by10 = 0;
+    BYTE  byMemberCount = 0;
+    *pMsg >> dw08;
+    *pMsg >> by10;
+    *pMsg >> byMemberCount;
+
+    pGuild->dwGuildId = dwGuildId;
+    pGuild->by04      = 1;
+    MultiToWide(strName.c_str(), &pGuild->strName);
+    pGuild->by05      = by05;
+    pGuild->dw0C      = dw0C;
+    pGuild->dw08      = dw08;
+    pGuild->dw10      = by10;   // the original stores the byte only (the upper bytes keep their value)
+
+    for (BYTE byIndex = 0; byIndex < byMemberCount; ++byIndex)
+    {
+        DWORD   dwMemberId = 0;
+        LString strMemberName;
+        BYTE    by25 = 0;
+        BYTE    by24 = 0;
+        DWORD   dw28 = 0;
+        DWORD   dw2C = 0;
+        DWORD   dwDonatedPoints = 0;
+        DWORD   dw34 = 0;
+        DWORD   dw38 = 0;
+        LString strNickName;
+        DWORD   dwRefObjId = 0;
+        BYTE    byAuthority = 0;
+        BYTE    by26 = 0;
+        *pMsg >> dwMemberId;
+        *pMsg >> strMemberName;
+        *pMsg >> by25;
+        *pMsg >> by24;
+        *pMsg >> dw28;
+        *pMsg >> dw2C;
+        *pMsg >> dwDonatedPoints;
+        *pMsg >> dw34;
+        *pMsg >> dw38;
+        *pMsg >> strNickName;
+        *pMsg >> dwRefObjId;
+        *pMsg >> byAuthority;
+        *pMsg >> by26;
+
+        LWString strWideName = MultiToLWString(strMemberName);
+        AddGuildMember(dwMemberId, strWideName, dwRefObjId, by24, by25, dw28, dw2C, by26, dwDonatedPoints, dw34,
+                       dw38, MultiToLWString(strNickName), byAuthority);
+        if (!by25)
+            pGuild->strMasterName = strWideName;
+    }
+
+    BYTE byVoteCount = 0;
+    *pMsg >> byVoteCount;
+    for (BYTE byIndex = 0; byIndex < byVoteCount; ++byIndex)
+    {
+        DWORD dwVoteId  = 0;
+        BYTE  byType    = 0;
+        DWORD dwValue0C = 0;
+        *pMsg >> dwVoteId;
+        *pMsg >> byType;
+        *pMsg >> dwValue0C;
+        AddVote(dwVoteId, byType, dwValue0C);
+    }
+}
+
+// 0x9993B0
+void CCharacterDependentData::ReadFriends(CMsgStreamBuffer* pMsg)
+{
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    for (BYTE byIndex = 0; byIndex < byCount; ++byIndex)
+    {
+        DWORD   dwFriendId = 0;
+        LString strName;
+        DWORD   dwRefObjId = 0;
+        BYTE    byStatus   = 0;
+        *pMsg >> dwFriendId;
+        *pMsg >> strName;
+        *pMsg >> dwRefObjId;
+        *pMsg >> byStatus;
+        AddFriend(dwFriendId, MultiToLWString(strName), dwRefObjId, byStatus);
+    }
+}
+
+// 0x9976A0
+void CCharacterDependentData::ReadStoredEntries(CMsgStreamBuffer* pMsg)
+{
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    for (BYTE byIndex = 0; byIndex < byCount; ++byIndex)
+    {
+        LString strName;
+        DWORD   dwValue1C = 0;
+        DWORD   dwValue3C = 0;
+        BYTE    bChanged  = 0;
+        *pMsg >> strName;
+        *pMsg >> dwValue1C;
+        *pMsg >> dwValue3C;
+        *pMsg >> bChanged;
+        AddStoredEntry(MultiToLWString(strName), dwValue1C, dwValue3C, bChanged);
+    }
+    m_bStoredEntriesLoaded = 1;
+}
+
+// 0x99A810
+void CCharacterDependentData::ReadAllianceGuilds(CMsgStreamBuffer* pMsg)
+{
+    *pMsg >> m_dw248;
+    *pMsg >> m_dwAllianceId;
+    DWORD dwMasterGuildId = 0;
+    BYTE  byCount = 0;
+    *pMsg >> dwMasterGuildId;
+    *pMsg >> byCount;
+    SetAllianceMasterGuildId(dwMasterGuildId);
+
+    for (BYTE byIndex = 0; byIndex < byCount; ++byIndex)
+    {
+        DWORD   dwGuildId = 0;
+        LString strName;
+        BYTE    byMemberCount = 0;
+        LString strMasterName;
+        DWORD   dwValue40 = 0;
+        BYTE    byValue44 = 0;
+        *pMsg >> dwGuildId;
+        *pMsg >> strName;
+        *pMsg >> byMemberCount;
+        *pMsg >> strMasterName;
+        *pMsg >> dwValue40;
+        *pMsg >> byValue44;
+
+        LWString strWideName = MultiToLWString(strName);
+        AddAllianceGuild(dwGuildId, byMemberCount, strWideName, MultiToLWString(strMasterName), dwValue40, byValue44);
+        CGuildManager_UpdateGuildEmblems(&g_guildManager, &strWideName, dwGuildId, (DWORD)-1, m_dw248,
+                                         m_dwAllianceId);
+    }
+}
+
+// 0x99AB20
+void CCharacterDependentData::ReadHostileGuilds(CMsgStreamBuffer* pMsg)
+{
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    for (BYTE byIndex = 0; byIndex < byCount; ++byIndex)
+    {
+        SGuildWarDef def;
+        def.Read(pMsg);
+        if (!def.dwGuildWarID)
+            continue;
+        LString strName;
+        *pMsg >> strName;
+        AddHostileGuild(def, MultiToLWString(strName));
+    }
+    // A non-empty list puts the local guild into the war set.
+    if (byCount)
+        g_guildWarMap.insert(GetGuild()->dwGuildId);
+}
+
+// 0x999550: the two strings live across the loop in the original.
+void CCharacterDependentData::ReadTrainingCampMembers(CMsgStreamBuffer* pMsg)
+{
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    Assert(byCount <= 8, 2388, "TraningCampMember is Over than 8");
+
+    LString strName;
+    LString strText;
+    for (BYTE byIndex = 0; byIndex < byCount; ++byIndex)
+    {
+        DWORD dwValue00 = 0, dwMemberId = 0, dwValue08 = 0;
+        BYTE  byValue44 = 0, byValue46 = 0;
+        DWORD dwValue48 = 0, dwValue4C = 0, dwValue50 = 0, dwValue54 = 0;
+        BYTE  byValue58 = 0, byValue59 = 0;
+        DWORD dwValue5C = 0;
+        BYTE  byValue74 = 0;
+        DWORD dwValue78 = 0;
+        WORD  wValue7C = 0, wValue7E = 0, wValue80 = 0, wValue82 = 0;
+        *pMsg >> dwValue00;
+        *pMsg >> dwMemberId;
+        *pMsg >> dwValue08;
+        *pMsg >> strName;
+        *pMsg >> byValue44;
+        *pMsg >> byValue46;
+        *pMsg >> dwValue48;
+        *pMsg >> dwValue4C;
+        *pMsg >> dwValue50;
+        *pMsg >> dwValue54;
+        *pMsg >> byValue58;
+        *pMsg >> byValue59;
+        *pMsg >> dwValue5C;
+        *pMsg >> byValue74;
+        *pMsg >> dwValue78;
+        *pMsg >> wValue7C;
+        *pMsg >> wValue7E;
+        *pMsg >> wValue80;
+        *pMsg >> wValue82;
+        *pMsg >> strText;
+        AddTrainingCampMember(dwValue00, dwMemberId, dwValue08, MultiToLWString(strName), byValue44, byValue46,
+                              dwValue48, dwValue4C, dwValue50, dwValue54, byValue58, byValue59, dwValue5C,
+                              byValue74, dwValue78, wValue7C, wValue7E, wValue80, wValue82,
+                              MultiToLWString(strText));
+    }
+}
+
+// 0x99ACE0
+void CCharacterDependentData::ReadTrainingCampData(CMsgStreamBuffer* pMsg)
+{
+    DWORD   dwCampId = 0;
+    DWORD   adwValues[4];
+    BYTE    byValue34 = 0;
+    LString strText38;
+    LString strText54;
+    *pMsg >> dwCampId;
+    pMsg->ReadBytes(adwValues, sizeof(adwValues));
+    *pMsg >> byValue34;
+    *pMsg >> strText38;
+    *pMsg >> strText54;
+
+    STrainingCampInfo* pCamp = GetTrainingCamp();
+    MultiToWide(strText38.c_str(), &pCamp->strText38);
+    MultiToWide(strText54.c_str(), &pCamp->strText54);
+    pCamp->dwCampId  = dwCampId;
+    pCamp->byValue20 = 1;
+    pCamp->dwValue24 = adwValues[0];
+    pCamp->dwValue28 = adwValues[1];
+    pCamp->dwValue2C = adwValues[2];
+    pCamp->dwValue30 = adwValues[3];
+    pCamp->byValue34 = byValue34;
+    ReadTrainingCampMembers(pMsg);
+}
+
+// 0x99D920
+void CCharacterDependentData::ReadVoteResult(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwVoteId    = 0;
+    DWORD dwValue0C   = 0;
+    BYTE  byChoiceCount = 0;
+    *pMsg >> dwVoteId;
+    *pMsg >> dwValue0C;
+    *pMsg >> byChoiceCount;
+
+    LMap<DWORD, SGuildVote*>::Type::iterator it = GetGuild()->mapVotes.find(dwVoteId);
+    if (it == GetGuild()->mapVotes.end())
+    {
+        // 0xDE1604 (CP949): "wrong vote ID [%d]".
+        if (!BSAssertDialog(124, s_szVoteFile, "\xc0\xdf\xb8\xf8\xb5\xc8 \xc5\xf5\xc7\xa5ID [%d]", dwVoteId))
+            __debugbreak();
+        // BUG(CL-2015): the original goes on with the end iterator (checked-iterator failure); the
+        // port skips the update (the choices stay unread).
+        return;
+    }
+
+    SGuildVote* pVote = it->second;
+    pVote->dwValue0C = dwValue0C;
+    pVote->byState   = 1;
+    pVote->dwValue10 = byChoiceCount;
+    for (BYTE byIndex = 0; byIndex < byChoiceCount; ++byIndex)
+    {
+        SGuildVoteChoice choice;
+        choice.dwChoiceId = 0;
+        choice.byCount    = 0;
+        *pMsg >> choice.dwChoiceId;
+        *pMsg >> choice.byCount;
+        pVote->listChoices.push_back(choice);
+    }
 }
 
 // --- free ------------------------------------------------------------------------------------------

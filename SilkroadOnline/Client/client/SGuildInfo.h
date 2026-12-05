@@ -38,7 +38,8 @@ struct SGuildInfo
     DWORD                                       dwFortressId;       // +0x14 the guild's siege fortress
                                                                     //        (CSOItem::CanUseFortressItem)
     LWString                                    strName;            // +0x18
-    LWString                                    str34;              // +0x34 (cleared by ClearGuildMembers)
+    LWString                                    strMasterName;      // +0x34 ReadGuildData: the member whose by25 is 0
+                                                                    //        (cleared by ClearGuildMembers)
     LWString                                    str50;              // +0x50 (cleared by ClearGuildMembers)
     LWString                                    str6C;              // +0x6C (not cleared by ClearGuildMembers)
     LMap<DWORD, SGuildMember*>::Type            mapMembers;         // +0x88

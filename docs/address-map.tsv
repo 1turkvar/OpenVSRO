@@ -26272,3 +26272,13 @@ sro_client	0x99c3e0	sub_99C3E0	CCharacterDependentData::RecomputeGuildMemberRank
 sro_client	0x99c5b0	sub_99C5B0	CCharacterDependentData::RankGuildPositions
 sro_client	0x98caa0	sub_98CAA0	GetKindredIconPath
 sro_client	0x998560	sub_998560	CCharacterDependentData::GetRankedPositions
+sro_client	0x9965e0	sub_9965E0	CCharacterDependentData::ReadGuildData
+sro_client	0x9993b0	sub_9993B0	CCharacterDependentData::ReadFriends
+sro_client	0x9976a0	sub_9976A0	CCharacterDependentData::ReadStoredEntries
+sro_client	0x99a810	sub_99A810	CCharacterDependentData::ReadAllianceGuilds
+sro_client	0x99ab20	sub_99AB20	CCharacterDependentData::ReadHostileGuilds
+sro_client	0x999550	sub_999550	CCharacterDependentData::ReadTrainingCampMembers
+sro_client	0x99ace0	sub_99ACE0	CCharacterDependentData::ReadTrainingCampData
+sro_client	0x99d920	sub_99D920	CCharacterDependentData::ReadVoteResult
+sro_client	0x87ff10	sub_87FF10	SGuildWarDef::Read
+sro_client	0x987100	sub_987100	CCharacterDependentData::SetAllianceMasterGuildId
