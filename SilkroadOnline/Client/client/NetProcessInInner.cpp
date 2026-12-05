@@ -68,8 +68,7 @@
 // --- unported callees ---
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 #include "CIFDelayGaugeBoard.h"   // the delay gauges (panel 40)
-// 0x7EF400 (CIFWholeChat, index UpdateRemainingCount; panel 56): the global chat items left.
-extern void  (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, WORD wCount);             // 0x7EF400
+#include "CIFWholeChat.h"
 // 0x7B4C00 (CIFPlayerMiniInfo, index MarkPortraitDirty; interface child 11): the portrait is redrawn.
 extern void (__thiscall* CIFPlayerMiniInfo_MarkPortraitDirty)(CGWnd* pMiniInfo);                    // 0x7B4C00
 
@@ -1319,7 +1318,7 @@ void CNetProcessIn::OnItemUseResult(CMsgStreamBuffer* pMsg)
             break;
         case 5:
             if ( CIFWnd* pWholeChat = g_pCGInterface->m_windows.FindValueByKey(CONTROL_WHOLE_CHAT, true) )
-                CIFWholeChat_UpdateRemainingCount(pWholeChat, wCount);
+                static_cast<CIFWholeChat*>(pWholeChat)->UpdateRemainingCount(wCount);
             break;
         case 8:
             pInventory->GetItemAt(nSlot);       // no effect

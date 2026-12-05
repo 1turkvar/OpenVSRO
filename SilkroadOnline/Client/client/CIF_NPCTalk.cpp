@@ -80,14 +80,13 @@ DWORD g_dwFlagWarJoinOffered = 0;
 // --- unported callees ---
 class CIFMainPopup;
 class CStringCheck;
-// CIFFortressMap (unported, window 301): show the fortress state of the request block pInfo.
-extern void (__thiscall* CIFFortressMap_OnFortressInfoReceived)(CIFWnd* pMap, SUIEventInfo* pInfo);   // 0x75D740
 // 0x745AB0 (free, index HasInventoryItemWithTypeMask): the inventory holds a gacha coin (an item of
 // TypeID 3/3/3/... per its record's type word).
 extern bool (__cdecl* HasInventoryItemWithTypeMask)();                                                 // 0x745AB0
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 #include "WStringFormat.h"               // FormatWString (0x653A20)
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
+#include "CIFFortressMap.h"
 
 namespace
 {
@@ -322,7 +321,7 @@ void CIF_NPCTalk::SetRequest(SUIEventInfo info)
 void CIF_NPCTalk::OpenFortressMap()
 {
     g_pCGInterface->ToggleFortressMapWnd(1);
-    CIFFortressMap_OnFortressInfoReceived(g_pCGInterface->GetWnd301(), &m_request);
+    static_cast<CIFFortressMap*>(g_pCGInterface->GetWnd301())->OnFortressInfoReceived(&m_request);
 }
 
 // --- the simple message boxes ---------------------------------------------------------------------

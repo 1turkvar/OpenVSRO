@@ -1,4 +1,6 @@
 #include "CIFStoreForPackage.h"
+#include "CIFCOSManager.h"
+#include "CIFCOSStatus.h"
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
@@ -14,6 +16,7 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer, g_dwLocalPlayerGID, GetCosDataMgr
 #include "CCOSDataMgr.h"                        // FindCos, SCOSInfo
 #include "CSOItem.h"
+#include "SBuybackItem.h"                       // the buy-back list entries
 #include "CSOPackageItem.h"
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "CGEffSoundBody.h"                     // g_pSoundBody
@@ -47,9 +50,6 @@ END_MSGMAP()
 
 // --- unported callees ---
 class CIFMainPopup;
-// CIFCOSManager / CIFCOSStatus (unported): the status window of a COS; its pet details box.
-extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);            // 0x8106C0
-extern void    (__thiscall* CIFCOSStatus_ShowPetDetails)(CIFWnd* pStatus);                                   // 0x7A90F0
 
 namespace
 {
@@ -92,19 +92,6 @@ namespace
 
     // The confirmation box of a sale without buy-back (the "simple_msgbox_type" of the box).
     const DWORD SIMPLE_MSGBOX_SELL_NO_BUYBACK = 7;
-
-    // The objects of the transient (buy-back) list are larger than a CSOItem: the item followed by its
-    // stack count and two values (AddTransientEffect 0x78D900 allocates 0x1E0).
-    struct SBuybackItemView
-    {
-        CSOItem item;            // +0x000
-        WORD    wQuantity;       // +0x1D0
-        WORD    wReserved1D2;
-        DWORD   dwReserved1D4;
-        DWORD   dwParam1;        // +0x1D8
-        DWORD   dwParam2;        // +0x1DC
-    };
-    C_ASSERT(sizeof(SBuybackItemView) == 0x1E0);
 
     bool HasInterfaceState(BYTE byState)
     {
@@ -534,8 +521,8 @@ void CIFStoreForPackage::RefreshBuybackSlots()
     {
         if ( nSlot < BUYBACK_SLOTS )
         {
-            SBuybackItemView* pEntry = reinterpret_cast<SBuybackItemView*>(*it);
-            SetBuybackSlotItem(&pEntry->item, pEntry->wQuantity, nSlot, nNumber, pEntry->dwParam1, pEntry->dwParam2);
+            SBuybackItem* pEntry = static_cast<SBuybackItem*>(*it);   // the buy-back list holds SBuybackItem
+            SetBuybackSlotItem(pEntry, pEntry->wQuantity, nSlot, nNumber, pEntry->dwParam1, pEntry->dwParam2);
         }
     }
 }
@@ -760,14 +747,13 @@ char CIFStoreForPackage::DefaultReject(CGWnd* pSource, int /*arg2*/, int /*nDept
             pSlot->SetAlpha(255);
             return 1;
         }
-        CIFWnd* pStatus = CIFCOSManager_FindCOSWindowByCOSId(
-            g_pCGInterface->m_windows.FindValueByKey(WND_COS_MANAGER, true), pCos->dwCosId);
+        CIFWnd* pStatus = static_cast<CIFCOSManager*>(g_pCGInterface->m_windows.FindValueByKey(WND_COS_MANAGER, true))->FindCOSWindowByCOSId(pCos->dwCosId);
         if ( !pStatus )
             return 1;
         SCharacterRecord* pChar = g_GlobalDataManager.GetCharacterData(pCos->dwRefId);
         if ( pChar && pChar->byCanSell )
         {
-            CIFCOSStatus_ShowPetDetails(pStatus);
+            static_cast<CIFCOSStatus*>(pStatus)->ShowPetDetails();
             return 1;
         }
     }

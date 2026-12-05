@@ -26,11 +26,6 @@ BEGIN_MSGMAP(CNIFOpenMarket, CNIFMainFrame)
     MSGMAP_ENTRY(0x1, 0x0, 96, 96, MSGSIG_V, CNIFOpenMarket::ShowBalancePage)                  // 0x5CC800
 END_MSGMAP()
 
-// --- unported callees ---
-// CGInterface (unported member): show (1) or hide (0) the open market icon (198) of the interface
-// window 158.
-extern void (__thiscall* CGInterface_ShowOpenMarketIcon)(CGInterface* pInterface, BYTE bShow);   // 0x799C00
-
 namespace
 {
     const char s_szFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\NIFOpenMarket.cpp";
@@ -121,7 +116,7 @@ void CNIFOpenMarket::OnTimer(DWORD dwTimerId)
         return;
     BYTE bWasOn = m_bIconOn;
     m_bIconOn = !bWasOn;
-    CGInterface_ShowOpenMarketIcon(g_pCGInterface, bWasOn ? 0 : 1);
+    g_pCGInterface->ShowOpenMarketIcon(bWasOn ? 0 : 1);
     if ( m_bStopIconBlink )
         StopIconBlink();
 }
@@ -138,7 +133,7 @@ char CNIFOpenMarket::CloseWindow()
 void CNIFOpenMarket::StopIconBlink()
 {
     KillTimer(TIMER_ICON_BLINK);
-    CGInterface_ShowOpenMarketIcon(g_pCGInterface, 0);
+    g_pCGInterface->ShowOpenMarketIcon(0);
     m_bStopIconBlink = 0;
     m_bIconOn = 0;
 }

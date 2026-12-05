@@ -62,25 +62,17 @@
 #include "CNIFSilkBuyList.h"
 #include "CNIFSilkRecieveList.h"
 #include "CIFTimerWnd.h"
+#include "CIFCompositeItemWnd.h"
+#include "CIFGrantMagicAttributeWnd.h"
 #include "CIFNotify.h"   // ShowNotification (0x7B3EB0)
 
 // --- unported callees ---
-// 0x799B90 (CGInterface, index ToggleIcon165): show / hide icon 165 of window 158.
-extern void (__thiscall* CGInterface_ToggleIcon165)(CGInterface* pInterface, BYTE bShow);        // 0x799B90
 // CIFMagicStateBoard (unported; interface panel 22): the skill / item state maps (the original passes
 // the board in esi).
 // 0x5359C0 (CIEventRuntimeObj, inside UpdateVisualState 0x535750): the event object shows byState.
 extern void (__thiscall* CIEventRuntimeObj_SetVisualState)(CIGIDObject* pObject, BYTE byState);  // 0x5359C0
 // 0x00EC387C: the key of the pet-inventory buff (built by a static initialiser of this unit).
 extern LString g_strCosInventoryBuffName;
-// 0x80A6F0 (CIFGrantMagicAttributeWnd, index OnAttributeRemoved).
-extern void (__thiscall* CIFGrantMagicAttributeWnd_OnAttributeRemoved)(CIFWnd* pWnd, DWORD dwRefItemId); // 0x80A6F0
-// 0x7B0440 (CIFCompositeItemWnd, index StartDelayForItem; interface panel 36).
-extern void (__thiscall* CIFCompositeItemWnd_StartDelayForItem)(CIFWnd* pWnd, DWORD dwItemId);   // 0x7B0440
-// 0x799460 (CGInterface, index ToggleIcon179): the event icon 179 of window 158 on (1) / off (0).
-extern void (__thiscall* CGInterface_ToggleIcon179)(CGInterface* pInterface, BYTE bShow);           // 0x799460
-// 0x799C00 (CGInterface, index ToggleIcon198): show / hide the open market icon.
-extern void (__thiscall* CGInterface_ShowOpenMarketIcon)(CGInterface* pInterface, BYTE bShow);   // 0x799C00
 
 namespace
 {
@@ -699,11 +691,11 @@ void CNetProcessThird::OnEventIconState(CMsgStreamBuffer* pMsg)
     *pMsg >> byState;
     if ( byState == 1 )
     {
-        CGInterface_ToggleIcon165(g_pCGInterface, 1);
+        g_pCGInterface->ToggleModeGuideIcon(1);
     }
     else if ( byState == 0 )
     {
-        CGInterface_ToggleIcon165(g_pCGInterface, 0);
+        g_pCGInterface->ToggleModeGuideIcon(0);
         g_GlobalDataManager.ClearEntryMap764();
     }
 }
@@ -933,7 +925,7 @@ void CNetProcessThird::OnOpenMarketTicketBegin(CMsgStreamBuffer* pMsg)
     *pMsg >> dwRefItemId;
     *pMsg >> dwValue;
     g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_TICKET, dwRefItemId, 1, dwValue, 0, 1, 0);
-    CGInterface_ShowOpenMarketIcon(g_pCGInterface, 1);
+    g_pCGInterface->ShowOpenMarketIcon(1);
     CNIFOpenMarket* pMarket = GetOpenMarket();
     CNIFOpenMarketRegistrationWnd* pRegistrationWnd = pMarket->m_pRegistrationWnd;
     CNIFOpenMarketBalanceWnd* pBalanceWnd = pMarket->m_pBalanceWnd;
@@ -958,7 +950,7 @@ void CNetProcessThird::OnOpenMarketTicketEnd(CMsgStreamBuffer* pMsg)
     DWORD dwRefItemId = 0;
     *pMsg >> dwRefItemId;
     g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_TICKET, dwRefItemId, 0, 0, 0, 1, 0);
-    CGInterface_ShowOpenMarketIcon(g_pCGInterface, 0);
+    g_pCGInterface->ShowOpenMarketIcon(0);
     CNIFOpenMarket* pMarket = GetOpenMarket();
     CNIFOpenMarketRegistrationWnd* pRegistrationWnd = pMarket->m_pRegistrationWnd;
     CNIFOpenMarketBalanceWnd* pBalanceWnd = pMarket->m_pBalanceWnd;
@@ -1874,7 +1866,7 @@ void CNetProcessThird::OnItemGranted(CMsgStreamBuffer* pMsg)
         g_pCGInterface->GetMainPopup()->GetInventory()->RefreshSlot((BYTE)(bySlot - EQUIPMENT_SLOT_COUNT), pItem);
         if ( CIFWnd* pAttributeWnd = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GRANT_MAGIC_ATTRIBUTE, true) )
         {
-            CIFGrantMagicAttributeWnd_OnAttributeRemoved(pAttributeWnd, pItem->GetRefItemId());
+            static_cast<CIFGrantMagicAttributeWnd*>(pAttributeWnd)->OnAttributeRemoved(pItem->GetRefItemId());
             g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_AVATAR_MAGICOPTION_ADD")->c_str());
         }
         if ( pItem )
@@ -2066,8 +2058,7 @@ void CNetProcessThird::OnSkillStateUsed(CMsgStreamBuffer* pMsg)
         *pMsg >> dwItemId;                      // a DWORD first, overwritten by the item id
         *pMsg >> dwItemId;
         MagicStateBoard()->DecrementSkillStateCount(dwItemId);
-        CIFCompositeItemWnd_StartDelayForItem(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COMPOSITE_ITEM, true),
-                                              dwItemId);
+        static_cast<CIFCompositeItemWnd*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COMPOSITE_ITEM, true))->StartDelayForItem(dwItemId);
     }
     else if ( byResult == RESULT_ERROR )
     {
@@ -2726,7 +2717,7 @@ void CNetProcessThird::OnServerEventMission(CMsgStreamBuffer* pMsg)
                 {
                     DWORD dwMax = 0;
                     *pMsg >> dwMax;
-                    CGInterface_ToggleIcon179(g_pCGInterface, 1);
+                    g_pCGInterface->ToggleAchievementGuideIcon(1);
                     g_pCGInterface->ShowServerEventWnd(dwMissionId, dwProgress, dwMax);
                 }
                 else if ( byProgress == SERVER_EVENT_PROGRESS_SET )
@@ -2779,7 +2770,7 @@ void CNetProcessThird::OnServerEventMission(CMsgStreamBuffer* pMsg)
             DWORD dwMissionId = 0;
             *pMsg >> dwMissionId;
             g_pCGInterface->CloseServerEventWnd();
-            CGInterface_ToggleIcon179(g_pCGInterface, 0);
+            g_pCGInterface->ToggleAchievementGuideIcon(0);
             swprintf_s(szText, _countof(szText), g_TextStringManager.GetText(L"UIIT_MSG_SERVER_EVENT_END")->c_str(),
                        MissionName(dwMissionId));
             ShowServerEventLine(szText);

@@ -1,4 +1,5 @@
 #include "CIFMainPopup.h"
+#include "CIFAction.h"
 #include "CIFInventory.h"
 #include "CIFEquipment.h"
 #include "CIFParty.h"
@@ -334,11 +335,11 @@ CIFSkill* CIFMainPopup::GetSkillWnd()
     return static_cast<CIFSkill*>(m_pSkillWnd);
 }
 
-// 0x6A1DB0: the CIFAction panel (unported; declared only).
+// 0x6A1DB0: the CIFAction panel.
 CIFAction* CIFMainPopup::GetActionWnd()
 {
     AssertPanel(m_pActionWnd, 300, "Mainpop\xbf\xa1 \xbc\xbc\xc6\xc3\xb5\xc8 Action\xc0\xcc \xc0\xcc\xbb\xf3\xc7\xcf\xb4\xd9");
-    return reinterpret_cast<CIFAction*>(m_pActionWnd);
+    return static_cast<CIFAction*>(m_pActionWnd);
 }
 
 // 0x6A1DE0

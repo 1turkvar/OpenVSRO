@@ -33,7 +33,7 @@ public:
         CONTROL_ACCEPT       = 252,
         CONTROL_REFUSE       = 253,
         TIMER_TIMEOUT        = 1,
-        // The answers of SInterfaceNetSenderView::SendRequest7031.
+        // The answers of CInterfaceNetSender::SendRequest7031.
         ANSWER_REFUSE        = 0,
         ANSWER_ACCEPT        = 1,
     };

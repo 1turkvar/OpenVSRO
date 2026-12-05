@@ -40,6 +40,7 @@
 #include "SGWndRuntimeClass.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog, BSDebugOutput
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "CIFSilkBuyList.h"
 #include <d3dx9.h>                              // D3DXVec3Normalize
 #include <string.h>                             // memset
 #include <stdlib.h>                             // free
@@ -66,8 +67,6 @@ BEGIN_MSGMAP(CIFItemMall, CIFMainFrame)
 END_MSGMAP()
 
 // --- unported callees ---
-// CIFSilkBuyList (unported): a history request is outstanding.
-extern BYTE  (__thiscall* CIFSilkBuyList_IsRequestPending)(CIFWnd* pList);                 // 0x7D3B90
 
 namespace
 {
@@ -443,7 +442,7 @@ char CIFItemMall::CloseWindow()
         return 1;
     }
     CIFSilkRecieveList* pReceiveList = static_cast<CIFSilkRecieveList*>(GetSilkReceiveList());
-    if ( pReceiveList->IsRequestPending() || CIFSilkBuyList_IsRequestPending(GetSilkBuyList()) )
+    if ( pReceiveList->IsRequestPending() || static_cast<CIFSilkBuyList*>(GetSilkBuyList())->IsRequestPending() )
         pReceiveList->CancelSilkHistoryRequest();
     if ( m_dwPendingPurchase )
         return 0;

@@ -57,11 +57,10 @@ END_MSGMAP()
 // --- unported callees ---
 class CIFMainPopup;
 class CNIFWnd;
-// CIFGrantMagicAttributeWnd (unported, window 156): the slot pSlot was taken away.
-extern void    (__thiscall* CIFGrantMagicAttributeWnd_OnItemRemoved)(CIFWnd* pWnd, CGWnd* pSlot);    // 0x80A6A0
 // 0x78FF90 (CGInterface, index SendPacket7168): request 0x7168, buy back the sold item byRestoreIndex.
 extern void    (__thiscall* CGInterface_SendPacket7168)(CGInterface* pInterface, BYTE byRestoreIndex); // 0x78FF90
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
+#include "CIFGrantMagicAttributeWnd.h"
 // 0x5D3DF0 (CNIFOpenMarketBalanceWnd.cpp): the colour of a gold amount (by its size).
 extern DWORD GetGoldAmountColor(__int64 n64Gold);
 
@@ -1628,7 +1627,7 @@ char CIFInventory::DefaultReject(CGWnd* pSource, int arg2, int /*nDepth*/)
         break;
 
     case AREA_GRANT_MAGIC:
-        CIFGrantMagicAttributeWnd_OnItemRemoved(InterfaceWindow(WND_GRANT_MAGIC), pSource);
+        static_cast<CIFGrantMagicAttributeWnd*>(InterfaceWindow(WND_GRANT_MAGIC))->OnItemRemoved(pSource);
         pSlot->ClearSlot();
         pSlot->SetAlpha(255);
         return 1;

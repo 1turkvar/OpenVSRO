@@ -1,4 +1,7 @@
 #include "NavMesh_new/RegionManagerBody.h"      // SNavCallBack (winsock2.h before windows.h)
+#include "CIFCOSManager.h"
+#include "CIFCOSStatus.h"
+#include "CIFAction.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFSlotWithHelpEx.h"                // g_CIFSlotWithHelpExRuntimeClass
 #include "CIFDelayGaugeBoard.h"
@@ -96,10 +99,6 @@
 #include "SSkillListEntry.h"            // the mastery levels
 
 // --- the main popup panels ---
-class CIFAction;
-// CIFAction (unported): the action slot of an action id, the running cool-down.
-extern CIFWnd*       (__thiscall* CIFAction_FindActionSlot)(CIFAction* pAction, DWORD dwActionId); // 0x6A29E0
-extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
 
 // 0x00EB7904: the key of the pet-inventory buff (a string built by a static initialiser, not read).
 extern LString g_strPetInventoryBuffName;
@@ -426,7 +425,7 @@ void CIFSlotWithHelp::OnTimer(DWORD dwTimerId)
         else
             KillTimer(TIMER_ACTION);
         CIFAction* pAction = g_pCGInterface->GetMainPopup()->GetActionWnd();
-        if ( CIFAction_GetCooldown(pAction) <= 0 )
+        if ( pAction->GetCooldown() <= 0 )
         {
             KillTimer(TIMER_ACTION);
             ShowTooltip();
@@ -782,7 +781,7 @@ char CIFSlotWithHelp::LoadSlotIconAndTooltip()
 {
     DWORD dwActionId = GetHelpTargetId();
     CIFAction* pAction = g_pCGInterface->GetMainPopup()->GetActionWnd();
-    CIFWnd* pActionSlot = CIFAction_FindActionSlot(pAction, dwActionId);
+    CIFWnd* pActionSlot = pAction->FindActionSlot(dwActionId);
     if ( !pActionSlot )
         return 0;
     SetPrimaryTextureName(pActionSlot->m_primaryTextureName, 0, 0);
@@ -933,7 +932,7 @@ void CIFSlotWithHelp::AppendFortressPortalCooldown(CIFHelperBubbleWindow* pBubbl
     if ( m_nHelpKind != 100 || m_dwHelpTargetId != 1015 )
         return;
     CIFAction* pAction = g_pCGInterface->GetMainPopup()->GetActionWnd();
-    int nCooldown = CIFAction_GetCooldown(pAction);
+    int nCooldown = pAction->GetCooldown();
     SActionWndRecord* pRecord = g_GlobalDataManager.GetActionWndRecord(1015);
     LWString strName(pRecord->strUIITStrID);
     pBubble->AddTextLine(*g_TextStringManager.GetText(strName), 0, kColorWhite, 0, 1);
@@ -2206,8 +2205,6 @@ void CIFSlotWithHelp::UpdateItemCooldown(CSOItem* pItem)
 }
 
 // --- the overlay pass (RenderItemOverlays) ------------------------------------------------------
-// 0x6A2B70: the part of the action window's cool-down still to run.
-extern float (__thiscall* CIFAction_GetCooldownRatio)(CIFAction* pAction);                       // 0x6A2B70
 
 namespace
 {
@@ -2448,8 +2445,8 @@ void CIFSlotWithHelp::RenderItemOverlays()
     if ( dwKind == SLOT_KIND_QUICKBAR && dwSubKind == SLOT_KIND_ACTION
          && m_nHelpKind == kFortressPortalHelpKind && m_dwHelpTargetId == kFortressPortalActionId )
     {
-        float fRatio = CIFAction_GetCooldownRatio(g_pCGInterface->GetMainPopup()->GetActionWnd());
-        int nSeconds = CIFAction_GetCooldown(g_pCGInterface->GetMainPopup()->GetActionWnd());
+        float fRatio = g_pCGInterface->GetMainPopup()->GetActionWnd()->GetCooldownRatio();
+        int nSeconds = g_pCGInterface->GetMainPopup()->GetActionWnd()->GetCooldown();
         if ( fRatio != 0.0f )
         {
             SetDelaySweepFrame(quad, fRatio);
@@ -2634,10 +2631,6 @@ int CIFSlotWithHelp::StubReturnZero33(int /*arg1*/, int /*arg2*/, int /*arg3*/)
 }
 
 // --- the right click / item use (OnRightClick, ActivateInventoryItem) ----------------------------
-// Unported callees (typed externs; the owners are not ported yet).
-// 0x811310 (CIFCOSManager, index RelayToActiveCOSControl): give the active COS the command byCommand.
-extern void  (__thiscall* CIFCOSManager_RelayCommand)(CIFWnd* pCosPanel, BYTE byCommand, BYTE byArg); // 0x811310
-
 namespace
 {
     // The control ids of the CGInterface panels ActivateInventoryItem tests (FindValueByKey(id, 1)).
@@ -2703,8 +2696,7 @@ char CIFSlotWithHelp::OnRightClick()
         g_InterfaceNetSender.RequestActionOnTarget(m_dwHelpTargetId, 0);
         return 0;
     case SLOT_KIND_COS_COMMAND:
-        CIFCOSManager_RelayCommand(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS_MANAGER, true),
-                                   (BYTE)m_dwHelpTargetId, 0xFF);
+        static_cast<CIFCOSManager*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS_MANAGER, true))->RelayToActiveCOSControl((BYTE)m_dwHelpTargetId, 0xFF);
         return 0;
     case SLOT_KIND_REUSE_ITEM:
         if ( CGWnd::s_pDragWindow || HasNoIcon() )
@@ -5631,8 +5623,6 @@ namespace
     }
 }
 
-extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);            // 0x8106C0
-extern void    (__thiscall* CIFCOSStatus_ShowPetDetails)(CIFWnd* pStatus);                                   // 0x7A90F0
 
 // 0x680FA0 (vslot 29, the left button released).
 int CIFSlotWithHelp::StubReturnZero29(int nFlags, int x, int y)
@@ -5820,13 +5810,13 @@ int CIFSlotWithHelp::StubReturnZero29(int nFlags, int x, int y)
                 SetAlpha(255);
                 return 1;
             }
-            CIFWnd* pStatus = CIFCOSManager_FindCOSWindowByCOSId(FindInterfaceWnd(WND_COS_MANAGER), pCos->dwCosId);
+            CIFWnd* pStatus = static_cast<CIFCOSManager*>(FindInterfaceWnd(WND_COS_MANAGER))->FindCOSWindowByCOSId(pCos->dwCosId);
             if ( pStatus )
             {
                 SCharacterRecord* pChar = g_GlobalDataManager.GetCharacterData(pCos->dwRefId);
                 if ( pChar && pChar->byCanSell )
                 {
-                    CIFCOSStatus_ShowPetDetails(pStatus);
+                    static_cast<CIFCOSStatus*>(pStatus)->ShowPetDetails();
                     return 1;
                 }
             }

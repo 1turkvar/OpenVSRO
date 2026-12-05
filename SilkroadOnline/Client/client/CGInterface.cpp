@@ -1,6 +1,10 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
 #include "CAlramGuideMgrWnd.h"
 #include "CIFGuildMasterElection.h"
+#include "CIFCOSManager.h"
+#include "CIFJobAlias.h"
+#include "CIFJobContributionRank.h"
+#include "CIFCompositeItemWnd.h"
 #include "CIFNotify.h"
 #include "CIFTimerSummonedMob.h"
 #include "CIFSkillWithdrawal.h"
@@ -34,14 +38,18 @@
 #include "CIFNewItemMall.h"                     // the new item mall window (167)
 #include "CIFNewItemMallShopSlot.h"              // FindMallItem
 #include "CIFChangePlayerModel.h"                // the skin change window (54)
+#include "CIFWholeChat.h"                        // the global chat window (56)
 #include "CIFDurabilityErr.h"                    // the durability warning (34)
 #include "CIFPrevJobInfo.h"                      // the previous job levels (66)
 #include "CIFQuestInfo.h"                        // the quest report window
 #include "CIFTimeDrivenWnd.h"                    // the timed message box
+#include "CIFGameGuide.h"                       // the game guide (32): SetSidePanelState
 #include "CIFGuildNotifyWrite.h"                 // the notice editor (47)
 #include "CIFQuestReward.h"                      // the quest reward window (38)
 #include "CIFDelayGaugeBoard.h"
 #include "CIFTargetWindow.h"                     // the target window (16)
+#include "CIFAction.h"                           // the action panel (main popup 74)
+#include "CIFRegionView.h"                       // the region title (83)
 #include "CIFSystemMessage.h"                    // the system message window (68)
 #include "CIFChatModule.h"                      // AppendWindowRefChat
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
@@ -156,6 +164,7 @@
 #include "BSNet/CClassLink.h"                   // the CICharactor list (FindNextTarget)
 #include "SAbnormalState.h"
 #include "CIFEventGuide.h"                      // ShowGameGuideOrIcon
+#include "CIFExtQuickSlot.h"
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 #include "IndexedBitmap.h"                   // BmpToPaletteIndices
@@ -191,8 +200,6 @@ struct SMainFrameHolderView
     BYTE           abyIFWnd[0x38C];
     CGFXMainFrame* pMainFrame;  // +0x38C
 };
-// CIFCOSManager (control 39): make the COS dwCosId the active one of the COS panel.
-extern void (__thiscall* CIFCOSManager_SetActiveCOS)(CIFWnd* pWnd, DWORD dwCosId);                 // 0x810FD0
 
 // The message map of CGInterface (0xDB8D30, entries filled by 0xD71100: OnChar 0x78B660, OnKeyDown
 // 0x780610, OnKeyUp 0x77D8D0, HandleMessageBoxResult 0x788840).
@@ -283,6 +290,9 @@ namespace
     const int  CONTROL_NOTIFY_42       = 42;
     const int  GUIDE_LETTER_ALARM      = 55;
     const int  GUIDE_BEGINNER          = 30006;
+    const int  GUIDE_MODE_TOGGLE       = 165;
+    const int  GUIDE_ACHIEVEMENT       = 179;
+    const int  GUIDE_OPEN_MARKET       = 198;
     const int  FR_PVP_RIGHT_MARGIN     = 207;
     const int  FR_PVP_TOP              = 77;
     const int  SYSTEM_MESSAGE_FORMAT_CHARS = 1024;
@@ -1161,6 +1171,36 @@ void CGInterface::ShowBeginnerGuideIcon()
     static_cast<CAlramGuideMgrWnd*>(GetAlarmGuideManager())->GetOrCreateGuideWindow(GUIDE_BEGINNER);
 }
 
+// 0x799460
+void CGInterface::ToggleAchievementGuideIcon(BYTE bOn)
+{
+    CGWnd* pManager = m_windows.FindValueByKey(CONTROL_ALARM_GUIDE, true);
+    if ( bOn )
+        static_cast<CAlramGuideMgrWnd*>(pManager)->GetOrCreateGuideWindow(GUIDE_ACHIEVEMENT);
+    else
+        static_cast<CAlramGuideMgrWnd*>(pManager)->RemoveGuideWindow(GUIDE_ACHIEVEMENT);
+}
+
+// 0x799B90
+void CGInterface::ToggleModeGuideIcon(BYTE bOn)
+{
+    CGWnd* pManager = GetAlarmGuideManager();
+    if ( bOn )
+        static_cast<CAlramGuideMgrWnd*>(pManager)->GetOrCreateGuideWindow(GUIDE_MODE_TOGGLE);
+    else
+        static_cast<CAlramGuideMgrWnd*>(pManager)->RemoveGuideWindow(GUIDE_MODE_TOGGLE);
+}
+
+// 0x799C00
+void CGInterface::ShowOpenMarketIcon(BYTE bOn)
+{
+    CGWnd* pManager = GetAlarmGuideManager();
+    if ( bOn )
+        static_cast<CAlramGuideMgrWnd*>(pManager)->GetOrCreateGuideWindow(GUIDE_OPEN_MARKET);
+    else
+        static_cast<CAlramGuideMgrWnd*>(pManager)->RemoveGuideWindow(GUIDE_OPEN_MARKET);
+}
+
 // 0x799C30
 void CGInterface::ToggleOpenMarketResources(BYTE bOpen)
 {
@@ -1374,9 +1414,9 @@ void CGInterface::SetSelectedTarget(CIGIDObject* pTarget)
         return;
     CIFWnd* pCosPanel = m_windows.FindValueByKey(CONTROL_COS_MANAGER, true);   // 0x799360 inlined
     if (pCosData->FindCos(dwGID)->byType == COS_TYPE_4)                        // 0x99DDB0 inlined
-        CIFCOSManager_SetActiveCOS(pCosPanel, pCosData->m_dwField14);
+        static_cast<CIFCOSManager*>(pCosPanel)->SetActiveCOS(pCosData->m_dwField14);
     else
-        CIFCOSManager_SetActiveCOS(pCosPanel, dwGID);
+        static_cast<CIFCOSManager*>(pCosPanel)->SetActiveCOS(dwGID);
 }
 
 // 0x777E70
@@ -1659,7 +1699,7 @@ char CGInterface::OnCreate(int nParam)
     m_dwSubstituteRefObjId = g_Game.GetEventRefObjId(0);
     m_pCameraSlid = new CCameraSlid();
     m_pCameraSlid->m_pCamera = &g_pMainFrame->m_Camera;
-    reinterpret_cast<SMainFrameHolderView*>(m_windows.FindValueByKey(CONTROL_WINDOW_83, true))->pMainFrame = g_pMainFrame;
+    static_cast<CIFRegionView*>(m_windows.FindValueByKey(CONTROL_WINDOW_83, true))->m_pGame = static_cast<CGame*>(g_pMainFrame);
     return 1;
 }
 
@@ -1894,13 +1934,6 @@ void CGInterface::CloseSimpleMsgBox(DWORD dwBoxId)
 // =====================================================================================================
 // The panel windows (GInterfaceWndRelation.cpp of the original)
 // =====================================================================================================
-
-// The windows the section toggles hand their arguments to (all unported).
-extern void (__thiscall* CIFWholeChat_SetInventorySlot)(CIFWnd* pWnd, int nSlot);                // 0x7EF3E0
-extern void (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, int nCount);           // 0x7EF400
-extern void (__thiscall* CIFJobAlias_SetMode)(CIFWnd* pWnd, BYTE byMode, int nArg);              // 0x74B6C0
-extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
-extern void (__thiscall* CIFCompositeItemWnd_PopulateCompositeChoices)(CIFWnd* pWnd, int nArg);  // 0x7AF830
 
 namespace
 {
@@ -2303,8 +2336,8 @@ void CGInterface::ShowWholeChat(BYTE bOpen, int nInventorySlot)
         if ( nInventorySlot < 0
              && !BSAssertDialog(WHOLE_CHAT_SLOT_LINE, s_szWndRelationFile, s_szUsedItemSlot, nInventorySlot) )
             __debugbreak();
-        CIFWholeChat_SetInventorySlot(pWnd, nInventorySlot);
-        CIFWholeChat_UpdateRemainingCount(pWnd, WHOLE_CHAT_COUNT_UNSET);
+        static_cast<CIFWholeChat*>(pWnd)->SetInventorySlot(nInventorySlot);
+        static_cast<CIFWholeChat*>(pWnd)->UpdateRemainingCount(WHOLE_CHAT_COUNT_UNSET);
     }
     else if ( pWnd )
     {
@@ -2509,7 +2542,7 @@ void CGInterface::ToggleJobAliasWnd(BYTE bOpen, BYTE byMode, int nArg)
         if ( pWnd )
             return;
         pWnd = CreateSectionWindow(this, "JobAlias", WND_JOB_ALIAS);
-        CIFJobAlias_SetMode(pWnd, byMode, nArg);
+        static_cast<CIFJobAlias*>(pWnd)->SetMode(byMode, nArg);
         CenterWndAndSavePosition(WND_JOB_ALIAS, NULL);
         pWnd->SetVisible(1);
         OnWndToggled(pWnd);
@@ -2553,7 +2586,7 @@ void CGInterface::ToggleJobContributionRankWnd(BYTE bOpen, BYTE byJobType)
         if ( pWnd )
             return;
         pWnd = CreateSectionWindow(this, "JobContributionRank", WND_JOB_CONTRIBUTION_RANK);
-        CIFJobContributionRank_SetJobType(pWnd, byJobType);
+        static_cast<CIFJobContributionRank*>(pWnd)->SetJobType(byJobType);
         CenterWndAndSavePosition(WND_JOB_CONTRIBUTION_RANK, NULL);
         pWnd->SetVisible(1);
         OnWndToggled(pWnd);
@@ -2846,7 +2879,7 @@ void CGInterface::ToggleCompositeItemWnd(BYTE bOpen, int nArg)
             return;
         CreateSectionWindow(this, "CompositeItem", WND_COMPOSITE_ITEM);
         g_pCGInterface->CenterWndAndSavePosition(WND_COMPOSITE_ITEM, NULL);
-        CIFCompositeItemWnd_PopulateCompositeChoices(m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true), nArg);
+        static_cast<CIFCompositeItemWnd*>(m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true))->PopulateCompositeChoices(nArg);
         m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true)->SetVisible(1);
         g_pCGInterface->OnWndToggled(m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true));
         return;
@@ -3319,7 +3352,6 @@ void CGInterface::ToggleEnchantWnd(int bShow)
 }
 
 // --- the Escape key ---
-
 
 namespace
 {
@@ -4851,12 +4883,6 @@ void CGInterface::UpdateFollowCamera()
 
 // --- the mouse paths: double click, object interaction, the NPC trade windows ---
 
-// 0x811130 / 0x811310 (CIFCOSManager): activate the owned COS of type byType (FALSE: none) / give the
-// active COS the command byCommand with the argument byArg.
-extern BYTE  (__thiscall* CIFCOSManager_SelectCOSByType)(CIFWnd* pWnd, BYTE byType);                // 0x811130
-extern void  (__thiscall* CIFCOSManager_RelayToActiveCOSControl)(CIFWnd* pWnd, BYTE byCommand,
-                                                                  BYTE byArg);                      // 0x811310
-
 namespace
 {
     const int   kNpcKindStorage       = 5;       // ToggleNpcTradeWnd: the storage keeper
@@ -5113,9 +5139,8 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
             {
                 // the trade COS trades with the NPC
                 CIFWnd* pCosManager = m_windows.FindValueByKey(CONTROL_COS_MANAGER, true);
-                if ( CIFCOSManager_SelectCOSByType(pCosManager, kCosTypeTradeCos) )
-                    CIFCOSManager_RelayToActiveCOSControl(m_windows.FindValueByKey(CONTROL_COS_MANAGER, true),
-                                                          0, 0xFF);
+                if ( static_cast<CIFCOSManager*>(pCosManager)->SelectCOSByType(kCosTypeTradeCos) )
+                    static_cast<CIFCOSManager*>(m_windows.FindValueByKey(CONTROL_COS_MANAGER, true))->RelayToActiveCOSControl(0, 0xFF);
             }
             else if ( m_set4FC.find(kTalkOptionShop) != m_set4FC.end() )
             {
@@ -5158,10 +5183,6 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
 }
 
 // --- the hotkey commands (config\command.txt ids) ---
-
-// 0x6A2B60 (CIFAction, the action panel of the main popup): its cooldown.
-class CIFAction;
-extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
 
 namespace
 {
@@ -5412,7 +5433,7 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
             const DWORD dwFortressId = g_GlobalDataManager.FindFortressIdByGuildName(strGuildName);
             if ( dwFortressId )
             {
-                if ( CIFAction_GetCooldown(g_pCGInterface->GetMainPopup()->GetActionWnd()) <= 0 )
+                if ( g_pCGInterface->GetMainPopup()->GetActionWnd()->GetCooldown() <= 0 )
                 {
                     g_InterfaceNetSender.SendOp705D(dwFortressId);
                     break;
@@ -6034,12 +6055,6 @@ void CGInterface::AppendWindowRefChat(BYTE byIndex, const wchar_t* pszText, DWOR
 
 // --- the input / camera / selection paths (unit C_CGInterface_1) ---
 
-// 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
-extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pManager, int bFlag);    // 0x8113D0
-// 0x665AA0 / 0x665D00 (CIFRegionView, unported; window 83): the region title differs from wRegionId's /
-// show the title of wRegionId.
-extern bool (__thiscall* CIFRegionView_HasRegionTextChanged)(CIFWnd* pRegionView, WORD wRegionId);   // 0x665AA0
-extern void (__thiscall* CIFRegionView_UpdateRegionTitle)(CIFWnd* pRegionView, WORD wRegionId);      // 0x665D00
 // 0xBA62D0 (free, index DirectInputScanToVirtualKey): the virtual key of the DirectInput scan code.
 extern int (__cdecl* DirectInputScanToVirtualKey)(BYTE byScanCode);                                  // 0xBA62D0
 
@@ -6431,7 +6446,7 @@ void CGInterface::ResetInteractionWindows()
     static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))->ClearMagicStates(1);
     static_cast<CIFPlayerMiniInfo*>(m_windows.FindValueByKey(WND_PLAYER_MINI_INFO, true))->StopHwanAnimation();
     static_cast<CIFDelayGaugeBoard*>(m_windows.FindValueByKey(WND_DELAY_GAUGE, true))->ClearDelays();
-    CIFCOSManager_RelayFlagToActiveCOSControl(GetCosManagerWnd(), 0);
+    static_cast<CIFCOSManager*>(GetCosManagerWnd())->RelayFlagToActiveCOSControl(0);
     for ( int nGroup = 0; nGroup < ITEM_REUSE_GROUP_COUNT; ++nGroup )
         m_pItemReuseDelay->RemoveDelay(nGroup);
 }
@@ -6616,10 +6631,10 @@ void CGInterface::TranslateCameraTarget(const D3DXVECTOR3* pOffset)
     m_afFollowLookAt[1] += pOffset->y;
     m_afFollowLookAt[2] += pOffset->z;
     m_pCameraWorking->OffsetPositions(&pOffset->x);
-    CIFWnd* pRegionView = m_windows.FindValueByKey(WND_REGION_VIEW, true);
-    if ( wRegionId && !CIFRegionView_HasRegionTextChanged(pRegionView, wRegionId) )
+    CIFRegionView* pRegionView = static_cast<CIFRegionView*>(m_windows.FindValueByKey(WND_REGION_VIEW, true));
+    if ( wRegionId && !pRegionView->IsRegionTitleShown(wRegionId) )
     {
-        CIFRegionView_UpdateRegionTitle(pRegionView, wRegionId);
+        pRegionView->UpdateRegionTitle(wRegionId);
         pRegionView->SetFadeMode(0, 255, 0.5f, 0.0f, 1);
     }
 }
@@ -6921,10 +6936,6 @@ void CGInterface::MovePlayerFromMouse(const MSG* pMsg, BYTE bTarget, BYTE byArri
     }
 }
 
-// 0x65EEF0 (CIFExtQuickSlot, unported; window 133): drop the textures of the linked slots.
-extern void (__thiscall* CIFExtQuickSlot_ClearLinkedSlotTextures)(CIFWnd* pWnd);                  // 0x65EEF0
-// 0x8103E0 (CIFCOSManager, unported; window 39): close every COS interface.
-extern void (__thiscall* CIFCOSManager_ClearCOSInterfaces)(CIFWnd* pManager);                      // 0x8103E0
 
 namespace
 {
@@ -6934,8 +6945,6 @@ namespace
     const float CAMERA_NEAR_CLEARANCE      = 5.0f;  // UpdateCameraCollision
 }
 
-// 0x6A3FB0 (CIFAction, unported; the main popup's action panel 74): show the action icon nIcon.
-extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
 
 namespace
 {
@@ -7079,8 +7088,8 @@ void CGInterface::InitializeGameWindows()
     for ( LList<SBuffToken>::Type::iterator it = listBuffs.begin(); it != listBuffs.end(); ++it )
         pStateBoard->AddSkillState(it->dwSkillId, it->dwToken, 0, 0, it->dwUnused, LString(""), 0);
 
-    CIFAction_SetActionIcon(GetMainPopup()->GetActionWnd(), ACTION_ICON_WALK);
-    CIFAction_SetActionIcon(GetMainPopup()->GetActionWnd(), ACTION_ICON_SIT);
+    GetMainPopup()->GetActionWnd()->SetActionIcon(ACTION_ICON_WALK);
+    GetMainPopup()->GetActionWnd()->SetActionIcon(ACTION_ICON_SIT);
     GetUnderMenuBar()->UpdateActionShortcutIcons(ACTION_ICON_WALK);
     GetUnderMenuBar()->UpdateActionShortcutIcons(ACTION_ICON_SIT);
     m_pAutoPotion->ApplyPackedSettings(g_wPlayerUnknownEF1B70, g_wPlayerUnknownEF1B72, g_wPlayerUnknownEF1B74,
@@ -7100,13 +7109,13 @@ void CGInterface::InitializeGameWindows()
         }
     }
 
-    CIFWnd* pRegionView = static_cast<CIFWnd*>(m_windows.FindValueByKey(WND_REGION_VIEW, true));
+    CIFRegionView* pRegionView = static_cast<CIFRegionView*>(m_windows.FindValueByKey(WND_REGION_VIEW, true));
     const WORD wRegionId = g_pLocalPlayer->m_wRegionId;
     if ( !wRegionId )
         return;
-    if ( !CIFRegionView_HasRegionTextChanged(pRegionView, wRegionId) )
+    if ( !pRegionView->IsRegionTitleShown(wRegionId) )
     {
-        CIFRegionView_UpdateRegionTitle(pRegionView, wRegionId);
+        pRegionView->UpdateRegionTitle(wRegionId);
         pRegionView->SetFadeMode(0, 255, 0.5f, 0.0f, 1);
     }
     m_pSkillRunTime->ResetSkillCounts();
@@ -7186,7 +7195,7 @@ void CGInterface::CloseInterfaceWindows()
     if ( m_windows.FindValueByKey(WND_AUTO_POTION, true) )
         ToggleAutoPotionWnd(0);
     if ( GetExtQuickSlotWnd() )
-        CIFExtQuickSlot_ClearLinkedSlotTextures(GetExtQuickSlotWnd());
+        static_cast<CIFExtQuickSlot*>(GetExtQuickSlotWnd())->ClearLinkedSlotTextures();
     if ( m_windows.FindValueByKey(WND_PARTY_MATCH, true) )
         TogglePartyMatchWnd(0);
     if ( m_windows.FindValueByKey(WND_STALL_NETWORK_150, true) )
@@ -7204,7 +7213,7 @@ void CGInterface::CloseInterfaceWindows()
     if ( m_windows.FindValueByKey(WND_GRANT_MAGIC_ATTRIBUTE, true) )   // inlined 0x7998C0
         ToggleGrantMagicAttributeWnd(0);
     SetVisible(0);
-    CIFCOSManager_ClearCOSInterfaces(GetCosManagerWnd());
+    static_cast<CIFCOSManager*>(GetCosManagerWnd())->ClearCOSInterfaces();
     if ( CIFTimeDrivenWnd::s_pInstance )
         static_cast<CIFWnd*>(CIFTimeDrivenWnd::s_pInstance)->CloseWindow();
     g_DropItemManager.ClearAll();
@@ -7615,10 +7624,6 @@ int CGInterface::OnKeyUp(int nChar, int nRepCnt, DWORD dwFlags)
     return 1;
 }
 
-// 0x811350 / 0x811200 (CIFCOSManager, unported; window 39): the active COS's action on / off; the next
-// own COS becomes the active one.
-extern void (__thiscall* CIFCOSManager_ToggleActiveCOSAction)(CIFWnd* pManager);                    // 0x811350
-extern void (__thiscall* CIFCOSManager_SelectNextCOS)(CIFWnd* pManager);                            // 0x811200
 
 // 0x00EEF5F6 / 0x00EEF5F7: the siege allies / enemies (guild relation 201 / 203 / 202 / 204) are not
 // drawn (CICUser / CICCos / CICGuard); hotkey commands 0x801F / 0x8020 flip them.
@@ -7728,22 +7733,22 @@ int CGInterface::OnKeyDown(int nChar, int nRepCnt, DWORD dwFlags)
         ReleaseHwanIfFull();
         break;
     case COMMAND_COS_ACTION:
-        CIFCOSManager_ToggleActiveCOSAction(GetCosManagerWnd());
+        static_cast<CIFCOSManager*>(GetCosManagerWnd())->ToggleActiveCOSAction();
         break;
     case COMMAND_COS_COMMAND_6:
-        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 6, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(GetCosManagerWnd())->RelayToActiveCOSControl(6, COS_ARG_NONE);
         break;
     case COMMAND_COS_COMMAND_2:
-        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 2, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(GetCosManagerWnd())->RelayToActiveCOSControl(2, COS_ARG_NONE);
         break;
     case COMMAND_COS_COMMAND_1:
-        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 1, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(GetCosManagerWnd())->RelayToActiveCOSControl(1, COS_ARG_NONE);
         break;
     case COMMAND_COS_COMMAND_0:
-        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 0, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(GetCosManagerWnd())->RelayToActiveCOSControl(0, COS_ARG_NONE);
         break;
     case COMMAND_COS_COMMAND_3:
-        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 3, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(GetCosManagerWnd())->RelayToActiveCOSControl(3, COS_ARG_NONE);
         break;
     case 'A':
         ToggleWindow74();
@@ -7801,7 +7806,7 @@ int CGInterface::OnKeyDown(int nChar, int nRepCnt, DWORD dwFlags)
         g_bCaptureMode = 1;
         break;
     case COMMAND_NEXT_COS:
-        CIFCOSManager_SelectNextCOS(GetCosManagerWnd());
+        static_cast<CIFCOSManager*>(GetCosManagerWnd())->SelectNextCOS();
         break;
     case COMMAND_FIRST_SHORTCUT:
         GetUnderMenuBar()->ActivateShortcut(0);
@@ -8057,10 +8062,6 @@ int CGInterface::HandleMessageBoxResult(DWORD dwBox, int nAnswer)
     return 1;
 }
 
-// 0x810660 / 0x811410 (CIFCOSManager, unported; window 39): lay the COS status windows out / lay the
-// COS command cells out leftwards from the under menu bar.
-extern void (__thiscall* CIFCOSManager_ArrangeStatusWindows)(CIFWnd* pManager);                      // 0x810660
-extern void (__thiscall* CIFCOSManager_RefreshCOSControls)(CIFWnd* pManager);                        // 0x811410
 
 namespace
 {
@@ -8122,8 +8123,8 @@ void CGInterface::ArrangeWindows()
     if ( g_NInterfaceResource.GetInterface(ARRANGE_NIF_EVENT_WORD) )
         static_cast<CNIFEventWord*>(g_NInterfaceResource.GetInterface(ARRANGE_NIF_EVENT_WORD))->CenterHorizontally();
     static_cast<CIFSystemMessage*>(m_windows.FindValueByKey(ARRANGE_SYSTEM_MESSAGE, true))->Layout();
-    CIFCOSManager_ArrangeStatusWindows(m_windows.FindValueByKey(ARRANGE_COS_MANAGER, true));
-    CIFCOSManager_RefreshCOSControls(m_windows.FindValueByKey(ARRANGE_COS_MANAGER, true));
+    static_cast<CIFCOSManager*>(m_windows.FindValueByKey(ARRANGE_COS_MANAGER, true))->ArrangeStatusWindows();
+    static_cast<CIFCOSManager*>(m_windows.FindValueByKey(ARRANGE_COS_MANAGER, true))->RefreshCOSControls();
     static_cast<CIFWnd*>(m_windows.FindValueByKey(WND_EQUIP_STATE_IMG, true))->MoveTo(nScreenWidth - 200, 74);
     static_cast<CIFWnd*>(m_windows.FindValueByKey(ARRANGE_ALARM_GUIDE, true))->MoveTo(nScreenWidth - 6, 180);
 
@@ -8353,8 +8354,6 @@ void CGInterface::UpdateCameraMotion()
 
 // --- the window modes and the game guide (unit C_CGInterface_3) ---
 
-// 0x765C90 (CIFGameGuide, index SetSidePanelState): open the side panel at topic byTopic.
-extern void (__thiscall* CIFGameGuide_SetSidePanelState)(CIFWnd* pGuide, BYTE byTopic, int bShow);   // 0x765C90
 
 namespace
 {
@@ -8454,7 +8453,7 @@ void CGInterface::ShowGameGuideTopic(int nTopic, int bShow)
         ToggleGameGuideWnd(1);
         m_windows.FindValueByKey(WND_GAME_GUIDE, true)->SetVisible(0);
     }
-    CIFGameGuide_SetSidePanelState(m_windows.FindValueByKey(WND_GAME_GUIDE, true), (BYTE)nTopic, 1);
+    static_cast<CIFGameGuide*>(m_windows.FindValueByKey(WND_GAME_GUIDE, true))->SetSidePanelState((BYTE)nTopic, 1);
     m_windows.FindValueByKey(WND_GAME_GUIDE, true)->SetVisible(bShow != 0);
 }
 

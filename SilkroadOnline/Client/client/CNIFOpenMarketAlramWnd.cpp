@@ -29,7 +29,6 @@ END_MSGMAP()
 // --- unported callees ---
 // CGInterface (unported member): show (1) or hide (0) the open market icon (198) of the interface
 // window 158.
-extern void (__thiscall* CGInterface_ShowOpenMarketIcon)(CGInterface* pInterface, BYTE bShow);   // 0x799C00
 
 namespace
 {
@@ -140,7 +139,7 @@ char CNIFOpenMarketAlramWnd::CloseWindow()
     if ( pMarket->m_bAlarmPending )
     {
         pMarket->SetStopIconBlink(0);
-        CGInterface_ShowOpenMarketIcon(g_pCGInterface, 1);
+        g_pCGInterface->ShowOpenMarketIcon(1);
         g_pCGInterface->ToggleOpenMarketResources(0);
     }
     return 1;

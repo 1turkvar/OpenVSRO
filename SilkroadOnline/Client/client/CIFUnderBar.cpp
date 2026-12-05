@@ -1,4 +1,5 @@
 #include "CIFUnderBar.h"
+#include "CIFCOSManager.h"
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
@@ -21,6 +22,7 @@
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "BSLib/PoolStl.h"                      // LDeque / LWString
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "CIFExtQuickSlot.h"
 #include <new>                                  // placement new
 #include <stdlib.h>                             // free
 
@@ -40,10 +42,6 @@ BEGIN_MSGMAP(CIFUnderBar, CIFWnd)
 END_MSGMAP()
 
 // --- unported callees ---
-// CIFCOSManager (index RelayToActiveCOSControl): give the active COS the command byCommand.
-extern void (__thiscall* CIFCOSManager_RelayCommand)(CIFWnd* pCosPanel, BYTE byCommand, BYTE byArg); // 0x811310
-// CIFExtQuickSlot (interface 133): re-apply its options after the quick bar was filled.
-extern void (__thiscall* CIFExtQuickSlot_ApplyOptions)(CIFWnd* pExtQuickSlot);                   // 0x65F390
 
 namespace
 {
@@ -233,7 +231,7 @@ void CIFUnderBar::ApplyPendingQuickSlots()
     }
     g_nPendingQuickSlotCount = 0;
     if ( g_pCGInterface->GetExtQuickSlotWnd() )
-        CIFExtQuickSlot_ApplyOptions(g_pCGInterface->GetExtQuickSlotWnd());
+        static_cast<CIFExtQuickSlot*>(g_pCGInterface->GetExtQuickSlotWnd())->ApplyOptions();
 }
 
 // 0x68C870
@@ -302,7 +300,7 @@ void CIFUnderBar::ActivateQuickSlot(int nIndex)
     }
 
     case CIFSlotWithHelp::SLOT_KIND_COS_COMMAND:
-        CIFCOSManager_RelayCommand(g_pCGInterface->GetCosManagerWnd(), (BYTE)pSlot->GetHelpTargetId(), 0xFF);
+        static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RelayToActiveCOSControl((BYTE)pSlot->GetHelpTargetId(), 0xFF);
         break;
 
     case CIFSlotWithHelp::SLOT_KIND_REUSE_ITEM:

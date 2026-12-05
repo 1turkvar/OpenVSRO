@@ -4,7 +4,7 @@
 #include <stddef.h>                 // offsetof
 
 // SAlchemyProcessSlot: one of the nine slot entries of CIFAlchemyProcess (+0x38C, 16 bytes each; no
-// RTTI, name ours). The process requests (SInterfaceNetSenderView 0x821250 / 0x8213B0) send the
+// RTTI, name ours). The process requests (CInterfaceNetSender 0x821250 / 0x8213B0) send the
 // inventory slots of the entries.
 struct SAlchemyProcessSlot
 {

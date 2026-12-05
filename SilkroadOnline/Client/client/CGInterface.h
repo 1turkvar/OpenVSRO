@@ -223,6 +223,12 @@ public:
     void  ToggleLetterAlarmIcon(BYTE bOn);
     // 0x799440: show the beginner guide icon (30006) on the alarm guide manager.
     void  ShowBeginnerGuideIcon();
+    // 0x799460: add / remove guide icon 179 (the quest achievement notice) on the alarm guide manager.
+    void  ToggleAchievementGuideIcon(BYTE bOn);
+    // 0x799B90 / 0x799C00: add / remove guide icon 165 (the mode toggle notice) / 198 (the open market)
+    // on the alarm guide manager.
+    void  ToggleModeGuideIcon(BYTE bOn);
+    void  ShowOpenMarketIcon(BYTE bOn);
     // 0x799C30: load / remove the open-market interface (197, res_ui\open_market_2.2dt).
     void  ToggleOpenMarketResources(BYTE bOpen);
     // 0x799CC0: load (and place) / remove the free-PVP interface (187, res_uirpvp.2dt).

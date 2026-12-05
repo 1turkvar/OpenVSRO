@@ -610,6 +610,15 @@ bool CIFWorldMap::IsPointInViewport(POINT point) const
         && point.x <= m_rcViewport.left + m_rcViewport.right && point.y <= m_rcViewport.top + m_rcViewport.bottom;
 }
 
+// 0x68E360
+void CIFWorldMap::EnableRefreshTimer(bool bEnable)
+{
+    if ( bEnable )
+        AddTimer(TIMER_REFRESH, 60);
+    else
+        KillTimer(TIMER_REFRESH);
+}
+
 // 0x68E510
 void CIFWorldMap::UpdatePlayerMapPosition(int /*nUnused*/)
 {

@@ -1,4 +1,6 @@
 #include "CNIFUnderMenuBar.h"
+#include "CIFCOSManager.h"
+#include "CIFAction.h"
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 #include "CIFSlotWithHelp.h"
@@ -28,6 +30,7 @@
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "BSLib/PoolStl.h"                      // LDeque / LWString
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "CIFExtQuickSlot.h"
 #include <new>                                  // placement new
 #include <stdio.h>                              // swprintf_s
 #include <stdlib.h>                             // free
@@ -69,14 +72,7 @@ SPendingQuickSlot* g_pPendingQuickSlots = NULL;
 int                g_nPendingQuickSlotCount = 0;
 
 // --- unported callees ---
-class CIFAction;
 class CIFMainPopup;
-// CIFAction::GetActionTooltip: the tooltip of action dwActionId.
-extern const LWString* (__thiscall* CIFAction_GetActionTooltip)(CIFAction* pAction, DWORD dwActionId); // 0x6A4760
-// CIFCOSManager (index RelayToActiveCOSControl): give the active COS the command byCommand.
-extern void (__thiscall* CIFCOSManager_RelayCommand)(CIFWnd* pCosPanel, BYTE byCommand, BYTE byArg); // 0x811310
-// CIFExtQuickSlot (interface 133): re-apply its options after the quick bar was filled.
-extern void (__thiscall* CIFExtQuickSlot_ApplyOptions)(CIFWnd* pExtQuickSlot);                   // 0x65F390
 
 namespace
 {
@@ -695,7 +691,7 @@ void CNIFUnderMenuBar::ApplyPendingQuickSlots()
     }
     g_nPendingQuickSlotCount = 0;
     if ( g_pCGInterface->GetExtQuickSlotWnd() )
-        CIFExtQuickSlot_ApplyOptions(g_pCGInterface->GetExtQuickSlotWnd());
+        static_cast<CIFExtQuickSlot*>(g_pCGInterface->GetExtQuickSlotWnd())->ApplyOptions();
 }
 
 // 0x60B850
@@ -762,7 +758,7 @@ void CNIFUnderMenuBar::UseShortcutSlot(int nIndex)
         break;
 
     case CIFSlotWithHelp::SLOT_KIND_COS_COMMAND:
-        CIFCOSManager_RelayCommand(g_pCGInterface->GetCosManagerWnd(), (BYTE)pSlot->GetHelpTargetId(), 0xFF);
+        static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RelayToActiveCOSControl((BYTE)pSlot->GetHelpTargetId(), 0xFF);
         break;
     }
 }
@@ -972,8 +968,7 @@ void CNIFUnderMenuBar::RefreshShortcutTooltips()
         if ( pSlot->GetSubKind() == CIFSlotWithHelp::SLOT_KIND_ACTION )
         {
             LWString strTooltip;
-            strTooltip = *CIFAction_GetActionTooltip(g_pCGInterface->GetMainPopup()->GetActionWnd(),
-                                                     pSlot->GetHelpTargetId());
+            strTooltip = *g_pCGInterface->GetMainPopup()->GetActionWnd()->GetActionTooltip(pSlot->GetHelpTargetId());
             pSlot->SetTooltipText(&strTooltip);
         }
     }

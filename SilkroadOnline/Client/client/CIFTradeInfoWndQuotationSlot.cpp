@@ -1,4 +1,6 @@
 #include "CIFTradeInfoWndQuotationSlot.h"
+#include "CTextStringManager.h"                 // g_TextStringManager
+#include <stdio.h>                              // swprintf_s
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -65,4 +67,14 @@ char CIFTradeInfoWndQuotationSlot::OnCreate(int /*nParam*/)
     m_resource.SetResourceNameAndHash(s_szLayout);
     m_resource.CreateControlsFromLayout(LString("Create"), this);
     return 1;
+}
+
+// 0x568080
+void CIFTradeInfoWndQuotationSlot::SetQuotation(LWString strItemNameKey, LWString strStoreTitle, WORD wPriceRate)
+{
+    m_resource.FindValueByKey(CONTROL_ITEM, true)->SetText(g_TextStringManager.GetText(strItemNameKey.c_str())->c_str());
+    m_resource.FindValueByKey(CONTROL_STORE, true)->SetText(strStoreTitle.c_str());
+    wchar_t szRate[128];
+    swprintf_s(szRate, 128, L"%d%%", wPriceRate);
+    m_resource.FindValueByKey(CONTROL_RATE, true)->SetText(szRate);
 }

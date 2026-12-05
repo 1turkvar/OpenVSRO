@@ -5,6 +5,7 @@
 #include "CGame.h"                              // GetCurrentDisplayConfig
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "CIFCOSManager.h"
 #include <new>                                  // placement new
 
 // --- runtime-class records ---
@@ -13,9 +14,6 @@ SGWndRuntimeClass g_CIFDelayGaugeBoardRuntimeClass("CIFDelayGaugeBoard", CIFDela
                                                    CIFDelayGaugeBoard::DestroyObject, &g_CIFWndRuntimeClass,
                                                    sizeof(CIFDelayGaugeBoard), 0);
 
-// 0x810F50 (CIFCOSManager, unported): a COS control state is active (the COS bar takes the line
-// above the quick slots).
-extern char (__thiscall* CIFCOSManager_GetActiveCOSControlState)(CIFWnd* pManager);               // 0x810F50
 
 namespace
 {
@@ -120,7 +118,7 @@ void CIFDelayGaugeBoard::LayoutDelays()
     const SDisplayConfig* pDisplay = GetCurrentDisplayConfig();
     // BUG(CL-2300): the width is compared with 800 and 600, so this placement is never taken.
     if ( pDisplay->nScreenWidth == 800 && pDisplay->nScreenWidth == 600
-         && CIFCOSManager_GetActiveCOSControlState(g_pCGInterface->m_windows.FindValueByKey(WND_COS_MANAGER, true)) )
+         && static_cast<CIFCOSManager*>(g_pCGInterface->m_windows.FindValueByKey(WND_COS_MANAGER, true))->GetActiveCOSControlState() )
     {
         MoveTo(BOARD_X_800, pDisplay->nScreenHeight - BOARD_BOTTOM_COS);
     }

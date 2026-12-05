@@ -1,4 +1,6 @@
 #include "CNIFOption.h"
+#include "CIFCOSManager.h"
+#include "CIFAction.h"
 #include "ClientResolution.h"                   // ApplyClientResolution (0x835510)
 #include "CIFCOSCommand.h"
 #include "CIFSystemWnd.h"
@@ -71,9 +73,6 @@ END_MSGMAP()
 // --- unported callees ---
 class CIFAction;
 class CIFMainPopup;
-extern void (__thiscall* CIFAction_RefreshActionCaptions)(CIFAction* pAction);                       // 0x6A4320
-// CIFCOSManager::FindCOSControlWindow: the command window of COS dwCosId (NULL when none).
-extern CGWnd* (__thiscall* CIFCOSManager_FindCOSControlWindow)(CIFWnd* pManager, DWORD dwCosId);     // 0x810EF0
 // SGameOptions member (index SetCharacterOptionBit; this unused): a changed beginner-mark switch sets
 // bit 0 of the local player's name effects and sends them (CGInterface 0x78F700).
 extern void (__thiscall* SGameOptions_SetCharacterOptionBit)(SGameOptions* pOptions, BYTE bOn);      // 0x5016D0
@@ -341,10 +340,10 @@ void CNIFOption::ResetCurrentTab()
 static void RefreshHotkeyCaptions()
 {
     g_pCGInterface->GetUnderMenuBar()->UpdateHotkeyLabels();
-    CIFAction_RefreshActionCaptions(g_pCGInterface->GetMainPopup()->GetActionWnd());
+    g_pCGInterface->GetMainPopup()->GetActionWnd()->RefreshActionCaptions();
     // (The original looks the command window up twice.)
     const DWORD dwCosId = g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId;   // 0x99DE40 (inline)
-    CGWnd* pCommand = CIFCOSManager_FindCOSControlWindow(g_pCGInterface->GetCosManagerWnd(), dwCosId);
+    CGWnd* pCommand = static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->FindCOSControlWindow(dwCosId);
     if ( pCommand )
         static_cast<CIFCOSCommand*>(pCommand)->RefreshCommandTooltips();
 }

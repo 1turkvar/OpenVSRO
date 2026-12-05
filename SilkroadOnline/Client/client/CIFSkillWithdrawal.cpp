@@ -1,5 +1,6 @@
 #include "CIFSkillWithdrawal.h"
 #include "CIFSkill.h"
+#include "CGInterface.h"                         // g_pCGInterface: the talk options, the window toggle
 #include "BSLib/BSDebug.h"                       // BS_ASSERT_DIALOG
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -89,4 +90,17 @@ BYTE CIFSkillWithdrawal::GetSkillWindowType()
     if ( !m_pSkill )
         return 0;
     return m_pSkill->m_byWindowType;
+}
+
+// slot 43 (0x7BCFA0)
+char CIFSkillWithdrawal::CloseWindow()
+{
+    const BYTE kTalkOptionSkillWithdrawal = 2;   // m_set4FC: the NPC talk offers the withdrawal
+    if ( g_pCGInterface->m_set4FC.find(kTalkOptionSkillWithdrawal) == g_pCGInterface->m_set4FC.end() )
+    {
+        g_pCGInterface->ToggleSkillWithdrawalWnd(0, 0);
+        return 1;
+    }
+    g_pCGInterface->SendNpcCloseRequest();
+    return 0;
 }

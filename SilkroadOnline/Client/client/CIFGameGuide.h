@@ -73,6 +73,10 @@ public:
     // 0x765B40: the menu panel shown or hidden; the panel frame (11) and the side button (12) moved
     // next to it, the button's picture by the state.
     void SetSidePanelVisible(BYTE bShow);
+    // 0x765C90 (CGInterface::ShowGameGuideTopic): event guide dwEvent of the event category opened in the
+    // menu (with the panel hidden when the window is not shown; an open event category without bShow
+    // only gets the event's slot); the window then moves to (30, 80).
+    void SetSidePanelState(DWORD dwEvent, BYTE bShow);
     // 0x765570: the content emptied and its scroll bar reset; the start page shown (bShow) or hidden.
     // With bShow in the event category the start page stays hidden and the menu opens event 1.
     void ShowStartPage(BYTE bShow);

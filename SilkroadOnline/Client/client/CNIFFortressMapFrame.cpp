@@ -1,6 +1,7 @@
 #include "CNIFFortressMapFrame.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "CIFFortressMap.h"
 #include <new>                                  // placement new
 
 // --- runtime-class record (built by the unported class-registration code) ---
@@ -12,11 +13,6 @@ SGWndRuntimeClass g_CNIFFortressMapFrameRuntimeClass("CNIFFortressMapFrame", CNI
 // 0xD91174: the CNIFFortressMapFrame message map, walked by CObjChild::DispatchMessageToHandlers.
 BEGIN_MSGMAP(CNIFFortressMapFrame, CNIFWnd)
 END_MSGMAP()
-
-// --- unported callees ---
-// 0x75CB60 (index RefreshSelectedInfo, owner unresolved): the fortress window (the frame's parent)
-// shows the selected marker's info.
-extern void (__thiscall* RefreshSelectedInfo)(CGWnd* pFortressWnd);   // 0x75CB60
 
 // 0x5A4BE0
 CNIFFortressMapFrame::CNIFFortressMapFrame()   // : CNIFWorldMap() (0x620C80)
@@ -97,7 +93,7 @@ char CNIFFortressMapFrame::DispatchInputTree(MSG* pMsg)
     CNIFWorldMap::DispatchInputTree(pMsg);
     if ( m_pSelectedMarker != m_pLastSelection )
     {
-        RefreshSelectedInfo(GetParent());
+        static_cast<CIFFortressMap*>(GetParent())->RefreshSelectedInfo();
         m_pLastSelection = m_pSelectedMarker;
     }
     return 1;

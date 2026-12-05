@@ -37,7 +37,7 @@ public:
         CONTROL_TITLE        = 50,      // created by OnCreate
         CONTROL_DRAG_AREA    = 51,
         TIMER_TIMEOUT        = 1,
-        // The answers of SInterfaceNetSenderView::SendPartyMatchJoinAnswer.
+        // The answers of CInterfaceNetSender::SendPartyMatchJoinAnswer.
         ANSWER_REFUSE        = 0,
         ANSWER_ACCEPT        = 1,
         ANSWER_TIMEOUT       = 2,

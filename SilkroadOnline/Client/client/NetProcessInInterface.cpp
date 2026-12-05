@@ -125,18 +125,10 @@
 
 // --- unported callees ---
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
+#include "CIFFortressMap.h"
+#include "CIFJobAlias.h"
 #include "CIFNotify.h"   // ShowNotification (0x7B3EB0)
-// 0x74AD60 (CIFJobAlias, unported): the server accepted the alias strAlias.
-extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString strAlias);            // 0x74AD60
-// The fortress windows: the tax manager (300, unported) takes the fortress answer (m_uiEventInfo).
-extern void (__thiscall* CIFTaxManagement_OnTaxInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo);          // 0x764FA0
-extern void (__thiscall* CIFTaxManagement_OnTaxRateChanged)(CIFWnd* pWnd, WORD wTaxRate);                 // 0x764870
-extern void (__thiscall* CIFTaxManagement_OnTaxCollected)(CIFWnd* pWnd, __int64 nAmount);                 // 0x764990
-// 0x75C070 (index CallRefreshMap_OnField0x7C8, inline): the fortress map window's (301) world map
-// (+0x7C8, CIFWorldMap) is refreshed.
-extern void (__thiscall* FortressMapWnd_RefreshWorldMap)(CIFWnd* pFortressWnd);                          // 0x75C070
-// 0x75CB60 (index RefreshSelectedInfo, owner unresolved): the fortress window shows the selected marker's info.
-extern void (__thiscall* RefreshSelectedInfo)(CGWnd* pFortressWnd);                                      // 0x75CB60
+#include "CIFTaxManagement.h"
 
 namespace
 {
@@ -1319,18 +1311,18 @@ namespace
             *pMsg >> info.nValue18;
             info.dwField00 = g_pCGInterface->GetSelectedObjectId();
             if ( CIFWnd* pTax = g_pCGInterface->GetWnd300() )
-                CIFTaxManagement_OnTaxInfoReceived(pTax, &info);
+                static_cast<CIFTaxManagement*>(pTax)->OnTaxInfoReceived(&info);
             break;
         case FORTRESS_TAX_RATE:
             *pMsg >> info.wField0C;
             if ( CIFWnd* pTax = g_pCGInterface->GetWnd300() )
-                CIFTaxManagement_OnTaxRateChanged(pTax, info.wField0C);
+                static_cast<CIFTaxManagement*>(pTax)->OnTaxRateChanged(info.wField0C);
             break;
         case FORTRESS_TAX_COLLECTED:
         {
             *pMsg >> info.nValue10;
             if ( CIFWnd* pTax = g_pCGInterface->GetWnd300() )
-                CIFTaxManagement_OnTaxCollected(pTax, info.nValue10);
+                static_cast<CIFTaxManagement*>(pTax)->OnTaxCollected(info.nValue10);
             wchar_t szAmount[256];
             _i64tow(info.nValue10, szAmount, 10);
             g_pCGInterface->ShowSystemMessageFormat(0,
@@ -1602,8 +1594,8 @@ namespace
             static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
             if ( g_pCGInterface->GetWnd301() )
             {
-                FortressMapWnd_RefreshWorldMap(g_pCGInterface->GetWnd301());
-                RefreshSelectedInfo(g_pCGInterface->GetWnd301());
+                static_cast<CIFFortressMap*>(g_pCGInterface->GetWnd301())->RefreshWorldMap();
+                static_cast<CIFFortressMap*>(g_pCGInterface->GetWnd301())->RefreshSelectedInfo();
             }
             break;
         }
@@ -2913,7 +2905,7 @@ void CNetProcessIn::OnJobAliasResult(CMsgStreamBuffer* pMsg)
         if ( byMode == JOB_ALIAS_CHECKED )
         {
             if ( CIFWnd* pAliasWnd = g_pCGInterface->m_windows.FindValueByKey(CONTROL_JOB_ALIAS, true) )   // 0x7998A0
-                CIFJobAlias_OnAliasValidated(pAliasWnd, strAlias);
+                static_cast<CIFJobAlias*>(pAliasWnd)->OnAliasValidated(strAlias);
         }
         else if ( byMode == JOB_ALIAS_SET )
         {

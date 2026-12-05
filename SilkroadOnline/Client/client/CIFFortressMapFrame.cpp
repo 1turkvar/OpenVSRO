@@ -5,6 +5,7 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager: the fortress of the area, its guild
 #include "CCharacterDependentData.h"            // g_charDependentData: the local player's guild
+#include "CIFFortressMap.h"                    // the parent fortress window: RefreshSelectedInfo (0x75CB60)
 #include "SGuildInfo.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -20,13 +21,6 @@ SGWndRuntimeClass g_CIFFortressMapFrameRuntimeClass("CIFFortressMapFrame", CIFFo
 BEGIN_MSGMAP(CIFFortressMapFrame, CIFWnd)
 END_MSGMAP()
 
-// --- unported callees ---
-// 0x75CB60 (index RefreshSelectedInfo, owner unresolved): the fortress window (the frame's parent)
-// shows the selected marker's info.
-extern void (__thiscall* RefreshSelectedInfo)(CGWnd* pFortressWnd);   // 0x75CB60
-// 0x68E360 (CIFWorldMap::EnableRefreshTimer, ported on the pp10 branch): timer 11 started (60 ms) or
-// stopped.
-extern void (__thiscall* CIFWorldMap_EnableRefreshTimer)(CIFWorldMap* pMap, BYTE bEnabled);   // 0x68E360
 
 // 0x75E940
 CIFFortressMapFrame::CIFFortressMapFrame()   // : CIFWorldMap() (0x690400)
@@ -131,7 +125,7 @@ char CIFFortressMapFrame::DispatchInputTree(MSG* pMsg)
     CIFWorldMap::DispatchInputTree(pMsg);
     if ( m_pSelectedMarker != m_pLastSelection )
     {
-        RefreshSelectedInfo(GetParent());
+        static_cast<CIFFortressMap*>(GetParent())->RefreshSelectedInfo();   // 0x75CB60: the fortress window (the frame's parent)
         m_pLastSelection = m_pSelectedMarker;
     }
     return 1;
@@ -142,9 +136,9 @@ int CIFFortressMapFrame::SetVisible(unsigned char bVisible)
 {
     const int nResult = CIFWorldMap::SetVisible(bVisible);
     if ( !bVisible )
-        CIFWorldMap_EnableRefreshTimer(this, 0);
+        EnableRefreshTimer(false);
     else if ( m_bShowSelectedMarker )
-        CIFWorldMap_EnableRefreshTimer(this, 1);
+        EnableRefreshTimer(true);
     return nResult;
 }
 

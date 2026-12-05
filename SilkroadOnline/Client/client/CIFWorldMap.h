@@ -134,6 +134,8 @@ public:
     void UpdateBorderVertices();
     // 0x68E2E0: point lies in m_rcViewport.
     bool IsPointInViewport(POINT point) const;
+    // 0x68E360: run (60 ms) or stop the strut effect timer (TIMER_REFRESH).
+    void EnableRefreshTimer(bool bEnable);
     // 0x68E510: the player's position on the current map picture and the position of the instance
     // entrance when the player is in an instance region.
     void UpdatePlayerMapPosition(int nUnused);
