@@ -1,0 +1,139 @@
+#include "CNIFMiniConfirm.h"
+#include "CNIFTextBox.h"
+#include "CNIFStatic.h"
+#include "CNGFontTexture.h"
+#include "CIFSlotWithHelp.h"
+#include "SSlotWithHelpExView.h"
+#include "CTextStringManager.h"                 // g_TextStringManager
+#include "SGWndRuntimeClass.h"
+#include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include <new>                                  // placement new
+
+// --- runtime-class record (built by the unported class-registration code) ---
+// 0x00EE8548: "CNIFMiniConfirm", sizeof 0x7B4, base CNIFMainFrame (registered at 0xD67210).
+SGWndRuntimeClass g_CNIFMiniConfirmRuntimeClass("CNIFMiniConfirm", CNIFMiniConfirm::CreateObject,
+                                                CNIFMiniConfirm::DestroyObject, &g_CNIFMainFrameRuntimeClass,
+                                                sizeof(CNIFMiniConfirm), 0);
+
+// 0xD8ED04: the CNIFMiniConfirm message map, walked by the unported dispatcher.
+extern BYTE g_CNIFMiniConfirmMessageMap_D8ED04;
+
+namespace
+{
+    const wchar_t* Text(const wchar_t* pszKey)
+    {
+        return g_TextStringManager.GetText(pszKey)->c_str();
+    }
+
+    const DWORD kNoticeColor = 0xFF000000;
+}
+
+// 0x5916E0
+CNIFMiniConfirm::CNIFMiniConfirm()   // : CNIFMainFrame() (0x4799C0)
+    : m_pSlot(NULL),
+      m_dw7A8(0)
+{
+}
+
+// 0x591720: ~CNIFMainFrame (0x479A30).
+CNIFMiniConfirm::~CNIFMiniConfirm()
+{
+}
+
+// 0x591FD0
+CNIFMiniConfirm* CNIFMiniConfirm::CreateObject()
+{
+    void* pBlock = MemCacheAlloc(sizeof(CNIFMiniConfirm));
+    if ( !pBlock )
+        return NULL;
+    return new (pBlock) CNIFMiniConfirm();
+}
+
+// 0x591290
+void CNIFMiniConfirm::DestroyObject(CNIFMiniConfirm* pObject)
+{
+    // The original calls the scalar deleting destructor (slot 2) with flags 1.
+    if ( pObject )
+    {
+        pObject->~CNIFMiniConfirm();
+        MemCacheFree(pObject);
+    }
+}
+
+// slot 0 (0x591710)
+void* CNIFMiniConfirm::GetClassMetadataAddress()
+{
+    return &g_CNIFMiniConfirmRuntimeClass;
+}
+
+// slot 1 (0x591FC0): the dword at record+0x0C (0xEE8554).
+int CNIFMiniConfirm::GetClassMetadataValue()
+{
+    return (int)g_CNIFMiniConfirmRuntimeClass.pParent;
+}
+
+// slot 3 (0x5916D0)
+void* CNIFMiniConfirm::GetSharedDispatchMetadata()
+{
+    return &g_CNIFMiniConfirmMessageMap_D8ED04;
+}
+
+// slot 43 (0x591740): the command goes to this box's own map (the parent is not involved here).
+char CNIFMiniConfirm::CloseWindow()
+{
+    SendCommandMessage(CMD_MSGBOX_RESULT, (int)this, 0);
+    return 1;
+}
+
+// 0x591760
+void CNIFMiniConfirm::OnOkClicked()
+{
+    SendCommandMessage(CMD_MSGBOX_RESULT, (int)this, 1);
+}
+
+// 0x591780
+void CNIFMiniConfirm::OnCancelClicked()
+{
+    SendCommandMessage(CMD_MSGBOX_RESULT, (int)this, 0);
+}
+
+// 0x592840
+int CNIFMiniConfirm::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
+{
+    m_pTitle->SetLayoutValue1(1);
+    m_pTitle->SetLayoutValue2(1);
+    static_cast<CNIFWnd*>(FindChildById(CONTROL_CANCEL))->SetText(Text(L"UIIT_CTL_ALCHEMYBOX_BUTTON_DISMANTLING_CANCEL"));
+    m_pSlot = reinterpret_cast<SSlotWithHelpExView*>(FindChildById(CONTROL_ITEM_SLOT))->pSlot;
+    m_pSlot->ClearSlot();
+    m_pSlot->SetFlag64(0);
+    m_pSlot->SetSlotKind(SLOT_KIND_ALCHEMY);
+    m_pNotice = static_cast<CNIFTextBox*>(FindChildById(CONTROL_NOTICE));
+    m_pNotice->m_font.SetAllColorSlots(kNoticeColor);
+    m_pNotice->SetLayoutValue1(1);
+    m_pNotice->SetLayoutValue2(1);
+    return 1;
+}
+
+// 0x592940
+void CNIFMiniConfirm::SetMode(BYTE byMode)
+{
+    m_byMode = byMode;
+    const wchar_t* pszNotice;
+    if ( byMode == MODE_DISMANTLING )
+    {
+        m_pTitle->SetText(Text(L"UIIT_PAG_ALCHEMYBOX_TITLE_DISMANTLING"));
+        static_cast<CNIFWnd*>(FindChildById(CONTROL_OK))->SetText(Text(L"UIIT_CTL_ALCHEMYBOX_BUTTON_DISMANTLING_OK"));
+        pszNotice = L"UIIT_STT_ALCHEMYBOX_NOTICE_DISMANTLING";
+    }
+    else if ( byMode == MODE_REINFORCE )
+    {
+        m_pTitle->SetText(Text(L"UIIT_PAG_ALCHEMYBOX_TITLE_REINFORCE"));
+        static_cast<CNIFWnd*>(FindChildById(CONTROL_OK))->SetText(Text(L"UIIT_CTL_ALCHEMYBOX_BUTTON_STRENGTHENING"));
+        pszNotice = L"UIIT_STT_SPECIAL_ENCHANT_WARNING";
+    }
+    else
+    {
+        return;
+    }
+    m_pNotice->AddTextW(*g_TextStringManager.GetText(pszNotice), 0, (DWORD)-1, (DWORD)-1, (DWORD)-1, 0, 0);
+}

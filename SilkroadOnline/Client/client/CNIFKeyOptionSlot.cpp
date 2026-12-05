@@ -1,4 +1,5 @@
 #include "CNIFKeyOptionSlot.h"
+#include "CNIFOption.h"
 #include "CNIFStatic.h"
 #include "SKeyOptionEntry.h"
 #include "SGWndRuntimeClass.h"
@@ -14,20 +15,13 @@ SGWndRuntimeClass g_CNIFKeyOptionSlotRuntimeClass("CNIFKeyOptionSlot", CNIFKeyOp
 // 0xDAB3C4: the CNIFKeyOptionSlot message map, walked by the unported dispatcher.
 extern BYTE g_CNIFKeyOptionSlotMessageMap_DAB3C4;
 
-// --- unported callees: CNIFOption (the option window, the row's great-grandparent) ---
-class CNIFOption;
-// Take pSlot as one of the hotkey page's rows.
-extern void (__thiscall* CNIFOption_AddHotkeyOptionSlot)(CNIFOption* pOption, CNIFKeyOptionSlot* pSlot);   // 0x5FEC80
-// Pick the row pSlot for rebinding.
-extern void (__thiscall* CNIFOption_SelectHotkey)(CNIFOption* pOption, CNIFKeyOptionSlot* pSlot);          // 0x5FC5F0
-
 namespace
 {
     const char kSelectedKeyTexture[] = "interface\\option\\opt_key_select.ddj";
 
     CNIFOption* GetOptionWnd(CGWnd* pSlot)
     {
-        return reinterpret_cast<CNIFOption*>(pSlot->GetParent()->GetParent()->GetParent());
+        return static_cast<CNIFOption*>(pSlot->GetParent()->GetParent()->GetParent());
     }
 
     // The fixed names of 0x6ED9E0, by virtual key (0xBA..0xDE: the OEM punctuation keys).
@@ -134,7 +128,7 @@ void* CNIFKeyOptionSlot::GetSharedDispatchMetadata()
 char CNIFKeyOptionSlot::DispatchInputTree(MSG* pMsg)
 {
     if ( pMsg->message == WM_LBUTTONDOWN )
-        CNIFOption_SelectHotkey(GetOptionWnd(this), this);
+        GetOptionWnd(this)->SelectHotkey(this);
     return 1;
 }
 
@@ -143,7 +137,7 @@ int CNIFKeyOptionSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgum
 {
     m_pKey  = static_cast<CNIFStatic*>(FindChildById(CONTROL_KEY));
     m_pName = static_cast<CNIFStatic*>(FindChildById(CONTROL_NAME));
-    CNIFOption_AddHotkeyOptionSlot(GetOptionWnd(this), this);
+    GetOptionWnd(this)->AddHotkeyOptionSlot(this);
     SetVisible(0);
     return 0;
 }

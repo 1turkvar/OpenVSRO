@@ -167,6 +167,7 @@ namespace
     const DWORD TIMER_CAMERA_TWEEN_B   = 5;
     const DWORD TIMER_22               = 22;
     const int  CONTROL_PLAYER_MINI_INFO = 11;
+    const int  CONTROL_QUICK_PARTY     = 24;
     const int  CONTROL_MAIN_POPUP      = 25;
     const int  CONTROL_COS_MANAGER     = 39;
     const int  CONTROL_CHAT_VIEWER     = 1;
@@ -587,6 +588,12 @@ CIFWnd* CGInterface::GetWnd304()
     return m_windows.FindValueByKey(WND_FORTRESS_MAKE_ITEM, true);
 }
 
+// 0x799360
+CIFWnd* CGInterface::GetCosManagerWnd()
+{
+    return m_windows.FindValueByKey(CONTROL_COS_MANAGER, true);
+}
+
 // 0x799900
 CGWnd* CGInterface::GetAlarmGuideManager()
 {
@@ -841,6 +848,12 @@ BOOL CGInterface::LoadControlSettings()
 }
 
 // --- window helpers ---
+
+// 0x798CF0
+CIFWnd* CGInterface::GetQuickPartyWnd()
+{
+    return m_windows.FindValueByKey(CONTROL_QUICK_PARTY, true);
+}
 
 // 0x798D00
 CIFMainPopup* CGInterface::GetMainPopup()

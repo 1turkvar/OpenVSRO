@@ -1,0 +1,175 @@
+#pragma once
+
+#include <windows.h>
+#include <stddef.h>               // offsetof
+#include "BSLib/PoolStl.h"        // LHashMap / LList / LString
+#include "CGObj.h"
+#include "SNetObjectList.h"
+#include "SUIEventInfo.h"
+
+class CMsgStreamBuffer;
+
+// CNetProcessIn (RTTI .?AVCNetProcessIn@@, vftable 0xDD9550, 7 slots; sources NetProcessIn*.cpp of
+// D:\vss-od\Silkroad\Client\client: NetProcessInObject.cpp, NetProcessInInner.cpp, NetProcessInInterface.cpp,
+// NetProcessInNavAndSkill.cpp): the game server's message handlers. CPSMission::OnCreate (0x84C8D0) makes
+// one (operator new 352, the constructor 0x871800), fills its handler table (RegisterPacketHandlers) and
+// hands every message it does not handle itself to Dispatch. Base CGObj at +0; only slot 2 is overridden
+// (deleting destructor 0x86F5E0), slots 0 / 1 are CGObj's.
+//
+// A transfer split over several messages (the own character, the storage, the guild, ...) is collected in
+// m_pChunkStream: a "begin" opcode rewinds it, "data" opcodes append to it and an "end" opcode reads it.
+// The group spawns (0x3017 / 0x3019 / 0x3018) collect into a stream of m_lstObjectLists instead.
+class CNetProcessIn : public CGObj
+{
+public:
+    // A message handler (the table value; __thiscall, the message on the stack).
+    typedef void (CNetProcessIn::*PFN_PACKET_HANDLER)(CMsgStreamBuffer* pMsg);
+
+    // 0x871800: the empty handler table, no object lists, an empty chunk stream (operator new 0x1C) and
+    // the UI event state reset.
+    CNetProcessIn();
+    // 0x86F270 (deleting 0x86F5E0, slot 2): the object lists and the chunk stream are deleted.
+    virtual ~CNetProcessIn();
+
+    // 0x86FBB0: the 219 opcode -> handler entries of the game server's messages.
+    void RegisterPacketHandlers();
+    // 0x84C860: run the handler of wOpcode with pMsg; FALSE when there is none.
+    BOOL Dispatch(WORD wOpcode, CMsgStreamBuffer* pMsg);
+
+    // --- the group spawn lists (NetProcessInObject.cpp) ---
+    // 0x8ABF60: the stream of the list wServer, or NULL.
+    CMsgStreamBuffer* FindObjList(WORD wServer);
+    // 0x8ABFA0: a new list wServer (asserts there is none yet) with an empty stream (message id 0x3019).
+    CMsgStreamBuffer* CreateObjList(WORD wServer);
+    // 0x8AC340: delete the list wServer and its stream (asserts it exists).
+    void RemoveObjList(WORD wServer);
+    // 0x8AC070: delete every list and its stream (marked fully read first, so the stream does not assert).
+    void ClearObjectLists();
+    // 0x8A6D20: the records of a collected group: a kind byte (1 spawn, 2 despawn; 0 asserts) and a count.
+    void ProcessObjectList(CMsgStreamBuffer* pList);
+    // 0x8A6BD0 (cdecl): one spawn record: the object of the ref id (-1: a skill object, -2: none of
+    // its own) reads its spawn data; a single spawn (bSingle) also reads the spawn type, a group spawn marks
+    // the object as newly spawned.
+    static void SpawnObject(CMsgStreamBuffer* pMsg, int bSingle);
+    // 0x8AB590 (stdcall): run the quest script "script\q_script\<strName>.txt" (lower case) of the media
+    // pack in a new CGScript window over the current process, after the running scripts are removed.
+    // FALSE for an empty name or a script that does not run.
+    static BOOL LoadQuestScript(const LString& strName);
+    // (inline in the result handlers): read the result byte; unless it is 1 (done) read a WORD text id
+    // and show it as a system message of nType.
+    static void ShowResultError(CMsgStreamBuffer* pMsg, int nType);
+
+    // --- message handlers (opcode in brackets) ---
+    // nullsub_6 / nullsub_7 / nullsub_8 [0x0FFD, 0x30A6, 0x3076]: ignored.
+    void OnIgnore(CMsgStreamBuffer* pMsg);
+    // 0x86D550 [0x300A]: leave the game (CGInterface::LeaveGame).
+    void OnLeaveGame(CMsgStreamBuffer* pMsg);
+    // 0x86DAB0 [0x3055]: the client is reset to the region of the message: interaction and interface
+    // windows closed, the loading screen of the region, the object lists and the chunk stream emptied.
+    void OnResetClient(CMsgStreamBuffer* pMsg);
+    // 0x86E100 [0x34B5]: answer the reset request (0x34B6), then OnResetClient.
+    void OnResetClientRequest(CMsgStreamBuffer* pMsg);
+    // 0x87FCD0 [0x34B3]: rewind the chunk stream for the guild information.
+    void OnGuildInfoBegin(CMsgStreamBuffer* pMsg);
+    // 0x880970 [0x30E8]: the own COS grade (stored in the local player, shown in the COS inventory).
+    void OnCosGrade(CMsgStreamBuffer* pMsg);
+    // 0x8809D0 [0xB05A]: result 2 carries an error (system message 13).
+    void OnResult2Error13(CMsgStreamBuffer* pMsg);
+    // 0x880A70 [0xB03F]: a result; an error is shown as system message 13.
+    void OnResultError13(CMsgStreamBuffer* pMsg);
+    // 0x881280 [0x30D7]: a quest is removed from the own character.
+    void OnQuestRemoved(CMsgStreamBuffer* pMsg);
+    // 0x881670 [0x30EB]: a DWORD, dropped.
+    void OnSkipDword(CMsgStreamBuffer* pMsg);
+    // 0x881950 [0xB0F3]: result 2 clears the interface wait flag (+0x509) and shows the error (message 16).
+    void OnResult2Error16ClearWait(CMsgStreamBuffer* pMsg);
+    // 0x8819B0 [0x3100]: a user's guild data is released.
+    void OnGuildDataReleased(CMsgStreamBuffer* pMsg);
+    // 0x881F30 [0xB112]: result 2 carries an error (system message 16).
+    void OnResult2Error16(CMsgStreamBuffer* pMsg);
+    // 0x882280 [0x3201]: the equipment window's slot 7 value.
+    void OnEquipmentSlot7(CMsgStreamBuffer* pMsg);
+    // 0x882DE0 [0x3153]: the three interface values at +0x4AC.
+    void OnInterfaceValues4AC(CMsgStreamBuffer* pMsg);
+    // 0x887300 [0x34B4]: read the collected guild information (0x885550).
+    void OnGuildInfoEnd(CMsgStreamBuffer* pMsg);
+    // 0x8A4960 [0xB071]: a skill action state change (HandleSkillActionPacket 0xA56680); flags that one
+    // arrived (0x0110A7D0).
+    void OnSkillAction(CMsgStreamBuffer* pMsg);
+    // 0x8A4EC0 [0xB024]: another object turns to the heading of the message.
+    void OnObjectTurn(CMsgStreamBuffer* pMsg);
+    // 0x8A4F80 [0xB023]: an object stops at the place of the message (not a riding one; not a dead
+    // monster / COS); an own COS waits 3 s before it moves again.
+    void OnObjectStop(CMsgStreamBuffer* pMsg);
+    // 0x8A51E0 [0xB04F]: a result; an error is shown as system message 14.
+    void OnResultError14(CMsgStreamBuffer* pMsg);
+    // 0x8A5230 [0xB402]: the hostile / name flags of a user.
+    void OnUserNameFlags(CMsgStreamBuffer* pMsg);
+    // 0x8A5280 [0x30D0]: the walk and run speeds of an object.
+    void OnObjectSpeed(CMsgStreamBuffer* pMsg);
+    // 0x8A52F0 [0x3200]: the Hwan speed of an object (stored as 100 / speed).
+    void OnObjectHwanSpeed(CMsgStreamBuffer* pMsg);
+    // 0x8A6580 [0x34A5]: rewind the chunk stream for the own character's data.
+    void OnCharacterDataBegin(CMsgStreamBuffer* pMsg);
+    // 0x8A6CA0 [0x3015]: one object appears (SpawnObject, single).
+    void OnObjectSpawn(CMsgStreamBuffer* pMsg);
+    // 0x8A6CC0 [0x3016] (cdecl in the original; also the despawn record of a group): the object of the
+    // GID disappears (CIGIDObject::Despawn); logged when it is the own character.
+    void OnObjectDespawn(CMsgStreamBuffer* pMsg);
+    // 0x8A7020 [0x3054]: the level-up effect on a character or COS; the own ones also play "snd_levup".
+    void OnLevelUpEffect(CMsgStreamBuffer* pMsg);
+    // 0x8A74F0 [0x3047]: rewind the chunk stream for the storage; the storage gold.
+    void OnStorageBegin(CMsgStreamBuffer* pMsg);
+    // 0x8A75C0 [0x304D]: a dropped item loses its owner; listed again in the drop item manager.
+    void OnItemOwnerReleased(CMsgStreamBuffer* pMsg);
+    // 0x8A7630 [0x30DF]: the Hwan mode of a character.
+    void OnHwanMode(CMsgStreamBuffer* pMsg);
+    // 0x8A7690 [0x30CA]: flag 1 the object kind, flag 2 the PK state of a character.
+    void OnObjectKindAndPk(CMsgStreamBuffer* pMsg);
+    // 0x8A7870 [0x30C3]: the collected NPC records (count byte, then the records; 0x8A7820 each).
+    void OnNpcRecordsEnd(CMsgStreamBuffer* pMsg);
+    // 0x8A7A20 [0xB0A7]: a result; an error is shown as system message 26.
+    void OnResultError26(CMsgStreamBuffer* pMsg);
+    // 0x8A7A70 [0xB0C6]: a result; an error is shown as system message 12.
+    void OnResultError12(CMsgStreamBuffer* pMsg);
+    // 0x8A7AC0 [0xB0C7]: every slot opaque again; result 1 carries a byte, 2 an error (system message 12).
+    void OnSlotAlphaResult(CMsgStreamBuffer* pMsg);
+    // 0x8A7B30 [0xB116]: result 2 carries an error (system message 12); other results nothing.
+    void OnResultError12Only2(CMsgStreamBuffer* pMsg);
+    // 0x8A8C00 [0x3013], 0x8A8C10 [0x3049], 0x8A9000 [0x30C2], 0x883060 [0x3101] (four copies): append the
+    // message to the chunk stream.
+    void OnAppendChunk(CMsgStreamBuffer* pMsg);
+    // 0x8A8FC0 [0x30C1]: a non-zero byte rewinds the chunk stream for NPC records and keeps the byte.
+    void OnNpcRecordsBegin(CMsgStreamBuffer* pMsg);
+    // 0x8A9100 [0x3048]: read the collected storage items (0x8A8C20).
+    void OnStorageEnd(CMsgStreamBuffer* pMsg);
+    // 0x8ABBA0 [0x34A6]: read the collected own character's data (OnMyCharacterEntered 0x8AB0E0).
+    void OnCharacterDataEnd(CMsgStreamBuffer* pMsg);
+    // 0x8ABCC0 [0x3CA2] (stdcall in the original): run the quest script of the message (name, DWORD).
+    void OnQuestScript(CMsgStreamBuffer* pMsg);
+    // 0x8AC0E0 [0x3017]: a group spawn begins: list 0 with the kind byte and the count.
+    void OnGroupSpawnBegin(CMsgStreamBuffer* pMsg);
+    // 0x8AC170 [0x3019]: append the message to list 0.
+    void OnGroupSpawnData(CMsgStreamBuffer* pMsg);
+    // 0x8AC3D0 [0x3018]: process list 0 and delete it.
+    void OnGroupSpawnEnd(CMsgStreamBuffer* pMsg);
+
+public:
+    LHashMap<WORD, PFN_PACKET_HANDLER>::Type m_hashHandlers;  // +0x020 opcode -> handler
+    LList<SNetObjectList>::Type m_lstObjectLists;   // +0x048 the group spawn lists
+    CMsgStreamBuffer* m_pChunkStream;               // +0x054 the multi-message transfers (owned)
+    LString           m_str58;                      // +0x058 (empty; no handler of this unit uses it)
+    DWORD             m_dw74;                       // +0x074 (not set by the constructor)
+    SUIEventInfo      m_uiEventInfo;                // +0x078
+
+private:
+    CNetProcessIn(const CNetProcessIn&);              // not defined
+    CNetProcessIn& operator=(const CNetProcessIn&);   // not defined
+};
+
+C_ASSERT(offsetof(CNetProcessIn, m_hashHandlers)   == 0x020);
+C_ASSERT(offsetof(CNetProcessIn, m_lstObjectLists) == 0x048);
+C_ASSERT(offsetof(CNetProcessIn, m_pChunkStream)   == 0x054);
+C_ASSERT(offsetof(CNetProcessIn, m_str58)          == 0x058);
+C_ASSERT(offsetof(CNetProcessIn, m_uiEventInfo)    == 0x078);
+C_ASSERT(sizeof(CNetProcessIn) == 0x160);

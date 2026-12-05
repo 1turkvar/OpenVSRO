@@ -1637,6 +1637,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GlobalEffectManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\JArchiveMem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MsgStreamBuffer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNetProcessIn.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInInterface.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInNavAndSkill.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientMsg.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CommaFloatParse.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EffectEnumTables.obj \
@@ -1924,6 +1928,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\_ICell.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\sFadeBase.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\sIFStaticFade.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\sSLightingTime.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEGlobalData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEffectParticle.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMesh.obj \
@@ -2024,6 +2029,14 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGameOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFKeyOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVideoOptionSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSimpleMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniConfirm.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOption.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaRankWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaScoreWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaResultWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFConfirmReputation.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFConfirmReputationSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemParent.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemSlot.obj \

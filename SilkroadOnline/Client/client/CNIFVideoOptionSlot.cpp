@@ -1,4 +1,5 @@
 #include "CNIFVideoOptionSlot.h"
+#include "CNIFOption.h"
 #include "CNIFComboBox.h"
 #include "SVideoOptionEntry.h"
 #include "SGWndRuntimeClass.h"
@@ -14,15 +15,6 @@ SGWndRuntimeClass g_CNIFVideoOptionSlotRuntimeClass("CNIFVideoOptionSlot", CNIFV
 // 0xDAC5D4: the CNIFVideoOptionSlot message map, walked by the unported dispatcher.
 extern BYTE g_CNIFVideoOptionSlotMessageMap_DAC5D4;
 
-// --- unported callees: CNIFOption (the option window, the row's grandparent) ---
-class CNIFOption;
-// Take pSlot as one of the graphics page's rows.
-extern void (__thiscall* CNIFOption_AddGraphicsOptionSlot)(CNIFOption* pOption, CNIFVideoOptionSlot* pSlot);   // 0x5FEB50
-// Apply the graphics preset nPreset to every setting.
-extern void (__thiscall* CNIFOption_SelectGraphicsPreset)(CNIFOption* pOption, int nPreset);                    // 0x5FB620
-// A single setting changed: the preset turns custom.
-extern void (__thiscall* CNIFOption_UpdateCustomGraphicsPreset)(CNIFOption* pOption);                           // 0x5FB820
-
 namespace
 {
     // The background of the combo box's drop-down list.
@@ -30,7 +22,7 @@ namespace
 
     CNIFOption* GetOptionWnd(CGWnd* pSlot)
     {
-        return reinterpret_cast<CNIFOption*>(pSlot->GetParent()->GetParent());
+        return static_cast<CNIFOption*>(pSlot->GetParent()->GetParent());
     }
 }
 
@@ -99,7 +91,7 @@ int CNIFVideoOptionSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArg
     m_pCombo = static_cast<CNIFComboBox*>(FindChildById(CONTROL_COMBO));
     m_pCombo->SetMaxVisibleItems(COMBO_VISIBLE_ROWS);
     m_pCombo->SetLayoutValue1(1);
-    CNIFOption_AddGraphicsOptionSlot(GetOptionWnd(this), this);
+    GetOptionWnd(this)->AddGraphicsOptionSlot(this);
     return 0;
 }
 
@@ -115,9 +107,9 @@ void CNIFVideoOptionSlot::OnSelectionChanged(int /*nArg1*/, int /*nArg2*/)
     m_pEntry->bySelection = (BYTE)nSelection;
     CNIFOption* pOption = GetOptionWnd(this);
     if ( m_pEntry->dwKind == KIND_SETTING )
-        CNIFOption_UpdateCustomGraphicsPreset(pOption);
+        pOption->UpdateCustomGraphicsPreset();
     else if ( m_pEntry->dwKind == KIND_PRESET )
-        CNIFOption_SelectGraphicsPreset(pOption, nSelection);
+        pOption->SelectGraphicsPreset((BYTE)nSelection);
 }
 
 // 0x6F6D30
