@@ -27631,3 +27631,46 @@ sro_client	0x79fd80	sub_79FD80	CIFCOS::ShowSetupWindow
 sro_client	0x79fe10	sub_79FE10	CIFCOS::SelectTab
 sro_client	0x79ff10	sub_79FF10	CIFCOS::OnTabClicked
 sro_client	0x79ff50	sub_79FF50	CIFCOS::SetCosId
+sro_client	0x687e70	sub_687E70	CIFSlotWithHelpForPackage::DestroyObject
+sro_client	0x687ed0	sub_687ED0	CIFSlotWithHelpForPackage::SetParentWindowKind
+sro_client	0x687ee0	sub_687EE0	CIFSlotWithHelpForPackage::GetParentWindowKind
+sro_client	0x687ef0	sub_687EF0	CIFSlotWithHelpForPackage::SetSlotMode
+sro_client	0x687f00	sub_687F00	CIFSlotWithHelpForPackage::SetItemId
+sro_client	0x687f10	_DllMain@12_19	CIFSlotWithHelpForPackage::StubReturnZero32 (vslot 32)
+sro_client	0x687f20	_DllMain@12_20	CIFSlotWithHelpForPackage::StubReturnZero33 (vslot 33)
+sro_client	0x687f30	sub_687F30	CIFSlotWithHelpForPackage::DefaultReject (vslot 28)
+sro_client	0x687f60	sub_687F60	CIFSlotWithHelpForPackage::OnDragEnd (vslot 26)
+sro_client	0x687f80	sub_687F80	CIFSlotWithHelpForPackage::GetPackage
+sro_client	0x687f90	sub_687F90	CIFSlotWithHelpForPackage::GetItemId
+sro_client	0x687fa0	sub_687FA0	CIFSlotWithHelpForPackage::StartBadgeAnimation
+sro_client	0x687ff0	sub_687FF0	CIFSlotWithHelpForPackage::OnTimer (vslot 5)
+sro_client	0x688070	sub_688070	CIFSlotWithHelpForPackage::StartSparkleTimer
+sro_client	0x6880a0	sub_6880A0	CIFSlotWithHelpForPackage::SetSlotFlags
+sro_client	0x6880c0	sub_6880C0	CIFSlotWithHelpForPackage::SetInteractionEnabled
+sro_client	0x688320	sub_688320	CIFSlotWithHelpForPackage::HasNoIcon
+sro_client	0x688510	sub_688510	CIFSlotWithHelpForPackage::OnDragBegin (vslot 25)
+sro_client	0x6887d0	sub_6887D0	CIFSlotWithHelpForPackage::OnCreate (vslot 10)
+sro_client	0x688950	sub_688950	CIFSlotWithHelpForPackage::SetPrimaryTextureName (CTextBoard vslot 13)
+sro_client	0x688a20	sub_688A20	CIFSlotWithHelpForPackage::AppendPackagePaymentType
+sro_client	0x688cb0	sub_688CB0	CIFSlotWithHelpForPackage::AppendPackagePrice
+sro_client	0x6893b0	sub_6893B0	CIFSlotWithHelpForPackage::AppendPackageDescription
+sro_client	0x6895a0	sub_6895A0	CIFSlotWithHelpForPackage::AppendPackageName
+sro_client	0x68a6c0	sub_68A6C0	CIFSlotWithHelpForPackage::StubReturnZero29 (vslot 29)
+sro_client	0x68a900	sub_68A900	CIFSlotWithHelpForPackage::OnWndMessage (vslot 19)
+sro_client	0x68aab0	sub_68AAB0	CIFSlotWithHelpForPackage::AppendPackageItemDetails
+sro_client	0x68aea0	sub_68AEA0	CIFSlotWithHelpForPackage::SetPackage
+sro_client	0x68b0c0	sub_68B0C0	CIFSlotWithHelpForPackage::AppendPackageContents
+sro_client	0x68b920	sub_68B920	CIFSlotWithHelpForPackage::RenderRarityAnimation
+sro_client	0x68bae0	sub_68BAE0	CIFSlotWithHelpForPackage::RenderItemBadges
+sro_client	0x68beb0	sub_68BEB0	CIFSlotWithHelpForPackage::DispatchEnabledPhases (vslot 13)
+sro_client	0x68bed0	sub_68BED0	CIFSlotWithHelpForPackage::BuildPackageTooltip
+sro_client	0x68bfb0	sub_68BFB0	CIFSlotWithHelpForPackage::~CIFSlotWithHelpForPackage
+sro_client	0x68c170	sub_68C170	CIFSlotWithHelpForPackage::GetClassMetadataAddress (vslot 0)
+sro_client	0x68c180	sub_68C180	CIFSlotWithHelpForPackage::~CIFSlotWithHelpForPackage (CTextBoard thunk)
+sro_client	0x68c190	sub_68C190	CIFSlotWithHelpForPackage::GetClassMetadataValue (vslot 1)
+sro_client	0x68c1a0	sub_68C1A0	CIFSlotWithHelpForPackage::ShowTooltip (vslot 48)
+sro_client	0x68c260	sub_68C260	CIFSlotWithHelpForPackage::CIFSlotWithHelpForPackage
+sro_client	0x68c360	sub_68C360	CIFSlotWithHelpForPackage::`scalar deleting destructor' (vslot 2)
+sro_client	0x68c380	sub_68C380	CIFSlotWithHelpForPackage::CreateObject
+sro_client	0x4fa0b0	sub_4FA0B0	CalculateAtlasCoordinates
+sro_client	0x5dd660	sub_5DD660	SObjectDefinition::IsCashTypeId1_3

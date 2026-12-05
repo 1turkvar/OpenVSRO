@@ -6,6 +6,7 @@
 
 struct SGWndRuntimeClass;
 class CIFSlotWithHelp;
+class CIFSlotWithHelpForPackage;
 class CIFSelectableArea;
 class CIFSpinButtonCtrl;
 class CSOItem;
@@ -152,7 +153,7 @@ private:
 
 public:
     CIFSelectableArea** m_apTabs;               // +0x7BC new [TAB_COUNT]
-    CIFWnd**            m_apPackageSlots;       // +0x7C0 new [SLOTS_PER_PAGE] (CIFSlotWithHelpForPackage)
+    CIFSlotWithHelpForPackage** m_apPackageSlots; // +0x7C0 new [SLOTS_PER_PAGE]
     LMap<DWORD, __int64>::Type m_mapItemPrices;  // +0x7C4 trade goods item id -> market price
     CSOPackageItem*     m_apPackages[TAB_COUNT][PAGES_PER_TAB][SLOTS_PER_PAGE];   // +0x7D0 shown, packed
     CSOPackageItem*     m_apGoods[TAB_COUNT][PAGES_PER_TAB][SLOTS_PER_PAGE];      // +0x16D0 by goods slot

@@ -1,5 +1,6 @@
 #include "CIFStoreForPackage.h"
 #include "CIFCOS.h"
+#include "CIFSlotWithHelpForPackage.h"
 #include "CIFSelectableArea.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFSpinButtonCtrl.h"
@@ -38,12 +39,6 @@ extern BYTE g_CIFStoreForPackageMessageMap_DA8D58;
 
 // --- unported callees ---
 class CIFMainPopup;
-// CIFSlotWithHelpForPackage (unported): the store window kind, the slot mode, the slot number, the
-// package shown (NULL: none).
-extern void (__thiscall* CIFSlotWithHelpForPackage_SetParentWindowKind)(CIFWnd* pSlot, int nKind);            // 0x687ED0
-extern void (__thiscall* CIFSlotWithHelpForPackage_SetSlotMode)(CIFWnd* pSlot, BYTE byMode);                  // 0x687EF0
-extern void (__thiscall* CIFSlotWithHelpForPackage_SetItemId)(CIFWnd* pSlot, int nItemId);                    // 0x687F00
-extern void (__thiscall* CIFSlotWithHelpForPackage_SetPackage)(CIFWnd* pSlot, CSOPackageItem* pPackage);      // 0x68AEA0
 // CIFMainPopup (unported): the inventory / equipment panels.
 extern CGWnd*  (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                             // 0x6A1D20
 extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                              // 0x6A1D50
@@ -320,23 +315,23 @@ void CIFStoreForPackage::SetShopItem(int nTab, int nPage, int nIndex, CSOPackage
     pPackage->RefreshItems();
     if ( nTab == m_nCurTab && nPage == m_nCurPage )
     {
-        CIFWnd* pSlot = m_apPackageSlots[nIndex];
+        CIFSlotWithHelpForPackage* pSlot = m_apPackageSlots[nIndex];
         pSlot->SetPrimaryTextureName(PackageIcon(pPackage), 0, 0);
-        CIFSlotWithHelpForPackage_SetPackage(pSlot, pPackage);
+        pSlot->SetPackage(pPackage);
     }
 }
 
 void CIFStoreForPackage::ShowPackageSlot(int nIndex, CSOPackageItem* pPackage)
 {
-    CIFWnd* pSlot = m_apPackageSlots[nIndex];
+    CIFSlotWithHelpForPackage* pSlot = m_apPackageSlots[nIndex];
     if ( pPackage )
     {
-        CIFSlotWithHelpForPackage_SetPackage(pSlot, pPackage);
+        pSlot->SetPackage(pPackage);
         pSlot->SetPrimaryTextureName(PackageIcon(pPackage), 0, 0);
     }
     else
     {
-        CIFSlotWithHelpForPackage_SetPackage(pSlot, NULL);
+        pSlot->SetPackage(NULL);
         pSlot->SetPrimaryTextureName(LString(), 0, 0);
     }
 }
@@ -390,13 +385,13 @@ char CIFStoreForPackage::OnCreate(int nParam)
                 m_apGoods[nTab][nPage][i]    = NULL;
             }
 
-    m_apPackageSlots = new CIFWnd*[SLOTS_PER_PAGE];
+    m_apPackageSlots = new CIFSlotWithHelpForPackage*[SLOTS_PER_PAGE];
     for ( int i = 0; i < SLOTS_PER_PAGE; ++i )
     {
-        m_apPackageSlots[i] = m_resource.FindValueByKey(CONTROL_PACKAGE + i, true);
-        CIFSlotWithHelpForPackage_SetParentWindowKind(m_apPackageSlots[i], SLOT_KIND_STORE);
-        CIFSlotWithHelpForPackage_SetSlotMode(m_apPackageSlots[i], 1);
-        CIFSlotWithHelpForPackage_SetItemId(m_apPackageSlots[i], i);
+        m_apPackageSlots[i] = static_cast<CIFSlotWithHelpForPackage*>(m_resource.FindValueByKey(CONTROL_PACKAGE + i, true));
+        m_apPackageSlots[i]->SetParentWindowKind(SLOT_KIND_STORE);
+        m_apPackageSlots[i]->SetSlotMode(1);
+        m_apPackageSlots[i]->SetItemId(i);
         // The tables were just cleared: every slot starts empty.
         ShowPackageSlot(i, m_apPackages[0][0][i]);
     }

@@ -1,5 +1,6 @@
 #include "CIFCOSInventory.h"
 #include "CIFCOS.h"
+#include "CIFSlotWithHelpForPackage.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFStatic.h"
 #include "CIFButton.h"
@@ -45,11 +46,6 @@ extern bool   (__thiscall* SCOSInfo_IsInventoryEmpty)(const SCOSInfo* pCos);    
 extern void   (__thiscall* CIFSpecialtyDeal_SetupItemSale)(CIFWnd* pDeal, CSOItem* pItem, DWORD dwCosRefId);                // 0x74F430
 extern void   (__thiscall* CIFSpecialtyDeal_SetupSpecialtyPurchase)(CIFWnd* pDeal, CSOPackageItem* pPackage, DWORD dwCosRefId);   // 0x74EE30
 extern void   (__thiscall* CIFSpecialtyDeal_SetTransactionValues)(CIFWnd* pDeal, int nSrcArea, int nSrcSlot, int nDstArea, int nDstSlot);   // 0x74E130
-// CIFSlotWithHelpForPackage (unported; a package slot of a store): the window kind of its store
-// (+0x374), its package (+0x378) and its slot number (+0x36C).
-extern int             (__thiscall* CIFSlotWithHelpForPackage_GetParentWindowKind)(CGWnd* pSlot);   // 0x687EE0
-extern CSOPackageItem* (__thiscall* CIFSlotWithHelpForPackage_GetPackage)(CGWnd* pSlot);            // 0x687F80
-extern int             (__thiscall* CIFSlotWithHelpForPackage_GetItemId)(CGWnd* pSlot);             // 0x687F90
 // The quick-slot / drag alpha of every slot back to opaque (free function).
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 
@@ -427,7 +423,7 @@ void CIFCOSInventory::OpenBuyItemDialog(CGWnd* pSlot, int /*nSlotKind*/)
         return;
 
     SCOSInfo*       pCos     = FindCos(m_dwCosId);
-    CSOPackageItem* pPackage = CIFSlotWithHelpForPackage_GetPackage(pSlot);
+    CSOPackageItem* pPackage = static_cast<CIFSlotWithHelpForPackage*>(pSlot)->GetPackage();
     if ( !pCos || !pPackage )
         return;
 
@@ -439,7 +435,7 @@ void CIFCOSInventory::OpenBuyItemDialog(CGWnd* pSlot, int /*nSlotKind*/)
 
     const int nTab  = pStore->m_anTabIds[pStore->m_nCurTab];
     const int nPage = pStore->m_nCurPage;
-    const int nStoreSlot = CIFSlotWithHelpForPackage_GetItemId(pSlot)
+    const int nStoreSlot = static_cast<CIFSlotWithHelpForPackage*>(pSlot)->GetItemId()
                          + STORE_SLOTS_PER_PAGE * (nPage + STORE_PAGES_PER_TAB * nTab);
     CIFSpecialtyDeal_SetTransactionValues(pDeal, AREA_NPC_SHOP, nStoreSlot, AREA_COS, -1);
 }
@@ -560,7 +556,7 @@ char CIFCOSInventory::DefaultReject(CGWnd* pSource, int arg2, int /*nDepth*/)
     // keeps its kind (the original reads both through the CIFSlotWithHelp getter).
     CIFSlotWithHelp* pSlot = static_cast<CIFSlotWithHelp*>(pSource);
     if ( pSlot->GetSlotKind() != (DWORD)AREA_COS
-         && CIFSlotWithHelpForPackage_GetParentWindowKind(pSource) == AREA_NPC_SHOP
+         && static_cast<CIFSlotWithHelpForPackage*>(pSource)->GetParentWindowKind() == AREA_NPC_SHOP
          && IsSpecialtyTradeOn() )
     {
         if ( m_byCosType == COS_TYPE_TRADE )
