@@ -35113,3 +35113,19 @@ sro_client	0x6e4ec0	sub_6E4EC0	CIFQuestReward::OnActionClick
 sro_client	0x6e4a80	sub_6E4A80	CIFQuestReward::OnConfirmationResult
 sro_client	0x6e4a60	sub_6E4A60	CIFQuestReward::IsOpen (inline)
 sro_client	0x6e4b30	sub_6E4B30	CIFQuestReward::~CIFQuestReward (CTextBoard thunk)
+sro_client	0x70b4b0	sub_70B4B0	CIFGuildNotifyWrite::CIFGuildNotifyWrite
+sro_client	0x70b510	sub_70B510	CIFGuildNotifyWrite::~CIFGuildNotifyWrite
+sro_client	0x70b620	sub_70B620	CIFGuildNotifyWrite::CreateObject
+sro_client	0x70b480	sub_70B480	CIFGuildNotifyWrite::DestroyObject
+sro_client	0x70b500	sub_70B500	CIFGuildNotifyWrite::GetClassMetadataAddress
+sro_client	0x70b610	sub_70B610	CIFGuildNotifyWrite::GetClassMetadataValue
+sro_client	0x70b4a0	sub_70B4A0	CIFGuildNotifyWrite::GetSharedDispatchMetadata
+sro_client	0x70b580	sub_70B580	CIFGuildNotifyWrite::SetExtentAlias
+sro_client	0x70b530	sub_70B530	CIFGuildNotifyWrite::LayoutControls
+sro_client	0x70ba50	sub_70BA50	CIFGuildNotifyWrite::OnCreate
+sro_client	0x70b6c0	sub_70B6C0	CIFGuildNotifyWrite::UpdateChildrenAndOrder
+sro_client	0x70b720	sub_70B720	CIFGuildNotifyWrite::SetNoticeType
+sro_client	0x70b5a0	sub_70B5A0	CIFGuildNotifyWrite::OnTabKey
+sro_client	0x70b7b0	sub_70B7B0	CIFGuildNotifyWrite::SubmitNotice
+sro_client	0x70ba30	sub_70BA30	CIFGuildNotifyWrite::OnConfirm
+sro_client	0x70b5f0	sub_70B5F0	CIFGuildNotifyWrite::OnCancel

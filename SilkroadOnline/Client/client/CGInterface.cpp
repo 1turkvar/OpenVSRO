@@ -29,6 +29,7 @@
 #include "CIFChangePlayerModel.h"                // the skin change window (54)
 #include "CIFDurabilityErr.h"                    // the durability warning (34)
 #include "CIFPrevJobInfo.h"                      // the previous job levels (66)
+#include "CIFGuildNotifyWrite.h"                 // the notice editor (47)
 #include "CIFQuestReward.h"                      // the quest reward window (38)
 #include "CIFDelayGaugeBoard.h"
 #include "CIFTargetWindow.h"                     // the target window (16)
@@ -1890,7 +1891,6 @@ void CGInterface::CloseSimpleMsgBox(DWORD dwBoxId)
 
 // The windows the section toggles hand their arguments to (all unported).
 extern void (__thiscall* CIFQuestInfo_RebuildQuestEntries)(CIFWnd* pWnd);                        // 0x7318D0
-extern void (__thiscall* CIFGuildNotifyWrite_SetNoticeType)(CIFWnd* pWnd, int nNoticeType);      // 0x70B720
 extern void (__thiscall* CIFSkillWithdrawal_SetWithdrawalType)(CIFWnd* pWnd, int nType);         // 0x7BCDE0
 extern void (__thiscall* CIFWholeChat_SetInventorySlot)(CIFWnd* pWnd, int nSlot);                // 0x7EF3E0
 extern void (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, int nCount);           // 0x7EF400
@@ -2175,7 +2175,7 @@ void CGInterface::ToggleGuildNotifyWriteWnd(BYTE bOpen, int nNoticeType)
         m_windows.FindValueByKey(WND_GUILD_NOTIFY_WRITE, true)->SetVisible(1);
         OnWndToggled(m_windows.FindValueByKey(WND_GUILD_NOTIFY_WRITE, true));
         if ( CIFWnd* pNew = m_windows.FindValueByKey(WND_GUILD_NOTIFY_WRITE, true) )
-            CIFGuildNotifyWrite_SetNoticeType(pNew, nNoticeType);
+            static_cast<CIFGuildNotifyWrite*>(pNew)->SetNoticeType((BYTE)nNoticeType);
     }
     else if ( pWnd )
     {

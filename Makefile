@@ -1826,6 +1826,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFComboBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDecoratedStatic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildNotifyWrite.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestReward.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPrevJobInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildPositionGrant.obj \
