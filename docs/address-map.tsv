@@ -33329,3 +33329,4 @@ sro_client	0x4fea80	sub_4FEA80	NotifyBoundControls
 sro_client	0x4ffb50	sub_4FFB50	UpdateAsyncObjects
 sro_client	0x4f2240	sub_4F2240	RegisterScriptKeyword
 sro_client	0x4f2350	sub_4F2350	LookupScriptKeyword
+sro_client	0x43ce60	sub_43CE60	CJArchiveFm::ReadValue (12-byte file signature instantiation, CMapLoader 0x429780)
