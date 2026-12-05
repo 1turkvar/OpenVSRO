@@ -3,6 +3,9 @@
 #include "EngineCommon/MemPool.h"   // CMemPool: the _PMLResList pool
 #include <new>                      // placement new (inlined by CMemPool::New)
 
+// 0x00EEEFB8 (static ctor 0xD75E00, PMLLayer.cpp): the layer pool, "PML006", 100 layers per block.
+CMemPool<0x504D4C3030360000ui64, CPMLLayer, 100, 1> g_pmlLayerPool;
+
 // After the container remodel the layer drives its style stacks, the resource-lookup tree and the owned
 // child lists through REAL pooled std:: members, so the library list/tree/iterator/sentinel thunks are
 // gone. Only one non-STL dependency remains, deferred to another wave:

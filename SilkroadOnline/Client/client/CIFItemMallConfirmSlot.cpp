@@ -1,5 +1,6 @@
 #include "CIFItemMallConfirmSlot.h"
 #include "CIFEdit.h"
+#include "CItemMallConfirmBuy.h"             // SetSelectedPoints
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -15,11 +16,6 @@ SGWndRuntimeClass g_CIFItemMallConfirmSlotRuntimeClass("CIFItemMallConfirmSlot",
 
 // 0xDC9120: the CIFItemMallConfirmSlot message map, walked by the dispatcher.
 extern BYTE g_CIFItemMallConfirmSlotMessageMap_DC9120;
-
-// --- unported callees ---
-// 0x7C4D20 (CItemMallConfirmBuy, index SetPointPayment; unported class): the buy dialog pays
-// llPoints silk points.
-extern void (__thiscall* CItemMallConfirmBuy_SetPointPayment)(CGWnd* pBuy, __int64 llPoints);    // 0x7C4D20
 
 namespace
 {
@@ -193,7 +189,7 @@ void CIFItemMallConfirmSlot::ShowConfirmPoint(BYTE bShow)
 // 0x7C20D0
 void CIFItemMallConfirmSlot::OnPointAmountSelected(int nPoints)
 {
-    CItemMallConfirmBuy_SetPointPayment(GetParent(), (__int64)nPoints);
+    static_cast<CItemMallConfirmBuy*>(GetParent())->SetSelectedPoints((__int64)nPoints);   // 0x7C4D20
     ShowConfirmPoint(0);
 }
 

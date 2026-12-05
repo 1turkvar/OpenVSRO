@@ -1,4 +1,5 @@
 #include "CIFHelperBubbleWindow.h"
+#include "CIFPML.h"
 #include "CIFTextBox.h"                         // the text lines (control 10)
 #include "CGFontTexture.h"                      // MeasureGlyph, the row widths
 #include "CControler.h"                         // g_pControler: the cursor position
@@ -8,9 +9,6 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
 
-// --- CIFPML (unported): the formatted-text child of SetPmlText ---
-extern SGWndRuntimeClass g_CIFPMLRuntimeClass;                         // 0x00EE9634  CIFPML
-extern void (__thiscall* CIFPML_FitToText)(CIFWnd* pPml);              // 0x649BE0
 
 // --- runtime-class record (built by the unported class-registration code) ---
 // 0x00EEBFDC: "CIFHelperBubbleWindow", sizeof 0x7F0, base CIFStretchWnd.
@@ -226,7 +224,7 @@ char CIFHelperBubbleWindow::SetPmlText(const LWString& strText)
     m_pPml->SetLayoutValue1(0);
     m_pPml->SetLayoutValue2(0);
     m_pPml->SetText(strText.c_str());
-    CIFPML_FitToText(m_pPml);
+    static_cast<CIFPML*>(m_pPml)->FitToText();
 
     // Blank lines covering the PML text's height.
     SIZE sizePml;

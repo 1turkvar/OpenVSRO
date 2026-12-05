@@ -1830,6 +1830,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Video.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFParty.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyJoinProgress.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPML.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatch.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchAuto.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchReqJoin.obj \
@@ -1898,12 +1899,16 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallConfirmSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CItemMallUsePoint.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CItemMallConfirmBuy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMessageBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMyInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopMainSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSubSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Audio.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Camera.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Quit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopItemSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNewItemMallConfirmBuy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemSlotPopupWnd.obj \
@@ -1913,6 +1918,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallConfirmSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShop.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShopSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalScroll.obj \
@@ -2310,6 +2317,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBothSidesGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEdit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFDragableArea.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFScrollBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVerticalSpinButtonCtrl.obj \

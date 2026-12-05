@@ -1,4 +1,6 @@
 #include "CIFOption.h"
+#include "CIFOption_Audio.h"
+#include "CIFOption_Camera.h"
 #include "CIFOption_Video.h"
 #include "CIFOption_Game.h"
 #include "CIFVideoOptionSlot.h"
@@ -28,16 +30,9 @@ SGWndRuntimeClass g_CIFOptionRuntimeClass("CIFOption",
 // 0xDAB65C: the CIFOption message map, walked by the dispatcher.
 extern BYTE g_CIFOptionMessageMap_DAB65C;
 
-// --- unported callees: the audio, camera and input pages (units C_CIFOption_Audio / _Camera /
-// _Input) and the game page's load (0x6EFE60, reached through the 5-byte jump 0x6F04D0) ---
-extern void (__thiscall* CIFOption_Audio_LoadSettings)(CIFWnd* pPage);       // 0x6EF3A0
-extern void (__thiscall* CIFOption_Audio_ApplySettings)(CIFWnd* pPage);      // 0x6EF420
-extern void (__thiscall* CIFOption_Audio_RestoreSettings)(CIFWnd* pPage);    // 0x6EF4C0
-extern void (__thiscall* CIFOption_Camera_LoadSettings)(CIFWnd* pPage);      // 0x6EF9C0
-extern void (__thiscall* CIFOption_Camera_ApplySettings)(CIFWnd* pPage);     // 0x6EFA80
+// --- unported callees: the input page (unit C_CIFOption_Input) ---
 extern void (__thiscall* CIFOption_Input_ApplySettings)(CIFWnd* pPage);      // 0x6F17A0
 extern void (__thiscall* CIFOption_Input_LoadSettings)(CIFWnd* pPage);       // 0x6F1F70 (RestoreSettings 0x6F1FE0 jumps here)
-extern void (__thiscall* CIFOption_Game_LoadSettings)(CIFWnd* pPage);        // 0x6EFE60
 
 namespace
 {
@@ -139,10 +134,10 @@ int CIFOption::SetVisible(unsigned char bVisible)
         return nResult;
     RequestTailReorder();
     static_cast<CIFOption_Video*>(m_resource.FindValueByKey(CONTROL_PAGE_VIDEO, true))->LoadSettings();
-    CIFOption_Audio_LoadSettings(m_resource.FindValueByKey(CONTROL_PAGE_AUDIO, true));
-    CIFOption_Camera_LoadSettings(m_resource.FindValueByKey(CONTROL_PAGE_CAMERA, true));
+    static_cast<CIFOption_Audio*>(m_resource.FindValueByKey(CONTROL_PAGE_AUDIO, true))->LoadSettings();
+    static_cast<CIFOption_Camera*>(m_resource.FindValueByKey(CONTROL_PAGE_CAMERA, true))->LoadSettings();
     CIFOption_Input_LoadSettings(m_resource.FindValueByKey(CONTROL_PAGE_INPUT, true));
-    CIFOption_Game_LoadSettings(m_resource.FindValueByKey(CONTROL_PAGE_GAME, true));
+    static_cast<CIFOption_Game*>(m_resource.FindValueByKey(CONTROL_PAGE_GAME, true))->LoadSettings();
     return nResult;
 }
 
@@ -159,9 +154,9 @@ char CIFOption::CloseWindow()
 void CIFOption::CancelChanges()
 {
     // The video and camera pages have nothing to put back (nullsubs 0x6F2CD0 / 0x6EFB00).
-    CIFOption_Audio_RestoreSettings(m_resource.FindValueByKey(CONTROL_PAGE_AUDIO, true));
+    static_cast<CIFOption_Audio*>(m_resource.FindValueByKey(CONTROL_PAGE_AUDIO, true))->RestoreSettings();
     CIFOption_Input_LoadSettings(m_resource.FindValueByKey(CONTROL_PAGE_INPUT, true));   // via 0x6F1FE0
-    CIFOption_Game_LoadSettings(m_resource.FindValueByKey(CONTROL_PAGE_GAME, true));     // via 0x6F04D0
+    static_cast<CIFOption_Game*>(m_resource.FindValueByKey(CONTROL_PAGE_GAME, true))->LoadSettings();     // via 0x6F04D0
     SetVisible(0);
 }
 
@@ -277,8 +272,8 @@ void CIFOption::SaveOptions()
 void CIFOption::ApplyChanges()
 {
     static_cast<CIFOption_Video*>(m_resource.FindValueByKey(CONTROL_PAGE_VIDEO, true))->ApplySettings();
-    CIFOption_Audio_ApplySettings(m_resource.FindValueByKey(CONTROL_PAGE_AUDIO, true));
-    CIFOption_Camera_ApplySettings(m_resource.FindValueByKey(CONTROL_PAGE_CAMERA, true));
+    static_cast<CIFOption_Audio*>(m_resource.FindValueByKey(CONTROL_PAGE_AUDIO, true))->ApplySettings();
+    static_cast<CIFOption_Camera*>(m_resource.FindValueByKey(CONTROL_PAGE_CAMERA, true))->ApplySettings();
     CIFOption_Input_ApplySettings(m_resource.FindValueByKey(CONTROL_PAGE_INPUT, true));
     static_cast<CIFOption_Game*>(m_resource.FindValueByKey(CONTROL_PAGE_GAME, true))->ApplySettings();
     SaveOptions();

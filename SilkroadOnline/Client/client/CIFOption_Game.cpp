@@ -209,6 +209,37 @@ void CIFOption_Game::UpdateDependentOptions()
         pSound->SetOptionEnabled(1);
 }
 
+// 0x6EFE60
+void CIFOption_Game::LoadSettings()
+{
+    const SGameOptions& options = g_Game.m_gameOptions;   // 0x4F9D00 (inline)
+    m_ppViewSlots[VIEW_OWN_NAME]->SetChecked(options.bShowOwnName ? 1 : 0);
+    m_ppViewSlots[VIEW_PLAYER_NAMES]->SetChecked(options.bShowPlayerNames ? 1 : 0);
+    m_ppViewSlots[VIEW_MONSTER_NAMES]->SetChecked(options.bShowMonsterNames ? 1 : 0);
+    m_ppViewSlots[VIEW_NPC_NAMES]->SetChecked(options.bShowNpcNames ? 1 : 0);
+    m_ppViewSlots[VIEW_GUILD_NAMES]->SetChecked(options.bShowGuildNames ? 1 : 0);
+    m_ppViewSlots[VIEW_BEGINNER_MARK]->SetChecked(g_pLocalPlayer->HasNameFlag() ? 1 : 0);
+    m_ppViewSlots[VIEW_SIEGE_ICONS]->SetChecked(options.bShowSiegeIcons ? 1 : 0);
+    m_ppGameSlots[GAME_HIDE_PICK_PETS]->SetChecked(options.bHidePickPets ? 1 : 0);
+    m_ppGameSlots[GAME_CAUTION_HP]->SetChecked(options.byOption12 ? 1 : 0);
+    m_ppGameSlots[GAME_CAUTION_MP]->SetChecked(options.byOption13 ? 1 : 0);
+    m_ppGameSlots[GAME_CAUTION_SOUND]->SetChecked(options.byOption14 ? 1 : 0);
+    m_ppViewSlots[VIEW_OWN_BARS]->SetChecked(options.bShowOwnBars ? 1 : 0);
+    m_ppViewSlots[VIEW_COS_BARS]->SetChecked(options.bShowCosBars ? 1 : 0);
+    m_ppViewSlots[VIEW_PARTY_BARS]->SetChecked(options.bShowPartyBars ? 1 : 0);
+    m_ppViewSlots[VIEW_TARGET_BARS]->SetChecked(options.bShowTargetBars ? 1 : 0);
+    m_ppGameSlots[GAME_QUICK_PARTY_GUIDE]->SetChecked(options.byOption19 ? 1 : 0);
+    m_ppGameSlots[GAME_GUIDE]->SetChecked(options.abOption00[0] ? 1 : 0);
+    m_ppGameSlots[GAME_PARTY_INVITE]->SetChecked(options.abOption00[1] ? 1 : 0);
+    m_ppGameSlots[GAME_EXCHANGE_REQUEST]->SetChecked(options.abOption00[2] ? 1 : 0);
+    m_ppGameSlots[GAME_WHISPER]->SetChecked(options.abOption00[4] ? 1 : 0);
+    m_ppGameSlots[GAME_SYSTEM_MESSAGES]->SetChecked(options.abOption00[7] ? 1 : 0);
+    m_ppGameSlots[GAME_QUICK_PARTY_BUFFS]->SetChecked(options.abOption00[8] ? 1 : 0);
+    // The last two pass the stored bytes as they are.
+    m_ppGameSlots[GAME_WINDOW_MODE]->SetChecked(options.bWindowed);
+    m_ppGameSlots[GAME_INTRO_BLIND]->SetChecked(options.byOption0A);
+}
+
 // 0x6F0210
 void CIFOption_Game::ApplySettings()
 {
