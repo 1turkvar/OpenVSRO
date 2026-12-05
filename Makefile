@@ -1754,6 +1754,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartySlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestInfoGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuickPartySlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuickPartyWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFServerEventGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSilkRecieveListSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkill.obj \

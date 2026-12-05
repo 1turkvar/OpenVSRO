@@ -70,6 +70,7 @@
 #include "CNIFEventWord.h"
 #include "CIFVerticalScroll.h"
 #include "CIFSkill.h"
+#include "CIFQuickPartyWnd.h"
 #include "SQuestStateRecord.h"
 #include "SQuestInfo.h"
 #include "SQuest.h"
@@ -121,8 +122,6 @@ extern CGuildManager g_guildManager;     // 0x00EEEF70
 // 0x9A4450 (CGuildManager, index UpdateGuildNameColors): recolour the guild names (hostile / allied / own).
 extern void (__thiscall* CGuildManager_UpdateGuildNameColors)(CGuildManager* pMgr);                 // 0x9A4450
 // 0x74AD60 (CIFJobAlias, unported): the server accepted the alias strAlias.
-// 0x6DA450 (CIFQuickPartyWnd, unported).
-extern void (__thiscall* CIFQuickPartyWnd_SetMoveLocked)(CIFWnd* pQuickParty, BYTE bLocked);      // 0x6DA450
 extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString strAlias);            // 0x74AD60
 // CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
 extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);                   // 0x709590
@@ -2243,7 +2242,7 @@ void CNetProcessIn::OnPartyInfo(CMsgStreamBuffer* pMsg)
         g_charDependentData.SetLocalPartyLeader(dwLeaderId == pParty->dw18);
         g_charDependentData.SetPartySettings((bySettings & 1) != 0, (bySettings & 2) != 0, (bySettings & 4) != 0);
         g_pCGInterface->GetMainPopup()->GetPartyWnd()->UpdatePartySettingText();
-        CIFQuickPartyWnd_SetMoveLocked(g_pCGInterface->GetQuickPartyWnd(), 0);
+        g_pCGInterface->GetQuickPartyWnd()->SetMoveLocked(0);
     }
     if ( byParts & PARTY_INFO_MEMBERS )
     {

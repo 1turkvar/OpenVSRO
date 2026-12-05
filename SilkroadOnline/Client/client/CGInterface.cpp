@@ -2,6 +2,7 @@
 #include "CIFMainPopup.h"
 #include "CIFParty.h"
 #include "CIFPartyMatch.h"
+#include "CIFQuickPartyWnd.h"
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
@@ -865,9 +866,9 @@ BOOL CGInterface::LoadControlSettings()
 // --- window helpers ---
 
 // 0x798CF0
-CIFWnd* CGInterface::GetQuickPartyWnd()
+CIFQuickPartyWnd* CGInterface::GetQuickPartyWnd()
 {
-    return m_windows.FindValueByKey(CONTROL_QUICK_PARTY, true);
+    return static_cast<CIFQuickPartyWnd*>(m_windows.FindValueByKey(CONTROL_QUICK_PARTY, true));
 }
 
 // 0x798D00

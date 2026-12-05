@@ -3,6 +3,8 @@
 #include "CIFGauge.h"
 #include "CIFSelectableArea.h"
 #include "CBufRender.h"
+#include "CIFQuickPartyWnd.h"
+#include "CIFQuickPartySlot.h"
 #include "CGInterface.h"                        // g_pCGInterface, GetQuickPartyWnd
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CCharacterDependentData.h"            // g_charDependentData, GetKindredIconPath
@@ -26,9 +28,6 @@ SGWndRuntimeClass g_CIFPartySlotRuntimeClass("CIFPartySlot", CIFPartySlot::Creat
 extern BYTE g_CIFPartySlotMessageMap_DA917C;
 
 // --- unported callees ---
-// CIFQuickPartyWnd / CIFQuickPartySlot (the quick party bar): the slot of a member, its face render.
-extern CIFWnd*     (__thiscall* CIFQuickPartyWnd_FindSlotByPlayerId)(CIFWnd* pQuickParty, DWORD dwPlayerId); // 0x6DAB10
-extern CBufRender* (__thiscall* CIFQuickPartySlot_GetFaceRender)(CIFWnd* pSlot);                       // 0x6D7F30
 // CIFPlayerMiniInfo (interface window 11, unported): the render buffer of the local character's face.
 extern CBufRender* (__thiscall* CIFPlayerMiniInfo_GetFaceRender)(CGWnd* pMiniInfo);                    // 0x7B5410
 
@@ -163,9 +162,9 @@ void CIFPartySlot::UpdateFace(DWORD dwPlayerId)
         m_pFace->SetTexture(pRender->m_pTexture);
         return;
     }
-    CIFWnd* pQuickSlot = CIFQuickPartyWnd_FindSlotByPlayerId(g_pCGInterface->GetQuickPartyWnd(), dwPlayerId);
-    if ( pQuickSlot && CIFQuickPartySlot_GetFaceRender(pQuickSlot) )
-        m_pFace->SetTexture(CIFQuickPartySlot_GetFaceRender(pQuickSlot)->m_pTexture);
+    CIFQuickPartySlot* pQuickSlot = g_pCGInterface->GetQuickPartyWnd()->FindSlotByPlayerId(dwPlayerId);
+    if ( pQuickSlot && pQuickSlot->GetBufRender() )
+        m_pFace->SetTexture(pQuickSlot->GetBufRender()->m_pTexture);
 }
 
 // 0x6D74F0 (control 18)

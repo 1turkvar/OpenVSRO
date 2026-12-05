@@ -6,6 +6,8 @@
 #include "CIFSelectableArea.h"
 #include "CIFMainPopup.h"                       // GetActionWnd
 #include "CBufRender.h"
+#include "CIFQuickPartyWnd.h"
+#include "CIFQuickPartySlot.h"
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CCharacterDependentData.h"            // g_charDependentData, GetKindredIconPath
@@ -31,11 +33,6 @@ extern BYTE g_CIFPartyMessageMap_DA8E90;
 
 // --- unported callees ---
 class CIFAction;
-// CIFQuickPartyWnd / CIFQuickPartySlot (the quick party bar): the slots follow the party; the slot of
-// a member, its face render.
-extern void        (__thiscall* CIFQuickPartyWnd_RefreshQuickPartySlots)(CIFWnd* pQuickParty);            // 0x6DAE90
-extern CIFWnd*     (__thiscall* CIFQuickPartyWnd_FindSlotByPlayerId)(CIFWnd* pQuickParty, DWORD dwPlayerId); // 0x6DAB10
-extern CBufRender* (__thiscall* CIFQuickPartySlot_GetFaceRender)(CIFWnd* pSlot);                       // 0x6D7F30
 // CIFPlayerMiniInfo (interface window 11, unported): the render buffer of the local character's face.
 extern CBufRender* (__thiscall* CIFPlayerMiniInfo_GetFaceRender)(CGWnd* pMiniInfo);                    // 0x7B5410
 // CIFAction (main popup panel 74, unported): the tooltip text of an action (copied from CNIFUnderMenuBar).
@@ -217,10 +214,9 @@ void CIFParty::UpdateChildrenAndOrder()
     {
         if ( SPartyInfo* pParty = g_charDependentData.GetParty() )
         {
-            CIFWnd* pQuickSlot = CIFQuickPartyWnd_FindSlotByPlayerId(g_pCGInterface->GetQuickPartyWnd(),
-                                                                     pParty->dwLeaderId);
+            CIFQuickPartySlot* pQuickSlot = g_pCGInterface->GetQuickPartyWnd()->FindSlotByPlayerId(pParty->dwLeaderId);
             if ( pQuickSlot )
-                m_pFace->SetTexture(CIFQuickPartySlot_GetFaceRender(pQuickSlot)->m_pTexture);
+                m_pFace->SetTexture(pQuickSlot->GetBufRender()->m_pTexture);
         }
     }
 
@@ -380,7 +376,7 @@ void CIFParty::OnSettingsButton()
 // 0x6D6640
 void CIFParty::RefreshParty()
 {
-    CIFQuickPartyWnd_RefreshQuickPartySlots(g_pCGInterface->GetQuickPartyWnd());
+    g_pCGInterface->GetQuickPartyWnd()->RefreshQuickPartySlots();
     if ( !g_charDependentData.IsPartyActive() )
     {
         m_pIconFrame->SetVisible(0);
@@ -535,5 +531,5 @@ void CIFParty::ClearParty()
     m_pLeaveButton->SetEnabled(false);
     for ( int i = 0; i < MEMBER_ROW_COUNT; ++i )
         m_apMemberSlots[i]->Reset();
-    CIFQuickPartyWnd_RefreshQuickPartySlots(g_pCGInterface->GetQuickPartyWnd());
+    g_pCGInterface->GetQuickPartyWnd()->RefreshQuickPartySlots();
 }

@@ -33,6 +33,7 @@ class CNIFWnd;
 class CIFMainPopup;
 class CNIFUnderMenuBar;
 class CIFMessageBox;
+class CIFQuickPartyWnd;
 class CIFHelperBubbleWindow;
 struct SItemRecord;
 class CNIFFreeBattlePvp;
@@ -76,7 +77,7 @@ public:
     static void DestroyObject(CGInterface* pObject);
 
     // --- panels by control id (inlined FindValueByKey(id, 1) on m_windows) ---
-    CIFWnd*           GetQuickPartyWnd();                   // 0x798CF0 (id 24, CIFQuickPartyWnd)
+    CIFQuickPartyWnd* GetQuickPartyWnd();                   // 0x798CF0 (id 24)
     CIFMainPopup*     GetMainPopup();                       // 0x798D00 (id 25)
     CNIFUnderMenuBar* GetUnderMenuBar();                    // 0x7994E0 (id 175)
     CNIFFreeBattlePvp* GetFrPvpWnd();                       // 0x799A10 (id 187)
