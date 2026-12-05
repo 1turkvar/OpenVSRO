@@ -158,7 +158,17 @@ CIDecoMoveObj::~CIDecoMoveObj()
 {
     if (m_pParticle)
         g_poolAbsorptionParticle.Delete(m_pParticle);   // 0x9D5FD0
-    // m_vecHits, then m_link (0xA4A470) and ~CIDecoStopObj (0xA55340) follow.
+    // The hits' element destructor (0xA4AE60): the references not released by ApplyHitEffects.
+    for (LVector<SSkillResult>::Type::iterator it = m_vecHits.begin(); it != m_vecHits.end(); ++it)
+    {
+        if (it->pRef)
+        {
+            SSkillResultRef_Release(it->pRef);
+            it->pRef        = NULL;
+            it->dwTargetGID = 0;
+        }
+    }
+    // m_vecHits' storage, then m_link (0xA4A470) and ~CIDecoStopObj (0xA55340) follow.
 }
 
 // 0xA4CC00

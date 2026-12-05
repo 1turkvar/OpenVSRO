@@ -83,8 +83,8 @@ public:
     void SetDirty(char bDirty);
 
     // 0xC4FB00 (non-virtual): rebuild this socket's parent/child links from the source primitive's
-    // hierarchy, recursing into each child. DOCUMENTED STUB -- see CRTSocket.cpp (the available analysis
-    // does not pin its foreign helper contracts confidently).
+    // hierarchy (the branch sockets of the parent bone name and of the child primitives' names),
+    // recursing into each child.
     void ResolveSocketHierarchy();
 
 public:
