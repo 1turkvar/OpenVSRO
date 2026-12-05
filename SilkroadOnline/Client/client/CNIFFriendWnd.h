@@ -23,7 +23,7 @@ class CIFMessageBox;
 // Secondary (CNIFTextBoard): only slot 0 0x5A7490 (dtor thunk).
 // Message map (entries filled by the dynamic initializer 0xD676E0): OnBindControls (0x5A9A00),
 // OnAddFriendClicked (0x5A7570), OnDeleteFriendClicked (0x5A76C0), OnAddFriendBoxResult (0x5A7840),
-// OnSimpleMsgBoxResult (0x5A87C0).
+// OnSimpleMsgBoxResult (0x5A87C0), OnWhisperFriend (0x5A6350), OnScrollChanged (0x5A8DC0).
 class CNIFFriendWnd : public CNIFFrame
 {
 public:
@@ -73,6 +73,10 @@ public:
     int  OnAddFriendBoxResult(CIFMessageBox* pBox, int nResult);
     // 0x5A87C0: the delete confirmation closed; "yes" sends the delete request. 1.
     int  OnSimpleMsgBoxResult(DWORD wParam, int nResult);
+    // 0x5A6350: the chat input line takes a whisper to the selected friend and the focus.
+    void OnWhisperFriend();
+    // 0x5A8DC0: the scroll bar moved: the rows are refilled and the selection kept.
+    void OnScrollChanged();
 
 private:
     enum { CONTROL_COUNT = 18, CONTROL_SCROLL_BAR = 338 };

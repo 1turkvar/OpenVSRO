@@ -4,6 +4,7 @@
 #include "CNIFScrollBar.h"
 #include "CIFMessageBox.h"                      // GetParam / SetParam, g_CIFMessageBoxRuntimeClass
 #include "CGInterface.h"                        // g_pCGInterface
+#include "CIFChatViewer.h"                      // the whisper prefix (OnWhisperFriend)
 #include "CCharacterDependentData.h"            // g_charDependentData
 #include "SFriend.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer
@@ -203,6 +204,28 @@ int CNIFFriendWnd::OnSimpleMsgBoxResult(DWORD wParam, int nResult)
         g_pCGInterface->CloseSimpleMsgBox((BYTE)wParam);
     }
     return 1;
+}
+
+// 0x5A6350 (message map entry stored at 0xD676EA)
+void CNIFFriendWnd::OnWhisperFriend()
+{
+    if ( !m_dwSelectedFriendId )
+        return;
+    SFriend* pFriend = g_charDependentData.FindFriend(m_dwSelectedFriendId);
+    if ( !pFriend )
+        return;
+    CIFChatViewer* pChat = static_cast<CIFChatViewer*>(g_pCGInterface->GetChatViewer());
+    pChat->SetWhisperPrefix(&pFriend->strName);   // inline 0x777D10
+    static_cast<CIFChatViewer*>(g_pCGInterface->GetChatViewer())->FocusInput();
+}
+
+// 0x5A8DC0 (message map entry stored at 0xD67712)
+void CNIFFriendWnd::OnScrollChanged()
+{
+    if ( !m_pScrollBar )
+        return;
+    RefreshVisibleFriends();
+    SelectFriend(m_dwSelectedFriendId);
 }
 
 // 0x5A6320

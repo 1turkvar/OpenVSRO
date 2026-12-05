@@ -35945,3 +35945,5 @@ sro_client	0x71cbb0	sub_71CBB0	CIFBlocking::`scalar deleting destructor'
 sro_client	0x74cc60	sub_74CC60	CIFJobRank::`scalar deleting destructor'
 sro_client	0x74cbd0	sub_74CBD0	CIFJobRank::`scalar deleting destructor' (CTextBoard thunk)
 sro_client	0x5b7440	sub_5B7440	CNIFGuildIntroWnd::SetIntroduction
+sro_client	0x5a6350	sub_5A6350	CNIFFriendWnd::OnWhisperFriend
+sro_client	0x5a8dc0	sub_5A8DC0	CNIFFriendWnd::OnScrollChanged
