@@ -34684,3 +34684,9 @@ sro_client	0x67eec0	sub_67EEC0	CIFSlotWithHelp::AppendItemRequirements
 sro_client	0x666850	sub_666850	CIFSlotWithHelp::SetRemainTimer
 sro_client	0x669e20	sub_669E20	FindAvatarAttributeDescription
 sro_client	0x66a8c0	sub_66A8C0	FormatAvatarAttributeDescription
+sro_client	0x447ed0	sub_447ED0	CRTNavMeshObj::~CRTNavMeshObj (scalar deleting)
+sro_client	0x447ef0	sub_447EF0	CRTNavMeshObj::~CRTNavMeshObj
+sro_client	0x4480e0	sub_4480E0	CRTNavMeshObj::ResetForPool
+sro_client	0x4489b0	sub_4489B0	CRTNavMeshObj::Load
+sro_client	0x44b270	sub_44B270	CRTNavMeshObj::EnterByEdge
+sro_client	0x44ba90	sub_44BA90	CRTNavMeshObj::Activate
