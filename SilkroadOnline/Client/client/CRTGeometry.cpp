@@ -4,6 +4,7 @@
 #include "CPrimMesh.h"       // the resource's mesh primitives
 #include "PrimGroup.h"       // the resource's mesh groups
 #include "CPrimMtrlSet.h"    // CResObject::GetMaterialCount
+#include "CPrimTexture.h"    // SCRTGeometryRangeElem::GetLightmapTexture
 #include "CGlobalObj.h"      // g_GlobalObj (0x01112FB0): the dynamic batching switch
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the real engine pools backing the meshes/batches/caches
@@ -610,17 +611,14 @@ void CRTGeometry::BuildMaterialCoverage()
         tempRange.indexCount = 0;
         tempRange.baseVertex = 0;
         tempRange.vertexCount = 0;
-        tempRange.field20 = 0;
+        tempRange.pLightmapTexture = NULL;
         tempRange.sourceRange = NULL;
         int runningIndex = 0;
 
         for (int slotIndex = 0; slotIndex < slotCount; ++slotIndex)
         {
             SCRTGeometryMaterialSlotElem& outputSlot = outputSlots[slotIndex];
-            // ClearMaterialSlot (0xBE1DC0): reset the triangle count and both nested vectors.
-            outputSlot.triangleCount = 0;
-            outputSlot.ranges.clear();
-            outputSlot.primitives.clear();
+            outputSlot.Clear();
 
             SCRTGeometryMaterialSlotElem& sourceSlot = sourceSlots[slotIndex];
             outputSlot.field18 = sourceSlot.field18;
@@ -672,14 +670,17 @@ void CRTGeometry::BuildMaterialCoverage()
                 }
             }
 
-            // RecountMaterialTriangles (0xBCB100): triangleCount = sum(range.indexCount / 3).
-            int triangleCount = 0;
-            for (LVector<SCRTGeometryRangeElem>::Type::iterator rit2 = outputSlot.ranges.begin();
-                 rit2 != outputSlot.ranges.end(); ++rit2)
-                triangleCount += rit2->indexCount / 3;
-            outputSlot.triangleCount = triangleCount;
+            outputSlot.RecountTriangles();
         }
     }
 
     m_materialCoverageBuilt = 1;
+}
+
+// 0xBC7F60
+IDirect3DTexture9* SCRTGeometryRangeElem::GetLightmapTexture() const
+{
+    if (!pLightmapTexture)
+        return NULL;
+    return pLightmapTexture->m_runtime.GetTexture();
 }

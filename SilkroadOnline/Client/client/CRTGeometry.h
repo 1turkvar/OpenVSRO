@@ -25,6 +25,8 @@ class CVBStatic;                        // CVBStatic.h: the resource's static ve
 
 // Pointer-target views whose full definition follows (or stays a borrowed foreign object).
 class CPrimMesh;                        // CPrimMesh.h: the mesh primitives of the resource
+class CPrimTexture;                     // CPrimTexture.h: a lightmap range's texture
+struct IDirect3DTexture9;
 struct SCRTGeometryCacheElem;
 struct SCRTGeometryBatchElem;
 struct SCRTGeometryMaterialResourceElem;
@@ -43,17 +45,27 @@ struct SCRTGeometryCpuVertexElem
 };
 C_ASSERT(sizeof(SCRTGeometryCpuVertexElem) == 0x20);
 
-// One accepted index run inside a material-coverage slot (56 bytes). Produced by BuildMaterialCoverage.
+// One accepted index run inside a material-coverage slot (56 bytes). Produced by BuildMaterialCoverage
+// and, for the resource's own slots, by CResObject::BuildRenderIndexBuffers.
 struct SCRTGeometryRangeElem
 {
+    // The default element of the original's resizes (all zero).
+    SCRTGeometryRangeElem()
+        : firstIndex(0), indexCount(0), baseVertex(0), vertexCount(0), pLightmapTexture(NULL), sourceRange(NULL)
+    {
+    }
+
+    // 0xBC7F60 (index owner MtlMeshDataBatch): the lightmap texture of a lightmap range (NULL without one).
+    IDirect3DTexture9* GetLightmapTexture() const;
+
     int    firstIndex;                                         // +0x00
     int    indexCount;                                         // +0x04
     int    baseVertex;                                         // +0x08  copied from source range (the draw's base vertex)
     int    vertexCount;                                        // +0x0C  copied from source range (the draw's vertex count)
     LVector<WORD>::Type indices;                               // +0x10  begin +0x14 the bone palette (stays empty in coverage:
                                                                //        CObjRendererVS uploads sourceRange's then)
-    DWORD  field20;                                            // +0x20  temporary, initialized to zero; in a resource's
-                                                               //        lightmap ranges the lightmap source (0xBC7F60)
+    CPrimTexture* pLightmapTexture;                            // +0x20  a resource lightmap range: its mesh's texture
+                                                               //        (CPrimMesh::m_pTexture); NULL elsewhere
     SCRTGeometryRangeElem* sourceRange;                        // +0x24  borrowed source range
     LVector<CPrimMesh*>::Type primitives;                     // +0x28  begin +0x2C the range's meshes (resource ranges of
                                                                //        classification 0; stays empty in coverage)
@@ -66,6 +78,25 @@ C_ASSERT(sizeof(SCRTGeometryRangeElem) == 0x38);
 // One material-coverage slot (44 bytes). CRTGeometry keeps five pooled vectors of these (one per variant).
 struct SCRTGeometryMaterialSlotElem
 {
+    // The default element of the original's resizes (all zero).
+    SCRTGeometryMaterialSlotElem() : triangleCount(0), field14(0), field18(0) {}
+
+    // 0xBE1DC0: reset the triangle count and empty both vectors.
+    void Clear()
+    {
+        triangleCount = 0;
+        ranges.clear();
+        primitives.erase(primitives.begin(), primitives.end());
+    }
+
+    // 0xBCB100: triangleCount = the sum of the ranges' indexCount / 3.
+    void RecountTriangles()
+    {
+        triangleCount = 0;
+        for (LVector<SCRTGeometryRangeElem>::Type::const_iterator it = ranges.begin(); it != ranges.end(); ++it)
+            triangleCount += it->indexCount / 3;
+    }
+
     int    triangleCount;                                      // +0x00  sum(range.indexCount / 3)
     LVector<SCRTGeometryRangeElem>::Type ranges;               // +0x04  begin +0x08
     DWORD  field14;                                            // +0x14  copied from source slot (a resource slot: the

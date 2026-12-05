@@ -15,6 +15,7 @@
 #include "MtlMeshDataBatch.h"               // the per-material batches of the render-buffer build
 #include "MeshDataBlock.h"
 #include "FaceDataBlock.h"
+#include "CPrimTexture.h"                  // a lightmap range's texture
 #include <d3d9.h>                          // D3DFVF_*
 #include "BSLib/BSDebug.h"                 // BSAssertDialog (0x49E490)
 #include "EngineCommon/MemPool.h"          // CMemPool<tag,T,count,flag>
@@ -1053,6 +1054,225 @@ BOOL CResObject::BuildRenderBuffers(CRTBranch* pBranch, BOOL bForce)
     for (MeshBatchVector::iterator it = vecLightmapBatches.begin(); it != vecLightmapBatches.end(); ++it)
         g_poolMtlMeshDataBatch.Delete(*it);
     return bOk;
+}
+
+namespace
+{
+    // The level's index count of every face of the batches.
+    UINT CountLodIndices(const CResObject::MeshBatchVector& vecBatches, int nLod)
+    {
+        UINT nIndices = 0;
+        for (CResObject::MeshBatchVector::const_iterator it = vecBatches.begin(); it != vecBatches.end(); ++it)
+        {
+            const MtlMeshDataBatch::FaceList& listFaces = (*it)->m_listFaces;
+            for (MtlMeshDataBatch::FaceList::const_iterator fit = listFaces.begin(); fit != listFaces.end(); ++fit)
+                nIndices += static_cast<UINT>((*fit)->avecLodIndices[nLod].size());
+        }
+        return nIndices;
+    }
+
+    // Lock the whole buffer for AppendLockedIndices (nCount 0: its capacity).
+    void LockIndexBuffer(CIBStatic<unsigned short>* pIB, UINT nCount, int nAssertLine)
+    {
+        UINT nLock = nCount ? nCount : pIB->m_nCapacity;
+        pIB->m_nUsed = 0;
+        DWORD dwError = 0;
+        pIB->m_pLockedBuf = pIB->Lock(nLock, &dwError);
+        if (pIB->m_pLockedBuf)
+            pIB->m_iLockedByte = sizeof(unsigned short) * nLock;
+        else if (!BSAssertDialog(nAssertLine, kResObjectCpp, "bOK"))
+            __debugbreak();
+    }
+
+    void UnlockIndexBuffer(CIBStatic<unsigned short>* pIB)
+    {
+        pIB->m_pLockedBuf = NULL;
+        pIB->m_iLockedByte = 0;
+        pIB->Unlock();
+    }
+
+    const char* const kResObjectH =
+        "d:\\project\\silkroadonline\\tools & plugins\\simpleviewer\\objengine\\ResObject.h";
+}
+
+// 0xBE6710
+BOOL CResObject::BuildRenderIndexBuffers(MeshBatchVector& vecMeshBatches, MeshBatchVector& vecLightmapBatches, BOOL bLod)
+{
+    if (m_nCurMaterialSet > 4
+        && !BSAssertDialog(495, kResObjectH, "(iMtrlID >= 0) && (iMtrlID < MATERIALSET_MAXCOUNTMAX)"))
+        __debugbreak();
+    CPrimMtrlSet* pMaterialSet = m_apMaterialSets[m_nCurMaterialSet];
+    // Classification 0 also lists each mesh range's meshes (the CPU-side mesh selection).
+    const BOOL bRangeMeshes = GetClassification() == 0;
+    const int nLodCount = bLod ? MATERIALSET_MAXCOUNT : 1;   // one index buffer per level of detail
+    UINT nLightmapIndices = 0;
+
+    for (int nLod = 0; nLod < nLodCount; ++nLod)
+    {
+        UINT nIndices = 0;
+        int nCreateMode = g_GlobalObj.IsSoftwareSkinning();
+        if (m_dwMeshKinds & PASS_MESH)
+            nIndices = CountLodIndices(vecMeshBatches, nLod);
+
+        if (m_dwMeshKinds & PASS_LIGHTMAP)
+        {
+            if (nLod && !BSAssertDialog(3204, kResObjectCpp, "iLOD == 0"))
+                __debugbreak();
+            nLightmapIndices = CountLodIndices(vecLightmapBatches, nLod);
+            if (nCreateMode && static_cast<int>(nIndices) > 0)
+            {
+                // A software-processed mesh pass keeps the lightmap indices in their own hardware buffer.
+                CIBStatic<unsigned short>* pLightmapIB = g_poolIBStaticWord.New();
+                if (!pLightmapIB->Create(&nLightmapIndices, 0))
+                {
+                    // BUG(CL-1909): the original leaks the buffer that failed to create (never stored nor
+                    // returned to its pool); the port returns it.
+                    g_poolIBStaticWord.Delete(pLightmapIB);
+                    ReleaseRenderBuffers(1);
+                    return 0;
+                }
+                m_pLightmapIndexBuffer = pLightmapIB;
+            }
+            else
+            {
+                // Otherwise both passes share the one buffer (created hardware-processed when the mesh
+                // pass has no indices).
+                nCreateMode = 0;
+                nIndices += nLightmapIndices;
+            }
+        }
+
+        if (static_cast<int>(nIndices) <= 0
+            && !BSAssertDialog(3240, kResObjectCpp, "Index Buffer Create Count Error : %d (%s)", nIndices,
+                               m_strCacheKey.c_str()))
+            __debugbreak();
+
+        CIBStatic<unsigned short>* pIndexBuffer = g_poolIBStaticWord.New();
+        if (!pIndexBuffer->Create(&nIndices, nCreateMode))
+        {
+            g_poolIBStaticWord.Delete(pIndexBuffer);   // BUG(CL-1909): leaked by the original
+            ReleaseRenderBuffers(1);
+            return 0;
+        }
+        m_apIndexBuffer[nLod] = pIndexBuffer;
+        LockIndexBuffer(pIndexBuffer, nIndices, 3253);
+        CIBStatic<unsigned short>* pTarget = pIndexBuffer;
+        int nIndexBase = 0;
+
+        // --- the mesh pass: one slot per material, one range per vertex block ------------------------
+        if (m_dwMeshKinds & PASS_MESH)
+        {
+            BatchVector& vecSlots = m_avecBatches[nLod];
+            vecSlots.resize(pMaterialSet->GetMaterialCount());
+            int nVertexBase = 0;
+            for (int nMaterial = 0; nMaterial < pMaterialSet->GetMaterialCount(); ++nMaterial)
+            {
+                MtlMeshDataBatch* pBatch = vecMeshBatches[nMaterial];
+                SCRTGeometryMaterialSlotElem& slot = vecSlots[nMaterial];
+                slot.Clear();
+                if (pBatch->m_vecBlocks.empty())
+                    continue;
+
+                slot.ranges.resize(pBatch->m_vecBlocks.size());
+                slot.primitives.resize(pBatch->m_listFaces.size(), NULL);
+                slot.field14 = pBatch->m_vecBlocks.front()->m_nBaseVertex;
+
+                MtlMeshDataBatch::BlockVector::iterator bit = pBatch->m_vecBlocks.begin();
+                int nBlock = 0;
+                for (LVector<SCRTGeometryRangeElem>::Type::iterator rit = slot.ranges.begin(); rit != slot.ranges.end();
+                     ++rit, ++bit, ++nBlock)
+                {
+                    MeshDataBlock* pBlock = *bit;
+                    SCRTGeometryRangeElem& range = *rit;
+                    range.baseVertex = nVertexBase;
+
+                    // The block's bone palette: the skeleton bone of each palette entry.
+                    range.indices.resize(pBlock->m_vecD.size());
+                    for (size_t i = 0; i < pBlock->m_vecD.size(); ++i)
+                        range.indices[i] = pBlock->m_vecD[i].wBoneIndex;
+
+                    range.firstIndex = nIndexBase;
+                    int nFace = 0;
+                    for (MtlMeshDataBatch::FaceList::iterator fit = pBatch->m_listFaces.begin();
+                         fit != pBatch->m_listFaces.end(); ++fit, ++nFace)
+                    {
+                        FaceDataBlock* pFace = *fit;
+                        if (pFace->nBlockIndex != nBlock)
+                            continue;
+                        if (bRangeMeshes)
+                            range.primitives.push_back(pFace->pMesh);
+                        LVector<WORD>::Type& vecIndices = pFace->avecLodIndices[nLod];
+                        int nCount = static_cast<int>(vecIndices.size());
+                        if (nCount > 0)
+                            pTarget->AppendLockedIndices(&vecIndices[0], sizeof(WORD) * nCount);
+                        range.indexCount += nCount;
+                        nIndexBase += nCount;
+                        slot.primitives[nFace] = pFace->pMesh;
+                    }
+                    range.vertexCount = pBlock->GetVertexCount();
+                    nVertexBase += pBlock->GetVertexCount();
+                }
+                slot.RecountTriangles();
+                slot.field18 = nVertexBase;
+            }
+        }
+
+        // A separate lightmap buffer takes the lightmap pass's indices from offset 0.
+        if (m_pLightmapIndexBuffer)
+        {
+            UnlockIndexBuffer(pIndexBuffer);
+            LockIndexBuffer(m_pLightmapIndexBuffer, nLightmapIndices, 3344);
+            pTarget = m_pLightmapIndexBuffer;
+            nIndexBase = 0;
+        }
+
+        // --- the lightmap pass: one slot per material, one range per mesh ----------------------------
+        if (m_dwMeshKinds & PASS_LIGHTMAP)
+        {
+            BatchVector& vecSlots = m_avecLightmapBatches[nLod];
+            vecSlots.resize(pMaterialSet->GetMaterialCount());
+            for (int nMaterial = 0; nMaterial < pMaterialSet->GetMaterialCount(); ++nMaterial)
+            {
+                MtlMeshDataBatch* pBatch = vecLightmapBatches[nMaterial];
+                SCRTGeometryMaterialSlotElem& slot = vecSlots[nMaterial];
+                slot.Clear();
+                if (pBatch->m_vecBlocks.empty())
+                    continue;
+
+                const size_t nFaces = pBatch->m_listFaces.size();
+                slot.ranges.resize(nFaces);
+                slot.primitives.resize(nFaces, NULL);
+                MeshDataBlock* pBlock = pBatch->m_vecBlocks.front();
+
+                int nFace = 0;
+                for (MtlMeshDataBatch::FaceList::iterator fit = pBatch->m_listFaces.begin();
+                     fit != pBatch->m_listFaces.end(); ++fit, ++nFace)
+                {
+                    FaceDataBlock* pFace = *fit;
+                    SCRTGeometryRangeElem& range = slot.ranges[nFace];
+                    range.firstIndex = nIndexBase;
+                    CPrimMesh* pMesh = static_cast<CPrimMesh*>(m_avecPrimitives[PRIMLIST_MESH][pFace->nMeshIndex]);
+                    range.pLightmapTexture = static_cast<CPrimTexture*>(pMesh->m_pTexture);
+
+                    // The original takes &vecIndices[0] unchecked (an empty level trips the checked iterator).
+                    LVector<WORD>::Type& vecIndices = pFace->avecLodIndices[nLod];
+                    int nCount = static_cast<int>(vecIndices.size());
+                    pTarget->AppendLockedIndices(&vecIndices[0], sizeof(WORD) * nCount);
+                    range.indexCount += nCount;
+                    nIndexBase += nCount;
+                    slot.primitives[nFace] = pMesh;
+                    range.baseVertex = pBlock->m_nBaseVertex;
+                    range.vertexCount = pBlock->GetVertexCount();
+                }
+                slot.RecountTriangles();
+                slot.field14 = pBlock->m_nBaseVertex;
+                slot.field18 = pBlock->GetVertexCount();
+            }
+        }
+
+        UnlockIndexBuffer(pTarget);
+    }
+    return 1;
 }
 
 // ==================================================================================================

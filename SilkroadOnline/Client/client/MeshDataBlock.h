@@ -46,6 +46,13 @@ public:
     // ---- byte-exact opaque records (sizes are load-bearing; fields await their wave) ----
     struct Elem32 { unsigned char bytes[32]; };   // 32-byte vector element (vecA / vecD)
     struct Elem40 { unsigned char bytes[40]; };   // 40-byte vector element (vecB / vecC)
+    // 32-byte bone palette entry (m_vecD): the skeleton bone index the render range uploads; the rest
+    // awaits the MeshDataBlock port.
+    struct BonePaletteEntry
+    {
+        WORD  wBoneIndex;          // +0x00
+        BYTE  reserved02[30];      // +0x02
+    };
 
     // 0xBE0780 (runs from the pool New thunk 0xBE08B0): installs the vptr, default-constructs the five
     // empty containers and clears the trailing scalar. m_nKind is left uninitialized by the original;
@@ -89,7 +96,7 @@ public:
     LVector<Elem40>::Type   m_vecB;      // +0x18  KIND_SKINNED vertices; stride 40
     LVector<Elem40>::Type   m_vecC;      // +0x28  KIND_LIGHTMAP vertices; stride 40
     LMap<unsigned int, unsigned int>::Type m_map;  // +0x38  pooled std::map (24-byte node); K/V foreign
-    LVector<Elem32>::Type   m_vecD;      // +0x44  the bone palette (stride 32; the first WORD of an entry is the
+    LVector<BonePaletteEntry>::Type m_vecD; // +0x44  the bone palette (stride 32; the first WORD of an entry is the
                                          //        skeleton bone index the render range uploads)
     int                     m_nBaseVertex; // +0x54 ctor = 0: the block's first vertex in the resource's
                                          //        vertex buffer (CResObject's Create*VertexBuffer)
@@ -104,6 +111,7 @@ C_ASSERT(offsetof(MeshDataBlock, m_vecD)    == 0x44);
 C_ASSERT(offsetof(MeshDataBlock, m_nBaseVertex) == 0x54);
 C_ASSERT(sizeof(MeshDataBlock) == 0x58);
 C_ASSERT(sizeof(MeshDataBlock::Elem32) == 32 && sizeof(MeshDataBlock::Elem40) == 40);
+C_ASSERT(sizeof(MeshDataBlock::BonePaletteEntry) == 32);
 
 // 0x01113528: the MeshDataBlock pool ("S00062"; static initialiser 0xD793D0).
 extern CMemPool<0x5330303036320000ui64, MeshDataBlock, 1000, 1> g_poolMeshDataBlock;

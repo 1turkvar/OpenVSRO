@@ -38,9 +38,6 @@ extern BOOL (__thiscall* CShaderBlockManager_ResolveDefines)(CShaderBlockManager
 // entry of (materialSet << 16 | materialId) when its object (an unmodelled type, vtable slot 2) has
 // one, else the resource material's (0xBF8280).
 extern IDirect3DBaseTexture9* (__thiscall* CRTGeometry_GetMaterialTexture)(CRTGeometry* pGeometry, DWORD dwMaterialId);
-// 0xBC7F60 (MtlMeshDataBatch::GetLightmapTexture): the lightmap of a resource's lightmap range (its
-// +0x20 source's +0x50 sub-object, vtable slot 2; NULL without one).
-extern IDirect3DBaseTexture9* (__thiscall* MtlMeshDataBatch_GetLightmapTexture)(const SCRTGeometryRangeElem* pRange);
 // Skeleton branch lookups (as in CCompoundObj.cpp).
 extern CRTBranch* (__thiscall* Skeleton_FindBranch)(CRTSkeleton* skeleton, DWORD branchId);        // 0xBF0580
 extern CRTBranch* (__thiscall* Skeleton_GetPrimaryBranch)(CRTSkeleton* skeleton);                  // 0xC4C2E0
@@ -1148,7 +1145,7 @@ void CObjRendererVS::RenderLightmapPass(const D3DXMATRIX* pWorld, BOOL bSingleOb
             if (!it->indexCount)
                 continue;
             if (bSingleObject)
-                g_RStateMgr.SetTexture(1, MtlMeshDataBatch_GetLightmapTexture(&*it));
+                g_RStateMgr.SetTexture(1, it->GetLightmapTexture());
             DrawRange(*it);
         }
         if (bSingleObject)
@@ -1199,7 +1196,7 @@ void CObjRendererVS::RenderLightmappedMeshes()
         {
             if (!it->indexCount)
                 continue;
-            g_RStateMgr.SetTexture(1, MtlMeshDataBatch_GetLightmapTexture(&*it));
+            g_RStateMgr.SetTexture(1, it->GetLightmapTexture());
             DrawRange(*it);
         }
         RestoreColorBlend(dwBlendColor);
@@ -1499,7 +1496,7 @@ void CObjRendererVS::RenderLightmappedMeshesFixedFunction()
         {
             if (!it->indexCount)
                 continue;
-            g_RStateMgr.SetTexture(1, MtlMeshDataBatch_GetLightmapTexture(&*it));
+            g_RStateMgr.SetTexture(1, it->GetLightmapTexture());
             DrawRange(*it);
         }
         RestoreColorBlend(dwBlendColor);
