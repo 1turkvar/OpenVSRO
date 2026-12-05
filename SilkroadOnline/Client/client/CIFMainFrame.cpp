@@ -1,5 +1,6 @@
 #include "CIFMainFrame.h"
 #include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass
+#include "CIFCloseButton.h"                     // g_CIFCloseButtonRuntimeClass
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the default font
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -10,7 +11,6 @@
 SGWndRuntimeClass g_CIFMainFrameRuntimeClass("CIFMainFrame", CIFMainFrame::CreateObject, CIFMainFrame::DestroyObject,
                                              &g_CIFFrameRuntimeClass, sizeof(CIFMainFrame), 0);
 extern SGWndRuntimeClass g_CIFStaticRuntimeClass;   // 0x00EE9720  CIFStatic
-extern SGWndRuntimeClass g_CIFCloseButtonRuntimeClass;   // 0x00EE9868  CIFCloseButton
 
 // 0xDD1ED0: the CIFMainFrame message map {base map 0xD9E6CC (CIFWnd's), entries 0xEC2188}: one entry
 // {1, 0, control 2 .. 2, 0x0C, handler 0x817240 OnCloseButtonClicked} - the close button's click. The

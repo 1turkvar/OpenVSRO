@@ -36075,3 +36075,10 @@ sro_client	0x74a420	sub_74A420	CIFGhachaSelectWnd::PopulateCategories
 sro_client	0x74a530	sub_74A530	CIFGhachaSelectWnd::PopulateSubcategories
 sro_client	0x74a780	sub_74A780	CIFGhachaSelectWnd::OnCategoryChanged
 sro_client	0x74a7c0	sub_74A7C0	CIFGhachaSelectWnd::OnCreate
+sro_client	0x657040	sub_657040	CIFCloseButton::CIFCloseButton
+sro_client	0x657070	sub_657070	CIFCloseButton::~CIFCloseButton
+sro_client	0x6570b0	sub_6570B0	CIFCloseButton::CreateObject
+sro_client	0x657020	sub_657020	CIFCloseButton::DestroyObject
+sro_client	0x657060	sub_657060	CIFCloseButton::GetClassMetadataAddress
+sro_client	0x6570a0	sub_6570A0	CIFCloseButton::GetClassMetadataValue
+sro_client	0x657140	sub_657140	CIFCloseButton::OnCreate
