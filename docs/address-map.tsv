@@ -34922,3 +34922,17 @@ sro_client	0x7226c0	sub_7226C0	CIFAlchemyBox::SetVisible
 sro_client	0x7224d0	sub_7224D0	CIFAlchemyBox::SelectTab
 sro_client	0x722410	sub_722410	CIFAlchemyBox::OnCloseClicked
 sro_client	0x7226f0	sub_7226F0	CIFAlchemyBox::OnTabClicked
+sro_client	0x722c20	sub_722C20	CIFAlchemyEnchantMagic::CIFAlchemyEnchantMagic
+sro_client	0x722c60	sub_722C60	CIFAlchemyEnchantMagic::~CIFAlchemyEnchantMagic
+sro_client	0x722d20	sub_722D20	CIFAlchemyEnchantMagic::CreateObject
+sro_client	0x722bf0	sub_722BF0	CIFAlchemyEnchantMagic::DestroyObject
+sro_client	0x722c50	sub_722C50	CIFAlchemyEnchantMagic::GetClassMetadataAddress
+sro_client	0x722d10	sub_722D10	CIFAlchemyEnchantMagic::GetClassMetadataValue
+sro_client	0x722c10	sub_722C10	CIFAlchemyEnchantMagic::GetSharedDispatchMetadata
+sro_client	0x722ca0	sub_722CA0	CIFAlchemyEnchantMagic::OnCreate
+sro_client	0x7230e0	sub_7230E0	CIFAlchemyEnchantMagic::SetVisible
+sro_client	0x722e40	sub_722E40	CIFAlchemyEnchantMagic::OnTimer
+sro_client	0x723060	sub_723060	CIFAlchemyEnchantMagic::ResetSlots
+sro_client	0x723460	sub_723460	CIFAlchemyEnchantMagic::OnEnchantClicked
+sro_client	0x723120	sub_723120	CIFAlchemyEnchantMagic::BeginEnchant
+sro_client	0x723470	sub_723470	CIFAlchemyEnchantMagic::DefaultReject
