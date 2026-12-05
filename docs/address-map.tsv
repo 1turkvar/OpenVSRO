@@ -31322,3 +31322,14 @@ sro_client	0x80b860	sub_80B860	CCustomInfoManager::ReleasePreviewResources
 sro_client	0x80b440	sub_80B440	CCustomInfoManager::SelectItem
 sro_client	0x80b6a0	sub_80B6A0	CCustomInfoManager::GetItemType
 sro_client	0x80ad90	sub_80AD90	CCustomInfoManager::SetAppearance
+sro_client	0x6572c0	sub_6572C0	CIFDropDownButton::CIFDropDownButton
+sro_client	0x657350	sub_657350	CIFDropDownButton::CreateObject
+sro_client	0x6571c0	sub_6571C0	CIFDropDownButton::DestroyObject
+sro_client	0x657570	sub_657570	CIFDropDownButton::~CIFDropDownButton
+sro_client	0x6576a0	sub_6576A0	CIFDropDownButton::`scalar deleting destructor'
+sro_client	0x657320	sub_657320	CIFDropDownButton::GetClassMetadataAddress
+sro_client	0x657340	sub_657340	CIFDropDownButton::GetClassMetadataValue
+sro_client	0x6571e0	sub_6571E0	CIFDropDownButton::DispatchInputTree
+sro_client	0x657490	sub_657490	CIFDropDownButton::SetPrimaryTextureName
+sro_client	0x6573c0	sub_6573C0	CIFDropDownButton::SetExpanded
+sro_client	0x657420	sub_657420	CIFDropDownButton::SetExpandedPicture

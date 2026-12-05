@@ -1,5 +1,6 @@
 #include "CIFQuestSlotMain.h"
 #include "CIFQuestSlotSub.h"
+#include "CIFDropDownButton.h"                  // the expand button (control 11)
 #include "CIFScrollManager.h"
 #include "CIFVerticalScroll.h"                  // CIFScrollManager::GetScrollBar
 #include "CGInterface.h"                        // g_pCGInterface (EnsureQuestRewardWnd, ShowNotificationIfNonEmpty42)
@@ -24,16 +25,6 @@ SGWndRuntimeClass g_CIFQuestSlotMainRuntimeClass("CIFQuestSlotMain", CIFQuestSlo
 extern BYTE g_CIFQuestSlotMainMessageMap_DAA55C;
 
 // --- unported callees ---
-// CIFDropDownButton (unported; the expand button 11): 0x6573C0 shows the expanded / collapsed picture;
-// 0x657420 sets the picture of the expanded state (its string +0x3D4).
-extern void (__thiscall* CIFDropDownButton_SetExpanded)(CIFWnd* pButton, BYTE bExpanded);   // 0x6573C0
-extern void (__thiscall* CIFDropDownButton_SetExpandedPicture)(CIFWnd* pButton, LString strPicture);   // 0x657420
-// The CIFDropDownButton fields read here.
-struct SIFDropDownButtonView
-{
-    BYTE abyReserved[0x428];
-    BYTE bExpanded;            // +0x428 the button is down
-};
 // 0x6E4C00 (CIFQuestReward, unported): show the reward window of the quest dwQuestId in state byState.
 extern void (__thiscall* CIFQuestReward_SetQuest)(CGWnd* pRewardWnd, DWORD dwQuestId, BYTE byState);   // 0x6E4C00
 
@@ -137,12 +128,12 @@ char CIFQuestSlotMain::OnCreate(int /*nParam*/)
 {
     m_resource.SetResourceNameAndHash("resinfo\\ifquestslotmain.txt");
     m_resource.CreateControlsFromLayout(LString("Create"), this);
-    m_pExpandButton = m_resource.FindValueByKey(CONTROL_EXPAND, true);
+    m_pExpandButton = static_cast<CIFDropDownButton*>(m_resource.FindValueByKey(CONTROL_EXPAND, true));
     m_pContentViewButton = m_resource.FindValueByKey(CONTROL_CONTENT_VIEW, true);
     m_pTitle = m_resource.FindValueByKey(CONTROL_TITLE, true);
     m_pSelectionMark = m_resource.FindValueByKey(CONTROL_SELECTION, true);
     m_pTimeLabel = m_resource.FindValueByKey(CONTROL_TIME, true);
-    CIFDropDownButton_SetExpandedPicture(m_pExpandButton, LString(s_szExpandedPicture));
+    m_pExpandButton->SetExpandedPicture(LString(s_szExpandedPicture));
     SetSelected(0);
     m_pQuest = NULL;
     return 1;
@@ -159,7 +150,7 @@ char CIFQuestSlotMain::DispatchInputTree(MSG* pMsg)
 // 0x6E60D0
 BYTE CIFQuestSlotMain::IsExpanded() const
 {
-    return reinterpret_cast<const SIFDropDownButtonView*>(m_pExpandButton)->bExpanded;
+    return m_pExpandButton->IsExpanded();
 }
 
 // 0x6E60E0
@@ -401,7 +392,7 @@ void CIFQuestSlotMain::ExpandObjectives(BYTE bExpand)
         }
     }
     pScroll->GetScrollBar()->SetPos(nScrollPos);
-    CIFDropDownButton_SetExpanded(m_pExpandButton, bExpand);
+    m_pExpandButton->SetExpanded(bExpand);
 }
 
 // 0x6E7D40

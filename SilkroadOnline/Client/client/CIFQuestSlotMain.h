@@ -8,6 +8,7 @@ struct SGWndRuntimeClass;
 struct SQuest;
 struct __SQuestContents;
 class CIFQuestSlotSub;
+class CIFDropDownButton;
 class CIFScrollManager;
 
 // CIFQuestSlotMain (RTTI .?AVCIFQuestSlotMain@@, IFQuestSlotMain.cpp): a quest row of the older (CIF)
@@ -130,7 +131,7 @@ public:
     BYTE                m_bLayoutDirty;           // +0x375
     BYTE                m_bSelected;              // +0x376
     BYTE                m_pad377;                 // +0x377
-    CIFWnd*             m_pExpandButton;          // +0x378 control 11 (a CIFDropDownButton)
+    CIFDropDownButton*  m_pExpandButton;          // +0x378 control 11
     CIFWnd*             m_pContentViewButton;     // +0x37C control 13
     CIFWnd*             m_pTitle;                 // +0x380 control 21
     CIFWnd*             m_pTimeLabel;             // +0x384 control 22

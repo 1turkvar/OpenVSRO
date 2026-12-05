@@ -5,6 +5,7 @@
 #include "CNIFWnd.h"
 
 class CIFWnd;
+class CIFDropDownButton;
 class CNIFStatic;
 class CNIFWorldMapGuideSubSlot;
 
@@ -74,7 +75,7 @@ public:
     LList<CNIFWorldMapGuideSubSlot*>::Type m_listSubSlots;   // +0x348 the category's entries
     CNIFStatic*  m_pBackground;   // +0x354 control 93 (ctor NULL)
     CNIFStatic*  m_pTitle;        // +0x358 control 91 (ctor NULL)
-    CIFWnd*      m_pButton;       // +0x35C control 92, a CIFDropDownButton (ctor NULL)
+    CIFDropDownButton* m_pButton; // +0x35C control 92 (ctor NULL)
     BYTE         m_bExpanded;     // +0x360 (ctor 0)
     BYTE         m_pad361[3];
 };
