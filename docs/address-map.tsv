@@ -35109,3 +35109,15 @@ sro_client	0x7d3520	sub_7D3520	CIFItemMallTrunk::OnCreate
 sro_client	0x7d3500	sub_7D3500	CIFItemMallTrunk::~CIFItemMallTrunk (scalar deleting)
 sro_client	0x7d3450	sub_7D3450	CIFItemMallTrunk::GetInventoryWindow
 sro_client	0x7d3600	sub_7D3600	CIFItemMallTrunkExpandBar::DestroyObject (the registered deleter; twin of 0x7D3B60)
+sro_client	0x776520	sub_776520	CIFChatBubbleWindow::CIFChatBubbleWindow
+sro_client	0x776550	sub_776550	CIFChatBubbleWindow::~CIFChatBubbleWindow
+sro_client	0x7765f0	sub_7765F0	CIFChatBubbleWindow::CreateObject
+sro_client	0x776500	sub_776500	CIFChatBubbleWindow::DestroyObject
+sro_client	0x776540	sub_776540	CIFChatBubbleWindow::GetClassMetadataAddress
+sro_client	0x7765e0	sub_7765E0	CIFChatBubbleWindow::GetClassMetadataValue
+sro_client	0x776740	sub_776740	CIFChatBubbleWindow::OnCreate
+sro_client	0x776680	sub_776680	CIFChatBubbleWindow::UpdateChildrenAndOrder
+sro_client	0x776570	sub_776570	CIFChatBubbleWindow::DispatchEnabledPhases
+sro_client	0x776580	sub_776580	CIFChatBubbleWindow::GetTextWidth
+sro_client	0x776590	sub_776590	CIFChatBubbleWindow::UpdateLayerPositions
+sro_client	0x776660	sub_776660	CIFChatBubbleWindow::~CIFChatBubbleWindow (scalar deleting)
