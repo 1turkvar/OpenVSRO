@@ -172,6 +172,8 @@ struct STypeID
     bool IsTypeId_3_3_3(BYTE byTid4) const { return IsTypeId_3_3_3() && GetTID4() == byTid4; }
     // 0x667C40: expendable TypeID3 6, TypeID4 2.
     bool IsTypeId_3_3_6_2() const { return IsItem() && GetTID2() == 3 && GetTID3() == 6 && GetTID4() == 2; }
+    // 0x538510: expendable TypeID3 14, TypeID4 1 (the gacha coins of CIFGhaCha).
+    bool IsTypeId_3_3_14_1() const { return IsItem() && GetTID2() == 3 && GetTID3() == 14 && GetTID4() == 1; }
     // 0x666FC0: expendable TypeID3 14, TypeID4 2.
     bool IsTypeId_3_3_14_2() const { return IsItem() && GetTID2() == 3 && GetTID3() == 14 && GetTID4() == 2; }
 

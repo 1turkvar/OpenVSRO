@@ -31168,3 +31168,37 @@ sro_client	0x871da0	sub_871DA0	STypeID::IsTypeId_1_2_5_4
 sro_client	0x987180	sub_987180	CCharacterDependentData::SetDw310
 sro_client	0x874e30	sub_874E30	CNetProcessIn::OnFortressAnswer (unused local text record ctor, dropped)
 sro_client	0x7b8b40	sub_7B8B40	CIFSystemMessage::DispatchSystemMessage
+sro_client	0x7455c0	sub_7455C0	CIFGhaCha::DestroyObject
+sro_client	0x7455e0	sub_7455E0	CIFGhaCha::GetSharedDispatchMetadata
+sro_client	0x7455f0	sub_7455F0	CIFGhaCha::MatchesTypeFilter
+sro_client	0x745630	sub_745630	CIFGhaCha::IsDrawing
+sro_client	0x745640	sub_745640	CIFGhaCha::SetCategoryFilter
+sro_client	0x745950	sub_745950	CIFGhaCha::ReturnMinusOneForArgument
+sro_client	0x7459b0	sub_7459B0	CIFGhaCha::OnPlayClicked
+sro_client	0x746350	sub_746350	CIFGhaCha::~CIFGhaCha
+sro_client	0x7464a0	sub_7464A0	CIFGhaCha::GetClassMetadataAddress
+sro_client	0x7464b0	sub_7464B0	CIFGhaCha::~CIFGhaCha (CTextBoard thunk)
+sro_client	0x7464c0	sub_7464C0	CIFGhaCha::GetClassMetadataValue
+sro_client	0x7464d0	sub_7464D0	CIFGhaCha::~CIFGhaCha (scalar deleting)
+sro_client	0x7464f0	sub_7464F0	CIFGhaCha::ResetRewardSlots
+sro_client	0x7465d0	sub_7465D0	CIFGhaCha::ShowCategoryPicker
+sro_client	0x746be0	sub_746BE0	CIFGhaCha::OnCreate
+sro_client	0x746c70	sub_746C70	CIFGhaCha::OnTimer
+sro_client	0x7477c0	sub_7477C0	CIFGhaCha::UpdateSelectedReward
+sro_client	0x747890	sub_747890	CIFGhaCha::FlashInventorySlot
+sro_client	0x7478c0	sub_7478C0	CIFGhaCha::CanDrop
+sro_client	0x747940	sub_747940	CIFGhaCha::UpdatePlayButton
+sro_client	0x747a40	sub_747A40	CIFGhaCha::SelectInventoryPage
+sro_client	0x747dd0	sub_747DD0	CIFGhaCha::OnRewardSlotSelected
+sro_client	0x747e30	sub_747E30	CIFGhaCha::OnInventoryTabClicked
+sro_client	0x748100	sub_748100	CIFGhaCha::CIFGhaCha
+sro_client	0x7481f0	sub_7481F0	CIFGhaCha::CloseWindow
+sro_client	0x748270	sub_748270	CIFGhaCha::ShowDrawResult
+sro_client	0x7485c0	sub_7485C0	CIFGhaCha::CreateObject
+sro_client	0x748790	sub_748790	CIFGhaCha::CreateInventoryTabs
+sro_client	0x748a30	sub_748A30	CIFGhaCha::RefreshRewardList
+sro_client	0x749000	sub_749000	CIFGhaCha::OnRewardPageChanged
+sro_client	0x749030	sub_749030	CIFGhaCha::RefreshInventorySlot
+sro_client	0x749560	sub_749560	CIFGhaCha::InitializeControls
+sro_client	0x749a30	sub_749A30	CIFGhaCha::DefaultReject
+sro_client	0x538510	sub_538510	STypeID::IsTypeId_3_3_14_1
