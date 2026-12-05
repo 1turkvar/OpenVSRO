@@ -34322,3 +34322,15 @@ sro_client	0x4dedd0	sub_4DEDD0	CCameraSlid::UpdateTurn
 sro_client	0x78da50	sub_78DA50	UpdateAxisVelocity
 sro_client	0x78dc00	sub_78DC00	RotateVectorAroundYAxis
 sro_client	0x78b660	sub_78B660	CGInterface::OnChar
+sro_client	0x69b1f0	sub_69B1F0	CIFTargetWindowSpecialMob::CIFTargetWindowSpecialMob
+sro_client	0x69b220	sub_69B220	CIFTargetWindowSpecialMob::~CIFTargetWindowSpecialMob
+sro_client	0x69b2f0	sub_69B2F0	CIFTargetWindowSpecialMob::CreateObject
+sro_client	0x69b1d0	sub_69B1D0	CIFTargetWindowSpecialMob::DestroyObject
+sro_client	0x69b210	sub_69B210	CIFTargetWindowSpecialMob::GetClassMetadataAddress
+sro_client	0x69b2e0	sub_69B2E0	CIFTargetWindowSpecialMob::GetClassMetadataValue
+sro_client	0x69b410	sub_69B410	CIFTargetWindowSpecialMob::OnCreate
+sro_client	0x69b240	sub_69B240	CIFTargetWindowSpecialMob::UpdateChildrenAndOrder
+sro_client	0x69b4c0	sub_69B4C0	CIFTargetWindowSpecialMob::SetTargetObject
+sro_client	0x69b380	sub_69B380	CIFTargetWindowSpecialMob::SetTargetName
+sro_client	0x69b3c0	sub_69B3C0	CIFTargetWindowSpecialMob::SetIconTexture
+sro_client	0x69b360	sub_69B360	CIFTargetWindowSpecialMob::~CIFTargetWindowSpecialMob (scalar deleting)
