@@ -48,6 +48,9 @@ struct SInterfaceNetSenderView
     void SendGuildLeave();
     // 0x81F890 (index SendOp7256): request 0x7256 {dwMemberId, *pName}, grant the guild nickname.
     void SendGuildNicknameGrant(DWORD dwMemberId, LWString* pName);
+    // 0x81FB70 (index SendOp70F3TargetId): request 0x70F3, invite dwTargetId into the guild (0: the
+    // interface's selected object, a COS target its owner).
+    void SendGuildInvite(DWORD dwTargetId);
     // 0x822970 (index SendOp705D): request 0x705D for the fortress dwFortressId (the guild's fortress
     // return, CGInterface hotkey 1015).
     void SendOp705D(DWORD dwFortressId);
@@ -80,6 +83,9 @@ struct SInterfaceNetSenderView
     // 0x823410 (index SendPacket751C): request 0x751C, answer the summon call dwRequestId of the party
     // dwPartyId (bAccept 1 / 0).
     void SendPartySummonReply(DWORD dwRequestId, DWORD dwPartyId, BYTE bAccept);
+    // 0x824190 (index SendOp70F4NameString): request 0x70F4 with the narrow name of the guild member
+    // dwMemberId, expel it (text 19487 for an invalid name).
+    void SendGuildExpel(DWORD dwMemberId);
     // 0x824C30 (index SendOp7302StringAndClose): request 0x7302, ask *pName to be a friend
     // (CNIFFriendWnd).
     void SendFriendRequest(const LWString* pName);

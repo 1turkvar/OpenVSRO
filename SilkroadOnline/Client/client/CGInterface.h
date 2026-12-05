@@ -86,6 +86,7 @@ public:
     CGWnd*            GetAlarmGuideManager();               // 0x799900
     CGWnd*            GetWorldMapWnd();                     // 0x799920
     CIFWnd*           FindWindow98();                       // 0x798D10
+    CIFWnd*           GetNpcWindow();                       // 0x798D40 (id 30, CIF_NPCWindow)
     CIFWnd*           GetWindow99();                        // 0x798D50
     CIFWnd*           GetWindow55();                        // 0x799560
     CIFWnd*           GetQuestInfoWindow();                 // 0x7995A0 (id 45)

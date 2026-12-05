@@ -1987,6 +1987,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSilkBuyList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSilkRecieveList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildUserSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceGuild.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileSlot.obj \

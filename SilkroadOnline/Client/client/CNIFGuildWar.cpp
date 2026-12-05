@@ -2,6 +2,7 @@
 #include "CNIFGuildWarSlot.h"
 #include "CNIFContributionSlot.h"
 #include "CNIFHostileGuild.h"
+#include "CNIFGuildWnd.h"
 #include "CNIFStatic.h"
 #include "CNIFScrollBar.h"
 #include "CGInterface.h"                        // g_pCGInterface
@@ -38,13 +39,10 @@ namespace
 
     const wchar_t kTimeFormat[] = L"%0.2d : %0.2d : %0.2d";
 
-    // 0x5B3C50 (thiscall on the community window): its guild tab (164), then that tab's hostile-guild
-    // page (2000).
-    CNIFHostileGuild* GetHostileGuildWnd(CGWnd* pCommunityWnd)
+    // The guild window's hostile-guild page (CNIFGuildWnd::GetHostileGuildWnd, 0x5B3C50).
+    CNIFHostileGuild* GetHostileGuildWnd(CGWnd* pGuildWnd)
     {
-        CNIFWnd* pGuildTab = static_cast<CNIFWnd*>(
-            static_cast<CNIFWnd*>(pCommunityWnd)->FindChildById(164));
-        return static_cast<CNIFHostileGuild*>(pGuildTab->FindChildById(2000));
+        return static_cast<CNIFGuildWnd*>(pGuildWnd)->GetHostileGuildWnd();
     }
 
     const wchar_t* Text(const wchar_t* pszKey)

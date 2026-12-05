@@ -132,7 +132,8 @@ public:
     SGuildMember* FindGuildMember(DWORD dwMemberId);                                    // 0x996040
     SGuildMember* FindGuildMemberByName(const LWString& strName);                       // 0x9960A0
     void          RemoveGuildMember(DWORD dwMemberId);                                  // 0x996540
-    void          SetGuildMemberName(DWORD dwMemberId, const LWString& strName);        // 0x996C20
+    // 0x996C20: member dwMemberId becomes the guild master (its name is the master name).
+    void          SetGuildMaster(DWORD dwMemberId);
     // 0x9961A0: add a member record (byAuthority picks the fortress role title text); an existing id
     // keeps its record (the new one leaks, as in the original).
     void          AddGuildMember(DWORD dwMemberId, const LWString& strName, DWORD dwRefObjId, BYTE by24,
@@ -159,7 +160,8 @@ public:
     bool            IsAllianceGuildName(const LWString& strName);                       // 0x996D60
     SAllianceGuild* FindAllianceGuild(DWORD dwGuildId);                                 // 0x996E70
     SAllianceGuild* FindAllianceMasterGuild();                                          // 0x996ED0
-    bool            SetAllianceGuildName(DWORD dwGuildId, const LWString& strName);     // 0x996F30
+    // 0x996F30: the master name of the alliance guild dwGuildId; false when there is none.
+    bool            SetAllianceGuildMasterName(DWORD dwGuildId, const LWString& strMasterName);
     bool            SetAllianceGuildLevel(DWORD dwGuildId, BYTE byLevel);               // 0x996F60
     bool            SetAllianceGuildMemberCount(DWORD dwGuildId, BYTE byCount);         // 0x996F80
 

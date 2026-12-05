@@ -1,5 +1,6 @@
 #include "CNIFGuildNotifyView.h"
 #include "CNIFEdit.h"
+#include "CNIFGuildWnd.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -12,10 +13,6 @@ SGWndRuntimeClass g_CNIFGuildNotifyViewRuntimeClass("CNIFGuildNotifyView", CNIFG
 
 // 0xD91A24: the CNIFGuildNotifyView message map, walked by the unported dispatcher.
 extern BYTE g_CNIFGuildNotifyViewMessageMap_D91A24;
-
-// --- unported callees ---
-// CNIFGuildWnd (the view's grandparent): check (1) or uncheck (0) the notice toggle.
-extern void (__thiscall* CNIFGuildWnd_SetGuildNotificationChecked)(CGWnd* pGuildWnd, BYTE bChecked);   // 0x5B80A0
 
 // 0x5A9CB0
 CNIFGuildNotifyView::CNIFGuildNotifyView()   // : CNIFFrame() (0x473600)
@@ -83,6 +80,12 @@ int CNIFGuildNotifyView::OnBindControls(const int* /*pInfo*/, const void* /*pArg
 // 0x5A9D90
 void CNIFGuildNotifyView::OnCloseClicked()
 {
-    CNIFGuildWnd_SetGuildNotificationChecked(GetParent()->GetParent(), 0);
+    static_cast<CNIFGuildWnd*>(GetParent()->GetParent())->SetGuildNotificationChecked(0);
     SetVisible(0);
+}
+
+// 0x5AAD40
+void CNIFGuildNotifyView::SetNoticeText(LWString strText)
+{
+    m_pNotice->SetText(strText.c_str());
 }

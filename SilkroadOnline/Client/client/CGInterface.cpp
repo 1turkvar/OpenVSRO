@@ -153,6 +153,7 @@ namespace
     const int  CONTROL_SYSTEM_MESSAGE  = 68;
     const int  CONTROL_QUEST_INFO      = 45;
     const int  CONTROL_WINDOW_55       = 55;
+    const int  CONTROL_NPC_WINDOW      = 30;
     const int  CONTROL_WINDOW_99       = 99;
     const int  CONTROL_CHECK_CONFIRM   = 101;
     const int  CONTROL_ALARM_GUIDE     = 158;
@@ -525,6 +526,12 @@ char CGInterface::OnDestroy()
 CIFWnd* CGInterface::FindWindow98()
 {
     return m_windows.FindValueByKey(WND_SYSTEM_MENU, true);
+}
+
+// 0x798D40
+CIFWnd* CGInterface::GetNpcWindow()
+{
+    return m_windows.FindValueByKey(CONTROL_NPC_WINDOW, true);
 }
 
 // 0x798D50
