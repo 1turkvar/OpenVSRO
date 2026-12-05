@@ -2,6 +2,8 @@
 
 #include <windows.h>
 
+struct SAttachmentInfo;
+
 // IResObject (RTTI .?AVIResObject@@, vftable 0x00E0B0F4, 5 slots). Abstract polymorphic root, no base
 // (not derived from IUnknown / IResourceMgr / CResObject). vptr-only: proven extent 0x04, no fields.
 // Base of CResObject and friends (their own batches).
@@ -22,7 +24,7 @@ public:
     // animation reset.
     virtual int         GetPackedType() = 0;
     virtual const void* GetGeneralInfo() = 0;
-    virtual const void* GetAttachmentInfo() = 0;
+    virtual const SAttachmentInfo* GetAttachmentInfo() = 0;
     virtual void        ResetAnimations() = 0;
 };
 

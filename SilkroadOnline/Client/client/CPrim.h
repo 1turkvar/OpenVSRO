@@ -5,6 +5,8 @@
 #include "IPrim.h"    // polymorphic root (vptr@+0x00, virtual ~IPrim)
 #include "BSLib/PoolStl.h"   // LString / LVector : the client's pooled (allocator_nonthread) string / vector
 
+class CJArchiveFm;
+
 // CPrim (RTTI .?AVCPrim@@, vftable 0x00E0AF7C, 5 slots) : public IPrim.
 //
 // Source compiland: "D:\Project\SilkroadOnline\TOOLS & PLUGINS\SimpleViewer\objengine\Prim.cpp"
@@ -61,12 +63,14 @@ public:
     // element vector (capacity retained). This is the virtual "clear children" entry.
     virtual void ClearElements();
 
-    // vtable slot 3 (0xBC64C0): serialize the name string to the archive (length prefix + bytes).
+    // vtable slot 3 (0xBC64C0): write the primitive to an archive (the base: the name, a length prefix
+    // + bytes); nFlags is read by the overrides (CPrimMesh: write its serialized flag).
     // Original source name unresolved; behaviour-faithful best-effort name.
-    virtual int WriteNameToArchive(void* pArchive, int nContext);
+    virtual int WriteToArchive(CJArchiveFm* pAr, int nFlags);
 
-    // vtable slot 4 (0xBC4A80): stub that returns 1 (the base accepts). Source signature unresolved.
-    virtual int OnValidate(int nContext, int nUserData);
+    // vtable slot 4 (0xBC4A80): read the primitive back from an archive (the resource object's sections);
+    // bKeepData is bit0 of the .bsr file flags. The base reads nothing and returns 1.
+    virtual int ReadFromArchive(CJArchiveFm* pAr, BOOL bKeepData);
 
     // 0xBC5690: read the 12-byte header (signature + version) from the loader stream and verify it
     // against the magic/version pair selected by m_formatType. Returns true when the header is valid

@@ -118,23 +118,23 @@ CPrimMesh::~CPrimMesh()
 // Virtuals
 // ------------------------------------------------------------------------------------------------
 
-// 0xC124C0 (vtable slot 3) - overrides CPrim::WriteNameToArchive
-int CPrimMesh::WriteNameToArchive(void* pArchive, int nContext)
+// 0xC124C0 (vtable slot 3) - overrides CPrim::WriteToArchive
+int CPrimMesh::WriteToArchive(CJArchiveFm* pAr, int nFlags)
 {
-    if (!CPrim::WriteNameToArchive(pArchive, 0))
+    if (!CPrim::WriteToArchive(pAr, 0))
         return 0;
-    if (nContext)
-        ((CJArchiveFm*)pArchive)->WriteValue(m_serializedFlag);
+    if (nFlags)
+        pAr->WriteValue(m_serializedFlag);
     return 1;
 }
 
-// 0xC12510 (vtable slot 4) - overrides CPrim::OnValidate
-int CPrimMesh::OnValidate(int nContext, int nUserData)
+// 0xC12510 (vtable slot 4) - overrides CPrim::ReadFromArchive
+int CPrimMesh::ReadFromArchive(CJArchiveFm* pAr, BOOL bKeepData)
 {
-    if (!CPrim::OnValidate(nContext, nUserData))
+    if (!CPrim::ReadFromArchive(pAr, bKeepData))
         return 0;
-    if (nUserData)
-        ((CJArchiveFm*)nContext)->ReadValue(m_serializedFlag);
+    if (bKeepData)
+        pAr->ReadValue(m_serializedFlag);
     return 1;
 }
 

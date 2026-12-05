@@ -1675,6 +1675,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EventZoneCallback.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompSimple.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompBldg.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CCompChar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGWorld.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGEffSound.obj \
@@ -1739,6 +1740,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CResAttachable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CResChar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CResObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\PrimAniGroup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextStringManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TextUtil.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScreenPrimitives.obj \

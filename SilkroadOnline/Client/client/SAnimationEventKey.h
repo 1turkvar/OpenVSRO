@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <stddef.h>          // offsetof
 #include "BSLib/PoolStl.h"   // LString
+#include "GFXFileManager/JArchiveFm.h"   // CJArchiveFm: WriteValue / ReadValue
 
 // SAnimationEventKey (0x30, no RTTI; name ours): the record an animation event of kind 2 hands to the
 // state handlers as its nExtra argument (CICharactor::OnAnimationEvent -> SStateHandler::pfnAnimEvent).
@@ -27,3 +28,19 @@ struct SAnimationEventKey
 C_ASSERT(offsetof(SAnimationEventKey, nFoot)   == 0x0C);
 C_ASSERT(offsetof(SAnimationEventKey, strName) == 0x14);
 C_ASSERT(sizeof(SAnimationEventKey)            == 0x30);
+
+// 0xBBE100: the event as stored in a resource object's animation groups (the four leading words).
+inline CJArchiveFm& WriteAnimationEventKey(CJArchiveFm& ar, const SAnimationEventKey& key)
+{
+    ar.WriteValue(key.dw00);
+    ar.WriteValue(key.dw04);
+    ar.WriteValue(key.dw08);
+    ar.WriteValue(key.nFoot);
+    return ar;
+}
+
+// 0xBBE190: the four leading words back.
+inline CJArchiveFm& ReadAnimationEventKey(CJArchiveFm& ar, SAnimationEventKey& key)
+{
+    return ar.ReadValue(key.dw00).ReadValue(key.dw04).ReadValue(key.dw08).ReadValue(key.nFoot);
+}

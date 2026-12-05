@@ -3,7 +3,7 @@
 #include <stddef.h>
 
 #include "BSLib/PoolStl.h"   // LMap<K,V>::Type, LVector<T>::Type, LString
-#include "CModDataSet.h"     // CModDataSet (the owned descriptor), SModPaletteContext
+#include "CModDataSet.h"     // CModDataSet (the owned descriptor)
 
 class CJArchiveFm;           // JMX_Library/GFXFileManager/JArchiveFm.h (the real file archive)
 
@@ -36,7 +36,8 @@ public:
     BOOL ReadFromArchive(CJArchiveFm* ar);
 
 public:
-    SModPaletteContext* m_pContext;      // +0x04  set by the caller; handed to each descriptor
+    CResObject*         m_pContext;      // +0x04  the owning resource object (set by it); handed to each
+                                         //        descriptor
     NamedMap            m_named;         // +0x08
     GeometryVec         m_geometrySets;  // +0x14
 };

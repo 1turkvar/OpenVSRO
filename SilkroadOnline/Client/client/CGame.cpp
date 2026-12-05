@@ -122,8 +122,9 @@ CGame g_Game;
 // --- foreign objects and functions (unported; typed externs) -------------------------------------
 extern SGWndRuntimeClass   g_CIFConsoleRuntimeClass;     // 0x00EE78A8 CIFConsole
 extern SCharDependentDataView g_charDependentDataView;   // 0x00EEEBD8
-// 0x01113310: the render batch limit (inlined setter 0xBBDB70; CGame sets 4096; name ours).
-extern DWORD               g_dwRenderBatchLimit;
+// 0x01113310: the animation type version the resource objects are written with / must carry (inlined
+// setter 0xBBDB70; CGame sets 4096; defined in CResObject.cpp).
+extern DWORD               g_dwAnimationTypeVersion;
 
 // Text tables.
 
@@ -548,7 +549,7 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
         g_GlobalObj.m_apFileManager[0] = m_pDataFM;
         g_GlobalObj.m_apFileManager[1] = m_pParticlesFM;
         g_GlobalObj.m_apFileManager[2] = m_pDataExtFM ? m_pDataExtFM : m_pDataFM;
-        g_dwRenderBatchLimit = 4096;
+        g_dwAnimationTypeVersion = 4096;
         m_textureLoading.SetDevice(g_pd3dDevice);
         if ( !g_pd3dDevice && !BSAssertDialog(3814, kGameSourceFile, "CObjChild::m_pGfxDevice") )
             __debugbreak();
