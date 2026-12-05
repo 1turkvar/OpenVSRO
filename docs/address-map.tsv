@@ -31438,3 +31438,10 @@ sro_client	0xc254b0	sub_C254B0	CCompoundObj::DeactivateModSet (renamed from Forw
 
 sro_client	0xc2ab60	sub_C2AB60	SSplinePath::ErasePoint
 sro_client	0xc2c970	sub_C2C970	SCCompoundObjAfterimageElem::SCCompoundObjAfterimageElem
+sro_client	0xc4bf70	sub_C4BF70	ReleaseRuntimeSocket (CRTBranch.cpp)
+sro_client	0xc51d30	sub_C51D30	CMemPool<S00053,CRTBone>::New (g_runtimeBonePool)
+sro_client	0xc51e80	sub_C51E80	CMemPool<S00054,CRTDummy>::New (g_runtimeDummyPool)
+sro_client	0xc4aee0	sub_C4AEE0	CMemPool<S00053,CRTBone>::Delete (g_runtimeBonePool)
+sro_client	0xc4aff0	sub_C4AFF0	CMemPool<S00054,CRTDummy>::Delete (g_runtimeDummyPool)
+sro_client	0xc80ef0	sub_C80EF0	CEffectParticle::ReleaseRuntime
+sro_client	0xc816c0	sub_C816C0	ParticleEntry::InitRuntimeEffect (CRTModParticle.cpp)

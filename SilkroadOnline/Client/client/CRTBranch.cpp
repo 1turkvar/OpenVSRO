@@ -1,72 +1,40 @@
 #include "CRTBranch.h"
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "CRTSkeleton.h"     // FindBranchContainingSocket (0xC2C890)
+#include "CRTBone.h"         // the bone sockets (g_runtimeBonePool)
+#include "CRTDummy.h"        // the dummy sockets (g_runtimeDummyPool)
 #include <intrin.h>   // __debugbreak
 #include <string.h>   // _stricmp
 
 // ==================================================================================================
-// Foreign sub-objects reached from here. The runtime socket classes (CRTSocket base, CRTBone / CRTDummy)
-// and the owning CRTSkeleton are not yet ported, so each is modelled as the minimal typed view the branch
-// touches, and their non-member helpers are reached through typed __thiscall function pointers (VC2005
-// forbids declaring a free __thiscall function, so the ECX receiver is the first pointer parameter).
-// They are unresolved externs in the FAST client_lib (a .lib with no exe link) and resolve when their
-// owners land. m_primitive is a REAL (ported) CPrimBranch, so its socket source is reached by member.
+// The runtime sockets are the real CRTSocket (CRTBone / CRTDummy from their pools). The socket-name
+// lookup of a branch (0xC2C820) is reached through a typed __thiscall function pointer (VC2005 forbids
+// declaring a free __thiscall function, so the ECX receiver is the first pointer parameter); it is an
+// unresolved extern in the FAST client_lib and resolves when its owner lands. m_primitive is a REAL
+// (ported) CPrimBranch, so its socket source is reached by member.
 // ==================================================================================================
 
-// One child "socket primitive" held as an int handle in CPrimBranch::m_elements (CPrim +0x28). Only its
-// kind (+0x04) and its name accessor (vtable slot 2, +0x08) are touched here.
-struct SPrimSocketDesc
+// 0xC4BF70 (__cdecl): a runtime socket back to the pool of its kind (m_kind 1 bone, 2 dummy; any other
+// kind is left alone).
+static void ReleaseRuntimeSocket(CRTSocket* socket)
 {
-    void** vftable;   // +0x00; slot 2 (+0x08) = const LString* GetName()
-    DWORD  kind;      // +0x04; low signed 16 bits select bone(1) / dummy(2)
-};
-C_ASSERT(offsetof(SPrimSocketDesc, kind) == 0x04);
+    switch (socket->m_kind)
+    {
+    case 1: g_runtimeBonePool.Delete(static_cast<CRTBone*>(socket));   break;   // 0xC4AEE0
+    case 2: g_runtimeDummyPool.Delete(static_cast<CRTDummy*>(socket)); break;   // 0xC4AFF0
+    }
+}
 
-// Runtime socket (CRTSocket base; CRTBone adds the +0xA0 attachment flag). Bounded prefix view through
-// the attachment flag; the uninterpreted middle holds the foreign class's own transforms/containers, so
-// CRTBranch never copies or destructs this view by value.
-struct SRTSocket
-{
-    void**           vftable;      // +0x00; slot 1 (+0x04) = int Initialize(CRTBranch*, SPrimSocketDesc*)
-    SPrimSocketDesc* primitive;    // +0x04  the source socket primitive (set by Initialize)
-    CRTBranch*       branch;       // +0x08  owning branch
-    SRTSocket*       parent;       // +0x0C  attachment parent socket
-    BYTE             field10[0x80];// +0x10..+0x8F
-    DWORD            kind;         // +0x90  1 = bone, 2 = dummy
-    BYTE             field94[0x0C];// +0x94..+0x9F
-    DWORD            hasAttachment;// +0xA0  (bone only) nonzero when parent is set
-};
-C_ASSERT(offsetof(SRTSocket, primitive)     == 0x04);
-C_ASSERT(offsetof(SRTSocket, branch)        == 0x08);
-C_ASSERT(offsetof(SRTSocket, parent)        == 0x0C);
-C_ASSERT(offsetof(SRTSocket, kind)          == 0x90);
-C_ASSERT(offsetof(SRTSocket, hasAttachment) == 0xA0);
-
-// --- runtime socket pool allocators (0xC51D30 bone / 0xC51E80 dummy). Each takes its pool global as the
-//     __thiscall receiver (ECX) and returns a constructed runtime socket, or NULL when the pool is dry. --
-extern SRTSocket* (__thiscall* AllocateRuntimeBone)(void* pool);    // 0xC51D30 (bone pool @0x1114468)
-extern SRTSocket* (__thiscall* AllocateRuntimeDummy)(void* pool);   // 0xC51E80 (dummy pool @0x11144C0)
-extern char g_runtimeBonePool;    // 0x1114468  CMemPool<...,CRTBone,1000,1>
-extern char g_runtimeDummyPool;   // 0x11144C0  CMemPool<...,CRTDummy,...>
-
-// --- release a runtime socket back to its pool, dispatched by kind (+0x90): 1 -> bone, 2 -> dummy.
-//     __cdecl pointer parameter. No ordinary delete: pooled objects return through their pool. ----------
-extern int ReleaseRuntimeSocket(SRTSocket* socket);   // 0xC4BF70
-
-// --- the skeleton branch-registry lookups. -----------------------------------------------------------
-//     FindBranchSocket looks `name` up in one branch's socket name map, returning the socket or NULL.
-extern SRTSocket* (__thiscall* FindBranchSocket)(CRTBranch* branch, const LString* name);                 // 0xC2C820
-//     ResolveSkeletonSocketHierarchy rebuilds parent/child socket links from the root runtime socket.
-extern void (__thiscall* ResolveSkeletonSocketHierarchy)(SRTSocket* rootSocket);                          // 0xC4FB00
+// --- the skeleton branch-registry lookup: `name` in one branch's socket name map, or NULL. ---------
+extern CRTSocket* (__thiscall* FindBranchSocket)(CRTBranch* branch, const LString* name);                 // 0xC2C820
 
 
 // Source compiland named by the original's failure diagnostic.
 static const char s_szRTSkeletonFile[] =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\RTSkeleton.cpp";
 
-// Virtual-call contracts observed in CreateSockets.
-typedef int           (__thiscall* FnInitializeSocket)(SRTSocket* self, CRTBranch* branch, SPrimSocketDesc* prim); // socket vtable slot 1 (+0x04)
-typedef const LString* (__thiscall* FnGetSocketName)(SPrimSocketDesc* self);                                       // primitive vtable slot 2 (+0x08)
+// The source socket primitive's name accessor (primitive vtable slot 2, +0x08).
+typedef const LString* (__thiscall* FnGetSocketName)(SPrimSocketDesc* self);
 
 // --------------------------------------------------------------------------------------------------
 // Lifecycle
@@ -103,7 +71,7 @@ void CRTBranch::ReleaseSocketState()
     // allocation is retained, as in the original). BUG("ReleaseSocketState dereferences stale socket
     // entries"): on a CreateSockets failure the vector still holds null / unvisited entries, which
     // ReleaseRuntimeSocket dereferences (+0x90) without a null check.
-    for (LVector<SRTSocket*>::Type::iterator it = m_sockets.begin(); it != m_sockets.end(); ++it)
+    for (LVector<CRTSocket*>::Type::iterator it = m_sockets.begin(); it != m_sockets.end(); ++it)
         ReleaseRuntimeSocket(*it);
     m_sockets.clear();
 
@@ -136,11 +104,12 @@ void CRTBranch::ResetResolvedAttachment()
     // assumes nonempty valid socket storage"): front() is only reached under the nonempty guard.
     if (!m_sockets.empty())
     {
-        SRTSocket* firstSocket = m_sockets.front();
-        if (firstSocket->kind == 1)   // bone
+        CRTSocket* firstSocket = m_sockets.front();
+        if (firstSocket->m_kind == 1)   // bone
         {
-            firstSocket->parent = NULL;
-            firstSocket->hasAttachment = 0;
+            CRTBone* bone = static_cast<CRTBone*>(firstSocket);
+            bone->m_pParent = NULL;
+            bone->m_attachMode = 0;
         }
     }
 }
@@ -164,11 +133,12 @@ int CRTBranch::ResolveAttachment()
     m_attachmentBranch->m_childBranches.push_back(this);
 
     // BUG("ResolveAttachment assumes nonempty valid socket storage"): sockets[0] is read unconditionally.
-    SRTSocket* firstSocket = m_sockets.front();
-    if (firstSocket->kind == 1)   // bone
+    CRTSocket* firstSocket = m_sockets.front();
+    if (firstSocket->m_kind == 1)   // bone
     {
-        firstSocket->parent = m_attachmentSocket;
-        firstSocket->hasAttachment = (m_attachmentSocket != NULL);
+        CRTBone* bone = static_cast<CRTBone*>(firstSocket);
+        bone->m_pParent = m_attachmentSocket;
+        bone->m_attachMode = (m_attachmentSocket != NULL);
     }
     // Returns 1 even when the second lookup produced a null socket.
     return 1;
@@ -193,7 +163,7 @@ int CRTBranch::CreateSockets(CRTSkeleton* owner, CPrimBranch* primitive, int slo
     const int count = static_cast<int>(source.size());
 
     m_sockets.reserve(count);
-    m_sockets.resize(count, static_cast<SRTSocket*>(NULL));
+    m_sockets.resize(count, static_cast<CRTSocket*>(NULL));
 
     for (int i = 0; i < count; ++i)
     {
@@ -202,20 +172,19 @@ int CRTBranch::CreateSockets(CRTSkeleton* owner, CPrimBranch* primitive, int slo
         // BUG("Unknown primitive socket kinds and pool allocation failures dereference null"): only
         // signed-short kinds 1/2 allocate; other kinds (and a dry pool) leave `socket` null, which the
         // virtual initialise call below then dereferences.
-        SRTSocket* socket = NULL;
+        CRTSocket* socket = NULL;
         switch (static_cast<short>(prim->kind))
         {
-        case 1: socket = AllocateRuntimeBone(&g_runtimeBonePool);   break;   // 0xC51D30
-        case 2: socket = AllocateRuntimeDummy(&g_runtimeDummyPool); break;   // 0xC51E80
+        case 1: socket = g_runtimeBonePool.New();  break;   // 0xC51D30
+        case 2: socket = g_runtimeDummyPool.New(); break;   // 0xC51E80
         }
 
-        FnInitializeSocket initializeSocket = reinterpret_cast<FnInitializeSocket>(socket->vftable[1]);
-        if (!initializeSocket(socket, this, prim))
+        if (!socket->BindPrimitiveSocket(this, prim))   // socket vtable slot 1
         {
             // The diagnostic names the failed socket's primitive. The original selects the LString's SSO
             // buffer or heap pointer by its capacity; LString::c_str() reproduces that selection.
-            FnGetSocketName getName = reinterpret_cast<FnGetSocketName>(socket->primitive->vftable[2]);
-            const LString* failedName = getName(socket->primitive);
+            FnGetSocketName getName = reinterpret_cast<FnGetSocketName>(socket->m_pPrimitive->vftable[2]);
+            const LString* failedName = getName(socket->m_pPrimitive);
             if (!BSAssertDialog(763, s_szRTSkeletonFile, "Skeleton Create Failed. [%s]", failedName->c_str()))
                 __debugbreak();
 
@@ -229,27 +198,27 @@ int CRTBranch::CreateSockets(CRTSkeleton* owner, CPrimBranch* primitive, int slo
 
         // Name the socket by its primitive's name (primitive vtable slot 2). A duplicate name overwrites
         // the mapped socket; both objects remain owned by m_sockets.
-        FnGetSocketName getName = reinterpret_cast<FnGetSocketName>(socket->primitive->vftable[2]);
-        const LString* socketName = getName(socket->primitive);
+        FnGetSocketName getName = reinterpret_cast<FnGetSocketName>(socket->m_pPrimitive->vftable[2]);
+        const LString* socketName = getName(socket->m_pPrimitive);
         m_socketByName[*socketName] = socket;
     }
 
     // BUG("CreateSockets assumes at least one primitive socket"): with count 0, front() hits the checked
     // STL out-of-range handler and the original still proceeds toward the dereference.
-    ResolveSkeletonSocketHierarchy(m_sockets.front());
+    m_sockets.front()->ResolveSocketHierarchy();   // 0xC4FB00
     return 1;
 }
 
 // 0xBCE230 (objengine\ResObject.cpp): a linear walk of the sockets comparing each primitive's name
 // (primitive vtable slot 2) with _stricmp; the name map m_socketByName is not consulted.
-SRTSocket* CRTBranch::FindSocketByName(const LString* name, int* pnIndex)
+CRTSocket* CRTBranch::FindSocketByName(const LString* name, int* pnIndex)
 {
     const int nCount = static_cast<int>(m_sockets.size());
     for (int i = 0; i < nCount; ++i)
     {
-        SRTSocket* socket = m_sockets[i];
-        FnGetSocketName getName = reinterpret_cast<FnGetSocketName>(socket->primitive->vftable[2]);
-        if (_stricmp(getName(socket->primitive)->c_str(), name->c_str()) == 0)
+        CRTSocket* socket = m_sockets[i];
+        FnGetSocketName getName = reinterpret_cast<FnGetSocketName>(socket->m_pPrimitive->vftable[2]);
+        if (_stricmp(getName(socket->m_pPrimitive)->c_str(), name->c_str()) == 0)
         {
             if (pnIndex)
                 *pnIndex = i;

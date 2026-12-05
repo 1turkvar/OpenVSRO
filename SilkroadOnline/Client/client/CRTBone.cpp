@@ -254,3 +254,5 @@ void CRTBone::UpdateTransformScaled(char bOnlyDirty, float scale, char bRecurse)
             (*it)->UpdateTransformRecursive(bOnlyDirty);
     }
 }
+
+CMemPool<0x5330303035330000ui64, CRTBone, 1000, 1> g_runtimeBonePool;     // 0x1114468

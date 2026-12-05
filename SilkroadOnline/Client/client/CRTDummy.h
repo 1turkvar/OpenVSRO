@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include "client/CRTSocket.h"   // base (ported)
+#include "EngineCommon/MemPool.h"   // CMemPool (g_runtimeDummyPool)
 
 // CRTDummy (RTTI .?AVCRTDummy@@, vftable 0xE0DC58, 7 slots) : public CRTSocket. sizeof 0x98, kind 2.
 //
@@ -39,3 +40,6 @@ public:
 
 C_ASSERT(sizeof(void*) == 4);
 C_ASSERT(sizeof(CRTDummy) == 0x98);   // no own members over CRTSocket
+
+// 0x11144C0 ("S00054"): the pool every runtime dummy comes from (New 0xC51E80, Delete 0xC4AFF0).
+extern CMemPool<0x5330303035340000ui64, CRTDummy, 1000, 1> g_runtimeDummyPool;

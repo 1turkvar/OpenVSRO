@@ -114,12 +114,6 @@ namespace
         return *static_cast<GeometryMap*>(pModel->GetGeometryStorage());
     }
 
-    // A CRTBranch's sockets are its SRTSocket prefix views of the runtime sockets.
-    CRTSocket* AsSocket(SRTSocket* pSocket)
-    {
-        return reinterpret_cast<CRTSocket*>(pSocket);
-    }
-
     // ---- the mesh passes ----
 
     typedef LVector<SCRTGeometryMaterialSlotElem>::Type MaterialSlotVector;
@@ -419,7 +413,7 @@ void CObjRendererVS::SelectVertexShader(int nTechnique, int nLight, int nTexCoor
 }
 
 // 0xBF0310
-void CObjRendererVS::UploadBoneMatrices(const LVector<SRTSocket*>::Type* pBones, const LVector<WORD>::Type* pBoneIndices)
+void CObjRendererVS::UploadBoneMatrices(const LVector<CRTSocket*>::Type* pBones, const LVector<WORD>::Type* pBoneIndices)
 {
     if (pBoneIndices == m_pLastBoneSet)
         return;
@@ -428,7 +422,7 @@ void CObjRendererVS::UploadBoneMatrices(const LVector<SRTSocket*>::Type* pBones,
     UINT nRegister = VSC_BONE_MATRICES;
     for (LVector<WORD>::Type::const_iterator it = pBoneIndices->begin(); it != pBoneIndices->end(); ++it, nRegister += 3)
     {
-        const CRTSocket* pBone = AsSocket((*pBones)[*it]);
+        const CRTSocket* pBone = (*pBones)[*it];
         // A bone with its own world matrix (flag 2) uses it, the others the third matrix of the pose.
         const D3DXMATRIX* pMatrix = (pBone->m_flags & 2) ? pBone->m_pWorldMatrix : &pBone->m_pPose[2];
         D3DXMATRIX transposed;
@@ -755,10 +749,10 @@ void CObjRendererVS::RenderScaledObject(ICompoundObj* pModel, float fScale, D3DC
         for (CRTSkeleton::BranchMap::iterator itBranch = pSkeleton->m_branches.begin();
              itBranch != pSkeleton->m_branches.end(); ++itBranch)
         {
-            LVector<SRTSocket*>::Type& sockets = itBranch->second->m_sockets;
-            for (LVector<SRTSocket*>::Type::iterator it = sockets.begin(); it != sockets.end(); ++it, ++nSocket)
+            LVector<CRTSocket*>::Type& sockets = itBranch->second->m_sockets;
+            for (LVector<CRTSocket*>::Type::iterator it = sockets.begin(); it != sockets.end(); ++it, ++nSocket)
             {
-                CRTSocket* pSocket = AsSocket(*it);
+                CRTSocket* pSocket = *it;
                 afSavedScale[nSocket] = pSocket->m_scale;   // BUG(CL-1080): no bound on the socket count
                 CRTSocket_SetScale(pSocket, pSocket->m_scale * fScale);
             }
@@ -804,9 +798,9 @@ void CObjRendererVS::RenderScaledObject(ICompoundObj* pModel, float fScale, D3DC
         for (CRTSkeleton::BranchMap::iterator itBranch = pSkeleton->m_branches.begin();
              itBranch != pSkeleton->m_branches.end(); ++itBranch)
         {
-            LVector<SRTSocket*>::Type& sockets = itBranch->second->m_sockets;
-            for (LVector<SRTSocket*>::Type::iterator it = sockets.begin(); it != sockets.end(); ++it, ++nSocket)
-                CRTSocket_SetScale(AsSocket(*it), afSavedScale[nSocket]);
+            LVector<CRTSocket*>::Type& sockets = itBranch->second->m_sockets;
+            for (LVector<CRTSocket*>::Type::iterator it = sockets.begin(); it != sockets.end(); ++it, ++nSocket)
+                CRTSocket_SetScale(*it, afSavedScale[nSocket]);
         }
         Mixer_UpdateTransform(pMixer, 0, 0);
         if (g_GlobalObj.IsDynamicBatchEnabled())
@@ -983,7 +977,7 @@ namespace
 {
     // The bone palette of a skinned geometry: the sockets of the skeleton branch keyed like the geometry,
     // else of the skeleton's first branch (NULL without either).
-    const LVector<SRTSocket*>::Type* GetBonePalette(CCompoundObj* pObject, DWORD dwBranchId)
+    const LVector<CRTSocket*>::Type* GetBonePalette(CCompoundObj* pObject, DWORD dwBranchId)
     {
         CRTBranch* pBranch = Skeleton_FindBranch(pObject->m_pSkeleton, dwBranchId);
         if (!pBranch)
@@ -1285,7 +1279,7 @@ void CObjRendererVS::RenderDynamicMeshes()
 void CObjRendererVS::RenderSkinnedPass(const D3DXMATRIX* pWorld, BOOL bSingleObject)
 {
     UNREFERENCED_PARAMETER(pWorld);
-    const LVector<SRTSocket*>::Type* pBones = NULL;
+    const LVector<CRTSocket*>::Type* pBones = NULL;
     int nTechnique = TECHNIQUE_STATIC;
     if (m_pCurrentGeometryResource->m_bSkinnedPass == 1)
     {
@@ -1336,7 +1330,7 @@ void CObjRendererVS::RenderSkinnedMeshes()
     m_pLastBoneSet = NULL;
     if (m_bPointLightDisabled)
         pObject->ApplyLightingTextureState(&m_dwModifierFlags);
-    const LVector<SRTSocket*>::Type* pBones = GetBonePalette(pObject, m_dwGeometryKey);
+    const LVector<CRTSocket*>::Type* pBones = GetBonePalette(pObject, m_dwGeometryKey);
     SetVertexStream(m_pCurrentGeometry->m_resource->m_pVertexBuffer);
 
     const MaterialSlotVector& slots = GetMaterialSlots(m_pCurrentGeometry);
