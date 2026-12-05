@@ -26280,3 +26280,6 @@ sro_client	0x777b50	sub_777B50	CGInterface::UpdateCachedIndex
 sro_client	0x777c60	sub_777C60	CGInterface::PrintFormattedChat
 sro_client	0x78bb50	sub_78BB50	CGInterface::LoadCommandDefinitions
 sro_client	0x79a620	sub_79A620	CGInterface::RaiseOverlayWindows
+sro_client	0x78c910	sub_78C910	CGInterface::OnCreate
+sro_client	0x79eb20	sub_79EB20	CGInterface::LoadWindowPositions
+sro_client	0x79a840	sub_79A840	CGInterface::SaveWndPosition

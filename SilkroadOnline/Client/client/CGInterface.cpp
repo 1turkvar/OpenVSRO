@@ -23,6 +23,12 @@
 #include "SFrPvpWndView.h"
 #include "SNIFCommunityWndView.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
+#include "CIFStretchWnd.h"                      // the notice lines' frames (LoadEdgeTextures)
+#include "CIFHelperBubbleWindow.h"
+#include "CGFXVideo3d.h"                        // g_pCamera
+#include "CTextStringManager.h"                 // g_TextStringManager
+#include "SGameProcessView.h"                   // g_pGameProcess (0x00EED870)
+#include <imm.h>                                // ImmGetContext / ImmSetConversionStatus
 #include "GFXFileManager/FileManager.h"         // IFileManager (config\command.txt)
 #include "gfx/gfxmainframe/StringLineReaderW.h" // CStringLineReaderW
 #include "gfx/gfxmainframe/StringProcessW.h"    // CStringProcessW
@@ -58,6 +64,32 @@ extern void (__thiscall* CIFSystemMessage_DispatchSystemMessage)(CIFWnd* pWnd, c
                                                                  DWORD dwColor, int nArg4, int nArg5); // 0x7B8B40
 // CIFMainPopup (control 25): its second panel, the equipment window (CIFEquipment).
 extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                    // 0x6A1D50
+// CIFMainPopup: its first panel; OnCreate hands it windows 15 and 19 (+0x36C / +0x370).
+struct SMainPopupFirstPanelView
+{
+    BYTE    abyIFWnd[0x36C];   // the CIFWnd base
+    CIFWnd* pWnd15;            // +0x36C
+    CIFWnd* pWnd19;            // +0x370
+};
+extern SMainPopupFirstPanelView* (__thiscall* CIFMainPopup_GetFirstPanel)(CIFMainPopup* pPopup);   // 0x6A1D20
+// CIFFade (unported, record 0x00EECA34): the screen fade window; its colour at +0x36C.
+extern SGWndRuntimeClass g_CIFFadeRuntimeClass;   // 0x00EECA34
+struct SIFFadeView
+{
+    BYTE     abyIFWnd[0x36C];  // the CIFWnd base
+    D3DCOLOR dwColor;          // +0x36C
+};
+// Window 83 keeps the main frame at +0x38C (set by OnCreate).
+struct SMainFrameHolderView
+{
+    BYTE           abyIFWnd[0x38C];
+    CGFXMainFrame* pMainFrame;  // +0x38C
+};
+// CIFNotify (controls 20 / 35 / 42): the line's vertical position and its text colour.
+extern void (__thiscall* CIFNotify_SetVerticalPosition)(CIFWnd* pWnd, int y);                      // 0x7B3D40
+extern void (__thiscall* CIFNotify_SetTextColor)(CIFWnd* pWnd, int nRed, int nGreen, int nBlue);    // 0x7B3D10
+// CCharacterDependentData (unported; the static object g_charDependentDataView): the default camera.
+extern void (__thiscall* CCharacterDependentData_SetDefaultCameraParameters)(SCharDependentDataView* pData); // 0x986FC0
 // CIFEquipment: the slot object of equipment slot nSlot; its byte +0x28 is set while an item is in it.
 struct SEquipSlotObjectView
 {
@@ -128,6 +160,33 @@ namespace
     const char s_szDuplicateCommand[]  = "\xb0\xb0\xc0\xba \xc4\xbf\xb8\xc7\xb5\xe5\xb0\xa1 \xc1\xb8\xc0\xe7 "
                                          "\xc7\xd1\xb4\xd9(%d,%s)";
     const int  DUPLICATE_COMMAND_LINE  = 3946;   // GInterface.cpp line of that assert
+    // OnCreate
+    const int  ROOT_WIDTH              = 1600;
+    const int  ROOT_HEIGHT             = 1200;
+    const int  ROOT_CONTROL_ID         = 0x10000000;
+    const D3DCOLOR ROOT_FADE_COLOR     = 0xFF000000;
+    const int  MAIN_POPUP_ASSERT_LINE  = 747;
+    const int  CREATE_AFTER_TELEPORT   = 2;
+    const DWORD STARTING_MSG_COLOR     = 0xFFDBC99B;
+    const int  NOTIFY_20_Y             = 100;
+    const int  NOTIFY_35_Y             = 130;
+    const int  NOTIFY_42_Y             = 160;
+    const int  CONTROL_WINDOW_15       = 15;
+    const int  CONTROL_WINDOW_16       = 16;
+    const int  CONTROL_WINDOW_19       = 19;
+    const int  CONTROL_WINDOW_23       = 23;
+    const int  CONTROL_WINDOW_26       = 26;
+    const int  CONTROL_WINDOW_30       = 30;
+    const int  CONTROL_MESSAGE_BOX     = 31;
+    const int  CONTROL_WINDOW_83       = 83;
+    const int  CONTROL_WINDOW_103      = 103;
+    const int  CONTROL_WINDOW_161      = 161;
+    const int  CONTROL_WINDOW_410      = 410;
+    const int  CONTROL_QUICK_STATE     = 420;
+    const int  CONTROL_QUICK_STATE_HALF = 421;
+    // Setting\wndpos.dat: version, a reserved dword, the resolution, then (x, y) of these windows.
+    const DWORD WNDPOS_FILE_VERSION    = 3;
+    const int  s_anSavedWndIds[]       = { 25, 15, 19, 26, 28, 120, 32, 44, 135, 133 };
     // The texture slots of the selection marker (InitializeGameWindows loads slots 0..3).
     const int  DECAL_SLOT_OBJECT       = 1;
     const int  DECAL_SLOT_USER         = 2;
@@ -1038,6 +1097,168 @@ void CGInterface::RaiseOverlayWindows()
         if (pChild && pChild->IsKindOf(&g_CIFMessageBoxRuntimeClass))
             pChild->RequestTailReorder();
     }
+}
+
+// 0x78C910 (slot 10): build the in-game interface from resinfo\ginterface.txt. nParam 0: a fresh
+// login (the default camera is set); 2: a teleport (the warp sound plays).
+char CGInterface::OnCreate(int nParam)
+{
+    if (!g_Game.m_settings.dwLanguage)
+    {
+        HIMC hImc = ImmGetContext(g_pMainFrame->GetHWnd());
+        ImmSetConversionStatus(hImc, IME_CMODE_NATIVE, 0);
+        ImmReleaseContext(g_pMainFrame->GetHWnd(), hImc);
+    }
+    SetVisible(0);
+    LoadCommandDefinitions();
+    if (!nParam)
+        CCharacterDependentData_SetDefaultCameraParameters(&g_charDependentDataView);
+
+    m_fCameraDistance = g_pMainFrame->m_Camera.fDistance;
+    m_fCameraZoom     = m_fCameraDistance;
+    g_pCamera->GetResolution();   // result unused (as in the original)
+
+    m_windows.SetResourceNameAndHash("resinfo\\ginterface.txt");
+    m_windows.CreateControlsFromLayout(LString("Create"), this);
+    LoadWindowPositions();
+
+    // The 1600x1200 black fade window over the game process.
+    RECT rcRoot = { 0, 0, ROOT_WIDTH, ROOT_HEIGHT };
+    m_pRootWnd = CGWnd::CreateWnd(reinterpret_cast<CGWnd*>(g_pGameProcess), &g_CIFFadeRuntimeClass, &rcRoot,
+                                  ROOT_CONTROL_ID, 0);
+    reinterpret_cast<SIFFadeView*>(m_pRootWnd)->dwColor = ROOT_FADE_COLOR;
+    m_pRootWnd->SetVisible(0);
+
+    m_windows.FindValueByKey(CONTROL_PLAYER_MINI_INFO, true);   // results unused
+    m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true);
+    m_pMainPopupWnd = m_windows.FindValueByKey(CONTROL_MAIN_POPUP, true);
+    m_pWnd30        = m_windows.FindValueByKey(CONTROL_WINDOW_30, true);
+    if (!m_pMainPopupWnd && !BSAssertDialog(MAIN_POPUP_ASSERT_LINE, s_szSourceFile, "Main Popup Window is not made"))
+        __debugbreak();
+    m_pMainPopupWnd->SetVisible(0);
+    m_pMessageBox = static_cast<CIFMessageBox*>(m_windows.FindValueByKey(CONTROL_MESSAGE_BOX, true));
+    m_pMessageBox->SetVisible(0);
+
+    m_windows.FindValueByKey(CONTROL_PLAYER_MINI_INFO, true)->SetVisible(1);
+    m_windows.FindValueByKey(CONTROL_WINDOW_16, true)->SetVisible(1);
+    m_windows.FindValueByKey(CONTROL_WINDOW_98, true)->SetVisible(0);
+    m_windows.FindValueByKey(CONTROL_WINDOW_23, true)->SetVisible(0);
+    m_windows.FindValueByKey(CONTROL_WINDOW_26, true)->SetVisible(0);
+
+    CIFMainPopup* pMainPopup = reinterpret_cast<CIFMainPopup*>(m_pMainPopupWnd);
+    CIFWnd* pWnd15 = m_windows.FindValueByKey(CONTROL_WINDOW_15, true);
+    CIFMainPopup_GetFirstPanel(pMainPopup)->pWnd15 = pWnd15;
+    CIFWnd* pWnd19 = m_windows.FindValueByKey(CONTROL_WINDOW_19, true);
+    CIFMainPopup_GetFirstPanel(pMainPopup)->pWnd19 = pWnd19;
+
+    m_windows.FindValueByKey(CONTROL_WINDOW_99, true)->SetAlpha(0xFF);   // CTextBoard slot 9
+    m_windows.FindValueByKey(CONTROL_WINDOW_99, true)->SetVisible(0);
+
+    // The three notice lines: positions, frames and text colours.
+    CIFNotify_SetVerticalPosition(m_windows.FindValueByKey(CONTROL_OVERLAY_20, true), NOTIFY_20_Y);
+    CIFNotify_SetTextColor(m_windows.FindValueByKey(CONTROL_OVERLAY_20, true), 128, 45, 67);
+    CIFNotify_SetVerticalPosition(m_windows.FindValueByKey(CONTROL_NOTIFY, true), NOTIFY_35_Y);
+    static_cast<CIFStretchWnd*>(m_windows.FindValueByKey(CONTROL_NOTIFY, true))->LoadEdgeTextures(
+        LString("interface\\ifcommon\\com_warning_edge2.ddj"), LString("interface\\ifcommon\\com_warning_edge.ddj"),
+        LString("interface\\ifcommon\\com_warning_edge2.ddj"), LString("interface\\ifcommon\\com_warning_edge.ddj"));
+    static_cast<CIFStretchWnd*>(m_windows.FindValueByKey(CONTROL_NOTIFY, true))->LoadSharedCornerTexture(
+        LString("interface\\ifcommon\\com_warning_corner.ddj"));
+    CIFNotify_SetTextColor(m_windows.FindValueByKey(CONTROL_NOTIFY, true), 0, 52, 92);
+    CIFNotify_SetVerticalPosition(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true), NOTIFY_42_Y);
+    static_cast<CIFStretchWnd*>(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true))->LoadEdgeTextures(
+        LString("interface\\ifcommon\\com_quest_edge2.ddj"), LString("interface\\ifcommon\\com_quest_edge.ddj"),
+        LString("interface\\ifcommon\\com_quest_edge2.ddj"), LString("interface\\ifcommon\\com_quest_edge.ddj"));
+    static_cast<CIFStretchWnd*>(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true))->LoadSharedCornerTexture(
+        LString("interface\\ifcommon\\com_quest_corner.ddj"));
+    CIFNotify_SetTextColor(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true), 0, 91, 66);
+
+    m_pWnd161 = m_windows.FindValueByKey(CONTROL_WINDOW_161, true);
+    m_pWnd161->SetVisible(0);
+    m_pWnd410 = m_windows.FindValueByKey(CONTROL_WINDOW_410, true);
+    m_pWnd410->SetVisible(0);
+    m_pQuickStateWnd = m_windows.FindValueByKey(CONTROL_QUICK_STATE, true);
+    m_pQuickStateWnd->m_byPhaseGate = 0;       // inline setter 0xB9DAD0
+    m_pQuickStateHalfWnd = m_windows.FindValueByKey(CONTROL_QUICK_STATE_HALF, true);
+    m_pQuickStateHalfWnd->m_byPhaseGate = 0;
+    m_pHelperBubble = static_cast<CIFHelperBubbleWindow*>(m_windows.FindValueByKey(CONTROL_OVERLAY_97, true));
+    m_pHelperBubble->SetVisible(0);
+    m_pWnd103 = m_windows.FindValueByKey(CONTROL_WINDOW_103, true);
+    m_pWnd103->SetVisible(0);
+
+    UpdateCachedIndex();
+    if (nParam == CREATE_AFTER_TELEPORT)
+        g_pSoundBody->PlayUiSound(L"snd_warp");
+    m_wInputState = 0;
+    ArrangeWindows();
+
+    // BUG(CL-1913): the start-up text is passed as the format string (a '%' in it is expanded).
+    PrintFormattedChat(0xFF, STARTING_MSG_COLOR, 1, g_TextStringManager.GetText(L"UIIT_STT_STARTING_MSG")->c_str());
+    SetCursor(-1);
+    SetVisible(0);
+    RefreshCameraAndWorldMap(1, 1);
+    FindWindowsAtPoint(g_pControler->m_nMouseX, g_pControler->m_nMouseY, &m_listHoverWindows);
+    SetExtentAlias(GetCurrentDisplayConfig()->nScreenWidth, GetCurrentDisplayConfig()->nScreenHeight);
+
+    m_afCameraTarget[0] = g_pMainFrame->m_Camera.vLookAt.x;
+    m_afCameraTarget[1] = g_pMainFrame->m_Camera.vLookAt.y;
+    m_afCameraTarget[2] = g_pMainFrame->m_Camera.vLookAt.z;
+    m_dwSubstituteRefObjId = g_Game.GetEventRefObjId(0);
+    m_pCameraSlid = new CCameraSlid();
+    m_pCameraSlid->m_pCamera = &g_pMainFrame->m_Camera;
+    reinterpret_cast<SMainFrameHolderView*>(m_windows.FindValueByKey(CONTROL_WINDOW_83, true))->pMainFrame = g_pMainFrame;
+    return 1;
+}
+
+// 0x79A840
+void CGInterface::SaveWndPosition(DWORD nControlId, int x, int y)
+{
+    POINT pt;
+    pt.x = x;
+    pt.y = y;
+    m_mapWndPositions[nControlId] = pt;
+}
+
+// 0x79EB20
+void CGInterface::LoadWindowPositions()
+{
+    char szPath[512];
+    sprintf_s(szPath, sizeof(szPath), "%s\\Setting\\wndpos.dat", g_pMainFrame->m_szProgramDir);
+    FILE* pFile = NULL;
+    fopen_s(&pFile, szPath, "rb+");
+    if (!pFile)
+        return;
+
+    DWORD dwVersion = 0;
+    DWORD dwReserved = 0;
+    int nWidth = 0;
+    int nHeight = 0;
+    fread(&dwVersion, sizeof(dwVersion), 1, pFile);
+    if (dwVersion == WNDPOS_FILE_VERSION)
+    {
+        fread(&dwReserved, sizeof(dwReserved), 1, pFile);
+        fread(&nWidth, sizeof(nWidth), 1, pFile);
+        fread(&nHeight, sizeof(nHeight), 1, pFile);
+    }
+    if (dwVersion != WNDPOS_FILE_VERSION
+        || nWidth != GetCurrentDisplayConfig()->nScreenWidth
+        || nHeight != GetCurrentDisplayConfig()->nScreenHeight)
+    {
+        fclose(pFile);
+        SaveWindowPositions();
+        return;
+    }
+
+    for (int i = 0; i < _countof(s_anSavedWndIds); ++i)
+    {
+        int x = 0;
+        int y = 0;
+        fread(&x, sizeof(x), 1, pFile);
+        fread(&y, sizeof(y), 1, pFile);
+        if (CIFWnd* pWnd = m_windows.FindValueByKey(s_anSavedWndIds[i], true))
+            pWnd->MoveTo(x, y);
+        SaveWndPosition(s_anSavedWndIds[i], x, y);
+    }
+    fclose(pFile);
 }
 
 // --- queued actions ---

@@ -232,7 +232,15 @@ public:
     // then every message box child.
     void  RaiseOverlayWindows();
 
+    // 0x79A840: remember (x, y) as the saved position of window nControlId.
+    void  SaveWndPosition(DWORD nControlId, int x, int y);
+    // 0x79EB20: read Setting\wndpos.dat (version 3, written for the current resolution) and move the ten
+    // movable windows to their saved positions; any other file is rewritten (SaveWindowPositions).
+    void  LoadWindowPositions();
+
     // --- not ported yet (bodies in later units; see the queue release notes) ---
+    void  SaveWindowPositions();                                            // 0x79E620
+    void  ArrangeWindows();                                                 // 0x79F030
     void  ClearEntryMap();                                                  // 0x785060
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
     void  RefreshCameraAndWorldMap(int nArg, BYTE byArg);                   // 0x777A70
@@ -349,7 +357,8 @@ public:
     BYTE   abyPad705[3];
     DWORD  m_dw708;                               // +0x708 auto-potion state (OnTimer)
     DWORD  m_dw70C;                               // +0x70C
-    LMap<DWORD, SGInterfaceValuePair>::Type m_map710;   // +0x710
+    LMap<DWORD, POINT>::Type m_mapWndPositions;   // +0x710 the saved position of a window by control id
+                                                  //        (SaveWndPosition; Setting\wndpos.dat)
     BYTE   m_bHideStatusBars;                     // +0x71C no status bar is drawn over characters while set
     BYTE   abyPad71D[3];
     CGWnd* m_pRootWnd;                            // +0x720 the 1600x1200 root (OnCreate)
@@ -366,7 +375,7 @@ public:
     CSkillCoolTimeManager*  m_pSkillCoolTime;     // +0x778 owned (operator new 0x14)
     CItemReuseDelayManager* m_pItemReuseDelay;    // +0x77C owned (operator new 0x28)
     CSkillRunTimeManager*   m_pSkillRunTime;      // +0x780 owned (operator new 0x24)
-    LList<DWORD>::Type m_list784;                 // +0x784 OnTimer
+    LList<CGWndBase*>::Type m_listHoverWindows;   // +0x784 the windows under the mouse (OnCreate, OnTimer)
     DWORD  m_dw790;                               // +0x790
     int    m_nScreenX;                            // +0x794 200 (SetScreenCoordinates)
     int    m_nScreenY;                            // +0x798 200
@@ -458,7 +467,7 @@ C_ASSERT(offsetof(CGInterface, m_hashCommandIds)       == 0x674);
 C_ASSERT(offsetof(CGInterface, m_listChatHistory)      == 0x69C);
 C_ASSERT(offsetof(CGInterface, m_navDeadreckon)        == 0x6AC);
 C_ASSERT(offsetof(CGInterface, m_pAutoPotion)          == 0x6FC);
-C_ASSERT(offsetof(CGInterface, m_map710)               == 0x710);
+C_ASSERT(offsetof(CGInterface, m_mapWndPositions)      == 0x710);
 C_ASSERT(offsetof(CGInterface, m_bHideStatusBars)      == 0x71C);
 C_ASSERT(offsetof(CGInterface, m_pRootWnd)             == 0x720);
 C_ASSERT(offsetof(CGInterface, m_pHelperBubble)        == 0x730);
@@ -466,7 +475,7 @@ C_ASSERT(offsetof(CGInterface, m_apWindowRef)          == 0x740);
 C_ASSERT(offsetof(CGInterface, m_msgBoxManager)        == 0x748);
 C_ASSERT(offsetof(CGInterface, m_pMessageTip)          == 0x774);
 C_ASSERT(offsetof(CGInterface, m_pSkillRunTime)        == 0x780);
-C_ASSERT(offsetof(CGInterface, m_list784)              == 0x784);
+C_ASSERT(offsetof(CGInterface, m_listHoverWindows)     == 0x784);
 C_ASSERT(offsetof(CGInterface, m_n7B0)                 == 0x7B0);
 C_ASSERT(offsetof(CGInterface, m_by7B4)                == 0x7B4);
 C_ASSERT(offsetof(CGInterface, m_wInputState)          == 0x7B8);
