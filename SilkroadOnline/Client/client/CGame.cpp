@@ -101,7 +101,7 @@ ISNGDynVB*  g_pFontDynVB_EECD74 = NULL;      // 0x00EECD74 the interface vertex 
 BYTE                              g_bQueueNetMessages = 0;     // 0x00EECD50
 static LList<CMsgStreamBuffer*>::Type s_listQueuedNetMessages; // 0x00EECE64 copies waiting for the flush
 static LList<SSentOpcode>::Type   s_listSentOpcodes;           // 0x00EECD78 the last 500 sent opcodes
-static int                        s_bShowSentOpcodes = 0;      // 0x00EECD68 print each sent opcode (no writer)
+int                               g_bShowSentOpcodes = 0;      // 0x00EECD68 print each sent opcode (the console's "MsgShow")
 static DWORD                      s_dwSentOpcodeLine = 0;      // 0x00EECD6C line number of that print (0..999)
 
 // The per-second message statistics of the debug mode (g_bDebugMode; SendNetMessageNow 0x841590 counts
@@ -1441,7 +1441,7 @@ void SendNetMessageNow(CMsgStreamBuffer* pMsg)
 
     WORD wOpcode = pMsg->m_wMsgID;
     CMsg* pNetMsg = g_pClientNet->AllocMsg(wOpcode, wOpcode == 0x704C);
-    if ( s_bShowSentOpcodes )
+    if ( g_bShowSentOpcodes )
     {
         if ( g_pCGInterface )
         {
