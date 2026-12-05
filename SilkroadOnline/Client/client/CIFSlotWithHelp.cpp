@@ -116,8 +116,6 @@ extern CIFSlotWithHelp* (__thiscall* CIFEquipment_GetEquipSlotWnd)(CGWnd* pEquip
 extern CIFSlotWithHelp* (__thiscall* CIFEquipment_GetAvatarSlotWnd)(CGWnd* pEquipmentWnd, int nIndex); // 0x6AB780
 // 0x00EEA518: the CIFSlotWithHelpForPackage runtime-class record (unported class).
 extern SGWndRuntimeClass g_CIFSlotWithHelpForPackageRuntimeClass;
-// 0x00EEEB7C: the ITEM_ETC_AUTOMOB reference object id (CGame::LoadGameData publishes it).
-extern DWORD g_dwAutoMobItemRefObjId;
 // --- free helpers not ported yet ---
 // 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
