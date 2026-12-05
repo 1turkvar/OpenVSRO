@@ -35947,3 +35947,7 @@ sro_client	0x74cbd0	sub_74CBD0	CIFJobRank::`scalar deleting destructor' (CTextBo
 sro_client	0x5b7440	sub_5B7440	CNIFGuildIntroWnd::SetIntroduction
 sro_client	0x5a6350	sub_5A6350	CNIFFriendWnd::OnWhisperFriend
 sro_client	0x5a8dc0	sub_5A8DC0	CNIFFriendWnd::OnScrollChanged
+sro_client	0x6ee280	sub_6EE280	CIFOption::ReturnMinusOneForArgument
+sro_client	0x62d570	sub_62D570	CIFSlotView::InsertStackedWindow (std::for_each: the windows after the inserted one move down; inline)
+sro_client	0x62ec90	sub_62EC90	CIFBubbleWindow::DestroyObject (the runtime-class record's deleter copy)
+sro_client	0xa4d820	sub_A4D820	Matrix44 rotation about Z (inline helper; ports call D3DXMatrixRotationZ)

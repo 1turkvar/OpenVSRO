@@ -16,7 +16,8 @@ struct SGWndRuntimeClass;
 //
 // Primary vtable 0xDAB6B4 (CIFMainFrame's 50 slots); overrides:
 //   0 0x6EE2E0 GetClassMetadataAddress   1 0x6EEB80 GetClassMetadataValue   2 0x6EEC00 ~CIFOption
-//   3 0x6EE270 GetSharedDispatchMetadata 10 0x6EEE60 OnCreate   23 0x6EE330 SetVisible   43 0x6EE3B0 CloseWindow
+//   3 0x6EE270 GetSharedDispatchMetadata  4 0x6EE280 ReturnMinusOneForArgument (tab ids)
+//  10 0x6EEE60 OnCreate   23 0x6EE330 SetVisible   43 0x6EE3B0 CloseWindow
 // Secondary (CTextBoard): only slot 0 0x6EEB70 (dtor thunk).
 // Message map 0xDAB65C: the keys OnKeyDown 0x6EE450, the tabs OnTabClick 0x6EE490, OK OnApply 0x6EEE40,
 // Cancel OnCancel 0x6EE470, the close button OnCloseButton 0x6EEB30, the video preset
@@ -50,6 +51,8 @@ public:
     virtual ~CIFOption();
     // slot 3 (0x6EE270): the message map 0xDAB65C.
     virtual void* GetSharedDispatchMetadata();
+    // slot 4 (0x6EE280): the tab ids 100..104 share the message-map entry of 100; -1 else.
+    virtual int ReturnMinusOneForArgument(void* pId);
     // slot 10 (0x6EEE60): the layout, only the video page shown, the five tabs (tab 0 selected). AL=1.
     virtual char OnCreate(int nParam);
     // slot 23 (0x6EE330): CIFWnd's; shown: raised and every page loaded from the settings.

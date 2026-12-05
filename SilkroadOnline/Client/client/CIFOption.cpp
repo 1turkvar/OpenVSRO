@@ -126,6 +126,18 @@ void* CIFOption::GetSharedDispatchMetadata()
     return &g_CIFOptionMessageMap_DAB65C;
 }
 
+// slot 4 (0x6EE280)
+int CIFOption::ReturnMinusOneForArgument(void* pId)
+{
+    const int nId = (int)pId;
+    for ( int nTab = 0; nTab < TAB_COUNT; ++nTab )
+    {
+        if ( nId == CONTROL_TAB_FIRST + nTab )
+            return CONTROL_TAB_FIRST;
+    }
+    return -1;
+}
+
 // slot 23 (0x6EE330)
 int CIFOption::SetVisible(unsigned char bVisible)
 {
