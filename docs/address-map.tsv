@@ -27327,6 +27327,100 @@ sro_client	0x6f6c50	sub_6F6C50	CNIFVideoOptionSlot::OnBindControls
 sro_client	0x6f6cc0	sub_6F6CC0	CNIFVideoOptionSlot::OnSelectionChanged
 sro_client	0x6f6d30	sub_6F6D30	CNIFVideoOptionSlot::RefreshSelection
 sro_client	0x6f7040	sub_6F7040	CNIFVideoOptionSlot::SetOptionData
+sro_client	0x59e790	sub_59E790	CNIFSimpleMsgBox::CreateObject
+sro_client	0x591370	sub_591370	CNIFSimpleMsgBox::DestroyObject
+sro_client	0x59e580	sub_59E580	CNIFSimpleMsgBox::CNIFSimpleMsgBox
+sro_client	0x59e190	sub_59E190	CNIFSimpleMsgBox::~CNIFSimpleMsgBox
+sro_client	0x59e610	sub_59E610	CNIFSimpleMsgBox::`scalar deleting destructor'
+sro_client	0x59e230	sub_59E230	CNIFSimpleMsgBox::GetClassMetadataAddress
+sro_client	0x59e250	sub_59E250	CNIFSimpleMsgBox::GetClassMetadataValue
+sro_client	0x5917b0	sub_5917B0	CNIFSimpleMsgBox::GetSharedDispatchMetadata
+sro_client	0x5917c0	sub_5917C0	CNIFSimpleMsgBox::OnBindControls
+sro_client	0x5917e0	sub_5917E0	CNIFSimpleMsgBox::OnYesClicked
+sro_client	0x591800	sub_591800	CNIFSimpleMsgBox::OnNoClicked
+sro_client	0x591fd0	sub_591FD0	CNIFMiniConfirm::CreateObject
+sro_client	0x591290	sub_591290	CNIFMiniConfirm::DestroyObject
+sro_client	0x5916e0	sub_5916E0	CNIFMiniConfirm::CNIFMiniConfirm
+sro_client	0x591720	sub_591720	CNIFMiniConfirm::~CNIFMiniConfirm
+sro_client	0x592160	sub_592160	CNIFMiniConfirm::`scalar deleting destructor'
+sro_client	0x591710	sub_591710	CNIFMiniConfirm::GetClassMetadataAddress
+sro_client	0x591fc0	sub_591FC0	CNIFMiniConfirm::GetClassMetadataValue
+sro_client	0x5916d0	sub_5916D0	CNIFMiniConfirm::GetSharedDispatchMetadata
+sro_client	0x591740	sub_591740	CNIFMiniConfirm::CloseWindow
+sro_client	0x591760	sub_591760	CNIFMiniConfirm::OnOkClicked
+sro_client	0x591780	sub_591780	CNIFMiniConfirm::OnCancelClicked
+sro_client	0x592840	sub_592840	CNIFMiniConfirm::OnBindControls
+sro_client	0x592940	sub_592940	CNIFMiniConfirm::SetMode
+sro_client	0x582f60	sub_582F60	CNIFBattleArenaRankWnd::CreateObject
+sro_client	0x582cf0	sub_582CF0	CNIFBattleArenaRankWnd::DestroyObject
+sro_client	0x582ec0	sub_582EC0	CNIFBattleArenaRankWnd::CNIFBattleArenaRankWnd
+sro_client	0x582e10	sub_582E10	CNIFBattleArenaRankWnd::~CNIFBattleArenaRankWnd
+sro_client	0x582f40	sub_582F40	CNIFBattleArenaRankWnd::`scalar deleting destructor'
+sro_client	0x582e90	sub_582E90	CNIFBattleArenaRankWnd::GetClassMetadataAddress
+sro_client	0x582eb0	sub_582EB0	CNIFBattleArenaRankWnd::GetClassMetadataValue
+sro_client	0x582d10	sub_582D10	CNIFBattleArenaRankWnd::GetSharedDispatchMetadata
+sro_client	0x582d20	sub_582D20	CNIFBattleArenaRankWnd::MoveTo
+sro_client	0x582d50	sub_582D50	CNIFBattleArenaRankWnd::OnBindControls
+sro_client	0x582fd0	sub_582FD0	CNIFBattleArenaRankWnd::SetRankEntry
+sro_client	0x583010	sub_583010	CNIFBattleArenaRankWnd::RefreshRankEntries
+sro_client	0x582da0	sub_582DA0	CNIFBattleArenaRankWnd::SetPositionData
+sro_client	0x582dc0	sub_582DC0	SArenaRankEntry::SArenaRankEntry
+sro_client	0x582de0	sub_582DE0	SArenaRankEntry::~SArenaRankEntry
+sro_client	0x584fb0	sub_584FB0	CNIFBattleArenaScoreWnd::CreateObject
+sro_client	0x584de0	sub_584DE0	CNIFBattleArenaScoreWnd::DestroyObject
+sro_client	0x584e10	sub_584E10	CNIFBattleArenaScoreWnd::CNIFBattleArenaScoreWnd
+sro_client	0x584e60	sub_584E60	CNIFBattleArenaScoreWnd::~CNIFBattleArenaScoreWnd
+sro_client	0x585020	sub_585020	CNIFBattleArenaScoreWnd::`scalar deleting destructor'
+sro_client	0x584e50	sub_584E50	CNIFBattleArenaScoreWnd::GetClassMetadataAddress
+sro_client	0x584fa0	sub_584FA0	CNIFBattleArenaScoreWnd::GetClassMetadataValue
+sro_client	0x584e00	sub_584E00	CNIFBattleArenaScoreWnd::GetSharedDispatchMetadata
+sro_client	0x584ef0	sub_584EF0	CNIFBattleArenaScoreWnd::MoveTo
+sro_client	0x584f10	sub_584F10	CNIFBattleArenaScoreWnd::OnMoveRequest
+sro_client	0x585040	sub_585040	CNIFBattleArenaScoreWnd::OnBindControls
+sro_client	0x584f30	sub_584F30	CNIFBattleArenaScoreWnd::SetScores
+sro_client	0x584f70	sub_584F70	CNIFBattleArenaScoreWnd::GetScores
+sro_client	0x583300	sub_583300	CNIFBattleArenaResultWnd::CreateObject
+sro_client	0x583150	sub_583150	CNIFBattleArenaResultWnd::DestroyObject
+sro_client	0x583180	sub_583180	CNIFBattleArenaResultWnd::CNIFBattleArenaResultWnd
+sro_client	0x5831c0	sub_5831C0	CNIFBattleArenaResultWnd::~CNIFBattleArenaResultWnd
+sro_client	0x583370	sub_583370	CNIFBattleArenaResultWnd::`scalar deleting destructor'
+sro_client	0x5831b0	sub_5831B0	CNIFBattleArenaResultWnd::GetClassMetadataAddress
+sro_client	0x5832f0	sub_5832F0	CNIFBattleArenaResultWnd::GetClassMetadataValue
+sro_client	0x583170	sub_583170	CNIFBattleArenaResultWnd::GetSharedDispatchMetadata
+sro_client	0x583250	sub_583250	CNIFBattleArenaResultWnd::OnCreate
+sro_client	0x5832c0	sub_5832C0	CNIFBattleArenaResultWnd::CloseWindow
+sro_client	0x5834c0	sub_5834C0	CNIFBattleArenaResultWnd::OnBindControls
+sro_client	0x5832a0	sub_5832A0	CNIFBattleArenaResultWnd::OnKeyDown
+sro_client	0x583260	sub_583260	CNIFBattleArenaResultWnd::SetScores
+sro_client	0x583390	sub_583390	CNIFBattleArenaResultWnd::SetRewardSummary
+sro_client	0x583770	sub_583770	CNIFBattleArenaResultWnd::SetMatchResult
+sro_client	0x5903d0	sub_5903D0	CNIFConfirmReputation::CreateObject
+sro_client	0x58eff0	sub_58EFF0	CNIFConfirmReputation::DestroyObject
+sro_client	0x590160	sub_590160	CNIFConfirmReputation::CNIFConfirmReputation
+sro_client	0x590440	sub_590440	CNIFConfirmReputation::~CNIFConfirmReputation
+sro_client	0x590580	sub_590580	CNIFConfirmReputation::`scalar deleting destructor'
+sro_client	0x5901c0	sub_5901C0	CNIFConfirmReputation::GetClassMetadataAddress
+sro_client	0x5901e0	sub_5901E0	CNIFConfirmReputation::GetClassMetadataValue
+sro_client	0x58f010	sub_58F010	CNIFConfirmReputation::GetSharedDispatchMetadata
+sro_client	0x58f050	sub_58F050	CNIFConfirmReputation::OnTimer
+sro_client	0x58f020	sub_58F020	CNIFConfirmReputation::OnCreate
+sro_client	0x58f030	sub_58F030	CNIFConfirmReputation::CloseWindow
+sro_client	0x58f070	sub_58F070	CNIFConfirmReputation::OnKeyDown
+sro_client	0x5905a0	sub_5905A0	CNIFConfirmReputation::OnBindControls
+sro_client	0x5901f0	sub_5901F0	CNIFConfirmReputation::RefreshReputation
+sro_client	0x590920	sub_590920	CNIFConfirmReputationSlot::CreateObject
+sro_client	0x590840	sub_590840	CNIFConfirmReputationSlot::DestroyObject
+sro_client	0x590870	sub_590870	CNIFConfirmReputationSlot::CNIFConfirmReputationSlot
+sro_client	0x5908a0	sub_5908A0	CNIFConfirmReputationSlot::~CNIFConfirmReputationSlot
+sro_client	0x590990	sub_590990	CNIFConfirmReputationSlot::`scalar deleting destructor'
+sro_client	0x590890	sub_590890	CNIFConfirmReputationSlot::GetClassMetadataAddress
+sro_client	0x590910	sub_590910	CNIFConfirmReputationSlot::GetClassMetadataValue
+sro_client	0x590860	sub_590860	CNIFConfirmReputationSlot::GetSharedDispatchMetadata
+sro_client	0x5908c0	sub_5908C0	CNIFConfirmReputationSlot::OnCreate
+sro_client	0x590c70	sub_590C70	CNIFConfirmReputationSlot::InitializeControls
+sro_client	0x5909b0	sub_5909B0	CNIFConfirmReputationSlot::SetReputation
+sro_client	0x590b30	sub_590B30	CNIFConfirmReputationSlot::BuildUnionText
+sro_client	0x591010	sub_591010	CNIFConfirmReputationSlot::SetShrineSchedule
 sro_client	0x657f00	sub_657F00	CIFSpinButtonCtrl::DestroyObject
 sro_client	0x657f20	sub_657F20	CIFSpinButtonCtrl::GetSharedDispatchMetadata
 sro_client	0x657f30	sub_657F30	CIFSpinButtonCtrl::CIFSpinButtonCtrl
@@ -27609,3 +27703,66 @@ sro_client	0x5066d0	sub_5066D0	SC_Ride::~SC_Ride
 sro_client	0x51ea20	sub_51EA20	CGScript::RenderLighting
 sro_client	0x51d890	sub_51D890	CGScript::RenderLetterbox
 sro_client	0x529580	sub_529580	CGScript::RegisterScriptFunctions
+sro_client	0x5f6380	sub_5F6380	CNIFOption::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x5f6390	sub_5F6390	CNIFOption::OnCreate (vslot 10)
+sro_client	0x5f63a0	sub_5F63A0	CNIFOption::OnTabChanged
+sro_client	0x5f63b0	sub_5F63B0	CNIFOption::CloseWindow (vslot 43)
+sro_client	0x5f63f0	sub_5F63F0	CNIFOption::OnMouseWheel (vslot 36)
+sro_client	0x5f6470	sub_5F6470	CNIFOption::OnKeyDown
+sro_client	0x5f6490	sub_5F6490	CNIFOption::OnCancel
+sro_client	0x5f64a0	sub_5F64A0	CNIFOption::OnGraphicsRadioClicked
+sro_client	0x5f6570	sub_5F6570	CNIFOption::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x5f6660	sub_5F6660	CNIFOption::ResetAudioOptions
+sro_client	0x5f66c0	sub_5F66C0	CNIFOption::LoadAudioSettings
+sro_client	0x5f6750	sub_5F6750	CNIFOption::ApplyAudioSettings
+sro_client	0x5f6800	sub_5F6800	CNIFOption::OnMuteChanged
+sro_client	0x5f68e0	sub_5F68E0	CNIFOption::LoadHotkeySettings
+sro_client	0x5f6970	sub_5F6970	CNIFOption::ApplyHotkeySettings
+sro_client	0x5f69d0	sub_5F69D0	CNIFOption::OnHotkeyMode0
+sro_client	0x5f6a00	sub_5F6A00	CNIFOption::OnHotkeyMode1
+sro_client	0x5f6a30	sub_5F6A30	CNIFOption::ApplyGameSettings
+sro_client	0x5f6350	sub_5F6350	CNIFOption::DestroyObject
+sro_client	0x5f7680	sub_5F7680	CNIFOption::InitializeAudioOptions
+sro_client	0x5f7ce0	sub_5F7CE0	CNIFOption::SaveOptions
+sro_client	0x5f8f40	sub_5F8F40	SKeyOptionEntry::SKeyOptionEntry
+sro_client	0x5f8f60	sub_5F8F60	SGameOptionEntry::SGameOptionEntry
+sro_client	0x5fb0c0	sub_5FB0C0	SVideoOptionEntry::~SVideoOptionEntry
+sro_client	0x5fb120	sub_5FB120	CNIFOption::~CNIFOption
+sro_client	0x5fb430	sub_5FB430	CNIFOption::GetClassMetadataAddress (vslot 0)
+sro_client	0x5fb450	sub_5FB450	CNIFOption::GetClassMetadataValue (vslot 1)
+sro_client	0x5fb460	sub_5FB460	CNIFOption::OnHotkeyInput
+sro_client	0x5fb620	sub_5FB620	CNIFOption::SelectGraphicsPreset
+sro_client	0x5fb820	sub_5FB820	CNIFOption::UpdateCustomGraphicsPreset
+sro_client	0x5fb9e0	sub_5FB9E0	CNIFOption::InitializeHotkeyOptions
+sro_client	0x5fc340	sub_5FC340	CNIFOption::ResetGraphicsOptions
+sro_client	0x5fc490	sub_5FC490	CNIFOption::OnGraphicsScroll
+sro_client	0x5fc530	sub_5FC530	CNIFOption::OnHotkeyScroll
+sro_client	0x5fc5f0	sub_5FC5F0	CNIFOption::SelectHotkey
+sro_client	0x5fc690	sub_5FC690	CNIFOption::RefreshGameOptionRows
+sro_client	0x5fcd40	sub_5FCD40	CNIFOption::~CNIFOption (scalar deleting, vslot 2)
+sro_client	0x5fcda0	sub_5FCDA0	CNIFOption::ResetHotkeys
+sro_client	0x5fce10	sub_5FCE10	CNIFOption::ResetGameOptions
+sro_client	0x5fcf40	sub_5FCF40	CNIFOption::OnGameOptionChanged
+sro_client	0x5fd390	sub_5FD390	SVideoOptionEntry::SVideoOptionEntry
+sro_client	0x5fd3f0	sub_5FD3F0	CNIFOption::CNIFOption
+sro_client	0x5fd5f0	sub_5FD5F0	CNIFOption::SelectDisplayMode
+sro_client	0x5fda90	sub_5FDA90	CNIFOption::ResetCurrentTab
+sro_client	0x5fdae0	sub_5FDAE0	CNIFOption::ApplyGraphicsSettings
+sro_client	0x5fddb0	sub_5FDDB0	CNIFOption::OnDisplayConfig0
+sro_client	0x5fddc0	sub_5FDDC0	CNIFOption::OnDisplayConfig1
+sro_client	0x5fddd0	sub_5FDDD0	CNIFOption::LoadGameSettings
+sro_client	0x5fe2c0	sub_5FE2C0	CNIFOption::CreateObject
+sro_client	0x5fe330	sub_5FE330	CNIFOption::LoadGraphicsSettings
+sro_client	0x5fe5a0	sub_5FE5A0	CNIFOption::OnAccept
+sro_client	0x5fe670	sub_5FE670	CNIFOption::OnApply
+sro_client	0x5feb50	sub_5FEB50	CNIFOption::AddGraphicsOptionSlot
+sro_client	0x5fec80	sub_5FEC80	CNIFOption::AddHotkeyOptionSlot
+sro_client	0x5fed90	sub_5FED90	CNIFOption::AddGameOptionSlot
+sro_client	0x5feea0	sub_5FEEA0	CNIFOption::OnGameCategoryChanged
+sro_client	0x5fef70	sub_5FEF70	CNIFOption::InitializeGraphicsOptions
+sro_client	0x600140	sub_600140	CNIFOption::InitializeGameOptions
+sro_client	0x600850	sub_600850	CNIFOption::OnBindControls
+sro_client	0x798cf0	sub_798CF0	CGInterface::GetQuickPartyWnd
+sro_client	0x799360	sub_799360	CGInterface::GetCosManagerWnd
+sro_client	0x777be0	sub_777BE0	CGInterface::GetCameraMode
+sro_client	0x778c00	sub_778C00	CGInterface::GetPrimaryKeyBindings
