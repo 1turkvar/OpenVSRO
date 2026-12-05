@@ -25649,3 +25649,28 @@ sro_client	0x5ae1a0	sub_5AE1A0	CNIFContributionSlot::GetClassMetadataValue
 sro_client	0x5ad8c0	sub_5AD8C0	CNIFContributionSlot::GetSharedDispatchMetadata
 sro_client	0x5b2fe0	sub_5B2FE0	CNIFContributionSlot::OnBindControls
 sro_client	0x5ae590	sub_5AE590	CNIFContributionSlot::SetMember
+sro_client	0x585ce0	sub_585CE0	CNIFBlockSlot::CNIFBlockSlot
+sro_client	0x585d50	sub_585D50	CNIFBlockSlot::~CNIFBlockSlot
+sro_client	0x585ef0	sub_585EF0	CNIFBlockSlot::`scalar deleting destructor'
+sro_client	0x585d30	sub_585D30	CNIFBlockSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x585e60	sub_585E60	CNIFBlockSlot::CreateObject
+sro_client	0x5852d0	sub_5852D0	CNIFBlockSlot::DestroyObject
+sro_client	0x585d20	sub_585D20	CNIFBlockSlot::GetClassMetadataAddress
+sro_client	0x585d40	sub_585D40	CNIFBlockSlot::GetClassMetadataValue
+sro_client	0x585330	sub_585330	CNIFBlockSlot::GetSharedDispatchMetadata
+sro_client	0x587300	sub_587300	CNIFBlockSlot::DispatchInputTree
+sro_client	0x588320	sub_588320	CNIFBlockSlot::OnBindControls
+sro_client	0x585f50	sub_585F50	CNIFBlockSlot::GetBlockedName
+sro_client	0x586130	sub_586130	CNIFBlockSlot::SetBlockedName
+sro_client	0x5893a0	sub_5893A0	CNIFCollectionThemeSlot::CNIFCollectionThemeSlot
+sro_client	0x5893e0	sub_5893E0	CNIFCollectionThemeSlot::~CNIFCollectionThemeSlot
+sro_client	0x589fc0	sub_589FC0	CNIFCollectionThemeSlot::`scalar deleting destructor'
+sro_client	0x589e20	sub_589E20	CNIFCollectionThemeSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x589f40	sub_589F40	CNIFCollectionThemeSlot::CreateObject
+sro_client	0x589280	sub_589280	CNIFCollectionThemeSlot::DestroyObject
+sro_client	0x5893d0	sub_5893D0	CNIFCollectionThemeSlot::GetClassMetadataAddress
+sro_client	0x589f30	sub_589F30	CNIFCollectionThemeSlot::GetClassMetadataValue
+sro_client	0x589390	sub_589390	CNIFCollectionThemeSlot::GetSharedDispatchMetadata
+sro_client	0x58dcc0	sub_58DCC0	CNIFCollectionThemeSlot::DispatchInputTree
+sro_client	0x58e890	sub_58E890	CNIFCollectionThemeSlot::OnBindControls
+sro_client	0x58b790	sub_58B790	CNIFCollectionThemeSlot::SetTheme
